@@ -1,11 +1,15 @@
 #pragma once
 
+#include "ControlCenterSaveState.h"
+
 #include <es-launcher/LaunchContext.h>
 
 #include <atomic>
+#include <string>
 #include <vector>
 
 struct SDL_Joystick;
+struct SaveState;
 class Window;
 class FileData;
 class GuiControlCenter;
@@ -14,9 +18,10 @@ class GuiControlCenter;
 //
 // ES keeps its window and renderer alive during a game when HideWindow is off. This watches the
 // players' pads for hotkey + select, and raises that window over the game when they press it.
-// The menu only has the few actions that do not need an emulator-specific backend: volume, quit
-// the game and resume. It is read through SDL with the mapping the player made in ES, like
-// HotkeyExitWatcher, so the emulator does not have to release the pads.
+// The menu has volume, the game's save states, quit and resume. Save states are the one
+// emulator-specific part: melonDS needs F1-F8, the other emulators restart on the selected state.
+// It is read through SDL with the mapping the player made in ES, like HotkeyExitWatcher, so the
+// emulator does not have to release the pads.
 class ControlCenter
 {
   public:
@@ -52,6 +57,19 @@ class ControlCenter
 	bool hotkeyPressed();
 	void show();
 	void hide();
+	void buildSaveStates();
+	void loadSaveState(int index);
+	void sendMelonDSState(int slot);
+
+	struct SaveEntry
+	{
+		ControlCenterSaveState display;
+		SaveState* state = nullptr;
+		bool melonDS = false;
+	};
+
+	std::vector<SaveEntry> mSaveEntries;
+	int mPendingKeySlot = 0;
 
 	Window* mWindow;
 	FileData* mGame;

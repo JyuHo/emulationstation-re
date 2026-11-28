@@ -20,7 +20,7 @@ Linux only. It started from the Batocera fork of EmulationStation and was rework
 * **One OpenGL renderer**, built for desktop OpenGL 3.3 core (x86_64) or for OpenGL ES 3.x (Raspberry Pi 4 and later).
 * **XDG folders**: settings in `~/.config`, data in `~/.local/share`, cache, logs and runtime files in their own XDG folders (see [Where files live](#where-files-live)).
 * **es-launcher**: native C++ generators that configure each emulator (controllers, video, per-game options) and build the command that starts it, in place of Batocera's Python `batocera-launch` (see [Game launcher](#game-launcher)).
-* **Control center**: **Hotkey + Select** opens a card over the running game for volume, quit and resume, without depending on Batocera's scripts (see [Control center](#control-center)).
+* **Control center**: **Hotkey + Select** opens a card over the running game for volume, save states, quit and resume, without depending on Batocera's scripts (see [Control center](#control-center)).
 * **Emulator and theme catalog**: the **Emulator catalog** menu and **Updates & downloads > Themes** install emulators, libretro cores and themes listed by [es-re-catalog](https://github.com/JyuHo/es-re-catalog).
 * **The Bezel Project**: **Updates & downloads > The Bezel Project** downloads, system by system, the bezels of the games you have straight from [The Bezel Project](https://github.com/thebezelproject)'s GitHub repositories (nothing of it is shipped with ES), into the `thebezelproject` decoration set, as Batocera does. It uses Batocera's lists of bezels; copies of them in `~/.config/emulationstation/thebezelproject/` (`tbp_systems.txt`, `tbp_<system>.txt`) take precedence.
 * **Updates from GitHub releases**: Arch Linux, Fedora and Debian packages are published for each `vX.Y.Z` tag, and ES installs them from **Updates & downloads > Check for updates** (see [Installing and running](#installing-and-running)).
@@ -379,8 +379,15 @@ Control center
 While a game runs, hold **Hotkey** and press **Select** to show a small card over it:
 
 * **VOLUME**: left/right changes the system volume, **A** mutes and restores it.
+* **SAVE STATES**: lists the game's states; **A** loads the selected one, **B** goes back.
 * **QUIT GAME**: stops the emulator and returns to ES.
 * **RESUME**: closes the card and gives the game the screen back.
+
+The save-state page reads ES's save-state repository for the emulators that support it, and
+melonDS's own slots (`<rom>.ml1` to `.ml8`) for melonDS. Loading a melonDS state sends F1-F8 to
+the running game; for the other emulators, ES restarts the game on the selected state. The card
+does not create or delete states yet: use the emulator's own shortcut (Shift+F1 to Shift+F8 in
+melonDS) to make one.
 
 The game keeps running while the card is open. ES draws the card in its own window above the
 game; it uses the system mixer (`wpctl`, `pactl` or `amixer`) when one is available, and ES's
@@ -388,9 +395,8 @@ ALSA mixer otherwise. **HideWindow** must be off (the default), because the card
 window and renderer to stay alive. `ControlCenter=false` in `es_settings.cfg` disables it, and
 `ControlCenterHotkey=select` changes the button held with Hotkey (for example `ControlCenterHotkey=y`).
 
-This first version deliberately has no save-state tab or performance graphs; save states need the
-game to be restarted on the selected state, which is a separate step. The card is only a shortcut
-panel: the game keeps the pad, and its own shortcuts still work.
+This version deliberately has no performance graphs and no state creation or deletion. The card is
+only a shortcut panel: the game keeps the pad, and its own shortcuts still work.
 
 Packages
 --------
