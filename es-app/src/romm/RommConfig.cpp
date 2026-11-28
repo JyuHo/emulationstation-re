@@ -1,3 +1,6 @@
+// The RomM configuration keeps the upstream formatting: clang-format 19
+// rewrites some of its blocks with mixed tabs and spaces.
+// clang-format off
 #include "romm/RommConfig.h"
 
 #include "SystemConf.h"
@@ -177,12 +180,12 @@ namespace Romm
 
 	bool RommConfig::fetchesFromLibrary(Media type) const
 	{
-		// Covers are the face of a remote library: always fetched on demand, even
-		// before the media settings are exposed. Other media follow the settings.
-		if (type == Media::Cover)
-			return true;
+	    // Covers are the face of a remote library: always fetched on demand, even
+	    // before the media settings are exposed. Other media follow the settings.
+	    if (type == Media::Cover)
+		    return true;
 
-		Media image;
+	    Media image;
 		if (imageMedia(image) && image == type)
 			return true;
 
@@ -342,3 +345,5 @@ namespace Romm
 			empty.saveCredentials();
 	}
 }
+
+// clang-format on
