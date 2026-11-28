@@ -183,7 +183,7 @@ namespace Romm
 		    return true;
 
 	    Media image;
-		if (imageMedia(image) && image == type)
+	    if (imageMedia(image) && image == type)
 			return true;
 
 		return !mediaInfo(type).imageOnly && syncs(type);

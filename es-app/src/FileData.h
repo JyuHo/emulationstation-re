@@ -118,7 +118,10 @@ public:
 
 	const std::string getConfigurationName();
 
-	inline bool isPlaceHolder() { return mType == PLACEHOLDER; };
+	inline bool isPlaceHolder()
+	{
+		return mType == PLACEHOLDER;
+	};
 
 	// RomM game listed but not downloaded yet (follows the source game for collection entries).
 	bool isRemote();

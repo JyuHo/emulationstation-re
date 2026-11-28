@@ -43,7 +43,7 @@ struct CatalogRecord
 		std::string path;
 		long long size = 0;
 		int romId = 0;
-	};                    // path relative to the game folder; romId 0: this game
+	};   // path relative to the game folder; romId 0: this game
 	int inPlaylist = 0;   // a disc listed by a loose playlist (its rom id): not shown on its own
 	std::string kind;
 	std::string folderName;
