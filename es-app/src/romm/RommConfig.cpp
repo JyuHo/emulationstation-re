@@ -194,6 +194,10 @@ namespace Romm
 
 	bool RommConfig::fetchesWithRom(Media type) const
 	{
+		// The cover comes with a downloaded rom even before the media settings are exposed.
+		if (type == Media::Cover)
+			return true;
+
 		Media image;
 		if (imageMedia(image) && image == type)
 			return true;
