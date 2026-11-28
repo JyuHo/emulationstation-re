@@ -1,7 +1,8 @@
 #!/usr/bin/python3
 
-import xml.etree.ElementTree as ET
 import os
+import xml.etree.ElementTree as ET
+
 
 def xml2systemsArrays(path):
     res = dict()
@@ -17,26 +18,28 @@ def xml2systemsArrays(path):
             res[system].append(nodegame.get("id"))
     return res
 
+
 def checkSystemGames(system, games):
     success = True
-    for x in range(len(games)): # for each game, we check it is not a part of the next ones
-        for y in range(x+1, len(games)):
+    for x in range(len(games)):  # for each game, we check it is not a part of the next ones
+        for y in range(x + 1, len(games)):
             if games[x] in games[y]:
                 if games[x] == games[y]:
-                    print("system {} failed : duplicated game {}".format(system, games[x]))
+                    print(f"system {system} failed : duplicated game {games[x]}")
                     success = False
                 else:
-                    if system not in ["arcade"]: # arcade has exact matching, no need to sort them
-                        print("system {} failed : game {} should be before game {} in the list".format(system, games[y], games[x]))
+                    if system not in ["arcade"]:  # arcade has exact matching, no need to sort them
+                        print(f"system {system} failed : game {games[y]} should be before game {games[x]} in the list")
                         success = False
     return success
 
+
 hasError = False
 
-for file in [os.path.join(os.path.dirname(__file__), 'gamesdb.xml')]:
+for file in [os.path.join(os.path.dirname(__file__), "gamesdb.xml")]:
     systems = xml2systemsArrays(file)
     for system in systems:
-        if checkSystemGames(system, systems[system]) == False:
+        if not checkSystemGames(system, systems[system]):
             hasError = True
 
 if hasError:

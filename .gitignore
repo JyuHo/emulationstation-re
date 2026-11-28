@@ -16,3 +16,7 @@ compile_commands.json
 
 # ccache folder of the CI builds
 /.ccache/
+
+# Python caches (the CI scripts, tools and the feature builder)
+__pycache__/
+*.pyc
