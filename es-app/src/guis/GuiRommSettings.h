@@ -10,8 +10,7 @@
 class SwitchComponent;
 class TextComponent;
 
-// RomM connection settings: server address, pairing and credentials.
-// Library, downloads and media settings are added in the next phases.
+// RomM settings: server, pairing, library, media, collections and play time.
 class GuiRommSettings : public GuiSettings
 {
 public:
@@ -27,6 +26,11 @@ private:
 	void enterPairingCode();
 	void testConnection();
 	void unpair();
+
+	void openMedia();
+	void openMediaSelection(bool fromLibrary);
+	void openSystems();
+	void openCollections();
 
 	std::shared_ptr<SwitchComponent> mEnabled;
 	std::shared_ptr<SwitchComponent> mInsecure;

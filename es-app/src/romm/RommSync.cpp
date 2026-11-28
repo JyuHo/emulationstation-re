@@ -2,7 +2,10 @@
 
 #include "romm/RommCatalog.h"
 #include "romm/RommClient.h"
+#include "romm/RommCollections.h"
 #include "romm/RommConfig.h"
+#include "romm/RommMediaCache.h"
+#include "romm/RommPlaySessions.h"
 #include "romm/RommPlatforms.h"
 #include "romm/RommWork.h"
 
@@ -1232,7 +1235,106 @@ void RommSync::run(bool full)
 			Utils::FileSystem::removeFile(file);
 	}
 
-	// 7. State and change notification
+	// 7. Collections (regular and smart), resolved to ES system + file name
+	bool collectionsChanged = false;
+	{
+		std::unordered_map<int, std::pair<std::string, std::string>> romFiles;
+		for (auto& r : records)
+			romFiles[r.first] = std::make_pair(r.second.system, r.second.fileName);
+
+		std::vector<RommCollection> collections;
+		bool collectionsOk = true;
+
+		// Our user id, to recognize our own favorites collection (others may be public)
+		long long myUserId = -1;
+		{
+			HttpResult me = client.get("/api/users/me", &sCancel);
+			if (me.ok())
+			{
+				rapidjson::Document doc;
+				doc.Parse(me.body.c_str());
+				if (!doc.HasParseError() && doc.IsObject())
+					myUserId = Json::integer(doc, "id", -1);
+			}
+		}
+
+		const char* const endpoints[] = { "/api/collections", "/api/collections/smart" };
+		for (int kind = 0; kind < 2 && collectionsOk && !sCancel; kind++)
+		{
+			bool smart = (kind == 1);
+
+			HttpResult res = client.get(endpoints[kind], &sCancel);
+			if (!res.ok())
+			{
+				if (smart && res.status == 404)
+					continue;   // server without smart collections
+
+				collectionsOk = false;
+				break;
+			}
+
+			rapidjson::Document doc;
+			doc.Parse(res.body.c_str());
+			if (doc.HasParseError() || !doc.IsArray())
+			{
+				collectionsOk = false;
+				break;
+			}
+
+			for (auto& item : doc.GetArray())
+			{
+				long long id = Json::integer(item, "id", 0);
+				if (id <= 0)
+					continue;
+
+				RommCollection c;
+				c.key = std::string(smart ? "s" : "c") + std::to_string(id);
+				c.smart = smart;
+				c.name = Json::str(item, "name");
+				c.updatedAt = Json::str(item, "updated_at");
+				c.favorite = !smart && myUserId >= 0 && Json::boolean(item, "is_favorite", false) && Json::integer(item, "user_id", -2) == myUserId;
+				c.owner = Json::str(item, "owner_username");
+				// Unknown user id (/api/users/me failed): label nothing rather than everything
+				c.mine = myUserId < 0 || Json::integer(item, "user_id", myUserId) == myUserId;
+
+				auto ids = item.FindMember("rom_ids");
+				if (ids != item.MemberEnd() && ids->value.IsArray())
+				{
+					for (auto& v : ids->value.GetArray())
+					{
+						if (!v.IsInt())
+							continue;
+
+						auto game = romFiles.find(v.GetInt());
+						if (game != romFiles.cend())   // only games ES can show
+							c.games.push_back(game->second);
+					}
+				}
+
+				std::sort(c.games.begin(), c.games.end());
+				collections.push_back(c);
+			}
+		}
+
+		if (collectionsOk && !sCancel)
+		{
+			Utils::FileSystem::createDirectory(cacheDir);
+
+			std::string path = getCollectionsSnapshotPath(baseUrl);
+			std::string before = Utils::FileSystem::exists(path, false) ? Utils::FileSystem::readAllText(path) : "";
+
+			writeCollectionsSnapshot(path, collections);
+			collectionsChanged = Utils::FileSystem::readAllText(path) != before;
+
+			LOG(LogInfo) << "RomM: " << collections.size() << " collections on the server";
+		}
+		else if (!sCancel)
+		{
+			LOG(LogWarning) << "RomM: unable to read collections, keeping the previous ones";
+		}
+	}
+
+	// 8. State and change notification
 	SyncState state;
 	state.server = baseUrl;
 	state.watermark = maxUpdated;
@@ -1258,16 +1360,176 @@ void RommSync::run(bool full)
 		if (records.find(old.first) == records.cend())
 			removed++;
 
-	bool changed = added > 0 || removed > 0 || mediaChangedFlag;
+	bool changed = added > 0 || removed > 0 || mediaChangedFlag || collectionsChanged;
 	if (changed)
 		sPendingChanges = true;
 
-	setStatus(std::to_string(records.size()) + " " + _("GAMES"));
-
-	if (changed)
+	if (changed && added + removed > 0)
 	{
 		notify(std::string(_("ROMM LIBRARY UPDATED")) + " (+" + std::to_string(added) + " / -" + std::to_string(removed) + ")");
 	}
+	else if (collectionsChanged)
+	{
+		notify(_("ROMM COLLECTIONS UPDATED"));
+	}
+
+	// Play sessions queued while the server could not be reached
+	if (!sCancel)
+		RommPlaySessions::flush();
+
+	// 9. Media of the games not on the device, within the media cache size (RommMediaCache decides
+	// what is evicted and downloaded). Shown at the next load of the game lists.
+	struct MediaJob
+	{
+		const CatalogRecord* record;
+		Media type;
+	};
+
+	std::vector<MediaJob> jobs;
+	MediaPlan plan;
+
+	if (!sCancel)
+	{
+		// A file replaced on the server comes with a new URL (its ts changes): drop the cached copy
+		for (auto& m : allMedia())
+		{
+			size_t mi = mediaIndex(m.type);
+			const std::string dir = getMediaCacheDir(baseUrl, m.type);
+			if (!Utils::FileSystem::isDirectory(dir))
+				continue;
+
+			for (auto& r : records)
+			{
+				const CatalogRecord& rec = r.second;
+				auto old = previous.find(r.first);
+				if (!rec.mediaFile[mi].empty() && old != previous.cend() && old->second.mediaUrl[mi] != rec.mediaUrl[mi])
+					Utils::FileSystem::removeFile(dir + "/" + rec.mediaFile[mi]);
+			}
+		}
+
+		// The games whose media the cache may hold
+		std::vector<const CatalogRecord*> games;
+		std::map<std::pair<std::string, std::string>, int> romOf;   // (system, file name) -> rom id
+		for (auto& r : records)
+		{
+			const CatalogRecord& rec = r.second;
+			romOf[std::make_pair(rec.system, rec.fileName)] = rec.romId;
+
+			if (config.hiddenSystems.find(rec.system) != config.hiddenSystems.cend() || rec.inPlaylist > 0)
+				continue;   // system hidden in the RomM menu, or a disc of a playlist (the playlist's media are used)
+
+			std::string systemPath = RommCatalog::getSystemPath(rec.system);
+			if (!systemPath.empty() && Utils::FileSystem::exists(systemPath + "/" + rec.fileName, false))
+				continue;   // on the device
+
+			games.push_back(&rec);
+		}
+
+		// Pinned: the user's RomM favorites and the collections selected in COLLECTIONS
+		std::set<int> pinned;
+		{
+			std::vector<RommCollection> collections;
+			readCollectionsSnapshot(getCollectionsSnapshotPath(baseUrl), collections);
+
+			for (auto& c : collections)
+			{
+				if (!c.favorite && config.collections.find(c.key) == config.collections.cend())
+					continue;
+
+				for (auto& g : c.games)
+				{
+					auto rom = romOf.find(g);
+					if (rom != romOf.cend())
+						pinned.insert(rom->second);
+				}
+			}
+		}
+
+		saveViewed();
+		plan = planMediaCache(config, games, pinned);
+
+		for (auto& file : plan.evict)
+			Utils::FileSystem::removeFile(file);
+
+		for (auto& item : plan.download)
+			if (config.fetchesFromLibrary(item.type))
+				jobs.push_back(MediaJob{ item.record, item.type });
+
+		LOG(LogInfo) << "RomM: media cache " << (plan.usage / (1024 * 1024)) << " MB, limit "
+			         << (plan.limit == ~0ULL ? std::string("none") : std::to_string(plan.limit / (1024 * 1024)) + " MB")
+			         << ", " << plan.evict.size() << " evicted, " << jobs.size() << " to download";
+	}
+
+	if (!jobs.empty() && !sCancel)
+	{
+		int workers = backgroundWorkers();
+		LOG(LogInfo) << "RomM: " << jobs.size() << " media files to download, " << workers << " in parallel";
+
+		// The cache folders of the types to download (a new cache has none yet)
+		{
+			std::set<Media> types;
+			for (auto& job : jobs)
+				types.insert(job.type);
+
+			for (auto type : types)
+				Utils::FileSystem::createDirectory(getMediaCacheDir(baseUrl, type));
+		}
+
+		std::atomic<int> done(0), fetched(0), failures(0);
+		std::atomic<unsigned long long> projected(plan.usage);
+		std::atomic<bool> stopMedia(false);
+		const int total = (int)jobs.size();
+
+		runInBackground(
+			jobs.size(), workers, [&](size_t k)
+			{
+			    const MediaJob& job = jobs[k];
+			    size_t mi = mediaIndex(job.type);
+
+			    if (sCancel)
+			    {
+				    stopMedia = true;
+				    return;
+			    }
+
+			    if (!config.fetchesFromLibrary(job.type)) // turned off meanwhile
+				    return;
+
+			    if (projected >= plan.admit)
+				    return; // the actual sizes ran past the estimates: the rest waits for the next sync
+
+			    int n = ++done;
+			    if (n == 1 || n % 10 == 0 || n == total)
+				    setStatus(_("DOWNLOADING MEDIA") + " " + std::to_string(n) + "/" + std::to_string(total));
+
+			    // Resources are static files; documents uploaded to RomM come from the content endpoint
+			    const std::string& url = job.record->mediaUrl[mi];
+			    std::string path = Utils::String::startsWith(url, "/api/") ? url : coverPath(url);
+
+			    RommClient worker(config);
+			    std::string dest = getMediaCacheDir(baseUrl, job.type) + "/" + job.record->mediaFile[mi];
+			    HttpResult res = worker.download(path, dest, nullptr, &sCancel);
+
+			    if (res.ok())
+			    {
+				    fetched++;
+				    projected += Utils::FileSystem::getFileSize(dest);
+			    }
+			    else if (!res.cancelled && ++failures >= 20 && fetched == 0)
+			    {
+				    LOG(LogWarning) << "RomM: media downloads stopped, 20 failures and none downloaded";
+				    stopMedia = true;
+			    } },
+			stopMedia);
+
+		if (fetched > 0)
+		{
+			sPendingChanges = true;   // shown once the game lists are reloaded
+			notify(_("ROMM MEDIA DOWNLOADED") + " (" + std::to_string(fetched.load()) + ")");
+		}
+	}
+
+	setStatus(std::to_string(records.size()) + " " + _("GAMES"));
 
 	LOG(LogInfo) << "RomM: library synchronized: " << records.size() << " games, "
 	             << added << " added, " << removed << " removed";
