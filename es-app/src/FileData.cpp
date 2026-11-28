@@ -1,4 +1,5 @@
 #include "FileData.h"
+#include "ControlCenter.h"
 #include "GameLauncher.h"
 #include "HotkeyExitWatcher.h"
 #include "romm/RommMediaCache.h"
@@ -800,6 +801,7 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 
 	ProcessStartInfo process(command);
 	process.window = hideWindow ? NULL : window;
+	process.processMatch = getPath();
 
 	// RomM background work waits while a game runs
 	Romm::setGameRunning(true);
@@ -807,10 +809,7 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 	// for the emulators that cannot quit on hotkey + start themselves
 	std::unique_ptr<HotkeyExitWatcher> exitWatcher;
 	if (closeOnHotkey)
-	{
 		exitWatcher = std::make_unique<HotkeyExitWatcher>(launch->context().controllers);
-		process.stopRequested = [&exitWatcher] { return exitWatcher->exitRequested(); };
-	}
 
 	// The keyboard keys the game's pad-to-keyboard profile maps to the pad.
 	std::unique_ptr<PadToKey> padToKey;
@@ -824,16 +823,41 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 			padToKey.reset();
 	}
 
-	if (padToKey != nullptr)
+	// The quick settings card shown over the game with hotkey + select. It needs the ES window
+	// and renderer to stay alive, which is the case when HideWindow is off (the default).
+	std::unique_ptr<ControlCenter> controlCenter;
+	if (launch != nullptr && Settings::getInstance()->getBool("ControlCenter"))
 	{
-		process.stopRequested = [&exitWatcher, &padToKey]
+		if (hideWindow)
+			LOG(LogWarning) << "ControlCenter: HideWindow is on, the window is gone while the game runs";
+		else
 		{
-			padToKey->poll();
+			controlCenter = std::make_unique<ControlCenter>(window, gameToUpdate, launch->context().controllers);
+			if (!controlCenter->isEnabled())
+				controlCenter.reset();
+		}
+	}
+
+	if (closeOnHotkey || padToKey != nullptr || controlCenter != nullptr)
+	{
+		process.stopRequested = [&exitWatcher, &padToKey, &controlCenter]
+		{
+			if (controlCenter != nullptr && controlCenter->quitRequested())
+				return true;
+
+			if (padToKey != nullptr)
+				padToKey->poll();
+
 			return exitWatcher != nullptr && exitWatcher->exitRequested();
 		};
 	}
 
+	if (controlCenter != nullptr)
+		process.tick = [&controlCenter]
+		{ controlCenter->poll(); };
+
 	int exitCode = process.run();
+	controlCenter.reset();
 	Romm::setGameRunning(false);
 	padToKey.reset();
 	exitWatcher.reset();

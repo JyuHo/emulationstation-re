@@ -408,6 +408,12 @@ namespace Renderer
 
 	void activateWindow()
 	{
+		if (sdlWindow == nullptr)
+			return;
+
+		// the control center hides the window while a game runs, so bring it back when ES returns
+		SDL_ShowWindow(sdlWindow);
+
 		if (SDL_GetWindowFlags(sdlWindow) & SDL_WINDOW_MINIMIZED)
 			SDL_RestoreWindow(sdlWindow);
 

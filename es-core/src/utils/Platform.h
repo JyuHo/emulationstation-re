@@ -41,6 +41,15 @@ namespace Utils
 			// Polled while the process runs (waitForExit only): when it returns true, the process
 			// and its children get SIGTERM, then SIGKILL 5 seconds later, and run() returns 0.
 			std::function<bool()> stopRequested;
+
+			// Polled every 50 ms while the process runs, just before stopRequested. The control
+			// center uses it to watch the pads and show its menu over the game.
+			std::function<void()> tick;
+
+			// A token from the game command line (the ROM path). Some emulator wrappers
+			// double-fork, so the process tree no longer reaches them when it is time to quit;
+			// the processes whose command line contains this token are stopped too.
+			std::string processMatch;
 		};
 
 		int quitES(QuitMode mode = QuitMode::QUIT);

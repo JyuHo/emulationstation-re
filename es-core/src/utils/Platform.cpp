@@ -11,11 +11,13 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include <dirent.h>
 #include <fcntl.h>
 #include <signal.h>
 #include <cerrno>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <climits>
 #include "Window.h"
@@ -25,7 +27,10 @@
 #include "Scripting.h"
 #include "Paths.h"
 #include <fstream>
+#include <map>
+#include <set>
 #include <string>
+#include <vector>
 #include "renderers/Renderer.h"
 
 // #define DEVTEST
@@ -53,9 +58,99 @@ namespace Utils
 			stdoutFilename = "es_launch_stdout.log";
 		}
 
+		// The shell wrappers used to launch a game can be re-parented and can leave the emulator in
+		// another process group. Snapshot the tree under the shell before signalling it, so a
+		// quit from the control center or the exit hotkey also stops the emulator itself.
+		static std::vector<pid_t> processTree(pid_t root)
+		{
+			std::map<pid_t, pid_t> parents;
+			DIR* proc = opendir("/proc");
+			if (proc != nullptr)
+			{
+				while (dirent* entry = readdir(proc))
+				{
+					if (entry->d_name[0] < '0' || entry->d_name[0] > '9')
+						continue;
+
+					const pid_t pid = static_cast<pid_t>(std::strtol(entry->d_name, nullptr, 10));
+					std::ifstream status(std::string("/proc/") + entry->d_name + "/status");
+					std::string line;
+					while (std::getline(status, line))
+					{
+						if (line.rfind("PPid:", 0) == 0)
+						{
+							parents[pid] = static_cast<pid_t>(std::strtol(line.c_str() + 5, nullptr, 10));
+							break;
+						}
+					}
+				}
+				closedir(proc);
+			}
+
+			std::vector<pid_t> tree{ root };
+			std::set<pid_t> seen{ root };
+			bool changed = true;
+			while (changed)
+			{
+				changed = false;
+				for (const auto& [pid, parent] : parents)
+				{
+					if (seen.count(pid) == 0 && seen.count(parent) != 0)
+					{
+						seen.insert(pid);
+						tree.push_back(pid);
+						changed = true;
+					}
+				}
+			}
+
+			return tree;
+		}
+
+		static std::vector<pid_t> matchingProcesses(const std::string& match)
+		{
+			std::vector<pid_t> result;
+			if (match.empty())
+				return result;
+
+			DIR* proc = opendir("/proc");
+			if (proc == nullptr)
+				return result;
+
+			while (dirent* entry = readdir(proc))
+			{
+				if (entry->d_name[0] < '0' || entry->d_name[0] > '9')
+					continue;
+
+				const pid_t pid = static_cast<pid_t>(std::strtol(entry->d_name, nullptr, 10));
+				if (pid == getpid())
+					continue;
+
+				std::ifstream cmdline(std::string("/proc/") + entry->d_name + "/cmdline", std::ios::binary);
+				std::string args((std::istreambuf_iterator<char>(cmdline)), std::istreambuf_iterator<char>());
+				if (args.find(match) != std::string::npos)
+					result.push_back(pid);
+			}
+			closedir(proc);
+			return result;
+		}
+
+		static void addProcesses(std::vector<pid_t>& tree, const std::vector<pid_t>& extra)
+		{
+			for (pid_t pid : extra)
+				if (std::find(tree.begin(), tree.end(), pid) == tree.end())
+					tree.push_back(pid);
+		}
+
+		static void signalTree(const std::vector<pid_t>& tree, int signal)
+		{
+			for (pid_t pid : tree)
+				kill(pid, signal);
+		}
+
 		// Like system(), but the command runs in a process group of its own that is stopped when
 		// stopRequested() says so
-		static int runStoppable(const std::string& cmd, const std::function<bool()>& stopRequested)
+		static int runStoppable(const std::string& cmd, const std::string& match, const std::function<void()>& tick, const std::function<bool()>& stopRequested)
 		{
 			pid_t pid = fork();
 			if (pid == 0)
@@ -70,6 +165,7 @@ namespace Utils
 			setpgid(pid, pid); // also from here: the child may not have run yet
 
 			bool stopping = false;
+			std::vector<pid_t> tree;
 			auto killAt = std::chrono::steady_clock::now();
 			int status = 0;
 
@@ -81,15 +177,23 @@ namespace Utils
 				if (done < 0 && errno != EINTR)
 					return 1;
 
+				if (!stopping && tick)
+					tick();
+
 				if (!stopping && stopRequested())
 				{
-					LOG(LogInfo) << "Closing the emulator: hotkey + start";
+					LOG(LogInfo) << "Closing the emulator";
 					stopping = true;
+					tree = processTree(pid);
+					addProcesses(tree, matchingProcesses(match));
+					signalTree(tree, SIGTERM);
 					kill(-pid, SIGTERM);
 					killAt = std::chrono::steady_clock::now() + std::chrono::seconds(5);
 				}
 				else if (stopping && std::chrono::steady_clock::now() >= killAt)
 				{
+					addProcesses(tree, matchingProcesses(match));
+					signalTree(tree, SIGKILL);
 					kill(-pid, SIGKILL);
 					killAt += std::chrono::hours(1);
 				}
@@ -99,7 +203,13 @@ namespace Utils
 
 			// the emulator was closed on purpose: not an error for the player
 			if (stopping)
+			{
+				// wrappers (AppRun, launcher scripts) can ignore SIGTERM and outlive the game
+				addProcesses(tree, matchingProcesses(match));
+				signalTree(tree, SIGKILL);
+				kill(-pid, SIGKILL);
 				return 0;
+			}
 
 			return WIFEXITED(status) ? WEXITSTATUS(status) : 1;
 		}
@@ -121,7 +231,7 @@ namespace Utils
 			  cmdOutput = "((((" + cmd_utf8 + " 2> /dev/null ; echo $? >&3) | head -300 > /dev/null) 3>&1) | (read xs; exit $xs))";
 
 			if (waitForExit && stopRequested)
-				return runStoppable(cmdOutput, stopRequested);
+				return runStoppable(cmdOutput, processMatch, tick, stopRequested);
 
 			if (waitForExit) {
 			  int n = system(cmdOutput.c_str());
