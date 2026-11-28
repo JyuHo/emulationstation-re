@@ -1,0 +1,171 @@
+name: Bug report
+description: Report a reproducible bug in EmulationStation-RE.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug in **EmulationStation-RE**.
+
+        Before opening this issue:
+        - Search [existing issues](https://github.com/JyuHo/emulationstation-re/issues?q=is%3Aissue) — your bug may already be reported.
+        - Read the [README](https://github.com/JyuHo/emulationstation-re#readme), especially the installation and *Where files live* sections.
+        - This tracker is for **EmulationStation-RE itself**. Problems with Batocera, an emulator or core, a theme, or a specific game belong to their respective projects.
+        - Please write in English and open one issue per bug.
+
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: Pre-flight checks
+      options:
+        - label: I have searched existing issues and this bug has not been reported yet.
+          required: true
+        - label: I am running the latest EmulationStation-RE release, or a current `master` build.
+          required: true
+        - label: I can reproduce this bug, and the steps below describe how.
+          required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: EmulationStation-RE version
+      description: Shown in the main menu under **Information** (`VERSION`). For source builds, use the output of `git describe --always --dirty`.
+      placeholder: "e.g. 2.1.3 or g1a2b3c4"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: install
+    attributes:
+      label: Installation method
+      options:
+        - Arch Linux package (.pkg.tar.zst)
+        - Fedora package (.rpm)
+        - Debian package, amd64 (.deb)
+        - Debian package, arm64 (.deb)
+        - Built from source
+        - Other (explain below)
+    validations:
+      required: true
+
+  - type: input
+    id: os
+    attributes:
+      label: Operating system and version
+      placeholder: "e.g. Arch Linux, CachyOS, Fedora 44, Debian trixie, Armbian 25.11"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Hardware platform
+      options:
+        - x86_64 PC or laptop
+        - Steam Deck or other x86_64 handheld
+        - Raspberry Pi 4
+        - Raspberry Pi 5
+        - Other ARM64 device
+        - Virtual machine
+        - Other (explain below)
+    validations:
+      required: true
+
+  - type: input
+    id: gpu
+    attributes:
+      label: GPU and graphics driver
+      description: Include the renderer used by EmulationStation-RE (OpenGL 3.3 core, or OpenGL ES 3.x on ARM).
+      placeholder: "e.g. AMD Radeon RX 6600, Mesa 25.1, OpenGL 3.3 core"
+    validations:
+      required: false
+
+  - type: input
+    id: controller
+    attributes:
+      label: Controller
+      description: Only needed for input-related bugs.
+      placeholder: "e.g. Xbox Series controller (USB), 8BitDo Pro 2 (Bluetooth), keyboard"
+    validations:
+      required: false
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      description: Pick the part of EmulationStation-RE that is affected.
+      options:
+        - Startup / shutdown
+        - Navigation / user interface
+        - Input / controllers
+        - Audio / video playback
+        - Theme rendering
+        - Game lists / metadata / scraping
+        - Emulator catalog / updates / downloads
+        - Game launching (es-launcher)
+        - Web server
+        - Build / packaging / installation
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the bug and its impact. Include the exact error message if there is one.
+      placeholder: A clear and concise description of what went wrong.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: List the actions that trigger the bug, starting from a fresh launch when possible.
+      value: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What should have happened instead?
+    validations:
+      required: true
+
+  - type: upload
+    id: logs
+    attributes:
+      label: Log file
+      description: |
+        Attach `~/.local/state/emulationstation/es_log.txt` from the session where the bug occurred.
+        If the problem is not visible in the log, relaunch with `emulationstation --debug`, reproduce it, and attach that log instead.
+        Remove any API keys or passwords before uploading.
+    validations:
+      required: false
+      accept: ".log,.txt,.zip"
+
+  - type: upload
+    id: media
+    attributes:
+      label: Screenshots or video
+      description: Attach anything that helps show the problem. Remove any personal information first.
+    validations:
+      required: false
+      accept: ".png,.jpg,.jpeg,.gif,.webp,.mp4,.webm"
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: Additional context
+      description: |
+        Anything else that may help: configuration excerpts (`es_settings.cfg`, `es_systems.cfg`), theme in use, workarounds, or a regression range.
+        **Redact API keys and passwords before posting.**
+    validations:
+      required: false
