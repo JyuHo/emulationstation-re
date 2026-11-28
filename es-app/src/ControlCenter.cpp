@@ -2,19 +2,34 @@
 
 #include "FileData.h"
 #include "InputManager.h"
+#include "LocaleES.h"
 #include "Log.h"
+#include "Paths.h"
+#include "SaveState.h"
+#include "SaveStateRepository.h"
 #include "Settings.h"
+#include "SystemData.h"
 #include "VolumeControl.h"
 #include "guis/GuiControlCenter.h"
 #include "renderers/Renderer.h"
+#include "utils/FileSystemUtil.h"
+#include "utils/TimeUtil.h"
 
 #include <SDL3/SDL.h>
 
+#include <fcntl.h>
+#include <linux/input-event-codes.h>
+#include <linux/uinput.h>
+#include <sys/ioctl.h>
+#include <unistd.h>
+
 #include <algorithm>
 #include <cctype>
+#include <cerrno>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <exception>
 #include <string>
 
@@ -158,6 +173,86 @@ namespace
 			break;
 		}
 	}
+
+	// A short-lived uinput keyboard for melonDS, whose save states can only be loaded with F1-F8
+	// (it has no command-line option for a state file). The card is hidden before it is used, so
+	// the keys reach the game.
+	class UinputKeyboard
+	{
+	  public:
+		~UinputKeyboard()
+		{
+			if (mFd >= 0)
+			{
+				ioctl(mFd, UI_DEV_DESTROY);
+				close(mFd);
+			}
+		}
+
+		bool open()
+		{
+			mFd = ::open("/dev/uinput", O_WRONLY | O_NONBLOCK);
+			if (mFd < 0)
+			{
+				LOG(LogWarning) << "ControlCenter: cannot open /dev/uinput to load the state: " << std::strerror(errno);
+				return false;
+			}
+
+			if (ioctl(mFd, UI_SET_EVBIT, EV_KEY) < 0)
+			{
+				LOG(LogWarning) << "ControlCenter: cannot enable keyboard events: " << std::strerror(errno);
+				return false;
+			}
+
+			for (int key = KEY_F1; key <= KEY_F8; ++key)
+				ioctl(mFd, UI_SET_KEYBIT, key);
+
+			uinput_setup setup;
+			std::memset(&setup, 0, sizeof(setup));
+			std::snprintf(setup.name, UINPUT_MAX_NAME_SIZE, "EmulationStation-RE ControlCenter");
+			setup.id.bustype = BUS_USB;
+			setup.id.vendor = 0x1209;
+			setup.id.product = 0x0003;
+			setup.id.version = 1;
+
+			if (ioctl(mFd, UI_DEV_SETUP, &setup) < 0 || ioctl(mFd, UI_DEV_CREATE) < 0)
+			{
+				LOG(LogWarning) << "ControlCenter: cannot create the virtual keyboard: " << std::strerror(errno);
+				return false;
+			}
+
+			usleep(100000);
+			return true;
+		}
+
+		void press(int code)
+		{
+			if (mFd < 0)
+				return;
+
+			auto send = [this, code](int value)
+			{
+				input_event event;
+				std::memset(&event, 0, sizeof(event));
+				event.type = EV_KEY;
+				event.code = code;
+				event.value = value;
+				write(mFd, &event, sizeof(event));
+
+				std::memset(&event, 0, sizeof(event));
+				event.type = EV_SYN;
+				event.code = SYN_REPORT;
+				write(mFd, &event, sizeof(event));
+			};
+
+			send(1);
+			usleep(30000);
+			send(0);
+		}
+
+	  private:
+		int mFd = -1;
+	};
 }   // namespace
 
 ControlCenter::ControlCenter(Window* window, FileData* game, const std::vector<Controller>& controllers)
@@ -256,6 +351,98 @@ void ControlCenter::poll()
 	}
 }
 
+void ControlCenter::buildSaveStates()
+{
+	mSaveEntries.clear();
+
+	if (mGame == nullptr)
+		return;
+
+	FileData* source = mGame->getSourceFileData();
+	if (source == nullptr || source->getSystem() == nullptr)
+		return;
+
+	// melonDS has no command line option for a state file. Its slots are <rom>.ml1 ... .ml8,
+	// loaded with F1 ... F8 while the game runs.
+	if (source->getEmulator() == "melonds")
+	{
+		const std::string directory = Utils::FileSystem::combine(Paths::getSavesPath(), source->getSystem()->getName());
+		const std::string stem = Utils::FileSystem::getStem(source->getPath());
+
+		for (int slot = 1; slot <= 8; ++slot)
+		{
+			const std::string path = Utils::FileSystem::combine(directory, stem + ".ml" + std::to_string(slot));
+			if (!Utils::FileSystem::exists(path))
+				continue;
+
+			SaveEntry entry;
+			entry.display.slot = slot;
+			entry.display.label = _("SLOT") + " " + std::to_string(slot);
+			entry.display.date = Utils::FileSystem::getFileModificationDate(path).toLocalTimeString();
+			entry.melonDS = true;
+			mSaveEntries.push_back(entry);
+		}
+
+		return;
+	}
+
+	if (!SaveStateRepository::isEnabled(source))
+		return;
+
+	SaveStateRepository* repository = source->getSystem()->getSaveStateRepository();
+	repository->refresh();
+
+	for (SaveState* state : repository->getSaveStates(source))
+	{
+		if (state == nullptr || !state->isSlotValid() || state->slot < -1)
+			continue;
+
+		SaveEntry entry;
+		entry.display.slot = state->slot;
+		entry.display.label = state->slot == -1 ? _("AUTO SAVE") : _("SLOT") + " " + std::to_string(state->slot);
+		entry.display.date = state->creationDate.toLocalTimeString();
+		entry.state = state;
+		mSaveEntries.push_back(entry);
+	}
+
+	std::sort(mSaveEntries.begin(), mSaveEntries.end(), [](const SaveEntry& a, const SaveEntry& b)
+	    { return a.state->creationDate > b.state->creationDate; });
+}
+
+void ControlCenter::loadSaveState(int index)
+{
+	if (index < 0 || index >= static_cast<int>(mSaveEntries.size()))
+		return;
+
+	const SaveEntry& entry = mSaveEntries[index];
+	if (entry.melonDS)
+	{
+		// the card hides first, then sendMelonDSState() sends F1-F8 to the focused game
+		mPendingKeySlot = entry.display.slot;
+	}
+	else if (entry.state != nullptr)
+	{
+		mGame->requestRestartAtState(entry.state);
+		mQuitRequested = true;
+	}
+}
+
+void ControlCenter::sendMelonDSState(int slot)
+{
+	if (slot < 1 || slot > 8)
+		return;
+
+	// give the window manager a moment to focus the game again
+	SDL_Delay(250);
+
+	UinputKeyboard keyboard;
+	if (!keyboard.open())
+		return;
+
+	keyboard.press(KEY_F1 + slot - 1);
+	LOG(LogInfo) << "ControlCenter: loading melonDS state slot " << slot;
+}
+
 void ControlCenter::show()
 {
 	SDL_Window* sdlWindow = Renderer::getSDLWindow();
@@ -298,8 +485,25 @@ void ControlCenter::show()
 	if (!volumeAvailable)
 		LOG(LogWarning) << "ControlCenter: the audio mixer is not available";
 
+	bool saveStatesAvailable = false;
+	if (mGame != nullptr)
+	{
+		FileData* source = mGame->getSourceFileData();
+		if (source != nullptr)
+			saveStatesAvailable = source->getEmulator() == "melonds" || SaveStateRepository::isEnabled(source);
+	}
+
+	if (saveStatesAvailable)
+		buildSaveStates();
+
+	std::vector<ControlCenterSaveState> saveStates;
+	saveStates.reserve(mSaveEntries.size());
+	for (const SaveEntry& entry : mSaveEntries)
+		saveStates.push_back(entry.display);
+
 	GuiControlCenter* gui = new GuiControlCenter(
 	    mWindow, mGame != nullptr ? mGame->getName() : "", volume, volumeAvailable,
+	    saveStates, saveStatesAvailable,
 	    [backend, volumeControl, volumeAvailable](int value)
 	    {
 		    if (backend != AudioBackend::None)
@@ -308,7 +512,9 @@ void ControlCenter::show()
 			    volumeControl->setVolume(value);
 	    },
 	    [this]
-	    { mQuitRequested = true; });
+	    { mQuitRequested = true; },
+	    [this](int index)
+	    { loadSaveState(index); });
 
 	// The chord that opened the card may still be in the event queue; the select release would
 	// otherwise reach the new GUI and close it at once.
@@ -350,6 +556,13 @@ void ControlCenter::show()
 	delete gui;
 
 	hide();
+
+	if (mPendingKeySlot > 0)
+	{
+		const int slot = mPendingKeySlot;
+		mPendingKeySlot = 0;
+		sendMelonDSState(slot);
+	}
 }
 
 void ControlCenter::hide()

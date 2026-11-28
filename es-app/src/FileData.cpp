@@ -21,6 +21,7 @@
 #include "VolumeControl.h"
 #include "Window.h"
 #include "views/UIModeController.h"
+#include "views/ViewController.h"
 #include <assert.h>
 #include "SystemConf.h"
 #include "InputManager.h"
@@ -29,6 +30,7 @@
 #include "ApiSystem.h"
 #include <time.h>
 #include <algorithm>
+#include <mutex>
 #include "LangParser.h"
 #include "resources/ResourceManager.h"
 #include "RetroAchievements.h"
@@ -94,6 +96,25 @@ static std::map<std::string, std::function<BindableProperty(FileData*)>> propert
 };
 
 FileData* FileData::mRunningGame = nullptr;
+
+// A save state the control center asked to load once the current game has stopped.
+static std::mutex sRestartLock;
+static FileData* sRestartGame = nullptr;
+static std::string sRestartFile;
+static time_t sRestartTime = 0;
+static int sRestartSlot = -99;
+
+void FileData::requestRestartAtState(SaveState* state)
+{
+	if (state == nullptr)
+		return;
+
+	std::lock_guard<std::mutex> lock(sRestartLock);
+	sRestartGame = this;
+	sRestartFile = state->fileName;
+	sRestartTime = static_cast<time_t>(state->creationDate);
+	sRestartSlot = state->slot;
+}
 
 FileData::FileData(FileType type, const std::string& path, SystemData* system)
     : mMetadata(type == GAME ? GAME_METADATA : FOLDER_METADATA), mParent(nullptr), mPath(path), mType(type), mRemote(false), mSystem(system), mDisplayName(nullptr)   // metadata is REALLY set in the constructor!
@@ -924,6 +945,51 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 	}
 
 	window->reactivateGui();
+
+	std::string restartFile;
+	time_t restartTime = 0;
+	int restartSlot = -99;
+	{
+		std::lock_guard<std::mutex> lock(sRestartLock);
+		if (sRestartGame == this)
+		{
+			restartFile = sRestartFile;
+			restartTime = sRestartTime;
+			restartSlot = sRestartSlot;
+		}
+		sRestartGame = nullptr;
+	}
+
+	if (exitCode == 0 && restartSlot != -99)
+	{
+		auto states = getSourceFileData()->getSystem()->getSaveStateRepository()->getSaveStates(this);
+		auto find = [&states](const std::function<bool(SaveState*)>& match) -> SaveState*
+		{
+			for (SaveState* state : states)
+				if (match(state))
+					return state;
+			return nullptr;
+		};
+
+		SaveState* restart = find([restartTime](SaveState* state)
+		    { return static_cast<time_t>(state->creationDate) == restartTime; });
+		if (restart == nullptr)
+			restart = find([&restartFile](SaveState* state)
+			    { return state->fileName == restartFile; });
+		if (restart == nullptr)
+			restart = find([restartSlot](SaveState* state)
+			    { return state->slot == restartSlot; });
+
+		if (restart != nullptr)
+		{
+			LaunchGameOptions restartOptions;
+			restartOptions.saveStateInfo = restart;
+			window->postToUiThread([this, restartOptions]
+			    { ViewController::get()->launch(this, restartOptions); });
+		}
+		else
+			LOG(LogWarning) << "ControlCenter: the selected save state is gone, not restarting";
+	}
 
 	if (system != nullptr && system->getTheme() != nullptr)
 		AudioManager::getInstance()->changePlaylist(system->getTheme(), true);

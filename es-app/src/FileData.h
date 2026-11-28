@@ -81,6 +81,10 @@ public:
 
 	static FileData* GetRunningGame() { return mRunningGame; }
 
+	// Asks the next end of this game to start it again on one of its save states. The control
+	// center uses it before requesting the emulator to quit.
+	void requestRestartAtState(SaveState* state);
+
 	virtual const std::string& getName();
 
 	inline FileType getType() const { return mType; }
