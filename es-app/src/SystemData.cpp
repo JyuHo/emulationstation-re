@@ -130,8 +130,8 @@ SystemData::SystemData(const SystemMetadata& meta, SystemEnvironmentData* envDat
 		if (Settings::ParseGamelistOnly() && Romm::RommCatalog::isActive())
 			Romm::RommCatalog::inject(this, fileMap, true);
 
-    if (indexDepth > 0 && !Settings::ParseGamelistOnly() && !UIModeController::LoadEmptySystems() && mRootFolder->getChildren().size() == 0)
-      return;
+		if (indexDepth > 0 && !Settings::ParseGamelistOnly() && !UIModeController::LoadEmptySystems() && mRootFolder->getChildren().size() == 0)
+			return;
 		
 		if (Settings::RemoveMultiDiskContent() || Settings::BuildMultiDiskContentCache())
 			removeMultiDiskContent(fileMap);

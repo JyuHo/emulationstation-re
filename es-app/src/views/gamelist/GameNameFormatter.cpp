@@ -24,7 +24,7 @@
 #define SPINNER 		_U("\uF10C")
 
 #define RATINGSTAR _U("\uF005")
-#define REMOTEICON _U("\uF0C2") // cloud : RomM game not downloaded yet
+#define REMOTEICON _U("\uF0C2")   // cloud : RomM game not downloaded yet
 #define SEPARATOR_BEFORE "["
 #define SEPARATOR_AFTER "] "
 

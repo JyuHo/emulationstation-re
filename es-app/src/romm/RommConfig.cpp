@@ -177,12 +177,12 @@ namespace Romm
 
 	bool RommConfig::fetchesFromLibrary(Media type) const
 	{
-		// Covers are the face of a remote library: always fetched on demand, even
-		// before the media settings are exposed. Other media follow the settings.
-		if (type == Media::Cover)
-			return true;
+	    // Covers are the face of a remote library: always fetched on demand, even
+	    // before the media settings are exposed. Other media follow the settings.
+	    if (type == Media::Cover)
+		    return true;
 
-		Media image;
+	    Media image;
 		if (imageMedia(image) && image == type)
 			return true;
 

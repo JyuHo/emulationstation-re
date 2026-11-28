@@ -1464,7 +1464,7 @@ std::string ImageGridComponent<T>::getImage(const T& obj)
 	return "";
 }
 
-template<typename T>
+template <typename T>
 void ImageGridComponent<T>::setImage(const std::string& imagePath, const T& obj, bool force)
 {
 	IList<ImageGridData, T>* list = static_cast<IList< ImageGridData, T >*>(this);

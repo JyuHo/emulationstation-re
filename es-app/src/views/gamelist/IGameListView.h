@@ -58,7 +58,7 @@ public:
 	// no media per entry: nothing to do.
 	virtual void refreshEntry(FileData* /*entry*/, const std::string& /*changedFile*/ = "") {}
 
-protected:
+  protected:
 	FolderData* mRoot;
 	std::shared_ptr<ThemeData> mTheme;
 	std::string mCustomThemeName;

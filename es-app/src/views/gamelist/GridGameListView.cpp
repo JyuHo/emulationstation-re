@@ -72,7 +72,7 @@ void GridGameListView::resetLastCursor()
 static bool showsFile(const std::string& tilePath, const std::string& changedFile)
 {
 	return !changedFile.empty() && !tilePath.empty() &&
-		Utils::FileSystem::getCanonicalPath(tilePath) == Utils::FileSystem::getCanonicalPath(changedFile);
+	    Utils::FileSystem::getCanonicalPath(tilePath) == Utils::FileSystem::getCanonicalPath(changedFile);
 }
 
 void GridGameListView::refreshDetails(const std::string& changedFile)

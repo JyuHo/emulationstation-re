@@ -55,7 +55,7 @@ public:
 
 	void updateControls(FileData* file, bool isClearing, int moveBy = 0, bool isDeactivating = false, bool mediaOnly = false);
 
-protected:
+  protected:
 	void	initMDLabels();
 	void	initMDValues();
 

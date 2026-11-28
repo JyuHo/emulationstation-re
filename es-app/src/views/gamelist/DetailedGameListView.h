@@ -11,7 +11,12 @@
 class DetailedGameListView : public BasicGameListView
 {
 public:
-	void refreshDetails(const std::string& changedFile = "") override { FileData* file = getCursor(); if (file != nullptr && !file->isPlaceHolder()) mDetails.refreshMedia(file, changedFile); }
+  void refreshDetails(const std::string& changedFile = "") override
+  {
+	  FileData* file = getCursor();
+	  if (file != nullptr && !file->isPlaceHolder())
+		  mDetails.refreshMedia(file, changedFile);
+  }
 
 	DetailedGameListView(Window* window, FolderData* root);
 

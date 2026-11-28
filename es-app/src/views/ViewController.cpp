@@ -541,8 +541,8 @@ void ViewController::launch(FileData* game, LaunchGameOptions options, Vector3f 
 	if (game->isRemote())
 	{
 		mWindow->pushGui(new GuiMsgBox(mWindow,
-			_("THIS ROMM GAME IS NOT DOWNLOADED YET.") + std::string("\n") +
-			_("DOWNLOADING FROM ROMM WILL BE AVAILABLE IN THE NEXT UPDATE.")));
+		    _("THIS ROMM GAME IS NOT DOWNLOADED YET.") + std::string("\n") +
+		        _("DOWNLOADING FROM ROMM WILL BE AVAILABLE IN THE NEXT UPDATE.")));
 		return;
 	}
 

@@ -43,37 +43,59 @@
 
 using namespace Utils::Platform;
 
-static std::map<std::string, std::function<BindableProperty(FileData*)>> properties =
-{
-	{ "name",				[](FileData* file) { return file->getName(); } },
-	{ "rom",				[](FileData* file) { return BindableProperty(Utils::FileSystem::getFileName(file->getPath()), BindablePropertyType::String); } },
-	{ "stem",				[](FileData* file) { return BindableProperty(Utils::FileSystem::getStem(file->getPath()), BindablePropertyType::String); } },
-	{ "path",				[](FileData* file) { return BindableProperty(file->getPath(), BindablePropertyType::Path); } },
-	{ "image",				[](FileData* file) { return BindableProperty(file->getImagePath(), BindablePropertyType::Path); } },
-	{ "thumbnail",			[](FileData* file) { return BindableProperty(file->getThumbnailPath(false), BindablePropertyType::Path); } },
-	{ "video",				[](FileData* file) { return BindableProperty(file->getVideoPath(), BindablePropertyType::Path); } },
-	{ "marquee",			[](FileData* file) { return BindableProperty(file->getMarqueePath(), BindablePropertyType::Path); } },
-	{ "favorite",			[](FileData* file) { return file->getFavorite(); } },
-	{ "hidden",				[](FileData* file) { return file->getHidden(); } },
-	{ "kidGame",			[](FileData* file) { return file->getKidGame(); } },
-	{ "gunGame",			[](FileData* file) { return file->isLightGunGame(); } },
-	{ "wheelGame",			[](FileData* file) { return file->isWheelGame(); } },
-	{ "trackballGame",		[](FileData* file) { return file->isTrackballGame(); } },
-	{ "spinnerGame",		[](FileData* file) { return file->isSpinnerGame(); } },
-	{ "cheevos",			[](FileData* file) { return file->hasCheevos(); } },
-	{ "remote",				[](FileData* file) { return file->isRemote(); } },
-	{ "genre",			    [](FileData* file) { return file->getGenre(); } },
-	{ "hasKeyboardMapping", [](FileData* file) { return file->hasKeyboardMapping(); } },	
-	{ "systemName",			[](FileData* file) { return file->getSourceFileData()->getSystem()->getFullName(); } },
-	{ "fullName",			[](FileData* file) { return GameNameFormatter(file->getSystem()).getDisplayName(file); } },
-	{ "fullNameNoFavorite",	[](FileData* file) { return GameNameFormatter(file->getSystem()).getDisplayName(file, false, false); } },
-	{ "fullNameNoTags",		[](FileData* file) { return GameNameFormatter(file->getSystem()).getDisplayName(file, false, false, false); } },
+static std::map<std::string, std::function<BindableProperty(FileData*)>> properties = {
+	{ "name", [](FileData* file)
+	    { return file->getName(); } },
+	{ "rom", [](FileData* file)
+	    { return BindableProperty(Utils::FileSystem::getFileName(file->getPath()), BindablePropertyType::String); } },
+	{ "stem", [](FileData* file)
+	    { return BindableProperty(Utils::FileSystem::getStem(file->getPath()), BindablePropertyType::String); } },
+	{ "path", [](FileData* file)
+	    { return BindableProperty(file->getPath(), BindablePropertyType::Path); } },
+	{ "image", [](FileData* file)
+	    { return BindableProperty(file->getImagePath(), BindablePropertyType::Path); } },
+	{ "thumbnail", [](FileData* file)
+	    { return BindableProperty(file->getThumbnailPath(false), BindablePropertyType::Path); } },
+	{ "video", [](FileData* file)
+	    { return BindableProperty(file->getVideoPath(), BindablePropertyType::Path); } },
+	{ "marquee", [](FileData* file)
+	    { return BindableProperty(file->getMarqueePath(), BindablePropertyType::Path); } },
+	{ "favorite", [](FileData* file)
+	    { return file->getFavorite(); } },
+	{ "hidden", [](FileData* file)
+	    { return file->getHidden(); } },
+	{ "kidGame", [](FileData* file)
+	    { return file->getKidGame(); } },
+	{ "gunGame", [](FileData* file)
+	    { return file->isLightGunGame(); } },
+	{ "wheelGame", [](FileData* file)
+	    { return file->isWheelGame(); } },
+	{ "trackballGame", [](FileData* file)
+	    { return file->isTrackballGame(); } },
+	{ "spinnerGame", [](FileData* file)
+	    { return file->isSpinnerGame(); } },
+	{ "cheevos", [](FileData* file)
+	    { return file->hasCheevos(); } },
+	{ "remote", [](FileData* file)
+	    { return file->isRemote(); } },
+	{ "genre", [](FileData* file)
+	    { return file->getGenre(); } },
+	{ "hasKeyboardMapping", [](FileData* file)
+	    { return file->hasKeyboardMapping(); } },
+	{ "systemName", [](FileData* file)
+	    { return file->getSourceFileData()->getSystem()->getFullName(); } },
+	{ "fullName", [](FileData* file)
+	    { return GameNameFormatter(file->getSystem()).getDisplayName(file); } },
+	{ "fullNameNoFavorite", [](FileData* file)
+	    { return GameNameFormatter(file->getSystem()).getDisplayName(file, false, false); } },
+	{ "fullNameNoTags", [](FileData* file)
+	    { return GameNameFormatter(file->getSystem()).getDisplayName(file, false, false, false); } },
 };
 
 FileData* FileData::mRunningGame = nullptr;
 
 FileData::FileData(FileType type, const std::string& path, SystemData* system)
-	: mMetadata(type == GAME ? GAME_METADATA : FOLDER_METADATA), mParent(nullptr), mPath(path), mType(type), mRemote(false), mSystem(system), mDisplayName(nullptr) // metadata is REALLY set in the constructor!
+    : mMetadata(type == GAME ? GAME_METADATA : FOLDER_METADATA), mParent(nullptr), mPath(path), mType(type), mRemote(false), mSystem(system), mDisplayName(nullptr)   // metadata is REALLY set in the constructor!
 {
 	// metadata needs at least a name field (since that's what getName() will return)
 	if (mMetadata.get(MetaDataId::Name).empty() && !mPath.empty())
@@ -1043,7 +1065,7 @@ void FileData::deleteGameFiles()
 	if (mType != FileType::GAME)
 		return;
 
-	if (isRemote()) // nothing on disk yet
+	if (isRemote())   // nothing on disk yet
 		return;
 
 	std::string path = getPath();
@@ -1678,7 +1700,7 @@ void FileData::checkCrc32(bool force)
 	if (!force && !getMetadata(MetaDataId::Crc32).empty())
 		return;
 
-	if (isRemote()) // nothing on disk to hash yet
+	if (isRemote())   // nothing on disk to hash yet
 		return;
 
 	SystemData* system = getSystem();
@@ -1704,7 +1726,7 @@ void FileData::checkMd5(bool force)
 	if (!force && !getMetadata(MetaDataId::Md5).empty())
 		return;
 
-	if (isRemote()) // nothing on disk to hash yet
+	if (isRemote())   // nothing on disk to hash yet
 		return;
 
 	SystemData* system = getSystem();
@@ -1731,7 +1753,7 @@ void FileData::checkCheevosHash(bool force)
 	if (!force && !getMetadata(MetaDataId::CheevosHash).empty())
 		return;
 
-	if (isRemote()) // nothing on disk to hash yet
+	if (isRemote())   // nothing on disk to hash yet
 		return;
 
 	SystemData* system = getSystem();
@@ -1928,7 +1950,7 @@ void FileData::setSelectedGame()
 
 	std::string desc = getMetadata(MetaDataId::Desc);
 	if (!desc.empty())
-		TextToSpeech::getInstance()->say(desc, true);	
+		TextToSpeech::getInstance()->say(desc, true);
 
 	// A RomM game selected in any view: fetch its missing cover/media in the background
 	Romm::onGameShown(this);
