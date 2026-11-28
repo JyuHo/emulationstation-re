@@ -22,6 +22,8 @@
 #include "guis/GuiRetroAchievementsSettings.h"
 #include "guis/GuiSystemInformation.h"
 #include "guis/GuiControllersSettings.h"
+#include "guis/GuiRommSettings.h"
+#include "romm/RommConfig.h"
 #include "views/UIModeController.h"
 #include "views/ViewController.h"
 #include "CollectionSystemManager.h"
@@ -196,6 +198,9 @@ GuiMenu::GuiMenu(Window *window, bool animate) : GuiComponent(window), mMenu(win
 
 		// Works offline too: the last downloaded catalog is kept, so installed items can be removed
 		addEntry(_("EMULATOR CATALOG"), true, [this] { mWindow->pushGui(new GuiEmulatorCatalog(mWindow)); }, "iconGames");
+
+		if (SystemConf::getInstance()->getBool(Romm::CONF_ENABLED, false))
+			addEntry(_("ROMM").c_str(), true, [this] { GuiRommSettings::open(mWindow); }, "iconCloud");
 
 		addEntry(_("SYSTEM SETTINGS").c_str(), true, [this] { openSystemSettings(); }, "iconSystem");
 	}
@@ -1327,6 +1332,14 @@ void GuiMenu::openSystemSettings()
 		}
 	}
 
+
+	if (isFullUI)
+	{
+		s->addGroup(_("ROMM"));
+		s->addSwitch(_("ENABLE ROMM INTEGRATION"),
+			_("Connect to a RomM server and use its library as a game source."),
+			Romm::CONF_ENABLED, false, [s] { s->setVariable("reloadGuiMenu", true); });
+	}
 
 	if (isFullUI)
 	{

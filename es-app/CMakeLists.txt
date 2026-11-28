@@ -67,6 +67,12 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlaySettings.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRetroAchievements.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRetroAchievementsSettings.h	
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettings.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommPairing.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommConfig.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommClient.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommAuth.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMedia.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSystemInformation.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiBluetoothDevices.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiBluetoothPair.h
@@ -182,6 +188,12 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlaySettings.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRetroAchievements.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRetroAchievementsSettings.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettings.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommPairing.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommConfig.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommClient.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommAuth.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMedia.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSystemInformation.cpp	
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiBluetoothDevices.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiBluetoothPair.cpp
