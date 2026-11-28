@@ -33,7 +33,11 @@ enum FilterIndexType
 	MISSING_MEDIA_FILTER = 18,
 	TRACKBALL_FILTER = 19,
 	SPINNER_FILTER = 20,
-	TAG_FILTER = 4
+	TAG_FILTER = 4,
+	// "Downloaded" : NO = RomM game not on this device yet.
+	// Negative on purpose : the filter screen lists filters by this value and, in Basic/Kid modes,
+	// hides the last ones. A value above 21 would change which existing filters get hidden.
+	ROMM_FILTER = -1
 };
 
 struct FilterDataDecl
@@ -68,8 +72,10 @@ public:
 	void clearAllFilters();
 	
 	virtual int showFile(FileData* game);
-	virtual bool isFiltered() { return (!mTextFilter.empty() || filterByGenre || filterByPlayers || filterByPubDev || filterByFamily || filterByTag
-		|| filterByRatings || filterByFavorites || filterByKidGame || filterByPlayed || filterByLang || filterByRegion || filterByYear || filterByCheevos || filterByVertical || filterByLightGun || filterByWheel || filterByTrackball || filterBySpinner || filterByHasMedia || filterByMissingMedia); };
+	virtual bool isFiltered()
+	{
+		return (!mTextFilter.empty() || filterByGenre || filterByPlayers || filterByPubDev || filterByFamily || filterByTag || filterByRatings || filterByFavorites || filterByKidGame || filterByPlayed || filterByLang || filterByRegion || filterByYear || filterByCheevos || filterByVertical || filterByLightGun || filterByWheel || filterByTrackball || filterBySpinner || filterByHasMedia || filterByMissingMedia || filterByDownloaded);
+	};
 
 	bool isKeyBeingFilteredBy(std::string key, FilterIndexType type);
 	std::vector<FilterDataDecl> getFilterDataDecls();
@@ -124,6 +130,7 @@ protected:
       	bool filterBySpinner;
 	bool filterByHasMedia;
 	bool filterByMissingMedia;
+	bool filterByDownloaded;
 	bool filterByTag;
 
 	std::map<std::string, int> tagIndexAllKeys;
@@ -146,6 +153,7 @@ protected:
       	std::map<std::string, int> spinnerIndexAllKeys;
 	std::map<std::string, int> hasMediasIndexAllKeys;
 	std::map<std::string, int> missingMediasIndexAllKeys;
+	std::map<std::string, int> downloadedIndexAllKeys;
 
 	std::unordered_set<std::string> tagIndexFilteredKeys;
 	std::unordered_set<std::string> genreIndexFilteredKeys;
@@ -167,6 +175,7 @@ protected:
     	std::unordered_set<std::string> spinnerIndexFilteredKeys;
 	std::unordered_set<std::string> hasMediaIndexFilteredKeys;
 	std::unordered_set<std::string> missingMediaIndexFilteredKeys;
+	std::unordered_set<std::string> downloadedIndexFilteredKeys;
 
 	std::string mTextFilter;
 	bool		mUseRelevency;

@@ -10,6 +10,9 @@
 #include "SystemConf.h"
 #include "Window.h"
 #include "components/ComponentGrid.h"
+#include "components/ImageComponent.h"
+#include "components/VideoComponent.h"
+#include "utils/FileSystemUtil.h"
 #include <set>
 #include "BindingManager.h"
 
@@ -826,12 +829,12 @@ void DetailedContainer::loadThemedExtras(FileData* file)
 		resetThemedExtras();
 }
 
-void DetailedContainer::updateControls(FileData* file, bool isClearing, int moveBy, bool isDeactivating)
+void DetailedContainer::updateControls(FileData* file, bool isClearing, int moveBy, bool isDeactivating, bool mediaOnly)
 {
 	bool state = (file != NULL);
 	if (state)
 	{
-		if (!isClearing && !isDeactivating)
+		if (!isClearing && !isDeactivating && !mediaOnly)
 			loadThemedExtras(file);
 
 		if (mFolderView)
@@ -1092,7 +1095,7 @@ void DetailedContainer::updateControls(FileData* file, bool isClearing, int move
 			BindingManager::updateBindings(extra, file);
 	}
 
-	if (state && file != nullptr && !isClearing)
+	if (state && file != nullptr && !isClearing && !mediaOnly)
 	{
 		for (auto comp : getComponents())
 			handleStoryBoard(comp, true, moveBy);
@@ -1457,6 +1460,41 @@ void DetailedContainerHost::updateControls(FileData* file, bool isClearing, int 
 		for (auto cp : mContainer->getComponents())
 			cp->onShow();
 	}, this);
+}
+
+// Images showing path: forgotten, so that setting the same path again loads the file (an image
+// component ignores the path it already has, even if the file did not exist then)
+static void forgetImage(GuiComponent* comp, const std::string& canonicalPath)
+{
+	if (comp == nullptr)
+		return;
+
+	ImageComponent* image = dynamic_cast<ImageComponent*>(comp);
+	if (image != nullptr && image->getImagePath() == canonicalPath)
+		image->setImage("");
+
+	VideoComponent* video = dynamic_cast<VideoComponent*>(comp);
+	if (video != nullptr && !video->getImagePath().empty() && Utils::FileSystem::getCanonicalPath(video->getImagePath()) == canonicalPath)
+		video->setImage("");
+
+	for (unsigned int i = 0; i < (unsigned int)comp->getChildCount(); i++)
+		forgetImage(comp->getChild(i), canonicalPath);
+}
+
+void DetailedContainerHost::refreshMedia(FileData* file, const std::string& changedFile)
+{
+	if (file == nullptr || mContainer == nullptr)
+		return;
+
+	if (!changedFile.empty())
+	{
+		std::string canonicalPath = Utils::FileSystem::getCanonicalPath(changedFile);
+		for (auto comp : mContainer->getComponents())
+			forgetImage(comp, canonicalPath);
+	}
+
+	// Set again in the same frame: nothing is drawn in between
+	mContainer->updateControls(file, false, 0, false, true);
 }
 
 /*

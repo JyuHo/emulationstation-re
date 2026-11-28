@@ -11,11 +11,13 @@
 #include "components/TextComponent.h"
 
 #include "romm/RommAuth.h"
+#include "romm/RommSync.h"
 
 #include "LocaleES.h"
 #include "Settings.h"
 #include "SystemConf.h"
 #include "ThemeData.h"
+#include "views/ViewController.h"
 #include "Window.h"
 #include "utils/StringUtil.h"
 
@@ -85,6 +87,26 @@ GuiRommSettings::GuiRommSettings(Window* window) : GuiSettings(window, _("ROMM")
 
 	if (config.isPaired())
 		addEntry(_("UNPAIR THIS DEVICE"), true, [this] { unpair(); });
+
+	addGroup(_("LIBRARY"));
+
+	std::string syncStatus = RommSync::getStatus();
+	addWithLabel(_("SYNC STATUS"), std::make_shared<TextComponent>(window, syncStatus.empty() ? _("NOT SYNCHRONIZED") : syncStatus, theme->Text.font, theme->Text.color));
+
+	addEntry(_("SYNCHRONIZE NOW"), true, [this]
+	    {
+		if (RommSync::requestSync(true))
+			mWindow->displayNotificationMessage(_("ROMM SYNCHRONIZATION STARTED"));
+		else
+			mWindow->displayNotificationMessage(_("ROMM SYNCHRONIZATION ALREADY RUNNING")); });
+
+	addEntry(_("APPLY LIBRARY CHANGES"), true, [this]
+	    {
+		Window* window = mWindow;
+		close(); // saves the switches
+
+		RommSync::clearPendingChanges();
+		window->postToUiThread([window] { ViewController::reloadAllGames(window, false); }); });
 
 	onFinalize([this]
 	{
@@ -204,7 +226,10 @@ void GuiRommSettings::pairDevice()
 			window->pushGui(new GuiRommPairing(window, config, [this](bool paired)
 			{
 				if (paired)
-					reopen();
+			    {
+				    RommSync::requestSync(true);
+				    reopen();
+			    }
 			}));
 		}));
 }
@@ -238,7 +263,8 @@ void GuiRommSettings::enterPairingCode()
 				}
 
 				window->displayNotificationMessage(_("PAIRED WITH ROMM"));
-				reopen();
+			    RommSync::requestSync(true);
+			    reopen();
 			}));
 	};
 

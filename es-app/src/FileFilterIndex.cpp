@@ -1,4 +1,5 @@
 #include "FileFilterIndex.h"
+#include "romm/RommCatalog.h"
 
 #include "utils/StringUtil.h"
 #include "views/UIModeController.h"
@@ -20,33 +21,32 @@
 #define INCLUDE_UNKNOWN false;
 
 FileFilterIndex::FileFilterIndex()
-	: filterByGenre(false), filterByFamily(false), filterByPlayers(false), filterByPubDev(false), filterByRatings(false), filterByFavorites(false), filterByYear(false), filterByKidGame(false)
-	, filterByPlayed(false), filterByLang(false), filterByRegion(false), filterByCheevos(false), filterByVertical(false), filterByLightGun(false), filterByWheel(false), filterByTrackball(false), filterBySpinner(false), filterByHasMedia(false), filterByMissingMedia(false), filterByTag(false)
+    : filterByGenre(false), filterByFamily(false), filterByPlayers(false), filterByPubDev(false), filterByRatings(false), filterByFavorites(false), filterByYear(false), filterByKidGame(false), filterByPlayed(false), filterByLang(false), filterByRegion(false), filterByCheevos(false), filterByVertical(false), filterByLightGun(false), filterByWheel(false), filterByTrackball(false), filterBySpinner(false), filterByHasMedia(false), filterByMissingMedia(false), filterByDownloaded(false), filterByTag(false)
 {
 	clearAllFilters();
-	FilterDataDecl filterDecls[] = 
-	{
-		//type 				//allKeys 				//filteredBy 		//filteredKeys 				//primaryKey 	//hasSecondaryKey 	//secondaryKey 	//menuLabel
-		{ FAVORITES_FILTER, &favoritesIndexAllKeys, &filterByFavorites,	&favoritesIndexFilteredKeys,"favorite",		false,				"",				_("FAVORITES")	},
-		{ GENRE_FILTER, 	&genreIndexAllKeys, 	&filterByGenre,		&genreIndexFilteredKeys, 	"genre",		true,				"genre",		_("GENRE")	},
-		{ TAG_FILTER, 	    &tagIndexAllKeys, 	    &filterByTag,		&tagIndexFilteredKeys, 	    "tag",		    false,				"tag",		    _("TAG")	},
-		{ FAMILY_FILTER, 	&familyIndexAllKeys, 	&filterByFamily,	&familyIndexFilteredKeys, 	"family",		false,				"",				_("FAMILY") },
-		{ PLAYER_FILTER, 	&playersIndexAllKeys, 	&filterByPlayers,	&playersIndexFilteredKeys, 	"players",		false,				"",				_("PLAYERS")	},
-		{ PUBDEV_FILTER, 	&pubDevIndexAllKeys, 	&filterByPubDev,	&pubDevIndexFilteredKeys, 	"developer",	true,				"publisher",	_("PUBLISHER/DEVELOPER")	},
-		{ RATINGS_FILTER, 	&ratingsIndexAllKeys, 	&filterByRatings,	&ratingsIndexFilteredKeys, 	"rating",		false,				"",				_("RATING")	},
-		{ YEAR_FILTER, 		&yearIndexAllKeys, 		&filterByYear,		&yearIndexFilteredKeys, 	"year",			false,				"",				_("YEAR") },
-		{ LANG_FILTER, 	    &langIndexAllKeys,      &filterByLang,	    &langIndexFilteredKeys, 	"lang",		    false,				"",				_("LANGUAGE") },
-		{ REGION_FILTER, 	&regionIndexAllKeys,    &filterByRegion,	&regionIndexFilteredKeys, 	"region",		false,				"",				_("REGION") },
-		{ KIDGAME_FILTER, 	&kidGameIndexAllKeys, 	&filterByKidGame,	&kidGameIndexFilteredKeys, 	"kidgame",		false,				"",				_("KIDGAME") },
-		{ PLAYED_FILTER, 	&playedIndexAllKeys,    &filterByPlayed,	&playedIndexFilteredKeys, 	"played",		false,				"",				_("ALREADY PLAYED") },
-		{ CHEEVOS_FILTER, 	&cheevosIndexAllKeys,   &filterByCheevos,	&cheevosIndexFilteredKeys, 	"cheevos",		false,				"",				_("HAS ACHIEVEMENTS") },
-		{ VERTICAL_FILTER, 	&verticalIndexAllKeys,  &filterByVertical,	&verticalIndexFilteredKeys, "vertical",		false,				"",				_("VERTICAL") },
-		{ LIGHTGUN_FILTER, 	&lightGunIndexAllKeys,  &filterByLightGun,	&lightGunIndexFilteredKeys, "lightgun",		false,				"",				_("LIGHTGUN") },
-		{ WHEEL_FILTER, 	&wheelIndexAllKeys,     &filterByWheel,	    &wheelIndexFilteredKeys,    "wheel",		false,				"",				_("STEERING WHEEL") },
-		{ TRACKBALL_FILTER, 	&trackballIndexAllKeys,     &filterByTrackball,	    &trackballIndexFilteredKeys,    "trackball",		false,				"",				_("TRACKBALL") },
-		{ SPINNER_FILTER, 	&spinnerIndexAllKeys,     &filterBySpinner,	    &spinnerIndexFilteredKeys,    "spinner",		false,				"",				_("SPINNER") },
-		{ HASMEDIA_FILTER, 	&hasMediasIndexAllKeys, &filterByHasMedia,	&hasMediaIndexFilteredKeys, "hasMedia",		false,				"",				_("HAVING MEDIAS") },
-		{ MISSING_MEDIA_FILTER, &missingMediasIndexAllKeys, &filterByMissingMedia, &missingMediaIndexFilteredKeys, "missingMedia",		false,				"",				_("MISSING MEDIAS") }
+	FilterDataDecl filterDecls[] = {
+		// type 				//allKeys 				//filteredBy 		//filteredKeys 				//primaryKey 	//hasSecondaryKey 	//secondaryKey 	//menuLabel
+		{ FAVORITES_FILTER, &favoritesIndexAllKeys, &filterByFavorites, &favoritesIndexFilteredKeys, "favorite", false, "", _("FAVORITES") },
+		{ GENRE_FILTER, &genreIndexAllKeys, &filterByGenre, &genreIndexFilteredKeys, "genre", true, "genre", _("GENRE") },
+		{ TAG_FILTER, &tagIndexAllKeys, &filterByTag, &tagIndexFilteredKeys, "tag", false, "tag", _("TAG") },
+		{ FAMILY_FILTER, &familyIndexAllKeys, &filterByFamily, &familyIndexFilteredKeys, "family", false, "", _("FAMILY") },
+		{ PLAYER_FILTER, &playersIndexAllKeys, &filterByPlayers, &playersIndexFilteredKeys, "players", false, "", _("PLAYERS") },
+		{ PUBDEV_FILTER, &pubDevIndexAllKeys, &filterByPubDev, &pubDevIndexFilteredKeys, "developer", true, "publisher", _("PUBLISHER/DEVELOPER") },
+		{ RATINGS_FILTER, &ratingsIndexAllKeys, &filterByRatings, &ratingsIndexFilteredKeys, "rating", false, "", _("RATING") },
+		{ YEAR_FILTER, &yearIndexAllKeys, &filterByYear, &yearIndexFilteredKeys, "year", false, "", _("YEAR") },
+		{ LANG_FILTER, &langIndexAllKeys, &filterByLang, &langIndexFilteredKeys, "lang", false, "", _("LANGUAGE") },
+		{ REGION_FILTER, &regionIndexAllKeys, &filterByRegion, &regionIndexFilteredKeys, "region", false, "", _("REGION") },
+		{ KIDGAME_FILTER, &kidGameIndexAllKeys, &filterByKidGame, &kidGameIndexFilteredKeys, "kidgame", false, "", _("KIDGAME") },
+		{ PLAYED_FILTER, &playedIndexAllKeys, &filterByPlayed, &playedIndexFilteredKeys, "played", false, "", _("ALREADY PLAYED") },
+		{ CHEEVOS_FILTER, &cheevosIndexAllKeys, &filterByCheevos, &cheevosIndexFilteredKeys, "cheevos", false, "", _("HAS ACHIEVEMENTS") },
+		{ VERTICAL_FILTER, &verticalIndexAllKeys, &filterByVertical, &verticalIndexFilteredKeys, "vertical", false, "", _("VERTICAL") },
+		{ LIGHTGUN_FILTER, &lightGunIndexAllKeys, &filterByLightGun, &lightGunIndexFilteredKeys, "lightgun", false, "", _("LIGHTGUN") },
+		{ WHEEL_FILTER, &wheelIndexAllKeys, &filterByWheel, &wheelIndexFilteredKeys, "wheel", false, "", _("STEERING WHEEL") },
+		{ TRACKBALL_FILTER, &trackballIndexAllKeys, &filterByTrackball, &trackballIndexFilteredKeys, "trackball", false, "", _("TRACKBALL") },
+		{ SPINNER_FILTER, &spinnerIndexAllKeys, &filterBySpinner, &spinnerIndexFilteredKeys, "spinner", false, "", _("SPINNER") },
+		{ ROMM_FILTER, &downloadedIndexAllKeys, &filterByDownloaded, &downloadedIndexFilteredKeys, "downloaded", false, "", _("DOWNLOADED") },
+		{ HASMEDIA_FILTER, &hasMediasIndexAllKeys, &filterByHasMedia, &hasMediaIndexFilteredKeys, "hasMedia", false, "", _("HAVING MEDIAS") },
+		{ MISSING_MEDIA_FILTER, &missingMediasIndexAllKeys, &filterByMissingMedia, &missingMediaIndexFilteredKeys, "missingMedia", false, "", _("MISSING MEDIAS") }
 	};
 
 	std::vector<FilterDataDecl> filterDataDecl = std::vector<FilterDataDecl>(filterDecls, filterDecls + sizeof(filterDecls) / sizeof(filterDecls[0]));
@@ -122,6 +122,7 @@ void FileFilterIndex::importIndex(FileFilterIndex* indexToImport)
 		{ &wheelIndexAllKeys, &(indexToImport->wheelIndexAllKeys) },
 		{ &trackballIndexAllKeys, &(indexToImport->trackballIndexAllKeys) },
 		{ &spinnerIndexAllKeys, &(indexToImport->spinnerIndexAllKeys) },
+		{ &downloadedIndexAllKeys, &(indexToImport->downloadedIndexAllKeys) },
 		{ &hasMediasIndexAllKeys, &(indexToImport->hasMediasIndexAllKeys) },
 		{ &missingMediasIndexAllKeys, &(indexToImport->missingMediasIndexAllKeys) }
 	};
@@ -169,6 +170,7 @@ void FileFilterIndex::resetIndex()
 	clearIndex(wheelIndexAllKeys);
 	clearIndex(trackballIndexAllKeys);
 	clearIndex(spinnerIndexAllKeys);
+	clearIndex(downloadedIndexAllKeys);
 	clearIndex(hasMediasIndexAllKeys);
 	clearIndex(missingMediasIndexAllKeys);
 	clearIndex(tagIndexAllKeys);
@@ -199,7 +201,14 @@ void FileFilterIndex::resetIndex()
 
 	manageIndexEntry(&spinnerIndexAllKeys, "FALSE", false);
 	manageIndexEntry(&spinnerIndexAllKeys, "TRUE", false);
-	
+
+	// Only offered when RomM games are shown (the filter screen hides filters without values)
+	if (Romm::RommCatalog::isActive())
+	{
+		manageIndexEntry(&downloadedIndexAllKeys, "FALSE", false);
+		manageIndexEntry(&downloadedIndexAllKeys, "TRUE", false);
+	}
+
 //	manageIndexEntry(&hasMediasIndexAllKeys, "any", false);
 	manageIndexEntry(&hasMediasIndexAllKeys, "image", false);
 	manageIndexEntry(&hasMediasIndexAllKeys, "video", false);
@@ -389,6 +398,17 @@ std::string FileFilterIndex::getIndexableKey(FileData* game, FilterIndexType typ
 
 		return game->hasAnyMedia() ? "TRUE" : "FALSE";
 	}*/
+
+	case ROMM_FILTER:
+	{
+		if (getSecondary)
+			break;
+
+		if (game->getType() != GAME)
+			return "TRUE";
+
+		return game->isRemote() ? "FALSE" : "TRUE";
+	}
 
 	case LIGHTGUN_FILTER:
 	{
@@ -1216,6 +1236,8 @@ bool CollectionFilter::load(const std::string file)
 			trackballIndexFilteredKeys.insert(node.text().as_string());
 		else if (name == "spinner")
 			spinnerIndexFilteredKeys.insert(node.text().as_string());
+		else if (name == "downloaded")
+			downloadedIndexFilteredKeys.insert(node.text().as_string());
 		else if (name == "hasMedia")
 			hasMediaIndexFilteredKeys.insert(node.text().as_string());
 		else if (name == "missingMedia")
@@ -1299,6 +1321,9 @@ bool CollectionFilter::save()
 
 	for (auto key : spinnerIndexFilteredKeys)
 		root.append_child("spinner").text().set(key.c_str());
+
+	for (auto key : downloadedIndexFilteredKeys)
+		root.append_child("downloaded").text().set(key.c_str());
 
 	for (auto key : hasMediaIndexFilteredKeys)
 		root.append_child("hasMedia").text().set(key.c_str());

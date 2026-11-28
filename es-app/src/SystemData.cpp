@@ -1,6 +1,7 @@
 #include "SystemData.h"
 
 #include "SystemConf.h"
+#include "romm/RommCatalog.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/ThreadPool.h"
 #include "CollectionSystemManager.h"
@@ -102,6 +103,10 @@ SystemData::SystemData(const SystemMetadata& meta, SystemEnvironmentData* envDat
 		{
 			populateFolder(mRootFolder, fileMap, 0, indexDepth);
 
+			// RomM games not present on disk (no-op unless RomM is enabled and synchronized)
+			if (Romm::RommCatalog::isActive())
+				Romm::RommCatalog::inject(this, fileMap, false);
+
 			if (!UIModeController::LoadEmptySystems())
 			{
 				// With a depth limit, games may only be known from gamelist.xml : check after parsing it
@@ -121,9 +126,13 @@ SystemData::SystemData(const SystemMetadata& meta, SystemEnvironmentData* envDat
 			parseGamelist(this, fileMap);
 		}
 
-    if (indexDepth > 0 && !Settings::ParseGamelistOnly() && !UIModeController::LoadEmptySystems() && mRootFolder->getChildren().size() == 0)
-      return;
-		
+		// ParseGamelistOnly mode: the disk is not scanned, add RomM games once gamelist.xml is known
+		if (Settings::ParseGamelistOnly() && Romm::RommCatalog::isActive())
+			Romm::RommCatalog::inject(this, fileMap, true);
+
+		if (indexDepth > 0 && !Settings::ParseGamelistOnly() && !UIModeController::LoadEmptySystems() && mRootFolder->getChildren().size() == 0)
+			return;
+
 		if (Settings::RemoveMultiDiskContent() || Settings::BuildMultiDiskContentCache())
 			removeMultiDiskContent(fileMap);
 	}
@@ -950,6 +959,9 @@ bool SystemData::loadConfig(Window* window)
 
 	loadAdditionnalConfig(systemList);
 
+	// Reads the RomM settings and library snapshot (no-op unless RomM is enabled)
+	Romm::RommCatalog::prepare(systemList);
+
 	std::vector<std::string> systemsNames;
 
 	int systemCount = 0;
@@ -1227,7 +1239,7 @@ SystemData* SystemData::loadSystem(pugi::xml_node system, bool fullMode)
 		return nullptr;
 	}
 
-	if (fullMode && !UIModeController::LoadEmptySystems() && !Utils::FileSystem::exists(path))
+	if (fullMode && !UIModeController::LoadEmptySystems() && !Utils::FileSystem::exists(path) && !Romm::RommCatalog::hasGamesFor(md.name))
 	{
 		// A new install ships a default es_systems.cfg whose ROM folders do not
 		// exist yet: create them under the home directory. Paths outside home

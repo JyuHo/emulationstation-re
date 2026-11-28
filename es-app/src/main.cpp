@@ -2,6 +2,8 @@
 //http://www.aloshi.com
 
 #include "services/HttpServerThread.h"
+#include "romm/RommSync.h"
+#include "romm/RommMediaCache.h"
 #include "guis/GuiDetectDevice.h"
 #include "guis/GuiMsgBox.h"
 #include "utils/FileSystemUtil.h"
@@ -568,6 +570,9 @@ int main(int argc, char* argv[])
 	new NetworkThread(&window); // runs until exit
 	HttpServerThread httpServer(&window);
 
+	// RomM library synchronization in the background (no-op unless enabled and paired)
+	Romm::RommSync::start(&window);
+
 	// tts
 	TextToSpeech::getInstance()->enable(Settings::getInstance()->getBool("TTS"), false);
 	
@@ -741,6 +746,9 @@ int main(int argc, char* argv[])
 
 	if (Utils::Platform::isFastShutdown())
 		Settings::getInstance()->setBool("IgnoreGamelist", true);
+
+	Romm::RommSync::stop();
+	Romm::stopOnDemand();
 
 	WatchersManager::stop();
 	ThreadedHasher::stop();

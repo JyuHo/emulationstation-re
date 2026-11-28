@@ -21,6 +21,19 @@ Not in the MVP:
 - play sessions;
 - the server install queue.
 
+## Current state
+
+- Phase 1 (connection, credentials and pairing) is implemented.
+- Phase 2 (library synchronization, platform mapping, remote game entries,
+  on-demand covers and the "Downloaded" filter) is implemented on the
+  `feat/romm-library` branch.
+- Phase 3 (downloads) is next.
+
+The library synchronization is a full sync with pagination. It writes one
+snapshot per system and leaves the running game lists untouched until the next
+load or **APPLY LIBRARY CHANGES**. Covers are fetched on demand for the selected
+remote game and cached per server.
+
 ## Compatibility
 
 The MVP targets **RomM 5.4.x**:
