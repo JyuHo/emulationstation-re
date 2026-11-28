@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <cerrno>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <set>
@@ -180,8 +181,32 @@ PadToKey::PadToKey(const KeyMappingFile& mapping, const std::vector<Controller>&
 
 		for (const KeyMappingFile::KeyMapping& map : playerMapping.mappings)
 		{
+			if (map.type == "mouse")
+			{
+				// One analog stick moves the mouse cursor; the profile stores "joystick1" or
+				// "joystick2" as the trigger.
+				for (const std::string& trigger : map.triggers)
+				{
+					if (trigger != "joystick1" && trigger != "joystick2")
+						continue;
+
+					const InputBinding* left = controller->find(trigger + "left");
+					const InputBinding* up = controller->find(trigger + "up");
+					if (left == nullptr || up == nullptr ||
+						left->type != InputBinding::Type::Axis || up->type != InputBinding::Type::Axis)
+						continue;
+
+					pad.mouse.axisX = left->id;
+					pad.mouse.axisY = up->id;
+					pad.mouse.signX = left->value < 0 ? 1 : -1;
+					pad.mouse.signY = up->value < 0 ? 1 : -1;
+					pad.mouse.valid = true;
+				}
+				continue;
+			}
+
 			if (!map.type.empty() && map.type != "key")
-				continue;   // exec and mouse mappings need a different backend
+				continue;   // exec mappings need a different backend
 
 			if (map.mode == "sequence")
 				continue;   // waiting for a sequence is not useful for a held chord
@@ -208,18 +233,22 @@ PadToKey::PadToKey(const KeyMappingFile& mapping, const std::vector<Controller>&
 			for (const std::string& target : map.targets)
 			{
 				int code = keyCode(target);
-				if (code != 0 && std::find(action.keys.begin(), action.keys.end(), code) == action.keys.end())
-					action.keys.push_back(code);
+				if (code == 0)
+					continue;
+
+				std::vector<int>& list = target.rfind("BTN_", 0) == 0 ? action.mouseButtons : action.keys;
+				if (std::find(list.begin(), list.end(), code) == list.end())
+					list.push_back(code);
 			}
 
-			if (action.keys.empty())
+			if (action.keys.empty() && action.mouseButtons.empty())
 				continue;
 
 			sortTargets(action.keys);
 			pad.actions.push_back(std::move(action));
 		}
 
-		if (pad.actions.empty())
+		if (pad.actions.empty() && !pad.mouse.valid)
 		{
 			SDL_CloseJoystick(joystick);
 			continue;
@@ -231,14 +260,21 @@ PadToKey::PadToKey(const KeyMappingFile& mapping, const std::vector<Controller>&
 	SDL_free(ids);
 
 	openKeyboard();
-	mEnabled = mKeyboard >= 0 && !mPads.empty();
+	openMouse();
+	mEnabled = (mKeyboard >= 0 || mMouse >= 0) && !mPads.empty();
 
 	if (mEnabled)
 	{
 		size_t actions = 0;
+		size_t mice = 0;
 		for (const Pad& pad : mPads)
+		{
 			actions += pad.actions.size();
-		LOG(LogInfo) << "PadToKey: " << actions << " mapping(s) on " << mPads.size() << " pad(s)";
+			if (pad.mouse.valid)
+				++mice;
+		}
+		LOG(LogInfo) << "PadToKey: " << actions << " mapping(s) on " << mPads.size()
+			<< " pad(s), " << mice << " mouse stick(s)";
 	}
 	else
 	{
@@ -309,6 +345,80 @@ void PadToKey::openKeyboard()
 	usleep(100000);
 }
 
+void PadToKey::openMouse()
+{
+	bool needed = false;
+	for (const Pad& pad : mPads)
+	{
+		if (pad.mouse.valid)
+			needed = true;
+
+		for (const Action& action : pad.actions)
+			if (!action.mouseButtons.empty())
+				needed = true;
+	}
+
+	if (!needed)
+		return;
+
+	mMouse = open("/dev/uinput", O_WRONLY | O_NONBLOCK);
+	if (mMouse < 0)
+	{
+		LOG(LogWarning) << "PadToKey: cannot open /dev/uinput for the mouse: " << std::strerror(errno);
+		return;
+	}
+
+	if (ioctl(mMouse, UI_SET_EVBIT, EV_KEY) < 0 || ioctl(mMouse, UI_SET_EVBIT, EV_REL) < 0)
+	{
+		LOG(LogWarning) << "PadToKey: cannot enable mouse events: " << std::strerror(errno);
+		close(mMouse);
+		mMouse = -1;
+		return;
+	}
+
+	for (int code : { BTN_LEFT, BTN_RIGHT, BTN_MIDDLE })
+		ioctl(mMouse, UI_SET_KEYBIT, code);
+
+	for (int code : { REL_X, REL_Y })
+		ioctl(mMouse, UI_SET_RELBIT, code);
+
+	uinput_setup setup;
+	std::memset(&setup, 0, sizeof(setup));
+	std::snprintf(setup.name, UINPUT_MAX_NAME_SIZE, "EmulationStation-RE PadToKey Mouse");
+	setup.id.bustype = BUS_USB;
+	setup.id.vendor = 0x1209;
+	setup.id.product = 0x0002;
+	setup.id.version = 1;
+
+	if (ioctl(mMouse, UI_DEV_SETUP, &setup) < 0 || ioctl(mMouse, UI_DEV_CREATE) < 0)
+	{
+		LOG(LogWarning) << "PadToKey: cannot create the virtual mouse: " << std::strerror(errno);
+		ioctl(mMouse, UI_DEV_DESTROY);
+		close(mMouse);
+		mMouse = -1;
+		return;
+	}
+
+	usleep(100000);
+}
+
+void PadToKey::closeMouse()
+{
+	if (mMouse < 0)
+		return;
+
+	for (const auto& [code, ref] : mMouseRefs)
+	{
+		if (ref > 0)
+			emitMouseButton(code, 0);
+	}
+	mMouseRefs.clear();
+
+	ioctl(mMouse, UI_DEV_DESTROY);
+	close(mMouse);
+	mMouse = -1;
+}
+
 void PadToKey::closeKeyboard()
 {
 	if (mKeyboard < 0)
@@ -365,6 +475,73 @@ void PadToKey::releaseKey(int code)
 	}
 }
 
+void PadToKey::emitMouseButton(int code, int value)
+{
+	if (mMouse < 0)
+		return;
+
+	input_event event;
+	std::memset(&event, 0, sizeof(event));
+	event.type = EV_KEY;
+	event.code = code;
+	event.value = value;
+	write(mMouse, &event, sizeof(event));
+
+	std::memset(&event, 0, sizeof(event));
+	event.type = EV_SYN;
+	event.code = SYN_REPORT;
+	event.value = 0;
+	write(mMouse, &event, sizeof(event));
+}
+
+void PadToKey::emitMouseMove(int x, int y)
+{
+	if (mMouse < 0 || (x == 0 && y == 0))
+		return;
+
+	auto send = [this](int code, int value)
+	{
+		input_event event;
+		std::memset(&event, 0, sizeof(event));
+		event.type = EV_REL;
+		event.code = code;
+		event.value = value;
+		write(mMouse, &event, sizeof(event));
+	};
+
+	if (x != 0)
+		send(REL_X, x);
+	if (y != 0)
+		send(REL_Y, y);
+
+	input_event sync;
+	std::memset(&sync, 0, sizeof(sync));
+	sync.type = EV_SYN;
+	sync.code = SYN_REPORT;
+	sync.value = 0;
+	write(mMouse, &sync, sizeof(sync));
+}
+
+void PadToKey::pressMouseButton(int code)
+{
+	int& refs = mMouseRefs[code];
+	if (refs++ == 0)
+		emitMouseButton(code, 1);
+}
+
+void PadToKey::releaseMouseButton(int code)
+{
+	auto it = mMouseRefs.find(code);
+	if (it == mMouseRefs.end())
+		return;
+
+	if (--it->second <= 0)
+	{
+		emitMouseButton(code, 0);
+		mMouseRefs.erase(it);
+	}
+}
+
 bool PadToKey::pressed(SDL_Joystick* joystick, const Binding& binding) const
 {
 	if (!binding.valid || joystick == nullptr)
@@ -418,14 +595,53 @@ void PadToKey::setAction(Action& action, bool active)
 	{
 		for (int code : action.keys)
 			pressKey(code);
+
+		for (int code : action.mouseButtons)
+			pressMouseButton(code);
 	}
 	else
 	{
+		for (auto it = action.mouseButtons.rbegin(); it != action.mouseButtons.rend(); ++it)
+			releaseMouseButton(*it);
+
 		for (auto it = action.keys.rbegin(); it != action.keys.rend(); ++it)
 			releaseKey(*it);
 	}
 
 	action.active = active;
+}
+
+void PadToKey::moveMouse(Pad& pad)
+{
+	if (!pad.mouse.valid || pad.joystick == nullptr)
+		return;
+
+	constexpr int deadzone = 6000;
+	constexpr double maxSpeed = 48.0;   // pixels per poll, at full deflection
+
+	auto speed = [](int raw) -> double
+	{
+		const int magnitude = std::abs(raw);
+		if (magnitude <= deadzone)
+			return 0.0;
+
+		const double normalized = std::min(double(magnitude - deadzone) / double(32767 - deadzone), 1.0);
+		return normalized * normalized * maxSpeed;
+	};
+
+	const int rawX = SDL_GetJoystickAxis(pad.joystick, pad.mouse.axisX);
+	const int rawY = SDL_GetJoystickAxis(pad.joystick, pad.mouse.axisY);
+
+	pad.mouse.pendingX += std::copysign(speed(rawX), double(rawX) * pad.mouse.signX);
+	pad.mouse.pendingY += std::copysign(speed(rawY), double(rawY) * pad.mouse.signY);
+
+	const int moveX = static_cast<int>(pad.mouse.pendingX);
+	const int moveY = static_cast<int>(pad.mouse.pendingY);
+	pad.mouse.pendingX -= moveX;
+	pad.mouse.pendingY -= moveY;
+
+	if (moveX != 0 || moveY != 0)
+		emitMouseMove(moveX, moveY);
 }
 
 void PadToKey::poll()
@@ -436,8 +652,13 @@ void PadToKey::poll()
 	SDL_UpdateJoysticks();
 
 	for (Pad& pad : mPads)
+	{
+		if (pad.mouse.valid)
+			moveMouse(pad);
+
 		for (Action& action : pad.actions)
 			setAction(action, actionPressed(pad.joystick, action));
+	}
 }
 
 void PadToKey::stop()
@@ -462,6 +683,7 @@ void PadToKey::stop()
 
 	mPads.clear();
 	closeKeyboard();
+	closeMouse();
 
 	if (mInitialized)
 	{
