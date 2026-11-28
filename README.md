@@ -242,13 +242,12 @@ from the target keyboard as `BTN_LEFT`, `BTN_MIDDLE` and `BTN_RIGHT`. Example fo
 }
 ```
 
-The right stick moves the cursor with a 20% dead zone and a quadratic acceleration curve;
-future versions may expose the speed. The tool reads the pad without grabbing it, so the buttons
-still reach the emulator; it is meant for shortcuts and simple pointer control, not for replacing
-the pad entirely. Full remapping would need a virtual gamepad. It needs write access to
-`/dev/uinput`, which most desktop distributions grant to the logged-in user with a udev
-`uaccess` rule. If the profile does nothing, check the ES log for
-`PadToKey: cannot open /dev/uinput`.
+The right stick moves the cursor with a 20% dead zone and a quadratic acceleration curve. The
+tool reads the pad without grabbing it, so the buttons still reach the emulator; it is meant for
+shortcuts and simple pointer control, not for replacing the pad entirely. Full remapping would
+need a virtual gamepad. It needs write access to `/dev/uinput`, which most desktop distributions
+grant to the logged-in user with a udev `uaccess` rule. If the profile does nothing, check the ES
+log for `PadToKey: cannot open /dev/uinput`.
 
 Running from the build folder
 -----------------------------

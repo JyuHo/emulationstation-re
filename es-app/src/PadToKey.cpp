@@ -248,7 +248,7 @@ PadToKey::PadToKey(const KeyMappingFile& mapping, const std::vector<Controller>&
 			pad.actions.push_back(std::move(action));
 		}
 
-		if (pad.actions.empty())
+		if (pad.actions.empty() && !pad.mouse.valid)
 		{
 			SDL_CloseJoystick(joystick);
 			continue;
