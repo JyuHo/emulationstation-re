@@ -227,7 +227,16 @@ GuiGameOptions::GuiGameOptions(Window* window, FileData* game) : GuiComponent(wi
 			});
 		}
 
-		if (UIModeController::getInstance()->isUIModeFull())
+		if (game->isRemote())
+		{
+			mMenu.addEntry(_("ROMM GAME NOT DOWNLOADED YET"), false, [this, game]
+			{
+				mWindow->pushGui(new GuiMsgBox(mWindow,
+					_("THIS ROMM GAME IS NOT DOWNLOADED YET.") + std::string("\n") +
+					_("DOWNLOADING FROM ROMM WILL BE AVAILABLE IN THE NEXT UPDATE.")));
+			});
+		}
+		else if (UIModeController::getInstance()->isUIModeFull())
 		{
 			mMenu.addEntry(isImageViewer ? _("DELETE ITEM") : _("DELETE GAME"), false, [this, game]
 			{

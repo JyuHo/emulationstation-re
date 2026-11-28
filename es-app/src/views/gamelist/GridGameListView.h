@@ -40,6 +40,9 @@ public:
 	Vector3f getLaunchTarget(Vector2f* size) override;
 	void onFileChanged(FileData* file, FileChangeType change) override;
 
+	void refreshDetails(const std::string& changedFile = "") override;
+	void refreshEntry(FileData* entry, const std::string& changedFile = "") override;
+
 	void setThemeName(std::string name) override;
 	void onShow() override;
 	std::vector<FileData*> getFileDataEntries() override;

@@ -1,6 +1,8 @@
 #include "FileData.h"
 #include "GameLauncher.h"
 #include "HotkeyExitWatcher.h"
+#include "romm/RommMediaCache.h"
+#include "romm/RommWork.h"
 #include "PadToKey.h"
 
 #include "utils/FileSystemUtil.h"
@@ -59,6 +61,7 @@ static std::map<std::string, std::function<BindableProperty(FileData*)>> propert
 	{ "trackballGame",		[](FileData* file) { return file->isTrackballGame(); } },
 	{ "spinnerGame",		[](FileData* file) { return file->isSpinnerGame(); } },
 	{ "cheevos",			[](FileData* file) { return file->hasCheevos(); } },
+	{ "remote",				[](FileData* file) { return file->isRemote(); } },
 	{ "genre",			    [](FileData* file) { return file->getGenre(); } },
 	{ "hasKeyboardMapping", [](FileData* file) { return file->hasKeyboardMapping(); } },	
 	{ "systemName",			[](FileData* file) { return file->getSourceFileData()->getSystem()->getFullName(); } },
@@ -70,13 +73,22 @@ static std::map<std::string, std::function<BindableProperty(FileData*)>> propert
 FileData* FileData::mRunningGame = nullptr;
 
 FileData::FileData(FileType type, const std::string& path, SystemData* system)
-	: mMetadata(type == GAME ? GAME_METADATA : FOLDER_METADATA), mParent(nullptr), mPath(path), mType(type), mSystem(system), mDisplayName(nullptr) // metadata is REALLY set in the constructor!
+	: mMetadata(type == GAME ? GAME_METADATA : FOLDER_METADATA), mParent(nullptr), mPath(path), mType(type), mRemote(false), mSystem(system), mDisplayName(nullptr) // metadata is REALLY set in the constructor!
 {
 	// metadata needs at least a name field (since that's what getName() will return)
 	if (mMetadata.get(MetaDataId::Name).empty() && !mPath.empty())
 		mMetadata.set(MetaDataId::Name, getDisplayName());
 	
 	mMetadata.resetChangedFlag();
+}
+
+bool FileData::isRemote()
+{
+	FileData* source = getSourceFileData();
+	if (source != nullptr && source != this)
+		return source->mRemote;
+
+	return mRemote;
 }
 
 const std::string FileData::getPath() const
@@ -691,6 +703,13 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 	if (gameToUpdate == nullptr)
 		return false;
 
+	// A RomM game that is not downloaded yet cannot be launched directly.
+	if (gameToUpdate->isRemote())
+	{
+		LOG(LogWarning) << "Not launching a RomM game that is not downloaded yet: " << gameToUpdate->getPath();
+		return false;
+	}
+
 	SystemData* system = gameToUpdate->getSystem();
 	if (system == nullptr)
 		return false;
@@ -760,6 +779,9 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 	ProcessStartInfo process(command);
 	process.window = hideWindow ? NULL : window;
 
+	// RomM background work waits while a game runs
+	Romm::setGameRunning(true);
+
 	// for the emulators that cannot quit on hotkey + start themselves
 	std::unique_ptr<HotkeyExitWatcher> exitWatcher;
 	if (closeOnHotkey)
@@ -790,6 +812,7 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 	}
 
 	int exitCode = process.run();
+	Romm::setGameRunning(false);
 	padToKey.reset();
 	exitWatcher.reset();
 
@@ -1018,6 +1041,9 @@ std::set<std::string> FileData::getContentFiles()
 void FileData::deleteGameFiles()
 {
 	if (mType != FileType::GAME)
+		return;
+
+	if (isRemote()) // nothing on disk yet
 		return;
 
 	std::string path = getPath();
@@ -1652,6 +1678,9 @@ void FileData::checkCrc32(bool force)
 	if (!force && !getMetadata(MetaDataId::Crc32).empty())
 		return;
 
+	if (isRemote()) // nothing on disk to hash yet
+		return;
+
 	SystemData* system = getSystem();
 	if (system == nullptr)
 		return;
@@ -1673,6 +1702,9 @@ void FileData::checkMd5(bool force)
 	}
 
 	if (!force && !getMetadata(MetaDataId::Md5).empty())
+		return;
+
+	if (isRemote()) // nothing on disk to hash yet
 		return;
 
 	SystemData* system = getSystem();
@@ -1697,6 +1729,9 @@ void FileData::checkCheevosHash(bool force)
 	}
 
 	if (!force && !getMetadata(MetaDataId::CheevosHash).empty())
+		return;
+
+	if (isRemote()) // nothing on disk to hash yet
 		return;
 
 	SystemData* system = getSystem();
@@ -1894,6 +1929,9 @@ void FileData::setSelectedGame()
 	std::string desc = getMetadata(MetaDataId::Desc);
 	if (!desc.empty())
 		TextToSpeech::getInstance()->say(desc, true);	
+
+	// A RomM game selected in any view: fetch its missing cover/media in the background
+	Romm::onGameShown(this);
 }
 
 std::string FileData::getGenre()

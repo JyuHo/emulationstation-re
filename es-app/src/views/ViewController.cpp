@@ -538,6 +538,14 @@ void ViewController::launch(FileData* game, LaunchGameOptions options, Vector3f 
 		return;
 	}
 
+	if (game->isRemote())
+	{
+		mWindow->pushGui(new GuiMsgBox(mWindow,
+			_("THIS ROMM GAME IS NOT DOWNLOADED YET.") + std::string("\n") +
+			_("DOWNLOADING FROM ROMM WILL BE AVAILABLE IN THE NEXT UPDATE.")));
+		return;
+	}
+
 	if (game->getSourceFileData()->getSystem()->hasPlatformId(PlatformIds::IMAGEVIEWER))
 	{
 		auto ext = Utils::String::toLower(Utils::FileSystem::getExtension(game->getPath()));
