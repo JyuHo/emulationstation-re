@@ -394,7 +394,7 @@ GuiGameOptions::GuiGameOptions(Window* window, FileData* game) : GuiComponent(wi
 			close();
 		});
 
-		if (ApiSystem::getInstance()->isScriptingSupported(ApiSystem::ScriptId::EVMAPY) && game->getType() != FOLDER)
+		if (game->getType() != FOLDER)
 		{
 			if (game->hasKeyboardMapping())
 			{

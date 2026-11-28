@@ -1,6 +1,7 @@
 #include "FileData.h"
 #include "GameLauncher.h"
 #include "HotkeyExitWatcher.h"
+#include "PadToKey.h"
 
 #include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
@@ -763,7 +764,29 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 		process.stopRequested = [&exitWatcher] { return exitWatcher->exitRequested(); };
 	}
 
+	// The keyboard keys the game's pad-to-keyboard profile maps to the pad.
+	std::unique_ptr<PadToKey> padToKey;
+	if (launch != nullptr && gameToUpdate->isFeatureSupported(EmulatorFeatures::Features::padTokeyboard))
+	{
+		KeyMappingFile mapping = gameToUpdate->getKeyboardMapping();
+		if (mapping.isValid())
+			padToKey = std::make_unique<PadToKey>(mapping, launch->context().controllers);
+
+		if (padToKey != nullptr && !padToKey->isEnabled())
+			padToKey.reset();
+	}
+
+	if (padToKey != nullptr)
+	{
+		process.stopRequested = [&exitWatcher, &padToKey]
+		{
+			padToKey->poll();
+			return exitWatcher != nullptr && exitWatcher->exitRequested();
+		};
+	}
+
 	int exitCode = process.run();
+	padToKey.reset();
 	exitWatcher.reset();
 
 	if (launch)

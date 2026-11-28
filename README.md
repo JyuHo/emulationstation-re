@@ -212,6 +212,37 @@ Fritchii).
 An `es_features.cfg` in `~/.config/emulationstation` replaces the installed one, and
 `es_features_*.cfg` files add to it.
 
+Pad to keyboard profiles
+------------------------
+
+Some emulators only accept keyboard shortcuts for pause, save states, fast-forward or quit.
+The per system and per game options of an emulator that declares the `padtokeyboard` feature
+have **CREATE PADTOKEY PROFILE** and **EDIT PADTOKEY PROFILE**. A profile maps pad buttons,
+including chords such as hotkey + start, to Linux key names; ES-RE injects them on a uinput
+virtual keyboard while the emulator runs.
+
+Profiles are JSON `.keys` files: next to the game (`<game>.keys`), or for a whole system in
+`~/.config/emulationstation/padtokey/<system>.keys`. Example for melonDS (Ctrl + Q quits the
+Qt window):
+
+```json
+{
+  "actions_player1": [
+    {
+      "trigger": [ "hotkey", "start" ],
+      "type": "key",
+      "target": [ "KEY_LEFTCTRL", "KEY_Q" ]
+    }
+  ]
+}
+```
+
+The tool reads the pad without grabbing it, so the buttons still reach the emulator; it is
+meant for shortcuts, not for replacing the pad entirely. It needs write access to
+`/dev/uinput`, which most desktop distributions grant to the logged-in user with a udev
+`uaccess` rule. If the profile does nothing, check the ES log for
+`PadToKey: cannot open /dev/uinput`.
+
 Running from the build folder
 -----------------------------
 
