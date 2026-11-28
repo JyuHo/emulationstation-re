@@ -350,6 +350,10 @@ void Settings::setDefaults()
 
 	mBoolMap["HideWindowFullReinit"] = false;
 
+	// the in-game quick settings card; ControlCenterHotkey is the button held with Hotkey
+	mBoolMap["ControlCenter"] = true;
+	mStringMap["ControlCenterHotkey"] = "select";
+
 	mIntMap["WindowWidth"]   = 0;
 	mIntMap["WindowHeight"]  = 0;
 	mIntMap["ScreenWidth"]   = 0;
