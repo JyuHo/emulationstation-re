@@ -222,8 +222,10 @@ including chords such as hotkey + start, to Linux key names; ES-RE injects them 
 virtual keyboard while the emulator runs.
 
 Profiles are JSON `.keys` files: next to the game (`<game>.keys`), or for a whole system in
-`~/.config/emulationstation/padtokey/<system>.keys`. Example for melonDS (Ctrl + Q quits the
-Qt window):
+`~/.config/emulationstation/padtokey/<system>.keys`. The editor's **EMULATE MOUSE CURSOR** row
+turns an analog stick into the mouse cursor; left, middle and right mouse buttons are available
+from the target keyboard as `BTN_LEFT`, `BTN_MIDDLE` and `BTN_RIGHT`. Example for melonDS
+(Ctrl + Q quits the Qt window) plus mouse support:
 
 ```json
 {
@@ -232,13 +234,18 @@ Qt window):
       "trigger": [ "hotkey", "start" ],
       "type": "key",
       "target": [ "KEY_LEFTCTRL", "KEY_Q" ]
-    }
+    },
+    { "trigger": "joystick2", "type": "mouse" },
+    { "trigger": "r2", "type": "key", "target": "BTN_LEFT" },
+    { "trigger": "l2", "type": "key", "target": "BTN_RIGHT" }
   ]
 }
 ```
 
-The tool reads the pad without grabbing it, so the buttons still reach the emulator; it is
-meant for shortcuts, not for replacing the pad entirely. It needs write access to
+The right stick moves the cursor with a 20% dead zone and a quadratic acceleration curve;
+future versions may expose the speed. The tool reads the pad without grabbing it, so the buttons
+still reach the emulator; it is meant for shortcuts and simple pointer control, not for replacing
+the pad entirely. Full remapping would need a virtual gamepad. It needs write access to
 `/dev/uinput`, which most desktop distributions grant to the logged-in user with a udev
 `uaccess` rule. If the profile does nothing, check the ES log for
 `PadToKey: cannot open /dev/uinput`.
