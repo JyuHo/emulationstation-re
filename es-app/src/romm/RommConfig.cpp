@@ -184,7 +184,7 @@ namespace Romm
 
 	    Media image;
 	    if (imageMedia(image) && image == type)
-			return true;
+		    return true;
 
 		return !mediaInfo(type).imageOnly && syncs(type);
 	}
