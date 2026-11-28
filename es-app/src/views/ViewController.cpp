@@ -24,6 +24,7 @@
 #include "FileSorts.h"
 #include "CollectionSystemManager.h"
 #include "guis/GuiImageViewer.h"
+#include "guis/GuiRommDownload.h"
 #include "ApiSystem.h"
 #include "guis/GuiMsgBox.h"
 #include "utils/ThreadPool.h"
@@ -540,9 +541,8 @@ void ViewController::launch(FileData* game, LaunchGameOptions options, Vector3f 
 
 	if (game->isRemote())
 	{
-		mWindow->pushGui(new GuiMsgBox(mWindow,
-		    _("THIS ROMM GAME IS NOT DOWNLOADED YET.") + std::string("\n") +
-		        _("DOWNLOADING FROM ROMM WILL BE AVAILABLE IN THE NEXT UPDATE.")));
+		GuiRommDownload::downloadThenRun(mWindow, game, [this, game, options, center, targetSize, allowCheckLaunchOptions]
+		    { launch(game, options, center, targetSize, allowCheckLaunchOptions); });
 		return;
 	}
 

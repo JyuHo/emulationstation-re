@@ -12,6 +12,8 @@
 #include "SystemData.h"
 #include "LocaleES.h"
 #include "guis/GuiMenu.h"
+#include "guis/GuiRommDownload.h"
+#include "romm/RommDownloader.h"
 #include "guis/GuiMsgBox.h"
 #include "guis/GuiLoading.h"
 #include "guis/GuiTextEditPopup.h"
@@ -229,10 +231,11 @@ GuiGameOptions::GuiGameOptions(Window* window, FileData* game) : GuiComponent(wi
 
 		if (game->isRemote())
 		{
-			mMenu.addEntry(_("ROMM GAME NOT DOWNLOADED YET"), false, [this, game]
-			    { mWindow->pushGui(new GuiMsgBox(mWindow,
-				      _("THIS ROMM GAME IS NOT DOWNLOADED YET.") + std::string("\n") +
-				          _("DOWNLOADING FROM ROMM WILL BE AVAILABLE IN THE NEXT UPDATE."))); });
+			mMenu.addEntry(_("DOWNLOAD FROM ROMM"), false, [this, game]
+			    {
+				Window* window = mWindow;
+				close();
+				GuiRommDownload::downloadThenRun(window, game, [window] { window->displayNotificationMessage(_("GAME DOWNLOADED")); }); });
 		}
 		else if (UIModeController::getInstance()->isUIModeFull())
 		{
@@ -516,7 +519,12 @@ void GuiGameOptions::deleteGame(FileData* file)
 		sys = sys->getParentGroupSystem();
 
 	CollectionSystemManager::get()->deleteCollectionFiles(sourceFile);
+	Romm::onGameDeleting(sourceFile);
 	sourceFile->deleteGameFiles();
+
+	// Still in RomM: the entry becomes a cloud game again
+	if (Romm::onGameDeleted(sourceFile))
+		return;
 
 	auto view = ViewController::get()->getGameListView(sys, false);
 	if (view != nullptr)

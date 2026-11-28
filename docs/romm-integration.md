@@ -25,9 +25,11 @@ Not in the MVP:
 
 - Phase 1 (connection, credentials and pairing) is implemented.
 - Phase 2 (library synchronization, platform mapping, remote game entries,
-  on-demand covers and the "Downloaded" filter) is implemented on the
-  `feat/romm-library` branch.
-- Phase 3 (downloads) is next.
+  on-demand covers and the "Downloaded" filter) is implemented.
+- Phase 3 (downloads) is implemented: single-file and multi-file games,
+  progress and cancellation, cover placed next to the downloaded rom, and
+  local deletion turning the entry back into a cloud game.
+- Phase 4 (full media cache, collections and play time) is next.
 
 The library synchronization is a full sync with pagination. It writes one
 snapshot per system and leaves the running game lists untouched until the next
