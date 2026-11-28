@@ -8,6 +8,7 @@
 #include <memory>
 
 class SwitchComponent;
+class TextComponent;
 
 // RomM connection settings: server address, pairing and credentials.
 // Library, downloads and media settings are added in the next phases.
@@ -29,6 +30,7 @@ private:
 
 	std::shared_ptr<SwitchComponent> mEnabled;
 	std::shared_ptr<SwitchComponent> mInsecure;
+	std::shared_ptr<TextComponent> mStatus;
 
 	bool mWasEnabled;
 	bool mNeedsMenuReload;

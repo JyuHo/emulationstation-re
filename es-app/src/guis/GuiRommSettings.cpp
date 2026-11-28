@@ -39,6 +39,12 @@ GuiRommSettings::GuiRommSettings(Window* window) : GuiSettings(window, _("ROMM")
 
 	auto theme = ThemeData::getMenuTheme();
 
+	addGroup(_("INTEGRATION"));
+
+	mEnabled = addSwitch(_("ENABLE ROMM INTEGRATION"),
+		_("Show RomM in the main menu and use the server as a game source."),
+		CONF_ENABLED, false, [this] { mNeedsMenuReload = true; });
+
 	addGroup(_("SERVER"));
 
 	addInputTextRow(_("SERVER ADDRESS"), config.url, false, nullptr, [this](const std::string& value)
@@ -56,6 +62,12 @@ GuiRommSettings::GuiRommSettings(Window* window) : GuiSettings(window, _("ROMM")
 			if (wasPaired)
 				mWindow->displayNotificationMessage(_("ROMM SERVER CHANGED; THIS DEVICE IS NOW UNPAIRED"));
 		}
+
+		if (mStatus != nullptr)
+		{
+			mStatus->setText(accountText(RommConfig::load()));
+			mMenu.updateSize();
+		}
 	});
 
 	mInsecure = addSwitch(_("ALLOW SELF-SIGNED CERTIFICATE"),
@@ -64,7 +76,8 @@ GuiRommSettings::GuiRommSettings(Window* window) : GuiSettings(window, _("ROMM")
 
 	addGroup(_("ACCOUNT"));
 
-	addWithLabel(_("STATUS"), std::make_shared<TextComponent>(window, accountText(config), theme->Text.font, theme->Text.color));
+	mStatus = std::make_shared<TextComponent>(window, accountText(config), theme->Text.font, theme->Text.color);
+	addWithLabel(_("STATUS"), mStatus);
 
 	addEntry(_("TEST CONNECTION"), true, [this] { testConnection(); });
 	addEntry(_("PAIR THIS DEVICE"), true, [this] { pairDevice(); });
@@ -72,12 +85,6 @@ GuiRommSettings::GuiRommSettings(Window* window) : GuiSettings(window, _("ROMM")
 
 	if (config.isPaired())
 		addEntry(_("UNPAIR THIS DEVICE"), true, [this] { unpair(); });
-
-	addGroup(_("INTEGRATION"));
-
-	mEnabled = addSwitch(_("ENABLE ROMM INTEGRATION"),
-		_("Show RomM in the main menu and use the server as a game source."),
-		CONF_ENABLED, false, [this] { mNeedsMenuReload = true; });
 
 	onFinalize([this]
 	{
