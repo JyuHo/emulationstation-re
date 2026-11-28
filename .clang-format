@@ -1,0 +1,21 @@
+# clang-format style of ES-RE, checked on the lines a change touches by
+# .github/workflows/linters.yml. The inherited code is not reformatted.
+BasedOnStyle: LLVM
+IndentWidth: 4
+TabWidth: 4
+UseTab: ForIndentation
+BreakBeforeBraces: Allman
+ColumnLimit: 0
+PointerAlignment: Left
+ReferenceAlignment: Left
+AllowShortFunctionsOnASingleLine: Empty
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+IndentCaseLabels: false
+SortIncludes: Never
+SpaceAfterCStyleCast: false
+Cpp11BracedListStyle: false
+SpacesBeforeTrailingComments: 3
+ContinuationIndentWidth: 4
+AlignAfterOpenBracket: DontAlign
+AlignOperands: DontAlign

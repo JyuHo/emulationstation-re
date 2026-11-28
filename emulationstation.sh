@@ -12,4 +12,4 @@ while true; do
     ret=$?
     [ -f "$rundir/restart.please" ] || break
 done
-exit $ret
+exit "$ret"

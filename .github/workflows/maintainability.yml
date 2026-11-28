@@ -1,0 +1,46 @@
+# Maintainability Index (SEI): multimetric reads the C++ sources and reports, for each file a
+# pull request changes, how its index moved, plus the lowest files of the whole code base on
+# master. It warns on a regression, without failing for now (set STRICT to true to gate).
+name: Maintainability Index
+
+on:
+  pull_request:
+  push:
+    branches: [master]  # keeps the README badge up to date
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  STRICT: false
+
+jobs:
+  maintainability:
+    name: Maintainability Index
+    runs-on: ubuntu-24.04
+    container: debian:trixie
+    steps:
+      - name: Install the tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates python3 python3-venv
+          python3 -m venv /tmp/venv
+          /tmp/venv/bin/pip install --disable-pip-version-check multimetric==2.4.5
+          /tmp/venv/bin/multimetric --help >/dev/null
+
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # A pull request is compared with its base; a push or a manual run measures everything.
+      - name: Measure the changed files
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || '' }}
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          if [ -n "$BASE" ] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            /tmp/venv/bin/python .github/scripts/maintainability.py --base "$BASE"
+          else
+            /tmp/venv/bin/python .github/scripts/maintainability.py
+          fi

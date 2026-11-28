@@ -1,0 +1,124 @@
+# Linters and formatters: clang-format on the C++ lines each change touches, ruff for Python,
+# shellcheck and shfmt for the shell scripts, and actionlint and yamllint for the workflows and
+# YAML files. Formatting only applies to the changed lines, never to the inherited code.
+name: Linters and formatters
+
+on:
+  pull_request:
+  push:
+    branches: [master]  # keeps the README badge up to date
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  clang-format:
+    name: clang-format on changed lines
+    runs-on: ubuntu-24.04
+    container: debian:trixie
+    steps:
+      - name: Install the tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates clang-format
+          clang-format --version
+          command -v git-clang-format
+
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check the changed C++ lines
+        env:
+          # a pull request is compared with its base, a push with the commit before it
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            BASE=$(git rev-parse HEAD~1)
+          fi
+
+          if git clang-format --diff --binary clang-format "$BASE" -- es-app es-core es-launcher > /tmp/clang-format.diff; then
+            echo "clang-format is happy with the changed lines."
+            exit 0
+          fi
+
+          cat /tmp/clang-format.diff
+          {
+            echo "### clang-format"
+            echo
+            echo "The changed C++ lines are not formatted with [.clang-format](../blob/master/.clang-format)."
+            echo "Run this before pushing:"
+            echo
+            echo '```'
+            echo "git clang-format --binary clang-format $BASE"
+            echo '```'
+            echo
+            echo '```diff'
+            cat /tmp/clang-format.diff
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+
+  python:
+    name: ruff
+    runs-on: ubuntu-24.04
+    container: debian:trixie
+    steps:
+      - name: Install the tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates python3 python3-venv
+          python3 -m venv /tmp/venv
+          /tmp/venv/bin/pip install --disable-pip-version-check ruff==0.17.6
+          /tmp/venv/bin/ruff --version
+
+      - uses: actions/checkout@v7
+
+      - name: Check the Python code
+        run: /tmp/venv/bin/ruff check .
+
+      - name: Check the Python formatting
+        run: |
+          if ! /tmp/venv/bin/ruff format --check .; then
+            /tmp/venv/bin/ruff format --diff . || true
+            echo "Run \`ruff format .\` before pushing."
+            exit 1
+          fi
+
+  scripts:
+    name: shell, YAML and workflows
+    runs-on: ubuntu-24.04
+    container: debian:trixie
+    steps:
+      - name: Install the tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates curl shellcheck shfmt yamllint
+          shellcheck --version | head -2
+          shfmt --version
+          yamllint --version
+
+      - uses: actions/checkout@v7
+
+      - name: Check the shell scripts
+        run: |
+          readarray -t files < <(git ls-files '*.sh')
+          if ((${#files[@]})); then
+            shellcheck "${files[@]}"
+            shfmt -d -i 4 -ci "${files[@]}"
+          fi
+
+      - name: Check the workflows
+        run: |
+          curl -fsSL "https://github.com/rhysd/actionlint/releases/download/v1.7.10/actionlint_1.7.10_linux_amd64.tar.gz" \
+            | tar -xz -C /usr/local/bin actionlint
+          actionlint
+
+      - name: Check the YAML files
+        run: |
+          readarray -t files < <(git ls-files '*.yml' '*.yaml')
+          if ((${#files[@]})); then
+            yamllint -f github "${files[@]}"
+          fi

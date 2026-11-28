@@ -6,6 +6,8 @@ EmulationStation-RE
 [![Debian amd64](https://github.com/JyuHo/emulationstation-re/actions/workflows/build-debian-amd64.yml/badge.svg?branch=master)](https://github.com/JyuHo/emulationstation-re/actions/workflows/build-debian-amd64.yml)
 [![Debian arm64](https://github.com/JyuHo/emulationstation-re/actions/workflows/build-debian-arm64.yml/badge.svg?branch=master)](https://github.com/JyuHo/emulationstation-re/actions/workflows/build-debian-arm64.yml)
 [![Code quality](https://github.com/JyuHo/emulationstation-re/actions/workflows/quality.yml/badge.svg?branch=master)](https://github.com/JyuHo/emulationstation-re/actions/workflows/quality.yml)
+[![Maintainability Index](https://github.com/JyuHo/emulationstation-re/actions/workflows/maintainability.yml/badge.svg?branch=master)](https://github.com/JyuHo/emulationstation-re/actions/workflows/maintainability.yml)
+[![Linters and formatters](https://github.com/JyuHo/emulationstation-re/actions/workflows/linters.yml/badge.svg?branch=master)](https://github.com/JyuHo/emulationstation-re/actions/workflows/linters.yml)
 [![CodeQL](https://github.com/JyuHo/emulationstation-re/actions/workflows/codeql.yml/badge.svg?branch=master)](https://github.com/JyuHo/emulationstation-re/actions/workflows/codeql.yml)
 [![Latest release](https://img.shields.io/github/v/release/JyuHo/emulationstation-re)](https://github.com/JyuHo/emulationstation-re/releases/latest)
 
@@ -391,6 +393,33 @@ lines are checked, not the code ES-RE inherited, and the warnings appear on the 
 request. For now it warns without failing. To check your changes before pushing, configure with
 `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON` and run `.github/scripts/clang-tidy-changed.py master build`.
 A line can be excused with `// NOLINT(check-name)` and a reason.
+
+The [Maintainability Index workflow](.github/workflows/maintainability.yml) measures the SEI
+Maintainability Index of the C++ files a pull request changes, compares each one with its base,
+and lists the lowest files of the whole code base on `master`. The index combines Halstead
+volume, cyclomatic complexity and lines of code; a drop of 3 points or more is reported, without
+failing for now. Third-party files and data tables are left out. To run it locally:
+
+```bash
+pip install multimetric==2.4.5
+python .github/scripts/maintainability.py --base master   # changed files
+python .github/scripts/maintainability.py                 # whole code base
+```
+
+The [Linters and formatters workflow](.github/workflows/linters.yml) runs clang-format on the
+changed C++ lines, ruff on the Python tools, shellcheck and shfmt on the shell scripts, and
+actionlint and yamllint on the workflows and YAML files. The style files are
+[.clang-format](.clang-format), [ruff.toml](ruff.toml) and [.yamllint](.yamllint). To check your
+changes before pushing:
+
+```bash
+git clang-format --binary clang-format master
+ruff check . && ruff format .
+shellcheck $(git ls-files '*.sh')
+shfmt -d -i 4 -ci $(git ls-files '*.sh')
+actionlint
+yamllint -f github $(git ls-files '*.yml' '*.yaml')
+```
 
 The [CodeQL workflow](.github/workflows/codeql.yml) looks for security issues in the whole code
 (and in the workflows) on every push to `master` and once a week. Its alerts are in the

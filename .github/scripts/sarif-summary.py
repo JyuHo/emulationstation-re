@@ -30,8 +30,11 @@ def main():
             sarif = json.load(f)
         if excluded:
             for run in sarif.get("runs", []):
-                kept = [r for r in run.get("results", [])
-                        if not location(r).get("artifactLocation", {}).get("uri", "").startswith(tuple(excluded))]
+                kept = [
+                    r
+                    for r in run.get("results", [])
+                    if not location(r).get("artifactLocation", {}).get("uri", "").startswith(tuple(excluded))
+                ]
                 dropped += len(run.get("results", [])) - len(kept)
                 run["results"] = kept
             with open(path, "w") as f:
@@ -46,18 +49,24 @@ def main():
                 props = rule.get("properties", {})
                 level = result.get("level") or rule.get("defaultConfiguration", {}).get("level", "warning")
                 where = location(result)
-                rows.append({
-                    "severity": props.get("security-severity", ""),
-                    "level": level,
-                    "rule": result.get("ruleId", "?"),
-                    "file": where.get("artifactLocation", {}).get("uri", "?"),
-                    "line": where.get("region", {}).get("startLine", 0),
-                    "message": result.get("message", {}).get("text", "").replace("\n", " "),
-                })
+                rows.append(
+                    {
+                        "severity": props.get("security-severity", ""),
+                        "level": level,
+                        "rule": result.get("ruleId", "?"),
+                        "file": where.get("artifactLocation", {}).get("uri", "?"),
+                        "line": where.get("region", {}).get("startLine", 0),
+                        "message": result.get("message", {}).get("text", "").replace("\n", " "),
+                    }
+                )
 
     rows.sort(key=lambda r: (-float(r["severity"] or 0), LEVELS.get(r["level"], 9), r["rule"], r["file"], r["line"]))
-    lines = [f"{len(rows)} alert(s)." + (f" {dropped} left out, under {', '.join(excluded)}." if dropped else ""), "",
-             "| Severity | Level | Rule | Where | Message |", "|---|---|---|---|---|"]
+    lines = [
+        f"{len(rows)} alert(s)." + (f" {dropped} left out, under {', '.join(excluded)}." if dropped else ""),
+        "",
+        "| Severity | Level | Rule | Where | Message |",
+        "|---|---|---|---|---|",
+    ]
     for r in rows:
         message = r["message"].replace("|", "\\|")[:300]
         lines.append(f"| {r['severity']} | {r['level']} | `{r['rule']}` | `{r['file']}:{r['line']}` | {message} |")

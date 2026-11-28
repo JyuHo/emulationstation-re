@@ -24,14 +24,19 @@ from pathlib import Path
 SOURCE_DIRS = ("es-app/", "es-core/", "es-launcher/")
 SOURCE_EXT = (".cpp", ".cc", ".cxx")
 HEADER_EXT = (".h", ".hpp")
-DIAG_RE = re.compile(r"^(?P<file>/[^:]+):(?P<line>\d+):(?P<col>\d+): (?P<level>warning|error): (?P<msg>.*?)(?: \[(?P<check>[^\]]+)\])?$")
+DIAG_RE = re.compile(
+    r"^(?P<file>/[^:]+):(?P<line>\d+):(?P<col>\d+): (?P<level>warning|error): (?P<msg>.*?)(?: \[(?P<check>[^\]]+)\])?$"
+)
 
 
 def changed_lines(base):
     """{path relative to the repo: [[first, last], ...]} of the lines added since base."""
     diff = subprocess.run(
         ["git", "diff", "-U0", "--no-color", "--diff-filter=AM", base, "HEAD", "--", *SOURCE_DIRS],
-        check=True, capture_output=True, text=True).stdout
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
     lines, current = {}, None
     for row in diff.splitlines():
         if row.startswith("+++ "):
@@ -55,8 +60,11 @@ def files_to_analyse(changed, compiled, root):
         # the header's own .cpp first (Foo.h -> Foo.cpp), else the first compiled file including it
         same = [c for c in compiled if Path(c).with_suffix("") == stem]
         if not same:
-            same = [c for c in compiled if c.startswith(SOURCE_DIRS) and Path(header).name in
-                    (root / c).read_text(errors="replace")]
+            same = [
+                c
+                for c in compiled
+                if c.startswith(SOURCE_DIRS) and Path(header).name in (root / c).read_text(errors="replace")
+            ]
         if same:
             files.add(sorted(same)[0])
         else:
@@ -81,9 +89,19 @@ def main():
     line_filter = json.dumps([{"name": str(root / f), "lines": r} for f, r in changed.items()])
 
     def run(f):
-        r = subprocess.run([clang_tidy, "-p", str(build), "--quiet", f"--line-filter={line_filter}",
-                            "--extra-arg=-Wno-unknown-warning-option", f],
-                           capture_output=True, text=True)
+        r = subprocess.run(
+            [
+                clang_tidy,
+                "-p",
+                str(build),
+                "--quiet",
+                f"--line-filter={line_filter}",
+                "--extra-arg=-Wno-unknown-warning-option",
+                f,
+            ],
+            capture_output=True,
+            text=True,
+        )
         return f, r.stdout
 
     print(f"Running clang-tidy on {len(files)} file(s) for {len(changed)} changed file(s).")
@@ -102,22 +120,31 @@ def main():
                 if key in seen or path not in changed:
                     continue
                 seen.add(key)
-                found.append({"file": path, "line": int(m["line"]), "col": int(m["col"]),
-                              "msg": m["msg"], "check": m["check"] or "clang"})
+                found.append(
+                    {
+                        "file": path,
+                        "line": int(m["line"]),
+                        "col": int(m["col"]),
+                        "msg": m["msg"],
+                        "check": m["check"] or "clang",
+                    }
+                )
 
     found.sort(key=lambda w: (w["file"], w["line"], w["col"]))
     for w in found:
-        print(f"::warning file={w['file']},line={w['line']},col={w['col']},"
-              f"title={w['check']}::{w['msg']}")
+        print(f"::warning file={w['file']},line={w['line']},col={w['col']},title={w['check']}::{w['msg']}")
     for f in sorted(set(broken)):
         print(f"::notice file={f}::clang could not parse this file, so some of its lines may not have been checked.")
 
     if found:
-        rows = "\n".join("| `{file}:{line}` | `{check}` | {text} |".format(**w, text=w["msg"].replace("|", "\\|"))
-                         for w in found)
-        summary(f"clang-tidy found **{len(found)}** warning(s) on the changed lines.\n\n"
-                f"| Where | Check | Message |\n|---|---|---|\n{rows}\n\n"
-                "Fix them, or excuse a line with `// NOLINT(check-name)` and a reason.")
+        rows = "\n".join(
+            "| `{file}:{line}` | `{check}` | {text} |".format(**w, text=w["msg"].replace("|", "\\|")) for w in found
+        )
+        summary(
+            f"clang-tidy found **{len(found)}** warning(s) on the changed lines.\n\n"
+            f"| Where | Check | Message |\n|---|---|---|\n{rows}\n\n"
+            "Fix them, or excuse a line with `// NOLINT(check-name)` and a reason."
+        )
     else:
         summary(f"clang-tidy found nothing on the changed lines ({len(files)} file(s) analysed).")
     print(f"{len(found)} warning(s).")

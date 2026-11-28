@@ -1,0 +1,10 @@
+# yamllint configuration for ES-RE.
+# It checks the syntax, indentation and duplicate keys of the workflows and feature files;
+# line length and document start are left to the authors, and GitHub's `on:` key is not a
+# boolean in the YAML 1.2 the workflows use.
+extends: relaxed
+
+rules:
+  line-length: disable
+  document-start: disable
+  truthy: disable
