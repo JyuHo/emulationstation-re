@@ -418,12 +418,16 @@ again, with the API keys, and publishes them.
 Code quality
 ------------
 
-The [Code quality workflow](.github/workflows/quality.yml) runs clang-tidy on the C++ lines each
-pull request adds or changes, with the checks listed in [.clang-tidy](.clang-tidy). Only those
-lines are checked, not the code ES-RE inherited, and the warnings appear on the lines of the pull
-request. For now it warns without failing. To check your changes before pushing, configure with
-`-DCMAKE_EXPORT_COMPILE_COMMANDS=ON` and run `.github/scripts/clang-tidy-changed.py master build`.
-A line can be excused with `// NOLINT(check-name)` and a reason.
+The [Code quality workflow](.github/workflows/quality.yml) first builds the whole app **without
+precompiled headers** (and runs the tests), then runs clang-tidy on the C++ lines each pull request
+adds or changes, with the checks listed in [.clang-tidy](.clang-tidy). The no-PCH build catches
+missing includes that the precompiled headers used by the packages would hide; CodeQL builds
+without PCH too. Only the changed clang-tidy lines are checked, not the code ES-RE inherited, and
+the warnings appear on the lines of the pull request. For now clang-tidy warns without failing. To
+check your changes before pushing, configure with
+`-DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DES_PCH=OFF` and run
+`.github/scripts/clang-tidy-changed.py master build`. A line can be excused with
+`// NOLINT(check-name)` and a reason.
 
 The [Maintainability Index workflow](.github/workflows/maintainability.yml) measures the SEI
 Maintainability Index of the C++ files a pull request changes, compares each one with its base,
