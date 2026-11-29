@@ -71,6 +71,7 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommPairing.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommDownload.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSaves.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommBios.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommConfig.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommClient.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommAuth.h
@@ -85,6 +86,8 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommPlaySessions.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSaveLayout.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSaves.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommBios.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommBiosData.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSystemInformation.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiBluetoothDevices.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiBluetoothPair.h
@@ -205,6 +208,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommPairing.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommDownload.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSaves.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommBios.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommConfig.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommClient.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommAuth.cpp
@@ -220,6 +224,8 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommPlaySessions.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSaveLayout.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSaves.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommBios.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommBiosData.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSystemInformation.cpp	
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiBluetoothDevices.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiBluetoothPair.cpp
@@ -318,6 +324,17 @@ if(ES_TESTS)
     target_include_directories(es-app-scraper-key-format-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
     target_compile_options(es-app-scraper-key-format-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-scraper-key-format-tests COMMAND es-app-scraper-key-format-tests)
+
+    add_executable(es-app-romm-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/romm_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommBiosData.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommPlatforms.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommPlatformsData.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtil.cpp)
+    target_include_directories(es-app-romm-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_compile_options(es-app-romm-tests PRIVATE -Wall -Wextra)
+    add_test(NAME es-app-romm-tests COMMAND es-app-romm-tests)
 
     add_executable(es-app-update-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/update_tests.cpp

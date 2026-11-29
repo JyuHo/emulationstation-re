@@ -4,6 +4,7 @@
 #include "guis/GuiMenu.h"
 #include "guis/GuiMsgBox.h"
 #include "guis/GuiRommPairing.h"
+#include "guis/GuiRommBios.h"
 #include "guis/GuiTextEditPopup.h"
 #include "guis/GuiTextEditPopupKeyboard.h"
 
@@ -12,6 +13,7 @@
 #include "components/TextComponent.h"
 
 #include "romm/RommAuth.h"
+#include "romm/RommBios.h"
 #include "romm/RommCatalog.h"
 #include "romm/RommCollections.h"
 #include "romm/RommMedia.h"
@@ -123,6 +125,8 @@ GuiRommSettings::GuiRommSettings(Window* window) : GuiSettings(window, _("ROMM")
 	    { openSystems(); });
 	addEntry(_("COLLECTIONS"), true, [this]
 	    { openCollections(); });
+	addEntry(_("BIOS"), true, [this]
+	    { openBios(); });
 
 	addGroup(_("SETTINGS"));
 
@@ -613,6 +617,21 @@ void GuiRommSettings::openCollections()
 		saveSelectedCollections(selected);
 		SystemConf::getInstance()->saveSystemConf();
 		window->postToUiThread([window] { ViewController::reloadAllGames(window, false); }); });
+
+	window->pushGui(gui);
+}
+
+void GuiRommSettings::openBios()
+{
+	Window* window = mWindow;
+	auto gui = new GuiSettings(window, _("BIOS").c_str());
+
+	gui->addWithLabel(_("FIRMWARE AVAILABLE"), std::make_shared<TextComponent>(window, std::to_string(firmwareCount()), ThemeData::getMenuTheme()->Text.font, ThemeData::getMenuTheme()->Text.color));
+
+	gui->addEntry(_("DOWNLOAD ALL ROMM FIRMWARE"), true, [window]
+	    { GuiRommBios::downloadAll(window); });
+	gui->addEntry(_("DOWNLOAD MISSING BIOS"), true, [window]
+	    { GuiRommBios::downloadMissing(window); });
 
 	window->pushGui(gui);
 }

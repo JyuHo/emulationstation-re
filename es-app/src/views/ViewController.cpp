@@ -26,6 +26,8 @@
 #include "guis/GuiImageViewer.h"
 #include "guis/GuiRommDownload.h"
 #include "guis/GuiRommSaves.h"
+#include "guis/GuiRommBios.h"
+#include "romm/RommBios.h"
 #include "romm/RommCatalog.h"
 #include "romm/RommSaves.h"
 #include "ApiSystem.h"
@@ -545,6 +547,14 @@ void ViewController::launch(FileData* game, LaunchGameOptions options, Vector3f 
 	if (game->isRemote())
 	{
 		GuiRommDownload::downloadThenRun(mWindow, game, [this, game, options, center, targetSize, allowCheckLaunchOptions]
+		    { launch(game, options, center, targetSize, allowCheckLaunchOptions); });
+		return;
+	}
+
+	// RomM firmware: missing BIOS files available on the server are downloaded before ES checks them
+	if (allowCheckLaunchOptions && Romm::shouldCheckBiosAtLaunch(game))
+	{
+		GuiRommBios::checkThenRun(mWindow, game, [this, game, options, center, targetSize, allowCheckLaunchOptions]
 		    { launch(game, options, center, targetSize, allowCheckLaunchOptions); });
 		return;
 	}

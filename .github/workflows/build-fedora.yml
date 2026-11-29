@@ -97,6 +97,7 @@ jobs:
           rpm -qRp build/*.rpm
           dnf install -y ./build/*.rpm
           emulationstation --help | head -3
+          test -f /usr/share/locale/fr/LC_MESSAGES/emulationstation2.mo
 
       - uses: actions/upload-artifact@v7
         with:
