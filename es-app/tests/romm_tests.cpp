@@ -2,6 +2,7 @@
 // Built with -DES_TESTS=ON, run with ctest.
 
 #include "romm/RommBiosData.h"
+#include "romm/RommUrl.h"
 #include "romm/RommPlatforms.h"
 
 #include <cstdio>
@@ -33,6 +34,16 @@ namespace
 		f.fileName = file;
 		f.md5 = md5;
 		return f;
+	}
+
+	void urlTests()
+	{
+		CHECK(Romm::normalizeUrl("") == "");
+		CHECK(Romm::normalizeUrl("romm.local") == "https://romm.local");
+		CHECK(Romm::normalizeUrl("romm.local/") == "https://romm.local");
+		CHECK(Romm::normalizeUrl("http://romm.local/") == "http://romm.local");
+		CHECK(Romm::normalizeUrl("https://romm.local///") == "https://romm.local");
+		CHECK(Romm::normalizeUrl("  https://romm.local/  ") == "https://romm.local");
 	}
 
 	void platformTests()
@@ -109,6 +120,7 @@ namespace
 
 int main()
 {
+	urlTests();
 	platformTests();
 	biosReportTests();
 	firmwareMatchTests();

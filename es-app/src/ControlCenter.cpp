@@ -23,7 +23,9 @@
 #include <fcntl.h>
 #include <linux/input-event-codes.h>
 #include <linux/uinput.h>
+#include <spawn.h>
 #include <sys/ioctl.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 #include <algorithm>
@@ -35,6 +37,9 @@
 #include <cstring>
 #include <exception>
 #include <string>
+#include <vector>
+
+extern char** environ;
 
 using es::launcher::Controller;
 using es::launcher::InputBinding;
@@ -217,8 +222,29 @@ namespace
 
 	bool commandExists(const char* command)
 	{
-		const std::string test = std::string("command -v ") + command + " >/dev/null 2>&1";
-		return std::system(test.c_str()) == 0;   // NOLINT(bugprone-command-processor): fixed command
+		const char* path = std::getenv("PATH");
+		if (path == nullptr)
+			return false;
+
+		const std::string dirs(path);
+		size_t start = 0;
+		while (start <= dirs.size())
+		{
+			const size_t end = dirs.find(':', start);
+			std::string dir = dirs.substr(start, end == std::string::npos ? std::string::npos : end - start);
+			if (dir.empty())
+				dir = ".";
+
+			if (access((dir + "/" + command).c_str(), X_OK) == 0)
+				return true;
+
+			if (end == std::string::npos)
+				break;
+
+			start = end + 1;
+		}
+
+		return false;
 	}
 
 	bool waitForFile(const std::string& path, int milliseconds)
@@ -233,23 +259,49 @@ namespace
 		return Utils::FileSystem::exists(path);
 	}
 
+	// Runs a program without a shell: paths and environment values are single argv
+	// entries, never reinterpreted by /bin/sh.
+	bool runProcess(const std::vector<std::string>& args)
+	{
+		if (args.empty())
+			return false;
+
+		std::vector<char*> argv;
+		argv.reserve(args.size() + 1);
+		for (const std::string& arg : args)
+			argv.push_back(const_cast<char*>(arg.c_str()));
+		argv.push_back(nullptr);
+
+		pid_t pid = 0;
+		if (posix_spawnp(&pid, argv[0], nullptr, nullptr, argv.data(), environ) != 0)
+			return false;
+
+		int status = 0;
+		while (waitpid(pid, &status, 0) < 0)
+		{
+			if (errno != EINTR)
+				return false;
+		}
+
+		return WIFEXITED(status) && WEXITSTATUS(status) == 0;
+	}
+
 	// Captures the screen while the game is in front, for the state thumbnail. The first tool
 	// that exists is used; the game is already focused and the panel is hidden.
 	bool captureScreen(const std::string& path)
 	{
-		const std::string quoted = Utils::String::shellQuote(path);
-		std::system(("rm -f " + quoted).c_str());   // NOLINT(bugprone-command-processor): quoted path
+		unlink(path.c_str());
 
 		const char* wayland = std::getenv("WAYLAND_DISPLAY");
 		if (wayland != nullptr && *wayland != '\0' && commandExists("grim"))
 		{
-			if (std::system(("grim " + quoted).c_str()) == 0 && waitForFile(path, 1000))   // NOLINT(bugprone-command-processor)
+			if (runProcess({ "grim", path }) && waitForFile(path, 1000))
 				return true;
 		}
 
 		if (commandExists("spectacle"))
 		{
-			if (std::system(("spectacle -b -n -f -o " + quoted).c_str()) == 0 && waitForFile(path, 2000))   // NOLINT(bugprone-command-processor)
+			if (runProcess({ "spectacle", "-b", "-n", "-f", "-o", path }) && waitForFile(path, 2000))
 				return true;
 		}
 
@@ -264,22 +316,22 @@ namespace
 				height = mode->h;
 			}
 
-			const std::string command = "ffmpeg -loglevel error -f x11grab -video_size " +
-			    std::to_string(width) + "x" + std::to_string(height) + " -i " + display +
-			    " -frames:v 1 -y " + quoted;
-			if (std::system(command.c_str()) == 0 && waitForFile(path, 2000))   // NOLINT(bugprone-command-processor)
+			const std::string size = std::to_string(width) + "x" + std::to_string(height);
+			if (runProcess({ "ffmpeg", "-loglevel", "error", "-f", "x11grab", "-video_size", size,
+			        "-i", display, "-frames:v", "1", "-y", path }) &&
+			    waitForFile(path, 2000))
 				return true;
 		}
 
 		if (commandExists("import"))
 		{
-			if (std::system(("import -window root " + quoted).c_str()) == 0 && waitForFile(path, 2000))   // NOLINT(bugprone-command-processor)
+			if (runProcess({ "import", "-window", "root", path }) && waitForFile(path, 2000))
 				return true;
 		}
 
 		if (commandExists("scrot"))
 		{
-			if (std::system(("scrot " + quoted).c_str()) == 0 && waitForFile(path, 1000))   // NOLINT(bugprone-command-processor)
+			if (runProcess({ "scrot", path }) && waitForFile(path, 1000))
 				return true;
 		}
 

@@ -73,6 +73,7 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSaves.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommBios.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommConfig.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommUrl.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommClient.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommAuth.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMedia.h
@@ -210,6 +211,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSaves.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommBios.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommConfig.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommUrl.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommClient.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommAuth.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMedia.cpp
@@ -330,6 +332,7 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommBiosData.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommPlatforms.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommPlatformsData.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommUrl.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtil.cpp)
     target_include_directories(es-app-romm-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
