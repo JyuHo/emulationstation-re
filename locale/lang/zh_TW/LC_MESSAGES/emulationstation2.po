@@ -4029,8 +4029,6 @@ msgstr[0] "%d 幾秒前"
 #~ msgid "SCRAPER SETTINGS"
 #~ msgstr "搜刮器設定"
 
-#~ msgid "ACCOUNT"
-#~ msgstr "帳號"
 
 #~ msgid "THE USER INTERFACE MODE IS NOW UNLOCKED"
 #~ msgstr "使用者介面模式已經解鎖"
@@ -4067,3 +4065,393 @@ msgstr "重新啟動 EMULATIONSTATION"
 
 msgid "REALLY RESTART EMULATIONSTATION?"
 msgstr "確定要重新啟動 EMULATIONSTATION 嗎？"
+
+msgid "A FILE WITH THIS NAME ALREADY EXISTS"
+msgstr "此名稱的檔案已存在"
+
+msgid "A FOLDER WITH THIS NAME ALREADY EXISTS"
+msgstr "此名稱的資料夾已存在"
+
+msgid "ACCOUNT"
+msgstr "帳戶"
+
+msgid "ALLOW SELF-SIGNED CERTIFICATE"
+msgstr "允許自簽憑證"
+
+msgid "APPLY LIBRARY CHANGES"
+msgstr "套用遊戲庫變更"
+
+msgid "AUTHORIZATION REJECTED, PAIR THIS DEVICE AGAIN"
+msgstr "授權遭拒，請重新配對此裝置"
+
+msgid "AUTOMATIC"
+msgstr "自動"
+
+msgid "Automatic: the cover, else the large cover, a screenshot, the title screen..."
+msgstr "自動：封面，否則使用大封面、截圖、標題畫面..."
+
+msgid "BIOS"
+msgstr "BIOS"
+
+msgid "BIOS FILES DOWNLOADED FROM ROMM"
+msgstr "從 RomM 下載的 BIOS 檔案"
+
+msgid "BIOS FROM ROMM"
+msgstr "來自 RomM 的 BIOS"
+
+msgid "CHECKING BIOS FILES..."
+msgstr "正在檢查 BIOS 檔案..."
+
+msgid "CLOUD"
+msgstr "雲端"
+
+msgid "CONFLICTS"
+msgstr "衝突"
+
+msgid "CONTACTING THE SERVER..."
+msgstr "正在連線到伺服器..."
+
+msgid "DEVICE PAIRING IS AVAILABLE"
+msgstr "可以使用裝置配對"
+
+msgid "DOWNLOAD ALL ROMM FIRMWARE"
+msgstr "下載所有 RomM 韌體"
+
+msgid "DOWNLOAD ALONG WITH ROM"
+msgstr "隨 ROM 一併下載"
+
+msgid "DOWNLOAD CANCELLED"
+msgstr "下載已取消"
+
+msgid "DOWNLOAD FAILED"
+msgstr "下載失敗"
+
+msgid "DOWNLOAD MISSING BIOS"
+msgstr "下載缺少的 BIOS"
+
+msgid "DOWNLOAD THEM TO THE BIOS FOLDER?"
+msgstr "要將它們下載到 BIOS 資料夾嗎？"
+
+msgid "DOWNLOADING FIRMWARE..."
+msgstr "正在下載韌體..."
+
+msgid "DOWNLOADING FROM ROMM"
+msgstr "正在從 RomM 下載"
+
+msgid "DOWNLOADING MEDIA"
+msgstr "正在下載媒體"
+
+msgid "ENABLE ROMM INTEGRATION"
+msgstr "啟用 RomM 整合"
+
+msgid "ENABLE THE SAVE SYNC FIRST."
+msgstr "請先啟用存檔同步。"
+
+msgid "ENTER A PAIRING CODE"
+msgstr "輸入配對代碼"
+
+msgid "ENTER THE SERVER ADDRESS FIRST."
+msgstr "請先輸入伺服器位址。"
+
+msgid "FAILED DOWNLOADS"
+msgstr "失敗的下載"
+
+msgid "FIRMWARE AVAILABLE"
+msgstr "有可用韌體"
+
+msgid "FIRMWARE FILES"
+msgstr "韌體檔案"
+
+msgid "FIRMWARE FROM ROMM"
+msgstr "來自 RomM 的韌體"
+
+msgid "GAMES"
+msgstr "遊戲"
+
+msgid "Games in your RomM favorites are EmulationStation favorites."
+msgstr "RomM 我的最愛中的遊戲會成為 EmulationStation 我的最愛。"
+
+msgid "IMAGE SHOWN"
+msgstr "顯示的圖片"
+
+msgid "INSTALLATION FAILED"
+msgstr "安裝失敗"
+
+msgid "INTEGRATION"
+msgstr "整合"
+
+msgid "INVALID SERVER RESPONSE"
+msgstr "伺服器回應無效"
+
+msgid "KEEP THIS DEVICE"
+msgstr "保留此裝置"
+
+msgid "LIBRARY"
+msgstr "遊戲庫"
+
+msgid "MEDIA"
+msgstr "媒體"
+
+msgid "MEDIA CACHE SIZE"
+msgstr "媒體快取大小"
+
+msgid "MISSING BIOS FILES NOT ON ROMM"
+msgstr "RomM 上沒有的缺少 BIOS 檔案"
+
+msgid "NO EMULATIONSTATION SYSTEM CONFIGURED"
+msgstr "未設定 EmulationStation 遊戲平台"
+
+msgid "NO LOCAL SAVE TO UPLOAD"
+msgstr "沒有可上傳的本機存檔"
+
+msgid "NO MATCHING EMULATIONSTATION SYSTEM"
+msgstr "沒有符合的 EmulationStation 遊戲平台"
+
+msgid "NO ROMM COLLECTIONS YET. SYNCHRONIZE FIRST."
+msgstr "尚無 RomM 合輯。請先同步。"
+
+msgid "NO ROMM FIRMWARE AVAILABLE. SYNCHRONIZE FIRST."
+msgstr "沒有可用的 RomM 韌體。請先同步。"
+
+msgid "NO ROMM GAMES YET. SYNCHRONIZE FIRST."
+msgstr "尚無 RomM 遊戲。請先同步。"
+
+msgid "NO ROMM SAVES TO SYNC"
+msgstr "沒有可同步的 RomM 存檔"
+
+msgid "NO SAVE LOCATION FOR THIS GAME"
+msgstr "此遊戲沒有存檔位置"
+
+msgid "NOT CONFIGURED"
+msgstr "未設定"
+
+msgid "NOT PAIRED"
+msgstr "未配對"
+
+msgid "NOT SYNCHRONIZED"
+msgstr "未同步"
+
+msgid "Only for HTTPS servers using a certificate you created yourself."
+msgstr "僅適用於使用您自行建立之憑證的 HTTPS 伺服器。"
+
+msgid "PAIR THIS DEVICE"
+msgstr "配對此裝置"
+
+msgid "PAIR WITH ROMM"
+msgstr "與 RomM 配對"
+
+msgid "PAIRED"
+msgstr "已配對"
+
+msgid "PAIRED AS"
+msgstr "已配對為"
+
+msgid "PAIRED WITH ROMM"
+msgstr "已與 RomM 配對"
+
+msgid "PAIRING FAILED"
+msgstr "配對失敗"
+
+msgid "PAIRING..."
+msgstr "正在配對..."
+
+msgid "PLAY WITH THE LOCAL SAVE"
+msgstr "使用本機存檔遊玩"
+
+msgid "Pair this device again to allow it."
+msgstr "請重新配對此裝置以允許此操作。"
+
+msgid "ROMM"
+msgstr "RomM"
+
+msgid "ROMM COLLECTIONS"
+msgstr "RomM 合輯"
+
+msgid "ROMM COLLECTIONS UPDATED"
+msgstr "RomM 合輯已更新"
+
+msgid "ROMM IS NOT CONFIGURED"
+msgstr "RomM 未設定"
+
+msgid "ROMM LIBRARY UPDATED"
+msgstr "RomM 遊戲庫已更新"
+
+msgid "ROMM MEDIA DOWNLOADED"
+msgstr "RomM 媒體已下載"
+
+msgid "ROMM PAIRING CODE"
+msgstr "RomM 配對代碼"
+
+msgid "ROMM SERVER CHANGED; THIS DEVICE IS NOW UNPAIRED"
+msgstr "RomM 伺服器已變更；此裝置目前已取消配對"
+
+msgid "ROMM SERVER REACHABLE"
+msgstr "可以連線到 RomM 伺服器"
+
+msgid "ROMM SYNCHRONIZATION ALREADY RUNNING"
+msgstr "RomM 同步已在執行中"
+
+msgid "ROMM SYNCHRONIZATION STARTED"
+msgstr "RomM 同步已開始"
+
+msgid "ROMM SYSTEMS"
+msgstr "RomM 遊戲平台"
+
+msgid "Refused by RomM: pair this device again."
+msgstr "RomM 拒絕了此操作：請重新配對此裝置。"
+
+msgid "SAVE CONFLICT"
+msgstr "存檔衝突"
+
+msgid "SAVE CONFLICTS"
+msgstr "存檔衝突"
+
+msgid "SAVE SLOTS"
+msgstr "存檔槽"
+
+msgid "SAVE SYNC FAILED"
+msgstr "存檔同步失敗"
+
+msgid "SAVE SYNC STATUS"
+msgstr "存檔同步狀態"
+
+msgid "SAVE SYNCHRONIZATION STARTED"
+msgstr "存檔同步已開始"
+
+msgid "SAVES SYNCED"
+msgstr "存檔已同步"
+
+msgid "SAVES UP TO DATE"
+msgstr "存檔已是最新"
+
+msgid "SCAN THE CODE WITH YOUR PHONE, OR OPEN"
+msgstr "用手機掃描代碼，或開啟"
+
+msgid "SERVER ADDRESS"
+msgstr "伺服器位址"
+
+msgid "SERVER UNREACHABLE"
+msgstr "伺服器無法連線"
+
+msgid "SMART COLLECTION"
+msgstr "智慧合輯"
+
+msgid "STATUS"
+msgstr "狀態"
+
+msgid "SYNC FAILED"
+msgstr "同步失敗"
+
+msgid "SYNC FAVORITES"
+msgstr "同步我的最愛"
+
+msgid "SYNC FROM LIBRARY"
+msgstr "從遊戲庫同步"
+
+msgid "SYNC PLAY TIME"
+msgstr "同步遊玩時間"
+
+msgid "SYNC SAVES"
+msgstr "同步存檔"
+
+msgid "SYNC SAVES NOW"
+msgstr "立即同步存檔"
+
+msgid "SYNC STATUS"
+msgstr "同步狀態"
+
+msgid "SYNCHRONIZATION CANCELLED"
+msgstr "同步已取消"
+
+msgid "SYNCHRONIZE NOW"
+msgstr "立即同步"
+
+msgid "SYNCHRONIZING SAVES..."
+msgstr "正在同步存檔..."
+
+msgid "SYNCHRONIZING..."
+msgstr "正在同步..."
+
+msgid "Save files and save states follow you between devices."
+msgstr "存檔檔案和即時存檔會跟隨您在不同裝置之間同步。"
+
+msgid "Send the play time of RomM games to RomM."
+msgstr "將 RomM 遊戲的遊玩時間傳送到 RomM。"
+
+msgid "Show RomM in the main menu and use the server as a game source."
+msgstr "在主選單中顯示 RomM，並將伺服器作為遊戲來源。"
+
+msgid "TEST CONNECTION"
+msgstr "測試連線"
+
+msgid "THE PAIRING CODE EXPIRED"
+msgstr "配對代碼已過期"
+
+msgid "THE PAIRING REQUEST WAS DENIED"
+msgstr "配對要求已遭拒絕"
+
+msgid "THE SAVES COULD NOT BE SYNCHRONIZED."
+msgstr "無法同步存檔。"
+
+msgid "THIS DEVICE"
+msgstr "此裝置"
+
+msgid "THIS DEVICE IS NOT PAIRED WITH ROMM"
+msgstr "此裝置未與 RomM 配對"
+
+msgid "THIS GAME IS NOT AVAILABLE ON ROMM"
+msgstr "此遊戲在 RomM 上無法使用"
+
+msgid "THIS GAME IS NOT IN ROMM"
+msgstr "此遊戲不在 RomM 中"
+
+msgid "THIS GAME WAS SAVED ON ANOTHER DEVICE."
+msgstr "此遊戲已在其他裝置上儲存。"
+
+msgid "UNABLE TO BACK UP THE SAVE"
+msgstr "無法備份存檔"
+
+msgid "UNABLE TO CREATE FOLDER"
+msgstr "無法建立資料夾"
+
+msgid "UNABLE TO REACH THE ROMM SERVER"
+msgstr "無法連線到 RomM 伺服器"
+
+msgid "UNABLE TO READ THE SAVE"
+msgstr "無法讀取存檔"
+
+msgid "UNABLE TO WRITE THE LIBRARY SNAPSHOT"
+msgstr "無法寫入遊戲庫快照"
+
+msgid "UNABLE TO WRITE THE SAVE"
+msgstr "無法寫入存檔"
+
+msgid "UNABLE TO WRITE THE SAVE STATE"
+msgstr "無法寫入即時存檔"
+
+msgid "UNKNOWN"
+msgstr "未知"
+
+msgid "UNKNOWN SAVE SLOT"
+msgstr "未知的存檔槽"
+
+msgid "UNPAIR THIS DEVICE"
+msgstr "取消配對此裝置"
+
+msgid "UNPAIR THIS DEVICE FROM ROMM?"
+msgstr "要取消此裝置與 RomM 的配對嗎？"
+
+msgid "UPDATING SAVES..."
+msgstr "正在更新存檔..."
+
+msgid "USE A PAIRING CODE CREATED IN THE ROMM WEB INTERFACE"
+msgstr "使用在 RomM 網頁介面中建立的配對代碼"
+
+msgid "USE CLOUD SAVE"
+msgstr "使用雲端存檔"
+
+msgid "USED"
+msgstr "已用"
+
+msgid "WAITING FOR APPROVAL..."
+msgstr "正在等待核准..."

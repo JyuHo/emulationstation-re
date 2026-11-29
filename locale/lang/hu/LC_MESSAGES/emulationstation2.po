@@ -4114,8 +4114,6 @@ msgstr[1] "%d másodperce"
 #~ msgid "SCRAPER SETTINGS"
 #~ msgstr "LEKÉRDEZÉS BEÁLLTÁS"
 
-#~ msgid "ACCOUNT"
-#~ msgstr "FIÓK"
 
 #~ msgid "THE USER INTERFACE MODE IS NOW UNLOCKED"
 #~ msgstr "A FELHASZNÁLÓI FELÜLET MÓD MOST MÁR FEL VAN OLDVA"
@@ -4184,3 +4182,393 @@ msgstr "EMULATIONSTATION ÚJRAINDÍTÁSA"
 
 msgid "REALLY RESTART EMULATIONSTATION?"
 msgstr "VALÓBAN ÚJRAINDÍTJUK AZ EMULATIONSTATIONT?"
+
+msgid "A FILE WITH THIS NAME ALREADY EXISTS"
+msgstr "MÁR LÉTEZIK ILYEN NEVŰ FÁJL"
+
+msgid "A FOLDER WITH THIS NAME ALREADY EXISTS"
+msgstr "MÁR LÉTEZIK ILYEN NEVŰ MAPPA"
+
+msgid "ACCOUNT"
+msgstr "FIÓK"
+
+msgid "ALLOW SELF-SIGNED CERTIFICATE"
+msgstr "SAJÁT ALÁÍRÁSÚ TANÚSÍTVÁNY ENGEDÉLYEZÉSE"
+
+msgid "APPLY LIBRARY CHANGES"
+msgstr "KÖNYVTÁRVÁLTOZÁSOK ALKALMAZÁSA"
+
+msgid "AUTHORIZATION REJECTED, PAIR THIS DEVICE AGAIN"
+msgstr "ENGEDÉLYEZÉS ELUTASÍTVA, PÁROSÍTSA ÚJRA EZT AZ ESZKÖZT"
+
+msgid "AUTOMATIC"
+msgstr "AUTOMATIKUS"
+
+msgid "Automatic: the cover, else the large cover, a screenshot, the title screen..."
+msgstr "Automatikus: a borító, különben a nagy borító, egy képernyőkép, a címképernyő..."
+
+msgid "BIOS"
+msgstr "BIOS"
+
+msgid "BIOS FILES DOWNLOADED FROM ROMM"
+msgstr "ROMM-BÓL LETÖLTÖTT BIOS FÁJLOK"
+
+msgid "BIOS FROM ROMM"
+msgstr "BIOS A ROMM-BÓL"
+
+msgid "CHECKING BIOS FILES..."
+msgstr "BIOS FÁJLOK ELLENŐRZÉSE..."
+
+msgid "CLOUD"
+msgstr "FELHŐ"
+
+msgid "CONFLICTS"
+msgstr "ÜTKÖZÉSEK"
+
+msgid "CONTACTING THE SERVER..."
+msgstr "KAPCSOLATFELVÉTEL A SZERVERREL..."
+
+msgid "DEVICE PAIRING IS AVAILABLE"
+msgstr "AZ ESZKÖZ PÁROSÍTÁSA ELÉRHETŐ"
+
+msgid "DOWNLOAD ALL ROMM FIRMWARE"
+msgstr "AZ ÖSSZES ROMM FIRMWARE LETÖLTÉSE"
+
+msgid "DOWNLOAD ALONG WITH ROM"
+msgstr "LETÖLTÉS A ROM-MAL EGYÜTT"
+
+msgid "DOWNLOAD CANCELLED"
+msgstr "LETÖLTÉS MEGSZAKÍTVA"
+
+msgid "DOWNLOAD FAILED"
+msgstr "A LETÖLTÉS SIKERTELEN"
+
+msgid "DOWNLOAD MISSING BIOS"
+msgstr "HIÁNYZÓ BIOS LETÖLTÉSE"
+
+msgid "DOWNLOAD THEM TO THE BIOS FOLDER?"
+msgstr "LETÖLTSE AZOKAT A BIOS MAPPÁBA?"
+
+msgid "DOWNLOADING FIRMWARE..."
+msgstr "FIRMWARE LETÖLTÉSE..."
+
+msgid "DOWNLOADING FROM ROMM"
+msgstr "LETÖLTÉS A ROMM-BÓL"
+
+msgid "DOWNLOADING MEDIA"
+msgstr "MÉDIÁK LETÖLTÉSE"
+
+msgid "ENABLE ROMM INTEGRATION"
+msgstr "ROMM INTEGRÁCIÓ ENGEDÉLYEZÉSE"
+
+msgid "ENABLE THE SAVE SYNC FIRST."
+msgstr "ELŐSZÖR ENGEDÉLYEZZE A MENTÉSEK SZINKRONIZÁLÁSÁT."
+
+msgid "ENTER A PAIRING CODE"
+msgstr "ADJON MEG EGY PÁROSÍTÁSI KÓDOT"
+
+msgid "ENTER THE SERVER ADDRESS FIRST."
+msgstr "ELŐSZÖR ADJA MEG A SZERVER CÍMÉT."
+
+msgid "FAILED DOWNLOADS"
+msgstr "SIKERTELEN LETÖLTÉSEK"
+
+msgid "FIRMWARE AVAILABLE"
+msgstr "FIRMWARE ELÉRHETŐ"
+
+msgid "FIRMWARE FILES"
+msgstr "FIRMWARE FÁJLOK"
+
+msgid "FIRMWARE FROM ROMM"
+msgstr "FIRMWARE A ROMM-BÓL"
+
+msgid "GAMES"
+msgstr "JÁTÉKOK"
+
+msgid "Games in your RomM favorites are EmulationStation favorites."
+msgstr "A RomM kedvenceiben lévő játékok az EmulationStation kedvencei is."
+
+msgid "IMAGE SHOWN"
+msgstr "MEGJELENÍTETT KÉP"
+
+msgid "INSTALLATION FAILED"
+msgstr "A TELEPÍTÉS SIKERTELEN"
+
+msgid "INTEGRATION"
+msgstr "INTEGRÁCIÓ"
+
+msgid "INVALID SERVER RESPONSE"
+msgstr "ÉRVÉNYTELEN SZERVERVÁLASZ"
+
+msgid "KEEP THIS DEVICE"
+msgstr "TARTSA MEG EZT AZ ESZKÖZT"
+
+msgid "LIBRARY"
+msgstr "KÖNYVTÁR"
+
+msgid "MEDIA"
+msgstr "MÉDIA"
+
+msgid "MEDIA CACHE SIZE"
+msgstr "MÉDIA GYORSÍTÓTÁR MÉRETE"
+
+msgid "MISSING BIOS FILES NOT ON ROMM"
+msgstr "HIÁNYZÓ BIOS FÁJLOK, AMELYEK NINCSENEK A ROMM-ON"
+
+msgid "NO EMULATIONSTATION SYSTEM CONFIGURED"
+msgstr "NINCS BEÁLLÍTOTT EMULATIONSTATION RENDSZER"
+
+msgid "NO LOCAL SAVE TO UPLOAD"
+msgstr "NINCS FELTÖLTHETŐ HELYI MENTÉS"
+
+msgid "NO MATCHING EMULATIONSTATION SYSTEM"
+msgstr "NINCS MEGFELELŐ EMULATIONSTATION RENDSZER"
+
+msgid "NO ROMM COLLECTIONS YET. SYNCHRONIZE FIRST."
+msgstr "MÉG NINCSENEK ROMM GYŰJTEMÉNYEK. ELŐSZÖR SZINKRONIZÁLJON."
+
+msgid "NO ROMM FIRMWARE AVAILABLE. SYNCHRONIZE FIRST."
+msgstr "NINCS ELÉRHETŐ ROMM FIRMWARE. ELŐSZÖR SZINKRONIZÁLJON."
+
+msgid "NO ROMM GAMES YET. SYNCHRONIZE FIRST."
+msgstr "MÉG NINCSENEK ROMM JÁTÉKOK. ELŐSZÖR SZINKRONIZÁLJON."
+
+msgid "NO ROMM SAVES TO SYNC"
+msgstr "NINCS SZINKRONIZÁLANDÓ ROMM MENTÉS"
+
+msgid "NO SAVE LOCATION FOR THIS GAME"
+msgstr "NINCS MENTÉSI HELY EHHEZ A JÁTÉKHOZ"
+
+msgid "NOT CONFIGURED"
+msgstr "NINCS BEÁLLÍTVA"
+
+msgid "NOT PAIRED"
+msgstr "NINCS PÁROSÍTVA"
+
+msgid "NOT SYNCHRONIZED"
+msgstr "NINCS SZINKRONIZÁLVA"
+
+msgid "Only for HTTPS servers using a certificate you created yourself."
+msgstr "Csak olyan HTTPS szerverekhez, amelyek saját készítésű tanúsítványt használnak."
+
+msgid "PAIR THIS DEVICE"
+msgstr "ESZKÖZ PÁROSÍTÁSA"
+
+msgid "PAIR WITH ROMM"
+msgstr "PÁROSÍTÁS A ROMM-MAL"
+
+msgid "PAIRED"
+msgstr "PÁROSÍTVA"
+
+msgid "PAIRED AS"
+msgstr "PÁROSÍTVA MINT"
+
+msgid "PAIRED WITH ROMM"
+msgstr "PÁROSÍTVA A ROMM-MAL"
+
+msgid "PAIRING FAILED"
+msgstr "A PÁROSÍTÁS SIKERTELEN"
+
+msgid "PAIRING..."
+msgstr "PÁROSÍTÁS..."
+
+msgid "PLAY WITH THE LOCAL SAVE"
+msgstr "JÁTSSZ A HELYI MENTÉSSEL"
+
+msgid "Pair this device again to allow it."
+msgstr "Az engedélyezéshez párosítsa újra ezt az eszközt."
+
+msgid "ROMM"
+msgstr "ROMM"
+
+msgid "ROMM COLLECTIONS"
+msgstr "ROMM GYŰJTEMÉNYEK"
+
+msgid "ROMM COLLECTIONS UPDATED"
+msgstr "ROMM GYŰJTEMÉNYEK FRISSÍTVE"
+
+msgid "ROMM IS NOT CONFIGURED"
+msgstr "A ROMM NINCS BEÁLLÍTVA"
+
+msgid "ROMM LIBRARY UPDATED"
+msgstr "ROMM KÖNYVTÁR FRISSÍTVE"
+
+msgid "ROMM MEDIA DOWNLOADED"
+msgstr "ROMM MÉDIÁK LETÖLTVE"
+
+msgid "ROMM PAIRING CODE"
+msgstr "ROMM PÁROSÍTÁSI KÓD"
+
+msgid "ROMM SERVER CHANGED; THIS DEVICE IS NOW UNPAIRED"
+msgstr "A ROMM SZERVER MEGVÁLTOZOTT; EZ AZ ESZKÖZ MÁR NINCS PÁROSÍTVA"
+
+msgid "ROMM SERVER REACHABLE"
+msgstr "A ROMM SZERVER ELÉRHETŐ"
+
+msgid "ROMM SYNCHRONIZATION ALREADY RUNNING"
+msgstr "A ROMM SZINKRONIZÁLÁS MÁR FUT"
+
+msgid "ROMM SYNCHRONIZATION STARTED"
+msgstr "A ROMM SZINKRONIZÁLÁS ELINDULT"
+
+msgid "ROMM SYSTEMS"
+msgstr "ROMM RENDSZEREK"
+
+msgid "Refused by RomM: pair this device again."
+msgstr "A RomM elutasította: párosítsa újra ezt az eszközt."
+
+msgid "SAVE CONFLICT"
+msgstr "MENTÉSI ÜTKÖZÉS"
+
+msgid "SAVE CONFLICTS"
+msgstr "MENTÉSI ÜTKÖZÉSEK"
+
+msgid "SAVE SLOTS"
+msgstr "MENTÉSI SLOTOK"
+
+msgid "SAVE SYNC FAILED"
+msgstr "A MENTÉSEK SZINKRONIZÁLÁSA SIKERTELEN"
+
+msgid "SAVE SYNC STATUS"
+msgstr "MENTÉSSZINKRONIZÁLÁS ÁLLAPOTA"
+
+msgid "SAVE SYNCHRONIZATION STARTED"
+msgstr "A MENTÉSEK SZINKRONIZÁLÁSA ELINDULT"
+
+msgid "SAVES SYNCED"
+msgstr "MENTÉSEK SZINKRONIZÁLVA"
+
+msgid "SAVES UP TO DATE"
+msgstr "A MENTÉSEK NAPRAKÉSZEK"
+
+msgid "SCAN THE CODE WITH YOUR PHONE, OR OPEN"
+msgstr "OLVASSA BE A KÓDOT A TELEFONJÁVAL, VAGY NYISSA MEG"
+
+msgid "SERVER ADDRESS"
+msgstr "SZERVERCÍM"
+
+msgid "SERVER UNREACHABLE"
+msgstr "A SZERVER NEM ÉRHETŐ EL"
+
+msgid "SMART COLLECTION"
+msgstr "INTELLIGENS GYŰJTEMÉNY"
+
+msgid "STATUS"
+msgstr "ÁLLAPOT"
+
+msgid "SYNC FAILED"
+msgstr "A SZINKRONIZÁLÁS SIKERTELEN"
+
+msgid "SYNC FAVORITES"
+msgstr "KEDVENCEK SZINKRONIZÁLÁSA"
+
+msgid "SYNC FROM LIBRARY"
+msgstr "SZINKRONIZÁLÁS A KÖNYVTÁRBÓL"
+
+msgid "SYNC PLAY TIME"
+msgstr "JÁTÉKIDŐ SZINKRONIZÁLÁSA"
+
+msgid "SYNC SAVES"
+msgstr "MENTÉSEK SZINKRONIZÁLÁSA"
+
+msgid "SYNC SAVES NOW"
+msgstr "MENTÉSEK SZINKRONIZÁLÁSA MOST"
+
+msgid "SYNC STATUS"
+msgstr "SZINKRONIZÁLÁSI ÁLLAPOT"
+
+msgid "SYNCHRONIZATION CANCELLED"
+msgstr "SZINKRONIZÁLÁS MEGSZAKÍTVA"
+
+msgid "SYNCHRONIZE NOW"
+msgstr "SZINKRONIZÁLÁS MOST"
+
+msgid "SYNCHRONIZING SAVES..."
+msgstr "MENTÉSEK SZINKRONIZÁLÁSA..."
+
+msgid "SYNCHRONIZING..."
+msgstr "SZINKRONIZÁLÁS..."
+
+msgid "Save files and save states follow you between devices."
+msgstr "A mentési fájlok és a játékállások követik Önt az egyik eszközről a másikra."
+
+msgid "Send the play time of RomM games to RomM."
+msgstr "A RomM játékok játékidejének küldése a RomM-nak."
+
+msgid "Show RomM in the main menu and use the server as a game source."
+msgstr "A RomM megjelenítése a főmenüben, és a szerver használata játékforrásként."
+
+msgid "TEST CONNECTION"
+msgstr "KAPCSOLAT TESZTELÉSE"
+
+msgid "THE PAIRING CODE EXPIRED"
+msgstr "A PÁROSÍTÁSI KÓD LEJÁRT"
+
+msgid "THE PAIRING REQUEST WAS DENIED"
+msgstr "A PÁROSÍTÁSI KÉRELEM ELUTASÍTVA"
+
+msgid "THE SAVES COULD NOT BE SYNCHRONIZED."
+msgstr "A MENTÉSEKET NEM SIKERÜLT SZINKRONIZÁLNI."
+
+msgid "THIS DEVICE"
+msgstr "EZ AZ ESZKÖZ"
+
+msgid "THIS DEVICE IS NOT PAIRED WITH ROMM"
+msgstr "EZ AZ ESZKÖZ NINCS PÁROSÍTVA A ROMM-MAL"
+
+msgid "THIS GAME IS NOT AVAILABLE ON ROMM"
+msgstr "EZ A JÁTÉK NEM ÉRHETŐ EL A ROMM-ON"
+
+msgid "THIS GAME IS NOT IN ROMM"
+msgstr "EZ A JÁTÉK NINCS A ROMM-BAN"
+
+msgid "THIS GAME WAS SAVED ON ANOTHER DEVICE."
+msgstr "EZT A JÁTÉKOT EGY MÁSIK ESZKÖZÖN MENTETTÉK."
+
+msgid "UNABLE TO BACK UP THE SAVE"
+msgstr "A MENTÉS BIZTONSÁGI MÁSOLÁSA NEM SIKERÜLT"
+
+msgid "UNABLE TO CREATE FOLDER"
+msgstr "A MAPPA LÉTREHOZÁSA NEM SIKERÜLT"
+
+msgid "UNABLE TO REACH THE ROMM SERVER"
+msgstr "A ROMM SZERVER NEM ÉRHETŐ EL"
+
+msgid "UNABLE TO READ THE SAVE"
+msgstr "A MENTÉS NEM OLVASHATÓ"
+
+msgid "UNABLE TO WRITE THE LIBRARY SNAPSHOT"
+msgstr "A KÖNYVTÁR PILLANATKÉPE NEM ÍRHATÓ"
+
+msgid "UNABLE TO WRITE THE SAVE"
+msgstr "A MENTÉS NEM ÍRHATÓ"
+
+msgid "UNABLE TO WRITE THE SAVE STATE"
+msgstr "A JÁTÉKÁLLÁS NEM ÍRHATÓ"
+
+msgid "UNKNOWN"
+msgstr "ISMERETLEN"
+
+msgid "UNKNOWN SAVE SLOT"
+msgstr "ISMERETLEN MENTÉSI SLOT"
+
+msgid "UNPAIR THIS DEVICE"
+msgstr "ESZKÖZ PÁROSÍTÁSÁNAK MEGSZÜNTETÉSE"
+
+msgid "UNPAIR THIS DEVICE FROM ROMM?"
+msgstr "MEGSZÜNTETI AZ ESZKÖZ PÁROSÍTÁSÁT A ROMM-MAL?"
+
+msgid "UPDATING SAVES..."
+msgstr "MENTÉSEK FRISSÍTÉSE..."
+
+msgid "USE A PAIRING CODE CREATED IN THE ROMM WEB INTERFACE"
+msgstr "HASZNÁLJON A ROMM WEBES FELÜLETÉN LÉTREHOZOTT PÁROSÍTÁSI KÓDOT"
+
+msgid "USE CLOUD SAVE"
+msgstr "FELHŐMENTÉS HASZNÁLATA"
+
+msgid "USED"
+msgstr "FELHASZNÁLT"
+
+msgid "WAITING FOR APPROVAL..."
+msgstr "VÁRAKOZÁS JÓVÁHAGYÁSRA..."

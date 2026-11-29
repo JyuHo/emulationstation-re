@@ -4050,8 +4050,6 @@ msgstr[1] "%d δευτερολεπτα πριν"
 #~ msgid "SCRAPER SETTINGS"
 #~ msgstr "ΡΥΘΜΙΣΕΙΣ SCRAPER"
 
-#~ msgid "ACCOUNT"
-#~ msgstr "ΛΟΓΑΡΙΑΣΜΟΣ"
 
 #~ msgid "THE USER INTERFACE MODE IS NOW UNLOCKED"
 #~ msgstr "Η ΔΙΕΠΑΦΗ ΧΡΗΣΤΗ ΕΙΝΑΙ ΤΩΡΑ ΞΕΚΛΕΙΔΩΜΕΝΗ"
@@ -4547,3 +4545,393 @@ msgstr "ΕΠΑΝΕΚΚΙΝΗΣΗ EMULATIONSTATION"
 
 msgid "REALLY RESTART EMULATIONSTATION?"
 msgstr "ΝΑ ΓΙΝΕΙ ΠΡΑΓΜΑΤΙΚΑ ΕΠΑΝΕΚΚΙΝΗΣΗ ΤΟΥ EMULATIONSTATION;"
+
+msgid "A FILE WITH THIS NAME ALREADY EXISTS"
+msgstr "ΥΠΑΡΧΕΙ ΗΔΗ ΑΡΧΕΙΟ ΜΕ ΑΥΤΟ ΤΟ ΟΝΟΜΑ"
+
+msgid "A FOLDER WITH THIS NAME ALREADY EXISTS"
+msgstr "ΥΠΑΡΧΕΙ ΗΔΗ ΦΑΚΕΛΟΣ ΜΕ ΑΥΤΟ ΤΟ ΟΝΟΜΑ"
+
+msgid "ACCOUNT"
+msgstr "ΛΟΓΑΡΙΑΣΜΟΣ"
+
+msgid "ALLOW SELF-SIGNED CERTIFICATE"
+msgstr "ΝΑ ΕΠΙΤΡΕΠΕΤΑΙ ΑΥΤΟΫΠΟΓΕΓΡΑΜΜΕΝΟ ΠΙΣΤΟΠΟΙΗΤΙΚΟ"
+
+msgid "APPLY LIBRARY CHANGES"
+msgstr "ΕΦΑΡΜΟΓΗ ΑΛΛΑΓΩΝ ΒΙΒΛΙΟΘΗΚΗΣ"
+
+msgid "AUTHORIZATION REJECTED, PAIR THIS DEVICE AGAIN"
+msgstr "Η ΕΞΟΥΣΙΟΔΟΤΗΣΗ ΑΠΟΡΡΙΦΘΗΚΕ, ΖΕΥΞΤΕ ΞΑΝΑ ΑΥΤΗ ΤΗ ΣΥΣΚΕΥΗ"
+
+msgid "AUTOMATIC"
+msgstr "ΑΥΤΟΜΑΤΑ"
+
+msgid "Automatic: the cover, else the large cover, a screenshot, the title screen..."
+msgstr "Αυτόματα: το εξώφυλλο, αλλιώς το μεγάλο εξώφυλλο, ένα στιγμιότυπο οθόνης, η οθόνη τίτλου..."
+
+msgid "BIOS"
+msgstr "BIOS"
+
+msgid "BIOS FILES DOWNLOADED FROM ROMM"
+msgstr "ΑΡΧΕΙΑ BIOS ΠΟΥ ΛΗΦΘΗΚΑΝ ΑΠΟ ΤΟ ROMM"
+
+msgid "BIOS FROM ROMM"
+msgstr "BIOS ΑΠΟ ΤΟ ROMM"
+
+msgid "CHECKING BIOS FILES..."
+msgstr "ΕΛΕΓΧΟΣ ΑΡΧΕΙΩΝ BIOS..."
+
+msgid "CLOUD"
+msgstr "ΝΕΦΟΣ"
+
+msgid "CONFLICTS"
+msgstr "ΣΥΓΚΡΟΥΣΕΙΣ"
+
+msgid "CONTACTING THE SERVER..."
+msgstr "ΕΠΙΚΟΙΝΩΝΙΑ ΜΕ ΤΟΝ ΔΙΑΚΟΜΙΣΤΗ..."
+
+msgid "DEVICE PAIRING IS AVAILABLE"
+msgstr "Η ΖΕΥΞΗ ΣΥΣΚΕΥΗΣ ΕΙΝΑΙ ΔΙΑΘΕΣΙΜΗ"
+
+msgid "DOWNLOAD ALL ROMM FIRMWARE"
+msgstr "ΛΗΨΗ ΟΛΟΥ ΤΟΥ FIRMWARE ROMM"
+
+msgid "DOWNLOAD ALONG WITH ROM"
+msgstr "ΛΗΨΗ ΜΑΖΙ ΜΕ ΤΟ ROM"
+
+msgid "DOWNLOAD CANCELLED"
+msgstr "Η ΛΗΨΗ ΑΚΥΡΩΘΗΚΕ"
+
+msgid "DOWNLOAD FAILED"
+msgstr "Η ΛΗΨΗ ΑΠΕΤΥΧΕ"
+
+msgid "DOWNLOAD MISSING BIOS"
+msgstr "ΛΗΨΗ BIOS ΠΟΥ ΛΕΙΠΟΥΝ"
+
+msgid "DOWNLOAD THEM TO THE BIOS FOLDER?"
+msgstr "ΝΑ ΛΗΦΘΟΥΝ ΣΤΟΝ ΦΑΚΕΛΟ BIOS?"
+
+msgid "DOWNLOADING FIRMWARE..."
+msgstr "ΛΗΨΗ FIRMWARE..."
+
+msgid "DOWNLOADING FROM ROMM"
+msgstr "ΛΗΨΗ ΑΠΟ ROMM"
+
+msgid "DOWNLOADING MEDIA"
+msgstr "ΛΗΨΗ ΜΕΣΩΝ"
+
+msgid "ENABLE ROMM INTEGRATION"
+msgstr "ΕΝΕΡΓΟΠΟΙΗΣΗ ΕΝΣΩΜΑΤΩΣΗΣ ROMM"
+
+msgid "ENABLE THE SAVE SYNC FIRST."
+msgstr "ΕΝΕΡΓΟΠΟΙΗΣΤΕ ΠΡΩΤΑ ΤΟΝ ΣΥΓΧΡΟΝΙΣΜΟ ΑΠΟΘΗΚΕΥΣΕΩΝ."
+
+msgid "ENTER A PAIRING CODE"
+msgstr "ΕΙΣΑΓΑΓΕΤΕ ΚΩΔΙΚΟ ΖΕΥΞΗΣ"
+
+msgid "ENTER THE SERVER ADDRESS FIRST."
+msgstr "ΕΙΣΑΓΑΓΕΤΕ ΠΡΩΤΑ ΤΗ ΔΙΕΥΘΥΝΣΗ ΤΟΥ ΔΙΑΚΟΜΙΣΤΗ."
+
+msgid "FAILED DOWNLOADS"
+msgstr "ΑΠΟΤΥΧΗΜΕΝΕΣ ΛΗΨΕΙΣ"
+
+msgid "FIRMWARE AVAILABLE"
+msgstr "ΔΙΑΘΕΣΙΜΟ FIRMWARE"
+
+msgid "FIRMWARE FILES"
+msgstr "ΑΡΧΕΙΑ FIRMWARE"
+
+msgid "FIRMWARE FROM ROMM"
+msgstr "FIRMWARE ΑΠΟ ΤΟ ROMM"
+
+msgid "GAMES"
+msgstr "ΠΑΙΧΝΙΔΙΑ"
+
+msgid "Games in your RomM favorites are EmulationStation favorites."
+msgstr "Τα παιχνίδια στα αγαπημένα του RomM είναι αγαπημένα στο EmulationStation."
+
+msgid "IMAGE SHOWN"
+msgstr "ΕΜΦΑΝΙΖΟΜΕΝΗ ΕΙΚΟΝΑ"
+
+msgid "INSTALLATION FAILED"
+msgstr "Η ΕΓΚΑΤΑΣΤΑΣΗ ΑΠΕΤΥΧΕ"
+
+msgid "INTEGRATION"
+msgstr "ΕΝΣΩΜΑΤΩΣΗ"
+
+msgid "INVALID SERVER RESPONSE"
+msgstr "ΜΗ ΕΓΚΥΡΗ ΑΠΑΝΤΗΣΗ ΔΙΑΚΟΜΙΣΤΗ"
+
+msgid "KEEP THIS DEVICE"
+msgstr "ΔΙΑΤΗΡΗΣΤΕ ΑΥΤΗ ΤΗ ΣΥΣΚΕΥΗ"
+
+msgid "LIBRARY"
+msgstr "ΒΙΒΛΙΟΘΗΚΗ"
+
+msgid "MEDIA"
+msgstr "ΜΕΣΑ"
+
+msgid "MEDIA CACHE SIZE"
+msgstr "ΜΕΓΕΘΟΣ ΠΡΟΣΩΡΙΝΗΣ ΜΝΗΜΗΣ ΜΕΣΩΝ"
+
+msgid "MISSING BIOS FILES NOT ON ROMM"
+msgstr "ΑΡΧΕΙΑ BIOS ΠΟΥ ΛΕΙΠΟΥΝ ΚΑΙ ΔΕΝ ΥΠΑΡΧΟΥΝ ΣΤΟ ROMM"
+
+msgid "NO EMULATIONSTATION SYSTEM CONFIGURED"
+msgstr "ΔΕΝ ΕΧΕΙ ΡΥΘΜΙΣΤΕΙ ΚΑΝΕΝΑ ΣΥΣΤΗΜΑ EMULATIONSTATION"
+
+msgid "NO LOCAL SAVE TO UPLOAD"
+msgstr "ΔΕΝ ΥΠΑΡΧΕΙ ΤΟΠΙΚΗ ΑΠΟΘΗΚΕΥΣΗ ΓΙΑ ΜΕΤΑΦΟΡΤΩΣΗ"
+
+msgid "NO MATCHING EMULATIONSTATION SYSTEM"
+msgstr "ΔΕΝ ΥΠΑΡΧΕΙ ΑΝΤΙΣΤΟΙΧΟ ΣΥΣΤΗΜΑ EMULATIONSTATION"
+
+msgid "NO ROMM COLLECTIONS YET. SYNCHRONIZE FIRST."
+msgstr "ΔΕΝ ΥΠΑΡΧΟΥΝ ΑΚΟΜΗ ΣΥΛΛΟΓΕΣ ROMM. ΣΥΓΧΡΟΝΙΣΤΕ ΠΡΩΤΑ."
+
+msgid "NO ROMM FIRMWARE AVAILABLE. SYNCHRONIZE FIRST."
+msgstr "ΔΕΝ ΥΠΑΡΧΕΙ ΔΙΑΘΕΣΙΜΟ FIRMWARE ROMM. ΣΥΓΧΡΟΝΙΣΤΕ ΠΡΩΤΑ."
+
+msgid "NO ROMM GAMES YET. SYNCHRONIZE FIRST."
+msgstr "ΔΕΝ ΥΠΑΡΧΟΥΝ ΑΚΟΜΗ ΠΑΙΧΝΙΔΙΑ ROMM. ΣΥΓΧΡΟΝΙΣΤΕ ΠΡΩΤΑ."
+
+msgid "NO ROMM SAVES TO SYNC"
+msgstr "ΔΕΝ ΥΠΑΡΧΟΥΝ ΑΠΟΘΗΚΕΥΣΕΙΣ ROMM ΓΙΑ ΣΥΓΧΡΟΝΙΣΜΟ"
+
+msgid "NO SAVE LOCATION FOR THIS GAME"
+msgstr "ΔΕΝ ΥΠΑΡΧΕΙ ΤΟΠΟΘΕΣΙΑ ΑΠΟΘΗΚΕΥΣΗΣ ΓΙΑ ΑΥΤΟ ΤΟ ΠΑΙΧΝΙΔΙ"
+
+msgid "NOT CONFIGURED"
+msgstr "ΜΗ ΡΥΘΜΙΣΜΕΝΟ"
+
+msgid "NOT PAIRED"
+msgstr "ΜΗ ΣΥΖΕΥΓΜΕΝΟ"
+
+msgid "NOT SYNCHRONIZED"
+msgstr "ΜΗ ΣΥΓΧΡΟΝΙΣΜΕΝΟ"
+
+msgid "Only for HTTPS servers using a certificate you created yourself."
+msgstr "Μόνο για διακομιστές HTTPS που χρησιμοποιούν πιστοποιητικό που δημιουργήσατε μόνοι σας."
+
+msgid "PAIR THIS DEVICE"
+msgstr "ΖΕΥΞΗ ΑΥΤΗΣ ΤΗΣ ΣΥΣΚΕΥΗΣ"
+
+msgid "PAIR WITH ROMM"
+msgstr "ΖΕΥΞΗ ΜΕ ΤΟ ROMM"
+
+msgid "PAIRED"
+msgstr "ΣΥΖΕΥΓΜΕΝΟ"
+
+msgid "PAIRED AS"
+msgstr "ΣΥΖΕΥΓΜΕΝΟ ΩΣ"
+
+msgid "PAIRED WITH ROMM"
+msgstr "ΣΥΖΕΥΓΜΕΝΟ ΜΕ ΤΟ ROMM"
+
+msgid "PAIRING FAILED"
+msgstr "Η ΖΕΥΞΗ ΑΠΕΤΥΧΕ"
+
+msgid "PAIRING..."
+msgstr "ΖΕΥΞΗ..."
+
+msgid "PLAY WITH THE LOCAL SAVE"
+msgstr "ΠΑΙΞΤΕ ΜΕ ΤΗΝ ΤΟΠΙΚΗ ΑΠΟΘΗΚΕΥΣΗ"
+
+msgid "Pair this device again to allow it."
+msgstr "Ζεύξτε ξανά αυτή τη συσκευή για να το επιτρέψετε."
+
+msgid "ROMM"
+msgstr "ROMM"
+
+msgid "ROMM COLLECTIONS"
+msgstr "ΣΥΛΛΟΓΕΣ ROMM"
+
+msgid "ROMM COLLECTIONS UPDATED"
+msgstr "ΟΙ ΣΥΛΛΟΓΕΣ ROMM ΕΝΗΜΕΡΩΘΗΚΑΝ"
+
+msgid "ROMM IS NOT CONFIGURED"
+msgstr "ΤΟ ROMM ΔΕΝ ΕΧΕΙ ΡΥΘΜΙΣΤΕΙ"
+
+msgid "ROMM LIBRARY UPDATED"
+msgstr "Η ΒΙΒΛΙΟΘΗΚΗ ROMM ΕΝΗΜΕΡΩΘΗΚΕ"
+
+msgid "ROMM MEDIA DOWNLOADED"
+msgstr "ΤΑ ΜΕΣΑ ROMM ΛΗΦΘΗΚΑΝ"
+
+msgid "ROMM PAIRING CODE"
+msgstr "ΚΩΔΙΚΟΣ ΖΕΥΞΗΣ ROMM"
+
+msgid "ROMM SERVER CHANGED; THIS DEVICE IS NOW UNPAIRED"
+msgstr "Ο ΔΙΑΚΟΜΙΣΤΗΣ ROMM ΑΛΛΑΞΕ; ΑΥΤΗ Η ΣΥΣΚΕΥΗ ΕΙΝΑΙ ΤΩΡΑ ΜΗ ΣΥΖΕΥΓΜΕΝΗ"
+
+msgid "ROMM SERVER REACHABLE"
+msgstr "Ο ΔΙΑΚΟΜΙΣΤΗΣ ROMM ΕΙΝΑΙ ΠΡΟΣΒΑΣΙΜΟΣ"
+
+msgid "ROMM SYNCHRONIZATION ALREADY RUNNING"
+msgstr "Ο ΣΥΓΧΡΟΝΙΣΜΟΣ ROMM ΕΚΤΕΛΕΙΤΑΙ ΗΔΗ"
+
+msgid "ROMM SYNCHRONIZATION STARTED"
+msgstr "Ο ΣΥΓΧΡΟΝΙΣΜΟΣ ROMM ΞΕΚΙΝΗΣΕ"
+
+msgid "ROMM SYSTEMS"
+msgstr "ΣΥΣΤΗΜΑΤΑ ROMM"
+
+msgid "Refused by RomM: pair this device again."
+msgstr "Το RomM αρνήθηκε: ζεύξτε ξανά αυτή τη συσκευή."
+
+msgid "SAVE CONFLICT"
+msgstr "ΣΥΓΚΡΟΥΣΗ ΑΠΟΘΗΚΕΥΣΗΣ"
+
+msgid "SAVE CONFLICTS"
+msgstr "ΣΥΓΚΡΟΥΣΕΙΣ ΑΠΟΘΗΚΕΥΣΕΩΝ"
+
+msgid "SAVE SLOTS"
+msgstr "ΥΠΟΔΟΧΕΣ ΑΠΟΘΗΚΕΥΣΗΣ"
+
+msgid "SAVE SYNC FAILED"
+msgstr "Ο ΣΥΓΧΡΟΝΙΣΜΟΣ ΑΠΟΘΗΚΕΥΣΕΩΝ ΑΠΕΤΥΧΕ"
+
+msgid "SAVE SYNC STATUS"
+msgstr "ΚΑΤΑΣΤΑΣΗ ΣΥΓΧΡΟΝΙΣΜΟΥ ΑΠΟΘΗΚΕΥΣΕΩΝ"
+
+msgid "SAVE SYNCHRONIZATION STARTED"
+msgstr "Ο ΣΥΓΧΡΟΝΙΣΜΟΣ ΑΠΟΘΗΚΕΥΣΕΩΝ ΞΕΚΙΝΗΣΕ"
+
+msgid "SAVES SYNCED"
+msgstr "ΟΙ ΑΠΟΘΗΚΕΥΣΕΙΣ ΣΥΓΧΡΟΝΙΣΤΗΚΑΝ"
+
+msgid "SAVES UP TO DATE"
+msgstr "ΟΙ ΑΠΟΘΗΚΕΥΣΕΙΣ ΕΙΝΑΙ ΕΝΗΜΕΡΩΜΕΝΕΣ"
+
+msgid "SCAN THE CODE WITH YOUR PHONE, OR OPEN"
+msgstr "ΣΑΡΩΣΤΕ ΤΟΝ ΚΩΔΙΚΟ ΜΕ ΤΟ ΤΗΛΕΦΩΝΟ ΣΑΣ Η ΑΝΟΙΞΤΕ"
+
+msgid "SERVER ADDRESS"
+msgstr "ΔΙΕΥΘΥΝΣΗ ΔΙΑΚΟΜΙΣΤΗ"
+
+msgid "SERVER UNREACHABLE"
+msgstr "Ο ΔΙΑΚΟΜΙΣΤΗΣ ΔΕΝ ΕΙΝΑΙ ΠΡΟΣΒΑΣΙΜΟΣ"
+
+msgid "SMART COLLECTION"
+msgstr "ΕΞΥΠΝΗ ΣΥΛΛΟΓΗ"
+
+msgid "STATUS"
+msgstr "ΚΑΤΑΣΤΑΣΗ"
+
+msgid "SYNC FAILED"
+msgstr "Ο ΣΥΓΧΡΟΝΙΣΜΟΣ ΑΠΕΤΥΧΕ"
+
+msgid "SYNC FAVORITES"
+msgstr "ΣΥΓΧΡΟΝΙΣΜΟΣ ΑΓΑΠΗΜΕΝΩΝ"
+
+msgid "SYNC FROM LIBRARY"
+msgstr "ΣΥΓΧΡΟΝΙΣΜΟΣ ΑΠΟ ΤΗ ΒΙΒΛΙΟΘΗΚΗ"
+
+msgid "SYNC PLAY TIME"
+msgstr "ΣΥΓΧΡΟΝΙΣΜΟΣ ΧΡΟΝΟΥ ΠΑΙΧΝΙΔΙΟΥ"
+
+msgid "SYNC SAVES"
+msgstr "ΣΥΓΧΡΟΝΙΣΜΟΣ ΑΠΟΘΗΚΕΥΣΕΩΝ"
+
+msgid "SYNC SAVES NOW"
+msgstr "ΣΥΓΧΡΟΝΙΣΜΟΣ ΑΠΟΘΗΚΕΥΣΕΩΝ ΤΩΡΑ"
+
+msgid "SYNC STATUS"
+msgstr "ΚΑΤΑΣΤΑΣΗ ΣΥΓΧΡΟΝΙΣΜΟΥ"
+
+msgid "SYNCHRONIZATION CANCELLED"
+msgstr "Ο ΣΥΓΧΡΟΝΙΣΜΟΣ ΑΚΥΡΩΘΗΚΕ"
+
+msgid "SYNCHRONIZE NOW"
+msgstr "ΣΥΓΧΡΟΝΙΣΤΕ ΤΩΡΑ"
+
+msgid "SYNCHRONIZING SAVES..."
+msgstr "ΣΥΓΧΡΟΝΙΣΜΟΣ ΑΠΟΘΗΚΕΥΣΕΩΝ..."
+
+msgid "SYNCHRONIZING..."
+msgstr "ΣΥΓΧΡΟΝΙΣΜΟΣ..."
+
+msgid "Save files and save states follow you between devices."
+msgstr "Τα αρχεία αποθήκευσης και οι αποθηκευμένες καταστάσεις σας ακολουθούν από συσκευή σε συσκευή."
+
+msgid "Send the play time of RomM games to RomM."
+msgstr "Αποστολή του χρόνου παιχνιδιού για τα παιχνίδια RomM στο RomM."
+
+msgid "Show RomM in the main menu and use the server as a game source."
+msgstr "Εμφάνιση του RomM στο κύριο μενού και χρήση του διακομιστή ως πηγής παιχνιδιών."
+
+msgid "TEST CONNECTION"
+msgstr "ΔΟΚΙΜΗ ΣΥΝΔΕΣΗΣ"
+
+msgid "THE PAIRING CODE EXPIRED"
+msgstr "Ο ΚΩΔΙΚΟΣ ΖΕΥΞΗΣ ΕΛΗΞΕ"
+
+msgid "THE PAIRING REQUEST WAS DENIED"
+msgstr "ΤΟ ΑΙΤΗΜΑ ΖΕΥΞΗΣ ΑΠΟΡΡΙΦΘΗΚΕ"
+
+msgid "THE SAVES COULD NOT BE SYNCHRONIZED."
+msgstr "ΔΕΝ ΗΤΑΝ ΔΥΝΑΤΟΣ Ο ΣΥΓΧΡΟΝΙΣΜΟΣ ΤΩΝ ΑΠΟΘΗΚΕΥΣΕΩΝ."
+
+msgid "THIS DEVICE"
+msgstr "ΑΥΤΗ Η ΣΥΣΚΕΥΗ"
+
+msgid "THIS DEVICE IS NOT PAIRED WITH ROMM"
+msgstr "ΑΥΤΗ Η ΣΥΣΚΕΥΗ ΔΕΝ ΕΙΝΑΙ ΣΥΖΕΥΓΜΕΝΗ ΜΕ ΤΟ ROMM"
+
+msgid "THIS GAME IS NOT AVAILABLE ON ROMM"
+msgstr "ΑΥΤΟ ΤΟ ΠΑΙΧΝΙΔΙ ΔΕΝ ΕΙΝΑΙ ΔΙΑΘΕΣΙΜΟ ΣΤΟ ROMM"
+
+msgid "THIS GAME IS NOT IN ROMM"
+msgstr "ΑΥΤΟ ΤΟ ΠΑΙΧΝΙΔΙ ΔΕΝ ΥΠΑΡΧΕΙ ΣΤΟ ROMM"
+
+msgid "THIS GAME WAS SAVED ON ANOTHER DEVICE."
+msgstr "ΑΥΤΟ ΤΟ ΠΑΙΧΝΙΔΙ ΑΠΟΘΗΚΕΥΤΗΚΕ ΣΕ ΑΛΛΗ ΣΥΣΚΕΥΗ."
+
+msgid "UNABLE TO BACK UP THE SAVE"
+msgstr "ΔΕΝ ΕΙΝΑΙ ΔΥΝΑΤΗ Η ΔΗΜΙΟΥΡΓΙΑ ΑΝΤΙΓΡΑΦΟΥ ΑΣΦΑΛΕΙΑΣ ΤΗΣ ΑΠΟΘΗΚΕΥΣΗΣ"
+
+msgid "UNABLE TO CREATE FOLDER"
+msgstr "ΔΕΝ ΕΙΝΑΙ ΔΥΝΑΤΗ Η ΔΗΜΙΟΥΡΓΙΑ ΦΑΚΕΛΟΥ"
+
+msgid "UNABLE TO REACH THE ROMM SERVER"
+msgstr "ΔΕΝ ΕΙΝΑΙ ΔΥΝΑΤΗ Η ΠΡΟΣΒΑΣΗ ΣΤΟΝ ΔΙΑΚΟΜΙΣΤΗ ROMM"
+
+msgid "UNABLE TO READ THE SAVE"
+msgstr "ΔΕΝ ΕΙΝΑΙ ΔΥΝΑΤΗ Η ΑΝΑΓΝΩΣΗ ΤΗΣ ΑΠΟΘΗΚΕΥΣΗΣ"
+
+msgid "UNABLE TO WRITE THE LIBRARY SNAPSHOT"
+msgstr "ΔΕΝ ΕΙΝΑΙ ΔΥΝΑΤΗ Η ΕΓΓΡΑΦΗ ΤΟΥ ΣΤΙΓΜΙΟΤΥΠΟΥ ΒΙΒΛΙΟΘΗΚΗΣ"
+
+msgid "UNABLE TO WRITE THE SAVE"
+msgstr "ΔΕΝ ΕΙΝΑΙ ΔΥΝΑΤΗ Η ΕΓΓΡΑΦΗ ΤΗΣ ΑΠΟΘΗΚΕΥΣΗΣ"
+
+msgid "UNABLE TO WRITE THE SAVE STATE"
+msgstr "ΔΕΝ ΕΙΝΑΙ ΔΥΝΑΤΗ Η ΕΓΓΡΑΦΗ ΤΗΣ ΑΠΟΘΗΚΕΥΜΕΝΗΣ ΚΑΤΑΣΤΑΣΗΣ"
+
+msgid "UNKNOWN"
+msgstr "ΑΓΝΩΣΤΟ"
+
+msgid "UNKNOWN SAVE SLOT"
+msgstr "ΑΓΝΩΣΤΗ ΥΠΟΔΟΧΗ ΑΠΟΘΗΚΕΥΣΗΣ"
+
+msgid "UNPAIR THIS DEVICE"
+msgstr "ΑΠΟΖΕΥΞΗ ΑΥΤΗΣ ΤΗΣ ΣΥΣΚΕΥΗΣ"
+
+msgid "UNPAIR THIS DEVICE FROM ROMM?"
+msgstr "ΝΑ ΓΙΝΕΙ ΑΠΟΖΕΥΞΗ ΑΥΤΗΣ ΤΗΣ ΣΥΣΚΕΥΗΣ ΑΠΟ ΤΟ ROMM?"
+
+msgid "UPDATING SAVES..."
+msgstr "ΕΝΗΜΕΡΩΣΗ ΑΠΟΘΗΚΕΥΣΕΩΝ..."
+
+msgid "USE A PAIRING CODE CREATED IN THE ROMM WEB INTERFACE"
+msgstr "ΧΡΗΣΙΜΟΠΟΙΗΣΤΕ ΚΩΔΙΚΟ ΖΕΥΞΗΣ ΠΟΥ ΔΗΜΙΟΥΡΓΗΘΗΚΕ ΣΤΗ ΔΙΑΔΙΚΤΥΑΚΗ ΔΙΕΠΑΦΗ ROMM"
+
+msgid "USE CLOUD SAVE"
+msgstr "ΧΡΗΣΗ ΑΠΟΘΗΚΕΥΣΗΣ ΣΤΟ ΝΕΦΟΣ"
+
+msgid "USED"
+msgstr "ΣΕ ΧΡΗΣΗ"
+
+msgid "WAITING FOR APPROVAL..."
+msgstr "ΑΝΑΜΟΝΗ ΕΓΚΡΙΣΗΣ..."
