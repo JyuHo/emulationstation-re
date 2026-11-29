@@ -74,7 +74,7 @@ Generators
 | `dolphin` | Dolphin | GameCube and Wii |
 | `azahar` | Azahar | Nintendo 3DS |
 | `cemu` | Cemu | Wii U, x86_64 only |
-| `xemu` | xemu | Xbox, x86_64 only |
+| `xemu` | xemu | Xbox, x86_64 only; language, filtering, exclusive fullscreen, xemu menu bar and BIOS selection |
 | `xenia-edge` | Xenia Edge | Xbox 360, x86_64 only |
 | `rpcs3` | RPCS3 | PlayStation 3, x86_64 only |
 | `eden` | Eden | Nintendo Switch, x86_64 only |
@@ -135,7 +135,7 @@ leaves the others as the player set them in the emulator's menus.
 | Dolphin | `dolphin/Config/` (started with `-u dolphin/`) | `GC/` and `Wii/` link to `<saves>/gamecube/GC` and `<saves>/wii/Wii`, `StateSaves/` to `<saves>/dolphin/StateSaves` |
 | Azahar | `azahar/azahar-emu/qt-config.ini` (`XDG_CONFIG_HOME` is `azahar/`) | `XDG_DATA_HOME` is `<saves>/3ds` |
 | Cemu | `cemu/Cemu/settings.xml`, `controllerProfiles/` | `XDG_DATA_HOME` is `<saves>/wiiu`, the Wii U storage `<saves>/wiiu/mlc01` |
-| xemu | `xemu/xemu.toml` (started with `-config_path`) | hard disk and EEPROM in `<saves>/xbox` |
+| xemu | `xemu/xemu.toml` (started with `-config_path`) | hard disk and EEPROM in `<saves>/xbox`; the EEPROM language is patched from the LANGUAGE option |
 | Xenia Edge | `xenia-edge/Xenia/xenia-edge.config.toml` (`XDG_DATA_HOME` is `xenia-edge/`) | `<saves>/xbox360` |
 | RPCS3 | `rpcs3/rpcs3/config.yml`, `vfs.yml`, `input_configs/global/Default.yml` (`XDG_CONFIG_HOME` is `rpcs3/`) | the PS3 hard disk `dev_hdd0` is `<saves>/ps3/dev_hdd0` |
 | Eden | `eden/eden/qt-config.ini` (`XDG_CONFIG_HOME` is `eden/`) | `XDG_DATA_HOME` is `<saves>/switch`: NAND and SD card in `<saves>/switch/eden` |
@@ -154,8 +154,9 @@ leaves the others as the player set them in the emulator's menus.
 | Redream | `redream/redream.cfg`, next to the copy of the program it runs (`redream.key` goes there too) | `redream/` |
 
 * BIOS: DuckStation looks at the root of the BIOS folder, then `psx/` (scph1001.bin, scph5501.bin...);
-  PCSX2 in `ps2/`, then the root; xemu needs `mcpx_1.0.bin` and `Complex_4627.bin` at the root,
-  and copies `xbox_hdd.qcow2` from there to `<saves>/xbox` the first time. Cemu's `keys.txt` is
+  PCSX2 in `ps2/`, then the root; xemu needs `mcpx_1.0.bin` and a flash ROM at the root
+  (`Complex_4627.bin` by default, or `Complex_4627v1.03.bin`/`Cerbios.bin` when selected), and
+  copies `xbox_hdd.qcow2` from there to `<saves>/xbox` the first time. Cemu's `keys.txt` is
   linked from `cemu/keys.txt` or the root. RPCS3 installs the PS3 firmware from `PS3UPDAT.PUP`
   (root or `ps3/`) before the first game. Eden's `keys/` folder links to `switch/`, which must
   hold `prod.keys`; its firmware is installed from Eden's menu. Fritchii's `keys/` folder also

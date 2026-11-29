@@ -37,6 +37,7 @@
 #include <pugixml.hpp>
 
 #include <algorithm>
+#include <cstdint>
 #include <cstdlib>
 #include <string>
 
@@ -469,6 +470,9 @@ static void testXemu()
 	CHECK(toml.get("general", "user_setting") == "true");
 	CHECK(toml.get("sys.files", "dvd_path") == "\"/roms/xbox/Halo \\\"CE\\\".iso\"");
 	CHECK(toml.get("sys.files", "bootrom_path") == "\"" + (tmp.path / "bios" / "mcpx_1.0.bin").string() + "\"");
+	CHECK(toml.get("display", "filtering") == "\"linear\"");
+	CHECK(toml.get("display.window", "fullscreen_exclusive") == "false");
+	CHECK(toml.get("display.ui", "show_menubar") == "false");
 	CHECK(toml.get("display.window", "startup_size") == "\"1920x1080\"");
 	CHECK(toml.get("input.bindings", "port1") == "\"030000005e0400008e02000010010000\"");
 	CHECK(!toml.get("input.bindings", "port3"));
@@ -477,6 +481,61 @@ static void testXemu()
 	writeFile(tmp.path / "saves" / "xbox" / "xbox_hdd.qcow2", "mine");
 	Launch(ctx).prepare();
 	CHECK(readFile(tmp.path / "saves" / "xbox" / "xbox_hdd.qcow2") == "mine");
+
+	// display, BIOS and EEPROM language options
+	writeFile(tmp.path / "bios" / "Complex_4627v1.03.bin", "");
+	writeFile(tmp.path / "bios" / "Cerbios.bin", "");
+	fs::path eeprom = tmp.path / "saves" / "xbox" / "xemu_eeprom.bin";
+	writeFile(eeprom, std::string(256, '\0'));
+	ctx.settings = Settings({}, {
+	                                { "xemu_filtering", "nearest" },
+	                                { "xemu_fullscreen_exclusive", "true" },
+	                                { "xemu_show_menubar", "true" },
+	                                { "xemu_bios", "Cerbios.bin" },
+	                                { "xemu_language", "fr" },
+	                            },
+	    {});
+
+	Launch launch(ctx);
+	launch.prepare();
+	launch.finish();
+
+	toml = IniFile::load(config);
+	CHECK(toml.get("display", "filtering") == "\"nearest\"");
+	CHECK(toml.get("display.window", "fullscreen_exclusive") == "true");
+	CHECK(toml.get("display.ui", "show_menubar") == "true");
+	CHECK(toml.get("sys.files", "flashrom_path") == "\"" + (tmp.path / "bios" / "Cerbios.bin").string() + "\"");
+
+	std::string content = readFile(eeprom);
+	CHECK(content.size() == 256);
+	auto le32 = [&content](std::size_t offset)
+	{
+		return static_cast<std::uint32_t>(static_cast<unsigned char>(content[offset])) |
+		    (static_cast<std::uint32_t>(static_cast<unsigned char>(content[offset + 1])) << 8) |
+		    (static_cast<std::uint32_t>(static_cast<unsigned char>(content[offset + 2])) << 16) |
+		    (static_cast<std::uint32_t>(static_cast<unsigned char>(content[offset + 3])) << 24);
+	};
+	CHECK(le32(0x90) == 4);   // French
+	std::uint32_t high = 0;
+	std::uint32_t low = 0;
+	for (std::size_t offset = 0x64; offset < 0x64 + 0x5C; offset += 4)
+	{
+		const std::uint32_t value = le32(offset);
+		const std::uint64_t sum = (static_cast<std::uint64_t>(high) << 32) | low;
+		high = static_cast<std::uint32_t>((sum + value) >> 32);
+		low += value;
+	}
+	CHECK(le32(0x60) == ~(high + low));
+
+	// xemu creates the EEPROM on the first launch: cleanup localizes the next one
+	fs::remove(eeprom);
+	Launch first(ctx);
+	first.prepare();
+	writeFile(eeprom, std::string(256, '\0'));
+	first.finish();
+	content = readFile(eeprom);
+	CHECK(content.size() == 256);
+	CHECK(static_cast<unsigned char>(content[0x90]) == 4);
 
 	ctx.architecture = Architecture::AArch64;
 	CHECK(throwsLaunchError(ctx, ErrorCode::Generic));

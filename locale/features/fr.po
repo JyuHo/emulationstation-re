@@ -5420,3 +5420,51 @@ msgstr "yape-pal"
 
 msgid "yellow/blue"
 msgstr "jaune/bleu"
+
+msgid "Xbox language stored in the EEPROM. Auto keeps the current value. On the first launch xemu creates the EEPROM, so the language applies from the next launch."
+msgstr "Langue Xbox stockée dans l'EEPROM. Auto conserve la valeur actuelle. Au premier lancement, xemu crée l'EEPROM ; la langue s'applique donc au lancement suivant."
+
+msgid "Auto (EEPROM)"
+msgstr "Auto (EEPROM)"
+
+msgid "FILTERING"
+msgstr "FILTRAGE"
+
+msgid "Choose linear filtering or nearest-neighbour scaling."
+msgstr "Choisir le filtrage linéaire ou la mise à l'échelle au plus proche voisin."
+
+msgid "Linear (Default)"
+msgstr "Linéaire (par défaut)"
+
+msgid "FULLSCREEN EXCLUSIVE"
+msgstr "PLEIN ÉCRAN EXCLUSIF"
+
+msgid "Use exclusive fullscreen for lower latency."
+msgstr "Utiliser le plein écran exclusif pour réduire la latence."
+
+msgid "SHOW XEMU MENU BAR"
+msgstr "AFFICHER LA BARRE DE MENU XEMU"
+
+msgid "Show xemu's menu bar, to reach its own settings; hidden by default."
+msgstr "Afficher la barre de menu de xemu pour accéder à ses réglages ; masquée par défaut."
+
+msgid "Hidden (Default)"
+msgstr "Masquée (par défaut)"
+
+msgid "Shown"
+msgstr "Affichée"
+
+msgid "FORCE BIOS"
+msgstr "FORCER LE BIOS"
+
+msgid "Xbox BIOS file used by xemu. The selected file must be in the BIOS folder."
+msgstr "Fichier BIOS Xbox utilisé par xemu. Le fichier choisi doit être dans le dossier BIOS."
+
+msgid "Complex 4627 (Default)"
+msgstr "Complex 4627 (par défaut)"
+
+msgid "Complex 4627 v1.03"
+msgstr "Complex 4627 v1.03"
+
+msgid "Cerbios"
+msgstr "Cerbios"
