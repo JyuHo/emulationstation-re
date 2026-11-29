@@ -1,9 +1,10 @@
-# Code quality: clang-tidy (see .clang-tidy) on the C++ lines each pull request adds or changes,
-# never on the whole inherited code base. Its warnings show up on the lines of the pull request
-# and in the job summary.
+# Code quality: a full build without precompiled headers, then clang-tidy (see .clang-tidy) on
+# the C++ lines each pull request adds or changes. The build catches missing includes that the
+# PCH would otherwise hide (CodeQL builds without PCH and found one); clang-tidy warnings show
+# up on the lines of the pull request and in the job summary.
 #
-# For now it only warns. Once its checks have proved quiet enough, set STRICT to true and a
-# pull request with a warning will fail.
+# For now clang-tidy only warns. Once its checks have proved quiet enough, set STRICT to true
+# and a pull request with a warning will fail.
 name: Code quality
 
 on:
@@ -20,7 +21,7 @@ env:
 
 jobs:
   clang-tidy:
-    name: clang-tidy on changed lines
+    name: no-PCH build and clang-tidy
     runs-on: ubuntu-24.04
     container: debian:trixie
     steps:
@@ -38,12 +39,20 @@ jobs:
           submodules: recursive
           fetch-depth: 0
 
-      # Configuring is enough: clang-tidy reads the compiler flags from compile_commands.json.
-      # The tests are configured too, so that their files are checked.
+      # The tests are configured and built too, so that their files are checked and compiled.
       - name: Configure
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          cmake -S . -B build -G Ninja -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DGL=ON -DES_TESTS=ON -DES_PCH=OFF
+          cmake -S . -B build -G Ninja -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DGL=ON \
+            -DES_TESTS=ON -DES_LAUNCHER_TESTS=ON -DES_PCH=OFF
+
+      # CodeQL builds without PCH: do the same here so a missing include cannot pass CI behind
+      # the precompiled headers used by the package builds.
+      - name: Build without precompiled headers
+        run: cmake --build build -j"$(nproc)"
+
+      - name: Run the tests
+        run: ctest --test-dir build --output-on-failure
 
       - name: Run clang-tidy on the changed lines
         env:
