@@ -33,6 +33,10 @@ Not in the MVP:
   follows per-type settings and a size limit, RomM favorites and collections
   become ES favorites and custom collections, systems can be hidden from the
   RomM lists, and play sessions are sent to RomM.
+- Phase 5 (saves and save states) is implemented against the RomM 5.4
+  device-sync protocol: a game's saves are negotiated before and after a
+  session, conflicts are resolved by the player, and the local files are
+  uploaded or downloaded with a local backup.
 
 The library synchronization is a full sync with pagination. It writes one
 snapshot per system and leaves the running game lists untouched until the next
@@ -46,7 +50,9 @@ The MVP targets **RomM 5.4.x**:
 - device pairing: `POST /api/auth/device/init` and `/api/auth/device/token`;
 - library: `/api/platforms`, `/api/roms`, `/api/collections`, `/api/firmware`;
 - downloads: `/api/roms/{id}/content/{file_name}`;
-- media: the resource paths returned by the API.
+- media: the resource paths returned by the API;
+- saves: `POST /api/sync/negotiate`, `/api/saves`, and
+  `POST /api/sync/sessions/{id}/complete`.
 
 RomM 5.4 also exposes the stable device-sync protocol (`/api/sync/negotiate`,
 `/api/saves`) for a later save-sync phase. It does **not** expose
@@ -84,6 +90,7 @@ ES-RE game lists / download / launch
 | Collections snapshot | `$XDG_CACHE_HOME/emulationstation/romm/<server-hash>/collections.xml` |
 | Downloaded game marker | `$XDG_CONFIG_HOME/emulationstation/romm/downloaded.txt` |
 | Play session queue | `$XDG_CONFIG_HOME/emulationstation/romm/play-sessions.txt` |
+| Save backups (before a download or delete) | `$XDG_CONFIG_HOME/emulationstation/romm/save-backups/` |
 
 The cache is disposable. Removing it only forces a full synchronization.
 
@@ -98,7 +105,11 @@ The cache is disposable. Removing it only forces a full synchronization.
 - `RommMedia` / `RommMediaCache`: media table, cache plan and on-demand fetch.
 - `RommCollections`: collections snapshot and ES custom collections.
 - `RommPlaySessions`: play session queue and upload to RomM.
-- `GuiRommSettings`, `GuiRommPairing`, `GuiRommDownload`: UI.
+- `RommSaveLayout`: where a game's battery save and save states live, and the
+  packing used for multi-file saves.
+- `RommSaves`: RomM 5.4 save negotiation, upload/download, conflict policy and
+  session completion.
+- `GuiRommSettings`, `GuiRommPairing`, `GuiRommDownload`, `GuiRommSaves`: UI.
 
 ## Integration points
 
@@ -112,8 +123,12 @@ The cache is disposable. Removing it only forces a full synchronization.
   into a remote game.
 - `SystemData::loadConfig` applies the RomM collections before ES loads its
   collections.
-- `FileData::launchGame` queues a play session for RomM games.
-- `RommSync` flushes the play session queue after each synchronization.
+- `FileData::launchGame` queues a play session for RomM games, and syncs the
+  game's saves after the session.
+- `ViewController::launch` synchronizes saves before a RomM game starts and
+  asks the player when both sides changed.
+- `RommSync` flushes the play session queue after each synchronization and
+  starts a background save sync when the setting is enabled.
 
 ## Security
 
@@ -122,8 +137,9 @@ The cache is disposable. Removing it only forces a full synchronization.
   explicit opt-in.
 - The token is only sent to the configured RomM server. External media URLs are
   not fetched.
-- Pairing requests the read scopes and `roms.user.write` for play sessions.
-  A device paired before play sessions were added must be paired again.
+- Pairing requests the read scopes and the write scopes used by play sessions
+  and save sync (`assets.write`, `devices.read`, `devices.write`). A device
+  paired before these features were added must be paired again.
 
 ## Phases
 
@@ -135,7 +151,8 @@ The cache is disposable. Removing it only forces a full synchronization.
    download-then-launch, delete -> remote.
 4. **Media and collections**: full media cache, favorites, collections,
    play time.
-5. **Saves and states**: design against the RomM 5.4 device-sync protocol.
+5. **Saves and states**: RomM 5.4 device-sync negotiation, battery saves,
+   save states from `es_savestates.cfg`, conflicts, backups.
 6. **BIOS and polish**: firmware checks, translations, documentation,
    packaging tests.
 
@@ -146,3 +163,26 @@ The cache is disposable. Removing it only forces a full synchronization.
 - Integration against a local RomM 5.4.1 container with a small library.
 - Manual matrix: HTTP and HTTPS/self-signed, large library, multi-disc games,
   offline server, revoked token.
+
+## Save layout
+
+Save sync is opt-in (**SYNC SAVES** in the RomM settings). The files it follows
+are:
+
+- `libretro` / `retroarch`: `<saves>/<system>/<rom stem>` with the usual battery
+  extensions (`.srm`, `.sav`, `.rtc`, `.eep`, `.sra`, `.fla`, `.mpk`, `.mcr`,
+  `.brm`, `.bkr`, `.bcr`). Several files are packed into a deterministic zip.
+- `melonds`: `<saves>/nds/<rom stem>.sav`.
+- `mame`: the `<saves>/mame/nvram/<rom stem>/` folder.
+
+Save states are read through `es_savestates.cfg` (the same configuration ES-RE
+uses for its save-state menu), with one RomM slot per state slot
+(`state-auto`, `state-0`, ...). Emulators without a battery-save rule or a
+save-state configuration are left alone.
+
+A save is paired on `(rom_id, slot)` and the emulator: the battery slot is
+`battery`; a state slot is `state-<slot>`. A device that has never listed a
+save still receives the server's saves for the ROMs installed on it. When both
+the local file and the server save changed since the last synchronization,
+ES-RE asks whether to use the cloud save or keep the local one. The local file
+is copied to `save-backups/` before being replaced or deleted.

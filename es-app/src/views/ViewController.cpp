@@ -25,6 +25,9 @@
 #include "CollectionSystemManager.h"
 #include "guis/GuiImageViewer.h"
 #include "guis/GuiRommDownload.h"
+#include "guis/GuiRommSaves.h"
+#include "romm/RommCatalog.h"
+#include "romm/RommSaves.h"
 #include "ApiSystem.h"
 #include "guis/GuiMsgBox.h"
 #include "utils/ThreadPool.h"
@@ -542,6 +545,16 @@ void ViewController::launch(FileData* game, LaunchGameOptions options, Vector3f 
 	if (game->isRemote())
 	{
 		GuiRommDownload::downloadThenRun(mWindow, game, [this, game, options, center, targetSize, allowCheckLaunchOptions]
+		    { launch(game, options, center, targetSize, allowCheckLaunchOptions); });
+		return;
+	}
+
+	// RomM saves and save states: fetch the latest before the game starts
+	if (Romm::RommSaves::isEnabled() && options.saveStateInfo == nullptr &&
+	    Romm::RommCatalog::getRomId(game->getPath()) > 0 &&
+	    !Romm::RommSaves::consumeChecked(game->getPath()))
+	{
+		GuiRommSaves::checkThenRun(mWindow, game, [this, game, options, center, targetSize, allowCheckLaunchOptions]
 		    { launch(game, options, center, targetSize, allowCheckLaunchOptions); });
 		return;
 	}

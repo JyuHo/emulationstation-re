@@ -17,6 +17,7 @@
 #include "romm/RommMedia.h"
 #include "romm/RommMediaCache.h"
 #include "romm/RommPlaySessions.h"
+#include "romm/RommSaves.h"
 #include "romm/RommSync.h"
 
 #include "LocaleES.h"
@@ -144,6 +145,28 @@ GuiRommSettings::GuiRommSettings(Window* window) : GuiSettings(window, _("ROMM")
 	    {
 		if (SystemConf::getInstance()->getBool(CONF_PLAYSESSIONS, false))
 			RommPlaySessions::flushAsync(); });
+
+	std::string saveDescription = _("Save files and save states follow you between devices.");
+	if (!config.scopes.empty() && (!config.hasScope("assets.write") || !config.hasScope("devices.read") || !config.hasScope("devices.write")))
+		saveDescription = _("Pair this device again to allow it.");
+
+	addSwitch(_("SYNC SAVES"), saveDescription, CONF_SYNCSAVES, false, []
+	    {
+		if (SystemConf::getInstance()->getBool(CONF_SYNCSAVES, false))
+			RommSaves::syncAllAsync(); });
+
+	std::string saveStatus = RommSaves::getStatus();
+	addWithLabel(_("SAVE SYNC STATUS"), std::make_shared<TextComponent>(window, saveStatus.empty() ? _("NOT SYNCHRONIZED") : saveStatus, theme->Text.font, theme->Text.color));
+
+	addEntry(_("SYNC SAVES NOW"), true, [this]
+	    {
+		if (!SystemConf::getInstance()->getBool(CONF_SYNCSAVES, false))
+			mWindow->pushGui(new GuiMsgBox(mWindow, _("ENABLE THE SAVE SYNC FIRST.")));
+		else
+		{
+			RommSaves::syncAllAsync();
+			mWindow->displayNotificationMessage(_("SAVE SYNCHRONIZATION STARTED"));
+		} });
 
 	onFinalize([this]
 	{
