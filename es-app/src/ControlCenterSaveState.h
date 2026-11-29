@@ -9,4 +9,5 @@ struct ControlCenterSaveState
 	int slot = -99;
 	std::string label;
 	std::string date;
+	std::string thumbnail;
 };

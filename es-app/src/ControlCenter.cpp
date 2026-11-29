@@ -13,10 +13,12 @@
 #include "guis/GuiControlCenter.h"
 #include "renderers/Renderer.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/StringUtil.h"
 #include "utils/TimeUtil.h"
 
 #include <SDL3/SDL.h>
 
+#include <dlfcn.h>
 #include <fcntl.h>
 #include <linux/input-event-codes.h>
 #include <linux/uinput.h>
@@ -174,6 +176,115 @@ namespace
 		}
 	}
 
+	// SDL_HideWindow can leave an Xwayland window mapped for a moment under KWin; unmap it at
+	// the X11 level too so a screenshot shows the game and not the control center.
+	void setX11Mapped(SDL_Window* window, bool mapped)
+	{
+		SDL_PropertiesID props = SDL_GetWindowProperties(window);
+		const Sint64 windowNumber = SDL_GetNumberProperty(props, SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0);
+		if (windowNumber == 0)
+			return;
+
+		void* library = dlopen("libX11.so.6", RTLD_LAZY);
+		if (library == nullptr)
+			return;
+
+		using XOpenDisplayFn = void* (*)(const char*);
+		using XWindowFn = int (*)(void*, unsigned long);
+		using XFlushFn = int (*)(void*);
+		using XCloseDisplayFn = int (*)(void*);
+
+		auto openDisplay = reinterpret_cast<XOpenDisplayFn>(dlsym(library, "XOpenDisplay"));
+		auto unmapWindow = reinterpret_cast<XWindowFn>(dlsym(library, "XUnmapWindow"));
+		auto mapWindow = reinterpret_cast<XWindowFn>(dlsym(library, "XMapWindow"));
+		auto flush = reinterpret_cast<XFlushFn>(dlsym(library, "XFlush"));
+		auto closeDisplay = reinterpret_cast<XCloseDisplayFn>(dlsym(library, "XCloseDisplay"));
+
+		if (openDisplay != nullptr && unmapWindow != nullptr && mapWindow != nullptr && flush != nullptr && closeDisplay != nullptr)
+		{
+			void* display = openDisplay(nullptr);
+			if (display != nullptr)
+			{
+				(mapped ? mapWindow : unmapWindow)(display, static_cast<unsigned long>(windowNumber));
+				flush(display);
+				closeDisplay(display);
+			}
+		}
+
+		dlclose(library);
+	}
+
+	bool commandExists(const char* command)
+	{
+		const std::string test = std::string("command -v ") + command + " >/dev/null 2>&1";
+		return std::system(test.c_str()) == 0;   // NOLINT(bugprone-command-processor): fixed command
+	}
+
+	bool waitForFile(const std::string& path, int milliseconds)
+	{
+		for (int waited = 0; waited < milliseconds; waited += 100)
+		{
+			if (Utils::FileSystem::exists(path))
+				return true;
+			SDL_Delay(100);
+		}
+
+		return Utils::FileSystem::exists(path);
+	}
+
+	// Captures the screen while the game is in front, for the state thumbnail. The first tool
+	// that exists is used; the game is already focused and the card is hidden.
+	bool captureScreen(const std::string& path)
+	{
+		const std::string quoted = Utils::String::shellQuote(path);
+		std::system(("rm -f " + quoted).c_str());   // NOLINT(bugprone-command-processor): quoted path
+
+		const char* wayland = std::getenv("WAYLAND_DISPLAY");
+		if (wayland != nullptr && *wayland != '\0' && commandExists("grim"))
+		{
+			if (std::system(("grim " + quoted).c_str()) == 0 && waitForFile(path, 1000))   // NOLINT(bugprone-command-processor)
+				return true;
+		}
+
+		if (commandExists("spectacle"))
+		{
+			if (std::system(("spectacle -b -n -f -o " + quoted).c_str()) == 0 && waitForFile(path, 2000))   // NOLINT(bugprone-command-processor)
+				return true;
+		}
+
+		const char* display = std::getenv("DISPLAY");
+		if (display != nullptr && *display != '\0' && commandExists("ffmpeg"))
+		{
+			int width = 1920;
+			int height = 1080;
+			if (const SDL_DisplayMode* mode = SDL_GetDesktopDisplayMode(SDL_GetPrimaryDisplay()))
+			{
+				width = mode->w;
+				height = mode->h;
+			}
+
+			const std::string command = "ffmpeg -loglevel error -f x11grab -video_size " +
+			    std::to_string(width) + "x" + std::to_string(height) + " -i " + display +
+			    " -frames:v 1 -y " + quoted;
+			if (std::system(command.c_str()) == 0 && waitForFile(path, 2000))   // NOLINT(bugprone-command-processor)
+				return true;
+		}
+
+		if (commandExists("import"))
+		{
+			if (std::system(("import -window root " + quoted).c_str()) == 0 && waitForFile(path, 2000))   // NOLINT(bugprone-command-processor)
+				return true;
+		}
+
+		if (commandExists("scrot"))
+		{
+			if (std::system(("scrot " + quoted).c_str()) == 0 && waitForFile(path, 1000))   // NOLINT(bugprone-command-processor)
+				return true;
+		}
+
+		return false;
+	}
+
 	// A short-lived uinput keyboard for melonDS, whose save states can only be loaded with F1-F8
 	// (it has no command-line option for a state file). The card is hidden before it is used, so
 	// the keys reach the game.
@@ -204,6 +315,7 @@ namespace
 				return false;
 			}
 
+			ioctl(mFd, UI_SET_KEYBIT, KEY_LEFTSHIFT);
 			for (int key = KEY_F1; key <= KEY_F8; ++key)
 				ioctl(mFd, UI_SET_KEYBIT, key);
 
@@ -227,30 +339,41 @@ namespace
 
 		void press(int code)
 		{
-			if (mFd < 0)
-				return;
-
-			auto send = [this, code](int value)
-			{
-				input_event event;
-				std::memset(&event, 0, sizeof(event));
-				event.type = EV_KEY;
-				event.code = code;
-				event.value = value;
-				write(mFd, &event, sizeof(event));
-
-				std::memset(&event, 0, sizeof(event));
-				event.type = EV_SYN;
-				event.code = SYN_REPORT;
-				write(mFd, &event, sizeof(event));
-			};
-
-			send(1);
+			send(code, 1);
 			usleep(30000);
-			send(0);
+			send(code, 0);
+		}
+
+		void pressWithShift(int code)
+		{
+			// melonDS's Qt shortcut only sees the modifier if it is already down
+			send(KEY_LEFTSHIFT, 1);
+			usleep(100000);
+			send(code, 1);
+			usleep(30000);
+			send(code, 0);
+			send(KEY_LEFTSHIFT, 0);
 		}
 
 	  private:
+		void send(int code, int value)
+		{
+			if (mFd < 0)
+				return;
+
+			input_event event;
+			std::memset(&event, 0, sizeof(event));
+			event.type = EV_KEY;
+			event.code = code;
+			event.value = value;
+			write(mFd, &event, sizeof(event));
+
+			std::memset(&event, 0, sizeof(event));
+			event.type = EV_SYN;
+			event.code = SYN_REPORT;
+			write(mFd, &event, sizeof(event));
+		}
+
 		int mFd = -1;
 	};
 }   // namespace
@@ -351,9 +474,27 @@ void ControlCenter::poll()
 	}
 }
 
+std::string ControlCenter::melonDSStatePath(int slot) const
+{
+	if (mGame == nullptr || slot < 1 || slot > 8)
+		return "";
+
+	FileData* source = mGame->getSourceFileData();
+	if (source == nullptr || source->getSystem() == nullptr)
+		return "";
+
+	const std::string directory = Utils::FileSystem::combine(Paths::getSavesPath(), source->getSystem()->getName());
+	const std::string stem = Utils::FileSystem::getStem(source->getPath());
+	return Utils::FileSystem::combine(directory, stem + ".ml" + std::to_string(slot));
+}
+
 void ControlCenter::buildSaveStates()
 {
 	mSaveEntries.clear();
+
+	// states created while the game runs must be visible even if a previous listing cached the
+	// directory without them
+	Utils::FileSystem::FileSystemCache::reset();
 
 	if (mGame == nullptr)
 		return;
@@ -366,12 +507,9 @@ void ControlCenter::buildSaveStates()
 	// loaded with F1 ... F8 while the game runs.
 	if (source->getEmulator() == "melonds")
 	{
-		const std::string directory = Utils::FileSystem::combine(Paths::getSavesPath(), source->getSystem()->getName());
-		const std::string stem = Utils::FileSystem::getStem(source->getPath());
-
 		for (int slot = 1; slot <= 8; ++slot)
 		{
-			const std::string path = Utils::FileSystem::combine(directory, stem + ".ml" + std::to_string(slot));
+			const std::string path = melonDSStatePath(slot);
 			if (!Utils::FileSystem::exists(path))
 				continue;
 
@@ -379,6 +517,12 @@ void ControlCenter::buildSaveStates()
 			entry.display.slot = slot;
 			entry.display.label = _("SLOT") + " " + std::to_string(slot);
 			entry.display.date = Utils::FileSystem::getFileModificationDate(path).toLocalTimeString();
+			entry.display.thumbnail = source->getImagePath();
+			if (entry.display.thumbnail.empty())
+				entry.display.thumbnail = source->getThumbnailPath(false);
+			if (Utils::FileSystem::exists(path + ".png"))
+				entry.display.thumbnail = path + ".png";
+			entry.fileName = path;
 			entry.melonDS = true;
 			mSaveEntries.push_back(entry);
 		}
@@ -401,12 +545,102 @@ void ControlCenter::buildSaveStates()
 		entry.display.slot = state->slot;
 		entry.display.label = state->slot == -1 ? _("AUTO SAVE") : _("SLOT") + " " + std::to_string(state->slot);
 		entry.display.date = state->creationDate.toLocalTimeString();
+		entry.display.thumbnail = state->getScreenShot();
+		if (entry.display.thumbnail.empty())
+			entry.display.thumbnail = source->getImagePath();
+		entry.fileName = state->fileName;
 		entry.state = state;
 		mSaveEntries.push_back(entry);
 	}
 
 	std::sort(mSaveEntries.begin(), mSaveEntries.end(), [](const SaveEntry& a, const SaveEntry& b)
 	    { return a.state->creationDate > b.state->creationDate; });
+}
+
+std::vector<ControlCenterSaveState> ControlCenter::displaySaveStates() const
+{
+	std::vector<ControlCenterSaveState> result;
+	result.reserve(mSaveEntries.size());
+	for (const SaveEntry& entry : mSaveEntries)
+		result.push_back(entry.display);
+
+	return result;
+}
+
+void ControlCenter::deleteSaveState(int index)
+{
+	if (index < 0 || index >= static_cast<int>(mSaveEntries.size()) || mGame == nullptr)
+		return;
+
+	FileData* source = mGame->getSourceFileData();
+	if (source == nullptr || source->getSystem() == nullptr)
+		return;
+
+	const SaveEntry entry = mSaveEntries[index];
+	if (entry.melonDS)
+	{
+		Utils::FileSystem::removeFile(entry.fileName);
+		Utils::FileSystem::removeFile(entry.fileName + ".png");
+	}
+	else if (entry.state != nullptr)
+	{
+		const std::shared_ptr<SaveStateConfig> config = entry.state->config;
+		entry.state->remove();
+
+		SaveStateRepository* repository = source->getSystem()->getSaveStateRepository();
+		if (config != nullptr)
+			SaveStateRepository::renumberSlots(source, config);
+		repository->refresh();
+	}
+
+	buildSaveStates();
+}
+
+void ControlCenter::createSaveState()
+{
+	if (mGame == nullptr)
+		return;
+
+	FileData* source = mGame->getSourceFileData();
+	if (source == nullptr || source->getEmulator() != "melonds")
+		return;   // the other emulators have no portable save-state shortcut
+
+	bool used[9] = {};
+	for (const SaveEntry& entry : mSaveEntries)
+		if (entry.melonDS && entry.display.slot >= 1 && entry.display.slot <= 8)
+			used[entry.display.slot] = true;
+
+	for (int slot = 1; slot <= 8; ++slot)
+	{
+		if (used[slot])
+			continue;
+
+		mPendingSaveSlot = slot;
+		LOG(LogInfo) << "ControlCenter: saving melonDS state slot " << slot;
+		return;
+	}
+
+	LOG(LogWarning) << "ControlCenter: all melonDS save-state slots are used";
+}
+
+void ControlCenter::sendMelonDSSave(int slot)
+{
+	if (slot < 1 || slot > 8)
+		return;
+
+	// give the window manager time to hide the card and focus the game again before the
+	// screenshot; 250 ms was not enough with KWin's compositor
+	SDL_Delay(1000);
+
+	const std::string state = melonDSStatePath(slot);
+	if (!state.empty() && !captureScreen(state + ".png"))
+		LOG(LogWarning) << "ControlCenter: cannot capture a thumbnail for melonDS state slot " << slot;
+
+	UinputKeyboard keyboard;
+	if (!keyboard.open())
+		return;
+
+	keyboard.pressWithShift(KEY_F1 + slot - 1);
 }
 
 void ControlCenter::loadSaveState(int index)
@@ -455,6 +689,9 @@ void ControlCenter::show()
 	// without reinitialising the input manager the game still shares.
 	mWindow->init(false, false);
 
+	SDL_SetWindowOpacity(sdlWindow, 1.0f);
+	SDL_RestoreWindow(sdlWindow);
+	setX11Mapped(sdlWindow, true);
 	SDL_ShowWindow(sdlWindow);
 
 	// A fullscreen game stays above a normal always-on-top window in KWin. Take the fullscreen
@@ -486,24 +723,28 @@ void ControlCenter::show()
 		LOG(LogWarning) << "ControlCenter: the audio mixer is not available";
 
 	bool saveStatesAvailable = false;
+	bool saveStatesCreatable = false;
+	std::string artwork;
 	if (mGame != nullptr)
 	{
 		FileData* source = mGame->getSourceFileData();
 		if (source != nullptr)
+		{
 			saveStatesAvailable = source->getEmulator() == "melonds" || SaveStateRepository::isEnabled(source);
+			saveStatesCreatable = source->getEmulator() == "melonds";
+			artwork = source->getImagePath();
+			if (artwork.empty())
+				artwork = source->getThumbnailPath(false);
+		}
 	}
 
 	if (saveStatesAvailable)
 		buildSaveStates();
 
-	std::vector<ControlCenterSaveState> saveStates;
-	saveStates.reserve(mSaveEntries.size());
-	for (const SaveEntry& entry : mSaveEntries)
-		saveStates.push_back(entry.display);
-
-	GuiControlCenter* gui = new GuiControlCenter(
-	    mWindow, mGame != nullptr ? mGame->getName() : "", volume, volumeAvailable,
-	    saveStates, saveStatesAvailable,
+	GuiControlCenter* gui = nullptr;
+	gui = new GuiControlCenter(
+	    mWindow, mGame != nullptr ? mGame->getName() : "", artwork, volume, volumeAvailable,
+	    displaySaveStates(), saveStatesAvailable, saveStatesCreatable,
 	    [backend, volumeControl, volumeAvailable](int value)
 	    {
 		    if (backend != AudioBackend::None)
@@ -514,7 +755,15 @@ void ControlCenter::show()
 	    [this]
 	    { mQuitRequested = true; },
 	    [this](int index)
-	    { loadSaveState(index); });
+	    { loadSaveState(index); },
+	    [this, &gui, saveStatesAvailable](int index)
+	    {
+		    deleteSaveState(index);
+		    if (gui != nullptr)
+			    gui->setSaveStates(displaySaveStates(), saveStatesAvailable);
+	    },
+	    [this]
+	    { createSaveState(); });
 
 	// The chord that opened the card may still be in the event queue; the select release would
 	// otherwise reach the new GUI and close it at once.
@@ -563,6 +812,13 @@ void ControlCenter::show()
 		mPendingKeySlot = 0;
 		sendMelonDSState(slot);
 	}
+
+	if (mPendingSaveSlot > 0)
+	{
+		const int slot = mPendingSaveSlot;
+		mPendingSaveSlot = 0;
+		sendMelonDSSave(slot);
+	}
 }
 
 void ControlCenter::hide()
@@ -587,8 +843,13 @@ void ControlCenter::hide()
 			SDL_SetWindowPosition(sdlWindow, mSavedX, mSavedY);
 		}
 
-		// the game is underneath: hiding the card gives it the screen back
+		// the game is underneath: hiding the card gives it the screen back. Opacity is also set
+		// to 0 because KWin sometimes keeps a hidden Xwayland window composited for a moment,
+		// and the thumbnail must capture the game, not the card.
+		SDL_SetWindowOpacity(sdlWindow, 0.0f);
+		SDL_MinimizeWindow(sdlWindow);
 		SDL_HideWindow(sdlWindow);
+		setX11Mapped(sdlWindow, false);
 
 		// free the fonts and textures again while the game runs
 		mWindow->deinit(false);

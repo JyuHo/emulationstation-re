@@ -380,14 +380,17 @@ While a game runs, hold **Hotkey** and press **Select** to show a small card ove
 
 * **VOLUME**: left/right changes the system volume, **A** mutes and restores it.
 * **SAVE STATES**: lists the game's states; **A** loads the selected one, **B** goes back.
+  **CREATE NEW STATE** makes a new state (melonDS), and **Y** deletes the selected state after a
+  confirmation.
 * **QUIT GAME**: stops the emulator and returns to ES.
 * **RESUME**: closes the card and gives the game the screen back.
 
 The save-state page reads ES's save-state repository for the emulators that support it, and
 melonDS's own slots (`<rom>.ml1` to `.ml8`) for melonDS. Loading a melonDS state sends F1-F8 to
-the running game; for the other emulators, ES restarts the game on the selected state. The card
-does not create or delete states yet: use the emulator's own shortcut (Shift+F1 to Shift+F8 in
-melonDS) to make one.
+the running game; for the other emulators, ES restarts the game on the selected state. A new
+melonDS state is saved with Shift+F1-F8 and gets a screenshot of the game as its thumbnail
+(captured with grim, spectacle, ffmpeg, ImageMagick or scrot, whichever is available). Existing
+melonDS states without a screenshot use the game artwork; ES states use their own screenshot.
 
 The game keeps running while the card is open. ES draws the card in its own window above the
 game; it uses the system mixer (`wpctl`, `pactl` or `amixer`) when one is available, and ES's
@@ -395,8 +398,10 @@ ALSA mixer otherwise. **HideWindow** must be off (the default), because the card
 window and renderer to stay alive. `ControlCenter=false` in `es_settings.cfg` disables it, and
 `ControlCenterHotkey=select` changes the button held with Hotkey (for example `ControlCenterHotkey=y`).
 
-This version deliberately has no performance graphs and no state creation or deletion. The card is
-only a shortcut panel: the game keeps the pad, and its own shortcuts still work.
+This version deliberately has no performance graphs, and only melonDS can create a state from
+the card: the other emulators have no portable save-state shortcut. Deleting works for both
+melonDS and ES states. The card is only a shortcut panel: the game keeps the pad, and its own
+shortcuts still work.
 
 Packages
 --------

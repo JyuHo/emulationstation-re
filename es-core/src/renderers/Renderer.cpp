@@ -412,6 +412,7 @@ namespace Renderer
 			return;
 
 		// the control center hides the window while a game runs, so bring it back when ES returns
+		SDL_SetWindowOpacity(sdlWindow, 1.0f);
 		SDL_ShowWindow(sdlWindow);
 
 		if (SDL_GetWindowFlags(sdlWindow) & SDL_WINDOW_MINIMIZED)
