@@ -31,6 +31,7 @@ private:
 	void openMediaSelection(bool fromLibrary);
 	void openSystems();
 	void openCollections();
+	void openBios();
 
 	std::shared_ptr<SwitchComponent> mEnabled;
 	std::shared_ptr<SwitchComponent> mInsecure;

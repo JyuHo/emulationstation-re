@@ -1,5 +1,6 @@
 #include "romm/RommSync.h"
 
+#include "romm/RommBios.h"
 #include "romm/RommCatalog.h"
 #include "romm/RommClient.h"
 #include "romm/RommCollections.h"
@@ -1332,6 +1333,47 @@ void RommSync::run(bool full)
 		else if (!sCancel)
 		{
 			LOG(LogWarning) << "RomM: unable to read collections, keeping the previous ones";
+		}
+	}
+
+	// 7b. Firmware (BIOS files offered at launch). One request for every platform.
+	if (!sCancel)
+	{
+		HttpResult fw = client.get("/api/firmware", &sCancel);
+		if (fw.ok())
+		{
+			rapidjson::Document doc;
+			doc.Parse(fw.body.c_str());
+			if (!doc.HasParseError() && doc.IsArray())
+			{
+				std::vector<FirmwareRecord> firmware;
+				for (auto& item : doc.GetArray())
+				{
+					if (Json::boolean(item, "missing_from_fs", false))
+						continue;
+
+					FirmwareRecord f;
+					f.id = (int)Json::integer(item, "id", 0);
+					f.platformId = (int)Json::integer(item, "platform_id", 0);
+					f.fileName = Utils::FileSystem::getFileName(Json::str(item, "file_name"));
+					f.md5 = Utils::String::toLower(Json::str(item, "md5_hash"));
+					f.size = Json::integer(item, "file_size_bytes", 0);
+
+					auto sys = mapping.find(f.platformId);
+					if (sys != mapping.cend())
+						f.system = sys->second;
+
+					if (f.id > 0 && !f.fileName.empty())
+						firmware.push_back(f);
+				}
+
+				writeFirmwareSnapshot(getFirmwareSnapshotPath(baseUrl), firmware);
+				LOG(LogInfo) << "RomM: " << firmware.size() << " firmware files on the server";
+			}
+		}
+		else if (!fw.cancelled)
+		{
+			LOG(LogWarning) << "RomM: unable to read firmware, keeping the previous list (" << errorDetail(fw) << ")";
 		}
 	}
 

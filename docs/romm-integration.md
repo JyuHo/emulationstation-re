@@ -37,6 +37,10 @@ Not in the MVP:
   device-sync protocol: a game's saves are negotiated before and after a
   session, conflicts are resolved by the player, and the local files are
   uploaded or downloaded with a local backup.
+- Phase 6 (BIOS and polish) is implemented: the firmware list is synchronized,
+  the ROM menu can download all RomM firmware or the BIOS files reported
+  missing, the RomM screens have French translations, and unit tests cover the
+  platform mapping and BIOS report.
 
 The library synchronization is a full sync with pagination. It writes one
 snapshot per system and leaves the running game lists untouched until the next
@@ -52,7 +56,8 @@ The MVP targets **RomM 5.4.x**:
 - downloads: `/api/roms/{id}/content/{file_name}`;
 - media: the resource paths returned by the API;
 - saves: `POST /api/sync/negotiate`, `/api/saves`, and
-  `POST /api/sync/sessions/{id}/complete`.
+  `POST /api/sync/sessions/{id}/complete`;
+- firmware: `/api/firmware` and `/api/firmware/{id}/content/{file_name}`.
 
 RomM 5.4 also exposes the stable device-sync protocol (`/api/sync/negotiate`,
 `/api/saves`) for a later save-sync phase. It does **not** expose
@@ -91,6 +96,7 @@ ES-RE game lists / download / launch
 | Downloaded game marker | `$XDG_CONFIG_HOME/emulationstation/romm/downloaded.txt` |
 | Play session queue | `$XDG_CONFIG_HOME/emulationstation/romm/play-sessions.txt` |
 | Save backups (before a download or delete) | `$XDG_CONFIG_HOME/emulationstation/romm/save-backups/` |
+| Firmware snapshot | `$XDG_CACHE_HOME/emulationstation/romm/<server-hash>/firmware.xml` |
 
 The cache is disposable. Removing it only forces a full synchronization.
 
@@ -109,7 +115,10 @@ The cache is disposable. Removing it only forces a full synchronization.
   packing used for multi-file saves.
 - `RommSaves`: RomM 5.4 save negotiation, upload/download, conflict policy and
   session completion.
-- `GuiRommSettings`, `GuiRommPairing`, `GuiRommDownload`, `GuiRommSaves`: UI.
+- `RommBios` / `RommBiosData`: firmware snapshot, BIOS report parsing, matching
+  and download into the ES-RE BIOS folder.
+- `GuiRommSettings`, `GuiRommPairing`, `GuiRommDownload`, `GuiRommSaves`,
+  `GuiRommBios`: UI.
 
 ## Integration points
 
@@ -127,8 +136,11 @@ The cache is disposable. Removing it only forces a full synchronization.
   game's saves after the session.
 - `ViewController::launch` synchronizes saves before a RomM game starts and
   asks the player when both sides changed.
-- `RommSync` flushes the play session queue after each synchronization and
-  starts a background save sync when the setting is enabled.
+- `RommSync` flushes the play session queue after each synchronization, starts
+  a background save sync when the setting is enabled, and stores the firmware
+  list.
+- `ViewController::launch` downloads missing BIOS files from RomM before ES
+  runs its own BIOS check when `batocera-systems` is available.
 
 ## Security
 
@@ -143,8 +155,7 @@ The cache is disposable. Removing it only forces a full synchronization.
 
 ## Phases
 
-1. **Foundation (this branch)**: settings, credentials, client, pairing,
-   QR code, menu entry.
+1. **Foundation**: settings, credentials, client, pairing, QR code, menu entry.
 2. **Library**: platform mapping, pagination, snapshots, remote games,
    covers, "Downloaded" filter.
 3. **Downloads**: single-file and multi-file games, progress, cancel,
@@ -153,16 +164,16 @@ The cache is disposable. Removing it only forces a full synchronization.
    play time.
 5. **Saves and states**: RomM 5.4 device-sync negotiation, battery saves,
    save states from `es_savestates.cfg`, conflicts, backups.
-6. **BIOS and polish**: firmware checks, translations, documentation,
-   packaging tests.
+6. **BIOS and polish**: firmware list and downloads, translations, unit tests,
+   documentation, packaging checks. Implemented.
 
 ## Testing
 
-- Unit tests for URL normalization, platform mapping, snapshot round-trips and
-  filename sanitization.
+- Unit tests for URL normalization, platform mapping, snapshot round-trips,
+  filename sanitization, and BIOS report/firmware matching.
 - Integration against a local RomM 5.4.1 container with a small library.
 - Manual matrix: HTTP and HTTPS/self-signed, large library, multi-disc games,
-  offline server, revoked token.
+  offline server, revoked token, firmware download and the launch BIOS check.
 
 ## Save layout
 
@@ -186,3 +197,21 @@ save still receives the server's saves for the ROMs installed on it. When both
 the local file and the server save changed since the last synchronization,
 ES-RE asks whether to use the cloud save or keep the local one. The local file
 is copied to `save-backups/` before being replaced or deleted.
+
+## Firmware
+
+The RomM settings screen has a **BIOS** menu:
+
+- **FIRMWARE AVAILABLE** counts the files in the last synchronization.
+- **DOWNLOAD ALL ROMM FIRMWARE** copies every firmware file RomM offers into
+  `$XDG_DATA_HOME/emulationstation/bios`.
+- **DOWNLOAD MISSING BIOS** uses `batocera-systems` to find the files ES-RE
+  expects and downloads the matching RomM firmware by checksum or file name.
+  Where `batocera-systems` is not installed, it instead downloads every RomM
+  firmware file that is absent from the BIOS folder. It reports how many were
+  downloaded, how many RomM does not have, and how many failed.
+
+The launch check (**CHECK BIOS FILES BEFORE RUNNING A GAME**) uses the same
+list: with `batocera-systems` it checks the files ES-RE expects, otherwise the
+RomM firmware for the game's system. Missing files are downloaded from RomM
+before the game starts.
