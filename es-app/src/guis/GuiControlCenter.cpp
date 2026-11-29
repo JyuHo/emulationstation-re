@@ -321,38 +321,54 @@ void GuiControlCenter::relayout()
 	const float width = Renderer::getScreenWidth();
 	const float height = Renderer::getScreenHeight();
 
-	mPad = std::clamp(height * 0.035f, 18.0f, 40.0f);
+	mPad = std::clamp(height * 0.03f, 12.0f, 32.0f);
 	mPanelX = 0;
 	mPanelY = 0;
 	mPanelW = std::clamp(width * 0.30f, 300.0f, 440.0f);
 	mPanelH = height;
 
-	const float titleH = mTitle->getFont()->getHeight() * 1.45f;
-	const float gameH = mGame->getFont()->getHeight() * 1.45f;
-	const float hintH = mHint->getFont()->getHeight() * (hintLineCount() * 1.25f + 0.35f);
-	mHeaderH = mPad + titleH + gameH + mPad * 0.9f;
-	mFooterH = mPad * 0.9f + hintH + mPad;
-
+	const bool main = mPage == Page::Main;
 	const bool savePage = mPage == Page::SaveStates;
 	const bool shortcutPage = mPage == Page::Shortcuts;
-	const int rows = savePage ? std::max(3, visibleSaveRows()) : mainRowCount();
-	const float available = std::max(1.0f, height - mHeaderH - mFooterH);
+	const bool gameVisible = !mGame->getText().empty();
+
+	const float titleH = mTitle->getFont()->getHeight() * 1.35f;
+	const float gameH = mGame->getFont()->getHeight() * 1.30f;
+	const float hintH = mHint->getFont()->getHeight() * (hintLineCount() * 1.15f + 0.2f);
+	mHeaderH = mPad + titleH + (gameVisible ? gameH : 0.0f) + mPad * 0.55f;
+	mFooterH = mPad * 0.55f + hintH + mPad * 0.75f;
+
 	const float fontH = mQuit->getFont()->getHeight();
+	const int rows = savePage ? std::max(3, visibleSaveRows()) : mainRowCount();
+
+	// Stats are anchored above the footer. Reserve their height before placing
+	// the rows, otherwise the last row overlaps them on short screens.
+	const float statFontH = mRamLabel->getFont()->getHeight();
+	mStatH = statFontH * 1.2f;
+	const float statBarH = 3.0f;
+	const float statGap = std::max(2.0f, mPad * 0.18f);
+	const int statRows = (mRamAvailable ? 1 : 0) + (mVramAvailable ? 1 : 0);
+	const float statsH = statRows * (mStatH + statBarH + statGap);
+	mStatsTop = mPanelH - mFooterH - mPad * 0.15f - statsH;
+
+	mRowsY = mHeaderH + mPad * 0.20f;
+	const float contentBottom = main ? mStatsTop - mPad * 0.60f : mPanelH - mFooterH - mPad * 0.20f;
+	const float available = std::max(1.0f, contentBottom - mRowsY);
 
 	if (shortcutPage)
 	{
 		const int count = std::max(1, shortcutCount());
-		const float minRowH = std::max(30.0f, fontH * 1.35f);
+		const float minRowH = std::max(26.0f, fontH * 1.20f);
 		mVisibleShortcutRows = std::clamp(static_cast<int>(available / minRowH), 1, count);
-		mShortcutRowH = std::min(available / mVisibleShortcutRows, 56.0f);
-		mShortcutIconH = std::min(mShortcutRowH * 0.64f, 30.0f);
+		mShortcutRowH = std::min(available / mVisibleShortcutRows, 52.0f);
+		mShortcutIconH = std::min(mShortcutRowH * 0.62f, 28.0f);
 		mShortcutOffset = std::clamp(mShortcutOffset, 0, std::max(0, shortcutCount() - mVisibleShortcutRows));
-		mRowsY = mHeaderH + mPad * 0.25f;
 	}
 	else
 	{
-		mRowH = std::clamp(available / rows, fontH * 1.8f, fontH * 2.9f);
-		mRowsY = mHeaderH + mPad * 0.35f;
+		// Keep the rows compact: 2.2x the font instead of 2.9x. On a 480p
+		// panel the old maximum alone used more than the available height.
+		mRowH = std::min(fontH * 2.2f, std::max(1.0f, available / rows));
 	}
 
 	mTitle->setPosition(mPanelX + mPad, mPanelY + mPad);
@@ -360,12 +376,11 @@ void GuiControlCenter::relayout()
 
 	mGame->setPosition(mPanelX + mPad, mPanelY + mPad + titleH);
 	mGame->setSize(mPanelW - 2 * mPad, gameH);
-	mGame->setVisible(!mGame->getText().empty());
+	mGame->setVisible(gameVisible);
 
 	mHint->setPosition(mPanelX + mPad, mPanelH - mPad - hintH);
 	mHint->setSize(mPanelW - 2 * mPad, hintH);
 
-	const bool main = mPage == Page::Main;
 	mVolumeLabel->setVisible(main && mVolumeAvailable);
 	mVolumeValue->setVisible(main && mVolumeAvailable);
 	mSaveStatesLabel->setVisible(main && mSaveStatesAvailable);
@@ -491,14 +506,7 @@ void GuiControlCenter::relayout()
 	}
 
 	// RAM and VRAM of the machine, above the footer on the main page.
-	const float statFontH = mRamLabel->getFont()->getHeight();
-	mStatH = statFontH * 1.35f;
-	const float statBarH = 4.0f;
-	const float statGap = mPad * 0.3f;
-	const int statRows = (mRamAvailable ? 1 : 0) + (mVramAvailable ? 1 : 0);
 	mStatBarW = textW;
-	mStatsTop = mPanelH - mFooterH - mPad * 0.2f - statRows * (mStatH + statBarH + statGap);
-
 	float statY = mStatsTop;
 	if (mRamAvailable)
 	{
