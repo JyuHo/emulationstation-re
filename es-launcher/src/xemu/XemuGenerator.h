@@ -17,11 +17,16 @@ namespace es::launcher::xemu
 	// disk image and the EEPROM live in <saves>/xbox. When <saves>/xbox/xbox_hdd.qcow2 is missing,
 	// ES copies the xbox_hdd.qcow2 of the BIOS folder there.
 	//
+	// The language is not a xemu setting: it lives in the EEPROM (offset 0x90). It is patched
+	// before the launch when the EEPROM already exists, and again after xemu exits so that the
+	// first launch (which creates the EEPROM) is localized on the next run.
+	//
 	// Options are the ones of batocera-launch ("xemu_render", "xemu_aspect"...).
 	class XemuGenerator : public Generator
 	{
 	public:
 		Command configure(const LaunchContext& ctx) override;
+		void cleanup(const LaunchContext& ctx) override;
 
 		// Public for the tests
 		static void writeSettings(const LaunchContext& ctx, util::IniFile& toml);

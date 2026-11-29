@@ -1,0 +1,47 @@
+# Options of the xemu generator of es-launcher (es-launcher/src/xemu/XemuGenerator.cpp).
+# The other xemu options come from Batocera's xemu.emulator.yml.
+custom_features:
+  xemu_language:
+    before: xemu_api
+    prompt: LANGUAGE
+    description: Xbox language stored in the EEPROM. Auto keeps the current value. On the first launch xemu creates the EEPROM, so the language applies from the next launch.
+    choices:
+      Auto (EEPROM): auto
+      English: en
+      Japanese: ja
+      German: de
+      French: fr
+      Spanish: es
+      Italian: it
+      Korean: ko
+      Chinese: zh
+      Portuguese: pt
+  xemu_filtering:
+    before: xemu_vsync
+    prompt: FILTERING
+    description: Choose linear filtering or nearest-neighbour scaling.
+    choices:
+      Linear (Default): linear
+      Nearest: nearest
+  xemu_fullscreen_exclusive:
+    before: xemu_bootanim
+    prompt: FULLSCREEN EXCLUSIVE
+    description: Use exclusive fullscreen for lower latency.
+    choices:
+      'Off (Default)': "false"
+      On: "true"
+  xemu_show_menubar:
+    before: xemu_use_dsp
+    prompt: SHOW XEMU MENU BAR
+    description: Show xemu's menu bar, to reach its own settings; hidden by default.
+    choices:
+      'Hidden (Default)': "false"
+      Shown: "true"
+  xemu_bios:
+    before: xemu_memory
+    prompt: FORCE BIOS
+    description: Xbox BIOS file used by xemu. The selected file must be in the BIOS folder.
+    choices:
+      Complex 4627 (Default): Complex_4627.bin
+      Complex 4627 v1.03: Complex_4627v1.03.bin
+      Cerbios: Cerbios.bin

@@ -213,8 +213,15 @@ def load_registry(files: list[Path]) -> dict[str, dict]:
             (extensions[name] if kind == "emulator" else core_extensions[(emulator, name)]).append(path)
             continue
 
+        data = load_yaml(path)
+        if kind == "emulator" and name in emulators:
+            # A local *.emulator.yml with the name of a Batocera emulator extends it
+            # (for example features/xemu.emulator.yml) instead of replacing its options.
+            extend_info(emulators[name], data)
+            continue
+
         info = new_info()
-        extend_info(info, load_yaml(path))
+        extend_info(info, data)
         if kind == "emulator":
             emulators[name] = info
         else:
@@ -448,8 +455,16 @@ def write_translations(batocera: Path, strings: set[str]) -> int:
         # msgfmt refuses a msgid defined twice, even an obsolete one: leave out the strings ES
         # already has
         known = set(po_entries(es_po, obsolete=True)) | {""}
-        entries = {k: v for k, v in sorted(po_entries(po).items()) if k in strings and k not in known and v}
         target = PO_OUTPUT / f"{lang}.po"
+        existing = po_entries(target) if target.exists() else {}
+        entries = {k: v for k, v in sorted(po_entries(po).items()) if k in strings and k not in known and v}
+
+        # Keep the translations of options that only exist in this repository (xemu's
+        # language, for example): Batocera's catalog does not have them.
+        for msgid in strings:
+            if msgid not in entries and msgid not in known and msgid in existing:
+                entries[msgid] = existing[msgid]
+        entries = dict(sorted(entries.items()))
         if not entries:
             target.unlink(missing_ok=True)
             continue
