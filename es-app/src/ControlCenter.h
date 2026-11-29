@@ -5,6 +5,7 @@
 #include <es-launcher/LaunchContext.h>
 
 #include <atomic>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -25,7 +26,8 @@ class GuiControlCenter;
 class ControlCenter
 {
   public:
-	ControlCenter(Window* window, FileData* game, const std::vector<es::launcher::Controller>& controllers);
+	ControlCenter(Window* window, FileData* game, const std::vector<es::launcher::Controller>& controllers,
+	    const std::function<void(bool)>& pauseGame);
 	~ControlCenter();
 
 	ControlCenter(const ControlCenter&) = delete;
@@ -65,6 +67,7 @@ class ControlCenter
 	void createSaveState();
 	void sendMelonDSState(int slot);
 	void sendMelonDSSave(int slot);
+	void captureMelonDSScreenshot(int slot);
 
 	struct SaveEntry
 	{
@@ -80,6 +83,7 @@ class ControlCenter
 
 	Window* mWindow;
 	FileData* mGame;
+	std::function<void(bool)> mPauseGame;
 	std::vector<Pad> mPads;
 	std::atomic<bool> mQuitRequested{ false };
 	int mPressedPolls = 0;

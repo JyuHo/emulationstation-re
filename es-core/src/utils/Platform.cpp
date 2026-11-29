@@ -150,7 +150,8 @@ namespace Utils
 
 		// Like system(), but the command runs in a process group of its own that is stopped when
 		// stopRequested() says so
-		static int runStoppable(const std::string& cmd, const std::string& match, const std::function<void()>& tick, const std::function<bool()>& stopRequested)
+		static int runStoppable(const std::string& cmd, const std::string& match, const std::function<void()>& tick,
+		    const std::function<bool()>& stopRequested, std::function<void(bool)>* pauseProcess)
 		{
 			pid_t pid = fork();
 			if (pid == 0)
@@ -163,6 +164,16 @@ namespace Utils
 				return 1;
 
 			setpgid(pid, pid); // also from here: the child may not have run yet
+
+			if (pauseProcess != nullptr)
+			{
+				*pauseProcess = [pid, match](bool paused)
+				{
+					std::vector<pid_t> tree = processTree(pid);
+					addProcesses(tree, matchingProcesses(match));
+					signalTree(tree, paused ? SIGSTOP : SIGCONT);
+				};
+			}
 
 			bool stopping = false;
 			std::vector<pid_t> tree;
@@ -231,7 +242,7 @@ namespace Utils
 			  cmdOutput = "((((" + cmd_utf8 + " 2> /dev/null ; echo $? >&3) | head -300 > /dev/null) 3>&1) | (read xs; exit $xs))";
 
 			if (waitForExit && stopRequested)
-				return runStoppable(cmdOutput, processMatch, tick, stopRequested);
+				return runStoppable(cmdOutput, processMatch, tick, stopRequested, &pauseProcess);
 
 			if (waitForExit) {
 			  int n = system(cmdOutput.c_str());

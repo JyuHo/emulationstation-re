@@ -248,6 +248,11 @@ namespace Renderer
 	
 	void		activateWindow();
 
+	// The control center renders the ES window as an overlay over a running game: the areas
+	// the card does not cover must be transparent for the compositor.
+	void setTransparentWindow(bool transparent);
+	bool isTransparentWindow();
+
 	Vector2i	setScreenMargin(int marginX, int marginY);
 
 	int         getCurrentFrame();

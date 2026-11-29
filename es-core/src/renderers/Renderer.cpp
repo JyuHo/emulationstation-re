@@ -34,6 +34,18 @@ namespace Renderer
 	static Rect				viewPort;
 
 	static Vector2i			sdlWindowPosition = Vector2i(SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED);
+	static bool transparentWindow = false;
+
+	void setTransparentWindow(bool transparent)
+	{
+		transparentWindow = transparent;
+		invalidateFrame();
+	}
+
+	bool isTransparentWindow()
+	{
+		return transparentWindow;
+	}
 
 	static int              currentFrame = 0;
 
@@ -296,7 +308,10 @@ namespace Renderer
 		setupWindow();
 
 		SDL_WindowFlags windowFlags = (Settings::getInstance()->getBool("Windowed") ? 0 : (Settings::getInstance()->getBool("FullscreenBorderless") ? SDL_WINDOW_BORDERLESS : SDL_WINDOW_FULLSCREEN)) | getWindowFlags();
-
+#ifdef SDL_WINDOW_TRANSPARENT
+		// Keep an alpha buffer available; it stays opaque unless the control center is shown.
+		windowFlags |= SDL_WINDOW_TRANSPARENT;
+#endif
 
 		if (Settings::getInstance()->getBool("Windowed"))
 		{
@@ -412,6 +427,7 @@ namespace Renderer
 			return;
 
 		// the control center hides the window while a game runs, so bring it back when ES returns
+		setTransparentWindow(false);
 		SDL_SetWindowOpacity(sdlWindow, 1.0f);
 		SDL_ShowWindow(sdlWindow);
 

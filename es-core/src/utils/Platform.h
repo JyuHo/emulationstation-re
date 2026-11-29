@@ -46,6 +46,10 @@ namespace Utils
 			// center uses it to watch the pads and show its menu over the game.
 			std::function<void()> tick;
 
+			// Set by run(): stops or resumes the game process tree. The control center pauses the
+			// game while its menu is open so menu inputs cannot reach the game.
+			mutable std::function<void(bool)> pauseProcess;
+
 			// A token from the game command line (the ROM path). Some emulator wrappers
 			// double-fork, so the process tree no longer reaches them when it is time to quit;
 			// the processes whose command line contains this token are stopped too.

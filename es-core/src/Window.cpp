@@ -687,7 +687,24 @@ void Window::render()
 	Transform4x4f transform = Transform4x4f::Identity();
 
 	mRenderedHelpPrompts = false;
-	
+
+	if (mRenderOnlyTop)
+	{
+		if (mGuiStack.empty())
+			return;
+
+		// Keep the control center visible under its own confirmation dialogs.
+		size_t first = mGuiStack.size() - 1;
+		if (mGuiStack.size() > 1 &&
+		    (mGuiStack.back()->isKindOf<GuiMsgBox>() || mGuiStack.back()->getTag() == "popup"))
+			first = mGuiStack.size() - 2;
+
+		for (size_t i = first; i < mGuiStack.size(); ++i)
+			mGuiStack[i]->render(transform);
+
+		return;
+	}
+
 	// draw only bottom and top of GuiStack (if they are different)
 	if (mGuiStack.size())
 	{

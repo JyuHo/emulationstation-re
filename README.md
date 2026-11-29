@@ -20,7 +20,7 @@ Linux only. It started from the Batocera fork of EmulationStation and was rework
 * **One OpenGL renderer**, built for desktop OpenGL 3.3 core (x86_64) or for OpenGL ES 3.x (Raspberry Pi 4 and later).
 * **XDG folders**: settings in `~/.config`, data in `~/.local/share`, cache, logs and runtime files in their own XDG folders (see [Where files live](#where-files-live)).
 * **es-launcher**: native C++ generators that configure each emulator (controllers, video, per-game options) and build the command that starts it, in place of Batocera's Python `batocera-launch` (see [Game launcher](#game-launcher)).
-* **Control center**: **Hotkey + Select** opens a card over the running game for volume, save states, quit and resume, without depending on Batocera's scripts (see [Control center](#control-center)).
+* **Control center**: **Hotkey + Select** opens a transparent sidebar over the running game for volume, save states with game screenshots, controller shortcuts, quit and resume, without depending on Batocera's scripts (see [Control center](#control-center)).
 * **Emulator and theme catalog**: the **Emulator catalog** menu and **Updates & downloads > Themes** install emulators, libretro cores and themes listed by [es-re-catalog](https://github.com/JyuHo/es-re-catalog).
 * **The Bezel Project**: **Updates & downloads > The Bezel Project** downloads, system by system, the bezels of the games you have straight from [The Bezel Project](https://github.com/thebezelproject)'s GitHub repositories (nothing of it is shipped with ES), into the `thebezelproject` decoration set, as Batocera does. It uses Batocera's lists of bezels; copies of them in `~/.config/emulationstation/thebezelproject/` (`tbp_systems.txt`, `tbp_<system>.txt`) take precedence.
 * **RomM integration**: pair with a RomM 5.4+ server, browse and download its library, cache media, mirror favorites and collections, send play time, sync saves and save states, and download firmware into the BIOS folder (see [RomM integration](docs/romm-integration.md)).
@@ -377,32 +377,40 @@ of the code (MIT), and is built as a shared library, `libes-launcher.so`. See
 Control center
 --------------
 
-While a game runs, hold **Hotkey** and press **Select** to show a small card over it:
+While a game runs, hold **Hotkey** and press **Select** to open a translucent sidebar over it.
+The game is paused while the sidebar is open, so menu inputs do not reach it, and resumes when
+the sidebar closes.
 
 * **VOLUME**: left/right changes the system volume, **A** mutes and restores it.
-* **SAVE STATES**: lists the game's states; **A** loads the selected one, **B** goes back.
-  **CREATE NEW STATE** makes a new state (melonDS), and **Y** deletes the selected state after a
-  confirmation.
+* **SAVE STATES**: lists the game's states with a game screenshot next to each one; **A** loads
+  the selected state, **B** goes back. **CREATE NEW STATE** makes a new state (melonDS), and
+  **Y** asks for confirmation before deleting the selected state.
+* **SHORTCUTS**: lists the controller shortcuts the emulator generators set up (save state,
+  load state, screenshot, fast forward, ...), with the same button images as the controller
+  configuration screen.
 * **QUIT GAME**: stops the emulator and returns to ES.
-* **RESUME**: closes the card and gives the game the screen back.
+* **RESUME**: closes the sidebar and gives the game the screen back.
 
 The save-state page reads ES's save-state repository for the emulators that support it, and
 melonDS's own slots (`<rom>.ml1` to `.ml8`) for melonDS. Loading a melonDS state sends F1-F8 to
 the running game; for the other emulators, ES restarts the game on the selected state. A new
-melonDS state is saved with Shift+F1-F8 and gets a screenshot of the game as its thumbnail
-(captured with grim, spectacle, ffmpeg, ImageMagick or scrot, whichever is available). Existing
-melonDS states without a screenshot use the game artwork; ES states use their own screenshot.
+melonDS state is saved with Shift+F1-F8 and gets a screenshot of the game as its thumbnail,
+captured before the shortcut is sent with grim, spectacle, ffmpeg, ImageMagick or scrot,
+whichever is available. Existing melonDS states without a screenshot show an empty thumbnail;
+ES states use their own screenshot.
 
-The game keeps running while the card is open. ES draws the card in its own window above the
-game; it uses the system mixer (`wpctl`, `pactl` or `amixer`) when one is available, and ES's
-ALSA mixer otherwise. **HideWindow** must be off (the default), because the card needs the ES
-window and renderer to stay alive. `ControlCenter=false` in `es_settings.cfg` disables it, and
-`ControlCenterHotkey=select` changes the button held with Hotkey (for example `ControlCenterHotkey=y`).
+The sidebar is drawn on ES's own transparent window above the game; it uses the system mixer
+(`wpctl`, `pactl` or `amixer`) when one is available, and ES's ALSA mixer otherwise.
+**HideWindow** must be off (the default), because the sidebar needs the ES window and renderer
+to stay alive. `ControlCenter=false` in `es_settings.cfg` disables it, and
+`ControlCenterHotkey=select` changes the button held with Hotkey (for example
+`ControlCenterHotkey=y`).
 
 This version deliberately has no performance graphs, and only melonDS can create a state from
-the card: the other emulators have no portable save-state shortcut. Deleting works for both
-melonDS and ES states. The card is only a shortcut panel: the game keeps the pad, and its own
-shortcuts still work.
+the sidebar: the other emulators have no portable save-state shortcut. Deleting works for both
+melonDS and ES states. The shortcuts page reflects the standard chords written by the emulator
+generators (Hotkey + Start quits, Hotkey + Y saves, Hotkey + X loads, Hotkey + L1 takes a
+screenshot, ...); emulators without those shortcuts ignore them.
 
 Packages
 --------
