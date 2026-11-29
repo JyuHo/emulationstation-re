@@ -4,6 +4,7 @@
 #include "services/HttpServerThread.h"
 #include "romm/RommSync.h"
 #include "romm/RommMediaCache.h"
+#include "romm/RommPlaySessions.h"
 #include "guis/GuiDetectDevice.h"
 #include "guis/GuiMsgBox.h"
 #include "utils/FileSystemUtil.h"
@@ -748,6 +749,7 @@ int main(int argc, char* argv[])
 		Settings::getInstance()->setBool("IgnoreGamelist", true);
 
 	Romm::RommSync::stop();
+	Romm::RommPlaySessions::stop();
 	Romm::stopOnDemand();
 
 	WatchersManager::stop();

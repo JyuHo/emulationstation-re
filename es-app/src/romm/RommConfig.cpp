@@ -180,12 +180,7 @@ namespace Romm
 
 	bool RommConfig::fetchesFromLibrary(Media type) const
 	{
-	    // Covers are the face of a remote library: always fetched on demand, even
-	    // before the media settings are exposed. Other media follow the settings.
-	    if (type == Media::Cover)
-		    return true;
-
-	    Media image;
+		Media image;
 		if (imageMedia(image) && image == type)
 			return true;
 
@@ -194,10 +189,6 @@ namespace Romm
 
 	bool RommConfig::fetchesWithRom(Media type) const
 	{
-		// The cover comes with a downloaded rom even before the media settings are exposed.
-		if (type == Media::Cover)
-			return true;
-
 		Media image;
 		if (imageMedia(image) && image == type)
 			return true;
@@ -241,18 +232,30 @@ namespace Romm
 		if (cfg.image.empty())
 			cfg.image = IMAGE_AUTOMATIC;
 
+		bool anyMediaSetting = false;
+
 		for (auto& m : allMedia())
 		{
 			// romm.sync.<media>, else the legacy key (romm.covers / romm.manuals / romm.walkthroughs)
 			std::string syncKey = std::string(CONF_SYNC_PREFIX) + m.key;
-			bool sync = conf->get(syncKey).empty() && m.legacyConf[0] != '\0' ? conf->getBool(m.legacyConf, false) : conf->getBool(syncKey, false);
+			bool hasSyncKey = !conf->get(syncKey).empty();
+			bool hasLegacyKey = m.legacyConf[0] != '\0' && !conf->get(m.legacyConf).empty();
+			bool sync = !hasSyncKey && hasLegacyKey ? conf->getBool(m.legacyConf, false) : conf->getBool(syncKey, false);
 
 			if (sync)
 				cfg.syncMedia.insert(m.key);
 
+			if (hasSyncKey || hasLegacyKey)
+				anyMediaSetting = true;
+
 			if (conf->getBool(std::string(CONF_WITHROM_PREFIX) + m.key, false))
 				cfg.withRomMedia.insert(m.key);
 		}
+
+		// Before the media settings were exposed, covers were always fetched: keep that default
+		// until the user saves the media selection.
+		if (!anyMediaSetting)
+			cfg.syncMedia.insert(mediaInfo(Media::Cover).key);
 		cfg.syncFavorites = conf->getBool(CONF_FAVORITES, false);
 		cfg.syncPlaySessions = conf->getBool(CONF_PLAYSESSIONS, false);
 		cfg.syncSaves = conf->getBool(CONF_SYNCSAVES, false);

@@ -3,6 +3,7 @@
 #include "GameLauncher.h"
 #include "HotkeyExitWatcher.h"
 #include "romm/RommMediaCache.h"
+#include "romm/RommPlaySessions.h"
 #include "romm/RommWork.h"
 #include "PadToKey.h"
 
@@ -936,7 +937,12 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 		long elapsedSeconds = difftime(tend, tstart);
 		long gameTime = gameToUpdate->getMetadata().getInt(MetaDataId::GameTime) + elapsedSeconds;
 		if (elapsedSeconds >= 10)
+		{
 			gameToUpdate->setMetadata(MetaDataId::GameTime, std::to_string(static_cast<long>(gameTime)));
+
+			// Same session sent to RomM (when "SYNC PLAY TIME" is on and it is a RomM game)
+			Romm::RommPlaySessions::record(gameToUpdate->getPath(), tstart, tend);
+		}
 
 		//update last played time
 		gameToUpdate->setMetadata(MetaDataId::LastPlayed, Utils::Time::DateTime(Utils::Time::now()));

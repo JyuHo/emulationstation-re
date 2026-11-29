@@ -11,12 +11,11 @@
 
 namespace Romm
 {
-	const char* const PAIRING_SCOPES[] =
-	{
-		// Read-only scopes: catalog, metadata, covers and downloads. Write scopes (saves,
-		// play sessions, install queue) will be requested when those features are added.
+	const char* const PAIRING_SCOPES[] = {
+		// Read-only scopes: catalog, metadata, covers and downloads.
+		// Write scope: play sessions. Saves will add theirs when that phase lands.
 		"me.read", "platforms.read", "roms.read", "collections.read", "firmware.read",
-		"assets.read",
+		"assets.read", "roms.user.write",
 		nullptr
 	};
 

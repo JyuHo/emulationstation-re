@@ -1,5 +1,6 @@
 #include "romm/RommCatalog.h"
 #include "romm/RommConfig.h"
+#include "romm/RommCollections.h"
 #include "romm/RommMediaCache.h"
 
 #include "FileData.h"
@@ -264,6 +265,21 @@ void RommCatalog::prepare(pugi::xml_node& systemList)
 
 	RommConfig config = RommConfig::load();
 
+	// RomM collections become ES collections, on every path out of here (removed when RomM is not usable).
+	// This runs before ES loads its collections (loadConfig calls prepare first).
+	bool libraryPresent = false;
+	struct CollectionsGuard
+	{
+		const RommConfig& config;
+		const bool& present;
+		const std::map<std::string, std::string>& paths;
+
+		~CollectionsGuard()
+		{
+			applyEsCollections(config, present, paths);
+		}
+	} collectionsGuard{ config, libraryPresent, systemPaths };
+
 	if (!config.isUsable())
 		return;
 
@@ -272,6 +288,8 @@ void RommCatalog::prepare(pugi::xml_node& systemList)
 	std::string libraryDir = getLibraryDir(sBaseUrl);
 	if (!Utils::FileSystem::isDirectory(libraryDir))
 		return;
+
+	libraryPresent = true;
 
 	for (auto file : Utils::FileSystem::getDirContent(libraryDir, false, false))
 	{
@@ -302,7 +320,16 @@ void RommCatalog::prepare(pugi::xml_node& systemList)
 	}
 
 	// RomM favorites (the user's own favorites collection) become ES favorites
-	// (collections are a later phase; sFavoriteKeys stays empty for now).
+	if (config.syncFavorites)
+	{
+		std::vector<RommCollection> collections;
+		readCollectionsSnapshot(getCollectionsSnapshotPath(sBaseUrl), collections);
+
+		for (auto& c : collections)
+			if (c.favorite)
+				for (auto& g : c.games)
+					sFavoriteKeys.insert(g.first + "/" + g.second);
+	}
 
 	sActive = sSystemsWithGames.size() > 0;
 

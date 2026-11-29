@@ -29,12 +29,15 @@ Not in the MVP:
 - Phase 3 (downloads) is implemented: single-file and multi-file games,
   progress and cancellation, cover placed next to the downloaded rom, and
   local deletion turning the entry back into a cloud game.
-- Phase 4 (full media cache, collections and play time) is next.
+- Phase 4 (media, collections and play time) is implemented: the media cache
+  follows per-type settings and a size limit, RomM favorites and collections
+  become ES favorites and custom collections, systems can be hidden from the
+  RomM lists, and play sessions are sent to RomM.
 
 The library synchronization is a full sync with pagination. It writes one
 snapshot per system and leaves the running game lists untouched until the next
-load or **APPLY LIBRARY CHANGES**. Covers are fetched on demand for the selected
-remote game and cached per server.
+load or **APPLY LIBRARY CHANGES**. Media are fetched in the background for
+remote games, within the cache size, and on demand for the selected game.
 
 ## Compatibility
 
@@ -78,7 +81,9 @@ ES-RE game lists / download / launch
 | Credentials (token, server) | `$XDG_CONFIG_HOME/emulationstation/romm/credentials.json` (0600) |
 | Library snapshots | `$XDG_CACHE_HOME/emulationstation/romm/<server-hash>/library/` |
 | Media cache | `$XDG_CACHE_HOME/emulationstation/romm/<server-hash>/` |
-| Downloaded game marker | `$XDG_STATE_HOME/emulationstation/romm/` |
+| Collections snapshot | `$XDG_CACHE_HOME/emulationstation/romm/<server-hash>/collections.xml` |
+| Downloaded game marker | `$XDG_CONFIG_HOME/emulationstation/romm/downloaded.txt` |
+| Play session queue | `$XDG_CONFIG_HOME/emulationstation/romm/play-sessions.txt` |
 
 The cache is disposable. Removing it only forces a full synchronization.
 
@@ -87,11 +92,13 @@ The cache is disposable. Removing it only forces a full synchronization.
 - `RommConfig`: settings, credentials and paths.
 - `RommClient`: synchronous JSON/download client over `HttpReq`.
 - `RommAuth`: heartbeat, device pairing and pairing codes.
-- `RommSync`: incremental library synchronization (phase 2).
-- `RommCatalog`: snapshot parsing and injection into `SystemData` (phase 2).
+- `RommSync`: library, collections and media synchronization.
+- `RommCatalog`: snapshot parsing and injection into `SystemData`.
 - `RommDownloader`: ROM download and multi-file layout (phase 3).
-- `RommMedia`: media table and cache (phase 3).
-- `GuiRommSettings`, `GuiRommPairing`, `GuiRommDownload`: UI (phases 1-3).
+- `RommMedia` / `RommMediaCache`: media table, cache plan and on-demand fetch.
+- `RommCollections`: collections snapshot and ES custom collections.
+- `RommPlaySessions`: play session queue and upload to RomM.
+- `GuiRommSettings`, `GuiRommPairing`, `GuiRommDownload`: UI.
 
 ## Integration points
 
@@ -103,6 +110,10 @@ The cache is disposable. Removing it only forces a full synchronization.
 - `GuiMenu` adds the RomM entry and the integration switch.
 - `GuiGameOptions` offers "Download from RomM" and turns a deleted game back
   into a remote game.
+- `SystemData::loadConfig` applies the RomM collections before ES loads its
+  collections.
+- `FileData::launchGame` queues a play session for RomM games.
+- `RommSync` flushes the play session queue after each synchronization.
 
 ## Security
 
@@ -111,8 +122,8 @@ The cache is disposable. Removing it only forces a full synchronization.
   explicit opt-in.
 - The token is only sent to the configured RomM server. External media URLs are
   not fetched.
-- The MVP requests read-only scopes; write scopes are added when a feature
-  needs them.
+- Pairing requests the read scopes and `roms.user.write` for play sessions.
+  A device paired before play sessions were added must be paired again.
 
 ## Phases
 
