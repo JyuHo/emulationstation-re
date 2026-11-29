@@ -58,18 +58,25 @@ class ControlCenter
 	void show();
 	void hide();
 	void buildSaveStates();
+	std::string melonDSStatePath(int slot) const;
+	std::vector<ControlCenterSaveState> displaySaveStates() const;
 	void loadSaveState(int index);
+	void deleteSaveState(int index);
+	void createSaveState();
 	void sendMelonDSState(int slot);
+	void sendMelonDSSave(int slot);
 
 	struct SaveEntry
 	{
 		ControlCenterSaveState display;
 		SaveState* state = nullptr;
+		std::string fileName;
 		bool melonDS = false;
 	};
 
 	std::vector<SaveEntry> mSaveEntries;
 	int mPendingKeySlot = 0;
+	int mPendingSaveSlot = 0;
 
 	Window* mWindow;
 	FileData* mGame;

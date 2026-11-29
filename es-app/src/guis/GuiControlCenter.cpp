@@ -2,22 +2,30 @@
 
 #include "InputConfig.h"
 #include "LocaleES.h"
+#include "Log.h"
 #include "ThemeData.h"
+#include "components/ImageComponent.h"
 #include "components/TextComponent.h"
+#include "guis/GuiMsgBox.h"
 #include "renderers/Renderer.h"
 #include "resources/Font.h"
+#include "utils/FileSystemUtil.h"
 
 #include <SDL3/SDL_keycode.h>
 
 #include <algorithm>
 #include <cmath>
 
-GuiControlCenter::GuiControlCenter(Window* window, const std::string& game, int volume, bool volumeAvailable,
-    const std::vector<ControlCenterSaveState>& saveStates, bool saveStatesAvailable,
+GuiControlCenter::GuiControlCenter(Window* window, const std::string& game, const std::string& artwork, int volume, bool volumeAvailable,
+    const std::vector<ControlCenterSaveState>& saveStates, bool saveStatesAvailable, bool saveStatesCreatable,
     const std::function<void(int)>& onVolume, const std::function<void()>& onQuit,
-    const std::function<void(int)>& onLoadState)
-    : GuiComponent(window), mSaveStates(saveStates), mOnVolume(onVolume), mOnQuit(onQuit), mOnLoadState(onLoadState),
-      mVolume(std::clamp(volume, 0, 100)), mVolumeAvailable(volumeAvailable), mSaveStatesAvailable(saveStatesAvailable)
+    const std::function<void(int)>& onLoadState, const std::function<void(int)>& onDeleteState,
+    const std::function<void()>& onCreateState)
+    : GuiComponent(window), mSaveStates(saveStates), mMainRows(), mArtwork(artwork),
+      mOnVolume(onVolume), mOnQuit(onQuit), mOnLoadState(onLoadState),
+      mOnDeleteState(onDeleteState), mOnCreateState(onCreateState),
+      mVolume(std::clamp(volume, 0, 100)), mVolumeAvailable(volumeAvailable),
+      mSaveStatesAvailable(saveStatesAvailable), mSaveStatesCreatable(saveStatesCreatable)
 {
 	if (mVolume > 0)
 		mRestoreVolume = mVolume;
@@ -48,6 +56,7 @@ GuiControlCenter::GuiControlCenter(Window* window, const std::string& game, int 
 	mHint = std::make_shared<TextComponent>(mWindow, "", theme->TextSmall.font, mDimColor, ALIGN_CENTER);
 	mHint->setUppercase(true);
 	mEmptyStates = std::make_shared<TextComponent>(mWindow, _("NO SAVE STATES"), theme->Text.font, mDimColor, ALIGN_CENTER);
+	mPreview = std::make_shared<ImageComponent>(mWindow);
 
 	addChild(mTitle.get());
 	addChild(mGame.get());
@@ -58,6 +67,8 @@ GuiControlCenter::GuiControlCenter(Window* window, const std::string& game, int 
 	addChild(mResume.get());
 	addChild(mHint.get());
 	addChild(mEmptyStates.get());
+	addChild(mPreview.get());
+	mPreview->setVisible(false);
 
 	for (int i = 0; i < VisibleSaveRows; ++i)
 	{
@@ -73,9 +84,41 @@ GuiControlCenter::GuiControlCenter(Window* window, const std::string& game, int 
 	refresh();
 }
 
+void GuiControlCenter::setSaveStates(const std::vector<ControlCenterSaveState>& saveStates, bool saveStatesAvailable)
+{
+	mSaveStates = saveStates;
+	mSaveStatesAvailable = saveStatesAvailable;
+
+	mMainRows.clear();
+	if (mVolumeAvailable)
+		mMainRows.push_back(Row::Volume);
+	if (mSaveStatesAvailable)
+		mMainRows.push_back(Row::SaveStates);
+	mMainRows.push_back(Row::Quit);
+	mMainRows.push_back(Row::Resume);
+
+	if (mPage == Page::SaveStates && !mSaveStatesAvailable)
+		mPage = Page::Main;
+
+	if (saveItemCount() == 0)
+	{
+		mSaveSelected = 0;
+		mSaveOffset = 0;
+	}
+	else
+	{
+		mSaveSelected = std::clamp(mSaveSelected, 0, saveItemCount() - 1);
+		mSaveOffset = std::min(mSaveOffset, mSaveSelected);
+	}
+
+	mMainSelected = std::clamp(mMainSelected, 0, mainRowCount() - 1);
+	relayout();
+	refresh();
+}
+
 int GuiControlCenter::visibleSaveRows() const
 {
-	return std::max(1, std::min(VisibleSaveRows, static_cast<int>(mSaveStates.size())));
+	return std::max(1, std::min(VisibleSaveRows, saveItemCount()));
 }
 
 void GuiControlCenter::onSizeChanged()
@@ -95,8 +138,13 @@ void GuiControlCenter::relayout()
 	mRowH = mQuit->getFont()->getHeight() * 2.4f;
 	const float hintH = mHint->getFont()->getHeight() * 2.0f;
 
-	const int rows = mPage == Page::Main ? mainRowCount() : visibleSaveRows();
-	mCardW = std::min(width * 0.78f, 960.0f);
+	const bool hasArtwork = !mArtwork.empty() && Utils::FileSystem::exists(mArtwork);
+	const bool savePage = mPage == Page::SaveStates;
+	const bool showPreview = savePage || hasArtwork;
+	const int rows = savePage ? std::max(3, visibleSaveRows()) : mainRowCount();
+	mCardW = (savePage || hasArtwork) ? std::min(width * 0.88f, 1120.0f) : std::min(width * 0.78f, 960.0f);
+	const float previewW = showPreview ? mCardW * (savePage ? 0.30f : 0.25f) : 0.0f;
+	const float textW = mCardW - 4 * mPad - previewW;
 	mCardH = mPad * 2 + titleH + gameH + mRowH * rows + hintH;
 	mCardX = (width - mCardW) / 2;
 	mCardY = (height - mCardH) / 2;
@@ -118,13 +166,15 @@ void GuiControlCenter::relayout()
 	mSaveStatesLabel->setVisible(main && mSaveStatesAvailable);
 	mQuit->setVisible(main);
 	mResume->setVisible(main);
-	mEmptyStates->setVisible(!main && mSaveStates.empty());
+	mEmptyStates->setVisible(!main && saveItemCount() == 0);
+	mPreview->setVisible(false);
 
 	for (auto& row : mSaveRows)
 		row->setVisible(false);
 
 	if (main)
 	{
+		const float rowW = std::min(textW, mCardW - 4 * mPad);
 		for (int i = 0; i < mainRowCount(); ++i)
 		{
 			const float rowY = mRowsY + i * mRowH;
@@ -132,28 +182,28 @@ void GuiControlCenter::relayout()
 			{
 			case Row::Volume:
 				mVolumeLabel->setPosition(mCardX + mPad * 2, rowY + mRowH * 0.2f);
-				mVolumeLabel->setSize(mCardW * 0.45f, mRowH * 0.6f);
-				mVolumeValue->setPosition(mCardX + mCardW * 0.5f, rowY + mRowH * 0.2f);
-				mVolumeValue->setSize(mCardW * 0.5f - mPad * 2, mRowH * 0.6f);
+				mVolumeLabel->setSize(rowW * 0.45f, mRowH * 0.6f);
+				mVolumeValue->setPosition(mCardX + mPad * 2 + rowW * 0.5f, rowY + mRowH * 0.2f);
+				mVolumeValue->setSize(rowW * 0.5f, mRowH * 0.6f);
 				break;
 			case Row::SaveStates:
 				mSaveStatesLabel->setPosition(mCardX + mPad * 2, rowY + mRowH * 0.2f);
-				mSaveStatesLabel->setSize(mCardW - 4 * mPad, mRowH * 0.6f);
+				mSaveStatesLabel->setSize(rowW, mRowH * 0.6f);
 				break;
 			case Row::Quit:
 				mQuit->setPosition(mCardX + mPad * 2, rowY + mRowH * 0.2f);
-				mQuit->setSize(mCardW - 4 * mPad, mRowH * 0.6f);
+				mQuit->setSize(rowW, mRowH * 0.6f);
 				break;
 			case Row::Resume:
 				mResume->setPosition(mCardX + mPad * 2, rowY + mRowH * 0.2f);
-				mResume->setSize(mCardW - 4 * mPad, mRowH * 0.6f);
+				mResume->setSize(rowW, mRowH * 0.6f);
 				break;
 			}
 		}
 	}
 	else
 	{
-		const int visible = std::min(VisibleSaveRows, static_cast<int>(mSaveStates.size()));
+		const int visible = std::min(VisibleSaveRows, saveItemCount());
 		for (int i = 0; i < VisibleSaveRows; ++i)
 		{
 			if (i >= visible)
@@ -161,12 +211,29 @@ void GuiControlCenter::relayout()
 
 			const float rowY = mRowsY + i * mRowH;
 			mSaveRows[i]->setPosition(mCardX + mPad * 2, rowY + mRowH * 0.2f);
-			mSaveRows[i]->setSize(mCardW - 4 * mPad, mRowH * 0.6f);
+			mSaveRows[i]->setSize(textW, mRowH * 0.6f);
 			mSaveRows[i]->setVisible(true);
 		}
 
 		mEmptyStates->setPosition(mCardX + mPad * 2, mRowsY + mRowH * 0.2f);
-		mEmptyStates->setSize(mCardW - 4 * mPad, mRowH * 0.6f);
+		mEmptyStates->setSize(textW, mRowH * 0.6f);
+
+		refreshSaveRows();
+	}
+
+	if (showPreview)
+	{
+		mPreviewX = mCardX + mCardW - mPad - previewW;
+		mPreviewY = mRowsY;
+		mPreviewW = previewW;
+		mPreviewH = mRowH * rows - mPad;
+		mPreview->setMaxSize(previewW, mPreviewH);
+		mPreview->setPosition(mPreviewX, mPreviewY);
+	}
+	else
+	{
+		mPreviewX = mPreviewY = mPreviewW = mPreviewH = 0;
+		mPreview->setVisible(false);
 	}
 }
 
@@ -176,19 +243,36 @@ void GuiControlCenter::render(const Transform4x4f& parentTrans)
 	Renderer::setMatrix(trans);
 
 	Renderer::drawRect(0, 0, Renderer::getScreenWidth(), Renderer::getScreenHeight(), 0x000000C4);
-	Renderer::drawRoundRect(mCardX, mCardY, mCardW, mCardH, 16.0f, 0x101014F2);
 
-	if (mPage == Page::Main && mainRowCount() > 0)
+	const unsigned int border = (mSelectorColor & 0xFFFFFF00u) | 0x70u;
+	Renderer::drawRoundRect(mCardX - 4, mCardY - 4, mCardW + 8, mCardH + 8, 20.0f, 0x00000070);
+	Renderer::drawRoundRect(mCardX, mCardY, mCardW, mCardH, 16.0f, border);
+	Renderer::drawRoundRect(mCardX + 2, mCardY + 2, mCardW - 4, mCardH - 4, 14.0f, 0x101014F2);
+
+	// separator under the title and above the footer
+	const float lineY = mRowsY - mPad * 0.45f;
+	Renderer::drawRect(mCardX + mPad, lineY, mCardW - 2 * mPad, 1, 0xFFFFFF20);
+	const float footerY = mCardY + mCardH - mPad - mHint->getSize().y() - mPad * 0.35f;
+	Renderer::drawRect(mCardX + mPad, footerY, mCardW - 2 * mPad, 1, 0xFFFFFF15);
+
+	if (mPreview->isVisible() && mPreviewW > 0)
 	{
-		const float rowY = mRowsY + mMainSelected * mRowH;
-		Renderer::drawRoundRect(mCardX + mPad * 0.4f, rowY + mRowH * 0.08f,
-		    mCardW - mPad * 0.8f, mRowH * 0.84f, 10.0f, mSelectorColor);
+		Renderer::drawRoundRect(mPreviewX - 3, mPreviewY - 3, mPreviewW + 6, mPreviewH + 6, 13.0f, 0x00000080);
+		Renderer::drawRoundRect(mPreviewX, mPreviewY, mPreviewW, mPreviewH, 10.0f, 0xFFFFFF10);
 	}
-	else if (mPage == Page::SaveStates && !mSaveStates.empty())
+
+	float selectedY = -1;
+	if (mPage == Page::Main && mainRowCount() > 0)
+		selectedY = mRowsY + mMainSelected * mRowH;
+	else if (mPage == Page::SaveStates && saveItemCount() > 0)
+		selectedY = mRowsY + (mSaveSelected - mSaveOffset) * mRowH;
+
+	if (selectedY >= 0)
 	{
-		const float rowY = mRowsY + (mSaveSelected - mSaveOffset) * mRowH;
-		Renderer::drawRoundRect(mCardX + mPad * 0.4f, rowY + mRowH * 0.08f,
+		Renderer::drawRoundRect(mCardX + mPad * 0.4f, selectedY + mRowH * 0.08f,
 		    mCardW - mPad * 0.8f, mRowH * 0.84f, 10.0f, mSelectorColor);
+		Renderer::drawRoundRect(mCardX + mPad * 0.4f, selectedY + mRowH * 0.2f,
+		    3.0f, mRowH * 0.6f, 1.5f, mSelectedColor);
 	}
 
 	GuiComponent::render(parentTrans);
@@ -203,7 +287,9 @@ void GuiControlCenter::refresh()
 	{
 		mMainSelected = std::clamp(mMainSelected, 0, mainRowCount() - 1);
 		mTitle->setText(_("CONTROL CENTER"));
-		mHint->setText(_("UP/DOWN NAVIGATE   LEFT/RIGHT VOLUME   A SELECT   B RESUME"));
+		mHint->setText(mVolumeAvailable
+		        ? _("UP/DOWN NAVIGATE   LEFT/RIGHT VOLUME   A SELECT   B RESUME")
+		        : _("UP/DOWN NAVIGATE   A SELECT   B RESUME"));
 		mSaveStatesLabel->setText(_("SAVE STATES") + " (" + std::to_string(mSaveStates.size()) + ")");
 
 		for (int i = 0; i < mainRowCount(); ++i)
@@ -226,27 +312,38 @@ void GuiControlCenter::refresh()
 				break;
 			}
 		}
+
+		if (!mArtwork.empty() && Utils::FileSystem::exists(mArtwork))
+		{
+			if (mPreview->getImagePath() != mArtwork)
+				mPreview->setImage(mArtwork);
+			mPreview->setVisible(true);
+		}
+		else
+			mPreview->setVisible(false);
 	}
 	else
 	{
 		mTitle->setText(_("SAVE STATES"));
-		mHint->setText(_("UP/DOWN SELECT   A LOAD STATE   B BACK"));
+		std::string hint = _("UP/DOWN SELECT   A LOAD/CREATE   Y DELETE   B BACK");
+		mHint->setText(hint);
 		refreshSaveRows();
 	}
 }
 
 void GuiControlCenter::refreshSaveRows()
 {
-	if (mSaveStates.empty())
+	if (saveItemCount() == 0)
 	{
 		mEmptyStates->setVisible(true);
+		mPreview->setVisible(false);
 		for (auto& row : mSaveRows)
 			row->setVisible(false);
 		return;
 	}
 
 	mEmptyStates->setVisible(false);
-	mSaveSelected = std::clamp(mSaveSelected, 0, static_cast<int>(mSaveStates.size()) - 1);
+	mSaveSelected = std::clamp(mSaveSelected, 0, saveItemCount() - 1);
 	if (mSaveSelected < mSaveOffset)
 		mSaveOffset = mSaveSelected;
 	if (mSaveSelected >= mSaveOffset + VisibleSaveRows)
@@ -255,17 +352,45 @@ void GuiControlCenter::refreshSaveRows()
 	for (int i = 0; i < VisibleSaveRows; ++i)
 	{
 		const int index = mSaveOffset + i;
-		if (index >= static_cast<int>(mSaveStates.size()))
+		if (index >= saveItemCount())
 		{
 			mSaveRows[i]->setVisible(false);
 			continue;
 		}
 
-		const ControlCenterSaveState& state = mSaveStates[index];
-		mSaveRows[i]->setText(state.label + "    " + state.date);
+		const int stateIndex = index - (mSaveStatesCreatable ? 1 : 0);
+		if (mSaveStatesCreatable && index == 0)
+			mSaveRows[i]->setText(_("CREATE NEW STATE"));
+		else if (stateIndex >= 0 && stateIndex < static_cast<int>(mSaveStates.size()))
+		{
+			const ControlCenterSaveState& state = mSaveStates[stateIndex];
+			mSaveRows[i]->setText(state.label + "    " + state.date);
+		}
 		mSaveRows[i]->setColor(index == mSaveSelected ? mSelectedColor : mTextColor);
 		mSaveRows[i]->setVisible(true);
 	}
+
+	const int selectedState = mSaveSelected - (mSaveStatesCreatable ? 1 : 0);
+	if (selectedState >= 0 && selectedState < static_cast<int>(mSaveStates.size()))
+	{
+		const ControlCenterSaveState& selected = mSaveStates[selectedState];
+		if (!selected.thumbnail.empty() && Utils::FileSystem::exists(selected.thumbnail))
+		{
+			if (mPreview->getImagePath() != selected.thumbnail)
+				mPreview->setImage(selected.thumbnail);
+			mPreview->setVisible(true);
+		}
+		else
+			mPreview->setVisible(false);
+	}
+	else if (!mArtwork.empty() && Utils::FileSystem::exists(mArtwork))
+	{
+		if (mPreview->getImagePath() != mArtwork)
+			mPreview->setImage(mArtwork);
+		mPreview->setVisible(true);
+	}
+	else
+		mPreview->setVisible(false);
 }
 
 bool GuiControlCenter::input(InputConfig* config, Input input)
@@ -290,6 +415,17 @@ bool GuiControlCenter::input(InputConfig* config, Input input)
 			moveSave(1);
 		else if (config->isMappedTo("a", input) || config->isMappedTo("start", input))
 			loadSelectedState();
+		else if (config->isMappedTo("y", input))
+		{
+			const int stateIndex = mSaveSelected - (mSaveStatesCreatable ? 1 : 0);
+			if (stateIndex >= 0 && stateIndex < static_cast<int>(mSaveStates.size()))
+			{
+				mWindow->pushGui(new GuiMsgBox(mWindow, _("DELETE THIS SAVE STATE?"), _("YES"), [this, stateIndex]
+				    {
+						if (mOnDeleteState)
+							mOnDeleteState(stateIndex); }, _("NO"), nullptr));
+			}
+		}
 		else if (config->isMappedTo("b", input) || config->isMappedTo("select", input))
 			backToMain();
 		else
@@ -393,21 +529,33 @@ void GuiControlCenter::backToMain()
 
 void GuiControlCenter::loadSelectedState()
 {
-	if (mSaveStates.empty() || mOnLoadState == nullptr)
+	if (mSaveStatesCreatable && mSaveSelected == 0)
+	{
+		if (mOnCreateState)
+			mOnCreateState();
+		close();
+		return;
+	}
+
+	const int stateIndex = mSaveSelected - (mSaveStatesCreatable ? 1 : 0);
+	if (stateIndex < 0 || stateIndex >= static_cast<int>(mSaveStates.size()) || mOnLoadState == nullptr)
 		return;
 
-	mOnLoadState(mSaveSelected);
+	mOnLoadState(stateIndex);
 	close();
 }
 
 std::vector<HelpPrompt> GuiControlCenter::getHelpPrompts()
 {
 	if (mPage == Page::SaveStates)
-		return {
-			HelpPrompt("up/down", _("SELECT")),
-			HelpPrompt("a", _("LOAD STATE")),
-			HelpPrompt("b", _("BACK"))
-		};
+	{
+		std::vector<HelpPrompt> prompts;
+		prompts.push_back(HelpPrompt("up/down", _("SELECT")));
+		prompts.push_back(HelpPrompt("a", _("LOAD STATE")));
+		prompts.push_back(HelpPrompt("y", _("DELETE")));
+		prompts.push_back(HelpPrompt("b", _("BACK")));
+		return prompts;
+	}
 
 	std::vector<HelpPrompt> prompts;
 	prompts.push_back(HelpPrompt("up/down", _("NAVIGATE")));
