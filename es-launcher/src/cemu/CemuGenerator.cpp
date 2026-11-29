@@ -135,6 +135,8 @@ namespace es::launcher::cemu
 		pugi::xml_node graphic = child(root, "Graphic");
 		setValue(graphic, "api", s.getString("cemu_gfxbackend", "1"));
 		setValue(graphic, "AsyncCompile", boolString(s.getBool("cemu_async", true)));
+		if (s.isSet("cemu_vk_barriers"))
+			setValue(graphic, "vkAccurateBarriers", boolString(s.getBool("cemu_vk_barriers", true)));
 		setValue(graphic, "GX2DrawdoneSync", boolString(s.getBool("cemu_gx2drawdone", false)));
 		setValue(graphic, "VSync", s.getString("cemu_vsync", "1"));
 		setValue(graphic, "UpscaleFilter", s.getString("cemu_upscale", "2"));

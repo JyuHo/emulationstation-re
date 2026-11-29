@@ -1,0 +1,11 @@
+# Options of the Cemu generator of es-launcher (es-launcher/src/cemu/CemuGenerator.cpp).
+# The other Cemu options come from Batocera's cemu.emulator.yml.
+custom_features:
+  cemu_vk_barriers:
+    before: cemu_gx2drawdone
+    group: ADVANCED OPTIONS
+    prompt: VULKAN ACCURATE BARRIERS
+    description: Use Vulkan's accurate barriers. Disable only if performance is a problem; this may introduce graphical glitches.
+    choices:
+      Enabled (Default): "true"
+      Disabled: "false"

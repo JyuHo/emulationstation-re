@@ -220,7 +220,7 @@ namespace es::launcher::fritchii
 
 			Device dev = device(ctx, *pad);
 			setQt(ini, "Controls", player + "type", "0");   // Pro Controller
-			setQt(ini, "Controls", player + "vibration_enabled", boolString(s.getBool("fritchii_rumble" + std::to_string(i + 1), true)));
+			setQt(ini, "Controls", player + "vibration_enabled", boolString(s.getBool("fritchii_rumble" + std::to_string(i + 1), s.getBool("fritchii_rumble", true))));
 			for (const auto& [button, input] : buttons)
 				setQt(ini, "Controls", player + button, "\"" + buttonBinding(dev, pad->find(input)) + "\"");
 

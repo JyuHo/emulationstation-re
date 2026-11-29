@@ -14,6 +14,7 @@
 #include <array>
 #include <cctype>
 #include <cstdlib>
+#include <exception>
 #include <fstream>
 
 namespace es::launcher::duckstation
@@ -260,6 +261,11 @@ namespace es::launcher::duckstation
 
 		ini.set("BIOS", "SearchDirectory", biosDir.string());
 		ini.set("BIOS", "PatchFastBoot", s.getString("duckstation_PatchFastBoot", "false"));
+		if (s.isSet("duckstation_cd_speed"))
+		{
+			ini.set("CDROM", "ReadSpeedup", s.getString("duckstation_cd_speed", "1"));
+			ini.set("CDROM", "SeekSpeedup", s.getString("duckstation_cd_speed", "1"));
+		}
 		auto universal = bios.find("Uni");
 		for (const auto& [region, key] : biosKeys)
 		{
@@ -273,6 +279,21 @@ namespace es::launcher::duckstation
 
 		// [CPU]
 		ini.set("CPU", "ExecutionMode", s.getString("duckstation_executionmode", "Recompiler"));
+		if (s.isSet("duckstation_overclock"))
+		{
+			int overclock = 100;
+			try
+			{
+				overclock = std::clamp(std::stoi(s.getString("duckstation_overclock")), 1, 1000);
+			}
+			catch (const std::exception&)
+			{
+				overclock = 100;
+			}
+			ini.set("CPU", "OverclockEnable", boolString(overclock != 100));
+			ini.set("CPU", "OverclockNumerator", std::to_string(overclock));
+			ini.set("CPU", "OverclockDenominator", "100");
+		}
 
 		// [GPU]
 		ini.set("GPU", "Renderer", s.getString("duckstation_gfxbackend", "OpenGL"));
