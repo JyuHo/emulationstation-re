@@ -4,6 +4,7 @@
 #include "LocaleES.h"
 #include "Log.h"
 #include "ThemeData.h"
+#include "Window.h"
 #include "components/ImageComponent.h"
 #include "components/TextComponent.h"
 #include "guis/GuiMsgBox.h"
