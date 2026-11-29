@@ -383,8 +383,8 @@ the sidebar closes.
 
 * **VOLUME**: left/right changes the system volume, **A** mutes and restores it.
 * **SAVE STATES**: lists the game's states with a game screenshot next to each one; **A** loads
-  the selected state, **B** goes back. **CREATE NEW STATE** makes a new state (melonDS), and
-  **Y** asks for confirmation before deleting the selected state.
+  the selected state, **B** goes back. **CREATE NEW STATE** makes a new state, and **Y** asks for
+  confirmation before deleting the selected state.
 * **SHORTCUTS**: lists the controller shortcuts the emulator generators set up (save state,
   load state, screenshot, fast forward, ...), with the same button images as the controller
   configuration screen.
@@ -393,11 +393,16 @@ the sidebar closes.
 
 The save-state page reads ES's save-state repository for the emulators that support it, and
 melonDS's own slots (`<rom>.ml1` to `.ml8`) for melonDS. Loading a melonDS state sends F1-F8 to
-the running game; for the other emulators, ES restarts the game on the selected state. A new
-melonDS state is saved with Shift+F1-F8 and gets a screenshot of the game as its thumbnail,
-captured before the shortcut is sent with grim, spectacle, ffmpeg, ImageMagick or scrot,
-whichever is available. Existing melonDS states without a screenshot show an empty thumbnail;
-ES states use their own screenshot.
+the running game; for the other emulators, ES restarts the game on the selected state.
+
+Creating a state works in two ways. melonDS is automatic: the panel sends Shift+F1-F8 and gets a
+screenshot of the game as its thumbnail, captured before the shortcut with grim, spectacle,
+ffmpeg, ImageMagick or scrot, whichever is available. **RetroArch/libretro, Dolphin, DuckStation,
+PCSX2 and PPSSPP** use their own save shortcut: **CREATE NEW STATE** shows a prompt, lets the game
+run, and waits for the player to press **Hotkey + Y**; the panel then refreshes the list. This is
+the same chord as the shortcuts page (Hotkey + X loads, Hotkey + up/down changes the slot).
+Existing melonDS states without a screenshot show an empty thumbnail; ES states use their own
+screenshot.
 
 The sidebar is drawn on ES's own transparent window above the game; it uses the system mixer
 (`wpctl`, `pactl` or `amixer`) when one is available, and ES's ALSA mixer otherwise.

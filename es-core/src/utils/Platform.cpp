@@ -148,6 +148,17 @@ namespace Utils
 				kill(pid, signal);
 		}
 
+		// The shell pipeline that wraps the game must keep running while the game is paused:
+		// stopping its head/read processes fills the pipe and blocks the emulator on stdout.
+		static bool isPipeOrShell(pid_t pid)
+		{
+			static const std::set<std::string> names = { "sh", "bash", "dash", "head", "read", "cat", "tee", "sleep" };
+			std::ifstream comm(std::string("/proc/") + std::to_string(pid) + "/comm");
+			std::string name;
+			comm >> name;
+			return names.count(name) != 0;
+		}
+
 		// Like system(), but the command runs in a process group of its own that is stopped when
 		// stopRequested() says so
 		static int runStoppable(const std::string& cmd, const std::string& match, const std::function<void()>& tick,
@@ -171,7 +182,13 @@ namespace Utils
 				{
 					std::vector<pid_t> tree = processTree(pid);
 					addProcesses(tree, matchingProcesses(match));
-					signalTree(tree, paused ? SIGSTOP : SIGCONT);
+
+					std::vector<pid_t> game;
+					for (pid_t process : tree)
+						if (!isPipeOrShell(process))
+							game.push_back(process);
+
+					signalTree(game, paused ? SIGSTOP : SIGCONT);
 				};
 			}
 

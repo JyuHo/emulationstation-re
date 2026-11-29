@@ -18,9 +18,9 @@ class GuiControlCenter : public GuiComponent
   public:
 	GuiControlCenter(Window* window, const std::string& game, int volume, bool volumeAvailable,
 	    const std::vector<ControlCenterSaveState>& saveStates, bool saveStatesAvailable, bool saveStatesCreatable,
-	    const std::function<void(int)>& onVolume, const std::function<void()>& onQuit,
+	    bool saveStatesViaHotkey, const std::function<void(int)>& onVolume, const std::function<void()>& onQuit,
 	    const std::function<void(int)>& onLoadState, const std::function<void(int)>& onDeleteState,
-	    const std::function<void()>& onCreateState);
+	    const std::function<void()>& onCreateState, const std::function<void(bool)>& onAwaitSave);
 	~GuiControlCenter() override = default;
 
 	bool input(InputConfig* config, Input input) override;
@@ -31,6 +31,14 @@ class GuiControlCenter : public GuiComponent
 
 	// After a state is deleted, the runtime rebuilds the list and hands it back here.
 	void setSaveStates(const std::vector<ControlCenterSaveState>& saveStates, bool saveStatesAvailable);
+
+	// The runtime waited for the emulator's own save hotkey; show the refreshed list.
+	void finishSaveState(const std::vector<ControlCenterSaveState>& saveStates, bool saveStatesAvailable);
+
+	bool isAwaitingSave() const
+	{
+		return mAwaitingSave;
+	}
 
 	void close()
 	{
@@ -70,9 +78,13 @@ class GuiControlCenter : public GuiComponent
 	{
 		return static_cast<int>(mMainRows.size());
 	}
+	bool canCreateState() const
+	{
+		return mSaveStatesCreatable || mSaveStatesViaHotkey;
+	}
 	int saveItemCount() const
 	{
-		return static_cast<int>(mSaveStates.size()) + (mSaveStatesCreatable ? 1 : 0);
+		return static_cast<int>(mSaveStates.size()) + (canCreateState() ? 1 : 0);
 	}
 	Row mainRowAt(int index) const
 	{
@@ -93,6 +105,7 @@ class GuiControlCenter : public GuiComponent
 	void openShortcutsPage();
 	void backToMain();
 	void loadSelectedState();
+	void cancelAwaitingSave();
 	void relayout();
 	void refresh();
 	void refreshSaveRows();
@@ -128,12 +141,15 @@ class GuiControlCenter : public GuiComponent
 	std::function<void(int)> mOnLoadState;
 	std::function<void(int)> mOnDeleteState;
 	std::function<void()> mOnCreateState;
+	std::function<void(bool)> mOnAwaitSave;
 
 	int mVolume;
 	int mRestoreVolume = 50;
 	bool mVolumeAvailable;
 	bool mSaveStatesAvailable;
 	bool mSaveStatesCreatable;
+	bool mSaveStatesViaHotkey;
+	bool mAwaitingSave = false;
 	bool mClosed = false;
 	bool mConfirmDelete = false;
 

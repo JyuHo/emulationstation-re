@@ -19,8 +19,10 @@ class GuiControlCenter;
 //
 // ES keeps its window and renderer alive during a game when HideWindow is off. This watches the
 // players' pads for hotkey + select, and raises that window over the game when they press it.
-// The menu has volume, the game's save states, quit and resume. Save states are the one
-// emulator-specific part: melonDS needs F1-F8, the other emulators restart on the selected state.
+// The menu has volume, the game's save states, shortcuts, quit and resume. Save states are the
+// one emulator-specific part: melonDS is automated with F1-F8; RetroArch/libretro, Dolphin,
+// DuckStation, PCSX2 and PPSSPP expose their own Hotkey + Y chord, so the panel waits for the
+// player to press it. The other emulators restart on the selected state.
 // It is read through SDL with the mapping the player made in ES, like HotkeyExitWatcher, so the
 // emulator does not have to release the pads.
 class ControlCenter
@@ -54,9 +56,11 @@ class ControlCenter
 		SDL_Joystick* joystick = nullptr;
 		es::launcher::InputBinding hotkey;
 		es::launcher::InputBinding action;
+		es::launcher::InputBinding saveState;
 	};
 
 	bool hotkeyPressed();
+	bool saveStatePressed();
 	void show();
 	void hide();
 	void buildSaveStates();
