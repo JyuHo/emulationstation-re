@@ -1,25 +1,24 @@
 # RomM integration
 
 RomM is a self-hosted ROM manager. This document describes how EmulationStation-RE
-connects to it as a client. The integration is opt-in and read-only for the first
-phase: ES-RE never modifies the RomM library.
+connects to it as a client. The integration is opt-in: ES-RE reads the RomM
+library and reports play sessions and saves to the server.
 
 ## Scope
 
-The first milestone is the MVP:
+The integration covers:
 
-- pair this device with a RomM 5.4+ server;
-- synchronize the RomM library into a local snapshot;
-- show RomM games that are not on the device yet, with their cover art;
-- download a game, then launch it through the normal ES-RE launcher.
+- pairing this device with a RomM 5.4+ server;
+- synchronizing the RomM library into a local snapshot;
+- showing RomM games that are not on the device yet, with their cover art;
+- downloading a game, then launching it through the normal ES-RE launcher;
+- caching media, and mirroring RomM favorites and collections;
+- reporting play sessions to RomM;
+- synchronizing battery saves and save states with conflict handling;
+- downloading RomM firmware into the ES-RE BIOS folder.
 
-Not in the MVP:
-
-- save files and save states (separate design, see below);
-- BIOS/firmware checks;
-- RomM collections and favorites;
-- play sessions;
-- the server install queue.
+The server install queue is not used: ES-RE downloads games itself and keeps
+them in its own ROM folders.
 
 ## Current state
 
@@ -49,7 +48,7 @@ remote games, within the cache size, and on demand for the selected game.
 
 ## Compatibility
 
-The MVP targets **RomM 5.4.x**:
+The integration targets **RomM 5.4.x**:
 
 - device pairing: `POST /api/auth/device/init` and `/api/auth/device/token`;
 - library: `/api/platforms`, `/api/roms`, `/api/collections`, `/api/firmware`;
@@ -59,18 +58,17 @@ The MVP targets **RomM 5.4.x**:
   `POST /api/sync/sessions/{id}/complete`;
 - firmware: `/api/firmware` and `/api/firmware/{id}/content/{file_name}`.
 
-RomM 5.4 also exposes the stable device-sync protocol (`/api/sync/negotiate`,
-`/api/saves`) for a later save-sync phase. It does **not** expose
-`/api/channels` or `/api/snapshots`; those belong to the 5.5 development
-branch. Save support must therefore be designed against the 5.4 protocol, not
-ported from the 5.5 snapshot code.
+RomM 5.4 exposes the stable device-sync protocol (`/api/sync/negotiate`,
+`/api/saves`) used by the save sync. It does **not** expose `/api/channels` or
+`/api/snapshots`; those belong to the 5.5 development branch. The save support
+is designed against the 5.4 protocol, not ported from the 5.5 snapshot code.
 
 ## Architecture
 
 ```text
 RomM server
     |
-    | HTTP API (read-only)
+    | HTTP API
     v
 RommClient / RommAuth          network, pairing, token
     |
@@ -140,7 +138,8 @@ The cache is disposable. Removing it only forces a full synchronization.
   a background save sync when the setting is enabled, and stores the firmware
   list.
 - `ViewController::launch` downloads missing BIOS files from RomM before ES
-  runs its own BIOS check when `batocera-systems` is available.
+  runs its own BIOS check, using `batocera-systems` when it is available and
+  the RomM firmware list of the game's system otherwise.
 
 ## Security
 
