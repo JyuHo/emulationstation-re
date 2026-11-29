@@ -940,7 +940,9 @@ namespace Renderer
 
 		if (enabled && (!stateCache.blendFactorsKnown || stateCache.blendSource != source || stateCache.blendDestination != destination))
 		{
-			GL3_CALL(glBlendFunc(source, destination));
+			// Separate alpha factors keep the framebuffer alpha correct for the transparent
+			// control center window; RGB blending is unchanged when the window is opaque.
+			GL3_CALL(glBlendFuncSeparate(source, destination, GL_ONE, GL_ONE_MINUS_SRC_ALPHA));
 			stateCache.blendFactorsKnown = true;
 			stateCache.blendSource = source;
 			stateCache.blendDestination = destination;
@@ -1195,6 +1197,7 @@ namespace Renderer
 		SDL_GL_SetAttribute(SDL_GL_RED_SIZE,           8);
 		SDL_GL_SetAttribute(SDL_GL_GREEN_SIZE,         8);
 		SDL_GL_SetAttribute(SDL_GL_BLUE_SIZE,          8);
+		SDL_GL_SetAttribute(SDL_GL_ALPHA_SIZE, 8);
 		// GL_DEPTH_TEST is never enabled, so no depth attachment is requested.
 		SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE,         0);
 		SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER,       1);
@@ -1931,6 +1934,7 @@ namespace Renderer
 
 		SDL_GL_SwapWindow(getSDLWindow());
 		// Clearing stencil with color lets tiled GPUs start the frame without loading it.
+		GL3_CALL(glClearColor(0.0f, 0.0f, 0.0f, Renderer::isTransparentWindow() ? 0.0f : 1.0f));
 		GL3_CALL(glClear(GL_COLOR_BUFFER_BIT | GL_STENCIL_BUFFER_BIT));
 	} // swapBuffers
 

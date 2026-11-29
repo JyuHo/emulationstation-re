@@ -855,7 +855,12 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 			LOG(LogWarning) << "ControlCenter: HideWindow is on, the window is gone while the game runs";
 		else
 		{
-			controlCenter = std::make_unique<ControlCenter>(window, gameToUpdate, launch->context().controllers);
+			controlCenter = std::make_unique<ControlCenter>(window, gameToUpdate, launch->context().controllers,
+			    [&process](bool paused)
+			    {
+				    if (process.pauseProcess)
+					    process.pauseProcess(paused);
+			    });
 			if (!controlCenter->isEnabled())
 				controlCenter.reset();
 		}

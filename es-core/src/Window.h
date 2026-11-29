@@ -51,6 +51,12 @@ public:
 	~Window();
 
 	void pushGui(GuiComponent* gui);
+	// The control center overlay draws only its own top GUI on a transparent window, so the
+	// game behind it is visible instead of the ES menu.
+	void setRenderOnlyTop(bool value)
+	{
+		mRenderOnlyTop = value;
+	}
 	void displayNotificationMessage(std::string message, int duration = -1);
 	// Same, in the top right corner instead of the top center
 	void displayCornerNotificationMessage(std::string message, int duration = -1);
@@ -181,6 +187,7 @@ private:
 	unsigned int mTimeSinceLastInput;
 
 	bool mRenderedHelpPrompts;
+	bool mRenderOnlyTop = false;
 
 	std::shared_ptr<TextComponent>	mCalibrationText;
 

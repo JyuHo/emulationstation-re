@@ -178,7 +178,7 @@ namespace
 	}
 
 	// SDL_HideWindow can leave an Xwayland window mapped for a moment under KWin; unmap it at
-	// the X11 level too so a screenshot shows the game and not the control center.
+	// the X11 level too so the game is not covered by a stale overlay frame.
 	void setX11Mapped(SDL_Window* window, bool mapped)
 	{
 		SDL_PropertiesID props = SDL_GetWindowProperties(window);
@@ -234,7 +234,7 @@ namespace
 	}
 
 	// Captures the screen while the game is in front, for the state thumbnail. The first tool
-	// that exists is used; the game is already focused and the card is hidden.
+	// that exists is used; the game is already focused and the panel is hidden.
 	bool captureScreen(const std::string& path)
 	{
 		const std::string quoted = Utils::String::shellQuote(path);
@@ -287,7 +287,7 @@ namespace
 	}
 
 	// A short-lived uinput keyboard for melonDS, whose save states can only be loaded with F1-F8
-	// (it has no command-line option for a state file). The card is hidden before it is used, so
+	// (it has no command-line option for a state file). The panel is hidden before it is used, so
 	// the keys reach the game.
 	class UinputKeyboard
 	{
@@ -379,8 +379,9 @@ namespace
 	};
 }   // namespace
 
-ControlCenter::ControlCenter(Window* window, FileData* game, const std::vector<Controller>& controllers)
-    : mWindow(window), mGame(game)
+ControlCenter::ControlCenter(Window* window, FileData* game, const std::vector<Controller>& controllers,
+    const std::function<void(bool)>& pauseGame)
+    : mWindow(window), mGame(game), mPauseGame(pauseGame)
 {
 	// The emulator has the focus, not ES: SDL still has to deliver the pad events.
 	SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
@@ -471,6 +472,8 @@ void ControlCenter::poll()
 	}
 	catch (const std::exception& e)
 	{
+		if (mPauseGame)
+			mPauseGame(false);
 		LOG(LogError) << "ControlCenter: " << e.what();
 	}
 }
@@ -518,9 +521,6 @@ void ControlCenter::buildSaveStates()
 			entry.display.slot = slot;
 			entry.display.label = _("SLOT") + " " + std::to_string(slot);
 			entry.display.date = Utils::FileSystem::getFileModificationDate(path).toLocalTimeString();
-			entry.display.thumbnail = source->getImagePath();
-			if (entry.display.thumbnail.empty())
-				entry.display.thumbnail = source->getThumbnailPath(false);
 			if (Utils::FileSystem::exists(path + ".png"))
 				entry.display.thumbnail = path + ".png";
 			entry.fileName = path;
@@ -547,8 +547,6 @@ void ControlCenter::buildSaveStates()
 		entry.display.label = state->slot == -1 ? _("AUTO SAVE") : _("SLOT") + " " + std::to_string(state->slot);
 		entry.display.date = state->creationDate.toLocalTimeString();
 		entry.display.thumbnail = state->getScreenShot();
-		if (entry.display.thumbnail.empty())
-			entry.display.thumbnail = source->getImagePath();
 		entry.fileName = state->fileName;
 		entry.state = state;
 		mSaveEntries.push_back(entry);
@@ -570,6 +568,7 @@ std::vector<ControlCenterSaveState> ControlCenter::displaySaveStates() const
 
 void ControlCenter::deleteSaveState(int index)
 {
+	LOG(LogInfo) << "ControlCenter: deleting save state " << index;
 	if (index < 0 || index >= static_cast<int>(mSaveEntries.size()) || mGame == nullptr)
 		return;
 
@@ -580,7 +579,9 @@ void ControlCenter::deleteSaveState(int index)
 	const SaveEntry entry = mSaveEntries[index];
 	if (entry.melonDS)
 	{
-		Utils::FileSystem::removeFile(entry.fileName);
+		const bool removed = Utils::FileSystem::removeFile(entry.fileName);
+		LOG(LogInfo) << "ControlCenter: removed " << entry.fileName << " (" << removed << ")";
+		// remove the sidecar thumbnails older versions created next to the state
 		Utils::FileSystem::removeFile(entry.fileName + ".png");
 	}
 	else if (entry.state != nullptr)
@@ -629,8 +630,8 @@ void ControlCenter::sendMelonDSSave(int slot)
 	if (slot < 1 || slot > 8)
 		return;
 
-	// give the window manager time to hide the card and focus the game again before the
-	// screenshot; 250 ms was not enough with KWin's compositor
+	// Give the window manager time to hide the panel and focus the game again. The screenshot
+	// must be taken before Shift+F1 so it shows the game at the state being saved.
 	SDL_Delay(1000);
 
 	const std::string state = melonDSStatePath(slot);
@@ -639,7 +640,11 @@ void ControlCenter::sendMelonDSSave(int slot)
 
 	UinputKeyboard keyboard;
 	if (!keyboard.open())
+	{
+		if (!state.empty())
+			Utils::FileSystem::removeFile(state + ".png");
 		return;
+	}
 
 	keyboard.pressWithShift(KEY_F1 + slot - 1);
 }
@@ -652,7 +657,7 @@ void ControlCenter::loadSaveState(int index)
 	const SaveEntry& entry = mSaveEntries[index];
 	if (entry.melonDS)
 	{
-		// the card hides first, then sendMelonDSState() sends F1-F8 to the focused game
+		// the panel hides first, then sendMelonDSState() sends F1-F8 to the focused game
 		mPendingKeySlot = entry.display.slot;
 	}
 	else if (entry.state != nullptr)
@@ -686,17 +691,19 @@ void ControlCenter::show()
 
 	mShowing = true;
 
-	// The game launch unloaded ES's fonts and textures. Reload them before building the card,
+	// The game launch unloaded ES's fonts and textures. Reload them before building the panel,
 	// without reinitialising the input manager the game still shares.
 	mWindow->init(false, false);
+	Renderer::setTransparentWindow(true);
+	mWindow->setRenderOnlyTop(true);
 
 	SDL_SetWindowOpacity(sdlWindow, 1.0f);
+	SDL_ShowWindow(sdlWindow);
 	SDL_RestoreWindow(sdlWindow);
 	setX11Mapped(sdlWindow, true);
-	SDL_ShowWindow(sdlWindow);
 
 	// A fullscreen game stays above a normal always-on-top window in KWin. Take the fullscreen
-	// layer while the card is open, then give the game its screen back.
+	// layer while the panel is open, then give the game its screen back.
 	mWasFullscreen = (SDL_GetWindowFlags(sdlWindow) & SDL_WINDOW_FULLSCREEN) != 0;
 	if (!mWasFullscreen)
 	{
@@ -705,10 +712,33 @@ void ControlCenter::show()
 		SDL_SetWindowFullscreen(sdlWindow, true);
 	}
 
+	// The compositor applies fullscreen asynchronously. Wait for it, then resize the renderer
+	// so the sidebar spans the whole screen and the GL viewport matches the window.
+	SDL_SyncWindow(sdlWindow);
+	int overlayW = 0;
+	int overlayH = 0;
+	if (SDL_GetWindowSize(sdlWindow, &overlayW, &overlayH) && overlayW > 0 && overlayH > 0 &&
+	    Renderer::onScreenSizeChanged(overlayW, overlayH))
+		LOG(LogInfo) << "ControlCenter: overlay renderer is " << overlayW << "x" << overlayH;
+
+	// A fullscreen change on a hidden window can leave it minimized in the compositor.
+	SDL_RestoreWindow(sdlWindow);
 	SDL_SetWindowAlwaysOnTop(sdlWindow, true);
 	SDL_RaiseWindow(sdlWindow);
 	SDL_SetWindowKeyboardGrab(sdlWindow, true);
 	SDL_SetWindowMouseGrab(sdlWindow, true);
+
+	// Wait for the compositor to activate the overlay before freezing the game. A stopped game
+	// can leave the focus chain without an active window, and KWin then restacks the game above
+	// the sidebar. Once ES has the focus, pausing the game keeps it from receiving menu inputs.
+	for (int i = 0; i < 25 && (SDL_GetWindowFlags(sdlWindow) & SDL_WINDOW_INPUT_FOCUS) == 0; ++i)
+	{
+		SDL_PumpEvents();
+		SDL_Delay(20);
+	}
+
+	if (mPauseGame)
+		mPauseGame(true);
 
 	// Prefer the system mixer of the desktop (PipeWire/PulseAudio) over ES's ALSA mixer: the
 	// game owns the audio device, and the ES mixer is closed while it runs.
@@ -725,7 +755,6 @@ void ControlCenter::show()
 
 	bool saveStatesAvailable = false;
 	bool saveStatesCreatable = false;
-	std::string artwork;
 	if (mGame != nullptr)
 	{
 		FileData* source = mGame->getSourceFileData();
@@ -733,9 +762,6 @@ void ControlCenter::show()
 		{
 			saveStatesAvailable = source->getEmulator() == "melonds" || SaveStateRepository::isEnabled(source);
 			saveStatesCreatable = source->getEmulator() == "melonds";
-			artwork = source->getImagePath();
-			if (artwork.empty())
-				artwork = source->getThumbnailPath(false);
 		}
 	}
 
@@ -744,7 +770,7 @@ void ControlCenter::show()
 
 	GuiControlCenter* gui = nullptr;
 	gui = new GuiControlCenter(
-	    mWindow, mGame != nullptr ? mGame->getName() : "", artwork, volume, volumeAvailable,
+	    mWindow, mGame != nullptr ? mGame->getName() : "", volume, volumeAvailable,
 	    displaySaveStates(), saveStatesAvailable, saveStatesCreatable,
 	    [backend, volumeControl, volumeAvailable](int value)
 	    {
@@ -766,7 +792,7 @@ void ControlCenter::show()
 	    [this]
 	    { createSaveState(); });
 
-	// The chord that opened the card may still be in the event queue; the select release would
+	// The chord that opened the panel may still be in the event queue; the select release would
 	// otherwise reach the new GUI and close it at once.
 	SDL_Event pending;
 	while (SDL_PollEvent(&pending))
@@ -842,19 +868,25 @@ void ControlCenter::hide()
 			SDL_SetWindowFullscreen(sdlWindow, false);
 			SDL_SetWindowSize(sdlWindow, mSavedW, mSavedH);
 			SDL_SetWindowPosition(sdlWindow, mSavedX, mSavedY);
+			SDL_SyncWindow(sdlWindow);
+			Renderer::onScreenSizeChanged(mSavedW, mSavedH);
 		}
 
-		// the game is underneath: hiding the card gives it the screen back. Opacity is also set
-		// to 0 because KWin sometimes keeps a hidden Xwayland window composited for a moment,
-		// and the thumbnail must capture the game, not the card.
+		// the game is underneath: hiding the panel gives it the screen back. Opacity is also set
+		// to 0 because KWin sometimes keeps a hidden Xwayland window composited for a moment.
 		SDL_SetWindowOpacity(sdlWindow, 0.0f);
-		SDL_MinimizeWindow(sdlWindow);
 		SDL_HideWindow(sdlWindow);
 		setX11Mapped(sdlWindow, false);
+
+		Renderer::setTransparentWindow(false);
+		mWindow->setRenderOnlyTop(false);
 
 		// free the fonts and textures again while the game runs
 		mWindow->deinit(false);
 	}
+
+	if (mPauseGame)
+		mPauseGame(false);
 
 	mShowing = false;
 }
