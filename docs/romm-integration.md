@@ -155,8 +155,7 @@ The cache is disposable. Removing it only forces a full synchronization.
 
 ## Phases
 
-1. **Foundation (this branch)**: settings, credentials, client, pairing,
-   QR code, menu entry.
+1. **Foundation**: settings, credentials, client, pairing, QR code, menu entry.
 2. **Library**: platform mapping, pagination, snapshots, remote games,
    covers, "Downloaded" filter.
 3. **Downloads**: single-file and multi-file games, progress, cancel,
@@ -170,11 +169,11 @@ The cache is disposable. Removing it only forces a full synchronization.
 
 ## Testing
 
-- Unit tests for URL normalization, platform mapping, snapshot round-trips and
-  filename sanitization.
+- Unit tests for URL normalization, platform mapping, snapshot round-trips,
+  filename sanitization, and BIOS report/firmware matching.
 - Integration against a local RomM 5.4.1 container with a small library.
 - Manual matrix: HTTP and HTTPS/self-signed, large library, multi-disc games,
-  offline server, revoked token.
+  offline server, revoked token, firmware download and the launch BIOS check.
 
 ## Save layout
 
