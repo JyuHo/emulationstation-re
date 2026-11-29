@@ -1,0 +1,24 @@
+# Options of the DuckStation generator of es-launcher (es-launcher/src/duckstation/DuckStationGenerator.cpp).
+# The other DuckStation options come from Batocera's duckstation.emulator.yml.
+custom_features:
+  duckstation_overclock:
+    before: duckstation_hrr
+    submenu: EMULATION
+    prompt: CPU OVERCLOCK
+    description: Increase the emulated PlayStation CPU speed. Helps some games' slowdown, but may break others.
+    choices:
+      100% (Default): "100"
+      125%: "125"
+      150%: "150"
+      200%: "200"
+      300%: "300"
+  duckstation_cd_speed:
+    before: duckstation_hrr
+    submenu: EMULATION
+    prompt: CD SPEED
+    description: Speed up CD reading and seeking. Higher values reduce loading times but may affect timing-sensitive games.
+    choices:
+      1x (Default): "1"
+      2x: "2"
+      4x: "4"
+      8x: "8"

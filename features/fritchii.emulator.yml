@@ -71,3 +71,10 @@ custom_features:
     choices:
       Docked: "1"
       Handheld: "0"
+  fritchii_rumble:
+    group: CONTROLS
+    prompt: CONTROLLER RUMBLE
+    description: Enable controller vibration.
+    choices:
+      Enabled (Default): "true"
+      Disabled: "false"

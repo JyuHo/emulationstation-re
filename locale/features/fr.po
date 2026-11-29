@@ -642,9 +642,6 @@ msgstr "720p"
 msgid "72MB"
 msgstr "72 Mo"
 
-msgid "75% (Default)"
-msgstr "75% (par défaut)"
-
 msgid "768MB"
 msgstr "768 Mo"
 
@@ -5468,3 +5465,84 @@ msgstr "Complex 4627 v1.03"
 
 msgid "Cerbios"
 msgstr "Cerbios"
+
+msgid "CONTROLLER RUMBLE"
+msgstr "VIBRATION MANETTE"
+
+msgid "Enable controller vibration."
+msgstr "Activer la vibration de la manette."
+
+msgid "VULKAN ACCURATE BARRIERS"
+msgstr "BARRIÈRES VULKAN PRÉCIS"
+
+msgid "Use Vulkan's accurate barriers. Disable only if performance is a problem; this may introduce graphical glitches."
+msgstr "Utiliser les barrières précises de Vulkan. À désactiver uniquement en cas de problème de performance ; cela peut provoquer des artefacts graphiques."
+
+msgid "CPU OVERCLOCK"
+msgstr "OVERCLOCK DU CPU"
+
+msgid "Increase the emulated PlayStation CPU speed. Helps some games' slowdown, but may break others."
+msgstr "Augmenter la vitesse du CPU PlayStation émulé. Aide certains jeux ralentis, mais peut en casser d'autres."
+
+msgid "CD SPEED"
+msgstr "VITESSE DU CD"
+
+msgid "Speed up CD reading and seeking. Higher values reduce loading times but may affect timing-sensitive games."
+msgstr "Accélérer la lecture et la recherche du CD. Des valeurs élevées réduisent les temps de chargement mais peuvent affecter les jeux sensibles au timing."
+
+msgid "125%"
+msgstr "125%"
+
+msgid "150%"
+msgstr "150%"
+
+msgid "200%"
+msgstr "200%"
+
+msgid "300%"
+msgstr "300%"
+
+msgid "2x"
+msgstr "2x"
+
+msgid "4x"
+msgstr "4x"
+
+msgid "8x"
+msgstr "8x"
+
+msgid "SUBTITLES"
+msgstr "SOUS-TITRES"
+
+msgid "Enable subtitles in games that have voiced dialogue."
+msgstr "Activer les sous-titres dans les jeux avec des dialogues parlés."
+
+msgid "SFX VOLUME"
+msgstr "VOLUME DES EFFETS"
+
+msgid "SPEECH VOLUME"
+msgstr "VOLUME DES VOIX"
+
+msgid "Set the music volume (ScummVM's 0-255 scale)."
+msgstr "Régler le volume de la musique (échelle 0-255 de ScummVM)."
+
+msgid "Set the sound effects volume (ScummVM's 0-255 scale)."
+msgstr "Régler le volume des effets sonores (échelle 0-255 de ScummVM)."
+
+msgid "Set the speech volume (ScummVM's 0-255 scale)."
+msgstr "Régler le volume des voix (échelle 0-255 de ScummVM)."
+
+msgid "Mute"
+msgstr "Muet"
+
+msgid "25%"
+msgstr "25%"
+
+msgid "50%"
+msgstr "50%"
+
+msgid "75% (Default)"
+msgstr "75% (par défaut)"
+
+msgid "100%"
+msgstr "100%"

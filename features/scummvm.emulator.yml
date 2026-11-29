@@ -1,0 +1,40 @@
+# Options of the ScummVM generator of es-launcher (es-launcher/src/scummvm/ScummVMGenerator.cpp).
+# The other ScummVM options come from Batocera's scummvm.emulator.yml.
+custom_features:
+  scumm_subtitles:
+    before: scumm_language
+    prompt: SUBTITLES
+    description: Enable subtitles in games that have voiced dialogue.
+    choices:
+      Disabled (Default): "false"
+      Enabled: "true"
+  scumm_music_volume:
+    before: scumm_language
+    prompt: MUSIC VOLUME
+    description: Set the music volume (ScummVM's 0-255 scale).
+    choices:
+      Mute: "0"
+      25%: "64"
+      50%: "128"
+      75% (Default): "192"
+      100%: "255"
+  scumm_sfx_volume:
+    before: scumm_language
+    prompt: SFX VOLUME
+    description: Set the sound effects volume (ScummVM's 0-255 scale).
+    choices:
+      Mute: "0"
+      25%: "64"
+      50%: "128"
+      75% (Default): "192"
+      100%: "255"
+  scumm_speech_volume:
+    before: scumm_language
+    prompt: SPEECH VOLUME
+    description: Set the speech volume (ScummVM's 0-255 scale).
+    choices:
+      Mute: "0"
+      25%: "64"
+      50%: "128"
+      75% (Default): "192"
+      100%: "255"

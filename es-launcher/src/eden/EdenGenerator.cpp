@@ -219,7 +219,7 @@ namespace es::launcher::eden
 
 			Device dev = device(ctx, *pad);
 			setQt(ini, "Controls", player + "type", "0");   // Pro Controller
-			setQt(ini, "Controls", player + "vibration_enabled", boolString(s.getBool("eden_rumble" + std::to_string(i + 1), true)));
+			setQt(ini, "Controls", player + "vibration_enabled", boolString(s.getBool("eden_rumble" + std::to_string(i + 1), s.getBool("eden_rumble", true))));
 			for (const auto& [button, input] : buttons)
 				setQt(ini, "Controls", player + button, "\"" + buttonBinding(dev, pad->find(input)) + "\"");
 

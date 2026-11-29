@@ -231,7 +231,13 @@ static void testDuckStation()
 	writeFile(tmp.path / "bin" / "duckstation-qt", "#!/bin/sh\n", true);
 
 	LaunchContext ctx = makeContext(tmp.path, "duckstation", "psx", "/roms/psx/Crash Bandicoot (USA).chd");
-	ctx.settings = Settings({}, { { "duckstation_gfxbackend", "Vulkan" }, { "duckstation_antialiasing", "4-ssaa" } }, {});
+	ctx.settings = Settings({}, {
+	                                { "duckstation_gfxbackend", "Vulkan" },
+	                                { "duckstation_antialiasing", "4-ssaa" },
+	                                { "duckstation_overclock", "200" },
+	                                { "duckstation_cd_speed", "4" },
+	                            },
+	    {});
 
 	// no BIOS: the player is told
 	CHECK(throwsLaunchError(ctx, ErrorCode::Generic));
@@ -260,6 +266,11 @@ static void testDuckStation()
 	CHECK(ini.get("GPU", "Renderer") == "Vulkan");
 	CHECK(ini.get("GPU", "Multisamples") == "4");
 	CHECK(ini.get("GPU", "PerSampleShading") == "true");
+	CHECK(ini.get("CPU", "OverclockEnable") == "true");
+	CHECK(ini.get("CPU", "OverclockNumerator") == "200");
+	CHECK(ini.get("CPU", "OverclockDenominator") == "100");
+	CHECK(ini.get("CDROM", "ReadSpeedup") == "4");
+	CHECK(ini.get("CDROM", "SeekSpeedup") == "4");
 	CHECK(ini.get("MemoryCards", "Directory") == (tmp.path / "saves" / "psx").string());
 	CHECK(ini.get("Pad1", "Type") == "DigitalController");
 	CHECK(ini.get("Pad1", "Cross") == "SDL-0/A");
@@ -611,6 +622,7 @@ static void testCemu()
 
 	LaunchContext ctx = makeContext(tmp.path, "cemu", "wiiu", tmp.path / "roms" / "Zelda");
 	ctx.controllers = { makePad(1, 1), makePad(2, 0) };
+	ctx.settings = Settings({}, { { "cemu_vk_barriers", "false" } }, {});
 
 	fs::path config = tmp.path / "emulators" / "cemu" / "Cemu";
 	writeFile(config / "settings.xml", "<?xml version=\"1.0\"?>\n<content><GamePaths><Entry>/elsewhere</Entry></GamePaths><Graphic><api>0</api><Shaders>x</Shaders></Graphic></content>\n");
@@ -626,6 +638,7 @@ static void testCemu()
 	pugi::xml_node content = settings.child("content");
 	CHECK(std::string(content.child("mlc_path").text().get()) == (tmp.path / "saves" / "wiiu" / "mlc01").string());
 	CHECK(std::string(content.child("Graphic").child("api").text().get()) == "1");
+	CHECK(std::string(content.child("Graphic").child("vkAccurateBarriers").text().get()) == "false");
 	CHECK(std::string(content.child("Graphic").child("Shaders").text().get()) == "x");   // kept
 	CHECK(std::distance(content.child("GamePaths").children("Entry").begin(), content.child("GamePaths").children("Entry").end()) == 2);
 
@@ -823,6 +836,13 @@ static void testEden()
 	CHECK(ini.get("Controls", "player_0_lstick") == "\"" + pad1 + ",axis_x:0,axis_y:1,offset_x:0.000000,offset_y:0.000000,invert_x:+,invert_y:+,deadzone:0.150000,range:1.000000\"");
 	CHECK(ini.get("Controls", "player_1_button_b") == "\"" + pad2 + ",button:1\"");
 	CHECK(ini.get("Controls", "player_2_connected") == "false");
+	CHECK(ini.get("Controls", "player_0_vibration_enabled") == "true");
+
+	ctx.settings = Settings({}, { { "eden_rumble", "false" } }, {});
+	Launch(ctx).prepare();
+	ini = IniFile::load(tmp.path / "emulators" / "eden" / "eden" / "qt-config.ini");
+	CHECK(ini.get("Controls", "player_0_vibration_enabled") == "false");
+	CHECK(ini.get("Controls", "player_1_vibration_enabled") == "false");
 
 	// hotkey on select: the shortcuts use Minus, Home stays unbound
 	ctx.controllers[0].inputs["hotkey"] = ctx.controllers[0].inputs["select"];
@@ -874,6 +894,13 @@ static void testFritchii()
 	CHECK(ini.get("Controls", "player_0_lstick") == "\"" + pad1 + ",axis_x:0,axis_y:1,offset_x:0.000000,offset_y:0.000000,invert_x:+,invert_y:+,deadzone:0.150000,range:1.000000\"");
 	CHECK(ini.get("Controls", "player_1_button_b") == "\"" + pad2 + ",button:1\"");
 	CHECK(ini.get("Controls", "player_2_connected") == "false");
+	CHECK(ini.get("Controls", "player_0_vibration_enabled") == "true");
+
+	ctx.settings = Settings({}, { { "fritchii_rumble", "false" } }, {});
+	Launch(ctx).prepare();
+	ini = IniFile::load(tmp.path / "emulators" / "fritchii" / "fritchii" / "qt-config.ini");
+	CHECK(ini.get("Controls", "player_0_vibration_enabled") == "false");
+	CHECK(ini.get("Controls", "player_1_vibration_enabled") == "false");
 
 	// hotkey on select: the shortcuts use Minus, Home stays unbound
 	ctx.controllers[0].inputs["hotkey"] = ctx.controllers[0].inputs["select"];
@@ -1109,12 +1136,23 @@ static void testScummVM()
 
 	LaunchContext ctx = makeContext(tmp.path, "scummvm", "scummvm", rom);
 	ctx.controllers = { makePad(1, 2) };
-	ctx.settings = Settings({}, { { "scumm_stretch", "pixel-perfect" } }, {});
+	ctx.settings = Settings({}, {
+	                                { "scumm_stretch", "pixel-perfect" },
+	                                { "scumm_subtitles", "true" },
+	                                { "scumm_music_volume", "64" },
+	                                { "scumm_sfx_volume", "128" },
+	                                { "scumm_speech_volume", "255" },
+	                            },
+	    {});
 	Command cmd = Launch(ctx).prepare();
 	auto has = [&cmd](const std::string& arg) { return std::ranges::find(cmd.argv, arg) != cmd.argv.end(); };
 	CHECK(cmd.argv.back() == "monkey");
 	CHECK(has("--joystick=2"));
 	CHECK(has("--stretch-mode=pixel-perfect"));
+	CHECK(has("--subtitles"));
+	CHECK(has("--music-volume=64"));
+	CHECK(has("--sfx-volume=128"));
+	CHECK(has("--speech-volume=255"));
 	CHECK(has("--path=" + rom.parent_path().string()));
 	CHECK(has("--savepath=" + (tmp.path / "saves" / "scummvm").string()));
 	CHECK(IniFile::load(tmp.path / "emulators" / "scummvm" / "scummvm.ini").get("scummvm", "gui_browser_native") == "false");

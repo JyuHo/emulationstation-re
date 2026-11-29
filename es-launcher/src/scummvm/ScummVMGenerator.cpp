@@ -93,6 +93,14 @@ namespace es::launcher::scummvm
 		args.push_back("--renderer=" + s.getString("scumm_renderer", "opengl"));
 		if (auto language = s.getString("scumm_language"); !language.empty())
 			args.insert(args.end(), { "-q", language });
+		if (s.getBool("scumm_subtitles", false))
+			args.push_back("--subtitles");
+		if (s.isSet("scumm_music_volume"))
+			args.push_back("--music-volume=" + s.getString("scumm_music_volume"));
+		if (s.isSet("scumm_sfx_volume"))
+			args.push_back("--sfx-volume=" + s.getString("scumm_sfx_volume"));
+		if (s.isSet("scumm_speech_volume"))
+			args.push_back("--speech-volume=" + s.getString("scumm_speech_volume"));
 
 		args.insert(args.end(), {
 			"--logfile=" + (homeDir(ctx) / "scummvm.log").string(),
