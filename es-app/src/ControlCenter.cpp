@@ -10,6 +10,7 @@
 #include "Settings.h"
 #include "SystemData.h"
 #include "VolumeControl.h"
+#include "Window.h"
 #include "guis/GuiControlCenter.h"
 #include "renderers/Renderer.h"
 #include "utils/FileSystemUtil.h"
