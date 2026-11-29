@@ -4,6 +4,7 @@
 #include <ctime>
 #include "utils/FileSystemUtil.h"
 #include "romm/RommConfig.h"
+#include "romm/RommUrl.h"
 
 #include "HttpReq.h"
 #include "Log.h"

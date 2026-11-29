@@ -1,4 +1,5 @@
 #include "romm/RommAuth.h"
+#include "romm/RommUrl.h"
 #include "romm/RommClient.h"
 
 #include "EmulationStation.h"

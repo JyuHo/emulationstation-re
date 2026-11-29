@@ -82,8 +82,6 @@ namespace Romm
 		bool isUsable() const { return enabled && !baseUrl().empty() && isPaired(); }
 	};
 
-	std::string normalizeUrl(const std::string& url);
-
 	void saveHiddenSystems(const std::set<std::string>& systems);
 	void saveSelectedCollections(const std::set<std::string>& keys);
 

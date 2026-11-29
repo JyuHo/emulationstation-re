@@ -2,6 +2,7 @@
 // rewrites some of its blocks with mixed tabs and spaces.
 // clang-format off
 #include "romm/RommConfig.h"
+#include "romm/RommUrl.h"
 
 #include "SystemConf.h"
 #include "Paths.h"
@@ -33,21 +34,6 @@ namespace Romm
 			return obj[key].GetString();
 
 		return "";
-	}
-
-	std::string normalizeUrl(const std::string& url)
-	{
-		std::string ret = Utils::String::trim(url);
-		if (ret.empty())
-			return ret;
-
-		if (ret.find("://") == std::string::npos)
-			ret = "http://" + ret;
-
-		while (!ret.empty() && ret.back() == '/')
-			ret.pop_back();
-
-		return ret;
 	}
 
 	void saveHiddenSystems(const std::set<std::string>& systems)

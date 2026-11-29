@@ -1,4 +1,5 @@
 #include "guis/GuiRommSettings.h"
+#include "romm/RommUrl.h"
 
 #include "guis/GuiLoading.h"
 #include "guis/GuiMenu.h"
