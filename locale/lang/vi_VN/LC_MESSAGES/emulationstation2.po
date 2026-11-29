@@ -4066,8 +4066,6 @@ msgstr[0] "%d giây trước"
 #~ msgid "SCRAPER SETTINGS"
 #~ msgstr "CÀI ĐẶT LẤY DỮ LIỆU"
 
-#~ msgid "ACCOUNT"
-#~ msgstr "TÀI KHOẢN"
 
 #~ msgid "THE USER INTERFACE MODE IS NOW UNLOCKED"
 #~ msgstr "ĐÃ MỞ KHÓA GIAO DIỆN NGƯỜI DÙNG"
@@ -4116,3 +4114,393 @@ msgstr "KHỞI ĐỘNG LẠI EMULATIONSTATION"
 
 msgid "REALLY RESTART EMULATIONSTATION?"
 msgstr "THỰC SỰ KHỞI ĐỘNG LẠI EMULATIONSTATION?"
+
+msgid "A FILE WITH THIS NAME ALREADY EXISTS"
+msgstr "TỆP VỚI TÊN NÀY ĐÃ TỒN TẠI"
+
+msgid "A FOLDER WITH THIS NAME ALREADY EXISTS"
+msgstr "THƯ MỤC VỚI TÊN NÀY ĐÃ TỒN TẠI"
+
+msgid "ACCOUNT"
+msgstr "TÀI KHOẢN"
+
+msgid "ALLOW SELF-SIGNED CERTIFICATE"
+msgstr "CHO PHÉP CHỨNG CHỈ TỰ KÝ"
+
+msgid "APPLY LIBRARY CHANGES"
+msgstr "ÁP DỤNG THAY ĐỔI THƯ VIỆN"
+
+msgid "AUTHORIZATION REJECTED, PAIR THIS DEVICE AGAIN"
+msgstr "UỶ QUYỀN BỊ TỪ CHỐI, HÃY GHÉP NỐI LẠI THIẾT BỊ NÀY"
+
+msgid "AUTOMATIC"
+msgstr "TỰ ĐỘNG"
+
+msgid "Automatic: the cover, else the large cover, a screenshot, the title screen..."
+msgstr "Tự động: ảnh bìa, nếu không có thì dùng ảnh bìa lớn, ảnh chụp màn hình, màn hình tiêu đề..."
+
+msgid "BIOS"
+msgstr "BIOS"
+
+msgid "BIOS FILES DOWNLOADED FROM ROMM"
+msgstr "CÁC TỆP BIOS ĐÃ TẢI XUỐNG TỪ RomM"
+
+msgid "BIOS FROM ROMM"
+msgstr "BIOS TỪ RomM"
+
+msgid "CHECKING BIOS FILES..."
+msgstr "ĐANG KIỂM TRA CÁC TỆP BIOS..."
+
+msgid "CLOUD"
+msgstr "ĐÁM MÂY"
+
+msgid "CONFLICTS"
+msgstr "XUNG ĐỘT"
+
+msgid "CONTACTING THE SERVER..."
+msgstr "ĐANG LIÊN HỆ MÁY CHỦ..."
+
+msgid "DEVICE PAIRING IS AVAILABLE"
+msgstr "CÓ THỂ GHÉP NỐI THIẾT BỊ"
+
+msgid "DOWNLOAD ALL ROMM FIRMWARE"
+msgstr "TẢI XUỐNG TOÀN BỘ PHẦN MỀM ĐIỀU KHIỂN RomM"
+
+msgid "DOWNLOAD ALONG WITH ROM"
+msgstr "TẢI XUỐNG CÙNG VỚI ROM"
+
+msgid "DOWNLOAD CANCELLED"
+msgstr "ĐÃ HUỶ TẢI XUỐNG"
+
+msgid "DOWNLOAD FAILED"
+msgstr "TẢI XUỐNG THẤT BẠI"
+
+msgid "DOWNLOAD MISSING BIOS"
+msgstr "TẢI XUỐNG BIOS CÒN THIẾU"
+
+msgid "DOWNLOAD THEM TO THE BIOS FOLDER?"
+msgstr "TẢI CHÚNG VÀO THƯ MỤC BIOS?"
+
+msgid "DOWNLOADING FIRMWARE..."
+msgstr "ĐANG TẢI XUỐNG PHẦN MỀM ĐIỀU KHIỂN..."
+
+msgid "DOWNLOADING FROM ROMM"
+msgstr "ĐANG TẢI XUỐNG TỪ RomM"
+
+msgid "DOWNLOADING MEDIA"
+msgstr "ĐANG TẢI XUỐNG MEDIA"
+
+msgid "ENABLE ROMM INTEGRATION"
+msgstr "BẬT TÍCH HỢP RomM"
+
+msgid "ENABLE THE SAVE SYNC FIRST."
+msgstr "HÃY BẬT ĐỒNG BỘ BẢN LƯU TRƯỚC."
+
+msgid "ENTER A PAIRING CODE"
+msgstr "NHẬP MÃ GHÉP NỐI"
+
+msgid "ENTER THE SERVER ADDRESS FIRST."
+msgstr "HÃY NHẬP ĐỊA CHỈ MÁY CHỦ TRƯỚC."
+
+msgid "FAILED DOWNLOADS"
+msgstr "TẢI XUỐNG THẤT BẠI"
+
+msgid "FIRMWARE AVAILABLE"
+msgstr "CÓ PHẦN MỀM ĐIỀU KHIỂN"
+
+msgid "FIRMWARE FILES"
+msgstr "TỆP PHẦN MỀM ĐIỀU KHIỂN"
+
+msgid "FIRMWARE FROM ROMM"
+msgstr "PHẦN MỀM ĐIỀU KHIỂN TỪ RomM"
+
+msgid "GAMES"
+msgstr "TRÒ CHƠI"
+
+msgid "Games in your RomM favorites are EmulationStation favorites."
+msgstr "Các trò chơi trong mục ưa thích RomM của bạn sẽ trở thành mục ưa thích EmulationStation."
+
+msgid "IMAGE SHOWN"
+msgstr "HÌNH ẢNH HIỂN THỊ"
+
+msgid "INSTALLATION FAILED"
+msgstr "CÀI ĐẶT THẤT BẠI"
+
+msgid "INTEGRATION"
+msgstr "TÍCH HỢP"
+
+msgid "INVALID SERVER RESPONSE"
+msgstr "PHẢN HỒI MÁY CHỦ KHÔNG HỢP LỆ"
+
+msgid "KEEP THIS DEVICE"
+msgstr "GIỮ THIẾT BỊ NÀY"
+
+msgid "LIBRARY"
+msgstr "THƯ VIỆN"
+
+msgid "MEDIA"
+msgstr "MEDIA"
+
+msgid "MEDIA CACHE SIZE"
+msgstr "KÍCH THƯỚC BỘ NHỚ ĐỆM MEDIA"
+
+msgid "MISSING BIOS FILES NOT ON ROMM"
+msgstr "CÁC TỆP BIOS CÒN THIẾU KHÔNG CÓ TRÊN RomM"
+
+msgid "NO EMULATIONSTATION SYSTEM CONFIGURED"
+msgstr "CHƯA CẤU HÌNH HỆ THỐNG EMULATIONSTATION"
+
+msgid "NO LOCAL SAVE TO UPLOAD"
+msgstr "KHÔNG CÓ BẢN LƯU CỤC BỘ ĐỂ TẢI LÊN"
+
+msgid "NO MATCHING EMULATIONSTATION SYSTEM"
+msgstr "KHÔNG CÓ HỆ THỐNG EMULATIONSTATION TƯƠNG ỨNG"
+
+msgid "NO ROMM COLLECTIONS YET. SYNCHRONIZE FIRST."
+msgstr "CHƯA CÓ BỘ SƯU TẬP RomM. HÃY ĐỒNG BỘ TRƯỚC."
+
+msgid "NO ROMM FIRMWARE AVAILABLE. SYNCHRONIZE FIRST."
+msgstr "KHÔNG CÓ PHẦN MỀM ĐIỀU KHIỂN RomM. HÃY ĐỒNG BỘ TRƯỚC."
+
+msgid "NO ROMM GAMES YET. SYNCHRONIZE FIRST."
+msgstr "CHƯA CÓ TRÒ CHƠI RomM. HÃY ĐỒNG BỘ TRƯỚC."
+
+msgid "NO ROMM SAVES TO SYNC"
+msgstr "KHÔNG CÓ BẢN LƯU RomM ĐỂ ĐỒNG BỘ"
+
+msgid "NO SAVE LOCATION FOR THIS GAME"
+msgstr "KHÔNG CÓ VỊ TRÍ LƯU CHO TRÒ CHƠI NÀY"
+
+msgid "NOT CONFIGURED"
+msgstr "CHƯA CẤU HÌNH"
+
+msgid "NOT PAIRED"
+msgstr "CHƯA GHÉP NỐI"
+
+msgid "NOT SYNCHRONIZED"
+msgstr "CHƯA ĐỒNG BỘ"
+
+msgid "Only for HTTPS servers using a certificate you created yourself."
+msgstr "Chỉ dành cho máy chủ HTTPS sử dụng chứng chỉ do bạn tự tạo."
+
+msgid "PAIR THIS DEVICE"
+msgstr "GHÉP NỐI THIẾT BỊ NÀY"
+
+msgid "PAIR WITH ROMM"
+msgstr "GHÉP NỐI VỚI RomM"
+
+msgid "PAIRED"
+msgstr "ĐÃ GHÉP NỐI"
+
+msgid "PAIRED AS"
+msgstr "ĐÃ GHÉP NỐI DƯỚI TÊN"
+
+msgid "PAIRED WITH ROMM"
+msgstr "ĐÃ GHÉP NỐI VỚI RomM"
+
+msgid "PAIRING FAILED"
+msgstr "GHÉP NỐI THẤT BẠI"
+
+msgid "PAIRING..."
+msgstr "ĐANG GHÉP NỐI..."
+
+msgid "PLAY WITH THE LOCAL SAVE"
+msgstr "CHƠI VỚI BẢN LƯU CỤC BỘ"
+
+msgid "Pair this device again to allow it."
+msgstr "Hãy ghép nối lại thiết bị này để cho phép."
+
+msgid "ROMM"
+msgstr "RomM"
+
+msgid "ROMM COLLECTIONS"
+msgstr "BỘ SƯU TẬP RomM"
+
+msgid "ROMM COLLECTIONS UPDATED"
+msgstr "ĐÃ CẬP NHẬT BỘ SƯU TẬP RomM"
+
+msgid "ROMM IS NOT CONFIGURED"
+msgstr "RomM CHƯA ĐƯỢC CẤU HÌNH"
+
+msgid "ROMM LIBRARY UPDATED"
+msgstr "ĐÃ CẬP NHẬT THƯ VIỆN RomM"
+
+msgid "ROMM MEDIA DOWNLOADED"
+msgstr "ĐÃ TẢI XUỐNG MEDIA RomM"
+
+msgid "ROMM PAIRING CODE"
+msgstr "MÃ GHÉP NỐI RomM"
+
+msgid "ROMM SERVER CHANGED; THIS DEVICE IS NOW UNPAIRED"
+msgstr "MÁY CHỦ RomM ĐÃ THAY ĐỔI; THIẾT BỊ NÀY HIỆN CHƯA GHÉP NỐI"
+
+msgid "ROMM SERVER REACHABLE"
+msgstr "CÓ THỂ TRUY CẬP MÁY CHỦ RomM"
+
+msgid "ROMM SYNCHRONIZATION ALREADY RUNNING"
+msgstr "ĐỒNG BỘ RomM ĐANG CHẠY"
+
+msgid "ROMM SYNCHRONIZATION STARTED"
+msgstr "ĐÃ BẮT ĐẦU ĐỒNG BỘ RomM"
+
+msgid "ROMM SYSTEMS"
+msgstr "HỆ THỐNG RomM"
+
+msgid "Refused by RomM: pair this device again."
+msgstr "RomM từ chối: hãy ghép nối lại thiết bị này."
+
+msgid "SAVE CONFLICT"
+msgstr "XUNG ĐỘT BẢN LƯU"
+
+msgid "SAVE CONFLICTS"
+msgstr "XUNG ĐỘT BẢN LƯU"
+
+msgid "SAVE SLOTS"
+msgstr "VỊ TRÍ LƯU"
+
+msgid "SAVE SYNC FAILED"
+msgstr "ĐỒNG BỘ BẢN LƯU THẤT BẠI"
+
+msgid "SAVE SYNC STATUS"
+msgstr "TRẠNG THÁI ĐỒNG BỘ BẢN LƯU"
+
+msgid "SAVE SYNCHRONIZATION STARTED"
+msgstr "ĐÃ BẮT ĐẦU ĐỒNG BỘ BẢN LƯU"
+
+msgid "SAVES SYNCED"
+msgstr "BẢN LƯU ĐÃ ĐỒNG BỘ"
+
+msgid "SAVES UP TO DATE"
+msgstr "BẢN LƯU ĐÃ CẬP NHẬT"
+
+msgid "SCAN THE CODE WITH YOUR PHONE, OR OPEN"
+msgstr "QUÉT MÃ BẰNG ĐIỆN THOẠI CỦA BẠN, HOẶC MỞ"
+
+msgid "SERVER ADDRESS"
+msgstr "ĐỊA CHỈ MÁY CHỦ"
+
+msgid "SERVER UNREACHABLE"
+msgstr "KHÔNG THỂ TRUY CẬP MÁY CHỦ"
+
+msgid "SMART COLLECTION"
+msgstr "BỘ SƯU TẬP THÔNG MINH"
+
+msgid "STATUS"
+msgstr "TRẠNG THÁI"
+
+msgid "SYNC FAILED"
+msgstr "ĐỒNG BỘ THẤT BẠI"
+
+msgid "SYNC FAVORITES"
+msgstr "ĐỒNG BỘ MỤC ƯA THÍCH"
+
+msgid "SYNC FROM LIBRARY"
+msgstr "ĐỒNG BỘ TỪ THƯ VIỆN"
+
+msgid "SYNC PLAY TIME"
+msgstr "ĐỒNG BỘ THỜI GIAN CHƠI"
+
+msgid "SYNC SAVES"
+msgstr "ĐỒNG BỘ BẢN LƯU"
+
+msgid "SYNC SAVES NOW"
+msgstr "ĐỒNG BỘ BẢN LƯU NGAY"
+
+msgid "SYNC STATUS"
+msgstr "TRẠNG THÁI ĐỒNG BỘ"
+
+msgid "SYNCHRONIZATION CANCELLED"
+msgstr "ĐÃ HUỶ ĐỒNG BỘ"
+
+msgid "SYNCHRONIZE NOW"
+msgstr "ĐỒNG BỘ NGAY"
+
+msgid "SYNCHRONIZING SAVES..."
+msgstr "ĐANG ĐỒNG BỘ BẢN LƯU..."
+
+msgid "SYNCHRONIZING..."
+msgstr "ĐANG ĐỒNG BỘ..."
+
+msgid "Save files and save states follow you between devices."
+msgstr "Các bản lưu và điểm lưu đi theo bạn giữa các thiết bị."
+
+msgid "Send the play time of RomM games to RomM."
+msgstr "Gửi thời gian chơi của các trò chơi RomM đến RomM."
+
+msgid "Show RomM in the main menu and use the server as a game source."
+msgstr "Hiển thị RomM trong menu chính và dùng máy chủ làm nguồn trò chơi."
+
+msgid "TEST CONNECTION"
+msgstr "KIỂM TRA KẾT NỐI"
+
+msgid "THE PAIRING CODE EXPIRED"
+msgstr "MÃ GHÉP NỐI ĐÃ HẾT HẠN"
+
+msgid "THE PAIRING REQUEST WAS DENIED"
+msgstr "YÊU CẦU GHÉP NỐI ĐÃ BỊ TỪ CHỐI"
+
+msgid "THE SAVES COULD NOT BE SYNCHRONIZED."
+msgstr "KHÔNG THỂ ĐỒNG BỘ CÁC BẢN LƯU."
+
+msgid "THIS DEVICE"
+msgstr "THIẾT BỊ NÀY"
+
+msgid "THIS DEVICE IS NOT PAIRED WITH ROMM"
+msgstr "THIẾT BỊ NÀY CHƯA GHÉP NỐI VỚI RomM"
+
+msgid "THIS GAME IS NOT AVAILABLE ON ROMM"
+msgstr "TRÒ CHƠI NÀY KHÔNG CÓ SẴN TRÊN RomM"
+
+msgid "THIS GAME IS NOT IN ROMM"
+msgstr "TRÒ CHƠI NÀY KHÔNG CÓ TRONG RomM"
+
+msgid "THIS GAME WAS SAVED ON ANOTHER DEVICE."
+msgstr "TRÒ CHƠI NÀY ĐÃ ĐƯỢC LƯU TRÊN THIẾT BỊ KHÁC."
+
+msgid "UNABLE TO BACK UP THE SAVE"
+msgstr "KHÔNG THỂ SAO LƯU TỆP LƯU"
+
+msgid "UNABLE TO CREATE FOLDER"
+msgstr "KHÔNG THỂ TẠO THƯ MỤC"
+
+msgid "UNABLE TO REACH THE ROMM SERVER"
+msgstr "KHÔNG THỂ TRUY CẬP MÁY CHỦ RomM"
+
+msgid "UNABLE TO READ THE SAVE"
+msgstr "KHÔNG THỂ ĐỌC BẢN LƯU"
+
+msgid "UNABLE TO WRITE THE LIBRARY SNAPSHOT"
+msgstr "KHÔNG THỂ GHI BẢN CHỤP NHANH THƯ VIỆN"
+
+msgid "UNABLE TO WRITE THE SAVE"
+msgstr "KHÔNG THỂ GHI BẢN LƯU"
+
+msgid "UNABLE TO WRITE THE SAVE STATE"
+msgstr "KHÔNG THỂ GHI ĐIỂM LƯU"
+
+msgid "UNKNOWN"
+msgstr "KHÔNG RÕ"
+
+msgid "UNKNOWN SAVE SLOT"
+msgstr "VỊ TRÍ LƯU KHÔNG RÕ"
+
+msgid "UNPAIR THIS DEVICE"
+msgstr "BỎ GHÉP NỐI THIẾT BỊ NÀY"
+
+msgid "UNPAIR THIS DEVICE FROM ROMM?"
+msgstr "BỎ GHÉP NỐI THIẾT BỊ NÀY KHỎI RomM?"
+
+msgid "UPDATING SAVES..."
+msgstr "ĐANG CẬP NHẬT BẢN LƯU..."
+
+msgid "USE A PAIRING CODE CREATED IN THE ROMM WEB INTERFACE"
+msgstr "SỬ DỤNG MÃ GHÉP NỐI ĐƯỢC TẠO TRONG GIAO DIỆN WEB RomM"
+
+msgid "USE CLOUD SAVE"
+msgstr "DÙNG BẢN LƯU ĐÁM MÂY"
+
+msgid "USED"
+msgstr "ĐÃ DÙNG"
+
+msgid "WAITING FOR APPROVAL..."
+msgstr "ĐANG CHỜ PHÊ DUYỆT..."

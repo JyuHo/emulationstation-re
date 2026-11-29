@@ -4029,8 +4029,6 @@ msgstr[3] ""
 #~ msgid "BY HARDWARE TYPE"
 #~ msgstr "לפי סוג חומרה"
 
-#~ msgid "ACCOUNT"
-#~ msgstr "חשבון"
 
 #~ msgid "FORGET A BLUETOOTH DEVICE"
 #~ msgstr "שכח התקן בלו-טות'"
@@ -4555,3 +4553,393 @@ msgstr "הפעל מחדש את EmulationStation"
 
 msgid "REALLY RESTART EMULATIONSTATION?"
 msgstr "להפעיל מחדש את EmulationStation?"
+
+msgid "A FILE WITH THIS NAME ALREADY EXISTS"
+msgstr "קובץ בשם זה כבר קיים"
+
+msgid "A FOLDER WITH THIS NAME ALREADY EXISTS"
+msgstr "תיקייה בשם זה כבר קיימת"
+
+msgid "ACCOUNT"
+msgstr "חשבון"
+
+msgid "ALLOW SELF-SIGNED CERTIFICATE"
+msgstr "אפשר תעודה בחתימה עצמית"
+
+msgid "APPLY LIBRARY CHANGES"
+msgstr "החל שינויי ספרייה"
+
+msgid "AUTHORIZATION REJECTED, PAIR THIS DEVICE AGAIN"
+msgstr "ההרשאה נדחתה, חבר את ההתקן הזה שוב"
+
+msgid "AUTOMATIC"
+msgstr "אוטומטי"
+
+msgid "Automatic: the cover, else the large cover, a screenshot, the title screen..."
+msgstr "אוטומטי: העטיפה, אחרת העטיפה הגדולה, צילום מסך, מסך הפתיחה..."
+
+msgid "BIOS"
+msgstr "BIOS"
+
+msgid "BIOS FILES DOWNLOADED FROM ROMM"
+msgstr "קובצי BIOS שהורדו מ-RomM"
+
+msgid "BIOS FROM ROMM"
+msgstr "BIOS מ-RomM"
+
+msgid "CHECKING BIOS FILES..."
+msgstr "בודק קובצי BIOS..."
+
+msgid "CLOUD"
+msgstr "ענן"
+
+msgid "CONFLICTS"
+msgstr "התנגשויות"
+
+msgid "CONTACTING THE SERVER..."
+msgstr "מתחבר לשרת..."
+
+msgid "DEVICE PAIRING IS AVAILABLE"
+msgstr "חיבור התקן זמין"
+
+msgid "DOWNLOAD ALL ROMM FIRMWARE"
+msgstr "הורד את כל הקושחה של RomM"
+
+msgid "DOWNLOAD ALONG WITH ROM"
+msgstr "הורדה יחד עם ROM"
+
+msgid "DOWNLOAD CANCELLED"
+msgstr "ההורדה בוטלה"
+
+msgid "DOWNLOAD FAILED"
+msgstr "ההורדה נכשלה"
+
+msgid "DOWNLOAD MISSING BIOS"
+msgstr "הורד קובצי BIOS חסרים"
+
+msgid "DOWNLOAD THEM TO THE BIOS FOLDER?"
+msgstr "להוריד אותם לתיקיית BIOS?"
+
+msgid "DOWNLOADING FIRMWARE..."
+msgstr "מוריד קושחה..."
+
+msgid "DOWNLOADING FROM ROMM"
+msgstr "מוריד מ-RomM"
+
+msgid "DOWNLOADING MEDIA"
+msgstr "מוריד מדיה"
+
+msgid "ENABLE ROMM INTEGRATION"
+msgstr "הפעל שילוב RomM"
+
+msgid "ENABLE THE SAVE SYNC FIRST."
+msgstr "הפעל תחילה את סנכרון השמירות."
+
+msgid "ENTER A PAIRING CODE"
+msgstr "הזן קוד חיבור"
+
+msgid "ENTER THE SERVER ADDRESS FIRST."
+msgstr "הזן תחילה את כתובת השרת."
+
+msgid "FAILED DOWNLOADS"
+msgstr "הורדות שנכשלו"
+
+msgid "FIRMWARE AVAILABLE"
+msgstr "קושחה זמינה"
+
+msgid "FIRMWARE FILES"
+msgstr "קובצי קושחה"
+
+msgid "FIRMWARE FROM ROMM"
+msgstr "קושחה מ-RomM"
+
+msgid "GAMES"
+msgstr "משחקים"
+
+msgid "Games in your RomM favorites are EmulationStation favorites."
+msgstr "משחקים שנמצאים במועדפים שלך ב-RomM הופכים למועדפים ב-EmulationStation."
+
+msgid "IMAGE SHOWN"
+msgstr "התמונה המוצגת"
+
+msgid "INSTALLATION FAILED"
+msgstr "ההתקנה נכשלה"
+
+msgid "INTEGRATION"
+msgstr "שילוב"
+
+msgid "INVALID SERVER RESPONSE"
+msgstr "תגובת שרת לא תקינה"
+
+msgid "KEEP THIS DEVICE"
+msgstr "השאר את ההתקן הזה"
+
+msgid "LIBRARY"
+msgstr "ספרייה"
+
+msgid "MEDIA"
+msgstr "מדיה"
+
+msgid "MEDIA CACHE SIZE"
+msgstr "גודל מטמון המדיה"
+
+msgid "MISSING BIOS FILES NOT ON ROMM"
+msgstr "קובצי BIOS חסרים שאינם ב-RomM"
+
+msgid "NO EMULATIONSTATION SYSTEM CONFIGURED"
+msgstr "לא הוגדרה מערכת EmulationStation"
+
+msgid "NO LOCAL SAVE TO UPLOAD"
+msgstr "אין שמירה מקומית להעלאה"
+
+msgid "NO MATCHING EMULATIONSTATION SYSTEM"
+msgstr "אין מערכת EmulationStation תואמת"
+
+msgid "NO ROMM COLLECTIONS YET. SYNCHRONIZE FIRST."
+msgstr "אין עדיין אוספי RomM. סנכרן תחילה."
+
+msgid "NO ROMM FIRMWARE AVAILABLE. SYNCHRONIZE FIRST."
+msgstr "אין קושחת RomM זמינה. סנכרן תחילה."
+
+msgid "NO ROMM GAMES YET. SYNCHRONIZE FIRST."
+msgstr "אין עדיין משחקי RomM. סנכרן תחילה."
+
+msgid "NO ROMM SAVES TO SYNC"
+msgstr "אין שמירות RomM לסנכרון"
+
+msgid "NO SAVE LOCATION FOR THIS GAME"
+msgstr "אין מיקום שמירה למשחק הזה"
+
+msgid "NOT CONFIGURED"
+msgstr "לא מוגדר"
+
+msgid "NOT PAIRED"
+msgstr "לא מחובר"
+
+msgid "NOT SYNCHRONIZED"
+msgstr "לא מסונכרן"
+
+msgid "Only for HTTPS servers using a certificate you created yourself."
+msgstr "רק לשרתי HTTPS שמשתמשים בתעודה שיצרת בעצמך."
+
+msgid "PAIR THIS DEVICE"
+msgstr "חבר את ההתקן הזה"
+
+msgid "PAIR WITH ROMM"
+msgstr "חיבור ל-RomM"
+
+msgid "PAIRED"
+msgstr "מחובר"
+
+msgid "PAIRED AS"
+msgstr "מחובר בתור"
+
+msgid "PAIRED WITH ROMM"
+msgstr "החיבור ל-RomM בוצע"
+
+msgid "PAIRING FAILED"
+msgstr "החיבור נכשל"
+
+msgid "PAIRING..."
+msgstr "מתחבר..."
+
+msgid "PLAY WITH THE LOCAL SAVE"
+msgstr "שחק עם השמירה המקומית"
+
+msgid "Pair this device again to allow it."
+msgstr "חבר את ההתקן הזה שוב כדי לאפשר זאת."
+
+msgid "ROMM"
+msgstr "RomM"
+
+msgid "ROMM COLLECTIONS"
+msgstr "אוספי RomM"
+
+msgid "ROMM COLLECTIONS UPDATED"
+msgstr "אוספי RomM עודכנו"
+
+msgid "ROMM IS NOT CONFIGURED"
+msgstr "RomM אינו מוגדר"
+
+msgid "ROMM LIBRARY UPDATED"
+msgstr "ספריית RomM עודכנה"
+
+msgid "ROMM MEDIA DOWNLOADED"
+msgstr "המדיה של RomM הורדה"
+
+msgid "ROMM PAIRING CODE"
+msgstr "קוד החיבור של RomM"
+
+msgid "ROMM SERVER CHANGED; THIS DEVICE IS NOW UNPAIRED"
+msgstr "שרת RomM שונה; ההתקן הזה אינו מחובר כעת"
+
+msgid "ROMM SERVER REACHABLE"
+msgstr "ניתן להגיע לשרת RomM"
+
+msgid "ROMM SYNCHRONIZATION ALREADY RUNNING"
+msgstr "סנכרון RomM כבר פועל"
+
+msgid "ROMM SYNCHRONIZATION STARTED"
+msgstr "סנכרון RomM החל"
+
+msgid "ROMM SYSTEMS"
+msgstr "מערכות RomM"
+
+msgid "Refused by RomM: pair this device again."
+msgstr "RomM סירב: חבר את ההתקן הזה שוב."
+
+msgid "SAVE CONFLICT"
+msgstr "התנגשות שמירה"
+
+msgid "SAVE CONFLICTS"
+msgstr "התנגשויות שמירה"
+
+msgid "SAVE SLOTS"
+msgstr "חריצי שמירה"
+
+msgid "SAVE SYNC FAILED"
+msgstr "סנכרון השמירות נכשל"
+
+msgid "SAVE SYNC STATUS"
+msgstr "מצב סנכרון השמירות"
+
+msgid "SAVE SYNCHRONIZATION STARTED"
+msgstr "סנכרון השמירות החל"
+
+msgid "SAVES SYNCED"
+msgstr "השמירות סונכרנו"
+
+msgid "SAVES UP TO DATE"
+msgstr "השמירות מעודכנות"
+
+msgid "SCAN THE CODE WITH YOUR PHONE, OR OPEN"
+msgstr "סרוק את הקוד בטלפון, או פתח"
+
+msgid "SERVER ADDRESS"
+msgstr "כתובת השרת"
+
+msgid "SERVER UNREACHABLE"
+msgstr "לא ניתן להגיע לשרת"
+
+msgid "SMART COLLECTION"
+msgstr "אוסף חכם"
+
+msgid "STATUS"
+msgstr "מצב"
+
+msgid "SYNC FAILED"
+msgstr "הסנכרון נכשל"
+
+msgid "SYNC FAVORITES"
+msgstr "סנכרן מועדפים"
+
+msgid "SYNC FROM LIBRARY"
+msgstr "סנכרן מהספרייה"
+
+msgid "SYNC PLAY TIME"
+msgstr "סנכרן זמן משחק"
+
+msgid "SYNC SAVES"
+msgstr "סנכרן שמירות"
+
+msgid "SYNC SAVES NOW"
+msgstr "סנכרן שמירות עכשיו"
+
+msgid "SYNC STATUS"
+msgstr "מצב סנכרון"
+
+msgid "SYNCHRONIZATION CANCELLED"
+msgstr "הסנכרון בוטל"
+
+msgid "SYNCHRONIZE NOW"
+msgstr "סנכרן עכשיו"
+
+msgid "SYNCHRONIZING SAVES..."
+msgstr "מסנכרן שמירות..."
+
+msgid "SYNCHRONIZING..."
+msgstr "מסנכרן..."
+
+msgid "Save files and save states follow you between devices."
+msgstr "קובצי שמירה ומצבי שמירה עוברים איתך בין התקנים."
+
+msgid "Send the play time of RomM games to RomM."
+msgstr "שלח את זמן המשחק של משחקי RomM אל RomM."
+
+msgid "Show RomM in the main menu and use the server as a game source."
+msgstr "הצג את RomM בתפריט הראשי והשתמש בשרת כמקור למשחקים."
+
+msgid "TEST CONNECTION"
+msgstr "בדוק חיבור"
+
+msgid "THE PAIRING CODE EXPIRED"
+msgstr "פג תוקף קוד החיבור"
+
+msgid "THE PAIRING REQUEST WAS DENIED"
+msgstr "בקשת החיבור נדחתה"
+
+msgid "THE SAVES COULD NOT BE SYNCHRONIZED."
+msgstr "לא ניתן היה לסנכרן את השמירות."
+
+msgid "THIS DEVICE"
+msgstr "ההתקן הזה"
+
+msgid "THIS DEVICE IS NOT PAIRED WITH ROMM"
+msgstr "ההתקן הזה אינו מחובר ל-RomM"
+
+msgid "THIS GAME IS NOT AVAILABLE ON ROMM"
+msgstr "המשחק הזה אינו זמין ב-RomM"
+
+msgid "THIS GAME IS NOT IN ROMM"
+msgstr "המשחק הזה אינו ב-RomM"
+
+msgid "THIS GAME WAS SAVED ON ANOTHER DEVICE."
+msgstr "המשחק הזה נשמר בהתקן אחר."
+
+msgid "UNABLE TO BACK UP THE SAVE"
+msgstr "לא ניתן לגבות את השמירה"
+
+msgid "UNABLE TO CREATE FOLDER"
+msgstr "לא ניתן ליצור תיקייה"
+
+msgid "UNABLE TO REACH THE ROMM SERVER"
+msgstr "לא ניתן להגיע לשרת RomM"
+
+msgid "UNABLE TO READ THE SAVE"
+msgstr "לא ניתן לקרוא את השמירה"
+
+msgid "UNABLE TO WRITE THE LIBRARY SNAPSHOT"
+msgstr "לא ניתן לכתוב את תמונת המצב של הספרייה"
+
+msgid "UNABLE TO WRITE THE SAVE"
+msgstr "לא ניתן לכתוב את השמירה"
+
+msgid "UNABLE TO WRITE THE SAVE STATE"
+msgstr "לא ניתן לכתוב את מצב השמירה"
+
+msgid "UNKNOWN"
+msgstr "לא ידוע"
+
+msgid "UNKNOWN SAVE SLOT"
+msgstr "חריץ שמירה לא ידוע"
+
+msgid "UNPAIR THIS DEVICE"
+msgstr "נתק את ההתקן הזה"
+
+msgid "UNPAIR THIS DEVICE FROM ROMM?"
+msgstr "לנתק את ההתקן הזה מ-RomM?"
+
+msgid "UPDATING SAVES..."
+msgstr "מעדכן שמירות..."
+
+msgid "USE A PAIRING CODE CREATED IN THE ROMM WEB INTERFACE"
+msgstr "השתמש בקוד חיבור שנוצר בממשק האינטרנט של RomM"
+
+msgid "USE CLOUD SAVE"
+msgstr "השתמש בשמירה בענן"
+
+msgid "USED"
+msgstr "בשימוש"
+
+msgid "WAITING FOR APPROVAL..."
+msgstr "ממתין לאישור..."

@@ -4098,8 +4098,6 @@ msgstr[2] "Pred %d sekundami"
 #~ msgid "SCRAPER SETTINGS"
 #~ msgstr "Nastavenia vyhľadávača"
 
-#~ msgid "ACCOUNT"
-#~ msgstr "Účet"
 
 #~ msgid "THE USER INTERFACE MODE IS NOW UNLOCKED"
 #~ msgstr "Režim používateľského rozhrania je teraz odomknutý"
@@ -4196,3 +4194,393 @@ msgstr "REŠTARTOVAŤ EMULATIONSTATION"
 
 msgid "REALLY RESTART EMULATIONSTATION?"
 msgstr "NAOZAJ REŠTARTOVAŤ EMULATIONSTATION?"
+
+msgid "A FILE WITH THIS NAME ALREADY EXISTS"
+msgstr "SÚBOR S TÝMTO NÁZVOM UŽ EXISTUJE"
+
+msgid "A FOLDER WITH THIS NAME ALREADY EXISTS"
+msgstr "PRIEČINOK S TÝMTO NÁZVOM UŽ EXISTUJE"
+
+msgid "ACCOUNT"
+msgstr "ÚČET"
+
+msgid "ALLOW SELF-SIGNED CERTIFICATE"
+msgstr "POVOLIŤ SAMOPODPÍSANÝ CERTIFIKÁT"
+
+msgid "APPLY LIBRARY CHANGES"
+msgstr "POUŽIŤ ZMENY KNIŽNICE"
+
+msgid "AUTHORIZATION REJECTED, PAIR THIS DEVICE AGAIN"
+msgstr "AUTORIZÁCIA ZAMIETNUTÁ, SPÁRUJTE TOTO ZARIADENIE ZNOVU"
+
+msgid "AUTOMATIC"
+msgstr "AUTOMATICKY"
+
+msgid "Automatic: the cover, else the large cover, a screenshot, the title screen..."
+msgstr "Automaticky: obálka, inak veľká obálka, snímka obrazovky, titulná obrazovka..."
+
+msgid "BIOS"
+msgstr "BIOS"
+
+msgid "BIOS FILES DOWNLOADED FROM ROMM"
+msgstr "SÚBORY BIOS STIAHNUTÉ Z ROMM"
+
+msgid "BIOS FROM ROMM"
+msgstr "BIOS Z ROMM"
+
+msgid "CHECKING BIOS FILES..."
+msgstr "KONTROLA SÚBOROV BIOS..."
+
+msgid "CLOUD"
+msgstr "CLOUD"
+
+msgid "CONFLICTS"
+msgstr "KONFLIKTY"
+
+msgid "CONTACTING THE SERVER..."
+msgstr "PRIPÁJANIE K SERVERU..."
+
+msgid "DEVICE PAIRING IS AVAILABLE"
+msgstr "PÁROVANIE ZARIADENIA JE DOSTUPNÉ"
+
+msgid "DOWNLOAD ALL ROMM FIRMWARE"
+msgstr "STIAHNUŤ VŠETOK FIRMWARE ROMM"
+
+msgid "DOWNLOAD ALONG WITH ROM"
+msgstr "STIAHNUŤ SPOLU S ROM"
+
+msgid "DOWNLOAD CANCELLED"
+msgstr "SŤAHOVANIE ZRUŠENÉ"
+
+msgid "DOWNLOAD FAILED"
+msgstr "SŤAHOVANIE ZLYHALO"
+
+msgid "DOWNLOAD MISSING BIOS"
+msgstr "STIAHNUŤ CHÝBAJÚCE SÚBORY BIOS"
+
+msgid "DOWNLOAD THEM TO THE BIOS FOLDER?"
+msgstr "STIAHNUŤ ICH DO PRIEČINKA BIOS?"
+
+msgid "DOWNLOADING FIRMWARE..."
+msgstr "SŤAHOVANIE FIRMWARE..."
+
+msgid "DOWNLOADING FROM ROMM"
+msgstr "SŤAHOVANIE Z ROMM"
+
+msgid "DOWNLOADING MEDIA"
+msgstr "SŤAHOVANIE MÉDIÍ"
+
+msgid "ENABLE ROMM INTEGRATION"
+msgstr "POVOLIŤ INTEGRÁCIU ROMM"
+
+msgid "ENABLE THE SAVE SYNC FIRST."
+msgstr "NAJPRV POVOLTE SYNCHRONIZÁCIU ULOŽENÍ."
+
+msgid "ENTER A PAIRING CODE"
+msgstr "ZADAJTE KÓD NA PÁROVANIE"
+
+msgid "ENTER THE SERVER ADDRESS FIRST."
+msgstr "NAJPRV ZADAJTE ADRESU SERVERA."
+
+msgid "FAILED DOWNLOADS"
+msgstr "NEÚSPEŠNÉ SŤAHOVANIA"
+
+msgid "FIRMWARE AVAILABLE"
+msgstr "FIRMWARE K DISPOZÍCII"
+
+msgid "FIRMWARE FILES"
+msgstr "SÚBORY FIRMWARE"
+
+msgid "FIRMWARE FROM ROMM"
+msgstr "FIRMWARE Z ROMM"
+
+msgid "GAMES"
+msgstr "HRY"
+
+msgid "Games in your RomM favorites are EmulationStation favorites."
+msgstr "Hry vo vašich obľúbených v RomM sú obľúbené v EmulationStation."
+
+msgid "IMAGE SHOWN"
+msgstr "ZOBRAZENÝ OBRÁZOK"
+
+msgid "INSTALLATION FAILED"
+msgstr "INŠTALÁCIA ZLYHALA"
+
+msgid "INTEGRATION"
+msgstr "INTEGRÁCIA"
+
+msgid "INVALID SERVER RESPONSE"
+msgstr "NEPLATNÁ ODPOVEĎ SERVERA"
+
+msgid "KEEP THIS DEVICE"
+msgstr "PONECHAŤ TOTO ZARIADENIE"
+
+msgid "LIBRARY"
+msgstr "KNIŽNICA"
+
+msgid "MEDIA"
+msgstr "MÉDIÁ"
+
+msgid "MEDIA CACHE SIZE"
+msgstr "VEĽKOSŤ CACHE MÉDIÍ"
+
+msgid "MISSING BIOS FILES NOT ON ROMM"
+msgstr "CHÝBAJÚCE SÚBORY BIOS, KTORÉ NIE SÚ NA ROMM"
+
+msgid "NO EMULATIONSTATION SYSTEM CONFIGURED"
+msgstr "NIE JE NAKONFIGUROVANÝ ŽIADNY SYSTÉM EMULATIONSTATION"
+
+msgid "NO LOCAL SAVE TO UPLOAD"
+msgstr "ŽIADNE LOKÁLNE ULOŽENIE NA NAHRANIE"
+
+msgid "NO MATCHING EMULATIONSTATION SYSTEM"
+msgstr "ŽIADNY ZODPOVEDAJÚCI SYSTÉM EMULATIONSTATION"
+
+msgid "NO ROMM COLLECTIONS YET. SYNCHRONIZE FIRST."
+msgstr "ZATIAĽ ŽIADNE KOLEKCIE ROMM. NAJPRV SYNCHRONIZUJTE."
+
+msgid "NO ROMM FIRMWARE AVAILABLE. SYNCHRONIZE FIRST."
+msgstr "NIE JE K DISPOZÍCII ŽIADNY FIRMWARE ROMM. NAJPRV SYNCHRONIZUJTE."
+
+msgid "NO ROMM GAMES YET. SYNCHRONIZE FIRST."
+msgstr "ZATIAĽ ŽIADNE HRY ROMM. NAJPRV SYNCHRONIZUJTE."
+
+msgid "NO ROMM SAVES TO SYNC"
+msgstr "ŽIADNE ULOŽENIA ROMM NA SYNCHRONIZÁCIU"
+
+msgid "NO SAVE LOCATION FOR THIS GAME"
+msgstr "ŽIADNE UMIESTNENIE ULOŽENIA PRE TÚTO HRU"
+
+msgid "NOT CONFIGURED"
+msgstr "NIE JE NAKONFIGUROVANÉ"
+
+msgid "NOT PAIRED"
+msgstr "NIE JE SPÁROVANÉ"
+
+msgid "NOT SYNCHRONIZED"
+msgstr "NIE JE SYNCHRONIZOVANÉ"
+
+msgid "Only for HTTPS servers using a certificate you created yourself."
+msgstr "Iba pre servery HTTPS s certifikátom, ktorý ste vytvorili sami."
+
+msgid "PAIR THIS DEVICE"
+msgstr "SPÁROVAŤ TOTO ZARIADENIE"
+
+msgid "PAIR WITH ROMM"
+msgstr "SPÁROVAŤ S ROMM"
+
+msgid "PAIRED"
+msgstr "SPÁROVANÉ"
+
+msgid "PAIRED AS"
+msgstr "SPÁROVANÉ AKO"
+
+msgid "PAIRED WITH ROMM"
+msgstr "SPÁROVANÉ S ROMM"
+
+msgid "PAIRING FAILED"
+msgstr "PÁROVANIE ZLYHALO"
+
+msgid "PAIRING..."
+msgstr "PÁROVANIE..."
+
+msgid "PLAY WITH THE LOCAL SAVE"
+msgstr "HRAŤ S LOKÁLNYM ULOŽENÍM"
+
+msgid "Pair this device again to allow it."
+msgstr "Ak to chcete povoliť, spárujte toto zariadenie znova."
+
+msgid "ROMM"
+msgstr "ROMM"
+
+msgid "ROMM COLLECTIONS"
+msgstr "KOLEKCIE ROMM"
+
+msgid "ROMM COLLECTIONS UPDATED"
+msgstr "KOLEKCIE ROMM AKTUALIZOVANÉ"
+
+msgid "ROMM IS NOT CONFIGURED"
+msgstr "ROMM NIE JE NAKONFIGUROVANÝ"
+
+msgid "ROMM LIBRARY UPDATED"
+msgstr "KNIŽNICA ROMM AKTUALIZOVANÁ"
+
+msgid "ROMM MEDIA DOWNLOADED"
+msgstr "MÉDIÁ ROMM STIAHNUTÉ"
+
+msgid "ROMM PAIRING CODE"
+msgstr "KÓD NA PÁROVANIE ROMM"
+
+msgid "ROMM SERVER CHANGED; THIS DEVICE IS NOW UNPAIRED"
+msgstr "SERVER ROMM ZMENENÝ; TOTO ZARIADENIE JE TERAZ NESPÁROVANÉ"
+
+msgid "ROMM SERVER REACHABLE"
+msgstr "SERVER ROMM JE DOSTUPNÝ"
+
+msgid "ROMM SYNCHRONIZATION ALREADY RUNNING"
+msgstr "SYNCHRONIZÁCIA ROMM UŽ BEŽÍ"
+
+msgid "ROMM SYNCHRONIZATION STARTED"
+msgstr "SYNCHRONIZÁCIA ROMM SPUSTENÁ"
+
+msgid "ROMM SYSTEMS"
+msgstr "SYSTÉMY ROMM"
+
+msgid "Refused by RomM: pair this device again."
+msgstr "RomM odmietol: spárujte toto zariadenie znova."
+
+msgid "SAVE CONFLICT"
+msgstr "KONFLIKT ULOŽENIA"
+
+msgid "SAVE CONFLICTS"
+msgstr "KONFLIKTY ULOŽENÍ"
+
+msgid "SAVE SLOTS"
+msgstr "SLOTY ULOŽENIA"
+
+msgid "SAVE SYNC FAILED"
+msgstr "SYNCHRONIZÁCIA ULOŽENÍ ZLYHALA"
+
+msgid "SAVE SYNC STATUS"
+msgstr "STAV SYNCHRONIZÁCIE ULOŽENÍ"
+
+msgid "SAVE SYNCHRONIZATION STARTED"
+msgstr "SYNCHRONIZÁCIA ULOŽENÍ SPUSTENÁ"
+
+msgid "SAVES SYNCED"
+msgstr "ULOŽENIA SYNCHRONIZOVANÉ"
+
+msgid "SAVES UP TO DATE"
+msgstr "ULOŽENIA SÚ AKTUÁLNE"
+
+msgid "SCAN THE CODE WITH YOUR PHONE, OR OPEN"
+msgstr "NASNÍMAJTE KÓD TELEFÓNOM ALEBO OTVORTE"
+
+msgid "SERVER ADDRESS"
+msgstr "ADRESA SERVERA"
+
+msgid "SERVER UNREACHABLE"
+msgstr "SERVER NEDOSTUPNÝ"
+
+msgid "SMART COLLECTION"
+msgstr "INTELIGENTNÁ KOLEKCIA"
+
+msgid "STATUS"
+msgstr "STAV"
+
+msgid "SYNC FAILED"
+msgstr "SYNCHRONIZÁCIA ZLYHALA"
+
+msgid "SYNC FAVORITES"
+msgstr "SYNCHRONIZOVAŤ OBĽÚBENÉ"
+
+msgid "SYNC FROM LIBRARY"
+msgstr "SYNCHRONIZOVAŤ Z KNIŽNICE"
+
+msgid "SYNC PLAY TIME"
+msgstr "SYNCHRONIZOVAŤ ČAS HRANIA"
+
+msgid "SYNC SAVES"
+msgstr "SYNCHRONIZOVAŤ ULOŽENIA"
+
+msgid "SYNC SAVES NOW"
+msgstr "SYNCHRONIZOVAŤ ULOŽENIA TERAZ"
+
+msgid "SYNC STATUS"
+msgstr "STAV SYNCHRONIZÁCIE"
+
+msgid "SYNCHRONIZATION CANCELLED"
+msgstr "SYNCHRONIZÁCIA ZRUŠENÁ"
+
+msgid "SYNCHRONIZE NOW"
+msgstr "SYNCHRONIZOVAŤ TERAZ"
+
+msgid "SYNCHRONIZING SAVES..."
+msgstr "SYNCHRONIZÁCIA ULOŽENÍ..."
+
+msgid "SYNCHRONIZING..."
+msgstr "SYNCHRONIZÁCIA..."
+
+msgid "Save files and save states follow you between devices."
+msgstr "Súbory uložení a uložené pozície sa prenášajú medzi zariadeniami."
+
+msgid "Send the play time of RomM games to RomM."
+msgstr "Odosielať do RomM čas strávený hraním hier RomM."
+
+msgid "Show RomM in the main menu and use the server as a game source."
+msgstr "Zobraziť RomM v hlavnom menu a používať server ako zdroj hier."
+
+msgid "TEST CONNECTION"
+msgstr "OTESTOVAŤ PRIPOJENIE"
+
+msgid "THE PAIRING CODE EXPIRED"
+msgstr "KÓD NA PÁROVANIE VYPRŠAL"
+
+msgid "THE PAIRING REQUEST WAS DENIED"
+msgstr "ŽIADOSŤ O PÁROVANIE BOLA ZAMIETNUTÁ"
+
+msgid "THE SAVES COULD NOT BE SYNCHRONIZED."
+msgstr "ULOŽENIA NEBOLO MOŽNÉ SYNCHRONIZOVAŤ."
+
+msgid "THIS DEVICE"
+msgstr "TOTO ZARIADENIE"
+
+msgid "THIS DEVICE IS NOT PAIRED WITH ROMM"
+msgstr "TOTO ZARIADENIE NIE JE SPÁROVANÉ S ROMM"
+
+msgid "THIS GAME IS NOT AVAILABLE ON ROMM"
+msgstr "TÁTO HRA NIE JE DOSTUPNÁ NA ROMM"
+
+msgid "THIS GAME IS NOT IN ROMM"
+msgstr "TÁTO HRA NIE JE V ROMM"
+
+msgid "THIS GAME WAS SAVED ON ANOTHER DEVICE."
+msgstr "TÁTO HRA BOLA ULOŽENÁ NA INOM ZARIADENÍ."
+
+msgid "UNABLE TO BACK UP THE SAVE"
+msgstr "ULOŽENIE NIE JE MOŽNÉ ZÁLOHOVAŤ"
+
+msgid "UNABLE TO CREATE FOLDER"
+msgstr "PRIEČINOK NIE JE MOŽNÉ VYTVORIŤ"
+
+msgid "UNABLE TO REACH THE ROMM SERVER"
+msgstr "NIE JE MOŽNÉ SPOJIŤ SA SO SERVEROM ROMM"
+
+msgid "UNABLE TO READ THE SAVE"
+msgstr "ULOŽENIE NIE JE MOŽNÉ PREČÍTAŤ"
+
+msgid "UNABLE TO WRITE THE LIBRARY SNAPSHOT"
+msgstr "NIE JE MOŽNÉ ZAPÍSAŤ SNÍMOK KNIŽNICE"
+
+msgid "UNABLE TO WRITE THE SAVE"
+msgstr "ULOŽENIE NIE JE MOŽNÉ ZAPÍSAŤ"
+
+msgid "UNABLE TO WRITE THE SAVE STATE"
+msgstr "ULOŽENÚ POZÍCIU NIE JE MOŽNÉ ZAPÍSAŤ"
+
+msgid "UNKNOWN"
+msgstr "NEZNÁME"
+
+msgid "UNKNOWN SAVE SLOT"
+msgstr "NEZNÁMY SLOT ULOŽENIA"
+
+msgid "UNPAIR THIS DEVICE"
+msgstr "ODPÁROVAŤ TOTO ZARIADENIE"
+
+msgid "UNPAIR THIS DEVICE FROM ROMM?"
+msgstr "ODPÁROVAŤ TOTO ZARIADENIE OD ROMM?"
+
+msgid "UPDATING SAVES..."
+msgstr "AKTUALIZÁCIA ULOŽENÍ..."
+
+msgid "USE A PAIRING CODE CREATED IN THE ROMM WEB INTERFACE"
+msgstr "POUŽITE KÓD NA PÁROVANIE VYTVORENÝ VO WEBOVOM ROZHRANÍ ROMM"
+
+msgid "USE CLOUD SAVE"
+msgstr "POUŽIŤ ULOŽENIE V CLOUDE"
+
+msgid "USED"
+msgstr "VYUŽITÉ"
+
+msgid "WAITING FOR APPROVAL..."
+msgstr "ČAKANIE NA SCHVÁLENIE..."

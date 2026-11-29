@@ -4120,8 +4120,6 @@ msgstr[1] "%d saniye önce"
 #~ msgid "SCRAPER SETTINGS"
 #~ msgstr "OYUN BİLGİ AYARLARI"
 
-#~ msgid "ACCOUNT"
-#~ msgstr "HESAP"
 
 msgid "WEB ACCESS PASSWORD"
 msgstr "WEB ERİŞİM PAROLASI"
@@ -4134,3 +4132,393 @@ msgstr "EMULATIONSTATION'I YENİDEN BAŞLAT"
 
 msgid "REALLY RESTART EMULATIONSTATION?"
 msgstr "EMULATIONSTATION GERÇEKTEN YENİDEN BAŞLATILSIN MI?"
+
+msgid "A FILE WITH THIS NAME ALREADY EXISTS"
+msgstr "BU ADDA BİR DOSYA ZATEN VAR"
+
+msgid "A FOLDER WITH THIS NAME ALREADY EXISTS"
+msgstr "BU ADDA BİR KLASÖR ZATEN VAR"
+
+msgid "ACCOUNT"
+msgstr "HESAP"
+
+msgid "ALLOW SELF-SIGNED CERTIFICATE"
+msgstr "KENDİNDEN İMZALI SERTİFİKAYA İZİN VER"
+
+msgid "APPLY LIBRARY CHANGES"
+msgstr "KÜTÜPHANE DEĞİŞİKLİKLERİNİ UYGULA"
+
+msgid "AUTHORIZATION REJECTED, PAIR THIS DEVICE AGAIN"
+msgstr "YETKİLENDİRME REDDEDİLDİ, BU CİHAZI TEKRAR EŞLEŞTİR"
+
+msgid "AUTOMATIC"
+msgstr "OTOMATİK"
+
+msgid "Automatic: the cover, else the large cover, a screenshot, the title screen..."
+msgstr "Otomatik: kapak, yoksa büyük kapak, bir ekran görüntüsü, başlık ekranı..."
+
+msgid "BIOS"
+msgstr "BIOS"
+
+msgid "BIOS FILES DOWNLOADED FROM ROMM"
+msgstr "ROMM'DAN İNDİRİLEN BIOS DOSYALARI"
+
+msgid "BIOS FROM ROMM"
+msgstr "ROMM'DAN BIOS"
+
+msgid "CHECKING BIOS FILES..."
+msgstr "BIOS DOSYALARI DENETLENİYOR..."
+
+msgid "CLOUD"
+msgstr "BULUT"
+
+msgid "CONFLICTS"
+msgstr "ÇAKIŞMALAR"
+
+msgid "CONTACTING THE SERVER..."
+msgstr "SUNUCUYA BAĞLANILIYOR..."
+
+msgid "DEVICE PAIRING IS AVAILABLE"
+msgstr "CİHAZ EŞLEŞTİRME KULLANILABİLİR"
+
+msgid "DOWNLOAD ALL ROMM FIRMWARE"
+msgstr "TÜM ROMM FIRMWARE'İNİ İNDİR"
+
+msgid "DOWNLOAD ALONG WITH ROM"
+msgstr "ROM İLE BİRLİKTE İNDİR"
+
+msgid "DOWNLOAD CANCELLED"
+msgstr "İNDİRME İPTAL EDİLDİ"
+
+msgid "DOWNLOAD FAILED"
+msgstr "İNDİRME BAŞARISIZ"
+
+msgid "DOWNLOAD MISSING BIOS"
+msgstr "EKSİK BIOS DOSYALARINI İNDİR"
+
+msgid "DOWNLOAD THEM TO THE BIOS FOLDER?"
+msgstr "BIOS KLASÖRÜNE İNDİRİLSİN Mİ?"
+
+msgid "DOWNLOADING FIRMWARE..."
+msgstr "FIRMWARE İNDİRİLİYOR..."
+
+msgid "DOWNLOADING FROM ROMM"
+msgstr "ROMM'DAN İNDİRİLİYOR"
+
+msgid "DOWNLOADING MEDIA"
+msgstr "MEDYA İNDİRİLİYOR"
+
+msgid "ENABLE ROMM INTEGRATION"
+msgstr "ROMM ENTEGRASYONUNU ETKİNLEŞTİR"
+
+msgid "ENABLE THE SAVE SYNC FIRST."
+msgstr "ÖNCE KAYIT SENKRONİZASYONUNU ETKİNLEŞTİRİN."
+
+msgid "ENTER A PAIRING CODE"
+msgstr "EŞLEŞTİRME KODU GİRİN"
+
+msgid "ENTER THE SERVER ADDRESS FIRST."
+msgstr "ÖNCE SUNUCU ADRESİNİ GİRİN."
+
+msgid "FAILED DOWNLOADS"
+msgstr "BAŞARISIZ İNDİRMELER"
+
+msgid "FIRMWARE AVAILABLE"
+msgstr "FIRMWARE MEVCUT"
+
+msgid "FIRMWARE FILES"
+msgstr "FIRMWARE DOSYALARI"
+
+msgid "FIRMWARE FROM ROMM"
+msgstr "ROMM'DAN FIRMWARE"
+
+msgid "GAMES"
+msgstr "OYUNLAR"
+
+msgid "Games in your RomM favorites are EmulationStation favorites."
+msgstr "RomM favorilerinizdeki oyunlar EmulationStation favorileridir."
+
+msgid "IMAGE SHOWN"
+msgstr "GÖSTERİLEN GÖRSEL"
+
+msgid "INSTALLATION FAILED"
+msgstr "KURULUM BAŞARISIZ"
+
+msgid "INTEGRATION"
+msgstr "ENTEGRASYON"
+
+msgid "INVALID SERVER RESPONSE"
+msgstr "GEÇERSİZ SUNUCU YANITI"
+
+msgid "KEEP THIS DEVICE"
+msgstr "BU CİHAZI KORU"
+
+msgid "LIBRARY"
+msgstr "KÜTÜPHANE"
+
+msgid "MEDIA"
+msgstr "MEDYA"
+
+msgid "MEDIA CACHE SIZE"
+msgstr "MEDYA ÖNBELLEK BOYUTU"
+
+msgid "MISSING BIOS FILES NOT ON ROMM"
+msgstr "ROMM'DA OLMAYAN EKSİK BIOS DOSYALARI"
+
+msgid "NO EMULATIONSTATION SYSTEM CONFIGURED"
+msgstr "YAPILANDIRILMIŞ EMULATIONSTATION SİSTEMİ YOK"
+
+msgid "NO LOCAL SAVE TO UPLOAD"
+msgstr "YÜKLENECEK YEREL KAYIT YOK"
+
+msgid "NO MATCHING EMULATIONSTATION SYSTEM"
+msgstr "EŞLEŞEN EMULATIONSTATION SİSTEMİ YOK"
+
+msgid "NO ROMM COLLECTIONS YET. SYNCHRONIZE FIRST."
+msgstr "HENÜZ ROMM KOLEKSİYONU YOK. ÖNCE SENKRONİZE EDİN."
+
+msgid "NO ROMM FIRMWARE AVAILABLE. SYNCHRONIZE FIRST."
+msgstr "KULLANILABİLİR ROMM FIRMWARE YOK. ÖNCE SENKRONİZE EDİN."
+
+msgid "NO ROMM GAMES YET. SYNCHRONIZE FIRST."
+msgstr "HENÜZ ROMM OYUNU YOK. ÖNCE SENKRONİZE EDİN."
+
+msgid "NO ROMM SAVES TO SYNC"
+msgstr "SENKRONİZE EDİLECEK ROMM KAYDI YOK"
+
+msgid "NO SAVE LOCATION FOR THIS GAME"
+msgstr "BU OYUN İÇİN KAYIT KONUMU YOK"
+
+msgid "NOT CONFIGURED"
+msgstr "YAPILANDIRILMADI"
+
+msgid "NOT PAIRED"
+msgstr "EŞLEŞTİRİLMEDİ"
+
+msgid "NOT SYNCHRONIZED"
+msgstr "SENKRONİZE EDİLMEDİ"
+
+msgid "Only for HTTPS servers using a certificate you created yourself."
+msgstr "Yalnızca kendi oluşturduğunuz sertifikayı kullanan HTTPS sunucuları için."
+
+msgid "PAIR THIS DEVICE"
+msgstr "BU CİHAZI EŞLEŞTİR"
+
+msgid "PAIR WITH ROMM"
+msgstr "ROMM İLE EŞLEŞTİR"
+
+msgid "PAIRED"
+msgstr "EŞLEŞTİRİLDİ"
+
+msgid "PAIRED AS"
+msgstr "EŞLEŞTİRİLDİ:"
+
+msgid "PAIRED WITH ROMM"
+msgstr "ROMM İLE EŞLEŞTİRİLDİ"
+
+msgid "PAIRING FAILED"
+msgstr "EŞLEŞTİRME BAŞARISIZ"
+
+msgid "PAIRING..."
+msgstr "EŞLEŞTİRİLİYOR..."
+
+msgid "PLAY WITH THE LOCAL SAVE"
+msgstr "YEREL KAYITLA OYNA"
+
+msgid "Pair this device again to allow it."
+msgstr "İzin vermek için bu cihazı tekrar eşleştirin."
+
+msgid "ROMM"
+msgstr "ROMM"
+
+msgid "ROMM COLLECTIONS"
+msgstr "ROMM KOLEKSİYONLARI"
+
+msgid "ROMM COLLECTIONS UPDATED"
+msgstr "ROMM KOLEKSİYONLARI GÜNCELLENDİ"
+
+msgid "ROMM IS NOT CONFIGURED"
+msgstr "ROMM YAPILANDIRILMADI"
+
+msgid "ROMM LIBRARY UPDATED"
+msgstr "ROMM KÜTÜPHANESİ GÜNCELLENDİ"
+
+msgid "ROMM MEDIA DOWNLOADED"
+msgstr "ROMM MEDYASI İNDİRİLDİ"
+
+msgid "ROMM PAIRING CODE"
+msgstr "ROMM EŞLEŞTİRME KODU"
+
+msgid "ROMM SERVER CHANGED; THIS DEVICE IS NOW UNPAIRED"
+msgstr "ROMM SUNUCUSU DEĞİŞTİ; BU CİHAZIN EŞLEŞMESİ KALDIRILDI"
+
+msgid "ROMM SERVER REACHABLE"
+msgstr "ROMM SUNUCUSUNA ULAŞILABİLİYOR"
+
+msgid "ROMM SYNCHRONIZATION ALREADY RUNNING"
+msgstr "ROMM SENKRONİZASYONU ZATEN ÇALIŞIYOR"
+
+msgid "ROMM SYNCHRONIZATION STARTED"
+msgstr "ROMM SENKRONİZASYONU BAŞLATILDI"
+
+msgid "ROMM SYSTEMS"
+msgstr "ROMM SİSTEMLERİ"
+
+msgid "Refused by RomM: pair this device again."
+msgstr "RomM tarafından reddedildi: bu cihazı tekrar eşleştirin."
+
+msgid "SAVE CONFLICT"
+msgstr "KAYIT ÇAKIŞMASI"
+
+msgid "SAVE CONFLICTS"
+msgstr "KAYIT ÇAKIŞMALARI"
+
+msgid "SAVE SLOTS"
+msgstr "KAYIT YUVALARI"
+
+msgid "SAVE SYNC FAILED"
+msgstr "KAYIT SENKRONİZASYONU BAŞARISIZ"
+
+msgid "SAVE SYNC STATUS"
+msgstr "KAYIT SENKRONİZASYONU DURUMU"
+
+msgid "SAVE SYNCHRONIZATION STARTED"
+msgstr "KAYIT SENKRONİZASYONU BAŞLATILDI"
+
+msgid "SAVES SYNCED"
+msgstr "KAYITLAR SENKRONİZE EDİLDİ"
+
+msgid "SAVES UP TO DATE"
+msgstr "KAYITLAR GÜNCEL"
+
+msgid "SCAN THE CODE WITH YOUR PHONE, OR OPEN"
+msgstr "KODU TELEFONUNUZLA TARAYIN VEYA AÇIN"
+
+msgid "SERVER ADDRESS"
+msgstr "SUNUCU ADRESİ"
+
+msgid "SERVER UNREACHABLE"
+msgstr "SUNUCUYA ULAŞILAMIYOR"
+
+msgid "SMART COLLECTION"
+msgstr "AKILLI KOLEKSİYON"
+
+msgid "STATUS"
+msgstr "DURUM"
+
+msgid "SYNC FAILED"
+msgstr "SENKRONİZASYON BAŞARISIZ"
+
+msgid "SYNC FAVORITES"
+msgstr "FAVORİLERİ SENKRONİZE ET"
+
+msgid "SYNC FROM LIBRARY"
+msgstr "KÜTÜPHANEDEN SENKRONİZE ET"
+
+msgid "SYNC PLAY TIME"
+msgstr "OYNANMA SÜRESİNİ SENKRONİZE ET"
+
+msgid "SYNC SAVES"
+msgstr "KAYITLARI SENKRONİZE ET"
+
+msgid "SYNC SAVES NOW"
+msgstr "KAYITLARI ŞİMDİ SENKRONİZE ET"
+
+msgid "SYNC STATUS"
+msgstr "SENKRONİZASYON DURUMU"
+
+msgid "SYNCHRONIZATION CANCELLED"
+msgstr "SENKRONİZASYON İPTAL EDİLDİ"
+
+msgid "SYNCHRONIZE NOW"
+msgstr "ŞİMDİ SENKRONİZE ET"
+
+msgid "SYNCHRONIZING SAVES..."
+msgstr "KAYITLAR SENKRONİZE EDİLİYOR..."
+
+msgid "SYNCHRONIZING..."
+msgstr "SENKRONİZE EDİLİYOR..."
+
+msgid "Save files and save states follow you between devices."
+msgstr "Kayıt dosyaları ve durum kayıtları cihazlarınız arasında sizinle birlikte gelir."
+
+msgid "Send the play time of RomM games to RomM."
+msgstr "RomM oyunlarının oynanma süresini RomM'a gönder."
+
+msgid "Show RomM in the main menu and use the server as a game source."
+msgstr "RomM'u ana menüde göster ve sunucuyu oyun kaynağı olarak kullan."
+
+msgid "TEST CONNECTION"
+msgstr "BAĞLANTIYI TEST ET"
+
+msgid "THE PAIRING CODE EXPIRED"
+msgstr "EŞLEŞTİRME KODUNUN SÜRESİ DOLDU"
+
+msgid "THE PAIRING REQUEST WAS DENIED"
+msgstr "EŞLEŞTİRME İSTEĞİ REDDEDİLDİ"
+
+msgid "THE SAVES COULD NOT BE SYNCHRONIZED."
+msgstr "KAYITLAR SENKRONİZE EDİLEMEDİ."
+
+msgid "THIS DEVICE"
+msgstr "BU CİHAZ"
+
+msgid "THIS DEVICE IS NOT PAIRED WITH ROMM"
+msgstr "BU CİHAZ ROMM İLE EŞLEŞTİRİLMEDİ"
+
+msgid "THIS GAME IS NOT AVAILABLE ON ROMM"
+msgstr "BU OYUN ROMM'DA MEVCUT DEĞİL"
+
+msgid "THIS GAME IS NOT IN ROMM"
+msgstr "BU OYUN ROMM'DA YOK"
+
+msgid "THIS GAME WAS SAVED ON ANOTHER DEVICE."
+msgstr "BU OYUN BAŞKA BİR CİHAZDA KAYDEDİLDİ."
+
+msgid "UNABLE TO BACK UP THE SAVE"
+msgstr "KAYIT YEDEKLENEMİYOR"
+
+msgid "UNABLE TO CREATE FOLDER"
+msgstr "KLASÖR OLUŞTURULAMIYOR"
+
+msgid "UNABLE TO REACH THE ROMM SERVER"
+msgstr "ROMM SUNUCUSUNA ULAŞILAMIYOR"
+
+msgid "UNABLE TO READ THE SAVE"
+msgstr "KAYIT OKUNAMIYOR"
+
+msgid "UNABLE TO WRITE THE LIBRARY SNAPSHOT"
+msgstr "KÜTÜPHANE ANLIK GÖRÜNTÜSÜ YAZILAMIYOR"
+
+msgid "UNABLE TO WRITE THE SAVE"
+msgstr "KAYIT YAZILAMIYOR"
+
+msgid "UNABLE TO WRITE THE SAVE STATE"
+msgstr "DURUM KAYDI YAZILAMIYOR"
+
+msgid "UNKNOWN"
+msgstr "BİLİNMEYEN"
+
+msgid "UNKNOWN SAVE SLOT"
+msgstr "BİLİNMEYEN KAYIT YUVASI"
+
+msgid "UNPAIR THIS DEVICE"
+msgstr "BU CİHAZIN EŞLEŞMESİNİ KALDIR"
+
+msgid "UNPAIR THIS DEVICE FROM ROMM?"
+msgstr "BU CİHAZIN ROMM İLE EŞLEŞMESİ KALDIRILSIN MI?"
+
+msgid "UPDATING SAVES..."
+msgstr "KAYITLAR GÜNCELLENİYOR..."
+
+msgid "USE A PAIRING CODE CREATED IN THE ROMM WEB INTERFACE"
+msgstr "ROMM WEB ARAYÜZÜNDE OLUŞTURULAN BİR EŞLEŞTİRME KODU KULLANIN"
+
+msgid "USE CLOUD SAVE"
+msgstr "BULUT KAYDI KULLAN"
+
+msgid "USED"
+msgstr "KULLANILAN"
+
+msgid "WAITING FOR APPROVAL..."
+msgstr "ONAY BEKLENİYOR..."

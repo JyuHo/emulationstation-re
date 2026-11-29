@@ -4090,8 +4090,6 @@ msgstr[2] "%d секунд назад"
 #~ msgid "SCRAPER SETTINGS"
 #~ msgstr "НАСТРОЙКИ СКРАПЕРА"
 
-#~ msgid "ACCOUNT"
-#~ msgstr "АККАУНТ"
 
 #~ msgid "THE USER INTERFACE MODE IS NOW UNLOCKED"
 #~ msgstr "ИНТЕРФЕЙС РАЗБЛОКИРОВАН"
@@ -4907,8 +4905,6 @@ msgstr[2] "%d секунд назад"
 #~ msgid "KODI"
 #~ msgstr "KODI"
 
-#~ msgid "STATUS"
-#~ msgstr "СОСТОЯНИЕ"
 
 #~ msgid "DELETE A CHAR"
 #~ msgstr "УДАЛИТЬ СИМВОЛ"
@@ -5214,3 +5210,393 @@ msgstr "ПЕРЕЗАПУСТИТЬ EMULATIONSTATION"
 
 msgid "REALLY RESTART EMULATIONSTATION?"
 msgstr "ДЕЙСТВИТЕЛЬНО ПЕРЕЗАПУСТИТЬ EMULATIONSTATION?"
+
+msgid "A FILE WITH THIS NAME ALREADY EXISTS"
+msgstr "ФАЙЛ С ТАКИМ ИМЕНЕМ УЖЕ СУЩЕСТВУЕТ"
+
+msgid "A FOLDER WITH THIS NAME ALREADY EXISTS"
+msgstr "ПАПКА С ТАКИМ ИМЕНЕМ УЖЕ СУЩЕСТВУЕТ"
+
+msgid "ACCOUNT"
+msgstr "АККАУНТ"
+
+msgid "ALLOW SELF-SIGNED CERTIFICATE"
+msgstr "РАЗРЕШИТЬ САМОПОДПИСАННЫЙ СЕРТИФИКАТ"
+
+msgid "APPLY LIBRARY CHANGES"
+msgstr "ПРИМЕНИТЬ ИЗМЕНЕНИЯ БИБЛИОТЕКИ"
+
+msgid "AUTHORIZATION REJECTED, PAIR THIS DEVICE AGAIN"
+msgstr "АВТОРИЗАЦИЯ ОТКЛОНЕНА, СОПРЯГИТЕ ЭТО УСТРОЙСТВО СНОВА"
+
+msgid "AUTOMATIC"
+msgstr "АВТОМАТИЧЕСКИ"
+
+msgid "Automatic: the cover, else the large cover, a screenshot, the title screen..."
+msgstr "Автоматически: обложка, иначе большая обложка, скриншот, титульный экран..."
+
+msgid "BIOS"
+msgstr "BIOS"
+
+msgid "BIOS FILES DOWNLOADED FROM ROMM"
+msgstr "ФАЙЛЫ BIOS, ЗАГРУЖЕННЫЕ ИЗ ROMM"
+
+msgid "BIOS FROM ROMM"
+msgstr "BIOS ИЗ ROMM"
+
+msgid "CHECKING BIOS FILES..."
+msgstr "ПРОВЕРКА ФАЙЛОВ BIOS..."
+
+msgid "CLOUD"
+msgstr "ОБЛАКО"
+
+msgid "CONFLICTS"
+msgstr "КОНФЛИКТЫ"
+
+msgid "CONTACTING THE SERVER..."
+msgstr "ПОДКЛЮЧЕНИЕ К СЕРВЕРУ..."
+
+msgid "DEVICE PAIRING IS AVAILABLE"
+msgstr "СОПРЯЖЕНИЕ УСТРОЙСТВА ДОСТУПНО"
+
+msgid "DOWNLOAD ALL ROMM FIRMWARE"
+msgstr "ЗАГРУЗИТЬ ВСЮ ПРОШИВКУ ROMM"
+
+msgid "DOWNLOAD ALONG WITH ROM"
+msgstr "ЗАГРУЖАТЬ ВМЕСТЕ С ROM"
+
+msgid "DOWNLOAD CANCELLED"
+msgstr "ЗАГРУЗКА ОТМЕНЕНА"
+
+msgid "DOWNLOAD FAILED"
+msgstr "ЗАГРУЗКА НЕ УДАЛАСЬ"
+
+msgid "DOWNLOAD MISSING BIOS"
+msgstr "ЗАГРУЗИТЬ ОТСУТСТВУЮЩИЕ BIOS"
+
+msgid "DOWNLOAD THEM TO THE BIOS FOLDER?"
+msgstr "ЗАГРУЗИТЬ ИХ В ПАПКУ BIOS?"
+
+msgid "DOWNLOADING FIRMWARE..."
+msgstr "ЗАГРУЗКА ПРОШИВКИ..."
+
+msgid "DOWNLOADING FROM ROMM"
+msgstr "ЗАГРУЗКА ИЗ ROMM"
+
+msgid "DOWNLOADING MEDIA"
+msgstr "ЗАГРУЗКА МЕДИА"
+
+msgid "ENABLE ROMM INTEGRATION"
+msgstr "ВКЛЮЧИТЬ ИНТЕГРАЦИЮ ROMM"
+
+msgid "ENABLE THE SAVE SYNC FIRST."
+msgstr "СНАЧАЛА ВКЛЮЧИТЕ СИНХРОНИЗАЦИЮ СОХРАНЕНИЙ."
+
+msgid "ENTER A PAIRING CODE"
+msgstr "ВВЕДИТЕ КОД СОПРЯЖЕНИЯ"
+
+msgid "ENTER THE SERVER ADDRESS FIRST."
+msgstr "СНАЧАЛА ВВЕДИТЕ АДРЕС СЕРВЕРА."
+
+msgid "FAILED DOWNLOADS"
+msgstr "НЕУДАЧНЫЕ ЗАГРУЗКИ"
+
+msgid "FIRMWARE AVAILABLE"
+msgstr "ДОСТУПНА ПРОШИВКА"
+
+msgid "FIRMWARE FILES"
+msgstr "ФАЙЛЫ ПРОШИВКИ"
+
+msgid "FIRMWARE FROM ROMM"
+msgstr "ПРОШИВКА ИЗ ROMM"
+
+msgid "GAMES"
+msgstr "ИГРЫ"
+
+msgid "Games in your RomM favorites are EmulationStation favorites."
+msgstr "Игры из вашего избранного в RomM попадают в избранное EmulationStation."
+
+msgid "IMAGE SHOWN"
+msgstr "ОТОБРАЖАЕМОЕ ИЗОБРАЖЕНИЕ"
+
+msgid "INSTALLATION FAILED"
+msgstr "УСТАНОВКА НЕ УДАЛАСЬ"
+
+msgid "INTEGRATION"
+msgstr "ИНТЕГРАЦИЯ"
+
+msgid "INVALID SERVER RESPONSE"
+msgstr "НЕВЕРНЫЙ ОТВЕТ СЕРВЕРА"
+
+msgid "KEEP THIS DEVICE"
+msgstr "ОСТАВИТЬ ЭТО УСТРОЙСТВО"
+
+msgid "LIBRARY"
+msgstr "БИБЛИОТЕКА"
+
+msgid "MEDIA"
+msgstr "МЕДИА"
+
+msgid "MEDIA CACHE SIZE"
+msgstr "РАЗМЕР КЭША МЕДИА"
+
+msgid "MISSING BIOS FILES NOT ON ROMM"
+msgstr "ОТСУТСТВУЮЩИЕ ФАЙЛЫ BIOS, КОТОРЫХ НЕТ В ROMM"
+
+msgid "NO EMULATIONSTATION SYSTEM CONFIGURED"
+msgstr "НЕ НАСТРОЕНА НИ ОДНА СИСТЕМА EMULATIONSTATION"
+
+msgid "NO LOCAL SAVE TO UPLOAD"
+msgstr "НЕТ ЛОКАЛЬНОГО СОХРАНЕНИЯ ДЛЯ ОТПРАВКИ"
+
+msgid "NO MATCHING EMULATIONSTATION SYSTEM"
+msgstr "НЕТ СООТВЕТСТВУЮЩЕЙ СИСТЕМЫ EMULATIONSTATION"
+
+msgid "NO ROMM COLLECTIONS YET. SYNCHRONIZE FIRST."
+msgstr "КОЛЛЕКЦИЙ ROMM ПОКА НЕТ. СНАЧАЛА СИНХРОНИЗИРУЙТЕ."
+
+msgid "NO ROMM FIRMWARE AVAILABLE. SYNCHRONIZE FIRST."
+msgstr "ПРОШИВКА ROMM НЕДОСТУПНА. СНАЧАЛА СИНХРОНИЗИРУЙТЕ."
+
+msgid "NO ROMM GAMES YET. SYNCHRONIZE FIRST."
+msgstr "ИГР ROMM ПОКА НЕТ. СНАЧАЛА СИНХРОНИЗИРУЙТЕ."
+
+msgid "NO ROMM SAVES TO SYNC"
+msgstr "НЕТ СОХРАНЕНИЙ ROMM ДЛЯ СИНХРОНИЗАЦИИ"
+
+msgid "NO SAVE LOCATION FOR THIS GAME"
+msgstr "НЕ НАЙДЕНО МЕСТО СОХРАНЕНИЯ ДЛЯ ЭТОЙ ИГРЫ"
+
+msgid "NOT CONFIGURED"
+msgstr "НЕ НАСТРОЕНО"
+
+msgid "NOT PAIRED"
+msgstr "НЕ СОПРЯЖЕНО"
+
+msgid "NOT SYNCHRONIZED"
+msgstr "НЕ СИНХРОНИЗИРОВАНО"
+
+msgid "Only for HTTPS servers using a certificate you created yourself."
+msgstr "Только для HTTPS-серверов с сертификатом, созданным вами самостоятельно."
+
+msgid "PAIR THIS DEVICE"
+msgstr "СОПРЯЧЬ ЭТО УСТРОЙСТВО"
+
+msgid "PAIR WITH ROMM"
+msgstr "СОПРЯЖЕНИЕ С ROMM"
+
+msgid "PAIRED"
+msgstr "СОПРЯЖЕНО"
+
+msgid "PAIRED AS"
+msgstr "СОПРЯЖЕНО КАК"
+
+msgid "PAIRED WITH ROMM"
+msgstr "СОПРЯЖЕНО С ROMM"
+
+msgid "PAIRING FAILED"
+msgstr "СОПРЯЖЕНИЕ НЕ УДАЛОСЬ"
+
+msgid "PAIRING..."
+msgstr "СОПРЯЖЕНИЕ..."
+
+msgid "PLAY WITH THE LOCAL SAVE"
+msgstr "ИГРАТЬ С ЛОКАЛЬНЫМ СОХРАНЕНИЕМ"
+
+msgid "Pair this device again to allow it."
+msgstr "Чтобы разрешить это, сопрягите это устройство снова."
+
+msgid "ROMM"
+msgstr "ROMM"
+
+msgid "ROMM COLLECTIONS"
+msgstr "КОЛЛЕКЦИИ ROMM"
+
+msgid "ROMM COLLECTIONS UPDATED"
+msgstr "КОЛЛЕКЦИИ ROMM ОБНОВЛЕНЫ"
+
+msgid "ROMM IS NOT CONFIGURED"
+msgstr "ROMM НЕ НАСТРОЕН"
+
+msgid "ROMM LIBRARY UPDATED"
+msgstr "БИБЛИОТЕКА ROMM ОБНОВЛЕНА"
+
+msgid "ROMM MEDIA DOWNLOADED"
+msgstr "МЕДИА ROMM ЗАГРУЖЕНЫ"
+
+msgid "ROMM PAIRING CODE"
+msgstr "КОД СОПРЯЖЕНИЯ ROMM"
+
+msgid "ROMM SERVER CHANGED; THIS DEVICE IS NOW UNPAIRED"
+msgstr "СЕРВЕР ROMM ИЗМЕНЁН; ЭТО УСТРОЙСТВО ТЕПЕРЬ НЕ СОПРЯЖЕНО"
+
+msgid "ROMM SERVER REACHABLE"
+msgstr "СЕРВЕР ROMM ДОСТУПЕН"
+
+msgid "ROMM SYNCHRONIZATION ALREADY RUNNING"
+msgstr "СИНХРОНИЗАЦИЯ ROMM УЖЕ ВЫПОЛНЯЕТСЯ"
+
+msgid "ROMM SYNCHRONIZATION STARTED"
+msgstr "СИНХРОНИЗАЦИЯ ROMM ЗАПУЩЕНА"
+
+msgid "ROMM SYSTEMS"
+msgstr "СИСТЕМЫ ROMM"
+
+msgid "Refused by RomM: pair this device again."
+msgstr "RomM отклонил запрос: сопрягите это устройство снова."
+
+msgid "SAVE CONFLICT"
+msgstr "КОНФЛИКТ СОХРАНЕНИЯ"
+
+msgid "SAVE CONFLICTS"
+msgstr "КОНФЛИКТЫ СОХРАНЕНИЙ"
+
+msgid "SAVE SLOTS"
+msgstr "СЛОТЫ СОХРАНЕНИЙ"
+
+msgid "SAVE SYNC FAILED"
+msgstr "СИНХРОНИЗАЦИЯ СОХРАНЕНИЙ НЕ УДАЛАСЬ"
+
+msgid "SAVE SYNC STATUS"
+msgstr "СТАТУС СИНХРОНИЗАЦИИ СОХРАНЕНИЙ"
+
+msgid "SAVE SYNCHRONIZATION STARTED"
+msgstr "СИНХРОНИЗАЦИЯ СОХРАНЕНИЙ ЗАПУЩЕНА"
+
+msgid "SAVES SYNCED"
+msgstr "СОХРАНЕНИЯ СИНХРОНИЗИРОВАНЫ"
+
+msgid "SAVES UP TO DATE"
+msgstr "СОХРАНЕНИЯ АКТУАЛЬНЫ"
+
+msgid "SCAN THE CODE WITH YOUR PHONE, OR OPEN"
+msgstr "ОТСКАНИРУЙТЕ КОД ТЕЛЕФОНОМ ИЛИ ОТКРОЙТЕ"
+
+msgid "SERVER ADDRESS"
+msgstr "АДРЕС СЕРВЕРА"
+
+msgid "SERVER UNREACHABLE"
+msgstr "СЕРВЕР НЕДОСТУПЕН"
+
+msgid "SMART COLLECTION"
+msgstr "УМНАЯ КОЛЛЕКЦИЯ"
+
+msgid "STATUS"
+msgstr "СТАТУС"
+
+msgid "SYNC FAILED"
+msgstr "СИНХРОНИЗАЦИЯ НЕ УДАЛАСЬ"
+
+msgid "SYNC FAVORITES"
+msgstr "СИНХРОНИЗИРОВАТЬ ИЗБРАННОЕ"
+
+msgid "SYNC FROM LIBRARY"
+msgstr "СИНХРОНИЗИРОВАТЬ ИЗ БИБЛИОТЕКИ"
+
+msgid "SYNC PLAY TIME"
+msgstr "СИНХРОНИЗИРОВАТЬ ИГРОВОЕ ВРЕМЯ"
+
+msgid "SYNC SAVES"
+msgstr "СИНХРОНИЗИРОВАТЬ СОХРАНЕНИЯ"
+
+msgid "SYNC SAVES NOW"
+msgstr "СИНХРОНИЗИРОВАТЬ СОХРАНЕНИЯ СЕЙЧАС"
+
+msgid "SYNC STATUS"
+msgstr "СТАТУС СИНХРОНИЗАЦИИ"
+
+msgid "SYNCHRONIZATION CANCELLED"
+msgstr "СИНХРОНИЗАЦИЯ ОТМЕНЕНА"
+
+msgid "SYNCHRONIZE NOW"
+msgstr "СИНХРОНИЗИРОВАТЬ СЕЙЧАС"
+
+msgid "SYNCHRONIZING SAVES..."
+msgstr "СИНХРОНИЗАЦИЯ СОХРАНЕНИЙ..."
+
+msgid "SYNCHRONIZING..."
+msgstr "СИНХРОНИЗАЦИЯ..."
+
+msgid "Save files and save states follow you between devices."
+msgstr "Файлы сохранений и быстрые сохранения доступны на всех ваших устройствах."
+
+msgid "Send the play time of RomM games to RomM."
+msgstr "Передавать в RomM время, проведённое в играх RomM."
+
+msgid "Show RomM in the main menu and use the server as a game source."
+msgstr "Показывать RomM в главном меню и использовать сервер как источник игр."
+
+msgid "TEST CONNECTION"
+msgstr "ПРОВЕРИТЬ ПОДКЛЮЧЕНИЕ"
+
+msgid "THE PAIRING CODE EXPIRED"
+msgstr "СРОК ДЕЙСТВИЯ КОДА СОПРЯЖЕНИЯ ИСТЕК"
+
+msgid "THE PAIRING REQUEST WAS DENIED"
+msgstr "ЗАПРОС НА СОПРЯЖЕНИЕ ОТКЛОНЕН"
+
+msgid "THE SAVES COULD NOT BE SYNCHRONIZED."
+msgstr "НЕ УДАЛОСЬ СИНХРОНИЗИРОВАТЬ СОХРАНЕНИЯ."
+
+msgid "THIS DEVICE"
+msgstr "ЭТО УСТРОЙСТВО"
+
+msgid "THIS DEVICE IS NOT PAIRED WITH ROMM"
+msgstr "ЭТО УСТРОЙСТВО НЕ СОПРЯЖЕНО С ROMM"
+
+msgid "THIS GAME IS NOT AVAILABLE ON ROMM"
+msgstr "ЭТА ИГРА НЕДОСТУПНА В ROMM"
+
+msgid "THIS GAME IS NOT IN ROMM"
+msgstr "ЭТОЙ ИГРЫ НЕТ В ROMM"
+
+msgid "THIS GAME WAS SAVED ON ANOTHER DEVICE."
+msgstr "ЭТА ИГРА БЫЛА СОХРАНЕНА НА ДРУГОМ УСТРОЙСТВЕ."
+
+msgid "UNABLE TO BACK UP THE SAVE"
+msgstr "НЕ УДАЛОСЬ СОЗДАТЬ РЕЗЕРВНУЮ КОПИЮ СОХРАНЕНИЯ"
+
+msgid "UNABLE TO CREATE FOLDER"
+msgstr "НЕ УДАЛОСЬ СОЗДАТЬ ПАПКУ"
+
+msgid "UNABLE TO REACH THE ROMM SERVER"
+msgstr "НЕ УДАЛОСЬ ПОДКЛЮЧИТЬСЯ К СЕРВЕРУ ROMM"
+
+msgid "UNABLE TO READ THE SAVE"
+msgstr "НЕ УДАЛОСЬ ПРОЧИТАТЬ СОХРАНЕНИЕ"
+
+msgid "UNABLE TO WRITE THE LIBRARY SNAPSHOT"
+msgstr "НЕ УДАЛОСЬ ЗАПИСАТЬ СНИМОК БИБЛИОТЕКИ"
+
+msgid "UNABLE TO WRITE THE SAVE"
+msgstr "НЕ УДАЛОСЬ ЗАПИСАТЬ СОХРАНЕНИЕ"
+
+msgid "UNABLE TO WRITE THE SAVE STATE"
+msgstr "НЕ УДАЛОСЬ ЗАПИСАТЬ СОХРАНЕНИЕ СОСТОЯНИЯ"
+
+msgid "UNKNOWN"
+msgstr "НЕИЗВЕСТНО"
+
+msgid "UNKNOWN SAVE SLOT"
+msgstr "НЕИЗВЕСТНЫЙ СЛОТ СОХРАНЕНИЯ"
+
+msgid "UNPAIR THIS DEVICE"
+msgstr "ОТМЕНИТЬ СОПРЯЖЕНИЕ УСТРОЙСТВА"
+
+msgid "UNPAIR THIS DEVICE FROM ROMM?"
+msgstr "ОТМЕНИТЬ СОПРЯЖЕНИЕ ЭТОГО УСТРОЙСТВА С ROMM?"
+
+msgid "UPDATING SAVES..."
+msgstr "ОБНОВЛЕНИЕ СОХРАНЕНИЙ..."
+
+msgid "USE A PAIRING CODE CREATED IN THE ROMM WEB INTERFACE"
+msgstr "ИСПОЛЬЗУЙТЕ КОД СОПРЯЖЕНИЯ, СОЗДАННЫЙ В ВЕБ-ИНТЕРФЕЙСЕ ROMM"
+
+msgid "USE CLOUD SAVE"
+msgstr "ИСПОЛЬЗОВАТЬ ОБЛАЧНОЕ СОХРАНЕНИЕ"
+
+msgid "USED"
+msgstr "ИСПОЛЬЗОВАНО"
+
+msgid "WAITING FOR APPROVAL..."
+msgstr "ОЖИДАНИЕ ПОДТВЕРЖДЕНИЯ..."
