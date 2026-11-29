@@ -39,8 +39,8 @@ Not in the MVP:
   uploaded or downloaded with a local backup.
 - Phase 6 (BIOS and polish) is implemented: the firmware list is synchronized,
   the ROM menu can download all RomM firmware or the BIOS files reported
-  missing (when `batocera-systems` is available), the RomM screens have French
-  translations, and unit tests cover the platform mapping and BIOS report.
+  missing, the RomM screens have French translations, and unit tests cover the
+  platform mapping and BIOS report.
 
 The library synchronization is a full sync with pagination. It writes one
 snapshot per system and leaves the running game lists untouched until the next
@@ -208,9 +208,11 @@ The RomM settings screen has a **BIOS** menu:
   `$XDG_DATA_HOME/emulationstation/bios`.
 - **DOWNLOAD MISSING BIOS** uses `batocera-systems` to find the files ES-RE
   expects and downloads the matching RomM firmware by checksum or file name.
-  It reports how many were downloaded, how many RomM does not have, and how
-  many failed.
+  Where `batocera-systems` is not installed, it instead downloads every RomM
+  firmware file that is absent from the BIOS folder. It reports how many were
+  downloaded, how many RomM does not have, and how many failed.
 
-The launch check (**CHECK BIOS FILES BEFORE RUNNING A GAME**) also uses
-`batocera-systems`; where that tool is not installed, the manual download
-remains available and the launch check is a no-op.
+The launch check (**CHECK BIOS FILES BEFORE RUNNING A GAME**) uses the same
+list: with `batocera-systems` it checks the files ES-RE expects, otherwise the
+RomM firmware for the game's system. Missing files are downloaded from RomM
+before the game starts.

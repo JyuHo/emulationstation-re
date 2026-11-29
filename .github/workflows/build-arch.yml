@@ -79,7 +79,8 @@ jobs:
           pacman -Qip packaging/arch/*.pkg.tar.zst
           pacman -U --noconfirm packaging/arch/*.pkg.tar.zst
           emulationstation --help | head -3
-          test -f /usr/share/locale/fr/LC_MESSAGES/emulationstation2.mo
+          # the archlinux container image skips non-English locales (NoExtract), so check the package
+          bsdtar -tf packaging/arch/*.pkg.tar.zst | grep -q 'usr/share/locale/fr/LC_MESSAGES/emulationstation2.mo$'
 
       - uses: actions/upload-artifact@v7
         with:
