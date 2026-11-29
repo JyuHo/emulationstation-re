@@ -400,6 +400,7 @@ ControlCenter::ControlCenter(Window* window, FileData* game, const std::vector<C
 	{
 		const InputBinding* hotkey = pad.find("hotkey");
 		const InputBinding* action = pad.find(actionName);
+		const InputBinding* saveState = pad.find("y");
 		if (hotkey == nullptr || action == nullptr || sameInput(*hotkey, *action))
 			continue;
 		if (hotkey->type == InputBinding::Type::Key || action->type == InputBinding::Type::Key)
@@ -410,7 +411,8 @@ ControlCenter::ControlCenter(Window* window, FileData* game, const std::vector<C
 		if (joystick == nullptr)
 			continue;
 
-		mPads.push_back({ joystick, *hotkey, *action });
+		InputBinding save = saveState != nullptr && saveState->type != InputBinding::Type::Key ? *saveState : InputBinding{};
+		mPads.push_back({ joystick, *hotkey, *action, save });
 	}
 
 	SDL_free(ids);
@@ -440,6 +442,20 @@ bool ControlCenter::hotkeyPressed()
 	bool pressed = false;
 	for (const Pad& pad : mPads)
 		pressed = pressed || (isPressed(pad.joystick, pad.hotkey) && isPressed(pad.joystick, pad.action));
+
+	return pressed;
+}
+
+bool ControlCenter::saveStatePressed()
+{
+	if (mPads.empty())
+		return false;
+
+	SDL_UpdateJoysticks();
+
+	bool pressed = false;
+	for (const Pad& pad : mPads)
+		pressed = pressed || (pad.saveState.id >= 0 && isPressed(pad.joystick, pad.hotkey) && isPressed(pad.joystick, pad.saveState));
 
 	return pressed;
 }
@@ -755,23 +771,43 @@ void ControlCenter::show()
 
 	bool saveStatesAvailable = false;
 	bool saveStatesCreatable = false;
+	bool saveStatesViaHotkey = false;
 	if (mGame != nullptr)
 	{
 		FileData* source = mGame->getSourceFileData();
 		if (source != nullptr)
 		{
-			saveStatesAvailable = source->getEmulator() == "melonds" || SaveStateRepository::isEnabled(source);
-			saveStatesCreatable = source->getEmulator() == "melonds";
+			const std::string emulator = source->getEmulator();
+			saveStatesViaHotkey = emulator == "libretro" || emulator == "retroarch" || emulator == "dolphin" ||
+			    emulator == "duckstation" || emulator == "pcsx2" || emulator == "ppsspp";
+			if (saveStatesViaHotkey)
+			{
+				saveStatesViaHotkey = std::any_of(mPads.cbegin(), mPads.cend(),
+				    [](const Pad& pad)
+				    { return pad.saveState.id >= 0; });
+			}
+			saveStatesAvailable = emulator == "melonds" || saveStatesViaHotkey || SaveStateRepository::isEnabled(source);
+			saveStatesCreatable = emulator == "melonds";
 		}
 	}
 
 	if (saveStatesAvailable)
 		buildSaveStates();
 
+	bool gamePaused = true;
+	auto setGamePaused = [this, &gamePaused](bool paused)
+	{
+		if (gamePaused == paused)
+			return;
+		gamePaused = paused;
+		if (mPauseGame)
+			mPauseGame(paused);
+	};
+
 	GuiControlCenter* gui = nullptr;
 	gui = new GuiControlCenter(
 	    mWindow, mGame != nullptr ? mGame->getName() : "", volume, volumeAvailable,
-	    displaySaveStates(), saveStatesAvailable, saveStatesCreatable,
+	    displaySaveStates(), saveStatesAvailable, saveStatesCreatable, saveStatesViaHotkey,
 	    [backend, volumeControl, volumeAvailable](int value)
 	    {
 		    if (backend != AudioBackend::None)
@@ -790,7 +826,12 @@ void ControlCenter::show()
 			    gui->setSaveStates(displaySaveStates(), saveStatesAvailable);
 	    },
 	    [this]
-	    { createSaveState(); });
+	    { createSaveState(); },
+	    [&setGamePaused](bool waiting)
+	    {
+		    // The emulator must run to receive its own Hotkey + Y chord.
+		    setGamePaused(!waiting);
+	    });
 
 	// The chord that opened the panel may still be in the event queue; the select release would
 	// otherwise reach the new GUI and close it at once.
@@ -805,6 +846,30 @@ void ControlCenter::show()
 	int lastTime = SDL_GetTicks();
 	while (!gui->isClosed())
 	{
+		if (gui->isAwaitingSave() && saveStatePressed())
+		{
+			LOG(LogInfo) << "ControlCenter: emulator save hotkey pressed";
+			SDL_Delay(1000);
+			buildSaveStates();
+			gui->finishSaveState(displaySaveStates(), saveStatesAvailable);
+			setGamePaused(true);
+
+			// The save chord is also a normal Y press in the sidebar. Drop the events that were
+			// queued while it was waiting, then wait for the buttons to be released.
+			SDL_Event pending;
+			while (SDL_PollEvent(&pending))
+			{
+			}
+			for (int i = 0; i < 25 && saveStatePressed(); ++i)
+			{
+				SDL_PumpEvents();
+				SDL_Delay(20);
+			}
+			while (SDL_PollEvent(&pending))
+			{
+			}
+		}
+
 		SDL_Event event;
 		while (SDL_PollEvent(&event))
 		{

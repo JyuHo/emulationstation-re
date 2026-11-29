@@ -125,14 +125,15 @@ namespace
 
 GuiControlCenter::GuiControlCenter(Window* window, const std::string& game, int volume, bool volumeAvailable,
     const std::vector<ControlCenterSaveState>& saveStates, bool saveStatesAvailable, bool saveStatesCreatable,
-    const std::function<void(int)>& onVolume, const std::function<void()>& onQuit,
+    bool saveStatesViaHotkey, const std::function<void(int)>& onVolume, const std::function<void()>& onQuit,
     const std::function<void(int)>& onLoadState, const std::function<void(int)>& onDeleteState,
-    const std::function<void()>& onCreateState)
+    const std::function<void()>& onCreateState, const std::function<void(bool)>& onAwaitSave)
     : GuiComponent(window), mSaveStates(saveStates), mMainRows(),
       mOnVolume(onVolume), mOnQuit(onQuit), mOnLoadState(onLoadState),
-      mOnDeleteState(onDeleteState), mOnCreateState(onCreateState),
+      mOnDeleteState(onDeleteState), mOnCreateState(onCreateState), mOnAwaitSave(onAwaitSave),
       mVolume(std::clamp(volume, 0, 100)), mVolumeAvailable(volumeAvailable),
-      mSaveStatesAvailable(saveStatesAvailable), mSaveStatesCreatable(saveStatesCreatable)
+      mSaveStatesAvailable(saveStatesAvailable), mSaveStatesCreatable(saveStatesCreatable),
+      mSaveStatesViaHotkey(saveStatesViaHotkey)
 {
 	if (mVolume > 0)
 		mRestoreVolume = mVolume;
@@ -285,6 +286,8 @@ int GuiControlCenter::visibleSaveRows() const
 
 int GuiControlCenter::hintLineCount() const
 {
+	if (mAwaitingSave)
+		return 2;
 	if (mConfirmDelete)
 		return 1;
 	if (mPage == Page::Main)
@@ -621,7 +624,7 @@ void GuiControlCenter::render(const Transform4x4f& parentTrans)
 			const float thumbY = mRowsY + i * mRowH + (mRowH - mThumbH) * 0.5f;
 			Renderer::drawRect(thumbX, thumbY, mThumbW, mThumbH, 0x00000066);
 
-			if (mSaveStatesCreatable && index == 0)
+			if (canCreateState() && index == 0)
 			{
 				const float cx = thumbX + mThumbW * 0.5f;
 				const float cy = thumbY + mThumbH * 0.5f;
@@ -703,7 +706,14 @@ void GuiControlCenter::refresh()
 	}
 	else
 	{
-		if (mConfirmDelete)
+		if (mAwaitingSave)
+		{
+			mTitle->setText(_("SAVE STATE"));
+			mTitle->setColor(mTitleColor);
+			mHint->setText(_("PRESS HOTKEY + Y TO SAVE\nB  CANCEL"));
+			mHint->setColor(mHintColor);
+		}
+		else if (mConfirmDelete)
 		{
 			mTitle->setText(_("DELETE SAVE STATE?"));
 			mTitle->setColor(mWarningColor);
@@ -769,9 +779,9 @@ void GuiControlCenter::refreshSaveRows()
 			continue;
 		}
 
-		const int stateIndex = index - (mSaveStatesCreatable ? 1 : 0);
+		const int stateIndex = index - (canCreateState() ? 1 : 0);
 		mSaveThumbs[i]->setVisible(false);
-		if (mSaveStatesCreatable && index == 0)
+		if (canCreateState() && index == 0)
 			mSaveRows[i]->setText(_("CREATE NEW STATE"));
 		else if (stateIndex >= 0 && stateIndex < static_cast<int>(mSaveStates.size()))
 		{
@@ -794,6 +804,15 @@ bool GuiControlCenter::input(InputConfig* config, Input input)
 {
 	if (input.value == 0)
 		return true;
+
+	// While the emulator is waiting for its own save chord, the sidebar only accepts a cancel.
+	if (mAwaitingSave)
+	{
+		if (config->isMappedTo("b", input) || config->isMappedTo("select", input) ||
+		    (input.type == TYPE_KEY && input.id == SDLK_ESCAPE))
+			cancelAwaitingSave();
+		return true;
+	}
 
 	if (input.type == TYPE_KEY && input.id == SDLK_ESCAPE)
 	{
@@ -831,7 +850,7 @@ bool GuiControlCenter::input(InputConfig* config, Input input)
 		{
 			if (config->isMappedTo("a", input) || config->isMappedTo("start", input))
 			{
-				const int stateIndex = mSaveSelected - (mSaveStatesCreatable ? 1 : 0);
+				const int stateIndex = mSaveSelected - (canCreateState() ? 1 : 0);
 				mConfirmDelete = false;
 				if (stateIndex >= 0 && stateIndex < static_cast<int>(mSaveStates.size()) && mOnDeleteState)
 					mOnDeleteState(stateIndex);
@@ -855,7 +874,7 @@ bool GuiControlCenter::input(InputConfig* config, Input input)
 			loadSelectedState();
 		else if (config->isMappedTo("y", input))
 		{
-			const int stateIndex = mSaveSelected - (mSaveStatesCreatable ? 1 : 0);
+			const int stateIndex = mSaveSelected - (canCreateState() ? 1 : 0);
 			if (stateIndex >= 0 && stateIndex < static_cast<int>(mSaveStates.size()))
 			{
 				mConfirmDelete = true;
@@ -978,9 +997,33 @@ void GuiControlCenter::openShortcutsPage()
 	refresh();
 }
 
+void GuiControlCenter::cancelAwaitingSave()
+{
+	if (!mAwaitingSave)
+		return;
+
+	mAwaitingSave = false;
+	if (mOnAwaitSave)
+		mOnAwaitSave(false);
+	relayout();
+	refresh();
+}
+
+void GuiControlCenter::finishSaveState(const std::vector<ControlCenterSaveState>& saveStates, bool saveStatesAvailable)
+{
+	mAwaitingSave = false;
+	setSaveStates(saveStates, saveStatesAvailable);
+	mPage = Page::SaveStates;
+	mSaveSelected = saveStates.empty() ? 0 : 1;
+	mSaveOffset = 0;
+	relayout();
+	refresh();
+}
+
 void GuiControlCenter::backToMain()
 {
 	mConfirmDelete = false;
+	mAwaitingSave = false;
 	mPage = Page::Main;
 	relayout();
 	refresh();
@@ -988,15 +1031,26 @@ void GuiControlCenter::backToMain()
 
 void GuiControlCenter::loadSelectedState()
 {
-	if (mSaveStatesCreatable && mSaveSelected == 0)
+	if (canCreateState() && mSaveSelected == 0)
 	{
-		if (mOnCreateState)
-			mOnCreateState();
-		close();
+		if (mSaveStatesCreatable)
+		{
+			if (mOnCreateState)
+				mOnCreateState();
+			close();
+		}
+		else
+		{
+			mAwaitingSave = true;
+			if (mOnAwaitSave)
+				mOnAwaitSave(true);
+			relayout();
+			refresh();
+		}
 		return;
 	}
 
-	const int stateIndex = mSaveSelected - (mSaveStatesCreatable ? 1 : 0);
+	const int stateIndex = mSaveSelected - (canCreateState() ? 1 : 0);
 	if (stateIndex < 0 || stateIndex >= static_cast<int>(mSaveStates.size()) || mOnLoadState == nullptr)
 		return;
 
@@ -1016,6 +1070,11 @@ std::vector<HelpPrompt> GuiControlCenter::getHelpPrompts()
 	if (mPage == Page::SaveStates)
 	{
 		std::vector<HelpPrompt> prompts;
+		if (mAwaitingSave)
+		{
+			prompts.push_back(HelpPrompt("b", _("CANCEL")));
+			return prompts;
+		}
 		prompts.push_back(HelpPrompt("up/down", _("SELECT")));
 		prompts.push_back(HelpPrompt("a", _("LOAD STATE")));
 		prompts.push_back(HelpPrompt("y", _("DELETE")));
