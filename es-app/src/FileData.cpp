@@ -4,6 +4,7 @@
 #include "HotkeyExitWatcher.h"
 #include "romm/RommMediaCache.h"
 #include "romm/RommPlaySessions.h"
+#include "romm/RommSaves.h"
 #include "romm/RommWork.h"
 #include "PadToKey.h"
 
@@ -948,6 +949,9 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 		gameToUpdate->setMetadata(MetaDataId::LastPlayed, Utils::Time::DateTime(Utils::Time::now()));
 		CollectionSystemManager::get()->refreshCollectionSystems(gameToUpdate);
 		saveToGamelistRecovery(gameToUpdate);
+
+		// Save files and save states changed during the session
+		Romm::RommSaves::afterGameAsync(gameToUpdate);
 	}
 
 	window->reactivateGui();

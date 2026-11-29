@@ -6,6 +6,7 @@
 #include "romm/RommConfig.h"
 #include "romm/RommMediaCache.h"
 #include "romm/RommPlaySessions.h"
+#include "romm/RommSaves.h"
 #include "romm/RommPlatforms.h"
 #include "romm/RommWork.h"
 
@@ -1528,6 +1529,10 @@ void RommSync::run(bool full)
 			notify(_("ROMM MEDIA DOWNLOADED") + " (" + std::to_string(fetched.load()) + ")");
 		}
 	}
+
+	// Save files and states of the installed games, in the background
+	if (!sCancel && config.syncSaves)
+		RommSaves::syncAllAsync();
 
 	setStatus(std::to_string(records.size()) + " " + _("GAMES"));
 

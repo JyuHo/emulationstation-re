@@ -5,6 +5,7 @@
 #include "romm/RommSync.h"
 #include "romm/RommMediaCache.h"
 #include "romm/RommPlaySessions.h"
+#include "romm/RommSaves.h"
 #include "guis/GuiDetectDevice.h"
 #include "guis/GuiMsgBox.h"
 #include "utils/FileSystemUtil.h"
@@ -750,6 +751,7 @@ int main(int argc, char* argv[])
 
 	Romm::RommSync::stop();
 	Romm::RommPlaySessions::stop();
+	Romm::RommSaves::stop();
 	Romm::stopOnDemand();
 
 	WatchersManager::stop();
