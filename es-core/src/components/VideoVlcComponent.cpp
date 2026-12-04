@@ -752,6 +752,9 @@ void VideoVlcComponent::startVideo()
 	if (mIsPlaying || !mVLC)
 		return;
 
+	if (!Settings::getInstance()->getBool("VideoPreviews"))
+		return;
+
 	if (mVideoPath.empty())
 	{
 		stopVideo();
@@ -901,6 +904,12 @@ void VideoVlcComponent::applyTheme(const std::shared_ptr<ThemeData>& theme, cons
 
 void VideoVlcComponent::update(int deltaTime)
 {
+	if (!Settings::getInstance()->getBool("VideoPreviews") && mIsPlaying)
+	{
+		stopVideo();
+		return;
+	}
+
 	mElapsed += deltaTime;
 
 	if (mConfig.showSnapshotNoVideo || mConfig.showSnapshotDelay)

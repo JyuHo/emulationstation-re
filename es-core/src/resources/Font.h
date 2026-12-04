@@ -11,6 +11,7 @@
 #include FT_FREETYPE_H
 #include <vector>
 #include <unordered_map>
+#include <utility>
 
 class TextCache;
 class TextureResource;
@@ -45,18 +46,18 @@ public:
 
 	virtual ~Font();
 
-	Vector2f sizeText(const std::string& text, float lineSpacing = 1.5f); // Returns the expected size of a string when rendered.  Extra spacing is applied to the Y axis.
-	TextCache* buildTextCache(const std::string& text, float offsetX, float offsetY, unsigned int color);
-	TextCache* buildTextCache(const std::string& text, Vector2f offset, unsigned int color, float xLen, Alignment alignment = ALIGN_LEFT, float lineSpacing = 1.5f);
-	
+	Vector2f sizeText(const std::string& text, float lineSpacing = 1.5f, float letterSpacing = 0.0f);   // Returns the expected size of a string when rendered.  Extra spacing is applied to the Y axis.
+	TextCache* buildTextCache(const std::string& text, float offsetX, float offsetY, unsigned int color, float letterSpacing = 0.0f);
+	TextCache* buildTextCache(const std::string& text, Vector2f offset, unsigned int color, float xLen, Alignment alignment = ALIGN_LEFT, float lineSpacing = 1.5f, float letterSpacing = 0.0f);
+
 	void renderTextCache(TextCache* cache, bool verticesChanged = true);
 	void renderTextCacheEx(TextCache* cache, const Transform4x4f& parentTrans, unsigned int mGlowSize, unsigned int mGlowColor, Vector2f& mGlowOffset, unsigned char mOpacity = 255);
 
 	void renderGradientTextCache(TextCache* cache, unsigned int colorTop, unsigned int colorBottom, bool horz = false);
-	
-	std::string wrapText(std::string text, float xLen); // Inserts newlines into text to make it wrap properly.
-	Vector2f sizeWrappedText(const std::string& text, float xLen, float lineSpacing = 1.5f); // Returns the expected size of a string after wrapping is applied.
-	Vector2f getWrappedTextCursorOffset(const std::string& text, float xLen, size_t cursor, float lineSpacing = 1.5f); // Returns the position of of the cursor after moving "cursor" characters.
+
+	std::string wrapText(std::string text, float xLen, float letterSpacing = 0.0f);                                                                  // Inserts newlines into text to make it wrap properly.
+	Vector2f sizeWrappedText(const std::string& text, float xLen, float lineSpacing = 1.5f, float letterSpacing = 0.0f);                             // Returns the expected size of a string after wrapping is applied.
+	Vector2f getWrappedTextCursorOffset(const std::string& text, float xLen, size_t cursor, float lineSpacing = 1.5f, float letterSpacing = 0.0f);   // Returns the position of of the cursor after moving "cursor" characters.
 
 	float getHeight(float lineSpacing = 1.5f) const;
 	float getLetterHeight();
@@ -76,9 +77,7 @@ public:
 
 	static std::string processRTLText(const std::string& text);
 
-private:
-	void renderSingleGlow(TextCache* cache, const Transform4x4f& parentTrans, float x, float y, bool verticesChanged = true);
-
+  private:
 	static FT_Library sLibrary;
 	static std::map< std::pair<std::string, int>, std::weak_ptr<Font> > sFontMap;
 
@@ -118,7 +117,8 @@ private:
 	void getTextureForNewGlyph(const Vector2i& glyphSize, FontTexture*& tex_out, Vector2i& cursor_out);
 
 	std::map< unsigned int, std::unique_ptr<FontFace> > mFaceCache;
-	FT_Face getFaceForChar(unsigned int id);
+	FT_Face getFaceForChar(unsigned int id, int* faceIndex = nullptr);
+	FT_Face getFaceAtIndex(int index);
 	void clearFaceCache();
 
 	struct Glyph
@@ -133,10 +133,29 @@ private:
 
 		Vector2i cursor;
 		Vector2i glyphSize;
+
+		int faceIndex = -1;
+		unsigned int glyphIndex = 0;
 	};
+
+	struct ShapedGlyph
+	{
+		unsigned int glyphIndex = 0;
+		float xAdvance = 0.0f;
+		float yAdvance = 0.0f;
+		float xOffset = 0.0f;
+		float yOffset = 0.0f;
+	};
+
+	Glyph* getGlyphForIndex(int faceIndex, unsigned int glyphIndex);
+	bool shapeLine(const std::string& line, FT_Face face, std::vector<ShapedGlyph>& out);
+	bool needsShaping(const std::string& text) const;
+	Vector2f measureShapedText(const std::string& text, float lineSpacing, float letterSpacing);
+	TextCache* buildShapedTextCache(const std::string& text, Vector2f offset, unsigned int color, float xLen, Alignment alignment, float lineSpacing, float letterSpacing);
 
 	Glyph* mGlyphCacheArray[255]; // used to cache 255 first chars
 	std::unordered_map<unsigned int, Glyph*> mGlyphMap;
+	std::map<std::pair<int, unsigned int>, Glyph*> mGlyphIndexMap;
 
 	Glyph* getGlyph(unsigned int id);
 
@@ -146,7 +165,7 @@ private:
 	const std::string mPath;
 	bool mLoaded;
 
-	float getNewlineStartOffset(const std::string& text, const unsigned int& charStart, const float& xLen, const Alignment& alignment);
+	float getNewlineStartOffset(const std::string& text, const unsigned int& charStart, const float& xLen, const Alignment& alignment, float letterSpacing = 0.0f);
 
 	friend TextCache;
 };

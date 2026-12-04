@@ -151,6 +151,19 @@ else()
 	MESSAGE("-- FriBidi not found, falling back on the built-in right-to-left reordering")
 endif()
 
+# HarfBuzz shapes Arabic/Persian/Indic text. Like FriBidi it is optional so a
+# minimal build still compiles; without it those scripts keep the legacy path.
+if(PKG_CONFIG_FOUND)
+	pkg_check_modules(HARFBUZZ QUIET harfbuzz)
+endif()
+
+if(HARFBUZZ_FOUND)
+	MESSAGE("-- HarfBuzz found, complex scripts will be shaped")
+	add_definitions(-DHAVE_HARFBUZZ)
+else()
+	MESSAGE("-- HarfBuzz not found, complex scripts use the legacy glyph path")
+endif()
+
 if(ENABLE_PULSE)
   MESSAGE("pulse audio enabled")
   find_package(PulseAudio REQUIRED)
@@ -250,6 +263,7 @@ endif()
 set(COMMON_INCLUDE_DIRS
     ${FREETYPE_INCLUDE_DIRS}
     ${FRIBIDI_INCLUDE_DIRS}
+    ${HARFBUZZ_INCLUDE_DIRS}
     ${CURL_INCLUDE_DIR}
     ${VLC_INCLUDE_DIR}
     ${RAPIDJSON_INCLUDE_DIRS}
@@ -294,6 +308,7 @@ endif()
 set(COMMON_LIBRARIES
     ${FREETYPE_LIBRARIES}
     ${FRIBIDI_LIBRARIES}
+    ${HARFBUZZ_LIBRARIES}
     SDL3::SDL3
     SDL3_image::SDL3_image
     audiodecoders

@@ -27,6 +27,7 @@
 #endif
 
 #include "GlHeaders.h"
+#include <SDL3_image/SDL_image.h>
 #include "Shader.h"
 
 #include "resources/ResourceManager.h"
@@ -135,6 +136,7 @@ namespace Renderer
 	struct GLES30PerformanceCounters
 	{
 		uint64_t submittedQuads = 0;
+		uint64_t drawCalls = 0;
 		uint64_t batchFlushes = 0;
 		uint64_t singleQuadFlushes = 0;
 		uint64_t indexedFlushes = 0;
@@ -994,6 +996,7 @@ namespace Renderer
 
 	static void drawStreamRange(const GLenum mode, const StreamRange& range, const Blend::Factor source, const Blend::Factor destination)
 	{
+		++performanceCounters.drawCalls;
 		if (!range.valid)
 			return;
 
@@ -1031,6 +1034,7 @@ namespace Renderer
 				applyBlendFactors(quadBatch.sourceBlend, quadBatch.destinationBlend);
 				GL3_CALL(glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(quadCount * 6),
 					GL_UNSIGNED_SHORT, reinterpret_cast<const void*>(indexOffset)));
+				++performanceCounters.drawCalls;
 				++performanceCounters.indexedFlushes;
 			}
 		}
@@ -1750,7 +1754,12 @@ namespace Renderer
 				if (boundTextureInfo == nullptr)
 					batchable = false;
 				else if (isAlphaTexture(boundTextureInfo->type))
+				{
+					// Alpha atlases (fonts) have a fast built-in shader, but a
+					// custom shader (outline, shadow...) must take precedence.
 					batchShader = QuadBatchShader::ALPHA_TEXTURE;
+					batchable = _vertices->customShader == nullptr;
+				}
 				else
 				{
 					batchShader = QuadBatchShader::COLOR_TEXTURE;
@@ -1790,11 +1799,12 @@ namespace Renderer
 		// Setup shader
 		if (boundTexture != 0)
 		{
-			if (boundTextureInfo != nullptr && isAlphaTexture(boundTextureInfo->type))
+			const bool hasCustomShader = _vertices->customShader != nullptr && !_vertices->customShader->path.empty();
+
+			if (boundTextureInfo != nullptr && isAlphaTexture(boundTextureInfo->type) && !hasCustomShader)
 				useProgram(&shaderProgramAlpha);
 			else
 			{
-				const bool hasCustomShader = _vertices->customShader != nullptr && !_vertices->customShader->path.empty();
 				const bool useFastShader = !hasCustomShader && _vertices->saturation == 1.0f && _vertices->cornerRadius == 0.0f;
 				ShaderProgram* shader = useFastShader ? &shaderProgramColorTextureFast : &shaderProgramColorTexture;
 
@@ -2021,6 +2031,52 @@ namespace Renderer
 			customShader = &shaderProgramColorTexture;
 
 		return customShader->supportsCornerRadius();
+	}
+
+	RenderStats GL3Renderer::getRenderStats()
+	{
+		RenderStats stats;
+		stats.quads = performanceCounters.submittedQuads;
+		stats.draws = performanceCounters.drawCalls;
+		stats.singleQuadDraws = performanceCounters.singleQuadFlushes;
+		stats.indexedDraws = performanceCounters.indexedFlushes;
+		stats.pboUploads = performanceCounters.pboUploads;
+		return stats;
+	}
+
+	void GL3Renderer::resetRenderStats()
+	{
+		performanceCounters = GLES30PerformanceCounters();
+	}
+
+	bool GL3Renderer::saveScreenShot(const std::string& path)
+	{
+		flushQuadBatch();
+
+		const int width = Renderer::getWindowWidth();
+		const int height = Renderer::getWindowHeight();
+		if (width <= 0 || height <= 0)
+			return false;
+
+		std::vector<unsigned char> pixels(static_cast<size_t>(width) * height * 4);
+		GL3_CALL(glPixelStorei(GL_PACK_ALIGNMENT, 1));
+		GL3_CALL(glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data()));
+
+		// OpenGL reads bottom-up; flip into the top-down SDL surface.
+		std::vector<unsigned char> flipped(pixels.size());
+		const size_t stride = static_cast<size_t>(width) * 4;
+		for (int y = 0; y < height; y++)
+			memcpy(flipped.data() + static_cast<size_t>(y) * stride,
+			    pixels.data() + static_cast<size_t>(height - 1 - y) * stride, stride);
+
+		SDL_Surface* surface = SDL_CreateSurfaceFrom(width, height, SDL_PIXELFORMAT_RGBA32,
+		    flipped.data(), static_cast<int>(stride));
+		if (surface == nullptr)
+			return false;
+
+		const bool ok = IMG_SavePNG(surface, path.c_str());
+		SDL_DestroySurface(surface);
+		return ok;
 	}
 
 	void GL3Renderer::postProcessShader(const std::string& path, const float _x, const float _y, const float _w, const float _h, const std::map<std::string, std::string>& parameters, unsigned int* data)

@@ -32,6 +32,7 @@ public:
 	void setHorizontalAlignment(Alignment align);
 	void setVerticalAlignment(Alignment align);
 	void setLineSpacing(float spacing);
+	void setLetterSpacing(float spacing);
 	void setBackgroundColor(unsigned int color);
 	void setRenderBackground(bool render);
 
@@ -112,6 +113,7 @@ private:
 	Alignment mHorizontalAlignment;
 	Alignment mVerticalAlignment;
 	float mLineSpacing;
+	float mLetterSpacing;
 
 	unsigned int mGlowColor;
 	unsigned int mGlowSize;

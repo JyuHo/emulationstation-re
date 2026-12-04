@@ -18,8 +18,16 @@
 #include <fribidi.h>
 #endif
 
+#ifdef HAVE_HARFBUZZ
+#include <hb.h>
+#include <hb-ft.h>
+#endif
 
 FT_Library Font::sLibrary = NULL;
+
+// Extra transparent space around glyphs so the single-pass outline shader can
+// sample neighbouring texels without picking up the next glyph.
+static const int GLYPH_PADDING = 6;
 
 int Font::getSize() const { return mSize; }
 
@@ -193,22 +201,22 @@ bool Font::FontTexture::findEmpty(const Vector2i& size, Vector2i& cursor_out)
 	if(size.x() >= textureSize.x() || size.y() >= textureSize.y())
 		return false;
 
-	if(writePos.x() + size.x() >= textureSize.x() && writePos.y() + rowHeight + size.y() + 1 < textureSize.y())
+	if (writePos.x() + size.x() + GLYPH_PADDING >= textureSize.x() && writePos.y() + rowHeight + size.y() + GLYPH_PADDING < textureSize.y())
 	{
 		// row full, but it should fit on the next row
 		// move cursor to next row
-		writePos = Vector2i(0, writePos.y() + rowHeight + 1); // leave 1px of space between glyphs
+		writePos = Vector2i(0, writePos.y() + rowHeight + GLYPH_PADDING);
 		rowHeight = 0;
 	}
 
-	if(writePos.x() + size.x() >= textureSize.x() || writePos.y() + size.y() >= textureSize.y())
+	if (writePos.x() + size.x() + GLYPH_PADDING >= textureSize.x() || writePos.y() + size.y() + GLYPH_PADDING >= textureSize.y())
 	{
 		// nope, still won't fit
 		return false;
 	}
 
 	cursor_out = writePos;
-	writePos[0] += size.x() + 1; // leave 1px of space between glyphs
+	writePos[0] += size.x() + GLYPH_PADDING;
 
 	if(size.y() > rowHeight)
 		rowHeight = size.y();
@@ -254,7 +262,7 @@ void Font::getTextureForNewGlyph(const Vector2i& glyphSize, FontTexture*& tex_ou
 	FontTexture* tex = new FontTexture();
 
 	int x = Math::min(2048, mSize * 64);
-	int y = Math::min(2048, Math::max(glyphSize.y(), mSize) + 2) * 1.2;
+	int y = Math::min(2048, Math::max(glyphSize.y(), mSize) + GLYPH_PADDING * 2) * 1.2;
 
 	tex->textureSize = Vector2i(x, y);
 	tex->initTexture();
@@ -297,52 +305,69 @@ std::vector<std::string> getFallbackFontPaths()
 static std::map<std::string, ResourceData> globalTTFCache;
 #endif
 
-FT_Face Font::getFaceForChar(unsigned int id)
+FT_Face Font::getFaceAtIndex(int index)
+{
+	static const std::vector<std::string> fallbackFonts = getFallbackFontPaths();
+
+	if (index < 0 || index > (int)fallbackFonts.size())
+		return nullptr;
+
+	auto fit = mFaceCache.find(index);
+	if (fit != mFaceCache.cend())
+		return fit->second->face;
+
+	const std::string& path = (index == 0 ? mPath : fallbackFonts.at(index - 1));
+
+#if defined(__x86_64__)
+	auto itCache = globalTTFCache.find(path);
+	if (itCache == globalTTFCache.cend())
+	{
+		ResourceData dataX = ResourceManager::getInstance()->getFileData(path);
+		globalTTFCache.insert(std::pair<std::string, ResourceData>(path, dataX));
+		itCache = globalTTFCache.find(path);
+	}
+
+	if (itCache == globalTTFCache.cend())
+		return nullptr;
+
+	mFaceCache[index] = std::unique_ptr<FontFace>(new FontFace(std::move(itCache->second), mSize));
+#else
+	ResourceData data = ResourceManager::getInstance()->getFileData(path);
+	mFaceCache[index] = std::unique_ptr<FontFace>(new FontFace(std::move(data), mSize));
+#endif
+
+	fit = mFaceCache.find(index);
+	return fit != mFaceCache.cend() ? fit->second->face : nullptr;
+}
+
+FT_Face Font::getFaceForChar(unsigned int id, int* faceIndex)
 {
 	static const std::vector<std::string> fallbackFonts = getFallbackFontPaths();
 
 	// look through our current font + fallback fonts to see if any have the glyph we're looking for
-	for(unsigned int i = 0; i < fallbackFonts.size() + 1; i++)
+	for (unsigned int i = 0; i < fallbackFonts.size() + 1; i++)
 	{
-		auto fit = mFaceCache.find(i);
-
-		if(fit == mFaceCache.cend()) // doesn't exist yet
-		{
-			// i == 0 -> mPath
-			// otherwise, take from fallbackFonts
-			const std::string& path = (i == 0 ? mPath : fallbackFonts.at(i - 1));
-
-#if defined(__x86_64__)
-			auto itCache = globalTTFCache.find(path);
-			if (itCache == globalTTFCache.cend())
-			{
-				ResourceData dataX = ResourceManager::getInstance()->getFileData(path);
-				globalTTFCache.insert(std::pair<std::string, ResourceData>(path, dataX));
-				itCache = globalTTFCache.find(path);
-			}
-						
-			if (itCache == globalTTFCache.cend())
-				continue;
-
-			mFaceCache[i] = std::unique_ptr<FontFace>(new FontFace(std::move(itCache->second), mSize));
-#else
-			ResourceData data = ResourceManager::getInstance()->getFileData(path);
-			mFaceCache[i] = std::unique_ptr<FontFace>(new FontFace(std::move(data), mSize));
-#endif
-			fit = mFaceCache.find(i);
-		}
+		FT_Face face = getFaceAtIndex(i);
+		if (face == nullptr)
+			continue;
 
 		// i == 2 -> DroidSansFallbackFull
 		// this font has a bug when handling Korean characters.
 		if (i == 2 && Utils::String::isKorean(id))
 			continue;
 
-		if(FT_Get_Char_Index(fit->second->face, id) != 0)
-			return fit->second->face;
+		if (FT_Get_Char_Index(face, id) != 0)
+		{
+			if (faceIndex != nullptr)
+				*faceIndex = i;
+			return face;
+		}
 	}
 
 	// nothing has a valid glyph - return the "real" face so we get a "missing" character
-	return mFaceCache.cbegin()->second->face;
+	if (faceIndex != nullptr)
+		*faceIndex = 0;
+	return getFaceAtIndex(0);
 }
 
 void Font::clearFaceCache()
@@ -369,7 +394,8 @@ Font::Glyph* Font::getGlyph(unsigned int id)
 	}
 
 	// nope, need to make a glyph
-	FT_Face face = getFaceForChar(id);
+	int faceIndex = 0;
+	FT_Face face = getFaceForChar(id, &faceIndex);
 	if(!face)
 	{
 		LOG(LogError) << "Could not find appropriate font face for character " << id << " for font " << mPath;
@@ -378,7 +404,7 @@ Font::Glyph* Font::getGlyph(unsigned int id)
 
 	FT_GlyphSlot g = face->glyph;
 
-	if(FT_Load_Char(face, id, FT_LOAD_RENDER))
+	if (FT_Load_Char(face, id, FT_LOAD_RENDER | FT_LOAD_TARGET_LIGHT))   // NOLINT(bugprone-signed-bitwise)
 	{
 		LOG(LogError) << "Could not find glyph for character " << id << " for font " << mPath << ", size " << mSize << "!";
 		return NULL;
@@ -407,6 +433,8 @@ Font::Glyph* Font::getGlyph(unsigned int id)
 	pGlyph->bearing = Vector2f((float)g->metrics.horiBearingX / 64.0f, (float)g->metrics.horiBearingY / 64.0f);	
 	pGlyph->cursor = cursor;
 	pGlyph->glyphSize = glyphSize;
+	pGlyph->faceIndex = faceIndex;
+	pGlyph->glyphIndex = g->glyph_index;
 
 	// upload glyph bitmap to texture
 	if (glyphSize.x() > 0 && glyphSize.y() > 0)
@@ -425,6 +453,50 @@ Font::Glyph* Font::getGlyph(unsigned int id)
 	return pGlyph;
 }
 
+Font::Glyph* Font::getGlyphForIndex(int faceIndex, unsigned int glyphIndex)
+{
+	const auto key = std::make_pair(faceIndex, glyphIndex);
+	auto cached = mGlyphIndexMap.find(key);
+	if (cached != mGlyphIndexMap.cend())
+		return cached->second;
+
+	FT_Face face = getFaceAtIndex(faceIndex);
+	if (face == nullptr)
+		return nullptr;
+
+	if (FT_Load_Glyph(face, glyphIndex, FT_LOAD_RENDER | FT_LOAD_TARGET_LIGHT))   // NOLINT(bugprone-signed-bitwise)
+	{
+		LOG(LogError) << "Could not load shaped glyph " << glyphIndex << " for font " << mPath;
+		return nullptr;
+	}
+
+	FT_GlyphSlot g = face->glyph;
+	Vector2i glyphSize(g->bitmap.width, g->bitmap.rows);
+
+	FontTexture* tex = nullptr;
+	Vector2i cursor;
+	getTextureForNewGlyph(glyphSize, tex, cursor);
+	if (tex == nullptr)
+		return nullptr;
+
+	Glyph* pGlyph = new Glyph();
+	pGlyph->texture = tex;
+	pGlyph->texPos = Vector2f((float)cursor.x() / (float)tex->textureSize.x(), (float)cursor.y() / (float)tex->textureSize.y());
+	pGlyph->texSize = Vector2f((float)glyphSize.x() / (float)tex->textureSize.x(), (float)glyphSize.y() / (float)tex->textureSize.y());
+	pGlyph->advance = Vector2f((float)g->metrics.horiAdvance / 64.0f, (float)g->metrics.vertAdvance / 64.0f);
+	pGlyph->bearing = Vector2f((float)g->metrics.horiBearingX / 64.0f, (float)g->metrics.horiBearingY / 64.0f);
+	pGlyph->cursor = cursor;
+	pGlyph->glyphSize = glyphSize;
+	pGlyph->faceIndex = faceIndex;
+	pGlyph->glyphIndex = glyphIndex;
+
+	if (glyphSize.x() > 0 && glyphSize.y() > 0)
+		Renderer::updateTexture(tex->textureId, Renderer::Texture::ALPHA, cursor.x(), cursor.y(), glyphSize.x(), glyphSize.y(), g->bitmap.buffer);
+
+	mGlyphIndexMap[key] = pGlyph;
+	return pGlyph;
+}
+
 // completely recreate the texture data for all textures based on mGlyphs information
 void Font::rebuildTextures()
 {
@@ -439,7 +511,7 @@ void Font::rebuildTextures()
 		FT_GlyphSlot glyphSlot = face->glyph;
 
 		// load the glyph bitmap through FT
-		FT_Load_Char(face, it->first, FT_LOAD_RENDER);
+		FT_Load_Char(face, it->first, FT_LOAD_RENDER | FT_LOAD_TARGET_LIGHT);   // NOLINT(bugprone-signed-bitwise)
 
 		Glyph* glyph = it->second;
 		
@@ -449,68 +521,296 @@ void Font::rebuildTextures()
 			glyph->glyphSize.x(), glyph->glyphSize.y(),
 			glyphSlot->bitmap.buffer);
 	}
+
+	for (auto it = mGlyphIndexMap.cbegin(); it != mGlyphIndexMap.cend(); it++)
+	{
+		FT_Face face = getFaceAtIndex(it->first.first);
+		if (face == nullptr || FT_Load_Glyph(face, it->first.second, FT_LOAD_RENDER | FT_LOAD_TARGET_LIGHT))   // NOLINT(bugprone-signed-bitwise)
+			continue;
+
+		Glyph* glyph = it->second;
+		Renderer::updateTexture(glyph->texture->textureId, Renderer::Texture::ALPHA,
+		    glyph->cursor.x(), glyph->cursor.y(),
+		    glyph->glyphSize.x(), glyph->glyphSize.y(),
+		    face->glyph->bitmap.buffer);
+	}
 }
 
-void Font::renderSingleGlow(TextCache* cache, const Transform4x4f& parentTrans, float x, float y, bool verticesChanged)
+#ifdef HAVE_HARFBUZZ
+bool Font::needsShaping(const std::string& text) const
 {
-	Transform4x4f trans = parentTrans;
-	trans.translate(x, y);
-	trans.round();
-	Renderer::setMatrix(trans);
-	renderTextCache(cache, verticesChanged);
+	bool hasArabic = false;
+	size_t cursor = 0;
+
+	while (cursor < text.length())
+	{
+		unsigned int cp = Utils::String::chars2Unicode(text, cursor);
+
+		if ((cp >= 0x0600 && cp <= 0x06FF) ||
+		    (cp >= 0x0750 && cp <= 0x077F) ||
+		    (cp >= 0x08A0 && cp <= 0x08FF) ||
+		    (cp >= 0xFB50 && cp <= 0xFDFF) ||
+		    (cp >= 0xFE70 && cp <= 0xFEFF))
+		{
+			hasArabic = true;
+			continue;
+		}
+
+		// HarfBuzz is not a bidi algorithm. Keep mixed Latin/digit lines on
+		// the existing FriBidi path instead of reversing the Latin run.
+		if ((cp >= 'A' && cp <= 'Z') || (cp >= 'a' && cp <= 'z') || (cp >= '0' && cp <= '9'))
+			return false;
+
+		if (substituableChars.find(cp) != substituableChars.cend())
+			return false;
+	}
+
+	return hasArabic;
 }
+
+bool Font::shapeLine(const std::string& line, FT_Face face, std::vector<ShapedGlyph>& out)
+{
+	out.clear();
+	if (line.empty() || face == nullptr || face->size == nullptr)
+		return false;
+
+	const float unitsPerEm = face->units_per_EM > 0 ? (float)face->units_per_EM : 1.0f;
+	const float ppemX = (float)face->size->metrics.x_ppem;
+	const float ppemY = (float)face->size->metrics.y_ppem;
+
+	hb_font_t* font = hb_ft_font_create_referenced(face);
+	if (font == nullptr)
+		return false;
+
+	hb_buffer_t* buffer = hb_buffer_create();
+	hb_buffer_add_utf8(buffer, line.c_str(), (int)line.length(), 0, (int)line.length());
+	hb_buffer_set_direction(buffer, HB_DIRECTION_RTL);
+	hb_buffer_guess_segment_properties(buffer);
+
+	hb_shape(font, buffer, nullptr, 0);
+
+	unsigned int count = 0;
+	hb_glyph_info_t* info = hb_buffer_get_glyph_infos(buffer, &count);
+	hb_glyph_position_t* positions = hb_buffer_get_glyph_positions(buffer, &count);
+
+	for (unsigned int i = 0; i < count; i++)
+	{
+		ShapedGlyph glyph;
+		glyph.glyphIndex = info[i].codepoint;
+		glyph.xAdvance = positions[i].x_advance * ppemX / unitsPerEm;
+		glyph.yAdvance = positions[i].y_advance * ppemY / unitsPerEm;
+		glyph.xOffset = positions[i].x_offset * ppemX / unitsPerEm;
+		glyph.yOffset = positions[i].y_offset * ppemY / unitsPerEm;
+		out.push_back(glyph);
+	}
+
+	hb_buffer_destroy(buffer);
+	hb_font_destroy(font);
+	return !out.empty();
+}
+
+Vector2f Font::measureShapedText(const std::string& text, float lineSpacing, float letterSpacing)
+{
+	const float lineHeight = getHeight(lineSpacing);
+	float highestWidth = 0.0f;
+	float y = 0.0f;
+
+	size_t start = 0;
+	while (start <= text.length())
+	{
+		const size_t end = text.find('\n', start);
+		const std::string line = text.substr(start, end == std::string::npos ? std::string::npos : end - start);
+		y += lineHeight;
+
+		int faceIndex = 0;
+		FT_Face face = nullptr;
+		size_t cursor = 0;
+		while (cursor < line.length())
+		{
+			const unsigned int cp = Utils::String::chars2Unicode(line, cursor);
+			if ((cp >= 0x0600 && cp <= 0x06FF) || (cp >= 0x0750 && cp <= 0x077F) ||
+			    (cp >= 0x08A0 && cp <= 0x08FF) || (cp >= 0xFB50 && cp <= 0xFDFF) ||
+			    (cp >= 0xFE70 && cp <= 0xFEFF))
+			{
+				face = getFaceForChar(cp, &faceIndex);
+				break;
+			}
+		}
+
+		if (face != nullptr)
+		{
+			std::vector<ShapedGlyph> glyphs;
+			if (shapeLine(line, face, glyphs))
+			{
+				float width = 0.0f;
+				for (const ShapedGlyph& glyph : glyphs)
+					width += glyph.xAdvance + letterSpacing;
+				highestWidth = Math::max(highestWidth, width);
+			}
+		}
+
+		if (end == std::string::npos)
+			break;
+		start = end + 1;
+	}
+
+	return Vector2f(highestWidth, y);
+}
+
+TextCache* Font::buildShapedTextCache(const std::string& text, Vector2f offset, unsigned int color, float xLen, Alignment alignment, float lineSpacing, float letterSpacing)
+{
+	const float lineHeight = getHeight(lineSpacing);
+	auto sampleGlyph = getGlyph('S');
+	const float yTop = sampleGlyph ? sampleGlyph->bearing.y() : 35.0f;
+	float y = offset[1] + (lineHeight + yTop) / 2.0f;
+
+	std::map<FontTexture*, std::vector<Renderer::Vertex>> vertMap;
+	const unsigned int convertedColor = Renderer::convertColor(color);
+
+	size_t start = 0;
+	while (start <= text.length())
+	{
+		const size_t end = text.find('\n', start);
+		const std::string line = text.substr(start, end == std::string::npos ? std::string::npos : end - start);
+
+		int faceIndex = 0;
+		FT_Face face = nullptr;
+		size_t cursor = 0;
+		while (cursor < line.length())
+		{
+			const unsigned int cp = Utils::String::chars2Unicode(line, cursor);
+			if ((cp >= 0x0600 && cp <= 0x06FF) || (cp >= 0x0750 && cp <= 0x077F) ||
+			    (cp >= 0x08A0 && cp <= 0x08FF) || (cp >= 0xFB50 && cp <= 0xFDFF) ||
+			    (cp >= 0xFE70 && cp <= 0xFEFF))
+			{
+				face = getFaceForChar(cp, &faceIndex);
+				break;
+			}
+		}
+
+		if (face != nullptr)
+		{
+			std::vector<ShapedGlyph> shaped;
+			if (shapeLine(line, face, shaped))
+			{
+				float width = 0.0f;
+				for (const ShapedGlyph& glyph : shaped)
+					width += glyph.xAdvance + letterSpacing;
+
+				float x = offset[0];
+				if (xLen > 0.0f)
+				{
+					if (alignment == ALIGN_CENTER)
+						x += (xLen - width) / 2.0f;
+					else if (alignment == ALIGN_RIGHT)
+						x += xLen - width;
+				}
+
+				for (const ShapedGlyph& shapedGlyph : shaped)
+				{
+					Glyph* glyph = getGlyphForIndex(faceIndex, shapedGlyph.glyphIndex);
+					if (glyph == nullptr)
+						continue;
+
+					std::vector<Renderer::Vertex>& verts = vertMap[glyph->texture];
+					const size_t oldSize = verts.size();
+					verts.resize(oldSize + 6);
+					Renderer::Vertex* vertices = verts.data() + oldSize;
+
+					const float glyphX = x + shapedGlyph.xOffset + glyph->bearing.x();
+					const float glyphY = y - shapedGlyph.yOffset - glyph->bearing.y();
+
+					vertices[1] = { { glyphX, glyphY }, { glyph->texPos.x(), glyph->texPos.y() }, convertedColor };
+					vertices[2] = { { glyphX, glyphY + glyph->glyphSize.y() }, { glyph->texPos.x(), glyph->texPos.y() + glyph->texSize.y() }, convertedColor };
+					vertices[3] = { { glyphX + glyph->glyphSize.x(), glyphY }, { glyph->texPos.x() + glyph->texSize.x(), glyph->texPos.y() }, convertedColor };
+					vertices[4] = { { glyphX + glyph->glyphSize.x(), glyphY + glyph->glyphSize.y() }, { glyph->texPos.x() + glyph->texSize.x(), glyph->texPos.y() + glyph->texSize.y() }, convertedColor };
+
+					for (int i = 1; i < 5; ++i)
+						if (!Settings::getInstance()->getBool("TextSubpixel"))
+							vertices[i].pos.round();
+
+					vertices[0] = vertices[1];
+					vertices[5] = vertices[4];
+
+					x += shapedGlyph.xAdvance + letterSpacing;
+				}
+			}
+		}
+
+		y += lineHeight;
+
+		if (end == std::string::npos)
+			break;
+		start = end + 1;
+	}
+
+	TextCache* cache = new TextCache();
+	cache->vertexLists.resize(vertMap.size());
+	cache->metrics = { measureShapedText(text, lineSpacing, letterSpacing) };
+
+	unsigned int i = 0;
+	for (auto it = vertMap.cbegin(); it != vertMap.cend(); it++)
+	{
+		TextCache::VertexList& vertList = cache->vertexLists.at(i);
+		vertList.textureIdPtr = &it->first->textureId;
+		vertList.verts = it->second;
+		i++;
+	}
+
+	clearFaceCache();
+	return cache;
+}
+#endif
 
 void Font::renderTextCacheEx(TextCache* cache, const Transform4x4f& parentTrans, unsigned int mGlowSize, unsigned int mGlowColor, Vector2f& mGlowOffset, unsigned char mOpacity)
 {
-	if ((mGlowColor & 0x000000FF) != 0 && mGlowSize > 0)
+	if ((mGlowColor & 0xFFu) != 0u && mGlowSize > 0)
 	{
+		const bool shadow = mGlowOffset != Vector2f::Zero();
+		const unsigned int glowColor = (mGlowColor & 0xFFFFFF00u) |
+		    (unsigned char)((mGlowColor & 0xFFu) * (mOpacity / 255.0f));
+
+		Renderer::ShaderInfo outlineShader;
+		outlineShader.path = ":/shaders/text-outline.glsl";
+		// A shadow is a translated copy of the glyphs; shifting UVs inside the
+		// atlas would sample the neighbouring glyph instead. The shader is only
+		// used for a centred outline, and for the solid shadow with radius 0.
+		outlineShader.parameters["outlineSize"] = shadow ? "0" : std::to_string(std::min((int)mGlowSize, GLYPH_PADDING));
+		outlineShader.parameters["outlineColor"] = Utils::String::toHexString(glowColor);
+		outlineShader.parameters["shadowColor"] = Utils::String::toHexString(glowColor);
+		outlineShader.parameters["shadowOffset"] = "0 0";
+
 		Transform4x4f glowTrans = parentTrans;
-		glowTrans.translate(mGlowOffset.x(), mGlowOffset.y());
-		glowTrans.round();
+		if (shadow)
+			glowTrans.translate(mGlowOffset.x(), mGlowOffset.y());
+		if (!Settings::getInstance()->getBool("TextSubpixel"))
+			glowTrans.round();
 		Renderer::setMatrix(glowTrans);
 
-		auto copy = cache->vertexLists;
-
-		cache->setRenderingGlow(true);
-
-		if (mGlowSize == 1 && mGlowOffset == Vector2f::Zero())
+		// One pass over the glyph textures replaces the old 4..8N+1 full text
+		// draws for an outline, and one translated draw handles a shadow.
+		int tex = -1;
+		for (auto& vertex : cache->vertexLists)
 		{
-			int a = Math::min(0xFF, (mGlowColor & 0xFF) * 2);
-			cache->setColor((mGlowColor & 0xFFFFFF00) | (unsigned char)(a * (mOpacity / 255.0)));
+			if (vertex.textureIdPtr == nullptr || *vertex.textureIdPtr == 0)
+				continue;
 
-			renderSingleGlow(cache, glowTrans, 1, 0);
-			renderSingleGlow(cache, glowTrans, 0, 1, false);
-			renderSingleGlow(cache, glowTrans, -1, 0, false);
-			renderSingleGlow(cache, glowTrans, 0, -1, false);
+			if (tex != (int)*vertex.textureIdPtr)
+			{
+				tex = *vertex.textureIdPtr;
+				Renderer::bindTexture(tex);
+			}
+
+			vertex.verts[0].customShader = &outlineShader;
+			Renderer::drawTriangleStrips(vertex.verts.data(), (unsigned int)vertex.verts.size(),
+			    Renderer::Blend::SRC_ALPHA, Renderer::Blend::ONE_MINUS_SRC_ALPHA, true);
+			vertex.verts[0].customShader = nullptr;
 		}
-		else
-		{
-			cache->setColor((mGlowColor & 0xFFFFFF00) | (unsigned char)((mGlowColor & 0xFF) * (mOpacity / 255.0)));
-
-			int x = -mGlowSize;
-			int y = -mGlowSize;
-
-			renderSingleGlow(cache, glowTrans, x, y);
-
-			for (int i = 0; i < (int)(2 * mGlowSize); i++)
-				renderSingleGlow(cache, glowTrans, ++x, y, false);
-
-			for (int i = 0; i < (int)(2 * mGlowSize); i++)
-				renderSingleGlow(cache, glowTrans, x, ++y, false);
-
-			for (int i = 0; i < (int)(2 * mGlowSize); i++)
-				renderSingleGlow(cache, glowTrans, --x, y, false);
-
-			for (int i = 0; i < (int)(2 * mGlowSize); i++)
-				renderSingleGlow(cache, glowTrans, x, --y, false);
-		}
-
-		cache->setRenderingGlow(false);
-		cache->vertexLists = copy;
 	}
 
 	auto trans = parentTrans;
-	trans.round();
+	if (!Settings::getInstance()->getBool("TextSubpixel"))
+		trans.round();
 	Renderer::setMatrix(trans);
 	renderTextCache(cache);
 }
@@ -730,8 +1030,13 @@ std::string tryFastBidi(const std::string& text)
     return ret;
 }
 
-Vector2f Font::sizeText(const std::string& text, float lineSpacing)
+Vector2f Font::sizeText(const std::string& text, float lineSpacing, float letterSpacing)
 {
+#ifdef HAVE_HARFBUZZ
+	if (needsShaping(text))
+		return measureShapedText(text, lineSpacing, letterSpacing);
+#endif
+
 	float lineWidth = 0.0f;
 	float highestWidth = 0.0f;
 
@@ -746,7 +1051,7 @@ Vector2f Font::sizeText(const std::string& text, float lineSpacing)
 
 		if (substituableChars.find(character) != substituableChars.cend())
 		{
-			lineWidth += lineHeight;
+			lineWidth += lineHeight + letterSpacing;
 			continue;
 		}
 
@@ -761,7 +1066,11 @@ Vector2f Font::sizeText(const std::string& text, float lineSpacing)
 
 		Glyph* glyph = getGlyph(character);
 		if(glyph)
+		{
 			lineWidth += glyph->advance.x();
+			if (character != '\n')
+				lineWidth += letterSpacing;
+		}
 	}
 
 	if(lineWidth > highestWidth)
@@ -791,7 +1100,7 @@ static inline bool isWhiteSpace(unsigned int c)
 
 // Thanks eagle0wl'PR @ Retropie EmulationStation https://github.com/RetroPie/EmulationStation/pull/269/files
 // Breaks up a normal string with newlines to make it fit xLen
-std::string Font::wrapText(std::string text, float maxWidth)
+std::string Font::wrapText(std::string text, float maxWidth, float letterSpacing)
 {
 	std::string out;
 
@@ -813,7 +1122,7 @@ std::string Font::wrapText(std::string text, float maxWidth)
 			{
 				Glyph* glyph = getGlyph(c);
 				if (glyph)
-					lineWidth += glyph->advance.x();
+					lineWidth += glyph->advance.x() + letterSpacing;
 			}
 						
 			if (isWhiteSpace(c))
@@ -840,15 +1149,15 @@ std::string Font::wrapText(std::string text, float maxWidth)
 	return out;
 }
 
-Vector2f Font::sizeWrappedText(const std::string& text, float xLen, float lineSpacing)
+Vector2f Font::sizeWrappedText(const std::string& text, float xLen, float lineSpacing, float letterSpacing)
 {
-	auto wrapped = wrapText(text, xLen);
-	return sizeText(wrapped, lineSpacing);
+	auto wrapped = wrapText(text, xLen, letterSpacing);
+	return sizeText(wrapped, lineSpacing, letterSpacing);
 }
 
-Vector2f Font::getWrappedTextCursorOffset(const std::string& text, float xLen, size_t stop, float lineSpacing)
+Vector2f Font::getWrappedTextCursorOffset(const std::string& text, float xLen, size_t stop, float lineSpacing, float letterSpacing)
 {
-	std::string wrappedText = wrapText(text, xLen);
+	std::string wrappedText = wrapText(text, xLen, letterSpacing);
 
 	float lineWidth = 0.0f;
 	float y = 0.0f;
@@ -880,7 +1189,7 @@ Vector2f Font::getWrappedTextCursorOffset(const std::string& text, float xLen, s
 
 		Glyph* glyph = getGlyph(character);
 		if(glyph)
-			lineWidth += glyph->advance.x();
+			lineWidth += glyph->advance.x() + letterSpacing;
 	}
 
 	return Vector2f(lineWidth, y);
@@ -890,7 +1199,7 @@ Vector2f Font::getWrappedTextCursorOffset(const std::string& text, float xLen, s
 //TextCache
 //=============================================================================================================
 
-float Font::getNewlineStartOffset(const std::string& text, const unsigned int& charStart, const float& xLen, const Alignment& alignment)
+float Font::getNewlineStartOffset(const std::string& text, const unsigned int& charStart, const float& xLen, const Alignment& alignment, float letterSpacing)
 {
 	switch(alignment)
 	{
@@ -899,27 +1208,32 @@ float Font::getNewlineStartOffset(const std::string& text, const unsigned int& c
 	case ALIGN_CENTER:
 		{
 			size_t endChar = text.find('\n', charStart);
-			return (xLen - sizeText(text.substr(charStart, endChar != std::string::npos ? endChar - charStart : endChar)).x()) / 2.0f;
-		}
+		    return (xLen - sizeText(text.substr(charStart, endChar != std::string::npos ? endChar - charStart : endChar), 1.5f, letterSpacing).x()) / 2.0f;
+	    }
 	case ALIGN_RIGHT:
 		{
 			size_t endChar = text.find('\n', charStart);
-			return xLen - (sizeText(text.substr(charStart, endChar != std::string::npos ? endChar - charStart : endChar)).x());
-		}
+		    return xLen - (sizeText(text.substr(charStart, endChar != std::string::npos ? endChar - charStart : endChar), 1.5f, letterSpacing).x());
+	    }
 	default:
 		return 0;
 	}
 }
 
-TextCache* Font::buildTextCache(const std::string& _text, Vector2f offset, unsigned int color, float xLen, Alignment alignment, float lineSpacing)
+TextCache* Font::buildTextCache(const std::string& _text, Vector2f offset, unsigned int color, float xLen, Alignment alignment, float lineSpacing, float letterSpacing)
 {
+#ifdef HAVE_HARFBUZZ
+	if (needsShaping(_text))
+		return buildShapedTextCache(_text, offset, color, xLen, alignment, lineSpacing, letterSpacing);
+#endif
+
 #ifdef HAVE_FRIBIDI
 	std::string text = EsLocale::isRTL() ? processRTLText(_text) : _text;
 #else
 	std::string text = EsLocale::isRTL() ? tryFastBidi(_text) : _text;
 #endif
-	float x = offset[0] + (xLen != 0 ? getNewlineStartOffset(text, 0, xLen, alignment) : 0);
-	
+	float x = offset[0] + (xLen != 0 ? getNewlineStartOffset(text, 0, xLen, alignment, letterSpacing) : 0);
+
 	auto glyph = getGlyph('S');
 	float yTop = glyph ? glyph->bearing.y() : 35;
 	float yBot = getHeight(lineSpacing);
@@ -980,6 +1294,9 @@ TextCache* Font::buildTextCache(const std::string& _text, Vector2f offset, unsig
 	bool inParenthesis = false;
 	bool inBlock = false;
 
+	FT_Face previousFace = nullptr;
+	FT_UInt previousGlyphIndex = 0;
+
 	tabIndex = 0;
 	size_t cursor = 0;
 	while(cursor < text.length())
@@ -1038,8 +1355,10 @@ TextCache* Font::buildTextCache(const std::string& _text, Vector2f offset, unsig
 		if(character == '\n')
 		{
 			tabIndex = 0;
+			previousFace = nullptr;
+			previousGlyphIndex = 0;
 			y += getHeight(lineSpacing);
-			x = offset[0] + (xLen != 0 ? getNewlineStartOffset(text, (const unsigned int)cursor /* cursor is already advanced */, xLen, alignment) : 0);
+			x = offset[0] + (xLen != 0 ? getNewlineStartOffset(text, (const unsigned int)cursor /* cursor is already advanced */, xLen, alignment, letterSpacing) : 0);
 			continue;
 		}
 
@@ -1071,12 +1390,23 @@ TextCache* Font::buildTextCache(const std::string& _text, Vector2f offset, unsig
 		if(glyph == NULL)
 			continue;
 
+		FT_Face glyphFace = getFaceForChar(character);
+		FT_UInt glyphIndex = glyphFace != nullptr ? FT_Get_Char_Index(glyphFace, character) : 0;
+		float kerning = 0.0f;
+
+		if (glyphFace != nullptr && previousFace == glyphFace && previousGlyphIndex != 0 && glyphIndex != 0)
+		{
+			FT_Vector delta;
+			if (FT_Get_Kerning(glyphFace, previousGlyphIndex, glyphIndex, FT_KERNING_DEFAULT, &delta) == 0)
+				kerning = delta.x / 64.0f;
+		}
+
 		std::vector<Renderer::Vertex>& verts = vertMap[glyph->texture];
 		size_t oldVertSize = verts.size();
 		verts.resize(oldVertSize + 6);
 		Renderer::Vertex* vertices = verts.data() + oldVertSize;
 
-		const float        glyphStartX    = x + glyph->bearing.x();
+		const float glyphStartX = x + kerning + glyph->bearing.x();
 		const unsigned int convertedColor = Renderer::convertColor(color);
 
 		vertices[1] = { { glyphStartX                                       , y - glyph->bearing.y()                                          }, { glyph->texPos.x(),                      glyph->texPos.y()                      }, convertedColor };
@@ -1100,14 +1430,17 @@ TextCache* Font::buildTextCache(const std::string& _text, Vector2f offset, unsig
 		vertices[5] = vertices[4];
 
 		// advance
-		x += glyph->advance.x();
+		x += kerning + glyph->advance.x() + letterSpacing;
+
+		previousFace = glyphFace;
+		previousGlyphIndex = glyphIndex;
 	}
 
 	//TextCache::CacheMetrics metrics = { sizeText(text, lineSpacing) };
 
 	TextCache* cache = new TextCache();
 	cache->vertexLists.resize(vertMap.size());
-	cache->metrics = { sizeText(text, lineSpacing) };
+	cache->metrics = { sizeText(text, lineSpacing, letterSpacing) };
 	cache->imageSubstitutes = imageSubstitutes;
 
 	unsigned int i = 0;
@@ -1125,9 +1458,9 @@ TextCache* Font::buildTextCache(const std::string& _text, Vector2f offset, unsig
 	return cache;
 }
 
-TextCache* Font::buildTextCache(const std::string& text, float offsetX, float offsetY, unsigned int color)
+TextCache* Font::buildTextCache(const std::string& text, float offsetX, float offsetY, unsigned int color, float letterSpacing)
 {
-	return buildTextCache(text, Vector2f(offsetX, offsetY), color, 0.0f);
+	return buildTextCache(text, Vector2f(offsetX, offsetY), color, 0.0f, ALIGN_LEFT, 1.5f, letterSpacing);
 }
 
 void TextCache::setColors(unsigned int color, unsigned int extraColor)

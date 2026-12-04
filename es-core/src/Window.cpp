@@ -25,6 +25,10 @@
 #include "Splash.h"
 #include "PowerSaver.h"
 #include "renderers/Renderer.h"
+#include "utils/FileSystemUtil.h"
+#include <ctime>
+#include <SDL3/SDL_timer.h>
+#include "Paths.h"
 #include <thread>
 #include "../es-app/src/ApiSystem.h"
 #include "utils/StringUtil.h"
@@ -59,9 +63,15 @@ Window::~Window()
 	delete mHelp;
 }
 
+void Window::startGuiTransition()
+{
+	mGuiTransitionStart = SDL_GetTicks();
+}
+
 void Window::pushGui(GuiComponent* gui)
 {
 	resetMenuBackgroundShader();
+	startGuiTransition();
 
 	if (mGuiStack.size() > 0)
 	{
@@ -79,6 +89,7 @@ void Window::pushGui(GuiComponent* gui)
 void Window::removeGui(GuiComponent* gui)
 {
 	resetMenuBackgroundShader();
+	startGuiTransition();
 
 	if (mMouseCapture == gui)
 		mMouseCapture = nullptr;
@@ -444,6 +455,29 @@ void Window::processSongTitleNotifications()
 	}	
 }
 
+void Window::captureScreenshotIfRequested()
+{
+	if (!mScreenshotRequested)
+		return;
+
+	mScreenshotRequested = false;
+
+	if (!Utils::FileSystem::createDirectory(Paths::getScreenShotPath()))
+		LOG(LogWarning) << "Could not create the screenshot directory";
+
+	char stamp[32] = { 0 };
+	const std::time_t now = std::time(nullptr);
+	std::strftime(stamp, sizeof(stamp), "%Y%m%d-%H%M%S", std::localtime(&now));
+
+	const std::string name = std::string("ES-") + stamp + ".png";
+	const std::string path = Utils::FileSystem::combine(Paths::getScreenShotPath(), name);
+
+	if (Renderer::saveScreenShot(path))
+		displayNotificationMessage(_("SCREENSHOT SAVED") + ": " + name);
+	else
+		displayNotificationMessage(_("SCREENSHOT FAILED"));
+}
+
 void Window::update(int deltaTime)
 {
 	TextureResource::cleanupVRAM();
@@ -499,7 +533,10 @@ void Window::update(int deltaTime)
 			int queueSize = TextureResource::getQueueSize();
 
 			ss << "\nFont VRAM: " << fontVramUsageMb << " Tex VRAM: " << textureVramUsageMb << " Cached Tex RAM: " << textureCacheUsageMb << " Known Tex: " << textureKnownUsageMb << " Max VRAM: " << max_texture << " Queued : " << queueSize;
-			
+
+			const Renderer::RenderStats stats = Renderer::getRenderStats();
+			ss << "\nDraws: " << stats.draws << " Quads: " << stats.quads << " (single " << stats.singleQuadDraws << ", indexed " << stats.indexedDraws << ")";
+
 			mFrameDataText = std::unique_ptr<TextCache>(mDefaultFonts[3]->buildTextCache(ss.str(), Vector2f(50.f, 50.f), 0xFFFF40FF, 0.0f, ALIGN_LEFT, 1.2f));
 		}
 
@@ -711,6 +748,21 @@ void Window::render()
 		auto& bottom = mGuiStack.front();
 		auto& top = mGuiStack.back();
 
+		auto renderBackdropBlur = [](GuiComponent* topGui)
+		{
+			if (!Settings::getInstance()->getBool("MenuBackdropBlur"))
+				return;
+
+			if (!topGui->isKindOf<GuiMsgBox>() && topGui->getTag() != "popup")
+				return;
+
+			Renderer::postProcessShader(":/shaders/kawase_blur_5pass.glslp", 0, 0,
+			    Renderer::getScreenWidth(), Renderer::getScreenHeight(), {});
+
+			Renderer::setMatrix(Transform4x4f::Identity());
+			Renderer::drawRect(0, 0, Renderer::getScreenWidth(), Renderer::getScreenHeight(), 0x00000050);
+		};
+
 		auto menuBackground = ThemeData::getMenuTheme()->Background;
 
 		// Don't render bottom if we have a MenuBackgroundShaderTextureCache
@@ -728,6 +780,7 @@ void Window::render()
 				if (middle != bottom)
 					middle->render(transform);
 
+				renderBackdropBlur(top);
 				top->render(transform);
 			}
 			else
@@ -742,6 +795,7 @@ void Window::render()
 				mBackgroundOverlay->render(transform);
 				renderMenuBackgroundShader();
 
+				renderBackdropBlur(top);
 				top->render(transform);
 			}
 		}
@@ -812,6 +866,17 @@ void Window::render()
 
 	if (mVolumeInfo && Settings::VolumePopup())
 		mVolumeInfo->render(transform);
+
+	if (Settings::getInstance()->getBool("GuiTransitions") && !Renderer::isFrameProbeActive())
+	{
+		const uint32_t elapsed = SDL_GetTicks() - mGuiTransitionStart;
+		if (mGuiTransitionStart != 0 && elapsed < 160)
+		{
+			const int alpha = (int)(255.0f * (1.0f - (float)elapsed / 160.0f));
+			Renderer::setMatrix(Transform4x4f::Identity());
+			Renderer::drawRect(0, 0, Renderer::getScreenWidth(), Renderer::getScreenHeight(), (unsigned int)alpha);
+		}
+	}
 
 	if (mTimeSinceLastInput >= screensaverTime && screensaverTime != 0)
 	{
