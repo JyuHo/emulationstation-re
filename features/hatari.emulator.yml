@@ -1,0 +1,56 @@
+# Options of the Hatari generator of es-launcher (es-launcher/src/hatari/HatariGenerator.cpp).
+# The other Hatari options come from Batocera's hatari.emulator.yml.
+custom_features:
+  hatari_cpu_clock:
+    before: hatari_drive
+    prompt: CPU CLOCK
+    description: Override the Atari CPU clock.
+    choices:
+      Auto: auto
+      8 MHz: "8"
+      16 MHz: "16"
+      32 MHz: "32"
+  hatari_frameskip:
+    before: hatari_drive
+    prompt: FRAMESKIP
+    description: Skip frames to improve performance. Values above 4 use automatic frameskip.
+    choices:
+      0 (Default): "0"
+      1: "1"
+      2: "2"
+      4: "4"
+      8: "8"
+  hatari_monitor:
+    before: hatari_drive
+    prompt: MONITOR
+    description: Choose the emulated Atari monitor type.
+    choices:
+      Auto: auto
+      Color (RGB): rgb
+      VGA: vga
+      TV: tv
+      Monochrome: mono
+  hatari_sound:
+    before: hatari_drive
+    prompt: SOUND
+    description: Set the sound frequency, or disable sound to speed up emulation.
+    choices:
+      Auto: auto
+      22050 Hz: "22050"
+      44100 Hz: "44100"
+      48000 Hz: "48000"
+      'Off': off
+  hatari_fast_forward:
+    before: hatari_drive
+    prompt: FAST FORWARD
+    description: Start in fast-forward mode.
+    choices:
+      'Off': "false"
+      On: "true"
+  hatari_statusbar:
+    before: hatari_drive
+    prompt: STATUS BAR
+    description: Show Hatari's status bar with drive LEDs.
+    choices:
+      'Off': "false"
+      On: "true"

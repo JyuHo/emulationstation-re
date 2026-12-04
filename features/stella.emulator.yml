@@ -1,0 +1,71 @@
+# Options of the Stella generator of es-launcher (es-launcher/src/stella/StellaGenerator.cpp).
+# The other Stella options come from Batocera's stella.emulator.yml.
+custom_features:
+  stella_video:
+    group: DISPLAY
+    prompt: VIDEO DRIVER
+    description: Choose the Stella video backend. Auto lets Stella decide.
+    choices:
+      Auto: auto
+      OpenGL: opengl
+      OpenGL ES 2: opengles2
+      Software: software
+  stella_vsync:
+    group: DISPLAY
+    prompt: VSYNC
+    description: Synchronize the emulation with the display refresh rate.
+    choices:
+      'Off': "false"
+      On: "true"
+  stella_tv_filter:
+    group: DISPLAY
+    prompt: TV FILTER
+    description: Emulate a TV signal (RGB, S-Video, composite or custom).
+    choices:
+      Disabled: "0"
+      RGB: "1"
+      S-Video: "2"
+      Composite: "3"
+      Bad adjust: "4"
+      Custom: "5"
+  stella_scanlines:
+    group: DISPLAY
+    prompt: SCANLINES
+    description: Set the scanline intensity.
+    choices:
+      Off: "0"
+      25%: "25"
+      50%: "50"
+      75%: "75"
+      100%: "100"
+  stella_interpolation:
+    group: DISPLAY
+    prompt: INTERPOLATION
+    description: Smooth the TIA image instead of using nearest-neighbour scaling.
+    choices:
+      'Off': "false"
+      On: "true"
+  stella_aspect:
+    group: DISPLAY
+    prompt: ASPECT RATIO CORRECTION
+    description: Correct the Atari 2600 pixel aspect ratio.
+    choices:
+      'Off': "false"
+      On: "true"
+  stella_stereo:
+    group: AUDIO
+    prompt: STEREO SOUND
+    description: Enable stereo output for all ROMs.
+    choices:
+      'Off': "false"
+      On: "true"
+  stella_volume:
+    group: AUDIO
+    prompt: MASTER VOLUME
+    description: Set Stella's master audio volume.
+    choices:
+      Mute: "0"
+      25%: "25"
+      50%: "50"
+      75%: "75"
+      100%: "100"

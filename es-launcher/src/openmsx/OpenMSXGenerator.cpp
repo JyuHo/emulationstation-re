@@ -111,8 +111,11 @@ namespace es::launcher::openmsx
 		}
 
 		std::vector<std::string> args;
+		const std::string override = ctx.settings.getString("openmsx_machine", "auto");
 		auto machine = machines.find(ctx.game.system);
-		if (ext == ".ogv")
+		if (!override.empty() && override != "auto")
+			args.insert(args.end(), { "-machine", override });
+		else if (ext == ".ogv")
 			args.insert(args.end(), { "-machine", "Pioneer_PX-7" });
 		else if (machine != machines.end())
 			args.insert(args.end(), { "-machine", machine->second });
@@ -148,6 +151,12 @@ namespace es::launcher::openmsx
 	{
 		std::string out = "# Written by ES at each launch\n";
 		out += "filepool add -path " + tclPath(ctx.paths.bios / "Machines") + " -types system_rom -position 1\n";
+		if (ctx.settings.isSet("openmsx_fullscreen"))
+			out += std::string("set fullscreen ") + (ctx.settings.getBool("openmsx_fullscreen", true) ? "on" : "off") + "\n";
+		if (const std::string scale = ctx.settings.getString("openmsx_scale"); !scale.empty())
+			out += "set scale_factor " + scale + "\n";
+		if (const std::string scanlines = ctx.settings.getString("openmsx_scanlines"); !scanlines.empty())
+			out += "set scanline " + scanlines + "\n";
 		out += "filepool add -path " + tclPath(ctx.paths.bios / "openmsx") + " -types system_rom -position 2\n";
 		out += std::string("set fullspeedwhenloading ") + (ctx.settings.getBool("openmsx_loading", true) ? "on" : "off") + "\n";
 		out += "bind F6 \"cycle videosource\"\n";

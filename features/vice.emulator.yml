@@ -1,0 +1,40 @@
+# Options of the VICE generator of es-launcher (es-launcher/src/vice/ViceGenerator.cpp).
+# The other VICE options come from Batocera's vice.emulator.yml.
+custom_features:
+  vice_sid_model:
+    group: SYSTEM
+    prompt: SID MODEL
+    description: Choose the emulated SID chip.
+    choices:
+      6581 (Default): "0"
+      8580: "1"
+  vice_drive_type:
+    group: SYSTEM
+    prompt: DRIVE TYPE
+    description: Choose the emulated CBM disk drive.
+    choices:
+      1541 (Default): "1541"
+      1571: "1571"
+      1581: "1581"
+  vice_true_drive:
+    group: SYSTEM
+    prompt: TRUE DRIVE EMULATION
+    description: Emulate the disk drive hardware instead of using fast traps. Slower but more accurate.
+    choices:
+      'Off (Default)': "false"
+      On: "true"
+  vice_video_filter:
+    group: DISPLAY
+    prompt: VIDEO FILTER
+    description: Choose VICE's video filter.
+    choices:
+      None: "0"
+      CRT: "1"
+      Scale2x: "2"
+  vice_swap_joysticks:
+    group: CONTROLS
+    prompt: SWAP JOYSTICKS
+    description: Swap joystick ports 1 and 2.
+    choices:
+      'Off': "false"
+      On: "true"

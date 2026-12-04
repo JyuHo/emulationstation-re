@@ -5546,3 +5546,189 @@ msgstr "75% (par défaut)"
 
 msgid "100%"
 msgstr "100%"
+
+msgid "Choose the Stella video backend. Auto lets Stella decide."
+msgstr "Choisir le backend vidéo de Stella. Auto laisse Stella décider."
+
+msgid "Auto"
+msgstr "Auto"
+
+msgid "OpenGL ES 2"
+msgstr "OpenGL ES 2"
+
+msgid "Synchronize the emulation with the display refresh rate."
+msgstr "Synchroniser l'émulation avec la fréquence de rafraîchissement de l'écran."
+
+msgid "TV FILTER"
+msgstr "FILTRE TV"
+
+msgid "Emulate a TV signal (RGB, S-Video, composite or custom)."
+msgstr "Émuler un signal TV (RGB, S-Video, composite ou personnalisé)."
+
+msgid "Bad adjust"
+msgstr "Mauvais réglage"
+
+msgid "Set the scanline intensity."
+msgstr "Régler l'intensité des lignes de balayage."
+
+msgid "75%"
+msgstr "75%"
+
+msgid "INTERPOLATION"
+msgstr "INTERPOLATION"
+
+msgid "Smooth the TIA image instead of using nearest-neighbour scaling."
+msgstr "Lisser l'image TIA au lieu d'utiliser une mise à l'échelle au plus proche voisin."
+
+msgid "ASPECT RATIO CORRECTION"
+msgstr "CORRECTION DU RATIO D'IMAGE"
+
+msgid "Correct the Atari 2600 pixel aspect ratio."
+msgstr "Corriger le ratio des pixels de l'Atari 2600."
+
+msgid "Enable stereo output for all ROMs."
+msgstr "Activer la sortie stéréo pour toutes les ROMs."
+
+msgid "MASTER VOLUME"
+msgstr "VOLUME PRINCIPAL"
+
+msgid "Set Stella's master audio volume."
+msgstr "Régler le volume audio principal de Stella."
+
+msgid "Override the Atari CPU clock."
+msgstr "Forcer la fréquence du CPU Atari."
+
+msgid "Skip frames to improve performance. Values above 4 use automatic frameskip."
+msgstr "Sauter des images pour améliorer les performances. Les valeurs supérieures à 4 utilisent le frameskip automatique."
+
+msgid "0 (Default)"
+msgstr "0 (par défaut)"
+
+msgid "1"
+msgstr "1"
+
+msgid "2"
+msgstr "2"
+
+msgid "4"
+msgstr "4"
+
+msgid "8"
+msgstr "8"
+
+msgid "MONITOR"
+msgstr "MONITEUR"
+
+msgid "Choose the emulated Atari monitor type."
+msgstr "Choisir le type de moniteur Atari émulé."
+
+msgid "Color (RGB)"
+msgstr "Couleur (RGB)"
+
+msgid "SOUND"
+msgstr "SON"
+
+msgid "Set the sound frequency, or disable sound to speed up emulation."
+msgstr "Régler la fréquence du son, ou désactiver le son pour accélérer l'émulation."
+
+msgid "22050 Hz"
+msgstr "22050 Hz"
+
+msgid "44100 Hz"
+msgstr "44100 Hz"
+
+msgid "48000 Hz"
+msgstr "48000 Hz"
+
+msgid "Start in fast-forward mode."
+msgstr "Démarrer en mode avance rapide."
+
+msgid "STATUS BAR"
+msgstr "BARRE D'ÉTAT"
+
+msgid "Show Hatari's status bar with drive LEDs."
+msgstr "Afficher la barre d'état de Hatari avec les LED de lecteur."
+
+msgid "SID MODEL"
+msgstr "MODÈLE SID"
+
+msgid "Choose the emulated SID chip."
+msgstr "Choisir la puce SID émulée."
+
+msgid "6581 (Default)"
+msgstr "6581 (par défaut)"
+
+msgid "8580"
+msgstr "8580"
+
+msgid "DRIVE TYPE"
+msgstr "TYPE DE LECTEUR"
+
+msgid "Choose the emulated CBM disk drive."
+msgstr "Choisir le lecteur de disquette CBM émulé."
+
+msgid "1541 (Default)"
+msgstr "1541 (par défaut)"
+
+msgid "1571"
+msgstr "1571"
+
+msgid "1581"
+msgstr "1581"
+
+msgid "TRUE DRIVE EMULATION"
+msgstr "ÉMULATION RÉELLE DU LECTEUR"
+
+msgid "Emulate the disk drive hardware instead of using fast traps. Slower but more accurate."
+msgstr "Émuler le matériel du lecteur au lieu d'utiliser des traps rapides. Plus lent mais plus précis."
+
+msgid "Choose VICE's video filter."
+msgstr "Choisir le filtre vidéo de VICE."
+
+msgid "CRT"
+msgstr "CRT"
+
+msgid "Scale2x"
+msgstr "Scale2x"
+
+msgid "SWAP JOYSTICKS"
+msgstr "INVERSER LES JOYSTICKS"
+
+msgid "Swap joystick ports 1 and 2."
+msgstr "Inverser les ports joystick 1 et 2."
+
+msgid "MACHINE"
+msgstr "MACHINE"
+
+msgid "Override the MSX machine chosen from the game system."
+msgstr "Forcer la machine MSX choisie selon le système du jeu."
+
+msgid "Auto (system)"
+msgstr "Auto (système)"
+
+msgid "Boosted MSX2"
+msgstr "MSX2 Boosted"
+
+msgid "Boosted MSX2+"
+msgstr "MSX2+ Boosted"
+
+msgid "Boosted MSX turboR"
+msgstr "MSX turboR Boosted"
+
+msgid "ColecoVision"
+msgstr "ColecoVision"
+
+msgid "Spectravideo"
+msgstr "Spectravideo"
+
+msgid "Set openMSX's pixel scale factor."
+msgstr "Régler le facteur d'échelle des pixels d'openMSX."
+
+msgid "3x"
+msgstr "3x"
+
+msgid "FULLSCREEN"
+msgstr "PLEIN ÉCRAN"
+
+msgid "Start openMSX in fullscreen mode."
+msgstr "Démarrer openMSX en plein écran."

@@ -146,12 +146,24 @@ namespace es::launcher::hatari
 			}
 		}
 		ini.set("Log", "bConfirmQuit", "FALSE");
-		ini.set("Screen", "bShowStatusbar", s.getBool("showFPS", false) ? "TRUE" : "FALSE");
+		const bool statusbar = s.isSet("hatari_statusbar") ? s.getBool("hatari_statusbar", false) : s.getBool("showFPS", false);
+		ini.set("Screen", "bShowStatusbar", statusbar ? "TRUE" : "FALSE");
 
 		Command cmd;
 		cmd.argv = *program;
 		cmd.argv.insert(cmd.argv.end(), { "--configfile", configPath.string(), "--fullscreen", "--machine", machine,
 			"--tos", tos->string(), "--memsize", std::to_string(std::clamp(s.getInt("ram", 0), 0, 14)) });
+
+		if (const std::string clock = s.getString("hatari_cpu_clock"); !clock.empty() && clock != "auto")
+			cmd.argv.insert(cmd.argv.end(), { "--cpuclock", clock });
+		if (const std::string frameskip = s.getString("hatari_frameskip"); !frameskip.empty())
+			cmd.argv.insert(cmd.argv.end(), { "--frameskips", frameskip });
+		if (const std::string monitor = s.getString("hatari_monitor"); !monitor.empty() && monitor != "auto")
+			cmd.argv.insert(cmd.argv.end(), { "--monitor", monitor });
+		if (const std::string sound = s.getString("hatari_sound"); !sound.empty() && sound != "auto")
+			cmd.argv.insert(cmd.argv.end(), { "--sound", sound });
+		if (s.getBool("hatari_fast_forward", false))
+			cmd.argv.insert(cmd.argv.end(), { "--fast-forward", "true" });
 
 		std::string extension = lower(rom.extension().string());
 		try
