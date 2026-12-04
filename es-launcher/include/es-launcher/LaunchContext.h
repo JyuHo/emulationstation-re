@@ -138,6 +138,8 @@ namespace es::launcher
 
 		std::optional<Netplay> netplay;
 		SaveState saveState;
+		// Slot a normal launch should start from, when no state is loaded.
+		std::optional<int> currentSlot;
 		Architecture architecture = currentArchitecture();
 
 		// The display ES runs on, so the emulator can match it.

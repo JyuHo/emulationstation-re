@@ -12,18 +12,6 @@ static SaveStateConfigFile* mInstance;
 
 static std::shared_ptr<SaveStateConfig> _default;
 
-SaveStateConfig::SaveStateConfig()
-{
-	enabled = true;
-	nofileextension = true;
-	firstslot = 0;
-	romGroup = 1; // should be computed (but always 1)
-	slotGroup = 2; // should be computed (but always 2)
-	incremental = false;
-	autosave = false;
-	racommands = false;
-}
-
 std::shared_ptr<SaveStateConfig> SaveStateConfig::Default()
 {
 	if (_default == nullptr)
@@ -148,6 +136,11 @@ bool SaveStateConfigFile::isEnabled()
 
 bool SaveStateConfig::isDefaultConfig(SystemData* system)
 {
+	// The default state configuration has no emulator: it applies to the
+	// emulator the system normally uses.
+	if (emulator.empty())
+		return true;
+
 	auto defaultEmulator = system->getDefaultEmulator();
 	auto defaultCore = system->getDefaultCore();
 
@@ -159,6 +152,9 @@ bool SaveStateConfig::isDefaultConfig(SystemData* system)
 
 bool SaveStateConfig::isActiveConfig(FileData* game)
 {
+	if (emulator.empty())
+		return true;
+
 	auto defaultEmulator = game->getEmulator();
 	auto defaultCore = game->getCore();
 
