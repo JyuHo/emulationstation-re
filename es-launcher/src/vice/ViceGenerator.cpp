@@ -15,6 +15,7 @@
 #include <array>
 #include <map>
 #include <optional>
+#include <utility>
 #include <vector>
 
 namespace es::launcher::vice
@@ -139,9 +140,20 @@ namespace es::launcher::vice
 		}
 		ini.set(section, "JoyPort1Device", "1");   // a joystick
 
+		if (s.isSet("vice_sid_model"))
+			ini.set(section, "SidModel", s.getString("vice_sid_model", "0"));
+		if (s.isSet("vice_drive_type"))
+			ini.set(section, "Drive8Type", s.getString("vice_drive_type", "1541"));
+		if (s.isSet("vice_true_drive"))
+			ini.set(section, "Drive8TrueEmulation", s.getBool("vice_true_drive", false) ? "1" : "0");
+		if (s.isSet("vice_video_filter"))
+			ini.set(section, chips(section).front() + "Filter", s.getString("vice_video_filter", "0"));
+
 		// VICE gives a pad one port: player 1 takes port 2, which most games read (the VIC-20
 		// has port 1 only)
 		std::vector<int> ports = section == "VIC20" ? std::vector<int> { 1 } : std::vector<int> { 2, 1 };
+		if (s.getBool("vice_swap_joysticks", false) && ports.size() == 2)
+			std::swap(ports[0], ports[1]);
 		std::map<int, int> devices;
 		for (size_t i = 0; i < ports.size(); ++i)
 			devices[ports[i]] = 0;

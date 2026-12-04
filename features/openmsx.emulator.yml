@@ -1,0 +1,35 @@
+# Options of the openMSX generator of es-launcher (es-launcher/src/openmsx/OpenMSXGenerator.cpp).
+# The other openMSX options come from Batocera's openmsx.emulator.yml.
+custom_features:
+  openmsx_machine:
+    prompt: MACHINE
+    description: Override the MSX machine chosen from the game system.
+    choices:
+      Auto (system): auto
+      Boosted MSX2: Boosted_MSX2_EN
+      Boosted MSX2+: Boosted_MSX2+_JP
+      Boosted MSX turboR: Boosted_MSXturboR_with_IDE
+      ColecoVision: ColecoVision_SGM
+      Spectravideo: Spectravideo_SVI-328
+  openmsx_scale:
+    prompt: SCALE FACTOR
+    description: Set openMSX's pixel scale factor.
+    choices:
+      2x: "2"
+      3x: "3"
+      4x: "4"
+  openmsx_scanlines:
+    prompt: SCANLINES
+    description: Set the scanline intensity.
+    choices:
+      Off: "0"
+      25%: "25"
+      50%: "50"
+      75%: "75"
+      100%: "100"
+  openmsx_fullscreen:
+    prompt: FULLSCREEN
+    description: Start openMSX in fullscreen mode.
+    choices:
+      'Off': "false"
+      On: "true"

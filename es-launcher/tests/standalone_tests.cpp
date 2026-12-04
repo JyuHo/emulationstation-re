@@ -39,6 +39,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <cstdlib>
+#include <iterator>
 #include <string>
 
 using namespace tests;
@@ -1096,6 +1097,32 @@ static void testStella()
 	CHECK(cmd.argv[1] == "-fullscreen");
 	CHECK(cmd.argv.back() == "/roms/atari2600/Pitfall.a26");
 	CHECK(cmd.env.contains("SDL_GAMECONTROLLERCONFIG"));
+
+	ctx.settings = Settings({}, {
+	                                { "stella_video", "opengl" },
+	                                { "stella_vsync", "false" },
+	                                { "stella_tv_filter", "2" },
+	                                { "stella_scanlines", "25" },
+	                                { "stella_interpolation", "true" },
+	                                { "stella_aspect", "false" },
+	                                { "stella_stereo", "true" },
+	                                { "stella_volume", "50" },
+	                            },
+	    {});
+	cmd = Launch(ctx).prepare();
+	auto option = [&cmd](const std::string& name)
+	{
+		auto it = std::ranges::find(cmd.argv, name);
+		return it != cmd.argv.end() && std::next(it) != cmd.argv.end() ? *std::next(it) : std::string();
+	};
+	CHECK(option("-video") == "opengl");
+	CHECK(option("-vsync") == "0");
+	CHECK(option("-tv.filter") == "2");
+	CHECK(option("-tv.scanlines") == "25");
+	CHECK(option("-tia.inter") == "1");
+	CHECK(option("-tia.correct_aspect") == "0");
+	CHECK(option("-audio.stereo") == "1");
+	CHECK(option("-audio.volume") == "50");
 }
 
 static void testDosboxStaging()
@@ -1271,7 +1298,17 @@ static void testHatari()
 	writeFile(config, "[Joystick3]\nnJoyId = 2\nnJoystickMode = 1\n");
 
 	LaunchContext ctx = makeContext(tmp.path, "hatari", "atarist", "/roms/atarist/Dungeon Master.st");
-	ctx.settings = Settings({}, { { "model", "1040ste_auto" }, { "language", "fr" } }, {});
+	ctx.settings = Settings({}, {
+	                                { "model", "1040ste_auto" },
+	                                { "language", "fr" },
+	                                { "hatari_cpu_clock", "32" },
+	                                { "hatari_frameskip", "2" },
+	                                { "hatari_monitor", "mono" },
+	                                { "hatari_sound", "44100" },
+	                                { "hatari_fast_forward", "true" },
+	                                { "hatari_statusbar", "true" },
+	                            },
+	    {});
 	CHECK(refused(ctx));   // no TOS
 
 	writeFile(tmp.path / "bios" / "tos162us.img", "");
@@ -1281,8 +1318,19 @@ static void testHatari()
 	// EmuTOS, then 1.62, then 1.06: the best version before the language
 	CHECK(contains(cmd.argv, (tmp.path / "bios" / "tos162us.img").string()));
 	CHECK(cmd.argv[cmd.argv.size() - 4] == "--disk-a");
+	auto option = [&cmd](const std::string& name)
+	{
+		auto it = std::ranges::find(cmd.argv, name);
+		return it != cmd.argv.end() && std::next(it) != cmd.argv.end() ? *std::next(it) : std::string();
+	};
+	CHECK(option("--cpuclock") == "32");
+	CHECK(option("--frameskips") == "2");
+	CHECK(option("--monitor") == "mono");
+	CHECK(option("--sound") == "44100");
+	CHECK(option("--fast-forward") == "true");
 
 	IniFile ini = IniFile::load(config);
+	CHECK(ini.get("Screen", "bShowStatusbar") == "TRUE");
 	CHECK(ini.get("Joystick3", "nJoyId") == "-1");
 	CHECK(ini.get("Joystick1", "nJoyId") == "0");
 	CHECK(ini.get("Joystick1", "nJoyBut1Index") == "3");   // ES "y"
@@ -1309,7 +1357,14 @@ static void testVice()
 
 	LaunchContext ctx = makeContext(tmp.path, "vice", "c64", "/roms/c64/Elite.d64");
 	ctx.controllers = { makePad(1, 3), makePad(2, 1) };
-	ctx.settings = Settings({}, { { "noborder", "1" }, { "vice.C64SC.DriveSoundEmulation", "1" } }, {});
+	ctx.settings = Settings({}, {
+	                                { "noborder", "1" },
+	                                { "vice.C64SC.DriveSoundEmulation", "1" },
+	                                { "vice_drive_type", "1581" },
+	                                { "vice_true_drive", "true" },
+	                                { "vice_video_filter", "2" },
+	                            },
+	    {});
 	Command cmd = Launch(ctx).prepare();
 	CHECK(cmd.argv[0] == (tmp.path / "bin" / "x64sc").string());
 	CHECK(cmd.argv[1] == "-config");
@@ -1322,11 +1377,23 @@ static void testVice()
 	CHECK(rc.find("JoyDevice2=7\n") != std::string::npos);   // player 1, the fourth pad
 	CHECK(rc.find("JoyDevice1=5\n") != std::string::npos);
 	CHECK(rc.find("DriveSoundEmulation=1\n") != std::string::npos);
+	CHECK(rc.find("SidModel=1\n") != std::string::npos);   // the player's resource is kept
+	CHECK(rc.find("Drive8Type=1581\n") != std::string::npos);
+	CHECK(rc.find("Drive8TrueEmulation=1\n") != std::string::npos);
+	CHECK(rc.find("VICIIFilter=2\n") != std::string::npos);
 
 	std::string map = readFile(tmp.path / "emulators" / "vice" / "joymap.vjm");
 	CHECK(map.find("\n3 1 1 1 16\n") != std::string::npos);   // ES "b" is fire
 	CHECK(map.find("\n3 2 0 1 1\n") != std::string::npos);    // hat up
 	CHECK(map.find("\n3 1 6 4\n") != std::string::npos);      // select opens the menu
+
+	// swapping the two joystick ports
+	ctx.settings = Settings({}, { { "vice_swap_joysticks", "true" }, { "vice_sid_model", "0" } }, {});
+	Launch(ctx).prepare();
+	rc = readFile(vicerc);
+	CHECK(rc.find("SidModel=0\n") != std::string::npos);
+	CHECK(rc.find("JoyDevice1=7\n") != std::string::npos);
+	CHECK(rc.find("JoyDevice2=5\n") != std::string::npos);
 
 	// the VIC-20: its own program, port 1 only
 	ctx.game.system = "c20";
@@ -1367,6 +1434,20 @@ static void testOpenMSX()
 	CHECK(script.find("plug joyporta joystick1\n") != std::string::npos);
 	CHECK(script.find("bind \"joy1 button3 down\" \"keymatrixdown 6 0x40\"\n") != std::string::npos);
 	CHECK(script.find("set fullspeedwhenloading on\n") != std::string::npos);
+
+	ctx.settings = Settings({}, {
+	                                { "openmsx_machine", "Boosted_MSXturboR_with_IDE" },
+	                                { "openmsx_scale", "3" },
+	                                { "openmsx_scanlines", "50" },
+	                                { "openmsx_fullscreen", "true" },
+	                            },
+	    {});
+	cmd = Launch(ctx).prepare();
+	CHECK(contains(cmd.argv, "Boosted_MSXturboR_with_IDE"));
+	script = readFile(tmp.path / "emulators" / "openmsx" / "es-launch.tcl");
+	CHECK(script.find("set scale_factor 3\n") != std::string::npos);
+	CHECK(script.find("set scanline 50\n") != std::string::npos);
+	CHECK(script.find("set fullscreen on\n") != std::string::npos);
 
 	// a disk as the hard disk, a cassette, a laserdisc in a zip, two disks
 	ctx.settings = Settings({}, { { "openmsx_disk", "hda" } }, {});
