@@ -418,7 +418,6 @@ void GuiMenu::openDeveloperSettings()
 	s->addSwitch(_("VSYNC"), "VSync", true, [] { Renderer::setSwapInterval(); });
 	s->addSwitch(_("RENDER ON DEMAND"), _("Skip frames that are identical to the frame already on screen."), "RenderOnDemand", true, nullptr);
 	s->addSwitch(_("BLUR MENU BACKGROUND"), _("Apply a frosted-glass blur behind modal dialogs."), "MenuBackdropBlur", true, nullptr);
-	s->addSwitch(_("VIEW TRANSITIONS"), _("Fade menus and screens in from black."), "GuiTransitions", true, nullptr);
 	s->addSwitch(_("SUBPIXEL TEXT"), _("Use fractional glyph positions for smoother text motion (experimental)."), "TextSubpixel", true, nullptr);
 	s->addSwitch(_("VIDEO PREVIEWS"), _("Play game videos in the gamelist and system views."), "VideoPreviews", true, nullptr);
 	s->addSwitch(_("ECO MODE"), _("Stop video previews and cap the interface at 30 fps."), "EcoMode", false, []

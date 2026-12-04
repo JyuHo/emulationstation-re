@@ -50,6 +50,12 @@ out vec4 FragColor;
 #define COMPAT_TEXTURE texture2D
 #endif
 
+#if __VERSION__ >= 130
+#define COMPAT_ALPHA(value) value.r
+#else
+#define COMPAT_ALPHA(value) value.a
+#endif
+
 #ifdef GL_ES
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
@@ -73,7 +79,9 @@ uniform   COMPAT_PRECISION float     s_forcebottom;
 
 void main(void)                                    
 {                                                  
-	vec4 clr = COMPAT_TEXTURE(u_tex, v_tex) * v_col;
+	// Text is stored in an R8 atlas: use its red channel as alpha instead of
+	// sampling it as an RGBA image (which would render the glyphs red).
+	vec4 clr = vec4(1.0, 1.0, 1.0, COMPAT_ALPHA(COMPAT_TEXTURE(u_tex, v_tex))) * v_col;
 
 	float top = v_pos.y - s_offset;
 	if (top < s_forcetop) {

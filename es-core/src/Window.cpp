@@ -63,15 +63,9 @@ Window::~Window()
 	delete mHelp;
 }
 
-void Window::startGuiTransition()
-{
-	mGuiTransitionStart = SDL_GetTicks();
-}
-
 void Window::pushGui(GuiComponent* gui)
 {
 	resetMenuBackgroundShader();
-	startGuiTransition();
 
 	if (mGuiStack.size() > 0)
 	{
@@ -89,7 +83,6 @@ void Window::pushGui(GuiComponent* gui)
 void Window::removeGui(GuiComponent* gui)
 {
 	resetMenuBackgroundShader();
-	startGuiTransition();
 
 	if (mMouseCapture == gui)
 		mMouseCapture = nullptr;
@@ -866,17 +859,6 @@ void Window::render()
 
 	if (mVolumeInfo && Settings::VolumePopup())
 		mVolumeInfo->render(transform);
-
-	if (Settings::getInstance()->getBool("GuiTransitions") && !Renderer::isFrameProbeActive())
-	{
-		const uint32_t elapsed = SDL_GetTicks() - mGuiTransitionStart;
-		if (mGuiTransitionStart != 0 && elapsed < 160)
-		{
-			const int alpha = (int)(255.0f * (1.0f - (float)elapsed / 160.0f));
-			Renderer::setMatrix(Transform4x4f::Identity());
-			Renderer::drawRect(0, 0, Renderer::getScreenWidth(), Renderer::getScreenHeight(), (unsigned int)alpha);
-		}
-	}
 
 	if (mTimeSinceLastInput >= screensaverTime && screensaverTime != 0)
 	{
