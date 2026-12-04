@@ -693,6 +693,10 @@ std::string FileData::getlaunchCommand(LaunchGameOptions& options, bool includeC
 
 	if (SaveStateRepository::isEnabled(this))
 	{
+		if (options.saveStateInfo != nullptr && options.saveStateInfo->isSlotValid())
+			LOG(LogInfo) << "Save state: slot " << options.saveStateInfo->slot
+			             << ", file " << options.saveStateInfo->fileName;
+
 		if (options.saveStateInfo == nullptr)
 		{
 			if (getCurrentGameSetting("autosave") == "1")

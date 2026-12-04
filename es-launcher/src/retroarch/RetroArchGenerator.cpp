@@ -511,7 +511,7 @@ namespace es::launcher::retroarch
 		config.set("savestate_auto_index", incremental);
 		config.set("savestate_max_keep", incremental ? 0 : 50);
 
-		config.set("state_slot", ctx.saveState.slot.value_or(0));
+		config.set("state_slot", ctx.saveState.slot.value_or(ctx.currentSlot.value_or(0)));
 	}
 
 	void RetroArchGenerator::setAchievements(const LaunchContext& ctx, ConfigFile& config)

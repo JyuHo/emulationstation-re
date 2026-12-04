@@ -118,6 +118,17 @@ static void testVideoAndStates()
 	CHECK(config.get("state_slot") == "3");
 	CHECK(config.get("savestate_auto_load") == "false");
 
+	// A normal launch keeps the latest save slot, so RetroArch's load-state
+	// hotkey finds the state the player last saved instead of slot 0.
+	ctx.saveState = es::launcher::SaveState();
+	ctx.currentSlot = 4;
+	RetroArchGenerator::setSaveStates(ctx, config);
+	CHECK(config.get("state_slot") == "4");
+
+	ctx.currentSlot.reset();
+	RetroArchGenerator::setSaveStates(ctx, config);
+	CHECK(config.get("state_slot") == "0");
+
 	ctx.settings = Settings({ { "ratio", "nonsense" } }, {}, {});
 	ctx.architecture = Architecture::X86_64;
 	RetroArchGenerator::setVideoAndAudio(ctx, config);

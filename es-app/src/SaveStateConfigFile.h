@@ -21,7 +21,17 @@ struct SaveStateCoreConfig
 class SaveStateConfig
 {
 public:
-	SaveStateConfig();
+  SaveStateConfig()
+  {
+	  enabled = true;
+	  nofileextension = true;
+	  firstslot = 0;
+	  romGroup = 1;    // should be computed (but always 1)
+	  slotGroup = 2;   // should be computed (but always 2)
+	  incremental = false;
+	  autosave = false;
+	  racommands = false;
+  }
 
 	static std::shared_ptr<SaveStateConfig> Default();
 

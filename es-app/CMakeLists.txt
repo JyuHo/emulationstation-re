@@ -181,6 +181,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievements.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveState.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateRepository.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateSelection.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigFile.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeatures.cpp	
 
@@ -372,6 +373,14 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
     target_compile_options(es-app-http-file-access-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-http-file-access-tests COMMAND es-app-http-file-access-tests)
+
+    add_executable(es-app-savestate-selection-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/savestate_selection_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateSelection.cpp)
+    target_include_directories(es-app-savestate-selection-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_compile_options(es-app-savestate-selection-tests PRIVATE -Wall -Wextra)
+    add_test(NAME es-app-savestate-selection-tests COMMAND es-app-savestate-selection-tests)
 endif()
 
 

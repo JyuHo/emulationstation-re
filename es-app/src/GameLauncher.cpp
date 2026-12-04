@@ -5,10 +5,14 @@
 #include "InputManager.h"
 #include "Paths.h"
 #include "SaveState.h"
+#include "SaveStateRepository.h"
+#include "SaveStateSelection.h"
 #include "SystemConf.h"
 #include "SystemData.h"
 #include "catalog/CatalogInstaller.h"
 #include "renderers/Renderer.h"
+
+#include <algorithm>
 
 namespace GameLauncher
 {
@@ -147,16 +151,36 @@ namespace GameLauncher
 		return result;
 	}
 
+	// A normal launch keeps the slot of the most recent state, so RetroArch's
+	// in-game "load state" shortcut loads the game the player actually saved,
+	// not slot 0. Auto-index then continues from there.
+	static std::optional<int> latestSaveSlot(FileData* game)
+	{
+		if (game == nullptr || !SaveStateRepository::isEnabled(game))
+			return std::nullopt;
+
+		auto repository = game->getSourceFileData()->getSystem()->getSaveStateRepository();
+		int latest = -1;
+		for (const SaveState* state : repository->getSaveStates(game->getSourceFileData()))
+			if (state->slot >= 0)
+				latest = std::max(latest, state->slot);
+
+		return latest >= 0 ? std::optional<int>(latest) : std::optional<int>(0);
+	}
+
 	Selection selectEmulator(FileData* game, const LaunchGameOptions& options)
 	{
 		Selection selection{ game->getEmulator(), game->getCore() };
 
-		// A save state made with another emulator or core is loaded with that one
+		// A save state made with another emulator or core is loaded with that one.
+		// The default state configuration has an empty emulator: keep the game's
+		// normal emulator instead of turning the launch into an empty selection.
 		if (options.saveStateInfo != nullptr && options.saveStateInfo->isSlotValid() &&
-			options.saveStateInfo->config != nullptr && !options.saveStateInfo->config->isActiveConfig(game))
+		    SaveStateSelection::hasExplicitEmulator(options.saveStateInfo->config.get()) &&
+		    !options.saveStateInfo->config->isActiveConfig(game))
 		{
-			selection.emulator = options.saveStateInfo->config->emulator;
-			selection.core = options.saveStateInfo->config->core;
+			selection.emulator = SaveStateSelection::emulatorFor(selection.emulator, options.saveStateInfo->config.get());
+			selection.core = SaveStateSelection::coreFor(selection.core, options.saveStateInfo->config.get());
 		}
 
 		// A netplay client must run the core of the host
@@ -221,6 +245,7 @@ namespace GameLauncher
 
 		ctx.netplay = readNetplay(options);
 		ctx.saveState = readSaveState(options.saveStateInfo);
+		ctx.currentSlot = latestSaveSlot(game);
 		ctx.screenWidth = Renderer::getScreenWidth();
 		ctx.screenHeight = Renderer::getScreenHeight();
 
