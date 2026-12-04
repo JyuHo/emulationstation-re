@@ -105,6 +105,11 @@ void GuiRenderDemo::buildComponents()
 	arabic->setGlowSize(2);
 	addText(0, "The Arabic line is shaped by HarfBuzz, not just reordered by FriBidi.", 0.08f, 0.80f, 0.86f, 0.0f, smallSize, 0xA0A6B8FF);
 
+	// Detailed descriptions use the vertical auto-scroll shader. It must keep
+	// the white text colour instead of sampling the R8 glyph atlas as RGBA.
+	auto* autoScroll = addText(0, "Vertical auto-scroll uses the R8 glyph atlas and must stay white, not red.", 0.08f, 0.87f, 0.55f, 0.08f, smallSize, 0xFFFFFFFF);
+	autoScroll->setAutoScroll(TextComponent::AutoScrollType::VERTICAL);
+
 	// ---------------------------------------------------------------- page 1
 	addText(1, "SHAPES & EFFECTS", 0.06f, 0.08f, 0.86f, 0.0f, titleSize, 0xFFFFFFFF);
 	addText(1, "Rounded rectangles with gradients and inner/outer shadows.", 0.06f, 0.15f, 0.86f, 0.0f, bodySize, 0xA0A6B8FF);
@@ -176,7 +181,6 @@ void GuiRenderDemo::updateStats()
 	   << "\n\nRender on demand: " << yesNo(Settings::getInstance()->getBool("RenderOnDemand"))
 	   << "     Video previews: " << yesNo(Settings::getInstance()->getBool("VideoPreviews"))
 	   << "\nBackdrop blur: " << yesNo(Settings::getInstance()->getBool("MenuBackdropBlur"))
-	   << "     View transitions: " << yesNo(Settings::getInstance()->getBool("GuiTransitions"))
 	   << "     Eco mode: " << yesNo(Settings::getInstance()->getBool("EcoMode"))
 	   << "\n\nRenderer: " << Renderer::getDriverName()
 	   << "\nScreenshots: " << Paths::getScreenShotPath();

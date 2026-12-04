@@ -61,19 +61,13 @@ control center is a transparent ES window over the emulator, so blurring the
 game itself would require a compositor/window capture, which is outside the GL
 renderer; the control center keeps its translucent panel.
 
-## View transitions
-
-Pushing or popping a GUI starts a 160 ms fade from black. It is controlled by
-**VIEW TRANSITIONS**, and is skipped while the renderer is probing a frame so
-`RenderOnDemand` still works.
-
 ## Performance and diagnostics
 
 * The FPS overlay now includes draw calls, quads, single-quad and indexed draw
   counts.
 * **RENDER ON DEMAND**, **VIDEO PREVIEWS**, **ECO MODE**, **BLUR MENU
-  BACKGROUND**, **VIEW TRANSITIONS** and **SUBPIXEL TEXT** are exposed in the
-  frontend developer settings.
+  BACKGROUND** and **SUBPIXEL TEXT** are exposed in the frontend developer
+  settings.
 * **ECO MODE** stops video previews and caps the UI at 30 fps.
 * `F12` saves a PNG to the screenshots directory.
 

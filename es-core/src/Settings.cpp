@@ -138,7 +138,6 @@ void Settings::setDefaults()
 	mBoolMap["MenuBackdropBlur"] = true;   // frosted-glass background behind modal dialogs
 	mBoolMap["VideoPreviews"] = true;
 	mBoolMap["EcoMode"] = false;
-	mBoolMap["GuiTransitions"] = true;
 	mBoolMap["TextSubpixel"] = false;
 	mBoolMap["ScrollLoadMedias"] = false;	
 	mBoolMap["ShowExit"] = true;

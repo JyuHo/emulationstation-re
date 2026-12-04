@@ -135,7 +135,6 @@ private:
 
 	void processPostedFunctions();
 	void renderSindenBorders();
-	void startGuiTransition();
 
 	std::vector<AsyncNotificationComponent*> mAsyncNotificationComponent;
 	void updateAsyncNotifications(int deltaTime);
@@ -200,7 +199,6 @@ private:
 	bool mRenderedHelpPrompts;
 	bool mRenderOnlyTop = false;
 	bool mScreenshotRequested = false;
-	uint32_t mGuiTransitionStart = 0;
 
 	std::shared_ptr<TextComponent>	mCalibrationText;
 
