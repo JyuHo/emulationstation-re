@@ -58,6 +58,16 @@ public:
 		mRenderOnlyTop = value;
 	}
 	void displayNotificationMessage(std::string message, int duration = -1);
+
+	void requestScreenshot()
+	{
+		mScreenshotRequested = true;
+	}
+	bool isScreenshotRequested() const
+	{
+		return mScreenshotRequested;
+	}
+	void captureScreenshotIfRequested();
 	// Same, in the top right corner instead of the top center
 	void displayCornerNotificationMessage(std::string message, int duration = -1);
 	void removeGui(GuiComponent* gui);
@@ -125,6 +135,7 @@ private:
 
 	void processPostedFunctions();
 	void renderSindenBorders();
+	void startGuiTransition();
 
 	std::vector<AsyncNotificationComponent*> mAsyncNotificationComponent;
 	void updateAsyncNotifications(int deltaTime);
@@ -188,6 +199,8 @@ private:
 
 	bool mRenderedHelpPrompts;
 	bool mRenderOnlyTop = false;
+	bool mScreenshotRequested = false;
+	uint32_t mGuiTransitionStart = 0;
 
 	std::shared_ptr<TextComponent>	mCalibrationText;
 

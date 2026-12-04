@@ -5,6 +5,8 @@
 #include <vector>
 #include <map>
 #include <cstring>
+#include <cstdint>
+#include <string>
 #include "math/Vector2f.h"
 #include "math/Vector3f.h"
 
@@ -62,6 +64,15 @@ namespace Renderer
 	{
 		std::string path;
 		std::map<std::string, std::string> parameters;
+	};
+
+	struct RenderStats
+	{
+		uint64_t quads = 0;
+		uint64_t draws = 0;
+		uint64_t singleQuadDraws = 0;
+		uint64_t indexedDraws = 0;
+		uint64_t pboUploads = 0;
 	};
 
 	struct Vertex
@@ -151,6 +162,16 @@ namespace Renderer
 
 		virtual bool		 supportShaders() { return false; }
 		virtual bool		 shaderSupportsCornerSize(const std::string& shader) { return false; };
+
+		virtual RenderStats getRenderStats()
+		{
+			return RenderStats();
+		}
+		virtual void resetRenderStats() {}
+		virtual bool saveScreenShot(const std::string& path)
+		{
+			return false;
+		}
 	};
 	
 	class ScreenSettings
@@ -215,6 +236,11 @@ namespace Renderer
 	void         setScissor        (const Rect& _scissor);
 	void         setSwapInterval   ();
 	void         swapBuffers       ();
+
+	void resetRenderStats();
+	RenderStats getRenderStats();
+	bool saveScreenShot(const std::string& path);
+	bool isFrameProbeActive();
 
 	void		 blurBehind		   (const float _x, const float _y, const float _w, const float _h, const float blurSize = 4.0f);
 	void		 postProcessShader (const std::string& path, const float _x, const float _y, const float _w, const float _h, const std::map<std::string, std::string>& parameters, unsigned int* data = nullptr);

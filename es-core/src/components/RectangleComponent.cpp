@@ -2,8 +2,11 @@
 #include "utils/StringUtil.h"
 #include "resources/TextureResource.h"
 
-RectangleComponent::RectangleComponent(Window* window) : GuiComponent(window),
-	mColor(0), mBorderColor(0), mBorderSize(1.0f), mRoundCorners(0.0f)
+RectangleComponent::RectangleComponent(Window* window)
+    : GuiComponent(window),
+      mColor(0), mColorEnd(0), mBorderColor(0), mInnerShadowColor(0), mOuterShadowColor(0),
+      mBorderSize(1.0f), mRoundCorners(0.0f), mInnerShadowSize(0.0f), mOuterShadowSize(0.0f),
+      mGradient(false), mGradientHorizontal(false)
 {	
 	mCustomShader.path = ":/shaders/border.glsl";
 }
@@ -30,86 +33,79 @@ void RectangleComponent::render(const Transform4x4f& parentTrans)
 
 	Renderer::setMatrix(trans);
 
-	bool rendered = false;
+	const bool hasFill = (mColor & 0xFFu) != 0u;
+	const bool hasBorder = mBorderSize > 0.0f && (mBorderColor & 0xFFu) != 0u;
+	const bool useShader = Renderer::supportShaders() && !mCustomShader.path.empty() &&
+	    (mRoundCorners != 0.0f || mInnerShadowSize > 0.0f || mOuterShadowSize > 0.0f ||
+	        mGradient || hasBorder);
 
-	if (Renderer::supportShaders() && mRoundCorners != 0 && !mCustomShader.path.empty())
+	if (!hasFill && !hasBorder)
+	{
+		GuiComponent::renderChildren(trans);
+		return;
+	}
+
+	if (useShader)
 	{
 		if (mWhiteTexture == nullptr)
-			mWhiteTexture = TextureResource::get(":/white.png");			
+			mWhiteTexture = TextureResource::get(":/white.png");
 
-		if (mWhiteTexture->bind())
+		if (mWhiteTexture != nullptr && mWhiteTexture->bind())
 		{
-			if (mColor != 0)
+			const float outerPx = mOuterShadowSize < 1.0f ? mSize.y() * mOuterShadowSize : mOuterShadowSize;
+			const float borderPx = mBorderSize < 1.0f ? mSize.y() * mBorderSize : mBorderSize;
+			const float expand = Math::max(0.0f, outerPx + (mBorderSize > 0.0f ? borderPx : 0.0f));
+
+			const unsigned int topColor = Renderer::convertColor(mColor);
+			const unsigned int bottomColor = Renderer::convertColor(mGradient ? mColorEnd : mColor);
+
+			Renderer::Vertex vertices[4];
+			vertices[0] = { { -expand, -expand }, { 0.0f, 0.0f }, topColor };
+			vertices[1] = { { -expand, mSize.y() + expand }, { 0.0f, 1.0f }, bottomColor };
+			vertices[2] = { { mSize.x() + expand, -expand }, { 1.0f, 0.0f }, topColor };
+			vertices[3] = { { mSize.x() + expand, mSize.y() + expand }, { 1.0f, 1.0f }, bottomColor };
+
+			if (mGradient && mGradientHorizontal)
 			{
-				const unsigned int color = Renderer::convertColor(mColor);
-
-				Renderer::Vertex mVertices[4];
-				mVertices[0] = { { 0.0f, 0.0f  }, { 0.0f, 0.0f }, color };
-				mVertices[1] = { { 0.0f, mSize.y()  }, { 0.0f, 1.0f }, color };
-				mVertices[2] = { { mSize.x(), 0.0f  }, { 1.0f, 0.0f }, color };
-				mVertices[3] = { { mSize.x(), mSize.y()  }, { 1.0f, 1.0f }, color };
-
-				if (mBorderSize != 0 || mRoundCorners != 0)
-				{					
-					mCustomShader.parameters =
-					{
-						{ "borderSize", std::to_string(mBorderSize) },
-						{ "borderColor", "00000000" },
-						{ "cornerRadius", std::to_string(mRoundCorners) }
-					};
-
-					mVertices[0].customShader = &mCustomShader;
-				}
-
-				Renderer::drawTriangleStrips(&mVertices[0], 4);
+				vertices[0].col = vertices[1].col = topColor;
+				vertices[2].col = vertices[3].col = bottomColor;
 			}
 
-			GuiComponent::renderChildren(trans);
+			mCustomShader.parameters = {
+				{ "borderSize", std::to_string(mBorderSize) },
+				{ "borderColor", Utils::String::toHexString(mBorderColor) },
+				{ "cornerRadius", std::to_string(mRoundCorners) },
+				{ "innerShadowSize", std::to_string(mInnerShadowSize) },
+				{ "innerShadowColor", Utils::String::toHexString(mInnerShadowColor) },
+				{ "outerShadowSize", std::to_string(mOuterShadowSize) },
+				{ "outerShadowColor", Utils::String::toHexString(mOuterShadowColor) },
+				{ "bilinearFiltering", "false" }
+			};
 
-			if (mBorderSize != 0 && mBorderColor != 0 && mWhiteTexture->bind())
-			{
-				mCustomShader.parameters =
-				{
-					{ "borderSize", std::to_string(mBorderSize) },
-					{ "borderColor", Utils::String::toHexString(mBorderColor) },
-					{ "cornerRadius", std::to_string(mRoundCorners) }
-				};
-
-				Renderer::Vertex mVertices2[4];
-				mVertices2[0] = { { 0.0f, 0.0f  }, { 0.0f, 0.0f }, 0 };
-				mVertices2[1] = { { 0.0f, mSize.y()  }, { 0.0f, 1.0f }, 0 };
-				mVertices2[2] = { { mSize.x(), 0.0f  }, { 1.0f, 0.0f }, 0 };
-				mVertices2[3] = { { mSize.x(), mSize.y()  }, { 1.0f, 1.0f }, 0 };
-				mVertices2[0].customShader = &mCustomShader;
-
-				Renderer::setMatrix(trans);
-				Renderer::drawTriangleStrips(&mVertices2[0], 4);
-			}
-
-			rendered = true;
+			vertices[0].customShader = &mCustomShader;
+			Renderer::drawTriangleStrips(&vertices[0], 4);
+			vertices[0].customShader = nullptr;
 		}
-	}
 
-	if (!rendered)
-	{
-		float borderPadding = mRoundCorners != 0.0f ? (mBorderSize + 1.0f) / 2.0f : 0.0f;
-
-		if (mColor != 0)
-		{
-			Renderer::setMatrix(trans);
-			Renderer::drawSolidRectangle(borderPadding, borderPadding, mSize.x() - 2.0f * borderPadding, mSize.y() - 2.0f * borderPadding, mColor, 0, mBorderSize, mRoundCorners);
-		}
-		
 		GuiComponent::renderChildren(trans);
-
-		if (mBorderSize != 0 && mBorderColor != 0)
-		{
-			Renderer::setMatrix(trans);
-			Renderer::drawSolidRectangle(borderPadding, borderPadding, mSize.x() - 2.0f * borderPadding, mSize.y() - 2.0f * borderPadding, 0, mBorderColor, mBorderSize, mRoundCorners);
-		}
+		return;
 	}
 
+	float borderPadding = mRoundCorners != 0.0f ? (mBorderSize + 1.0f) / 2.0f : 0.0f;
 
+	if (mColor != 0)
+	{
+		Renderer::setMatrix(trans);
+		Renderer::drawSolidRectangle(borderPadding, borderPadding, mSize.x() - 2.0f * borderPadding, mSize.y() - 2.0f * borderPadding, mColor, 0, mBorderSize, mRoundCorners);
+	}
+
+	GuiComponent::renderChildren(trans);
+
+	if (mBorderSize != 0 && mBorderColor != 0)
+	{
+		Renderer::setMatrix(trans);
+		Renderer::drawSolidRectangle(borderPadding, borderPadding, mSize.x() - 2.0f * borderPadding, mSize.y() - 2.0f * borderPadding, 0, mBorderColor, mBorderSize, mRoundCorners);
+	}
 }
 
 void RectangleComponent::applyTheme(const std::shared_ptr<ThemeData>& theme, const std::string& view, const std::string& element, unsigned int properties)
@@ -121,14 +117,38 @@ void RectangleComponent::applyTheme(const std::shared_ptr<ThemeData>& theme, con
 	if (elem->has("color"))
 		mColor = elem->get<unsigned int>("color");
 
+	if (elem->has("colorEnd"))
+	{
+		mColorEnd = elem->get<unsigned int>("colorEnd");
+		mGradient = true;
+	}
+
+	if (elem->has("gradientType"))
+	{
+		mGradient = true;
+		mGradientHorizontal = elem->get<std::string>("gradientType") == "horizontal";
+	}
+
 	if (elem->has("borderColor"))
 		mBorderColor = elem->get<unsigned int>("borderColor");
 
 	if (elem->has("borderSize"))
-		mBorderSize = elem->get<float>("borderSize");		
+		mBorderSize = elem->get<float>("borderSize");
 
 	if (elem->has("roundCorners"))
 		mRoundCorners = elem->get<float>("roundCorners");
+
+	if (elem->has("innerShadowSize"))
+		mInnerShadowSize = elem->get<float>("innerShadowSize");
+
+	if (elem->has("innerShadowColor"))
+		mInnerShadowColor = elem->get<unsigned int>("innerShadowColor");
+
+	if (elem->has("outerShadowSize"))
+		mOuterShadowSize = elem->get<float>("outerShadowSize");
+
+	if (elem->has("outerShadowColor"))
+		mOuterShadowColor = elem->get<unsigned int>("outerShadowColor");
 
 	GuiComponent::applyTheme(theme, view, element, properties);
 }
@@ -147,6 +167,20 @@ ThemeData::ThemeElement::Property RectangleComponent::getProperty(const std::str
 	if (name == "roundCorners")
 		return mRoundCorners;
 
+	if (name == "colorEnd")
+		return mColorEnd;
+
+	if (name == "innerShadowSize")
+		return mInnerShadowSize;
+
+	if (name == "innerShadowColor")
+		return mInnerShadowColor;
+
+	if (name == "outerShadowSize")
+		return mOuterShadowSize;
+
+	if (name == "outerShadowColor")
+		return mOuterShadowColor;
 
 	return GuiComponent::getProperty(name);
 }
@@ -161,6 +195,21 @@ void RectangleComponent::setProperty(const std::string name, const ThemeData::Th
 		mBorderSize = value.f;
 	else if (value.type == ThemeData::ThemeElement::Property::PropertyType::Float && name == "roundCorners")
 		mRoundCorners = value.f;
+	else if (value.type == ThemeData::ThemeElement::Property::PropertyType::String && name == "gradientType")
+	{
+		mGradient = true;
+		mGradientHorizontal = value.s == "horizontal";
+	}
+	else if (value.type == ThemeData::ThemeElement::Property::PropertyType::Int && name == "colorEnd")
+		mColorEnd = value.i;
+	else if (value.type == ThemeData::ThemeElement::Property::PropertyType::Float && name == "innerShadowSize")
+		mInnerShadowSize = value.f;
+	else if (value.type == ThemeData::ThemeElement::Property::PropertyType::Int && name == "innerShadowColor")
+		mInnerShadowColor = value.i;
+	else if (value.type == ThemeData::ThemeElement::Property::PropertyType::Float && name == "outerShadowSize")
+		mOuterShadowSize = value.f;
+	else if (value.type == ThemeData::ThemeElement::Property::PropertyType::Int && name == "outerShadowColor")
+		mOuterShadowColor = value.i;
 	else
 		GuiComponent::setProperty(name, value);
 }

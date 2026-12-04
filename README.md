@@ -18,6 +18,7 @@ Linux only. It started from the Batocera fork of EmulationStation and was rework
 
 * **C++23 and SDL3** (SDL 3.2+ and SDL_image 3.2+), with built-in audio decoding (MP3, Ogg Vorbis, FLAC, WAV) instead of SDL_mixer.
 * **One OpenGL renderer**, built for desktop OpenGL 3.3 core (x86_64) or for OpenGL ES 3.x (Raspberry Pi 4 and later).
+* **Rendering**: single-pass text outlines and shadows, HarfBuzz shaping for Arabic/Persian, gradient and shadowed rectangles, frosted-glass modal backgrounds, view transitions, render statistics and F12 screenshots (see [Rendering improvements](docs/render-improvements.md)).
 * **XDG folders**: settings in `~/.config`, data in `~/.local/share`, cache, logs and runtime files in their own XDG folders (see [Where files live](#where-files-live)).
 * **es-launcher**: native C++ generators that configure each emulator (controllers, video, per-game options) and build the command that starts it, in place of Batocera's Python `batocera-launch` (see [Game launcher](#game-launcher)).
 * **Control center**: **Hotkey + Select** opens a transparent sidebar over the running game for volume, save states with game screenshots, controller shortcuts, quit and resume, without depending on Batocera's scripts (see [Control center](#control-center)).
@@ -139,26 +140,26 @@ Developing
 Dependencies
 ------------
 
-The code is built as C++23, so you need GCC 13+ or Clang 18+ and CMake 3.25+. You also need SDL 3.2+, SDL_image 3.2+, FreeType, cURL, RapidJSON, LibVLC, ALSA and gettext. FriBidi, libudev and libcec are optional. The `fonts-droid-fallback` package (or equivalent) provides fallback fonts for Chinese/Japanese/Korean characters at run time.
+The code is built as C++23, so you need GCC 13+ or Clang 18+ and CMake 3.25+. You also need SDL 3.2+, SDL_image 3.2+, FreeType, cURL, RapidJSON, LibVLC, ALSA and gettext. FriBidi, HarfBuzz, libudev and libcec are optional; HarfBuzz enables Arabic/Persian shaping. The `fonts-droid-fallback` package (or equivalent) provides fallback fonts for Chinese/Japanese/Korean characters at run time.
 
 **On Arch Linux / CachyOS:**
 ```bash
 sudo pacman -S --needed base-devel cmake ninja sdl3 sdl3_image freetype2 curl \
-  rapidjson vlc alsa-lib gettext fribidi libcec zlib
+  rapidjson vlc alsa-lib gettext fribidi harfbuzz libcec zlib
 ```
 
 **On Fedora** (libvlc comes from [RPM Fusion Free](https://rpmfusion.org/Configuration)):
 ```bash
 sudo dnf install gcc-c++ cmake ninja-build rpm-build gettext SDL3-devel SDL3_image-devel \
   freetype-devel libcurl-devel rapidjson-devel vlc-devel alsa-lib-devel libglvnd-devel \
-  mesa-libEGL-devel systemd-devel fribidi-devel libcec-devel zlib-devel
+  mesa-libEGL-devel systemd-devel fribidi-devel harfbuzz-devel libcec-devel zlib-devel
 ```
 
 **On Armbian trixie / Debian:**
 ```bash
 sudo apt-get install build-essential cmake ninja-build libsdl3-dev \
   libsdl3-image-dev libfreetype-dev libcurl4-openssl-dev rapidjson-dev libvlc-dev \
-  libasound2-dev libgles-dev libgl-dev libudev-dev libfribidi-dev libcec-dev zlib1g-dev gettext \
+  libasound2-dev libgles-dev libgl-dev libudev-dev libfribidi-dev libharfbuzz-dev libcec-dev zlib1g-dev gettext \
   fonts-droid-fallback
 ```
 

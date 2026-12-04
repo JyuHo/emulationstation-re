@@ -57,7 +57,11 @@ namespace Renderer
 		bool		 supportShaders() override { return true; }
 		bool		 shaderSupportsCornerSize(const std::string& shader) override;
 
-	private:
+		RenderStats getRenderStats() override;
+		void resetRenderStats() override;
+		bool saveScreenShot(const std::string& path) override;
+
+	  private:
 		unsigned int createTextureInternal(const Texture::Type _type, const bool _linear, const bool _repeat, const unsigned int _width, const unsigned int _height, void* _data, const bool _mipmapped);
 		unsigned int mFrameBuffer;
 	};

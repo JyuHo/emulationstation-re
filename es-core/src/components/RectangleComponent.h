@@ -26,9 +26,16 @@ public:
 
 private:
 	unsigned int mColor;
+	unsigned int mColorEnd;
 	unsigned int mBorderColor;
+	unsigned int mInnerShadowColor;
+	unsigned int mOuterShadowColor;
 	float		 mBorderSize;
 	float		 mRoundCorners;
+	float mInnerShadowSize;
+	float mOuterShadowSize;
+	bool mGradient;
+	bool mGradientHorizontal;
 
 	std::shared_ptr<TextureResource> mWhiteTexture;
 	Renderer::ShaderInfo mCustomShader;

@@ -468,6 +468,12 @@ bool InputManager::parseEvent(const SDL_Event& ev, Window* window)
 			return false;
 		}
 
+		if (ev.key.key == SDLK_F12)
+		{
+			window->requestScreenshot();
+			return false;
+		}
+
 		window->input(getInputConfigByDevice(DEVICE_KEYBOARD), Input(DEVICE_KEYBOARD, TYPE_KEY, ev.key.key, 1, false));
 		return true;
 

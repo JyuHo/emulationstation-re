@@ -9,12 +9,13 @@
 #define AUTO_SCROLL_DELAY 6000 // ms to wait before we start to scroll
 #define AUTO_SCROLL_SPEED 150 // ms between scrolls
 
-TextComponent::TextComponent(Window* window) : GuiComponent(window), 
-	mFont(Font::get(FONT_SIZE_MEDIUM)), mBindingDefaults(false), mAutoCalcExtent(true, true), mColor(0x000000FF),
-	mBgColor(0), mRenderBackground(false), mUppercase(false), mHorizontalAlignment(ALIGN_LEFT),
-	mVerticalAlignment(ALIGN_CENTER), mLineSpacing(1.5f), mGlowColor(0), mGlowSize(2), mGlowOffset(Vector2f(0,0)), mReflection(0.0f, 0.0f), mReflectOnBorders(false),
-	mTextLength(-1), mAutoScrollDelay(AUTO_SCROLL_DELAY), mAutoScrollSpeed(AUTO_SCROLL_SPEED), mBonusColor(0), mHasBonusColor(false),
-	mAutoScroll(AutoScrollType::NONE), mMultiline(MultiLineType::AUTO)
+TextComponent::TextComponent(Window* window)
+    : GuiComponent(window),
+      mFont(Font::get(FONT_SIZE_MEDIUM)), mBindingDefaults(false), mAutoCalcExtent(true, true), mColor(0x000000FF),
+      mBgColor(0), mRenderBackground(false), mUppercase(false), mHorizontalAlignment(ALIGN_LEFT),
+      mVerticalAlignment(ALIGN_CENTER), mLineSpacing(1.5f), mLetterSpacing(0.0f), mGlowColor(0), mGlowSize(2), mGlowOffset(Vector2f(0, 0)), mReflection(0.0f, 0.0f), mReflectOnBorders(false),
+      mTextLength(-1), mAutoScrollDelay(AUTO_SCROLL_DELAY), mAutoScrollSpeed(AUTO_SCROLL_SPEED), mBonusColor(0), mHasBonusColor(false),
+      mAutoScroll(AutoScrollType::NONE), mMultiline(MultiLineType::AUTO)
 {	
 	mMarqueeOffset = 0;
 	mMarqueeOffset2 = 0;
@@ -22,12 +23,13 @@ TextComponent::TextComponent(Window* window) : GuiComponent(window),
 }
 
 TextComponent::TextComponent(Window* window, const std::string& text, const std::shared_ptr<Font>& font, unsigned int color, Alignment align,
-	Vector3f pos, Vector2f size, unsigned int bgcolor) : GuiComponent(window), 
-	mFont(NULL), mBindingDefaults(false), mAutoCalcExtent(true, true), mColor(0x000000FF),
-	mBgColor(0), mRenderBackground(false), mUppercase(false), mHorizontalAlignment(align),
-	mVerticalAlignment(ALIGN_CENTER), mLineSpacing(1.5f), mGlowColor(0), mGlowSize(2), mGlowOffset(Vector2f(0, 0)), mReflection(0.0f, 0.0f), mReflectOnBorders(false),
-	mTextLength(-1), mAutoScrollDelay(AUTO_SCROLL_DELAY), mAutoScrollSpeed(AUTO_SCROLL_SPEED), mBonusColor(0), mHasBonusColor(false),
-	mAutoScroll(AutoScrollType::NONE), mMultiline(MultiLineType::AUTO)
+    Vector3f pos, Vector2f size, unsigned int bgcolor)
+    : GuiComponent(window),
+      mFont(nullptr), mBindingDefaults(false), mAutoCalcExtent(true, true), mColor(0x000000FF),
+      mBgColor(0), mRenderBackground(false), mUppercase(false), mHorizontalAlignment(align),
+      mVerticalAlignment(ALIGN_CENTER), mLineSpacing(1.5f), mLetterSpacing(0.0f), mGlowColor(0), mGlowSize(2), mGlowOffset(Vector2f(0, 0)), mReflection(0.0f, 0.0f), mReflectOnBorders(false),
+      mTextLength(-1), mAutoScrollDelay(AUTO_SCROLL_DELAY), mAutoScrollSpeed(AUTO_SCROLL_SPEED), mBonusColor(0), mHasBonusColor(false),
+      mAutoScroll(AutoScrollType::NONE), mMultiline(MultiLineType::AUTO)
 {
 	setFont(font);
 	setColor(color);
@@ -332,7 +334,7 @@ void TextComponent::onTextChanged()
 				text = text.substr(0, newline); // single line of text - stop at the first newline since it'll mess everything up
 		}
 
-		mSize = mFont->sizeText(text, mLineSpacing);
+		mSize = mFont->sizeText(text, mLineSpacing, mLetterSpacing);
 		mSize[0] += mPadding.x() + mPadding.z();
 	}
 	else if (mAutoCalcExtent.y())
@@ -340,7 +342,7 @@ void TextComponent::onTextChanged()
 		if (mMultiline == MultiLineType::SINGLELINE)
 			mSize[1] = mFont->getHeight() + mPadding.y() + mPadding.w();
 		else
-			mSize[1] = mFont->sizeWrappedText(mUppercase ? Utils::String::toUpper(mText) : mText, getSize().x(), mLineSpacing).y() + mPadding.y() + mPadding.w();
+			mSize[1] = mFont->sizeWrappedText(mUppercase ? Utils::String::toUpper(mText) : mText, getSize().x(), mLineSpacing, mLetterSpacing).y() + mPadding.y() + mPadding.w();
 	}
 }
 
@@ -375,8 +377,7 @@ void TextComponent::buildTextCache()
 
 	auto color = (mColor & 0xFFFFFF00) | (unsigned char)((mColor & 0xFF) * (getOpacity() / 255.0));
 
-
-	Vector2f size = f->sizeText(text);
+	Vector2f size = f->sizeText(text, mLineSpacing, mLetterSpacing);
 	if (!isMultiline)
 	{
 		auto align = mHorizontalAlignment;
@@ -385,7 +386,7 @@ void TextComponent::buildTextCache()
 		{
 			// abbreviate text
 			const std::string abbrev = "...";
-			Vector2f abbrevSize = f->sizeText(abbrev);
+			Vector2f abbrevSize = f->sizeText(abbrev, mLineSpacing, mLetterSpacing);
 
 			std::string textCopy = text;
 
@@ -399,7 +400,7 @@ void TextComponent::buildTextCache()
 				cursor = newCursor;
 				
 				std::string testText = textCopy.substr(0, cursor);
-				size = f->sizeText(testText);
+				size = f->sizeText(testText, mLineSpacing, mLetterSpacing);
 
 				if (size.x() + abbrevSize.x() > sx)
 					break;
@@ -417,10 +418,10 @@ void TextComponent::buildTextCache()
 		  }
 		}
 
-		mTextCache = std::shared_ptr<TextCache>(f->buildTextCache(text, Vector2f(0, 0), color, sx, align, mLineSpacing));
+		mTextCache = std::shared_ptr<TextCache>(f->buildTextCache(text, Vector2f(0, 0), color, sx, align, mLineSpacing, mLetterSpacing));
 	}
 	else
-		mTextCache = std::shared_ptr<TextCache>(f->buildTextCache(f->wrapText(text, sx), Vector2f(0, 0), color, sx, mHorizontalAlignment, mLineSpacing));
+		mTextCache = std::shared_ptr<TextCache>(f->buildTextCache(f->wrapText(text, sx, mLetterSpacing), Vector2f(0, 0), color, sx, mHorizontalAlignment, mLineSpacing, mLetterSpacing));
 }
 
 void TextComponent::update(int deltaTime)
@@ -490,7 +491,7 @@ void TextComponent::update(int deltaTime)
 		// if we're not scrolling and this object's text goes outside our size, marquee it!
 
 		if (mTextLength < 0)
-			mTextLength = mFont->sizeWrappedText(mUppercase ? Utils::String::toUpper(mText) : mText, getSize().x(), mLineSpacing).y();
+			mTextLength = mFont->sizeWrappedText(mUppercase ? Utils::String::toUpper(mText) : mText, getSize().x(), mLineSpacing, mLetterSpacing).y();
 
 		int textLength = mTextLength;
 		int limit = mSize.y() - mPadding.y() - mPadding.y();
@@ -575,6 +576,15 @@ void TextComponent::setLineSpacing(float spacing)
 	onTextChanged();
 }
 
+void TextComponent::setLetterSpacing(float spacing)
+{
+	if (mLetterSpacing == spacing)
+		return;
+
+	mLetterSpacing = spacing;
+	onTextChanged();
+}
+
 void TextComponent::setValue(const std::string& value)
 {
 	setText(value);
@@ -645,6 +655,9 @@ void TextComponent::applyTheme(const std::shared_ptr<ThemeData>& theme, const st
 
 	if(properties & LINE_SPACING && elem->has("lineSpacing"))
 		setLineSpacing(elem->get<float>("lineSpacing"));
+
+	if (properties & LINE_SPACING && elem->has("letterSpacing"))
+		setLetterSpacing(elem->get<float>("letterSpacing"));
 
 	if (properties & COLOR)
 	{

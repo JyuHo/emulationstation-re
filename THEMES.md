@@ -987,6 +987,7 @@ Can be created as an extra.
 	- Valid values are "left", "center", or "right".  Controls alignment on the X axis.  "center" will also align vertically.
 * `forceUppercase` - type: BOOLEAN.  Draw text in uppercase.
 * `lineSpacing` - type: FLOAT.  Controls the space between lines (as a multiple of font height).  Default is 1.5.
+* `letterSpacing` - type: FLOAT.  Extra pixels between two glyphs.  Default is 0. Do not combine with Arabic shaping if the letters must stay connected.
 * `visible` - type: BOOLEAN.
     - If true, component will be rendered, otherwise rendering will be skipped.  Can be used to hide elements from a particular view.
 * `zIndex` - type: FLOAT.
@@ -994,9 +995,9 @@ Can be created as an extra.
 * `glowColor` - type: COLOR;
 	- BATOCERA 5.24 : Defines the color of the glow around the text.
 * `glowSize` - type: FLOAT.
-	- BATOCERA 5.24 : Defines the size of the glow around the text.
+	- BATOCERA 5.24 : Defines the size of the glow around the text. Rendered as a single outline pass.
 * `glowOffset` - type: FLOAT.
-    - BATOCERA 5.24 : Defines the decal of the glow around the text (used for shadow effects).
+    - BATOCERA 5.24 : Defines the decal of the glow around the text (used for shadow effects). A non-zero offset draws a translated shadow instead of a centred outline.
 * `reflexion` - type: NORMALIZED_PAIR.
     - BATOCERA 5.24 : table reflexion effect. First item is top position alpha, second is bottom alpha.
 * `reflexionOnFrame` ` - type: BOOLEAN
@@ -1013,6 +1014,19 @@ Can be created as an extra.
     - BATOCERA 29 : Point around which the image scale will be applyed.
 * `storyboard' - type: STORYBOARD.    
     - BATOCERA 29 : See storyboard documentation.
+
+#### rectangle
+
+Can be created as an extra.
+
+* `color`, `colorEnd` - type: COLOR.
+	- `colorEnd` enables a fill gradient from `color` to `colorEnd`.
+* `gradientType` - type: STRING. `vertical` (default) or `horizontal`.
+* `borderColor`, `borderSize` - type: COLOR, FLOAT.
+* `roundCorners` - type: FLOAT. Pixel radius, or a fraction of the height when below 1.
+* `innerShadowSize`, `innerShadowColor` - type: FLOAT, COLOR.
+* `outerShadowSize`, `outerShadowColor` - type: FLOAT, COLOR.
+	- Shadows and the border reuse `border.glsl`; no extra image is needed.
 
 #### textlist
 

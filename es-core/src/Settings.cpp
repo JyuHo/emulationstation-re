@@ -135,6 +135,11 @@ void Settings::setDefaults()
 	mBoolMap["ShowFoldersFirst"] = Settings::_ShowFoldersFirst;
 	mBoolMap["DrawFramerate"] = false;
 	mBoolMap["RenderOnDemand"] = true; // skip frames identical to the one on screen
+	mBoolMap["MenuBackdropBlur"] = true;   // frosted-glass background behind modal dialogs
+	mBoolMap["VideoPreviews"] = true;
+	mBoolMap["EcoMode"] = false;
+	mBoolMap["GuiTransitions"] = true;
+	mBoolMap["TextSubpixel"] = false;
 	mBoolMap["ScrollLoadMedias"] = false;	
 	mBoolMap["ShowExit"] = true;
 	mBoolMap["ExitOnRebootRequired"] = false;

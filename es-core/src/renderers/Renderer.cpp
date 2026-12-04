@@ -1145,6 +1145,26 @@ namespace Renderer
 		Instance()->swapBuffers();
 	}
 
+	void resetRenderStats()
+	{
+		Instance()->resetRenderStats();
+	}
+
+	RenderStats getRenderStats()
+	{
+		return Instance()->getRenderStats();
+	}
+
+	bool saveScreenShot(const std::string& path)
+	{
+		return Instance()->saveScreenShot(path);
+	}
+
+	bool isFrameProbeActive()
+	{
+		return probing;
+	}
+
 	size_t getTotalMemUsage()
 	{
 		return Instance()->getTotalMemUsage();
