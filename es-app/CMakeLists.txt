@@ -211,7 +211,17 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigXmlEmulator.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigRegistry.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateGameKey.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeatures.cpp	
+	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeatures.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeature.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeatureFactory.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeatureParser.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesCores.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesEmulators.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesFiles.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesImport.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesLoader.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesSystems.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/EmulatorFeatures.cpp
 
     # GuiComponents    
     ${CMAKE_CURRENT_SOURCE_DIR}/src/components/ScraperSearchComponent.cpp	
