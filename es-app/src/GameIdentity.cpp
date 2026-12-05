@@ -58,9 +58,9 @@ namespace
 		return value;
 	}
 
-	bool readIsoSector(const std::string& path, std::uint64_t lba, std::size_t sectorSize, std::size_t dataOffset, unsigned char* buffer)
+	bool readIsoSector(const std::string& path, std::uint64_t lba, std::size_t sectorSize, std::size_t dataOffset, unsigned char* buffer, std::size_t size)
 	{
-		return readAt(path, lba * sectorSize + dataOffset, buffer, 2048);
+		return readAt(path, lba * sectorSize + dataOffset, buffer, size);
 	}
 
 	bool readIsoFile(const std::string& path, std::uint64_t extent, std::uint64_t size,
@@ -72,7 +72,7 @@ namespace
 		std::vector<unsigned char> sector(2048);
 		for (std::uint64_t done = 0; done < size; done += 2048)
 		{
-			if (!readIsoSector(path, extent + done / 2048, sectorSize, dataOffset, sector.data()))
+			if (!readIsoSector(path, extent + done / 2048, sectorSize, dataOffset, sector.data(), sector.size()))
 				return false;
 
 			const std::size_t chunk = (std::size_t)std::min<std::uint64_t>(2048, size - done);
@@ -167,7 +167,7 @@ namespace GameIdentity
 			return "";   // CHD/CSO/CUE containers need a decompressor.
 
 		unsigned char pvd[2048];
-		if (!readIsoSector(path, 16, sectorSize, dataOffset, pvd))
+		if (!readIsoSector(path, 16, sectorSize, dataOffset, pvd, sizeof(pvd)))
 			return "";
 
 		if (std::memcmp(pvd + 1, "CD001", 5) != 0)
@@ -184,7 +184,7 @@ namespace GameIdentity
 		while (done < rootSize)
 		{
 			const std::size_t chunk = (std::size_t)std::min<std::uint64_t>(2048, rootSize - done);
-			if (!readIsoSector(path, rootExtent + done / 2048, sectorSize, dataOffset, directory.data() + done))
+			if (!readIsoSector(path, rootExtent + done / 2048, sectorSize, dataOffset, directory.data() + done, chunk))
 				return "";
 			done += chunk;
 		}
