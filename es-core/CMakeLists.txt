@@ -177,6 +177,14 @@ set(CORE_SOURCES
 	
 	# Theme animations
 	${CMAKE_CURRENT_SOURCE_DIR}/src/anim/ThemeStoryboard.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/anim/ThemeStoryboardParser.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/anim/ThemeStoryboardClone.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/anim/ThemeStoryboardAnimation.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/anim/ThemeStoryboardValues.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/anim/ThemeStoryboardText.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/anim/ThemeStoryboardAttributes.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/anim/ThemeStoryboardSound.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/anim/ThemeStoryboardRepeat.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/anim/StoryboardAnimator.cpp
 	
 	# Playlists
