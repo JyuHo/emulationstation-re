@@ -4,6 +4,7 @@
 #include "utils/StringUtil.h"
 #include "utils/FileSystemUtil.h"
 #include "GameIdentity.h"
+#include "N64Identity.h"
 #include "Paths.h"
 #include "Log.h"
 #include <mutex>
@@ -114,6 +115,12 @@ std::string SaveStateConfig::getGameKey(FileData* game)
 
 	if (gameKey == "psp")
 		return GameIdentity::pspStatePrefix(game->getPath());
+
+	if (gameKey == "n64prefix")
+		return N64Identity::statePrefix(game->getPath());
+
+	if (gameKey == "n64name")
+		return N64Identity::stateName(game->getPath());
 
 	return nofileextension ? Utils::FileSystem::getStem(game->getPath()) : Utils::FileSystem::getFileName(game->getPath());
 }
@@ -236,6 +243,8 @@ namespace
 		{ "dolphin", &SaveStateConfig::Dolphin },
 		{ "duckstation", &SaveStateConfig::DuckStation },
 		{ "ppsspp", &SaveStateConfig::Psp },
+		{ "mupen64plus", &SaveStateConfig::N64 },
+		{ "mupen64plus", &SaveStateConfig::N64Name },
 	};
 
 	constexpr size_t builtinSaveStateConfigCount = sizeof(builtinSaveStateConfigs) / sizeof(builtinSaveStateConfigs[0]);

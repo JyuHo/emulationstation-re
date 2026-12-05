@@ -9,7 +9,7 @@
 #include "Paths.h"
 #include "utils/VectorEx.h"
 #include "SaveStateConfigFile.h"
-
+#include "N64Identity.h"
 
 SaveState* SaveStateRepository::_empty = new SaveState(-99);
 
@@ -19,6 +19,7 @@ SaveStateRepository::SaveStateRepository(SystemData* system)
 	_autosave = nullptr;
 
 	mSystem = system;
+	N64Identity::setDatabaseDirectory(Paths::getBiosPath());
 	refresh();
 }
 
@@ -102,6 +103,8 @@ void SaveStateRepository::refresh()
 				generator = Utils::String::replace(generator, "{{ps2serial}}", rom);
 				generator = Utils::String::replace(generator, "{{ps1serial}}", rom);
 				generator = Utils::String::replace(generator, "{{pspprefix}}", rom);
+				generator = Utils::String::replace(generator, "{{n64prefix}}", rom);
+				generator = Utils::String::replace(generator, "{{n64name}}", rom);
 				generator = Utils::String::replace(generator, "{{dolphinid}}", rom);
 				generator = Utils::String::replace(generator, "{{crc}}", romExtra);
 				return generator;

@@ -188,6 +188,10 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateSelection.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigs.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigsStandalone.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigsN64.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/N64Identity.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/N64Rom.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/MupenDatabase.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/GameIdentity.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/IsoImage.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigFile.cpp
@@ -461,6 +465,19 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-core-image-tests PRIVATE SDL3::SDL3 SDL3_image::SDL3_image)
     add_test(NAME es-core-image-tests COMMAND es-core-image-tests)
+
+    add_executable(es-app-n64-state-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/n64_state_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigs.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigsN64.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/N64Identity.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/N64Rom.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/MupenDatabase.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp)
+    target_include_directories(es-app-n64-state-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_compile_options(es-app-n64-state-tests PRIVATE -Wall -Wextra)
+    add_test(NAME es-app-n64-state-tests COMMAND es-app-n64-state-tests)
 endif()
 
 
