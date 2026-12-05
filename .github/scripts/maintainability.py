@@ -37,6 +37,8 @@ BUNDLED = {
     "es-core/src/utils/zip_file.hpp",
 }
 POOR = 20.0
+# Production files target B; tests are exempt from the minimum.
+MINIMUM = 70.0
 REGRESSION = 3.0
 IMPROVEMENT = 3.0
 MODERATE = 65.0
@@ -58,6 +60,10 @@ def git(*args: str, check: bool = True) -> subprocess.CompletedProcess:
 def source_files() -> list[str]:
     listed = git("ls-files", "--", *SOURCE_DIRS).stdout.splitlines()
     return [path for path in listed if path.endswith(SOURCE_EXT) and path not in BUNDLED]
+
+
+def is_test_path(path: str) -> bool:
+    return "/tests/" in path or path.endswith("_tests.cpp")
 
 
 def changed_files(base: str) -> list[str]:
@@ -193,12 +199,17 @@ def check_changes(base: str) -> int:
             note = "new file"
             if new["maintainability_index"] < POOR:
                 findings.append((path, f"new file with MI {label(new)} ({grade(new)}, below {POOR:.0f})"))
+            elif not is_test_path(path) and new["maintainability_index"] < MINIMUM:
+                note = "new file, below B"
+                findings.append((path, f"new file with MI {label(new)} ({grade(new)}, below B)"))
         elif new["maintainability_index"] - previous["maintainability_index"] <= -REGRESSION:
             note = "regression"
+            below = not is_test_path(path) and new["maintainability_index"] < MINIMUM
             findings.append(
                 (
                     path,
-                    f"MI {label(previous)} ({grade(previous)}) -> {label(new)} ({grade(new)}) ({delta_text(previous, new)})",
+                    f"MI {label(previous)} ({grade(previous)}) -> {label(new)} ({grade(new)}) ({delta_text(previous, new)})"
+                    + (", below B" if below else ""),
                 )
             )
         elif previous["maintainability_index"] >= POOR > new["maintainability_index"]:
@@ -206,6 +217,9 @@ def check_changes(base: str) -> int:
             findings.append(
                 (path, f"MI {label(previous)} ({grade(previous)}) -> {label(new)} ({grade(new)}) (below {POOR:.0f})")
             )
+        elif not is_test_path(path) and new["maintainability_index"] < MINIMUM:
+            note = "below B"
+            findings.append((path, f"MI {label(new)} ({grade(new)}, below B)"))
         elif new["maintainability_index"] - previous["maintainability_index"] >= IMPROVEMENT:
             note = (
                 "recovered"
