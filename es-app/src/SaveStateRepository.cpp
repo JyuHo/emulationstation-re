@@ -101,6 +101,7 @@ void SaveStateRepository::refresh()
 				generator = Utils::String::replace(generator, "{{gamekey}}", rom);
 				generator = Utils::String::replace(generator, "{{ps2serial}}", rom);
 				generator = Utils::String::replace(generator, "{{ps1serial}}", rom);
+				generator = Utils::String::replace(generator, "{{pspprefix}}", rom);
 				generator = Utils::String::replace(generator, "{{dolphinid}}", rom);
 				generator = Utils::String::replace(generator, "{{crc}}", romExtra);
 				return generator;
@@ -118,6 +119,7 @@ void SaveStateRepository::refresh()
 				std::string basename = Utils::FileSystem::getFileName(file.path);
 
 				screenshot = Utils::String::replace(screenshot, "{{romfilename}}", rom);
+				screenshot = Utils::String::replace(screenshot, "{{pspprefix}}", rom);
 				screenshot = Utils::String::replace(screenshot, "{{slot}}", state->slot == 0 ? "" : std::to_string(state->slot));
 				screenshot = Utils::String::replace(screenshot, "{{slot0}}", std::to_string(state->slot));
 				screenshot = Utils::String::replace(screenshot, "{{slot00}}", Utils::String::padLeft(std::to_string(state->slot), 2, '0'));

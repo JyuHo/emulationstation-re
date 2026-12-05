@@ -21,9 +21,15 @@ namespace GameIdentity
 	// its save states after it.
 	std::string ps1Serial(const std::string& path);
 
-	// Exposed for tests: extract and normalize the serial from SYSTEM.CNF.
+	// "<DISC_ID>_<DISC_VERSION>" (ULUS10041_1.00) read from PSP_GAME/PARAM.SFO;
+	// PPSSPP names its save states after it.
+	std::string pspStatePrefix(const std::string& path);
+
+	// Exposed for tests: extract and normalize the serial from SYSTEM.CNF,
+	// and the prefix from a PARAM.SFO payload.
 	std::string parsePs2Serial(const std::string& systemCnf);
 	std::string parsePs1Serial(const std::string& systemCnf);
+	std::string parsePspParamSfo(const std::string& sfo);
 }   // namespace GameIdentity
 
 #endif
