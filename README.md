@@ -7,6 +7,7 @@ EmulationStation-RE
 [![Debian arm64](https://github.com/JyuHo/emulationstation-re/actions/workflows/build-debian-arm64.yml/badge.svg?branch=master)](https://github.com/JyuHo/emulationstation-re/actions/workflows/build-debian-arm64.yml)
 [![Code quality](https://github.com/JyuHo/emulationstation-re/actions/workflows/quality.yml/badge.svg?branch=master)](https://github.com/JyuHo/emulationstation-re/actions/workflows/quality.yml)
 [![Maintainability Index](https://github.com/JyuHo/emulationstation-re/actions/workflows/maintainability.yml/badge.svg?branch=master)](https://github.com/JyuHo/emulationstation-re/actions/workflows/maintainability.yml)
+[![Maintainability grade](https://img.shields.io/badge/maintainability-B-4c1)](https://github.com/JyuHo/emulationstation-re/issues/141)
 [![Linters and formatters](https://github.com/JyuHo/emulationstation-re/actions/workflows/linters.yml/badge.svg?branch=master)](https://github.com/JyuHo/emulationstation-re/actions/workflows/linters.yml)
 [![CodeQL](https://github.com/JyuHo/emulationstation-re/actions/workflows/codeql.yml/badge.svg?branch=master)](https://github.com/JyuHo/emulationstation-re/actions/workflows/codeql.yml)
 [![Latest release](https://img.shields.io/github/v/release/JyuHo/emulationstation-re)](https://github.com/JyuHo/emulationstation-re/releases/latest)
@@ -29,6 +30,15 @@ Linux only. It started from the Batocera fork of EmulationStation and was rework
 * **RomM integration**: pair with a RomM 5.4+ server, browse and download its library, cache media, mirror favorites and collections, send play time, sync saves and save states, and download firmware into the BIOS folder (see [RomM integration](docs/romm-integration.md)).
 * **Updates from GitHub releases**: Arch Linux, Fedora and Debian packages are published for each `vX.Y.Z` tag, and ES installs them from **Updates & downloads > Check for updates** (see [Installing and running](#installing-and-running)).
 * **Web server** on port 1234, for local tools and remote control. It only listens on `127.0.0.1` unless **Enable public web API access** is turned on, then it answers on `http://<host>:1234`. Its pages show a dashboard (systems, game counts, the running game), a game browser that starts games, and a manager for the ROMs, BIOS, saves and configuration files.
+
+Maintainability
+---------------
+
+The SEI Maintainability Index of the production sources (tests and vendored code excluded)
+averages **B (78.2)**. 404 of 612 files (66%) are at B or above; the target is B for every
+production file. The baseline, grade distribution and burn-down order are tracked in
+[#141](https://github.com/JyuHo/emulationstation-re/issues/141).
+The Maintainability Index check reports changed production files below B in each pull request.
 
 Supported platforms:
 
