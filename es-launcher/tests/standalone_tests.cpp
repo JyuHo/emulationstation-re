@@ -400,6 +400,7 @@ static void testDolphin()
 
 	fs::path user = tmp.path / "emulators" / "dolphin";
 	writeFile(user / "Config" / "Dolphin.ini", "[Interface]\nThemeName = Clean\n");
+	writeFile(user / "Config" / "GFX.ini", "[Enhancements]\nPostProcessingShader = user-shader\n");
 
 	Command cmd = Launch(ctx).prepare();
 	CHECK(cmd.closeOnHotkey == false);
@@ -428,6 +429,28 @@ static void testDolphin()
 	CHECK(hotkeys.get("Hotkeys", "Device") == "SDL/1/Xbox 360 Controller");
 	CHECK(hotkeys.get("Hotkeys", "General/Exit") == "@(`Back`+`Start`)");
 	CHECK(!fs::exists(user / "Config" / "WiimoteNew.ini"));
+
+	// Unset keeps the user's own post-processing shader.
+	IniFile gfx = IniFile::load(user / "Config" / "GFX.ini");
+	CHECK(gfx.get("Enhancements", "PostProcessingShader") == "user-shader");
+
+	// Built-in post-processing shaders are copied into the Dolphin user dir.
+	ctx.settings = Settings({}, { { "dolphin_shaderset", "scanlines" } }, {});
+	Launch(ctx).prepare();
+	gfx = IniFile::load(user / "Config" / "GFX.ini");
+	CHECK(gfx.get("Enhancements", "PostProcessingShader") == "es-scanlines");
+	CHECK(fs::exists(user / "Shaders" / "es-scanlines.glsl"));
+
+	ctx.settings = Settings({}, { { "dolphin_shaderset", "crt" } }, {});
+	Launch(ctx).prepare();
+	gfx = IniFile::load(user / "Config" / "GFX.ini");
+	CHECK(gfx.get("Enhancements", "PostProcessingShader") == "es-crt");
+	CHECK(fs::exists(user / "Shaders" / "es-crt.glsl"));
+
+	ctx.settings = Settings({}, { { "dolphin_shaderset", "none" } }, {});
+	Launch(ctx).prepare();
+	gfx = IniFile::load(user / "Config" / "GFX.ini");
+	CHECK(!gfx.get("Enhancements", "PostProcessingShader").has_value());
 
 	CHECK(fs::read_symlink(user / "GC") == tmp.path / "saves" / "gamecube" / "GC");
 	CHECK(fs::read_symlink(user / "Wii") == tmp.path / "saves" / "wii" / "Wii");

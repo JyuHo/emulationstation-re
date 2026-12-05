@@ -112,6 +112,13 @@ EXTRA_FEATURES = {
     "libretro": ["autocontrollers"],
 }
 
+# Batocera shared options this frontend cannot honour for an emulator. Keep them out of the
+# generated file instead of showing a menu entry that the generator ignores.
+UNSUPPORTED_SHARED_FEATURES = {
+    "dolphin": {"bezel"},
+    "pcsx2": {"bezel"},
+}
+
 yaml = ruamel.yaml.YAML(typ="safe", pure=True)
 
 
@@ -264,6 +271,13 @@ def filter_info(info: dict, supported, shared: set[str]) -> dict:
     result["systems"] = {name: filter_info(s, supported, shared) for name, s in info["systems"].items()}
     result["cores"] = {name: filter_info(c, supported, shared) for name, c in info["cores"].items()}
     return result
+
+
+def remove_shared_features(info: dict, names: set[str]) -> None:
+    if info["shared_features"]:
+        info["shared_features"] = [f for f in info["shared_features"] if f not in names]
+    for sub in list(info["systems"].values()) + list(info["cores"].values()):
+        remove_shared_features(sub, names)
 
 
 def is_empty(info: dict) -> bool:
@@ -511,6 +525,7 @@ def main() -> None:
             print(f"warning: no definition for {emulator}", file=sys.stderr)
             continue
         info = filter_info(registry[emulator], supported, shared_keys)
+        remove_shared_features(info, UNSUPPORTED_SHARED_FEATURES.get(emulator, set()))
         cores = {}
         for name, core in info["cores"].items():
             cores[name] = core
