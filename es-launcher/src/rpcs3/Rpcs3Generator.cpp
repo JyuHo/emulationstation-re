@@ -340,6 +340,26 @@ namespace es::launcher::rpcs3
 		const Settings& s = ctx.settings;
 		YamlFile yaml;
 
+		// The features are per controller; the keys are spelled out so build_es_features.py finds them.
+		constexpr std::string_view controllerKeys[] = {
+			"rpcs3_controller1",
+			"rpcs3_controller2",
+			"rpcs3_controller3",
+			"rpcs3_controller4",
+			"rpcs3_controller5",
+			"rpcs3_controller6",
+			"rpcs3_controller7",
+		};
+		constexpr std::string_view rumbleKeys[] = {
+			"rpcs3_rumble1",
+			"rpcs3_rumble2",
+			"rpcs3_rumble3",
+			"rpcs3_rumble4",
+			"rpcs3_rumble5",
+			"rpcs3_rumble6",
+			"rpcs3_rumble7",
+		};
+
 		// RPCS3 numbers the devices of the same name: "Xbox Controller 1", "Xbox Controller 2"
 		std::map<std::string, int> counts;
 
@@ -348,10 +368,10 @@ namespace es::launcher::rpcs3
 			const Controller& pad = ctx.controllers[i];
 			std::string n = std::to_string(i + 1);
 			std::string player = "Player " + n + " Input";
-			bool rumble = s.getBool("rpcs3_rumble" + n, true);
+			bool rumble = s.getBool(rumbleKeys[i], true);
 
 			const SonyPad* sony = sonyPad(pad.guid);
-			if (sony != nullptr && s.getString("rpcs3_controller" + n) == "Sony")
+			if (sony != nullptr && s.getString(controllerKeys[i]) == "Sony")
 			{
 				int count = ++counts[std::string(sony->device)];
 				yaml.set({ player, "Handler" }, sony->handler);

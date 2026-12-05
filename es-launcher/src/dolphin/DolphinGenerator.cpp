@@ -323,7 +323,7 @@ void main()
 		gfx.set("Settings", "MSAA", s.getString("antialiasing", "0"));
 		gfx.set("Settings", "SSAA", boolString(s.getBool("use_ssaa", false)));
 		gfx.set("Hardware", "VSync", boolString(s.getBool("vsync", true)));
-		gfx.set("Enhancements", "MaxAnisotropy", s.getString("anisotropic_filtering", "0"));
+		gfx.set("Enhancements", "MaxAnisotropy", s.getString("anisotropic_filtering", "-1"));
 		const std::string shaderSetting = s.getString("dolphin_shaderset", "");
 		if (!shaderSetting.empty())
 		{

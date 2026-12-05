@@ -45,17 +45,20 @@ public:
       	const bool		  isSpinner(const std::string& _nameName, const std::string& systemName, bool isArcade);
 
 private:
-	 MameNames();
-	~MameNames();
+  bool matchesGameType(const std::string& name, const std::string& systemName,
+	  const std::unordered_map<std::string, std::unordered_set<std::string>>& classificationGames) const;
 
-	static MameNames* sInstance;
+  MameNames();
+  ~MameNames();
 
-	std::unordered_map<std::string, ArcadeRom> mArcadeRoms;
+  static MameNames* sInstance;
 
-	std::unordered_map<std::string, std::unordered_set<std::string>> mNonArcadeGunGames;
-  	std::unordered_map<std::string, std::unordered_set<std::string>> mNonArcadeWheelGames;
-    	std::unordered_map<std::string, std::unordered_set<std::string>> mNonArcadeTrackballGames;
-      	std::unordered_map<std::string, std::unordered_set<std::string>> mNonArcadeSpinnerGames;
+  std::unordered_map<std::string, ArcadeRom> mArcadeRoms;
+  std::unordered_map<std::string, std::unordered_set<std::string>> mNonArcadeGames;
+  std::unordered_map<std::string, std::unordered_set<std::string>> mNonArcadeGunGames;
+  std::unordered_map<std::string, std::unordered_set<std::string>> mNonArcadeWheelGames;
+  std::unordered_map<std::string, std::unordered_set<std::string>> mNonArcadeTrackballGames;
+  std::unordered_map<std::string, std::unordered_set<std::string>> mNonArcadeSpinnerGames;
 
 }; // MameNames
 

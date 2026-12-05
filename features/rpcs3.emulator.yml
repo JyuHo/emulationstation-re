@@ -1,0 +1,101 @@
+# Options of the RPCS3 generator of es-launcher (es-launcher/src/rpcs3/Rpcs3Generator.cpp).
+# The other RPCS3 options come from Batocera's rpcs3.emulator.yml.
+custom_features:
+  rpcs3_controller1:
+    group: CONTROLS
+    submenu: CONTROLLER 1
+    prompt: PS3 CONTROLLER
+    description: Sony DS enables the DualShock and DualSense specific features; clone controllers only work with SDL.
+    choices:
+      SDL (Default): SDL
+      Sony DS: Sony
+  rpcs3_controller2:
+    group: CONTROLS
+    submenu: CONTROLLER 2
+    prompt: PS3 CONTROLLER
+    description: Sony DS enables the DualShock and DualSense specific features; clone controllers only work with SDL.
+    choices:
+      SDL (Default): SDL
+      Sony DS: Sony
+  rpcs3_controller3:
+    group: CONTROLS
+    submenu: CONTROLLER 3
+    prompt: PS3 CONTROLLER
+    description: Sony DS enables the DualShock and DualSense specific features; clone controllers only work with SDL.
+    choices:
+      SDL (Default): SDL
+      Sony DS: Sony
+  rpcs3_controller4:
+    group: CONTROLS
+    submenu: CONTROLLER 4
+    prompt: PS3 CONTROLLER
+    description: Sony DS enables the DualShock and DualSense specific features; clone controllers only work with SDL.
+    choices:
+      SDL (Default): SDL
+      Sony DS: Sony
+  rpcs3_controller5:
+    group: CONTROLS
+    submenu: CONTROLLER 5
+    prompt: PS3 CONTROLLER
+    description: Sony DS enables the DualShock and DualSense specific features; clone controllers only work with SDL.
+    choices:
+      SDL (Default): SDL
+      Sony DS: Sony
+  rpcs3_controller6:
+    group: CONTROLS
+    submenu: CONTROLLER 6
+    prompt: PS3 CONTROLLER
+    description: Sony DS enables the DualShock and DualSense specific features; clone controllers only work with SDL.
+    choices:
+      SDL (Default): SDL
+      Sony DS: Sony
+  rpcs3_controller7:
+    group: CONTROLS
+    submenu: CONTROLLER 7
+    prompt: PS3 CONTROLLER
+    description: Sony DS enables the DualShock and DualSense specific features; clone controllers only work with SDL.
+    choices:
+      SDL (Default): SDL
+      Sony DS: Sony
+  rpcs3_rumble1:
+    group: CONTROLS
+    submenu: CONTROLLER 1
+    prompt: RUMBLE
+    description: Enable controller rumble capabilities if supported by the controller.
+    preset: switchon
+  rpcs3_rumble2:
+    group: CONTROLS
+    submenu: CONTROLLER 2
+    prompt: RUMBLE
+    description: Enable controller rumble capabilities if supported by the controller.
+    preset: switchon
+  rpcs3_rumble3:
+    group: CONTROLS
+    submenu: CONTROLLER 3
+    prompt: RUMBLE
+    description: Enable controller rumble capabilities if supported by the controller.
+    preset: switchon
+  rpcs3_rumble4:
+    group: CONTROLS
+    submenu: CONTROLLER 4
+    prompt: RUMBLE
+    description: Enable controller rumble capabilities if supported by the controller.
+    preset: switchon
+  rpcs3_rumble5:
+    group: CONTROLS
+    submenu: CONTROLLER 5
+    prompt: RUMBLE
+    description: Enable controller rumble capabilities if supported by the controller.
+    preset: switchon
+  rpcs3_rumble6:
+    group: CONTROLS
+    submenu: CONTROLLER 6
+    prompt: RUMBLE
+    description: Enable controller rumble capabilities if supported by the controller.
+    preset: switchon
+  rpcs3_rumble7:
+    group: CONTROLS
+    submenu: CONTROLLER 7
+    prompt: RUMBLE
+    description: Enable controller rumble capabilities if supported by the controller.
+    preset: switchon
