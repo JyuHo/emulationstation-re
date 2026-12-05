@@ -4374,6 +4374,9 @@ msgstr "Filtre d’interpolació de scanlines (SAI)"
 msgid "Screen Resolution (Default)"
 msgstr "Resolució de pantalla (Per defecte)"
 
+msgid "Search for custom configured joystick profiles."
+msgstr "Cercar perfils de comandaments personalitzats configurats."
+
 msgid "Sega/Mega CD"
 msgstr "Sega/Mega CD"
 
@@ -4973,6 +4976,9 @@ msgstr "USAR ÀUDIO DSP"
 
 msgid "USE FIRMWARE SETTINGS"
 msgstr "USAR AJUSTOS DE FIRMWARE"
+
+msgid "USE PAD PROFILES"
+msgstr "USAR PERFILS DE COMANDAMENT"
 
 msgid "USE PRE-EMPTIVE FRAMES"
 msgstr "USAR QUADRES ANTICIPATS"

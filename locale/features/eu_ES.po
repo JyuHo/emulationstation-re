@@ -4371,6 +4371,9 @@ msgstr "Eskaner-lerroen interpolazio-iragazkia (SAI)"
 msgid "Screen Resolution (Default)"
 msgstr "Pantailaren bereizmena (Lehenetsia)"
 
+msgid "Search for custom configured joystick profiles."
+msgstr "Bilatu joystick-profil pertsonalizatuak."
+
 msgid "Sega/Mega CD"
 msgstr "Sega/Mega CD"
 
@@ -4970,6 +4973,9 @@ msgstr "ERABILI DSP AUDIOA"
 
 msgid "USE FIRMWARE SETTINGS"
 msgstr "ERABILI FIRMWAREAREN EZARPENAK"
+
+msgid "USE PAD PROFILES"
+msgstr "ERABILI PAD PROFILAK"
 
 msgid "USE PRE-EMPTIVE FRAMES"
 msgstr "ERABILI FOTOGRAMA PREBENTIBOAK"

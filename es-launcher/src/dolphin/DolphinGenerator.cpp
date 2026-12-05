@@ -5,6 +5,8 @@
 
 #include "dolphin/DolphinGenerator.h"
 
+#include "dolphin/DolphinProfiles.h"
+
 #include "es-launcher/LaunchError.h"
 #include "util/Decorations.h"
 #include "util/EmulatorCommand.h"
@@ -359,6 +361,8 @@ void main()
 	void DolphinGenerator::writeGameCubePads(const LaunchContext& ctx, IniFile& ini)
 	{
 		auto devices = deviceNames(ctx.controllers);
+		const bool useProfiles = ctx.settings.getBool("use_pad_profiles", false);
+		const fs::path profiles = userDirectory(ctx) / "Profiles" / "GCPad";
 
 		for (int player = 1; player <= 4; ++player)
 			ini.removeSection("GCPad" + std::to_string(player));
@@ -367,6 +371,9 @@ void main()
 		{
 			std::string section = "GCPad" + std::to_string(i + 1);
 			ini.set(section, "Device", devices[i]);
+
+			if (useProfiles && applyPadProfile(ini, section, ctx.controllers[i].name, profiles, devices[i]))
+				continue;
 
 			// as batocera-launch: the GameCube A and B where the Nintendo layout has them
 			ini.set(section, "Buttons/A", control(PadControl::East));
@@ -393,6 +400,8 @@ void main()
 		auto devices = deviceNames(ctx.controllers);
 		bool emulated = emulatedWiimotes(ctx);
 		std::string mode = ctx.settings.getString("controller_mode");
+		const bool useProfiles = ctx.settings.getBool("use_pad_profiles", false) && mode.empty();
+		const fs::path profiles = userDirectory(ctx) / "Profiles" / "Wiimote";
 
 		for (int player = 1; player <= 4; ++player)
 		{
@@ -414,6 +423,9 @@ void main()
 
 			ini.set(section, "Source", "1");
 			ini.set(section, "Device", devices[index]);
+
+			if (useProfiles && applyPadProfile(ini, section, ctx.controllers[index].name, profiles, devices[index]))
+				continue;
 
 			if (mode == "cc" || mode == "pro")
 			{

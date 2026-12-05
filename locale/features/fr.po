@@ -4614,6 +4614,9 @@ msgstr "Lignes de balayage"
 msgid "Screen Resolution (Default)"
 msgstr "Résolution d'écran (par défaut)"
 
+msgid "Search for custom configured joystick profiles."
+msgstr "Rechercher des profils de joystick configurés sur mesure."
+
 msgid "Sega/Mega CD"
 msgstr "Sega/Mega CD"
 
@@ -5273,6 +5276,9 @@ msgstr "UTILISER LE DSP AUDIO"
 
 msgid "USE FIRMWARE SETTINGS"
 msgstr "UTILISER LES PARAMÈTRES DU FIRMWARE"
+
+msgid "USE PAD PROFILES"
+msgstr "UTILISER LES PROFILS DE PAD"
 
 msgid "USE PRE-EMPTIVE FRAMES"
 msgstr "UTILISER DES TRAMES PRÉEMPTIVES"

@@ -4374,6 +4374,9 @@ msgstr "スキャンライン補間フィルター（SAI）"
 msgid "Screen Resolution (Default)"
 msgstr "画面解像度 (標準)"
 
+msgid "Search for custom configured joystick profiles."
+msgstr "カスタム構成されたパッドプロファイルを検索します"
+
 msgid "Sega/Mega CD"
 msgstr "セガ/メガCD"
 
@@ -4973,6 +4976,9 @@ msgstr "DSP オーディオを使用"
 
 msgid "USE FIRMWARE SETTINGS"
 msgstr "ファームウェア設定を使用"
+
+msgid "USE PAD PROFILES"
+msgstr "パッドプロファイルを使用"
 
 msgid "USE PRE-EMPTIVE FRAMES"
 msgstr "プリエンプティブフレームを使用"

@@ -4371,6 +4371,9 @@ msgstr "Scanline Interpolation Filter (SAI)"
 msgid "Screen Resolution (Default)"
 msgstr "Разрешение экрана (по умолчанию)"
 
+msgid "Search for custom configured joystick profiles."
+msgstr "Поиск настроенных профилей контроллера."
+
 msgid "Sega/Mega CD"
 msgstr "Sega/Mega CD"
 
@@ -4970,6 +4973,9 @@ msgstr "ИСПОЛЬЗОВАТЬ DSP AUDIO"
 
 msgid "USE FIRMWARE SETTINGS"
 msgstr "ИСПОЛЬЗОВАТЬ НАСТРОЙКИ ПРОШИВКИ"
+
+msgid "USE PAD PROFILES"
+msgstr "ИСПОЛЬЗОВАТЬ ПРОФИЛИ КОНТРОЛЛЕРОВ"
 
 msgid "USE PRE-EMPTIVE FRAMES"
 msgstr "ИСПОЛЬЗОВАТЬ PRE-EMPTIVE КАДРЫ"

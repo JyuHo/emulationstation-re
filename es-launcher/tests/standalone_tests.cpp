@@ -508,6 +508,26 @@ static void testDolphin()
 	dolphin = IniFile::load(user / "Config" / "Dolphin.ini");
 	CHECK(dolphin.get("Core", "SIDevice0") == "0");
 
+	// a saved Dolphin profile overrides the generated pad mapping
+	writeFile(user / "Profiles" / "GCPad" / "My Pad.ini",
+	    "[Profile]\n"
+	    "Device = evdev/0/Xbox 360 Controller\n"
+	    "Buttons/A = `Button S`\n"
+	    "Main Stick/Up = `Left Y-`\n"
+	    "IMUAccelerometer/Up = `evdev/0/Xbox 360 Controller Motion Sensors:Accel Y+`\n"
+	    "Profile = My Pad.ini\n");
+	ctx.game.system = "gamecube";
+	ctx.game.rom = "/roms/gamecube/Pikmin.rvz";
+	ctx.settings = Settings({}, { { "use_pad_profiles", "1" } }, {});
+	Launch(ctx).prepare();
+	pads = IniFile::load(user / "Config" / "GCPadNew.ini");
+	CHECK(pads.get("GCPad1", "Device") == "SDL/1/Xbox 360 Controller");
+	CHECK(pads.get("GCPad1", "Buttons/A") == "`Button S`");
+	CHECK(pads.get("GCPad1", "Main Stick/Up") == "`Left Y-`");
+	CHECK(pads.get("GCPad1", "Profile") == "My Pad.ini");
+	CHECK(pads.get("GCPad1", "IMUAccelerometer/Up") == "`SDL/1/Xbox 360 Controller Motion Sensors:Accel Y+`");
+	CHECK(pads.get("GCPad2", "Device") == "SDL/0/Xbox 360 Controller");
+
 	// a GameCube emulator does not run PlayStation games
 	ctx.game.system = "psx";
 	CHECK(throwsLaunchError(ctx, ErrorCode::InvalidConfiguration));

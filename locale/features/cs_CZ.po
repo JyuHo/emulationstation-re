@@ -4095,6 +4095,9 @@ msgstr "Interpolační filtr skenovací linie (SAI)"
 msgid "Screen Resolution (Default)"
 msgstr "Rozlišení obrazovky (Výchozí)"
 
+msgid "Search for custom configured joystick profiles."
+msgstr "Vyhledávání vlastních nakonfigurovaných profilů joysticků."
+
 msgid "Sega/Mega CD"
 msgstr "Sega/Mega CD"
 
@@ -4640,6 +4643,9 @@ msgstr "POUŽITÍ ZVUK DSP"
 
 msgid "USE FIRMWARE SETTINGS"
 msgstr "POUŽÍT NASTAVENÍ FIRMWARU"
+
+msgid "USE PAD PROFILES"
+msgstr "POUŽITÍ PROFILŮ JoyPADU"
 
 msgid "USE PRE-EMPTIVE FRAMES"
 msgstr "POUŽITÍ PREEMPTIVNÍCH RÁMCŮ"

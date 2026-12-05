@@ -4374,6 +4374,9 @@ msgstr "스캔라인 보간 필터 (SAI)"
 msgid "Screen Resolution (Default)"
 msgstr "화면 해상도 (기본)"
 
+msgid "Search for custom configured joystick profiles."
+msgstr "커스텀 구성된 조이스틱 프로파일을 검색합니다."
+
 msgid "Sega/Mega CD"
 msgstr "세가/메가 CD"
 
@@ -4973,6 +4976,9 @@ msgstr "DSP 오디오 사용"
 
 msgid "USE FIRMWARE SETTINGS"
 msgstr "펌웨어 설정 사용"
+
+msgid "USE PAD PROFILES"
+msgstr "패드 프로파일 사용"
 
 msgid "USE PRE-EMPTIVE FRAMES"
 msgstr "선제적 프레임 사용"
