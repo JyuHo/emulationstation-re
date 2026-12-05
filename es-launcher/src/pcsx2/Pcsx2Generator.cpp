@@ -54,12 +54,13 @@ namespace es::launcher::pcsx2
 
 		// Without a pad, the keyboard keys batocera-launch uses
 		constexpr std::pair<const char*, const char*> keyboardHotkeys[] = {
-			{ "ShutdownVM", "Keyboard/Escape" },
-			{ "OpenPauseMenu", "Keyboard/F10" },
+			{ "ShutdownVM", "Keyboard/Alt & Keyboard/F4" },
+			{ "OpenPauseMenu", "Keyboard/Escape" },
 			{ "LoadStateFromSlot", "Keyboard/F3" },
 			{ "SaveStateToSlot", "Keyboard/F1" },
 			{ "NextSaveStateSlot", "Keyboard/F2" },
 			{ "PreviousSaveStateSlot", "Keyboard/Shift & Keyboard/F2" },
+			{ "ToggleFrameLimit", "Keyboard/Shift & Keyboard/F4" },
 			{ "ToggleTurbo", "Keyboard/Tab" },
 			{ "Screenshot", "Keyboard/F8" },
 		};

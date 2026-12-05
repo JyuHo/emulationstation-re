@@ -22,3 +22,27 @@ custom_features:
       2x: "2"
       4x: "4"
       8x: "8"
+  duckstation_Controller1:
+    submenu: CONTROLLERS
+    prompt: CONTROLLER 1 TYPE
+    description: DualShock has rumble support. Not all games support DualShock.
+    choices:
+      PS1 Digital Controller (Default): DigitalController
+      PS1 Analog Joystick: AnalogJoystick
+      DualShock / Xbox Type: AnalogController
+      Namco GunCon: GunCon
+      PlayStation Mouse: PlayStationMouse
+      NeGcon (Rumble): NeGconRumble
+      Not Connected: None
+  duckstation_Controller2:
+    submenu: CONTROLLERS
+    prompt: CONTROLLER 2 TYPE
+    description: DualShock has rumble support. Not all games support DualShock.
+    choices:
+      PS1 Digital Controller (Default): DigitalController
+      PS1 Analog Joystick: AnalogJoystick
+      DualShock / Xbox Type: AnalogController
+      Namco GunCon: GunCon
+      PlayStation Mouse: PlayStationMouse
+      NeGcon (Rumble): NeGconRumble
+      Not Connected: None

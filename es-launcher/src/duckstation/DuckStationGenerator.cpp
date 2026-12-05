@@ -316,6 +316,7 @@ namespace es::launcher::duckstation
 		bool ssaa = antialiasing.find("ssaa") != std::string::npos;
 		ini.set("GPU", "PerSampleShading", boolString(ssaa));
 		ini.set("GPU", "Multisamples", antialiasing.substr(0, antialiasing.find('-')));
+		ini.set("GPU", "ThreadedPresentation", s.getString("duckstation_threadedpresentation", "false"));
 
 		// [Display]
 		std::string ratio = s.getString("duckstation_ratio");
@@ -392,6 +393,9 @@ namespace es::launcher::duckstation
 	{
 		const Settings& s = ctx.settings;
 
+		// The features are per controller; the keys are spelled out so build_es_features.py finds them.
+		constexpr std::string_view controllerKeys[] = { "duckstation_Controller1", "duckstation_Controller2" };
+
 		for (int player = 1; player <= 8; ++player)
 		{
 			std::string section = "Pad" + std::to_string(player);
@@ -418,7 +422,7 @@ namespace es::launcher::duckstation
 
 			std::string section = "Pad" + std::to_string(player);
 			std::string sdl = "SDL-" + std::to_string(pad.deviceIndex);
-			std::string type = s.getString("duckstation_Controller" + std::to_string(player), "DigitalController");
+			std::string type = player <= 2 ? s.getString(controllerKeys[player - 1], "DigitalController") : "DigitalController";
 			ini.set(section, "Type", type);
 
 			for (const auto& [option, binding] : padBindings)

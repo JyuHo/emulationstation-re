@@ -232,11 +232,15 @@ static void testDuckStation()
 	writeFile(tmp.path / "bin" / "duckstation-qt", "#!/bin/sh\n", true);
 
 	LaunchContext ctx = makeContext(tmp.path, "duckstation", "psx", "/roms/psx/Crash Bandicoot (USA).chd");
+	ctx.controllers = { makePad(1, 0), makePad(2, 1) };
 	ctx.settings = Settings({}, {
 	                                { "duckstation_gfxbackend", "Vulkan" },
 	                                { "duckstation_antialiasing", "4-ssaa" },
 	                                { "duckstation_overclock", "200" },
 	                                { "duckstation_cd_speed", "4" },
+	                                { "duckstation_Controller1", "AnalogController" },
+	                                { "duckstation_Controller2", "GunCon" },
+	                                { "duckstation_threadedpresentation", "true" },
 	                            },
 	    {});
 
@@ -267,15 +271,17 @@ static void testDuckStation()
 	CHECK(ini.get("GPU", "Renderer") == "Vulkan");
 	CHECK(ini.get("GPU", "Multisamples") == "4");
 	CHECK(ini.get("GPU", "PerSampleShading") == "true");
+	CHECK(ini.get("GPU", "ThreadedPresentation") == "true");
 	CHECK(ini.get("CPU", "OverclockEnable") == "true");
 	CHECK(ini.get("CPU", "OverclockNumerator") == "200");
 	CHECK(ini.get("CPU", "OverclockDenominator") == "100");
 	CHECK(ini.get("CDROM", "ReadSpeedup") == "4");
 	CHECK(ini.get("CDROM", "SeekSpeedup") == "4");
 	CHECK(ini.get("MemoryCards", "Directory") == (tmp.path / "saves" / "psx").string());
-	CHECK(ini.get("Pad1", "Type") == "DigitalController");
+	CHECK(ini.get("Pad1", "Type") == "AnalogController");
 	CHECK(ini.get("Pad1", "Cross") == "SDL-0/A");
 	CHECK(ini.get("Pad1", "LUp") == "SDL-0/-LeftY");
+	CHECK(ini.get("Pad2", "Type") == "GunCon");
 	CHECK(ini.get("Pad5", "Type") == "None");            // no phantom pad
 	CHECK(ini.get("Hotkeys", "PowerOff") == "SDL-0/Guide & SDL-0/Start");
 	CHECK(ini.get("Hotkeys", "OpenPauseMenu") == "SDL-0/Guide & SDL-0/A");
@@ -334,6 +340,14 @@ static void testPcsx2()
 	CHECK(!ini.get("Hotkeys", "Rewind"));
 	CHECK(ini.get("EmuCore", "EnableFastBoot") == "true");
 	CHECK(cmd.bezelOverlay.empty());
+
+	// without a pad, the keyboard chords follow Batocera
+	ctx.controllers.clear();
+	Launch(ctx).prepare();
+	ini = IniFile::load(tmp.path / "emulators" / "pcsx2" / "PCSX2" / "inis" / "PCSX2.ini");
+	CHECK(ini.get("Hotkeys", "ShutdownVM") == "Keyboard/Alt & Keyboard/F4");
+	CHECK(ini.get("Hotkeys", "ToggleFrameLimit") == "Keyboard/Shift & Keyboard/F4");
+	CHECK(ini.get("Hotkeys", "OpenPauseMenu") == "Keyboard/Escape");
 
 	// A standalone decoration set gives the external overlay its PNG.
 	writeFile(tmp.path / "deco" / "thebezelproject" / "systems" / "ps2.png", "");
@@ -448,6 +462,7 @@ static void testDolphin()
 	// Unset keeps the user's own post-processing shader.
 	IniFile gfx = IniFile::load(user / "Config" / "GFX.ini");
 	CHECK(gfx.get("Enhancements", "PostProcessingShader") == "user-shader");
+	CHECK(gfx.get("Enhancements", "MaxAnisotropy") == "-1");   // Game Default
 
 	// Built-in post-processing shaders are copied into the Dolphin user dir.
 	ctx.settings = Settings({}, { { "dolphin_shaderset", "scanlines" } }, {});
@@ -820,6 +835,16 @@ static void testRpcs3()
 	CHECK(input.get({ "Player 2 Input", "Device" }) == "Xbox 360 Controller 2");
 	CHECK(input.get({ "Player 1 Input", "Config", "Cross" }) == "South");
 	CHECK(input.get({ "Player 1 Input", "Config", "Motion Sensor G", "Axis" }) == "RY");
+
+	// per-controller handler and rumble options
+	ctx.controllers[0].guid = "030000004c050000cc09000011810000";   // DualShock 4
+	ctx.settings = Settings({}, { { "rpcs3_controller1", "Sony" }, { "rpcs3_rumble1", "0" } }, {});
+	Launch(ctx).prepare();
+	input = YamlFile::load(config / "input_configs" / "global" / "Default.yml");
+	CHECK(input.get({ "Player 1 Input", "Handler" }) == "DualShock 4");
+	CHECK(input.get({ "Player 1 Input", "Device" }) == "DS4 Pad #1");
+	CHECK(input.get({ "Player 1 Input", "Config", "Large Vibration Motor Multiplier" }) == "0");
+	ctx.controllers[0].guid = "030000005e0400008e02000010010000";
 
 	IniFile gui = IniFile::load(config / "GuiConfigs" / "CurrentSettings.ini");
 	CHECK(gui.get("main_window", "infoBoxEnabledWelcome") == "false");
