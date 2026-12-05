@@ -25,6 +25,66 @@ namespace es::launcher::dolphin
 
 	namespace
 	{
+		constexpr const char* SCANLINES_SHADER = R"GLSL(
+void main()
+{
+    vec4 color = Sample();
+    float y = GetCoordinates().y * GetResolution().y;
+    float line = 0.5 + 0.5 * cos(y * 3.14159265);
+    color.rgb *= mix(1.0, line, 0.35);
+    SetOutput(color);
+}
+)GLSL";
+
+		constexpr const char* CRT_SHADER = R"GLSL(
+void main()
+{
+    vec4 color = Sample();
+    vec2 uv = GetCoordinates().xy;
+    vec2 px = uv * GetResolution();
+
+    float scan = 0.5 + 0.5 * cos(px.y * 3.14159265);
+    color.rgb *= mix(1.0, scan, 0.30);
+
+    float column = mod(floor(px.x), 3.0);
+    vec3 mask = column < 1.0 ? vec3(1.0, 0.85, 0.85)
+              : column < 2.0 ? vec3(0.85, 1.0, 0.85)
+                             : vec3(0.85, 0.85, 1.0);
+    color.rgb *= mask;
+
+    vec2 edge = uv - 0.5;
+    color.rgb *= 1.0 - dot(edge, edge) * 0.20;
+    SetOutput(color);
+}
+)GLSL";
+
+		std::string shaderName(const std::string& value)
+		{
+			if (value.empty() || value == "none")
+				return "";
+			if (value == "scanlines")
+				return "es-scanlines";
+			if (value == "crt")
+				return "es-crt";
+			return value;
+		}
+
+		void writeShader(const fs::path& user, const std::string& name)
+		{
+			const char* code = nullptr;
+			if (name == "es-scanlines")
+				code = SCANLINES_SHADER;
+			else if (name == "es-crt")
+				code = CRT_SHADER;
+
+			if (code == nullptr)
+				return;
+
+			const fs::path directory = user / "Shaders";
+			fs::create_directories(directory);
+			util::writeFileAtomically(directory / (name + ".glsl"), code);
+		}
+
 		// An SDL gamepad control as Dolphin names it (InputCommon/ControllerInterface/SDL),
 		// quoted for an expression
 		std::string control(PadControl c)
@@ -263,6 +323,15 @@ namespace es::launcher::dolphin
 		gfx.set("Settings", "SSAA", boolString(s.getBool("use_ssaa", false)));
 		gfx.set("Hardware", "VSync", boolString(s.getBool("vsync", true)));
 		gfx.set("Enhancements", "MaxAnisotropy", s.getString("anisotropic_filtering", "0"));
+		const std::string shaderSetting = s.getString("dolphin_shaderset", "");
+		if (!shaderSetting.empty())
+		{
+			const std::string postShader = shaderName(shaderSetting);
+			if (postShader.empty())
+				gfx.remove("Enhancements", "PostProcessingShader");
+			else
+				gfx.set("Enhancements", "PostProcessingShader", postShader);
+		}
 		gfx.set("Hacks", "VISkip", boolString(s.getBool("vbi_hack", false)));
 		gfx.set("Hacks", "FastTextureSampling", boolString(!s.getBool("manual_texture_sampling", false)));
 
@@ -501,6 +570,7 @@ namespace es::launcher::dolphin
 				wiimotes.save(config / "WiimoteNew.ini");
 			hotkeys.save(config / "Hotkeys.ini");
 			achievements.save(config / "RetroAchievements.ini");
+			writeShader(user, shaderName(ctx.settings.getString("dolphin_shaderset", "")));
 
 			// memory cards, the Wii's NAND and the states where ES keeps saves
 			util::linkDirectory(user / "GC", ctx.paths.saves / "gamecube" / "GC");

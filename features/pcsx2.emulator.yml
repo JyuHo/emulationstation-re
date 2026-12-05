@@ -1,0 +1,18 @@
+# Options of the PCSX2 generator of es-launcher (es-launcher/src/pcsx2/Pcsx2Generator.cpp).
+# The other PCSX2 options come from Batocera's pcsx2.emulator.yml.
+cores:
+  pcsx2:
+    custom_features:
+      pcsx2_shaderset:
+        submenu: RENDERING
+        prompt: SHADER SET
+        description: Apply a PCSX2 TV shader to the final image.
+        choices:
+          None: "0"
+          scanlines: "1"
+          diagonal filter: "2"
+          triangular filter: "3"
+          wave filter: "4"
+          lottes crt: "5"
+          4xrgss: "6"
+          nxagss: "7"

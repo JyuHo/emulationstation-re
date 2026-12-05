@@ -954,6 +954,12 @@ msgstr "Angrylion (le plus compatible)"
 msgid "Applies the FXAA anti-aliasing algorithm to improve the visual quality of games."
 msgstr "Appliquer l'anticrénelage FXAA pour améliorer la qualité visuelle des jeux."
 
+msgid "Apply a Dolphin post-processing shader to the final image."
+msgstr "Appliquer un shader de post-traitement Dolphin à l'image finale."
+
+msgid "Apply a PCSX2 TV shader to the final image."
+msgstr "Appliquer un shader TV PCSX2 à l'image finale."
+
 msgid "Apply a joy2key profile for the current game."
 msgstr "Appliquer un profil joy2key pour le jeu actuel."
 
@@ -3765,6 +3771,9 @@ msgstr "PLUS4 PAL"
 msgid "PPU DECODER"
 msgstr "DECODEUR PPU"
 
+msgid "POST-PROCESSING SHADER"
+msgstr "SHADER DE POST-TRAITEMENT"
+
 msgid "PRE-CACHE SHADERS"
 msgstr "SHADERS DE PRÉ-CACHE"
 
@@ -4331,6 +4340,9 @@ msgstr "Mise à l'échelle"
 
 msgid "Scanline Interpolation Filter (SAI)"
 msgstr "Filtre d'interpolation pour balayage (SAI)"
+
+msgid "Scanlines"
+msgstr "Lignes de balayage"
 
 msgid "Screen Resolution (Default)"
 msgstr "Résolution d'écran (par défaut)"

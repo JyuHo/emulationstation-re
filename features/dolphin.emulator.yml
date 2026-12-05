@@ -1,0 +1,14 @@
+# Options of the Dolphin generator of es-launcher (es-launcher/src/dolphin/DolphinGenerator.cpp).
+# The other Dolphin options come from Batocera's dolphin.emulator.yml.
+cores:
+  dolphin:
+    custom_features:
+      dolphin_shaderset:
+        before: dolphin_aspect_ratio
+        submenu: RENDERING
+        prompt: POST-PROCESSING SHADER
+        description: Apply a Dolphin post-processing shader to the final image.
+        choices:
+          None: none
+          Scanlines: scanlines
+          CRT: crt
