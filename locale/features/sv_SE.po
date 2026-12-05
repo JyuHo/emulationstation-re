@@ -4371,6 +4371,9 @@ msgstr "Interpolationsfilter för skanlinjer (SAI)"
 msgid "Screen Resolution (Default)"
 msgstr "Skärmupplösning (standard)"
 
+msgid "Search for custom configured joystick profiles."
+msgstr "Sök efter anpassade konfigurerade styrspaksprofiler."
+
 msgid "Sega/Mega CD"
 msgstr "Sega/Mega CD"
 
@@ -4970,6 +4973,9 @@ msgstr "ANVÄND DSP-LJUD"
 
 msgid "USE FIRMWARE SETTINGS"
 msgstr "ANVÄND FIRMWARE-INSTÄLLNINGAR"
+
+msgid "USE PAD PROFILES"
+msgstr "ANVÄND PAD-PROFILER"
 
 msgid "USE PRE-EMPTIVE FRAMES"
 msgstr "ANVÄND PRE-EMPTIVE FRAMES"

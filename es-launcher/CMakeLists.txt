@@ -44,6 +44,7 @@ add_library(es-launcher-objects OBJECT
     src/retroarch/RetroArchGenerator.cpp
     src/duckstation/DuckStationGenerator.cpp
     src/dolphin/DolphinGenerator.cpp
+    src/dolphin/DolphinProfiles.cpp
     src/pcsx2/Pcsx2Generator.cpp
     src/ppsspp/PpssppGenerator.cpp
     src/azahar/AzaharGenerator.cpp

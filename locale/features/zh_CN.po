@@ -4374,6 +4374,9 @@ msgstr "扫描线插值滤波器（SAI）"
 msgid "Screen Resolution (Default)"
 msgstr "屏幕分辨率（默认）"
 
+msgid "Search for custom configured joystick profiles."
+msgstr "搜索自定义配置的操纵杆配置文件。"
+
 msgid "Sega/Mega CD"
 msgstr "Sega/Mega CD"
 
@@ -4973,6 +4976,9 @@ msgstr "使用DSP音频"
 
 msgid "USE FIRMWARE SETTINGS"
 msgstr "使用固件设置"
+
+msgid "USE PAD PROFILES"
+msgstr "使用游戏板配置"
 
 msgid "USE PRE-EMPTIVE FRAMES"
 msgstr "使用抢占帧机制"

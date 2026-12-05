@@ -4374,6 +4374,9 @@ msgstr "Filtru de interpolare linii de scanare (SAI)"
 msgid "Screen Resolution (Default)"
 msgstr "Rezoluția ecranului (Implicit)"
 
+msgid "Search for custom configured joystick profiles."
+msgstr "Caută profile personalizate de configurare a joystick-urilor."
+
 msgid "Sega/Mega CD"
 msgstr "Sega/Mega CD"
 
@@ -4973,6 +4976,9 @@ msgstr "FOLOSEȘTE DSP AUDIO"
 
 msgid "USE FIRMWARE SETTINGS"
 msgstr "FOLOSEȘTE SETĂRILE DIN FIRMWARE"
+
+msgid "USE PAD PROFILES"
+msgstr "FOLOSEȘTE PROFILE PAD"
 
 msgid "USE PRE-EMPTIVE FRAMES"
 msgstr "FOLOSEȘTE CADRE PREEMPTIVE"

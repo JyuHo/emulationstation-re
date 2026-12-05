@@ -4089,6 +4089,9 @@ msgstr "Scanline Interpolation Filter (SAI)"
 msgid "Screen Resolution (Default)"
 msgstr "Độ phân giải màn hình (Mặc định)"
 
+msgid "Search for custom configured joystick profiles."
+msgstr "Tìm kiếm cấu hình cần điều khiển được cấu hình tùy chỉnh."
+
 msgid "Sega/Mega CD"
 msgstr "Sega/Mega CD"
 
@@ -4631,6 +4634,9 @@ msgstr "SỬ DỤNG ÂM THANH DSP"
 
 msgid "USE FIRMWARE SETTINGS"
 msgstr "SỬ DỤNG CÀI ĐẶT FIRMWARE"
+
+msgid "USE PAD PROFILES"
+msgstr "SỬ DỤNG HỒ SƠ PAD"
 
 msgid "USE PRE-EMPTIVE FRAMES"
 msgstr "SỬ DỤNG KHUNG KHÁM PHÁ TRƯỚC"

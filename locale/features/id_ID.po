@@ -4374,6 +4374,9 @@ msgstr "Filter Interpolasi Scanline (SAI)"
 msgid "Screen Resolution (Default)"
 msgstr "Filter Interpolasi Scanline (SAI) (Efek garis TV tabung)"
 
+msgid "Search for custom configured joystick profiles."
+msgstr "Cari untuk konfigurasi kostum joystick profiles"
+
 msgid "Sega/Mega CD"
 msgstr "Sega/Mega CD"
 
@@ -4973,6 +4976,9 @@ msgstr "GUNAKAN AUDIO DSP"
 
 msgid "USE FIRMWARE SETTINGS"
 msgstr "GUNAKAN PENGATURAN FIRMWARE"
+
+msgid "USE PAD PROFILES"
+msgstr "GUNAKAN PAD PROFIL"
 
 msgid "USE PRE-EMPTIVE FRAMES"
 msgstr "GUNAKAN BINGKAI PRE-EMPTIVE (Fitur pengurang jeda input/lag)"

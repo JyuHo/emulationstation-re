@@ -4200,6 +4200,9 @@ msgstr "Scanline Interpolation Filter (SAI)"
 msgid "Screen Resolution (Default)"
 msgstr "螢幕解析度（預設）"
 
+msgid "Search for custom configured joystick profiles."
+msgstr "搜尋自訂配置的搖桿設定檔。"
+
 msgid "Sega/Mega CD"
 msgstr "Sega/Mega CD"
 
@@ -4760,6 +4763,9 @@ msgstr "使用DSP音訊"
 
 msgid "USE FIRMWARE SETTINGS"
 msgstr "使用韌體設定"
+
+msgid "USE PAD PROFILES"
+msgstr "使用手把配置檔案"
 
 msgid "USE PRE-EMPTIVE FRAMES"
 msgstr "使用搶先幀"

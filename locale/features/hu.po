@@ -4377,6 +4377,9 @@ msgstr "Scanline Interpolation Filter (SAI)"
 msgid "Screen Resolution (Default)"
 msgstr "Képernyőfelbontás (alapértelmezett)"
 
+msgid "Search for custom configured joystick profiles."
+msgstr "Egyéni konfigurált joystick profilok keresése."
+
 msgid "Sega/Mega CD"
 msgstr "Sega/Mega CD"
 
@@ -4976,6 +4979,9 @@ msgstr "DSP AUDIO HASZNÁLATA"
 
 msgid "USE FIRMWARE SETTINGS"
 msgstr "FIRMWARE BEÁLLÍTÁSOK HASZNÁLATA"
+
+msgid "USE PAD PROFILES"
+msgstr "PAD PROFILOK HASZNÁLATA"
 
 msgid "USE PRE-EMPTIVE FRAMES"
 msgstr "HASZNÁLJON MEGELŐZŐ KERETET"
