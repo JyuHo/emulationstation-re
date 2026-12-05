@@ -843,7 +843,7 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 
 	// A standalone emulator can get an X11 bezel window over its full-screen output.
 	std::unique_ptr<GameBezel> gameBezel;
-	if (!bezelOverlay.empty())
+	if (!bezelOverlay.empty() && GameBezel::isEnabled())
 		gameBezel = std::make_unique<GameBezel>(bezelOverlay);
 
 	// RomM background work waits while a game runs

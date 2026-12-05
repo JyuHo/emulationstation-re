@@ -69,7 +69,9 @@ struct X11BezelOverlay::Impl
 #ifdef ES_HAVE_X11
 std::unique_ptr<X11BezelOverlay> X11BezelOverlay::create(const std::filesystem::path& image)
 {
-	const char* enabled = ::getenv("ES_RE_X11_BEZEL");
+	const char* enabled = ::getenv("ES_RE_STANDALONE_BEZEL");
+	if (enabled == nullptr || *enabled == '\0' || std::strcmp(enabled, "0") == 0)
+		enabled = ::getenv("ES_RE_X11_BEZEL");
 	if (enabled == nullptr || *enabled == '\0' || std::strcmp(enabled, "0") == 0)
 		return nullptr;
 
