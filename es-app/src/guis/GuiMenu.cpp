@@ -4444,11 +4444,24 @@ std::vector<DecorationSetInfo> GuiMenu::getDecorationsSets(SystemData* system)
 		}
 	}
 
-	struct { bool operator()(DecorationSetInfo& a, DecorationSetInfo& b) const { return a.name < b.name; } } compareByName;
-	struct { bool operator()(DecorationSetInfo& a, DecorationSetInfo& b) const { return a.name == b.name; } } nameEquals;
+	struct
+	{
+		bool operator()(const DecorationSetInfo& a, const DecorationSetInfo& b) const
+		{
+			return a.name < b.name;
+		}
+	} compareByName;
+	struct
+	{
+		bool operator()(const DecorationSetInfo& a, const DecorationSetInfo& b) const
+		{
+			return a.name == b.name;
+		}
+	} nameEquals;
 
-	// sort and remove duplicates
-	std::sort(sets.begin(), sets.end(), compareByName);
+	// sort and remove duplicates; a stable sort keeps the user's set before a
+	// system one with the same name
+	std::stable_sort(sets.begin(), sets.end(), compareByName);
 	sets.erase(std::unique(sets.begin(), sets.end(), nameEquals), sets.end());
 
 	return sets;

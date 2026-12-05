@@ -221,47 +221,67 @@ namespace es::launcher::retroarch
 			}
 			return std::nullopt;
 		}
-	}
+
+		// The overlay of one decoration set for the game, then for its system.
+		std::optional<fs::path> overlayForSet(const LaunchContext& ctx, const std::string& set)
+		{
+			// The Bezel Project names Mega Drive folders after the Genesis
+			std::vector<std::string> systems = { ctx.game.system };
+			if (ctx.game.system == "megadrive")
+				systems.push_back("genesis");
+
+			std::string game = ctx.game.rom.stem().string();
+
+			for (const fs::path& root : ctx.paths.decorations)
+			{
+				auto setDir = childNoCase(root, set);
+				if (!setDir)
+					continue;
+
+				for (const std::string& system : systems)
+				{
+					for (const fs::path& parent : { *setDir, *setDir / "games", *setDir / "GameBezels" })
+					{
+						if (auto systemDir = childNoCase(parent, system))
+							if (auto overlay = overlayIn(*systemDir, game))
+								return overlay;
+					}
+				}
+
+				for (const std::string& system : systems)
+				{
+					for (const fs::path& parent : { *setDir, *setDir / "systems" })
+					{
+						if (auto overlay = overlayIn(parent, system))
+							return overlay;
+					}
+				}
+			}
+			return std::nullopt;
+		}
+	}   // namespace
 
 	std::optional<fs::path> RetroArchGenerator::decorationOverlay(const LaunchContext& ctx)
 	{
-		auto set = ctx.settings.get("bezel");
-		if (!set || *set == "none")
+		const std::string value = ctx.settings.getString("bezel");
+		const std::string set = lower(value);
+
+		if (set == "none")
 			return std::nullopt;
 
-		// The Bezel Project names Mega Drive folders after the Genesis
-		std::vector<std::string> systems = { ctx.game.system };
-		if (ctx.game.system == "megadrive")
-			systems.push_back("genesis");
-
-		std::string game = ctx.game.rom.stem().string();
-
-		for (const fs::path& root : ctx.paths.decorations)
+		if (set.empty() || set == "auto")
 		{
-			auto setDir = childNoCase(root, *set);
-			if (!setDir)
-				continue;
+			// AUTO: the player's default sets first, then The Bezel Project as
+			// installed from the content menu. A set without a matching overlay
+			// is skipped.
+			for (const char* fallback : { "default", "default_unglazed", "thebezelproject" })
+				if (auto overlay = overlayForSet(ctx, fallback))
+					return overlay;
 
-			for (const std::string& system : systems)
-			{
-				for (const fs::path& parent : { *setDir, *setDir / "games", *setDir / "GameBezels" })
-				{
-					if (auto systemDir = childNoCase(parent, system))
-						if (auto overlay = overlayIn(*systemDir, game))
-							return overlay;
-				}
-			}
-
-			for (const std::string& system : systems)
-			{
-				for (const fs::path& parent : { *setDir, *setDir / "systems" })
-				{
-					if (auto overlay = overlayIn(parent, system))
-						return overlay;
-				}
-			}
+			return std::nullopt;
 		}
-		return std::nullopt;
+
+		return overlayForSet(ctx, value);
 	}
 
 	void RetroArchGenerator::setDecoration(const LaunchContext& ctx, ConfigFile& config)
@@ -292,11 +312,13 @@ namespace es::launcher::retroarch
 		config.set("input_overlay_hide_in_menu", true);
 		config.set("input_overlay_show_inputs", 0);
 
-		// Bezels frame a 4:3 picture in the middle of the screen, unless the player chose a ratio
+		// The Bezel Project draws its cutout for the emulated system's own ratio
+		// (4:3 consoles, 3:2 Game Boy Advance, 16:9 PSP...), not for a fixed 4:3
+		// picture. Keep the player's explicit ratio, otherwise let the core decide.
 		if (!ctx.settings.get("ratio"))
 		{
 			config.set("video_aspect_ratio_auto", false);
-			config.set("aspect_ratio_index", 0);
+			config.set("aspect_ratio_index", coreRatioIndex);
 		}
 	}
 

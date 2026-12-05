@@ -37,11 +37,10 @@ void GuiBezelInstaller::OnContentInstalled(int contentType, std::string contentN
 {
 	if (contentType == ContentInstaller::CONTENT_BEZEL_INSTALL && success)
 	{
-		auto global = SystemConf::getInstance()->get("global.bezel");
-
-		// When installed, set thebezelproject as default decorations for the system, if the global setting is not set to "AUTO"
+		// When installed, select thebezelproject for this system unless the player
+		// already chose another set.
 		auto current = SystemConf::getInstance()->get(contentName + ".bezel");
-		if ((current == "" || current == "AUTO") && global != "" && global != "AUTO")
+		if (current.empty() || current == "AUTO" || current == "auto")
 			SystemConf::getInstance()->set(contentName + ".bezel", "thebezelproject");
 	}
 	else if (contentType == ContentInstaller::CONTENT_BEZEL_UNINSTALL && success)
