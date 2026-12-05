@@ -102,8 +102,6 @@ std::unique_ptr<X11BezelOverlay> X11BezelOverlay::create(const std::filesystem::
 	sX11Error = false;
 	XErrorHandler previousHandler = XSetErrorHandler(x11ErrorHandler);
 
-	// Without a compositing manager the transparent centre is not blended and the bezel
-	// would cover the game with an opaque window.
 	const Atom compositor = XInternAtom(display, "_NET_WM_CM_S0", False);
 	if (XGetSelectionOwner(display, compositor) == None)
 	{
