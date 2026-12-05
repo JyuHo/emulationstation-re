@@ -69,12 +69,6 @@ struct X11BezelOverlay::Impl
 #ifdef ES_HAVE_X11
 std::unique_ptr<X11BezelOverlay> X11BezelOverlay::create(const std::filesystem::path& image)
 {
-	const char* enabled = ::getenv("ES_RE_STANDALONE_BEZEL");
-	if (enabled == nullptr || *enabled == '\0' || std::strcmp(enabled, "0") == 0)
-		enabled = ::getenv("ES_RE_X11_BEZEL");
-	if (enabled == nullptr || *enabled == '\0' || std::strcmp(enabled, "0") == 0)
-		return nullptr;
-
 	if (::getenv("DISPLAY") == nullptr)
 		return nullptr;
 
@@ -107,6 +101,17 @@ std::unique_ptr<X11BezelOverlay> X11BezelOverlay::create(const std::filesystem::
 	sErrorDisplay = display;
 	sX11Error = false;
 	XErrorHandler previousHandler = XSetErrorHandler(x11ErrorHandler);
+
+	// Without a compositing manager the transparent centre is not blended and the bezel
+	// would cover the game with an opaque window.
+	const Atom compositor = XInternAtom(display, "_NET_WM_CM_S0", False);
+	if (XGetSelectionOwner(display, compositor) == None)
+	{
+		LOG(LogWarning) << "X11BezelOverlay: no compositing manager";
+		XSetErrorHandler(previousHandler);
+		XCloseDisplay(display);
+		return nullptr;
+	}
 
 	XVisualInfo visualInfo;
 	if (!XMatchVisualInfo(display, DefaultScreen(display), 32, TrueColor, &visualInfo))

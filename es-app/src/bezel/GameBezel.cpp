@@ -22,12 +22,6 @@ namespace
 		const char* gamescope = std::getenv("GAMESCOPE_WAYLAND_DISPLAY");
 		return (wayland != nullptr && *wayland != '\0') || (gamescope != nullptr && *gamescope != '\0');
 	}
-
-	bool flagEnabled(const char* name)
-	{
-		const char* value = std::getenv(name);
-		return value != nullptr && *value != '\0' && std::strcmp(value, "0") != 0;
-	}
 }   // namespace
 
 GameBezel::GameBezel(std::filesystem::path image)
@@ -42,7 +36,17 @@ GameBezel::~GameBezel()
 
 bool GameBezel::isEnabled()
 {
-	return flagEnabled("ES_RE_STANDALONE_BEZEL") || flagEnabled("ES_RE_X11_BEZEL");
+	const char* value = std::getenv("ES_RE_STANDALONE_BEZEL");
+	if (value == nullptr || *value == '\0')
+		value = std::getenv("ES_RE_X11_BEZEL");
+
+	if (value != nullptr && *value != '\0')
+		return std::strcmp(value, "0") != 0;
+
+	// On a graphical session the backend is on by default; KMS/DRM builds without
+	// Wayland or X11 keep the old full-screen behavior.
+	const char* display = std::getenv("DISPLAY");
+	return hasWaylandDisplay() || (display != nullptr && *display != '\0');
 }
 
 std::string GameBezel::helperPath() const
