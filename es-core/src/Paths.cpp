@@ -104,6 +104,13 @@ Paths::Paths()
 	mUserShadersPath = mDataPath + "/shaders";
 	// Decoration sets (RetroArch overlays, The Bezel Project...), one folder per set
 	mUserDecorationsPath = mDataPath + "/decorations";
+	mDecorationsPath = firstExistingDirectory(mSystemDataPaths, "decorations");
+	if (mDecorationsPath.empty())
+	{
+		const std::string localDecorations = mEmulationStationPath + "/resources/decorations";
+		if (Utils::FileSystem::isDirectory(localDecorations))
+			mDecorationsPath = localDecorations;
+	}
 
 	// RetroArch's video filters: the player's own, then the ones the distribution's RetroArch ships
 	mUserVideoFiltersPath = mDataPath + "/videofilters";

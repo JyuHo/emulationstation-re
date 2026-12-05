@@ -8,6 +8,7 @@
 #include "es-launcher/EvdevLayout.h"
 #include "es-launcher/LaunchError.h"
 #include "retroarch/Cores.h"
+#include "util/Decorations.h"
 #include "util/EmulatorCommand.h"
 #include "util/Files.h"
 
@@ -188,100 +189,9 @@ namespace es::launcher::retroarch
 		return std::nullopt;
 	}
 
-	namespace
-	{
-		std::string lower(std::string text)
-		{
-			std::ranges::transform(text, text.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-			return text;
-		}
-
-		// The entry of dir called name, whatever its case ("SNES" for "snes")
-		std::optional<fs::path> childNoCase(const fs::path& dir, const std::string& name)
-		{
-			std::error_code ec;
-			if (fs::exists(dir / name, ec))
-				return dir / name;
-
-			std::string wanted = lower(name);
-			for (fs::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec))
-			{
-				if (lower(it->path().filename().string()) == wanted)
-					return it->path();
-			}
-			return std::nullopt;
-		}
-
-		std::optional<fs::path> overlayIn(const fs::path& dir, const std::string& name)
-		{
-			for (const char* extension : { ".cfg", ".png" })
-			{
-				if (auto file = childNoCase(dir, name + extension))
-					return file;
-			}
-			return std::nullopt;
-		}
-
-		// The overlay of one decoration set for the game, then for its system.
-		std::optional<fs::path> overlayForSet(const LaunchContext& ctx, const std::string& set)
-		{
-			// The Bezel Project names Mega Drive folders after the Genesis
-			std::vector<std::string> systems = { ctx.game.system };
-			if (ctx.game.system == "megadrive")
-				systems.push_back("genesis");
-
-			std::string game = ctx.game.rom.stem().string();
-
-			for (const fs::path& root : ctx.paths.decorations)
-			{
-				auto setDir = childNoCase(root, set);
-				if (!setDir)
-					continue;
-
-				for (const std::string& system : systems)
-				{
-					for (const fs::path& parent : { *setDir, *setDir / "games", *setDir / "GameBezels" })
-					{
-						if (auto systemDir = childNoCase(parent, system))
-							if (auto overlay = overlayIn(*systemDir, game))
-								return overlay;
-					}
-				}
-
-				for (const std::string& system : systems)
-				{
-					for (const fs::path& parent : { *setDir, *setDir / "systems" })
-					{
-						if (auto overlay = overlayIn(parent, system))
-							return overlay;
-					}
-				}
-			}
-			return std::nullopt;
-		}
-	}   // namespace
-
 	std::optional<fs::path> RetroArchGenerator::decorationOverlay(const LaunchContext& ctx)
 	{
-		const std::string value = ctx.settings.getString("bezel");
-		const std::string set = lower(value);
-
-		if (set == "none")
-			return std::nullopt;
-
-		if (set.empty() || set == "auto")
-		{
-			// AUTO: the player's default sets first, then The Bezel Project as
-			// installed from the content menu. A set without a matching overlay
-			// is skipped.
-			for (const char* fallback : { "default", "default_unglazed", "thebezelproject" })
-				if (auto overlay = overlayForSet(ctx, fallback))
-					return overlay;
-
-			return std::nullopt;
-		}
-
-		return overlayForSet(ctx, value);
+		return decorations::find(ctx, decorations::Kind::Overlay, decorations::Scope::RetroArch);
 	}
 
 	void RetroArchGenerator::setDecoration(const LaunchContext& ctx, ConfigFile& config)

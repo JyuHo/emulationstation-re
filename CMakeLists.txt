@@ -135,6 +135,19 @@ find_package(CURL REQUIRED)
 find_package(VLC REQUIRED)
 find_package(RapidJSON REQUIRED)
 
+# The X11 bezel overlay is optional: without the development headers the app builds with a
+# stub and the overlay is unavailable. Runtime X11 use is only attempted when DISPLAY is set.
+find_package(X11 QUIET)
+set(ES_X11_LIBRARIES)
+if(X11_FOUND AND X11_Xext_LIB)
+	add_definitions(-DES_HAVE_X11)
+	include_directories(${X11_INCLUDE_DIR})
+	list(APPEND ES_X11_LIBRARIES ${X11_LIBRARIES} ${X11_Xext_LIB})
+	message("-- X11 bezel overlay enabled")
+else()
+	message("-- X11 bezel overlay disabled (libX11/libXext development files not found)")
+endif()
+
 # FriBidi is only used to reorder right-to-left scripts (Arabic, Hebrew) at render time.
 # It is optional on purpose: when it is missing, Font.cpp falls back on tryFastBidi(), which
 # is what every build used before RTL support was added. pkg-config is a Unix mechanism and

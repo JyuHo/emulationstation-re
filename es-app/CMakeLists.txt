@@ -22,6 +22,8 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstaller.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/bezels/BezelProjectList.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/bezels/TheBezelProject.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/bezel/GameBezel.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/bezel/X11BezelOverlay.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/updates/Release.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/updates/SelfUpdater.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServices.h
@@ -163,6 +165,8 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstaller.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/bezels/BezelProjectList.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/bezels/TheBezelProject.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/bezel/GameBezel.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/bezel/X11BezelOverlay.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/updates/Release.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/updates/SelfUpdater.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServices.cpp
@@ -285,9 +289,13 @@ set(ES_SOURCES
 # define target
 include_directories(${COMMON_INCLUDE_DIRS} ${CMAKE_CURRENT_SOURCE_DIR}/src)
 add_executable(emulationstation ${ES_SOURCES} ${ES_HEADERS})
+
+# Xlib's Window typedef clashes with ES's Window class, which the PCH brings in.
+set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/src/bezel/X11BezelOverlay.cpp
+    PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
 set_property(SOURCE ${CMAKE_CURRENT_SOURCE_DIR}/src/BuildInfo.cpp APPEND PROPERTY
     COMPILE_DEFINITIONS ES_VERSION_STRING="${ES_VERSION_RESOLVED}")
-target_link_libraries(emulationstation ${COMMON_LIBRARIES} es-core es-launcher)
+target_link_libraries(emulationstation ${COMMON_LIBRARIES} es-core es-launcher ${ES_X11_LIBRARIES})
 if(ES_PCH)
     target_precompile_headers(emulationstation PRIVATE ${ES_PRECOMPILED_HEADERS})
 endif()

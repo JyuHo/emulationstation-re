@@ -30,6 +30,10 @@ namespace es::launcher
 		// Empty: the emulator starts in the directory ES runs in.
 		std::filesystem::path workingDirectory;
 
+		// A decoration PNG to draw over a full-screen standalone game. Empty when the emulator
+		// draws its own overlay (RetroArch) or when no decoration set applies.
+		std::filesystem::path bezelOverlay;
+
 		// The emulator cannot bind its own exit to a pad (Azahar, Cemu, xemu, Xenia): ES closes it
 		// when a player holds the hotkey and presses Start. Generators of emulators that quit on
 		// hotkey + Start by themselves leave it off, so ES never cuts them short.

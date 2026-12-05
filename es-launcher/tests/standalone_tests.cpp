@@ -333,6 +333,20 @@ static void testPcsx2()
 	CHECK(ini.get("Hotkeys", "ShutdownVM") == "SDL-0/Guide & SDL-0/Start");
 	CHECK(!ini.get("Hotkeys", "Rewind"));
 	CHECK(ini.get("EmuCore", "EnableFastBoot") == "true");
+	CHECK(cmd.bezelOverlay.empty());
+
+	// A standalone decoration set gives the external overlay its PNG.
+	writeFile(tmp.path / "deco" / "thebezelproject" / "systems" / "ps2.png", "");
+	ctx.paths.decorations = { tmp.path / "deco" };
+	ctx.settings = Settings({}, { { "bezel", "thebezelproject" } }, {});
+	cmd = Launch(ctx).prepare();
+	CHECK(cmd.bezelOverlay == tmp.path / "deco" / "thebezelproject" / "systems" / "ps2.png");
+
+	// AUTO prefers the bundled standalone set, then The Bezel Project.
+	writeFile(tmp.path / "deco" / "default_standalone" / "systems" / "ps2.png", "");
+	ctx.settings = Settings({}, {}, {});
+	cmd = Launch(ctx).prepare();
+	CHECK(cmd.bezelOverlay == tmp.path / "deco" / "default_standalone" / "systems" / "ps2.png");
 
 	// "Full boot" of ES's menu shows the BIOS intro
 	ctx.settings = Settings({}, { { "fullboot", "1" } }, {});
@@ -416,6 +430,7 @@ static void testDolphin()
 	CHECK(dolphin.get("Core", "GFXBackend") == "OGL");
 	CHECK(dolphin.get("Core", "SIDevice0") == "6");
 	CHECK(dolphin.get("Core", "SkipIPL") == "True");
+	CHECK(cmd.bezelOverlay.empty());
 
 	IniFile pads = IniFile::load(user / "Config" / "GCPadNew.ini");
 	// player 1 has the higher device index: SDL opened it second
@@ -451,6 +466,13 @@ static void testDolphin()
 	Launch(ctx).prepare();
 	gfx = IniFile::load(user / "Config" / "GFX.ini");
 	CHECK(!gfx.get("Enhancements", "PostProcessingShader").has_value());
+
+	// A standalone decoration set gives the external overlay its PNG.
+	writeFile(tmp.path / "deco" / "thebezelproject" / "systems" / "gamecube.png", "");
+	ctx.paths.decorations = { tmp.path / "deco" };
+	ctx.settings = Settings({}, { { "bezel", "thebezelproject" } }, {});
+	cmd = Launch(ctx).prepare();
+	CHECK(cmd.bezelOverlay == tmp.path / "deco" / "thebezelproject" / "systems" / "gamecube.png");
 
 	CHECK(fs::read_symlink(user / "GC") == tmp.path / "saves" / "gamecube" / "GC");
 	CHECK(fs::read_symlink(user / "Wii") == tmp.path / "saves" / "wii" / "Wii");

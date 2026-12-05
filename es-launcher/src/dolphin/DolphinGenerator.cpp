@@ -6,6 +6,7 @@
 #include "dolphin/DolphinGenerator.h"
 
 #include "es-launcher/LaunchError.h"
+#include "util/Decorations.h"
 #include "util/EmulatorCommand.h"
 #include "util/Files.h"
 #include "util/Gamepad.h"
@@ -584,6 +585,8 @@ void main()
 		}
 
 		Command cmd;
+		if (auto bezel = decorations::find(ctx, decorations::Kind::Image, decorations::Scope::Standalone))
+			cmd.bezelOverlay = *bezel;
 		cmd.argv = *program;
 		// -b: batch, Dolphin exits with the game
 		cmd.argv.insert(cmd.argv.end(), { "-b", "-u", user.string() });

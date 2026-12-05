@@ -6,6 +6,7 @@
 #include "pcsx2/Pcsx2Generator.h"
 
 #include "es-launcher/LaunchError.h"
+#include "util/Decorations.h"
 #include "util/EmulatorCommand.h"
 #include "util/Gamepad.h"
 
@@ -340,6 +341,8 @@ namespace es::launcher::pcsx2
 		}
 
 		Command cmd;
+		if (auto bezel = decorations::find(ctx, decorations::Kind::Image, decorations::Scope::Standalone))
+			cmd.bezelOverlay = *bezel;
 		cmd.argv = *program;
 		cmd.argv.insert(cmd.argv.end(), { "-nogui", "-fullscreen" });
 		if (!ctx.saveState.file.empty())
