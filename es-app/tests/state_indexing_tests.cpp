@@ -98,7 +98,7 @@ namespace
 		CHECK(GameIdentity::parsePs2Serial("VER=1.00\n").empty());
 	}
 
-	void testPs2Iso(TempDir& temp)
+	std::vector<unsigned char> ps2Iso(unsigned int rootSize)
 	{
 		const size_t sectorCount = 19;
 		std::vector<unsigned char> iso(sectorCount * 2048, 0);
@@ -111,7 +111,7 @@ namespace
 		unsigned char* root = pvd + 156;
 		root[0] = 34;
 		putLe32(iso, 16 * 2048 + 156 + 2, 17);
-		putLe32(iso, 16 * 2048 + 156 + 10, 2048);
+		putLe32(iso, 16 * 2048 + 156 + 10, rootSize);
 		root[25] = 2;
 		root[32] = 1;
 		root[33] = 0;
@@ -127,8 +127,18 @@ namespace
 		std::memcpy(directory + 33, "SYSTEM.CNF;1", 12);
 
 		std::memcpy(iso.data() + 18 * 2048, cnf.data(), cnf.size());
-		writeFile(temp.path("game.iso"), iso);
+		return iso;
+	}
+
+	void testPs2Iso(TempDir& temp)
+	{
+		writeFile(temp.path("game.iso"), ps2Iso(2048));
 		CHECK(GameIdentity::ps2Serial(temp.path("game.iso").string()) == "SLUS-21423");
+
+		// A directory length that is not a multiple of the sector size used to
+		// overflow the root directory buffer on the last partial sector.
+		writeFile(temp.path("unaligned.iso"), ps2Iso(2049));
+		CHECK(GameIdentity::ps2Serial(temp.path("unaligned.iso").string()) == "SLUS-21423");
 	}
 
 	void testStatePatterns()
