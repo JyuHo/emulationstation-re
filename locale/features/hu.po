@@ -1389,6 +1389,15 @@ msgstr "KONTROLLER 4"
 msgid "CONTROLLER 4 INPUT MAPPING"
 msgstr "VEZÉRLŐ 4 BEMENETI HOZZÁRENDELÉS"
 
+msgid "CONTROLLER 5"
+msgstr "KONTROLLER 5"
+
+msgid "CONTROLLER 6"
+msgstr "KONTROLLER 6"
+
+msgid "CONTROLLER 7"
+msgstr "KONTROLLER 7"
+
 msgid "CONTROLLER COMBINATION"
 msgstr "VEZÉRLŐ KOMBINÁCIÓ"
 
@@ -1922,6 +1931,9 @@ msgstr "Duplázza meg a renderelési felbontást."
 
 msgid "Dreamcast BIOS's language setting. Can change the language of some games. Some games default to Japanese."
 msgstr "A Dreamcast BIOS nyelvi beállítása. Megváltoztathatja bizonyos játékok nyelvét. Néhány játék alapértelmezés szerint japán."
+
+msgid "DualShock / Xbox Type"
+msgstr "DualShock / Xbox Type"
 
 msgid "DualShock Controller"
 msgstr "DualShock vezérlő"
@@ -2805,6 +2817,9 @@ msgstr "Azonnali"
 msgid "Improve audio accuracy (experimental)."
 msgstr "A hang pontosságának javítása (kísérleti)."
 
+msgid "Improve performance if VSync is disabled and using Vulkan."
+msgstr "Javítja a teljesítményt, ha a VSync ki van kapcsolva és Vulkan-t használ."
+
 msgid "Improves clarity of distant textures when mip-mapping is enabled."
 msgstr "Javítja a távoli textúrák tisztaságát, ha a mip-mapping engedélyezve van."
 
@@ -3537,6 +3552,9 @@ msgstr "Norvég (Bokmaal)"
 msgid "Norwegian (no)"
 msgstr "Norvég (no)"
 
+msgid "Not Connected"
+msgstr "Nincs csatlakoztatva"
+
 msgid "Not all games support 3D pad."
 msgstr "Nem minden játék támogatja a 3D pad-ot."
 
@@ -3779,6 +3797,12 @@ msgstr "ELŐZETES GYORSÍTÓTÁR SHADEREK"
 
 msgid "PREFERRED SPU THREADS"
 msgstr "ELŐNYBEN RÉSZESÍTETT SPU SZÁLAK"
+
+msgid "PS1 Analog Joystick"
+msgstr "PS1 analóg joystick"
+
+msgid "PS3 CONTROLLER"
+msgstr "PS3 KONTROLLER"
 
 msgid "PVM Style (FirebrandX)"
 msgstr "PVM stílus (FirebrandX)"
@@ -4533,6 +4557,9 @@ msgstr "Egyes játékoknál gondot okoz, ha az animáció megjelenik, másoknál
 msgid "Sony CXA2025AS"
 msgstr "Sony CXA2025AS"
 
+msgid "Sony DS"
+msgstr "Sony DS"
+
 msgid "SounBlaster 1.0"
 msgstr "SounBlaster 1.0"
 
@@ -4736,6 +4763,9 @@ msgstr "TEXTÚRA FELSKÁLÁZÁSI SZINT"
 
 msgid "TEXTURE UPSCALING TYPE"
 msgstr "TEXTÚRA FELSKÁLÁZÁS TÍPUSA"
+
+msgid "THREADED PRESENTATION"
+msgstr "MENETES BEMUTATÁS"
 
 msgid "THREADED VIDEO"
 msgstr "TÖBBSZÁLAS VIDEÓ"

@@ -1389,6 +1389,15 @@ msgstr "COMANDAMENT 4"
 msgid "CONTROLLER 4 INPUT MAPPING"
 msgstr "MAPATGE D’ENTRADA DEL COMANDAMENT 4"
 
+msgid "CONTROLLER 5"
+msgstr "COMANDAMENT 5"
+
+msgid "CONTROLLER 6"
+msgstr "COMANDAMENT 6"
+
+msgid "CONTROLLER 7"
+msgstr "COMANDAMENT 7"
+
 msgid "CONTROLLER COMBINATION"
 msgstr "COMBINACIÓ DE COMANDAMENTS"
 
@@ -1922,6 +1931,9 @@ msgstr "Dobla la resolució de renderitzat."
 
 msgid "Dreamcast BIOS's language setting. Can change the language of some games. Some games default to Japanese."
 msgstr "Establiment de l'idioma de la BIOS de Dreamcast. Pot canviar l'idoma d'alguns jocs. Uns altres es mostraran en Japonès per defecte."
+
+msgid "DualShock / Xbox Type"
+msgstr "Tipus DualShock / Xbox"
 
 msgid "DualShock Controller"
 msgstr "Comandament DualShock"
@@ -2802,6 +2814,9 @@ msgstr "Immediat"
 msgid "Improve audio accuracy (experimental)."
 msgstr "Millora la precisió en l’àudio (experimental)."
 
+msgid "Improve performance if VSync is disabled and using Vulkan."
+msgstr "Millora el rendiment si s’usa Vulkan i la sincronització vertical està deshabilitada."
+
 msgid "Improves clarity of distant textures when mip-mapping is enabled."
 msgstr "Millora la claredat de textures distants quan està habilitat el mip-mapping."
 
@@ -3534,6 +3549,9 @@ msgstr "Noruec (Bokmaal)"
 msgid "Norwegian (no)"
 msgstr "Noruec (no)"
 
+msgid "Not Connected"
+msgstr "No connectat"
+
 msgid "Not all games support 3D pad."
 msgstr "No tots els jocs suporten comandaments 3D."
 
@@ -3776,6 +3794,12 @@ msgstr "SHADERS PRE-MEMÒRIA CAU"
 
 msgid "PREFERRED SPU THREADS"
 msgstr "PREFERÈNCIA FILS SPU"
+
+msgid "PS1 Analog Joystick"
+msgstr "Palanca analògica PS1"
+
+msgid "PS3 CONTROLLER"
+msgstr "COMANDAMENT PS3"
 
 msgid "PVM Style (FirebrandX)"
 msgstr "Estil PVM (FirebrandX)"
@@ -4530,6 +4554,9 @@ msgstr "Alguns jocs tenen problemes quan es mostra l’animació; uns altres la 
 msgid "Sony CXA2025AS"
 msgstr "Sony CXA2025AS"
 
+msgid "Sony DS"
+msgstr "Sony DS"
+
 msgid "SounBlaster 1.0"
 msgstr "SounBlaster 1.0"
 
@@ -4733,6 +4760,9 @@ msgstr "NIVELL D’ESCALAT DE TEXTURA"
 
 msgid "TEXTURE UPSCALING TYPE"
 msgstr "TIPUS D’ESCALAT DE TEXTURA"
+
+msgid "THREADED PRESENTATION"
+msgstr "PRESENTACIÓ MILLORADA"
 
 msgid "THREADED VIDEO"
 msgstr "VÍDEO MILLORAT"

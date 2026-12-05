@@ -69,6 +69,9 @@ msgstr "PLAYER 1 CROSSHAIR COLOUR"
 msgid "PLAYER 2 CROSSHAIR COLOR"
 msgstr "PLAYER 2 CROSSHAIR COLOUR"
 
+msgid "PS1 Analog Joystick"
+msgstr "PS1 Analogue Joystick"
+
 msgid "Reduces banding between colors and improves the preceived color depth."
 msgstr "Reduces banding between coloUrs and improves the preceived color depth."
 

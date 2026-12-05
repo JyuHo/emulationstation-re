@@ -1389,6 +1389,15 @@ msgstr "CONTROL 4"
 msgid "CONTROLLER 4 INPUT MAPPING"
 msgstr "ASIGNACIÓN DE ENTRADAS DEL CONTROL 4"
 
+msgid "CONTROLLER 5"
+msgstr "CONTROL 5"
+
+msgid "CONTROLLER 6"
+msgstr "CONTROL 6"
+
+msgid "CONTROLLER 7"
+msgstr "CONTROL 7"
+
 msgid "CONTROLLER COMBINATION"
 msgstr "COMBINACIÓN DE CONTROLES"
 
@@ -1922,6 +1931,9 @@ msgstr "Duplica la resolución de renderizado."
 
 msgid "Dreamcast BIOS's language setting. Can change the language of some games. Some games default to Japanese."
 msgstr "Configuración del idioma de la BIOS de Dreamcast. Puede cambiar el idioma de algunos juegos. Algunos juegos utilizan el japonés de forma predeterminada."
+
+msgid "DualShock / Xbox Type"
+msgstr "Tipo DualShock / Xbox"
 
 msgid "DualShock Controller"
 msgstr "Control DualShock"
@@ -2802,6 +2814,9 @@ msgstr "Inmediato"
 msgid "Improve audio accuracy (experimental)."
 msgstr "Mejora la precisión del audio (experimental)."
 
+msgid "Improve performance if VSync is disabled and using Vulkan."
+msgstr "Mejora el rendimiento si VSync está desactivado y se utiliza Vulkan."
+
 msgid "Improves clarity of distant textures when mip-mapping is enabled."
 msgstr "Mejora la nitidez de las texturas lejanas cuando el mipmapping está activado."
 
@@ -3534,6 +3549,9 @@ msgstr "Noruego (bokmål)"
 msgid "Norwegian (no)"
 msgstr "Noruego (no)"
 
+msgid "Not Connected"
+msgstr "No conectado"
+
 msgid "Not all games support 3D pad."
 msgstr "No todos los juegos son compatibles con el control 3D."
 
@@ -3776,6 +3794,12 @@ msgstr "PRECARGAR SOMBREADORES EN CACHÉ"
 
 msgid "PREFERRED SPU THREADS"
 msgstr "HILOS SPU PREFERIDOS"
+
+msgid "PS1 Analog Joystick"
+msgstr "Joystick analógico de PS1"
+
+msgid "PS3 CONTROLLER"
+msgstr "CONTROL DE PS3"
 
 msgid "PVM Style (FirebrandX)"
 msgstr "Estilo PVM (FirebrandX)"
@@ -4530,6 +4554,9 @@ msgstr "Algunos juegos presentan problemas al mostrar la animación, mientras qu
 msgid "Sony CXA2025AS"
 msgstr "Sony CXA2025AS"
 
+msgid "Sony DS"
+msgstr "Sony DS"
+
 msgid "SounBlaster 1.0"
 msgstr "SoundBlaster 1.0"
 
@@ -4733,6 +4760,9 @@ msgstr "NIVEL DE ESCALADO DE TEXTURAS"
 
 msgid "TEXTURE UPSCALING TYPE"
 msgstr "TIPO DE ESCALADO DE TEXTURAS"
+
+msgid "THREADED PRESENTATION"
+msgstr "PRESENTACIÓN MULTIHILO"
 
 msgid "THREADED VIDEO"
 msgstr "VIDEO MULTIHILO"
