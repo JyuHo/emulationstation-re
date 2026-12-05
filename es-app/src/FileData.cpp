@@ -31,7 +31,9 @@
 #include "Gamelist.h" 
 #include "ApiSystem.h"
 #include <time.h>
+#include <unistd.h>
 #include <algorithm>
+#include <chrono>
 #include <mutex>
 #include "LangParser.h"
 #include "resources/ResourceManager.h"
@@ -777,12 +779,16 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 	std::unique_ptr<es::launcher::Launch> launch = GameLauncher::create(this, options);
 
 	std::string command;
+	std::string launchId;
 	bool closeOnHotkey = false;
 	if (launch)
 	{
 		try
 		{
 			es::launcher::Command prepared = launch->prepare();
+			launchId = std::to_string(::getpid()) + "-" +
+			    std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
+			prepared.env["ES_RE_LAUNCH_ID"] = launchId;
 			command = prepared.toShellLine();
 			// "exithotkey=0" in the ES configuration turns it off
 			closeOnHotkey = prepared.closeOnHotkey && launch->context().settings.getBool("exithotkey", true);
@@ -829,6 +835,7 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 	ProcessStartInfo process(command);
 	process.window = hideWindow ? NULL : window;
 	process.processMatch = getPath();
+	process.launchId = launchId;
 
 	// RomM background work waits while a game runs
 	Romm::setGameRunning(true);

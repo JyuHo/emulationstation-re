@@ -135,6 +135,35 @@ namespace Utils
 			return result;
 		}
 
+		static std::vector<pid_t> matchingLaunchId(const std::string& launchId)
+		{
+			std::vector<pid_t> result;
+			if (launchId.empty())
+				return result;
+
+			const std::string needle = "ES_RE_LAUNCH_ID=" + launchId;
+			DIR* proc = opendir("/proc");
+			if (proc == nullptr)
+				return result;
+
+			while (dirent* entry = readdir(proc))
+			{
+				if (entry->d_name[0] < '0' || entry->d_name[0] > '9')
+					continue;
+
+				const pid_t pid = static_cast<pid_t>(std::strtol(entry->d_name, nullptr, 10));
+				if (pid == getpid())
+					continue;
+
+				std::ifstream environ(std::string("/proc/") + entry->d_name + "/environ", std::ios::binary);
+				std::string vars((std::istreambuf_iterator<char>(environ)), std::istreambuf_iterator<char>());
+				if (vars.find(needle) != std::string::npos)
+					result.push_back(pid);
+			}
+			closedir(proc);
+			return result;
+		}
+
 		static void addProcesses(std::vector<pid_t>& tree, const std::vector<pid_t>& extra)
 		{
 			for (pid_t pid : extra)
@@ -161,8 +190,9 @@ namespace Utils
 
 		// Like system(), but the command runs in a process group of its own that is stopped when
 		// stopRequested() says so
-		static int runStoppable(const std::string& cmd, const std::string& match, const std::function<void()>& tick,
-		    const std::function<bool()>& stopRequested, std::function<void(bool)>* pauseProcess)
+		static int runStoppable(const std::string& cmd, const std::string& match, const std::string& launchId,
+		    const std::function<void()>& tick, const std::function<bool()>& stopRequested,
+		    std::function<void(bool)>* pauseProcess)
 		{
 			pid_t pid = fork();
 			if (pid == 0)
@@ -178,16 +208,25 @@ namespace Utils
 
 			if (pauseProcess != nullptr)
 			{
-				*pauseProcess = [pid, match](bool paused)
+				*pauseProcess = [pid, match, launchId](bool paused)
 				{
 					std::vector<pid_t> tree = processTree(pid);
 					addProcesses(tree, matchingProcesses(match));
+					addProcesses(tree, matchingLaunchId(launchId));
 
 					std::vector<pid_t> game;
 					for (pid_t process : tree)
 						if (!isPipeOrShell(process))
 							game.push_back(process);
 
+					LOG(LogInfo) << "ControlCenter: " << (paused ? "pausing " : "resuming ") << game.size() << " process(es)";
+					for (pid_t process : game)
+					{
+						std::ifstream comm("/proc/" + std::to_string(process) + "/comm");
+						std::string name;
+						comm >> name;
+						LOG(LogDebug) << "ControlCenter:   " << process << " " << name;
+					}
 					signalTree(game, paused ? SIGSTOP : SIGCONT);
 				};
 			}
@@ -214,6 +253,7 @@ namespace Utils
 					stopping = true;
 					tree = processTree(pid);
 					addProcesses(tree, matchingProcesses(match));
+					addProcesses(tree, matchingLaunchId(launchId));
 					signalTree(tree, SIGTERM);
 					kill(-pid, SIGTERM);
 					killAt = std::chrono::steady_clock::now() + std::chrono::seconds(5);
@@ -221,6 +261,7 @@ namespace Utils
 				else if (stopping && std::chrono::steady_clock::now() >= killAt)
 				{
 					addProcesses(tree, matchingProcesses(match));
+					addProcesses(tree, matchingLaunchId(launchId));
 					signalTree(tree, SIGKILL);
 					kill(-pid, SIGKILL);
 					killAt += std::chrono::hours(1);
@@ -259,7 +300,7 @@ namespace Utils
 			  cmdOutput = "((((" + cmd_utf8 + " 2> /dev/null ; echo $? >&3) | head -300 > /dev/null) 3>&1) | (read xs; exit $xs))";
 
 			if (waitForExit && stopRequested)
-				return runStoppable(cmdOutput, processMatch, tick, stopRequested, &pauseProcess);
+				return runStoppable(cmdOutput, processMatch, launchId, tick, stopRequested, &pauseProcess);
 
 			if (waitForExit) {
 			  int n = system(cmdOutput.c_str());

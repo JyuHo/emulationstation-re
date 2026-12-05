@@ -2,6 +2,7 @@
 
 #include "InputConfig.h"
 #include "LocaleES.h"
+#include "Log.h"
 #include "ThemeData.h"
 #include "Window.h"
 #include "components/ImageComponent.h"
@@ -812,6 +813,15 @@ bool GuiControlCenter::input(InputConfig* config, Input input)
 {
 	if (input.value == 0)
 		return true;
+
+	// A/B seemed to reach the game instead of this panel on RetroArch; the debug log
+	// shows whether the press arrives here and which action it is mapped to.
+	{
+		std::string mapped;
+		for (const std::string& name : config->getMappedTo(input))
+			mapped += (mapped.empty() ? "" : ", ") + name;
+		LOG(LogDebug) << "ControlCenter input: " << input.string() << " -> " << (mapped.empty() ? "(unmapped)" : mapped);
+	}
 
 	// While the emulator is waiting for its own save chord, the sidebar only accepts a cancel.
 	if (mAwaitingSave)
