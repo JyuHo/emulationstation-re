@@ -2307,6 +2307,9 @@ msgstr "FRAMESKIP (SOLO GL64MK2)"
 msgid "FRAMESKIP CONTROL"
 msgstr "CONTROLLO FRAMESKIP"
 
+msgid "FULLSCREEN"
+msgstr "SCHERMO INTERO"
+
 msgid "FXAA"
 msgstr "FXAA"
 
@@ -4290,6 +4293,9 @@ msgstr "ALLUNGA A RIEMPIRE"
 msgid "STRICT RENDERING MODE"
 msgstr "MODALITÀ RENDERING ADERENTE"
 
+msgid "SUBTITLES"
+msgstr "SOTTOTITOLI"
+
 msgid "SUPER FX OVERCLOCK"
 msgstr "OVERCLOCK SUPER FX"
 
@@ -4325,6 +4331,9 @@ msgstr "Arabia Saudita"
 
 msgid "Scale to best fit"
 msgstr "Scala per riempire al meglio"
+
+msgid "Scale2x"
+msgstr "Scale2x"
 
 msgid "ScaleForce"
 msgstr "ScaleForce"

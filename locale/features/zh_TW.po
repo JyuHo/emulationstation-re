@@ -2217,6 +2217,9 @@ msgstr "影格跳格(僅限GL64MK2)"
 msgid "FRAMESKIP CONTROL"
 msgstr "影格跳格控制"
 
+msgid "FULLSCREEN"
+msgstr "全螢幕"
+
 msgid "FXAA"
 msgstr "FXAA"
 
@@ -2567,6 +2570,9 @@ msgstr "硬紋理快取記憶體限制"
 
 msgid "HARDWARE TESSELLATION"
 msgstr "硬體細分"
+
+msgid "HDR"
+msgstr "HDR"
 
 msgid "HI-RES ARTIFACTING"
 msgstr "高解析度瑕疵"
@@ -3972,6 +3978,9 @@ msgstr "縮放模式"
 msgid "SCALING MODE"
 msgstr "縮放模式"
 
+msgid "SCANLINES"
+msgstr "掃瞄線"
+
 msgid "SCREEN BORDERS"
 msgstr "螢幕邊框"
 
@@ -4113,6 +4122,9 @@ msgstr "拉伸以填充"
 msgid "STRICT RENDERING MODE"
 msgstr "嚴格算繪模式"
 
+msgid "SUBTITLES"
+msgstr "字幕"
+
 msgid "SUPER FX OVERCLOCK"
 msgstr "SUPER FX 超頻"
 
@@ -4148,6 +4160,9 @@ msgstr "Saudi Arabia"
 
 msgid "Scale to best fit"
 msgstr "最佳縮放"
+
+msgid "Scale2x"
+msgstr "縮放2x"
 
 msgid "ScaleForce"
 msgstr "強制縮放"

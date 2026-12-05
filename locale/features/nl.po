@@ -2307,6 +2307,9 @@ msgstr "FRAMESKIP (ALLEEN GL64MK2)"
 msgid "FRAMESKIP CONTROL"
 msgstr "FRAMESKIP CONTROLE"
 
+msgid "FULLSCREEN"
+msgstr "VOLLEDIG SCHERM"
+
 msgid "FXAA"
 msgstr "FXAA"
 
@@ -4134,6 +4137,9 @@ msgstr "SCALER MODUS"
 msgid "SCALING MODE"
 msgstr "SCHAAL MODUS"
 
+msgid "SCANLINES"
+msgstr "SCANLINES"
+
 msgid "SCREEN BORDERS"
 msgstr "SCHERM RANDEN"
 
@@ -4290,6 +4296,9 @@ msgstr "REK OM TE VULLEN"
 msgid "STRICT RENDERING MODE"
 msgstr "STRICTE RENDERINGSMODUS"
 
+msgid "SUBTITLES"
+msgstr "ONDERTITELS"
+
 msgid "SUPER FX OVERCLOCK"
 msgstr "SUPER FX OVERCLOCK"
 
@@ -4325,6 +4334,9 @@ msgstr "Saoedie-Arabië"
 
 msgid "Scale to best fit"
 msgstr "Schaal om best passend te maken"
+
+msgid "Scale2x"
+msgstr "Schaal2x"
 
 msgid "ScaleForce"
 msgstr "ScaleForce"

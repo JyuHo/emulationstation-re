@@ -2307,6 +2307,9 @@ msgstr "SALT DE QUADRES (NOMÉS GL64MK2)"
 msgid "FRAMESKIP CONTROL"
 msgstr "CONTROL DE SALT DE QUADRES"
 
+msgid "FULLSCREEN"
+msgstr "PANTALLA COMPLETA"
+
 msgid "FXAA"
 msgstr "FXAA"
 
@@ -4134,6 +4137,9 @@ msgstr "MODE DE L’ESCALADOR"
 msgid "SCALING MODE"
 msgstr "MODE D’ESCALAT"
 
+msgid "SCANLINES"
+msgstr "SCANLINES"
+
 msgid "SCREEN BORDERS"
 msgstr "VORES DE PANTALLA"
 
@@ -4290,6 +4296,9 @@ msgstr "ESTIRAR PER OMPLIR"
 msgid "STRICT RENDERING MODE"
 msgstr "MODE DE RENDERITZAT ESTRICTE"
 
+msgid "SUBTITLES"
+msgstr "SUBTÍTOLS"
+
 msgid "SUPER FX OVERCLOCK"
 msgstr "SUPER FX OVERCLOCK (FORÇAMENT)"
 
@@ -4325,6 +4334,9 @@ msgstr "Aràbia Saudita"
 
 msgid "Scale to best fit"
 msgstr "Escalar per encaixar millor"
+
+msgid "Scale2x"
+msgstr "Scale2x"
 
 msgid "ScaleForce"
 msgstr "ScaleForce"

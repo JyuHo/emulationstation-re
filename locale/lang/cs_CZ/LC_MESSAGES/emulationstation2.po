@@ -13,32 +13,723 @@ msgstr ""
 "Plural-Forms: nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;\n"
 "X-Generator: Poedit 3.5\n"
 
-msgid "Searching"
-msgstr "Vyhledávání"
+msgid "Extracting"
+msgstr "Rozbalování"
 
-msgid "Publisher"
-msgstr "Vydavatel"
+msgid "all games"
+msgstr "všechny hry"
 
-msgid "Developer"
-msgstr "Tvůrce"
+msgid "last played"
+msgstr "naposledy přehráno"
+
+msgid "favorites"
+msgstr "oblíbené"
+
+msgid "2 players"
+msgstr "2 hráči"
+
+msgid "4 players"
+msgstr "4 hráči"
+
+msgid "never played"
+msgstr "nikdy nepřehrál"
+
+msgid "RetroAchievements"
+msgstr "retroúspechy"
+
+msgid "arcade"
+msgstr "arkáda"
+
+msgid "vertical arcade"
+msgstr "vertikální arkáda"
+
+msgid "lightgun games"
+msgstr "hry se světelnou pistolí"
+
+msgid "wheel games"
+msgstr "kolové hry"
+
+msgid "trackball games"
+msgstr "trackball hry"
+
+msgid "spinner games"
+msgstr "spinner hry"
+
+msgid "collections"
+msgstr "sbírky"
+
+#, c-format
+msgid "Added '%s' to '%s'"
+msgstr "Přidáno '%s' do '%s'"
+
+#, c-format
+msgid "Removed '%s' from '%s'"
+msgstr "Odstraněno '%s' z '%s'"
+
+msgid "This collection is empty."
+msgstr "Tato sbírka je prázdná."
+
+#. TRANSLATION: number of developpers / various developpers
+msgid "None"
+msgstr "Žádné"
+
+msgid "Various"
+msgstr "Různé"
+
+#, c-format
+msgid "This collection contains %i game: %s"
+msgid_plural "This collection contains %i games, including: %s"
+msgstr[0] "Tato kolekce obsahuje %i hru: %s"
+msgstr[1] "Tato kolekce obsahuje %i hry, včetně: %s"
+msgstr[2] "Tato kolekce obsahuje %i her, včetně: %s"
+
+msgid "DOWNLOADING"
+msgstr "STAHOVÁNÍ"
+
+msgid "THEME INSTALLED SUCCESSFULLY"
+msgstr "TÉMA ÚSPĚŠNĚ NAINSTALOVÁNO"
+
+msgid "AN ERROR OCCURRED"
+msgstr "DOŠLO K CHYBĚ"
+
+msgid "THEME UNINSTALLED SUCCESSFULLY"
+msgstr "TÉMA ÚSPĚŠNĚ ODINSTALOVÁNO"
+
+msgid "BEZELS INSTALLED SUCCESSFULLY"
+msgstr "RÁMEČKY BYLY ÚSPĚŠNĚ NAINSTALOVÁNY"
+
+msgid "BEZELS UNINSTALLED SUCCESSFULLY"
+msgstr "RÁMEČKY BYLY ÚSPĚŠNĚ ODINSTALOVÁNY"
+
+msgid "PACKAGE INSTALLED SUCCESSFULLY"
+msgstr "BALÍČEK ÚSPĚŠNĚ NAINSTALOVÁN"
+
+msgid "PACKAGE REMOVED SUCCESSFULLY"
+msgstr "BALÍČEK ODSTRANĚN"
+
+msgid "EMULATOR INSTALLED SUCCESSFULLY"
+msgstr ""
+
+msgid "EMULATOR REMOVED SUCCESSFULLY"
+msgstr ""
+
+msgid "CORE INSTALLED SUCCESSFULLY"
+msgstr ""
+
+msgid "CORE REMOVED SUCCESSFULLY"
+msgstr ""
+
+msgid "SLOT"
+msgstr "SLOT"
+
+msgid "AUTO SAVE"
+msgstr "AUTO. ULOŽENÍ"
+
+msgid "THE EMULATOR EXITED UNEXPECTEDLY"
+msgstr "EMULÁTOR SE NEOČEKÁVANĚ UKONČIL"
+
+msgid "BAD COMMAND LINE ARGUMENTS"
+msgstr "ŠPATNÉ ARGUMENTY PŘÍKAZOVÉHO ŘÁDKU"
+
+msgid "INVALID CONFIGURATION"
+msgstr "NEPLATNÁ KONFIGURACE"
+
+msgid "UNKNOWN EMULATOR"
+msgstr "NEZNÁMÝ EMULÁTOR"
+
+msgid "EMULATOR IS MISSING"
+msgstr "CHYBÍ EMULÁTOR"
+
+msgid "CORE IS MISSING"
+msgstr "CHYBÍ JÁDRO"
+
+msgid "UKNOWN ERROR"
+msgstr "NEZNÁMA CHYBA"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "FAVORITES"
+msgstr "OBLÍBENÉ"
+
+msgid "GENRE"
+msgstr "ŽÁNR"
+
+msgid "TAG"
+msgstr ""
+
+msgid "FAMILY"
+msgstr "RODINA"
+
+msgid "PLAYERS"
+msgstr "HRÁČI"
+
+msgid "PUBLISHER/DEVELOPER"
+msgstr "VYDAVATEL/VÝVOJÁŘ"
+
+msgid "RATING"
+msgstr "HODNOCENÍ"
+
+msgid "YEAR"
+msgstr "ROK"
+
+msgid "LANGUAGE"
+msgstr "JAZYK"
+
+msgid "REGION"
+msgstr "REGION"
+
+msgid "KIDGAME"
+msgstr "DĚTSKÁ HRA"
+
+msgid "ALREADY PLAYED"
+msgstr "JIŽ HRANÉ"
+
+msgid "HAS ACHIEVEMENTS"
+msgstr "MÉ ÚSPĚCHY"
+
+msgid "VERTICAL"
+msgstr "VERTIKÁLNĚ"
+
+msgid "LIGHTGUN"
+msgstr "SVĚTELNÁ ZBRAŇ"
+
+msgid "STEERING WHEEL"
+msgstr "ŘÍDICÍ KOLO"
+
+msgid "TRACKBALL"
+msgstr "TRACKBALL"
+
+msgid "SPINNER"
+msgstr "SPINNER"
+
+msgid "DOWNLOADED"
+msgstr ""
+
+msgid "HAVING MEDIAS"
+msgstr "MAJÍCÍ MÉDIA"
+
+msgid "MISSING MEDIAS"
+msgstr "CHYBĚJÍCÍ MÉDIA"
+
+msgid "SEARCH"
+msgstr "HLEDAT"
+
+msgid "FILENAME, ASCENDING"
+msgstr "NÁZEV SOUBORU, VZESTUPNĚ"
+
+msgid "FILENAME, DESCENDING"
+msgstr "NÁZEV SOUBORU, SESTUPNĚ"
+
+msgid "RATING, ASCENDING"
+msgstr "HODNOCENÍ, VZESTUPNĚ"
+
+msgid "RATING, DESCENDING"
+msgstr "HODNOCENÍ, SESTUPNĚ"
+
+msgid "TIMES PLAYED, ASCENDING"
+msgstr "PŘEHRANÉ ČASY, VZESTUPNĚ"
+
+msgid "TIMES PLAYED, DESCENDING"
+msgstr "PŘEHRANÉ ČASY, SESTUPNĚ"
+
+msgid "LAST PLAYED, ASCENDING"
+msgstr "NAPOSLEDY HRANÉ, VZESTUPNĚ"
+
+msgid "LAST PLAYED, DESCENDING"
+msgstr "NAPOSLEDY HRANÉ, SESTUPNĚ"
+
+msgid "NUMBER PLAYERS, ASCENDING"
+msgstr "POČET HRÁČŮ, VZESTUPNĚ"
+
+msgid "NUMBER PLAYERS, DESCENDING"
+msgstr "POČET HRÁČŮ, SESTUPNĚ"
+
+msgid "RELEASE DATE, ASCENDING"
+msgstr "DATUM VYDÁNÍ, VZESTUPNĚ"
+
+msgid "RELEASE DATE, DESCENDING"
+msgstr "DATUM VYDÁNÍ, SESTUPNĚ"
+
+msgid "GENRE, ASCENDING"
+msgstr "ŽÁNR, VZESTUPNĚ"
+
+msgid "GENRE, DESCENDING"
+msgstr "ŽÁNR, SESTUPNĚ"
+
+msgid "DEVELOPER, ASCENDING"
+msgstr "VÝVOJÁŘ, VZESTUPNĚ"
+
+msgid "DEVELOPER, DESCENDING"
+msgstr "VÝVOJÁŘ, SESTUPNĚ"
+
+msgid "PUBLISHER, ASCENDING"
+msgstr "VYDAVATEL, VZESTUPNĚ"
+
+msgid "PUBLISHER, DESCENDING"
+msgstr "VYDAVATEL, SESTUPNĚ"
+
+msgid "SYSTEM, ASCENDING"
+msgstr "SYSTÉM, VZESTUPNĚ"
+
+msgid "SYSTEM, DESCENDING"
+msgstr "SYSTÉM, SESTUPNÝ"
+
+msgid "FILE CREATION DATE, ASCENDING"
+msgstr "DATUM VYTVOŘENÍ SOUBORU, VZESTUPNĚ"
+
+msgid "FILE CREATION DATE, DESCENDING"
+msgstr "DATUM VYTVOŘENÍ SOUBORU, SESTUPNĚ"
+
+msgid "GAME TIME, ASCENDING"
+msgstr "HERNÍ ČAS, VZESTUPNĚ"
+
+msgid "GAME TIME, DESCENDING"
+msgstr "HERNÍ ČAS, SESTUPNĚ"
+
+msgid "SYSTEM, RELEASE YEAR, ASCENDING"
+msgstr "SYSTÉM, ROK VYDÁNÍ, VZESTUPNĚ"
+
+msgid "SYSTEM, RELEASE YEAR, DESCENDING"
+msgstr "SYSTÉM, ROK VYDÁNÍ, SESTUPNĚ"
+
+msgid "RELEASE YEAR, SYSTEM, ASCENDING"
+msgstr "ROK VYDÁNÍ, SYSTÉM, VZESTUPNĚ"
+
+msgid "RELEASE YEAR, SYSTEM, DESCENDING"
+msgstr "ROK VYDÁNÍ, SYSTÉM, SESTUPNĚ"
+
+msgid "A,AN,THE"
+msgstr "A,AN,THE"
+
+msgid "FINISHED"
+msgstr "DOKONČENO"
+
+msgid "SLOW"
+msgstr ""
+
+msgid "NOT WORKING"
+msgstr ""
+
+msgid "BUGGY"
+msgstr ""
+
+msgid "LIKED"
+msgstr ""
+
+msgid "DISLIKED"
+msgstr ""
+
+msgid "Name"
+msgstr "Název"
+
+msgid "this game's name"
+msgstr "jméno této hry"
+
+msgid "Description"
+msgstr "Popis"
+
+msgid "this game's description"
+msgstr "popis této hry"
 
 msgid "Genre"
 msgstr "Žánr"
 
-msgid "Players"
-msgstr "Hráči"
+msgid "enter game genre"
+msgstr "zadejte žánr hry"
 
-msgid "Released"
-msgstr "Datum vydáni"
+msgid "Tags"
+msgstr ""
+
+msgid "tags"
+msgstr ""
+
+msgid "Sort name"
+msgstr ""
+
+msgid "enter game sort name"
+msgstr ""
+
+msgid "Emulator"
+msgstr "Emulátor"
+
+msgid "emulator"
+msgstr "emulátor"
+
+msgid "Core"
+msgstr "Jádro"
+
+msgid "core"
+msgstr "jádro"
+
+msgid "Image"
+msgstr "Obrázek"
+
+msgid "enter path to image"
+msgstr "zadejte cestu k obrázku"
+
+msgid "Video"
+msgstr "Video"
+
+msgid "enter path to video"
+msgstr "zadejte cestu k videu"
+
+msgid "Logo"
+msgstr "Logo"
+
+msgid "enter path to logo"
+msgstr "zadejte cestu k logu"
+
+msgid "Box"
+msgstr "Obal"
+
+msgid "enter path to box"
+msgstr "zadejte cestu ke schránce"
+
+msgid "Fan art"
+msgstr "Fanouškovská tvorba"
+
+msgid "enter path to fan art"
+msgstr "zadejte cestu k fanouškovské tvorbě"
+
+msgid "Title shot"
+msgstr "Titulní snímek"
+
+msgid "enter path to title shot"
+msgstr "zadejte cestu k titulnímu snímku"
+
+msgid "Manual"
+msgstr "Manuál"
+
+msgid "enter path to manual"
+msgstr "zadejte cestu k příručce"
+
+msgid "Magazine"
+msgstr "Časopis"
+
+msgid "enter path to magazine"
+msgstr "zadejte cestu k časopisu"
+
+msgid "Map"
+msgstr "Mapa"
+
+msgid "enter path to map"
+msgstr "zadejte cestu k mapě"
+
+msgid "Bezel (16:9)"
+msgstr "Rámeček (16:9)"
+
+msgid "enter path to bezel (16:9)"
+msgstr "zadejte cestu k rámečku (16:9)"
+
+msgid "Cartridge"
+msgstr "Kazeta"
+
+msgid "enter path to cartridge"
+msgstr "zadejte cestu ke kazetě"
+
+msgid "Alt BoxArt"
+msgstr "Alternatívní obrázek obalu"
+
+msgid "enter path to alt boxart"
+msgstr "zadejte cestu k alternativnímu obalu"
+
+msgid "Box backside"
+msgstr "Zadní strana obalu"
+
+msgid "enter path to box background"
+msgstr "zadejte cestu k zadní straně obalu"
+
+msgid "Wheel"
+msgstr "Kolo"
+
+msgid "enter path to wheel"
+msgstr "zadejte cestu ke kolu"
+
+msgid "Mix"
+msgstr "Mix"
+
+msgid "enter path to mix"
+msgstr "zadejte cestu k mixu"
 
 msgid "Rating"
 msgstr "Hodnocení"
 
+msgid "enter rating"
+msgstr "zadejte hodnocení"
+
+msgid "Release date"
+msgstr "Datum vydání"
+
+msgid "enter release date"
+msgstr "zadejte datum vydání"
+
+msgid "Developer"
+msgstr "Tvůrce"
+
+msgid "this game's developer"
+msgstr "tvůrce této hry"
+
+msgid "Publisher"
+msgstr "Vydavatel"
+
+msgid "this game's publisher"
+msgstr "vydavatel této hry"
+
+msgid "Game family"
+msgstr "Rodinná hra"
+
+msgid "this game's game family"
+msgstr "herní rodina této hry"
+
+msgid "Genres"
+msgstr "Žánry"
+
+msgid "enter game genres"
+msgstr "zadejte herní žánry"
+
+msgid "Arcade system"
+msgstr "Arkádový systém"
+
+msgid "this game's arcade system"
+msgstr "arkádový systém této hry"
+
+msgid "Players"
+msgstr "Hráči"
+
+msgid "this game's number of players"
+msgstr "počet hráčů této hry"
+
+msgid "Favorite"
+msgstr "Oblíbené"
+
+msgid "enter favorite"
+msgstr "zadejte oblíbené"
+
+msgid "Hidden"
+msgstr "Skryté"
+
+msgid "enter hidden"
+msgstr "zadat skryté"
+
+msgid "Kidgame"
+msgstr "Dětská hra"
+
+msgid "enter kidgame"
+msgstr "zadat dětskou hru"
+
+msgid "Play count"
+msgstr "Počet přehrávek"
+
+msgid "enter number of times played"
+msgstr "zadejte počet přehrání"
+
+msgid "Last played"
+msgstr "Naposledy přehrané"
+
+msgid "enter last played date"
+msgstr "zadejte datum posledního přehrání"
+
+msgid "Crc32"
+msgstr "Crc32"
+
+msgid "Crc32 checksum"
+msgstr "Kontrolní součet Crc32"
+
+msgid "Md5"
+msgstr "Md5"
+
+msgid "Md5 checksum"
+msgstr "Kontrolní součet Md5"
+
+msgid "Game time"
+msgstr "Herní čas"
+
+msgid "how long the game has been played in total (seconds)"
+msgstr "jak dlouho byla hra celkem hrána (sekundy)"
+
+msgid "Languages"
+msgstr "Jazyky"
+
+msgid "this game's languages"
+msgstr "jazyk této hry"
+
+msgid "Region"
+msgstr "Region"
+
+msgid "this game's region"
+msgstr "region této hry"
+
+msgid "Cheevos Hash"
+msgstr "Cheevos Hash"
+
+msgid "Cheevos checksum"
+msgstr "Kontrolní součet Cheevos"
+
+msgid "Cheevos Game ID"
+msgstr "Cheevos Hry ID"
+
+msgid "Screenscraper Game ID"
+msgstr "Vyhledávač snímku ID hry"
+
+msgid "MultiDisk"
+msgstr ""
+
+#, c-format
+msgid "UPDATE %s AVAILABLE"
+msgstr ""
+
+msgid "INVALID CONTENT"
+msgstr "NEPLATNÝ OBSAH"
+
+msgid ""
+"A valid account is required. Please register an account on https://"
+"retroachievements.org"
+msgstr ""
+"Je vyžadován platný účet. Zaregistrujte si prosím účet na https://"
+"retroachievements.org"
+
+msgid "Collections"
+msgstr "Sbírka"
+
+msgid "Unknown"
+msgstr "Neznámý"
+
+msgid "SCANNING BLUETOOTH"
+msgstr "HLEDÁNÍ BLUETOOTH"
+
+msgid "Searching for devices..."
+msgstr "Vyhledávání zařízení…"
+
+msgid "BLUETOOTH SCAN IS ALREADY RUNNING."
+msgstr "SKENOVÁNÍ BLUETOOTH JE JIŽ SPUŠTĚNO."
+
+msgid "FORMATTING DEVICE"
+msgstr "FORMÁTOVÁNÍ ZAŘÍZENÍ"
+
+msgid "Formatting"
+msgstr "Formátování"
+
+msgid "A REBOOT IS REQUIRED TO COMPLETE THE OPERATION"
+msgstr "K DOKONČENÍ OPERACE JE NUTNÝ RESTART"
+
+msgid "A DRIVE IS ALREADY BEING FORMATTED."
+msgstr "JEDNOTKA JE JIŽ NAFORMÁTOVÁNA."
+
+msgid "SEARCHING RETROACHIEVEMENTS"
+msgstr "VYHLEDÁVÁNÍ RETROÚSPĚCHU"
+
+msgid "SEARCHING NETPLAY GAMES"
+msgstr "VYHLEDÁVÁNÍ HER PRO NETPLAY"
+
+msgid "INDEXING COMPLETED"
+msgstr "NDEXOVÁNÍ DOKONČENO"
+
+msgid "UPDATE GAMELISTS TO APPLY CHANGES."
+msgstr "AKTUALIZOVAT SEZNAMY HER A POUŽÍT ZMĚNY."
+
+msgid "GAME HASHING IS RUNNING. DO YOU WANT TO STOP IT?"
+msgstr "HERNÍ HASHING JE SPUŠTĚN.  CHCETE HO ZASTAVIT?"
+
+msgid "YES"
+msgstr "ANO"
+
+msgid "NO"
+msgstr "NE"
+
+msgid "NO GAMES FIT THAT CRITERIA."
+msgstr "ŽÁDNÁ HRA NESPLŇUJE TYTO KRITÉRIA."
+
+msgid "The Bezel Project's systems list is empty"
+msgstr ""
+
+msgid "The Bezel Project has no bezels for this system"
+msgstr ""
+
+msgid "Unknown system"
+msgstr ""
+
+msgid "Downloading the list of bezels"
+msgstr ""
+
+msgid "Too many downloads failed"
+msgstr ""
+
+msgid "None of your games has a bezel"
+msgstr ""
+
+#, c-format
+msgid "%d games with their own bezel"
+msgstr ""
+
+msgid "Cannot download the catalog"
+msgstr ""
+
+msgid "Downloading"
+msgstr "Stahování"
+
+msgid "Not in the catalog for this machine"
+msgstr ""
+
+msgid "Needs Flatpak, which is not installed"
+msgstr ""
+
+msgid "Installing"
+msgstr ""
+
+msgid "Flatpak installation failed"
+msgstr ""
+
+msgid "Download failed"
+msgstr ""
+
+msgid "Checking"
+msgstr ""
+
+msgid "The downloaded file is corrupted"
+msgstr ""
+
+msgid "Cannot extract the archive"
+msgstr ""
+
+msgid "The archive does not contain the emulator"
+msgstr ""
+
+msgid "Cannot install the emulator"
+msgstr ""
+
+msgid "Cannot write"
+msgstr ""
+
+msgid "Not installed by EmulationStation"
+msgstr ""
+
+msgid "Removing"
+msgstr ""
+
+msgid "Flatpak uninstallation failed"
+msgstr ""
+
+msgid "Cannot remove"
+msgstr ""
+
+msgid "The archive does not contain the core"
+msgstr ""
+
+msgid "Cannot install the core"
+msgstr ""
+
+msgid "Cannot remove the core"
+msgstr ""
+
+msgid "Searching"
+msgstr "Vyhledávání"
+
+msgid "Released"
+msgstr "Datum vydáni"
+
 msgid "NO GAMES FOUND - SKIP"
 msgstr "NEBYLY NALEZENY ŽÁDNÉ HRY - PŘESKOČIT"
-
-msgid "AN ERROR OCCURRED"
-msgstr "DOŠLO K CHYBĚ"
 
 msgid "RETRY"
 msgstr "ZNOVU"
@@ -49,508 +740,46 @@ msgstr "PŘESKOČIT"
 msgid "CANCEL"
 msgstr "ZRUŠIT"
 
-msgid "Downloading"
-msgstr "Stahování"
-
 msgid "SEARCH FOR"
 msgstr "HLEDAT"
 
 msgid "ACCEPT RESULT"
 msgstr "PŘIJMOUT VÝSLEDEK"
 
-msgid "Full"
-msgstr "Plný"
+msgid "THE BEZEL PROJECT"
+msgstr "PROJEKT RÁMEČEK"
 
-msgid "Kiosk"
-msgstr "Prodejna"
-
-msgid "Kid"
-msgstr "Dítě"
-
-msgid "Basic"
-msgstr "Základní"
-
-msgid ""
-"WARNING: THE EMULATOR/CORE CURRENTLY SET DOES NOT SUPPORT THIS GAME'S FILE "
-"FORMAT.\n"
-"DO YOU WANT TO LAUNCH IT ANYWAY?"
-msgstr ""
-"VAROVÁNÍ: AKTUÁLNĚ NASTAVENÝ EMULÁTOR/JÁDRO NEPODPORUJE FORMÁT SOUBORU TÉTO "
-"HRY.\n"
-"CHCETE JI PŘESTO SPUSTIT?"
-
-msgid "YES"
-msgstr "ANO"
-
-msgid "NO"
-msgstr "NE"
-
-msgid ""
-"WARNING: THE SYSTEM HAS MISSING BIOS FILE(S) AND THE GAME MAY NOT WORK "
-"CORRECTLY.\n"
-"DO YOU WANT TO LAUNCH IT ANYWAY?"
-msgstr ""
-"VAROVÁNÍ: V SYSTÉMU CHYBÍ SOUBORY BIOSU A HRA NEMŮŽE FUNGOVAT SPRÁVNĚ.\n"
-"CHCETE JI PŘESTO SPUSTIT?"
-
-msgid "Preloading UI"
-msgstr "Přednačítám UI"
-
-msgid "Loading theme"
-msgstr "Načítání motivu"
-
-msgid "Loading gamelists"
-msgstr "Načítání seznamu her"
-
-msgid "Loading..."
-msgstr "Načítání…"
-
-msgid "MENU"
-msgstr "MENU"
-
-msgid "SYSTEM INFO"
-msgstr "INFORMACE O SYSTÉMU"
-
-msgid "ERROR: EVERY SYSTEM IS HIDDEN, RE-DISPLAYING ALL OF THEM NOW"
-msgstr "CHYBA: KAŽDÝ SYSTÉM JE SKRYTÝ, NYNÍ SE VŠECHNY ZNOVU ZOBRAZÍ"
-
-msgid "OK"
-msgstr "OK"
-
-msgid "QUICK SEARCH"
-msgstr "RYCHLÉ HLEDÁNÍ"
-
-msgid "YOU ARE NOT CONNECTED TO A NETWORK"
-msgstr "NEJSTE PŘIPOJENI K SÍTI"
-
-msgid "GO TO LETTER"
-msgstr "PŘEJÍT NA DOPIS"
-
-msgid "COLLECTIONS"
-msgstr "SBÍRKY"
-
-msgid "GO TO MANUFACTURER"
-msgstr "VÝBĚR SYSTÉMU"
-
-msgid "GO TO HARDWARE"
-msgstr "PŘEJÍT NA HARDWARE"
-
-msgid "GO TO DECADE"
-msgstr "PŘEJÍT DO SEKCE DEKADA"
-
-msgid "Unknown"
-msgstr "Neznámý"
-
-msgid "CONFIGURATION"
-msgstr "KONFIGURACE"
-
-#, c-format
-msgid "%i COLLECTION"
-msgid_plural "%i COLLECTIONS"
-msgstr[0] "%i SBÍRKA"
-msgstr[1] "%i SBÍRKY"
-msgstr[2] "%i SBÍREK"
-
-#, c-format
-msgid "%i ITEM"
-msgid_plural "%i ITEMS"
-msgstr[0] "%i POLOŽKA"
-msgstr[1] "%i POLOŽKY"
-msgstr[2] "%i POLOŽEK"
-
-#, c-format
-msgid "%i GAME"
-msgid_plural "%i GAMES"
-msgstr[0] "%i HRA"
-msgstr[1] "%i HRY"
-msgstr[2] "%i HER"
-
-msgid "SELECT"
-msgstr "VÝBĚR"
-
-msgid "NETPLAY"
-msgstr "NETPLAY"
-
-msgid "SEARCH"
-msgstr "HLEDAT"
-
-msgid "RANDOM"
-msgstr "NÁHODNÝ"
-
-msgid "NAVIGATION BAR"
-msgstr "NAVIGAČNÍ LIŠTA"
-
-msgid "FILES"
-msgstr "SOUBORY"
-
-msgid "Last played"
-msgstr "Naposledy přehrané"
-
-msgid "Times played"
-msgstr "Přehrané časy"
-
-msgid "Game time"
-msgstr "Herní čas"
-
-msgid "Favorite"
-msgstr "Oblíbené"
-
-#, c-format
-msgid "This folder contains %i game, including: %s"
-msgid_plural "This folder contains %i games, including: %s"
-msgstr[0] "Tato složka obsahuje %i hra, včetně: %s"
-msgstr[1] "Tato složka obsahuje %i hry, včetně: %s"
-msgstr[2] "Tato složka obsahuje %i her, včetně: %s"
-
-msgid "FILTER GAMES BY TEXT"
-msgstr "FILTROVAT HRY PODLE TEXTU"
-
-msgid "Games similar to"
-msgstr "Podobné hry jako"
-
-msgid "SYSTEM"
-msgstr "SYSTÉM"
-
-msgid "CHOOSE"
-msgstr "POHYB"
+msgid "SELECT BEZELS TO INSTALL/REMOVE"
+msgstr "VYBERTE RÁMEČKY PRO INSTALACI/ODSTRANIT"
 
 msgid "BACK"
 msgstr "ZPĚT"
 
-msgid "SAVESTATES (HOLD)"
-msgstr "ULOŽENÉ"
-
-msgid "GAME OPTIONS (HOLD)"
-msgstr "MOŽNOSTI"
-
-msgid "OPTIONS"
-msgstr "VOLBY"
-
-msgid "GAME OPTIONS"
-msgstr "HERNÍ MOŽNOSTI"
-
-msgid "FAVORITE"
-msgstr "OBLÍBENÉ"
-
-msgid "SAVESTATES"
-msgstr "ULOŽENÉ"
-
-#, c-format
-msgid "Back to %s"
-msgstr "Zpět na %s"
-
-msgid "No Entries Found"
-msgstr "Nebyly nalezeny žádné záznamy"
-
-msgid "PAD TO KEYBOARD CONFIGURATION"
-msgstr "KONFIGURACE KLÁVESNICE NA HERNÍM OVLADAČI"
-
-msgid "SELECT ACTIONS TO CHANGE"
-msgstr "VYBERTE AKCE, KTERÉ CHCETE ZMĚNIT"
-
-msgid "SAVE"
-msgstr "ULOŽIT"
-
-msgid "DELETE"
-msgstr "ODSTRANIT"
-
-msgid "CLOSE"
-msgstr "ZAVŘÍT"
-
-msgid "PLAYER 1"
-msgstr "HRÁČ 1"
-
-msgid "PLAYER 2"
-msgstr "HRÁČ 2"
-
-msgid "PLAYER 3"
-msgstr "HRÁČ 3"
-
-msgid "PLAYER 4"
-msgstr "HRÁČ 4"
-
-msgid "COMBINATIONS"
-msgstr "KOMBINACE"
-
-msgid "MOUSE CURSOR"
-msgstr "KURZOR MYŠI"
-
-msgid "EMULATE MOUSE CURSOR"
-msgstr "EMULACE KURZORU MYŠI"
-
-msgid "LEFT ANALOG STICK"
-msgstr "LEVÁ ANALOGOVÁ PÁČKA"
-
-msgid "RIGHT ANALOG STICK"
-msgstr "PRAVÁ ANALOGOVÁ PÁČKA"
-
-msgid "EDIT DESCRIPTION"
-msgstr "UPRAVIT POPIS"
-
-msgid "ARE YOU SURE YOU WANT TO DELETE THIS ITEM?"
-msgstr "JSTE SI JISTI, ŽE CHCETE TUTO POLOŽKU ODSTRANIT?"
-
-msgid "DELETE MAPPING"
-msgstr "ODSTRANIT MAPOVÁNÍ"
-
-msgid "SAVE CHANGES?"
-msgstr "ULOŽIT ZMĚNY?"
-
-msgid "ARE YOU SURE?"
-msgstr "JSTE SI JISTI?"
-
-msgid "RETROACHIEVEMENTS SETTINGS"
-msgstr "NASTAVENÍ RETROÚSPĚCHU"
-
-msgid "SETTINGS"
-msgstr "NASTAVENÍ"
-
-msgid "RETROACHIEVEMENTS"
-msgstr "RETROÚSPĚCHY"
-
-msgid "USERNAME"
-msgstr "UŽIVATELSKÉ JMÉNO"
-
-msgid "PASSWORD"
-msgstr "HESLO"
-
-msgid "HARDCORE MODE"
-msgstr "REŽIM HARDCORE"
-
-msgid "Disable loading states, rewind and cheats for more points."
-msgstr "Zakázat načítání, přetáčení a cheaty pro více bodů."
-
-msgid "LEADERBOARDS"
-msgstr "VÝSLEDKOVÁ TABULE"
-
-msgid "Compete in high-score and best time leaderboards (requires hardcore)."
-msgstr ""
-"Soutěžte v žebříčcích s vysokým skóre a nejlepším časem (vyžaduje hardcore)."
-
-msgid "VERBOSE MODE"
-msgstr "ÚPLNÝ INFORMAČNÍ REŽIM"
-
-msgid "Show achievement progression on game launch and other notifications."
-msgstr "Zobrazte pokrok dosažený při spuštění hry a dalších oznámeních."
-
-msgid "RICH PRESENCE"
-msgstr "BOHATÁ PREZENTACE"
-
-msgid "ENCORE MODE"
-msgstr "REŽIM ENCORE"
-
-msgid "Unlocked achievements can be earned again."
-msgstr "Odemčené úspěchy lze znovu získat."
-
-msgid "AUTOMATIC SCREENSHOT"
-msgstr "AUTOMATICKÉ SNÍMKY OBRAZOVKY"
-
-msgid "Automatically take a screenshot when an achievement is earned."
-msgstr "Automatické pořízení snímku obrazovky po získání úspěchu."
-
-msgid "CHALLENGE INDICATORS"
-msgstr "UKAZATELE VÝZVY"
-
-msgid ""
-"Shows icons in the bottom right corner when eligible achievements can be "
-"earned."
-msgstr "V pravém dolním rohu se zobrazí ikony, když se získa retroúspěch."
-
-msgid "UNOFFICIAL ACHIEVEMENTS"
-msgstr ""
-
-msgid "Enable unlocking of unofficial achievements."
-msgstr ""
-
-msgid "RETROACHIEVEMENTS UNLOCK SOUND"
-msgstr "ODEMKNOUT ZVUK RETROÚSPĚCHU"
-
-msgid "none"
-msgstr "žádný"
-
-msgid "UNLOCK SOUND"
-msgstr "ODEMKNOUT ZVUK"
-
-msgid "SHOW RETROACHIEVEMENTS ENTRY IN MAIN MENU"
-msgstr "ZOBRAZIT POLOŽKU RETROÚSPĚCHY V HLAVNÍ NABÍDCE"
-
-msgid "View your RetroAchievements stats right from the main menu!"
-msgstr "Prohlédněte si své statistiky RetroÚspechu přímo z hlavního menu!"
-
-msgid "GAME INDEXES"
-msgstr "INDEXY HRY"
-
-msgid "INDEX NEW GAMES AT STARTUP"
-msgstr "INDEXOVAT NOVÉ HRY PŘI SPUŠTĚNÍ"
-
-msgid "INDEX GAMES"
-msgstr "INDEXOVANÉ HRY"
-
-msgid "UNABLE TO ACTIVATE RETROACHIEVEMENTS:"
-msgstr "NELZE AKTIVOVAT RETROÚSPĚCHY:"
-
-msgid "KEYBOARDTOPADS"
-msgstr ""
-
-msgid "HOTKEYS"
-msgstr ""
-
-msgid "KEYS DEFINED BUT JOYSTICK NOT NAMED"
-msgstr ""
-
-msgid "JOYSTICK NAMED BUT NO KEYS DEFINED"
-msgstr ""
-
-msgid "UNPLUG AND REPLUG THE DEVICE TO APPLY"
-msgstr ""
-
-msgid "go back"
-msgstr "vrátit se zpět"
-
-msgid "JOYSTICK NAME"
-msgstr ""
-
-msgid "PRESS A KEY OR WAIT 4 SECONDS TO CLEAR"
-msgstr ""
-
-msgid "OVERLAYS"
-msgstr ""
-
-msgid "BRIGHTNESS CYCLE"
-msgstr ""
-
-msgid "CONTROL CENTER"
-msgstr ""
-
-msgid "EXIT"
-msgstr ""
-
-msgid "PAUSE"
-msgstr ""
-
-msgid "COIN"
-msgstr ""
-
-msgid "FAST FORWARD"
-msgstr ""
-
-msgid "NEXT DISK"
-msgstr ""
-
-msgid "NEXT SLOT"
-msgstr ""
-
-msgid "PREVIOUS SLOT"
-msgstr ""
-
-msgid "RESET"
-msgstr "RESETOVAT"
-
-msgid "SAVE STATE"
-msgstr ""
-
-msgid "RESTORE STATE"
-msgstr ""
-
-msgid "REWIND"
-msgstr "PŘETOČENÍ"
-
-msgid "SCREEN LAYOUT"
-msgstr ""
-
-msgid "SCREENSHOT"
-msgstr "SNÍMEK OBRAZOVKY"
-
-msgid "SWAP SCREEN"
-msgstr ""
-
-msgid "TRANSLATION"
-msgstr ""
-
-msgid "VOLUME DOWN"
-msgstr ""
-
-msgid "VOLUME UP"
-msgstr ""
-
-msgid "VOLUME MUTE"
-msgstr ""
-
-msgid "START RECORDING"
-msgstr ""
-
-msgid "STOP RECORDING"
-msgstr ""
-
-msgid "KEYBOARD TOGGLE"
-msgstr ""
-
-msgid "KEY ASSIGNED TWICE"
-msgstr ""
-
-msgid "ZOOM OUT"
-msgstr "ZOOM-"
-
-msgid "ZOOM IN"
-msgstr "ZOOM+"
-
-msgid "MOVE"
-msgstr "PŘESUŇ"
-
-msgid "ZOOM"
-msgstr "ZVĚTŠENÍ"
-
 msgid "PLEASE WAIT"
 msgstr "PROSÍM, ČEKEJTE"
 
-#, c-format
-msgid "%d of %d softcore points"
-msgstr "%d z %d softcore bodů"
+msgid "THE BEZEL PROJECT HAS NO BEZELS FOR YOUR SYSTEMS"
+msgstr ""
+
+msgid "UPDATE"
+msgstr "AKTUALIZOVAT"
 
 #, c-format
-msgid "%d of %d hardcore points"
-msgstr "%d z %d hardcore bodů"
-
-#, c-format
-msgid "%d%% (%d of %d)"
-msgstr "%d%% (%d of %d)"
-
-msgid "Softcore points"
-msgstr "Softcore body"
-
-msgid "Points (hardcore)"
-msgstr "Body (hardcore)"
-
-msgid "Rank"
-msgstr "Hodnost"
-
-msgid "VIEW DETAILS"
-msgstr "ZOBRAZIT PODROBNOSTI"
-
-msgid "LAUNCH"
-msgstr "SPUSTIT"
-
-msgid "BLUETOOTH DEVICE LIST"
-msgstr "SEZNAM BLUETOOTH ZAŘÍZENÍ"
-
-msgid "REMOVE ALL"
-msgstr "VŠE ODSTRANIT"
-
-msgid "NO BLUETOOTH DEVICES FOUND"
-msgstr "NEBYLO NALEZENO ŽÁDNÉ ZAŘÍZENÍ BLUETOOTH"
-
-msgid " (Connected)"
-msgstr " (Připojeno)"
+msgid "'%s' ADDED TO DOWNLOAD QUEUE"
+msgstr "'%s' PŘIDÁNO DO FRONTY KE STAŽENÍ"
 
 msgid "REMOVE"
 msgstr "ODSTRANIT"
 
-msgid "BLUETOOTH DEVICES HAVE BEEN DELETED."
-msgstr "ZAŘÍZENÍ BLUETOOTH BYLA ODSTRANĚNA."
+msgid "INSTALL"
+msgstr "INSTALOVAT"
+
+msgid "CLOSE"
+msgstr "ZAVŘÍT"
 
 #, c-format
-msgid "ARE YOU SURE YOU WANT TO REMOVE '%s' ?"
-msgstr "JSTE SI JISTI, ŽE CHCETE ODSTRANIT '%s' ?"
+msgid "CURRENTLY IN DOWNLOAD QUEUE"
+msgstr "AKTUÁLNĚ VE FRONTĚ KE STAŽENÍ"
 
 msgid "NO MISSING BIOS FILES"
 msgstr "NECHYBÍ ŽÁDNÉ SOUBORY BIOSU"
@@ -573,388 +802,54 @@ msgstr "obnovit"
 msgid "NO MISSING BIOS"
 msgstr "NECHYBÍ ŽÁDNÝ BIOS"
 
-msgid "GAMES TO INDEX"
-msgstr "HRY DO INDEXU"
+msgid "DEVICE OPTIONS"
+msgstr "MOŽNOSTI ZAŘÍZENÍ"
 
-msgid "ALL"
-msgstr "VŠECHNY"
+msgid "DISCONNECT"
+msgstr "ODPOJIT"
 
-msgid "ONLY MISSING"
-msgstr "POUZE CHYBĚJÍCÍ"
+msgid "CONNECT"
+msgstr "PŘIPOJIT"
 
-msgid "SYSTEMS INCLUDED"
-msgstr "OBSAŽENÉ SYSTÉMY"
-
-msgid "START"
-msgstr "START"
-
-msgid "REALLY UPDATE?"
-msgstr "OPRAVDU AKTUALIZOVAT?"
+msgid "FORGET"
+msgstr "ZAPOMENOUT"
 
 #, c-format
-msgid ""
-"YOU ARE CURRENTLY USING VERSION %s\n"
-"DO YOU WANT TO UPDATE TO VERSION %s?"
-msgstr ""
-"V SOUČASNÉ DOBĚ POUŽÍVÁTE VERZI %s\n"
-"CHCETE AKTUALIZOVAT VERZI %s?"
+msgid "ARE YOU SURE YOU WANT TO FORGET '%s' ?"
+msgstr "JSTE SI JISTI, ŽE CHCETE ZAPOMENOUT '%s' ?"
 
 #, c-format
-msgid ""
-"UNOFFICIAL SYSTEM MODIFICATIONS DETECTED.\n"
-"UPGRADING COULD BREAK YOUR SYSTEM.\n"
-"DO YOU WANT TO UPDATE TO VERSION %s?"
-msgstr ""
-"ZJIŠTĚNY NEOFICIÁLNÍ ÚPRAVY SYSTÉMU.\n"
-"AKTUALIZACE BY MOHLA POŠKODIT VÁŠ SYSTÉM.\n"
-"CHCETE AKTUALIZOVAT NA VERZI %s?"
-
-msgid "NETWORK CONNECTION NEEDED"
-msgstr "JE NUTNÉ PŘIPOJENÍ K SÍTI"
-
-msgid "NO UPDATE AVAILABLE"
-msgstr "NENÍ K DISPOZICI ŽÁDNÁ AKTUALIZACE"
+msgid "ARE YOU SURE YOU WANT TO CONNECT TO '%s' ?"
+msgstr "JSTE SI JISTI, ŽE SE CHCETE PŘIPOJIT K '%s' ?"
 
 #, c-format
-msgid "UPDATING %s"
-msgstr "PROBÍHÁ AKTUALIZACE %s"
+msgid "ARE YOU SURE YOU WANT TO DISCONNECT '%s' ?"
+msgstr "JSTE SI JISTI, ŽE SE CHCETE ODPOJIT OD '%s' ?"
 
-msgid "UPDATE IS READY"
-msgstr "AKTUALIZACE HOTOVÁ"
+msgid "BLUETOOTH DEVICE LIST"
+msgstr "SEZNAM BLUETOOTH ZAŘÍZENÍ"
 
-msgid "REBOOT TO APPLY"
-msgstr "NUTNÝ RESTART"
+msgid "REMOVE ALL"
+msgstr "VŠE ODSTRANIT"
 
-msgid "CONNECT TO NETPLAY"
-msgstr "PŘIPOJIT SE K SÍTI"
+msgid "NO BLUETOOTH DEVICES FOUND"
+msgstr "NEBYLO NALEZENO ŽÁDNÉ ZAŘÍZENÍ BLUETOOTH"
 
-msgid "Select a game lobby to join"
-msgstr "Vyberte herní lobby, do které se chcete připojit"
+msgid " (Connected)"
+msgstr " (Připojeno)"
 
-msgid "FAILED"
-msgstr "NEÚSPĚŠNÉ"
-
-msgid "UNKNOWN ROM VERSION"
-msgstr "NEZNÁMÁ VERZE ROM"
-
-msgid "DIFFERENT ROM"
-msgstr "ROZDÍLNÉ ROM"
-
-msgid "SAME ROM"
-msgstr "STEJNÁ ROM"
-
-msgid "UNAVAILABLE CORE"
-msgstr "NEDOSTUPNÉ JÁDRO"
-
-msgid "LAN GAMES"
-msgstr "HRY LOKÁLNÍ SÍTĚ"
-
-msgid "AVAILABLE GAMES"
-msgstr "DOSTUPNÉ HRY"
-
-msgid "ONLINE GAMES"
-msgstr "ONLINE HRY"
-
-msgid "UNAVAILABLE GAMES"
-msgstr "NEDOSTUPNÉ HRY"
-
-msgid "NO GAMES FOUND"
-msgstr "NENALEZENY ŽÁDNÉ HRY"
-
-msgid "JOIN GAME"
-msgstr "PŘIPOJIT HRU"
-
-msgid "WATCH GAME"
-msgstr "SLEDOVAT HRU"
-
-msgid "CONTENT DOWNLOADER"
-msgstr "STAHOVÁNÍ OBSAHU"
-
-msgid "SELECT CONTENT TO INSTALL/REMOVE"
-msgstr "VYBERTE OBSAH, KTERÝ CHCETE NAINSTALOVAT/ODSTRANIT"
-
-msgid "UPDATE INSTALLED CONTENT"
-msgstr "AKTUALIZACE INSTALOVANÉHO OBSAHU"
-
-msgid "No items"
-msgstr "Žádné položky"
-
-msgid "MISC"
-msgstr "RŮZNÉ"
-
-msgid "UPDATE"
-msgstr "AKTUALIZOVAT"
+msgid "BLUETOOTH DEVICES HAVE BEEN DELETED."
+msgstr "ZAŘÍZENÍ BLUETOOTH BYLA ODSTRANĚNA."
 
 #, c-format
-msgid "'%s' ADDED TO DOWNLOAD QUEUE"
-msgstr "'%s' PŘIDÁNO DO FRONTY KE STAŽENÍ"
-
-msgid "UNINSTALLATION ADDED TO QUEUE"
-msgstr "ODINSTALACE PŘIDÁNA DO FRONTY"
-
-msgid "INSTALL"
-msgstr "INSTALOVAT"
-
-#, c-format
-msgid "CURRENTLY IN DOWNLOAD QUEUE"
-msgstr "AKTUÁLNĚ VE FRONTĚ KE STAŽENÍ"
+msgid "ARE YOU SURE YOU WANT TO REMOVE '%s' ?"
+msgstr "JSTE SI JISTI, ŽE CHCETE ODSTRANIT '%s' ?"
 
 msgid "PAIR A BLUETOOTH DEVICE"
 msgstr "PŘIPOJENÍ OVLADAČE PŘES BLUETOOTH"
 
-msgid "SCANNING BLUETOOTH"
-msgstr "HLEDÁNÍ BLUETOOTH"
-
 msgid "PAIR"
 msgstr "PÁROVÁNÍ"
-
-msgid "FINISHED"
-msgstr "DOKONČENO"
-
-msgid "FILTER GAMELIST BY"
-msgstr "FILTROVAT SEZNAM HER PODLE"
-
-msgid "EDIT DYNAMIC COLLECTION FILTERS"
-msgstr "UPRAVIT DYNAMICKÉ FILTRY SBÍREK"
-
-msgid "RESET ALL FILTERS"
-msgstr "RESETOVAT VŠECHNY FILTRY"
-
-msgid "FIND GAMES"
-msgstr "HLEDAT HRY"
-
-msgid "SYSTEMS"
-msgstr "SYSTÉMY"
-
-msgid "INSTALL ON A NEW DISK"
-msgstr "INSTALACE NA NOVÝ DISK"
-
-msgid "TARGET DEVICE"
-msgstr "CÍLOVÉ ZAŘÍZENÍ"
-
-msgid "TARGET ARCHITECTURE"
-msgstr "CÍLOVÁ ARCHITEKTURA"
-
-msgid "NETWORK REQUIRED"
-msgstr "POŽADOVANÁ SÍŤ"
-
-msgid "INVALID PARAMETERS"
-msgstr "NEPLATNÉ PARAMETRY"
-
-msgid "VIEW OPTIONS"
-msgstr "ZOBRAZIT MOŽNOSTI"
-
-msgid "NAVIGATION"
-msgstr "NAVIGACE"
-
-msgid "OTHER FILTERS"
-msgstr "OSTATNÍ FILTRY"
-
-msgid "SELECT RANDOM GAME"
-msgstr "VYBRAT NÁHODNOU HRU"
-
-msgid "JUMP TO GAME BEGINNING WITH THE LETTER"
-msgstr "PŘEJÍT NA HRU ZAČÍNAJÍCÍ PÍSMENEM"
-
-msgid "SORT GAMES BY"
-msgstr "Třídit hry podle"
-
-msgid "DYNAMIC COLLECTION"
-msgstr "DYNAMICKÁ SBÍRKA"
-
-msgid "CUSTOM COLLECTION"
-msgstr "SBÍRKA NA MÍRU"
-
-msgid "DELETE COLLECTION"
-msgstr "SMAZAT SBÍRKU"
-
-msgid "COLLECTION"
-msgstr "SBÍRKY"
-
-msgid "CREATE NEW DYNAMIC COLLECTION"
-msgstr "VYTVOŘIT NOVOU DYNAMICKOU SBÍRKU"
-
-msgid "GAMELIST VIEW STYLE"
-msgstr "STYL ZOBRAZENÍ HERNÍHO SEZNAMU"
-
-msgid "automatic"
-msgstr "automaticky"
-
-msgid "VIEW CUSTOMIZATION"
-msgstr "PŘIZPŮSOBENÍ ZOBRAZENÍ"
-
-msgid "VIEW PAD TO KEYBOARD INFORMATION"
-msgstr "ZOBRAZENÍ KONFIGURACE KLÁVESNICE NA HERNÍM OVLADAČI"
-
-msgid "ADVANCED SYSTEM OPTIONS"
-msgstr "POKROČILÉ SYSTÉMOVÉ MOŽNOSTI"
-
-msgid "RESET FILTERS"
-msgstr "RESET FILTRŮ"
-
-msgid "THIS FUNCTION IS DISABLED WHILE THE SCRAPER IS RUNNING"
-msgstr "TATO FUNKCE JE VYPNUTA, KDYŽ JE SPUŠTĚN VYHLEDÁVAČ"
-
-msgid "New Collection Name"
-msgstr "Název nové sbírky"
-
-msgid "THEMES DOWNLOADER"
-msgstr "STAHOVAČ TÉMAT"
-
-msgid "SELECT THEMES TO INSTALL/REMOVE"
-msgstr "VYBRAT MOTIVY K INSTALACI/ODSTRANIT"
-
-msgid "Installed"
-msgstr "Nainstalováno"
-
-msgid "Available"
-msgstr "Dostupné"
-
-msgid "THEME UNINSTALLED SUCCESSFULLY"
-msgstr "TÉMA ÚSPĚŠNĚ ODINSTALOVÁNO"
-
-msgid "CURRENT THEME"
-msgstr "AKTUÁLNÍ MOTIV"
-
-msgid "Points"
-msgstr "Body"
-
-msgid "Unlocked on"
-msgstr "Odblokovano"
-
-msgid "THIS GAME HAS NO ACHIEVEMENTS YET"
-msgstr "TATO HRA ZATÍM NEMÁ ŽÁDNÉ ÚSPĚCHY"
-
-msgid "Achievements (softcore)"
-msgstr "Úspěchy (softcore)"
-
-msgid "Achievements (hardcore)"
-msgstr "Úspěchy (hardcore)"
-
-#, c-format
-msgid "%d%% complete"
-msgstr "HOTOVO %d%%"
-
-msgid "GAME MEDIA"
-msgstr "MÉDIA HRY"
-
-msgid "VIEW GAME MANUAL"
-msgstr "ZOBRAZIT HERNÍ MANUÁL"
-
-msgid "VIEW GAME MAGAZINE"
-msgstr "ZOBRAZIT HERNÍ MAGAZÍN"
-
-msgid "VIEW GAME MAP"
-msgstr "ZOBRAZIT HERNÍ MAPU"
-
-msgid "VIEW FULLSCREEN VIDEO"
-msgstr "ZOBRAZIT VIDEO NA CELOU OBRAZOVKU"
-
-msgid "VIEW GAME MEDIA"
-msgstr "ZOBRAZIT HERNÍ MÉDIA"
-
-msgid "CURRENT CORE IS NOT COMPATIBLE"
-msgstr "AKTUALNÍ JÁDRO NENÍ KOMPATIBILNÍ"
-
-msgid "COMPATIBLE CORE(S)"
-msgstr "KOMPATIBILNÍ JÁDRO(A)"
-
-msgid "VIEW THIS GAME'S ACHIEVEMENTS"
-msgstr "ZOBRAZIT HERNÍ ÚSPĚCHY TÉTO HRY"
-
-msgid "GAME"
-msgstr "HRA"
-
-msgid "OPEN"
-msgstr "OTEVŘÍT"
-
-msgid "START A NETPLAY GAME"
-msgstr "SPUSTIT HRU PO SÍTI"
-
-msgid "START GAME"
-msgstr "START HRY"
-
-msgid "HOST A NETPLAY GAME"
-msgstr "HOSTIT NETPLAY HRU"
-
-msgid "PUBLICLY ANNOUNCE GAME"
-msgstr "VEŘEJNĚ OZNÁMIT HRU"
-
-msgid "PLAYER PASSWORD"
-msgstr "HESLO HRÁČE"
-
-msgid "VIEWER PASSWORD"
-msgstr "HESLO PROHLÍŽEČE"
-
-msgid "FIND SIMILAR GAMES..."
-msgstr "NAJÍT PODOBNÉ HRY…"
-
-msgid "DELETE ITEM"
-msgstr "ODSTRANIT POLOŽKU"
-
-msgid "DELETE GAME"
-msgstr "ODSTRANIT HRU"
-
-msgid ""
-"THIS WILL DELETE THE ACTUAL GAME FILE(S)!\n"
-"ARE YOU SURE?"
-msgstr ""
-"OPRAVDU ODSTRANIT SOUBOR(Y) HRY!\n"
-"JSTE SI JISTI?"
-
-msgid "NFC"
-msgstr ""
-
-msgid "WRITE AN NFC TAG FOR THIS GAME"
-msgstr ""
-
-#, c-format
-msgid ""
-"IN ORDER TO WRITE THE LAUNCH COMMAND FOR\n"
-"'%s'\n"
-"PRESS THE WRITE BUTTON AND THEN PLACE AN NFC TAG ON THE WRITER"
-msgstr ""
-
-msgid "WRITE"
-msgstr ""
-
-msgid "PLACE A TAG ON THE WRITER..."
-msgstr ""
-
-msgid "THE TAG WAS WRITTEN SUCCESSFULLY"
-msgstr ""
-
-#, c-format
-msgid "REMOVE FROM %s"
-msgstr "ODSTRANIT Z %s"
-
-#, c-format
-msgid "ADD TO %s"
-msgstr "PŘIDAT DO %s"
-
-msgid "FAVORITES"
-msgstr "OBLÍBENÉ"
-
-msgid "ADD TO CUSTOM COLLECTION..."
-msgstr "PŘIDAT DO VLASTNÍ SBÍRKY…"
-
-msgid "SCRAPE"
-msgstr "VYHLEDÁVAČ"
-
-msgid "EDIT PADTOKEY PROFILE"
-msgstr "EDITOVAT PROFIL KLÁVES. NA HER.OVLADAČI"
-
-msgid "CREATE PADTOKEY PROFILE"
-msgstr "VYTVOŘIT PROFIL KLAVES. NA HER.OVLADAČI"
-
-msgid "ADVANCED GAME OPTIONS"
-msgstr "POKROČILÉ HERNÍ NASTAVENÍ"
-
-msgid "EDIT FOLDER METADATA"
-msgstr "EUPRAVIT METADATA SLOŽKY"
-
-msgid "EDIT THIS GAME'S METADATA"
-msgstr "UPRAVIT METADATA TÉTO HRY"
 
 msgid "GAME COLLECTION SETTINGS"
 msgstr "NASTAVENÍ SBÍRKY HER"
@@ -971,6 +866,9 @@ msgstr "SESKUPENÉ SYSTÉMY"
 msgid "CREATE CUSTOM COLLECTION"
 msgstr "VYTVOŘIT VLASTNÍ SBÍRKU"
 
+msgid "New Collection Name"
+msgstr "Název nové sbírky"
+
 msgid "ENTER NAME"
 msgstr "VLOŽIT JMÉNO"
 
@@ -979,6 +877,12 @@ msgstr "VYTVOŘIT Z TÉMATU"
 
 msgid "CREATE NEW EDITABLE COLLECTION"
 msgstr "VYTVOŘIT NOVOU UPRAVITELNOU SBÍRKU"
+
+msgid "CREATE NEW DYNAMIC COLLECTION"
+msgstr "VYTVOŘIT NOVOU DYNAMICKOU SBÍRKU"
+
+msgid "OPTIONS"
+msgstr "VOLBY"
 
 msgid "SORT COLLECTIONS AND SYSTEMS"
 msgstr "TŘÍDĚNÍ SBÍREK A SYSTÉMŮ"
@@ -1034,8 +938,8 @@ msgstr "ZOBRAZIT PRÁZDNÉ SYSTÉMY"
 msgid "DON'T SHOW GROUPS WITH ONLY ONE SYSTEM"
 msgstr "NEZOBRAZOVAT SUPINY S POUZE JEDNÍM SYSTÉMEM"
 
-msgid "UPDATE GAMELISTS"
-msgstr "AKTUALIZOVAT SEZNAMY HER"
+msgid "Loading..."
+msgstr "Načítání…"
 
 msgid "SELECT COLLECTIONS"
 msgstr "VYBRAT SBÍRKY"
@@ -1061,14 +965,104 @@ msgstr "DYNAMICKÉ SBÍRKY"
 msgid "CUSTOM GAME COLLECTIONS"
 msgstr "VLASTNÍ KOLEKCE HER"
 
-msgid "ADD COMBINATION KEY"
-msgstr "PŘIDAT KOMBINAČNÍ KLÍČ"
+msgid "CONTROL CENTER"
+msgstr ""
 
-msgid "BACKUP USER DATA"
-msgstr "ZÁLOHOVAT UŽIVATELSKÁ DATA"
+msgid "QUIT GAME"
+msgstr ""
 
-msgid "NO DEVICE FOUND"
-msgstr "NEBYLO NALEZENO ŽÁDNÉ ZAŘÍZENÍ"
+msgid "MENU / PAUSE"
+msgstr ""
+
+msgid "RESET GAME"
+msgstr ""
+
+msgid "LOAD STATE"
+msgstr ""
+
+msgid "SAVE STATE"
+msgstr ""
+
+msgid "STATE SLOT"
+msgstr ""
+
+msgid "REWIND"
+msgstr "PŘETOČENÍ"
+
+msgid "FAST FORWARD"
+msgstr ""
+
+msgid "SCREENSHOT"
+msgstr "SNÍMEK OBRAZOVKY"
+
+msgid "SHADERS"
+msgstr "SHADERY"
+
+msgid "VOLUME"
+msgstr "HLASITOST"
+
+msgid "SAVE STATES"
+msgstr ""
+
+msgid "SHORTCUTS"
+msgstr ""
+
+msgid "RAM"
+msgstr ""
+
+msgid "VRAM"
+msgstr ""
+
+msgid "RESUME"
+msgstr ""
+
+msgid "NO SAVE STATES"
+msgstr ""
+
+msgid ""
+"UP/DOWN  NAVIGATE\n"
+"LEFT/RIGHT  VOLUME\n"
+"A  SELECT   B  RESUME"
+msgstr ""
+
+msgid ""
+"UP/DOWN  NAVIGATE\n"
+"A  SELECT   B  RESUME"
+msgstr ""
+
+msgid ""
+"UP/DOWN  SCROLL\n"
+"B  BACK"
+msgstr ""
+
+msgid ""
+"PRESS HOTKEY + Y TO SAVE\n"
+"B  CANCEL"
+msgstr ""
+
+msgid "DELETE SAVE STATE?"
+msgstr ""
+
+msgid "A  DELETE   B  CANCEL"
+msgstr ""
+
+msgid ""
+"UP/DOWN  SELECT\n"
+"A  LOAD/CREATE\n"
+"Y  DELETE   B  BACK"
+msgstr ""
+
+msgid "CREATE NEW STATE"
+msgstr ""
+
+msgid "SELECT"
+msgstr "VÝBĚR"
+
+msgid "DELETE"
+msgstr "ODSTRANIT"
+
+msgid "NAVIGATE"
+msgstr ""
 
 msgid "CONTROLLER SETTINGS"
 msgstr "NASTAVENÍ OVLADAČE"
@@ -1089,6 +1083,9 @@ msgstr "OVLADAČ #%i"
 #, c-format
 msgid "P%i'S CONTROLLER"
 msgstr "P%i'S HER.OVLADAČ"
+
+msgid "SETTINGS"
+msgstr "NASTAVENÍ"
 
 msgid "CONTROLLER MAPPING"
 msgstr "MAPOVÁNÍ HER. OVLADAČE"
@@ -1117,17 +1114,8 @@ msgstr "NASTAVENÍ MYŠI/PISTOLE STEAMDECK"
 msgid "BLUETOOTH"
 msgstr "BLUETOOTH"
 
-msgid "ENABLE BLUETOOTH"
-msgstr "ZAPNOUT BLUETOOTH"
-
 msgid "PAIR BLUETOOTH PADS AUTOMATICALLY"
 msgstr "AUTOMATICKÉ PÁROVÁNÍ BLUETOOTH OVLADAČE"
-
-msgid "PAIR A BLUETOOTH DEVICE MANUALLY"
-msgstr "RUČNÍ SPÁROVÁNÍ ZAŘÍZENÍ BLUETOOTH"
-
-msgid "BLUETOOTH SCAN IS ALREADY RUNNING."
-msgstr "SKENOVÁNÍ BLUETOOTH JE JIŽ SPUŠTĚNO."
 
 msgid "DISPLAY OPTIONS"
 msgstr "MOŽNOSTI DISPLEJE"
@@ -1147,56 +1135,11 @@ msgstr ""
 msgid "DRAW GUN CROSSHAIR"
 msgstr "VYKRESLIT ZAMĚŘOVAČ ZBRANĚ"
 
-msgid "BEHAVIOR"
-msgstr "BEHAVIOR"
-
-msgid "JOYSTICKS HOTKEYS"
-msgstr ""
-
-msgid "RESTRICT JOYSTICKS HOTKEYS TO EXIT"
-msgstr ""
-
-msgid "GLOBAL HOTKEYS"
-msgstr ""
-
-msgid "LED HARDWARE"
-msgstr "LED HARDWARE"
-
-msgid "ENABLE LED"
-msgstr ""
-
-msgid "LED MODE"
-msgstr ""
-
-msgid "STATIC"
-msgstr ""
-
-msgid "RAINBOW"
-msgstr ""
-
-msgid "CHROMA"
-msgstr ""
-
-msgid "PULSE"
-msgstr ""
-
-msgid "RED"
-msgstr "ČERVENÁ"
-
-msgid "GREEN"
-msgstr "ZELENÁ"
-
-msgid "BLUE"
-msgstr "MODRÁ"
-
-msgid "LED BRIGHTNESS"
-msgstr "JAS LED"
-
 msgid "default"
 msgstr "výchozí"
 
-msgid "NOT CONNECTED"
-msgstr "NEPŘIPOJEN"
+msgid "JOYSTICKS HOTKEYS"
+msgstr ""
 
 msgid "SOUTH"
 msgstr ""
@@ -1209,6 +1152,9 @@ msgstr ""
 
 msgid "WEST"
 msgstr ""
+
+msgid "START"
+msgstr "START"
 
 msgid "D-PAD UP"
 msgstr ""
@@ -1240,11 +1186,80 @@ msgstr ""
 msgid "RIGHT STICK PRESS"
 msgstr ""
 
+msgid "OVERLAYS"
+msgstr ""
+
+msgid "BRIGHTNESS CYCLE"
+msgstr ""
+
+msgid "EXIT"
+msgstr ""
+
+msgid "PAUSE"
+msgstr ""
+
+msgid "MENU"
+msgstr "MENU"
+
+msgid "FILES"
+msgstr "SOUBORY"
+
+msgid "COIN"
+msgstr ""
+
+msgid "NEXT DISK"
+msgstr ""
+
+msgid "NEXT SLOT"
+msgstr ""
+
+msgid "PREVIOUS SLOT"
+msgstr ""
+
+msgid "RESET"
+msgstr "RESETOVAT"
+
+msgid "RESTORE STATE"
+msgstr ""
+
+msgid "SCREEN LAYOUT"
+msgstr ""
+
+msgid "SWAP SCREEN"
+msgstr ""
+
+msgid "TRANSLATION"
+msgstr ""
+
+msgid "VOLUME DOWN"
+msgstr ""
+
+msgid "VOLUME UP"
+msgstr ""
+
+msgid "VOLUME MUTE"
+msgstr ""
+
+msgid "START RECORDING"
+msgstr ""
+
+msgid "STOP RECORDING"
+msgstr ""
+
+msgid "KEYBOARD TOGGLE"
+msgstr ""
+
 msgid "HOTKEY"
 msgstr ""
 
 msgid "DEFAULT"
 msgstr "VÝCHOZÍ"
+
+msgid "GLOBAL HOTKEYS"
+msgstr ""
+
+msgid "KEYBOARDTOPADS"
+msgstr ""
 
 msgid "NO DEVICE FOUND (JAMMASD, IPAC...)"
 msgstr ""
@@ -1294,71 +1309,20 @@ msgstr "BARVA HRANICE"
 msgid "WHITE"
 msgstr "BÍLÁ"
 
-msgid "BORDER RATIO"
-msgstr "POMĚR OKRAJŮ"
+msgid "RED"
+msgstr "ČERVENÁ"
 
-msgid "CAMERA CONTRAST"
-msgstr "KONTRAST KAMERY"
+msgid "GREEN"
+msgstr "ZELENÁ"
 
-msgid "Daytime/Bright Sunlight (40)"
-msgstr "Denní/jasné sluneční světlo (40)"
-
-msgid "Default (50)"
-msgstr "Výchozí (50)"
-
-msgid "Dim Display/Evening (60)"
-msgstr "Stmívání displeje/večer (60)"
-
-msgid "CAMERA BRIGHTNESS"
-msgstr "JAS KAMERY"
-
-msgid "Daytime/Bright Sunlight (80)"
-msgstr "Denní/jasné sluneční světlo (80)"
-
-msgid "Default (100)"
-msgstr "Výchozí (100)"
-
-msgid "Dim Display/Evening (120)"
-msgstr "Stmívání displeje/večer (120)"
-
-msgid "CAMERA EXPOSURE"
-msgstr "EXPOZICE KAMERY"
-
-msgid "Projector/CRT (-5)"
-msgstr "Projektor/CRT (-5)"
-
-msgid "Projector/CRT (-6)"
-msgstr "Projektor/CRT (-6)"
-
-msgid "Default (-7)"
-msgstr "Výchozí (-7)"
-
-msgid "Other (-8)"
-msgstr "Ostatní (-8)"
-
-msgid "Other (-9)"
-msgstr "Ostatní (-9)"
-
-msgid "RECOIL"
-msgstr "ZÁKLUZ"
-
-msgid "DISABLED"
-msgstr "VYPNUTO"
-
-msgid "GUN"
-msgstr "PISTOLE"
-
-msgid "MACHINE GUN"
-msgstr "AUTOMATICKÁ ZBRAŇ"
-
-msgid "QUIET GUN"
-msgstr "TICHÁ ZBRAŇ"
-
-msgid "QUIET MACHINE GUN"
-msgstr "TICHÁ AUTOMATICKÁ ZBRAŇ"
+msgid "BLUE"
+msgstr "MODRÁ"
 
 msgid "MODE"
 msgstr "MÓD"
+
+msgid "GUN"
+msgstr "PISTOLE"
 
 msgid "JOYSTICK"
 msgstr "JOYSTICK"
@@ -1375,290 +1339,307 @@ msgstr "LEVÁ"
 msgid "RIGHT"
 msgstr "PRAVÁ"
 
+msgid "INSTALLED"
+msgstr ""
+
+msgid "UPDATE AVAILABLE"
+msgstr "AKTUALIZACE DOSTUPNÁ"
+
+msgid "INSTALLED BY THE SYSTEM"
+msgstr ""
+
+msgid "NOT INSTALLED"
+msgstr ""
+
+msgid "Requires Flatpak"
+msgstr ""
+
+msgid "Archive"
+msgstr ""
+
+msgid "EMULATOR CATALOG"
+msgstr ""
+
+msgid "SELECT EMULATORS AND CORES TO INSTALL/REMOVE"
+msgstr ""
+
+msgid "STANDALONE EMULATORS"
+msgstr ""
+
+msgid "RETROARCH CORES"
+msgstr ""
+
+msgid "No items"
+msgstr "Žádné položky"
+
+msgid "Cannot load the catalog"
+msgstr ""
+
+msgid ""
+"This emulator is installed by your distribution. Update or remove it with "
+"your package manager."
+msgstr ""
+
+msgid ""
+"On this machine, this emulator is only available as a Flatpak. Install "
+"Flatpak with your package manager first."
+msgstr ""
+
+msgid ""
+"This core is installed by your distribution. Update or remove it with your "
+"package manager."
+msgstr ""
+
 msgid "FAVORITE SONGS"
 msgstr "OBLÍBENÉ SKLADBY"
 
-msgid "SAVESTATE MANAGER"
-msgstr "SPRÁVCE UKLÁDÁNÍ POZIC"
+msgid "FILE BROWSER"
+msgstr "DATOVÝ PROHLÍŽEČ"
 
-msgid "START NEW GAME"
-msgstr "START NOVÉ HRY"
+msgid "PARENT FOLDER"
+msgstr "NADŘAZENÁ SLOŽKA"
 
-msgid "START NEW AUTO SAVE"
-msgstr "SPUSTIT Z AUTO. ULOŽENÍ"
+msgid "SCREENSHOTS FOLDER"
+msgstr "SLOŽKA SNÍMKŮ OBRAZOVKY"
 
-msgid "AUTO SAVE"
-msgstr "AUTO. ULOŽENÍ"
+msgid "Points"
+msgstr "Body"
 
-msgid "SLOT"
-msgstr "SLOT"
+msgid "Unlocked on"
+msgstr "Odblokovano"
 
-msgid "COPY TO FREE SLOT"
-msgstr "KOPÍROVÁT DO VOLNÉHO SLOTU"
+msgid "HARDCORE MODE"
+msgstr "REŽIM HARDCORE"
+
+msgid "LAUNCH"
+msgstr "SPUSTIT"
+
+msgid "go back"
+msgstr "vrátit se zpět"
+
+msgid "THIS GAME HAS NO ACHIEVEMENTS YET"
+msgstr "TATO HRA ZATÍM NEMÁ ŽÁDNÉ ÚSPĚCHY"
+
+msgid "Achievements (softcore)"
+msgstr "Úspěchy (softcore)"
+
+msgid "Achievements (hardcore)"
+msgstr "Úspěchy (hardcore)"
+
+#, c-format
+msgid "%d%% complete"
+msgstr "HOTOVO %d%%"
+
+msgid "GAME MEDIA"
+msgstr "MÉDIA HRY"
+
+msgid "VIEW GAME MANUAL"
+msgstr "ZOBRAZIT HERNÍ MANUÁL"
+
+msgid "VIEW GAME MAGAZINE"
+msgstr "ZOBRAZIT HERNÍ MAGAZÍN"
+
+msgid "VIEW GAME MAP"
+msgstr "ZOBRAZIT HERNÍ MAPU"
+
+msgid "VIEW FULLSCREEN VIDEO"
+msgstr "ZOBRAZIT VIDEO NA CELOU OBRAZOVKU"
+
+msgid "VIEW GAME MEDIA"
+msgstr "ZOBRAZIT HERNÍ MÉDIA"
+
+msgid "CURRENT CORE IS NOT COMPATIBLE"
+msgstr "AKTUALNÍ JÁDRO NENÍ KOMPATIBILNÍ"
+
+msgid "COMPATIBLE CORE(S)"
+msgstr "KOMPATIBILNÍ JÁDRO(A)"
+
+msgid "VIEW THIS GAME'S ACHIEVEMENTS"
+msgstr "ZOBRAZIT HERNÍ ÚSPĚCHY TÉTO HRY"
+
+msgid "GAME"
+msgstr "HRA"
+
+msgid "SAVESTATES"
+msgstr "ULOŽENÉ"
+
+msgid "OPEN"
+msgstr "OTEVŘÍT"
+
+msgid "START A NETPLAY GAME"
+msgstr "SPUSTIT HRU PO SÍTI"
+
+msgid "NETPLAY"
+msgstr "NETPLAY"
+
+msgid "START GAME"
+msgstr "START HRY"
+
+msgid "HOST A NETPLAY GAME"
+msgstr "HOSTIT NETPLAY HRU"
+
+msgid "YOU ARE NOT CONNECTED TO A NETWORK"
+msgstr "NEJSTE PŘIPOJENI K SÍTI"
+
+msgid "PUBLICLY ANNOUNCE GAME"
+msgstr "VEŘEJNĚ OZNÁMIT HRU"
+
+msgid "PLAYER PASSWORD"
+msgstr "HESLO HRÁČE"
+
+msgid "VIEWER PASSWORD"
+msgstr "HESLO PROHLÍŽEČE"
+
+msgid "FIND SIMILAR GAMES..."
+msgstr "NAJÍT PODOBNÉ HRY…"
+
+msgid "DOWNLOAD FROM ROMM"
+msgstr ""
+
+msgid "GAME DOWNLOADED"
+msgstr ""
+
+msgid "DELETE ITEM"
+msgstr "ODSTRANIT POLOŽKU"
+
+msgid "DELETE GAME"
+msgstr "ODSTRANIT HRU"
+
+msgid ""
+"THIS WILL DELETE THE ACTUAL GAME FILE(S)!\n"
+"ARE YOU SURE?"
+msgstr ""
+"OPRAVDU ODSTRANIT SOUBOR(Y) HRY!\n"
+"JSTE SI JISTI?"
+
+msgid "NFC"
+msgstr ""
+
+msgid "WRITE AN NFC TAG FOR THIS GAME"
+msgstr ""
+
+#, c-format
+msgid ""
+"IN ORDER TO WRITE THE LAUNCH COMMAND FOR\n"
+"'%s'\n"
+"PRESS THE WRITE BUTTON AND THEN PLACE AN NFC TAG ON THE WRITER"
+msgstr ""
+
+msgid "WRITE"
+msgstr ""
+
+msgid "PLACE A TAG ON THE WRITER..."
+msgstr ""
+
+msgid "THE TAG WAS WRITTEN SUCCESSFULLY"
+msgstr ""
+
+msgid "COLLECTIONS"
+msgstr "SBÍRKY"
+
+#, c-format
+msgid "REMOVE FROM %s"
+msgstr "ODSTRANIT Z %s"
+
+#, c-format
+msgid "ADD TO %s"
+msgstr "PŘIDAT DO %s"
+
+msgid "ADD TO CUSTOM COLLECTION..."
+msgstr "PŘIDAT DO VLASTNÍ SBÍRKY…"
+
+msgid "DELETE COLLECTION"
+msgstr "SMAZAT SBÍRKU"
+
+msgid "SCRAPE"
+msgstr "VYHLEDÁVAČ"
+
+msgid "EDIT PADTOKEY PROFILE"
+msgstr "EDITOVAT PROFIL KLÁVES. NA HER.OVLADAČI"
+
+msgid "CREATE PADTOKEY PROFILE"
+msgstr "VYTVOŘIT PROFIL KLAVES. NA HER.OVLADAČI"
+
+msgid "ADVANCED GAME OPTIONS"
+msgstr "POKROČILÉ HERNÍ NASTAVENÍ"
+
+msgid "EDIT FOLDER METADATA"
+msgstr "EUPRAVIT METADATA SLOŽKY"
+
+msgid "EDIT THIS GAME'S METADATA"
+msgstr "UPRAVIT METADATA TÉTO HRY"
+
+msgid "VIEW PAD TO KEYBOARD INFORMATION"
+msgstr "ZOBRAZENÍ KONFIGURACE KLÁVESNICE NA HERNÍM OVLADAČI"
+
+msgid "THIS FUNCTION IS DISABLED WHILE THE SCRAPER IS RUNNING"
+msgstr "TATO FUNKCE JE VYPNUTA, KDYŽ JE SPUŠTĚN VYHLEDÁVAČ"
+
+msgid "ARE YOU SURE YOU WANT TO DELETE THIS ITEM?"
+msgstr "JSTE SI JISTI, ŽE CHCETE TUTO POLOŽKU ODSTRANIT?"
 
 msgid "INPUT"
 msgstr "ZADAT"
 
-msgid "INPUT MANUALLY"
-msgstr "MANUÁLNÍ VSTUP"
+msgid "FILTER GAMELIST BY"
+msgstr "FILTROVAT SEZNAM HER PODLE"
 
-msgid "NO WI-FI NETWORKS FOUND"
-msgstr "NEBYLY NALEZENY ŽÁDNÉ SÍTĚ WI-FI"
+msgid "EDIT DYNAMIC COLLECTION FILTERS"
+msgstr "UPRAVIT DYNAMICKÉ FILTRY SBÍREK"
 
-msgid "CONNECTED"
-msgstr "PŘIPOJEN"
+msgid "RESET ALL FILTERS"
+msgstr "RESETOVAT VŠECHNY FILTRY"
 
-msgid "ALREADY CONNECTED"
-msgstr ""
+msgid "FIND GAMES"
+msgstr "HLEDAT HRY"
 
-msgid "SEARCHING WI-FI NETWORKS"
-msgstr "VYHLEDÁVÁNÍ SÍTÍ WI-FI"
+msgid "SYSTEMS"
+msgstr "SYSTÉMY"
 
-msgid "PARIS"
-msgstr ""
+msgid "VIEW OPTIONS"
+msgstr "ZOBRAZIT MOŽNOSTI"
 
-msgid "OSAKA"
-msgstr ""
+msgid "NAVIGATION"
+msgstr "NAVIGACE"
 
-msgid "SEOUL"
-msgstr ""
+msgid "OTHER FILTERS"
+msgstr "OSTATNÍ FILTRY"
 
-msgid "NETPLAY SETTINGS"
-msgstr "NASTAVENÍ NETPLAY"
+msgid "SELECT RANDOM GAME"
+msgstr "VYBRAT NÁHODNOU HRU"
 
-msgid "ENABLE NETPLAY"
-msgstr "POVOLIT NETPLAY"
+msgid "JUMP TO GAME BEGINNING WITH THE LETTER"
+msgstr "PŘEJÍT NA HRU ZAČÍNAJÍCÍ PÍSMENEM"
 
-msgid "NICKNAME"
-msgstr "PŘEZDÍVKA"
+msgid "SORT GAMES BY"
+msgstr "Třídit hry podle"
 
-msgid "PORT"
-msgstr "PORT"
+msgid "DYNAMIC COLLECTION"
+msgstr "DYNAMICKÁ SBÍRKA"
 
-msgid "AUTOMATICALLY CREATE LOBBY"
-msgstr ""
+msgid "CUSTOM COLLECTION"
+msgstr "SBÍRKA NA MÍRU"
 
-msgid "Automatically creates a Netplay lobby when starting a game."
-msgstr ""
+msgid "COLLECTION"
+msgstr "SBÍRKY"
 
-msgid "SHOW RELAY SERVER GAMES ONLY"
-msgstr "ZOBRAZIT POUZE HRY SERVERU RELAY"
+msgid "GAMELIST VIEW STYLE"
+msgstr "STYL ZOBRAZENÍ HERNÍHO SEZNAMU"
 
-msgid "Relay server games have a higher chance of successful entry."
-msgstr "Hry na Relay serveru mají větší šanci na úspěšný vstup."
+msgid "automatic"
+msgstr "automaticky"
 
-msgid "SHOW UNAVAILABLE GAMES"
-msgstr "ZOBRAZIT NEDOSTUPNÉ HRY"
+msgid "VIEW CUSTOMIZATION"
+msgstr "PŘIZPŮSOBENÍ ZOBRAZENÍ"
 
-msgid "Show rooms for games not present on this machine."
-msgstr "Zobrazení místností pro hry, které se v tomto počítači nenacházejí."
+msgid "ADVANCED SYSTEM OPTIONS"
+msgstr "POKROČILÉ SYSTÉMOVÉ MOŽNOSTI"
 
-msgid "USE RELAY SERVER"
-msgstr "POUŽÍT PŘENOSOVÝ SERVER"
+msgid "RESET FILTERS"
+msgstr "RESET FILTRŮ"
 
-msgid "NEW YORK"
-msgstr "NEW YORK"
-
-msgid "MADRID"
-msgstr "MADRID"
-
-msgid "MONTREAL"
-msgstr "MONTREAL"
-
-msgid "SAO PAULO"
-msgstr "SAO PAULO"
-
-msgid "CUSTOM"
-msgstr "VLASTNÍ"
-
-msgid "CUSTOM RELAY SERVER"
-msgstr "VLASTNÍ RELAY SERVER"
-
-msgid "SCRAPER"
-msgstr "VYHLEDÁVAČ"
-
-msgid "ACCOUNTS"
-msgstr "ÚČTY"
-
-msgid "SCRAPING DATABASE"
-msgstr "VYHLEDAT DATABÁZI"
-
-msgid "SOURCE"
-msgstr "ZDROJ"
-
-msgid "SCRAPE FROM"
-msgstr "VYHLEDÁVÁNÍ Z"
-
-msgid "FILTERS"
-msgstr "FILTRY"
-
-msgid "GAMES TO SCRAPE FOR"
-msgstr "HRY NA VYHLEDÁNÍ"
-
-msgid "GAMES MISSING ANY MEDIA"
-msgstr "CHYBÍ JAKÁKOLI MÉDIA PRO HRY"
-
-msgid "GAMES MISSING ALL MEDIA"
-msgstr "CHYBÍ VŠECHNA MÉDIA PRO HRY"
-
-msgid "IGNORE RECENTLY SCRAPED GAMES"
-msgstr "IGNOROVAT NEDÁVNO VYHLEDANÉ HRY"
-
-msgid "LAST DAY"
-msgstr "POSLEDNÍ DEN"
-
-msgid "LAST WEEK"
-msgstr "POSLEDNÍ TÝDEN"
-
-msgid "LAST 15 DAYS"
-msgstr "POSLEDNÍCH 15 DNŮ"
-
-msgid "LAST MONTH"
-msgstr "POSLEDNÍ MĚSÍC"
-
-msgid "LAST 3 MONTHS"
-msgstr "POSLEDNÍ 3 MĚSÍCE"
-
-msgid "LAST YEAR"
-msgstr "POSLEDNÍ ROK"
-
-msgid "SCRAPE NOW"
-msgstr "VYHLEDAT"
-
-msgid "IMAGE SOURCE"
-msgstr "ZDROJ OBRÁZKU"
-
-msgid "TITLE SCREENSHOT"
-msgstr "TITULNÍ SNÍMEK OBRAZOVKY"
-
-msgid "MIX V1"
-msgstr "MIX V1"
-
-msgid "MIX V2"
-msgstr "MIX V2"
-
-msgid "BOX 2D"
-msgstr "OBAL 2D"
-
-msgid "BOX 3D"
-msgstr "OBAL 3D"
-
-msgid "FAN ART"
-msgstr "OBRÁZEK FANOUŠKŮ"
-
-msgid "BOX SOURCE"
-msgstr "ZDROJ OBALU"
-
-msgid "LOGO SOURCE"
-msgstr "ZDROJ LOGA"
-
-msgid "HD WHEEL"
-msgstr ""
-
-msgid "WHEEL"
-msgstr "KOLO"
-
-msgid "MARQUEE"
-msgstr "MARQUEE"
-
-msgid "PREFERED REGION"
-msgstr "PREFEROVANÁ OBLAST"
-
-msgid "OVERWRITE NAMES"
-msgstr "PŘEPSAT JMÉNA"
-
-msgid "OVERWRITE DESCRIPTIONS"
-msgstr "PŘEPSAT POPISY"
-
-msgid "OVERWRITE MEDIAS"
-msgstr "PŘEPSAT MÉDIA"
-
-msgid "SCRAPE FOR"
-msgstr "VYHLEDAT PRO"
-
-msgid "SHORT NAME"
-msgstr "KRÁTKÝ NÁZEV"
-
-msgid "COMMUNITY RATING"
-msgstr "HODNOCENÍ SPOLKU"
-
-msgid "VIDEO"
-msgstr "VIDEO"
-
-msgid "BEZEL (16:9)"
-msgstr "RÁMEČEK (16:9)"
-
-msgid "BOX BACKSIDE"
-msgstr "BOX ZADNÍ STRANA"
-
-msgid "MAP"
-msgstr "MAPA"
-
-msgid "MANUAL"
-msgstr "MANUÁL"
-
-msgid "PADTOKEY SETTINGS"
-msgstr "NASTAVENÍ KLÁVES OVLADAČE"
-
-msgid "MANUAL SCRAPE"
-msgstr ""
-
-msgid "INCLUDED SCRAPERS"
-msgstr ""
-
-msgid "SCREENSCRAPER"
-msgstr ""
-
-msgid "IGDB"
-msgstr ""
-
-msgid "CLIENT ID"
-msgstr ""
-
-msgid "CLIENT SECRET"
-msgstr ""
-
-msgid ""
-"WARNING: SOME OF YOUR SELECTED SYSTEMS DO NOT HAVE A PLATFORM SET. RESULTS "
-"MAY BE FOR DIFFERENT SYSTEMS!\n"
-"CONTINUE ANYWAY?"
-msgstr ""
-"UPOZORNĚNÍ: NĚKTERÉ Z VAŠICH VYBRANÝCH SYSTÉMŮ NEMAJÍ NASTAVENOU PLATFORMU. "
-"VÝSLEDKY MŮŽOU BÝT PRO RŮZNÉ SYSTÉMY!\n"
-"PŘESTO POKRAČOVAT?"
-
-msgid "SCRAPING IS RUNNING. DO YOU WANT TO STOP IT?"
-msgstr "PROBÍHÁ VYHLEDÁVÁNÍ. CHCETE HO ZASTAVIT?"
-
-msgid "NO GAMES FIT THAT CRITERIA."
-msgstr "ŽÁDNÁ HRA NESPLŇUJE TYTO KRITÉRIA."
-
-msgid "INFORMATION"
-msgstr "INFORMACE"
-
-msgid "VERSION"
-msgstr "VERZE"
-
-msgid "USER DISK USAGE"
-msgstr "VYUŽITÍ DISKU UŽIVATELE"
-
-msgid "SYSTEM DISK USAGE"
-msgstr "VYUŽITÍ SYSTÉMOVÉHO DISKU"
-
-msgid "DISK USAGE"
-msgstr ""
-
-msgid "VIDEO DRIVER"
-msgstr "OVLADAČ VIDEA"
-
-msgid "THE BEZEL PROJECT"
-msgstr "PROJEKT RÁMEČEK"
-
-msgid "SELECT BEZELS TO INSTALL/REMOVE"
-msgstr "VYBERTE RÁMEČKY PRO INSTALACI/ODSTRANIT"
-
-msgid "BEZELS UNINSTALLED SUCCESSFULLY"
-msgstr "RÁMEČKY BYLY ÚSPĚŠNĚ ODINSTALOVÁNY"
+msgid "FILTER GAMES BY TEXT"
+msgstr "FILTROVAT HRY PODLE TEXTU"
 
 msgid "dim"
 msgstr "tmavý"
@@ -1684,6 +1665,9 @@ msgstr "začátek a konec"
 msgid "never"
 msgstr "nikdy"
 
+msgid "none"
+msgstr "žádný"
+
 msgid "systems"
 msgstr "systémy"
 
@@ -1707,9 +1691,6 @@ msgstr "NASTAVENÍ NÁHODNÉHO SPOŘIČE OBRAZOVKY"
 
 msgid "VIDEO DURATION (SECS)"
 msgstr "TRVÁNÍ VIDEA (SEK)"
-
-msgid "USE OMX PLAYER FOR SCREENSAVER"
-msgstr "POUŽITÍ PŘEHRÁVAČE OMX PRO SPOŘIČ OBRAZOVKY"
 
 msgid "SHOW GAME INFO"
 msgstr "ZOBRAZIT INFO O HŘE"
@@ -1770,6 +1751,105 @@ msgstr "POUŽITÍ OBRÁZKŮ V PODSLOŽKÁCH VLASTNÍHO ADRESÁŘE"
 
 msgid "CUSTOM IMAGE FILE EXTENSIONS"
 msgstr "VLASTNÍ PŘÍPONY OBRAZOVÝCH SOUBORŮ"
+
+msgid "INDEX GAMES"
+msgstr "INDEXOVANÉ HRY"
+
+msgid "GAMES TO INDEX"
+msgstr "HRY DO INDEXU"
+
+msgid "ALL"
+msgstr "VŠECHNY"
+
+msgid "ONLY MISSING"
+msgstr "POUZE CHYBĚJÍCÍ"
+
+msgid "SYSTEMS INCLUDED"
+msgstr "OBSAŽENÉ SYSTÉMY"
+
+msgid "ZOOM OUT"
+msgstr "ZOOM-"
+
+msgid "ZOOM IN"
+msgstr "ZOOM+"
+
+msgid "MOVE"
+msgstr "PŘESUŇ"
+
+msgid "ZOOM"
+msgstr "ZVĚTŠENÍ"
+
+msgid "PAD TO KEYBOARD CONFIGURATION"
+msgstr "KONFIGURACE KLÁVESNICE NA HERNÍM OVLADAČI"
+
+msgid "SELECT ACTIONS TO CHANGE"
+msgstr "VYBERTE AKCE, KTERÉ CHCETE ZMĚNIT"
+
+msgid "SAVE"
+msgstr "ULOŽIT"
+
+msgid "PLAYER 1"
+msgstr "HRÁČ 1"
+
+msgid "PLAYER 2"
+msgstr "HRÁČ 2"
+
+msgid "PLAYER 3"
+msgstr "HRÁČ 3"
+
+msgid "PLAYER 4"
+msgstr "HRÁČ 4"
+
+msgid "COMBINATIONS"
+msgstr "KOMBINACE"
+
+msgid "MOUSE CURSOR"
+msgstr "KURZOR MYŠI"
+
+msgid "EMULATE MOUSE CURSOR"
+msgstr "EMULACE KURZORU MYŠI"
+
+msgid "LEFT ANALOG STICK"
+msgstr "LEVÁ ANALOGOVÁ PÁČKA"
+
+msgid "RIGHT ANALOG STICK"
+msgstr "PRAVÁ ANALOGOVÁ PÁČKA"
+
+msgid "EDIT DESCRIPTION"
+msgstr "UPRAVIT POPIS"
+
+msgid "DELETE MAPPING"
+msgstr "ODSTRANIT MAPOVÁNÍ"
+
+msgid "SAVE CHANGES?"
+msgstr "ULOŽIT ZMĚNY?"
+
+msgid "ARE YOU SURE?"
+msgstr "JSTE SI JISTI?"
+
+msgid "ADD COMBINATION KEY"
+msgstr "PŘIDAT KOMBINAČNÍ KLÍČ"
+
+msgid "HOTKEYS"
+msgstr ""
+
+msgid "KEYS DEFINED BUT JOYSTICK NOT NAMED"
+msgstr ""
+
+msgid "JOYSTICK NAMED BUT NO KEYS DEFINED"
+msgstr ""
+
+msgid "UNPLUG AND REPLUG THE DEVICE TO APPLY"
+msgstr ""
+
+msgid "JOYSTICK NAME"
+msgstr ""
+
+msgid "PRESS A KEY OR WAIT 4 SECONDS TO CLEAR"
+msgstr ""
+
+msgid "KEY ASSIGNED TWICE"
+msgstr ""
 
 msgid "fade"
 msgstr "vyblednutí"
@@ -1893,8 +1973,8 @@ msgstr "PRODEJCE"
 msgid "RENDERER"
 msgstr "VYKRESLOVAČ"
 
-msgid "SHADERS"
-msgstr "SHADERY"
+msgid "VERSION"
+msgstr "VERZE"
 
 msgid "INTERNAL"
 msgstr "VNITŘNÍ"
@@ -1914,11 +1994,17 @@ msgstr "HLAVNÍ MENU"
 msgid "KODI MEDIA CENTER"
 msgstr "MEDIALNÍ CENTRUM KODI"
 
+msgid "RETROACHIEVEMENTS"
+msgstr "RETROÚSPĚCHY"
+
 msgid "GAME SETTINGS"
 msgstr "NASTAVENÍ HRY"
 
 msgid "USER INTERFACE SETTINGS"
 msgstr "NASTAVENÍ UŽIVATELSKÉHO ROZHRANÍ"
+
+msgid "CONFIGURE INPUT"
+msgstr "KONFIGURACE VSTUPU"
 
 msgid "SOUND SETTINGS"
 msgstr "NASTAVENÍ ZVUKU"
@@ -1926,17 +2012,23 @@ msgstr "NASTAVENÍ ZVUKU"
 msgid "NETWORK SETTINGS"
 msgstr "NASTAVENÍ INTERNETU"
 
-msgid "CONFIGURE INPUT"
-msgstr "KONFIGURACE VSTUPU"
-
 msgid "EMULATOR SETTINGS"
 msgstr "NASTAVENÍ EMULÁTORU"
+
+msgid "SCRAPER"
+msgstr "VYHLEDÁVAČ"
 
 msgid "UPDATES & DOWNLOADS"
 msgstr "AKTUALIZACE A STAHOVÁNÍ"
 
+msgid "ROMM"
+msgstr "ROMM"
+
 msgid "SYSTEM SETTINGS"
 msgstr "NASTAVENÍ SYSTÉMU"
+
+msgid "INFORMATION"
+msgstr "INFORMACE"
 
 msgid "UNLOCK USER INTERFACE MODE"
 msgstr "REŽIM ODEMKNUTÍ UŽIVATELSKÉHO ROZHRANÍ"
@@ -1947,83 +2039,14 @@ msgstr "UKONČIT"
 msgid "ARE YOU SURE YOU WANT TO CONFIGURE THE INPUT?"
 msgstr "JSTE SI JISTI, ŽE CHCETE KONFIGUROVAT VSTUP?"
 
+msgid "CHOOSE"
+msgstr "POHYB"
+
 msgid "ENTER THE CODE NOW TO UNLOCK"
 msgstr "ZADEJTE KÓD A ODEMKNĚTE"
 
-msgid "SERVICES"
-msgstr "SLUŽBY"
-
-msgid "DMD"
-msgstr "DMD"
-
-msgid "SERVER"
-msgstr "SERVER"
-
-msgid "DMDSERVER (for real dmd)"
-msgstr "DMDSERVER (pro reálné dmd)"
-
-msgid "SIMULATOR (for web dmd)"
-msgstr "SIMULATOR (pro webové dmd)"
-
-msgid "dmd server"
-msgstr "server dmd"
-
-msgid "FORMAT"
-msgstr "FORMÁT"
-
-msgid "dmd matrix size"
-msgstr "velikost dmd matrix"
-
-msgid "BRIGHTNESS"
-msgstr "JAS"
-
-msgid "DMDSERVER stopped"
-msgstr "SERVERDMD zastaven"
-
-msgid "DMDSERVER restarted"
-msgstr "SERVERDMD restartován"
-
-msgid "DMDSERVER started"
-msgstr "SERVERDMD spušten"
-
 msgid "MULTISCREENS"
 msgstr "MULTISCREENS"
-
-msgid "BACKGLASS / INFORMATION SCREEN"
-msgstr "BACKGLASS / INFORMAČNÍ OBRAZOVKA"
-
-msgid "THEME"
-msgstr "TÉMA"
-
-msgid "VIDEO OUTPUT"
-msgstr "VIDEO VÝSTUP"
-
-msgid "VIDEO MODE"
-msgstr "REŽIM VIDEA"
-
-msgid "Sets the display's resolution."
-msgstr "Nastaví rozlišení obrazovky."
-
-msgid "ROTATION"
-msgstr "ROTACE"
-
-msgid "0 DEGREES"
-msgstr "0 STUPŇŮ"
-
-msgid "90 DEGREES"
-msgstr "90 STUPŇŮ"
-
-msgid "180 DEGREES"
-msgstr "180 STUPŇŮ"
-
-msgid "270 DEGREES"
-msgstr "270 STUPŇŮ"
-
-msgid "SCREEN ROTATION"
-msgstr "OTOČENÍ OBRAZOVKY"
-
-msgid "DMD SCREEN"
-msgstr "OBRAZOVKA DMD"
 
 msgid "FRONTEND DEVELOPER OPTIONS"
 msgstr "MOŽNOSTI FRONTENDOVÉHO VÝVOJÁŘE"
@@ -2043,17 +2066,44 @@ msgstr "Zapne také nativní čítač FPS emulátoru, pokud je k dispozici."
 msgid "VSYNC"
 msgstr "VSYNC"
 
+msgid "RENDER ON DEMAND"
+msgstr ""
+
+msgid "Skip frames that are identical to the frame already on screen."
+msgstr ""
+
+msgid "BLUR MENU BACKGROUND"
+msgstr ""
+
+msgid "Apply a frosted-glass blur behind modal dialogs."
+msgstr ""
+
+msgid "SUBPIXEL TEXT"
+msgstr ""
+
+msgid "Use fractional glyph positions for smoother text motion (experimental)."
+msgstr ""
+
+msgid "VIDEO PREVIEWS"
+msgstr ""
+
+msgid "Play game videos in the gamelist and system views."
+msgstr ""
+
+msgid "ECO MODE"
+msgstr ""
+
+msgid "Stop video previews and cap the interface at 30 fps."
+msgstr ""
+
 msgid "ANTI-ALIASING (MSAA)"
 msgstr ""
 
+msgid "DISABLED"
+msgstr "VYPNUTO"
+
 msgid "FPS LIMIT"
 msgstr ""
-
-msgid "OVERSCAN"
-msgstr "OVERSCAN"
-
-msgid "USE OMX PLAYER (HARDWARE ACCELERATED)"
-msgstr "POUŽITÍ PŘEHRÁVAČE OMX (HARDWAROVÁ AKCELERACE)"
 
 msgid "TOOLS"
 msgstr "NÁSTROJE"
@@ -2068,23 +2118,11 @@ msgstr "POVOLIT VEŘEJNÝ PŘÍSTUP K WEBOVÉMU ROZHRANÍ API"
 msgid "Allow public web access API using %s"
 msgstr "Povolit veřejný přístup k rozhraní pomocí API %s"
 
+msgid "WEB ACCESS PASSWORD"
+msgstr "HESLO PRO WEBOVÝ PŘÍSTUP"
+
 msgid "LOG LEVEL"
 msgstr "ÚROVEŇ PŘIHLÁŠENÍ"
-
-msgid "CREATE A SUPPORT FILE"
-msgstr "VYTVOŘIT SOUBOR PODPORY"
-
-msgid "CREATE A SUPPORT FILE? THIS INCLUDES ALL DATA IN YOUR SYSTEM FOLDER."
-msgstr "VYTVOŘIT PODPŮRNÝ SOUBOR? ZAHRNUJE VŠECHNA DATA V SYSTÉMOVÉ SLOŽCE."
-
-msgid "SUPPORT FILE CREATED IN SAVES FOLDER"
-msgstr "SOUBOR PODPORY VYTVOŘENÝ VE SLOŽCE ULOŽENÍ"
-
-msgid "SUPPORT FILE CREATION FAILED"
-msgstr "VYTVOŘENÍ PODPŮRNÉHO SOUBORU SE NEZDAŘILO"
-
-msgid "FORMAT A DISK"
-msgstr "VYMAZAT DISK"
 
 msgid "CLEAN GAMELISTS & REMOVE UNUSED MEDIA"
 msgstr "VYČISTIT SEZNAMY HER A ODSTRANIT NEPOUŽÍVANÁ MÉDIA"
@@ -2188,9 +2226,6 @@ msgstr "KLÁVESNICE NA OBRAZOVCE"
 msgid "HIDE EMULATIONSTATION WHEN RUNNING A GAME"
 msgstr "SKRÝT EMULÁTOR PŘI SPUŠTĚNÍ HRY"
 
-msgid "COMPLETE QUIT MENU"
-msgstr "ÚPLNÉ MENU UKONČENÍ"
-
 msgid "RETROARCH MENU DRIVER"
 msgstr "MENU OVLÁDAČŮ RETROARCH"
 
@@ -2219,18 +2254,6 @@ msgstr ""
 
 msgid "GUN MOVE TOLERENCE"
 msgstr "TOLERANCE POHYBU ZBRANĚ"
-
-msgid "ENABLE PS3 CONTROLLER SUPPORT"
-msgstr "POVOLIT PODPORU PS3 OVLADAČE"
-
-msgid "Might have negative impact on security."
-msgstr "Může mít negativní dopad na bezpečnost."
-
-msgid "ENABLE HID JOYSTICK DRIVERS"
-msgstr "POVOLIT SKRYTÉ OVLADAČE JOYSTICKU"
-
-msgid "SHOW NETWORK INDICATOR"
-msgstr "ZOBRAZIT INDIKÁTOR SÍTĚ"
 
 msgid "OPTIMIZATIONS"
 msgstr "OPTYMALIZOVAT"
@@ -2283,62 +2306,64 @@ msgstr ""
 msgid "REBOOT REQUIRED TO APPLY THE NEW CONFIGURATION"
 msgstr "RESTARTOVÁNÍ NUTNÉ PRO POUŽITÍ NOVÉ KONFIGURACE"
 
+msgid "EMULATIONSTATION"
+msgstr ""
+
+msgid "CHECK FOR UPDATES"
+msgstr "HLEDAT AKTUALIZACE"
+
+msgid "CHECK FOR UPDATES AT STARTUP"
+msgstr ""
+
+msgid ""
+"Shows a notification in the top right corner when a new version is available."
+msgstr ""
+
 msgid "DOWNLOADS"
 msgstr "ULOŽENÉ"
 
 msgid "THEMES"
 msgstr "MOTIVY"
 
-msgid "SOFTWARE UPDATES"
-msgstr "AKTUALIZACE SOFTWARU"
-
-msgid "CHECK FOR UPDATES"
-msgstr "HLEDAT AKTUALIZACE"
-
-msgid "UPDATE TYPE"
-msgstr "TIP AKTUALIZACE"
-
-msgid "ARCHITECTURE UPDATE"
+msgid "CHECKING FOR UPDATES"
 msgstr ""
 
-msgid "APPLY UPDATE"
-msgstr "APLIKOVAT AKTUALIZACE"
-
-msgid "START UPDATE"
-msgstr "AKTUALIZOVAT"
-
-msgid "UPDATER IS ALREADY RUNNING"
-msgstr "AKTUALIZÁTOR JE JIŽ SPUŠTĚN"
-
-msgid "START LOCAL MEDIA UPDATE"
+msgid "CANNOT CHECK FOR UPDATES"
 msgstr ""
 
-msgid "REALLY UPDATE FROM LOCAL MEDIA?"
+#, c-format
+msgid "EMULATIONSTATION IS UP TO DATE (VERSION %s)"
 msgstr ""
 
-msgid "SOFTWARE UPDATES VIA TORRENT"
+#, c-format
+msgid "VERSION %s IS AVAILABLE (YOU HAVE %s)"
 msgstr ""
 
-msgid "SHARE UPDATES VIA TORRENT"
+msgid ""
+"EMULATIONSTATION WAS NOT INSTALLED FROM ITS PACKAGE: UPDATE IT THE WAY YOU "
+"INSTALLED IT."
 msgstr ""
 
-msgid "Torrent update service started"
+msgid "THIS RELEASE HAS NO PACKAGE FOR THIS SYSTEM."
 msgstr ""
 
-msgid "Torrent update service stopped"
+msgid "PKEXEC (POLKIT) IS NEEDED TO INSTALL UPDATES."
 msgstr ""
 
-msgid "START UPDATE FROM TORRENT FILE"
+msgid "INSTALL IT NOW?"
 msgstr ""
 
-msgid "REALLY UPDATE FROM TORRENT FILE ?"
+msgid "UPDATING EMULATIONSTATION"
 msgstr ""
 
-msgid "DOWNLOAD STATUS"
+msgid "THE UPDATE FAILED"
 msgstr ""
 
-msgid "LANGUAGE"
-msgstr "JAZYK"
+msgid "EMULATIONSTATION WAS UPDATED. RESTART IT NOW?"
+msgstr ""
+
+msgid "SYSTEM"
+msgstr "SYSTÉM"
 
 msgid "LANGUAGE (REGION)"
 msgstr "JAZYK (REGION)"
@@ -2353,6 +2378,9 @@ msgid ""
 "Select the physical keyboard layout. A reboot may be required for changes to "
 "take full effect."
 msgstr ""
+
+msgid "UNABLE TO CHANGE THE KEYBOARD LAYOUT"
+msgstr "NELZE ZMĚNIT ROZLOŽENÍ KLAVESNICE"
 
 msgid "SELECT YOUR TIME ZONE"
 msgstr "VYBERTE SVÉ ČASOVÉ PÁSMO"
@@ -2409,11 +2437,8 @@ msgstr "POVOLIT KODI"
 msgid "LAUNCH KODI AT BOOT"
 msgstr "SPUŠTĚNÍ KODI PŘI STARTU"
 
-msgid "HARDWARE"
-msgstr "HARDWARE"
-
-msgid "Sets the display's resolution for emulationstation."
-msgstr "Nastaví rozlišení displeje pro emulační stanici."
+msgid "BRIGHTNESS"
+msgstr "JAS"
 
 msgid "AUDIO OUTPUT"
 msgstr "AUDIO VÝSTUP"
@@ -2425,119 +2450,23 @@ msgid "Available options can change depending on current audio output."
 msgstr ""
 "Dostupné možnosti se mohou měnit v závislosti na aktuálním zvukovém výstupu."
 
-msgid "HDR"
-msgstr ""
+msgid "RETROACHIEVEMENTS SETTINGS"
+msgstr "NASTAVENÍ RETROÚSPĚCHU"
 
-msgid "Allows HDR content such as Moonlight HDR streams to the display."
-msgstr ""
-
-msgid "VARIABLE REFRESH RATE"
-msgstr "PROMĚNLIVÁ OBNOVOVACÍ FREKVENCE"
-
-msgid ""
-"Lets the display follow the frame rate. Turn off if the screen flickers."
-msgstr ""
-
-msgid "BOOT SPLASH"
-msgstr "UVÍTÁNÍ"
-
-msgid "DEFAULT VIDEO/USER SET SPLASH"
-msgstr "VÝCHOZÍ VIDEO/UŽIVATELSKÉ"
-
-msgid "SILENT VIDEO/USER SET SPLASH"
-msgstr "TICHÉ VIDEO/UŽIVATELSKÉ"
-
-msgid "BATOCERA SPLASH IMAGE"
-msgstr "UVÍTACÍ OBRÁZEK BATOCERY"
-
-msgid "SPLASH SETTING"
-msgstr "UVÍTACÍ NASTAVENÍ"
+msgid "NETPLAY SETTINGS"
+msgstr "NASTAVENÍ NETPLAY"
 
 msgid "CHECK BIOS FILES BEFORE RUNNING A GAME"
 msgstr "PŘED SPUŠTĚNÍM HRY ZKONTROLOVAT BIOSY"
 
-msgid "MULTIMEDIA KEYS"
-msgstr "MULTIMEDIALNÍ KLÍČE"
+msgid "ENABLE ROMM INTEGRATION"
+msgstr "POVOLIT INTEGRACI ROMM"
 
-msgid "ON"
-msgstr "ZAPNOUT"
-
-msgid "OFF"
-msgstr "VYPNOUT"
-
-msgid "BUTTON LED COLOR"
-msgstr "BARVA LED TLAČÍTKA"
-
-msgid "off"
-msgstr "vypnout"
-
-msgid "red"
-msgstr "červená"
-
-msgid "green"
-msgstr "zelená"
-
-msgid "blue"
-msgstr "modrá"
-
-msgid "white"
-msgstr "bíla"
-
-msgid "purple"
-msgstr "fialová"
-
-msgid "yellow"
-msgstr "žlutá"
-
-msgid "cyan"
-msgstr "azurová"
-
-msgid "POWER LED COLOR"
-msgstr "LED BARVA NAPÁJENÍ"
-
-msgid "heartbeat"
-msgstr "tlukot srdce"
-
-msgid "on"
-msgstr "zapnout"
-
-msgid "OVERCLOCK"
-msgstr "PŘETAKTOVÁNÍ"
-
-msgid "STORAGE"
-msgstr "ULOŽIŠTĚ"
-
-msgid "STORAGE DEVICE"
-msgstr "ULOŽNÉ ZAŘÍZENÍ"
-
-msgid "EJECT AN EXTRA DISK"
-msgstr ""
-
-msgid "EXTRA DRIVE FILESYSTEM TYPE"
+msgid "Connect to a RomM server and use its library as a game source."
 msgstr ""
 
 msgid "ADVANCED"
 msgstr "POKROČILÉ"
-
-msgid "SECURITY"
-msgstr "BEZPEČNOST"
-
-msgid "ENFORCE SECURITY"
-msgstr "ZVÝŠENÁ BEZPEČNOST"
-
-msgid "Require a password for accessing the network share."
-msgstr "Vyžadovat heslo pro přístup ke sdílené síťové složce."
-
-msgid "ROOT PASSWORD"
-msgstr "HESLO ADMINISTRÁTORA"
-
-msgid "CPU SECURITY MITIGATIONS"
-msgstr ""
-
-msgid ""
-"Disabling mitigations may improve performance on some systems at the cost of "
-"reduced protection against certain CPU vulnerabilities."
-msgstr ""
 
 msgid "LATENCY REDUCTION"
 msgstr "REDUKCE SPOŽDĚNÍ"
@@ -2550,6 +2479,12 @@ msgstr "Vysoká čísla mohou způsobit viditelné chvění."
 
 msgid "USE SECOND INSTANCE FOR RUN-AHEAD"
 msgstr "S PŘEDSTIHEM POUŽÍT DRUHÝ STUPEŇ"
+
+msgid "ON"
+msgstr "ZAPNOUT"
+
+msgid "OFF"
+msgstr "VYPNOUT"
 
 msgid "Can prevent audio skips on button presses."
 msgstr "Může zabránit přeskočení zvuku při stisknutí tlačítka."
@@ -2570,6 +2505,9 @@ msgstr ""
 msgid "VARIABLE REFRESH RATE (G-SYNC, FREESYNC)"
 msgstr "PROMĚNLIVÁ OBNOVOVACÍ FREKVENCE (G-SYNC, FREESYNC)"
 
+msgid "VARIABLE REFRESH RATE"
+msgstr "PROMĚNLIVÁ OBNOVOVACÍ FREKVENCE"
+
 msgid ""
 "Don't deviate from core requested timing. G-Sync, FreeSync, HDMI 2.1 VRR."
 msgstr ""
@@ -2581,6 +2519,12 @@ msgstr "SADA DEKORACÍ"
 
 msgid "Current setting"
 msgstr "Aktuální nastavení"
+
+msgid "UPDATE GAMELISTS"
+msgstr "AKTUALIZOVAT SEZNAMY HER"
+
+msgid "ACCOUNTS"
+msgstr "ÚČTY"
 
 msgid "BIOS SETTINGS"
 msgstr "NASTAVENÍ BIOSU"
@@ -2635,6 +2579,9 @@ msgstr "POMĚR STRAN VE HŘE"
 msgid "Force the game to render in this aspect ratio."
 msgstr "Vynutí vykreslování hry v tomto poměru stran."
 
+msgid "VIDEO MODE"
+msgstr "REŽIM VIDEA"
+
 msgid ""
 "Sets the display's resolution. Does not affect the rendering resolution."
 msgstr "Nastaví rozlišení displeje. Neovlivňuje rozlišení vykreslování."
@@ -2655,48 +2602,6 @@ msgstr "SADA SHADERU"
 
 msgid "VIDEO FILTER"
 msgstr "FILTR VIDEA"
-
-msgid "DECORATIONS"
-msgstr "DEKORACE"
-
-msgid "STRETCH BEZELS (4K & ULTRAWIDE)"
-msgstr "ROZTAŽENÍ RÁMEČKU (4K - ULTRAWIDE)"
-
-msgid "SHOW TATTOO OVER BEZEL"
-msgstr "OBRAZEC V OBRAZE"
-
-msgid "SYSTEM CONTROLLERS"
-msgstr "HERNÍ OVLADAČE"
-
-msgid "CUSTOM IMAGE"
-msgstr "VLASTNÍ OBRÁZEK"
-
-msgid "Show an image overlaid on top of the bezel."
-msgstr "Zobrazení obrázku/obrazce překrytého rámečkem."
-
-msgid "TATTOO CORNER"
-msgstr "OBRAZEC V OBRAZE"
-
-msgid "NORTH WEST"
-msgstr "SEVEROZÁPAD"
-
-msgid "NORTH EAST"
-msgstr "SEVEROVÝCHOD"
-
-msgid "SOUTH EAST"
-msgstr "JIHOVÝCHOD"
-
-msgid "SOUTH WEST"
-msgstr "JIHOZÁPAD"
-
-msgid "CUSTOM .PNG IMAGE PATH"
-msgstr "VLASTNÍ CESTA K OBRÁZKU .PNG"
-
-msgid "RESIZE TATTOO"
-msgstr "ZMĚNIT VELIKOST OBRAZCE"
-
-msgid "Shrink/expand tattoo to fit within the bezel's border."
-msgstr "Zmenšení/rozšíření obrazce/obrázku, aby se vešel do rámu."
 
 msgid "AI GAME TRANSLATION"
 msgstr "AI PŘEKLAD HRY"
@@ -2722,17 +2627,8 @@ msgstr "POKROČILÁ KONFIGURACE SYSTÉMU"
 msgid "SCRAPER IS RUNNING. DO YOU WANT TO STOP IT?"
 msgstr "VYHLEDAVAČ JE SPUŠTĚN. CHCETE HO ZASTAVIT?"
 
-msgid "GAME HASHING IS RUNNING. DO YOU WANT TO STOP IT?"
-msgstr "HERNÍ HASHING JE SPUŠTĚN.  CHCETE HO ZASTAVIT?"
-
 msgid "REALLY UPDATE GAMELISTS?"
 msgstr "OPRAVDU AKTUALIZOVAT SEZNAMY HER?"
-
-msgid "Emulator"
-msgstr "Emulátor"
-
-msgid "Core"
-msgstr "Jádro"
 
 msgid "YOU MUST APPLY THE THEME BEFORE EDITING ITS CONFIGURATION"
 msgstr "PŘED ÚPRAVOU KONFIGURACE JE NUTNÉ POUŽÍT MOTIV"
@@ -2872,9 +2768,6 @@ msgstr "PŘI ŘAZENÍ IGNOROVAT ÚVODNÍ ČLÁNKY"
 msgid "Ignore 'The' and 'A' if at the start."
 msgstr "Ignorovat slova \"The\" a \"A\", pokud jsou na začátku."
 
-msgid "VOLUME"
-msgstr "HLASITOST"
-
 msgid "SYSTEM VOLUME"
 msgstr "HLASITOST SYSTÉMU"
 
@@ -2920,6 +2813,12 @@ msgstr "POVOLIT NAVIGAČNÍ ZVUKY"
 msgid "ENABLE VIDEO PREVIEW AUDIO"
 msgstr "POVOLIT NÁHLED VIDEA SE ZVUKEM"
 
+msgid "ALREADY CONNECTED"
+msgstr ""
+
+msgid "CONNECTED"
+msgstr "PŘIPOJEN"
+
 #, c-format
 msgid "UNABLE TO CONNECT TO '%s'"
 msgstr ""
@@ -2939,30 +2838,23 @@ msgstr "HESLO WI-FI"
 msgid "USE"
 msgstr ""
 
-msgid "FORGET"
-msgstr "ZAPOMENOUT"
-
-#, c-format
-msgid "ARE YOU SURE YOU WANT TO FORGET '%s' ?"
-msgstr "JSTE SI JISTI, ŽE CHCETE ZAPOMENOUT '%s' ?"
-
 msgid "IP ADDRESS"
 msgstr "IP ADRESA"
 
+msgid "NOT CONNECTED"
+msgstr "NEPŘIPOJEN"
+
 msgid "INTERNET STATUS"
 msgstr "STAV INTERNETU"
+
+msgid "SHOW NETWORK INDICATOR"
+msgstr "ZOBRAZIT INDIKÁTOR SÍTĚ"
 
 msgid "HOSTNAME"
 msgstr "HOSTNAME"
 
 msgid "ENABLE WI-FI"
 msgstr "POVOLIT WI-FI"
-
-msgid "WI-FI COUNTRY"
-msgstr ""
-
-msgid "N/A"
-msgstr ""
 
 msgid "WI-FI ENABLED"
 msgstr "WI-FI POVOLENO"
@@ -2991,11 +2883,17 @@ msgstr "SPUSTIT SPOŘIČ OBRAZOVKY"
 msgid "VIEW USER MANUAL"
 msgstr "ZOBRAZIT UŽIVATELSKÝ MANUÁL"
 
-msgid "DISABLE PLANE MODE"
-msgstr "ZAKÁZAT REŽIM LETADLA"
+msgid "RESTART EMULATIONSTATION"
+msgstr "RESTARTOVAT EMULATIONSTATION"
 
-msgid "ENABLE PLANE MODE"
-msgstr "POVOLIT REŽIM LETADLA"
+msgid "REALLY RESTART EMULATIONSTATION?"
+msgstr "OPRAVDU RESTARTOVAT EMULATIONSTATION?"
+
+msgid "QUIT EMULATIONSTATION"
+msgstr "UKONČIT EMULÁTOR"
+
+msgid "REALLY QUIT?"
+msgstr "OPRAVDU UKONČIT?"
 
 msgid "RESTART SYSTEM"
 msgstr "RESTARTOVAT"
@@ -3024,23 +2922,8 @@ msgstr "Vypnutí bez uložení dat."
 msgid "REALLY SHUTDOWN WITHOUT SAVING METADATA?"
 msgstr "SKUTEČNĚ VYPNOUT BEZ ULOŽENÍ DAT?"
 
-msgid "QUIT EMULATIONSTATION"
-msgstr "UKONČIT EMULÁTOR"
-
-msgid "REALLY QUIT?"
-msgstr "OPRAVDU UKONČIT?"
-
 msgid "AUTO SAVE/LOAD ON GAME LAUNCH"
 msgstr "AUTO. UKLÁDÁNÍ/NAČÍTÁNÍ PŘI STARTU HRY"
-
-msgid "SHOW CONTROLLER OVERLAYS"
-msgstr "ZOBRAZIT PŘEKRYTÍ HER.OVLADAČE"
-
-msgid "CUSTOM .PNG IMAGE"
-msgstr "VLASTNÍ .PNG OBRÁZEK"
-
-msgid "OVERLAY CORNER"
-msgstr "PŘEKRYTÍ ROHU"
 
 msgid "COLORIZATION"
 msgstr "KOLORIZACE"
@@ -3066,42 +2949,6 @@ msgstr "VNITŘNÍ ROZLIŠENÍ"
 msgid "LAUNCH THIS GAME AT STARTUP"
 msgstr "SPUSTIT TUTO HRU PŘI STARTU"
 
-msgid "FORMAT DEVICE"
-msgstr "FORMÁTOVAT ZAŘÍZENÍ"
-
-msgid "DEVICE TO FORMAT"
-msgstr "ZAŘÍZENÍ K FORMÁTOVÁNÍ"
-
-msgid "FILE SYSTEM"
-msgstr "SOUBOROVÝ SYSTÉM"
-
-msgid "FORMAT NOW"
-msgstr "VYMAZAT"
-
-msgid "SELECTED OPTIONS ARE INVALID"
-msgstr "VYBRANÉ MOŽNOSTI JSOU NEPLATNÉ"
-
-msgid "ARE YOU SURE YOU WANT TO FORMAT THIS DRIVE?"
-msgstr "JSTE SI JISTI, ŽE CHCETE TUTO JEDNOTKU NAFORMÁTOVAT?"
-
-msgid "SAFELY EJECT A DISK"
-msgstr ""
-
-msgid "MERGED DRIVE"
-msgstr ""
-
-msgid "NO MERGED DRIVES FOUND"
-msgstr ""
-
-msgid "EJECT"
-msgstr ""
-
-msgid "NO DRIVE SELECTED"
-msgstr ""
-
-msgid "Ejecting..."
-msgstr ""
-
 msgid "EDIT METADATA"
 msgstr "EDITACE METADAT"
 
@@ -3119,124 +2966,814 @@ msgstr ""
 "HER.\n"
 "CHCETE POUŽÍT KOPII TĚCHTO SOUBORŮ VZHLEDEM K SEZNAMU HER ?"
 
-msgid "FILE BROWSER"
-msgstr "DATOVÝ PROHLÍŽEČ"
+msgid "CONNECT TO NETPLAY"
+msgstr "PŘIPOJIT SE K SÍTI"
 
-msgid "PARENT FOLDER"
-msgstr "NADŘAZENÁ SLOŽKA"
+msgid "Select a game lobby to join"
+msgstr "Vyberte herní lobby, do které se chcete připojit"
 
-msgid "SCREENSHOTS FOLDER"
-msgstr "SLOŽKA SNÍMKŮ OBRAZOVKY"
+msgid "FAILED"
+msgstr "NEÚSPĚŠNÉ"
 
-msgid "DEVICE OPTIONS"
-msgstr "MOŽNOSTI ZAŘÍZENÍ"
+msgid "UNKNOWN ROM VERSION"
+msgstr "NEZNÁMÁ VERZE ROM"
 
-msgid "DISCONNECT"
-msgstr "ODPOJIT"
+msgid "DIFFERENT ROM"
+msgstr "ROZDÍLNÉ ROM"
 
-msgid "CONNECT"
-msgstr "PŘIPOJIT"
+msgid "SAME ROM"
+msgstr "STEJNÁ ROM"
+
+msgid "UNAVAILABLE CORE"
+msgstr "NEDOSTUPNÉ JÁDRO"
+
+msgid "LAN GAMES"
+msgstr "HRY LOKÁLNÍ SÍTĚ"
+
+msgid "AVAILABLE GAMES"
+msgstr "DOSTUPNÉ HRY"
+
+msgid "ONLINE GAMES"
+msgstr "ONLINE HRY"
+
+msgid "UNAVAILABLE GAMES"
+msgstr "NEDOSTUPNÉ HRY"
+
+msgid "NO GAMES FOUND"
+msgstr "NENALEZENY ŽÁDNÉ HRY"
+
+msgid "JOIN GAME"
+msgstr "PŘIPOJIT HRU"
+
+msgid "WATCH GAME"
+msgstr "SLEDOVAT HRU"
+
+msgid "PARIS"
+msgstr ""
+
+msgid "OSAKA"
+msgstr ""
+
+msgid "SEOUL"
+msgstr ""
+
+msgid "ENABLE NETPLAY"
+msgstr "POVOLIT NETPLAY"
+
+msgid "NICKNAME"
+msgstr "PŘEZDÍVKA"
+
+msgid "PORT"
+msgstr "PORT"
+
+msgid "AUTOMATICALLY CREATE LOBBY"
+msgstr ""
+
+msgid "Automatically creates a Netplay lobby when starting a game."
+msgstr ""
+
+msgid "SHOW RELAY SERVER GAMES ONLY"
+msgstr "ZOBRAZIT POUZE HRY SERVERU RELAY"
+
+msgid "Relay server games have a higher chance of successful entry."
+msgstr "Hry na Relay serveru mají větší šanci na úspěšný vstup."
+
+msgid "SHOW UNAVAILABLE GAMES"
+msgstr "ZOBRAZIT NEDOSTUPNÉ HRY"
+
+msgid "Show rooms for games not present on this machine."
+msgstr "Zobrazení místností pro hry, které se v tomto počítači nenacházejí."
+
+msgid "GAME INDEXES"
+msgstr "INDEXY HRY"
+
+msgid "INDEX NEW GAMES AT STARTUP"
+msgstr "INDEXOVAT NOVÉ HRY PŘI SPUŠTĚNÍ"
+
+msgid "USE RELAY SERVER"
+msgstr "POUŽÍT PŘENOSOVÝ SERVER"
+
+msgid "NEW YORK"
+msgstr "NEW YORK"
+
+msgid "MADRID"
+msgstr "MADRID"
+
+msgid "MONTREAL"
+msgstr "MONTREAL"
+
+msgid "SAO PAULO"
+msgstr "SAO PAULO"
+
+msgid "CUSTOM"
+msgstr "VLASTNÍ"
+
+msgid "CUSTOM RELAY SERVER"
+msgstr "VLASTNÍ RELAY SERVER"
 
 #, c-format
-msgid "ARE YOU SURE YOU WANT TO CONNECT TO '%s' ?"
-msgstr "JSTE SI JISTI, ŽE SE CHCETE PŘIPOJIT K '%s' ?"
+msgid "%d of %d softcore points"
+msgstr "%d z %d softcore bodů"
 
 #, c-format
-msgid "ARE YOU SURE YOU WANT TO DISCONNECT '%s' ?"
-msgstr "JSTE SI JISTI, ŽE SE CHCETE ODPOJIT OD '%s' ?"
+msgid "%d of %d hardcore points"
+msgstr "%d z %d hardcore bodů"
 
-msgid "Extracting"
-msgstr "Rozbalování"
+#, c-format
+msgid "%d%% (%d of %d)"
+msgstr "%d%% (%d of %d)"
 
-msgid "Interlaced"
-msgstr "Prokládaný"
+msgid "Softcore points"
+msgstr "Softcore body"
 
-msgid "FILENAME, ASCENDING"
-msgstr "NÁZEV SOUBORU, VZESTUPNĚ"
+msgid "Points (hardcore)"
+msgstr "Body (hardcore)"
 
-msgid "FILENAME, DESCENDING"
-msgstr "NÁZEV SOUBORU, SESTUPNĚ"
+msgid "Rank"
+msgstr "Hodnost"
 
-msgid "RATING, ASCENDING"
-msgstr "HODNOCENÍ, VZESTUPNĚ"
+msgid "VIEW DETAILS"
+msgstr "ZOBRAZIT PODROBNOSTI"
 
-msgid "RATING, DESCENDING"
-msgstr "HODNOCENÍ, SESTUPNĚ"
+msgid "USERNAME"
+msgstr "UŽIVATELSKÉ JMÉNO"
 
-msgid "TIMES PLAYED, ASCENDING"
-msgstr "PŘEHRANÉ ČASY, VZESTUPNĚ"
+msgid "PASSWORD"
+msgstr "HESLO"
 
-msgid "TIMES PLAYED, DESCENDING"
-msgstr "PŘEHRANÉ ČASY, SESTUPNĚ"
+msgid "WEB API KEY"
+msgstr ""
 
-msgid "LAST PLAYED, ASCENDING"
-msgstr "NAPOSLEDY HRANÉ, VZESTUPNĚ"
+msgid "Disable loading states, rewind and cheats for more points."
+msgstr "Zakázat načítání, přetáčení a cheaty pro více bodů."
 
-msgid "LAST PLAYED, DESCENDING"
-msgstr "NAPOSLEDY HRANÉ, SESTUPNĚ"
+msgid "LEADERBOARDS"
+msgstr "VÝSLEDKOVÁ TABULE"
 
-msgid "NUMBER PLAYERS, ASCENDING"
-msgstr "POČET HRÁČŮ, VZESTUPNĚ"
+msgid "Compete in high-score and best time leaderboards (requires hardcore)."
+msgstr ""
+"Soutěžte v žebříčcích s vysokým skóre a nejlepším časem (vyžaduje hardcore)."
 
-msgid "NUMBER PLAYERS, DESCENDING"
-msgstr "POČET HRÁČŮ, SESTUPNĚ"
+msgid "VERBOSE MODE"
+msgstr "ÚPLNÝ INFORMAČNÍ REŽIM"
 
-msgid "RELEASE DATE, ASCENDING"
-msgstr "DATUM VYDÁNÍ, VZESTUPNĚ"
+msgid "Show achievement progression on game launch and other notifications."
+msgstr "Zobrazte pokrok dosažený při spuštění hry a dalších oznámeních."
 
-msgid "RELEASE DATE, DESCENDING"
-msgstr "DATUM VYDÁNÍ, SESTUPNĚ"
+msgid "RICH PRESENCE"
+msgstr "BOHATÁ PREZENTACE"
 
-msgid "GENRE, ASCENDING"
-msgstr "ŽÁNR, VZESTUPNĚ"
+msgid "ENCORE MODE"
+msgstr "REŽIM ENCORE"
 
-msgid "GENRE, DESCENDING"
-msgstr "ŽÁNR, SESTUPNĚ"
+msgid "Unlocked achievements can be earned again."
+msgstr "Odemčené úspěchy lze znovu získat."
 
-msgid "DEVELOPER, ASCENDING"
-msgstr "VÝVOJÁŘ, VZESTUPNĚ"
+msgid "AUTOMATIC SCREENSHOT"
+msgstr "AUTOMATICKÉ SNÍMKY OBRAZOVKY"
 
-msgid "DEVELOPER, DESCENDING"
-msgstr "VÝVOJÁŘ, SESTUPNĚ"
+msgid "Automatically take a screenshot when an achievement is earned."
+msgstr "Automatické pořízení snímku obrazovky po získání úspěchu."
 
-msgid "PUBLISHER, ASCENDING"
-msgstr "VYDAVATEL, VZESTUPNĚ"
+msgid "CHALLENGE INDICATORS"
+msgstr "UKAZATELE VÝZVY"
 
-msgid "PUBLISHER, DESCENDING"
-msgstr "VYDAVATEL, SESTUPNĚ"
+msgid ""
+"Shows icons in the bottom right corner when eligible achievements can be "
+"earned."
+msgstr "V pravém dolním rohu se zobrazí ikony, když se získa retroúspěch."
 
-msgid "SYSTEM, ASCENDING"
-msgstr "SYSTÉM, VZESTUPNĚ"
+msgid "UNOFFICIAL ACHIEVEMENTS"
+msgstr ""
 
-msgid "SYSTEM, DESCENDING"
-msgstr "SYSTÉM, SESTUPNÝ"
+msgid "Enable unlocking of unofficial achievements."
+msgstr ""
 
-msgid "FILE CREATION DATE, ASCENDING"
-msgstr "DATUM VYTVOŘENÍ SOUBORU, VZESTUPNĚ"
+msgid "RETROACHIEVEMENTS UNLOCK SOUND"
+msgstr "ODEMKNOUT ZVUK RETROÚSPĚCHU"
 
-msgid "FILE CREATION DATE, DESCENDING"
-msgstr "DATUM VYTVOŘENÍ SOUBORU, SESTUPNĚ"
+msgid "UNLOCK SOUND"
+msgstr "ODEMKNOUT ZVUK"
 
-msgid "GAME TIME, ASCENDING"
-msgstr "HERNÍ ČAS, VZESTUPNĚ"
+msgid "SHOW RETROACHIEVEMENTS ENTRY IN MAIN MENU"
+msgstr "ZOBRAZIT POLOŽKU RETROÚSPĚCHY V HLAVNÍ NABÍDCE"
 
-msgid "GAME TIME, DESCENDING"
-msgstr "HERNÍ ČAS, SESTUPNĚ"
+msgid "View your RetroAchievements stats right from the main menu!"
+msgstr "Prohlédněte si své statistiky RetroÚspechu přímo z hlavního menu!"
 
-msgid "SYSTEM, RELEASE YEAR, ASCENDING"
-msgstr "SYSTÉM, ROK VYDÁNÍ, VZESTUPNĚ"
+msgid "UNABLE TO ACTIVATE RETROACHIEVEMENTS:"
+msgstr "NELZE AKTIVOVAT RETROÚSPĚCHY:"
 
-msgid "SYSTEM, RELEASE YEAR, DESCENDING"
-msgstr "SYSTÉM, ROK VYDÁNÍ, SESTUPNĚ"
+msgid "BIOS FILES DOWNLOADED FROM ROMM"
+msgstr "SOUBORY BIOS STAŽENÉ Z ROMM"
 
-msgid "RELEASE YEAR, SYSTEM, ASCENDING"
-msgstr "ROK VYDÁNÍ, SYSTÉM, VZESTUPNĚ"
+msgid "MISSING BIOS FILES NOT ON ROMM"
+msgstr "CHYBĚJÍCÍ SOUBORY BIOS, KTERÉ NEJSOU V ROMM"
 
-msgid "RELEASE YEAR, SYSTEM, DESCENDING"
-msgstr "ROK VYDÁNÍ, SYSTÉM, SESTUPNĚ"
+msgid "FAILED DOWNLOADS"
+msgstr "NEÚSPĚŠNÁ STAHOVÁNÍ"
 
-msgid "A,AN,THE"
-msgstr "A,AN,THE"
+msgid "CHECKING BIOS FILES..."
+msgstr "KONTROLA SOUBORŮ BIOS..."
+
+msgid "BIOS FROM ROMM"
+msgstr "BIOS Z ROMM"
+
+msgid "NO ROMM FIRMWARE AVAILABLE. SYNCHRONIZE FIRST."
+msgstr "NENÍ K DISPOZICI ŽÁDNÝ FIRMWARE ROMM. NEJPRVE SYNCHRONIZUJTE."
+
+msgid "FIRMWARE FILES"
+msgstr "SOUBORY FIRMWARE"
+
+msgid "DOWNLOAD THEM TO THE BIOS FOLDER?"
+msgstr "STÁHNOUT JE DO SLOŽKY BIOS?"
+
+msgid "DOWNLOADING FIRMWARE..."
+msgstr "STAHOVÁNÍ FIRMWARE..."
+
+msgid "FIRMWARE FROM ROMM"
+msgstr "FIRMWARE Z ROMM"
+
+msgid "DOWNLOADING FROM ROMM"
+msgstr "STAHOVÁNÍ Z ROMM"
+
+msgid "PAIR WITH ROMM"
+msgstr "SPÁROVAT S ROMM"
+
+msgid "CONTACTING THE SERVER..."
+msgstr "KONTAKTOVÁNÍ SERVERU..."
+
+msgid "THE PAIRING REQUEST WAS DENIED"
+msgstr "ŽÁDOST O PÁROVÁNÍ BYLA ZAMÍTNUTA"
+
+msgid "THE PAIRING CODE EXPIRED"
+msgstr "KÓD PRO PÁROVÁNÍ VYPRŠEL"
+
+msgid "SCAN THE CODE WITH YOUR PHONE, OR OPEN"
+msgstr "NASKENUJTE KÓD TELEFONEM NEBO OTEVŘETE"
+
+msgid "WAITING FOR APPROVAL..."
+msgstr "ČEKÁNÍ NA SCHVÁLENÍ..."
+
+msgid "PAIRED WITH ROMM"
+msgstr "SPÁROVÁNO S ROMM"
+
+msgid "PAIRING FAILED"
+msgstr "PÁROVÁNÍ SELHALO"
+
+msgid "UPDATING SAVES..."
+msgstr "AKTUALIZACE ULOŽENÍ..."
+
+msgid "THE SAVES COULD NOT BE SYNCHRONIZED."
+msgstr "ULOŽENÍ NEBYLO MOŽNÉ SYNCHRONIZOVAT."
+
+msgid "PLAY WITH THE LOCAL SAVE"
+msgstr "HRÁT S LOKÁLNÍM ULOŽENÍM"
+
+msgid "SAVE CONFLICT"
+msgstr "KONFLIKT ULOŽENÍ"
+
+msgid "SAVE SLOTS"
+msgstr "SLOTY ULOŽENÍ"
+
+msgid "THIS GAME WAS SAVED ON ANOTHER DEVICE."
+msgstr "TATO HRA BYLA ULOŽENA NA JINÉM ZAŘÍZENÍ."
+
+msgid "CLOUD"
+msgstr "CLOUD"
+
+msgid "THIS DEVICE"
+msgstr "TOTO ZAŘÍZENÍ"
+
+msgid "USE CLOUD SAVE"
+msgstr "POUŽÍT ULOŽENÍ V CLOUDU"
+
+msgid "KEEP THIS DEVICE"
+msgstr "PONECHAT TOTO ZAŘÍZENÍ"
+
+msgid "SYNCHRONIZING SAVES..."
+msgstr "SYNCHRONIZACE ULOŽENÍ..."
+
+msgid "NOT PAIRED"
+msgstr "NESPÁROVÁNO"
+
+msgid "PAIRED"
+msgstr "SPÁROVÁNO"
+
+msgid "PAIRED AS"
+msgstr "SPÁROVÁNO JAKO"
+
+msgid "INTEGRATION"
+msgstr "INTEGRACE"
+
+msgid "Show RomM in the main menu and use the server as a game source."
+msgstr "Zobrazit RomM v hlavním menu a používat server jako zdroj her."
+
+msgid "SERVER"
+msgstr "SERVER"
+
+msgid "SERVER ADDRESS"
+msgstr "ADRESA SERVERU"
+
+msgid "ROMM SERVER CHANGED; THIS DEVICE IS NOW UNPAIRED"
+msgstr "SERVER ROMM ZMĚNĚN; TOTO ZAŘÍZENÍ JE NYNÍ NESPÁROVANÉ"
+
+msgid "ALLOW SELF-SIGNED CERTIFICATE"
+msgstr "POVOLIT SAMOPODPSANÝ CERTIFIKÁT"
+
+msgid "Only for HTTPS servers using a certificate you created yourself."
+msgstr "Pouze pro servery HTTPS s certifikátem, který jste vytvořili sami."
+
+msgid "ACCOUNT"
+msgstr "ÚČET"
+
+msgid "STATUS"
+msgstr "STAV"
+
+msgid "TEST CONNECTION"
+msgstr "OTESTOVAT PŘIPOJENÍ"
+
+msgid "PAIR THIS DEVICE"
+msgstr "SPÁROVAT TOTO ZAŘÍZENÍ"
+
+msgid "ENTER A PAIRING CODE"
+msgstr "ZADEJTE KÓD PRO PÁROVÁNÍ"
+
+msgid "UNPAIR THIS DEVICE"
+msgstr "ODPÁROVAT TOTO ZAŘÍZENÍ"
+
+msgid "LIBRARY"
+msgstr "KNIHOVNA"
+
+msgid "SYNC STATUS"
+msgstr "STAV SYNCHRONIZACE"
+
+msgid "NOT SYNCHRONIZED"
+msgstr "NESYNCHRONIZOVÁNO"
+
+msgid "SYNCHRONIZE NOW"
+msgstr "SYNCHRONIZOVAT NYNÍ"
+
+msgid "ROMM SYNCHRONIZATION STARTED"
+msgstr "SYNCHRONIZACE ROMM SPUŠTĚNA"
+
+msgid "ROMM SYNCHRONIZATION ALREADY RUNNING"
+msgstr "SYNCHRONIZACE ROMM JIŽ BĚŽÍ"
+
+msgid "APPLY LIBRARY CHANGES"
+msgstr "POUŽÍT ZMĚNY KNIHOVNY"
+
+msgid "BIOS"
+msgstr "BIOS"
+
+msgid "MEDIA"
+msgstr "MÉDIA"
+
+msgid "SYNC FAVORITES"
+msgstr "SYNCHRONIZOVAT OBLÍBENÉ"
+
+msgid "Games in your RomM favorites are EmulationStation favorites."
+msgstr "Hry ve vašich oblíbených v RomM jsou oblíbené v EmulationStation."
+
+msgid "Send the play time of RomM games to RomM."
+msgstr "Odesílat do RomM herní čas strávený ve hrách RomM."
+
+msgid "Pair this device again to allow it."
+msgstr "Pro povolení spárujte toto zařízení znovu."
+
+msgid "Refused by RomM: pair this device again."
+msgstr "RomM odmítl: spárujte toto zařízení znovu."
+
+msgid "SYNC PLAY TIME"
+msgstr "SYNCHRONIZOVAT HERNÍ ČAS"
+
+msgid "Save files and save states follow you between devices."
+msgstr "Soubory uložení a uložené pozice se přenášejí mezi zařízeními."
+
+msgid "SYNC SAVES"
+msgstr "SYNCHRONIZOVAT ULOŽENÍ"
+
+msgid "SAVE SYNC STATUS"
+msgstr "STAV SYNCHRONIZACE ULOŽENÍ"
+
+msgid "SYNC SAVES NOW"
+msgstr "SYNCHRONIZOVAT ULOŽENÍ NYNÍ"
+
+msgid "ENABLE THE SAVE SYNC FIRST."
+msgstr "NEJPRVE POVOLTE SYNCHRONIZACI ULOŽENÍ."
+
+msgid "SAVE SYNCHRONIZATION STARTED"
+msgstr "SYNCHRONIZACE ULOŽENÍ SPUŠTĚNA"
+
+msgid "ENTER THE SERVER ADDRESS FIRST."
+msgstr "NEJPRVE ZADEJTE ADRESU SERVERU."
+
+msgid "UNABLE TO REACH THE ROMM SERVER"
+msgstr "NELZE SE PŘIPOJIT K SERVERU ROMM"
+
+msgid "ROMM SERVER REACHABLE"
+msgstr "SERVER ROMM JE DOSTUPNÝ"
+
+msgid "UNKNOWN"
+msgstr "NEZNÁMÝ"
+
+msgid "DEVICE PAIRING IS AVAILABLE"
+msgstr "PÁROVÁNÍ ZAŘÍZENÍ JE DOSTUPNÉ"
+
+msgid "USE A PAIRING CODE CREATED IN THE ROMM WEB INTERFACE"
+msgstr "POUŽIJTE KÓD PRO PÁROVÁNÍ VYTVOŘENÝ VE WEBOVÉM ROZHRANÍ ROMM"
+
+msgid "PAIRING..."
+msgstr "PÁROVÁNÍ..."
+
+msgid "ROMM PAIRING CODE"
+msgstr "KÓD PRO PÁROVÁNÍ ROMM"
+
+msgid "UNPAIR THIS DEVICE FROM ROMM?"
+msgstr "ODPÁROVAT TOTO ZAŘÍZENÍ OD ROMM?"
+
+msgid "SYNC FROM LIBRARY"
+msgstr "SYNCHRONIZOVAT Z KNIHOVNY"
+
+msgid "DOWNLOAD ALONG WITH ROM"
+msgstr "STÁHNOUT SPOLEČNĚ S ROM"
+
+msgid "IMAGE SHOWN"
+msgstr "ZOBRAZENÝ OBRÁZEK"
+
+msgid "AUTOMATIC"
+msgstr "AUTOMATICKY"
+
+msgid ""
+"Automatic: the cover, else the large cover, a screenshot, the title screen..."
+msgstr ""
+"Automaticky: obal, jinak velký obal, snímek obrazovky, titulní obrazovka..."
+
+msgid "USED"
+msgstr "VYUŽITO"
+
+msgid "MEDIA CACHE SIZE"
+msgstr "VELIKOST MEZIPAMĚTI MÉDIÍ"
+
+msgid "NO ROMM GAMES YET. SYNCHRONIZE FIRST."
+msgstr "ZATÍM ŽÁDNÉ HRY ROMM. NEJPRVE SYNCHRONIZUJTE."
+
+msgid "ROMM SYSTEMS"
+msgstr "SYSTÉMY ROMM"
+
+msgid "GAMES"
+msgstr "HRY"
+
+msgid "NO ROMM COLLECTIONS YET. SYNCHRONIZE FIRST."
+msgstr "ZATÍM ŽÁDNÉ SBÍRKY ROMM. NEJPRVE SYNCHRONIZUJTE."
+
+msgid "ROMM COLLECTIONS"
+msgstr "SBÍRKY ROMM"
+
+msgid "SMART COLLECTION"
+msgstr "CHYTRÁ SBÍRKA"
+
+msgid "FIRMWARE AVAILABLE"
+msgstr "FIRMWARE K DISPOZICI"
+
+msgid "DOWNLOAD ALL ROMM FIRMWARE"
+msgstr "STÁHNOUT VEŠKERÝ FIRMWARE ROMM"
+
+msgid "DOWNLOAD MISSING BIOS"
+msgstr "STÁHNOUT CHYBĚJÍCÍ BIOS"
+
+msgid "SAVESTATE MANAGER"
+msgstr "SPRÁVCE UKLÁDÁNÍ POZIC"
+
+msgid "START NEW GAME"
+msgstr "START NOVÉ HRY"
+
+msgid "START NEW AUTO SAVE"
+msgstr "SPUSTIT Z AUTO. ULOŽENÍ"
+
+msgid "COPY TO FREE SLOT"
+msgstr "KOPÍROVÁT DO VOLNÉHO SLOTU"
+
+msgid "SCRAPING DATABASE"
+msgstr "VYHLEDAT DATABÁZI"
+
+msgid "SOURCE"
+msgstr "ZDROJ"
+
+msgid "SCRAPE FROM"
+msgstr "VYHLEDÁVÁNÍ Z"
+
+msgid "FILTERS"
+msgstr "FILTRY"
+
+msgid "GAMES TO SCRAPE FOR"
+msgstr "HRY NA VYHLEDÁNÍ"
+
+msgid "GAMES MISSING ANY MEDIA"
+msgstr "CHYBÍ JAKÁKOLI MÉDIA PRO HRY"
+
+msgid "GAMES MISSING ALL MEDIA"
+msgstr "CHYBÍ VŠECHNA MÉDIA PRO HRY"
+
+msgid "IGNORE RECENTLY SCRAPED GAMES"
+msgstr "IGNOROVAT NEDÁVNO VYHLEDANÉ HRY"
+
+msgid "LAST DAY"
+msgstr "POSLEDNÍ DEN"
+
+msgid "LAST WEEK"
+msgstr "POSLEDNÍ TÝDEN"
+
+msgid "LAST 15 DAYS"
+msgstr "POSLEDNÍCH 15 DNŮ"
+
+msgid "LAST MONTH"
+msgstr "POSLEDNÍ MĚSÍC"
+
+msgid "LAST 3 MONTHS"
+msgstr "POSLEDNÍ 3 MĚSÍCE"
+
+msgid "LAST YEAR"
+msgstr "POSLEDNÍ ROK"
+
+msgid "SCRAPE NOW"
+msgstr "VYHLEDAT"
+
+msgid "IMAGE SOURCE"
+msgstr "ZDROJ OBRÁZKU"
+
+msgid "TITLE SCREENSHOT"
+msgstr "TITULNÍ SNÍMEK OBRAZOVKY"
+
+msgid "MIX V1"
+msgstr "MIX V1"
+
+msgid "MIX V2"
+msgstr "MIX V2"
+
+msgid "BOX 2D"
+msgstr "OBAL 2D"
+
+msgid "BOX 3D"
+msgstr "OBAL 3D"
+
+msgid "FAN ART"
+msgstr "OBRÁZEK FANOUŠKŮ"
+
+msgid "BOX SOURCE"
+msgstr "ZDROJ OBALU"
+
+msgid "LOGO SOURCE"
+msgstr "ZDROJ LOGA"
+
+msgid "HD WHEEL"
+msgstr ""
+
+msgid "WHEEL"
+msgstr "KOLO"
+
+msgid "MARQUEE"
+msgstr "MARQUEE"
+
+msgid "PREFERED REGION"
+msgstr "PREFEROVANÁ OBLAST"
+
+msgid "OVERWRITE NAMES"
+msgstr "PŘEPSAT JMÉNA"
+
+msgid "OVERWRITE DESCRIPTIONS"
+msgstr "PŘEPSAT POPISY"
+
+msgid "OVERWRITE MEDIAS"
+msgstr "PŘEPSAT MÉDIA"
+
+msgid "SCRAPE FOR"
+msgstr "VYHLEDAT PRO"
+
+msgid "SHORT NAME"
+msgstr "KRÁTKÝ NÁZEV"
+
+msgid "COMMUNITY RATING"
+msgstr "HODNOCENÍ SPOLKU"
+
+msgid "VIDEO"
+msgstr "VIDEO"
+
+msgid "BEZEL (16:9)"
+msgstr "RÁMEČEK (16:9)"
+
+msgid "BOX BACKSIDE"
+msgstr "BOX ZADNÍ STRANA"
+
+msgid "MAP"
+msgstr "MAPA"
+
+msgid "MANUAL"
+msgstr "MANUÁL"
+
+msgid "PADTOKEY SETTINGS"
+msgstr "NASTAVENÍ KLÁVES OVLADAČE"
+
+msgid "MANUAL SCRAPE"
+msgstr ""
+
+msgid "INCLUDED SCRAPERS"
+msgstr ""
+
+msgid "SCREENSCRAPER"
+msgstr ""
+
+msgid "DEVELOPER ID"
+msgstr ""
+
+msgid "DEVELOPER PASSWORD"
+msgstr ""
+
+msgid "HFSDB"
+msgstr ""
+
+msgid "THEGAMESDB"
+msgstr ""
+
+msgid "API KEY"
+msgstr ""
+
+msgid "IGDB"
+msgstr ""
+
+msgid "CLIENT ID"
+msgstr ""
+
+msgid "CLIENT SECRET"
+msgstr ""
+
+msgid ""
+"WARNING: SOME OF YOUR SELECTED SYSTEMS DO NOT HAVE A PLATFORM SET. RESULTS "
+"MAY BE FOR DIFFERENT SYSTEMS!\n"
+"CONTINUE ANYWAY?"
+msgstr ""
+"UPOZORNĚNÍ: NĚKTERÉ Z VAŠICH VYBRANÝCH SYSTÉMŮ NEMAJÍ NASTAVENOU PLATFORMU. "
+"VÝSLEDKY MŮŽOU BÝT PRO RŮZNÉ SYSTÉMY!\n"
+"PŘESTO POKRAČOVAT?"
+
+msgid "SCRAPING IS RUNNING. DO YOU WANT TO STOP IT?"
+msgstr "PROBÍHÁ VYHLEDÁVÁNÍ. CHCETE HO ZASTAVIT?"
+
+msgid "USER DISK USAGE"
+msgstr "VYUŽITÍ DISKU UŽIVATELE"
+
+msgid "SYSTEM DISK USAGE"
+msgstr "VYUŽITÍ SYSTÉMOVÉHO DISKU"
+
+msgid "DISK USAGE"
+msgstr ""
+
+msgid "VIDEO DRIVER"
+msgstr "OVLADAČ VIDEA"
+
+msgid "THEMES DOWNLOADER"
+msgstr "STAHOVAČ TÉMAT"
+
+msgid "SELECT THEMES TO INSTALL/REMOVE"
+msgstr "VYBRAT MOTIVY K INSTALACI/ODSTRANIT"
+
+msgid "Installed"
+msgstr "Nainstalováno"
+
+msgid "Available"
+msgstr "Dostupné"
+
+msgid "CURRENT THEME"
+msgstr "AKTUÁLNÍ MOTIV"
+
+msgid "INPUT MANUALLY"
+msgstr "MANUÁLNÍ VSTUP"
+
+msgid "NO WI-FI NETWORKS FOUND"
+msgstr "NEBYLY NALEZENY ŽÁDNÉ SÍTĚ WI-FI"
+
+msgid "SEARCHING WI-FI NETWORKS"
+msgstr "VYHLEDÁVÁNÍ SÍTÍ WI-FI"
+
+msgid "Loading system config..."
+msgstr "Načítání konfigurace systému…"
+
+msgid "Loading theme"
+msgstr "Načítání motivu"
+
+msgid "SAVING METADATA. PLEASE WAIT..."
+msgstr "UKLÁDÁNÍ METADAT, PROSÍM POČKEJTE."
+
+msgid "A FOLDER WITH THIS NAME ALREADY EXISTS"
+msgstr "SLOŽKA S TÍMTO NÁZVEM JIŽ EXISTUJE"
+
+msgid "A FILE WITH THIS NAME ALREADY EXISTS"
+msgstr "SOUBOR S TÍMTO NÁZVEM JIŽ EXISTUJE"
+
+msgid "DOWNLOAD CANCELLED"
+msgstr "STAHOVÁNÍ ZRUŠENO"
+
+msgid "AUTHORIZATION REJECTED, PAIR THIS DEVICE AGAIN"
+msgstr "AUTORIZACE ODMÍTNUTA, SPÁRUJTE TOTO ZAŘÍZENÍ ZNOVU"
+
+msgid "DOWNLOAD FAILED"
+msgstr "STAHOVÁNÍ SELHALO"
+
+msgid "INSTALLATION FAILED"
+msgstr "INSTALACE SELHALA"
+
+msgid "THIS GAME IS NOT AVAILABLE ON ROMM"
+msgstr "TATO HRA NENÍ DOSTUPNÁ V ROMM"
+
+msgid "THIS DEVICE IS NOT PAIRED WITH ROMM"
+msgstr "TOTO ZAŘÍZENÍ NENÍ SPÁROVÁNO S ROMM"
+
+msgid "UNABLE TO CREATE FOLDER"
+msgstr "NELZE VYTVOŘIT SLOŽKU"
+
+msgid "THIS GAME IS NOT IN ROMM"
+msgstr "TATO HRA NENÍ V ROMM"
+
+msgid "ROMM IS NOT CONFIGURED"
+msgstr "ROMM NENÍ NAKONFIGUROVÁN"
+
+msgid "UNABLE TO READ THE SAVE"
+msgstr "NELZE PŘEČÍST ULOŽENÍ"
+
+msgid "UNABLE TO BACK UP THE SAVE"
+msgstr "NELZE ZÁLOHOVAT ULOŽENÍ"
+
+msgid "UNKNOWN SAVE SLOT"
+msgstr "NEZNÁMÝ SLOT ULOŽENÍ"
+
+msgid "UNABLE TO WRITE THE SAVE STATE"
+msgstr "NELZE ZAPSAT ULOŽENOU POZICI"
+
+msgid "NO SAVE LOCATION FOR THIS GAME"
+msgstr "ŽÁDNÉ UMÍSTĚNÍ ULOŽENÍ PRO TUTO HRU"
+
+msgid "UNABLE TO WRITE THE SAVE"
+msgstr "NELZE ZAPSAT ULOŽENÍ"
+
+msgid "INVALID SERVER RESPONSE"
+msgstr "NEPLATNÁ ODPOVĚĎ SERVERU"
+
+msgid "NO LOCAL SAVE TO UPLOAD"
+msgstr "ŽÁDNÉ LOKÁLNÍ ULOŽENÍ K NAHRÁNÍ"
+
+msgid "SAVES UP TO DATE"
+msgstr "ULOŽENÍ JSOU AKTUÁLNÍ"
+
+msgid "SAVES SYNCED"
+msgstr "ULOŽENÍ SYNCHRONIZOVÁNA"
+
+msgid "CONFLICTS"
+msgstr "KONFLIKTY"
+
+msgid "SAVE CONFLICTS"
+msgstr "KONFLIKTY ULOŽENÍ"
+
+msgid "SAVE SYNC FAILED"
+msgstr "SYNCHRONIZACE ULOŽENÍ SELHALA"
+
+msgid "NO ROMM SAVES TO SYNC"
+msgstr "ŽÁDNÁ ULOŽENÍ ROMM K SYNCHRONIZACI"
+
+msgid "NOT CONFIGURED"
+msgstr "NENAKONFIGUROVÁNO"
+
+msgid "SYNCHRONIZING..."
+msgstr "SYNCHRONIZACE..."
+
+msgid "SYNCHRONIZATION CANCELLED"
+msgstr "SYNCHRONIZACE ZRUŠENA"
+
+msgid "SERVER UNREACHABLE"
+msgstr "SERVER NEDOSTUPNÝ"
+
+msgid "NO EMULATIONSTATION SYSTEM CONFIGURED"
+msgstr "NENÍ NAKONFIGUROVÁN ŽÁDNÝ SYSTÉM EMULATIONSTATION"
+
+msgid "NO MATCHING EMULATIONSTATION SYSTEM"
+msgstr "ŽÁDNÝ ODPOVÍDAJÍCÍ SYSTÉM EMULATIONSTATION"
+
+msgid "SYNC FAILED"
+msgstr "SYNCHRONIZACE SELHALA"
+
+msgid "UNABLE TO WRITE THE LIBRARY SNAPSHOT"
+msgstr "NELZE ZAPSAT SNÍMEK KNIHOVNY"
+
+msgid "ROMM LIBRARY UPDATED"
+msgstr "KNIHOVNA ROMM AKTUALIZOVÁNA"
+
+msgid "ROMM COLLECTIONS UPDATED"
+msgstr "SBÍRKY ROMM AKTUALIZOVÁNY"
+
+msgid "DOWNLOADING MEDIA"
+msgstr "STAHOVÁNÍ MÉDIÍ"
+
+msgid "ROMM MEDIA DOWNLOADED"
+msgstr "MÉDIA ROMM STAŽENA"
 
 msgid "INVALID CREDENTIALS"
 msgstr ""
@@ -3250,457 +3787,134 @@ msgstr "VYHLEDÁVÁNÍ SE NEPOVEDLO"
 msgid "SCRAPING FINISHED"
 msgstr "VYHLEDÁVÁNÍ DOKONČENO"
 
-msgid "UPDATE GAMELISTS TO APPLY CHANGES."
-msgstr "AKTUALIZOVAT SEZNAMY HER A POUŽÍT ZMĚNY."
-
-msgid "DOWNLOADING"
-msgstr "STAHOVÁNÍ"
-
-msgid "THEME INSTALLED SUCCESSFULLY"
-msgstr "TÉMA ÚSPĚŠNĚ NAINSTALOVÁNO"
-
-msgid "BEZELS INSTALLED SUCCESSFULLY"
-msgstr "RÁMEČKY BYLY ÚSPĚŠNĚ NAINSTALOVÁNY"
-
-msgid "PACKAGE INSTALLED SUCCESSFULLY"
-msgstr "BALÍČEK ÚSPĚŠNĚ NAINSTALOVÁN"
-
-msgid "PACKAGE REMOVED SUCCESSFULLY"
-msgstr "BALÍČEK ODSTRANĚN"
-
-msgid "Name"
-msgstr "Název"
-
-msgid "this game's name"
-msgstr "jméno této hry"
-
-msgid "Description"
-msgstr "Popis"
-
-msgid "this game's description"
-msgstr "popis této hry"
-
-msgid "enter game genre"
-msgstr "zadejte žánr hry"
-
-msgid "Tags"
+msgid "The update was not authorized"
 msgstr ""
 
-msgid "tags"
-msgstr ""
+msgid "SYSTEM INFO"
+msgstr "INFORMACE O SYSTÉMU"
 
-msgid "Sort name"
-msgstr ""
+msgid "ERROR: EVERY SYSTEM IS HIDDEN, RE-DISPLAYING ALL OF THEM NOW"
+msgstr "CHYBA: KAŽDÝ SYSTÉM JE SKRYTÝ, NYNÍ SE VŠECHNY ZNOVU ZOBRAZÍ"
 
-msgid "enter game sort name"
-msgstr ""
+msgid "QUICK SEARCH"
+msgstr "RYCHLÉ HLEDÁNÍ"
 
-msgid "emulator"
-msgstr "emulátor"
+msgid "GO TO LETTER"
+msgstr "PŘEJÍT NA DOPIS"
 
-msgid "core"
-msgstr "jádro"
+msgid "GO TO MANUFACTURER"
+msgstr "VÝBĚR SYSTÉMU"
 
-msgid "Image"
-msgstr "Obrázek"
+msgid "GO TO HARDWARE"
+msgstr "PŘEJÍT NA HARDWARE"
 
-msgid "enter path to image"
-msgstr "zadejte cestu k obrázku"
+msgid "GO TO DECADE"
+msgstr "PŘEJÍT DO SEKCE DEKADA"
 
-msgid "Video"
-msgstr "Video"
-
-msgid "enter path to video"
-msgstr "zadejte cestu k videu"
-
-msgid "Logo"
-msgstr "Logo"
-
-msgid "enter path to logo"
-msgstr "zadejte cestu k logu"
-
-msgid "Box"
-msgstr "Obal"
-
-msgid "enter path to box"
-msgstr "zadejte cestu ke schránce"
-
-msgid "Fan art"
-msgstr "Fanouškovská tvorba"
-
-msgid "enter path to fan art"
-msgstr "zadejte cestu k fanouškovské tvorbě"
-
-msgid "Title shot"
-msgstr "Titulní snímek"
-
-msgid "enter path to title shot"
-msgstr "zadejte cestu k titulnímu snímku"
-
-msgid "Manual"
-msgstr "Manuál"
-
-msgid "enter path to manual"
-msgstr "zadejte cestu k příručce"
-
-msgid "Magazine"
-msgstr "Časopis"
-
-msgid "enter path to magazine"
-msgstr "zadejte cestu k časopisu"
-
-msgid "Map"
-msgstr "Mapa"
-
-msgid "enter path to map"
-msgstr "zadejte cestu k mapě"
-
-msgid "Bezel (16:9)"
-msgstr "Rámeček (16:9)"
-
-msgid "enter path to bezel (16:9)"
-msgstr "zadejte cestu k rámečku (16:9)"
-
-msgid "Cartridge"
-msgstr "Kazeta"
-
-msgid "enter path to cartridge"
-msgstr "zadejte cestu ke kazetě"
-
-msgid "Alt BoxArt"
-msgstr "Alternatívní obrázek obalu"
-
-msgid "enter path to alt boxart"
-msgstr "zadejte cestu k alternativnímu obalu"
-
-msgid "Box backside"
-msgstr "Zadní strana obalu"
-
-msgid "enter path to box background"
-msgstr "zadejte cestu k zadní straně obalu"
-
-msgid "Wheel"
-msgstr "Kolo"
-
-msgid "enter path to wheel"
-msgstr "zadejte cestu ke kolu"
-
-msgid "Mix"
-msgstr "Mix"
-
-msgid "enter path to mix"
-msgstr "zadejte cestu k mixu"
-
-msgid "enter rating"
-msgstr "zadejte hodnocení"
-
-msgid "Release date"
-msgstr "Datum vydání"
-
-msgid "enter release date"
-msgstr "zadejte datum vydání"
-
-msgid "this game's developer"
-msgstr "tvůrce této hry"
-
-msgid "this game's publisher"
-msgstr "vydavatel této hry"
-
-msgid "Game family"
-msgstr "Rodinná hra"
-
-msgid "this game's game family"
-msgstr "herní rodina této hry"
-
-msgid "Genres"
-msgstr "Žánry"
-
-msgid "enter game genres"
-msgstr "zadejte herní žánry"
-
-msgid "Arcade system"
-msgstr "Arkádový systém"
-
-msgid "this game's arcade system"
-msgstr "arkádový systém této hry"
-
-msgid "this game's number of players"
-msgstr "počet hráčů této hry"
-
-msgid "enter favorite"
-msgstr "zadejte oblíbené"
-
-msgid "Hidden"
-msgstr "Skryté"
-
-msgid "enter hidden"
-msgstr "zadat skryté"
-
-msgid "Kidgame"
-msgstr "Dětská hra"
-
-msgid "enter kidgame"
-msgstr "zadat dětskou hru"
-
-msgid "Play count"
-msgstr "Počet přehrávek"
-
-msgid "enter number of times played"
-msgstr "zadejte počet přehrání"
-
-msgid "enter last played date"
-msgstr "zadejte datum posledního přehrání"
-
-msgid "Crc32"
-msgstr "Crc32"
-
-msgid "Crc32 checksum"
-msgstr "Kontrolní součet Crc32"
-
-msgid "Md5"
-msgstr "Md5"
-
-msgid "Md5 checksum"
-msgstr "Kontrolní součet Md5"
-
-msgid "how long the game has been played in total (seconds)"
-msgstr "jak dlouho byla hra celkem hrána (sekundy)"
-
-msgid "Languages"
-msgstr "Jazyky"
-
-msgid "this game's languages"
-msgstr "jazyk této hry"
-
-msgid "Region"
-msgstr "Region"
-
-msgid "this game's region"
-msgstr "region této hry"
-
-msgid "Cheevos Hash"
-msgstr "Cheevos Hash"
-
-msgid "Cheevos checksum"
-msgstr "Kontrolní součet Cheevos"
-
-msgid "Cheevos Game ID"
-msgstr "Cheevos Hry ID"
-
-msgid "Screenscraper Game ID"
-msgstr "Vyhledávač snímku ID hry"
-
-msgid "MultiDisk"
-msgstr ""
-
-msgid "Loading system config..."
-msgstr "Načítání konfigurace systému…"
-
-msgid "SAVING METADATA. PLEASE WAIT..."
-msgstr "UKLÁDÁNÍ METADAT, PROSÍM POČKEJTE."
-
-msgid "DO YOU WANT TO SWITCH THE SCREEN ?"
-msgstr "CHCETE PŘEPNOUT OBRAZOVKU ?"
-
-msgid "all games"
-msgstr "všechny hry"
-
-msgid "last played"
-msgstr "naposledy přehráno"
-
-msgid "favorites"
-msgstr "oblíbené"
-
-msgid "2 players"
-msgstr "2 hráči"
-
-msgid "4 players"
-msgstr "4 hráči"
-
-msgid "never played"
-msgstr "nikdy nepřehrál"
-
-msgid "RetroAchievements"
-msgstr "retroúspechy"
-
-msgid "arcade"
-msgstr "arkáda"
-
-msgid "vertical arcade"
-msgstr "vertikální arkáda"
-
-msgid "lightgun games"
-msgstr "hry se světelnou pistolí"
-
-msgid "wheel games"
-msgstr "kolové hry"
-
-msgid "trackball games"
-msgstr "trackball hry"
-
-msgid "spinner games"
-msgstr "spinner hry"
-
-msgid "collections"
-msgstr "sbírky"
+msgid "CONFIGURATION"
+msgstr "KONFIGURACE"
 
 #, c-format
-msgid "Added '%s' to '%s'"
-msgstr "Přidáno '%s' do '%s'"
+msgid "%i COLLECTION"
+msgid_plural "%i COLLECTIONS"
+msgstr[0] "%i SBÍRKA"
+msgstr[1] "%i SBÍRKY"
+msgstr[2] "%i SBÍREK"
 
 #, c-format
-msgid "Removed '%s' from '%s'"
-msgstr "Odstraněno '%s' z '%s'"
-
-msgid "This collection is empty."
-msgstr "Tato sbírka je prázdná."
-
-#. TRANSLATION: number of developpers / various developpers
-msgid "None"
-msgstr "Žádné"
-
-msgid "Various"
-msgstr "Různé"
+msgid "%i ITEM"
+msgid_plural "%i ITEMS"
+msgstr[0] "%i POLOŽKA"
+msgstr[1] "%i POLOŽKY"
+msgstr[2] "%i POLOŽEK"
 
 #, c-format
-msgid "This collection contains %i game: %s"
-msgid_plural "This collection contains %i games, including: %s"
-msgstr[0] "Tato kolekce obsahuje %i hru: %s"
-msgstr[1] "Tato kolekce obsahuje %i hry, včetně: %s"
-msgstr[2] "Tato kolekce obsahuje %i her, včetně: %s"
+msgid "%i GAME"
+msgid_plural "%i GAMES"
+msgstr[0] "%i HRA"
+msgstr[1] "%i HRY"
+msgstr[2] "%i HER"
 
-msgid "INVALID CONTENT"
-msgstr "NEPLATNÝ OBSAH"
+msgid "RANDOM"
+msgstr "NÁHODNÝ"
+
+msgid "NAVIGATION BAR"
+msgstr "NAVIGAČNÍ LIŠTA"
+
+msgid "Full"
+msgstr "Plný"
+
+msgid "Kiosk"
+msgstr "Prodejna"
+
+msgid "Kid"
+msgstr "Dítě"
+
+msgid "Basic"
+msgstr "Základní"
 
 msgid ""
-"A valid account is required. Please register an account on https://"
-"retroachievements.org"
+"WARNING: THE EMULATOR/CORE CURRENTLY SET DOES NOT SUPPORT THIS GAME'S FILE "
+"FORMAT.\n"
+"DO YOU WANT TO LAUNCH IT ANYWAY?"
 msgstr ""
-"Je vyžadován platný účet. Zaregistrujte si prosím účet na https://"
-"retroachievements.org"
+"VAROVÁNÍ: AKTUÁLNĚ NASTAVENÝ EMULÁTOR/JÁDRO NEPODPORUJE FORMÁT SOUBORU TÉTO "
+"HRY.\n"
+"CHCETE JI PŘESTO SPUSTIT?"
 
-msgid "SLOW"
+msgid ""
+"WARNING: THE SYSTEM HAS MISSING BIOS FILE(S) AND THE GAME MAY NOT WORK "
+"CORRECTLY.\n"
+"DO YOU WANT TO LAUNCH IT ANYWAY?"
 msgstr ""
+"VAROVÁNÍ: V SYSTÉMU CHYBÍ SOUBORY BIOSU A HRA NEMŮŽE FUNGOVAT SPRÁVNĚ.\n"
+"CHCETE JI PŘESTO SPUSTIT?"
 
-msgid "NOT WORKING"
-msgstr ""
+msgid "Preloading UI"
+msgstr "Přednačítám UI"
 
-msgid "BUGGY"
-msgstr ""
+msgid "Loading gamelists"
+msgstr "Načítání seznamu her"
 
-msgid "LIKED"
-msgstr ""
+msgid "Times played"
+msgstr "Přehrané časy"
 
-msgid "DISLIKED"
-msgstr ""
+#, c-format
+msgid "This folder contains %i game, including: %s"
+msgid_plural "This folder contains %i games, including: %s"
+msgstr[0] "Tato složka obsahuje %i hra, včetně: %s"
+msgstr[1] "Tato složka obsahuje %i hry, včetně: %s"
+msgstr[2] "Tato složka obsahuje %i her, včetně: %s"
 
-msgid "UPDATE AVAILABLE"
-msgstr "AKTUALIZACE DOSTUPNÁ"
+msgid "Games similar to"
+msgstr "Podobné hry jako"
 
-msgid "THE EMULATOR EXITED UNEXPECTEDLY"
-msgstr "EMULÁTOR SE NEOČEKÁVANĚ UKONČIL"
+msgid "SAVESTATES (HOLD)"
+msgstr "ULOŽENÉ"
 
-msgid "BAD COMMAND LINE ARGUMENTS"
-msgstr "ŠPATNÉ ARGUMENTY PŘÍKAZOVÉHO ŘÁDKU"
+msgid "GAME OPTIONS (HOLD)"
+msgstr "MOŽNOSTI"
 
-msgid "INVALID CONFIGURATION"
-msgstr "NEPLATNÁ KONFIGURACE"
+msgid "GAME OPTIONS"
+msgstr "HERNÍ MOŽNOSTI"
 
-msgid "UNKNOWN EMULATOR"
-msgstr "NEZNÁMÝ EMULÁTOR"
+msgid "FAVORITE"
+msgstr "OBLÍBENÉ"
 
-msgid "EMULATOR IS MISSING"
-msgstr "CHYBÍ EMULÁTOR"
+#, c-format
+msgid "Back to %s"
+msgstr "Zpět na %s"
 
-msgid "CORE IS MISSING"
-msgstr "CHYBÍ JÁDRO"
+msgid "No Entries Found"
+msgstr "Nebyly nalezeny žádné záznamy"
 
-msgid "UKNOWN ERROR"
-msgstr "NEZNÁMA CHYBA"
+#, c-format
+msgid "%s connected"
+msgstr "%s připojen"
 
-msgid "Checking for latest upgrade script..."
-msgstr ""
-
-msgid "Collections"
-msgstr "Sbírka"
-
-msgid "Searching for devices..."
-msgstr "Vyhledávání zařízení…"
-
-msgid "FORMATTING DEVICE"
-msgstr "FORMÁTOVÁNÍ ZAŘÍZENÍ"
-
-msgid "Formatting"
-msgstr "Formátování"
-
-msgid "A REBOOT IS REQUIRED TO COMPLETE THE OPERATION"
-msgstr "K DOKONČENÍ OPERACE JE NUTNÝ RESTART"
-
-msgid "A DRIVE IS ALREADY BEING FORMATTED."
-msgstr "JEDNOTKA JE JIŽ NAFORMÁTOVÁNA."
-
-msgid "GENRE"
-msgstr "ŽÁNR"
-
-msgid "TAG"
-msgstr ""
-
-msgid "FAMILY"
-msgstr "RODINA"
-
-msgid "PLAYERS"
-msgstr "HRÁČI"
-
-msgid "PUBLISHER/DEVELOPER"
-msgstr "VYDAVATEL/VÝVOJÁŘ"
-
-msgid "RATING"
-msgstr "HODNOCENÍ"
-
-msgid "YEAR"
-msgstr "ROK"
-
-msgid "REGION"
-msgstr "REGION"
-
-msgid "KIDGAME"
-msgstr "DĚTSKÁ HRA"
-
-msgid "ALREADY PLAYED"
-msgstr "JIŽ HRANÉ"
-
-msgid "HAS ACHIEVEMENTS"
-msgstr "MÉ ÚSPĚCHY"
-
-msgid "VERTICAL"
-msgstr "VERTIKÁLNĚ"
-
-msgid "LIGHTGUN"
-msgstr "SVĚTELNÁ ZBRAŇ"
-
-msgid "STEERING WHEEL"
-msgstr "ŘÍDICÍ KOLO"
-
-msgid "TRACKBALL"
-msgstr "TRACKBALL"
-
-msgid "SPINNER"
-msgstr "SPINNER"
-
-msgid "HAVING MEDIAS"
-msgstr "MAJÍCÍ MÉDIA"
-
-msgid "MISSING MEDIAS"
-msgstr "CHYBĚJÍCÍ MÉDIA"
-
-msgid "SEARCHING RETROACHIEVEMENTS"
-msgstr "VYHLEDÁVÁNÍ RETROÚSPĚCHU"
-
-msgid "SEARCHING NETPLAY GAMES"
-msgstr "VYHLEDÁVÁNÍ HER PRO NETPLAY"
-
-msgid "INDEXING COMPLETED"
-msgstr "NDEXOVÁNÍ DOKONČENO"
+#, c-format
+msgid "%s disconnected"
+msgstr "%s odpojen"
 
 msgid "SCREEN READER ENABLED"
 msgstr "POVOLENÁ ČTEČKA OBRAZOVKY"
@@ -3708,14 +3922,93 @@ msgstr "POVOLENÁ ČTEČKA OBRAZOVKY"
 msgid "SCREEN READER DISABLED"
 msgstr "VYPNUTÁ ČTEČKA OBRAZOVKY"
 
-msgid "ENABLED"
-msgstr "ZAPNUTO"
+msgid "SCREENSHOT SAVED"
+msgstr ""
 
-msgid "up/down"
-msgstr "nahoru/dolů"
+msgid "SCREENSHOT FAILED"
+msgstr ""
+
+msgid ""
+"CALIBRATING GUN\n"
+"Fire on targets to calibrate"
+msgstr ""
+"KALIBRACE ZBRANĚ\n"
+"Střelba na cíle pro kalibraci"
+
+msgid "Reloaded the games list..."
+msgstr ""
+
+msgid "GAME DRIVE DETECTED"
+msgstr ""
+
+msgid "DEVICE"
+msgstr ""
+
+msgid "MODEL"
+msgstr ""
+
+msgid "SIZE"
+msgstr ""
+
+msgid "MOUNT"
+msgstr ""
+
+msgid "Merge games from this drive partition now?"
+msgstr ""
+
+msgid "(This will also apply on future boots)"
+msgstr ""
+
+msgid "Merge requested... Please wait."
+msgstr ""
+
+msgid "MERGE FAILED"
+msgstr ""
+
+msgid "Please check the logs."
+msgstr ""
+
+msgid "NO, IGNORE THIS TIME"
+msgstr ""
+
+msgid "NO, IGNORE FOREVER"
+msgstr ""
+
+msgid "Adding drive to ignore list..."
+msgstr ""
+
+msgid "YES, MERGE DRIVE"
+msgstr ""
+
+msgid "N/A"
+msgstr ""
+
+msgid "NEW DRIVE DETECTED"
+msgstr ""
+
+msgid "Format and prepare this drive for game storage?"
+msgstr ""
+
+msgid "(ALL EXISTING DATA WILL BE ERASED)"
+msgstr ""
+
+msgid "Starting format process..."
+msgstr ""
+
+msgid "FORMAT FAILED"
+msgstr ""
+
+msgid "YES, FORMAT & MERGE"
+msgstr ""
+
+msgid "NO, IGNORE"
+msgstr ""
 
 msgid "WORKING..."
 msgstr "PRACUJI…"
+
+msgid "ENABLED"
+msgstr "ZAPNUTO"
 
 msgid "accept"
 msgstr "přijmout"
@@ -3747,29 +4040,6 @@ msgstr "PŘESUNOUT KURZOR"
 
 msgid "EDIT"
 msgstr "UPRAVIT"
-
-#, c-format
-msgid "%s connected"
-msgstr "%s připojen"
-
-#, c-format
-msgid "%s disconnected"
-msgstr "%s odpojen"
-
-msgid "SHIFTS FOR UPPER, LOWER, AND SPECIAL"
-msgstr "SHIFTY PRO HORNÍ, DOLNÍ A SPECIÁLNÍ"
-
-msgid "ALT GR"
-msgstr "ALT GR"
-
-msgid "SHIFT"
-msgstr "SHIFT"
-
-msgid "SPACE"
-msgstr "SPACE"
-
-msgid "DISCARD CHANGES"
-msgstr "ZAHODIT ZMĚNY"
 
 msgid "WELCOME"
 msgstr "VÍTEJ"
@@ -3938,78 +4208,20 @@ msgstr "STISKNĚTE COKOLI"
 msgid "ALREADY TAKEN"
 msgstr "JIŽ PŘIJATO"
 
-msgid ""
-"CALIBRATING GUN\n"
-"Fire on targets to calibrate"
-msgstr ""
-"KALIBRACE ZBRANĚ\n"
-"Střelba na cíle pro kalibraci"
+msgid "DISCARD CHANGES"
+msgstr "ZAHODIT ZMĚNY"
 
-msgid "Reloaded the games list..."
-msgstr ""
+msgid "SHIFTS FOR UPPER, LOWER, AND SPECIAL"
+msgstr "SHIFTY PRO HORNÍ, DOLNÍ A SPECIÁLNÍ"
 
-msgid "GAME DRIVE DETECTED"
-msgstr ""
+msgid "ALT GR"
+msgstr "ALT GR"
 
-msgid "DEVICE"
-msgstr ""
+msgid "SHIFT"
+msgstr "SHIFT"
 
-msgid "MODEL"
-msgstr ""
-
-msgid "SIZE"
-msgstr ""
-
-msgid "MOUNT"
-msgstr ""
-
-msgid "Merge games from this drive partition now?"
-msgstr ""
-
-msgid "(This will also apply on future boots)"
-msgstr ""
-
-msgid "Merge requested... Please wait."
-msgstr ""
-
-msgid "MERGE FAILED"
-msgstr ""
-
-msgid "Please check the logs."
-msgstr ""
-
-msgid "NO, IGNORE THIS TIME"
-msgstr ""
-
-msgid "NO, IGNORE FOREVER"
-msgstr ""
-
-msgid "Adding drive to ignore list..."
-msgstr ""
-
-msgid "YES, MERGE DRIVE"
-msgstr ""
-
-msgid "NEW DRIVE DETECTED"
-msgstr ""
-
-msgid "Format and prepare this drive for game storage?"
-msgstr ""
-
-msgid "(ALL EXISTING DATA WILL BE ERASED)"
-msgstr ""
-
-msgid "Starting format process..."
-msgstr ""
-
-msgid "FORMAT FAILED"
-msgstr ""
-
-msgid "YES, FORMAT & MERGE"
-msgstr ""
-
-msgid "NO, IGNORE"
-msgstr ""
+msgid "SPACE"
+msgstr "SPACE"
 
 #, c-format
 msgid "%d d"
@@ -4062,6 +4274,430 @@ msgstr[0] "%d před sekundou"
 msgstr[1] "%d před sekundami"
 msgstr[2] "%d před sekundami"
 
+#~ msgid "REALLY UPDATE?"
+#~ msgstr "OPRAVDU AKTUALIZOVAT?"
+
+#, c-format
+#~ msgid ""
+#~ "YOU ARE CURRENTLY USING VERSION %s\n"
+#~ "DO YOU WANT TO UPDATE TO VERSION %s?"
+#~ msgstr ""
+#~ "V SOUČASNÉ DOBĚ POUŽÍVÁTE VERZI %s\n"
+#~ "CHCETE AKTUALIZOVAT VERZI %s?"
+
+#, c-format
+#~ msgid ""
+#~ "UNOFFICIAL SYSTEM MODIFICATIONS DETECTED.\n"
+#~ "UPGRADING COULD BREAK YOUR SYSTEM.\n"
+#~ "DO YOU WANT TO UPDATE TO VERSION %s?"
+#~ msgstr ""
+#~ "ZJIŠTĚNY NEOFICIÁLNÍ ÚPRAVY SYSTÉMU.\n"
+#~ "AKTUALIZACE BY MOHLA POŠKODIT VÁŠ SYSTÉM.\n"
+#~ "CHCETE AKTUALIZOVAT NA VERZI %s?"
+
+#~ msgid "NETWORK CONNECTION NEEDED"
+#~ msgstr "JE NUTNÉ PŘIPOJENÍ K SÍTI"
+
+#~ msgid "NO UPDATE AVAILABLE"
+#~ msgstr "NENÍ K DISPOZICI ŽÁDNÁ AKTUALIZACE"
+
+#, c-format
+#~ msgid "UPDATING %s"
+#~ msgstr "PROBÍHÁ AKTUALIZACE %s"
+
+#~ msgid "UPDATE IS READY"
+#~ msgstr "AKTUALIZACE HOTOVÁ"
+
+#~ msgid "REBOOT TO APPLY"
+#~ msgstr "NUTNÝ RESTART"
+
+#~ msgid "CONTENT DOWNLOADER"
+#~ msgstr "STAHOVÁNÍ OBSAHU"
+
+#~ msgid "SELECT CONTENT TO INSTALL/REMOVE"
+#~ msgstr "VYBERTE OBSAH, KTERÝ CHCETE NAINSTALOVAT/ODSTRANIT"
+
+#~ msgid "UPDATE INSTALLED CONTENT"
+#~ msgstr "AKTUALIZACE INSTALOVANÉHO OBSAHU"
+
+#~ msgid "MISC"
+#~ msgstr "RŮZNÉ"
+
+#~ msgid "UNINSTALLATION ADDED TO QUEUE"
+#~ msgstr "ODINSTALACE PŘIDÁNA DO FRONTY"
+
+#~ msgid "INSTALL ON A NEW DISK"
+#~ msgstr "INSTALACE NA NOVÝ DISK"
+
+#~ msgid "TARGET DEVICE"
+#~ msgstr "CÍLOVÉ ZAŘÍZENÍ"
+
+#~ msgid "TARGET ARCHITECTURE"
+#~ msgstr "CÍLOVÁ ARCHITEKTURA"
+
+#~ msgid "NETWORK REQUIRED"
+#~ msgstr "POŽADOVANÁ SÍŤ"
+
+#~ msgid "INVALID PARAMETERS"
+#~ msgstr "NEPLATNÉ PARAMETRY"
+
+#~ msgid "BACKUP USER DATA"
+#~ msgstr "ZÁLOHOVAT UŽIVATELSKÁ DATA"
+
+#~ msgid "NO DEVICE FOUND"
+#~ msgstr "NEBYLO NALEZENO ŽÁDNÉ ZAŘÍZENÍ"
+
+#~ msgid "ENABLE BLUETOOTH"
+#~ msgstr "ZAPNOUT BLUETOOTH"
+
+#~ msgid "PAIR A BLUETOOTH DEVICE MANUALLY"
+#~ msgstr "RUČNÍ SPÁROVÁNÍ ZAŘÍZENÍ BLUETOOTH"
+
+#~ msgid "BEHAVIOR"
+#~ msgstr "BEHAVIOR"
+
+#~ msgid "LED HARDWARE"
+#~ msgstr "LED HARDWARE"
+
+#~ msgid "LED BRIGHTNESS"
+#~ msgstr "JAS LED"
+
+#~ msgid "BORDER RATIO"
+#~ msgstr "POMĚR OKRAJŮ"
+
+#~ msgid "CAMERA CONTRAST"
+#~ msgstr "KONTRAST KAMERY"
+
+#~ msgid "Daytime/Bright Sunlight (40)"
+#~ msgstr "Denní/jasné sluneční světlo (40)"
+
+#~ msgid "Default (50)"
+#~ msgstr "Výchozí (50)"
+
+#~ msgid "Dim Display/Evening (60)"
+#~ msgstr "Stmívání displeje/večer (60)"
+
+#~ msgid "CAMERA BRIGHTNESS"
+#~ msgstr "JAS KAMERY"
+
+#~ msgid "Daytime/Bright Sunlight (80)"
+#~ msgstr "Denní/jasné sluneční světlo (80)"
+
+#~ msgid "Default (100)"
+#~ msgstr "Výchozí (100)"
+
+#~ msgid "Dim Display/Evening (120)"
+#~ msgstr "Stmívání displeje/večer (120)"
+
+#~ msgid "CAMERA EXPOSURE"
+#~ msgstr "EXPOZICE KAMERY"
+
+#~ msgid "Projector/CRT (-5)"
+#~ msgstr "Projektor/CRT (-5)"
+
+#~ msgid "Projector/CRT (-6)"
+#~ msgstr "Projektor/CRT (-6)"
+
+#~ msgid "Default (-7)"
+#~ msgstr "Výchozí (-7)"
+
+#~ msgid "Other (-8)"
+#~ msgstr "Ostatní (-8)"
+
+#~ msgid "Other (-9)"
+#~ msgstr "Ostatní (-9)"
+
+#~ msgid "RECOIL"
+#~ msgstr "ZÁKLUZ"
+
+#~ msgid "MACHINE GUN"
+#~ msgstr "AUTOMATICKÁ ZBRAŇ"
+
+#~ msgid "QUIET GUN"
+#~ msgstr "TICHÁ ZBRAŇ"
+
+#~ msgid "QUIET MACHINE GUN"
+#~ msgstr "TICHÁ AUTOMATICKÁ ZBRAŇ"
+
+#~ msgid "USE OMX PLAYER FOR SCREENSAVER"
+#~ msgstr "POUŽITÍ PŘEHRÁVAČE OMX PRO SPOŘIČ OBRAZOVKY"
+
+#~ msgid "SERVICES"
+#~ msgstr "SLUŽBY"
+
+#~ msgid "DMD"
+#~ msgstr "DMD"
+
+#~ msgid "DMDSERVER (for real dmd)"
+#~ msgstr "DMDSERVER (pro reálné dmd)"
+
+#~ msgid "SIMULATOR (for web dmd)"
+#~ msgstr "SIMULATOR (pro webové dmd)"
+
+#~ msgid "dmd server"
+#~ msgstr "server dmd"
+
+#~ msgid "FORMAT"
+#~ msgstr "FORMÁT"
+
+#~ msgid "dmd matrix size"
+#~ msgstr "velikost dmd matrix"
+
+#~ msgid "DMDSERVER stopped"
+#~ msgstr "SERVERDMD zastaven"
+
+#~ msgid "DMDSERVER restarted"
+#~ msgstr "SERVERDMD restartován"
+
+#~ msgid "DMDSERVER started"
+#~ msgstr "SERVERDMD spušten"
+
+#~ msgid "BACKGLASS / INFORMATION SCREEN"
+#~ msgstr "BACKGLASS / INFORMAČNÍ OBRAZOVKA"
+
+#~ msgid "THEME"
+#~ msgstr "TÉMA"
+
+#~ msgid "VIDEO OUTPUT"
+#~ msgstr "VIDEO VÝSTUP"
+
+#~ msgid "Sets the display's resolution."
+#~ msgstr "Nastaví rozlišení obrazovky."
+
+#~ msgid "ROTATION"
+#~ msgstr "ROTACE"
+
+#~ msgid "0 DEGREES"
+#~ msgstr "0 STUPŇŮ"
+
+#~ msgid "90 DEGREES"
+#~ msgstr "90 STUPŇŮ"
+
+#~ msgid "180 DEGREES"
+#~ msgstr "180 STUPŇŮ"
+
+#~ msgid "270 DEGREES"
+#~ msgstr "270 STUPŇŮ"
+
+#~ msgid "SCREEN ROTATION"
+#~ msgstr "OTOČENÍ OBRAZOVKY"
+
+#~ msgid "DMD SCREEN"
+#~ msgstr "OBRAZOVKA DMD"
+
+#~ msgid "OVERSCAN"
+#~ msgstr "OVERSCAN"
+
+#~ msgid "USE OMX PLAYER (HARDWARE ACCELERATED)"
+#~ msgstr "POUŽITÍ PŘEHRÁVAČE OMX (HARDWAROVÁ AKCELERACE)"
+
+#~ msgid "CREATE A SUPPORT FILE"
+#~ msgstr "VYTVOŘIT SOUBOR PODPORY"
+
+#~ msgid "CREATE A SUPPORT FILE? THIS INCLUDES ALL DATA IN YOUR SYSTEM FOLDER."
+#~ msgstr "VYTVOŘIT PODPŮRNÝ SOUBOR? ZAHRNUJE VŠECHNA DATA V SYSTÉMOVÉ SLOŽCE."
+
+#~ msgid "SUPPORT FILE CREATED IN SAVES FOLDER"
+#~ msgstr "SOUBOR PODPORY VYTVOŘENÝ VE SLOŽCE ULOŽENÍ"
+
+#~ msgid "SUPPORT FILE CREATION FAILED"
+#~ msgstr "VYTVOŘENÍ PODPŮRNÉHO SOUBORU SE NEZDAŘILO"
+
+#~ msgid "FORMAT A DISK"
+#~ msgstr "VYMAZAT DISK"
+
+#~ msgid "COMPLETE QUIT MENU"
+#~ msgstr "ÚPLNÉ MENU UKONČENÍ"
+
+#~ msgid "ENABLE PS3 CONTROLLER SUPPORT"
+#~ msgstr "POVOLIT PODPORU PS3 OVLADAČE"
+
+#~ msgid "Might have negative impact on security."
+#~ msgstr "Může mít negativní dopad na bezpečnost."
+
+#~ msgid "ENABLE HID JOYSTICK DRIVERS"
+#~ msgstr "POVOLIT SKRYTÉ OVLADAČE JOYSTICKU"
+
+#~ msgid "SOFTWARE UPDATES"
+#~ msgstr "AKTUALIZACE SOFTWARU"
+
+#~ msgid "UPDATE TYPE"
+#~ msgstr "TIP AKTUALIZACE"
+
+#~ msgid "APPLY UPDATE"
+#~ msgstr "APLIKOVAT AKTUALIZACE"
+
+#~ msgid "START UPDATE"
+#~ msgstr "AKTUALIZOVAT"
+
+#~ msgid "UPDATER IS ALREADY RUNNING"
+#~ msgstr "AKTUALIZÁTOR JE JIŽ SPUŠTĚN"
+
+#~ msgid "HARDWARE"
+#~ msgstr "HARDWARE"
+
+#~ msgid "Sets the display's resolution for emulationstation."
+#~ msgstr "Nastaví rozlišení displeje pro emulační stanici."
+
+#~ msgid "BOOT SPLASH"
+#~ msgstr "UVÍTÁNÍ"
+
+#~ msgid "DEFAULT VIDEO/USER SET SPLASH"
+#~ msgstr "VÝCHOZÍ VIDEO/UŽIVATELSKÉ"
+
+#~ msgid "SILENT VIDEO/USER SET SPLASH"
+#~ msgstr "TICHÉ VIDEO/UŽIVATELSKÉ"
+
+#~ msgid "BATOCERA SPLASH IMAGE"
+#~ msgstr "UVÍTACÍ OBRÁZEK BATOCERY"
+
+#~ msgid "SPLASH SETTING"
+#~ msgstr "UVÍTACÍ NASTAVENÍ"
+
+#~ msgid "MULTIMEDIA KEYS"
+#~ msgstr "MULTIMEDIALNÍ KLÍČE"
+
+#~ msgid "BUTTON LED COLOR"
+#~ msgstr "BARVA LED TLAČÍTKA"
+
+#~ msgid "off"
+#~ msgstr "vypnout"
+
+#~ msgid "red"
+#~ msgstr "červená"
+
+#~ msgid "green"
+#~ msgstr "zelená"
+
+#~ msgid "blue"
+#~ msgstr "modrá"
+
+#~ msgid "white"
+#~ msgstr "bíla"
+
+#~ msgid "purple"
+#~ msgstr "fialová"
+
+#~ msgid "yellow"
+#~ msgstr "žlutá"
+
+#~ msgid "cyan"
+#~ msgstr "azurová"
+
+#~ msgid "POWER LED COLOR"
+#~ msgstr "LED BARVA NAPÁJENÍ"
+
+#~ msgid "heartbeat"
+#~ msgstr "tlukot srdce"
+
+#~ msgid "on"
+#~ msgstr "zapnout"
+
+#~ msgid "OVERCLOCK"
+#~ msgstr "PŘETAKTOVÁNÍ"
+
+#~ msgid "STORAGE"
+#~ msgstr "ULOŽIŠTĚ"
+
+#~ msgid "STORAGE DEVICE"
+#~ msgstr "ULOŽNÉ ZAŘÍZENÍ"
+
+#~ msgid "SECURITY"
+#~ msgstr "BEZPEČNOST"
+
+#~ msgid "ENFORCE SECURITY"
+#~ msgstr "ZVÝŠENÁ BEZPEČNOST"
+
+#~ msgid "Require a password for accessing the network share."
+#~ msgstr "Vyžadovat heslo pro přístup ke sdílené síťové složce."
+
+#~ msgid "ROOT PASSWORD"
+#~ msgstr "HESLO ADMINISTRÁTORA"
+
+#~ msgid "DECORATIONS"
+#~ msgstr "DEKORACE"
+
+#~ msgid "STRETCH BEZELS (4K & ULTRAWIDE)"
+#~ msgstr "ROZTAŽENÍ RÁMEČKU (4K - ULTRAWIDE)"
+
+#~ msgid "SHOW TATTOO OVER BEZEL"
+#~ msgstr "OBRAZEC V OBRAZE"
+
+#~ msgid "SYSTEM CONTROLLERS"
+#~ msgstr "HERNÍ OVLADAČE"
+
+#~ msgid "CUSTOM IMAGE"
+#~ msgstr "VLASTNÍ OBRÁZEK"
+
+#~ msgid "Show an image overlaid on top of the bezel."
+#~ msgstr "Zobrazení obrázku/obrazce překrytého rámečkem."
+
+#~ msgid "TATTOO CORNER"
+#~ msgstr "OBRAZEC V OBRAZE"
+
+#~ msgid "NORTH WEST"
+#~ msgstr "SEVEROZÁPAD"
+
+#~ msgid "NORTH EAST"
+#~ msgstr "SEVEROVÝCHOD"
+
+#~ msgid "SOUTH EAST"
+#~ msgstr "JIHOVÝCHOD"
+
+#~ msgid "SOUTH WEST"
+#~ msgstr "JIHOZÁPAD"
+
+#~ msgid "CUSTOM .PNG IMAGE PATH"
+#~ msgstr "VLASTNÍ CESTA K OBRÁZKU .PNG"
+
+#~ msgid "RESIZE TATTOO"
+#~ msgstr "ZMĚNIT VELIKOST OBRAZCE"
+
+#~ msgid "Shrink/expand tattoo to fit within the bezel's border."
+#~ msgstr "Zmenšení/rozšíření obrazce/obrázku, aby se vešel do rámu."
+
+#~ msgid "DISABLE PLANE MODE"
+#~ msgstr "ZAKÁZAT REŽIM LETADLA"
+
+#~ msgid "ENABLE PLANE MODE"
+#~ msgstr "POVOLIT REŽIM LETADLA"
+
+#~ msgid "SHOW CONTROLLER OVERLAYS"
+#~ msgstr "ZOBRAZIT PŘEKRYTÍ HER.OVLADAČE"
+
+#~ msgid "CUSTOM .PNG IMAGE"
+#~ msgstr "VLASTNÍ .PNG OBRÁZEK"
+
+#~ msgid "OVERLAY CORNER"
+#~ msgstr "PŘEKRYTÍ ROHU"
+
+#~ msgid "FORMAT DEVICE"
+#~ msgstr "FORMÁTOVAT ZAŘÍZENÍ"
+
+#~ msgid "DEVICE TO FORMAT"
+#~ msgstr "ZAŘÍZENÍ K FORMÁTOVÁNÍ"
+
+#~ msgid "FILE SYSTEM"
+#~ msgstr "SOUBOROVÝ SYSTÉM"
+
+#~ msgid "FORMAT NOW"
+#~ msgstr "VYMAZAT"
+
+#~ msgid "SELECTED OPTIONS ARE INVALID"
+#~ msgstr "VYBRANÉ MOŽNOSTI JSOU NEPLATNÉ"
+
+#~ msgid "ARE YOU SURE YOU WANT TO FORMAT THIS DRIVE?"
+#~ msgstr "JSTE SI JISTI, ŽE CHCETE TUTO JEDNOTKU NAFORMÁTOVAT?"
+
+#~ msgid "Interlaced"
+#~ msgstr "Prokládaný"
+
+#~ msgid "DO YOU WANT TO SWITCH THE SCREEN ?"
+#~ msgstr "CHCETE PŘEPNOUT OBRAZOVKU ?"
+
+#~ msgid "up/down"
+#~ msgstr "nahoru/dolů"
+
 #~ msgid ""
 #~ "Load latest savestate on game launch and savestate when exiting game."
 #~ msgstr ""
@@ -4084,7 +4720,6 @@ msgstr[2] "%d před sekundami"
 
 #~ msgid "SCRAPER SETTINGS"
 #~ msgstr "NASTAVENÍ VYHLEDÁVAČE"
-
 
 #~ msgid "THE USER INTERFACE MODE IS NOW UNLOCKED"
 #~ msgstr "REŽIM UŽIVATELSKÉHO ROZHRANÍ JE NYNÍ ODEMČENÝ"
@@ -4519,405 +5154,3 @@ msgstr[2] "%d před sekundami"
 
 #~ msgid "JUMP ON B"
 #~ msgstr "TLAČÍTKO B = NAHORU"
-
-msgid "WEB ACCESS PASSWORD"
-msgstr "HESLO PRO WEBOVÝ PŘÍSTUP"
-
-msgid "UNABLE TO CHANGE THE KEYBOARD LAYOUT"
-msgstr "NELZE ZMĚNIT ROZLOŽENÍ KLAVESNICE"
-
-msgid "RESTART EMULATIONSTATION"
-msgstr "RESTARTOVAT EMULATIONSTATION"
-
-msgid "REALLY RESTART EMULATIONSTATION?"
-msgstr "OPRAVDU RESTARTOVAT EMULATIONSTATION?"
-
-msgid "A FILE WITH THIS NAME ALREADY EXISTS"
-msgstr "SOUBOR S TÍMTO NÁZVEM JIŽ EXISTUJE"
-
-msgid "A FOLDER WITH THIS NAME ALREADY EXISTS"
-msgstr "SLOŽKA S TÍMTO NÁZVEM JIŽ EXISTUJE"
-
-msgid "ACCOUNT"
-msgstr "ÚČET"
-
-msgid "ALLOW SELF-SIGNED CERTIFICATE"
-msgstr "POVOLIT SAMOPODPSANÝ CERTIFIKÁT"
-
-msgid "APPLY LIBRARY CHANGES"
-msgstr "POUŽÍT ZMĚNY KNIHOVNY"
-
-msgid "AUTHORIZATION REJECTED, PAIR THIS DEVICE AGAIN"
-msgstr "AUTORIZACE ODMÍTNUTA, SPÁRUJTE TOTO ZAŘÍZENÍ ZNOVU"
-
-msgid "AUTOMATIC"
-msgstr "AUTOMATICKY"
-
-msgid "Automatic: the cover, else the large cover, a screenshot, the title screen..."
-msgstr "Automaticky: obal, jinak velký obal, snímek obrazovky, titulní obrazovka..."
-
-msgid "BIOS"
-msgstr "BIOS"
-
-msgid "BIOS FILES DOWNLOADED FROM ROMM"
-msgstr "SOUBORY BIOS STAŽENÉ Z ROMM"
-
-msgid "BIOS FROM ROMM"
-msgstr "BIOS Z ROMM"
-
-msgid "CHECKING BIOS FILES..."
-msgstr "KONTROLA SOUBORŮ BIOS..."
-
-msgid "CLOUD"
-msgstr "CLOUD"
-
-msgid "CONFLICTS"
-msgstr "KONFLIKTY"
-
-msgid "CONTACTING THE SERVER..."
-msgstr "KONTAKTOVÁNÍ SERVERU..."
-
-msgid "DEVICE PAIRING IS AVAILABLE"
-msgstr "PÁROVÁNÍ ZAŘÍZENÍ JE DOSTUPNÉ"
-
-msgid "DOWNLOAD ALL ROMM FIRMWARE"
-msgstr "STÁHNOUT VEŠKERÝ FIRMWARE ROMM"
-
-msgid "DOWNLOAD ALONG WITH ROM"
-msgstr "STÁHNOUT SPOLEČNĚ S ROM"
-
-msgid "DOWNLOAD CANCELLED"
-msgstr "STAHOVÁNÍ ZRUŠENO"
-
-msgid "DOWNLOAD FAILED"
-msgstr "STAHOVÁNÍ SELHALO"
-
-msgid "DOWNLOAD MISSING BIOS"
-msgstr "STÁHNOUT CHYBĚJÍCÍ BIOS"
-
-msgid "DOWNLOAD THEM TO THE BIOS FOLDER?"
-msgstr "STÁHNOUT JE DO SLOŽKY BIOS?"
-
-msgid "DOWNLOADING FIRMWARE..."
-msgstr "STAHOVÁNÍ FIRMWARE..."
-
-msgid "DOWNLOADING FROM ROMM"
-msgstr "STAHOVÁNÍ Z ROMM"
-
-msgid "DOWNLOADING MEDIA"
-msgstr "STAHOVÁNÍ MÉDIÍ"
-
-msgid "ENABLE ROMM INTEGRATION"
-msgstr "POVOLIT INTEGRACI ROMM"
-
-msgid "ENABLE THE SAVE SYNC FIRST."
-msgstr "NEJPRVE POVOLTE SYNCHRONIZACI ULOŽENÍ."
-
-msgid "ENTER A PAIRING CODE"
-msgstr "ZADEJTE KÓD PRO PÁROVÁNÍ"
-
-msgid "ENTER THE SERVER ADDRESS FIRST."
-msgstr "NEJPRVE ZADEJTE ADRESU SERVERU."
-
-msgid "FAILED DOWNLOADS"
-msgstr "NEÚSPĚŠNÁ STAHOVÁNÍ"
-
-msgid "FIRMWARE AVAILABLE"
-msgstr "FIRMWARE K DISPOZICI"
-
-msgid "FIRMWARE FILES"
-msgstr "SOUBORY FIRMWARE"
-
-msgid "FIRMWARE FROM ROMM"
-msgstr "FIRMWARE Z ROMM"
-
-msgid "GAMES"
-msgstr "HRY"
-
-msgid "Games in your RomM favorites are EmulationStation favorites."
-msgstr "Hry ve vašich oblíbených v RomM jsou oblíbené v EmulationStation."
-
-msgid "IMAGE SHOWN"
-msgstr "ZOBRAZENÝ OBRÁZEK"
-
-msgid "INSTALLATION FAILED"
-msgstr "INSTALACE SELHALA"
-
-msgid "INTEGRATION"
-msgstr "INTEGRACE"
-
-msgid "INVALID SERVER RESPONSE"
-msgstr "NEPLATNÁ ODPOVĚĎ SERVERU"
-
-msgid "KEEP THIS DEVICE"
-msgstr "PONECHAT TOTO ZAŘÍZENÍ"
-
-msgid "LIBRARY"
-msgstr "KNIHOVNA"
-
-msgid "MEDIA"
-msgstr "MÉDIA"
-
-msgid "MEDIA CACHE SIZE"
-msgstr "VELIKOST MEZIPAMĚTI MÉDIÍ"
-
-msgid "MISSING BIOS FILES NOT ON ROMM"
-msgstr "CHYBĚJÍCÍ SOUBORY BIOS, KTERÉ NEJSOU V ROMM"
-
-msgid "NO EMULATIONSTATION SYSTEM CONFIGURED"
-msgstr "NENÍ NAKONFIGUROVÁN ŽÁDNÝ SYSTÉM EMULATIONSTATION"
-
-msgid "NO LOCAL SAVE TO UPLOAD"
-msgstr "ŽÁDNÉ LOKÁLNÍ ULOŽENÍ K NAHRÁNÍ"
-
-msgid "NO MATCHING EMULATIONSTATION SYSTEM"
-msgstr "ŽÁDNÝ ODPOVÍDAJÍCÍ SYSTÉM EMULATIONSTATION"
-
-msgid "NO ROMM COLLECTIONS YET. SYNCHRONIZE FIRST."
-msgstr "ZATÍM ŽÁDNÉ SBÍRKY ROMM. NEJPRVE SYNCHRONIZUJTE."
-
-msgid "NO ROMM FIRMWARE AVAILABLE. SYNCHRONIZE FIRST."
-msgstr "NENÍ K DISPOZICI ŽÁDNÝ FIRMWARE ROMM. NEJPRVE SYNCHRONIZUJTE."
-
-msgid "NO ROMM GAMES YET. SYNCHRONIZE FIRST."
-msgstr "ZATÍM ŽÁDNÉ HRY ROMM. NEJPRVE SYNCHRONIZUJTE."
-
-msgid "NO ROMM SAVES TO SYNC"
-msgstr "ŽÁDNÁ ULOŽENÍ ROMM K SYNCHRONIZACI"
-
-msgid "NO SAVE LOCATION FOR THIS GAME"
-msgstr "ŽÁDNÉ UMÍSTĚNÍ ULOŽENÍ PRO TUTO HRU"
-
-msgid "NOT CONFIGURED"
-msgstr "NENAKONFIGUROVÁNO"
-
-msgid "NOT PAIRED"
-msgstr "NESPÁROVÁNO"
-
-msgid "NOT SYNCHRONIZED"
-msgstr "NESYNCHRONIZOVÁNO"
-
-msgid "Only for HTTPS servers using a certificate you created yourself."
-msgstr "Pouze pro servery HTTPS s certifikátem, který jste vytvořili sami."
-
-msgid "PAIR THIS DEVICE"
-msgstr "SPÁROVAT TOTO ZAŘÍZENÍ"
-
-msgid "PAIR WITH ROMM"
-msgstr "SPÁROVAT S ROMM"
-
-msgid "PAIRED"
-msgstr "SPÁROVÁNO"
-
-msgid "PAIRED AS"
-msgstr "SPÁROVÁNO JAKO"
-
-msgid "PAIRED WITH ROMM"
-msgstr "SPÁROVÁNO S ROMM"
-
-msgid "PAIRING FAILED"
-msgstr "PÁROVÁNÍ SELHALO"
-
-msgid "PAIRING..."
-msgstr "PÁROVÁNÍ..."
-
-msgid "PLAY WITH THE LOCAL SAVE"
-msgstr "HRÁT S LOKÁLNÍM ULOŽENÍM"
-
-msgid "Pair this device again to allow it."
-msgstr "Pro povolení spárujte toto zařízení znovu."
-
-msgid "ROMM"
-msgstr "ROMM"
-
-msgid "ROMM COLLECTIONS"
-msgstr "SBÍRKY ROMM"
-
-msgid "ROMM COLLECTIONS UPDATED"
-msgstr "SBÍRKY ROMM AKTUALIZOVÁNY"
-
-msgid "ROMM IS NOT CONFIGURED"
-msgstr "ROMM NENÍ NAKONFIGUROVÁN"
-
-msgid "ROMM LIBRARY UPDATED"
-msgstr "KNIHOVNA ROMM AKTUALIZOVÁNA"
-
-msgid "ROMM MEDIA DOWNLOADED"
-msgstr "MÉDIA ROMM STAŽENA"
-
-msgid "ROMM PAIRING CODE"
-msgstr "KÓD PRO PÁROVÁNÍ ROMM"
-
-msgid "ROMM SERVER CHANGED; THIS DEVICE IS NOW UNPAIRED"
-msgstr "SERVER ROMM ZMĚNĚN; TOTO ZAŘÍZENÍ JE NYNÍ NESPÁROVANÉ"
-
-msgid "ROMM SERVER REACHABLE"
-msgstr "SERVER ROMM JE DOSTUPNÝ"
-
-msgid "ROMM SYNCHRONIZATION ALREADY RUNNING"
-msgstr "SYNCHRONIZACE ROMM JIŽ BĚŽÍ"
-
-msgid "ROMM SYNCHRONIZATION STARTED"
-msgstr "SYNCHRONIZACE ROMM SPUŠTĚNA"
-
-msgid "ROMM SYSTEMS"
-msgstr "SYSTÉMY ROMM"
-
-msgid "Refused by RomM: pair this device again."
-msgstr "RomM odmítl: spárujte toto zařízení znovu."
-
-msgid "SAVE CONFLICT"
-msgstr "KONFLIKT ULOŽENÍ"
-
-msgid "SAVE CONFLICTS"
-msgstr "KONFLIKTY ULOŽENÍ"
-
-msgid "SAVE SLOTS"
-msgstr "SLOTY ULOŽENÍ"
-
-msgid "SAVE SYNC FAILED"
-msgstr "SYNCHRONIZACE ULOŽENÍ SELHALA"
-
-msgid "SAVE SYNC STATUS"
-msgstr "STAV SYNCHRONIZACE ULOŽENÍ"
-
-msgid "SAVE SYNCHRONIZATION STARTED"
-msgstr "SYNCHRONIZACE ULOŽENÍ SPUŠTĚNA"
-
-msgid "SAVES SYNCED"
-msgstr "ULOŽENÍ SYNCHRONIZOVÁNA"
-
-msgid "SAVES UP TO DATE"
-msgstr "ULOŽENÍ JSOU AKTUÁLNÍ"
-
-msgid "SCAN THE CODE WITH YOUR PHONE, OR OPEN"
-msgstr "NASKENUJTE KÓD TELEFONEM NEBO OTEVŘETE"
-
-msgid "SERVER ADDRESS"
-msgstr "ADRESA SERVERU"
-
-msgid "SERVER UNREACHABLE"
-msgstr "SERVER NEDOSTUPNÝ"
-
-msgid "SMART COLLECTION"
-msgstr "CHYTRÁ SBÍRKA"
-
-msgid "STATUS"
-msgstr "STAV"
-
-msgid "SYNC FAILED"
-msgstr "SYNCHRONIZACE SELHALA"
-
-msgid "SYNC FAVORITES"
-msgstr "SYNCHRONIZOVAT OBLÍBENÉ"
-
-msgid "SYNC FROM LIBRARY"
-msgstr "SYNCHRONIZOVAT Z KNIHOVNY"
-
-msgid "SYNC PLAY TIME"
-msgstr "SYNCHRONIZOVAT HERNÍ ČAS"
-
-msgid "SYNC SAVES"
-msgstr "SYNCHRONIZOVAT ULOŽENÍ"
-
-msgid "SYNC SAVES NOW"
-msgstr "SYNCHRONIZOVAT ULOŽENÍ NYNÍ"
-
-msgid "SYNC STATUS"
-msgstr "STAV SYNCHRONIZACE"
-
-msgid "SYNCHRONIZATION CANCELLED"
-msgstr "SYNCHRONIZACE ZRUŠENA"
-
-msgid "SYNCHRONIZE NOW"
-msgstr "SYNCHRONIZOVAT NYNÍ"
-
-msgid "SYNCHRONIZING SAVES..."
-msgstr "SYNCHRONIZACE ULOŽENÍ..."
-
-msgid "SYNCHRONIZING..."
-msgstr "SYNCHRONIZACE..."
-
-msgid "Save files and save states follow you between devices."
-msgstr "Soubory uložení a uložené pozice se přenášejí mezi zařízeními."
-
-msgid "Send the play time of RomM games to RomM."
-msgstr "Odesílat do RomM herní čas strávený ve hrách RomM."
-
-msgid "Show RomM in the main menu and use the server as a game source."
-msgstr "Zobrazit RomM v hlavním menu a používat server jako zdroj her."
-
-msgid "TEST CONNECTION"
-msgstr "OTESTOVAT PŘIPOJENÍ"
-
-msgid "THE PAIRING CODE EXPIRED"
-msgstr "KÓD PRO PÁROVÁNÍ VYPRŠEL"
-
-msgid "THE PAIRING REQUEST WAS DENIED"
-msgstr "ŽÁDOST O PÁROVÁNÍ BYLA ZAMÍTNUTA"
-
-msgid "THE SAVES COULD NOT BE SYNCHRONIZED."
-msgstr "ULOŽENÍ NEBYLO MOŽNÉ SYNCHRONIZOVAT."
-
-msgid "THIS DEVICE"
-msgstr "TOTO ZAŘÍZENÍ"
-
-msgid "THIS DEVICE IS NOT PAIRED WITH ROMM"
-msgstr "TOTO ZAŘÍZENÍ NENÍ SPÁROVÁNO S ROMM"
-
-msgid "THIS GAME IS NOT AVAILABLE ON ROMM"
-msgstr "TATO HRA NENÍ DOSTUPNÁ V ROMM"
-
-msgid "THIS GAME IS NOT IN ROMM"
-msgstr "TATO HRA NENÍ V ROMM"
-
-msgid "THIS GAME WAS SAVED ON ANOTHER DEVICE."
-msgstr "TATO HRA BYLA ULOŽENA NA JINÉM ZAŘÍZENÍ."
-
-msgid "UNABLE TO BACK UP THE SAVE"
-msgstr "NELZE ZÁLOHOVAT ULOŽENÍ"
-
-msgid "UNABLE TO CREATE FOLDER"
-msgstr "NELZE VYTVOŘIT SLOŽKU"
-
-msgid "UNABLE TO REACH THE ROMM SERVER"
-msgstr "NELZE SE PŘIPOJIT K SERVERU ROMM"
-
-msgid "UNABLE TO READ THE SAVE"
-msgstr "NELZE PŘEČÍST ULOŽENÍ"
-
-msgid "UNABLE TO WRITE THE LIBRARY SNAPSHOT"
-msgstr "NELZE ZAPSAT SNÍMEK KNIHOVNY"
-
-msgid "UNABLE TO WRITE THE SAVE"
-msgstr "NELZE ZAPSAT ULOŽENÍ"
-
-msgid "UNABLE TO WRITE THE SAVE STATE"
-msgstr "NELZE ZAPSAT ULOŽENOU POZICI"
-
-msgid "UNKNOWN"
-msgstr "NEZNÁMÝ"
-
-msgid "UNKNOWN SAVE SLOT"
-msgstr "NEZNÁMÝ SLOT ULOŽENÍ"
-
-msgid "UNPAIR THIS DEVICE"
-msgstr "ODPÁROVAT TOTO ZAŘÍZENÍ"
-
-msgid "UNPAIR THIS DEVICE FROM ROMM?"
-msgstr "ODPÁROVAT TOTO ZAŘÍZENÍ OD ROMM?"
-
-msgid "UPDATING SAVES..."
-msgstr "AKTUALIZACE ULOŽENÍ..."
-
-msgid "USE A PAIRING CODE CREATED IN THE ROMM WEB INTERFACE"
-msgstr "POUŽIJTE KÓD PRO PÁROVÁNÍ VYTVOŘENÝ VE WEBOVÉM ROZHRANÍ ROMM"
-
-msgid "USE CLOUD SAVE"
-msgstr "POUŽÍT ULOŽENÍ V CLOUDU"
-
-msgid "USED"
-msgstr "VYUŽITO"
-
-msgid "WAITING FOR APPROVAL..."
-msgstr "ČEKÁNÍ NA SCHVÁLENÍ..."

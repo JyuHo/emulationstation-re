@@ -2184,6 +2184,9 @@ msgstr "PŘESKOČENÍ SNÍMKU"
 msgid "FRAMESKIP (GL64MK2 ONLY)"
 msgstr "PŘESKOČIT SNÍMEK (POUZE GL64MK2)"
 
+msgid "FULLSCREEN"
+msgstr "CELÁ OBRAZOVKA"
+
 msgid "FXAA"
 msgstr "FXAA"
 
@@ -3882,6 +3885,9 @@ msgstr "REŽIM MĚŘÍTKA"
 msgid "SCALING MODE"
 msgstr "REŽIM SCALING"
 
+msgid "SCANLINES"
+msgstr "SKENOVACÍ LINIE"
+
 msgid "SCREEN BORDERS"
 msgstr "HRANICE OBRAZOVKY"
 
@@ -4011,6 +4017,9 @@ msgstr "ROZTAŽENÍ K VYPLNĚNÍ"
 msgid "STRICT RENDERING MODE"
 msgstr "PŘÍSNÝ REŽIM VYKRESLOVÁNÍ"
 
+msgid "SUBTITLES"
+msgstr "PODTITULKY"
+
 msgid "SUPER FX OVERCLOCK"
 msgstr "SUPER FX PŘETAKTOVÁNÍ"
 
@@ -4046,6 +4055,9 @@ msgstr "Saúdská Arábie"
 
 msgid "Scale to best fit"
 msgstr "Měřítko, které se nejlépe hodí"
+
+msgid "Scale2x"
+msgstr "Měřítko2x"
 
 msgid "ScaleForce"
 msgstr "ScaleForce"

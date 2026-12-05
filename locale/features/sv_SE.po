@@ -2307,6 +2307,9 @@ msgstr "HOPPA ÖVER BILDRUTOR (ENDAST GL64MK2)"
 msgid "FRAMESKIP CONTROL"
 msgstr "KONTROLL AV ÖVERHOPPNING AV BILDRUTOR"
 
+msgid "FULLSCREEN"
+msgstr "HELSKÄRM"
+
 msgid "FXAA"
 msgstr "FXAA"
 
@@ -4290,6 +4293,9 @@ msgstr "STRÄCK UT FÖR ATT FYLLA"
 msgid "STRICT RENDERING MODE"
 msgstr "STRIKT RENDERINGSLÄGE"
 
+msgid "SUBTITLES"
+msgstr "UNDERTEXTER"
+
 msgid "SUPER FX OVERCLOCK"
 msgstr "SUPER FX-ÖVERKLOCKNING"
 
@@ -4325,6 +4331,9 @@ msgstr "Saudiarabien"
 
 msgid "Scale to best fit"
 msgstr "Skala till bästa format"
+
+msgid "Scale2x"
+msgstr "Scale2x"
 
 msgid "ScaleForce"
 msgstr "ScaleForce"

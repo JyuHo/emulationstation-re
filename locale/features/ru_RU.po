@@ -2307,6 +2307,9 @@ msgstr "ПРОПУСК КАДРОВ (ТОЛЬКО GL64MK2)"
 msgid "FRAMESKIP CONTROL"
 msgstr "НАСТРОЙКА ПРОПУСКА КАДРОВ"
 
+msgid "FULLSCREEN"
+msgstr "FULLSCREEN"
+
 msgid "FXAA"
 msgstr "FXAA"
 
@@ -4290,6 +4293,9 @@ msgstr "РАСТЯНУТЬ ДЛЯ ЗАПОЛНЕНИЯ"
 msgid "STRICT RENDERING MODE"
 msgstr "СТРОГИЙ РЕЖИМ РЕНДЕРЕРА"
 
+msgid "SUBTITLES"
+msgstr "СУБТИТРЫ"
+
 msgid "SUPER FX OVERCLOCK"
 msgstr "РАЗГОН SUPER FX"
 
@@ -4325,6 +4331,9 @@ msgstr "Saudi Arabia"
 
 msgid "Scale to best fit"
 msgstr "Масштабировать для наилучшего соответствия"
+
+msgid "Scale2x"
+msgstr "Scale2x"
 
 msgid "ScaleForce"
 msgstr "ScaleForce"

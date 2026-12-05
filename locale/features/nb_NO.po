@@ -2175,6 +2175,9 @@ msgstr "FRAMESKIP"
 msgid "FRAMESKIP (GL64MK2 ONLY)"
 msgstr "FRAMESKIP (KUN GL64MK2)"
 
+msgid "FULLSCREEN"
+msgstr "FULLSKJERM"
+
 msgid "FXAA"
 msgstr "FXAA"
 
@@ -3876,6 +3879,9 @@ msgstr "SKALERINGSMODUS"
 msgid "SCALING MODE"
 msgstr "SKALERINGSMODUS"
 
+msgid "SCANLINES"
+msgstr "SCANLINES"
+
 msgid "SCREEN BORDERS"
 msgstr "SKJERMGRENSER"
 
@@ -4002,6 +4008,9 @@ msgstr "STREKKE SEG FOR Å FYLLE"
 msgid "STRICT RENDERING MODE"
 msgstr "STRENG GJENGIVELSESMODUS"
 
+msgid "SUBTITLES"
+msgstr "UNDERTEKST"
+
 msgid "SUPER FX OVERCLOCK"
 msgstr "SUPER FX OVERKLOKKING"
 
@@ -4037,6 +4046,9 @@ msgstr "Saudi-Arabia"
 
 msgid "Scale to best fit"
 msgstr "Skalere for best mulig tilpasning"
+
+msgid "Scale2x"
+msgstr "Scale2x"
 
 msgid "ScaleForce"
 msgstr "ScaleForce"

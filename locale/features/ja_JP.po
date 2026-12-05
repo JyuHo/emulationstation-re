@@ -2307,6 +2307,9 @@ msgstr "フレームスキップ [GL64MK2]"
 msgid "FRAMESKIP CONTROL"
 msgstr "フレームスキップ制御"
 
+msgid "FULLSCREEN"
+msgstr "フルスクリーン"
+
 msgid "FXAA"
 msgstr "FXAA(アンチエイリアシング アルゴリズム)"
 
@@ -4134,6 +4137,9 @@ msgstr "スケーラーモード"
 msgid "SCALING MODE"
 msgstr "スケーリングモード"
 
+msgid "SCANLINES"
+msgstr "スキャンライン"
+
 msgid "SCREEN BORDERS"
 msgstr "スクリーンボーダー"
 
@@ -4290,6 +4296,9 @@ msgstr "画面全体に引き伸ばす"
 msgid "STRICT RENDERING MODE"
 msgstr "精密なレンダリング モード"
 
+msgid "SUBTITLES"
+msgstr "字幕"
+
 msgid "SUPER FX OVERCLOCK"
 msgstr "SUPER-FX オーバークロック"
 
@@ -4325,6 +4334,9 @@ msgstr "サウジアラビア"
 
 msgid "Scale to best fit"
 msgstr "最適なスケール"
+
+msgid "Scale2x"
+msgstr "スケール2x"
 
 msgid "ScaleForce"
 msgstr "スケールを固定"

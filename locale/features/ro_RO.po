@@ -2307,6 +2307,9 @@ msgstr "OMITERE CADRE (DOAR GL64MK2)"
 msgid "FRAMESKIP CONTROL"
 msgstr "CONTROL OMITERE CADRE"
 
+msgid "FULLSCREEN"
+msgstr "ECRAN ÎNTREG"
+
 msgid "FXAA"
 msgstr "FXAA"
 
@@ -4134,6 +4137,9 @@ msgstr "MOD SCALARE"
 msgid "SCALING MODE"
 msgstr "MOD SCALARE"
 
+msgid "SCANLINES"
+msgstr "LINII DE SCANARE"
+
 msgid "SCREEN BORDERS"
 msgstr "MARGINI ECRAN"
 
@@ -4290,6 +4296,9 @@ msgstr "ÎNTINDE PENTRU A UMPLE"
 msgid "STRICT RENDERING MODE"
 msgstr "MOD REDARE STRICTĂ"
 
+msgid "SUBTITLES"
+msgstr "SUBTITRĂRI"
+
 msgid "SUPER FX OVERCLOCK"
 msgstr "OVERCLOCK SUPER FX"
 
@@ -4325,6 +4334,9 @@ msgstr "Arabia Saudită"
 
 msgid "Scale to best fit"
 msgstr "Scalează la cea mai bună încadrare"
+
+msgid "Scale2x"
+msgstr "Scalare 2x"
 
 msgid "ScaleForce"
 msgstr "ScaleForce"

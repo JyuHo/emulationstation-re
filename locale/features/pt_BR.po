@@ -2307,6 +2307,9 @@ msgstr "SALTO DE QUADROS (SOMENTE GL64MK2)"
 msgid "FRAMESKIP CONTROL"
 msgstr "CONTROLE DE SALTO DE QUADROS"
 
+msgid "FULLSCREEN"
+msgstr "TELA CHEIA"
+
 msgid "FXAA"
 msgstr "ANTI SERRILHADO DE RÁPIDA APROXIMAÇÃO (FXAA)"
 
@@ -4134,6 +4137,9 @@ msgstr "MODO DE ESCALA"
 msgid "SCALING MODE"
 msgstr "MODO DE ESCALA"
 
+msgid "SCANLINES"
+msgstr "LINHAS DE VARREDURA"
+
 msgid "SCREEN BORDERS"
 msgstr "BORDAS DA TELA"
 
@@ -4290,6 +4296,9 @@ msgstr "ESTICAR PARA PREENCHER"
 msgid "STRICT RENDERING MODE"
 msgstr "MODO DE RENDERIZAÇÃO RIGOROSO"
 
+msgid "SUBTITLES"
+msgstr "LEGENDAS"
+
 msgid "SUPER FX OVERCLOCK"
 msgstr "FORÇAR PROCESSADOR SUPER FX"
 
@@ -4325,6 +4334,9 @@ msgstr "Arábia Saudita"
 
 msgid "Scale to best fit"
 msgstr "Dimensiona para o melhor ajuste"
+
+msgid "Scale2x"
+msgstr "Escala2x"
 
 msgid "ScaleForce"
 msgstr "Escala de Forçaa (ScaleForce)"
