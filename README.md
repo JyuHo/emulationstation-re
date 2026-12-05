@@ -35,8 +35,8 @@ Maintainability
 ---------------
 
 The SEI Maintainability Index of the production sources (tests and vendored code excluded)
-averages **B (81.9)**. 522 of 712 files (73%) are at B or above; the target is B for every
-production file, with 36 files still below 20. The baseline, grade distribution and burn-down
+averages **B (82.1)**. 532 of 721 files (74%) are at B or above; the target is B for every
+production file, with 35 files still below 20. The baseline, grade distribution and burn-down
 order are tracked in
 [#141](https://github.com/JyuHo/emulationstation-re/issues/141).
 The Maintainability Index check reports changed production files below B in each pull request.
