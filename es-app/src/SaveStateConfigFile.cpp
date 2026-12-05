@@ -3,9 +3,11 @@
 #include "FileData.h"
 #include "utils/StringUtil.h"
 #include "utils/FileSystemUtil.h"
+#include "GameIdentity.h"
 #include "Paths.h"
 #include "Log.h"
 #include <mutex>
+#include <algorithm>
 
 static std::mutex mLock;
 static SaveStateConfigFile* mInstance;
@@ -46,74 +48,6 @@ std::string SaveStateConfig::getDirectory(SystemData* system)
 		path = Utils::FileSystem::combine(Paths::getSavesPath(), path);
 
 	return path;
-}
-
-void SaveStateConfig::SetupRegEx()
-{
-	if (!this->file.empty())
-	{
-		std::string restr = this->file;
-		restr = Utils::String::replace(restr, "\\", "\\\\");
-		restr = Utils::String::replace(restr, ".", "\\.");
-		restr = Utils::String::replace(restr, "{{romfilename}}", "(.*)");
-		restr = Utils::String::replace(restr, "{{slot}}", "($|[0-9]+)");
-		restr = Utils::String::replace(restr, "{{slot0}}", "([0-9]+)");
-		restr = Utils::String::replace(restr, "{{slot00}}", "([0-9]+)");
-		restr = Utils::String::replace(restr, "{{slot2d}}", "([0-9]+)");
-		restr = "^" + restr + "$";
-
-		this->slotFileRegEx = std::regex(restr);
-	}
-
-	if (autosave && !autosave_file.empty())
-	{
-		std::string autorestr = this->autosave_file;
-		autorestr = Utils::String::replace(autorestr, "\\", "\\\\");
-		autorestr = Utils::String::replace(autorestr, ".", "\\.");
-		autorestr = Utils::String::replace(autorestr, "{{romfilename}}", "(.*)");
-		autorestr = "^" + autorestr + "$";
-		this->autoFileRegEx = std::regex(autorestr);
-	}
-}
-
-bool SaveStateConfig::matchSlotFile(const std::string& filename, std::string& romName, int& slot)
-{
-	if (file.empty())
-		return false;
-
-	std::cmatch matches;
-	if (!std::regex_match(filename.c_str(), matches, slotFileRegEx))
-		return false;
-
-	if (matches.size() - 1 < (size_t) romGroup)
-		return false;
-
-	romName = matches[romGroup];
-
-	if (matches.size() - 1 < (size_t) slotGroup)
-		return false;
-
-	slot = Utils::String::toInteger(matches[slotGroup]);
-
-	return !romName.empty();
-}
-
-bool SaveStateConfig::matchAutoFile(const std::string& filename, std::string& romName)
-{
-	if (!autosave || autosave_file.empty())
-		return false;
-
-	std::cmatch matches;
-	if (std::regex_match(filename.c_str(), matches, autoFileRegEx))
-	{
-		if (matches.size() - 1 < 1)
-			return false;
-
-		romName = matches[1];
-		return !romName.empty();
-	}
-
-	return false;
 }
 
 //////////////////////////////////////////////////////////////////////////////////////
@@ -162,6 +96,20 @@ bool SaveStateConfig::isActiveConfig(FileData* game)
 		return emulator == defaultEmulator;
 
 	return emulator == defaultEmulator && core == defaultCore;
+}
+
+std::string SaveStateConfig::getGameKey(FileData* game)
+{
+	if (game == nullptr)
+		return "";
+
+	if (gameKey == "dolphin")
+		return GameIdentity::dolphinGameId(game->getPath());
+
+	if (gameKey == "ps2")
+		return GameIdentity::ps2Serial(game->getPath());
+
+	return nofileextension ? Utils::FileSystem::getStem(game->getPath()) : Utils::FileSystem::getFileName(game->getPath());
 }
 
 static std::string readXmlValue(const pugi::xml_node& node, const std::string& name, const std::string& defaultValue = "")
@@ -222,6 +170,7 @@ SaveStateConfigFile::SaveStateConfigFile()
 			emul->file = readXmlValue(emulatorNode, "file");
 			emul->romGroup = Utils::String::toInteger(readXmlValue(emulatorNode, "romGroup", "1"));
 			emul->slotGroup = Utils::String::toInteger(readXmlValue(emulatorNode, "slotGroup", "2"));
+			emul->extraGroup = Utils::String::toInteger(readXmlValue(emulatorNode, "extraGroup", "0"));
 			emul->image = readXmlValue(emulatorNode, "image");
 			emul->nofileextension = readXmlValue(emulatorNode, "nofileextension", "true") == "true";
 			emul->firstslot = Utils::String::toInteger(readXmlValue(emulatorNode, "firstslot", "0"));
@@ -229,6 +178,7 @@ SaveStateConfigFile::SaveStateConfigFile()
 			emul->autosave_file = readXmlValue(emulatorNode, "autosave_file");
 			emul->autosave_image = readXmlValue(emulatorNode, "autosave_image");
 			emul->incremental = readXmlValue(emulatorNode, "incremental") == "true";
+			emul->gameKey = readXmlValue(emulatorNode, "gameKey", "rom");
 			emul->racommands = false;
 
 			mSaveStateConfigs[emul->emulator] = emul;
@@ -277,6 +227,15 @@ std::vector<std::shared_ptr<SaveStateConfig>> SaveStateConfigFile::getSaveStateC
 	if (!isEnabled())
 	{
 		ret.push_back(SaveStateConfig::Default());
+
+		for (const EmulatorData& emul : system->getEmulators())
+		{
+			if (emul.name == "pcsx2")
+				ret.push_back(SaveStateConfig::Pcsx2());
+			else if (emul.name == "dolphin")
+				ret.push_back(SaveStateConfig::Dolphin());
+		}
+
 		_cache.insert(std::pair<std::string, std::vector<std::shared_ptr<SaveStateConfig>>>(system->getName(), ret));
 		return ret;
 	}
@@ -285,9 +244,17 @@ std::vector<std::shared_ptr<SaveStateConfig>> SaveStateConfigFile::getSaveStateC
 	auto defaultEmulator = system->getDefaultEmulator();
 	auto defaultCore = system->getDefaultCore();
 
+	bool hasPcsx2 = false;
+	bool hasDolphin = false;
+
 	for (const EmulatorData& emul : system->getEmulators())
 	{
 		auto pInfo = Instance()->getSaveStateConfig(emul.name);
+		if (emul.name == "pcsx2")
+			hasPcsx2 = true;
+		else if (emul.name == "dolphin")
+			hasDolphin = true;
+
 		if (pInfo == nullptr || !pInfo->enabled)
 			continue;
 
@@ -327,6 +294,19 @@ std::vector<std::shared_ptr<SaveStateConfig>> SaveStateConfigFile::getSaveStateC
 			ret.push_back(copy);
 		}
 	}
+
+	// A user es_savestates.cfg may only describe RetroArch. Keep the built-in
+	// PCSX2/Dolphin layouts available when the user did not define (or
+	// explicitly disable) those emulators.
+	auto explicitlyConfigured = [](const std::string& emulator)
+	{
+		return Instance()->mSaveStateConfigs.find(emulator) != Instance()->mSaveStateConfigs.cend();
+	};
+
+	if (hasPcsx2 && !explicitlyConfigured("pcsx2"))
+		ret.push_back(SaveStateConfig::Pcsx2());
+	if (hasDolphin && !explicitlyConfigured("dolphin"))
+		ret.push_back(SaveStateConfig::Dolphin());
 
 	_cache.insert(std::pair<std::string, std::vector<std::shared_ptr<SaveStateConfig>>>(system->getName(), ret));
 	return ret;

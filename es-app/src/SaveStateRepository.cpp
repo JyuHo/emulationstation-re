@@ -38,7 +38,7 @@ void SaveStateRepository::clear()
 
 bool SaveStateRepository::supportsAutoSave()
 {
-	for (auto rs : SaveStateConfigFile::getSaveStateConfigs(mSystem))
+	for (const auto& rs : SaveStateConfigFile::getSaveStateConfigs(mSystem))
 		if (rs->autosave)
 			return true;
 
@@ -47,7 +47,7 @@ bool SaveStateRepository::supportsAutoSave()
 
 bool SaveStateRepository::supportsIncrementalSaveStates()
 {
-	for (auto rs : SaveStateConfigFile::getSaveStateConfigs(mSystem))
+	for (const auto& rs : SaveStateConfigFile::getSaveStateConfigs(mSystem))
 		if (rs->incremental)
 			return true;
 
@@ -75,21 +75,38 @@ void SaveStateRepository::refresh()
 			std::string ext = Utils::String::toLower(Utils::FileSystem::getExtension(file.path));
 
 			std::string rom;
+			std::string romExtra;
 			int slot = -1;
 
 			std::string fileName = Utils::FileSystem::getFileName(file.path);
-			if (!rs->matchSlotFile(fileName, rom, slot) && !rs->matchAutoFile(fileName, rom))
+			if (!rs->matchSlotFile(fileName, rom, slot, &romExtra) && !rs->matchAutoFile(fileName, rom))
 				continue;
 
 			SaveState* state = new SaveState();
 			state->config = rs;
 			state->fileName = file.path;
 			state->rom = rom;
+			state->romExtra = romExtra;
 			state->slot = slot;
 
-			// generators are the same for autosave and slots
-			state->fileGenerator = Utils::String::replace(rs->file, "{{romfilename}}", rom);
-			state->imageGenerator = Utils::String::replace(rs->image, "{{romfilename}}", rom);
+			// Generators keep the game key and the extra part (PCSX2's CRC)
+			// so copy/renumber operations keep valid file names.
+			const std::string& filePattern = slot < 0 && !rs->autosave_file.empty() ? rs->autosave_file : rs->file;
+			const std::string& imagePattern = slot < 0 && !rs->autosave_image.empty() ? rs->autosave_image : rs->image;
+
+			auto makeGenerator = [&](const std::string& pattern)
+			{
+				std::string generator = pattern;
+				generator = Utils::String::replace(generator, "{{romfilename}}", rom);
+				generator = Utils::String::replace(generator, "{{gamekey}}", rom);
+				generator = Utils::String::replace(generator, "{{ps2serial}}", rom);
+				generator = Utils::String::replace(generator, "{{dolphinid}}", rom);
+				generator = Utils::String::replace(generator, "{{crc}}", romExtra);
+				return generator;
+			};
+
+			state->fileGenerator = makeGenerator(filePattern);
+			state->imageGenerator = makeGenerator(imagePattern);
 
 			// screenshot
 			if (Utils::FileSystem::exists(state->fileName + ".png"))
@@ -121,31 +138,14 @@ void SaveStateRepository::refresh()
 
 bool SaveStateRepository::hasSaveStates(FileData* game)
 {
-	if (mStates.size())
+	if (mStates.empty() || game->getSourceFileData()->getSystem() != mSystem)
+		return false;
+
+	for (const auto& rs : SaveStateConfigFile::getSaveStateConfigs(mSystem))
 	{
-		if (game->getSourceFileData()->getSystem() != mSystem)
-			return false;
-
-		auto name = Utils::FileSystem::getFileName(game->getPath());
-
-		auto it = mStates.find(name);
-		if (it != mStates.cend())
+		const std::string name = rs->getGameKey(game);
+		if (!name.empty() && mStates.find(name) != mStates.cend())
 			return true;
-
-		for (auto rs : SaveStateConfigFile::getSaveStateConfigs(mSystem))
-		{
-			if (!rs->nofileextension)
-				continue;
-
-			std::string name = Utils::FileSystem::getStem(game->getPath());
-
-			auto it = mStates.find(name);
-			if (it != mStates.cend())
-				return true;
-
-			// Don't need to test again
-			return false;
-		}
 	}
 
 	return false;
@@ -156,12 +156,14 @@ std::vector<SaveState*> SaveStateRepository::getSaveStates(FileData* game, std::
 	{
 		std::vector<SaveState*> ret;
 
-		for (auto rs : SaveStateConfigFile::getSaveStateConfigs(mSystem))
+		for (const auto& rs : SaveStateConfigFile::getSaveStateConfigs(mSystem))
 		{
 			if (config != nullptr && !config->equals(rs))
 				continue;
 
-			std::string name = rs->nofileextension ? Utils::FileSystem::getStem(game->getPath()) : Utils::FileSystem::getFileName(game->getPath());
+			std::string name = rs->getGameKey(game);
+			if (name.empty())
+				continue;
 
 			auto it = mStates.find(name);
 			if (it != mStates.cend())

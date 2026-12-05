@@ -133,6 +133,9 @@ void GuiSaveState::loadGrid()
 
 	for (auto item : states)
 	{
+		if (item == nullptr)
+			continue;
+
 		std::string coreinfo;
 		
 		if (item->config != nullptr && !item->config->emulator.empty() && !item->config->isActiveConfig(mGame))
@@ -143,12 +146,20 @@ void GuiSaveState::loadGrid()
 				coreinfo = std::string("\r\n") + item->config->emulator + ": " + item->config->core;
 		}
 
+		std::string image = item->getScreenShot();
+		if (image.empty() && mGame != nullptr)
+			image = mGame->getImagePath();
+
+		bool incremental = incrementalSaveStates;
+		if (item->config != nullptr)
+			incremental = item->config->incremental;
+
 		if (item->slot == -1)
-			mGrid->add(_("AUTO SAVE") + std::string("\r\n") + item->creationDate.toLocalTimeString() + coreinfo, item->getScreenShot(), SaveStateItem(item));
-		else if (supportsIncrementalSaveStates && item->config != nullptr ? item->config->incremental : incrementalSaveStates)
-			mGrid->add(item->creationDate.toLocalTimeString() + coreinfo, item->getScreenShot(), SaveStateItem(item));
-		else 
-			mGrid->add(_("SLOT") + std::string(" ") + std::to_string(item->slot) + std::string("\r\n") + item->creationDate.toLocalTimeString() + coreinfo, item->getScreenShot(), SaveStateItem(item));
+			mGrid->add(_("AUTO SAVE") + std::string("\r\n") + item->creationDate.toLocalTimeString() + coreinfo, image, SaveStateItem(item));
+		else if (supportsIncrementalSaveStates && incremental)
+			mGrid->add(item->creationDate.toLocalTimeString() + coreinfo, image, SaveStateItem(item));
+		else
+			mGrid->add(_("SLOT") + std::string(" ") + std::to_string(item->slot) + std::string("\r\n") + item->creationDate.toLocalTimeString() + coreinfo, image, SaveStateItem(item));
 	}
 }
 
