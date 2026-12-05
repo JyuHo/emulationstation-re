@@ -15,6 +15,9 @@ msgstr "(FDS) CHARGER AUTOMATIQUEMENT LA FACE A DU DISQUE"
 msgid "(FDS) FAST FORWARD DISK LOADING"
 msgstr "(FDS) CHARGEMENT DU DISQUE EN AVANCE RAPIDE"
 
+msgid "0 (Default)"
+msgstr "0 (par défaut)"
+
 msgid "0 degrees"
 msgstr "0 degrés"
 
@@ -35,6 +38,9 @@ msgstr "0.8x"
 
 msgid "0.9x"
 msgstr "0.9x"
+
+msgid "1"
+msgstr "1"
 
 msgid "1 MB"
 msgstr "1 Mo"
@@ -108,6 +114,9 @@ msgstr "10 Mo"
 msgid "10 seconds"
 msgstr "10 secondes"
 
+msgid "100%"
+msgstr "100%"
+
 msgid "100% (Default)"
 msgstr "100% (par défaut)"
 
@@ -134,6 +143,9 @@ msgstr "11"
 
 msgid "120fps"
 msgstr "120fps"
+
+msgid "125%"
+msgstr "125%"
 
 msgid "1280x720 (Default)"
 msgstr "1280x720 (par défaut)"
@@ -171,8 +183,20 @@ msgstr "15 secondes"
 msgid "15% (Default)"
 msgstr "15% (Par défaut)"
 
+msgid "150%"
+msgstr "150%"
+
 msgid "1536MB"
 msgstr "1536 Mo"
+
+msgid "1541 (Default)"
+msgstr "1541 (par défaut)"
+
+msgid "1571"
+msgstr "1571"
+
+msgid "1581"
+msgstr "1581"
 
 msgid "15s"
 msgstr "15s"
@@ -243,6 +267,9 @@ msgstr "natif 1x (320x240)"
 msgid "1x native (640x528)"
 msgstr "1x native (640x528)"
 
+msgid "2"
+msgstr "2"
+
 msgid "2 MB"
 msgstr "2 Mo"
 
@@ -279,6 +306,9 @@ msgstr "2.75x Natif"
 msgid "20 seconds"
 msgstr "20 secondes"
 
+msgid "200%"
+msgstr "200%"
+
 msgid "200ms"
 msgstr "200 ms"
 
@@ -296,6 +326,9 @@ msgstr "20"
 
 msgid "21st"
 msgstr "21"
+
+msgid "22050 Hz"
+msgstr "22050 Hz"
 
 msgid "224MB"
 msgstr "224Mo"
@@ -323,6 +356,9 @@ msgstr "24 Mo (Défaut)"
 
 msgid "24th"
 msgstr "24"
+
+msgid "25%"
+msgstr "25%"
 
 msgid "256kB (1764)"
 msgstr "256kB (1764)"
@@ -369,6 +405,9 @@ msgstr "2"
 msgid "2nd Joystick (2 Axes, 2 Btns)"
 msgstr "2ème Joystick (2 Axes, 2 Btns)"
 
+msgid "2x"
+msgstr "2x"
+
 msgid "2x (1280x960) (Default)"
 msgstr "2x (1280x960) (par défaut)"
 
@@ -407,6 +446,9 @@ msgstr "3.5x Natif"
 
 msgid "30 seconds"
 msgstr "30 secondes"
+
+msgid "300%"
+msgstr "300%"
 
 msgid "3032B"
 msgstr "3032B"
@@ -462,6 +504,9 @@ msgstr "386DX, 33MHz (7800 cps)"
 msgid "3rd"
 msgstr "3"
 
+msgid "3x"
+msgstr "3x"
+
 msgid "3x (2160p/3240p)"
 msgstr "3x (2160p/3240p)"
 
@@ -470,6 +515,9 @@ msgstr "3x Natif (~1080p)"
 
 msgid "3x native (768 x 576)"
 msgstr "Natif x3 (768 x 576)"
+
+msgid "4"
+msgstr "4"
 
 msgid "4 MB"
 msgstr "4 Mo"
@@ -495,8 +543,14 @@ msgstr "4096kB"
 msgid "42.56 MHz"
 msgstr "42.56 MHz"
 
+msgid "44100 Hz"
+msgstr "44100 Hz"
+
 msgid "45s"
 msgstr "45s"
+
+msgid "48000 Hz"
+msgstr "48000 Hz"
 
 msgid "480x272 (Default)"
 msgstr "480x272 (par défaut)"
@@ -534,6 +588,9 @@ msgstr "4X"
 msgid "4th"
 msgstr "4"
 
+msgid "4x"
+msgstr "4x"
+
 msgid "4x (2880p/4320p)"
 msgstr "4x (2880p/4320p)"
 
@@ -566,6 +623,9 @@ msgstr "5 threads"
 
 msgid "5% (Default)"
 msgstr "5% (par défaut)"
+
+msgid "50%"
+msgstr "50%"
 
 msgid "5120MB"
 msgstr "5120 Mo"
@@ -624,6 +684,9 @@ msgstr "64Mo"
 msgid "64MiB (Default)"
 msgstr "64 Mo (par défaut)"
 
+msgid "6581 (Default)"
+msgstr "6581 (par défaut)"
+
 msgid "6th"
 msgstr "6"
 
@@ -642,6 +705,12 @@ msgstr "720p"
 msgid "72MB"
 msgstr "72 Mo"
 
+msgid "75%"
+msgstr "75%"
+
+msgid "75% (Default)"
+msgstr "75% (par défaut)"
+
 msgid "768MB"
 msgstr "768 Mo"
 
@@ -657,6 +726,9 @@ msgstr "7x Natif (~2520p)"
 msgid "7x native (1792 x 1344)"
 msgstr "Natif x7 (1792 x 1344)"
 
+msgid "8"
+msgstr "8"
+
 msgid "8 MB"
 msgstr "8 Mo"
 
@@ -669,6 +741,9 @@ msgstr "8086/8088, 4.77MHz (315 cps)"
 msgid "8192kB"
 msgstr "8192kB"
 
+msgid "8580"
+msgstr "8580"
+
 msgid "8MB"
 msgstr "8Mo"
 
@@ -677,6 +752,9 @@ msgstr "8X"
 
 msgid "8th"
 msgstr "8"
+
+msgid "8x"
+msgstr "8x"
 
 msgid "8x 4K (3840x2176)"
 msgstr "8x 4K (3820x2176)"
@@ -794,6 +872,9 @@ msgstr "Recompilateur ASMJIT"
 
 msgid "ASPECT RATIO"
 msgstr "RATIO D'ÉCRAN"
+
+msgid "ASPECT RATIO CORRECTION"
+msgstr "CORRECTION DU RATIO D'IMAGE"
 
 msgid "ASYNC SHADER COMPILE (VULKAN ONLY)"
 msgstr "COMPIL ASYNCHRONE DES SHADERS (VULKAN UNIQUEMENT)"
@@ -1032,8 +1113,17 @@ msgstr "Australie"
 msgid "Austria"
 msgstr "Australie"
 
+msgid "Auto"
+msgstr "Auto"
+
 msgid "Auto (Default)"
 msgstr "Auto (Défaut)"
+
+msgid "Auto (EEPROM)"
+msgstr "Auto (EEPROM)"
+
+msgid "Auto (system)"
+msgstr "Auto (système)"
 
 msgid "Auto Max Quality"
 msgstr "Qualité max auto"
@@ -1125,6 +1215,9 @@ msgstr "BT601_625/D65 (recommandé pour tous les jeux développés en EUR/AUS)"
 msgid "BUFFER GRAPHICS COMMANDS"
 msgstr "COMMANDES DU BUFFER DE GRAPHISMES"
 
+msgid "Bad adjust"
+msgstr "Mauvais réglage"
+
 msgid "Badly adjusted"
 msgstr "Mal ajusté"
 
@@ -1208,6 +1301,15 @@ msgstr "Bob (haut en premier)"
 
 msgid "Bolivia"
 msgstr "Bolivie"
+
+msgid "Boosted MSX turboR"
+msgstr "MSX turboR Boosted"
+
+msgid "Boosted MSX2"
+msgstr "MSX2 Boosted"
+
+msgid "Boosted MSX2+"
+msgstr "MSX2+ Boosted"
 
 msgid "Both"
 msgstr "Les deux"
@@ -1298,6 +1400,9 @@ msgstr "CABLE"
 
 msgid "CD ADD-ON"
 msgstr "EXTENSION CD"
+
+msgid "CD SPEED"
+msgstr "VITESSE DU CD"
 
 msgid "CD TURBO SPEED"
 msgstr "VITESSE CD TURBO"
@@ -1398,6 +1503,9 @@ msgstr "COMBINAISON DU CONTRÔLEUR"
 msgid "CONTROLLER PORT"
 msgstr "PORT DU CONTRÔLEUR"
 
+msgid "CONTROLLER RUMBLE"
+msgstr "VIBRATION MANETTE"
+
 msgid "CONTROLLER TYPE"
 msgstr "TYPE DE CONTRÔLEUR"
 
@@ -1431,6 +1539,9 @@ msgstr "CPU DYNAREC (PERFORMANCE)"
 msgid "CPU EXECUTION MODE"
 msgstr "MODE D'EXÉCUTION DU CPU"
 
+msgid "CPU OVERCLOCK"
+msgstr "OVERCLOCK DU CPU"
+
 msgid "CPU SPEED"
 msgstr "VITESSE CPU"
 
@@ -1448,6 +1559,9 @@ msgstr "COUPER LE SURBALAYAGE"
 
 msgid "CROP VERTICAL OVERSCAN"
 msgstr "RECADREMENT SURBALAYAGE VERTICAL"
+
+msgid "CRT"
+msgstr "CRT"
 
 msgid "CURSOR MODE"
 msgstr "MODE DE CURSEUR"
@@ -1500,6 +1614,9 @@ msgstr "Centre gauche"
 msgid "Center Right"
 msgstr "Centre droite"
 
+msgid "Cerbios"
+msgstr "Cerbios"
+
 msgid "Change the Gamecube system language."
 msgstr "Changez la langue du système Gamecube."
 
@@ -1536,6 +1653,9 @@ msgstr "Chinois (Mandarin)"
 msgid "Chinese (Simplified)"
 msgstr "Chinois (simplifié)"
 
+msgid "Choose VICE's video filter."
+msgstr "Choisir le filtre vidéo de VICE."
+
 msgid "Choose broadcast standard (for older TV's)."
 msgstr "Choisir le standard de diffusion (pour les téléviseurs plus anciens)."
 
@@ -1551,6 +1671,9 @@ msgstr "Choisissez l'option de désentrelacement."
 msgid "Choose downscaling method."
 msgstr "Choisir une méthode de rétrécissement."
 
+msgid "Choose linear filtering or nearest-neighbour scaling."
+msgstr "Choisir le filtrage linéaire ou la mise à l'échelle au plus proche voisin."
+
 msgid "Choose mipmapping type."
 msgstr "Choisir le type de mipmappage."
 
@@ -1563,11 +1686,23 @@ msgstr "Choisir la région de la console Dreamcast."
 msgid "Choose the Parallel N64 graphics plugin."
 msgstr "Choisir le plugin graphique Parallel N64."
 
+msgid "Choose the Stella video backend. Auto lets Stella decide."
+msgstr "Choisir le backend vidéo de Stella. Auto laisse Stella décider."
+
 msgid "Choose the appropriate media for disk image."
 msgstr "Choisir le média approprié pour l'image disque."
 
 msgid "Choose the audio output type."
 msgstr "Choisir le type de sortie audio."
+
+msgid "Choose the emulated Atari monitor type."
+msgstr "Choisir le type de moniteur Atari émulé."
+
+msgid "Choose the emulated CBM disk drive."
+msgstr "Choisir le lecteur de disquette CBM émulé."
+
+msgid "Choose the emulated SID chip."
+msgstr "Choisir la puce SID émulée."
 
 msgid "Choose the on-screen position for performance metrics (FPS, CPU usage, etc.)."
 msgstr "Choisissez la position à l'écran des mesures de performance (FPS, utilisation du processeur, etc.)."
@@ -1632,14 +1767,26 @@ msgstr "Classic Controller"
 msgid "Classic Controller Pro"
 msgstr "Classic Controller Pro"
 
+msgid "ColecoVision"
+msgstr "ColecoVision"
+
 msgid "Colombia"
 msgstr "Colombie"
+
+msgid "Color (RGB)"
+msgstr "Couleur (RGB)"
 
 msgid "Compatible"
 msgstr "Compatible"
 
 msgid "Compile shaders on next launch of game (one time). Reduces micro-freezes. Vulkan only."
 msgstr "Compiler les shaders au prochain lancement du jeu (une fois). Réduit les micro-freezes. Vulkan uniquement."
+
+msgid "Complex 4627 (Default)"
+msgstr "Complex 4627 (par défaut)"
+
+msgid "Complex 4627 v1.03"
+msgstr "Complex 4627 v1.03"
 
 msgid "Composite"
 msgstr "Composite"
@@ -1682,6 +1829,9 @@ msgstr "Filtre vidéo alimenté par cœur."
 
 msgid "Core-powered video filter. Bisqwit filters are CPU heavy."
 msgstr "Filtre vidéo alimenté par le cœur. Les filtres Bisqwit sont lourds pour le processeur."
+
+msgid "Correct the Atari 2600 pixel aspect ratio."
+msgstr "Corriger le ratio des pixels de l'Atari 2600."
 
 msgid "Costa Rica"
 msgstr "Costa Rica"
@@ -1787,6 +1937,9 @@ msgstr "DOLBY PRO LOGIC II"
 
 msgid "DOWNSCALE FILTER"
 msgstr "FILTRE DE RÉTRÉCISSEMENT"
+
+msgid "DRIVE TYPE"
+msgstr "TYPE DE LECTEUR"
 
 msgid "DS"
 msgstr "DS"
@@ -2025,8 +2178,14 @@ msgstr "Mettre en valeur le bas"
 msgid "Emphasize top"
 msgstr "Mettre en valeur le haut"
 
+msgid "Emulate a TV signal (RGB, S-Video, composite or custom)."
+msgstr "Émuler un signal TV (RGB, S-Video, composite ou personnalisé)."
+
 msgid "Emulate a Wiimote Sideway with L2 for Shake and Nunchuk on R-stick."
 msgstr "Émuler une Wiimote Sideway avec L2 pour Shake et Nunchuk sur R-stick."
+
+msgid "Emulate the disk drive hardware instead of using fast traps. Slower but more accurate."
+msgstr "Émuler le matériel du lecteur au lieu d'utiliser des traps rapides. Plus lent mais plus précis."
 
 msgid "Emutos language && region setting."
 msgstr "Paramètres de langue et de région d'Emutos."
@@ -2064,6 +2223,9 @@ msgstr "Activer le montage du cache. Peut améliorer les performances et la comp
 msgid "Enable controller rumble capabilities if supported by the controller."
 msgstr "Activez les vibrations si elles sont prises en charge par le contrôleur."
 
+msgid "Enable controller vibration."
+msgstr "Activer la vibration de la manette."
+
 msgid "Enable crosshairs in shooting games for the selected players."
 msgstr "Activer la cible dans les jeux de tir pour les joueurs sélectionnés."
 
@@ -2084,6 +2246,12 @@ msgstr "Activer un second limiteur audio. Améliore la qualité audio au détrim
 
 msgid "Enable shared saves for multi-disc games"
 msgstr "Permettre de partager les sauvegardes des jeux multi-disques"
+
+msgid "Enable stereo output for all ROMs."
+msgstr "Activer la sortie stéréo pour toutes les ROMs."
+
+msgid "Enable subtitles in games that have voiced dialogue."
+msgstr "Activer les sous-titres dans les jeux avec des dialogues parlés."
 
 msgid "Enable the BASIC interpreter. Some games need this."
 msgstr "Activer l'interpréteur BASIC. Nécessaire pour certains jeux."
@@ -2271,6 +2439,9 @@ msgstr "COULEUR PRÉFÉRÉE"
 msgid "FIFO Relaxed"
 msgstr "FIFO détendu"
 
+msgid "FILTERING"
+msgstr "FILTRAGE"
+
 msgid "FIRMWARE SETTINGS"
 msgstr "PARAMÈTRES DE FIRMWARE"
 
@@ -2285,6 +2456,9 @@ msgstr "RATIO D'ÉCRAN FMV"
 
 msgid "FMV movie deinterlacing."
 msgstr "Désentrelacement des vidéos FMV."
+
+msgid "FORCE BIOS"
+msgstr "FORCER LE BIOS"
 
 msgid "FORCE NTSC TIMINGS ON PAL"
 msgstr "FORCER LA FRÉQUENCE HORAIRES NTSC SUR PAL"
@@ -2309,6 +2483,12 @@ msgstr "FRAMESKIP (GL64MK2 UNIQUEMENT)"
 
 msgid "FRAMESKIP CONTROL"
 msgstr "CONTROLE DU SAUT D'IMAGE"
+
+msgid "FULLSCREEN"
+msgstr "PLEIN ÉCRAN"
+
+msgid "FULLSCREEN EXCLUSIVE"
+msgstr "PLEIN ÉCRAN EXCLUSIF"
 
 msgid "FXAA"
 msgstr "FXAA"
@@ -2700,6 +2880,9 @@ msgstr "Hercules"
 msgid "Hermite"
 msgstr "Hermite"
 
+msgid "Hidden (Default)"
+msgstr "Masquée (par défaut)"
+
 msgid "Hide"
 msgstr "Caché"
 
@@ -2784,6 +2967,9 @@ msgstr "INTERPRÉTEUR BASIC INTERNE"
 msgid "INTERNAL DISPLAY RESOLUTION"
 msgstr "RÉSOLUTION INTERNE D'AFFICHAGE"
 
+msgid "INTERPOLATION"
+msgstr "INTERPOLATION"
+
 msgid "Iceland"
 msgstr "Islande"
 
@@ -2819,6 +3005,9 @@ msgstr "Dans certains jeux, cela peut réduire les ralentissements, mais cela pe
 
 msgid "Increase emulator performance, at the cost of accuracy/stability."
 msgstr "Augmenter les performances de l'émulateur, au détriment de la précision/stabilité."
+
+msgid "Increase the emulated PlayStation CPU speed. Helps some games' slowdown, but may break others."
+msgstr "Augmenter la vitesse du CPU PlayStation émulé. Aide certains jeux ralentis, mais peut en casser d'autres."
 
 msgid "Increase to 128 MiB for debug or homebrew applications."
 msgstr "Monter à 128 Mo pour des jeux homebrew ou du débogage."
@@ -3105,6 +3294,9 @@ msgstr "Citron vert"
 msgid "Linear"
 msgstr "Linéaire"
 
+msgid "Linear (Default)"
+msgstr "Linéaire (par défaut)"
+
 msgid "Lithuania"
 msgstr "Lituanie"
 
@@ -3129,6 +3321,9 @@ msgstr "Luxembourg"
 msgid "M.A.C.S. Rifle"
 msgstr "M.A.C.S. Rifle"
 
+msgid "MACHINE"
+msgstr "MACHINE"
+
 msgid "MAME (ASIC YM3438)"
 msgstr "MAME (ASIC YM3438)"
 
@@ -3140,6 +3335,9 @@ msgstr "MAME (YM2612)"
 
 msgid "MANUAL TEXTURE SAMPLING"
 msgstr "ÉCHANTILLONNAGE MANUEL DES TEXTURES"
+
+msgid "MASTER VOLUME"
+msgstr "VOLUME PRINCIPAL"
 
 msgid "MAX (as many as possible)"
 msgstr "MAX (le plus possible)"
@@ -3161,6 +3359,9 @@ msgstr "MIPMAPPAGE"
 
 msgid "MODEL TYPE"
 msgstr "TYPE DE MODÈLE"
+
+msgid "MONITOR"
+msgstr "MONITEUR"
 
 msgid "MOUNT CACHE"
 msgstr "MONTAGE DU CACHE"
@@ -3335,6 +3536,9 @@ msgstr "Sensibilité de la souris pour les palettes. Valeur par défaut du noyau
 
 msgid "Much faster than interpreter (but may have issues)."
 msgstr "Beaucoup plus rapide que l'interpréteur (mais peut avoir des problèmes)."
+
+msgid "Mute"
+msgstr "Muet"
 
 msgid "N64"
 msgstr "N64"
@@ -3639,6 +3843,9 @@ msgstr "OpenGL (par défaut)"
 msgid "OpenGL (Overwrites Libretro API settings)"
 msgstr "OpenGL (prend le pas sur les réglages d'API Libretro)"
 
+msgid "OpenGL ES 2"
+msgstr "OpenGL ES 2"
+
 msgid "OpenGL with Shaders"
 msgstr "OpenGL avec des shaders"
 
@@ -3662,6 +3869,12 @@ msgstr "Positions des écrans d'origine"
 
 msgid "Overclock the SNES CPU (Gradius 3, Super R-Type)."
 msgstr "Overclocker le processeur SNES (Gradius 3, Super R-Type)."
+
+msgid "Override the Atari CPU clock."
+msgstr "Forcer la fréquence du CPU Atari."
+
+msgid "Override the MSX machine chosen from the game system."
+msgstr "Forcer la machine MSX choisie selon le système du jeu."
 
 msgid "Overrides the language mode of the emulated console."
 msgstr "Force le réglage de langue de la console émulée."
@@ -3768,11 +3981,11 @@ msgstr "PLUS4 NTSC"
 msgid "PLUS4 PAL"
 msgstr "PLUS4 PAL"
 
-msgid "PPU DECODER"
-msgstr "DECODEUR PPU"
-
 msgid "POST-PROCESSING SHADER"
 msgstr "SHADER DE POST-TRAITEMENT"
+
+msgid "PPU DECODER"
+msgstr "DECODEUR PPU"
 
 msgid "PRE-CACHE SHADERS"
 msgstr "SHADERS DE PRÉ-CACHE"
@@ -4140,6 +4353,9 @@ msgstr "MODE DE FILTRAGE D'ÉCHELLE"
 msgid "SCALING MODE"
 msgstr "MODE DE MISE À L'ÉCHELLE"
 
+msgid "SCANLINES"
+msgstr "BALAYAGE"
+
 msgid "SCREEN BORDERS"
 msgstr "BORDURE D'ÉCRAN"
 
@@ -4182,6 +4398,9 @@ msgstr "SENSIBILITÉ DU CAPTEUR (GYROSCOPE)"
 msgid "SENSOR SENSITIVITY (TILT)"
 msgstr "SENSIBILITÉ DU CAPTEUR (INCLINAISON)"
 
+msgid "SFX VOLUME"
+msgstr "VOLUME DES EFFETS"
+
 msgid "SHOW ACHIEVEMENT MESSAGES"
 msgstr "AFFICHER LES MESSAGES DE RÉUSSITE"
 
@@ -4205,6 +4424,12 @@ msgstr "AFFICHER LES MESSAGES À L'ÉCRAN"
 
 msgid "SHOW SCREEN LAYOUT"
 msgstr "AFFICHER LA DISPOSITION D'ÉCRAN"
+
+msgid "SHOW XEMU MENU BAR"
+msgstr "AFFICHER LA BARRE DE MENU XEMU"
+
+msgid "SID MODEL"
+msgstr "MODÈLE SID"
 
 msgid "SIO ACCELERATION"
 msgstr "ACCÉLÉRATION SIO"
@@ -4251,6 +4476,9 @@ msgstr "HABILLAGE LOGICIEL"
 msgid "SOLAR SENSOR LEVEL"
 msgstr "NIVEAU DU CAPTEUR SOLAIRE"
 
+msgid "SOUND"
+msgstr "SON"
+
 msgid "SOUND QUALITY"
 msgstr "QUALITÉ DU SON"
 
@@ -4259,6 +4487,9 @@ msgstr "TYPE DE SOUNDBLASTER"
 
 msgid "SPECIAL CONTROL LAYOUTS"
 msgstr "DISPOSITIONS SPÉCIALES DES COMMANDES"
+
+msgid "SPEECH VOLUME"
+msgstr "VOLUME DES VOIX"
 
 msgid "SPEED HACKS"
 msgstr "SPEED HACKS"
@@ -4278,6 +4509,9 @@ msgstr "DÉTECTION DE BOUCLE SPU"
 msgid "ST"
 msgstr "ST"
 
+msgid "STATUS BAR"
+msgstr "BARRE D'ÉTAT"
+
 msgid "STE"
 msgstr "STE"
 
@@ -4296,6 +4530,9 @@ msgstr "ÉTIRER POUR REMPLIR"
 msgid "STRICT RENDERING MODE"
 msgstr "MODE DE RENDU STRICT"
 
+msgid "SUBTITLES"
+msgstr "SOUS-TITRES"
+
 msgid "SUPER FX OVERCLOCK"
 msgstr "SUPER FX OVERCLOCK"
 
@@ -4310,6 +4547,9 @@ msgstr "SVGA"
 
 msgid "SVideo (color bleeding only)"
 msgstr "SVideo (dépassement de couleur uniquement)"
+
+msgid "SWAP JOYSTICKS"
+msgstr "INVERSER LES JOYSTICKS"
 
 msgid "SYNC TO HOST REFRESH RATE"
 msgstr "SYNCHRO AVEC LE RAFRAÎCHISSEMENT DE L'HÔTE"
@@ -4331,6 +4571,9 @@ msgstr "Arabie Saoudite"
 
 msgid "Scale to best fit"
 msgstr "Mettre à l'échelle à la taille idéale"
+
+msgid "Scale2x"
+msgstr "Échelle 2x"
 
 msgid "ScaleForce"
 msgstr "ScaleForce"
@@ -4383,8 +4626,14 @@ msgstr "Fenêtres séparées"
 msgid "September"
 msgstr "Septembre"
 
+msgid "Set Stella's master audio volume."
+msgstr "Régler le volume audio principal de Stella."
+
 msgid "Set joystick deadzone."
 msgstr "Définir la zone morte du joystick."
+
+msgid "Set openMSX's pixel scale factor."
+msgstr "Régler le facteur d'échelle des pixels d'openMSX."
 
 msgid "Set the color palette to use."
 msgstr "Définir la palette de couleurs à utiliser."
@@ -4394,6 +4643,21 @@ msgstr "Règle le retour de force de la manette, si elle le supporte."
 
 msgid "Set the deadzone of the joystick analog sticks."
 msgstr "Régler la zone morte des sticks analogiques du joystick."
+
+msgid "Set the music volume (ScummVM's 0-255 scale)."
+msgstr "Régler le volume de la musique (échelle 0-255 de ScummVM)."
+
+msgid "Set the scanline intensity."
+msgstr "Régler l'intensité des lignes de balayage."
+
+msgid "Set the sound effects volume (ScummVM's 0-255 scale)."
+msgstr "Régler le volume des effets sonores (échelle 0-255 de ScummVM)."
+
+msgid "Set the sound frequency, or disable sound to speed up emulation."
+msgstr "Régler la fréquence du son, ou désactiver le son pour accélérer l'émulation."
+
+msgid "Set the speech volume (ScummVM's 0-255 scale)."
+msgstr "Régler le volume des voix (échelle 0-255 de ScummVM)."
 
 msgid "Set virtual joysticks gate size. Smaller increases sensitivity. Larger decreases it."
 msgstr "Définir la taille d'ouverture du joystick. Une taille petite procure une sensibilité accrue. Une grande taille la diminue."
@@ -4425,8 +4689,17 @@ msgstr "Montrer"
 msgid "Show (specific games)"
 msgstr "Afficher (jeux spécifiques)"
 
+msgid "Show Hatari's status bar with drive LEDs."
+msgstr "Afficher la barre d'état de Hatari avec les LED de lecteur."
+
 msgid "Show on screen display messages (memory card saves..)."
 msgstr "Afficher les messages à l'écran (sauvegardes…)"
+
+msgid "Show xemu's menu bar, to reach its own settings; hidden by default."
+msgstr "Afficher la barre de menu de xemu pour accéder à ses réglages ; masquée par défaut."
+
+msgid "Shown"
+msgstr "Affichée"
 
 msgid "Simple"
 msgstr "Simple"
@@ -4463,6 +4736,9 @@ msgstr "Ignore les effets du tampon plus vite, mais peut poser des problèmes da
 
 msgid "Skip frames to improve performance, at the cost of choppy motion."
 msgstr "Ignorer les images pour améliorer les performances, au prix d'un mouvement saccadé."
+
+msgid "Skip frames to improve performance. Values above 4 use automatic frameskip."
+msgstr "Sauter des images pour améliorer les performances. Les valeurs supérieures à 4 utilisent le frameskip automatique."
 
 msgid "Skipping it can break some games."
 msgstr "Le passer peut interrompre certains jeux."
@@ -4502,6 +4778,9 @@ msgstr "Textures lisses sur des objets 3D."
 
 msgid "Smooth textures on distant 3D objects based on angle."
 msgstr "Textures lisses sur des objets 3D distants en fonction de l'angle."
+
+msgid "Smooth the TIA image instead of using nearest-neighbour scaling."
+msgstr "Lisser l'image TIA au lieu d'utiliser une mise à l'échelle au plus proche voisin."
 
 msgid "Smooths out textures on 3D objects."
 msgstr "Lisse les textures sur les objets 3D."
@@ -4575,11 +4854,17 @@ msgstr "Spécial 3"
 msgid "Special 4 (TI-83 Legacy)"
 msgstr "Spécial 4 (TI-83 hérité)"
 
+msgid "Spectravideo"
+msgstr "Spectravideo"
+
 msgid "Speed hack for dual core mode to fix some glitches."
 msgstr "Hack de performance pour le mode dual core pour corriger certains problèmes."
 
 msgid "Speed hack, enable to disable surface syncing between CPU and GPU. Surface syncing is needed by a few games."
 msgstr "Hack pour les performances, en empêchant la synchro de surface entre le CPU et le GPU. La synchro de surface n'est requise que pour quelques jeux."
+
+msgid "Speed up CD reading and seeking. Higher values reduce loading times but may affect timing-sensitive games."
+msgstr "Accélérer la lecture et la recherche du CD. Des valeurs élevées réduisent les temps de chargement mais peuvent affecter les jeux sensibles au timing."
 
 msgid "Speed up shader compilation."
 msgstr "Accélère la compilation des shaders."
@@ -4601,6 +4886,12 @@ msgstr "Standard (Par défaut)"
 
 msgid "Standard Controller"
 msgstr "Manette Standard"
+
+msgid "Start in fast-forward mode."
+msgstr "Démarrer en mode avance rapide."
+
+msgid "Start openMSX in fullscreen mode."
+msgstr "Démarrer openMSX en plein écran."
 
 msgid "Static Interpreter"
 msgstr "Interpréteur statique"
@@ -4656,6 +4947,9 @@ msgstr "Surround 5.1"
 msgid "Surround 7.1"
 msgstr "Surround 7.1"
 
+msgid "Swap joystick ports 1 and 2."
+msgstr "Inverser les ports joystick 1 et 2."
+
 msgid "Swap the position of the dual displays."
 msgstr "Échange la position des écrans."
 
@@ -4682,6 +4976,9 @@ msgstr "Suisse (française)"
 
 msgid "Switzerland (German)"
 msgstr "Suisse (allemande)"
+
+msgid "Synchronize the emulation with the display refresh rate."
+msgstr "Synchroniser l'émulation avec la fréquence de rafraîchissement de l'écran."
 
 msgid "Syria"
 msgstr "Syrie"
@@ -4758,6 +5055,9 @@ msgstr "FILTRAGE TRILINÉAIRE"
 msgid "TRUE COLOR RENDERING"
 msgstr "RENDU DE VRAIES COULEURS"
 
+msgid "TRUE DRIVE EMULATION"
+msgstr "ÉMULATION RÉELLE DU LECTEUR"
+
 msgid "TT"
 msgstr "TT"
 
@@ -4775,6 +5075,9 @@ msgstr "Téléviseur"
 
 msgid "TV EFFECTS"
 msgstr "EFFETS TV"
+
+msgid "TV FILTER"
+msgstr "FILTRE TV"
 
 msgid "TV2x CRT Television Filter"
 msgstr "TV2x Télévision cathodique"
@@ -4998,11 +5301,17 @@ msgstr "Utilisez Megadrive pour auto mapper les boutons d'un contrôleur de styl
 msgid "Use SSAA instead of MSAA for anti-aliasing. SSAA may look better but has a higher performance cost."
 msgstr "Utiliser SSAA au lieu de MSAA pour l'anticrénelage. SSAA peut paraître meilleur mais a un coût de performance plus élevé."
 
+msgid "Use Vulkan's accurate barriers. Disable only if performance is a problem; this may introduce graphical glitches."
+msgstr "Utiliser les barrières précises de Vulkan. À désactiver uniquement en cas de problème de performance ; cela peut provoquer des artefacts graphiques."
+
 msgid "Use absolute analog input for paddles."
 msgstr "Utilisez une entrée analogique absolue pour les palettes."
 
 msgid "Use an alternate resolution. Some games need this."
 msgstr "Utiliser une autre résolution. Nécessaire pour certains jeux."
+
+msgid "Use exclusive fullscreen for lower latency."
+msgstr "Utiliser le plein écran exclusif pour réduire la latence."
 
 msgid "Use language and username from the NDS Firmware"
 msgstr "Utiliser la langue et le nom d'utilisateur depuis le firmware NDS"
@@ -5093,6 +5402,9 @@ msgstr "RÉGLAGES VIDÉOS"
 
 msgid "VSync and Audio Resampling need to be enabled."
 msgstr "VSync et ré-échantillonage audio doivent être activés."
+
+msgid "VULKAN ACCURATE BARRIERS"
+msgstr "BARRIÈRES VULKAN PRÉCIS"
 
 msgid "Value to use for the emulated solar sensor (Boktai)."
 msgstr "Valeur à utiliser pour le capteur solaire émulé (Boktai)."
@@ -5207,6 +5519,12 @@ msgstr "Licence XBLA activée (par défaut)"
 
 msgid "XBOX LIVE ARCADE"
 msgstr "XBOX LIVE ARCADE"
+
+msgid "Xbox BIOS file used by xemu. The selected file must be in the BIOS folder."
+msgstr "Fichier BIOS Xbox utilisé par xemu. Le fichier choisi doit être dans le dossier BIOS."
+
+msgid "Xbox language stored in the EEPROM. Auto keeps the current value. On the first launch xemu creates the EEPROM, so the language applies from the next launch."
+msgstr "Langue Xbox stockée dans l'EEPROM. Auto conserve la valeur actuelle. Au premier lancement, xemu crée l'EEPROM ; la langue s'applique donc au lancement suivant."
 
 msgid "Y = Fire"
 msgstr "Y = Tirer"
@@ -5429,318 +5747,3 @@ msgstr "yape-pal"
 
 msgid "yellow/blue"
 msgstr "jaune/bleu"
-
-msgid "Xbox language stored in the EEPROM. Auto keeps the current value. On the first launch xemu creates the EEPROM, so the language applies from the next launch."
-msgstr "Langue Xbox stockée dans l'EEPROM. Auto conserve la valeur actuelle. Au premier lancement, xemu crée l'EEPROM ; la langue s'applique donc au lancement suivant."
-
-msgid "Auto (EEPROM)"
-msgstr "Auto (EEPROM)"
-
-msgid "FILTERING"
-msgstr "FILTRAGE"
-
-msgid "Choose linear filtering or nearest-neighbour scaling."
-msgstr "Choisir le filtrage linéaire ou la mise à l'échelle au plus proche voisin."
-
-msgid "Linear (Default)"
-msgstr "Linéaire (par défaut)"
-
-msgid "FULLSCREEN EXCLUSIVE"
-msgstr "PLEIN ÉCRAN EXCLUSIF"
-
-msgid "Use exclusive fullscreen for lower latency."
-msgstr "Utiliser le plein écran exclusif pour réduire la latence."
-
-msgid "SHOW XEMU MENU BAR"
-msgstr "AFFICHER LA BARRE DE MENU XEMU"
-
-msgid "Show xemu's menu bar, to reach its own settings; hidden by default."
-msgstr "Afficher la barre de menu de xemu pour accéder à ses réglages ; masquée par défaut."
-
-msgid "Hidden (Default)"
-msgstr "Masquée (par défaut)"
-
-msgid "Shown"
-msgstr "Affichée"
-
-msgid "FORCE BIOS"
-msgstr "FORCER LE BIOS"
-
-msgid "Xbox BIOS file used by xemu. The selected file must be in the BIOS folder."
-msgstr "Fichier BIOS Xbox utilisé par xemu. Le fichier choisi doit être dans le dossier BIOS."
-
-msgid "Complex 4627 (Default)"
-msgstr "Complex 4627 (par défaut)"
-
-msgid "Complex 4627 v1.03"
-msgstr "Complex 4627 v1.03"
-
-msgid "Cerbios"
-msgstr "Cerbios"
-
-msgid "CONTROLLER RUMBLE"
-msgstr "VIBRATION MANETTE"
-
-msgid "Enable controller vibration."
-msgstr "Activer la vibration de la manette."
-
-msgid "VULKAN ACCURATE BARRIERS"
-msgstr "BARRIÈRES VULKAN PRÉCIS"
-
-msgid "Use Vulkan's accurate barriers. Disable only if performance is a problem; this may introduce graphical glitches."
-msgstr "Utiliser les barrières précises de Vulkan. À désactiver uniquement en cas de problème de performance ; cela peut provoquer des artefacts graphiques."
-
-msgid "CPU OVERCLOCK"
-msgstr "OVERCLOCK DU CPU"
-
-msgid "Increase the emulated PlayStation CPU speed. Helps some games' slowdown, but may break others."
-msgstr "Augmenter la vitesse du CPU PlayStation émulé. Aide certains jeux ralentis, mais peut en casser d'autres."
-
-msgid "CD SPEED"
-msgstr "VITESSE DU CD"
-
-msgid "Speed up CD reading and seeking. Higher values reduce loading times but may affect timing-sensitive games."
-msgstr "Accélérer la lecture et la recherche du CD. Des valeurs élevées réduisent les temps de chargement mais peuvent affecter les jeux sensibles au timing."
-
-msgid "125%"
-msgstr "125%"
-
-msgid "150%"
-msgstr "150%"
-
-msgid "200%"
-msgstr "200%"
-
-msgid "300%"
-msgstr "300%"
-
-msgid "2x"
-msgstr "2x"
-
-msgid "4x"
-msgstr "4x"
-
-msgid "8x"
-msgstr "8x"
-
-msgid "SUBTITLES"
-msgstr "SOUS-TITRES"
-
-msgid "Enable subtitles in games that have voiced dialogue."
-msgstr "Activer les sous-titres dans les jeux avec des dialogues parlés."
-
-msgid "SFX VOLUME"
-msgstr "VOLUME DES EFFETS"
-
-msgid "SPEECH VOLUME"
-msgstr "VOLUME DES VOIX"
-
-msgid "Set the music volume (ScummVM's 0-255 scale)."
-msgstr "Régler le volume de la musique (échelle 0-255 de ScummVM)."
-
-msgid "Set the sound effects volume (ScummVM's 0-255 scale)."
-msgstr "Régler le volume des effets sonores (échelle 0-255 de ScummVM)."
-
-msgid "Set the speech volume (ScummVM's 0-255 scale)."
-msgstr "Régler le volume des voix (échelle 0-255 de ScummVM)."
-
-msgid "Mute"
-msgstr "Muet"
-
-msgid "25%"
-msgstr "25%"
-
-msgid "50%"
-msgstr "50%"
-
-msgid "75% (Default)"
-msgstr "75% (par défaut)"
-
-msgid "100%"
-msgstr "100%"
-
-msgid "Choose the Stella video backend. Auto lets Stella decide."
-msgstr "Choisir le backend vidéo de Stella. Auto laisse Stella décider."
-
-msgid "Auto"
-msgstr "Auto"
-
-msgid "OpenGL ES 2"
-msgstr "OpenGL ES 2"
-
-msgid "Synchronize the emulation with the display refresh rate."
-msgstr "Synchroniser l'émulation avec la fréquence de rafraîchissement de l'écran."
-
-msgid "TV FILTER"
-msgstr "FILTRE TV"
-
-msgid "Emulate a TV signal (RGB, S-Video, composite or custom)."
-msgstr "Émuler un signal TV (RGB, S-Video, composite ou personnalisé)."
-
-msgid "Bad adjust"
-msgstr "Mauvais réglage"
-
-msgid "Set the scanline intensity."
-msgstr "Régler l'intensité des lignes de balayage."
-
-msgid "75%"
-msgstr "75%"
-
-msgid "INTERPOLATION"
-msgstr "INTERPOLATION"
-
-msgid "Smooth the TIA image instead of using nearest-neighbour scaling."
-msgstr "Lisser l'image TIA au lieu d'utiliser une mise à l'échelle au plus proche voisin."
-
-msgid "ASPECT RATIO CORRECTION"
-msgstr "CORRECTION DU RATIO D'IMAGE"
-
-msgid "Correct the Atari 2600 pixel aspect ratio."
-msgstr "Corriger le ratio des pixels de l'Atari 2600."
-
-msgid "Enable stereo output for all ROMs."
-msgstr "Activer la sortie stéréo pour toutes les ROMs."
-
-msgid "MASTER VOLUME"
-msgstr "VOLUME PRINCIPAL"
-
-msgid "Set Stella's master audio volume."
-msgstr "Régler le volume audio principal de Stella."
-
-msgid "Override the Atari CPU clock."
-msgstr "Forcer la fréquence du CPU Atari."
-
-msgid "Skip frames to improve performance. Values above 4 use automatic frameskip."
-msgstr "Sauter des images pour améliorer les performances. Les valeurs supérieures à 4 utilisent le frameskip automatique."
-
-msgid "0 (Default)"
-msgstr "0 (par défaut)"
-
-msgid "1"
-msgstr "1"
-
-msgid "2"
-msgstr "2"
-
-msgid "4"
-msgstr "4"
-
-msgid "8"
-msgstr "8"
-
-msgid "MONITOR"
-msgstr "MONITEUR"
-
-msgid "Choose the emulated Atari monitor type."
-msgstr "Choisir le type de moniteur Atari émulé."
-
-msgid "Color (RGB)"
-msgstr "Couleur (RGB)"
-
-msgid "SOUND"
-msgstr "SON"
-
-msgid "Set the sound frequency, or disable sound to speed up emulation."
-msgstr "Régler la fréquence du son, ou désactiver le son pour accélérer l'émulation."
-
-msgid "22050 Hz"
-msgstr "22050 Hz"
-
-msgid "44100 Hz"
-msgstr "44100 Hz"
-
-msgid "48000 Hz"
-msgstr "48000 Hz"
-
-msgid "Start in fast-forward mode."
-msgstr "Démarrer en mode avance rapide."
-
-msgid "STATUS BAR"
-msgstr "BARRE D'ÉTAT"
-
-msgid "Show Hatari's status bar with drive LEDs."
-msgstr "Afficher la barre d'état de Hatari avec les LED de lecteur."
-
-msgid "SID MODEL"
-msgstr "MODÈLE SID"
-
-msgid "Choose the emulated SID chip."
-msgstr "Choisir la puce SID émulée."
-
-msgid "6581 (Default)"
-msgstr "6581 (par défaut)"
-
-msgid "8580"
-msgstr "8580"
-
-msgid "DRIVE TYPE"
-msgstr "TYPE DE LECTEUR"
-
-msgid "Choose the emulated CBM disk drive."
-msgstr "Choisir le lecteur de disquette CBM émulé."
-
-msgid "1541 (Default)"
-msgstr "1541 (par défaut)"
-
-msgid "1571"
-msgstr "1571"
-
-msgid "1581"
-msgstr "1581"
-
-msgid "TRUE DRIVE EMULATION"
-msgstr "ÉMULATION RÉELLE DU LECTEUR"
-
-msgid "Emulate the disk drive hardware instead of using fast traps. Slower but more accurate."
-msgstr "Émuler le matériel du lecteur au lieu d'utiliser des traps rapides. Plus lent mais plus précis."
-
-msgid "Choose VICE's video filter."
-msgstr "Choisir le filtre vidéo de VICE."
-
-msgid "CRT"
-msgstr "CRT"
-
-msgid "Scale2x"
-msgstr "Scale2x"
-
-msgid "SWAP JOYSTICKS"
-msgstr "INVERSER LES JOYSTICKS"
-
-msgid "Swap joystick ports 1 and 2."
-msgstr "Inverser les ports joystick 1 et 2."
-
-msgid "MACHINE"
-msgstr "MACHINE"
-
-msgid "Override the MSX machine chosen from the game system."
-msgstr "Forcer la machine MSX choisie selon le système du jeu."
-
-msgid "Auto (system)"
-msgstr "Auto (système)"
-
-msgid "Boosted MSX2"
-msgstr "MSX2 Boosted"
-
-msgid "Boosted MSX2+"
-msgstr "MSX2+ Boosted"
-
-msgid "Boosted MSX turboR"
-msgstr "MSX turboR Boosted"
-
-msgid "ColecoVision"
-msgstr "ColecoVision"
-
-msgid "Spectravideo"
-msgstr "Spectravideo"
-
-msgid "Set openMSX's pixel scale factor."
-msgstr "Régler le facteur d'échelle des pixels d'openMSX."
-
-msgid "3x"
-msgstr "3x"
-
-msgid "FULLSCREEN"
-msgstr "PLEIN ÉCRAN"
-
-msgid "Start openMSX in fullscreen mode."
-msgstr "Démarrer openMSX en plein écran."

@@ -14,32 +14,722 @@ msgstr ""
 "Plural-Forms: nplurals=4; plural=(n==1 ? 0 : n==2 ? 1 : n>10 && n%10==0 ? "
 "2 : 3);\n"
 
-msgid "Searching"
-msgstr "מחפש"
+msgid "Extracting"
+msgstr "מחלץ"
 
-msgid "Publisher"
-msgstr "מפרסם"
+msgid "all games"
+msgstr "כל המשחקים"
 
-msgid "Developer"
-msgstr "מפתח"
+msgid "last played"
+msgstr "משחק אחרון"
+
+msgid "favorites"
+msgstr "מועדפים"
+
+msgid "2 players"
+msgstr "2 שחקנים"
+
+msgid "4 players"
+msgstr "4 שחקנים"
+
+msgid "never played"
+msgstr "לא שוחק"
+
+msgid "RetroAchievements"
+msgstr "הישגי RETRO"
+
+msgid "arcade"
+msgstr "'ארקייד'"
+
+msgid "vertical arcade"
+msgstr "'ארקייד' אנכי"
+
+msgid "lightgun games"
+msgstr "משחקי אקדח"
+
+msgid "wheel games"
+msgstr ""
+
+msgid "trackball games"
+msgstr ""
+
+msgid "spinner games"
+msgstr ""
+
+msgid "collections"
+msgstr "אוספים"
+
+#, c-format
+msgid "Added '%s' to '%s'"
+msgstr "נוספו '%s' ל '%s'"
+
+#, c-format
+msgid "Removed '%s' from '%s'"
+msgstr "הוסרו '%s' מ- '%s'"
+
+msgid "This collection is empty."
+msgstr "האוסף ריק."
+
+#. TRANSLATION: number of developpers / various developpers
+msgid "None"
+msgstr "(אין)"
+
+msgid "Various"
+msgstr "מגוון"
+
+#, c-format
+msgid "This collection contains %i game: %s"
+msgid_plural "This collection contains %i games, including: %s"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+
+msgid "DOWNLOADING"
+msgstr "מוריד"
+
+msgid "THEME INSTALLED SUCCESSFULLY"
+msgstr "ערכת נושא הותקנה בהצלחה"
+
+msgid "AN ERROR OCCURRED"
+msgstr "אירעה שגיאה"
+
+msgid "THEME UNINSTALLED SUCCESSFULLY"
+msgstr "ערכת נושא הוסרה בהצלחה"
+
+msgid "BEZELS INSTALLED SUCCESSFULLY"
+msgstr "מסגרת התוקנה בהצלחה"
+
+msgid "BEZELS UNINSTALLED SUCCESSFULLY"
+msgstr "מסגרת הוסרה בהצלחה"
+
+msgid "PACKAGE INSTALLED SUCCESSFULLY"
+msgstr "חבילה הותקנה בהצלחה"
+
+msgid "PACKAGE REMOVED SUCCESSFULLY"
+msgstr "חבילה הוסרה בהצלחה"
+
+msgid "EMULATOR INSTALLED SUCCESSFULLY"
+msgstr ""
+
+msgid "EMULATOR REMOVED SUCCESSFULLY"
+msgstr ""
+
+msgid "CORE INSTALLED SUCCESSFULLY"
+msgstr ""
+
+msgid "CORE REMOVED SUCCESSFULLY"
+msgstr ""
+
+msgid "SLOT"
+msgstr "חריץ"
+
+msgid "AUTO SAVE"
+msgstr "שמירה אוטומטית"
+
+msgid "THE EMULATOR EXITED UNEXPECTEDLY"
+msgstr ""
+
+msgid "BAD COMMAND LINE ARGUMENTS"
+msgstr ""
+
+msgid "INVALID CONFIGURATION"
+msgstr ""
+
+msgid "UNKNOWN EMULATOR"
+msgstr ""
+
+msgid "EMULATOR IS MISSING"
+msgstr ""
+
+msgid "CORE IS MISSING"
+msgstr ""
+
+msgid "UKNOWN ERROR"
+msgstr ""
+
+msgid "OK"
+msgstr "אישור"
+
+msgid "FAVORITES"
+msgstr "מועדפים"
+
+msgid "GENRE"
+msgstr "ז'אנר"
+
+msgid "TAG"
+msgstr ""
+
+msgid "FAMILY"
+msgstr ""
+
+msgid "PLAYERS"
+msgstr "שחקנים"
+
+msgid "PUBLISHER/DEVELOPER"
+msgstr ""
+
+msgid "RATING"
+msgstr "דירוג"
+
+msgid "YEAR"
+msgstr "שנה"
+
+msgid "LANGUAGE"
+msgstr "שפה"
+
+msgid "REGION"
+msgstr "איזור"
+
+msgid "KIDGAME"
+msgstr "לילדים"
+
+msgid "ALREADY PLAYED"
+msgstr "שוחק בעבר"
+
+msgid "HAS ACHIEVEMENTS"
+msgstr ""
+
+msgid "VERTICAL"
+msgstr ""
+
+msgid "LIGHTGUN"
+msgstr ""
+
+msgid "STEERING WHEEL"
+msgstr ""
+
+msgid "TRACKBALL"
+msgstr ""
+
+msgid "SPINNER"
+msgstr ""
+
+msgid "DOWNLOADED"
+msgstr ""
+
+msgid "HAVING MEDIAS"
+msgstr ""
+
+msgid "MISSING MEDIAS"
+msgstr ""
+
+msgid "SEARCH"
+msgstr "חיפוש"
+
+msgid "FILENAME, ASCENDING"
+msgstr ""
+
+msgid "FILENAME, DESCENDING"
+msgstr ""
+
+msgid "RATING, ASCENDING"
+msgstr ""
+
+msgid "RATING, DESCENDING"
+msgstr ""
+
+msgid "TIMES PLAYED, ASCENDING"
+msgstr ""
+
+msgid "TIMES PLAYED, DESCENDING"
+msgstr ""
+
+msgid "LAST PLAYED, ASCENDING"
+msgstr ""
+
+msgid "LAST PLAYED, DESCENDING"
+msgstr ""
+
+msgid "NUMBER PLAYERS, ASCENDING"
+msgstr ""
+
+msgid "NUMBER PLAYERS, DESCENDING"
+msgstr ""
+
+msgid "RELEASE DATE, ASCENDING"
+msgstr ""
+
+msgid "RELEASE DATE, DESCENDING"
+msgstr ""
+
+msgid "GENRE, ASCENDING"
+msgstr ""
+
+msgid "GENRE, DESCENDING"
+msgstr ""
+
+msgid "DEVELOPER, ASCENDING"
+msgstr ""
+
+msgid "DEVELOPER, DESCENDING"
+msgstr ""
+
+msgid "PUBLISHER, ASCENDING"
+msgstr ""
+
+msgid "PUBLISHER, DESCENDING"
+msgstr ""
+
+msgid "SYSTEM, ASCENDING"
+msgstr ""
+
+msgid "SYSTEM, DESCENDING"
+msgstr ""
+
+msgid "FILE CREATION DATE, ASCENDING"
+msgstr ""
+
+msgid "FILE CREATION DATE, DESCENDING"
+msgstr ""
+
+msgid "GAME TIME, ASCENDING"
+msgstr ""
+
+msgid "GAME TIME, DESCENDING"
+msgstr ""
+
+msgid "SYSTEM, RELEASE YEAR, ASCENDING"
+msgstr ""
+
+msgid "SYSTEM, RELEASE YEAR, DESCENDING"
+msgstr ""
+
+msgid "RELEASE YEAR, SYSTEM, ASCENDING"
+msgstr ""
+
+msgid "RELEASE YEAR, SYSTEM, DESCENDING"
+msgstr ""
+
+msgid "A,AN,THE"
+msgstr ""
+
+msgid "FINISHED"
+msgstr "הסתיים"
+
+msgid "SLOW"
+msgstr ""
+
+msgid "NOT WORKING"
+msgstr ""
+
+msgid "BUGGY"
+msgstr ""
+
+msgid "LIKED"
+msgstr ""
+
+msgid "DISLIKED"
+msgstr ""
+
+msgid "Name"
+msgstr "שם"
+
+msgid "this game's name"
+msgstr ":שם המשחק"
+
+msgid "Description"
+msgstr "תיאור"
+
+msgid "this game's description"
+msgstr ":תיאור"
 
 msgid "Genre"
 msgstr "ז'אנר"
 
-msgid "Players"
-msgstr "שחקנים"
+msgid "enter game genre"
+msgstr "הזן ז'אנר משחקים"
 
-msgid "Released"
+msgid "Tags"
 msgstr ""
+
+msgid "tags"
+msgstr ""
+
+msgid "Sort name"
+msgstr ""
+
+msgid "enter game sort name"
+msgstr ""
+
+msgid "Emulator"
+msgstr "אמולטור (חַקַּאי)"
+
+msgid "emulator"
+msgstr "אמולטור (חַקַּאי)"
+
+msgid "Core"
+msgstr "ליבה"
+
+msgid "core"
+msgstr "ליבה"
+
+msgid "Image"
+msgstr "תמונה"
+
+msgid "enter path to image"
+msgstr "הזן נתיב קובץ לתמונה"
+
+msgid "Video"
+msgstr "סרטון"
+
+msgid "enter path to video"
+msgstr "הזן נתיב קובץ לסרטון"
+
+msgid "Logo"
+msgstr "סמל"
+
+msgid "enter path to logo"
+msgstr "הזן נתיב קובץ לסמל"
+
+msgid "Box"
+msgstr "אריזה"
+
+msgid "enter path to box"
+msgstr "הזן נתיב קובץ לאריזה"
+
+msgid "Fan art"
+msgstr "אומנות מעריצים"
+
+msgid "enter path to fan art"
+msgstr "הזן נתיב קובץ לאומנות מעריצים"
+
+msgid "Title shot"
+msgstr "התמודדות שיא"
+
+msgid "enter path to title shot"
+msgstr "הזם נתיב קובץ להתמודדות שיא"
+
+msgid "Manual"
+msgstr "מדריך"
+
+msgid "enter path to manual"
+msgstr "הזן נתיב קובץ למדריך"
+
+msgid "Magazine"
+msgstr "כתב עת"
+
+msgid "enter path to magazine"
+msgstr "הזן נתיב קובץ לכתב עת"
+
+msgid "Map"
+msgstr "מפה"
+
+msgid "enter path to map"
+msgstr "הזן נתיב קובץ למפה"
+
+msgid "Bezel (16:9)"
+msgstr ""
+
+msgid "enter path to bezel (16:9)"
+msgstr ""
+
+msgid "Cartridge"
+msgstr "מחסנית"
+
+msgid "enter path to cartridge"
+msgstr "הזן נתיב קובץ למחסנית"
+
+msgid "Alt BoxArt"
+msgstr "אמנות אריזה חלופית"
+
+msgid "enter path to alt boxart"
+msgstr "הזן נתיב קובץ לאמנות אריזה חלופית"
+
+msgid "Box backside"
+msgstr "אריזה אחורית"
+
+msgid "enter path to box background"
+msgstr "הזן נתיב קובץ לאריזה אחורית"
+
+msgid "Wheel"
+msgstr "גלגל"
+
+msgid "enter path to wheel"
+msgstr "הזן נתיב קובץ לגלגל"
+
+msgid "Mix"
+msgstr "ערבל"
+
+msgid "enter path to mix"
+msgstr "הזן נתיב קובץ למערבל"
 
 msgid "Rating"
 msgstr "דירוג"
 
-msgid "NO GAMES FOUND - SKIP"
+msgid "enter rating"
+msgstr "הזן דירוג"
+
+msgid "Release date"
+msgstr "תאריך הוצאה"
+
+msgid "enter release date"
+msgstr "הזן תאריך הוצאה"
+
+msgid "Developer"
+msgstr "מפתח"
+
+msgid "this game's developer"
 msgstr ""
 
-msgid "AN ERROR OCCURRED"
-msgstr "אירעה שגיאה"
+msgid "Publisher"
+msgstr "מפרסם"
+
+msgid "this game's publisher"
+msgstr ":מפרסם המשחק"
+
+msgid "Game family"
+msgstr "משפחת משחקים"
+
+msgid "this game's game family"
+msgstr ""
+
+msgid "Genres"
+msgstr "ז'אנרים"
+
+msgid "enter game genres"
+msgstr "הזן זא'נרי שמחקים"
+
+msgid "Arcade system"
+msgstr "משחק 'ארקייד'"
+
+msgid "this game's arcade system"
+msgstr ""
+
+msgid "Players"
+msgstr "שחקנים"
+
+msgid "this game's number of players"
+msgstr "מספר השחקנים למשחק"
+
+msgid "Favorite"
+msgstr "מועדף"
+
+msgid "enter favorite"
+msgstr "הזן מועדף"
+
+msgid "Hidden"
+msgstr "מוסתר"
+
+msgid "enter hidden"
+msgstr "הזן מוסתר"
+
+msgid "Kidgame"
+msgstr "משחק ילדים"
+
+msgid "enter kidgame"
+msgstr "הזן משחק ילדים"
+
+msgid "Play count"
+msgstr "מונה משחק"
+
+msgid "enter number of times played"
+msgstr "הזן מספר משחקים ששוחקו"
+
+msgid "Last played"
+msgstr "משחק אחרון"
+
+msgid "enter last played date"
+msgstr "הזן תאריך משחק אחרון"
+
+msgid "Crc32"
+msgstr "Crc32"
+
+msgid "Crc32 checksum"
+msgstr "Crc32 checksum"
+
+msgid "Md5"
+msgstr "Md5"
+
+msgid "Md5 checksum"
+msgstr "Md5 checksum"
+
+msgid "Game time"
+msgstr "זמן משחק"
+
+msgid "how long the game has been played in total (seconds)"
+msgstr "זמן משחק כולל"
+
+msgid "Languages"
+msgstr "שפות"
+
+msgid "this game's languages"
+msgstr "שפת המשחק"
+
+msgid "Region"
+msgstr "איזור"
+
+msgid "this game's region"
+msgstr ""
+
+msgid "Cheevos Hash"
+msgstr "Cheevos Hash"
+
+msgid "Cheevos checksum"
+msgstr "Cheevos checksum"
+
+msgid "Cheevos Game ID"
+msgstr "זהות משחק Cheevos"
+
+msgid "Screenscraper Game ID"
+msgstr "Screenscraper זהות משחק"
+
+msgid "MultiDisk"
+msgstr ""
+
+#, c-format
+msgid "UPDATE %s AVAILABLE"
+msgstr ""
+
+msgid "INVALID CONTENT"
+msgstr "תוכן שגוי"
+
+msgid ""
+"A valid account is required. Please register an account on https://"
+"retroachievements.org"
+msgstr ""
+
+msgid "Collections"
+msgstr ""
+
+msgid "Unknown"
+msgstr "לא ידוע"
+
+msgid "SCANNING BLUETOOTH"
+msgstr "סורק בלו-טות'"
+
+msgid "Searching for devices..."
+msgstr "מחפש התקנים"
+
+msgid "BLUETOOTH SCAN IS ALREADY RUNNING."
+msgstr ""
+
+msgid "FORMATTING DEVICE"
+msgstr ""
+
+msgid "Formatting"
+msgstr "בתהליך פרמוט"
+
+msgid "A REBOOT IS REQUIRED TO COMPLETE THE OPERATION"
+msgstr "הפעלה מחדש דרושה בכדי לסיים את הפעולה"
+
+msgid "A DRIVE IS ALREADY BEING FORMATTED."
+msgstr "הכונן כבר פורמט"
+
+msgid "SEARCHING RETROACHIEVEMENTS"
+msgstr ""
+
+msgid "SEARCHING NETPLAY GAMES"
+msgstr ""
+
+msgid "INDEXING COMPLETED"
+msgstr ""
+
+msgid "UPDATE GAMELISTS TO APPLY CHANGES."
+msgstr ""
+
+msgid "GAME HASHING IS RUNNING. DO YOU WANT TO STOP IT?"
+msgstr ""
+
+msgid "YES"
+msgstr "כן"
+
+msgid "NO"
+msgstr "לא"
+
+msgid "NO GAMES FIT THAT CRITERIA."
+msgstr "אין משחק שמתאים לקריטריון."
+
+msgid "The Bezel Project's systems list is empty"
+msgstr ""
+
+msgid "The Bezel Project has no bezels for this system"
+msgstr ""
+
+msgid "Unknown system"
+msgstr ""
+
+msgid "Downloading the list of bezels"
+msgstr ""
+
+msgid "Too many downloads failed"
+msgstr ""
+
+msgid "None of your games has a bezel"
+msgstr ""
+
+#, c-format
+msgid "%d games with their own bezel"
+msgstr ""
+
+msgid "Cannot download the catalog"
+msgstr ""
+
+msgid "Downloading"
+msgstr "בהורדה"
+
+msgid "Not in the catalog for this machine"
+msgstr ""
+
+msgid "Needs Flatpak, which is not installed"
+msgstr ""
+
+msgid "Installing"
+msgstr ""
+
+msgid "Flatpak installation failed"
+msgstr ""
+
+msgid "Download failed"
+msgstr ""
+
+msgid "Checking"
+msgstr ""
+
+msgid "The downloaded file is corrupted"
+msgstr ""
+
+msgid "Cannot extract the archive"
+msgstr ""
+
+msgid "The archive does not contain the emulator"
+msgstr ""
+
+msgid "Cannot install the emulator"
+msgstr ""
+
+msgid "Cannot write"
+msgstr ""
+
+msgid "Not installed by EmulationStation"
+msgstr ""
+
+msgid "Removing"
+msgstr ""
+
+msgid "Flatpak uninstallation failed"
+msgstr ""
+
+msgid "Cannot remove"
+msgstr ""
+
+msgid "The archive does not contain the core"
+msgstr ""
+
+msgid "Cannot install the core"
+msgstr ""
+
+msgid "Cannot remove the core"
+msgstr ""
+
+msgid "Searching"
+msgstr "מחפש"
+
+msgid "Released"
+msgstr ""
+
+msgid "NO GAMES FOUND - SKIP"
+msgstr ""
 
 msgid "RETRY"
 msgstr ""
@@ -50,506 +740,46 @@ msgstr ""
 msgid "CANCEL"
 msgstr "ביטול"
 
-msgid "Downloading"
-msgstr "בהורדה"
-
 msgid "SEARCH FOR"
 msgstr ""
 
 msgid "ACCEPT RESULT"
 msgstr ""
 
-msgid "Full"
+msgid "THE BEZEL PROJECT"
+msgstr "פרויקט BEZEL"
+
+msgid "SELECT BEZELS TO INSTALL/REMOVE"
 msgstr ""
-
-msgid "Kiosk"
-msgstr ""
-
-msgid "Kid"
-msgstr ""
-
-msgid "Basic"
-msgstr "בסיסי"
-
-msgid ""
-"WARNING: THE EMULATOR/CORE CURRENTLY SET DOES NOT SUPPORT THIS GAME'S FILE "
-"FORMAT.\n"
-"DO YOU WANT TO LAUNCH IT ANYWAY?"
-msgstr ""
-
-msgid "YES"
-msgstr "כן"
-
-msgid "NO"
-msgstr "לא"
-
-msgid ""
-"WARNING: THE SYSTEM HAS MISSING BIOS FILE(S) AND THE GAME MAY NOT WORK "
-"CORRECTLY.\n"
-"DO YOU WANT TO LAUNCH IT ANYWAY?"
-msgstr ""
-
-msgid "Preloading UI"
-msgstr ""
-
-msgid "Loading theme"
-msgstr "טוען ערכת נושא"
-
-msgid "Loading gamelists"
-msgstr "טוען רשימת משחקים"
-
-msgid "Loading..."
-msgstr "טוען…"
-
-msgid "MENU"
-msgstr "תפריט"
-
-msgid "SYSTEM INFO"
-msgstr "מידע מערכת"
-
-msgid "ERROR: EVERY SYSTEM IS HIDDEN, RE-DISPLAYING ALL OF THEM NOW"
-msgstr ""
-
-msgid "OK"
-msgstr "אישור"
-
-msgid "QUICK SEARCH"
-msgstr "חיפוש מהיר"
-
-msgid "YOU ARE NOT CONNECTED TO A NETWORK"
-msgstr "המערכת אינה מחוברת לרשת"
-
-msgid "GO TO LETTER"
-msgstr ""
-
-msgid "COLLECTIONS"
-msgstr "אוספים"
-
-msgid "GO TO MANUFACTURER"
-msgstr ""
-
-msgid "GO TO HARDWARE"
-msgstr ""
-
-msgid "GO TO DECADE"
-msgstr ""
-
-msgid "Unknown"
-msgstr "לא ידוע"
-
-msgid "CONFIGURATION"
-msgstr "תצורה"
-
-#, c-format
-msgid "%i COLLECTION"
-msgid_plural "%i COLLECTIONS"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
-msgstr[3] ""
-
-#, c-format
-msgid "%i ITEM"
-msgid_plural "%i ITEMS"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
-msgstr[3] ""
-
-#, c-format
-msgid "%i GAME"
-msgid_plural "%i GAMES"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
-msgstr[3] ""
-
-msgid "SELECT"
-msgstr "בחירה"
-
-msgid "NETPLAY"
-msgstr "NETPLAY"
-
-msgid "SEARCH"
-msgstr "חיפוש"
-
-msgid "RANDOM"
-msgstr "אקראי"
-
-msgid "NAVIGATION BAR"
-msgstr ""
-
-msgid "FILES"
-msgstr "קבצים"
-
-msgid "Last played"
-msgstr "משחק אחרון"
-
-msgid "Times played"
-msgstr ""
-
-msgid "Game time"
-msgstr "זמן משחק"
-
-msgid "Favorite"
-msgstr "מועדף"
-
-#, c-format
-msgid "This folder contains %i game, including: %s"
-msgid_plural "This folder contains %i games, including: %s"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
-msgstr[3] ""
-
-msgid "FILTER GAMES BY TEXT"
-msgstr "סינון משחקים לפי טקסט"
-
-msgid "Games similar to"
-msgstr ""
-
-msgid "SYSTEM"
-msgstr "מערכת"
-
-msgid "CHOOSE"
-msgstr "בחירה"
 
 msgid "BACK"
 msgstr "הקודם"
 
-msgid "SAVESTATES (HOLD)"
-msgstr ""
-
-msgid "GAME OPTIONS (HOLD)"
-msgstr ""
-
-msgid "OPTIONS"
-msgstr "אפשרויות"
-
-msgid "GAME OPTIONS"
-msgstr ""
-
-msgid "FAVORITE"
-msgstr "מועדף"
-
-msgid "SAVESTATES"
-msgstr "שמור סטטיסטיקות"
-
-#, c-format
-msgid "Back to %s"
-msgstr ""
-
-msgid "No Entries Found"
-msgstr ""
-
-msgid "PAD TO KEYBOARD CONFIGURATION"
-msgstr "תצורת מקלדת למשטח"
-
-msgid "SELECT ACTIONS TO CHANGE"
-msgstr "בחירת פעולות לשינוי"
-
-msgid "SAVE"
-msgstr "שמירה"
-
-msgid "DELETE"
-msgstr "מחיקה"
-
-msgid "CLOSE"
-msgstr "סגור"
-
-msgid "PLAYER 1"
-msgstr "שחקן 1"
-
-msgid "PLAYER 2"
-msgstr "שחקן 2"
-
-msgid "PLAYER 3"
-msgstr "שחקן 3"
-
-msgid "PLAYER 4"
-msgstr "שחקן 4"
-
-msgid "COMBINATIONS"
-msgstr "צירופים"
-
-msgid "MOUSE CURSOR"
-msgstr "סמן העכבר"
-
-msgid "EMULATE MOUSE CURSOR"
-msgstr "דימוי סמן עכבר"
-
-msgid "LEFT ANALOG STICK"
-msgstr "ג'ויסטיק ימין"
-
-msgid "RIGHT ANALOG STICK"
-msgstr "ג'ויסטיק שמאל"
-
-msgid "EDIT DESCRIPTION"
-msgstr "עריכת תיאור"
-
-msgid "ARE YOU SURE YOU WANT TO DELETE THIS ITEM?"
-msgstr "?האם אתה בטוח שאתה רוצה למחוק פריט זה"
-
-msgid "DELETE MAPPING"
-msgstr "מחיקת מיפוי"
-
-msgid "SAVE CHANGES?"
-msgstr "שמירת שינויים ?"
-
-msgid "ARE YOU SURE?"
-msgstr "האם אתה בטוח?"
-
-msgid "RETROACHIEVEMENTS SETTINGS"
-msgstr ""
-
-msgid "SETTINGS"
-msgstr "הגדרות"
-
-msgid "RETROACHIEVEMENTS"
-msgstr "RETROACHIEVEMENTS הישגי"
-
-msgid "USERNAME"
-msgstr "שם משתמש"
-
-msgid "PASSWORD"
-msgstr "סיסמה"
-
-msgid "HARDCORE MODE"
-msgstr "מצב קשה-מאוד"
-
-msgid "Disable loading states, rewind and cheats for more points."
-msgstr ""
-
-msgid "LEADERBOARDS"
-msgstr "לוחות מובילים"
-
-msgid "Compete in high-score and best time leaderboards (requires hardcore)."
-msgstr ""
-
-msgid "VERBOSE MODE"
-msgstr "מצב מילולי"
-
-msgid "Show achievement progression on game launch and other notifications."
-msgstr ""
-
-msgid "RICH PRESENCE"
-msgstr ""
-
-msgid "ENCORE MODE"
-msgstr ""
-
-msgid "Unlocked achievements can be earned again."
-msgstr ""
-
-msgid "AUTOMATIC SCREENSHOT"
-msgstr "צילום מסך אוטומטי"
-
-msgid "Automatically take a screenshot when an achievement is earned."
-msgstr "ביצוע צילום מסך אוטומטי בעת זכייה בהישג"
-
-msgid "CHALLENGE INDICATORS"
-msgstr ""
-
-msgid ""
-"Shows icons in the bottom right corner when eligible achievements can be "
-"earned."
-msgstr ""
-
-msgid "UNOFFICIAL ACHIEVEMENTS"
-msgstr ""
-
-msgid "Enable unlocking of unofficial achievements."
-msgstr ""
-
-msgid "RETROACHIEVEMENTS UNLOCK SOUND"
-msgstr ""
-
-msgid "none"
-msgstr "ללא"
-
-msgid "UNLOCK SOUND"
-msgstr "ביטול נעילת שמע"
-
-msgid "SHOW RETROACHIEVEMENTS ENTRY IN MAIN MENU"
-msgstr ""
-
-msgid "View your RetroAchievements stats right from the main menu!"
-msgstr ""
-
-msgid "GAME INDEXES"
-msgstr "אינדקס משחקים"
-
-msgid "INDEX NEW GAMES AT STARTUP"
-msgstr ""
-
-msgid "INDEX GAMES"
-msgstr ""
-
-msgid "UNABLE TO ACTIVATE RETROACHIEVEMENTS:"
-msgstr ""
-
-msgid "KEYBOARDTOPADS"
-msgstr ""
-
-msgid "HOTKEYS"
-msgstr ""
-
-msgid "KEYS DEFINED BUT JOYSTICK NOT NAMED"
-msgstr ""
-
-msgid "JOYSTICK NAMED BUT NO KEYS DEFINED"
-msgstr ""
-
-msgid "UNPLUG AND REPLUG THE DEVICE TO APPLY"
-msgstr ""
-
-msgid "go back"
-msgstr "חזרה"
-
-msgid "JOYSTICK NAME"
-msgstr ""
-
-msgid "PRESS A KEY OR WAIT 4 SECONDS TO CLEAR"
-msgstr ""
-
-msgid "OVERLAYS"
-msgstr ""
-
-msgid "BRIGHTNESS CYCLE"
-msgstr ""
-
-msgid "CONTROL CENTER"
-msgstr ""
-
-msgid "EXIT"
-msgstr ""
-
-msgid "PAUSE"
-msgstr ""
-
-msgid "COIN"
-msgstr ""
-
-msgid "FAST FORWARD"
-msgstr ""
-
-msgid "NEXT DISK"
-msgstr ""
-
-msgid "NEXT SLOT"
-msgstr ""
-
-msgid "PREVIOUS SLOT"
-msgstr ""
-
-msgid "RESET"
-msgstr "איפוס"
-
-msgid "SAVE STATE"
-msgstr ""
-
-msgid "RESTORE STATE"
-msgstr ""
-
-msgid "REWIND"
-msgstr "החזרה לאחור"
-
-msgid "SCREEN LAYOUT"
-msgstr ""
-
-msgid "SCREENSHOT"
-msgstr "צילום מסך"
-
-msgid "SWAP SCREEN"
-msgstr ""
-
-msgid "TRANSLATION"
-msgstr ""
-
-msgid "VOLUME DOWN"
-msgstr ""
-
-msgid "VOLUME UP"
-msgstr ""
-
-msgid "VOLUME MUTE"
-msgstr ""
-
-msgid "START RECORDING"
-msgstr ""
-
-msgid "STOP RECORDING"
-msgstr ""
-
-msgid "KEYBOARD TOGGLE"
-msgstr ""
-
-msgid "KEY ASSIGNED TWICE"
-msgstr ""
-
-msgid "ZOOM OUT"
-msgstr ""
-
-msgid "ZOOM IN"
-msgstr ""
-
-msgid "MOVE"
-msgstr ""
-
-msgid "ZOOM"
-msgstr ""
-
 msgid "PLEASE WAIT"
 msgstr "נא להמתין"
 
-#, c-format
-msgid "%d of %d softcore points"
+msgid "THE BEZEL PROJECT HAS NO BEZELS FOR YOUR SYSTEMS"
 msgstr ""
 
-#, c-format
-msgid "%d of %d hardcore points"
-msgstr ""
+msgid "UPDATE"
+msgstr "עידכון"
 
 #, c-format
-msgid "%d%% (%d of %d)"
-msgstr "%d%% (%d מתוך %d)"
-
-msgid "Softcore points"
-msgstr ""
-
-msgid "Points (hardcore)"
-msgstr ""
-
-msgid "Rank"
-msgstr "דירוג"
-
-msgid "VIEW DETAILS"
-msgstr "צפייה בפרטים"
-
-msgid "LAUNCH"
-msgstr "הפעל"
-
-msgid "BLUETOOTH DEVICE LIST"
-msgstr ""
-
-msgid "REMOVE ALL"
-msgstr "הסר הכל"
-
-msgid "NO BLUETOOTH DEVICES FOUND"
-msgstr "לא נמצא התקן בלו-טות'"
-
-msgid " (Connected)"
-msgstr ""
+msgid "'%s' ADDED TO DOWNLOAD QUEUE"
+msgstr "'%s' נוסף לתור הורדות"
 
 msgid "REMOVE"
 msgstr "הסרה"
 
-msgid "BLUETOOTH DEVICES HAVE BEEN DELETED."
-msgstr "התקן בלו-טות' נמחק."
+msgid "INSTALL"
+msgstr "התקנה"
+
+msgid "CLOSE"
+msgstr "סגור"
 
 #, c-format
-msgid "ARE YOU SURE YOU WANT TO REMOVE '%s' ?"
-msgstr "האם אתה בטוח שאתה רוצה למחוק את '%s'?"
+msgid "CURRENTLY IN DOWNLOAD QUEUE"
+msgstr "נמצא כעת בתור הורדות"
 
 msgid "NO MISSING BIOS FILES"
 msgstr ""
@@ -572,381 +802,54 @@ msgstr ""
 msgid "NO MISSING BIOS"
 msgstr "אין חוסר BIOS"
 
-msgid "GAMES TO INDEX"
+msgid "DEVICE OPTIONS"
 msgstr ""
 
-msgid "ALL"
-msgstr "הכל"
-
-msgid "ONLY MISSING"
+msgid "DISCONNECT"
 msgstr ""
 
-msgid "SYSTEMS INCLUDED"
+msgid "CONNECT"
 msgstr ""
 
-msgid "START"
-msgstr "התחלה"
-
-msgid "REALLY UPDATE?"
-msgstr "באמת לעדכן ?"
-
-#, c-format
-msgid ""
-"YOU ARE CURRENTLY USING VERSION %s\n"
-"DO YOU WANT TO UPDATE TO VERSION %s?"
+msgid "FORGET"
 msgstr ""
 
 #, c-format
-msgid ""
-"UNOFFICIAL SYSTEM MODIFICATIONS DETECTED.\n"
-"UPGRADING COULD BREAK YOUR SYSTEM.\n"
-"DO YOU WANT TO UPDATE TO VERSION %s?"
+msgid "ARE YOU SURE YOU WANT TO FORGET '%s' ?"
 msgstr ""
-
-msgid "NETWORK CONNECTION NEEDED"
-msgstr "נדרש חיבור לרשת"
-
-msgid "NO UPDATE AVAILABLE"
-msgstr "אין עדכון זמין"
 
 #, c-format
-msgid "UPDATING %s"
-msgstr "מעדכן %s"
-
-msgid "UPDATE IS READY"
-msgstr "עדכון מוכן להתקנה"
-
-msgid "REBOOT TO APPLY"
-msgstr "הפעל מחדש בכדי להחיל הגדרות"
-
-msgid "CONNECT TO NETPLAY"
-msgstr "התחברות לרשת NETPLAY"
-
-msgid "Select a game lobby to join"
-msgstr "בחר לובי משחק בכדי להתחבר"
-
-msgid "FAILED"
-msgstr "נכשל"
-
-msgid "UNKNOWN ROM VERSION"
-msgstr "גרסה לא ידועה ROM"
-
-msgid "DIFFERENT ROM"
-msgstr "ROM אחר"
-
-msgid "SAME ROM"
-msgstr "אותו ה ROM"
-
-msgid "UNAVAILABLE CORE"
-msgstr "ליבה לא זמינה"
-
-msgid "LAN GAMES"
+msgid "ARE YOU SURE YOU WANT TO CONNECT TO '%s' ?"
 msgstr ""
-
-msgid "AVAILABLE GAMES"
-msgstr "משחקים זמנים"
-
-msgid "ONLINE GAMES"
-msgstr ""
-
-msgid "UNAVAILABLE GAMES"
-msgstr "משחקים לא זמינים"
-
-msgid "NO GAMES FOUND"
-msgstr "לא נמצאו משחקים"
-
-msgid "JOIN GAME"
-msgstr "הצטרפות למשחק"
-
-msgid "WATCH GAME"
-msgstr "צפייה במשחק"
-
-msgid "CONTENT DOWNLOADER"
-msgstr "מוריד התכנים"
-
-msgid "SELECT CONTENT TO INSTALL/REMOVE"
-msgstr "בחר תוכן להתקנה/הסרה"
-
-msgid "UPDATE INSTALLED CONTENT"
-msgstr "עידכון תוכן מותקן"
-
-msgid "No items"
-msgstr "אין פריטים"
-
-msgid "MISC"
-msgstr "שונות"
-
-msgid "UPDATE"
-msgstr "עידכון"
 
 #, c-format
-msgid "'%s' ADDED TO DOWNLOAD QUEUE"
-msgstr "'%s' נוסף לתור הורדות"
-
-msgid "UNINSTALLATION ADDED TO QUEUE"
+msgid "ARE YOU SURE YOU WANT TO DISCONNECT '%s' ?"
 msgstr ""
 
-msgid "INSTALL"
-msgstr "התקנה"
+msgid "BLUETOOTH DEVICE LIST"
+msgstr ""
+
+msgid "REMOVE ALL"
+msgstr "הסר הכל"
+
+msgid "NO BLUETOOTH DEVICES FOUND"
+msgstr "לא נמצא התקן בלו-טות'"
+
+msgid " (Connected)"
+msgstr ""
+
+msgid "BLUETOOTH DEVICES HAVE BEEN DELETED."
+msgstr "התקן בלו-טות' נמחק."
 
 #, c-format
-msgid "CURRENTLY IN DOWNLOAD QUEUE"
-msgstr "נמצא כעת בתור הורדות"
+msgid "ARE YOU SURE YOU WANT TO REMOVE '%s' ?"
+msgstr "האם אתה בטוח שאתה רוצה למחוק את '%s'?"
 
 msgid "PAIR A BLUETOOTH DEVICE"
 msgstr "הצמדת בתקן בלו-טות'"
 
-msgid "SCANNING BLUETOOTH"
-msgstr "סורק בלו-טות'"
-
 msgid "PAIR"
 msgstr "חבר"
-
-msgid "FINISHED"
-msgstr "הסתיים"
-
-msgid "FILTER GAMELIST BY"
-msgstr "סנן רשימת משחקים לפי"
-
-msgid "EDIT DYNAMIC COLLECTION FILTERS"
-msgstr "ערוך מסננים דינמיים לאוספים"
-
-msgid "RESET ALL FILTERS"
-msgstr "איפוס מסננים"
-
-msgid "FIND GAMES"
-msgstr "חיפוש משחקים"
-
-msgid "SYSTEMS"
-msgstr "מערכות"
-
-msgid "INSTALL ON A NEW DISK"
-msgstr "התקנה על כונן חדש"
-
-msgid "TARGET DEVICE"
-msgstr "התקן יעד"
-
-msgid "TARGET ARCHITECTURE"
-msgstr "ארכיטקטורת יעד"
-
-msgid "NETWORK REQUIRED"
-msgstr "נדרש חיבור לרשת"
-
-msgid "INVALID PARAMETERS"
-msgstr "ערכים לא חוקיים"
-
-msgid "VIEW OPTIONS"
-msgstr "צפייה באפשרויות"
-
-msgid "NAVIGATION"
-msgstr "ניווט"
-
-msgid "OTHER FILTERS"
-msgstr "מסננים אחרים"
-
-msgid "SELECT RANDOM GAME"
-msgstr "בחירת משחק אקראית"
-
-msgid "JUMP TO GAME BEGINNING WITH THE LETTER"
-msgstr ""
-
-msgid "SORT GAMES BY"
-msgstr "מיון משחקים לפי"
-
-msgid "DYNAMIC COLLECTION"
-msgstr "אוסף דינמי"
-
-msgid "CUSTOM COLLECTION"
-msgstr "אוסף מותאם אישית"
-
-msgid "DELETE COLLECTION"
-msgstr "מחיקת אוסף"
-
-msgid "COLLECTION"
-msgstr "אוסף"
-
-msgid "CREATE NEW DYNAMIC COLLECTION"
-msgstr "יצירת אוסף דינמי חדש"
-
-msgid "GAMELIST VIEW STYLE"
-msgstr "סגנון צפייה ברשימת משחקים"
-
-msgid "automatic"
-msgstr "אוטומטי"
-
-msgid "VIEW CUSTOMIZATION"
-msgstr ""
-
-msgid "VIEW PAD TO KEYBOARD INFORMATION"
-msgstr "צפייה במידע משטח למקלדת"
-
-msgid "ADVANCED SYSTEM OPTIONS"
-msgstr "הגדרות מערכות מתקדמות"
-
-msgid "RESET FILTERS"
-msgstr "איפוס מסננים"
-
-msgid "THIS FUNCTION IS DISABLED WHILE THE SCRAPER IS RUNNING"
-msgstr ""
-
-msgid "New Collection Name"
-msgstr "שם לאוסף חדש"
-
-msgid "THEMES DOWNLOADER"
-msgstr "מוריד ערכות הנושא"
-
-msgid "SELECT THEMES TO INSTALL/REMOVE"
-msgstr ""
-
-msgid "Installed"
-msgstr "מותקן"
-
-msgid "Available"
-msgstr "זמין"
-
-msgid "THEME UNINSTALLED SUCCESSFULLY"
-msgstr "ערכת נושא הוסרה בהצלחה"
-
-msgid "CURRENT THEME"
-msgstr "ערכת נושא נוכחית"
-
-msgid "Points"
-msgstr "נקודות"
-
-msgid "Unlocked on"
-msgstr "נעילה בוטלה"
-
-msgid "THIS GAME HAS NO ACHIEVEMENTS YET"
-msgstr ""
-
-msgid "Achievements (softcore)"
-msgstr ""
-
-msgid "Achievements (hardcore)"
-msgstr ""
-
-#, c-format
-msgid "%d%% complete"
-msgstr "%d%% הושלם"
-
-msgid "GAME MEDIA"
-msgstr ""
-
-msgid "VIEW GAME MANUAL"
-msgstr "צפייה במדריך משחק"
-
-msgid "VIEW GAME MAGAZINE"
-msgstr "צפייה במגזין משחק"
-
-msgid "VIEW GAME MAP"
-msgstr "צפייה במפת משחק"
-
-msgid "VIEW FULLSCREEN VIDEO"
-msgstr "הצגה במסך מלא"
-
-msgid "VIEW GAME MEDIA"
-msgstr ""
-
-msgid "CURRENT CORE IS NOT COMPATIBLE"
-msgstr "ליבה נוכחית אינה מתאימה"
-
-msgid "COMPATIBLE CORE(S)"
-msgstr ""
-
-msgid "VIEW THIS GAME'S ACHIEVEMENTS"
-msgstr ""
-
-msgid "GAME"
-msgstr "משחק"
-
-msgid "OPEN"
-msgstr "פתיחה"
-
-msgid "START A NETPLAY GAME"
-msgstr ""
-
-msgid "START GAME"
-msgstr "התחל משחק"
-
-msgid "HOST A NETPLAY GAME"
-msgstr "ארח משחק רשת"
-
-msgid "PUBLICLY ANNOUNCE GAME"
-msgstr "הכרז ציבורית על משחק"
-
-msgid "PLAYER PASSWORD"
-msgstr "סיסמת שחקן"
-
-msgid "VIEWER PASSWORD"
-msgstr ""
-
-msgid "FIND SIMILAR GAMES..."
-msgstr "מציאת משחקים דומים…"
-
-msgid "DELETE ITEM"
-msgstr "מחיקת פריט"
-
-msgid "DELETE GAME"
-msgstr "מחיקת משחק"
-
-msgid ""
-"THIS WILL DELETE THE ACTUAL GAME FILE(S)!\n"
-"ARE YOU SURE?"
-msgstr "פעולה זו תמחק את קובצי המשחק סופית, האם להמשיך בפעולה ?"
-
-msgid "NFC"
-msgstr ""
-
-msgid "WRITE AN NFC TAG FOR THIS GAME"
-msgstr ""
-
-#, c-format
-msgid ""
-"IN ORDER TO WRITE THE LAUNCH COMMAND FOR\n"
-"'%s'\n"
-"PRESS THE WRITE BUTTON AND THEN PLACE AN NFC TAG ON THE WRITER"
-msgstr ""
-
-msgid "WRITE"
-msgstr ""
-
-msgid "PLACE A TAG ON THE WRITER..."
-msgstr ""
-
-msgid "THE TAG WAS WRITTEN SUCCESSFULLY"
-msgstr ""
-
-#, c-format
-msgid "REMOVE FROM %s"
-msgstr "הסר מ- %s"
-
-#, c-format
-msgid "ADD TO %s"
-msgstr "הוסף אל %s"
-
-msgid "FAVORITES"
-msgstr "מועדפים"
-
-msgid "ADD TO CUSTOM COLLECTION..."
-msgstr "הוסף לאוסף מותאם אישית…"
-
-msgid "SCRAPE"
-msgstr "SCRAPE"
-
-msgid "EDIT PADTOKEY PROFILE"
-msgstr ""
-
-msgid "CREATE PADTOKEY PROFILE"
-msgstr ""
-
-msgid "ADVANCED GAME OPTIONS"
-msgstr "אפשרויות משחק מתקדמות"
-
-msgid "EDIT FOLDER METADATA"
-msgstr "עריכת METADATA  של תיקיה"
-
-msgid "EDIT THIS GAME'S METADATA"
-msgstr "ערוך METADATA של משחק זה"
 
 msgid "GAME COLLECTION SETTINGS"
 msgstr "הגדרות אוספי משחקים"
@@ -963,6 +866,9 @@ msgstr "קבוצות מערכות"
 msgid "CREATE CUSTOM COLLECTION"
 msgstr "יצירת אוסף מותאם אישית"
 
+msgid "New Collection Name"
+msgstr "שם לאוסף חדש"
+
 msgid "ENTER NAME"
 msgstr "הזן שם"
 
@@ -971,6 +877,12 @@ msgstr ""
 
 msgid "CREATE NEW EDITABLE COLLECTION"
 msgstr "יצירת אוסף חדש הניתן לעריכה"
+
+msgid "CREATE NEW DYNAMIC COLLECTION"
+msgstr "יצירת אוסף דינמי חדש"
+
+msgid "OPTIONS"
+msgstr "אפשרויות"
 
 msgid "SORT COLLECTIONS AND SYSTEMS"
 msgstr "מיון אוספים ומערכת"
@@ -1026,8 +938,8 @@ msgstr "הצג מערכות ללא משחקים"
 msgid "DON'T SHOW GROUPS WITH ONLY ONE SYSTEM"
 msgstr ""
 
-msgid "UPDATE GAMELISTS"
-msgstr "עדכן רשימת משחקים"
+msgid "Loading..."
+msgstr "טוען…"
 
 msgid "SELECT COLLECTIONS"
 msgstr "בחירת אוספים"
@@ -1053,14 +965,104 @@ msgstr "אוספים דינמיים"
 msgid "CUSTOM GAME COLLECTIONS"
 msgstr "אוספי משחקים בהתאמה אישית"
 
-msgid "ADD COMBINATION KEY"
-msgstr "הוסף מקש צירופים"
+msgid "CONTROL CENTER"
+msgstr ""
 
-msgid "BACKUP USER DATA"
-msgstr "גיבוי מידע משתמש"
+msgid "QUIT GAME"
+msgstr ""
 
-msgid "NO DEVICE FOUND"
-msgstr "לא נמצאו התקנים"
+msgid "MENU / PAUSE"
+msgstr ""
+
+msgid "RESET GAME"
+msgstr ""
+
+msgid "LOAD STATE"
+msgstr ""
+
+msgid "SAVE STATE"
+msgstr ""
+
+msgid "STATE SLOT"
+msgstr ""
+
+msgid "REWIND"
+msgstr "החזרה לאחור"
+
+msgid "FAST FORWARD"
+msgstr ""
+
+msgid "SCREENSHOT"
+msgstr "צילום מסך"
+
+msgid "SHADERS"
+msgstr "מצלילים"
+
+msgid "VOLUME"
+msgstr "עוצמת שמע"
+
+msgid "SAVE STATES"
+msgstr ""
+
+msgid "SHORTCUTS"
+msgstr ""
+
+msgid "RAM"
+msgstr ""
+
+msgid "VRAM"
+msgstr ""
+
+msgid "RESUME"
+msgstr ""
+
+msgid "NO SAVE STATES"
+msgstr ""
+
+msgid ""
+"UP/DOWN  NAVIGATE\n"
+"LEFT/RIGHT  VOLUME\n"
+"A  SELECT   B  RESUME"
+msgstr ""
+
+msgid ""
+"UP/DOWN  NAVIGATE\n"
+"A  SELECT   B  RESUME"
+msgstr ""
+
+msgid ""
+"UP/DOWN  SCROLL\n"
+"B  BACK"
+msgstr ""
+
+msgid ""
+"PRESS HOTKEY + Y TO SAVE\n"
+"B  CANCEL"
+msgstr ""
+
+msgid "DELETE SAVE STATE?"
+msgstr ""
+
+msgid "A  DELETE   B  CANCEL"
+msgstr ""
+
+msgid ""
+"UP/DOWN  SELECT\n"
+"A  LOAD/CREATE\n"
+"Y  DELETE   B  BACK"
+msgstr ""
+
+msgid "CREATE NEW STATE"
+msgstr ""
+
+msgid "SELECT"
+msgstr "בחירה"
+
+msgid "DELETE"
+msgstr "מחיקה"
+
+msgid "NAVIGATE"
+msgstr ""
 
 msgid "CONTROLLER SETTINGS"
 msgstr "הגדרות שלט"
@@ -1081,6 +1083,9 @@ msgstr "#%i שלט "
 #, c-format
 msgid "P%i'S CONTROLLER"
 msgstr "שלטי P%i' "
+
+msgid "SETTINGS"
+msgstr "הגדרות"
 
 msgid "CONTROLLER MAPPING"
 msgstr "מיפוי תצורת שלט"
@@ -1104,16 +1109,7 @@ msgstr ""
 msgid "BLUETOOTH"
 msgstr ""
 
-msgid "ENABLE BLUETOOTH"
-msgstr ""
-
 msgid "PAIR BLUETOOTH PADS AUTOMATICALLY"
-msgstr ""
-
-msgid "PAIR A BLUETOOTH DEVICE MANUALLY"
-msgstr ""
-
-msgid "BLUETOOTH SCAN IS ALREADY RUNNING."
 msgstr ""
 
 msgid "DISPLAY OPTIONS"
@@ -1134,56 +1130,11 @@ msgstr ""
 msgid "DRAW GUN CROSSHAIR"
 msgstr ""
 
-msgid "BEHAVIOR"
-msgstr ""
-
-msgid "JOYSTICKS HOTKEYS"
-msgstr ""
-
-msgid "RESTRICT JOYSTICKS HOTKEYS TO EXIT"
-msgstr ""
-
-msgid "GLOBAL HOTKEYS"
-msgstr ""
-
-msgid "LED HARDWARE"
-msgstr ""
-
-msgid "ENABLE LED"
-msgstr ""
-
-msgid "LED MODE"
-msgstr ""
-
-msgid "STATIC"
-msgstr ""
-
-msgid "RAINBOW"
-msgstr ""
-
-msgid "CHROMA"
-msgstr ""
-
-msgid "PULSE"
-msgstr ""
-
-msgid "RED"
-msgstr ""
-
-msgid "GREEN"
-msgstr ""
-
-msgid "BLUE"
-msgstr ""
-
-msgid "LED BRIGHTNESS"
-msgstr ""
-
 msgid "default"
 msgstr "ברירת מחדל"
 
-msgid "NOT CONNECTED"
-msgstr "לא מחובר"
+msgid "JOYSTICKS HOTKEYS"
+msgstr ""
 
 msgid "SOUTH"
 msgstr ""
@@ -1196,6 +1147,9 @@ msgstr ""
 
 msgid "WEST"
 msgstr ""
+
+msgid "START"
+msgstr "התחלה"
 
 msgid "D-PAD UP"
 msgstr ""
@@ -1227,11 +1181,80 @@ msgstr ""
 msgid "RIGHT STICK PRESS"
 msgstr ""
 
+msgid "OVERLAYS"
+msgstr ""
+
+msgid "BRIGHTNESS CYCLE"
+msgstr ""
+
+msgid "EXIT"
+msgstr ""
+
+msgid "PAUSE"
+msgstr ""
+
+msgid "MENU"
+msgstr "תפריט"
+
+msgid "FILES"
+msgstr "קבצים"
+
+msgid "COIN"
+msgstr ""
+
+msgid "NEXT DISK"
+msgstr ""
+
+msgid "NEXT SLOT"
+msgstr ""
+
+msgid "PREVIOUS SLOT"
+msgstr ""
+
+msgid "RESET"
+msgstr "איפוס"
+
+msgid "RESTORE STATE"
+msgstr ""
+
+msgid "SCREEN LAYOUT"
+msgstr ""
+
+msgid "SWAP SCREEN"
+msgstr ""
+
+msgid "TRANSLATION"
+msgstr ""
+
+msgid "VOLUME DOWN"
+msgstr ""
+
+msgid "VOLUME UP"
+msgstr ""
+
+msgid "VOLUME MUTE"
+msgstr ""
+
+msgid "START RECORDING"
+msgstr ""
+
+msgid "STOP RECORDING"
+msgstr ""
+
+msgid "KEYBOARD TOGGLE"
+msgstr ""
+
 msgid "HOTKEY"
 msgstr ""
 
 msgid "DEFAULT"
 msgstr "ברירת מחדל"
+
+msgid "GLOBAL HOTKEYS"
+msgstr ""
+
+msgid "KEYBOARDTOPADS"
+msgstr ""
 
 msgid "NO DEVICE FOUND (JAMMASD, IPAC...)"
 msgstr ""
@@ -1281,71 +1304,20 @@ msgstr ""
 msgid "WHITE"
 msgstr ""
 
-msgid "BORDER RATIO"
+msgid "RED"
 msgstr ""
 
-msgid "CAMERA CONTRAST"
+msgid "GREEN"
 msgstr ""
 
-msgid "Daytime/Bright Sunlight (40)"
-msgstr ""
-
-msgid "Default (50)"
-msgstr "ברירת מחדל(50)"
-
-msgid "Dim Display/Evening (60)"
-msgstr ""
-
-msgid "CAMERA BRIGHTNESS"
-msgstr "בהירות מצלמה"
-
-msgid "Daytime/Bright Sunlight (80)"
-msgstr ""
-
-msgid "Default (100)"
-msgstr "ברירת מחדל(100)"
-
-msgid "Dim Display/Evening (120)"
-msgstr ""
-
-msgid "CAMERA EXPOSURE"
-msgstr ""
-
-msgid "Projector/CRT (-5)"
-msgstr ""
-
-msgid "Projector/CRT (-6)"
-msgstr ""
-
-msgid "Default (-7)"
-msgstr "ברירת מחדל(-7)"
-
-msgid "Other (-8)"
-msgstr "אחר(-8)"
-
-msgid "Other (-9)"
-msgstr "אחר(-9)"
-
-msgid "RECOIL"
-msgstr ""
-
-msgid "DISABLED"
-msgstr "מבוטל"
-
-msgid "GUN"
-msgstr "נשק"
-
-msgid "MACHINE GUN"
-msgstr ""
-
-msgid "QUIET GUN"
-msgstr ""
-
-msgid "QUIET MACHINE GUN"
+msgid "BLUE"
 msgstr ""
 
 msgid "MODE"
 msgstr "מצב"
+
+msgid "GUN"
+msgstr "נשק"
 
 msgid "JOYSTICK"
 msgstr ""
@@ -1362,287 +1334,305 @@ msgstr "שמאל"
 msgid "RIGHT"
 msgstr "ימין"
 
+msgid "INSTALLED"
+msgstr ""
+
+msgid "UPDATE AVAILABLE"
+msgstr "עדכון זמין"
+
+msgid "INSTALLED BY THE SYSTEM"
+msgstr ""
+
+msgid "NOT INSTALLED"
+msgstr ""
+
+msgid "Requires Flatpak"
+msgstr ""
+
+msgid "Archive"
+msgstr ""
+
+msgid "EMULATOR CATALOG"
+msgstr ""
+
+msgid "SELECT EMULATORS AND CORES TO INSTALL/REMOVE"
+msgstr ""
+
+msgid "STANDALONE EMULATORS"
+msgstr ""
+
+msgid "RETROARCH CORES"
+msgstr ""
+
+msgid "No items"
+msgstr "אין פריטים"
+
+msgid "Cannot load the catalog"
+msgstr ""
+
+msgid ""
+"This emulator is installed by your distribution. Update or remove it with "
+"your package manager."
+msgstr ""
+
+msgid ""
+"On this machine, this emulator is only available as a Flatpak. Install "
+"Flatpak with your package manager first."
+msgstr ""
+
+msgid ""
+"This core is installed by your distribution. Update or remove it with your "
+"package manager."
+msgstr ""
+
 msgid "FAVORITE SONGS"
 msgstr "שירים מועדפים"
 
-msgid "SAVESTATE MANAGER"
+msgid "FILE BROWSER"
+msgstr "סייר קבצים"
+
+msgid "PARENT FOLDER"
+msgstr "תיקיית אם"
+
+msgid "SCREENSHOTS FOLDER"
+msgstr "תיקיית צילומי מסך"
+
+msgid "Points"
+msgstr "נקודות"
+
+msgid "Unlocked on"
+msgstr "נעילה בוטלה"
+
+msgid "HARDCORE MODE"
+msgstr "מצב קשה-מאוד"
+
+msgid "LAUNCH"
+msgstr "הפעל"
+
+msgid "go back"
+msgstr "חזרה"
+
+msgid "THIS GAME HAS NO ACHIEVEMENTS YET"
 msgstr ""
 
-msgid "START NEW GAME"
-msgstr "התחלת משחק חדש"
+msgid "Achievements (softcore)"
+msgstr ""
 
-msgid "START NEW AUTO SAVE"
-msgstr "התחל שמירה אוטומטית חדשה"
+msgid "Achievements (hardcore)"
+msgstr ""
 
-msgid "AUTO SAVE"
-msgstr "שמירה אוטומטית"
+#, c-format
+msgid "%d%% complete"
+msgstr "%d%% הושלם"
 
-msgid "SLOT"
-msgstr "חריץ"
+msgid "GAME MEDIA"
+msgstr ""
 
-msgid "COPY TO FREE SLOT"
-msgstr "העתק לחריץ פנוי"
+msgid "VIEW GAME MANUAL"
+msgstr "צפייה במדריך משחק"
+
+msgid "VIEW GAME MAGAZINE"
+msgstr "צפייה במגזין משחק"
+
+msgid "VIEW GAME MAP"
+msgstr "צפייה במפת משחק"
+
+msgid "VIEW FULLSCREEN VIDEO"
+msgstr "הצגה במסך מלא"
+
+msgid "VIEW GAME MEDIA"
+msgstr ""
+
+msgid "CURRENT CORE IS NOT COMPATIBLE"
+msgstr "ליבה נוכחית אינה מתאימה"
+
+msgid "COMPATIBLE CORE(S)"
+msgstr ""
+
+msgid "VIEW THIS GAME'S ACHIEVEMENTS"
+msgstr ""
+
+msgid "GAME"
+msgstr "משחק"
+
+msgid "SAVESTATES"
+msgstr "שמור סטטיסטיקות"
+
+msgid "OPEN"
+msgstr "פתיחה"
+
+msgid "START A NETPLAY GAME"
+msgstr ""
+
+msgid "NETPLAY"
+msgstr "NETPLAY"
+
+msgid "START GAME"
+msgstr "התחל משחק"
+
+msgid "HOST A NETPLAY GAME"
+msgstr "ארח משחק רשת"
+
+msgid "YOU ARE NOT CONNECTED TO A NETWORK"
+msgstr "המערכת אינה מחוברת לרשת"
+
+msgid "PUBLICLY ANNOUNCE GAME"
+msgstr "הכרז ציבורית על משחק"
+
+msgid "PLAYER PASSWORD"
+msgstr "סיסמת שחקן"
+
+msgid "VIEWER PASSWORD"
+msgstr ""
+
+msgid "FIND SIMILAR GAMES..."
+msgstr "מציאת משחקים דומים…"
+
+msgid "DOWNLOAD FROM ROMM"
+msgstr ""
+
+msgid "GAME DOWNLOADED"
+msgstr ""
+
+msgid "DELETE ITEM"
+msgstr "מחיקת פריט"
+
+msgid "DELETE GAME"
+msgstr "מחיקת משחק"
+
+msgid ""
+"THIS WILL DELETE THE ACTUAL GAME FILE(S)!\n"
+"ARE YOU SURE?"
+msgstr "פעולה זו תמחק את קובצי המשחק סופית, האם להמשיך בפעולה ?"
+
+msgid "NFC"
+msgstr ""
+
+msgid "WRITE AN NFC TAG FOR THIS GAME"
+msgstr ""
+
+#, c-format
+msgid ""
+"IN ORDER TO WRITE THE LAUNCH COMMAND FOR\n"
+"'%s'\n"
+"PRESS THE WRITE BUTTON AND THEN PLACE AN NFC TAG ON THE WRITER"
+msgstr ""
+
+msgid "WRITE"
+msgstr ""
+
+msgid "PLACE A TAG ON THE WRITER..."
+msgstr ""
+
+msgid "THE TAG WAS WRITTEN SUCCESSFULLY"
+msgstr ""
+
+msgid "COLLECTIONS"
+msgstr "אוספים"
+
+#, c-format
+msgid "REMOVE FROM %s"
+msgstr "הסר מ- %s"
+
+#, c-format
+msgid "ADD TO %s"
+msgstr "הוסף אל %s"
+
+msgid "ADD TO CUSTOM COLLECTION..."
+msgstr "הוסף לאוסף מותאם אישית…"
+
+msgid "DELETE COLLECTION"
+msgstr "מחיקת אוסף"
+
+msgid "SCRAPE"
+msgstr "SCRAPE"
+
+msgid "EDIT PADTOKEY PROFILE"
+msgstr ""
+
+msgid "CREATE PADTOKEY PROFILE"
+msgstr ""
+
+msgid "ADVANCED GAME OPTIONS"
+msgstr "אפשרויות משחק מתקדמות"
+
+msgid "EDIT FOLDER METADATA"
+msgstr "עריכת METADATA  של תיקיה"
+
+msgid "EDIT THIS GAME'S METADATA"
+msgstr "ערוך METADATA של משחק זה"
+
+msgid "VIEW PAD TO KEYBOARD INFORMATION"
+msgstr "צפייה במידע משטח למקלדת"
+
+msgid "THIS FUNCTION IS DISABLED WHILE THE SCRAPER IS RUNNING"
+msgstr ""
+
+msgid "ARE YOU SURE YOU WANT TO DELETE THIS ITEM?"
+msgstr "?האם אתה בטוח שאתה רוצה למחוק פריט זה"
 
 msgid "INPUT"
 msgstr "קלט"
 
-msgid "INPUT MANUALLY"
-msgstr "הזן ידנית"
+msgid "FILTER GAMELIST BY"
+msgstr "סנן רשימת משחקים לפי"
 
-msgid "NO WI-FI NETWORKS FOUND"
-msgstr "לא נמצאו רשתות אלחוטיות"
+msgid "EDIT DYNAMIC COLLECTION FILTERS"
+msgstr "ערוך מסננים דינמיים לאוספים"
 
-msgid "CONNECTED"
-msgstr "מחובר"
+msgid "RESET ALL FILTERS"
+msgstr "איפוס מסננים"
 
-msgid "ALREADY CONNECTED"
+msgid "FIND GAMES"
+msgstr "חיפוש משחקים"
+
+msgid "SYSTEMS"
+msgstr "מערכות"
+
+msgid "VIEW OPTIONS"
+msgstr "צפייה באפשרויות"
+
+msgid "NAVIGATION"
+msgstr "ניווט"
+
+msgid "OTHER FILTERS"
+msgstr "מסננים אחרים"
+
+msgid "SELECT RANDOM GAME"
+msgstr "בחירת משחק אקראית"
+
+msgid "JUMP TO GAME BEGINNING WITH THE LETTER"
 msgstr ""
 
-msgid "SEARCHING WI-FI NETWORKS"
-msgstr "סורק רשתות אלחוטיות"
+msgid "SORT GAMES BY"
+msgstr "מיון משחקים לפי"
 
-msgid "PARIS"
+msgid "DYNAMIC COLLECTION"
+msgstr "אוסף דינמי"
+
+msgid "CUSTOM COLLECTION"
+msgstr "אוסף מותאם אישית"
+
+msgid "COLLECTION"
+msgstr "אוסף"
+
+msgid "GAMELIST VIEW STYLE"
+msgstr "סגנון צפייה ברשימת משחקים"
+
+msgid "automatic"
+msgstr "אוטומטי"
+
+msgid "VIEW CUSTOMIZATION"
 msgstr ""
 
-msgid "OSAKA"
-msgstr ""
+msgid "ADVANCED SYSTEM OPTIONS"
+msgstr "הגדרות מערכות מתקדמות"
 
-msgid "SEOUL"
-msgstr ""
+msgid "RESET FILTERS"
+msgstr "איפוס מסננים"
 
-msgid "NETPLAY SETTINGS"
-msgstr "הגדרות NETPLAY"
-
-msgid "ENABLE NETPLAY"
-msgstr "הפוך NETPLAY לזמין"
-
-msgid "NICKNAME"
-msgstr "כינוי"
-
-msgid "PORT"
-msgstr "יציאה"
-
-msgid "AUTOMATICALLY CREATE LOBBY"
-msgstr ""
-
-msgid "Automatically creates a Netplay lobby when starting a game."
-msgstr ""
-
-msgid "SHOW RELAY SERVER GAMES ONLY"
-msgstr ""
-
-msgid "Relay server games have a higher chance of successful entry."
-msgstr ""
-
-msgid "SHOW UNAVAILABLE GAMES"
-msgstr "הצג משחקים לא זמינים"
-
-msgid "Show rooms for games not present on this machine."
-msgstr "הצג חדרי משחק שלא זמינים במכונה זו"
-
-msgid "USE RELAY SERVER"
-msgstr ""
-
-msgid "NEW YORK"
-msgstr ""
-
-msgid "MADRID"
-msgstr ""
-
-msgid "MONTREAL"
-msgstr ""
-
-msgid "SAO PAULO"
-msgstr ""
-
-msgid "CUSTOM"
-msgstr ""
-
-msgid "CUSTOM RELAY SERVER"
-msgstr ""
-
-msgid "SCRAPER"
-msgstr "SCRAPER"
-
-msgid "ACCOUNTS"
-msgstr "חשבונות"
-
-msgid "SCRAPING DATABASE"
-msgstr ""
-
-msgid "SOURCE"
-msgstr "מקור"
-
-msgid "SCRAPE FROM"
-msgstr "SCARPE מתוך יעד"
-
-msgid "FILTERS"
-msgstr "סינון"
-
-msgid "GAMES TO SCRAPE FOR"
-msgstr ""
-
-msgid "GAMES MISSING ANY MEDIA"
-msgstr ""
-
-msgid "GAMES MISSING ALL MEDIA"
-msgstr ""
-
-msgid "IGNORE RECENTLY SCRAPED GAMES"
-msgstr ""
-
-msgid "LAST DAY"
-msgstr "היום"
-
-msgid "LAST WEEK"
-msgstr "שבוע אחרון"
-
-msgid "LAST 15 DAYS"
-msgstr "15 הימים האחרונים"
-
-msgid "LAST MONTH"
-msgstr "החודש האחרון"
-
-msgid "LAST 3 MONTHS"
-msgstr "3 חודשים אחורה"
-
-msgid "LAST YEAR"
-msgstr "השנה"
-
-msgid "SCRAPE NOW"
-msgstr "הפעל SCRAPE"
-
-msgid "IMAGE SOURCE"
-msgstr "מקור תמונה"
-
-msgid "TITLE SCREENSHOT"
-msgstr "צילום מסך מנצח"
-
-msgid "MIX V1"
-msgstr "עירבול 1"
-
-msgid "MIX V2"
-msgstr "עירבול 2"
-
-msgid "BOX 2D"
-msgstr "קופסה דו מימדית"
-
-msgid "BOX 3D"
-msgstr "קופסה תלת מימדית"
-
-msgid "FAN ART"
-msgstr "אומנות מעריצים"
-
-msgid "BOX SOURCE"
-msgstr "מקור קופסה"
-
-msgid "LOGO SOURCE"
-msgstr "מקור סמל"
-
-msgid "HD WHEEL"
-msgstr ""
-
-msgid "WHEEL"
-msgstr "גלגל"
-
-msgid "MARQUEE"
-msgstr "דגל"
-
-msgid "PREFERED REGION"
-msgstr "איזור מועדף"
-
-msgid "OVERWRITE NAMES"
-msgstr ""
-
-msgid "OVERWRITE DESCRIPTIONS"
-msgstr ""
-
-msgid "OVERWRITE MEDIAS"
-msgstr ""
-
-msgid "SCRAPE FOR"
-msgstr ""
-
-msgid "SHORT NAME"
-msgstr "שם מקוצר"
-
-msgid "COMMUNITY RATING"
-msgstr "דירוג קהילה"
-
-msgid "VIDEO"
-msgstr ""
-
-msgid "BEZEL (16:9)"
-msgstr ""
-
-msgid "BOX BACKSIDE"
-msgstr ""
-
-msgid "MAP"
-msgstr ""
-
-msgid "MANUAL"
-msgstr "ידני"
-
-msgid "PADTOKEY SETTINGS"
-msgstr ""
-
-msgid "MANUAL SCRAPE"
-msgstr ""
-
-msgid "INCLUDED SCRAPERS"
-msgstr ""
-
-msgid "SCREENSCRAPER"
-msgstr ""
-
-msgid "IGDB"
-msgstr ""
-
-msgid "CLIENT ID"
-msgstr ""
-
-msgid "CLIENT SECRET"
-msgstr ""
-
-msgid ""
-"WARNING: SOME OF YOUR SELECTED SYSTEMS DO NOT HAVE A PLATFORM SET. RESULTS "
-"MAY BE FOR DIFFERENT SYSTEMS!\n"
-"CONTINUE ANYWAY?"
-msgstr ""
-
-msgid "SCRAPING IS RUNNING. DO YOU WANT TO STOP IT?"
-msgstr ""
-
-msgid "NO GAMES FIT THAT CRITERIA."
-msgstr "אין משחק שמתאים לקריטריון."
-
-msgid "INFORMATION"
-msgstr "מידע"
-
-msgid "VERSION"
-msgstr "גרסה"
-
-msgid "USER DISK USAGE"
-msgstr "שימוש משתמש ב'דיסק'"
-
-msgid "SYSTEM DISK USAGE"
-msgstr "שימוש מערכת ב'דיסק'"
-
-msgid "DISK USAGE"
-msgstr ""
-
-msgid "VIDEO DRIVER"
-msgstr "מנהל התקן וידאו"
-
-msgid "THE BEZEL PROJECT"
-msgstr "פרויקט BEZEL"
-
-msgid "SELECT BEZELS TO INSTALL/REMOVE"
-msgstr ""
-
-msgid "BEZELS UNINSTALLED SUCCESSFULLY"
-msgstr "מסגרת הוסרה בהצלחה"
+msgid "FILTER GAMES BY TEXT"
+msgstr "סינון משחקים לפי טקסט"
 
 msgid "dim"
 msgstr "עמום"
@@ -1668,6 +1658,9 @@ msgstr "התחלה וסיום"
 msgid "never"
 msgstr "אף פעם"
 
+msgid "none"
+msgstr "ללא"
+
 msgid "systems"
 msgstr "מערכות"
 
@@ -1691,9 +1684,6 @@ msgstr "הגדרות סרטון אקראי בשומר מסך"
 
 msgid "VIDEO DURATION (SECS)"
 msgstr "זמן הוידיאו(שניות)"
-
-msgid "USE OMX PLAYER FOR SCREENSAVER"
-msgstr "שימוש בנגן OMX לשומר מסך"
 
 msgid "SHOW GAME INFO"
 msgstr "הצגת מידע על משחק"
@@ -1753,6 +1743,105 @@ msgid "USE IMAGES IN SUBFOLDERS OF CUSTOM DIRECTORY"
 msgstr ""
 
 msgid "CUSTOM IMAGE FILE EXTENSIONS"
+msgstr ""
+
+msgid "INDEX GAMES"
+msgstr ""
+
+msgid "GAMES TO INDEX"
+msgstr ""
+
+msgid "ALL"
+msgstr "הכל"
+
+msgid "ONLY MISSING"
+msgstr ""
+
+msgid "SYSTEMS INCLUDED"
+msgstr ""
+
+msgid "ZOOM OUT"
+msgstr ""
+
+msgid "ZOOM IN"
+msgstr ""
+
+msgid "MOVE"
+msgstr ""
+
+msgid "ZOOM"
+msgstr ""
+
+msgid "PAD TO KEYBOARD CONFIGURATION"
+msgstr "תצורת מקלדת למשטח"
+
+msgid "SELECT ACTIONS TO CHANGE"
+msgstr "בחירת פעולות לשינוי"
+
+msgid "SAVE"
+msgstr "שמירה"
+
+msgid "PLAYER 1"
+msgstr "שחקן 1"
+
+msgid "PLAYER 2"
+msgstr "שחקן 2"
+
+msgid "PLAYER 3"
+msgstr "שחקן 3"
+
+msgid "PLAYER 4"
+msgstr "שחקן 4"
+
+msgid "COMBINATIONS"
+msgstr "צירופים"
+
+msgid "MOUSE CURSOR"
+msgstr "סמן העכבר"
+
+msgid "EMULATE MOUSE CURSOR"
+msgstr "דימוי סמן עכבר"
+
+msgid "LEFT ANALOG STICK"
+msgstr "ג'ויסטיק ימין"
+
+msgid "RIGHT ANALOG STICK"
+msgstr "ג'ויסטיק שמאל"
+
+msgid "EDIT DESCRIPTION"
+msgstr "עריכת תיאור"
+
+msgid "DELETE MAPPING"
+msgstr "מחיקת מיפוי"
+
+msgid "SAVE CHANGES?"
+msgstr "שמירת שינויים ?"
+
+msgid "ARE YOU SURE?"
+msgstr "האם אתה בטוח?"
+
+msgid "ADD COMBINATION KEY"
+msgstr "הוסף מקש צירופים"
+
+msgid "HOTKEYS"
+msgstr ""
+
+msgid "KEYS DEFINED BUT JOYSTICK NOT NAMED"
+msgstr ""
+
+msgid "JOYSTICK NAMED BUT NO KEYS DEFINED"
+msgstr ""
+
+msgid "UNPLUG AND REPLUG THE DEVICE TO APPLY"
+msgstr ""
+
+msgid "JOYSTICK NAME"
+msgstr ""
+
+msgid "PRESS A KEY OR WAIT 4 SECONDS TO CLEAR"
+msgstr ""
+
+msgid "KEY ASSIGNED TWICE"
 msgstr ""
 
 msgid "fade"
@@ -1877,8 +1966,8 @@ msgstr "ספק"
 msgid "RENDERER"
 msgstr "'מרנדר'"
 
-msgid "SHADERS"
-msgstr "מצלילים"
+msgid "VERSION"
+msgstr "גרסה"
 
 msgid "INTERNAL"
 msgstr ""
@@ -1898,11 +1987,17 @@ msgstr "תפריט ראשי"
 msgid "KODI MEDIA CENTER"
 msgstr "מרכז מדיה של KODI"
 
+msgid "RETROACHIEVEMENTS"
+msgstr "RETROACHIEVEMENTS הישגי"
+
 msgid "GAME SETTINGS"
 msgstr "הגדרות משחק"
 
 msgid "USER INTERFACE SETTINGS"
 msgstr "הגדרות ממשק משתמש"
+
+msgid "CONFIGURE INPUT"
+msgstr "הגדר קלט"
 
 msgid "SOUND SETTINGS"
 msgstr "הגדרות צליל ושמע"
@@ -1910,17 +2005,23 @@ msgstr "הגדרות צליל ושמע"
 msgid "NETWORK SETTINGS"
 msgstr "הגדרות רשת"
 
-msgid "CONFIGURE INPUT"
-msgstr "הגדר קלט"
-
 msgid "EMULATOR SETTINGS"
 msgstr "הגדרות אמולטור (חַקַּאי)"
+
+msgid "SCRAPER"
+msgstr "SCRAPER"
 
 msgid "UPDATES & DOWNLOADS"
 msgstr "עדכונים והורדות"
 
+msgid "ROMM"
+msgstr "RomM"
+
 msgid "SYSTEM SETTINGS"
 msgstr "הגדרות מערכת"
+
+msgid "INFORMATION"
+msgstr "מידע"
 
 msgid "UNLOCK USER INTERFACE MODE"
 msgstr "בטל נעיחלת"
@@ -1931,82 +2032,13 @@ msgstr "יציאה"
 msgid "ARE YOU SURE YOU WANT TO CONFIGURE THE INPUT?"
 msgstr ""
 
+msgid "CHOOSE"
+msgstr "בחירה"
+
 msgid "ENTER THE CODE NOW TO UNLOCK"
 msgstr "הזן את הקוד בכדי לשחרר את הנעילה"
 
-msgid "SERVICES"
-msgstr "שירותים"
-
-msgid "DMD"
-msgstr ""
-
-msgid "SERVER"
-msgstr ""
-
-msgid "DMDSERVER (for real dmd)"
-msgstr ""
-
-msgid "SIMULATOR (for web dmd)"
-msgstr ""
-
-msgid "dmd server"
-msgstr ""
-
-msgid "FORMAT"
-msgstr ""
-
-msgid "dmd matrix size"
-msgstr ""
-
-msgid "BRIGHTNESS"
-msgstr "בהירות"
-
-msgid "DMDSERVER stopped"
-msgstr ""
-
-msgid "DMDSERVER restarted"
-msgstr ""
-
-msgid "DMDSERVER started"
-msgstr ""
-
 msgid "MULTISCREENS"
-msgstr ""
-
-msgid "BACKGLASS / INFORMATION SCREEN"
-msgstr ""
-
-msgid "THEME"
-msgstr ""
-
-msgid "VIDEO OUTPUT"
-msgstr "פלט וידאו"
-
-msgid "VIDEO MODE"
-msgstr "מצד וידאו"
-
-msgid "Sets the display's resolution."
-msgstr ""
-
-msgid "ROTATION"
-msgstr ""
-
-msgid "0 DEGREES"
-msgstr "0 מעלות"
-
-msgid "90 DEGREES"
-msgstr "90 מעלות"
-
-msgid "180 DEGREES"
-msgstr "180 מעלות"
-
-msgid "270 DEGREES"
-msgstr "270 מעלות"
-
-msgid "SCREEN ROTATION"
-msgstr "סיבוב מסך"
-
-msgid "DMD SCREEN"
 msgstr ""
 
 msgid "FRONTEND DEVELOPER OPTIONS"
@@ -2027,16 +2059,43 @@ msgstr ""
 msgid "VSYNC"
 msgstr "VSYNC"
 
+msgid "RENDER ON DEMAND"
+msgstr ""
+
+msgid "Skip frames that are identical to the frame already on screen."
+msgstr ""
+
+msgid "BLUR MENU BACKGROUND"
+msgstr ""
+
+msgid "Apply a frosted-glass blur behind modal dialogs."
+msgstr ""
+
+msgid "SUBPIXEL TEXT"
+msgstr ""
+
+msgid "Use fractional glyph positions for smoother text motion (experimental)."
+msgstr ""
+
+msgid "VIDEO PREVIEWS"
+msgstr ""
+
+msgid "Play game videos in the gamelist and system views."
+msgstr ""
+
+msgid "ECO MODE"
+msgstr ""
+
+msgid "Stop video previews and cap the interface at 30 fps."
+msgstr ""
+
 msgid "ANTI-ALIASING (MSAA)"
 msgstr ""
 
+msgid "DISABLED"
+msgstr "מבוטל"
+
 msgid "FPS LIMIT"
-msgstr ""
-
-msgid "OVERSCAN"
-msgstr "OVERSCAN"
-
-msgid "USE OMX PLAYER (HARDWARE ACCELERATED)"
 msgstr ""
 
 msgid "TOOLS"
@@ -2052,23 +2111,11 @@ msgstr ""
 msgid "Allow public web access API using %s"
 msgstr "Allow public web access API using %s"
 
+msgid "WEB ACCESS PASSWORD"
+msgstr "סיסמת גישה לאינטרנט"
+
 msgid "LOG LEVEL"
 msgstr "רמת חיבור"
-
-msgid "CREATE A SUPPORT FILE"
-msgstr "יצירת קובץ תמיכה"
-
-msgid "CREATE A SUPPORT FILE? THIS INCLUDES ALL DATA IN YOUR SYSTEM FOLDER."
-msgstr ""
-
-msgid "SUPPORT FILE CREATED IN SAVES FOLDER"
-msgstr ""
-
-msgid "SUPPORT FILE CREATION FAILED"
-msgstr ""
-
-msgid "FORMAT A DISK"
-msgstr "מחיקת כונן"
 
 msgid "CLEAN GAMELISTS & REMOVE UNUSED MEDIA"
 msgstr ""
@@ -2166,9 +2213,6 @@ msgstr ""
 msgid "HIDE EMULATIONSTATION WHEN RUNNING A GAME"
 msgstr ""
 
-msgid "COMPLETE QUIT MENU"
-msgstr "השלמת תפריט יציאה"
-
 msgid "RETROARCH MENU DRIVER"
 msgstr "תפריט מנהל התקן RETROARCH"
 
@@ -2197,18 +2241,6 @@ msgstr ""
 
 msgid "GUN MOVE TOLERENCE"
 msgstr ""
-
-msgid "ENABLE PS3 CONTROLLER SUPPORT"
-msgstr ""
-
-msgid "Might have negative impact on security."
-msgstr ""
-
-msgid "ENABLE HID JOYSTICK DRIVERS"
-msgstr ""
-
-msgid "SHOW NETWORK INDICATOR"
-msgstr "הצג מחוון רשת"
 
 msgid "OPTIMIZATIONS"
 msgstr "התאמות לייעול מלא"
@@ -2257,62 +2289,64 @@ msgstr ""
 msgid "REBOOT REQUIRED TO APPLY THE NEW CONFIGURATION"
 msgstr "דרושה הפעלה מחדש בכדי להחיל את ההגדרות"
 
+msgid "EMULATIONSTATION"
+msgstr ""
+
+msgid "CHECK FOR UPDATES"
+msgstr "חיפוש עידכוני תוכנה חדשים"
+
+msgid "CHECK FOR UPDATES AT STARTUP"
+msgstr ""
+
+msgid ""
+"Shows a notification in the top right corner when a new version is available."
+msgstr ""
+
 msgid "DOWNLOADS"
 msgstr "הורדות"
 
 msgid "THEMES"
 msgstr "ערכות נושא"
 
-msgid "SOFTWARE UPDATES"
-msgstr "עידכוני תוכנה"
-
-msgid "CHECK FOR UPDATES"
-msgstr "חיפוש עידכוני תוכנה חדשים"
-
-msgid "UPDATE TYPE"
-msgstr "סוג עידכון"
-
-msgid "ARCHITECTURE UPDATE"
+msgid "CHECKING FOR UPDATES"
 msgstr ""
 
-msgid "APPLY UPDATE"
-msgstr "החל עידכון"
-
-msgid "START UPDATE"
-msgstr "התחל עידכון"
-
-msgid "UPDATER IS ALREADY RUNNING"
+msgid "CANNOT CHECK FOR UPDATES"
 msgstr ""
 
-msgid "START LOCAL MEDIA UPDATE"
+#, c-format
+msgid "EMULATIONSTATION IS UP TO DATE (VERSION %s)"
 msgstr ""
 
-msgid "REALLY UPDATE FROM LOCAL MEDIA?"
+#, c-format
+msgid "VERSION %s IS AVAILABLE (YOU HAVE %s)"
 msgstr ""
 
-msgid "SOFTWARE UPDATES VIA TORRENT"
+msgid ""
+"EMULATIONSTATION WAS NOT INSTALLED FROM ITS PACKAGE: UPDATE IT THE WAY YOU "
+"INSTALLED IT."
 msgstr ""
 
-msgid "SHARE UPDATES VIA TORRENT"
+msgid "THIS RELEASE HAS NO PACKAGE FOR THIS SYSTEM."
 msgstr ""
 
-msgid "Torrent update service started"
+msgid "PKEXEC (POLKIT) IS NEEDED TO INSTALL UPDATES."
 msgstr ""
 
-msgid "Torrent update service stopped"
+msgid "INSTALL IT NOW?"
 msgstr ""
 
-msgid "START UPDATE FROM TORRENT FILE"
+msgid "UPDATING EMULATIONSTATION"
 msgstr ""
 
-msgid "REALLY UPDATE FROM TORRENT FILE ?"
+msgid "THE UPDATE FAILED"
 msgstr ""
 
-msgid "DOWNLOAD STATUS"
+msgid "EMULATIONSTATION WAS UPDATED. RESTART IT NOW?"
 msgstr ""
 
-msgid "LANGUAGE"
-msgstr "שפה"
+msgid "SYSTEM"
+msgstr "מערכת"
 
 msgid "LANGUAGE (REGION)"
 msgstr "שפה(איזור)"
@@ -2327,6 +2361,9 @@ msgid ""
 "Select the physical keyboard layout. A reboot may be required for changes to "
 "take full effect."
 msgstr ""
+
+msgid "UNABLE TO CHANGE THE KEYBOARD LAYOUT"
+msgstr "לא ניתן לשנות את פריסת המקלדת"
 
 msgid "SELECT YOUR TIME ZONE"
 msgstr "בחר איזור זמן"
@@ -2376,11 +2413,8 @@ msgstr "הפוך KODI לזמין"
 msgid "LAUNCH KODI AT BOOT"
 msgstr "הפעל את קודי בהפעלה"
 
-msgid "HARDWARE"
-msgstr "חומרה"
-
-msgid "Sets the display's resolution for emulationstation."
-msgstr ""
+msgid "BRIGHTNESS"
+msgstr "בהירות"
 
 msgid "AUDIO OUTPUT"
 msgstr "פלט שמע"
@@ -2391,119 +2425,23 @@ msgstr "פרופיל שמע"
 msgid "Available options can change depending on current audio output."
 msgstr ""
 
-msgid "HDR"
+msgid "RETROACHIEVEMENTS SETTINGS"
 msgstr ""
 
-msgid "Allows HDR content such as Moonlight HDR streams to the display."
-msgstr ""
-
-msgid "VARIABLE REFRESH RATE"
-msgstr ""
-
-msgid ""
-"Lets the display follow the frame rate. Turn off if the screen flickers."
-msgstr ""
-
-msgid "BOOT SPLASH"
-msgstr "אנימציית פתיח"
-
-msgid "DEFAULT VIDEO/USER SET SPLASH"
-msgstr ""
-
-msgid "SILENT VIDEO/USER SET SPLASH"
-msgstr ""
-
-msgid "BATOCERA SPLASH IMAGE"
-msgstr ""
-
-msgid "SPLASH SETTING"
-msgstr ""
+msgid "NETPLAY SETTINGS"
+msgstr "הגדרות NETPLAY"
 
 msgid "CHECK BIOS FILES BEFORE RUNNING A GAME"
 msgstr ""
 
-msgid "MULTIMEDIA KEYS"
-msgstr "מפתחות מולטימדיה"
+msgid "ENABLE ROMM INTEGRATION"
+msgstr "הפעל שילוב RomM"
 
-msgid "ON"
-msgstr "פעיל"
-
-msgid "OFF"
-msgstr "לא פעיל"
-
-msgid "BUTTON LED COLOR"
-msgstr "צבע נורת לחצן"
-
-msgid "off"
-msgstr "לא פעיל"
-
-msgid "red"
-msgstr "אדום"
-
-msgid "green"
-msgstr "ירוק"
-
-msgid "blue"
-msgstr "כחול"
-
-msgid "white"
-msgstr "לבן"
-
-msgid "purple"
-msgstr "סגול"
-
-msgid "yellow"
-msgstr "צהוב"
-
-msgid "cyan"
-msgstr "ציאן - טורקיז"
-
-msgid "POWER LED COLOR"
-msgstr "צבע נורת הפעלה"
-
-msgid "heartbeat"
-msgstr "פעימת לב"
-
-msgid "on"
-msgstr "פעיל"
-
-msgid "OVERCLOCK"
-msgstr "המהרה OVERCLOCK"
-
-msgid "STORAGE"
-msgstr "איחסון"
-
-msgid "STORAGE DEVICE"
-msgstr "התקן איחסון"
-
-msgid "EJECT AN EXTRA DISK"
-msgstr ""
-
-msgid "EXTRA DRIVE FILESYSTEM TYPE"
+msgid "Connect to a RomM server and use its library as a game source."
 msgstr ""
 
 msgid "ADVANCED"
 msgstr "מתקדם"
-
-msgid "SECURITY"
-msgstr "אבטחה"
-
-msgid "ENFORCE SECURITY"
-msgstr "אכיפת אבטחה"
-
-msgid "Require a password for accessing the network share."
-msgstr ""
-
-msgid "ROOT PASSWORD"
-msgstr "סיסמת שורש ROOT PASSWORD"
-
-msgid "CPU SECURITY MITIGATIONS"
-msgstr ""
-
-msgid ""
-"Disabling mitigations may improve performance on some systems at the cost of "
-"reduced protection against certain CPU vulnerabilities."
-msgstr ""
 
 msgid "LATENCY REDUCTION"
 msgstr "הפחתת השהייה"
@@ -2516,6 +2454,12 @@ msgstr ""
 
 msgid "USE SECOND INSTANCE FOR RUN-AHEAD"
 msgstr ""
+
+msgid "ON"
+msgstr "פעיל"
+
+msgid "OFF"
+msgstr "לא פעיל"
 
 msgid "Can prevent audio skips on button presses."
 msgstr ""
@@ -2534,6 +2478,9 @@ msgstr ""
 msgid "VARIABLE REFRESH RATE (G-SYNC, FREESYNC)"
 msgstr ""
 
+msgid "VARIABLE REFRESH RATE"
+msgstr ""
+
 msgid ""
 "Don't deviate from core requested timing. G-Sync, FreeSync, HDMI 2.1 VRR."
 msgstr ""
@@ -2543,6 +2490,12 @@ msgstr ""
 
 msgid "Current setting"
 msgstr "הגדרות נוכחיות"
+
+msgid "UPDATE GAMELISTS"
+msgstr "עדכן רשימת משחקים"
+
+msgid "ACCOUNTS"
+msgstr "חשבונות"
 
 msgid "BIOS SETTINGS"
 msgstr "הגדרות BIOS"
@@ -2595,6 +2548,9 @@ msgstr ""
 msgid "Force the game to render in this aspect ratio."
 msgstr ""
 
+msgid "VIDEO MODE"
+msgstr "מצד וידאו"
+
 msgid ""
 "Sets the display's resolution. Does not affect the rendering resolution."
 msgstr ""
@@ -2612,48 +2568,6 @@ msgid "SHADER SET"
 msgstr ""
 
 msgid "VIDEO FILTER"
-msgstr ""
-
-msgid "DECORATIONS"
-msgstr "קישוטים"
-
-msgid "STRETCH BEZELS (4K & ULTRAWIDE)"
-msgstr "מתיחת BEZEL  (למסכים רחבים או 4K)"
-
-msgid "SHOW TATTOO OVER BEZEL"
-msgstr ""
-
-msgid "SYSTEM CONTROLLERS"
-msgstr ""
-
-msgid "CUSTOM IMAGE"
-msgstr ""
-
-msgid "Show an image overlaid on top of the bezel."
-msgstr ""
-
-msgid "TATTOO CORNER"
-msgstr ""
-
-msgid "NORTH WEST"
-msgstr ""
-
-msgid "NORTH EAST"
-msgstr ""
-
-msgid "SOUTH EAST"
-msgstr ""
-
-msgid "SOUTH WEST"
-msgstr ""
-
-msgid "CUSTOM .PNG IMAGE PATH"
-msgstr ""
-
-msgid "RESIZE TATTOO"
-msgstr ""
-
-msgid "Shrink/expand tattoo to fit within the bezel's border."
 msgstr ""
 
 msgid "AI GAME TRANSLATION"
@@ -2680,17 +2594,8 @@ msgstr "הגדרות מתקדמות לפי מערכת"
 msgid "SCRAPER IS RUNNING. DO YOU WANT TO STOP IT?"
 msgstr ""
 
-msgid "GAME HASHING IS RUNNING. DO YOU WANT TO STOP IT?"
-msgstr ""
-
 msgid "REALLY UPDATE GAMELISTS?"
 msgstr ""
-
-msgid "Emulator"
-msgstr "אמולטור (חַקַּאי)"
-
-msgid "Core"
-msgstr "ליבה"
 
 msgid "YOU MUST APPLY THE THEME BEFORE EDITING ITS CONFIGURATION"
 msgstr ""
@@ -2830,9 +2735,6 @@ msgstr ""
 msgid "Ignore 'The' and 'A' if at the start."
 msgstr ""
 
-msgid "VOLUME"
-msgstr "עוצמת שמע"
-
 msgid "SYSTEM VOLUME"
 msgstr "עוצמת שמע של מערכת"
 
@@ -2878,6 +2780,12 @@ msgstr "הוך צלילי ניווט לפעילים"
 msgid "ENABLE VIDEO PREVIEW AUDIO"
 msgstr ""
 
+msgid "ALREADY CONNECTED"
+msgstr ""
+
+msgid "CONNECTED"
+msgstr "מחובר"
+
 #, c-format
 msgid "UNABLE TO CONNECT TO '%s'"
 msgstr ""
@@ -2897,30 +2805,23 @@ msgstr "סיסמה (WI-FI KEY)"
 msgid "USE"
 msgstr ""
 
-msgid "FORGET"
-msgstr ""
-
-#, c-format
-msgid "ARE YOU SURE YOU WANT TO FORGET '%s' ?"
-msgstr ""
-
 msgid "IP ADDRESS"
 msgstr "כתובת IP"
 
+msgid "NOT CONNECTED"
+msgstr "לא מחובר"
+
 msgid "INTERNET STATUS"
 msgstr "מצב אינטרנט"
+
+msgid "SHOW NETWORK INDICATOR"
+msgstr "הצג מחוון רשת"
 
 msgid "HOSTNAME"
 msgstr "שם מארח"
 
 msgid "ENABLE WI-FI"
 msgstr "הפוך WI-FI לזמין"
-
-msgid "WI-FI COUNTRY"
-msgstr ""
-
-msgid "N/A"
-msgstr ""
 
 msgid "WI-FI ENABLED"
 msgstr "WI-FI זמין"
@@ -2949,11 +2850,17 @@ msgstr "הפעלת שומר מסך"
 msgid "VIEW USER MANUAL"
 msgstr ""
 
-msgid "DISABLE PLANE MODE"
-msgstr "ביטול מצב טיסה"
+msgid "RESTART EMULATIONSTATION"
+msgstr "הפעל מחדש את EmulationStation"
 
-msgid "ENABLE PLANE MODE"
-msgstr "הפעלת מצב טיסה"
+msgid "REALLY RESTART EMULATIONSTATION?"
+msgstr "להפעיל מחדש את EmulationStation?"
+
+msgid "QUIT EMULATIONSTATION"
+msgstr "יציאה מהאימולטור"
+
+msgid "REALLY QUIT?"
+msgstr "לצאת, בטוח?"
 
 msgid "RESTART SYSTEM"
 msgstr "הפעלה מחדש"
@@ -2982,22 +2889,7 @@ msgstr ""
 msgid "REALLY SHUTDOWN WITHOUT SAVING METADATA?"
 msgstr ""
 
-msgid "QUIT EMULATIONSTATION"
-msgstr "יציאה מהאימולטור"
-
-msgid "REALLY QUIT?"
-msgstr "לצאת, בטוח?"
-
 msgid "AUTO SAVE/LOAD ON GAME LAUNCH"
-msgstr ""
-
-msgid "SHOW CONTROLLER OVERLAYS"
-msgstr ""
-
-msgid "CUSTOM .PNG IMAGE"
-msgstr ""
-
-msgid "OVERLAY CORNER"
 msgstr ""
 
 msgid "COLORIZATION"
@@ -3024,42 +2916,6 @@ msgstr "רזולוציה פנימית"
 msgid "LAUNCH THIS GAME AT STARTUP"
 msgstr ""
 
-msgid "FORMAT DEVICE"
-msgstr "איתחול התקן "
-
-msgid "DEVICE TO FORMAT"
-msgstr "התקן לאיתחול"
-
-msgid "FILE SYSTEM"
-msgstr "מערכת קבצים"
-
-msgid "FORMAT NOW"
-msgstr "איתחול כעת"
-
-msgid "SELECTED OPTIONS ARE INVALID"
-msgstr "האפשרויות שנבחרו אינן תקפות"
-
-msgid "ARE YOU SURE YOU WANT TO FORMAT THIS DRIVE?"
-msgstr "האם אתה בטוח שאתה רוצה לאתחל את הכונן?"
-
-msgid "SAFELY EJECT A DISK"
-msgstr ""
-
-msgid "MERGED DRIVE"
-msgstr ""
-
-msgid "NO MERGED DRIVES FOUND"
-msgstr ""
-
-msgid "EJECT"
-msgstr ""
-
-msgid "NO DRIVE SELECTED"
-msgstr ""
-
-msgid "Ejecting..."
-msgstr ""
-
 msgid "EDIT METADATA"
 msgstr ""
 
@@ -3074,124 +2930,809 @@ msgid ""
 "DO YOU WANT TO USE A COPY OF THESE FILES RELATIVE TO THE GAMELIST ?"
 msgstr ""
 
-msgid "FILE BROWSER"
-msgstr "סייר קבצים"
+msgid "CONNECT TO NETPLAY"
+msgstr "התחברות לרשת NETPLAY"
 
-msgid "PARENT FOLDER"
-msgstr "תיקיית אם"
+msgid "Select a game lobby to join"
+msgstr "בחר לובי משחק בכדי להתחבר"
 
-msgid "SCREENSHOTS FOLDER"
-msgstr "תיקיית צילומי מסך"
+msgid "FAILED"
+msgstr "נכשל"
 
-msgid "DEVICE OPTIONS"
+msgid "UNKNOWN ROM VERSION"
+msgstr "גרסה לא ידועה ROM"
+
+msgid "DIFFERENT ROM"
+msgstr "ROM אחר"
+
+msgid "SAME ROM"
+msgstr "אותו ה ROM"
+
+msgid "UNAVAILABLE CORE"
+msgstr "ליבה לא זמינה"
+
+msgid "LAN GAMES"
 msgstr ""
 
-msgid "DISCONNECT"
+msgid "AVAILABLE GAMES"
+msgstr "משחקים זמנים"
+
+msgid "ONLINE GAMES"
 msgstr ""
 
-msgid "CONNECT"
+msgid "UNAVAILABLE GAMES"
+msgstr "משחקים לא זמינים"
+
+msgid "NO GAMES FOUND"
+msgstr "לא נמצאו משחקים"
+
+msgid "JOIN GAME"
+msgstr "הצטרפות למשחק"
+
+msgid "WATCH GAME"
+msgstr "צפייה במשחק"
+
+msgid "PARIS"
+msgstr ""
+
+msgid "OSAKA"
+msgstr ""
+
+msgid "SEOUL"
+msgstr ""
+
+msgid "ENABLE NETPLAY"
+msgstr "הפוך NETPLAY לזמין"
+
+msgid "NICKNAME"
+msgstr "כינוי"
+
+msgid "PORT"
+msgstr "יציאה"
+
+msgid "AUTOMATICALLY CREATE LOBBY"
+msgstr ""
+
+msgid "Automatically creates a Netplay lobby when starting a game."
+msgstr ""
+
+msgid "SHOW RELAY SERVER GAMES ONLY"
+msgstr ""
+
+msgid "Relay server games have a higher chance of successful entry."
+msgstr ""
+
+msgid "SHOW UNAVAILABLE GAMES"
+msgstr "הצג משחקים לא זמינים"
+
+msgid "Show rooms for games not present on this machine."
+msgstr "הצג חדרי משחק שלא זמינים במכונה זו"
+
+msgid "GAME INDEXES"
+msgstr "אינדקס משחקים"
+
+msgid "INDEX NEW GAMES AT STARTUP"
+msgstr ""
+
+msgid "USE RELAY SERVER"
+msgstr ""
+
+msgid "NEW YORK"
+msgstr ""
+
+msgid "MADRID"
+msgstr ""
+
+msgid "MONTREAL"
+msgstr ""
+
+msgid "SAO PAULO"
+msgstr ""
+
+msgid "CUSTOM"
+msgstr ""
+
+msgid "CUSTOM RELAY SERVER"
 msgstr ""
 
 #, c-format
-msgid "ARE YOU SURE YOU WANT TO CONNECT TO '%s' ?"
+msgid "%d of %d softcore points"
 msgstr ""
 
 #, c-format
-msgid "ARE YOU SURE YOU WANT TO DISCONNECT '%s' ?"
+msgid "%d of %d hardcore points"
 msgstr ""
 
-msgid "Extracting"
-msgstr "מחלץ"
+#, c-format
+msgid "%d%% (%d of %d)"
+msgstr "%d%% (%d מתוך %d)"
 
-msgid "Interlaced"
+msgid "Softcore points"
 msgstr ""
 
-msgid "FILENAME, ASCENDING"
+msgid "Points (hardcore)"
 msgstr ""
 
-msgid "FILENAME, DESCENDING"
+msgid "Rank"
+msgstr "דירוג"
+
+msgid "VIEW DETAILS"
+msgstr "צפייה בפרטים"
+
+msgid "USERNAME"
+msgstr "שם משתמש"
+
+msgid "PASSWORD"
+msgstr "סיסמה"
+
+msgid "WEB API KEY"
 msgstr ""
 
-msgid "RATING, ASCENDING"
+msgid "Disable loading states, rewind and cheats for more points."
 msgstr ""
 
-msgid "RATING, DESCENDING"
+msgid "LEADERBOARDS"
+msgstr "לוחות מובילים"
+
+msgid "Compete in high-score and best time leaderboards (requires hardcore)."
 msgstr ""
 
-msgid "TIMES PLAYED, ASCENDING"
+msgid "VERBOSE MODE"
+msgstr "מצב מילולי"
+
+msgid "Show achievement progression on game launch and other notifications."
 msgstr ""
 
-msgid "TIMES PLAYED, DESCENDING"
+msgid "RICH PRESENCE"
 msgstr ""
 
-msgid "LAST PLAYED, ASCENDING"
+msgid "ENCORE MODE"
 msgstr ""
 
-msgid "LAST PLAYED, DESCENDING"
+msgid "Unlocked achievements can be earned again."
 msgstr ""
 
-msgid "NUMBER PLAYERS, ASCENDING"
+msgid "AUTOMATIC SCREENSHOT"
+msgstr "צילום מסך אוטומטי"
+
+msgid "Automatically take a screenshot when an achievement is earned."
+msgstr "ביצוע צילום מסך אוטומטי בעת זכייה בהישג"
+
+msgid "CHALLENGE INDICATORS"
 msgstr ""
 
-msgid "NUMBER PLAYERS, DESCENDING"
+msgid ""
+"Shows icons in the bottom right corner when eligible achievements can be "
+"earned."
 msgstr ""
 
-msgid "RELEASE DATE, ASCENDING"
+msgid "UNOFFICIAL ACHIEVEMENTS"
 msgstr ""
 
-msgid "RELEASE DATE, DESCENDING"
+msgid "Enable unlocking of unofficial achievements."
 msgstr ""
 
-msgid "GENRE, ASCENDING"
+msgid "RETROACHIEVEMENTS UNLOCK SOUND"
 msgstr ""
 
-msgid "GENRE, DESCENDING"
+msgid "UNLOCK SOUND"
+msgstr "ביטול נעילת שמע"
+
+msgid "SHOW RETROACHIEVEMENTS ENTRY IN MAIN MENU"
 msgstr ""
 
-msgid "DEVELOPER, ASCENDING"
+msgid "View your RetroAchievements stats right from the main menu!"
 msgstr ""
 
-msgid "DEVELOPER, DESCENDING"
+msgid "UNABLE TO ACTIVATE RETROACHIEVEMENTS:"
 msgstr ""
 
-msgid "PUBLISHER, ASCENDING"
+msgid "BIOS FILES DOWNLOADED FROM ROMM"
+msgstr "קובצי BIOS שהורדו מ-RomM"
+
+msgid "MISSING BIOS FILES NOT ON ROMM"
+msgstr "קובצי BIOS חסרים שאינם ב-RomM"
+
+msgid "FAILED DOWNLOADS"
+msgstr "הורדות שנכשלו"
+
+msgid "CHECKING BIOS FILES..."
+msgstr "בודק קובצי BIOS..."
+
+msgid "BIOS FROM ROMM"
+msgstr "BIOS מ-RomM"
+
+msgid "NO ROMM FIRMWARE AVAILABLE. SYNCHRONIZE FIRST."
+msgstr "אין קושחת RomM זמינה. סנכרן תחילה."
+
+msgid "FIRMWARE FILES"
+msgstr "קובצי קושחה"
+
+msgid "DOWNLOAD THEM TO THE BIOS FOLDER?"
+msgstr "להוריד אותם לתיקיית BIOS?"
+
+msgid "DOWNLOADING FIRMWARE..."
+msgstr "מוריד קושחה..."
+
+msgid "FIRMWARE FROM ROMM"
+msgstr "קושחה מ-RomM"
+
+msgid "DOWNLOADING FROM ROMM"
+msgstr "מוריד מ-RomM"
+
+msgid "PAIR WITH ROMM"
+msgstr "חיבור ל-RomM"
+
+msgid "CONTACTING THE SERVER..."
+msgstr "מתחבר לשרת..."
+
+msgid "THE PAIRING REQUEST WAS DENIED"
+msgstr "בקשת החיבור נדחתה"
+
+msgid "THE PAIRING CODE EXPIRED"
+msgstr "פג תוקף קוד החיבור"
+
+msgid "SCAN THE CODE WITH YOUR PHONE, OR OPEN"
+msgstr "סרוק את הקוד בטלפון, או פתח"
+
+msgid "WAITING FOR APPROVAL..."
+msgstr "ממתין לאישור..."
+
+msgid "PAIRED WITH ROMM"
+msgstr "החיבור ל-RomM בוצע"
+
+msgid "PAIRING FAILED"
+msgstr "החיבור נכשל"
+
+msgid "UPDATING SAVES..."
+msgstr "מעדכן שמירות..."
+
+msgid "THE SAVES COULD NOT BE SYNCHRONIZED."
+msgstr "לא ניתן היה לסנכרן את השמירות."
+
+msgid "PLAY WITH THE LOCAL SAVE"
+msgstr "שחק עם השמירה המקומית"
+
+msgid "SAVE CONFLICT"
+msgstr "התנגשות שמירה"
+
+msgid "SAVE SLOTS"
+msgstr "חריצי שמירה"
+
+msgid "THIS GAME WAS SAVED ON ANOTHER DEVICE."
+msgstr "המשחק הזה נשמר בהתקן אחר."
+
+msgid "CLOUD"
+msgstr "ענן"
+
+msgid "THIS DEVICE"
+msgstr "ההתקן הזה"
+
+msgid "USE CLOUD SAVE"
+msgstr "השתמש בשמירה בענן"
+
+msgid "KEEP THIS DEVICE"
+msgstr "השאר את ההתקן הזה"
+
+msgid "SYNCHRONIZING SAVES..."
+msgstr "מסנכרן שמירות..."
+
+msgid "NOT PAIRED"
+msgstr "לא מחובר"
+
+msgid "PAIRED"
+msgstr "מחובר"
+
+msgid "PAIRED AS"
+msgstr "מחובר בתור"
+
+msgid "INTEGRATION"
+msgstr "שילוב"
+
+msgid "Show RomM in the main menu and use the server as a game source."
+msgstr "הצג את RomM בתפריט הראשי והשתמש בשרת כמקור למשחקים."
+
+msgid "SERVER"
 msgstr ""
 
-msgid "PUBLISHER, DESCENDING"
+msgid "SERVER ADDRESS"
+msgstr "כתובת השרת"
+
+msgid "ROMM SERVER CHANGED; THIS DEVICE IS NOW UNPAIRED"
+msgstr "שרת RomM שונה; ההתקן הזה אינו מחובר כעת"
+
+msgid "ALLOW SELF-SIGNED CERTIFICATE"
+msgstr "אפשר תעודה בחתימה עצמית"
+
+msgid "Only for HTTPS servers using a certificate you created yourself."
+msgstr "רק לשרתי HTTPS שמשתמשים בתעודה שיצרת בעצמך."
+
+msgid "ACCOUNT"
+msgstr "חשבון"
+
+msgid "STATUS"
+msgstr "מצב"
+
+msgid "TEST CONNECTION"
+msgstr "בדוק חיבור"
+
+msgid "PAIR THIS DEVICE"
+msgstr "חבר את ההתקן הזה"
+
+msgid "ENTER A PAIRING CODE"
+msgstr "הזן קוד חיבור"
+
+msgid "UNPAIR THIS DEVICE"
+msgstr "נתק את ההתקן הזה"
+
+msgid "LIBRARY"
+msgstr "ספרייה"
+
+msgid "SYNC STATUS"
+msgstr "מצב סנכרון"
+
+msgid "NOT SYNCHRONIZED"
+msgstr "לא מסונכרן"
+
+msgid "SYNCHRONIZE NOW"
+msgstr "סנכרן עכשיו"
+
+msgid "ROMM SYNCHRONIZATION STARTED"
+msgstr "סנכרון RomM החל"
+
+msgid "ROMM SYNCHRONIZATION ALREADY RUNNING"
+msgstr "סנכרון RomM כבר פועל"
+
+msgid "APPLY LIBRARY CHANGES"
+msgstr "החל שינויי ספרייה"
+
+msgid "BIOS"
+msgstr "BIOS"
+
+msgid "MEDIA"
+msgstr "מדיה"
+
+msgid "SYNC FAVORITES"
+msgstr "סנכרן מועדפים"
+
+msgid "Games in your RomM favorites are EmulationStation favorites."
+msgstr "משחקים שנמצאים במועדפים שלך ב-RomM הופכים למועדפים ב-EmulationStation."
+
+msgid "Send the play time of RomM games to RomM."
+msgstr "שלח את זמן המשחק של משחקי RomM אל RomM."
+
+msgid "Pair this device again to allow it."
+msgstr "חבר את ההתקן הזה שוב כדי לאפשר זאת."
+
+msgid "Refused by RomM: pair this device again."
+msgstr "RomM סירב: חבר את ההתקן הזה שוב."
+
+msgid "SYNC PLAY TIME"
+msgstr "סנכרן זמן משחק"
+
+msgid "Save files and save states follow you between devices."
+msgstr "קובצי שמירה ומצבי שמירה עוברים איתך בין התקנים."
+
+msgid "SYNC SAVES"
+msgstr "סנכרן שמירות"
+
+msgid "SAVE SYNC STATUS"
+msgstr "מצב סנכרון השמירות"
+
+msgid "SYNC SAVES NOW"
+msgstr "סנכרן שמירות עכשיו"
+
+msgid "ENABLE THE SAVE SYNC FIRST."
+msgstr "הפעל תחילה את סנכרון השמירות."
+
+msgid "SAVE SYNCHRONIZATION STARTED"
+msgstr "סנכרון השמירות החל"
+
+msgid "ENTER THE SERVER ADDRESS FIRST."
+msgstr "הזן תחילה את כתובת השרת."
+
+msgid "UNABLE TO REACH THE ROMM SERVER"
+msgstr "לא ניתן להגיע לשרת RomM"
+
+msgid "ROMM SERVER REACHABLE"
+msgstr "ניתן להגיע לשרת RomM"
+
+msgid "UNKNOWN"
+msgstr "לא ידוע"
+
+msgid "DEVICE PAIRING IS AVAILABLE"
+msgstr "חיבור התקן זמין"
+
+msgid "USE A PAIRING CODE CREATED IN THE ROMM WEB INTERFACE"
+msgstr "השתמש בקוד חיבור שנוצר בממשק האינטרנט של RomM"
+
+msgid "PAIRING..."
+msgstr "מתחבר..."
+
+msgid "ROMM PAIRING CODE"
+msgstr "קוד החיבור של RomM"
+
+msgid "UNPAIR THIS DEVICE FROM ROMM?"
+msgstr "לנתק את ההתקן הזה מ-RomM?"
+
+msgid "SYNC FROM LIBRARY"
+msgstr "סנכרן מהספרייה"
+
+msgid "DOWNLOAD ALONG WITH ROM"
+msgstr "הורדה יחד עם ROM"
+
+msgid "IMAGE SHOWN"
+msgstr "התמונה המוצגת"
+
+msgid "AUTOMATIC"
+msgstr "אוטומטי"
+
+msgid ""
+"Automatic: the cover, else the large cover, a screenshot, the title screen..."
+msgstr "אוטומטי: העטיפה, אחרת העטיפה הגדולה, צילום מסך, מסך הפתיחה..."
+
+msgid "USED"
+msgstr "בשימוש"
+
+msgid "MEDIA CACHE SIZE"
+msgstr "גודל מטמון המדיה"
+
+msgid "NO ROMM GAMES YET. SYNCHRONIZE FIRST."
+msgstr "אין עדיין משחקי RomM. סנכרן תחילה."
+
+msgid "ROMM SYSTEMS"
+msgstr "מערכות RomM"
+
+msgid "GAMES"
+msgstr "משחקים"
+
+msgid "NO ROMM COLLECTIONS YET. SYNCHRONIZE FIRST."
+msgstr "אין עדיין אוספי RomM. סנכרן תחילה."
+
+msgid "ROMM COLLECTIONS"
+msgstr "אוספי RomM"
+
+msgid "SMART COLLECTION"
+msgstr "אוסף חכם"
+
+msgid "FIRMWARE AVAILABLE"
+msgstr "קושחה זמינה"
+
+msgid "DOWNLOAD ALL ROMM FIRMWARE"
+msgstr "הורד את כל הקושחה של RomM"
+
+msgid "DOWNLOAD MISSING BIOS"
+msgstr "הורד קובצי BIOS חסרים"
+
+msgid "SAVESTATE MANAGER"
 msgstr ""
 
-msgid "SYSTEM, ASCENDING"
+msgid "START NEW GAME"
+msgstr "התחלת משחק חדש"
+
+msgid "START NEW AUTO SAVE"
+msgstr "התחל שמירה אוטומטית חדשה"
+
+msgid "COPY TO FREE SLOT"
+msgstr "העתק לחריץ פנוי"
+
+msgid "SCRAPING DATABASE"
 msgstr ""
 
-msgid "SYSTEM, DESCENDING"
+msgid "SOURCE"
+msgstr "מקור"
+
+msgid "SCRAPE FROM"
+msgstr "SCARPE מתוך יעד"
+
+msgid "FILTERS"
+msgstr "סינון"
+
+msgid "GAMES TO SCRAPE FOR"
 msgstr ""
 
-msgid "FILE CREATION DATE, ASCENDING"
+msgid "GAMES MISSING ANY MEDIA"
 msgstr ""
 
-msgid "FILE CREATION DATE, DESCENDING"
+msgid "GAMES MISSING ALL MEDIA"
 msgstr ""
 
-msgid "GAME TIME, ASCENDING"
+msgid "IGNORE RECENTLY SCRAPED GAMES"
 msgstr ""
 
-msgid "GAME TIME, DESCENDING"
+msgid "LAST DAY"
+msgstr "היום"
+
+msgid "LAST WEEK"
+msgstr "שבוע אחרון"
+
+msgid "LAST 15 DAYS"
+msgstr "15 הימים האחרונים"
+
+msgid "LAST MONTH"
+msgstr "החודש האחרון"
+
+msgid "LAST 3 MONTHS"
+msgstr "3 חודשים אחורה"
+
+msgid "LAST YEAR"
+msgstr "השנה"
+
+msgid "SCRAPE NOW"
+msgstr "הפעל SCRAPE"
+
+msgid "IMAGE SOURCE"
+msgstr "מקור תמונה"
+
+msgid "TITLE SCREENSHOT"
+msgstr "צילום מסך מנצח"
+
+msgid "MIX V1"
+msgstr "עירבול 1"
+
+msgid "MIX V2"
+msgstr "עירבול 2"
+
+msgid "BOX 2D"
+msgstr "קופסה דו מימדית"
+
+msgid "BOX 3D"
+msgstr "קופסה תלת מימדית"
+
+msgid "FAN ART"
+msgstr "אומנות מעריצים"
+
+msgid "BOX SOURCE"
+msgstr "מקור קופסה"
+
+msgid "LOGO SOURCE"
+msgstr "מקור סמל"
+
+msgid "HD WHEEL"
 msgstr ""
 
-msgid "SYSTEM, RELEASE YEAR, ASCENDING"
+msgid "WHEEL"
+msgstr "גלגל"
+
+msgid "MARQUEE"
+msgstr "דגל"
+
+msgid "PREFERED REGION"
+msgstr "איזור מועדף"
+
+msgid "OVERWRITE NAMES"
 msgstr ""
 
-msgid "SYSTEM, RELEASE YEAR, DESCENDING"
+msgid "OVERWRITE DESCRIPTIONS"
 msgstr ""
 
-msgid "RELEASE YEAR, SYSTEM, ASCENDING"
+msgid "OVERWRITE MEDIAS"
 msgstr ""
 
-msgid "RELEASE YEAR, SYSTEM, DESCENDING"
+msgid "SCRAPE FOR"
 msgstr ""
 
-msgid "A,AN,THE"
+msgid "SHORT NAME"
+msgstr "שם מקוצר"
+
+msgid "COMMUNITY RATING"
+msgstr "דירוג קהילה"
+
+msgid "VIDEO"
 msgstr ""
+
+msgid "BEZEL (16:9)"
+msgstr ""
+
+msgid "BOX BACKSIDE"
+msgstr ""
+
+msgid "MAP"
+msgstr ""
+
+msgid "MANUAL"
+msgstr "ידני"
+
+msgid "PADTOKEY SETTINGS"
+msgstr ""
+
+msgid "MANUAL SCRAPE"
+msgstr ""
+
+msgid "INCLUDED SCRAPERS"
+msgstr ""
+
+msgid "SCREENSCRAPER"
+msgstr ""
+
+msgid "DEVELOPER ID"
+msgstr ""
+
+msgid "DEVELOPER PASSWORD"
+msgstr ""
+
+msgid "HFSDB"
+msgstr ""
+
+msgid "THEGAMESDB"
+msgstr ""
+
+msgid "API KEY"
+msgstr ""
+
+msgid "IGDB"
+msgstr ""
+
+msgid "CLIENT ID"
+msgstr ""
+
+msgid "CLIENT SECRET"
+msgstr ""
+
+msgid ""
+"WARNING: SOME OF YOUR SELECTED SYSTEMS DO NOT HAVE A PLATFORM SET. RESULTS "
+"MAY BE FOR DIFFERENT SYSTEMS!\n"
+"CONTINUE ANYWAY?"
+msgstr ""
+
+msgid "SCRAPING IS RUNNING. DO YOU WANT TO STOP IT?"
+msgstr ""
+
+msgid "USER DISK USAGE"
+msgstr "שימוש משתמש ב'דיסק'"
+
+msgid "SYSTEM DISK USAGE"
+msgstr "שימוש מערכת ב'דיסק'"
+
+msgid "DISK USAGE"
+msgstr ""
+
+msgid "VIDEO DRIVER"
+msgstr "מנהל התקן וידאו"
+
+msgid "THEMES DOWNLOADER"
+msgstr "מוריד ערכות הנושא"
+
+msgid "SELECT THEMES TO INSTALL/REMOVE"
+msgstr ""
+
+msgid "Installed"
+msgstr "מותקן"
+
+msgid "Available"
+msgstr "זמין"
+
+msgid "CURRENT THEME"
+msgstr "ערכת נושא נוכחית"
+
+msgid "INPUT MANUALLY"
+msgstr "הזן ידנית"
+
+msgid "NO WI-FI NETWORKS FOUND"
+msgstr "לא נמצאו רשתות אלחוטיות"
+
+msgid "SEARCHING WI-FI NETWORKS"
+msgstr "סורק רשתות אלחוטיות"
+
+msgid "Loading system config..."
+msgstr "טוען הגדרות מערכת"
+
+msgid "Loading theme"
+msgstr "טוען ערכת נושא"
+
+msgid "SAVING METADATA. PLEASE WAIT..."
+msgstr ""
+
+msgid "A FOLDER WITH THIS NAME ALREADY EXISTS"
+msgstr "תיקייה בשם זה כבר קיימת"
+
+msgid "A FILE WITH THIS NAME ALREADY EXISTS"
+msgstr "קובץ בשם זה כבר קיים"
+
+msgid "DOWNLOAD CANCELLED"
+msgstr "ההורדה בוטלה"
+
+msgid "AUTHORIZATION REJECTED, PAIR THIS DEVICE AGAIN"
+msgstr "ההרשאה נדחתה, חבר את ההתקן הזה שוב"
+
+msgid "DOWNLOAD FAILED"
+msgstr "ההורדה נכשלה"
+
+msgid "INSTALLATION FAILED"
+msgstr "ההתקנה נכשלה"
+
+msgid "THIS GAME IS NOT AVAILABLE ON ROMM"
+msgstr "המשחק הזה אינו זמין ב-RomM"
+
+msgid "THIS DEVICE IS NOT PAIRED WITH ROMM"
+msgstr "ההתקן הזה אינו מחובר ל-RomM"
+
+msgid "UNABLE TO CREATE FOLDER"
+msgstr "לא ניתן ליצור תיקייה"
+
+msgid "THIS GAME IS NOT IN ROMM"
+msgstr "המשחק הזה אינו ב-RomM"
+
+msgid "ROMM IS NOT CONFIGURED"
+msgstr "RomM אינו מוגדר"
+
+msgid "UNABLE TO READ THE SAVE"
+msgstr "לא ניתן לקרוא את השמירה"
+
+msgid "UNABLE TO BACK UP THE SAVE"
+msgstr "לא ניתן לגבות את השמירה"
+
+msgid "UNKNOWN SAVE SLOT"
+msgstr "חריץ שמירה לא ידוע"
+
+msgid "UNABLE TO WRITE THE SAVE STATE"
+msgstr "לא ניתן לכתוב את מצב השמירה"
+
+msgid "NO SAVE LOCATION FOR THIS GAME"
+msgstr "אין מיקום שמירה למשחק הזה"
+
+msgid "UNABLE TO WRITE THE SAVE"
+msgstr "לא ניתן לכתוב את השמירה"
+
+msgid "INVALID SERVER RESPONSE"
+msgstr "תגובת שרת לא תקינה"
+
+msgid "NO LOCAL SAVE TO UPLOAD"
+msgstr "אין שמירה מקומית להעלאה"
+
+msgid "SAVES UP TO DATE"
+msgstr "השמירות מעודכנות"
+
+msgid "SAVES SYNCED"
+msgstr "השמירות סונכרנו"
+
+msgid "CONFLICTS"
+msgstr "התנגשויות"
+
+msgid "SAVE CONFLICTS"
+msgstr "התנגשויות שמירה"
+
+msgid "SAVE SYNC FAILED"
+msgstr "סנכרון השמירות נכשל"
+
+msgid "NO ROMM SAVES TO SYNC"
+msgstr "אין שמירות RomM לסנכרון"
+
+msgid "NOT CONFIGURED"
+msgstr "לא מוגדר"
+
+msgid "SYNCHRONIZING..."
+msgstr "מסנכרן..."
+
+msgid "SYNCHRONIZATION CANCELLED"
+msgstr "הסנכרון בוטל"
+
+msgid "SERVER UNREACHABLE"
+msgstr "לא ניתן להגיע לשרת"
+
+msgid "NO EMULATIONSTATION SYSTEM CONFIGURED"
+msgstr "לא הוגדרה מערכת EmulationStation"
+
+msgid "NO MATCHING EMULATIONSTATION SYSTEM"
+msgstr "אין מערכת EmulationStation תואמת"
+
+msgid "SYNC FAILED"
+msgstr "הסנכרון נכשל"
+
+msgid "UNABLE TO WRITE THE LIBRARY SNAPSHOT"
+msgstr "לא ניתן לכתוב את תמונת המצב של הספרייה"
+
+msgid "ROMM LIBRARY UPDATED"
+msgstr "ספריית RomM עודכנה"
+
+msgid "ROMM COLLECTIONS UPDATED"
+msgstr "אוספי RomM עודכנו"
+
+msgid "DOWNLOADING MEDIA"
+msgstr "מוריד מדיה"
+
+msgid "ROMM MEDIA DOWNLOADED"
+msgstr "המדיה של RomM הורדה"
 
 msgid "INVALID CREDENTIALS"
 msgstr ""
@@ -3205,455 +3746,132 @@ msgstr ""
 msgid "SCRAPING FINISHED"
 msgstr ""
 
-msgid "UPDATE GAMELISTS TO APPLY CHANGES."
+msgid "The update was not authorized"
 msgstr ""
 
-msgid "DOWNLOADING"
-msgstr "מוריד"
+msgid "SYSTEM INFO"
+msgstr "מידע מערכת"
 
-msgid "THEME INSTALLED SUCCESSFULLY"
-msgstr "ערכת נושא הותקנה בהצלחה"
-
-msgid "BEZELS INSTALLED SUCCESSFULLY"
-msgstr "מסגרת התוקנה בהצלחה"
-
-msgid "PACKAGE INSTALLED SUCCESSFULLY"
-msgstr "חבילה הותקנה בהצלחה"
-
-msgid "PACKAGE REMOVED SUCCESSFULLY"
-msgstr "חבילה הוסרה בהצלחה"
-
-msgid "Name"
-msgstr "שם"
-
-msgid "this game's name"
-msgstr ":שם המשחק"
-
-msgid "Description"
-msgstr "תיאור"
-
-msgid "this game's description"
-msgstr ":תיאור"
-
-msgid "enter game genre"
-msgstr "הזן ז'אנר משחקים"
-
-msgid "Tags"
+msgid "ERROR: EVERY SYSTEM IS HIDDEN, RE-DISPLAYING ALL OF THEM NOW"
 msgstr ""
 
-msgid "tags"
+msgid "QUICK SEARCH"
+msgstr "חיפוש מהיר"
+
+msgid "GO TO LETTER"
 msgstr ""
 
-msgid "Sort name"
+msgid "GO TO MANUFACTURER"
 msgstr ""
 
-msgid "enter game sort name"
+msgid "GO TO HARDWARE"
 msgstr ""
 
-msgid "emulator"
-msgstr "אמולטור (חַקַּאי)"
-
-msgid "core"
-msgstr "ליבה"
-
-msgid "Image"
-msgstr "תמונה"
-
-msgid "enter path to image"
-msgstr "הזן נתיב קובץ לתמונה"
-
-msgid "Video"
-msgstr "סרטון"
-
-msgid "enter path to video"
-msgstr "הזן נתיב קובץ לסרטון"
-
-msgid "Logo"
-msgstr "סמל"
-
-msgid "enter path to logo"
-msgstr "הזן נתיב קובץ לסמל"
-
-msgid "Box"
-msgstr "אריזה"
-
-msgid "enter path to box"
-msgstr "הזן נתיב קובץ לאריזה"
-
-msgid "Fan art"
-msgstr "אומנות מעריצים"
-
-msgid "enter path to fan art"
-msgstr "הזן נתיב קובץ לאומנות מעריצים"
-
-msgid "Title shot"
-msgstr "התמודדות שיא"
-
-msgid "enter path to title shot"
-msgstr "הזם נתיב קובץ להתמודדות שיא"
-
-msgid "Manual"
-msgstr "מדריך"
-
-msgid "enter path to manual"
-msgstr "הזן נתיב קובץ למדריך"
-
-msgid "Magazine"
-msgstr "כתב עת"
-
-msgid "enter path to magazine"
-msgstr "הזן נתיב קובץ לכתב עת"
-
-msgid "Map"
-msgstr "מפה"
-
-msgid "enter path to map"
-msgstr "הזן נתיב קובץ למפה"
-
-msgid "Bezel (16:9)"
+msgid "GO TO DECADE"
 msgstr ""
 
-msgid "enter path to bezel (16:9)"
-msgstr ""
-
-msgid "Cartridge"
-msgstr "מחסנית"
-
-msgid "enter path to cartridge"
-msgstr "הזן נתיב קובץ למחסנית"
-
-msgid "Alt BoxArt"
-msgstr "אמנות אריזה חלופית"
-
-msgid "enter path to alt boxart"
-msgstr "הזן נתיב קובץ לאמנות אריזה חלופית"
-
-msgid "Box backside"
-msgstr "אריזה אחורית"
-
-msgid "enter path to box background"
-msgstr "הזן נתיב קובץ לאריזה אחורית"
-
-msgid "Wheel"
-msgstr "גלגל"
-
-msgid "enter path to wheel"
-msgstr "הזן נתיב קובץ לגלגל"
-
-msgid "Mix"
-msgstr "ערבל"
-
-msgid "enter path to mix"
-msgstr "הזן נתיב קובץ למערבל"
-
-msgid "enter rating"
-msgstr "הזן דירוג"
-
-msgid "Release date"
-msgstr "תאריך הוצאה"
-
-msgid "enter release date"
-msgstr "הזן תאריך הוצאה"
-
-msgid "this game's developer"
-msgstr ""
-
-msgid "this game's publisher"
-msgstr ":מפרסם המשחק"
-
-msgid "Game family"
-msgstr "משפחת משחקים"
-
-msgid "this game's game family"
-msgstr ""
-
-msgid "Genres"
-msgstr "ז'אנרים"
-
-msgid "enter game genres"
-msgstr "הזן זא'נרי שמחקים"
-
-msgid "Arcade system"
-msgstr "משחק 'ארקייד'"
-
-msgid "this game's arcade system"
-msgstr ""
-
-msgid "this game's number of players"
-msgstr "מספר השחקנים למשחק"
-
-msgid "enter favorite"
-msgstr "הזן מועדף"
-
-msgid "Hidden"
-msgstr "מוסתר"
-
-msgid "enter hidden"
-msgstr "הזן מוסתר"
-
-msgid "Kidgame"
-msgstr "משחק ילדים"
-
-msgid "enter kidgame"
-msgstr "הזן משחק ילדים"
-
-msgid "Play count"
-msgstr "מונה משחק"
-
-msgid "enter number of times played"
-msgstr "הזן מספר משחקים ששוחקו"
-
-msgid "enter last played date"
-msgstr "הזן תאריך משחק אחרון"
-
-msgid "Crc32"
-msgstr "Crc32"
-
-msgid "Crc32 checksum"
-msgstr "Crc32 checksum"
-
-msgid "Md5"
-msgstr "Md5"
-
-msgid "Md5 checksum"
-msgstr "Md5 checksum"
-
-msgid "how long the game has been played in total (seconds)"
-msgstr "זמן משחק כולל"
-
-msgid "Languages"
-msgstr "שפות"
-
-msgid "this game's languages"
-msgstr "שפת המשחק"
-
-msgid "Region"
-msgstr "איזור"
-
-msgid "this game's region"
-msgstr ""
-
-msgid "Cheevos Hash"
-msgstr "Cheevos Hash"
-
-msgid "Cheevos checksum"
-msgstr "Cheevos checksum"
-
-msgid "Cheevos Game ID"
-msgstr "זהות משחק Cheevos"
-
-msgid "Screenscraper Game ID"
-msgstr "Screenscraper זהות משחק"
-
-msgid "MultiDisk"
-msgstr ""
-
-msgid "Loading system config..."
-msgstr "טוען הגדרות מערכת"
-
-msgid "SAVING METADATA. PLEASE WAIT..."
-msgstr ""
-
-msgid "DO YOU WANT TO SWITCH THE SCREEN ?"
-msgstr ""
-
-msgid "all games"
-msgstr "כל המשחקים"
-
-msgid "last played"
-msgstr "משחק אחרון"
-
-msgid "favorites"
-msgstr "מועדפים"
-
-msgid "2 players"
-msgstr "2 שחקנים"
-
-msgid "4 players"
-msgstr "4 שחקנים"
-
-msgid "never played"
-msgstr "לא שוחק"
-
-msgid "RetroAchievements"
-msgstr "הישגי RETRO"
-
-msgid "arcade"
-msgstr "'ארקייד'"
-
-msgid "vertical arcade"
-msgstr "'ארקייד' אנכי"
-
-msgid "lightgun games"
-msgstr "משחקי אקדח"
-
-msgid "wheel games"
-msgstr ""
-
-msgid "trackball games"
-msgstr ""
-
-msgid "spinner games"
-msgstr ""
-
-msgid "collections"
-msgstr "אוספים"
+msgid "CONFIGURATION"
+msgstr "תצורה"
 
 #, c-format
-msgid "Added '%s' to '%s'"
-msgstr "נוספו '%s' ל '%s'"
-
-#, c-format
-msgid "Removed '%s' from '%s'"
-msgstr "הוסרו '%s' מ- '%s'"
-
-msgid "This collection is empty."
-msgstr "האוסף ריק."
-
-#. TRANSLATION: number of developpers / various developpers
-msgid "None"
-msgstr "(אין)"
-
-msgid "Various"
-msgstr "מגוון"
-
-#, c-format
-msgid "This collection contains %i game: %s"
-msgid_plural "This collection contains %i games, including: %s"
+msgid "%i COLLECTION"
+msgid_plural "%i COLLECTIONS"
 msgstr[0] ""
 msgstr[1] ""
 msgstr[2] ""
 msgstr[3] ""
 
-msgid "INVALID CONTENT"
-msgstr "תוכן שגוי"
+#, c-format
+msgid "%i ITEM"
+msgid_plural "%i ITEMS"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+
+#, c-format
+msgid "%i GAME"
+msgid_plural "%i GAMES"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+
+msgid "RANDOM"
+msgstr "אקראי"
+
+msgid "NAVIGATION BAR"
+msgstr ""
+
+msgid "Full"
+msgstr ""
+
+msgid "Kiosk"
+msgstr ""
+
+msgid "Kid"
+msgstr ""
+
+msgid "Basic"
+msgstr "בסיסי"
 
 msgid ""
-"A valid account is required. Please register an account on https://"
-"retroachievements.org"
+"WARNING: THE EMULATOR/CORE CURRENTLY SET DOES NOT SUPPORT THIS GAME'S FILE "
+"FORMAT.\n"
+"DO YOU WANT TO LAUNCH IT ANYWAY?"
 msgstr ""
 
-msgid "SLOW"
+msgid ""
+"WARNING: THE SYSTEM HAS MISSING BIOS FILE(S) AND THE GAME MAY NOT WORK "
+"CORRECTLY.\n"
+"DO YOU WANT TO LAUNCH IT ANYWAY?"
 msgstr ""
 
-msgid "NOT WORKING"
+msgid "Preloading UI"
 msgstr ""
 
-msgid "BUGGY"
+msgid "Loading gamelists"
+msgstr "טוען רשימת משחקים"
+
+msgid "Times played"
 msgstr ""
 
-msgid "LIKED"
+#, c-format
+msgid "This folder contains %i game, including: %s"
+msgid_plural "This folder contains %i games, including: %s"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+
+msgid "Games similar to"
 msgstr ""
 
-msgid "DISLIKED"
+msgid "SAVESTATES (HOLD)"
 msgstr ""
 
-msgid "UPDATE AVAILABLE"
-msgstr "עדכון זמין"
-
-msgid "THE EMULATOR EXITED UNEXPECTEDLY"
+msgid "GAME OPTIONS (HOLD)"
 msgstr ""
 
-msgid "BAD COMMAND LINE ARGUMENTS"
+msgid "GAME OPTIONS"
 msgstr ""
 
-msgid "INVALID CONFIGURATION"
+msgid "FAVORITE"
+msgstr "מועדף"
+
+#, c-format
+msgid "Back to %s"
 msgstr ""
 
-msgid "UNKNOWN EMULATOR"
+msgid "No Entries Found"
 msgstr ""
 
-msgid "EMULATOR IS MISSING"
+#, c-format
+msgid "%s connected"
 msgstr ""
 
-msgid "CORE IS MISSING"
-msgstr ""
-
-msgid "UKNOWN ERROR"
-msgstr ""
-
-msgid "Checking for latest upgrade script..."
-msgstr ""
-
-msgid "Collections"
-msgstr ""
-
-msgid "Searching for devices..."
-msgstr "מחפש התקנים"
-
-msgid "FORMATTING DEVICE"
-msgstr ""
-
-msgid "Formatting"
-msgstr "בתהליך פרמוט"
-
-msgid "A REBOOT IS REQUIRED TO COMPLETE THE OPERATION"
-msgstr "הפעלה מחדש דרושה בכדי לסיים את הפעולה"
-
-msgid "A DRIVE IS ALREADY BEING FORMATTED."
-msgstr "הכונן כבר פורמט"
-
-msgid "GENRE"
-msgstr "ז'אנר"
-
-msgid "TAG"
-msgstr ""
-
-msgid "FAMILY"
-msgstr ""
-
-msgid "PLAYERS"
-msgstr "שחקנים"
-
-msgid "PUBLISHER/DEVELOPER"
-msgstr ""
-
-msgid "RATING"
-msgstr "דירוג"
-
-msgid "YEAR"
-msgstr "שנה"
-
-msgid "REGION"
-msgstr "איזור"
-
-msgid "KIDGAME"
-msgstr "לילדים"
-
-msgid "ALREADY PLAYED"
-msgstr "שוחק בעבר"
-
-msgid "HAS ACHIEVEMENTS"
-msgstr ""
-
-msgid "VERTICAL"
-msgstr ""
-
-msgid "LIGHTGUN"
-msgstr ""
-
-msgid "STEERING WHEEL"
-msgstr ""
-
-msgid "TRACKBALL"
-msgstr ""
-
-msgid "SPINNER"
-msgstr ""
-
-msgid "HAVING MEDIAS"
-msgstr ""
-
-msgid "MISSING MEDIAS"
-msgstr ""
-
-msgid "SEARCHING RETROACHIEVEMENTS"
-msgstr ""
-
-msgid "SEARCHING NETPLAY GAMES"
-msgstr ""
-
-msgid "INDEXING COMPLETED"
+#, c-format
+msgid "%s disconnected"
 msgstr ""
 
 msgid "SCREEN READER ENABLED"
@@ -3662,14 +3880,91 @@ msgstr ""
 msgid "SCREEN READER DISABLED"
 msgstr ""
 
-msgid "ENABLED"
-msgstr "מופעל"
+msgid "SCREENSHOT SAVED"
+msgstr ""
 
-msgid "up/down"
+msgid "SCREENSHOT FAILED"
+msgstr ""
+
+msgid ""
+"CALIBRATING GUN\n"
+"Fire on targets to calibrate"
+msgstr ""
+
+msgid "Reloaded the games list..."
+msgstr ""
+
+msgid "GAME DRIVE DETECTED"
+msgstr ""
+
+msgid "DEVICE"
+msgstr ""
+
+msgid "MODEL"
+msgstr ""
+
+msgid "SIZE"
+msgstr ""
+
+msgid "MOUNT"
+msgstr ""
+
+msgid "Merge games from this drive partition now?"
+msgstr ""
+
+msgid "(This will also apply on future boots)"
+msgstr ""
+
+msgid "Merge requested... Please wait."
+msgstr ""
+
+msgid "MERGE FAILED"
+msgstr ""
+
+msgid "Please check the logs."
+msgstr ""
+
+msgid "NO, IGNORE THIS TIME"
+msgstr ""
+
+msgid "NO, IGNORE FOREVER"
+msgstr ""
+
+msgid "Adding drive to ignore list..."
+msgstr ""
+
+msgid "YES, MERGE DRIVE"
+msgstr ""
+
+msgid "N/A"
+msgstr ""
+
+msgid "NEW DRIVE DETECTED"
+msgstr ""
+
+msgid "Format and prepare this drive for game storage?"
+msgstr ""
+
+msgid "(ALL EXISTING DATA WILL BE ERASED)"
+msgstr ""
+
+msgid "Starting format process..."
+msgstr ""
+
+msgid "FORMAT FAILED"
+msgstr ""
+
+msgid "YES, FORMAT & MERGE"
+msgstr ""
+
+msgid "NO, IGNORE"
 msgstr ""
 
 msgid "WORKING..."
 msgstr ""
+
+msgid "ENABLED"
+msgstr "מופעל"
 
 msgid "accept"
 msgstr ""
@@ -3702,29 +3997,6 @@ msgstr ""
 
 msgid "EDIT"
 msgstr "עריכה"
-
-#, c-format
-msgid "%s connected"
-msgstr ""
-
-#, c-format
-msgid "%s disconnected"
-msgstr ""
-
-msgid "SHIFTS FOR UPPER, LOWER, AND SPECIAL"
-msgstr ""
-
-msgid "ALT GR"
-msgstr ""
-
-msgid "SHIFT"
-msgstr ""
-
-msgid "SPACE"
-msgstr ""
-
-msgid "DISCARD CHANGES"
-msgstr ""
 
 msgid "WELCOME"
 msgstr "ברוכים הבאים"
@@ -3893,75 +4165,19 @@ msgstr ""
 msgid "ALREADY TAKEN"
 msgstr ""
 
-msgid ""
-"CALIBRATING GUN\n"
-"Fire on targets to calibrate"
+msgid "DISCARD CHANGES"
 msgstr ""
 
-msgid "Reloaded the games list..."
+msgid "SHIFTS FOR UPPER, LOWER, AND SPECIAL"
 msgstr ""
 
-msgid "GAME DRIVE DETECTED"
+msgid "ALT GR"
 msgstr ""
 
-msgid "DEVICE"
+msgid "SHIFT"
 msgstr ""
 
-msgid "MODEL"
-msgstr ""
-
-msgid "SIZE"
-msgstr ""
-
-msgid "MOUNT"
-msgstr ""
-
-msgid "Merge games from this drive partition now?"
-msgstr ""
-
-msgid "(This will also apply on future boots)"
-msgstr ""
-
-msgid "Merge requested... Please wait."
-msgstr ""
-
-msgid "MERGE FAILED"
-msgstr ""
-
-msgid "Please check the logs."
-msgstr ""
-
-msgid "NO, IGNORE THIS TIME"
-msgstr ""
-
-msgid "NO, IGNORE FOREVER"
-msgstr ""
-
-msgid "Adding drive to ignore list..."
-msgstr ""
-
-msgid "YES, MERGE DRIVE"
-msgstr ""
-
-msgid "NEW DRIVE DETECTED"
-msgstr ""
-
-msgid "Format and prepare this drive for game storage?"
-msgstr ""
-
-msgid "(ALL EXISTING DATA WILL BE ERASED)"
-msgstr ""
-
-msgid "Starting format process..."
-msgstr ""
-
-msgid "FORMAT FAILED"
-msgstr ""
-
-msgid "YES, FORMAT & MERGE"
-msgstr ""
-
-msgid "NO, IGNORE"
+msgid "SPACE"
 msgstr ""
 
 #, c-format
@@ -4020,6 +4236,217 @@ msgstr[1] ""
 msgstr[2] ""
 msgstr[3] ""
 
+#~ msgid "REALLY UPDATE?"
+#~ msgstr "באמת לעדכן ?"
+
+#~ msgid "NETWORK CONNECTION NEEDED"
+#~ msgstr "נדרש חיבור לרשת"
+
+#~ msgid "NO UPDATE AVAILABLE"
+#~ msgstr "אין עדכון זמין"
+
+#, c-format
+#~ msgid "UPDATING %s"
+#~ msgstr "מעדכן %s"
+
+#~ msgid "UPDATE IS READY"
+#~ msgstr "עדכון מוכן להתקנה"
+
+#~ msgid "REBOOT TO APPLY"
+#~ msgstr "הפעל מחדש בכדי להחיל הגדרות"
+
+#~ msgid "CONTENT DOWNLOADER"
+#~ msgstr "מוריד התכנים"
+
+#~ msgid "SELECT CONTENT TO INSTALL/REMOVE"
+#~ msgstr "בחר תוכן להתקנה/הסרה"
+
+#~ msgid "UPDATE INSTALLED CONTENT"
+#~ msgstr "עידכון תוכן מותקן"
+
+#~ msgid "MISC"
+#~ msgstr "שונות"
+
+#~ msgid "INSTALL ON A NEW DISK"
+#~ msgstr "התקנה על כונן חדש"
+
+#~ msgid "TARGET DEVICE"
+#~ msgstr "התקן יעד"
+
+#~ msgid "TARGET ARCHITECTURE"
+#~ msgstr "ארכיטקטורת יעד"
+
+#~ msgid "NETWORK REQUIRED"
+#~ msgstr "נדרש חיבור לרשת"
+
+#~ msgid "INVALID PARAMETERS"
+#~ msgstr "ערכים לא חוקיים"
+
+#~ msgid "BACKUP USER DATA"
+#~ msgstr "גיבוי מידע משתמש"
+
+#~ msgid "NO DEVICE FOUND"
+#~ msgstr "לא נמצאו התקנים"
+
+#~ msgid "Default (50)"
+#~ msgstr "ברירת מחדל(50)"
+
+#~ msgid "CAMERA BRIGHTNESS"
+#~ msgstr "בהירות מצלמה"
+
+#~ msgid "Default (100)"
+#~ msgstr "ברירת מחדל(100)"
+
+#~ msgid "Default (-7)"
+#~ msgstr "ברירת מחדל(-7)"
+
+#~ msgid "Other (-8)"
+#~ msgstr "אחר(-8)"
+
+#~ msgid "Other (-9)"
+#~ msgstr "אחר(-9)"
+
+#~ msgid "USE OMX PLAYER FOR SCREENSAVER"
+#~ msgstr "שימוש בנגן OMX לשומר מסך"
+
+#~ msgid "SERVICES"
+#~ msgstr "שירותים"
+
+#~ msgid "VIDEO OUTPUT"
+#~ msgstr "פלט וידאו"
+
+#~ msgid "0 DEGREES"
+#~ msgstr "0 מעלות"
+
+#~ msgid "90 DEGREES"
+#~ msgstr "90 מעלות"
+
+#~ msgid "180 DEGREES"
+#~ msgstr "180 מעלות"
+
+#~ msgid "270 DEGREES"
+#~ msgstr "270 מעלות"
+
+#~ msgid "SCREEN ROTATION"
+#~ msgstr "סיבוב מסך"
+
+#~ msgid "OVERSCAN"
+#~ msgstr "OVERSCAN"
+
+#~ msgid "CREATE A SUPPORT FILE"
+#~ msgstr "יצירת קובץ תמיכה"
+
+#~ msgid "FORMAT A DISK"
+#~ msgstr "מחיקת כונן"
+
+#~ msgid "COMPLETE QUIT MENU"
+#~ msgstr "השלמת תפריט יציאה"
+
+#~ msgid "SOFTWARE UPDATES"
+#~ msgstr "עידכוני תוכנה"
+
+#~ msgid "UPDATE TYPE"
+#~ msgstr "סוג עידכון"
+
+#~ msgid "APPLY UPDATE"
+#~ msgstr "החל עידכון"
+
+#~ msgid "START UPDATE"
+#~ msgstr "התחל עידכון"
+
+#~ msgid "HARDWARE"
+#~ msgstr "חומרה"
+
+#~ msgid "BOOT SPLASH"
+#~ msgstr "אנימציית פתיח"
+
+#~ msgid "MULTIMEDIA KEYS"
+#~ msgstr "מפתחות מולטימדיה"
+
+#~ msgid "BUTTON LED COLOR"
+#~ msgstr "צבע נורת לחצן"
+
+#~ msgid "off"
+#~ msgstr "לא פעיל"
+
+#~ msgid "red"
+#~ msgstr "אדום"
+
+#~ msgid "green"
+#~ msgstr "ירוק"
+
+#~ msgid "blue"
+#~ msgstr "כחול"
+
+#~ msgid "white"
+#~ msgstr "לבן"
+
+#~ msgid "purple"
+#~ msgstr "סגול"
+
+#~ msgid "yellow"
+#~ msgstr "צהוב"
+
+#~ msgid "cyan"
+#~ msgstr "ציאן - טורקיז"
+
+#~ msgid "POWER LED COLOR"
+#~ msgstr "צבע נורת הפעלה"
+
+#~ msgid "heartbeat"
+#~ msgstr "פעימת לב"
+
+#~ msgid "on"
+#~ msgstr "פעיל"
+
+#~ msgid "OVERCLOCK"
+#~ msgstr "המהרה OVERCLOCK"
+
+#~ msgid "STORAGE"
+#~ msgstr "איחסון"
+
+#~ msgid "STORAGE DEVICE"
+#~ msgstr "התקן איחסון"
+
+#~ msgid "SECURITY"
+#~ msgstr "אבטחה"
+
+#~ msgid "ENFORCE SECURITY"
+#~ msgstr "אכיפת אבטחה"
+
+#~ msgid "ROOT PASSWORD"
+#~ msgstr "סיסמת שורש ROOT PASSWORD"
+
+#~ msgid "DECORATIONS"
+#~ msgstr "קישוטים"
+
+#~ msgid "STRETCH BEZELS (4K & ULTRAWIDE)"
+#~ msgstr "מתיחת BEZEL  (למסכים רחבים או 4K)"
+
+#~ msgid "DISABLE PLANE MODE"
+#~ msgstr "ביטול מצב טיסה"
+
+#~ msgid "ENABLE PLANE MODE"
+#~ msgstr "הפעלת מצב טיסה"
+
+#~ msgid "FORMAT DEVICE"
+#~ msgstr "איתחול התקן "
+
+#~ msgid "DEVICE TO FORMAT"
+#~ msgstr "התקן לאיתחול"
+
+#~ msgid "FILE SYSTEM"
+#~ msgstr "מערכת קבצים"
+
+#~ msgid "FORMAT NOW"
+#~ msgstr "איתחול כעת"
+
+#~ msgid "SELECTED OPTIONS ARE INVALID"
+#~ msgstr "האפשרויות שנבחרו אינן תקפות"
+
+#~ msgid "ARE YOU SURE YOU WANT TO FORMAT THIS DRIVE?"
+#~ msgstr "האם אתה בטוח שאתה רוצה לאתחל את הכונן?"
+
 #~ msgid "BUILD IMAGE CACHE"
 #~ msgstr "בניית תמונת CACHES"
 
@@ -4028,7 +4455,6 @@ msgstr[3] ""
 
 #~ msgid "BY HARDWARE TYPE"
 #~ msgstr "לפי סוג חומרה"
-
 
 #~ msgid "FORGET A BLUETOOTH DEVICE"
 #~ msgstr "שכח התקן בלו-טות'"
@@ -4541,405 +4967,3 @@ msgstr[3] ""
 
 #~ msgid "REALLY SHUTDOWN WITHOUT SAVING METADATAS?"
 #~ msgstr "בטוח לכבות בלי לשמור METADATA"
-
-msgid "WEB ACCESS PASSWORD"
-msgstr "סיסמת גישה לאינטרנט"
-
-msgid "UNABLE TO CHANGE THE KEYBOARD LAYOUT"
-msgstr "לא ניתן לשנות את פריסת המקלדת"
-
-msgid "RESTART EMULATIONSTATION"
-msgstr "הפעל מחדש את EmulationStation"
-
-msgid "REALLY RESTART EMULATIONSTATION?"
-msgstr "להפעיל מחדש את EmulationStation?"
-
-msgid "A FILE WITH THIS NAME ALREADY EXISTS"
-msgstr "קובץ בשם זה כבר קיים"
-
-msgid "A FOLDER WITH THIS NAME ALREADY EXISTS"
-msgstr "תיקייה בשם זה כבר קיימת"
-
-msgid "ACCOUNT"
-msgstr "חשבון"
-
-msgid "ALLOW SELF-SIGNED CERTIFICATE"
-msgstr "אפשר תעודה בחתימה עצמית"
-
-msgid "APPLY LIBRARY CHANGES"
-msgstr "החל שינויי ספרייה"
-
-msgid "AUTHORIZATION REJECTED, PAIR THIS DEVICE AGAIN"
-msgstr "ההרשאה נדחתה, חבר את ההתקן הזה שוב"
-
-msgid "AUTOMATIC"
-msgstr "אוטומטי"
-
-msgid "Automatic: the cover, else the large cover, a screenshot, the title screen..."
-msgstr "אוטומטי: העטיפה, אחרת העטיפה הגדולה, צילום מסך, מסך הפתיחה..."
-
-msgid "BIOS"
-msgstr "BIOS"
-
-msgid "BIOS FILES DOWNLOADED FROM ROMM"
-msgstr "קובצי BIOS שהורדו מ-RomM"
-
-msgid "BIOS FROM ROMM"
-msgstr "BIOS מ-RomM"
-
-msgid "CHECKING BIOS FILES..."
-msgstr "בודק קובצי BIOS..."
-
-msgid "CLOUD"
-msgstr "ענן"
-
-msgid "CONFLICTS"
-msgstr "התנגשויות"
-
-msgid "CONTACTING THE SERVER..."
-msgstr "מתחבר לשרת..."
-
-msgid "DEVICE PAIRING IS AVAILABLE"
-msgstr "חיבור התקן זמין"
-
-msgid "DOWNLOAD ALL ROMM FIRMWARE"
-msgstr "הורד את כל הקושחה של RomM"
-
-msgid "DOWNLOAD ALONG WITH ROM"
-msgstr "הורדה יחד עם ROM"
-
-msgid "DOWNLOAD CANCELLED"
-msgstr "ההורדה בוטלה"
-
-msgid "DOWNLOAD FAILED"
-msgstr "ההורדה נכשלה"
-
-msgid "DOWNLOAD MISSING BIOS"
-msgstr "הורד קובצי BIOS חסרים"
-
-msgid "DOWNLOAD THEM TO THE BIOS FOLDER?"
-msgstr "להוריד אותם לתיקיית BIOS?"
-
-msgid "DOWNLOADING FIRMWARE..."
-msgstr "מוריד קושחה..."
-
-msgid "DOWNLOADING FROM ROMM"
-msgstr "מוריד מ-RomM"
-
-msgid "DOWNLOADING MEDIA"
-msgstr "מוריד מדיה"
-
-msgid "ENABLE ROMM INTEGRATION"
-msgstr "הפעל שילוב RomM"
-
-msgid "ENABLE THE SAVE SYNC FIRST."
-msgstr "הפעל תחילה את סנכרון השמירות."
-
-msgid "ENTER A PAIRING CODE"
-msgstr "הזן קוד חיבור"
-
-msgid "ENTER THE SERVER ADDRESS FIRST."
-msgstr "הזן תחילה את כתובת השרת."
-
-msgid "FAILED DOWNLOADS"
-msgstr "הורדות שנכשלו"
-
-msgid "FIRMWARE AVAILABLE"
-msgstr "קושחה זמינה"
-
-msgid "FIRMWARE FILES"
-msgstr "קובצי קושחה"
-
-msgid "FIRMWARE FROM ROMM"
-msgstr "קושחה מ-RomM"
-
-msgid "GAMES"
-msgstr "משחקים"
-
-msgid "Games in your RomM favorites are EmulationStation favorites."
-msgstr "משחקים שנמצאים במועדפים שלך ב-RomM הופכים למועדפים ב-EmulationStation."
-
-msgid "IMAGE SHOWN"
-msgstr "התמונה המוצגת"
-
-msgid "INSTALLATION FAILED"
-msgstr "ההתקנה נכשלה"
-
-msgid "INTEGRATION"
-msgstr "שילוב"
-
-msgid "INVALID SERVER RESPONSE"
-msgstr "תגובת שרת לא תקינה"
-
-msgid "KEEP THIS DEVICE"
-msgstr "השאר את ההתקן הזה"
-
-msgid "LIBRARY"
-msgstr "ספרייה"
-
-msgid "MEDIA"
-msgstr "מדיה"
-
-msgid "MEDIA CACHE SIZE"
-msgstr "גודל מטמון המדיה"
-
-msgid "MISSING BIOS FILES NOT ON ROMM"
-msgstr "קובצי BIOS חסרים שאינם ב-RomM"
-
-msgid "NO EMULATIONSTATION SYSTEM CONFIGURED"
-msgstr "לא הוגדרה מערכת EmulationStation"
-
-msgid "NO LOCAL SAVE TO UPLOAD"
-msgstr "אין שמירה מקומית להעלאה"
-
-msgid "NO MATCHING EMULATIONSTATION SYSTEM"
-msgstr "אין מערכת EmulationStation תואמת"
-
-msgid "NO ROMM COLLECTIONS YET. SYNCHRONIZE FIRST."
-msgstr "אין עדיין אוספי RomM. סנכרן תחילה."
-
-msgid "NO ROMM FIRMWARE AVAILABLE. SYNCHRONIZE FIRST."
-msgstr "אין קושחת RomM זמינה. סנכרן תחילה."
-
-msgid "NO ROMM GAMES YET. SYNCHRONIZE FIRST."
-msgstr "אין עדיין משחקי RomM. סנכרן תחילה."
-
-msgid "NO ROMM SAVES TO SYNC"
-msgstr "אין שמירות RomM לסנכרון"
-
-msgid "NO SAVE LOCATION FOR THIS GAME"
-msgstr "אין מיקום שמירה למשחק הזה"
-
-msgid "NOT CONFIGURED"
-msgstr "לא מוגדר"
-
-msgid "NOT PAIRED"
-msgstr "לא מחובר"
-
-msgid "NOT SYNCHRONIZED"
-msgstr "לא מסונכרן"
-
-msgid "Only for HTTPS servers using a certificate you created yourself."
-msgstr "רק לשרתי HTTPS שמשתמשים בתעודה שיצרת בעצמך."
-
-msgid "PAIR THIS DEVICE"
-msgstr "חבר את ההתקן הזה"
-
-msgid "PAIR WITH ROMM"
-msgstr "חיבור ל-RomM"
-
-msgid "PAIRED"
-msgstr "מחובר"
-
-msgid "PAIRED AS"
-msgstr "מחובר בתור"
-
-msgid "PAIRED WITH ROMM"
-msgstr "החיבור ל-RomM בוצע"
-
-msgid "PAIRING FAILED"
-msgstr "החיבור נכשל"
-
-msgid "PAIRING..."
-msgstr "מתחבר..."
-
-msgid "PLAY WITH THE LOCAL SAVE"
-msgstr "שחק עם השמירה המקומית"
-
-msgid "Pair this device again to allow it."
-msgstr "חבר את ההתקן הזה שוב כדי לאפשר זאת."
-
-msgid "ROMM"
-msgstr "RomM"
-
-msgid "ROMM COLLECTIONS"
-msgstr "אוספי RomM"
-
-msgid "ROMM COLLECTIONS UPDATED"
-msgstr "אוספי RomM עודכנו"
-
-msgid "ROMM IS NOT CONFIGURED"
-msgstr "RomM אינו מוגדר"
-
-msgid "ROMM LIBRARY UPDATED"
-msgstr "ספריית RomM עודכנה"
-
-msgid "ROMM MEDIA DOWNLOADED"
-msgstr "המדיה של RomM הורדה"
-
-msgid "ROMM PAIRING CODE"
-msgstr "קוד החיבור של RomM"
-
-msgid "ROMM SERVER CHANGED; THIS DEVICE IS NOW UNPAIRED"
-msgstr "שרת RomM שונה; ההתקן הזה אינו מחובר כעת"
-
-msgid "ROMM SERVER REACHABLE"
-msgstr "ניתן להגיע לשרת RomM"
-
-msgid "ROMM SYNCHRONIZATION ALREADY RUNNING"
-msgstr "סנכרון RomM כבר פועל"
-
-msgid "ROMM SYNCHRONIZATION STARTED"
-msgstr "סנכרון RomM החל"
-
-msgid "ROMM SYSTEMS"
-msgstr "מערכות RomM"
-
-msgid "Refused by RomM: pair this device again."
-msgstr "RomM סירב: חבר את ההתקן הזה שוב."
-
-msgid "SAVE CONFLICT"
-msgstr "התנגשות שמירה"
-
-msgid "SAVE CONFLICTS"
-msgstr "התנגשויות שמירה"
-
-msgid "SAVE SLOTS"
-msgstr "חריצי שמירה"
-
-msgid "SAVE SYNC FAILED"
-msgstr "סנכרון השמירות נכשל"
-
-msgid "SAVE SYNC STATUS"
-msgstr "מצב סנכרון השמירות"
-
-msgid "SAVE SYNCHRONIZATION STARTED"
-msgstr "סנכרון השמירות החל"
-
-msgid "SAVES SYNCED"
-msgstr "השמירות סונכרנו"
-
-msgid "SAVES UP TO DATE"
-msgstr "השמירות מעודכנות"
-
-msgid "SCAN THE CODE WITH YOUR PHONE, OR OPEN"
-msgstr "סרוק את הקוד בטלפון, או פתח"
-
-msgid "SERVER ADDRESS"
-msgstr "כתובת השרת"
-
-msgid "SERVER UNREACHABLE"
-msgstr "לא ניתן להגיע לשרת"
-
-msgid "SMART COLLECTION"
-msgstr "אוסף חכם"
-
-msgid "STATUS"
-msgstr "מצב"
-
-msgid "SYNC FAILED"
-msgstr "הסנכרון נכשל"
-
-msgid "SYNC FAVORITES"
-msgstr "סנכרן מועדפים"
-
-msgid "SYNC FROM LIBRARY"
-msgstr "סנכרן מהספרייה"
-
-msgid "SYNC PLAY TIME"
-msgstr "סנכרן זמן משחק"
-
-msgid "SYNC SAVES"
-msgstr "סנכרן שמירות"
-
-msgid "SYNC SAVES NOW"
-msgstr "סנכרן שמירות עכשיו"
-
-msgid "SYNC STATUS"
-msgstr "מצב סנכרון"
-
-msgid "SYNCHRONIZATION CANCELLED"
-msgstr "הסנכרון בוטל"
-
-msgid "SYNCHRONIZE NOW"
-msgstr "סנכרן עכשיו"
-
-msgid "SYNCHRONIZING SAVES..."
-msgstr "מסנכרן שמירות..."
-
-msgid "SYNCHRONIZING..."
-msgstr "מסנכרן..."
-
-msgid "Save files and save states follow you between devices."
-msgstr "קובצי שמירה ומצבי שמירה עוברים איתך בין התקנים."
-
-msgid "Send the play time of RomM games to RomM."
-msgstr "שלח את זמן המשחק של משחקי RomM אל RomM."
-
-msgid "Show RomM in the main menu and use the server as a game source."
-msgstr "הצג את RomM בתפריט הראשי והשתמש בשרת כמקור למשחקים."
-
-msgid "TEST CONNECTION"
-msgstr "בדוק חיבור"
-
-msgid "THE PAIRING CODE EXPIRED"
-msgstr "פג תוקף קוד החיבור"
-
-msgid "THE PAIRING REQUEST WAS DENIED"
-msgstr "בקשת החיבור נדחתה"
-
-msgid "THE SAVES COULD NOT BE SYNCHRONIZED."
-msgstr "לא ניתן היה לסנכרן את השמירות."
-
-msgid "THIS DEVICE"
-msgstr "ההתקן הזה"
-
-msgid "THIS DEVICE IS NOT PAIRED WITH ROMM"
-msgstr "ההתקן הזה אינו מחובר ל-RomM"
-
-msgid "THIS GAME IS NOT AVAILABLE ON ROMM"
-msgstr "המשחק הזה אינו זמין ב-RomM"
-
-msgid "THIS GAME IS NOT IN ROMM"
-msgstr "המשחק הזה אינו ב-RomM"
-
-msgid "THIS GAME WAS SAVED ON ANOTHER DEVICE."
-msgstr "המשחק הזה נשמר בהתקן אחר."
-
-msgid "UNABLE TO BACK UP THE SAVE"
-msgstr "לא ניתן לגבות את השמירה"
-
-msgid "UNABLE TO CREATE FOLDER"
-msgstr "לא ניתן ליצור תיקייה"
-
-msgid "UNABLE TO REACH THE ROMM SERVER"
-msgstr "לא ניתן להגיע לשרת RomM"
-
-msgid "UNABLE TO READ THE SAVE"
-msgstr "לא ניתן לקרוא את השמירה"
-
-msgid "UNABLE TO WRITE THE LIBRARY SNAPSHOT"
-msgstr "לא ניתן לכתוב את תמונת המצב של הספרייה"
-
-msgid "UNABLE TO WRITE THE SAVE"
-msgstr "לא ניתן לכתוב את השמירה"
-
-msgid "UNABLE TO WRITE THE SAVE STATE"
-msgstr "לא ניתן לכתוב את מצב השמירה"
-
-msgid "UNKNOWN"
-msgstr "לא ידוע"
-
-msgid "UNKNOWN SAVE SLOT"
-msgstr "חריץ שמירה לא ידוע"
-
-msgid "UNPAIR THIS DEVICE"
-msgstr "נתק את ההתקן הזה"
-
-msgid "UNPAIR THIS DEVICE FROM ROMM?"
-msgstr "לנתק את ההתקן הזה מ-RomM?"
-
-msgid "UPDATING SAVES..."
-msgstr "מעדכן שמירות..."
-
-msgid "USE A PAIRING CODE CREATED IN THE ROMM WEB INTERFACE"
-msgstr "השתמש בקוד חיבור שנוצר בממשק האינטרנט של RomM"
-
-msgid "USE CLOUD SAVE"
-msgstr "השתמש בשמירה בענן"
-
-msgid "USED"
-msgstr "בשימוש"
-
-msgid "WAITING FOR APPROVAL..."
-msgstr "ממתין לאישור..."

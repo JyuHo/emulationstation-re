@@ -2307,6 +2307,9 @@ msgstr "调整（GL64MK2 ONLY）"
 msgid "FRAMESKIP CONTROL"
 msgstr "跳帧控制"
 
+msgid "FULLSCREEN"
+msgstr "全屏"
+
 msgid "FXAA"
 msgstr "快速近似抗锯齿"
 
@@ -4134,6 +4137,9 @@ msgstr "缩放模式"
 msgid "SCALING MODE"
 msgstr "缩放模式"
 
+msgid "SCANLINES"
+msgstr "扫描线"
+
 msgid "SCREEN BORDERS"
 msgstr "屏幕边框"
 
@@ -4290,6 +4296,9 @@ msgstr "拉伸填充"
 msgid "STRICT RENDERING MODE"
 msgstr "严格渲染模式"
 
+msgid "SUBTITLES"
+msgstr "字幕"
+
 msgid "SUPER FX OVERCLOCK"
 msgstr "超级FX超频"
 
@@ -4325,6 +4334,9 @@ msgstr "沙特阿拉伯"
 
 msgid "Scale to best fit"
 msgstr "缩放至最适合"
+
+msgid "Scale2x"
+msgstr "Scale2x"
 
 msgid "ScaleForce"
 msgstr "ScaleForce"

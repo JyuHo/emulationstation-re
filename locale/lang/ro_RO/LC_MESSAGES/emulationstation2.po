@@ -14,32 +14,723 @@ msgstr ""
 "n%100<=19) ? 1 : 2);\n"
 "X-Generator: Poedit 3.10\n"
 
-msgid "Searching"
-msgstr "Se caută"
+msgid "Extracting"
+msgstr "Se extrage"
 
-msgid "Publisher"
-msgstr "Editor"
+msgid "all games"
+msgstr "toate jocurile"
 
-msgid "Developer"
-msgstr "Dezvoltator"
+msgid "last played"
+msgstr "jucat ultima dată"
+
+msgid "favorites"
+msgstr "favorite"
+
+msgid "2 players"
+msgstr "2 jucători"
+
+msgid "4 players"
+msgstr "4 jucători"
+
+msgid "never played"
+msgstr "jucat niciodată"
+
+msgid "RetroAchievements"
+msgstr "RetroRealizări"
+
+msgid "arcade"
+msgstr "arcade"
+
+msgid "vertical arcade"
+msgstr "arcade vertical"
+
+msgid "lightgun games"
+msgstr "jocuri cu pistolul luminos"
+
+msgid "wheel games"
+msgstr "jocuri cu volanul"
+
+msgid "trackball games"
+msgstr "jocuri cu trackball"
+
+msgid "spinner games"
+msgstr "jocuri cu spinner"
+
+msgid "collections"
+msgstr "colecții"
+
+#, c-format
+msgid "Added '%s' to '%s'"
+msgstr "S-a adăugat „%s” la „%s”"
+
+#, c-format
+msgid "Removed '%s' from '%s'"
+msgstr "S-a eliminat „%s” din „%s”"
+
+msgid "This collection is empty."
+msgstr "Această colecție este goală."
+
+#. TRANSLATION: number of developpers / various developpers
+msgid "None"
+msgstr "Nimic"
+
+msgid "Various"
+msgstr "Diverse"
+
+#, c-format
+msgid "This collection contains %i game: %s"
+msgid_plural "This collection contains %i games, including: %s"
+msgstr[0] "Această colecție conține %i joc: %s"
+msgstr[1] "Această colecție conține %i jocuri, incluzând: %s"
+msgstr[2] "Această colecție conține %i de jocuri, incluzând: %s"
+
+msgid "DOWNLOADING"
+msgstr "SE DESCARCĂ"
+
+msgid "THEME INSTALLED SUCCESSFULLY"
+msgstr "TEMA A FOST INSTALATĂ CU SUCCES"
+
+msgid "AN ERROR OCCURRED"
+msgstr "A APĂRUT O EROARE"
+
+msgid "THEME UNINSTALLED SUCCESSFULLY"
+msgstr "TEMA A FOST DEZINSTALATĂ CU SUCCES"
+
+msgid "BEZELS INSTALLED SUCCESSFULLY"
+msgstr "RAMELE AU FOST INSTALATE CU SUCCES"
+
+msgid "BEZELS UNINSTALLED SUCCESSFULLY"
+msgstr "RAMELE AU FOST DEZINSTALATE CU SUCCES"
+
+msgid "PACKAGE INSTALLED SUCCESSFULLY"
+msgstr "PACHETUL A FOST INSTALAT CU SUCCES"
+
+msgid "PACKAGE REMOVED SUCCESSFULLY"
+msgstr "PACHETUL A FOST DEZINSTALAT CU SUCCES"
+
+msgid "EMULATOR INSTALLED SUCCESSFULLY"
+msgstr ""
+
+msgid "EMULATOR REMOVED SUCCESSFULLY"
+msgstr ""
+
+msgid "CORE INSTALLED SUCCESSFULLY"
+msgstr ""
+
+msgid "CORE REMOVED SUCCESSFULLY"
+msgstr ""
+
+msgid "SLOT"
+msgstr "SLOT"
+
+msgid "AUTO SAVE"
+msgstr "AUTO SALVARE"
+
+msgid "THE EMULATOR EXITED UNEXPECTEDLY"
+msgstr "EMULATORUL S-A ÎNCHIS NEAȘTEPTAT"
+
+msgid "BAD COMMAND LINE ARGUMENTS"
+msgstr "ARGUMENTE GREȘITE ÎN LINIA DE COMANDĂ"
+
+msgid "INVALID CONFIGURATION"
+msgstr "CONFIGURAȚIE INVALIDĂ"
+
+msgid "UNKNOWN EMULATOR"
+msgstr "EMULATOR NECUNOSCUT"
+
+msgid "EMULATOR IS MISSING"
+msgstr "EMULATORUL LIPSEȘTE"
+
+msgid "CORE IS MISSING"
+msgstr "NUCLEUL LIPSEȘTE"
+
+msgid "UKNOWN ERROR"
+msgstr "EROARE NECUNOSCUTĂ"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "FAVORITES"
+msgstr "FAVORITE"
+
+msgid "GENRE"
+msgstr "GEN"
+
+msgid "TAG"
+msgstr "ETICHETĂ"
+
+msgid "FAMILY"
+msgstr "FAMILIE"
+
+msgid "PLAYERS"
+msgstr "JUCĂTORI"
+
+msgid "PUBLISHER/DEVELOPER"
+msgstr "EDITOR/DEZVOLTATOR"
+
+msgid "RATING"
+msgstr "SCOR"
+
+msgid "YEAR"
+msgstr "AN"
+
+msgid "LANGUAGE"
+msgstr "LIMBĂ"
+
+msgid "REGION"
+msgstr "REGIUNE"
+
+msgid "KIDGAME"
+msgstr "JOC PENTRU COPII"
+
+msgid "ALREADY PLAYED"
+msgstr "DEJA JUCAT"
+
+msgid "HAS ACHIEVEMENTS"
+msgstr "ARE RETROREALIZĂRI"
+
+msgid "VERTICAL"
+msgstr "VERTICAL"
+
+msgid "LIGHTGUN"
+msgstr "PISTOL LUMINOS"
+
+msgid "STEERING WHEEL"
+msgstr "VOLAN"
+
+msgid "TRACKBALL"
+msgstr "TRACKBALL"
+
+msgid "SPINNER"
+msgstr "SPINNER"
+
+msgid "DOWNLOADED"
+msgstr ""
+
+msgid "HAVING MEDIAS"
+msgstr "CU FIȘIERE MEDIA"
+
+msgid "MISSING MEDIAS"
+msgstr "FIȘIERE MEDIA LIPSĂ"
+
+msgid "SEARCH"
+msgstr "CAUTĂ"
+
+msgid "FILENAME, ASCENDING"
+msgstr "NUMELE DE FIȘIER, CRESCĂTOR"
+
+msgid "FILENAME, DESCENDING"
+msgstr "NUMELE DE FIȘIER, DESCRESCĂTOR"
+
+msgid "RATING, ASCENDING"
+msgstr "SCOR, CRESCĂTOR"
+
+msgid "RATING, DESCENDING"
+msgstr "SCOR, DESCRESCĂTOR"
+
+msgid "TIMES PLAYED, ASCENDING"
+msgstr "NUMĂR PARTIDE, CRESCĂTOR"
+
+msgid "TIMES PLAYED, DESCENDING"
+msgstr "NUMĂR PARTIDE, DESCRESCĂTOR"
+
+msgid "LAST PLAYED, ASCENDING"
+msgstr "JUCAT ULTIMA DATĂ, CRESCĂTOR"
+
+msgid "LAST PLAYED, DESCENDING"
+msgstr "JUCAT ULTIMA DATĂ, DESCRESCĂTOR"
+
+msgid "NUMBER PLAYERS, ASCENDING"
+msgstr "NUMĂRUL DE JUCĂTORI, CRESCĂTOR"
+
+msgid "NUMBER PLAYERS, DESCENDING"
+msgstr "NUMĂRUL DE JUCĂTORI, DESCRESCĂTOR"
+
+msgid "RELEASE DATE, ASCENDING"
+msgstr "DATA LANSĂRII, CRESCĂTOR"
+
+msgid "RELEASE DATE, DESCENDING"
+msgstr "DATA LANSĂRII, DESCRESCĂTOR"
+
+msgid "GENRE, ASCENDING"
+msgstr "GEN, CRESCĂTOR"
+
+msgid "GENRE, DESCENDING"
+msgstr "GEN, DESCRESCĂTOR"
+
+msgid "DEVELOPER, ASCENDING"
+msgstr "DEZVOLTATOR, CRESCĂTOR"
+
+msgid "DEVELOPER, DESCENDING"
+msgstr "DEZVOLTATOR, DESCRESCĂTOR"
+
+msgid "PUBLISHER, ASCENDING"
+msgstr "EDITOR, CRESCĂTOR"
+
+msgid "PUBLISHER, DESCENDING"
+msgstr "EDITOR, DESCRESCĂTOR"
+
+msgid "SYSTEM, ASCENDING"
+msgstr "SISTEM, CRESCĂTOR"
+
+msgid "SYSTEM, DESCENDING"
+msgstr "SISTEM, DESCRESCĂTOR"
+
+msgid "FILE CREATION DATE, ASCENDING"
+msgstr "DATA CREĂRII FIȘIERULUI, CRESCĂTOR"
+
+msgid "FILE CREATION DATE, DESCENDING"
+msgstr "DATA CREĂRII FIȘIERULUI, DESCRESCĂTOR"
+
+msgid "GAME TIME, ASCENDING"
+msgstr "TIMPUL ÎN JOC, CRESCĂTOR"
+
+msgid "GAME TIME, DESCENDING"
+msgstr "TIMPUL ÎN JOC, DESCRESCĂTOR"
+
+msgid "SYSTEM, RELEASE YEAR, ASCENDING"
+msgstr "SISTEM, ANUL LANSĂRII, CRESCĂTOR"
+
+msgid "SYSTEM, RELEASE YEAR, DESCENDING"
+msgstr "SISTEM, ANUL LANSĂRII, DESCRESCĂTOR"
+
+msgid "RELEASE YEAR, SYSTEM, ASCENDING"
+msgstr "ANUL LANSĂRII, SISTEM, CRESCĂTOR"
+
+msgid "RELEASE YEAR, SYSTEM, DESCENDING"
+msgstr "ANUL LANSĂRII, SISTEM, DESCRESCĂTOR"
+
+msgid "A,AN,THE"
+msgstr "A,AN,THE"
+
+msgid "FINISHED"
+msgstr "FINALIZAT"
+
+msgid "SLOW"
+msgstr "LENT"
+
+msgid "NOT WORKING"
+msgstr "NEFUNCȚIONAL"
+
+msgid "BUGGY"
+msgstr "CU BUG-URI"
+
+msgid "LIKED"
+msgstr "PLĂCUT"
+
+msgid "DISLIKED"
+msgstr "NEPLĂCUT"
+
+msgid "Name"
+msgstr "Nume"
+
+msgid "this game's name"
+msgstr "numele jocului"
+
+msgid "Description"
+msgstr "Descriere"
+
+msgid "this game's description"
+msgstr "descrierea jocului"
 
 msgid "Genre"
 msgstr "Gen"
 
-msgid "Players"
-msgstr "Jucători"
+msgid "enter game genre"
+msgstr "introdu genul jocului"
 
-msgid "Released"
-msgstr "Lansat"
+msgid "Tags"
+msgstr "Etichete"
+
+msgid "tags"
+msgstr "etichete"
+
+msgid "Sort name"
+msgstr "Nume sortare"
+
+msgid "enter game sort name"
+msgstr "introdu numele pentru sortare"
+
+msgid "Emulator"
+msgstr "Emulator"
+
+msgid "emulator"
+msgstr "emulator"
+
+msgid "Core"
+msgstr "Nucleu"
+
+msgid "core"
+msgstr "nucleu"
+
+msgid "Image"
+msgstr "Imagine"
+
+msgid "enter path to image"
+msgstr "introdu calea către imagine"
+
+msgid "Video"
+msgstr "Video"
+
+msgid "enter path to video"
+msgstr "introdu calea către video"
+
+msgid "Logo"
+msgstr "Logo"
+
+msgid "enter path to logo"
+msgstr "introdu calea către logo"
+
+msgid "Box"
+msgstr "Cutie"
+
+msgid "enter path to box"
+msgstr "introdu calea către cutie"
+
+msgid "Fan art"
+msgstr "Fan art"
+
+msgid "enter path to fan art"
+msgstr "introdu calea către fanart"
+
+msgid "Title shot"
+msgstr "Captură meniu"
+
+msgid "enter path to title shot"
+msgstr "introdu calea către captura de meniu"
+
+msgid "Manual"
+msgstr "Manual"
+
+msgid "enter path to manual"
+msgstr "introdu calea către manual"
+
+msgid "Magazine"
+msgstr "Revistă"
+
+msgid "enter path to magazine"
+msgstr "introdu calea către revistă"
+
+msgid "Map"
+msgstr "Hartă"
+
+msgid "enter path to map"
+msgstr "introdu calea către hartă"
+
+msgid "Bezel (16:9)"
+msgstr "Ramă (16:9)"
+
+msgid "enter path to bezel (16:9)"
+msgstr "introdu calea către ramă (16:9)"
+
+msgid "Cartridge"
+msgstr "Cartelă"
+
+msgid "enter path to cartridge"
+msgstr "introdu calea către cartelă"
+
+msgid "Alt BoxArt"
+msgstr "Cutie alternativă"
+
+msgid "enter path to alt boxart"
+msgstr "introdu calea către cutia alternativă"
+
+msgid "Box backside"
+msgstr "Spatele cutiei"
+
+msgid "enter path to box background"
+msgstr "introdu calea către spatele cutiei"
+
+msgid "Wheel"
+msgstr "Roată"
+
+msgid "enter path to wheel"
+msgstr "introdu calea către roată"
+
+msgid "Mix"
+msgstr "Mix"
+
+msgid "enter path to mix"
+msgstr "introdu calea către mix"
 
 msgid "Rating"
 msgstr "Scor"
 
+msgid "enter rating"
+msgstr "introdu scor"
+
+msgid "Release date"
+msgstr "Data lansării"
+
+msgid "enter release date"
+msgstr "introdu data lansării"
+
+msgid "Developer"
+msgstr "Dezvoltator"
+
+msgid "this game's developer"
+msgstr "dezvoltatorul jocului"
+
+msgid "Publisher"
+msgstr "Editor"
+
+msgid "this game's publisher"
+msgstr "editorul jocului"
+
+msgid "Game family"
+msgstr "Familia jocului"
+
+msgid "this game's game family"
+msgstr "familia acestui joc"
+
+msgid "Genres"
+msgstr "Genuri"
+
+msgid "enter game genres"
+msgstr "introdu genurile jocului"
+
+msgid "Arcade system"
+msgstr "Sistem arcade"
+
+msgid "this game's arcade system"
+msgstr "sistemul arcade al acestui joc"
+
+msgid "Players"
+msgstr "Jucători"
+
+msgid "this game's number of players"
+msgstr "numărul de jucători al acestui joc"
+
+msgid "Favorite"
+msgstr "Favorite"
+
+msgid "enter favorite"
+msgstr "introdu favorite"
+
+msgid "Hidden"
+msgstr "Ascuns"
+
+msgid "enter hidden"
+msgstr "introdu ascuns"
+
+msgid "Kidgame"
+msgstr "Joc pentru copii"
+
+msgid "enter kidgame"
+msgstr "introdu joc pentru copii"
+
+msgid "Play count"
+msgstr "Număr de partide jucate"
+
+msgid "enter number of times played"
+msgstr "introdu număr de partide"
+
+msgid "Last played"
+msgstr "Jucat ultima dată"
+
+msgid "enter last played date"
+msgstr "introdu data ultimei partide"
+
+msgid "Crc32"
+msgstr "CRC32"
+
+msgid "Crc32 checksum"
+msgstr "Suma de control CRC32"
+
+msgid "Md5"
+msgstr "MD5"
+
+msgid "Md5 checksum"
+msgstr "Suma de control MD5"
+
+msgid "Game time"
+msgstr "Timpul în joc"
+
+msgid "how long the game has been played in total (seconds)"
+msgstr "cât de mult a fost jucat jocul în total (în secunde)"
+
+msgid "Languages"
+msgstr "Limbi"
+
+msgid "this game's languages"
+msgstr "limbile acestui joc"
+
+msgid "Region"
+msgstr "Regiune"
+
+msgid "this game's region"
+msgstr "regiunea acestui joc"
+
+msgid "Cheevos Hash"
+msgstr "Hash Cheevos"
+
+msgid "Cheevos checksum"
+msgstr "Sumă de control Cheevos"
+
+msgid "Cheevos Game ID"
+msgstr "ID joc Cheevos"
+
+msgid "Screenscraper Game ID"
+msgstr "ID joc Screenscraper"
+
+msgid "MultiDisk"
+msgstr "MultiDisk"
+
+#, c-format
+msgid "UPDATE %s AVAILABLE"
+msgstr ""
+
+msgid "INVALID CONTENT"
+msgstr "CONȚINUT INVALID"
+
+msgid ""
+"A valid account is required. Please register an account on https://"
+"retroachievements.org"
+msgstr ""
+"Un cont valid este necesar. Te rog creează-ți un cont pe https://"
+"retroachievements.org"
+
+msgid "Collections"
+msgstr "Colecții"
+
+msgid "Unknown"
+msgstr "Necunoscut"
+
+msgid "SCANNING BLUETOOTH"
+msgstr "SE SCANEAZĂ BLUETOOTH"
+
+msgid "Searching for devices..."
+msgstr "Se caută dispozitive…"
+
+msgid "BLUETOOTH SCAN IS ALREADY RUNNING."
+msgstr "SCANAREA BLUETOOTH RULEAZĂ DEJA."
+
+msgid "FORMATTING DEVICE"
+msgstr "SE FORMATEAZĂ DISPOZITIVUL"
+
+msgid "Formatting"
+msgstr "Se formatează"
+
+msgid "A REBOOT IS REQUIRED TO COMPLETE THE OPERATION"
+msgstr "ESTE NECESARĂ O REPORNIRE PENTRU A FINALIZA OPERAȚIA"
+
+msgid "A DRIVE IS ALREADY BEING FORMATTED."
+msgstr "O UNITATE ESTE DEJA ÎN CURS DE FORMATARE."
+
+msgid "SEARCHING RETROACHIEVEMENTS"
+msgstr "SE CAUTĂ RETROREALIZĂRI"
+
+msgid "SEARCHING NETPLAY GAMES"
+msgstr "SE CAUTĂ JOCURI NETPLAY"
+
+msgid "INDEXING COMPLETED"
+msgstr "S-A TERMINAT INDEXAREA"
+
+msgid "UPDATE GAMELISTS TO APPLY CHANGES."
+msgstr "ACTUALIZEAZĂ LISTELE DE JOCURI PENTRU A APLICA MODIFICĂRILE."
+
+msgid "GAME HASHING IS RUNNING. DO YOU WANT TO STOP IT?"
+msgstr "SE CALCULEAZĂ HASH-URILE JOCURILOR. DOREȘTI SĂ OPREȘTI PROCESUL?"
+
+msgid "YES"
+msgstr "DA"
+
+msgid "NO"
+msgstr "NU"
+
+msgid "NO GAMES FIT THAT CRITERIA."
+msgstr "NICIUN JOC NU SE POTRIVEȘTE CU CRITERIUL."
+
+msgid "The Bezel Project's systems list is empty"
+msgstr ""
+
+msgid "The Bezel Project has no bezels for this system"
+msgstr ""
+
+msgid "Unknown system"
+msgstr ""
+
+msgid "Downloading the list of bezels"
+msgstr ""
+
+msgid "Too many downloads failed"
+msgstr ""
+
+msgid "None of your games has a bezel"
+msgstr ""
+
+#, c-format
+msgid "%d games with their own bezel"
+msgstr ""
+
+msgid "Cannot download the catalog"
+msgstr ""
+
+msgid "Downloading"
+msgstr "Se descarcă"
+
+msgid "Not in the catalog for this machine"
+msgstr ""
+
+msgid "Needs Flatpak, which is not installed"
+msgstr ""
+
+msgid "Installing"
+msgstr ""
+
+msgid "Flatpak installation failed"
+msgstr ""
+
+msgid "Download failed"
+msgstr ""
+
+msgid "Checking"
+msgstr ""
+
+msgid "The downloaded file is corrupted"
+msgstr ""
+
+msgid "Cannot extract the archive"
+msgstr ""
+
+msgid "The archive does not contain the emulator"
+msgstr ""
+
+msgid "Cannot install the emulator"
+msgstr ""
+
+msgid "Cannot write"
+msgstr ""
+
+msgid "Not installed by EmulationStation"
+msgstr ""
+
+msgid "Removing"
+msgstr ""
+
+msgid "Flatpak uninstallation failed"
+msgstr ""
+
+msgid "Cannot remove"
+msgstr ""
+
+msgid "The archive does not contain the core"
+msgstr ""
+
+msgid "Cannot install the core"
+msgstr ""
+
+msgid "Cannot remove the core"
+msgstr ""
+
+msgid "Searching"
+msgstr "Se caută"
+
+msgid "Released"
+msgstr "Lansat"
+
 msgid "NO GAMES FOUND - SKIP"
 msgstr "NU S-AU GĂSIT JOCURI - OMITE"
-
-msgid "AN ERROR OCCURRED"
-msgstr "A APĂRUT O EROARE"
 
 msgid "RETRY"
 msgstr "REÎNCEARCĂ"
@@ -50,515 +741,46 @@ msgstr "OMITE"
 msgid "CANCEL"
 msgstr "ANULEAZĂ"
 
-msgid "Downloading"
-msgstr "Se descarcă"
-
 msgid "SEARCH FOR"
 msgstr "CAUTĂ DUPĂ"
 
 msgid "ACCEPT RESULT"
 msgstr "ACCEPTĂ REZULTATUL"
 
-msgid "Full"
-msgstr "Complet"
+msgid "THE BEZEL PROJECT"
+msgstr "RAME"
 
-msgid "Kiosk"
-msgstr "Chioșc"
-
-msgid "Kid"
-msgstr "Copil"
-
-msgid "Basic"
-msgstr "De bază"
-
-msgid ""
-"WARNING: THE EMULATOR/CORE CURRENTLY SET DOES NOT SUPPORT THIS GAME'S FILE "
-"FORMAT.\n"
-"DO YOU WANT TO LAUNCH IT ANYWAY?"
-msgstr ""
-"ATENȚIE: EMULATORUL/NUCLEUL SETAT NU SUPORTĂ FORMATUL FIȘIERULUI ACESTUI "
-"JOC.\n"
-"DOREȘTI SĂ-L LANSEZI ORICUM?"
-
-msgid "YES"
-msgstr "DA"
-
-msgid "NO"
-msgstr "NU"
-
-msgid ""
-"WARNING: THE SYSTEM HAS MISSING BIOS FILE(S) AND THE GAME MAY NOT WORK "
-"CORRECTLY.\n"
-"DO YOU WANT TO LAUNCH IT ANYWAY?"
-msgstr ""
-"ATENȚIE: SISTEMUL ARE FIȘIERE BIOS LIPSĂ ȘI JOCUL POATE SĂ NU FUNCȚIONEZE "
-"CORECT.\n"
-"DOREȘTI SĂ-L LANSEZI ORICUM?"
-
-msgid "Preloading UI"
-msgstr "Se încarcă interfața în avans"
-
-msgid "Loading theme"
-msgstr "Se încarcă tema"
-
-msgid "Loading gamelists"
-msgstr "Se încarcă listele de jocuri"
-
-msgid "Loading..."
-msgstr "Se încarcă…"
-
-msgid "MENU"
-msgstr "MENIU"
-
-msgid "SYSTEM INFO"
-msgstr "INFORMAȚII SISTEM"
-
-msgid "ERROR: EVERY SYSTEM IS HIDDEN, RE-DISPLAYING ALL OF THEM NOW"
-msgstr "EROARE: TOATE SISTEMELE SUNT ASCUNSE, SE VOR REAFIȘA TOATE ACUM"
-
-msgid "OK"
-msgstr "OK"
-
-msgid "QUICK SEARCH"
-msgstr "CĂUTARE RAPIDĂ"
-
-msgid "YOU ARE NOT CONNECTED TO A NETWORK"
-msgstr "NU EȘTI CONECTAT LA NICIO REȚEA"
-
-msgid "GO TO LETTER"
-msgstr "SALT LA LITERĂ"
-
-msgid "COLLECTIONS"
-msgstr "COLECȚII"
-
-msgid "GO TO MANUFACTURER"
-msgstr "SALT LA PRODUCĂTOR"
-
-msgid "GO TO HARDWARE"
-msgstr "SALT LA HARDWARE"
-
-msgid "GO TO DECADE"
-msgstr "SALT LA DECENIU"
-
-msgid "Unknown"
-msgstr "Necunoscut"
-
-msgid "CONFIGURATION"
-msgstr "CONFIGURARE"
-
-#, c-format
-msgid "%i COLLECTION"
-msgid_plural "%i COLLECTIONS"
-msgstr[0] "%i COLECȚIE"
-msgstr[1] "%i COLECȚII"
-msgstr[2] "%i DE COLECȚII"
-
-#, c-format
-msgid "%i ITEM"
-msgid_plural "%i ITEMS"
-msgstr[0] "%i ELEMENT"
-msgstr[1] "%i ELEMENTE"
-msgstr[2] "%i DE ELEMENTE"
-
-#, c-format
-msgid "%i GAME"
-msgid_plural "%i GAMES"
-msgstr[0] "%i JOC"
-msgstr[1] "%i JOCURI"
-msgstr[2] "%i DE JOCURI"
-
-msgid "SELECT"
-msgstr "SELECTEAZĂ"
-
-msgid "NETPLAY"
-msgstr "NETPLAY"
-
-msgid "SEARCH"
-msgstr "CAUTĂ"
-
-msgid "RANDOM"
-msgstr "ALEATOR"
-
-msgid "NAVIGATION BAR"
-msgstr "BARĂ DE NAVIGAȚIE"
-
-msgid "FILES"
-msgstr "FIȘIERE"
-
-msgid "Last played"
-msgstr "Jucat ultima dată"
-
-msgid "Times played"
-msgstr "Număr partide jucate"
-
-msgid "Game time"
-msgstr "Timpul în joc"
-
-msgid "Favorite"
-msgstr "Favorite"
-
-#, c-format
-msgid "This folder contains %i game, including: %s"
-msgid_plural "This folder contains %i games, including: %s"
-msgstr[0] "Acest dosar conține %i joc, incluzând: %s"
-msgstr[1] "Acest dosar conține %i jocuri, incluzând: %s"
-msgstr[2] "Acest dosar conține %i de jocuri, incluzând: %s"
-
-msgid "FILTER GAMES BY TEXT"
-msgstr "FILTREAZĂ JOCURILE DUPĂ TEXT"
-
-msgid "Games similar to"
-msgstr "Jocuri similare cu"
-
-msgid "SYSTEM"
-msgstr "SISTEM"
-
-msgid "CHOOSE"
-msgstr "ALEGE"
+msgid "SELECT BEZELS TO INSTALL/REMOVE"
+msgstr "SELECTEAZĂ RAMELE PENTRU A FI INSTALATE/ELIMINATE"
 
 msgid "BACK"
 msgstr "ÎNAPOI"
 
-msgid "SAVESTATES (HOLD)"
-msgstr "STĂRI SALVATE (ȚINE APĂSAT)"
-
-msgid "GAME OPTIONS (HOLD)"
-msgstr "OPȚIUNI JOC (ȚINE APĂSAT)"
-
-msgid "OPTIONS"
-msgstr "OPȚIUNI"
-
-msgid "GAME OPTIONS"
-msgstr "OPȚIUNI JOC"
-
-msgid "FAVORITE"
-msgstr "FAVORITE"
-
-msgid "SAVESTATES"
-msgstr "STĂRI SALVATE"
-
-#, c-format
-msgid "Back to %s"
-msgstr "Înapoi la %s"
-
-msgid "No Entries Found"
-msgstr "Nu s-au găsit intrări"
-
-msgid "PAD TO KEYBOARD CONFIGURATION"
-msgstr "CONFIGURARE PADTOKEY"
-
-msgid "SELECT ACTIONS TO CHANGE"
-msgstr "ALEGE ACȚIUNILE DE SCHIMBAT"
-
-msgid "SAVE"
-msgstr "SALVEAZĂ"
-
-msgid "DELETE"
-msgstr "ȘTERGE"
-
-msgid "CLOSE"
-msgstr "ÎNCHIDE"
-
-msgid "PLAYER 1"
-msgstr "JUCĂTOR 1"
-
-msgid "PLAYER 2"
-msgstr "JUCĂTOR 2"
-
-msgid "PLAYER 3"
-msgstr "JUCĂTOR 3"
-
-msgid "PLAYER 4"
-msgstr "JUCĂTOR 4"
-
-msgid "COMBINATIONS"
-msgstr "COMBINAȚII"
-
-msgid "MOUSE CURSOR"
-msgstr "CURSOR MAUS"
-
-msgid "EMULATE MOUSE CURSOR"
-msgstr "EMULEAZĂ CURSORUL MAUSULUI"
-
-msgid "LEFT ANALOG STICK"
-msgstr "MANETA ANALOGICĂ STÂNGĂ"
-
-msgid "RIGHT ANALOG STICK"
-msgstr "MANETA ANALOGICĂ DREAPTĂ"
-
-msgid "EDIT DESCRIPTION"
-msgstr "EDITEAZĂ DESCRIEREA"
-
-msgid "ARE YOU SURE YOU WANT TO DELETE THIS ITEM?"
-msgstr "EȘTI SIGUR CĂ DOREȘTI SĂ ȘTERGI ACEST ELEMENT?"
-
-msgid "DELETE MAPPING"
-msgstr "ȘTERGE ASOCIEREA"
-
-msgid "SAVE CHANGES?"
-msgstr "SALVEZI MODIFICĂRILE?"
-
-msgid "ARE YOU SURE?"
-msgstr "EȘTI SIGUR?"
-
-msgid "RETROACHIEVEMENTS SETTINGS"
-msgstr "SETĂRI RETROREALIZĂRI"
-
-msgid "SETTINGS"
-msgstr "SETĂRI"
-
-msgid "RETROACHIEVEMENTS"
-msgstr "RETROREALIZĂRI"
-
-msgid "USERNAME"
-msgstr "NUME UTILIZATOR"
-
-msgid "PASSWORD"
-msgstr "PAROLĂ"
-
-msgid "HARDCORE MODE"
-msgstr "MOD HARDCORE"
-
-msgid "Disable loading states, rewind and cheats for more points."
-msgstr ""
-"Dezactivează încărcarea stărilor, rewind-ul și cheat-urile pentru mai multe "
-"puncte."
-
-msgid "LEADERBOARDS"
-msgstr "CLASAMENTE"
-
-msgid "Compete in high-score and best time leaderboards (requires hardcore)."
-msgstr ""
-"Concurează pentru clasamente cu scorul cel mai mare și cel mai bun timp "
-"(necesită hardcore)."
-
-msgid "VERBOSE MODE"
-msgstr "MOD DETALIAT"
-
-msgid "Show achievement progression on game launch and other notifications."
-msgstr ""
-"Afișează progresul realizărilor la lansarea jocului și alte notificări."
-
-msgid "RICH PRESENCE"
-msgstr "ACTIVITATE CURENTĂ (RICH PRESENCE)"
-
-msgid "ENCORE MODE"
-msgstr "MOD ENCORE"
-
-msgid "Unlocked achievements can be earned again."
-msgstr "Realizările deja deblocate pot fi dobândite din nou."
-
-msgid "AUTOMATIC SCREENSHOT"
-msgstr "CAPTURĂ DE ECRAN AUTOMATĂ"
-
-msgid "Automatically take a screenshot when an achievement is earned."
-msgstr "Realizează o captură de ecran automat când o realizare este dobândită."
-
-msgid "CHALLENGE INDICATORS"
-msgstr "INDICATORI DE PROVOCĂRI"
-
-msgid ""
-"Shows icons in the bottom right corner when eligible achievements can be "
-"earned."
-msgstr ""
-"Afișează pictograme in colțul din dreapta jos când realizări eligibile pot "
-"fi dobândite."
-
-msgid "UNOFFICIAL ACHIEVEMENTS"
-msgstr "REALIZĂRI NEOFICIALE"
-
-msgid "Enable unlocking of unofficial achievements."
-msgstr "Permite deblocarea de realizări neoficiale."
-
-msgid "RETROACHIEVEMENTS UNLOCK SOUND"
-msgstr "SUNET DEBLOCARE RETROREALIZARE"
-
-msgid "none"
-msgstr "fără"
-
-msgid "UNLOCK SOUND"
-msgstr "SUNET DEBLOCARE"
-
-msgid "SHOW RETROACHIEVEMENTS ENTRY IN MAIN MENU"
-msgstr "AFIȘEAZĂ RETROREALIZĂRI ÎN MENIUL PRINCIPAL"
-
-msgid "View your RetroAchievements stats right from the main menu!"
-msgstr "Vezi statisticile RetroRealizări direct din meniul principal!"
-
-msgid "GAME INDEXES"
-msgstr "INDEXĂRI JOCURI"
-
-msgid "INDEX NEW GAMES AT STARTUP"
-msgstr "INDEXEAZĂ NOILE JOCURI LA PORNIRE"
-
-msgid "INDEX GAMES"
-msgstr "INDEXEAZĂ JOCURILE"
-
-msgid "UNABLE TO ACTIVATE RETROACHIEVEMENTS:"
-msgstr "NU S-AU PUTUT ACTIVA RETROREALIZĂRILE:"
-
-msgid "KEYBOARDTOPADS"
-msgstr "KEYBOARDTOPADS"
-
-msgid "HOTKEYS"
-msgstr "SCURTĂTURI"
-
-msgid "KEYS DEFINED BUT JOYSTICK NOT NAMED"
-msgstr "TASTE DEFINITE DAR JOYSTICK NEDENUMIT"
-
-msgid "JOYSTICK NAMED BUT NO KEYS DEFINED"
-msgstr "JOYSTICK DENUMIT DAR NICIO TASTĂ DEFINITĂ"
-
-msgid "UNPLUG AND REPLUG THE DEVICE TO APPLY"
-msgstr "RECONECTEAZĂ DISPOZITIVUL PENTRU A APLICA"
-
-msgid "go back"
-msgstr "mergi înapoi"
-
-msgid "JOYSTICK NAME"
-msgstr "NUME JOYSTICK"
-
-msgid "PRESS A KEY OR WAIT 4 SECONDS TO CLEAR"
-msgstr "APASĂ O TASTĂ SAU AȘTEAPTĂ 4 SECUNDE PENTRU A ELIBERA"
-
-msgid "OVERLAYS"
-msgstr "OVERLAY-URI"
-
-msgid "BRIGHTNESS CYCLE"
-msgstr "CICLARE LUMINOZITATE"
-
-msgid "CONTROL CENTER"
-msgstr "CENTRU DE CONTROL"
-
-msgid "EXIT"
-msgstr "IEȘIRE"
-
-msgid "PAUSE"
-msgstr "PAUZĂ"
-
-msgid "COIN"
-msgstr "MONEDĂ"
-
-msgid "FAST FORWARD"
-msgstr "REPEDE ÎNAINTE"
-
-msgid "NEXT DISK"
-msgstr "DISCUL URMĂTOR"
-
-msgid "NEXT SLOT"
-msgstr "SLOTUL URMĂTOR"
-
-msgid "PREVIOUS SLOT"
-msgstr "SLOTUL ANTERIOR"
-
-msgid "RESET"
-msgstr "RESETEAZĂ"
-
-msgid "SAVE STATE"
-msgstr "SALVEAZĂ STAREA"
-
-msgid "RESTORE STATE"
-msgstr "RESTAUREAZĂ STAREA"
-
-msgid "REWIND"
-msgstr "REWIND"
-
-msgid "SCREEN LAYOUT"
-msgstr "DISPUNERE ECRAN"
-
-msgid "SCREENSHOT"
-msgstr "CAPTURĂ DE ECRAN"
-
-msgid "SWAP SCREEN"
-msgstr "INTERSCHIMBĂ ECRANELE"
-
-msgid "TRANSLATION"
-msgstr "TRADUCERE"
-
-msgid "VOLUME DOWN"
-msgstr "REDUCERE VOLUM"
-
-msgid "VOLUME UP"
-msgstr "CREȘTERE VOLUM"
-
-msgid "VOLUME MUTE"
-msgstr "OPRIRE VOLUM"
-
-msgid "START RECORDING"
-msgstr "ÎNCEPE ÎNREGISTRAREA"
-
-msgid "STOP RECORDING"
-msgstr "OPREȘTE ÎNREGISTRAREA"
-
-msgid "KEYBOARD TOGGLE"
-msgstr "COMUTARE TASTATURĂ"
-
-msgid "KEY ASSIGNED TWICE"
-msgstr "TASTĂ ASOCIATĂ DE 2 ORI"
-
-msgid "ZOOM OUT"
-msgstr "MICȘOREAZĂ"
-
-msgid "ZOOM IN"
-msgstr "MĂREȘTE"
-
-msgid "MOVE"
-msgstr "MUTĂ"
-
-msgid "ZOOM"
-msgstr "MĂRIRE"
-
 msgid "PLEASE WAIT"
 msgstr "TE ROG AȘTEAPTĂ"
 
-#, c-format
-msgid "%d of %d softcore points"
-msgstr "%d din %d puncte softcore"
+msgid "THE BEZEL PROJECT HAS NO BEZELS FOR YOUR SYSTEMS"
+msgstr ""
+
+msgid "UPDATE"
+msgstr "ACTUALIZEAZĂ"
 
 #, c-format
-msgid "%d of %d hardcore points"
-msgstr "%d din %d puncte hardcore"
-
-#, c-format
-msgid "%d%% (%d of %d)"
-msgstr "%d%% (%d din %d)"
-
-msgid "Softcore points"
-msgstr "Puncte (softcore)"
-
-msgid "Points (hardcore)"
-msgstr "Puncte (hardcore)"
-
-msgid "Rank"
-msgstr "Rang"
-
-msgid "VIEW DETAILS"
-msgstr "VEZI DETALII"
-
-msgid "LAUNCH"
-msgstr "LANSEAZĂ"
-
-msgid "BLUETOOTH DEVICE LIST"
-msgstr "LISTĂ DISPOZITIVE BLUETOOTH"
-
-msgid "REMOVE ALL"
-msgstr "ELIMINĂ-LE PE TOATE"
-
-msgid "NO BLUETOOTH DEVICES FOUND"
-msgstr "NU S-A GĂSIT NICIUN DISPOZITIV BLUETOOTH"
-
-msgid " (Connected)"
-msgstr " (Conectat)"
+msgid "'%s' ADDED TO DOWNLOAD QUEUE"
+msgstr "'%s' A FOST ADĂUGAT ÎN COADA DE DESCĂRCARE"
 
 msgid "REMOVE"
 msgstr "ELIMINĂ"
 
-msgid "BLUETOOTH DEVICES HAVE BEEN DELETED."
-msgstr "DISPOZITIVELE BLUETOOTH AU FOST ȘTERSE."
+msgid "INSTALL"
+msgstr "INSTALEAZĂ"
+
+msgid "CLOSE"
+msgstr "ÎNCHIDE"
 
 #, c-format
-msgid "ARE YOU SURE YOU WANT TO REMOVE '%s' ?"
-msgstr "EȘTI SIGUR CĂ DOREȘTI SĂ ELIMINI „%s”?"
+msgid "CURRENTLY IN DOWNLOAD QUEUE"
+msgstr "ÎN COADA DE DESCĂRCARE"
 
 msgid "NO MISSING BIOS FILES"
 msgstr "NICIUN FIȘIER BIOS LIPSĂ"
@@ -581,391 +803,54 @@ msgstr "reîmprospătează"
 msgid "NO MISSING BIOS"
 msgstr "NICIUN BIOS LIPSĂ"
 
-msgid "GAMES TO INDEX"
-msgstr "JOCURI DE INDEXAT"
+msgid "DEVICE OPTIONS"
+msgstr "OPȚIUNI DISPOZITIV"
 
-msgid "ALL"
-msgstr "TOATE JOCURILE"
+msgid "DISCONNECT"
+msgstr "DECONECTEAZĂ"
 
-msgid "ONLY MISSING"
-msgstr "DOAR CELE LIPSĂ"
+msgid "CONNECT"
+msgstr "CONECTEAZĂ"
 
-msgid "SYSTEMS INCLUDED"
-msgstr "SISTEME INCLUSE"
-
-msgid "START"
-msgstr "ÎNCEPE"
-
-msgid "REALLY UPDATE?"
-msgstr "DOREȘTI SĂ ACTUALIZEZI?"
+msgid "FORGET"
+msgstr "UITĂ"
 
 #, c-format
-msgid ""
-"YOU ARE CURRENTLY USING VERSION %s\n"
-"DO YOU WANT TO UPDATE TO VERSION %s?"
-msgstr ""
-"ACUM FOLOSEȘTI VERSIUNEA %s\n"
-"DOREȘTI SĂ ACTUALIZEZI LA VERSIUNEA %s?"
+msgid "ARE YOU SURE YOU WANT TO FORGET '%s' ?"
+msgstr "EȘTI SIGUR CĂ VREI SĂ UIȚI „%s”?"
 
 #, c-format
-msgid ""
-"UNOFFICIAL SYSTEM MODIFICATIONS DETECTED.\n"
-"UPGRADING COULD BREAK YOUR SYSTEM.\n"
-"DO YOU WANT TO UPDATE TO VERSION %s?"
-msgstr ""
-"AU FOST DETECTATE MODIFICĂRI NEOFICIALE ALE SISTEMULUI.\n"
-"ACTUALIZAREA POATE FACE SISTEMUL NEFUNCȚIONAL.\n"
-"DOREȘTI SĂ ACTUALIZEZI LA VERSIUNEA %s ORICUM?"
-
-msgid "NETWORK CONNECTION NEEDED"
-msgstr "O CONEXIUNE LA REȚEA ESTE NECESARĂ"
-
-msgid "NO UPDATE AVAILABLE"
-msgstr "NICIO ACTUALIZARE DISPONIBILĂ"
+msgid "ARE YOU SURE YOU WANT TO CONNECT TO '%s' ?"
+msgstr "EȘTI SIGUR CĂ VREI SĂ TE CONECTEZI LA „%s”?"
 
 #, c-format
-msgid "UPDATING %s"
-msgstr "SE ACTUALIZEAZĂ %s"
+msgid "ARE YOU SURE YOU WANT TO DISCONNECT '%s' ?"
+msgstr "EȘTI SIGUR CĂ VREI SĂ TE DECONECTEZI DE LA „%s”?"
 
-msgid "UPDATE IS READY"
-msgstr "ACTUALIZAREA ESTE PREGĂTITĂ"
+msgid "BLUETOOTH DEVICE LIST"
+msgstr "LISTĂ DISPOZITIVE BLUETOOTH"
 
-msgid "REBOOT TO APPLY"
-msgstr "REPORNEȘTE PENTRU A APLICA"
+msgid "REMOVE ALL"
+msgstr "ELIMINĂ-LE PE TOATE"
 
-msgid "CONNECT TO NETPLAY"
-msgstr "CONECTEAZĂ-TE LA NETPLAY"
+msgid "NO BLUETOOTH DEVICES FOUND"
+msgstr "NU S-A GĂSIT NICIUN DISPOZITIV BLUETOOTH"
 
-msgid "Select a game lobby to join"
-msgstr "Alege o sală pentru te alătura"
+msgid " (Connected)"
+msgstr " (Conectat)"
 
-msgid "FAILED"
-msgstr "EȘUAT"
-
-msgid "UNKNOWN ROM VERSION"
-msgstr "VERSIUNE ROM NECUNOSCUTĂ"
-
-msgid "DIFFERENT ROM"
-msgstr "ROM DIFERIT"
-
-msgid "SAME ROM"
-msgstr "ACELAȘI ROM"
-
-msgid "UNAVAILABLE CORE"
-msgstr "NUCLEU INDISPONIBIL"
-
-msgid "LAN GAMES"
-msgstr "JOCURI ÎN REȚEA"
-
-msgid "AVAILABLE GAMES"
-msgstr "JOCURI DISPONIBILE"
-
-msgid "ONLINE GAMES"
-msgstr "JOCURI ONLINE"
-
-msgid "UNAVAILABLE GAMES"
-msgstr "JOCURI INDISPONIBILE"
-
-msgid "NO GAMES FOUND"
-msgstr "NU S-AU GĂSIT JOCURI"
-
-msgid "JOIN GAME"
-msgstr "ALĂTURĂ-TE JOCULUI"
-
-msgid "WATCH GAME"
-msgstr "PRIVEȘTE JOCUL"
-
-msgid "CONTENT DOWNLOADER"
-msgstr "CONȚINUT"
-
-msgid "SELECT CONTENT TO INSTALL/REMOVE"
-msgstr "SELECTEAZĂ CONȚINUTUL PENTRU INSTALARE/ELIMINARE"
-
-msgid "UPDATE INSTALLED CONTENT"
-msgstr "ACTUALIZEAZĂ CONȚINUTUL INSTALAT"
-
-msgid "No items"
-msgstr "Fără elemente"
-
-msgid "MISC"
-msgstr "DIVERSE"
-
-msgid "UPDATE"
-msgstr "ACTUALIZEAZĂ"
+msgid "BLUETOOTH DEVICES HAVE BEEN DELETED."
+msgstr "DISPOZITIVELE BLUETOOTH AU FOST ȘTERSE."
 
 #, c-format
-msgid "'%s' ADDED TO DOWNLOAD QUEUE"
-msgstr "'%s' A FOST ADĂUGAT ÎN COADA DE DESCĂRCARE"
-
-msgid "UNINSTALLATION ADDED TO QUEUE"
-msgstr "DEZINSTALAREA A FOST ADĂUGATĂ ÎN COADĂ"
-
-msgid "INSTALL"
-msgstr "INSTALEAZĂ"
-
-#, c-format
-msgid "CURRENTLY IN DOWNLOAD QUEUE"
-msgstr "ÎN COADA DE DESCĂRCARE"
+msgid "ARE YOU SURE YOU WANT TO REMOVE '%s' ?"
+msgstr "EȘTI SIGUR CĂ DOREȘTI SĂ ELIMINI „%s”?"
 
 msgid "PAIR A BLUETOOTH DEVICE"
 msgstr "CONECTEAZĂ UN DISPOZITIV BLUETOOTH"
 
-msgid "SCANNING BLUETOOTH"
-msgstr "SE SCANEAZĂ BLUETOOTH"
-
 msgid "PAIR"
 msgstr "CONECTEAZĂ"
-
-msgid "FINISHED"
-msgstr "FINALIZAT"
-
-msgid "FILTER GAMELIST BY"
-msgstr "FILTREAZĂ LISTA DE JOCURI DUPĂ"
-
-msgid "EDIT DYNAMIC COLLECTION FILTERS"
-msgstr "EDITEAZĂ FILTRELE COLECȚIEI DINAMICE"
-
-msgid "RESET ALL FILTERS"
-msgstr "RESETEAZĂ TOATE FILTRELE"
-
-msgid "FIND GAMES"
-msgstr "GĂSEȘTE JOCURI"
-
-msgid "SYSTEMS"
-msgstr "SISTEME"
-
-msgid "INSTALL ON A NEW DISK"
-msgstr "INSTALEAZĂ PE UN DISC NOU"
-
-msgid "TARGET DEVICE"
-msgstr "DISPOZITIV ȚINTĂ"
-
-msgid "TARGET ARCHITECTURE"
-msgstr "ARHITECTURĂ ȚINTĂ"
-
-msgid "NETWORK REQUIRED"
-msgstr "REȚEA NECESARĂ"
-
-msgid "INVALID PARAMETERS"
-msgstr "PARAMETRII INVALIZI"
-
-msgid "VIEW OPTIONS"
-msgstr "SETĂRI VIZUALIZARE"
-
-msgid "NAVIGATION"
-msgstr "NAVIGARE"
-
-msgid "OTHER FILTERS"
-msgstr "ALTE FILTRE"
-
-msgid "SELECT RANDOM GAME"
-msgstr "SELECTEAZĂ UN JOC ALEATOR"
-
-msgid "JUMP TO GAME BEGINNING WITH THE LETTER"
-msgstr "SARI LA JOCURILE CARE ÎNCEP CU LITERA"
-
-msgid "SORT GAMES BY"
-msgstr "SORTEAZĂ JOCURILE DUPĂ"
-
-msgid "DYNAMIC COLLECTION"
-msgstr "COLECȚIE DINAMICĂ"
-
-msgid "CUSTOM COLLECTION"
-msgstr "COLECȚIE PERSONALIZATĂ"
-
-msgid "DELETE COLLECTION"
-msgstr "ȘTERGE COLECȚIA"
-
-msgid "COLLECTION"
-msgstr "COLECȚIE"
-
-msgid "CREATE NEW DYNAMIC COLLECTION"
-msgstr "CREEAZĂ O NOUĂ COLECȚIE DINAMICĂ"
-
-msgid "GAMELIST VIEW STYLE"
-msgstr "STIL AFIȘARE LISTĂ DE JOCURI"
-
-msgid "automatic"
-msgstr "automat"
-
-msgid "VIEW CUSTOMIZATION"
-msgstr "PERSONALIZARE AFIȘARE"
-
-msgid "VIEW PAD TO KEYBOARD INFORMATION"
-msgstr "VEZI INFORMAȚIA PADTOKEY"
-
-msgid "ADVANCED SYSTEM OPTIONS"
-msgstr "OPȚIUNI DE SISTEM AVANSATE"
-
-msgid "RESET FILTERS"
-msgstr "RESETEAZĂ FILTRELE"
-
-msgid "THIS FUNCTION IS DISABLED WHILE THE SCRAPER IS RUNNING"
-msgstr "ACEASTĂ FUNCȚIE ESTE DEZACTIVATĂ CÂT TIMP SE PREIAU INFORMAȚII"
-
-msgid "New Collection Name"
-msgstr "Nume colecție nouă"
-
-msgid "THEMES DOWNLOADER"
-msgstr "TEME"
-
-msgid "SELECT THEMES TO INSTALL/REMOVE"
-msgstr "ALEGE TEMELE PENTRU INSTALARE/ELIMINARE"
-
-msgid "Installed"
-msgstr "Instalate"
-
-msgid "Available"
-msgstr "Disponibile"
-
-msgid "THEME UNINSTALLED SUCCESSFULLY"
-msgstr "TEMA A FOST DEZINSTALATĂ CU SUCCES"
-
-msgid "CURRENT THEME"
-msgstr "TEMA CURENTĂ"
-
-msgid "Points"
-msgstr "Puncte"
-
-msgid "Unlocked on"
-msgstr "Deblocat la"
-
-msgid "THIS GAME HAS NO ACHIEVEMENTS YET"
-msgstr "ACEST JOC ÎNCĂ NU ARE REALIZĂRI"
-
-msgid "Achievements (softcore)"
-msgstr "Realizări (softcore)"
-
-msgid "Achievements (hardcore)"
-msgstr "Realizări (hardcore)"
-
-#, c-format
-msgid "%d%% complete"
-msgstr "%d%% complet"
-
-msgid "GAME MEDIA"
-msgstr "FIȘIERE MEDIA JOCURI"
-
-msgid "VIEW GAME MANUAL"
-msgstr "VEZI MANUALUL JOCULUI"
-
-msgid "VIEW GAME MAGAZINE"
-msgstr "VEZI REVISTA JOCULUI"
-
-msgid "VIEW GAME MAP"
-msgstr "VEZI HARTA JOCULUI"
-
-msgid "VIEW FULLSCREEN VIDEO"
-msgstr "VEZI VIDEOCLIP PE TOT ECRANUL"
-
-msgid "VIEW GAME MEDIA"
-msgstr "VEZI FIȘIERELE MEDIA"
-
-msgid "CURRENT CORE IS NOT COMPATIBLE"
-msgstr "NUCLEUL CURENT NU ESTE COMPATIBIL"
-
-msgid "COMPATIBLE CORE(S)"
-msgstr "NUCLEE COMPATIBILE"
-
-msgid "VIEW THIS GAME'S ACHIEVEMENTS"
-msgstr "VEZI REALIZĂRILE ACESTUI JOC"
-
-msgid "GAME"
-msgstr "JOC"
-
-msgid "OPEN"
-msgstr "DESCHIDE"
-
-msgid "START A NETPLAY GAME"
-msgstr "PORNEȘTE UN JOC NETPLAY"
-
-msgid "START GAME"
-msgstr "ÎNCEPE JOCUL"
-
-msgid "HOST A NETPLAY GAME"
-msgstr "GĂZDUIEȘTE UN JOC NETPLAY"
-
-msgid "PUBLICLY ANNOUNCE GAME"
-msgstr "ANUNȚĂ PUBLIC JOCUL"
-
-msgid "PLAYER PASSWORD"
-msgstr "PAROLĂ JUCĂTORI"
-
-msgid "VIEWER PASSWORD"
-msgstr "PAROLĂ SPECTATORI"
-
-msgid "FIND SIMILAR GAMES..."
-msgstr "GĂSEȘTE JOCURI SIMILARE…"
-
-msgid "DELETE ITEM"
-msgstr "ȘTERGE ELEMENT"
-
-msgid "DELETE GAME"
-msgstr "ȘTERGE JOCUL"
-
-msgid ""
-"THIS WILL DELETE THE ACTUAL GAME FILE(S)!\n"
-"ARE YOU SURE?"
-msgstr ""
-"ACEST LUCRU VA ȘTERGE FIȘIERUL JOCULUI!\n"
-"EȘTI SIGUR?"
-
-msgid "NFC"
-msgstr "NFC"
-
-msgid "WRITE AN NFC TAG FOR THIS GAME"
-msgstr "SCRIE UN TAG NFC PENTRU ACEST JOC"
-
-#, c-format
-msgid ""
-"IN ORDER TO WRITE THE LAUNCH COMMAND FOR\n"
-"'%s'\n"
-"PRESS THE WRITE BUTTON AND THEN PLACE AN NFC TAG ON THE WRITER"
-msgstr ""
-"PENTRU A SCRIE COMANDA DE LANSARE PENTRU\n"
-"'%s'\n"
-"APASĂ BUTONUL DE SCRIERE ȘI APOI AȘAZĂ UN TAG NFC PE SCRIITOR"
-
-msgid "WRITE"
-msgstr "SCRIE"
-
-msgid "PLACE A TAG ON THE WRITER..."
-msgstr "AȘAZĂ UN TAG PE SCRIITOR…"
-
-msgid "THE TAG WAS WRITTEN SUCCESSFULLY"
-msgstr "TAG-UL A FOST SCRIS CU SUCCES"
-
-#, c-format
-msgid "REMOVE FROM %s"
-msgstr "ȘTERGE DIN %s"
-
-#, c-format
-msgid "ADD TO %s"
-msgstr "ADAUGĂ LA %s"
-
-msgid "FAVORITES"
-msgstr "FAVORITE"
-
-msgid "ADD TO CUSTOM COLLECTION..."
-msgstr "ADAUGĂ LA O COLECȚIE PERSONALIZATĂ…"
-
-msgid "SCRAPE"
-msgstr "PREIA DATE"
-
-msgid "EDIT PADTOKEY PROFILE"
-msgstr "EDITEAZĂ PROFILUL PADTOKEY"
-
-msgid "CREATE PADTOKEY PROFILE"
-msgstr "CREEAZĂ UN PROFIL PADTOKEY"
-
-msgid "ADVANCED GAME OPTIONS"
-msgstr "OPȚIUNI AVANSATE JOC"
-
-msgid "EDIT FOLDER METADATA"
-msgstr "EDITEAZĂ METADATELE DOSARULUI"
-
-msgid "EDIT THIS GAME'S METADATA"
-msgstr "EDITEAZĂ METADATELE ACESTUI JOC"
 
 msgid "GAME COLLECTION SETTINGS"
 msgstr "SETĂRI COLECȚIE JOCURI"
@@ -982,6 +867,9 @@ msgstr "SISTEME GRUPATE"
 msgid "CREATE CUSTOM COLLECTION"
 msgstr "CREEAZĂ O COLECȚIE PERSONALIZATĂ"
 
+msgid "New Collection Name"
+msgstr "Nume colecție nouă"
+
 msgid "ENTER NAME"
 msgstr "INTRODU UN NUME"
 
@@ -990,6 +878,12 @@ msgstr "CREEAZĂ DIN TEMĂ"
 
 msgid "CREATE NEW EDITABLE COLLECTION"
 msgstr "CREEAZĂ O NOUĂ COLECȚIE EDITABILĂ"
+
+msgid "CREATE NEW DYNAMIC COLLECTION"
+msgstr "CREEAZĂ O NOUĂ COLECȚIE DINAMICĂ"
+
+msgid "OPTIONS"
+msgstr "OPȚIUNI"
 
 msgid "SORT COLLECTIONS AND SYSTEMS"
 msgstr "SORTEAZĂ COLECȚIILE ȘI SISTEMELE"
@@ -1045,8 +939,8 @@ msgstr "ARATĂ SISTEMELE GOALE"
 msgid "DON'T SHOW GROUPS WITH ONLY ONE SYSTEM"
 msgstr "NU AFIȘA GRUPURI CARE CONȚIN UN SINGUR SISTEM"
 
-msgid "UPDATE GAMELISTS"
-msgstr "ACTUALIZEAZĂ LISTELE DE JOCURI"
+msgid "Loading..."
+msgstr "Se încarcă…"
 
 msgid "SELECT COLLECTIONS"
 msgstr "SELECTEAZĂ COLECȚIILE"
@@ -1072,14 +966,104 @@ msgstr "COLECȚII DINAMICE"
 msgid "CUSTOM GAME COLLECTIONS"
 msgstr "COLECȚII DE JOCURI PERSONALIZATE"
 
-msgid "ADD COMBINATION KEY"
-msgstr "ADAUGĂ O TASTĂ DE COMBINAȚIE"
+msgid "CONTROL CENTER"
+msgstr "CENTRU DE CONTROL"
 
-msgid "BACKUP USER DATA"
-msgstr "COPIAZĂ DATELE UTILIZATORULUI"
+msgid "QUIT GAME"
+msgstr ""
 
-msgid "NO DEVICE FOUND"
-msgstr "NICIUN DISPOZITIV GĂSIT"
+msgid "MENU / PAUSE"
+msgstr ""
+
+msgid "RESET GAME"
+msgstr ""
+
+msgid "LOAD STATE"
+msgstr ""
+
+msgid "SAVE STATE"
+msgstr "SALVEAZĂ STAREA"
+
+msgid "STATE SLOT"
+msgstr ""
+
+msgid "REWIND"
+msgstr "REWIND"
+
+msgid "FAST FORWARD"
+msgstr "REPEDE ÎNAINTE"
+
+msgid "SCREENSHOT"
+msgstr "CAPTURĂ DE ECRAN"
+
+msgid "SHADERS"
+msgstr "SHADER-URI"
+
+msgid "VOLUME"
+msgstr "VOLUM"
+
+msgid "SAVE STATES"
+msgstr ""
+
+msgid "SHORTCUTS"
+msgstr ""
+
+msgid "RAM"
+msgstr ""
+
+msgid "VRAM"
+msgstr ""
+
+msgid "RESUME"
+msgstr ""
+
+msgid "NO SAVE STATES"
+msgstr ""
+
+msgid ""
+"UP/DOWN  NAVIGATE\n"
+"LEFT/RIGHT  VOLUME\n"
+"A  SELECT   B  RESUME"
+msgstr ""
+
+msgid ""
+"UP/DOWN  NAVIGATE\n"
+"A  SELECT   B  RESUME"
+msgstr ""
+
+msgid ""
+"UP/DOWN  SCROLL\n"
+"B  BACK"
+msgstr ""
+
+msgid ""
+"PRESS HOTKEY + Y TO SAVE\n"
+"B  CANCEL"
+msgstr ""
+
+msgid "DELETE SAVE STATE?"
+msgstr ""
+
+msgid "A  DELETE   B  CANCEL"
+msgstr ""
+
+msgid ""
+"UP/DOWN  SELECT\n"
+"A  LOAD/CREATE\n"
+"Y  DELETE   B  BACK"
+msgstr ""
+
+msgid "CREATE NEW STATE"
+msgstr ""
+
+msgid "SELECT"
+msgstr "SELECTEAZĂ"
+
+msgid "DELETE"
+msgstr "ȘTERGE"
+
+msgid "NAVIGATE"
+msgstr ""
 
 msgid "CONTROLLER SETTINGS"
 msgstr "SETĂRI CONTROLER"
@@ -1100,6 +1084,9 @@ msgstr "CONTROLER #%i"
 #, c-format
 msgid "P%i'S CONTROLLER"
 msgstr "CONTROLERUL JUCĂTORULUI %i"
+
+msgid "SETTINGS"
+msgstr "SETĂRI"
 
 msgid "CONTROLLER MAPPING"
 msgstr "ASOCIAZĂ BUTOANELE CONTROLERULUI"
@@ -1128,17 +1115,8 @@ msgstr "SETĂRI MAUS/PISTOL STEAMDECK"
 msgid "BLUETOOTH"
 msgstr "BLUETOOTH"
 
-msgid "ENABLE BLUETOOTH"
-msgstr "ACTIVEAZĂ BLUETOOTH"
-
 msgid "PAIR BLUETOOTH PADS AUTOMATICALLY"
 msgstr "CONECTEAZĂ CONTROLERELE BLUETOOTH AUTOMAT"
-
-msgid "PAIR A BLUETOOTH DEVICE MANUALLY"
-msgstr "CONECTEAZĂ UN DISPOZITIV BLUETOOTH MANUAL"
-
-msgid "BLUETOOTH SCAN IS ALREADY RUNNING."
-msgstr "SCANAREA BLUETOOTH RULEAZĂ DEJA."
 
 msgid "DISPLAY OPTIONS"
 msgstr "OPȚIUNI AFIȘARE"
@@ -1158,56 +1136,11 @@ msgstr "AFIȘEAZĂ NOTIFICĂRI PISTOL"
 msgid "DRAW GUN CROSSHAIR"
 msgstr "DESENEAZĂ ȚINTĂ PISTOL"
 
-msgid "BEHAVIOR"
-msgstr "COMPORTAMENT"
-
-msgid "JOYSTICKS HOTKEYS"
-msgstr "TASTE RAPIDE JOYSTICK"
-
-msgid "RESTRICT JOYSTICKS HOTKEYS TO EXIT"
-msgstr "RESTRICȚIONEAZĂ SCURTĂTURILE JOYSTICK LA IEȘIRE"
-
-msgid "GLOBAL HOTKEYS"
-msgstr "SCURTĂTURI GLOBALE"
-
-msgid "LED HARDWARE"
-msgstr "LED HARDWARE"
-
-msgid "ENABLE LED"
-msgstr "ACTIVEAZĂ LED"
-
-msgid "LED MODE"
-msgstr "MOD LED"
-
-msgid "STATIC"
-msgstr "STATIC"
-
-msgid "RAINBOW"
-msgstr "CURCUBEU"
-
-msgid "CHROMA"
-msgstr "CROMATIC"
-
-msgid "PULSE"
-msgstr "PULSATORIU"
-
-msgid "RED"
-msgstr "ROȘU"
-
-msgid "GREEN"
-msgstr "VERDE"
-
-msgid "BLUE"
-msgstr "ALBASTRU"
-
-msgid "LED BRIGHTNESS"
-msgstr "LUMINOZITATE LED"
-
 msgid "default"
 msgstr "implicit"
 
-msgid "NOT CONNECTED"
-msgstr "DECONECTAT"
+msgid "JOYSTICKS HOTKEYS"
+msgstr "TASTE RAPIDE JOYSTICK"
 
 msgid "SOUTH"
 msgstr "SUD"
@@ -1220,6 +1153,9 @@ msgstr "NORD"
 
 msgid "WEST"
 msgstr "VEST"
+
+msgid "START"
+msgstr "ÎNCEPE"
 
 msgid "D-PAD UP"
 msgstr "D-PAD SUS"
@@ -1251,11 +1187,80 @@ msgstr "APĂSARE JOYSTICK STÂNG"
 msgid "RIGHT STICK PRESS"
 msgstr "APĂSARE JOYSTICK DREPT"
 
+msgid "OVERLAYS"
+msgstr "OVERLAY-URI"
+
+msgid "BRIGHTNESS CYCLE"
+msgstr "CICLARE LUMINOZITATE"
+
+msgid "EXIT"
+msgstr "IEȘIRE"
+
+msgid "PAUSE"
+msgstr "PAUZĂ"
+
+msgid "MENU"
+msgstr "MENIU"
+
+msgid "FILES"
+msgstr "FIȘIERE"
+
+msgid "COIN"
+msgstr "MONEDĂ"
+
+msgid "NEXT DISK"
+msgstr "DISCUL URMĂTOR"
+
+msgid "NEXT SLOT"
+msgstr "SLOTUL URMĂTOR"
+
+msgid "PREVIOUS SLOT"
+msgstr "SLOTUL ANTERIOR"
+
+msgid "RESET"
+msgstr "RESETEAZĂ"
+
+msgid "RESTORE STATE"
+msgstr "RESTAUREAZĂ STAREA"
+
+msgid "SCREEN LAYOUT"
+msgstr "DISPUNERE ECRAN"
+
+msgid "SWAP SCREEN"
+msgstr "INTERSCHIMBĂ ECRANELE"
+
+msgid "TRANSLATION"
+msgstr "TRADUCERE"
+
+msgid "VOLUME DOWN"
+msgstr "REDUCERE VOLUM"
+
+msgid "VOLUME UP"
+msgstr "CREȘTERE VOLUM"
+
+msgid "VOLUME MUTE"
+msgstr "OPRIRE VOLUM"
+
+msgid "START RECORDING"
+msgstr "ÎNCEPE ÎNREGISTRAREA"
+
+msgid "STOP RECORDING"
+msgstr "OPREȘTE ÎNREGISTRAREA"
+
+msgid "KEYBOARD TOGGLE"
+msgstr "COMUTARE TASTATURĂ"
+
 msgid "HOTKEY"
 msgstr "TASTĂ RAPIDĂ"
 
 msgid "DEFAULT"
 msgstr "IMPLICIT"
+
+msgid "GLOBAL HOTKEYS"
+msgstr "SCURTĂTURI GLOBALE"
+
+msgid "KEYBOARDTOPADS"
+msgstr "KEYBOARDTOPADS"
 
 msgid "NO DEVICE FOUND (JAMMASD, IPAC...)"
 msgstr "NICIUN DISPOZITIV GĂSIT (JAMMASD, IPAC…)"
@@ -1305,71 +1310,20 @@ msgstr "CULOARE CHENAR"
 msgid "WHITE"
 msgstr "ALBĂ"
 
-msgid "BORDER RATIO"
-msgstr "RAPORT CHENAR"
+msgid "RED"
+msgstr "ROȘU"
 
-msgid "CAMERA CONTRAST"
-msgstr "CONTRAST CAMERĂ"
+msgid "GREEN"
+msgstr "VERDE"
 
-msgid "Daytime/Bright Sunlight (40)"
-msgstr "Timp de zi/Soare puternic (40)"
-
-msgid "Default (50)"
-msgstr "Implicit (50)"
-
-msgid "Dim Display/Evening (60)"
-msgstr "Iluminare slabă/Seară (60)"
-
-msgid "CAMERA BRIGHTNESS"
-msgstr "LUMINOZITATE CAMERĂ"
-
-msgid "Daytime/Bright Sunlight (80)"
-msgstr "Timp de zi/Soare puternic (80)"
-
-msgid "Default (100)"
-msgstr "Implicit (100)"
-
-msgid "Dim Display/Evening (120)"
-msgstr "Iluminare slabă/Seară (120)"
-
-msgid "CAMERA EXPOSURE"
-msgstr "EXPUNERE CAMERĂ"
-
-msgid "Projector/CRT (-5)"
-msgstr "Proiector/CRT (-5)"
-
-msgid "Projector/CRT (-6)"
-msgstr "Proiector/CRT (-6)"
-
-msgid "Default (-7)"
-msgstr "Implicit (-7)"
-
-msgid "Other (-8)"
-msgstr "Alta (-8)"
-
-msgid "Other (-9)"
-msgstr "Alta (-9)"
-
-msgid "RECOIL"
-msgstr "RECUL"
-
-msgid "DISABLED"
-msgstr "DEZACTIVAT"
-
-msgid "GUN"
-msgstr "PISTOL"
-
-msgid "MACHINE GUN"
-msgstr "MITRALIERĂ"
-
-msgid "QUIET GUN"
-msgstr "PISTOL SILENȚIOS"
-
-msgid "QUIET MACHINE GUN"
-msgstr "MITRALIERĂ SILENȚIOASĂ"
+msgid "BLUE"
+msgstr "ALBASTRU"
 
 msgid "MODE"
 msgstr "MOD"
+
+msgid "GUN"
+msgstr "PISTOL"
 
 msgid "JOYSTICK"
 msgstr "JOYSTICK"
@@ -1386,292 +1340,310 @@ msgstr "STÂNGA"
 msgid "RIGHT"
 msgstr "DREAPTA"
 
+msgid "INSTALLED"
+msgstr ""
+
+msgid "UPDATE AVAILABLE"
+msgstr "ACTUALIZARE DISPONIBILĂ"
+
+msgid "INSTALLED BY THE SYSTEM"
+msgstr ""
+
+msgid "NOT INSTALLED"
+msgstr ""
+
+msgid "Requires Flatpak"
+msgstr ""
+
+msgid "Archive"
+msgstr ""
+
+msgid "EMULATOR CATALOG"
+msgstr ""
+
+msgid "SELECT EMULATORS AND CORES TO INSTALL/REMOVE"
+msgstr ""
+
+msgid "STANDALONE EMULATORS"
+msgstr ""
+
+msgid "RETROARCH CORES"
+msgstr ""
+
+msgid "No items"
+msgstr "Fără elemente"
+
+msgid "Cannot load the catalog"
+msgstr ""
+
+msgid ""
+"This emulator is installed by your distribution. Update or remove it with "
+"your package manager."
+msgstr ""
+
+msgid ""
+"On this machine, this emulator is only available as a Flatpak. Install "
+"Flatpak with your package manager first."
+msgstr ""
+
+msgid ""
+"This core is installed by your distribution. Update or remove it with your "
+"package manager."
+msgstr ""
+
 msgid "FAVORITE SONGS"
 msgstr "MELODII FAVORITE"
 
-msgid "SAVESTATE MANAGER"
-msgstr "MANAGER STĂRI SALVATE"
+msgid "FILE BROWSER"
+msgstr "NAVIGATOR FIȘIERE"
 
-msgid "START NEW GAME"
-msgstr "ÎNCEPE UN NOU JOC"
+msgid "PARENT FOLDER"
+msgstr "DOSAR PĂRINTE"
 
-msgid "START NEW AUTO SAVE"
-msgstr "ÎNCEPE O NOUĂ STARE SALVATĂ AUTOMAT"
+msgid "SCREENSHOTS FOLDER"
+msgstr "DOSAR CAPTURI DE ECRAN"
 
-msgid "AUTO SAVE"
-msgstr "AUTO SALVARE"
+msgid "Points"
+msgstr "Puncte"
 
-msgid "SLOT"
-msgstr "SLOT"
+msgid "Unlocked on"
+msgstr "Deblocat la"
 
-msgid "COPY TO FREE SLOT"
-msgstr "COPIAZĂ ÎNTR-UN SLOT LIBER"
+msgid "HARDCORE MODE"
+msgstr "MOD HARDCORE"
+
+msgid "LAUNCH"
+msgstr "LANSEAZĂ"
+
+msgid "go back"
+msgstr "mergi înapoi"
+
+msgid "THIS GAME HAS NO ACHIEVEMENTS YET"
+msgstr "ACEST JOC ÎNCĂ NU ARE REALIZĂRI"
+
+msgid "Achievements (softcore)"
+msgstr "Realizări (softcore)"
+
+msgid "Achievements (hardcore)"
+msgstr "Realizări (hardcore)"
+
+#, c-format
+msgid "%d%% complete"
+msgstr "%d%% complet"
+
+msgid "GAME MEDIA"
+msgstr "FIȘIERE MEDIA JOCURI"
+
+msgid "VIEW GAME MANUAL"
+msgstr "VEZI MANUALUL JOCULUI"
+
+msgid "VIEW GAME MAGAZINE"
+msgstr "VEZI REVISTA JOCULUI"
+
+msgid "VIEW GAME MAP"
+msgstr "VEZI HARTA JOCULUI"
+
+msgid "VIEW FULLSCREEN VIDEO"
+msgstr "VEZI VIDEOCLIP PE TOT ECRANUL"
+
+msgid "VIEW GAME MEDIA"
+msgstr "VEZI FIȘIERELE MEDIA"
+
+msgid "CURRENT CORE IS NOT COMPATIBLE"
+msgstr "NUCLEUL CURENT NU ESTE COMPATIBIL"
+
+msgid "COMPATIBLE CORE(S)"
+msgstr "NUCLEE COMPATIBILE"
+
+msgid "VIEW THIS GAME'S ACHIEVEMENTS"
+msgstr "VEZI REALIZĂRILE ACESTUI JOC"
+
+msgid "GAME"
+msgstr "JOC"
+
+msgid "SAVESTATES"
+msgstr "STĂRI SALVATE"
+
+msgid "OPEN"
+msgstr "DESCHIDE"
+
+msgid "START A NETPLAY GAME"
+msgstr "PORNEȘTE UN JOC NETPLAY"
+
+msgid "NETPLAY"
+msgstr "NETPLAY"
+
+msgid "START GAME"
+msgstr "ÎNCEPE JOCUL"
+
+msgid "HOST A NETPLAY GAME"
+msgstr "GĂZDUIEȘTE UN JOC NETPLAY"
+
+msgid "YOU ARE NOT CONNECTED TO A NETWORK"
+msgstr "NU EȘTI CONECTAT LA NICIO REȚEA"
+
+msgid "PUBLICLY ANNOUNCE GAME"
+msgstr "ANUNȚĂ PUBLIC JOCUL"
+
+msgid "PLAYER PASSWORD"
+msgstr "PAROLĂ JUCĂTORI"
+
+msgid "VIEWER PASSWORD"
+msgstr "PAROLĂ SPECTATORI"
+
+msgid "FIND SIMILAR GAMES..."
+msgstr "GĂSEȘTE JOCURI SIMILARE…"
+
+msgid "DOWNLOAD FROM ROMM"
+msgstr ""
+
+msgid "GAME DOWNLOADED"
+msgstr ""
+
+msgid "DELETE ITEM"
+msgstr "ȘTERGE ELEMENT"
+
+msgid "DELETE GAME"
+msgstr "ȘTERGE JOCUL"
+
+msgid ""
+"THIS WILL DELETE THE ACTUAL GAME FILE(S)!\n"
+"ARE YOU SURE?"
+msgstr ""
+"ACEST LUCRU VA ȘTERGE FIȘIERUL JOCULUI!\n"
+"EȘTI SIGUR?"
+
+msgid "NFC"
+msgstr "NFC"
+
+msgid "WRITE AN NFC TAG FOR THIS GAME"
+msgstr "SCRIE UN TAG NFC PENTRU ACEST JOC"
+
+#, c-format
+msgid ""
+"IN ORDER TO WRITE THE LAUNCH COMMAND FOR\n"
+"'%s'\n"
+"PRESS THE WRITE BUTTON AND THEN PLACE AN NFC TAG ON THE WRITER"
+msgstr ""
+"PENTRU A SCRIE COMANDA DE LANSARE PENTRU\n"
+"'%s'\n"
+"APASĂ BUTONUL DE SCRIERE ȘI APOI AȘAZĂ UN TAG NFC PE SCRIITOR"
+
+msgid "WRITE"
+msgstr "SCRIE"
+
+msgid "PLACE A TAG ON THE WRITER..."
+msgstr "AȘAZĂ UN TAG PE SCRIITOR…"
+
+msgid "THE TAG WAS WRITTEN SUCCESSFULLY"
+msgstr "TAG-UL A FOST SCRIS CU SUCCES"
+
+msgid "COLLECTIONS"
+msgstr "COLECȚII"
+
+#, c-format
+msgid "REMOVE FROM %s"
+msgstr "ȘTERGE DIN %s"
+
+#, c-format
+msgid "ADD TO %s"
+msgstr "ADAUGĂ LA %s"
+
+msgid "ADD TO CUSTOM COLLECTION..."
+msgstr "ADAUGĂ LA O COLECȚIE PERSONALIZATĂ…"
+
+msgid "DELETE COLLECTION"
+msgstr "ȘTERGE COLECȚIA"
+
+msgid "SCRAPE"
+msgstr "PREIA DATE"
+
+msgid "EDIT PADTOKEY PROFILE"
+msgstr "EDITEAZĂ PROFILUL PADTOKEY"
+
+msgid "CREATE PADTOKEY PROFILE"
+msgstr "CREEAZĂ UN PROFIL PADTOKEY"
+
+msgid "ADVANCED GAME OPTIONS"
+msgstr "OPȚIUNI AVANSATE JOC"
+
+msgid "EDIT FOLDER METADATA"
+msgstr "EDITEAZĂ METADATELE DOSARULUI"
+
+msgid "EDIT THIS GAME'S METADATA"
+msgstr "EDITEAZĂ METADATELE ACESTUI JOC"
+
+msgid "VIEW PAD TO KEYBOARD INFORMATION"
+msgstr "VEZI INFORMAȚIA PADTOKEY"
+
+msgid "THIS FUNCTION IS DISABLED WHILE THE SCRAPER IS RUNNING"
+msgstr "ACEASTĂ FUNCȚIE ESTE DEZACTIVATĂ CÂT TIMP SE PREIAU INFORMAȚII"
+
+msgid "ARE YOU SURE YOU WANT TO DELETE THIS ITEM?"
+msgstr "EȘTI SIGUR CĂ DOREȘTI SĂ ȘTERGI ACEST ELEMENT?"
 
 msgid "INPUT"
 msgstr "INTRARE"
 
-msgid "INPUT MANUALLY"
-msgstr "INTRODU MANUAL"
+msgid "FILTER GAMELIST BY"
+msgstr "FILTREAZĂ LISTA DE JOCURI DUPĂ"
 
-msgid "NO WI-FI NETWORKS FOUND"
-msgstr "NU S-AU GĂSIT REȚELE WI-FI"
+msgid "EDIT DYNAMIC COLLECTION FILTERS"
+msgstr "EDITEAZĂ FILTRELE COLECȚIEI DINAMICE"
 
-msgid "CONNECTED"
-msgstr "CONECTAT"
+msgid "RESET ALL FILTERS"
+msgstr "RESETEAZĂ TOATE FILTRELE"
 
-msgid "ALREADY CONNECTED"
-msgstr "DEJA CONECTAT"
+msgid "FIND GAMES"
+msgstr "GĂSEȘTE JOCURI"
 
-msgid "SEARCHING WI-FI NETWORKS"
-msgstr "SE CAUTĂ REȚELE WI-FI"
+msgid "SYSTEMS"
+msgstr "SISTEME"
 
-msgid "PARIS"
-msgstr "PARIS"
+msgid "VIEW OPTIONS"
+msgstr "SETĂRI VIZUALIZARE"
 
-msgid "OSAKA"
-msgstr "OSAKA"
+msgid "NAVIGATION"
+msgstr "NAVIGARE"
 
-msgid "SEOUL"
-msgstr "SEOUL"
+msgid "OTHER FILTERS"
+msgstr "ALTE FILTRE"
 
-msgid "NETPLAY SETTINGS"
-msgstr "SETĂRI NETPLAY"
+msgid "SELECT RANDOM GAME"
+msgstr "SELECTEAZĂ UN JOC ALEATOR"
 
-msgid "ENABLE NETPLAY"
-msgstr "ACTIVEAZĂ NETPLAY"
+msgid "JUMP TO GAME BEGINNING WITH THE LETTER"
+msgstr "SARI LA JOCURILE CARE ÎNCEP CU LITERA"
 
-msgid "NICKNAME"
-msgstr "PORECLĂ"
+msgid "SORT GAMES BY"
+msgstr "SORTEAZĂ JOCURILE DUPĂ"
 
-msgid "PORT"
-msgstr "PORT"
+msgid "DYNAMIC COLLECTION"
+msgstr "COLECȚIE DINAMICĂ"
 
-msgid "AUTOMATICALLY CREATE LOBBY"
-msgstr "CREEAZĂ O SALĂ AUTOMAT"
+msgid "CUSTOM COLLECTION"
+msgstr "COLECȚIE PERSONALIZATĂ"
 
-msgid "Automatically creates a Netplay lobby when starting a game."
-msgstr "Creează automat o sală Netplay la lansarea unui joc."
+msgid "COLLECTION"
+msgstr "COLECȚIE"
 
-msgid "SHOW RELAY SERVER GAMES ONLY"
-msgstr "ARATĂ DOAR JOCURILE CU SERVER DE RETRANSLAȚIE"
+msgid "GAMELIST VIEW STYLE"
+msgstr "STIL AFIȘARE LISTĂ DE JOCURI"
 
-msgid "Relay server games have a higher chance of successful entry."
-msgstr ""
-"Jocurile cu server de retranslație au o șansă mai mare de a permite "
-"alăturarea cu succes."
+msgid "automatic"
+msgstr "automat"
 
-msgid "SHOW UNAVAILABLE GAMES"
-msgstr "AFIȘEAZĂ JOCURILE INDISPONIBILE"
+msgid "VIEW CUSTOMIZATION"
+msgstr "PERSONALIZARE AFIȘARE"
 
-msgid "Show rooms for games not present on this machine."
-msgstr "Afișează camerele jocurilor care nu sunt prezente pe acest dispozitiv."
+msgid "ADVANCED SYSTEM OPTIONS"
+msgstr "OPȚIUNI DE SISTEM AVANSATE"
 
-msgid "USE RELAY SERVER"
-msgstr "FOLOSEȘTE SERVER RETRANSLAȚIE"
+msgid "RESET FILTERS"
+msgstr "RESETEAZĂ FILTRELE"
 
-msgid "NEW YORK"
-msgstr "NEW YORK"
-
-msgid "MADRID"
-msgstr "MADRID"
-
-msgid "MONTREAL"
-msgstr "MONTREAL"
-
-msgid "SAO PAULO"
-msgstr "SAO PAULO"
-
-msgid "CUSTOM"
-msgstr "PERSONALIZAT"
-
-msgid "CUSTOM RELAY SERVER"
-msgstr "SERVER RETRANSLAȚIE PERSONALIZAT"
-
-msgid "SCRAPER"
-msgstr "PRELUARE INFORMAȚII"
-
-msgid "ACCOUNTS"
-msgstr "CONTURI"
-
-msgid "SCRAPING DATABASE"
-msgstr "BAZA DE DATE PENTRU INFORMAȚII"
-
-msgid "SOURCE"
-msgstr "SURSĂ"
-
-msgid "SCRAPE FROM"
-msgstr "PREIA INFORMAȚIILE DIN"
-
-msgid "FILTERS"
-msgstr "FILTRE"
-
-msgid "GAMES TO SCRAPE FOR"
-msgstr "PREIA PENTRU"
-
-msgid "GAMES MISSING ANY MEDIA"
-msgstr "JOCURI CU ORICE INFORMAȚIE LIPSĂ"
-
-msgid "GAMES MISSING ALL MEDIA"
-msgstr "JOCURI CU TOATE INFORMAȚIILE LIPSĂ"
-
-msgid "IGNORE RECENTLY SCRAPED GAMES"
-msgstr "IGNORĂ JOCURILE RECENT CĂUTATE"
-
-msgid "LAST DAY"
-msgstr "ULTIMA ZI"
-
-msgid "LAST WEEK"
-msgstr "ULTIMELE 7 ZILE"
-
-msgid "LAST 15 DAYS"
-msgstr "ULTIMELE 15 ZILE"
-
-msgid "LAST MONTH"
-msgstr "ULTIMA LUNĂ"
-
-msgid "LAST 3 MONTHS"
-msgstr "ULTIMELE 3 LUNI"
-
-msgid "LAST YEAR"
-msgstr "ULTIMUL AN"
-
-msgid "SCRAPE NOW"
-msgstr "PREIA ACUM"
-
-msgid "IMAGE SOURCE"
-msgstr "SURSĂ IMAGINE"
-
-msgid "TITLE SCREENSHOT"
-msgstr "CAPTURĂ ECRAN TITLU"
-
-msgid "MIX V1"
-msgstr "MIX V1"
-
-msgid "MIX V2"
-msgstr "MIX V2"
-
-msgid "BOX 2D"
-msgstr "CUTIE 2D"
-
-msgid "BOX 3D"
-msgstr "CUTIE 3D"
-
-msgid "FAN ART"
-msgstr "FAN ART"
-
-msgid "BOX SOURCE"
-msgstr "SURSĂ CUTIE"
-
-msgid "LOGO SOURCE"
-msgstr "SURSĂ LOGO"
-
-msgid "HD WHEEL"
-msgstr "ROATĂ HD"
-
-msgid "WHEEL"
-msgstr "ROATĂ"
-
-msgid "MARQUEE"
-msgstr "BANNER"
-
-msgid "PREFERED REGION"
-msgstr "REGIUNEA PREFERATĂ"
-
-msgid "OVERWRITE NAMES"
-msgstr "SUPRASCRIE NUMELE"
-
-msgid "OVERWRITE DESCRIPTIONS"
-msgstr "SUPRASCRIE DESCRIERILE"
-
-msgid "OVERWRITE MEDIAS"
-msgstr "SUPRASCRIE FIȘIERELE MEDIA"
-
-msgid "SCRAPE FOR"
-msgstr "PREIA DATE PENTRU"
-
-msgid "SHORT NAME"
-msgstr "NUME SCURT"
-
-msgid "COMMUNITY RATING"
-msgstr "SCORUL COMUNITĂȚII"
-
-msgid "VIDEO"
-msgstr "VIDEOCLIP"
-
-msgid "BEZEL (16:9)"
-msgstr "RAMĂ (16:9)"
-
-msgid "BOX BACKSIDE"
-msgstr "SPATELE CUTIEI"
-
-msgid "MAP"
-msgstr "HARTĂ"
-
-msgid "MANUAL"
-msgstr "MANUAL"
-
-msgid "PADTOKEY SETTINGS"
-msgstr "SETĂRI PADTOKEY"
-
-msgid "MANUAL SCRAPE"
-msgstr "PRELUARE MANUALĂ"
-
-msgid "INCLUDED SCRAPERS"
-msgstr "SURSE INCLUSE"
-
-msgid "SCREENSCRAPER"
-msgstr "SCREENSCRAPER"
-
-msgid "IGDB"
-msgstr "IGDB"
-
-msgid "CLIENT ID"
-msgstr "ID CLIENT"
-
-msgid "CLIENT SECRET"
-msgstr "SECRET CLIENT"
-
-msgid ""
-"WARNING: SOME OF YOUR SELECTED SYSTEMS DO NOT HAVE A PLATFORM SET. RESULTS "
-"MAY BE FOR DIFFERENT SYSTEMS!\n"
-"CONTINUE ANYWAY?"
-msgstr ""
-"ATENȚIE: UNELE DIN SISTEMELE SELECTATE NU AU SETATĂ O PLATFORMĂ. REZULTATELE "
-"POT FI PENTRU SISTEME DIFERITE!\n"
-"CONTINUI ORICUM?"
-
-msgid "SCRAPING IS RUNNING. DO YOU WANT TO STOP IT?"
-msgstr "PRELUAREA INFORMAȚIILOR ESTE ÎN CURS. DOREȘTI SĂ O OPREȘTI?"
-
-msgid "NO GAMES FIT THAT CRITERIA."
-msgstr "NICIUN JOC NU SE POTRIVEȘTE CU CRITERIUL."
-
-msgid "INFORMATION"
-msgstr "INFORMAȚII"
-
-msgid "VERSION"
-msgstr "VERSIUNE"
-
-msgid "USER DISK USAGE"
-msgstr "OCUPAREA DISCULUI UTILIZATOR"
-
-msgid "SYSTEM DISK USAGE"
-msgstr "OCUPAREA DISCULUI SISTEM"
-
-msgid "DISK USAGE"
-msgstr "UTILIZARE DISC"
-
-msgid "VIDEO DRIVER"
-msgstr "DRIVER VIDEO"
-
-msgid "THE BEZEL PROJECT"
-msgstr "RAME"
-
-msgid "SELECT BEZELS TO INSTALL/REMOVE"
-msgstr "SELECTEAZĂ RAMELE PENTRU A FI INSTALATE/ELIMINATE"
-
-msgid "BEZELS UNINSTALLED SUCCESSFULLY"
-msgstr "RAMELE AU FOST DEZINSTALATE CU SUCCES"
+msgid "FILTER GAMES BY TEXT"
+msgstr "FILTREAZĂ JOCURILE DUPĂ TEXT"
 
 msgid "dim"
 msgstr "întunecat"
@@ -1697,6 +1669,9 @@ msgstr "început și sfârșit"
 msgid "never"
 msgstr "niciodată"
 
+msgid "none"
+msgstr "fără"
+
 msgid "systems"
 msgstr "sisteme"
 
@@ -1720,9 +1695,6 @@ msgstr "SETĂRI VIDEOCLIP ALEATOR ECONOMIZOR DE ECRAN"
 
 msgid "VIDEO DURATION (SECS)"
 msgstr "DURATĂ VIDEOCLIP (SEC)"
-
-msgid "USE OMX PLAYER FOR SCREENSAVER"
-msgstr "FOLOSEȘTE OMX PLAYER PENTRU ECONOMIZORUL DE ECRAN"
 
 msgid "SHOW GAME INFO"
 msgstr "AFIȘEAZĂ INFORMAȚII JOC"
@@ -1783,6 +1755,105 @@ msgstr "FOLOSEȘTE IMAGINILE DIN SUBDOSARELE DOSARULUI PERSONALIZAT"
 
 msgid "CUSTOM IMAGE FILE EXTENSIONS"
 msgstr "EXTENSIA FIȘIERELOR IMAGINE PERSONALIZATE"
+
+msgid "INDEX GAMES"
+msgstr "INDEXEAZĂ JOCURILE"
+
+msgid "GAMES TO INDEX"
+msgstr "JOCURI DE INDEXAT"
+
+msgid "ALL"
+msgstr "TOATE JOCURILE"
+
+msgid "ONLY MISSING"
+msgstr "DOAR CELE LIPSĂ"
+
+msgid "SYSTEMS INCLUDED"
+msgstr "SISTEME INCLUSE"
+
+msgid "ZOOM OUT"
+msgstr "MICȘOREAZĂ"
+
+msgid "ZOOM IN"
+msgstr "MĂREȘTE"
+
+msgid "MOVE"
+msgstr "MUTĂ"
+
+msgid "ZOOM"
+msgstr "MĂRIRE"
+
+msgid "PAD TO KEYBOARD CONFIGURATION"
+msgstr "CONFIGURARE PADTOKEY"
+
+msgid "SELECT ACTIONS TO CHANGE"
+msgstr "ALEGE ACȚIUNILE DE SCHIMBAT"
+
+msgid "SAVE"
+msgstr "SALVEAZĂ"
+
+msgid "PLAYER 1"
+msgstr "JUCĂTOR 1"
+
+msgid "PLAYER 2"
+msgstr "JUCĂTOR 2"
+
+msgid "PLAYER 3"
+msgstr "JUCĂTOR 3"
+
+msgid "PLAYER 4"
+msgstr "JUCĂTOR 4"
+
+msgid "COMBINATIONS"
+msgstr "COMBINAȚII"
+
+msgid "MOUSE CURSOR"
+msgstr "CURSOR MAUS"
+
+msgid "EMULATE MOUSE CURSOR"
+msgstr "EMULEAZĂ CURSORUL MAUSULUI"
+
+msgid "LEFT ANALOG STICK"
+msgstr "MANETA ANALOGICĂ STÂNGĂ"
+
+msgid "RIGHT ANALOG STICK"
+msgstr "MANETA ANALOGICĂ DREAPTĂ"
+
+msgid "EDIT DESCRIPTION"
+msgstr "EDITEAZĂ DESCRIEREA"
+
+msgid "DELETE MAPPING"
+msgstr "ȘTERGE ASOCIEREA"
+
+msgid "SAVE CHANGES?"
+msgstr "SALVEZI MODIFICĂRILE?"
+
+msgid "ARE YOU SURE?"
+msgstr "EȘTI SIGUR?"
+
+msgid "ADD COMBINATION KEY"
+msgstr "ADAUGĂ O TASTĂ DE COMBINAȚIE"
+
+msgid "HOTKEYS"
+msgstr "SCURTĂTURI"
+
+msgid "KEYS DEFINED BUT JOYSTICK NOT NAMED"
+msgstr "TASTE DEFINITE DAR JOYSTICK NEDENUMIT"
+
+msgid "JOYSTICK NAMED BUT NO KEYS DEFINED"
+msgstr "JOYSTICK DENUMIT DAR NICIO TASTĂ DEFINITĂ"
+
+msgid "UNPLUG AND REPLUG THE DEVICE TO APPLY"
+msgstr "RECONECTEAZĂ DISPOZITIVUL PENTRU A APLICA"
+
+msgid "JOYSTICK NAME"
+msgstr "NUME JOYSTICK"
+
+msgid "PRESS A KEY OR WAIT 4 SECONDS TO CLEAR"
+msgstr "APASĂ O TASTĂ SAU AȘTEAPTĂ 4 SECUNDE PENTRU A ELIBERA"
+
+msgid "KEY ASSIGNED TWICE"
+msgstr "TASTĂ ASOCIATĂ DE 2 ORI"
 
 msgid "fade"
 msgstr "atenuează"
@@ -1906,8 +1977,8 @@ msgstr "PRODUCĂTOR"
 msgid "RENDERER"
 msgstr "RANDARE"
 
-msgid "SHADERS"
-msgstr "SHADER-URI"
+msgid "VERSION"
+msgstr "VERSIUNE"
 
 msgid "INTERNAL"
 msgstr "INTERN"
@@ -1927,11 +1998,17 @@ msgstr "MENIU PRINCIPAL"
 msgid "KODI MEDIA CENTER"
 msgstr "CENTRU MEDIA KODI"
 
+msgid "RETROACHIEVEMENTS"
+msgstr "RETROREALIZĂRI"
+
 msgid "GAME SETTINGS"
 msgstr "SETĂRI JOCURI"
 
 msgid "USER INTERFACE SETTINGS"
 msgstr "SETĂRI INTERFAȚĂ"
+
+msgid "CONFIGURE INPUT"
+msgstr "CONFIGUREAZĂ INTRARE"
 
 msgid "SOUND SETTINGS"
 msgstr "SETĂRI SUNET"
@@ -1939,17 +2016,23 @@ msgstr "SETĂRI SUNET"
 msgid "NETWORK SETTINGS"
 msgstr "SETĂRI REȚEA"
 
-msgid "CONFIGURE INPUT"
-msgstr "CONFIGUREAZĂ INTRARE"
-
 msgid "EMULATOR SETTINGS"
 msgstr "SETĂRI EMULATOR"
+
+msgid "SCRAPER"
+msgstr "PRELUARE INFORMAȚII"
 
 msgid "UPDATES & DOWNLOADS"
 msgstr "ACTUALIZĂRI ȘI DESCĂRCĂRI"
 
+msgid "ROMM"
+msgstr "ROMM"
+
 msgid "SYSTEM SETTINGS"
 msgstr "SETĂRI SISTEM"
+
+msgid "INFORMATION"
+msgstr "INFORMAȚII"
 
 msgid "UNLOCK USER INTERFACE MODE"
 msgstr "DEBLOCHEAZĂ INTERFAȚA"
@@ -1960,83 +2043,14 @@ msgstr "IEȘIRE"
 msgid "ARE YOU SURE YOU WANT TO CONFIGURE THE INPUT?"
 msgstr "EȘTI SIGUR CĂ DOREȘTI SĂ CONFIGUREZI INTRAREA?"
 
+msgid "CHOOSE"
+msgstr "ALEGE"
+
 msgid "ENTER THE CODE NOW TO UNLOCK"
 msgstr "INTRODU CODUL PENTRU DEBLOCARE"
 
-msgid "SERVICES"
-msgstr "SERVICII"
-
-msgid "DMD"
-msgstr "DMD"
-
-msgid "SERVER"
-msgstr "SERVER"
-
-msgid "DMDSERVER (for real dmd)"
-msgstr "DMDSERVER (pentru dmd real)"
-
-msgid "SIMULATOR (for web dmd)"
-msgstr "SIMULATOR (pentru dmd web)"
-
-msgid "dmd server"
-msgstr "server dmd"
-
-msgid "FORMAT"
-msgstr "FORMAT"
-
-msgid "dmd matrix size"
-msgstr "mărime matrice dmd"
-
-msgid "BRIGHTNESS"
-msgstr "LUMINOZITATE"
-
-msgid "DMDSERVER stopped"
-msgstr "DMDSERVER a fost oprit"
-
-msgid "DMDSERVER restarted"
-msgstr "DMDSERVER a fost repornit"
-
-msgid "DMDSERVER started"
-msgstr "DMDSERVER a fost pornit"
-
 msgid "MULTISCREENS"
 msgstr "MULTIECRAN"
-
-msgid "BACKGLASS / INFORMATION SCREEN"
-msgstr "STICLĂ DE FUNDAL / ECRAN DE INFORMAȚII"
-
-msgid "THEME"
-msgstr "TEMĂ"
-
-msgid "VIDEO OUTPUT"
-msgstr "IEȘIRE VIDEO"
-
-msgid "VIDEO MODE"
-msgstr "MOD VIDEO"
-
-msgid "Sets the display's resolution."
-msgstr "Setează rezoluția ecranului."
-
-msgid "ROTATION"
-msgstr "ROTAȚIE"
-
-msgid "0 DEGREES"
-msgstr "0 GRADE"
-
-msgid "90 DEGREES"
-msgstr "90 DE GRADE"
-
-msgid "180 DEGREES"
-msgstr "180 DE GRADE"
-
-msgid "270 DEGREES"
-msgstr "270 DE GRADE"
-
-msgid "SCREEN ROTATION"
-msgstr "ROTAȚIE ECRAN"
-
-msgid "DMD SCREEN"
-msgstr "ECRAN DMD"
 
 msgid "FRONTEND DEVELOPER OPTIONS"
 msgstr "OPȚIUNI DEZVOLTATOR"
@@ -2058,17 +2072,44 @@ msgstr ""
 msgid "VSYNC"
 msgstr "VSYNC"
 
+msgid "RENDER ON DEMAND"
+msgstr ""
+
+msgid "Skip frames that are identical to the frame already on screen."
+msgstr ""
+
+msgid "BLUR MENU BACKGROUND"
+msgstr ""
+
+msgid "Apply a frosted-glass blur behind modal dialogs."
+msgstr ""
+
+msgid "SUBPIXEL TEXT"
+msgstr ""
+
+msgid "Use fractional glyph positions for smoother text motion (experimental)."
+msgstr ""
+
+msgid "VIDEO PREVIEWS"
+msgstr ""
+
+msgid "Play game videos in the gamelist and system views."
+msgstr ""
+
+msgid "ECO MODE"
+msgstr ""
+
+msgid "Stop video previews and cap the interface at 30 fps."
+msgstr ""
+
 msgid "ANTI-ALIASING (MSAA)"
 msgstr "ANTI-ALIASING (MSAA)"
 
+msgid "DISABLED"
+msgstr "DEZACTIVAT"
+
 msgid "FPS LIMIT"
 msgstr "LIMITĂ FPS"
-
-msgid "OVERSCAN"
-msgstr "OVERSCAN"
-
-msgid "USE OMX PLAYER (HARDWARE ACCELERATED)"
-msgstr "FOLOSEȘTE OMX PLAYER (CU ACCELERARE HARDWARE)"
 
 msgid "TOOLS"
 msgstr "UNELTE"
@@ -2083,24 +2124,11 @@ msgstr "ACTIVEAZĂ ACCES API WEB PUBLIC"
 msgid "Allow public web access API using %s"
 msgstr "Permite acces web public prin API folosind %s"
 
+msgid "WEB ACCESS PASSWORD"
+msgstr "PAROLA DE ACCES WEB"
+
 msgid "LOG LEVEL"
 msgstr "NIVEL JURNALIZARE"
-
-msgid "CREATE A SUPPORT FILE"
-msgstr "CREEAZĂ UN FIȘIER DE SUPORT"
-
-msgid "CREATE A SUPPORT FILE? THIS INCLUDES ALL DATA IN YOUR SYSTEM FOLDER."
-msgstr ""
-"CREEZI UN FIȘIER DE SUPORT? ACESTA INCLUDE TOATE DATELE DIN DOSARUL SISTEM."
-
-msgid "SUPPORT FILE CREATED IN SAVES FOLDER"
-msgstr "FIȘIERUL DE SUPORT A FOST CREAT ÎN DOSARUL DE SALVĂRI"
-
-msgid "SUPPORT FILE CREATION FAILED"
-msgstr "FIȘIERUL DE SUPORT NU A PUTUT FI CREAT"
-
-msgid "FORMAT A DISK"
-msgstr "FORMATEAZĂ UN DISC"
 
 msgid "CLEAN GAMELISTS & REMOVE UNUSED MEDIA"
 msgstr "CURĂȚĂ LISTELE DE JOCURI ȘI ȘTERGE FIȘIERELE MEDIA NEFOLOSITE"
@@ -2206,9 +2234,6 @@ msgstr "TASTATURĂ PE ECRAN"
 msgid "HIDE EMULATIONSTATION WHEN RUNNING A GAME"
 msgstr "ASCUNDE EMULATIONSTATION CÂND SE RULEAZĂ UN JOC"
 
-msgid "COMPLETE QUIT MENU"
-msgstr "MENIU IEȘIRE DETALIAT"
-
 msgid "RETROARCH MENU DRIVER"
 msgstr "DRIVER MENIU RETROARCH"
 
@@ -2240,18 +2265,6 @@ msgstr ""
 
 msgid "GUN MOVE TOLERENCE"
 msgstr "TOLERANȚA LA MIȘCAREA PUȘTII"
-
-msgid "ENABLE PS3 CONTROLLER SUPPORT"
-msgstr "ACTIVEAZĂ SUPORT PENTRU CONTROLER PS3"
-
-msgid "Might have negative impact on security."
-msgstr "Poate avea un impact negativ legat de securitate."
-
-msgid "ENABLE HID JOYSTICK DRIVERS"
-msgstr "ACTIVEAZĂ DRIVER-E HID PENTRU JOYSTICK"
-
-msgid "SHOW NETWORK INDICATOR"
-msgstr "AFIȘEAZĂ INDICATOR PENTRU REȚEA"
 
 msgid "OPTIMIZATIONS"
 msgstr "OPTIMIZĂRI"
@@ -2306,62 +2319,64 @@ msgstr "FOLOSEȘTE CACHE SISTEM DE FIȘIERE"
 msgid "REBOOT REQUIRED TO APPLY THE NEW CONFIGURATION"
 msgstr "ESTE NECESARĂ O REPORNIRE PENTRU A APLICA NOUA CONFIGURAȚIE"
 
+msgid "EMULATIONSTATION"
+msgstr ""
+
+msgid "CHECK FOR UPDATES"
+msgstr "VERIFICĂ PENTRU ACTUALIZĂRI"
+
+msgid "CHECK FOR UPDATES AT STARTUP"
+msgstr ""
+
+msgid ""
+"Shows a notification in the top right corner when a new version is available."
+msgstr ""
+
 msgid "DOWNLOADS"
 msgstr "DESCĂRCĂRI"
 
 msgid "THEMES"
 msgstr "TEME"
 
-msgid "SOFTWARE UPDATES"
-msgstr "ACTUALIZĂRI SOFTWARE"
+msgid "CHECKING FOR UPDATES"
+msgstr ""
 
-msgid "CHECK FOR UPDATES"
-msgstr "VERIFICĂ PENTRU ACTUALIZĂRI"
+msgid "CANNOT CHECK FOR UPDATES"
+msgstr ""
 
-msgid "UPDATE TYPE"
-msgstr "TIP ACTUALIZARE"
+#, c-format
+msgid "EMULATIONSTATION IS UP TO DATE (VERSION %s)"
+msgstr ""
 
-msgid "ARCHITECTURE UPDATE"
-msgstr "ACTUALIZARE ARHITECTURĂ"
+#, c-format
+msgid "VERSION %s IS AVAILABLE (YOU HAVE %s)"
+msgstr ""
 
-msgid "APPLY UPDATE"
-msgstr "APLICĂ ACTUALIZAREA"
+msgid ""
+"EMULATIONSTATION WAS NOT INSTALLED FROM ITS PACKAGE: UPDATE IT THE WAY YOU "
+"INSTALLED IT."
+msgstr ""
 
-msgid "START UPDATE"
-msgstr "ÎNCEPE ACTUALIZAREA"
+msgid "THIS RELEASE HAS NO PACKAGE FOR THIS SYSTEM."
+msgstr ""
 
-msgid "UPDATER IS ALREADY RUNNING"
-msgstr "ACTUALIZATORUL DEJA RULEAZĂ"
+msgid "PKEXEC (POLKIT) IS NEEDED TO INSTALL UPDATES."
+msgstr ""
 
-msgid "START LOCAL MEDIA UPDATE"
-msgstr "ÎNCEPE ACTUALIZAREA DIN FIȘIER LOCAL"
+msgid "INSTALL IT NOW?"
+msgstr ""
 
-msgid "REALLY UPDATE FROM LOCAL MEDIA?"
-msgstr "DOREȘTI SĂ ACTUALIZEZI DIN FIȘIER LOCAL?"
+msgid "UPDATING EMULATIONSTATION"
+msgstr ""
 
-msgid "SOFTWARE UPDATES VIA TORRENT"
-msgstr "ACTUALIZĂRI SOFTWARE VIA TORRENT"
+msgid "THE UPDATE FAILED"
+msgstr ""
 
-msgid "SHARE UPDATES VIA TORRENT"
-msgstr "PARTAJEAZĂ ACTUALIZĂRILE VIA TORRENT"
+msgid "EMULATIONSTATION WAS UPDATED. RESTART IT NOW?"
+msgstr ""
 
-msgid "Torrent update service started"
-msgstr "Serviciu de actualizare via torrent pornit"
-
-msgid "Torrent update service stopped"
-msgstr "Serviciu de actualizare via torrent oprit"
-
-msgid "START UPDATE FROM TORRENT FILE"
-msgstr "ÎNCEPE ACTUALIZAREA DIN FIȘIER TORRENT"
-
-msgid "REALLY UPDATE FROM TORRENT FILE ?"
-msgstr "DOREȘTI SĂ ACTUALIZEZI DIN FIȘIER TORRENT?"
-
-msgid "DOWNLOAD STATUS"
-msgstr "STARE DESCĂRCARE"
-
-msgid "LANGUAGE"
-msgstr "LIMBĂ"
+msgid "SYSTEM"
+msgstr "SISTEM"
 
 msgid "LANGUAGE (REGION)"
 msgstr "LIMBĂ (REGIUNE)"
@@ -2378,6 +2393,9 @@ msgid ""
 msgstr ""
 "Alege aspectul fizic al tastaturii. O repornire poate fi necesară ca "
 "schimbările să fie aplicate pe deplin."
+
+msgid "UNABLE TO CHANGE THE KEYBOARD LAYOUT"
+msgstr "NU SE POATE SCHIMBA AMPLASAREA TASTATURII"
 
 msgid "SELECT YOUR TIME ZONE"
 msgstr "ALEGE FUSUL TĂU ORAR"
@@ -2435,11 +2453,8 @@ msgstr "ACTIVEAZĂ KODI"
 msgid "LAUNCH KODI AT BOOT"
 msgstr "LANSEAZĂ KODI LA PORNIRE"
 
-msgid "HARDWARE"
-msgstr "HARDWARE"
-
-msgid "Sets the display's resolution for emulationstation."
-msgstr "Setează rezoluția ecranului pentru emulationstation."
+msgid "BRIGHTNESS"
+msgstr "LUMINOZITATE"
 
 msgid "AUDIO OUTPUT"
 msgstr "IEȘIRE AUDIO"
@@ -2451,122 +2466,23 @@ msgid "Available options can change depending on current audio output."
 msgstr ""
 "Opțiunile disponibile se pot schimba în funcție de ieșirea audio curentă."
 
-msgid "HDR"
-msgstr "HDR"
+msgid "RETROACHIEVEMENTS SETTINGS"
+msgstr "SETĂRI RETROREALIZĂRI"
 
-msgid "Allows HDR content such as Moonlight HDR streams to the display."
-msgstr "Permite conținut HDR cum ar fi fluxurile Moonlight HDR către ecran."
-
-msgid "VARIABLE REFRESH RATE"
-msgstr "RATĂ DE REÎMPROSPĂTARE VARIABILĂ"
-
-msgid ""
-"Lets the display follow the frame rate. Turn off if the screen flickers."
-msgstr "Permite ecranului să urmeze rata de cadre. Dezactivează dacă ecranul pâlpâie."
-
-msgid "BOOT SPLASH"
-msgstr "ECRAN DE PORNIRE"
-
-msgid "DEFAULT VIDEO/USER SET SPLASH"
-msgstr "VIDEO IMPLICIT/SETAT"
-
-msgid "SILENT VIDEO/USER SET SPLASH"
-msgstr "VIDEO FĂRĂ SUNET"
-
-msgid "BATOCERA SPLASH IMAGE"
-msgstr "IMAGINE BATOCERA"
-
-msgid "SPLASH SETTING"
-msgstr "SETĂRI ECRAN DE PORNIRE"
+msgid "NETPLAY SETTINGS"
+msgstr "SETĂRI NETPLAY"
 
 msgid "CHECK BIOS FILES BEFORE RUNNING A GAME"
 msgstr "VERIFICĂ FIȘIERELE BIOS ÎNAINTE DE A RULA UN JOC"
 
-msgid "MULTIMEDIA KEYS"
-msgstr "TASTE MULTIMEDIA"
+msgid "ENABLE ROMM INTEGRATION"
+msgstr "ACTIVEAZĂ INTEGRAREA ROMM"
 
-msgid "ON"
-msgstr "PORNIT"
-
-msgid "OFF"
-msgstr "OPRIT"
-
-msgid "BUTTON LED COLOR"
-msgstr "CULOARE LED BUTON"
-
-msgid "off"
-msgstr "fără"
-
-msgid "red"
-msgstr "roșu"
-
-msgid "green"
-msgstr "verde"
-
-msgid "blue"
-msgstr "albastru"
-
-msgid "white"
-msgstr "alb"
-
-msgid "purple"
-msgstr "mov"
-
-msgid "yellow"
-msgstr "galben"
-
-msgid "cyan"
-msgstr "albastru-verzui"
-
-msgid "POWER LED COLOR"
-msgstr "CULOARE LED PORNIRE"
-
-msgid "heartbeat"
-msgstr "pulsație"
-
-msgid "on"
-msgstr "pornit"
-
-msgid "OVERCLOCK"
-msgstr "OVERCLOCK"
-
-msgid "STORAGE"
-msgstr "STOCARE"
-
-msgid "STORAGE DEVICE"
-msgstr "DISPOZITIV DE STOCARE"
-
-msgid "EJECT AN EXTRA DISK"
-msgstr "SCOATE UN DISC EXTRA"
-
-msgid "EXTRA DRIVE FILESYSTEM TYPE"
-msgstr "SISTEM DE FIȘIERE DRIVE EXTRA"
+msgid "Connect to a RomM server and use its library as a game source."
+msgstr ""
 
 msgid "ADVANCED"
 msgstr "AVANSAT"
-
-msgid "SECURITY"
-msgstr "SECURITATE"
-
-msgid "ENFORCE SECURITY"
-msgstr "IMPUNE SECURITATE"
-
-msgid "Require a password for accessing the network share."
-msgstr "Necesită o parolă pentru a accesa datele din rețea."
-
-msgid "ROOT PASSWORD"
-msgstr "PAROLĂ ROOT"
-
-msgid "CPU SECURITY MITIGATIONS"
-msgstr "SLĂBIRE SECURITATE CPU"
-
-msgid ""
-"Disabling mitigations may improve performance on some systems at the cost of "
-"reduced protection against certain CPU vulnerabilities."
-msgstr ""
-"Slăbind securitatea procesorului poate îmbunătăți performanța pe unele "
-"sisteme cu costul protecției mai reduse împotriva unor vulnerabilități ale "
-"procesorului."
 
 msgid "LATENCY REDUCTION"
 msgstr "REDUCEREA LATENȚEI"
@@ -2579,6 +2495,12 @@ msgstr "Valorile ridicate pot duce la fluctuații."
 
 msgid "USE SECOND INSTANCE FOR RUN-AHEAD"
 msgstr "FOLOSEȘTE A DOUA INSTANȚĂ DE PRE-RULARE"
+
+msgid "ON"
+msgstr "PORNIT"
+
+msgid "OFF"
+msgstr "OPRIT"
 
 msgid "Can prevent audio skips on button presses."
 msgstr "Poate preveni omiterile de sunet la apăsarea pe butoane."
@@ -2599,6 +2521,9 @@ msgstr ""
 msgid "VARIABLE REFRESH RATE (G-SYNC, FREESYNC)"
 msgstr "RATĂ DE REÎMPROSPĂTARE VARIABILĂ (G-SYNC, FREESYNC)"
 
+msgid "VARIABLE REFRESH RATE"
+msgstr "RATĂ DE REÎMPROSPĂTARE VARIABILĂ"
+
 msgid ""
 "Don't deviate from core requested timing. G-Sync, FreeSync, HDMI 2.1 VRR."
 msgstr ""
@@ -2609,6 +2534,12 @@ msgstr "PACHET DE RAME"
 
 msgid "Current setting"
 msgstr "Setare curentă"
+
+msgid "UPDATE GAMELISTS"
+msgstr "ACTUALIZEAZĂ LISTELE DE JOCURI"
+
+msgid "ACCOUNTS"
+msgstr "CONTURI"
 
 msgid "BIOS SETTINGS"
 msgstr "SETĂRI BIOS"
@@ -2664,6 +2595,9 @@ msgstr "RAPORT ASPECT JOC"
 msgid "Force the game to render in this aspect ratio."
 msgstr "Forțează jocul să fie redat în acest raport de aspect."
 
+msgid "VIDEO MODE"
+msgstr "MOD VIDEO"
+
 msgid ""
 "Sets the display's resolution. Does not affect the rendering resolution."
 msgstr "Setează rezoluția ecranului. Nu afectează rezoluția de redare."
@@ -2684,48 +2618,6 @@ msgstr "PACHET SHADERE"
 
 msgid "VIDEO FILTER"
 msgstr "FILTRU VIDEO"
-
-msgid "DECORATIONS"
-msgstr "RAME"
-
-msgid "STRETCH BEZELS (4K & ULTRAWIDE)"
-msgstr "ÎNTINDE RAMELE (4K ȘI ULTRAWIDE)"
-
-msgid "SHOW TATTOO OVER BEZEL"
-msgstr "AFIȘEAZĂ TATUAJ PESTE RAMĂ"
-
-msgid "SYSTEM CONTROLLERS"
-msgstr "CONTROLERE SISTEM"
-
-msgid "CUSTOM IMAGE"
-msgstr "IMAGINE PERSONALIZATĂ"
-
-msgid "Show an image overlaid on top of the bezel."
-msgstr "Afișează o imagine suprapusă peste ramă."
-
-msgid "TATTOO CORNER"
-msgstr "POZIȚIA TATUAJELOR"
-
-msgid "NORTH WEST"
-msgstr "NORD VEST"
-
-msgid "NORTH EAST"
-msgstr "NORD EST"
-
-msgid "SOUTH EAST"
-msgstr "SUD EST"
-
-msgid "SOUTH WEST"
-msgstr "SUD VEST"
-
-msgid "CUSTOM .PNG IMAGE PATH"
-msgstr "CALE IMAGINE PERSONALIZATĂ .PNG"
-
-msgid "RESIZE TATTOO"
-msgstr "REDIMENSIONEAZĂ TATUAJUL"
-
-msgid "Shrink/expand tattoo to fit within the bezel's border."
-msgstr "Micșorează/mărește tatuajul pentru a se potrivi pe marginea ramei."
 
 msgid "AI GAME TRANSLATION"
 msgstr "TRADUCERE JOC CU IA"
@@ -2751,17 +2643,8 @@ msgstr "CONFIGURĂRI AVANSATE PER SISTEM"
 msgid "SCRAPER IS RUNNING. DO YOU WANT TO STOP IT?"
 msgstr "PRELUAREA INFORMAȚIILOR ESTE ÎN CURS. DOREȘTI SĂ O OPREȘTI?"
 
-msgid "GAME HASHING IS RUNNING. DO YOU WANT TO STOP IT?"
-msgstr "SE CALCULEAZĂ HASH-URILE JOCURILOR. DOREȘTI SĂ OPREȘTI PROCESUL?"
-
 msgid "REALLY UPDATE GAMELISTS?"
 msgstr "DOREȘTI ACTUALIZAREA LISTELOR DE JOCURI?"
-
-msgid "Emulator"
-msgstr "Emulator"
-
-msgid "Core"
-msgstr "Nucleu"
 
 msgid "YOU MUST APPLY THE THEME BEFORE EDITING ITS CONFIGURATION"
 msgstr "TREBUIE SĂ APLICI TEMA ÎNAINTE DE A-I EDITA CONFIGURAȚIA"
@@ -2901,9 +2784,6 @@ msgstr "IGNORĂ ARTICOLELE PREPUSE ÎN SORTARE"
 msgid "Ignore 'The' and 'A' if at the start."
 msgstr "Ignoră „The” și „A” dacă sunt la începutul numelui."
 
-msgid "VOLUME"
-msgstr "VOLUM"
-
 msgid "SYSTEM VOLUME"
 msgstr "VOLUM SISTEM"
 
@@ -2949,6 +2829,12 @@ msgstr "ACTIVEAZĂ SUNETELE ÎN NAVIGARE"
 msgid "ENABLE VIDEO PREVIEW AUDIO"
 msgstr "ACTIVEAZĂ PREVIZUALIZARE VIDEO CU SUNET"
 
+msgid "ALREADY CONNECTED"
+msgstr "DEJA CONECTAT"
+
+msgid "CONNECTED"
+msgstr "CONECTAT"
+
 #, c-format
 msgid "UNABLE TO CONNECT TO '%s'"
 msgstr "NU SE POATE CONECTA LA '%s'"
@@ -2968,30 +2854,23 @@ msgstr "CHEIE WI-FI"
 msgid "USE"
 msgstr "FOLOSEȘTE"
 
-msgid "FORGET"
-msgstr "UITĂ"
-
-#, c-format
-msgid "ARE YOU SURE YOU WANT TO FORGET '%s' ?"
-msgstr "EȘTI SIGUR CĂ VREI SĂ UIȚI „%s”?"
-
 msgid "IP ADDRESS"
 msgstr "ADRESĂ IP"
 
+msgid "NOT CONNECTED"
+msgstr "DECONECTAT"
+
 msgid "INTERNET STATUS"
 msgstr "STARE INTERNET"
+
+msgid "SHOW NETWORK INDICATOR"
+msgstr "AFIȘEAZĂ INDICATOR PENTRU REȚEA"
 
 msgid "HOSTNAME"
 msgstr "NUME SISTEM"
 
 msgid "ENABLE WI-FI"
 msgstr "ACTIVEAZĂ WI-FI"
-
-msgid "WI-FI COUNTRY"
-msgstr "ȚARĂ WI-FI"
-
-msgid "N/A"
-msgstr "N/A"
 
 msgid "WI-FI ENABLED"
 msgstr "WI-FI ACTIVAT"
@@ -3020,11 +2899,17 @@ msgstr "LANSEAZĂ ECONOMIZORUL DE ECRAN"
 msgid "VIEW USER MANUAL"
 msgstr "VEZI MANUALUL"
 
-msgid "DISABLE PLANE MODE"
-msgstr "DEZACTIVEAZĂ MODUL AVION"
+msgid "RESTART EMULATIONSTATION"
+msgstr "REPORNEȘTE EMULATIONSTATION"
 
-msgid "ENABLE PLANE MODE"
-msgstr "ACTIVEAZĂ MODUL AVION"
+msgid "REALLY RESTART EMULATIONSTATION?"
+msgstr "REPORNEȘTI ÎNTRA-ADEVĂR EMULATIONSTATION?"
+
+msgid "QUIT EMULATIONSTATION"
+msgstr "ÎNCHIDE EMULATIONSTATION"
+
+msgid "REALLY QUIT?"
+msgstr "DOREȘTI SĂ ÎNCHIZI?"
 
 msgid "RESTART SYSTEM"
 msgstr "REPORNEȘTE SISTEMUL"
@@ -3053,23 +2938,8 @@ msgstr "Închide fără să salvezi metadatele."
 msgid "REALLY SHUTDOWN WITHOUT SAVING METADATA?"
 msgstr "DOREȘTI SĂ ÎNCHIZI FĂRĂ SĂ SALVEZI METADATELE?"
 
-msgid "QUIT EMULATIONSTATION"
-msgstr "ÎNCHIDE EMULATIONSTATION"
-
-msgid "REALLY QUIT?"
-msgstr "DOREȘTI SĂ ÎNCHIZI?"
-
 msgid "AUTO SAVE/LOAD ON GAME LAUNCH"
 msgstr "SALVEAZĂ/ÎNCARCĂ AUTOMAT LA LANSARE"
-
-msgid "SHOW CONTROLLER OVERLAYS"
-msgstr "AFIȘEAZĂ GHIDUL CONTROLERULUI"
-
-msgid "CUSTOM .PNG IMAGE"
-msgstr "IMAGINE PERSONALIZATĂ .PNG"
-
-msgid "OVERLAY CORNER"
-msgstr "COLȚUL RAMELOR"
 
 msgid "COLORIZATION"
 msgstr "COLORIZARE"
@@ -3095,42 +2965,6 @@ msgstr "REZOLUȚIA INTERNĂ"
 msgid "LAUNCH THIS GAME AT STARTUP"
 msgstr "LANSEAZĂ ACEST JOC LA PORNIRE"
 
-msgid "FORMAT DEVICE"
-msgstr "FORMATEAZĂ DISPOZITIVUL"
-
-msgid "DEVICE TO FORMAT"
-msgstr "DISPOZITIVUL DE FORMATAT"
-
-msgid "FILE SYSTEM"
-msgstr "SISTEM DE FIȘIERE"
-
-msgid "FORMAT NOW"
-msgstr "FORMATEAZĂ ACUM"
-
-msgid "SELECTED OPTIONS ARE INVALID"
-msgstr "OPȚIUNILE SELECTATE SUNT INVALIDE"
-
-msgid "ARE YOU SURE YOU WANT TO FORMAT THIS DRIVE?"
-msgstr "EȘTI SIGUR CĂ DOREȘTI SĂ FORMATEZI ACEASTĂ UNITATE?"
-
-msgid "SAFELY EJECT A DISK"
-msgstr "SCOATE ÎN SIGURANȚĂ UN DISC"
-
-msgid "MERGED DRIVE"
-msgstr "UNITATE COMBINATĂ"
-
-msgid "NO MERGED DRIVES FOUND"
-msgstr "NICIO UNITATE COMBINATĂ GĂSIT"
-
-msgid "EJECT"
-msgstr "SCOATE"
-
-msgid "NO DRIVE SELECTED"
-msgstr "NICIO UNITATE SELECTATĂ"
-
-msgid "Ejecting..."
-msgstr "Se scoate…"
-
 msgid "EDIT METADATA"
 msgstr "EDITEAZĂ METADATELE"
 
@@ -3147,124 +2981,824 @@ msgstr ""
 "UNELE FIȘIERE PE CARE LE-AI INDICAT SE AFLĂ ÎN AFARA CĂII LISTEI DE JOCURI.\n"
 "DOREȘTI SĂ FOLOSEȘTI O COPIE A ACESTOR FIȘIERE RELATIVĂ LA LISTA DE JOCURI?"
 
-msgid "FILE BROWSER"
-msgstr "NAVIGATOR FIȘIERE"
+msgid "CONNECT TO NETPLAY"
+msgstr "CONECTEAZĂ-TE LA NETPLAY"
 
-msgid "PARENT FOLDER"
-msgstr "DOSAR PĂRINTE"
+msgid "Select a game lobby to join"
+msgstr "Alege o sală pentru te alătura"
 
-msgid "SCREENSHOTS FOLDER"
-msgstr "DOSAR CAPTURI DE ECRAN"
+msgid "FAILED"
+msgstr "EȘUAT"
 
-msgid "DEVICE OPTIONS"
-msgstr "OPȚIUNI DISPOZITIV"
+msgid "UNKNOWN ROM VERSION"
+msgstr "VERSIUNE ROM NECUNOSCUTĂ"
 
-msgid "DISCONNECT"
-msgstr "DECONECTEAZĂ"
+msgid "DIFFERENT ROM"
+msgstr "ROM DIFERIT"
 
-msgid "CONNECT"
-msgstr "CONECTEAZĂ"
+msgid "SAME ROM"
+msgstr "ACELAȘI ROM"
+
+msgid "UNAVAILABLE CORE"
+msgstr "NUCLEU INDISPONIBIL"
+
+msgid "LAN GAMES"
+msgstr "JOCURI ÎN REȚEA"
+
+msgid "AVAILABLE GAMES"
+msgstr "JOCURI DISPONIBILE"
+
+msgid "ONLINE GAMES"
+msgstr "JOCURI ONLINE"
+
+msgid "UNAVAILABLE GAMES"
+msgstr "JOCURI INDISPONIBILE"
+
+msgid "NO GAMES FOUND"
+msgstr "NU S-AU GĂSIT JOCURI"
+
+msgid "JOIN GAME"
+msgstr "ALĂTURĂ-TE JOCULUI"
+
+msgid "WATCH GAME"
+msgstr "PRIVEȘTE JOCUL"
+
+msgid "PARIS"
+msgstr "PARIS"
+
+msgid "OSAKA"
+msgstr "OSAKA"
+
+msgid "SEOUL"
+msgstr "SEOUL"
+
+msgid "ENABLE NETPLAY"
+msgstr "ACTIVEAZĂ NETPLAY"
+
+msgid "NICKNAME"
+msgstr "PORECLĂ"
+
+msgid "PORT"
+msgstr "PORT"
+
+msgid "AUTOMATICALLY CREATE LOBBY"
+msgstr "CREEAZĂ O SALĂ AUTOMAT"
+
+msgid "Automatically creates a Netplay lobby when starting a game."
+msgstr "Creează automat o sală Netplay la lansarea unui joc."
+
+msgid "SHOW RELAY SERVER GAMES ONLY"
+msgstr "ARATĂ DOAR JOCURILE CU SERVER DE RETRANSLAȚIE"
+
+msgid "Relay server games have a higher chance of successful entry."
+msgstr ""
+"Jocurile cu server de retranslație au o șansă mai mare de a permite "
+"alăturarea cu succes."
+
+msgid "SHOW UNAVAILABLE GAMES"
+msgstr "AFIȘEAZĂ JOCURILE INDISPONIBILE"
+
+msgid "Show rooms for games not present on this machine."
+msgstr "Afișează camerele jocurilor care nu sunt prezente pe acest dispozitiv."
+
+msgid "GAME INDEXES"
+msgstr "INDEXĂRI JOCURI"
+
+msgid "INDEX NEW GAMES AT STARTUP"
+msgstr "INDEXEAZĂ NOILE JOCURI LA PORNIRE"
+
+msgid "USE RELAY SERVER"
+msgstr "FOLOSEȘTE SERVER RETRANSLAȚIE"
+
+msgid "NEW YORK"
+msgstr "NEW YORK"
+
+msgid "MADRID"
+msgstr "MADRID"
+
+msgid "MONTREAL"
+msgstr "MONTREAL"
+
+msgid "SAO PAULO"
+msgstr "SAO PAULO"
+
+msgid "CUSTOM"
+msgstr "PERSONALIZAT"
+
+msgid "CUSTOM RELAY SERVER"
+msgstr "SERVER RETRANSLAȚIE PERSONALIZAT"
 
 #, c-format
-msgid "ARE YOU SURE YOU WANT TO CONNECT TO '%s' ?"
-msgstr "EȘTI SIGUR CĂ VREI SĂ TE CONECTEZI LA „%s”?"
+msgid "%d of %d softcore points"
+msgstr "%d din %d puncte softcore"
 
 #, c-format
-msgid "ARE YOU SURE YOU WANT TO DISCONNECT '%s' ?"
-msgstr "EȘTI SIGUR CĂ VREI SĂ TE DECONECTEZI DE LA „%s”?"
+msgid "%d of %d hardcore points"
+msgstr "%d din %d puncte hardcore"
 
-msgid "Extracting"
-msgstr "Se extrage"
+#, c-format
+msgid "%d%% (%d of %d)"
+msgstr "%d%% (%d din %d)"
 
-msgid "Interlaced"
-msgstr "Intercalat"
+msgid "Softcore points"
+msgstr "Puncte (softcore)"
 
-msgid "FILENAME, ASCENDING"
-msgstr "NUMELE DE FIȘIER, CRESCĂTOR"
+msgid "Points (hardcore)"
+msgstr "Puncte (hardcore)"
 
-msgid "FILENAME, DESCENDING"
-msgstr "NUMELE DE FIȘIER, DESCRESCĂTOR"
+msgid "Rank"
+msgstr "Rang"
 
-msgid "RATING, ASCENDING"
-msgstr "SCOR, CRESCĂTOR"
+msgid "VIEW DETAILS"
+msgstr "VEZI DETALII"
 
-msgid "RATING, DESCENDING"
-msgstr "SCOR, DESCRESCĂTOR"
+msgid "USERNAME"
+msgstr "NUME UTILIZATOR"
 
-msgid "TIMES PLAYED, ASCENDING"
-msgstr "NUMĂR PARTIDE, CRESCĂTOR"
+msgid "PASSWORD"
+msgstr "PAROLĂ"
 
-msgid "TIMES PLAYED, DESCENDING"
-msgstr "NUMĂR PARTIDE, DESCRESCĂTOR"
+msgid "WEB API KEY"
+msgstr ""
 
-msgid "LAST PLAYED, ASCENDING"
-msgstr "JUCAT ULTIMA DATĂ, CRESCĂTOR"
+msgid "Disable loading states, rewind and cheats for more points."
+msgstr ""
+"Dezactivează încărcarea stărilor, rewind-ul și cheat-urile pentru mai multe "
+"puncte."
 
-msgid "LAST PLAYED, DESCENDING"
-msgstr "JUCAT ULTIMA DATĂ, DESCRESCĂTOR"
+msgid "LEADERBOARDS"
+msgstr "CLASAMENTE"
 
-msgid "NUMBER PLAYERS, ASCENDING"
-msgstr "NUMĂRUL DE JUCĂTORI, CRESCĂTOR"
+msgid "Compete in high-score and best time leaderboards (requires hardcore)."
+msgstr ""
+"Concurează pentru clasamente cu scorul cel mai mare și cel mai bun timp "
+"(necesită hardcore)."
 
-msgid "NUMBER PLAYERS, DESCENDING"
-msgstr "NUMĂRUL DE JUCĂTORI, DESCRESCĂTOR"
+msgid "VERBOSE MODE"
+msgstr "MOD DETALIAT"
 
-msgid "RELEASE DATE, ASCENDING"
-msgstr "DATA LANSĂRII, CRESCĂTOR"
+msgid "Show achievement progression on game launch and other notifications."
+msgstr ""
+"Afișează progresul realizărilor la lansarea jocului și alte notificări."
 
-msgid "RELEASE DATE, DESCENDING"
-msgstr "DATA LANSĂRII, DESCRESCĂTOR"
+msgid "RICH PRESENCE"
+msgstr "ACTIVITATE CURENTĂ (RICH PRESENCE)"
 
-msgid "GENRE, ASCENDING"
-msgstr "GEN, CRESCĂTOR"
+msgid "ENCORE MODE"
+msgstr "MOD ENCORE"
 
-msgid "GENRE, DESCENDING"
-msgstr "GEN, DESCRESCĂTOR"
+msgid "Unlocked achievements can be earned again."
+msgstr "Realizările deja deblocate pot fi dobândite din nou."
 
-msgid "DEVELOPER, ASCENDING"
-msgstr "DEZVOLTATOR, CRESCĂTOR"
+msgid "AUTOMATIC SCREENSHOT"
+msgstr "CAPTURĂ DE ECRAN AUTOMATĂ"
 
-msgid "DEVELOPER, DESCENDING"
-msgstr "DEZVOLTATOR, DESCRESCĂTOR"
+msgid "Automatically take a screenshot when an achievement is earned."
+msgstr "Realizează o captură de ecran automat când o realizare este dobândită."
 
-msgid "PUBLISHER, ASCENDING"
-msgstr "EDITOR, CRESCĂTOR"
+msgid "CHALLENGE INDICATORS"
+msgstr "INDICATORI DE PROVOCĂRI"
 
-msgid "PUBLISHER, DESCENDING"
-msgstr "EDITOR, DESCRESCĂTOR"
+msgid ""
+"Shows icons in the bottom right corner when eligible achievements can be "
+"earned."
+msgstr ""
+"Afișează pictograme in colțul din dreapta jos când realizări eligibile pot "
+"fi dobândite."
 
-msgid "SYSTEM, ASCENDING"
-msgstr "SISTEM, CRESCĂTOR"
+msgid "UNOFFICIAL ACHIEVEMENTS"
+msgstr "REALIZĂRI NEOFICIALE"
 
-msgid "SYSTEM, DESCENDING"
-msgstr "SISTEM, DESCRESCĂTOR"
+msgid "Enable unlocking of unofficial achievements."
+msgstr "Permite deblocarea de realizări neoficiale."
 
-msgid "FILE CREATION DATE, ASCENDING"
-msgstr "DATA CREĂRII FIȘIERULUI, CRESCĂTOR"
+msgid "RETROACHIEVEMENTS UNLOCK SOUND"
+msgstr "SUNET DEBLOCARE RETROREALIZARE"
 
-msgid "FILE CREATION DATE, DESCENDING"
-msgstr "DATA CREĂRII FIȘIERULUI, DESCRESCĂTOR"
+msgid "UNLOCK SOUND"
+msgstr "SUNET DEBLOCARE"
 
-msgid "GAME TIME, ASCENDING"
-msgstr "TIMPUL ÎN JOC, CRESCĂTOR"
+msgid "SHOW RETROACHIEVEMENTS ENTRY IN MAIN MENU"
+msgstr "AFIȘEAZĂ RETROREALIZĂRI ÎN MENIUL PRINCIPAL"
 
-msgid "GAME TIME, DESCENDING"
-msgstr "TIMPUL ÎN JOC, DESCRESCĂTOR"
+msgid "View your RetroAchievements stats right from the main menu!"
+msgstr "Vezi statisticile RetroRealizări direct din meniul principal!"
 
-msgid "SYSTEM, RELEASE YEAR, ASCENDING"
-msgstr "SISTEM, ANUL LANSĂRII, CRESCĂTOR"
+msgid "UNABLE TO ACTIVATE RETROACHIEVEMENTS:"
+msgstr "NU S-AU PUTUT ACTIVA RETROREALIZĂRILE:"
 
-msgid "SYSTEM, RELEASE YEAR, DESCENDING"
-msgstr "SISTEM, ANUL LANSĂRII, DESCRESCĂTOR"
+msgid "BIOS FILES DOWNLOADED FROM ROMM"
+msgstr "FIȘIERE BIOS DESCĂRCATE DIN ROMM"
 
-msgid "RELEASE YEAR, SYSTEM, ASCENDING"
-msgstr "ANUL LANSĂRII, SISTEM, CRESCĂTOR"
+msgid "MISSING BIOS FILES NOT ON ROMM"
+msgstr "FIȘIERE BIOS LIPSĂ CARE NU EXISTĂ PE ROMM"
 
-msgid "RELEASE YEAR, SYSTEM, DESCENDING"
-msgstr "ANUL LANSĂRII, SISTEM, DESCRESCĂTOR"
+msgid "FAILED DOWNLOADS"
+msgstr "DESCĂRCĂRI EȘUATE"
 
-msgid "A,AN,THE"
-msgstr "A,AN,THE"
+msgid "CHECKING BIOS FILES..."
+msgstr "SE VERIFICĂ FIȘIERELE BIOS..."
+
+msgid "BIOS FROM ROMM"
+msgstr "BIOS DIN ROMM"
+
+msgid "NO ROMM FIRMWARE AVAILABLE. SYNCHRONIZE FIRST."
+msgstr "NU ESTE DISPONIBIL NICIUN FIRMWARE ROMM. SINCRONIZEAZĂ MAI ÎNTÂI."
+
+msgid "FIRMWARE FILES"
+msgstr "FIȘIERE FIRMWARE"
+
+msgid "DOWNLOAD THEM TO THE BIOS FOLDER?"
+msgstr "LE DESCARCI ÎN DOSARUL BIOS?"
+
+msgid "DOWNLOADING FIRMWARE..."
+msgstr "SE DESCARCĂ FIRMWARE-UL..."
+
+msgid "FIRMWARE FROM ROMM"
+msgstr "FIRMWARE DIN ROMM"
+
+msgid "DOWNLOADING FROM ROMM"
+msgstr "SE DESCARCĂ DIN ROMM"
+
+msgid "PAIR WITH ROMM"
+msgstr "CONECTEAZĂ CU ROMM"
+
+msgid "CONTACTING THE SERVER..."
+msgstr "SE CONTACTEAZĂ SERVERUL..."
+
+msgid "THE PAIRING REQUEST WAS DENIED"
+msgstr "CEREREA DE CONECTARE A FOST REFUZATĂ"
+
+msgid "THE PAIRING CODE EXPIRED"
+msgstr "CODUL DE CONECTARE A EXPIRAT"
+
+msgid "SCAN THE CODE WITH YOUR PHONE, OR OPEN"
+msgstr "SCANEAZĂ CODUL CU TELEFONUL SAU DESCHIDE"
+
+msgid "WAITING FOR APPROVAL..."
+msgstr "SE AȘTEAPTĂ APROBAREA..."
+
+msgid "PAIRED WITH ROMM"
+msgstr "CONECTAT CU ROMM"
+
+msgid "PAIRING FAILED"
+msgstr "CONECTAREA A EȘUAT"
+
+msgid "UPDATING SAVES..."
+msgstr "SE ACTUALIZEAZĂ SALVĂRILE..."
+
+msgid "THE SAVES COULD NOT BE SYNCHRONIZED."
+msgstr "SALVĂRILE NU AU PUTUT FI SINCRONIZATE."
+
+msgid "PLAY WITH THE LOCAL SAVE"
+msgstr "JOACĂ CU SALVAREA LOCALĂ"
+
+msgid "SAVE CONFLICT"
+msgstr "CONFLICT DE SALVARE"
+
+msgid "SAVE SLOTS"
+msgstr "SLOTURI DE SALVARE"
+
+msgid "THIS GAME WAS SAVED ON ANOTHER DEVICE."
+msgstr "ACEST JOC A FOST SALVAT PE UN ALT DISPOZITIV."
+
+msgid "CLOUD"
+msgstr "CLOUD"
+
+msgid "THIS DEVICE"
+msgstr "ACEST DISPOZITIV"
+
+msgid "USE CLOUD SAVE"
+msgstr "FOLOSEȘTE SALVAREA ÎN CLOUD"
+
+msgid "KEEP THIS DEVICE"
+msgstr "PĂSTREAZĂ ACEST DISPOZITIV"
+
+msgid "SYNCHRONIZING SAVES..."
+msgstr "SE SINCRONIZEAZĂ SALVĂRILE..."
+
+msgid "NOT PAIRED"
+msgstr "NECONECTAT"
+
+msgid "PAIRED"
+msgstr "CONECTAT"
+
+msgid "PAIRED AS"
+msgstr "CONECTAT CA"
+
+msgid "INTEGRATION"
+msgstr "INTEGRARE"
+
+msgid "Show RomM in the main menu and use the server as a game source."
+msgstr ""
+"Afișează RomM în meniul principal și folosește serverul ca sursă de jocuri."
+
+msgid "SERVER"
+msgstr "SERVER"
+
+msgid "SERVER ADDRESS"
+msgstr "ADRESA SERVERULUI"
+
+msgid "ROMM SERVER CHANGED; THIS DEVICE IS NOW UNPAIRED"
+msgstr "SERVERUL ROMM A FOST SCHIMBAT; ACEST DISPOZITIV ESTE ACUM DECONECTAT"
+
+msgid "ALLOW SELF-SIGNED CERTIFICATE"
+msgstr "PERMITE CERTIFICATUL AUTO-SEMNAT"
+
+msgid "Only for HTTPS servers using a certificate you created yourself."
+msgstr "Doar pentru serverele HTTPS care folosesc un certificat creat de tine."
+
+msgid "ACCOUNT"
+msgstr "CONT"
+
+msgid "STATUS"
+msgstr "STARE"
+
+msgid "TEST CONNECTION"
+msgstr "TESTEAZĂ CONEXIUNEA"
+
+msgid "PAIR THIS DEVICE"
+msgstr "CONECTEAZĂ ACEST DISPOZITIV"
+
+msgid "ENTER A PAIRING CODE"
+msgstr "INTRODU UN COD DE CONECTARE"
+
+msgid "UNPAIR THIS DEVICE"
+msgstr "DECONECTEAZĂ ACEST DISPOZITIV"
+
+msgid "LIBRARY"
+msgstr "BIBLIOTECĂ"
+
+msgid "SYNC STATUS"
+msgstr "STAREA SINCRONIZĂRII"
+
+msgid "NOT SYNCHRONIZED"
+msgstr "NESINCRONIZAT"
+
+msgid "SYNCHRONIZE NOW"
+msgstr "SINCRONIZEAZĂ ACUM"
+
+msgid "ROMM SYNCHRONIZATION STARTED"
+msgstr "SINCRONIZAREA ROMM A ÎNCEPUT"
+
+msgid "ROMM SYNCHRONIZATION ALREADY RUNNING"
+msgstr "SINCRONIZAREA ROMM ESTE DEJA ÎN CURS"
+
+msgid "APPLY LIBRARY CHANGES"
+msgstr "APLICĂ MODIFICĂRILE BIBLIOTECII"
+
+msgid "BIOS"
+msgstr "BIOS"
+
+msgid "MEDIA"
+msgstr "MEDIA"
+
+msgid "SYNC FAVORITES"
+msgstr "SINCRONIZEAZĂ FAVORITELE"
+
+msgid "Games in your RomM favorites are EmulationStation favorites."
+msgstr "Jocurile din favoritele RomM sunt favorite în EmulationStation."
+
+msgid "Send the play time of RomM games to RomM."
+msgstr "Trimite timpul de joc al jocurilor RomM către RomM."
+
+msgid "Pair this device again to allow it."
+msgstr "Conectează din nou acest dispozitiv pentru a-l autoriza."
+
+msgid "Refused by RomM: pair this device again."
+msgstr "Refuzat de RomM: conectează din nou acest dispozitiv."
+
+msgid "SYNC PLAY TIME"
+msgstr "SINCRONIZEAZĂ TIMPUL DE JOC"
+
+msgid "Save files and save states follow you between devices."
+msgstr "Fișierele de salvare și stările salvate te urmează între dispozitive."
+
+msgid "SYNC SAVES"
+msgstr "SINCRONIZEAZĂ SALVĂRILE"
+
+msgid "SAVE SYNC STATUS"
+msgstr "STAREA SINCRONIZĂRII SALVĂRILOR"
+
+msgid "SYNC SAVES NOW"
+msgstr "SINCRONIZEAZĂ SALVĂRILE ACUM"
+
+msgid "ENABLE THE SAVE SYNC FIRST."
+msgstr "ACTIVEAZĂ MAI ÎNTÂI SINCRONIZAREA SALVĂRILOR."
+
+msgid "SAVE SYNCHRONIZATION STARTED"
+msgstr "SINCRONIZAREA SALVĂRILOR A ÎNCEPUT"
+
+msgid "ENTER THE SERVER ADDRESS FIRST."
+msgstr "INTRODU MAI ÎNTÂI ADRESA SERVERULUI."
+
+msgid "UNABLE TO REACH THE ROMM SERVER"
+msgstr "NU SE POATE CONTACTA SERVERUL ROMM"
+
+msgid "ROMM SERVER REACHABLE"
+msgstr "SERVERUL ROMM ESTE ACCESIBIL"
+
+msgid "UNKNOWN"
+msgstr "NECUNOSCUT"
+
+msgid "DEVICE PAIRING IS AVAILABLE"
+msgstr "CONECTAREA DISPOZITIVULUI ESTE DISPONIBILĂ"
+
+msgid "USE A PAIRING CODE CREATED IN THE ROMM WEB INTERFACE"
+msgstr "FOLOSEȘTE UN COD DE CONECTARE CREAT ÎN INTERFAȚA WEB ROMM"
+
+msgid "PAIRING..."
+msgstr "SE CONECTEAZĂ..."
+
+msgid "ROMM PAIRING CODE"
+msgstr "COD DE CONECTARE ROMM"
+
+msgid "UNPAIR THIS DEVICE FROM ROMM?"
+msgstr "DECONECTEZI ACEST DISPOZITIV DE LA ROMM?"
+
+msgid "SYNC FROM LIBRARY"
+msgstr "SINCRONIZEAZĂ DIN BIBLIOTECĂ"
+
+msgid "DOWNLOAD ALONG WITH ROM"
+msgstr "DESCARCĂ ÎMPREUNĂ CU ROMUL"
+
+msgid "IMAGE SHOWN"
+msgstr "IMAGINE AFIȘATĂ"
+
+msgid "AUTOMATIC"
+msgstr "AUTOMAT"
+
+msgid ""
+"Automatic: the cover, else the large cover, a screenshot, the title screen..."
+msgstr ""
+"Automat: coperta, altfel coperta mare, o captură de ecran, ecranul de "
+"titlu..."
+
+msgid "USED"
+msgstr "UTILIZAT"
+
+msgid "MEDIA CACHE SIZE"
+msgstr "DIMENSIUNEA CACHE-ULUI MEDIA"
+
+msgid "NO ROMM GAMES YET. SYNCHRONIZE FIRST."
+msgstr "ÎNCĂ NU EXISTĂ JOCURI ROMM. SINCRONIZEAZĂ MAI ÎNTÂI."
+
+msgid "ROMM SYSTEMS"
+msgstr "SISTEME ROMM"
+
+msgid "GAMES"
+msgstr "JOCURI"
+
+msgid "NO ROMM COLLECTIONS YET. SYNCHRONIZE FIRST."
+msgstr "ÎNCĂ NU EXISTĂ COLECȚII ROMM. SINCRONIZEAZĂ MAI ÎNTÂI."
+
+msgid "ROMM COLLECTIONS"
+msgstr "COLECȚII ROMM"
+
+msgid "SMART COLLECTION"
+msgstr "COLECȚIE INTELIGENTĂ"
+
+msgid "FIRMWARE AVAILABLE"
+msgstr "FIRMWARE DISPONIBIL"
+
+msgid "DOWNLOAD ALL ROMM FIRMWARE"
+msgstr "DESCARCĂ TOT FIRMWARE-UL ROMM"
+
+msgid "DOWNLOAD MISSING BIOS"
+msgstr "DESCARCĂ FIȘIERELE BIOS LIPSĂ"
+
+msgid "SAVESTATE MANAGER"
+msgstr "MANAGER STĂRI SALVATE"
+
+msgid "START NEW GAME"
+msgstr "ÎNCEPE UN NOU JOC"
+
+msgid "START NEW AUTO SAVE"
+msgstr "ÎNCEPE O NOUĂ STARE SALVATĂ AUTOMAT"
+
+msgid "COPY TO FREE SLOT"
+msgstr "COPIAZĂ ÎNTR-UN SLOT LIBER"
+
+msgid "SCRAPING DATABASE"
+msgstr "BAZA DE DATE PENTRU INFORMAȚII"
+
+msgid "SOURCE"
+msgstr "SURSĂ"
+
+msgid "SCRAPE FROM"
+msgstr "PREIA INFORMAȚIILE DIN"
+
+msgid "FILTERS"
+msgstr "FILTRE"
+
+msgid "GAMES TO SCRAPE FOR"
+msgstr "PREIA PENTRU"
+
+msgid "GAMES MISSING ANY MEDIA"
+msgstr "JOCURI CU ORICE INFORMAȚIE LIPSĂ"
+
+msgid "GAMES MISSING ALL MEDIA"
+msgstr "JOCURI CU TOATE INFORMAȚIILE LIPSĂ"
+
+msgid "IGNORE RECENTLY SCRAPED GAMES"
+msgstr "IGNORĂ JOCURILE RECENT CĂUTATE"
+
+msgid "LAST DAY"
+msgstr "ULTIMA ZI"
+
+msgid "LAST WEEK"
+msgstr "ULTIMELE 7 ZILE"
+
+msgid "LAST 15 DAYS"
+msgstr "ULTIMELE 15 ZILE"
+
+msgid "LAST MONTH"
+msgstr "ULTIMA LUNĂ"
+
+msgid "LAST 3 MONTHS"
+msgstr "ULTIMELE 3 LUNI"
+
+msgid "LAST YEAR"
+msgstr "ULTIMUL AN"
+
+msgid "SCRAPE NOW"
+msgstr "PREIA ACUM"
+
+msgid "IMAGE SOURCE"
+msgstr "SURSĂ IMAGINE"
+
+msgid "TITLE SCREENSHOT"
+msgstr "CAPTURĂ ECRAN TITLU"
+
+msgid "MIX V1"
+msgstr "MIX V1"
+
+msgid "MIX V2"
+msgstr "MIX V2"
+
+msgid "BOX 2D"
+msgstr "CUTIE 2D"
+
+msgid "BOX 3D"
+msgstr "CUTIE 3D"
+
+msgid "FAN ART"
+msgstr "FAN ART"
+
+msgid "BOX SOURCE"
+msgstr "SURSĂ CUTIE"
+
+msgid "LOGO SOURCE"
+msgstr "SURSĂ LOGO"
+
+msgid "HD WHEEL"
+msgstr "ROATĂ HD"
+
+msgid "WHEEL"
+msgstr "ROATĂ"
+
+msgid "MARQUEE"
+msgstr "BANNER"
+
+msgid "PREFERED REGION"
+msgstr "REGIUNEA PREFERATĂ"
+
+msgid "OVERWRITE NAMES"
+msgstr "SUPRASCRIE NUMELE"
+
+msgid "OVERWRITE DESCRIPTIONS"
+msgstr "SUPRASCRIE DESCRIERILE"
+
+msgid "OVERWRITE MEDIAS"
+msgstr "SUPRASCRIE FIȘIERELE MEDIA"
+
+msgid "SCRAPE FOR"
+msgstr "PREIA DATE PENTRU"
+
+msgid "SHORT NAME"
+msgstr "NUME SCURT"
+
+msgid "COMMUNITY RATING"
+msgstr "SCORUL COMUNITĂȚII"
+
+msgid "VIDEO"
+msgstr "VIDEOCLIP"
+
+msgid "BEZEL (16:9)"
+msgstr "RAMĂ (16:9)"
+
+msgid "BOX BACKSIDE"
+msgstr "SPATELE CUTIEI"
+
+msgid "MAP"
+msgstr "HARTĂ"
+
+msgid "MANUAL"
+msgstr "MANUAL"
+
+msgid "PADTOKEY SETTINGS"
+msgstr "SETĂRI PADTOKEY"
+
+msgid "MANUAL SCRAPE"
+msgstr "PRELUARE MANUALĂ"
+
+msgid "INCLUDED SCRAPERS"
+msgstr "SURSE INCLUSE"
+
+msgid "SCREENSCRAPER"
+msgstr "SCREENSCRAPER"
+
+msgid "DEVELOPER ID"
+msgstr ""
+
+msgid "DEVELOPER PASSWORD"
+msgstr ""
+
+msgid "HFSDB"
+msgstr ""
+
+msgid "THEGAMESDB"
+msgstr ""
+
+msgid "API KEY"
+msgstr ""
+
+msgid "IGDB"
+msgstr "IGDB"
+
+msgid "CLIENT ID"
+msgstr "ID CLIENT"
+
+msgid "CLIENT SECRET"
+msgstr "SECRET CLIENT"
+
+msgid ""
+"WARNING: SOME OF YOUR SELECTED SYSTEMS DO NOT HAVE A PLATFORM SET. RESULTS "
+"MAY BE FOR DIFFERENT SYSTEMS!\n"
+"CONTINUE ANYWAY?"
+msgstr ""
+"ATENȚIE: UNELE DIN SISTEMELE SELECTATE NU AU SETATĂ O PLATFORMĂ. REZULTATELE "
+"POT FI PENTRU SISTEME DIFERITE!\n"
+"CONTINUI ORICUM?"
+
+msgid "SCRAPING IS RUNNING. DO YOU WANT TO STOP IT?"
+msgstr "PRELUAREA INFORMAȚIILOR ESTE ÎN CURS. DOREȘTI SĂ O OPREȘTI?"
+
+msgid "USER DISK USAGE"
+msgstr "OCUPAREA DISCULUI UTILIZATOR"
+
+msgid "SYSTEM DISK USAGE"
+msgstr "OCUPAREA DISCULUI SISTEM"
+
+msgid "DISK USAGE"
+msgstr "UTILIZARE DISC"
+
+msgid "VIDEO DRIVER"
+msgstr "DRIVER VIDEO"
+
+msgid "THEMES DOWNLOADER"
+msgstr "TEME"
+
+msgid "SELECT THEMES TO INSTALL/REMOVE"
+msgstr "ALEGE TEMELE PENTRU INSTALARE/ELIMINARE"
+
+msgid "Installed"
+msgstr "Instalate"
+
+msgid "Available"
+msgstr "Disponibile"
+
+msgid "CURRENT THEME"
+msgstr "TEMA CURENTĂ"
+
+msgid "INPUT MANUALLY"
+msgstr "INTRODU MANUAL"
+
+msgid "NO WI-FI NETWORKS FOUND"
+msgstr "NU S-AU GĂSIT REȚELE WI-FI"
+
+msgid "SEARCHING WI-FI NETWORKS"
+msgstr "SE CAUTĂ REȚELE WI-FI"
+
+msgid "Loading system config..."
+msgstr "Se încarcă configurația de sistem…"
+
+msgid "Loading theme"
+msgstr "Se încarcă tema"
+
+msgid "SAVING METADATA. PLEASE WAIT..."
+msgstr "SE SALVEAZĂ METADATELE. TE ROG AȘTEAPTĂ…"
+
+msgid "A FOLDER WITH THIS NAME ALREADY EXISTS"
+msgstr "EXISTĂ DEJA UN DOSAR CU ACEST NUME"
+
+msgid "A FILE WITH THIS NAME ALREADY EXISTS"
+msgstr "EXISTĂ DEJA UN FIȘIER CU ACEST NUME"
+
+msgid "DOWNLOAD CANCELLED"
+msgstr "DESCĂRCARE ANULATĂ"
+
+msgid "AUTHORIZATION REJECTED, PAIR THIS DEVICE AGAIN"
+msgstr "AUTORIZARE RESPINSĂ, CONECTEAZĂ DIN NOU ACEST DISPOZITIV"
+
+msgid "DOWNLOAD FAILED"
+msgstr "DESCĂRCAREA A EȘUAT"
+
+msgid "INSTALLATION FAILED"
+msgstr "INSTALAREA A EȘUAT"
+
+msgid "THIS GAME IS NOT AVAILABLE ON ROMM"
+msgstr "ACEST JOC NU ESTE DISPONIBIL PE ROMM"
+
+msgid "THIS DEVICE IS NOT PAIRED WITH ROMM"
+msgstr "ACEST DISPOZITIV NU ESTE CONECTAT CU ROMM"
+
+msgid "UNABLE TO CREATE FOLDER"
+msgstr "NU SE POATE CREA DOSARUL"
+
+msgid "THIS GAME IS NOT IN ROMM"
+msgstr "ACEST JOC NU ESTE ÎN ROMM"
+
+msgid "ROMM IS NOT CONFIGURED"
+msgstr "ROMM NU ESTE CONFIGURAT"
+
+msgid "UNABLE TO READ THE SAVE"
+msgstr "NU SE POATE CITI SALVAREA"
+
+msgid "UNABLE TO BACK UP THE SAVE"
+msgstr "NU SE POATE CREA O COPIE DE REZERVĂ A SALVĂRII"
+
+msgid "UNKNOWN SAVE SLOT"
+msgstr "SLOT DE SALVARE NECUNOSCUT"
+
+msgid "UNABLE TO WRITE THE SAVE STATE"
+msgstr "NU SE POATE SCRIE STAREA SALVATĂ"
+
+msgid "NO SAVE LOCATION FOR THIS GAME"
+msgstr "NICIO LOCAȚIE DE SALVARE PENTRU ACEST JOC"
+
+msgid "UNABLE TO WRITE THE SAVE"
+msgstr "NU SE POATE SCRIE SALVAREA"
+
+msgid "INVALID SERVER RESPONSE"
+msgstr "RĂSPUNS INVALID AL SERVERULUI"
+
+msgid "NO LOCAL SAVE TO UPLOAD"
+msgstr "NICIO SALVARE LOCALĂ DE ÎNCĂRCAT"
+
+msgid "SAVES UP TO DATE"
+msgstr "SALVĂRILE SUNT LA ZI"
+
+msgid "SAVES SYNCED"
+msgstr "SALVĂRI SINCRONIZATE"
+
+msgid "CONFLICTS"
+msgstr "CONFLICTE"
+
+msgid "SAVE CONFLICTS"
+msgstr "CONFLICTE DE SALVARE"
+
+msgid "SAVE SYNC FAILED"
+msgstr "SINCRONIZAREA SALVĂRILOR A EȘUAT"
+
+msgid "NO ROMM SAVES TO SYNC"
+msgstr "NICIO SALVARE ROMM DE SINCRONIZAT"
+
+msgid "NOT CONFIGURED"
+msgstr "NECONFIGURAT"
+
+msgid "SYNCHRONIZING..."
+msgstr "SE SINCRONIZEAZĂ..."
+
+msgid "SYNCHRONIZATION CANCELLED"
+msgstr "SINCRONIZARE ANULATĂ"
+
+msgid "SERVER UNREACHABLE"
+msgstr "SERVER INACCESIBIL"
+
+msgid "NO EMULATIONSTATION SYSTEM CONFIGURED"
+msgstr "NICIUN SISTEM EMULATIONSTATION CONFIGURAT"
+
+msgid "NO MATCHING EMULATIONSTATION SYSTEM"
+msgstr "NICIUN SISTEM EMULATIONSTATION CORESPUNZĂTOR"
+
+msgid "SYNC FAILED"
+msgstr "SINCRONIZAREA A EȘUAT"
+
+msgid "UNABLE TO WRITE THE LIBRARY SNAPSHOT"
+msgstr "NU SE POATE SCRIE INSTANTANEUL BIBLIOTECII"
+
+msgid "ROMM LIBRARY UPDATED"
+msgstr "BIBLIOTECA ROMM A FOST ACTUALIZATĂ"
+
+msgid "ROMM COLLECTIONS UPDATED"
+msgstr "COLECȚIILE ROMM AU FOST ACTUALIZATE"
+
+msgid "DOWNLOADING MEDIA"
+msgstr "SE DESCARCĂ FIȘIERELE MEDIA"
+
+msgid "ROMM MEDIA DOWNLOADED"
+msgstr "FIȘIERELE MEDIA ROMM AU FOST DESCĂRCATE"
 
 msgid "INVALID CREDENTIALS"
 msgstr "ACREDITĂRI INVALIDE"
@@ -3278,457 +3812,135 @@ msgstr "PRELUAREA A EȘUAT"
 msgid "SCRAPING FINISHED"
 msgstr "PRELUAREA S-A TERMINAT"
 
-msgid "UPDATE GAMELISTS TO APPLY CHANGES."
-msgstr "ACTUALIZEAZĂ LISTELE DE JOCURI PENTRU A APLICA MODIFICĂRILE."
+msgid "The update was not authorized"
+msgstr ""
 
-msgid "DOWNLOADING"
-msgstr "SE DESCARCĂ"
+msgid "SYSTEM INFO"
+msgstr "INFORMAȚII SISTEM"
 
-msgid "THEME INSTALLED SUCCESSFULLY"
-msgstr "TEMA A FOST INSTALATĂ CU SUCCES"
+msgid "ERROR: EVERY SYSTEM IS HIDDEN, RE-DISPLAYING ALL OF THEM NOW"
+msgstr "EROARE: TOATE SISTEMELE SUNT ASCUNSE, SE VOR REAFIȘA TOATE ACUM"
 
-msgid "BEZELS INSTALLED SUCCESSFULLY"
-msgstr "RAMELE AU FOST INSTALATE CU SUCCES"
+msgid "QUICK SEARCH"
+msgstr "CĂUTARE RAPIDĂ"
 
-msgid "PACKAGE INSTALLED SUCCESSFULLY"
-msgstr "PACHETUL A FOST INSTALAT CU SUCCES"
+msgid "GO TO LETTER"
+msgstr "SALT LA LITERĂ"
 
-msgid "PACKAGE REMOVED SUCCESSFULLY"
-msgstr "PACHETUL A FOST DEZINSTALAT CU SUCCES"
+msgid "GO TO MANUFACTURER"
+msgstr "SALT LA PRODUCĂTOR"
 
-msgid "Name"
-msgstr "Nume"
+msgid "GO TO HARDWARE"
+msgstr "SALT LA HARDWARE"
 
-msgid "this game's name"
-msgstr "numele jocului"
+msgid "GO TO DECADE"
+msgstr "SALT LA DECENIU"
 
-msgid "Description"
-msgstr "Descriere"
-
-msgid "this game's description"
-msgstr "descrierea jocului"
-
-msgid "enter game genre"
-msgstr "introdu genul jocului"
-
-msgid "Tags"
-msgstr "Etichete"
-
-msgid "tags"
-msgstr "etichete"
-
-msgid "Sort name"
-msgstr "Nume sortare"
-
-msgid "enter game sort name"
-msgstr "introdu numele pentru sortare"
-
-msgid "emulator"
-msgstr "emulator"
-
-msgid "core"
-msgstr "nucleu"
-
-msgid "Image"
-msgstr "Imagine"
-
-msgid "enter path to image"
-msgstr "introdu calea către imagine"
-
-msgid "Video"
-msgstr "Video"
-
-msgid "enter path to video"
-msgstr "introdu calea către video"
-
-msgid "Logo"
-msgstr "Logo"
-
-msgid "enter path to logo"
-msgstr "introdu calea către logo"
-
-msgid "Box"
-msgstr "Cutie"
-
-msgid "enter path to box"
-msgstr "introdu calea către cutie"
-
-msgid "Fan art"
-msgstr "Fan art"
-
-msgid "enter path to fan art"
-msgstr "introdu calea către fanart"
-
-msgid "Title shot"
-msgstr "Captură meniu"
-
-msgid "enter path to title shot"
-msgstr "introdu calea către captura de meniu"
-
-msgid "Manual"
-msgstr "Manual"
-
-msgid "enter path to manual"
-msgstr "introdu calea către manual"
-
-msgid "Magazine"
-msgstr "Revistă"
-
-msgid "enter path to magazine"
-msgstr "introdu calea către revistă"
-
-msgid "Map"
-msgstr "Hartă"
-
-msgid "enter path to map"
-msgstr "introdu calea către hartă"
-
-msgid "Bezel (16:9)"
-msgstr "Ramă (16:9)"
-
-msgid "enter path to bezel (16:9)"
-msgstr "introdu calea către ramă (16:9)"
-
-msgid "Cartridge"
-msgstr "Cartelă"
-
-msgid "enter path to cartridge"
-msgstr "introdu calea către cartelă"
-
-msgid "Alt BoxArt"
-msgstr "Cutie alternativă"
-
-msgid "enter path to alt boxart"
-msgstr "introdu calea către cutia alternativă"
-
-msgid "Box backside"
-msgstr "Spatele cutiei"
-
-msgid "enter path to box background"
-msgstr "introdu calea către spatele cutiei"
-
-msgid "Wheel"
-msgstr "Roată"
-
-msgid "enter path to wheel"
-msgstr "introdu calea către roată"
-
-msgid "Mix"
-msgstr "Mix"
-
-msgid "enter path to mix"
-msgstr "introdu calea către mix"
-
-msgid "enter rating"
-msgstr "introdu scor"
-
-msgid "Release date"
-msgstr "Data lansării"
-
-msgid "enter release date"
-msgstr "introdu data lansării"
-
-msgid "this game's developer"
-msgstr "dezvoltatorul jocului"
-
-msgid "this game's publisher"
-msgstr "editorul jocului"
-
-msgid "Game family"
-msgstr "Familia jocului"
-
-msgid "this game's game family"
-msgstr "familia acestui joc"
-
-msgid "Genres"
-msgstr "Genuri"
-
-msgid "enter game genres"
-msgstr "introdu genurile jocului"
-
-msgid "Arcade system"
-msgstr "Sistem arcade"
-
-msgid "this game's arcade system"
-msgstr "sistemul arcade al acestui joc"
-
-msgid "this game's number of players"
-msgstr "numărul de jucători al acestui joc"
-
-msgid "enter favorite"
-msgstr "introdu favorite"
-
-msgid "Hidden"
-msgstr "Ascuns"
-
-msgid "enter hidden"
-msgstr "introdu ascuns"
-
-msgid "Kidgame"
-msgstr "Joc pentru copii"
-
-msgid "enter kidgame"
-msgstr "introdu joc pentru copii"
-
-msgid "Play count"
-msgstr "Număr de partide jucate"
-
-msgid "enter number of times played"
-msgstr "introdu număr de partide"
-
-msgid "enter last played date"
-msgstr "introdu data ultimei partide"
-
-msgid "Crc32"
-msgstr "CRC32"
-
-msgid "Crc32 checksum"
-msgstr "Suma de control CRC32"
-
-msgid "Md5"
-msgstr "MD5"
-
-msgid "Md5 checksum"
-msgstr "Suma de control MD5"
-
-msgid "how long the game has been played in total (seconds)"
-msgstr "cât de mult a fost jucat jocul în total (în secunde)"
-
-msgid "Languages"
-msgstr "Limbi"
-
-msgid "this game's languages"
-msgstr "limbile acestui joc"
-
-msgid "Region"
-msgstr "Regiune"
-
-msgid "this game's region"
-msgstr "regiunea acestui joc"
-
-msgid "Cheevos Hash"
-msgstr "Hash Cheevos"
-
-msgid "Cheevos checksum"
-msgstr "Sumă de control Cheevos"
-
-msgid "Cheevos Game ID"
-msgstr "ID joc Cheevos"
-
-msgid "Screenscraper Game ID"
-msgstr "ID joc Screenscraper"
-
-msgid "MultiDisk"
-msgstr "MultiDisk"
-
-msgid "Loading system config..."
-msgstr "Se încarcă configurația de sistem…"
-
-msgid "SAVING METADATA. PLEASE WAIT..."
-msgstr "SE SALVEAZĂ METADATELE. TE ROG AȘTEAPTĂ…"
-
-msgid "DO YOU WANT TO SWITCH THE SCREEN ?"
-msgstr "DOREȘTI SĂ COMUȚI ECRANUL?"
-
-msgid "all games"
-msgstr "toate jocurile"
-
-msgid "last played"
-msgstr "jucat ultima dată"
-
-msgid "favorites"
-msgstr "favorite"
-
-msgid "2 players"
-msgstr "2 jucători"
-
-msgid "4 players"
-msgstr "4 jucători"
-
-msgid "never played"
-msgstr "jucat niciodată"
-
-msgid "RetroAchievements"
-msgstr "RetroRealizări"
-
-msgid "arcade"
-msgstr "arcade"
-
-msgid "vertical arcade"
-msgstr "arcade vertical"
-
-msgid "lightgun games"
-msgstr "jocuri cu pistolul luminos"
-
-msgid "wheel games"
-msgstr "jocuri cu volanul"
-
-msgid "trackball games"
-msgstr "jocuri cu trackball"
-
-msgid "spinner games"
-msgstr "jocuri cu spinner"
-
-msgid "collections"
-msgstr "colecții"
+msgid "CONFIGURATION"
+msgstr "CONFIGURARE"
 
 #, c-format
-msgid "Added '%s' to '%s'"
-msgstr "S-a adăugat „%s” la „%s”"
+msgid "%i COLLECTION"
+msgid_plural "%i COLLECTIONS"
+msgstr[0] "%i COLECȚIE"
+msgstr[1] "%i COLECȚII"
+msgstr[2] "%i DE COLECȚII"
 
 #, c-format
-msgid "Removed '%s' from '%s'"
-msgstr "S-a eliminat „%s” din „%s”"
-
-msgid "This collection is empty."
-msgstr "Această colecție este goală."
-
-#. TRANSLATION: number of developpers / various developpers
-msgid "None"
-msgstr "Nimic"
-
-msgid "Various"
-msgstr "Diverse"
+msgid "%i ITEM"
+msgid_plural "%i ITEMS"
+msgstr[0] "%i ELEMENT"
+msgstr[1] "%i ELEMENTE"
+msgstr[2] "%i DE ELEMENTE"
 
 #, c-format
-msgid "This collection contains %i game: %s"
-msgid_plural "This collection contains %i games, including: %s"
-msgstr[0] "Această colecție conține %i joc: %s"
-msgstr[1] "Această colecție conține %i jocuri, incluzând: %s"
-msgstr[2] "Această colecție conține %i de jocuri, incluzând: %s"
+msgid "%i GAME"
+msgid_plural "%i GAMES"
+msgstr[0] "%i JOC"
+msgstr[1] "%i JOCURI"
+msgstr[2] "%i DE JOCURI"
 
-msgid "INVALID CONTENT"
-msgstr "CONȚINUT INVALID"
+msgid "RANDOM"
+msgstr "ALEATOR"
+
+msgid "NAVIGATION BAR"
+msgstr "BARĂ DE NAVIGAȚIE"
+
+msgid "Full"
+msgstr "Complet"
+
+msgid "Kiosk"
+msgstr "Chioșc"
+
+msgid "Kid"
+msgstr "Copil"
+
+msgid "Basic"
+msgstr "De bază"
 
 msgid ""
-"A valid account is required. Please register an account on https://"
-"retroachievements.org"
+"WARNING: THE EMULATOR/CORE CURRENTLY SET DOES NOT SUPPORT THIS GAME'S FILE "
+"FORMAT.\n"
+"DO YOU WANT TO LAUNCH IT ANYWAY?"
 msgstr ""
-"Un cont valid este necesar. Te rog creează-ți un cont pe https://"
-"retroachievements.org"
+"ATENȚIE: EMULATORUL/NUCLEUL SETAT NU SUPORTĂ FORMATUL FIȘIERULUI ACESTUI "
+"JOC.\n"
+"DOREȘTI SĂ-L LANSEZI ORICUM?"
 
-msgid "SLOW"
-msgstr "LENT"
+msgid ""
+"WARNING: THE SYSTEM HAS MISSING BIOS FILE(S) AND THE GAME MAY NOT WORK "
+"CORRECTLY.\n"
+"DO YOU WANT TO LAUNCH IT ANYWAY?"
+msgstr ""
+"ATENȚIE: SISTEMUL ARE FIȘIERE BIOS LIPSĂ ȘI JOCUL POATE SĂ NU FUNCȚIONEZE "
+"CORECT.\n"
+"DOREȘTI SĂ-L LANSEZI ORICUM?"
 
-msgid "NOT WORKING"
-msgstr "NEFUNCȚIONAL"
+msgid "Preloading UI"
+msgstr "Se încarcă interfața în avans"
 
-msgid "BUGGY"
-msgstr "CU BUG-URI"
+msgid "Loading gamelists"
+msgstr "Se încarcă listele de jocuri"
 
-msgid "LIKED"
-msgstr "PLĂCUT"
+msgid "Times played"
+msgstr "Număr partide jucate"
 
-msgid "DISLIKED"
-msgstr "NEPLĂCUT"
+#, c-format
+msgid "This folder contains %i game, including: %s"
+msgid_plural "This folder contains %i games, including: %s"
+msgstr[0] "Acest dosar conține %i joc, incluzând: %s"
+msgstr[1] "Acest dosar conține %i jocuri, incluzând: %s"
+msgstr[2] "Acest dosar conține %i de jocuri, incluzând: %s"
 
-msgid "UPDATE AVAILABLE"
-msgstr "ACTUALIZARE DISPONIBILĂ"
+msgid "Games similar to"
+msgstr "Jocuri similare cu"
 
-msgid "THE EMULATOR EXITED UNEXPECTEDLY"
-msgstr "EMULATORUL S-A ÎNCHIS NEAȘTEPTAT"
+msgid "SAVESTATES (HOLD)"
+msgstr "STĂRI SALVATE (ȚINE APĂSAT)"
 
-msgid "BAD COMMAND LINE ARGUMENTS"
-msgstr "ARGUMENTE GREȘITE ÎN LINIA DE COMANDĂ"
+msgid "GAME OPTIONS (HOLD)"
+msgstr "OPȚIUNI JOC (ȚINE APĂSAT)"
 
-msgid "INVALID CONFIGURATION"
-msgstr "CONFIGURAȚIE INVALIDĂ"
+msgid "GAME OPTIONS"
+msgstr "OPȚIUNI JOC"
 
-msgid "UNKNOWN EMULATOR"
-msgstr "EMULATOR NECUNOSCUT"
+msgid "FAVORITE"
+msgstr "FAVORITE"
 
-msgid "EMULATOR IS MISSING"
-msgstr "EMULATORUL LIPSEȘTE"
+#, c-format
+msgid "Back to %s"
+msgstr "Înapoi la %s"
 
-msgid "CORE IS MISSING"
-msgstr "NUCLEUL LIPSEȘTE"
+msgid "No Entries Found"
+msgstr "Nu s-au găsit intrări"
 
-msgid "UKNOWN ERROR"
-msgstr "EROARE NECUNOSCUTĂ"
+#, c-format
+msgid "%s connected"
+msgstr "%s conectat"
 
-msgid "Checking for latest upgrade script..."
-msgstr "Se verifică pentru cel mai recent script de actualizare…"
-
-msgid "Collections"
-msgstr "Colecții"
-
-msgid "Searching for devices..."
-msgstr "Se caută dispozitive…"
-
-msgid "FORMATTING DEVICE"
-msgstr "SE FORMATEAZĂ DISPOZITIVUL"
-
-msgid "Formatting"
-msgstr "Se formatează"
-
-msgid "A REBOOT IS REQUIRED TO COMPLETE THE OPERATION"
-msgstr "ESTE NECESARĂ O REPORNIRE PENTRU A FINALIZA OPERAȚIA"
-
-msgid "A DRIVE IS ALREADY BEING FORMATTED."
-msgstr "O UNITATE ESTE DEJA ÎN CURS DE FORMATARE."
-
-msgid "GENRE"
-msgstr "GEN"
-
-msgid "TAG"
-msgstr "ETICHETĂ"
-
-msgid "FAMILY"
-msgstr "FAMILIE"
-
-msgid "PLAYERS"
-msgstr "JUCĂTORI"
-
-msgid "PUBLISHER/DEVELOPER"
-msgstr "EDITOR/DEZVOLTATOR"
-
-msgid "RATING"
-msgstr "SCOR"
-
-msgid "YEAR"
-msgstr "AN"
-
-msgid "REGION"
-msgstr "REGIUNE"
-
-msgid "KIDGAME"
-msgstr "JOC PENTRU COPII"
-
-msgid "ALREADY PLAYED"
-msgstr "DEJA JUCAT"
-
-msgid "HAS ACHIEVEMENTS"
-msgstr "ARE RETROREALIZĂRI"
-
-msgid "VERTICAL"
-msgstr "VERTICAL"
-
-msgid "LIGHTGUN"
-msgstr "PISTOL LUMINOS"
-
-msgid "STEERING WHEEL"
-msgstr "VOLAN"
-
-msgid "TRACKBALL"
-msgstr "TRACKBALL"
-
-msgid "SPINNER"
-msgstr "SPINNER"
-
-msgid "HAVING MEDIAS"
-msgstr "CU FIȘIERE MEDIA"
-
-msgid "MISSING MEDIAS"
-msgstr "FIȘIERE MEDIA LIPSĂ"
-
-msgid "SEARCHING RETROACHIEVEMENTS"
-msgstr "SE CAUTĂ RETROREALIZĂRI"
-
-msgid "SEARCHING NETPLAY GAMES"
-msgstr "SE CAUTĂ JOCURI NETPLAY"
-
-msgid "INDEXING COMPLETED"
-msgstr "S-A TERMINAT INDEXAREA"
+#, c-format
+msgid "%s disconnected"
+msgstr "%s deconectat"
 
 msgid "SCREEN READER ENABLED"
 msgstr "CITITOR DE ECRAN ACTIVAT"
@@ -3736,14 +3948,93 @@ msgstr "CITITOR DE ECRAN ACTIVAT"
 msgid "SCREEN READER DISABLED"
 msgstr "CITITOR DE ECRAN DEZACTIVAT"
 
-msgid "ENABLED"
-msgstr "ACTIVAT"
+msgid "SCREENSHOT SAVED"
+msgstr ""
 
-msgid "up/down"
-msgstr "sus/jos"
+msgid "SCREENSHOT FAILED"
+msgstr ""
+
+msgid ""
+"CALIBRATING GUN\n"
+"Fire on targets to calibrate"
+msgstr ""
+"SE CALIBREAZĂ PISTOLUL\n"
+"Trage în ținte pentru a-l calibra"
+
+msgid "Reloaded the games list..."
+msgstr "S-a reîncărcat lista de jocuri…"
+
+msgid "GAME DRIVE DETECTED"
+msgstr "UNITATE CU JOCURI DETECTATĂ"
+
+msgid "DEVICE"
+msgstr "DISPOZITIV"
+
+msgid "MODEL"
+msgstr "MODEL"
+
+msgid "SIZE"
+msgstr "MĂRIME"
+
+msgid "MOUNT"
+msgstr "MONTEAZĂ"
+
+msgid "Merge games from this drive partition now?"
+msgstr "Combini jocurile din această partiție a unității acum?"
+
+msgid "(This will also apply on future boots)"
+msgstr "(Acest lucru va fi aplicat și la pornirile ulterioare)"
+
+msgid "Merge requested... Please wait."
+msgstr "Combinare solicitată… Te rog așteaptă."
+
+msgid "MERGE FAILED"
+msgstr "COMBINARE EȘUATĂ"
+
+msgid "Please check the logs."
+msgstr "Te rog verifică jurnalele."
+
+msgid "NO, IGNORE THIS TIME"
+msgstr "NU, IGNORĂ DE ACEASTĂ DATĂ"
+
+msgid "NO, IGNORE FOREVER"
+msgstr "NU, IGNORĂ ÎNTOTDEAUNA"
+
+msgid "Adding drive to ignore list..."
+msgstr "Se adaugă unitatea la lista de ignorate…"
+
+msgid "YES, MERGE DRIVE"
+msgstr "DA, COMBINĂ UNITATEA"
+
+msgid "N/A"
+msgstr "N/A"
+
+msgid "NEW DRIVE DETECTED"
+msgstr "UNITATE NOUĂ DETECTATĂ"
+
+msgid "Format and prepare this drive for game storage?"
+msgstr "Formatezi și pregătești această unitate pentru stocare de jocuri?"
+
+msgid "(ALL EXISTING DATA WILL BE ERASED)"
+msgstr "(TOATE DATELE EXISTENTE VOR FI ȘTERSE)"
+
+msgid "Starting format process..."
+msgstr "Se începe procesul de formatare…"
+
+msgid "FORMAT FAILED"
+msgstr "FORMATAREA A EȘUAT"
+
+msgid "YES, FORMAT & MERGE"
+msgstr "DA, FORMATEAZĂ ȘI COMBINĂ"
+
+msgid "NO, IGNORE"
+msgstr "NU, IGNORĂ"
 
 msgid "WORKING..."
 msgstr "SE LUCREAZĂ…"
+
+msgid "ENABLED"
+msgstr "ACTIVAT"
 
 msgid "accept"
 msgstr "accept"
@@ -3775,29 +4066,6 @@ msgstr "MUTĂ CURSORUL"
 
 msgid "EDIT"
 msgstr "EDITEAZĂ"
-
-#, c-format
-msgid "%s connected"
-msgstr "%s conectat"
-
-#, c-format
-msgid "%s disconnected"
-msgstr "%s deconectat"
-
-msgid "SHIFTS FOR UPPER, LOWER, AND SPECIAL"
-msgstr "SHIFT PENTRU MAJUSCULE, MINUSCULE ȘI SPECIALE"
-
-msgid "ALT GR"
-msgstr "ALT GR"
-
-msgid "SHIFT"
-msgstr "SHIFT"
-
-msgid "SPACE"
-msgstr "SPAȚIU"
-
-msgid "DISCARD CHANGES"
-msgstr "ANULEAZĂ MODIFICĂRILE"
 
 msgid "WELCOME"
 msgstr "BUN VENIT"
@@ -3967,78 +4235,20 @@ msgstr "APASĂ ORICE"
 msgid "ALREADY TAKEN"
 msgstr "DEJA FOLOSIT"
 
-msgid ""
-"CALIBRATING GUN\n"
-"Fire on targets to calibrate"
-msgstr ""
-"SE CALIBREAZĂ PISTOLUL\n"
-"Trage în ținte pentru a-l calibra"
+msgid "DISCARD CHANGES"
+msgstr "ANULEAZĂ MODIFICĂRILE"
 
-msgid "Reloaded the games list..."
-msgstr "S-a reîncărcat lista de jocuri…"
+msgid "SHIFTS FOR UPPER, LOWER, AND SPECIAL"
+msgstr "SHIFT PENTRU MAJUSCULE, MINUSCULE ȘI SPECIALE"
 
-msgid "GAME DRIVE DETECTED"
-msgstr "UNITATE CU JOCURI DETECTATĂ"
+msgid "ALT GR"
+msgstr "ALT GR"
 
-msgid "DEVICE"
-msgstr "DISPOZITIV"
+msgid "SHIFT"
+msgstr "SHIFT"
 
-msgid "MODEL"
-msgstr "MODEL"
-
-msgid "SIZE"
-msgstr "MĂRIME"
-
-msgid "MOUNT"
-msgstr "MONTEAZĂ"
-
-msgid "Merge games from this drive partition now?"
-msgstr "Combini jocurile din această partiție a unității acum?"
-
-msgid "(This will also apply on future boots)"
-msgstr "(Acest lucru va fi aplicat și la pornirile ulterioare)"
-
-msgid "Merge requested... Please wait."
-msgstr "Combinare solicitată… Te rog așteaptă."
-
-msgid "MERGE FAILED"
-msgstr "COMBINARE EȘUATĂ"
-
-msgid "Please check the logs."
-msgstr "Te rog verifică jurnalele."
-
-msgid "NO, IGNORE THIS TIME"
-msgstr "NU, IGNORĂ DE ACEASTĂ DATĂ"
-
-msgid "NO, IGNORE FOREVER"
-msgstr "NU, IGNORĂ ÎNTOTDEAUNA"
-
-msgid "Adding drive to ignore list..."
-msgstr "Se adaugă unitatea la lista de ignorate…"
-
-msgid "YES, MERGE DRIVE"
-msgstr "DA, COMBINĂ UNITATEA"
-
-msgid "NEW DRIVE DETECTED"
-msgstr "UNITATE NOUĂ DETECTATĂ"
-
-msgid "Format and prepare this drive for game storage?"
-msgstr "Formatezi și pregătești această unitate pentru stocare de jocuri?"
-
-msgid "(ALL EXISTING DATA WILL BE ERASED)"
-msgstr "(TOATE DATELE EXISTENTE VOR FI ȘTERSE)"
-
-msgid "Starting format process..."
-msgstr "Se începe procesul de formatare…"
-
-msgid "FORMAT FAILED"
-msgstr "FORMATAREA A EȘUAT"
-
-msgid "YES, FORMAT & MERGE"
-msgstr "DA, FORMATEAZĂ ȘI COMBINĂ"
-
-msgid "NO, IGNORE"
-msgstr "NU, IGNORĂ"
+msgid "SPACE"
+msgstr "SPAȚIU"
 
 #, c-format
 msgid "%d d"
@@ -4091,6 +4301,536 @@ msgstr[0] "acum %d secundă"
 msgstr[1] "acum %d secunde"
 msgstr[2] "acum %d de secunde"
 
+#~ msgid "REALLY UPDATE?"
+#~ msgstr "DOREȘTI SĂ ACTUALIZEZI?"
+
+#, c-format
+#~ msgid ""
+#~ "YOU ARE CURRENTLY USING VERSION %s\n"
+#~ "DO YOU WANT TO UPDATE TO VERSION %s?"
+#~ msgstr ""
+#~ "ACUM FOLOSEȘTI VERSIUNEA %s\n"
+#~ "DOREȘTI SĂ ACTUALIZEZI LA VERSIUNEA %s?"
+
+#, c-format
+#~ msgid ""
+#~ "UNOFFICIAL SYSTEM MODIFICATIONS DETECTED.\n"
+#~ "UPGRADING COULD BREAK YOUR SYSTEM.\n"
+#~ "DO YOU WANT TO UPDATE TO VERSION %s?"
+#~ msgstr ""
+#~ "AU FOST DETECTATE MODIFICĂRI NEOFICIALE ALE SISTEMULUI.\n"
+#~ "ACTUALIZAREA POATE FACE SISTEMUL NEFUNCȚIONAL.\n"
+#~ "DOREȘTI SĂ ACTUALIZEZI LA VERSIUNEA %s ORICUM?"
+
+#~ msgid "NETWORK CONNECTION NEEDED"
+#~ msgstr "O CONEXIUNE LA REȚEA ESTE NECESARĂ"
+
+#~ msgid "NO UPDATE AVAILABLE"
+#~ msgstr "NICIO ACTUALIZARE DISPONIBILĂ"
+
+#, c-format
+#~ msgid "UPDATING %s"
+#~ msgstr "SE ACTUALIZEAZĂ %s"
+
+#~ msgid "UPDATE IS READY"
+#~ msgstr "ACTUALIZAREA ESTE PREGĂTITĂ"
+
+#~ msgid "REBOOT TO APPLY"
+#~ msgstr "REPORNEȘTE PENTRU A APLICA"
+
+#~ msgid "CONTENT DOWNLOADER"
+#~ msgstr "CONȚINUT"
+
+#~ msgid "SELECT CONTENT TO INSTALL/REMOVE"
+#~ msgstr "SELECTEAZĂ CONȚINUTUL PENTRU INSTALARE/ELIMINARE"
+
+#~ msgid "UPDATE INSTALLED CONTENT"
+#~ msgstr "ACTUALIZEAZĂ CONȚINUTUL INSTALAT"
+
+#~ msgid "MISC"
+#~ msgstr "DIVERSE"
+
+#~ msgid "UNINSTALLATION ADDED TO QUEUE"
+#~ msgstr "DEZINSTALAREA A FOST ADĂUGATĂ ÎN COADĂ"
+
+#~ msgid "INSTALL ON A NEW DISK"
+#~ msgstr "INSTALEAZĂ PE UN DISC NOU"
+
+#~ msgid "TARGET DEVICE"
+#~ msgstr "DISPOZITIV ȚINTĂ"
+
+#~ msgid "TARGET ARCHITECTURE"
+#~ msgstr "ARHITECTURĂ ȚINTĂ"
+
+#~ msgid "NETWORK REQUIRED"
+#~ msgstr "REȚEA NECESARĂ"
+
+#~ msgid "INVALID PARAMETERS"
+#~ msgstr "PARAMETRII INVALIZI"
+
+#~ msgid "BACKUP USER DATA"
+#~ msgstr "COPIAZĂ DATELE UTILIZATORULUI"
+
+#~ msgid "NO DEVICE FOUND"
+#~ msgstr "NICIUN DISPOZITIV GĂSIT"
+
+#~ msgid "ENABLE BLUETOOTH"
+#~ msgstr "ACTIVEAZĂ BLUETOOTH"
+
+#~ msgid "PAIR A BLUETOOTH DEVICE MANUALLY"
+#~ msgstr "CONECTEAZĂ UN DISPOZITIV BLUETOOTH MANUAL"
+
+#~ msgid "BEHAVIOR"
+#~ msgstr "COMPORTAMENT"
+
+#~ msgid "RESTRICT JOYSTICKS HOTKEYS TO EXIT"
+#~ msgstr "RESTRICȚIONEAZĂ SCURTĂTURILE JOYSTICK LA IEȘIRE"
+
+#~ msgid "LED HARDWARE"
+#~ msgstr "LED HARDWARE"
+
+#~ msgid "ENABLE LED"
+#~ msgstr "ACTIVEAZĂ LED"
+
+#~ msgid "LED MODE"
+#~ msgstr "MOD LED"
+
+#~ msgid "STATIC"
+#~ msgstr "STATIC"
+
+#~ msgid "RAINBOW"
+#~ msgstr "CURCUBEU"
+
+#~ msgid "CHROMA"
+#~ msgstr "CROMATIC"
+
+#~ msgid "PULSE"
+#~ msgstr "PULSATORIU"
+
+#~ msgid "LED BRIGHTNESS"
+#~ msgstr "LUMINOZITATE LED"
+
+#~ msgid "BORDER RATIO"
+#~ msgstr "RAPORT CHENAR"
+
+#~ msgid "CAMERA CONTRAST"
+#~ msgstr "CONTRAST CAMERĂ"
+
+#~ msgid "Daytime/Bright Sunlight (40)"
+#~ msgstr "Timp de zi/Soare puternic (40)"
+
+#~ msgid "Default (50)"
+#~ msgstr "Implicit (50)"
+
+#~ msgid "Dim Display/Evening (60)"
+#~ msgstr "Iluminare slabă/Seară (60)"
+
+#~ msgid "CAMERA BRIGHTNESS"
+#~ msgstr "LUMINOZITATE CAMERĂ"
+
+#~ msgid "Daytime/Bright Sunlight (80)"
+#~ msgstr "Timp de zi/Soare puternic (80)"
+
+#~ msgid "Default (100)"
+#~ msgstr "Implicit (100)"
+
+#~ msgid "Dim Display/Evening (120)"
+#~ msgstr "Iluminare slabă/Seară (120)"
+
+#~ msgid "CAMERA EXPOSURE"
+#~ msgstr "EXPUNERE CAMERĂ"
+
+#~ msgid "Projector/CRT (-5)"
+#~ msgstr "Proiector/CRT (-5)"
+
+#~ msgid "Projector/CRT (-6)"
+#~ msgstr "Proiector/CRT (-6)"
+
+#~ msgid "Default (-7)"
+#~ msgstr "Implicit (-7)"
+
+#~ msgid "Other (-8)"
+#~ msgstr "Alta (-8)"
+
+#~ msgid "Other (-9)"
+#~ msgstr "Alta (-9)"
+
+#~ msgid "RECOIL"
+#~ msgstr "RECUL"
+
+#~ msgid "MACHINE GUN"
+#~ msgstr "MITRALIERĂ"
+
+#~ msgid "QUIET GUN"
+#~ msgstr "PISTOL SILENȚIOS"
+
+#~ msgid "QUIET MACHINE GUN"
+#~ msgstr "MITRALIERĂ SILENȚIOASĂ"
+
+#~ msgid "USE OMX PLAYER FOR SCREENSAVER"
+#~ msgstr "FOLOSEȘTE OMX PLAYER PENTRU ECONOMIZORUL DE ECRAN"
+
+#~ msgid "SERVICES"
+#~ msgstr "SERVICII"
+
+#~ msgid "DMD"
+#~ msgstr "DMD"
+
+#~ msgid "DMDSERVER (for real dmd)"
+#~ msgstr "DMDSERVER (pentru dmd real)"
+
+#~ msgid "SIMULATOR (for web dmd)"
+#~ msgstr "SIMULATOR (pentru dmd web)"
+
+#~ msgid "dmd server"
+#~ msgstr "server dmd"
+
+#~ msgid "FORMAT"
+#~ msgstr "FORMAT"
+
+#~ msgid "dmd matrix size"
+#~ msgstr "mărime matrice dmd"
+
+#~ msgid "DMDSERVER stopped"
+#~ msgstr "DMDSERVER a fost oprit"
+
+#~ msgid "DMDSERVER restarted"
+#~ msgstr "DMDSERVER a fost repornit"
+
+#~ msgid "DMDSERVER started"
+#~ msgstr "DMDSERVER a fost pornit"
+
+#~ msgid "BACKGLASS / INFORMATION SCREEN"
+#~ msgstr "STICLĂ DE FUNDAL / ECRAN DE INFORMAȚII"
+
+#~ msgid "THEME"
+#~ msgstr "TEMĂ"
+
+#~ msgid "VIDEO OUTPUT"
+#~ msgstr "IEȘIRE VIDEO"
+
+#~ msgid "Sets the display's resolution."
+#~ msgstr "Setează rezoluția ecranului."
+
+#~ msgid "ROTATION"
+#~ msgstr "ROTAȚIE"
+
+#~ msgid "0 DEGREES"
+#~ msgstr "0 GRADE"
+
+#~ msgid "90 DEGREES"
+#~ msgstr "90 DE GRADE"
+
+#~ msgid "180 DEGREES"
+#~ msgstr "180 DE GRADE"
+
+#~ msgid "270 DEGREES"
+#~ msgstr "270 DE GRADE"
+
+#~ msgid "SCREEN ROTATION"
+#~ msgstr "ROTAȚIE ECRAN"
+
+#~ msgid "DMD SCREEN"
+#~ msgstr "ECRAN DMD"
+
+#~ msgid "OVERSCAN"
+#~ msgstr "OVERSCAN"
+
+#~ msgid "USE OMX PLAYER (HARDWARE ACCELERATED)"
+#~ msgstr "FOLOSEȘTE OMX PLAYER (CU ACCELERARE HARDWARE)"
+
+#~ msgid "CREATE A SUPPORT FILE"
+#~ msgstr "CREEAZĂ UN FIȘIER DE SUPORT"
+
+#~ msgid "CREATE A SUPPORT FILE? THIS INCLUDES ALL DATA IN YOUR SYSTEM FOLDER."
+#~ msgstr ""
+#~ "CREEZI UN FIȘIER DE SUPORT? ACESTA INCLUDE TOATE DATELE DIN DOSARUL "
+#~ "SISTEM."
+
+#~ msgid "SUPPORT FILE CREATED IN SAVES FOLDER"
+#~ msgstr "FIȘIERUL DE SUPORT A FOST CREAT ÎN DOSARUL DE SALVĂRI"
+
+#~ msgid "SUPPORT FILE CREATION FAILED"
+#~ msgstr "FIȘIERUL DE SUPORT NU A PUTUT FI CREAT"
+
+#~ msgid "FORMAT A DISK"
+#~ msgstr "FORMATEAZĂ UN DISC"
+
+#~ msgid "COMPLETE QUIT MENU"
+#~ msgstr "MENIU IEȘIRE DETALIAT"
+
+#~ msgid "ENABLE PS3 CONTROLLER SUPPORT"
+#~ msgstr "ACTIVEAZĂ SUPORT PENTRU CONTROLER PS3"
+
+#~ msgid "Might have negative impact on security."
+#~ msgstr "Poate avea un impact negativ legat de securitate."
+
+#~ msgid "ENABLE HID JOYSTICK DRIVERS"
+#~ msgstr "ACTIVEAZĂ DRIVER-E HID PENTRU JOYSTICK"
+
+#~ msgid "SOFTWARE UPDATES"
+#~ msgstr "ACTUALIZĂRI SOFTWARE"
+
+#~ msgid "UPDATE TYPE"
+#~ msgstr "TIP ACTUALIZARE"
+
+#~ msgid "ARCHITECTURE UPDATE"
+#~ msgstr "ACTUALIZARE ARHITECTURĂ"
+
+#~ msgid "APPLY UPDATE"
+#~ msgstr "APLICĂ ACTUALIZAREA"
+
+#~ msgid "START UPDATE"
+#~ msgstr "ÎNCEPE ACTUALIZAREA"
+
+#~ msgid "UPDATER IS ALREADY RUNNING"
+#~ msgstr "ACTUALIZATORUL DEJA RULEAZĂ"
+
+#~ msgid "START LOCAL MEDIA UPDATE"
+#~ msgstr "ÎNCEPE ACTUALIZAREA DIN FIȘIER LOCAL"
+
+#~ msgid "REALLY UPDATE FROM LOCAL MEDIA?"
+#~ msgstr "DOREȘTI SĂ ACTUALIZEZI DIN FIȘIER LOCAL?"
+
+#~ msgid "SOFTWARE UPDATES VIA TORRENT"
+#~ msgstr "ACTUALIZĂRI SOFTWARE VIA TORRENT"
+
+#~ msgid "SHARE UPDATES VIA TORRENT"
+#~ msgstr "PARTAJEAZĂ ACTUALIZĂRILE VIA TORRENT"
+
+#~ msgid "Torrent update service started"
+#~ msgstr "Serviciu de actualizare via torrent pornit"
+
+#~ msgid "Torrent update service stopped"
+#~ msgstr "Serviciu de actualizare via torrent oprit"
+
+#~ msgid "START UPDATE FROM TORRENT FILE"
+#~ msgstr "ÎNCEPE ACTUALIZAREA DIN FIȘIER TORRENT"
+
+#~ msgid "REALLY UPDATE FROM TORRENT FILE ?"
+#~ msgstr "DOREȘTI SĂ ACTUALIZEZI DIN FIȘIER TORRENT?"
+
+#~ msgid "DOWNLOAD STATUS"
+#~ msgstr "STARE DESCĂRCARE"
+
+#~ msgid "HARDWARE"
+#~ msgstr "HARDWARE"
+
+#~ msgid "Sets the display's resolution for emulationstation."
+#~ msgstr "Setează rezoluția ecranului pentru emulationstation."
+
+#~ msgid "HDR"
+#~ msgstr "HDR"
+
+#~ msgid "Allows HDR content such as Moonlight HDR streams to the display."
+#~ msgstr "Permite conținut HDR cum ar fi fluxurile Moonlight HDR către ecran."
+
+#~ msgid ""
+#~ "Lets the display follow the frame rate. Turn off if the screen flickers."
+#~ msgstr ""
+#~ "Permite ecranului să urmeze rata de cadre. Dezactivează dacă ecranul "
+#~ "pâlpâie."
+
+#~ msgid "BOOT SPLASH"
+#~ msgstr "ECRAN DE PORNIRE"
+
+#~ msgid "DEFAULT VIDEO/USER SET SPLASH"
+#~ msgstr "VIDEO IMPLICIT/SETAT"
+
+#~ msgid "SILENT VIDEO/USER SET SPLASH"
+#~ msgstr "VIDEO FĂRĂ SUNET"
+
+#~ msgid "BATOCERA SPLASH IMAGE"
+#~ msgstr "IMAGINE BATOCERA"
+
+#~ msgid "SPLASH SETTING"
+#~ msgstr "SETĂRI ECRAN DE PORNIRE"
+
+#~ msgid "MULTIMEDIA KEYS"
+#~ msgstr "TASTE MULTIMEDIA"
+
+#~ msgid "BUTTON LED COLOR"
+#~ msgstr "CULOARE LED BUTON"
+
+#~ msgid "off"
+#~ msgstr "fără"
+
+#~ msgid "red"
+#~ msgstr "roșu"
+
+#~ msgid "green"
+#~ msgstr "verde"
+
+#~ msgid "blue"
+#~ msgstr "albastru"
+
+#~ msgid "white"
+#~ msgstr "alb"
+
+#~ msgid "purple"
+#~ msgstr "mov"
+
+#~ msgid "yellow"
+#~ msgstr "galben"
+
+#~ msgid "cyan"
+#~ msgstr "albastru-verzui"
+
+#~ msgid "POWER LED COLOR"
+#~ msgstr "CULOARE LED PORNIRE"
+
+#~ msgid "heartbeat"
+#~ msgstr "pulsație"
+
+#~ msgid "on"
+#~ msgstr "pornit"
+
+#~ msgid "OVERCLOCK"
+#~ msgstr "OVERCLOCK"
+
+#~ msgid "STORAGE"
+#~ msgstr "STOCARE"
+
+#~ msgid "STORAGE DEVICE"
+#~ msgstr "DISPOZITIV DE STOCARE"
+
+#~ msgid "EJECT AN EXTRA DISK"
+#~ msgstr "SCOATE UN DISC EXTRA"
+
+#~ msgid "EXTRA DRIVE FILESYSTEM TYPE"
+#~ msgstr "SISTEM DE FIȘIERE DRIVE EXTRA"
+
+#~ msgid "SECURITY"
+#~ msgstr "SECURITATE"
+
+#~ msgid "ENFORCE SECURITY"
+#~ msgstr "IMPUNE SECURITATE"
+
+#~ msgid "Require a password for accessing the network share."
+#~ msgstr "Necesită o parolă pentru a accesa datele din rețea."
+
+#~ msgid "ROOT PASSWORD"
+#~ msgstr "PAROLĂ ROOT"
+
+#~ msgid "CPU SECURITY MITIGATIONS"
+#~ msgstr "SLĂBIRE SECURITATE CPU"
+
+#~ msgid ""
+#~ "Disabling mitigations may improve performance on some systems at the cost "
+#~ "of reduced protection against certain CPU vulnerabilities."
+#~ msgstr ""
+#~ "Slăbind securitatea procesorului poate îmbunătăți performanța pe unele "
+#~ "sisteme cu costul protecției mai reduse împotriva unor vulnerabilități "
+#~ "ale procesorului."
+
+#~ msgid "DECORATIONS"
+#~ msgstr "RAME"
+
+#~ msgid "STRETCH BEZELS (4K & ULTRAWIDE)"
+#~ msgstr "ÎNTINDE RAMELE (4K ȘI ULTRAWIDE)"
+
+#~ msgid "SHOW TATTOO OVER BEZEL"
+#~ msgstr "AFIȘEAZĂ TATUAJ PESTE RAMĂ"
+
+#~ msgid "SYSTEM CONTROLLERS"
+#~ msgstr "CONTROLERE SISTEM"
+
+#~ msgid "CUSTOM IMAGE"
+#~ msgstr "IMAGINE PERSONALIZATĂ"
+
+#~ msgid "Show an image overlaid on top of the bezel."
+#~ msgstr "Afișează o imagine suprapusă peste ramă."
+
+#~ msgid "TATTOO CORNER"
+#~ msgstr "POZIȚIA TATUAJELOR"
+
+#~ msgid "NORTH WEST"
+#~ msgstr "NORD VEST"
+
+#~ msgid "NORTH EAST"
+#~ msgstr "NORD EST"
+
+#~ msgid "SOUTH EAST"
+#~ msgstr "SUD EST"
+
+#~ msgid "SOUTH WEST"
+#~ msgstr "SUD VEST"
+
+#~ msgid "CUSTOM .PNG IMAGE PATH"
+#~ msgstr "CALE IMAGINE PERSONALIZATĂ .PNG"
+
+#~ msgid "RESIZE TATTOO"
+#~ msgstr "REDIMENSIONEAZĂ TATUAJUL"
+
+#~ msgid "Shrink/expand tattoo to fit within the bezel's border."
+#~ msgstr "Micșorează/mărește tatuajul pentru a se potrivi pe marginea ramei."
+
+#~ msgid "WI-FI COUNTRY"
+#~ msgstr "ȚARĂ WI-FI"
+
+#~ msgid "DISABLE PLANE MODE"
+#~ msgstr "DEZACTIVEAZĂ MODUL AVION"
+
+#~ msgid "ENABLE PLANE MODE"
+#~ msgstr "ACTIVEAZĂ MODUL AVION"
+
+#~ msgid "SHOW CONTROLLER OVERLAYS"
+#~ msgstr "AFIȘEAZĂ GHIDUL CONTROLERULUI"
+
+#~ msgid "CUSTOM .PNG IMAGE"
+#~ msgstr "IMAGINE PERSONALIZATĂ .PNG"
+
+#~ msgid "OVERLAY CORNER"
+#~ msgstr "COLȚUL RAMELOR"
+
+#~ msgid "FORMAT DEVICE"
+#~ msgstr "FORMATEAZĂ DISPOZITIVUL"
+
+#~ msgid "DEVICE TO FORMAT"
+#~ msgstr "DISPOZITIVUL DE FORMATAT"
+
+#~ msgid "FILE SYSTEM"
+#~ msgstr "SISTEM DE FIȘIERE"
+
+#~ msgid "FORMAT NOW"
+#~ msgstr "FORMATEAZĂ ACUM"
+
+#~ msgid "SELECTED OPTIONS ARE INVALID"
+#~ msgstr "OPȚIUNILE SELECTATE SUNT INVALIDE"
+
+#~ msgid "ARE YOU SURE YOU WANT TO FORMAT THIS DRIVE?"
+#~ msgstr "EȘTI SIGUR CĂ DOREȘTI SĂ FORMATEZI ACEASTĂ UNITATE?"
+
+#~ msgid "SAFELY EJECT A DISK"
+#~ msgstr "SCOATE ÎN SIGURANȚĂ UN DISC"
+
+#~ msgid "MERGED DRIVE"
+#~ msgstr "UNITATE COMBINATĂ"
+
+#~ msgid "NO MERGED DRIVES FOUND"
+#~ msgstr "NICIO UNITATE COMBINATĂ GĂSIT"
+
+#~ msgid "EJECT"
+#~ msgstr "SCOATE"
+
+#~ msgid "NO DRIVE SELECTED"
+#~ msgstr "NICIO UNITATE SELECTATĂ"
+
+#~ msgid "Ejecting..."
+#~ msgstr "Se scoate…"
+
+#~ msgid "Interlaced"
+#~ msgstr "Intercalat"
+
+#~ msgid "DO YOU WANT TO SWITCH THE SCREEN ?"
+#~ msgstr "DOREȘTI SĂ COMUȚI ECRANUL?"
+
+#~ msgid "Checking for latest upgrade script..."
+#~ msgstr "Se verifică pentru cel mai recent script de actualizare…"
+
+#~ msgid "up/down"
+#~ msgstr "sus/jos"
+
 #~ msgid ""
 #~ "Load latest savestate on game launch and savestate when exiting game."
 #~ msgstr ""
@@ -4114,7 +4854,6 @@ msgstr[2] "acum %d de secunde"
 
 #~ msgid "SCRAPER SETTINGS"
 #~ msgstr "SETĂRI PRELUARE INFORMAȚII"
-
 
 #~ msgid "THE USER INTERFACE MODE IS NOW UNLOCKED"
 #~ msgstr "INTERFAȚA ESTE ACUM DEBLOCATĂ"
@@ -4153,405 +4892,3 @@ msgstr[2] "acum %d de secunde"
 
 #~ msgid "FORGET A BLUETOOTH DEVICE"
 #~ msgstr "ELIMINĂ UN DISPOZITIV BLUETOOTH"
-
-msgid "WEB ACCESS PASSWORD"
-msgstr "PAROLA DE ACCES WEB"
-
-msgid "UNABLE TO CHANGE THE KEYBOARD LAYOUT"
-msgstr "NU SE POATE SCHIMBA AMPLASAREA TASTATURII"
-
-msgid "RESTART EMULATIONSTATION"
-msgstr "REPORNEȘTE EMULATIONSTATION"
-
-msgid "REALLY RESTART EMULATIONSTATION?"
-msgstr "REPORNEȘTI ÎNTRA-ADEVĂR EMULATIONSTATION?"
-
-msgid "A FILE WITH THIS NAME ALREADY EXISTS"
-msgstr "EXISTĂ DEJA UN FIȘIER CU ACEST NUME"
-
-msgid "A FOLDER WITH THIS NAME ALREADY EXISTS"
-msgstr "EXISTĂ DEJA UN DOSAR CU ACEST NUME"
-
-msgid "ACCOUNT"
-msgstr "CONT"
-
-msgid "ALLOW SELF-SIGNED CERTIFICATE"
-msgstr "PERMITE CERTIFICATUL AUTO-SEMNAT"
-
-msgid "APPLY LIBRARY CHANGES"
-msgstr "APLICĂ MODIFICĂRILE BIBLIOTECII"
-
-msgid "AUTHORIZATION REJECTED, PAIR THIS DEVICE AGAIN"
-msgstr "AUTORIZARE RESPINSĂ, CONECTEAZĂ DIN NOU ACEST DISPOZITIV"
-
-msgid "AUTOMATIC"
-msgstr "AUTOMAT"
-
-msgid "Automatic: the cover, else the large cover, a screenshot, the title screen..."
-msgstr "Automat: coperta, altfel coperta mare, o captură de ecran, ecranul de titlu..."
-
-msgid "BIOS"
-msgstr "BIOS"
-
-msgid "BIOS FILES DOWNLOADED FROM ROMM"
-msgstr "FIȘIERE BIOS DESCĂRCATE DIN ROMM"
-
-msgid "BIOS FROM ROMM"
-msgstr "BIOS DIN ROMM"
-
-msgid "CHECKING BIOS FILES..."
-msgstr "SE VERIFICĂ FIȘIERELE BIOS..."
-
-msgid "CLOUD"
-msgstr "CLOUD"
-
-msgid "CONFLICTS"
-msgstr "CONFLICTE"
-
-msgid "CONTACTING THE SERVER..."
-msgstr "SE CONTACTEAZĂ SERVERUL..."
-
-msgid "DEVICE PAIRING IS AVAILABLE"
-msgstr "CONECTAREA DISPOZITIVULUI ESTE DISPONIBILĂ"
-
-msgid "DOWNLOAD ALL ROMM FIRMWARE"
-msgstr "DESCARCĂ TOT FIRMWARE-UL ROMM"
-
-msgid "DOWNLOAD ALONG WITH ROM"
-msgstr "DESCARCĂ ÎMPREUNĂ CU ROMUL"
-
-msgid "DOWNLOAD CANCELLED"
-msgstr "DESCĂRCARE ANULATĂ"
-
-msgid "DOWNLOAD FAILED"
-msgstr "DESCĂRCAREA A EȘUAT"
-
-msgid "DOWNLOAD MISSING BIOS"
-msgstr "DESCARCĂ FIȘIERELE BIOS LIPSĂ"
-
-msgid "DOWNLOAD THEM TO THE BIOS FOLDER?"
-msgstr "LE DESCARCI ÎN DOSARUL BIOS?"
-
-msgid "DOWNLOADING FIRMWARE..."
-msgstr "SE DESCARCĂ FIRMWARE-UL..."
-
-msgid "DOWNLOADING FROM ROMM"
-msgstr "SE DESCARCĂ DIN ROMM"
-
-msgid "DOWNLOADING MEDIA"
-msgstr "SE DESCARCĂ FIȘIERELE MEDIA"
-
-msgid "ENABLE ROMM INTEGRATION"
-msgstr "ACTIVEAZĂ INTEGRAREA ROMM"
-
-msgid "ENABLE THE SAVE SYNC FIRST."
-msgstr "ACTIVEAZĂ MAI ÎNTÂI SINCRONIZAREA SALVĂRILOR."
-
-msgid "ENTER A PAIRING CODE"
-msgstr "INTRODU UN COD DE CONECTARE"
-
-msgid "ENTER THE SERVER ADDRESS FIRST."
-msgstr "INTRODU MAI ÎNTÂI ADRESA SERVERULUI."
-
-msgid "FAILED DOWNLOADS"
-msgstr "DESCĂRCĂRI EȘUATE"
-
-msgid "FIRMWARE AVAILABLE"
-msgstr "FIRMWARE DISPONIBIL"
-
-msgid "FIRMWARE FILES"
-msgstr "FIȘIERE FIRMWARE"
-
-msgid "FIRMWARE FROM ROMM"
-msgstr "FIRMWARE DIN ROMM"
-
-msgid "GAMES"
-msgstr "JOCURI"
-
-msgid "Games in your RomM favorites are EmulationStation favorites."
-msgstr "Jocurile din favoritele RomM sunt favorite în EmulationStation."
-
-msgid "IMAGE SHOWN"
-msgstr "IMAGINE AFIȘATĂ"
-
-msgid "INSTALLATION FAILED"
-msgstr "INSTALAREA A EȘUAT"
-
-msgid "INTEGRATION"
-msgstr "INTEGRARE"
-
-msgid "INVALID SERVER RESPONSE"
-msgstr "RĂSPUNS INVALID AL SERVERULUI"
-
-msgid "KEEP THIS DEVICE"
-msgstr "PĂSTREAZĂ ACEST DISPOZITIV"
-
-msgid "LIBRARY"
-msgstr "BIBLIOTECĂ"
-
-msgid "MEDIA"
-msgstr "MEDIA"
-
-msgid "MEDIA CACHE SIZE"
-msgstr "DIMENSIUNEA CACHE-ULUI MEDIA"
-
-msgid "MISSING BIOS FILES NOT ON ROMM"
-msgstr "FIȘIERE BIOS LIPSĂ CARE NU EXISTĂ PE ROMM"
-
-msgid "NO EMULATIONSTATION SYSTEM CONFIGURED"
-msgstr "NICIUN SISTEM EMULATIONSTATION CONFIGURAT"
-
-msgid "NO LOCAL SAVE TO UPLOAD"
-msgstr "NICIO SALVARE LOCALĂ DE ÎNCĂRCAT"
-
-msgid "NO MATCHING EMULATIONSTATION SYSTEM"
-msgstr "NICIUN SISTEM EMULATIONSTATION CORESPUNZĂTOR"
-
-msgid "NO ROMM COLLECTIONS YET. SYNCHRONIZE FIRST."
-msgstr "ÎNCĂ NU EXISTĂ COLECȚII ROMM. SINCRONIZEAZĂ MAI ÎNTÂI."
-
-msgid "NO ROMM FIRMWARE AVAILABLE. SYNCHRONIZE FIRST."
-msgstr "NU ESTE DISPONIBIL NICIUN FIRMWARE ROMM. SINCRONIZEAZĂ MAI ÎNTÂI."
-
-msgid "NO ROMM GAMES YET. SYNCHRONIZE FIRST."
-msgstr "ÎNCĂ NU EXISTĂ JOCURI ROMM. SINCRONIZEAZĂ MAI ÎNTÂI."
-
-msgid "NO ROMM SAVES TO SYNC"
-msgstr "NICIO SALVARE ROMM DE SINCRONIZAT"
-
-msgid "NO SAVE LOCATION FOR THIS GAME"
-msgstr "NICIO LOCAȚIE DE SALVARE PENTRU ACEST JOC"
-
-msgid "NOT CONFIGURED"
-msgstr "NECONFIGURAT"
-
-msgid "NOT PAIRED"
-msgstr "NECONECTAT"
-
-msgid "NOT SYNCHRONIZED"
-msgstr "NESINCRONIZAT"
-
-msgid "Only for HTTPS servers using a certificate you created yourself."
-msgstr "Doar pentru serverele HTTPS care folosesc un certificat creat de tine."
-
-msgid "PAIR THIS DEVICE"
-msgstr "CONECTEAZĂ ACEST DISPOZITIV"
-
-msgid "PAIR WITH ROMM"
-msgstr "CONECTEAZĂ CU ROMM"
-
-msgid "PAIRED"
-msgstr "CONECTAT"
-
-msgid "PAIRED AS"
-msgstr "CONECTAT CA"
-
-msgid "PAIRED WITH ROMM"
-msgstr "CONECTAT CU ROMM"
-
-msgid "PAIRING FAILED"
-msgstr "CONECTAREA A EȘUAT"
-
-msgid "PAIRING..."
-msgstr "SE CONECTEAZĂ..."
-
-msgid "PLAY WITH THE LOCAL SAVE"
-msgstr "JOACĂ CU SALVAREA LOCALĂ"
-
-msgid "Pair this device again to allow it."
-msgstr "Conectează din nou acest dispozitiv pentru a-l autoriza."
-
-msgid "ROMM"
-msgstr "ROMM"
-
-msgid "ROMM COLLECTIONS"
-msgstr "COLECȚII ROMM"
-
-msgid "ROMM COLLECTIONS UPDATED"
-msgstr "COLECȚIILE ROMM AU FOST ACTUALIZATE"
-
-msgid "ROMM IS NOT CONFIGURED"
-msgstr "ROMM NU ESTE CONFIGURAT"
-
-msgid "ROMM LIBRARY UPDATED"
-msgstr "BIBLIOTECA ROMM A FOST ACTUALIZATĂ"
-
-msgid "ROMM MEDIA DOWNLOADED"
-msgstr "FIȘIERELE MEDIA ROMM AU FOST DESCĂRCATE"
-
-msgid "ROMM PAIRING CODE"
-msgstr "COD DE CONECTARE ROMM"
-
-msgid "ROMM SERVER CHANGED; THIS DEVICE IS NOW UNPAIRED"
-msgstr "SERVERUL ROMM A FOST SCHIMBAT; ACEST DISPOZITIV ESTE ACUM DECONECTAT"
-
-msgid "ROMM SERVER REACHABLE"
-msgstr "SERVERUL ROMM ESTE ACCESIBIL"
-
-msgid "ROMM SYNCHRONIZATION ALREADY RUNNING"
-msgstr "SINCRONIZAREA ROMM ESTE DEJA ÎN CURS"
-
-msgid "ROMM SYNCHRONIZATION STARTED"
-msgstr "SINCRONIZAREA ROMM A ÎNCEPUT"
-
-msgid "ROMM SYSTEMS"
-msgstr "SISTEME ROMM"
-
-msgid "Refused by RomM: pair this device again."
-msgstr "Refuzat de RomM: conectează din nou acest dispozitiv."
-
-msgid "SAVE CONFLICT"
-msgstr "CONFLICT DE SALVARE"
-
-msgid "SAVE CONFLICTS"
-msgstr "CONFLICTE DE SALVARE"
-
-msgid "SAVE SLOTS"
-msgstr "SLOTURI DE SALVARE"
-
-msgid "SAVE SYNC FAILED"
-msgstr "SINCRONIZAREA SALVĂRILOR A EȘUAT"
-
-msgid "SAVE SYNC STATUS"
-msgstr "STAREA SINCRONIZĂRII SALVĂRILOR"
-
-msgid "SAVE SYNCHRONIZATION STARTED"
-msgstr "SINCRONIZAREA SALVĂRILOR A ÎNCEPUT"
-
-msgid "SAVES SYNCED"
-msgstr "SALVĂRI SINCRONIZATE"
-
-msgid "SAVES UP TO DATE"
-msgstr "SALVĂRILE SUNT LA ZI"
-
-msgid "SCAN THE CODE WITH YOUR PHONE, OR OPEN"
-msgstr "SCANEAZĂ CODUL CU TELEFONUL SAU DESCHIDE"
-
-msgid "SERVER ADDRESS"
-msgstr "ADRESA SERVERULUI"
-
-msgid "SERVER UNREACHABLE"
-msgstr "SERVER INACCESIBIL"
-
-msgid "SMART COLLECTION"
-msgstr "COLECȚIE INTELIGENTĂ"
-
-msgid "STATUS"
-msgstr "STARE"
-
-msgid "SYNC FAILED"
-msgstr "SINCRONIZAREA A EȘUAT"
-
-msgid "SYNC FAVORITES"
-msgstr "SINCRONIZEAZĂ FAVORITELE"
-
-msgid "SYNC FROM LIBRARY"
-msgstr "SINCRONIZEAZĂ DIN BIBLIOTECĂ"
-
-msgid "SYNC PLAY TIME"
-msgstr "SINCRONIZEAZĂ TIMPUL DE JOC"
-
-msgid "SYNC SAVES"
-msgstr "SINCRONIZEAZĂ SALVĂRILE"
-
-msgid "SYNC SAVES NOW"
-msgstr "SINCRONIZEAZĂ SALVĂRILE ACUM"
-
-msgid "SYNC STATUS"
-msgstr "STAREA SINCRONIZĂRII"
-
-msgid "SYNCHRONIZATION CANCELLED"
-msgstr "SINCRONIZARE ANULATĂ"
-
-msgid "SYNCHRONIZE NOW"
-msgstr "SINCRONIZEAZĂ ACUM"
-
-msgid "SYNCHRONIZING SAVES..."
-msgstr "SE SINCRONIZEAZĂ SALVĂRILE..."
-
-msgid "SYNCHRONIZING..."
-msgstr "SE SINCRONIZEAZĂ..."
-
-msgid "Save files and save states follow you between devices."
-msgstr "Fișierele de salvare și stările salvate te urmează între dispozitive."
-
-msgid "Send the play time of RomM games to RomM."
-msgstr "Trimite timpul de joc al jocurilor RomM către RomM."
-
-msgid "Show RomM in the main menu and use the server as a game source."
-msgstr "Afișează RomM în meniul principal și folosește serverul ca sursă de jocuri."
-
-msgid "TEST CONNECTION"
-msgstr "TESTEAZĂ CONEXIUNEA"
-
-msgid "THE PAIRING CODE EXPIRED"
-msgstr "CODUL DE CONECTARE A EXPIRAT"
-
-msgid "THE PAIRING REQUEST WAS DENIED"
-msgstr "CEREREA DE CONECTARE A FOST REFUZATĂ"
-
-msgid "THE SAVES COULD NOT BE SYNCHRONIZED."
-msgstr "SALVĂRILE NU AU PUTUT FI SINCRONIZATE."
-
-msgid "THIS DEVICE"
-msgstr "ACEST DISPOZITIV"
-
-msgid "THIS DEVICE IS NOT PAIRED WITH ROMM"
-msgstr "ACEST DISPOZITIV NU ESTE CONECTAT CU ROMM"
-
-msgid "THIS GAME IS NOT AVAILABLE ON ROMM"
-msgstr "ACEST JOC NU ESTE DISPONIBIL PE ROMM"
-
-msgid "THIS GAME IS NOT IN ROMM"
-msgstr "ACEST JOC NU ESTE ÎN ROMM"
-
-msgid "THIS GAME WAS SAVED ON ANOTHER DEVICE."
-msgstr "ACEST JOC A FOST SALVAT PE UN ALT DISPOZITIV."
-
-msgid "UNABLE TO BACK UP THE SAVE"
-msgstr "NU SE POATE CREA O COPIE DE REZERVĂ A SALVĂRII"
-
-msgid "UNABLE TO CREATE FOLDER"
-msgstr "NU SE POATE CREA DOSARUL"
-
-msgid "UNABLE TO REACH THE ROMM SERVER"
-msgstr "NU SE POATE CONTACTA SERVERUL ROMM"
-
-msgid "UNABLE TO READ THE SAVE"
-msgstr "NU SE POATE CITI SALVAREA"
-
-msgid "UNABLE TO WRITE THE LIBRARY SNAPSHOT"
-msgstr "NU SE POATE SCRIE INSTANTANEUL BIBLIOTECII"
-
-msgid "UNABLE TO WRITE THE SAVE"
-msgstr "NU SE POATE SCRIE SALVAREA"
-
-msgid "UNABLE TO WRITE THE SAVE STATE"
-msgstr "NU SE POATE SCRIE STAREA SALVATĂ"
-
-msgid "UNKNOWN"
-msgstr "NECUNOSCUT"
-
-msgid "UNKNOWN SAVE SLOT"
-msgstr "SLOT DE SALVARE NECUNOSCUT"
-
-msgid "UNPAIR THIS DEVICE"
-msgstr "DECONECTEAZĂ ACEST DISPOZITIV"
-
-msgid "UNPAIR THIS DEVICE FROM ROMM?"
-msgstr "DECONECTEZI ACEST DISPOZITIV DE LA ROMM?"
-
-msgid "UPDATING SAVES..."
-msgstr "SE ACTUALIZEAZĂ SALVĂRILE..."
-
-msgid "USE A PAIRING CODE CREATED IN THE ROMM WEB INTERFACE"
-msgstr "FOLOSEȘTE UN COD DE CONECTARE CREAT ÎN INTERFAȚA WEB ROMM"
-
-msgid "USE CLOUD SAVE"
-msgstr "FOLOSEȘTE SALVAREA ÎN CLOUD"
-
-msgid "USED"
-msgstr "UTILIZAT"
-
-msgid "WAITING FOR APPROVAL..."
-msgstr "SE AȘTEAPTĂ APROBAREA..."

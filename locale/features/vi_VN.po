@@ -2178,6 +2178,9 @@ msgstr "BỎ QUA KHUNG HÌNH"
 msgid "FRAMESKIP (GL64MK2 ONLY)"
 msgstr "FRAMESKIP (GL64MK2 ONLY)"
 
+msgid "FULLSCREEN"
+msgstr "TOÀN MÀN HÌNH"
+
 msgid "FXAA"
 msgstr "FXAA"
 
@@ -3879,6 +3882,9 @@ msgstr "SCALER MODE"
 msgid "SCALING MODE"
 msgstr "SCALING MODE"
 
+msgid "SCANLINES"
+msgstr "SCANLINES"
+
 msgid "SCREEN BORDERS"
 msgstr "ĐƯỜNG VIỀN MÀN HÌNH"
 
@@ -4005,6 +4011,9 @@ msgstr "KÉO DÀI ĐẾN KHI ĐẦY"
 msgid "STRICT RENDERING MODE"
 msgstr "STRICT RENDERING MODE"
 
+msgid "SUBTITLES"
+msgstr "PHỤ ĐỀ"
+
 msgid "SUPER FX OVERCLOCK"
 msgstr "SIÊU FX OVERCLOCK"
 
@@ -4040,6 +4049,9 @@ msgstr "Ả Rập Saudi"
 
 msgid "Scale to best fit"
 msgstr "Scale to best fit"
+
+msgid "Scale2x"
+msgstr "Scale2x"
 
 msgid "ScaleForce"
 msgstr "ScaleForce"

@@ -2307,6 +2307,9 @@ msgstr "تخطي الإطارات (GL64MK2 فقط)"
 msgid "FRAMESKIP CONTROL"
 msgstr "التحكم بتخطي الإطارات"
 
+msgid "FULLSCREEN"
+msgstr "ملء الشاشة"
+
 msgid "FXAA"
 msgstr "FXAA"
 
@@ -4134,6 +4137,9 @@ msgstr "وضع المقياس"
 msgid "SCALING MODE"
 msgstr "وضع القياس"
 
+msgid "SCANLINES"
+msgstr "خطوط المسح"
+
 msgid "SCREEN BORDERS"
 msgstr "حدود الشاشة"
 
@@ -4290,6 +4296,9 @@ msgstr "التمدد لملء الشاشة"
 msgid "STRICT RENDERING MODE"
 msgstr "وضع تصيير صارم"
 
+msgid "SUBTITLES"
+msgstr "الترجمة النصية (Subtitles)"
+
 msgid "SUPER FX OVERCLOCK"
 msgstr "كسر سرعة SUPER FX"
 
@@ -4325,6 +4334,9 @@ msgstr "السعودية"
 
 msgid "Scale to best fit"
 msgstr "قياس لملاءمة مثالية"
+
+msgid "Scale2x"
+msgstr "Scale2x"
 
 msgid "ScaleForce"
 msgstr "ScaleForce"

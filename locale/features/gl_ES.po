@@ -2307,6 +2307,9 @@ msgstr "SALTO DE FOTOGRAMA (SÓ GL64MK2)"
 msgid "FRAMESKIP CONTROL"
 msgstr "CONTROL DE OMITIDO DE FOTOGRAMAS"
 
+msgid "FULLSCREEN"
+msgstr "PANTALLA CHEA"
+
 msgid "FXAA"
 msgstr "FXAA"
 
@@ -4134,6 +4137,9 @@ msgstr "MODO ESCALADOR"
 msgid "SCALING MODE"
 msgstr "MODO DE ESCALADO"
 
+msgid "SCANLINES"
+msgstr "LÍÑAS DE ESCANEO"
+
 msgid "SCREEN BORDERS"
 msgstr "BORDOS DA PANTALLA"
 
@@ -4290,6 +4296,9 @@ msgstr "ESTIRAR PARA ENCHER"
 msgid "STRICT RENDERING MODE"
 msgstr "MODO DE RENDERIZADO ESTRITO"
 
+msgid "SUBTITLES"
+msgstr "SUBTÍTULOS"
+
 msgid "SUPER FX OVERCLOCK"
 msgstr "SUPER FX OVERCLOCK"
 
@@ -4325,6 +4334,9 @@ msgstr "Arabia Saudita"
 
 msgid "Scale to best fit"
 msgstr "EscalaR ao mellor axuste"
+
+msgid "Scale2x"
+msgstr "Escala 2x"
 
 msgid "ScaleForce"
 msgstr "ScaleForce"

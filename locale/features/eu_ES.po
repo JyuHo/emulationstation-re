@@ -2307,6 +2307,9 @@ msgstr "FOTOGRAMA-JAUZIA (GL64MK2 SOILIK)"
 msgid "FRAMESKIP CONTROL"
 msgstr "FOTOGRAMA-JAUZIAREN KONTROLA"
 
+msgid "FULLSCREEN"
+msgstr "PANTAILA OSOA"
+
 msgid "FXAA"
 msgstr "FXAA"
 
@@ -4290,6 +4293,9 @@ msgstr "LUZATU BETETZEKO"
 msgid "STRICT RENDERING MODE"
 msgstr "ERRENDATZE MODU ZORROTZA"
 
+msgid "SUBTITLES"
+msgstr "AZPITITULUAK"
+
 msgid "SUPER FX OVERCLOCK"
 msgstr "SUPER FX OVERCLOCKA"
 
@@ -4325,6 +4331,9 @@ msgstr "Saudi Arabia"
 
 msgid "Scale to best fit"
 msgstr "Eskalatu ondoen egokitzeko"
+
+msgid "Scale2x"
+msgstr "Scale2x"
 
 msgid "ScaleForce"
 msgstr "ScaleForce"

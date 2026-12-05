@@ -2307,6 +2307,9 @@ msgstr "FRAMESKIP (HANYA GL64MK2)"
 msgid "FRAMESKIP CONTROL"
 msgstr "Kontrol Lompat Bingkai"
 
+msgid "FULLSCREEN"
+msgstr "Layar Penuh"
+
 msgid "FXAA"
 msgstr "FXAA"
 
@@ -4134,6 +4137,9 @@ msgstr "MODE PENYESUAIAN SKALA (SCALER)"
 msgid "SCALING MODE"
 msgstr "MODE SKALA"
 
+msgid "SCANLINES"
+msgstr "SCANLINE"
+
 msgid "SCREEN BORDERS"
 msgstr "BINGKAI LAYAR"
 
@@ -4290,6 +4296,9 @@ msgstr "REGANGKAN HINGGA MEMENUHI LAYAR"
 msgid "STRICT RENDERING MODE"
 msgstr "MODE RENDER KETAT (Meningkatkan akurasi grafis)"
 
+msgid "SUBTITLES"
+msgstr "TEKS TERJEMAHAN / SUBTITLE"
+
 msgid "SUPER FX OVERCLOCK"
 msgstr "OVERCLOCK - SUPER-FX"
 
@@ -4325,6 +4334,9 @@ msgstr "Arab Saudi"
 
 msgid "Scale to best fit"
 msgstr "Skala ke Ukuran Terbaik"
+
+msgid "Scale2x"
+msgstr "Skala 2x"
 
 msgid "ScaleForce"
 msgstr "ScaleForce"

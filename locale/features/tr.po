@@ -2307,6 +2307,9 @@ msgstr "KARE ATLA (SADECE GL64MK2)"
 msgid "FRAMESKIP CONTROL"
 msgstr "KARE ATLAMA KONTROLÜ"
 
+msgid "FULLSCREEN"
+msgstr "TAM EKRAN"
+
 msgid "FXAA"
 msgstr "FXAA"
 
@@ -4134,6 +4137,9 @@ msgstr "ÖLÇEKLEME MODU"
 msgid "SCALING MODE"
 msgstr "ÖLÇEKLEME MODU"
 
+msgid "SCANLINES"
+msgstr "TARAMA ÇİZGİLERİ"
+
 msgid "SCREEN BORDERS"
 msgstr "EKRAN KENARLARI"
 
@@ -4290,6 +4296,9 @@ msgstr "GENİŞLETEREK DOLDUR"
 msgid "STRICT RENDERING MODE"
 msgstr "SIKI İŞLEME MODU"
 
+msgid "SUBTITLES"
+msgstr "ALT YAZILAR"
+
 msgid "SUPER FX OVERCLOCK"
 msgstr "SUPER FX HIZ AŞIMI"
 
@@ -4325,6 +4334,9 @@ msgstr "Suudi Arabistan"
 
 msgid "Scale to best fit"
 msgstr "En uygun sığacak şekilde ölçeklendir"
+
+msgid "Scale2x"
+msgstr "Ölçek2x"
 
 msgid "ScaleForce"
 msgstr "ÖlçekMiktarı"

@@ -2307,6 +2307,9 @@ msgstr "Preskočenie snímok (iba GL64MK2)"
 msgid "FRAMESKIP CONTROL"
 msgstr "OVLÁDANIE PRESKAKOVANIA SNÍMKOV"
 
+msgid "FULLSCREEN"
+msgstr "Celá obrazovka"
+
 msgid "FXAA"
 msgstr "FXAA"
 
@@ -2660,6 +2663,9 @@ msgstr "HARDVÉROVÝ SHADER"
 
 msgid "HARDWARE TESSELLATION"
 msgstr "HARDVÉROVÁ TESELÁCIA"
+
+msgid "HDR"
+msgstr "HDR"
 
 msgid "HI-RES ARTIFACTING"
 msgstr "Hi-res artefakty"
@@ -4134,6 +4140,9 @@ msgstr "Režim mierky"
 msgid "SCALING MODE"
 msgstr "Režim škálovania"
 
+msgid "SCANLINES"
+msgstr "Scan riadky"
+
 msgid "SCREEN BORDERS"
 msgstr "Okraje obrazovky"
 
@@ -4290,6 +4299,9 @@ msgstr "Roztiahnuť na vyplnenie"
 msgid "STRICT RENDERING MODE"
 msgstr "Prísny renderovací režim"
 
+msgid "SUBTITLES"
+msgstr "Titulky"
+
 msgid "SUPER FX OVERCLOCK"
 msgstr "Super FX pretaktovanie"
 
@@ -4325,6 +4337,9 @@ msgstr "Saudská Arábia"
 
 msgid "Scale to best fit"
 msgstr "Najlepšie prispôsobenie"
+
+msgid "Scale2x"
+msgstr "Zväčšiť 2x"
 
 msgid "ScaleForce"
 msgstr "ScaleForce"

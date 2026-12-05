@@ -2307,6 +2307,9 @@ msgstr "프레임 건너뛰기 (GL64MK2 전용)"
 msgid "FRAMESKIP CONTROL"
 msgstr "프레임스킵 제어"
 
+msgid "FULLSCREEN"
+msgstr "전체화면"
+
 msgid "FXAA"
 msgstr "FXAA (빠른 대략적 안티에일리어싱)"
 
@@ -4134,6 +4137,9 @@ msgstr "스케일러 모드"
 msgid "SCALING MODE"
 msgstr "스케일링 모드"
 
+msgid "SCANLINES"
+msgstr "스캔라인"
+
 msgid "SCREEN BORDERS"
 msgstr "화면 테두리"
 
@@ -4290,6 +4296,9 @@ msgstr "채우기 위해 늘리기"
 msgid "STRICT RENDERING MODE"
 msgstr "엄격한 렌더링 모드"
 
+msgid "SUBTITLES"
+msgstr "자막"
+
 msgid "SUPER FX OVERCLOCK"
 msgstr "슈퍼 FX 오버클럭"
 
@@ -4325,6 +4334,9 @@ msgstr "사우디아라비아"
 
 msgid "Scale to best fit"
 msgstr "최적의 크기로 조정"
+
+msgid "Scale2x"
+msgstr "스케일2배"
 
 msgid "ScaleForce"
 msgstr "스케일포스"

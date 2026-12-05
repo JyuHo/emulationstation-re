@@ -2307,6 +2307,9 @@ msgstr "FRAMESKIP (CSAK GL64MK2)"
 msgid "FRAMESKIP CONTROL"
 msgstr "KÉPKOCKA-KIHAGYÁS VEZÉRLÉSE"
 
+msgid "FULLSCREEN"
+msgstr "TELJES KÉPERNYŐ"
+
 msgid "FXAA"
 msgstr "FXAA"
 
@@ -2660,6 +2663,9 @@ msgstr "HARDVERES ÁRNYÉKOLÓ"
 
 msgid "HARDWARE TESSELLATION"
 msgstr "HARDWARE TESSELLATION"
+
+msgid "HDR"
+msgstr "HDR"
 
 msgid "HI-RES ARTIFACTING"
 msgstr "HI-RES MŰVÉSZET"
@@ -4134,6 +4140,9 @@ msgstr "SKÁLA MÓD"
 msgid "SCALING MODE"
 msgstr "SKÁLÁZÁSI MÓD"
 
+msgid "SCANLINES"
+msgstr "SCANLINES"
+
 msgid "SCREEN BORDERS"
 msgstr "KÉPERNYŐSZEGÉLYEK"
 
@@ -4290,6 +4299,9 @@ msgstr "NYÚJTÁS KITÖLTÉSRE"
 msgid "STRICT RENDERING MODE"
 msgstr "SZIGORÚ RENDERING MÓD"
 
+msgid "SUBTITLES"
+msgstr "FELIRAT"
+
 msgid "SUPER FX OVERCLOCK"
 msgstr "SUPER FX TÚLHAJTÁS"
 
@@ -4325,6 +4337,9 @@ msgstr "Szaúd-Arábia"
 
 msgid "Scale to best fit"
 msgstr "Scale to best fit"
+
+msgid "Scale2x"
+msgstr "Scale2x"
 
 msgid "ScaleForce"
 msgstr "ScaleForce"
