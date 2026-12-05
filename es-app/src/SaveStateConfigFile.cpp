@@ -112,6 +112,9 @@ std::string SaveStateConfig::getGameKey(FileData* game)
 	if (gameKey == "ps1")
 		return GameIdentity::ps1Serial(game->getPath());
 
+	if (gameKey == "psp")
+		return GameIdentity::pspStatePrefix(game->getPath());
+
 	return nofileextension ? Utils::FileSystem::getStem(game->getPath()) : Utils::FileSystem::getFileName(game->getPath());
 }
 
@@ -232,6 +235,7 @@ namespace
 		{ "pcsx2", &SaveStateConfig::Pcsx2 },
 		{ "dolphin", &SaveStateConfig::Dolphin },
 		{ "duckstation", &SaveStateConfig::DuckStation },
+		{ "ppsspp", &SaveStateConfig::Psp },
 	};
 
 	constexpr size_t builtinSaveStateConfigCount = sizeof(builtinSaveStateConfigs) / sizeof(builtinSaveStateConfigs[0]);

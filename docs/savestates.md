@@ -3,7 +3,7 @@
 ES-RE lists the save states of the selected game, not every file in the
 emulator's folder. The state directory and the file name format are described
 by `es_savestates.cfg`. When that file is absent, ES-RE ships built-in layouts
-for RetroArch, PCSX2, DuckStation and Dolphin.
+for RetroArch, PCSX2, DuckStation, PPSSPP and Dolphin.
 
 ## RetroArch / libretro
 
@@ -30,6 +30,15 @@ on exit, for example `SLUS-00594_1.sav`. The serial is read from `SYSTEM.CNF`
 inside an ISO or a raw 2352-byte BIN image; CHD, CUE and PBP images still
 launch, but their save states are not listed.
 
+## PPSSPP
+
+Directory: `<saves>/psp/PPSSPP_STATE/`
+
+Files: `<DISC_ID>_<DISC_VERSION>_<slot>.ppst`, for example
+`ULUS10041_1.00_0.ppst`, with a JPEG screenshot next to it. The disc ID and
+version are read from `PSP_GAME/PARAM.SFO` inside an ISO. CSO and CHD images
+still launch, but their save states are not listed.
+
 ## Dolphin
 
 Directory: `<saves>/dolphin/StateSaves/`
@@ -47,8 +56,8 @@ PCSX2, the CRC part of the file name.
 ## Overriding the layouts
 
 Create `~/.config/emulationstation/es_savestates.cfg` to describe other
-emulators. The `gameKey` element accepts `rom`, `dolphin`, `ps2` or `ps1`; the
-file pattern accepts `{{romfilename}}`, `{{gamekey}}`, `{{ps2serial}}`,
-`{{ps1serial}}`, `{{dolphinid}}`, `{{crc}}`, `{{slot}}`, `{{slot0}}`,
-`{{slot00}}` and `{{slot2d}}`. `romGroup`, `slotGroup` and `extraGroup` select the regex groups
+emulators. The `gameKey` element accepts `rom`, `dolphin`, `ps2`, `ps1` or
+`psp`; the file pattern accepts `{{romfilename}}`, `{{gamekey}}`,
+`{{ps2serial}}`, `{{ps1serial}}`, `{{pspprefix}}`, `{{dolphinid}}`, `{{crc}}`,
+`{{slot}}`, `{{slot0}}`, `{{slot00}}` and `{{slot2d}}`. `romGroup`, `slotGroup` and `extraGroup` select the regex groups
 used for the game key, slot and extra file component (the PCSX2 CRC).
