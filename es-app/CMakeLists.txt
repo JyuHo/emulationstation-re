@@ -103,6 +103,9 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControllersSettingsInternal.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyboardtopads.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyMappingEditor.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyMappingEditorEntry.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyMappingEditorMetrics.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/KeyMappingEditorTypes.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyboardLayout.h	
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameAchievements.h		
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSaveState.h
@@ -292,6 +295,15 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyboardtopadsKeys.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyboardtopadsKeyStore.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyMappingEditor.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyMappingEditorActions.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyMappingEditorCombinations.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyMappingEditorEntry.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyMappingEditorEntryLayout.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyMappingEditorInput.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyMappingEditorLayout.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyMappingEditorList.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyMappingEditorNames.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyMappingEditorSetup.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyboardLayout.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameAchievements.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSaveState.cpp
