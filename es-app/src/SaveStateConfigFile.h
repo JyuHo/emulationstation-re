@@ -25,19 +25,23 @@ public:
   {
 	  enabled = true;
 	  nofileextension = true;
+	  gameKey = "rom";
 	  firstslot = 0;
 	  romGroup = 1;    // should be computed (but always 1)
 	  slotGroup = 2;   // should be computed (but always 2)
+	  extraGroup = 0;
 	  incremental = false;
 	  autosave = false;
 	  racommands = false;
   }
 
 	static std::shared_ptr<SaveStateConfig> Default();
+	static std::shared_ptr<SaveStateConfig> Pcsx2();
+	static std::shared_ptr<SaveStateConfig> Dolphin();
 
 	friend class SaveStateConfigFile;
 
-	bool matchSlotFile(const std::string& filename, std::string& romName, int& slot);
+	bool matchSlotFile(const std::string& filename, std::string& romName, int& slot, std::string* extra = nullptr);
 	bool matchAutoFile(const std::string& filename, std::string& romName);
 	std::string getDirectory(SystemData* system);
 
@@ -45,6 +49,7 @@ public:
 	std::string file;
 	int romGroup;
 	int slotGroup;
+	int extraGroup;
 	std::string image;
 	bool nofileextension;
 	int firstslot;
@@ -55,6 +60,8 @@ public:
 
 	std::string emulator;
 	std::string core;
+	std::string gameKey;   // rom, dolphin or ps2
+	std::string getGameKey(FileData* game);
 
 	bool racommands;
 

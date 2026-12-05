@@ -182,6 +182,8 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveState.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateRepository.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateSelection.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigs.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/GameIdentity.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigFile.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeatures.cpp	
 
@@ -381,6 +383,15 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/src)
     target_compile_options(es-app-savestate-selection-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-savestate-selection-tests COMMAND es-app-savestate-selection-tests)
+
+    add_executable(es-app-state-indexing-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/state_indexing_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigs.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/GameIdentity.cpp)
+    target_include_directories(es-app-state-indexing-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_compile_options(es-app-state-indexing-tests PRIVATE -Wall -Wextra)
+    add_test(NAME es-app-state-indexing-tests COMMAND es-app-state-indexing-tests)
 endif()
 
 

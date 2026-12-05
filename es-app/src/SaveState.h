@@ -15,6 +15,7 @@ struct SaveState
 	bool isSlotValid() const { return slot != -99; }
 	
 	std::string rom;
+	std::string romExtra;
 	std::string fileName;
 	std::string screenshot;
 	std::string fileGenerator;
