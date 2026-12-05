@@ -100,6 +100,7 @@ void SaveStateRepository::refresh()
 				generator = Utils::String::replace(generator, "{{romfilename}}", rom);
 				generator = Utils::String::replace(generator, "{{gamekey}}", rom);
 				generator = Utils::String::replace(generator, "{{ps2serial}}", rom);
+				generator = Utils::String::replace(generator, "{{ps1serial}}", rom);
 				generator = Utils::String::replace(generator, "{{dolphinid}}", rom);
 				generator = Utils::String::replace(generator, "{{crc}}", romExtra);
 				return generator;

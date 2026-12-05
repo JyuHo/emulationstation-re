@@ -38,6 +38,7 @@ public:
 	static std::shared_ptr<SaveStateConfig> Default();
 	static std::shared_ptr<SaveStateConfig> Pcsx2();
 	static std::shared_ptr<SaveStateConfig> Dolphin();
+	static std::shared_ptr<SaveStateConfig> DuckStation();
 
 	friend class SaveStateConfigFile;
 

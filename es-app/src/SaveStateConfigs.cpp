@@ -45,6 +45,27 @@ std::shared_ptr<SaveStateConfig> SaveStateConfig::Dolphin()
 	return config;
 }
 
+std::shared_ptr<SaveStateConfig> SaveStateConfig::DuckStation()
+{
+	auto config = std::make_shared<SaveStateConfig>();
+	config->emulator = "duckstation";
+	config->gameKey = "ps1";
+	config->directory = "{{system}}/duckstation";
+	config->file = "{{ps1serial}}_{{slot0}}.sav";
+	config->image = "{{ps1serial}}_{{slot0}}.sav.png";
+	config->nofileextension = false;
+	config->firstslot = 1;
+	config->romGroup = 1;
+	config->slotGroup = 2;
+	config->incremental = true;
+	config->autosave = true;
+	config->autosave_file = "{{ps1serial}}_resume.sav";
+	config->autosave_image = "{{ps1serial}}_resume.sav.png";
+	config->racommands = false;
+	config->SetupRegEx();
+	return config;
+}
+
 static std::string escapeRegex(const std::string& text)
 {
 	std::string result;
@@ -81,7 +102,7 @@ static std::regex buildStateRegex(const std::string& pattern)
 		}
 
 		const std::string token = pattern.substr(start + 2, end - start - 2);
-		if (token == "romfilename" || token == "gamekey" || token == "ps2serial" || token == "dolphinid")
+		if (token == "romfilename" || token == "gamekey" || token == "ps2serial" || token == "ps1serial" || token == "dolphinid")
 			result += "(.*)";
 		else if (token == "crc")
 			result += "([0-9A-Fa-f]{8})";
