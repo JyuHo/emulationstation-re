@@ -32,7 +32,7 @@ jobs:
             ninja-build python3 clang-tidy libsdl3-dev libsdl3-image-dev libfreetype-dev \
             libcurl4-openssl-dev rapidjson-dev libvlc-dev libasound2-dev libgl-dev \
             libudev-dev libfribidi-dev libharfbuzz-dev libcec-dev zlib1g-dev gettext \
-            libx11-dev libxext-dev
+            libx11-dev libxext-dev libwayland-dev libpng-dev
           clang-tidy --version
 
       - uses: actions/checkout@v7

@@ -304,6 +304,30 @@ endif()
 # library paths (/usr/local/lib on some systems) the executable still finds it
 set_target_properties(emulationstation PROPERTIES INSTALL_RPATH "$ORIGIN/../${CMAKE_INSTALL_LIBDIR}")
 
+# Wayland layer-shell overlay helper: a small separate process, like Batocera's overlay. It is
+# optional and only built when libwayland-client and libpng are available.
+find_package(PNG QUIET)
+if(PKG_CONFIG_FOUND)
+	pkg_check_modules(WAYLAND_CLIENT QUIET wayland-client)
+endif()
+if(PNG_FOUND AND WAYLAND_CLIENT_FOUND)
+	add_executable(es-bezel-overlay
+		${CMAKE_CURRENT_SOURCE_DIR}/src/bezel/wayland/WaylandBezelOverlay.cpp
+		${CMAKE_CURRENT_SOURCE_DIR}/src/bezel/wayland/wlr-layer-shell-unstable-v1-protocol.c
+		${CMAKE_CURRENT_SOURCE_DIR}/src/bezel/wayland/xdg-shell-protocol.c)
+	target_include_directories(es-bezel-overlay PRIVATE
+		${CMAKE_CURRENT_SOURCE_DIR}/src/bezel/wayland ${WAYLAND_CLIENT_INCLUDE_DIRS})
+	target_link_libraries(es-bezel-overlay PRIVATE PNG::PNG ${WAYLAND_CLIENT_LIBRARIES})
+	target_compile_definitions(es-bezel-overlay PRIVATE _GNU_SOURCE)
+	target_compile_options(es-bezel-overlay PRIVATE -Wall -Wextra)
+	set_target_properties(es-bezel-overlay PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
+	install(TARGETS es-bezel-overlay RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+	target_compile_definitions(emulationstation PRIVATE ES_HAVE_WAYLAND_BEZEL)
+	message("-- Wayland bezel overlay helper enabled")
+else()
+	message("-- Wayland bezel overlay helper disabled (libwayland-client or libpng not found)")
+endif()
+
 # Keep the executable at the top of the build folder, next to the compiled translations
 # (locale/) and a link to the resources, so that it runs from there without installing.
 set_target_properties(emulationstation PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})

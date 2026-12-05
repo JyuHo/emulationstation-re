@@ -9,16 +9,21 @@ turns a set into a RetroArch input overlay. PCSX2 and Dolphin do not have a
 native full-screen overlay API, so the menu does not offer them a decoration
 set yet.
 
-The experimental X11 overlay below is the first standalone backend. PCSX2 and
-Dolphin state files can still be loaded; this restriction only concerns
-bezels. Native Wayland layer-shell and vkBasalt remain future work.
+The experimental external overlay below is the first standalone backend.
+PCSX2 and Dolphin state files can still be loaded; this restriction only
+concerns bezels. vkBasalt remains future work.
 
-### Standalone bezel overlay (experimental, X11 only)
+### Standalone bezel overlay (experimental)
 
-PCSX2 and Dolphin can use an external X11 overlay instead of a native
-RetroArch-style overlay. ES creates a borderless, click-through window over
-the full-screen game and draws the selected set's PNG; the game must use the
-same aspect ratio as the bezel cutout.
+PCSX2 and Dolphin can use an external overlay instead of a native
+RetroArch-style overlay. ES draws the selected set's PNG over the full-screen
+game; the game must use the same aspect ratio as the bezel cutout.
+
+- On Wayland, the `es-bezel-overlay` helper uses the wlr-layer-shell protocol
+  and an empty input region. It works with KWin, wlroots compositors and
+  gamescope; the helper is built when `wayland-client` and `libpng` are
+  available.
+- On X11/Xwayland, ES uses an override-redirect, click-through window.
 
 ES-RE bundles Batocera's `default_standalone` set (the same files as
 [batocera-bezel](https://github.com/batocera-linux/batocera-bezel)). **AUTO**
@@ -28,13 +33,16 @@ The `.info` files are kept with the set for the 4:3 viewport.
 It is disabled by default while it is being tested. Enable it for a test run:
 
 ```sh
-ES_RE_X11_BEZEL=1 emulationstation
+ES_RE_STANDALONE_BEZEL=1 emulationstation
 ```
 
+The older `ES_RE_X11_BEZEL=1` name is still accepted.
+
 Then install a set for the system (The Bezel Project does this from the content
-menu) or set `<system>.bezel` in the configuration. The overlay needs X11 or
-Xwayland and a compositor. It does not work in Steam Deck Game Mode / a
-pure gamescope session, nor on KMS/DRM builds without X11.
+menu) or set `<system>.bezel` in the configuration. A compositor is required.
+KMS/DRM builds without Wayland or X11 ignore the overlay; Steam Deck Game Mode
+can work when gamescope exposes the layer-shell protocol, but that path is not
+tested yet.
 
 ### Selecting a set
 

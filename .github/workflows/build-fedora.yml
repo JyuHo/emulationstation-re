@@ -43,7 +43,7 @@ jobs:
           dnf install -y git gcc-c++ cmake ninja-build rpm-build file gettext ccache python3 \
             SDL3-devel SDL3_image-devel freetype-devel libcurl-devel rapidjson-devel vlc-devel \
             alsa-lib-devel libglvnd-devel mesa-libEGL-devel systemd-devel fribidi-devel harfbuzz-devel \
-            libcec-devel zlib-devel libX11-devel libXext-devel
+            libcec-devel zlib-devel libX11-devel libXext-devel wayland-devel libpng-devel
 
       - uses: actions/checkout@v7
         with:
