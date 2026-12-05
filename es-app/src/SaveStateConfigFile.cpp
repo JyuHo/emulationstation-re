@@ -3,8 +3,6 @@
 #include "FileData.h"
 #include "utils/StringUtil.h"
 #include "utils/FileSystemUtil.h"
-#include "GameIdentity.h"
-#include "N64Identity.h"
 #include "Paths.h"
 #include "Log.h"
 #include <mutex>
@@ -97,32 +95,6 @@ bool SaveStateConfig::isActiveConfig(FileData* game)
 		return emulator == defaultEmulator;
 
 	return emulator == defaultEmulator && core == defaultCore;
-}
-
-std::string SaveStateConfig::getGameKey(FileData* game)
-{
-	if (game == nullptr)
-		return "";
-
-	if (gameKey == "dolphin")
-		return GameIdentity::dolphinGameId(game->getPath());
-
-	if (gameKey == "ps2")
-		return GameIdentity::ps2Serial(game->getPath());
-
-	if (gameKey == "ps1")
-		return GameIdentity::ps1Serial(game->getPath());
-
-	if (gameKey == "psp")
-		return GameIdentity::pspStatePrefix(game->getPath());
-
-	if (gameKey == "n64prefix")
-		return N64Identity::statePrefix(game->getPath());
-
-	if (gameKey == "n64name")
-		return N64Identity::stateName(game->getPath());
-
-	return nofileextension ? Utils::FileSystem::getStem(game->getPath()) : Utils::FileSystem::getFileName(game->getPath());
 }
 
 static std::string readXmlValue(const pugi::xml_node& node, const std::string& name, const std::string& defaultValue = "")
@@ -245,6 +217,7 @@ namespace
 		{ "ppsspp", &SaveStateConfig::Psp },
 		{ "mupen64plus", &SaveStateConfig::N64 },
 		{ "mupen64plus", &SaveStateConfig::N64Name },
+		{ "azahar", &SaveStateConfig::Azahar },
 	};
 
 	constexpr size_t builtinSaveStateConfigCount = sizeof(builtinSaveStateConfigs) / sizeof(builtinSaveStateConfigs[0]);

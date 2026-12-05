@@ -81,7 +81,9 @@ static std::regex buildStateRegex(const std::string& pattern)
 		}
 
 		const std::string token = pattern.substr(start + 2, end - start - 2);
-		if (token == "romfilename" || token == "gamekey" || token == "ps2serial" || token == "ps1serial" ||
+		if (token == "3dsprogramid")
+			result += "([0-9A-Fa-f]{16})";
+		else if (token == "romfilename" || token == "gamekey" || token == "ps2serial" || token == "ps1serial" ||
 		    token == "pspprefix" || token == "n64prefix" || token == "n64name" || token == "dolphinid")
 			result += "(.*)";
 		else if (token == "crc")

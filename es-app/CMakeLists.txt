@@ -189,12 +189,17 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigs.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigsStandalone.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigsN64.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigsN3ds.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/N64Identity.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/N64Rom.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/N3dsRom.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/MupenDatabase.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/GameIdentity.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/UinputKeyboard.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/StateHotkey.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/IsoImage.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigFile.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateGameKey.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeatures.cpp	
 
     # GuiComponents    
@@ -478,6 +483,26 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/src)
     target_compile_options(es-app-n64-state-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-n64-state-tests COMMAND es-app-n64-state-tests)
+
+    add_executable(es-app-n3ds-state-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/n3ds_state_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigs.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigsN3ds.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/N3dsRom.cpp)
+    target_include_directories(es-app-n3ds-state-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_compile_options(es-app-n3ds-state-tests PRIVATE -Wall -Wextra)
+    add_test(NAME es-app-n3ds-state-tests COMMAND es-app-n3ds-state-tests)
+
+    add_executable(es-app-state-hotkey-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/state_hotkey_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/state_hotkey_stubs.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/StateHotkey.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/UinputKeyboard.cpp)
+    target_include_directories(es-app-state-hotkey-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_compile_options(es-app-state-hotkey-tests PRIVATE -Wall -Wextra)
+    add_test(NAME es-app-state-hotkey-tests COMMAND es-app-state-hotkey-tests)
 endif()
 
 

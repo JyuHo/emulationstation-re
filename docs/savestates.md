@@ -3,7 +3,7 @@
 ES-RE lists the save states of the selected game, not every file in the
 emulator's folder. The state directory and the file name format are described
 by `es_savestates.cfg`. When that file is absent, ES-RE ships built-in layouts
-for RetroArch, PCSX2, DuckStation, PPSSPP, Dolphin and Mupen64Plus.
+for RetroArch, PCSX2, DuckStation, PPSSPP, Dolphin, Mupen64Plus and Azahar.
 
 ## RetroArch / libretro
 
@@ -54,6 +54,20 @@ The good name and MD5 come from `mupen64plus.ini` in the BIOS folder
 (`Mupen64plus/mupen64plus.ini`). Unknown ROMs use the internal name followed
 by ` (unknown rom)`, like Mupen64Plus itself. Both state formats are indexed.
 
+## Azahar
+
+Directory: `<saves>/3ds/azahar-emu/states/`
+
+Files: `<program ID>.<slot, two digits>.cst`, for example
+`00040000000EC400.01.cst`. The 16-hex program ID is read from the NCSD
+partition or the NCCH header of `.3ds`, `.cci`, `.cxi` and `.app` images.
+Slot 0 is Azahar's quick slot.
+
+Azahar has no command-line option for a state file. When a state is selected,
+ES-RE updates its CST header timestamp so it becomes the newest slot, then
+sends **Ctrl+V** after the game starts (or **Ctrl+F2** for the quick slot) to
+load it. `.cia` images still launch but their states are not listed.
+
 ## Dolphin
 
 Directory: `<saves>/dolphin/StateSaves/`
@@ -72,9 +86,10 @@ PCSX2, the CRC part of the file name.
 
 Create `~/.config/emulationstation/es_savestates.cfg` to describe other
 emulators. The `gameKey` element accepts `rom`, `dolphin`, `ps2`, `ps1`,
-`psp`, `n64prefix` or `n64name`; the file pattern accepts `{{romfilename}}`,
-`{{gamekey}}`, `{{ps2serial}}`, `{{ps1serial}}`, `{{pspprefix}}`,
-`{{n64prefix}}`, `{{n64name}}`, `{{dolphinid}}`, `{{crc}}`, `{{slot}}`,
-`{{slot0}}`, `{{slot00}}` and `{{slot2d}}`. `romGroup`, `slotGroup` and
+`psp`, `n64prefix`, `n64name` or `3ds`; the file pattern accepts
+`{{romfilename}}`, `{{gamekey}}`, `{{ps2serial}}`, `{{ps1serial}}`,
+`{{pspprefix}}`, `{{n64prefix}}`, `{{n64name}}`, `{{3dsprogramid}}`,
+`{{dolphinid}}`, `{{crc}}`, `{{slot}}`, `{{slot0}}`, `{{slot00}}` and
+`{{slot2d}}`. `romGroup`, `slotGroup` and
 `extraGroup` select the regex groups used for the game key, slot and extra
 file component (the PCSX2 CRC).

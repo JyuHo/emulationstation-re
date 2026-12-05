@@ -683,6 +683,8 @@ static void testAzahar()
 	CHECK(ini.get("Layout", "layout_option") == "1");
 	CHECK(ini.get("Layout", "swap_screen") == "true");
 	CHECK(ini.get("Layout", "swap_screen\\default") == "false");
+	CHECK(ini.get("Shortcuts\\Main Window\\Quick Load", "KeySeq") == "Ctrl+F2");
+	CHECK(ini.get("Shortcuts\\Main Window\\Load from Newest Non-Quicksave Slot", "KeySeq") == "Ctrl+V");
 	CHECK(ini.get("Controls", "profiles\\size") == "1");
 	std::string guid = "guid:030000005e0400008e02000010010000,port:0,engine:sdl";
 	CHECK(ini.get("Controls", "profiles\\1\\button_a") == "\"button:0," + guid + "\"");

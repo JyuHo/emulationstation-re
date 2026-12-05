@@ -42,6 +42,7 @@ public:
 	static std::shared_ptr<SaveStateConfig> Psp();
 	static std::shared_ptr<SaveStateConfig> N64();
 	static std::shared_ptr<SaveStateConfig> N64Name();
+	static std::shared_ptr<SaveStateConfig> Azahar();
 
 	friend class SaveStateConfigFile;
 

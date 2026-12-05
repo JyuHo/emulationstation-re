@@ -105,6 +105,7 @@ void SaveStateRepository::refresh()
 				generator = Utils::String::replace(generator, "{{pspprefix}}", rom);
 				generator = Utils::String::replace(generator, "{{n64prefix}}", rom);
 				generator = Utils::String::replace(generator, "{{n64name}}", rom);
+				generator = Utils::String::replace(generator, "{{3dsprogramid}}", rom);
 				generator = Utils::String::replace(generator, "{{dolphinid}}", rom);
 				generator = Utils::String::replace(generator, "{{crc}}", romExtra);
 				return generator;
