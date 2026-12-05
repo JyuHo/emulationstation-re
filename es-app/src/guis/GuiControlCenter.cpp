@@ -811,6 +811,21 @@ void GuiControlCenter::refreshSaveRows()
 
 bool GuiControlCenter::input(InputConfig* config, Input input)
 {
+	// The panel holds the pads while it has the focus: hotkey + start still quits the game.
+	if (config->isMappedTo("hotkey", input))
+	{
+		mHotkeyDown = input.value != 0;
+		return true;
+	}
+
+	if (mHotkeyDown && input.value != 0 && config->isMappedTo("start", input))
+	{
+		if (mOnQuit)
+			mOnQuit();
+		close();
+		return true;
+	}
+
 	if (input.value == 0)
 		return true;
 
