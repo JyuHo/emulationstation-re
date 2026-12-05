@@ -38,6 +38,17 @@ BUNDLED = {
 }
 POOR = 20.0
 REGRESSION = 3.0
+IMPROVEMENT = 3.0
+MODERATE = 65.0
+
+# Letter grades shown next to the MI: A is the easiest to maintain, F the hardest.
+GRADE_BANDS = (
+    (85.0, "A"),
+    (70.0, "B"),
+    (55.0, "C"),
+    (40.0, "D"),
+    (20.0, "E"),
+)
 
 
 def git(*args: str, check: bool = True) -> subprocess.CompletedProcess:
@@ -117,6 +128,27 @@ def label(metrics: dict | None) -> str:
     return f"{metrics['maintainability_index']:.1f}"
 
 
+def grade(metrics: dict | None) -> str:
+    if metrics is None:
+        return "—"
+
+    index = metrics["maintainability_index"]
+    for threshold, letter in GRADE_BANDS:
+        if index >= threshold:
+            return letter
+    return "F"
+
+
+def grade_text(base: dict | None, head: dict | None) -> str:
+    if base is None and head is None:
+        return "—"
+    if base is None:
+        return grade(head)
+    if head is None:
+        return grade(base)
+    return f"{grade(base)} → {grade(head)}"
+
+
 def delta_text(base: dict | None, head: dict | None) -> str:
     if base is None or head is None:
         return "new" if base is None else "—"
@@ -160,13 +192,26 @@ def check_changes(base: str) -> int:
         elif previous is None:
             note = "new file"
             if new["maintainability_index"] < POOR:
-                findings.append((path, f"new file with MI {label(new)} (below {POOR:.0f})"))
+                findings.append((path, f"new file with MI {label(new)} ({grade(new)}, below {POOR:.0f})"))
         elif new["maintainability_index"] - previous["maintainability_index"] <= -REGRESSION:
             note = "regression"
-            findings.append((path, f"MI {label(previous)} -> {label(new)} ({delta_text(previous, new)})"))
+            findings.append(
+                (
+                    path,
+                    f"MI {label(previous)} ({grade(previous)}) -> {label(new)} ({grade(new)}) ({delta_text(previous, new)})",
+                )
+            )
         elif previous["maintainability_index"] >= POOR > new["maintainability_index"]:
             note = "now poor"
-            findings.append((path, f"MI {label(previous)} -> {label(new)} (below {POOR:.0f})"))
+            findings.append(
+                (path, f"MI {label(previous)} ({grade(previous)}) -> {label(new)} ({grade(new)}) (below {POOR:.0f})")
+            )
+        elif new["maintainability_index"] - previous["maintainability_index"] >= IMPROVEMENT:
+            note = (
+                "recovered"
+                if previous["maintainability_index"] < MODERATE <= new["maintainability_index"]
+                else "improved"
+            )
         else:
             note = ""
 
@@ -175,6 +220,7 @@ def check_changes(base: str) -> int:
                 path,
                 label(previous),
                 label(new),
+                grade_text(previous, new),
                 text,
                 new["cyclomatic_complexity"] if new else "—",
                 new["loc"] if new else "—",
@@ -182,10 +228,10 @@ def check_changes(base: str) -> int:
             )
         )
 
-    rows.sort(key=lambda row: (row[3] == "new", float(row[3].replace("+", "")) if row[3] not in ("—", "new") else 0))
-    table = ["| File | Base MI | Head MI | Δ | CCN | LOC | Note |", "|---|---|---|---|---|---|---|"]
-    for path, before, after, change, ccn, loc, note in rows:
-        table.append(f"| `{path}` | {before} | {after} | {change} | {ccn} | {loc} | {note} |")
+    rows.sort(key=lambda row: (row[4] == "new", float(row[4].replace("+", "")) if row[4] not in ("—", "new") else 0))
+    table = ["| File | Base MI | Head MI | Grade | Δ | CCN | LOC | Note |", "|---|---|---|---|---|---|---|---|"]
+    for path, before, after, letters, change, ccn, loc, note in rows:
+        table.append(f"| `{path}` | {before} | {after} | {letters} | {change} | {ccn} | {loc} | {note} |")
 
     for path, text in findings:
         warning(path, text)
@@ -200,7 +246,8 @@ def check_changes(base: str) -> int:
         + "\n\n"
         + "\n".join(table)
         + "\n\nThe index is the SEI MI (Halstead volume, cyclomatic complexity, lines of code); "
-        "large files naturally score low. The check warns by default; set STRICT=true to fail on these findings."
+        "large files naturally score low. Grades: A >= 85, B >= 70, C >= 55, D >= 40, E >= 20, F below 20. "
+        "The check warns by default; set STRICT=true to fail on these findings."
     )
     return 1 if findings and os.environ.get("STRICT") == "true" else 0
 
