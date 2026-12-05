@@ -450,6 +450,17 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/src)
     target_compile_options(es-app-psp-state-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-psp-state-tests COMMAND es-app-psp-state-tests)
+
+    add_executable(es-core-image-tests
+        ${CMAKE_SOURCE_DIR}/es-core/tests/image_io_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/tests/image_io_stubs.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/ImageIO.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/ImageIOStb.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/ImageIOSize.cpp)
+    target_include_directories(es-core-image-tests PRIVATE
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-core-image-tests PRIVATE SDL3::SDL3 SDL3_image::SDL3_image)
+    add_test(NAME es-core-image-tests COMMAND es-core-image-tests)
 endif()
 
 
