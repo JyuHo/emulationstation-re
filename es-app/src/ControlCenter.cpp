@@ -9,6 +9,7 @@
 #include "SaveStateRepository.h"
 #include "Settings.h"
 #include "SystemData.h"
+#include "UinputKeyboard.h"
 #include "VolumeControl.h"
 #include "Window.h"
 #include "guis/GuiControlCenter.h"
@@ -20,11 +21,8 @@
 #include <SDL3/SDL.h>
 
 #include <dlfcn.h>
-#include <fcntl.h>
 #include <linux/input-event-codes.h>
-#include <linux/uinput.h>
 #include <spawn.h>
-#include <sys/ioctl.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -338,97 +336,6 @@ namespace
 		return false;
 	}
 
-	// A short-lived uinput keyboard for melonDS, whose save states can only be loaded with F1-F8
-	// (it has no command-line option for a state file). The panel is hidden before it is used, so
-	// the keys reach the game.
-	class UinputKeyboard
-	{
-	  public:
-		~UinputKeyboard()
-		{
-			if (mFd >= 0)
-			{
-				ioctl(mFd, UI_DEV_DESTROY);
-				close(mFd);
-			}
-		}
-
-		bool open()
-		{
-			mFd = ::open("/dev/uinput", O_WRONLY | O_NONBLOCK);
-			if (mFd < 0)
-			{
-				LOG(LogWarning) << "ControlCenter: cannot open /dev/uinput to load the state: " << std::strerror(errno);
-				return false;
-			}
-
-			if (ioctl(mFd, UI_SET_EVBIT, EV_KEY) < 0)
-			{
-				LOG(LogWarning) << "ControlCenter: cannot enable keyboard events: " << std::strerror(errno);
-				return false;
-			}
-
-			ioctl(mFd, UI_SET_KEYBIT, KEY_LEFTSHIFT);
-			for (int key = KEY_F1; key <= KEY_F8; ++key)
-				ioctl(mFd, UI_SET_KEYBIT, key);
-
-			uinput_setup setup;
-			std::memset(&setup, 0, sizeof(setup));
-			std::snprintf(setup.name, UINPUT_MAX_NAME_SIZE, "EmulationStation-RE ControlCenter");
-			setup.id.bustype = BUS_USB;
-			setup.id.vendor = 0x1209;
-			setup.id.product = 0x0003;
-			setup.id.version = 1;
-
-			if (ioctl(mFd, UI_DEV_SETUP, &setup) < 0 || ioctl(mFd, UI_DEV_CREATE) < 0)
-			{
-				LOG(LogWarning) << "ControlCenter: cannot create the virtual keyboard: " << std::strerror(errno);
-				return false;
-			}
-
-			usleep(100000);
-			return true;
-		}
-
-		void press(int code)
-		{
-			send(code, 1);
-			usleep(30000);
-			send(code, 0);
-		}
-
-		void pressWithShift(int code)
-		{
-			// melonDS's Qt shortcut only sees the modifier if it is already down
-			send(KEY_LEFTSHIFT, 1);
-			usleep(100000);
-			send(code, 1);
-			usleep(30000);
-			send(code, 0);
-			send(KEY_LEFTSHIFT, 0);
-		}
-
-	  private:
-		void send(int code, int value)
-		{
-			if (mFd < 0)
-				return;
-
-			input_event event;
-			std::memset(&event, 0, sizeof(event));
-			event.type = EV_KEY;
-			event.code = code;
-			event.value = value;
-			write(mFd, &event, sizeof(event));
-
-			std::memset(&event, 0, sizeof(event));
-			event.type = EV_SYN;
-			event.code = SYN_REPORT;
-			write(mFd, &event, sizeof(event));
-		}
-
-		int mFd = -1;
-	};
 }   // namespace
 
 ControlCenter::ControlCenter(Window* window, FileData* game, const std::vector<Controller>& controllers,

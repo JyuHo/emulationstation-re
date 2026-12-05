@@ -7,6 +7,7 @@
 #include "romm/RommSaves.h"
 #include "romm/RommWork.h"
 #include "PadToKey.h"
+#include "StateHotkey.h"
 #include "bezel/GameBezel.h"
 
 #include "utils/FileSystemUtil.h"
@@ -841,6 +842,12 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 	process.processMatch = getPath();
 	process.launchId = launchId;
 
+	// Azahar has no command-line option for a state file; send its load hotkey after start.
+	std::unique_ptr<StateHotkey> stateHotkey;
+	if (launch != nullptr && options.saveStateInfo != nullptr)
+		stateHotkey = std::make_unique<StateHotkey>(
+		    options.saveStateInfo->fileName, options.saveStateInfo->slot, launch->context().emulator);
+
 	// A standalone emulator can get an X11 bezel window over its full-screen output.
 	std::unique_ptr<GameBezel> gameBezel;
 	if (!bezelOverlay.empty() && GameBezel::isEnabled())
@@ -887,7 +894,7 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 		}
 	}
 
-	if (closeOnHotkey || padToKey != nullptr || controlCenter != nullptr || gameBezel != nullptr)
+	if (closeOnHotkey || padToKey != nullptr || controlCenter != nullptr || gameBezel != nullptr || stateHotkey != nullptr)
 	{
 		process.stopRequested = [&exitWatcher, &padToKey, &controlCenter]
 		{
@@ -901,18 +908,21 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 		};
 	}
 
-	if (controlCenter != nullptr || gameBezel != nullptr)
-		process.tick = [&controlCenter, &gameBezel]
+	if (controlCenter != nullptr || gameBezel != nullptr || stateHotkey != nullptr)
+		process.tick = [&controlCenter, &gameBezel, &stateHotkey]
 		{
 			if (controlCenter != nullptr)
 				controlCenter->poll();
 			if (gameBezel != nullptr)
 				gameBezel->tick();
+			if (stateHotkey != nullptr)
+				stateHotkey->poll();
 		};
 
 	int exitCode = process.run();
 	gameBezel.reset();
 	controlCenter.reset();
+	stateHotkey.reset();
 	Romm::setGameRunning(false);
 	padToKey.reset();
 	exitWatcher.reset();
