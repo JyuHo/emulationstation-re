@@ -114,10 +114,7 @@ EXTRA_FEATURES = {
 
 # Batocera shared options this frontend cannot honour for an emulator. Keep them out of the
 # generated file instead of showing a menu entry that the generator ignores.
-UNSUPPORTED_SHARED_FEATURES = {
-    "dolphin": {"bezel"},
-    "pcsx2": {"bezel"},
-}
+UNSUPPORTED_SHARED_FEATURES = {}
 
 yaml = ruamel.yaml.YAML(typ="safe", pure=True)
 

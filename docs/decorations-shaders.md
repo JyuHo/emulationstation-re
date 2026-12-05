@@ -6,12 +6,10 @@ ES-RE only exposes an option when the selected emulator can honour it.
 
 The **DECORATION SET** option is a RetroArch feature. `RetroArchGenerator`
 turns a set into a RetroArch input overlay. PCSX2 and Dolphin do not have a
-native full-screen overlay API, so the menu does not offer them a decoration
-set yet.
+native full-screen overlay API, so ES-RE uses an external overlay for them.
+The option is shown in their settings when the overlay backend is available.
 
-The experimental external overlay below is the first standalone backend.
-PCSX2 and Dolphin state files can still be loaded; this restriction only
-concerns bezels. vkBasalt remains future work.
+vkBasalt remains future work.
 
 ### Standalone bezel overlay (experimental)
 
@@ -30,19 +28,21 @@ ES-RE bundles Batocera's `default_standalone` set (the same files as
 uses it for standalone systems, then `thebezelproject` for per-game bezels.
 The `.info` files are kept with the set for the 4:3 viewport.
 
-It is disabled by default while it is being tested. Enable it for a test run:
+It is enabled by default on Wayland and X11 sessions. Use **NONE** in
+**DECORATION SET** to disable it for a system or game, or start ES-RE with
+`ES_RE_STANDALONE_BEZEL=0` for a session without it:
 
 ```sh
-ES_RE_STANDALONE_BEZEL=1 emulationstation
+ES_RE_STANDALONE_BEZEL=0 emulationstation
 ```
 
-The older `ES_RE_X11_BEZEL=1` name is still accepted.
+`ES_RE_STANDALONE_BEZEL=1` forces it on. The older `ES_RE_X11_BEZEL` name is
+still accepted.
 
-Then install a set for the system (The Bezel Project does this from the content
-menu) or set `<system>.bezel` in the configuration. A compositor is required.
-KMS/DRM builds without Wayland or X11 ignore the overlay; Steam Deck Game Mode
-can work when gamescope exposes the layer-shell protocol, but that path is not
-tested yet.
+Install a set for the system (The Bezel Project does this from the content
+menu) or choose one in **DECORATION SET**. A compositor is required. KMS/DRM
+builds without Wayland or X11 ignore the overlay; Steam Deck Game Mode can use
+it when gamescope exposes the layer-shell protocol.
 
 ### Selecting a set
 

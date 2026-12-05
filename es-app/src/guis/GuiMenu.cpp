@@ -40,6 +40,7 @@
 
 #include "SystemConf.h"
 #include "ApiSystem.h"
+#include "bezel/GameBezel.h"
 #include "InputManager.h"
 #include "AudioManager.h"
 #include "FavoriteMusicManager.h"
@@ -74,6 +75,15 @@
 #include <sstream>
 #include <cstdio>
 
+static bool isRetroArchEmulator(const std::string& emulator)
+{
+	return emulator == "libretro" || emulator == "retroarch";
+}
+
+static bool isStandaloneBezelEmulator(const std::string& emulator)
+{
+	return emulator == "pcsx2" || emulator == "dolphin";
+}
 
 #define fake_gettext_fade _("fade")
 #define fake_gettext_fastfade _("fast fade")
@@ -1451,6 +1461,11 @@ void GuiMenu::addDecorationSetOptionListComponent(Window* window, GuiSettings* p
 void GuiMenu::addFeatureItem(Window* window, GuiSettings* settings, const CustomFeature& feat, const std::string& configName, const std::string& system, const std::string& emulator, const std::string& core)
 {
 	if (feat.preset == "hidden")
+		return;
+
+	// The decoration preset is RetroArch's, or the experimental external overlay for PCSX2/Dolphin.
+	if ((feat.preset == "decorations" || feat.preset == "bezel") && configName != "global" &&
+	    !isRetroArchEmulator(emulator) && !(isStandaloneBezelEmulator(emulator) && GameBezel::isEnabled()))
 		return;
 
 	std::string storageName = configName + "." + feat.value;
@@ -4073,7 +4088,9 @@ void GuiMenu::popSpecificConfigurationGui(Window* mWindow, std::string title, st
 	}
 
 	// decorations
-	if (isRetroArch && ApiSystem::getInstance()->isScriptingSupported(ApiSystem::DECORATIONS) && systemData->isFeatureSupported(currentEmulator, currentCore, EmulatorFeatures::decoration))
+	bool decorationsAvailable = isRetroArch ? ApiSystem::getInstance()->isScriptingSupported(ApiSystem::DECORATIONS)
+	                                        : (isStandaloneBezelEmulator(launchedEmulator) && GameBezel::isEnabled());
+	if (decorationsAvailable && systemData->isFeatureSupported(currentEmulator, currentCore, EmulatorFeatures::decoration))
 	{
 		auto sets = GuiMenu::getDecorationsSets(systemData);
 		if (sets.size() > 0)
