@@ -1344,6 +1344,15 @@ msgstr "BỘ ĐIỀU KHIỂN 4"
 msgid "CONTROLLER 4 INPUT MAPPING"
 msgstr "BỐ CỤC PHÍM BỘ ĐIỀU KHIỂN 4"
 
+msgid "CONTROLLER 5"
+msgstr "BỘ ĐIỀU KHIỂN 5"
+
+msgid "CONTROLLER 6"
+msgstr "BỘ ĐIỀU KHIỂN 6"
+
+msgid "CONTROLLER 7"
+msgstr "BỘ ĐIỀU KHIỂN 7"
+
 msgid "CONTROLLER COMBINATION"
 msgstr "KẾT HỢP ĐIỀU KHIỂN"
 
@@ -1817,6 +1826,9 @@ msgstr "Nhân đôi độ phân giải kết xuất."
 
 msgid "Dreamcast BIOS's language setting. Can change the language of some games. Some games default to Japanese."
 msgstr "Cài đặt ngôn ngữ của Dreamcast BIOS. Có thể thay đổi ngôn ngữ của một số trò chơi. Một số trò chơi mặc định là tiếng Nhật."
+
+msgid "DualShock / Xbox Type"
+msgstr "DualShock / Xbox Type"
 
 msgid "DualShock Controller"
 msgstr "DualShock Controller"
@@ -2649,6 +2661,9 @@ msgstr "Ngay lập tức"
 msgid "Improve audio accuracy (experimental)."
 msgstr "Cải thiện độ chính xác âm thanh (thử nghiệm)."
 
+msgid "Improve performance if VSync is disabled and using Vulkan."
+msgstr "Cải thiện hiệu suất nếu VSync bị tắt và sử dụng Vulkan."
+
 msgid "Improves clarity of distant textures when mip-mapping is enabled."
 msgstr "Cải thiện sự rõ ràng của kết cấu xa khi mip-mapping được bật."
 
@@ -3342,6 +3357,9 @@ msgstr "Na Uy"
 msgid "Norwegian (no)"
 msgstr "Na Uy (no)"
 
+msgid "Not Connected"
+msgstr "Chưa kết nối"
+
 msgid "Not all games support 3D pad."
 msgstr "Không phải tất cả các trò chơi đều hỗ trợ pad 3D."
 
@@ -3542,6 +3560,12 @@ msgstr "PRE-CACHE SHADERS"
 
 msgid "PREFERRED SPU THREADS"
 msgstr "PREFERRED SPU THREADS"
+
+msgid "PS1 Analog Joystick"
+msgstr "PS1 Analog Joystick"
+
+msgid "PS3 CONTROLLER"
+msgstr "BỘ ĐIỀU KHIỂN PS3"
 
 msgid "PVM Style (FirebrandX)"
 msgstr "PVM Style (FirebrandX)"
@@ -4233,6 +4257,9 @@ msgstr "Một số trò chơi gặp sự cố khi hiển thị hoạt ảnh, m�
 msgid "Sony CXA2025AS"
 msgstr "Sony CXA2025AS"
 
+msgid "Sony DS"
+msgstr "Sony DS"
+
 msgid "SounBlaster 1.0"
 msgstr "SounBlaster 1.0"
 
@@ -4418,6 +4445,9 @@ msgstr "TEXTURE UPSCALING LEVEL"
 
 msgid "TEXTURE UPSCALING TYPE"
 msgstr "TEXTURE UPSCALING TYPE"
+
+msgid "THREADED PRESENTATION"
+msgstr "TRÌNH BÀY THEO CHUỖI"
 
 msgid "THREADED VIDEO"
 msgstr "VIDEO THEO LUỒNG"

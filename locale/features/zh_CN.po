@@ -1389,6 +1389,15 @@ msgstr "控制器4"
 msgid "CONTROLLER 4 INPUT MAPPING"
 msgstr "控制器4输入映射"
 
+msgid "CONTROLLER 5"
+msgstr "控制器5"
+
+msgid "CONTROLLER 6"
+msgstr "控制器6"
+
+msgid "CONTROLLER 7"
+msgstr "控制器7"
+
 msgid "CONTROLLER COMBINATION"
 msgstr "控制器组合键"
 
@@ -1922,6 +1931,9 @@ msgstr "将渲染分辨率提高一倍."
 
 msgid "Dreamcast BIOS's language setting. Can change the language of some games. Some games default to Japanese."
 msgstr "Dreamcast BIOS的语言设置。可以更改某些游戏的语言。有些游戏默认为日语。"
+
+msgid "DualShock / Xbox Type"
+msgstr "DualShock / Xbox 类型"
 
 msgid "DualShock Controller"
 msgstr "双震动控制器"
@@ -2802,6 +2814,9 @@ msgstr "立即"
 msgid "Improve audio accuracy (experimental)."
 msgstr "提高音频准确性（实验）。"
 
+msgid "Improve performance if VSync is disabled and using Vulkan."
+msgstr "如果禁用了VSync并使用Vulkan，则可以提高性能。"
+
 msgid "Improves clarity of distant textures when mip-mapping is enabled."
 msgstr "当启用MIP贴图时，能提高远处纹理的清晰度。"
 
@@ -3534,6 +3549,9 @@ msgstr "挪威语（博克马尔）"
 msgid "Norwegian (no)"
 msgstr "挪威语 (no)"
 
+msgid "Not Connected"
+msgstr "未连接"
+
 msgid "Not all games support 3D pad."
 msgstr "并非所有游戏都支持3D手柄。"
 
@@ -3776,6 +3794,12 @@ msgstr "预缓存着色器"
 
 msgid "PREFERRED SPU THREADS"
 msgstr "首选SPU螺纹"
+
+msgid "PS1 Analog Joystick"
+msgstr "PS1 模拟操纵杆"
+
+msgid "PS3 CONTROLLER"
+msgstr "PS3控制器"
 
 msgid "PVM Style (FirebrandX)"
 msgstr "PVM样式（FirebrandX）"
@@ -4530,6 +4554,9 @@ msgstr "有些游戏在播放动画时出现问题，有些则需要。"
 msgid "Sony CXA2025AS"
 msgstr "索尼CXA2025AS"
 
+msgid "Sony DS"
+msgstr "Sony DS"
+
 msgid "SounBlaster 1.0"
 msgstr "SounBlaster 1.0"
 
@@ -4733,6 +4760,9 @@ msgstr "高级纹理等级"
 
 msgid "TEXTURE UPSCALING TYPE"
 msgstr "纹理放大类型"
+
+msgid "THREADED PRESENTATION"
+msgstr "多线程呈现"
 
 msgid "THREADED VIDEO"
 msgstr "线程视频"
