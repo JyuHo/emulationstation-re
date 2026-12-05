@@ -16,6 +16,13 @@
 
 namespace
 {
+	bool hasWaylandDisplay()
+	{
+		const char* wayland = std::getenv("WAYLAND_DISPLAY");
+		const char* gamescope = std::getenv("GAMESCOPE_WAYLAND_DISPLAY");
+		return (wayland != nullptr && *wayland != '\0') || (gamescope != nullptr && *gamescope != '\0');
+	}
+
 	bool flagEnabled(const char* name)
 	{
 		const char* value = std::getenv(name);
@@ -135,7 +142,7 @@ void GameBezel::tick()
 	mTried = true;
 
 #ifdef ES_HAVE_WAYLAND_BEZEL
-	if (const char* wayland = std::getenv("WAYLAND_DISPLAY"); wayland != nullptr && *wayland != '\0')
+	if (hasWaylandDisplay())
 	{
 		if (spawnHelper())
 		{

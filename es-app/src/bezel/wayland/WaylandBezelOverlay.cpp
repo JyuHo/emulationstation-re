@@ -256,6 +256,14 @@ int main(int argc, char** argv)
 		return 2;
 	}
 
+	// Steam Game Mode exposes the compositor as GAMESCOPE_WAYLAND_DISPLAY. The helper is
+	// single-threaded here, so setenv before connecting is safe.
+	if (std::getenv("WAYLAND_DISPLAY") == nullptr)
+	{
+		if (const char* gamescope = std::getenv("GAMESCOPE_WAYLAND_DISPLAY"); gamescope != nullptr && *gamescope != '\0')
+			setenv("WAYLAND_DISPLAY", gamescope, 1);
+	}
+
 	State state;
 	if (!loadPng(argv[1], state.image))
 		return 1;
