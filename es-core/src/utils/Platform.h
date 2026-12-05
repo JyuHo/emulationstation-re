@@ -54,6 +54,11 @@ namespace Utils
 			// double-fork, so the process tree no longer reaches them when it is time to quit;
 			// the processes whose command line contains this token are stopped too.
 			std::string processMatch;
+
+			// A unique value put in the game's environment by ES (ES_RE_LAUNCH_ID). It follows
+			// the process through wrappers and double-forks, so the control center can pause the
+			// emulator even when it is no longer in the shell's process tree.
+			std::string launchId;
 		};
 
 		int quitES(QuitMode mode = QuitMode::QUIT);
