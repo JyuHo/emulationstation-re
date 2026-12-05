@@ -255,6 +255,12 @@ set(CORE_SOURCES
 	# Renderer
 	${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/Renderer.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/Shader.cpp	
+	${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/ShaderInternal.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/ShaderProgram.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/ShaderCompiler.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/ShaderReflection.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/ShaderSetters.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/ShaderCustomUniforms.cpp
 
 	# Resources
 	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/Font.cpp
