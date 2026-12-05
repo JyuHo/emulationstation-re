@@ -109,6 +109,9 @@ std::string SaveStateConfig::getGameKey(FileData* game)
 	if (gameKey == "ps2")
 		return GameIdentity::ps2Serial(game->getPath());
 
+	if (gameKey == "ps1")
+		return GameIdentity::ps1Serial(game->getPath());
+
 	return nofileextension ? Utils::FileSystem::getStem(game->getPath()) : Utils::FileSystem::getFileName(game->getPath());
 }
 
@@ -216,6 +219,24 @@ std::shared_ptr<SaveStateConfig> SaveStateConfigFile::getSaveStateConfig(const s
 
 static std::map<std::string, std::vector<std::shared_ptr<SaveStateConfig>>> _cache;
 
+namespace
+{
+	// Layouts ES knows without an es_savestates.cfg entry for the emulator.
+	struct BuiltinSaveStateConfig
+	{
+		const char* emulator;
+		std::shared_ptr<SaveStateConfig> (*create)();
+	};
+
+	constexpr BuiltinSaveStateConfig builtinSaveStateConfigs[] = {
+		{ "pcsx2", &SaveStateConfig::Pcsx2 },
+		{ "dolphin", &SaveStateConfig::Dolphin },
+		{ "duckstation", &SaveStateConfig::DuckStation },
+	};
+
+	constexpr size_t builtinSaveStateConfigCount = sizeof(builtinSaveStateConfigs) / sizeof(builtinSaveStateConfigs[0]);
+}   // namespace
+
 std::vector<std::shared_ptr<SaveStateConfig>> SaveStateConfigFile::getSaveStateConfigs(SystemData* system)
 {
 	auto it = _cache.find(system->getName());
@@ -229,12 +250,9 @@ std::vector<std::shared_ptr<SaveStateConfig>> SaveStateConfigFile::getSaveStateC
 		ret.push_back(SaveStateConfig::Default());
 
 		for (const EmulatorData& emul : system->getEmulators())
-		{
-			if (emul.name == "pcsx2")
-				ret.push_back(SaveStateConfig::Pcsx2());
-			else if (emul.name == "dolphin")
-				ret.push_back(SaveStateConfig::Dolphin());
-		}
+			for (const BuiltinSaveStateConfig& config : builtinSaveStateConfigs)
+				if (emul.name == config.emulator)
+					ret.push_back(config.create());
 
 		_cache.insert(std::pair<std::string, std::vector<std::shared_ptr<SaveStateConfig>>>(system->getName(), ret));
 		return ret;
@@ -244,16 +262,14 @@ std::vector<std::shared_ptr<SaveStateConfig>> SaveStateConfigFile::getSaveStateC
 	auto defaultEmulator = system->getDefaultEmulator();
 	auto defaultCore = system->getDefaultCore();
 
-	bool hasPcsx2 = false;
-	bool hasDolphin = false;
+	bool hasBuiltin[builtinSaveStateConfigCount] = {};
 
 	for (const EmulatorData& emul : system->getEmulators())
 	{
 		auto pInfo = Instance()->getSaveStateConfig(emul.name);
-		if (emul.name == "pcsx2")
-			hasPcsx2 = true;
-		else if (emul.name == "dolphin")
-			hasDolphin = true;
+		for (size_t i = 0; i < builtinSaveStateConfigCount; ++i)
+			if (emul.name == builtinSaveStateConfigs[i].emulator)
+				hasBuiltin[i] = true;
 
 		if (pInfo == nullptr || !pInfo->enabled)
 			continue;
@@ -296,17 +312,16 @@ std::vector<std::shared_ptr<SaveStateConfig>> SaveStateConfigFile::getSaveStateC
 	}
 
 	// A user es_savestates.cfg may only describe RetroArch. Keep the built-in
-	// PCSX2/Dolphin layouts available when the user did not define (or
-	// explicitly disable) those emulators.
+	// layouts available when the user did not define (or explicitly disable)
+	// those emulators.
 	auto explicitlyConfigured = [](const std::string& emulator)
 	{
 		return Instance()->mSaveStateConfigs.find(emulator) != Instance()->mSaveStateConfigs.cend();
 	};
 
-	if (hasPcsx2 && !explicitlyConfigured("pcsx2"))
-		ret.push_back(SaveStateConfig::Pcsx2());
-	if (hasDolphin && !explicitlyConfigured("dolphin"))
-		ret.push_back(SaveStateConfig::Dolphin());
+	for (size_t i = 0; i < builtinSaveStateConfigCount; ++i)
+		if (hasBuiltin[i] && !explicitlyConfigured(builtinSaveStateConfigs[i].emulator))
+			ret.push_back(builtinSaveStateConfigs[i].create());
 
 	_cache.insert(std::pair<std::string, std::vector<std::shared_ptr<SaveStateConfig>>>(system->getName(), ret));
 	return ret;

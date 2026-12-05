@@ -424,6 +424,15 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/src)
     target_compile_options(es-app-state-indexing-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-state-indexing-tests COMMAND es-app-state-indexing-tests)
+
+    add_executable(es-app-duckstation-state-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/duckstation_state_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigs.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/GameIdentity.cpp)
+    target_include_directories(es-app-duckstation-state-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_compile_options(es-app-duckstation-state-tests PRIVATE -Wall -Wextra)
+    add_test(NAME es-app-duckstation-state-tests COMMAND es-app-duckstation-state-tests)
 endif()
 
 

@@ -50,14 +50,6 @@ namespace
 		    (static_cast<std::uint32_t>(p[3]) << 24u);
 	}
 
-	std::uint64_t readLe64(const unsigned char* p)
-	{
-		uint64_t value = 0;
-		for (int i = 7; i >= 0; --i)
-			value = (value << 8u) | static_cast<std::uint64_t>(p[i]);
-		return value;
-	}
-
 	bool readIsoSector(const std::string& path, std::uint64_t lba, std::size_t sectorSize, std::size_t dataOffset, unsigned char* buffer, std::size_t size)
 	{
 		return readAt(path, lba * sectorSize + dataOffset, buffer, size);
@@ -109,9 +101,103 @@ namespace GameIdentity
 		return isGameId(result) ? result : "";
 	}
 
-	std::string parsePs2Serial(const std::string& systemCnf)
+	namespace
 	{
-		std::regex bootLine("BOOT2\\s*=\\s*cdrom0:[\\\\/]?([^;\\r\\n]+)", std::regex::icase);
+		// Reads SYSTEM.CNF from a PS1/PS2 ISO or a raw BIN image.
+		bool readSystemCnf(const std::string& path, std::string& content)
+		{
+			const std::string ext = extensionOf(path);
+
+			std::size_t sectorSize = 2048;
+			std::size_t dataOffset = 0;
+
+			if (ext == ".iso" || ext == ".img")
+			{
+				sectorSize = 2048;
+				dataOffset = 0;
+			}
+			else if (ext == ".bin")
+			{
+				// Raw CD images are usually 2352 bytes per sector; plain data BINs
+				// are 2048. Detect by file size rather than guessing.
+				std::ifstream file(path, std::ios::binary | std::ios::ate);
+				if (!file)
+					return false;
+				const std::uint64_t size = (std::uint64_t)file.tellg();
+				if (size % 2352 == 0)
+				{
+					sectorSize = 2352;
+					dataOffset = 16;
+				}
+				else if (size % 2048 == 0)
+				{
+					sectorSize = 2048;
+					dataOffset = 0;
+				}
+				else
+					return false;
+			}
+			else
+				return false;   // CHD/CSO/CUE containers need a decompressor.
+
+			unsigned char pvd[2048];
+			if (!readIsoSector(path, 16, sectorSize, dataOffset, pvd, sizeof(pvd)))
+				return false;
+
+			if (std::memcmp(pvd + 1, "CD001", 5) != 0)
+				return false;
+
+			const unsigned char* root = pvd + 156;
+			const std::uint64_t rootExtent = readLe32(root + 2);
+			const std::uint64_t rootSize = readLe32(root + 10);
+			if (rootSize < 34 || rootSize > 64 * 1024 * 1024)
+				return false;
+
+			std::vector<unsigned char> directory((size_t)rootSize);
+			std::uint64_t done = 0;
+			while (done < rootSize)
+			{
+				const std::size_t chunk = (std::size_t)std::min<std::uint64_t>(2048, rootSize - done);
+				if (!readIsoSector(path, rootExtent + done / 2048, sectorSize, dataOffset, directory.data() + done, chunk))
+					return false;
+				done += chunk;
+			}
+
+			done = 0;
+			while (done + 33 < rootSize)
+			{
+				const unsigned char* record = directory.data() + done;
+				const std::size_t recordLength = record[0];
+				if (recordLength < 33 || done + recordLength > rootSize)
+					break;
+
+				const std::size_t nameLength = record[32];
+				if (nameLength > 0 && 33 + nameLength <= recordLength)
+				{
+					std::string name(reinterpret_cast<const char*>(record + 33), nameLength);
+					std::transform(name.begin(), name.end(), name.begin(), [](unsigned char c)
+					    { return (char)std::toupper(c); });
+
+					if (name.rfind("SYSTEM.CNF", 0) == 0)
+					{
+						const std::uint64_t extent = readLe32(record + 2);
+						const std::uint64_t size = readLe32(record + 10);
+						if (size > 0 && size < 1024 * 1024 && readIsoFile(path, extent, size, sectorSize, dataOffset, content))
+							return true;
+						return false;
+					}
+				}
+
+				done += recordLength;
+			}
+
+			return false;
+		}
+	}   // namespace
+
+	static std::string parseSerial(const std::string& systemCnf, const char* bootKey)
+	{
+		std::regex bootLine(std::string(bootKey) + "\\s*=\\s*cdrom0?:[\\\\/]?([^;\\r\\n]+)", std::regex::icase);
 		std::smatch match;
 		if (!std::regex_search(systemCnf, match, bootLine))
 			return "";
@@ -123,101 +209,32 @@ namespace GameIdentity
 		std::transform(serial.begin(), serial.end(), serial.begin(), [](unsigned char c)
 		    { return (char)std::toupper(c); });
 
-		// SYSTEM.CNF uses SLUS_214.23; PCSX2 state files use SLUS-21423.
+		// SYSTEM.CNF uses SLUS_214.23; the emulators' state files use SLUS-21423.
 		std::replace(serial.begin(), serial.end(), '_', '-');
 		serial.erase(std::remove(serial.begin(), serial.end(), '.'), serial.end());
 
 		return serial;
 	}
 
+	std::string parsePs2Serial(const std::string& systemCnf)
+	{
+		return parseSerial(systemCnf, "BOOT2");
+	}
+
+	std::string parsePs1Serial(const std::string& systemCnf)
+	{
+		return parseSerial(systemCnf, "BOOT");
+	}
+
 	std::string ps2Serial(const std::string& path)
 	{
-		const std::string ext = extensionOf(path);
+		std::string content;
+		return readSystemCnf(path, content) ? parsePs2Serial(content) : "";
+	}
 
-		std::size_t sectorSize = 2048;
-		std::size_t dataOffset = 0;
-
-		if (ext == ".iso" || ext == ".img")
-		{
-			sectorSize = 2048;
-			dataOffset = 0;
-		}
-		else if (ext == ".bin")
-		{
-			// Raw CD images are usually 2352 bytes per sector; plain data BINs
-			// are 2048. Detect by file size rather than guessing.
-			std::ifstream file(path, std::ios::binary | std::ios::ate);
-			if (!file)
-				return "";
-			const std::uint64_t size = (std::uint64_t)file.tellg();
-			if (size % 2352 == 0)
-			{
-				sectorSize = 2352;
-				dataOffset = 16;
-			}
-			else if (size % 2048 == 0)
-			{
-				sectorSize = 2048;
-				dataOffset = 0;
-			}
-			else
-				return "";
-		}
-		else
-			return "";   // CHD/CSO/CUE containers need a decompressor.
-
-		unsigned char pvd[2048];
-		if (!readIsoSector(path, 16, sectorSize, dataOffset, pvd, sizeof(pvd)))
-			return "";
-
-		if (std::memcmp(pvd + 1, "CD001", 5) != 0)
-			return "";
-
-		const unsigned char* root = pvd + 156;
-		const std::uint64_t rootExtent = readLe32(root + 2);
-		const std::uint64_t rootSize = readLe32(root + 10);
-		if (rootSize < 34 || rootSize > 64 * 1024 * 1024)
-			return "";
-
-		std::vector<unsigned char> directory((size_t)rootSize);
-		std::uint64_t done = 0;
-		while (done < rootSize)
-		{
-			const std::size_t chunk = (std::size_t)std::min<std::uint64_t>(2048, rootSize - done);
-			if (!readIsoSector(path, rootExtent + done / 2048, sectorSize, dataOffset, directory.data() + done, chunk))
-				return "";
-			done += chunk;
-		}
-
-		done = 0;
-		while (done + 33 < rootSize)
-		{
-			const unsigned char* record = directory.data() + done;
-			const std::size_t recordLength = record[0];
-			if (recordLength < 33 || done + recordLength > rootSize)
-				break;
-
-			const std::size_t nameLength = record[32];
-			if (nameLength > 0 && 33 + nameLength <= recordLength)
-			{
-				std::string name(reinterpret_cast<const char*>(record + 33), nameLength);
-				std::transform(name.begin(), name.end(), name.begin(), [](unsigned char c)
-				    { return (char)std::toupper(c); });
-
-				if (name.rfind("SYSTEM.CNF", 0) == 0)
-				{
-					const std::uint64_t extent = readLe32(record + 2);
-					const std::uint64_t size = readLe32(record + 10);
-					std::string content;
-					if (size > 0 && size < 1024 * 1024 && readIsoFile(path, extent, size, sectorSize, dataOffset, content))
-						return parsePs2Serial(content);
-					return "";
-				}
-			}
-
-			done += recordLength;
-		}
-
-		return "";
+	std::string ps1Serial(const std::string& path)
+	{
+		std::string content;
+		return readSystemCnf(path, content) ? parsePs1Serial(content) : "";
 	}
 }   // namespace GameIdentity
