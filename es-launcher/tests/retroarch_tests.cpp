@@ -226,7 +226,7 @@ static void testGameOptions()
 	RetroArchGenerator::setDecoration(ctx, deco);
 	CHECK(deco.get("input_overlay_enable") == "true");
 	CHECK(deco.get("input_overlay") == (tmp.path / "deco" / "thebezelproject" / "GameBezels" / "SNES" / "Super Metroid (USA).cfg").string());
-	CHECK(deco.get("aspect_ratio_index") == "0");
+	CHECK(deco.get("aspect_ratio_index") == "22");   // core ratio, not a forced 4:3
 
 	ctx.game.rom = "/roms/snes/Zelda.sfc";
 	RetroArchGenerator::setDecoration(ctx, deco);
@@ -256,6 +256,27 @@ static void testGameOptions()
 	CHECK(RetroArchGenerator::decorationOverlay(ctx) == tmp.path / "deco2" / "thebezelproject" / "games" / "nes" / "Zelda (USA).png");
 	ctx.game.rom = "/roms/nes/Metroid.nes";
 	CHECK(RetroArchGenerator::decorationOverlay(ctx) == tmp.path / "deco2" / "thebezelproject" / "systems" / "nes.png");
+
+	// AUTO: the default set wins when it has a game bezel, otherwise the next
+	// installed set (The Bezel Project) is used for the game or its system.
+	writeFile(tmp.path / "deco2" / "default" / "games" / "nes" / "Zelda (USA).png", "");
+	ctx.game.rom = "/roms/nes/Zelda (USA).nes";
+	ctx.settings = Settings({}, {}, {});
+	CHECK(RetroArchGenerator::decorationOverlay(ctx) == tmp.path / "deco2" / "default" / "games" / "nes" / "Zelda (USA).png");
+
+	ctx.settings = Settings({ { "bezel", "auto" } }, {}, {});
+	ctx.game.rom = "/roms/nes/Metroid.nes";
+	CHECK(RetroArchGenerator::decorationOverlay(ctx) == tmp.path / "deco2" / "thebezelproject" / "systems" / "nes.png");
+
+	// An explicit ratio is still the player's choice.
+	ctx.game.system = "snes";
+	ctx.game.rom = "/roms/snes/Super Metroid (USA).sfc";
+	ctx.paths.decorations = { tmp.path / "deco" };
+	ctx.settings = Settings({ { "bezel", "thebezelproject" }, { "ratio", "16/9" } }, {}, {});
+	ConfigFile ratioDeco;
+	RetroArchGenerator::setVideoAndAudio(ctx, ratioDeco);
+	RetroArchGenerator::setDecoration(ctx, ratioDeco);
+	CHECK(ratioDeco.get("aspect_ratio_index") == "1");
 
 	// AI translation: the target language goes into the service URL
 	ctx.settings = Settings({ { "ai_service_enabled", "1" }, { "ai_target_lang", "Fr" }, { "ai_service_url", "http://localhost:4404/" }, { "ai_service_pause", "1" } }, {}, {});
