@@ -40,6 +40,8 @@ public:
 	static std::shared_ptr<SaveStateConfig> Dolphin();
 	static std::shared_ptr<SaveStateConfig> DuckStation();
 	static std::shared_ptr<SaveStateConfig> Psp();
+	static std::shared_ptr<SaveStateConfig> N64();
+	static std::shared_ptr<SaveStateConfig> N64Name();
 
 	friend class SaveStateConfigFile;
 
@@ -69,7 +71,8 @@ public:
 
 	bool equals(std::shared_ptr<SaveStateConfig> pOther)
 	{
-		return pOther->directory == directory && pOther->emulator == emulator && pOther->core == core;
+		return pOther->directory == directory && pOther->emulator == emulator && pOther->core == core &&
+		    pOther->file == file;
 	}
 
 	bool isDefaultConfig(SystemData* system);
