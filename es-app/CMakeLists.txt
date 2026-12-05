@@ -185,6 +185,10 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievements.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveState.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateRepository.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateRepositoryScan.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateRepositoryQuery.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateRepositorySlots.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateRepositoryDefaults.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateSelection.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfig.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigs.cpp

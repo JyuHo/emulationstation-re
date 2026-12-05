@@ -12,30 +12,30 @@ class SaveStateConfig;
 
 class SaveStateRepository
 {
-public:
+  public:
 	SaveStateRepository(SystemData* system);
 	~SaveStateRepository();
 
 	static bool isEnabled(FileData* game);
-	static int	getNextFreeSlot(FileData* game, std::shared_ptr<SaveStateConfig> config);
-	static void renumberSlots(FileData* game, std::shared_ptr<SaveStateConfig> config);
+	static int getNextFreeSlot(FileData* game, const std::shared_ptr<SaveStateConfig>& config);
+	static void renumberSlots(FileData* game, const std::shared_ptr<SaveStateConfig>& config);
 
 	bool supportsAutoSave();
 	bool supportsIncrementalSaveStates();
 	bool hasSaveStates(FileData* game);
 
-	std::vector<SaveState*> getSaveStates(FileData* game, std::shared_ptr<SaveStateConfig> config = nullptr);
+	std::vector<SaveState*> getSaveStates(FileData* game, const std::shared_ptr<SaveStateConfig>& config = nullptr);
 
 	void clear();
 	void refresh();
 
 	SaveState* getGameAutoSave(FileData* game);
 	SaveState* getDefaultAutoSaveSaveState();
-	SaveState* getDefaultNewGameSaveState();	
+	SaveState* getDefaultNewGameSaveState();
 
 	static SaveState* getEmptySaveState();
 
-private:
+  private:
 	// std::string getDefaultSavesPath();
 
 	SystemData* mSystem;
