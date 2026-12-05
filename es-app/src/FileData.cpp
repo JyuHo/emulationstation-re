@@ -7,6 +7,7 @@
 #include "romm/RommSaves.h"
 #include "romm/RommWork.h"
 #include "PadToKey.h"
+#include "bezel/GameBezel.h"
 
 #include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
@@ -34,6 +35,7 @@
 #include <unistd.h>
 #include <algorithm>
 #include <chrono>
+#include <filesystem>
 #include <mutex>
 #include "LangParser.h"
 #include "resources/ResourceManager.h"
@@ -780,12 +782,14 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 
 	std::string command;
 	std::string launchId;
+	std::filesystem::path bezelOverlay;
 	bool closeOnHotkey = false;
 	if (launch)
 	{
 		try
 		{
 			es::launcher::Command prepared = launch->prepare();
+			bezelOverlay = prepared.bezelOverlay;
 			launchId = std::to_string(::getpid()) + "-" +
 			    std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
 			prepared.env["ES_RE_LAUNCH_ID"] = launchId;
@@ -837,6 +841,11 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 	process.processMatch = getPath();
 	process.launchId = launchId;
 
+	// A standalone emulator can get an X11 bezel window over its full-screen output.
+	std::unique_ptr<GameBezel> gameBezel;
+	if (!bezelOverlay.empty())
+		gameBezel = std::make_unique<GameBezel>(bezelOverlay);
+
 	// RomM background work waits while a game runs
 	Romm::setGameRunning(true);
 
@@ -866,18 +875,19 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 			LOG(LogWarning) << "ControlCenter: HideWindow is on, the window is gone while the game runs";
 		else
 		{
-			controlCenter = std::make_unique<ControlCenter>(window, gameToUpdate, launch->context().controllers,
-			    [&process](bool paused)
+			controlCenter = std::make_unique<ControlCenter>(window, gameToUpdate, launch->context().controllers, [&process](bool paused)
 			    {
 				    if (process.pauseProcess)
-					    process.pauseProcess(paused);
-			    });
+					    process.pauseProcess(paused); }, [&gameBezel](bool visible)
+			    {
+				    if (gameBezel)
+					    gameBezel->setVisible(visible); });
 			if (!controlCenter->isEnabled())
 				controlCenter.reset();
 		}
 	}
 
-	if (closeOnHotkey || padToKey != nullptr || controlCenter != nullptr)
+	if (closeOnHotkey || padToKey != nullptr || controlCenter != nullptr || gameBezel != nullptr)
 	{
 		process.stopRequested = [&exitWatcher, &padToKey, &controlCenter]
 		{
@@ -891,11 +901,17 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 		};
 	}
 
-	if (controlCenter != nullptr)
-		process.tick = [&controlCenter]
-		{ controlCenter->poll(); };
+	if (controlCenter != nullptr || gameBezel != nullptr)
+		process.tick = [&controlCenter, &gameBezel]
+		{
+			if (controlCenter != nullptr)
+				controlCenter->poll();
+			if (gameBezel != nullptr)
+				gameBezel->tick();
+		};
 
 	int exitCode = process.run();
+	gameBezel.reset();
 	controlCenter.reset();
 	Romm::setGameRunning(false);
 	padToKey.reset();

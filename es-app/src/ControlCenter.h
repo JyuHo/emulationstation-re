@@ -29,7 +29,7 @@ class ControlCenter
 {
   public:
 	ControlCenter(Window* window, FileData* game, const std::vector<es::launcher::Controller>& controllers,
-	    const std::function<void(bool)>& pauseGame);
+	    const std::function<void(bool)>& pauseGame, const std::function<void(bool)>& setBezelVisible = {});
 	~ControlCenter();
 
 	ControlCenter(const ControlCenter&) = delete;
@@ -88,6 +88,7 @@ class ControlCenter
 	Window* mWindow;
 	FileData* mGame;
 	std::function<void(bool)> mPauseGame;
+	std::function<void(bool)> mSetBezelVisible;
 	std::vector<Pad> mPads;
 	std::atomic<bool> mQuitRequested{ false };
 	int mPressedPolls = 0;

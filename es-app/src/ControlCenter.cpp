@@ -432,8 +432,8 @@ namespace
 }   // namespace
 
 ControlCenter::ControlCenter(Window* window, FileData* game, const std::vector<Controller>& controllers,
-    const std::function<void(bool)>& pauseGame)
-    : mWindow(window), mGame(game), mPauseGame(pauseGame)
+    const std::function<void(bool)>& pauseGame, const std::function<void(bool)>& setBezelVisible)
+    : mWindow(window), mGame(game), mPauseGame(pauseGame), mSetBezelVisible(setBezelVisible)
 {
 	// The emulator has the focus, not ES: SDL still has to deliver the pad events.
 	SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
@@ -542,6 +542,8 @@ void ControlCenter::poll()
 	{
 		if (mPauseGame)
 			mPauseGame(false);
+		if (mSetBezelVisible)
+			mSetBezelVisible(true);
 		LOG(LogError) << "ControlCenter: " << e.what();
 	}
 }
@@ -758,6 +760,11 @@ void ControlCenter::show()
 		return;
 
 	mShowing = true;
+
+	// A standalone game can have an external bezel above the full-screen ES window. Hide it
+	// before raising the panel, else the bezel art covers the sidebar.
+	if (mSetBezelVisible)
+		mSetBezelVisible(false);
 
 	// The game launch unloaded ES's fonts and textures. Reload them before building the panel,
 	// without reinitialising the input manager the game still shares.
@@ -1004,6 +1011,9 @@ void ControlCenter::hide()
 
 	if (mPauseGame)
 		mPauseGame(false);
+
+	if (mSetBezelVisible)
+		mSetBezelVisible(true);
 
 	mShowing = false;
 }
