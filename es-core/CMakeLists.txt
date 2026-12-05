@@ -242,6 +242,17 @@ set(CORE_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiInfoPopup.cpp # batocera
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiTextEditPopup.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiTextEditPopupKeyboard.cpp # batocera
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiTextEditPopupKeyboardButtons.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiTextEditPopupKeyboardFinish.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiTextEditPopupKeyboardInput.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiTextEditPopupKeyboardKey.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiTextEditPopupKeyboardLayout.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiTextEditPopupKeyboardLayouts.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiTextEditPopupKeyboardSetup.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiTextEditPopupKeyboardState.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/KeyboardLayoutFr.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/KeyboardLayoutKr.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/KeyboardLayoutUs.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemConf.cpp # batocera
 
 	# Math
