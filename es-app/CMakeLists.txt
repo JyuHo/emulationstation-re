@@ -473,6 +473,20 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/GridGameListView.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/VideoGameListView.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/DetailedContainer.cpp	
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/DetailedContainerDestructor.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/DetailedContainerComponents.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/DetailedContainerTheme.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/DetailedContainerFolder.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/DetailedContainerControls.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/DetailedContainerAppearance.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/DetailedContainerIcons.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/DetailedContainerMedia.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/DetailedContainerText.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/DetailedContainerStoryboard.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/DetailedContainerStoryboardActivate.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/DetailedContainerStoryboardComponents.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/DetailedContainerStoryboardDisable.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/DetailedContainerHost.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/GameNameFormatter.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemView.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/ViewController.cpp

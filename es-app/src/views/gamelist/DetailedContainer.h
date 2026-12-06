@@ -29,7 +29,7 @@ struct MdImage
 	}
 
 	std::string id;
-	
+
 	std::vector<MetaDataId> metaDataIds;
 
 	ImageComponent* component;
@@ -39,7 +39,7 @@ class DetailedContainer
 {
 	friend class DetailedContainerHost;
 
-public:	
+  public:
 	enum DetailedContainerType
 	{
 		DetailedView,
@@ -53,19 +53,40 @@ public:
 	void onThemeChanged(const std::shared_ptr<ThemeData>& theme);
 	Vector3f getLaunchTarget(Vector2f* size = nullptr);
 
+	// updateControls() is split into four stages so each file remains focused:
+	// media paths, icon visibility, text rows and the fade/storyboard
+	// transitions. They are only called from updateControls(), in that order.
+	void updateMedia(FileData* file);
+	void updateIcons(FileData* file);
+	void updateText(FileData* file);
+	// Applies the show/hide animations and activation storyboards after the
+	// content has been refreshed or cleared.
+	void updateAppearance(bool state, bool isClearing, int moveBy, bool isDeactivating, bool mediaOnly);
 	void updateControls(FileData* file, bool isClearing, int moveBy = 0, bool isDeactivating = false, bool mediaOnly = false);
 
   protected:
-	void	initMDLabels();
-	void	initMDValues();
+	void initMDLabels();
+	void initMDValues();
 
-	std::vector<GuiComponent*>  getComponents();
-	std::vector<MdComponent>  getMetaComponents();
+	std::vector<GuiComponent*> getComponents();
+	std::vector<MdComponent> getMetaComponents();
 
-	const char* getName() { return mParent->getName(); }
-	void addChild(GuiComponent* cmp) { mParent->addChild(cmp); }
-	void removeChild(GuiComponent* cmp) { mParent->removeChild(cmp); }
-	bool isChild(GuiComponent* cmp) { return mParent->isChild(cmp); }
+	const char* getName()
+	{
+		return mParent->getName();
+	}
+	void addChild(GuiComponent* cmp)
+	{
+		mParent->addChild(cmp);
+	}
+	void removeChild(GuiComponent* cmp)
+	{
+		mParent->removeChild(cmp);
+	}
+	bool isChild(GuiComponent* cmp)
+	{
+		return mParent->isChild(cmp);
+	}
 
 	void updateDetailsForFolder(FolderData* folder);
 	void updateFolderViewAmbiantProperties();
@@ -93,8 +114,8 @@ public:
 	void loadThemedExtras(FileData* file);
 	void resetThemedExtras();
 
-	std::string     mPerGameExtrasPath;
-	bool			mIsPerGameExtrasPathBinding;
+	std::string mPerGameExtrasPath;
+	bool mIsPerGameExtrasPathBinding;
 
 	ImageComponent* mImage;
 	ImageComponent* mThumbnail;
@@ -129,13 +150,13 @@ public:
 	ImageComponent* mGunGame;
 	ImageComponent* mNotGunGame;
 
-  	ImageComponent* mWheelGame;
+	ImageComponent* mWheelGame;
 	ImageComponent* mNotWheelGame;
 
-  	ImageComponent* mTrackballGame;
+	ImageComponent* mTrackballGame;
 	ImageComponent* mNotTrackballGame;
 
-    	ImageComponent* mSpinnerGame;
+	ImageComponent* mSpinnerGame;
 	ImageComponent* mNotSpinnerGame;
 
 	TextComponent mLblRating, mLblReleaseDate, mLblDeveloper, mLblPublisher, mLblGenre, mLblPlayers, mLblLastPlayed, mLblPlayCount, mLblGameTime, mLblFavorite;
@@ -154,16 +175,12 @@ public:
 	std::shared_ptr<ThemeData> mTheme;
 	std::shared_ptr<ThemeData> mCustomTheme;
 
-	bool		mState;
+	bool mState;
 };
-
-
-
-
 
 class DetailedContainerHost
 {
-public:
+  public:
 	DetailedContainerHost(ISimpleGameListView* parent, GuiComponent* list, Window* window, DetailedContainer::DetailedContainerType viewType);
 	~DetailedContainerHost();
 
@@ -174,11 +191,11 @@ public:
 	void refreshMedia(FileData* file, const std::string& changedFile);
 	void update(int deltaTime);
 
-private:
+  private:
 	FileData* mActiveFile;
 
 	ISimpleGameListView* mParent;
-	GuiComponent*		mList;
+	GuiComponent* mList;
 	Window* mWindow;
 	DetailedContainer::DetailedContainerType mViewType;
 
