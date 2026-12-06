@@ -178,6 +178,21 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MetaData.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/PlatformId.cpp    
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemData.cpp    
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataInternal.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataLoad.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataLoadConfig.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataLoadSystem.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataIndex.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataFeatures.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataFeatureChecks.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataTheme.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataEmulator.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataCounts.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataGroups.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataSettings.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataProperty.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataSystems.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataSort.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Gamelist.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/Genres.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndex.cpp
