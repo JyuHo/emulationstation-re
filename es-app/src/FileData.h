@@ -88,7 +88,7 @@ public:
 	virtual const std::string& getName();
 
 	inline FileType getType() const { return mType; }
-	
+
 	inline FolderData* getParent() const { return mParent; }
 	inline void setParent(FolderData* parent) { mParent = parent; }
 
@@ -158,12 +158,16 @@ public:
 	bool		launchGame(Window* window, LaunchGameOptions options = LaunchGameOptions());
 
 	static void resetSettings();
-	
+
 	virtual const MetaDataList& getMetadata() const { return mMetadata; }
 	virtual MetaDataList& getMetadata() { return mMetadata; }
 
-	void setMetadata(MetaDataList value) { getMetadata() = value; } 
-	
+	// NOLINTNEXTLINE(performance-unnecessary-value-param,performance-use-std-move)
+	void setMetadata(MetaDataList value)
+	{
+		getMetadata() = value;
+	}
+
 	std::string getMetadata(MetaDataId key) const { return getMetadata().get(key); }
 	void setMetadata(MetaDataId key, const std::string& value) { return getMetadata().set(key, value); }
 
@@ -252,7 +256,7 @@ public:
 
 	inline bool isVirtualStorage() { return !mOwnsChildrens; }
 	inline bool isVirtualFolderDisplay() { return mIsDisplayableAsVirtualFolder && !mOwnsChildrens; }
-	
+
 	void enableVirtualFolderDisplay(bool value) { mIsDisplayableAsVirtualFolder = value; };
 	bool isVirtualFolderDisplayEnabled() { return mIsDisplayableAsVirtualFolder; };
 

@@ -158,6 +158,21 @@ set(ES_SOURCES
     # first: the longest file to compile, so that a parallel build starts it early
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenu.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/FileData.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataInternal.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataMedia.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataFlags.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataLaunch.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataLaunchCodes.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataLaunchGame.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataLaunchPrepare.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataContent.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataEmulator.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataHash.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataMisc.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataFolder.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataFolderWalk.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataFolderChildren.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataCollection.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GameLauncher.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/HotkeyExitWatcher.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenter.cpp
