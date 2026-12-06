@@ -158,6 +158,15 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/BindingManager.cpp	
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CECInput.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/GuiComponent.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/GuiComponentClip.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/GuiComponentMouse.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/GuiComponentAnimation.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/GuiComponentChildren.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/GuiComponentLayout.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/GuiComponentStoryboard.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/GuiComponentTheme.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/GuiComponentHelp.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/GuiComponentProperties.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/HelpStyle.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/HttpReq.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ImageIO.cpp
