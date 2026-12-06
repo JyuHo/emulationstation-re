@@ -307,6 +307,11 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ComponentTab.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/WebImageComponent.cpp	
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/CarouselComponent.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/CarouselInput.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/CarouselCursor.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/CarouselRender.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/CarouselLogos.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/CarouselTheme.cpp
 
 	# Guis
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiDetectDevice.cpp
