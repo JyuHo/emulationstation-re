@@ -187,6 +187,19 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeVariables.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/VolumeControl.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/Window.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowInit.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowUpdate.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowInput.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowNotifications.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowRender.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowSplash.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowRenderSinden.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowHelp.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowScreensaver.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowThread.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowTheme.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowMouse.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowStorage.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/MultiStateInput.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/TextToSpeech.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/Paths.cpp
