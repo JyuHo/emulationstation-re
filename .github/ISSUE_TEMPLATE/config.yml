@@ -1,1 +1,11 @@
 blank_issues_enabled: false
+contact_links:
+  - name: Read the documentation
+    url: https://github.com/JyuHo/emulationstation-re#readme
+    about: Installation, configuration, where files live, and troubleshooting.
+  - name: Download the latest release
+    url: https://github.com/JyuHo/emulationstation-re/releases/latest
+    about: Check that you are running the latest EmulationStation-RE release.
+  - name: Search existing issues
+    url: https://github.com/JyuHo/emulationstation-re/issues?q=is%3Aissue
+    about: Your question or bug may already be answered.

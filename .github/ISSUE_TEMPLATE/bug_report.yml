@@ -13,6 +13,9 @@ body:
         - Read the [README](https://github.com/JyuHo/emulationstation-re#readme), especially the installation and *Where files live* sections.
         - This tracker is for **EmulationStation-RE itself**. Problems with Batocera, an emulator or core, a theme, or a specific game belong to their respective projects.
         - Please write in English and open one issue per bug.
+        - **Redact API keys, passwords and tokens** from logs and configuration excerpts.
+
+        If the problem only happens on a **Steam Deck / SteamOS**, use the dedicated *Steam Deck report* template instead.
 
   - type: checkboxes
     id: preflight
@@ -21,9 +24,11 @@ body:
       options:
         - label: I have searched existing issues and this bug has not been reported yet.
           required: true
-        - label: I am running the latest EmulationStation-RE release, or a current `master` build.
+        - label: I am running the latest EmulationStation-RE release, a current `master` build, or a `v3` build.
           required: true
         - label: I can reproduce this bug, and the steps below describe how.
+          required: true
+        - label: I have removed API keys, passwords and other personal data from the attachments.
           required: true
 
   - type: input
@@ -31,7 +36,7 @@ body:
     attributes:
       label: EmulationStation-RE version
       description: Shown in the main menu under **Information** (`VERSION`). For source builds, use the output of `git describe --always --dirty`.
-      placeholder: "e.g. 2.1.3 or g1a2b3c4"
+      placeholder: "e.g. 2.8.0, v3 build, or g1a2b3c4"
     validations:
       required: true
 
@@ -44,7 +49,10 @@ body:
         - Fedora package (.rpm)
         - Debian package, amd64 (.deb)
         - Debian package, arm64 (.deb)
-        - Built from source
+        - AppImage
+        - RPi4Deck installer
+        - Built from source (master)
+        - Built from source (v3)
         - Other (explain below)
     validations:
       required: true
@@ -90,6 +98,27 @@ body:
     validations:
       required: false
 
+  - type: input
+    id: theme
+    attributes:
+      label: Theme in use
+      description: Name and version of the theme, or "default (es-re-mono)". Only needed for rendering/layout bugs.
+      placeholder: "e.g. es-re-mono (bundled), ArtBook 2.1"
+    validations:
+      required: false
+
+  - type: dropdown
+    id: regression
+    attributes:
+      label: Regression
+      description: Did this work in an earlier EmulationStation-RE version?
+      options:
+        - This is a regression (it worked before)
+        - This has always happened
+        - I do not know
+    validations:
+      required: true
+
   - type: dropdown
     id: area
     attributes:
@@ -98,13 +127,19 @@ body:
       options:
         - Startup / shutdown
         - Navigation / user interface
-        - Input / controllers
-        - Audio / video playback
+        - Input / controllers / hotkeys
+        - Audio playback
+        - Video previews / media playback
         - Theme rendering
         - Game lists / metadata / scraping
+        - Collections / filters
+        - Save states
         - Emulator catalog / updates / downloads
         - Game launching (es-launcher)
-        - Web server
+        - RomM integration
+        - Network / Wi-Fi / Bluetooth
+        - Web server / API
+        - Translations
         - Build / packaging / installation
         - Other
     validations:
@@ -144,12 +179,23 @@ body:
     attributes:
       label: Log file
       description: |
-        Attach `~/.local/state/emulationstation/es_log.txt` from the session where the bug occurred.
+        Attach `es_log.txt` from the session where the bug occurred.
+        Default paths: `~/.local/state/emulationstation/es_log.txt` (XDG) or `~/.emulationstation/es_log.txt` (legacy).
         If the problem is not visible in the log, relaunch with `emulationstation --debug`, reproduce it, and attach that log instead.
         Remove any API keys or passwords before uploading.
     validations:
       required: false
       accept: ".log,.txt,.zip"
+
+  - type: textarea
+    id: config
+    attributes:
+      label: Relevant configuration
+      description: |
+        Optional excerpts of `es_settings.cfg`, `es_systems.cfg`, the theme file or the emulator command.
+        **Redact API keys and passwords before posting.**
+    validations:
+      required: false
 
   - type: upload
     id: media
@@ -165,7 +211,14 @@ body:
     attributes:
       label: Additional context
       description: |
-        Anything else that may help: configuration excerpts (`es_settings.cfg`, `es_systems.cfg`), theme in use, workarounds, or a regression range.
-        **Redact API keys and passwords before posting.**
+        Anything else that may help: workarounds, a regression range, or the last version where it worked.
     validations:
       required: false
+
+  - type: checkboxes
+    id: testing
+    attributes:
+      label: Testing
+      options:
+        - label: I am willing to test a development build or provide more diagnostics.
+          required: false
