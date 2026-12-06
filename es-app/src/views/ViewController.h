@@ -18,7 +18,7 @@ class Window;
 // Used to smoothly transition the camera between multiple views (e.g. from system to system, from gamelist to gamelist).
 class ViewController : public GuiComponent
 {
-public:
+  public:
 	enum ViewMode
 	{
 		NOTHING,
@@ -30,8 +30,11 @@ public:
 	static void init(Window* window);
 	static void deinit();
 
-	static bool hasInstance() { return sInstance != nullptr; }
-	
+	static bool hasInstance()
+	{
+		return sInstance != nullptr;
+	}
+
 	static void saveState();
 
 	static ViewController* get();
@@ -45,10 +48,13 @@ public:
 	// If a basic view detected a metadata change, it can request to recreate
 	// the current gamelist view (as it may change to be detailed).
 	void reloadGameListView(IGameListView* gamelist);
-	inline void reloadGameListView(SystemData* system) { reloadGameListView(getGameListView(system).get()); }
+	inline void reloadGameListView(SystemData* system)
+	{
+		reloadGameListView(getGameListView(system).get());
+	}
 	void reloadSystemListViewTheme(SystemData* system);
 
-	void reloadAll(Window* window = nullptr, bool reloadTheme = true); // Reload everything with a theme.  Used when the "ThemeSet" setting changes.
+	void reloadAll(Window* window = nullptr, bool reloadTheme = true);   // Reload everything with a theme.  Used when the "ThemeSet" setting changes.
 
 	// Navigation.
 	void goToNextGameList();
@@ -65,7 +71,10 @@ public:
 	// Plays a nice launch effect and launches the game at the end of it.
 	// Once the game terminates, plays a return effect.
 	void launch(FileData* game, LaunchGameOptions options, Vector3f centerCameraOn = Vector3f(Renderer::getScreenWidth() / 2.0f, Renderer::getScreenHeight() / 2.0f, 0), Vector2f targetSize = Vector2f::Zero(), bool allowCheckLaunchOptions = true);
-	void launch(FileData* game, Vector3f centerCameraOn = Vector3f(Renderer::getScreenWidth() / 2.0f, Renderer::getScreenHeight() / 2.0f, 0), Vector2f targetSize = Vector2f::Zero()) { launch(game, LaunchGameOptions(), centerCameraOn, targetSize); }
+	void launch(FileData* game, Vector3f centerCameraOn = Vector3f(Renderer::getScreenWidth() / 2.0f, Renderer::getScreenHeight() / 2.0f, 0), Vector2f targetSize = Vector2f::Zero())
+	{
+		launch(game, LaunchGameOptions(), centerCameraOn, targetSize);
+	}
 
 	bool input(InputConfig* config, Input input) override;
 	void update(int deltaTime) override;
@@ -85,14 +94,21 @@ public:
 	{
 		ViewMode viewing;
 
-		inline SystemData* getSystem() const { assert(viewing == GAME_LIST || viewing == SYSTEM_SELECT); return system; }
+		inline SystemData* getSystem() const
+		{
+			assert(viewing == GAME_LIST || viewing == SYSTEM_SELECT);
+			return system;
+		}
 
-	private:
+	  private:
 		friend ViewController;
 		SystemData* system;
 	};
 
-	inline const State& getState() const { return mState; }
+	inline const State& getState() const
+	{
+		return mState;
+	}
 
 	std::vector<HelpPrompt> getHelpPrompts() override;
 	HelpStyle getHelpStyle() override;
@@ -113,30 +129,30 @@ public:
 	static void reloadAllGames(Window* window, bool deleteCurrentGui = false, bool doCallExternalTriggers = false, bool updateGameLists = false);
 
 	void setActiveView(std::shared_ptr<GuiComponent> view);
-	
+
 	bool hitTest(int x, int y, Transform4x4f& parentTransform, std::vector<GuiComponent*>* pResult = nullptr) override;
 
-private:
+  private:
 	ViewController(Window* window);
 	static ViewController* sInstance;
 
 	void playViewTransition(bool forceImmediate);
 	bool doLaunchGame(FileData* game, LaunchGameOptions options);
-	bool checkLaunchOptions(FileData* game, LaunchGameOptions options, Vector3f center, Vector2f targetSize);
+	bool checkLaunchOptions(FileData* game, const LaunchGameOptions& options, Vector3f center, Vector2f targetSize);
 	std::shared_future<bool> checkMissingBiosAsync(FileData* game);
-	void promptMissingBios(FileData* game, LaunchGameOptions options, Vector3f center, Vector2f targetSize);
+	void promptMissingBios(FileData* game, const LaunchGameOptions& options, Vector3f center, Vector2f targetSize);
 	int getSystemId(SystemData* system);
 	void changeVolume(int increment);
 
 	std::shared_ptr<GuiComponent> mCurrentView;
-	std::map< SystemData*, std::shared_ptr<IGameListView> > mGameListViews;
+	std::map<SystemData*, std::shared_ptr<IGameListView>> mGameListViews;
 	std::shared_ptr<SystemView> mSystemListView;
-	
+
 	Transform4x4f mCamera;
 	float mFadeOpacity;
 	bool mLockInput;
-	std::shared_ptr<GuiComponent>	mDeferPlayViewTransitionTo;
+	std::shared_ptr<GuiComponent> mDeferPlayViewTransitionTo;
 	State mState;
 };
 
-#endif // ES_APP_VIEWS_VIEW_CONTROLLER_H
+#endif   // ES_APP_VIEWS_VIEW_CONTROLLER_H
