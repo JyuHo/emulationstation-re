@@ -28,6 +28,7 @@
 #include "utils/VectorEx.h"
 #include <unordered_set>
 
+// NOLINTNEXTLINE(bugprone-throwing-static-initialization): theme parsing keeps legacy exception/static patterns
 static std::set<std::string> _autoExtraTypes{ "stackpanel", "container", "screenshader", "clock", "networkIcon", "webimage", "batteryText", "batteryIcon", "rectangle" };
 
 void ThemeData::parseElement(const pugi::xml_node& root, const std::map<std::string, ElementPropertyType>& typeMap, ThemeElement& element, ThemeView& view, bool overwrite)
@@ -56,7 +57,7 @@ void ThemeData::parseElement(const pugi::xml_node& root, const std::map<std::str
 		/*
 		// Automatically Set as extra if it's not a reserved name
 		std::string name = root.attribute("name").as_string();
-		if (_reservedNames.find(name) == _reservedNames.cend() && !Utils::String::startsWith(name, "md_") && !Utils::String::startsWith(name, "gridtile") && name.find(",") == std::string::npos)
+		if (_reservedNames.find(name) == _reservedNames.cend() && !Utils::String::startsWith(name, "md_") && !Utils::String::startsWith(name, "gridtile") && name.find(',') == std::string::npos)
 		{
 		    element.extra = 1;
 		}*/
@@ -70,14 +71,14 @@ void ThemeData::parseElement(const pugi::xml_node& root, const std::map<std::str
 		auto importIt = view.elements.find(imports);
 		if (importIt != view.elements.cend())
 		{
-			for (auto prop : importIt->second.properties)
+			for (const auto& prop : importIt->second.properties)
 			{
 				auto typeIt = typeMap.find(prop.first);
 				if (typeIt != typeMap.cend())
 					element.properties[prop.first] = prop.second;
 			}
 
-			for (auto sb : importIt->second.mStoryBoards)
+			for (const auto& sb : importIt->second.mStoryBoards)
 				element.mStoryBoards[sb.first] = new ThemeStoryboard(*sb.second);
 		}
 	}
@@ -127,8 +128,6 @@ void ThemeData::parseElement(const pugi::xml_node& root, const std::map<std::str
 
 		if (element.type == "text" && name == "text" && foundType)
 		{
-			// Special processing for <text><text></text></text> elements
-			// Check if there's a child in the embedded <text> element. If there are no children, it's a property. If there are children (like pos/size...), it's a child object
 			if (node.first_child() && !std::string(node.first_child().name()).empty())
 				foundType = false;
 		}

@@ -135,7 +135,7 @@
 	                                                                                                       // Common
 	                                                                                                       { "itemSpacing", FLOAT }, { "horizontalAlignment", STRING },   // left, center, right
 
-																										   // Controllers
+	                                                                                                       // Controllers
 	                                                                                                       { "imagePath", PATH }, { "gunPath", PATH }, { "wheelPath", PATH }, { "color", COLOR }, { "activityColor", COLOR }, { "hotkeyColor", COLOR },
 
 	                                                                                                       // Wifi
@@ -150,7 +150,7 @@
 	                          // Common
 	                          { "itemSpacing", FLOAT }, { "horizontalAlignment", STRING },   // left, center, right
 
-							  // Controllers
+	                          // Controllers
 	                          { "imagePath", PATH }, { "color", COLOR }, { "activityColor", COLOR }, { "hotkeyColor", COLOR },
 
 	                          // Wifi

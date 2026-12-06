@@ -40,160 +40,6 @@ bool ThemeData::isFirstSubset(const pugi::xml_node& node)
 	return false;
 }
 
-bool ThemeData::parseSubset(const pugi::xml_node& node)
-{
-	if (!node.attribute("subset"))
-		return true;
-
-	const std::string subsetAttr = resolvePlaceholders(node.attribute("subset").as_string());
-	const std::string nameAttr = resolvePlaceholders(node.attribute("name").as_string());
-
-	if (!subsetAttr.empty())
-	{
-		std::string displayNameAttr = resolvePlaceholders(node.attribute("displayName").as_string());
-		if (displayNameAttr.empty())
-			displayNameAttr = nameAttr;
-
-		std::string subSetDisplayNameAttr = resolvePlaceholders(node.attribute("subSetDisplayName").as_string());
-		if (subSetDisplayNameAttr.empty())
-		{
-			std::string byVarName = getVariable("subset." + subsetAttr);
-			if (!byVarName.empty())
-				subSetDisplayNameAttr = byVarName;
-		}
-
-		bool add = true;
-
-		for (const Subset& sb : mSubsets)
-		{
-			if (sb.subset == subsetAttr && sb.name == nameAttr)
-			{
-				add = false;
-				break;
-			}
-		}
-
-		if (add)
-		{
-			/*
-			Subset subSet(subsetAttr, nameAttr, displayNameAttr, subSetDisplayNameAttr);
-
-			std::string appliesToAttr = resolvePlaceholders(node.attribute("appliesTo").as_string());
-			if (!appliesToAttr.empty())
-			    subSet.appliesTo = Utils::String::splitAny(appliesToAttr, ", ", true);
-			    */
-			mSubsets.emplace_back(subsetAttr, nameAttr, displayNameAttr, subSetDisplayNameAttr);
-
-			std::string appliesToAttr = resolvePlaceholders(node.attribute("appliesTo").as_string());
-			if (!appliesToAttr.empty())
-				mSubsets.back().appliesTo = Utils::String::splitAny(appliesToAttr, ", ", true);
-
-			//		mSubsets.push_back(subSet);
-		}
-	}
-
-	if (subsetAttr == "colorset")
-	{
-		std::string perSystemSetName = Settings::getInstance()->getString("subset." + mSystemThemeFolder + ".colorset");
-		if (!perSystemSetName.empty())
-		{
-			if (nameAttr == perSystemSetName)
-			{
-				mVariables["subset." + subsetAttr] = nameAttr;
-				mEvaluatorVariables["subset." + subsetAttr] = nameAttr;
-				return true;
-			}
-		}
-		else if (nameAttr == mColorset || (mColorset.empty() && isFirstSubset(node)))
-		{
-			mVariables["subset." + subsetAttr] = nameAttr;
-			mEvaluatorVariables["subset." + subsetAttr] = nameAttr;
-			return true;
-		}
-	}
-	else if (subsetAttr == "iconset")
-	{
-		std::string perSystemSetName = Settings::getInstance()->getString("subset." + mSystemThemeFolder + ".iconset");
-		if (!perSystemSetName.empty())
-		{
-			if (nameAttr == perSystemSetName)
-			{
-				mVariables["subset." + subsetAttr] = nameAttr;
-				mEvaluatorVariables["subset." + subsetAttr] = nameAttr;
-				return true;
-			}
-		}
-		else if (nameAttr == mIconset || (mIconset.empty() && isFirstSubset(node)))
-		{
-			mVariables["subset." + subsetAttr] = nameAttr;
-			mEvaluatorVariables["subset." + subsetAttr] = nameAttr;
-			return true;
-		}
-	}
-	else if (subsetAttr == "menu")
-	{
-		if (nameAttr == mMenu || (mMenu.empty() && isFirstSubset(node)))
-		{
-			mVariables["subset." + subsetAttr] = nameAttr;
-			mEvaluatorVariables["subset." + subsetAttr] = nameAttr;
-			return true;
-		}
-	}
-	else if (subsetAttr == "systemview")
-	{
-		if (nameAttr == mSystemview || (mSystemview.empty() && isFirstSubset(node)))
-		{
-			mVariables["subset." + subsetAttr] = nameAttr;
-			mEvaluatorVariables["subset." + subsetAttr] = nameAttr;
-			return true;
-		}
-	}
-	else if (subsetAttr == "gamelistview")
-	{
-		std::string perSystemSetName = Settings::getInstance()->getString("subset." + mSystemThemeFolder + ".gamelistview");
-		if (!perSystemSetName.empty())
-		{
-			if (nameAttr == perSystemSetName)
-			{
-				mVariables["subset." + subsetAttr] = nameAttr;
-				mEvaluatorVariables["subset." + subsetAttr] = nameAttr;
-				return true;
-			}
-		}
-		else if (nameAttr == mGamelistview || (mGamelistview.empty() && isFirstSubset(node)))
-		{
-			mVariables["subset." + subsetAttr] = nameAttr;
-			mEvaluatorVariables["subset." + subsetAttr] = nameAttr;
-			return true;
-		}
-	}
-	else
-	{
-		std::string perSystemSetName = Settings::getInstance()->getString("subset." + mSystemThemeFolder + "." + subsetAttr);
-		if (!perSystemSetName.empty())
-		{
-			if (nameAttr == perSystemSetName)
-			{
-				mVariables["subset." + subsetAttr] = nameAttr;
-				mEvaluatorVariables["subset." + subsetAttr] = nameAttr;
-				return true;
-			}
-		}
-		else
-		{
-			std::string setID = Settings::getInstance()->getString("subset." + subsetAttr);
-			if (nameAttr == setID || (setID.empty() && isFirstSubset(node)))
-			{
-				mVariables["subset." + subsetAttr] = nameAttr;
-				mEvaluatorVariables["subset." + subsetAttr] = nameAttr;
-				return true;
-			}
-		}
-	}
-
-	return false;
-}
-
 void ThemeData::parseInclude(const pugi::xml_node& node)
 {
 	if (!parseFilterAttributes(node))
@@ -210,7 +56,7 @@ void ThemeData::parseInclude(const pugi::xml_node& node)
 
 	if (!ResourceManager::getInstance()->fileExists(path))
 	{
-		if (relPath.find("$") != std::string::npos && relPath.find("${") == std::string::npos)
+		if (relPath.find('$') != std::string::npos && relPath.find("${") == std::string::npos)
 		{
 			path = Utils::FileSystem::resolveRelativePath(resolveSystemVariable("default", relPath), Utils::FileSystem::getParent(mPaths.back()), true);
 			if (ResourceManager::getInstance()->fileExists(path))
@@ -303,7 +149,7 @@ void ThemeData::parseVariable(const pugi::xml_node& node)
 		mVariables[key] = val;
 		mEvaluatorVariables[key] = val == "true" ? 1 : 0;
 	}
-	else if (val.find("${") != std::string::npos || val.find("=") != std::string::npos || val.find(">") != std::string::npos || val.find("<") != std::string::npos)
+	else if (val.find("${") != std::string::npos || val.find('=') != std::string::npos || val.find('>') != std::string::npos || val.find('<') != std::string::npos)
 	{
 		try
 		{
@@ -344,55 +190,6 @@ void ThemeData::parseVariables(const pugi::xml_node& root)
 
 		for (pugi::xml_node_iterator it = variables.begin(); it != variables.end(); ++it)
 			parseVariable(*it);
-	}
-}
-
-void ThemeData::parseTheme(const pugi::xml_node& root)
-{
-	if (root.attribute("defaultView"))
-		mDefaultView = root.attribute("defaultView").as_string();
-
-	if (root.attribute("defaultTransition"))
-		mDefaultTransition = root.attribute("defaultTransition").as_string();
-
-	if (mVersion <= 6)
-	{
-		// Unfortunately, recalbox does not do things in order, features have to be loaded after
-		for (pugi::xml_node node = root.child("include"); node; node = node.next_sibling("include"))
-			parseInclude(node);
-
-		for (pugi::xml_node node = root.child("view"); node; node = node.next_sibling("view"))
-			parseViewElement(node);
-
-		for (pugi::xml_node node = root.child("customView"); node; node = node.next_sibling("customView"))
-			parseCustomView(node, root);
-
-		// Unfortunately, recalbox & retropie don't process elements in order, features have to be loaded last
-		for (pugi::xml_node node = root.child("feature"); node; node = node.next_sibling("feature"))
-			parseFeature(node);
-	}
-	else
-	{
-		parseSubsetsDefaults(root);
-
-		for (pugi::xml_node node = root.first_child(); node; node = node.next_sibling())
-		{
-			if (!parseFilterAttributes(node))
-				continue;
-
-			std::string name = node.name();
-
-			if (name == "include")
-				parseInclude(node);
-			else if (name == "view")
-				parseViewElement(node);
-			else if (name == "customView")
-				parseCustomView(node, root);
-			else if (name == "subset")
-				parseSubsetElement(node);
-			else if (name == "feature")
-				parseFeature(node);
-		}
 	}
 }
 
@@ -457,81 +254,6 @@ void ThemeData::parseSubsetElement(const pugi::xml_node& root)
 	}
 }
 
-void ThemeData::parseViews(const pugi::xml_node& root)
-{
-	// ThemeException error;
-	// error.setFiles(mPaths);
-
-	// parse views
-	for (pugi::xml_node node = root.child("view"); node; node = node.next_sibling("view"))
-		parseViewElement(node);
-}
-
-void ThemeData::parseView(const pugi::xml_node& root, ThemeView& view, bool overwriteElements)
-{
-	// ThemeException error;
-	// error.setFiles(mPaths);
-
-	if (!parseFilterAttributes(root))
-		return;
-
-	if (root.attribute("extraTransition"))
-		view.extraTransition = root.attribute("extraTransition").as_string();
-
-	if (root.attribute("extraTransitionSpeed"))
-		view.extraTransitionSpeed = Utils::String::toFloat(root.attribute("extraTransitionSpeed").as_string());
-
-	if (root.attribute("extraTransitionDirection"))
-		view.extraTransitionDirection = root.attribute("extraTransitionDirection").as_string();
-
-	for (pugi::xml_node node = root.first_child(); node; node = node.next_sibling())
-	{
-		if (!node.attribute("name"))
-		{
-			// if (_autoExtraTypes.find(node.name()) == _autoExtraTypes.cend())
-			{
-				LOG(LogWarning) << "Element of type \"" << node.name() << "\" missing \"name\" attribute!";
-				continue;
-			}
-			/*else
-			{
-			    static int _nExtraNameIndex = 0;
-
-			    // If it's an automatic extra, then add fake temporary name
-			    auto idx = _nExtraNameIndex++;
-			    node.append_attribute("name").set_value(("extra" + std::to_string(idx)).c_str());
-			}*/
-		}
-
-		auto elemTypeIt = sElementMap.find(node.name());
-		if (elemTypeIt == sElementMap.cend())
-		{
-			LOG(LogWarning) << "Unknown element of type \"" << node.name() << "\"!";
-			continue;
-		}
-
-		if (!parseFilterAttributes(node))
-			continue;
-
-		const char* delim = " \t\r\n,";
-		const std::string nameAttr = node.attribute("name").as_string();
-		size_t prevOff = nameAttr.find_first_not_of(delim, 0);
-		size_t off = nameAttr.find_first_of(delim, prevOff);
-		while (off != std::string::npos || prevOff != std::string::npos)
-		{
-			std::string elemKey = nameAttr.substr(prevOff, off - prevOff);
-			prevOff = nameAttr.find_first_not_of(delim, off);
-			off = nameAttr.find_first_of(delim, prevOff);
-
-			parseElement(node, elemTypeIt->second,
-			    view.elements.insert(std::pair<std::string, ThemeElement>(elemKey, ThemeElement())).first->second, view, overwriteElements);
-
-			if (std::find(view.orderedKeys.cbegin(), view.orderedKeys.cend(), elemKey) == view.orderedKeys.cend())
-				view.orderedKeys.push_back(elemKey);
-		}
-	}
-}
-
 bool ThemeData::parseLanguage(const pugi::xml_node& node)
 {
 	if (!node.attribute("lang"))
@@ -568,7 +290,7 @@ bool ThemeData::parseRegion(const pugi::xml_node& node)
 
 	bool add = true;
 
-	for (auto sb : mSubsets)
+	for (const auto& sb : mSubsets)
 	{
 		if (sb.subset == "region" && sb.name == nameAttr)
 		{

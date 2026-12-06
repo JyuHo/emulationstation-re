@@ -42,6 +42,7 @@ std::vector<std::pair<std::string, std::string>> ThemeData::getViewsOfTheme()
 	return ret;
 }
 
+// Resolves subset names and default values for the current view.
 std::vector<Subset> ThemeData::getSubSet(const std::vector<Subset>& subsets, const std::string& subset)
 {
 	std::vector<Subset> ret;
@@ -53,6 +54,7 @@ std::vector<Subset> ThemeData::getSubSet(const std::vector<Subset>& subsets, con
 	return ret;
 }
 
+// NOLINTNEXTLINE(performance-unnecessary-value-param): theme parsing keeps legacy exception/static patterns
 std::vector<std::string> ThemeData::getSubSetNames(const std::string ofView)
 {
 	std::vector<std::string> ret;
@@ -72,7 +74,7 @@ std::vector<std::string> ThemeData::getSubSetNames(const std::string ofView)
 				        auto viewIt = mViews.find(ofView);
 				        if (viewIt != mViews.cend())
 				        {
-				            for (auto applyTo : it.appliesTo)
+				            for (const auto& applyTo : it.appliesTo)
 				            {
 				                if (viewIt->second.isOfType(applyTo))
 				                {
@@ -89,6 +91,7 @@ std::vector<std::string> ThemeData::getSubSetNames(const std::string ofView)
 	return ret;
 }
 
+// NOLINTNEXTLINE(performance-unnecessary-value-param): theme parsing keeps legacy exception/static patterns
 std::string ThemeData::getDefaultSubSetValue(const std::string subsetname)
 {
 	for (const auto& it : mSubsets)

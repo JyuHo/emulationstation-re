@@ -71,14 +71,14 @@ void ThemeData::parseCustomView(const pugi::xml_node& node, const pugi::xml_node
 	std::string viewKey = node.attribute("name").as_string();
 	std::string inherits = node.attribute("inherits").as_string();
 
-	if (viewKey.find(",") != std::string::npos && inherits.empty())
+	if (viewKey.find(',') != std::string::npos && inherits.empty())
 	{
-		for (auto name : Utils::String::split(viewKey, ','))
+		for (const auto& name : Utils::String::split(viewKey, ','))
 		{
 			std::string trim = Utils::String::trim(name);
 			if (mViews.find(trim) != mViews.cend())
 			{
-				ThemeView& view = mViews.insert(trim, std::move(ThemeView())).first->second;
+				ThemeView& view = mViews.insert(trim, ThemeView()).first->second;
 
 				if (node.attribute("displayName"))
 					view.displayName = resolvePlaceholders(node.attribute("displayName").as_string());
@@ -90,7 +90,7 @@ void ThemeData::parseCustomView(const pugi::xml_node& node, const pugi::xml_node
 		return;
 	}
 
-	ThemeView& view = mViews.insert(viewKey, std::move(ThemeView())).first->second;
+	ThemeView& view = mViews.insert(viewKey, ThemeView()).first->second;
 
 	if (node.attribute("displayName"))
 		view.displayName = resolvePlaceholders(node.attribute("displayName").as_string());

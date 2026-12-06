@@ -28,18 +28,26 @@
 #include "utils/VectorEx.h"
 #include <unordered_set>
 
+// NOLINTNEXTLINE(bugprone-throwing-static-initialization): theme parsing keeps legacy exception/static patterns
 static std::set<std::string> _autoExtraTypes{ "stackpanel", "container", "screenshader", "clock", "networkIcon", "webimage", "batteryText", "batteryIcon", "rectangle" };
 
+// Converts one theme attribute into the typed value stored in ThemeElement.
+// Unknown/empty values keep the element default so a partial theme remains
+// usable.
+// Each attribute is converted with the type declared by the element map, so
+// a theme cannot inject an unexpected value into a component. Colors accept
+// the legacy HTML notation and normalized pairs are scaled by the screen size
+// later, when the element is applied to a component.
 void ThemeData::processElement(const pugi::xml_node& root, ThemeElement& element, const std::string& name, const std::string& value, ElementPropertyType type)
 {
 	std::string str = resolvePlaceholders(value.c_str());
-	if (str.find("$") != std::string::npos)
+	if (str.find('$') != std::string::npos)
 		str = resolveSystemVariable(mSystemThemeFolder, str);
 
 	switch (type)
 	{
 	case STRING:
-		if (str.find("{") != std::string::npos && str.find(":") != std::string::npos && str.find("}") != std::string::npos)
+		if (str.find('{') != std::string::npos && str.find(':') != std::string::npos && str.find('}') != std::string::npos)
 			element.properties[name + "_binding"] = str;
 		else
 		{
@@ -50,7 +58,7 @@ void ThemeData::processElement(const pugi::xml_node& root, ThemeElement& element
 		break;
 
 	case FLOAT:
-		if (str.find("{") != std::string::npos && str.find(":") != std::string::npos && str.find("}") != std::string::npos)
+		if (str.find('{') != std::string::npos && str.find(':') != std::string::npos && str.find('}') != std::string::npos)
 			element.properties[name + "_binding"] = str;
 		else
 		{
@@ -69,7 +77,7 @@ void ThemeData::processElement(const pugi::xml_node& root, ThemeElement& element
 		break;
 
 	case COLOR:
-		if (str.find("{") != std::string::npos && str.find(":") != std::string::npos && str.find("}") != std::string::npos)
+		if (str.find('{') != std::string::npos && str.find(':') != std::string::npos && str.find('}') != std::string::npos)
 			element.properties[name + "_binding"] = str;
 		else
 		{
@@ -80,7 +88,7 @@ void ThemeData::processElement(const pugi::xml_node& root, ThemeElement& element
 		break;
 
 	case BOOLEAN:
-		if (str.find("{") != std::string::npos && str.find(":") != std::string::npos && str.find("}") != std::string::npos)
+		if (str.find('{') != std::string::npos && str.find(':') != std::string::npos && str.find('}') != std::string::npos)
 		{
 			element.properties[name + "_binding"] = str;
 			element.properties[name] = true;
@@ -135,7 +143,7 @@ void ThemeData::processElement(const pugi::xml_node& root, ThemeElement& element
 		else
 		{
 			// Allow variables in the form "{game:image}"
-			if (path.find("{") != std::string::npos && path.find(":") != std::string::npos && path.find("}") != std::string::npos)
+			if (path.find('{') != std::string::npos && path.find(':') != std::string::npos && path.find('}') != std::string::npos)
 			{
 				element.properties[name + "_binding"] = path;
 				element.properties[name] = path;

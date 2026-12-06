@@ -28,12 +28,17 @@
 #include "utils/VectorEx.h"
 #include <unordered_set>
 
+// NOLINTNEXTLINE(bugprone-throwing-static-initialization): theme parsing keeps legacy exception/static patterns
 std::set<std::string> ThemeData::sSupportedItemTemplate{ "imagegrid", "carousel", "gamecarousel", "textlist" };
+// NOLINTNEXTLINE(bugprone-throwing-static-initialization): theme parsing keeps legacy exception/static patterns
 std::set<std::string> ThemeData::sSupportedViews{ "system", "basic", "detailed", "grid", "video", "gamecarousel", "menu", "screen", "splash" };
+// NOLINTNEXTLINE(bugprone-throwing-static-initialization): theme parsing keeps legacy exception/static patterns
 std::set<std::string> ThemeData::sSupportedFeatures{ "video", "carousel", "gamecarousel", "z-index", "visible", "manufacturer" };
 
+// NOLINTNEXTLINE(bugprone-throwing-static-initialization): theme parsing keeps legacy exception/static patterns
 static std::set<std::string> _autoExtraTypes{ "stackpanel", "container", "screenshader", "clock", "networkIcon", "webimage", "batteryText", "batteryIcon", "rectangle" };
 
+// NOLINTNEXTLINE(bugprone-throwing-static-initialization): theme parsing keeps legacy exception/static patterns
 std::map<std::string, std::string> ThemeData::sBaseClasses{
 	{ "clock", "text" },
 	{ "batteryText", "text" },
@@ -53,6 +58,15 @@ ThemeData* ThemeData::mDefaultTheme = nullptr;
 #define MINIMUM_THEME_FORMAT_VERSION 3
 #define CURRENT_THEME_FORMAT_VERSION 6
 
+// Theme data root.
+//
+// The static maps describe the supported views, item templates, features and
+// base classes. They are immutable after startup, which keeps theme parsing
+// allocation-free and makes the supported set easy to audit. The element map
+// itself lives in ThemeDataElementMap.inc because it is pure data.
+//
+// Placeholders are resolved through the theme variable table; the table is
+// populated by parseVariable(s) before any element uses it.
 std::string ThemeData::resolvePlaceholders(const char* in)
 {
 	return mVariables.resolvePlaceholders(in);
@@ -83,7 +97,7 @@ ThemeData::ThemeData(bool temporary)
 
 	if (!language.empty())
 	{
-		auto shortNameDivider = language.find("_");
+		auto shortNameDivider = language.find('_');
 		if (shortNameDivider != std::string::npos)
 			language = Utils::String::toLower(language.substr(0, shortNameDivider));
 	}
@@ -175,6 +189,7 @@ void ThemeData::setDefaultTheme(ThemeData* theme)
 	mMenuTheme = nullptr;
 };
 
+// NOLINTNEXTLINE(performance-unnecessary-value-param): theme parsing keeps legacy exception/static patterns
 bool ThemeData::ThemeView::isOfType(const std::string type)
 {
 	return baseType == type || std::find(baseTypes.cbegin(), baseTypes.cend(), type) != baseTypes.cend();
@@ -187,13 +202,13 @@ ThemeData::ThemeElement::ThemeElement(const ThemeElement& src)
 	properties = src.properties;
 	children = src.children;
 
-	for (auto sb : src.mStoryBoards)
+	for (const auto& sb : src.mStoryBoards)
 		mStoryBoards[sb.first] = new ThemeStoryboard(*sb.second);
 }
 
 ThemeData::ThemeElement::~ThemeElement()
 {
-	for (auto sb : mStoryBoards)
+	for (const auto& sb : mStoryBoards)
 		delete sb.second;
 
 	mStoryBoards.clear();

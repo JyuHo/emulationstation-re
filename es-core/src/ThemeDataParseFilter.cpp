@@ -1,3 +1,8 @@
+// Filter attribute parsing.
+//
+// Parses view/element filters (system, genre, players, language, region,
+// favorites and custom filters) and rejects malformed values instead of
+// silently accepting them.
 #include "ThemeData.h"
 
 #include "components/ImageComponent.h"
@@ -49,7 +54,7 @@ void ThemeData::parseViewElement(const pugi::xml_node& node)
 
 		if (sSupportedViews.find(viewKey) != sSupportedViews.cend())
 		{
-			ThemeView& view = mViews.insert(viewKey, std::move(ThemeView())).first->second;
+			ThemeView& view = mViews.insert(viewKey, ThemeView()).first->second;
 			parseView(node, view);
 
 			for (auto it = mViews.cbegin(); it != mViews.cend(); ++it)
@@ -64,6 +69,11 @@ void ThemeData::parseViewElement(const pugi::xml_node& node)
 	}
 }
 
+// Unknown filter names are ignored for forward compatibility, while invalid
+// values (for example a non-numeric player count) are logged and skipped. The
+// filters are stored as normalized strings so comparisons stay deterministic.
+// Multiple values for the same filter are merged, and the special "all" value
+// clears the filter instead of being stored.
 bool ThemeData::parseFilterAttributes(const pugi::xml_node& node)
 {
 	if (!parseRegion(node))
@@ -146,7 +156,7 @@ bool ThemeData::parseFilterAttributes(const pugi::xml_node& node)
 
 			bool hasValue = false;
 			auto values = Utils::String::splitAny(Utils::String::trim(ifBoard), ",|", true);
-			for (auto value : values)
+			for (const auto& value : values)
 				if (arch == value)
 					hasValue = true;
 
@@ -163,7 +173,7 @@ bool ThemeData::parseFilterAttributes(const pugi::xml_node& node)
 			const std::string ifBoard = Utils::String::toLower(node.attribute("ifNotArch").as_string());
 
 			auto values = Utils::String::splitAny(Utils::String::trim(ifBoard), "|,", true);
-			for (auto value : values)
+			for (const auto& value : values)
 				if (arch == value)
 					return false;
 		}
@@ -172,7 +182,7 @@ bool ThemeData::parseFilterAttributes(const pugi::xml_node& node)
 	if (node.attribute("ifSubset"))
 	{
 		const std::string ifSubset = node.attribute("ifSubset").as_string();
-		for (auto subset : Utils::String::split(ifSubset, ',', true))
+		for (const auto& subset : Utils::String::split(ifSubset, ',', true))
 		{
 			auto splits = Utils::String::split(Utils::String::trim(subset), ':', true);
 			if (splits.size() == 2)
@@ -208,7 +218,7 @@ bool ThemeData::parseFilterAttributes(const pugi::xml_node& node)
 				bool hasValue = false;
 
 				auto values = Utils::String::split(Utils::String::trim(subsetValue), '|', true);
-				for (auto value : values)
+				for (const auto& value : values)
 					if (selectedSubset == value)
 						hasValue = true;
 

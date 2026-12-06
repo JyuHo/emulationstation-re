@@ -1,3 +1,8 @@
+// View and element lookup.
+//
+// Resolves views and elements by name, including custom view base classes and
+// the legacy element aliases, and creates the extra components declared by a
+// theme.
 #include "ThemeData.h"
 
 #include "components/ImageComponent.h"
@@ -28,6 +33,9 @@
 #include "utils/VectorEx.h"
 #include <unordered_set>
 
+// Custom views inherit from a standard view (basic, detailed, grid, video or
+// carousel); the base type controls which components are created. The lookup
+// helpers keep the legacy element names working for older themes.
 std::string ThemeData::getCustomViewBaseType(const std::string& view)
 {
 	auto viewIt = mViews.find(view);
@@ -79,17 +87,17 @@ const ThemeData::ThemeElement* ThemeData::getElement(const std::string& view, co
 {
 	auto viewIt = mViews.find(view);
 	if (viewIt == mViews.cend())
-		return NULL;   // not found
+		return nullptr;   // not found
 
 	auto elemIt = viewIt->second.elements.find(element);
 	if (elemIt == viewIt->second.elements.cend())
-		return NULL;
+		return nullptr;
 
 	if (elemIt->second.type != expectedType && !expectedType.empty())
 	{
 		LOG(LogWarning) << " requested mismatched theme type for [" << view << "." << element << "] - expected \""
 		                << expectedType << "\", got \"" << elemIt->second.type << "\"";
-		return NULL;
+		return nullptr;
 	}
 
 	return &elemIt->second;

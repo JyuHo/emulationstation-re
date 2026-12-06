@@ -194,9 +194,14 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/Splash.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeData.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeDataLoad.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeDataThemeSet.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeDataClone.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeDataMenu.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeDataMenuLoad.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeDataSubset.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeDataParse.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeDataParseSubset.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeDataParseView.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeDataParseFilter.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeDataParseCustom.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeDataElement.cpp

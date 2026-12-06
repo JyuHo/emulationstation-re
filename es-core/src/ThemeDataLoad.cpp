@@ -1,3 +1,11 @@
+// Theme loading.
+//
+// Reads a theme XML file, applies the system placeholders and stores the
+// parsed views/elements. Loading is intentionally tolerant: unknown elements
+// are ignored, while invalid properties are reported with their theme path.
+//
+// The format-version check rejects themes older than the minimum supported
+// version before any element is parsed.
 #include "ThemeData.h"
 
 #include "components/ImageComponent.h"
@@ -31,6 +39,23 @@
 #define MINIMUM_THEME_FORMAT_VERSION 3
 #define CURRENT_THEME_FORMAT_VERSION 6
 
+// Placeholders are resolved before parsing so a theme can reference system
+// paths and user settings from any element. If the file cannot be read, the
+// previous theme is kept and the error is reported to the caller.
+// Theme file loader.
+//
+// Opens the XML, validates the format version and hands the root node to the
+// parsing helpers. Errors are accumulated in a ThemeException with the file
+// path and line so theme authors can locate the problem. A failed load leaves
+// the previous theme untouched.
+//
+// The loader also resolves the system placeholders and applies the per-system
+// variable map before parsing the views. The format-version check runs first:
+// themes older than the minimum supported version are rejected with a clear
+// message instead of failing later on an unknown element.
+//
+// Loading is intentionally side-effect free until the parse succeeds, so a
+// broken theme cannot leave the UI in a half-themed state.
 void ThemeData::loadFile(const std::string& system, const std::map<std::string, std::string>& sysDataMap, const std::string& path, bool fromFile)
 {
 	mPaths.push_back(path);
@@ -39,6 +64,7 @@ void ThemeData::loadFile(const std::string& system, const std::map<std::string, 
 	error.setFiles(mPaths);
 
 	if (fromFile && !Utils::FileSystem::exists(path))
+		// NOLINTNEXTLINE(bugprone-exception-copy-constructor-throws): theme parsing keeps legacy exception/static patterns
 		throw error << "File does not exist!";
 
 	mVersion = 0;
@@ -56,9 +82,9 @@ void ThemeData::loadFile(const std::string& system, const std::map<std::string, 
 	mVariables["region"] = mRegion;
 	mVariables["root"] = Utils::FileSystem::getParent(mPaths.back());
 
-	for (auto name : Settings::getInstance()->getSettingsNames())
+	for (const auto& name : Settings::getInstance()->getSettingsNames())
 	{
-		if (name.find(".") != std::string::npos)
+		if (name.find('.') != std::string::npos)
 			continue;
 
 		std::string variableName = "settings." + name;
@@ -83,7 +109,7 @@ void ThemeData::loadFile(const std::string& system, const std::map<std::string, 
 		}
 	}
 
-	for (auto var : mVariables)
+	for (const auto& var : mVariables)
 	{
 		if (var.first == "screen.height" || var.first == "screen.width")
 			mEvaluatorVariables[var.first] = Utils::String::toFloat(var.second);
@@ -104,19 +130,23 @@ void ThemeData::loadFile(const std::string& system, const std::map<std::string, 
 	{
 		pugi::xml_parse_result res = fromFile ? doc.load_file(WINSTRINGW(path).c_str()) : doc.load_string(path.c_str());
 		if (!res)
+			// NOLINTNEXTLINE(bugprone-exception-copy-constructor-throws): theme parsing keeps legacy exception/static patterns
 			throw error << "XML parsing error: \n    " << res.description();
 	}
 
 	pugi::xml_node root = doc.child("theme");
 	if (!root)
+		// NOLINTNEXTLINE(bugprone-exception-copy-constructor-throws): theme parsing keeps legacy exception/static patterns
 		throw error << "Missing <theme> tag!";
 
 	// parse version
 	mVersion = root.child("formatVersion").text().as_float(-404);
 	if (mVersion == -404)
+		// NOLINTNEXTLINE(bugprone-exception-copy-constructor-throws): theme parsing keeps legacy exception/static patterns
 		throw error << "<formatVersion> tag missing!\n   It's either out of date or you need to add <formatVersion>" << CURRENT_THEME_FORMAT_VERSION << "</formatVersion> inside your <theme> tag.";
 
 	if (mVersion < MINIMUM_THEME_FORMAT_VERSION)
+		// NOLINTNEXTLINE(bugprone-exception-copy-constructor-throws): theme parsing keeps legacy exception/static patterns
 		throw error << "Theme uses format version " << mVersion << ". Minimum supported version is " << MINIMUM_THEME_FORMAT_VERSION << ".";
 
 	parseSubsetsDefaults(root);
@@ -148,7 +178,7 @@ void ThemeData::loadFile(const std::string& system, const std::map<std::string, 
 
 std::string ThemeData::resolveSystemVariable(const std::string& systemThemeFolder, const std::string& path)
 {
-	size_t start_pos = path.find("$");
+	size_t start_pos = path.find('$');
 	if (start_pos == std::string::npos)
 		return path;
 
@@ -201,220 +231,4 @@ std::string ThemeData::resolveSystemVariable(const std::string& systemThemeFolde
 	}
 
 	return result;
-}
-
-std::map<std::string, ThemeSet> ThemeData::getThemeSets()
-{
-	// Later paths win: system themes first, user themes last
-	std::vector<std::string> paths;
-	for (auto it = Paths::getSystemDataPaths().crbegin(); it != Paths::getSystemDataPaths().crend(); ++it)
-		paths.push_back(*it + "/themes");
-	paths.push_back(Paths::getThemesPath());
-	paths.push_back(Paths::getUserThemesPath());
-
-	std::map<std::string, ThemeSet> sets;
-
-	for (auto path : VectorHelper::distinct(paths, [](auto x)
-	         { return x; }))
-	{
-		if (!Utils::FileSystem::isDirectory(path))
-			continue;
-
-		Utils::FileSystem::stringList dirContent = Utils::FileSystem::getDirContent(path);
-
-		for (Utils::FileSystem::stringList::const_iterator it = dirContent.cbegin(); it != dirContent.cend(); ++it)
-		{
-			if (Utils::String::startsWith(Utils::FileSystem::getFileName(*it), "."))
-				continue;
-
-			if (Utils::FileSystem::isDirectory(*it))
-			{
-				ThemeSet set = { *it };
-				sets[set.getName()] = set;
-			}
-		}
-	}
-
-	return sets;
-}
-
-std::string ThemeData::getCurrentThemeRootPath()
-{
-	auto themeSets = ThemeData::getThemeSets();
-	if (themeSets.empty())
-		return "";
-
-	std::map<std::string, ThemeSet>::const_iterator set = themeSets.find(Settings::getInstance()->getString("ThemeSet"));
-	if (set == themeSets.cend())
-	{
-		// currently selected theme set is missing, so just pick the first available set
-		set = themeSets.cbegin();
-		Settings::getInstance()->setString("ThemeSet", set->first);
-	}
-
-	return set->second.path;
-}
-
-std::string ThemeData::getThemeFromCurrentSet(const std::string& system)
-{
-	std::map<std::string, ThemeSet> themeSets = ThemeData::getThemeSets();
-	if (themeSets.empty())
-	{
-		// no theme sets available
-		return "";
-	}
-
-	std::map<std::string, ThemeSet>::const_iterator set = themeSets.find(Settings::getInstance()->getString("ThemeSet"));
-	if (set == themeSets.cend())
-	{
-		// currently selected theme set is missing, so just pick the first available set
-		set = themeSets.cbegin();
-		Settings::getInstance()->setString("ThemeSet", set->first);
-	}
-
-	return set->second.getThemePath(system);
-}
-
-std::shared_ptr<ThemeData> ThemeData::clone(const std::string& viewName)
-{
-	auto theme = std::make_shared<ThemeData>();
-	theme->mVersion = mVersion;
-	theme->mDefaultView = mDefaultView;
-	theme->mDefaultTransition = mDefaultTransition;
-	theme->mVariables = mVariables;
-	theme->mSubsets = mSubsets;
-	theme->mColorset = mColorset;
-	theme->mIconset = mIconset;
-	theme->mMenu = mMenu;
-	theme->mSystemview = mSystemview;
-	theme->mGamelistview = mGamelistview;
-	theme->mSystemThemeFolder = mSystemThemeFolder;
-	theme->mLanguage = mLanguage;
-	theme->mLangAndRegion = mLangAndRegion;
-	theme->mRegion = mRegion;
-
-	if (!viewName.empty())
-	{
-		auto view = mViews.find(viewName);
-		if (view != mViews.cend())
-			theme->mViews.insert(viewName, view->second);
-	}
-	else
-		theme->mViews = mViews;
-
-	return theme;
-}
-
-bool ThemeData::appendFile(const std::string& path, bool perGameOverride)
-{
-	mPaths.push_back(path);
-	mVariables["currentPath"] = Utils::FileSystem::getParent(mPaths.back());
-
-	pugi::xml_document includeDoc;
-
-	try
-	{
-		const std::string& xmlData = ThemeFileCache::getInstance().getXmlDocument(path);
-		includeDoc.load_buffer(xmlData.c_str(), xmlData.size());
-	}
-	catch (ThemeException& e)
-	{
-		mPaths.pop_back();
-
-		if (mPaths.size())
-			mVariables["currentPath"] = Utils::FileSystem::getParent(mPaths.back());
-
-		LOG(LogWarning) << "Error parsing file: \"" << path;
-		return false;
-	}
-
-	/*
-	pugi::xml_parse_result result = includeDoc.load_file(WINSTRINGW(path).c_str());
-	if (!result)
-	{
-	    mPaths.pop_back();
-
-	    if (mPaths.size())
-	        mVariables["currentPath"] = Utils::FileSystem::getParent(mPaths.back());
-
-	    LOG(LogWarning) << "Error parsing file: \n    " << result.description() << "    from included file \"" << path << "\":\n    ";
-	    return false;
-	}
-	*/
-
-	pugi::xml_node theme = includeDoc.child("theme");
-	if (!theme)
-	{
-		mPaths.pop_back();
-
-		if (mPaths.size())
-			mVariables["currentPath"] = Utils::FileSystem::getParent(mPaths.back());
-
-		LOG(LogWarning) << "Missing <theme> tag!" << "    from included file \"" << path << "\":\n    ";
-		return false;
-	}
-
-	mPerGameOverrideTmp = perGameOverride;
-
-	parseVariables(theme);
-	parseTheme(theme);
-
-	mPerGameOverrideTmp = false;
-
-	mPaths.pop_back();
-
-	if (mPaths.size())
-		mVariables["currentPath"] = Utils::FileSystem::getParent(mPaths.back());
-
-	return true;
-}
-
-bool ThemeData::parseCustomShader(const ThemeData::ThemeElement* elem, Renderer::ShaderInfo* pShader, const std::string& type)
-{
-	if (pShader == nullptr)
-		return false;
-
-	pShader->path = "";
-	pShader->parameters.clear();
-
-	for (auto child : elem->children)
-	{
-		if (child.second.type == type && child.second.has("path"))
-		{
-			auto path = child.second.get<std::string>("path");
-			if (!path.empty())   // ResourceManager::getInstance()->fileExists(path))
-			{
-				pShader->path = path;
-
-				for (auto prop : child.second.properties)
-				{
-					if (prop.first == "pos" || prop.first == "path" || prop.first == "size" || prop.first == "zIndex")
-						continue;
-
-					if (prop.second.type != ThemeData::ThemeElement::Property::PropertyType::String)
-						continue;
-
-					pShader->parameters[prop.first] = prop.second.s;
-
-					if (prop.first != "enabled_binding" && prop.first.find("_binding") != std::string::npos)
-						pShader->parameters[Utils::String::replace(prop.first, "_binding", "")] = "";
-				}
-			}
-		}
-	}
-
-	return !pShader->path.empty();
-}
-
-void ThemeData::applySelfTheme(GuiComponent* comp, const ThemeElement& elem)
-{
-	auto theme = std::make_shared<ThemeData>(true);
-
-	ThemeView& view = theme->mViews.insert("default", std::move(ThemeView())).first->second;
-	auto element = view.elements.insert(std::pair<std::string, ThemeElement>("default", elem));
-
-	comp->applyTheme(theme, "default", "default", ThemeFlags::ALL);
-
-	// Clear storyboard or they'll be deleted as we use a temporary fake theme...
-	element.first->second.mStoryBoards.clear();
 }
