@@ -368,6 +368,9 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMediaCache.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSync.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommDownloader.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommDownloaderState.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommDownloaderBatocera.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommDownloaderGame.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCollections.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommPlaySessions.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSaveLayout.cpp
