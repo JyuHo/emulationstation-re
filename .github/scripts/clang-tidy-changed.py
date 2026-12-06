@@ -36,6 +36,7 @@ def changed_lines(base):
         check=True,
         capture_output=True,
         text=True,
+        errors="replace",
     ).stdout
     lines, current = {}, None
     for row in diff.splitlines():
@@ -101,6 +102,7 @@ def main():
             ],
             capture_output=True,
             text=True,
+            errors="replace",
         )
         return f, r.stdout
 

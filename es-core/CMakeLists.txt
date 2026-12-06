@@ -248,6 +248,18 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextEditComponent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/VideoComponent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/VideoVlcComponent.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/components/VideoVlcSizing.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/components/VideoVlcVertex.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/components/VideoVlcRender.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/components/VideoVlcInit.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/components/VideoVlcLoop.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/components/VideoVlcPlayback.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/components/VideoVlcStop.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/components/VideoVlcTheme.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/components/VideoVlcState.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/components/VideoVlcProperties.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/components/VideoVlcPropertySet.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/components/VideoVlcControls.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/VolumeInfoComponent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ScrollbarComponent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/MultiLineMenuEntry.cpp
