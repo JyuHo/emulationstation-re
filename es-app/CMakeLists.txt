@@ -396,6 +396,15 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameAchievements.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSaveState.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControlCenter.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControlCenterActions.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControlCenterSaveActions.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControlCenterInput.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControlCenterLayout.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControlCenterRefresh.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControlCenterRefreshStats.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControlCenterRender.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControlCenterSystemInfo.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControlCenterSystemInfo.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRenderDemo.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiFileBrowser.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiFavoriteMusicSelector.cpp
