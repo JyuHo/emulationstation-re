@@ -260,6 +260,20 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMetaDataEdValueRows.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameScraper.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptions.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsCollections.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsCollectionDialog.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsDelete.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsGame.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsGameActions.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsHeader.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsInput.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsMedia.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsAchievements.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsMetaData.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsOptions.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsOptionsAdvanced.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsSize.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsZaparoo.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGamelistOptions.cpp    
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGamelistOptionsCollectionActions.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGamelistOptionsCollectionDelete.cpp
