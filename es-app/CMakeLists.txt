@@ -383,6 +383,17 @@ set(ES_SOURCES
 
     # Scrapers
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/Scraper.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperRegistry.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperHasMedia.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperMissingMedia.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperMediaSupported.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperSearchHandle.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperHttpRequest.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperResolveHandle.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperImageDownload.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperImageDownloadUpdate.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperResizeImage.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperSaveAsPath.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperKeyFormat.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperKeys.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBJSONScraper.cpp
