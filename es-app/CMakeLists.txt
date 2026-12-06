@@ -183,6 +183,23 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndex.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemScreenSaver.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemManager.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemAuto.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemConfig.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemCore.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemLifecycle.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemSort.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemCustom.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemDecls.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemDecls.inc
+	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemDisplay.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemInternal.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemMetadata.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemNames.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemPaths.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemRefresh.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemReload.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemToggle.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemView.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/NetworkThread.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ContentInstaller.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstaller.cpp
