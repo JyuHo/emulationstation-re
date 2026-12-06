@@ -232,6 +232,20 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/HelpComponent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/GridTileComponent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageComponent.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageComponentLayout.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageComponentLoad.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageComponentLoadImage.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageComponentPlaylist.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageComponentProperties.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageComponentRender.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageComponentResize.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageComponentVertices.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageComponentTheme.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageComponentLayout.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageComponentLoad.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageComponentLoadImage.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageComponentRender.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageComponentTheme.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/MenuComponent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/MenuComponentRows.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/MenuComponentTitle.cpp
