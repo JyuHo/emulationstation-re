@@ -1,3 +1,9 @@
+// File metadata and identity.
+//
+// FileData is the common base for games, folders and collection proxies. This
+// file keeps the constructors and the small identity/path accessors; media
+// resolution, launch, flags, hashing and folder traversal are split into the
+// companion FileData*.cpp files.
 #include "FileData.h"
 #include "ControlCenter.h"
 #include "GameLauncher.h"
@@ -53,7 +59,8 @@
 
 using namespace Utils::Platform;
 
-std::map<std::string, std::function<BindableProperty(FileData*)>> properties = {
+// NOLINTNEXTLINE(bugprone-throwing-static-initialization): fixed property table
+std::map<std::string, std::function<BindableProperty(FileData*)>> sFileProperties = {
 	{ "name", [](FileData* file)
 	    { return file->getName(); } },
 	{ "rom", [](FileData* file)
@@ -142,6 +149,7 @@ bool FileData::isRemote()
 	return mRemote;
 }
 
+// Absolute path of the file on disk (or of the virtual collection entry).
 const std::string FileData::getPath() const
 {
 	if (mPath.empty())
@@ -150,6 +158,7 @@ const std::string FileData::getPath() const
 	return mPath;
 }
 
+// Path relative to the system root, used by the breadcrumb and search views.
 const std::string FileData::getBreadCrumbPath()
 {
 	std::vector<std::string> paths;
@@ -211,6 +220,7 @@ FileData::~FileData()
 		mSystem->removeFromIndex(this);
 }
 
+// User-visible name: metadata name, then the file name as a fallback.
 std::string& FileData::getDisplayName()
 {
 	if (mDisplayName == nullptr)

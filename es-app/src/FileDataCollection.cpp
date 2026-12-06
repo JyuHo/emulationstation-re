@@ -57,7 +57,7 @@ CollectionFileData::CollectionFileData(FileData* file, SystemData* system)
     : FileData(file->getSourceFileData()->getType(), "", system)
 {
 	mSourceFileData = file->getSourceFileData();
-	mParent = NULL;
+	mParent = nullptr;
 }
 
 SystemEnvironmentData* CollectionFileData::getSystemEnvData() const
@@ -81,7 +81,7 @@ CollectionFileData::~CollectionFileData()
 	if (mParent)
 		mParent->removeChild(this);
 
-	mParent = NULL;
+	mParent = nullptr;
 }
 
 std::string CollectionFileData::getKey()

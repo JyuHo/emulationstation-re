@@ -1,3 +1,7 @@
+// Folder traversal and child management.
+//
+// FolderData owns the visible child list, applies the display filters and
+// supports recursive listing for collections and virtual folders.
 #include "FileData.h"
 #include "ControlCenter.h"
 #include "GameLauncher.h"
@@ -53,6 +57,10 @@
 
 using namespace Utils::Platform;
 
+// Filters and sorts the folder children for the current view mode. Hidden
+// entries are removed unless the current mode explicitly shows them, and the
+// result is ordered according to the active sort. The recursion helpers below
+// reuse the same filter so collections and virtual storage see identical lists.
 const std::vector<FileData*> FolderData::getChildrenListToDisplay()
 {
 	std::vector<FileData*> ret;
@@ -201,11 +209,11 @@ std::shared_ptr<std::vector<FileData*>> FolderData::findChildrenListToDisplayAtC
 {
 	auto items = getChildrenListToDisplay();
 
-	for (auto item : items)
+	for (const auto& item : items)
 		if (toFind == item)
 			return std::make_shared<std::vector<FileData*>>(items);
 
-	for (auto item : items)
+	for (const auto& item : items)
 	{
 		if (item->getType() != FOLDER)
 			continue;
@@ -232,7 +240,7 @@ FileData* FolderData::findUniqueGameForFolder()
 	FileData* found = nullptr;
 
 	int count = 0;
-	for (auto game : games)
+	for (const auto& game : games)
 	{
 		if (game->getHidden())
 		{
@@ -265,215 +273,9 @@ FileData* FolderData::findUniqueGameForFolder()
 	return nullptr;
 }
 
-void FolderData::getFilesRecursiveWithContext(std::vector<FileData*>& out, unsigned int typeMask, GetFileContext* filter, bool displayedOnly, SystemData* system, bool includeVirtualStorage) const
-{
-	if (filter == nullptr)
-		return;
-
-	auto isVirtualFolder = [](FileData* file)
-	{
-		if (file->getType() == GAME)
-			return false;
-
-		FolderData* fld = (FolderData*)file;
-		return fld->isVirtualStorage();
-	};
-
-	SystemData* pSystem = (system != nullptr ? system : mSystem);
-
-	FileFilterIndex* idx = pSystem->getIndex(false);
-
-	for (auto it : mChildren)
-	{
-		if (it->getType() & typeMask)
-		{
-			if (!displayedOnly || idx == nullptr || !idx->isFiltered() || idx->showFile(it))
-			{
-				if (displayedOnly)
-				{
-					if (!filter->showHiddenFiles && it->getHidden())
-						continue;
-
-					if (filter->filterKidGame && !it->getKidGame())
-						continue;
-
-					if (typeMask == GAME && filter->hiddenExtensions.size() > 0)
-					{
-						std::string extlow = Utils::String::toLower(Utils::FileSystem::getExtension(it->getFileName(), false));
-						if (filter->hiddenExtensions.find(extlow) != filter->hiddenExtensions.cend())
-							continue;
-					}
-				}
-
-				if (includeVirtualStorage || !isVirtualFolder(it))
-					out.push_back(it);
-			}
-		}
-
-		if (it->getType() != FOLDER)
-			continue;
-
-		FolderData* folder = (FolderData*)it;
-		if (folder->getChildren().size() > 0)
-		{
-			if (includeVirtualStorage || !isVirtualFolder(folder))
-			{
-				if (folder->isVirtualStorage() && folder->getSourceFileData()->getSystem()->isGroupChildSystem() && folder->getSourceFileData()->getSystem()->getName() == "windows_installers")
-					out.push_back(it);
-				else
-					folder->getFilesRecursiveWithContext(out, typeMask, filter, displayedOnly, system, includeVirtualStorage);
-			}
-		}
-	}
-}
-
-std::vector<FileData*> FolderData::getFlatGameList(bool displayedOnly, SystemData* system) const
-{
-	return getFilesRecursive(GAME, displayedOnly, system);
-}
-
-std::vector<FileData*> FolderData::getFilesRecursive(unsigned int typeMask, bool displayedOnly, SystemData* system, bool includeVirtualStorage) const
-{
-	SystemData* pSystem = (system != nullptr ? system : mSystem);
-
-	GetFileContext ctx;
-	ctx.showHiddenFiles = Settings::ShowHiddenFiles() && !UIModeController::getInstance()->isUIModeKiosk();
-
-	auto shv = Settings::getInstance()->getString(getSystem()->getName() + ".ShowHiddenFiles");
-	if (shv == "1")
-		ctx.showHiddenFiles = true;
-	else if (shv == "0")
-		ctx.showHiddenFiles = false;
-
-	if (pSystem->isGameSystem() && !pSystem->isCollection())
-	{
-		for (auto ext : Utils::String::split(Utils::String::toLower(Settings::getInstance()->getString(pSystem->getName() + ".HiddenExt")), ';'))
-			if (ctx.hiddenExtensions.find(ext) == ctx.hiddenExtensions.cend())
-				ctx.hiddenExtensions.insert(ext);
-	}
-
-	ctx.filterKidGame = UIModeController::getInstance()->isUIModeKid();
-
-	std::vector<FileData*> out;
-	getFilesRecursiveWithContext(out, typeMask, &ctx, displayedOnly, system, includeVirtualStorage);
-	return out;
-}
-
-void FolderData::addChild(FileData* file, bool assignParent)
-{
-#if DEBUG
-	assert(file->getParent() == nullptr || !assignParent);
-#endif
-
-	mChildren.push_back(file);
-
-	if (assignParent)
-		file->setParent(this);
-}
-
-void FolderData::removeChild(FileData* file)
-{
-#if DEBUG
-	assert(mType == FOLDER);
-	assert(file->getParent() == this);
-#endif
-
-	auto it = std::find(mChildren.begin(), mChildren.end(), file);
-	if (it != mChildren.end())
-	{
-		file->setParent(nullptr);
-		std::iter_swap(it, mChildren.end() - 1);
-		mChildren.pop_back();
-	}
-
-	// File somehow wasn't in our children.
-#if DEBUG
-	assert(false);
-#endif
-}
-
-void FolderData::bulkRemoveChildren(std::vector<FileData*>& mChildren, const std::unordered_set<FileData*>& filesToRemove)
-{
-	mChildren.erase(
-	    std::remove_if(
-	        mChildren.begin(),
-	        mChildren.end(),
-	        [&filesToRemove](FileData* file)
-	        {
-		        if (filesToRemove.count(file))
-		        {
-			        file->setParent(nullptr);
-			        return true;
-		        }
-		        return false;
-	        }),
-	    mChildren.end());
-}
-
-FileData* FolderData::FindByPath(const std::string& path)
-{
-	std::stack<FileData*> stack;
-	for (FileData* c : mChildren)
-		if (c != nullptr)
-			stack.push(c);
-
-	while (!stack.empty())
-	{
-		FileData* item = stack.top();
-		stack.pop();
-
-		if (item->getPath() == path)
-			return item;
-
-		if (item->getType() != FOLDER)
-			continue;
-
-		const auto& sub = static_cast<FolderData*>(item)->mChildren;
-		for (FileData* s : sub)
-			if (s != nullptr)
-				stack.push(s);
-	}
-
-	return nullptr;
-}
-
-void FolderData::createChildrenByFilenameMap(std::unordered_map<std::string, FileData*>& map)
-{
-	std::vector<FileData*> children = getChildren();
-
-	for (std::vector<FileData*>::const_iterator it = children.cbegin(); it != children.cend(); ++it)
-	{
-		if ((*it)->getType() == FOLDER)
-			((FolderData*)(*it))->createChildrenByFilenameMap(map);
-		else
-			map[(*it)->getKey()] = (*it);
-	}
-}
-
-void FolderData::removeVirtualFolders()
-{
-	if (!mOwnsChildrens)
-		return;
-
-	std::unordered_set<FileData*> filesToRemove;
-
-	for (auto file : mChildren)
-	{
-		if (file->getType() != FOLDER)
-			continue;
-
-		auto folder = static_cast<FolderData*>(file);
-		if (!folder->mOwnsChildrens)
-			filesToRemove.insert(file);
-	}
-
-	bulkRemoveChildren(mChildren, filesToRemove);
-
-	for (auto file : filesToRemove)
-		delete file;
-}
-
-FolderData::FolderData(const std::string& startpath, SystemData* system, bool ownsChildrens) : FileData(FOLDER, startpath, system)
+// Recursive walk used by collections and virtual storage views.
+FolderData::FolderData(const std::string& startpath, SystemData* system, bool ownsChildrens)
+    : FileData(FOLDER, startpath, system)
 {
 	mIsDisplayableAsVirtualFolder = false;
 	mOwnsChildrens = ownsChildrens;

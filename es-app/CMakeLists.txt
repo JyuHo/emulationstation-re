@@ -162,10 +162,16 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataMedia.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataFlags.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataLaunch.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataLaunchCodes.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataLaunchGame.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataLaunchPrepare.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataContent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataEmulator.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataHash.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataMisc.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataFolder.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataFolderWalk.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataFolderChildren.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataCollection.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GameLauncher.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/HotkeyExitWatcher.cpp

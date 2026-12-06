@@ -8,7 +8,7 @@
 #include <string>
 #include <ctime>
 
-extern std::map<std::string, std::function<BindableProperty(FileData*)>> properties;
+extern std::map<std::string, std::function<BindableProperty(FileData*)>> sFileProperties;
 extern std::mutex sRestartLock;
 extern FileData* sRestartGame;
 extern std::string sRestartFile;

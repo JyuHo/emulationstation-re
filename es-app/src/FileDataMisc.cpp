@@ -1,3 +1,7 @@
+// Misc game properties.
+//
+// Genre, sort name, players range and the bindable property map used by
+// themes and storyboards.
 #include "FileData.h"
 #include "FileDataInternal.h"
 #include "ControlCenter.h"
@@ -68,6 +72,12 @@ void FileData::setSelectedGame()
 	Romm::onGameShown(this);
 }
 
+// Returns the metadata genre, or the first genre of the gamelist entry. The
+// sort name is normalized for locale-aware comparison, and the bindable
+// property map exposes these values to themes and storyboards. Player ranges
+// accept the legacy "1-2" form as well as a single maximum value, which keeps
+// old gamelists compatible. The property map is built once and shared by all
+// files, so lookups stay cheap during theme binding.
 std::string FileData::getGenre()
 {
 	std::string genre = Genres::genreStringFromIds(Utils::String::split(getMetadata(MetaDataId::GenreIds), ',', true));
@@ -91,8 +101,8 @@ std::string FileData::getSortName() const
 
 BindableProperty FileData::getProperty(const std::string& name)
 {
-	auto it = properties.find(name);
-	if (it != properties.cend())
+	auto it = sFileProperties.find(name);
+	if (it != sFileProperties.cend())
 		return it->second(this);
 
 	if (name == "nameShort")
@@ -233,11 +243,11 @@ BindableProperty FileData::getProperty(const std::string& name)
 	if (name == "playerCount" || name == "playercount")
 	{
 		std::string value = getMetadata().get("players");
-		auto split = value.rfind("+");
+		auto split = value.rfind('+');
 		if (split != std::string::npos)
 			return value.substr(0, split);
 
-		split = value.rfind("-");
+		split = value.rfind('-');
 		if (split != std::string::npos)
 			return value.substr(split + 1);
 
@@ -300,6 +310,7 @@ BindableProperty FileData::getProperty(const std::string& name)
 	return finalValue;
 }
 
+// Parses the players metadata into a [min, max] range.
 std::pair<int, int> FileData::parsePlayersRange()
 {
 	std::string players = getMetadata(MetaDataId::Players);
@@ -310,11 +321,11 @@ std::pair<int, int> FileData::parsePlayersRange()
 
 	int min = 1;
 
-	auto split = key.rfind("+");
+	auto split = key.rfind('+');
 	if (split != std::string::npos)
 		key = Utils::String::replace(key, "+", "-99999");
 
-	split = key.rfind("-");
+	split = key.rfind('-');
 	if (split != std::string::npos)
 	{
 		min = Utils::String::toInteger(key.substr(0, split));
@@ -343,7 +354,7 @@ IBindable* FileData::getBindableParent()
 
 		if (showFoldersMode == "having multiple games")
 		{
-			for (auto child : group->getRootFolder()->getChildren())
+			for (const auto& child : group->getRootFolder()->getChildren())
 			{
 				if (child->getType() == FOLDER && ((FolderData*)child)->getChildren().size() == 1)
 					if (((FolderData*)child)->getChildren()[0] == this)

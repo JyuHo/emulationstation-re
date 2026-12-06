@@ -1,3 +1,7 @@
+// Emulator/core resolution and per-game settings.
+//
+// Resolves the emulator and core for a game, including per-game overrides
+// stored in the gamelist, and exposes the keyboard mapping and P2K helpers.
 #include "FileData.h"
 #include "ControlCenter.h"
 #include "GameLauncher.h"
@@ -53,6 +57,7 @@
 
 using namespace Utils::Platform;
 
+// Resolves the core for this game, honoring the per-game override first.
 const std::string FileData::getCore(bool resolveDefault)
 {
 	std::string core = SystemConf::getInstance()->get(getConfigurationName() + ".core");
@@ -70,11 +75,11 @@ const std::string FileData::getCore(bool resolveDefault)
 		{
 			bool exists = false;
 
-			for (auto emul : getSourceFileData()->getSystem()->getEmulators())
+			for (const auto& emul : getSourceFileData()->getSystem()->getEmulators())
 			{
 				if (emul.name == emulator)
 				{
-					for (auto cr : emul.cores)
+					for (const auto& cr : emul.cores)
 					{
 						if (cr.name == core)
 						{
@@ -99,6 +104,7 @@ const std::string FileData::getCore(bool resolveDefault)
 	return core;
 }
 
+// Resolves the emulator for this game, then the system default.
 const std::string FileData::getEmulator(bool resolveDefault)
 {
 	std::string emulator = SystemConf::getInstance()->get(getConfigurationName() + ".emulator");
@@ -111,7 +117,7 @@ const std::string FileData::getEmulator(bool resolveDefault)
 		// Check emulator exists
 		bool exists = false;
 
-		for (auto emul : getSourceFileData()->getSystem()->getEmulators())
+		for (const auto& emul : getSourceFileData()->getSystem()->getEmulators())
 			if (emul.name == emulator)
 			{
 				exists = true;
@@ -128,12 +134,13 @@ const std::string FileData::getEmulator(bool resolveDefault)
 	return emulator;
 }
 
-void FileData::setCore(const std::string value)
+// Stores a per-game core override in the gamelist metadata.
+void FileData::setCore(const std::string value)   // NOLINT(performance-unnecessary-value-param)
 {
 	SystemConf::getInstance()->set(getConfigurationName() + ".core", value);
 }
 
-void FileData::setEmulator(const std::string value)
+void FileData::setEmulator(const std::string value)   // NOLINT(performance-unnecessary-value-param)
 {
 	SystemConf::getInstance()->set(getConfigurationName() + ".emulator", value);
 }
@@ -161,9 +168,9 @@ bool FileData::isNetplaySupported()
 			return true;
 	}
 
-	for (auto emul : system->getEmulators())
+	for (const auto& emul : system->getEmulators())
 		if (emulName == emul.name)
-			for (auto core : emul.cores)
+			for (const auto& core : emul.cores)
 				if (coreName == core.name)
 					return core.netplay;
 
@@ -273,14 +280,14 @@ bool FileData::isExtensionCompatible()
 	auto emulName = game->getEmulator();
 	auto coreName = game->getCore();
 
-	for (auto emul : system->getEmulators())
+	for (const auto& emul : system->getEmulators())
 	{
 		if (emulName == emul.name)
 		{
 			if (std::find(emul.incompatibleExtensions.cbegin(), emul.incompatibleExtensions.cend(), extension) != emul.incompatibleExtensions.cend())
 				return false;
 
-			for (auto core : emul.cores)
+			for (const auto& core : emul.cores)
 			{
 				if (coreName == core.name)
 					return std::find(core.incompatibleExtensions.cbegin(), core.incompatibleExtensions.cend(), extension) == core.incompatibleExtensions.cend();

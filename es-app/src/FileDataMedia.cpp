@@ -1,3 +1,7 @@
+// Media paths for a game.
+//
+// Resolves images, thumbnails, marquees and videos from the metadata and the
+// local media folders, with the legacy naming conventions kept as fallbacks.
 #include "FileData.h"
 #include "ControlCenter.h"
 #include "GameLauncher.h"
@@ -53,19 +57,32 @@
 
 using namespace Utils::Platform;
 
-std::string FileData::findLocalArt(const std::string& type, std::vector<std::string> exts)
+std::string FileData::findLocalArt(const std::string& type, std::vector<std::string> exts)   // NOLINT(performance-unnecessary-value-param)
 {
 	if (Settings::getInstance()->getBool("LocalArt"))
 	{
-		for (auto ext : exts)
+		for (const auto& ext : exts)
 		{
-			std::string path = getSystemEnvData()->mStartPath + "/images/" + getDisplayName() + (type.empty() ? "" : "-" + type) + ext;
+			std::string path = getSystemEnvData()->mStartPath;
+			path += "/images/";
+			path += getDisplayName();
+			if (!type.empty())
+			{
+				path += '-';
+				path += type;
+			}
+			path += ext;
 			if (Utils::FileSystem::exists(path))
 				return path;
 
 			if (type == "video")
 			{
-				path = getSystemEnvData()->mStartPath + "/videos/" + getDisplayName() + "-" + type + ext;
+				path = getSystemEnvData()->mStartPath;
+				path += "/videos/";
+				path += getDisplayName();
+				path += '-';
+				path += type;
+				path += ext;
 				if (Utils::FileSystem::exists(path))
 					return path;
 
@@ -79,6 +96,7 @@ std::string FileData::findLocalArt(const std::string& type, std::vector<std::str
 	return "";
 }
 
+// Thumbnail path, falling back to the main image when requested.
 const std::string FileData::getThumbnailPath(bool fallbackWithImage)
 {
 	std::string thumbnail = getMetadata(MetaDataId::Thumbnail);
@@ -126,7 +144,7 @@ bool FileData::hasAnyMedia()
 	if (Utils::FileSystem::exists(getImagePath()) || Utils::FileSystem::exists(getThumbnailPath(false)) || Utils::FileSystem::exists(getVideoPath()))
 		return true;
 
-	for (auto mdd : mMetadata.getMDD())
+	for (const auto& mdd : mMetadata.getMDD())
 	{
 		if (mdd.type != MetaDataType::MD_PATH)
 			continue;
@@ -157,7 +175,7 @@ std::vector<std::string> FileData::getFileMedias()
 {
 	std::vector<std::string> ret;
 
-	for (auto mdd : mMetadata.getMDD())
+	for (const auto& mdd : mMetadata.getMDD())
 	{
 		if (mdd.type != MetaDataType::MD_PATH)
 			continue;
@@ -179,6 +197,7 @@ std::vector<std::string> FileData::getFileMedias()
 	return ret;
 }
 
+// Preview video path from the metadata or the local media folders.
 const std::string FileData::getVideoPath()
 {
 	std::string video = getMetadata(MetaDataId::Video);
@@ -208,6 +227,7 @@ const std::string FileData::getVideoPath()
 	return video;
 }
 
+// Marquee/wheel image path.
 const std::string FileData::getMarqueePath()
 {
 	std::string marquee = getMetadata(MetaDataId::Marquee);
