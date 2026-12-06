@@ -245,6 +245,13 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/RectangleComponent.cpp		
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/SwitchComponent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextComponent.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextComponentCache.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextComponentProperties.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextComponentRender.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextComponentScroll.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextComponentSetters.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextComponentTheme.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextComponentUpdate.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextEditComponent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/VideoComponent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/VideoVlcComponent.cpp
