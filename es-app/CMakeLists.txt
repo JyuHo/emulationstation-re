@@ -500,6 +500,13 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemViewExtras.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemViewHelp.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/ViewController.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/ViewControllerNavigate.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/ViewControllerLaunch.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/ViewControllerLaunchRun.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/ViewControllerLists.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/ViewControllerListsCreate.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/ViewControllerInput.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/ViewControllerReload.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/UIModeController.cpp
 
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystem.cpp # batocera
