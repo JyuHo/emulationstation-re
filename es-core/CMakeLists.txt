@@ -193,6 +193,16 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/Sound.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/Splash.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeData.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeDataLoad.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeDataMenu.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeDataSubset.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeDataParse.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeDataParseFilter.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeDataParseCustom.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeDataElement.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeDataParseElement.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeDataView.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeDataElementMap.inc
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeVariables.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/VolumeControl.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/Window.cpp
