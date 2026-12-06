@@ -315,6 +315,22 @@ set(CORE_SOURCES
 	# Utils
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/FileSystemUtil.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringUtil.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringUtilBasics.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringUtilCompare.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringUtilExtract.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringUtilFormat.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringUtilHtml.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringUtilKorean.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringUtilKoreanData.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringUtilKoreanData.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringUtilKoreanInput.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringUtilMisc.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringUtilNumbers.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringUtilFloats.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringUtilUnicode.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringUtilCursor.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringUtilUnicodeTables.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringUtilInternal.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringListLock.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/TimeUtil.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/ThreadPool.cpp	

@@ -503,12 +503,30 @@ add_custom_command(TARGET emulationstation POST_BUILD
 option(ES_TESTS "Build the unit tests of es-app" OFF)
 if(ES_TESTS)
     enable_testing()
+
+    set(ES_STRINGUTIL_SOURCES
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtil.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtilBasics.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtilCompare.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtilExtract.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtilFormat.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtilHtml.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtilKorean.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtilKoreanData.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtilKoreanInput.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtilMisc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtilNumbers.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtilFloats.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtilUnicode.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtilCursor.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtilUnicodeTables.cpp)
+
     add_executable(es-app-catalog-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/catalog_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/EmulatorCatalog.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogSystemConfig.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/Sha256.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtil.cpp)
+        ${ES_STRINGUTIL_SOURCES})
     target_include_directories(es-app-catalog-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src
         ${CMAKE_SOURCE_DIR}/external ${RAPIDJSON_INCLUDE_DIRS})
@@ -529,7 +547,7 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommPlatforms.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommPlatformsData.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommUrl.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtil.cpp)
+        ${ES_STRINGUTIL_SOURCES})
     target_include_directories(es-app-romm-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
     target_compile_options(es-app-romm-tests PRIVATE -Wall -Wextra)
@@ -553,7 +571,7 @@ if(ES_TESTS)
     add_executable(es-app-system-services-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/system_services_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServices.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtil.cpp)
+        ${ES_STRINGUTIL_SOURCES})
     target_include_directories(es-app-system-services-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src ${RAPIDJSON_INCLUDE_DIRS})
     target_compile_options(es-app-system-services-tests PRIVATE -Wall -Wextra)
@@ -562,7 +580,7 @@ if(ES_TESTS)
     add_executable(es-app-http-file-access-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/http_file_access_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpFileAccess.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtil.cpp)
+        ${ES_STRINGUTIL_SOURCES})
     target_include_directories(es-app-http-file-access-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
     target_compile_options(es-app-http-file-access-tests PRIVATE -Wall -Wextra)
