@@ -12,7 +12,7 @@ class SystemData;
 
 class GuiGamelistOptions : public GuiComponent
 {
-public:
+  public:
 	GuiGamelistOptions(Window* window, IGameListView* gamelist, SystemData* system, bool showGridFeatures = false);
 	~GuiGamelistOptions() override;
 
@@ -24,19 +24,27 @@ public:
 
 	bool onMouseClick(int button, bool pressed, int x, int y) override;
 
-private:
-	inline void addSaveFunc(const std::function<void()>& func) { mSaveFuncs.push_back(func); };
-	
+  private:
+	inline void addSaveFunc(const std::function<void()>& func)
+	{
+		mSaveFuncs.push_back(func);
+	};
+
+	void setupNavigation(bool isInRelevancyMode);
+	void addJumpToLetterRow();
+	void addSortRow();
+	void setupCollections(bool isInRelevancyMode);
+	void setupView(bool isInRelevancyMode, FileData* file);
+
 	void addTextFilterToMenu();
 	void openGamelistFilter();
-	void openMetaDataEd();	
+	void openMetaDataEd();
 	void jumpToLetter();
 	void editCollectionFilters();
 	void createNewCollectionFilter();
 	void createCollection(const std::string& inName);
 	void deleteCollection();
 
-	
 	std::string getCustomCollectionName();
 
 	MenuComponent mMenu;
@@ -57,10 +65,10 @@ private:
 	bool fromPlaceholder;
 	bool mFiltersChanged;
 
-	std::vector< std::function<void()> > mSaveFuncs;
+	std::vector<std::function<void()>> mSaveFuncs;
 	bool mReloadAll;
 
 	IGameListView* mGamelist;
 };
 
-#endif // ES_APP_GUIS_GUI_GAME_LIST_OPTIONS_H
+#endif   // ES_APP_GUIS_GUI_GAME_LIST_OPTIONS_H
