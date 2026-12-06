@@ -174,6 +174,15 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ImageIOSize.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/InputConfig.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/InputManager.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/InputManagerDevices.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/InputManagerInit.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/InputManagerConfig.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/InputManagerConfigLoad.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/InputManagerEvents.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/InputManagerInternal.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/InputManagerPlayers.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/InputManagerPlayersMapping.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/InputManagerPlayersMisc.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/GunManager.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/Log.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/MameNames.cpp
