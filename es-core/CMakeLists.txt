@@ -355,6 +355,13 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/ThreadPool.cpp	
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/Platform.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/MathExpr.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/MathExprEvaluate.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/MathExprExtract.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/MathExprInternal.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/MathExprMethods.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/MathExprMethods.inc
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/MathExprParse.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/MathExprRPN.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/ZipFile.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/md5.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/Sha256.cpp
