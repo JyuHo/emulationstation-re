@@ -88,6 +88,15 @@ set(CORE_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ComponentTab.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/WebImageComponent.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextListComponent.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextListComponentConstructor.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextListComponentRender.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextListComponentInput.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextListComponentItems.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextListComponentCursor.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextListComponentTheme.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextListComponentMouse.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextListComponentVisibility.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextListComponentSetters.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/CarouselComponent.h
 
 	# Guis
