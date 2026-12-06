@@ -160,6 +160,16 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/HotkeyExitWatcher.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenter.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/PadToKey.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/PadToKeyActions.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/PadToKeyInternal.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/PadToKeyKeyCodes.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/PadToKeyKeyboard.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/PadToKeyKeyEvents.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/PadToKeyMouse.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/PadToKeyMouseEvents.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/PadToKeyPads.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/PadToKeyPoll.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/PadToKeyTriggers.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileTag.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/FileSorts.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/main.cpp

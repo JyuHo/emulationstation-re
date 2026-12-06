@@ -22,14 +22,17 @@ struct SDL_Joystick;
 // The pad is only read, not grabbed: a button used as a trigger still reaches the emulator.
 class PadToKey
 {
-public:
+  public:
 	PadToKey(const KeyMappingFile& mapping, const std::vector<es::launcher::Controller>& controllers);
 	~PadToKey();
 
 	PadToKey(const PadToKey&) = delete;
 	PadToKey& operator=(const PadToKey&) = delete;
 
-	bool isEnabled() const { return mEnabled; }
+	bool isEnabled() const
+	{
+		return mEnabled;
+	}
 
 	// Poll once; called from the emulator process loop, every ~50 ms.
 	void poll();
@@ -40,7 +43,7 @@ public:
 	// Linux input event code of a KEY_* or BTN_* name, 0 when the name is unknown.
 	static int keyCode(const std::string& name);
 
-private:
+  private:
 	struct Binding
 	{
 		es::launcher::InputBinding input;
@@ -73,6 +76,8 @@ private:
 		std::vector<Action> actions;
 		MouseStick mouse;
 	};
+
+	void buildPad(const KeyMappingFile::PlayerMapping& playerMapping, const es::launcher::Controller& controller, Pad& pad);
 
 	void openKeyboard();
 	void openMouse();
