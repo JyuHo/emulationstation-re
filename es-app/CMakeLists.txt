@@ -489,6 +489,16 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/DetailedContainerHost.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/GameNameFormatter.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemView.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemViewTheme.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemViewThemeElements.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemViewInput.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemViewNavigation.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemViewCursor.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemViewCursorMove.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemViewRender.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemViewRenderExtras.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemViewExtras.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemViewHelp.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/ViewController.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/UIModeController.cpp
 

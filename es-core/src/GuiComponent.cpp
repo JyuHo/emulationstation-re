@@ -18,7 +18,7 @@
 bool GuiComponent::isLaunchTransitionRunning = false;
 
 GuiComponent::GuiComponent(Window* window)
-    : mWindow(window), mParent(NULL), mPosition(Vector3f::Zero()), mOrigin(Vector2f::Zero()),
+    : mWindow(window), mParent(nullptr), mPosition(Vector3f::Zero()), mOrigin(Vector2f::Zero()),
       mRotationOrigin(0.5, 0.5), mSize(Vector2f::Zero()), mScaleOrigin(0.5f, 0.5f), mScreenOffset(0.0f), mSourceBounds(Vector4f::Zero()),
       mShowing(false), mVisible(true), mTransformDirty(true), mChildZIndexDirty(false), mIsMouseOver(false), mClipChildren(false),
       mOpacity(255), mPadding(Vector4f(0, 0, 0, 0)), mExtraType(ExtraType::BUILTIN), mMousePressed(false), mAmbientOpacity(255), mTransform(Transform4x4f::Identity()), mStoryboardAnimator(nullptr)
