@@ -1,3 +1,8 @@
+// Incremental index maintenance.
+//
+// Each manage*EntryInIndex() helper keeps one filtered-keys map in sync when a
+// game is added or removed. The generic manageIndexEntry() performs the
+// insert/erase and applies the UNKNOWN fallback consistently.
 #include "FileFilterIndex.h"
 #include "romm/RommCatalog.h"
 
@@ -26,7 +31,7 @@ void FileFilterIndex::manageLangEntryInIndex(FileData* game, bool remove)
 	if (key.empty() || key == UNKNOWN_LABEL)
 		manageIndexEntry(&langIndexAllKeys, UNKNOWN_LABEL, remove, true);
 	else
-		for (auto val : Utils::String::split(key, ','))
+		for (const auto& val : Utils::String::split(key, ','))
 			manageIndexEntry(&langIndexAllKeys, val, remove);
 }
 
@@ -36,7 +41,7 @@ void FileFilterIndex::manageRegionEntryInIndex(FileData* game, bool remove)
 	if (key.empty() || key == UNKNOWN_LABEL)
 		manageIndexEntry(&regionIndexAllKeys, UNKNOWN_LABEL, remove, true);
 	else
-		for (auto val : Utils::String::split(key, ','))
+		for (const auto& val : Utils::String::split(key, ','))
 			manageIndexEntry(&regionIndexAllKeys, val, remove);
 }
 
@@ -49,7 +54,7 @@ void FileFilterIndex::manageFamilyEntryInIndex(FileData* game, bool remove)
 
 void FileFilterIndex::manageGenreEntryInIndex(FileData* game, bool remove)
 {
-	for (auto key : Genres::getGenreFiltersNames(&game->getMetadata()))
+	for (const auto& key : Genres::getGenreFiltersNames(&game->getMetadata()))
 		manageIndexEntry(&genreIndexAllKeys, key, remove);
 }
 

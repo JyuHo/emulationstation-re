@@ -20,7 +20,7 @@
 #define UNKNOWN_LABEL "UNKNOWN"
 #define INCLUDE_UNKNOWN false;
 
-void FileFilterIndex::setTextFilter(const std::string text, bool useRelevancy)
+void FileFilterIndex::setTextFilter(const std::string& text, bool useRelevancy)
 {
 	mTextFilter = text;
 	mUseRelevency = useRelevancy;

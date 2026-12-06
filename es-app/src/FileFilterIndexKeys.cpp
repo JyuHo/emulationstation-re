@@ -1,3 +1,8 @@
+// Per-type key extraction.
+//
+// getIndexableKey() normalizes metadata into the strings stored in the filter
+// indexes. Some filters expose a secondary key (developer/publisher, genre
+// families) that is only consulted when the primary key does not match.
 #include "FileFilterIndex.h"
 #include "romm/RommCatalog.h"
 
