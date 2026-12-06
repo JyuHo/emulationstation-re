@@ -42,25 +42,28 @@ enum FilterIndexType
 
 struct FilterDataDecl
 {
-	FilterIndexType type; // type of filter
-	std::map<std::string, int>* allIndexKeys; // all possible filters for this type
-	bool* filteredByRef; // is it filtered by this type
-	std::unordered_set<std::string>* currentFilteredKeys; // current keys being filtered for
-	std::string primaryKey; // primary key in metadata
-	bool hasSecondaryKey; // has secondary key for comparison
-	std::string secondaryKey; // what's the secondary key
-	std::string menuLabel; // text to show in menu
+	FilterIndexType type;                                   // type of filter
+	std::map<std::string, int>* allIndexKeys;               // all possible filters for this type
+	bool* filteredByRef;                                    // is it filtered by this type
+	std::unordered_set<std::string>* currentFilteredKeys;   // current keys being filtered for
+	std::string primaryKey;                                 // primary key in metadata
+	bool hasSecondaryKey;                                   // has secondary key for comparison
+	std::string secondaryKey;                               // what's the secondary key
+	std::string menuLabel;                                  // text to show in menu
 };
 
 class FileFilterIndex
 {
 	friend class CollectionFilter;
 
-private:
-	FileFilterIndex(const FileFilterIndex&) { };
-	FileFilterIndex& operator=(FileFilterIndex const&) { return *this; }
+  private:
+	FileFilterIndex(const FileFilterIndex&) {};
+	FileFilterIndex& operator=(FileFilterIndex const&)
+	{
+		return *this;
+	}
 
-public:
+  public:
 	FileFilterIndex();
 	virtual ~FileFilterIndex();
 
@@ -70,14 +73,14 @@ public:
 	std::unordered_set<std::string>* getFilter(FilterIndexType type);
 
 	void clearAllFilters();
-	
+
 	virtual int showFile(FileData* game);
 	virtual bool isFiltered()
 	{
 		return (!mTextFilter.empty() || filterByGenre || filterByPlayers || filterByPubDev || filterByFamily || filterByTag || filterByRatings || filterByFavorites || filterByKidGame || filterByPlayed || filterByLang || filterByRegion || filterByYear || filterByCheevos || filterByVertical || filterByLightGun || filterByWheel || filterByTrackball || filterBySpinner || filterByHasMedia || filterByMissingMedia || filterByDownloaded);
 	};
 
-	bool isKeyBeingFilteredBy(std::string key, FilterIndexType type);
+	bool isKeyBeingFilteredBy(const std::string& key, FilterIndexType type);
 	std::vector<FilterDataDecl> getFilterDataDecls();
 
 	void importIndex(FileFilterIndex* indexToImport);
@@ -87,22 +90,30 @@ public:
 	void resetFilters();
 	void setUIModeFilters();
 
-	void setTextFilter(const std::string text, bool useRelevancy = false);
-	inline const std::string getTextFilter() { return mTextFilter; }
-	inline bool hasRelevency() { return !mTextFilter.empty() && mUseRelevency; }
+	void setTextFilter(const std::string& text, bool useRelevancy = false);
+	inline const std::string getTextFilter()
+	{
+		return mTextFilter;
+	}
+	inline bool hasRelevency()
+	{
+		return !mTextFilter.empty() && mUseRelevency;
+	}
 
 	std::string getDisplayLabel(bool includeText = false);
 
-protected:
-	//std::vector<FilterDataDecl> filterDataDecl;
+  protected:
+	// std::vector<FilterDataDecl> filterDataDecl;
 	std::map<int, FilterDataDecl> mFilterDecl;
 
 	std::string getIndexableKey(FileData* game, FilterIndexType type, bool getSecondary);
+	int getTextScore(FileData* game);
+	bool passesActiveFilters(FileData* game);
 
 	void manageGenreEntryInIndex(FileData* game, bool remove = false);
 	void manageFamilyEntryInIndex(FileData* game, bool remove = false);
 	void managePlayerEntryInIndex(FileData* game, bool remove = false);
-	void managePubDevEntryInIndex(FileData* game, bool remove = false);	
+	void managePubDevEntryInIndex(FileData* game, bool remove = false);
 	void manageYearEntryInIndex(FileData* game, bool remove = false);
 	void manageIndexEntry(std::map<std::string, int>* index, const std::string& key, bool remove, bool forceUnknown = false);
 
@@ -125,9 +136,9 @@ protected:
 	bool filterByCheevos;
 	bool filterByVertical;
 	bool filterByLightGun;
-  	bool filterByWheel;
-    	bool filterByTrackball;
-      	bool filterBySpinner;
+	bool filterByWheel;
+	bool filterByTrackball;
+	bool filterBySpinner;
 	bool filterByHasMedia;
 	bool filterByMissingMedia;
 	bool filterByDownloaded;
@@ -148,9 +159,9 @@ protected:
 	std::map<std::string, int> cheevosIndexAllKeys;
 	std::map<std::string, int> verticalIndexAllKeys;
 	std::map<std::string, int> lightGunIndexAllKeys;
-  	std::map<std::string, int> wheelIndexAllKeys;
-    	std::map<std::string, int> trackballIndexAllKeys;
-      	std::map<std::string, int> spinnerIndexAllKeys;
+	std::map<std::string, int> wheelIndexAllKeys;
+	std::map<std::string, int> trackballIndexAllKeys;
+	std::map<std::string, int> spinnerIndexAllKeys;
 	std::map<std::string, int> hasMediasIndexAllKeys;
 	std::map<std::string, int> missingMediasIndexAllKeys;
 	std::map<std::string, int> downloadedIndexAllKeys;
@@ -171,36 +182,36 @@ protected:
 	std::unordered_set<std::string> verticalIndexFilteredKeys;
 	std::unordered_set<std::string> lightGunIndexFilteredKeys;
 	std::unordered_set<std::string> wheelIndexFilteredKeys;
-  	std::unordered_set<std::string> trackballIndexFilteredKeys;
-    	std::unordered_set<std::string> spinnerIndexFilteredKeys;
+	std::unordered_set<std::string> trackballIndexFilteredKeys;
+	std::unordered_set<std::string> spinnerIndexFilteredKeys;
 	std::unordered_set<std::string> hasMediaIndexFilteredKeys;
 	std::unordered_set<std::string> missingMediaIndexFilteredKeys;
 	std::unordered_set<std::string> downloadedIndexFilteredKeys;
 
 	std::string mTextFilter;
-	bool		mUseRelevency;
+	bool mUseRelevency;
 };
 
 class CollectionFilter : public FileFilterIndex
 {
-public:	
-	bool create(const std::string name);
-	bool createFromSystem(const std::string name, SystemData* system);
+  public:
+	bool create(const std::string& name);
+	bool createFromSystem(const std::string& name, SystemData* system);
 
-	bool load(const std::string file);
+	bool load(const std::string& file);
 	bool save();
 
 	int showFile(FileData* game) override;
 	bool isFiltered() override;
 
-	bool isSystemSelected(const std::string name);
-	void setSystemSelected(const std::string name, bool value);
+	bool isSystemSelected(const std::string& name);
+	void setSystemSelected(const std::string& name, bool value);
 	void resetSystemFilter();
 
-protected:
+  protected:
 	std::string mName;
 	std::string mPath;
 	std::unordered_set<std::string> mSystemFilter;
 };
 
-#endif // ES_APP_FILE_FILTER_INDEX_H
+#endif   // ES_APP_FILE_FILTER_INDEX_H
