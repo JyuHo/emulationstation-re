@@ -543,6 +543,26 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/UIModeController.cpp
 
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystem.cpp # batocera
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemInternal.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemScripts.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemWifi.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemDisplay.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemLed.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemLedColours.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemLedbright.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemLedMode.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemTheme.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemPackages.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemArchive.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemPdf.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemInfo.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemBios.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemExternal.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemInput.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemHotkeys.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemKeyboard.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemDrives.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemMisc.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ZaparooSupport.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/LibretroRatio.cpp # batocera
     ${CMAKE_CURRENT_SOURCE_DIR}/src/BuildInfo.cpp
