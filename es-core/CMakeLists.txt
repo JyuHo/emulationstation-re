@@ -69,6 +69,13 @@ set(CORE_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/IList.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageComponent.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageGridComponent.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageGridSort.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageGridComponentCore.inl
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageGridComponentLayout.inl
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageGridComponentGroups.inl
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageGridComponentTiles.inl
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageGridComponentInput.inl
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageGridComponentView.inl
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/MenuComponent.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/QrCodeComponent.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/NinePatchComponent.h
