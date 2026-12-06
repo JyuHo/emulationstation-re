@@ -231,6 +231,17 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/DateTimeEditComponent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/HelpComponent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/GridTileComponent.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/GridTileResize.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/GridTileRender.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/GridTileCreate.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/GridTileTheme.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/GridTileThemeItem.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/GridTileThemeMedia.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/GridTileThemeText.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/GridTileProperties.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/GridTileState.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/GridTileStoryboard.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/GridTileSelect.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageComponent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageComponentLayout.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageComponentLoad.cpp
