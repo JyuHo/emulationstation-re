@@ -63,10 +63,16 @@ matching logo and splash artwork. [Combined preview](docs/es-re-mono-preview.png
 Installing and running
 ======================
 
-Each `vX.Y.Z` tag publishes a [release](https://github.com/JyuHo/emulationstation-re/releases) with
-an Arch Linux package (x86_64, OpenGL), a Fedora package (RPM, x86_64, OpenGL) and Debian trixie packages (amd64 with OpenGL, arm64 with
-OpenGL ES for the Raspberry Pi 4 and later), plus their `SHA256SUMS`. ES's update menu only sees the latest *full* release: GitHub leaves
-pre-releases out of `releases/latest`.
+Each `vX.Y.Z` tag publishes a [release](https://github.com/JyuHo/emulationstation-re/releases) built for four targets, plus their `SHA256SUMS`:
+
+| Platform | Architecture | Renderer | Package |
+| --- | --- | --- | --- |
+| Arch Linux / CachyOS | x86_64 | OpenGL 3.3 | `emulationstation-re-<version>-1-x86_64.pkg.tar.zst` |
+| Fedora 44+ | x86_64 | OpenGL 3.3 | `emulationstation-re-<version>-1.x86_64.rpm` |
+| Debian trixie / Armbian | amd64 | OpenGL 3.3 | `emulationstation-re_<version>_amd64.deb` |
+| Debian trixie / Armbian | arm64 | OpenGL ES 3.x | `emulationstation-re_<version>_arm64.deb` |
+
+ES's update menu only sees the latest *full* release: GitHub leaves pre-releases out of `releases/latest`.
 
 ```bash
 sudo pacman -U emulationstation-re-<version>-1-x86_64.pkg.tar.zst   # Arch Linux / CachyOS
@@ -437,11 +443,18 @@ Packages
 The version comes from the tag (`git describe` for other builds, or `-DES_VERSION=<version>`).
 To make the packages yourself: `ES_VERSION=<version> makepkg -s` in `packaging/arch`, or configure
 with `-DCMAKE_INSTALL_PREFIX=/usr`, build, and run `cpack` in the build folder for the `.deb` (`cpack -G RPM` makes the Fedora package; its workflow also replaces `-` by `~` in the version).
-Four workflows build and check the packages for every pull request and every push to `master`,
-each with its own badge at the top of this page: [Arch Linux x86_64](.github/workflows/build-arch.yml), [Fedora x86_64](.github/workflows/build-fedora.yml),
-[Debian amd64](.github/workflows/build-debian-amd64.yml) and [Debian arm64](.github/workflows/build-debian-arm64.yml).
-When a `vX.Y.Z` tag is pushed, the [release workflow](.github/workflows/release.yml) builds them
-again, with the API keys, and publishes them.
+The package workflows run on every pull request and every push to `master`; each one has a badge at
+the top of this page. The release workflow runs when a `vX.Y.Z` tag is pushed and publishes the
+result as a GitHub release.
+
+| Workflow | Trigger | Artifact | Checks |
+| --- | --- | --- | --- |
+| [Arch Linux x86_64](.github/workflows/build-arch.yml) | pull request, `master`, `v*` tag | `.pkg.tar.zst` | package build and check |
+| [Fedora x86_64](.github/workflows/build-fedora.yml) | pull request, `master`, `v*` tag | `.rpm` | package build and check |
+| [Debian trixie amd64](.github/workflows/build-debian-amd64.yml) | pull request, `master`, `v*` tag | `_amd64.deb` | package build, check and unit tests |
+| [Debian trixie arm64](.github/workflows/build-debian-arm64.yml) | pull request, `master`, `v*` tag | `_arm64.deb` | package build and check |
+| [release](.github/workflows/release.yml) | `v*` tag | GitHub release with `SHA256SUMS` and `latest.json` | reruns the four builds with the API keys |
+
 
 Code quality
 ------------
