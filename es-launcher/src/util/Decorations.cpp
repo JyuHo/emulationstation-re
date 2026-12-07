@@ -2,6 +2,17 @@
 // This file is part of es-launcher, the game launcher of EmulationStation-RE.
 // Copyright (c) 2026 The EmulationStation-RE contributors.
 
+// Bezel and decoration lookup for the standalone launchers. A decoration set is
+// a directory of overlays for the games of a system; the bezel setting chooses
+// one set by name or leaves it on auto, which walks the default sets in order.
+// The lookup checks the game overlay first and falls back to the system one,
+// and it understands both the flat The Bezel Project tree and its GameBezels
+// variant. Folder and file names are matched without case so a theme installed
+// with different capitalisation still works; the Mega Drive folders are also
+// looked up under their Genesis name. The result is either a .png for an image
+// overlay or the .cfg of a shader overlay, which the caller forwards to the
+// window that draws the bezel.
+
 #include "util/Decorations.h"
 
 #include <algorithm>

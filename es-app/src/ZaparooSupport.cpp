@@ -1,3 +1,12 @@
+// Zaparoo integration: checks whether the local Zaparoo service answers on its
+// health endpoint and writes a game name to the currently connected NFC card.
+// The availability probe is cached because the startup check and the game
+// options menu both query it; invalidateCache() forces the next caller to
+// probe again.
+// The asynchronous variant runs the probe on a detached thread and reports the
+// result through a callback, keeping the UI responsive during the timeout.
+// Writing a card uses the JSON-RPC readers.write method with a fresh request id.
+
 #include "ZaparooSupport.h"
 #include "HttpReq.h"
 #include "Log.h"

@@ -10,6 +10,11 @@
 // installed.json is also how es-launcher finds what the catalog installed.
 // Install and uninstall calls are made from the ContentInstaller thread, one at a time.
 
+// The static calls below are the whole public surface of the installer. They
+// return a message and a status code, never throw, and are safe to call from
+// the ContentInstaller thread; the download helpers are private so that the
+// catalog cache and installed.json stay consistent.
+
 #include "catalog/EmulatorCatalog.h"
 
 #include <functional>

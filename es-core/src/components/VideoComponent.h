@@ -2,6 +2,16 @@
 #ifndef ES_CORE_COMPONENTS_VIDEO_COMPONENT_H
 #define ES_CORE_COMPONENTS_VIDEO_COMPONENT_H
 
+// Video component: plays a video for a game or system and falls back to its
+// snapshot while the clip starts, pauses or cannot be decoded. A concrete
+// subclass implements the playback backend, while this class owns the theme
+// configuration, the fade-in, the start delay and the screensaver rules shared
+// by every backend. It can also show the static image on its own, which the
+// gamelist uses when the video preview is disabled. setResize() and
+// setMaxSize() are mutually exclusive sizing modes used by the layout to fit
+// the media in the themed box, and getShownMedia() picks whichever of the two
+// is currently on screen.
+
 #include "components/ImageComponent.h"
 #include "components/ImageGridComponent.h"
 #include "GuiComponent.h"

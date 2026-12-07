@@ -2,6 +2,14 @@
 #ifndef ES_CORE_RENDERER_RENDERER_H
 #define ES_CORE_RENDERER_RENDERER_H
 
+// Renderer facade: the frontend draws through this namespace and the backend
+// (OpenGL, GLES...) implements the IRenderer interface. Besides the drawing
+// and texture calls it exposes the screen geometry, the clip stack, the frame
+// probes used for on-demand rendering and the shader and screenshot hooks. The
+// structures below describe the vertices, blend factors and statistics shared
+// by every backend; getRendererNames() lists the backends compiled into the
+// build.
+
 #include <vector>
 #include <map>
 #include <cstring>

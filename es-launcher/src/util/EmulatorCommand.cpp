@@ -2,6 +2,13 @@
 // This file is part of es-launcher, the game launcher of EmulationStation-RE.
 // Copyright (c) 2026 The EmulationStation-RE contributors.
 
+// Command line assembly shared by the launcher generators. It resolves the
+// emulator program from the installed catalog first and from PATH second, then
+// adds the Flatpak --filesystem and --env options that give the sandbox access
+// to the shared folders and the pad environment of the game. A catalog entry
+// whose program disappeared is ignored, so a manual removal falls back to the
+// system binary instead of failing the launch.
+
 #include "util/EmulatorCommand.h"
 
 #include "util/Files.h"

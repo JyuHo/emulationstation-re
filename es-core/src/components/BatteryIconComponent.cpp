@@ -1,3 +1,8 @@
+// Battery icon of the status bar. The level watcher drives the image, which
+// switches between the in-charge, full, 75, 50, 25 and empty artwork, and the
+// theme can override any of the six paths. The icon hides itself when the
+// platform reports no battery or when battery display is disabled.
+
 #include "components/BatteryIconComponent.h"
 #include "Settings.h"
 #include "watchers/BatteryLevelWatcher.h"

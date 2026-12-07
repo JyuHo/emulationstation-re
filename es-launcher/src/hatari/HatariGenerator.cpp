@@ -3,6 +3,11 @@
 // Copyright (c) 2026 The EmulationStation-RE contributors.
 // Adapted from batocera-launch (batocera_launch.emulators.hatari), Copyright (c) 2026 The Batocera Team.
 
+// Hatari generator: selects the Atari machine and TOS image from the model
+// setting, binds the ES controllers to Hatari's joysticks, writes hatari.cfg
+// (screen, logging, pad ids) and builds the command line for floppy, hard-disk
+// and GEMDOS images.
+
 #include "hatari/HatariGenerator.h"
 
 #include "es-launcher/LaunchError.h"
