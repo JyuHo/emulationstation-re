@@ -2,6 +2,7 @@
 #include "components/VideoVlcInternal.h"
 
 #include "AudioManager.h"
+#include "Log.h"
 #include "ImageIO.h"
 #include "PowerSaver.h"
 #include "Settings.h"
@@ -36,9 +37,19 @@ void VideoVlcComponent::startVideo()
 
 	std::string path = mVideoPath;
 
+	if (mVLC == nullptr)
+	{
+		LOG(LogError) << "VideoVlc: cannot open " << path << ": libVLC is not initialized";
+		stopVideo();
+		return;
+	}
+
 	mMedia = libvlc_media_new_path(mVLC, path.c_str());
 	if (!mMedia)
 	{
+		const char* error = libvlc_errmsg();
+		LOG(LogError) << "VideoVlc: cannot open " << path
+		              << (error != nullptr ? std::string(": ") + error : std::string());
 		stopVideo();
 		return;
 	}

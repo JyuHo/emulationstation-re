@@ -1,5 +1,6 @@
 #include "components/VideoVlcComponent.h"
 #include "components/VideoVlcInternal.h"
+#include "Log.h"
 
 #include "AudioManager.h"
 #include "ImageIO.h"
@@ -74,6 +75,9 @@ void VideoVlcComponent::handleLooping()
 	}
 }
 
+// Builds the media player once VLC has parsed the media. A failure here is
+// logged with the video path and the libVLC error, which is the quickest way
+// to identify a missing plugin or codec on SteamOS.
 void VideoVlcComponent::onMediaParsed()
 {
 	StopWatch stopWatch("[VideoVlcComponent] onMediaParsed", LogDebug);
@@ -134,7 +138,12 @@ void VideoVlcComponent::onMediaParsed()
 
 	mMediaPlayer = libvlc_media_player_new_from_media(mMedia);
 	if (!mMediaPlayer)
+	{
+		const char* error = libvlc_errmsg();
+		LOG(LogError) << "VideoVlc: cannot create a media player for " << mPlayingVideoPath
+		              << (error != nullptr ? std::string(": ") + error : std::string());
 		return;
+	}
 
 	mContext = createContext();
 
