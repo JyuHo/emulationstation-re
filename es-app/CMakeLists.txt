@@ -57,6 +57,8 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGamelistOptions.h    
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGeneralScreensaverOptions.h 
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenu.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuInternal.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuPages.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSettings.h    
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiScraperStart.h		
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiHashStart.h
@@ -158,6 +160,39 @@ set(ES_HEADERS
 set(ES_SOURCES
     # first: the longest file to compile, so that a parallel build starts it early
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenu.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuInternal.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuEntryPoints.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuQuit.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuUpdates.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuDeveloper.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuDeveloperTools.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuDeveloperInput.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuSystem.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuSystemRegion.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuSystemMisc.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuSystemAudio.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuSound.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuUI.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuGames.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuGameDefaults.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuGamesEmulators.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuFeatures.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuFeaturesControls.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuFeaturesOptions.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuFeaturesGroups.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuTheme.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuThemeSubsets.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuThemeGamelist.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuThemeApply.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuThemeFiles.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuDecorations.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuConfiguration.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuConfigurationVideo.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuConfigurationPlatform.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuConfigurationColorization.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuConfigurationOptions.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuNetwork.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuWifi.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/FileData.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataInternal.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataMedia.cpp
