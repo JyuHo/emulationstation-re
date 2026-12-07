@@ -6,8 +6,10 @@ namespace Utils
 {
 	namespace HtmlColor
 	{
-		static std::map<std::string, unsigned int> htmlColors
-		{
+		// CSS named colors. Values are stored without alpha; parse() appends a
+		// fully opaque alpha channel to keep the engine's RGBA layout.
+		// NOLINTNEXTLINE
+		static std::map<std::string, unsigned int> htmlColors{
 			{ "aliceblue", 0xf0f8ff },
 			{ "antiquewhite", 0xfaebd7 },
 			{ "aqua", 0x00ffff },
@@ -161,6 +163,8 @@ namespace Utils
 
 		bool isHtmlColor(const std::string& str)
 		{
+			// Validation only: keeps parse() from logging for theme properties
+			// that are allowed to be empty or use another color syntax.
 			if (str[0] >= 'a' && str[0] <= 'z')
 			{
 				auto htmlColor = htmlColors.find(str);
@@ -189,12 +193,15 @@ namespace Utils
 			for (size_t i = 0; i < len; ++i)
 				if (!isxdigit(str[i]))
 					return false;
-			
+
 			return true;
 		}
 
 		unsigned int parse(const std::string& str)
 		{
+			// Accepts "transparent", a CSS name, "#RRGGBB"/"#RRGGBBAA" and the
+			// same hex forms without the leading '#'. Six-digit values become
+			// opaque, so the result is always in 0xRRGGBBAA order.
 			if (str.empty() || str == "transparent")
 				return 0;
 
@@ -236,6 +243,8 @@ namespace Utils
 
 		unsigned int applyColorOpacity(unsigned int color, unsigned char opacity)
 		{
+			// Multiplies the existing alpha by opacity/255 and leaves the RGB
+			// channels untouched; used to fade themed colors with their parent.
 			unsigned char red = (color >> 24) & 0xFF;
 			unsigned char green = (color >> 16) & 0xFF;
 			unsigned char blue = (color >> 8) & 0xFF;
@@ -244,5 +253,5 @@ namespace Utils
 			return (red << 24) | (green << 16) | (blue << 8) | ((alpha * opacity) / 255);
 		}
 
-	}
-}
+	}   // namespace HtmlColor
+}   // namespace Utils

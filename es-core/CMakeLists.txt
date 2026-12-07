@@ -4,6 +4,7 @@ set(CORE_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/AsyncHandle.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/AudioManager.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/audio/AudioMixer.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/audio/AudioDecoder.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/FavoriteMusicManager.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/BindingManager.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CECInput.h
@@ -24,8 +25,13 @@ set(CORE_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/Sound.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/Splash.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeData.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeDataElements.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeElement.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeException.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeFileCache.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeVariables.h	
 	${CMAKE_CURRENT_SOURCE_DIR}/src/VolumeControl.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/VolumeControlPulse.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/Window.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/MultiStateInput.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/TextToSpeech.h
@@ -67,6 +73,8 @@ set(CORE_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/HelpComponent.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/GridTileComponent.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/IList.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/IListNavigation.inl
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/IListRender.inl
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageComponent.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageGridComponent.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageGridSort.h
@@ -80,6 +88,7 @@ set(CORE_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/QrCodeComponent.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/NinePatchComponent.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/OptionListComponent.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/OptionListComponent.inl
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ScrollableContainer.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/SliderComponent.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/RatingComponent.h
@@ -134,6 +143,8 @@ set(CORE_HEADERS
 
 	# Utils
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/FileSystemUtil.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/FileSystemCache.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/FileSystemCache.inl
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringUtil.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringListLock.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/TimeUtil.h
@@ -160,9 +171,15 @@ set(CORE_HEADERS
 
 set(CORE_SOURCES	
 	${CMAKE_CURRENT_SOURCE_DIR}/src/AudioManager.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/AudioManagerLibrary.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/AudioManagerPlayback.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/AudioManagerTags.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/audio/AudioMixer.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/audio/AudioDecoder.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/FavoriteMusicManager.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/BindingManager.cpp	
+	${CMAKE_CURRENT_SOURCE_DIR}/src/BindingManagerComponent.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/BindingManagerExpression.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CECInput.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/GuiComponent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/GuiComponentClip.cpp
@@ -176,6 +193,8 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/GuiComponentProperties.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/HelpStyle.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/HttpReq.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/HttpReqPerform.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/HttpReqUtils.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ImageIO.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ImageIOStb.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ImageIOSize.cpp
@@ -191,14 +210,22 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/InputManagerPlayersMapping.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/InputManagerPlayersMisc.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/GunManager.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/GunManagerInput.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/GunManagerUdev.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/Log.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/MameNames.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/MameNamesDevices.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/MameNamesLifecycle.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/LocaleES.cpp # batocera	
 	${CMAKE_CURRENT_SOURCE_DIR}/src/PowerSaver.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/Scripting.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/Settings.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SettingsDefaults.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/Sound.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/Splash.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SplashBindings.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SplashProgress.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SplashRender.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeData.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeDataLoad.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeDataThemeSet.cpp
@@ -217,6 +244,7 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeDataElementMap.inc
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeVariables.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/VolumeControl.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/VolumeControlPulse.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/Window.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowInit.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowUpdate.cpp
@@ -234,6 +262,8 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/MultiStateInput.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/TextToSpeech.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/Paths.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/PathsConfig.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/PathsLookup.cpp
 
 	# Animations
 	${CMAKE_CURRENT_SOURCE_DIR}/src/animations/AnimationController.cpp	
@@ -267,8 +297,12 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ButtonComponent.cpp	
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ClockComponent.cpp	
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ControllerActivityComponent.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ControllerActivityComponentRender.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ControllerActivityComponentTheme.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/IExternalActivity.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ComponentGrid.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ComponentGridLayout.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ComponentGridNavigation.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ComponentList.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ComponentListFocus.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/components/ComponentListInput.cpp
@@ -282,6 +316,7 @@ set(CORE_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/components/ComponentListSelection.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/DateTimeComponent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/DateTimeEditComponent.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/DateTimeEditComponentInput.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/HelpComponent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/GridTileComponent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/GridTileResize.cpp
@@ -317,8 +352,12 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/MenuComponentButtons.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/QrCodeComponent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/NinePatchComponent.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/NinePatchComponentGeometry.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/NinePatchComponentRender.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ScrollableContainer.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/SliderComponent.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/SliderComponentInput.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/SliderComponentRender.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/RatingComponent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/RectangleComponent.cpp		
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/SwitchComponent.cpp
@@ -331,7 +370,12 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextComponentTheme.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextComponentUpdate.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextEditComponent.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextEditComponentInput.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextEditComponentRender.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/VideoComponent.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/VideoComponentPlayback.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/VideoComponentRender.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/VideoComponentTheme.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/VideoVlcComponent.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/components/VideoVlcSizing.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/components/VideoVlcVertex.cpp
@@ -349,6 +393,8 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ScrollbarComponent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/MultiLineMenuEntry.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ComponentTab.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ComponentTabLayout.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ComponentTabRender.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/WebImageComponent.cpp	
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/CarouselComponent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/CarouselInput.cpp
@@ -360,6 +406,8 @@ set(CORE_SOURCES
 	# Guis
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiDetectDevice.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiInputConfig.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiInputConfigButtons.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiInputConfigList.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMsgBox.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiInfoPopup.cpp # batocera
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiTextEditPopup.cpp
@@ -387,6 +435,9 @@ set(CORE_SOURCES
 
 	# Renderer
 	${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/Renderer.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/RendererClip.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/RendererScreen.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/RendererWindow.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/Shader.cpp	
 	${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/ShaderInternal.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/ShaderProgram.cpp
@@ -411,11 +462,25 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/FontTheme.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/ResourceManager.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/TextureResource.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/TextureResourceCache.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/TextureData.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/TextureDataImage.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/TextureDataLoad.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/TextureDataVideo.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/TextureDataManager.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/TextureLoader.cpp
 
 	# Utils
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/FileSystemUtil.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/FileSystemArchive.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/FileSystemCache.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/FileSystemDirectory.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/FileSystemFileIO.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/FileSystemFormat.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/FileSystemHash.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/FileSystemPath.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/FileSystemRelative.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/FileSystemStat.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringUtil.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringUtilBasics.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringUtilCompare.cpp
@@ -435,8 +500,11 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringUtilInternal.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringListLock.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/TimeUtil.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/TimeUtilDateTime.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/ThreadPool.cpp	
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/Platform.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/PlatformCommands.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/PlatformProcess.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/MathExpr.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/MathExprEvaluate.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/MathExprExtract.cpp
@@ -447,6 +515,7 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/MathExprRPN.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/ZipFile.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/md5.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/md5_transform.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/Sha256.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/Randomizer.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/HtmlColor.cpp
@@ -459,6 +528,7 @@ set(CORE_SOURCES
 )
 
 LIST(APPEND CORE_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/Renderer_GL3.h)
+LIST(APPEND CORE_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/RendererInternal.h)
 LIST(APPEND CORE_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/RendererGL3Internal.h)
 LIST(APPEND CORE_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/Renderer_GL3.cpp)
 LIST(APPEND CORE_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/RendererGL3Shared.cpp)

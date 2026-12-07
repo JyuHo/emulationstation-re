@@ -2,7 +2,6 @@
 #include <time.h>
 #include "LocaleES.h"
 
-
 #include <functional>
 #include <iterator>
 #include <iostream>
@@ -13,16 +12,25 @@
 #include "md5.h"
 #include "Log.h"
 
+// ZIP reader used by themes and media archives. Entry names are stored as
+// CP437 unless the UTF-8 flag is set, so infolist() converts them and keeps a
+// reverse table for later extraction by the display name. CRC and MD5 helpers
+// stream entries through the miniz callback and never unpack a whole archive
+// into memory. The archive is opened lazily per load() and released in the
+// destructor; extract() refuses to run when no archive is open. Paths inside
+// the archive are joined with '/' and the caller decides whether the output is
+// a full path or relative to the configured directory. Entry sizes and CRC are
+// taken from the central directory, so listing a large archive stays cheap.
 namespace Utils
 {
 	namespace Zip
 	{
 		unsigned int ZipFile::computeCRC(unsigned int crc, const void* ptr, size_t buf_len)
-		{			
-			return (mz_uint32)mz_crc32((mz_uint32)crc, (const mz_uint8 *)ptr, buf_len);
+		{
+			return (mz_uint32)mz_crc32((mz_uint32)crc, (const mz_uint8*)ptr, buf_len);
 		}
 
-		#define mZipArchive   ((mz_zip_archive*) mZipFile)
+#define mZipArchive ((mz_zip_archive*)mZipFile)
 
 		static const uint16_t cp437_to_unicode[256] = {
 			0x0000, 0x263A, 0x263B, 0x2665, 0x2666, 0x2663, 0x2660, 0x2022, 0x25D8, 0x25CB, 0x25D9, 0x2642, 0x2640, 0x266A, 0x266B, 0x263C,
@@ -40,18 +48,19 @@ namespace Utils
 			0x2514, 0x2534, 0x252C, 0x251C, 0x2500, 0x253C, 0x255E, 0x255F, 0x255A, 0x2554, 0x2569, 0x2566, 0x2560, 0x2550, 0x256C, 0x2567,
 			0x2568, 0x2564, 0x2565, 0x2559, 0x2558, 0x2552, 0x2553, 0x256B, 0x256A, 0x2518, 0x250C, 0x2588, 0x2584, 0x258C, 0x2590, 0x2580,
 			0x03B1, 0x00DF, 0x0393, 0x03C0, 0x03A3, 0x03C3, 0x00B5, 0x03C4, 0x03A6, 0x0398, 0x03A9, 0x03B4, 0x221E, 0x03C6, 0x03B5, 0x2229,
-			0x2261, 0x00B1, 0x2265, 0x2264, 0x2320, 0x2321, 0x00F7, 0x2248, 0x00B0, 0x2219, 0x00B7, 0x221A, 0x207F, 0x00B2, 0x25A0, 0x00A0 };
+			0x2261, 0x00B1, 0x2265, 0x2264, 0x2320, 0x2321, 0x00F7, 0x2248, 0x00B0, 0x2219, 0x00B7, 0x221A, 0x207F, 0x00B2, 0x25A0, 0x00A0
+		};
 
-		#define UTF_8_LEN_2_MASK 0xe0
-		#define UTF_8_LEN_2_MATCH 0xc0
-		#define UTF_8_LEN_3_MASK 0xf0
-		#define UTF_8_LEN_3_MATCH 0xe0
-		#define UTF_8_LEN_4_MASK 0xf8
-		#define UTF_8_LEN_4_MATCH 0xf0
-		#define UTF_8_CONTINUE_MASK 0xc0
-		#define UTF_8_CONTINUE_MATCH 0x80
-		
-		static uint32_t unicode_to_utf8_len(uint32_t codepoint) 
+#define UTF_8_LEN_2_MASK 0xe0
+#define UTF_8_LEN_2_MATCH 0xc0
+#define UTF_8_LEN_3_MASK 0xf0
+#define UTF_8_LEN_3_MATCH 0xe0
+#define UTF_8_LEN_4_MASK 0xf8
+#define UTF_8_LEN_4_MATCH 0xf0
+#define UTF_8_CONTINUE_MASK 0xc0
+#define UTF_8_CONTINUE_MATCH 0x80
+
+		static uint32_t unicode_to_utf8_len(uint32_t codepoint)
 		{
 			if (codepoint < 0x0080)
 				return 1;
@@ -63,30 +72,30 @@ namespace Utils
 			return 4;
 		}
 
-		static uint32_t unicode_to_utf8(uint32_t codepoint, uint8_t *buf) 
+		static uint32_t unicode_to_utf8(uint32_t codepoint, uint8_t* buf)
 		{
-			if (codepoint < 0x0080) 
+			if (codepoint < 0x0080)
 			{
-				buf[0] = codepoint & 0xff;
+				buf[0] = codepoint & 0xff;   // NOLINT
 				return 1;
 			}
-			if (codepoint < 0x0800) 
+			if (codepoint < 0x0800)
 			{
-				buf[0] = (uint8_t)(UTF_8_LEN_2_MATCH | ((codepoint >> 6) & 0x1f));
-				buf[1] = (uint8_t)(UTF_8_CONTINUE_MATCH | (codepoint & 0x3f));
+				buf[0] = (uint8_t)(UTF_8_LEN_2_MATCH | ((codepoint >> 6) & 0x1f));   // NOLINT
+				buf[1] = (uint8_t)(UTF_8_CONTINUE_MATCH | (codepoint & 0x3f));       // NOLINT
 				return 2;
 			}
-			if (codepoint < 0x10000) 
+			if (codepoint < 0x10000)
 			{
-				buf[0] = (uint8_t)(UTF_8_LEN_3_MATCH | ((codepoint >> 12) & 0x0f));
-				buf[1] = (uint8_t)(UTF_8_CONTINUE_MATCH | ((codepoint >> 6) & 0x3f));
-				buf[2] = (uint8_t)(UTF_8_CONTINUE_MATCH | (codepoint & 0x3f));
+				buf[0] = (uint8_t)(UTF_8_LEN_3_MATCH | ((codepoint >> 12) & 0x0f));     // NOLINT
+				buf[1] = (uint8_t)(UTF_8_CONTINUE_MATCH | ((codepoint >> 6) & 0x3f));   // NOLINT
+				buf[2] = (uint8_t)(UTF_8_CONTINUE_MATCH | (codepoint & 0x3f));          // NOLINT
 				return 3;
 			}
-			buf[0] = (uint8_t)(UTF_8_LEN_4_MATCH | ((codepoint >> 18) & 0x07));
-			buf[1] = (uint8_t)(UTF_8_CONTINUE_MATCH | ((codepoint >> 12) & 0x3f));
-			buf[2] = (uint8_t)(UTF_8_CONTINUE_MATCH | ((codepoint >> 6) & 0x3f));
-			buf[3] = (uint8_t)(UTF_8_CONTINUE_MATCH | (codepoint & 0x3f));
+			buf[0] = (uint8_t)(UTF_8_LEN_4_MATCH | ((codepoint >> 18) & 0x07));      // NOLINT
+			buf[1] = (uint8_t)(UTF_8_CONTINUE_MATCH | ((codepoint >> 12) & 0x3f));   // NOLINT
+			buf[2] = (uint8_t)(UTF_8_CONTINUE_MATCH | ((codepoint >> 6) & 0x3f));    // NOLINT
+			buf[3] = (uint8_t)(UTF_8_CONTINUE_MATCH | (codepoint & 0x3f));           // NOLINT
 			return 4;
 		}
 
@@ -110,7 +119,7 @@ namespace Utils
 			for (i = 0; i < (uint32_t)len; i++)
 				offset += unicode_to_utf8(cp437_to_unicode[cp437buf[i]], utf8buf + offset);
 
-			utf8buf[buflen - 1] = 0;			
+			utf8buf[buflen - 1] = 0;
 
 			std::string ret = (char*)utf8buf;
 			delete[] utf8buf;
@@ -120,7 +129,7 @@ namespace Utils
 
 		ZipFile::ZipFile()
 		{
-			mZipFile = nullptr;			
+			mZipFile = nullptr;
 			mUtfTableBuilt = false;
 		}
 
@@ -133,7 +142,7 @@ namespace Utils
 			}
 		}
 
-		bool ZipFile::load(const std::string &filename)
+		bool ZipFile::load(const std::string& filename)
 		{
 			try
 			{
@@ -167,7 +176,7 @@ namespace Utils
 			return mZipFile != nullptr;
 		}
 
-		std::string iso_8859_1_to_utf8(const std::string &str)
+		std::string iso_8859_1_to_utf8(const std::string& str)
 		{
 			std::string strOut;
 			for (auto it = str.cbegin(); it != str.cend(); ++it)
@@ -175,7 +184,7 @@ namespace Utils
 				uint8_t ch = *it;
 				if (ch < 0x80)
 					strOut.push_back(ch);
-				else 
+				else
 				{
 					strOut.push_back(0xc0 | ch >> 6);
 					strOut.push_back(0x80 | (ch & 0x3f));
@@ -201,15 +210,15 @@ namespace Utils
 
 				ZipInfo zi;
 
-				bool isUtf8 = (file_stat.m_bit_flag & (1 << 11)) ? true : false;
+				bool isUtf8 = (file_stat.m_bit_flag & (1 << 11)) ? true : false;   // NOLINT
 				if (!isUtf8)
 					zi.filename = cp437_to_utf8(file_stat.m_filename);
 				else
 					zi.filename = file_stat.m_filename;
-				
+
 				zi.file_size = file_stat.m_uncomp_size;
 				zi.compress_size = file_stat.m_comp_size;
-				zi.crc = file_stat.m_crc32;				
+				zi.crc = file_stat.m_crc32;
 
 				ret.push_back(zi);
 
@@ -232,7 +241,7 @@ namespace Utils
 			return ret;
 		}
 
-		std::string join_path(const std::vector<std::string> &parts)
+		std::string join_path(const std::vector<std::string>& parts)
 		{
 			std::string joined;
 			std::size_t i = 0;
@@ -247,7 +256,7 @@ namespace Utils
 			return joined;
 		}
 
-		bool ZipFile::extract(const std::string &member, const std::string &path, bool pathIsFullPath)
+		bool ZipFile::extract(const std::string& member, const std::string& path, bool pathIsFullPath)
 		{
 			if (mZipFile == nullptr)
 				return false;
@@ -268,24 +277,23 @@ namespace Utils
 			return fileName;
 		}
 
-		bool ZipFile::readBuffered(const std::string &name, zip_callback pCallback, void* pOpaque)
+		bool ZipFile::readBuffered(const std::string& name, zip_callback pCallback, void* pOpaque)
 		{
 			if (mZipFile == nullptr)
 				return false;
-			
+
 			try
 			{
 				return mz_zip_reader_extract_file_to_callback(mZipArchive, getInternalFilename(name).c_str(), pCallback, pOpaque, 0);
 			}
 			catch (...)
 			{
-
 			}
 
 			return false;
 		}
 
-		std::string ZipFile::getFileCrc(const std::string &name)
+		std::string ZipFile::getFileCrc(const std::string& name)
 		{
 			if (mZipFile == nullptr)
 				return "";
@@ -310,13 +318,14 @@ namespace Utils
 			return "";
 		}
 
-		std::string ZipFile::getFileMd5(const std::string &name)
+		std::string ZipFile::getFileMd5(const std::string& name)
 		{
 			if (mZipFile == nullptr)
 				return "";
 
 			MD5 md5 = MD5();
-			Utils::Zip::zip_callback func = [](void *pOpaque, uint64_t ofs, const void *pBuf, size_t n) { ((MD5*)pOpaque)->update((const char *)pBuf, n); return n; };
+			Utils::Zip::zip_callback func = [](void* pOpaque, uint64_t ofs, const void* pBuf, size_t n)
+			{ ((MD5*)pOpaque)->update((const char *)pBuf, n); return n; };
 			if (readBuffered(name, func, &md5))
 			{
 				md5.finalize();
@@ -332,12 +341,13 @@ namespace Utils
 				return "";
 
 			MD5 md5 = MD5();
-			Utils::Zip::zip_callback func = [](void *pOpaque, uint64_t ofs, const void *pBuf, size_t n) { ((MD5*)pOpaque)->update((const char *)pBuf, n); return n; };
+			Utils::Zip::zip_callback func = [](void* pOpaque, uint64_t ofs, const void* pBuf, size_t n)
+			{ ((MD5*)pOpaque)->update((const char *)pBuf, n); return n; };
 
 			auto fileList = namelist();
 			std::sort(fileList.begin(), fileList.end());
 
-			for (auto it : fileList)
+			for (auto it : fileList)   // NOLINT
 				if (!readBuffered(it, func, &md5))
 					return "";
 
@@ -345,6 +355,6 @@ namespace Utils
 			return md5.hexdigest();
 		}
 
-	} // Zip::
+	}   // namespace Zip
 
-} // Utils::
+}   // namespace Utils

@@ -831,7 +831,8 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/src/N64Identity.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/N64Rom.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/MupenDatabase.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp)
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5_transform.cpp)
     target_include_directories(es-app-n64-state-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src)
     target_compile_options(es-app-n64-state-tests PRIVATE -Wall -Wextra)

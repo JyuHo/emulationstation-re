@@ -11,6 +11,26 @@
 extern int SDL_USER_CECBUTTONDOWN;
 extern int SDL_USER_CECBUTTONUP;
 
+// HDMI-CEC remote input events. With libcec the callbacks forward key
+// presses to SDL; without it the class remains a no-op stub. The event
+// codes are resolved through getKeyCodeString() so the log lines stay
+// readable and the input mapping only sees the SDL side.
+//
+// Initialisation failures (no adapter, permission denied, port busy) are
+// logged and leave the singleton in the stub state instead of aborting
+// startup, because CEC is an optional convenience on TV-connected boxes.
+// The first detected adapter is opened, matching the behaviour users get
+// from the Batocera CEC service; additional adapters are only logged.
+//
+// CEC sends a key-down event followed by a key-up event carrying the hold
+// duration. onKeyPress maps the second one to SDL_USER_CECBUTTONUP and the
+// first to SDL_USER_CECBUTTONDOWN, so the regular input layer can treat the
+// remote exactly like a gamepad with a repeat-capable button. Log messages
+// are debug-only to keep the boot log quiet on systems without a TV. The
+// helper tables below are also used by the CEC configuration GUI, so they
+// intentionally return readable labels rather than numeric codes. Unknown
+// values fall back to "Unknown" so a newer libcec cannot break the display.
+// The same helpers are used by the CEC settings page when it lists devices.
 CECInput* CECInput::sInstance = nullptr;
 
 #ifdef HAVE_LIBCEC

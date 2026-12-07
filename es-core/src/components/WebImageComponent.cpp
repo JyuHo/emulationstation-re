@@ -9,9 +9,11 @@
 #include <cctype>
 #include <functional>
 
+// Minimal URL splitter used only to build a cache path: it lower-cases protocol
+// and host and keeps the path and query for the per-URL file name.
 struct url
 {
-public:
+  public:
 	static url parse(const std::string& url_s)
 	{
 		url ret;
@@ -21,14 +23,16 @@ public:
 		const std::string prot_end("://");
 		std::string::const_iterator prot_i = search(url_s.begin(), url_s.end(), prot_end.begin(), prot_end.end());
 		ret.protocol.reserve(distance(url_s.begin(), prot_i));
-		std::transform(url_s.begin(), prot_i, std::back_inserter(ret.protocol), [](unsigned char c) { return std::tolower(c); });
+		std::transform(url_s.begin(), prot_i, std::back_inserter(ret.protocol), [](unsigned char c)
+		    { return std::tolower(c); });
 		if (prot_i == url_s.end())
 			return ret;
 
 		advance(prot_i, prot_end.length());
 		string::const_iterator path_i = find(prot_i, url_s.end(), '/');
 		ret.host.reserve(distance(prot_i, path_i));
-		std::transform(prot_i, path_i, std::back_inserter(ret.host), [](unsigned char c) { return std::tolower(c); }); // host is icase
+		std::transform(prot_i, path_i, std::back_inserter(ret.host), [](unsigned char c)
+		    { return std::tolower(c); });   // host is icase
 		string::const_iterator query_i = find(path_i, url_s.end(), '?');
 		ret.path.assign(path_i, query_i);
 		if (query_i != url_s.end())
@@ -45,9 +49,10 @@ public:
 // keepInCacheDuration = 600 -> image expire in 10 minutes ( 60*10 )
 // keepInCacheDuration = 86400 -> image expire in 24 hours ( 60*60*10 )
 
-WebImageComponent::WebImageComponent(Window* window, double keepInCacheDuration) : ImageComponent(window, false), 
-	mRequest(nullptr), mMaxSize(MaxSizeInfo::Empty), mKeepInCacheDuration(keepInCacheDuration),
-	mBusyAnim(nullptr)
+WebImageComponent::WebImageComponent(Window* window, double keepInCacheDuration)
+    : ImageComponent(window, false),
+      mRequest(nullptr), mMaxSize(MaxSizeInfo::Empty), mKeepInCacheDuration(keepInCacheDuration),
+      mBusyAnim(nullptr)
 {
 	mWaitLoaded = false;
 	mOnLoaded = nullptr;
@@ -56,7 +61,7 @@ WebImageComponent::WebImageComponent(Window* window, double keepInCacheDuration)
 void WebImageComponent::resize()
 {
 	ImageComponent::resize();
-	
+
 	if (mBusyAnim != nullptr)
 	{
 		if (mSize.x() == 0)
@@ -76,7 +81,7 @@ WebImageComponent::~WebImageComponent()
 
 	if (mBusyAnim != nullptr)
 		delete mBusyAnim;
-	
+
 	if (mKeepInCacheDuration == 0 && Utils::FileSystem::exists(mLocalFile))
 	{
 		Utils::FileSystem::removeFile(mLocalFile);
@@ -94,6 +99,9 @@ WebImageComponent::~WebImageComponent()
 
 void WebImageComponent::setImage(const std::string& path, bool tile, const MaxSizeInfo& maxSize, bool checkFileExists, bool allowMultiImagePlaylist)
 {
+	// Remote images are cached under the theme cache path; a query string is
+	// folded into a CRC suffix so signed URLs do not collide. Local paths keep
+	// the inherited ImageComponent behaviour.
 	if (mRequest != nullptr)
 	{
 		delete mRequest;
@@ -129,7 +137,7 @@ void WebImageComponent::setImage(const std::string& path, bool tile, const MaxSi
 		queryCrc = "-" + Utils::String::toHexString(file_crc32);
 	}
 
-	std::string localFile = Paths::getCachePath() + "/tmp/" + uri.host + "/" + uri.path + queryCrc;	
+	std::string localFile = Paths::getCachePath() + "/tmp/" + uri.host + "/" + uri.path + queryCrc;
 	if (Utils::FileSystem::exists(localFile))
 	{
 		bool keepLoadingLocal = true;
@@ -184,7 +192,7 @@ void WebImageComponent::update(int deltaTime)
 	}
 
 	delete mRequest;
-	mRequest = nullptr;	
+	mRequest = nullptr;
 
 	if (status == HttpReq::REQ_SUCCESS && Utils::FileSystem::exists(mLocalFile))
 	{
@@ -204,10 +212,10 @@ void WebImageComponent::render(const Transform4x4f& parentTrans)
 	int yClipMargin = mSize.y() / 2.0f;
 
 	if (!Renderer::isVisibleOnScreen(
-		trans.translation().x() - xClipMargin,
-		trans.translation().y() - yClipMargin, 
-		mSize.x() + 2 * xClipMargin,
-		mSize.y() + 2 * yClipMargin))
+	        trans.translation().x() - xClipMargin,
+	        trans.translation().y() - yClipMargin,
+	        mSize.x() + 2 * xClipMargin,
+	        mSize.y() + 2 * yClipMargin))
 		return;
 
 	if (mRequest == nullptr && !mUrlToLoad.empty() && !mLocalFile.empty())
@@ -215,7 +223,7 @@ void WebImageComponent::render(const Transform4x4f& parentTrans)
 		std::string localPath = Utils::FileSystem::getParent(mLocalFile);
 		if (!Utils::FileSystem::exists(localPath))
 			Utils::FileSystem::createDirectory(localPath);
-		
+
 		mRequest = new HttpReq(mUrlToLoad, mLocalFile);
 		mUrlToLoad = "";
 
@@ -226,7 +234,7 @@ void WebImageComponent::render(const Transform4x4f& parentTrans)
 		mBusyAnim->setBackgroundVisible(false);
 		mBusyAnim->setSize(mSize);
 	}
-	
+
 	if (mRequest == nullptr && mWaitLoaded && mOnLoaded != nullptr && mLoadingTexture == nullptr && mTexture && mTexture->bind())
 	{
 		resize();

@@ -1,0 +1,261 @@
+#include "components/ComponentGrid.h"
+
+#include "Settings.h"
+#include "LocaleES.h"
+#include "ThemeData.h"
+
+using namespace GridFlags;
+
+// Layout and sizing for the grid: converts stored pixel/percentage sizes into
+// column widths and row heights, places every cell (including multi-cell spans)
+// and regenerates the separator vertices. These helpers are called whenever a
+// size, padding or cell changes, and stay separate from navigation state so the
+// cursor logic in ComponentGridNavigation.cpp does not need to know how a cell
+// got its rectangle.
+float ComponentGrid::getColWidth(int col)
+{
+	if (col < 0 || col >= (int)mColWidths.size())
+		return 0;
+
+	if (mColWidths[col]->value != 0 || mColWidths[col]->absolute)
+		return mColWidths[col]->compute(mSize.x());
+
+	// calculate automatic width
+	float freeWidth = mSize.x();
+
+	int autoSizeCols = 0;
+	for (int x = 0; x < mGridSize.x(); x++)
+	{
+		if (mColWidths[x]->value == 0 && !mColWidths[x]->absolute)
+			autoSizeCols++;
+		else
+			freeWidth -= mColWidths[x]->compute(mSize.x());
+	}
+
+	return freeWidth / (float)std::max(1, autoSizeCols);
+}
+
+float ComponentGrid::getRowHeight(int row)
+{
+	if (row < 0 || row >= (int)mRowHeights.size())
+		return 0;
+
+	if (mRowHeights[row]->value != 0 || mRowHeights[row]->absolute)
+		return mRowHeights[row]->compute(mSize.y());
+
+	// calculate automatic height
+	float freeHeight = mSize.y();
+
+	int autoSizeRows = 0;
+	for (int y = 0; y < mGridSize.y(); y++)
+	{
+		if (mRowHeights[y]->value == 0 && !mRowHeights[y]->absolute)
+			autoSizeRows++;
+		else
+			freeHeight -= mRowHeights[y]->compute(mSize.y());
+	}
+
+	return freeHeight / (float)std::max(1, autoSizeRows);
+}
+
+void ComponentGrid::setColWidthPerc(int col, float width, bool update)
+{
+	assert(width >= 0 && width <= 1);
+	assert(col >= 0 && col < mGridSize.x());
+
+	mColWidths[col]->value = width;
+	mColWidths[col]->absolute = false;
+
+	if (update)
+		onSizeChanged();
+}
+
+void ComponentGrid::setRowHeightPerc(int row, float height, bool update)
+{
+	assert(height >= 0 && height <= 1);
+	assert(row >= 0 && row < mGridSize.y());
+
+	mRowHeights[row]->value = height;
+	mRowHeights[row]->absolute = false;
+
+	if (update)
+		onSizeChanged();
+}
+
+void ComponentGrid::setColWidth(int col, float width, bool update)
+{
+	//	assert(width >= 0 && width <= 1);
+	assert(col >= 0 && col < mGridSize.x());
+
+	mColWidths[col]->value = width;
+	mColWidths[col]->absolute = true;
+
+	if (update)
+		onSizeChanged();
+}
+
+void ComponentGrid::setRowHeight(int row, float height, bool update)
+{
+	//	assert(height >= 0 && height <= 1);
+	assert(row >= 0 && row < mGridSize.y());
+
+	mRowHeights[row]->value = height;
+	mRowHeights[row]->absolute = true;
+
+	if (update)
+		onSizeChanged();
+}
+
+void ComponentGrid::setEntry(const std::shared_ptr<GuiComponent>& comp, const Vector2i& pos, bool canFocus, bool resize, const Vector2i& size,
+    unsigned int border, GridFlags::UpdateType updateType)
+{
+	assert(pos.x() >= 0 && pos.x() < mGridSize.x() && pos.y() >= 0 && pos.y() < mGridSize.y());
+	assert(comp != nullptr);
+	assert(comp->getParent() == NULL);
+
+	GridEntry entry(pos, size, comp, canFocus, resize, updateType, border);
+	mCells.push_back(entry);
+
+	addChild(comp.get());
+
+	if (!cursorValid() && canFocus)
+	{
+		auto origCursor = mCursor;
+		mCursor = pos;
+		onCursorMoved(origCursor, mCursor);
+	}
+
+	updateCellComponent(mCells.back());
+	updateSeparators();
+}
+
+bool ComponentGrid::removeEntry(const std::shared_ptr<GuiComponent>& comp)
+{
+	for (auto it = mCells.cbegin(); it != mCells.cend(); it++)
+	{
+		if (it->component == comp)
+		{
+			removeChild(comp.get());
+			mCells.erase(it);
+			return true;
+		}
+	}
+
+	return false;
+}
+
+void ComponentGrid::updateCellComponent(const GridEntry& cell)
+{
+	// size
+	Vector2f size(0, 0);
+	for (int x = cell.pos.x(); x < cell.pos.x() + cell.dim.x(); x++)
+		size[0] += getColWidth(x);
+	for (int y = cell.pos.y(); y < cell.pos.y() + cell.dim.y(); y++)
+		size[1] += getRowHeight(y);
+
+	if (cell.resize)
+		cell.component->setSize(size);
+
+	// position
+	// find top left corner
+	Vector3f pos(0, 0, 0);
+	for (int x = 0; x < cell.pos.x(); x++)
+		pos[0] += getColWidth(x);
+	for (int y = 0; y < cell.pos.y(); y++)
+		pos[1] += getRowHeight(y);
+
+	// center component
+
+	if (cell.component->getThemeTypeName() == "image")
+	{
+		pos[0] = pos.x() + size.x() * cell.component->getOrigin().x();
+		pos[1] = pos.y() + size.y() * cell.component->getOrigin().y();
+	}
+	else
+	{
+		pos[0] = pos.x() + (size.x() - cell.component->getSize().x()) / 2;
+		pos[1] = pos.y() + (size.y() - cell.component->getSize().y()) / 2;
+	}
+
+	cell.component->setPosition(pos);
+}
+
+void ComponentGrid::updateSeparators()
+{
+	mLines.clear();
+
+	unsigned int color = Renderer::convertColor(mSeparatorColor);
+
+	bool drawAll = Settings::DebugGrid();
+	if (drawAll)
+		color = 0xFF00FFFF;
+
+	Vector2f pos;
+	Vector2f size;
+	for (auto it = mCells.cbegin(); it != mCells.cend(); it++)
+	{
+		if (!it->border && !drawAll)
+			continue;
+
+		// find component position + size
+		pos = Vector2f(0, 0);
+		size = Vector2f(0, 0);
+		for (int x = 0; x < it->pos.x(); x++)
+			pos[0] += getColWidth(x);
+		for (int y = 0; y < it->pos.y(); y++)
+			pos[1] += getRowHeight(y);
+		for (int x = it->pos.x(); x < it->pos.x() + it->dim.x(); x++)
+			size[0] += getColWidth(x);
+		for (int y = it->pos.y(); y < it->pos.y() + it->dim.y(); y++)
+			size[1] += getRowHeight(y);
+
+		if (it->border & BORDER_TOP || drawAll)
+		{
+			mLines.push_back({ { pos.x(), pos.y() }, { 0.0f, 0.0f }, color });
+			mLines.push_back({ { pos.x() + size.x(), pos.y() }, { 0.0f, 0.0f }, color });
+		}
+		if (it->border & BORDER_BOTTOM || drawAll)
+		{
+			mLines.push_back({ { pos.x(), pos.y() + size.y() }, { 0.0f, 0.0f }, color });
+			mLines.push_back({ { pos.x() + size.x(), mLines.back().pos.y() }, { 0.0f, 0.0f }, color });
+		}
+		if (it->border & BORDER_LEFT || drawAll)
+		{
+			mLines.push_back({ { pos.x(), pos.y() }, { 0.0f, 0.0f }, color });
+			mLines.push_back({ { pos.x(), pos.y() + size.y() }, { 0.0f, 0.0f }, color });
+		}
+		if (it->border & BORDER_RIGHT || drawAll)
+		{
+			mLines.push_back({ { pos.x() + size.x(), pos.y() }, { 0.0f, 0.0f }, color });
+			mLines.push_back({ { mLines.back().pos.x(), pos.y() + size.y() }, { 0.0f, 0.0f }, color });
+		}
+	}
+}
+
+void ComponentGrid::onSizeChanged()
+{
+	GuiComponent::onSizeChanged();
+
+	for (auto it = mCells.cbegin(); it != mCells.cend(); it++)
+		updateCellComponent(*it);
+
+	updateSeparators();
+}
+
+const ComponentGrid::GridEntry* ComponentGrid::getCellAt(int x, int y) const
+{
+	assert(x >= 0 && x < mGridSize.x() && y >= 0 && y < mGridSize.y());
+
+	for (auto it = mCells.cbegin(); it != mCells.cend(); it++)
+	{
+		int xmin = it->pos.x();
+		int xmax = xmin + it->dim.x();
+		int ymin = it->pos.y();
+		int ymax = ymin + it->dim.y();
+
+		if (x >= xmin && y >= ymin && x < xmax && y < ymax)
+			return &(*it);
+	}
+
+	return NULL;   // NOLINT
+}

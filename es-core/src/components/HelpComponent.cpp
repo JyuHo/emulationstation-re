@@ -16,8 +16,14 @@
 // space between [text] and next [icon] (px)
 #define ENTRY_SPACING (ICON_TEXT_SPACING * 2.0f)
 
-static const std::map<std::string, std::string> ICON_PATH_MAP
-{
+// Bottom help bar. Prompts are laid out as [icon][text] groups in a grid so the
+// bar can be clipped and measured as one component. Themes may remap an icon,
+// otherwise the built-in SVG names below are used. Widths are percentages of
+// the measured bar so the grid does not need a second layout pass. The prompt
+// order is reversed in right-to-left locales, and 4:3 screens drop the second
+// half of split labels ("A / B") to keep the bar readable.
+// NOLINTNEXTLINE
+static const std::map<std::string, std::string> ICON_PATH_MAP{
 	{ "up/down", ":/help/dpad_updown.svg" },
 	{ "left/right", ":/help/dpad_leftright.svg" },
 	{ "up/down/left/right", ":/help/dpad_all.svg" },
@@ -78,7 +84,7 @@ void HelpComponent::updateGrid()
 	std::vector<std::pair<std::shared_ptr<ImageComponent>, std::shared_ptr<TextComponent>>> items;
 
 	int maxWidth = Renderer::getScreenWidth() - ENTRY_SPACING;
-	
+
 	if (Settings::DrawClock())
 	{
 		std::string clockBuf;
@@ -104,10 +110,10 @@ void HelpComponent::updateGrid()
 
 		icon->setImage(getIconTexture(label));
 		icon->setColorShift(mStyle.iconColor);
-		icon->setResize(0, height);		
+		icon->setResize(0, height);
 
 		std::string text = Utils::String::toUpper(it->second);
-		
+
 		if (is43screen)
 		{
 			// Remove splitted help for 4:3 screens
@@ -121,7 +127,7 @@ void HelpComponent::updateGrid()
 		}
 
 		auto lbl = std::make_shared<TextComponent>(mWindow, text, font, mStyle.textColor, EsLocale::isRTL() ? Alignment::ALIGN_RIGHT : Alignment::ALIGN_LEFT);
-		
+
 		width += icon->getSize().x() + lbl->getSize().x() + ICON_TEXT_SPACING + ENTRY_SPACING;
 		if (width >= maxWidth)
 			break;
@@ -141,27 +147,31 @@ void HelpComponent::updateGrid()
 	for (unsigned int i = 0; i < items.size(); i++)
 	{
 		int n = i;
-		if(EsLocale::isRTL()) {
-		  n = items.size()-1-i;
+		if (EsLocale::isRTL())
+		{
+			n = items.size() - 1 - i;
 		}
 		auto item = items.at(n);
 
 		const int col = i * 4;
 
-		if(EsLocale::isRTL()) {
-		  mGrid->setColWidthPerc(col, item.second->getSize().x() / width);
-		  mGrid->setColWidthPerc(col + 1, ENTRY_SPACING / width);
-		  mGrid->setColWidthPerc(col + 2, item.first->getSize().x() / width);
-		  mGrid->setColWidthPerc(col + 3, ICON_TEXT_SPACING / width);
-		  mGrid->setEntry(item.first, Vector2i(col + 2, 0), false, false);
-		  mGrid->setEntry(item.second, Vector2i(col, 0), false, false);
-		} else {
-		  mGrid->setColWidthPerc(col, item.first->getSize().x() / width);
-		  mGrid->setColWidthPerc(col + 1, ICON_TEXT_SPACING / width);
-		  mGrid->setColWidthPerc(col + 2, item.second->getSize().x() / width);
-		  mGrid->setColWidthPerc(col + 3, ENTRY_SPACING / width);
-		  mGrid->setEntry(item.first, Vector2i(col, 0), false, false);
-		  mGrid->setEntry(item.second, Vector2i(col + 2, 0), false, false);
+		if (EsLocale::isRTL())
+		{
+			mGrid->setColWidthPerc(col, item.second->getSize().x() / width);
+			mGrid->setColWidthPerc(col + 1, ENTRY_SPACING / width);
+			mGrid->setColWidthPerc(col + 2, item.first->getSize().x() / width);
+			mGrid->setColWidthPerc(col + 3, ICON_TEXT_SPACING / width);
+			mGrid->setEntry(item.first, Vector2i(col + 2, 0), false, false);
+			mGrid->setEntry(item.second, Vector2i(col, 0), false, false);
+		}
+		else
+		{
+			mGrid->setColWidthPerc(col, item.first->getSize().x() / width);
+			mGrid->setColWidthPerc(col + 1, ICON_TEXT_SPACING / width);
+			mGrid->setColWidthPerc(col + 2, item.second->getSize().x() / width);
+			mGrid->setColWidthPerc(col + 3, ENTRY_SPACING / width);
+			mGrid->setEntry(item.first, Vector2i(col, 0), false, false);
+			mGrid->setEntry(item.second, Vector2i(col + 2, 0), false, false);
 		}
 	}
 
@@ -203,23 +213,23 @@ std::shared_ptr<TextureResource> HelpComponent::getIconTexture(const std::string
 
 void HelpComponent::setOpacity(unsigned char opacity)
 {
-    GuiComponent::setOpacity(opacity);
+	GuiComponent::setOpacity(opacity);
 
-    // mGrid is null when ShowHelpPrompts is disabled or there are no prompts
-    if (mGrid == nullptr)
-        return;
+	// mGrid is null when ShowHelpPrompts is disabled or there are no prompts
+	if (mGrid == nullptr)
+		return;
 
-    for (auto i = 0; i < (int)mGrid->getChildCount(); i++)
-        mGrid->getChild(i)->setOpacity(opacity);
+	for (auto i = 0; i < (int)mGrid->getChildCount(); i++)
+		mGrid->getChild(i)->setOpacity(opacity);
 }
 
 void HelpComponent::render(const Transform4x4f& parentTrans)
 {
 	if (mGrid)
-	{		
+	{
 		// Optimize Help rendering by splitting texts & images rendering ( TextComponents use the same shaders programs ) // mGrid->render(trans);
 		Transform4x4f trans = parentTrans * getTransform() * mGrid->getTransform();
-		
+
 		std::vector<GuiComponent*> textComponents;
 
 		if (Settings::DebugMouse() && mHotItem >= 0)
@@ -264,7 +274,7 @@ void HelpComponent::render(const Transform4x4f& parentTrans)
 }
 
 bool HelpComponent::hitTest(int x, int y, Transform4x4f& parentTransform, std::vector<GuiComponent*>* pResult)
-{	
+{
 	bool ret = false;
 
 	if (mGrid)
@@ -291,13 +301,13 @@ bool HelpComponent::hitTest(int x, int y, Transform4x4f& parentTransform, std::v
 			if (pResult != nullptr)
 				pResult->push_back(this);
 		}
-		else 
+		else
 			mIsMouseOver = false;
 
 		mHotItem = -1;
 
 		for (int i = 0; i < mGrid->getGridSize().x(); i += 4)
-		{			
+		{
 			int width = mGrid->getColWidth(i) + mGrid->getColWidth(i + 1) + mGrid->getColWidth(i + 2) + mGrid->getColWidth(i + 3);
 
 			auto rcItem = Renderer::getScreenRect(trans, Vector2f(width, rect.h), true);

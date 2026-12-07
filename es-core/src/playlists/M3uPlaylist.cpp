@@ -4,6 +4,10 @@
 
 static std::random_device mRandomDevice;
 
+// Playlist backed by an M3U/M3U8 file. The constructor resolves every entry
+// relative to the playlist and only keeps files that exist. Directives supported
+// here are #RANDOM, #RESETONSHOW and the HLS #EXT-X-TARGETDURATION delay, which
+// the screensaver uses to pace slideshow playback.
 M3uPlaylist::M3uPlaylist(const std::string fileName) : mMt19937(mRandomDevice())
 {
 	mUseRandom = true;
@@ -19,7 +23,7 @@ M3uPlaylist::M3uPlaylist(const std::string fileName) : mMt19937(mRandomDevice())
 	{
 		if (file.empty())
 			continue;
-		
+
 		if (file[0] == '#')
 		{
 			if (Utils::String::startsWith(file, "##"))
@@ -35,7 +39,7 @@ M3uPlaylist::M3uPlaylist(const std::string fileName) : mMt19937(mRandomDevice())
 				if (delay > 0)
 					mDelay = delay;
 			}
-			
+
 			continue;
 		}
 
@@ -58,7 +62,7 @@ M3uPlaylist::M3uPlaylist(const std::string fileName) : mMt19937(mRandomDevice())
 std::string M3uPlaylist::getNextItem()
 {
 	int idx = mPreviousIndex + 1;
-	
+
 	if (mUseRandom)
 	{
 		idx = mUniformDistribution(mMt19937);

@@ -4,126 +4,130 @@
 
 namespace Math
 {
+	// Small wrappers so translation units do not need <cmath> and so all easing
+	// helpers share the same clamped semantics. Scroll::bounce() runs
+	// wait -> forward -> wait -> back, while Scroll::loop() only runs
+	// wait -> forward and snaps back; both take times in milliseconds.
 	// added here to avoid including math.h whenever these are used
 	float cosf(const float _num)
 	{
 		return ::cosf(_num);
 
-	} // Math::cos
+	}   // Math::cos
 
 	float sinf(const float _num)
 	{
 		return ::sinf(_num);
 
-	} // Math::sin
+	}   // Math::sin
 
 	float floorf(const float _num)
 	{
 		return ::floorf(_num);
 
-	} // Math::floor
+	}   // Math::floor
 
 	float ceilf(const float _num)
 	{
 		return ::ceilf(_num);
 
-	} // Math::ceil
+	}   // Math::ceil
 
 	int min(const int _num1, const int _num2)
 	{
 		return (_num1 < _num2) ? _num1 : _num2;
 
-	} // Math::min
+	}   // Math::min
 
 	int max(const int _num1, const int _num2)
 	{
 		return (_num1 > _num2) ? _num1 : _num2;
 
-	} // Math::max
+	}   // Math::max
 
 	float min(const float _num1, const float _num2)
 	{
 		return (_num1 < _num2) ? _num1 : _num2;
 
-	} // Math::min
+	}   // Math::min
 
 	float max(const float _num1, const float _num2)
 	{
 		return (_num1 > _num2) ? _num1 : _num2;
 
-	} // Math::max
+	}   // Math::max
 
 	float clamp(const float _min, const float _max, const float _num)
 	{
 		return max(min(_num, _max), _min);
 
-	} // Math::clamp
+	}   // Math::clamp
 
 	float round(const float _num)
 	{
 		return (float)(int)(_num + 0.5);
 
-	} // Math::round
+	}   // Math::round
 
 	float lerp(const float _start, const float _end, const float _fraction)
 	{
 		return (_start + ((_end - _start) * clamp(0, 1, _fraction)));
 
-	} // Math::lerp
+	}   // Math::lerp
 
 	float smoothStep(const float _left, const float _right, const float _x)
 	{
-		const float x = clamp(0, 1, (_x - _left)/(_right - _left));
+		const float x = clamp(0, 1, (_x - _left) / (_right - _left));
 		return x * x * (3 - (2 * x));
 
-	} // Math::smoothStep
+	}   // Math::smoothStep
 
 	float smootherStep(const float _left, const float _right, const float _x)
 	{
-		const float x = clamp(0, 1, (_x - _left)/(_right - _left));
+		const float x = clamp(0, 1, (_x - _left) / (_right - _left));
 		return x * x * x * (x * ((x * 6) - 15) + 10);
 
-	} // Math::smootherStep
+	}   // Math::smootherStep
 
 	float easeOutCubic(const float _t)
 	{
 		float f = Math::lerp(0, 1.01, 1 - pow(1 - _t, 3));
 		return f >= 1.0 ? 1.0 : f;
-	} // Math::easeOutCubic
+	}   // Math::easeOutCubic
 
 	float easeOutQuint(const float _t)
 	{
 		float f = Math::lerp(0, 1.01, 1 - pow(1 - _t, 5));
 		return f >= 1.0 ? 1.0 : f;
-	} // Math::easeOutQuint
+	}   // Math::easeOutQuint
 
 	float easeOutExpo(const float _t)
 	{
 		float f = Math::lerp(0, 1.01, _t == 1 ? 1 : 1 - pow(2, -10 * _t));
 		return f >= 1.0 ? 1.0 : f;
-	} // Math::easeOutExpo
+	}   // Math::easeOutExpo
 
 	namespace Scroll
 	{
 		float bounce(const float _delayTime, const float _scrollTime, const float _currentTime, const float _scrollLength)
 		{
-			if(_currentTime < _delayTime)
+			if (_currentTime < _delayTime)
 			{
 				// wait
 				return 0;
 			}
-			else if(_currentTime < (_delayTime + _scrollTime))
+			else if (_currentTime < (_delayTime + _scrollTime))
 			{
 				// lerp from 0 to scrollLength
 				const float fraction = (_currentTime - _delayTime) / _scrollTime;
 				return lerp(0.0f, _scrollLength, smootherStep(0, 1, fraction));
 			}
-			else if(_currentTime < (_delayTime + _scrollTime + _delayTime))
+			else if (_currentTime < (_delayTime + _scrollTime + _delayTime))
 			{
 				// wait some more
 				return _scrollLength;
 			}
-			else if(_currentTime < (_delayTime + _scrollTime + _delayTime + _scrollTime))
+			else if (_currentTime < (_delayTime + _scrollTime + _delayTime + _scrollTime))
 			{
 				// lerp back from scrollLength to 0
 				const float fraction = (_currentTime - _delayTime - _scrollTime - _delayTime) / _scrollTime;
@@ -133,16 +137,16 @@ namespace Math
 			// and back to waiting
 			return 0;
 
-		} // Math::Scroll::bounce
+		}   // Math::Scroll::bounce
 
 		float loop(const float _delayTime, const float _scrollTime, const float _currentTime, const float _scrollLength)
 		{
-			if(_currentTime < _delayTime)
+			if (_currentTime < _delayTime)
 			{
 				// wait
 				return 0;
 			}
-			else if(_currentTime < (_delayTime + _scrollTime))
+			else if (_currentTime < (_delayTime + _scrollTime))
 			{
 				// lerp from 0 to scrollLength
 				const float fraction = (_currentTime - _delayTime) / _scrollTime;
@@ -152,8 +156,8 @@ namespace Math
 			// and back to waiting
 			return 0;
 
-		} // Math::Scroll::loop
+		}   // Math::Scroll::loop
 
-	} // Math::Scroll::
+	}   // namespace Scroll
 
-} // Math::
+}   // namespace Math

@@ -2,6 +2,9 @@
 
 #include <algorithm>
 
+// Aspect-ratio helpers shared by the image loaders and the renderers. The
+// float variants preserve fractional sizes for texture math while the integer
+// variants are used where pixel dimensions are required by the caller.
 Vector2f ImageIO::adjustPictureSizeF(Vector2f imageSize, Vector2f maxSize, bool externSize)
 {
 	return adjustPictureSizeF(imageSize.x(), imageSize.y(), maxSize.x(), maxSize.y(), externSize);
