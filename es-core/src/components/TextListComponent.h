@@ -140,6 +140,8 @@ class TextListComponent : public IList<TextListData, T>
 	// Appearance and layout loaded from the theme.
 	std::shared_ptr<Font> mFont;
 	bool mUppercase;
+	std::string mMarqueeText;
+	float mMarqueeTextLength = 0.0f;
 	float mLineSpacing;
 	float mSelectorHeight;
 	float mSelectorOffsetY;

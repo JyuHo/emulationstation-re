@@ -130,7 +130,7 @@ void BindingManager::updateBindings(GuiComponent* comp, IBindable* bindable, boo
 	TextComponent* text = dynamic_cast<TextComponent*>(comp);
 	bool showDefaultText = text != nullptr && text->getBindingDefaults();
 
-	auto expressions = comp->getBindingExpressions();
+	const auto& expressions = comp->getBindingExpressions();
 	for (auto expression : expressions)
 	{
 		std::string xp = expression.second;

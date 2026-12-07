@@ -71,6 +71,8 @@ public:
 	bool onAction(const std::string& action) override;
 
 	int getCursorIndex();
+	int size();
+	SystemData* getSelectedSystem();
 	std::vector<SystemData*> getObjects();
 
 protected:

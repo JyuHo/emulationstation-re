@@ -248,6 +248,19 @@ int SystemView::getCursorIndex()
 	return mCarousel.getCursorIndex();
 }
 
+int SystemView::size()
+{
+	return mCarousel.size();
+}
+
+SystemData* SystemView::getSelectedSystem()
+{
+	if (mCarousel.size() == 0)
+		return nullptr;
+
+	return mCarousel.getSelected();
+}
+
 std::vector<SystemData*> SystemView::getObjects()
 {
 	return mCarousel.getObjects();

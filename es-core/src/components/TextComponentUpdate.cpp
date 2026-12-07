@@ -46,7 +46,7 @@ void TextComponent::update(int deltaTime)
 		{
 			// loop
 			// pixels per second ( based on nes-mini font at 1920x1080 to produce a speed of 200 )
-			const float speed = mFont->sizeText("ABCDEFGHIJKLMNOPQRSTUVWXYZ").x() * 0.247f;
+			const float speed = mFont->getAlphabetWidth() * 0.247f;
 			const float delay = 1000;
 			const float scrollLength = textLength;
 			const float returnLength = speed * 1.5f;

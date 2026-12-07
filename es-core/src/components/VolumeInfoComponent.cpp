@@ -5,6 +5,7 @@
 #include "components/NinePatchComponent.h"
 #include "components/TextComponent.h"
 #include "LocaleES.h"
+#include "Settings.h"
 #include "VolumeControl.h"
 #include "Window.h"
 
@@ -68,6 +69,12 @@ VolumeInfoComponent::~VolumeInfoComponent()
 void VolumeInfoComponent::update(int deltaTime)
 {
 	GuiComponent::update(deltaTime);
+
+	if (!Settings::VolumePopup())
+	{
+		mDisplayTime = -1;
+		return;
+	}
 
 	if (mDisplayTime >= 0)
 	{

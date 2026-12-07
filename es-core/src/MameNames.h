@@ -2,6 +2,7 @@
 #ifndef ES_CORE_MAMENAMES_H
 #define ES_CORE_MAMENAMES_H
 
+#include <atomic>
 #include <string>
 #include <vector>
 #include <unordered_set>
@@ -51,7 +52,7 @@ private:
   MameNames();
   ~MameNames();
 
-  static MameNames* sInstance;
+  static std::atomic<MameNames*> sInstance;
 
   std::unordered_map<std::string, ArcadeRom> mArcadeRoms;
   std::unordered_map<std::string, std::unordered_set<std::string>> mNonArcadeGames;

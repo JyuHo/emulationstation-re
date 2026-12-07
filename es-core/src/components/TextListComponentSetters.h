@@ -24,6 +24,7 @@ template <typename T>
 void TextListComponent<T>::setFont(const std::shared_ptr<Font>& font)
 {
 	mFont = font;   // new text font
+	mMarqueeText.clear();
 	for (auto it = mEntries.begin(); it != mEntries.end(); it++)
 		it->data.textCache.reset();   // metrics changed
 }
@@ -32,6 +33,7 @@ template <typename T>
 void TextListComponent<T>::setUppercase(bool uppercase)
 {
 	mUppercase = uppercase;   // theme forceUppercase
+	mMarqueeText.clear();
 	for (auto it = mEntries.begin(); it != mEntries.end(); it++)
 		it->data.textCache.reset();
 }

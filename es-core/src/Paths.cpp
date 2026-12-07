@@ -112,6 +112,8 @@ Paths::Paths()
 	mUserDecorationsPath = mDataPath + "/decorations";
 	mDecorationsPath = firstExistingDirectory(mSystemDataPaths, "decorations");
 	if (mDecorationsPath.empty())
+		mDecorationsPath = firstExistingDirectory(mSystemDataPaths, "resources/decorations");   // installed resources tree
+	if (mDecorationsPath.empty())
 	{
 		const std::string localDecorations = mEmulationStationPath + "/resources/decorations";
 		if (Utils::FileSystem::isDirectory(localDecorations))

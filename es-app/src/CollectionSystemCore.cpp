@@ -124,7 +124,9 @@ void CollectionSystemManager::updateSystemsList()
 	removeCollectionsFromDisplayedSystems();
 
 	std::unordered_map<std::string, FileData*> map;
-	getAllGamesCollection()->getRootFolder()->createChildrenByFilenameMap(map);
+	if (std::ranges::any_of(mCustomCollectionSystemsData, [](const auto& item)
+	        { return item.second.isEnabled; }))
+		getAllGamesCollection()->getRootFolder()->createChildrenByFilenameMap(map);
 
 	// add custom enabled ones
 	addEnabledCollectionsToDisplayedSystems(&mCustomCollectionSystemsData, &map);
