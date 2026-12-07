@@ -176,6 +176,18 @@ namespace es::launcher::decorations
 			return std::nullopt;
 		}
 
-		return overlayForSet(ctx, value, kind);
+		if (auto overlay = overlayForSet(ctx, value, kind))
+			return overlay;
+
+		// A set may not cover every system: The Bezel Project ships GameCube but no Wii
+		// assets. Fall back to the bundled standalone set so the system still gets a bezel.
+		if (scope == Scope::Standalone)
+		{
+			for (const char* fallback : { "default_standalone", "default", "default_unglazed", "thebezelproject" })
+				if (auto overlay = overlayForSet(ctx, fallback, kind))
+					return overlay;
+		}
+
+		return std::nullopt;
 	}
 }   // namespace es::launcher::decorations
