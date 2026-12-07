@@ -7,6 +7,13 @@ MIT).
 
 The generated `namespace` argument was renamed to `scope` because `namespace`
 is a C++ keyword; the argument name is not part of the wire protocol.
+
+The layer-shell header is split in two: the main header keeps the interfaces,
+enums, listener structs and their documentation, while
+`wlr-layer-shell-unstable-v1-client-protocol-inline.h` holds the `static
+inline` request helpers. The main header includes the inline header at its end,
+so existing users still include a single file.
+
 `xdg-shell-client-protocol.h` / `xdg-shell-protocol.c` are generated from the
 stable `xdg-shell.xml` protocol. The layer-shell code refers to
 `xdg_popup_interface` in its `get_popup` request, so the xdg-shell definitions

@@ -1,4 +1,13 @@
 #include "GuiSaveState.h"
+
+// Save state manager: shows the existing states of the selected game as a grid, with the auto
+// save, the incremental saves and the numbered slots. The player can launch a state, delete it or
+// copy it to the next free slot; the grid is rebuilt after each change. The dialog also offers a
+// fresh game and a new auto save when the emulator supports them. States are sorted with the
+// active emulator first, then by creation date for incremental saves and by slot otherwise. The
+// layout is built from a small inline theme so it follows the menu colours without requiring a
+// dedicated theme file.
+
 #include "SystemData.h"
 #include "FileData.h"
 #include "utils/StringUtil.h"

@@ -1,5 +1,12 @@
 #include "guis/GuiBezelInstaller.h"
 
+// The Bezel Project installer: asynchronously lists the bezel sets available for the installed
+// systems, shows whether each one is present or queued, and enqueues the install, update or
+// removal through ContentInstaller. The list is rebuilt when the queue reports completion, and
+// each entry renders the system's full name and repository. Installing selects thebezelproject
+// as the system's decoration set unless another one is configured; removing restores the
+// automatic choice.
+
 #include "bezels/TheBezelProject.h"
 #include "components/OptionListComponent.h"
 #include "guis/GuiSettings.h"

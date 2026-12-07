@@ -5,6 +5,11 @@
 #include "components/MenuComponent.h"
 #include "guis/GuiFileBrowser.h"
 
+// Generic settings screen: wraps a MenuComponent with a list of rows, tabs and a save phase.
+// Rows can be added directly, through helper builders (switches, option lists, text and file
+// pickers) or as sub menus; every row registers the callback that persists its value, which is
+// executed once when the screen closes.
+
 class SwitchComponent;
 
 // This is just a really simple template for a GUI that calls some save functions when closed.

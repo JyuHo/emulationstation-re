@@ -1,4 +1,8 @@
 #include "GuiBluetoothDeviceOptions.h"
+
+// Per-device Bluetooth actions: connect, disconnect and forget a paired device. Each action asks
+// for confirmation, runs the bluetooth call through GuiLoading so the UI keeps repainting, and
+// then refreshes the device list through the completion callback.
 #include "guis/GuiMsgBox.h"
 #include "GuiLoading.h"
 #include "ApiSystem.h"

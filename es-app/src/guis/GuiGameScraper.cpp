@@ -1,5 +1,7 @@
 #include "guis/GuiGameScraper.h"
 
+// Single game scraping dialog: shows the game and system names above the scraper search panel,
+// lets the user retry with a manual query, and resumes the power saver once the dialog closes.
 #include "components/ButtonComponent.h"
 #include "components/MenuComponent.h"
 #include "components/TextComponent.h"

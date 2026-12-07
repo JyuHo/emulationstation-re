@@ -3,6 +3,14 @@
 
 #include "scrapers/ArcadeDBJSONScraper.h"
 
+// ArcadeDB scraper: queries arcadeitalia.net for MAME entries and converts the JSON payload into
+// scraper results. Only the fields present in the response are filled: title or short title,
+// history, year, manufacturer, genre and player count. Media URLs are resolved from the
+// configured image, thumbnail, logo, title shot and video sources. A response is accepted only
+// when its release number is recent enough, and games that fail to parse are skipped without
+// aborting the whole batch. Requests are built from the ROM name, or from the name override when
+// the user corrected it.
+
 #include "FileData.h"
 #include "Log.h"
 #include "PlatformId.h"

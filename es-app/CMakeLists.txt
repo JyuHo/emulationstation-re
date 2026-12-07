@@ -640,6 +640,8 @@ endif()
 if(PNG_FOUND AND WAYLAND_CLIENT_FOUND)
 	add_executable(es-bezel-overlay
 		${CMAKE_CURRENT_SOURCE_DIR}/src/bezel/wayland/WaylandBezelOverlay.cpp
+		${CMAKE_CURRENT_SOURCE_DIR}/src/bezel/wayland/wlr-layer-shell-unstable-v1-client-protocol.h
+		${CMAKE_CURRENT_SOURCE_DIR}/src/bezel/wayland/wlr-layer-shell-unstable-v1-client-protocol-inline.h
 		${CMAKE_CURRENT_SOURCE_DIR}/src/bezel/wayland/wlr-layer-shell-unstable-v1-protocol.c
 		${CMAKE_CURRENT_SOURCE_DIR}/src/bezel/wayland/xdg-shell-protocol.c)
 	target_include_directories(es-bezel-overlay PRIVATE

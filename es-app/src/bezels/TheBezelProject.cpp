@@ -1,5 +1,13 @@
 #include "bezels/TheBezelProject.h"
 
+// The Bezel Project support: reads the project's per-system bezel lists, compares them with the
+// installed games and downloads the matching overlays into the user decorations folder. Lists
+// fall back to the local cache when the update server cannot be reached, downloads go through a
+// temporary part file, and the installer stops after too many consecutive failures. Existing
+// bezels with the expected checksum are kept, a system bezel covers games without one of their
+// own, and the same file is downloaded once and copied for the other games that share it.
+// Removing a system only deletes the files this installer created.
+
 #include "HttpReq.h"
 #include "LocaleES.h"
 #include "Log.h"

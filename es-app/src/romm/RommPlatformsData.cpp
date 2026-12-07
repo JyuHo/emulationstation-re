@@ -24,6 +24,14 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+// Batocera folder names for the platform slugs used by RomM and Grout. The map is generated from
+// the upstream platforms.json and is the fallback when a server does not send its own mapping;
+// the first folder that exists on the device wins, so the order of each list matters. Slugs with
+// no Batocera equivalent map to an empty list and are ignored by the download planner. The table
+// is intentionally flat: every slug appears once, and aliases that refer to the same system share
+// the same folders (for example genesis and megadrive). Keeping it in a separate translation unit
+// lets the RomM code link the data without pulling the client in.
+
 #include "romm/RommPlatforms.h"
 #include <map>
 #include <string>

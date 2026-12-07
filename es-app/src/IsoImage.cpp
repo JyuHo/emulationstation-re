@@ -1,5 +1,9 @@
 #include "IsoImage.h"
 
+// Minimal ISO9660 reader used to find the disc id of PSP and PlayStation images. It detects the
+// sector size of raw BIN dumps, walks the primary volume descriptor and root directory, and
+// reads the small files that carry the id. No full filesystem is mounted or extracted.
+
 #include <algorithm>
 #include <cctype>
 #include <cstring>

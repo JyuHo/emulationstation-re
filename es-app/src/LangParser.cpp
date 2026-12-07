@@ -1,4 +1,14 @@
 #include "LangParser.h"
+
+// Language and region parser for ROM names: recognises the usual tags (USA, Europe, Japan,
+// languages and t-... overrides) in parentheses, brackets or between underscores, and resolves
+// the language and flag shown by the gamelist. Arcade sets are first translated through MameNames
+// so their full titles can be parsed, and systems without a tag fall back to their usual region.
+// The locale configured in ES decides which flag is displayed when several languages match. A
+// tag can clear previously parsed languages (t-), while hard region tags such as USA or Japan
+// take precedence over the softer European ones. The class is also used when importing gamelists,
+// where only the parsed fields are stored.
+
 #include "utils/StringUtil.h"
 #include "utils/FileSystemUtil.h"
 #include "SystemData.h"

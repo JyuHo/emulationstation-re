@@ -1,5 +1,9 @@
 #include "views/gamelist/CarouselGameListView.h"
 
+// Carousel game list: the horizontally scrolling list used by the default system view. It keeps
+// the detailed container in sync with the selected entry, formats the display names through
+// GameNameFormatter and forwards launching and removal to the view controller.
+
 #include "utils/FileSystemUtil.h"
 #include "views/UIModeController.h"
 #include "views/ViewController.h"

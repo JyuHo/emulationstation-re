@@ -1,5 +1,12 @@
 #include "Paths.h"
 #include "GuiKeyboardLayout.h"
+
+// On-screen keyboard layout picker: draws an SVG keyboard, moves a cursor with the direction
+// buttons and returns the selected key names. The x button toggles a combination, y clears the
+// selection and the back button cancels. The SVG is recoloured on every move to show the active
+// keys and the current position. The layout table below lists the keys of each row in display
+// order; empty cells are skipped while moving the cursor.
+
 #include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
 #include "LocaleES.h"

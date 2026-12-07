@@ -1,4 +1,12 @@
 #include "GameNameFormatter.h"
+
+// Display name builder for gamelist entries: prefixes the title with the value used by the current
+// sort (genre, developer, publisher, players, rating or release year), appends the play time and
+// the active system name, and adds the tags, language flag and feature icons (light gun, wheel,
+// trackball, spinner, achievements, save states, manual, remote game). The icons and columns are
+// enabled from the system settings and the sort mode, so folders and collections get their own
+// prefix.
+
 #include "SystemData.h"
 #include "FileData.h"
 #include "FileSorts.h"

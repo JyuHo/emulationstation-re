@@ -1,5 +1,9 @@
 #pragma once
 
+// Keyboard mapping files group, for each player, the triggers (buttons, axes, hotkeys) bound to
+// their targets. The model is shared by the input configuration screens and the P2K import and
+// export used to keep the emulator launchers in sync with ES.
+
 #include <string>
 #include <vector>
 #include <set>

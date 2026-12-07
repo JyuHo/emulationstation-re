@@ -6,6 +6,10 @@
 #include "ApiSystem.h"
 #include "LocaleES.h"
 #include "GuiBluetoothPair.h"
+
+// Bluetooth pairing dialog: scans for discoverable devices, lists them and starts pairing with
+// the selected one. Pairing runs in the background through GuiLoading and reports the result in
+// a message box before closing.
 #include "guis/GuiTextEditPopup.h"
 #include "guis/GuiTextEditPopupKeyboard.h"
 #include "GuiLoading.h"
