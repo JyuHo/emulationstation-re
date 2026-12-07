@@ -352,6 +352,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServicesBluetooth.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServicesTime.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServicesKeyboard.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/WaylandUtil.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServicesAudio.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/EmulatorCatalog.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogSystemConfig.cpp
@@ -772,6 +773,7 @@ endif()
 if(PNG_FOUND AND WAYLAND_CLIENT_FOUND)
 	add_executable(es-bezel-overlay
 		${CMAKE_CURRENT_SOURCE_DIR}/src/bezel/wayland/WaylandBezelOverlay.cpp
+		${CMAKE_CURRENT_SOURCE_DIR}/src/utils/WaylandUtil.cpp
 		${CMAKE_CURRENT_SOURCE_DIR}/src/bezel/wayland/wlr-layer-shell-unstable-v1-client-protocol.h
 		${CMAKE_CURRENT_SOURCE_DIR}/src/bezel/wayland/wlr-layer-shell-unstable-v1-client-protocol-inline.h
 		${CMAKE_CURRENT_SOURCE_DIR}/src/bezel/wayland/wlr-layer-shell-unstable-v1-protocol.c
@@ -879,11 +881,20 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServicesTime.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServicesKeyboard.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServicesAudio.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/utils/WaylandUtil.cpp
         ${ES_STRINGUTIL_SOURCES})
     target_include_directories(es-app-system-services-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src ${RAPIDJSON_INCLUDE_DIRS})
     target_compile_options(es-app-system-services-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-system-services-tests COMMAND es-app-system-services-tests)
+
+    add_executable(es-app-wayland-util-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/wayland_util_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/utils/WaylandUtil.cpp)
+    target_include_directories(es-app-wayland-util-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_compile_options(es-app-wayland-util-tests PRIVATE -Wall -Wextra)
+    add_test(NAME es-app-wayland-util-tests COMMAND es-app-wayland-util-tests)
 
     add_executable(es-app-http-file-access-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/http_file_access_tests.cpp

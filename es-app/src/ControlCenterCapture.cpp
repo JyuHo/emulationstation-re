@@ -2,6 +2,7 @@
 // tool that exists (grim, spectacle, ffmpeg, import, scrot), and the hidden overlay window is
 // unmapped through libX11 when the compositor keeps a stale Xwayland frame.
 #include "ControlCenterInternal.h"
+#include "utils/WaylandUtil.h"
 
 #include <SDL3/SDL.h>
 
@@ -56,8 +57,7 @@ namespace ControlCenterDetail
 	{
 		unlink(path.c_str());
 
-		const char* wayland = std::getenv("WAYLAND_DISPLAY");
-		if (wayland != nullptr && *wayland != '\0' && commandExists("grim"))
+		if (Wayland::isAvailable() && commandExists("grim"))
 		{
 			if (runProcess({ "grim", path }) && waitForFile(path, 1000))
 				return true;

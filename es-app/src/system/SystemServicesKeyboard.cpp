@@ -1,6 +1,7 @@
 // Keyboard page of the services: localectl sets the system keymap, and the names come from the
 // xkeyboard-config rules list when it is installed, or from the keymap list of localectl.
 #include "system/SystemServices.h"
+#include "utils/WaylandUtil.h"
 #include "system/SystemServicesInternal.h"
 
 #include "utils/StringUtil.h"
@@ -150,8 +151,7 @@ namespace SystemServices
 
 			// Under Wayland the compositor owns the keymap (setxkbmap would only reach Xwayland)
 			const char* display = getenv("DISPLAY");
-			const char* wayland = getenv("WAYLAND_DISPLAY");
-			if (display != nullptr && *display && (wayland == nullptr || !*wayland) && hasCommand("setxkbmap"))
+			if (display != nullptr && *display && !Wayland::isAvailable() && hasCommand("setxkbmap"))
 			{
 				if (run({ "setxkbmap", "-layout", layout, "-variant", variant }) == 0 && appliedNow != nullptr)
 					*appliedNow = true;
