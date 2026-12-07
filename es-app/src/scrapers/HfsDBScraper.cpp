@@ -7,6 +7,7 @@
 
 #include "scrapers/HfsDBScraper.h"
 #include "scrapers/HfsDBInternal.h"
+#include "scrapers/ScraperKeys.h"
 
 #include "LocaleES.h"
 #include "utils/TimeUtil.h"
@@ -19,13 +20,19 @@
 
 using namespace rapidjson;
 
-namespace httplib { namespace detail { extern std::string base64_encode(const std::string &in); } } // see declaration in httplib.h
+namespace httplib
+{
+	namespace detail
+	{
+		extern std::string base64_encode(const std::string& in);
+	}
+}   // namespace httplib
 
 bool HfsDBScraper::ensureToken()
 {
-	if (!mToken.empty() && Utils::Time::DateTime::now().elapsedSecondsSince(mTokenDate) < 1800) // make Token expire after 30mn
+	if (!mToken.empty() && Utils::Time::DateTime::now().elapsedSecondsSince(mTokenDate) < 1800)   // make Token expire after 30mn
 		return true;
-	
+
 	mToken = "";
 
 	std::string token;
@@ -38,7 +45,7 @@ bool HfsDBScraper::ensureToken()
 
 	auto idx = login.find(":");
 	if (idx == std::string::npos)
-		return false; // Bad format ?
+		return false;   // Bad format ?
 
 	std::string user = login.substr(0, idx);
 	std::string pass = login.substr(idx + 1);
@@ -82,13 +89,13 @@ void HfsDBScraper::generateRequests(const ScraperSearchParams& params, std::queu
 	std::string cleanName = params.nameOverride;
 	if (cleanName.empty())
 		cleanName = Utils::String::removeParenthesis(Utils::FileSystem::getStem(params.game->getPath()));
-	
+
 	std::vector<std::string> urls;
-	
+
 	bool useMd5 = false;
 
 	if (params.nameOverride.length() == 0)
-	{	
+	{
 		if (params.system->hasPlatformId(PlatformIds::ARCADE))
 		{
 			urls.push_back(path + "games?medias__description=" + HttpReq::urlEncode(cleanName) + "&system_id=29794");
@@ -96,30 +103,30 @@ void HfsDBScraper::generateRequests(const ScraperSearchParams& params, std::queu
 		}
 		/*else
 		{
-			std::string fileNameToHash = params.game->getFullPath();
-			auto length = Utils::FileSystem::getFileSize(fileNameToHash);
+		    std::string fileNameToHash = params.game->getFullPath();
+		    auto length = Utils::FileSystem::getFileSize(fileNameToHash);
 
-			if (length > 1024 * 1024 && !params.game->getMetadata(MetaDataId::Md5).empty()) // 1Mb
-			{
-				useMd5 = true;
-				urls.push_back(path + "games?medias__md5=" + params.game->getMetadata(MetaDataId::Md5));
-			}
-			else if (length > 0 && length <= 131072 * 1024) // 128 Mb max
-			{
-				std::string val = ApiSystem::getInstance()->getMD5(fileNameToHash, params.system->shouldExtractHashesFromArchives());
-				if (!val.empty())
-				{
-					useMd5 = true;
-					params.game->setMetadata(MetaDataId::Md5, val);
-					urls.push_back(path + "games?medias__md5=" + val);
-				}
-			}
+		    if (length > 1024 * 1024 && !params.game->getMetadata(MetaDataId::Md5).empty()) // 1Mb
+		    {
+		        useMd5 = true;
+		        urls.push_back(path + "games?medias__md5=" + params.game->getMetadata(MetaDataId::Md5));
+		    }
+		    else if (length > 0 && length <= 131072 * 1024) // 128 Mb max
+		    {
+		        std::string val = ApiSystem::getInstance()->getMD5(fileNameToHash, params.system->shouldExtractHashesFromArchives());
+		        if (!val.empty())
+		        {
+		            useMd5 = true;
+		            params.game->setMetadata(MetaDataId::Md5, val);
+		            urls.push_back(path + "games?medias__md5=" + val);
+		        }
+		    }
 		}*/
 	}
 
 	if (!useMd5)
 	{
-		if (!params.system->hasPlatformId(PlatformIds::ARCADE)) // Do special post-processing for arcade systems
+		if (!params.system->hasPlatformId(PlatformIds::ARCADE))   // Do special post-processing for arcade systems
 		{
 			auto& platforms = params.system->getPlatformIds();
 			if (!platforms.empty())
@@ -139,10 +146,10 @@ void HfsDBScraper::generateRequests(const ScraperSearchParams& params, std::queu
 		if (urls.size() == 0)
 			urls.push_back(path + "games?search=" + HttpReq::urlEncode(cleanName) + "&limit=25");
 	}
-	
+
 	HttpReqOptions tokenAuth;
 	tokenAuth.customHeaders.push_back("Authorization: Token " + mToken);
-	
+
 	for (auto url : urls)
 		requests.push(std::unique_ptr<ScraperRequest>(new HfsDBRequest(results, url, &tokenAuth, params.system->hasPlatformId(PlatformIds::ARCADE), params.isManualScrape)));
 }
