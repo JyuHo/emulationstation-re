@@ -55,8 +55,11 @@ void ControlCenter::show()
 	{
 		SDL_GetWindowPosition(sdlWindow, &mSavedX, &mSavedY);
 		SDL_GetWindowSize(sdlWindow, &mSavedW, &mSavedH);
-		SDL_SetWindowFullscreen(sdlWindow, true);
 	}
+
+	// Always re-assert fullscreen. Showing a hidden window can restore it to a normal
+	// windowed state in KWin, which then exposes the desktop panel at the bottom.
+	SDL_SetWindowFullscreen(sdlWindow, true);
 
 	// The compositor applies fullscreen asynchronously. Wait for it, then resize the renderer
 	// so the sidebar spans the whole screen and the GL viewport matches the window.
@@ -65,10 +68,11 @@ void ControlCenter::show()
 	int overlayH = 0;
 	if (SDL_GetWindowSize(sdlWindow, &overlayW, &overlayH) && overlayW > 0 && overlayH > 0 &&
 	    Renderer::onScreenSizeChanged(overlayW, overlayH))
-		LOG(LogInfo) << "ControlCenter: overlay renderer is " << overlayW << "x" << overlayH;
+		LOG(LogInfo) << "ControlCenter: overlay renderer is " << overlayW << "x" << overlayH
+		             << (mWasFullscreen ? " (already fullscreen)" : " (fullscreen re-applied)");
 
-	// A fullscreen change on a hidden window can leave it minimized in the compositor.
-	SDL_RestoreWindow(sdlWindow);
+	// Do not call SDL_RestoreWindow() here: after the fullscreen request it can revert
+	// the window to its previous windowed state and expose the desktop panel.
 	SDL_SetWindowAlwaysOnTop(sdlWindow, true);
 	SDL_RaiseWindow(sdlWindow);
 	SDL_SetWindowKeyboardGrab(sdlWindow, true);
