@@ -124,6 +124,15 @@ class Stabilizer
 	std::deque<std::pair<float, float>> mBuffer;
 };
 
+Gun::~Gun()
+{
+	if (m_pStabilizer != nullptr)
+	{
+		delete m_pStabilizer;
+		m_pStabilizer = nullptr;
+	}
+}
+
 Stabilizer* Gun::getStabilizer()
 {
 	if (m_pStabilizer == nullptr)

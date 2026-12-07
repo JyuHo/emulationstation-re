@@ -20,8 +20,6 @@ void GuiGeneralScreensaverOptions::addVideoScreensaverOptions(int selectItem)
 {
 	mMenu.addGroup(_("RANDOM VIDEO SCREENSAVER SETTINGS"));
 
-	const auto& theme = ThemeData::getMenuTheme();
-
 	bool useCustomVideoSource = Settings::getInstance()->getBool("SlideshowScreenSaverCustomVideoSource");
 
 	// timeout to swap videos
