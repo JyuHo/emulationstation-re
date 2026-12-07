@@ -9,11 +9,16 @@
 
 #define TEXT_PADDING Math::max(12, Renderer::getScreenWidth() * 0.014)
 
-ButtonComponent::ButtonComponent(Window* window, const std::string& text, const std::string& helpText, const std::function<void()>& func, bool upperCase) : GuiComponent(window),
-	mFocused(false),	
-	mEnabled(true), 
-	mBox(window, ThemeData::getMenuTheme()->Button.path),
-	mMousePressed(false)	
+// Themed push button used by message boxes and menus. It owns its nine-patch
+// background and a cached text texture, and supports both gamepad activation
+// and mouse press/release. Disabled buttons keep a dimmed label but never run
+// the callback, which is how destructive choices are shown as unavailable.
+ButtonComponent::ButtonComponent(Window* window, const std::string& text, const std::string& helpText, const std::function<void()>& func, bool upperCase)
+    : GuiComponent(window),
+      mFocused(false),
+      mEnabled(true),
+      mBox(window, ThemeData::getMenuTheme()->Button.path),
+      mMousePressed(false)
 {
 	auto menuTheme = ThemeData::getMenuTheme();
 
@@ -37,9 +42,9 @@ void ButtonComponent::onSizeChanged()
 	auto sz = mBox.getCornerSize();
 
 	mBox.fitTo(
-		Vector2f(mSize.x() - mPadding.x() - mPadding.z(), mSize.y() - mPadding.y() - mPadding.w()), 
-		Vector3f(mPadding.x(), mPadding.y()), 
-		Vector2f(-sz.x() * 2, -sz.y() * 2));
+	    Vector2f(mSize.x() - mPadding.x() - mPadding.z(), mSize.y() - mPadding.y() - mPadding.w()),
+	    Vector3f(mPadding.x(), mPadding.y()),
+	    Vector2f(-sz.x() * 2, -sz.y() * 2));
 }
 
 void ButtonComponent::setPressedFunc(std::function<void()> f)
@@ -72,7 +77,7 @@ void ButtonComponent::setText(const std::string& text, const std::string& helpTe
 {
 	mText = upperCase ? Utils::String::toUpper(text) : text;
 	mHelpText = helpText;
-	
+
 	mTextCache = std::unique_ptr<TextCache>(mFont->buildTextCache(mText, 0, 0, getCurTextColor()));
 
 	float padding = TEXT_PADDING;
@@ -110,6 +115,9 @@ void ButtonComponent::setEnabled(bool enabled)
 
 void ButtonComponent::updateImage()
 {
+	// Disabled buttons and buttons without a callback use a neutral filled
+	// background so they cannot look actionable. Theme colors still apply to
+	// the label through getCurTextColor().
 	if (!mEnabled || !mPressedFunc)
 	{
 		mBox.setImagePath(":/button_filled.png");
@@ -159,7 +167,7 @@ void ButtonComponent::render(const Transform4x4f& parentTrans)
 		Renderer::drawRect(0.0f, 0.0f, mSize.x(), mSize.y(), 0xFF000033, 0xFF000033);
 	}
 
-	if(mTextCache)
+	if (mTextCache)
 	{
 		Vector3f centerOffset((mSize.x() - mTextCache->metrics.size.x()) / 2, (mSize.y() - mTextCache->metrics.size.y()) / 2, 0);
 		trans = trans.translate(centerOffset);
@@ -218,8 +226,7 @@ bool ButtonComponent::onMouseClick(int button, bool pressed, int x, int y)
 		}
 
 		return true;
-	}	
+	}
 
 	return false;
 }
-

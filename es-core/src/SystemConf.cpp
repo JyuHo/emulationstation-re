@@ -15,6 +15,11 @@
 #include <sys/stat.h>
 #include <SDL3/SDL_timer.h>
 
+// Access to Batocera's system configuration file, with a fallback to
+// es_settings.cfg when the platform does not provide one. Writes are collected
+// in changedConf and rewritten in one pass by saveSystemConf(), which removes
+// keys whose value is the built-in default and keeps the file readable only by
+// the owner because it can store the RetroAchievements password.
 static std::string mapSettingsName(const std::string& name)
 {
 	if (name == "system.language")
@@ -23,15 +28,14 @@ static std::string mapSettingsName(const std::string& name)
 	return name;
 }
 
-SystemConf *SystemConf::sInstance = NULL;
+SystemConf* SystemConf::sInstance = NULL;   // NOLINT
 
-static std::set<std::string> dontRemoveValue
-{
+static std::set<std::string> dontRemoveValue{ // NOLINT
 	{ "audio.device" }
 };
 
-static std::map<std::string, std::string> defaults =
-{
+// NOLINTNEXTLINE
+static std::map<std::string, std::string> defaults = {
 	{ "kodi.enabled", "1" },
 	{ "kodi.atstartup", "0" },
 	{ "audio.bgmusic", "1" },
@@ -48,22 +52,22 @@ static std::map<std::string, std::string> defaults =
 	{ "global.ai_service_enabled", "0" },
 };
 
-SystemConf::SystemConf() 
+SystemConf::SystemConf()
 {
 	mSystemConfFile = Paths::getSystemConfFilePath();
 	if (mSystemConfFile.empty())
 		return;
-	
+
 	mSystemConfFileTmp = mSystemConfFile + ".tmp";
-	loadSystemConf();	
+	loadSystemConf();
 }
 
-SystemConf *SystemConf::getInstance() 
+SystemConf* SystemConf::getInstance()
 {
-    if (sInstance == NULL)
-        sInstance = new SystemConf();
+	if (sInstance == NULL)   // NOLINT
+		sInstance = new SystemConf();
 
-    return sInstance;
+	return sInstance;
 }
 
 bool SystemConf::loadSystemConf()
@@ -75,9 +79,9 @@ bool SystemConf::loadSystemConf()
 
 	std::string line;
 	std::ifstream systemConf(mSystemConfFile);
-	if (systemConf && systemConf.is_open()) 
+	if (systemConf && systemConf.is_open())
 	{
-		while (std::getline(systemConf, line)) 
+		while (std::getline(systemConf, line))
 		{
 
 			size_t idx = line.find("=");
@@ -88,7 +92,6 @@ bool SystemConf::loadSystemConf()
 			std::string value = line.substr(idx + 1);
 			if (!key.empty() && !value.empty())
 				confMap[key] = value;
-
 		}
 		systemConf.close();
 
@@ -107,12 +110,13 @@ bool SystemConf::loadSystemConf()
 bool SystemConf::saveSystemConf()
 {
 	if (mSystemConfFile.empty())
-		return Settings::getInstance()->saveFile();	
+		return Settings::getInstance()->saveFile();
 
+	// Nothing was set since the last save, so leave the file untouched.
 	if (changedConf.empty())
 		return false;
 
-	std::ifstream filein(mSystemConfFile); //File to read from
+	std::ifstream filein(mSystemConfFile);   // File to read from
 
 	if (!filein)
 	{
@@ -168,7 +172,7 @@ bool SystemConf::saveSystemConf()
 					else
 						currentLine = key + val;
 				}
-				else 
+				else
 					currentLine = removeID;
 
 				lineFound = true;
@@ -187,13 +191,13 @@ bool SystemConf::saveSystemConf()
 
 	LOG(LogDebug) << "saveSystemConf :  " << lastTime;
 
-	std::ofstream fileout(mSystemConfFileTmp); //Temporary file
+	std::ofstream fileout(mSystemConfFileTmp);   // Temporary file
 	if (!fileout)
 	{
 		LOG(LogError) << "Unable to open for saving :  " << mSystemConfFileTmp << "\n";
 		return false;
 	}
-	for (int i = 0; i < (int)fileLines.size(); i++) 
+	for (int i = 0; i < (int)fileLines.size(); i++)
 	{
 		if (fileLines[i] != removeID)
 			fileout << fileLines[i] << "\n";
@@ -203,9 +207,9 @@ bool SystemConf::saveSystemConf()
 
 	// The temporary file also holds the RetroAchievements password.
 	chmod(mSystemConfFileTmp.c_str(), S_IRUSR | S_IWUSR);
-	
-	std::ifstream  src(mSystemConfFileTmp, std::ios::binary);
-	std::ofstream  dst(mSystemConfFile, std::ios::binary);
+
+	std::ifstream src(mSystemConfFileTmp, std::ios::binary);
+	std::ofstream dst(mSystemConfFile, std::ios::binary);
 	dst << src.rdbuf();
 	dst.close();
 
@@ -218,11 +222,11 @@ bool SystemConf::saveSystemConf()
 	return true;
 }
 
-std::string SystemConf::get(const std::string &name) 
+std::string SystemConf::get(const std::string& name)
 {
 	if (mSystemConfFile.empty())
 		return Settings::getInstance()->getString(mapSettingsName(name));
-	
+
 	auto it = confMap.find(name);
 	if (it != confMap.cend())
 		return it->second;
@@ -231,10 +235,10 @@ std::string SystemConf::get(const std::string &name)
 	if (dit != defaults.cend())
 		return dit->second;
 
-    return "";
+	return "";
 }
 
-std::vector<std::string> SystemConf::getKeysStartingWith(const std::string &prefix)
+std::vector<std::string> SystemConf::getKeysStartingWith(const std::string& prefix)
 {
 	std::vector<std::string> keys;
 
@@ -256,7 +260,7 @@ std::vector<std::string> SystemConf::getKeysStartingWith(const std::string &pref
 	return keys;
 }
 
-bool SystemConf::set(const std::string &name, const std::string &value) 
+bool SystemConf::set(const std::string& name, const std::string& value)
 {
 	if (mSystemConfFile.empty())
 		return Settings::getInstance()->setString(mapSettingsName(name), value == "auto" ? "" : value);
@@ -271,7 +275,7 @@ bool SystemConf::set(const std::string &name, const std::string &value)
 	return false;
 }
 
-bool SystemConf::getBool(const std::string &name, bool defaultValue)
+bool SystemConf::getBool(const std::string& name, bool defaultValue)
 {
 	if (mSystemConfFile.empty())
 		return Settings::getInstance()->getBool(mapSettingsName(name));
@@ -282,12 +286,12 @@ bool SystemConf::getBool(const std::string &name, bool defaultValue)
 	return get(name) == "1";
 }
 
-bool SystemConf::setBool(const std::string &name, bool value)
+bool SystemConf::setBool(const std::string& name, bool value)
 {
 	if (mSystemConfFile.empty())
 		return Settings::getInstance()->setBool(mapSettingsName(name), value);
 
-	return set(name, value  ? "1" : "0");
+	return set(name, value ? "1" : "0");
 }
 
 bool SystemConf::getIncrementalSaveStates()

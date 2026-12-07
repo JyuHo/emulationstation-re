@@ -2,6 +2,9 @@
 
 #include "resources/Font.h"
 
+// Default help bar appearance. Themes can override every field through the
+// "help" element of the "helpsystem" type; the button icon aliases are kept in
+// iconMap so the help bar can render them without knowing the controller.
 HelpStyle::HelpStyle()
 {
 	position = Vector2f(Renderer::getScreenWidth() * 0.012f, Renderer::getScreenHeight() * 0.9515f);

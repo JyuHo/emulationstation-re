@@ -10,9 +10,12 @@
 
 class TextureResource;
 
+// Status strip combining controller load, battery, network and airplane-mode
+// indicators. mView is a bitmask of ActivityView values so a theme can enable
+// only the sections it needs.
 class ControllerActivityComponent : public GuiComponent, IWatcherNotify
 {
-public:
+  public:
 	enum ActivityView : unsigned int
 	{
 		CONTROLLERS = 1,
@@ -24,7 +27,10 @@ public:
 	ControllerActivityComponent(Window* window);
 	~ControllerActivityComponent() override;
 
-	std::string getThemeTypeName() override { return "controllerActivity"; }
+	std::string getThemeTypeName() override
+	{
+		return "controllerActivity";
+	}
 
 	void onSizeChanged() override;
 	void onPositionChanged() override;
@@ -38,24 +44,39 @@ public:
 
 	void applyTheme(const std::shared_ptr<ThemeData>& theme, const std::string& view, const std::string& element, unsigned int properties) override;
 
-	void setSpacing(float spacing) { mSpacing = spacing; }
-	void setHorizontalAlignment(Alignment align) { mHorizontalAlignment = align; }
-	
-	void setActivityColor(unsigned int color) { mActivityColor = color; }
-	void setHotkeyColor(unsigned int color) { mHotkeyColor = color; }
-	
-	bool hasBattery() { return mBatteryInfo.hasBattery; }
+	void setSpacing(float spacing)
+	{
+		mSpacing = spacing;
+	}
+	void setHorizontalAlignment(Alignment align)
+	{
+		mHorizontalAlignment = align;
+	}
+
+	void setActivityColor(unsigned int color)
+	{
+		mActivityColor = color;
+	}
+	void setHotkeyColor(unsigned int color)
+	{
+		mHotkeyColor = color;
+	}
+
+	bool hasBattery()
+	{
+		return mBatteryInfo.hasBattery;
+	}
 
 	void OnWatcherChanged(IWatcher* component) override;
 
-protected:
-	virtual void	init();
+  protected:
+	virtual void init();
 
-	unsigned int	mView;
+	unsigned int mView;
 
-protected:
-	Vector2f	getTextureSize(std::shared_ptr<TextureResource> texture);
-	int			renderTexture(float x, float w, std::shared_ptr<TextureResource> texture, unsigned int color);
+  protected:
+	Vector2f getTextureSize(std::shared_ptr<TextureResource> texture);
+	int renderTexture(float x, float w, std::shared_ptr<TextureResource> texture, unsigned int color);
 
 	float mSpacing;
 	Alignment mHorizontalAlignment;
@@ -64,27 +85,28 @@ protected:
 	unsigned int mActivityColor;
 	unsigned int mHotkeyColor;
 
-protected:
+  protected:
 	// Pads
-	std::shared_ptr<TextureResource> mPadTexture;	
+	std::shared_ptr<TextureResource> mPadTexture;
 	std::shared_ptr<TextureResource> mGunTexture;
-  	std::shared_ptr<TextureResource> mWheelTexture;
+	std::shared_ptr<TextureResource> mWheelTexture;
 
 	class PlayerPad
 	{
-	public:
+	  public:
 		PlayerPad()
 		{
 			reset();
 		}
-	
-		int  index;
-		bool isWheel;
-		int  batteryLevel;
-		int  keyState;
-		int  timeOut;
 
-		std::shared_ptr<TextCache>	batteryText;
+		// index is -1 until a pad is assigned; batteryLevel is -1 when unknown.
+		int index;
+		bool isWheel;
+		int batteryLevel;
+		int keyState;
+		int timeOut;
+
+		std::shared_ptr<TextCache> batteryText;
 
 		std::string batteryTextValue;
 		int batteryTextSize;
@@ -101,14 +123,14 @@ protected:
 
 	PlayerPad mPads[MAX_PLAYERS];
 
-protected:
+  protected:
 	// Network info
-	std::shared_ptr<TextureResource> mNetworkImage;	
-    std::shared_ptr<TextureResource> mPlanemodeImage;
+	std::shared_ptr<TextureResource> mNetworkImage;
+	std::shared_ptr<TextureResource> mPlanemodeImage;
 	bool mNetworkConnected;
-  	bool mPlanemodeEnabled;
+	bool mPlanemodeEnabled;
 
-protected:
+  protected:
 	// Battery info
 	int mBatteryTextX;
 
@@ -117,11 +139,11 @@ protected:
 	bool mBatteryInfoChanged;
 
 	std::shared_ptr<TextureResource> mBatteryImage;
-	std::shared_ptr<Font>			 mBatteryFont;
-	std::shared_ptr<TextCache>		 mBatteryText;
+	std::shared_ptr<Font> mBatteryFont;
+	std::shared_ptr<TextCache> mBatteryText;
 
 	std::string mCurrentBatteryTexture;
-	
+
 	void updateBatteryInfo();
 
 	std::string mIncharge;
@@ -132,4 +154,4 @@ protected:
 	std::string mEmpty;
 };
 
-#endif // ES_APP_COMPONENTS_RATING_COMPONENT_H
+#endif   // ES_APP_COMPONENTS_RATING_COMPONENT_H

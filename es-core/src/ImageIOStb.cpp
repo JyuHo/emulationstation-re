@@ -32,6 +32,9 @@
 
 namespace
 {
+	// Picks the raster size for a decoded image, never enlarging past the source
+	// and never exceeding the screen. Shared by the PNG fast path and the
+	// resizeRgba() helper so both agree on the resulting dimensions.
 	Vector2i getRasterOutputSize(const Vector2i& sourceSize, const MaxSizeInfo* maxSize, const Vector2i& screenSize)
 	{
 		if (maxSize == nullptr)
@@ -113,6 +116,10 @@ namespace ImageIOStb
 	unsigned char* loadPng(const unsigned char* data, size_t size, size_t& width, size_t& height,
 	    MaxSizeInfo* maxSize, Vector2i* baseSize, Vector2i* packedSize)
 	{
+		// The fast path only accepts real PNG data; anything else returns null so
+		// the SDL_image loader can handle it. Colors are gamma-corrected with the
+		// same table libpng builds, and output rows stay bottom-up for the
+		// renderer. packedSize reports the resized size or zero when untouched.
 		const bool isPng = size >= 8 && data[0] == 0x89 && data[1] == 'P' && data[2] == 'N' && data[3] == 'G' &&
 		    data[4] == 0x0D && data[5] == 0x0A && data[6] == 0x1A && data[7] == 0x0A;
 

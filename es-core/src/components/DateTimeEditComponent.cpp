@@ -3,8 +3,13 @@
 #include "resources/Font.h"
 #include "utils/StringUtil.h"
 
-DateTimeEditComponent::DateTimeEditComponent(Window* window, DisplayMode dispMode) : GuiComponent(window),
-	mEditing(false), mEditIndex(0), mRelativeUpdateAccumulator(0), mUppercase(false), mAutoSize(true)
+// Editable date/time field: formatting, text cache, theme application and
+// rendering. Editing input lives in DateTimeEditComponentInput.cpp. The date
+// format selects the display order and marks which components can be changed
+// with up/down; relative mode refreshes once per second.
+DateTimeEditComponent::DateTimeEditComponent(Window* window, DisplayMode dispMode)
+    : GuiComponent(window),
+      mEditing(false), mEditIndex(0), mRelativeUpdateAccumulator(0), mUppercase(false), mAutoSize(true)
 {
 	auto menuTheme = ThemeData::getMenuTheme();
 
@@ -24,6 +29,9 @@ void DateTimeEditComponent::setDisplayMode(DisplayMode mode)
 {
 	mDisplayMode = mode;
 
+	// Record the position of each date component in the formatted string so
+	// left/right can stop on the year, month and day fields. The indices follow
+	// the system format, which may order them differently per locale.
 	switch (mode)
 	{
 	case DISP_DATE:
@@ -77,114 +85,6 @@ void DateTimeEditComponent::setDisplayMode(DisplayMode mode)
 	updateTextCache();
 }
 
-bool DateTimeEditComponent::input(InputConfig* config, Input input)
-{
-	if (input.value == 0)
-		return false;
-
-	if (config->isMappedTo(BUTTON_OK, input))
-	{
-		if (mDisplayMode != DISP_RELATIVE_TO_NOW) //don't allow editing for relative times
-			mEditing = !mEditing;
-
-		if (mEditing)
-		{
-			//started editing
-			mTimeBeforeEdit = mTime;
-
-			//initialize to now if unset
-			if (mTime.getTime() == Utils::Time::NOT_A_DATE_TIME)
-			{
-				mTime = Utils::Time::now();
-				updateTextCache();
-			}
-		}
-
-		return true;
-	}
-
-	if (mEditing)
-	{
-		if (config->isMappedTo(BUTTON_BACK, input))
-		{
-			mEditing = false;
-			mTime = mTimeBeforeEdit;
-			updateTextCache();
-			return true;
-		}
-
-		int incDir = 0;
-		if (config->isMappedLike("up", input) || config->isMappedTo("pageup", input))
-			incDir = 1;
-		else if (config->isMappedLike("down", input) || config->isMappedTo("pagedown", input))
-			incDir = -1;
-
-		if (incDir != 0)
-		{
-			tm new_tm = mTime;
-
-			if (mEditIndex == mMonthIndex)
-			{
-				new_tm.tm_mon += incDir;
-
-				if (new_tm.tm_mon > 11)
-					new_tm.tm_mon = 0;
-				else if (new_tm.tm_mon < 0)
-					new_tm.tm_mon = 11;
-
-			}
-			else if (mEditIndex == mDayIndex)
-			{
-				const int days_in_month = Utils::Time::daysInMonth(new_tm.tm_year + 1900, new_tm.tm_mon + 1);
-				new_tm.tm_mday += incDir;
-
-				if (new_tm.tm_mday > days_in_month)
-					new_tm.tm_mday = 1;
-				else if (new_tm.tm_mday < 1)
-					new_tm.tm_mday = days_in_month;
-
-			}
-			else if (mEditIndex == mYearIndex)
-			{
-				new_tm.tm_year += incDir;
-
-				if (new_tm.tm_year < 0)
-					new_tm.tm_year = 0;
-			}
-
-			//validate day
-			const int days_in_month = Utils::Time::daysInMonth(new_tm.tm_year + 1900, new_tm.tm_mon + 1);
-			if (new_tm.tm_mday > days_in_month)
-				new_tm.tm_mday = days_in_month;
-
-			mTime = new_tm;
-
-			updateTextCache();
-			return true;
-		}
-
-		if (config->isMappedLike("right", input))
-		{
-			mEditIndex++;
-			if (mEditIndex >= (int)mCursorBoxes.size())
-				mEditIndex--;
-
-			return true;
-		}
-
-		if (config->isMappedLike("left", input))
-		{
-			mEditIndex--;
-			if (mEditIndex < 0)
-				mEditIndex++;
-
-			return true;
-		}
-	}
-
-	return GuiComponent::input(config, input);
-}
-
 void DateTimeEditComponent::update(int deltaTime)
 {
 	if (mDisplayMode == DISP_RELATIVE_TO_NOW)
@@ -226,7 +126,7 @@ void DateTimeEditComponent::render(const Transform4x4f& parentTrans)
 			if (mEditIndex >= 0 && (unsigned int)mEditIndex < mCursorBoxes.size())
 			{
 				Renderer::drawRect(mCursorBoxes[mEditIndex][0], mCursorBoxes[mEditIndex][1],
-					mCursorBoxes[mEditIndex][2], mCursorBoxes[mEditIndex][3], 0x00000022, 0x00000022);
+				    mCursorBoxes[mEditIndex][2], mCursorBoxes[mEditIndex][3], 0x00000022, 0x00000022);
 			}
 		}
 	}
@@ -266,6 +166,13 @@ std::shared_ptr<Font> DateTimeEditComponent::getFont() const
 
 void DateTimeEditComponent::updateTextCache()
 {
+	// Rebuilds the glyph cache and the per-field cursor rectangles. The boxes
+	// are derived from the rendered separators ('/', '-', '.') so the highlight
+	// matches the actual system date order. In auto-size mode the component
+	// takes the text size and asks its parent to lay out again. Empty and
+	// relative strings skip the cursor boxes because there is nothing to edit.
+	// The cache owns its glyph texture and is replaced on every change.
+	// mAutoSize is left alone here so a theme-provided size survives the rebuild.
 	const std::string dispString = mUppercase ? Utils::String::toUpper(getDisplayString()) : getDisplayString();
 
 	std::shared_ptr<Font> font = getFont();
@@ -282,6 +189,9 @@ void DateTimeEditComponent::updateTextCache()
 	// Set up cursor positions
 	mCursorBoxes.clear();
 
+	// The edit boxes are rebuilt from the rendered string: separators mark the
+	// end of each field and the preceding field's width gives the highlight
+	// rectangle used while editing.
 	if (dispString.empty() || mDisplayMode == DISP_RELATIVE_TO_NOW)
 		return;
 
@@ -344,7 +254,7 @@ void DateTimeEditComponent::applyTheme(const std::shared_ptr<ThemeData>& theme, 
 		return;
 
 	// We set mAutoSize BEFORE calling GuiComponent::applyTheme because it calls
-	// setSize(), which will call updateTextCache(), which will reset mSize if 
+	// setSize(), which will call updateTextCache(), which will reset mSize if
 	// mAutoSize == true, ignoring the theme's value.
 	if (properties & ThemeFlags::SIZE)
 		mAutoSize = !elem->has("size");

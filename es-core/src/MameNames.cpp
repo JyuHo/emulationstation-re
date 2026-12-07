@@ -7,47 +7,12 @@
 #include "utils/StringUtil.h"
 #include <string.h>
 
-MameNames* MameNames::sInstance = nullptr;
-
-void MameNames::init()
-{
-	if(!sInstance)
-		sInstance = new MameNames();
-
-} // init
-
-void MameNames::deinit()
-{
-	if(sInstance)
-	{
-		delete sInstance;
-		sInstance = nullptr;
-	}
-
-} // deinit
-
-MameNames* MameNames::getInstance()
-{
-	if(!sInstance)
-		sInstance = new MameNames();
-
-	return sInstance;
-
-} // getInstance
-
-static ArcadeRomType& operator |=(ArcadeRomType& a, ArcadeRomType b)
+static ArcadeRomType& operator|=(ArcadeRomType& a, ArcadeRomType b)
 {
 	unsigned ai = static_cast<unsigned>(a);
 	unsigned bi = static_cast<unsigned>(b);
 	ai |= bi;
 	return a = static_cast<ArcadeRomType>(ai);
-}
-
-static bool hasFlag(ArcadeRomType& a, ArcadeRomType b)
-{
-	unsigned ai = static_cast<unsigned>(a);
-	unsigned bi = static_cast<unsigned>(b);
-	return (ai & bi) == bi;
 }
 
 MameNames::MameNames()
@@ -60,7 +25,7 @@ MameNames::MameNames()
 	// Read mame games information
 	xmlpath = ResourceManager::getInstance()->getResourcePath(":/arcaderoms.xml");
 	if (Utils::FileSystem::exists(xmlpath))
-	{		
+	{
 		result = doc.load_file(WINSTRINGW(xmlpath).c_str());
 		if (result)
 		{
@@ -101,16 +66,16 @@ MameNames::MameNames()
 					if (gameNode.attribute("vert") && gameNode.attribute("vert").value() == sTrue)
 						rom.type |= ArcadeRomType::VERTICAL;
 
-					//if (gameNode.attribute("gun") && gameNode.attribute("gun").value() == sTrue)
+					// if (gameNode.attribute("gun") && gameNode.attribute("gun").value() == sTrue)
 					//	rom.type |= ArcadeRomType::LIGHTGUN;
 
-					//if (gameNode.attribute("wheel") && gameNode.attribute("wheel").value() == sTrue)
+					// if (gameNode.attribute("wheel") && gameNode.attribute("wheel").value() == sTrue)
 					//	rom.type |= ArcadeRomType::WHEEL;
 
-					//if (gameNode.attribute("trackball") && gameNode.attribute("trackball").value() == sTrue)
+					// if (gameNode.attribute("trackball") && gameNode.attribute("trackball").value() == sTrue)
 					//	rom.type |= ArcadeRomType::TRACKBALL;
 
-					//if (gameNode.attribute("spinner") && gameNode.attribute("spinner").value() == sTrue)
+					// if (gameNode.attribute("spinner") && gameNode.attribute("spinner").value() == sTrue)
 					//	rom.type |= ArcadeRomType::SPINNER;
 
 					mArcadeRoms[name] = rom;
@@ -122,7 +87,7 @@ MameNames::MameNames()
 		else
 			LOG(LogError) << "Error parsing XML file \"" << xmlpath << "\"!\n	" << result.description();
 	}
-	
+
 	// Read gun games for non arcade systems
 	xmlpath = ResourceManager::getInstance()->getResourcePath(":/gamesdb.xml");
 	if (Utils::FileSystem::exists(xmlpath))
@@ -155,7 +120,7 @@ MameNames::MameNames()
 							if (!gameNode.attribute("id"))
 								continue;
 
-							std::string gameId   = gameNode.attribute("id").value();
+							std::string gameId = gameNode.attribute("id").value();
 							std::string gameName = gameNode.attribute("name").value();
 							if (gameId.empty() || gameId == "default")
 								continue;
@@ -194,7 +159,7 @@ MameNames::MameNames()
 										rom.displayName = allGamesNames[game];
 										mArcadeRoms[game] = rom;
 									}
-									else 
+									else
 										it->second.type |= ArcadeRomType::LIGHTGUN;
 								}
 							}
@@ -270,161 +235,34 @@ MameNames::MameNames()
 
 						if (allGamesNames.size())
 						{
-						  if (systemName == "arcade")
-						    {
-						      for (auto game = allGamesNames.begin(); game != allGamesNames.end(); game++)
+							if (systemName == "arcade")
 							{
-							  auto it = mArcadeRoms.find(game->first);
-							  if (it == mArcadeRoms.cend())
-							    {
-							      // add as simple arcade rom
-							      ArcadeRom rom;
-							      rom.displayName = game->second;
-							      mArcadeRoms[game->first] = rom;
-							    }
+								for (auto game = allGamesNames.begin(); game != allGamesNames.end(); game++)
+								{
+									auto it = mArcadeRoms.find(game->first);
+									if (it == mArcadeRoms.cend())
+									{
+										// add as simple arcade rom
+										ArcadeRom rom;
+										rom.displayName = game->second;
+										mArcadeRoms[game->first] = rom;
+									}
+								}
 							}
-						    }
 						}
-					}	
+					}
 				}
 			}
-			else 
+			else
 				LOG(LogError) << "Error parsing XML file \"" << xmlpath << "\" <systems> root is missing !";
 		}
 		else
 			LOG(LogError) << "Error parsing XML file \"" << xmlpath << "\"!\n	" << result.description();
 	}
-	
-} // MameNames
+
+}   // MameNames
 
 MameNames::~MameNames()
 {
 
-} // ~MameNames
-
-std::string MameNames::getRealName(const std::string& _mameName)
-{
-	auto it = mArcadeRoms.find(_mameName);
-	if (it != mArcadeRoms.cend() && !it->second.displayName.empty())
-		return it->second.displayName;
-
-	return _mameName;
-
-} // getRealName
-
-const bool MameNames::isBiosOrDevice(const std::string& _biosName)
-{
-	auto it = mArcadeRoms.find(_biosName);
-	if (it != mArcadeRoms.cend())
-		return hasFlag(it->second.type, ArcadeRomType::BIOS) || hasFlag(it->second.type, ArcadeRomType::DEVICE);
-
-	return false;	
-}
-
-const bool MameNames::isVertical(const std::string& _nameName)
-{
-	auto it = mArcadeRoms.find(_nameName);
-	if (it != mArcadeRoms.cend())
-		return hasFlag(it->second.type, ArcadeRomType::VERTICAL);
-
-	return false;
-}
-
-static std::string getIndexedName(const std::string& name)
-{
-	std::string result;
-
-	bool inpar = false;
-	bool inblock = false;
-
-	for (auto c : Utils::String::toLower(name))
-	{
-		if ((!inpar && !inblock && (c >= 'a' && c <= 'z')) || (c >= '0' && c <= '9'))
-			result += c;
-		else if (c == '(') inpar = true;
-		else if (c == ')') inpar = false;
-		else if (c == '[') inblock = true;
-		else if (c == ']') inblock = false;
-	}
-
-	return result;
-}
-
-bool MameNames::matchesGameType(const std::string& name, const std::string& systemName,
-    const std::unordered_map<std::string, std::unordered_set<std::string>>& classificationGames) const
-{
-	const std::string indexedName = getIndexedName(name);
-	const auto allIt = mNonArcadeGames.find(systemName);
-	const auto typeIt = classificationGames.find(systemName);
-
-	// If this name exactly identifies a game in GamesDB, use only that game's
-	// classification. Do not let a shorter ID match it as a substring.
-	if (allIt != mNonArcadeGames.cend() && allIt->second.find(indexedName) != allIt->second.cend())
-		return typeIt != classificationGames.cend() && typeIt->second.find(indexedName) != typeIt->second.cend();
-
-	// Preserve the historical partial-name fallback for games not listed in GamesDB.
-	if (typeIt == classificationGames.cend())
-		return false;
-
-	for (const auto& gameId : typeIt->second)
-		if (indexedName.find(gameId) != std::string::npos)
-			return true;
-
-	return false;
-}
-
-const bool MameNames::isLightgun(const std::string& _nameName, const std::string& systemName, bool isArcade)
-{
-	if (isArcade)
-	{
-		auto it = mArcadeRoms.find(_nameName);
-		if (it != mArcadeRoms.cend())
-			return hasFlag(it->second.type, ArcadeRomType::LIGHTGUN);
-
-		// if none is found : test on non normed names (aka triforce, teknoparrot)
-	}
-
-	return matchesGameType(_nameName, systemName, mNonArcadeGunGames);
-}
-
-const bool MameNames::isWheel(const std::string& _nameName, const std::string& systemName, bool isArcade)
-{
-	if (isArcade)
-	{
-		auto it = mArcadeRoms.find(_nameName);
-		if (it != mArcadeRoms.cend())
-			return hasFlag(it->second.type, ArcadeRomType::WHEEL);
-
-		// if none is found : test on non normed names (aka triforce, teknoparrot)
-	}
-
-	return matchesGameType(_nameName, systemName, mNonArcadeWheelGames);
-}
-
-const bool MameNames::isTrackball(const std::string& _nameName, const std::string& systemName, bool isArcade)
-{
-	if (isArcade)
-	{
-		auto it = mArcadeRoms.find(_nameName);
-		if (it != mArcadeRoms.cend())
-			return hasFlag(it->second.type, ArcadeRomType::TRACKBALL);
-
-		// if none is found : test on non normed names (aka triforce, teknoparrot)
-	}
-
-	return matchesGameType(_nameName, systemName, mNonArcadeTrackballGames);
-}
-
-const bool MameNames::isSpinner(const std::string& _nameName, const std::string& systemName, bool isArcade)
-{
-	if (isArcade)
-	{
-		auto it = mArcadeRoms.find(_nameName);
-		if (it != mArcadeRoms.cend())
-			return hasFlag(it->second.type, ArcadeRomType::SPINNER);
-
-		// if none is found : test on non normed names (aka triforce, teknoparrot)
-	}
-
-	return matchesGameType(_nameName, systemName, mNonArcadeSpinnerGames);
-}
+}   // ~MameNames

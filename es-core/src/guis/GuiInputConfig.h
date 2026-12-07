@@ -14,26 +14,30 @@ class TextComponent;
 struct InputConfigStructure
 {
 	std::string name;
-	bool		skippable;
+	bool skippable;
 	std::string dispName;
 	std::string icon;
 };
 
 class GuiInputConfig : public GuiComponent
 {
-public:
+  public:
+	// Controller remapping dialog. It builds one row per input, captures the next
+	// button/axis for the selected row and saves the device configuration on OK.
+	// The row model is in GuiInputConfigList.cpp and the OK/CANCEL buttons in
+	// GuiInputConfigButtons.cpp; this header only exposes the shared state.
 	GuiInputConfig(Window* window, InputConfig* target, bool reconfigureAll, const std::function<void()>& okCallback);
 
 	void update(int deltaTime) override;
 
 	void onSizeChanged() override;
 
-private:
-	void error(const std::shared_ptr<TextComponent>& text, const std::string& msg); // set text to "msg" + not greyed out
+  private:
+	void error(const std::shared_ptr<TextComponent>& text, const std::string& msg);   // set text to "msg" + not greyed out
 
-	void setPress(const std::shared_ptr<TextComponent>& text); // set text to "PRESS ANYTHING" + not greyed out
-	void setNotDefined(const std::shared_ptr<TextComponent>& text); // set text to -NOT DEFINED- + greyed out
-	void setAssignedTo(const std::shared_ptr<TextComponent>& text, Input input); // set text to "BUTTON 2"/"AXIS 2+", etc.
+	void setPress(const std::shared_ptr<TextComponent>& text);                     // set text to "PRESS ANYTHING" + not greyed out
+	void setNotDefined(const std::shared_ptr<TextComponent>& text);                // set text to -NOT DEFINED- + greyed out
+	void setAssignedTo(const std::shared_ptr<TextComponent>& text, Input input);   // set text to "BUTTON 2"/"AXIS 2+", etc.
 
 	bool assign(Input input, int inputId);
 	void clearAssignment(int inputId);
@@ -48,12 +52,12 @@ private:
 	std::shared_ptr<TextComponent> mSubtitle1;
 	std::shared_ptr<TextComponent> mSubtitle2;
 	std::shared_ptr<ComponentList> mList;
-	std::vector< std::shared_ptr<TextComponent> > mMappings;
+	std::vector<std::shared_ptr<TextComponent>> mMappings;
 	std::shared_ptr<ComponentGrid> mButtonGrid;
 
 	InputConfig* mTargetConfig;
-	bool mConfiguringRow; // next input captured by mList will be interpretted as a remap
-	bool mConfiguringAll; // move the cursor down after configuring a row and start configuring the next row until we reach the bottom
+	bool mConfiguringRow;   // next input captured by mList will be interpretted as a remap
+	bool mConfiguringAll;   // move the cursor down after configuring a row and start configuring the next row until we reach the bottom
 
 	bool mHoldingInput;
 	Input mHeldInput;
@@ -63,10 +67,12 @@ private:
 	int mHeldTime;
 	int mHeldInputId;
 
-	BusyComponent mBusyAnim;	
+	BusyComponent mBusyAnim;
 
 	void initInputConfigStructure(InputConfig* target);
+	void setupInputList();
+	void setupButtons(const std::function<void()>& okCallback);
 	std::vector<InputConfigStructure> GUI_INPUT_CONFIG_LIST;
 };
 
-#endif // ES_CORE_GUIS_GUI_INPUT_CONFIG_H
+#endif   // ES_CORE_GUIS_GUI_INPUT_CONFIG_H

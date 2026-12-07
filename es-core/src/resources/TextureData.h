@@ -8,18 +8,27 @@
 #include "ImageIO.h"
 #include "TextureDataManager.h"
 
+// Rasterization and VRAM policy shared by the TextureData translation units.
+#define DPI 96
+#define OPTIMIZEVRAM Settings::getInstance()->getBool("OptimizeVRAM")
+
 class TextureResource;
 
+// Decodes PDF pages when the optional PDF backend is available. The texture
+// cache only calls it for files with a .pdf extension.
 class IPdfHandler
 {
-public:
+  public:
 	virtual int getPdfPageCount(const std::string& fileName) = 0;
 	virtual std::vector<std::string> extractPdfImages(const std::string& fileName, int pageIndex = -1, int pageCount = 1, int quality = 0) = 0;
 };
 
+// Decoded pixel buffer for one image, plus the GPU texture uploaded from it.
+// The manager moves instances between RAM and VRAM; the mutex protects the
+// buffer because unloading can happen on the texture manager thread.
 class TextureData
 {
-public:
+  public:
 	static IPdfHandler* PdfHandler;
 
 	TextureData(bool tile, bool linear);
@@ -54,55 +63,91 @@ public:
 	// Get the amount of memory used by this texture.
 	size_t getMemoryUsage(MemoryUsageType type = MemoryUsageType::Allocated);
 
-	const 	Vector2i& getSize() const { return mSize; }
-	const 	Vector2f& getPhysicalSize() const { return mPhysicalSize; }
+	const Vector2i& getSize() const
+	{
+		return mSize;
+	}
+	const Vector2f& getPhysicalSize() const
+	{
+		return mPhysicalSize;
+	}
 
 	bool rasterizeAt(float width, float height);
 
-	bool tiled() { return mTile; }
+	bool tiled()
+	{
+		return mTile;
+	}
 
-	unsigned char* getDataRGBA() { return mDataRGBA; }
+	unsigned char* getDataRGBA()
+	{
+		return mDataRGBA;
+	}
 
 	void setMaxSize(const MaxSizeInfo& maxSize);
 	bool isMaxSizeValid();
 
-	inline const std::string& getPath() { return mPath; };
+	inline const std::string& getPath()
+	{
+		return mPath;
+	};
 
 	bool updateFromExternalRGBA(unsigned char* dataRGBA, size_t width, size_t height);
 
-	inline bool isRequired() { return mRequired; };
-	void setRequired(bool value) { mRequired = value; };
+	inline bool isRequired()
+	{
+		return mRequired;
+	};
+	void setRequired(bool value)
+	{
+		mRequired = value;
+	};
 
-	inline bool isDynamic() { return mDynamic; };
-	void setDynamic(bool value) { mDynamic = value; };
+	inline bool isDynamic()
+	{
+		return mDynamic;
+	};
+	void setDynamic(bool value)
+	{
+		mDynamic = value;
+	};
 
-	inline bool isReloadable() { return mReloadable; };
-	
-	inline bool isScalable() { return mScalable; }
-	void setScalable(bool value) { mScalable = value; };
+	inline bool isReloadable()
+	{
+		return mReloadable;
+	};
 
-private:
-	bool			mRequired;
+	inline bool isScalable()
+	{
+		return mScalable;
+	}
+	void setScalable(bool value)
+	{
+		mScalable = value;
+	};
 
-	std::mutex		mMutex;
-	bool			mTile;
-	bool			mLinear;
-	std::string		mPath;
-	unsigned int	mTextureID;
-	unsigned char*	mDataRGBA;
-	bool			mReloadable;
-	bool			mDynamic;
-	bool			mMipmapped;
+  private:
+	bool mRequired;
 
-	MaxSizeInfo		mMaxSize;
+	std::mutex mMutex;
+	bool mTile;
+	bool mLinear;
+	std::string mPath;
+	unsigned int mTextureID;
+	unsigned char* mDataRGBA;
+	bool mReloadable;
+	bool mDynamic;
+	bool mMipmapped;
 
-	Vector2i		mSize;
-	Vector2f		mPhysicalSize;
+	MaxSizeInfo mMaxSize;
 
-	bool			mScalable;
-	Vector2f		mScalableMinimumSize;
+	Vector2i mSize;
+	Vector2f mPhysicalSize;
 
-	bool			mIsExternalDataRGBA;
+	bool mScalable;
+	Vector2f mScalableMinimumSize;
+
+	bool mIsExternalDataRGBA;
 };
 
-#endif // ES_CORE_RESOURCES_TEXTURE_DATA_H
+#endif   // ES_CORE_RESOURCES_TEXTURE_DATA_H

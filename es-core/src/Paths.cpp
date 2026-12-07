@@ -13,6 +13,12 @@
 
 Paths* Paths::_instance = nullptr;
 
+// Resolves the Batocera directory layout: install, config, ROM and state roots,
+// with per-user overrides read by loadCustomConfiguration() (PathsConfig.cpp)
+// and file lookups in PathsLookup.cpp. Directory candidates are tried in
+// priority order and the first existing one wins, so a portable install can sit
+// next to the executable while user data lives under $HOME. Relative paths in
+// the configuration file are resolved against the config directory first.
 #define SETTINGS_FILENAME "emulationstation.ini"
 #define APP_DIR "emulationstation"
 
@@ -123,8 +129,8 @@ Paths::Paths()
 		}
 	}
 
-	loadCustomConfiguration(false); // Try to detect alternate paths ( Decorations, Shaders... ) without loading overrides
-	loadCustomConfiguration(true); // Load paths overrides from emulationstation.ini file
+	loadCustomConfiguration(false);   // Try to detect alternate paths ( Decorations, Shaders... ) without loading overrides
+	loadCustomConfiguration(true);    // Load paths overrides from emulationstation.ini file
 }
 
 // The distribution can ship default port scripts in <datadir>/emulationstation/ports.
@@ -229,171 +235,6 @@ bool Paths::createUserDirectories()
 	return ok;
 }
 
-std::string Paths::findSystemFile(const std::string& fileName)
-{
-	std::vector<std::string> roots = { getConfigPath(), getEmulationStationPath() };
-	roots.insert(roots.end(), getSystemConfigPaths().cbegin(), getSystemConfigPaths().cend());
-	roots.insert(roots.end(), getSystemDataPaths().cbegin(), getSystemDataPaths().cend());
-
-	for (const auto& root : roots)
-	{
-		if (root.empty())
-			continue;
-
-		std::string path = root + "/" + fileName;
-		if (Utils::FileSystem::exists(path))
-			return path;
-	}
-
-	return std::string();
-}
-
-void Paths::loadCustomConfiguration(bool overridesOnly)
-{
-	// Files
-	std::map<std::string, std::string*> files =
-	{
-		{ "config", &mSystemConfFilePath },
-		{ "manual", &mUserManualPath },
-		{ "versioninfo", &mVersionInfoPath },
-		{ "kodi", &mKodiPath }
-	};
-
-	std::map<std::string, std::string*> folders = 
-	{
-		// Folders
-		{ "root", &mRootPath },
-		{ "log", &mLogPath },
-		{ "screenshots", &mScreenShotsPath },
-		{ "saves", &mSaveStatesPath },
-		{ "bios", &mBiosPath },
-		{ "system.music", &mMusicPath },
-		{ "music", &mUserMusicPath },
-		{ "system.themes", &mThemesPath },
-		{ "themes", &mUserThemesPath },
-		{ "system.padtokey", &mKeyboardMappingsPath },
-		{ "padtokey", &mUserKeyboardMappingsPath },
-		{ "system.decorations", &mDecorationsPath },
-		{ "decorations", &mUserDecorationsPath },
-		{ "system.shaders", &mShadersPath },
-		{ "shaders", &mUserShadersPath },
-		{ "system.videofilters", &mVideoFiltersPath },
-		{ "videofilters", &mUserVideoFiltersPath },
-		{ "system.retroachievementsounds", &mRetroachivementSounds },
-		{ "retroachievementsounds", &mUserRetroachivementSounds },
-		{ "timezones", &mTimeZonesPath },
-	};
-
-	std::map<std::string, std::string> ret;
-
-	std::string path = mEmulationStationPath + std::string("/") + SETTINGS_FILENAME;
-	if (!Utils::FileSystem::exists(path))
-		path = mConfigPath + std::string("/") + SETTINGS_FILENAME;
-
-	if (!Utils::FileSystem::exists(path))
-		return;
-		
-	std::string relativeTo = Utils::FileSystem::getParent(path);
-
-	if (!overridesOnly)
-	{
-		for (auto var : folders)
-		{
-			std::string variable = var.first;
-
-			if (variable == "root")
-			{
-				ret[variable] = Utils::FileSystem::getParent(relativeTo);
-				continue;
-			}
-
-			if (variable == "log")
-			{
-				ret[variable] = mStatePath;
-				continue;
-			}
-
-
-			if (Utils::String::startsWith(variable, "system."))
-			{
-				auto name = Utils::FileSystem::getGenericPath(variable.substr(7));
-
-				auto dir = Utils::FileSystem::getCanonicalPath(mConfigPath + "/" + name);
-				if (Utils::FileSystem::isDirectory(dir))
-					ret[variable] = dir;
-				else
-				{
-					auto dir = Utils::FileSystem::getCanonicalPath(relativeTo + "/../system/" + name);
-					if (Utils::FileSystem::isDirectory(dir))
-						ret[variable] = dir;
-				}
-			}
-			else
-			{
-				auto dir = Utils::FileSystem::getCanonicalPath(relativeTo + "/../" + variable);
-				if (Utils::FileSystem::isDirectory(dir))
-					ret[variable] = dir;
-				else
-				{
-					auto dir = Utils::FileSystem::getCanonicalPath(relativeTo + "/../system/" + variable);
-					if (Utils::FileSystem::isDirectory(dir))
-						ret[variable] = dir;
-				}
-			}
-		}
-
-		for (auto var : files)
-		{
-			auto file = Utils::FileSystem::resolveRelativePath(var.first, relativeTo, true);
-			if (Utils::FileSystem::exists(file) && !Utils::FileSystem::isDirectory(file))
-				ret[var.first] = file;
-		}
-	}
-	else
-	{
-		std::string line;
-		std::ifstream systemConf(path);
-		if (systemConf && systemConf.is_open())
-		{
-			while (std::getline(systemConf, line))
-			{
-				size_t idx = line.find("=");
-				if (idx == std::string::npos || line.find("#") == 0 || line.find(";") == 0)
-					continue;
-
-				std::string key = line.substr(0, idx);
-				std::string value = Utils::String::replace(line.substr(idx + 1), "\\", "/");
-				if (!key.empty() && !value.empty())
-				{
-					auto dir = Utils::FileSystem::resolveRelativePath(value, relativeTo, true);
-					if (Utils::FileSystem::isDirectory(dir))
-						ret[key] = dir;
-				}
-			}
-
-			systemConf.close();
-		}
-	}
-
-	for (auto vv : folders)
-	{
-		auto it = ret.find(vv.first);
-		if (it == ret.cend())
-			continue;
-
-		(*vv.second) = it->second;
-	}
-
-	for (auto vv : files)
-	{
-		auto it = ret.find(vv.first);
-		if (it == ret.cend())
-			continue;
-
-		(*vv.second) = it->second;
-	}
-}
-
 static std::string homePath;
 
 std::string& Paths::getHomePath()
@@ -401,11 +242,9 @@ std::string& Paths::getHomePath()
 	if (homePath.length())
 		return homePath;
 
-
 	char* envHome = getenv("HOME");
 	if (envHome)
 		homePath = Utils::FileSystem::getGenericPath(envHome);
-
 
 	// no homepath found, fall back to current working directory
 	if (!homePath.length())
@@ -416,8 +255,7 @@ std::string& Paths::getHomePath()
 	// return constructed homepath
 	return homePath;
 
-} // getHomePath
-
+}   // getHomePath
 
 void Paths::setHomePath(const std::string& _path)
 {
@@ -439,24 +277,4 @@ void Paths::setExePath(const std::string& _path)
 		path = Utils::FileSystem::getParent(path);
 
 	exePath = Utils::FileSystem::getGenericPath(path);
-}
-
-std::string Paths::findEmulationStationFile(const std::string& fileName)
-{
-	// Install files (version.info, about.info...): executable dir first, then the system data dirs
-	std::vector<std::string> roots = { getEmulationStationPath() };
-	roots.insert(roots.end(), getSystemDataPaths().cbegin(), getSystemDataPaths().cend());
-	roots.push_back(getConfigPath());
-
-	for (const auto& root : roots)
-	{
-		if (root.empty())
-			continue;
-
-		std::string path = root + "/" + fileName;
-		if (Utils::FileSystem::exists(path))
-			return path;
-	}
-
-	return std::string();
 }

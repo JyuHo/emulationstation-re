@@ -3,6 +3,10 @@
 #include "resources/Font.h"
 #include "LocaleES.h"
 
+// On/off toggle that can carry a third "auto" value. OK cycles auto -> on ->
+// off when auto is available, while left/right stop at the corresponding end
+// of that cycle. The image is mirrored in right-to-left locales except when it
+// shows the auto label.
 SwitchComponent::SwitchComponent(Window* window, bool state, bool hasAuto, bool autoState) : GuiComponent(window), mImage(window), mState(state), mInitialState(state), mHasAuto(hasAuto), mAutoState(autoState), mInitialAutoState(autoState)
 {
 	float height = Font::get(FONT_SIZE_MEDIUM)->getLetterHeight();
@@ -19,7 +23,7 @@ SwitchComponent::SwitchComponent(Window* window, bool state, bool hasAuto, bool 
 	mSize = mImage.getSize();
 }
 
-void SwitchComponent::setColor(unsigned int color) 
+void SwitchComponent::setColor(unsigned int color)
 {
 	mImage.setColorShift(color);
 }
@@ -35,27 +39,36 @@ void SwitchComponent::onSizeChanged()
 	mImage.setSize(mSize);
 }
 
-void SwitchComponent::updateAutoImage() {
-  // assume that the auto state is not flippable (text by default), and that true/false are flippable
-  if(EsLocale::isRTL())
-    mImage.setFlipX(!(mHasAuto && mAutoState)); // don't flip when it is auto text
+void SwitchComponent::updateAutoImage()
+{
+	// assume that the auto state is not flippable (text by default), and that true/false are flippable
+	if (EsLocale::isRTL())
+		mImage.setFlipX(!(mHasAuto && mAutoState));   // don't flip when it is auto text
 }
 
 bool SwitchComponent::input(InputConfig* config, Input input)
 {
-	if(config->isMappedTo(BUTTON_OK, input) && input.value)
+	if (config->isMappedTo(BUTTON_OK, input) && input.value)
 	{
-		if(mHasAuto) {
-			if(mAutoState) {
+		if (mHasAuto)
+		{
+			if (mAutoState)
+			{
 				mAutoState = false;
-				mState     = true;
-			} else if(mState) {
-			       mState = false;
-			} else {
-			       mAutoState = true;
+				mState = true;
+			}
+			else if (mState)
+			{
+				mState = false;
+			}
+			else
+			{
+				mAutoState = true;
 			}
 			updateAutoImage();
-		} else {
+		}
+		else
+		{
 			mState = !mState;
 		}
 		onStateChanged();
@@ -64,9 +77,12 @@ bool SwitchComponent::input(InputConfig* config, Input input)
 
 	if (config->isMappedLike("left", input) && input.value && (mState || (mHasAuto && mAutoState)))
 	{
-		if(mHasAuto && !mAutoState) {
+		if (mHasAuto && !mAutoState)
+		{
 			mAutoState = true;
-		} else {
+		}
+		else
+		{
 			mAutoState = false;
 			mState = false;
 		}
@@ -77,9 +93,12 @@ bool SwitchComponent::input(InputConfig* config, Input input)
 
 	if (config->isMappedLike("right", input) && input.value && (!mState || (mHasAuto && mAutoState)))
 	{
-		if(mHasAuto && !mAutoState) {
+		if (mHasAuto && !mAutoState)
+		{
 			mAutoState = true;
-		} else {
+		}
+		else
+		{
 			mAutoState = false;
 			mState = true;
 		}
@@ -94,7 +113,7 @@ bool SwitchComponent::input(InputConfig* config, Input input)
 void SwitchComponent::render(const Transform4x4f& parentTrans)
 {
 	Transform4x4f trans = parentTrans * getTransform();
-	
+
 	mImage.render(trans);
 
 	renderChildren(trans);
@@ -114,20 +133,25 @@ void SwitchComponent::setState(bool state)
 
 std::string SwitchComponent::getValue() const
 {
-	if(mHasAuto && mAutoState) return "auto";
-	return mState ?  "true" : "false";
+	if (mHasAuto && mAutoState)
+		return "auto";
+	return mState ? "true" : "false";
 }
 
 void SwitchComponent::setValue(const std::string& statestring)
 {
-	if(mHasAuto && statestring == "auto") {
+	if (mHasAuto && statestring == "auto")
+	{
 		mAutoState = true;
 		updateAutoImage();
-	} else {
+	}
+	else
+	{
 		if (statestring == "true")
 		{
 			mState = true;
-		}else
+		}
+		else
 		{
 			mState = false;
 		}
@@ -135,21 +159,25 @@ void SwitchComponent::setValue(const std::string& statestring)
 	onStateChanged();
 }
 
-bool SwitchComponent::hasAuto() const {
-     return mHasAuto;
+bool SwitchComponent::hasAuto() const
+{
+	return mHasAuto;
 }
 
-void SwitchComponent::setHasAuto(bool hasAuto) {
-     mHasAuto = hasAuto;
-     updateAutoImage();
+void SwitchComponent::setHasAuto(bool hasAuto)
+{
+	mHasAuto = hasAuto;
+	updateAutoImage();
 }
 
-bool SwitchComponent::getAutoState() const {
-     return mAutoState;
+bool SwitchComponent::getAutoState() const
+{
+	return mAutoState;
 }
 
-void SwitchComponent::setAutoState(bool bAuto) {
-     mAutoState = bAuto;
+void SwitchComponent::setAutoState(bool bAuto)
+{
+	mAutoState = bAuto;
 }
 
 void SwitchComponent::onStateChanged()
@@ -168,7 +196,7 @@ std::vector<HelpPrompt> SwitchComponent::getHelpPrompts()
 	return prompts;
 }
 
-bool SwitchComponent::changed() 
+bool SwitchComponent::changed()
 {
 	return mInitialState != mState || (mHasAuto && mInitialAutoState != mAutoState);
 }

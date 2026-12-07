@@ -12,257 +12,16 @@
 #include <unistd.h>
 
 #include <mutex>
-static std::mutex mMutex;
+std::mutex mMutex;
 
+// Asynchronous HTTP client built on the curl multi interface. One shared multi
+// handle drives every request; s_requests maps the easy handle back to the
+// HttpReq so status polling and completion can be dispatched without blocking
+// the frontend. Request setup lives in HttpReqPerform.cpp, URL/cookie helpers
+// in HttpReqUtils.cpp, and this file owns state transitions and callbacks.
 CURLM* HttpReq::s_multi_handle = curl_multi_init();
 
 std::map<CURL*, HttpReq*> HttpReq::s_requests;
-
-std::string HttpReq::urlEncode(const std::string &s)
-{
-    const std::string unreserved = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.~";
-
-    std::string escaped="";
-    for(size_t i=0; i<s.length(); i++)
-    {
-        if (unreserved.find_first_of(s[i]) != std::string::npos)
-        {
-            escaped.push_back(s[i]);
-        }
-        else
-        {
-            escaped.append("%");
-            char buf[3];
-            sprintf(buf, "%.2X", (unsigned char)s[i]);
-            escaped.append(buf);
-        }
-    }
-    return escaped;
-}
-
-bool HttpReq::isUrl(const std::string& str)
-{
-	//the worst guess
-	return (!str.empty() && !Utils::FileSystem::exists(str) && 
-		(str.find("http://") != std::string::npos || str.find("https://") != std::string::npos || str.find("www.") != std::string::npos));
-}
-
-
-static std::string getCookiesContainerPath(bool createDirectory = true)
-{	
-	std::string cookiesPath = Utils::FileSystem::getGenericPath(Paths::getCachePath() + std::string("/tmp"));
-	if (createDirectory)
-		Utils::FileSystem::createDirectory(cookiesPath);
-
-	return Utils::FileSystem::getGenericPath(Utils::FileSystem::combine(cookiesPath, "cookies.txt"));
-}
-
-void HttpReq::resetCookies()
-{
-	auto path = getCookiesContainerPath(false);
-	Utils::FileSystem::removeFile(path);
-}
-
-HttpReq::HttpReq(const std::string& url, const std::string& outputFilename) 
-	: mHandle(NULL), mStatus(REQ_IN_PROGRESS), mFile(NULL)
-{
-	HttpReqOptions options;
-	options.outputFilename = outputFilename;	
-	performRequest(url, &options);
-}
-
-HttpReq::HttpReq(const std::string& url, HttpReqOptions* options)
-	: mHandle(NULL), mStatus(REQ_IN_PROGRESS), mFile(NULL)
-{
-	performRequest(url, options);
-}
-
-void HttpReq::performRequest(const std::string& url, HttpReqOptions* options)
-{
-	mUrl = url;
-	mQuietErrors = options != nullptr && options->quietErrors;
-
-	std::string outputFilename;
-
-	if (options != nullptr && !options->outputFilename.empty())
-		outputFilename = options->outputFilename;
-
-	mFilePath = outputFilename;
-	mPosition = -1;
-	mPercent = -1;	
-	mHandle = curl_easy_init();
-
-	if(mHandle == NULL)
-	{
-		mStatus = REQ_IO_ERROR;
-		onError("curl_easy_init failed");
-		return;
-	}
-
-	//set the url
-	CURLcode err = curl_easy_setopt(mHandle, CURLOPT_URL, url.c_str());
-	if(err != CURLE_OK)
-	{
-		mStatus = REQ_IO_ERROR;
-		onError(curl_easy_strerror(err));
-		return;
-	}
-
-	err = curl_easy_setopt(mHandle, CURLOPT_BUFFERSIZE, 102400L); // Batocera - 100kB instead of 16
-	if(err != CURLE_OK)
-	{
-		mStatus = REQ_IO_ERROR;
-		onError(curl_easy_strerror(err));
-		return;
-	}
-
-	if (options != nullptr && !options->dataToPost.empty())
-	{
-		curl_easy_setopt(mHandle, CURLOPT_POST, 1L);
-		curl_easy_setopt(mHandle, CURLOPT_POSTFIELDSIZE, options->dataToPost.length());
-		curl_easy_setopt(mHandle, CURLOPT_COPYPOSTFIELDS, options->dataToPost.c_str());
-	}
-
-	if (options != nullptr && options->customHeaders.size() > 0)
-	{
-		struct curl_slist *hs = nullptr;
-
-		for (auto header : options->customHeaders)
-			hs = curl_slist_append(hs, header.c_str());
-
-		curl_easy_setopt(mHandle, CURLOPT_HTTPHEADER, hs);
-	}
-
-	//set curl to handle redirects
-	err = curl_easy_setopt(mHandle, CURLOPT_FOLLOWLOCATION, 1L);
-	if(err != CURLE_OK)
-	{
-		mStatus = REQ_IO_ERROR;
-		onError(curl_easy_strerror(err));
-		return;
-	}
-
-	// Ignore expired SSL certificates, unless the caller explicitly asked for verification
-	if (options != nullptr && options->verifySsl)
-	{
-		curl_easy_setopt(mHandle, CURLOPT_SSL_VERIFYPEER, 1L);
-		curl_easy_setopt(mHandle, CURLOPT_SSL_VERIFYHOST, 2L);
-	}
-	else
-		curl_easy_setopt(mHandle, CURLOPT_SSL_VERIFYPEER, 0L);
-
-	if (options != nullptr && options->acceptCompressed)
-		curl_easy_setopt(mHandle, CURLOPT_ACCEPT_ENCODING, "");
-
-	//set curl to connection timeout
-	err = curl_easy_setopt(mHandle, CURLOPT_CONNECTTIMEOUT_MS, options != nullptr ? options->connectTimeout : 10000L);
-	if (err != CURLE_OK)
-	{
-		mStatus = REQ_IO_ERROR;
-		onError(curl_easy_strerror(err));
-		return;
-	}
-		
-	//set curl max redirects
-	err = curl_easy_setopt(mHandle, CURLOPT_MAXREDIRS, 2L);
-	if(err != CURLE_OK)
-	{
-		mStatus = REQ_IO_ERROR;
-		onError(curl_easy_strerror(err));
-		return;
-	}
-
-	// set curl restrict redirect protocols
-#if CURL_AT_LEAST_VERSION(7,85,0)
-	err = curl_easy_setopt(mHandle, CURLOPT_REDIR_PROTOCOLS_STR, "http,https");	
-#else
-	err = curl_easy_setopt(mHandle, CURLOPT_REDIR_PROTOCOLS, CURLPROTO_HTTP | CURLPROTO_HTTPS);
-#endif
-
-	if(err != CURLE_OK)
-	{
-		mStatus = REQ_IO_ERROR;
-		onError(curl_easy_strerror(err));
-		return;
-	}
-
-	//tell curl how to write the data
-	err = curl_easy_setopt(mHandle, CURLOPT_WRITEFUNCTION, &HttpReq::write_content);
-	if(err != CURLE_OK)
-	{
-		mStatus = REQ_IO_ERROR;
-		onError(curl_easy_strerror(err));
-		return;
-	}
-
-	//give curl a pointer to this HttpReq so we know where to write the data *to* in our write function
-	err = curl_easy_setopt(mHandle, CURLOPT_WRITEDATA, this);
-	if(err != CURLE_OK)
-	{
-		mStatus = REQ_IO_ERROR;
-		onError(curl_easy_strerror(err));
-		return;
-	}
-
-	// Set user agent
-	std::string userAgent = options ? options->userAgent : HTTP_REQ_USERAGENT;
-	if (!userAgent.empty())
-	{
-		err = curl_easy_setopt(mHandle, CURLOPT_USERAGENT, userAgent.c_str());
-		if (err != CURLE_OK)
-		{
-			mStatus = REQ_IO_ERROR;
-			onError(curl_easy_strerror(err));
-			return;
-		}
-	}
-
-	if (options == nullptr || options->useCookieManager)
-	{
-		std::string cookiesFile = getCookiesContainerPath(); 
-
-		curl_easy_setopt(mHandle, CURLOPT_COOKIEFILE, cookiesFile.c_str());
-		curl_easy_setopt(mHandle, CURLOPT_COOKIEJAR, cookiesFile.c_str());
-	}
-
-	curl_easy_setopt(mHandle, CURLOPT_HEADERFUNCTION, &HttpReq::header_callback);
-	curl_easy_setopt(mHandle, CURLOPT_HEADERDATA, this);
-
-	
-	std::unique_lock<std::mutex> lock(mMutex);
-
-	if (!mFilePath.empty())
-	{
-		mTempStreamPath = outputFilename + ".tmp";
-		
-		Utils::FileSystem::removeFile(mTempStreamPath);
-
-		mFile = fopen(mTempStreamPath.c_str(), "wb");		
-
-		if (mFile == nullptr)
-		{
-			mStatus = REQ_IO_ERROR;
-			onError("IO Error (disk is Readonly ?)");			
-			return;
-		}
-
-		mPosition = 0;
-		Utils::FileSystem::removeFile(outputFilename);
-	}
-
-	//add the handle to our multi
-	CURLMcode merr = curl_multi_add_handle(s_multi_handle, mHandle);
-	if(merr != CURLM_OK)
-	{
-		closeStream();
-
-		mStatus = REQ_IO_ERROR;
-		onError(curl_multi_strerror(merr));
-		return;
-	}
-
-	s_requests[mHandle] = this;
-}
 
 void HttpReq::closeStream()
 {
@@ -279,17 +38,17 @@ HttpReq::~HttpReq()
 	std::unique_lock<std::mutex> lock(mMutex);
 
 	closeStream();
-	
+
 	if (!mTempStreamPath.empty())
 		Utils::FileSystem::removeFile(mTempStreamPath);
 
-	if(mHandle)
+	if (mHandle)
 	{
 		s_requests.erase(mHandle);
 
 		CURLMcode merr = curl_multi_remove_handle(s_multi_handle, mHandle);
 
-		if(merr != CURLM_OK)
+		if (merr != CURLM_OK)
 			LOG(LogError) << "Error removing curl_easy handle from curl_multi: " << curl_multi_strerror(merr);
 
 		curl_easy_cleanup(mHandle);
@@ -336,7 +95,7 @@ HttpReq::Status HttpReq::status()
 				else if (msg->data.result == CURLE_OK)
 				{
 					int http_status_code;
-					curl_easy_getinfo(msg->easy_handle, CURLINFO_RESPONSE_CODE, &http_status_code);					
+					curl_easy_getinfo(msg->easy_handle, CURLINFO_RESPONSE_CODE, &http_status_code);
 
 					if (http_status_code < 200 || http_status_code > 299)
 					{
@@ -369,7 +128,7 @@ HttpReq::Status HttpReq::status()
 								req->mStatus = REQ_IO_ERROR;
 							else
 								req->mStatus = (Status)http_status_code;
-						}						
+						}
 						else
 							req->mStatus = REQ_IO_ERROR;
 
@@ -415,7 +174,7 @@ HttpReq::Status HttpReq::status()
 	return mStatus;
 }
 
-std::string HttpReq::getContent() 
+std::string HttpReq::getContent()
 {
 	if (mFilePath.empty())
 		return mContent.str();
@@ -464,11 +223,11 @@ std::string HttpReq::getResponseHeader(const std::string& header)
 	auto it = mResponseHeaders.find(header);
 	if (it != mResponseHeaders.cend())
 		return it->second;
-		
+
 	return "";
 }
 
-size_t HttpReq::header_callback(char *buffer, size_t size, size_t nitems, void *userdata)
+size_t HttpReq::header_callback(char* buffer, size_t size, size_t nitems, void* userdata)
 {
 	HttpReq* request = ((HttpReq*)userdata);
 
@@ -485,13 +244,13 @@ size_t HttpReq::header_callback(char *buffer, size_t size, size_t nitems, void *
 	return nitems * size;
 }
 
-//used as a curl callback
-//size = size of an element, nmemb = number of elements
-//return value is number of elements successfully read
+// used as a curl callback
+// size = size of an element, nmemb = number of elements
+// return value is number of elements successfully read
 size_t HttpReq::write_content(void* buff, size_t size, size_t nmemb, void* req_ptr)
 {
 	HttpReq* request = ((HttpReq*)req_ptr);
-		
+
 	if (request->mFilePath.empty())
 	{
 		((HttpReq*)req_ptr)->mContent.write((char*)buff, size * nmemb);
@@ -506,9 +265,9 @@ size_t HttpReq::write_content(void* buff, size_t size, size_t nmemb, void* req_p
 	fwrite(buff, 1, rs, file);
 	if (ferror(file))
 	{
-		request->closeStream();			
+		request->closeStream();
 		request->mStatus = REQ_FILESTREAM_ERROR;
-		request->mErrorMsg = "IO ERROR (DISK FULL?)";		
+		request->mErrorMsg = "IO ERROR (DISK FULL?)";
 
 		return 0;
 	}
