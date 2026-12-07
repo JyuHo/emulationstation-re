@@ -106,6 +106,8 @@ namespace es::launcher::cemu
 		return ctx.paths.configFor("cemu") / "Cemu";
 	}
 
+	// Merge the options into the existing settings.xml: Cemu keeps the nodes it does not
+	// know, so the file is edited in place instead of being replaced.
 	void CemuGenerator::writeSettings(const LaunchContext& ctx, pugi::xml_document& doc)
 	{
 		const Settings& s = ctx.settings;
@@ -162,6 +164,8 @@ namespace es::launcher::cemu
 		setValue(audio, "TVVolume", "100");
 	}
 
+	// Build one controller0N.xml. Cemu identifies a pad by its GUID plus its position
+	// among the pads of the same model, counted in device order.
 	std::string CemuGenerator::controllerProfile(const LaunchContext& ctx, size_t player)
 	{
 		const Controller& pad = ctx.controllers.at(player);
