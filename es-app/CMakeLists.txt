@@ -977,6 +977,14 @@ if(ES_TESTS)
     target_compile_options(es-app-n64-state-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-n64-state-tests COMMAND es-app-n64-state-tests)
 
+    add_executable(es-app-mupen-database-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/mupen_database_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/MupenDatabase.cpp)
+    target_include_directories(es-app-mupen-database-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_compile_options(es-app-mupen-database-tests PRIVATE -Wall -Wextra)
+    add_test(NAME es-app-mupen-database-tests COMMAND es-app-mupen-database-tests)
+
     add_executable(es-app-n3ds-state-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/n3ds_state_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfig.cpp
