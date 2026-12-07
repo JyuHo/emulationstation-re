@@ -1,5 +1,12 @@
 #include "guis/GuiFileBrowser.h"
 
+// File browser dialog used by the settings screens to pick a file or a directory. It lists the
+// sub folders first, then the files matching the requested kinds (images, videos, manuals or any
+// file), and remembers the last visited folder. Selecting an entry returns its absolute path to
+// the callback; the reset and start buttons return an empty path so the caller can clear the
+// setting. Drives, hidden entries and shortcuts are handled while the list is built, and the
+// current folder is shown as the subtitle with ".." navigating to its parent.
+
 #include "ApiSystem.h"
 #include "components/OptionListComponent.h"
 #include "guis/GuiSettings.h"

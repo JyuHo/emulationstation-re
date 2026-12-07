@@ -1,5 +1,12 @@
 #include "HttpApi.h"
 
+// JSON view of the gamelist used by the web API: writes the system and game metadata as
+// pretty-printed JSON, imports metadata and media sent back by a client, and resolves a game id
+// (the MD5 of its path) to the FileData it designates. The media import picks the extension from
+// the MIME type, refuses unsupported combinations, stores the file through the scraper paths and
+// saves the gamelist so the new value survives a restart. The localpaths flag controls whether
+// media fields are written as absolute paths or as URLs served by the API, and a capability
+// object reports the version and the metadata it supports.
 
 #include "utils/Platform.h"
 #include "ApiSystem.h"

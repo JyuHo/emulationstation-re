@@ -1,5 +1,9 @@
 #include "views/gamelist/BasicGameListView.h"
 
+// Basic game list view: the plain vertical list used for folders and for themes without a
+// detailed view. It formats the entries, keeps the cursor and parent-folder stack in sync with
+// the view controller, and exposes the selected game for launching and option dialogs.
+
 #include "utils/FileSystemUtil.h"
 #include "views/UIModeController.h"
 #include "views/ViewController.h"

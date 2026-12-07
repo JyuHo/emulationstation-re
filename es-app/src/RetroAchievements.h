@@ -1,5 +1,12 @@
 #pragma once
 
+// RetroAchievements API model: the JSON payloads of the user summary and game progress endpoints,
+// the badges and game hashes used by the achievements overlay. Field names follow the upstream
+// API so the RapidJSON parsers can map them directly.
+//
+// UserSummary describes a player and carries the recent games and achievements shown in the
+// overlay; GameInfoAndUserProgress describes one game with its achievement list. The small
+// structures below mirror the nested objects of those responses (awards, recent games, ranks).
 
 #include <string>
 #include <vector>

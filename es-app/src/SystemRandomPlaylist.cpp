@@ -1,4 +1,7 @@
 #include "SystemRandomPlaylist.h"
+
+// Random background playlist: caches the artwork and video paths of one system and returns a
+// random, still existing item, avoiding the need to rescan the gamelist for every transition.
 #include "utils/StringUtil.h"
 #include "utils/FileSystemUtil.h"
 #include "SystemData.h"

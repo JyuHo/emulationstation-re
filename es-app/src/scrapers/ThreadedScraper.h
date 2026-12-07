@@ -1,5 +1,9 @@
 #pragma once
 
+// Background game scraper: runs the pending searches on a small pool of worker threads and
+// reports progress through an async notification window. ScraperThread owns one worker and the
+// result it produced.
+
 #include <thread>
 #include "Scraper.h"
 #include "components/AsyncNotificationComponent.h"

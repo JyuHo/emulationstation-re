@@ -1,5 +1,9 @@
 #include "updates/Release.h"
 
+// Release manifest of the self updater: parses the JSON served next to the binaries and compares
+// version strings, including the "v" prefix, release candidates and git-describe suffixes such as
+// "12-gabc123". Packages are accepted only with a safe file name and a sha256 checksum.
+
 #include <rapidjson/document.h>
 
 #include <algorithm>

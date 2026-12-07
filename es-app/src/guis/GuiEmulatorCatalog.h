@@ -2,6 +2,8 @@
 
 // Emulator catalog: installs standalone emulators and RetroArch cores from the catalog of
 // the es-re-catalog repository. Same layout as the theme downloader, with one tab per kind.
+// The list is rebuilt when the tab changes or after an install, while the catalog itself is
+// only downloaded again when the user asks for a refresh.
 
 #include "GuiComponent.h"
 #include "ContentInstaller.h"
