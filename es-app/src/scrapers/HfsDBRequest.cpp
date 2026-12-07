@@ -5,6 +5,7 @@
 #ifdef HFS_DEV_LOGIN
 
 #include "scrapers/HfsDBScraper.h"
+#include "scrapers/HfsDBInternal.h"
 
 #include "Log.h"
 
@@ -55,7 +56,7 @@ bool HfsDBRequest::process(const std::string& response, std::vector<ScraperSearc
 
 		try
 		{
-			processGame(v, results, mIsArcade);
+			HfsDBDetail::processGame(v, results, mIsArcade);
 
 			if (mUrl.find("medias__description=") != std::string::npos)
 				break;
