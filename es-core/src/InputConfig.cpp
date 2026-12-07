@@ -1,3 +1,16 @@
+// Input configuration of one device. It maps the named actions used by the UI
+// and the emulator launchers ("up", "a", "hotkey"...) to the raw buttons,
+// axes, hats, keys or CEC events reported by SDL, and reads and writes that
+// mapping as the inputConfig element of es_input.xml. Lookups ignore case and
+// axis mappings can be reversed, which the joystick-to-dpad fallbacks use.
+// The file also formats button names and icons for the help bar and swaps the
+// south/east labels when the InvertButtons option is set. Under udev it
+// records the parent syspath (USB or Bluetooth) so the same physical pad keeps
+// its configuration across ports, and AssignActionButtons() refreshes the
+// OK/BACK globals after a settings change. Unknown event types are rejected
+// when the file is loaded. Mapped events are matched by device, type, id and
+// value, and reversed axes compare their opposite sign.
+
 #include "InputConfig.h"
 
 #include "Log.h"

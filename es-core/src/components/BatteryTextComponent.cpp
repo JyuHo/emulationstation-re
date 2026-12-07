@@ -1,3 +1,11 @@
+// Battery level as text for the status bar. The component listens to the
+// battery watcher and re-reads the platform battery information when it
+// changes; it hides itself when the platform reports no battery or when the
+// ShowBattery setting is not "text". The label is the percentage reported by
+// the platform. Resizing the text keeps the width the theme gave the
+// component, so a value changing from 9% to 100% does not shift the
+// neighbouring indicators.
+
 #include "components/BatteryTextComponent.h"
 #include "Settings.h"
 #include <time.h>
