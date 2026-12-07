@@ -20915,7 +20915,7 @@ static struct
 // table used to be a namespace-scope unordered_map filled by a global
 // constructor, which could run before the map itself (division by zero in
 // the bucket lookup, seen with LTO builds).
-static const std::unordered_map<int, const char*>& hanPinyinMap()
+inline const std::unordered_map<int, const char*>& hanPinyinMap()
 {
 	static const std::unordered_map<int, const char*> map = []
 	{
@@ -20927,7 +20927,7 @@ static const std::unordered_map<int, const char*>& hanPinyinMap()
 	return map;
 }
 
-static const char* hanAsciiChar(unsigned char value)
+inline const char* hanAsciiChar(unsigned char value)
 {
 	static char table[256][2] = {};
 	static const bool initialized = []

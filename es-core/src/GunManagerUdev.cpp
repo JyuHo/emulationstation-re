@@ -168,12 +168,3 @@ float GunData::y()
 	return mY;
 }
 #endif
-
-Gun::~Gun()
-{
-	if (m_pStabilizer != nullptr)
-	{
-		delete m_pStabilizer;
-		m_pStabilizer = nullptr;
-	}
-}

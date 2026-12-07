@@ -19,8 +19,6 @@ void GuiGeneralScreensaverOptions::addSlideShowScreensaverOptions(int selectItem
 {
 	mMenu.addGroup(_("SLIDESHOW SCREENSAVER SETTINGS"));
 
-	const auto& theme = ThemeData::getMenuTheme();
-
 	// image duration (seconds)
 	auto sss_image_sec = std::make_shared<SliderComponent>(mWindow, 1.f, 60.f, 1.f, "s");
 	sss_image_sec->setValue((float)(Settings::getInstance()->getInt("ScreenSaverSwapImageTimeout") / (1000)));
