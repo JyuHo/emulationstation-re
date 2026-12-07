@@ -19,18 +19,28 @@ namespace es::launcher
 {
 	namespace
 	{
+		// RetroArch's udev driver stops at these counts; a pad with more buttons or axes
+		// would be truncated in the emulator, so the launcher builds the same short list.
 		constexpr int udevMaxButtons = 64;
 		constexpr int udevMaxAxes = 32;
 
+		// evdev reports capabilities as one bit per code in a byte array. The arrays are
+		// sized in unsigned longs, since the ioctl works on machine words and not bytes.
 		constexpr size_t longBits = sizeof(unsigned long) * 8;
-		constexpr size_t nbits(size_t x) { return (x + longBits - 1) / longBits; }
+		constexpr size_t nbits(size_t x)
+		{
+			return (x + longBits - 1) / longBits;
+		}
 
 		bool testBit(const unsigned long* bits, int bit)
 		{
 			return (bits[bit / longBits] >> (bit % longBits)) & 1UL;
 		}
 
-		bool isHatAxis(int code) { return code >= ABS_HAT0X && code <= ABS_HAT3Y; }
+		bool isHatAxis(int code)
+		{
+			return code >= ABS_HAT0X && code <= ABS_HAT3Y;
+		}
 
 		const EvdevLayout::Abs* findAbs(const std::vector<EvdevLayout::Abs>& abs, int code)
 		{
@@ -38,7 +48,10 @@ namespace es::launcher
 			return it == abs.end() ? nullptr : &*it;
 		}
 
-		// GuessIfAxesAreDigitalHat of SDL3
+		// GuessIfAxesAreDigitalHat of SDL3. A hat pair is an axis pair whose range is
+		// exactly -1..1, unless the device has no calibration data for it; when the
+		// environment already asked for digital hats, every pair counts as one. SDL uses
+		// the same test, so the launcher must not disagree about which pairs became hats.
 		bool digitalHat(const EvdevLayout::Abs* x, const EvdevLayout::Abs* y, bool allDigital)
 		{
 			if (x == nullptr && y == nullptr)
@@ -47,7 +60,8 @@ namespace es::launcher
 				return true;
 			if ((x == nullptr || (x->minimum == -1 && x->maximum == 1)) && (y == nullptr || (y->minimum == -1 && y->maximum == 1)))
 				return true;
-			auto noFilter = [](const EvdevLayout::Abs* a) { return a == nullptr || (!a->fuzz && !a->flat && !a->resolution); };
+			auto noFilter = [](const EvdevLayout::Abs* a)
+			{ return a == nullptr || (!a->fuzz && !a->flat && !a->resolution); };
 			return noFilter(x) && noFilter(y);
 		}
 
@@ -57,10 +71,15 @@ namespace es::launcher
 			return it == codes.end() ? -1 : static_cast<int>(it - codes.begin());
 		}
 
+		// Translate a binding between the two enumerations by evdev code: a button and an
+		// axis keep their code, only the index changes. Hats are the exception, since SDL
+		// numbers hats and udev numbers the hat axes, so the two lists are crossed. Keys
+		// are not gamepad inputs and pass through unchanged; a code missing from the
+		// target list means the emulator cannot see that input, so the binding is dropped.
 		std::optional<InputBinding> convert(const InputBinding& input,
-			const std::vector<int>& fromButtons, const std::vector<int>& toButtons,
-			const std::vector<int>& fromAxes, const std::vector<int>& toAxes,
-			bool toUdev, const std::vector<int>& sdlHats)
+		    const std::vector<int>& fromButtons, const std::vector<int>& toButtons,
+		    const std::vector<int>& fromAxes, const std::vector<int>& toAxes,
+		    bool toUdev, const std::vector<int>& sdlHats)
 		{
 			InputBinding result = input;
 
@@ -112,8 +131,11 @@ namespace es::launcher
 
 			return std::nullopt;
 		}
-	}
+	}   // namespace
 
+	// SDL and RetroArch enumerate the same pad's buttons and axes in a different order.
+	// Both orders are derived from the evdev capability bits so that bindings made in ES,
+	// which speaks SDL's numbering, can be handed to an emulator that reads udev's.
 	bool sdlDigitalHats()
 	{
 		const char* value = std::getenv("SDL_JOYSTICK_LINUX_DIGITAL_HATS");
@@ -122,13 +144,18 @@ namespace es::launcher
 		return std::strcmp(value, "0") != 0 && std::strcmp(value, "false") != 0;
 	}
 
+	// Build both enumerations from the evdev capabilities. Buttons come first: SDL puts
+	// joystick buttons (BTN_JOYSTICK and up) before the gamepad ones, while RetroArch
+	// scans the whole key range in ascending order. Axes are filtered the same way in
+	// both APIs, but SDL treats a digital hat as one hat while udev lists its two axes.
 	EvdevLayout EvdevLayout::fromCapabilities(std::string name, std::vector<int> keys, std::vector<Abs> abs, bool digitalHats)
 	{
 		EvdevLayout layout;
 		layout.mName = std::move(name);
 
 		std::ranges::sort(keys);
-		auto has = [&](int code) { return std::ranges::binary_search(keys, code); };
+		auto has = [&](int code)
+		{ return std::ranges::binary_search(keys, code); };
 
 		// SDL3
 		for (int code : keys)
@@ -160,7 +187,8 @@ namespace es::launcher
 		}
 
 		// RetroArch udev
-		auto addUdev = [&](int from, int to) {
+		auto addUdev = [&](int from, int to)
+		{
 			for (int code = from; code < to && static_cast<int>(layout.mUdevButtons.size()) < udevMaxButtons; ++code)
 				if (has(code))
 					layout.mUdevButtons.push_back(code);
@@ -181,6 +209,10 @@ namespace es::launcher
 		return layout;
 	}
 
+	// Read a pad's capabilities from its evdev node. Only paths under /dev/input are
+	// opened: the value comes from a controller description, and the launcher must not be
+	// tricked into reading an arbitrary file. A node that disappears between the ES scan
+	// and the launch is reported as missing rather than as an error.
 	std::optional<EvdevLayout> EvdevLayout::read(const std::string& devicePath)
 	{
 		if (devicePath.empty() || !devicePath.starts_with("/dev/input/"))
@@ -212,7 +244,7 @@ namespace es::launcher
 		{
 			if (!testBit(absbit, code))
 				continue;
-			input_absinfo info {};
+			input_absinfo info{};
 			if (ioctl(fd, EVIOCGABS(code), &info) < 0)
 				continue;
 			abs.push_back({ code, info.minimum, info.maximum, info.fuzz, info.flat, info.resolution });
@@ -244,6 +276,8 @@ namespace es::launcher
 		return result;
 	}
 
+	// True when a binding can be used unchanged: the two APIs agree on every button and
+	// axis, and the hats are already numbered in order (SDL starts at zero).
 	bool EvdevLayout::sameNumbering() const
 	{
 		if (mSdlButtons != mUdevButtons || mSdlAxes != mUdevAxes)
@@ -253,4 +287,4 @@ namespace es::launcher
 				return false;
 		return true;
 	}
-}
+}   // namespace es::launcher

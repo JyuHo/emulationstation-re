@@ -111,6 +111,8 @@ namespace es::launcher::ymir
 		return ctx.paths.configFor("ymir") / "Ymir.toml";
 	}
 
+	// Ymir stores the forced aspect as a "width:height" fraction, so snap the requested
+	// ratio to the closest small fraction and fall back to 4:3 for an invalid setting.
 	std::string YmirGenerator::aspectRatio(std::string_view value)
 	{
 		double ratio = 4.0 / 3.0;
@@ -143,6 +145,9 @@ namespace es::launcher::ymir
 		return std::to_string(bestNumerator) + ":" + std::to_string(bestDenominator);
 	}
 
+	// Write the whole Ymir.toml: paths point at the launcher's directories so that saves,
+	// states and screenshots follow ES's layout. The input section is rebuilt on each
+	// launch because pads and player assignments change, which also drops stale bindings.
 	void YmirGenerator::writeSettings(const LaunchContext& ctx, IniFile& toml)
 	{
 		const Settings& s = ctx.settings;
