@@ -2,6 +2,7 @@
 #include "components/VideoVlcInternal.h"
 
 #include "AudioManager.h"
+#include "Log.h"
 #include "ImageIO.h"
 #include "PowerSaver.h"
 #include "Settings.h"
@@ -58,4 +59,19 @@ void VideoVlcComponent::init()
 	mVLC = libvlc_new(cmdline.size(), theArgs);
 
 	delete[] theArgs;
+
+	if (mVLC == nullptr)
+	{
+		const char* error = libvlc_errmsg();
+		const char* pluginPath = std::getenv("VLC_PLUGIN_PATH");
+		LOG(LogError) << "VideoVlc: libvlc_new failed"
+		              << (error != nullptr ? std::string(": ") + error : std::string())
+		              << " (VLC_PLUGIN_PATH=" << (pluginPath != nullptr ? pluginPath : "<unset>") << ")";
+	}
+	else
+	{
+		const char* pluginPath = std::getenv("VLC_PLUGIN_PATH");
+		LOG(LogInfo) << "VideoVlc: libVLC " << libvlc_get_version()
+		             << " (VLC_PLUGIN_PATH=" << (pluginPath != nullptr ? pluginPath : "<unset>") << ")";
+	}
 }
