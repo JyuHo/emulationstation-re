@@ -137,7 +137,7 @@ FileData* FolderData::FindByPath(const std::string& path)
 
 void FolderData::createChildrenByFilenameMap(std::unordered_map<std::string, FileData*>& map)
 {
-	std::vector<FileData*> children = getChildren();
+	const std::vector<FileData*>& children = getChildren();
 
 	for (std::vector<FileData*>::const_iterator it = children.cbegin(); it != children.cend(); ++it)
 	{

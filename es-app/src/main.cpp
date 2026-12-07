@@ -31,6 +31,7 @@
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_main.h>
 #include <SDL3/SDL_timer.h>
+#include <algorithm>
 #include <iostream>
 #include <time.h>
 #include "LocaleES.h"
@@ -120,8 +121,8 @@ int main(int argc, char* argv[])
 	auto threadPool = new Utils::ThreadPool("main()", -3);
 	auto vlcInit = threadPool->queueWorkItem([] { VideoVlcComponent::init(); });
 	threadPool->queueWorkItem([] { ApiSystem::getInstance()->getIpAddress(); });
-	threadPool->queueWorkItem([] { MetaDataList::initMetadata(); });
-	threadPool->queueWorkItem([] { MameNames::init(); });
+	threadPool->queueWorkItem([]
+	    { MetaDataList::initMetadata(); });
 	threadPool->queueWorkItem([] { Genres::init(); });
 	threadPool->queueWorkItem([] { HttpReq::resetCookies(); });
 	threadPool->start();
@@ -173,6 +174,13 @@ int main(int argc, char* argv[])
 		// we can't handle es_systems.cfg file problems inside ES itself, so display the error message then quit
 		window.pushGui(new GuiMsgBox(&window, errorMsg, _("QUIT"), [] { Utils::Platform::quitES(); }));
 	}
+
+	// MameNames parses ~53k arcade entries. Only libraries with an arcade or Neo Geo
+	// system need them during startup; other systems let getInstance() initialise it
+	// lazily on first use.
+	if (std::ranges::any_of(SystemData::sSystemVector, [](SystemData* system)
+	        { return system->hasPlatformId(PlatformIds::ARCADE) || system->hasPlatformId(PlatformIds::NEOGEO); }))
+		MameNames::init();
 
 #ifdef _ENABLE_KODI_
 	SystemConf* systemConf = SystemConf::getInstance();

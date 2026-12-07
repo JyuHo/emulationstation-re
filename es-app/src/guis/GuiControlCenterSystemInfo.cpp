@@ -14,6 +14,7 @@
 #include <SDL3/SDL_keycode.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <fstream>
@@ -73,42 +74,72 @@ namespace ControlCenterSystem
 
 	MemoryUsage readGpuVram()
 	{
-		// amdgpu and the other DRM drivers expose the dedicated VRAM counters in sysfs.
-		double bestTotalBytes = 0.0;
-		MemoryUsage best;
-		for (int card = 0; card < 8; ++card)
+		// The footer refreshes once per second. Probing eight sysfs card entries is
+		// cheap, but spawning nvidia-smi is not: keep its answer for five seconds
+		// and remember which backend answered so sysfs is not scanned forever.
+		enum class Backend
 		{
-			const std::string base = "/sys/class/drm/card" + std::to_string(card) + "/device/";
-			double totalBytes = 0.0;
-			double usedBytes = 0.0;
-			if (readNumberFile(base + "mem_info_vram_total", totalBytes) &&
-			    readNumberFile(base + "mem_info_vram_used", usedBytes) && totalBytes > bestTotalBytes)
+			Unknown,
+			Sysfs,
+			Nvidia,
+		};
+
+		static Backend backend = Backend::Unknown;
+		static MemoryUsage nvidiaUsage;
+		static std::chrono::steady_clock::time_point nvidiaChecked;
+
+		if (backend != Backend::Nvidia)
+		{
+			// amdgpu and the other DRM drivers expose the dedicated VRAM counters in sysfs.
+			double bestTotalBytes = 0.0;
+			MemoryUsage best;
+			for (int card = 0; card < 8; ++card)
 			{
-				bestTotalBytes = totalBytes;
-				best = makeUsage(usedBytes, totalBytes);
+				const std::string base = "/sys/class/drm/card" + std::to_string(card) + "/device/";
+				double totalBytes = 0.0;
+				double usedBytes = 0.0;
+				if (readNumberFile(base + "mem_info_vram_total", totalBytes) &&
+				    readNumberFile(base + "mem_info_vram_used", usedBytes) && totalBytes > bestTotalBytes)
+				{
+					bestTotalBytes = totalBytes;
+					best = makeUsage(usedBytes, totalBytes);
+				}
+			}
+
+			if (best.available)
+			{
+				backend = Backend::Sysfs;
+				return best;
+			}
+
+			backend = Backend::Nvidia;
+		}
+
+		const auto now = std::chrono::steady_clock::now();
+		if (nvidiaChecked.time_since_epoch().count() == 0 || now - nvidiaChecked >= std::chrono::seconds(5))
+		{
+			nvidiaChecked = now;
+			nvidiaUsage = MemoryUsage();
+
+			// NVIDIA does not expose the used VRAM through sysfs.
+			FILE* pipe = popen("nvidia-smi --query-gpu=memory.total,memory.used --format=csv,noheader,nounits 2>/dev/null", "r");   // NOLINT(bugprone-command-processor): fixed command
+			if (pipe != nullptr)
+			{
+				char line[128];
+				if (fgets(line, sizeof(line), pipe) != nullptr)
+				{
+					std::istringstream values(line);
+					double totalMb = 0.0;
+					double usedMb = 0.0;
+					char comma = 0;
+					if (values >> totalMb >> comma >> usedMb && comma == ',')
+						nvidiaUsage = makeUsage(usedMb * 1024.0 * 1024.0, totalMb * 1024.0 * 1024.0);
+				}
+				pclose(pipe);
 			}
 		}
 
-		if (best.available)
-			return best;
-
-		// NVIDIA does not expose the used VRAM through sysfs.
-		FILE* pipe = popen("nvidia-smi --query-gpu=memory.total,memory.used --format=csv,noheader,nounits 2>/dev/null", "r");   // NOLINT(bugprone-command-processor): fixed command
-		if (pipe == nullptr)
-			return best;
-
-		char line[128];
-		if (fgets(line, sizeof(line), pipe) != nullptr)
-		{
-			std::istringstream values(line);
-			double totalMb = 0.0;
-			double usedMb = 0.0;
-			char comma = 0;
-			if (values >> totalMb >> comma >> usedMb && comma == ',')
-				best = makeUsage(usedMb * 1024.0 * 1024.0, totalMb * 1024.0 * 1024.0);
-		}
-		pclose(pipe);
-		return best;
+		return nvidiaUsage;
 	}
 
 	std::string formatUsage(const MemoryUsage& usage)

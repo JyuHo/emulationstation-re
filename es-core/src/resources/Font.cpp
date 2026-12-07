@@ -109,6 +109,7 @@ Font::Font(int size, const std::string& path, bool menuScaling) : mSize(size), m
 
 	mLoaded = true;   // glyphs are available
 	mMaxGlyphHeight = 0;
+	mAlphabetWidth = -1.0f;
 
 	if (!sLibrary)
 		initLibrary();

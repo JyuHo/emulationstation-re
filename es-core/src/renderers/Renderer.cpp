@@ -111,12 +111,16 @@ namespace Renderer
 		frameInvalidated = true;
 	}
 
-	void beginFrameProbe()
+	bool beginFrameProbe()
 	{
-		probing = true;
 		probeHash = HASH_SEED;
 		// A frame presented outside the main loop (splash screen...) replaced what we know is on screen.
 		probeDirty = frameInvalidated.exchange(false) || getCurrentFrame() != presentedFrame;
+
+		// The frame is already known to differ from the one on screen: the caller draws it
+		// once and skips the probe traversal entirely.
+		probing = !probeDirty;
+		return !probeDirty;
 	}
 
 	bool endFrameProbe()

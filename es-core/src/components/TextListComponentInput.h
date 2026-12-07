@@ -83,19 +83,27 @@ void TextListComponent<T>::update(int deltaTime)
 		mMarqueeOffset = 0;
 		mMarqueeOffset2 = 0;
 
-		std::string name = mEntries.at((unsigned int)mCursor).name;
-		if (mUppercase)
-			name = Utils::String::toUpper(name);
+		const std::string& name = mEntries.at((unsigned int)mCursor).name;
+
+		// Measure the selected name only when it changes, not on every animation frame.
+		if (name != mMarqueeText)
+		{
+			mMarqueeText = name;
+			if (mUppercase)
+				mMarqueeText = Utils::String::toUpper(mMarqueeText);
+
+			mMarqueeTextLength = mFont->sizeText(mMarqueeText).x();
+		}
 
 		// if we're not scrolling and this object's text goes outside our size, marquee it!
-		const float textLength = mFont->sizeText(name).x();
+		const float textLength = mMarqueeTextLength;
 		const float limit = mSize.x() - mHorizontalMargin * 2;
 
 		if (textLength > limit)
 		{
 			// loop
 			// pixels per second ( based on nes-mini font at 1920x1080 to produce a speed of 200 )
-			const float speed = mFont->sizeText("ABCDEFGHIJKLMNOPQRSTUVWXYZ").x() * 0.247f;
+			const float speed = mFont->getAlphabetWidth() * 0.247f;
 			const float delay = 3000;
 			const float scrollLength = textLength;
 			const float returnLength = speed * 1.5f;

@@ -61,7 +61,7 @@ namespace Utils
 						{
 							std::string fullName(getGenericPath(path + "/" + name));   // NOLINT
 
-							bool hidden = getFileName(fullName)[0] == '.';
+							bool hidden = name[0] == '.';
 							bool directory = false;
 
 							if (entry->d_type == 10)
@@ -84,7 +84,7 @@ namespace Utils
 
 							if (_recursive && directory)
 							{
-								for (auto item : getDirContent(fullName, true, includeHidden))   // NOLINT
+								for (const auto& item : getDirContent(fullName, true, includeHidden))   // NOLINT
 									contentList.push_back(item);
 							}
 						}
@@ -131,7 +131,7 @@ namespace Utils
 
 							FileInfo fi;
 							fi.path = fullName;
-							fi.hidden = getFileName(fullName)[0] == '.';
+							fi.hidden = name[0] == '.';
 
 							if (entry->d_type == 10)   // DT_LNK
 							{

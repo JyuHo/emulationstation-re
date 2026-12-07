@@ -2,18 +2,41 @@
 #include "utils/StringUtil.h"
 #include "resources/TextureResource.h"
 
+#include <map>
+#include <string>
+
+namespace
+{
+	std::map<std::string, std::string> borderShaderParameters(float borderSize, unsigned int borderColor,
+	    float roundCorners, float innerShadowSize, unsigned int innerShadowColor, float outerShadowSize,
+	    unsigned int outerShadowColor)
+	{
+		return {
+			{ "borderSize", std::to_string(borderSize) },
+			{ "borderColor", Utils::String::toHexString(borderColor) },
+			{ "cornerRadius", std::to_string(roundCorners) },
+			{ "innerShadowSize", std::to_string(innerShadowSize) },
+			{ "innerShadowColor", Utils::String::toHexString(innerShadowColor) },
+			{ "outerShadowSize", std::to_string(outerShadowSize) },
+			{ "outerShadowColor", Utils::String::toHexString(outerShadowColor) },
+			{ "bilinearFiltering", "false" }
+		};
+	}
+}   // namespace
+
 RectangleComponent::RectangleComponent(Window* window)
     : GuiComponent(window),
       mColor(0), mColorEnd(0), mBorderColor(0), mInnerShadowColor(0), mOuterShadowColor(0),
       mBorderSize(1.0f), mRoundCorners(0.0f), mInnerShadowSize(0.0f), mOuterShadowSize(0.0f),
       mGradient(false), mGradientHorizontal(false)
-{	
+{
 	mCustomShader.path = ":/shaders/border.glsl";
+	mCustomShader.parameters = borderShaderParameters(mBorderSize, mBorderColor, mRoundCorners, mInnerShadowSize,
+	    mInnerShadowColor, mOuterShadowSize, mOuterShadowColor);
 }
 
 RectangleComponent::~RectangleComponent()
 {
-
 }
 
 void RectangleComponent::render(const Transform4x4f& parentTrans)
@@ -70,17 +93,6 @@ void RectangleComponent::render(const Transform4x4f& parentTrans)
 				vertices[0].col = vertices[1].col = topColor;
 				vertices[2].col = vertices[3].col = bottomColor;
 			}
-
-			mCustomShader.parameters = {
-				{ "borderSize", std::to_string(mBorderSize) },
-				{ "borderColor", Utils::String::toHexString(mBorderColor) },
-				{ "cornerRadius", std::to_string(mRoundCorners) },
-				{ "innerShadowSize", std::to_string(mInnerShadowSize) },
-				{ "innerShadowColor", Utils::String::toHexString(mInnerShadowColor) },
-				{ "outerShadowSize", std::to_string(mOuterShadowSize) },
-				{ "outerShadowColor", Utils::String::toHexString(mOuterShadowColor) },
-				{ "bilinearFiltering", "false" }
-			};
 
 			vertices[0].customShader = &mCustomShader;
 			Renderer::drawTriangleStrips(&vertices[0], 4);
@@ -151,6 +163,8 @@ void RectangleComponent::applyTheme(const std::shared_ptr<ThemeData>& theme, con
 		mOuterShadowColor = elem->get<unsigned int>("outerShadowColor");
 
 	GuiComponent::applyTheme(theme, view, element, properties);
+	mCustomShader.parameters = borderShaderParameters(mBorderSize, mBorderColor, mRoundCorners, mInnerShadowSize,
+	    mInnerShadowColor, mOuterShadowSize, mOuterShadowColor);
 }
 
 ThemeData::ThemeElement::Property RectangleComponent::getProperty(const std::string name)
@@ -212,4 +226,7 @@ void RectangleComponent::setProperty(const std::string name, const ThemeData::Th
 		mOuterShadowColor = value.i;
 	else
 		GuiComponent::setProperty(name, value);
+
+	mCustomShader.parameters = borderShaderParameters(mBorderSize, mBorderColor, mRoundCorners, mInnerShadowSize,
+	    mInnerShadowColor, mOuterShadowSize, mOuterShadowColor);
 }

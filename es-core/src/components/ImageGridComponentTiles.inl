@@ -94,11 +94,34 @@ void ImageGridComponent<T>::ensureVisibleTileExist()
 	Vector2f startPosition = mTileSize / 2;
 	startPosition += Vector2f(mPadding.x(), mPadding.y());
 
-	auto oldScrollLoopTiles = mScrollLoopTiles;
 	mScrollLoopTiles.clear();
 
-	int from = mScrollLoop ? Math::min(range.x(), 0) : 0;
-	int to = mScrollLoop ? Math::max(range.y(), mEntries.size()) : mEntries.size();
+	// Outside the scroll loop, tiles only exist for the visible window. Scan the union of
+	// the previous and current windows instead of every game in the system.
+	int scanStart = 0;
+	int scanEnd = (int)mEntries.size() - 1;
+	if (!mScrollLoop)
+	{
+		if (mLastVisibleStart >= 0)
+		{
+			scanStart = Math::min(startIndex, mLastVisibleStart);
+			scanEnd = Math::max(endIndex, mLastVisibleEnd);
+		}
+
+		scanStart = Math::max(0, Math::min(scanStart, (int)mEntries.size() - 1));
+		scanEnd = Math::max(0, Math::min(scanEnd, (int)mEntries.size() - 1));
+
+		mLastVisibleStart = startIndex;
+		mLastVisibleEnd = endIndex;
+	}
+	else
+	{
+		mLastVisibleStart = -1;
+		mLastVisibleEnd = -1;
+	}
+
+	int from = mScrollLoop ? Math::min(range.x(), 0) : scanStart;
+	int to = mScrollLoop ? Math::max(range.y(), mEntries.size()) : scanEnd + 1;
 
 	for (int idx = from; idx < to; idx++)
 	{

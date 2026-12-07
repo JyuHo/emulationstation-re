@@ -144,9 +144,13 @@ void runMainLoop(Window& window, SystemScreenSaver& screensaver)
 		bool drawFrame = true;
 		if (Settings::getInstance()->getBool("RenderOnDemand"))
 		{
-			Renderer::beginFrameProbe();
-			TRYCATCH("Window.render", window.render())
-			drawFrame = Renderer::endFrameProbe();
+			// A frame already known to be dirty is drawn directly; probing it first would
+			// traverse the whole GUI a second time for nothing.
+			if (Renderer::beginFrameProbe())
+			{
+				TRYCATCH("Window.render", window.render())
+				drawFrame = Renderer::endFrameProbe();
+			}
 		}
 
 		// F12 must capture a fresh frame even when the UI is otherwise idle.

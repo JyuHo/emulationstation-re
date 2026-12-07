@@ -431,6 +431,8 @@ class ImageGridComponent : public IList<ImageGridData, T>
 	std::string mDefaultLogoBackgroundTexture;
 
 	std::vector<std::shared_ptr<GridTileComponent>> mVisibleTiles;
+	int mLastVisibleStart = -1;
+	int mLastVisibleEnd = -1;
 
 	// TILES
 	bool mLastRowPartial;

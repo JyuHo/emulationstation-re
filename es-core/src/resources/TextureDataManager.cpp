@@ -134,6 +134,12 @@ bool compareTextures(const std::shared_ptr<TextureData>& first, const std::share
 
 void TextureDataManager::cleanupVRAM()
 {
+	const auto now = std::chrono::steady_clock::now();
+	if (now - mLastCleanup < std::chrono::milliseconds(500))
+		return;
+
+	mLastCleanup = now;
+
 	std::unique_lock<std::recursive_mutex> lock(mMutex);
 
 	size_t maxVRAM = (size_t)Settings::getInstance()->getInt("MaxVRAM") * 1024 * 1024;

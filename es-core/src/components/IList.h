@@ -243,6 +243,7 @@ class IList : public GuiComponent
 	inline std::vector<UserData> getObjects()
 	{
 		std::vector<UserData> objects;
+		objects.reserve(mEntries.size());
 		for (auto it = mEntries.begin(); it != mEntries.end(); it++)
 			objects.push_back((*it).object);
 

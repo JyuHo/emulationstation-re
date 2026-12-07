@@ -42,6 +42,9 @@ namespace Utils
 			if (_path.empty())
 				return _path;
 
+			if (_path.find('\\') == std::string::npos && _path.find("//") == std::string::npos && _path.back() != '/')
+				return _path;
+
 			std::string path = _path;
 			size_t offset = std::string::npos;
 

@@ -41,7 +41,6 @@ namespace es::launcher::retroarch
 			CoreMap m;
 			addNintendoCores(m);
 			addNesSnesCores(m);
-			addNesSnesCores(m);
 			addN64Cores(m);
 			addDreamcastCores(m);
 			addMegaDriveCores(m);
