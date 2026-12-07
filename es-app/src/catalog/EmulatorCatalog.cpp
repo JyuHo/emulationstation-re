@@ -1,3 +1,6 @@
+// Embedded catalog format: the helpers read optional JSON members without throwing, and the parsers
+// reject every entry that could escape its directory or be installed without a checksum. The
+// installed list is serialized in the same style, so both documents round-trip.
 #include "catalog/EmulatorCatalog.h"
 
 #include <rapidjson/document.h>
@@ -12,6 +15,8 @@ namespace catalog
 {
 	namespace
 	{
+		// Readers for the optional members of the catalog objects: a missing or mistyped member gives
+		// the neutral value, which lets the parsers below accept older catalogs.
 		std::string str(const rapidjson::Value& obj, const char* name)
 		{
 			if (obj.IsObject())
@@ -57,6 +62,8 @@ namespace catalog
 			return base.substr(0, slash + 1) + url;
 		}
 
+		// One build of an emulator: flatpak references are validated as ids, the other kinds must carry
+		// an https URL and a sha256, and archives also need the executable to launch.
 		std::optional<Build> parseBuild(const rapidjson::Value& b)
 		{
 			if (!b.IsObject())
@@ -199,6 +206,8 @@ namespace catalog
 		return nullptr;
 	}
 
+	// Reads a catalog document: unknown formats and duplicate ids are dropped, and an emulator stays
+	// only when it has at least one build for the requested architecture.
 	std::optional<Catalog> parseCatalog(const std::string& json, const std::string& arch, const std::string& catalogUrl, std::string* error)
 	{
 		auto fail = [error](const std::string& why) -> std::optional<Catalog>

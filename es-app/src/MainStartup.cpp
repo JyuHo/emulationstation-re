@@ -1,0 +1,115 @@
+// Startup helpers of EmulationStation that do not depend on the event loop: the home folder check,
+// the systems configuration load, the locale, the signal handler and the optional boot game.
+#include "MainInternal.h"
+
+#include "InputManager.h"
+#include "LocaleES.h"
+#include "Log.h"
+#include "Paths.h"
+#include "Settings.h"
+#include "SystemConf.h"
+#include "SystemData.h"
+#include "utils/FileSystemUtil.h"
+#include "utils/Platform.h"
+#include "utils/StringUtil.h"
+
+#include <csignal>
+#include <iostream>
+#include <string>
+
+bool verifyHomeFolderExists()
+{
+	std::string legacyDir = Paths::getHomePath() + "/.emulationstation";
+	if (!Utils::FileSystem::exists(Paths::getConfigPath()) && Utils::FileSystem::isDirectory(legacyDir))
+		std::cerr << "Found " << legacyDir << ", which is no longer read. Move its content to " << Paths::getConfigPath() << " (settings) and " << Paths::getDataPath() << " (themes, music, gamelists, collections).\n";
+
+	return Paths::createUserDirectories();
+}
+
+// Returns true if everything is OK,
+// The configuration load is the point where a missing or invalid es_systems.cfg is turned into a
+// message the UI can show; an empty system list is treated the same way, since ES would have
+// nothing to display. The stop watch keeps the load time in the debug log.
+bool loadSystemConfigFile(Window* window, const char** errorString)
+{
+	*errorString = nullptr;
+
+	StopWatch stopWatch("loadSystemConfigFile :", LogDebug);
+
+	if (!SystemData::loadConfig(window))
+	{
+		LOG(LogError) << "Error while parsing systems configuration file!";
+		*errorString = "IT LOOKS LIKE YOUR SYSTEMS CONFIGURATION FILE HAS NOT BEEN SET UP OR IS INVALID. YOU'LL NEED TO DO THIS BY HAND, UNFORTUNATELY.\n\n"
+		               "VISIT EMULATIONSTATION.ORG FOR MORE INFORMATION.";
+		return false;
+	}
+
+	if (SystemData::sSystemVector.size() == 0)
+	{
+		LOG(LogError) << "No systems found! Does at least one system have a game present? (check that extensions match!)\n(Also, make sure you've updated your es_systems.cfg for XML!)";
+		*errorString = "WE CAN'T FIND ANY SYSTEMS!\n"
+		               "CHECK THAT YOUR PATHS ARE CORRECT IN THE SYSTEMS CONFIGURATION FILE, "
+		               "AND YOUR GAME DIRECTORY HAS AT LEAST ONE GAME WITH THE CORRECT EXTENSION.\n\n"
+		               "VISIT EMULATIONSTATION.ORG FOR MORE INFORMATION.";
+		return false;
+	}
+
+	return true;
+}
+
+// called on exit, assuming we get far enough to have the log initialized
+void onExit()
+{
+	Log::close();
+}
+
+// A build run from its build folder keeps its compiled translations next to the executable, which
+// lets a developer test a translation without installing it; an installed build uses the locale
+// directory compiled into it.
+int setLocale(char* argv1)
+{
+	// A build run from its build folder has its compiled translations next to the executable
+	std::string localDir = Paths::getExePath() + "/locale";
+	if (Utils::FileSystem::isDirectory(localDir))
+		EsLocale::init("", localDir);
+	else
+		EsLocale::init("", ES_INSTALL_LOCALEDIR);
+
+	setlocale(LC_TIME, "");
+
+	return 0;
+}
+
+void signalHandler(int signum)
+{
+	if (signum == SIGSEGV)
+		LOG(LogError) << "Interrupt signal SIGSEGV received.\n";
+	else if (signum == SIGFPE)
+		LOG(LogError) << "Interrupt signal SIGFPE received.\n";
+	else if (signum == SIGFPE)
+		LOG(LogError) << "Interrupt signal SIGFPE received.\n";
+	else
+		LOG(LogError) << "Interrupt signal (" << signum << ") received.\n";
+
+	Log::flush();
+
+	// Die with the signal: exit() would run the static destructors over a crashed or
+	// half-running ES, and they release textures and fonts the renderer no longer has.
+	signal(signum, SIG_DFL);
+	raise(signum);
+}
+
+void launchStartupGame()
+{
+	auto gamePath = SystemConf::getInstance()->get("global.bootgame.path");
+	if (gamePath.empty() || !Utils::FileSystem::exists(gamePath))
+		return;
+
+	auto command = SystemConf::getInstance()->get("global.bootgame.cmd");
+	if (!command.empty())
+	{
+		InputManager::getInstance()->init();
+		command = Utils::String::replace(command, "%CONTROLLERSCONFIG%", InputManager::getInstance()->configureEmulators());
+		Utils::Platform::ProcessStartInfo(command).run();
+	}
+}
