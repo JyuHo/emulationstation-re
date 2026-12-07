@@ -14,6 +14,16 @@ using namespace ControlCenterDetail;
 
 void ControlCenter::hide()
 {
+	const Uint64 hideStart = SDL_GetTicks();
+	auto since = [hideStart]()
+	{ return SDL_GetTicks() - hideStart; };
+
+	// Resume the game first: the compositor steps below can block (SyncWindow, deinit),
+	// and the player must not be left with a stopped game if they do.
+	if (mPauseGame)
+		mPauseGame(false);
+	LOG(LogInfo) << "ControlCenter: hide +" << since() << " ms: game resumed";
+
 	if (mUsingVolumeControl)
 	{
 		VolumeControl::getInstance()->deinit();
@@ -35,25 +45,40 @@ void ControlCenter::hide()
 			SDL_SyncWindow(sdlWindow);
 			Renderer::onScreenSizeChanged(mSavedW, mSavedH);
 		}
+		LOG(LogInfo) << "ControlCenter: hide +" << since() << " ms: window restored";
 
 		// the game is underneath: hiding the panel gives it the screen back. Opacity is also set
 		// to 0 because KWin sometimes keeps a hidden Xwayland window composited for a moment.
 		SDL_SetWindowOpacity(sdlWindow, 0.0f);
 		SDL_HideWindow(sdlWindow);
 		setX11Mapped(sdlWindow, false);
+		LOG(LogInfo) << "ControlCenter: hide +" << since() << " ms: window hidden";
+
+		// Wayland applies the hide asynchronously. Give KWin a moment before the layer-shell
+		// bezel is raised, otherwise it briefly covers a panel that is still on screen.
+		SDL_SyncWindow(sdlWindow);
+		const Uint64 until = SDL_GetTicks() + 100;
+		while (SDL_GetTicks() < until)
+		{
+			SDL_PumpEvents();
+			SDL_Delay(10);
+		}
+		LOG(LogInfo) << "ControlCenter: hide +" << since() << " ms: hide applied";
+
+		if (mSetBezelVisible)
+			mSetBezelVisible(true);
+		LOG(LogInfo) << "ControlCenter: hide +" << since() << " ms: bezel shown";
 
 		Renderer::setTransparentWindow(false);
 		mWindow->setRenderOnlyTop(false);
 
 		// free the fonts and textures again while the game runs
 		mWindow->deinit(false);
+		LOG(LogInfo) << "ControlCenter: hide +" << since() << " ms: renderer released";
 	}
-
-	if (mPauseGame)
-		mPauseGame(false);
-
-	if (mSetBezelVisible)
+	else if (mSetBezelVisible)
 		mSetBezelVisible(true);
 
 	mShowing = false;
+	LOG(LogInfo) << "ControlCenter: hide +" << since() << " ms: done";
 }
