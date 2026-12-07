@@ -236,7 +236,10 @@ void ViewController::goToPrevGameList()
 SystemData* ViewController::getSelectedSystem()
 {
 	if (mState.viewing == SYSTEM_SELECT)
-		return mSystemListView->getSelectedSystem();
+	{
+		if (SystemData* system = mSystemListView->getSelectedSystem())
+			return system;
+	}
 
 	return mState.getSystem();
 }
