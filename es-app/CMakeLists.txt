@@ -1055,10 +1055,20 @@ install(FILES ${CMAKE_SOURCE_DIR}/config/es_systems.cfg
 # es_systems_custom.cfg base.
 install(FILES ${CMAKE_SOURCE_DIR}/config/es_systems_ports.cfg
     DESTINATION ${CMAKE_INSTALL_DATADIR}/emulationstation)
+# Emulators is also an extra config, merged even with an es_systems_custom.cfg base.
+install(FILES ${CMAKE_SOURCE_DIR}/config/es_systems_emulators.cfg
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/emulationstation)
 # Default port scripts, copied to ~/ROMs/ports on first start (OpenRA...).
 install(DIRECTORY ${CMAKE_SOURCE_DIR}/ports/
     DESTINATION ${CMAKE_INSTALL_DATADIR}/emulationstation/ports
     FILE_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
+# Default emulator shortcuts, copied to ~/ROMs/emulators on first start.
+install(DIRECTORY ${CMAKE_SOURCE_DIR}/emulators/
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/emulationstation/emulators
+    FILE_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
+    PATTERN "gamelist.xml" EXCLUDE)
+install(FILES ${CMAKE_SOURCE_DIR}/emulators/gamelist.xml
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/emulationstation/emulators)
 
 # Updates from the menu: es-re-update installs the latest release, pkexec runs it as root
 # without a password for the active local session (polkit policy)

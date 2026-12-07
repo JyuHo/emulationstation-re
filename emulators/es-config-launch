@@ -1,0 +1,193 @@
+#!/usr/bin/env bash
+# Opens an emulator's own interface with the same configuration and save folders
+# that EmulationStation-RE uses for its games. No ROM is passed: this is meant
+# for settings, controller mapping, BIOS selection, etc.
+set -euo pipefail
+
+id="${1:?usage: es-config-launch <catalog-id>}"
+config_root="${XDG_CONFIG_HOME:-$HOME/.config}/emulationstation/emulators"
+data_root="${XDG_DATA_HOME:-$HOME/.local/share}/emulationstation"
+cache_root="${XDG_CACHE_HOME:-$HOME/.cache}/emulationstation"
+config="$config_root/$id"
+saves="$data_root/saves"
+
+notify() {
+    if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+        if command -v zenity >/dev/null 2>&1; then
+            zenity --error --title "EmulationStation-RE" --text "$1" 2>/dev/null || true
+            return
+        fi
+        if command -v kdialog >/dev/null 2>&1; then
+            kdialog --title "EmulationStation-RE" --error "$1" 2>/dev/null || true
+            return
+        fi
+    fi
+    printf '%s\n' "$1" >&2
+}
+
+find_binary() {
+    for name in "$@"; do
+        if path="$(command -v "$name" 2>/dev/null)"; then
+            echo "$path"
+            return 0
+        fi
+    done
+    return 1
+}
+
+# installed.json keeps the command as an array: AppImages have one word, but a
+# Flatpak is ["flatpak", "run", "app.id"]. Read it NUL-separated so arguments
+# with spaces stay intact.
+installed_command=()
+installed="$data_root/emulators/installed.json"
+if [ -r "$installed" ] && command -v python3 >/dev/null 2>&1; then
+    mapfile -d '' -t installed_command < <(
+        python3 - "$installed" "$id" <<'PY'
+import json
+import sys
+
+try:
+    data = json.load(open(sys.argv[1], encoding="utf-8"))
+    command = data.get("emulators", {}).get(sys.argv[2], {}).get("command") or []
+    for word in command:
+        sys.stdout.write(str(word) + "\0")
+except Exception:
+    pass
+PY
+    )
+fi
+
+program=""
+if [ ${#installed_command[@]} -gt 0 ]; then
+    if resolved="$(command -v "${installed_command[0]}" 2>/dev/null)"; then
+        installed_command[0]="$resolved"
+        program="$resolved"
+    fi
+fi
+
+if [ -z "$program" ]; then
+    case "$id" in
+        azahar) program="$(find_binary azahar || true)" ;;
+        cemu) program="$(find_binary cemu Cemu || true)" ;;
+        dolphin) program="$(find_binary dolphin-emu dolphin || true)" ;;
+        duckstation) program="$(find_binary duckstation-qt duckstation || true)" ;;
+        eden) program="$(find_binary eden || true)" ;;
+        fritchii) program="$(find_binary fritchii || true)" ;;
+        melonds) program="$(find_binary melonDS melonds || true)" ;;
+        pcsx2) program="$(find_binary pcsx2-qt pcsx2 || true)" ;;
+        ppsspp) program="$(find_binary PPSSPPSDL ppsspp || true)" ;;
+        redream) program="$(find_binary redream || true)" ;;
+        retroarch) program="$(find_binary retroarch || true)" ;;
+        rpcs3) program="$(find_binary rpcs3 || true)" ;;
+        xemu) program="$(find_binary xemu || true)" ;;
+        xenia-edge) program="$(find_binary xenia_edge xenia-edge || true)" ;;
+    esac
+    if [ -n "$program" ]; then
+        installed_command=("$program")
+    fi
+fi
+
+if [ -z "$program" ] || [ ! -x "$program" ]; then
+    notify "Emulator '$id' is not installed. Install it from the EmulationStation-RE emulator catalog."
+    exit 1
+fi
+
+if [ "${CHECK_ONLY:-0}" = "1" ]; then
+    echo "$id -> ${installed_command[*]}"
+    exit 0
+fi
+
+mkdir -p "$config"
+cmd=("${installed_command[@]}")
+env_opts=()
+
+set_env() {
+    export "$1=$2"
+    env_opts+=("--env=$1=$2")
+}
+
+case "$id" in
+    azahar)
+        set_env XDG_CONFIG_HOME "$config"
+        set_env XDG_DATA_HOME "$saves/3ds"
+        set_env XDG_CACHE_HOME "$cache_root"
+        ;;
+    cemu)
+        set_env XDG_CONFIG_HOME "$config"
+        set_env XDG_DATA_HOME "$saves/wiiu"
+        set_env XDG_CACHE_HOME "$cache_root"
+        ;;
+    dolphin)
+        # ES uses -u, not XDG_CONFIG_HOME, for the Dolphin user folder.
+        cmd+=(-u "$config")
+        ;;
+    duckstation)
+        set_env XDG_CONFIG_HOME "$config"
+        ;;
+    eden)
+        set_env XDG_CONFIG_HOME "$config"
+        set_env XDG_DATA_HOME "$saves/switch"
+        set_env XDG_CACHE_HOME "$cache_root"
+        ;;
+    fritchii)
+        set_env XDG_CONFIG_HOME "$config"
+        set_env XDG_DATA_HOME "$saves/switch2"
+        set_env XDG_CACHE_HOME "$cache_root"
+        ;;
+    melonds)
+        set_env XDG_CONFIG_HOME "$config"
+        set_env XDG_DATA_HOME "$saves/nds"
+        ;;
+    pcsx2)
+        set_env XDG_CONFIG_HOME "$config"
+        ;;
+    ppsspp)
+        set_env XDG_CONFIG_HOME "$config"
+        ;;
+    redream)
+        # ES runs a copy of the binary next to redream.cfg; do the same for the GUI.
+        if [ ! -x "$config/redream" ] && cp "$program" "$config/redream" 2>/dev/null; then
+            chmod u+x "$config/redream" 2>/dev/null || true
+        fi
+        cd "$config"
+        if [ -x "$config/redream" ]; then
+            cmd=("$config/redream")
+        fi
+        ;;
+    retroarch)
+        set_env XDG_CONFIG_HOME "$config"
+        if [ -f "$config/retroarch.cfg" ]; then
+            cmd+=(--config "$config/retroarch.cfg")
+        fi
+        ;;
+    rpcs3)
+        set_env XDG_CONFIG_HOME "$config"
+        set_env XDG_CACHE_HOME "$cache_root"
+        set_env LC_ALL C
+        ;;
+    xemu)
+        set_env XDG_CONFIG_HOME "$config"
+        set_env LC_NUMERIC C
+        ;;
+    xenia-edge)
+        # ES points XDG_DATA_HOME at the Xenia config folder itself.
+        set_env XDG_DATA_HOME "$config"
+        ;;
+esac
+
+# Flatpak does not inherit the host environment or see the host folders: pass
+# the same variables and paths as option arguments.
+case "${cmd[0]:-}" in
+    flatpak | */flatpak)
+        if [ "${cmd[1]:-}" = "run" ]; then
+            sandbox=(
+                --filesystem="$config_root/$id"
+                --filesystem="$data_root"
+                --filesystem="$cache_root"
+            )
+            cmd=("${cmd[@]:0:2}" "${sandbox[@]}" "${env_opts[@]}" "${cmd[@]:2}")
+        fi
+        ;;
+esac
+
+exec "${cmd[@]}"

@@ -135,23 +135,24 @@ Paths::Paths()
 	loadCustomConfiguration(true);    // Load paths overrides from emulationstation.ini file
 }
 
-// The distribution can ship default port scripts in <datadir>/emulationstation/ports.
-// Copy them to ~/ROMs/ports on the first start, when the folder does not exist yet:
-// a user who removes a script later does not get it back on every launch.
-static void installDefaultPorts()
+// The distribution can ship default ROM entries in <datadir>/emulationstation/<folder>
+// (port scripts, emulator shortcuts). Copy them to ~/ROMs/<folder> on the first start,
+// when the folder does not exist yet: a user who removes an entry later does not get it
+// back on every launch.
+static void installDefaultRoms(const std::string& folder, const std::string& kind)
 {
-	const std::string portsPath = Paths::getHomePath() + "/ROMs/ports";
-	if (Utils::FileSystem::isDirectory(portsPath))
+	const std::string destinationRoot = Utils::FileSystem::combine(Paths::getHomePath() + "/ROMs", folder);
+	if (Utils::FileSystem::isDirectory(destinationRoot))
 		return;
 
-	Utils::FileSystem::createDirectory(portsPath);
-	if (!Utils::FileSystem::isDirectory(portsPath))
+	Utils::FileSystem::createDirectory(destinationRoot);
+	if (!Utils::FileSystem::isDirectory(destinationRoot))
 		return;
 
 	std::set<std::string> copied;
 	for (const auto& root : Paths::getSystemDataPaths())
 	{
-		const std::string defaults = root + "/ports";
+		const std::string defaults = Utils::FileSystem::combine(root, folder);
 		if (!Utils::FileSystem::isDirectory(defaults))
 			continue;
 
@@ -164,17 +165,17 @@ static void installDefaultPorts()
 			if (!copied.insert(name).second)
 				continue;
 
-			const std::string destination = Utils::FileSystem::combine(portsPath, name);
+			const std::string destination = Utils::FileSystem::combine(destinationRoot, name);
 			if (Utils::FileSystem::exists(destination))
 				continue;
 
 			if (!Utils::FileSystem::copyFile(file, destination))
 			{
-				std::cerr << "Could not install port \"" << destination << "\"\n";
+				std::cerr << "Could not install " << kind << " \"" << destination << "\"\n";
 				continue;
 			}
 
-			chmod(destination.c_str(), 0755);
+			chmod(destination.c_str(), name.ends_with(".xml") ? 0644 : 0755);
 		}
 	}
 }
@@ -230,7 +231,8 @@ bool Paths::createUserDirectories()
 			std::cerr << "Could not create directory \"" << dir << "\"\n";
 	}
 
-	installDefaultPorts();
+	installDefaultRoms("ports", "port");
+	installDefaultRoms("emulators", "emulator shortcut");
 
 	// The runtime dir holds flag files and must stay private (XDG spec: mode 0700)
 	chmod(getRuntimePath().c_str(), S_IRWXU);
