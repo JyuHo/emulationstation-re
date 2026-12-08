@@ -187,9 +187,74 @@ namespace Utils
 			return !ec && (exe.string().ends_with(".AppImage") || exe.filename().string() == "AppRun");
 		}
 
+		// The launch logs, opened by ES and handed to the shell as file descriptors 3 (stdout) and 4
+		// (stderr): their paths come from $HOME or $XDG_STATE_HOME, and never appear in the command
+		class LaunchLogs
+		{
+		  public:
+			LaunchLogs(const std::string& stdoutPath, const std::string& stderrPath)
+			{
+				mStdout = open(stdoutPath.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
+				mStderr = open(stderrPath.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
+			}
+
+			~LaunchLogs()
+			{
+				if (mStdout >= 0)
+					close(mStdout);
+				if (mStderr >= 0)
+					close(mStderr);
+			}
+
+			LaunchLogs(const LaunchLogs&) = delete;
+			LaunchLogs& operator=(const LaunchLogs&) = delete;
+
+			// In the child, after fork(): only async-signal-safe calls
+			void install() const
+			{
+				placeAt(mStdout, STDOUT_LOG_FD);
+				placeAt(mStderr, STDERR_LOG_FD);
+			}
+
+			static constexpr int STDOUT_LOG_FD = 3;
+			static constexpr int STDERR_LOG_FD = 4;
+
+		  private:
+			static void placeAt(int fd, int target)
+			{
+				if (fd < 0)
+					fd = open("/dev/null", O_WRONLY | O_CLOEXEC);
+				if (fd == target)
+					fcntl(fd, F_SETFD, 0);   // keep it across exec
+				else
+					dup2(fd, target);   // the copy is not close-on-exec
+			}
+
+			int mStdout = -1;
+			int mStderr = -1;
+		};
+
+		// Runs cmd with /bin/sh in the current (child) process; never returns
+		[[noreturn]] static void execShell(const std::string& cmd, const LaunchLogs& logs, int failure)
+		{
+			logs.install();
+			execl("/bin/sh", "sh", "-c", cmd.c_str(), (char*)NULL);   // NOLINT
+			_exit(failure);
+		}
+
+		static int waitForChild(pid_t pid)
+		{
+			int status = 0;
+			while (waitpid(pid, &status, 0) < 0)
+				if (errno != EINTR)
+					return 1;
+
+			return WIFEXITED(status) ? WEXITSTATUS(status) : 1;
+		}
+
 		// Like system(), but the command runs in a process group of its own that is stopped when
 		// stopRequested() says so
-		static int runStoppable(const std::string& cmd, const std::string& match, const std::string& launchId,
+		static int runStoppable(const std::string& cmd, const LaunchLogs& logs, const std::string& match, const std::string& launchId,
 		    const std::function<void()>& tick, const std::function<bool()>& stopRequested,
 		    std::function<void(bool)>* pauseProcess)
 		{
@@ -197,8 +262,7 @@ namespace Utils
 			if (pid == 0)
 			{
 				setpgid(0, 0);
-				execl("/bin/sh", "sh", "-c", cmd.c_str(), (char*)NULL);   // NOLINT
-				_exit(127);
+				execShell(cmd, logs, 127);
 			}
 			if (pid < 0)
 				return 1;
@@ -317,43 +381,37 @@ namespace Utils
 			if (window != nullptr)
 				window->renderSplashScreen();
 
-			std::string cmd_utf8 = command;
-
-			std::string cmdOutput = "((((" + cmd_utf8 + " 2> " + Utils::String::shellQuote(Utils::FileSystem::combine(Paths::getLogPath(), stderrFilename)) + " ; echo $? >&3) | head -300 > " + Utils::String::shellQuote(Utils::FileSystem::combine(Paths::getLogPath(), stdoutFilename)) + ") 3>&1) | (read xs; exit $xs))";
-			if (!Log::enabled())
-				cmdOutput = "((((" + cmd_utf8 + " 2> /dev/null ; echo $? >&3) | head -300 > /dev/null) 3>&1) | (read xs; exit $xs))";
-
-			if (waitForExit && stopRequested)
-				return runStoppable(cmdOutput, processMatch, launchId, tick, stopRequested, &pauseProcess);
-
-			if (waitForExit)
+			std::string stdoutLog = "/dev/null";
+			std::string stderrLog = "/dev/null";
+			if (Log::enabled())
 			{
-				int n = system(cmdOutput.c_str());   // NOLINT
-				return WEXITSTATUS(n);
+				stdoutLog = Utils::FileSystem::combine(Paths::getLogPath(), stdoutFilename);
+				stderrLog = Utils::FileSystem::combine(Paths::getLogPath(), stderrFilename);
 			}
 
-			// fork the current process
+			// fd 3 is the stdout log and fd 4 the stderr log; fd 5 carries the exit code out of the pipeline
+			const LaunchLogs logs(stdoutLog, stderrLog);
+			const std::string cmdOutput = "((((" + command + " 2>&4 3>&- 4>&- 5>&- ; echo $? >&5) | head -300 >&3) 5>&1) | (read xs; exit $xs))";
+
+			if (waitForExit && stopRequested)
+				return runStoppable(cmdOutput, logs, processMatch, launchId, tick, stopRequested, &pauseProcess);
+
 			pid_t ret = fork();
 			if (ret == 0)
 			{
-				ret = fork();
-				if (ret == 0)
-				{
-					execl("/bin/sh", "sh", "-c", cmdOutput.c_str(), (char*)NULL);   // NOLINT
-					_exit(1);                                                       // execl failed
-				}
-				_exit(0);   // exit the child process
-			}
-			else
-			{
-				if (ret > 0)
-				{
-					int status;
-					waitpid(ret, &status, 0);   // keep calm and kill zombies
-				}
-			}
+				if (waitForExit)
+					execShell(cmdOutput, logs, 127);
 
-			return 0;
+				// detached: a grandchild runs the command, adopted by init once this child exits
+				if (fork() == 0)
+					execShell(cmdOutput, logs, 1);
+				_exit(0);
+			}
+			if (ret < 0)
+				return 1;
+
+			int status = waitForChild(ret);   // keep calm and kill zombies
+			return waitForExit ? status : 0;
 		}
 
 	}   // namespace Platform
