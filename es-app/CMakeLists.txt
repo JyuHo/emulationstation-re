@@ -979,6 +979,14 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/src)
     add_test(NAME es-core-math-tests COMMAND es-core-math-tests)
 
+    add_executable(es-core-shell-escape-tests
+        ${CMAKE_SOURCE_DIR}/es-core/tests/shell_escape_tests.cpp
+        ${ES_STRINGUTIL_SOURCES})
+    target_include_directories(es-core-shell-escape-tests PRIVATE
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_compile_options(es-core-shell-escape-tests PRIVATE -Wall -Wextra)
+    add_test(NAME es-core-shell-escape-tests COMMAND es-core-shell-escape-tests)
+
     add_executable(es-app-n64-state-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/n64_state_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfig.cpp

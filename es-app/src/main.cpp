@@ -92,6 +92,9 @@ int main(int argc, char* argv[])
 	if(!verifyHomeFolderExists())
 		return 1;
 
+	// Launch commands refer to the home folder as ${ES_HOME} (the %HOME% tag): set it before any thread starts
+	setenv("ES_HOME", Paths::getHomePath().c_str(), 1);
+
 	if (!gPlayVideo.empty())
 	{
 		playVideo();

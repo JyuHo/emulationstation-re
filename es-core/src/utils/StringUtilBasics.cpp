@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <string_view>
 
 namespace Utils
 {
@@ -46,6 +47,27 @@ namespace Utils
 			return "'" + replace(_string, "'", "'\\''") + "'";
 
 		}   // shellQuote
+
+		std::string shellEscape(const std::string& _string)
+		{
+			static const std::string_view special = "\\ \t'\"!$^&*(){}[]?;<>`|#~";
+
+			std::string escaped;
+			escaped.reserve(_string.size() + 8);
+			for (char c : _string)
+			{
+				if (c == '\n')
+				{
+					escaped += "'\n'";   // a backslash before a newline would join the lines
+					continue;
+				}
+				if (special.find(c) != std::string_view::npos)
+					escaped += '\\';
+				escaped += c;
+			}
+
+			return escaped;
+		}   // shellEscape
 
 		bool startsWith(const std::string& _string, const std::string& _start)
 		{
