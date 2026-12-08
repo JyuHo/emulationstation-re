@@ -264,6 +264,9 @@ static void testDuckStation()
 
 	IniFile ini = IniFile::load(data / "settings.ini");
 	CHECK(ini.get("Main", "PlayerOwn") == "yes");
+	// no desktop-shortcut or update dialog over the game
+	CHECK(ini.get("Main", "NoDesktopFile") == "true");
+	CHECK(ini.get("AutoUpdater", "CheckAtStartup") == "false");
 	CHECK(ini.get("BIOS", "SearchDirectory") == (tmp.path / "bios").string());
 	CHECK(ini.get("BIOS", "PathNTSCU") == "SCPH5501.BIN");
 	CHECK(ini.get("BIOS", "PathPAL") == "scph5502.bin");
@@ -328,6 +331,7 @@ static void testPcsx2()
 	IniFile ini = IniFile::load(tmp.path / "emulators" / "pcsx2" / "PCSX2" / "inis" / "PCSX2.ini");
 	CHECK(ini.get("Folders", "Bios") == (tmp.path / "bios" / "ps2").string());
 	CHECK(ini.get("Filenames", "BIOS") == "scph39001.bin");
+	CHECK(ini.get("AutoUpdater", "CheckAtStartup") == "false");
 	CHECK(ini.get("UI", "SetupWizardIncomplete") == "false");
 	CHECK(ini.get("Pad", "MultitapPort1") == "true");
 	CHECK(ini.get("Pad", "MultitapPort2") == "false");

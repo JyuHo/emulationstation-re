@@ -71,6 +71,8 @@ namespace es::launcher::pcsx2
 		// [UI]
 		ini.set("UI", "SettingsVersion", "1");
 		ini.set("UI", "SetupWizardIncomplete", "false");
+		// ES installs and updates the emulators: no update dialog over the game
+		ini.set("AutoUpdater", "CheckAtStartup", "false");
 		ini.set("UI", "InhibitScreensaver", "true");
 		ini.set("UI", "ConfirmShutdown", "false");
 		ini.set("UI", "StartPaused", "false");
