@@ -9,6 +9,7 @@
 #include "util/EmulatorCommand.h"
 #include "util/Files.h"
 #include "util/Gamepad.h"
+#include "util/Text.h"
 
 #include <algorithm>
 #include <cctype>
@@ -25,18 +26,8 @@ namespace es::launcher::openmsx
 
 	namespace
 	{
-		std::string lower(std::string text)
-		{
-			std::ranges::transform(text, text.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-			return text;
-		}
-
-		std::string trim(const std::string& text)
-		{
-			size_t begin = text.find_first_not_of(" \t\r\n");
-			size_t end = text.find_last_not_of(" \t\r\n");
-			return begin == std::string::npos ? std::string() : text.substr(begin, end - begin + 1);
-		}
+		using util::lower;
+		using util::trim;
 
 		// A Tcl word between braces: braces themselves cannot be in a path openMSX opens
 		std::string tclPath(const fs::path& path)

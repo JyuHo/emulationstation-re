@@ -9,6 +9,7 @@
 #include "util/EmulatorCommand.h"
 #include "util/Gamepad.h"
 #include "util/IniFile.h"
+#include "util/Text.h"
 
 #include <algorithm>
 #include <cctype>
@@ -60,11 +61,7 @@ namespace es::launcher::scummvm
 			std::ifstream in(file);
 			std::stringstream text;
 			text << in.rdbuf();
-			std::string id = text.str();
-			auto space = [](unsigned char c) { return std::isspace(c) != 0; };
-			id.erase(id.begin(), std::ranges::find_if_not(id, space));
-			id.erase(std::find_if_not(id.rbegin(), id.rend(), space).base(), id.end());
-			std::ranges::transform(id, id.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+			std::string id = util::lower(util::trim(text.str()));
 			if (id.empty())
 				id = file.stem().string();
 

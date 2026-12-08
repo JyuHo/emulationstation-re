@@ -8,6 +8,7 @@
 #include "es-launcher/LaunchError.h"
 #include "util/EmulatorCommand.h"
 #include "util/Gamepad.h"
+#include "util/Text.h"
 
 #include <algorithm>
 #include <cctype>
@@ -23,11 +24,7 @@ namespace es::launcher::dosbox
 
 	namespace
 	{
-		std::string lower(std::string s)
-		{
-			std::ranges::transform(s, s.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-			return s;
-		}
+		using util::lower;
 
 		// the file of directory named name, whatever its case (DOS games: DOSBOX.BAT)
 		std::optional<fs::path> findFile(const fs::path& directory, const std::string& name)

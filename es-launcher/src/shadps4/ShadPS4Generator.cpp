@@ -9,6 +9,7 @@
 #include "util/EmulatorCommand.h"
 #include "util/Files.h"
 #include "util/Gamepad.h"
+#include "util/Text.h"
 
 #include <rapidjson/document.h>
 #include <rapidjson/prettywriter.h>
@@ -60,11 +61,7 @@ namespace es::launcher::shadps4
 			put(doc, object, key, rapidjson::Value(value.c_str(), static_cast<rapidjson::SizeType>(value.size()), doc.GetAllocator()));
 		}
 
-		std::string lower(std::string text)
-		{
-			std::ranges::transform(text, text.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-			return text;
-		}
+		using util::lower;
 	}
 
 	fs::path ShadPS4Generator::gameFile(const fs::path& rom)
