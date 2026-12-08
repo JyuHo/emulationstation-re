@@ -9,6 +9,7 @@ uploaded (CodeQL's paths-ignore has no effect on compiled languages).
 
 import json
 import os
+import re
 import sys
 
 LEVELS = {"error": 0, "warning": 1, "note": 2, "none": 3}
@@ -16,6 +17,19 @@ LEVELS = {"error": 0, "warning": 1, "note": 2, "none": 3}
 
 def location(result):
     return result.get("locations", [{}])[0].get("physicalLocation", {})
+
+
+def message_text(result):
+    """The message, with its [text](id) links replaced by the file:line they point to (the source
+    of a tainted value, for example), which the Security tab shows but the raw text does not."""
+    related = {}
+    for loc in result.get("relatedLocations", []):
+        where = loc.get("physicalLocation", {})
+        uri = where.get("artifactLocation", {}).get("uri", "?")
+        related[str(loc.get("id"))] = f"{uri}:{where.get('region', {}).get('startLine', 0)}"
+    text = result.get("message", {}).get("text", "")
+    text = re.sub(r"\[([^\]]*)\]\((\d+)\)", lambda m: f"{m.group(1)} ({related.get(m.group(2), '?')})", text)
+    return text.replace("\n", " ")
 
 
 def main():
@@ -56,7 +70,7 @@ def main():
                         "rule": result.get("ruleId", "?"),
                         "file": where.get("artifactLocation", {}).get("uri", "?"),
                         "line": where.get("region", {}).get("startLine", 0),
-                        "message": result.get("message", {}).get("text", "").replace("\n", " "),
+                        "message": message_text(result),
                     }
                 )
 
@@ -68,7 +82,7 @@ def main():
         "|---|---|---|---|---|",
     ]
     for r in rows:
-        message = r["message"].replace("|", "\\|")[:300]
+        message = r["message"].replace("|", "\\|")[:500]
         lines.append(f"| {r['severity']} | {r['level']} | `{r['rule']}` | `{r['file']}:{r['line']}` | {message} |")
     text = "\n".join(lines)
     print(text)
