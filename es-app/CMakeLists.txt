@@ -972,6 +972,13 @@ if(ES_TESTS)
     target_link_libraries(es-core-image-tests PRIVATE SDL3::SDL3 SDL3_image::SDL3_image)
     add_test(NAME es-core-image-tests COMMAND es-core-image-tests)
 
+    add_executable(es-core-math-tests
+        ${CMAKE_SOURCE_DIR}/es-core/tests/math_misc_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp)
+    target_include_directories(es-core-math-tests PRIVATE
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    add_test(NAME es-core-math-tests COMMAND es-core-math-tests)
+
     add_executable(es-app-n64-state-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/n64_state_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfig.cpp
