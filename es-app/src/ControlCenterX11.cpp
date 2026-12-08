@@ -23,7 +23,8 @@ namespace ControlCenterDetail
 		class X11Connection
 		{
 		  public:
-			X11Connection() : mDisplay(XOpenDisplay(nullptr)) {}
+			X11Connection()
+			    : mDisplay(XOpenDisplay(nullptr)) {}
 			~X11Connection()
 			{
 				if (mDisplay != nullptr)
