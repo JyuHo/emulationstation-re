@@ -174,7 +174,7 @@ void VideoVlcComponent::resize()
 		}
 	}
 
-	mTexture->rasterizeAt((size_t)Math::round(mSize.x()), (size_t)Math::round(mSize.y()));
+	mTexture->rasterizeAt(Math::rasterSize(mSize.x()), Math::rasterSize(mSize.y()));
 	onSizeChanged();
 }
 

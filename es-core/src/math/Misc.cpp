@@ -69,6 +69,19 @@ namespace Math
 
 	}   // Math::round
 
+	unsigned int rasterSize(const float _size)
+	{
+		// larger than any GL texture: rasterizing beyond it only wastes memory
+		constexpr float maxSize = 65536.0f;
+
+		const float size = ::fabsf(_size);
+		if (!(size >= 0.5f))   // also NaN
+			return 0;
+
+		return size >= maxSize ? (unsigned int)maxSize : (unsigned int)::lroundf(size);
+
+	}   // Math::rasterSize
+
 	float lerp(const float _start, const float _end, const float _fraction)
 	{
 		return (_start + ((_end - _start) * clamp(0, 1, _fraction)));

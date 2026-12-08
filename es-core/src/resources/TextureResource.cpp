@@ -99,12 +99,8 @@ void TextureResource::cancelAsync(std::shared_ptr<TextureResource> texture)
 // For scalable source images in textures we want to set the resolution to rasterize at
 void TextureResource::rasterizeAt(size_t width, size_t height)
 {
-	// Avoids crashing if a theme (in grids) defines negative sizes
-	if (width < 0)
-		width = -width;
-	if (height < 0)
-		height = -height;
-
+	// The sizes are unsigned: a negative theme size is mirrored by Math::rasterSize() before the
+	// conversion, where a direct cast of a negative float would be undefined.
 	auto data = mTextureData ? mTextureData : sTextureDataManager.get(this, TextureLoadMode::NOLOAD);
 	if (data != nullptr)
 		data->rasterizeAt((float)width, (float)height);

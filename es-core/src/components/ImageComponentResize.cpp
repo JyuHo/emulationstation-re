@@ -125,6 +125,6 @@ void ImageComponent::resize()
 	// mSize[1] = Math::round(mSize.y());
 	// mTexture->rasterizeAt((size_t)mSize.x(), (size_t)mSize.y());
 
-	mTexture->rasterizeAt((size_t)Math::round(mSize.x()), (size_t)Math::round(mSize.y()));
+	mTexture->rasterizeAt(Math::rasterSize(mSize.x()), Math::rasterSize(mSize.y()));
 	onSizeChanged();
 }
