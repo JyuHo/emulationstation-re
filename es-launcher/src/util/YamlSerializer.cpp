@@ -2,6 +2,7 @@
 // This file is part of es-launcher, the game launcher of EmulationStation-RE.
 // Copyright (c) 2026 The EmulationStation-RE contributors.
 
+#include "util/Text.h"
 #include "util/YamlFile.h"
 
 #include <algorithm>
@@ -11,11 +12,9 @@ namespace es::launcher::util
 {
 	std::string YamlFile::quote(std::string_view value)
 	{
-		std::string lower(value);
-		std::ranges::transform(lower, lower.begin(), [](unsigned char c)
-		    { return static_cast<char>(std::tolower(c)); });
+		const std::string folded = lower(value);
 
-		bool plain = !value.empty() && std::string_view("!&*-?{}[],#|>@`\"'%: ").find(value.front()) == std::string_view::npos && value.back() != ' ' && value.back() != ':' && value.find(": ") == std::string_view::npos && value.find(" #") == std::string_view::npos && value.find('\n') == std::string_view::npos && value.find('\t') == std::string_view::npos && lower != "null" && lower != "~" && lower != "true" && lower != "false" && lower != "yes" && lower != "no" && lower != "on" && lower != "off";
+		bool plain = !value.empty() && std::string_view("!&*-?{}[],#|>@`\"'%: ").find(value.front()) == std::string_view::npos && value.back() != ' ' && value.back() != ':' && value.find(": ") == std::string_view::npos && value.find(" #") == std::string_view::npos && value.find('\n') == std::string_view::npos && value.find('\t') == std::string_view::npos && folded != "null" && folded != "~" && folded != "true" && folded != "false" && folded != "yes" && folded != "no" && folded != "on" && folded != "off";
 		if (plain)
 			return std::string(value);
 

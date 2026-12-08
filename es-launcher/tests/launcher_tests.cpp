@@ -5,6 +5,7 @@
 #include "Check.h"
 #include "es-launcher/EvdevLayout.h"
 #include "es-launcher/Launcher.h"
+#include "util/Text.h"
 
 #include <algorithm>
 #include <linux/input.h>
@@ -221,8 +222,23 @@ static void testEvdevLayout()
 	CHECK(!EvdevLayout::read("/nonexistent"));
 }
 
+static void testText()
+{
+	using es::launcher::util::lower;
+	using es::launcher::util::trim;
+
+	CHECK(lower("Dolphin.INI") == "dolphin.ini");
+	CHECK(lower("") == "");
+	CHECK(lower("Pok\xc3\xa9mon") == "pok\xc3\xa9mon");   // UTF-8 bytes are left alone
+	CHECK(trim("  monkey4 \t\r\n") == "monkey4");
+	CHECK(trim("a b") == "a b");
+	CHECK(trim(" \t\n").empty());
+	CHECK(trim("").empty());
+}
+
 void tests::runLauncherTests()
 {
+	testText();
 	testEvdevLayout();
 	testShellQuote();
 	testShellLine();

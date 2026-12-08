@@ -8,6 +8,7 @@
 #include "duckstation/DuckStationGenerator.h"
 #include "es-launcher/LaunchError.h"
 #include "util/IniFile.h"
+#include "util/Text.h"
 
 #include <algorithm>
 #include <array>
@@ -39,12 +40,7 @@ namespace es::launcher::duckstation
 			{ "NTSCJ", "PathNTSCJ" },
 		};
 
-		std::string lower(std::string s)
-		{
-			std::ranges::transform(s, s.begin(), [](unsigned char c)
-			    { return static_cast<char>(std::tolower(c)); });
-			return s;
-		}
+		using util::lower;
 	}   // namespace
 
 	std::map<std::string, std::string> DuckStationGenerator::findBios(const fs::path& dir)

@@ -12,6 +12,7 @@
 #include "util/EmulatorCommand.h"
 #include "util/Files.h"
 #include "util/Gamepad.h"
+#include "util/Text.h"
 
 #include <algorithm>
 #include <cctype>
@@ -32,12 +33,7 @@ namespace es::launcher::dolphin
 			return value ? "True" : "False";
 		}
 
-		std::string lower(std::string s)
-		{
-			std::ranges::transform(s, s.begin(), [](unsigned char c)
-			    { return static_cast<char>(std::tolower(c)); });
-			return s;
-		}
+		using util::lower;
 
 		std::string localeCode()
 		{

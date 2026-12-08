@@ -14,6 +14,7 @@
 #include "util/EmulatorCommand.h"
 #include "util/Gamepad.h"
 #include "util/IniFile.h"
+#include "util/Text.h"
 
 #include <algorithm>
 #include <array>
@@ -50,11 +51,7 @@ namespace es::launcher::hatari
 		// Hatari's joystick buttons 1 to 3, as Batocera binds them
 		constexpr std::array<const char*, 3> padButtons = { "y", "b", "a" };
 
-		std::string lower(std::string text)
-		{
-			std::ranges::transform(text, text.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-			return text;
-		}
+		using util::lower;
 	}
 
 	std::pair<std::string, std::string> HatariGenerator::model(std::string_view setting)

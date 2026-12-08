@@ -10,6 +10,7 @@
 #include "util/Files.h"
 #include "util/Gamepad.h"
 #include "util/IniFile.h"
+#include "util/Text.h"
 
 #include <algorithm>
 #include <cctype>
@@ -64,9 +65,7 @@ namespace es::launcher::rpcs3
 			const fs::path& rom = ctx.game.rom;
 			std::error_code ec;
 
-			std::string extension = rom.extension().string();
-			std::ranges::transform(extension, extension.begin(), [](unsigned char c)
-			    { return static_cast<char>(std::tolower(c)); });
+			const std::string extension = util::lower(rom.extension().string());
 
 			if (extension == ".psn")
 			{

@@ -4,6 +4,7 @@
 // Adapted from batocera-launch (batocera_launch.devices.controller), Copyright (c) 2026 The Batocera Team.
 
 #include "util/Gamepad.h"
+#include "util/Text.h"
 
 #include <algorithm>
 #include <cctype>
@@ -101,10 +102,8 @@ namespace es::launcher::util
 			if (value == nullptr || value[0] == 0)
 				return true;
 
-			std::string lower(value);
-			std::ranges::transform(lower, lower.begin(), [](unsigned char c)
-			    { return static_cast<char>(std::tolower(c)); });
-			return lower == "0" || lower == "false";
+			const std::string text = lower(value);
+			return text == "0" || text == "false";
 		}
 
 		std::optional<std::string> sdlBinding(std::string_view esInput, std::string_view sdlName, const InputBinding& input)
@@ -214,9 +213,7 @@ namespace es::launcher::util
 	// hardware, so comparisons between saved and current pads use it.
 	std::string guidWithoutCrc(std::string_view guid)
 	{
-		std::string result(guid);
-		std::ranges::transform(result, result.begin(), [](unsigned char c)
-		    { return static_cast<char>(std::tolower(c)); });
+		std::string result = lower(guid);
 		if (result.size() == 32)
 			result.replace(4, 4, "0000");
 		return result;

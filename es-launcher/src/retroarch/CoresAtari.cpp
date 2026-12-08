@@ -7,6 +7,7 @@
 #include "retroarch/CoreHelpers.h"
 #include "retroarch/CoreRegistry.h"
 #include "retroarch/Cores.h"
+#include "util/Text.h"
 
 #include <algorithm>
 #include <array>
@@ -57,10 +58,7 @@ namespace es::launcher::retroarch
 		{
 			static std::string extension(const LaunchContext& ctx)
 			{
-				std::string ext = ctx.game.rom.extension().string();
-				std::ranges::transform(ext, ext.begin(), [](unsigned char c)
-				    { return static_cast<char>(std::tolower(c)); });
-				return ext;
+				return util::lower(ctx.game.rom.extension().string());
 			}
 
 			static bool hardDisk(const LaunchContext& ctx)
@@ -161,9 +159,7 @@ namespace es::launcher::retroarch
 				std::string storage = settingOr(ctx, "opera_nvram_storage", "");
 				if (storage.empty())
 				{
-					std::string rom = ctx.game.rom.string();
-					std::ranges::transform(rom, rom.begin(), [](unsigned char c)
-					    { return static_cast<char>(std::tolower(c)); });
+					const std::string rom = util::lower(ctx.game.rom.string());
 					storage = rom.find("disc") != std::string::npos ? "shared" : "per game";
 				}
 				o.set("opera_nvram_storage", storage);

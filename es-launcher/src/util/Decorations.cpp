@@ -14,6 +14,7 @@
 // window that draws the bezel.
 
 #include "util/Decorations.h"
+#include "util/Text.h"
 
 #include <algorithm>
 #include <cctype>
@@ -28,22 +29,8 @@ namespace es::launcher::decorations
 	{
 		namespace fs = std::filesystem;
 
-		std::string lower(std::string text)
-		{
-			std::ranges::transform(text, text.begin(), [](unsigned char c)
-			    { return static_cast<char>(std::tolower(c)); });
-			return text;
-		}
-
-		std::string trim(const std::string& text)
-		{
-			const size_t begin = text.find_first_not_of(" \t\r\n");
-			if (begin == std::string::npos)
-				return "";
-
-			const size_t end = text.find_last_not_of(" \t\r\n");
-			return text.substr(begin, end - begin + 1);
-		}
+		using util::lower;
+		using util::trim;
 
 		std::optional<fs::path> childNoCase(const fs::path& dir, const std::string& name)
 		{
