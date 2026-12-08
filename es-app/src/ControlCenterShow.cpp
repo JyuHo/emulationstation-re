@@ -32,6 +32,9 @@ void ControlCenter::show()
 
 	mShowing = true;
 
+	const char* videoDriver = SDL_GetCurrentVideoDriver();
+	LOG(LogInfo) << "ControlCenter: opening panel (video driver " << (videoDriver != nullptr ? videoDriver : "unknown") << ")";
+
 	// A standalone game can have an external bezel above the full-screen ES window. Hide it
 	// before raising the panel, else the bezel art covers the sidebar.
 	if (mSetBezelVisible)
@@ -51,41 +54,50 @@ void ControlCenter::show()
 	// A fullscreen game stays above a normal always-on-top window in KWin. Take the fullscreen
 	// layer while the panel is open, then give the game its screen back.
 	mWasFullscreen = (SDL_GetWindowFlags(sdlWindow) & SDL_WINDOW_FULLSCREEN) != 0;
+	LOG(LogInfo) << "ControlCenter: fullscreen was " << (mWasFullscreen ? "active" : "inactive");
 	if (!mWasFullscreen)
 	{
 		SDL_GetWindowPosition(sdlWindow, &mSavedX, &mSavedY);
 		SDL_GetWindowSize(sdlWindow, &mSavedW, &mSavedH);
 	}
 
-	// Always re-assert fullscreen. Showing a hidden window can restore it to a normal
-	// windowed state in KWin, which then exposes the desktop panel at the bottom.
-	SDL_SetWindowFullscreen(sdlWindow, true);
+	// Only apply fullscreen when it was not already active. Re-applying it on KWin drops the
+	// input focus; the game then stays above the panel (no control center, no KDE panel).
+	if (!mWasFullscreen)
+	{
+		SDL_SetWindowFullscreen(sdlWindow, true);
+		SDL_SyncWindow(sdlWindow);
 
-	// The compositor applies fullscreen asynchronously. Wait for it, then resize the renderer
-	// so the sidebar spans the whole screen and the GL viewport matches the window.
-	SDL_SyncWindow(sdlWindow);
-	int overlayW = 0;
-	int overlayH = 0;
-	if (SDL_GetWindowSize(sdlWindow, &overlayW, &overlayH) && overlayW > 0 && overlayH > 0 &&
-	    Renderer::onScreenSizeChanged(overlayW, overlayH))
-		LOG(LogInfo) << "ControlCenter: overlay renderer is " << overlayW << "x" << overlayH
-		             << (mWasFullscreen ? " (already fullscreen)" : " (fullscreen re-applied)");
+		int overlayW = 0;
+		int overlayH = 0;
+		if (SDL_GetWindowSize(sdlWindow, &overlayW, &overlayH) && overlayW > 0 && overlayH > 0 &&
+		    Renderer::onScreenSizeChanged(overlayW, overlayH))
+			LOG(LogInfo) << "ControlCenter: overlay renderer is " << overlayW << "x" << overlayH;
+	}
 
 	// Do not call SDL_RestoreWindow() here: after the fullscreen request it can revert
 	// the window to its previous windowed state and expose the desktop panel.
 	SDL_SetWindowAlwaysOnTop(sdlWindow, true);
 	SDL_RaiseWindow(sdlWindow);
+	setX11Focus(sdlWindow);
 	SDL_SetWindowKeyboardGrab(sdlWindow, true);
 	SDL_SetWindowMouseGrab(sdlWindow, true);
 
 	// Wait for the compositor to activate the overlay before freezing the game. A stopped game
 	// can leave the focus chain without an active window, and KWin then restacks the game above
 	// the sidebar. Once ES has the focus, pausing the game keeps it from receiving menu inputs.
-	for (int i = 0; i < 25 && (SDL_GetWindowFlags(sdlWindow) & SDL_WINDOW_INPUT_FOCUS) == 0; ++i)
+	bool focused = false;
+	for (int i = 0; i < 25 && !focused; ++i)
 	{
-		SDL_PumpEvents();
-		SDL_Delay(20);
+		focused = (SDL_GetWindowFlags(sdlWindow) & SDL_WINDOW_INPUT_FOCUS) != 0;
+		if (!focused)
+		{
+			setX11Focus(sdlWindow);
+			SDL_PumpEvents();
+			SDL_Delay(20);
+		}
 	}
+	LOG(LogInfo) << "ControlCenter: input focus " << (focused ? "yes" : "no");
 
 	if (mPauseGame)
 		mPauseGame(true);
@@ -216,6 +228,10 @@ void ControlCenter::show()
 			InputManager::getInstance()->parseEvent(event, mWindow);
 		}
 
+		// Resume/B/Quit close the panel: do not render or swap one more frame after that.
+		if (gui->isClosed())
+			break;
+
 		const int now = SDL_GetTicks();
 		const int deltaTime = std::max(1, now - lastTime);
 		lastTime = now;
@@ -226,6 +242,8 @@ void ControlCenter::show()
 
 		SDL_Delay(16);
 	}
+
+	LOG(LogInfo) << "ControlCenter: panel closed, leaving the event loop";
 
 	mWindow->removeGui(gui);
 	delete gui;

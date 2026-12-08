@@ -11,7 +11,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
 #include <fstream>
+#include <memory>
 #include <map>
 #include <set>
 #include <string>
@@ -177,6 +179,13 @@ namespace Utils
 			return names.count(name) != 0;
 		}
 
+		static bool isAppImageRuntime(pid_t pid)
+		{
+			std::error_code ec;
+			const auto exe = std::filesystem::read_symlink(std::string("/proc/") + std::to_string(pid) + "/exe", ec);
+			return !ec && (exe.string().ends_with(".AppImage") || exe.filename().string() == "AppRun");
+		}
+
 		// Like system(), but the command runs in a process group of its own that is stopped when
 		// stopRequested() says so
 		static int runStoppable(const std::string& cmd, const std::string& match, const std::string& launchId,
@@ -197,26 +206,49 @@ namespace Utils
 
 			if (pauseProcess != nullptr)
 			{
-				*pauseProcess = [pid, match, launchId](bool paused)
+				auto pausedPids = std::make_shared<std::vector<pid_t>>();
+				*pauseProcess = [pid, match, launchId, pausedPids](bool paused)
 				{
+					if (!paused)
+					{
+						for (pid_t process : *pausedPids)
+						{
+							kill(process, SIGCONT);
+							LOG(LogDebug) << "ControlCenter:   resume " << process;
+						}
+						LOG(LogInfo) << "ControlCenter: resuming " << pausedPids->size() << " process(es)";
+						pausedPids->clear();
+						return;
+					}
+
 					std::vector<pid_t> tree = processTree(pid);
 					addProcesses(tree, matchingProcesses(match));
 					addProcesses(tree, matchingLaunchId(launchId));
 
 					std::vector<pid_t> game;
+					std::vector<pid_t> appImages;
 					for (pid_t process : tree)
-						if (!isPipeOrShell(process))
+					{
+						if (isPipeOrShell(process))
+							continue;
+						if (isAppImageRuntime(process))
+							appImages.push_back(process);
+						else
 							game.push_back(process);
+					}
+					if (game.empty())
+						game = std::move(appImages);
 
-					LOG(LogInfo) << "ControlCenter: " << (paused ? "pausing " : "resuming ") << game.size() << " process(es)";
+					*pausedPids = game;
+					LOG(LogInfo) << "ControlCenter: pausing " << game.size() << " process(es)";
 					for (pid_t process : game)
 					{
 						std::ifstream comm("/proc/" + std::to_string(process) + "/comm");
 						std::string name;
 						comm >> name;
-						LOG(LogDebug) << "ControlCenter:   " << process << " " << name;
+						LOG(LogDebug) << "ControlCenter:   pause " << process << " " << name;
 					}
-					signalTree(game, paused ? SIGSTOP : SIGCONT);
+					signalTree(game, SIGSTOP);
 				};
 			}
 

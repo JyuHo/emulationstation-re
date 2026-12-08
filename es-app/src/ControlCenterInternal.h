@@ -34,6 +34,10 @@ namespace ControlCenterDetail
 	// Xwayland window mapped.
 	void setX11Mapped(SDL_Window* window, bool mapped);
 
+	// Raises and focuses the X11 window behind an SDL window. KWin can refuse SDL's activation
+	// request because the control center is opened from a pad event, not a desktop input event.
+	void setX11Focus(SDL_Window* window);
+
 	// Process helpers of the screen capture: an executable in $PATH, a file that appears within a
 	// delay, and a program started without a shell.
 	bool commandExists(const char* command);

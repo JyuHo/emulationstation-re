@@ -33,10 +33,13 @@
 #include "scrapers/ThreadedScraper.h"
 #include "Gamelist.h"
 #include "ApiSystem.h"
+#include <SDL3/SDL.h>
 #include <time.h>
 #include <unistd.h>
 #include <algorithm>
 #include <chrono>
+#include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <mutex>
 #include "LangParser.h"
@@ -48,6 +51,7 @@
 #include "LocaleES.h"
 #include "guis/GuiMsgBox.h"
 #include "Paths.h"
+#include "Settings.h"
 #include "resources/TextureData.h"
 #include "views/gamelist/GameNameFormatter.h"
 #include "watchers/WatchersManager.h"
@@ -70,6 +74,15 @@ bool prepareGameLaunch(FileData* file, Window* window, LaunchGameOptions& option
 			launchId = std::to_string(::getpid()) + "-" +
 			    std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
 			prepared.env["ES_RE_LAUNCH_ID"] = launchId;
+
+			const char* videoDriver = SDL_GetCurrentVideoDriver();
+			if (Settings::getInstance()->getBool("ControlCenter") && videoDriver != nullptr &&
+			    std::strcmp(videoDriver, "x11") == 0 && std::getenv("DISPLAY") != nullptr)
+			{
+				prepared.env["SDL_VIDEODRIVER"] = "x11";
+				prepared.env["QT_QPA_PLATFORM"] = "xcb";
+			}
+
 			command = prepared.toShellLine();
 			// "exithotkey=0" in the ES configuration turns it off
 			closeOnHotkey = prepared.closeOnHotkey && launch->context().settings.getBool("exithotkey", true);

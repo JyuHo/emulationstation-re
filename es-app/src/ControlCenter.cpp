@@ -126,10 +126,22 @@ void ControlCenter::poll()
 	}
 	catch (const std::exception& e)
 	{
+		LOG(LogError) << "ControlCenter: " << e.what();
+		if (mShowing)
+		{
+			try
+			{
+				hide();
+			}
+			catch (const std::exception& hideError)
+			{
+				LOG(LogError) << "ControlCenter: hide after error failed: " << hideError.what();
+			}
+			mShowing = false;
+		}
 		if (mPauseGame)
 			mPauseGame(false);
 		if (mSetBezelVisible)
 			mSetBezelVisible(true);
-		LOG(LogError) << "ControlCenter: " << e.what();
 	}
 }

@@ -29,9 +29,12 @@
 #include "SystemData.h"
 #include "SystemScreenSaver.h"
 #include <SDL3/SDL_events.h>
+#include <SDL3/SDL_hints.h>
 #include <SDL3/SDL_main.h>
 #include <SDL3/SDL_timer.h>
 #include <algorithm>
+#include <cstdlib>
+#include <cstring>
 #include <iostream>
 #include <time.h>
 #include "LocaleES.h"
@@ -105,6 +108,19 @@ int main(int argc, char* argv[])
 
 	// Set locale
 	setLocale(argv[0]);
+
+	// SDL3 prefers Wayland. The in-game control center relies on X11's activation and
+	// always-on-top handling to take focus from a fullscreen game and cover the KDE panel.
+	// Keep the historical X11 path on KDE unless the user explicitly selects a driver.
+	if (std::getenv("SDL_VIDEODRIVER") == nullptr && std::getenv("ES_WAYLAND") == nullptr &&
+	    Settings::getInstance()->getBool("ControlCenter"))
+	{
+		const char* desktop = std::getenv("XDG_CURRENT_DESKTOP");
+		const char* session = std::getenv("XDG_SESSION_TYPE");
+		if (desktop != nullptr && std::strstr(desktop, "KDE") != nullptr && session != nullptr &&
+		    std::strcmp(session, "wayland") == 0)
+			SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "x11,wayland");
+	}
 
 	if (Settings::getInstance()->getBool("EcoMode"))
 	{
