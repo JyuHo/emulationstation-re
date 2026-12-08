@@ -70,33 +70,8 @@ namespace Utils
 
 		std::string getEscapedPath(const std::string& _path)
 		{
-			std::string path = getGenericPath(_path);
-
-			// insert a backslash before most characters that would mess up a bash path
-			const char* invalidChars = "\\ '\"!$^&*(){}[]?;<>";
-			const char* invalidChar = invalidChars;
-
-			while (*invalidChar)
-			{
-				size_t start = 0;
-				size_t offset = 0;
-
-				while ((offset = path.find(*invalidChar, start)) != std::string::npos)
-				{
-					start = offset + 1;
-
-					if ((offset == 0) || (path[offset - 1] != '\\'))
-					{
-						path.insert(offset, 1, '\\');
-						++start;
-					}
-				}
-
-				++invalidChar;
-			}
-
-			// return escaped path
-			return path;
+			// file names come from disk, gamelists or RomM: none of their characters may reach the shell
+			return Utils::String::shellEscape(getGenericPath(_path));
 		}
 
 		std::string getCanonicalPath(const std::string& _path)

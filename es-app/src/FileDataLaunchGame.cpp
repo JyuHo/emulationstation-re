@@ -112,7 +112,7 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 
 	std::string logCommand = command;
 	if (!options.netplayClientPassword.empty())
-		logCommand = Utils::String::replace(logCommand, "-netplaypass " + options.netplayClientPassword, "-netplaypass ***");
+		logCommand = Utils::String::replace(logCommand, "-netplaypass " + Utils::String::shellQuote(options.netplayClientPassword), "-netplaypass ***");
 
 	LOG(LogInfo) << "	" << logCommand;
 

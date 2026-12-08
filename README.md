@@ -586,7 +586,7 @@ The following "tags" are replaced by ES in launch commands:
 
 `%ROM_RAW%`	- Replaced with the unescaped, absolute path to the selected ROM.  If your emulator is picky about paths, you might want to use this instead of %ROM%, but enclosed in quotes.
 
-`%HOME%`	- Replaced with the home folder.
+`%HOME%`	- Replaced with `${ES_HOME}`, which the shell expands to the home folder.
 
 `%SYSTEM%`	- Replaced with the current selected system name.
 

@@ -54,14 +54,6 @@
 
 using namespace Utils::Platform;
 
-static std::string formatCommandLineArgument(const std::string& name)
-{
-	if (name.find(' ') != std::string::npos)
-		return "\"" + Utils::String::replace(name, "\"", "\\\"") + "\"";
-
-	return Utils::String::replace(name, "\"", "\\\"");
-};
-
 // Builds the launch command line from the emulator/configuration settings.
 // The command can include controller configuration snippets and is kept in
 // the exact order the launcher expects; percent tokens are expanded with the
@@ -167,9 +159,11 @@ std::string FileData::getlaunchCommand(LaunchGameOptions& options, bool includeC
 	command = Utils::String::replace(command, "%ROM_RAW%", rom_raw);
 	command = Utils::String::replace(command, "%EMULATOR%", emulator);
 	command = Utils::String::replace(command, "%CORE%", core);
-	command = Utils::String::replace(command, "%HOME%", Paths::getHomePath());
-	command = Utils::String::replace(command, "%GAMENAME%", formatCommandLineArgument(gameToUpdate->getName()));
-	command = Utils::String::replace(command, "%SYSTEMNAME%", formatCommandLineArgument(system->getFullName()));
+	// The shell expands the home folder itself (main() exports it): the path never becomes command text
+	command = Utils::String::replace(command, "%HOME%", "${ES_HOME}");
+	// Game names come from scrapers: single quotes, so that $(...) or `...` stay text
+	command = Utils::String::replace(command, "%GAMENAME%", Utils::String::shellQuote(gameToUpdate->getName()));
+	command = Utils::String::replace(command, "%SYSTEMNAME%", Utils::String::shellQuote(system->getFullName()));
 
 	// Export Game info XML is requested
 	std::string fileInfo = Paths::getRuntimePath() + "/game.xml";
@@ -200,14 +194,14 @@ std::string FileData::getlaunchCommand(LaunchGameOptions& options, bool includeC
 		std::string pass;
 
 		if (!options.netplayClientPassword.empty())
-			pass = " -netplaypass " + options.netplayClientPassword;
+			pass = " -netplaypass " + Utils::String::shellQuote(options.netplayClientPassword);
 
 		// mitm_session: Should inject this into retroarch -> --mitm-session=ID
 		std::string session;
 		if (!options.session.empty())
-			session = " -netplaysession " + options.session;
+			session = " -netplaysession " + Utils::String::shellQuote(options.session);
 
-		command = Utils::String::replace(command, "%NETPLAY%", "-netplaymode " + mode + " -netplayport " + std::to_string(options.port) + " -netplayip " + options.ip + session + pass);
+		command = Utils::String::replace(command, "%NETPLAY%", "-netplaymode " + mode + " -netplayport " + std::to_string(options.port) + " -netplayip " + Utils::String::shellQuote(options.ip) + session + pass);
 	}
 	else if (options.netPlayMode == SERVER)
 	{
