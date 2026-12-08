@@ -427,7 +427,7 @@ static void testDolphin()
 	ctx.controllers[0].inputs["hotkey"] = ctx.controllers[0].inputs["select"];
 
 	fs::path user = tmp.path / "emulators" / "dolphin";
-	writeFile(user / "Config" / "Dolphin.ini", "[Interface]\nThemeName = Clean\n");
+	writeFile(user / "Config" / "Dolphin.ini", "[General]\nAutoIncrementSlot = True\n[Interface]\nThemeName = Clean\n");
 	writeFile(user / "Config" / "GFX.ini", "[Enhancements]\nPostProcessingShader = user-shader\n");
 
 	Command cmd = Launch(ctx).prepare();
@@ -457,6 +457,11 @@ static void testDolphin()
 	IniFile hotkeys = IniFile::load(user / "Config" / "Hotkeys.ini");
 	CHECK(hotkeys.get("Hotkeys", "Device") == "SDL/1/Xbox 360 Controller");
 	CHECK(hotkeys.get("Hotkeys", "General/Exit") == "@(`Back`+`Start`)");
+	// incremental save states by default: save to an empty or the oldest slot, load the newest
+	CHECK(hotkeys.get("Hotkeys", "Other State Hotkeys/Save Oldest State").has_value());
+	CHECK(hotkeys.get("Hotkeys", "Load Last State/Load State Last 1").has_value());
+	CHECK(!hotkeys.get("Hotkeys", "Save State/Save to Selected Slot"));
+	CHECK(!dolphin.get("General", "AutoIncrementSlot"));
 	CHECK(!fs::exists(user / "Config" / "WiimoteNew.ini"));
 
 	// Unset keeps the user's own post-processing shader.
@@ -473,6 +478,14 @@ static void testDolphin()
 
 	ctx.settings = Settings({}, { { "dolphin_shaderset", "crt" } }, {});
 	Launch(ctx).prepare();
+
+	// Without incremental save states, both hotkeys use the selected slot.
+	ctx.settings = Settings({ { "incrementalsavestates", "0" } }, {}, {});
+	Launch(ctx).prepare();
+	hotkeys = IniFile::load(user / "Config" / "Hotkeys.ini");
+	CHECK(hotkeys.get("Hotkeys", "Save State/Save to Selected Slot").has_value());
+	CHECK(hotkeys.get("Hotkeys", "Load State/Load from Selected Slot").has_value());
+	CHECK(!hotkeys.get("Hotkeys", "Other State Hotkeys/Save Oldest State"));
 	gfx = IniFile::load(user / "Config" / "GFX.ini");
 	CHECK(gfx.get("Enhancements", "PostProcessingShader") == "es-crt");
 	CHECK(fs::exists(user / "Shaders" / "es-crt.glsl"));
