@@ -5,7 +5,7 @@ void ImageGridComponent<T>::topWindow(bool isTop)
 {
 	GuiComponent::topWindow(isTop);
 
-	for (auto entry : mEntries)
+	for (const auto& entry : mEntries)
 		if (entry.data.tile != nullptr)
 			entry.data.tile->topWindow(isTop);
 }
@@ -15,7 +15,7 @@ void ImageGridComponent<T>::setOpacity(unsigned char opacity)
 {
 	GuiComponent::setOpacity(opacity);
 
-	for (auto entry : mEntries)
+	for (const auto& entry : mEntries)
 		if (entry.data.tile != nullptr)
 			entry.data.tile->setOpacity(opacity);
 }
@@ -25,7 +25,7 @@ void ImageGridComponent<T>::onShow()
 {
 	GuiComponent::onShow();
 
-	for (auto entry : mEntries)
+	for (const auto& entry : mEntries)
 		if (entry.data.tile != nullptr)
 			entry.data.tile->onShow();
 }
@@ -35,7 +35,7 @@ void ImageGridComponent<T>::onHide()
 {
 	GuiComponent::onHide();
 
-	for (auto entry : mEntries)
+	for (const auto& entry : mEntries)
 		if (entry.data.tile != nullptr)
 			entry.data.tile->onHide();
 
@@ -48,7 +48,7 @@ void ImageGridComponent<T>::onScreenSaverActivate()
 {
 	GuiComponent::onScreenSaverActivate();
 
-	for (auto entry : mEntries)
+	for (const auto& entry : mEntries)
 		if (entry.data.tile != nullptr)
 			entry.data.tile->onScreenSaverActivate();
 }
@@ -58,7 +58,7 @@ void ImageGridComponent<T>::onScreenSaverDeactivate()
 {
 	GuiComponent::onScreenSaverDeactivate();
 
-	for (auto entry : mEntries)
+	for (const auto& entry : mEntries)
 		if (entry.data.tile != nullptr)
 			entry.data.tile->onScreenSaverDeactivate();
 }
@@ -84,7 +84,7 @@ void ImageGridComponent<T>::render(const Transform4x4f& parentTrans)
 		Renderer::setMatrix(trans);
 		Renderer::drawRect(0.0f, 0.0f, mSize.x(), mSize.y(), 0xFF000033);
 
-		for (auto tile : mVisibleTiles)
+		for (const auto& tile : mVisibleTiles)
 		{
 			auto tt = trans * tile->getTransform();
 			tt.translate(isVertical() ? 0 : -mCameraOffset, isVertical() ? -mCameraOffset : 0);
@@ -110,7 +110,7 @@ void ImageGridComponent<T>::render(const Transform4x4f& parentTrans)
 
 	std::shared_ptr<GridTileComponent> selectedTile;
 
-	for (auto scrollLoopTile : mScrollLoopTiles)
+	for (const auto& scrollLoopTile : mScrollLoopTiles)
 		scrollLoopTile.second->render(tileTrans);
 
 	// Group labels (styled by <text name="gridgroup">), under the tiles so that the zoomed selected tile passes over them
@@ -140,7 +140,7 @@ void ImageGridComponent<T>::render(const Transform4x4f& parentTrans)
 		return t;
 	};
 
-	for (auto tile : mVisibleTiles)
+	for (const auto& tile : mVisibleTiles)
 	{
 		if (tile->isSelected())
 		{

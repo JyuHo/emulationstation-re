@@ -29,7 +29,7 @@ namespace Romm
 		std::vector<MissingBios> ret;
 		std::string system;
 
-		for (auto raw : lines)
+		for (const auto& raw : lines)
 		{
 			std::string line = Utils::String::trim(raw);
 			if (line.empty())

@@ -42,7 +42,7 @@ namespace Romm
 		for (auto& name : systems)
 		{
 			if (!value.empty())
-				value += ",";
+				value += ',';
 
 			value += name;
 		}
@@ -56,7 +56,7 @@ namespace Romm
 		for (auto& key : keys)
 		{
 			if (!value.empty())
-				value += ",";
+				value += ',';
 
 			value += key;
 		}

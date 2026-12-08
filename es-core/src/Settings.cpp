@@ -69,7 +69,7 @@ void Settings::updateCachedSetting(const std::string& name)
 	{
 		mHiddenSystems.clear();
 
-		for (auto hiddenSystem : Utils::String::split(mStringMap["HiddenSystems"], ';'))
+		for (const auto& hiddenSystem : Utils::String::split(mStringMap["HiddenSystems"], ';'))
 			if (mHiddenSystems.find(hiddenSystem) == mHiddenSystems.cend())
 				mHiddenSystems.insert(hiddenSystem);
 	}
@@ -320,16 +320,16 @@ std::vector<std::string> Settings::getSettingsNames()
 {
 	std::vector<std::string> ret;
 
-	for (auto item : mStringMap)
+	for (const auto& item : mStringMap)
 		ret.push_back(item.first);
 
-	for (auto item : mBoolMap)
+	for (const auto& item : mBoolMap)
 		ret.push_back(item.first);
 
-	for (auto item : mIntMap)
+	for (const auto& item : mIntMap)
 		ret.push_back(item.first);
 
-	for (auto item : mFloatMap)
+	for (const auto& item : mFloatMap)
 		ret.push_back(item.first);
 
 	return ret;

@@ -110,7 +110,7 @@ std::vector<std::string> getMediaTagNames(std::string imageSource)
 
 std::string findMedia(const Value& v, std::string scrapeSource)
 {
-	for (std::string key : getMediaTagNames(scrapeSource))
+	for (const std::string& key : getMediaTagNames(scrapeSource))
 		if (v.HasMember(key.c_str()) && v[key.c_str()].IsString())
 			return v[key.c_str()].GetString();
 

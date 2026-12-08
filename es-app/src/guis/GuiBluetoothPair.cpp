@@ -21,8 +21,6 @@ GuiBluetoothPair* GuiBluetoothPair::Instance = nullptr;
 GuiBluetoothPair::GuiBluetoothPair(Window* window)
 	: MenuComponent(window, _("PAIR A BLUETOOTH DEVICE")), mBusyAnim(window), mIsPairing(false)
 {
-	auto theme = ThemeData::getMenuTheme();
-		
 	addButton(_("CANCEL"), "back", [&] { delete this; });
 
 	if (Renderer::ScreenSettings::fullScreenMenus())

@@ -136,7 +136,7 @@ namespace Romm
 			{
 				const Session& s = queue[i];
 				if (i > first)
-					body += ",";
+					body += ',';
 
 				body += "{\"rom_id\":" + std::to_string(s.romId) +
 				    ",\"start_time\":\"" + isoUtc(s.start) + "\"" +

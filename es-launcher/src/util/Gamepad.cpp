@@ -201,7 +201,7 @@ namespace es::launcher::util
 			}
 
 			if (!result.empty())
-				result += "\n";
+				result += '\n';
 			result += line;
 		}
 

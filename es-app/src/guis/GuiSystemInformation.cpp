@@ -32,7 +32,7 @@ GuiSystemInformation::GuiSystemInformation(Window* window) : GuiSettings(window,
 	{
 		addGroup(_("SYSTEM"));
 
-		for (auto info : infos)
+		for (const auto& info : infos)
 		{
 			std::vector<std::string> tokens = Utils::String::split(info, ':');
 			if (tokens.size() >= 2)
@@ -44,9 +44,9 @@ GuiSystemInformation::GuiSystemInformation(Window* window) : GuiSettings(window,
 					if (i > 1)
 					{
 						if (tokens.at(0).find("NETWORK IP ADDRESS"))
-							vname += ":";
+							vname += ':';
 						else
-							vname += " ";
+							vname += ' ';
 					}
 					vname += tokens.at(i);
 				}
@@ -57,6 +57,6 @@ GuiSystemInformation::GuiSystemInformation(Window* window) : GuiSettings(window,
 	}
 
 	addGroup(_("VIDEO DRIVER"));
-	for (auto info : Renderer::getDriverInformation())
+	for (const auto& info : Renderer::getDriverInformation())
 		addWithLabel(_(info.first.c_str()), std::make_shared<TextComponent>(window, info.second, font, color));
 }

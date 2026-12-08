@@ -235,7 +235,7 @@ namespace Utils
 		{
 			std::vector<std::string> ret;
 
-			for (auto it : infolist())
+			for (const auto& it : infolist())
 				ret.push_back(it.filename);
 
 			return ret;
@@ -245,7 +245,7 @@ namespace Utils
 		{
 			std::string joined;
 			std::size_t i = 0;
-			for (auto part : parts)
+			for (const auto& part : parts)
 			{
 				joined.append(part);
 
@@ -300,7 +300,7 @@ namespace Utils
 
 			try
 			{
-				for (auto it : infolist())
+				for (const auto& it : infolist())
 				{
 					if (it.filename != name)
 						continue;

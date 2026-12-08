@@ -46,7 +46,7 @@ void HttpApi::getSystemDataJson(rapidjson::PrettyWriter<rapidjson::StringBuffer>
 		writer.Key("extensions");
 		writer.StartArray();
 
-		for (auto ext : exts)
+		for (const auto& ext : exts)
 			writer.String(ext.c_str());
 
 		writer.EndArray();
@@ -148,7 +148,7 @@ void HttpApi::getFileDataJson(rapidjson::PrettyWriter<rapidjson::StringBuffer>& 
 	writer.Key("systemName"); writer.String(game->getSystemName().c_str());
 
 	auto meta = game->getMetadata();
-	for (auto mdd : MetaDataList::getMDD())
+	for (const auto& mdd : MetaDataList::getMDD())
 	{
 		if (mdd.id == MetaDataId::Name)
 			continue;
@@ -182,7 +182,7 @@ bool HttpApi::ImportFromJson(FileData* file, const std::string& json)
 
 	MetaDataList& meta = file->getMetadata();
 
-	for (auto mdd : MetaDataList::getMDD())
+	for (const auto& mdd : MetaDataList::getMDD())
 	{
 		if (mdd.type == MD_PATH)
 			continue;
@@ -234,7 +234,7 @@ bool HttpApi::ImportMedia(FileData* file, const std::string& mediaType, const st
 	else
 		return false;
 
-	for (auto mdd : MetaDataList::getMDD())
+	for (const auto& mdd : MetaDataList::getMDD())
 	{
 		if (mdd.key != mediaType || mdd.type != MD_PATH)
 			continue;

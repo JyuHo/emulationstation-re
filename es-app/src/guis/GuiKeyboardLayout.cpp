@@ -88,8 +88,6 @@ std::string colorToHex(long unsigned int hex)
 
 void GuiKeyboardLayout::selectKey(const std::string& keyName)
 {
-	auto theme = ThemeData::getMenuTheme();
-
 	mImageToggle = !mImageToggle;
 
 	auto svg = mKeyboardSvg;
@@ -98,9 +96,9 @@ void GuiKeyboardLayout::selectKey(const std::string& keyName)
 	if (mSelectedKeys.size() > 0)
 	{
 		// Set selected key red
-		for (auto activeKey : mSelectedKeys)
+		for (const auto& activeKey : mSelectedKeys)
 		{
-			for (auto rect : rects)
+			for (const auto& rect : rects)
 			{
 				if (rect.find("\"" + activeKey + "\"") != std::string::npos)
 				{
@@ -113,9 +111,9 @@ void GuiKeyboardLayout::selectKey(const std::string& keyName)
 	else
 	{
 		// Set active key red
-		for (auto activeKey : mActiveKeys)
+		for (const auto& activeKey : mActiveKeys)
 		{
-			for (auto rect : rects)
+			for (const auto& rect : rects)
 			{
 				if (rect.find("\"" + activeKey + "\"") != std::string::npos)
 				{
@@ -128,7 +126,7 @@ void GuiKeyboardLayout::selectKey(const std::string& keyName)
 
 	// Set selected key blue
 	rects = Utils::String::extractStrings(svg, "<rect", "/>");
-	for (auto rect : rects)
+	for (const auto& rect : rects)
 	{
 		if (rect.find("\""+ keyName +"\"") != std::string::npos)
 		{
@@ -161,7 +159,7 @@ void GuiKeyboardLayout::selectKey(const std::string& keyName)
 	auto newPath = Paths::getRuntimePath() + "/kblayout" + std::string(mImageToggle ? "-1" : "-2") + ".svg";
 
 	Utils::FileSystem::writeAllText(newPath, svg);
-	mKeyboard.setImage(newPath);	
+	mKeyboard.setImage(newPath);
 }
 
 bool GuiKeyboardLayout::input(InputConfig* config, Input input)

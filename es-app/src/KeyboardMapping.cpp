@@ -169,8 +169,8 @@ KeyMappingFile::KeyName::KeyName(const std::string& k, const std::string& p2k, c
 
 	if (p2kname.empty())
 	{
-		if (k.find("_") != std::string::npos)
-			p2kname = Utils::String::toLower(key.substr(k.find("_") + 1));
+		if (k.find('_') != std::string::npos)
+			p2kname = Utils::String::toLower(key.substr(k.find('_') + 1));
 		else
 			p2kname = Utils::String::toLower(k);		
 	}
@@ -181,7 +181,7 @@ bool KeyMappingFile::checkTriggerExists(const std::string& target, const std::st
 	if (type == "mouse")
 		return (target == "joystick1" || target == "joystick2");
 
-	for (auto map : triggerNames)
+	for (const auto& map : triggerNames)
 		if (map.key == target)
 			return true;
 
@@ -190,7 +190,7 @@ bool KeyMappingFile::checkTriggerExists(const std::string& target, const std::st
 
 bool KeyMappingFile::checkTargetExists(const std::string& target)
 {
-	for (auto map : keyMap)
+	for (const auto& map : keyMap)
 		if (map.key == target)
 			return true;
 
@@ -199,7 +199,7 @@ bool KeyMappingFile::checkTargetExists(const std::string& target)
 
 std::string KeyMappingFile::getTriggerFromP2k(const std::string& target)
 {
-	for (auto map : triggerNames)
+	for (const auto& map : triggerNames)
 		if (map.p2kname == target || map.p2knameAlt == target)
 			return map.key;
 
@@ -208,7 +208,7 @@ std::string KeyMappingFile::getTriggerFromP2k(const std::string& target)
 
 std::string KeyMappingFile::getTargetFromP2k(const std::string& target)
 {
-	for (auto map : keyMap)
+	for (const auto& map : keyMap)
 		if (map.p2kname == target || map.p2knameAlt == target)
 			return map.key;
 

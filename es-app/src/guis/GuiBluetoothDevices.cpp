@@ -23,8 +23,6 @@ GuiBluetoothDevices::GuiBluetoothDevices(Window* window)
 {
 	mWaitingLoad = false;
 
-	auto theme = ThemeData::getMenuTheme();
-
 	addChild(&mMenu);
 
 	if (load())		
@@ -48,7 +46,7 @@ bool GuiBluetoothDevices::load()
 		mMenu.addEntry(_("NO BLUETOOTH DEVICES FOUND"), false);
 	else
     {
-		for (auto ssid : ssids)
+		for (const auto& ssid : ssids)
 		{
 			if (ssid.empty())
 				continue;
@@ -132,7 +130,7 @@ void GuiBluetoothDevices::onRemoveDevice(const std::string& id, const std::strin
 	std::string deviceName = name;
 	std::string macAddress = id;
 
-	auto idx = macAddress.find(" ");
+	auto idx = macAddress.find(' ');
 	if (idx != std::string::npos)
 	{
 		deviceName = macAddress.substr(idx + 1);

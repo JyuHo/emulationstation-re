@@ -29,10 +29,10 @@ std::string LangInfo::getLanguageString()
 {
 	std::string data;
 
-	for (auto line : languages)
+	for (const auto& line : languages)
 	{
 		if (!data.empty())
-			data += ",";
+			data += ',';
 
 		data += line;
 	}
@@ -88,12 +88,12 @@ void LangInfo::extractLang(const std::string& val)
 
 	std::string systemLang = "en";
 	std::string systemRegion = std::string();
-	auto shortNameDivider = locale.find("_");
+	auto shortNameDivider = locale.find('_');
 	if (shortNameDivider != std::string::npos)
 	{
 		systemLang = Utils::String::toLower(locale.substr(0, shortNameDivider));
 		systemRegion = Utils::String::toLower(locale.substr(shortNameDivider).substr(1));
-		for (auto langData : langDatas)
+		for (const auto& langData : langDatas)
 		{
 			if (std::find(langData.value.cbegin(), langData.value.cend(), systemRegion) != langData.value.cend())
 			{
@@ -110,7 +110,7 @@ void LangInfo::extractLang(const std::string& val)
 		s = Utils::String::replace(s, "t+", "");
 		s = Utils::String::replace(s, "t-", "");
 
-		for (auto langData : langDatas)
+		for (const auto& langData : langDatas)
 		{
 			if (std::find(langData.value.cbegin(), langData.value.cend(), s) != langData.value.cend())
 			{
@@ -136,7 +136,7 @@ void LangInfo::extractLang(const std::string& val)
 							region = langData.region;		
 						else if (langData.lang.empty() && langData.region == "eu")
 						{
-							for (auto ld : langDatas)
+							for (const auto& ld : langDatas)
 							{
 								if (ld.region == "eu" && ld.lang == systemLang)
 								{
@@ -162,17 +162,17 @@ LangInfo LangInfo::parse(const std::string& rom, SystemData* system)
 	if (system && (system->hasPlatformId(PlatformIds::ARCADE) || system->hasPlatformId(PlatformIds::NEOGEO)) && fileName.find("j.zip") == std::string::npos)
 	{
 		std::string realName = Utils::String::toLower(MameNames::getInstance()->getRealName(Utils::FileSystem::getStem(rom)));
-		if (!realName.empty() && realName.find("(") != std::string::npos)
+		if (!realName.empty() && realName.find('(') != std::string::npos)
 			fileName = Utils::String::toLower(MameNames::getInstance()->getRealName(Utils::FileSystem::getStem(rom)));
 	}
 
-	for (auto s : Utils::String::extractStrings(fileName, "(", ")"))
+	for (const auto& s : Utils::String::extractStrings(fileName, "(", ")"))
 		info.extractLang(s);
 
-	for (auto s : Utils::String::extractStrings(fileName, "[", "]"))
+	for (const auto& s : Utils::String::extractStrings(fileName, "[", "]"))
 		info.extractLang(s);
 
-	for (auto s : Utils::String::extractStrings(fileName, "_", "_"))
+	for (const auto& s : Utils::String::extractStrings(fileName, "_", "_"))
 		info.extractLang(s);
 
 	if (system != nullptr)
@@ -220,7 +220,7 @@ std::string LangInfo::getFlag(const std::string& lang, const std::string& region
 		locale = "en";
 	else
 	{
-		auto shortNameDivider = locale.find("_");
+		auto shortNameDivider = locale.find('_');
 		if (shortNameDivider != std::string::npos)
 			locale = Utils::String::toLower(locale.substr(0, shortNameDivider));
 	}

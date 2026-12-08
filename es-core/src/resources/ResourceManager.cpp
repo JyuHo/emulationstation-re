@@ -88,7 +88,7 @@ std::string ResourceManager::getResourcePath(const std::string& path) const
 	if (_resourcePathCache.find(path, value))
 		return value;
 
-	for (auto testPath : getResourcePaths())
+	for (const auto& testPath : getResourcePaths())
 	{
 		std::string test = testPath + "/" + &path[2];
 		if (Utils::FileSystem::exists(test))

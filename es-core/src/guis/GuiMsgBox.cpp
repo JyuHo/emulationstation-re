@@ -59,7 +59,7 @@ GuiMsgBox::GuiMsgBox(Window* window, const std::string& text,
 		break;
 	case ICON_AUTOMATIC:
 
-		if (text.rfind("?") != std::string::npos || name1 == _("YES"))
+		if (text.rfind('?') != std::string::npos || name1 == _("YES"))
 			imageFile = ":/question.svg";
 		else if (name1 == _("OK"))
 		{
@@ -171,7 +171,7 @@ GuiMsgBox::GuiMsgBox(Window* window, const std::string& text,
 
 	TextToSpeech::getInstance()->say(text);
 
-	for (auto btn : mButtons)
+	for (const auto& btn : mButtons)
 	{
 		if (btn->hasFocus())
 		{

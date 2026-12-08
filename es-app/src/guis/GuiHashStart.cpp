@@ -37,7 +37,7 @@ GuiHashStart::GuiHashStart(Window* window, ThreadedHasher::HasherType type) : Gu
 
 			if (system->isGroupSystem())
 			{
-				for (auto child : system->getGroupChildSystemNames(systemName))
+				for (const auto& child : system->getGroupChildSystemNames(systemName))
 					checkedSystems.insert(child);
 			}
 			else

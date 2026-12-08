@@ -84,8 +84,8 @@ bool SystemConf::loadSystemConf()
 		while (std::getline(systemConf, line))
 		{
 
-			size_t idx = line.find("=");
-			if (idx == std::string::npos || line.find("#") == 0 || line.find(";") == 0)
+			size_t idx = line.find('=');
+			if (idx == std::string::npos || line.find('#') == 0 || line.find(';') == 0)
 				continue;
 
 			std::string key = line.substr(0, idx);

@@ -31,7 +31,7 @@ std::vector<std::string> FileTag::getDisplayIcons(const std::string& names)
 {
 	std::vector<std::string> ret;
 
-	for (auto name : Utils::String::split(names, ','))
+	for (const auto& name : Utils::String::split(names, ','))
 	{
 		std::string test = Utils::String::trim(name);
 

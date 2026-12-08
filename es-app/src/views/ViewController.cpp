@@ -196,7 +196,7 @@ void ViewController::goToSystemView(SystemData* system, bool forceImmediate)
 	systemList->setPosition(systemId * (float)Renderer::getScreenWidth(), systemList->getPosition().y());
 
 	// Realign every gamelist views
-	for (auto gameList : mGameListViews)
+	for (const auto& gameList : mGameListViews)
 	{
 		int id = getSystemId(gameList.first);
 		gameList.second->setPosition(id * (float)Renderer::getScreenWidth(), (float)Renderer::getScreenHeight() * 2);

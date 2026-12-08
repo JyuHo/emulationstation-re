@@ -87,7 +87,8 @@ namespace es::launcher::util
 			return;
 
 		// the application id is the first word after "run" that is not an option
-		auto app = std::find_if(cmd.argv.begin() + 2, cmd.argv.end(), [](const std::string& word) { return !word.starts_with("-"); });
+		auto app = std::find_if(cmd.argv.begin() + 2, cmd.argv.end(), [](const std::string& word)
+		    { return !word.starts_with('-'); });
 
 		std::vector<std::string> options;
 		for (const auto& [name, value] : cmd.env)

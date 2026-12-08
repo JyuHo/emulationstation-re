@@ -131,7 +131,7 @@ void BindingManager::updateBindings(GuiComponent* comp, IBindable* bindable, boo
 	bool showDefaultText = text != nullptr && text->getBindingDefaults();
 
 	const auto& expressions = comp->getBindingExpressions();
-	for (auto expression : expressions)
+	for (const auto& expression : expressions)
 	{
 		std::string xp = expression.second;
 		if (xp.empty())
@@ -263,7 +263,7 @@ void BindingManager::updateBindings(GuiComponent* comp, IBindable* bindable, boo
 	}
 
 	// Storyboards. Manage bindings on 'enabled' property
-	for (auto storyBoards : comp->mStoryBoards)
+	for (const auto& storyBoards : comp->mStoryBoards)
 	{
 		for (auto anim : storyBoards.second->animations)
 		{

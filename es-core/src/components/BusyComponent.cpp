@@ -88,9 +88,9 @@ void BusyComponent::render(const Transform4x4f& parentTrans)
 	{
 		if (threadMessagechanged) 
 		{
-			threadMessagechanged = false;			
+			threadMessagechanged = false;
 
-			if (threadMessage.find("\r") != std::string::npos)
+			if (threadMessage.find('\r') != std::string::npos)
 				mText->setMultiLine(TextComponent::MultiLineType::MULTILINE);
 			else 
 				mText->setMultiLine(TextComponent::MultiLineType::SINGLELINE);
@@ -114,7 +114,7 @@ void BusyComponent::onSizeChanged()
 	const float middleSpacerWidth = 0.01f * Renderer::getScreenWidth();
 	const float letterHeight = mText->getFont()->getLetterHeight();
 
-	const bool multiLine = mText->getText().find("\r") != std::string::npos;
+	const bool multiLine = mText->getText().find('\r') != std::string::npos;
 
 	float textHeight = mText->getFont()->getLetterHeight();
 	if (mFixedTextWidth > 0)

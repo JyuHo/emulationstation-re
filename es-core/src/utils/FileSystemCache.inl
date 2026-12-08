@@ -93,7 +93,7 @@ struct FileCache
 
 		auto fetched = statKey(key);
 		std::unique_lock<std::shared_mutex> lock(mFileCacheMutex);
-		return func(&insertEntry(hash, key, std::move(fetched)));
+		return func(&insertEntry(hash, key, fetched));
 	}
 
 	static std::optional<bool> exists(const std::string& key)
@@ -202,7 +202,7 @@ struct FileCache
 		if (it != mFileCache.cend())
 			return mFileCache.try_emplace(hash, false, false).first->second;
 
-		return mFileCache.try_emplace(hash, std::move(fetched)).first->second;
+		return mFileCache.try_emplace(hash, fetched).first->second;
 	}
 
 	bool _exists;

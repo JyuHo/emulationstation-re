@@ -212,7 +212,7 @@ std::string GameNameFormatter::getDisplayName(FileData* fd, bool showFolderIcon,
 
 	if (tagIcons && (mShowTags == 0 || mShowTags == 1))
 	{
-		for (auto tag : FileTag::getDisplayIcons(fd->getSourceFileData()->getMetadata(MetaDataId::Tags)))
+		for (const auto& tag : FileTag::getDisplayIcons(fd->getSourceFileData()->getMetadata(MetaDataId::Tags)))
 		{
 			if (mShowTags == 0)
 				before.push_back(tag);

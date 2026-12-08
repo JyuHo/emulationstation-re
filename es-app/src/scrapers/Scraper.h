@@ -61,7 +61,7 @@ struct ScraperSearchResult
 
 	bool hasMedia()
 	{
-		for (auto url : urls)
+		for (const auto& url : urls)
 			if (!url.second.url.empty())
 				return true;
 

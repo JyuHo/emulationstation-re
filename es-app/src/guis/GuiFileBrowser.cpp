@@ -66,8 +66,6 @@ void GuiFileBrowser::navigateTo(const std::string path)
 {
 	mCurrentPath = path;
 
-	auto theme = ThemeData::getMenuTheme();
-
 	mMenu.clear();
 	mMenu.setSubTitle(mCurrentPath);
 
@@ -85,7 +83,7 @@ void GuiFileBrowser::navigateTo(const std::string path)
 	    auto name2 = Utils::FileSystem::getFileName(file2.path);
 	    return Utils::String::compareIgnoreCase(name1, name2) < 0;
 	});
-	for (auto file : files)
+	for (const auto& file : files)
 	{
 		if (!file.directory || file.hidden)
 			continue;
@@ -107,7 +105,7 @@ void GuiFileBrowser::navigateTo(const std::string path)
 
 	if (mTypes != FileTypes::DIRECTORY)
 	{
-		for (auto file : files)
+		for (const auto& file : files)
 		{
 			if (file.directory || file.hidden)
 				continue;

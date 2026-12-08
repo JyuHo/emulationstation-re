@@ -117,11 +117,11 @@ void HelpComponent::updateGrid()
 		if (is43screen)
 		{
 			// Remove splitted help for 4:3 screens
-			auto split = text.find("/");
+			auto split = text.find('/');
 			if (split != std::string::npos)
 				text = text.substr(0, split);
 
-			split = text.find("(");
+			split = text.find('(');
 			if (split != std::string::npos)
 				text = text.substr(0, split);
 		}

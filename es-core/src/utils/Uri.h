@@ -47,12 +47,12 @@ namespace Utils
 		{
 			std::string parameters;
 
-			for (auto arg : arguments)
+			for (const auto& arg : arguments)
 			{
 				if (parameters.empty())
 					parameters = "?";
 				else
-					parameters += "&";
+					parameters += '&';
 
 				parameters += arg.first + "=" + arg.second;
 			}

@@ -44,7 +44,7 @@ void parseGamelist(SystemData* system, std::unordered_map<std::string, FileData*
 		loadGamelistFile(xmlpath, system, fileMap, SIZE_MAX, true);
 
 	auto files = Utils::FileSystem::getDirContent(getGamelistRecoveryPath(system), true);
-	for (auto file : files)
+	for (const auto& file : files)
 		loadGamelistFile(file, system, fileMap, size, true);
 
 	if (size != SIZE_MAX)

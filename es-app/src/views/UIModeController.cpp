@@ -153,16 +153,16 @@ std::string UIModeController::getFormattedPassKeyStr()
 			out += Utils::String::unicode2Chars(0x2192); // arrow pointing right
 			break;
 		case 'a':
-			out += "A";
+			out += 'A';
 			break;
 		case 'b':
-			out += "B";
+			out += 'B';
 			break;
 		case 'x':
-			out += "X";
+			out += 'X';
 			break;
 		case 'y':
-			out += "Y";
+			out += 'Y';
 			break;
 		}
 	}
@@ -174,7 +174,7 @@ void UIModeController::logInput(InputConfig * config, Input input)
 {
 	std::string mapname = "";
 	std::vector<std::string> maps = config->getMappedTo(input);
-	for( auto mn : maps)
+	for (const auto& mn : maps)
 	{
 		mapname += mn;
 		mapname += ", ";

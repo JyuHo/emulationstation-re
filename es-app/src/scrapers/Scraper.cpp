@@ -27,7 +27,7 @@
 // are only compiled in when CMake generated the corresponding define.
 std::string Scraper::getScraperName(Scraper* scraper)
 {
-	for (auto engine : scrapers)
+	for (const auto& engine : scrapers)
 		if (scraper == engine.second)
 			return engine.first;
 
@@ -57,7 +57,7 @@ Scraper* Scraper::getScraper(const std::string name)   // NOLINT(performance-unn
 	if (scraper.empty())
 		scraper = Settings::getInstance()->getString("Scraper");
 
-	for (auto scrap : Scraper::scrapers)
+	for (const auto& scrap : Scraper::scrapers)
 		if (scrap.first == scraper)
 			return scrap.second;
 

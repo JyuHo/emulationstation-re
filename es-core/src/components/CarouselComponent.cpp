@@ -251,7 +251,7 @@ void CarouselItemTemplate::updateBindings(IBindable* bindable)
 
 			for (auto comp : childs)
 			{
-				for (auto xp : comp->getBindingExpressions())
+				for (const auto& xp : comp->getBindingExpressions())
 				{
 					if (xp.second.find("{game:favorite}") != std::string::npos)
 					{

@@ -203,7 +203,7 @@ void IGDBScraper::generateRequests(const ScraperSearchParams& params, std::queue
 			auto it = igdb_platformids.find(platform);
 			if (it != igdb_platformids.cend())
 			{
-				for (auto plaformId : Utils::String::split(it->second, ',', true))
+				for (const auto& plaformId : Utils::String::split(it->second, ',', true))
 				{
 					HttpReqOptions options = tokenAuth;
 					options.dataToPost = data + " where release_dates.platform = " + plaformId + ";";

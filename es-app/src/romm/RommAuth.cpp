@@ -81,7 +81,7 @@ namespace Romm
 		for (int i = 0; PAIRING_SCOPES[i] != nullptr; i++)
 		{
 			if (!scopes.empty())
-				scopes += ",";
+				scopes += ',';
 
 			scopes += std::string("\"") + PAIRING_SCOPES[i] + "\"";
 		}

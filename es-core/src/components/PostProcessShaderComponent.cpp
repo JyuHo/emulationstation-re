@@ -72,7 +72,7 @@ void PostProcessShaderComponent::applyTheme(const std::shared_ptr<ThemeData>& th
 
 	// Every other string property is forwarded to the shader as a uniform;
 	// layout and visibility keys stay properties of the component itself.
-	for (auto prop : elem->properties)
+	for (const auto& prop : elem->properties)
 	{
 		if (prop.first == "pos" || prop.first == "path" || prop.first == "size" || prop.first == "zIndex" || prop.first == "visible")
 			continue;
