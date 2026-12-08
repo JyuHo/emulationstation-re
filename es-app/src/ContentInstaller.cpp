@@ -19,11 +19,11 @@ void ContentInstaller::Enqueue(Window* window, ContentType type, const std::stri
 {
 	std::unique_lock<std::mutex> lock(mLock);
 
-	for (auto item : mProcessingQueue)
+	for (const auto& item : mProcessingQueue)
 		if (item.first == type && item.second == contentName)
 			return;
 
-	for (auto item : mQueue)
+	for (const auto& item : mQueue)
 		if (item.first == type && item.second == contentName)
 			return;
 
@@ -39,11 +39,11 @@ bool ContentInstaller::IsInQueue(ContentType type, const std::string contentName
 {
 	std::unique_lock<std::mutex> lock(mLock);
 
-	for (auto item : mProcessingQueue)
+	for (const auto& item : mProcessingQueue)
 		if (item.first == type && item.second == contentName)
 			return true;
 
-	for (auto item : mQueue)
+	for (const auto& item : mQueue)
 		if (item.first == type && item.second == contentName)
 			return true;
 

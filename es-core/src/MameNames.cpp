@@ -106,7 +106,7 @@ MameNames::MameNames()
 						continue;
 
 					std::string systemNames = systemNode.attribute("id").value();
-					for (auto systemName : Utils::String::split(systemNames, ','))
+					for (const auto& systemName : Utils::String::split(systemNames, ','))
 					{
 						std::unordered_set<std::string> gunGames;
 						std::unordered_set<std::string> wheelGames;
@@ -149,7 +149,7 @@ MameNames::MameNames()
 						{
 							if (systemName == "arcade")
 							{
-								for (auto game : gunGames)
+								for (const auto& game : gunGames)
 								{
 									auto it = mArcadeRoms.find(game);
 									if (it == mArcadeRoms.cend())
@@ -171,7 +171,7 @@ MameNames::MameNames()
 						{
 							if (systemName == "arcade")
 							{
-								for (auto game : wheelGames)
+								for (const auto& game : wheelGames)
 								{
 									auto it = mArcadeRoms.find(game);
 									if (it == mArcadeRoms.cend())
@@ -193,7 +193,7 @@ MameNames::MameNames()
 						{
 							if (systemName == "arcade")
 							{
-								for (auto game : trackballGames)
+								for (const auto& game : trackballGames)
 								{
 									auto it = mArcadeRoms.find(game);
 									if (it == mArcadeRoms.cend())
@@ -215,7 +215,7 @@ MameNames::MameNames()
 						{
 							if (systemName == "arcade")
 							{
-								for (auto game : spinnerGames)
+								for (const auto& game : spinnerGames)
 								{
 									auto it = mArcadeRoms.find(game);
 									if (it == mArcadeRoms.cend())

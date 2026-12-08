@@ -34,7 +34,7 @@ bool resolvePath(const std::string& rootPath, const std::string& relativePath, s
 
 	fs::path target = root;
 
-	for (auto part : Utils::String::splitAny(relativePath, "/\\"))
+	for (const auto& part : Utils::String::splitAny(relativePath, "/\\"))
 	{
 		if (part.empty() || part == ".")
 			continue;

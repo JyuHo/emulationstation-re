@@ -47,7 +47,7 @@ GuiRetroAchievementsSettings::GuiRetroAchievementsSettings(Window* window) : Gui
 		auto rsounds_choices = std::make_shared<OptionListComponent<std::string> >(mWindow, _("RETROACHIEVEMENTS UNLOCK SOUND"), false);
 		rsounds_choices->add(_("none"), "none", currentSound.empty() || currentSound == "none");
 
-		for (auto snd : installedRSounds)
+		for (const auto& snd : installedRSounds)
 			rsounds_choices->add(_(Utils::String::toUpper(snd).c_str()), snd, currentSound == snd);
 
 		if (!rsounds_choices->hasSelection())

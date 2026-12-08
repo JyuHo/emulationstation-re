@@ -30,7 +30,7 @@ SaveStateRepository::~SaveStateRepository()
 
 void SaveStateRepository::clear()
 {
-	for (auto item : mStates)
+	for (const auto& item : mStates)
 		for (auto state : item.second)
 			delete state;
 

@@ -23,7 +23,6 @@ TextEditComponent::TextEditComponent(Window* window)
 	mBlinkTime = 0;
 	mDeferTextInputStart = false;
 
-	auto theme = ThemeData::getMenuTheme();
 	mBox.setImagePath(ThemeData::getMenuTheme()->Icons.textinput_ninepatch);
 
 	addChild(&mBox);

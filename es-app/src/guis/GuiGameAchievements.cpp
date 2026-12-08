@@ -136,7 +136,7 @@ GuiGameAchievements::GuiGameAchievements(Window* window, GameInfoAndUserProgress
 	int totalPoints = 0;
 	int userPoints = 0;
 
-	for (auto game : ra.Achievements)
+	for (const auto& game : ra.Achievements)
 	{
 		if (!game.DateEarned.empty() || !game.DateEarnedHardcore.empty())
 			userPoints += Utils::String::toInteger(game.Points);

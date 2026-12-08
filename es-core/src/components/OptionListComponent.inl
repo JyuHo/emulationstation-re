@@ -438,7 +438,7 @@ class OptionListComponent : public GuiComponent
 
 	std::string getItemDisplayName(const T& obj)
 	{
-		for (auto e : mEntries)
+		for (const auto& e : mEntries)
 			if (e.object == obj)
 				return e.name;
 
@@ -447,7 +447,7 @@ class OptionListComponent : public GuiComponent
 
 	void addRange(const std::vector<std::string> values, const std::string selectedValue = "")
 	{
-		for (auto value : values)
+		for (const auto& value : values)
 			add(_(value.c_str()), value, selectedValue == value);
 
 		if (!hasSelection())
@@ -456,7 +456,7 @@ class OptionListComponent : public GuiComponent
 
 	void addRange(const std::vector<std::pair<std::string, T>> values, const T selectedValue)
 	{
-		for (auto value : values)
+		for (const auto& value : values)
 			add(value.first.c_str(), value.second, selectedValue == value.second);
 
 		if (!hasSelection())

@@ -53,7 +53,7 @@ unsigned long long mediaCacheUsage(const std::string& baseUrl)
 	{
 		std::string dir = getMediaCacheDir(baseUrl, m.type);
 		if (Utils::FileSystem::isDirectory(dir))
-			for (auto file : Utils::FileSystem::getDirContent(dir, false, false))
+			for (const auto& file : Utils::FileSystem::getDirContent(dir, false, false))
 				usage += Utils::FileSystem::getFileSize(file);
 	}
 

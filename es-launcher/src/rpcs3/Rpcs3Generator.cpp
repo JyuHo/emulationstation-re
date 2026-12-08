@@ -105,7 +105,7 @@ namespace es::launcher::rpcs3
 
 		// VFS mount points moved to vfs.yml: the stale ones go, the VFS settings RPCS3 still reads stay
 		for (const std::string& key : yaml.keys({ "VFS" }))
-			if (key.starts_with("/") || key.starts_with("$("))
+			if (key.starts_with('/') || key.starts_with("$("))
 				yaml.remove({ "VFS", key });
 
 		for (const char* section : { "Core", "Video", "Audio", "Input/Output", "System", "Net", "Savestate", "Miscellaneous", "Log" })

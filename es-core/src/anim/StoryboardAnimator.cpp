@@ -62,7 +62,7 @@ void StoryboardAnimator::reset(int atTime, bool resetInitialProperties)
 
 		if (mHasInitialProperties && resetInitialProperties)
 		{
-			for (auto prop : mInitialProperties)
+			for (const auto& prop : mInitialProperties)
 			{
 				if (mDisabledProperties.find(prop.first) != mDisabledProperties.cend())
 					continue;
@@ -96,7 +96,7 @@ void StoryboardAnimator::stop()
 {
 	pause();
 
-	for (auto prop : mInitialProperties)
+	for (const auto& prop : mInitialProperties)
 		if (mDisabledProperties.find(prop.first) == mDisabledProperties.cend())
 			mComponent->setProperty(prop.first, prop.second);
 

@@ -134,14 +134,14 @@ void GuiGamelistFilter::addFiltersToMenu()
 		{
 			std::map<std::string, std::string> keyValues;
 
-			for (auto key : *allKeys)
+			for (const auto& key : *allKeys)
 				keyValues[Genres::genreStringFromIds({ key.first })] = key.first;
-		
-			for (auto key : keyValues)
+
+			for (const auto& key : keyValues)
 			{
 				auto label = key.first;
 
-				auto split = label.find("/");
+				auto split = label.find('/');
 				if (split != std::string::npos)
 				{
 					auto parent = Utils::String::trim(label.substr(0, split));
@@ -154,7 +154,7 @@ void GuiGamelistFilter::addFiltersToMenu()
 		}
 		else
 		{
-			for (auto key : *allKeys)
+			for (const auto& key : *allKeys)
 			{
 				if (key.first == "UNKNOWN")
 					optionList->add(_("Unknown"), key.first, mFilterIndex->isKeyBeingFilteredBy(key.first, type));
@@ -169,7 +169,7 @@ void GuiGamelistFilter::addFiltersToMenu()
 					// Special display for GENRE
 					if (it->type == GENRE_FILTER)
 					{
-						auto split = key.first.find("/");
+						auto split = key.first.find('/');
 						if (split != std::string::npos)
 						{
 							auto parent = Utils::String::trim(label.substr(0, split));

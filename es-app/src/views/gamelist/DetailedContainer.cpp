@@ -67,7 +67,7 @@ DetailedContainer::DetailedContainer(ISimpleGameListView* parent, GuiComponent* 
 		{ "md_mix_only", { MetaDataId::Mix } }
 	};
 
-	for (auto md : mdl)
+	for (const auto& md : mdl)
 		mdImages.push_back(md);
 
 	const float padding = 0.01f;

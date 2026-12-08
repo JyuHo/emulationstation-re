@@ -111,7 +111,7 @@ void ImageGridComponent<T>::update(int deltaTime)
 		mEntriesDirty = false;
 	}
 
-	for (auto tile : mVisibleTiles)
+	for (const auto& tile : mVisibleTiles)
 		tile->update(deltaTime);
 	/*
 	for (auto entry : mEntries)
@@ -204,7 +204,7 @@ void ImageGridComponent<T>::onCursorChanged(const CursorState& state)
 			auto selected = mEntries[mCursor].data.tile;
 			auto old = mLastCursor >= 0 && mLastCursor < (int)mEntries.size() ? mEntries[mLastCursor].data.tile : nullptr;
 
-			for (auto tile : mVisibleTiles)
+			for (const auto& tile : mVisibleTiles)
 				if (tile != selected && tile != old)
 					if (tile->hasItemTemplate())
 						tile->setSelected(false);
@@ -338,7 +338,7 @@ bool ImageGridComponent<T>::hitTest(int x, int y, Transform4x4f& parentTransform
 
 	trans.translate(isVertical() ? 0 : -mCameraOffset, isVertical() ? -mCameraOffset : 0);
 
-	for (auto tile : mVisibleTiles)
+	for (const auto& tile : mVisibleTiles)
 	{
 		if (hasBands())
 		{
@@ -404,7 +404,7 @@ bool ImageGridComponent<T>::onMouseClick(int button, bool pressed, int x, int y)
 
 			int tileIndex = 0;
 
-			for (auto entry : mEntries)
+			for (const auto& entry : mEntries)
 			{
 				if (entry.data.tile != nullptr && entry.data.tile->isVisible() && entry.data.tile->isMouseOver())
 				{

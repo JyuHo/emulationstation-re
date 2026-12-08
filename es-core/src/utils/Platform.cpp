@@ -145,7 +145,7 @@ namespace Utils
 				std::string chargerRootPath;
 
 				auto files = Utils::FileSystem::getDirContent("/sys/class/power_supply");
-				for (auto file : files)
+				for (const auto& file : files)
 				{
 					if ((Utils::String::toLower(file).find("/bat") != std::string::npos) && (batteryRootPath.empty()))
 						batteryRootPath = file;
@@ -164,7 +164,7 @@ namespace Utils
 				// Some laptops name their battery after the ACPI device (BAPM), so fall back to its type; skip pad batteries
 				if (batteryRootPath.empty() && fuelgaugeRootPath.empty())
 				{
-					for (auto file : files)
+					for (const auto& file : files)
 					{
 						if (Utils::String::trim(Utils::FileSystem::readAllText(file + "/type")) == "Battery" &&
 						    Utils::String::trim(Utils::FileSystem::readAllText(file + "/scope")) != "Device")

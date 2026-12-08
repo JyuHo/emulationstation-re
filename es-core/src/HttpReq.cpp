@@ -234,7 +234,7 @@ size_t HttpReq::header_callback(char* buffer, size_t size, size_t nitems, void* 
 	std::string data = Utils::String::trim(buffer);
 	if (!data.empty() && !Utils::String::startsWith(data, "HTTP/"))
 	{
-		auto splitPost = data.find(":");
+		auto splitPost = data.find(':');
 		if (splitPost != std::string::npos)
 			request->mResponseHeaders[Utils::String::trim(data.substr(0, splitPost))] = Utils::String::trim(data.substr(splitPost + 1));
 		else

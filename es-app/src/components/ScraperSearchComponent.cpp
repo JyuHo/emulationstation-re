@@ -61,7 +61,7 @@ ScraperSearchComponent::ScraperSearchComponent(Window* window) : GuiComponent(wi
 	mMD_Pairs.push_back(MetaDataPair(std::make_shared<TextComponent>(mWindow, Utils::String::toUpper(_("Released") + ":"), font, mdLblColor), mMD_ReleaseDate));
 	mMD_Pairs.push_back(MetaDataPair(std::make_shared<TextComponent>(mWindow, Utils::String::toUpper(_("Rating") + ":"), font, mdLblColor), mMD_Rating, false));
 
-	for (auto pair : mMD_Pairs)
+	for (const auto& pair : mMD_Pairs)
 	{
 		pair.first->setVisible(false);
 		pair.second->setVisible(false);

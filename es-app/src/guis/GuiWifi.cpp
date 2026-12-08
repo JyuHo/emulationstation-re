@@ -22,8 +22,6 @@ GuiWifi::GuiWifi(Window* window, const std::string title, std::string data, cons
 	mSaveFunction = onsave;
 	mWaitingLoad = false;
 
-	auto theme = ThemeData::getMenuTheme();
-
 	addChild(&mMenu);
 
 	std::vector<std::string> ssids = ApiSystem::getInstance()->getWifiNetworks();

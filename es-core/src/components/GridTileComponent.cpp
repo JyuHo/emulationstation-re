@@ -177,7 +177,7 @@ void GridTileComponent::updateBindings(IBindable* bindable)
 bool GridTileComponent::hasFavoriteMedia()
 {
 	for (auto comp : enumerateExtraChildrens())
-		for (auto xp : comp->getBindingExpressions())
+		for (const auto& xp : comp->getBindingExpressions())
 			if (xp.second == "{game:favorite}")
 				return true;
 

@@ -116,7 +116,7 @@ size_t TextureDataManager::getTotalMemoryUsage(MemoryUsageType type)
 
 	size_t total = 0;
 
-	for (auto tex : mTextures)
+	for (const auto& tex : mTextures)
 		total += tex->getMemoryUsage(type);
 
 	return total;

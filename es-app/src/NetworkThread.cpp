@@ -136,7 +136,8 @@ void NetworkThread::OnWatcherChanged(IWatcher* component)
 	{
 		auto pads = mCheckPadsBatteryLevelComponent.getPadsInfo();
 
-		mWindow->postToUiThread([pads]() { for (auto pad : pads) InputManager::getInstance()->updateBatteryLevel(pad.id, pad.device, pad.path, pad.battery); });
+		mWindow->postToUiThread([pads]()
+		    { for (const auto& pad : pads) InputManager::getInstance()->updateBatteryLevel(pad.id, pad.device, pad.path, pad.battery); });
 		return;
 	}
 

@@ -185,7 +185,7 @@ void ImageComponent::setCustomShader(const Renderer::ShaderInfo& customShader)
 	// Restore property values that were set by evaluator
 	if (sav.path == customShader.path)
 	{
-		for (auto param : customShader.parameters)
+		for (const auto& param : customShader.parameters)
 		{
 			if (param.second.empty())
 			{

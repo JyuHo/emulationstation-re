@@ -125,8 +125,6 @@ void GuiBios::loadList()
 #define INVALID_ICON _U("\uF071")
 #define MISSING_ICON _U("\uF127")
 	
-	auto theme = ThemeData::getMenuTheme();
-
 	mList->clear();
 
 	if (mBios.size() == 0)
@@ -146,7 +144,7 @@ void GuiBios::loadList()
 		centerWindow();
 	}
 
-	for (auto systemBiosData : mBios)
+	for (const auto& systemBiosData : mBios)
 	{
 		ComponentListRow row;
 
@@ -168,7 +166,7 @@ void GuiBios::loadList()
 		
 		mList->addGroup(name, true);
 
-		for (auto biosFile : systemBiosData.bios)
+		for (const auto& biosFile : systemBiosData.bios)
 		{
 			auto theme = ThemeData::getMenuTheme();
 
