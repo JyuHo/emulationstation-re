@@ -187,43 +187,58 @@ namespace Utils
 			return !ec && (exe.string().ends_with(".AppImage") || exe.filename().string() == "AppRun");
 		}
 
-		// The environment of ES, plus the variables in extra (NAME=value), for a child process. Built
-		// before fork(): the child of a threaded process should only call async-signal-safe functions.
-		class ChildEnvironment
+		// The launch logs, opened by ES and handed to the shell as file descriptors 3 (stdout) and 4
+		// (stderr): their paths come from $HOME or $XDG_STATE_HOME, and never appear in the command
+		class LaunchLogs
 		{
 		  public:
-			explicit ChildEnvironment(const std::vector<std::string>& extra)
-			    : mStrings(extra)
+			LaunchLogs(const std::string& stdoutPath, const std::string& stderrPath)
 			{
-				for (char** var = ::environ; var != nullptr && *var != nullptr; var++)
-				{
-					std::string entry(*var);
-					std::string name = entry.substr(0, entry.find('=') + 1);
-					bool replaced = std::any_of(extra.cbegin(), extra.cend(), [&name](const std::string& e)
-					    { return e.compare(0, name.size(), name) == 0; });
-					if (!replaced)
-						mStrings.push_back(entry);
-				}
-
-				for (auto& entry : mStrings)
-					mPointers.push_back(entry.data());
-				mPointers.push_back(nullptr);
+				mStdout = open(stdoutPath.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
+				mStderr = open(stderrPath.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
 			}
 
-			char* const* get() const
+			~LaunchLogs()
 			{
-				return mPointers.data();
+				if (mStdout >= 0)
+					close(mStdout);
+				if (mStderr >= 0)
+					close(mStderr);
 			}
+
+			LaunchLogs(const LaunchLogs&) = delete;
+			LaunchLogs& operator=(const LaunchLogs&) = delete;
+
+			// In the child, after fork(): only async-signal-safe calls
+			void install() const
+			{
+				placeAt(mStdout, STDOUT_LOG_FD);
+				placeAt(mStderr, STDERR_LOG_FD);
+			}
+
+			static constexpr int STDOUT_LOG_FD = 3;
+			static constexpr int STDERR_LOG_FD = 4;
 
 		  private:
-			std::vector<std::string> mStrings;
-			std::vector<char*> mPointers;
+			static void placeAt(int fd, int target)
+			{
+				if (fd < 0)
+					fd = open("/dev/null", O_WRONLY | O_CLOEXEC);
+				if (fd == target)
+					fcntl(fd, F_SETFD, 0);   // keep it across exec
+				else
+					dup2(fd, target);   // the copy is not close-on-exec
+			}
+
+			int mStdout = -1;
+			int mStderr = -1;
 		};
 
 		// Runs cmd with /bin/sh in the current (child) process; never returns
-		[[noreturn]] static void execShell(const std::string& cmd, const ChildEnvironment& env, int failure)
+		[[noreturn]] static void execShell(const std::string& cmd, const LaunchLogs& logs, int failure)
 		{
-			execle("/bin/sh", "sh", "-c", cmd.c_str(), (char*)NULL, env.get());   // NOLINT
+			logs.install();
+			execl("/bin/sh", "sh", "-c", cmd.c_str(), (char*)NULL);   // NOLINT
 			_exit(failure);
 		}
 
@@ -239,7 +254,7 @@ namespace Utils
 
 		// Like system(), but the command runs in a process group of its own that is stopped when
 		// stopRequested() says so
-		static int runStoppable(const std::string& cmd, const ChildEnvironment& env, const std::string& match, const std::string& launchId,
+		static int runStoppable(const std::string& cmd, const LaunchLogs& logs, const std::string& match, const std::string& launchId,
 		    const std::function<void()>& tick, const std::function<bool()>& stopRequested,
 		    std::function<void(bool)>* pauseProcess)
 		{
@@ -247,7 +262,7 @@ namespace Utils
 			if (pid == 0)
 			{
 				setpgid(0, 0);
-				execShell(cmd, env, 127);
+				execShell(cmd, logs, 127);
 			}
 			if (pid < 0)
 				return 1;
@@ -366,31 +381,30 @@ namespace Utils
 			if (window != nullptr)
 				window->renderSplashScreen();
 
-			// The log files reach the shell as environment variables, not spliced into the command
-			// line: their paths come from $XDG_STATE_HOME or $HOME, and must never be read as shell code
-			std::string stderrLog = "/dev/null";
 			std::string stdoutLog = "/dev/null";
+			std::string stderrLog = "/dev/null";
 			if (Log::enabled())
 			{
-				stderrLog = Utils::FileSystem::combine(Paths::getLogPath(), stderrFilename);
 				stdoutLog = Utils::FileSystem::combine(Paths::getLogPath(), stdoutFilename);
+				stderrLog = Utils::FileSystem::combine(Paths::getLogPath(), stderrFilename);
 			}
 
-			const ChildEnvironment env({ "ES_LAUNCH_STDERR=" + stderrLog, "ES_LAUNCH_STDOUT=" + stdoutLog });
-			const std::string cmdOutput = "((((" + command + " 2> \"$ES_LAUNCH_STDERR\" ; echo $? >&3) | head -300 > \"$ES_LAUNCH_STDOUT\") 3>&1) | (read xs; exit $xs))";
+			// fd 3 is the stdout log and fd 4 the stderr log; fd 5 carries the exit code out of the pipeline
+			const LaunchLogs logs(stdoutLog, stderrLog);
+			const std::string cmdOutput = "((((" + command + " 2>&4 3>&- 4>&- 5>&- ; echo $? >&5) | head -300 >&3) 5>&1) | (read xs; exit $xs))";
 
 			if (waitForExit && stopRequested)
-				return runStoppable(cmdOutput, env, processMatch, launchId, tick, stopRequested, &pauseProcess);
+				return runStoppable(cmdOutput, logs, processMatch, launchId, tick, stopRequested, &pauseProcess);
 
 			pid_t ret = fork();
 			if (ret == 0)
 			{
 				if (waitForExit)
-					execShell(cmdOutput, env, 127);
+					execShell(cmdOutput, logs, 127);
 
 				// detached: a grandchild runs the command, adopted by init once this child exits
 				if (fork() == 0)
-					execShell(cmdOutput, env, 1);
+					execShell(cmdOutput, logs, 1);
 				_exit(0);
 			}
 			if (ret < 0)

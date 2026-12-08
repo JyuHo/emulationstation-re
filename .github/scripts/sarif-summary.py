@@ -82,7 +82,7 @@ def main():
         "|---|---|---|---|---|",
     ]
     for r in rows:
-        message = r["message"].replace("|", "\\|")[:500]
+        message = r["message"].replace("|", "\\|")
         lines.append(f"| {r['severity']} | {r['level']} | `{r['rule']}` | `{r['file']}:{r['line']}` | {message} |")
     text = "\n".join(lines)
     print(text)
