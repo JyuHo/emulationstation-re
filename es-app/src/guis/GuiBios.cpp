@@ -124,7 +124,7 @@ void GuiBios::loadList()
 {
 #define INVALID_ICON _U("\uF071")
 #define MISSING_ICON _U("\uF127")
-	
+
 	mList->clear();
 
 	if (mBios.size() == 0)

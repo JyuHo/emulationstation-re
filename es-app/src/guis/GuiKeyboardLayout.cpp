@@ -159,7 +159,7 @@ void GuiKeyboardLayout::selectKey(const std::string& keyName)
 	auto newPath = Paths::getRuntimePath() + "/kblayout" + std::string(mImageToggle ? "-1" : "-2") + ".svg";
 
 	Utils::FileSystem::writeAllText(newPath, svg);
-	mKeyboard.setImage(newPath);	
+	mKeyboard.setImage(newPath);
 }
 
 bool GuiKeyboardLayout::input(InputConfig* config, Input input)
