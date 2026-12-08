@@ -53,23 +53,23 @@
 
 using namespace Utils::Platform;
 
-const bool FileData::getFavorite() const
+bool FileData::getFavorite() const
 {
 	return getMetadata(MetaDataId::Favorite) == "true";
 }
 
-const bool FileData::getHidden() const
+bool FileData::getHidden() const
 {
 	return getMetadata(MetaDataId::Hidden) == "true";
 }
 
-const bool FileData::getKidGame() const
+bool FileData::getKidGame() const
 {
 	auto data = getMetadata(MetaDataId::KidGame);
 	return data != "false" && !data.empty();
 }
 
-const bool FileData::hasCheevos()
+bool FileData::hasCheevos()
 {
 	if (Utils::String::toInteger(getMetadata(MetaDataId::CheevosId)) > 0)
 		return getSourceFileData()->getSystem()->isCheevosSupported();
@@ -77,25 +77,25 @@ const bool FileData::hasCheevos()
 	return false;
 }
 
-const bool FileData::isLightGunGame()
+bool FileData::isLightGunGame()
 {
 	return MameNames::getInstance()->isLightgun(Utils::FileSystem::getStem(getPath()), mSystem->getName(), mSystem && mSystem->hasPlatformId(PlatformIds::ARCADE));
 	// return Genres::genreExists(&getMetadata(), GENRE_LIGHTGUN);
 }
 
-const bool FileData::isWheelGame()
+bool FileData::isWheelGame()
 {
 	return MameNames::getInstance()->isWheel(Utils::FileSystem::getStem(getPath()), mSystem->getName(), mSystem && mSystem->hasPlatformId(PlatformIds::ARCADE));
 	// return Genres::genreExists(&getMetadata(), GENRE_WHEEL);
 }
 
-const bool FileData::isTrackballGame()
+bool FileData::isTrackballGame()
 {
 	return MameNames::getInstance()->isTrackball(Utils::FileSystem::getStem(getPath()), mSystem->getName(), mSystem && mSystem->hasPlatformId(PlatformIds::ARCADE));
 	// return Genres::genreExists(&getMetadata(), GENRE_TRACKBALL);
 }
 
-const bool FileData::isSpinnerGame()
+bool FileData::isSpinnerGame()
 {
 	return MameNames::getInstance()->isSpinner(Utils::FileSystem::getStem(getPath()), mSystem->getName(), mSystem && mSystem->hasPlatformId(PlatformIds::ARCADE));
 	// return Genres::genreExists(&getMetadata(), GENRE_SPINNER);

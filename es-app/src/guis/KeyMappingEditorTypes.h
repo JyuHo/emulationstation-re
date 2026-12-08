@@ -9,5 +9,5 @@ struct MappingInfo
 	std::string name;
 	std::string dispName;
 	std::string icon;
-	std::string combination;
+	std::string combination = {};   // empty but for the hotkey combinations
 };
