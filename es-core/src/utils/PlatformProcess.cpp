@@ -187,9 +187,59 @@ namespace Utils
 			return !ec && (exe.string().ends_with(".AppImage") || exe.filename().string() == "AppRun");
 		}
 
+		// The environment of ES, plus the variables in extra (NAME=value), for a child process. Built
+		// before fork(): the child of a threaded process should only call async-signal-safe functions.
+		class ChildEnvironment
+		{
+		  public:
+			explicit ChildEnvironment(const std::vector<std::string>& extra)
+			    : mStrings(extra)
+			{
+				for (char** var = ::environ; var != nullptr && *var != nullptr; var++)
+				{
+					std::string entry(*var);
+					std::string name = entry.substr(0, entry.find('=') + 1);
+					bool replaced = std::any_of(extra.cbegin(), extra.cend(), [&name](const std::string& e)
+					    { return e.compare(0, name.size(), name) == 0; });
+					if (!replaced)
+						mStrings.push_back(entry);
+				}
+
+				for (auto& entry : mStrings)
+					mPointers.push_back(entry.data());
+				mPointers.push_back(nullptr);
+			}
+
+			char* const* get() const
+			{
+				return mPointers.data();
+			}
+
+		  private:
+			std::vector<std::string> mStrings;
+			std::vector<char*> mPointers;
+		};
+
+		// Runs cmd with /bin/sh in the current (child) process; never returns
+		[[noreturn]] static void execShell(const std::string& cmd, const ChildEnvironment& env, int failure)
+		{
+			execle("/bin/sh", "sh", "-c", cmd.c_str(), (char*)NULL, env.get());   // NOLINT
+			_exit(failure);
+		}
+
+		static int waitForChild(pid_t pid)
+		{
+			int status = 0;
+			while (waitpid(pid, &status, 0) < 0)
+				if (errno != EINTR)
+					return 1;
+
+			return WIFEXITED(status) ? WEXITSTATUS(status) : 1;
+		}
+
 		// Like system(), but the command runs in a process group of its own that is stopped when
 		// stopRequested() says so
-		static int runStoppable(const std::string& cmd, const std::string& match, const std::string& launchId,
+		static int runStoppable(const std::string& cmd, const ChildEnvironment& env, const std::string& match, const std::string& launchId,
 		    const std::function<void()>& tick, const std::function<bool()>& stopRequested,
 		    std::function<void(bool)>* pauseProcess)
 		{
@@ -197,8 +247,7 @@ namespace Utils
 			if (pid == 0)
 			{
 				setpgid(0, 0);
-				execl("/bin/sh", "sh", "-c", cmd.c_str(), (char*)NULL);   // NOLINT
-				_exit(127);
+				execShell(cmd, env, 127);
 			}
 			if (pid < 0)
 				return 1;
@@ -317,43 +366,38 @@ namespace Utils
 			if (window != nullptr)
 				window->renderSplashScreen();
 
-			std::string cmd_utf8 = command;
-
-			std::string cmdOutput = "((((" + cmd_utf8 + " 2> " + Utils::String::shellQuote(Utils::FileSystem::combine(Paths::getLogPath(), stderrFilename)) + " ; echo $? >&3) | head -300 > " + Utils::String::shellQuote(Utils::FileSystem::combine(Paths::getLogPath(), stdoutFilename)) + ") 3>&1) | (read xs; exit $xs))";
-			if (!Log::enabled())
-				cmdOutput = "((((" + cmd_utf8 + " 2> /dev/null ; echo $? >&3) | head -300 > /dev/null) 3>&1) | (read xs; exit $xs))";
-
-			if (waitForExit && stopRequested)
-				return runStoppable(cmdOutput, processMatch, launchId, tick, stopRequested, &pauseProcess);
-
-			if (waitForExit)
+			// The log files reach the shell as environment variables, not spliced into the command
+			// line: their paths come from $XDG_STATE_HOME or $HOME, and must never be read as shell code
+			std::string stderrLog = "/dev/null";
+			std::string stdoutLog = "/dev/null";
+			if (Log::enabled())
 			{
-				int n = system(cmdOutput.c_str());   // NOLINT
-				return WEXITSTATUS(n);
+				stderrLog = Utils::FileSystem::combine(Paths::getLogPath(), stderrFilename);
+				stdoutLog = Utils::FileSystem::combine(Paths::getLogPath(), stdoutFilename);
 			}
 
-			// fork the current process
+			const ChildEnvironment env({ "ES_LAUNCH_STDERR=" + stderrLog, "ES_LAUNCH_STDOUT=" + stdoutLog });
+			const std::string cmdOutput = "((((" + command + " 2> \"$ES_LAUNCH_STDERR\" ; echo $? >&3) | head -300 > \"$ES_LAUNCH_STDOUT\") 3>&1) | (read xs; exit $xs))";
+
+			if (waitForExit && stopRequested)
+				return runStoppable(cmdOutput, env, processMatch, launchId, tick, stopRequested, &pauseProcess);
+
 			pid_t ret = fork();
 			if (ret == 0)
 			{
-				ret = fork();
-				if (ret == 0)
-				{
-					execl("/bin/sh", "sh", "-c", cmdOutput.c_str(), (char*)NULL);   // NOLINT
-					_exit(1);                                                       // execl failed
-				}
-				_exit(0);   // exit the child process
-			}
-			else
-			{
-				if (ret > 0)
-				{
-					int status;
-					waitpid(ret, &status, 0);   // keep calm and kill zombies
-				}
-			}
+				if (waitForExit)
+					execShell(cmdOutput, env, 127);
 
-			return 0;
+				// detached: a grandchild runs the command, adopted by init once this child exits
+				if (fork() == 0)
+					execShell(cmdOutput, env, 1);
+				_exit(0);
+			}
+			if (ret < 0)
+				return 1;
+
+			int status = waitForChild(ret);   // keep calm and kill zombies
+			return waitForExit ? status : 0;
 		}
 
 	}   // namespace Platform

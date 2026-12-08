@@ -77,7 +77,7 @@ int ApiSystem::formatDisk(const std::string disk, const std::string format, cons
 
 int ApiSystem::getPdfPageCount(const std::string& fileName)
 {
-	auto lines = executeEnumerationScript("pdfinfo " + Utils::String::shellQuote(fileName));
+	auto lines = executeEnumerationCommand({ "pdfinfo", fileName });
 	for (const auto& line : lines)
 	{
 		auto splits = Utils::String::split(line, ':', true);
@@ -141,8 +141,6 @@ std::vector<std::string> ApiSystem::extractPdfImages(const std::string& fileName
 
 	int lastTime = SDL_GetTicks();
 
-	std::string page;
-
 	std::string squality = Renderer::isSmallScreen() ? "96" : "125";
 	if (quality > 0)
 		squality = std::to_string(quality);   // "300";
@@ -157,11 +155,13 @@ std::vector<std::string> ApiSystem::extractPdfImages(const std::string& fileName
 			prefix = "page-" + squality + "-" + std::string(buffer) + "-pdf";   // page
 		else
 			prefix = Utils::FileSystem::getFileName(fileName) + "-" + squality + "-" + std::string(buffer) + "-pdf";   // page
-
-		page = " -f " + std::to_string(pageIndex) + " -l " + std::to_string(pageIndex + pageCount - 1);
 	}
 
-	executeEnumerationScript("pdftoppm -jpeg -r " + squality + " -cropbox" + page + " " + Utils::String::shellQuote(fileName) + " " + Utils::String::shellQuote(pdfFolder + "/" + prefix));
+	std::vector<std::string> args = { "pdftoppm", "-jpeg", "-r", squality, "-cropbox" };
+	if (pageIndex >= 0)
+		args.insert(args.end(), { "-f", std::to_string(pageIndex), "-l", std::to_string(pageIndex + pageCount - 1) });
+	args.insert(args.end(), { fileName, pdfFolder + "/" + prefix });
+	executeEnumerationCommand(args);
 
 	int time = SDL_GetTicks() - lastTime;
 	// NOLINTNEXTLINE(bugprone-unused-local-non-trivial-variable)

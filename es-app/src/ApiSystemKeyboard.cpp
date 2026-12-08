@@ -112,7 +112,7 @@ std::vector<KeyboardtopadDevice> ApiSystem::getKeyboardtopadDevices(std::string 
 
 	LOG(LogDebug) << "ApiSystem::getKeyboardtopadDevices";
 
-	auto res = executeEnumerationScript("keyboardToPads --config \"" + config + "\" --get-config");
+	auto res = executeEnumerationScript("keyboardToPads --config " + Utils::String::shellQuote(config) + " --get-config");
 
 	std::string data = Utils::String::join(res, "\n");
 	if (data.empty())
@@ -294,7 +294,7 @@ std::string ApiSystem::detectEvKey(const std::string& device_path)
 
 	LOG(LogDebug) << "ApiSystem::detectEvKey";
 
-	auto res = executeEnumerationScript("batocera-hotkeys --detect --count 1 --nowait --evformat --device " + device_path);
+	auto res = executeEnumerationScript("batocera-hotkeys --detect --count 1 --nowait --evformat --device " + Utils::String::shellQuote(device_path));
 
 	std::string data = Utils::String::join(res, "\n");
 	if (data.empty())
