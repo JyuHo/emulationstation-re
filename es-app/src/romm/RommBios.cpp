@@ -94,7 +94,7 @@ namespace Romm
 	{
 		std::string cmd = "batocera-systems";
 		if (!system.empty())
-			cmd += " --filter \"" + system + "\"";
+			cmd += " --filter " + Utils::String::shellQuote(system);
 
 		std::vector<std::string> lines;
 

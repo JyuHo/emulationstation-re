@@ -30,13 +30,7 @@
 namespace Romm
 {
 #ifdef BATOCERA
-	static std::string shellQuote(const std::string& s)
-	{
-		std::string q = "'";
-		for (char c : s)
-			q += (c == '\'') ? std::string("'\\''") : std::string(1, c);
-		return q + "'";
-	}
+	using Utils::String::shellQuote;
 
 	// Runs a command, its output in output; its exit status (-1: not run)
 	static int runCommand(const std::string& command, std::string& output)
