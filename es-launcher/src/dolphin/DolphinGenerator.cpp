@@ -100,7 +100,9 @@ namespace es::launcher::dolphin
 		bool wii = ctx.game.system == "wii";
 
 		// [General], [Interface], [Analytics], [Display]
-		dolphin.set("General", "AutoIncrementSlot", boolString(s.getBool("incrementalsavestates", true)));
+		// Dolphin has no auto-increment setting: the incremental save states are the hotkeys
+		// writeHotkeys() picks. Older versions of ES wrote one; drop it.
+		dolphin.remove("General", "AutoIncrementSlot");
 		dolphin.set("General", "ISOPath0", ctx.game.rom.parent_path().string());
 		dolphin.set("General", "ISOPaths", "1");
 		dolphin.set("Analytics", "PermissionAsked", "True");

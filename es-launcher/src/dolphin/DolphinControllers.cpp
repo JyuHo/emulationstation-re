@@ -115,7 +115,10 @@ namespace es::launcher::dolphin
 			return names;
 		}
 
-		const char* hotkeyName(util::HotkeyAction action)
+		// With incremental save states, saving fills an empty slot or replaces the oldest of the
+		// ten, so each save keeps the previous ones, and loading takes the newest state, also one
+		// saved in an earlier session. Otherwise both use the selected slot.
+		const char* hotkeyName(util::HotkeyAction action, bool incremental)
 		{
 			using util::HotkeyAction;
 			switch (action)
@@ -127,9 +130,9 @@ namespace es::launcher::dolphin
 			case HotkeyAction::Reset:
 				return "General/Reset";
 			case HotkeyAction::LoadState:
-				return "Load State/Load from Selected Slot";
+				return incremental ? "Load Last State/Load State Last 1" : "Load State/Load from Selected Slot";
 			case HotkeyAction::SaveState:
-				return "Save State/Save to Selected Slot";
+				return incremental ? "Other State Hotkeys/Save Oldest State" : "Save State/Save to Selected Slot";
 			case HotkeyAction::NextSlot:
 				return "Other State Hotkeys/Increase Selected State Slot";
 			case HotkeyAction::PreviousSlot:
@@ -303,6 +306,7 @@ namespace es::launcher::dolphin
 	{
 		ini.removeSection("Hotkeys");
 
+		const bool incremental = ctx.settings.getBool("incrementalsavestates", true);
 		const Controller* pad = util::firstPlayer(ctx);
 		if (pad == nullptr)
 		{
@@ -311,8 +315,8 @@ namespace es::launcher::dolphin
 			ini.set("Hotkeys", "General/Exit", "Escape");
 			ini.set("Hotkeys", "General/Toggle Pause", "F10");
 			ini.set("Hotkeys", "General/Take Screenshot", "F9");
-			ini.set("Hotkeys", "Load State/Load from Selected Slot", "F8");
-			ini.set("Hotkeys", "Save State/Save to Selected Slot", "F5");
+			ini.set("Hotkeys", hotkeyName(util::HotkeyAction::LoadState, incremental), "F8");
+			ini.set("Hotkeys", hotkeyName(util::HotkeyAction::SaveState, incremental), "F5");
 			ini.set("Hotkeys", "Other State Hotkeys/Increase Selected State Slot", "@(Shift+F1)");
 			ini.set("Hotkeys", "Other State Hotkeys/Decrease Selected State Slot", "@(Shift+F2)");
 			ini.set("Hotkeys", "Emulation Speed/Disable Emulation Speed Limit", "Tab");
@@ -325,7 +329,7 @@ namespace es::launcher::dolphin
 		// @(a+b): b pressed while a is held
 		std::string hotkey = control(util::hotkeyControl(*pad));
 		for (const auto& [action, c] : util::hotkeys)
-			if (const char* name = hotkeyName(action))
+			if (const char* name = hotkeyName(action, incremental))
 				ini.set("Hotkeys", name, "@(" + hotkey + "+" + control(c) + ")");
 	}
 }   // namespace es::launcher::dolphin
