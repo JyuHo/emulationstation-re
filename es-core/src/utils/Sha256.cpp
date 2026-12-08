@@ -6,6 +6,10 @@
 #include <fstream>
 #include <vector>
 
+// Streaming SHA-256 (FIPS 180-4). update() can be called with chunks of any
+// size; hexDigest() appends the padding and length, then returns the digest
+// without modifying the accumulated state. ofFile() reads in 64 KiB blocks so
+// large ROMs do not need to fit in memory.
 namespace Utils
 {
 	namespace
@@ -21,11 +25,15 @@ namespace Utils
 			0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
 		};
 
-		constexpr uint32_t rotr(uint32_t x, int n) { return (x >> n) | (x << (32 - n)); }
-	}
+		constexpr uint32_t rotr(uint32_t x, int n)
+		{
+			return (x >> n) | (x << (32 - n));   // NOLINT
+		}
+	}   // namespace
 
-	Sha256::Sha256() : mState{ 0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19 },
-		mBuffer{}, mLength(0), mBufferSize(0)
+	Sha256::Sha256()
+	    : mState{ 0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19 },
+	      mBuffer{}, mLength(0), mBufferSize(0)
 	{
 	}
 
@@ -49,12 +57,24 @@ namespace Utils
 		{
 			uint32_t t1 = h + (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i];
 			uint32_t t2 = (rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c));
-			h = g; g = f; f = e; e = d + t1;
-			d = c; c = b; b = a; a = t1 + t2;
+			h = g;
+			g = f;
+			f = e;
+			e = d + t1;
+			d = c;
+			c = b;
+			b = a;
+			a = t1 + t2;
 		}
 
-		mState[0] += a; mState[1] += b; mState[2] += c; mState[3] += d;
-		mState[4] += e; mState[5] += f; mState[6] += g; mState[7] += h;
+		mState[0] += a;
+		mState[1] += b;
+		mState[2] += c;
+		mState[3] += d;
+		mState[4] += e;
+		mState[5] += f;
+		mState[6] += g;
+		mState[7] += h;
 	}
 
 	void Sha256::update(const void* data, size_t length)
@@ -127,4 +147,4 @@ namespace Utils
 
 		return sha.hexDigest();
 	}
-}
+}   // namespace Utils

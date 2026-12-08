@@ -7,10 +7,13 @@
 #include "Window.h"
 #include <SDL3/SDL_timer.h>
 
-#define PADDING_PX  (Renderer::getScreenWidth()*0.01)
+#define PADDING_PX (Renderer::getScreenWidth() * 0.01)
 
+// Download/scrape progress toast. Copy is written from worker threads through
+// updateText()/updateTitle()/updatePercent() and picked up under the mutex in
+// render(), so the component never touches TextComponent state off the main thread.
 AsyncNotificationComponent::AsyncNotificationComponent(Window* window, bool actionLine)
-	: GuiComponent(window)
+    : GuiComponent(window)
 {
 	mRunning = true;
 	mFadeTime = 0;
@@ -21,7 +24,7 @@ AsyncNotificationComponent::AsyncNotificationComponent(Window* window, bool acti
 	auto theme = ThemeData::getMenuTheme();
 
 	// Note : Don't localize this text -> It is only used to guess width calculation for the component.
-	float width = theme->TextSmall.font->sizeText("TEXT FOR SIZE CALCULATION TEST").x(); // Renderer::getScreenWidth() * 0.14f;											
+	float width = theme->TextSmall.font->sizeText("TEXT FOR SIZE CALCULATION TEST").x();   // Renderer::getScreenWidth() * 0.14f;
 
 	mTitle = std::make_shared<TextComponent>(mWindow, "", theme->TextSmall.font, theme->TextSmall.color, ALIGN_LEFT);
 	mGameName = std::make_shared<TextComponent>(mWindow, "", theme->TextSmall.font, theme->Text.color, ALIGN_LEFT);
@@ -55,11 +58,11 @@ AsyncNotificationComponent::AsyncNotificationComponent(Window* window, bool acti
 
 	addChild(mGrid);
 
-	float posX = Renderer::getScreenWidth()*0.5f - mSize.x()*0.5f;
+	float posX = Renderer::getScreenWidth() * 0.5f - mSize.x() * 0.5f;   // NOLINT
 	float posY = Renderer::getScreenHeight() * 0.02f;
 
 	// FCA TopRight
-	posX = Renderer::getScreenWidth()*0.99f - mSize.x();
+	posX = Renderer::getScreenWidth() * 0.99f - mSize.x();
 	posY = Renderer::getScreenHeight() * 0.02f;
 
 	setPosition(posX, posY, 0);
@@ -68,14 +71,14 @@ AsyncNotificationComponent::AsyncNotificationComponent(Window* window, bool acti
 
 void AsyncNotificationComponent::close()
 {
-	mClosing = true;	
+	mClosing = true;
 	mFadeTime = -1;
 }
 
 AsyncNotificationComponent::~AsyncNotificationComponent()
 {
 	delete mFrame;
-	delete mGrid;	
+	delete mGrid;
 }
 
 void AsyncNotificationComponent::updateText(const std::string text, const std::string action)
@@ -141,7 +144,7 @@ void AsyncNotificationComponent::render(const Transform4x4f& parentTrans)
 
 		auto theme = ThemeData::getMenuTheme();
 		auto color = (theme->Text.color & 0xFFFFFF00) | (unsigned char)((theme->Text.color & 0xFF) * (getOpacity() / 255.0));
-		Renderer::drawRect(x, y, (w*percent), h, color);
+		Renderer::drawRect(x, y, (w * percent), h, color);
 	}
 
 	mGrid->render(trans);

@@ -1,0 +1,165 @@
+name: Steam Deck report
+description: Report a bug that only happens on a Steam Deck or another SteamOS handheld.
+title: "[Steam Deck]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this template for problems that are **specific to a Steam Deck / SteamOS** (Game Mode, gamescope, Deck controls, overlay, video previews, suspend/resume).
+
+        Before opening this issue:
+        - Search [existing issues](https://github.com/JyuHo/emulationstation-re/issues?q=is%3Aissue) — your bug may already be reported.
+        - Check whether the same problem happens on a desktop PC. If it does, use the regular *Bug report* template instead.
+        - **Redact API keys, passwords and tokens** from logs and configuration excerpts.
+
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: Pre-flight checks
+      options:
+        - label: I have searched existing issues and this bug has not been reported yet.
+          required: true
+        - label: I tested the latest EmulationStation-RE release or a current `v3` build.
+          required: true
+        - label: I can reproduce this bug in the mode described below.
+          required: true
+        - label: I have removed API keys, passwords and other personal data from the attachments.
+          required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: EmulationStation-RE version
+      description: Main menu → **Information** (`VERSION`), or `git describe --always --dirty` for source builds.
+      placeholder: "e.g. 2.8.0 or g1a2b3c4"
+    validations:
+      required: true
+
+  - type: input
+    id: steamos
+    attributes:
+      label: SteamOS version
+      description: Output of `cat /etc/os-release` (or the SteamOS build number shown in Settings → System).
+      placeholder: "e.g. SteamOS 3.7.13 (20250114.1)"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Session mode
+      description: Does the bug happen in Game Mode, Desktop Mode, or both?
+      options:
+        - Game Mode only
+        - Desktop Mode only
+        - Both Game Mode and Desktop Mode
+    validations:
+      required: true
+
+  - type: dropdown
+    id: install
+    attributes:
+      label: Installation method
+      options:
+        - RPi4Deck installer
+        - AppImage
+        - System package (pacman/rpm/deb)
+        - Built from source
+        - Other (explain below)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      options:
+        - Game Mode launch / return from a game
+        - Focus / input after returning from a game
+        - Gamescope / resolution handling
+        - Bezel / overlay window
+        - Video previews / media playback
+        - Audio
+        - Controllers / Deck controls / hotkeys
+        - Suspend / resume
+        - Performance / stutter
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the problem and whether it appears immediately or after some time.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      value: |
+        1. Boot the Steam Deck in ...
+        2. Launch EmulationStation-RE ...
+        3. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: desktop
+    attributes:
+      label: Desktop PC comparison
+      description: If you can, describe whether the same operation works on a regular desktop PC with the same version and settings.
+    validations:
+      required: false
+
+  - type: upload
+    id: logs
+    attributes:
+      label: Log file
+      description: |
+        Attach `es_log.txt` from the session where the bug occurred.
+        Default paths: `~/.local/state/emulationstation/es_log.txt` (XDG) or `~/.emulationstation/es_log.txt` (legacy).
+        If possible, also attach the output of `journalctl -b` around the time of the problem, and mention whether the game was launched from Game Mode.
+        Remove any API keys or passwords before uploading.
+    validations:
+      required: false
+      accept: ".log,.txt,.zip"
+
+  - type: upload
+    id: media
+    attributes:
+      label: Screenshots or video
+      description: Attach anything that helps show the problem.
+    validations:
+      required: false
+      accept: ".png,.jpg,.jpeg,.gif,.webp,.mp4,.webm"
+
+  - type: dropdown
+    id: regression
+    attributes:
+      label: Regression
+      description: Did this work in an earlier EmulationStation-RE version?
+      options:
+        - This is a regression (it worked before)
+        - This has always happened
+        - I do not know
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: testing
+    attributes:
+      label: Testing
+      options:
+        - label: I am willing to test a development build on this Steam Deck.
+          required: false

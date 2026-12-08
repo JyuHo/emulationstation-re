@@ -150,6 +150,7 @@ class GuiControlCenter : public GuiComponent
 	bool mSaveStatesCreatable;
 	bool mSaveStatesViaHotkey;
 	bool mAwaitingSave = false;
+	bool mHotkeyDown = false;
 	bool mClosed = false;
 	bool mConfirmDelete = false;
 

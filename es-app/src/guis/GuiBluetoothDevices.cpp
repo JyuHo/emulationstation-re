@@ -6,6 +6,13 @@
 #include "ApiSystem.h"
 #include "LocaleES.h"
 #include "GuiBluetoothDevices.h"
+
+// Paired Bluetooth device list: reads the devices reported by ApiSystem, shows their connection
+// state and type, and opens the per-device options. The list is refreshed after an option closes
+// and can be cleared as a whole. Sockets and legacy entries are shown as removable entries even
+// when they are not paired controllers. Removal asks for confirmation and runs in the background;
+// the dialog then reloads itself.
+
 #include "guis/GuiTextEditPopup.h"
 #include "guis/GuiTextEditPopupKeyboard.h"
 #include "GuiLoading.h"

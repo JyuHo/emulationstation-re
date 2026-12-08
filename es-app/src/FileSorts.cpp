@@ -1,3 +1,11 @@
+// Sort orders of the gamelist. The singleton registers, for every supported
+// criterion (name, rating, play count, last play, players, release date,
+// genre, developer, publisher, system, creation date and game time), an
+// ascending and a descending entry pointing at the matching comparator. The
+// comparators read the metadata of the FileData and compare text without
+// case; the name comparison can ignore the leading articles configured for
+// the current language.
+
 #include <Settings.h>
 #include "FileSorts.h"
 

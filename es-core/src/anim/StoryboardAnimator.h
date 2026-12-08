@@ -9,14 +9,17 @@
 
 class StoryAnimation
 {
-public:
+  public:
+	// Tracks the playback position of one theme animation, including repeats and
+	// auto-reverse. update() returns false once the animation has finished and
+	// leaves the final property value in currentValue.
 	StoryAnimation(ThemeAnimation* anim)
 	{
 		animation = anim;
 
 		_repeatCount = 0;
 		_currentTime = 0;
-		_isReversed = false;		
+		_isReversed = false;
 	}
 
 	bool update(int elapsed)
@@ -44,7 +47,6 @@ public:
 				pseudoEnd = true;
 				_currentTime = 0;
 			}
-
 		}
 		else if (_isReversed && _currentTime < 0)
 		{
@@ -126,7 +128,7 @@ public:
 				break;
 
 			case ThemeAnimation::EasingMode::Bump:
-				#define PIVAL 3.141592653589793238462643383279502884L
+#define PIVAL 3.141592653589793238462643383279502884L
 				value = sin((PIVAL / 2.0) * t) + sin(PIVAL * t) / 2.0;
 				break;
 
@@ -141,12 +143,11 @@ public:
 		return !ended;
 	}
 
-
 	ThemeData::ThemeElement::Property currentValue;
 
 	ThemeAnimation* animation;
 
-private:
+  private:
 	int _repeatCount;
 	int _currentTime;
 	bool _isReversed;
@@ -154,7 +155,10 @@ private:
 
 class StoryboardAnimator
 {
-public:
+  public:
+	// Drives every animation of a storyboard against one component. The initial
+	// property values are saved on first use so reset() can restore the theme
+	// state, and disabled properties are skipped for inputs the user is editing.
 	StoryboardAnimator(GuiComponent* comp, ThemeStoryboard* storyboard);
 	~StoryboardAnimator();
 
@@ -163,14 +167,17 @@ public:
 	bool update(int elapsed);
 	void pause();
 
-	bool isRunning() { return !mPaused; }
+	bool isRunning()
+	{
+		return !mPaused;
+	}
 	void clearInitialProperties();
 
 	const std::string getName();
 
 	void enableProperty(const std::string& name, bool enable);
 
-private:
+  private:
 	void addNewAnimations();
 	void clearStories();
 

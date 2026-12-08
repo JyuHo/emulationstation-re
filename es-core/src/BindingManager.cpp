@@ -62,12 +62,15 @@ class GlobalBinding : public IBindable
 			return Renderer::getAspectRatio();
 
 		if (name == "vertical")
-			return  Renderer::isVerticalScreen();
+			return Renderer::isVerticalScreen();
 
 		return BindableProperty::Null;
 	}
 
-	std::string getBindableTypeName() override { return "global"; }
+	std::string getBindableTypeName() override
+	{
+		return "global";
+	}
 };
 
 class SettingsBinding : public IBindable
@@ -92,133 +95,48 @@ class SettingsBinding : public IBindable
 		return BindableProperty::Null;
 	}
 
-	std::string getBindableTypeName() override { return "settings"; }
+	std::string getBindableTypeName() override
+	{
+		return "settings";
+	}
 };
 
 static GlobalBinding globalBinding;
 static SettingsBinding settingsBinding;
 
-/////////////////////////////////////////////////////////////////////////////////////////////
-// BindingManager
-/////////////////////////////////////////////////////////////////////////////////////////////
-
-void BindingManager::bindValues(IBindable* current, std::string& xp, bool showDefaultText, std::string& evaluableExpression)
+// The expression helpers live in their own translation unit but need the two
+// built-in providers; keep the concrete types private to this file.
+IBindable* getGlobalBinding()
 {
-	std::string typeName = current->getBindableTypeName();
-
-	for (auto name : Utils::String::extractStrings(xp, "{" + typeName + ":", "}"))
-	{
-		std::string dataAsString;
-		std::string dataAsEvaluable;
-
-		IBindable* root = current;
-		std::string propertyName = name;
-
-		for (auto propName : Utils::String::split(name, ':', true))
-		{
-			propertyName = propName;
-
-			auto value = root->getProperty(propName);
-			if (value.type != BindablePropertyType::Bindable || value.bindable == nullptr)
-				break;
-
-			propertyName = "name"; // use default "name" property for IBinding if not property specified later
-			root = value.bindable;
-		}
-
-		auto value = root->getProperty(propertyName);
-		switch (value.type)
-		{
-		case BindablePropertyType::String:
-		case BindablePropertyType::Path:
-			dataAsString = value.s;
-			dataAsEvaluable = "\"" + Utils::String::replace(value.s, "\"", "") + "\""; // Should be managed differenty
-			break;
-		case BindablePropertyType::Bool:
-			dataAsString = value.b ? _("YES") : _("NO");
-			dataAsEvaluable = value.b ? "1" : "0";
-			break;
-		case BindablePropertyType::Int:
-			dataAsString = std::to_string(value.i);
-			dataAsEvaluable = dataAsString;
-			break;
-		case BindablePropertyType::Float:
-			dataAsString = std::to_string(value.f);
-			dataAsEvaluable = dataAsString;
-			break;
-		default:
-			break;
-		}
-
-		if (showDefaultText && value.type != BindablePropertyType::Path)
-			dataAsString = dataAsString.empty() ? _("Unknown") : dataAsString == "0" ? _("None") : dataAsString;
-
-		xp = Utils::String::replace(xp, "{" + typeName + ":" + name + "}", dataAsString);
-		evaluableExpression = Utils::String::replace(evaluableExpression, "{" + typeName + ":" + name + "}", dataAsEvaluable);
-	}
+	return &globalBinding;
 }
 
-std::string BindingManager::updateBoundExpression(std::string& xp, IBindable* bindable, bool showDefaultText)
+IBindable* getSettingsBinding()
 {
-	std::string evaluableExpression = xp;
-
-	if (bindable == nullptr)
-	{
-		for (auto name : Utils::String::extractStrings(xp, "{", "}"))
-			if (name.find(":") != std::string::npos)
-				xp = Utils::String::replace(xp, "{" + name + "}", "");
-	}
-	else
-	{
-		xp = Utils::String::replace(xp, "{binding:", "{system:"); // Retrocompatibility for old {binding: which is {system
-		xp = Utils::String::replace(xp, "{collection:", "{game:collection:"); // Retrocompatibility for old {binding: which is {system
-		evaluableExpression = xp;
-
-		IBindable* current = bindable;
-
-		while (current != nullptr)
-		{
-			bindValues(current, xp, showDefaultText, evaluableExpression);
-			current = current->getBindableParent();
-		}
-	}
-
-	bindValues(&globalBinding, xp, showDefaultText, evaluableExpression);
-	bindValues(&settingsBinding, xp, showDefaultText, evaluableExpression);
-	
-	return evaluableExpression;
+	return &settingsBinding;
 }
 
-std::string   BindingManager::evaluateBindableExpression(const std::string& xp, IBindable* bindable)
-{
-	std::string val = xp;
-	std::string evaluableExpression = BindingManager::updateBoundExpression(val, bindable, false);
-	auto ret = Utils::MathExpr::evaluate(evaluableExpression.c_str());
-
-	if (ret.type == Utils::MathExpr::STRING)
-		return ret.string;
-
-	if (ret.type == Utils::MathExpr::NUMBER)
-		return std::to_string(ret.number);
-	
-	return "";
-}
-
+// Walks a component's binding expressions and refreshes them from the current
+// IBindable. bindValues() substitutes ${...} references, updateBoundExpression()
+// resolves the global/settings providers, and MathExpr evaluates the resulting
+// formula. The per-component bindings are implemented in
+// BindingManagerComponent.cpp; this file only drives the refresh and keeps the
+// global providers alive for the duration of the walk.
 void BindingManager::updateBindings(GuiComponent* comp, IBindable* bindable, bool recursive)
 {
 	if (comp == nullptr || comp->getExtraType() == ExtraType::BUILTIN)
 		return;
 
-	TextComponent* text = dynamic_cast<TextComponent*>(comp);	
+	TextComponent* text = dynamic_cast<TextComponent*>(comp);
 	bool showDefaultText = text != nullptr && text->getBindingDefaults();
 
-	auto expressions = comp->getBindingExpressions();
+	const auto& expressions = comp->getBindingExpressions();
 	for (auto expression : expressions)
 	{
 		std::string xp = expression.second;
 		if (xp.empty())
 			continue;
-		
+
 		std::string propertyName = expression.first;
 
 		auto existing = comp->getProperty(propertyName);
@@ -229,11 +147,11 @@ void BindingManager::updateBindings(GuiComponent* comp, IBindable* bindable, boo
 		bool isColorProperty = Utils::String::toLower(propertyName).find("color") != std::string::npos;
 
 		std::string evaluableExpression = updateBoundExpression(xp, bindable, text != nullptr && (text->getBindingDefaults() || showDefaultText));
-		
+
 		switch (existing.type)
 		{
 		case ThemeData::ThemeElement::Property::PropertyType::String:
-			
+
 			if (bindable != nullptr && !uniqueVariable)
 			{
 				try
@@ -242,7 +160,7 @@ void BindingManager::updateBindings(GuiComponent* comp, IBindable* bindable, boo
 					if (ret.type == Utils::MathExpr::STRING)
 						xp = ret.string;
 					else if (ret.type == Utils::MathExpr::NUMBER)
-						xp = std::to_string((int) ret.number);
+						xp = std::to_string((int)ret.number);
 				}
 				catch (const std::exception& e)
 				{
@@ -252,68 +170,68 @@ void BindingManager::updateBindings(GuiComponent* comp, IBindable* bindable, boo
 				{
 					LOG(LogDebug) << "Evaluation exception : " << evaluableExpression;
 				}
-			}			
+			}
 
 			comp->setProperty(propertyName, Utils::String::trim(xp));
 			break;
 		case ThemeData::ThemeElement::Property::PropertyType::Int:
+		{
+			int value = Utils::String::toInteger(xp);
+
+			if (xp != "0" && xp != "1" && bindable != nullptr && !uniqueVariable)
 			{
-				int value = Utils::String::toInteger(xp);
-
-				if (xp != "0" && xp != "1" && bindable != nullptr && !uniqueVariable)
+				try
 				{
-					try
-					{
-						auto ret = Utils::MathExpr::evaluate(evaluableExpression.c_str(), 0, isColorProperty);
-						if (ret.type == Utils::MathExpr::NUMBER)
-							value = (int)ret.number;
-					}
-					catch (const std::exception& e)
-					{
-						LOG(LogDebug) << "Evaluation exception " << e.what() << " : " << evaluableExpression;
-					}
-					catch (...)
-					{
-						LOG(LogDebug) << "Evaluation exception : " << evaluableExpression;
-					}
+					auto ret = Utils::MathExpr::evaluate(evaluableExpression.c_str(), 0, isColorProperty);   // NOLINT
+					if (ret.type == Utils::MathExpr::NUMBER)
+						value = (int)ret.number;
 				}
-
-				comp->setProperty(propertyName, (unsigned int)value);
+				catch (const std::exception& e)
+				{
+					LOG(LogDebug) << "Evaluation exception " << e.what() << " : " << evaluableExpression;
+				}
+				catch (...)
+				{
+					LOG(LogDebug) << "Evaluation exception : " << evaluableExpression;
+				}
 			}
-			
-			break;
+
+			comp->setProperty(propertyName, (unsigned int)value);
+		}
+
+		break;
 		case ThemeData::ThemeElement::Property::PropertyType::Float:
+		{
+			double value = Utils::String::toDouble(xp);
+
+			if (bindable != nullptr && !uniqueVariable)
 			{
-				double value = Utils::String::toDouble(xp);
-
-				if (bindable != nullptr && !uniqueVariable)
+				try
 				{
-					try
-					{
-						auto ret = Utils::MathExpr::evaluate(evaluableExpression.c_str(), 0, isColorProperty);
-						if (ret.type == Utils::MathExpr::NUMBER)
-							value = ret.number;
-					}
-					catch (const std::exception& e)
-					{
-						LOG(LogDebug) << "Evaluation exception " << e.what() << " : " << evaluableExpression;
-					}
-					catch (...)
-					{
-						LOG(LogDebug) << "Evaluation exception : " << evaluableExpression;
-					}
+					auto ret = Utils::MathExpr::evaluate(evaluableExpression.c_str(), 0, isColorProperty);   // NOLINT
+					if (ret.type == Utils::MathExpr::NUMBER)
+						value = ret.number;
 				}
-
-				comp->setProperty(propertyName, value);
+				catch (const std::exception& e)
+				{
+					LOG(LogDebug) << "Evaluation exception " << e.what() << " : " << evaluableExpression;
+				}
+				catch (...)
+				{
+					LOG(LogDebug) << "Evaluation exception : " << evaluableExpression;
+				}
 			}
-			break;
+
+			comp->setProperty(propertyName, value);
+		}
+		break;
 		case ThemeData::ThemeElement::Property::PropertyType::Bool:
 		{
 			if (evaluableExpression == "1")
 				comp->setProperty(propertyName, true);
 			else if (evaluableExpression == "0")
 				comp->setProperty(propertyName, false);
-			else 
+			else
 			{
 				bool value = false;
 
@@ -335,7 +253,7 @@ void BindingManager::updateBindings(GuiComponent* comp, IBindable* bindable, boo
 					}
 				}
 
-				comp->setProperty(propertyName, value); // negate ? !value : value);
+				comp->setProperty(propertyName, value);   // negate ? !value : value);
 			}
 		}
 		break;
@@ -351,10 +269,10 @@ void BindingManager::updateBindings(GuiComponent* comp, IBindable* bindable, boo
 		{
 			if (anim->enabledExpression.empty())
 				continue;
-			
+
 			std::string xp = anim->enabledExpression;
 			std::string evaluableExpression = updateBoundExpression(xp, bindable, text != nullptr && showDefaultText);
-			
+
 			bool value = false;
 
 			if (bindable != nullptr)
@@ -365,12 +283,13 @@ void BindingManager::updateBindings(GuiComponent* comp, IBindable* bindable, boo
 					if (ret.type == Utils::MathExpr::NUMBER)
 						value = (ret.number != 0);
 				}
-				catch (...) { }
+				catch (...)
+				{
+				}
 			}
 
 			anim->enabled = value;
 		}
-
 	}
 
 	if (recursive)
@@ -381,7 +300,7 @@ void BindingManager::updateBindings(GuiComponent* comp, IBindable* bindable, boo
 		StackPanelComponent* stack = dynamic_cast<StackPanelComponent*>(comp);
 		if (stack != nullptr)
 			stack->onSizeChanged();
-	}		
+	}
 }
 
 /////////////////////////////////////////////////////////////////////////////////////////////
@@ -440,7 +359,7 @@ int BindableProperty::toInteger()
 	case BindablePropertyType::Bool:
 		return b ? 1 : 0;
 	case BindablePropertyType::Float:
-		return (int) f;
+		return (int)f;
 	default:
 		break;
 	}
@@ -456,7 +375,7 @@ int BindableProperty::toFloat()
 	case BindablePropertyType::Path:
 		return Utils::String::toFloat(s);
 	case BindablePropertyType::Int:
-		return (float) i;
+		return (float)i;
 	case BindablePropertyType::Bool:
 		return b ? 1.0f : 0.0f;
 	case BindablePropertyType::Float:
@@ -468,71 +387,4 @@ int BindableProperty::toFloat()
 	return 0.0f;
 }
 
-
 /////////////////////////////////////////////////////////////////////////////////////////////
-// ComponentBinding
-/////////////////////////////////////////////////////////////////////////////////////////////
-
-ComponentBinding::ComponentBinding(GuiComponent* comp, IBindable* parent)
-{
-	mParent = parent;
-	mComponent = comp;
-	mTypeName = mComponent->getTag();
-}
-
-BindableProperty ComponentBinding::getProperty(const std::string& name)
-{
-	auto prop = mComponent->getProperty(name);
-
-	switch (prop.type)
-	{
-	case ThemeData::ThemeElement::Property::PropertyType::String:
-		return prop.s;
-	case ThemeData::ThemeElement::Property::PropertyType::Int:
-		return (int)prop.i;
-	case ThemeData::ThemeElement::Property::PropertyType::Bool:
-		return prop.b;
-	case ThemeData::ThemeElement::Property::PropertyType::Float:
-		return prop.f;
-	default:
-		break;
-	}
-
-	return BindableProperty::Null;
-}
-
-/////////////////////////////////////////////////////////////////////////////////////////////
-// GridTemplateBinding
-/////////////////////////////////////////////////////////////////////////////////////////////
-
-GridTemplateBinding::GridTemplateBinding(GuiComponent* comp, const std::string& label, IBindable* parent)
-	: ComponentBinding(comp, parent)
-{
-	mLabel = label;
-}
-
-BindableProperty GridTemplateBinding::getProperty(const std::string& name)
-{
-	if (name == "label")
-		return mLabel;
-
-	if (name == "h")
-	{
-		auto size = mComponent->getSize();
-		if (size.x() != 0)
-			return (size.y() / size.x());
-
-		return 1.0f;
-	}
-
-	if (name == "y")
-	{
-		auto size = mComponent->getSize();
-		if (size.y() != 0)
-			return (size.x() / size.y());
-
-		return 1.0f;
-	}
-
-	return ComponentBinding::getProperty(name);
-}

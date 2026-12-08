@@ -1,6 +1,14 @@
 #ifndef __THREADPOOL
 #define __THREADPOOL
 
+// Work queue shared by the asynchronous jobs of the frontend. A pool owns a
+// fixed set of worker threads (two per core by default) running the work items
+// queued from the UI thread, so long operations such as scraping or file
+// scanning do not block rendering. queueWorkItem() returns a shared WorkItem
+// that the caller can poll or wait for; the wait helpers cover one item, a list
+// of items, or every item except the one already running. The pool starts on
+// the first wait or explicitly, and its destructor stops the workers.
+
 #include <thread>
 #include <mutex>
 #include <queue>

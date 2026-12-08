@@ -11,8 +11,12 @@
 
 #define HOLD_TIME 1000
 
-GuiDetectDevice::GuiDetectDevice(Window* window, bool firstRun, const std::function<void()>& doneCallback) : GuiComponent(window), mFirstRun(firstRun), 
-	mBackground(window, ":/frame.png"), mGrid(window, Vector2i(1, 5))
+// First-run input wizard: prompts the user to hold a button on a controller,
+// then hands that device to GuiInputConfig. On later runs a configured device
+// can skip the wizard when it is already known to InputManager.
+GuiDetectDevice::GuiDetectDevice(Window* window, bool firstRun, const std::function<void()>& doneCallback)
+    : GuiComponent(window), mFirstRun(firstRun),
+      mBackground(window, ":/frame.png"), mGrid(window, Vector2i(1, 5))
 {
 	auto theme = ThemeData::getMenuTheme();
 	mBackground.setImagePath(theme->Background.path);
@@ -27,7 +31,7 @@ GuiDetectDevice::GuiDetectDevice(Window* window, bool firstRun, const std::funct
 
 	addChild(&mBackground);
 	addChild(&mGrid);
-	
+
 	// title
 	mTitle = std::make_shared<TextComponent>(mWindow, firstRun ? _("WELCOME") : _("CONFIGURE INPUT"), theme->Title.font, theme->Title.color, ALIGN_CENTER);
 	mGrid.setEntry(mTitle, Vector2i(0, 0), false, true, Vector2i(1, 1), GridFlags::BORDER_BOTTOM);
@@ -35,28 +39,28 @@ GuiDetectDevice::GuiDetectDevice(Window* window, bool firstRun, const std::funct
 	// device info
 	std::stringstream deviceInfo;
 	int numDevices = InputManager::getInstance()->getNumJoysticks();
-	
-	if(numDevices > 0) 
+
+	if (numDevices > 0)
 	{
-	  char strbuf[256];
-	  snprintf(strbuf, 256, ngettext("%i GAMEPAD DETECTED", "%i GAMEPADS DETECTED", numDevices), numDevices); 
-	  deviceInfo << strbuf;
+		char strbuf[256];
+		snprintf(strbuf, 256, ngettext("%i GAMEPAD DETECTED", "%i GAMEPADS DETECTED", numDevices), numDevices);
+		deviceInfo << strbuf;
 	}
 	else
-		deviceInfo << _("NO GAMEPADS DETECTED"); 
+		deviceInfo << _("NO GAMEPADS DETECTED");
 
 	mDeviceInfo = std::make_shared<TextComponent>(mWindow, deviceInfo.str(), theme->TextSmall.font, theme->TextSmall.color, ALIGN_CENTER);
 	mGrid.setEntry(mDeviceInfo, Vector2i(0, 1), false, true);
 
 	// message
-	mMsg1 = std::make_shared<TextComponent>(mWindow, _("HOLD A BUTTON ON YOUR DEVICE TO CONFIGURE IT."), theme->TextSmall.font, theme->Text.color, ALIGN_CENTER); 
+	mMsg1 = std::make_shared<TextComponent>(mWindow, _("HOLD A BUTTON ON YOUR DEVICE TO CONFIGURE IT."), theme->TextSmall.font, theme->Text.color, ALIGN_CENTER);
 	mGrid.setEntry(mMsg1, Vector2i(0, 2), false, true);
-	
-	if(firstRun)
-	  mMsg2 = std::make_shared<TextComponent>(mWindow, _("PRESS ESC TO CANCEL."), theme->TextSmall.font, theme->Text.color, ALIGN_CENTER);
+
+	if (firstRun)
+		mMsg2 = std::make_shared<TextComponent>(mWindow, _("PRESS ESC TO CANCEL."), theme->TextSmall.font, theme->Text.color, ALIGN_CENTER);
 	else
-	  mMsg2 = std::make_shared<TextComponent>(mWindow, _("PRESS ESC OR A HOTKEY TO CANCEL."), theme->TextSmall.font, theme->Text.color, ALIGN_CENTER);
-	
+		mMsg2 = std::make_shared<TextComponent>(mWindow, _("PRESS ESC OR A HOTKEY TO CANCEL."), theme->TextSmall.font, theme->Text.color, ALIGN_CENTER);
+
 	mGrid.setEntry(mMsg2, Vector2i(0, 3), false, true);
 
 	// currently held device
@@ -79,9 +83,9 @@ void GuiDetectDevice::onSizeChanged()
 
 	// grid
 	mGrid.setSize(mSize);
-	mGrid.setRowHeight(0, mTitle->getFont()->getHeight() * 1.1f);	
+	mGrid.setRowHeight(0, mTitle->getFont()->getHeight() * 1.1f);
 	mGrid.setRowHeight(2, mMsg1->getFont()->getHeight());
-	mGrid.setRowHeight(3, mMsg2->getFont()->getHeight());	
+	mGrid.setRowHeight(3, mMsg2->getFont()->getHeight());
 }
 
 bool GuiDetectDevice::input(InputConfig* config, Input input)
@@ -91,8 +95,8 @@ bool GuiDetectDevice::input(InputConfig* config, Input input)
 	if (input.device == DEVICE_MOUSE)
 		return true;
 
-	if((!mFirstRun && (input.device == DEVICE_KEYBOARD && input.type == TYPE_KEY && input.value && input.id == SDLK_ESCAPE)) ||
-	                 (input.device != DEVICE_KEYBOARD && config->isMappedTo("hotkey", input)))
+	if ((!mFirstRun && (input.device == DEVICE_KEYBOARD && input.type == TYPE_KEY && input.value && input.id == SDLK_ESCAPE)) ||
+	    (input.device != DEVICE_KEYBOARD && config->isMappedTo("hotkey", input)))
 	{
 		// cancel configuring
 		PowerSaver::resume();
@@ -100,15 +104,16 @@ bool GuiDetectDevice::input(InputConfig* config, Input input)
 		return true;
 	}
 
-	if(input.type == TYPE_BUTTON || input.type == TYPE_KEY ||input.type == TYPE_CEC_BUTTON)
+	if (input.type == TYPE_BUTTON || input.type == TYPE_KEY || input.type == TYPE_CEC_BUTTON)
 	{
-		if(input.value && mHoldingConfig == NULL)
+		if (input.value && mHoldingConfig == NULL)   // NOLINT
 		{
 			// started holding
 			mHoldingConfig = config;
 			mHoldTime = HOLD_TIME;
 			mDeviceHeld->setText(Utils::String::toUpper(config->getDeviceName()));
-		}else if(!input.value && mHoldingConfig == config)
+		}
+		else if (!input.value && mHoldingConfig == config)
 		{
 			// cancel
 			mHoldingConfig = NULL;
@@ -121,15 +126,15 @@ bool GuiDetectDevice::input(InputConfig* config, Input input)
 
 void GuiDetectDevice::update(int deltaTime)
 {
-	if(mHoldingConfig)
+	if (mHoldingConfig)
 	{
 		// If ES starts and if a known device is connected after startup skip controller configuration
-		if(mFirstRun && Utils::FileSystem::exists(InputManager::getConfigPath()) && InputManager::getInstance()->getNumConfiguredDevices() > 0)
+		if (mFirstRun && Utils::FileSystem::exists(InputManager::getConfigPath()) && InputManager::getInstance()->getNumConfiguredDevices() > 0)
 		{
-			if(mDoneCallback)
+			if (mDoneCallback)
 				mDoneCallback();
 			PowerSaver::resume();
-			delete this; // delete GUI element
+			delete this;   // delete GUI element
 		}
 		else
 		{
@@ -137,7 +142,7 @@ void GuiDetectDevice::update(int deltaTime)
 			const float t = (float)mHoldTime / HOLD_TIME;
 			unsigned int c = (unsigned char)(t * 255);
 			mDeviceHeld->setColor((c << 24) | (c << 16) | (c << 8) | 0xFF);
-			if(mHoldTime <= 0)
+			if (mHoldTime <= 0)
 			{
 				// picked one!
 				mWindow->pushGui(new GuiInputConfig(mWindow, mHoldingConfig, true, mDoneCallback));

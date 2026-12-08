@@ -131,6 +131,9 @@ namespace es::launcher::azahar
 		setQt(ini, "UI", "enable_discord_presence", "false");
 		setQt(ini, "UI", "callout_flags", "1");
 		setQt(ini, "UI", "Paths\\screenshot_path", ctx.paths.screenshots.string());
+		// ES loads states with keyboard chords; make sure they are the expected ones.
+		setQt(ini, "Shortcuts\\Main Window\\Quick Load", "KeySeq", "Ctrl+F2");
+		setQt(ini, "Shortcuts\\Main Window\\Load from Newest Non-Quicksave Slot", "KeySeq", "Ctrl+V");
 
 		// [Miscellaneous]
 		setQt(ini, "Miscellaneous", "check_for_update_on_start", "false");

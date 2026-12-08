@@ -13,17 +13,17 @@ class VideoComponent;
 
 struct GridImageProperties
 {
-public:
+  public:
 	GridImageProperties()
 	{
 		Loaded = false;
-		Visible  = false;
+		Visible = false;
 
 		reflexion = Vector2f::Zero();
 		pos = Vector2f(0.5f, 0.5f);
 		size = Vector2f(1.0f, 1.0f);
 		origin = Vector2f(0.5f, 0.5f);
-		color = colorEnd = 0xFFFFFFFF;		
+		color = colorEnd = 0xFFFFFFFF;
 		sizeMode = "maxSize";
 		roundCorners = 0;
 	}
@@ -37,7 +37,7 @@ public:
 			return;
 
 		image->setPosition(offsetPos.x() + pos.x() * parentSize.x(), offsetPos.y() + pos.y() * parentSize.y());
-		
+
 		if (!disableSize && sizeMode == "size")
 			image->setSize(size.x() * parentSize.x(), size.y() * parentSize.y());
 		else if (sizeMode == "minSize")
@@ -60,11 +60,11 @@ public:
 	Vector2f size;
 	Vector2f origin;
 	Vector2f reflexion;
-	
+
 	unsigned int color;
 	unsigned int colorEnd;
 
-	std::string  sizeMode;
+	std::string sizeMode;
 
 	Renderer::ShaderInfo customShader;
 
@@ -73,16 +73,16 @@ public:
 
 struct GridTextProperties
 {
-public:
+  public:
 	GridTextProperties()
 	{
 		Loaded = false;
 		Visible = false;
-		
+
 		pos = Vector2f(-1, -1);
-		size = Vector2f(1.0f, 0.30f);		
+		size = Vector2f(1.0f, 0.30f);
 		color = 0xFFFFFFFF;
-		backColor = 0;		
+		backColor = 0;
 		fontSize = 0;
 		glowColor = 0;
 		glowSize = 0;
@@ -100,7 +100,7 @@ public:
 
 		text->setPosition(pos.x() * parentSize.x(), pos.y() * parentSize.y());
 		text->setSize(size.x() * parentSize.x(), size.y() * parentSize.y());
-	//	text->setPadding(padding);
+		//	text->setPadding(padding);
 		text->setColor(color);
 		text->setBackgroundColor(backColor);
 		text->setGlowColor(glowColor);
@@ -108,7 +108,7 @@ public:
 		text->setAutoScroll(autoScroll);
 		text->setFont(fontPath, fontSize * Math::min(Renderer::getScreenHeight(), Renderer::getScreenWidth()));
 	}
-	
+
 	bool Loaded;
 	bool Visible;
 
@@ -121,7 +121,7 @@ public:
 	unsigned int glowColor;
 	float glowSize;
 
-	std::string  fontPath;
+	std::string fontPath;
 	float fontSize;
 	bool autoScroll;
 	Vector4f padding;
@@ -129,7 +129,7 @@ public:
 
 struct GridNinePatchProperties
 {
-public:
+  public:
 	GridNinePatchProperties()
 	{
 		Loaded = false;
@@ -168,11 +168,11 @@ public:
 	bool Loaded;
 	bool Visible;
 
-	Vector2f	 cornerSize;
+	Vector2f cornerSize;
 	unsigned int centerColor;
 	unsigned int edgeColor;
-	std::string  path;
-	Vector4f	 padding;
+	std::string path;
+	Vector4f padding;
 
 	unsigned int animateColor;
 	float animateTime;
@@ -183,27 +183,38 @@ public:
 
 struct GridTileProperties
 {
-	Vector2f				Size;
-	Vector4f				Padding;
-	std::string				SelectionMode;
+	Vector2f Size;
+	Vector4f Padding;
+	std::string SelectionMode;
 
 	GridNinePatchProperties Background;
 
-	GridTextProperties		Label;
-	GridImageProperties		Image;
-	GridImageProperties		Marquee;
-	GridImageProperties		Favorite;
-	GridImageProperties		Cheevos;
-	GridImageProperties		ImageOverlay;
+	GridTextProperties Label;
+	GridImageProperties Image;
+	GridImageProperties Marquee;
+	GridImageProperties Favorite;
+	GridImageProperties Cheevos;
+	GridImageProperties ImageOverlay;
 };
 
+// Grid tile used by ImageGridComponent.
+//
+// A tile owns its background nine-patch, label and main image, and can
+// optionally create a marquee, a video overlay, favorite/cheevos badges and
+// a custom image overlay. Theme values are parsed into GridTileProperties
+// objects so the default, selected and video-playing states can be swapped
+// without reparsing the theme. Geometry, rendering and selection logic are
+// implemented in the companion GridTile*.cpp files.
 class GridTileComponent : public GuiComponent
 {
-public:
+  public:
 	GridTileComponent(Window* window);
 	~GridTileComponent() override;
 
-	std::string getThemeTypeName() override { return "gridtile"; }
+	std::string getThemeTypeName() override
+	{
+		return "gridtile";
+	}
 
 	void render(const Transform4x4f& parentTrans) override;
 
@@ -217,12 +228,12 @@ public:
 
 	void resetImages();
 
-	void setLabel(std::string name);
+	void setLabel(const std::string& name);
 	void setVideo(const std::string& path, float defaultDelay = -1.0);
 
 	void setImage(const std::string& path, bool isDefaultImage = false);
 	void setMarquee(const std::string& path);
-	
+
 	void setFavorite(bool favorite);
 	void setCheevos(bool favorite);
 	bool hasFavoriteMedia();
@@ -234,7 +245,10 @@ public:
 	void renderBackground(const Transform4x4f& parentTrans);
 	void renderContent(const Transform4x4f& parentTrans, bool renderBackground = false);
 
-	bool shouldSplitRendering() { return isAnimationPlaying(3); };
+	bool shouldSplitRendering()
+	{
+		return isAnimationPlaying(3);
+	};
 
 	Vector3f getBackgroundPosition();
 
@@ -246,7 +260,10 @@ public:
 
 	bool isMinSizeTile();
 	bool hasMarquee();
-	void setIsDefaultImage(bool value = true) { mIsDefaultImage = value; }
+	void setIsDefaultImage(bool value = true)
+	{
+		mIsDefaultImage = value;
+	}
 
 	void forceMarquee(const std::string& path);
 
@@ -255,25 +272,32 @@ public:
 	Vector3f getLaunchTarget();
 	Vector2f getLaunchTargetSize();
 
-	void	startVideo();
+	void startVideo();
 
-	void	updateBindings(IBindable* bindable) override;
-	bool    hasItemTemplate() { return mHasItemTemplate; }
+	void updateBindings(IBindable* bindable) override;
+	bool hasItemTemplate()
+	{
+		return mHasItemTemplate;
+	}
 
-private:
+  private:
 	GuiComponent* getLaunchMedia();
 
-	void	handleStoryBoard(bool activate);
-	void	resetProperties();
-	void	createVideo();
-	void	createMarquee();
-	void	createFavorite();
-	void	createCheevos();
-	void	createImageOverlay();
-	void	stopVideo();
+	void handleStoryBoard(bool activate);
+	void resetProperties();
+	void createVideo();
+	void createMarquee();
+	void createFavorite();
+	void createCheevos();
+	void createImageOverlay();
+	void stopVideo();
 
 	void resize();
 
+	bool applyThemeItemTemplate(const std::shared_ptr<ThemeData>& theme, const std::string& view, const ThemeData::ThemeElement* grid);
+	void applyThemeVideo(const std::shared_ptr<ThemeData>& theme, const std::string& view);
+	void applyThemeImages(const std::shared_ptr<ThemeData>& theme, const std::string& view);
+	void applyThemeTextAndBackground(const std::shared_ptr<ThemeData>& theme, const std::string& view, const std::string& element, unsigned int properties);
 	static void applyThemeToProperties(const ThemeData::ThemeElement* elem, GridTileProperties& properties);
 
 	GridTileProperties& getCurrentProperties(bool mixValues = true);
@@ -297,7 +321,7 @@ private:
 	void setSelectedZoom(float percent);
 
 	float mSelectedZoomPercent;
-	bool mSelected;	
+	bool mSelected;
 
 	bool mIsDefaultImage;
 
@@ -316,4 +340,4 @@ private:
 	bool mImageLoaded;
 };
 
-#endif // ES_CORE_COMPONENTS_GRID_TILE_COMPONENT_H
+#endif   // ES_CORE_COMPONENTS_GRID_TILE_COMPONENT_H

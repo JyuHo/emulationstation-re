@@ -15,6 +15,44 @@
    You should have received a copy of the GNU Lesser General Public License
    along with this program.  If not, see <https://www.gnu.org/licenses/>.  */
 
+// Translation macros for EmulationStation-RE, adapted from GNU gettext.
+//
+// The build uses the system gettext when NLS is enabled; without ENABLE_NLS
+// the gettext family degrades to the identity, so a translated literal stays a
+// valid C string and the surrounding code needs no #ifdef of its own.
+//
+// The macros fall into four groups:
+//  * gettext() and ngettext() look a message up in the current text domain, and
+//    DEFAULT_TEXT_DOMAIN redirects them to a domain chosen by the library;
+//  * pgettext() and npgettext() add a context to separate identical strings
+//    that translate differently ("Post" as a verb or as a noun), with the d*
+//    forms taking the domain explicitly;
+//  * the *_expr forms accept non-literal contexts and messages, at the cost of
+//    building the lookup key at run time, while the plain forms require string
+//    literals so xgettext can extract them;
+//  * gettext_noop() marks a literal for extraction but leaves it untranslated
+//    until the string is shown, which is how the settings tables keep their
+//    English keys while displaying a localized label.
+//
+// GETTEXT_CONTEXT_GLUE is the EOT separator that joins a context and a message
+// id into the lookup key stored in the .mo file. The inline helpers below build
+// that key, call the libintl function and return the original message when no
+// translation exists; the variable-size array branch keeps the key on the
+// stack when the compiler supports it, and the fixed 1024-byte buffer plus
+// malloc fallback covers the other compilers. The __GNUC__/__clang__ block
+// selects the inline keyword that each compiler accepts. The libintl include
+// ordering at the top avoids the macro clashes documented for Solaris and
+// libstdc++, and GNULIB_defined_setlocale redirects setlocale to gnulib's
+// replacement so both libraries do not override each other.
+//
+// The domain is normally set once at startup with textdomain(); bindtextdomain()
+// points a domain at its installed locale directory, and bind_textdomain_codeset()
+// selects UTF-8 so the catalog bytes match the strings ES renders.
+//
+// ES calls these macros from the UI and the settings descriptors; the locale
+// itself is installed by LocaleES.cpp. The comments in this file come from
+// upstream gnulib and are kept in sync with it.
+
 #ifndef _LIBGETTEXT_H
 #define _LIBGETTEXT_H 1
 

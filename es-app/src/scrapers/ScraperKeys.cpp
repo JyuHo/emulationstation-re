@@ -1,3 +1,11 @@
+// Credentials used by the scrapers. Each accessor collects the keys from the
+// user settings and fills in the developer login compiled into the build when
+// the user left them empty, so release builds work without configuration. The
+// merge rules live in ScraperKeyFormat, shared with the screenshot and metadata
+// services; this file only maps the settings names to the formats each service
+// expects. RetroAchievements reads its user name from the global system
+// configuration rather than from es_settings.
+
 #include "scrapers/ScraperKeys.h"
 
 #include "ApiKeys.h"

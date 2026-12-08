@@ -2,6 +2,7 @@
 #ifndef ES_CORE_RESOURCES_TEXTURE_DATA_MANAGER_H
 #define ES_CORE_RESOURCES_TEXTURE_DATA_MANAGER_H
 
+#include <chrono>
 #include <condition_variable>
 #include <list>
 #include <map>
@@ -96,6 +97,7 @@ private:
 
 	std::shared_ptr<TextureData> getBlankTexture();
 
+	std::chrono::steady_clock::time_point mLastCleanup;
 	std::recursive_mutex	mMutex;
 
 	std::list<std::shared_ptr<TextureData> >												mTextures;

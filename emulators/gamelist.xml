@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gameList>
+  <game>
+    <path>./Azahar.sh</path>
+    <name>Azahar</name>
+    <desc>Nintendo 3DS emulator. Opens its configuration interface without launching a ROM.</desc>
+  </game>
+  <game>
+    <path>./Cemu.sh</path>
+    <name>Cemu</name>
+    <desc>Wii U emulator. Opens its configuration interface without launching a ROM.</desc>
+  </game>
+  <game>
+    <path>./Dolphin.sh</path>
+    <name>Dolphin</name>
+    <desc>GameCube / Wii emulator. Opens its configuration interface without launching a ROM.</desc>
+  </game>
+  <game>
+    <path>./DuckStation.sh</path>
+    <name>DuckStation</name>
+    <desc>PlayStation emulator. Opens its configuration interface without launching a ROM.</desc>
+  </game>
+  <game>
+    <path>./Eden.sh</path>
+    <name>Eden</name>
+    <desc>Nintendo Switch emulator. Opens its configuration interface without launching a ROM.</desc>
+  </game>
+  <game>
+    <path>./Fritchii.sh</path>
+    <name>Fritchii</name>
+    <desc>Nintendo Switch 2 emulator. Opens its configuration interface without launching a ROM.</desc>
+  </game>
+  <game>
+    <path>./melonDS.sh</path>
+    <name>melonDS</name>
+    <desc>Nintendo DS emulator. Opens its configuration interface without launching a ROM.</desc>
+  </game>
+  <game>
+    <path>./PCSX2.sh</path>
+    <name>PCSX2</name>
+    <desc>PlayStation 2 emulator. Opens its configuration interface without launching a ROM.</desc>
+  </game>
+  <game>
+    <path>./PPSSPP.sh</path>
+    <name>PPSSPP</name>
+    <desc>PSP emulator. Opens its configuration interface without launching a ROM.</desc>
+  </game>
+  <game>
+    <path>./Redream.sh</path>
+    <name>Redream</name>
+    <desc>Dreamcast emulator. Opens its configuration interface without launching a ROM.</desc>
+  </game>
+  <game>
+    <path>./RetroArch.sh</path>
+    <name>RetroArch</name>
+    <desc>Libretro emulator. Opens its configuration interface without launching a ROM.</desc>
+  </game>
+  <game>
+    <path>./RPCS3.sh</path>
+    <name>RPCS3</name>
+    <desc>PlayStation 3 emulator. Opens its configuration interface without launching a ROM.</desc>
+  </game>
+  <game>
+    <path>./xemu.sh</path>
+    <name>xemu</name>
+    <desc>Xbox emulator. Opens its configuration interface without launching a ROM.</desc>
+  </game>
+  <game>
+    <path>./Xenia-Edge.sh</path>
+    <name>Xenia Edge</name>
+    <desc>Xbox 360 emulator. Opens its configuration interface without launching a ROM.</desc>
+  </game>
+</gameList>

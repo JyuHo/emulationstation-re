@@ -1,6 +1,12 @@
 #ifndef API_SYSTEM
 #define API_SYSTEM
 
+// Public system API of ES: wraps the Batocera helpers used by the settings screens and the web
+// service. The structs below mirror the JSON and command output of those helpers (bios, themes,
+// packages, pads, services, hotkeys, brightness), while the ApiSystem class exposes the queries
+// and actions grouped by area. Calls that change the system run synchronously and report their
+// result to the UI, which shows progress through the busy component.
+
 #include <string>
 #include <map>
 #include "Window.h"

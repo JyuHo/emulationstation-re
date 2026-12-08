@@ -13,12 +13,19 @@ class TextComponent;
 // RomM settings: server, pairing, library, media, collections and play time.
 class GuiRommSettings : public GuiSettings
 {
-public:
+  public:
 	explicit GuiRommSettings(Window* window);
 
 	static void open(Window* window);
 
-private:
+  private:
+	void setupIntegration();
+	void setupServer();
+	void setupAccount();
+	void setupLibrary();
+	void setupSettings();
+	void setupFinalize();
+
 	Romm::RommConfig currentConfig();
 
 	void reopen();
@@ -41,4 +48,4 @@ private:
 	bool mNeedsMenuReload;
 };
 
-#endif // ES_APP_GUIS_GUI_ROMM_SETTINGS_H
+#endif   // ES_APP_GUIS_GUI_ROMM_SETTINGS_H

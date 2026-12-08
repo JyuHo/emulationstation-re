@@ -102,7 +102,8 @@ namespace es::launcher::util
 				return true;
 
 			std::string lower(value);
-			std::ranges::transform(lower, lower.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+			std::ranges::transform(lower, lower.begin(), [](unsigned char c)
+			    { return static_cast<char>(std::tolower(c)); });
 			return lower == "0" || lower == "false";
 		}
 
@@ -135,8 +136,11 @@ namespace es::launcher::util
 
 			return std::nullopt;
 		}
-	}
+	}   // namespace
 
+	// Translate one ES input name to the logical control it activates. Names the launcher
+	// does not know are left unbound, so a pad may expose extra inputs without breaking
+	// the launch.
 	std::optional<PadControl> padControl(std::string_view esInput)
 	{
 		for (const auto& [name, control] : controls)
@@ -145,6 +149,9 @@ namespace es::launcher::util
 		return std::nullopt;
 	}
 
+	// Find the control a shared hotkey is really bound to. ES lets the hotkey reuse the
+	// button of another input, while SDL can map "guide" only once; reporting the shared
+	// control lets the SDL string skip the duplicate instead of emitting it twice.
 	PadControl hotkeyControl(const Controller& pad)
 	{
 		const InputBinding* hotkey = pad.find("hotkey");
@@ -161,6 +168,10 @@ namespace es::launcher::util
 		return PadControl::Guide;
 	}
 
+	// Build SDL_GAMECONTROLLERCONFIG, one line per pad with a GUID. SDL reads its own
+	// controller database first, but this string has priority and describes the pads as
+	// they are bound in ES: the same buttons, from the same device nodes. A name that
+	// contains a comma would split the CSV field, so commas become dots.
 	std::string gameControllerConfig(const std::vector<Controller>& controllers)
 	{
 		std::string result;
@@ -198,15 +209,23 @@ namespace es::launcher::util
 		return result;
 	}
 
+	// Drop the CRC half of a 32-digit SDL GUID. SDL's GUIDs end with a CRC of the pad's
+	// name, which changes when a translation changes; the first half identifies the
+	// hardware, so comparisons between saved and current pads use it.
 	std::string guidWithoutCrc(std::string_view guid)
 	{
 		std::string result(guid);
-		std::ranges::transform(result, result.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+		std::ranges::transform(result, result.begin(), [](unsigned char c)
+		    { return static_cast<char>(std::tolower(c)); });
 		if (result.size() == 32)
 			result.replace(4, 4, "0000");
 		return result;
 	}
 
+	// Configure SDL in the launched process. HIDAPI is turned off unless the player asked
+	// for it: the kernel driver exposes a stable device node, while the HIDAPI GUID of a
+	// pad can differ between SDL versions. The controller string is always passed, even
+	// when it is empty, so a stale variable from the desktop cannot leak in.
 	void setPadEnvironment(Command& cmd, const std::vector<Controller>& controllers)
 	{
 		if (hidapiDisabled(std::getenv("SDL_JOYSTICK_HIDAPI")))
@@ -224,9 +243,12 @@ namespace es::launcher::util
 		cmd.env["SDL_GAMECONTROLLERCONFIG"] = gameControllerConfig(controllers);
 	}
 
+	// The pad with the lowest player number is the one the emulator should receive as
+	// player one. ES may leave gaps in the numbering after a controller is unplugged,
+	// so the minimum is used rather than the first entry of the vector.
 	const Controller* firstPlayer(const LaunchContext& ctx)
 	{
 		auto it = std::ranges::min_element(ctx.controllers, {}, &Controller::player);
 		return it == ctx.controllers.end() ? nullptr : &*it;
 	}
-}
+}   // namespace es::launcher::util

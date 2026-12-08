@@ -47,6 +47,13 @@ public:
 	virtual ~Font();
 
 	Vector2f sizeText(const std::string& text, float lineSpacing = 1.5f, float letterSpacing = 0.0f);   // Returns the expected size of a string when rendered.  Extra spacing is applied to the Y axis.
+	float getAlphabetWidth()
+	{
+		if (mAlphabetWidth < 0.0f)
+			mAlphabetWidth = sizeText("ABCDEFGHIJKLMNOPQRSTUVWXYZ").x();
+
+		return mAlphabetWidth;
+	}
 	TextCache* buildTextCache(const std::string& text, float offsetX, float offsetY, unsigned int color, float letterSpacing = 0.0f);
 	TextCache* buildTextCache(const std::string& text, Vector2f offset, unsigned int color, float xLen, Alignment alignment = ALIGN_LEFT, float lineSpacing = 1.5f, float letterSpacing = 0.0f);
 
@@ -164,6 +171,7 @@ public:
 	int mSize;
 	const std::string mPath;
 	bool mLoaded;
+	float mAlphabetWidth;
 
 	float getNewlineStartOffset(const std::string& text, const unsigned int& charStart, const float& xLen, const Alignment& alignment, float letterSpacing = 0.0f);
 

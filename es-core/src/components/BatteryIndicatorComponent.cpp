@@ -1,3 +1,13 @@
+// Battery and network indicator of the status bar. It extends the controller
+// activity component with the battery and network artwork, choosing one of the
+// in-charge, full, 75, 50, 25 and empty icons from the level reported by the
+// battery watcher. The icons come from the theme when it defines them and from
+// the built-in resource set otherwise; the network badge is only added when its
+// SVG is available. On a small screen the component uses the compact position
+// and size so it still fits next to the clock and the controller indicators,
+// and the status bar re-applies the layout when the theme changes. A missing
+// battery hides the whole component until the watcher reports one.
+
 #include "components/BatteryIndicatorComponent.h"
 
 #include "resources/TextureResource.h"

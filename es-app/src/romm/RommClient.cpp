@@ -1,5 +1,11 @@
 #include "romm/RommClient.h"
 
+// RomM HTTP client: builds authenticated requests, posts JSON and multipart bodies, downloads
+// roms with a stall timeout and reports progress, and converts the server's JSON into plain
+// values. A cancel flag aborts a transfer without leaving a partial file behind. SSL
+// verification follows the base URL and the self-signed option; API responses are accepted
+// compressed, game downloads never are.
+
 #include <atomic>
 #include <ctime>
 #include "utils/FileSystemUtil.h"

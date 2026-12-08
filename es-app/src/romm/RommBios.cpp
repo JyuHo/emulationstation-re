@@ -1,5 +1,11 @@
 #include "romm/RommBios.h"
 
+// RomM firmware support: stores the server's firmware catalogue in a small XML snapshot, compares
+// it with the files in the BIOS folder, and downloads the missing entries through the RomM client.
+// The snapshot is written atomically, destinations are kept inside the BIOS folder, and the
+// download loop honors cancellation and reports progress per file. The launch check remembers the
+// game it already inspected so a re-entered launch does not repeat the missing-file scan.
+
 #include "romm/RommClient.h"
 #include "romm/RommConfig.h"
 

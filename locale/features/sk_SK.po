@@ -1389,6 +1389,15 @@ msgstr "Ovládač 4"
 msgid "CONTROLLER 4 INPUT MAPPING"
 msgstr "Mapovanie ovládača 4"
 
+msgid "CONTROLLER 5"
+msgstr "Ovládač 5"
+
+msgid "CONTROLLER 6"
+msgstr "Ovládač 6"
+
+msgid "CONTROLLER 7"
+msgstr "Ovládač 7"
+
 msgid "CONTROLLER COMBINATION"
 msgstr "Kombinácia ovládača"
 
@@ -1923,6 +1932,9 @@ msgstr "Zdvojnásobiť renderovacie rozlíšenie."
 msgid "Dreamcast BIOS's language setting. Can change the language of some games. Some games default to Japanese."
 msgstr "Nastavenie jazyka Dreamcast BIOS. Môže zmeniť jazyk niektorých hier. Niektoré hry sú štandardne nastavené na japončinu."
 
+msgid "DualShock / Xbox Type"
+msgstr "Typ DualShock/Xbox"
+
 msgid "DualShock Controller"
 msgstr "DualShock ovládač"
 
@@ -2307,6 +2319,9 @@ msgstr "Preskočenie snímok (iba GL64MK2)"
 msgid "FRAMESKIP CONTROL"
 msgstr "OVLÁDANIE PRESKAKOVANIA SNÍMKOV"
 
+msgid "FULLSCREEN"
+msgstr "Celá obrazovka"
+
 msgid "FXAA"
 msgstr "FXAA"
 
@@ -2661,6 +2676,9 @@ msgstr "HARDVÉROVÝ SHADER"
 msgid "HARDWARE TESSELLATION"
 msgstr "HARDVÉROVÁ TESELÁCIA"
 
+msgid "HDR"
+msgstr "HDR"
+
 msgid "HI-RES ARTIFACTING"
 msgstr "Hi-res artefakty"
 
@@ -2798,6 +2816,9 @@ msgstr "Okamžité"
 
 msgid "Improve audio accuracy (experimental)."
 msgstr "Zlepšiť presnosť zvuku (experimentálne)."
+
+msgid "Improve performance if VSync is disabled and using Vulkan."
+msgstr "Zlepší výkon, ak je VSync zakázaný a používa Vulkan."
 
 msgid "Improves clarity of distant textures when mip-mapping is enabled."
 msgstr "Zlepšuje čistotu vzdialených textúr, ak je povolený mip-mapping."
@@ -3531,6 +3552,9 @@ msgstr "Nórčina (Bokmaal)"
 msgid "Norwegian (no)"
 msgstr "Nórčina (no)"
 
+msgid "Not Connected"
+msgstr "Nepripojený"
+
 msgid "Not all games support 3D pad."
 msgstr "Nie všetky hry podporujú 3D pad."
 
@@ -3773,6 +3797,12 @@ msgstr "Prednačítať shadery"
 
 msgid "PREFERRED SPU THREADS"
 msgstr "Preferované SPU thready"
+
+msgid "PS1 Analog Joystick"
+msgstr "PS1 analógový joystick"
+
+msgid "PS3 CONTROLLER"
+msgstr "Ovládač PS3"
 
 msgid "PVM Style (FirebrandX)"
 msgstr "PVM štýl (FirebrandX)"
@@ -4134,6 +4164,9 @@ msgstr "Režim mierky"
 msgid "SCALING MODE"
 msgstr "Režim škálovania"
 
+msgid "SCANLINES"
+msgstr "Scan riadky"
+
 msgid "SCREEN BORDERS"
 msgstr "Okraje obrazovky"
 
@@ -4290,6 +4323,9 @@ msgstr "Roztiahnuť na vyplnenie"
 msgid "STRICT RENDERING MODE"
 msgstr "Prísny renderovací režim"
 
+msgid "SUBTITLES"
+msgstr "Titulky"
+
 msgid "SUPER FX OVERCLOCK"
 msgstr "Super FX pretaktovanie"
 
@@ -4326,6 +4362,9 @@ msgstr "Saudská Arábia"
 msgid "Scale to best fit"
 msgstr "Najlepšie prispôsobenie"
 
+msgid "Scale2x"
+msgstr "Zväčšiť 2x"
+
 msgid "ScaleForce"
 msgstr "ScaleForce"
 
@@ -4337,6 +4376,9 @@ msgstr "Filter interpolácie sken riadkov (SAI)"
 
 msgid "Screen Resolution (Default)"
 msgstr "Rozlíšenie obrazovky (predvolené)"
+
+msgid "Search for custom configured joystick profiles."
+msgstr "Hľadať vlastné nakonfigurované profily joysticku."
 
 msgid "Sega/Mega CD"
 msgstr "Sega/Mega CD"
@@ -4517,6 +4559,9 @@ msgstr "Niektoré hry majú problémy so zobrazením animácie, iné to vyžaduj
 
 msgid "Sony CXA2025AS"
 msgstr "Sony CXA2025AS"
+
+msgid "Sony DS"
+msgstr "Sony DS"
 
 msgid "SounBlaster 1.0"
 msgstr "SounBlaster 1.0"
@@ -4721,6 +4766,9 @@ msgstr "Úroveň zväčšenia textúr"
 
 msgid "TEXTURE UPSCALING TYPE"
 msgstr "Metóda škálovania textúr"
+
+msgid "THREADED PRESENTATION"
+msgstr "Vláknová prezentácia"
 
 msgid "THREADED VIDEO"
 msgstr "Vláknové video"
@@ -4931,6 +4979,9 @@ msgstr "Použiť DSP audio"
 
 msgid "USE FIRMWARE SETTINGS"
 msgstr "Použiť nastavenia firmvéru"
+
+msgid "USE PAD PROFILES"
+msgstr "Použiť profily ovládačov"
 
 msgid "USE PRE-EMPTIVE FRAMES"
 msgstr "Použiť preemptívne snímky"

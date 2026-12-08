@@ -15,7 +15,7 @@ namespace Renderer
 {
 	class Shader
 	{
-	public:
+	  public:
 		Shader()
 		{
 			id = -1;
@@ -28,7 +28,7 @@ namespace Renderer
 		GLuint id;
 		bool compileStatus;
 
-	private:
+	  private:
 		// Compile a shader
 		// id should be a valid shader id created by glCreateShader with GL_VERTEX_SHADER or GL_FRAGMENT_SHADER type
 		bool compile(GLuint id, const char* source, GLenum type);
@@ -36,13 +36,13 @@ namespace Renderer
 
 	class ShaderProgram
 	{
-	public:
+	  public:
 		ShaderProgram();
 
 		bool loadFromFile(const std::string& path);
 
 		// Links vertex and fragment shaders together to make a GLSL program
-		bool createShaderProgram(Shader &vertexShader, Shader &fragmentShader);
+		bool createShaderProgram(Shader& vertexShader, Shader& fragmentShader);
 
 		void select(GLuint vertexBuffer, GLuint indexBuffer);
 		void unSelect();
@@ -59,75 +59,89 @@ namespace Renderer
 
 		void setCustomUniformsParameters(const std::map<std::string, std::string>& parameters);
 
-		bool supportsTextureSize() { return mTextureSize != -1; }
-		bool supportsCornerRadius() { return mCornerRadius != -1; }
+		bool supportsTextureSize()
+		{
+			return mTextureSize != -1;
+		}
+		bool supportsCornerRadius()
+		{
+			return mCornerRadius != -1;
+		}
 
 		void deleteProgram();
 
-	private:
+	  private:
 		void setUniformEx(const std::string& name, const std::string& value);
 
-		GLuint mId;
-		bool linkStatus;
-		GLint mPositionAttribute;
-		GLint mColorAttribute;
-		GLint mTexCoordAttribute;
-		GLint mvpUniform;
+		GLuint mId = -1;
+		bool linkStatus = false;
+		GLint mPositionAttribute = -1;
+		GLint mColorAttribute = -1;
+		GLint mTexCoordAttribute = -1;
+		GLint mvpUniform = -1;
 
-		GLint mSaturation;		
-		GLint mTextureSize;
-		GLint mOutputSize;
-		GLint mOutputOffset;
-		GLint mInputSize;
-		GLint mResolution;
-		GLint mCornerRadius;
-		GLint mFrameCount;
-		GLint mFrameDirection;
-		GLint mSamplerUniform;
-		bool mSamplerInitialized;
-		GLuint mVertexArray;
+		GLint mSaturation = -1;
+		GLint mTextureSize = -1;
+		GLint mOutputSize = -1;
+		GLint mOutputOffset = -1;
+		GLint mInputSize = -1;
+		GLint mResolution = -1;
+		GLint mCornerRadius = -1;
+		GLint mFrameCount = -1;
+		GLint mFrameDirection = -1;
+		GLint mSamplerUniform = -1;
+		bool mSamplerInitialized = false;
+		GLuint mVertexArray = 0;
 
 		// Anything that resets uniform state must call invalidateUniformCache().
 		struct UniformCache
 		{
-			bool     matrixValid = false;
-			float    matrix[16] = { 0 };
+			bool matrixValid = false;
+			float matrix[16] = { 0 };
 
-			bool     saturationValid = false;
-			GLfloat  saturation = 0.0f;
+			bool saturationValid = false;
+			GLfloat saturation = 0.0f;
 
-			bool     cornerRadiusValid = false;
-			GLfloat  cornerRadius = 0.0f;
+			bool cornerRadiusValid = false;
+			GLfloat cornerRadius = 0.0f;
 
-			bool     textureSizeValid = false;
+			bool textureSizeValid = false;
 			Vector2f textureSize;
 
-			bool     inputSizeValid = false;
+			bool inputSizeValid = false;
 			Vector2f inputSize;
 
-			bool     outputSizeValid = false;
+			bool outputSizeValid = false;
 			Vector2f outputSize;
 
-			bool     outputOffsetValid = false;
+			bool outputOffsetValid = false;
 			Vector2f outputOffset;
 
-			bool     resolutionValid = false;
+			bool resolutionValid = false;
 			Vector2f resolution;
 
-			bool     frameCountValid = false;
-			int      frameCount = -1;
+			bool frameCountValid = false;
+			int frameCount = -1;
 		};
 
 		UniformCache mUniformCache;
 
-		void invalidateUniformCache() { mUniformCache = UniformCache(); }
-		
+		void invalidateUniformCache()
+		{
+			mUniformCache = UniformCache();
+		}
+
 		struct UniformInfo
 		{
 			GLint location;
 			GLenum type;
 			// Last value uploaded, so unchanged parameters skip parsing and the GL call.
-			enum class State { UNKNOWN, ZERO, VALUE };
+			enum class State
+			{
+				UNKNOWN,
+				ZERO,
+				VALUE
+			};
 			State state = State::UNKNOWN;
 			std::string value;
 		};
@@ -135,10 +149,10 @@ namespace Renderer
 		std::map<std::string, UniformInfo> mCustomUniforms;
 		std::vector<Shader> mAttachedShaders;
 
-	private:
+	  private:
 		void findAttribsAndUniforms();
 	};
 
-} // Renderer::
+}   // namespace Renderer
 
-#endif // ES_CORE_RENDERER_SHADER_H
+#endif   // ES_CORE_RENDERER_SHADER_H

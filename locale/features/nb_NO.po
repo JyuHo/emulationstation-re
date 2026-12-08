@@ -1344,6 +1344,15 @@ msgstr "KONTROLLER 4"
 msgid "CONTROLLER 4 INPUT MAPPING"
 msgstr "TILORDNING AV INNGANGER FOR KONTROLLER 4"
 
+msgid "CONTROLLER 5"
+msgstr "KONTROLLER 5"
+
+msgid "CONTROLLER 6"
+msgstr "KONTROLLER 6"
+
+msgid "CONTROLLER 7"
+msgstr "KONTROLLER 7"
+
 msgid "CONTROLLER COMBINATION"
 msgstr "KOMBINASJON AV REGULATORER"
 
@@ -1815,6 +1824,9 @@ msgstr "Doble gjengivelsesoppløsningen."
 msgid "Dreamcast BIOS's language setting. Can change the language of some games. Some games default to Japanese."
 msgstr "Dreamcast BIOS' språkinnstilling. Kan endre språket i enkelte spill. Noen spill har japansk som standardinnstilling."
 
+msgid "DualShock / Xbox Type"
+msgstr "DualShock / Xbox Type"
+
 msgid "DualShock Controller"
 msgstr "DualShock-kontroller"
 
@@ -2174,6 +2186,9 @@ msgstr "FRAMESKIP"
 
 msgid "FRAMESKIP (GL64MK2 ONLY)"
 msgstr "FRAMESKIP (KUN GL64MK2)"
+
+msgid "FULLSCREEN"
+msgstr "FULLSKJERM"
 
 msgid "FXAA"
 msgstr "FXAA"
@@ -2642,6 +2657,9 @@ msgstr "Umiddelbar"
 
 msgid "Improve audio accuracy (experimental)."
 msgstr "Forbedre lydnøyaktigheten (eksperimentell)."
+
+msgid "Improve performance if VSync is disabled and using Vulkan."
+msgstr "Forbedret ytelse hvis VSync er deaktivert og Vulkan brukes."
 
 msgid "Improves clarity of distant textures when mip-mapping is enabled."
 msgstr "Forbedrer klarheten i fjerne teksturer når mip-mapping er aktivert."
@@ -3336,6 +3354,9 @@ msgstr "Norsk"
 msgid "Norwegian (no)"
 msgstr "Norsk (no)"
 
+msgid "Not Connected"
+msgstr "Ikke tilkoblet"
+
 msgid "Not all games support 3D pad."
 msgstr "Ikke alle spill støtter 3D-pad."
 
@@ -3536,6 +3557,12 @@ msgstr "FORHÅNDSBUFREDE SKYGGELASTERE"
 
 msgid "PREFERRED SPU THREADS"
 msgstr "FORETRUKNE SPU-TRÅDER"
+
+msgid "PS1 Analog Joystick"
+msgstr "PS1 analog styrespak"
+
+msgid "PS3 CONTROLLER"
+msgstr "PS3-KONTROLLER"
 
 msgid "PVM Style (FirebrandX)"
 msgstr "PVM Style (FirebrandX)"
@@ -3876,6 +3903,9 @@ msgstr "SKALERINGSMODUS"
 msgid "SCALING MODE"
 msgstr "SKALERINGSMODUS"
 
+msgid "SCANLINES"
+msgstr "SCANLINES"
+
 msgid "SCREEN BORDERS"
 msgstr "SKJERMGRENSER"
 
@@ -4002,6 +4032,9 @@ msgstr "STREKKE SEG FOR Å FYLLE"
 msgid "STRICT RENDERING MODE"
 msgstr "STRENG GJENGIVELSESMODUS"
 
+msgid "SUBTITLES"
+msgstr "UNDERTEKST"
+
 msgid "SUPER FX OVERCLOCK"
 msgstr "SUPER FX OVERKLOKKING"
 
@@ -4038,6 +4071,9 @@ msgstr "Saudi-Arabia"
 msgid "Scale to best fit"
 msgstr "Skalere for best mulig tilpasning"
 
+msgid "Scale2x"
+msgstr "Scale2x"
+
 msgid "ScaleForce"
 msgstr "ScaleForce"
 
@@ -4049,6 +4085,9 @@ msgstr "Interpolasjonsfilter for skanningslinjer (SAI)"
 
 msgid "Screen Resolution (Default)"
 msgstr "Skjermoppløsning (standard)"
+
+msgid "Search for custom configured joystick profiles."
+msgstr "Søk etter egendefinerte joystickprofiler."
 
 msgid "Sega/Mega CD"
 msgstr "Sega/Mega CD"
@@ -4217,6 +4256,9 @@ msgstr "Noen spill har problemer når animasjonen vises, andre krever det."
 
 msgid "Sony CXA2025AS"
 msgstr "Sony CXA2025AS"
+
+msgid "Sony DS"
+msgstr "Sony DS"
 
 msgid "SounBlaster 1.0"
 msgstr "SounBlaster 1.0"
@@ -4404,6 +4446,9 @@ msgstr "NIVÅ FOR OPPSKALERING AV TEKSTUR"
 msgid "TEXTURE UPSCALING TYPE"
 msgstr "TYPE OPPSKALERING AV TEKSTUR"
 
+msgid "THREADED PRESENTATION"
+msgstr "GJENGET PRESENTASJON"
+
 msgid "THREADED VIDEO"
 msgstr "TRÅDET VIDEO"
 
@@ -4586,6 +4631,9 @@ msgstr "BRUK DSP AUDIO"
 
 msgid "USE FIRMWARE SETTINGS"
 msgstr "BRUKE FASTVAREINNSTILLINGER"
+
+msgid "USE PAD PROFILES"
+msgstr "BRUKE PADPROFILER"
 
 msgid "USE PRE-EMPTIVE FRAMES"
 msgstr "BRUK FOREBYGGENDE RAMMER"

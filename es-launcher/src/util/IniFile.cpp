@@ -119,6 +119,20 @@ namespace es::launcher::util
 		return find(section) != nullptr;
 	}
 
+	std::vector<std::pair<std::string, std::string>> IniFile::entries(std::string_view section) const
+	{
+		std::vector<std::pair<std::string, std::string>> result;
+		const Section* s = find(section);
+		if (s == nullptr)
+			return result;
+
+		for (const Line& line : s->lines)
+			if (!line.key.empty())
+				result.emplace_back(line.key, line.value);
+
+		return result;
+	}
+
 	void IniFile::addSection(std::string_view section)
 	{
 		getOrAdd(section);

@@ -19,7 +19,7 @@ TextureDataManager::~TextureDataManager()
 }
 
 std::shared_ptr<TextureData> TextureDataManager::add(const TextureResource* key, bool tiled, bool linear)
-{	
+{
 	std::unique_lock<std::recursive_mutex> lock(mMutex);
 
 	// Find the entry in the list
@@ -66,7 +66,7 @@ void TextureDataManager::cancelAsync(const TextureResource* key)
 std::shared_ptr<TextureData> TextureDataManager::get(const TextureResource* key, TextureLoadMode enableLoading)
 {
 	std::unique_lock<std::recursive_mutex> lock(mMutex);
-	
+
 	// If it's in the cache then we want to remove it from it's current location and
 	// move it to the top
 	std::shared_ptr<TextureData> tex;
@@ -91,7 +91,7 @@ std::shared_ptr<TextureData> TextureDataManager::get(const TextureResource* key,
 		// Make sure it's loaded or queued for loading
 		if (enableLoading != TextureLoadMode::MOVETOTOPONLY && !tex->isLoaded())
 		{
-			//lock.unlock();
+			// lock.unlock();
 			load(tex);
 		}
 	}
@@ -134,6 +134,12 @@ bool compareTextures(const std::shared_ptr<TextureData>& first, const std::share
 
 void TextureDataManager::cleanupVRAM()
 {
+	const auto now = std::chrono::steady_clock::now();
+	if (now - mLastCleanup < std::chrono::milliseconds(500))
+		return;
+
+	mLastCleanup = now;
+
 	std::unique_lock<std::recursive_mutex> lock(mMutex);
 
 	size_t maxVRAM = (size_t)Settings::getInstance()->getInt("MaxVRAM") * 1024 * 1024;
@@ -149,7 +155,7 @@ void TextureDataManager::cleanupVRAM()
 		if (!tex->isReloadable() || tex->isRequired() || !tex->isLoaded())
 			continue;
 
-		auto textureSize = tex->getMemoryUsage(MemoryUsageType::Allocated); // pass == 0 ? MemoryUsageType::RAM : MemoryUsageType::VRAM);
+		auto textureSize = tex->getMemoryUsage(MemoryUsageType::Allocated);   // pass == 0 ? MemoryUsageType::RAM : MemoryUsageType::VRAM);
 		if (textureSize == 0)
 			continue;
 
@@ -201,141 +207,15 @@ void TextureDataManager::load(std::shared_ptr<TextureData> tex, bool block)
 		tex->releaseVRAM();
 		tex->releaseRAM();
 
-		block = true; // Reload instantly or other instances will fade again
+		block = true;   // Reload instantly or other instances will fade again
 	}
 
-	mLoader->remove(tex);	
+	mLoader->remove(tex);
 
 	if (!block)
 		mLoader->load(tex);
 	else
-		tex->load();	
-}
-
-TextureLoader::TextureLoader(TextureDataManager* mgr) : mExit(false)
-{
-	int num_threads = std::thread::hardware_concurrency() / 2;
-	if (num_threads < 2)
-		num_threads = 2;
-
-	for (int i = 0; i < num_threads; i++)
-		mThreads.push_back(std::thread(&TextureLoader::threadProc, this));
-}
-
-TextureLoader::~TextureLoader()
-{
-	// Just abort any waiting texture
-	clearQueue();
-
-	// Exit the thread
-	mExit = true;
-	mEvent.notify_all();
-
-	for (std::thread& t : mThreads)
-		t.join();
-}
-
-
-void TextureLoader::threadProc()
-{
-
-	while (true)
-	{		
-		// Wait for an event to say there is something in the queue
-		std::unique_lock<std::mutex> lock(mLoaderLock);
-		mEvent.wait(lock, [this]() { return !paused && (mExit || !mTextureDataQ.empty()); });
-
-		if (mExit)
-			break;
-
-		if (!mTextureDataQ.empty())
-		{
-			std::shared_ptr<TextureData> textureData = mTextureDataQ.front();
-
-			mTextureDataQ.pop_front();
-			mTextureDataQSet.erase(textureData);
-
-			if (textureData && !textureData->isLoaded())
-			{
-				mProcessingTextureDataQ.insert(textureData);
-
-				lock.unlock();
-
-				try { textureData->load(); }
-				catch (...) { }
-
-				lock.lock();
-
-				mProcessingTextureDataQ.erase(textureData);
-			}
-
-			lock.unlock();			
-		}		
-	}
-}
-
-std::atomic<bool> TextureLoader::paused = false;
-
-void TextureLoader::load(std::shared_ptr<TextureData> textureData)
-{
-//	if (paused)
-	//	return;
-
-	std::unique_lock<std::mutex> lock(mLoaderLock);
-
-	// Make sure it's not already loaded
-	if (textureData->isLoaded())
-		return;
-
-	// If is is currently loading, don't add again
-	if (mProcessingTextureDataQ.find(textureData) != mProcessingTextureDataQ.cend())
-		return;
-
-	// Remove it from the queue if it is already there
-	if (mTextureDataQSet.erase(textureData) > 0)
-	{
-		auto tx = std::find(mTextureDataQ.cbegin(), mTextureDataQ.cend(), textureData);
-		if (tx != mTextureDataQ.cend())
-			mTextureDataQ.erase(tx);
-	}
-
-	// Put it on the start of the queue as we want the newly requested textures to load first
-	mTextureDataQ.push_front(textureData);
-	mTextureDataQSet.insert(textureData);
-
-	mEvent.notify_one();
-}
-
-bool TextureLoader::remove(std::shared_ptr<TextureData> textureData)
-{
-	// Just remove it from the queue so we don't attempt to load it
-	std::unique_lock<std::mutex> lock(mLoaderLock);
-
-	if (mTextureDataQSet.erase(textureData) > 0)
-	{
-		auto tx = std::find(mTextureDataQ.cbegin(), mTextureDataQ.cend(), textureData);
-		if (tx != mTextureDataQ.cend())
-			mTextureDataQ.erase(tx);
-
-		return true;
-	}
-
-	return false;
-}
-
-void TextureLoader::clearQueue()
-{
-	std::unique_lock<std::mutex> lock(mLoaderLock);
-
-	// Just abort any waiting texture
-	mTextureDataQSet.clear();
-	mTextureDataQ.clear();	
-}
-
-int TextureLoader::getQueueSize()
-{
-	std::unique_lock<std::mutex> lock(mLoaderLock);
-	return mTextureDataQSet.size() + mProcessingTextureDataQ.size();
+		tex->load();
 }
 
 void TextureDataManager::clearQueue()

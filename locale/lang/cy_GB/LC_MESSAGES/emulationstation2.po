@@ -14,32 +14,725 @@ msgstr ""
 "Plural-Forms: nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n==3 ? "
 "3 : n==6 ? 4 : 5);\n"
 
-msgid "Searching"
-msgstr "Yn chwilio"
+msgid "Extracting"
+msgstr "Echdynnu"
 
-msgid "Publisher"
-msgstr "Cyhoeddwr"
+msgid "all games"
+msgstr "holl gemau"
 
-msgid "Developer"
-msgstr "Datblygwr"
+msgid "last played"
+msgstr "chwaraewyd olaf"
+
+msgid "favorites"
+msgstr "ffefrynnau"
+
+msgid "2 players"
+msgstr "2 chwaraewyr"
+
+msgid "4 players"
+msgstr "4 chwaraewyr"
+
+msgid "never played"
+msgstr "erioed wedi chwarae"
+
+msgid "RetroAchievements"
+msgstr "cyflawniadau-retro"
+
+msgid "arcade"
+msgstr "arcêd"
+
+msgid "vertical arcade"
+msgstr ""
+
+msgid "lightgun games"
+msgstr ""
+
+msgid "wheel games"
+msgstr ""
+
+msgid "trackball games"
+msgstr ""
+
+msgid "spinner games"
+msgstr ""
+
+msgid "collections"
+msgstr "casgliadau"
+
+#, c-format
+msgid "Added '%s' to '%s'"
+msgstr "Wedi adio '%s' i '%s'"
+
+#, c-format
+msgid "Removed '%s' from '%s'"
+msgstr "Wedi tynnu '%s' o '%s'"
+
+msgid "This collection is empty."
+msgstr "Mae'r casgliad hwn yn wag."
+
+#. TRANSLATION: number of developpers / various developpers
+msgid "None"
+msgstr "Dim"
+
+msgid "Various"
+msgstr "Amrywiol"
+
+#, c-format
+msgid "This collection contains %i game: %s"
+msgid_plural "This collection contains %i games, including: %s"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+msgstr[4] ""
+msgstr[5] ""
+
+msgid "DOWNLOADING"
+msgstr "LAWRLWYTHO"
+
+msgid "THEME INSTALLED SUCCESSFULLY"
+msgstr "THEMA WEDI'I OSOD YN LLWYDDIANNUS"
+
+msgid "AN ERROR OCCURRED"
+msgstr "DIGWYDDODD GWALL"
+
+msgid "THEME UNINSTALLED SUCCESSFULLY"
+msgstr "THEMA WEDI'I DADOSOD YN LLWYDDIANNUS"
+
+msgid "BEZELS INSTALLED SUCCESSFULLY"
+msgstr "GWEFLAU WEDI'I OSOD YN LLWYDDIANNUS"
+
+msgid "BEZELS UNINSTALLED SUCCESSFULLY"
+msgstr "GWEFLAU WEDI'I DADOSOD"
+
+msgid "PACKAGE INSTALLED SUCCESSFULLY"
+msgstr "PECYNNAU WEDI'I OSOD YN LLWYDDIANNUS"
+
+msgid "PACKAGE REMOVED SUCCESSFULLY"
+msgstr "PECYNNAU WEDI'I DADOSOD YN LLWYDDIANNUS"
+
+msgid "EMULATOR INSTALLED SUCCESSFULLY"
+msgstr ""
+
+msgid "EMULATOR REMOVED SUCCESSFULLY"
+msgstr ""
+
+msgid "CORE INSTALLED SUCCESSFULLY"
+msgstr ""
+
+msgid "CORE REMOVED SUCCESSFULLY"
+msgstr ""
+
+msgid "SLOT"
+msgstr "SLOT"
+
+msgid "AUTO SAVE"
+msgstr "ARBED AWTO"
+
+msgid "THE EMULATOR EXITED UNEXPECTEDLY"
+msgstr ""
+
+msgid "BAD COMMAND LINE ARGUMENTS"
+msgstr ""
+
+msgid "INVALID CONFIGURATION"
+msgstr ""
+
+msgid "UNKNOWN EMULATOR"
+msgstr ""
+
+msgid "EMULATOR IS MISSING"
+msgstr ""
+
+msgid "CORE IS MISSING"
+msgstr ""
+
+msgid "UKNOWN ERROR"
+msgstr ""
+
+msgid "OK"
+msgstr "IAWN"
+
+msgid "FAVORITES"
+msgstr "FFEFRYNNAU"
+
+msgid "GENRE"
+msgstr "GENRE"
+
+msgid "TAG"
+msgstr ""
+
+msgid "FAMILY"
+msgstr ""
+
+msgid "PLAYERS"
+msgstr "CHWARAEWYR"
+
+msgid "PUBLISHER/DEVELOPER"
+msgstr ""
+
+msgid "RATING"
+msgstr "MARCIAU SÊR"
+
+msgid "YEAR"
+msgstr "BLWYDDYN"
+
+msgid "LANGUAGE"
+msgstr "IAITH"
+
+msgid "REGION"
+msgstr "RHANBARTH"
+
+msgid "KIDGAME"
+msgstr "GÊM PLANT"
+
+msgid "ALREADY PLAYED"
+msgstr "WEDI CHWARAE"
+
+msgid "HAS ACHIEVEMENTS"
+msgstr "GYDA CYFLAWNIADAU"
+
+msgid "VERTICAL"
+msgstr ""
+
+msgid "LIGHTGUN"
+msgstr ""
+
+msgid "STEERING WHEEL"
+msgstr ""
+
+msgid "TRACKBALL"
+msgstr ""
+
+msgid "SPINNER"
+msgstr ""
+
+msgid "DOWNLOADED"
+msgstr ""
+
+msgid "HAVING MEDIAS"
+msgstr ""
+
+msgid "MISSING MEDIAS"
+msgstr ""
+
+msgid "SEARCH"
+msgstr "CHWILIO"
+
+msgid "FILENAME, ASCENDING"
+msgstr "ENW FFEILIAU, ESGYNNOL"
+
+msgid "FILENAME, DESCENDING"
+msgstr "ENW FFEILIAU DISGYNNOL"
+
+msgid "RATING, ASCENDING"
+msgstr "MARCIAU SÊR, ESGYNNOL"
+
+msgid "RATING, DESCENDING"
+msgstr "MARCIAU SÊR, DISGYNNOL"
+
+msgid "TIMES PLAYED, ASCENDING"
+msgstr "NIFER O WEITHIAU CHWARAEWYD, ESGYNNOL"
+
+msgid "TIMES PLAYED, DESCENDING"
+msgstr "NIFER O WEITHIAU CHWARAEWYD, DISGYNNOL"
+
+msgid "LAST PLAYED, ASCENDING"
+msgstr "CHWARAEWYD DIWETHAF, ESGYNNOL"
+
+msgid "LAST PLAYED, DESCENDING"
+msgstr "CHWARAE DIWETHAF, DISGYNNOL"
+
+msgid "NUMBER PLAYERS, ASCENDING"
+msgstr "NIFE O CHWARAEWYR, ESGYNNOL"
+
+msgid "NUMBER PLAYERS, DESCENDING"
+msgstr "NIFE O CHWARAEWYR, DISGYNNOL"
+
+msgid "RELEASE DATE, ASCENDING"
+msgstr "DYDDIAD RHYDDHAU, ESGYNNOL"
+
+msgid "RELEASE DATE, DESCENDING"
+msgstr "DYDDIAD RHYDDHAU, DISGYNNOL"
+
+msgid "GENRE, ASCENDING"
+msgstr "GENRE, ESGYNNOL"
+
+msgid "GENRE, DESCENDING"
+msgstr "GENRE, DISGYNNOL"
+
+msgid "DEVELOPER, ASCENDING"
+msgstr "DATBLYGWR, ESGYNNOL"
+
+msgid "DEVELOPER, DESCENDING"
+msgstr "DATBLYGWR, DISGYNNOL"
+
+msgid "PUBLISHER, ASCENDING"
+msgstr "CYHOEDDWR, ESGYNNOL"
+
+msgid "PUBLISHER, DESCENDING"
+msgstr "CYHOEDDWR, DISGYNNOL"
+
+msgid "SYSTEM, ASCENDING"
+msgstr "SYSTEM, ESGYNNOL"
+
+msgid "SYSTEM, DESCENDING"
+msgstr "SYSTEM, DISGYNNOL"
+
+msgid "FILE CREATION DATE, ASCENDING"
+msgstr "DYDDIAD CREU FFEIL, ESGYNNOL"
+
+msgid "FILE CREATION DATE, DESCENDING"
+msgstr "DYDDIAD CREU FFEIL, DISGYNNOL"
+
+msgid "GAME TIME, ASCENDING"
+msgstr "AMSER GÊM, ESGYNNOL"
+
+msgid "GAME TIME, DESCENDING"
+msgstr "AMSER GÊM, DISGYNNOL"
+
+msgid "SYSTEM, RELEASE YEAR, ASCENDING"
+msgstr ""
+
+msgid "SYSTEM, RELEASE YEAR, DESCENDING"
+msgstr ""
+
+msgid "RELEASE YEAR, SYSTEM, ASCENDING"
+msgstr ""
+
+msgid "RELEASE YEAR, SYSTEM, DESCENDING"
+msgstr ""
+
+msgid "A,AN,THE"
+msgstr ""
+
+msgid "FINISHED"
+msgstr "GORFFENEDIG"
+
+msgid "SLOW"
+msgstr ""
+
+msgid "NOT WORKING"
+msgstr ""
+
+msgid "BUGGY"
+msgstr ""
+
+msgid "LIKED"
+msgstr ""
+
+msgid "DISLIKED"
+msgstr ""
+
+msgid "Name"
+msgstr "Enw"
+
+msgid "this game's name"
+msgstr ""
+
+msgid "Description"
+msgstr "Disgrifiad"
+
+msgid "this game's description"
+msgstr ""
 
 msgid "Genre"
 msgstr "Genre"
 
-msgid "Players"
-msgstr "Chwaraewyr"
+msgid "enter game genre"
+msgstr "gosod genre gemau"
 
-msgid "Released"
-msgstr "Rhyddhawyd"
+msgid "Tags"
+msgstr ""
+
+msgid "tags"
+msgstr ""
+
+msgid "Sort name"
+msgstr ""
+
+msgid "enter game sort name"
+msgstr ""
+
+msgid "Emulator"
+msgstr "Efelychwr"
+
+msgid "emulator"
+msgstr "efelychwr"
+
+msgid "Core"
+msgstr "Craidd"
+
+msgid "core"
+msgstr "craidd"
+
+msgid "Image"
+msgstr "Delwedd"
+
+msgid "enter path to image"
+msgstr "gosod llwybr i'r ddelwedd"
+
+msgid "Video"
+msgstr "Fideo"
+
+msgid "enter path to video"
+msgstr "gosod llwybr i'r fideo"
+
+msgid "Logo"
+msgstr "Logo"
+
+msgid "enter path to logo"
+msgstr "gosod llwybr i'r logo"
+
+msgid "Box"
+msgstr "Bocs"
+
+msgid "enter path to box"
+msgstr "gosod llwybr i'r bocs"
+
+msgid "Fan art"
+msgstr "Celf ffan"
+
+msgid "enter path to fan art"
+msgstr "gosod llwybr i'r celf ffan"
+
+msgid "Title shot"
+msgstr "Ciplun Teitl"
+
+msgid "enter path to title shot"
+msgstr "gosod llwybr i'r ciplun teitl"
+
+msgid "Manual"
+msgstr "Llawlyfr"
+
+msgid "enter path to manual"
+msgstr "gosod llwybr i'r llawlyfr"
+
+msgid "Magazine"
+msgstr ""
+
+msgid "enter path to magazine"
+msgstr ""
+
+msgid "Map"
+msgstr "Map"
+
+msgid "enter path to map"
+msgstr "gosod llwybr i'r map"
+
+msgid "Bezel (16:9)"
+msgstr ""
+
+msgid "enter path to bezel (16:9)"
+msgstr ""
+
+msgid "Cartridge"
+msgstr "Cetrisen"
+
+msgid "enter path to cartridge"
+msgstr "gosod llwybr i'r cetris"
+
+msgid "Alt BoxArt"
+msgstr "CelfBocs Arall"
+
+msgid "enter path to alt boxart"
+msgstr "gosod llwybr i celfbocs arall"
+
+msgid "Box backside"
+msgstr ""
+
+msgid "enter path to box background"
+msgstr ""
+
+msgid "Wheel"
+msgstr "Olwyn"
+
+msgid "enter path to wheel"
+msgstr "gosod llwybr i'r olwyn"
+
+msgid "Mix"
+msgstr "Cymysgedd"
+
+msgid "enter path to mix"
+msgstr "gosod llwybr i'r cymysgedd"
 
 msgid "Rating"
 msgstr "Marciau sêr"
 
+msgid "enter rating"
+msgstr "gosod marciau sêr"
+
+msgid "Release date"
+msgstr "Dyddiad rhyddhau"
+
+msgid "enter release date"
+msgstr "gosod dyddiad rhyddhau"
+
+msgid "Developer"
+msgstr "Datblygwr"
+
+msgid "this game's developer"
+msgstr ""
+
+msgid "Publisher"
+msgstr "Cyhoeddwr"
+
+msgid "this game's publisher"
+msgstr ""
+
+msgid "Game family"
+msgstr ""
+
+msgid "this game's game family"
+msgstr ""
+
+msgid "Genres"
+msgstr ""
+
+msgid "enter game genres"
+msgstr ""
+
+msgid "Arcade system"
+msgstr "System arcêd"
+
+msgid "this game's arcade system"
+msgstr ""
+
+msgid "Players"
+msgstr "Chwaraewyr"
+
+msgid "this game's number of players"
+msgstr ""
+
+msgid "Favorite"
+msgstr "Ffefryn"
+
+msgid "enter favorite"
+msgstr "gosod ffefryn"
+
+msgid "Hidden"
+msgstr "Cudd"
+
+msgid "enter hidden"
+msgstr "gosod cuddio"
+
+msgid "Kidgame"
+msgstr "Gêm plant"
+
+msgid "enter kidgame"
+msgstr "gosod gêm plant"
+
+msgid "Play count"
+msgstr "Cyfrif chwarae"
+
+msgid "enter number of times played"
+msgstr "gosod nifer o weithiau chwaraewyd"
+
+msgid "Last played"
+msgstr "Chwaraewyd olaf"
+
+msgid "enter last played date"
+msgstr "gosod dyddiad chwaraewyd olaf"
+
+msgid "Crc32"
+msgstr "Crc32"
+
+msgid "Crc32 checksum"
+msgstr "Crc32 checksum"
+
+msgid "Md5"
+msgstr "Md5"
+
+msgid "Md5 checksum"
+msgstr "Md5 checksum"
+
+msgid "Game time"
+msgstr "Amser chwarae"
+
+msgid "how long the game has been played in total (seconds)"
+msgstr "cyfanswm yr amser (eiliadau) chwaraewyd o'r gêm"
+
+msgid "Languages"
+msgstr "Ieithoedd"
+
+msgid "this game's languages"
+msgstr ""
+
+msgid "Region"
+msgstr "Rhanbarth"
+
+msgid "this game's region"
+msgstr ""
+
+msgid "Cheevos Hash"
+msgstr "Hash Cheevos"
+
+msgid "Cheevos checksum"
+msgstr "Checksum Cheevos"
+
+msgid "Cheevos Game ID"
+msgstr "ID Gêm Cheevo"
+
+msgid "Screenscraper Game ID"
+msgstr "ID Gêm Screenscraper"
+
+msgid "MultiDisk"
+msgstr ""
+
+#, c-format
+msgid "UPDATE %s AVAILABLE"
+msgstr ""
+
+msgid "INVALID CONTENT"
+msgstr ""
+
+msgid ""
+"A valid account is required. Please register an account on https://"
+"retroachievements.org"
+msgstr ""
+"Mae angen cyfrif dilys. Cofrestrwch gyfrif ar https://retroachievements.org"
+
+msgid "Collections"
+msgstr "Casgliadau"
+
+msgid "Unknown"
+msgstr "Anhysbys"
+
+msgid "SCANNING BLUETOOTH"
+msgstr "SGANIO'R BLUETOOTH"
+
+msgid "Searching for devices..."
+msgstr "Chwilio am rheolyddion…"
+
+msgid "BLUETOOTH SCAN IS ALREADY RUNNING."
+msgstr "SGANIO BLUETOOTH YN BAROD YN RHEDEG."
+
+msgid "FORMATTING DEVICE"
+msgstr ""
+
+msgid "Formatting"
+msgstr ""
+
+msgid "A REBOOT IS REQUIRED TO COMPLETE THE OPERATION"
+msgstr "ANGEN AILGYCHWYN Y SYSTEM I GWBLHAU'R WEITHRED"
+
+msgid "A DRIVE IS ALREADY BEING FORMATTED."
+msgstr ""
+
+msgid "SEARCHING RETROACHIEVEMENTS"
+msgstr "CHWILIO CYFLAWNIADAU-RETRO"
+
+msgid "SEARCHING NETPLAY GAMES"
+msgstr "CHWILIO GEMAU NETPLAY"
+
+msgid "INDEXING COMPLETED"
+msgstr "MYNEGAI WEDI CWBLHAU"
+
+msgid "UPDATE GAMELISTS TO APPLY CHANGES."
+msgstr ""
+
+msgid "GAME HASHING IS RUNNING. DO YOU WANT TO STOP IT?"
+msgstr "HASHIO GÊM YN RHEDEG. A YDYCH AM EI STOPIO?"
+
+msgid "YES"
+msgstr "IE"
+
+msgid "NO"
+msgstr "NA"
+
+msgid "NO GAMES FIT THAT CRITERIA."
+msgstr "DIM GEMAU SY'N FFITIO'R MEINI PRAWF YNA."
+
+msgid "The Bezel Project's systems list is empty"
+msgstr ""
+
+msgid "The Bezel Project has no bezels for this system"
+msgstr ""
+
+msgid "Unknown system"
+msgstr ""
+
+msgid "Downloading the list of bezels"
+msgstr ""
+
+msgid "Too many downloads failed"
+msgstr ""
+
+msgid "None of your games has a bezel"
+msgstr ""
+
+#, c-format
+msgid "%d games with their own bezel"
+msgstr ""
+
+msgid "Cannot download the catalog"
+msgstr ""
+
+msgid "Downloading"
+msgstr "Yn lawrlwytho"
+
+msgid "Not in the catalog for this machine"
+msgstr ""
+
+msgid "Needs Flatpak, which is not installed"
+msgstr ""
+
+msgid "Installing"
+msgstr ""
+
+msgid "Flatpak installation failed"
+msgstr ""
+
+msgid "Download failed"
+msgstr ""
+
+msgid "Checking"
+msgstr ""
+
+msgid "The downloaded file is corrupted"
+msgstr ""
+
+msgid "Cannot extract the archive"
+msgstr ""
+
+msgid "The archive does not contain the emulator"
+msgstr ""
+
+msgid "Cannot install the emulator"
+msgstr ""
+
+msgid "Cannot write"
+msgstr ""
+
+msgid "Not installed by EmulationStation"
+msgstr ""
+
+msgid "Removing"
+msgstr ""
+
+msgid "Flatpak uninstallation failed"
+msgstr ""
+
+msgid "Cannot remove"
+msgstr ""
+
+msgid "The archive does not contain the core"
+msgstr ""
+
+msgid "Cannot install the core"
+msgstr ""
+
+msgid "Cannot remove the core"
+msgstr ""
+
+msgid "Searching"
+msgstr "Yn chwilio"
+
+msgid "Released"
+msgstr "Rhyddhawyd"
+
 msgid "NO GAMES FOUND - SKIP"
 msgstr "DIM GEMAU WEDI FFEINDIO - SGIPIO"
-
-msgid "AN ERROR OCCURRED"
-msgstr "DIGWYDDODD GWALL"
 
 msgid "RETRY"
 msgstr "CEISIO ETO"
@@ -50,514 +743,46 @@ msgstr "SGIPIO"
 msgid "CANCEL"
 msgstr "CANSLO"
 
-msgid "Downloading"
-msgstr "Yn lawrlwytho"
-
 msgid "SEARCH FOR"
 msgstr ""
 
 msgid "ACCEPT RESULT"
 msgstr "DERBYN CANLYNIAD"
 
-msgid "Full"
-msgstr "Llawn"
+msgid "THE BEZEL PROJECT"
+msgstr "Y PROSIECT GWEFL"
 
-msgid "Kiosk"
-msgstr "Ciosg"
-
-msgid "Kid"
-msgstr "Plant"
-
-msgid "Basic"
+msgid "SELECT BEZELS TO INSTALL/REMOVE"
 msgstr ""
-
-msgid ""
-"WARNING: THE EMULATOR/CORE CURRENTLY SET DOES NOT SUPPORT THIS GAME'S FILE "
-"FORMAT.\n"
-"DO YOU WANT TO LAUNCH IT ANYWAY?"
-msgstr ""
-
-msgid "YES"
-msgstr "IE"
-
-msgid "NO"
-msgstr "NA"
-
-msgid ""
-"WARNING: THE SYSTEM HAS MISSING BIOS FILE(S) AND THE GAME MAY NOT WORK "
-"CORRECTLY.\n"
-"DO YOU WANT TO LAUNCH IT ANYWAY?"
-msgstr ""
-
-msgid "Preloading UI"
-msgstr "Rhag-lwytho UI"
-
-msgid "Loading theme"
-msgstr "Llwytho thema"
-
-msgid "Loading gamelists"
-msgstr "Llwytho rhestr gemau"
-
-msgid "Loading..."
-msgstr "Llwytho…"
-
-msgid "MENU"
-msgstr "DEWISLEN"
-
-msgid "SYSTEM INFO"
-msgstr "GWYBODAETH SYSTEM"
-
-msgid "ERROR: EVERY SYSTEM IS HIDDEN, RE-DISPLAYING ALL OF THEM NOW"
-msgstr "GWALL: MAE POB SYSTEM WEDI CUDDIO, YN AIL-DDANGOS POB UN OHONYNT NAWR"
-
-msgid "OK"
-msgstr "IAWN"
-
-msgid "QUICK SEARCH"
-msgstr "CHWILIO CYFLYM"
-
-msgid "YOU ARE NOT CONNECTED TO A NETWORK"
-msgstr "NID YDYCH CHI'N GYSWLLT Â RHWYDWAITH"
-
-msgid "GO TO LETTER"
-msgstr "EWCH I LLYTHYR"
-
-msgid "COLLECTIONS"
-msgstr "CASGLIADAU"
-
-msgid "GO TO MANUFACTURER"
-msgstr "EWCH I GYNHYRCHWR"
-
-msgid "GO TO HARDWARE"
-msgstr "EWCH I CALEDWEDD"
-
-msgid "GO TO DECADE"
-msgstr "EWCH I DDEGAWD"
-
-msgid "Unknown"
-msgstr "Anhysbys"
-
-msgid "CONFIGURATION"
-msgstr "FFURFWEDDIAD"
-
-#, c-format
-msgid "%i COLLECTION"
-msgid_plural "%i COLLECTIONS"
-msgstr[0] "CASGLIAD %i"
-msgstr[1] "CASGLIAD %i"
-msgstr[2] "CASGLIADAU %i"
-msgstr[3] "CASGLIADAU %i"
-msgstr[4] "CASGLIADAU %i"
-msgstr[5] "CASGLIADAU %i"
-
-#, c-format
-msgid "%i ITEM"
-msgid_plural "%i ITEMS"
-msgstr[0] "%i EITEM"
-msgstr[1] "%i EITEM"
-msgstr[2] "%i EITEMAU"
-msgstr[3] "%i EITEMAU"
-msgstr[4] "%i EITEMAU"
-msgstr[5] "%i EITEMAU"
-
-#, c-format
-msgid "%i GAME"
-msgid_plural "%i GAMES"
-msgstr[0] "%i GÊM"
-msgstr[1] "%i GÊM"
-msgstr[2] "%i GEMAU"
-msgstr[3] "%i GEMAU"
-msgstr[4] "%i GEMAU"
-msgstr[5] "%i GEMAU"
-
-msgid "SELECT"
-msgstr "DETHOL"
-
-msgid "NETPLAY"
-msgstr "NETPLAY"
-
-msgid "SEARCH"
-msgstr "CHWILIO"
-
-msgid "RANDOM"
-msgstr "AR HAP"
-
-msgid "NAVIGATION BAR"
-msgstr ""
-
-msgid "FILES"
-msgstr "FFEILIAU"
-
-msgid "Last played"
-msgstr "Chwaraewyd olaf"
-
-msgid "Times played"
-msgstr "Nifer o weithiau chwaraewyd"
-
-msgid "Game time"
-msgstr "Amser chwarae"
-
-msgid "Favorite"
-msgstr "Ffefryn"
-
-#, c-format
-msgid "This folder contains %i game, including: %s"
-msgid_plural "This folder contains %i games, including: %s"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
-msgstr[3] ""
-msgstr[4] ""
-msgstr[5] ""
-
-msgid "FILTER GAMES BY TEXT"
-msgstr "FFILTRO GEMAU GAN DESTUN"
-
-msgid "Games similar to"
-msgstr "Gemau tebyg i"
-
-msgid "SYSTEM"
-msgstr "SYSTEM"
-
-msgid "CHOOSE"
-msgstr "DEWIS"
 
 msgid "BACK"
 msgstr "NÔL"
 
-msgid "SAVESTATES (HOLD)"
-msgstr ""
-
-msgid "GAME OPTIONS (HOLD)"
-msgstr ""
-
-msgid "OPTIONS"
-msgstr "OPSIYNAU"
-
-msgid "GAME OPTIONS"
-msgstr "OPSIYNAU GÊM"
-
-msgid "FAVORITE"
-msgstr ""
-
-msgid "SAVESTATES"
-msgstr ""
-
-#, c-format
-msgid "Back to %s"
-msgstr ""
-
-msgid "No Entries Found"
-msgstr "Ni ddarganfuwyd unrhyw gofnodion"
-
-msgid "PAD TO KEYBOARD CONFIGURATION"
-msgstr "FFURFWEDDIAD PAD I ALWEDDFWRDD"
-
-msgid "SELECT ACTIONS TO CHANGE"
-msgstr "DETHOL CAMAU GWEITHREDU I NEWID"
-
-msgid "SAVE"
-msgstr "ARBED"
-
-msgid "DELETE"
-msgstr "DILEU"
-
-msgid "CLOSE"
-msgstr "CAU"
-
-msgid "PLAYER 1"
-msgstr "CHWARAEWR 1"
-
-msgid "PLAYER 2"
-msgstr "CHWARAEWR 2"
-
-msgid "PLAYER 3"
-msgstr "CHWARAEWR 3"
-
-msgid "PLAYER 4"
-msgstr "CHWARAEWR 4"
-
-msgid "COMBINATIONS"
-msgstr "CYFUNIADAU"
-
-msgid "MOUSE CURSOR"
-msgstr "CYRCHWR LLYGODEN"
-
-msgid "EMULATE MOUSE CURSOR"
-msgstr "EFELYCHU CYRCHWR LLYGODEN"
-
-msgid "LEFT ANALOG STICK"
-msgstr "FFON ANALOG CHWITH"
-
-msgid "RIGHT ANALOG STICK"
-msgstr "FFON ANALOG DDE"
-
-msgid "EDIT DESCRIPTION"
-msgstr "GOLYGU DISGRIFIAD"
-
-msgid "ARE YOU SURE YOU WANT TO DELETE THIS ITEM?"
-msgstr "A YDYCH CHI'N SIWR CHI EISIAU DILEU'R EITEM HON ?"
-
-msgid "DELETE MAPPING"
-msgstr "DILEU MAPIO"
-
-msgid "SAVE CHANGES?"
-msgstr "ARBED NEWIDIADAU?"
-
-msgid "ARE YOU SURE?"
-msgstr "WYT TI'N SIWR ?"
-
-msgid "RETROACHIEVEMENTS SETTINGS"
-msgstr ""
-
-msgid "SETTINGS"
-msgstr "GOSODIADAU"
-
-msgid "RETROACHIEVEMENTS"
-msgstr "CYFLAWNIADAU-RETRO"
-
-msgid "USERNAME"
-msgstr "ENW DEFNYDDIWR"
-
-msgid "PASSWORD"
-msgstr "CYFINAIR"
-
-msgid "HARDCORE MODE"
-msgstr "MODD CRAIDD CALED"
-
-msgid "Disable loading states, rewind and cheats for more points."
-msgstr ""
-
-msgid "LEADERBOARDS"
-msgstr "BYRDDAU ARWAIN"
-
-msgid "Compete in high-score and best time leaderboards (requires hardcore)."
-msgstr ""
-
-msgid "VERBOSE MODE"
-msgstr "MODD VERBOSE"
-
-msgid "Show achievement progression on game launch and other notifications."
-msgstr ""
-
-msgid "RICH PRESENCE"
-msgstr ""
-
-msgid "ENCORE MODE"
-msgstr ""
-
-msgid "Unlocked achievements can be earned again."
-msgstr ""
-
-msgid "AUTOMATIC SCREENSHOT"
-msgstr "SGRINLUN AWTOMATIG"
-
-msgid "Automatically take a screenshot when an achievement is earned."
-msgstr ""
-
-msgid "CHALLENGE INDICATORS"
-msgstr ""
-
-msgid ""
-"Shows icons in the bottom right corner when eligible achievements can be "
-"earned."
-msgstr ""
-
-msgid "UNOFFICIAL ACHIEVEMENTS"
-msgstr ""
-
-msgid "Enable unlocking of unofficial achievements."
-msgstr ""
-
-msgid "RETROACHIEVEMENTS UNLOCK SOUND"
-msgstr ""
-
-msgid "none"
-msgstr "dim"
-
-msgid "UNLOCK SOUND"
-msgstr ""
-
-msgid "SHOW RETROACHIEVEMENTS ENTRY IN MAIN MENU"
-msgstr ""
-
-msgid "View your RetroAchievements stats right from the main menu!"
-msgstr ""
-
-msgid "GAME INDEXES"
-msgstr "MYNEGAI GÊM"
-
-msgid "INDEX NEW GAMES AT STARTUP"
-msgstr ""
-
-msgid "INDEX GAMES"
-msgstr ""
-
-msgid "UNABLE TO ACTIVATE RETROACHIEVEMENTS:"
-msgstr ""
-
-msgid "KEYBOARDTOPADS"
-msgstr ""
-
-msgid "HOTKEYS"
-msgstr ""
-
-msgid "KEYS DEFINED BUT JOYSTICK NOT NAMED"
-msgstr ""
-
-msgid "JOYSTICK NAMED BUT NO KEYS DEFINED"
-msgstr ""
-
-msgid "UNPLUG AND REPLUG THE DEVICE TO APPLY"
-msgstr ""
-
-msgid "go back"
-msgstr "mynd yn ôl"
-
-msgid "JOYSTICK NAME"
-msgstr ""
-
-msgid "PRESS A KEY OR WAIT 4 SECONDS TO CLEAR"
-msgstr ""
-
-msgid "OVERLAYS"
-msgstr ""
-
-msgid "BRIGHTNESS CYCLE"
-msgstr ""
-
-msgid "CONTROL CENTER"
-msgstr ""
-
-msgid "EXIT"
-msgstr ""
-
-msgid "PAUSE"
-msgstr ""
-
-msgid "COIN"
-msgstr ""
-
-msgid "FAST FORWARD"
-msgstr ""
-
-msgid "NEXT DISK"
-msgstr ""
-
-msgid "NEXT SLOT"
-msgstr ""
-
-msgid "PREVIOUS SLOT"
-msgstr ""
-
-msgid "RESET"
-msgstr "AIL GYCHWYN"
-
-msgid "SAVE STATE"
-msgstr ""
-
-msgid "RESTORE STATE"
-msgstr ""
-
-msgid "REWIND"
-msgstr "AILDDIRWYN"
-
-msgid "SCREEN LAYOUT"
-msgstr ""
-
-msgid "SCREENSHOT"
-msgstr "SGRINLUN"
-
-msgid "SWAP SCREEN"
-msgstr ""
-
-msgid "TRANSLATION"
-msgstr ""
-
-msgid "VOLUME DOWN"
-msgstr ""
-
-msgid "VOLUME UP"
-msgstr ""
-
-msgid "VOLUME MUTE"
-msgstr ""
-
-msgid "START RECORDING"
-msgstr ""
-
-msgid "STOP RECORDING"
-msgstr ""
-
-msgid "KEYBOARD TOGGLE"
-msgstr ""
-
-msgid "KEY ASSIGNED TWICE"
-msgstr ""
-
-msgid "ZOOM OUT"
-msgstr ""
-
-msgid "ZOOM IN"
-msgstr ""
-
-msgid "MOVE"
-msgstr "SYMUD"
-
-msgid "ZOOM"
-msgstr "CHWYDDO"
-
 msgid "PLEASE WAIT"
 msgstr "ARHOSWCH OS GWELWCH YN DDA"
 
-#, c-format
-msgid "%d of %d softcore points"
+msgid "THE BEZEL PROJECT HAS NO BEZELS FOR YOUR SYSTEMS"
 msgstr ""
 
-#, c-format
-msgid "%d of %d hardcore points"
-msgstr ""
+msgid "UPDATE"
+msgstr "DIWEDDARIAD"
 
 #, c-format
-msgid "%d%% (%d of %d)"
-msgstr "%d%% (%d of %d)"
-
-msgid "Softcore points"
-msgstr ""
-
-msgid "Points (hardcore)"
-msgstr ""
-
-msgid "Rank"
-msgstr "Rheng"
-
-msgid "VIEW DETAILS"
-msgstr "GWELD MANYLION"
-
-msgid "LAUNCH"
-msgstr "Lansio"
-
-msgid "BLUETOOTH DEVICE LIST"
-msgstr ""
-
-msgid "REMOVE ALL"
-msgstr "DIDDYMU POPETH"
-
-msgid "NO BLUETOOTH DEVICES FOUND"
-msgstr "HEB FFEINDIO DYFEISIAU BLUETOOTH"
-
-msgid " (Connected)"
-msgstr ""
+msgid "'%s' ADDED TO DOWNLOAD QUEUE"
+msgstr "'%s' YCHWANEGWYD I GIW LAWRLWYTHO"
 
 msgid "REMOVE"
 msgstr "DIDDYMU"
 
-msgid "BLUETOOTH DEVICES HAVE BEEN DELETED."
-msgstr ""
+msgid "INSTALL"
+msgstr "GOSOD"
+
+msgid "CLOSE"
+msgstr "CAU"
 
 #, c-format
-msgid "ARE YOU SURE YOU WANT TO REMOVE '%s' ?"
-msgstr ""
+msgid "CURRENTLY IN DOWNLOAD QUEUE"
+msgstr "YN BRESENNOL YN Y CIW LAWRLWYTHO"
 
 msgid "NO MISSING BIOS FILES"
 msgstr ""
@@ -580,383 +805,54 @@ msgstr ""
 msgid "NO MISSING BIOS"
 msgstr "DIM BIOS AR GOLL"
 
-msgid "GAMES TO INDEX"
+msgid "DEVICE OPTIONS"
 msgstr ""
 
-msgid "ALL"
+msgid "DISCONNECT"
 msgstr ""
 
-msgid "ONLY MISSING"
+msgid "CONNECT"
 msgstr ""
 
-msgid "SYSTEMS INCLUDED"
-msgstr ""
-
-msgid "START"
-msgstr "DECHRAU"
-
-msgid "REALLY UPDATE?"
-msgstr "IAWN I DDIWEDDARU?"
-
-#, c-format
-msgid ""
-"YOU ARE CURRENTLY USING VERSION %s\n"
-"DO YOU WANT TO UPDATE TO VERSION %s?"
+msgid "FORGET"
 msgstr ""
 
 #, c-format
-msgid ""
-"UNOFFICIAL SYSTEM MODIFICATIONS DETECTED.\n"
-"UPGRADING COULD BREAK YOUR SYSTEM.\n"
-"DO YOU WANT TO UPDATE TO VERSION %s?"
+msgid "ARE YOU SURE YOU WANT TO FORGET '%s' ?"
 msgstr ""
-
-msgid "NETWORK CONNECTION NEEDED"
-msgstr "ANGEN CYSWLLT RHWYDWAITH"
-
-msgid "NO UPDATE AVAILABLE"
-msgstr "DIM DIWEDDARIAD AR GAEL"
 
 #, c-format
-msgid "UPDATING %s"
+msgid "ARE YOU SURE YOU WANT TO CONNECT TO '%s' ?"
 msgstr ""
-
-msgid "UPDATE IS READY"
-msgstr "MAE'R DIWEDDARIAD YN BAROD"
-
-msgid "REBOOT TO APPLY"
-msgstr ""
-
-msgid "CONNECT TO NETPLAY"
-msgstr "CYSYLLTWCH Â RHWYDWAITH"
-
-msgid "Select a game lobby to join"
-msgstr ""
-
-msgid "FAILED"
-msgstr "METHU"
-
-msgid "UNKNOWN ROM VERSION"
-msgstr "FERSIWN ROM ANHYSBYS"
-
-msgid "DIFFERENT ROM"
-msgstr "ROM GWAHANOL"
-
-msgid "SAME ROM"
-msgstr "UN ROM"
-
-msgid "UNAVAILABLE CORE"
-msgstr "CRAIDD ANNERBYNIOL"
-
-msgid "LAN GAMES"
-msgstr ""
-
-msgid "AVAILABLE GAMES"
-msgstr "GEMAU AR GAEL"
-
-msgid "ONLINE GAMES"
-msgstr ""
-
-msgid "UNAVAILABLE GAMES"
-msgstr "GEMAU ANNERBYNIOL"
-
-msgid "NO GAMES FOUND"
-msgstr ""
-
-msgid "JOIN GAME"
-msgstr "YMUNO Â GÊM"
-
-msgid "WATCH GAME"
-msgstr "GWYLIO GÊM"
-
-msgid "CONTENT DOWNLOADER"
-msgstr "LAWRLWYTHWR CYNNWYS"
-
-msgid "SELECT CONTENT TO INSTALL/REMOVE"
-msgstr ""
-
-msgid "UPDATE INSTALLED CONTENT"
-msgstr "DIWEDDARU CYNNWYS WEDI'I OSOD"
-
-msgid "No items"
-msgstr "Nid oes unrhyw eitemau yn y golwg yma"
-
-msgid "MISC"
-msgstr "AMRYWIOL"
-
-msgid "UPDATE"
-msgstr "DIWEDDARIAD"
 
 #, c-format
-msgid "'%s' ADDED TO DOWNLOAD QUEUE"
-msgstr "'%s' YCHWANEGWYD I GIW LAWRLWYTHO"
-
-msgid "UNINSTALLATION ADDED TO QUEUE"
+msgid "ARE YOU SURE YOU WANT TO DISCONNECT '%s' ?"
 msgstr ""
 
-msgid "INSTALL"
-msgstr "GOSOD"
+msgid "BLUETOOTH DEVICE LIST"
+msgstr ""
+
+msgid "REMOVE ALL"
+msgstr "DIDDYMU POPETH"
+
+msgid "NO BLUETOOTH DEVICES FOUND"
+msgstr "HEB FFEINDIO DYFEISIAU BLUETOOTH"
+
+msgid " (Connected)"
+msgstr ""
+
+msgid "BLUETOOTH DEVICES HAVE BEEN DELETED."
+msgstr ""
 
 #, c-format
-msgid "CURRENTLY IN DOWNLOAD QUEUE"
-msgstr "YN BRESENNOL YN Y CIW LAWRLWYTHO"
+msgid "ARE YOU SURE YOU WANT TO REMOVE '%s' ?"
+msgstr ""
 
 msgid "PAIR A BLUETOOTH DEVICE"
 msgstr ""
 
-msgid "SCANNING BLUETOOTH"
-msgstr "SGANIO'R BLUETOOTH"
-
 msgid "PAIR"
 msgstr ""
-
-msgid "FINISHED"
-msgstr "GORFFENEDIG"
-
-msgid "FILTER GAMELIST BY"
-msgstr "FFILTRO RHESTR GEMAU GAN"
-
-msgid "EDIT DYNAMIC COLLECTION FILTERS"
-msgstr "GOLYGU FFILTERI CASGLIADAU DYNAMIG"
-
-msgid "RESET ALL FILTERS"
-msgstr "AILOSOD HOLL FFILTERI"
-
-msgid "FIND GAMES"
-msgstr "FFEINDIO GEMAU"
-
-msgid "SYSTEMS"
-msgstr "SYSTEMAU"
-
-msgid "INSTALL ON A NEW DISK"
-msgstr ""
-
-msgid "TARGET DEVICE"
-msgstr "DYFAIS TARGED"
-
-msgid "TARGET ARCHITECTURE"
-msgstr "SYSTEM TARGED"
-
-msgid "NETWORK REQUIRED"
-msgstr "ANGEN RHWYDWAITH"
-
-msgid "INVALID PARAMETERS"
-msgstr "PARAMEDRWYR ANNILYS"
-
-msgid "VIEW OPTIONS"
-msgstr "GWELD OPSIYNAU"
-
-msgid "NAVIGATION"
-msgstr "MORDWYO"
-
-msgid "OTHER FILTERS"
-msgstr "FFILTRAU ERAILL"
-
-msgid "SELECT RANDOM GAME"
-msgstr "DEWIS GÊM AR HAP"
-
-msgid "JUMP TO GAME BEGINNING WITH THE LETTER"
-msgstr ""
-
-msgid "SORT GAMES BY"
-msgstr "TREFNU GEMAU GAN"
-
-msgid "DYNAMIC COLLECTION"
-msgstr ""
-
-msgid "CUSTOM COLLECTION"
-msgstr ""
-
-msgid "DELETE COLLECTION"
-msgstr "DILEU CASGLIAD"
-
-msgid "COLLECTION"
-msgstr "CASGLIAD"
-
-msgid "CREATE NEW DYNAMIC COLLECTION"
-msgstr "CREU CASGLIAD DYNAMIG NEWYDD"
-
-msgid "GAMELIST VIEW STYLE"
-msgstr "GOLWG STEIL RHESTR GEMAU"
-
-msgid "automatic"
-msgstr "awtomatig"
-
-msgid "VIEW CUSTOMIZATION"
-msgstr ""
-
-msgid "VIEW PAD TO KEYBOARD INFORMATION"
-msgstr "GWELD GWYBODAETH PAD I ALWEDDFWRDD"
-
-msgid "ADVANCED SYSTEM OPTIONS"
-msgstr "OPSIYNAU SYSTEM UWCH"
-
-msgid "RESET FILTERS"
-msgstr "AILOSOD FFILTRAU"
-
-msgid "THIS FUNCTION IS DISABLED WHILE THE SCRAPER IS RUNNING"
-msgstr ""
-
-msgid "New Collection Name"
-msgstr "Enw Casgliad Newydd"
-
-msgid "THEMES DOWNLOADER"
-msgstr "LAWRLWYTHWR THEMAU"
-
-msgid "SELECT THEMES TO INSTALL/REMOVE"
-msgstr ""
-
-msgid "Installed"
-msgstr ""
-
-msgid "Available"
-msgstr ""
-
-msgid "THEME UNINSTALLED SUCCESSFULLY"
-msgstr "THEMA WEDI'I DADOSOD YN LLWYDDIANNUS"
-
-msgid "CURRENT THEME"
-msgstr "THEMA PRESENNOL"
-
-msgid "Points"
-msgstr "Pwyntiau"
-
-msgid "Unlocked on"
-msgstr "Datgloi ar"
-
-msgid "THIS GAME HAS NO ACHIEVEMENTS YET"
-msgstr "NID OES CYFLAWNIAD AR Y GÊM YMA ETO"
-
-msgid "Achievements (softcore)"
-msgstr ""
-
-msgid "Achievements (hardcore)"
-msgstr ""
-
-#, c-format
-msgid "%d%% complete"
-msgstr "%d% % yn gyflawn"
-
-msgid "GAME MEDIA"
-msgstr ""
-
-msgid "VIEW GAME MANUAL"
-msgstr "GWELD LLAWLYFR Y GÊM"
-
-msgid "VIEW GAME MAGAZINE"
-msgstr ""
-
-msgid "VIEW GAME MAP"
-msgstr "GWELD MAP Y GÊM"
-
-msgid "VIEW FULLSCREEN VIDEO"
-msgstr ""
-
-msgid "VIEW GAME MEDIA"
-msgstr ""
-
-msgid "CURRENT CORE IS NOT COMPATIBLE"
-msgstr "NID YW CRAIDD PRESENNOL YN GYMWYS"
-
-msgid "COMPATIBLE CORE(S)"
-msgstr ""
-
-msgid "VIEW THIS GAME'S ACHIEVEMENTS"
-msgstr ""
-
-msgid "GAME"
-msgstr "GÊM"
-
-msgid "OPEN"
-msgstr ""
-
-msgid "START A NETPLAY GAME"
-msgstr ""
-
-msgid "START GAME"
-msgstr "DECHRAU GAME"
-
-msgid "HOST A NETPLAY GAME"
-msgstr ""
-
-msgid "PUBLICLY ANNOUNCE GAME"
-msgstr ""
-
-msgid "PLAYER PASSWORD"
-msgstr ""
-
-msgid "VIEWER PASSWORD"
-msgstr ""
-
-msgid "FIND SIMILAR GAMES..."
-msgstr "DOD O HYD I GEMAU TEBYG…"
-
-msgid "DELETE ITEM"
-msgstr ""
-
-msgid "DELETE GAME"
-msgstr ""
-
-msgid ""
-"THIS WILL DELETE THE ACTUAL GAME FILE(S)!\n"
-"ARE YOU SURE?"
-msgstr ""
-"BYDD HYN YN DILEU'R FFEIL(IAU) GÊM GWIRIONEDDOL!\n"
-"WYT TI'N SIWR?"
-
-msgid "NFC"
-msgstr ""
-
-msgid "WRITE AN NFC TAG FOR THIS GAME"
-msgstr ""
-
-#, c-format
-msgid ""
-"IN ORDER TO WRITE THE LAUNCH COMMAND FOR\n"
-"'%s'\n"
-"PRESS THE WRITE BUTTON AND THEN PLACE AN NFC TAG ON THE WRITER"
-msgstr ""
-
-msgid "WRITE"
-msgstr ""
-
-msgid "PLACE A TAG ON THE WRITER..."
-msgstr ""
-
-msgid "THE TAG WAS WRITTEN SUCCESSFULLY"
-msgstr ""
-
-#, c-format
-msgid "REMOVE FROM %s"
-msgstr "DIDDYMU O %s"
-
-#, c-format
-msgid "ADD TO %s"
-msgstr "YCHWANEGU I %s"
-
-msgid "FAVORITES"
-msgstr "FFEFRYNNAU"
-
-msgid "ADD TO CUSTOM COLLECTION..."
-msgstr ""
-
-msgid "SCRAPE"
-msgstr "CRAFU"
-
-msgid "EDIT PADTOKEY PROFILE"
-msgstr ""
-
-msgid "CREATE PADTOKEY PROFILE"
-msgstr ""
-
-msgid "ADVANCED GAME OPTIONS"
-msgstr "OPSIYNAU GÊM UWCH"
-
-msgid "EDIT FOLDER METADATA"
-msgstr "GOLYGU FFOLDER METADATA"
-
-msgid "EDIT THIS GAME'S METADATA"
-msgstr "GOLYGU METADATA Y GÊM HWN"
 
 msgid "GAME COLLECTION SETTINGS"
 msgstr "GOSODIADAU CASGLIADAU GEMAU"
@@ -973,6 +869,9 @@ msgstr "SYSTEMAU GRWPEDIG"
 msgid "CREATE CUSTOM COLLECTION"
 msgstr "CREU CASGLIAD WEDI'I ADDASU"
 
+msgid "New Collection Name"
+msgstr "Enw Casgliad Newydd"
+
 msgid "ENTER NAME"
 msgstr ""
 
@@ -981,6 +880,12 @@ msgstr ""
 
 msgid "CREATE NEW EDITABLE COLLECTION"
 msgstr "CREU CASGLIAD NEWYDD SYDD GALLU CAEL EI GOLYGU"
+
+msgid "CREATE NEW DYNAMIC COLLECTION"
+msgstr "CREU CASGLIAD DYNAMIG NEWYDD"
+
+msgid "OPTIONS"
+msgstr "OPSIYNAU"
 
 msgid "SORT COLLECTIONS AND SYSTEMS"
 msgstr "TREFNU CASGLIADAU A SYSTEMAU"
@@ -1036,8 +941,8 @@ msgstr ""
 msgid "DON'T SHOW GROUPS WITH ONLY ONE SYSTEM"
 msgstr ""
 
-msgid "UPDATE GAMELISTS"
-msgstr ""
+msgid "Loading..."
+msgstr "Llwytho…"
 
 msgid "SELECT COLLECTIONS"
 msgstr "DEWIS CASGLIADAU"
@@ -1063,14 +968,104 @@ msgstr "CASGLIADAU DYNAMIG"
 msgid "CUSTOM GAME COLLECTIONS"
 msgstr "CASGLIADAU GEMAU WEDI'I ADDASU"
 
-msgid "ADD COMBINATION KEY"
-msgstr "YCHWANEGU ALLWEDD CYFUNO"
+msgid "CONTROL CENTER"
+msgstr ""
 
-msgid "BACKUP USER DATA"
-msgstr "DATA DEFNYDDIWR WRTH GEFN"
+msgid "QUIT GAME"
+msgstr ""
 
-msgid "NO DEVICE FOUND"
-msgstr "DIM DYFAIS WEDI EI DDARGANFOD"
+msgid "MENU / PAUSE"
+msgstr ""
+
+msgid "RESET GAME"
+msgstr ""
+
+msgid "LOAD STATE"
+msgstr ""
+
+msgid "SAVE STATE"
+msgstr ""
+
+msgid "STATE SLOT"
+msgstr ""
+
+msgid "REWIND"
+msgstr "AILDDIRWYN"
+
+msgid "FAST FORWARD"
+msgstr ""
+
+msgid "SCREENSHOT"
+msgstr "SGRINLUN"
+
+msgid "SHADERS"
+msgstr ""
+
+msgid "VOLUME"
+msgstr "LEFEL SAIN"
+
+msgid "SAVE STATES"
+msgstr ""
+
+msgid "SHORTCUTS"
+msgstr ""
+
+msgid "RAM"
+msgstr ""
+
+msgid "VRAM"
+msgstr ""
+
+msgid "RESUME"
+msgstr ""
+
+msgid "NO SAVE STATES"
+msgstr ""
+
+msgid ""
+"UP/DOWN  NAVIGATE\n"
+"LEFT/RIGHT  VOLUME\n"
+"A  SELECT   B  RESUME"
+msgstr ""
+
+msgid ""
+"UP/DOWN  NAVIGATE\n"
+"A  SELECT   B  RESUME"
+msgstr ""
+
+msgid ""
+"UP/DOWN  SCROLL\n"
+"B  BACK"
+msgstr ""
+
+msgid ""
+"PRESS HOTKEY + Y TO SAVE\n"
+"B  CANCEL"
+msgstr ""
+
+msgid "DELETE SAVE STATE?"
+msgstr ""
+
+msgid "A  DELETE   B  CANCEL"
+msgstr ""
+
+msgid ""
+"UP/DOWN  SELECT\n"
+"A  LOAD/CREATE\n"
+"Y  DELETE   B  BACK"
+msgstr ""
+
+msgid "CREATE NEW STATE"
+msgstr ""
+
+msgid "SELECT"
+msgstr "DETHOL"
+
+msgid "DELETE"
+msgstr "DILEU"
+
+msgid "NAVIGATE"
+msgstr ""
 
 msgid "CONTROLLER SETTINGS"
 msgstr ""
@@ -1091,6 +1086,9 @@ msgstr ""
 #, c-format
 msgid "P%i'S CONTROLLER"
 msgstr ""
+
+msgid "SETTINGS"
+msgstr "GOSODIADAU"
 
 msgid "CONTROLLER MAPPING"
 msgstr ""
@@ -1114,17 +1112,8 @@ msgstr ""
 msgid "BLUETOOTH"
 msgstr ""
 
-msgid "ENABLE BLUETOOTH"
-msgstr ""
-
 msgid "PAIR BLUETOOTH PADS AUTOMATICALLY"
 msgstr ""
-
-msgid "PAIR A BLUETOOTH DEVICE MANUALLY"
-msgstr ""
-
-msgid "BLUETOOTH SCAN IS ALREADY RUNNING."
-msgstr "SGANIO BLUETOOTH YN BAROD YN RHEDEG."
 
 msgid "DISPLAY OPTIONS"
 msgstr "ARDDANGOS OPSIYNAU"
@@ -1144,56 +1133,11 @@ msgstr ""
 msgid "DRAW GUN CROSSHAIR"
 msgstr ""
 
-msgid "BEHAVIOR"
-msgstr ""
-
-msgid "JOYSTICKS HOTKEYS"
-msgstr ""
-
-msgid "RESTRICT JOYSTICKS HOTKEYS TO EXIT"
-msgstr ""
-
-msgid "GLOBAL HOTKEYS"
-msgstr ""
-
-msgid "LED HARDWARE"
-msgstr ""
-
-msgid "ENABLE LED"
-msgstr ""
-
-msgid "LED MODE"
-msgstr ""
-
-msgid "STATIC"
-msgstr ""
-
-msgid "RAINBOW"
-msgstr ""
-
-msgid "CHROMA"
-msgstr ""
-
-msgid "PULSE"
-msgstr ""
-
-msgid "RED"
-msgstr ""
-
-msgid "GREEN"
-msgstr ""
-
-msgid "BLUE"
-msgstr ""
-
-msgid "LED BRIGHTNESS"
-msgstr ""
-
 msgid "default"
 msgstr "rhagosodiad"
 
-msgid "NOT CONNECTED"
-msgstr "HEB EI GYSYLLTU"
+msgid "JOYSTICKS HOTKEYS"
+msgstr ""
 
 msgid "SOUTH"
 msgstr ""
@@ -1206,6 +1150,9 @@ msgstr ""
 
 msgid "WEST"
 msgstr ""
+
+msgid "START"
+msgstr "DECHRAU"
 
 msgid "D-PAD UP"
 msgstr ""
@@ -1237,10 +1184,79 @@ msgstr ""
 msgid "RIGHT STICK PRESS"
 msgstr ""
 
+msgid "OVERLAYS"
+msgstr ""
+
+msgid "BRIGHTNESS CYCLE"
+msgstr ""
+
+msgid "EXIT"
+msgstr ""
+
+msgid "PAUSE"
+msgstr ""
+
+msgid "MENU"
+msgstr "DEWISLEN"
+
+msgid "FILES"
+msgstr "FFEILIAU"
+
+msgid "COIN"
+msgstr ""
+
+msgid "NEXT DISK"
+msgstr ""
+
+msgid "NEXT SLOT"
+msgstr ""
+
+msgid "PREVIOUS SLOT"
+msgstr ""
+
+msgid "RESET"
+msgstr "AIL GYCHWYN"
+
+msgid "RESTORE STATE"
+msgstr ""
+
+msgid "SCREEN LAYOUT"
+msgstr ""
+
+msgid "SWAP SCREEN"
+msgstr ""
+
+msgid "TRANSLATION"
+msgstr ""
+
+msgid "VOLUME DOWN"
+msgstr ""
+
+msgid "VOLUME UP"
+msgstr ""
+
+msgid "VOLUME MUTE"
+msgstr ""
+
+msgid "START RECORDING"
+msgstr ""
+
+msgid "STOP RECORDING"
+msgstr ""
+
+msgid "KEYBOARD TOGGLE"
+msgstr ""
+
 msgid "HOTKEY"
 msgstr "BYSELL FRYS"
 
 msgid "DEFAULT"
+msgstr ""
+
+msgid "GLOBAL HOTKEYS"
+msgstr ""
+
+msgid "KEYBOARDTOPADS"
 msgstr ""
 
 msgid "NO DEVICE FOUND (JAMMASD, IPAC...)"
@@ -1291,70 +1307,19 @@ msgstr ""
 msgid "WHITE"
 msgstr ""
 
-msgid "BORDER RATIO"
+msgid "RED"
 msgstr ""
 
-msgid "CAMERA CONTRAST"
+msgid "GREEN"
 msgstr ""
 
-msgid "Daytime/Bright Sunlight (40)"
-msgstr ""
-
-msgid "Default (50)"
-msgstr ""
-
-msgid "Dim Display/Evening (60)"
-msgstr ""
-
-msgid "CAMERA BRIGHTNESS"
-msgstr ""
-
-msgid "Daytime/Bright Sunlight (80)"
-msgstr ""
-
-msgid "Default (100)"
-msgstr ""
-
-msgid "Dim Display/Evening (120)"
-msgstr ""
-
-msgid "CAMERA EXPOSURE"
-msgstr ""
-
-msgid "Projector/CRT (-5)"
-msgstr ""
-
-msgid "Projector/CRT (-6)"
-msgstr ""
-
-msgid "Default (-7)"
-msgstr ""
-
-msgid "Other (-8)"
-msgstr ""
-
-msgid "Other (-9)"
-msgstr ""
-
-msgid "RECOIL"
-msgstr ""
-
-msgid "DISABLED"
-msgstr ""
-
-msgid "GUN"
-msgstr ""
-
-msgid "MACHINE GUN"
-msgstr ""
-
-msgid "QUIET GUN"
-msgstr ""
-
-msgid "QUIET MACHINE GUN"
+msgid "BLUE"
 msgstr ""
 
 msgid "MODE"
+msgstr ""
+
+msgid "GUN"
 msgstr ""
 
 msgid "JOYSTICK"
@@ -1372,287 +1337,307 @@ msgstr "CHWITH"
 msgid "RIGHT"
 msgstr "DDE"
 
+msgid "INSTALLED"
+msgstr ""
+
+msgid "UPDATE AVAILABLE"
+msgstr "DIWEDDARIAD AR GAEL"
+
+msgid "INSTALLED BY THE SYSTEM"
+msgstr ""
+
+msgid "NOT INSTALLED"
+msgstr ""
+
+msgid "Requires Flatpak"
+msgstr ""
+
+msgid "Archive"
+msgstr ""
+
+msgid "EMULATOR CATALOG"
+msgstr ""
+
+msgid "SELECT EMULATORS AND CORES TO INSTALL/REMOVE"
+msgstr ""
+
+msgid "STANDALONE EMULATORS"
+msgstr ""
+
+msgid "RETROARCH CORES"
+msgstr ""
+
+msgid "No items"
+msgstr "Nid oes unrhyw eitemau yn y golwg yma"
+
+msgid "Cannot load the catalog"
+msgstr ""
+
+msgid ""
+"This emulator is installed by your distribution. Update or remove it with "
+"your package manager."
+msgstr ""
+
+msgid ""
+"On this machine, this emulator is only available as a Flatpak. Install "
+"Flatpak with your package manager first."
+msgstr ""
+
+msgid ""
+"This core is installed by your distribution. Update or remove it with your "
+"package manager."
+msgstr ""
+
 msgid "FAVORITE SONGS"
 msgstr "HOFF GANIADAU"
 
-msgid "SAVESTATE MANAGER"
+msgid "FILE BROWSER"
 msgstr ""
 
-msgid "START NEW GAME"
-msgstr "DECHRAU GÊM NEWYDD"
-
-msgid "START NEW AUTO SAVE"
+msgid "PARENT FOLDER"
 msgstr ""
 
-msgid "AUTO SAVE"
-msgstr "ARBED AWTO"
+msgid "SCREENSHOTS FOLDER"
+msgstr ""
 
-msgid "SLOT"
-msgstr "SLOT"
+msgid "Points"
+msgstr "Pwyntiau"
 
-msgid "COPY TO FREE SLOT"
-msgstr "COPI I SLOT RHYDD"
+msgid "Unlocked on"
+msgstr "Datgloi ar"
+
+msgid "HARDCORE MODE"
+msgstr "MODD CRAIDD CALED"
+
+msgid "LAUNCH"
+msgstr "Lansio"
+
+msgid "go back"
+msgstr "mynd yn ôl"
+
+msgid "THIS GAME HAS NO ACHIEVEMENTS YET"
+msgstr "NID OES CYFLAWNIAD AR Y GÊM YMA ETO"
+
+msgid "Achievements (softcore)"
+msgstr ""
+
+msgid "Achievements (hardcore)"
+msgstr ""
+
+#, c-format
+msgid "%d%% complete"
+msgstr "%d% % yn gyflawn"
+
+msgid "GAME MEDIA"
+msgstr ""
+
+msgid "VIEW GAME MANUAL"
+msgstr "GWELD LLAWLYFR Y GÊM"
+
+msgid "VIEW GAME MAGAZINE"
+msgstr ""
+
+msgid "VIEW GAME MAP"
+msgstr "GWELD MAP Y GÊM"
+
+msgid "VIEW FULLSCREEN VIDEO"
+msgstr ""
+
+msgid "VIEW GAME MEDIA"
+msgstr ""
+
+msgid "CURRENT CORE IS NOT COMPATIBLE"
+msgstr "NID YW CRAIDD PRESENNOL YN GYMWYS"
+
+msgid "COMPATIBLE CORE(S)"
+msgstr ""
+
+msgid "VIEW THIS GAME'S ACHIEVEMENTS"
+msgstr ""
+
+msgid "GAME"
+msgstr "GÊM"
+
+msgid "SAVESTATES"
+msgstr ""
+
+msgid "OPEN"
+msgstr ""
+
+msgid "START A NETPLAY GAME"
+msgstr ""
+
+msgid "NETPLAY"
+msgstr "NETPLAY"
+
+msgid "START GAME"
+msgstr "DECHRAU GAME"
+
+msgid "HOST A NETPLAY GAME"
+msgstr ""
+
+msgid "YOU ARE NOT CONNECTED TO A NETWORK"
+msgstr "NID YDYCH CHI'N GYSWLLT Â RHWYDWAITH"
+
+msgid "PUBLICLY ANNOUNCE GAME"
+msgstr ""
+
+msgid "PLAYER PASSWORD"
+msgstr ""
+
+msgid "VIEWER PASSWORD"
+msgstr ""
+
+msgid "FIND SIMILAR GAMES..."
+msgstr "DOD O HYD I GEMAU TEBYG…"
+
+msgid "DOWNLOAD FROM ROMM"
+msgstr ""
+
+msgid "GAME DOWNLOADED"
+msgstr ""
+
+msgid "DELETE ITEM"
+msgstr ""
+
+msgid "DELETE GAME"
+msgstr ""
+
+msgid ""
+"THIS WILL DELETE THE ACTUAL GAME FILE(S)!\n"
+"ARE YOU SURE?"
+msgstr ""
+"BYDD HYN YN DILEU'R FFEIL(IAU) GÊM GWIRIONEDDOL!\n"
+"WYT TI'N SIWR?"
+
+msgid "NFC"
+msgstr ""
+
+msgid "WRITE AN NFC TAG FOR THIS GAME"
+msgstr ""
+
+#, c-format
+msgid ""
+"IN ORDER TO WRITE THE LAUNCH COMMAND FOR\n"
+"'%s'\n"
+"PRESS THE WRITE BUTTON AND THEN PLACE AN NFC TAG ON THE WRITER"
+msgstr ""
+
+msgid "WRITE"
+msgstr ""
+
+msgid "PLACE A TAG ON THE WRITER..."
+msgstr ""
+
+msgid "THE TAG WAS WRITTEN SUCCESSFULLY"
+msgstr ""
+
+msgid "COLLECTIONS"
+msgstr "CASGLIADAU"
+
+#, c-format
+msgid "REMOVE FROM %s"
+msgstr "DIDDYMU O %s"
+
+#, c-format
+msgid "ADD TO %s"
+msgstr "YCHWANEGU I %s"
+
+msgid "ADD TO CUSTOM COLLECTION..."
+msgstr ""
+
+msgid "DELETE COLLECTION"
+msgstr "DILEU CASGLIAD"
+
+msgid "SCRAPE"
+msgstr "CRAFU"
+
+msgid "EDIT PADTOKEY PROFILE"
+msgstr ""
+
+msgid "CREATE PADTOKEY PROFILE"
+msgstr ""
+
+msgid "ADVANCED GAME OPTIONS"
+msgstr "OPSIYNAU GÊM UWCH"
+
+msgid "EDIT FOLDER METADATA"
+msgstr "GOLYGU FFOLDER METADATA"
+
+msgid "EDIT THIS GAME'S METADATA"
+msgstr "GOLYGU METADATA Y GÊM HWN"
+
+msgid "VIEW PAD TO KEYBOARD INFORMATION"
+msgstr "GWELD GWYBODAETH PAD I ALWEDDFWRDD"
+
+msgid "THIS FUNCTION IS DISABLED WHILE THE SCRAPER IS RUNNING"
+msgstr ""
+
+msgid "ARE YOU SURE YOU WANT TO DELETE THIS ITEM?"
+msgstr "A YDYCH CHI'N SIWR CHI EISIAU DILEU'R EITEM HON ?"
 
 msgid "INPUT"
 msgstr "MEWNBWN"
 
-msgid "INPUT MANUALLY"
+msgid "FILTER GAMELIST BY"
+msgstr "FFILTRO RHESTR GEMAU GAN"
+
+msgid "EDIT DYNAMIC COLLECTION FILTERS"
+msgstr "GOLYGU FFILTERI CASGLIADAU DYNAMIG"
+
+msgid "RESET ALL FILTERS"
+msgstr "AILOSOD HOLL FFILTERI"
+
+msgid "FIND GAMES"
+msgstr "FFEINDIO GEMAU"
+
+msgid "SYSTEMS"
+msgstr "SYSTEMAU"
+
+msgid "VIEW OPTIONS"
+msgstr "GWELD OPSIYNAU"
+
+msgid "NAVIGATION"
+msgstr "MORDWYO"
+
+msgid "OTHER FILTERS"
+msgstr "FFILTRAU ERAILL"
+
+msgid "SELECT RANDOM GAME"
+msgstr "DEWIS GÊM AR HAP"
+
+msgid "JUMP TO GAME BEGINNING WITH THE LETTER"
 msgstr ""
 
-msgid "NO WI-FI NETWORKS FOUND"
-msgstr "HEB FFEINDIO RHWYDWEITHIAU WI-FI"
+msgid "SORT GAMES BY"
+msgstr "TREFNU GEMAU GAN"
 
-msgid "CONNECTED"
-msgstr "WEDI CYSYLLTU"
-
-msgid "ALREADY CONNECTED"
+msgid "DYNAMIC COLLECTION"
 msgstr ""
 
-msgid "SEARCHING WI-FI NETWORKS"
-msgstr "CHWILIO RHWYDWEITHIAU WI-FI"
-
-msgid "PARIS"
+msgid "CUSTOM COLLECTION"
 msgstr ""
 
-msgid "OSAKA"
+msgid "COLLECTION"
+msgstr "CASGLIAD"
+
+msgid "GAMELIST VIEW STYLE"
+msgstr "GOLWG STEIL RHESTR GEMAU"
+
+msgid "automatic"
+msgstr "awtomatig"
+
+msgid "VIEW CUSTOMIZATION"
 msgstr ""
 
-msgid "SEOUL"
-msgstr ""
+msgid "ADVANCED SYSTEM OPTIONS"
+msgstr "OPSIYNAU SYSTEM UWCH"
 
-msgid "NETPLAY SETTINGS"
-msgstr "GOSODIADAU NETPLAY"
+msgid "RESET FILTERS"
+msgstr "AILOSOD FFILTRAU"
 
-msgid "ENABLE NETPLAY"
-msgstr "GALLUOGI NETPLAY"
-
-msgid "NICKNAME"
-msgstr "LLYSENW"
-
-msgid "PORT"
-msgstr "PORTH"
-
-msgid "AUTOMATICALLY CREATE LOBBY"
-msgstr ""
-
-msgid "Automatically creates a Netplay lobby when starting a game."
-msgstr ""
-
-msgid "SHOW RELAY SERVER GAMES ONLY"
-msgstr ""
-
-msgid "Relay server games have a higher chance of successful entry."
-msgstr ""
-
-msgid "SHOW UNAVAILABLE GAMES"
-msgstr ""
-
-msgid "Show rooms for games not present on this machine."
-msgstr ""
-
-msgid "USE RELAY SERVER"
-msgstr "DEFNYDDIO GWEINYDD RELAY"
-
-msgid "NEW YORK"
-msgstr ""
-
-msgid "MADRID"
-msgstr ""
-
-msgid "MONTREAL"
-msgstr ""
-
-msgid "SAO PAULO"
-msgstr ""
-
-msgid "CUSTOM"
-msgstr ""
-
-msgid "CUSTOM RELAY SERVER"
-msgstr ""
-
-msgid "SCRAPER"
-msgstr "CRAFWR"
-
-msgid "ACCOUNTS"
-msgstr ""
-
-msgid "SCRAPING DATABASE"
-msgstr ""
-
-msgid "SOURCE"
-msgstr ""
-
-msgid "SCRAPE FROM"
-msgstr "CRAFU O"
-
-msgid "FILTERS"
-msgstr ""
-
-msgid "GAMES TO SCRAPE FOR"
-msgstr ""
-
-msgid "GAMES MISSING ANY MEDIA"
-msgstr ""
-
-msgid "GAMES MISSING ALL MEDIA"
-msgstr ""
-
-msgid "IGNORE RECENTLY SCRAPED GAMES"
-msgstr ""
-
-msgid "LAST DAY"
-msgstr ""
-
-msgid "LAST WEEK"
-msgstr ""
-
-msgid "LAST 15 DAYS"
-msgstr ""
-
-msgid "LAST MONTH"
-msgstr ""
-
-msgid "LAST 3 MONTHS"
-msgstr ""
-
-msgid "LAST YEAR"
-msgstr ""
-
-msgid "SCRAPE NOW"
-msgstr "CRAFU NAWR"
-
-msgid "IMAGE SOURCE"
-msgstr "FFYNHONNELL DELWEDD"
-
-msgid "TITLE SCREENSHOT"
-msgstr "SGRINLUN TEITL"
-
-msgid "MIX V1"
-msgstr "MIX V1"
-
-msgid "MIX V2"
-msgstr "MIX V2"
-
-msgid "BOX 2D"
-msgstr "BOCS 2D"
-
-msgid "BOX 3D"
-msgstr "BOCS 3D"
-
-msgid "FAN ART"
-msgstr "CELF FFAN"
-
-msgid "BOX SOURCE"
-msgstr "FFYNHONNELL BOCS"
-
-msgid "LOGO SOURCE"
-msgstr "FFYNHONNELL LOGO"
-
-msgid "HD WHEEL"
-msgstr ""
-
-msgid "WHEEL"
-msgstr "OLWYN"
-
-msgid "MARQUEE"
-msgstr "MARQUEE"
-
-msgid "PREFERED REGION"
-msgstr ""
-
-msgid "OVERWRITE NAMES"
-msgstr ""
-
-msgid "OVERWRITE DESCRIPTIONS"
-msgstr ""
-
-msgid "OVERWRITE MEDIAS"
-msgstr ""
-
-msgid "SCRAPE FOR"
-msgstr ""
-
-msgid "SHORT NAME"
-msgstr ""
-
-msgid "COMMUNITY RATING"
-msgstr ""
-
-msgid "VIDEO"
-msgstr ""
-
-msgid "BEZEL (16:9)"
-msgstr ""
-
-msgid "BOX BACKSIDE"
-msgstr ""
-
-msgid "MAP"
-msgstr ""
-
-msgid "MANUAL"
-msgstr ""
-
-msgid "PADTOKEY SETTINGS"
-msgstr ""
-
-msgid "MANUAL SCRAPE"
-msgstr ""
-
-msgid "INCLUDED SCRAPERS"
-msgstr ""
-
-msgid "SCREENSCRAPER"
-msgstr ""
-
-msgid "IGDB"
-msgstr ""
-
-msgid "CLIENT ID"
-msgstr ""
-
-msgid "CLIENT SECRET"
-msgstr ""
-
-msgid ""
-"WARNING: SOME OF YOUR SELECTED SYSTEMS DO NOT HAVE A PLATFORM SET. RESULTS "
-"MAY BE FOR DIFFERENT SYSTEMS!\n"
-"CONTINUE ANYWAY?"
-msgstr ""
-
-msgid "SCRAPING IS RUNNING. DO YOU WANT TO STOP IT?"
-msgstr "MAE CRAFU YN RHEDEG. A YDYCH AM STOPIO?"
-
-msgid "NO GAMES FIT THAT CRITERIA."
-msgstr "DIM GEMAU SY'N FFITIO'R MEINI PRAWF YNA."
-
-msgid "INFORMATION"
-msgstr "GWYBODAETH"
-
-msgid "VERSION"
-msgstr "FERSIWN"
-
-msgid "USER DISK USAGE"
-msgstr "DISG DEFNYDDWR A DEFNYDDIWYD"
-
-msgid "SYSTEM DISK USAGE"
-msgstr "SYSTEM DISG A DEFNYDDIWYD"
-
-msgid "DISK USAGE"
-msgstr ""
-
-msgid "VIDEO DRIVER"
-msgstr ""
-
-msgid "THE BEZEL PROJECT"
-msgstr "Y PROSIECT GWEFL"
-
-msgid "SELECT BEZELS TO INSTALL/REMOVE"
-msgstr ""
-
-msgid "BEZELS UNINSTALLED SUCCESSFULLY"
-msgstr "GWEFLAU WEDI'I DADOSOD"
+msgid "FILTER GAMES BY TEXT"
+msgstr "FFILTRO GEMAU GAN DESTUN"
 
 msgid "dim"
 msgstr "tywyllu"
@@ -1678,6 +1663,9 @@ msgstr "dechrau & diwedd"
 msgid "never"
 msgstr "byth"
 
+msgid "none"
+msgstr "dim"
+
 msgid "systems"
 msgstr "systemau"
 
@@ -1701,9 +1689,6 @@ msgstr "GOSODIADAU ARBEDYDD SGRIN FIDEO AR HAP"
 
 msgid "VIDEO DURATION (SECS)"
 msgstr ""
-
-msgid "USE OMX PLAYER FOR SCREENSAVER"
-msgstr "DEFNYDDIWCH CHWARAEWR OMX AM ARBEDYDD SGRIN"
 
 msgid "SHOW GAME INFO"
 msgstr "DANGOS GWYBODAETH GÊM"
@@ -1763,6 +1748,105 @@ msgid "USE IMAGES IN SUBFOLDERS OF CUSTOM DIRECTORY"
 msgstr ""
 
 msgid "CUSTOM IMAGE FILE EXTENSIONS"
+msgstr ""
+
+msgid "INDEX GAMES"
+msgstr ""
+
+msgid "GAMES TO INDEX"
+msgstr ""
+
+msgid "ALL"
+msgstr ""
+
+msgid "ONLY MISSING"
+msgstr ""
+
+msgid "SYSTEMS INCLUDED"
+msgstr ""
+
+msgid "ZOOM OUT"
+msgstr ""
+
+msgid "ZOOM IN"
+msgstr ""
+
+msgid "MOVE"
+msgstr "SYMUD"
+
+msgid "ZOOM"
+msgstr "CHWYDDO"
+
+msgid "PAD TO KEYBOARD CONFIGURATION"
+msgstr "FFURFWEDDIAD PAD I ALWEDDFWRDD"
+
+msgid "SELECT ACTIONS TO CHANGE"
+msgstr "DETHOL CAMAU GWEITHREDU I NEWID"
+
+msgid "SAVE"
+msgstr "ARBED"
+
+msgid "PLAYER 1"
+msgstr "CHWARAEWR 1"
+
+msgid "PLAYER 2"
+msgstr "CHWARAEWR 2"
+
+msgid "PLAYER 3"
+msgstr "CHWARAEWR 3"
+
+msgid "PLAYER 4"
+msgstr "CHWARAEWR 4"
+
+msgid "COMBINATIONS"
+msgstr "CYFUNIADAU"
+
+msgid "MOUSE CURSOR"
+msgstr "CYRCHWR LLYGODEN"
+
+msgid "EMULATE MOUSE CURSOR"
+msgstr "EFELYCHU CYRCHWR LLYGODEN"
+
+msgid "LEFT ANALOG STICK"
+msgstr "FFON ANALOG CHWITH"
+
+msgid "RIGHT ANALOG STICK"
+msgstr "FFON ANALOG DDE"
+
+msgid "EDIT DESCRIPTION"
+msgstr "GOLYGU DISGRIFIAD"
+
+msgid "DELETE MAPPING"
+msgstr "DILEU MAPIO"
+
+msgid "SAVE CHANGES?"
+msgstr "ARBED NEWIDIADAU?"
+
+msgid "ARE YOU SURE?"
+msgstr "WYT TI'N SIWR ?"
+
+msgid "ADD COMBINATION KEY"
+msgstr "YCHWANEGU ALLWEDD CYFUNO"
+
+msgid "HOTKEYS"
+msgstr ""
+
+msgid "KEYS DEFINED BUT JOYSTICK NOT NAMED"
+msgstr ""
+
+msgid "JOYSTICK NAMED BUT NO KEYS DEFINED"
+msgstr ""
+
+msgid "UNPLUG AND REPLUG THE DEVICE TO APPLY"
+msgstr ""
+
+msgid "JOYSTICK NAME"
+msgstr ""
+
+msgid "PRESS A KEY OR WAIT 4 SECONDS TO CLEAR"
+msgstr ""
+
+msgid "KEY ASSIGNED TWICE"
 msgstr ""
 
 msgid "fade"
@@ -1887,8 +1971,8 @@ msgstr ""
 msgid "RENDERER"
 msgstr ""
 
-msgid "SHADERS"
-msgstr ""
+msgid "VERSION"
+msgstr "FERSIWN"
 
 msgid "INTERNAL"
 msgstr ""
@@ -1908,11 +1992,17 @@ msgstr "PRIF DDEWISLEN"
 msgid "KODI MEDIA CENTER"
 msgstr "CANOLFAN CYFRYNGAU KODI"
 
+msgid "RETROACHIEVEMENTS"
+msgstr "CYFLAWNIADAU-RETRO"
+
 msgid "GAME SETTINGS"
 msgstr ""
 
 msgid "USER INTERFACE SETTINGS"
 msgstr ""
+
+msgid "CONFIGURE INPUT"
+msgstr "FFURFWEDDU MEWNBWN"
 
 msgid "SOUND SETTINGS"
 msgstr "GOSODIADAU SAIN"
@@ -1920,17 +2010,23 @@ msgstr "GOSODIADAU SAIN"
 msgid "NETWORK SETTINGS"
 msgstr "GOSODIADAU RHWYDWAITH"
 
-msgid "CONFIGURE INPUT"
-msgstr "FFURFWEDDU MEWNBWN"
-
 msgid "EMULATOR SETTINGS"
 msgstr "GOSODIADAU EFELYCHWR"
+
+msgid "SCRAPER"
+msgstr "CRAFWR"
 
 msgid "UPDATES & DOWNLOADS"
 msgstr "DIWEDDARIADAU A LAWRLWYTHO"
 
+msgid "ROMM"
+msgstr "ROMM"
+
 msgid "SYSTEM SETTINGS"
 msgstr "GOSODIADAU SYSTEM"
+
+msgid "INFORMATION"
+msgstr "GWYBODAETH"
 
 msgid "UNLOCK USER INTERFACE MODE"
 msgstr ""
@@ -1941,82 +2037,13 @@ msgstr "GADAEL"
 msgid "ARE YOU SURE YOU WANT TO CONFIGURE THE INPUT?"
 msgstr ""
 
+msgid "CHOOSE"
+msgstr "DEWIS"
+
 msgid "ENTER THE CODE NOW TO UNLOCK"
 msgstr ""
 
-msgid "SERVICES"
-msgstr ""
-
-msgid "DMD"
-msgstr ""
-
-msgid "SERVER"
-msgstr ""
-
-msgid "DMDSERVER (for real dmd)"
-msgstr ""
-
-msgid "SIMULATOR (for web dmd)"
-msgstr ""
-
-msgid "dmd server"
-msgstr ""
-
-msgid "FORMAT"
-msgstr ""
-
-msgid "dmd matrix size"
-msgstr ""
-
-msgid "BRIGHTNESS"
-msgstr "DISGLEIRDEB"
-
-msgid "DMDSERVER stopped"
-msgstr ""
-
-msgid "DMDSERVER restarted"
-msgstr ""
-
-msgid "DMDSERVER started"
-msgstr ""
-
 msgid "MULTISCREENS"
-msgstr ""
-
-msgid "BACKGLASS / INFORMATION SCREEN"
-msgstr ""
-
-msgid "THEME"
-msgstr ""
-
-msgid "VIDEO OUTPUT"
-msgstr "ALLBWN FIDEO"
-
-msgid "VIDEO MODE"
-msgstr "MODD FIDEO"
-
-msgid "Sets the display's resolution."
-msgstr ""
-
-msgid "ROTATION"
-msgstr ""
-
-msgid "0 DEGREES"
-msgstr ""
-
-msgid "90 DEGREES"
-msgstr ""
-
-msgid "180 DEGREES"
-msgstr ""
-
-msgid "270 DEGREES"
-msgstr ""
-
-msgid "SCREEN ROTATION"
-msgstr ""
-
-msgid "DMD SCREEN"
 msgstr ""
 
 msgid "FRONTEND DEVELOPER OPTIONS"
@@ -2037,16 +2064,43 @@ msgstr ""
 msgid "VSYNC"
 msgstr "VSYNC"
 
+msgid "RENDER ON DEMAND"
+msgstr ""
+
+msgid "Skip frames that are identical to the frame already on screen."
+msgstr ""
+
+msgid "BLUR MENU BACKGROUND"
+msgstr ""
+
+msgid "Apply a frosted-glass blur behind modal dialogs."
+msgstr ""
+
+msgid "SUBPIXEL TEXT"
+msgstr ""
+
+msgid "Use fractional glyph positions for smoother text motion (experimental)."
+msgstr ""
+
+msgid "VIDEO PREVIEWS"
+msgstr ""
+
+msgid "Play game videos in the gamelist and system views."
+msgstr ""
+
+msgid "ECO MODE"
+msgstr ""
+
+msgid "Stop video previews and cap the interface at 30 fps."
+msgstr ""
+
 msgid "ANTI-ALIASING (MSAA)"
 msgstr ""
 
-msgid "FPS LIMIT"
+msgid "DISABLED"
 msgstr ""
 
-msgid "OVERSCAN"
-msgstr "OVERSCAN"
-
-msgid "USE OMX PLAYER (HARDWARE ACCELERATED)"
+msgid "FPS LIMIT"
 msgstr ""
 
 msgid "TOOLS"
@@ -2062,23 +2116,11 @@ msgstr ""
 msgid "Allow public web access API using %s"
 msgstr ""
 
+msgid "WEB ACCESS PASSWORD"
+msgstr "CYFRIAD MYNEDIAD GWE"
+
 msgid "LOG LEVEL"
 msgstr "LEFEL LOG"
-
-msgid "CREATE A SUPPORT FILE"
-msgstr "CREU FFEIL CEFNOGAETH"
-
-msgid "CREATE A SUPPORT FILE? THIS INCLUDES ALL DATA IN YOUR SYSTEM FOLDER."
-msgstr ""
-
-msgid "SUPPORT FILE CREATED IN SAVES FOLDER"
-msgstr ""
-
-msgid "SUPPORT FILE CREATION FAILED"
-msgstr ""
-
-msgid "FORMAT A DISK"
-msgstr "FFORMATIO DISG"
 
 msgid "CLEAN GAMELISTS & REMOVE UNUSED MEDIA"
 msgstr "GLANHAU RHESTR GEMAU & DIDDYMU CYFRYNGAU HEB EI DDEFNYDDIO"
@@ -2176,9 +2218,6 @@ msgstr "ALWEDDFWRDD AR SGRIN"
 msgid "HIDE EMULATIONSTATION WHEN RUNNING A GAME"
 msgstr ""
 
-msgid "COMPLETE QUIT MENU"
-msgstr "DEWISLEN GADAEL TERFYNOL"
-
 msgid "RETROARCH MENU DRIVER"
 msgstr ""
 
@@ -2207,18 +2246,6 @@ msgstr ""
 
 msgid "GUN MOVE TOLERENCE"
 msgstr ""
-
-msgid "ENABLE PS3 CONTROLLER SUPPORT"
-msgstr ""
-
-msgid "Might have negative impact on security."
-msgstr ""
-
-msgid "ENABLE HID JOYSTICK DRIVERS"
-msgstr ""
-
-msgid "SHOW NETWORK INDICATOR"
-msgstr "DANGOS DANGOSYDD RHWYDWAITH"
 
 msgid "OPTIMIZATIONS"
 msgstr "OPTIMEIDDIAETHAU"
@@ -2267,62 +2294,64 @@ msgstr ""
 msgid "REBOOT REQUIRED TO APPLY THE NEW CONFIGURATION"
 msgstr "GOFYNNIR I AILGYCHWYN Y SYSTEM I GADARNHAU'R FFURFWEDD NEWYDD"
 
+msgid "EMULATIONSTATION"
+msgstr ""
+
+msgid "CHECK FOR UPDATES"
+msgstr "GWIRIO AM DDIWEDDARIADAU"
+
+msgid "CHECK FOR UPDATES AT STARTUP"
+msgstr ""
+
+msgid ""
+"Shows a notification in the top right corner when a new version is available."
+msgstr ""
+
 msgid "DOWNLOADS"
 msgstr "LAWRLWYTHIADAU"
 
 msgid "THEMES"
 msgstr "THEMAU"
 
-msgid "SOFTWARE UPDATES"
-msgstr "DIWEDDARIADAU MEDDALWEDD"
-
-msgid "CHECK FOR UPDATES"
-msgstr "GWIRIO AM DDIWEDDARIADAU"
-
-msgid "UPDATE TYPE"
-msgstr "MATH O DDIWEDDARIAD"
-
-msgid "ARCHITECTURE UPDATE"
+msgid "CHECKING FOR UPDATES"
 msgstr ""
 
-msgid "APPLY UPDATE"
-msgstr "YMGESIO DIWEDDARIAD"
-
-msgid "START UPDATE"
-msgstr "DECHRAU DIWEDDARIAD"
-
-msgid "UPDATER IS ALREADY RUNNING"
+msgid "CANNOT CHECK FOR UPDATES"
 msgstr ""
 
-msgid "START LOCAL MEDIA UPDATE"
+#, c-format
+msgid "EMULATIONSTATION IS UP TO DATE (VERSION %s)"
 msgstr ""
 
-msgid "REALLY UPDATE FROM LOCAL MEDIA?"
+#, c-format
+msgid "VERSION %s IS AVAILABLE (YOU HAVE %s)"
 msgstr ""
 
-msgid "SOFTWARE UPDATES VIA TORRENT"
+msgid ""
+"EMULATIONSTATION WAS NOT INSTALLED FROM ITS PACKAGE: UPDATE IT THE WAY YOU "
+"INSTALLED IT."
 msgstr ""
 
-msgid "SHARE UPDATES VIA TORRENT"
+msgid "THIS RELEASE HAS NO PACKAGE FOR THIS SYSTEM."
 msgstr ""
 
-msgid "Torrent update service started"
+msgid "PKEXEC (POLKIT) IS NEEDED TO INSTALL UPDATES."
 msgstr ""
 
-msgid "Torrent update service stopped"
+msgid "INSTALL IT NOW?"
 msgstr ""
 
-msgid "START UPDATE FROM TORRENT FILE"
+msgid "UPDATING EMULATIONSTATION"
+msgstr "DIWEDDARU EMULATIONSTATION"
+
+msgid "THE UPDATE FAILED"
 msgstr ""
 
-msgid "REALLY UPDATE FROM TORRENT FILE ?"
+msgid "EMULATIONSTATION WAS UPDATED. RESTART IT NOW?"
 msgstr ""
 
-msgid "DOWNLOAD STATUS"
-msgstr ""
-
-msgid "LANGUAGE"
-msgstr "IAITH"
+msgid "SYSTEM"
+msgstr "SYSTEM"
 
 msgid "LANGUAGE (REGION)"
 msgstr ""
@@ -2337,6 +2366,9 @@ msgid ""
 "Select the physical keyboard layout. A reboot may be required for changes to "
 "take full effect."
 msgstr ""
+
+msgid "UNABLE TO CHANGE THE KEYBOARD LAYOUT"
+msgstr "METHU NEWID GOSOD Y BYSEBWRDD"
 
 msgid "SELECT YOUR TIME ZONE"
 msgstr ""
@@ -2386,11 +2418,8 @@ msgstr "GALLUOGI KODI"
 msgid "LAUNCH KODI AT BOOT"
 msgstr "KODI AR DDECHRAU"
 
-msgid "HARDWARE"
-msgstr "CALEDWEDD"
-
-msgid "Sets the display's resolution for emulationstation."
-msgstr ""
+msgid "BRIGHTNESS"
+msgstr "DISGLEIRDEB"
 
 msgid "AUDIO OUTPUT"
 msgstr "ALLBWN SAIN"
@@ -2401,119 +2430,23 @@ msgstr ""
 msgid "Available options can change depending on current audio output."
 msgstr ""
 
-msgid "HDR"
+msgid "RETROACHIEVEMENTS SETTINGS"
 msgstr ""
 
-msgid "Allows HDR content such as Moonlight HDR streams to the display."
-msgstr ""
-
-msgid "VARIABLE REFRESH RATE"
-msgstr ""
-
-msgid ""
-"Lets the display follow the frame rate. Turn off if the screen flickers."
-msgstr ""
-
-msgid "BOOT SPLASH"
-msgstr ""
-
-msgid "DEFAULT VIDEO/USER SET SPLASH"
-msgstr ""
-
-msgid "SILENT VIDEO/USER SET SPLASH"
-msgstr ""
-
-msgid "BATOCERA SPLASH IMAGE"
-msgstr ""
-
-msgid "SPLASH SETTING"
-msgstr ""
+msgid "NETPLAY SETTINGS"
+msgstr "GOSODIADAU NETPLAY"
 
 msgid "CHECK BIOS FILES BEFORE RUNNING A GAME"
 msgstr "GWIRIO BIOS CYN RHEDEG GÊM"
 
-msgid "MULTIMEDIA KEYS"
-msgstr "ALLWEDDAU AMLGYFRWNG"
+msgid "ENABLE ROMM INTEGRATION"
+msgstr "GALLUOGI INTEGREIDDIO ROMM"
 
-msgid "ON"
-msgstr "YMLAEN"
-
-msgid "OFF"
-msgstr "BANT"
-
-msgid "BUTTON LED COLOR"
-msgstr ""
-
-msgid "off"
-msgstr ""
-
-msgid "red"
-msgstr ""
-
-msgid "green"
-msgstr ""
-
-msgid "blue"
-msgstr ""
-
-msgid "white"
-msgstr ""
-
-msgid "purple"
-msgstr ""
-
-msgid "yellow"
-msgstr ""
-
-msgid "cyan"
-msgstr ""
-
-msgid "POWER LED COLOR"
-msgstr ""
-
-msgid "heartbeat"
-msgstr ""
-
-msgid "on"
-msgstr ""
-
-msgid "OVERCLOCK"
-msgstr "TROSGLOCIO"
-
-msgid "STORAGE"
-msgstr "STORFA"
-
-msgid "STORAGE DEVICE"
-msgstr "DYFAIS STORIO"
-
-msgid "EJECT AN EXTRA DISK"
-msgstr ""
-
-msgid "EXTRA DRIVE FILESYSTEM TYPE"
+msgid "Connect to a RomM server and use its library as a game source."
 msgstr ""
 
 msgid "ADVANCED"
 msgstr "UWCH"
-
-msgid "SECURITY"
-msgstr "DIOGELWCH"
-
-msgid "ENFORCE SECURITY"
-msgstr "GORFODI DIOGELWCH"
-
-msgid "Require a password for accessing the network share."
-msgstr ""
-
-msgid "ROOT PASSWORD"
-msgstr "CYFINAIR GWREIDDIO"
-
-msgid "CPU SECURITY MITIGATIONS"
-msgstr ""
-
-msgid ""
-"Disabling mitigations may improve performance on some systems at the cost of "
-"reduced protection against certain CPU vulnerabilities."
-msgstr ""
 
 msgid "LATENCY REDUCTION"
 msgstr "LLEIHAU HWYRNI"
@@ -2526,6 +2459,12 @@ msgstr ""
 
 msgid "USE SECOND INSTANCE FOR RUN-AHEAD"
 msgstr ""
+
+msgid "ON"
+msgstr "YMLAEN"
+
+msgid "OFF"
+msgstr "BANT"
 
 msgid "Can prevent audio skips on button presses."
 msgstr ""
@@ -2544,6 +2483,9 @@ msgstr ""
 msgid "VARIABLE REFRESH RATE (G-SYNC, FREESYNC)"
 msgstr ""
 
+msgid "VARIABLE REFRESH RATE"
+msgstr ""
+
 msgid ""
 "Don't deviate from core requested timing. G-Sync, FreeSync, HDMI 2.1 VRR."
 msgstr ""
@@ -2552,6 +2494,12 @@ msgid "DECORATION SET"
 msgstr ""
 
 msgid "Current setting"
+msgstr ""
+
+msgid "UPDATE GAMELISTS"
+msgstr ""
+
+msgid "ACCOUNTS"
 msgstr ""
 
 msgid "BIOS SETTINGS"
@@ -2605,6 +2553,9 @@ msgstr ""
 msgid "Force the game to render in this aspect ratio."
 msgstr ""
 
+msgid "VIDEO MODE"
+msgstr "MODD FIDEO"
+
 msgid ""
 "Sets the display's resolution. Does not affect the rendering resolution."
 msgstr ""
@@ -2622,48 +2573,6 @@ msgid "SHADER SET"
 msgstr "SET CYSGODYDD"
 
 msgid "VIDEO FILTER"
-msgstr ""
-
-msgid "DECORATIONS"
-msgstr "ADDURNIADAU"
-
-msgid "STRETCH BEZELS (4K & ULTRAWIDE)"
-msgstr "YMESTYN GWEFLAU (4K A LLYDAN IAWN)"
-
-msgid "SHOW TATTOO OVER BEZEL"
-msgstr ""
-
-msgid "SYSTEM CONTROLLERS"
-msgstr ""
-
-msgid "CUSTOM IMAGE"
-msgstr ""
-
-msgid "Show an image overlaid on top of the bezel."
-msgstr ""
-
-msgid "TATTOO CORNER"
-msgstr ""
-
-msgid "NORTH WEST"
-msgstr ""
-
-msgid "NORTH EAST"
-msgstr ""
-
-msgid "SOUTH EAST"
-msgstr ""
-
-msgid "SOUTH WEST"
-msgstr ""
-
-msgid "CUSTOM .PNG IMAGE PATH"
-msgstr ""
-
-msgid "RESIZE TATTOO"
-msgstr ""
-
-msgid "Shrink/expand tattoo to fit within the bezel's border."
 msgstr ""
 
 msgid "AI GAME TRANSLATION"
@@ -2690,17 +2599,8 @@ msgstr "FFURFWEDDU UWCH I BOB SYSTEM"
 msgid "SCRAPER IS RUNNING. DO YOU WANT TO STOP IT?"
 msgstr ""
 
-msgid "GAME HASHING IS RUNNING. DO YOU WANT TO STOP IT?"
-msgstr "HASHIO GÊM YN RHEDEG. A YDYCH AM EI STOPIO?"
-
 msgid "REALLY UPDATE GAMELISTS?"
 msgstr ""
-
-msgid "Emulator"
-msgstr "Efelychwr"
-
-msgid "Core"
-msgstr "Craidd"
 
 msgid "YOU MUST APPLY THE THEME BEFORE EDITING ITS CONFIGURATION"
 msgstr ""
@@ -2840,9 +2740,6 @@ msgstr ""
 msgid "Ignore 'The' and 'A' if at the start."
 msgstr ""
 
-msgid "VOLUME"
-msgstr "LEFEL SAIN"
-
 msgid "SYSTEM VOLUME"
 msgstr "LEFEL SAIN SYSTEM"
 
@@ -2888,6 +2785,12 @@ msgstr "GALLUOGI SEINIAU MORDWYO"
 msgid "ENABLE VIDEO PREVIEW AUDIO"
 msgstr "GALLUOGI SAIN FIDEO"
 
+msgid "ALREADY CONNECTED"
+msgstr ""
+
+msgid "CONNECTED"
+msgstr "WEDI CYSYLLTU"
+
 #, c-format
 msgid "UNABLE TO CONNECT TO '%s'"
 msgstr ""
@@ -2907,30 +2810,23 @@ msgstr "ALLWEDD WI-FI"
 msgid "USE"
 msgstr ""
 
-msgid "FORGET"
-msgstr ""
-
-#, c-format
-msgid "ARE YOU SURE YOU WANT TO FORGET '%s' ?"
-msgstr ""
-
 msgid "IP ADDRESS"
 msgstr "CYFEIRIAD IP"
 
+msgid "NOT CONNECTED"
+msgstr "HEB EI GYSYLLTU"
+
 msgid "INTERNET STATUS"
 msgstr "STATWS RHYNGRWYD"
+
+msgid "SHOW NETWORK INDICATOR"
+msgstr "DANGOS DANGOSYDD RHWYDWAITH"
 
 msgid "HOSTNAME"
 msgstr "ENW HOST"
 
 msgid "ENABLE WI-FI"
 msgstr "GALLUOGI WI-FI"
-
-msgid "WI-FI COUNTRY"
-msgstr ""
-
-msgid "N/A"
-msgstr ""
 
 msgid "WI-FI ENABLED"
 msgstr "GALLUOGI WI-FI"
@@ -2959,11 +2855,17 @@ msgstr "LANSIO ARBEDYDD SGRIN"
 msgid "VIEW USER MANUAL"
 msgstr ""
 
-msgid "DISABLE PLANE MODE"
-msgstr ""
+msgid "RESTART EMULATIONSTATION"
+msgstr "AILGYSYCHWYN EMULATIONSTATION"
 
-msgid "ENABLE PLANE MODE"
-msgstr ""
+msgid "REALLY RESTART EMULATIONSTATION?"
+msgstr "YDYCH CHI AM AILGYSYCHWYN EMULATIONSTATION?"
+
+msgid "QUIT EMULATIONSTATION"
+msgstr "GADAEL EMULATIONSTATION"
+
+msgid "REALLY QUIT?"
+msgstr "GADAEL GO IAWN?"
 
 msgid "RESTART SYSTEM"
 msgstr "AILGYCHWYN SYSTEM"
@@ -2992,23 +2894,8 @@ msgstr ""
 msgid "REALLY SHUTDOWN WITHOUT SAVING METADATA?"
 msgstr "YN WIR CAU LAWR SYSTEM HEB ARBED METADATA?"
 
-msgid "QUIT EMULATIONSTATION"
-msgstr "GADAEL EMULATIONSTATION"
-
-msgid "REALLY QUIT?"
-msgstr "GADAEL GO IAWN?"
-
 msgid "AUTO SAVE/LOAD ON GAME LAUNCH"
 msgstr "AWTO ARBED / LLWYTH"
-
-msgid "SHOW CONTROLLER OVERLAYS"
-msgstr ""
-
-msgid "CUSTOM .PNG IMAGE"
-msgstr ""
-
-msgid "OVERLAY CORNER"
-msgstr ""
 
 msgid "COLORIZATION"
 msgstr "COLORIZATION"
@@ -3034,42 +2921,6 @@ msgstr "CYDRANIAD MEWNOL"
 msgid "LAUNCH THIS GAME AT STARTUP"
 msgstr ""
 
-msgid "FORMAT DEVICE"
-msgstr "FFORMATIO DYFAIS"
-
-msgid "DEVICE TO FORMAT"
-msgstr "DYFAIS I FFORMATIO"
-
-msgid "FILE SYSTEM"
-msgstr "SYSTEM FFEILIAU"
-
-msgid "FORMAT NOW"
-msgstr "FFORMATIO NAWR"
-
-msgid "SELECTED OPTIONS ARE INVALID"
-msgstr "MAE OPSIYNAU WEDI'I DDEWIS YN ANNILYS"
-
-msgid "ARE YOU SURE YOU WANT TO FORMAT THIS DRIVE?"
-msgstr "A YDYCH CHI'N SIWR EICH BOD EISIAU FFORMATIO'R GYRRWR HWN?"
-
-msgid "SAFELY EJECT A DISK"
-msgstr ""
-
-msgid "MERGED DRIVE"
-msgstr ""
-
-msgid "NO MERGED DRIVES FOUND"
-msgstr ""
-
-msgid "EJECT"
-msgstr ""
-
-msgid "NO DRIVE SELECTED"
-msgstr ""
-
-msgid "Ejecting..."
-msgstr ""
-
 msgid "EDIT METADATA"
 msgstr "GOLYGU METADATA"
 
@@ -3084,124 +2935,813 @@ msgid ""
 "DO YOU WANT TO USE A COPY OF THESE FILES RELATIVE TO THE GAMELIST ?"
 msgstr ""
 
-msgid "FILE BROWSER"
+msgid "CONNECT TO NETPLAY"
+msgstr "CYSYLLTWCH Â RHWYDWAITH"
+
+msgid "Select a game lobby to join"
 msgstr ""
 
-msgid "PARENT FOLDER"
+msgid "FAILED"
+msgstr "METHU"
+
+msgid "UNKNOWN ROM VERSION"
+msgstr "FERSIWN ROM ANHYSBYS"
+
+msgid "DIFFERENT ROM"
+msgstr "ROM GWAHANOL"
+
+msgid "SAME ROM"
+msgstr "UN ROM"
+
+msgid "UNAVAILABLE CORE"
+msgstr "CRAIDD ANNERBYNIOL"
+
+msgid "LAN GAMES"
 msgstr ""
 
-msgid "SCREENSHOTS FOLDER"
+msgid "AVAILABLE GAMES"
+msgstr "GEMAU AR GAEL"
+
+msgid "ONLINE GAMES"
 msgstr ""
 
-msgid "DEVICE OPTIONS"
+msgid "UNAVAILABLE GAMES"
+msgstr "GEMAU ANNERBYNIOL"
+
+msgid "NO GAMES FOUND"
 msgstr ""
 
-msgid "DISCONNECT"
+msgid "JOIN GAME"
+msgstr "YMUNO Â GÊM"
+
+msgid "WATCH GAME"
+msgstr "GWYLIO GÊM"
+
+msgid "PARIS"
 msgstr ""
 
-msgid "CONNECT"
+msgid "OSAKA"
+msgstr ""
+
+msgid "SEOUL"
+msgstr ""
+
+msgid "ENABLE NETPLAY"
+msgstr "GALLUOGI NETPLAY"
+
+msgid "NICKNAME"
+msgstr "LLYSENW"
+
+msgid "PORT"
+msgstr "PORTH"
+
+msgid "AUTOMATICALLY CREATE LOBBY"
+msgstr ""
+
+msgid "Automatically creates a Netplay lobby when starting a game."
+msgstr ""
+
+msgid "SHOW RELAY SERVER GAMES ONLY"
+msgstr ""
+
+msgid "Relay server games have a higher chance of successful entry."
+msgstr ""
+
+msgid "SHOW UNAVAILABLE GAMES"
+msgstr ""
+
+msgid "Show rooms for games not present on this machine."
+msgstr ""
+
+msgid "GAME INDEXES"
+msgstr "MYNEGAI GÊM"
+
+msgid "INDEX NEW GAMES AT STARTUP"
+msgstr ""
+
+msgid "USE RELAY SERVER"
+msgstr "DEFNYDDIO GWEINYDD RELAY"
+
+msgid "NEW YORK"
+msgstr ""
+
+msgid "MADRID"
+msgstr ""
+
+msgid "MONTREAL"
+msgstr ""
+
+msgid "SAO PAULO"
+msgstr ""
+
+msgid "CUSTOM"
+msgstr ""
+
+msgid "CUSTOM RELAY SERVER"
 msgstr ""
 
 #, c-format
-msgid "ARE YOU SURE YOU WANT TO CONNECT TO '%s' ?"
+msgid "%d of %d softcore points"
 msgstr ""
 
 #, c-format
-msgid "ARE YOU SURE YOU WANT TO DISCONNECT '%s' ?"
+msgid "%d of %d hardcore points"
 msgstr ""
 
-msgid "Extracting"
-msgstr "Echdynnu"
+#, c-format
+msgid "%d%% (%d of %d)"
+msgstr "%d%% (%d of %d)"
 
-msgid "Interlaced"
+msgid "Softcore points"
 msgstr ""
 
-msgid "FILENAME, ASCENDING"
-msgstr "ENW FFEILIAU, ESGYNNOL"
-
-msgid "FILENAME, DESCENDING"
-msgstr "ENW FFEILIAU DISGYNNOL"
-
-msgid "RATING, ASCENDING"
-msgstr "MARCIAU SÊR, ESGYNNOL"
-
-msgid "RATING, DESCENDING"
-msgstr "MARCIAU SÊR, DISGYNNOL"
-
-msgid "TIMES PLAYED, ASCENDING"
-msgstr "NIFER O WEITHIAU CHWARAEWYD, ESGYNNOL"
-
-msgid "TIMES PLAYED, DESCENDING"
-msgstr "NIFER O WEITHIAU CHWARAEWYD, DISGYNNOL"
-
-msgid "LAST PLAYED, ASCENDING"
-msgstr "CHWARAEWYD DIWETHAF, ESGYNNOL"
-
-msgid "LAST PLAYED, DESCENDING"
-msgstr "CHWARAE DIWETHAF, DISGYNNOL"
-
-msgid "NUMBER PLAYERS, ASCENDING"
-msgstr "NIFE O CHWARAEWYR, ESGYNNOL"
-
-msgid "NUMBER PLAYERS, DESCENDING"
-msgstr "NIFE O CHWARAEWYR, DISGYNNOL"
-
-msgid "RELEASE DATE, ASCENDING"
-msgstr "DYDDIAD RHYDDHAU, ESGYNNOL"
-
-msgid "RELEASE DATE, DESCENDING"
-msgstr "DYDDIAD RHYDDHAU, DISGYNNOL"
-
-msgid "GENRE, ASCENDING"
-msgstr "GENRE, ESGYNNOL"
-
-msgid "GENRE, DESCENDING"
-msgstr "GENRE, DISGYNNOL"
-
-msgid "DEVELOPER, ASCENDING"
-msgstr "DATBLYGWR, ESGYNNOL"
-
-msgid "DEVELOPER, DESCENDING"
-msgstr "DATBLYGWR, DISGYNNOL"
-
-msgid "PUBLISHER, ASCENDING"
-msgstr "CYHOEDDWR, ESGYNNOL"
-
-msgid "PUBLISHER, DESCENDING"
-msgstr "CYHOEDDWR, DISGYNNOL"
-
-msgid "SYSTEM, ASCENDING"
-msgstr "SYSTEM, ESGYNNOL"
-
-msgid "SYSTEM, DESCENDING"
-msgstr "SYSTEM, DISGYNNOL"
-
-msgid "FILE CREATION DATE, ASCENDING"
-msgstr "DYDDIAD CREU FFEIL, ESGYNNOL"
-
-msgid "FILE CREATION DATE, DESCENDING"
-msgstr "DYDDIAD CREU FFEIL, DISGYNNOL"
-
-msgid "GAME TIME, ASCENDING"
-msgstr "AMSER GÊM, ESGYNNOL"
-
-msgid "GAME TIME, DESCENDING"
-msgstr "AMSER GÊM, DISGYNNOL"
-
-msgid "SYSTEM, RELEASE YEAR, ASCENDING"
+msgid "Points (hardcore)"
 msgstr ""
 
-msgid "SYSTEM, RELEASE YEAR, DESCENDING"
+msgid "Rank"
+msgstr "Rheng"
+
+msgid "VIEW DETAILS"
+msgstr "GWELD MANYLION"
+
+msgid "USERNAME"
+msgstr "ENW DEFNYDDIWR"
+
+msgid "PASSWORD"
+msgstr "CYFINAIR"
+
+msgid "WEB API KEY"
 msgstr ""
 
-msgid "RELEASE YEAR, SYSTEM, ASCENDING"
+msgid "Disable loading states, rewind and cheats for more points."
 msgstr ""
 
-msgid "RELEASE YEAR, SYSTEM, DESCENDING"
+msgid "LEADERBOARDS"
+msgstr "BYRDDAU ARWAIN"
+
+msgid "Compete in high-score and best time leaderboards (requires hardcore)."
 msgstr ""
 
-msgid "A,AN,THE"
+msgid "VERBOSE MODE"
+msgstr "MODD VERBOSE"
+
+msgid "Show achievement progression on game launch and other notifications."
 msgstr ""
+
+msgid "RICH PRESENCE"
+msgstr ""
+
+msgid "ENCORE MODE"
+msgstr ""
+
+msgid "Unlocked achievements can be earned again."
+msgstr ""
+
+msgid "AUTOMATIC SCREENSHOT"
+msgstr "SGRINLUN AWTOMATIG"
+
+msgid "Automatically take a screenshot when an achievement is earned."
+msgstr ""
+
+msgid "CHALLENGE INDICATORS"
+msgstr ""
+
+msgid ""
+"Shows icons in the bottom right corner when eligible achievements can be "
+"earned."
+msgstr ""
+
+msgid "UNOFFICIAL ACHIEVEMENTS"
+msgstr ""
+
+msgid "Enable unlocking of unofficial achievements."
+msgstr ""
+
+msgid "RETROACHIEVEMENTS UNLOCK SOUND"
+msgstr ""
+
+msgid "UNLOCK SOUND"
+msgstr ""
+
+msgid "SHOW RETROACHIEVEMENTS ENTRY IN MAIN MENU"
+msgstr ""
+
+msgid "View your RetroAchievements stats right from the main menu!"
+msgstr ""
+
+msgid "UNABLE TO ACTIVATE RETROACHIEVEMENTS:"
+msgstr ""
+
+msgid "BIOS FILES DOWNLOADED FROM ROMM"
+msgstr "FFEILIAU BIOS WEDI'U LAWRLWYTHO O ROMM"
+
+msgid "MISSING BIOS FILES NOT ON ROMM"
+msgstr "FFEILIAU BIOS AR GOLL NAD YDYNT AR ROMM"
+
+msgid "FAILED DOWNLOADS"
+msgstr "LAWRLWYTHIADAU WEDI METHU"
+
+msgid "CHECKING BIOS FILES..."
+msgstr "YN GWIRIO FFEILIAU BIOS..."
+
+msgid "BIOS FROM ROMM"
+msgstr "BIOS O ROMM"
+
+msgid "NO ROMM FIRMWARE AVAILABLE. SYNCHRONIZE FIRST."
+msgstr "DIM CADARNWEDD ROMM AR GAEL. CYSONI YN GYNTAF."
+
+msgid "FIRMWARE FILES"
+msgstr "FFEILIAU CADARNWEDD"
+
+msgid "DOWNLOAD THEM TO THE BIOS FOLDER?"
+msgstr "EU LAWRLWYTHO I'R FFOLDER BIOS?"
+
+msgid "DOWNLOADING FIRMWARE..."
+msgstr "YN LAWRLWYTHO CADARNWEDD..."
+
+msgid "FIRMWARE FROM ROMM"
+msgstr "CADARNWEDD O ROMM"
+
+msgid "DOWNLOADING FROM ROMM"
+msgstr "YN LAWRLWYTHO O ROMM"
+
+msgid "PAIR WITH ROMM"
+msgstr "PARU Â ROMM"
+
+msgid "CONTACTING THE SERVER..."
+msgstr "YN CYSYLLTU Â'R GWEINYDD..."
+
+msgid "THE PAIRING REQUEST WAS DENIED"
+msgstr "GWRTHODWYD Y CAIS PARU"
+
+msgid "THE PAIRING CODE EXPIRED"
+msgstr "MAE'R COD PARU WEDI DOD I BEN"
+
+msgid "SCAN THE CODE WITH YOUR PHONE, OR OPEN"
+msgstr "SCANIWCH Y COD Â'CH FFÔN, NEU AGORWCH"
+
+msgid "WAITING FOR APPROVAL..."
+msgstr "YN AROS AM GYFMERADWYAETH..."
+
+msgid "PAIRED WITH ROMM"
+msgstr "WEDI'I BARU Â ROMM"
+
+msgid "PAIRING FAILED"
+msgstr "PARU WEDI METHU"
+
+msgid "UPDATING SAVES..."
+msgstr "YN DIWEDDARU ARBEDIADAU..."
+
+msgid "THE SAVES COULD NOT BE SYNCHRONIZED."
+msgstr "NI ELLID CYSONI'R ARBEDIADAU."
+
+msgid "PLAY WITH THE LOCAL SAVE"
+msgstr "CHWARAE GYDA'R ARBED LLEOL"
+
+msgid "SAVE CONFLICT"
+msgstr "GWRTHDARO ARBED"
+
+msgid "SAVE SLOTS"
+msgstr "SLOTIAU ARBED"
+
+msgid "THIS GAME WAS SAVED ON ANOTHER DEVICE."
+msgstr "CADWYD Y GÊM HON AR DDYFAIS ARALL."
+
+msgid "CLOUD"
+msgstr "CWMWL"
+
+msgid "THIS DEVICE"
+msgstr "Y DDYFAIS HON"
+
+msgid "USE CLOUD SAVE"
+msgstr "DEFNYDDIO ARBED CWMWL"
+
+msgid "KEEP THIS DEVICE"
+msgstr "CADW'R DDYFAIS HON"
+
+msgid "SYNCHRONIZING SAVES..."
+msgstr "YN CYSONI ARBEDIADAU..."
+
+msgid "NOT PAIRED"
+msgstr "DIM WEDI'I BARU"
+
+msgid "PAIRED"
+msgstr "WEDI'I BARU"
+
+msgid "PAIRED AS"
+msgstr "WEDI'I BARU FEL"
+
+msgid "INTEGRATION"
+msgstr "INTEGREIDDIO"
+
+msgid "Show RomM in the main menu and use the server as a game source."
+msgstr ""
+"Dangoswch RomM yn y brif ddewislen a defnyddiwch y gweinydd fel ffynhonnell "
+"gemau."
+
+msgid "SERVER"
+msgstr ""
+
+msgid "SERVER ADDRESS"
+msgstr "CYFEIRIAD Y GWEINYDD"
+
+msgid "ROMM SERVER CHANGED; THIS DEVICE IS NOW UNPAIRED"
+msgstr "GWEINYDD ROMM WEDI NEWID; NAD YW'R DDYFAIS HON WEDI'I PHARU BELLACH"
+
+msgid "ALLOW SELF-SIGNED CERTIFICATE"
+msgstr "CANIATÁU TYSTYSGRIF HUNAN-ARWYDDIEDIG"
+
+msgid "Only for HTTPS servers using a certificate you created yourself."
+msgstr ""
+"Dim ond ar gyfer gweinyddwyr HTTPS sy'n defnyddio tystysgrif a grëwyd "
+"gennych eich hun."
+
+msgid "ACCOUNT"
+msgstr "CYFRIF"
+
+msgid "STATUS"
+msgstr "STATWS"
+
+msgid "TEST CONNECTION"
+msgstr "PROFI CYSYLLTIAD"
+
+msgid "PAIR THIS DEVICE"
+msgstr "PARU'R DDYFAIS HON"
+
+msgid "ENTER A PAIRING CODE"
+msgstr "NODWCH GOD PARU"
+
+msgid "UNPAIR THIS DEVICE"
+msgstr "DADBARU'R DDYFAIS HON"
+
+msgid "LIBRARY"
+msgstr "LLYFRGELL"
+
+msgid "SYNC STATUS"
+msgstr "STATWS CYSONI"
+
+msgid "NOT SYNCHRONIZED"
+msgstr "DIM WEDI'I GYSONI"
+
+msgid "SYNCHRONIZE NOW"
+msgstr "CYSONI NAWR"
+
+msgid "ROMM SYNCHRONIZATION STARTED"
+msgstr "CYSONIAD ROMM WEDI DECHRAU"
+
+msgid "ROMM SYNCHRONIZATION ALREADY RUNNING"
+msgstr "CYSONIAD ROMM EISOES YN RHEDEG"
+
+msgid "APPLY LIBRARY CHANGES"
+msgstr "CYMHWYSO NEWIDIADAU'R LLYFRGELL"
+
+msgid "BIOS"
+msgstr "BIOS"
+
+msgid "MEDIA"
+msgstr "CYFRYNGAU"
+
+msgid "SYNC FAVORITES"
+msgstr "CYSONI FFEFRYNNAU"
+
+msgid "Games in your RomM favorites are EmulationStation favorites."
+msgstr "Mae gemau yn eich ffefrynau RomM yn ffefrynau EmulationStation."
+
+msgid "Send the play time of RomM games to RomM."
+msgstr "Anfonwch amser chwarae gemau RomM i RomM."
+
+msgid "Pair this device again to allow it."
+msgstr "Parwch y ddyfais hon eto i ganiatáu hyn."
+
+msgid "Refused by RomM: pair this device again."
+msgstr "Gwrthodwyd gan RomM: parwch y ddyfais hon eto."
+
+msgid "SYNC PLAY TIME"
+msgstr "CYSONI AMSER CHWARAE"
+
+msgid "Save files and save states follow you between devices."
+msgstr "Mae ffeiliau arbed a chyflyrau arbed yn eich dilyn rhwng dyfeisiau."
+
+msgid "SYNC SAVES"
+msgstr "CYSONI ARBEDIADAU"
+
+msgid "SAVE SYNC STATUS"
+msgstr "STATWS CYSONIAD ARBED"
+
+msgid "SYNC SAVES NOW"
+msgstr "CYSONI ARBEDIADAU NAWR"
+
+msgid "ENABLE THE SAVE SYNC FIRST."
+msgstr "GALLUOGI CYSONI ARBED YN GYNTAF."
+
+msgid "SAVE SYNCHRONIZATION STARTED"
+msgstr "CYSONIAD ARBED WEDI DECHRAU"
+
+msgid "ENTER THE SERVER ADDRESS FIRST."
+msgstr "NODWCH GYFEIRIAD Y GWEINYDD YN GYNTAF."
+
+msgid "UNABLE TO REACH THE ROMM SERVER"
+msgstr "METHU CYRRAEDD GWEINYDD ROMM"
+
+msgid "ROMM SERVER REACHABLE"
+msgstr "GWEINYDD ROMM YN HYGYRCH"
+
+msgid "UNKNOWN"
+msgstr "ANHYSBYS"
+
+msgid "DEVICE PAIRING IS AVAILABLE"
+msgstr "MAE PARU DYFAIS AR GAEL"
+
+msgid "USE A PAIRING CODE CREATED IN THE ROMM WEB INTERFACE"
+msgstr "DEFNYDDIO COD PARU A GRËWYD YN RHYNGWYNEB GWE ROMM"
+
+msgid "PAIRING..."
+msgstr "YN PARU..."
+
+msgid "ROMM PAIRING CODE"
+msgstr "COD PARU ROMM"
+
+msgid "UNPAIR THIS DEVICE FROM ROMM?"
+msgstr "DADBARU'R DDYFAIS HON O ROMM?"
+
+msgid "SYNC FROM LIBRARY"
+msgstr "CYSONI O'R LLYFRGELL"
+
+msgid "DOWNLOAD ALONG WITH ROM"
+msgstr "LAWRLWYTHO GYDA ROM"
+
+msgid "IMAGE SHOWN"
+msgstr "DELWEDD A DDANGOSIR"
+
+msgid "AUTOMATIC"
+msgstr "AWTOMATIG"
+
+msgid ""
+"Automatic: the cover, else the large cover, a screenshot, the title screen..."
+msgstr "Awtomatig: y clawr, neu'r clawr mawr, sgrinlun, y sgrin deitl..."
+
+msgid "USED"
+msgstr "WEDI'I DDEFNYDDIO"
+
+msgid "MEDIA CACHE SIZE"
+msgstr "MAINT STORFA CYFRYNGAU"
+
+msgid "NO ROMM GAMES YET. SYNCHRONIZE FIRST."
+msgstr "DIM GEMAU ROMM ETO. CYSONI YN GYNTAF."
+
+msgid "ROMM SYSTEMS"
+msgstr "SYSTEMAU ROMM"
+
+msgid "GAMES"
+msgstr "GEMAU"
+
+msgid "NO ROMM COLLECTIONS YET. SYNCHRONIZE FIRST."
+msgstr "DIM CASGLIADAU ROMM ETO. CYSONI YN GYNTAF."
+
+msgid "ROMM COLLECTIONS"
+msgstr "CASGLIADAU ROMM"
+
+msgid "SMART COLLECTION"
+msgstr "CASGLIAD CRAFF"
+
+msgid "FIRMWARE AVAILABLE"
+msgstr "CADARNWEDD AR GAEL"
+
+msgid "DOWNLOAD ALL ROMM FIRMWARE"
+msgstr "LAWRLWYTHO HOLL GADARNWEDD ROMM"
+
+msgid "DOWNLOAD MISSING BIOS"
+msgstr "LAWRLWYTHO BIOS SYDD AR GOLL"
+
+msgid "SAVESTATE MANAGER"
+msgstr ""
+
+msgid "START NEW GAME"
+msgstr "DECHRAU GÊM NEWYDD"
+
+msgid "START NEW AUTO SAVE"
+msgstr ""
+
+msgid "COPY TO FREE SLOT"
+msgstr "COPI I SLOT RHYDD"
+
+msgid "SCRAPING DATABASE"
+msgstr ""
+
+msgid "SOURCE"
+msgstr ""
+
+msgid "SCRAPE FROM"
+msgstr "CRAFU O"
+
+msgid "FILTERS"
+msgstr ""
+
+msgid "GAMES TO SCRAPE FOR"
+msgstr ""
+
+msgid "GAMES MISSING ANY MEDIA"
+msgstr ""
+
+msgid "GAMES MISSING ALL MEDIA"
+msgstr ""
+
+msgid "IGNORE RECENTLY SCRAPED GAMES"
+msgstr ""
+
+msgid "LAST DAY"
+msgstr ""
+
+msgid "LAST WEEK"
+msgstr ""
+
+msgid "LAST 15 DAYS"
+msgstr ""
+
+msgid "LAST MONTH"
+msgstr ""
+
+msgid "LAST 3 MONTHS"
+msgstr ""
+
+msgid "LAST YEAR"
+msgstr ""
+
+msgid "SCRAPE NOW"
+msgstr "CRAFU NAWR"
+
+msgid "IMAGE SOURCE"
+msgstr "FFYNHONNELL DELWEDD"
+
+msgid "TITLE SCREENSHOT"
+msgstr "SGRINLUN TEITL"
+
+msgid "MIX V1"
+msgstr "MIX V1"
+
+msgid "MIX V2"
+msgstr "MIX V2"
+
+msgid "BOX 2D"
+msgstr "BOCS 2D"
+
+msgid "BOX 3D"
+msgstr "BOCS 3D"
+
+msgid "FAN ART"
+msgstr "CELF FFAN"
+
+msgid "BOX SOURCE"
+msgstr "FFYNHONNELL BOCS"
+
+msgid "LOGO SOURCE"
+msgstr "FFYNHONNELL LOGO"
+
+msgid "HD WHEEL"
+msgstr ""
+
+msgid "WHEEL"
+msgstr "OLWYN"
+
+msgid "MARQUEE"
+msgstr "MARQUEE"
+
+msgid "PREFERED REGION"
+msgstr ""
+
+msgid "OVERWRITE NAMES"
+msgstr ""
+
+msgid "OVERWRITE DESCRIPTIONS"
+msgstr ""
+
+msgid "OVERWRITE MEDIAS"
+msgstr ""
+
+msgid "SCRAPE FOR"
+msgstr ""
+
+msgid "SHORT NAME"
+msgstr ""
+
+msgid "COMMUNITY RATING"
+msgstr ""
+
+msgid "VIDEO"
+msgstr ""
+
+msgid "BEZEL (16:9)"
+msgstr ""
+
+msgid "BOX BACKSIDE"
+msgstr ""
+
+msgid "MAP"
+msgstr ""
+
+msgid "MANUAL"
+msgstr ""
+
+msgid "PADTOKEY SETTINGS"
+msgstr ""
+
+msgid "MANUAL SCRAPE"
+msgstr ""
+
+msgid "INCLUDED SCRAPERS"
+msgstr ""
+
+msgid "SCREENSCRAPER"
+msgstr ""
+
+msgid "DEVELOPER ID"
+msgstr ""
+
+msgid "DEVELOPER PASSWORD"
+msgstr ""
+
+msgid "HFSDB"
+msgstr ""
+
+msgid "THEGAMESDB"
+msgstr ""
+
+msgid "API KEY"
+msgstr ""
+
+msgid "IGDB"
+msgstr ""
+
+msgid "CLIENT ID"
+msgstr ""
+
+msgid "CLIENT SECRET"
+msgstr ""
+
+msgid ""
+"WARNING: SOME OF YOUR SELECTED SYSTEMS DO NOT HAVE A PLATFORM SET. RESULTS "
+"MAY BE FOR DIFFERENT SYSTEMS!\n"
+"CONTINUE ANYWAY?"
+msgstr ""
+
+msgid "SCRAPING IS RUNNING. DO YOU WANT TO STOP IT?"
+msgstr "MAE CRAFU YN RHEDEG. A YDYCH AM STOPIO?"
+
+msgid "USER DISK USAGE"
+msgstr "DISG DEFNYDDWR A DEFNYDDIWYD"
+
+msgid "SYSTEM DISK USAGE"
+msgstr "SYSTEM DISG A DEFNYDDIWYD"
+
+msgid "DISK USAGE"
+msgstr ""
+
+msgid "VIDEO DRIVER"
+msgstr ""
+
+msgid "THEMES DOWNLOADER"
+msgstr "LAWRLWYTHWR THEMAU"
+
+msgid "SELECT THEMES TO INSTALL/REMOVE"
+msgstr ""
+
+msgid "Installed"
+msgstr ""
+
+msgid "Available"
+msgstr ""
+
+msgid "CURRENT THEME"
+msgstr "THEMA PRESENNOL"
+
+msgid "INPUT MANUALLY"
+msgstr ""
+
+msgid "NO WI-FI NETWORKS FOUND"
+msgstr "HEB FFEINDIO RHWYDWEITHIAU WI-FI"
+
+msgid "SEARCHING WI-FI NETWORKS"
+msgstr "CHWILIO RHWYDWEITHIAU WI-FI"
+
+msgid "Loading system config..."
+msgstr "Llwytho system ffurfweddu…"
+
+msgid "Loading theme"
+msgstr "Llwytho thema"
+
+msgid "SAVING METADATA. PLEASE WAIT..."
+msgstr ""
+
+msgid "A FOLDER WITH THIS NAME ALREADY EXISTS"
+msgstr "MAE FFOLDER Â'R ENW HWN EISOES YN BOD"
+
+msgid "A FILE WITH THIS NAME ALREADY EXISTS"
+msgstr "MAE FFEIL Â'R ENW HWN EISOES YN BOD"
+
+msgid "DOWNLOAD CANCELLED"
+msgstr "LAWRLWYTHO WEDI'I GANSLO"
+
+msgid "AUTHORIZATION REJECTED, PAIR THIS DEVICE AGAIN"
+msgstr "AWDURDODIAD WEDI'I WRTHOD, PARWCH Y DDYFAIS HON ETO"
+
+msgid "DOWNLOAD FAILED"
+msgstr "LAWRLWYTHO WEDI METHU"
+
+msgid "INSTALLATION FAILED"
+msgstr "GOSOD WEDI METHU"
+
+msgid "THIS GAME IS NOT AVAILABLE ON ROMM"
+msgstr "NID YW'R GÊM HON AR GAEL AR ROMM"
+
+msgid "THIS DEVICE IS NOT PAIRED WITH ROMM"
+msgstr "NID YW'R DDYFAIS HON WEDI'I PHARU Â ROMM"
+
+msgid "UNABLE TO CREATE FOLDER"
+msgstr "METHU CREU FFOLDER"
+
+msgid "THIS GAME IS NOT IN ROMM"
+msgstr "NID YW'R GÊM HON YN ROMM"
+
+msgid "ROMM IS NOT CONFIGURED"
+msgstr "NID YW ROMM WEDI'I FFURFWEDDU"
+
+msgid "UNABLE TO READ THE SAVE"
+msgstr "METHU DARLLEN YR ARBED"
+
+msgid "UNABLE TO BACK UP THE SAVE"
+msgstr "METHU COPI WRTH GEFN O'R ARBED"
+
+msgid "UNKNOWN SAVE SLOT"
+msgstr "SLOT ARBED ANHYSBYS"
+
+msgid "UNABLE TO WRITE THE SAVE STATE"
+msgstr "METHU YSGRIFENNU CYFLWR ARBED"
+
+msgid "NO SAVE LOCATION FOR THIS GAME"
+msgstr "DIM LLEOLIAD ARBED AR GYFER Y GÊM HON"
+
+msgid "UNABLE TO WRITE THE SAVE"
+msgstr "METHU YSGRIFENNU'R ARBED"
+
+msgid "INVALID SERVER RESPONSE"
+msgstr "YMATEB GWEINYDD ANNILYS"
+
+msgid "NO LOCAL SAVE TO UPLOAD"
+msgstr "DIM ARBED LLEOL I'W LWYTHO I FYNY"
+
+msgid "SAVES UP TO DATE"
+msgstr "ARBEDIADAU YN GYFREDOL"
+
+msgid "SAVES SYNCED"
+msgstr "ARBEDIADAU WEDI'U CYSONI"
+
+msgid "CONFLICTS"
+msgstr "GWRTHDAROEDD"
+
+msgid "SAVE CONFLICTS"
+msgstr "GWRTHDAROEDD ARBED"
+
+msgid "SAVE SYNC FAILED"
+msgstr "CYSONIAD ARBED WEDI METHU"
+
+msgid "NO ROMM SAVES TO SYNC"
+msgstr "DIM ARBEDIADAU ROMM I'W GYSONI"
+
+msgid "NOT CONFIGURED"
+msgstr "DIM WEDI'I FFURFWEDDU"
+
+msgid "SYNCHRONIZING..."
+msgstr "YN CYSONI..."
+
+msgid "SYNCHRONIZATION CANCELLED"
+msgstr "CYSONIAD WEDI'I GANSLO"
+
+msgid "SERVER UNREACHABLE"
+msgstr "GWEINYDD YN ANHYGYRCH"
+
+msgid "NO EMULATIONSTATION SYSTEM CONFIGURED"
+msgstr "DIM SYSTEM EMULATIONSTATION WEDI'I FFURFWEDDU"
+
+msgid "NO MATCHING EMULATIONSTATION SYSTEM"
+msgstr "DIM SYSTEM EMULATIONSTATION CYFATEBOL"
+
+msgid "SYNC FAILED"
+msgstr "CYSONIAD WEDI METHU"
+
+msgid "UNABLE TO WRITE THE LIBRARY SNAPSHOT"
+msgstr "METHU YSGRIFENNU CIPLUN Y LLYFRGELL"
+
+msgid "ROMM LIBRARY UPDATED"
+msgstr "LLYFRGELL ROMM WEDI'I DIWEDDARU"
+
+msgid "ROMM COLLECTIONS UPDATED"
+msgstr "CASGLIADAU ROMM WEDI'U DIWEDDARU"
+
+msgid "DOWNLOADING MEDIA"
+msgstr "YN LAWRLWYTHO CYFRYNGAU"
+
+msgid "ROMM MEDIA DOWNLOADED"
+msgstr "CYFRYNGAU ROMM WEDI'U LAWRLWYTHO"
 
 msgid "INVALID CREDENTIALS"
 msgstr ""
@@ -3215,321 +3755,105 @@ msgstr "WEDI METHU CRAFU"
 msgid "SCRAPING FINISHED"
 msgstr "WEDI GORFFEN CRAFU"
 
-msgid "UPDATE GAMELISTS TO APPLY CHANGES."
+msgid "The update was not authorized"
 msgstr ""
 
-msgid "DOWNLOADING"
-msgstr "LAWRLWYTHO"
+msgid "SYSTEM INFO"
+msgstr "GWYBODAETH SYSTEM"
 
-msgid "THEME INSTALLED SUCCESSFULLY"
-msgstr "THEMA WEDI'I OSOD YN LLWYDDIANNUS"
+msgid "ERROR: EVERY SYSTEM IS HIDDEN, RE-DISPLAYING ALL OF THEM NOW"
+msgstr "GWALL: MAE POB SYSTEM WEDI CUDDIO, YN AIL-DDANGOS POB UN OHONYNT NAWR"
 
-msgid "BEZELS INSTALLED SUCCESSFULLY"
-msgstr "GWEFLAU WEDI'I OSOD YN LLWYDDIANNUS"
+msgid "QUICK SEARCH"
+msgstr "CHWILIO CYFLYM"
 
-msgid "PACKAGE INSTALLED SUCCESSFULLY"
-msgstr "PECYNNAU WEDI'I OSOD YN LLWYDDIANNUS"
+msgid "GO TO LETTER"
+msgstr "EWCH I LLYTHYR"
 
-msgid "PACKAGE REMOVED SUCCESSFULLY"
-msgstr "PECYNNAU WEDI'I DADOSOD YN LLWYDDIANNUS"
+msgid "GO TO MANUFACTURER"
+msgstr "EWCH I GYNHYRCHWR"
 
-msgid "Name"
-msgstr "Enw"
+msgid "GO TO HARDWARE"
+msgstr "EWCH I CALEDWEDD"
 
-msgid "this game's name"
-msgstr ""
+msgid "GO TO DECADE"
+msgstr "EWCH I DDEGAWD"
 
-msgid "Description"
-msgstr "Disgrifiad"
-
-msgid "this game's description"
-msgstr ""
-
-msgid "enter game genre"
-msgstr "gosod genre gemau"
-
-msgid "Tags"
-msgstr ""
-
-msgid "tags"
-msgstr ""
-
-msgid "Sort name"
-msgstr ""
-
-msgid "enter game sort name"
-msgstr ""
-
-msgid "emulator"
-msgstr "efelychwr"
-
-msgid "core"
-msgstr "craidd"
-
-msgid "Image"
-msgstr "Delwedd"
-
-msgid "enter path to image"
-msgstr "gosod llwybr i'r ddelwedd"
-
-msgid "Video"
-msgstr "Fideo"
-
-msgid "enter path to video"
-msgstr "gosod llwybr i'r fideo"
-
-msgid "Logo"
-msgstr "Logo"
-
-msgid "enter path to logo"
-msgstr "gosod llwybr i'r logo"
-
-msgid "Box"
-msgstr "Bocs"
-
-msgid "enter path to box"
-msgstr "gosod llwybr i'r bocs"
-
-msgid "Fan art"
-msgstr "Celf ffan"
-
-msgid "enter path to fan art"
-msgstr "gosod llwybr i'r celf ffan"
-
-msgid "Title shot"
-msgstr "Ciplun Teitl"
-
-msgid "enter path to title shot"
-msgstr "gosod llwybr i'r ciplun teitl"
-
-msgid "Manual"
-msgstr "Llawlyfr"
-
-msgid "enter path to manual"
-msgstr "gosod llwybr i'r llawlyfr"
-
-msgid "Magazine"
-msgstr ""
-
-msgid "enter path to magazine"
-msgstr ""
-
-msgid "Map"
-msgstr "Map"
-
-msgid "enter path to map"
-msgstr "gosod llwybr i'r map"
-
-msgid "Bezel (16:9)"
-msgstr ""
-
-msgid "enter path to bezel (16:9)"
-msgstr ""
-
-msgid "Cartridge"
-msgstr "Cetrisen"
-
-msgid "enter path to cartridge"
-msgstr "gosod llwybr i'r cetris"
-
-msgid "Alt BoxArt"
-msgstr "CelfBocs Arall"
-
-msgid "enter path to alt boxart"
-msgstr "gosod llwybr i celfbocs arall"
-
-msgid "Box backside"
-msgstr ""
-
-msgid "enter path to box background"
-msgstr ""
-
-msgid "Wheel"
-msgstr "Olwyn"
-
-msgid "enter path to wheel"
-msgstr "gosod llwybr i'r olwyn"
-
-msgid "Mix"
-msgstr "Cymysgedd"
-
-msgid "enter path to mix"
-msgstr "gosod llwybr i'r cymysgedd"
-
-msgid "enter rating"
-msgstr "gosod marciau sêr"
-
-msgid "Release date"
-msgstr "Dyddiad rhyddhau"
-
-msgid "enter release date"
-msgstr "gosod dyddiad rhyddhau"
-
-msgid "this game's developer"
-msgstr ""
-
-msgid "this game's publisher"
-msgstr ""
-
-msgid "Game family"
-msgstr ""
-
-msgid "this game's game family"
-msgstr ""
-
-msgid "Genres"
-msgstr ""
-
-msgid "enter game genres"
-msgstr ""
-
-msgid "Arcade system"
-msgstr "System arcêd"
-
-msgid "this game's arcade system"
-msgstr ""
-
-msgid "this game's number of players"
-msgstr ""
-
-msgid "enter favorite"
-msgstr "gosod ffefryn"
-
-msgid "Hidden"
-msgstr "Cudd"
-
-msgid "enter hidden"
-msgstr "gosod cuddio"
-
-msgid "Kidgame"
-msgstr "Gêm plant"
-
-msgid "enter kidgame"
-msgstr "gosod gêm plant"
-
-msgid "Play count"
-msgstr "Cyfrif chwarae"
-
-msgid "enter number of times played"
-msgstr "gosod nifer o weithiau chwaraewyd"
-
-msgid "enter last played date"
-msgstr "gosod dyddiad chwaraewyd olaf"
-
-msgid "Crc32"
-msgstr "Crc32"
-
-msgid "Crc32 checksum"
-msgstr "Crc32 checksum"
-
-msgid "Md5"
-msgstr "Md5"
-
-msgid "Md5 checksum"
-msgstr "Md5 checksum"
-
-msgid "how long the game has been played in total (seconds)"
-msgstr "cyfanswm yr amser (eiliadau) chwaraewyd o'r gêm"
-
-msgid "Languages"
-msgstr "Ieithoedd"
-
-msgid "this game's languages"
-msgstr ""
-
-msgid "Region"
-msgstr "Rhanbarth"
-
-msgid "this game's region"
-msgstr ""
-
-msgid "Cheevos Hash"
-msgstr "Hash Cheevos"
-
-msgid "Cheevos checksum"
-msgstr "Checksum Cheevos"
-
-msgid "Cheevos Game ID"
-msgstr "ID Gêm Cheevo"
-
-msgid "Screenscraper Game ID"
-msgstr "ID Gêm Screenscraper"
-
-msgid "MultiDisk"
-msgstr ""
-
-msgid "Loading system config..."
-msgstr "Llwytho system ffurfweddu…"
-
-msgid "SAVING METADATA. PLEASE WAIT..."
-msgstr ""
-
-msgid "DO YOU WANT TO SWITCH THE SCREEN ?"
-msgstr ""
-
-msgid "all games"
-msgstr "holl gemau"
-
-msgid "last played"
-msgstr "chwaraewyd olaf"
-
-msgid "favorites"
-msgstr "ffefrynnau"
-
-msgid "2 players"
-msgstr "2 chwaraewyr"
-
-msgid "4 players"
-msgstr "4 chwaraewyr"
-
-msgid "never played"
-msgstr "erioed wedi chwarae"
-
-msgid "RetroAchievements"
-msgstr "cyflawniadau-retro"
-
-msgid "arcade"
-msgstr "arcêd"
-
-msgid "vertical arcade"
-msgstr ""
-
-msgid "lightgun games"
-msgstr ""
-
-msgid "wheel games"
-msgstr ""
-
-msgid "trackball games"
-msgstr ""
-
-msgid "spinner games"
-msgstr ""
-
-msgid "collections"
-msgstr "casgliadau"
+msgid "CONFIGURATION"
+msgstr "FFURFWEDDIAD"
 
 #, c-format
-msgid "Added '%s' to '%s'"
-msgstr "Wedi adio '%s' i '%s'"
+msgid "%i COLLECTION"
+msgid_plural "%i COLLECTIONS"
+msgstr[0] "CASGLIAD %i"
+msgstr[1] "CASGLIAD %i"
+msgstr[2] "CASGLIADAU %i"
+msgstr[3] "CASGLIADAU %i"
+msgstr[4] "CASGLIADAU %i"
+msgstr[5] "CASGLIADAU %i"
 
 #, c-format
-msgid "Removed '%s' from '%s'"
-msgstr "Wedi tynnu '%s' o '%s'"
-
-msgid "This collection is empty."
-msgstr "Mae'r casgliad hwn yn wag."
-
-#. TRANSLATION: number of developpers / various developpers
-msgid "None"
-msgstr "Dim"
-
-msgid "Various"
-msgstr "Amrywiol"
+msgid "%i ITEM"
+msgid_plural "%i ITEMS"
+msgstr[0] "%i EITEM"
+msgstr[1] "%i EITEM"
+msgstr[2] "%i EITEMAU"
+msgstr[3] "%i EITEMAU"
+msgstr[4] "%i EITEMAU"
+msgstr[5] "%i EITEMAU"
 
 #, c-format
-msgid "This collection contains %i game: %s"
-msgid_plural "This collection contains %i games, including: %s"
+msgid "%i GAME"
+msgid_plural "%i GAMES"
+msgstr[0] "%i GÊM"
+msgstr[1] "%i GÊM"
+msgstr[2] "%i GEMAU"
+msgstr[3] "%i GEMAU"
+msgstr[4] "%i GEMAU"
+msgstr[5] "%i GEMAU"
+
+msgid "RANDOM"
+msgstr "AR HAP"
+
+msgid "NAVIGATION BAR"
+msgstr ""
+
+msgid "Full"
+msgstr "Llawn"
+
+msgid "Kiosk"
+msgstr "Ciosg"
+
+msgid "Kid"
+msgstr "Plant"
+
+msgid "Basic"
+msgstr ""
+
+msgid ""
+"WARNING: THE EMULATOR/CORE CURRENTLY SET DOES NOT SUPPORT THIS GAME'S FILE "
+"FORMAT.\n"
+"DO YOU WANT TO LAUNCH IT ANYWAY?"
+msgstr ""
+
+msgid ""
+"WARNING: THE SYSTEM HAS MISSING BIOS FILE(S) AND THE GAME MAY NOT WORK "
+"CORRECTLY.\n"
+"DO YOU WANT TO LAUNCH IT ANYWAY?"
+msgstr ""
+
+msgid "Preloading UI"
+msgstr "Rhag-lwytho UI"
+
+msgid "Loading gamelists"
+msgstr "Llwytho rhestr gemau"
+
+msgid "Times played"
+msgstr "Nifer o weithiau chwaraewyd"
+
+#, c-format
+msgid "This folder contains %i game, including: %s"
+msgid_plural "This folder contains %i games, including: %s"
 msgstr[0] ""
 msgstr[1] ""
 msgstr[2] ""
@@ -3537,137 +3861,35 @@ msgstr[3] ""
 msgstr[4] ""
 msgstr[5] ""
 
-msgid "INVALID CONTENT"
+msgid "Games similar to"
+msgstr "Gemau tebyg i"
+
+msgid "SAVESTATES (HOLD)"
 msgstr ""
 
-msgid ""
-"A valid account is required. Please register an account on https://"
-"retroachievements.org"
-msgstr ""
-"Mae angen cyfrif dilys. Cofrestrwch gyfrif ar https://retroachievements.org"
-
-msgid "SLOW"
+msgid "GAME OPTIONS (HOLD)"
 msgstr ""
 
-msgid "NOT WORKING"
+msgid "GAME OPTIONS"
+msgstr "OPSIYNAU GÊM"
+
+msgid "FAVORITE"
 msgstr ""
 
-msgid "BUGGY"
+#, c-format
+msgid "Back to %s"
 msgstr ""
 
-msgid "LIKED"
+msgid "No Entries Found"
+msgstr "Ni ddarganfuwyd unrhyw gofnodion"
+
+#, c-format
+msgid "%s connected"
 msgstr ""
 
-msgid "DISLIKED"
+#, c-format
+msgid "%s disconnected"
 msgstr ""
-
-msgid "UPDATE AVAILABLE"
-msgstr "DIWEDDARIAD AR GAEL"
-
-msgid "THE EMULATOR EXITED UNEXPECTEDLY"
-msgstr ""
-
-msgid "BAD COMMAND LINE ARGUMENTS"
-msgstr ""
-
-msgid "INVALID CONFIGURATION"
-msgstr ""
-
-msgid "UNKNOWN EMULATOR"
-msgstr ""
-
-msgid "EMULATOR IS MISSING"
-msgstr ""
-
-msgid "CORE IS MISSING"
-msgstr ""
-
-msgid "UKNOWN ERROR"
-msgstr ""
-
-msgid "Checking for latest upgrade script..."
-msgstr ""
-
-msgid "Collections"
-msgstr "Casgliadau"
-
-msgid "Searching for devices..."
-msgstr "Chwilio am rheolyddion…"
-
-msgid "FORMATTING DEVICE"
-msgstr ""
-
-msgid "Formatting"
-msgstr ""
-
-msgid "A REBOOT IS REQUIRED TO COMPLETE THE OPERATION"
-msgstr "ANGEN AILGYCHWYN Y SYSTEM I GWBLHAU'R WEITHRED"
-
-msgid "A DRIVE IS ALREADY BEING FORMATTED."
-msgstr ""
-
-msgid "GENRE"
-msgstr "GENRE"
-
-msgid "TAG"
-msgstr ""
-
-msgid "FAMILY"
-msgstr ""
-
-msgid "PLAYERS"
-msgstr "CHWARAEWYR"
-
-msgid "PUBLISHER/DEVELOPER"
-msgstr ""
-
-msgid "RATING"
-msgstr "MARCIAU SÊR"
-
-msgid "YEAR"
-msgstr "BLWYDDYN"
-
-msgid "REGION"
-msgstr "RHANBARTH"
-
-msgid "KIDGAME"
-msgstr "GÊM PLANT"
-
-msgid "ALREADY PLAYED"
-msgstr "WEDI CHWARAE"
-
-msgid "HAS ACHIEVEMENTS"
-msgstr "GYDA CYFLAWNIADAU"
-
-msgid "VERTICAL"
-msgstr ""
-
-msgid "LIGHTGUN"
-msgstr ""
-
-msgid "STEERING WHEEL"
-msgstr ""
-
-msgid "TRACKBALL"
-msgstr ""
-
-msgid "SPINNER"
-msgstr ""
-
-msgid "HAVING MEDIAS"
-msgstr ""
-
-msgid "MISSING MEDIAS"
-msgstr ""
-
-msgid "SEARCHING RETROACHIEVEMENTS"
-msgstr "CHWILIO CYFLAWNIADAU-RETRO"
-
-msgid "SEARCHING NETPLAY GAMES"
-msgstr "CHWILIO GEMAU NETPLAY"
-
-msgid "INDEXING COMPLETED"
-msgstr "MYNEGAI WEDI CWBLHAU"
 
 msgid "SCREEN READER ENABLED"
 msgstr ""
@@ -3675,14 +3897,91 @@ msgstr ""
 msgid "SCREEN READER DISABLED"
 msgstr ""
 
-msgid "ENABLED"
+msgid "SCREENSHOT SAVED"
 msgstr ""
 
-msgid "up/down"
-msgstr "lan/lawr"
+msgid "SCREENSHOT FAILED"
+msgstr ""
+
+msgid ""
+"CALIBRATING GUN\n"
+"Fire on targets to calibrate"
+msgstr ""
+
+msgid "Reloaded the games list..."
+msgstr ""
+
+msgid "GAME DRIVE DETECTED"
+msgstr ""
+
+msgid "DEVICE"
+msgstr ""
+
+msgid "MODEL"
+msgstr ""
+
+msgid "SIZE"
+msgstr ""
+
+msgid "MOUNT"
+msgstr ""
+
+msgid "Merge games from this drive partition now?"
+msgstr ""
+
+msgid "(This will also apply on future boots)"
+msgstr ""
+
+msgid "Merge requested... Please wait."
+msgstr ""
+
+msgid "MERGE FAILED"
+msgstr ""
+
+msgid "Please check the logs."
+msgstr ""
+
+msgid "NO, IGNORE THIS TIME"
+msgstr ""
+
+msgid "NO, IGNORE FOREVER"
+msgstr ""
+
+msgid "Adding drive to ignore list..."
+msgstr ""
+
+msgid "YES, MERGE DRIVE"
+msgstr ""
+
+msgid "N/A"
+msgstr ""
+
+msgid "NEW DRIVE DETECTED"
+msgstr ""
+
+msgid "Format and prepare this drive for game storage?"
+msgstr ""
+
+msgid "(ALL EXISTING DATA WILL BE ERASED)"
+msgstr ""
+
+msgid "Starting format process..."
+msgstr ""
+
+msgid "FORMAT FAILED"
+msgstr ""
+
+msgid "YES, FORMAT & MERGE"
+msgstr ""
+
+msgid "NO, IGNORE"
+msgstr ""
 
 msgid "WORKING..."
 msgstr "YN GWEITHIO…"
+
+msgid "ENABLED"
+msgstr ""
 
 msgid "accept"
 msgstr "derbyn"
@@ -3717,29 +4016,6 @@ msgstr "SYMUD CYRCHWR"
 
 msgid "EDIT"
 msgstr "GOLYGU"
-
-#, c-format
-msgid "%s connected"
-msgstr ""
-
-#, c-format
-msgid "%s disconnected"
-msgstr ""
-
-msgid "SHIFTS FOR UPPER, LOWER, AND SPECIAL"
-msgstr "SHIFT AM UCHAF, ISEL, AC ARBENNIG"
-
-msgid "ALT GR"
-msgstr "ALT GR"
-
-msgid "SHIFT"
-msgstr "SHIFT"
-
-msgid "SPACE"
-msgstr "GOFOD"
-
-msgid "DISCARD CHANGES"
-msgstr "TAFLU NEWIDIADAU"
 
 msgid "WELCOME"
 msgstr "CROESO"
@@ -3912,76 +4188,20 @@ msgstr "PWYSO UNRHYWBETH"
 msgid "ALREADY TAKEN"
 msgstr "WEDI CYMRYD YN BAROD"
 
-msgid ""
-"CALIBRATING GUN\n"
-"Fire on targets to calibrate"
-msgstr ""
+msgid "DISCARD CHANGES"
+msgstr "TAFLU NEWIDIADAU"
 
-msgid "Reloaded the games list..."
-msgstr ""
+msgid "SHIFTS FOR UPPER, LOWER, AND SPECIAL"
+msgstr "SHIFT AM UCHAF, ISEL, AC ARBENNIG"
 
-msgid "GAME DRIVE DETECTED"
-msgstr ""
+msgid "ALT GR"
+msgstr "ALT GR"
 
-msgid "DEVICE"
-msgstr ""
+msgid "SHIFT"
+msgstr "SHIFT"
 
-msgid "MODEL"
-msgstr ""
-
-msgid "SIZE"
-msgstr ""
-
-msgid "MOUNT"
-msgstr ""
-
-msgid "Merge games from this drive partition now?"
-msgstr ""
-
-msgid "(This will also apply on future boots)"
-msgstr ""
-
-msgid "Merge requested... Please wait."
-msgstr ""
-
-msgid "MERGE FAILED"
-msgstr ""
-
-msgid "Please check the logs."
-msgstr ""
-
-msgid "NO, IGNORE THIS TIME"
-msgstr ""
-
-msgid "NO, IGNORE FOREVER"
-msgstr ""
-
-msgid "Adding drive to ignore list..."
-msgstr ""
-
-msgid "YES, MERGE DRIVE"
-msgstr ""
-
-msgid "NEW DRIVE DETECTED"
-msgstr ""
-
-msgid "Format and prepare this drive for game storage?"
-msgstr ""
-
-msgid "(ALL EXISTING DATA WILL BE ERASED)"
-msgstr ""
-
-msgid "Starting format process..."
-msgstr ""
-
-msgid "FORMAT FAILED"
-msgstr ""
-
-msgid "YES, FORMAT & MERGE"
-msgstr ""
-
-msgid "NO, IGNORE"
-msgstr ""
+msgid "SPACE"
+msgstr "GOFOD"
 
 #, c-format
 msgid "%d d"
@@ -4048,6 +4268,126 @@ msgstr[2] "%d eiliadau yn ôl"
 msgstr[3] "%d eiliadau yn ôl"
 msgstr[4] "%d eiliadau yn ôl"
 msgstr[5] "%d eiliadau yn ôl"
+
+#~ msgid "REALLY UPDATE?"
+#~ msgstr "IAWN I DDIWEDDARU?"
+
+#~ msgid "NETWORK CONNECTION NEEDED"
+#~ msgstr "ANGEN CYSWLLT RHWYDWAITH"
+
+#~ msgid "NO UPDATE AVAILABLE"
+#~ msgstr "DIM DIWEDDARIAD AR GAEL"
+
+#~ msgid "UPDATE IS READY"
+#~ msgstr "MAE'R DIWEDDARIAD YN BAROD"
+
+#~ msgid "CONTENT DOWNLOADER"
+#~ msgstr "LAWRLWYTHWR CYNNWYS"
+
+#~ msgid "UPDATE INSTALLED CONTENT"
+#~ msgstr "DIWEDDARU CYNNWYS WEDI'I OSOD"
+
+#~ msgid "MISC"
+#~ msgstr "AMRYWIOL"
+
+#~ msgid "TARGET DEVICE"
+#~ msgstr "DYFAIS TARGED"
+
+#~ msgid "TARGET ARCHITECTURE"
+#~ msgstr "SYSTEM TARGED"
+
+#~ msgid "NETWORK REQUIRED"
+#~ msgstr "ANGEN RHWYDWAITH"
+
+#~ msgid "INVALID PARAMETERS"
+#~ msgstr "PARAMEDRWYR ANNILYS"
+
+#~ msgid "BACKUP USER DATA"
+#~ msgstr "DATA DEFNYDDIWR WRTH GEFN"
+
+#~ msgid "NO DEVICE FOUND"
+#~ msgstr "DIM DYFAIS WEDI EI DDARGANFOD"
+
+#~ msgid "USE OMX PLAYER FOR SCREENSAVER"
+#~ msgstr "DEFNYDDIWCH CHWARAEWR OMX AM ARBEDYDD SGRIN"
+
+#~ msgid "VIDEO OUTPUT"
+#~ msgstr "ALLBWN FIDEO"
+
+#~ msgid "OVERSCAN"
+#~ msgstr "OVERSCAN"
+
+#~ msgid "CREATE A SUPPORT FILE"
+#~ msgstr "CREU FFEIL CEFNOGAETH"
+
+#~ msgid "FORMAT A DISK"
+#~ msgstr "FFORMATIO DISG"
+
+#~ msgid "COMPLETE QUIT MENU"
+#~ msgstr "DEWISLEN GADAEL TERFYNOL"
+
+#~ msgid "SOFTWARE UPDATES"
+#~ msgstr "DIWEDDARIADAU MEDDALWEDD"
+
+#~ msgid "UPDATE TYPE"
+#~ msgstr "MATH O DDIWEDDARIAD"
+
+#~ msgid "APPLY UPDATE"
+#~ msgstr "YMGESIO DIWEDDARIAD"
+
+#~ msgid "START UPDATE"
+#~ msgstr "DECHRAU DIWEDDARIAD"
+
+#~ msgid "HARDWARE"
+#~ msgstr "CALEDWEDD"
+
+#~ msgid "MULTIMEDIA KEYS"
+#~ msgstr "ALLWEDDAU AMLGYFRWNG"
+
+#~ msgid "OVERCLOCK"
+#~ msgstr "TROSGLOCIO"
+
+#~ msgid "STORAGE"
+#~ msgstr "STORFA"
+
+#~ msgid "STORAGE DEVICE"
+#~ msgstr "DYFAIS STORIO"
+
+#~ msgid "SECURITY"
+#~ msgstr "DIOGELWCH"
+
+#~ msgid "ENFORCE SECURITY"
+#~ msgstr "GORFODI DIOGELWCH"
+
+#~ msgid "ROOT PASSWORD"
+#~ msgstr "CYFINAIR GWREIDDIO"
+
+#~ msgid "DECORATIONS"
+#~ msgstr "ADDURNIADAU"
+
+#~ msgid "STRETCH BEZELS (4K & ULTRAWIDE)"
+#~ msgstr "YMESTYN GWEFLAU (4K A LLYDAN IAWN)"
+
+#~ msgid "FORMAT DEVICE"
+#~ msgstr "FFORMATIO DYFAIS"
+
+#~ msgid "DEVICE TO FORMAT"
+#~ msgstr "DYFAIS I FFORMATIO"
+
+#~ msgid "FILE SYSTEM"
+#~ msgstr "SYSTEM FFEILIAU"
+
+#~ msgid "FORMAT NOW"
+#~ msgstr "FFORMATIO NAWR"
+
+#~ msgid "SELECTED OPTIONS ARE INVALID"
+#~ msgstr "MAE OPSIYNAU WEDI'I DDEWIS YN ANNILYS"
+
+#~ msgid "ARE YOU SURE YOU WANT TO FORMAT THIS DRIVE?"
+#~ msgstr "A YDYCH CHI'N SIWR EICH BOD EISIAU FFORMATIO'R GYRRWR HWN?"
+
+#~ msgid "up/down"
+#~ msgstr "lan/lawr"
 
 #~ msgid "BUILD IMAGE CACHE"
 #~ msgstr "ADEILADU DELWEDD COF DROS DRO"
@@ -4513,9 +4853,6 @@ msgstr[5] "%d eiliadau yn ôl"
 #~ msgid "Done."
 #~ msgstr "Wedi'i wneud."
 
-#~ msgid "UPDATING EMULATIONSTATION"
-#~ msgstr "DIWEDDARU EMULATIONSTATION"
-
 #~ msgid "USE RETROARCH RGUI MENU"
 #~ msgstr "DEFNYDDIO DEWISLEN RGUI RETROARCH"
 
@@ -4581,405 +4918,3 @@ msgstr[5] "%d eiliadau yn ôl"
 
 #~ msgid "AN ERROR HAS OCCURED"
 #~ msgstr "MAE GWALL WEDI DIGWYDD"
-
-msgid "WEB ACCESS PASSWORD"
-msgstr "CYFRIAD MYNEDIAD GWE"
-
-msgid "UNABLE TO CHANGE THE KEYBOARD LAYOUT"
-msgstr "METHU NEWID GOSOD Y BYSEBWRDD"
-
-msgid "RESTART EMULATIONSTATION"
-msgstr "AILGYSYCHWYN EMULATIONSTATION"
-
-msgid "REALLY RESTART EMULATIONSTATION?"
-msgstr "YDYCH CHI AM AILGYSYCHWYN EMULATIONSTATION?"
-
-msgid "A FILE WITH THIS NAME ALREADY EXISTS"
-msgstr "MAE FFEIL Â'R ENW HWN EISOES YN BOD"
-
-msgid "A FOLDER WITH THIS NAME ALREADY EXISTS"
-msgstr "MAE FFOLDER Â'R ENW HWN EISOES YN BOD"
-
-msgid "ACCOUNT"
-msgstr "CYFRIF"
-
-msgid "ALLOW SELF-SIGNED CERTIFICATE"
-msgstr "CANIATÁU TYSTYSGRIF HUNAN-ARWYDDIEDIG"
-
-msgid "APPLY LIBRARY CHANGES"
-msgstr "CYMHWYSO NEWIDIADAU'R LLYFRGELL"
-
-msgid "AUTHORIZATION REJECTED, PAIR THIS DEVICE AGAIN"
-msgstr "AWDURDODIAD WEDI'I WRTHOD, PARWCH Y DDYFAIS HON ETO"
-
-msgid "AUTOMATIC"
-msgstr "AWTOMATIG"
-
-msgid "Automatic: the cover, else the large cover, a screenshot, the title screen..."
-msgstr "Awtomatig: y clawr, neu'r clawr mawr, sgrinlun, y sgrin deitl..."
-
-msgid "BIOS"
-msgstr "BIOS"
-
-msgid "BIOS FILES DOWNLOADED FROM ROMM"
-msgstr "FFEILIAU BIOS WEDI'U LAWRLWYTHO O ROMM"
-
-msgid "BIOS FROM ROMM"
-msgstr "BIOS O ROMM"
-
-msgid "CHECKING BIOS FILES..."
-msgstr "YN GWIRIO FFEILIAU BIOS..."
-
-msgid "CLOUD"
-msgstr "CWMWL"
-
-msgid "CONFLICTS"
-msgstr "GWRTHDAROEDD"
-
-msgid "CONTACTING THE SERVER..."
-msgstr "YN CYSYLLTU Â'R GWEINYDD..."
-
-msgid "DEVICE PAIRING IS AVAILABLE"
-msgstr "MAE PARU DYFAIS AR GAEL"
-
-msgid "DOWNLOAD ALL ROMM FIRMWARE"
-msgstr "LAWRLWYTHO HOLL GADARNWEDD ROMM"
-
-msgid "DOWNLOAD ALONG WITH ROM"
-msgstr "LAWRLWYTHO GYDA ROM"
-
-msgid "DOWNLOAD CANCELLED"
-msgstr "LAWRLWYTHO WEDI'I GANSLO"
-
-msgid "DOWNLOAD FAILED"
-msgstr "LAWRLWYTHO WEDI METHU"
-
-msgid "DOWNLOAD MISSING BIOS"
-msgstr "LAWRLWYTHO BIOS SYDD AR GOLL"
-
-msgid "DOWNLOAD THEM TO THE BIOS FOLDER?"
-msgstr "EU LAWRLWYTHO I'R FFOLDER BIOS?"
-
-msgid "DOWNLOADING FIRMWARE..."
-msgstr "YN LAWRLWYTHO CADARNWEDD..."
-
-msgid "DOWNLOADING FROM ROMM"
-msgstr "YN LAWRLWYTHO O ROMM"
-
-msgid "DOWNLOADING MEDIA"
-msgstr "YN LAWRLWYTHO CYFRYNGAU"
-
-msgid "ENABLE ROMM INTEGRATION"
-msgstr "GALLUOGI INTEGREIDDIO ROMM"
-
-msgid "ENABLE THE SAVE SYNC FIRST."
-msgstr "GALLUOGI CYSONI ARBED YN GYNTAF."
-
-msgid "ENTER A PAIRING CODE"
-msgstr "NODWCH GOD PARU"
-
-msgid "ENTER THE SERVER ADDRESS FIRST."
-msgstr "NODWCH GYFEIRIAD Y GWEINYDD YN GYNTAF."
-
-msgid "FAILED DOWNLOADS"
-msgstr "LAWRLWYTHIADAU WEDI METHU"
-
-msgid "FIRMWARE AVAILABLE"
-msgstr "CADARNWEDD AR GAEL"
-
-msgid "FIRMWARE FILES"
-msgstr "FFEILIAU CADARNWEDD"
-
-msgid "FIRMWARE FROM ROMM"
-msgstr "CADARNWEDD O ROMM"
-
-msgid "GAMES"
-msgstr "GEMAU"
-
-msgid "Games in your RomM favorites are EmulationStation favorites."
-msgstr "Mae gemau yn eich ffefrynau RomM yn ffefrynau EmulationStation."
-
-msgid "IMAGE SHOWN"
-msgstr "DELWEDD A DDANGOSIR"
-
-msgid "INSTALLATION FAILED"
-msgstr "GOSOD WEDI METHU"
-
-msgid "INTEGRATION"
-msgstr "INTEGREIDDIO"
-
-msgid "INVALID SERVER RESPONSE"
-msgstr "YMATEB GWEINYDD ANNILYS"
-
-msgid "KEEP THIS DEVICE"
-msgstr "CADW'R DDYFAIS HON"
-
-msgid "LIBRARY"
-msgstr "LLYFRGELL"
-
-msgid "MEDIA"
-msgstr "CYFRYNGAU"
-
-msgid "MEDIA CACHE SIZE"
-msgstr "MAINT STORFA CYFRYNGAU"
-
-msgid "MISSING BIOS FILES NOT ON ROMM"
-msgstr "FFEILIAU BIOS AR GOLL NAD YDYNT AR ROMM"
-
-msgid "NO EMULATIONSTATION SYSTEM CONFIGURED"
-msgstr "DIM SYSTEM EMULATIONSTATION WEDI'I FFURFWEDDU"
-
-msgid "NO LOCAL SAVE TO UPLOAD"
-msgstr "DIM ARBED LLEOL I'W LWYTHO I FYNY"
-
-msgid "NO MATCHING EMULATIONSTATION SYSTEM"
-msgstr "DIM SYSTEM EMULATIONSTATION CYFATEBOL"
-
-msgid "NO ROMM COLLECTIONS YET. SYNCHRONIZE FIRST."
-msgstr "DIM CASGLIADAU ROMM ETO. CYSONI YN GYNTAF."
-
-msgid "NO ROMM FIRMWARE AVAILABLE. SYNCHRONIZE FIRST."
-msgstr "DIM CADARNWEDD ROMM AR GAEL. CYSONI YN GYNTAF."
-
-msgid "NO ROMM GAMES YET. SYNCHRONIZE FIRST."
-msgstr "DIM GEMAU ROMM ETO. CYSONI YN GYNTAF."
-
-msgid "NO ROMM SAVES TO SYNC"
-msgstr "DIM ARBEDIADAU ROMM I'W GYSONI"
-
-msgid "NO SAVE LOCATION FOR THIS GAME"
-msgstr "DIM LLEOLIAD ARBED AR GYFER Y GÊM HON"
-
-msgid "NOT CONFIGURED"
-msgstr "DIM WEDI'I FFURFWEDDU"
-
-msgid "NOT PAIRED"
-msgstr "DIM WEDI'I BARU"
-
-msgid "NOT SYNCHRONIZED"
-msgstr "DIM WEDI'I GYSONI"
-
-msgid "Only for HTTPS servers using a certificate you created yourself."
-msgstr "Dim ond ar gyfer gweinyddwyr HTTPS sy'n defnyddio tystysgrif a grëwyd gennych eich hun."
-
-msgid "PAIR THIS DEVICE"
-msgstr "PARU'R DDYFAIS HON"
-
-msgid "PAIR WITH ROMM"
-msgstr "PARU Â ROMM"
-
-msgid "PAIRED"
-msgstr "WEDI'I BARU"
-
-msgid "PAIRED AS"
-msgstr "WEDI'I BARU FEL"
-
-msgid "PAIRED WITH ROMM"
-msgstr "WEDI'I BARU Â ROMM"
-
-msgid "PAIRING FAILED"
-msgstr "PARU WEDI METHU"
-
-msgid "PAIRING..."
-msgstr "YN PARU..."
-
-msgid "PLAY WITH THE LOCAL SAVE"
-msgstr "CHWARAE GYDA'R ARBED LLEOL"
-
-msgid "Pair this device again to allow it."
-msgstr "Parwch y ddyfais hon eto i ganiatáu hyn."
-
-msgid "ROMM"
-msgstr "ROMM"
-
-msgid "ROMM COLLECTIONS"
-msgstr "CASGLIADAU ROMM"
-
-msgid "ROMM COLLECTIONS UPDATED"
-msgstr "CASGLIADAU ROMM WEDI'U DIWEDDARU"
-
-msgid "ROMM IS NOT CONFIGURED"
-msgstr "NID YW ROMM WEDI'I FFURFWEDDU"
-
-msgid "ROMM LIBRARY UPDATED"
-msgstr "LLYFRGELL ROMM WEDI'I DIWEDDARU"
-
-msgid "ROMM MEDIA DOWNLOADED"
-msgstr "CYFRYNGAU ROMM WEDI'U LAWRLWYTHO"
-
-msgid "ROMM PAIRING CODE"
-msgstr "COD PARU ROMM"
-
-msgid "ROMM SERVER CHANGED; THIS DEVICE IS NOW UNPAIRED"
-msgstr "GWEINYDD ROMM WEDI NEWID; NAD YW'R DDYFAIS HON WEDI'I PHARU BELLACH"
-
-msgid "ROMM SERVER REACHABLE"
-msgstr "GWEINYDD ROMM YN HYGYRCH"
-
-msgid "ROMM SYNCHRONIZATION ALREADY RUNNING"
-msgstr "CYSONIAD ROMM EISOES YN RHEDEG"
-
-msgid "ROMM SYNCHRONIZATION STARTED"
-msgstr "CYSONIAD ROMM WEDI DECHRAU"
-
-msgid "ROMM SYSTEMS"
-msgstr "SYSTEMAU ROMM"
-
-msgid "Refused by RomM: pair this device again."
-msgstr "Gwrthodwyd gan RomM: parwch y ddyfais hon eto."
-
-msgid "SAVE CONFLICT"
-msgstr "GWRTHDARO ARBED"
-
-msgid "SAVE CONFLICTS"
-msgstr "GWRTHDAROEDD ARBED"
-
-msgid "SAVE SLOTS"
-msgstr "SLOTIAU ARBED"
-
-msgid "SAVE SYNC FAILED"
-msgstr "CYSONIAD ARBED WEDI METHU"
-
-msgid "SAVE SYNC STATUS"
-msgstr "STATWS CYSONIAD ARBED"
-
-msgid "SAVE SYNCHRONIZATION STARTED"
-msgstr "CYSONIAD ARBED WEDI DECHRAU"
-
-msgid "SAVES SYNCED"
-msgstr "ARBEDIADAU WEDI'U CYSONI"
-
-msgid "SAVES UP TO DATE"
-msgstr "ARBEDIADAU YN GYFREDOL"
-
-msgid "SCAN THE CODE WITH YOUR PHONE, OR OPEN"
-msgstr "SCANIWCH Y COD Â'CH FFÔN, NEU AGORWCH"
-
-msgid "SERVER ADDRESS"
-msgstr "CYFEIRIAD Y GWEINYDD"
-
-msgid "SERVER UNREACHABLE"
-msgstr "GWEINYDD YN ANHYGYRCH"
-
-msgid "SMART COLLECTION"
-msgstr "CASGLIAD CRAFF"
-
-msgid "STATUS"
-msgstr "STATWS"
-
-msgid "SYNC FAILED"
-msgstr "CYSONIAD WEDI METHU"
-
-msgid "SYNC FAVORITES"
-msgstr "CYSONI FFEFRYNNAU"
-
-msgid "SYNC FROM LIBRARY"
-msgstr "CYSONI O'R LLYFRGELL"
-
-msgid "SYNC PLAY TIME"
-msgstr "CYSONI AMSER CHWARAE"
-
-msgid "SYNC SAVES"
-msgstr "CYSONI ARBEDIADAU"
-
-msgid "SYNC SAVES NOW"
-msgstr "CYSONI ARBEDIADAU NAWR"
-
-msgid "SYNC STATUS"
-msgstr "STATWS CYSONI"
-
-msgid "SYNCHRONIZATION CANCELLED"
-msgstr "CYSONIAD WEDI'I GANSLO"
-
-msgid "SYNCHRONIZE NOW"
-msgstr "CYSONI NAWR"
-
-msgid "SYNCHRONIZING SAVES..."
-msgstr "YN CYSONI ARBEDIADAU..."
-
-msgid "SYNCHRONIZING..."
-msgstr "YN CYSONI..."
-
-msgid "Save files and save states follow you between devices."
-msgstr "Mae ffeiliau arbed a chyflyrau arbed yn eich dilyn rhwng dyfeisiau."
-
-msgid "Send the play time of RomM games to RomM."
-msgstr "Anfonwch amser chwarae gemau RomM i RomM."
-
-msgid "Show RomM in the main menu and use the server as a game source."
-msgstr "Dangoswch RomM yn y brif ddewislen a defnyddiwch y gweinydd fel ffynhonnell gemau."
-
-msgid "TEST CONNECTION"
-msgstr "PROFI CYSYLLTIAD"
-
-msgid "THE PAIRING CODE EXPIRED"
-msgstr "MAE'R COD PARU WEDI DOD I BEN"
-
-msgid "THE PAIRING REQUEST WAS DENIED"
-msgstr "GWRTHODWYD Y CAIS PARU"
-
-msgid "THE SAVES COULD NOT BE SYNCHRONIZED."
-msgstr "NI ELLID CYSONI'R ARBEDIADAU."
-
-msgid "THIS DEVICE"
-msgstr "Y DDYFAIS HON"
-
-msgid "THIS DEVICE IS NOT PAIRED WITH ROMM"
-msgstr "NID YW'R DDYFAIS HON WEDI'I PHARU Â ROMM"
-
-msgid "THIS GAME IS NOT AVAILABLE ON ROMM"
-msgstr "NID YW'R GÊM HON AR GAEL AR ROMM"
-
-msgid "THIS GAME IS NOT IN ROMM"
-msgstr "NID YW'R GÊM HON YN ROMM"
-
-msgid "THIS GAME WAS SAVED ON ANOTHER DEVICE."
-msgstr "CADWYD Y GÊM HON AR DDYFAIS ARALL."
-
-msgid "UNABLE TO BACK UP THE SAVE"
-msgstr "METHU COPI WRTH GEFN O'R ARBED"
-
-msgid "UNABLE TO CREATE FOLDER"
-msgstr "METHU CREU FFOLDER"
-
-msgid "UNABLE TO REACH THE ROMM SERVER"
-msgstr "METHU CYRRAEDD GWEINYDD ROMM"
-
-msgid "UNABLE TO READ THE SAVE"
-msgstr "METHU DARLLEN YR ARBED"
-
-msgid "UNABLE TO WRITE THE LIBRARY SNAPSHOT"
-msgstr "METHU YSGRIFENNU CIPLUN Y LLYFRGELL"
-
-msgid "UNABLE TO WRITE THE SAVE"
-msgstr "METHU YSGRIFENNU'R ARBED"
-
-msgid "UNABLE TO WRITE THE SAVE STATE"
-msgstr "METHU YSGRIFENNU CYFLWR ARBED"
-
-msgid "UNKNOWN"
-msgstr "ANHYSBYS"
-
-msgid "UNKNOWN SAVE SLOT"
-msgstr "SLOT ARBED ANHYSBYS"
-
-msgid "UNPAIR THIS DEVICE"
-msgstr "DADBARU'R DDYFAIS HON"
-
-msgid "UNPAIR THIS DEVICE FROM ROMM?"
-msgstr "DADBARU'R DDYFAIS HON O ROMM?"
-
-msgid "UPDATING SAVES..."
-msgstr "YN DIWEDDARU ARBEDIADAU..."
-
-msgid "USE A PAIRING CODE CREATED IN THE ROMM WEB INTERFACE"
-msgstr "DEFNYDDIO COD PARU A GRËWYD YN RHYNGWYNEB GWE ROMM"
-
-msgid "USE CLOUD SAVE"
-msgstr "DEFNYDDIO ARBED CWMWL"
-
-msgid "USED"
-msgstr "WEDI'I DDEFNYDDIO"
-
-msgid "WAITING FOR APPROVAL..."
-msgstr "YN AROS AM GYFMERADWYAETH..."

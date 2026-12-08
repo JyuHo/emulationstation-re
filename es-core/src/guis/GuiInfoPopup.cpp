@@ -6,8 +6,12 @@
 #include <SDL3/SDL_timer.h>
 #include "TextToSpeech.h"
 
-GuiInfoPopup::GuiInfoPopup(Window* window, std::string message, int duration, Align align) :
-	GuiComponent(window), mAlign(align), mMessage(message), mDuration(duration), mRunning(true), mFadeOut(0)
+// Short-lived toast shown at the top of the screen. The text is measured before
+// layout so the frame can be capped to the screen and the popup can fade in and
+// out without reflowing the message.
+// NOLINTNEXTLINE
+GuiInfoPopup::GuiInfoPopup(Window* window, std::string message, int duration, Align align)
+    : GuiComponent(window), mAlign(align), mMessage(message), mDuration(duration), mRunning(true), mFadeOut(0)
 {
 	auto theme = ThemeData::getMenuTheme();
 
@@ -18,35 +22,37 @@ GuiInfoPopup::GuiInfoPopup(Window* window, std::string message, int duration, Al
 	float maxHeight = Renderer::getScreenHeight() * 0.2f;
 
 	std::shared_ptr<TextComponent> s = std::make_shared<TextComponent>(mWindow,
-		"",
-		Font::get(FONT_SIZE_MINI),
-		theme->Text.color,
-		ALIGN_CENTER);
+	    "",
+	    Font::get(FONT_SIZE_MINI),
+	    theme->Text.color,
+	    ALIGN_CENTER);
 
 	// we do this to force the text container to resize and return an actual expected popup size
-	s->setSize(0,0);
+	s->setSize(0, 0);
 	s->setText(message);
 	mSize = s->getSize();
 
 	// confirm the size isn't larger than the screen width, otherwise cap it
-	if (mSize.x() > maxWidth) {
+	if (mSize.x() > maxWidth)
+	{
 		s->setSize(maxWidth, mSize[1]);
 		mSize[0] = maxWidth;
 	}
-	if (mSize.y() > maxHeight) {
+	if (mSize.y() > maxHeight)
+	{
 		s->setSize(mSize[0], maxHeight);
 		mSize[1] = maxHeight;
 	}
 
 	// add a padding to the box
-	int paddingX = (int) (Renderer::getScreenWidth() * 0.03f);
-	int paddingY = (int) (Renderer::getScreenHeight() * 0.02f);
+	int paddingX = (int)(Renderer::getScreenWidth() * 0.03f);
+	int paddingY = (int)(Renderer::getScreenHeight() * 0.02f);
 	mSize[0] = mSize.x() + paddingX;
 	mSize[1] = mSize.y() + paddingY;
 
 	float posX = align == Align::RIGHT
-		? Renderer::getScreenWidth() * 0.98f - mSize.x()
-		: Renderer::getScreenWidth() * 0.5f - mSize.x() * 0.5f;
+	    ? Renderer::getScreenWidth() * 0.98f - mSize.x()
+	    : Renderer::getScreenWidth() * 0.5f - mSize.x() * 0.5f;
 	float posY = Renderer::getScreenHeight() * 0.02f;
 
 	setPosition(posX, posY, 0);
@@ -77,7 +83,7 @@ void GuiInfoPopup::render(const Transform4x4f& /*parentTrans*/)
 	Transform4x4f trans = getTransform() * Transform4x4f::Identity();
 
 	Renderer::setMatrix(trans);
-	renderChildren(trans);	
+	renderChildren(trans);
 }
 
 void GuiInfoPopup::update(int deltaTime)
@@ -97,7 +103,7 @@ void GuiInfoPopup::update(int deltaTime)
 		return;
 	}
 
-	#define FADE_DURATION 250
+#define FADE_DURATION 250
 
 	// compute fade in effect
 	int alpha = 255;
@@ -107,10 +113,10 @@ void GuiInfoPopup::update(int deltaTime)
 	else if (curTime - mStartTime >= mDuration - FADE_DURATION)
 	{
 		alpha = ((-(curTime - mStartTime - mDuration) * 255) / FADE_DURATION);
-		mFadeOut = (float) (255 - alpha) / 255.0;
+		mFadeOut = (float)(255 - alpha) / 255.0;
 	}
 
-	alpha = (int) (Math::easeOutCubic(alpha / 255.0f) * 255.0f);
+	alpha = (int)(Math::easeOutCubic(alpha / 255.0f) * 255.0f);
 
 	setOpacity((unsigned char)alpha);
 	setScale(alpha / 255.0f);

@@ -1,3 +1,6 @@
+// IGDB scraper: the table below maps ES platforms to IGDB platform ids, the token is renewed with
+// the Twitch client-credentials flow, and the JSON answers are turned into metadata and artwork
+// URLs. Every field of an answer is optional, so the readers check for it before using it.
 #include "scrapers/IGDBScraper.h"
 #include <exception>
 #include <map>
@@ -230,6 +233,8 @@ bool IGDBScraper::isSupportedPlatform(SystemData* system)
 	return false;
 }
 
+// Converts one IGDB game object into a search result: the name and summary become metadata, the
+// involved companies tell developers from publishers, and the first screenshot and artwork are kept.
 static void processIgdbGame(const Value& game, std::vector<ScraperSearchResult>& results, bool arcadeGame)
 {
 	ScraperSearchResult result("IGDB");

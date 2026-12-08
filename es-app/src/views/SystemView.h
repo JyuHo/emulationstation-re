@@ -2,6 +2,10 @@
 #ifndef ES_APP_VIEWS_SYSTEM_VIEW_H
 #define ES_APP_VIEWS_SYSTEM_VIEW_H
 
+// System view: the carousel of systems shown on the main screen, with its background extras,
+// information bar and navigation overlay. Theme changes rebuild the entries; input and mouse
+// handling move the camera and activate the selected system.
+
 #include "components/IList.h"
 #include "components/TextComponent.h"
 #include "resources/Font.h"
@@ -67,6 +71,8 @@ public:
 	bool onAction(const std::string& action) override;
 
 	int getCursorIndex();
+	int size();
+	SystemData* getSelectedSystem();
 	std::vector<SystemData*> getObjects();
 
 protected:

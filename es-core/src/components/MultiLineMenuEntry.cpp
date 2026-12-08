@@ -8,10 +8,13 @@
 #include "utils/HtmlColor.h"
 #include "LocaleES.h"
 
-#define SUBSTRING_OPACITY	192
+#define SUBSTRING_OPACITY 192
 
-MultiLineMenuEntry::MultiLineMenuEntry(Window* window, const std::string& text, const std::string& substring, bool multiLine) :
-	ComponentGrid(window, Vector2i(1, 2))
+// Two-row menu entry: the label on top and a dimmed description underneath.
+// In multi-line mode the row heights are recomputed from the wrapped text
+// height whenever the available width changes.
+MultiLineMenuEntry::MultiLineMenuEntry(Window* window, const std::string& text, const std::string& substring, bool multiLine)
+    : ComponentGrid(window, Vector2i(1, 2))
 {
 	mMultiLine = multiLine;
 	mSizeChanging = false;
@@ -23,13 +26,13 @@ MultiLineMenuEntry::MultiLineMenuEntry(Window* window, const std::string& text, 
 	mText->setVerticalAlignment(ALIGN_TOP);
 
 	if (EsLocale::isRTL())
-	  mText->setHorizontalAlignment(Alignment::ALIGN_RIGHT);
+		mText->setHorizontalAlignment(Alignment::ALIGN_RIGHT);
 
 	mSubstring = std::make_shared<TextComponent>(mWindow, substring.c_str(), theme->TextSmall.font, Utils::HtmlColor::applyColorOpacity(theme->Text.color, SUBSTRING_OPACITY));
 	mSubstring->setVerticalAlignment(ALIGN_TOP);
 
 	if (EsLocale::isRTL())
-	  mSubstring->setHorizontalAlignment(Alignment::ALIGN_RIGHT);
+		mSubstring->setHorizontalAlignment(Alignment::ALIGN_RIGHT);
 
 	if (!multiLine)
 		mSubstring->setMultiLine(TextComponent::MultiLineType::SINGLELINE);
@@ -76,9 +79,11 @@ void MultiLineMenuEntry::setDescription(const std::string& description)
 }
 
 void MultiLineMenuEntry::onSizeChanged()
-{		
+{
 	ComponentGrid::onSizeChanged();
 
+	// setSize() re-enters onSizeChanged(); the guard keeps the row ratio
+	// computation from recursing while the entry is being measured.
 	if (mMultiLine && mSubstring && mSize.x() > 0 && !mSizeChanging)
 	{
 		mSizeChanging = true;
@@ -116,7 +121,6 @@ void MultiLineMenuEntry::onFocusGained()
 
 	if (!mMultiLine && mSubstring)
 		mSubstring->setAutoScroll(TextComponent::AutoScrollType::HORIZONTAL);
-
 }
 
 void MultiLineMenuEntry::onFocusLost()

@@ -1389,6 +1389,15 @@ msgstr "컨트롤러 4"
 msgid "CONTROLLER 4 INPUT MAPPING"
 msgstr "컨트롤러 4 입력 매핑"
 
+msgid "CONTROLLER 5"
+msgstr "컨트롤러 5"
+
+msgid "CONTROLLER 6"
+msgstr "컨트롤러 6"
+
+msgid "CONTROLLER 7"
+msgstr "컨트롤러 7"
+
 msgid "CONTROLLER COMBINATION"
 msgstr "컨트롤러 조합"
 
@@ -1923,6 +1932,9 @@ msgstr "렌더링 해상도를 두 배로 높입니다."
 msgid "Dreamcast BIOS's language setting. Can change the language of some games. Some games default to Japanese."
 msgstr "드림캐스트 바이오스의 언어 설정. 일부 게임의 언어를 변경할 수 있습니다. 일부 게임은 기본적으로 일본어로 설정됩니다."
 
+msgid "DualShock / Xbox Type"
+msgstr "듀얼쇼크 / 엑스박스 유형"
+
 msgid "DualShock Controller"
 msgstr "듀얼쇼크 컨트롤러"
 
@@ -2306,6 +2318,9 @@ msgstr "프레임 건너뛰기 (GL64MK2 전용)"
 
 msgid "FRAMESKIP CONTROL"
 msgstr "프레임스킵 제어"
+
+msgid "FULLSCREEN"
+msgstr "전체화면"
 
 msgid "FXAA"
 msgstr "FXAA (빠른 대략적 안티에일리어싱)"
@@ -2798,6 +2813,9 @@ msgstr "즉시"
 
 msgid "Improve audio accuracy (experimental)."
 msgstr "오디오 정확도 향상 (실험적)."
+
+msgid "Improve performance if VSync is disabled and using Vulkan."
+msgstr "수직동기화가 비활성화하고 Vulkan을 사용하면 성능이 향상됩니다."
 
 msgid "Improves clarity of distant textures when mip-mapping is enabled."
 msgstr "밉매핑이 활성화되면 멀리 있는 텍스처의 선명도가 향상됩니다."
@@ -3531,6 +3549,9 @@ msgstr "노르웨이어 (보크말)"
 msgid "Norwegian (no)"
 msgstr "노르웨이어 (no)"
 
+msgid "Not Connected"
+msgstr "연결되지 않음"
+
 msgid "Not all games support 3D pad."
 msgstr "모든 게임이 3D 패드를 지원하는 것은 아닙니다."
 
@@ -3773,6 +3794,12 @@ msgstr "사전 캐시 셰이더"
 
 msgid "PREFERRED SPU THREADS"
 msgstr "선호하는 SPU 스레드"
+
+msgid "PS1 Analog Joystick"
+msgstr "PS1 아날로그 조이스틱"
+
+msgid "PS3 CONTROLLER"
+msgstr "PS3 컨트롤러"
 
 msgid "PVM Style (FirebrandX)"
 msgstr "PVM 스타일 (파이어브랜드X)"
@@ -4134,6 +4161,9 @@ msgstr "스케일러 모드"
 msgid "SCALING MODE"
 msgstr "스케일링 모드"
 
+msgid "SCANLINES"
+msgstr "스캔라인"
+
 msgid "SCREEN BORDERS"
 msgstr "화면 테두리"
 
@@ -4290,6 +4320,9 @@ msgstr "채우기 위해 늘리기"
 msgid "STRICT RENDERING MODE"
 msgstr "엄격한 렌더링 모드"
 
+msgid "SUBTITLES"
+msgstr "자막"
+
 msgid "SUPER FX OVERCLOCK"
 msgstr "슈퍼 FX 오버클럭"
 
@@ -4326,6 +4359,9 @@ msgstr "사우디아라비아"
 msgid "Scale to best fit"
 msgstr "최적의 크기로 조정"
 
+msgid "Scale2x"
+msgstr "스케일2배"
+
 msgid "ScaleForce"
 msgstr "스케일포스"
 
@@ -4337,6 +4373,9 @@ msgstr "스캔라인 보간 필터 (SAI)"
 
 msgid "Screen Resolution (Default)"
 msgstr "화면 해상도 (기본)"
+
+msgid "Search for custom configured joystick profiles."
+msgstr "커스텀 구성된 조이스틱 프로파일을 검색합니다."
 
 msgid "Sega/Mega CD"
 msgstr "세가/메가 CD"
@@ -4517,6 +4556,9 @@ msgstr "일부 게임에는 애니메이션이 표시 될 때 문제가 있고 �
 
 msgid "Sony CXA2025AS"
 msgstr "소니 CXA2025AS"
+
+msgid "Sony DS"
+msgstr "소니 DS"
 
 msgid "SounBlaster 1.0"
 msgstr "사운드블라스터 1.0"
@@ -4721,6 +4763,9 @@ msgstr "텍스처 업스케일링 수준"
 
 msgid "TEXTURE UPSCALING TYPE"
 msgstr "텍스처 업 스케일링 유형"
+
+msgid "THREADED PRESENTATION"
+msgstr "스레드 프레젠테이션"
 
 msgid "THREADED VIDEO"
 msgstr "스레드 비디오"
@@ -4931,6 +4976,9 @@ msgstr "DSP 오디오 사용"
 
 msgid "USE FIRMWARE SETTINGS"
 msgstr "펌웨어 설정 사용"
+
+msgid "USE PAD PROFILES"
+msgstr "패드 프로파일 사용"
 
 msgid "USE PRE-EMPTIVE FRAMES"
 msgstr "선제적 프레임 사용"

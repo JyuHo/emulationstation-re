@@ -6,6 +6,7 @@
 #include "Log.h"
 #include "Paths.h"
 #include "bezel/X11BezelOverlay.h"
+#include "utils/WaylandUtil.h"
 
 #include <cerrno>
 #include <cstring>
@@ -13,16 +14,6 @@
 #include <sys/prctl.h>
 #include <sys/wait.h>
 #include <unistd.h>
-
-namespace
-{
-	bool hasWaylandDisplay()
-	{
-		const char* wayland = std::getenv("WAYLAND_DISPLAY");
-		const char* gamescope = std::getenv("GAMESCOPE_WAYLAND_DISPLAY");
-		return (wayland != nullptr && *wayland != '\0') || (gamescope != nullptr && *gamescope != '\0');
-	}
-}   // namespace
 
 GameBezel::GameBezel(std::filesystem::path image)
     : mImage(std::move(image)), mStart(std::chrono::steady_clock::now())
@@ -46,7 +37,7 @@ bool GameBezel::isEnabled()
 	// On a graphical session the backend is on by default; KMS/DRM builds without
 	// Wayland or X11 keep the old full-screen behavior.
 	const char* display = std::getenv("DISPLAY");
-	return hasWaylandDisplay() || (display != nullptr && *display != '\0');
+	return Wayland::isAvailable() || (display != nullptr && *display != '\0');
 }
 
 std::string GameBezel::helperPath() const
@@ -146,7 +137,7 @@ void GameBezel::tick()
 	mTried = true;
 
 #ifdef ES_HAVE_WAYLAND_BEZEL
-	if (hasWaylandDisplay())
+	if (Wayland::isAvailable())
 	{
 		if (spawnHelper())
 		{

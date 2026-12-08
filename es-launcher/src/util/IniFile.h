@@ -26,6 +26,9 @@ namespace es::launcher::util
 		std::optional<std::string> get(std::string_view section, std::string_view key) const;
 		bool hasSection(std::string_view section) const;
 
+		// The keys and values of a section, in file order (comments and blanks excluded).
+		std::vector<std::pair<std::string, std::string>> entries(std::string_view section) const;
+
 		// Adds the section and the key at the end when they are missing.
 		void set(std::string_view section, std::string_view key, std::string_view value);
 		void set(std::string_view section, std::string_view key, const char* value) { set(section, key, std::string_view(value)); }

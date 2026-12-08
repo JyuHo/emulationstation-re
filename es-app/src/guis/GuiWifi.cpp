@@ -10,6 +10,10 @@
 #include "guis/GuiTextEditPopupKeyboard.h"
 #include "GuiLoading.h"
 
+// Wi-Fi network picker: lists the networks reported by ApiSystem, marks the connected one, and
+// lets the user refresh the scan, enter an SSID manually or pick a network. Selecting a network
+// hands the value to the save callback after checking that it is not already connected.
+
 GuiWifi::GuiWifi(Window* window, const std::string title, std::string data, const std::function<void(std::string)>& onsave)
 	: GuiComponent(window), mMenu(window, title.c_str())
 {

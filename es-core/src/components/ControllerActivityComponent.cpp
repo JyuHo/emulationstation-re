@@ -13,8 +13,16 @@
 
 // #define DEVTEST
 
-#define PLAYER_PAD_TIME_MS		 150
+#define PLAYER_PAD_TIME_MS 150
 
+// Status strip state: controller pads, network/airplane mode and battery text.
+// Rendering lives in ControllerActivityComponentRender.cpp and theme parsing in
+// ControllerActivityComponentTheme.cpp. Watchers push battery and network
+// changes; update() only rebuilds the battery label when the percentage or
+// charging state actually changes, which keeps the text cache stable during
+// normal frames. Pads that disappear keep their last state for a short timeout
+// so the strip does not flicker when a controller reconnects. The theme parser
+// may override every icon and color; the defaults only cover missing values.
 ControllerActivityComponent::ControllerActivityComponent(Window* window) : GuiComponent(window), mNetworkConnected(false), mPlanemodeEnabled(false), mBatteryTextX(0), mBatteryInfoChanged(false)
 {
 	WatchersManager::getInstance()->RegisterNotify(this);
@@ -69,7 +77,7 @@ void ControllerActivityComponent::init()
 
 	for (int i = 0; i < MAX_PLAYERS; i++)
 		mPads[i].reset();
-	
+
 	mNetworkConnected = false;
 	mPlanemodeEnabled = false;
 
@@ -107,7 +115,7 @@ void ControllerActivityComponent::onPositionChanged()
 }
 
 void ControllerActivityComponent::onSizeChanged()
-{	
+{
 	GuiComponent::onSizeChanged();
 
 	mBatteryText = nullptr;
@@ -120,7 +128,7 @@ void ControllerActivityComponent::onSizeChanged()
 	{
 		size_t heightPx = (size_t)Math::round(mSize.y());
 		mPadTexture->rasterizeAt(heightPx, heightPx);
-	}	
+	}
 
 	if (mSize.y() > 0 && mGunTexture)
 	{
@@ -163,7 +171,7 @@ void ControllerActivityComponent::update(int deltaTime)
 
 	if (mBatteryInfoChanged)
 		updateBatteryInfo();
-	
+
 	if (mView & CONTROLLERS)
 	{
 		for (int i = 0; i < MAX_PLAYERS; i++)
@@ -180,314 +188,6 @@ void ControllerActivityComponent::update(int deltaTime)
 			}
 		}
 	}
-}
-
-void ControllerActivityComponent::render(const Transform4x4f& parentTrans)
-{
-	if (!isVisible())
-		return;
-
-	Transform4x4f trans = parentTrans * getTransform();
-
-	auto rect = Renderer::getScreenRect(trans, mSize);
-	if (!Renderer::isVisibleOnScreen(rect))
-		return;
-
-	Renderer::setMatrix(trans);
-
-	if (Settings::DebugImage())
-		Renderer::drawRect(0.0f, 0.0f, mSize.x(), mSize.y(), 0xFFFF0090, 0xFFFF0090);
-
-	float x = 0;
-	float szW = mSize.y();
-	float szH = mSize.y();
-
-	int itemsWidth = 0;
-	float batteryTextOffset = 0;
-
-	bool showControllerActivity = Settings::ShowControllerActivity();
-	bool showControllerBattery = showControllerActivity && Settings::ShowControllerBattery();
-
-	if ((mView & CONTROLLERS) && showControllerActivity)
-	{	
-		auto& playerJoysticks = InputManager::getInstance()->lastKnownPlayersDeviceIndexes();
-
-
-		for (int player = 0; player < MAX_PLAYERS; player++)
-		{
-			PlayerPad& pad = mPads[player];
-			pad.index = -1;
-
-			auto it = playerJoysticks.find(player);
-			if (it == playerJoysticks.cend() || it->second.index < 0 || it->second.index >= MAX_PLAYERS)
-				continue;
-
-			pad.index = it->second.index;
-			pad.batteryLevel = it->second.batteryLevel;
-			pad.isWheel = it->second.isWheel;
-		}
-
-		for (int idx = 0; idx < MAX_PLAYERS; idx++)
-		{
-			PlayerPad& pad = mPads[idx];
-			if (pad.index < 0)
-				continue;
-
-			itemsWidth += szW + mSpacing;
-
-			if (showControllerBattery && pad.batteryLevel >= 0)
-			{
-				if (mBatteryFont == nullptr)
-					mBatteryFont = Font::get(szH * (Renderer::isSmallScreen() ? 0.55f : 0.70f), FONT_PATH_REGULAR);
-
-				std::string batteryTextValue = std::to_string(pad.batteryLevel) + "% ";
-
-				auto sz = mBatteryFont->sizeText(batteryTextValue, 1.0);
-
-				if (pad.batteryTextValue != batteryTextValue)
-					pad.batteryText = nullptr;
-
-				pad.batteryTextValue = batteryTextValue;
-				pad.batteryTextSize = sz.x();
-
-				itemsWidth += sz.x() + mSpacing;
-				batteryTextOffset = mSize.y() / 2.0f - sz.y() / 2.0f;
-			}
-		}
-
-		auto guns = InputManager::getInstance()->getGuns();
-		for (int idx = 0; idx < (int)guns.size(); idx++)
-			if (!guns[idx]->isMouse())
-				itemsWidth += szW + mSpacing;
-	}
-
-	if (Settings::ShowNetworkIndicator())
-	{
-		if ((mView & PLANEMODE) && mPlanemodeEnabled && mPlanemodeImage != nullptr)
-			itemsWidth += szW + mSpacing; // getTextureSize(mPlanemodeImage).x()
-		else if ((mView & NETWORK) && mNetworkConnected && mNetworkImage != nullptr)
-			itemsWidth += szW + mSpacing; // getTextureSize(mNetworkImage).x()
-	}
-
-	auto batteryText = std::to_string(mBatteryInfo.level) + "%";
-	
-	if ((mView & BATTERY) && mBatteryInfo.hasBattery && mBatteryImage != nullptr && !Settings::getInstance()->getString("ShowBattery").empty())
-	{
-		itemsWidth += szW + mSpacing;
-		//itemsWidth += getTextureSize(mBatteryImage).x() + mSpacing;
-
-		if (Settings::getInstance()->getString("ShowBattery") == "text")
-		{
-			if (mBatteryFont == nullptr)
-				mBatteryFont = Font::get(szH * (Renderer::isSmallScreen() ? 0.55f : 0.70f), FONT_PATH_REGULAR);
-
-			auto sz = mBatteryFont->sizeText(batteryText, 1.0);
-			itemsWidth += sz.x() + mSpacing;
-			batteryTextOffset = mSize.y() / 2.0f - sz.y() / 2.0f;
-		}
-	}
-
-	if (mHorizontalAlignment == ALIGN_CENTER)
-		x = mSize.x() / 2.0f - itemsWidth / 2.0f;	
-	else if (mHorizontalAlignment == ALIGN_RIGHT)
-		x = mSize.x() - itemsWidth;
-
-	if ((mView & CONTROLLERS) && showControllerActivity)
-	{
-		for (int idx = 0; idx < MAX_PLAYERS; idx++)
-		{
-			auto pad = mPads[idx];
-			if (pad.index < 0)
-				continue;
-
-			unsigned int padcolor = mColorShift;
-			if (pad.keyState == 1)
-				padcolor = mActivityColor;
-			else if (pad.keyState == 2)
-				padcolor = mHotkeyColor;
-
-			if(pad.isWheel) {
-			  if (mWheelTexture && mWheelTexture->bind())
-			    x += renderTexture(x, szW, mWheelTexture, padcolor);
-			  else
-			    {
-			      Renderer::drawRoundRect(x, 0.0f, szW, szH, szW/2.0, padcolor);
-			      x += szW + mSpacing;
-			    }
-			} else {
-			  if (mPadTexture && mPadTexture->bind())
-			    x += renderTexture(x, szW, mPadTexture, padcolor);
-			  else
-			    {
-			      Renderer::drawRect(x, 0.0f, szW, szH, padcolor);
-			      x += szW + mSpacing;
-			    }
-			}
-
-			if (showControllerBattery && pad.batteryLevel >= 0 && mBatteryFont != nullptr)
-			{
-				if (mPads[idx].batteryText == nullptr)
-					mPads[idx].batteryText = std::unique_ptr<TextCache>(mBatteryFont->buildTextCache(pad.batteryTextValue, Vector2f(x, batteryTextOffset), mColorShift, mSize.x(), Alignment::ALIGN_LEFT, 1.0f));
-
-				mPads[idx].batteryText->setColor(padcolor);
-				mBatteryFont->renderTextCache(mPads[idx].batteryText.get());
-				x += pad.batteryTextSize + mSpacing;
-			}
-			else
-				mPads[idx].batteryText = nullptr;
-		}
-
-		auto guns = InputManager::getInstance()->getGuns();
-		for (int idx = 0; idx < (int)guns.size(); idx++)
-		{
-			Gun* gun = guns[idx];
-			if (gun->isMouse())
-				continue;
-
-			unsigned int gunColor = gun->isLButtonDown() || gun->isRButtonDown() ? mActivityColor : mColorShift;
-
-			if (mGunTexture && mGunTexture->bind())
-				x += renderTexture(x, szW, mGunTexture, gunColor);
-			else
-			{
-				Renderer::drawRect(x, 0.0f, szW, szH, gunColor);
-				x += szW + mSpacing;
-			}
-		}
-	}
-	
-	if (Settings::ShowNetworkIndicator())
-	{
-		if ((mView & PLANEMODE) && mPlanemodeEnabled && mPlanemodeImage != nullptr)
-			x += renderTexture(x, szW, mPlanemodeImage, mColorShift);
-		else if ((mView & NETWORK) && mNetworkConnected && mNetworkImage != nullptr)
-			x += renderTexture(x, szW, mNetworkImage, mColorShift);
-	}
-
-	if ((mView & BATTERY) && mBatteryInfo.hasBattery && mBatteryImage != nullptr && !Settings::getInstance()->getString("ShowBattery").empty())
-	{
-		x += renderTexture(x, szW, mBatteryImage, mColorShift);
-
-		if (mBatteryFont != nullptr && Settings::getInstance()->getString("ShowBattery") == "text")
-		{
-			if (mBatteryText == nullptr || mBatteryTextX != x)
-			{
-				mBatteryTextX = x;
-				mBatteryText = std::unique_ptr<TextCache>(mBatteryFont->buildTextCache(batteryText, Vector2f(x, batteryTextOffset), mColorShift, mSize.x(), Alignment::ALIGN_LEFT, 1.0f));
-			}
-
-			mBatteryFont->renderTextCache(mBatteryText.get());
-		}
-	}
-
-	renderChildren(trans);
-}
-
-void ControllerActivityComponent::applyTheme(const std::shared_ptr<ThemeData>& theme, const std::string& view, const std::string& element, unsigned int properties)
-{	
-	init();
-
-	GuiComponent::applyTheme(theme, view, element, properties);
-
-	using namespace ThemeFlags;
-
-	const ThemeData::ThemeElement* elem = theme->getElement(view, element, element);
-	if (elem == nullptr)
-		return;
-
-	if (properties & PATH)
-	{		
-		// Controllers
-		if (elem->has("imagePath") && ResourceManager::getInstance()->fileExists(elem->get<std::string>("imagePath")))
-			mPadTexture = TextureResource::get(elem->get<std::string>("imagePath"), false, true);
-
-		if (elem->has("gunPath") && ResourceManager::getInstance()->fileExists(elem->get<std::string>("gunPath")))
-			mGunTexture = TextureResource::get(elem->get<std::string>("gunPath"), false, true);
-
-		if (elem->has("wheelPath") && ResourceManager::getInstance()->fileExists(elem->get<std::string>("wheelPath")))
-		  mWheelTexture = TextureResource::get(elem->get<std::string>("wheelPath"), false, true);
-
-		// Wifi
-		if (elem->has("networkIcon"))
-		{
-			if (ResourceManager::getInstance()->fileExists(elem->get<std::string>("networkIcon")))
-			{
-				mView |= ActivityView::NETWORK;
-				mNetworkImage = TextureResource::get(elem->get<std::string>("networkIcon"), false, true);
-			}
-			else
-				mNetworkImage = nullptr;
-		}
-
-		// planeMode
-		if (elem->has("planemodeIcon"))
-		{
-			if (ResourceManager::getInstance()->fileExists(elem->get<std::string>("planemodeIcon")))
-			{
-				mView |= ActivityView::PLANEMODE;
-				mPlanemodeImage = TextureResource::get(elem->get<std::string>("planemodeIcon"), false, true);
-			}
-			else
-				mPlanemodeImage = nullptr;
-		}
-
-		// Battery
-		if (elem->has("incharge") && ResourceManager::getInstance()->fileExists(elem->get<std::string>("incharge")))
-		{
-			mView |= ActivityView::BATTERY;
-			mIncharge = elem->get<std::string>("incharge");
-		}
-
-		if (elem->has("full") && ResourceManager::getInstance()->fileExists(elem->get<std::string>("full")))
-			mFull = elem->get<std::string>("full");
-
-		if (elem->has("at75") && ResourceManager::getInstance()->fileExists(elem->get<std::string>("at75")))
-			mAt75 = elem->get<std::string>("at75");
-
-		if (elem->has("at50") && ResourceManager::getInstance()->fileExists(elem->get<std::string>("at50")))
-			mAt50 = elem->get<std::string>("at50");
-
-		if (elem->has("at25") && ResourceManager::getInstance()->fileExists(elem->get<std::string>("at25")))
-			mAt25 = elem->get<std::string>("at25");
-
-		if (elem->has("empty") && ResourceManager::getInstance()->fileExists(elem->get<std::string>("empty")))
-			mEmpty = elem->get<std::string>("empty");
-	}
-
-	if (properties & COLOR)
-	{
-		if (elem->has("color"))
-			setColorShift(elem->get<unsigned int>("color"));
-
-		if (elem->has("activityColor"))
-			setActivityColor(elem->get<unsigned int>("activityColor"));
-
-		if (elem->has("hotkeyColor"))
-			setHotkeyColor(elem->get<unsigned int>("hotkeyColor"));
-
-		if (elem->has("itemSpacing"))
-			setSpacing(elem->get<float>("itemSpacing") * Renderer::getScreenWidth());
-	}
-
-	if (properties & ALIGNMENT)
-	{
-		if (elem->has("horizontalAlignment"))
-		{
-			std::string str = elem->get<std::string>("horizontalAlignment");
-			if (str == "left")
-				setHorizontalAlignment(ALIGN_LEFT);
-			else if (str == "right")
-				setHorizontalAlignment(ALIGN_RIGHT);
-			else
-				setHorizontalAlignment(ALIGN_CENTER);
-		}
-	}
-
-	onSizeChanged();
-
-	// Force update battery images
-	mBatteryInfo.level = -2;
-	updateBatteryInfo();
 }
 
 void ControllerActivityComponent::updateBatteryInfo()
@@ -590,10 +290,10 @@ int ControllerActivityComponent::renderTexture(float x, float w, std::shared_ptr
 
 	Renderer::Vertex vertices[4];
 
-	vertices[0] = { { left, top },{ 0.0f, 1.0f }, clr };
-	vertices[1] = { { left, sz.y() },{ 0.0f, 0.0f }, clr };
-	vertices[2] = { { left + sz.x(), top },{ 1.0f, 1.0f }, clr };
-	vertices[3] = { { left + sz.x(), sz.y() },{ 1.0f, 0.0f }, clr };
+	vertices[0] = { { left, top }, { 0.0f, 1.0f }, clr };
+	vertices[1] = { { left, sz.y() }, { 0.0f, 0.0f }, clr };
+	vertices[2] = { { left + sz.x(), top }, { 1.0f, 1.0f }, clr };
+	vertices[3] = { { left + sz.x(), sz.y() }, { 1.0f, 0.0f }, clr };
 
 	Renderer::drawTriangleStrips(&vertices[0], 4);
 	Renderer::bindTexture(0);

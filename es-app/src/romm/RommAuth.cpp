@@ -1,3 +1,10 @@
+// RomM authentication: probes the server heartbeat, runs the OAuth device
+// pairing flow (init, poll, token storage) and exchanges a pairing code for a
+// token on older servers. The token, its expiry, the device id and the granted
+// scopes are saved in the RomM configuration, and the user name is refreshed
+// after every successful login. Callers can pass a cancellation flag so closing
+// the settings page stops the polling cleanly.
+
 #include "romm/RommAuth.h"
 #include "romm/RommUrl.h"
 #include "romm/RommClient.h"

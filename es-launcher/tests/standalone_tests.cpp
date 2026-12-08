@@ -96,7 +96,7 @@ namespace
 		}
 		return false;
 	}
-}
+}   // namespace
 
 static void testIniFile()
 {
@@ -140,7 +140,7 @@ static void testGamepad()
 
 	std::string line = gameControllerConfig({ pad });
 	CHECK(line.starts_with("030000005e0400008e02000010010000,Xbox 360 Controller,platform:Linux,"));
-	CHECK(line.find(",a:b1,") != std::string::npos);      // ES b is SDL a
+	CHECK(line.find(",a:b1,") != std::string::npos);   // ES b is SDL a
 	CHECK(line.find(",b:b0,") != std::string::npos);
 	CHECK(line.find(",dpup:h0.1,") != std::string::npos);
 	CHECK(line.find(",dpleft:h0.8,") != std::string::npos);
@@ -232,11 +232,15 @@ static void testDuckStation()
 	writeFile(tmp.path / "bin" / "duckstation-qt", "#!/bin/sh\n", true);
 
 	LaunchContext ctx = makeContext(tmp.path, "duckstation", "psx", "/roms/psx/Crash Bandicoot (USA).chd");
+	ctx.controllers = { makePad(1, 0), makePad(2, 1) };
 	ctx.settings = Settings({}, {
 	                                { "duckstation_gfxbackend", "Vulkan" },
 	                                { "duckstation_antialiasing", "4-ssaa" },
 	                                { "duckstation_overclock", "200" },
 	                                { "duckstation_cd_speed", "4" },
+	                                { "duckstation_Controller1", "AnalogController" },
+	                                { "duckstation_Controller2", "GunCon" },
+	                                { "duckstation_threadedpresentation", "true" },
 	                            },
 	    {});
 
@@ -267,16 +271,18 @@ static void testDuckStation()
 	CHECK(ini.get("GPU", "Renderer") == "Vulkan");
 	CHECK(ini.get("GPU", "Multisamples") == "4");
 	CHECK(ini.get("GPU", "PerSampleShading") == "true");
+	CHECK(ini.get("GPU", "ThreadedPresentation") == "true");
 	CHECK(ini.get("CPU", "OverclockEnable") == "true");
 	CHECK(ini.get("CPU", "OverclockNumerator") == "200");
 	CHECK(ini.get("CPU", "OverclockDenominator") == "100");
 	CHECK(ini.get("CDROM", "ReadSpeedup") == "4");
 	CHECK(ini.get("CDROM", "SeekSpeedup") == "4");
 	CHECK(ini.get("MemoryCards", "Directory") == (tmp.path / "saves" / "psx").string());
-	CHECK(ini.get("Pad1", "Type") == "DigitalController");
+	CHECK(ini.get("Pad1", "Type") == "AnalogController");
 	CHECK(ini.get("Pad1", "Cross") == "SDL-0/A");
 	CHECK(ini.get("Pad1", "LUp") == "SDL-0/-LeftY");
-	CHECK(ini.get("Pad5", "Type") == "None");            // no phantom pad
+	CHECK(ini.get("Pad2", "Type") == "GunCon");
+	CHECK(ini.get("Pad5", "Type") == "None");   // no phantom pad
 	CHECK(ini.get("Hotkeys", "PowerOff") == "SDL-0/Guide & SDL-0/Start");
 	CHECK(ini.get("Hotkeys", "OpenPauseMenu") == "SDL-0/Guide & SDL-0/A");
 	CHECK(fs::is_directory(tmp.path / "saves" / "psx"));
@@ -335,6 +341,14 @@ static void testPcsx2()
 	CHECK(ini.get("EmuCore", "EnableFastBoot") == "true");
 	CHECK(cmd.bezelOverlay.empty());
 
+	// without a pad, the keyboard chords follow Batocera
+	ctx.controllers.clear();
+	Launch(ctx).prepare();
+	ini = IniFile::load(tmp.path / "emulators" / "pcsx2" / "PCSX2" / "inis" / "PCSX2.ini");
+	CHECK(ini.get("Hotkeys", "ShutdownVM") == "Keyboard/Alt & Keyboard/F4");
+	CHECK(ini.get("Hotkeys", "ToggleFrameLimit") == "Keyboard/Shift & Keyboard/F4");
+	CHECK(ini.get("Hotkeys", "OpenPauseMenu") == "Keyboard/Escape");
+
 	// A standalone decoration set gives the external overlay its PNG.
 	writeFile(tmp.path / "deco" / "thebezelproject" / "systems" / "ps2.png", "");
 	ctx.paths.decorations = { tmp.path / "deco" };
@@ -367,8 +381,8 @@ static void testPpsspp()
 
 	LaunchContext ctx = makeContext(tmp.path, "ppsspp", "psp", "/roms/psp/Patapon.iso");
 	ctx.settings = Settings({ { "gfxbackend", "vulkan" }, { "retroachievements", "1" }, { "retroachievements.username", "jyu" },
-	                          { "retroachievements.token", "secret" } },
-	                        { { "ppsspp.Graphics.FrameRate", "60" } }, {});
+	                            { "retroachievements.token", "secret" } },
+	    { { "ppsspp.Graphics.FrameRate", "60" } }, {});
 
 	fs::path system = tmp.path / "emulators" / "ppsspp" / "ppsspp" / "PSP" / "SYSTEM";
 	writeFile(system / "controls.ini", "[ControlMapping]\nCross = 1-52\nRapid Fire = 1-60\n");
@@ -448,6 +462,7 @@ static void testDolphin()
 	// Unset keeps the user's own post-processing shader.
 	IniFile gfx = IniFile::load(user / "Config" / "GFX.ini");
 	CHECK(gfx.get("Enhancements", "PostProcessingShader") == "user-shader");
+	CHECK(gfx.get("Enhancements", "MaxAnisotropy") == "-1");   // Game Default
 
 	// Built-in post-processing shaders are copied into the Dolphin user dir.
 	ctx.settings = Settings({}, { { "dolphin_shaderset", "scanlines" } }, {});
@@ -484,6 +499,12 @@ static void testDolphin()
 	cmd = Launch(ctx).prepare();
 	CHECK(contains(cmd.argv, "SYSCONF.IPL.AR=1"));
 
+	// The Bezel Project has no Wii assets: the bundled standalone bezel is used instead.
+	writeFile(tmp.path / "deco" / "default_standalone" / "systems" / "wii.png", "");
+	ctx.settings = Settings({}, { { "bezel", "thebezelproject" }, { "controller_mode", "in" }, { "tv_mode", "1" } }, {});
+	cmd = Launch(ctx).prepare();
+	CHECK(cmd.bezelOverlay == tmp.path / "deco" / "default_standalone" / "systems" / "wii.png");
+
 	IniFile wiimotes = IniFile::load(user / "Config" / "WiimoteNew.ini");
 	CHECK(wiimotes.get("Wiimote1", "Source") == "1");
 	CHECK(wiimotes.get("Wiimote1", "Extension") == "Nunchuk");
@@ -492,6 +513,26 @@ static void testDolphin()
 	CHECK(wiimotes.get("Wiimote3", "Source") == "0");
 	dolphin = IniFile::load(user / "Config" / "Dolphin.ini");
 	CHECK(dolphin.get("Core", "SIDevice0") == "0");
+
+	// a saved Dolphin profile overrides the generated pad mapping
+	writeFile(user / "Profiles" / "GCPad" / "My Pad.ini",
+	    "[Profile]\n"
+	    "Device = evdev/0/Xbox 360 Controller\n"
+	    "Buttons/A = `Button S`\n"
+	    "Main Stick/Up = `Left Y-`\n"
+	    "IMUAccelerometer/Up = `evdev/0/Xbox 360 Controller Motion Sensors:Accel Y+`\n"
+	    "Profile = My Pad.ini\n");
+	ctx.game.system = "gamecube";
+	ctx.game.rom = "/roms/gamecube/Pikmin.rvz";
+	ctx.settings = Settings({}, { { "use_pad_profiles", "1" } }, {});
+	Launch(ctx).prepare();
+	pads = IniFile::load(user / "Config" / "GCPadNew.ini");
+	CHECK(pads.get("GCPad1", "Device") == "SDL/1/Xbox 360 Controller");
+	CHECK(pads.get("GCPad1", "Buttons/A") == "`Button S`");
+	CHECK(pads.get("GCPad1", "Main Stick/Up") == "`Left Y-`");
+	CHECK(pads.get("GCPad1", "Profile") == "My Pad.ini");
+	CHECK(pads.get("GCPad1", "IMUAccelerometer/Up") == "`SDL/1/Xbox 360 Controller Motion Sensors:Accel Y+`");
+	CHECK(pads.get("GCPad2", "Device") == "SDL/0/Xbox 360 Controller");
 
 	// a GameCube emulator does not run PlayStation games
 	ctx.game.system = "psx";
@@ -648,6 +689,8 @@ static void testAzahar()
 	CHECK(ini.get("Layout", "layout_option") == "1");
 	CHECK(ini.get("Layout", "swap_screen") == "true");
 	CHECK(ini.get("Layout", "swap_screen\\default") == "false");
+	CHECK(ini.get("Shortcuts\\Main Window\\Quick Load", "KeySeq") == "Ctrl+F2");
+	CHECK(ini.get("Shortcuts\\Main Window\\Load from Newest Non-Quicksave Slot", "KeySeq") == "Ctrl+V");
 	CHECK(ini.get("Controls", "profiles\\size") == "1");
 	std::string guid = "guid:030000005e0400008e02000010010000,port:0,engine:sdl";
 	CHECK(ini.get("Controls", "profiles\\1\\button_a") == "\"button:0," + guid + "\"");
@@ -703,23 +746,23 @@ static void testCemu()
 static void testYamlFile()
 {
 	YamlFile yaml = YamlFile::parse(
-		"Core:\n"
-		"  PPU Decoder: Recompiler (LLVM)\n"
-		"  Libraries Control: []\n"
-		"  List:\n"
-		"    - one\n"
-		"    - two: 2\n"
-		"      three: 3\n"
-		"  Seq at key indent:\n"
-		"  - a\n"
-		"Video:\n"
-		"  Renderer: Vulkan\n"
-		"  Vulkan:\n"
-		"    Adapter: \"My GPU: fast\"\n"
-		"VFS:\n"
-		"  /dev_hdd0/: /old/\n"
-		"  Enable: true\n"
-		"Empty:\n");
+	    "Core:\n"
+	    "  PPU Decoder: Recompiler (LLVM)\n"
+	    "  Libraries Control: []\n"
+	    "  List:\n"
+	    "    - one\n"
+	    "    - two: 2\n"
+	    "      three: 3\n"
+	    "  Seq at key indent:\n"
+	    "  - a\n"
+	    "Video:\n"
+	    "  Renderer: Vulkan\n"
+	    "  Vulkan:\n"
+	    "    Adapter: \"My GPU: fast\"\n"
+	    "VFS:\n"
+	    "  /dev_hdd0/: /old/\n"
+	    "  Enable: true\n"
+	    "Empty:\n");
 	CHECK(yaml.get({ "Core", "PPU Decoder" }) == "Recompiler (LLVM)");
 	CHECK(yaml.get({ "Video", "Vulkan", "Adapter" }) == "My GPU: fast");
 	CHECK(!yaml.get({ "Core", "List" }));   // kept as written
@@ -732,27 +775,27 @@ static void testYamlFile()
 	yaml.set({ "Audio", "Enabled" }, true);
 	yaml.remove({ "VFS", "/dev_hdd0/" });
 	CHECK(yaml.toString() ==
-		"Core:\n"
-		"  PPU Decoder: Recompiler (LLVM)\n"
-		"  Libraries Control: []\n"
-		"  List:\n"
-		"    - one\n"
-		"    - two: 2\n"
-		"      three: 3\n"
-		"  Seq at key indent:\n"
-		"  - a\n"
-		"Video:\n"
-		"  Renderer: OpenGL\n"
-		"  Vulkan:\n"
-		"    Adapter: \"My GPU: fast\"\n"
-		"  Handler: \"Null\"\n"
-		"  Empty: \"\"\n"
-		"VFS:\n"
-		"  Enable: true\n"
-		"Empty:\n"
-		"Audio:\n"
-		"  Master Volume: 100\n"
-		"  Enabled: true\n");
+	    "Core:\n"
+	    "  PPU Decoder: Recompiler (LLVM)\n"
+	    "  Libraries Control: []\n"
+	    "  List:\n"
+	    "    - one\n"
+	    "    - two: 2\n"
+	    "      three: 3\n"
+	    "  Seq at key indent:\n"
+	    "  - a\n"
+	    "Video:\n"
+	    "  Renderer: OpenGL\n"
+	    "  Vulkan:\n"
+	    "    Adapter: \"My GPU: fast\"\n"
+	    "  Handler: \"Null\"\n"
+	    "  Empty: \"\"\n"
+	    "VFS:\n"
+	    "  Enable: true\n"
+	    "Empty:\n"
+	    "Audio:\n"
+	    "  Master Volume: 100\n"
+	    "  Enabled: true\n");
 
 	// a re-read gives the same file
 	CHECK(YamlFile::parse(yaml.toString()).toString() == yaml.toString());
@@ -792,11 +835,9 @@ static void testRpcs3()
 
 	Command cmd = Launch(ctx).prepare();
 	CHECK(cmd.closeOnHotkey == true);
-	CHECK((cmd.argv == std::vector<std::string>{ (tmp.path / "bin" / "rpcs3").string(),
-		(tmp.path / "roms" / "Demon.ps3" / "PS3_GAME" / "USRDIR" / "EBOOT.BIN").string(), "--no-gui" }));
+	CHECK((cmd.argv == std::vector<std::string>{ (tmp.path / "bin" / "rpcs3").string(), (tmp.path / "roms" / "Demon.ps3" / "PS3_GAME" / "USRDIR" / "EBOOT.BIN").string(), "--no-gui" }));
 	CHECK(cmd.before.size() == 1);
-	CHECK((cmd.before[0] == std::vector<std::string>{ (tmp.path / "bin" / "rpcs3").string(), "--headless", "--installfw",
-		(tmp.path / "bios" / "PS3UPDAT.PUP").string() }));
+	CHECK((cmd.before[0] == std::vector<std::string>{ (tmp.path / "bin" / "rpcs3").string(), "--headless", "--installfw", (tmp.path / "bios" / "PS3UPDAT.PUP").string() }));
 	CHECK(cmd.env["XDG_CONFIG_HOME"] == (tmp.path / "emulators" / "rpcs3").string());
 	CHECK(fs::is_directory(tmp.path / "saves" / "ps3" / "dev_hdd0"));
 
@@ -820,6 +861,16 @@ static void testRpcs3()
 	CHECK(input.get({ "Player 2 Input", "Device" }) == "Xbox 360 Controller 2");
 	CHECK(input.get({ "Player 1 Input", "Config", "Cross" }) == "South");
 	CHECK(input.get({ "Player 1 Input", "Config", "Motion Sensor G", "Axis" }) == "RY");
+
+	// per-controller handler and rumble options
+	ctx.controllers[0].guid = "030000004c050000cc09000011810000";   // DualShock 4
+	ctx.settings = Settings({}, { { "rpcs3_controller1", "Sony" }, { "rpcs3_rumble1", "0" } }, {});
+	Launch(ctx).prepare();
+	input = YamlFile::load(config / "input_configs" / "global" / "Default.yml");
+	CHECK(input.get({ "Player 1 Input", "Handler" }) == "DualShock 4");
+	CHECK(input.get({ "Player 1 Input", "Device" }) == "DS4 Pad #1");
+	CHECK(input.get({ "Player 1 Input", "Config", "Large Vibration Motor Multiplier" }) == "0");
+	ctx.controllers[0].guid = "030000005e0400008e02000010010000";
 
 	IniFile gui = IniFile::load(config / "GuiConfigs" / "CurrentSettings.ini");
 	CHECK(gui.get("main_window", "infoBoxEnabledWelcome") == "false");
@@ -850,7 +901,8 @@ static void testEden()
 
 	LaunchContext ctx = makeContext(tmp.path, "eden", "switch", "/roms/switch/Zelda.nsp");
 	ctx.controllers = { makePad(1, 1), makePad(2, 0) };
-	ctx.controllers[0].guid = "03001234" "5e0400008e02000010010000";   // a name CRC, as SDL 3 makes them
+	ctx.controllers[0].guid = "03001234"
+	                          "5e0400008e02000010010000";   // a name CRC, as SDL 3 makes them
 
 	// no keys
 	CHECK(throwsLaunchError(ctx, ErrorCode::Generic));
@@ -908,7 +960,8 @@ static void testFritchii()
 
 	LaunchContext ctx = makeContext(tmp.path, "fritchii", "switch2", "/roms/switch2/Zelda.nsp");
 	ctx.controllers = { makePad(1, 1), makePad(2, 0) };
-	ctx.controllers[0].guid = "03001234" "5e0400008e02000010010000";   // a name CRC, as SDL 3 makes them
+	ctx.controllers[0].guid = "03001234"
+	                          "5e0400008e02000010010000";   // a name CRC, as SDL 3 makes them
 
 	// no keys
 	CHECK(throwsLaunchError(ctx, ErrorCode::Generic));
@@ -1022,8 +1075,8 @@ static void testMupen64Plus()
 
 	CHECK(ini.get("Input-SDL-Control1", "plugged") == "True");
 	CHECK(ini.get("Input-SDL-Control1", "device") == "0");
-	CHECK(ini.get("Input-SDL-Control1", "A Button") == "\"button(1)\"");     // ES b
-	CHECK(ini.get("Input-SDL-Control1", "Z Trig") == "\"axis(2+)\"");        // ES l2
+	CHECK(ini.get("Input-SDL-Control1", "A Button") == "\"button(1)\"");   // ES b
+	CHECK(ini.get("Input-SDL-Control1", "Z Trig") == "\"axis(2+)\"");      // ES l2
 	CHECK(ini.get("Input-SDL-Control1", "DPad U") == "\"hat(0 Up)\"");
 	CHECK(ini.get("Input-SDL-Control1", "X Axis") == "\"axis(0-,0+)\"");
 	CHECK(ini.get("Input-SDL-Control1", "AnalogPeak") == "32768,32768");
@@ -1033,9 +1086,9 @@ static void testMupen64Plus()
 	// the N64 layout, chosen in the options
 	ctx.settings = Settings({ { "mupen64-controller1", "n64" } }, {}, {});
 	auto n64 = mupen64plus::Mupen64PlusGenerator::padBindings(ctx, ctx.controllers.front());
-	CHECK(n64["B Button"] == "button(0)");      // ES a
-	CHECK(n64["Z Trig"] == "button(6)");        // ES select
-	CHECK(n64["C Button D"] == "axis(2+)");     // ES l2
+	CHECK(n64["B Button"] == "button(0)");    // ES a
+	CHECK(n64["Z Trig"] == "button(6)");      // ES select
+	CHECK(n64["C Button D"] == "axis(2+)");   // ES l2
 
 	// without a video plugin, Mupen64Plus's default one
 	ctx.core.clear();
@@ -1098,7 +1151,8 @@ static void testSupermodel()
 	CHECK(cmd.closeOnHotkey == true);
 	CHECK(cmd.workingDirectory == home);
 	CHECK(cmd.argv.back() == "/roms/model3/vf3.zip");
-	auto has = [&cmd](const std::string& arg) { return std::ranges::find(cmd.argv, arg) != cmd.argv.end(); };
+	auto has = [&cmd](const std::string& arg)
+	{ return std::ranges::find(cmd.argv, arg) != cmd.argv.end(); };
 	CHECK(has("-wide-screen"));
 	CHECK(has("-no-vsync"));
 	CHECK(has("-ppc-frequency=100"));
@@ -1182,7 +1236,8 @@ static void testDosboxStaging()
 
 	LaunchContext ctx = makeContext(tmp.path, "dosbox_staging", "dos", game);
 	Command cmd = Launch(ctx).prepare();
-	auto has = [&cmd](const std::string& arg) { return std::ranges::find(cmd.argv, arg) != cmd.argv.end(); };
+	auto has = [&cmd](const std::string& arg)
+	{ return std::ranges::find(cmd.argv, arg) != cmd.argv.end(); };
 	CHECK(cmd.workingDirectory == game);
 	CHECK(has("--fullscreen"));
 	CHECK(has("set GAMECONF=dosbox.conf"));
@@ -1217,7 +1272,8 @@ static void testScummVM()
 	                            },
 	    {});
 	Command cmd = Launch(ctx).prepare();
-	auto has = [&cmd](const std::string& arg) { return std::ranges::find(cmd.argv, arg) != cmd.argv.end(); };
+	auto has = [&cmd](const std::string& arg)
+	{ return std::ranges::find(cmd.argv, arg) != cmd.argv.end(); };
 	CHECK(cmd.argv.back() == "monkey");
 	CHECK(has("--joystick=2"));
 	CHECK(has("--stretch-mode=pixel-perfect"));
@@ -1316,8 +1372,8 @@ static void testRedream()
 	CHECK(cmd.argv[1] == "/roms/dreamcast/Crazy Taxi.chd");
 
 	std::string cfg = readFile(home / "redream.cfg");
-	CHECK(cfg.find("volume=50\n") != std::string::npos);    // the player's line
-	CHECK(cfg.find("res=1") == std::string::npos);           // ES's setting replaces it
+	CHECK(cfg.find("volume=50\n") != std::string::npos);   // the player's line
+	CHECK(cfg.find("res=1") == std::string::npos);         // ES's setting replaces it
 	CHECK(cfg.find("res=2\n") != std::string::npos);
 	CHECK(cfg.find("desc:old") == std::string::npos);
 	CHECK(cfg.find("port1=dev:5,desc:030000005e0400008e02000010010000,type:controller\n") != std::string::npos);
@@ -1327,7 +1383,7 @@ static void testRedream()
 	CHECK(cfg.find("profile1=") == std::string::npos);
 
 	std::string profile = redream::RedreamGenerator::padProfile(makePad(1, 0), 0);
-	CHECK(profile.find(",b:joy0,") != std::string::npos);    // ES "a" is the Dreamcast B
+	CHECK(profile.find(",b:joy0,") != std::string::npos);   // ES "a" is the Dreamcast B
 	CHECK(profile.find(",rtrig:+axis5,") != std::string::npos);
 	CHECK(profile.find(",dpad_left:hat2,") != std::string::npos);
 	CHECK(profile.find(",ljoy_up:-axis1,") != std::string::npos);
@@ -1503,13 +1559,13 @@ static void testOpenMSX()
 
 	// a zip written by hand: one stored file, "Astron Belt.ogv"
 	std::string name = "Astron Belt.ogv";
-	auto u16 = [](uint16_t v) { return std::string { char(v & 0xff), char(v >> 8) }; };
-	auto u32 = [&](uint32_t v) { return u16(uint16_t(v & 0xffff)) + u16(uint16_t(v >> 16)); };
+	auto u16 = [](uint16_t v)
+	{ return std::string{ char(v & 0xff), char(v >> 8) }; };
+	auto u32 = [&](uint32_t v)
+	{ return u16(uint16_t(v & 0xffff)) + u16(uint16_t(v >> 16)); };
 	std::string local = std::string("PK\x03\x04", 4) + std::string(22, '\0') + u16(uint16_t(name.size())) + u16(0) + name;
-	std::string central = std::string("PK\x01\x02", 4) + std::string(24, '\0') + u16(uint16_t(name.size())) + u16(0) + u16(0)
-		+ std::string(12, '\0') + name;
-	std::string end = std::string("PK\x05\x06", 4) + std::string(4, '\0') + u16(1) + u16(1) + u32(uint32_t(central.size()))
-		+ u32(uint32_t(local.size())) + u16(0);
+	std::string central = std::string("PK\x01\x02", 4) + std::string(24, '\0') + u16(uint16_t(name.size())) + u16(0) + u16(0) + std::string(12, '\0') + name;
+	std::string end = std::string("PK\x05\x06", 4) + std::string(4, '\0') + u16(1) + u16(1) + u32(uint32_t(central.size())) + u32(uint32_t(local.size())) + u16(0);
 	fs::path zip = tmp.path / "roms" / "Astron.zip";
 	writeFile(zip, local + central + end);
 	CHECK(openmsx::OpenMSXGenerator::zipMediaExtension(zip) == ".ogv");

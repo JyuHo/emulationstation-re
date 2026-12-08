@@ -7,6 +7,7 @@ EmulationStation-RE
 [![Debian arm64](https://github.com/JyuHo/emulationstation-re/actions/workflows/build-debian-arm64.yml/badge.svg?branch=master)](https://github.com/JyuHo/emulationstation-re/actions/workflows/build-debian-arm64.yml)
 [![Code quality](https://github.com/JyuHo/emulationstation-re/actions/workflows/quality.yml/badge.svg?branch=master)](https://github.com/JyuHo/emulationstation-re/actions/workflows/quality.yml)
 [![Maintainability Index](https://github.com/JyuHo/emulationstation-re/actions/workflows/maintainability.yml/badge.svg?branch=master)](https://github.com/JyuHo/emulationstation-re/actions/workflows/maintainability.yml)
+[![Maintainability grade](https://img.shields.io/badge/maintainability-B-4c1)](https://github.com/JyuHo/emulationstation-re/issues/141)
 [![Linters and formatters](https://github.com/JyuHo/emulationstation-re/actions/workflows/linters.yml/badge.svg?branch=master)](https://github.com/JyuHo/emulationstation-re/actions/workflows/linters.yml)
 [![CodeQL](https://github.com/JyuHo/emulationstation-re/actions/workflows/codeql.yml/badge.svg?branch=master)](https://github.com/JyuHo/emulationstation-re/actions/workflows/codeql.yml)
 [![Latest release](https://img.shields.io/github/v/release/JyuHo/emulationstation-re)](https://github.com/JyuHo/emulationstation-re/releases/latest)
@@ -19,7 +20,7 @@ Linux only. It started from the Batocera fork of EmulationStation and was rework
 * **C++23 and SDL3** (SDL 3.2+ and SDL_image 3.2+), with built-in audio decoding (MP3, Ogg Vorbis, FLAC, WAV) instead of SDL_mixer.
 * **One OpenGL renderer**, built for desktop OpenGL 3.3 core (x86_64) or for OpenGL ES 3.x (Raspberry Pi 4 and later).
 * **Rendering**: single-pass text outlines and shadows, HarfBuzz shaping for Arabic/Persian, gradient and shadowed rectangles, frosted-glass modal backgrounds, render statistics and F12 screenshots (see [Rendering improvements](docs/render-improvements.md)).
-* **Save states**: the manager lists RetroArch, PCSX2 and Dolphin states, reads GameCube/Wii GameIDs and PS2 serials from the disc image, and falls back to game artwork when a state has no screenshot (see [Save states](docs/savestates.md)).
+* **Save states**: the manager lists RetroArch, PCSX2, DuckStation, PPSSPP, Dolphin, Mupen64Plus and Azahar states, reads GameCube/Wii GameIDs, PS2/PS1 serials, PSP disc IDs, N64 good names/MD5 and 3DS program IDs from the images, and loads Azahar states through its own hotkey. It falls back to game artwork when a state has no screenshot (see [Save states](docs/savestates.md)).
 * **Decorations and shaders**: RetroArch decorations and shader presets, PS2/GameCube/Wii bezels through a Wayland layer-shell or X11 overlay, PCSX2 TV shaders and Dolphin post-processing shaders; unsupported options are not shown (see [Decorations and shaders](docs/decorations-shaders.md)).
 * **XDG folders**: settings in `~/.config`, data in `~/.local/share`, cache, logs and runtime files in their own XDG folders (see [Where files live](#where-files-live)).
 * **es-launcher**: native C++ generators that configure each emulator (controllers, video, per-game options) and build the command that starts it, in place of Batocera's Python `batocera-launch` (see [Game launcher](#game-launcher)).
@@ -29,6 +30,17 @@ Linux only. It started from the Batocera fork of EmulationStation and was rework
 * **RomM integration**: pair with a RomM 5.4+ server, browse and download its library, cache media, mirror favorites and collections, send play time, sync saves and save states, and download firmware into the BIOS folder (see [RomM integration](docs/romm-integration.md)).
 * **Updates from GitHub releases**: Arch Linux, Fedora and Debian packages are published for each `vX.Y.Z` tag, and ES installs them from **Updates & downloads > Check for updates** (see [Installing and running](#installing-and-running)).
 * **Web server** on port 1234, for local tools and remote control. It only listens on `127.0.0.1` unless **Enable public web API access** is turned on, then it answers on `http://<host>:1234`. Its pages show a dashboard (systems, game counts, the running game), a game browser that starts games, and a manager for the ROMs, BIOS, saves and configuration files.
+
+Maintainability
+---------------
+
+The SEI Maintainability Index of the production sources (tests and vendored code excluded)
+averages **A (94.2)**. **Every production file is at B or above**; the only files still
+below B are tests, which are exempt. No production file is below 20 anymore. The baseline,
+grade distribution and burn-down
+order are tracked in
+[#141](https://github.com/JyuHo/emulationstation-re/issues/141).
+The Maintainability Index check reports changed production files below B in each pull request.
 
 Supported platforms:
 
@@ -52,10 +64,16 @@ matching logo and splash artwork. [Combined preview](docs/es-re-mono-preview.png
 Installing and running
 ======================
 
-Each `vX.Y.Z` tag publishes a [release](https://github.com/JyuHo/emulationstation-re/releases) with
-an Arch Linux package (x86_64, OpenGL), a Fedora package (RPM, x86_64, OpenGL) and Debian trixie packages (amd64 with OpenGL, arm64 with
-OpenGL ES for the Raspberry Pi 4 and later), plus their `SHA256SUMS`. ES's update menu only sees the latest *full* release: GitHub leaves
-pre-releases out of `releases/latest`.
+Each `vX.Y.Z` tag publishes a [release](https://github.com/JyuHo/emulationstation-re/releases) built for four targets, plus their `SHA256SUMS`:
+
+| Platform | Architecture | Renderer | Package |
+| --- | --- | --- | --- |
+| Arch Linux / CachyOS | x86_64 | OpenGL 3.3 | `emulationstation-re-<version>-1-x86_64.pkg.tar.zst` |
+| Fedora 44+ | x86_64 | OpenGL 3.3 | `emulationstation-re-<version>-1.x86_64.rpm` |
+| Debian trixie / Armbian | amd64 | OpenGL 3.3 | `emulationstation-re_<version>_amd64.deb` |
+| Debian trixie / Armbian | arm64 | OpenGL ES 3.x | `emulationstation-re_<version>_arm64.deb` |
+
+ES's update menu only sees the latest *full* release: GitHub leaves pre-releases out of `releases/latest`.
 
 ```bash
 sudo pacman -U emulationstation-re-<version>-1-x86_64.pkg.tar.zst   # Arch Linux / CachyOS
@@ -426,11 +444,18 @@ Packages
 The version comes from the tag (`git describe` for other builds, or `-DES_VERSION=<version>`).
 To make the packages yourself: `ES_VERSION=<version> makepkg -s` in `packaging/arch`, or configure
 with `-DCMAKE_INSTALL_PREFIX=/usr`, build, and run `cpack` in the build folder for the `.deb` (`cpack -G RPM` makes the Fedora package; its workflow also replaces `-` by `~` in the version).
-Four workflows build and check the packages for every pull request and every push to `master`,
-each with its own badge at the top of this page: [Arch Linux x86_64](.github/workflows/build-arch.yml), [Fedora x86_64](.github/workflows/build-fedora.yml),
-[Debian amd64](.github/workflows/build-debian-amd64.yml) and [Debian arm64](.github/workflows/build-debian-arm64.yml).
-When a `vX.Y.Z` tag is pushed, the [release workflow](.github/workflows/release.yml) builds them
-again, with the API keys, and publishes them.
+The package workflows run on every pull request and every push to `master`; each one has a badge at
+the top of this page. The release workflow runs when a `vX.Y.Z` tag is pushed and publishes the
+result as a GitHub release.
+
+| Workflow | Trigger | Artifact | Checks |
+| --- | --- | --- | --- |
+| [Arch Linux x86_64](.github/workflows/build-arch.yml) | pull request, `master`, `v*` tag | `.pkg.tar.zst` | package build and check |
+| [Fedora x86_64](.github/workflows/build-fedora.yml) | pull request, `master`, `v*` tag | `.rpm` | package build and check |
+| [Debian trixie amd64](.github/workflows/build-debian-amd64.yml) | pull request, `master`, `v*` tag | `_amd64.deb` | package build, check and unit tests |
+| [Debian trixie arm64](.github/workflows/build-debian-arm64.yml) | pull request, `master`, `v*` tag | `_arm64.deb` | package build and check |
+| [release](.github/workflows/release.yml) | `v*` tag | GitHub release with `SHA256SUMS` and `latest.json` | reruns the four builds with the API keys |
+
 
 Code quality
 ------------

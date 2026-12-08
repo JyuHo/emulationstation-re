@@ -31,8 +31,14 @@ namespace es::launcher::vice
 		const std::map<std::string, std::string, std::less<>>& sections()
 		{
 			static const std::map<std::string, std::string, std::less<>> map = {
-				{ "x64", "C64" }, { "x64sc", "C64SC" }, { "x64dtv", "C64DTV" }, { "xscpu64", "SCPU64" },
-				{ "x128", "C128" }, { "xvic", "VIC20" }, { "xplus4", "PLUS4" }, { "xpet", "PET" },
+				{ "x64", "C64" },
+				{ "x64sc", "C64SC" },
+				{ "x64dtv", "C64DTV" },
+				{ "xscpu64", "SCPU64" },
+				{ "x128", "C128" },
+				{ "xvic", "VIC20" },
+				{ "xplus4", "PLUS4" },
+				{ "xpet", "PET" },
 			};
 			return map;
 		}
@@ -53,7 +59,13 @@ namespace es::launcher::vice
 
 		// ES input -> joystick line of VICE: up, down, left, right, fire, fire 2, fire 3
 		constexpr std::array<std::pair<const char*, int>, 7> pins = { {
-			{ "up", 1 }, { "down", 2 }, { "left", 4 }, { "right", 8 }, { "b", 16 }, { "a", 32 }, { "y", 64 },
+			{ "up", 1 },
+			{ "down", 2 },
+			{ "left", 4 },
+			{ "right", 8 },
+			{ "b", 16 },
+			{ "a", 32 },
+			{ "y", 64 },
 		} };
 
 		// JoyDevice: 0 none, then the keyboard; the host joysticks from 4
@@ -81,19 +93,32 @@ namespace es::launcher::vice
 				return std::nullopt;
 			}
 		}
-	}
+	}   // namespace
 
+	// Pick the VICE program for the game. A core named after one of the programs wins,
+	// because the player chose that machine explicitly; otherwise the ES system decides,
+	// and the C64 falls back to the cycle-accurate x64sc rather than the fast x64.
 	std::string ViceGenerator::machine(const LaunchContext& ctx)
 	{
 		if (sections().contains(ctx.core))
 			return ctx.core;
 		static const std::map<std::string, std::string, std::less<>> bySystem = {
-			{ "c128", "x128" }, { "c20", "xvic" }, { "vic20", "xvic" }, { "cplus4", "xplus4" }, { "plus4", "xplus4" }, { "pet", "xpet" },
+			{ "c128", "x128" },
+			{ "c20", "xvic" },
+			{ "vic20", "xvic" },
+			{ "cplus4", "xplus4" },
+			{ "plus4", "xplus4" },
+			{ "pet", "xpet" },
 		};
 		auto it = bySystem.find(ctx.game.system);
 		return it == bySystem.end() ? "x64sc" : it->second;
 	}
 
+	// Build VICE's joymap file. Each line maps "inputtype inputindex" to a joystick pin:
+	// the pin numbers are the C64 port bits, so directions and the three fire buttons can
+	// share one pad. `!CLEAR` drops the mappings VICE ships, and the file is rewritten on
+	// every launch because the controllers may have changed. The menu button is not a
+	// joystick pin: device 4 is VICE's own menu, which a pad opens with select.
 	std::string ViceGenerator::joymap(const LaunchContext& ctx)
 	{
 		std::string out = "# Written by ES at each launch\n\n!CLEAR\n";
@@ -112,6 +137,11 @@ namespace es::launcher::vice
 		return out;
 	}
 
+	// Write vicerc and joymap.vjm for the selected machine, then start the emulator with
+	// that config. Every setting is stored in the section of the program, since one vicerc
+	// is shared by all the VICE machines; the section's video chips differ, which is why
+	// the border and filter resources are applied per chip. Player pads are assigned to
+	// the emulated joystick ports after the machine has been chosen.
 	Command ViceGenerator::configure(const LaunchContext& ctx)
 	{
 		const Settings& s = ctx.settings;
@@ -151,7 +181,7 @@ namespace es::launcher::vice
 
 		// VICE gives a pad one port: player 1 takes port 2, which most games read (the VIC-20
 		// has port 1 only)
-		std::vector<int> ports = section == "VIC20" ? std::vector<int> { 1 } : std::vector<int> { 2, 1 };
+		std::vector<int> ports = section == "VIC20" ? std::vector<int>{ 1 } : std::vector<int>{ 2, 1 };
 		if (s.getBool("vice_swap_joysticks", false) && ports.size() == 2)
 			std::swap(ports[0], ports[1]);
 		std::map<int, int> devices;
@@ -193,4 +223,4 @@ namespace es::launcher::vice
 		util::forwardEnvironment(cmd);
 		return cmd;
 	}
-}
+}   // namespace es::launcher::vice

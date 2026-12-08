@@ -26,6 +26,10 @@ cURL
 nanosvg
 	https://github.com/memononen/nanosvg
 
+stb_image and stb_image_resize2 (public domain / MIT)
+	https://github.com/nothings/stb
+	https://github.com/nothings/stb_image_resize
+
 Resources
 =========
 

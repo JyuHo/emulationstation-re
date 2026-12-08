@@ -48,7 +48,7 @@ struct EmulatorData;
 
 class CustomFeatures : public VectorEx<CustomFeature>
 {
-public:
+  public:
 	static bool loadEsFeaturesFile();
 
 	static bool FeaturesLoaded;
@@ -58,22 +58,37 @@ public:
 
 	static std::map<std::string, EmulatorData> EmulatorFeatures;
 
-public:
+  public:
 	void sort();
 
 	bool hasFeature(const std::string& name) const;
 	bool hasGlobalFeature(const std::string& name) const;
-	
-private:
+
+  private:
 	static CustomFeatures loadCustomFeatures(pugi::xml_node node);
+	static bool loadSharedFeature(pugi::xml_node featureNode, CustomFeature& feature);
+	static bool loadFeatureNode(pugi::xml_node featureNode, CustomFeature& feature);
+
 	static void loadAdditionnalFeatures(pugi::xml_node& srcSystems);
+	static void loadAdditionalFeaturesFile(pugi::xml_node& srcSystems, const std::string& path);
+	static void mergeSharedFeatures(pugi::xml_node& srcSystems, pugi::xml_node systemList);
+	static void mergeGlobalFeatures(pugi::xml_node& srcSystems, pugi::xml_node systemList);
 
 	static void importXmlElements(pugi::xml_node& from, const std::string& elementName, pugi::xml_node& to, const std::string& remplacementKey = "");
+
+	static void loadEmulator(pugi::xml_node emulator);
+	static void loadEmulatorFeatures(EmulatorData& emul, pugi::xml_node emulator);
+	static void loadEmulatorCores(EmulatorData& emul, pugi::xml_node emulator);
+	static void loadCore(EmulatorData& emul, pugi::xml_node coreNode, const std::string& coreName);
+	static void loadCoreSystems(EmulatorData& emul, pugi::xml_node coreNode, const std::string& coreName);
+	static void loadCoreSystem(EmulatorData& emul, pugi::xml_node systemNode, const std::string& coreName, const std::string& systemName);
+	static void loadEmulatorSystems(EmulatorData& emul, pugi::xml_node emulator);
+	static void loadEmulatorSystem(EmulatorData& emul, pugi::xml_node systemNode, const std::string& systemName);
 };
 
 class EmulatorFeatures
 {
-public:
+  public:
 	enum Features
 	{
 		none = 0,
@@ -101,7 +116,7 @@ public:
 		all = 0x0FFFFFFF
 	};
 
-	static Features parseFeatures(const std::string features);
+	static Features parseFeatures(const std::string& features);
 };
 
 EmulatorFeatures::Features operator|(EmulatorFeatures::Features a, EmulatorFeatures::Features b);
@@ -121,9 +136,9 @@ struct SystemFeature
 
 struct CoreData
 {
-	CoreData() 
-	{ 
-		netplay = false; 
+	CoreData()
+	{
+		netplay = false;
 		isDefault = false;
 		features = EmulatorFeatures::Features::none;
 	}
@@ -131,7 +146,7 @@ struct CoreData
 	std::string name;
 	bool netplay;
 	bool isDefault;
-	
+
 	std::string customCommandLine;
 	CustomFeatures customFeatures;
 	std::vector<std::string> incompatibleExtensions;
@@ -148,7 +163,7 @@ struct EmulatorData
 		features = EmulatorFeatures::Features::none;
 	}
 
-	std::string name;	
+	std::string name;
 	std::vector<CoreData> cores;
 
 	std::string customCommandLine;
@@ -160,4 +175,4 @@ struct EmulatorData
 	std::vector<SystemFeature> systemFeatures;
 };
 
-#endif // ES_CUSTOMFEATURES_H
+#endif   // ES_CUSTOMFEATURES_H

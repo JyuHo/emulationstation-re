@@ -1,3 +1,5 @@
+// RetroAchievements overview: the loading screen fetches the user summary, then lists the games
+// played with their softcore/hardcore progress, box art, score line and completion bar.
 #include "guis/GuiMsgBox.h"
 #include "guis/GuiRetroAchievements.h"
 #include "guis/GuiSettings.h"
@@ -20,6 +22,8 @@
 #define IMAGESPACER (Renderer::getScreenHeight() * (10.0 / 720.0))
 #define PROGRESSHEIGHT (Renderer::getScreenHeight() * 0.008f)
 
+// The summary comes from the network, so it is fetched on the loading screen: a failure becomes a
+// message box, a success the list itself.
 void GuiRetroAchievements::show(Window* window)
 {
 	window->pushGui(new GuiLoading<RetroAchievementInfo>(window, _("PLEASE WAIT"), 
@@ -39,6 +43,8 @@ void GuiRetroAchievements::show(Window* window)
 		}));
 }
 
+// Completion bar shared by the rows: the softcore part is drawn under the hardcore one, so a game
+// finished in both modes shows the hardcore colour over the whole width.
 RetroAchievementProgress::RetroAchievementProgress(Window* window, int valueSoftcore, int valueHardcore, int max, const std::string& label) : GuiComponent(window), 
 	mValueSoftCore(valueSoftcore), mValueHardCore(valueHardcore), mMax(max)
 { 
@@ -110,6 +116,9 @@ void RetroAchievementProgress::render(const Transform4x4f& parentTrans)
 #include "components/CarouselComponent.h"
 #include "ThemeData.h"
 
+// One row of the list: a themed grid holding the box art, the game name and console, the score
+// line and the progress bar. A game absent from the local library stays listed but dimmed, since
+// its achievements can still be browsed.
 class RetroAchievementEntry : public ComponentGrid
 {
 public:
@@ -278,6 +287,8 @@ private:
 	RetroAchievementGame mGameInfo;
 };
 
+// The subtitle repeats the point totals under the title, the games become rows of the settings
+// list, and the "x" action of a row opens its achievements.
 GuiRetroAchievements::GuiRetroAchievements(Window* window, RetroAchievementInfo ra) : 
 	GuiSettings(window, _("RETROACHIEVEMENTS") + " - " + ra.username, "", nullptr)
 {

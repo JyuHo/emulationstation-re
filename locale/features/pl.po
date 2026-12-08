@@ -1389,6 +1389,15 @@ msgstr "KONTROLER 4"
 msgid "CONTROLLER 4 INPUT MAPPING"
 msgstr "MAPOWANIE WEJSC KONTROLERA 4"
 
+msgid "CONTROLLER 5"
+msgstr "KONTROLER 5"
+
+msgid "CONTROLLER 6"
+msgstr "KONTROLER 6"
+
+msgid "CONTROLLER 7"
+msgstr "KONTROLER 7"
+
 msgid "CONTROLLER COMBINATION"
 msgstr "KOMBINACJA KONTROLERÓW"
 
@@ -1923,6 +1932,9 @@ msgstr "Podwojenie rozdzielczości renderowania."
 msgid "Dreamcast BIOS's language setting. Can change the language of some games. Some games default to Japanese."
 msgstr "Ustawienia języka w BIOS-ie Dreamcasta. Może zmienić język niektórych gier. Niektóre gry mają domyślnie ustawiony język japoński."
 
+msgid "DualShock / Xbox Type"
+msgstr "DualShock / Xbox"
+
 msgid "DualShock Controller"
 msgstr "Kontroler DualShock"
 
@@ -2306,6 +2318,9 @@ msgstr "FRAMESKIP (TYLKO GL64MK2)"
 
 msgid "FRAMESKIP CONTROL"
 msgstr "KONTROLA POMIJANIA RAMEK"
+
+msgid "FULLSCREEN"
+msgstr "PEŁNY EKRAN"
 
 msgid "FXAA"
 msgstr "FXAA"
@@ -2798,6 +2813,9 @@ msgstr "Natychmiast"
 
 msgid "Improve audio accuracy (experimental)."
 msgstr "Popraw dokładność dźwięku (eksperymentalne)."
+
+msgid "Improve performance if VSync is disabled and using Vulkan."
+msgstr "Popraw wydajność, jeśli wyłączony jest VSync i używany jest Vulkan."
 
 msgid "Improves clarity of distant textures when mip-mapping is enabled."
 msgstr "Poprawia wyrazistość odległych tekstur, gdy włączone jest mip-mapowanie."
@@ -3531,6 +3549,9 @@ msgstr "Norweski (Bokmaal)"
 msgid "Norwegian (no)"
 msgstr "Norweski (no)"
 
+msgid "Not Connected"
+msgstr "Niepodłączony"
+
 msgid "Not all games support 3D pad."
 msgstr "Nie wszystkie gry obsługują pad 3D."
 
@@ -3773,6 +3794,12 @@ msgstr "WSTĘPNE BUFOROWANIE SHADERÓW"
 
 msgid "PREFERRED SPU THREADS"
 msgstr "PREFEROWANE WĄTKI SPU"
+
+msgid "PS1 Analog Joystick"
+msgstr "Kontroler analogowy PS1"
+
+msgid "PS3 CONTROLLER"
+msgstr "KONTROLER PS3"
 
 msgid "PVM Style (FirebrandX)"
 msgstr "Styl PVM (FirebrandX)"
@@ -4290,6 +4317,9 @@ msgstr "ROZCIĄGNIJ ABY WYPEŁNIĆ"
 msgid "STRICT RENDERING MODE"
 msgstr "ŚCISŁY TRYB RENDEROWANIA"
 
+msgid "SUBTITLES"
+msgstr "NAPISY"
+
 msgid "SUPER FX OVERCLOCK"
 msgstr "PODKRĘCANIE SUPER FX"
 
@@ -4326,6 +4356,9 @@ msgstr "Arabia Saudyjska"
 msgid "Scale to best fit"
 msgstr "Skaluj aby najlepiej dopasować"
 
+msgid "Scale2x"
+msgstr "Skala2x"
+
 msgid "ScaleForce"
 msgstr "ScaleForce"
 
@@ -4337,6 +4370,9 @@ msgstr "Filtr interpolacji linii skanu (SAI)"
 
 msgid "Screen Resolution (Default)"
 msgstr "Rozdzielczość ekranu (domyślnie)"
+
+msgid "Search for custom configured joystick profiles."
+msgstr "Wyszukaj niestandardowe profile joysticków."
 
 msgid "Sega/Mega CD"
 msgstr "Sega/Mega CD"
@@ -4517,6 +4553,9 @@ msgstr "Niektóre gry mają problemy, gdy animacja jest wyświetlana, inne jej w
 
 msgid "Sony CXA2025AS"
 msgstr "Sony CXA2025AS"
+
+msgid "Sony DS"
+msgstr "Sony DS"
 
 msgid "SounBlaster 1.0"
 msgstr "SounBlaster 1.0"
@@ -4721,6 +4760,9 @@ msgstr "POZIOM PRZESKALOWANIA TEKSTURY"
 
 msgid "TEXTURE UPSCALING TYPE"
 msgstr "TYP PRZESKALOWANIA TEKSTURY"
+
+msgid "THREADED PRESENTATION"
+msgstr "PREZENTACJA WIELOWĄTKOWA"
 
 msgid "THREADED VIDEO"
 msgstr "WIELOWĄTKOWE WIDEO"
@@ -4931,6 +4973,9 @@ msgstr "UŻYWAJ DŹWIĘKU DSP"
 
 msgid "USE FIRMWARE SETTINGS"
 msgstr "UŻYJ USTAWIEŃ OPROGRAMOWANIA"
+
+msgid "USE PAD PROFILES"
+msgstr "ZASTOSUJ PROFILE KONTROLERÓW"
 
 msgid "USE PRE-EMPTIVE FRAMES"
 msgstr "UŻYJ RAMEK WSTĘPNYCH"

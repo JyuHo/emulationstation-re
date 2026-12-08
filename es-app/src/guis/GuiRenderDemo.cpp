@@ -1,5 +1,10 @@
 #include "guis/GuiRenderDemo.h"
 
+// Rendering demo screen: lays out text, shapes, glass effects and statistic panels on four pages
+// so the renderer and font pipeline can be checked on a device without a theme. The pages can be
+// captured to disk for comparison, and the key handling in the header switches pages. Every
+// component is rebuilt on size changes so the demo follows the current screen resolution.
+
 #include "Window.h"
 #include "components/RectangleComponent.h"
 #include "components/TextComponent.h"

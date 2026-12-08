@@ -1359,6 +1359,15 @@ msgstr "控制器4"
 msgid "CONTROLLER 4 INPUT MAPPING"
 msgstr "控制器4輸入映射"
 
+msgid "CONTROLLER 5"
+msgstr "控制器5"
+
+msgid "CONTROLLER 6"
+msgstr "控制器6"
+
+msgid "CONTROLLER 7"
+msgstr "控制器7"
+
 msgid "CONTROLLER COMBINATION"
 msgstr "控制器組合"
 
@@ -1842,6 +1851,9 @@ msgstr "加倍的算繪解析度。"
 msgid "Dreamcast BIOS's language setting. Can change the language of some games. Some games default to Japanese."
 msgstr "Dreamcast BIOS 的語言設定。可以更改部分遊戲的語言。有些遊戲預設使用日文。"
 
+msgid "DualShock / Xbox Type"
+msgstr "DualShock / Xbox 類型"
+
 msgid "DualShock Controller"
 msgstr "DualShock 控制器"
 
@@ -2217,6 +2229,9 @@ msgstr "影格跳格(僅限GL64MK2)"
 msgid "FRAMESKIP CONTROL"
 msgstr "影格跳格控制"
 
+msgid "FULLSCREEN"
+msgstr "全螢幕"
+
 msgid "FXAA"
 msgstr "FXAA"
 
@@ -2568,6 +2583,9 @@ msgstr "硬紋理快取記憶體限制"
 msgid "HARDWARE TESSELLATION"
 msgstr "硬體細分"
 
+msgid "HDR"
+msgstr "HDR"
+
 msgid "HI-RES ARTIFACTING"
 msgstr "高解析度瑕疵"
 
@@ -2702,6 +2720,9 @@ msgstr "立刻"
 
 msgid "Improve audio accuracy (experimental)."
 msgstr "提高音訊準確性（實驗性）。"
+
+msgid "Improve performance if VSync is disabled and using Vulkan."
+msgstr "如果停用 VSync 並使用 Vulkan，則可以提高效能。"
 
 msgid "Improves clarity of distant textures when mip-mapping is enabled."
 msgstr "啟用 mip-mapping 時提高遠處紋理的清晰度。"
@@ -3414,6 +3435,9 @@ msgstr "Norwegian (Bokmaal)"
 msgid "Norwegian (no)"
 msgstr "Norwegian (no)"
 
+msgid "Not Connected"
+msgstr "未連接"
+
 msgid "Not all games support 3D pad."
 msgstr "並非所有遊戲支援3D手把。"
 
@@ -3620,6 +3644,12 @@ msgstr "預先緩存著色器"
 
 msgid "PREFERRED SPU THREADS"
 msgstr "首選 SPU 執行緒"
+
+msgid "PS1 Analog Joystick"
+msgstr "PS1類比搖桿"
+
+msgid "PS3 CONTROLLER"
+msgstr "PS3控制器"
 
 msgid "PVM Style (FirebrandX)"
 msgstr "PVM Style (FirebrandX)"
@@ -3972,6 +4002,9 @@ msgstr "縮放模式"
 msgid "SCALING MODE"
 msgstr "縮放模式"
 
+msgid "SCANLINES"
+msgstr "掃瞄線"
+
 msgid "SCREEN BORDERS"
 msgstr "螢幕邊框"
 
@@ -4113,6 +4146,9 @@ msgstr "拉伸以填充"
 msgid "STRICT RENDERING MODE"
 msgstr "嚴格算繪模式"
 
+msgid "SUBTITLES"
+msgstr "字幕"
+
 msgid "SUPER FX OVERCLOCK"
 msgstr "SUPER FX 超頻"
 
@@ -4149,6 +4185,9 @@ msgstr "Saudi Arabia"
 msgid "Scale to best fit"
 msgstr "最佳縮放"
 
+msgid "Scale2x"
+msgstr "縮放2x"
+
 msgid "ScaleForce"
 msgstr "強制縮放"
 
@@ -4160,6 +4199,9 @@ msgstr "Scanline Interpolation Filter (SAI)"
 
 msgid "Screen Resolution (Default)"
 msgstr "螢幕解析度（預設）"
+
+msgid "Search for custom configured joystick profiles."
+msgstr "搜尋自訂配置的搖桿設定檔。"
 
 msgid "Sega/Mega CD"
 msgstr "Sega/Mega CD"
@@ -4328,6 +4370,9 @@ msgstr "有些遊戲在播放動畫時會有問題，有些則需要。"
 
 msgid "Sony CXA2025AS"
 msgstr "Sony CXA2025AS"
+
+msgid "Sony DS"
+msgstr "Sony DS"
 
 msgid "SounBlaster 1.0"
 msgstr "SounBlaster 1.0"
@@ -4527,6 +4572,9 @@ msgstr "紋理放大級別"
 msgid "TEXTURE UPSCALING TYPE"
 msgstr "紋理放大型別"
 
+msgid "THREADED PRESENTATION"
+msgstr "線索展示"
+
 msgid "THREADED VIDEO"
 msgstr "執行緒影像"
 
@@ -4715,6 +4763,9 @@ msgstr "使用DSP音訊"
 
 msgid "USE FIRMWARE SETTINGS"
 msgstr "使用韌體設定"
+
+msgid "USE PAD PROFILES"
+msgstr "使用手把配置檔案"
 
 msgid "USE PRE-EMPTIVE FRAMES"
 msgstr "使用搶先幀"

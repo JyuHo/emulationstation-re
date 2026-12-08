@@ -22,6 +22,9 @@ namespace es::launcher::vita3k
 
 	ES_LAUNCHER_REGISTER_GENERATOR("vita3k", Vita3KGenerator)
 
+	// Vita3K identifies an installed title by the id in its folder name. Game files are
+	// named after the title with the id in square brackets, as the batocera catalog
+	// stores them: "Uncharted [PCSA00001].vpk" belongs to the installed PCSA00001.
 	std::string Vita3KGenerator::titleId(const fs::path& rom)
 	{
 		std::string stem = rom.stem().string();
@@ -34,6 +37,11 @@ namespace es::launcher::vita3k
 
 	namespace
 	{
+		// Fill the config.yml Vita3K reads on start. The settings keys are the launcher's
+		// own names: the emulator expects a fixed yml schema, so every value is translated
+		// here, and values the launcher does not know keep the defaults below. Typed values
+		// go through YamlFile::set, while numbers and version-like values are written raw
+		// so that yaml-cpp does not quote them.
 		void writeSettings(const LaunchContext& ctx, const fs::path& storage, YamlFile& yaml)
 		{
 			const Settings& s = ctx.settings;
@@ -69,8 +77,12 @@ namespace es::launcher::vita3k
 			yaml.set({ "memory-mapping" }, s.getString("vita3k_mapping", "double-buffer"));
 			yaml.setRaw({ "sys-lang" }, std::to_string(s.getInt("vita3k_system_language", 1)));
 		}
-	}
+	}   // namespace
 
+	// Prepare the emulator's home and memory card, then start the game. An installed title
+	// starts by id (`-r`), which skips the live area; anything else is passed as a package
+	// so that Vita3K runs its installer. The config is written for every launch because
+	// the launcher owns the options, but the rest of the yml is preserved.
 	Command Vita3KGenerator::configure(const LaunchContext& ctx)
 	{
 		fs::path home = ctx.paths.configFor("vita3k");
@@ -123,4 +135,4 @@ namespace es::launcher::vita3k
 		util::forwardEnvironment(cmd);
 		return cmd;
 	}
-}
+}   // namespace es::launcher::vita3k

@@ -39,11 +39,35 @@ add_library(es-launcher-objects OBJECT
     src/util/Gamepad.cpp
     src/util/IniFile.cpp
     src/util/YamlFile.cpp
+    src/util/YamlParser.cpp
+    src/util/YamlSerializer.cpp
     src/retroarch/ConfigFile.cpp
     src/retroarch/Cores.cpp
+    src/retroarch/CoresArcade.cpp
+    src/retroarch/CoresAtari.cpp
+    src/retroarch/CoresDreamcast.cpp
+    src/retroarch/CoresHome.cpp
+    src/retroarch/CoresMegaDrive.cpp
+    src/retroarch/CoresN64.cpp
+    src/retroarch/CoresNec.cpp
+    src/retroarch/CoresNesSnes.cpp
+    src/retroarch/CoresNintendo.cpp
+    src/retroarch/CoresSaturn.cpp
+    src/retroarch/CoresSony.cpp
+    src/retroarch/CoresVice.cpp
+    src/retroarch/RetroArchControllers.cpp
+    src/retroarch/RetroArchSession.cpp
+    src/retroarch/RetroArchVideo.cpp
     src/retroarch/RetroArchGenerator.cpp
+    src/duckstation/DuckStationBios.cpp
+    src/duckstation/DuckStationControllers.cpp
     src/duckstation/DuckStationGenerator.cpp
+    src/duckstation/DuckStationVideo.cpp
+    src/dolphin/DolphinControllers.cpp
     src/dolphin/DolphinGenerator.cpp
+    src/dolphin/DolphinShaders.cpp
+    src/dolphin/DolphinProfiles.cpp
+    src/pcsx2/Pcsx2Controllers.cpp
     src/pcsx2/Pcsx2Generator.cpp
     src/ppsspp/PpssppGenerator.cpp
     src/azahar/AzaharGenerator.cpp
@@ -52,10 +76,12 @@ add_library(es-launcher-objects OBJECT
     src/xemu/XemuEeprom.cpp
     src/xenia/XeniaGenerator.cpp
     src/rpcs3/Rpcs3Generator.cpp
+    src/rpcs3/Rpcs3Input.cpp
     src/eden/EdenGenerator.cpp
     src/fritchii/FritchiiGenerator.cpp
     src/melonds/MelonDSGenerator.cpp
     src/mupen64plus/Mupen64PlusGenerator.cpp
+    src/mupen64plus/Mupen64PlusInput.cpp
     src/dosbox/DosboxStagingGenerator.cpp
     src/scummvm/ScummVMGenerator.cpp
     src/stella/StellaGenerator.cpp

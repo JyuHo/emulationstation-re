@@ -2,6 +2,14 @@
 // This file is part of es-launcher, the game launcher of EmulationStation-RE.
 // Copyright (c) 2026 the EmulationStation-RE contributors.
 
+// Xbox EEPROM patch used when Xemu starts a game whose language differs from
+// the one stored in the virtual console. The 256-byte image holds the language
+// code at offset 0x90 and a checksum of the user settings section at 0x60; the
+// patch writes the new code, recomputes the 32-bit sum with its carry and
+// stores its complement. The image is read and rewritten atomically through a
+// temporary file, keeping the permissions xemu gave it because the EEPROM
+// contains the console's HDD key. Unknown languages leave the file untouched.
+
 #include "xemu/XemuEeprom.h"
 
 #include <array>

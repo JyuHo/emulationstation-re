@@ -1,46 +1,25 @@
 #pragma once
 
 #include <string>
-#include "GuiComponent.h"
-#include "components/MenuComponent.h"
-#include "components/ComponentGrid.h"
-#include "components/ImageComponent.h"
-#include "components/TextComponent.h"
-#include "components/ComponentTab.h"
-#include "KeyboardMapping.h"
+#include <vector>
 
-template<typename T>
+#include "GuiComponent.h"
+#include "KeyMappingEditorTypes.h"
+#include "KeyboardMapping.h"
+#include "components/ComponentGrid.h"
+#include "components/ComponentList.h"
+#include "components/ComponentTab.h"
+#include "components/NinePatchComponent.h"
+#include "components/TextComponent.h"
+
+template <typename T>
 class OptionListComponent;
 
-struct MappingInfo
-{
-	std::string name;
-	std::string dispName;
-	std::string icon;
-	std::string combination;
-};
-
-
-class GuiKeyMappingEditorEntry : public ComponentGrid
-{
-public:
-	GuiKeyMappingEditorEntry(Window* window, MappingInfo& trigger, KeyMappingFile::KeyMapping& target);
-	void setColor(unsigned int color) override;
-
-private:
-	std::shared_ptr<ImageComponent>  mImage;
-	std::shared_ptr<ImageComponent>  mImageCombi;
-	std::shared_ptr<TextComponent>  mText;
-	std::shared_ptr<TextComponent>  mTargetText;
-	std::shared_ptr<TextComponent>  mDescription;
-
-	MappingInfo mMappingInfo;
-	KeyMappingFile::KeyMapping mTarget;
-};
-
+// Editor for the pad-to-keyboard mapping. One tab per player holds the list of
+// actions; each row edits the targets, the description or deletes the mapping.
 class GuiKeyMappingEditor : public GuiComponent
 {
-public:
+  public:
 	GuiKeyMappingEditor(Window* window, IKeyboardMapContainer* mapping, bool editable);
 
 	bool input(InputConfig* config, Input input) override;
@@ -51,31 +30,40 @@ public:
 	std::vector<HelpPrompt> getHelpPrompts() override;
 	void onSizeChanged() override;
 
-private:
+  private:
 	void initMappingNames();
+	void setupUI();
 	void updateHelpPrompts();
 	void loadList(bool restoreIndex = true);
-	void centerWindow();	
 
-	NinePatchComponent				mBackground;
-	ComponentGrid					mGrid;
+	// loadList() is split into three passes: declared actions, unknown
+	// multi-trigger combinations and the mouse cursor option.
+	void addMappingRows(int& index, bool& combinationsAdded, const std::string& mouseMapping, int selectedIndex);
+	void addUnknownMappingRows(bool& combinationsAdded, int selectedIndex, bool last);
+	void addMouseMappingRow(int selectedIndex, bool last, const std::string& mouseMapping);
+	MappingInfo buildMappingInfo(const KeyMappingFile::KeyMapping& mapping) const;
 
-	std::shared_ptr<TextComponent>	mTitle;
-	std::shared_ptr<TextComponent>	mSubtitle;
+	void centerWindow();
 
-	std::shared_ptr<ComponentList>	mList;
+	NinePatchComponent mBackground;
+	ComponentGrid mGrid;
 
-	std::shared_ptr<ComponentGrid>	mHeaderGrid;
-	std::shared_ptr<ComponentGrid>	mButtonGrid;
+	std::shared_ptr<TextComponent> mTitle;
+	std::shared_ptr<TextComponent> mSubtitle;
 
-	std::shared_ptr<ComponentTab>	mTabs;
+	std::shared_ptr<ComponentList> mList;
 
-	KeyMappingFile					mMapping;
+	std::shared_ptr<ComponentGrid> mHeaderGrid;
+	std::shared_ptr<ComponentGrid> mButtonGrid;
 
-	int								mPlayer;
-	bool							mDirty;
+	std::shared_ptr<ComponentTab> mTabs;
 
-	std::vector<MappingInfo>		mMappingNames;
+	KeyMappingFile mMapping;
 
-	bool							mEditable;
+	int mPlayer;
+	bool mDirty;
+
+	std::vector<MappingInfo> mMappingNames;
+
+	bool mEditable;
 };

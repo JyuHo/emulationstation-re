@@ -1389,6 +1389,15 @@ msgstr "コントローラ 4"
 msgid "CONTROLLER 4 INPUT MAPPING"
 msgstr "コントローラー 4 入力割当"
 
+msgid "CONTROLLER 5"
+msgstr "コントローラ 5"
+
+msgid "CONTROLLER 6"
+msgstr "コントローラ 6"
+
+msgid "CONTROLLER 7"
+msgstr "コントローラ 7"
+
 msgid "CONTROLLER COMBINATION"
 msgstr "コントローラーの組み合わせ"
 
@@ -1923,6 +1932,9 @@ msgstr "レンダリング解像度を2倍にする"
 msgid "Dreamcast BIOS's language setting. Can change the language of some games. Some games default to Japanese."
 msgstr "ドリームキャスト BIOS の言語設定。一部のゲームは日本語に設定されています"
 
+msgid "DualShock / Xbox Type"
+msgstr "デュアルショック / Xbox タイプ"
+
 msgid "DualShock Controller"
 msgstr "デュアルショック"
 
@@ -2306,6 +2318,9 @@ msgstr "フレームスキップ [GL64MK2]"
 
 msgid "FRAMESKIP CONTROL"
 msgstr "フレームスキップ制御"
+
+msgid "FULLSCREEN"
+msgstr "フルスクリーン"
 
 msgid "FXAA"
 msgstr "FXAA(アンチエイリアシング アルゴリズム)"
@@ -2798,6 +2813,9 @@ msgstr "直接"
 
 msgid "Improve audio accuracy (experimental)."
 msgstr "音声の精度を向上（実験的）"
+
+msgid "Improve performance if VSync is disabled and using Vulkan."
+msgstr "垂直同期が無効の場合、を測定可能に向上します"
 
 msgid "Improves clarity of distant textures when mip-mapping is enabled."
 msgstr "ミップマッピングの有効時、離れたテクスチャの明瞭さを改善します"
@@ -3531,6 +3549,9 @@ msgstr "ノルウェイ語（ブークマール）"
 msgid "Norwegian (no)"
 msgstr "ノルウェイ語 (no)"
 
+msgid "Not Connected"
+msgstr "接続しない"
+
 msgid "Not all games support 3D pad."
 msgstr "すべてのゲームに3Dパッドは対応していません"
 
@@ -3773,6 +3794,12 @@ msgstr "プレキャッシュシェーダー"
 
 msgid "PREFERRED SPU THREADS"
 msgstr "推奨SPUスレッド"
+
+msgid "PS1 Analog Joystick"
+msgstr "PS1 アナログジョイスティック"
+
+msgid "PS3 CONTROLLER"
+msgstr "PS3 コントローラー"
 
 msgid "PVM Style (FirebrandX)"
 msgstr "PVM スタイル (FirebrandX)"
@@ -4134,6 +4161,9 @@ msgstr "スケーラーモード"
 msgid "SCALING MODE"
 msgstr "スケーリングモード"
 
+msgid "SCANLINES"
+msgstr "スキャンライン"
+
 msgid "SCREEN BORDERS"
 msgstr "スクリーンボーダー"
 
@@ -4290,6 +4320,9 @@ msgstr "画面全体に引き伸ばす"
 msgid "STRICT RENDERING MODE"
 msgstr "精密なレンダリング モード"
 
+msgid "SUBTITLES"
+msgstr "字幕"
+
 msgid "SUPER FX OVERCLOCK"
 msgstr "SUPER-FX オーバークロック"
 
@@ -4326,6 +4359,9 @@ msgstr "サウジアラビア"
 msgid "Scale to best fit"
 msgstr "最適なスケール"
 
+msgid "Scale2x"
+msgstr "スケール2x"
+
 msgid "ScaleForce"
 msgstr "スケールを固定"
 
@@ -4337,6 +4373,9 @@ msgstr "スキャンライン補間フィルター（SAI）"
 
 msgid "Screen Resolution (Default)"
 msgstr "画面解像度 (標準)"
+
+msgid "Search for custom configured joystick profiles."
+msgstr "カスタム構成されたパッドプロファイルを検索します"
 
 msgid "Sega/Mega CD"
 msgstr "セガ/メガCD"
@@ -4517,6 +4556,9 @@ msgstr "アニメ表示で問題が出る場合とアニメ表示が必須の場
 
 msgid "Sony CXA2025AS"
 msgstr "ソニー CXA2025AS"
+
+msgid "Sony DS"
+msgstr "ソニー DS"
 
 msgid "SounBlaster 1.0"
 msgstr "SounBlaster 1.0"
@@ -4721,6 +4763,9 @@ msgstr "テクスチャアップスケーリングレベル"
 
 msgid "TEXTURE UPSCALING TYPE"
 msgstr "テクスチャアップスケーリング方式"
+
+msgid "THREADED PRESENTATION"
+msgstr "スレッド化プレゼンテーション"
 
 msgid "THREADED VIDEO"
 msgstr "映像処理(映像スレッド)"
@@ -4931,6 +4976,9 @@ msgstr "DSP オーディオを使用"
 
 msgid "USE FIRMWARE SETTINGS"
 msgstr "ファームウェア設定を使用"
+
+msgid "USE PAD PROFILES"
+msgstr "パッドプロファイルを使用"
 
 msgid "USE PRE-EMPTIVE FRAMES"
 msgstr "プリエンプティブフレームを使用"

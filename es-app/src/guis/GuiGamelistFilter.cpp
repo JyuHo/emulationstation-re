@@ -1,3 +1,13 @@
+// Gamelist filter editor. The screen builds a menu over a FileFilterIndex: the
+// text search, the system selection of a dynamic collection, and one option
+// list per filter type (genre, players, tags, ...). It has two entry points:
+// the gamelist options open it for the games of one system, and the collection
+// editor opens it to edit the filters of a dynamic collection. Leaving the
+// menu writes the selections back to the index, saves the collection when one
+// is edited, and deletes the index again when a system ends up unfiltered. The
+// option lists are kept in mFilterOptions so that resetAllFilters() can clear
+// them all at once, and the BACK button applies the changes.
+
 #include "guis/GuiGamelistFilter.h"
 
 #include "components/OptionListComponent.h"

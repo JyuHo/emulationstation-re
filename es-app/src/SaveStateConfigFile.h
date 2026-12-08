@@ -1,103 +1,32 @@
 #pragma once
 
+#include "SaveStateConfig.h"
+
+#include <memory>
 #include <string>
 #include <vector>
-#include <map>
-#include <regex>
 
 class SystemData;
-class FileData;
 
-struct SaveStateCoreConfig
+namespace pugi
 {
-	SaveStateCoreConfig() { enabled = true; }
-
-	bool enabled;
-	std::string name;
-	std::string directory;
-	std::string system;
-};
-
-class SaveStateConfig
-{
-public:
-  SaveStateConfig()
-  {
-	  enabled = true;
-	  nofileextension = true;
-	  gameKey = "rom";
-	  firstslot = 0;
-	  romGroup = 1;    // should be computed (but always 1)
-	  slotGroup = 2;   // should be computed (but always 2)
-	  extraGroup = 0;
-	  incremental = false;
-	  autosave = false;
-	  racommands = false;
-  }
-
-	static std::shared_ptr<SaveStateConfig> Default();
-	static std::shared_ptr<SaveStateConfig> Pcsx2();
-	static std::shared_ptr<SaveStateConfig> Dolphin();
-
-	friend class SaveStateConfigFile;
-
-	bool matchSlotFile(const std::string& filename, std::string& romName, int& slot, std::string* extra = nullptr);
-	bool matchAutoFile(const std::string& filename, std::string& romName);
-	std::string getDirectory(SystemData* system);
-
-	bool enabled;
-	std::string file;
-	int romGroup;
-	int slotGroup;
-	int extraGroup;
-	std::string image;
-	bool nofileextension;
-	int firstslot;
-	bool autosave;
-	std::string autosave_file;
-	std::string autosave_image;
-	bool incremental;
-
-	std::string emulator;
-	std::string core;
-	std::string gameKey;   // rom, dolphin or ps2
-	std::string getGameKey(FileData* game);
-
-	bool racommands;
-
-	bool equals(std::shared_ptr<SaveStateConfig> pOther)
-	{
-		return pOther->directory == directory && pOther->emulator == emulator && pOther->core == core;
-	}
-
-	bool isDefaultConfig(SystemData* system);
-	bool isActiveConfig(FileData* system);
-
-private:	
-	std::vector<SaveStateCoreConfig> coreConfigs;
-
-	std::string directory;
-	std::string defaultCoreDirectory;
-
-	std::regex slotFileRegEx;
-	std::regex autoFileRegEx;
-
-	void SetupRegEx();
-};
+	class xml_node;
+}
 
 class SaveStateConfigFile
 {
-public:
+  public:
 	static bool isEnabled();
 	static std::vector<std::shared_ptr<SaveStateConfig>> getSaveStateConfigs(SystemData* system);
 
-private:
+  private:
 	SaveStateConfigFile();
 	std::shared_ptr<SaveStateConfig> getSaveStateConfig(const std::string& emulator);
+	static std::shared_ptr<SaveStateConfig> readEmulator(const pugi::xml_node& node);
 
 	static SaveStateConfigFile* Instance();
 
-private:
+  private:
 	bool mSaveStateConfigMode;
 	std::map<std::string, std::shared_ptr<SaveStateConfig>> mSaveStateConfigs;
 };

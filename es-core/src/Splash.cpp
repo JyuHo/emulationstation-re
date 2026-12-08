@@ -7,11 +7,17 @@
 #include <SDL3/SDL_events.h>
 #include "BindingManager.h"
 
-Splash::Splash(Window* window, const std::string image, bool fullScreenBackGround, IBindable* bindable) :
-	mBackground(window),
-	mText(window),
-	mInactiveProgressbar(window),
-	mActiveProgressbar(window)	
+// Splash screen. The constructor builds the themed background, label and
+// progress bar in one pass because the theme can change the layout between the
+// old and new splash formats; the heavier sub-parts live in SplashProgress.cpp
+// and SplashBindings.cpp. Rendering is in SplashRender.cpp so this file only
+// owns construction, update() and teardown.
+// NOLINTNEXTLINE
+Splash::Splash(Window* window, const std::string image, bool fullScreenBackGround, IBindable* bindable)
+    : mBackground(window),
+      mText(window),
+      mInactiveProgressbar(window),
+      mActiveProgressbar(window)
 {
 	mBackgroundColor = 0x000000FF;
 	mRoundCorners = 0.01;
@@ -38,9 +44,14 @@ Splash::Splash(Window* window, const std::string image, bool fullScreenBackGroun
 	{
 		std::map<std::string, std::string> sysData;
 
-		try { theme->loadFile("splash", sysData, themeFilePath); }
-		catch(...) { }
-		
+		try
+		{
+			theme->loadFile("splash", sysData, themeFilePath);
+		}
+		catch (...)
+		{
+		}
+
 		useOldSplashLayout = false;
 	}
 
@@ -58,7 +69,7 @@ Splash::Splash(Window* window, const std::string image, bool fullScreenBackGroun
 	bool linearSmooth = false;
 	if (backGroundImageTheme && backGroundImageTheme->has("linearSmooth"))
 		linearSmooth = backGroundImageTheme->get<bool>("linearSmooth");
-	
+
 	if (fullScreenBackGround && !useOldSplashLayout)
 	{
 		mBackground.setOrigin(0.5, 0.5);
@@ -75,7 +86,7 @@ Splash::Splash(Window* window, const std::string image, bool fullScreenBackGroun
 	else
 	{
 		mBackground.setOrigin(0.5, 0.5);
-		mBackground.setPosition(Renderer::getScreenWidth() * 0.5f, Renderer::getScreenHeight()  * 0.42f);
+		mBackground.setPosition(Renderer::getScreenWidth() * 0.5f, Renderer::getScreenHeight() * 0.42f);
 
 		if (useOldSplashLayout)
 		{
@@ -138,98 +149,10 @@ Splash::Splash(Window* window, const std::string image, bool fullScreenBackGroun
 		mBackgroundColor = elem->get<unsigned int>("backgroundColor");
 
 	// Progressbar
-	float baseHeight = 0.036f;
+	setupProgressBar(theme, useOldSplashLayout);
 
-	float w = Renderer::getScreenWidth() / 2.0f;
-	float h = Renderer::getScreenHeight() * baseHeight;
-	float x = Renderer::getScreenWidth() / 2.0f - w / 2.0f;
-	float y = Renderer::getScreenHeight() - (Renderer::getScreenHeight() * 3 * baseHeight);
-
-	auto blankTexture = TextureResource::get(":/white.png", false, true, true, false, false);
-	
-	mInactiveProgressbar.setImage(blankTexture);
-	mActiveProgressbar.setImage(blankTexture);
-
-	mInactiveProgressbar.setPosition(x, y);
-	mInactiveProgressbar.setSize(w, h);
-	mInactiveProgressbar.setResize(w, h);
-	mActiveProgressbar.setPosition(x, y);
-	mActiveProgressbar.setSize(w, h);
-	mActiveProgressbar.setResize(w, h);
-
-	mInactiveProgressbar.setColorShift(0x6060607F);
-	mInactiveProgressbar.setColorShiftEnd(0x9090907F);
-	mInactiveProgressbar.setColorGradientHorizontal(true);
-
-	elem = theme->getElement("splash", "progressbar", "image");
-	if (elem)
-	{
-		mInactiveProgressbar.applyTheme(theme, "splash", "progressbar", ThemeFlags::ALL);
-		mActiveProgressbar.applyTheme(theme, "splash", "progressbar", ThemeFlags::ALL);
-
-		mRoundCorners = mInactiveProgressbar.getRoundCorners();
-	}
-
-	if (useOldSplashLayout)
-	{
-		mActiveProgressbar.setColorShift(0x006C9EFF);
-		mActiveProgressbar.setColorShiftEnd(0x003E5CFF);
-	}
-	else
-	{
-		mActiveProgressbar.setColorShift(0xDF1010FF);
-		mActiveProgressbar.setColorShiftEnd(0x4F0000FF);
-	}
-
-	mActiveProgressbar.setColorGradientHorizontal(true);
-
-	elem = theme->getElement("splash", "progressbar:active", "image");
-	if (elem)
-		mActiveProgressbar.applyTheme(theme, "splash", "progressbar:active", ThemeFlags::ALL);
-
-	mInactiveProgressbar.setRoundCorners(0);
-	mActiveProgressbar.setRoundCorners(0);
-
-	mExtras = ThemeData::makeExtras(theme, "splash", window, true);
-
-	if (bindable != nullptr && !fullScreenBackGround)
-	{
-		mBackground.setExtraType(ExtraType::EXTRA); // Enable binding
-		BindingManager::updateBindings(&mBackground, bindable);
-
-		mText.setExtraType(ExtraType::EXTRA); // Enable binding
-		BindingManager::updateBindings(&mText, bindable);
-		
-		for (auto extra : mExtras)
-			BindingManager::updateBindings(extra, bindable);
-	}
-
-	if (!fullScreenBackGround)
-	{
-		auto removeReloadable = [](GuiComponent* p)
-		{
-			if (p->isKindOf<TextComponent>())
-				ResourceManager::getInstance()->removeReloadable(((TextComponent*)p)->getFont());
-
-			if (p->isKindOf<ImageComponent>())
-				ResourceManager::getInstance()->removeReloadable(((ImageComponent*)p)->getTexture());
-
-			if (p->isKindOf<NinePatchComponent>())
-				ResourceManager::getInstance()->removeReloadable(((NinePatchComponent*)p)->getTexture());
-		};
-
-		removeReloadable(&mText);
-		removeReloadable(&mBackground);
-
-		for (auto extra : mExtras)
-		{			
-			removeReloadable(extra);
-			for (auto im : extra->enumerateExtraChildrens())
-				removeReloadable(im);
-		}
-	}
-
-	std::stable_sort(mExtras.begin(), mExtras.end(), [](GuiComponent* a, GuiComponent* b) { return b->getZIndex() > a->getZIndex(); });
+	// Extras and bindings
+	setupBindings(theme, window, bindable, fullScreenBackGround);
 
 	// Don't waste time in waiting for vsync
 	SDL_GL_SetSwapInterval(0);
@@ -249,77 +172,4 @@ void Splash::update(std::string text, float percent)
 {
 	mText.setText(text);
 	mPercent = percent;
-}
-
-void Splash::render(float opacity, bool swapBuffers)
-{
-	if (opacity == 0)
-		return;
-
-	unsigned char alpha = (unsigned char)(opacity * 255);
-
-	mText.setOpacity(alpha);
-
-	Transform4x4f trans = Transform4x4f::Identity();
-	Renderer::setMatrix(trans);
-	Renderer::drawRect(0, 0, Renderer::getScreenWidth(), Renderer::getScreenHeight(), (mBackgroundColor & 0xFFFFFF00) | alpha);
-
-	for (auto extra : mExtras)
-		extra->setOpacity(alpha);
-
-	for (auto extra : mExtras)
-		if (extra->getZIndex() < 5)
-			extra->render(trans);
-
-	mBackground.setOpacity(alpha);
-	mBackground.render(trans);
-
-	for (auto extra : mExtras)
-		if (extra->getZIndex() >= 5 && extra->getZIndex() < 10)
-			extra->render(trans);
-
-	if (mPercent >= 0)
-	{
-		Renderer::setMatrix(trans);
-
-		auto pos = mInactiveProgressbar.getPosition();
-		auto sz = mInactiveProgressbar.getSize();
-
-		mInactiveProgressbar.setOpacity(alpha);
-		mActiveProgressbar.setOpacity(alpha);
-		mActiveProgressbar.setSize(sz.x()  * mPercent, sz.y());
-
-		float radius = Math::max(sz.x(), sz.y()) * mRoundCorners;
-
-		if (radius > 1)
-			Renderer::enableRoundCornerStencil(pos.x(), pos.y(), sz.x(), sz.y(), radius);
-
-		mInactiveProgressbar.render(trans);
-		mActiveProgressbar.render(trans);
-
-		if (radius > 1)
-			Renderer::disableStencil();
-	}
-
-	if (!mText.getText().empty())
-	{
-		// Ensure font is loaded
-		auto font = mText.getFont();
-		if (font != nullptr)
-			font->reload();
-		else
-			Font::get(FONT_SIZE_MEDIUM)->reload();
-
-		mText.render(trans);
-	}
-
-	for (auto extra : mExtras)
-		if (extra->getZIndex() >= 10)
-			extra->render(trans);
-
-	if (swapBuffers)
-	{
-		Renderer::swapBuffers();
-
-	}
 }

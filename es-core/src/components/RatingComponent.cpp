@@ -5,6 +5,10 @@
 #include "ThemeData.h"
 #include "Settings.h"
 
+// Star rating widget. Both the filled and unfilled star strips are drawn from
+// two textured quads: updateVertices() sizes the filled quad to mValue stars
+// and aligns the pair inside the padded bounds. Textures are loaded lazily so a
+// theme without ratings does not pay for an SVG rasterization.
 RatingComponent::RatingComponent(Window* window) : GuiComponent(window), mColorShift(0xFFFFFFFF), mUnfilledColor(0xFFFFFFFF)
 {
 	mHorizontalAlignment = ALIGN_LEFT;
@@ -85,10 +89,12 @@ void RatingComponent::onPaddingChanged()
 
 void RatingComponent::updateVertices()
 {
+	// A star's width equals the available height, so the full strip is
+	// h * NUM_RATING_STARS wide. The filled quad covers mValue of that strip.
 	const float numStars = NUM_RATING_STARS;
 	const float sz = getSize().x() - mPadding.x() - mPadding.z();
-	const float h = getSize().y() - mPadding.y() - mPadding.w(); // is the same as a single star's width
-	
+	const float h = getSize().y() - mPadding.y() - mPadding.w();   // is the same as a single star's width
+
 	float w = h * mValue * numStars;
 	float fw = h * numStars;
 
@@ -110,27 +116,27 @@ void RatingComponent::updateVertices()
 	switch (mHorizontalAlignment)
 	{
 	case ALIGN_RIGHT:
-		mVertices[0] = { { sz - fw, y },           { 0.0f,              1.0f }, color };
-		mVertices[1] = { { sz - fw, h },           { 0.0f,              0.0f }, color };
-		mVertices[2] = { { sz - fw + w,    y },    { mValue * numStars, 1.0f }, color };
-		mVertices[3] = { { sz - fw + w,    h },    { mValue * numStars, 0.0f }, color };
+		mVertices[0] = { { sz - fw, y }, { 0.0f, 1.0f }, color };
+		mVertices[1] = { { sz - fw, h }, { 0.0f, 0.0f }, color };
+		mVertices[2] = { { sz - fw + w, y }, { mValue * numStars, 1.0f }, color };
+		mVertices[3] = { { sz - fw + w, h }, { mValue * numStars, 0.0f }, color };
 
-		mVertices[4] = { { sz - fw, 0.0f },        { 0.0f,              1.0f }, unFilledColor };
-		mVertices[5] = { { sz - fw, h },           { 0.0f,              0.0f }, unFilledColor };
-		mVertices[6] = { { sz,   0.0f },           { numStars,          1.0f }, unFilledColor };
-		mVertices[7] = { { sz,   h },              { numStars,          0.0f }, unFilledColor };
+		mVertices[4] = { { sz - fw, 0.0f }, { 0.0f, 1.0f }, unFilledColor };
+		mVertices[5] = { { sz - fw, h }, { 0.0f, 0.0f }, unFilledColor };
+		mVertices[6] = { { sz, 0.0f }, { numStars, 1.0f }, unFilledColor };
+		mVertices[7] = { { sz, h }, { numStars, 0.0f }, unFilledColor };
 		break;
 
 	default:
-		mVertices[0] = { { x,    y    },           { 0.0f,              1.0f }, color };
-		mVertices[1] = { { x,    h    },           { 0.0f,              0.0f }, color };
-		mVertices[2] = { { w,    y    },           { mValue * numStars, 1.0f }, color };
-		mVertices[3] = { { w,    h    },           { mValue * numStars, 0.0f }, color };
-										           
-		mVertices[4] = { { x,    y    },           { 0.0f,              1.0f }, unFilledColor };
-		mVertices[5] = { { x,    h    },           { 0.0f,              0.0f }, unFilledColor };
-		mVertices[6] = { { fw,   y    },           { numStars,          1.0f }, unFilledColor };
-		mVertices[7] = { { fw,   h    },           { numStars,          0.0f }, unFilledColor };
+		mVertices[0] = { { x, y }, { 0.0f, 1.0f }, color };
+		mVertices[1] = { { x, h }, { 0.0f, 0.0f }, color };
+		mVertices[2] = { { w, y }, { mValue * numStars, 1.0f }, color };
+		mVertices[3] = { { w, h }, { mValue * numStars, 0.0f }, color };
+
+		mVertices[4] = { { x, y }, { 0.0f, 1.0f }, unFilledColor };
+		mVertices[5] = { { x, h }, { 0.0f, 0.0f }, unFilledColor };
+		mVertices[6] = { { fw, y }, { numStars, 1.0f }, unFilledColor };
+		mVertices[7] = { { fw, h }, { numStars, 0.0f }, unFilledColor };
 		break;
 	}
 
@@ -154,6 +160,8 @@ void RatingComponent::updateColors()
 
 void RatingComponent::render(const Transform4x4f& parentTrans)
 {
+	// Textures are created on first render because ThemeData is not available
+	// during construction in every caller.
 	if (mFilledTexture == nullptr)
 		mFilledTexture = TextureResource::get(":/star_filled.svg", true, true);
 
@@ -251,7 +259,7 @@ void RatingComponent::applyTheme(const std::shared_ptr<ThemeData>& theme, const 
 
 	if (elem->has("value"))
 	{
-		mValue = Math::clamp(0.0f, 1.0f, elem->get<float>("value"));		
+		mValue = Math::clamp(0.0f, 1.0f, elem->get<float>("value"));
 		updateVertices();
 	}
 
@@ -290,6 +298,6 @@ void RatingComponent::setProperty(const std::string name, const ThemeData::Theme
 		mValue = Math::clamp(0.0f, 1.0f, value.f);
 		updateVertices();
 	}
-	else 
+	else
 		GuiComponent::setProperty(name, value);
 }

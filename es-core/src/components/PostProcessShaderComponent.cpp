@@ -2,9 +2,11 @@
 #include "Window.h"
 #include "renderers/Renderer.h"
 
+// Applies a screen shader to everything rendered below this component. When a
+// clip rect is active and no launch transition is running, the shader output is
+// captured into a texture so the clipped children can be composited in place.
 PostProcessShaderComponent::PostProcessShaderComponent(Window* window) : GuiComponent(window)
 {
-
 }
 
 void PostProcessShaderComponent::render(const Transform4x4f& parentTrans)
@@ -25,16 +27,16 @@ void PostProcessShaderComponent::render(const Transform4x4f& parentTrans)
 	}
 
 	if (!getClipRect().empty() && !GuiComponent::isLaunchTransitionRunning)
-	{		
+	{
 		unsigned int textureId = (unsigned int)-1;
 		Renderer::postProcessShader(mShaderPath, rect.x, rect.y, rect.w, rect.h, mParameters, &textureId);
 		if (textureId != (unsigned int)-1)
-		{			
+		{
 			Renderer::Vertex vertices[4];
-			vertices[0] = { { (float)rect.x         , (float)rect.y            }, { 0.0f,  1.0f }, 0xFFFFFFFF };
-			vertices[1] = { { (float)rect.x         , (float)rect.y + rect.h   }, { 0.0f,  0.0f }, 0xFFFFFFFF };
-			vertices[2] = { { (float)rect.x + rect.w, (float)rect.y            }, { 1.0f, 1.0f  }, 0xFFFFFFFF };
-			vertices[3] = { { (float)rect.x + rect.w, (float)rect.y + rect.h   }, { 1.0f, 0.0f  }, 0xFFFFFFFF };
+			vertices[0] = { { (float)rect.x, (float)rect.y }, { 0.0f, 1.0f }, 0xFFFFFFFF };
+			vertices[1] = { { (float)rect.x, (float)rect.y + rect.h }, { 0.0f, 0.0f }, 0xFFFFFFFF };
+			vertices[2] = { { (float)rect.x + rect.w, (float)rect.y }, { 1.0f, 1.0f }, 0xFFFFFFFF };
+			vertices[3] = { { (float)rect.x + rect.w, (float)rect.y + rect.h }, { 1.0f, 0.0f }, 0xFFFFFFFF };
 
 			Renderer::setMatrix(Transform4x4f::Identity());
 			Renderer::bindTexture(textureId);
@@ -53,7 +55,7 @@ void PostProcessShaderComponent::render(const Transform4x4f& parentTrans)
 			endCustomClipRect();
 		}
 	}
-	else 
+	else
 		Renderer::postProcessShader(mShaderPath, rect.x, rect.y, rect.w, rect.h, mParameters);
 }
 
@@ -68,6 +70,8 @@ void PostProcessShaderComponent::applyTheme(const std::shared_ptr<ThemeData>& th
 	if (elem->has("path"))
 		mShaderPath = elem->get<std::string>("path");
 
+	// Every other string property is forwarded to the shader as a uniform;
+	// layout and visibility keys stay properties of the component itself.
 	for (auto prop : elem->properties)
 	{
 		if (prop.first == "pos" || prop.first == "path" || prop.first == "size" || prop.first == "zIndex" || prop.first == "visible")
@@ -100,6 +104,6 @@ void PostProcessShaderComponent::setProperty(const std::string name, const Theme
 		mShaderPath = value.s;
 	else if (name != "pos" && name != "size" && name != "zIndex" && name != "visible" && value.type == ThemeData::ThemeElement::Property::PropertyType::String)
 		mParameters[name] = value.s;
-	else 
+	else
 		GuiComponent::setProperty(name, value);
 }

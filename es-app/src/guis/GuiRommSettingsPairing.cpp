@@ -1,0 +1,98 @@
+#include "guis/GuiRommSettings.h"
+#include "romm/RommUrl.h"
+
+#include "guis/GuiLoading.h"
+#include "guis/GuiMsgBox.h"
+#include "guis/GuiRommPairing.h"
+#include "guis/GuiTextEditPopup.h"
+#include "guis/GuiTextEditPopupKeyboard.h"
+#include "LocaleES.h"
+#include "Settings.h"
+#include "Window.h"
+
+#include "romm/RommAuth.h"
+#include "romm/RommConfig.h"
+#include "romm/RommSync.h"
+
+using namespace Romm;
+
+// Prefer the server's device pairing endpoint. Servers without it fall back to
+// a pairing code created in the RomM web interface.
+void GuiRommSettings::pairDevice()
+{
+	RommConfig config = currentConfig();
+	if (config.baseUrl().empty())
+	{
+		mWindow->pushGui(new GuiMsgBox(mWindow, _("ENTER THE SERVER ADDRESS FIRST.")));
+		return;
+	}
+
+	// Probe first: the pairing screen and the code path need different data.
+	Window* window = mWindow;
+	std::string url = config.baseUrl();
+	bool insecure = config.allowSelfSigned;
+
+	window->pushGui(new GuiLoading<ServerInfo>(window, _("CONTACTING THE SERVER..."), [url, insecure](IGuiLoadingHandler*)
+	    { return probeServer(url, insecure); }, [this, window, config](const ServerInfo& info)
+	    {
+			if (!info.reachable)
+			{
+				window->pushGui(new GuiMsgBox(window, _("UNABLE TO REACH THE ROMM SERVER") + "\n" + info.error,
+					_("OK"), nullptr, ICON_ERROR));
+				return;
+			}
+
+			if (!info.supportsDevicePairing)
+			{
+				enterPairingCode();
+				return;
+			}
+
+			window->pushGui(new GuiRommPairing(window, config, [this](bool paired)
+			{
+				if (paired)
+				{
+					RommSync::requestSync(true);
+					reopen();
+				}
+			})); }));
+}
+
+// Exchange a web-generated code in the background. A successful exchange
+// starts a library sync and reopens the settings page with the new account.
+void GuiRommSettings::enterPairingCode()
+{
+	RommConfig config = currentConfig();
+	if (config.baseUrl().empty())
+	{
+		mWindow->pushGui(new GuiMsgBox(mWindow, _("ENTER THE SERVER ADDRESS FIRST.")));
+		return;
+	}
+
+	// The code entry uses the on-screen keyboard when it is enabled.
+	Window* window = mWindow;
+	auto onCode = [this, window, config](const std::string& code)
+	{
+		window->pushGui(new GuiLoading<std::string>(window, _("PAIRING..."), [config, code](IGuiLoadingHandler*)
+		    {
+				RommConfig cfg = config;
+				std::string error;
+				return exchangePairingCode(cfg, code, error) ? std::string() : error; }, [this, window](const std::string& error)
+		    {
+				if (!error.empty())
+				{
+					window->pushGui(new GuiMsgBox(window, _("PAIRING FAILED") + "\n" + error,
+						_("OK"), nullptr, ICON_ERROR));
+					return;
+				}
+
+				window->displayNotificationMessage(_("PAIRED WITH ROMM"));
+				RommSync::requestSync(true);
+				reopen(); }));
+	};
+
+	if (Settings::getInstance()->getBool("UseOSK"))
+		window->pushGui(new GuiTextEditPopupKeyboard(window, _("ROMM PAIRING CODE"), "", onCode, false));
+	else
+		window->pushGui(new GuiTextEditPopup(window, _("ROMM PAIRING CODE"), "", onCode, false));
+}

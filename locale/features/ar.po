@@ -1389,6 +1389,15 @@ msgstr "وحدة التحكم 4"
 msgid "CONTROLLER 4 INPUT MAPPING"
 msgstr "تخطيط إدخال وحدة التحكم 4"
 
+msgid "CONTROLLER 5"
+msgstr "وحدة التحكم 5"
+
+msgid "CONTROLLER 6"
+msgstr "وحدة التحكم 6"
+
+msgid "CONTROLLER 7"
+msgstr "وحدة التحكم 7"
+
 msgid "CONTROLLER COMBINATION"
 msgstr "مزيج وحدات التحكم"
 
@@ -1923,6 +1932,9 @@ msgstr "مضاعفة دقة العرض."
 msgid "Dreamcast BIOS's language setting. Can change the language of some games. Some games default to Japanese."
 msgstr "تعيين لغة بايوس الدريم كاست. يستطيع أن يغير لغة بعض الألعاب، بعض الألعاب هي اليابانية بشكل افتراضي."
 
+msgid "DualShock / Xbox Type"
+msgstr "DualShock / نوع Xbox"
+
 msgid "DualShock Controller"
 msgstr "وحدة تحكم DualShock"
 
@@ -2306,6 +2318,9 @@ msgstr "تخطي الإطارات (GL64MK2 فقط)"
 
 msgid "FRAMESKIP CONTROL"
 msgstr "التحكم بتخطي الإطارات"
+
+msgid "FULLSCREEN"
+msgstr "ملء الشاشة"
 
 msgid "FXAA"
 msgstr "FXAA"
@@ -2798,6 +2813,9 @@ msgstr "فوري"
 
 msgid "Improve audio accuracy (experimental)."
 msgstr "تحسين دقة الصوت (تجريبي)."
+
+msgid "Improve performance if VSync is disabled and using Vulkan."
+msgstr "تحسين الأداء إذا تم تعطيل VSync واستخدام Vulkan."
 
 msgid "Improves clarity of distant textures when mip-mapping is enabled."
 msgstr "يحسن وضوح الأنسجة البعيدة عند تمكين تعيين الكسوة."
@@ -3531,6 +3549,9 @@ msgstr "النرويجية (البوكمول)"
 msgid "Norwegian (no)"
 msgstr "النرويجية (no)"
 
+msgid "Not Connected"
+msgstr "غير متصل"
+
 msgid "Not all games support 3D pad."
 msgstr "ليست كل الألعاب تدعم وحدة تحكم 3D."
 
@@ -3773,6 +3794,12 @@ msgstr "الذاكرة التخزينية المؤقتة المسبقة للمظ
 
 msgid "PREFERRED SPU THREADS"
 msgstr "سلاسل SPU المفضلة"
+
+msgid "PS1 Analog Joystick"
+msgstr "عصا تحكم تناظرية PS1"
+
+msgid "PS3 CONTROLLER"
+msgstr "وحدة تحكم PS3"
 
 msgid "PVM Style (FirebrandX)"
 msgstr "نمط PVM (FirebrandX)"
@@ -4134,6 +4161,9 @@ msgstr "وضع المقياس"
 msgid "SCALING MODE"
 msgstr "وضع القياس"
 
+msgid "SCANLINES"
+msgstr "خطوط المسح"
+
 msgid "SCREEN BORDERS"
 msgstr "حدود الشاشة"
 
@@ -4290,6 +4320,9 @@ msgstr "التمدد لملء الشاشة"
 msgid "STRICT RENDERING MODE"
 msgstr "وضع تصيير صارم"
 
+msgid "SUBTITLES"
+msgstr "الترجمة النصية (Subtitles)"
+
 msgid "SUPER FX OVERCLOCK"
 msgstr "كسر سرعة SUPER FX"
 
@@ -4326,6 +4359,9 @@ msgstr "السعودية"
 msgid "Scale to best fit"
 msgstr "قياس لملاءمة مثالية"
 
+msgid "Scale2x"
+msgstr "Scale2x"
+
 msgid "ScaleForce"
 msgstr "ScaleForce"
 
@@ -4337,6 +4373,9 @@ msgstr "مرشح استيفاء خطوط المسح (SAI)"
 
 msgid "Screen Resolution (Default)"
 msgstr "دقة الشاشة (افتراضي)"
+
+msgid "Search for custom configured joystick profiles."
+msgstr "البحث عن ملفات تعريف عصا تحكم مخصصة."
 
 msgid "Sega/Mega CD"
 msgstr "Sega/Mega CD"
@@ -4517,6 +4556,9 @@ msgstr "بعض الألعاب تواجه مشاكل عند عرض الرسوم �
 
 msgid "Sony CXA2025AS"
 msgstr "Sony CXA2025AS"
+
+msgid "Sony DS"
+msgstr "Sony DS"
 
 msgid "SounBlaster 1.0"
 msgstr "Sound Blaster 1.0"
@@ -4721,6 +4763,9 @@ msgstr "مستوى ترقية النسيج"
 
 msgid "TEXTURE UPSCALING TYPE"
 msgstr "نوع ترقية النسيج"
+
+msgid "THREADED PRESENTATION"
+msgstr "العرض متعدد الخيوط"
 
 msgid "THREADED VIDEO"
 msgstr "فيديو مرتبط"
@@ -4931,6 +4976,9 @@ msgstr "DSP AUDIO استخدم"
 
 msgid "USE FIRMWARE SETTINGS"
 msgstr "استخدم إعدادات البرامج الثابتة(FIRMWARE)"
+
+msgid "USE PAD PROFILES"
+msgstr "استخدام ملفات تعريف اللوحة"
 
 msgid "USE PRE-EMPTIVE FRAMES"
 msgstr "استخدم الأطر الاستباقية"
