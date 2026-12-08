@@ -83,6 +83,7 @@ static std::vector<std::string> getTokens(const std::string& string)
 			inString = !inString;
 			if (inString)
 				startPos = i + 1;
+			[[fallthrough]];
 
 		case '\0':
 		case ' ':

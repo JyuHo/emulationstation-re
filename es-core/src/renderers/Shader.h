@@ -18,7 +18,7 @@ namespace Renderer
 	  public:
 		Shader()
 		{
-			id = -1;
+			id = 0;   // GL never names a shader 0
 			compileStatus = false;
 		}
 
@@ -73,7 +73,7 @@ namespace Renderer
 	  private:
 		void setUniformEx(const std::string& name, const std::string& value);
 
-		GLuint mId = -1;
+		GLuint mId = 0;   // no program: GL never names one 0
 		bool linkStatus = false;
 		GLint mPositionAttribute = -1;
 		GLint mColorAttribute = -1;

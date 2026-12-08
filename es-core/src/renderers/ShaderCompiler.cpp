@@ -87,12 +87,8 @@ namespace Renderer
 			SHADER_GL_CALL(glGetProgramInfoLog(programId, maxLength, &maxLength, infoLog));
 
 			if (isCompiled == GL_FALSE)
-			{
 				LOG(LogError) << "GLSL Link (Texture) Error\n"
 				              << infoLog;
-				delete[] infoLog;
-				return false;
-			}
 			else
 			{
 				if (strstr(infoLog, "WARNING") || strstr(infoLog, "warning") || strstr(infoLog, "Warning"))
@@ -101,22 +97,26 @@ namespace Renderer
 				else
 					LOG(LogInfo) << "GLSL Link (Texture) Message\n"
 					             << infoLog;
-				delete[] infoLog;
 			}
+
+			delete[] infoLog;
+		}
+
+		this->linkStatus = isCompiled;
+		if (this->linkStatus != GL_TRUE)
+		{
+			// Nothing refers to them: release the program and both shaders now
+			SHADER_GL_CALL(glDeleteProgram(programId));
+			vertexShader.deleteShader();
+			fragmentShader.deleteShader();
+			return false;
 		}
 
 		mAttachedShaders.push_back(vertexShader);
 		mAttachedShaders.push_back(fragmentShader);
 
-		// Compile OK ? Affect program id
-		this->linkStatus = isCompiled;
-		if (this->linkStatus == GL_TRUE)
-		{
-			this->mId = programId;
-			findAttribsAndUniforms();
-			return true;
-		}
-
-		return false;
+		this->mId = programId;
+		findAttribsAndUniforms();
+		return true;
 	}
 }   // namespace Renderer
