@@ -53,21 +53,33 @@ def changed_lines(base):
     return lines
 
 
-def files_to_analyse(changed, compiled, root):
+def build_includers(compiled, root):
+    """{header basename: [compiled .cpp files that include it]} from the #include lines."""
+    include_re = re.compile(r'^\s*#\s*include\s*[<"]([^>"]+)[>"]', re.MULTILINE)
+    includers = {}
+    for cpp in compiled:
+        if not cpp.startswith(SOURCE_DIRS):
+            continue
+        try:
+            text = (root / cpp).read_text(errors="replace")
+        except OSError:
+            continue
+        for include in include_re.findall(text):
+            includers.setdefault(Path(include).name, []).append(cpp)
+    return includers
+
+
+def files_to_analyse(changed, compiled, includers):
     """The .cpp files to run clang-tidy on: the changed ones, plus one includer per changed header."""
     files = {f for f in changed if f.endswith(SOURCE_EXT) and f in compiled}
+    by_stem = {Path(c).with_suffix("").as_posix(): c for c in compiled}
+
     for header in (f for f in changed if f.endswith(HEADER_EXT)):
-        stem = Path(header).with_suffix("")
-        # the header's own .cpp first (Foo.h -> Foo.cpp), else the first compiled file including it
-        same = [c for c in compiled if Path(c).with_suffix("") == stem]
-        if not same:
-            same = [
-                c
-                for c in compiled
-                if c.startswith(SOURCE_DIRS) and Path(header).name in (root / c).read_text(errors="replace")
-            ]
-        if same:
-            files.add(sorted(same)[0])
+        same = by_stem.get(Path(header).with_suffix("").as_posix())
+        if same is None:
+            same = sorted(includers.get(Path(header).name, []))[0] if includers.get(Path(header).name) else None
+        if same is not None:
+            files.add(same)
         else:
             print(f"::notice file={header}::No compiled file includes this header, so clang-tidy did not check it.")
     return sorted(files)
@@ -86,8 +98,19 @@ def main():
 
     commands = json.loads((build / "compile_commands.json").read_text())
     compiled = {os.path.relpath(c["file"], root) for c in commands}
-    files = files_to_analyse(changed, compiled, root)
-    line_filter = json.dumps([{"name": str(root / f), "lines": r} for f, r in changed.items()])
+    includers = build_includers(compiled, root)
+    files = files_to_analyse(changed, compiled, includers)
+    changed_headers = {h: r for h, r in changed.items() if h.endswith(HEADER_EXT)}
+
+    def filter_for(f):
+        filters = []
+        if f in changed:
+            filters.append({"name": str(root / f), "lines": changed[f]})
+        text = (root / f).read_text(errors="replace")
+        for header, ranges in changed_headers.items():
+            if Path(header).name in text:
+                filters.append({"name": str(root / header), "lines": ranges})
+        return json.dumps(filters)
 
     def run(f):
         r = subprocess.run(
@@ -96,7 +119,7 @@ def main():
                 "-p",
                 str(build),
                 "--quiet",
-                f"--line-filter={line_filter}",
+                f"--line-filter={filter_for(f)}",
                 "--extra-arg=-Wno-unknown-warning-option",
                 f,
             ],
