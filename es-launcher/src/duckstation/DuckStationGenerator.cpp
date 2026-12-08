@@ -114,6 +114,10 @@ namespace es::launcher::duckstation
 		ini.set("Main", "SetupWizardIncomplete", "false");
 		ini.set("Main", "EnableDiscordPresence", "false");
 		ini.set("Main", "AutoEnableAnalog", "true");
+		// The AppImage asks, in a modal dialog over the game, to create a desktop shortcut on its
+		// first start and to install each new release; ES installs and updates the emulators.
+		ini.set("Main", "NoDesktopFile", "true");
+		ini.set("AutoUpdater", "CheckAtStartup", "false");
 		ini.set("Main", "EmulationSpeed", s.getString("duckstation_clocking", "1"));
 		ini.set("Main", "SyncToHostRefreshRate", s.getString("duckstation_hrr", "false"));
 		ini.set("Main", "Language", language());
