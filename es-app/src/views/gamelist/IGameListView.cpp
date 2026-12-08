@@ -1,5 +1,7 @@
 #include "views/gamelist/IGameListView.h"
 
+#include <utility>
+
 #include "guis/GuiGamelistOptions.h"
 #include "views/UIModeController.h"
 #include "views/ViewController.h"
@@ -34,7 +36,7 @@ void IGameListView::render(const Transform4x4f& parentTrans)
 
 void IGameListView::setThemeName(std::string name)
 {
-	mCustomThemeName = name;
+	mCustomThemeName = std::move(name);
 }
 
 bool IGameListView::hasFileDataEntry(FileData* file)

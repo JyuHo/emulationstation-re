@@ -20,8 +20,8 @@ public:
 	void update(int deltaTime) override;
 	void render(const Transform4x4f& parentTrans) override;
 
-	void updateTitle(const std::string text);
-	void updateText(const std::string text, const std::string action = "");
+	void updateTitle(const std::string& text);
+	void updateText(const std::string& text, const std::string& action = "");
 	void updatePercent(int percent);
 
 	float getFading() { return mFadeOut; }

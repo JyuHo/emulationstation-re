@@ -1,5 +1,7 @@
 #include "guis/GuiThemeInstaller.h"
 
+#include <utility>
+
 #include "ApiSystem.h"
 #include "components/OptionListComponent.h"
 #include "guis/GuiSettings.h"
@@ -184,17 +186,11 @@ void GuiThemeInstaller::loadList()
 void GuiThemeInstaller::loadThemesAsync()
 {
 
-	mWindow->pushGui(new GuiLoading<std::vector<BatoceraTheme>>(mWindow, _("PLEASE WAIT"),
-		[](auto gui)
-		{
-			return ApiSystem::getInstance()->getBatoceraThemesList();		
-		},
-		[this](std::vector<BatoceraTheme> themes)
-		{
-			mThemes = themes;
-			loadList();
-		}
-	));
+	mWindow->pushGui(new GuiLoading<std::vector<BatoceraTheme>>(mWindow, _("PLEASE WAIT"), [](auto gui)
+	    { return ApiSystem::getInstance()->getBatoceraThemesList(); }, [this](std::vector<BatoceraTheme> themes)
+	    {
+			mThemes = std::move(themes);
+			loadList(); }));
 }
 
 void GuiThemeInstaller::centerWindow()

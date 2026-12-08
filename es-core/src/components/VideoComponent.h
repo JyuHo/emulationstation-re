@@ -60,9 +60,9 @@ public:
 	std::string getThemeTypeName() override { return "video"; }
 
 	// Loads the video at the given filepath
-	bool setVideo(std::string path, bool checkFileExists = true);
+	bool setVideo(const std::string& path, bool checkFileExists = true);
 	// Loads a static image that is displayed if the video cannot be played
-	void setImage(std::string path, bool tile = false, const MaxSizeInfo& maxSize = MaxSizeInfo::Empty);
+	void setImage(const std::string& path, bool tile = false, const MaxSizeInfo& maxSize = MaxSizeInfo::Empty);
 	const std::string& getImagePath() const
 	{
 		return mStaticImagePath;

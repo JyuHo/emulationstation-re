@@ -2,7 +2,7 @@
 #include "components/OptionListComponent.h"
 #include "guis/GuiLoading.h"
 
-GuiKeyboardtopads::GuiKeyboardtopads(Window* window, Keyboardtopad ktp)
+GuiKeyboardtopads::GuiKeyboardtopads(Window* window, const Keyboardtopad& ktp)
     : GuiSettings(window, _("KEYBOARDTOPADS"), true)
 {
 	m_ktp = ktp;
@@ -126,7 +126,7 @@ void GuiKeyboardtopads::declareEvKey(Window* window, const std::string& device_p
 		return ApiSystem::getInstance()->detectEvKey(device_path); }, func));
 }
 
-std::string GuiKeyboardtopads::getNameForInput(KeyboardtopadDevice* device, std::string value)
+std::string GuiKeyboardtopads::getNameForInput(KeyboardtopadDevice* device, const std::string& value)
 {
 	for (unsigned int i = 0; i < device->keys.size(); i++)
 		if (device->keys[i].value == value)

@@ -1,5 +1,7 @@
 #include "components/DateTimeEditComponent.h"
 
+#include <utility>
+
 #include "resources/Font.h"
 #include "utils/StringUtil.h"
 
@@ -229,7 +231,7 @@ void DateTimeEditComponent::setColor(unsigned int color)
 
 void DateTimeEditComponent::setFont(std::shared_ptr<Font> font)
 {
-	mFont = font;
+	mFont = std::move(font);
 	updateTextCache();
 }
 

@@ -29,8 +29,8 @@
 #define VIDEO_ICON		_U("\uF03D ")
 #define DOCUMENT_ICON	_U("\uF02D ")
 
-GuiFileBrowser::GuiFileBrowser(Window* window, const std::string startPath, const std::string selectedFile, FileTypes types, const std::function<void(const std::string&)>& okCallback, const std::string& title)
-	: GuiComponent(window), mMenu(window, title.empty() ? _("FILE BROWSER") : title)
+GuiFileBrowser::GuiFileBrowser(Window* window, const std::string& startPath, const std::string& selectedFile, FileTypes types, const std::function<void(const std::string&)>& okCallback, const std::string& title)
+    : GuiComponent(window), mMenu(window, title.empty() ? _("FILE BROWSER") : title)
 {
 	setTag("popup");
 
@@ -62,7 +62,7 @@ GuiFileBrowser::GuiFileBrowser(Window* window, const std::string startPath, cons
 		navigateTo(startPath);
 }
 
-void GuiFileBrowser::navigateTo(const std::string path)
+void GuiFileBrowser::navigateTo(const std::string& path)
 {
 	mCurrentPath = path;
 

@@ -140,7 +140,7 @@ int ScraperThread::updateState()
 	return mStatus;
 }
 
-void ThreadedScraper::processError(int status, const std::string statusString)
+void ThreadedScraper::processError(int status, const std::string& statusString)
 {
 	if (status == HttpReq::REQ_430_TOOMANYSCRAPS || status == HttpReq::REQ_430_TOOMANYFAILURES || 
 		status == HttpReq::REQ_426_BLACKLISTED || status == HttpReq::REQ_FILESTREAM_ERROR || status == HttpReq::REQ_426_SERVERMAINTENANCE ||

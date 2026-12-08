@@ -168,7 +168,7 @@ Splash::~Splash()
 	mExtras.clear();
 }
 
-void Splash::update(std::string text, float percent)
+void Splash::update(const std::string& text, float percent)
 {
 	mText.setText(text);
 	mPercent = percent;

@@ -33,8 +33,8 @@ class ComponentTab : public IList<ComponentTabItem, std::string>
 public:
 	ComponentTab(Window* window);
 
-	void addTab(const std::string label, const std::string value = "", bool setCursorHere = false);
-	void addTab(const ComponentTabItem& row, const std::string value = "", bool setCursorHere = false);
+	void addTab(const std::string& label, const std::string& value = "", bool setCursorHere = false);
+	void addTab(const ComponentTabItem& row, const std::string& value = "", bool setCursorHere = false);
 
 	void textInput(const char* text) override;
 	bool input(InputConfig* config, Input input) override;

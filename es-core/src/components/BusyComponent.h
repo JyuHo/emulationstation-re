@@ -17,7 +17,7 @@ public:
 	~BusyComponent() override;
   
 	void onSizeChanged() override;
-	void setText(std::string txt); 
+	void setText(const std::string& txt);
 
 	void reset(); // reset to frame 0
 	

@@ -43,6 +43,8 @@
 #include "guis/GuiMsgBox.h"
 #include "utils/ThreadPool.h"
 #include <SDL3/SDL_timer.h>
+
+#include <utility>
 #include "TextToSpeech.h"
 #include "VolumeControl.h"
 #include "guis/GuiNetPlay.h"
@@ -257,7 +259,7 @@ void ViewController::setActiveView(std::shared_ptr<GuiComponent> view)
 		mCurrentView->onHide();
 	}
 
-	mCurrentView = view;
+	mCurrentView = std::move(view);
 	mCurrentView->onShow();
 	mCurrentView->topWindow(true);
 }

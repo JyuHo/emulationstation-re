@@ -11,7 +11,7 @@ public:
 
 private:
 	void run();
-	void updateNotificationComponentContent(const std::string info);
+	void updateNotificationComponentContent(const std::string& info);
 
 	ThreadedBluetooth(Window* window);
 	~ThreadedBluetooth();
@@ -34,9 +34,9 @@ private:
 	std::string mFileSystem;
 
 	void run();
-	void updateNotificationComponentContent(const std::string info);
+	void updateNotificationComponentContent(const std::string& info);
 
-	ThreadedFormatter(Window* window, const std::string disk, const std::string fileSystem);
+	ThreadedFormatter(Window* window, const std::string& disk, const std::string& fileSystem);
 	~ThreadedFormatter();
 
 	Window*						mWindow;

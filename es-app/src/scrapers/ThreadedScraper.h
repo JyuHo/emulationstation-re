@@ -84,7 +84,7 @@ private:
 	std::vector<ScraperThread*> mScraperThreads;
 	
 	void acceptResult(ScraperThread& thread);
-	void processError(int status, const std::string statusString);
+	void processError(int status, const std::string& statusString);
 	void updateUI();
 
 	int mTotal;

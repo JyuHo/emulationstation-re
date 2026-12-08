@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <algorithm>
 #include <chrono>
+#include <utility>
 #include "Log.h"
 
 namespace Utils
@@ -79,7 +80,7 @@ namespace Utils
 		auto item = std::make_shared<WorkItem>();
 
 		_mutex.lock();
-		mWorkQueue.push({ work, item });
+		mWorkQueue.push({ std::move(work), item });
 		mAllItems.push_back(item);
 		mNumWork++;
 		_mutex.unlock();
@@ -101,7 +102,7 @@ namespace Utils
 		_mutex.unlock();
 	}
 
-	void ThreadPool::wait(work_function work, int delay)
+	void ThreadPool::wait(const work_function& work, int delay)
 	{
 		if (!mRunning)
 			start();
@@ -155,7 +156,7 @@ namespace Utils
 
 	void ThreadPool::waitAllExcept(WorkItemPtr excluded)
 	{
-		waitAllExcept({ excluded });
+		waitAllExcept({ std::move(excluded) });
 	}
 
 	void ThreadPool::waitAllExcept(std::initializer_list<WorkItemPtr> excluded)

@@ -68,7 +68,7 @@ void BusyComponent::setFixedTextWidth(float width)
 	onSizeChanged();
 }
 
-void BusyComponent::setText(std::string txt)
+void BusyComponent::setText(const std::string& txt)
 {
 	SDL_LockMutex(mutex);
 	{

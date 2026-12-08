@@ -130,7 +130,7 @@ GuiMenu::GuiMenu(Window* window, bool animate)
 	}
 }
 
-void GuiMenu::addEntry(const std::string& name, bool add_arrow, const std::function<void()>& func, const std::string iconName)
+void GuiMenu::addEntry(const std::string& name, bool add_arrow, const std::function<void()>& func, const std::string& iconName)
 {
 	auto theme = ThemeData::getMenuTheme();
 	std::shared_ptr<Font> font = theme->Text.font;

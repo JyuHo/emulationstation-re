@@ -48,7 +48,7 @@ namespace Utils
 		WorkItemPtr queueWorkItem(work_function work);
 
 		void wait();
-		void wait(work_function work, int delay = 50);
+		void wait(const work_function& work, int delay = 50);
 
 		void waitAll(std::initializer_list<WorkItemPtr> items);
 

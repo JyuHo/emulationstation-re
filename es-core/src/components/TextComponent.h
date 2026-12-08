@@ -23,7 +23,7 @@ public:
 	std::string getThemeTypeName() override { return "text"; }
 
 	void setFont(const std::shared_ptr<Font>& font);
-	void setFont(std::string path, int size);
+	void setFont(const std::string& path, int size);
 	void setUppercase(bool uppercase);
 	void onSizeChanged() override;
 	const std::string getText() { return mText; }

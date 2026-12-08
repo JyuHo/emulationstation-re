@@ -1,6 +1,7 @@
 #include "guis/GuiMsgBox.h"
 #include "Window.h"
 #include <string>
+#include <utility>
 #include "Log.h"
 #include "Settings.h"
 #include "ApiSystem.h"
@@ -14,11 +15,11 @@
 // lets the user refresh the scan, enter an SSID manually or pick a network. Selecting a network
 // hands the value to the save callback after checking that it is not already connected.
 
-GuiWifi::GuiWifi(Window* window, const std::string title, std::string data, const std::function<void(std::string)>& onsave)
-	: GuiComponent(window), mMenu(window, title.c_str())
+GuiWifi::GuiWifi(Window* window, const std::string& title, std::string data, const std::function<void(std::string)>& onsave)
+    : GuiComponent(window), mMenu(window, title.c_str())
 {
 	mTitle = title;
-	mInitialData = data;
+	mInitialData = std::move(data);
 	mSaveFunction = onsave;
 	mWaitingLoad = false;
 
@@ -136,6 +137,6 @@ void GuiWifi::onRefresh()
 		[this](std::vector<std::string> ssids)
 		{
 			mWaitingLoad = false;
-			load(ssids);
+		    load(std::move(ssids));
 		}));	
 }

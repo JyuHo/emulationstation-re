@@ -9,6 +9,7 @@
 #include "Paths.h"
 #include "utils/ConcurrentVector.h"
 #include <unordered_map>
+#include <utility>
 
 auto array_deleter = [](unsigned char* p) { delete[] p; };
 
@@ -213,13 +214,13 @@ void ResourceManager::reloadAll()
 void ResourceManager::addReloadable(std::weak_ptr<IReloadable> reloadable)
 {
 	std::shared_ptr<ReloadableInfo> info = std::make_shared<ReloadableInfo>();
-	info->data = reloadable;
+	info->data = std::move(reloadable);
 	info->reload = false;
 	info->locked = false;
 	mReloadables.push_back(info);
 }
 
-void ResourceManager::removeReloadable(std::weak_ptr<IReloadable> reloadable)
+void ResourceManager::removeReloadable(const std::weak_ptr<IReloadable>& reloadable)
 {
 	auto iter = mReloadables.cbegin();
 	while (iter != mReloadables.cend())
