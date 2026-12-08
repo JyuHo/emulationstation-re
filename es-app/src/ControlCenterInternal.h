@@ -34,9 +34,14 @@ namespace ControlCenterDetail
 	// Xwayland window mapped.
 	void setX11Mapped(SDL_Window* window, bool mapped);
 
-	// Raises and focuses the X11 window behind an SDL window. KWin can refuse SDL's activation
-	// request because the control center is opened from a pad event, not a desktop input event.
-	void setX11Focus(SDL_Window* window);
+	// Window manager requests on X11 windows (0 when there is none, e.g. a Wayland game). KWin
+	// refuses SDL's activation of the panel, opened from a pad event, and keeps an active
+	// fullscreen game above it: the panel is activated the way a pager does it, and the game is
+	// kept above the desktop panels while it is not the active window.
+	unsigned long x11Window(SDL_Window* window);
+	unsigned long x11ActiveWindow();
+	void x11Activate(unsigned long window);
+	void x11SetKeepAbove(unsigned long window, bool above);
 
 	// Process helpers of the screen capture: an executable in $PATH, a file that appears within a
 	// delay, and a program started without a shell.

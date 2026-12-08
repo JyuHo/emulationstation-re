@@ -229,6 +229,7 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterPads.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterAudio.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterCapture.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterX11.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterProcess.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterSaveStates.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterMelonDS.cpp
@@ -752,6 +753,7 @@ add_executable(emulationstation ${ES_SOURCES} ${ES_HEADERS})
 
 # Xlib's Window typedef clashes with ES's Window class, which the PCH brings in.
 set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/src/bezel/X11BezelOverlay.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterX11.cpp
     PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
 set_property(SOURCE ${CMAKE_CURRENT_SOURCE_DIR}/src/BuildInfo.cpp APPEND PROPERTY
     COMPILE_DEFINITIONS ES_VERSION_STRING="${ES_VERSION_RESOLVED}")

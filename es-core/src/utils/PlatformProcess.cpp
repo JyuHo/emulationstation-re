@@ -6,6 +6,7 @@
 #include <dirent.h>
 #include <fcntl.h>
 #include <signal.h>
+#include <algorithm>
 #include <cerrno>
 #include <chrono>
 #include <cstdio>
@@ -239,7 +240,11 @@ namespace Utils
 					if (game.empty())
 						game = std::move(appImages);
 
-					*pausedPids = game;
+					// A second pause (after the save chord) adds to the list: SIGSTOP does not nest,
+					// and the resume must reach every process stopped since the panel opened.
+					for (pid_t process : game)
+						if (std::find(pausedPids->begin(), pausedPids->end(), process) == pausedPids->end())
+							pausedPids->push_back(process);
 					LOG(LogInfo) << "ControlCenter: pausing " << game.size() << " process(es)";
 					for (pid_t process : game)
 					{

@@ -65,6 +65,10 @@ void ControlCenter::hide()
 		}
 		LOG(LogInfo) << "ControlCenter: hide +" << since() << " ms: hide applied";
 
+		// Give the game its place back: KWin does not reactivate it by itself, and an inactive
+		// fullscreen game stays below the desktop panels and, for most emulators, ignores the pads.
+		restoreGameWindow();
+
 		if (mSetBezelVisible)
 			mSetBezelVisible(true);
 		LOG(LogInfo) << "ControlCenter: hide +" << since() << " ms: bezel shown";
@@ -76,9 +80,23 @@ void ControlCenter::hide()
 		mWindow->deinit(false);
 		LOG(LogInfo) << "ControlCenter: hide +" << since() << " ms: renderer released";
 	}
-	else if (mSetBezelVisible)
-		mSetBezelVisible(true);
+	else
+	{
+		restoreGameWindow();
+		if (mSetBezelVisible)
+			mSetBezelVisible(true);
+	}
 
 	mShowing = false;
 	LOG(LogInfo) << "ControlCenter: hide +" << since() << " ms: done";
+}
+
+void ControlCenter::restoreGameWindow()
+{
+	if (mGameWindow == 0)
+		return;
+
+	x11SetKeepAbove(mGameWindow, false);
+	x11Activate(mGameWindow);
+	mGameWindow = 0;
 }

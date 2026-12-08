@@ -53,45 +53,6 @@ namespace ControlCenterDetail
 		dlclose(library);
 	}
 
-	void setX11Focus(SDL_Window* window)
-	{
-		SDL_PropertiesID props = SDL_GetWindowProperties(window);
-		const Sint64 windowNumber = SDL_GetNumberProperty(props, SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0);
-		if (windowNumber == 0)
-			return;
-
-		void* library = dlopen("libX11.so.6", RTLD_LAZY);
-		if (library == nullptr)
-			return;
-
-		using XOpenDisplayFn = void* (*)(const char*);
-		using XSetInputFocusFn = int (*)(void*, unsigned long, int, unsigned long);
-		using XWindowFn = int (*)(void*, unsigned long);
-		using XFlushFn = int (*)(void*);
-		using XCloseDisplayFn = int (*)(void*);
-
-		auto openDisplay = reinterpret_cast<XOpenDisplayFn>(dlsym(library, "XOpenDisplay"));
-		auto setInputFocus = reinterpret_cast<XSetInputFocusFn>(dlsym(library, "XSetInputFocus"));
-		auto raiseWindow = reinterpret_cast<XWindowFn>(dlsym(library, "XRaiseWindow"));
-		auto flush = reinterpret_cast<XFlushFn>(dlsym(library, "XFlush"));
-		auto closeDisplay = reinterpret_cast<XCloseDisplayFn>(dlsym(library, "XCloseDisplay"));
-
-		if (openDisplay != nullptr && setInputFocus != nullptr && raiseWindow != nullptr && flush != nullptr && closeDisplay != nullptr)
-		{
-			void* display = openDisplay(nullptr);
-			if (display != nullptr)
-			{
-				const unsigned long windowId = static_cast<unsigned long>(windowNumber);
-				raiseWindow(display, windowId);
-				setInputFocus(display, windowId, 1, 0);   // RevertToPointerRoot, CurrentTime
-				flush(display);
-				closeDisplay(display);
-			}
-		}
-
-		dlclose(library);
-	}
-
 	bool captureScreen(const std::string& path)
 	{
 		unlink(path.c_str());
