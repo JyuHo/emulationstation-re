@@ -19,6 +19,7 @@
 #include <SDL3/SDL.h>
 
 #include <algorithm>
+#include <ios>
 #include <string>
 #include <vector>
 
@@ -39,6 +40,14 @@ void ControlCenter::show()
 	// before raising the panel, else the bezel art covers the sidebar.
 	if (mSetBezelVisible)
 		mSetBezelVisible(false);
+
+	// The game is the active window until the panel shows up: remember it (X11 only) to keep it
+	// above the desktop panels while the panel is open, and to give it the focus back afterwards.
+	const unsigned long overlayWindow = x11Window(sdlWindow);
+	mGameWindow = x11ActiveWindow();
+	if (mGameWindow == overlayWindow)
+		mGameWindow = 0;
+	LOG(LogInfo) << "ControlCenter: game window 0x" << std::hex << mGameWindow << std::dec;
 
 	// The game launch unloaded ES's fonts and textures. Reload them before building the panel,
 	// without reinitialising the input manager the game still shares.
@@ -77,9 +86,13 @@ void ControlCenter::show()
 
 	// Do not call SDL_RestoreWindow() here: after the fullscreen request it can revert
 	// the window to its previous windowed state and expose the desktop panel.
+	// Once the game is no longer active, KWin moves it below the desktop panels, which then show
+	// through the transparent overlay. Keep the game above them until the panel closes.
+	x11SetKeepAbove(mGameWindow, true);
+
 	SDL_SetWindowAlwaysOnTop(sdlWindow, true);
 	SDL_RaiseWindow(sdlWindow);
-	setX11Focus(sdlWindow);
+	x11Activate(overlayWindow);
 	SDL_SetWindowKeyboardGrab(sdlWindow, true);
 	SDL_SetWindowMouseGrab(sdlWindow, true);
 
@@ -92,7 +105,7 @@ void ControlCenter::show()
 		focused = (SDL_GetWindowFlags(sdlWindow) & SDL_WINDOW_INPUT_FOCUS) != 0;
 		if (!focused)
 		{
-			setX11Focus(sdlWindow);
+			x11Activate(overlayWindow);
 			SDL_PumpEvents();
 			SDL_Delay(20);
 		}

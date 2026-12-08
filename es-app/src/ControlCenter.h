@@ -63,6 +63,7 @@ class ControlCenter
 	bool saveStatePressed();
 	void show();
 	void hide();
+	void restoreGameWindow();
 	void buildSaveStates();
 	std::string melonDSStatePath(int slot) const;
 	std::vector<ControlCenterSaveState> displaySaveStates() const;
@@ -97,6 +98,7 @@ class ControlCenter
 	bool mShowing = false;
 	bool mUsingVolumeControl = false;
 	bool mWasFullscreen = false;
+	unsigned long mGameWindow = 0;   // X11 window of the game, kept above the desktop panels while the panel is open
 	int mSavedX = 0;
 	int mSavedY = 0;
 	int mSavedW = 0;
