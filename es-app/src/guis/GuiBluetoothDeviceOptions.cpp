@@ -1,5 +1,7 @@
 #include "GuiBluetoothDeviceOptions.h"
 
+#include <utility>
+
 // Per-device Bluetooth actions: connect, disconnect and forget a paired device. Each action asks
 // for confirmation, runs the bluetooth call through GuiLoading so the UI keeps repainting, and
 // then refreshes the device list through the completion callback.
@@ -8,7 +10,7 @@
 #include "ApiSystem.h"
 
 GuiBluetoothDeviceOptions::GuiBluetoothDeviceOptions(Window* window, const std::string& id, const std::string& name, bool isConnected, std::function<void()> onComplete)
-    : GuiComponent(window), mMenu(window, _("DEVICE OPTIONS").c_str()), mId(id), mName(name), mIsConnected(isConnected), mWaitingLoad(false), mOnComplete(onComplete)
+    : GuiComponent(window), mMenu(window, _("DEVICE OPTIONS").c_str()), mId(id), mName(name), mIsConnected(isConnected), mWaitingLoad(false), mOnComplete(std::move(onComplete))
 {
     addChild(&mMenu);
 

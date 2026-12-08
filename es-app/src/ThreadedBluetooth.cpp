@@ -27,7 +27,7 @@ ThreadedBluetooth::~ThreadedBluetooth()
 	ThreadedBluetooth::mInstance = nullptr;
 }
 
-void ThreadedBluetooth::updateNotificationComponentContent(const std::string info)
+void ThreadedBluetooth::updateNotificationComponentContent(const std::string& info)
 {
 	if (info.empty())
 		return;
@@ -38,10 +38,8 @@ void ThreadedBluetooth::updateNotificationComponentContent(const std::string inf
 
 void ThreadedBluetooth::run()
 {
-	ApiSystem::getInstance()->scanNewBluetooth([this](const std::string info)
-	{
-		updateNotificationComponentContent(info);
-	});
+	ApiSystem::getInstance()->scanNewBluetooth([this](const std::string& info)
+	    { updateNotificationComponentContent(info); });
 
 	delete this;
 	ThreadedBluetooth::mInstance = nullptr;
@@ -63,8 +61,8 @@ void ThreadedBluetooth::start(Window* window)
 
 ThreadedFormatter* ThreadedFormatter::mInstance = nullptr;
 
-ThreadedFormatter::ThreadedFormatter(Window* window, const std::string disk, const std::string fileSystem)
-	: mWindow(window)
+ThreadedFormatter::ThreadedFormatter(Window* window, const std::string& disk, const std::string& fileSystem)
+    : mWindow(window)
 {
 	mDisk = disk;
 	mFileSystem = fileSystem;
@@ -84,7 +82,7 @@ ThreadedFormatter::~ThreadedFormatter()
 	ThreadedFormatter::mInstance = nullptr;
 }
 
-void ThreadedFormatter::updateNotificationComponentContent(const std::string info)
+void ThreadedFormatter::updateNotificationComponentContent(const std::string& info)
 {
 	if (info.empty())
 		return;
@@ -96,10 +94,8 @@ void ThreadedFormatter::updateNotificationComponentContent(const std::string inf
 void ThreadedFormatter::run()
 {
 
-	int ret = ApiSystem::getInstance()->formatDisk(mDisk, mFileSystem, [this](const std::string info)
-	{
-		updateNotificationComponentContent(info);
-	});
+	int ret = ApiSystem::getInstance()->formatDisk(mDisk, mFileSystem, [this](const std::string& info)
+	    { updateNotificationComponentContent(info); });
 
 	if (ret == 69)
 		mWindow->displayNotificationMessage(_("A REBOOT IS REQUIRED TO COMPLETE THE OPERATION"));

@@ -1,9 +1,11 @@
 #include "animations/AnimationController.h"
 
+#include <utility>
+
 #include "animations/Animation.h"
 
 AnimationController::AnimationController(Animation* anim, int delay, std::function<void()> finishedCallback, bool reverse)
-	: mAnimation(anim), mFinishedCallback(finishedCallback), mReverse(reverse), mTime(-delay), mDelay(delay)
+    : mAnimation(anim), mFinishedCallback(std::move(finishedCallback)), mReverse(reverse), mTime(-delay), mDelay(delay)
 {
 }
 

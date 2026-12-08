@@ -1,4 +1,6 @@
 #include "components/ButtonComponent.h"
+
+#include <utility>
 #include "resources/Font.h"
 #include "utils/StringUtil.h"
 #include "LocaleES.h"
@@ -49,7 +51,7 @@ void ButtonComponent::onSizeChanged()
 
 void ButtonComponent::setPressedFunc(std::function<void()> f)
 {
-	mPressedFunc = f;
+	mPressedFunc = std::move(f);
 }
 
 bool ButtonComponent::input(InputConfig* config, Input input)

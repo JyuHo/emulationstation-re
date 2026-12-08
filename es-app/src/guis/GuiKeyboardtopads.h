@@ -9,7 +9,7 @@ struct Keyboardtopad;
 class GuiKeyboardtopads : public GuiSettings
 {
   public:
-	GuiKeyboardtopads(Window* window, Keyboardtopad ktp);
+	GuiKeyboardtopads(Window* window, const Keyboardtopad& ktp);
 	std::vector<HelpPrompt> getHelpPrompts() override;
 
   private:
@@ -21,7 +21,7 @@ class GuiKeyboardtopads : public GuiSettings
 	KeyboardtopadDevice* getHotkeyDevice();
 	int countJoystickDevice(const std::string& type);
 
-	std::string getNameForInput(KeyboardtopadDevice* device, std::string value);
+	std::string getNameForInput(KeyboardtopadDevice* device, const std::string& value);
 	void declareEvKey(Window* window, const std::string& device_path, const std::function<void(std::string)>& func);
 
 	void setDeviceValue(KeyboardtopadDevice* ktp, const std::string& key, const std::string& value, Window* window, const std::string& device_path);

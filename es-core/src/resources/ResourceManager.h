@@ -32,7 +32,7 @@ public:
 	static std::shared_ptr<ResourceManager>& getInstance();
 
 	void addReloadable(std::weak_ptr<IReloadable> reloadable);
-	void removeReloadable(std::weak_ptr<IReloadable> reloadable);
+	void removeReloadable(const std::weak_ptr<IReloadable>& reloadable);
 
 	void unloadAll();
 	void reloadAll();

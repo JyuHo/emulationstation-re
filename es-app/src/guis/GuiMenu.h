@@ -31,7 +31,7 @@ class GuiMenu : public GuiComponent, private GuiMenuPages
   private:
 	using GuiMenuPages::mWindow;
 
-	void addEntry(const std::string& name, bool add_arrow, const std::function<void()>& func, const std::string iconName = "");
+	void addEntry(const std::string& name, bool add_arrow, const std::function<void()>& func, const std::string& iconName = "");
 	void addVersionInfo();
 	void openQuitMenu();
 

@@ -13,6 +13,7 @@
 #include "Log.h"
 #include <unordered_set>
 #include <queue>
+#include <utility>
 
 #include "LocaleES.h"
 
@@ -30,7 +31,7 @@ ThreadedHasher::ThreadedHasher(Window* window, HasherType type, std::queue<FileD
 	mExit = false;
 	mType = type;
 
-	mSearchQueue = searchQueue;
+	mSearchQueue = std::move(searchQueue);
 	mTotal = mSearchQueue.size();
 
 	if ((mType & HASH_CHEEVOS_MD5) == HASH_CHEEVOS_MD5)
@@ -81,7 +82,7 @@ std::string ThreadedHasher::formatGameName(FileData* game)
 	return "[" + game->getSystemName() + "] " + game->getName();
 }
 
-void ThreadedHasher::updateUI(const std::string label)
+void ThreadedHasher::updateUI(const std::string& label)
 {
 	std::string idx = std::to_string(mTotal + 1 - mSearchQueue.size()) + "/" + std::to_string(mTotal);
 	int percent = 100 - (mSearchQueue.size() * 100 / mTotal);

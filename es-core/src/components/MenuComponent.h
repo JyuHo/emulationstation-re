@@ -130,7 +130,7 @@ class MenuComponent : public GuiComponent
 
 	static void addMenuIcon(Window* window, ComponentListRow& row, const std::string& iconName);
 
-	void addTab(const std::string label, const std::string value = "", bool setCursorHere = false);
+	void addTab(const std::string& label, const std::string& value = "", bool setCursorHere = false);
 	inline void setOnTabIndexChanged(const std::function<void()>& callback)
 	{
 		mOnTabIndexChanged = callback;

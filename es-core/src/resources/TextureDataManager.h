@@ -86,7 +86,7 @@ public:
 	size_t	getTotalMemoryUsage(MemoryUsageType type = MemoryUsageType::Allocated);
 
 	// Load a texture, freeing resources as necessary to make space
-	void load(std::shared_ptr<TextureData> tex, bool block = false);
+	void load(const std::shared_ptr<TextureData>& tex, bool block = false);
 
 	void clearQueue();
 	int getQueueSize();

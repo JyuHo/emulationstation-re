@@ -79,7 +79,7 @@ void GuiRommSaves::checkThenRun(Window* window, FileData* game, const std::funct
 	    {
 			CheckResult result;
 			result.check = Romm::RommSaves::beforeLaunch(game, result.conflict, result.message);
-			return result; }, [window, game, onReady](CheckResult result)
+			return result; }, [window, game, onReady](const CheckResult& result)
 	    {
 			switch (result.check)
 			{

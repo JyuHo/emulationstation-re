@@ -21,7 +21,7 @@ ComponentTab::ComponentTab(Window* window) : IList<ComponentTabItem, std::string
 	mFocused = false;
 }
 
-void ComponentTab::addTab(const std::string label, const std::string value, bool setCursorHere)
+void ComponentTab::addTab(const std::string& label, const std::string& value, bool setCursorHere)
 {
 	auto theme = ThemeData::getMenuTheme();
 
@@ -33,7 +33,7 @@ void ComponentTab::addTab(const std::string label, const std::string value, bool
 	addTab(tab, value.empty() ? label : value, setCursorHere);
 }
 
-void ComponentTab::addTab(const ComponentTabItem& row, const std::string value, bool setCursorHere)
+void ComponentTab::addTab(const ComponentTabItem& row, const std::string& value, bool setCursorHere)
 {
 	IList<ComponentTabItem, std::string>::Entry e;
 	e.name = "";

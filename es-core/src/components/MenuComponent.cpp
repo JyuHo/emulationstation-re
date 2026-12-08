@@ -115,7 +115,7 @@ bool MenuComponent::input(InputConfig* config, Input input)
 	return false;
 }
 
-void MenuComponent::addTab(const std::string label, const std::string value, bool setCursorHere)
+void MenuComponent::addTab(const std::string& label, const std::string& value, bool setCursorHere)
 {
 	if (mTabs != nullptr)
 		mTabs->addTab(label, value, setCursorHere);

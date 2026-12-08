@@ -6,6 +6,8 @@
 #include "ThemeData.h"
 #include "Window.h"
 #include <SDL3/SDL_timer.h>
+
+#include <utility>
 #include "LocaleES.h"
 #include "Paths.h"
 
@@ -117,7 +119,7 @@ void VideoComponent::onSizeChanged()
 	mStaticImage.onSizeChanged();
 }
 
-bool VideoComponent::setVideo(std::string path, bool checkFileExists)
+bool VideoComponent::setVideo(const std::string& path, bool checkFileExists)
 {
 	if (path == mVideoPath)
 		return !path.empty();
@@ -143,7 +145,7 @@ bool VideoComponent::setVideo(std::string path, bool checkFileExists)
 	return false;
 }
 
-void VideoComponent::setImage(std::string path, bool tile, const MaxSizeInfo& maxSize)
+void VideoComponent::setImage(const std::string& path, bool tile, const MaxSizeInfo& maxSize)
 {
 	// Check that the image has changed
 	if (!path.empty() && path == mStaticImagePath)
@@ -220,7 +222,7 @@ void VideoComponent::topWindow(bool isTop)
 
 void VideoComponent::setPlaylist(std::shared_ptr<IPlaylist> playList)
 {
-	mPlaylist = playList;
+	mPlaylist = std::move(playList);
 	if (mPlaylist == nullptr)
 		return;
 

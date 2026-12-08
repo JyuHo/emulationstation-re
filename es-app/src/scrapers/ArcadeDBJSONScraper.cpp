@@ -90,7 +90,7 @@ std::string getStringOrThrow(const Value& v, const std::string& key)
 	return v[key.c_str()].GetString();
 }
 
-std::vector<std::string> getMediaTagNames(std::string imageSource)
+std::vector<std::string> getMediaTagNames(const std::string& imageSource)
 {
 	if (imageSource == "ss" || imageSource == "mixrbv2" || imageSource == "mixrbv1" || imageSource == "mixrbv")
 		return { "url_image_ingame" };
@@ -108,7 +108,7 @@ std::vector<std::string> getMediaTagNames(std::string imageSource)
 	return std::vector<std::string>();
 }
 
-std::string findMedia(const Value& v, std::string scrapeSource)
+std::string findMedia(const Value& v, const std::string& scrapeSource)
 {
 	for (const std::string& key : getMediaTagNames(scrapeSource))
 		if (v.HasMember(key.c_str()) && v[key.c_str()].IsString())

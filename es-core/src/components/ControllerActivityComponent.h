@@ -75,8 +75,8 @@ class ControllerActivityComponent : public GuiComponent, IWatcherNotify
 	unsigned int mView;
 
   protected:
-	Vector2f getTextureSize(std::shared_ptr<TextureResource> texture);
-	int renderTexture(float x, float w, std::shared_ptr<TextureResource> texture, unsigned int color);
+	Vector2f getTextureSize(const std::shared_ptr<TextureResource>& texture);
+	int renderTexture(float x, float w, const std::shared_ptr<TextureResource>& texture, unsigned int color);
 
 	float mSpacing;
 	Alignment mHorizontalAlignment;

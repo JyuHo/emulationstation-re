@@ -81,7 +81,7 @@ AsyncNotificationComponent::~AsyncNotificationComponent()
 	delete mGrid;
 }
 
-void AsyncNotificationComponent::updateText(const std::string text, const std::string action)
+void AsyncNotificationComponent::updateText(const std::string& text, const std::string& action)
 {
 	std::unique_lock<std::mutex> lock(mMutex);
 
@@ -96,7 +96,7 @@ void AsyncNotificationComponent::updatePercent(int percent)
 	mPercent = percent;
 }
 
-void AsyncNotificationComponent::updateTitle(const std::string text)
+void AsyncNotificationComponent::updateTitle(const std::string& text)
 {
 	std::unique_lock<std::mutex> lock(mMutex);
 

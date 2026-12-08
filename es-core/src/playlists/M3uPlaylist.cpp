@@ -8,7 +8,8 @@ static std::random_device mRandomDevice;
 // relative to the playlist and only keeps files that exist. Directives supported
 // here are #RANDOM, #RESETONSHOW and the HLS #EXT-X-TARGETDURATION delay, which
 // the screensaver uses to pace slideshow playback.
-M3uPlaylist::M3uPlaylist(const std::string fileName) : mMt19937(mRandomDevice())
+M3uPlaylist::M3uPlaylist(const std::string& fileName)
+    : mMt19937(mRandomDevice())
 {
 	mUseRandom = true;
 	mDelay = 10000;

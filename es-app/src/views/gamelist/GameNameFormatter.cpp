@@ -62,7 +62,7 @@ std::map<std::string, std::string> langFlag =
 	{ "pl", _U("\uF315") }
 };
 
-std::string getLangFlag(const std::string lang)
+std::string getLangFlag(const std::string& lang)
 {
 	auto it = langFlag.find(lang);
 	if (it == langFlag.cend())
@@ -119,7 +119,7 @@ GameNameFormatter::GameNameFormatter(SystemData* system)
 		mShowSystemName = false;
 }
 
-std::string valueOrDefault(const std::string value, const std::string defaultValue = _("Unknown"))
+std::string valueOrDefault(const std::string& value, const std::string& defaultValue = _("Unknown"))
 {
 	if (value.empty())
 		return defaultValue;

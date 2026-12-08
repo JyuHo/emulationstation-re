@@ -247,7 +247,7 @@ void ControllerActivityComponent::updateBatteryInfo()
 	}
 }
 
-Vector2f ControllerActivityComponent::getTextureSize(std::shared_ptr<TextureResource> texture)
+Vector2f ControllerActivityComponent::getTextureSize(const std::shared_ptr<TextureResource>& texture)
 {
 	if (texture == nullptr)
 		return Vector2f::Zero();
@@ -274,7 +274,7 @@ Vector2f ControllerActivityComponent::getTextureSize(std::shared_ptr<TextureReso
 	return imageSize;
 }
 
-int ControllerActivityComponent::renderTexture(float x, float w, std::shared_ptr<TextureResource> texture, unsigned int color)
+int ControllerActivityComponent::renderTexture(float x, float w, const std::shared_ptr<TextureResource>& texture, unsigned int color)
 {
 	if (!texture->bind())
 		return 0;

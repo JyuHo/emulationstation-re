@@ -21,7 +21,7 @@ class Splash
 	Splash(Window* window, const std::string image, bool fullScreenBackGround = true, IBindable* bindable = nullptr);
 	~Splash();
 
-	void update(std::string text, float percent = -1);
+	void update(const std::string& text, float percent = -1);
 	void render(float opacity, bool swapBuffers = true);
 
   private:

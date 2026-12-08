@@ -59,7 +59,7 @@ void TextComponent::setFont(const std::shared_ptr<Font>& font)
 	onTextChanged();
 }
 
-void TextComponent::setFont(std::string path, int size)
+void TextComponent::setFont(const std::string& path, int size)
 {
 	std::shared_ptr<Font> font;
 	int fontSize = size > 0 ? size : (mFont ? mFont->getSize() : FONT_SIZE_MEDIUM);                      // keep size

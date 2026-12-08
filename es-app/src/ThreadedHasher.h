@@ -29,7 +29,7 @@ private:
 	ThreadedHasher(Window* window, HasherType type, std::queue<FileData*> searchQueue, bool forceAllGames = false);
 	~ThreadedHasher();
 
-	void updateUI(const std::string label);
+	void updateUI(const std::string& label);
 	static std::string formatGameName(FileData* game);
 
 	std::queue<FileData*> mSearchQueue;
