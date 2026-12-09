@@ -3316,6 +3316,18 @@ msgstr "SERVEUR"
 msgid "SERVER ADDRESS"
 msgstr "ADRESSE DU SERVEUR"
 
+msgid "CHANGE THE ROMM SERVER?"
+msgstr "CHANGER DE SERVEUR ROMM ?"
+
+msgid "This device will be unpaired from %s and its library removed from the game lists. Downloaded games and saves are kept."
+msgstr "Cet appareil sera désappairé de %s et sa bibliothèque retirée des listes de jeux. Les jeux téléchargés et les sauvegardes sont conservés."
+
+msgid "CHANGE AND PAIR"
+msgstr "CHANGER ET APPAIRER"
+
+msgid "REMOVING THE PREVIOUS LIBRARY..."
+msgstr "SUPPRESSION DE L'ANCIENNE BIBLIOTHÈQUE..."
+
 msgid "ROMM SERVER CHANGED; THIS DEVICE IS NOW UNPAIRED"
 msgstr "SERVEUR ROMM MODIFIÉ ; CET APPAREIL EST MAINTENANT NON APPAIRÉ"
 

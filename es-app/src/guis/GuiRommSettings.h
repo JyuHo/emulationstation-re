@@ -5,6 +5,7 @@
 #include "guis/GuiSettings.h"
 #include "romm/RommConfig.h"
 
+#include <functional>
 #include <memory>
 
 class SwitchComponent;
@@ -33,6 +34,8 @@ class GuiRommSettings : public GuiSettings
 	void enterPairingCode();
 	void testConnection();
 	void unpair();
+	void editServerAddress(const std::string& title, const std::string& value, const std::function<void(std::string)>& save);
+	void switchServer(const std::string& previousUrl);
 
 	void openMedia();
 	void openMediaSelection(bool fromLibrary);
