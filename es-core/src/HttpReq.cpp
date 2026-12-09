@@ -2,6 +2,7 @@
 
 #include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
+#include "utils/ZipFile.h"
 #include "Log.h"
 #include <assert.h>
 #include <thread>
@@ -177,7 +178,28 @@ HttpReq::Status HttpReq::status()
 std::string HttpReq::getContent()
 {
 	if (mFilePath.empty())
-		return mContent.str();
+	{
+		std::string content = mContent.str();
+
+		// Inflate a gzip body libcurl did not decode: the server compressed it without being asked,
+		// or the request did not opt in to acceptCompressed
+		if (content.size() > 2 && (uint8_t)content[0] == 0x1F && (uint8_t)content[1] == 0x8B)
+		{
+			for (const auto& header : mResponseHeaders)
+			{
+				if (Utils::String::toLower(header.first) != "content-encoding")
+					continue;
+
+				std::string inflated;
+				if (Utils::String::toLower(header.second).find("gzip") != std::string::npos && Utils::Zip::ZipFile::gunzip(content, inflated))
+					return inflated;
+
+				break;
+			}
+		}
+
+		return content;
+	}
 
 	try
 	{

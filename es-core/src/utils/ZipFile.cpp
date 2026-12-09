@@ -30,6 +30,45 @@ namespace Utils
 			return (mz_uint32)mz_crc32((mz_uint32)crc, (const mz_uint8*)ptr, buf_len);
 		}
 
+		// Inflates a gzip stream (RFC 1952) held in memory: header, raw deflate data, then CRC32 and size
+		bool ZipFile::gunzip(const std::string& data, std::string& output)
+		{
+			if (data.size() < 18 || (uint8_t)data[0] != 0x1F || (uint8_t)data[1] != 0x8B || data[2] != 8)
+				return false;
+
+			const uint8_t flags = (uint8_t)data[3];
+			size_t pos = 10;
+
+			if (flags & 0x04) // FEXTRA
+				pos += 2 + ((uint8_t)data[pos] | ((uint8_t)data[pos + 1] << 8));
+
+			for (uint8_t zeroTerminated : { 0x08, 0x10 }) // FNAME, FCOMMENT
+			{
+				if (!(flags & zeroTerminated))
+					continue;
+
+				pos = pos < data.size() ? data.find('\0', pos) : std::string::npos;
+				if (pos == std::string::npos)
+					return false;
+				pos++;
+			}
+
+			if (flags & 0x02) // FHCRC
+				pos += 2;
+
+			if (pos + 8 > data.size())
+				return false;
+
+			size_t outLen = 0;
+			void* out = tinfl_decompress_mem_to_heap(data.data() + pos, data.size() - pos - 8, &outLen, 0);
+			if (out == nullptr)
+				return false;
+
+			output.assign((const char*)out, outLen);
+			mz_free(out);
+			return true;
+		}
+
 #define mZipArchive ((mz_zip_archive*)mZipFile)
 
 		static const uint16_t cp437_to_unicode[256] = {
