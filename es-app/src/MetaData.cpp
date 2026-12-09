@@ -90,7 +90,7 @@ void MetaDataList::set(const std::string& key, const std::string& value)
 	set(getId(key), value);
 }
 
-const bool MetaDataList::exists(const std::string& key) const
+bool MetaDataList::exists(const std::string& key) const
 {
 	return MetaDataDetail::isKnownKey(key);
 }

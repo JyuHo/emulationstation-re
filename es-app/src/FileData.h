@@ -112,10 +112,10 @@ public:
 	void setCore(const std::string value);
 	void setEmulator(const std::string value);
 
-	virtual const bool getHidden() const;
-	virtual const bool getFavorite() const;
-	virtual const bool getKidGame() const;
-	virtual const bool hasCheevos();
+	virtual bool getHidden() const;
+	virtual bool getFavorite() const;
+	virtual bool getKidGame() const;
+	virtual bool hasCheevos();
 
 	bool hasAnyMedia();
 	std::vector<std::string> getFileMedias();
@@ -135,12 +135,12 @@ public:
 	}
 
 	virtual std::string getKey();
-	const bool isArcadeAsset();
-	const bool isVerticalArcadeGame();
-	const bool isLightGunGame();
-  	const bool isWheelGame();
-    	const bool isTrackballGame();
-      	const bool isSpinnerGame();
+	bool isArcadeAsset();
+	bool isVerticalArcadeGame();
+	bool isLightGunGame();
+	bool isWheelGame();
+	bool isTrackballGame();
+	bool isSpinnerGame();
 	inline std::string getFullPath() { return getPath(); };
 	inline std::string getFileName() { return Utils::FileSystem::getFileName(getPath()); };
 	virtual FileData* getSourceFileData();

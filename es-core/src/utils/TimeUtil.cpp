@@ -258,7 +258,10 @@ namespace Utils
 
 		int daysInMonth(const int _year, const int _month)
 		{
-			tm timeStruct = { 0, 0, 0, 0, _month, _year - 1900, 0, 0, -1 };
+			tm timeStruct{};   // tm_mday 0: mktime() turns it into the last day of the month before tm_mon
+			timeStruct.tm_mon = _month;
+			timeStruct.tm_year = _year - 1900;
+			timeStruct.tm_isdst = -1;
 			mktime(&timeStruct);
 
 			return timeStruct.tm_mday;
@@ -267,7 +270,9 @@ namespace Utils
 
 		int daysInYear(const int _year)
 		{
-			tm timeStruct = { 0, 0, 0, 0, 0, _year - 1900 + 1, 0, 0, -1 };
+			tm timeStruct{};   // January 0 of the next year: mktime() turns it into December 31st of _year
+			timeStruct.tm_year = _year - 1900 + 1;
+			timeStruct.tm_isdst = -1;
 			mktime(&timeStruct);
 
 			return timeStruct.tm_yday + 1;

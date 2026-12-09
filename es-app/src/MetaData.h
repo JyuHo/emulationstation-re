@@ -163,7 +163,7 @@ public:
 
 	bool wasChanged() const;
 	void resetChangedFlag();
-	const void setDirty() 
+	void setDirty()
 	{ 
 		mWasChanged = true; 
 	}
@@ -171,8 +171,8 @@ public:
 	inline MetaDataListType getType() const { return mType; }
 	static const std::vector<MetaDataDecl>& getMDD() { return mMetaDataDecls; }
 	inline const std::string& getName() const { return mName; }
-	
-	const bool exists(const std::string& key) const;
+
+	bool exists(const std::string& key) const;
 
 	void importScrappedMetadata(const MetaDataList& source);
 

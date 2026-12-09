@@ -163,7 +163,7 @@ TextCache* Font::buildTextCache(const std::string& _text, Vector2f offset, unsig
 			previousFace = nullptr;
 			previousGlyphIndex = 0;
 			y += getHeight(lineSpacing);
-			x = offset[0] + (xLen != 0 ? getNewlineStartOffset(text, (const unsigned int)cursor /* cursor is already advanced */, xLen, alignment, letterSpacing) : 0);
+			x = offset[0] + (xLen != 0 ? getNewlineStartOffset(text, (unsigned int)cursor /* cursor is already advanced */, xLen, alignment, letterSpacing) : 0);
 			continue;
 		}
 

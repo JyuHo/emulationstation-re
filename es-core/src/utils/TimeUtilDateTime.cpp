@@ -18,7 +18,9 @@ namespace Utils
 		DateTime::DateTime()
 		{
 			mTime = 0;
-			mTimeStruct = { 0, 0, 0, 1, 0, 0, 0, 0, -1 };
+			mTimeStruct = tm{};
+			mTimeStruct.tm_mday = 1;
+			mTimeStruct.tm_isdst = -1;
 			mIsoString = "00000000T000000";
 
 		}   // DateTime::DateTime
@@ -57,7 +59,9 @@ namespace Utils
 			catch (...)
 			{
 				mTime = 0;
-				mTimeStruct = { 0, 0, 0, 1, 0, 0, 0, 0, -1 };
+				mTimeStruct = tm{};
+				mTimeStruct.tm_mday = 1;
+				mTimeStruct.tm_isdst = -1;
 				mIsoString = "00000000T000000";
 			}
 		}   // DateTime::setTime
@@ -116,7 +120,9 @@ namespace Utils
 		{
 			const char* s = _string.c_str();
 			const char* f = _format.c_str();
-			tm timeStruct = { 0, 0, 0, 1, 0, 0, 0, 0, -1 };
+			tm timeStruct{};
+			timeStruct.tm_mday = 1;
+			timeStruct.tm_isdst = -1;
 			size_t parsedChars = 0;
 
 			if (_string == "not-a-date-time")
