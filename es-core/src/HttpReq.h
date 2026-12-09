@@ -127,42 +127,45 @@ public:
 	static void resetCookies();
 
 private:
-	void performRequest(const std::string& url, HttpReqOptions* options);
-	void closeStream();
+  // Inflates a gzip body libcurl did not decode (the server compressed it without being asked)
+  std::string decodeBody(const std::string& content) const;
 
-	static size_t write_content(void* buff, size_t size, size_t nmemb, void* req_ptr);
-	static size_t header_callback(char *buffer, size_t size, size_t nitems, void *userdata);
+  void performRequest(const std::string& url, HttpReqOptions* options);
+  void closeStream();
 
-	//static int update_progress(void* req_ptr, double dlTotal, double dlNow, double ulTotal, double ulNow);
+  static size_t write_content(void* buff, size_t size, size_t nmemb, void* req_ptr);
+  static size_t header_callback(char* buffer, size_t size, size_t nitems, void* userdata);
 
-	//god dammit libcurl why can't you have some way to check the status of an individual handle
-	//why do I have to handle ALL messages at once
-	static std::map<CURL*, HttpReq*> s_requests;
+  // static int update_progress(void* req_ptr, double dlTotal, double dlNow, double ulTotal, double ulNow);
 
-	static CURLM* s_multi_handle;
+  // god dammit libcurl why can't you have some way to check the status of an individual handle
+  // why do I have to handle ALL messages at once
+  static std::map<CURL*, HttpReq*> s_requests;
 
-	void onError(const char* msg);
-	bool mQuietErrors = false;
+  static CURLM* s_multi_handle;
 
-	CURL* mHandle;
+  void onError(const char* msg);
+  bool mQuietErrors = false;
 
-	Status mStatus;
+  CURL* mHandle;
 
-	// string steam mode
-	std::stringstream mContent;
+  Status mStatus;
 
-	// file stream mode
-	std::string   mFilePath;
-	std::string   mTempStreamPath;	
-	FILE*		  mFile;	
+  // string steam mode
+  std::stringstream mContent;
 
-	std::string mErrorMsg;
-	std::string mUrl;
+  // file stream mode
+  std::string mFilePath;
+  std::string mTempStreamPath;
+  FILE* mFile;
 
-	int mPercent;
-	int64_t mPosition;
+  std::string mErrorMsg;
+  std::string mUrl;
 
-	std::map<std::string, std::string> mResponseHeaders;	
+  int mPercent;
+  int64_t mPosition;
+
+  std::map<std::string, std::string> mResponseHeaders;	
 };
 
 #endif // ES_CORE_HTTP_REQ_H
