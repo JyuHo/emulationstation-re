@@ -14,246 +14,166 @@ namespace Utils
 		// Locale-aware date/time formatting and calendar helpers. The system
 		// format comes from nl_langinfo(D_FMT); explicit formats fall back to a
 		// 12/24-hour aware default. DateTime itself lives in TimeUtilDateTime.cpp.
+		// The result is cached per includeHours value: the locale does not change while ES runs.
+		// Note that the locale's D_FMT has no time part, even when includeHours is true.
 		std::string getSystemDateFormat(bool includeHours)
 		{
-			static std::string value;
-			if (!includeHours && !value.empty())
+			static std::string cached[2];
+			std::string& value = cached[includeHours ? 1 : 0];
+			if (!value.empty())
 				return value;
 
-			static std::string valueWithHours;
-			if (includeHours && !valueWithHours.empty())
-				return valueWithHours;
-
-			std::string ret;
-
 #if defined(__linux__)
-			char* date = nl_langinfo(D_FMT);
+			const char* date = nl_langinfo(D_FMT);
 			if (date)
-				ret = date;
+				value = date;
 #endif
 
-			if (ret.empty())
-			{
-				if (includeHours)
-				{
-					if (Settings::ClockMode12())
-						ret = "%m/%d/%Y %I:%M %p";
-					else
-						ret = "%m/%d/%Y %H:%M";
-				}
-				else
-					ret = "%m/%d/%Y";
-			}
+			if (value.empty() && !includeHours)
+				value = "%m/%d/%Y";
+			else if (value.empty())
+				value = Settings::ClockMode12() ? "%m/%d/%Y %I:%M %p" : "%m/%d/%Y %H:%M";
 
-			if (includeHours)
-				valueWithHours = ret;
-			else
-				value = ret;
-
-			return ret;
+			return value;
 		}
 
-		std::string timeToString(const time_t& _time, const std::string& _format)
+		namespace
 		{
-			const char* f = _format.c_str();
-			const tm timeStruct = *localtime(&_time);
-			char buf[256] = { '\0' };
-			char* s = buf;
-
-			while (*f)
+			// Appends value as exactly count decimal digits, zero-padded on the left.
+			void appendDigits(std::string& out, int value, int count)
 			{
-				if (*f == '%')
-				{
-					++f;
-
-					switch (*f++)
-					{
-					case 'Y':   // The year, including the century (1900)
-					{
-						const int year = timeStruct.tm_year + 1900;
-						*s++ = (char)((year - (year % 1000)) / 1000) + '0';
-						*s++ = (char)(((year % 1000) - (year % 100)) / 100) + '0';
-						*s++ = (char)(((year % 100) - (year % 10)) / 10) + '0';
-						*s++ = (char)(year % 10) + '0';
-					}
-					break;
-
-					case 'y':   // The year, without the century
-					{
-						const int year = timeStruct.tm_year + 1900;
-						*s++ = (char)(((year % 100) - (year % 10)) / 10) + '0';
-						*s++ = (char)(year % 10) + '0';
-					}
-					break;
-
-					case 'm':   // The month number [00,11]
-					{
-						const int mon = timeStruct.tm_mon + 1;
-						*s++ = (char)(mon / 10) + '0';
-						*s++ = (char)(mon % 10) + '0';
-					}
-					break;
-
-					case 'd':   // The day of the month [01,31]
-					{
-						*s++ = (char)(timeStruct.tm_mday / 10) + '0';
-						*s++ = (char)(timeStruct.tm_mday % 10) + '0';
-					}
-					break;
-
-					case 'H':   // The hour (24-hour clock) [00,23]
-					{
-						*s++ = (char)(timeStruct.tm_hour / 10) + '0';
-						*s++ = (char)(timeStruct.tm_hour % 10) + '0';
-					}
-					break;
-
-					case 'I':   // The hour (12-hour clock) [01,12]
-					{
-						int h = timeStruct.tm_hour;
-						if (h >= 12)
-							h -= 12;
-						if (h == 0)
-							h = 12;
-
-						*s++ = (char)(h / 10) + '0';
-						*s++ = (char)(h % 10) + '0';
-					}
-					break;
-
-					case 'p':   // AM / PM
-					{
-						*s++ = timeStruct.tm_hour < 12 ? 'A' : 'P';
-						*s++ = 'M';
-					}
-					break;
-
-					case 'M':   // The minute [00,59]
-					{
-						*s++ = (char)(timeStruct.tm_min / 10) + '0';
-						*s++ = (char)(timeStruct.tm_min % 10) + '0';
-					}
-					break;
-
-					case 'S':   // The second [00,59]
-					{
-						*s++ = (char)(timeStruct.tm_sec / 10) + '0';
-						*s++ = (char)(timeStruct.tm_sec % 10) + '0';
-					}
-					break;
-					}
-				}
-				else
-				{
-					*s++ = *f++;
-				}
-
-				*s = '\0';
+				std::string digits(count, '0');
+				for (int i = count - 1; i >= 0; --i, value /= 10)
+					digits[i] = (char)('0' + value % 10);
+				out += digits;
 			}
 
-			return std::string(buf);
+			// Appends the field of one strftime specifier (%Y %y %m %d %H %I %M %S %p); others print nothing.
+			void appendField(std::string& out, const tm& t, char spec)
+			{
+				switch (spec)
+				{
+				case 'Y':
+					appendDigits(out, t.tm_year + 1900, 4);
+					break;
+				case 'y':
+					appendDigits(out, (t.tm_year + 1900) % 100, 2);
+					break;
+				case 'm':
+					appendDigits(out, t.tm_mon + 1, 2);
+					break;
+				case 'd':
+					appendDigits(out, t.tm_mday, 2);
+					break;
+				case 'H':
+					appendDigits(out, t.tm_hour, 2);
+					break;
+				case 'I':
+					appendDigits(out, (t.tm_hour + 11) % 12 + 1, 2);
+					break;
+				case 'M':
+					appendDigits(out, t.tm_min, 2);
+					break;
+				case 'S':
+					appendDigits(out, t.tm_sec, 2);
+					break;
+				case 'p':
+					out += t.tm_hour < 12 ? "AM" : "PM";
+					break;
+				default:
+					break;
+				}
+			}
 
-		}   // timeToString
+			// Formats one count with a translated printf format such as "%d h".
+			std::string formatCount(const char* format, long count)
+			{
+				char buf[256];
+				snprintf(buf, sizeof(buf), _(format).c_str(), (int)count);
+				return buf;
+			}
 
-		// transforms a number of seconds into a human readable string
+			std::string formatElapsed(const char* singular, const char* plural, unsigned int count)
+			{
+				char buf[256];
+				snprintf(buf, sizeof(buf), ngettext(singular, plural, count), count);
+				return buf;
+			}
+		}   // namespace
+
+		// A small strftime() for the specifiers appendField() knows, in local time. Every number
+		// is zero-padded and AM/PM stays in English, whatever the C locale says; an unknown
+		// specifier prints nothing and a lone '%' at the end of the format is dropped.
+		std::string timeToString(const time_t& _time, const std::string& _format)
+		{
+			const tm timeStruct = *localtime(&_time);
+			std::string out;
+
+			for (size_t i = 0; i < _format.size(); ++i)
+			{
+				if (_format[i] != '%')
+					out += _format[i];
+				else if (++i < _format.size())
+					appendField(out, timeStruct, _format[i]);
+			}
+
+			return out;
+		}
+
+		// Turns a number of seconds into a human readable string. 0 is "never".
+		// asTime gives a clock: "mm:ss", "hh:mm:ss" from one hour, "dd hh:mm:ss" from one day.
+		// Otherwise a translated duration, without the seconds once there is a minute:
+		// "45 sec", "12 mn", "3 h 5 mn", "26 h" for a single day, "4 d 2 h 30 mn" from two days.
 		std::string secondsToString(const long seconds, bool asTime)
 		{
 			if (seconds == 0)
 				return _("never");
 
+			const long d = seconds / 86400;
+			long h = (seconds / 3600) % 24;
+			const long m = (seconds / 60) % 60;
+			const long s = seconds % 60;
+
 			if (asTime)
 			{
-				int d = 0, h = 0, m = 0, s = 0;
-				d = seconds / 86400;
-				h = (seconds / 3600) % 24;
-				m = (seconds / 60) % 60;
-				s = seconds % 60;
-
 				if (d > 0)
-					return Utils::String::format("%02d %02d:%02d:%02d", d, h, m, s);
-				else if (h > 0)
-					return Utils::String::format("%02d:%02d:%02d", h, m, s);
-
-				return Utils::String::format("%02d:%02d", m, s);
-			}
-
-			char buf[256];
-
-			int d = 0, h = 0, m = 0, s = 0;
-			d = seconds / 86400;
-			h = (seconds / 3600) % 24;
-			m = (seconds / 60) % 60;
-			s = seconds % 60;
-			if (d > 1)
-			{
-				snprintf(buf, 256, _("%d d").c_str(), d);
+					return Utils::String::format("%02d %02d:%02d:%02d", (int)d, (int)h, (int)m, (int)s);
 				if (h > 0)
-				{
-					std::string days(buf);
-					snprintf(buf, 256, _("%d h").c_str(), h);
-					if (m > 0)
-					{
-						std::string hours(buf);
-						snprintf(buf, 256, _("%d mn").c_str(), m);
-						return days + " " + hours + " " + std::string(buf);
-					}
-					return days + " " + std::string(buf);
-				}
-				else if (m > 0)
-				{
-					std::string days(buf);
-					snprintf(buf, 256, _("%d mn").c_str(), m);
-					return days + " " + std::string(buf);
-				}
+					return Utils::String::format("%02d:%02d:%02d", (int)h, (int)m, (int)s);
+				return Utils::String::format("%02d:%02d", (int)m, (int)s);
 			}
-			else if (h > 0 || d > 0)
-			{
-				if (d > 0)
-					h += d * 24;
 
-				snprintf(buf, 256, _("%d h").c_str(), h);
-				if (m > 0)
-				{
-					std::string hours(buf);
-					snprintf(buf, 256, _("%d mn").c_str(), m);
-					return hours + " " + std::string(buf);
-				}
-			}
-			else if (m > 0)
-				snprintf(buf, 256, _("%d mn").c_str(), m);
-			else
-				snprintf(buf, 256, _("%d sec").c_str(), s);
+			// Days are shown from two on; a single day is folded into the hours ("26 h").
+			std::string text = d > 1 ? formatCount("%d d", d) : "";
+			if (d <= 1)
+				h += d * 24;
+			if (h > 0)
+				text += (text.empty() ? "" : " ") + formatCount("%d h", h);
+			if (m > 0)
+				text += (text.empty() ? "" : " ") + formatCount("%d mn", m);
 
-			return std::string(buf);
+			return text.empty() ? formatCount("%d sec", s) : text;
 		}
 
+		// "3 days ago" style text for a past time, in its largest unit (years count 365 days).
+		// 0 and -1 are the unset values of the gamelist and read "never".
 		std::string getElapsedSinceString(const time_t& _time)
 		{
 			if (_time == 0 || _time == -1)
 				return _("never");
 
-			Utils::Time::DateTime now(Utils::Time::now());
-			Utils::Time::Duration dur(now.getTime() - _time);
-
-			char buf[256];
+			const Utils::Time::DateTime now(Utils::Time::now());
+			const Utils::Time::Duration dur(now.getTime() - _time);
 
 			if (dur.getDays() > 365)
-			{
-				unsigned int years = dur.getDays() / 365;
-				snprintf(buf, 256, ngettext("%d year ago", "%d years ago", years), years);
-			}
-			else if (dur.getDays() > 0)
-				snprintf(buf, 256, ngettext("%d day ago", "%d days ago", dur.getDays()), dur.getDays());
-			else if (dur.getDays() > 0)
-				snprintf(buf, 256, ngettext("%d day ago", "%d days ago", dur.getDays()), dur.getDays());
-			else if (dur.getHours() > 0)
-				snprintf(buf, 256, ngettext("%d hour ago", "%d hours ago", dur.getHours()), dur.getHours());
-			else if (dur.getMinutes() > 0)
-				snprintf(buf, 256, ngettext("%d minute ago", "%d minutes ago", dur.getMinutes()), dur.getMinutes());
-			else
-				snprintf(buf, 256, ngettext("%d second ago", "%d seconds ago", dur.getSeconds()), dur.getSeconds());
-
-			return std::string(buf);
+				return formatElapsed("%d year ago", "%d years ago", dur.getDays() / 365);
+			if (dur.getDays() > 0)
+				return formatElapsed("%d day ago", "%d days ago", dur.getDays());
+			if (dur.getHours() > 0)
+				return formatElapsed("%d hour ago", "%d hours ago", dur.getHours());
+			if (dur.getMinutes() > 0)
+				return formatElapsed("%d minute ago", "%d minutes ago", dur.getMinutes());
+			return formatElapsed("%d second ago", "%d seconds ago", dur.getSeconds());
 		}
 
 		int daysInMonth(const int _year, const int _month)

@@ -150,6 +150,7 @@ set(CORE_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/TimeUtil.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/ThreadPool.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/Platform.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/PlatformProcessTree.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/zip_file.hpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/ZipFile.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/md5.h
@@ -499,6 +500,7 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/Platform.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/PlatformCommands.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/PlatformProcess.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/PlatformProcessTree.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/MathExpr.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/MathExprEvaluate.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/MathExprExtract.cpp

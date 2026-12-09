@@ -1,6 +1,7 @@
 # Maintainability Index (SEI): multimetric reads the C++ sources and reports, for each file a
 # pull request changes, how its index moved, plus the lowest files of the whole code base on
-# master. It warns on a regression, without failing for now (set STRICT to true to gate).
+# master. With STRICT, a pull request fails when a changed file drops 3 points or more, or
+# when a changed production file is below B (70).
 name: Maintainability Index
 
 on:
@@ -13,7 +14,7 @@ permissions:
   contents: read
 
 env:
-  STRICT: false
+  STRICT: true
 
 jobs:
   maintainability:

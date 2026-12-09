@@ -35,12 +35,12 @@ Maintainability
 ---------------
 
 The SEI Maintainability Index of the production sources (tests and vendored code excluded)
-averages **A (94.2)**. **Every production file is at B or above**; the only files still
+averages **A (94.7)**. **Every production file is at B or above**; the only files still
 below B are tests, which are exempt. No production file is below 20 anymore. The baseline,
 grade distribution and burn-down
 order are tracked in
 [#141](https://github.com/JyuHo/emulationstation-re/issues/141).
-The Maintainability Index check reports changed production files below B in each pull request.
+The Maintainability Index check fails a pull request that leaves a changed production file below B.
 
 Supported platforms:
 
@@ -474,13 +474,16 @@ check your changes before pushing, configure with
 The [Maintainability Index workflow](.github/workflows/maintainability.yml) measures the SEI
 Maintainability Index of the C++ files a pull request changes, compares each one with its base,
 and lists the lowest files of the whole code base on `master`. The index combines Halstead
-volume, cyclomatic complexity and lines of code; a drop of 3 points or more is reported, without
-failing for now. Third-party files and data tables are left out. To run it locally:
+volume, cyclomatic complexity, lines of code and the share of comments; the comment term is a
+sine, so a few comments more or less can move a file by several points either way. The check is
+strict: a pull request fails when a changed file drops 3 points or more, or when a changed
+production file is below B (70). Third-party files and data tables are left out. To run it
+locally:
 
 ```bash
 pip install multimetric==2.4.5
-python .github/scripts/maintainability.py --base master   # changed files
-python .github/scripts/maintainability.py                 # whole code base
+STRICT=true python .github/scripts/maintainability.py --base master   # changed files, as in CI
+python .github/scripts/maintainability.py                              # whole code base
 ```
 
 The [Linters and formatters workflow](.github/workflows/linters.yml) runs clang-format on the

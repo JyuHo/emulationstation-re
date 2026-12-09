@@ -16,21 +16,15 @@ namespace Renderer
 	class Shader
 	{
 	  public:
-		Shader()
-		{
-			id = 0;   // GL never names a shader 0
-			compileStatus = false;
-		}
-
 		static Shader createShader(GLenum type, const std::string& source);
 		void deleteShader();
 
-		GLuint id;
-		bool compileStatus;
+		GLuint id = 0;   // no shader yet: GL never names one 0
+		bool compileStatus = false;
 
 	  private:
-		// Compile a shader
-		// id should be a valid shader id created by glCreateShader with GL_VERTEX_SHADER or GL_FRAGMENT_SHADER type
+		// Compiles source into id, a shader that glCreateShader made with the same type
+		// (GL_VERTEX_SHADER or GL_FRAGMENT_SHADER).
 		bool compile(GLuint id, const char* source, GLenum type);
 	};
 
@@ -72,9 +66,14 @@ namespace Renderer
 
 	  private:
 		void setUniformEx(const std::string& name, const std::string& value);
+		void findAttribsAndUniforms();
 
 		GLuint mId = 0;   // no program: GL never names one 0
 		bool linkStatus = false;
+
+		// Attribute and uniform locations found by findAttribsAndUniforms() after the link.
+		// -1 means the GLSL source does not declare it: its setter then does nothing, and the
+		// supportsXxx() queries above tell the renderer which optional features the shader has.
 		GLint mPositionAttribute = -1;
 		GLint mColorAttribute = -1;
 		GLint mTexCoordAttribute = -1;
@@ -93,6 +92,7 @@ namespace Renderer
 		bool mSamplerInitialized = false;
 		GLuint mVertexArray = 0;
 
+		// Values last uploaded to the program, so the setters can skip unchanged writes (ShaderSetters.cpp).
 		// Anything that resets uniform state must call invalidateUniformCache().
 		struct UniformCache
 		{
@@ -148,9 +148,6 @@ namespace Renderer
 
 		std::map<std::string, UniformInfo> mCustomUniforms;
 		std::vector<Shader> mAttachedShaders;
-
-	  private:
-		void findAttribsAndUniforms();
 	};
 
 }   // namespace Renderer
