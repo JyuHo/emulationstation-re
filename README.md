@@ -40,7 +40,7 @@ below B are tests, which are exempt. No production file is below 20 anymore. The
 grade distribution and burn-down
 order are tracked in
 [#141](https://github.com/JyuHo/emulationstation-re/issues/141).
-The Maintainability Index check fails a pull request that leaves a changed production file below B.
+The Maintainability Index check fails a pull request whose code leaves a changed production file below B.
 
 Supported platforms:
 
@@ -475,10 +475,13 @@ The [Maintainability Index workflow](.github/workflows/maintainability.yml) meas
 Maintainability Index of the C++ files a pull request changes, compares each one with its base,
 and lists the lowest files of the whole code base on `master`. The index combines Halstead
 volume, cyclomatic complexity, lines of code and the share of comments; the comment term is a
-sine, so a few comments more or less can move a file by several points either way. The check is
-strict: a pull request fails when a changed file drops 3 points or more, or when a changed
-production file is below B (70). Third-party files and data tables are left out. To run it
-locally:
+sine, so a few comments more or less can move a file by several points either way. Changes are
+therefore judged on the code part of the index, without that term (the **Δ code** column): adding
+or removing comments never fails a pull request. The check is strict: a pull request fails when
+the code of a changed file drops 3 points or more, when it adds a production file below B (70),
+or when a changed production file is below B because its code dropped by 1 point or more. A file
+moved below B by its comments alone gets a notice, not a failure. Third-party files and data
+tables are left out. To run it locally:
 
 ```bash
 pip install multimetric==2.4.5
