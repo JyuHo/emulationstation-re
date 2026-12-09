@@ -11,14 +11,25 @@ The MI is the SEI index: it combines the Halstead volume, the cyclomatic complex
 number of lines of code. Higher is better; 85+ is easy to maintain, 65-85 moderate, 20-65 hard,
 and below 20 very hard. Multimetric only reads the sources, so this needs no build.
 
-The check warns by default, like clang-tidy. Set STRICT=true to fail a change that drops a
-file's index by REGRESSION points or more, or that adds a file below POOR.
+The SEI index adds 50 * |sin(sqrt(2.4 * comment %))|: a sine, so a few comments more or less can
+move a file by several points either way. A change is therefore judged on the code part of the
+index, without that term (code_index()): a change of comments alone is never a finding.
+
+The findings are:
+- a drop of REGRESSION points or more of the code index;
+- a new file below POOR, or a new production file below B (MINIMUM);
+- a file that falls below POOR, or a production file below B, when its code index dropped by
+  CODE_TOLERANCE or more. When only its comments moved it there, it is a notice instead.
+
+The check warns by default, like clang-tidy. Set STRICT=true to fail a change with a finding;
+notices never fail.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import shutil
 import statistics
@@ -43,6 +54,9 @@ POOR = 20.0
 # Production files target B; tests are exempt from the minimum.
 MINIMUM = 70.0
 REGRESSION = 3.0
+# Comment lines count in the lines of code, so comments alone lower the code index a little
+# (four comment lines in a 120-line file: about 0.5). Below this drop, the code did not get worse.
+CODE_TOLERANCE = 1.0
 IMPROVEMENT = 3.0
 MODERATE = 65.0
 
@@ -158,18 +172,30 @@ def grade_text(base: dict | None, head: dict | None) -> str:
     return f"{grade(base)} → {grade(head)}"
 
 
+def code_index(metrics: dict) -> float:
+    """The SEI index without its comment term: what the code itself scores."""
+    comments = 50.0 * abs(math.sin(math.sqrt(2.4 * metrics["comment_ratio"])))
+    return metrics["maintainability_index"] - comments
+
+
 def delta_text(base: dict | None, head: dict | None) -> str:
     if base is None or head is None:
         return "new" if base is None else "—"
     return f"{head['maintainability_index'] - base['maintainability_index']:+.1f}"
 
 
+def code_delta_text(base: dict | None, head: dict | None) -> str:
+    if base is None or head is None:
+        return "—"
+    return f"{code_index(head) - code_index(base):+.1f}"
+
+
 def escape(text: str) -> str:
     return text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
 
 
-def warning(file: str, text: str) -> None:
-    print(f"::warning file={escape(file)},line=1,title=Maintainability Index::{escape(text)}")
+def warning(file: str, text: str, title: str = "Maintainability Index") -> None:
+    print(f"::warning file={escape(file)},line=1,title={escape(title)}::{escape(text)}")
 
 
 def summary(text: str) -> None:
@@ -178,6 +204,32 @@ def summary(text: str) -> None:
     if path:
         with open(path, "a", encoding="utf-8") as out:
             out.write(text + "\n")
+
+
+def judge_change(path: str, previous: dict, new: dict, production: bool, findings: list, notices: list) -> str:
+    """Adds the findings or notices of a file measured on both sides; returns its note."""
+    index, before = new["maintainability_index"], previous["maintainability_index"]
+    drop = code_index(previous) - code_index(new)
+    code_worse = drop >= CODE_TOLERANCE
+    change = f"MI {label(previous)} ({grade(previous)}) -> {label(new)} ({grade(new)}) ({delta_text(previous, new)})"
+    code = f", code {code_delta_text(previous, new)}"
+
+    if drop >= REGRESSION:
+        below = production and index < MINIMUM
+        findings.append((path, change + code + (", below B" if below else "")))
+        return "regression"
+
+    if before >= POOR > index or (production and index < MINIMUM):
+        threshold = f"below {POOR:.0f}" if index < POOR else "below B"
+        if code_worse:
+            findings.append((path, f"{change}{code} ({threshold})"))
+            return "now poor" if index < POOR else "below B"
+        notices.append((path, f"{change}{code} ({threshold}, comments only)"))
+        return f"{threshold}, comments only"
+
+    if index - before >= IMPROVEMENT:
+        return "recovered" if before < MODERATE <= index else "improved"
+    return ""
 
 
 def check_changes(base: str) -> int:
@@ -191,10 +243,11 @@ def check_changes(base: str) -> int:
     )
     old = measure_base(base, changed)
 
-    rows, findings = [], []
+    rows, findings, notices = [], [], []
     for path in changed:
         new, previous = head.get(path), old.get(path)
         text = delta_text(previous, new)
+        production = not is_test_path(path)
 
         if new is None:
             note = "not measured"
@@ -202,35 +255,11 @@ def check_changes(base: str) -> int:
             note = "new file"
             if new["maintainability_index"] < POOR:
                 findings.append((path, f"new file with MI {label(new)} ({grade(new)}, below {POOR:.0f})"))
-            elif not is_test_path(path) and new["maintainability_index"] < MINIMUM:
+            elif production and new["maintainability_index"] < MINIMUM:
                 note = "new file, below B"
                 findings.append((path, f"new file with MI {label(new)} ({grade(new)}, below B)"))
-        elif new["maintainability_index"] - previous["maintainability_index"] <= -REGRESSION:
-            note = "regression"
-            below = not is_test_path(path) and new["maintainability_index"] < MINIMUM
-            findings.append(
-                (
-                    path,
-                    f"MI {label(previous)} ({grade(previous)}) -> {label(new)} ({grade(new)}) ({delta_text(previous, new)})"
-                    + (", below B" if below else ""),
-                )
-            )
-        elif previous["maintainability_index"] >= POOR > new["maintainability_index"]:
-            note = "now poor"
-            findings.append(
-                (path, f"MI {label(previous)} ({grade(previous)}) -> {label(new)} ({grade(new)}) (below {POOR:.0f})")
-            )
-        elif not is_test_path(path) and new["maintainability_index"] < MINIMUM:
-            note = "below B"
-            findings.append((path, f"MI {label(new)} ({grade(new)}, below B)"))
-        elif new["maintainability_index"] - previous["maintainability_index"] >= IMPROVEMENT:
-            note = (
-                "recovered"
-                if previous["maintainability_index"] < MODERATE <= new["maintainability_index"]
-                else "improved"
-            )
         else:
-            note = ""
+            note = judge_change(path, previous, new, production, findings, notices)
 
         rows.append(
             (
@@ -239,6 +268,7 @@ def check_changes(base: str) -> int:
                 label(new),
                 grade_text(previous, new),
                 text,
+                code_delta_text(previous, new),
                 new["cyclomatic_complexity"] if new else "—",
                 new["loc"] if new else "—",
                 note,
@@ -246,25 +276,36 @@ def check_changes(base: str) -> int:
         )
 
     rows.sort(key=lambda row: (row[4] == "new", float(row[4].replace("+", "")) if row[4] not in ("—", "new") else 0))
-    table = ["| File | Base MI | Head MI | Grade | Δ | CCN | LOC | Note |", "|---|---|---|---|---|---|---|---|"]
-    for path, before, after, letters, change, ccn, loc, note in rows:
-        table.append(f"| `{path}` | {before} | {after} | {letters} | {change} | {ccn} | {loc} | {note} |")
+    table = [
+        "| File | Base MI | Head MI | Grade | Δ | Δ code | CCN | LOC | Note |",
+        "|---|---|---|---|---|---|---|---|---|",
+    ]
+    for path, before, after, letters, change, code_change, ccn, loc, note in rows:
+        table.append(
+            f"| `{path}` | {before} | {after} | {letters} | {change} | {code_change} | {ccn} | {loc} | {note} |"
+        )
 
     for path, text in findings:
         warning(path, text)
+    for path, text in notices:
+        warning(path, text, "Maintainability Index (comments only)")
 
     if findings:
         verdict = f"**{len(findings)}** maintainability finding(s) on the changed files."
     else:
         verdict = "No maintainability regression on the changed files."
+    if notices:
+        verdict += f" **{len(notices)}** notice(s): the comment term alone moved a file below a threshold."
     summary(
         "### Maintainability Index\n\n"
         + verdict
         + "\n\n"
         + "\n".join(table)
-        + "\n\nThe index is the SEI MI (Halstead volume, cyclomatic complexity, lines of code); "
+        + "\n\nThe index is the SEI MI (Halstead volume, cyclomatic complexity, lines of code, comments); "
         "large files naturally score low. Grades: A >= 85, B >= 70, C >= 55, D >= 40, E >= 20, F below 20. "
-        "The check warns by default; set STRICT=true to fail on these findings."
+        "Δ code leaves out the comment term (a sine of the comment ratio): changes are judged on it, so "
+        "comments alone never fail a change. The check warns by default; set STRICT=true to fail on the "
+        "findings. Notices never fail."
     )
     return 1 if findings and os.environ.get("STRICT") == "true" else 0
 
@@ -301,7 +342,7 @@ def full_report() -> int:
         + "\n".join(f"- {name}: **{count}** file(s)" for name, count in bands)
         + "\n\nLowest files:\n\n"
         + "\n".join(table)
-        + "\n\nThe index is the SEI MI (Halstead volume, cyclomatic complexity, lines of code); "
+        + "\n\nThe index is the SEI MI (Halstead volume, cyclomatic complexity, lines of code, comments); "
         "large files naturally score low. This report never fails."
     )
     return 0

@@ -67,6 +67,7 @@ add_library(es-launcher-objects OBJECT
     src/dolphin/DolphinGenerator.cpp
     src/dolphin/DolphinShaders.cpp
     src/dolphin/DolphinProfiles.cpp
+    src/dolphin/DolphinWiimotes.cpp
     src/pcsx2/Pcsx2Controllers.cpp
     src/pcsx2/Pcsx2Generator.cpp
     src/ppsspp/PpssppGenerator.cpp

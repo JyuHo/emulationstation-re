@@ -10,8 +10,6 @@
 #include "util/Gamepad.h"
 #include "util/Text.h"
 
-#include <algorithm>
-#include <cctype>
 #include <filesystem>
 #include <optional>
 #include <system_error>
@@ -50,6 +48,9 @@ namespace es::launcher::dosbox
 		fs::path game = gameDir(ctx);
 		fs::path resources = ctx.paths.configFor("dosbox");
 
+		// Each -c runs a DOS command at startup. The "set" ones leave variables for the game's own
+		// scripts: %WORKDIR%, %RESDIR% and %RESCONF% for the shared resources, %GAMECFG%,
+		// %GAMECONF% and %GAMEBAT% for the files found in the game's folder.
 		std::vector<std::string> args = { "--fullscreen", "--working-dir", game.string(), "-c", "set WORKDIR=" + game.string() };
 
 		std::error_code ec;
@@ -60,22 +61,18 @@ namespace es::launcher::dosbox
 				args.insert(args.end(), { "-c", "set RESCONF=" + conf->string() });
 		}
 
-		auto cfg = findFile(game, "dosbox.cfg");
-		auto conf = findFile(game, "dosbox.conf");
-		auto bat = findFile(game, "dosbox.bat");
-		if (cfg)
+		// the game's own files: a dosbox.cfg is preferred to a dosbox.conf; dosbox.bat is started
+		const auto cfg = findFile(game, "dosbox.cfg");
+		const auto conf = cfg ? std::nullopt : findFile(game, "dosbox.conf");
+		const auto bat = findFile(game, "dosbox.bat");
+		if (cfg || conf)
 		{
-			std::string name = cfg->filename().string();
-			args.insert(args.end(), { "--conf", name, "-c", "set GAMECFG=" + name });
-		}
-		else if (conf)
-		{
-			std::string name = conf->filename().string();
-			args.insert(args.end(), { "--conf", name, "-c", "set GAMECONF=" + name });
+			const std::string name = (cfg ? *cfg : *conf).filename().string();
+			args.insert(args.end(), { "--conf", name, "-c", (cfg ? "set GAMECFG=" : "set GAMECONF=") + name });
 		}
 		if (bat)
 		{
-			std::string name = bat->filename().string();
+			const std::string name = bat->filename().string();
 			args.insert(args.end(), { name, "-c", "set GAMEBAT=" + name });
 		}
 
