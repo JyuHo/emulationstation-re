@@ -24,6 +24,7 @@
 			<section class="card">
 				<div class="card-head" id="playingHead"></div>
 				<div class="card-body" id="playing"></div>
+				<div class="cheevos" id="cheevos" hidden></div>
 			</section>
 
 			<section class="card">
@@ -117,7 +118,38 @@ function showSystems(list) {
 	document.getElementById("top").innerHTML = top ? '<table class="list"><tbody>' + top + '</tbody></table>' : '<div class="empty">Nothing played yet</div>';
 }
 
+// RetroAchievements of the running game: {} when it has none, ES keeps the list a minute
+function showAchievements(data) {
+	var el = document.getElementById("cheevos");
+	if (!data || !data.total) {
+		el.hidden = true;
+		el.innerHTML = "";
+		return;
+	}
+
+	var percent = Math.round(data.won * 100 / data.total);
+	var rows = data.achievements.map(function(a) {
+		return '<tr' + (a.earned ? '' : ' class="locked"') + '>' +
+			'<td style="width:48px"><img class="badge" loading="lazy" src="' + ES.escapeHtml(a.image) + '" alt=""></td>' +
+			'<td><div>' + ES.escapeHtml(a.title) + '</div><div class="muted">' + ES.escapeHtml(a.description) + '</div></td>' +
+			'<td class="num muted">' + a.points + '</td>' +
+			'</tr>';
+	}).join("");
+
+	el.innerHTML =
+		'<div class="cheevos-head">' + ES.icon("trophy") + '<span>' + data.won + ' / ' + data.total + ' (' + percent + '%)' +
+		(data.hardcore ? ' - Hardcore' : '') + '</span></div>' +
+		'<div class="bar"><span style="width:' + percent + '%"></span></div>' +
+		'<div class="cheevos-list"><table class="list"><tbody>' + rows + '</tbody></table></div>';
+	el.hidden = false;
+}
+
 ES.onStatus(function(game) {
+	if (game)
+		ES.getJson("/runningGame/achievements").then(showAchievements).catch(function() { showAchievements(null); });
+	else
+		showAchievements(null);
+
 	var el = document.getElementById("playing");
 	if (game === undefined) {
 		el.innerHTML = '<div class="empty">EmulationStation does not answer</div>';

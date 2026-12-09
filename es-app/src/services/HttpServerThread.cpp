@@ -24,7 +24,7 @@
 #include "ContentInstaller.h"
 #include "InputManager.h"
 
-/* 
+/*
 
 Misc APIS
 -----------------
@@ -38,6 +38,7 @@ POST /notify													-> body must contain the message text as text/plain
 POST /launch													-> body must contain the exact file path as text/plain
 POST /input														-> body must contain an input name (left, right, up, down, a, b...) as text/plain
 GET  /runningGame
+GET  /runningGame/achievements                                  -> RetroAchievements progress of the running game
 GET  /isIdle
 
 System/Games APIS
@@ -45,7 +46,7 @@ System/Games APIS
 GET  /systems
 GET  /systems/{systemName}
 GET  /systems/{systemName}/logo
-GET  /systems/{systemName}/games/{gameId}		
+GET  /systems/{systemName}/games/{gameId}
 POST /systems/{systemName}/games/{gameId}						-> body must contain the game metadata to save as application/json
 GET  /systems/{systemName}/games/{gameId}/media/{mediaType}
 POST /systems/{systemName}/games/{gameId}/media/{mediaType}		-> body must contain the file bytes to save. Content-type must be valid.

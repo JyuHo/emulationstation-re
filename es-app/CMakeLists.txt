@@ -377,6 +377,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpServerThreadGamelist.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpServerThreadResources.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpApi.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpApiAchievements.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpFileApi.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpFileApiRead.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpFileApiWrite.cpp

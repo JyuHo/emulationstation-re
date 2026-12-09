@@ -17,6 +17,7 @@ public:
 	static std::string getSystemGames(SystemData* system);
 
 	static std::string getRunnningGameInfo();
+	static std::string getRunningGameAchievements();
 
 	static std::string ToJson(SystemData* system, bool localpaths = false);
 	static std::string ToJson(FileData* file, bool localpaths = false);
