@@ -38,8 +38,10 @@ namespace Utils
 			std::vector<ZipInfo> infolist();
 
 			static unsigned int computeCRC(unsigned int crc, const void* ptr, size_t buf_len);
+			// Inflates an in-memory gzip stream; false when it is not one or is damaged
+			static bool gunzip(const std::string& data, std::string& output);
 
-		private:
+		  private:
 			std::string getInternalFilename(const std::string& fileName);
 
 			std::map<std::string, std::string> mUtfTo437Names;

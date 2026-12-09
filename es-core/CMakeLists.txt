@@ -196,6 +196,7 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/HttpReq.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/HttpReqPerform.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/HttpReqUtils.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/HttpReqDecode.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ImageIO.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ImageIOStb.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ImageIOSize.cpp

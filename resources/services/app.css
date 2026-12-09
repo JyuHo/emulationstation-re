@@ -225,6 +225,12 @@ table.list tbody tr:hover { background: var(--card-hover); }
 .playing { display: flex; gap: 14px; align-items: center; }
 .playing img { width: 96px; height: 72px; object-fit: contain; background: var(--panel); border-radius: 6px; flex-shrink: 0; }
 .playing-name { font-weight: 600; font-size: 15px; }
+.cheevos { padding: 0 18px 16px; }
+.cheevos-head svg { width: 18px; height: 18px; color: var(--accent); }
+.cheevos-head { display: flex; gap: 8px; align-items: center; font-weight: 600; margin-bottom: 8px; }
+.cheevos-list { max-height: 320px; overflow-y: auto; margin-top: 10px; }
+.cheevos .badge { width: 40px; height: 40px; border-radius: 4px; display: block; }
+.cheevos tr.locked { opacity: 0.55; }
 
 /* ---------- Games page ---------- */
 

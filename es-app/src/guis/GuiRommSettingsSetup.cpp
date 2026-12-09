@@ -31,35 +31,34 @@ void GuiRommSettings::setupIntegration()
 	    { mNeedsMenuReload = true; });
 }
 
-// Changing the server invalidates the token issued by the previous one, so the
-// address callback unpairs the device when needed.
+// Changing the server invalidates the token issued by the previous one: editing the address of a
+// paired device asks first, then switchServer() unpairs, drops the old library and pairs again.
 void GuiRommSettings::setupServer()
 {
 	RommConfig config = RommConfig::load();
 
 	addGroup(_("SERVER"));
 
-	addInputTextRow(_("SERVER ADDRESS"), config.url, false, nullptr, [this](const std::string& value)
+	addInputTextRow(
+	    _("SERVER ADDRESS"), config.url, false,
+	    [this](Window*, std::string title, std::string value, const std::function<void(std::string)>& save)
+	    { editServerAddress(title, value, save); },
+	    [this](const std::string& value)
 	    {
-		bool wasPaired = RommConfig::load().isPaired();
+		    SystemConf::getInstance()->set(CONF_URL, normalizeUrl(value));
+		    SystemConf::getInstance()->saveSystemConf();
 
-		SystemConf::getInstance()->set(CONF_URL, normalizeUrl(value));
-		SystemConf::getInstance()->saveSystemConf();
+		    // A token belongs to the server that issued it: a token left for another address is dropped.
+		    RommConfig after = RommConfig::load();
+		    if (!after.token.empty() && !after.isPaired())
+			    RommConfig::clearCredentials(true);
 
-		// A token belongs to the server that issued it: changing the address unpairs.
-		RommConfig after = RommConfig::load();
-		if (!after.token.empty() && !after.isPaired())
-		{
-			RommConfig::clearCredentials(true);
-			if (wasPaired)
-				mWindow->displayNotificationMessage(_("ROMM SERVER CHANGED; THIS DEVICE IS NOW UNPAIRED"));
-		}
-
-		if (mStatus != nullptr)
-		{
-			mStatus->setText(rommAccountText(RommConfig::load()));
-			mMenu.updateSize();
-		} });
+		    if (mStatus != nullptr)
+		    {
+			    mStatus->setText(rommAccountText(RommConfig::load()));
+			    mMenu.updateSize();
+		    }
+	    });
 
 	mInsecure = addSwitch(_("ALLOW SELF-SIGNED CERTIFICATE"),
 	    _("Only for HTTPS servers using a certificate you created yourself."),

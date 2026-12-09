@@ -377,12 +377,14 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpServerThreadGamelist.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpServerThreadResources.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpApi.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpApiAchievements.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpFileApi.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpFileApiRead.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpFileApiWrite.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpFileAccess.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievements.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsGame.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsRunningGame.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsUser.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsInfo.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsHashTable.cpp
@@ -520,6 +522,8 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettingsMediaSelection.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettingsPairing.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettingsSetup.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettingsServer.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettingsSwitch.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettingsSetupAccount.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettingsSetupLibrary.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommPairing.cpp

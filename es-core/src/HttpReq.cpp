@@ -177,7 +177,7 @@ HttpReq::Status HttpReq::status()
 std::string HttpReq::getContent()
 {
 	if (mFilePath.empty())
-		return mContent.str();
+		return decodeBody(mContent.str());
 
 	try
 	{

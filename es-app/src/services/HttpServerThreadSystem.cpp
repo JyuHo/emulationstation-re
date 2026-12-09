@@ -79,6 +79,14 @@ void registerSystemRoutes(httplib::Server* server, Window* window)
 		else
 			res.set_content(ret, "application/json"); });
 
+	// Achievements of the running game, unlocked first ({} when it has none to show)
+	server->Get("/runningGame/achievements", [](const httplib::Request& req, httplib::Response& res)
+	    {
+		if (!isAllowed(req, res))
+			return;
+
+		res.set_content(HttpApi::getRunningGameAchievements(), "application/json"); });
+
 	server->Get("/isIdle", [](const httplib::Request& req, httplib::Response& res)
 	    {
 		if (!isAllowed(req, res))
