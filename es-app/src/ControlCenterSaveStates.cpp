@@ -80,6 +80,10 @@ void ControlCenter::buildSaveStates()
 		if (state == nullptr || !state->isSlotValid() || state->slot < -1)
 			continue;
 
+		// another emulator's states can't be loaded into the running one
+		if (state->config != nullptr && !state->config->emulator.empty() && !state->config->isActiveConfig(mGame))
+			continue;
+
 		SaveEntry entry;
 		entry.display.slot = state->slot;
 		entry.display.label = state->slot == -1 ? _("AUTO SAVE") : _("SLOT") + " " + std::to_string(state->slot);
