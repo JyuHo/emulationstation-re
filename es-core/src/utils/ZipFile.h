@@ -41,7 +41,7 @@ namespace Utils
 			// Inflates an in-memory gzip stream; false when it is not one or is damaged
 			static bool gunzip(const std::string& data, std::string& output);
 
-		private:
+		  private:
 			std::string getInternalFilename(const std::string& fileName);
 
 			std::map<std::string, std::string> mUtfTo437Names;

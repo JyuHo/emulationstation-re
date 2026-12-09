@@ -165,7 +165,7 @@ private:
   int mPercent;
   int64_t mPosition;
 
-  std::map<std::string, std::string> mResponseHeaders;	
+  std::map<std::string, std::string> mResponseHeaders;
 };
 
 #endif // ES_CORE_HTTP_REQ_H

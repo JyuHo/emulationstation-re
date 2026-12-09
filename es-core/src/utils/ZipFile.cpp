@@ -39,10 +39,10 @@ namespace Utils
 			const uint8_t flags = (uint8_t)data[3];
 			size_t pos = 10;
 
-			if (flags & 0x04) // FEXTRA
+			if (flags & 0x04)   // FEXTRA
 				pos += 2 + ((uint8_t)data[pos] | ((uint8_t)data[pos + 1] << 8));
 
-			for (uint8_t zeroTerminated : { 0x08, 0x10 }) // FNAME, FCOMMENT
+			for (uint8_t zeroTerminated : { 0x08, 0x10 })   // FNAME, FCOMMENT
 			{
 				if (!(flags & zeroTerminated))
 					continue;
@@ -53,7 +53,7 @@ namespace Utils
 				pos++;
 			}
 
-			if (flags & 0x02) // FHCRC
+			if (flags & 0x02)   // FHCRC
 				pos += 2;
 
 			if (pos + 8 > data.size())
