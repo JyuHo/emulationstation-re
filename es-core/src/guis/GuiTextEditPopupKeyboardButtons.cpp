@@ -43,7 +43,8 @@ namespace
 
 void GuiTextEditPopupKeyboard::buildKeyboard()
 {
-	const KeyboardLayout& layout = getKeyboardLayout(SystemConf::getInstance()->get("system.language"));
+	const std::string language = SystemConf::getInstance()->get("system.language");
+	const KeyboardLayout& layout = getKeyboardLayout(language);   // a static table, whatever the language
 
 	// One grid column per key; the four layers of each group are stacked into a
 	// single visible row by the entries below.

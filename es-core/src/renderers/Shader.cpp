@@ -18,11 +18,11 @@ namespace Renderer
 
 	void Shader::deleteShader()
 	{
-		if (id >= 0 && compileStatus)
+		if (id != 0 && compileStatus)
 		{
 			glDeleteShader(id);
 			compileStatus = false;
-			id = -1;
+			id = 0;
 		}
 	}
 

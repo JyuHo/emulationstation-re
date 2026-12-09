@@ -98,7 +98,7 @@ namespace Utils
 				}
 
 				start--;
-				if (start >= 0 && input[start] == '(' && parenth == 0)
+				if (input[start] == '(' && parenth == 0)   // start > 0 before the decrement
 				{
 					start++;
 					break;

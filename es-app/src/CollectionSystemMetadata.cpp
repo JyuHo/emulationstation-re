@@ -72,6 +72,7 @@ void CollectionSystemManager::updateCollectionFolderMetadata(SystemData* sys)
 			case 3:
 			case 4:
 				games_list += '\n';
+				[[fallthrough]];
 			case 1:
 				games_list += "- " + file->getName();
 				break;

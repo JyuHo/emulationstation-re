@@ -20,7 +20,7 @@ namespace Renderer
 			mVertexArray = 0;
 		}
 
-		if (mId >= 0)
+		if (mId != 0)
 		{
 			for (auto shader : mAttachedShaders)
 				shader.deleteShader();
@@ -28,7 +28,7 @@ namespace Renderer
 			mAttachedShaders.clear();
 
 			SHADER_GL_CALL(glDeleteProgram(mId));
-			mId = -1;
+			mId = 0;
 		}
 	}
 
