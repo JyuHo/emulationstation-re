@@ -298,6 +298,20 @@ static void testDuckStation()
 	CHECK(cmd.argv.back() == m3u.string());
 	CHECK(readFile(m3u) == (tmp.path / "roms" / "FF7 (Disc 1).chd").string() + "\n" + (tmp.path / "roms" / "FF7 (Disc 2).chd").string() + "\n");
 
+	// The bundled standalone set gives the external overlay its PNG, but not over a stretched picture
+	CHECK(cmd.bezelOverlay.empty());
+	writeFile(tmp.path / "deco" / "default_standalone" / "systems" / "psx.png", "");
+	ctx.paths.decorations = { tmp.path / "deco" };
+	ctx.settings = Settings({}, {}, {});
+	cmd = Launch(ctx).prepare();
+	CHECK(cmd.bezelOverlay == tmp.path / "deco" / "default_standalone" / "systems" / "psx.png");
+	ctx.settings = Settings({}, { { "duckstation_stretch", "1" } }, {});
+	cmd = Launch(ctx).prepare();
+	CHECK(cmd.bezelOverlay.empty());
+	ctx.settings = Settings({}, { { "bezel", "none" } }, {});
+	cmd = Launch(ctx).prepare();
+	CHECK(cmd.bezelOverlay.empty());
+
 	// without DuckStation
 	writeFile(tmp.path / "bin" / "duckstation-qt", "", false);
 	fs::permissions(tmp.path / "bin" / "duckstation-qt", fs::perms::owner_read);

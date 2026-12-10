@@ -5,6 +5,9 @@
 
 #include "duckstation/DuckStationVideo.h"
 
+#include "duckstation/DuckStationGenerator.h"
+
+#include "util/Decorations.h"
 #include "util/IniFile.h"
 
 #include <string>
@@ -19,7 +22,20 @@ namespace es::launcher::duckstation
 		{
 			return value ? "true" : "false";
 		}
+
+		// Stretch To Fill: the game covers the whole screen, whatever its ratio
+		bool stretched(const Settings& s)
+		{
+			return s.getBool("duckstation_stretch", false) || s.getString("duckstation_ratio") == "Auto (Match Window)";
+		}
 	}   // namespace
+
+	std::filesystem::path DuckStationGenerator::bezelOverlay(const LaunchContext& ctx)
+	{
+		if (stretched(ctx.settings))
+			return {};
+		return decorations::find(ctx, decorations::Kind::Image, decorations::Scope::Standalone).value_or(std::filesystem::path());
+	}
 
 	void writeVideo(const LaunchContext& ctx, IniFile& ini)
 	{
@@ -54,8 +70,7 @@ namespace es::launcher::duckstation
 		// [Display]: the aspect ratio is either stretched to the window or kept at the
 		// game's native one; a manual ratio passes through as DuckStation's own name.
 		std::string ratio = s.getString("duckstation_ratio");
-		bool stretch = s.getBool("duckstation_stretch", false);
-		if (stretch || ratio == "Auto (Match Window)")
+		if (stretched(s))
 			ini.set("Display", "AspectRatio", "Stretch To Fill");
 		else
 			ini.set("Display", "AspectRatio", ratio.empty() ? "Auto (Game Native)" : ratio);

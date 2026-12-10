@@ -35,5 +35,9 @@ namespace es::launcher::duckstation
 		// The pieces configure() is made of, public for the tests. Throw LaunchError.
 		static void writeSettings(const LaunchContext& ctx, util::IniFile& settings);
 		static void writeControllers(const LaunchContext& ctx, util::IniFile& settings);
+
+		// The picture ES draws over the full-screen game, as for PCSX2 and Dolphin; empty without
+		// one, or when the game is stretched to the whole screen and would go under the frame.
+		static std::filesystem::path bezelOverlay(const LaunchContext& ctx);
 	};
 }
