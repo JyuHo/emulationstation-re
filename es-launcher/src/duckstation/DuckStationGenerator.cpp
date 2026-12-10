@@ -243,6 +243,7 @@ namespace es::launcher::duckstation
 		}
 
 		Command cmd;
+		cmd.bezelOverlay = bezelOverlay(ctx);
 		cmd.argv = *program;
 		cmd.argv.insert(cmd.argv.end(), { "-batch", "-nogui", "-fullscreen" });
 		if (!ctx.saveState.file.empty())

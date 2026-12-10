@@ -11,7 +11,7 @@ namespace GuiMenuInternal
 
 	bool isStandaloneBezelEmulator(const std::string& emulator)
 	{
-		return emulator == "pcsx2" || emulator == "dolphin";
+		return emulator == "pcsx2" || emulator == "dolphin" || emulator == "duckstation";
 	}
 
 	// other networks are wifi2.ssid/wifi2.key, wifi3.*, ... in batocera.conf

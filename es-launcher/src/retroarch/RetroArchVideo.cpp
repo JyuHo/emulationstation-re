@@ -6,7 +6,9 @@
 #include "retroarch/RetroArchGenerator.h"
 
 #include "retroarch/Cores.h"
+#include "retroarch/RetroArchBezelCutout.h"
 #include "retroarch/RetroArchConfig.h"
+#include "util/DecorationFiles.h"
 #include "util/Decorations.h"
 #include "util/Files.h"
 
@@ -95,14 +97,17 @@ namespace es::launcher::retroarch
 
 	// Enable the bezel overlay found for the system. A .cfg overlay is used as it is; a
 	// bare image becomes a generated overlay of one full screen picture. A picture that
-	// cannot be written turns the overlay off instead of failing the launch, and the
-	// core's own aspect ratio is forced so that the cutout matches the game.
+	// cannot be written turns the overlay off instead of failing the launch. Unless the
+	// player chose a ratio, the game goes in the cutout the picture's .info describes,
+	// else the core's own aspect ratio is forced so that the cutout matches the game.
 	void RetroArchGenerator::setDecoration(const LaunchContext& ctx, ConfigFile& config)
 	{
-		auto overlay = decorationOverlay(ctx);
-		config.set("input_overlay_enable", overlay.has_value());
-		if (!overlay)
+		const auto decoration = decorationOverlay(ctx);
+		config.set("input_overlay_enable", decoration.has_value());
+		if (!decoration)
 			return;
+
+		auto overlay = decoration;
 
 		// A bare picture: an overlay of one full screen image
 		if (overlay->extension() != ".cfg")
@@ -125,14 +130,22 @@ namespace es::launcher::retroarch
 		config.set("input_overlay_hide_in_menu", true);
 		config.set("input_overlay_show_inputs", 0);
 
+		// The player's explicit ratio always wins.
+		if (ctx.settings.get("ratio"))
+			return;
+
+		// A Batocera picture with a .info gives the exact place of the game in it.
+		if (const auto picture = decorations::files::overlayIn(decoration->parent_path(), decoration->stem().string(), decorations::Kind::Image))
+		{
+			if (const auto cutout = bezel::readCutout(*picture); cutout && bezel::setViewport(config, *cutout, ctx.screenWidth, ctx.screenHeight))
+				return;
+		}
+
 		// The Bezel Project draws its cutout for the emulated system's own ratio
 		// (4:3 consoles, 3:2 Game Boy Advance, 16:9 PSP...), not for a fixed 4:3
-		// picture. Keep the player's explicit ratio, otherwise let the core decide.
-		if (!ctx.settings.get("ratio"))
-		{
-			config.set("video_aspect_ratio_auto", false);
-			config.set("aspect_ratio_index", coreRatioIndex);
-		}
+		// picture: let the core decide.
+		config.set("video_aspect_ratio_auto", false);
+		config.set("aspect_ratio_index", coreRatioIndex);
 	}
 
 	// Write the video and audio keys: fullscreen at the desktop resolution, the player's

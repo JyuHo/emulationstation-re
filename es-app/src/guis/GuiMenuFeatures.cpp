@@ -10,7 +10,7 @@ void GuiMenuPages::addFeatureItem(Window* window, GuiSettings* settings, const C
 	if (feat.preset == "hidden")
 		return;
 
-	// The decoration preset is RetroArch's, or the experimental external overlay for PCSX2/Dolphin.
+	// The decoration preset is RetroArch's, or the experimental external overlay for PCSX2, Dolphin and DuckStation.
 	if ((feat.preset == "decorations" || feat.preset == "bezel") && configName != "global" &&
 	    !GuiMenuInternal::isRetroArchEmulator(emulator) && !(GuiMenuInternal::isStandaloneBezelEmulator(emulator) && GameBezel::isEnabled()))
 		return;

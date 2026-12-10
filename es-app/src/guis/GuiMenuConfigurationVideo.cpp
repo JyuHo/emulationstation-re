@@ -3,7 +3,7 @@
 // Video, shader, filter and overlay options of a system.
 //
 // Shaders, video filters and bezels are only offered for RetroArch, except the external bezel
-// overlay that the standalone PCSX2 and Dolphin launchers understand. Each option list starts
+// overlay that the standalone PCSX2, Dolphin and DuckStation launchers understand. Each option list starts
 // with AUTO/NONE where the underlying setting does, and every row saves immediately through
 // SystemConf. Values are stored under the configuration name of the page (global, system or
 // game), and the helpers keep the feature checks next to the row they guard.

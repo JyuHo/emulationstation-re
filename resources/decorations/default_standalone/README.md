@@ -6,4 +6,4 @@ These bezels come from the official Batocera decoration sets:
 - Copyright (c) the Batocera team and the bezel authors
 
 ES-RE uses the system PNG as an external overlay for standalone emulators such
-as PCSX2 and Dolphin. The `.info` files keep the 4:3 viewport used by RetroArch.
+as PCSX2, Dolphin and DuckStation. The `.info` files keep the 4:3 viewport used by RetroArch.
