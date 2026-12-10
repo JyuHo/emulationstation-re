@@ -44,6 +44,11 @@ class GuiMenuPages
 	{
 	}
 
+	// The settings pages close the menu with "delete this" through a GuiMenuPages pointer.
+	// GuiMenuPages is not GuiMenu's first base, so the destructor must be virtual for that
+	// delete to free the whole GuiMenu instead of an address inside it.
+	virtual ~GuiMenuPages() = default;
+
 	// State shared by the helpers of one settings page. Passing a single context keeps the
 	// helper signatures short and makes the order in which rows are added explicit.
 	struct ThemeConfigOption
