@@ -9,7 +9,7 @@ name: Maintainability Index
 on:
   pull_request:
   push:
-    branches: [master]  # keeps the README badge up to date
+    branches: [master]  # publishes the README badge
   workflow_dispatch:
 
 permissions:
@@ -45,5 +45,51 @@ jobs:
           if [ -n "$BASE" ] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
             /tmp/venv/bin/python .github/scripts/maintainability.py --base "$BASE"
           else
-            /tmp/venv/bin/python .github/scripts/maintainability.py
+            /tmp/venv/bin/python .github/scripts/maintainability.py --badge badge/maintainability.json
           fi
+
+      - name: Keep the README badge
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        uses: actions/upload-artifact@v7
+        with:
+          name: maintainability-badge
+          path: badge/maintainability.json
+          retention-days: 1
+
+  # The README badge reads badge/maintainability.json from the badges branch through shields.io.
+  # Only this job can write to the repository, and only for a push to master.
+  badge:
+    name: Publish the README badge
+    needs: maintainability
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: maintainability-badge
+          path: badge
+
+      - name: Commit the badge to the badges branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          git init -q publish
+          cd publish
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${REPOSITORY}.git"
+          if git fetch -q --depth 1 origin badges; then
+            git checkout -q -b badges FETCH_HEAD
+          else
+            git checkout -q --orphan badges
+          fi
+          cp ../badge/maintainability.json maintainability.json
+          git add maintainability.json
+          if git diff --cached --quiet; then
+            echo "The badge did not change."
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Maintainability badge for ${GITHUB_SHA::9}"
+          git push -q origin badges

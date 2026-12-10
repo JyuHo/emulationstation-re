@@ -7,7 +7,7 @@ EmulationStation-RE
 [![Debian arm64](https://github.com/JyuHo/emulationstation-re/actions/workflows/build-debian-arm64.yml/badge.svg?branch=master)](https://github.com/JyuHo/emulationstation-re/actions/workflows/build-debian-arm64.yml)
 [![Code quality](https://github.com/JyuHo/emulationstation-re/actions/workflows/quality.yml/badge.svg?branch=master)](https://github.com/JyuHo/emulationstation-re/actions/workflows/quality.yml)
 [![Maintainability Index](https://github.com/JyuHo/emulationstation-re/actions/workflows/maintainability.yml/badge.svg?branch=master)](https://github.com/JyuHo/emulationstation-re/actions/workflows/maintainability.yml)
-[![Maintainability grade](https://img.shields.io/badge/maintainability-B-4c1)](https://github.com/JyuHo/emulationstation-re/issues/141)
+[![Maintainability grade](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FJyuHo%2Femulationstation-re%2Fbadges%2Fmaintainability.json)](https://github.com/JyuHo/emulationstation-re/actions/workflows/maintainability.yml)
 [![Linters and formatters](https://github.com/JyuHo/emulationstation-re/actions/workflows/linters.yml/badge.svg?branch=master)](https://github.com/JyuHo/emulationstation-re/actions/workflows/linters.yml)
 [![CodeQL](https://github.com/JyuHo/emulationstation-re/actions/workflows/codeql.yml/badge.svg?branch=master)](https://github.com/JyuHo/emulationstation-re/actions/workflows/codeql.yml)
 [![Latest release](https://img.shields.io/github/v/release/JyuHo/emulationstation-re)](https://github.com/JyuHo/emulationstation-re/releases/latest)
@@ -35,10 +35,11 @@ Maintainability
 ---------------
 
 The SEI Maintainability Index of the production sources (tests and vendored code excluded)
-averages **A (94.7)**. **Every production file is at B or above**; the only files still
-below B are tests, which are exempt. No production file is below 20 anymore. The baseline,
-grade distribution and burn-down
-order are tracked in
+is measured on every push to master. The **Maintainability grade** badge shows their mean
+grade and index, and the grade of the lowest production file: it is green while every
+production file is at B or above, and turns yellow or worse as soon as one falls below B.
+Tests are exempt. The run's summary lists the lowest files. The baseline, grade distribution
+and burn-down order are tracked in
 [#141](https://github.com/JyuHo/emulationstation-re/issues/141).
 The Maintainability Index check fails a pull request whose code leaves a changed production file below B.
 
