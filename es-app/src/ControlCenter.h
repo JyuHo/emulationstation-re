@@ -65,6 +65,7 @@ class ControlCenter
 	void hide();
 	void restoreGameWindow();
 	void buildSaveStates();
+	void addMelonDSStates();
 	std::string melonDSStatePath(int slot) const;
 	std::vector<ControlCenterSaveState> displaySaveStates() const;
 	void loadSaveState(int index);
