@@ -310,6 +310,66 @@ static void testGameOptions()
 	RetroArchGenerator::setDecoration(ctx, ratioDeco);
 	CHECK(ratioDeco.get("aspect_ratio_index") == "1");
 
+	// A picture with a Batocera .info: the game fills the cutout, each axis scaled to the screen
+	const fs::path ambiance = tmp.path / "deco5" / "Ambiance";
+	writeFile(ambiance / "snes.png", "");
+	writeFile(ambiance / "snes.info", "{\"width\":1920, \"height\":1080, \"top\":40, \"left\":300, \"bottom\":60, \"right\":180, \"opacity\":1.0}");
+	ctx.paths.decorations = { tmp.path / "deco5" };
+	ctx.settings = Settings({ { "bezel", "Ambiance" } }, {}, {});
+	ctx.screenWidth = 2560;
+	ctx.screenHeight = 1440;
+	ConfigFile infoDeco;
+	RetroArchGenerator::setVideoAndAudio(ctx, infoDeco);
+	RetroArchGenerator::setDecoration(ctx, infoDeco);
+	CHECK(infoDeco.get("aspect_ratio_index") == "23");   // custom
+	CHECK(infoDeco.get("custom_viewport_x") == "400");
+	CHECK(infoDeco.get("custom_viewport_y") == "53");
+	CHECK(infoDeco.get("custom_viewport_width") == "1920");
+	CHECK(infoDeco.get("custom_viewport_height") == "1307");
+	CHECK(infoDeco.get("video_viewport_bias_x") == "0.000000");
+	CHECK(infoDeco.get("video_viewport_bias_y") == "0.000000");
+
+	// The screen size is unknown: the core ratio, as without a .info
+	ctx.screenWidth = 0;
+	ConfigFile noScreen;
+	RetroArchGenerator::setDecoration(ctx, noScreen);
+	CHECK(noScreen.get("aspect_ratio_index") == "22");
+	ctx.screenWidth = 1920;
+	ctx.screenHeight = 1080;
+
+	// A .cfg overlay: the .info of the picture it shows, whatever the case of its extension
+	writeFile(ambiance / "nes.cfg", "overlays = 1\noverlay0_overlay = \"nes.png\"\n");
+	writeFile(ambiance / "nes.png", "");
+	writeFile(ambiance / "nes.Info", "{\"width\":1920,\"height\":1080,\"top\":0,\"left\":240,\"bottom\":0,\"right\":240}");
+	ctx.game.system = "nes";
+	ctx.game.rom = "/roms/nes/Zelda.nes";
+	ConfigFile cfgInfo;
+	RetroArchGenerator::setDecoration(ctx, cfgInfo);
+	CHECK(cfgInfo.get("input_overlay") == (ambiance / "nes.cfg").string());
+	CHECK(cfgInfo.get("custom_viewport_x") == "240");
+	CHECK(cfgInfo.get("custom_viewport_y") == "0");
+	CHECK(cfgInfo.get("custom_viewport_width") == "1440");
+	CHECK(cfgInfo.get("custom_viewport_height") == "1080");
+
+	// An incomplete .info is ignored
+	writeFile(ambiance / "gb.png", "");
+	writeFile(ambiance / "gb.info", "{\"width\":1920}");
+	ctx.game.system = "gb";
+	ctx.game.rom = "/roms/gb/Tetris.gb";
+	ConfigFile badInfo;
+	RetroArchGenerator::setDecoration(ctx, badInfo);
+	CHECK(badInfo.get("aspect_ratio_index") == "22");
+
+	// An explicit ratio still wins over the .info
+	ctx.game.system = "snes";
+	ctx.game.rom = "/roms/snes/Zelda.sfc";
+	ctx.settings = Settings({ { "bezel", "Ambiance" }, { "ratio", "16/9" } }, {}, {});
+	ConfigFile ratioInfo;
+	RetroArchGenerator::setVideoAndAudio(ctx, ratioInfo);
+	RetroArchGenerator::setDecoration(ctx, ratioInfo);
+	CHECK(ratioInfo.get("aspect_ratio_index") == "1");
+	CHECK(ratioInfo.get("video_viewport_bias_x") == "0.500000");
+
 	// AI translation: the target language goes into the service URL
 	ctx.settings = Settings({ { "ai_service_enabled", "1" }, { "ai_target_lang", "Fr" }, { "ai_service_url", "http://localhost:4404/" }, { "ai_service_pause", "1" } }, {}, {});
 	RetroArchGenerator::setTranslation(ctx, config);
