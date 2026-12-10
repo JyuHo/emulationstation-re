@@ -1,12 +1,11 @@
 // Save-state list of the control center: the states of the current game are read from the save
-// state repository, or from the melonDS slots, and shown in the panel newest first. Deleting a
-// state removes its file and renumbers the remaining slots.
+// state repository and shown in the panel newest first (the melonDS slots are listed in
+// ControlCenterMelonDS.cpp). Deleting a state removes its file and renumbers the remaining slots.
 #include "ControlCenter.h"
 #include "ControlCenterInternal.h"
 
 #include "LocaleES.h"
 #include "Log.h"
-#include "Paths.h"
 #include "SaveState.h"
 #include "SaveStateRepository.h"
 #include "FileData.h"
@@ -16,20 +15,8 @@
 #include <string>
 #include <vector>
 
-std::string ControlCenter::melonDSStatePath(int slot) const
-{
-	if (mGame == nullptr || slot < 1 || slot > 8)
-		return "";
-
-	FileData* source = mGame->getSourceFileData();
-	if (source == nullptr || source->getSystem() == nullptr)
-		return "";
-
-	const std::string directory = Utils::FileSystem::combine(Paths::getSavesPath(), source->getSystem()->getName());
-	const std::string stem = Utils::FileSystem::getStem(source->getPath());
-	return Utils::FileSystem::combine(directory, stem + ".ml" + std::to_string(slot));
-}
-
+// Lists the states of the running game for the panel. melonDS keeps its own slot files; every
+// other emulator goes through the save state repository of the game's system.
 void ControlCenter::buildSaveStates()
 {
 	mSaveEntries.clear();
@@ -45,38 +32,22 @@ void ControlCenter::buildSaveStates()
 	if (source == nullptr || source->getSystem() == nullptr)
 		return;
 
-	// melonDS has no command line option for a state file. Its slots are <rom>.ml1 ... .ml8,
-	// loaded with F1 ... F8 while the game runs.
 	if (source->getEmulator() == "melonds")
 	{
-		for (int slot = 1; slot <= 8; ++slot)
-		{
-			const std::string path = melonDSStatePath(slot);
-			if (!Utils::FileSystem::exists(path))
-				continue;
-
-			SaveEntry entry;
-			entry.display.slot = slot;
-			entry.display.label = _("SLOT") + " " + std::to_string(slot);
-			entry.display.date = Utils::FileSystem::getFileModificationDate(path).toLocalTimeString();
-			if (Utils::FileSystem::exists(path + ".png"))
-				entry.display.thumbnail = path + ".png";
-			entry.fileName = path;
-			entry.melonDS = true;
-			mSaveEntries.push_back(entry);
-		}
-
+		addMelonDSStates();
 		return;
 	}
 
 	if (!SaveStateRepository::isEnabled(source))
 		return;
 
+	// The repository may have been filled before the game started: read the folder again
 	SaveStateRepository* repository = source->getSystem()->getSaveStateRepository();
 	repository->refresh();
 
 	for (SaveState* state : repository->getSaveStates(source))
 	{
+		// -1 is the auto save; lower values are not states the panel can load
 		if (state == nullptr || !state->isSlotValid() || state->slot < -1)
 			continue;
 
@@ -94,10 +65,12 @@ void ControlCenter::buildSaveStates()
 		mSaveEntries.push_back(entry);
 	}
 
+	// newest first, as the emulators list them
 	std::sort(mSaveEntries.begin(), mSaveEntries.end(), [](const SaveEntry& a, const SaveEntry& b)
 	    { return a.state->creationDate > b.state->creationDate; });
 }
 
+// What the panel draws: the display part of each entry, in the same order as mSaveEntries
 std::vector<ControlCenterSaveState> ControlCenter::displaySaveStates() const
 {
 	std::vector<ControlCenterSaveState> result;
@@ -108,6 +81,8 @@ std::vector<ControlCenterSaveState> ControlCenter::displaySaveStates() const
 	return result;
 }
 
+// Deletes the state at this row of the panel, then lists the states again so the rows and the
+// slot numbers match the files left on disk.
 void ControlCenter::deleteSaveState(int index)
 {
 	LOG(LogInfo) << "ControlCenter: deleting save state " << index;

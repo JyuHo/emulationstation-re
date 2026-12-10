@@ -70,6 +70,10 @@ GRADE_BANDS = (
 )
 
 
+# shields.io colours of the README badge, by the grade of the lowest production file
+BADGE_COLORS = {"A": "brightgreen", "B": "green", "C": "yellow", "D": "orange", "E": "red", "F": "red"}
+
+
 def git(*args: str, check: bool = True) -> subprocess.CompletedProcess:
     return subprocess.run(["git", *args], cwd=ROOT, check=check, capture_output=True, text=True)
 
@@ -310,7 +314,33 @@ def check_changes(base: str) -> int:
     return 1 if findings and os.environ.get("STRICT") == "true" else 0
 
 
-def full_report() -> int:
+def production_summary(metrics: dict[str, dict]) -> tuple[float, str, float] | None:
+    """Mean MI of the production files, and the lowest one with its index."""
+    production = {path: item for path, item in metrics.items() if not is_test_path(path)}
+    if not production:
+        return None
+    lowest = min(production, key=lambda path: production[path]["maintainability_index"])
+    mean = statistics.mean(item["maintainability_index"] for item in production.values())
+    return mean, lowest, production[lowest]["maintainability_index"]
+
+
+def write_badge(path: str, mean: float, lowest: float) -> None:
+    """A shields.io endpoint: the mean grade of the production files and their lowest grade.
+
+    The colour follows the lowest file, so the badge turns yellow as soon as one production file
+    falls below B, whatever the mean."""
+    mean_grade, lowest_grade = grade({"maintainability_index": mean}), grade({"maintainability_index": lowest})
+    badge = {
+        "schemaVersion": 1,
+        "label": "maintainability",
+        "message": f"{mean_grade} ({mean:.1f}) · min {lowest_grade}",
+        "color": BADGE_COLORS[lowest_grade],
+    }
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    Path(path).write_text(json.dumps(badge) + "\n", encoding="utf-8")
+
+
+def full_report(badge: str | None = None) -> int:
     files = source_files()
     metrics = run_multimetric(
         [str(ROOT / path) for path in files], {os.path.realpath(ROOT / path): path for path in files}
@@ -328,6 +358,17 @@ def full_report() -> int:
     ]
     lowest = sorted(metrics.items(), key=lambda item: item[1]["maintainability_index"])[:15]
 
+    production = production_summary(metrics)
+    production_text = ""
+    if production:
+        mean, weakest_path, weakest = production
+        production_text = (
+            f"Production files (tests excluded): mean **{mean:.1f} ({grade({'maintainability_index': mean})})**, "
+            f"lowest `{weakest_path}` **{weakest:.1f} ({grade({'maintainability_index': weakest})})**.\n\n"
+        )
+        if badge:
+            write_badge(badge, mean, weakest)
+
     table = ["| File | MI | CCN | LOC |", "|---|---|---|---|"]
     for path, item in lowest:
         table.append(
@@ -339,6 +380,7 @@ def full_report() -> int:
         f"Measured **{len(metrics)}** C++ file(s), "
         f"**{sum(item['loc'] for item in metrics.values()):,}** lines of code.\n\n"
         f"Mean MI **{statistics.mean(values):.1f}**, median **{statistics.median(values):.1f}**.\n\n"
+        + production_text
         + "\n".join(f"- {name}: **{count}** file(s)" for name, count in bands)
         + "\n\nLowest files:\n\n"
         + "\n".join(table)
@@ -351,8 +393,9 @@ def full_report() -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base", help="measure the files changed since this commit")
+    parser.add_argument("--badge", help="with a full report, write the README badge (shields.io endpoint) here")
     args = parser.parse_args()
-    return check_changes(args.base) if args.base else full_report()
+    return check_changes(args.base) if args.base else full_report(args.badge)
 
 
 if __name__ == "__main__":
