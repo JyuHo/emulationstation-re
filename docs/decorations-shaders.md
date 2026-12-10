@@ -26,7 +26,9 @@ game; the game must use the same aspect ratio as the bezel cutout.
 ES-RE bundles Batocera's `default_standalone` set (the same files as
 [batocera-bezel](https://github.com/batocera-linux/batocera-bezel)). **AUTO**
 uses it for standalone systems, then `thebezelproject` for per-game bezels.
-The `.info` files are kept with the set for the 4:3 viewport.
+The `.info` files are kept with the set for the 4:3 viewport. On Wayland,
+the overlay helper also reads the `.info` file next to a picture from your own
+sets.
 
 It is enabled by default on Wayland and X11 sessions. Use **NONE** in
 **DECORATION SET** to disable it for a system or game, or start ES-RE with
@@ -47,14 +49,45 @@ it when gamescope exposes the layer-shell protocol.
 ### Selecting a set
 
 - **AUTO** uses the first set that has an overlay for the game, then for its
-  system: `default`, `default_unglazed`, then `thebezelproject`.
+  system: `default`, `default_unglazed`, then `thebezelproject` for RetroArch,
+  and `default_standalone` first for PCSX2 and Dolphin. A set's `default.png`
+  is only used when no set has a picture for the game or its system.
 - **NONE** disables decorations.
-- A named set uses that set only.
+- A named set uses that set, including its `default.png` for the systems it
+  has no picture of. If it has nothing for the system, RetroArch starts without
+  a bezel, while PCSX2 and Dolphin fall back to the bundled
+  `default_standalone` set.
 
 The Bezel Project installer selects `thebezelproject` for the system after a
 successful install, unless another set was already chosen. A per-system or
 per-game choice overrides the global setting. User decoration sets take
 precedence over a system set with the same name.
+
+### Adding your own sets
+
+Copy a set into `~/.local/share/emulationstation/decorations/<set>/`. It then
+appears in **DECORATION SET**. ES-RE reads the layouts of Batocera and of The
+Bezel Project. For a game, it looks in this order (folder and file names are
+matched without case):
+
+| Level | Files |
+| --- | --- |
+| Game | `<system>/<rom>`, `games/<system>/<rom>`, `GameBezels/<system>/<rom>`, then `games/<rom>` |
+| System | `<system>`, then `systems/<system>` |
+| Set default | `default` |
+
+`<rom>` is the game's file name without its extension, and `<system>` is the
+ES system name (the Mega Drive is also looked up as `genesis`). Each entry is
+a `.png`, or a RetroArch `.cfg` overlay. RetroArch takes the `.cfg` first.
+PCSX2 and Dolphin need a picture, so they take the `.png` first, or the image
+a `.cfg` refers to.
+
+When a set exists both in the user folder and in the system folder, each level
+is looked up in both copies before moving to the next one.
+
+Like Batocera's own sets, a `default.png` is usually drawn for 4:3 games. On a
+widescreen system, choose another set or **NONE** for that system if the
+bezel covers part of the picture.
 
 ### Aspect ratio
 
