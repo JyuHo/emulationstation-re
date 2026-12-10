@@ -24,9 +24,10 @@ namespace es::launcher::decorations
 		Standalone,
 	};
 
-	// The overlay of the selected decoration set for the game, then for its system. AUTO uses
-	// the first installed set with a match. RetroArch prefers default, default_unglazed then
-	// thebezelproject; standalone emulators prefer the bundled default_standalone set.
+	// The overlay of the selected decoration set for the game, then for its system, then the
+	// set's default.png. AUTO uses the first installed set with a picture for the game or its
+	// system, and only then a set's default.png. RetroArch prefers default, default_unglazed
+	// then thebezelproject; standalone emulators prefer the bundled default_standalone set.
 	ES_LAUNCHER_API std::optional<std::filesystem::path> find(const LaunchContext& ctx, Kind kind = Kind::Overlay,
 	    Scope scope = Scope::RetroArch);
 }   // namespace es::launcher::decorations

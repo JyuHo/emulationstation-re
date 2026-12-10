@@ -268,6 +268,38 @@ static void testGameOptions()
 	ctx.game.rom = "/roms/nes/Metroid.nes";
 	CHECK(RetroArchGenerator::decorationOverlay(ctx) == tmp.path / "deco2" / "thebezelproject" / "systems" / "nes.png");
 
+	// AUTO: a set's default.png never hides a real bezel of a later set, but it is used for
+	// a system that no installed set draws.
+	writeFile(tmp.path / "deco2" / "default" / "default.png", "");
+	CHECK(RetroArchGenerator::decorationOverlay(ctx) == tmp.path / "deco2" / "thebezelproject" / "systems" / "nes.png");
+	ctx.game.system = "gb";
+	ctx.game.rom = "/roms/gb/Tetris.gb";
+	CHECK(RetroArchGenerator::decorationOverlay(ctx) == tmp.path / "deco2" / "default" / "default.png");
+
+	// A set the player added, in Batocera's layout: games/<rom>.png without a system folder,
+	// systems/<system>.png, and default.png for every other system.
+	const fs::path mine = tmp.path / "deco3" / "MyBezels";
+	writeFile(mine / "games" / "Tetris.png", "");
+	writeFile(mine / "systems" / "nes.png", "");
+	writeFile(mine / "default.png", "");
+	ctx.paths.decorations = { tmp.path / "deco3" };
+	ctx.settings = Settings({ { "bezel", "MyBezels" } }, {}, {});
+	CHECK(RetroArchGenerator::decorationOverlay(ctx) == mine / "games" / "Tetris.png");
+	ctx.game.rom = "/roms/gb/Kirby.gb";
+	CHECK(RetroArchGenerator::decorationOverlay(ctx) == mine / "default.png");
+	ctx.game.system = "nes";
+	ctx.game.rom = "/roms/nes/Metroid.nes";
+	CHECK(RetroArchGenerator::decorationOverlay(ctx) == mine / "systems" / "nes.png");
+
+	// The same set in the user and the system folders: a system picture in either copy comes
+	// before the default.png of the first one.
+	writeFile(tmp.path / "deco4" / "MyBezels" / "default.png", "");
+	ctx.paths.decorations = { tmp.path / "deco4", tmp.path / "deco3" };
+	CHECK(RetroArchGenerator::decorationOverlay(ctx) == mine / "systems" / "nes.png");
+	ctx.game.system = "gba";
+	ctx.game.rom = "/roms/gba/Metroid Fusion.gba";
+	CHECK(RetroArchGenerator::decorationOverlay(ctx) == tmp.path / "deco4" / "MyBezels" / "default.png");
+
 	// An explicit ratio is still the player's choice.
 	ctx.game.system = "snes";
 	ctx.game.rom = "/roms/snes/Super Metroid (USA).sfc";
