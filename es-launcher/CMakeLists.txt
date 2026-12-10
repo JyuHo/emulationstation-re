@@ -33,6 +33,7 @@ add_library(es-launcher-objects OBJECT
     src/LaunchContext.cpp
     src/Launcher.cpp
     src/Settings.cpp
+    src/util/DecorationFiles.cpp
     src/util/Decorations.cpp
     src/util/EmulatorCommand.cpp
     src/util/Files.cpp

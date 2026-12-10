@@ -522,6 +522,12 @@ static void testDolphin()
 	cmd = Launch(ctx).prepare();
 	CHECK(cmd.bezelOverlay == tmp.path / "deco" / "default_standalone" / "systems" / "wii.png");
 
+	// A set the player chose with only a default.png keeps its own bezel on every system.
+	writeFile(tmp.path / "deco" / "MyBezels" / "default.png", "");
+	ctx.settings = Settings({}, { { "bezel", "MyBezels" }, { "controller_mode", "in" }, { "tv_mode", "1" } }, {});
+	cmd = Launch(ctx).prepare();
+	CHECK(cmd.bezelOverlay == tmp.path / "deco" / "MyBezels" / "default.png");
+
 	IniFile wiimotes = IniFile::load(user / "Config" / "WiimoteNew.ini");
 	CHECK(wiimotes.get("Wiimote1", "Source") == "1");
 	CHECK(wiimotes.get("Wiimote1", "Extension") == "Nunchuk");
