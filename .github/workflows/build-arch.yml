@@ -79,6 +79,8 @@ jobs:
           pacman -Qip packaging/arch/*.pkg.tar.zst
           pacman -U --noconfirm packaging/arch/*.pkg.tar.zst
           emulationstation --help | head -3
+          # the video previews need VLC's H.264 decoder, which the package must pull in
+          find /usr/lib /usr/lib64 -name libavcodec_plugin.so 2>/dev/null | grep -q .
           # the archlinux container image skips non-English locales (NoExtract), so check the package
           bsdtar -tf packaging/arch/*.pkg.tar.zst | grep -q 'usr/share/locale/fr/LC_MESSAGES/emulationstation2.mo$'
 
