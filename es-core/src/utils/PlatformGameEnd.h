@@ -15,7 +15,8 @@ namespace Utils
 		// helper) can keep the shell waiting on the game's output pipe: with the code in hand,
 		// ES knows the game is over and does not wait for it.
 		// The shell line that runs command with ES's descriptors: 3 is the stdout log and 4 the
-		// stderr log, 6 the GameEndPipe (when open). The line exits with the command's own code.
+		// stderr log, 6 the GameEndPipe (when open). head keeps the first 300 lines of the output
+		// for the log, and the line exits with the command's own code.
 		std::string gameShellLine(const std::string& command);
 
 		class GameEndPipe
@@ -36,11 +37,11 @@ namespace Utils
 
 			// The game's exit code, once the shell has written it
 			std::optional<int> poll();
-			// When poll() first saw the code
-			std::chrono::steady_clock::time_point endedAt() const
-			{
-				return mEndedAt;
-			}
+			// Once the game has been over for grace, ends the shell's own process group (head and
+			// the subshells), a single time: true when it did. A process that left the group, such
+			// as an AppImage runtime that unmounts its image, finishes its work on its own.
+			bool releaseShell(int shellGroup, std::chrono::steady_clock::duration grace);
+			bool releasedShell() const;
 
 		  private:
 			int mRead = -1;
@@ -48,6 +49,7 @@ namespace Utils
 			std::string mBuffer;
 			std::optional<int> mCode;
 			std::chrono::steady_clock::time_point mEndedAt;
+			bool mReleased = false;
 		};
 	}   // namespace Platform
 }   // namespace Utils

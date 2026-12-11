@@ -1,8 +1,8 @@
-// The game's exit code, read by ES from a pipe while the shell that runs the game may still be
-// waiting for processes the game left behind. See PlatformGameEnd.h.
+// The game's exit code on a pipe of its own: see PlatformGameEnd.h.
 #include "utils/PlatformGameEnd.h"
 
 #include <fcntl.h>
+#include <signal.h>
 #include <unistd.h>
 
 #include <cstdlib>
@@ -13,12 +13,8 @@ namespace Utils
 	{
 		std::string gameShellLine(const std::string& command)
 		{
-			// From the inside out: the command writes its errors to the stderr log and gets none of
-			// the extra descriptors; its exit code goes to fd 6 at once, and to fd 5 while head
-			// keeps the first 300 lines of its output for the stdout log. The outer read takes the
-			// code back from fd 5 and exits with it, so the pipeline returns the command's own exit
-			// code, not head's. The shell itself only exits once every writer of the output pipe
-			// is gone, processes the command left included: fd 6 tells ES earlier.
+			// The command gets none of the extra descriptors; its code goes to fd 6 at once, and
+			// through fd 5 to the outer read, which exits with it (not with head's code)
 			return "((((" + command + " 2>&4 3>&- 4>&- 5>&- 6>&- ; xs=$?; echo $xs 2>/dev/null >&6; echo $xs >&5)" +
 			    " | head -300 >&3) 5>&1) | (read xs; exit $xs))";
 		}
@@ -75,6 +71,21 @@ namespace Utils
 				mEndedAt = std::chrono::steady_clock::now();
 			}
 			return mCode;
+		}
+
+		bool GameEndPipe::releaseShell(int shellGroup, std::chrono::steady_clock::duration grace)
+		{
+			if (mReleased || !poll() || std::chrono::steady_clock::now() - mEndedAt < grace)
+				return false;
+
+			mReleased = true;
+			kill(-shellGroup, SIGTERM);
+			return true;
+		}
+
+		bool GameEndPipe::releasedShell() const
+		{
+			return mReleased;
 		}
 	}   // namespace Platform
 }   // namespace Utils

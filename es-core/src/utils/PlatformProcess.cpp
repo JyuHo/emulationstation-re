@@ -105,18 +105,11 @@ namespace Utils
 			return WIFEXITED(status) ? WEXITSTATUS(status) : 1;
 		}
 
-		// True once the game has exited (GameEndPipe) for longer than grace while the shell still
-		// waits for the processes it left
-		static bool gameOverFor(GameEndPipe& gameEnd, std::chrono::steady_clock::duration grace)
-		{
-			return gameEnd.poll() && std::chrono::steady_clock::now() - gameEnd.endedAt() >= grace;
-		}
-
 		// Like system(), but the command runs in a process group of its own that is stopped when
 		// stopRequested() says so. The loop polls every 50 ms: it calls tick() and stopRequested()
 		// until the shell exits. A stop sends SIGTERM to the game (its process tree, the processes
 		// that escaped it, and the shell's group), then SIGKILL 5 seconds later if it still runs.
-		// With endWithGame, the same stop ends the processes the game left once it has exited.
+		// With endWithGame, ES stops waiting a second after the game itself has exited.
 		// pauseProcess receives the control center's pause: see pauseGame() and resumeGame().
 		static int runStoppable(const std::string& cmd, const LaunchLogs& logs, const std::string& match, const std::string& launchId,
 		    const std::function<void()>& tick, const std::function<bool()>& stopRequested,
@@ -148,7 +141,6 @@ namespace Utils
 			}
 
 			bool stopping = false;
-			bool leftovers = false;
 			std::vector<pid_t> tree;
 			auto killAt = std::chrono::steady_clock::now();
 			int status = 0;
@@ -175,11 +167,9 @@ namespace Utils
 					tick();
 
 				// the game is over, but processes it left keep the shell waiting: stop them
-				if (!stopping && gameOverFor(gameEnd, std::chrono::seconds(1)))
-				{
-					leftovers = true;
-					stop("The game exited, stopping the processes it left");
-				}
+				// the game is over, but processes it left keep the shell waiting on its output
+				if (!stopping && gameEnd.releaseShell(pid, std::chrono::seconds(1)))
+					LOG(LogInfo) << "The game exited, not waiting for the processes it left";
 				else if (!stopping && stopRequested && stopRequested())
 					stop("Closing the emulator");
 				else if (stopping && std::chrono::steady_clock::now() >= killAt)
@@ -196,8 +186,10 @@ namespace Utils
 			{
 				// wrappers (AppRun, launcher scripts) can ignore SIGTERM and outlive the game
 				signalGame(tree, pid, match, "", SIGKILL);
-				return leftovers ? gameEnd.poll().value_or(0) : 0;
+				return 0;
 			}
+			if (gameEnd.releasedShell())
+				return gameEnd.poll().value_or(0);
 
 			return WIFEXITED(status) ? WEXITSTATUS(status) : 1;
 		}
