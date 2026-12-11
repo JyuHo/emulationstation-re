@@ -59,6 +59,12 @@ namespace Utils
 			// the process through wrappers and double-forks, so the control center can pause the
 			// emulator even when it is no longer in the shell's process tree.
 			std::string launchId;
+
+			// The command starts the emulator in the foreground (es-launcher): a second after it
+			// exits, ES stops waiting for the processes it left behind on the game's output (they
+			// keep running, but no longer hold ES). Commands of es_systems.cfg and ports scripts
+			// may start the real game in the background and leave it off.
+			bool endWithGame = false;
 		};
 
 		int quitES(QuitMode mode = QuitMode::QUIT);

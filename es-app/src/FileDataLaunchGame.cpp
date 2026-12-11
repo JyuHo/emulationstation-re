@@ -127,6 +127,7 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 	process.window = hideWindow ? nullptr : window;
 	process.processMatch = getPath();
 	process.launchId = launchId;
+	process.endWithGame = launch != nullptr;
 
 	// Azahar has no command-line option for a state file; send its load hotkey after start.
 	std::unique_ptr<StateHotkey> stateHotkey;
