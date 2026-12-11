@@ -1124,6 +1124,11 @@ set(CPACK_DEBIAN_PACKAGE_SECTION "games")
 set(CPACK_DEBIAN_PACKAGE_PRIORITY "optional")
 set(CPACK_DEBIAN_PACKAGE_HOMEPAGE "https://github.com/JyuHo/emulationstation-re")
 set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+# libvlc5 brings no plugin: vlc-plugin-base holds the MP4 demuxer and the H.264 decoder of the
+# video previews. shlibdeps appends the libraries ES links to.
+set(CPACK_DEBIAN_PACKAGE_DEPENDS "vlc-plugin-base")
+# The same for RPM Fusion: vlc-plugin-ffmpeg holds the decoder and pulls the base plugins.
+set(CPACK_RPM_PACKAGE_REQUIRES "vlc-plugin-ffmpeg")
 set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS_PRIVATE_DIRS "${CMAKE_BINARY_DIR}/es-launcher") # libes-launcher.so ships in the package
 set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "fonts-droid-fallback, curl, pkexec") # curl and pkexec: updates from the menu
 set(CPACK_DEBIAN_PACKAGE_CONFLICTS "emulationstation")

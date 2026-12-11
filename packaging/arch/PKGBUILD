@@ -9,7 +9,9 @@ pkgdesc="Graphical front-end for emulators with controller navigation (Linux bui
 arch=('x86_64')
 url="https://github.com/JyuHo/emulationstation-re"
 license=('MIT' 'LGPL-3.0-or-later')
-depends=('sdl3' 'sdl3_image' 'freetype2' 'curl' 'vlc' 'alsa-lib' 'fribidi' 'harfbuzz' 'libcec' 'systemd-libs' 'libglvnd' 'zlib'
+# libvlc plays the video previews; vlc-plugin-ffmpeg holds the H.264 decoder and pulls the base
+# plugins (MP4, Matroska...). Arch's vlc package only brings the player and its base plugins.
+depends=('sdl3' 'sdl3_image' 'freetype2' 'curl' 'libvlc' 'vlc-plugin-ffmpeg' 'alsa-lib' 'fribidi' 'harfbuzz' 'libcec' 'systemd-libs' 'libglvnd' 'zlib'
          'libx11' 'libxext' 'wayland' 'libpng'
          'openra')  # default game of the Ports system
 makedepends=('cmake' 'ninja' 'rapidjson' 'gettext' 'git' 'libx11' 'libxext' 'wayland' 'libpng')
