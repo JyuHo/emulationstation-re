@@ -150,6 +150,7 @@ set(CORE_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/TimeUtil.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/ThreadPool.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/Platform.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/PlatformGameEnd.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/PlatformProcessTree.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/zip_file.hpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/ZipFile.h
@@ -500,6 +501,7 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/ThreadPool.cpp	
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/Platform.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/PlatformCommands.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/PlatformGameEnd.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/PlatformProcess.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/PlatformProcessTree.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/MathExpr.cpp

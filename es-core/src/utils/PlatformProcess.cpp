@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "utils/FileSystemUtil.h"
+#include "utils/PlatformGameEnd.h"
 #include "utils/PlatformProcessTree.h"
 #include "Log.h"
 #include "Paths.h"
@@ -85,9 +86,11 @@ namespace Utils
 		};
 
 		// Runs cmd with /bin/sh in the current (child) process; never returns
-		[[noreturn]] static void execShell(const std::string& cmd, const LaunchLogs& logs, int failure)
+		[[noreturn]] static void execShell(const std::string& cmd, const LaunchLogs& logs, int failure, const GameEndPipe* gameEnd = nullptr)
 		{
 			logs.install();
+			if (gameEnd != nullptr)
+				gameEnd->install();
 			execl("/bin/sh", "sh", "-c", cmd.c_str(), (char*)NULL);   // NOLINT
 			_exit(failure);
 		}
@@ -102,21 +105,31 @@ namespace Utils
 			return WIFEXITED(status) ? WEXITSTATUS(status) : 1;
 		}
 
+		// True once the game has exited (GameEndPipe) for longer than grace while the shell still
+		// waits for the processes it left
+		static bool gameOverFor(GameEndPipe& gameEnd, std::chrono::steady_clock::duration grace)
+		{
+			return gameEnd.poll() && std::chrono::steady_clock::now() - gameEnd.endedAt() >= grace;
+		}
+
 		// Like system(), but the command runs in a process group of its own that is stopped when
 		// stopRequested() says so. The loop polls every 50 ms: it calls tick() and stopRequested()
 		// until the shell exits. A stop sends SIGTERM to the game (its process tree, the processes
 		// that escaped it, and the shell's group), then SIGKILL 5 seconds later if it still runs.
+		// With endWithGame, the same stop ends the processes the game left once it has exited.
 		// pauseProcess receives the control center's pause: see pauseGame() and resumeGame().
 		static int runStoppable(const std::string& cmd, const LaunchLogs& logs, const std::string& match, const std::string& launchId,
 		    const std::function<void()>& tick, const std::function<bool()>& stopRequested,
-		    std::function<void(bool)>* pauseProcess)
+		    std::function<void(bool)>* pauseProcess, bool endWithGame)
 		{
+			GameEndPipe gameEnd;
 			pid_t pid = fork();
 			if (pid == 0)
 			{
 				setpgid(0, 0);
-				execShell(cmd, logs, 127);
+				execShell(cmd, logs, 127, endWithGame ? &gameEnd : nullptr);
 			}
+			gameEnd.closeWriteEnd();
 			if (pid < 0)
 				return 1;
 
@@ -135,9 +148,20 @@ namespace Utils
 			}
 
 			bool stopping = false;
+			bool leftovers = false;
 			std::vector<pid_t> tree;
 			auto killAt = std::chrono::steady_clock::now();
 			int status = 0;
+
+			// SIGTERM to the game now, SIGKILL 5 seconds later if it still runs
+			auto stop = [&](const char* reason)
+			{
+				LOG(LogInfo) << reason;
+				stopping = true;
+				tree = processTree(pid);
+				signalGame(tree, pid, match, launchId, SIGTERM);
+				killAt = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+			};
 
 			while (true)
 			{
@@ -150,14 +174,14 @@ namespace Utils
 				if (!stopping && tick)
 					tick();
 
-				if (!stopping && stopRequested())
+				// the game is over, but processes it left keep the shell waiting: stop them
+				if (!stopping && gameOverFor(gameEnd, std::chrono::seconds(1)))
 				{
-					LOG(LogInfo) << "Closing the emulator";
-					stopping = true;
-					tree = processTree(pid);
-					signalGame(tree, pid, match, launchId, SIGTERM);
-					killAt = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+					leftovers = true;
+					stop("The game exited, stopping the processes it left");
 				}
+				else if (!stopping && stopRequested && stopRequested())
+					stop("Closing the emulator");
 				else if (stopping && std::chrono::steady_clock::now() >= killAt)
 				{
 					signalGame(tree, pid, match, launchId, SIGKILL);
@@ -172,7 +196,7 @@ namespace Utils
 			{
 				// wrappers (AppRun, launcher scripts) can ignore SIGTERM and outlive the game
 				signalGame(tree, pid, match, "", SIGKILL);
-				return 0;
+				return leftovers ? gameEnd.poll().value_or(0) : 0;
 			}
 
 			return WIFEXITED(status) ? WEXITSTATUS(status) : 1;
@@ -194,16 +218,11 @@ namespace Utils
 				stderrLog = Utils::FileSystem::combine(Paths::getLogPath(), stderrFilename);
 			}
 
-			// fd 3 is the stdout log and fd 4 the stderr log; fd 5 carries the exit code out of the pipeline.
-			// From the inside out: the command writes its errors to the stderr log and gets none of
-			// the extra descriptors; its exit code is echoed to fd 5 while head keeps the first 300
-			// lines of its output for the stdout log. The outer read takes the code back from fd 5 and
-			// exits with it, so the pipeline returns the command's own exit code, not head's.
 			const LaunchLogs logs(stdoutLog, stderrLog);
-			const std::string cmdOutput = "((((" + command + " 2>&4 3>&- 4>&- 5>&- ; echo $? >&5) | head -300 >&3) 5>&1) | (read xs; exit $xs))";
+			const std::string cmdOutput = gameShellLine(command);
 
-			if (waitForExit && stopRequested)
-				return runStoppable(cmdOutput, logs, processMatch, launchId, tick, stopRequested, &pauseProcess);
+			if (waitForExit && (stopRequested || endWithGame))
+				return runStoppable(cmdOutput, logs, processMatch, launchId, tick, stopRequested, &pauseProcess, endWithGame);
 
 			// Without stopRequested: waitForExit waits for the command in a child, as system() would;
 			// otherwise the command is detached and run() returns 0 at once.

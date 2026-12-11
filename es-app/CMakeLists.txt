@@ -992,6 +992,14 @@ if(ES_TESTS)
     target_compile_options(es-core-shell-escape-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-core-shell-escape-tests COMMAND es-core-shell-escape-tests)
 
+    add_executable(es-core-game-end-tests
+        ${CMAKE_SOURCE_DIR}/es-core/tests/game_end_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/PlatformGameEnd.cpp)
+    target_include_directories(es-core-game-end-tests PRIVATE
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_compile_options(es-core-game-end-tests PRIVATE -Wall -Wextra)
+    add_test(NAME es-core-game-end-tests COMMAND es-core-game-end-tests)
+
     add_executable(es-app-n64-state-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/n64_state_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfig.cpp
