@@ -36,7 +36,6 @@ struct SystemViewData
 	std::vector<GuiComponent*> backgroundExtras;
 };
 
-
 class SystemView : public GuiComponent, public IWatcherNotify
 {
 public:
@@ -126,8 +125,8 @@ private:
 	float			mExtrasFadeMove;
 	int				mExtrasFadeOldCursor;
 
-	bool			mViewNeedsReload;		
-	std::atomic<bool> mNetworkBindingsDirty{false};   // set by the watcher thread
+	bool mViewNeedsReload;
+	std::atomic<bool> mNetworkBindingsDirty{ false };   // set by the watcher thread
 	bool			mDisable;
 	bool			mScreensaverActive;
 

@@ -100,7 +100,7 @@ namespace Utils
 			evalxp = Utils::String::replace(evalxp, xp->fullExpression, selected->toString());
 			delete xp;
 
-			if (evalxp == previous) // nothing replaced: avoid an endless loop
+			if (evalxp == previous)   // nothing replaced: avoid an endless loop
 				break;
 		}
 

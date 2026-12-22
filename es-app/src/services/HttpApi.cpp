@@ -339,7 +339,8 @@ std::string HttpApi::getCaps()
 	writer.Key("SortName"); writer.Bool(false);
 
 	// POST /launch fires the game-selected event
-	writer.Key("GameSelectedOnLaunch"); writer.Bool(true);
+	writer.Key("GameSelectedOnLaunch");
+	writer.Bool(true);
 
 	//	:
 	// add capability info for web client 

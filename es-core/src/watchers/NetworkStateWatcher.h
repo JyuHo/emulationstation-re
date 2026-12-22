@@ -21,8 +21,8 @@ protected:
 	bool check() override;
 
 private:
-	std::string mIPAddress;   // a new address also counts as a change, for the themes
-	bool mIsConnected;
-	bool mIsPlaneMode;
-	bool mIsPlaneModeSupported;
+  std::string mIPAddress;   // a new address also counts as a change, for the themes
+  bool mIsConnected;
+  bool mIsPlaneMode;
+  bool mIsPlaneModeSupported;
 };

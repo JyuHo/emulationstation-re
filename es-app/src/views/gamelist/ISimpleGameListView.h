@@ -94,7 +94,7 @@ protected:
 	std::function<void()> mOnExitPopup;
 
 	std::vector<GuiComponent*> mThemeExtras;
-	std::atomic<bool> mNetworkBindingsDirty{false};   // set by the watcher thread
+	std::atomic<bool> mNetworkBindingsDirty{ false };   // set by the watcher thread
 
 	std::stack<FileData*> mCursorStack;
 

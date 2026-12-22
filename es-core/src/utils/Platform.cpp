@@ -44,14 +44,12 @@ namespace Utils
 		// battery state, build flavour, architecture and total RAM. Process
 		// launching lives in PlatformProcess.cpp and shutdown/restart helpers in
 		// PlatformCommands.cpp.
-		// An interface that is up and running, other than the loopback
 		static bool isActiveInterface(const struct ifaddrs* ifa)
 		{
 			const unsigned int flags = IFF_UP | IFF_RUNNING;
 			return ifa->ifa_addr != nullptr && (ifa->ifa_flags & flags) == flags && (ifa->ifa_flags & IFF_LOOPBACK) == 0;
 		}
 
-		// The usable IPv4 address of an interface, or "": linkLocal tells a 169.254 address
 		static std::string ipv4Address(const struct ifaddrs* ifa, bool& linkLocal)
 		{
 			const auto* in = &((const struct sockaddr_in*)ifa->ifa_addr)->sin_addr;
@@ -67,7 +65,6 @@ namespace Utils
 			return buffer;
 		}
 
-		// The usable IPv6 address of an interface, or "" (no link-local address)
 		static std::string ipv6Address(const struct ifaddrs* ifa)
 		{
 			const auto* in6 = &((const struct sockaddr_in6*)ifa->ifa_addr)->sin6_addr;
@@ -81,8 +78,7 @@ namespace Utils
 			return buffer;
 		}
 
-		// The address of the first active interface, whatever its name: a configured IPv4 address,
-		// else a link-local one, else IPv6
+		// First active interface, any name: configured IPv4, else link-local, else IPv6
 		std::string queryIPAddress()
 		{
 #ifdef DEVTEST
