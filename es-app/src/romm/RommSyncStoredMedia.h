@@ -15,7 +15,8 @@ namespace Romm
 	class StoredMediaFetcher
 	{
 	  public:
-		explicit StoredMediaFetcher(RommClient& client) : mClient(client) {}
+		explicit StoredMediaFetcher(RommClient& client)
+		    : mClient(client) {}
 
 		// False: unknown for this page (no endpoint, failure or cancel)
 		bool fetch(const rapidjson::Value& items, std::unordered_map<int, StoredMedia>& stored, const std::atomic<bool>& cancel);
