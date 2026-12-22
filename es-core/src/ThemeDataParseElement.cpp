@@ -180,7 +180,11 @@ void ThemeData::parseElement(const pugi::xml_node& root, const std::map<std::str
 			if (element.type == "menuIcons")
 				type = PATH;
 			else if (name == "animate" && std::string(root.name()) == "imagegrid")
-				node.set_name("animateSelection");
+			{
+				// legacy name; the DOM is shared (ThemeFileCache), so it is not renamed in place
+				name = "animateSelection";
+				type = BOOLEAN;
+			}
 			else if (element.type == "shader" || element.type == "screenshader" || element.type == "menuShader" || element.type == "fadeShader")
 			{
 				// Child properties of shaders are to be added dynamically. They can't be described here as they are used for uniforms arguments, except "path"
