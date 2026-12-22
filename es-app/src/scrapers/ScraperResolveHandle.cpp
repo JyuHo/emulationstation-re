@@ -10,6 +10,9 @@ MDResolveHandle::MDResolveHandle(const ScraperSearchResult& result, const Scrape
 {
 	mPercent = -1;
 
+	if (!result.keptName.empty())
+		mResult.mdl.set(MetaDataId::Name, result.keptName);
+
 	bool overWriteMedias = Settings::getInstance()->getBool("ScrapeOverWrite") && search.overWriteMedias;
 
 	for (auto& url : result.urls)
