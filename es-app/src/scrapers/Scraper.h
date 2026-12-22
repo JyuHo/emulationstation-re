@@ -56,6 +56,7 @@ struct ScraperSearchResult
 	MetaDataList	mdl;
 	std::string		p2k;
 	std::string		scraper;
+	std::string keptName;   // stored instead of the name of the result, for a scraper that only gives medias
 
 	std::map<MetaDataId, ScraperSearchItem> urls;
 

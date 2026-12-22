@@ -3603,6 +3603,12 @@ msgstr "ÉCRASER LES DESCRIPTIONS"
 msgid "OVERWRITE MEDIAS"
 msgstr "ÉCRASER LES MÉDIAS"
 
+msgid "PREFER STEAMGRIDDB ARTWORK"
+msgstr "PRÉFÉRER LES IMAGES DE STEAMGRIDDB"
+
+msgid "Box, logo and fan art. Needs an API key in the accounts."
+msgstr "Jaquette, logo et fan art. Nécessite une clé API dans les comptes."
+
 msgid "SCRAPE FOR"
 msgstr "SCRAPER"
 
