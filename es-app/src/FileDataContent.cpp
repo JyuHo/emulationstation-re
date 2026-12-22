@@ -1,4 +1,5 @@
 #include "FileData.h"
+#include "GameVersions.h"
 #include "FileDataInternal.h"
 #include "ControlCenter.h"
 #include "GameLauncher.h"
@@ -223,7 +224,8 @@ void FileData::deleteGameFiles()
 
 	for (const auto& mdd : mMetadata.getMDD())
 	{
-		if (mMetadata.getType(mdd.id) != MetaDataType::MD_PATH)
+		// <parent> and <defaultversion> are other games of the group, not files of this one
+		if (mMetadata.getType(mdd.id) != MetaDataType::MD_PATH || GameVersions::isGameLink(mdd.id))
 			continue;
 
 		std::string path = mMetadata.get(mdd.id);

@@ -16,7 +16,7 @@
 
 class Window;
 struct SystemEnvironmentData;
-
+struct ParentChildIndex;
 
 enum FileType
 {
@@ -50,12 +50,14 @@ struct GetFileContext
 
 struct LaunchGameOptions
 {
-	LaunchGameOptions() 
-	{ 
-		netPlayMode = NetPlayMode::DISABLED; 
+	LaunchGameOptions()
+	{
+		netPlayMode = NetPlayMode::DISABLED;
 		port = 0;
-		saveStateInfo = nullptr; 
-		isSaveStateInfoTemporary = false; 		  
+		saveStateInfo = nullptr;
+		isSaveStateInfoTemporary = false;
+		forceShowSaveState = false;
+		versionSelected = false;
 	}
 
 	int netPlayMode;
@@ -68,6 +70,8 @@ struct LaunchGameOptions
 
 	SaveState*	saveStateInfo;
 	bool isSaveStateInfoTemporary;
+	bool forceShowSaveState;
+	bool versionSelected;   // parent / clone group: the version to launch is already chosen
 };
 
 class FolderData;
@@ -116,6 +120,16 @@ public:
 	virtual bool getFavorite() const;
 	virtual bool getKidGame() const;
 	virtual bool hasCheevos();
+
+	// Parent / clone groups (FileDataVersions.cpp): the gamelist shows one entry per group, its default version
+	FileData* getParentGame() const;
+	std::vector<FileData*> getChildGames() const;
+	FileData* getVersionGroupParent();
+	FileData* getMediaParentGame() const;
+	bool hasVersions();
+	FileData* getDefaultVersion();
+	void setDefaultVersion(FileData* version);
+	bool askVersionAtLaunch();
 
 	bool hasAnyMedia();
 	std::vector<std::string> getFileMedias();
@@ -277,6 +291,11 @@ public:
 
 	FileData* findUniqueGameForFolder();
 
+	// Parent / clone index of the whole tree, built on first use and after invalidateParentChildIndex()
+	FileData* findParentGame(const FileData* game);
+	std::vector<FileData*> findChildGames(const FileData* game);
+	static void invalidateParentChildIndex();
+
 	void clear();
 	void removeVirtualFolders();
 	void removeFromVirtualFolders(FileData* game);
@@ -288,6 +307,9 @@ private:
 	std::vector<FileData*> mChildren;
 	bool	mOwnsChildrens;
 	bool	mIsDisplayableAsVirtualFolder;
+
+	ParentChildIndex* getParentChildIndex();
+	std::shared_ptr<ParentChildIndex> mParentChildIndex;
 };
 
 #endif // ES_APP_FILE_DATA_H

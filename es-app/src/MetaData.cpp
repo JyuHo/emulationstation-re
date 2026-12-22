@@ -2,6 +2,7 @@
 // id, so a missing value falls back to the default of its declaration. Paths are stored relative to
 // the system start path when the list belongs to a system.
 #include "MetaData.h"
+#include "GameVersions.h"
 #include "MetaDataInternal.h"
 
 #include "SystemData.h"
@@ -32,7 +33,10 @@ void MetaDataList::set(MetaDataId id, const std::string& value)
 	if (idx >= 0 && mValues[idx] == value)
 		return;
 
-	#define IS_TRIMCHAR(c) (c == ' ' || c == '\t' || c == '\r' || c == '\n')
+	if (id == MetaDataId::ParentGame)
+		GameVersions::invalidate();
+
+#define IS_TRIMCHAR(c) (c == ' ' || c == '\t' || c == '\r' || c == '\n')
 
 	if (MetaDataDetail::valueType(id) == MD_PATH && mRelativeTo != nullptr)
 	{

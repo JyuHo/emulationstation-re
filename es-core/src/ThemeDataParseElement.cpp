@@ -190,12 +190,13 @@ void ThemeData::parseElement(const pugi::xml_node& root, const std::map<std::str
 				// Child properties of shaders are to be added dynamically. They can't be described here as they are used for uniforms arguments, except "path"
 				type = (name == "path") ? PATH : STRING;
 			}
-			else if (name == "itemTemplate" && sSupportedItemTemplate.find(root.name()) != sSupportedItemTemplate.cend())
+			else if ((name == "itemTemplate" && sSupportedItemTemplate.find(root.name()) != sSupportedItemTemplate.cend()) ||
+			    (name == "groupTemplate" && std::string(root.name()) == "imagegrid"))
 			{
 				if (!overwrite && element.properties.find(name) != element.properties.cend())
 					continue;
 
-				element.children.emplace_back("itemTemplate", ThemeElement());
+				element.children.emplace_back(name, ThemeElement());
 				std::pair<std::string, ThemeElement>& item = element.children.back();
 				item.second.extra = 99;
 

@@ -64,6 +64,7 @@ void FolderData::addChild(FileData* file, bool assignParent)
 #endif
 
 	mChildren.push_back(file);
+	invalidateParentChildIndex();
 
 	if (assignParent)
 		file->setParent(this);
@@ -82,6 +83,7 @@ void FolderData::removeChild(FileData* file)
 		file->setParent(nullptr);
 		std::iter_swap(it, mChildren.end() - 1);
 		mChildren.pop_back();
+		invalidateParentChildIndex();
 	}
 
 	// File somehow wasn't in our children.
@@ -106,6 +108,8 @@ void FolderData::bulkRemoveChildren(std::vector<FileData*>& mChildren, const std
 		        return false;
 	        }),
 	    mChildren.end());
+
+	invalidateParentChildIndex();
 }
 
 FileData* FolderData::FindByPath(const std::string& path)

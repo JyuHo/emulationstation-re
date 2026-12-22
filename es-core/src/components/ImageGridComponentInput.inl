@@ -86,6 +86,11 @@ void ImageGridComponent<T>::update(int deltaTime)
 {
 	GuiComponent::update(deltaTime);
 
+	// Group headers are not children of the grid: their storyboards and nested components need it
+	for (auto& group : mGroups)
+		if (group.header != nullptr)
+			group.header->update(deltaTime);
+
 	if (mTimeHoldingButton >= 0)
 	{
 		mTimeHoldingButton += deltaTime;

@@ -133,6 +133,7 @@ void ScreenScraperScraper::generateRequests(const ScraperSearchParams& params,
 
 	auto& platforms = params.system->getPlatformIds();
 	std::vector<unsigned short> p_ids;
+	bool isArcade = params.system->hasPlatformId(PlatformIds::ARCADE) || params.system->hasPlatformId(PlatformIds::NEOGEO);
 
 	// Get the IDs of each platform from the ScreenScraper list
 	for (auto platformIt = platforms.cbegin(); platformIt != platforms.cend(); platformIt++)
@@ -144,7 +145,7 @@ void ScreenScraperScraper::generateRequests(const ScraperSearchParams& params,
 		{
 			LOG(LogWarning) << "ScreenScraper: no support for platform " << getPlatformName(*platformIt);
 			// Add the scrape request without a platform/system ID
-			requests.push(std::unique_ptr<ScraperRequest>(new ScreenScraperRequest(requests, results, path, params.game->getFileName(), params.isManualScrape)));
+			requests.push(std::unique_ptr<ScraperRequest>(new ScreenScraperRequest(requests, results, path, params.game->getFileName(), params.isManualScrape, isArcade)));
 		}
 	}
 
@@ -157,7 +158,7 @@ void ScreenScraperScraper::generateRequests(const ScraperSearchParams& params,
 	{
 		path += "&systemeid=";
 		path += HttpReq::urlEncode(std::to_string(*platform));
-		requests.push(std::unique_ptr<ScraperRequest>(new ScreenScraperRequest(requests, results, path, params.game->getFileName(), params.isManualScrape)));
+		requests.push(std::unique_ptr<ScraperRequest>(new ScreenScraperRequest(requests, results, path, params.game->getFileName(), params.isManualScrape, isArcade)));
 	}
 }
 

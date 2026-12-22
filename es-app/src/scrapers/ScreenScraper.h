@@ -62,10 +62,12 @@ class ScreenScraperRequest : public ScraperHttpRequest
 	    std::vector<ScraperSearchResult>& resultsWrite,
 	    const std::string& url,
 	    const std::string& fileName,
-	    bool isManualScrape)
+	    bool isManualScrape,
+	    bool isArcade = false)
 	    : ScraperHttpRequest(resultsWrite, url, nullptr, isManualScrape), mRequestQueue(&requestsWrite)
 	{
 		mFileName = fileName;   // ROM file name for the query
+		mIsArcade = isArcade;   // arcade names get the version suffix of arcaderoms.xml
 	}
 
 	// Settings for the scraper
@@ -108,6 +110,7 @@ class ScreenScraperRequest : public ScraperHttpRequest
 	pugi::xml_node findMedia(pugi::xml_node media_list, const std::string& mediaName, const std::string& language, const std::string& region);
 
 	std::string mFileName;
+	bool mIsArcade = false;
 };
 #endif
 

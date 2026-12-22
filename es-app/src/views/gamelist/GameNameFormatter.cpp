@@ -80,6 +80,7 @@ GameNameFormatter::GameNameFormatter(SystemData* system)
 
 	mShowManualIcon = system->getBoolSetting("ShowManualIcon");
 	mShowSaveStates = system->getBoolSetting("ShowSaveStates");
+	mShowVersionsIcon = Settings::getInstance()->getBool("GroupCloneGames") && system->getBoolSetting("ShowVersionsIcon");
 
 	mShowGunIcon = system->getName() != "lightgun" && system->getBoolSetting("ShowGunIconOnGames");
 	mShowWheelIcon = system->getName() != "wheel" && system->getBoolSetting("ShowWheelIconOnGames");
@@ -209,6 +210,10 @@ std::string GameNameFormatter::getDisplayName(FileData* fd, bool showFolderIcon,
 
 	std::vector<std::string> before;
 	std::vector<std::string> after;
+
+	// Before the name, so that a grouped entry is recognized before it is launched
+	if (mShowVersionsIcon && fd->hasVersions())
+		before.push_back(_U("\uF0C5"));
 
 	if (tagIcons && (mShowTags == 0 || mShowTags == 1))
 	{
