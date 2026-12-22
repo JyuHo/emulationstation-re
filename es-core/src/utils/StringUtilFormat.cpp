@@ -1,5 +1,7 @@
 #include "utils/StringUtil.h"
 
+#include "utils/RustText.h"
+
 #include <algorithm>
 #include <cstdarg>
 #include <cstring>
@@ -50,53 +52,14 @@ namespace Utils
 		std::vector<std::string> split(const std::string& s, char seperator, bool removeEmptyEntries)
 		{
 			std::vector<std::string> output;
-
-			if (s.empty())
-				return output;
-
-			const char* src = s.c_str();
-
-			while (true)
-			{
-				const char* d = strchr(src, seperator);
-				size_t len = (d) ? d - src : strlen(src);
-
-				if (len || !removeEmptyEntries)
-					output.push_back(std::string(src, len));   // capture token
-
-				if (d)
-					src += len + 1;
-				else
-					break;
-			}
-
+			es_text_split(RustText::view(s), static_cast<uint8_t>(seperator), removeEmptyEntries, &output, RustText::addItem);
 			return output;
 		}
 
 		std::vector<std::string> splitAny(const std::string& s, const std::string& seperator, bool removeEmptyEntries)
 		{
 			std::vector<std::string> output;
-
-			unsigned prev_pos = 0;
-			auto pos = s.find_first_of(seperator);
-			while (pos != std::string::npos)
-			{
-				std::string token = s.substr(prev_pos, pos - prev_pos);
-				if (!removeEmptyEntries || !token.empty())
-					output.push_back(token);
-
-				pos++;
-				prev_pos = pos;
-				pos = s.find_first_of(seperator, pos);
-			}
-
-			if (prev_pos < s.length())
-			{
-				std::string token = s.substr(prev_pos);
-				if (!removeEmptyEntries || !token.empty())
-					output.push_back(token);   // Last word
-			}
-
+			es_text_split_any(RustText::view(s), RustText::view(seperator), removeEmptyEntries, &output, RustText::addItem);
 			return output;
 		}
 

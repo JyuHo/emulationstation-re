@@ -157,6 +157,7 @@ set(CORE_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/ZipFile.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/md5.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/HexDigest.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/RustText.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/Sha256.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/MathExpr.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/Delegate.h

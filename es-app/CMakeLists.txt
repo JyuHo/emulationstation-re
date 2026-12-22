@@ -902,6 +902,7 @@ if(ES_TESTS)
         ${ES_STRINGUTIL_SOURCES})
     target_include_directories(es-app-romm-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-app-romm-tests PRIVATE es-rust)
     target_compile_options(es-app-romm-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-romm-tests COMMAND es-app-romm-tests)
 
@@ -932,6 +933,7 @@ if(ES_TESTS)
         ${ES_STRINGUTIL_SOURCES})
     target_include_directories(es-app-system-services-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src ${RAPIDJSON_INCLUDE_DIRS})
+    target_link_libraries(es-app-system-services-tests PRIVATE es-rust)
     target_compile_options(es-app-system-services-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-system-services-tests COMMAND es-app-system-services-tests)
 
@@ -949,6 +951,7 @@ if(ES_TESTS)
         ${ES_STRINGUTIL_SOURCES})
     target_include_directories(es-app-http-file-access-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-app-http-file-access-tests PRIVATE es-rust)
     target_compile_options(es-app-http-file-access-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-http-file-access-tests COMMAND es-app-http-file-access-tests)
 
@@ -1029,6 +1032,7 @@ if(ES_TESTS)
         ${ES_STRINGUTIL_SOURCES})
     target_include_directories(es-core-shell-escape-tests PRIVATE
         ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-core-shell-escape-tests PRIVATE es-rust)
     target_compile_options(es-core-shell-escape-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-core-shell-escape-tests COMMAND es-core-shell-escape-tests)
 

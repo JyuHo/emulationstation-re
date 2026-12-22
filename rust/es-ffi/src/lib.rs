@@ -4,9 +4,11 @@
 //! Rules of the interface:
 //! - the functions never keep a pointer after they return, and nothing is allocated on one side and
 //!   freed on the other;
-//! - data is a pointer and a length; a null pointer is fine when the length is 0.
+//! - data is a pointer and a length; a null pointer is fine when the length is 0;
+//! - a text is given to C++ through an `Append` function, which copies it before it returns.
 
 mod hashes;
+mod text;
 
 /// # Safety
 /// `data` must point to `length` readable bytes that nobody changes during `'a`, unless `length` is 0.

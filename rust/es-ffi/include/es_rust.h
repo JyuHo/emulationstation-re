@@ -33,6 +33,37 @@ extern "C"
 	void es_sha256_update(EsSha256* sha, const uint8_t* data, size_t length);
 	void es_sha256_digest(const EsSha256* sha, uint8_t digest[32]);
 	bool es_sha256_file(const uint8_t* path, size_t length, uint8_t digest[32]);
+
+	// Receives a text, or a piece of one, that is only valid during the call. It must not throw.
+	typedef void (*EsAppend)(void* out, const uint8_t* data, size_t length);
+
+	struct EsText
+	{
+		const uint8_t* data;
+		size_t length;
+	};
+
+	// Change the text in place and return its new length, never longer
+	size_t es_text_lower(uint8_t* text, size_t length);
+	size_t es_text_upper(uint8_t* text, size_t length);
+	uint32_t es_code_lower(uint32_t code);
+	uint32_t es_code_upper(uint32_t code);
+
+	bool es_text_starts_with(EsText text, EsText start);
+	bool es_text_ends_with(EsText text, EsText end);
+	EsText es_text_trim(EsText text);   // a part of the given text
+
+	// Give the result in pieces, to put end to end
+	void es_text_replace(EsText text, EsText what, EsText with, void* out, EsAppend append);
+	void es_text_shell_quote(EsText text, void* out, EsAppend append);
+	void es_text_shell_escape(EsText text, void* out, EsAppend append);
+	void es_text_remove_parenthesis(EsText text, void* out, EsAppend append);
+	void es_text_remove_html_tags(EsText text, void* out, EsAppend append);
+
+	// Give the texts they find one by one
+	void es_text_split(EsText text, uint8_t separator, bool skipEmpty, void* out, EsAppend append);
+	void es_text_split_any(EsText text, EsText separators, bool skipEmpty, void* out, EsAppend append);
+	void es_text_extract(EsText text, EsText open, EsText close, bool keep, void* out, EsAppend append);
 }
 
 #endif   // ES_RUST_H

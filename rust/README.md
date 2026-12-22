@@ -37,3 +37,8 @@ A module is done when the parity test passes. A difference with the old code is 
 |---|---|---|
 | MD5 | `MD5` | None |
 | SHA-256 | `Utils::Sha256` | `hexDigest()` can be called twice; the second digest used to be wrong |
+| Case of letters | `Utils::String::toLower`, `toUpper` | Letters of three bytes (Vietnamese, Greek with several accents, full-width) became invalid text, and 54 capitals had no lowercase (Russian Х to Я, Ё, some Greek and African letters): both are right now. `ı` gives `I`. Bytes that are not UTF-8 are left alone, and no longer change the letters after them |
+| Texts | `trim`, `replace`, `shellQuote`, `shellEscape`, `startsWith`, `endsWith`, `removeParenthesis`, `split`, `splitAny`, `extractString(s)`, `removeHtmlTags` of `Utils::String` | None |
+
+`format` (C's `printf`), `join` and the other one-line functions of `Utils::String` stay in C++ until their callers move:
+calling Rust for them would only add work.
