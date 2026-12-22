@@ -232,6 +232,14 @@ namespace Renderer
 		SDL_SetWindowResizable(sdlWindow, resizable);
 	}
 
+	// SDL3: fullscreen without a display mode set is the desktop fullscreen. A windowed ES receives the
+	// resize and reloads its views at the new size (MainLoop.cpp).
+	void toggleFullScreen()
+	{
+		if (sdlWindow != nullptr)
+			SDL_SetWindowFullscreen(sdlWindow, (SDL_GetWindowFlags(sdlWindow) & SDL_WINDOW_FULLSCREEN) == 0);
+	}
+
 	bool onScreenSizeChanged(int width, int height)
 	{
 		if (windowWidth == width && windowHeight == height)
