@@ -39,6 +39,8 @@ A module is done when the parity test passes. A difference with the old code is 
 | SHA-256 | `Utils::Sha256` | `hexDigest()` can be called twice; the second digest used to be wrong |
 | Case of letters | `Utils::String::toLower`, `toUpper` | Letters of three bytes (Vietnamese, Greek with several accents, full-width) became invalid text, and 54 capitals had no lowercase (Russian Х to Я, Ё, some Greek and African letters): both are right now. `ı` gives `I`. Bytes that are not UTF-8 are left alone, and no longer change the letters after them |
 | Texts | `trim`, `replace`, `shellQuote`, `shellEscape`, `startsWith`, `endsWith`, `removeParenthesis`, `split`, `splitAny`, `extractString(s)`, `removeHtmlTags` of `Utils::String` | None |
+| Comparisons | `compareIgnoreCase`, `startsWithIgnoreCase`, `containsIgnoreCase`, `containsIgnoreCasePinyin` of `Utils::String` | `startsWithIgnoreCase` ignores the case of all letters: it missed half of those out of ASCII, such as the Russian ones. It is true for two equal texts, where it used to read after their end. A character cut by the end of a text is no longer read beyond it either |
+| Numbers | `toInteger`, `toFloat`, `toDouble`, `fromHexString` of `Utils::String` | More than 18 decimals gave a wrong number |
 
 `format` (C's `printf`), `join` and the other one-line functions of `Utils::String` stay in C++ until their callers move:
 calling Rust for them would only add work.

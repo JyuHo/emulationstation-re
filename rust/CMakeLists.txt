@@ -49,10 +49,14 @@ if(ES_TESTS)
 
     file(GLOB ES_REFERENCE_TEXT ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/StringUtil*.cpp)
     file(GLOB ES_STRINGUTIL ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtil*.cpp)
-    add_executable(es-rust-text-parity-tests
-        ${CMAKE_CURRENT_SOURCE_DIR}/tests/text_parity_tests.cpp ${ES_REFERENCE_TEXT} ${ES_STRINGUTIL})
-    target_include_directories(es-rust-text-parity-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
-    target_link_libraries(es-rust-text-parity-tests PRIVATE es-rust)
-    add_test(NAME es-rust-text-parity-tests COMMAND es-rust-text-parity-tests)
+    foreach(ES_PARITY_TEST text compare)
+        set(ES_PARITY_TARGET es-rust-${ES_PARITY_TEST}-parity-tests)
+        add_executable(${ES_PARITY_TARGET}
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests/${ES_PARITY_TEST}_parity_tests.cpp
+            ${ES_REFERENCE_TEXT} ${ES_STRINGUTIL})
+        target_include_directories(${ES_PARITY_TARGET} PRIVATE
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+        target_link_libraries(${ES_PARITY_TARGET} PRIVATE es-rust)
+        add_test(NAME ${ES_PARITY_TARGET} COMMAND ${ES_PARITY_TARGET})
+    endforeach()
 endif()

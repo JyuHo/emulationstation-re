@@ -64,6 +64,18 @@ extern "C"
 	void es_text_split(EsText text, uint8_t separator, bool skipEmpty, void* out, EsAppend append);
 	void es_text_split_any(EsText text, EsText separators, bool skipEmpty, void* out, EsAppend append);
 	void es_text_extract(EsText text, EsText open, EsText close, bool keep, void* out, EsAppend append);
+
+	// Without regard to case. The comparison is negative, zero or positive, like strcmp
+	int32_t es_text_compare_ignore_case(EsText a, EsText b);
+	bool es_text_starts_with_ignore_case(EsText text, EsText start);
+	bool es_text_contains_ignore_case(EsText text, EsText what);
+	bool es_text_contains_pinyin(EsText text, EsText what);
+
+	// 0 when the text is not a number
+	int32_t es_text_to_integer(EsText text);
+	float es_text_to_float(EsText text);
+	double es_text_to_double(EsText text);
+	uint32_t es_text_from_hex(EsText text);
 }
 
 #endif   // ES_RUST_H
