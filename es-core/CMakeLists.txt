@@ -255,6 +255,7 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowInit.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowUpdate.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowInput.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowShortcuts.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowNotifications.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowRender.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowSplash.cpp

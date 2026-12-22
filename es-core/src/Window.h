@@ -86,6 +86,7 @@ class Window
 
 	void textInput(const char* text);
 	void input(InputConfig* config, Input input);
+	bool keyboardShortcut(InputConfig* config, Input input);   // WindowShortcuts.cpp: true when consumed
 	void update(int deltaTime);
 	void render();
 

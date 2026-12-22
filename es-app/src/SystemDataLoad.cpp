@@ -66,7 +66,8 @@ void SystemData::removeMultiDiskContent(std::unordered_map<std::string, FileData
 
 		for (const auto& it : current->getChildren())
 		{
-			if (it->getType() == GAME && it->hasContentFiles())
+			// RomM games not on the device: no file to read, their discs already hidden by the catalog
+			if (it->getType() == GAME && !it->isRemote() && it->hasContentFiles())
 			{
 				std::string stamp = "mtime:" + std::to_string((long long)Utils::FileSystem::getFileModificationDate(it->getPath()).getTime());
 
