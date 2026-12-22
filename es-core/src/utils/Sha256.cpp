@@ -4,7 +4,8 @@
 
 namespace Utils
 {
-	Sha256::Sha256() : mState(es_sha256_new())
+	Sha256::Sha256()
+	    : mState(es_sha256_new())
 	{
 	}
 
