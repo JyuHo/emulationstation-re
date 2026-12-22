@@ -117,9 +117,13 @@ Font::Font(int size, const std::string& path, bool menuScaling) : mSize(size), m
 	for (unsigned int i = 0; i < 255; i++)
 		mGlyphCacheArray[i] = nullptr;   // ASCII cache
 
-	// always initialize ASCII characters
+	// Glyphs load on demand: only the ASCII height is measured here, without textures
 	for (unsigned int i = 32; i < 128; i++)
-		getGlyph(i);   // preload ASCII
+	{
+		FT_Face face = getFaceForChar(i);
+		if (face && !FT_Load_Char(face, i, FT_LOAD_RENDER | FT_LOAD_TARGET_LIGHT))   // NOLINT(bugprone-signed-bitwise)
+			mMaxGlyphHeight = std::max(mMaxGlyphHeight, static_cast<int>(face->glyph->bitmap.rows));
+	}
 
 	clearFaceCache();
 }
@@ -187,7 +191,7 @@ std::shared_ptr<Font> Font::get(int size, const std::string& path, bool menuScal
 Font::FontTexture::FontTexture()
 {
 	textureId = 0;
-	textureSize = Vector2i(2048, 512);
+	textureSize = Vector2i::Zero();   // set by getTextureForNewGlyph
 	writePos = Vector2i::Zero();
 	rowHeight = 0;
 }
