@@ -59,4 +59,16 @@ if(ES_TESTS)
         target_link_libraries(${ES_PARITY_TARGET} PRIVATE es-rust)
         add_test(NAME ${ES_PARITY_TARGET} COMMAND ${ES_PARITY_TARGET})
     endforeach()
+
+    add_executable(es-rust-time-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/time_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/TimeUtil.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/TimeUtilDateTime.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtil.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtilDateTime.cpp
+        ${ES_REFERENCE_TEXT} ${ES_STRINGUTIL})
+    target_include_directories(es-rust-time-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-time-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-time-parity-tests COMMAND es-rust-time-parity-tests)
 endif()

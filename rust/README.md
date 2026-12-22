@@ -43,6 +43,8 @@ A module is done when the parity test passes. A difference with the old code is 
 | Numbers | `toInteger`, `toFloat`, `toDouble`, `fromHexString` of `Utils::String` | More than 18 decimals gave a wrong number |
 | Characters | `chars2Unicode`, `unicode2Chars`, `nextCursor`, `prevCursor`, `moveCursor` of `Utils::String` | A character cut by the end of a text leaves the cursor at the end, no longer after it: such a text was wrapped at the wrong place. U+FFFF is written on three bytes, not four |
 | Korean | `isKorean`, `getKoreanCharType`, `splitHangulSyllable`, `koreanTextInput` of `Utils::String` | What is not Korean is refused, where the old code stopped the program |
+| Dates and durations | `timeToString`, `stringToTime`, `daysInMonth`, `daysInYear`, `Duration`, the clock of `secondsToString` of `Utils::Time` | A text that stops in the middle of a field, or before the end of a long format, no longer gives a wrong date read after its end: the field keeps its first value |
 
 `format` (C's `printf`), `join` and the other one-line functions of `Utils::String` stay in C++ until their callers move:
-calling Rust for them would only add work.
+calling Rust for them would only add work. The time zone (`localtime`, `mktime`) and the translated texts of
+`Utils::Time` stay in C++ too: they belong to the C library and to gettext.

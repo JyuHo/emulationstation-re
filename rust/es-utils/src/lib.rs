@@ -11,6 +11,7 @@ pub mod numbers;
 mod pinyin;
 pub mod sha256;
 pub mod text;
+pub mod time;
 pub mod unicode;
 
 /// Lowercase hexadecimal, as the known digests are written.
