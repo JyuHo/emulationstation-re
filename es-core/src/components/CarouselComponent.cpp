@@ -77,6 +77,7 @@ CarouselComponent::~CarouselComponent()
 void CarouselComponent::clearEntries()
 {
 	mWasRendered = false;
+	mLogoStoryboardsRunning = false;
 	mEntries.clear();
 }
 
@@ -114,12 +115,12 @@ void CarouselComponent::onShow()
 		{
 			if (logo->selectStoryboard("activate"))
 			{
-				logo->startStoryboard();
+				startLogoStoryboard(*logo);
 				cursorStoryboardSet = true;
 			}
 			else if (logo->selectStoryboard())
 			{
-				logo->startStoryboard();
+				startLogoStoryboard(*logo);
 				cursorStoryboardSet = true;
 			}
 			else
@@ -134,7 +135,7 @@ void CarouselComponent::onShow()
 
 		auto logo = mEntries.at(i).data.logo;
 		if (logo && (logo->selectStoryboard("scroll") || logo->selectStoryboard()))
-			logo->startStoryboard();
+			startLogoStoryboard(*logo);
 	}
 }
 

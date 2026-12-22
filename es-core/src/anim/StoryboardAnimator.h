@@ -171,6 +171,10 @@ class StoryboardAnimator
 	{
 		return !mPaused;
 	}
+
+	// True while an animation that ends is still to play: an offscreen component keeps
+	// updating until it finishes
+	bool hasPendingAnimations() const;
 	void clearInitialProperties();
 
 	const std::string getName();

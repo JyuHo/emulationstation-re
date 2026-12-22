@@ -26,25 +26,12 @@ void TextListComponent<T>::render(const Transform4x4f& parentTrans)
 	float opacity = getOpacity() / 255.0;   // inherited fade
 
 	float entrySize = getRowHeight();                                               // uniform row height
-	int startEntry = mCameraOffset / entrySize;                                     // first visible row
-	int screenCount = mLineCount > 0 ? mLineCount : (int)(mSize.y() / entrySize);   // visible rows
-	int lastEntry = Math::min((int)mEntries.size(), startEntry + screenCount + 1);
+	int startEntry, lastEntry;
+	getRowRange(entrySize, startEntry, lastEntry);
 
-	int listCutoff = startEntry + screenCount;   // rows before the cutoff
-	if (listCutoff > size())
-		listCutoff = size();
-
-	int loopStart = startEntry;   // template preload range
-	int loopEnd = lastEntry;      // template preload range
-
-	if (!mItemTemplate.type.empty())
-	{
-		startEntry = Math::max(0, startEntry - 2);
-		lastEntry = Math::min((int)mEntries.size(), lastEntry + 2);
-
-		loopStart = 0;
-		loopEnd = mEntries.size();
-	}
+	// templates outside the range are still visited, so they receive onHide()
+	int loopStart = mItemTemplate.type.empty() ? startEntry : 0;
+	int loopEnd = mItemTemplate.type.empty() ? lastEntry : (int)mEntries.size();
 
 	// Only the visible slice of rows is clipped and drawn; item templates get a
 	// small preload margin so their animations start before they appear.

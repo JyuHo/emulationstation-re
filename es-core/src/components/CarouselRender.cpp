@@ -15,9 +15,6 @@
 #include "Log.h"
 #include "BindingManager.h"
 
-// buffer values for scrolling velocity (left, stopped, right)
-const int logoBuffersLeft[] = { -5, -2, -1 };
-const int logoBuffersRight[] = { 1, 2, 5 };
 
 void CarouselComponent::render(const Transform4x4f& parentTrans)
 {
@@ -106,19 +103,8 @@ void CarouselComponent::renderCarousel(const Transform4x4f& trans)
 	if (mLogoPos.y() >= 0)
 		yOff = mLogoPos.y() - (mType == CarouselType::VERTICAL ? (mCamOffset * logoSpacing[1]) : 0);
 
-	int center = (int)(mCamOffset);
-	int logoCount = Math::min(mMaxLogoCount, (int)mEntries.size());
-
-	// Adding texture loading buffers depending on scrolling speed and status
-	int bufferIndex = Math::max(0, Math::min(2, getScrollingVelocity() + 1));
-	int bufferLeft = logoBuffersLeft[bufferIndex];
-	int bufferRight = logoBuffersRight[bufferIndex];
-
-	if (logoCount == 1 && mCamOffset == 0)
-	{
-		bufferLeft = 0;
-		bufferRight = 0;
-	}
+	int first, last;
+	getLogoRange(first, last);
 
 	auto renderLogo = [this, carouselTrans, logoSpacing, xOff, yOff](int i)
 	{
@@ -172,7 +158,7 @@ void CarouselComponent::renderCarousel(const Transform4x4f& trans)
 	};
 
 	std::vector<int> activePositions;
-	for (int i = center - logoCount / 2 + bufferLeft; i <= center + logoCount / 2 + bufferRight; i++)
+	for (int i = first; i <= last; i++)
 	{
 		int index = i % (int)mEntries.size();
 		if (index < 0)
