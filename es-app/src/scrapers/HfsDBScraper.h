@@ -40,16 +40,15 @@ class HfsDBRequest : public ScraperHttpRequest
 	HfsDBRequest(std::queue<std::unique_ptr<ScraperRequest>>& requestsWrite, std::vector<ScraperSearchResult>& resultsWrite, const std::string& url, HttpReqOptions* options, bool isArcade, bool isManualScrape)
 	    : ScraperHttpRequest(resultsWrite, url, options, isManualScrape), mRequestQueue(&requestsWrite)
 	{
-		  mIsArcade = isArcade;
+		mIsArcade = isArcade;
 	}
 
 	// ctor for a GetGame request
 	HfsDBRequest(std::vector<ScraperSearchResult>& resultsWrite, const std::string& url, HttpReqOptions* options, bool isArcade, bool isManualScrape)
 	    : ScraperHttpRequest(resultsWrite, url, options, isManualScrape), mRequestQueue(nullptr)
-	{		
-		  mIsArcade = isArcade;
+	{
+		mIsArcade = isArcade;
 	}
-
 
   protected:
 	bool process(const std::string& response, std::vector<ScraperSearchResult>& results) override;
