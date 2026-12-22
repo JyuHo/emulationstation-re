@@ -152,4 +152,3 @@ void TextureData::releaseRAM()
 
 	mDataRGBA = 0;
 }
-

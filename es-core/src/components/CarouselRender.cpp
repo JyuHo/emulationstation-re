@@ -15,7 +15,6 @@
 #include "Log.h"
 #include "BindingManager.h"
 
-
 void CarouselComponent::render(const Transform4x4f& parentTrans)
 {
 	if (size() == 0 || !mVisible)
