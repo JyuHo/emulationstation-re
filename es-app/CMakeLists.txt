@@ -143,6 +143,8 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/HfsDBScraper.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/HfsDBInternal.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/IGDBScraper.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamScraper.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamStoreData.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScreenScraper.h    
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScreenScraperInternal.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScreenScraperPlatformMap.h
@@ -661,6 +663,9 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/HfsDBGame.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/HfsDBRequest.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/IGDBScraper.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamScraper.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamStoreData.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamTitle.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScreenScraper.cpp	
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScreenScraperScraper.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScreenScraperRequest.cpp
@@ -852,6 +857,14 @@ if(ES_TESTS)
     target_include_directories(es-app-scraper-key-format-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
     target_compile_options(es-app-scraper-key-format-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-scraper-key-format-tests COMMAND es-app-scraper-key-format-tests)
+
+    add_executable(es-app-steam-store-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/steam_store_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamStoreData.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamTitle.cpp)
+    target_include_directories(es-app-steam-store-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${RAPIDJSON_INCLUDE_DIRS})
+    target_compile_options(es-app-steam-store-tests PRIVATE -Wall -Wextra)
+    add_test(NAME es-app-steam-store-tests COMMAND es-app-steam-store-tests)
 
     add_executable(es-app-romm-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/romm_tests.cpp

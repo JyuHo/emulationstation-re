@@ -351,8 +351,15 @@ and backslashes are supported. Keys given with `-D` are stored in `build/CMakeCa
 one with `cmake -U <VARIABLE> build`), and every key can be read back from the binary, so do not
 publish a build or a cache made with your own keys.
 
-IGDB and ArcadeDB need no build-time key. The IGDB client ID and secret are entered in the
-scraper settings (**Client ID** and **Client secret**, saved as `IGDBClientID` and `IGDBSecret`).
+IGDB, ArcadeDB and Steam need no build-time key. The IGDB client ID and secret are entered in the
+scraper settings (**Client ID** and **Client secret**, saved as `IGDBClientID` and `IGDBSecret`). ArcadeDB and Steam
+need no account at all.
+
+The Steam scraper is for the systems whose platform is `pc`, `windows` or `moonlight`. A launcher that
+names its app (`1245620.steam`, or a `.url`, `.desktop` or `.sh` file with `steam://rungameid/1245620`)
+is identified by it; any other game is searched by name, and an automatic scrape only accepts the same
+title. The texts are in the language of ES. The video is Steam's short clip without sound, because the
+full trailers are only offered as streams.
 
 The scraper account settings also accept user keys:
 
@@ -608,7 +615,7 @@ The `gamelist.xml` file for a system defines metadata for games, such as a name,
 
 If at least one game in a system has an image specified, ES will use the detailed view for that system (which displays metadata alongside the game list).
 
-*You can use ES's [scraping](http://en.wikipedia.org/wiki/Web_scraping) tools (ScreenScraper, TheGamesDB, HfsDB, IGDB, ArcadeDB; see [API keys](#api-keys) for the ones that need a key at build time) to avoid creating a `gamelist.xml` by hand.*  There are two ways to run the scraper:
+*You can use ES's [scraping](http://en.wikipedia.org/wiki/Web_scraping) tools (ScreenScraper, TheGamesDB, HfsDB, IGDB, ArcadeDB, Steam; see [API keys](#api-keys) for the ones that need a key at build time) to avoid creating a `gamelist.xml` by hand.*  There are two ways to run the scraper:
 
 * **If you want to scrape multiple games:** press start to open the menu and choose the "SCRAPER" option.  Adjust your settings and press "SCRAPE NOW".
 * **If you just want to scrape one game:** find the game on the game list in ES and press select.  Choose "EDIT THIS GAME'S METADATA" and then press the "SCRAPE" button at the bottom of the metadata editor.
