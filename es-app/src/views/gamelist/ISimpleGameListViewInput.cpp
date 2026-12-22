@@ -9,9 +9,21 @@
 #include "views/ViewController.h"
 
 #include <string>
+#include "watchers/NetworkStateWatcher.h"
+
+// A new IP address refreshes the {global.ip} bindings of the theme
+void ISimpleGameListView::OnWatcherChanged(IWatcher* component)
+{
+	if (dynamic_cast<NetworkStateWatcher*>(component) != nullptr)
+		mNetworkBindingsDirty = true;
+}
 
 void ISimpleGameListView::update(const int deltaTime)
 {
+	// watcher notifications arrive on a worker thread: refresh the theme here
+	if (mNetworkBindingsDirty.exchange(false))
+		updateThemeExtrasBindings();
+
 	GuiComponent::update(deltaTime);
 
 	if (mOKButton.isLongPressed(deltaTime))

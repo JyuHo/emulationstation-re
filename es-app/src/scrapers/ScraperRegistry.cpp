@@ -6,6 +6,7 @@
 #include "HfsDBScraper.h"
 #include "IGDBScraper.h"
 #include "ScreenScraper.h"
+#include "SteamScraper.h"
 
 // NOLINTNEXTLINE(bugprone-throwing-static-initialization): registry initialized once at startup
 std::vector<std::pair<std::string, Scraper*>> Scraper::scrapers{
@@ -22,7 +23,8 @@ std::vector<std::pair<std::string, Scraper*>> Scraper::scrapers{
 #endif
 
 	{ "IGDB", new IGDBScraper() },
-	{ "ArcadeDB", new ArcadeDBScraper() }
+	{ "ArcadeDB", new ArcadeDBScraper() },
+	{ "Steam", new SteamScraper() }
 };
 
 // Registry lookups used by the scraper selection menu and the settings.

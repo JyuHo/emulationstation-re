@@ -38,6 +38,7 @@ public:
 
 private:
 	void onStateChanged();
+	void sayState();
 	void updateAutoImage();
 
 	ImageComponent mImage;

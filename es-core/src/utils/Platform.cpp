@@ -5,6 +5,7 @@
 #include <sys/types.h>
 #include <unistd.h>
 #include <ifaddrs.h>
+#include <net/if.h>
 #include <netinet/in.h>
 #include <sys/stat.h>
 #include <arpa/inet.h>
@@ -43,72 +44,70 @@ namespace Utils
 		// battery state, build flavour, architecture and total RAM. Process
 		// launching lives in PlatformProcess.cpp and shutdown/restart helpers in
 		// PlatformCommands.cpp.
+		static bool isActiveInterface(const struct ifaddrs* ifa)
+		{
+			const unsigned int flags = IFF_UP | IFF_RUNNING;
+			return ifa->ifa_addr != nullptr && (ifa->ifa_flags & flags) == flags && (ifa->ifa_flags & IFF_LOOPBACK) == 0;
+		}
+
+		static std::string ipv4Address(const struct ifaddrs* ifa, bool& linkLocal)
+		{
+			const auto* in = &((const struct sockaddr_in*)ifa->ifa_addr)->sin_addr;
+			const uint32_t address = ntohl(in->s_addr);
+			if (address == INADDR_ANY || address == INADDR_BROADCAST || (address >> 24) == 127 || IN_MULTICAST(address))
+				return "";
+
+			char buffer[INET_ADDRSTRLEN];
+			if (inet_ntop(AF_INET, in, buffer, INET_ADDRSTRLEN) == nullptr)
+				return "";
+
+			linkLocal = (address & 0xffff0000) == 0xa9fe0000;
+			return buffer;
+		}
+
+		static std::string ipv6Address(const struct ifaddrs* ifa)
+		{
+			const auto* in6 = &((const struct sockaddr_in6*)ifa->ifa_addr)->sin6_addr;
+			if (IN6_IS_ADDR_UNSPECIFIED(in6) || IN6_IS_ADDR_LOOPBACK(in6) || IN6_IS_ADDR_MULTICAST(in6) || IN6_IS_ADDR_LINKLOCAL(in6))
+				return "";
+
+			char buffer[INET6_ADDRSTRLEN];
+			if (inet_ntop(AF_INET6, in6, buffer, INET6_ADDRSTRLEN) == nullptr)
+				return "";
+
+			return buffer;
+		}
+
+		// First active interface, any name: configured IPv4, else link-local, else IPv6
 		std::string queryIPAddress()
 		{
 #ifdef DEVTEST
 			return "127.0.0.1";
 #endif
 
+			struct ifaddrs* ifAddrStruct = nullptr;
+			if (getifaddrs(&ifAddrStruct) != 0)
+				return "";
+
 			std::string result;
-
-			struct ifaddrs* ifAddrStruct = NULL;
-			struct ifaddrs* ifa = NULL;
-			void* tmpAddrPtr = NULL;
-
-			getifaddrs(&ifAddrStruct);
-
-			for (ifa = ifAddrStruct; ifa != NULL; ifa = ifa->ifa_next)
+			for (auto* ifa = ifAddrStruct; ifa != nullptr; ifa = ifa->ifa_next)
 			{
-				if (!ifa->ifa_addr)
+				if (!isActiveInterface(ifa) || ifa->ifa_addr->sa_family != AF_INET)
 					continue;
 
-				// check it is IP4 is a valid IP4 Address
-				if (ifa->ifa_addr->sa_family == AF_INET)
-				{
-					tmpAddrPtr = &((struct sockaddr_in*)ifa->ifa_addr)->sin_addr;
-					char addressBuffer[INET_ADDRSTRLEN];
-					inet_ntop(AF_INET, tmpAddrPtr, addressBuffer, INET_ADDRSTRLEN);
-
-					std::string ifName = ifa->ifa_name;
-					if (ifName.find("eth") != std::string::npos || ifName.find("wlan") != std::string::npos || ifName.find("mlan") != std::string::npos || ifName.find("en") != std::string::npos || ifName.find("wl") != std::string::npos || ifName.find("p2p") != std::string::npos || ifName.find("usb") != std::string::npos)
-					{
-						result = std::string(addressBuffer);
-						break;
-					}
-				}
-			}
-			// Seeking for ipv6 if no IPV4
-			if (result.empty())
-			{
-				for (ifa = ifAddrStruct; ifa != NULL; ifa = ifa->ifa_next)
-				{
-					if (!ifa->ifa_addr)
-						continue;
-
-					// check it is IP6 is a valid IP6 Address
-					if (ifa->ifa_addr->sa_family == AF_INET6)
-					{
-						tmpAddrPtr = &((struct sockaddr_in6*)ifa->ifa_addr)->sin6_addr;
-						char addressBuffer[INET6_ADDRSTRLEN];
-						inet_ntop(AF_INET6, tmpAddrPtr, addressBuffer, INET6_ADDRSTRLEN);
-
-						// Skip IPv6 link-local address
-						if (strncmp(addressBuffer, "fe80:", 5) == 0)
-							continue;
-
-						std::string ifName = ifa->ifa_name;
-						if (ifName.find("eth") != std::string::npos || ifName.find("wlan") != std::string::npos || ifName.find("mlan") != std::string::npos || ifName.find("en") != std::string::npos || ifName.find("wl") != std::string::npos || ifName.find("p2p") != std::string::npos || ifName.find("usb") != std::string::npos)
-						{
-							result = std::string(addressBuffer);
-							break;
-						}
-					}
-				}
+				bool linkLocal = false;
+				const std::string address = ipv4Address(ifa, linkLocal);
+				if (!address.empty() && (result.empty() || !linkLocal))
+					result = address;
+				if (!address.empty() && !linkLocal)
+					break;
 			}
 
-			if (ifAddrStruct != NULL)
-				freeifaddrs(ifAddrStruct);
+			for (auto* ifa = ifAddrStruct; result.empty() && ifa != nullptr; ifa = ifa->ifa_next)
+				if (isActiveInterface(ifa) && ifa->ifa_addr->sa_family == AF_INET6)
+					result = ipv6Address(ifa);
 
+			freeifaddrs(ifAddrStruct);
 			return result;
 		}
 
