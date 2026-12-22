@@ -147,6 +147,9 @@ void GuiScraperStart::loadSettingsPage()
 	addSwitch(_("OVERWRITE DESCRIPTIONS"), "ScrapeDescription", true);
 	addSwitch(_("OVERWRITE MEDIAS"), "ScrapeOverWrite", true);
 
+	if (Scraper::getScraperName(scrap) == "Steam")
+		addSwitch(_("PREFER STEAMGRIDDB ARTWORK"), _("Box, logo and fan art. Needs an API key in the accounts."), "SteamGridDBPreferred", true, nullptr);
+
 	addGroup(_("SCRAPE FOR"));
 
 	if (scrap->isMediaSupported(Scraper::ScraperMediaSource::ShortTitle))

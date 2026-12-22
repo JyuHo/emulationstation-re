@@ -148,6 +148,8 @@ void Settings::setDefaults()
 	mStringMap["CheevosWebAPIKey"] = "";
 	mStringMap["IGDBClientID"] = "";
 	mStringMap["IGDBSecret"] = "";
+	mStringMap["SteamGridDBAPIKey"] = "";
+	mBoolMap["SteamGridDBPreferred"] = false;
 	mStringMap["ScrapperImageSrc"] = "ss";
 	mStringMap["ScrapperThumbSrc"] = "box-2D";
 	mStringMap["ScrapperLogoSrc"] = "wheel";

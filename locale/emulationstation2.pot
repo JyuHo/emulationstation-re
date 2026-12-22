@@ -3522,6 +3522,12 @@ msgstr ""
 msgid "OVERWRITE MEDIAS"
 msgstr ""
 
+msgid "PREFER STEAMGRIDDB ARTWORK"
+msgstr ""
+
+msgid "Box, logo and fan art. Needs an API key in the accounts."
+msgstr ""
+
 msgid "SCRAPE FOR"
 msgstr ""
 
