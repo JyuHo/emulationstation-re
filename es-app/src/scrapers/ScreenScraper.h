@@ -61,8 +61,9 @@ class ScreenScraperRequest : public ScraperHttpRequest
 	    std::queue<std::unique_ptr<ScraperRequest>>& requestsWrite,
 	    std::vector<ScraperSearchResult>& resultsWrite,
 	    const std::string& url,
-	    const std::string& fileName)
-	    : ScraperHttpRequest(resultsWrite, url), mRequestQueue(&requestsWrite)
+	    const std::string& fileName,
+	    bool isManualScrape)
+	    : ScraperHttpRequest(resultsWrite, url, nullptr, isManualScrape), mRequestQueue(&requestsWrite)
 	{
 		mFileName = fileName;   // ROM file name for the query
 	}

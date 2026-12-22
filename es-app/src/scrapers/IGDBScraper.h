@@ -31,30 +31,25 @@ private:
 
 class IGDBRequest : public ScraperHttpRequest
 {
-public:
+  public:
 	// ctor for a GetGameList request
 	IGDBRequest(std::queue<std::unique_ptr<ScraperRequest>>& requestsWrite, std::vector<ScraperSearchResult>& resultsWrite, const std::string& url, HttpReqOptions* options, bool isArcade, bool isManualScrape)
-		: ScraperHttpRequest(resultsWrite, url, options), mRequestQueue(&requestsWrite)
+	    : ScraperHttpRequest(resultsWrite, url, options, isManualScrape), mRequestQueue(&requestsWrite)
 	{
-		mIsManualScrape = isManualScrape;
 		mIsArcade = isArcade;
 	}
 
 	// ctor for a GetGame request
 	IGDBRequest(std::vector<ScraperSearchResult>& resultsWrite, const std::string& url, HttpReqOptions* options, bool isArcade, bool isManualScrape)
-		: ScraperHttpRequest(resultsWrite, url, options), mRequestQueue(nullptr)
+	    : ScraperHttpRequest(resultsWrite, url, options, isManualScrape), mRequestQueue(nullptr)
 	{
-		mIsManualScrape = isManualScrape;
 		mIsArcade = isArcade;
 	}
 
-	bool retryOn249() override { return !mIsManualScrape; }
-
-protected:
+  protected:
 	bool process(const std::string& response, std::vector<ScraperSearchResult>& results) override;
 	bool isGameRequest() { return !mRequestQueue; }
 
-	bool mIsManualScrape;
 	bool mIsArcade;
 	std::queue<std::unique_ptr<ScraperRequest>>* mRequestQueue;
 };

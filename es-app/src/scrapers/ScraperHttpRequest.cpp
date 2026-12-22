@@ -1,5 +1,6 @@
 #include "scrapers/Scraper.h"
 
+#include "LocaleES.h"
 #include "Log.h"
 #include "utils/StringUtil.h"
 
@@ -9,8 +10,8 @@
 #define OVERQUOTA_RETRY_COUNT 5
 
 // ScraperHttpRequest
-ScraperHttpRequest::ScraperHttpRequest(std::vector<ScraperSearchResult>& resultsWrite, const std::string& url, HttpReqOptions* options)
-    : ScraperRequest(resultsWrite)
+ScraperHttpRequest::ScraperHttpRequest(std::vector<ScraperSearchResult>& resultsWrite, const std::string& url, HttpReqOptions* options, bool isManualScrape)
+    : ScraperRequest(resultsWrite), mIsManualScrape(isManualScrape)
 {
 	setStatus(ASYNC_IN_PROGRESS);
 
@@ -100,15 +101,13 @@ void ScraperHttpRequest::update()
 
 		auto retryDelay = mRequest->getResponseHeader("Retry-After");
 		if (!retryDelay.empty())
-		{
-			mOverQuotaRetryCount = 1;
 			mOverQuotaRetryDelay = Utils::String::toInteger(retryDelay) * 1000;
 
-			if (!retryOn249() && mOverQuotaRetryDelay > 5000)
-			{
-				setStatus(ASYNC_DONE);   // Ignore error if delay > 5 seconds
-				return;
-			}
+		// a manual scrape does not wait more than 2 seconds: it shows the error
+		if (!retryOn249() && mOverQuotaRetryDelay > 2000)
+		{
+			setError(429, _("Requests limit exceeded"));
+			return;
 		}
 
 		setStatus(ASYNC_IN_PROGRESS);

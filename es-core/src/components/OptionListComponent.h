@@ -9,6 +9,7 @@
 #include "ThemeData.h"
 #include "components/MultiLineMenuEntry.h"
 #include "components/MenuComponent.h"
+#include "TextToSpeech.h"
 
 #include <functional>
 #include <memory>

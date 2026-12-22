@@ -1927,15 +1927,6 @@
     <game id="Gunslinger">
       <gun/>
     </game>
-    <game id="gunsur2">
-      <gun/>
-    </game>
-    <game id="gunsur2e">
-      <gun/>
-    </game>
-    <game id="gunsur2j">
-      <gun/>
-    </game>
     <game id="H2Overdrive">
       <wheel/>
     </game>
@@ -4370,9 +4361,6 @@
     </game>
     <game id="SWDC">
       <wheel/>
-    </game>
-    <game id="swracer">
-      <wheel rotation="270"/>
     </game>
     <game id="swtrilgy">
       <gun/>

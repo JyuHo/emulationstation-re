@@ -158,12 +158,12 @@ void SteamScraper::generateRequests(const ScraperSearchParams& params,
 }
 
 SteamRequest::SteamRequest(std::vector<ScraperSearchResult>& resultsWrite, uint32_t appId, HttpReqOptions* options)
-    : ScraperHttpRequest(resultsWrite, itemsUrl({ appId }), options), mAppIds{ appId }, mIsManualScrape(false)
+    : ScraperHttpRequest(resultsWrite, itemsUrl({ appId }), options, false), mAppIds{ appId }, mIsManualScrape(false)
 {
 }
 
 SteamRequest::SteamRequest(std::vector<ScraperSearchResult>& resultsWrite, const std::string& title, bool isManualScrape, HttpReqOptions* options)
-    : ScraperHttpRequest(resultsWrite, searchUrl(title), options), mTitle(title), mIsManualScrape(isManualScrape)
+    : ScraperHttpRequest(resultsWrite, searchUrl(title), options, isManualScrape), mTitle(title), mIsManualScrape(isManualScrape)
 {
 }
 

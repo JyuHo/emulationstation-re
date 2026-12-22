@@ -320,6 +320,7 @@ class OptionListComponent : public GuiComponent
 					mEntries.at(i).selected = false;
 					mEntries.at(next).selected = true;
 					onSelectedChanged();
+					TextToSpeech::getInstance()->say(getSelectedName());
 					return true;
 				}
 				else if (config->isMappedLike("right", input))
@@ -333,6 +334,7 @@ class OptionListComponent : public GuiComponent
 					mEntries.at(i).selected = false;
 					mEntries.at(next).selected = true;
 					onSelectedChanged();
+					TextToSpeech::getInstance()->say(getSelectedName());
 					return true;
 				}
 			}

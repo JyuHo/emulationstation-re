@@ -31,7 +31,9 @@ void registerSystemRoutes(httplib::Server* server, Window* window)
 		// http://127.0.0.1/quit?confirm=menu
 		if (req.has_param("confirm") && req.get_param_value("confirm") == "menu")
 		{
-			GuiMenu::openQuitMenu_static(window);
+			// the HTTP thread must not build GUI components
+			window->postToUiThread([window]()
+			    { GuiMenu::openQuitMenu_static(window); });
 			return;
 		}
 

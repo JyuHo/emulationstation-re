@@ -2,6 +2,8 @@
 
 #include "WatchersManager.h"
 
+#include <string>
+
 class NetworkStateWatcher : public IWatcher
 {
 public:
@@ -19,7 +21,8 @@ protected:
 	bool check() override;
 
 private:
-	bool mIsConnected;
-	bool mIsPlaneMode;
-	bool mIsPlaneModeSupported;
+  std::string mIPAddress;   // a new address also counts as a change, for the themes
+  bool mIsConnected;
+  bool mIsPlaneMode;
+  bool mIsPlaneModeSupported;
 };

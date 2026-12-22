@@ -151,7 +151,10 @@ void VideoComponent::setImage(const std::string& path, bool tile, const MaxSizeI
 	if (!path.empty() && path == mStaticImagePath)
 		return;
 
+	// fading keeps ImageComponent from showing its loading texture (the cartridge)
+	mStaticImage.setAllowFading(true);
 	mStaticImage.setImage(path, tile, maxSize);
+	mStaticImage.setAllowFading(false);
 	mFadeIn = 0.0f;
 	mStaticImagePath = path;
 }
