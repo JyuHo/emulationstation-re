@@ -122,10 +122,10 @@ void ImageGridComponent<T>::render(const Transform4x4f& parentTrans)
 			if (groupTop + mGroupHeaderHeight < mCameraOffset || groupTop > mCameraOffset + mSize.y())
 				continue;
 
-			if (group.text == nullptr)
+			if (group.header == nullptr)
 				ensureGroupText(group);
 
-			group.text->render(tileTrans);
+			group.header->render(tileTrans);
 		}
 	}
 
@@ -402,6 +402,9 @@ void ImageGridComponent<T>::applyTheme(const std::shared_ptr<ThemeData>& theme, 
 
 		if (elem->has("groupBy"))
 			mGroupBy = elem->get<std::string>("groupBy");
+
+		mGroupTemplate = ImageGridGroupTemplate::find(elem);
+		mGroups.clear();   // headers made with the previous theme
 
 		if (elem->has("groupHeight"))
 		{

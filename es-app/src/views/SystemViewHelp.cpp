@@ -56,7 +56,7 @@ std::vector<HelpPrompt> SystemView::getHelpPrompts()
 			    { mCarousel.setCursor(SystemData::getRandomSystem()); }));
 	}
 
-	if (SystemData::IsManufacturerSupported)
+	if (SystemData::IsManufacturerSupported && !mCarousel.hasGroups())
 		prompts.push_back(HelpPrompt("b", _("NAVIGATION BAR"), [&]
 		    { showNavigationBar(); }));
 

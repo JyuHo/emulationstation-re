@@ -13,6 +13,7 @@
 #include <cmath>
 #include "LocaleES.h"
 #include "components/ScrollbarComponent.h"
+#include "components/ImageGridGroupTemplate.h"
 #include "components/TextComponent.h"
 #include <set>
 #include <map>
@@ -71,7 +72,7 @@ struct ImageGridGroup
 	int firstIndex = 0;   // index of the group's first entry
 	int count = 0;
 	float y = 0;                           // top of the header (before padding / camera)
-	std::shared_ptr<TextComponent> text;   // created on demand, themed via <text name="gridgroup">
+	std::shared_ptr<GuiComponent> header;   // created on demand: <groupTemplate>, else <text name="gridgroup">
 	int scrollCol = 0;                     // band mode: first visible column of the band (target)
 	float scrollX = 0;                     // band mode: current horizontal offset in px (animated)
 };
@@ -183,6 +184,9 @@ class ImageGridComponent : public IList<ImageGridData, T>
 
 		return mCursor;
 	}
+
+	// In insertion order, also when grouping reordered the entries (grid.getObjects() in scripts)
+	std::vector<T> getObjects() override;
 
 	void setCursorIndex(int index, bool force = false) override
 	{
@@ -410,6 +414,7 @@ class ImageGridComponent : public IList<ImageGridData, T>
 	int mWantedSlotCursor;   // cursor to which mWantedSlot applies
 
 	std::string mGroupBy;
+	const ThemeData::ThemeElement* mGroupTemplate = nullptr;   // <groupTemplate> of the theme (mTheme owns it)
 	float mGroupHeaderHeight;   // px
 	float mGroupSpacing;        // px between the end of a group and the next header
 	bool mLayoutDirty;

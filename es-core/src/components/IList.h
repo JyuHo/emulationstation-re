@@ -240,7 +240,7 @@ class IList : public GuiComponent
 		return (int)mEntries.size();
 	}
 
-	inline std::vector<UserData> getObjects()
+	virtual std::vector<UserData> getObjects()
 	{
 		std::vector<UserData> objects;
 		objects.reserve(mEntries.size());
