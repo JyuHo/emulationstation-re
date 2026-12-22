@@ -12,6 +12,7 @@ mod hashes;
 mod korean;
 mod numbers;
 mod text;
+mod time;
 mod unicode;
 
 /// # Safety

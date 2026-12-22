@@ -94,6 +94,31 @@ extern "C"
 	bool es_text_is_korean(EsText text, bool first);   // looks at the first character, or at the last one
 	// Gives what replaces the character before the cursor when a letter is typed. False if it is not a letter
 	bool es_korean_type(uint32_t before, uint32_t typed, void* out, EsAppend append);
+
+	// Fields counted like those of tm
+	struct EsDate
+	{
+		int32_t year;
+		int32_t month;
+		int32_t day;
+		int32_t hour;
+		int32_t minute;
+		int32_t second;
+	};
+	EsDate es_date_parse(EsText text, EsText format);
+	void es_date_format(EsDate date, EsText format, void* out, EsAppend append);
+	int32_t es_days_in_month(int32_t year, int32_t month);   // 1 is January
+	int32_t es_days_in_year(int32_t year);
+
+	struct EsDuration
+	{
+		uint32_t days;
+		uint32_t hours;
+		uint32_t minutes;
+		uint32_t seconds;
+	};
+	EsDuration es_duration(uint32_t seconds);
+	void es_duration_clock(int64_t seconds, void* out, EsAppend append);
 }
 
 #endif   // ES_RUST_H
