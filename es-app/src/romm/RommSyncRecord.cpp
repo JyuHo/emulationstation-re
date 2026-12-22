@@ -29,7 +29,8 @@ namespace Romm
 	const std::set<std::string> NOT_PLAYABLE = { "manual", "walkthrough", "soundtrack", "screenshot", "cheat", "patch", "update", "dlc" };   // NOLINT(bugprone-throwing-static-initialization): fixed table
 
 	// One RomM rom as a snapshot record. False: not shown (unmapped platform, unsupported multi-file game...).
-	bool toRecord(const rapidjson::Value& rom, const std::map<int, std::string>& mapping, CatalogRecord& r, long long& updatedEpoch)
+	bool toRecord(const rapidjson::Value& rom, const std::map<int, std::string>& mapping, CatalogRecord& r, long long& updatedEpoch,
+	    const StoredMedia* stored)
 	{
 		r.romId = (int)Json::integer(rom, "id", 0);
 		r.platformId = (int)Json::integer(rom, "platform_id", 0);
@@ -192,14 +193,27 @@ namespace Romm
 
 		// Static resources of RomM (/assets/romm/resources/...): file named <rom id><extension> in
 		// the cache. setResource is first-wins, so the calls below go from most to least specific.
-		auto setResource = [&r](Media type, const std::string& url, const std::string& defaultExt)
+		// With the media RomM stores (stored), a path missing from the server's disk is skipped, so
+		// the next candidate fills the slot instead of a download that would fail with a 404.
+		auto setResource = [&r, stored](Media type, const std::string& url, const std::string& defaultExt)
 		{
 			size_t i = mediaIndex(type);
 			if (!r.mediaUrl[i].empty() || coverPath(url).empty())
 				return;
 
+			long long size = 0;
+			if (stored != nullptr)
+			{
+				auto file = stored->find(resourceKey(url));
+				if (file == stored->cend())
+					return;
+
+				size = file->second;
+			}
+
 			r.mediaUrl[i] = url;
 			r.mediaFile[i] = std::to_string(r.romId) + mediaExtension(url, defaultExt);
+			r.mediaSize[i] = size;
 		};
 
 		std::string manual = Json::str(rom, "path_manual");
