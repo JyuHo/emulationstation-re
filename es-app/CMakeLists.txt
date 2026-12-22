@@ -846,8 +846,6 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtilFormat.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtilHtml.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtilKorean.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtilKoreanData.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtilKoreanInput.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtilMisc.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtilNumbers.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtilFloats.cpp
@@ -1039,6 +1037,16 @@ if(ES_TESTS)
     target_link_libraries(es-core-shell-escape-tests PRIVATE es-rust)
     target_compile_options(es-core-shell-escape-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-core-shell-escape-tests COMMAND es-core-shell-escape-tests)
+
+    add_executable(es-core-text-typing-tests
+        ${CMAKE_SOURCE_DIR}/es-core/tests/text_typing_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TextTyping.cpp
+        ${ES_STRINGUTIL_SOURCES})
+    target_include_directories(es-core-text-typing-tests PRIVATE
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-core-text-typing-tests PRIVATE es-rust)
+    target_compile_options(es-core-text-typing-tests PRIVATE -Wall -Wextra)
+    add_test(NAME es-core-text-typing-tests COMMAND es-core-text-typing-tests)
 
     add_executable(es-core-game-end-tests
         ${CMAKE_SOURCE_DIR}/es-core/tests/game_end_tests.cpp

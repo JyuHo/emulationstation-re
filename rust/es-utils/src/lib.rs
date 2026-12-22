@@ -5,12 +5,13 @@ mod blocks;
 pub mod case;
 mod case_tables;
 pub mod compare;
+pub mod korean;
 pub mod md5;
 pub mod numbers;
 mod pinyin;
 pub mod sha256;
 pub mod text;
-mod unicode;
+pub mod unicode;
 
 /// Lowercase hexadecimal, as the known digests are written.
 #[cfg(test)]

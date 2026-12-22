@@ -1,8 +1,8 @@
 #pragma once
 
-#include "utils/StringUtil.h"
+#include "reference/StringUtil.h"
 
-namespace Utils
+namespace Reference
 {
 	namespace String
 	{
@@ -14,4 +14,4 @@ namespace Utils
 		extern const std::vector<const char*> KOREAN_IJUNG_MOEUM_LIST;
 		extern const std::vector<const char*> KOREAN_IJUNG_MOEUM_COMBINATIONS;
 	}   // namespace String
-}   // namespace Utils
+}   // namespace Reference
