@@ -100,7 +100,9 @@ void registerActionRoutes(httplib::Server* server, Window* window)
 
 		for (auto system : SystemData::sSystemVector)
 		{
-			if (system->isCollection() || system->isGroupSystem() || !system->isGameSystem())
+			// a group's parent (ports, megadrive) is a real system with games of its own; synthetic
+			// groups are not game systems
+			if (system->isCollection() || !system->isGameSystem())
 				continue;
 
 			for (auto file : system->getRootFolder()->getFilesRecursive(GAME))
