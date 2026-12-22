@@ -1,0 +1,19 @@
+[package]
+name = "es-ffi"
+description = "C interface of the Rust code of EmulationStation-RE"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# One library for all the Rust code: two of them in one program would each bring the standard library.
+[lib]
+name = "es_rust"
+crate-type = ["staticlib"]
+
+[dependencies]
+es-utils = { path = "../es-utils" }
+
+[lints]
+workspace = true

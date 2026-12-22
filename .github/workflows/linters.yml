@@ -1,4 +1,5 @@
-# Linters and formatters: clang-format on the C++ lines each change touches, ruff for Python,
+# Linters and formatters: clang-format on the C++ lines each change touches, rustfmt and clippy for
+# Rust, ruff for Python,
 # shellcheck and shfmt for the shell scripts, and actionlint and yamllint for the workflows and
 # YAML files. Formatting only applies to the changed lines, never to the inherited code.
 name: Linters and formatters
@@ -86,6 +87,26 @@ jobs:
             echo "Run \`ruff format .\` before pushing."
             exit 1
           fi
+
+  rust:
+    name: rustfmt and clippy
+    runs-on: ubuntu-24.04
+    container: debian:trixie
+    steps:
+      # Debian's Rust is the oldest one ES supports (rust-version in rust/Cargo.toml)
+      - name: Install the tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates gcc libc6-dev cargo rustfmt rust-clippy
+          cargo --version
+
+      - uses: actions/checkout@v7
+
+      - name: Check the formatting
+        run: cargo fmt --manifest-path rust/Cargo.toml --all --check
+
+      - name: Run clippy
+        run: cargo clippy --manifest-path rust/Cargo.toml --locked --offline --workspace --all-targets -- -D warnings
 
   scripts:
     name: shell, YAML and workflows

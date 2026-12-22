@@ -161,24 +161,24 @@ Developing
 Dependencies
 ------------
 
-The code is built as C++23, so you need GCC 13+ or Clang 18+ and CMake 3.25+. You also need SDL 3.2+, SDL_image 3.2+, FreeType, cURL, RapidJSON, LibVLC, ALSA and gettext. FriBidi, HarfBuzz, libudev and libcec are optional; HarfBuzz enables Arabic/Persian shaping. The `fonts-droid-fallback` package (or equivalent) provides fallback fonts for Chinese/Japanese/Korean characters at run time.
+The code is built as C++23, so you need GCC 13+ or Clang 18+ and CMake 3.25+. A small but growing part is written in Rust ([rust/README.md](rust/README.md)), which needs Rust 1.85+ with Cargo. You also need SDL 3.2+, SDL_image 3.2+, FreeType, cURL, RapidJSON, LibVLC, ALSA and gettext. FriBidi, HarfBuzz, libudev and libcec are optional; HarfBuzz enables Arabic/Persian shaping. The `fonts-droid-fallback` package (or equivalent) provides fallback fonts for Chinese/Japanese/Korean characters at run time.
 
 **On Arch Linux / CachyOS:**
 ```bash
-sudo pacman -S --needed base-devel cmake ninja sdl3 sdl3_image freetype2 curl \
+sudo pacman -S --needed base-devel rust cmake ninja sdl3 sdl3_image freetype2 curl \
   rapidjson vlc alsa-lib gettext fribidi harfbuzz libcec zlib
 ```
 
 **On Fedora** (libvlc comes from [RPM Fusion Free](https://rpmfusion.org/Configuration)):
 ```bash
-sudo dnf install gcc-c++ cmake ninja-build rpm-build gettext SDL3-devel SDL3_image-devel \
+sudo dnf install gcc-c++ cargo cmake ninja-build rpm-build gettext SDL3-devel SDL3_image-devel \
   freetype-devel libcurl-devel rapidjson-devel vlc-devel alsa-lib-devel libglvnd-devel \
   mesa-libEGL-devel systemd-devel fribidi-devel harfbuzz-devel libcec-devel zlib-devel
 ```
 
 **On Armbian trixie / Debian:**
 ```bash
-sudo apt-get install build-essential cmake ninja-build libsdl3-dev \
+sudo apt-get install build-essential cargo cmake ninja-build libsdl3-dev \
   libsdl3-image-dev libfreetype-dev libcurl4-openssl-dev rapidjson-dev libvlc-dev \
   libasound2-dev libgles-dev libgl-dev libudev-dev libfribidi-dev libharfbuzz-dev libcec-dev zlib1g-dev gettext \
   fonts-droid-fallback
@@ -299,7 +299,7 @@ CMake options
 | --- | --- | --- |
 | `GL` | `OFF` | Build the desktop OpenGL 3.3 core renderer |
 | `GLES3` | `OFF` | Build the OpenGL ES 3.x renderer |
-| `ES_TESTS` | `OFF` | Build the es-app unit tests (catalog, updates, system services) |
+| `ES_TESTS` | `OFF` | Build the unit tests of es-app (catalog, updates, system services) and of the Rust code |
 | `ES_LAUNCHER_TESTS` | `OFF` (`ON` when es-launcher is built on its own) | Build the es-launcher tests |
 | `ES_VERSION` | from `git describe` | Version shown in ES and given to the packages |
 | `CEC` | `ON` | HDMI-CEC support, when libcec is found |

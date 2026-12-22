@@ -1,0 +1,11 @@
+[package]
+name = "es-utils"
+description = "Helpers of EmulationStation-RE without any dependency on C++"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

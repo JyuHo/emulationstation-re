@@ -25,50 +25,50 @@
 ///////////////////////////////////////////////
 
 // F, G, H and I are basic MD5 functions.
-inline MD5::uint4 MD5::F(uint4 x, uint4 y, uint4 z)
+inline ReferenceMD5::uint4 ReferenceMD5::F(uint4 x, uint4 y, uint4 z)
 {
 	return (x & y) | (~x & z);
 }
 
-inline MD5::uint4 MD5::G(uint4 x, uint4 y, uint4 z)
+inline ReferenceMD5::uint4 ReferenceMD5::G(uint4 x, uint4 y, uint4 z)
 {
 	return (x & z) | (y & ~z);
 }
 
-inline MD5::uint4 MD5::H(uint4 x, uint4 y, uint4 z)
+inline ReferenceMD5::uint4 ReferenceMD5::H(uint4 x, uint4 y, uint4 z)
 {
 	return x ^ y ^ z;
 }
 
-inline MD5::uint4 MD5::I(uint4 x, uint4 y, uint4 z)
+inline ReferenceMD5::uint4 ReferenceMD5::I(uint4 x, uint4 y, uint4 z)
 {
 	return y ^ (x | ~z);
 }
 
 // rotate_left rotates x left n bits.
-inline MD5::uint4 MD5::rotate_left(uint4 x, int n)
+inline ReferenceMD5::uint4 ReferenceMD5::rotate_left(uint4 x, int n)
 {
 	return (x << n) | (x >> (32 - n));   // NOLINT
 }
 
 // FF, GG, HH, and II transformations for rounds 1, 2, 3, and 4.
 // Rotation is separate from addition to prevent recomputation.
-inline void MD5::FF(uint4& a, uint4 b, uint4 c, uint4 d, uint4 x, uint4 s, uint4 ac)
+inline void ReferenceMD5::FF(uint4& a, uint4 b, uint4 c, uint4 d, uint4 x, uint4 s, uint4 ac)
 {
 	a = rotate_left(a + F(b, c, d) + x + ac, s) + b;
 }
 
-inline void MD5::GG(uint4& a, uint4 b, uint4 c, uint4 d, uint4 x, uint4 s, uint4 ac)
+inline void ReferenceMD5::GG(uint4& a, uint4 b, uint4 c, uint4 d, uint4 x, uint4 s, uint4 ac)
 {
 	a = rotate_left(a + G(b, c, d) + x + ac, s) + b;
 }
 
-inline void MD5::HH(uint4& a, uint4 b, uint4 c, uint4 d, uint4 x, uint4 s, uint4 ac)
+inline void ReferenceMD5::HH(uint4& a, uint4 b, uint4 c, uint4 d, uint4 x, uint4 s, uint4 ac)
 {
 	a = rotate_left(a + H(b, c, d) + x + ac, s) + b;
 }
 
-inline void MD5::II(uint4& a, uint4 b, uint4 c, uint4 d, uint4 x, uint4 s, uint4 ac)
+inline void ReferenceMD5::II(uint4& a, uint4 b, uint4 c, uint4 d, uint4 x, uint4 s, uint4 ac)
 {
 	a = rotate_left(a + I(b, c, d) + x + ac, s) + b;
 }
@@ -76,7 +76,7 @@ inline void MD5::II(uint4& a, uint4 b, uint4 c, uint4 d, uint4 x, uint4 s, uint4
 //////////////////////////////////////////////
 
 // apply MD5 algo on a block
-void MD5::transform(const uint1 block[blocksize])
+void ReferenceMD5::transform(const uint1 block[blocksize])
 {
 	uint4 a = state[0], b = state[1], c = state[2], d = state[3], x[16];
 	decode(x, block, blocksize);

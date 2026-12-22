@@ -1,0 +1,20 @@
+//! The C interface C++ calls, declared in `include/es_rust.h`. This crate only converts pointers:
+//! the work is done by the other crates, in safe code.
+//!
+//! Rules of the interface:
+//! - the functions never keep a pointer after they return, and nothing is allocated on one side and
+//!   freed on the other;
+//! - data is a pointer and a length; a null pointer is fine when the length is 0.
+
+mod hashes;
+
+/// # Safety
+/// `data` must point to `length` readable bytes that nobody changes during `'a`, unless `length` is 0.
+unsafe fn bytes<'a>(data: *const u8, length: usize) -> &'a [u8] {
+    if length == 0 {
+        return &[];
+    }
+
+    // SAFETY: the caller guarantees the pointer and the length
+    unsafe { std::slice::from_raw_parts(data, length) }
+}

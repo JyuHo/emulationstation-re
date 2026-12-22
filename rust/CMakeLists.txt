@@ -1,0 +1,49 @@
+# The Rust part of ES: one static library, built by Cargo, that the C++ code links as es-rust.
+# Cargo decides by itself what to rebuild, so it runs at every build. It never uses the network.
+
+find_program(CARGO_EXECUTABLE cargo)
+if(NOT CARGO_EXECUTABLE)
+    message(FATAL_ERROR "cargo not found: ES needs Rust 1.85 or newer")
+endif()
+
+set(ES_CARGO_TARGET_DIR ${CMAKE_CURRENT_BINARY_DIR}/target)
+if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+    set(ES_CARGO_PROFILE dev)
+    set(ES_CARGO_OUTPUT debug)
+else()
+    set(ES_CARGO_PROFILE release)
+    set(ES_CARGO_OUTPUT release)
+endif()
+set(ES_RUST_LIBRARY ${ES_CARGO_TARGET_DIR}/${ES_CARGO_OUTPUT}/libes_rust.a)
+
+set(ES_CARGO_ARGUMENTS --locked --offline
+    --manifest-path ${CMAKE_CURRENT_SOURCE_DIR}/Cargo.toml --target-dir ${ES_CARGO_TARGET_DIR})
+
+add_custom_target(es-rust-build
+    COMMAND ${CARGO_EXECUTABLE} build --quiet --package es-ffi --profile ${ES_CARGO_PROFILE} ${ES_CARGO_ARGUMENTS}
+    BYPRODUCTS ${ES_RUST_LIBRARY}
+    COMMENT "Building the Rust library"
+    VERBATIM)
+
+add_library(es-rust INTERFACE)
+add_dependencies(es-rust es-rust-build)
+target_include_directories(es-rust INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/es-ffi/include)
+target_link_libraries(es-rust INTERFACE ${ES_RUST_LIBRARY})
+
+if(ES_TESTS)
+    add_test(NAME es-rust-unit-tests
+        COMMAND ${CARGO_EXECUTABLE} test --quiet --workspace ${ES_CARGO_ARGUMENTS})
+
+    # the new code against the C++ code it replaced
+    add_executable(es-rust-hash-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/hash_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/md5.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/md5_transform.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/Sha256.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/Sha256.cpp)
+    target_include_directories(es-rust-hash-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-hash-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-hash-parity-tests COMMAND es-rust-hash-parity-tests)
+endif()

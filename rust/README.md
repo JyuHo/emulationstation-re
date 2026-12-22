@@ -1,0 +1,39 @@
+# Rust in EmulationStation-RE
+
+ES is moving from C++ to Rust one module at a time. At every step the program builds, passes its tests and
+does the same things as before.
+
+| Folder | Content |
+|---|---|
+| `es-utils` | The code itself: safe Rust, without anything of C++ in it |
+| `es-ffi` | The C interface, the only place with `unsafe`. It builds `libes_rust.a` |
+| `es-ffi/include/es_rust.h` | The same interface for C++, written by hand |
+| `tests` | Parity tests: the new code against the C++ code it replaced, kept in `tests/reference` |
+
+CMake runs Cargo (`rust/CMakeLists.txt`) and links the library into ES. There are no outside crates, so the
+build needs no network. Rust 1.85 is the oldest supported version, the one of Debian trixie.
+
+## Porting a module
+
+1. Choose code with few dependencies, and find who calls it.
+2. Write it in `es-utils` with its unit tests.
+3. Copy the C++ code to `tests/reference` under other class names, and write a parity test: random data, limits,
+   errors, and names that are not UTF-8.
+4. Turn the C++ class into a thin wrapper **with the same interface**, so that its callers do not change.
+5. Run all the tests, and measure the speed if the code is used on large files or at every frame.
+
+A module is done when the parity test passes. A difference with the old code is a bug, unless it is written down below.
+
+## Rules of the C interface
+
+- Memory allocated on one side is never freed on the other.
+- Rust keeps no pointer after a function returns.
+- File names are bytes, not text: Linux allows names that are not UTF-8.
+- A panic stops the program: it must never cross into C++.
+
+## Ported
+
+| Module | C++ class | Differences |
+|---|---|---|
+| MD5 | `MD5` | None |
+| SHA-256 | `Utils::Sha256` | `hexDigest()` can be called twice; the second digest used to be wrong |

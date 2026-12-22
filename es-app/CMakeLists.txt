@@ -820,7 +820,6 @@ add_custom_command(TARGET emulationstation POST_BUILD
 #-------------------------------------------------------------------------------
 # unit tests: cmake -DES_TESTS=ON, then ctest
 
-option(ES_TESTS "Build the unit tests of es-app" OFF)
 if(ES_TESTS)
     enable_testing()
 
@@ -852,7 +851,7 @@ if(ES_TESTS)
     target_include_directories(es-app-catalog-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src
         ${CMAKE_SOURCE_DIR}/external ${RAPIDJSON_INCLUDE_DIRS})
-    target_link_libraries(es-app-catalog-tests PRIVATE pugixml)
+    target_link_libraries(es-app-catalog-tests PRIVATE pugixml es-rust)
     target_compile_options(es-app-catalog-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-catalog-tests COMMAND es-app-catalog-tests)
 
@@ -1032,10 +1031,10 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/src/N64Identity.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/N64Rom.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/MupenDatabase.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5_transform.cpp)
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp)
     target_include_directories(es-app-n64-state-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_link_libraries(es-app-n64-state-tests PRIVATE es-rust)
     target_compile_options(es-app-n64-state-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-n64-state-tests COMMAND es-app-n64-state-tests)
 

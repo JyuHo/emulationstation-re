@@ -420,7 +420,10 @@ set(ES_PRECOMPILED_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/es-core/src/utils/StringUtil.h
 )
 
+option(ES_TESTS "Build the unit tests" OFF)
+
 add_subdirectory("external")
+add_subdirectory("rust")
 add_subdirectory("es-core")
 add_subdirectory("es-launcher")
 add_subdirectory("es-app")
