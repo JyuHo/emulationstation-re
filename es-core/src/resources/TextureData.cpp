@@ -37,6 +37,8 @@ TextureData::~TextureData()
 
 size_t TextureData::getMemoryUsage(MemoryUsageType type)
 {
+	std::unique_lock<std::mutex> lock(mMutex);
+
 	const size_t width = mSize.x() > 0 ? static_cast<size_t>(mSize.x()) : 0;
 	const size_t height = mSize.y() > 0 ? static_cast<size_t>(mSize.y()) : 0;
 	const size_t baseSize = width * height * 4;
@@ -119,6 +121,17 @@ bool TextureData::uploadAndBind()
 	return true;
 }
 
+bool TextureData::unload()
+{
+	std::lock_guard<std::mutex> loadLock(mImageLoadMutex);
+	if (!isLoaded())
+		return false;
+
+	releaseVRAM();
+	releaseRAM();
+	return true;
+}
+
 void TextureData::releaseVRAM()
 {
 	std::unique_lock<std::mutex> lock(mMutex);
@@ -142,19 +155,25 @@ void TextureData::releaseRAM()
 
 void TextureData::setMaxSize(const MaxSizeInfo& maxSize)
 {
+	std::unique_lock<std::mutex> lock(mMutex);
+
 	// Always record the display size: SVG needs it to pick its raster size.
 	// Bitmap usage of mMaxSize stays gated by OptimizeVRAM (initImageFromMemory, loadFromPdf, rasterizeAt).
 	// if (!OPTIMIZEVRAM)
 	//	return;
 
 	if (mPhysicalSize.empty())
-		mMaxSize = maxSize;
+	{
+		// Keep a larger pending request while the source size is unknown.
+		if (mMaxSize.empty() || maxSize.x() > mMaxSize.x() || maxSize.y() > mMaxSize.y() || maxSize.externalZoom() != mMaxSize.externalZoom())
+			mMaxSize = maxSize;
+	}
 	else
 	{
 		auto imageSize = Vector2i((int)Math::round(mPhysicalSize.x()), Math::round(mPhysicalSize.y()));
 
 		Vector2i value = ImageIO::adjustPictureSize(imageSize, Vector2i(mMaxSize.x(), mMaxSize.y()), mMaxSize.externalZoom());
-		Vector2i newVal = ImageIO::adjustPictureSize(imageSize, Vector2i(maxSize.x(), maxSize.y()), mMaxSize.externalZoom());
+		Vector2i newVal = ImageIO::adjustPictureSize(imageSize, Vector2i(maxSize.x(), maxSize.y()), maxSize.externalZoom());
 
 		if (newVal.x() > value.x() || newVal.y() > value.y())
 			mMaxSize = maxSize;
@@ -163,6 +182,8 @@ void TextureData::setMaxSize(const MaxSizeInfo& maxSize)
 
 bool TextureData::isMaxSizeValid()
 {
+	std::unique_lock<std::mutex> lock(mMutex);
+
 	if (!OPTIMIZEVRAM)
 		return true;
 
@@ -186,24 +207,28 @@ bool TextureData::isMaxSizeValid()
 
 bool TextureData::rasterizeAt(float width, float height)
 {
-	if (mSize.empty())
-		return false;
+	std::unique_lock<std::mutex> lock(mMutex);
 
 	int h = (int)Math::round(height);
 	int w = (int)Math::round(width);
 
+	// An SVG can receive a resize request before its first pixels are ready
 	if (mScalable)
 	{
-		if ((int)Math::round(mScalableMinimumSize.y()) < h && (int)Math::round(mScalableMinimumSize.x()) != w)
+		// a pending request can be larger than the SVG actually loaded
+		const bool loaded = mDataRGBA || mTextureID != 0;
+		const Vector2f size = loaded ? mPhysicalSize : mScalableMinimumSize;
+		if ((int)Math::round(size.y()) < h && (int)Math::round(size.x()) != w)
 		{
-			LOG(LogDebug) << "Requested SVG image size too small. Reloading image from (" << mScalableMinimumSize.x() << ", " << mScalableMinimumSize.y() << ") to (" << width << ", " << height << ")";
+			if (height >= mScalableMinimumSize.y())
+				mScalableMinimumSize = Vector2f(width, height);
 
-			mScalableMinimumSize.x() = width;
-			mScalableMinimumSize.y() = height;
-
-			if (!isLoaded())
+			if (!loaded)
 				return true;
 
+			LOG(LogDebug) << "Requested SVG image size too small. Reloading image from (" << size.x() << ", " << size.y() << ") to (" << width << ", " << height << ")";
+
+			lock.unlock();
 			releaseVRAM();
 			releaseRAM();
 			load();
@@ -213,15 +238,26 @@ bool TextureData::rasterizeAt(float width, float height)
 	}
 	else if (!mMaxSize.empty() && h < Renderer::getScreenHeight() && w < Renderer::getScreenWidth() && OPTIMIZEVRAM)
 	{
+		// before the first decode, only the requested bounds are known
+		if (mSize.empty())
+		{
+			if (w <= mMaxSize.x() || h <= mMaxSize.y())
+				return false;
+
+			mMaxSize = MaxSizeInfo(w, h, mMaxSize.externalZoom());
+			return true;
+		}
+
 		if (mSize.y() < h && mSize.x() < w && (int)Math::round(mPhysicalSize.y()) >= h && (int)Math::round(mPhysicalSize.x()) > w)
 		{
 			LOG(LogDebug) << "Requested PNG/JPG image size too small. Reloading image from (" << mSize.x() << ", " << mSize.y() << ") to (" << width << ", " << height << ")";
 
 			mMaxSize = MaxSizeInfo(w, h, mMaxSize.externalZoom());
 
-			if (!isLoaded())
+			if (!mDataRGBA && mTextureID == 0)
 				return true;
 
+			lock.unlock();
 			releaseVRAM();
 			releaseRAM();
 			load();

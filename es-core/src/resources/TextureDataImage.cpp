@@ -9,6 +9,8 @@
 #include <nanosvg/nanosvgrast.h>
 #include <string.h>
 #include <algorithm>
+#include <memory>
+#include <new>
 #include <vlc/vlc.h>
 
 #include "Settings.h"
@@ -26,92 +28,51 @@ void TextureData::initFromPath(const std::string& path)
 	mReloadable = true;
 }
 
-bool TextureData::initSVGFromMemory(const unsigned char* fileData, size_t length)
+// The size an SVG is drawn at: the last rasterizeAt request, else its own size grown to fit
+// maxSize, keeping its aspect ratio
+static Vector2f svgSourceSize(float svgWidth, float svgHeight, Vector2f scalableMinimumSize, const MaxSizeInfo& maxSize)
 {
-	// If already initialised then don't read again
-	std::unique_lock<std::mutex> lock(mMutex);
-	if (mDataRGBA || (mTextureID != 0))
-		return true;
+	float sourceWidth = svgWidth;
+	float sourceHeight = svgHeight;
 
-	// nsvgParse excepts a modifiable, null-terminated string
-	char* copy = (char*)malloc(length + 1);
-	if (copy == NULL)   // NOLINT
-		return false;
-
-	memcpy(copy, fileData, length);
-	copy[length] = '\0';
-
-	NSVGimage* svgImage = nsvgParse(copy, "px", DPI);
-	free(copy);
-	if (!svgImage)
-	{
-		LOG(LogError) << "Error parsing SVG image.";
-		return false;
-	}
-
-	if (svgImage->width == 0 || svgImage->height == 0)
-	{
-		nsvgDelete(svgImage);
-		return false;
-	}
-
-	float sourceWidth = svgImage->width;     // NOLINT
-	float sourceHeight = svgImage->height;   // NOLINT
-
-	if (mScalableMinimumSize.empty())
-	{
-		sourceWidth = svgImage->width;
-		sourceHeight = svgImage->height;
-
-		if (!mMaxSize.empty() && sourceWidth < mMaxSize.x() && sourceHeight < mMaxSize.y())
-		{
-			auto sz = ImageIO::adjustPictureSizeF(sourceWidth, sourceHeight, mMaxSize.x(), mMaxSize.y(), mMaxSize.externalZoom());
-			sourceHeight = sz.y();
-			sourceWidth = (sourceHeight * svgImage->width) / svgImage->height;   // FCA : Always compute width using source aspect ratio
-		}
-	}
+	if (!scalableMinimumSize.empty())
+		sourceHeight = scalableMinimumSize.y();
+	else if (!maxSize.empty() && sourceWidth < maxSize.x() && sourceHeight < maxSize.y())
+		sourceHeight = ImageIO::adjustPictureSizeF(sourceWidth, sourceHeight, maxSize.x(), maxSize.y(), maxSize.externalZoom()).y();
 	else
-	{
-		sourceHeight = mScalableMinimumSize.y();
-		sourceWidth = (sourceHeight * svgImage->width) / svgImage->height;   // FCA : Always compute width using source aspect ratio
-	}
+		return Vector2f(sourceWidth, sourceHeight);
 
-	mScalableMinimumSize = Vector2f(sourceWidth, sourceHeight);
-	mPhysicalSize = Vector2f(sourceWidth, sourceHeight);
+	sourceWidth = (sourceHeight * svgWidth) / svgHeight;   // FCA : Always compute width using source aspect ratio
+	return Vector2f(sourceWidth, sourceHeight);
+}
 
-	size_t width = (size_t)Math::round(sourceWidth);
-	size_t height = (size_t)Math::round(sourceHeight);
+// The pixels an SVG is rasterized to: the source size, fit in maxSize and never larger than the screen
+static Vector2i svgRasterSize(float svgWidth, float svgHeight, Vector2f source, const MaxSizeInfo& maxSize)
+{
+	size_t width = (size_t)Math::round(source.x());
+	size_t height = (size_t)Math::round(source.y());
 
 	if (width == 0)
-	{
-		// auto scale width to keep aspect
-		width = (size_t)Math::round(((float)height / svgImage->height) * svgImage->width);
-	}
+		width = (size_t)Math::round(((float)height / svgHeight) * svgWidth);
 	else if (height == 0)
-	{
-		// auto scale height to keep aspect
-		height = (size_t)Math::round(((float)width / svgImage->width) * svgImage->height);
-	}
+		height = (size_t)Math::round(((float)width / svgWidth) * svgHeight);
 
-	if (!mMaxSize.empty() && (width > mMaxSize.x() || height > mMaxSize.y()))
+	if (!maxSize.empty() && (width > maxSize.x() || height > maxSize.y()))
 	{
-		auto imageSize = Vector2i(width, height);
-		auto displaySize = Vector2i((int)Math::round(mMaxSize.x()), (int)Math::round(mMaxSize.y()));
-
-		Vector2i sz = ImageIO::adjustPictureSize(imageSize, displaySize, mMaxSize.externalZoom());
+		auto displaySize = Vector2i((int)Math::round(maxSize.x()), (int)Math::round(maxSize.y()));
+		Vector2i sz = ImageIO::adjustPictureSize(Vector2i(width, height), displaySize, maxSize.externalZoom());
 		if (sz.x() == displaySize.x())
 		{
 			width = sz.x();
-			height = Math::round((width * svgImage->height) / svgImage->width);
+			height = Math::round((width * svgHeight) / svgWidth);
 		}
 		else
 		{
 			height = sz.y();
-			width = Math::round((height * svgImage->width) / svgImage->height);
+			width = Math::round((height * svgWidth) / svgHeight);
 		}
 	}
 
-	// Never rasterize an SVG larger than the screen
 	const size_t screenWidth = (size_t)Renderer::getScreenWidth();
 	const size_t screenHeight = (size_t)Renderer::getScreenHeight();
 	if (screenWidth > 0 && screenHeight > 0 && (width > screenWidth || height > screenHeight))
@@ -121,33 +82,85 @@ bool TextureData::initSVGFromMemory(const unsigned char* fileData, size_t length
 		height = std::max<size_t>(1, (size_t)Math::round((float)(height * ratio)));
 	}
 
-	LOG(LogDebug) << "TextureData::initSVGFromMemory " << mPath << " rasterized at " << width << "x" << height
-	              << " (intrinsic " << svgImage->width << "x" << svgImage->height << ", maxSize " << mMaxSize.x() << "x" << mMaxSize.y() << ")";
+	return Vector2i((int)width, (int)height);
+}
 
-	mSize = Vector2i(width, height);
+bool TextureData::initSVGFromMemory(const unsigned char* fileData, size_t length)
+{
+	// Parsing and rasterizing hold only the load lock: mMutex is taken to read the requested
+	// sizes, then to publish the pixels
+	std::lock_guard<std::mutex> imageLoadLock(mImageLoadMutex);
+	if (isLoaded())
+		return true;
 
-	if (width * height <= 0)
+	// nsvgParse expects a modifiable, null-terminated string
+	std::unique_ptr<char[]> copy(new (std::nothrow) char[length + 1]);
+	if (!copy)
+		return false;
+
+	memcpy(copy.get(), fileData, length);
+	copy[length] = '\0';
+
+	std::unique_ptr<NSVGimage, decltype(&nsvgDelete)> svgImage(nsvgParse(copy.get(), "px", DPI), nsvgDelete);
+	if (!svgImage)
+	{
+		LOG(LogError) << "Error parsing SVG image.";
+		return false;
+	}
+
+	if (svgImage->width == 0 || svgImage->height == 0)
+		return false;
+
+	Vector2f scalableMinimumSize;
+	MaxSizeInfo maxSize = MaxSizeInfo::Empty;
+	{
+		std::lock_guard<std::mutex> lock(mMutex);
+		if (mDataRGBA || mTextureID != 0)
+			return true;
+
+		scalableMinimumSize = mScalableMinimumSize;
+		maxSize = mMaxSize;
+	}
+
+	const Vector2f source = svgSourceSize(svgImage->width, svgImage->height, scalableMinimumSize, maxSize);
+	const Vector2i size = svgRasterSize(svgImage->width, svgImage->height, source, maxSize);
+	const size_t width = size.x();
+	const size_t height = size.y();
+	if (width == 0 || height == 0)
 	{
 		LOG(LogError) << "Error parsing SVG image size.";
 		return false;
 	}
 
-	unsigned char* dataRGBA = new unsigned char[width * height * 4];
+	std::unique_ptr<unsigned char[]> dataRGBA(new (std::nothrow) unsigned char[width * height * 4]);
+	if (!dataRGBA)
+		return false;
 
 	double scale = ((float)((int)height)) / svgImage->height;
 	double scaleV = ((float)((int)width)) / svgImage->width;
 	if (scaleV < scale)
 		scale = scaleV;
 
-	NSVGrasterizer* rast = nsvgCreateRasterizer();
-	nsvgRasterize(rast, svgImage, 0, 0, scale, dataRGBA, (int)width, (int)height, (int)width * 4);
-	nsvgDeleteRasterizer(rast);
-	nsvgDelete(svgImage);
+	std::unique_ptr<NSVGrasterizer, decltype(&nsvgDeleteRasterizer)> rast(nsvgCreateRasterizer(), nsvgDeleteRasterizer);
+	if (!rast)
+		return false;
 
-	ImageIO::flipPixelsVert(dataRGBA, width, height);
+	nsvgRasterize(rast.get(), svgImage.get(), 0, 0, scale, dataRGBA.get(), (int)width, (int)height, (int)width * 4);
+	ImageIO::flipPixelsVert(dataRGBA.get(), width, height);
 
-	mDataRGBA = dataRGBA;
+	LOG(LogDebug) << "TextureData::initSVGFromMemory " << mPath << " rasterized at " << width << "x" << height
+	              << " (intrinsic " << svgImage->width << "x" << svgImage->height << ", maxSize " << maxSize.x() << "x" << maxSize.y() << ")";
 
+	std::lock_guard<std::mutex> lock(mMutex);
+	if (mDataRGBA || mTextureID != 0)
+		return true;
+
+	// a newer rasterizeAt request stays for the next load
+	mPhysicalSize = source;
+	if (mScalableMinimumSize == scalableMinimumSize && mMaxSize.size() == maxSize.size() && mMaxSize.externalZoom() == maxSize.externalZoom())
+		mScalableMinimumSize = mPhysicalSize;
+	mSize = Vector2i(width, height);
+	mDataRGBA = dataRGBA.release();
 	return true;
 }
 
@@ -156,31 +169,40 @@ bool TextureData::initImageFromMemory(const unsigned char* fileData, size_t leng
 	if (length == 0)
 		return false;
 
-	// If already initialised then don't read again
-	if (isLoaded())
-		return true;
+	// Decoding holds only the load lock, with the requested bounds read once
+	std::lock_guard<std::mutex> imageLoadLock(mImageLoadMutex);
 
 	// Don't load images greater than screen resolution
 	MaxSizeInfo maxSize(Renderer::getScreenWidth(), Renderer::getScreenHeight(), false);
-	if (OPTIMIZEVRAM && !mMaxSize.empty() && mMaxSize.x() < maxSize.x() && mMaxSize.y() < maxSize.y())
-		maxSize = mMaxSize;
+	{
+		std::lock_guard<std::mutex> lock(mMutex);
+		if (mDataRGBA || mTextureID != 0)
+			return true;
+
+		if (OPTIMIZEVRAM && !mMaxSize.empty() && mMaxSize.x() < maxSize.x() && mMaxSize.y() < maxSize.y())
+			maxSize = mMaxSize;
+	}
 
 	size_t width, height;
 	Vector2i size;
 	Vector2i physicalSize;
-	unsigned char* imageRGBA = ImageIO::loadFromMemoryRGBA32((const unsigned char*)(fileData), length, width, height, &maxSize, &physicalSize, &size, subImageIndex);
-
-	mPhysicalSize = Vector2f(physicalSize.x(), physicalSize.y());
-	mSize = size.empty() ? physicalSize : size;
-	mScalable = false;
-
-	if (imageRGBA == nullptr)
+	std::unique_ptr<unsigned char[]> imageRGBA(ImageIO::loadFromMemoryRGBA32((const unsigned char*)(fileData), length, width, height, &maxSize, &physicalSize, &size, subImageIndex));
+	if (!imageRGBA)
 	{
 		LOG(LogError) << "Could not initialize texture from memory, invalid data!  (file path: " << mPath << ", data ptr: " << (size_t)fileData << ", reported size: " << length << ")";
 		return false;
 	}
 
-	return initFromRGBA(imageRGBA, width, height, false);
+	std::lock_guard<std::mutex> lock(mMutex);
+	if (mDataRGBA || mTextureID != 0)
+		return true;
+
+	mPhysicalSize = Vector2f(physicalSize.x(), physicalSize.y());
+	mSize = size.empty() ? physicalSize : size;
+	mScalable = false;
+	mIsExternalDataRGBA = false;
+	mDataRGBA = imageRGBA.release();
+	return true;
 }
 
 bool TextureData::initFromRGBA(unsigned char* dataRGBA, size_t width, size_t height, bool copyData)
