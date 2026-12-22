@@ -38,6 +38,7 @@ public:
 
 private:
 	void onStateChanged();
+	void sayState();   // for the screen reader
 	void updateAutoImage();
 
 	ImageComponent mImage;

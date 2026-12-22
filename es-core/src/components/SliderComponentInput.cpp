@@ -34,6 +34,7 @@ bool SliderComponent::input(InputConfig* config, Input input)
 
 			mMoveRate = -mSingleIncrement;
 			mMoveAccumulator = -MOVE_REPEAT_DELAY;
+			sayValue();
 			return input.value;
 		}
 		else
@@ -62,6 +63,7 @@ bool SliderComponent::input(InputConfig* config, Input input)
 
 			mMoveRate = mSingleIncrement;
 			mMoveAccumulator = -MOVE_REPEAT_DELAY;
+			sayValue();
 			return input.value;
 		}
 		else

@@ -44,6 +44,7 @@ public:
 
 private:
 	void onValueChanged();
+	void sayValue();   // for the screen reader
 	unsigned int getCurColor() const;
 
 	float mMin, mMax;
