@@ -162,5 +162,9 @@ namespace Utils
 
 		val = Utils::MathExpr::evaluate("!empty(\"Alien Syndrome\") ? upper(\"test\") : \"\"");
 		assert_throw(val.type == 4 && val.string == "TEST");
+
+		// Several conditions in the same expression
+		val = Utils::MathExpr::evaluate("({game:gametime} > 5 ? 1 : 2) + ({game:gametime} > 50 ? 10 : 20)", &map);
+		assert_throw(val.type == 2 && val.number == 21);
 	}
 }   // namespace Utils
