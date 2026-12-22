@@ -9,8 +9,10 @@
 
 mod compare;
 mod hashes;
+mod korean;
 mod numbers;
 mod text;
+mod unicode;
 
 /// # Safety
 /// `data` must point to `length` readable bytes that nobody changes during `'a`, unless `length` is 0.

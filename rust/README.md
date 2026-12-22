@@ -41,6 +41,8 @@ A module is done when the parity test passes. A difference with the old code is 
 | Texts | `trim`, `replace`, `shellQuote`, `shellEscape`, `startsWith`, `endsWith`, `removeParenthesis`, `split`, `splitAny`, `extractString(s)`, `removeHtmlTags` of `Utils::String` | None |
 | Comparisons | `compareIgnoreCase`, `startsWithIgnoreCase`, `containsIgnoreCase`, `containsIgnoreCasePinyin` of `Utils::String` | `startsWithIgnoreCase` ignores the case of all letters: it missed half of those out of ASCII, such as the Russian ones. It is true for two equal texts, where it used to read after their end. A character cut by the end of a text is no longer read beyond it either |
 | Numbers | `toInteger`, `toFloat`, `toDouble`, `fromHexString` of `Utils::String` | More than 18 decimals gave a wrong number |
+| Characters | `chars2Unicode`, `unicode2Chars`, `nextCursor`, `prevCursor`, `moveCursor` of `Utils::String` | A character cut by the end of a text leaves the cursor at the end, no longer after it: such a text was wrapped at the wrong place. U+FFFF is written on three bytes, not four |
+| Korean | `isKorean`, `getKoreanCharType`, `splitHangulSyllable`, `koreanTextInput` of `Utils::String` | What is not Korean is refused, where the old code stopped the program |
 
 `format` (C's `printf`), `join` and the other one-line functions of `Utils::String` stay in C++ until their callers move:
 calling Rust for them would only add work.

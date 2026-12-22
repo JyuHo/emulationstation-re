@@ -846,8 +846,6 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtilFormat.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtilHtml.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtilKorean.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtilKoreanData.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtilKoreanInput.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtilMisc.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtilNumbers.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtilFloats.cpp

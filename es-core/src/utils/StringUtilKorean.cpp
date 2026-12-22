@@ -1,96 +1,75 @@
 #include "utils/StringUtil.h"
-#include "utils/StringUtilKoreanData.h"
 
-#include <cstring>
+#include "utils/RustText.h"
+
+// Computed by rust/es-utils/src/korean.rs.
 
 namespace Utils
 {
 	namespace String
 	{
+		namespace
+		{
+			unsigned int firstCode(const std::string& text)
+			{
+				size_t cursor = 0;
+				return chars2Unicode(text, cursor);
+			}
+		}   // namespace
+
 		bool isKorean(const unsigned int uni)
 		{
-			return (uni >= 0x3131 && uni <= 0x3163) ||   // Unicode range for Hangul consonants and vowels (ㄱ to ㅣ)
-			    (uni >= 0xAC00 && uni <= 0xD7A3);        // Unicode range for Hangul syllables (가 to 힣)
+			const EsKoreanLetters letters = es_korean_letters(uni);
+			return letters.initial != nullptr || letters.vowel != nullptr;
 		}
 
 		bool isKorean(const char* _string, bool checkFirstChar)
 		{
-			if (!_string)
-				return false;
-
-			size_t len = strlen(_string);
-			if (len < 3)
-				return false;
-
-			const char* target = _string;
-			if (!checkFirstChar)
-			{
-				const char* ptr = _string + len - 1;
-				while (ptr > _string && (static_cast<unsigned char>(*ptr) & 0xC0u) == 0x80u)
-					ptr--;
-
-				target = ptr;
-			}
-
-			size_t cursor = 0;
-			unsigned int uni = chars2Unicode(std::string(target, 3), cursor);
-
-			return isKorean(uni);
-		}   // isKorean
+			return _string != nullptr && es_text_is_korean(RustText::view(_string), checkFirstChar);
+		}
 
 		KoreanCharType getKoreanCharType(const char* _string)
 		{
 			if (!_string || strlen(_string) != 3)
 				return KoreanCharType::NONE;
 
-			size_t cursor = 0;
-			unsigned int uni = chars2Unicode(std::string(_string), cursor);
+			const EsKoreanLetters letters = es_korean_letters(firstCode(_string));
+			if ((letters.initial == nullptr) == (letters.vowel == nullptr))   // not Korean, or a whole syllable
+				return KoreanCharType::NONE;
 
-			if (uni >= 0x3131 && uni <= 0x314E)
-				return KoreanCharType::JAEUM;
-
-			if (uni >= 0x314F && uni <= 0x3163)
-				return KoreanCharType::MOEUM;
-
-			return KoreanCharType::NONE;
-
-		}   // getKoreanCharType
+			return letters.initial != nullptr ? KoreanCharType::JAEUM : KoreanCharType::MOEUM;
+		}
 
 		bool splitHangulSyllable(const char* input, const char** chosung, const char** joongsung, const char** jongsung)
 		{
 			if (!input)
 				return false;
 
-			size_t len = strlen(input);
-			if (len < 3)
-				return false;
+			const EsKoreanLetters letters = es_korean_letters(firstCode(input));
+			if (letters.initial != nullptr)
+				*chosung = letters.initial;
+			if (letters.vowel != nullptr && joongsung)
+				*joongsung = letters.vowel;
+			if (letters.initial != nullptr && letters.vowel != nullptr && jongsung)
+				*jongsung = letters.last != nullptr ? letters.last : " ";
 
-			switch (getKoreanCharType(input))
+			return letters.initial != nullptr || letters.vowel != nullptr;
+		}
+
+		void koreanTextInput(const char* text, std::string& componentText, unsigned int& componentCursor)
+		{
+			if (!text || strlen(text) != 3 || componentCursor < 3 || componentCursor > componentText.size())
+				return;
+
+			const size_t start = componentCursor - 3;   // a Korean character is three bytes long
+			std::string typed;
+			if (es_korean_type(firstCode(componentText.substr(start, 3)), firstCode(text), &typed, RustText::append))
 			{
-			case KoreanCharType::JAEUM:
-				*chosung = input;
-				break;
-			case KoreanCharType::MOEUM:
-				if (joongsung)
-					*joongsung = input;
-				break;
-			default:
-				size_t cursor = 0;
-				unsigned int unicode = chars2Unicode(input, cursor) - 0xAC00;
-
-				int chosungIdx = unicode / (28 * 21);
-				int joongsungIdx = (unicode / 28) % 21;
-				int jongsungIdx = unicode % 28;
-
-				*chosung = KOREAN_CHOSUNG_LIST.at(chosungIdx);
-				if (joongsung)
-					*joongsung = KOREAN_JOONGSUNG_LIST.at(joongsungIdx);
-				if (jongsung)
-					*jongsung = KOREAN_JONGSUNG_LIST.at(jongsungIdx);
-				break;
+				componentText.replace(start, 3, typed);
+				componentCursor = static_cast<unsigned int>(start + typed.size());
 			}
-
-			return true;
+			else
+				componentCursor = static_cast<unsigned int>(nextCursor(componentText, componentCursor));
 		}
 	}   // namespace String
 }   // namespace Utils

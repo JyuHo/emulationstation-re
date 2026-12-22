@@ -49,7 +49,7 @@ if(ES_TESTS)
 
     file(GLOB ES_REFERENCE_TEXT ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/StringUtil*.cpp)
     file(GLOB ES_STRINGUTIL ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtil*.cpp)
-    foreach(ES_PARITY_TEST text compare)
+    foreach(ES_PARITY_TEST text compare unicode)
         set(ES_PARITY_TARGET es-rust-${ES_PARITY_TEST}-parity-tests)
         add_executable(${ES_PARITY_TARGET}
             ${CMAKE_CURRENT_SOURCE_DIR}/tests/${ES_PARITY_TEST}_parity_tests.cpp

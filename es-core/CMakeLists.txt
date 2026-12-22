@@ -492,9 +492,6 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringUtilFormat.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringUtilHtml.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringUtilKorean.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringUtilKoreanData.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringUtilKoreanData.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringUtilKoreanInput.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringUtilMisc.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringUtilNumbers.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringUtilFloats.cpp

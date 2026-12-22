@@ -26,7 +26,7 @@ pub type Append = unsafe extern "C" fn(out: *mut c_void, data: *const u8, length
 
 /// # Safety
 /// `append` must accept `out` for as long as the result is used.
-unsafe fn sink(out: *mut c_void, append: Append) -> impl FnMut(&[u8]) {
+pub unsafe fn sink(out: *mut c_void, append: Append) -> impl FnMut(&[u8]) {
     move |piece| {
         // SAFETY: guaranteed by the caller of `sink`; `append` copies the piece
         unsafe { append(out, piece.as_ptr(), piece.len()) }

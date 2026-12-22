@@ -1,11 +1,11 @@
-#include "utils/StringUtil.h"
-#include "utils/StringUtilKoreanData.h"
+#include "reference/StringUtil.h"
+#include "reference/StringUtilKoreanData.h"
 
 #include <algorithm>
 
 #include <cstring>
 
-namespace Utils
+namespace Reference
 {
 	namespace String
 	{
@@ -203,4 +203,4 @@ namespace Utils
 		}
 		// koreanTextInput
 	}   // namespace String
-}   // namespace Utils
+}   // namespace Reference

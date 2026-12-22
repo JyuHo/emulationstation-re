@@ -76,6 +76,24 @@ extern "C"
 	float es_text_to_float(EsText text);
 	double es_text_to_double(EsText text);
 	uint32_t es_text_from_hex(EsText text);
+
+	// The character at a cursor, which moves to the next one: at most to the end of the text
+	uint32_t es_text_code(EsText text, size_t* cursor);
+	void es_code_text(uint32_t code, void* out, EsAppend append);
+	// Moves by a number of characters, to the left if it is negative
+	size_t es_text_move_cursor(EsText text, size_t cursor, int32_t amount);
+
+	// The letters of a Korean character, as strings that are never freed. Null for those it does not have
+	struct EsKoreanLetters
+	{
+		const char* initial;
+		const char* vowel;
+		const char* last;
+	};
+	EsKoreanLetters es_korean_letters(uint32_t code);
+	bool es_text_is_korean(EsText text, bool first);   // looks at the first character, or at the last one
+	// Gives what replaces the character before the cursor when a letter is typed. False if it is not a letter
+	bool es_korean_type(uint32_t before, uint32_t typed, void* out, EsAppend append);
 }
 
 #endif   // ES_RUST_H
