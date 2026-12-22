@@ -7,6 +7,7 @@
 #include "Gamelist.h"
 #include "InputManager.h"
 #include "Log.h"
+#include "Scripting.h"
 #include "SystemData.h"
 #include "guis/GuiMenu.h"
 #include "guis/GuiMsgBox.h"
@@ -99,7 +100,9 @@ void registerActionRoutes(httplib::Server* server, Window* window)
 
 		for (auto system : SystemData::sSystemVector)
 		{
-			if (system->isCollection() || system->isGroupSystem() || !system->isGameSystem())
+			// a group's parent (ports, megadrive) is a real system with games of its own; synthetic
+			// groups are not game systems
+			if (system->isCollection() || !system->isGameSystem())
 				continue;
 
 			for (auto file : system->getRootFolder()->getFilesRecursive(GAME))
@@ -109,6 +112,9 @@ void registerActionRoutes(httplib::Server* server, Window* window)
 					Window* w = window;
 					window->postToUiThread([w, file]() {
 						w->cancelScreenSaver();
+						// The game was not selected in the UI, so hooks that follow the selection
+						// (marquees, backglass, DMD) would otherwise keep showing the previous game.
+						Scripting::fireEvent("game-selected", file->getSourceFileData()->getSystem()->getName(), file->getPath(), file->getName());
 						ViewController::get()->launch(file);
 					});
 					return;

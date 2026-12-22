@@ -37,6 +37,7 @@
 #include "BindingManager.h"
 #include "guis/GuiRetroAchievements.h"
 #include "components/CarouselComponent.h"
+#include "watchers/NetworkStateWatcher.h"
 
 SystemView::SystemView(Window* window)
     : GuiComponent(window),
@@ -65,10 +66,12 @@ SystemView::SystemView(Window* window)
 
 	setSize((float)Renderer::getScreenWidth(), (float)Renderer::getScreenHeight());
 	populate();
+	WatchersManager::RegisterNotify(this);
 }
 
 SystemView::~SystemView()
 {
+	WatchersManager::UnregisterNotify(this);
 	mCarousel.attach(nullptr);
 
 	for (auto sb : mStaticBackgrounds)

@@ -2,6 +2,7 @@
 
 #include "resources/Font.h"
 #include "LocaleES.h"
+#include "TextToSpeech.h"
 
 // On/off toggle that can carry a third "auto" value. OK cycles auto -> on ->
 // off when auto is available, while left/right stop at the corresponding end
@@ -72,6 +73,7 @@ bool SwitchComponent::input(InputConfig* config, Input input)
 			mState = !mState;
 		}
 		onStateChanged();
+		sayState();
 		return true;
 	}
 
@@ -88,6 +90,7 @@ bool SwitchComponent::input(InputConfig* config, Input input)
 		}
 		updateAutoImage();
 		onStateChanged();
+		sayState();
 		return true;
 	}
 
@@ -104,6 +107,7 @@ bool SwitchComponent::input(InputConfig* config, Input input)
 		}
 		updateAutoImage();
 		onStateChanged();
+		sayState();
 		return true;
 	}
 
@@ -178,6 +182,11 @@ bool SwitchComponent::getAutoState() const
 void SwitchComponent::setAutoState(bool bAuto)
 {
 	mAutoState = bAuto;
+}
+
+void SwitchComponent::sayState()
+{
+	TextToSpeech::getInstance()->say((mHasAuto && mAutoState) ? _("AUTO") : (mState ? _("ENABLED") : _("DISABLED")));
 }
 
 void SwitchComponent::onStateChanged()

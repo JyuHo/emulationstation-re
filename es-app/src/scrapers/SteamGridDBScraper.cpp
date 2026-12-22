@@ -56,14 +56,14 @@ void SteamGridDBScraper::generateRequests(const ScraperSearchParams& params,
 }
 
 SteamGridDBRequest::SteamGridDBRequest(std::vector<ScraperSearchResult>& resultsWrite, const ScraperSearchParams& params, uint32_t appId, HttpReqOptions* options)
-    : ScraperHttpRequest(resultsWrite, SteamGridDBArtwork::API_URL + "games/steam/" + std::to_string(appId), options),
+    : ScraperHttpRequest(resultsWrite, SteamGridDBArtwork::API_URL + "games/steam/" + std::to_string(appId), options, params.isManualScrape),
       mParams(params),
       mAppReference("steam/" + std::to_string(appId))
 {
 }
 
 SteamGridDBRequest::SteamGridDBRequest(std::vector<ScraperSearchResult>& resultsWrite, const ScraperSearchParams& params, const std::string& title, HttpReqOptions* options)
-    : ScraperHttpRequest(resultsWrite, SteamGridDBArtwork::API_URL + "search/autocomplete/" + HttpReq::urlEncode(title), options),
+    : ScraperHttpRequest(resultsWrite, SteamGridDBArtwork::API_URL + "search/autocomplete/" + HttpReq::urlEncode(title), options, params.isManualScrape),
       mParams(params),
       mTitle(title)
 {

@@ -36,6 +36,15 @@
 
 #include "InputManagerInternal.h"
 
+// Keypad Enter acts as Return, unless the keyboard config maps it itself
+static SDL_Keycode keyboardKeyId(InputConfig* config, SDL_Keycode key)
+{
+	if (key == SDLK_KP_ENTER && config != nullptr && config->getMappedTo(Input(DEVICE_KEYBOARD, TYPE_KEY, SDLK_KP_ENTER, 1, true)).empty())
+		return SDLK_RETURN;
+
+	return key;
+}
+
 bool InputManager::parseEvent(const SDL_Event& ev, Window* window)
 {
 	bool causedEvent = false;
@@ -152,11 +161,17 @@ bool InputManager::parseEvent(const SDL_Event& ev, Window* window)
 			return false;
 		}
 
-		window->input(getInputConfigByDevice(DEVICE_KEYBOARD), Input(DEVICE_KEYBOARD, TYPE_KEY, ev.key.key, 1, false));
+		{
+			InputConfig* keyboard = getInputConfigByDevice(DEVICE_KEYBOARD);
+			window->input(keyboard, Input(DEVICE_KEYBOARD, TYPE_KEY, keyboardKeyId(keyboard, ev.key.key), 1, false));
+		}
 		return true;
 
 	case SDL_EVENT_KEY_UP:
-		window->input(getInputConfigByDevice(DEVICE_KEYBOARD), Input(DEVICE_KEYBOARD, TYPE_KEY, ev.key.key, 0, false));
+	{
+		InputConfig* keyboard = getInputConfigByDevice(DEVICE_KEYBOARD);
+		window->input(keyboard, Input(DEVICE_KEYBOARD, TYPE_KEY, keyboardKeyId(keyboard, ev.key.key), 0, false));
+	}
 		return true;
 
 	case SDL_EVENT_TEXT_INPUT:

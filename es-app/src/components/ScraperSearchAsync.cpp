@@ -160,7 +160,7 @@ void ScraperSearchComponent::updateBusyAnim()
 			else
 			{
 				engineNames += FAILED + engine->name;
-				engineNames += "  " + engine->error;
+				engineNames += " : " + engine->error;
 			}
 		}
 	}
