@@ -145,6 +145,7 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/IGDBScraper.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamScraper.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamStoreData.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamStoreInternal.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScreenScraper.h    
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScreenScraperInternal.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScreenScraperPlatformMap.h
@@ -665,6 +666,9 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/IGDBScraper.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamScraper.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamStoreData.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamStoreGenres.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamStoreMedia.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamStoreSearch.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamTitle.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScreenScraper.cpp	
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScreenScraperScraper.cpp
@@ -861,6 +865,9 @@ if(ES_TESTS)
     add_executable(es-app-steam-store-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/steam_store_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamStoreData.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamStoreGenres.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamStoreMedia.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamStoreSearch.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamTitle.cpp)
     target_include_directories(es-app-steam-store-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${RAPIDJSON_INCLUDE_DIRS})
     target_compile_options(es-app-steam-store-tests PRIVATE -Wall -Wextra)
