@@ -1,4 +1,5 @@
 #include "romm/RommSyncInternal.h"
+#include "romm/RommSyncStoredMedia.h"
 
 #include "romm/RommCatalog.h"
 #include "romm/RommClient.h"
@@ -181,6 +182,7 @@ namespace Romm
 		std::atomic<bool> stopFetch(false);
 		std::mutex errorMutex;
 		std::string lastError;
+		StoredMediaFetcher storedMedia(client);
 
 		auto fetchPlatform = [&](int platformId)
 		{
@@ -235,6 +237,11 @@ namespace Romm
 				const rapidjson::Value& items = doc["items"];
 				int count = (int)items.Size();
 
+				// What the server stores for these games, asked before taking the lock (requests)
+				std::unordered_map<int, StoredMedia> stored;
+				bool knownMedia = storedMedia.fetch(items, stored, sCancel);
+				static const StoredMedia NO_MEDIA;
+
 				{
 					// Convert the page while holding the lock: toRecord reads the mapping, and the
 					// records map is what the media stage reads once every worker has finished.
@@ -244,7 +251,15 @@ namespace Romm
 					{
 						CatalogRecord r;
 						long long updated = -1;
-						if (toRecord(rom, mapping, r, updated))
+						const StoredMedia* media = nullptr;
+						if (knownMedia)
+						{
+							// a game the answer leaves out has nothing stored that the caller can see
+							auto game = stored.find((int)Json::integer(rom, "id", 0));
+							media = game != stored.cend() ? &game->second : &NO_MEDIA;
+						}
+
+						if (toRecord(rom, mapping, r, updated, media))
 							records[r.romId] = r;
 
 						if (updated > maxUpdated)

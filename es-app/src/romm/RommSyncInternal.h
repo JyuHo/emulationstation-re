@@ -75,10 +75,17 @@ namespace Romm
 	void addSwitchAddons(const rapidjson::Value& files, CatalogRecord& r);
 #endif
 
+	// The media files RomM stores for a game (GET /api/roms/media): resource path -> size in bytes
+	typedef std::unordered_map<std::string, long long> StoredMedia;
+
+	// A resource path as /api/roms/media gives it: no /assets/romm/resources/ prefix, no query
+	std::string resourceKey(const std::string& url);
+
 	// One RomM rom as a snapshot record. False: not shown (unmapped platform, unsupported multi-file
-	// game, missing file...). updatedEpoch receives its updated_at as seconds since epoch.
+	// game, missing file...). updatedEpoch receives its updated_at as seconds since epoch. stored: the
+	// game's media on the server when known, nullptr to keep every path RomM records.
 	bool toRecord(const rapidjson::Value& rom, const std::map<int, std::string>& mapping, CatalogRecord& r,
-	    long long& updatedEpoch);
+	    long long& updatedEpoch, const StoredMedia* stored = nullptr);
 
 	// RomM file categories that come with a game but are not a version of it (as in Grout)
 	extern const std::set<std::string> NOT_PLAYABLE;

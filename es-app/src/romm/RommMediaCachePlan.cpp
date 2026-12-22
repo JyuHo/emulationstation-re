@@ -78,7 +78,11 @@ namespace Romm
 
 				auto c = cached[m.type].find(file);
 				item.cached = c != cached[m.type].cend();
-				item.size = item.cached ? c->second : estimate(m.type);
+				long long known = record->mediaSize[mediaIndex(m.type)];   // 0: older RomM, no size given
+				if (item.cached)
+					item.size = c->second;
+				else
+					item.size = known > 0 ? (unsigned long long)known : estimate(m.type);
 
 				wanted[m.type].insert(file);
 				items.push_back(item);

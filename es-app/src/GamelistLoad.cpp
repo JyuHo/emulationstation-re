@@ -3,6 +3,7 @@
 // metadata is read. Paths outside the system and unknown extensions are ignored.
 #include "Gamelist.h"
 #include "GamelistInternal.h"
+#include "GamelistRemoteMedia.h"
 
 #include "FileData.h"
 #include "FileFilterIndex.h"
@@ -215,8 +216,11 @@ std::vector<FileData*> loadGamelistFile(const std::string xmlpath, SystemData* s
 		if (!trustGamelist || !file->isArcadeAsset())   // arcade assets already filtered when !trustGamelist
 		{
 			MetaDataList& mdl = file->getMetadata();
+			std::map<MetaDataId, std::string> rommMedia = remoteMedia(file);
+
 			mdl.loadFromXML(type == FOLDER ? FOLDER_METADATA : GAME_METADATA, fileNode, system);
 			mdl.migrate(file, fileNode);
+			restoreRemoteMedia(mdl, rommMedia);
 
 			// Make sure name gets set if one didn't exist
 			if (mdl.getName().empty())
