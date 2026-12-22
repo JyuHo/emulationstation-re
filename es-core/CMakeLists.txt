@@ -108,6 +108,7 @@ set(CORE_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextListComponentRender.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextListComponentInput.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextListComponentItems.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextListComponentRange.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextListComponentCursor.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextListComponentTheme.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextListComponentMouse.h
@@ -282,6 +283,7 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/anim/ThemeStoryboardSound.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/anim/ThemeStoryboardRepeat.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/anim/StoryboardAnimator.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/anim/StoryboardPending.cpp
 	
 	# Playlists
 	${CMAKE_CURRENT_SOURCE_DIR}/src/playlists/AnimatedGifPlaylist.cpp
@@ -396,6 +398,7 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/CarouselComponent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/CarouselInput.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/CarouselCursor.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/CarouselUpdate.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/CarouselRender.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/CarouselLogos.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/CarouselTheme.cpp
@@ -461,6 +464,7 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/TextureResource.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/TextureResourceCache.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/TextureData.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/TextureDataSize.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/TextureDataImage.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/TextureDataLoad.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/TextureDataVideo.cpp

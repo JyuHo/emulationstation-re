@@ -108,6 +108,13 @@ ThemeData::ThemeData(bool temporary)
 	mLanguage = Utils::String::toLower(language);
 }
 
+// The cache keeps the parsed document, not the text: every system that includes
+// the same file (the theme's shared views, colors, fonts) reuses one DOM
+// instead of parsing it again. The documents are read-only, as the threads
+// that load the systems read them at the same time: a parser that needs to
+// change a node works on a copy (see parseSubsetElement). A file that does not
+// parse is not cached, so its error comes back on each load, as before. The
+// lock covers the lookup and the first parse.
 std::shared_ptr<const pugi::xml_document> ThemeFileCache::getParsedXmlDocument(const std::string& path)
 {
 	std::lock_guard<std::mutex> lock(_lock);

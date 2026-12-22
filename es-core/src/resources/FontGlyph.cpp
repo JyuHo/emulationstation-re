@@ -90,6 +90,8 @@ Font::Glyph* Font::getGlyph(unsigned int id)   // glyph atlas
 	if (glyphSize.x() > 0 && glyphSize.y() > 0)                                                                                                      // non-empty bitmap
 		Renderer::updateTexture(tex->textureId, Renderer::Texture::ALPHA, cursor.x(), cursor.y(), glyphSize.x(), glyphSize.y(), g->bitmap.buffer);   // glyph cache
 
+	// mMaxGlyphHeight is measured once, in the constructor: glyphs now load on
+	// demand, and the first ones must not change the height of the text
 	mGlyphMap[id] = pGlyph;   // glyph cache
 
 	if (id < 255)                        // glyph cache

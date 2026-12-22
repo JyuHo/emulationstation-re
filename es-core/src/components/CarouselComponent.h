@@ -123,7 +123,7 @@ private:
 	void getCarouselFromTheme(const ThemeData::ThemeElement* elem);
 
 	void startLogoStoryboard(GuiComponent& logo);
-	void getLogoRange(int& first, int& last);   // logos the camera shows, with the loading buffers
+	void getLogoRange(int& first, int& last);
 	void updateOffscreenLogos(int deltaTime, int start, int visible);
 	void renderCarousel(const Transform4x4f& parentTrans);	
 	
@@ -137,7 +137,7 @@ private:
 	bool mScreensaverActive;
 
 	bool mWasRendered;
-	bool mLogoStoryboardsRunning = false;   // a logo may still animate outside the camera
+	bool mLogoStoryboardsRunning = false;
 
 	std::function<void(CursorState state)> mCursorChangedCallback;
 

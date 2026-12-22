@@ -141,24 +141,6 @@ void StoryboardAnimator::addNewAnimations()
 	}
 }
 
-bool StoryboardAnimator::hasPendingAnimations() const
-{
-	if (mPaused || mStoryBoard->repeat <= 0)
-		return false;
-
-	// an endless animation does not keep a transition from finishing
-	for (const auto* story : _currentStories)
-		if (story->animation->repeat > 0 || story->animation->duration == 0)
-			return true;
-
-	// delayed animations are not in _currentStories until their start time
-	for (const auto* animation : mStoryBoard->animations)
-		if (animation->enabled && animation->begin > mCurrentTime && (animation->repeat > 0 || animation->duration == 0))
-			return true;
-
-	return false;
-}
-
 bool StoryboardAnimator::update(int elapsed)
 {
 	if (mPaused || elapsed > 500)

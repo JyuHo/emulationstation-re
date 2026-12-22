@@ -191,7 +191,7 @@ std::shared_ptr<Font> Font::get(int size, const std::string& path, bool menuScal
 Font::FontTexture::FontTexture()
 {
 	textureId = 0;
-	textureSize = Vector2i::Zero();   // set by getTextureForNewGlyph
+	textureSize = Vector2i::Zero();
 	writePos = Vector2i::Zero();
 	rowHeight = 0;
 }

@@ -197,6 +197,7 @@ class TextListComponent : public IList<TextListData, T>
 #include "components/TextListComponentRender.h"
 #include "components/TextListComponentInput.h"
 #include "components/TextListComponentItems.h"
+#include "components/TextListComponentRange.h"
 #include "components/TextListComponentCursor.h"
 #include "components/TextListComponentTheme.h"
 #include "components/TextListComponentMouse.h"
