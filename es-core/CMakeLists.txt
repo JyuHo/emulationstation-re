@@ -81,6 +81,7 @@ set(CORE_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageGridComponentCore.inl
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageGridComponentLayout.inl
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageGridComponentGroups.inl
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageGridGroupTemplate.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageGridComponentTiles.inl
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageGridComponentInput.inl
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageGridComponentView.inl
@@ -293,6 +294,7 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/AnimatedImageComponent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/AsyncNotificationComponent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/BatteryIndicatorComponent.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageGridGroupTemplate.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/BatteryIconComponent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/BatteryTextComponent.cpp		
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/NetworkIconComponent.cpp

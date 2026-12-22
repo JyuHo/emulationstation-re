@@ -217,13 +217,43 @@ bool ImageGridComponent<T>::restoreEntryOrder()
 template <typename T>
 void ImageGridComponent<T>::ensureGroupText(ImageGridGroup& group)
 {
-	group.text = std::make_shared<TextComponent>(mWindow);
-	group.text->setVerticalAlignment(ALIGN_CENTER);   // default, overridable by the theme
+	if (mGroupTemplate != nullptr && mTheme)
+		group.header = ImageGridGroupTemplate::create(mWindow, mGroupTemplate, group.label, group.count);
+	else
+	{
+		auto text = std::make_shared<TextComponent>(mWindow);
+		text->setVerticalAlignment(ALIGN_CENTER);   // default, overridable by the theme
 
-	if (mTheme)
-		group.text->applyTheme(mTheme, mName, "gridgroup", ThemeFlags::ALL & ~(ThemeFlags::POSITION | ThemeFlags::SIZE));
+		if (mTheme)
+			text->applyTheme(mTheme, mName, "gridgroup", ThemeFlags::ALL & ~(ThemeFlags::POSITION | ThemeFlags::SIZE));
 
-	group.text->setPosition(mPadding.x(), group.y + mPadding.y());
-	group.text->setSize(mSize.x() - mPadding.x() - mPadding.z(), mGroupHeaderHeight);
-	group.text->setText(group.label);
+		text->setText(group.label);
+		group.header = text;
+	}
+
+	group.header->setPosition(mPadding.x(), group.y + mPadding.y());
+	group.header->setSize(mSize.x() - mPadding.x() - mPadding.z(), mGroupHeaderHeight);
+}
+
+template <typename T>
+std::vector<T> ImageGridComponent<T>::getObjects()
+{
+	if (!mEntriesReordered)
+		return IList<ImageGridData, T>::getObjects();
+
+	// sourceIndex may have gaps (entries removed since): sort on it rather than index with it
+	std::vector<const typename IList<ImageGridData, T>::Entry*> sorted;
+	sorted.reserve(mEntries.size());
+	for (const auto& entry : mEntries)
+		sorted.push_back(&entry);
+
+	std::sort(sorted.begin(), sorted.end(), [](const auto* a, const auto* b)
+	    { return a->data.sourceIndex < b->data.sourceIndex; });
+
+	std::vector<T> objects;
+	objects.reserve(sorted.size());
+	for (const auto* entry : sorted)
+		objects.push_back(entry->object);
+
+	return objects;
 }
