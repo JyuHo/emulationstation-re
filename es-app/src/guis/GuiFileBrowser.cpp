@@ -29,12 +29,13 @@
 #define VIDEO_ICON		_U("\uF03D ")
 #define DOCUMENT_ICON	_U("\uF02D ")
 
-GuiFileBrowser::GuiFileBrowser(Window* window, const std::string& startPath, const std::string& selectedFile, FileTypes types, const std::function<void(const std::string&)>& okCallback, const std::string& title)
+GuiFileBrowser::GuiFileBrowser(Window* window, const std::string& startPath, const std::string& selectedFile, FileTypes types, const std::function<void(const std::string&)>& okCallback, const std::string& title, const std::set<std::string>& extensions)
     : GuiComponent(window), mMenu(window, title.empty() ? _("FILE BROWSER") : title)
 {
 	setTag("popup");
 
 	mTypes = types;
+	mExtensions = extensions;
 	mSelectedFile = Utils::FileSystem::getCanonicalPath(selectedFile);
 	mOkCallback = okCallback;
 
@@ -126,8 +127,8 @@ void GuiFileBrowser::navigateTo(const std::string& path)
 				if (ext == ".mp4" || ext == ".avi" || ext == ".mkv" || ext == ".webm")
 					icon = VIDEO_ICON;
 
-			if ((mTypes & FileTypes::FILES) == FileTypes::FILES)
-					icon = DOCUMENT_ICON;
+			if ((mTypes & FileTypes::FILES) == FileTypes::FILES && (mExtensions.empty() || mExtensions.count(ext)))
+				icon = DOCUMENT_ICON;
 
 			if (icon.empty())
 				continue;

@@ -29,6 +29,7 @@ class GuiGameOptions : public GuiComponent
 
   private:
 	void setupHeader();
+	void setupVersionsSection();
 	void setupMediaSection();
 	void setupAchievementsEntry(bool hasCheevos);
 	void setupGameSection(bool isImageViewer);

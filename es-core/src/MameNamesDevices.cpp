@@ -47,6 +47,13 @@ const bool MameNames::isVertical(const std::string& _nameName)
 	return false;
 }
 
+// Parent set of a MAME clone (cloneof in arcaderoms.xml), empty for a parent set
+std::string MameNames::getCloneOf(const std::string& _romName)
+{
+	auto it = mArcadeRoms.find(_romName);
+	return it != mArcadeRoms.cend() ? it->second.cloneOf : "";
+}
+
 static std::string getIndexedName(const std::string& name)
 {
 	std::string result;

@@ -502,6 +502,9 @@ class OptionListComponent : public GuiComponent
 		mSelectedChangedCallback = callback;
 	}
 
+	// Opens the list from a row of another component
+	void openPopup() { open(); }
+
 	void selectAll()
 	{
 		for (unsigned int i = 0; i < mEntries.size(); i++)

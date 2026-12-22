@@ -20,6 +20,7 @@ GuiGameOptions::GuiGameOptions(Window* window, FileData* game)
 	// Each section appends its own group to the same menu; the order below is
 	// the order the options appear in.
 	setupHeader();
+	setupVersionsSection();
 	setupMediaSection();
 	setupGameSection(isImageViewer);
 	setupZaparooSection(hasZaparoo);
@@ -30,6 +31,8 @@ GuiGameOptions::GuiGameOptions(Window* window, FileData* game)
 
 GuiGameOptions::~GuiGameOptions()
 {
+	mWindow->unregisterPostedFunctions(this);   // a pending reopen on another version
+
 	if (mSystem == nullptr)
 		return;
 

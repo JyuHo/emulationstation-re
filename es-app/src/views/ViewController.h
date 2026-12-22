@@ -68,6 +68,11 @@ class ViewController : public GuiComponent
 
 	void onFileChanged(FileData* file, FileChangeType change);
 
+	// Parent / clone groups (ViewControllerVersions.cpp): the entry of a group changed, or its version list
+	void onDefaultVersionChanged(FileData* newEntry);
+	void showVersionSelector(FileData* game, const LaunchGameOptions& options, Vector3f center, Vector2f targetSize);
+	static bool askSaveStateAtLaunch(FileData* game, bool force = false);
+
 	// Plays a nice launch effect and launches the game at the end of it.
 	// Once the game terminates, plays a return effect.
 	void launch(FileData* game, LaunchGameOptions options, Vector3f centerCameraOn = Vector3f(Renderer::getScreenWidth() / 2.0f, Renderer::getScreenHeight() / 2.0f, 0), Vector2f targetSize = Vector2f::Zero(), bool allowCheckLaunchOptions = true);
@@ -133,6 +138,8 @@ class ViewController : public GuiComponent
 	bool hitTest(int x, int y, Transform4x4f& parentTransform, std::vector<GuiComponent*>* pResult = nullptr) override;
 
   private:
+	bool launchGroupVersion(FileData*& game, LaunchGameOptions& options, Vector3f center, Vector2f targetSize);
+	void launchVersion(FileData* version, LaunchGameOptions options, Vector3f center, Vector2f targetSize);
 	ViewController(Window* window);
 	static ViewController* sInstance;
 

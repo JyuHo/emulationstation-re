@@ -18,6 +18,9 @@ void Settings::setDefaults()
 	mBoolMap["ParseGamelistOnly"] = false;
 	mBoolMap["ShowHiddenFiles"] = false;
 	mBoolMap["ShowParentFolder"] = true;
+	mBoolMap["GroupCloneGames"] = false;
+	mBoolMap["ShowVersionSelectorOnLaunch"] = false;
+	mBoolMap["ShowVersionsIcon"] = true;
 	mBoolMap["IgnoreLeadingArticles"] = Settings::_IgnoreLeadingArticles;
 	mBoolMap["ShowFoldersFirst"] = Settings::_ShowFoldersFirst;
 	mBoolMap["DrawFramerate"] = false;

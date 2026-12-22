@@ -3,6 +3,7 @@
 // FolderData owns the visible child list, applies the display filters and
 // supports recursive listing for collections and virtual folders.
 #include "FileData.h"
+#include "GameVersions.h"
 #include "ControlCenter.h"
 #include "GameLauncher.h"
 #include "HotkeyExitWatcher.h"
@@ -106,6 +107,7 @@ const std::vector<FileData*> FolderData::getChildrenListToDisplay()
 	}
 
 	std::map<FileData*, int> scoringBoard;
+	auto hiddenVersions = GameVersions::hiddenVersions(*items, mSystem->isCollection());
 
 	bool refactorUniqueGameFolders = (showFoldersMode == "having multiple games");
 
@@ -115,6 +117,9 @@ const std::vector<FileData*> FolderData::getChildrenListToDisplay()
 			continue;
 
 		if (filterKidGame && (*it)->getType() == GAME && !(*it)->getKidGame())
+			continue;
+
+		if ((*it)->getType() == GAME && hiddenVersions.count((*it)->getSourceFileData()))
 			continue;
 
 		if (hiddenExts.size() > 0 && (*it)->getType() == GAME)
@@ -294,6 +299,10 @@ void FolderData::clear()
 			child->setParent(nullptr);   // prevent each child from inefficiently removing itself from our mChildren vector, since we're about to clear it anyway
 			delete child;
 		}
+
+	if (!mChildren.empty())
+		invalidateParentChildIndex();
+
 	mChildren.clear();
 }
 
@@ -310,6 +319,7 @@ void FolderData::removeFromVirtualFolders(FileData* game)
 		if ((*it) == game)
 		{
 			mChildren.erase(it);
+			invalidateParentChildIndex();
 			return;
 		}
 	}

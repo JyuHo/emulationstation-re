@@ -3,6 +3,7 @@
 // Resolves images, thumbnails, marquees and videos from the metadata and the
 // local media folders, with the legacy naming conventions kept as fallbacks.
 #include "FileData.h"
+#include "GameVersions.h"
 #include "ControlCenter.h"
 #include "GameLauncher.h"
 #include "HotkeyExitWatcher.h"
@@ -136,6 +137,9 @@ const std::string FileData::getThumbnailPath(bool fallbackWithImage)
 		}
 	}
 
+	if (thumbnail.empty() && getMediaParentGame() != nullptr)
+		return getMediaParentGame()->getThumbnailPath(fallbackWithImage);
+
 	return thumbnail;
 }
 
@@ -146,7 +150,7 @@ bool FileData::hasAnyMedia()
 
 	for (const auto& mdd : mMetadata.getMDD())
 	{
-		if (mdd.type != MetaDataType::MD_PATH)
+		if (mdd.type != MetaDataType::MD_PATH || GameVersions::isGameLink(mdd.id))
 			continue;
 
 		std::string path = mMetadata.get(mdd.key);
@@ -224,6 +228,9 @@ const std::string FileData::getVideoPath()
 		}
 	}
 
+	if (video.empty() && getMediaParentGame() != nullptr)
+		return getMediaParentGame()->getVideoPath();
+
 	return video;
 }
 
@@ -239,6 +246,9 @@ const std::string FileData::getMarqueePath()
 		if (!marquee.empty())
 			setMetadata(MetaDataId::Marquee, marquee);
 	}
+
+	if (marquee.empty() && getMediaParentGame() != nullptr)
+		return getMediaParentGame()->getMarqueePath();
 
 	return marquee;
 }
@@ -290,6 +300,9 @@ const std::string FileData::getImagePath()
 			}
 		}
 	}
+
+	if (image.empty() && getMediaParentGame() != nullptr)
+		return getMediaParentGame()->getImagePath();
 
 	return image;
 }

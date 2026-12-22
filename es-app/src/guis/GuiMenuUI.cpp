@@ -166,6 +166,8 @@ void GuiMenuPages::openUISettings()
 	    { s->setVariable("reloadAll", true); });
 	s->addSwitch(_("SHOW MANUAL ICON"), "ShowManualIcon", true, [s]
 	    { s->setVariable("reloadAll", true); });
+	s->addSwitch(_("SHOW MULTIPLE VERSIONS ICON"), "ShowVersionsIcon", true, [s]
+	    { s->setVariable("reloadAll", true); });
 	s->addSwitch(_("SHOW RETROACHIEVEMENTS ICON"), "ShowCheevosIcon", true, [s]
 	    { s->setVariable("reloadAll", true); });
 	s->addSwitch(_("SHOW GUN ICON"), "ShowGunIconOnGames", true, [s]
