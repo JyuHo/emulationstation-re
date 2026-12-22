@@ -28,6 +28,7 @@
 #include "BindingManager.h"
 #include "guis/GuiRetroAchievements.h"
 #include "components/CarouselComponent.h"
+#include "watchers/NetworkStateWatcher.h"
 
 static void _moveCursorInRange(int& value, int count, int sz)
 {
@@ -94,8 +95,19 @@ int SystemView::moveCursorFast(bool forward)
 	return cursor;
 }
 
+// A new IP address refreshes the {global.ip} bindings of the theme
+void SystemView::OnWatcherChanged(IWatcher* component)
+{
+	if (dynamic_cast<NetworkStateWatcher*>(component) != nullptr)
+		mNetworkBindingsDirty = true;
+}
+
 void SystemView::update(int deltaTime)
 {
+	// watcher notifications arrive on a worker thread: refresh the theme here
+	if (mNetworkBindingsDirty.exchange(false))
+		updateExtraTextBinding();
+
 	mCarousel.update(deltaTime);
 	mSystemInfo.update(deltaTime);
 

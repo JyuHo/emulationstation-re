@@ -37,6 +37,7 @@
 #include "BindingManager.h"
 #include "guis/GuiImageViewer.h"
 #include "guis/GuiGameAchievements.h"
+#include "watchers/NetworkStateWatcher.h"
 
 ISimpleGameListView::ISimpleGameListView(Window* window, FolderData* root, bool temporary) : IGameListView(window, root),
 	mLastParentFolderData(nullptr), mHeaderText(window), mHeaderImage(window), mBackground(window), mFolderPath(window), mOnExitPopup(nullptr),
@@ -65,12 +66,13 @@ ISimpleGameListView::ISimpleGameListView(Window* window, FolderData* root, bool 
 	addChild(&mHeaderText);
 	addChild(&mBackground);
 	addChild(&mFolderPath);
-
+	WatchersManager::RegisterNotify(this);
 }
 
 
 ISimpleGameListView::~ISimpleGameListView()
 {
+	WatchersManager::UnregisterNotify(this);
 	if (mLastParentFolderData != nullptr)
 	{
 		delete mLastParentFolderData;

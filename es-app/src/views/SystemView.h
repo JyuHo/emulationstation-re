@@ -11,6 +11,9 @@
 #include "resources/Font.h"
 #include "GuiComponent.h"
 #include "MultiStateInput.h"
+#include "watchers/WatchersManager.h"
+
+#include <atomic>
 
 #include "components/CarouselComponent.h"
 #include "components/TextListComponent.h"
@@ -34,7 +37,7 @@ struct SystemViewData
 };
 
 
-class SystemView : public GuiComponent
+class SystemView : public GuiComponent, public IWatcherNotify
 {
 public:
 	SystemView(Window* window);
@@ -56,6 +59,7 @@ public:
 
 	bool input(InputConfig* config, Input input) override;
 	void update(int deltaTime) override;
+	void OnWatcherChanged(IWatcher* component) override;
 	void render(const Transform4x4f& parentTrans) override;
 
 	// Help
@@ -123,6 +127,7 @@ private:
 	int				mExtrasFadeOldCursor;
 
 	bool			mViewNeedsReload;		
+	std::atomic<bool> mNetworkBindingsDirty{false};   // set by the watcher thread
 	bool			mDisable;
 	bool			mScreensaverActive;
 
