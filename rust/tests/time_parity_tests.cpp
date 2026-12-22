@@ -117,7 +117,7 @@ namespace
 	{
 		for (int i = 0; i < 100000; ++i)
 		{
-			// from year 0 to year 9999
+			// from year 1 to year 9999
 			const time_t time = i % 2 ? between(0, 4102444800) : between(-62135596800, 253402300799);
 			for (const std::string& format : FORMATS)
 				if (i < 20000 || &format == &FORMATS[0])
