@@ -108,36 +108,31 @@ ThemeData::ThemeData(bool temporary)
 	mLanguage = Utils::String::toLower(language);
 }
 
-ThemeFileCache* ThemeFileCache::_instance;
-
-std::string& ThemeFileCache::getXmlDocument(const std::string& path)
+// The cache keeps the parsed document, not the text: every system that includes
+// the same file (the theme's shared views, colors, fonts) reuses one DOM
+// instead of parsing it again. The documents are read-only, as the threads
+// that load the systems read them at the same time: a parser that needs to
+// change a node works on a copy (see parseSubsetElement). A file that does not
+// parse is not cached, so its error comes back on each load, as before. The
+// lock covers the lookup and the first parse.
+std::shared_ptr<const pugi::xml_document> ThemeFileCache::getParsedXmlDocument(const std::string& path)
 {
-	std::unique_lock<std::mutex> lock(_lock);
+	std::lock_guard<std::mutex> lock(_lock);
+	auto cached = _cache.find(path);
+	if (cached != _cache.end())
+		return cached->second;
 
-	auto it = _cache.find(path);
-	if (it != _cache.cend())
-		return it->second;
-	/*
-	pugi::xml_document* doc = new pugi::xml_document();
-	pugi::xml_parse_result res = doc->load_file(WINSTRINGW(path).c_str());
-	if (!res)
-	{
-	    ThemeException error;
-	    throw error << "XML parsing error: \n    " << res.description();
-	}
-	*/
-	_cache[path] = Utils::FileSystem::readAllText(path);
-	std::string& buffer = _cache[path];
-	return buffer;
+	const std::string xml = Utils::FileSystem::readAllText(path);
+	auto document = std::make_shared<pugi::xml_document>();
+	if (document->load_buffer(xml.data(), xml.size()))
+		_cache.emplace(path, document);
+
+	return document;
 }
 
 void ThemeFileCache::clear()
 {
-	std::unique_lock<std::mutex> lock(_lock);
-
-	//	for (auto& item : _cache)
-	//		delete item.second;
-
+	std::lock_guard<std::mutex> lock(_lock);
 	_cache.clear();
 }
 

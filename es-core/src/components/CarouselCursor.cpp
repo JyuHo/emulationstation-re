@@ -1,9 +1,5 @@
-// Carousel cursor animation.
-//
-// update() advances the transition timer and onCursorChanged() starts a new
-// one whenever the list selection moves. The offsets computed here are read
-// by the render pass to slide logos and backgrounds smoothly, including the
-// wrap-around when the carousel loops past its first or last entry.
+// Carousel cursor animation: onCursorChanged() starts a transition whenever the
+// selection moves, including the wrap-around past the first or last entry.
 #include "CarouselComponent.h"
 #include "Settings.h"
 #include "Log.h"
@@ -18,20 +14,6 @@
 // buffer values for scrolling velocity (left, stopped, right)
 const int logoBuffersLeft[] = { -5, -2, -1 };
 const int logoBuffersRight[] = { 1, 2, 5 };
-
-void CarouselComponent::update(int deltaTime)
-{
-	for (int i = 0; i < (int)mEntries.size(); i++)
-	{
-		const std::shared_ptr<GuiComponent>& comp = mEntries.at(i).data.logo;
-		if (comp != nullptr)
-			comp->update(deltaTime);
-	}
-
-	listUpdate(deltaTime);
-
-	GuiComponent::update(deltaTime);
-}
 
 void CarouselComponent::onCursorChanged(const CursorState& state)
 {
@@ -96,7 +78,7 @@ void CarouselComponent::onCursorChanged(const CursorState& state)
 		{
 			if (logo->selectStoryboard("deactivate"))
 			{
-				logo->startStoryboard();
+				startLogoStoryboard(*logo);
 				oldCursorHasStoryboard = true;
 			}
 			else
@@ -113,7 +95,7 @@ void CarouselComponent::onCursorChanged(const CursorState& state)
 		{
 			if (logo->selectStoryboard("activate"))
 			{
-				logo->startStoryboard();
+				startLogoStoryboard(*logo);
 				cursorHasStoryboard = true;
 			}
 			else
@@ -128,7 +110,7 @@ void CarouselComponent::onCursorChanged(const CursorState& state)
 
 		auto logo = mEntries.at(i).data.logo;
 		if (logo && logo->selectStoryboard("scroll"))
-			logo->startStoryboard();
+			startLogoStoryboard(*logo);
 	}
 
 	Animation* anim;

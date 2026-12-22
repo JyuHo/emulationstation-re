@@ -61,17 +61,20 @@ std::shared_ptr<ThemeData> ThemeData::clone(const std::string& viewName)
 	return theme;
 }
 
+// appendFile() reads an included theme file into this theme. The document comes
+// from ThemeFileCache, parsed once and shared by every system: it is read-only
+// here. A file that does not parse comes back empty and fails on the missing
+// <theme> tag. mPaths and currentPath follow the include, restored on failure.
 bool ThemeData::appendFile(const std::string& path, bool perGameOverride)
 {
 	mPaths.push_back(path);
 	mVariables["currentPath"] = Utils::FileSystem::getParent(mPaths.back());
 
-	pugi::xml_document includeDoc;
+	std::shared_ptr<const pugi::xml_document> includeDoc;   // from the cache, read-only
 
 	try
 	{
-		const std::string& xmlData = ThemeFileCache::getInstance().getXmlDocument(path);
-		includeDoc.load_buffer(xmlData.c_str(), xmlData.size());
+		includeDoc = ThemeFileCache::getInstance().getParsedXmlDocument(path);
 	}
 	catch (ThemeException& e)
 	{
@@ -84,21 +87,7 @@ bool ThemeData::appendFile(const std::string& path, bool perGameOverride)
 		return false;
 	}
 
-	/*
-	pugi::xml_parse_result result = includeDoc.load_file(WINSTRINGW(path).c_str());
-	if (!result)
-	{
-	    mPaths.pop_back();
-
-	    if (mPaths.size())
-	        mVariables["currentPath"] = Utils::FileSystem::getParent(mPaths.back());
-
-	    LOG(LogWarning) << "Error parsing file: \n    " << result.description() << "    from included file \"" << path << "\":\n    ";
-	    return false;
-	}
-	*/
-
-	pugi::xml_node theme = includeDoc.child("theme");
+	pugi::xml_node theme = includeDoc->child("theme");
 	if (!theme)
 	{
 		mPaths.pop_back();

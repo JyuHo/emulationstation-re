@@ -49,6 +49,8 @@ class TextureData
 	bool loadFromVideo();
 
 	bool isLoaded();
+	// Releases RAM and VRAM once a decode in progress is over: false if nothing was loaded
+	bool unload();
 
 	// Upload the texture to VRAM if necessary and bind. Returns true if bound ok or
 	// false if either not loaded
@@ -63,12 +65,14 @@ class TextureData
 	// Get the amount of memory used by this texture.
 	size_t getMemoryUsage(MemoryUsageType type = MemoryUsageType::Allocated);
 
-	const Vector2i& getSize() const
+	Vector2i getSize() const
 	{
+		std::unique_lock<std::mutex> lock(mMutex);
 		return mSize;
 	}
-	const Vector2f& getPhysicalSize() const
+	Vector2f getPhysicalSize() const
 	{
+		std::unique_lock<std::mutex> lock(mMutex);
 		return mPhysicalSize;
 	}
 
@@ -117,19 +121,23 @@ class TextureData
 		return mReloadable;
 	};
 
-	inline bool isScalable()
+	bool isScalable()
 	{
+		std::unique_lock<std::mutex> lock(mMutex);
 		return mScalable;
 	}
 	void setScalable(bool value)
 	{
+		std::unique_lock<std::mutex> lock(mMutex);
 		mScalable = value;
-	};
+	}
 
   private:
 	bool mRequired;
 
-	std::mutex mMutex;
+	mutable std::mutex mMutex;
+	// Held while an image decodes, outside mMutex: rendering and VRAM cleanup do not wait for it
+	std::mutex mImageLoadMutex;
 	bool mTile;
 	bool mLinear;
 	std::string mPath;

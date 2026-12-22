@@ -233,8 +233,12 @@ void ThemeData::parseSubsetElement(const pugi::xml_node& root)
 	const std::string displayName = resolvePlaceholders(root.attribute("displayName").as_string());
 	const std::string appliesTo = root.attribute("appliesTo").as_string();
 
-	for (pugi::xml_node node = root.child("include"); node; node = node.next_sibling("include"))
+	for (pugi::xml_node source = root.child("include"); source; source = source.next_sibling("include"))
 	{
+		// the DOM is shared by the systems (ThemeFileCache): change a copy of the include
+		pugi::xml_document includeDocument;
+		pugi::xml_node node = includeDocument.append_copy(source);
+
 		node.remove_attribute("subset");
 		node.append_attribute("subset") = name.c_str();
 

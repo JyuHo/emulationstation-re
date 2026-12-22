@@ -718,6 +718,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemViewInput.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemViewNavigation.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemViewCursor.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemViewVisible.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemViewCursorMove.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemViewRender.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemViewRenderExtras.cpp

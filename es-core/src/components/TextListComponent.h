@@ -118,6 +118,8 @@ class TextListComponent : public IList<TextListData, T>
 
   private:
 	void updateCameraOffset();
+	// rows the camera shows, with two extra template rows on either side
+	void getRowRange(float rowHeight, int& first, int& end) const;
 	float getRowHeight() const;
 	float getTotalRowHeight() const;
 
@@ -195,6 +197,7 @@ class TextListComponent : public IList<TextListData, T>
 #include "components/TextListComponentRender.h"
 #include "components/TextListComponentInput.h"
 #include "components/TextListComponentItems.h"
+#include "components/TextListComponentRange.h"
 #include "components/TextListComponentCursor.h"
 #include "components/TextListComponentTheme.h"
 #include "components/TextListComponentMouse.h"

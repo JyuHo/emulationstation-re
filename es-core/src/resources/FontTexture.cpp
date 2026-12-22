@@ -90,10 +90,9 @@ void Font::getTextureForNewGlyph(const Vector2i& glyphSize, FontTexture*& tex_ou
 	// make a new one
 	FontTexture* tex = new FontTexture();
 
-	int x = Math::min(2048, mSize * 64);
-	int y = Math::min(2048, Math::max(glyphSize.y(), mSize) + GLYPH_PADDING * 2) * 1.2;
-
-	tex->textureSize = Vector2i(x, y);
+	// a square atlas sized from the font, as glyphs now arrive on demand
+	int atlasSize = Math::min(1024, Math::max(mSize * 6, Math::max(glyphSize.x(), glyphSize.y()) + GLYPH_PADDING * 2));
+	tex->textureSize = Vector2i(atlasSize, atlasSize);
 	tex->initTexture();
 
 	tex_out = tex;
@@ -104,6 +103,7 @@ void Font::getTextureForNewGlyph(const Vector2i& glyphSize, FontTexture*& tex_ou
 	if (!ok)
 	{
 		LOG(LogError) << "Glyph too big to fit on a new texture (glyph size > " << tex_out->textureSize.x() << ", " << tex_out->textureSize.y() << ")!";
+		mTextures.pop_back();   // do not keep a dangling pointer
 		delete tex;
 		tex_out = nullptr;
 	}

@@ -31,8 +31,12 @@ bool TextureData::loadFromPdf(int pageIndex)
 
 	int dpi = 48;
 
-	if (OPTIMIZEVRAM && !mMaxSize.empty())
-		dpi = (int)Math::clamp(mMaxSize.y() / 6, 32, 300);
+	if (OPTIMIZEVRAM)
+	{
+		std::lock_guard<std::mutex> sizeLock(mMutex);
+		if (!mMaxSize.empty())
+			dpi = (int)Math::clamp(mMaxSize.y() / 6, 32, 300);
+	}
 
 	auto files = PdfHandler->extractPdfImages(mPath, pageIndex, pageIndex, dpi);
 	if (files.size() > 0)
@@ -103,9 +107,8 @@ bool TextureData::load()
 		return false;
 
 	LOG(LogDebug) << "TextureData::load " << mPath;
-	mScalable = false;
-
 	std::string ext = Utils::String::toLower(Utils::FileSystem::getExtension(mPath));
+	setScalable(ext == ".svg");
 
 	if (ext == ".cbz")
 		return loadFromCbz();
@@ -132,10 +135,7 @@ bool TextureData::load()
 
 	// is it an SVG?
 	if (ext == ".svg")
-	{
-		mScalable = true;
 		return initSVGFromMemory((const unsigned char*)data.ptr.get(), data.length);
-	}
 
 	return initImageFromMemory((const unsigned char*)data.ptr.get(), data.length, subImageIndex);
 }

@@ -65,9 +65,12 @@ void TextListComponent<T>::update(int deltaTime)
 
 	mScrollbar.update(deltaTime);
 
-	if (!mItemTemplate.type.empty())
+	if (!mItemTemplate.type.empty() && !mEntries.empty())
 	{
-		for (unsigned int i = 0; i < mEntries.size(); i++)
+		// only the rows the camera shows update, as they render
+		int first, end;
+		getRowRange(getRowHeight(), first, end);
+		for (int i = first; i < end; i++)
 		{
 			auto& entry = mEntries.at(i);
 			if (entry.data.itemTemplate && entry.data.itemTemplate->isShowing())

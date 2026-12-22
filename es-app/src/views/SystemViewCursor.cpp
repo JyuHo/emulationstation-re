@@ -114,9 +114,7 @@ void SystemView::update(int deltaTime)
 	for (auto sb : mStaticBackgrounds)
 		sb->update(deltaTime);
 
-	for (auto& entry : mEntries)
-		for (auto extra : entry.backgroundExtras)
-			extra->update(deltaTime);
+	updateVisibleExtras(deltaTime);
 
 	GuiComponent::update(deltaTime);
 

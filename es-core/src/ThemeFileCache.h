@@ -2,32 +2,35 @@
 #ifndef ES_CORE_THEME_FILE_CACHE_H
 #define ES_CORE_THEME_FILE_CACHE_H
 
+#include <memory>
 #include <mutex>
 #include <string>
 #include <unordered_map>
 
-// Caches the text of theme XML documents so repeated theme switches do not hit
-// the filesystem for unchanged files. clear() drops every entry.
+namespace pugi
+{
+	class xml_document;
+}
+
+// Caches the parsed theme XML documents: every system reuses the same DOM instead of parsing the
+// file again. The documents are shared and read-only: copy a node before changing it.
+// clear() drops every entry.
 class ThemeFileCache
 {
   public:
 	static ThemeFileCache& getInstance()
 	{
-		if (_instance == nullptr)
-			_instance = new ThemeFileCache();
-
-		return *_instance;
+		static ThemeFileCache instance;
+		return instance;
 	}
 
-  public:
-	std::string& getXmlDocument(const std::string& path);
+	// The parsed document, or an empty one when the file does not parse (not cached)
+	std::shared_ptr<const pugi::xml_document> getParsedXmlDocument(const std::string& path);
 	void clear();
 
   private:
-	std::unordered_map<std::string, std::string> _cache;
+	std::unordered_map<std::string, std::shared_ptr<const pugi::xml_document>> _cache;
 	std::mutex _lock;
-
-	static ThemeFileCache* _instance;
 };
 
 #endif   // ES_CORE_THEME_FILE_CACHE_H

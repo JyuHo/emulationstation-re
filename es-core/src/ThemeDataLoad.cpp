@@ -120,21 +120,19 @@ void ThemeData::loadFile(const std::string& system, const std::map<std::string, 
 	}
 
 	pugi::xml_document doc;
+	std::shared_ptr<const pugi::xml_document> sharedDoc;   // from the cache, read-only
 
 	if (fromFile)
-	{
-		const std::string& xmlData = ThemeFileCache::getInstance().getXmlDocument(path);
-		doc.load_buffer(xmlData.c_str(), xmlData.size());
-	}
+		sharedDoc = ThemeFileCache::getInstance().getParsedXmlDocument(path);
 	else
 	{
-		pugi::xml_parse_result res = fromFile ? doc.load_file(WINSTRINGW(path).c_str()) : doc.load_string(path.c_str());
+		pugi::xml_parse_result res = doc.load_string(path.c_str());
 		if (!res)
 			// NOLINTNEXTLINE(bugprone-exception-copy-constructor-throws): theme parsing keeps legacy exception/static patterns
 			throw error << "XML parsing error: \n    " << res.description();
 	}
 
-	pugi::xml_node root = doc.child("theme");
+	pugi::xml_node root = (sharedDoc ? *sharedDoc : doc).child("theme");
 	if (!root)
 		// NOLINTNEXTLINE(bugprone-exception-copy-constructor-throws): theme parsing keeps legacy exception/static patterns
 		throw error << "Missing <theme> tag!";

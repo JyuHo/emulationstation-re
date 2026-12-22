@@ -179,6 +179,9 @@ public:
 	bool			currentStoryBoardHasProperty(const std::string& propertyName);
 	virtual bool	storyBoardExists(const std::string& name = "", const std::string& propertyName = "");
 	bool			isStoryBoardRunning(const std::string& name = "");
+	// Plays the storyboards of an offscreen component (and children) to their end, without
+	// updating anything else: true while one still runs
+	bool updatePendingStoryboards(int deltaTime, bool alreadyUpdated);
 
 	// Clipping
 	Vector4f&		getClipRect() { return mClipRect; }

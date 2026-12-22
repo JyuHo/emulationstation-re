@@ -171,6 +171,8 @@ class StoryboardAnimator
 	{
 		return !mPaused;
 	}
+
+	bool hasPendingAnimations() const;
 	void clearInitialProperties();
 
 	const std::string getName();
