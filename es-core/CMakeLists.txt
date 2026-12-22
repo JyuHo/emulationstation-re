@@ -148,6 +148,7 @@ set(CORE_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/FileSystemCache.inl
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringUtil.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringListLock.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/TextTyping.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/TimeUtil.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/ThreadPool.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/Platform.h
@@ -498,6 +499,7 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringUtilUnicode.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringUtilCursor.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringUtilUnicodeTables.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/TextTyping.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringUtilInternal.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringListLock.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/TimeUtil.cpp
