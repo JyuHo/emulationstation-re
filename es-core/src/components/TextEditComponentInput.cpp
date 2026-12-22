@@ -2,7 +2,7 @@
 
 #include "renderers/Renderer.h"
 #include "resources/Font.h"
-#include "utils/StringUtil.h"
+#include "utils/TextTyping.h"
 #include "LocaleES.h"
 #include "Window.h"
 
@@ -14,25 +14,7 @@ void TextEditComponent::textInput(const char* text)
 	if (mEditing)
 	{
 		mCursorRepeatDir = 0;
-		if (text[0] == '\b')
-		{
-			if (mCursor > 0)
-			{
-				size_t newCursor = Utils::String::prevCursor(mText, mCursor);
-				mText.erase(mText.begin() + newCursor, mText.begin() + mCursor);
-				mCursor = (unsigned int)newCursor;
-			}
-		}
-		else if (mCursor > 2 && Utils::String::isKorean(text) && Utils::String::isKorean(mText.substr(mCursor - 3, 3).c_str()))
-		{
-			Utils::String::koreanTextInput(text, mText, mCursor);
-		}
-		else
-		{
-			mText.insert(mCursor, text);
-			size_t newCursor = Utils::String::nextCursor(mText, mCursor);
-			mCursor = (unsigned int)newCursor;
-		}
+		Utils::TextTyping::type(text, mText, mCursor);
 	}
 
 	onTextChanged();

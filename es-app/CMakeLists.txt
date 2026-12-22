@@ -1037,6 +1037,15 @@ if(ES_TESTS)
     target_compile_options(es-core-shell-escape-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-core-shell-escape-tests COMMAND es-core-shell-escape-tests)
 
+    add_executable(es-core-text-typing-tests
+        ${CMAKE_SOURCE_DIR}/es-core/tests/text_typing_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TextTyping.cpp
+        ${ES_STRINGUTIL_SOURCES})
+    target_include_directories(es-core-text-typing-tests PRIVATE
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_compile_options(es-core-text-typing-tests PRIVATE -Wall -Wextra)
+    add_test(NAME es-core-text-typing-tests COMMAND es-core-text-typing-tests)
+
     add_executable(es-core-game-end-tests
         ${CMAKE_SOURCE_DIR}/es-core/tests/game_end_tests.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/PlatformGameEnd.cpp)
