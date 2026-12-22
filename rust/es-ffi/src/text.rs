@@ -16,7 +16,7 @@ pub struct Text {
 impl Text {
     /// # Safety
     /// The text must be valid during `'a`: C++ builds it from a string that outlives the call.
-    unsafe fn get<'a>(self) -> &'a [u8] {
+    pub unsafe fn get<'a>(self) -> &'a [u8] {
         // SAFETY: guaranteed by the caller
         unsafe { bytes(self.data, self.length) }
     }

@@ -7,7 +7,9 @@
 //! - data is a pointer and a length; a null pointer is fine when the length is 0;
 //! - a text is given to C++ through an `Append` function, which copies it before it returns.
 
+mod compare;
 mod hashes;
+mod numbers;
 mod text;
 
 /// # Safety

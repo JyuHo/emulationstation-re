@@ -1,8 +1,6 @@
 #include "utils/StringUtil.h"
 #include "utils/StringUtilKoreanData.h"
 
-#include "han.h"
-
 #include <algorithm>
 
 #include <cstring>
