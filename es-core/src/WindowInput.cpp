@@ -24,7 +24,6 @@
 #include "components/VolumeInfoComponent.h"
 #include "Splash.h"
 #include "PowerSaver.h"
-#include "renderers/Renderer.h"
 #include "utils/FileSystemUtil.h"
 #include <ctime>
 #include <SDL3/SDL_timer.h>
@@ -35,9 +34,14 @@
 
 // Window-level input dispatch.
 //
-// Global shortcuts (debug grid, text debug view, screensaver wake) are handled
-// before the event is forwarded to the active GUI. The device index is used to
-// distinguish the first player from additional controllers.
+// An event goes through three stages before the active GUI sees it:
+// - with FirstJoystickOnly, a controller other than the first player's is ignored
+//   (the device index tells the first player from additional controllers);
+// - an active screensaver consumes it: it wakes up, or with ScreenSaverControls the
+//   slideshow and random video modes move on or launch the game shown;
+// - the keyboard shortcuts that work on every screen (WindowShortcuts.cpp: Alt+Enter
+//   fullscreen, F9 framerate, Ctrl debug views) consume their keys.
+// Whatever is left goes to the controller activity indicator and the top GUI.
 void Window::input(InputConfig* config, Input input)
 {
 	if (config == nullptr)
@@ -85,27 +89,7 @@ void Window::input(InputConfig* config, Input input)
 	if (cancelScreenSaver())
 		return;
 
-	if (config->getDeviceId() == DEVICE_KEYBOARD && input.value && input.id == SDLK_G && SDL_GetModState() & SDL_KMOD_LCTRL)   // && Settings::getInstance()->getBool("Debug"))
-	{
-		// toggle debug grid with Ctrl-G
-		Settings::setDebugGrid(!Settings::DebugGrid());
-	}
-	else if (config->getDeviceId() == DEVICE_KEYBOARD && input.value && input.id == SDLK_T && SDL_GetModState() & SDL_KMOD_LCTRL)   // && Settings::getInstance()->getBool("Debug"))
-	{
-		// toggle TextComponent debug view with Ctrl-T
-		Settings::setDebugText(!Settings::DebugText());
-	}
-	else if (config->getDeviceId() == DEVICE_KEYBOARD && input.value && input.id == SDLK_I && SDL_GetModState() & SDL_KMOD_LCTRL)   // && Settings::getInstance()->getBool("Debug"))
-	{
-		// toggle TextComponent debug view with Ctrl-I
-		Settings::setDebugImage(!Settings::DebugImage());
-	}
-	else if (config->getDeviceId() == DEVICE_KEYBOARD && input.value && input.id == SDLK_M && SDL_GetModState() & SDL_KMOD_LCTRL)   // && Settings::getInstance()->getBool("Debug"))
-	{
-		// toggle TextComponent debug view with Ctrl-I
-		Settings::setDebugMouse(!Settings::DebugMouse());
-	}
-	else
+	if (!keyboardShortcut(config, input))
 	{
 		if (mControllerActivity != nullptr)
 			mControllerActivity->input(config, input);

@@ -281,6 +281,7 @@ namespace Renderer
 	Rect		getScreenRect(const Transform4x4f& transform, const Vector2f& size, bool viewPort = false);
 	
 	void		activateWindow();
+	void toggleFullScreen();   // desktop fullscreen <-> window (Alt+Enter)
 
 	// The control center renders the ES window as an overlay over a running game: the areas
 	// the card does not cover must be transparent for the compositor.
