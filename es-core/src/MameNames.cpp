@@ -62,6 +62,7 @@ MameNames::MameNames()
 						continue;
 
 					rom.displayName = gameNode.attribute("name").value();
+					rom.cloneOf = gameNode.attribute("cloneof").value();
 
 					if (gameNode.attribute("vert") && gameNode.attribute("vert").value() == sTrue)
 						rom.type |= ArcadeRomType::VERTICAL;

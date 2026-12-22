@@ -14,6 +14,7 @@ set(ES_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/PlatformId.h    
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemData.h    
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Gamelist.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/GameVersions.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/Genres.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndex.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemScreenSaver.h
@@ -227,6 +228,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataHash.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataMisc.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataFolder.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataVersions.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataFolderWalk.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataFolderChildren.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataCollection.cpp
@@ -286,6 +288,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataSystems.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataSort.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Gamelist.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/GameVersions.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GamelistInternal.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GamelistLoad.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GamelistNode.cpp
@@ -461,6 +464,7 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMetaDataEdValueRows.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameScraper.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptions.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsVersions.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsCollections.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsCollectionDialog.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsDelete.cpp
@@ -739,6 +743,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/ViewControllerNavigate.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/ViewControllerLaunch.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/ViewControllerLaunchRun.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/ViewControllerVersions.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/ViewControllerLists.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/ViewControllerListsCreate.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/ViewControllerInput.cpp

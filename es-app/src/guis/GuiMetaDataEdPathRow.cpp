@@ -3,6 +3,7 @@
 #include "components/ImageComponent.h"
 #include "components/TextComponent.h"
 #include "guis/GuiFileBrowser.h"
+#include "GameVersions.h"
 #include "ThemeData.h"
 #include "utils/FileSystemUtil.h"
 #include "LocaleES.h"
@@ -35,6 +36,11 @@ std::shared_ptr<GuiComponent> GuiMetaDataEd::createPathEditor(ComponentListRow& 
 	else if (decl.key == "manual" || decl.key == "magazine" || decl.key == "map")
 		type = (GuiFileBrowser::FileTypes)(GuiFileBrowser::FileTypes::IMAGES | GuiFileBrowser::FileTypes::MANUALS);
 
+	// A parent game is picked among the system's games, from the gamelist root
+	auto extensions = decl.key == "parent" ? GameVersions::parentExtensions(mScraperParams.game) : std::set<std::string>();
+	if (!extensions.empty())
+		type = GuiFileBrowser::FileTypes::FILES;
+
 	// The browser returns an absolute path; convert it back before showing it.
 	auto updateVal = [ed, relativePath](const std::string& newVal)
 	{
@@ -42,15 +48,15 @@ std::shared_ptr<GuiComponent> GuiMetaDataEd::createPathEditor(ComponentListRow& 
 		ed->setValue(val);
 	};
 
-	row.makeAcceptInputHandler([this, type, ed, decl, updateVal, relativePath]
+	row.makeAcceptInputHandler([this, type, ed, decl, updateVal, relativePath, extensions]
 	    {
 		std::string filePath = ed->getValue();
 		if (!filePath.empty())
 			filePath = Utils::FileSystem::resolveRelativePath(filePath, relativePath, true);
 
-		std::string dir = Utils::FileSystem::getParent(filePath);
+		std::string dir = extensions.empty() ? Utils::FileSystem::getParent(filePath) : relativePath;
 		std::string title = decl.displayName + " - " + mMetaData->getName();
-		mWindow->pushGui(new GuiFileBrowser(mWindow, dir, filePath, type, updateVal, title)); });
+		mWindow->pushGui(new GuiFileBrowser(mWindow, dir, filePath, type, updateVal, title, extensions)); });
 
 	return ed;
 }

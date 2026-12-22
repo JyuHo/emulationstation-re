@@ -8,6 +8,7 @@
 #include "utils/StringUtil.h"
 #include "FileData.h"
 #include "Log.h"
+#include "MameNames.h"
 #include "PlatformId.h"
 #include "Settings.h"
 #include "SystemData.h"
@@ -27,6 +28,15 @@
 using namespace PlatformIds;
 
 #if defined(SCREENSCRAPER_DEV_LOGIN)
+
+// Arcade versions share a ScreenScraper name: append the suffix of the arcaderoms.xml name, "(World, rev 2)"
+static void appendArcadeVersion(MetaDataList& mdl, const std::string& fileName)
+{
+	std::string fullName = MameNames::getInstance()->getRealName(Utils::FileSystem::getStem(fileName));
+	auto pos = fullName.find('(');
+	if (pos != std::string::npos && mdl.getName().find('(') == std::string::npos)
+		mdl.set(MetaDataId::Name, mdl.getName() + " " + fullName.substr(pos));
+}
 
 void ScreenScraperRequest::processGame(const pugi::xml_document& xmldoc, std::vector<ScraperSearchResult>& out_results)
 {
@@ -152,6 +162,9 @@ void ScreenScraperRequest::processGame(const pugi::xml_document& xmldoc, std::ve
 			result.p2k = game.child("sp2kcfg").text().get();
 
 		processMedia(game.child("medias"), romlang, region, result);
+
+		if (mIsArcade)
+			appendArcadeVersion(result.mdl, mFileName);
 
 		out_results.push_back(result);
 	}   // game

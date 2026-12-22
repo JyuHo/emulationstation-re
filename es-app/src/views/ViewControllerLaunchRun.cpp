@@ -41,16 +41,21 @@
 #include "VolumeControl.h"
 #include "guis/GuiNetPlay.h"
 #include "Gamelist.h"
+#include "GameVersions.h"
 
 static const int RETURN_HOLD = 250;
 
 void ViewController::launch(FileData* game, LaunchGameOptions options, Vector3f center, Vector2f targetSize, bool allowCheckLaunchOptions)
 {
+	// Parent / clone group: its default version, or the version list when the option asks for it
+	if (allowCheckLaunchOptions && launchGroupVersion(game, options, center, targetSize))
+		return;
+
 	if (targetSize.x() <= 0 || targetSize.y() <= 0)
 	{
 		auto view = dynamic_cast<IGameListView*>(mCurrentView.get());
 		auto cursor = view != nullptr ? view->getCursor() : nullptr;
-		if (cursor != nullptr && cursor->getSourceFileData() == game->getSourceFileData())
+		if (cursor != nullptr && GameVersions::isEntryOf(cursor, game))
 			center = view->getLaunchTarget(&targetSize);
 	}
 
