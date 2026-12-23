@@ -84,8 +84,11 @@ set(ES_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlay.h # batocera
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlaySettings.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/Challenge.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengePlay.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengeServer.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/Challenges.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiChallenge.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiChallengeText.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiChallenges.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRetroAchievements.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRetroAchievementsSettings.h	
@@ -545,8 +548,13 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlayGame.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlaySettings.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/Challenge.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengePlay.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengeServer.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengeServerRequest.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/Challenges.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiChallenge.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiChallengeScores.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiChallengeText.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiChallenges.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRetroAchievements.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRetroAchievementsSettings.cpp
