@@ -291,6 +291,15 @@ if(ES_TESTS)
     target_link_libraries(es-rust-arcade-db-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-arcade-db-parity-tests COMMAND es-rust-arcade-db-parity-tests)
 
+    add_executable(es-rust-igdb-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/igdb_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/IGDB.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/scrapers/IGDBData.cpp)
+    target_include_directories(es-rust-igdb-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${RAPIDJSON_INCLUDE_DIRS})
+    target_link_libraries(es-rust-igdb-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-igdb-parity-tests COMMAND es-rust-igdb-parity-tests)
+
     add_executable(es-rust-arcade-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/arcade_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/MameNames.cpp

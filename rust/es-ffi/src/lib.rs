@@ -19,6 +19,7 @@ mod games_db;
 mod genre;
 mod hashes;
 mod hfs_db;
+mod igdb;
 mod ini;
 mod json;
 mod korean;
