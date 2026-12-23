@@ -7,20 +7,19 @@
 
 #include "es-launcher/LaunchError.h"
 #include "util/EmulatorCommand.h"
-#include "util/Files.h"
 #include "util/Gamepad.h"
-
-#include <pugixml.hpp>
+#include "utils/XmlDocument.h"
 
 #include <algorithm>
 #include <cstdlib>
 #include <span>
-#include <sstream>
 #include <utility>
 
 namespace es::launcher::cemu
 {
 	namespace fs = std::filesystem;
+	using Utils::Xml::Document;
+	using Utils::Xml::Node;
 
 	ES_LAUNCHER_REGISTER_GENERATOR("cemu", CemuGenerator)
 
@@ -73,15 +72,21 @@ namespace es::launcher::cemu
 		}
 
 		// The child called name, created when missing
-		pugi::xml_node child(pugi::xml_node parent, const char* name)
+		Node child(Node parent, const char* name)
 		{
-			pugi::xml_node node = parent.child(name);
-			return node ? node : parent.append_child(name);
+			Node node = parent.child(name);
+			return node ? node : parent.appendChild(name);
 		}
 
-		void setValue(pugi::xml_node parent, const char* name, const std::string& value)
+		void setValue(Node parent, const char* name, const std::string& value)
 		{
-			child(parent, name).text().set(value.c_str());
+			child(parent, name).setText(value);
+		}
+
+		void save(const Document& document, const fs::path& file, bool isTemporary)
+		{
+			if (!document.save(file.string(), isTemporary, "  "))
+				throw LaunchError(ErrorCode::InvalidConfiguration, "Cannot write the Cemu configuration: " + file.string());
 		}
 
 		const char* boolString(bool value) { return value ? "true" : "false"; }
@@ -108,10 +113,10 @@ namespace es::launcher::cemu
 
 	// Merge the options into the existing settings.xml: Cemu keeps the nodes it does not
 	// know, so the file is edited in place instead of being replaced.
-	void CemuGenerator::writeSettings(const LaunchContext& ctx, pugi::xml_document& doc)
+	void CemuGenerator::writeSettings(const LaunchContext& ctx, Document& doc)
 	{
 		const Settings& s = ctx.settings;
-		pugi::xml_node root = child(doc, "content");
+		Node root = child(doc.root(), "content");
 
 		setValue(root, "mlc_path", (ctx.paths.saves / "wiiu" / "mlc01").string());
 		setValue(root, "check_update", "false");
@@ -125,16 +130,16 @@ namespace es::launcher::cemu
 		setValue(root, "console_language", std::to_string(language(s.getString("cemu_console_language", "ui"))));
 		setValue(root, "open_pad", boolString(s.getBool("cemu_gamepad", false)));
 
-		pugi::xml_node paths = child(root, "GamePaths");
+		Node paths = child(root, "GamePaths");
 		std::string romDir = ctx.game.rom.parent_path().string();
 		bool listed = false;
-		for (pugi::xml_node entry : paths.children("Entry"))
-			listed = listed || romDir == entry.text().get();
+		for (const Node& entry : paths.children("Entry"))
+			listed = listed || romDir == entry.text();
 		if (!listed)
-			paths.append_child("Entry").text().set(romDir.c_str());
+			paths.appendChild("Entry").setText(romDir);
 
 		// [Graphic]: 0 OpenGL, 1 Vulkan
-		pugi::xml_node graphic = child(root, "Graphic");
+		Node graphic = child(root, "Graphic");
 		setValue(graphic, "api", s.getString("cemu_gfxbackend", "1"));
 		setValue(graphic, "AsyncCompile", boolString(s.getBool("cemu_async", true)));
 		if (s.isSet("cemu_vk_barriers"))
@@ -146,19 +151,19 @@ namespace es::launcher::cemu
 		setValue(graphic, "FullscreenScaling", s.getString("cemu_aspect", "0"));
 
 		bool overlay = s.getBool("cemu_overlay", false);
-		pugi::xml_node overlayNode = child(graphic, "Overlay");
+		Node overlayNode = child(graphic, "Overlay");
 		setValue(overlayNode, "Position", "3");
 		for (const char* key : { "FPS", "DrawCalls", "CPUUsage", "CPUPerCoreUsage", "RAMUsage", "VRAMUsage" })
 			setValue(overlayNode, key, boolString(overlay));
 
 		bool notifications = s.getBool("cemu_notifications", false);
-		pugi::xml_node notificationNode = child(graphic, "Notification");
+		Node notificationNode = child(graphic, "Notification");
 		setValue(notificationNode, "Position", "1");
 		for (const char* key : { "ControllerProfiles", "ControllerBattery", "ShaderCompiling", "FriendService" })
 			setValue(notificationNode, key, boolString(notifications));
 
 		// [Audio]: cubeb, the TV only
-		pugi::xml_node audio = child(root, "Audio");
+		Node audio = child(root, "Audio");
 		setValue(audio, "api", "3");
 		setValue(audio, "TVChannels", s.getString("cemu_audio_channels", "1"));
 		setValue(audio, "TVVolume", "100");
@@ -166,7 +171,7 @@ namespace es::launcher::cemu
 
 	// Build one controller0N.xml. Cemu identifies a pad by its GUID plus its position
 	// among the pads of the same model, counted in device order.
-	std::string CemuGenerator::controllerProfile(const LaunchContext& ctx, size_t player)
+	Document CemuGenerator::controllerProfile(const LaunchContext& ctx, size_t player)
 	{
 		const Controller& pad = ctx.controllers.at(player);
 
@@ -184,33 +189,31 @@ namespace es::launcher::cemu
 		else if (type == wiimote)
 			mapping = wiimoteMapping;
 
-		pugi::xml_document doc;
-		pugi::xml_node root = doc.append_child("emulated_controller");
-		root.append_child("type").text().set(type.c_str());
+		Document doc;
+		Node root = doc.root().appendChild("emulated_controller");
+		root.appendChild("type").setText(type);
 
-		pugi::xml_node controller = root.append_child("controller");
-		controller.append_child("api").text().set("SDLController");
-		controller.append_child("uuid").text().set((std::to_string(before) + "_" + pad.guid).c_str());
-		controller.append_child("display_name").text().set(pad.name.c_str());
-		controller.append_child("rumble").text().set(ctx.settings.getString("cemu_rumble", "0").c_str());
+		Node controller = root.appendChild("controller");
+		controller.appendChild("api").setText("SDLController");
+		controller.appendChild("uuid").setText(std::to_string(before) + "_" + pad.guid);
+		controller.appendChild("display_name").setText(pad.name);
+		controller.appendChild("rumble").setText(ctx.settings.getString("cemu_rumble", "0"));
 		for (const char* analog : { "axis", "rotation", "trigger" })
 		{
-			pugi::xml_node node = controller.append_child(analog);
-			node.append_child("deadzone").text().set("0.25");
-			node.append_child("range").text().set("1");
+			Node node = controller.appendChild(analog);
+			node.appendChild("deadzone").setText("0.25");
+			node.appendChild("range").setText("1");
 		}
 
-		pugi::xml_node mappings = controller.append_child("mappings");
+		Node mappings = controller.appendChild("mappings");
 		for (const auto& [emulated, button] : mapping)
 		{
-			pugi::xml_node entry = mappings.append_child("entry");
-			entry.append_child("mapping").text().set(emulated);
-			entry.append_child("button").text().set(button);
+			Node entry = mappings.appendChild("entry");
+			entry.appendChild("mapping").setText(std::to_string(emulated));
+			entry.appendChild("button").setText(std::to_string(button));
 		}
 
-		std::ostringstream out;
-		doc.save(out, "  ", pugi::format_default | pugi::format_save_file_text, pugi::encoding_utf8);
-		return out.str();
+		return doc;
 	}
 
 	Command CemuGenerator::configure(const LaunchContext& ctx)
@@ -242,22 +245,22 @@ namespace es::launcher::cemu
 			}
 		}
 
-		pugi::xml_document settings;
-		settings.load_file((config / "settings.xml").c_str());
+		Document settings;
+		std::string error;   // without a file, or with a damaged one, Cemu gets the options below
+		settings.read((config / "settings.xml").string(), error);
 		writeSettings(ctx, settings);
 
 		try
 		{
 			fs::create_directories(saves / "mlc01");
-			std::ostringstream out;
-			settings.save(out, "  ");
-			util::writeFileAtomically(config / "settings.xml", out.str());
+			fs::create_directories(config / "controllerProfiles");
+			save(settings, config / "settings.xml", false);
 
 			fs::path profiles = config / "controllerProfiles";
 			for (size_t i = 0; i < 8; ++i)
 				fs::remove(profiles / ("controller" + std::to_string(i) + ".xml"), ec);
 			for (size_t i = 0; i < ctx.controllers.size() && i < 8; ++i)
-				util::writeFileAtomically(profiles / ("controller" + std::to_string(i) + ".xml"), controllerProfile(ctx, i));
+				save(controllerProfile(ctx, i), profiles / ("controller" + std::to_string(i) + ".xml"), true);   // made again at every launch
 
 			// the keys of encrypted games, kept with the BIOS
 			fs::path data = saves / "Cemu";
