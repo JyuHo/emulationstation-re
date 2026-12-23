@@ -5,6 +5,7 @@
 // working.
 #include "SystemData.h"
 #include "SystemConfigFile.h"
+#include "SystemConfigMerge.h"
 
 #include "SystemConf.h"
 #include "romm/RommCatalog.h"

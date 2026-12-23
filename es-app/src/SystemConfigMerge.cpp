@@ -1,6 +1,6 @@
 // Merging of the additional system files: an emulator that is installed comes with an es_systems_*.cfg that only
 // has what it changes. The emulator catalog does the same to know what is there.
-#include "SystemConfigFile.h"
+#include "SystemConfigMerge.h"
 
 using Utils::Xml::Node;
 

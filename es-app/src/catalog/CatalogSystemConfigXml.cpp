@@ -4,7 +4,7 @@
 #include "catalog/CatalogSystemConfig.h"
 #include "catalog/CatalogSystemConfigInternal.h"
 
-#include "SystemConfigFile.h"
+#include "SystemConfigMerge.h"
 #include "utils/StringUtil.h"
 
 #include <filesystem>

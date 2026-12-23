@@ -3,7 +3,7 @@
 // it was generated) when it is uninstalled.
 #include "catalog/CatalogSystemConfig.h"
 #include "catalog/CatalogSystemConfigInternal.h"
-#include "SystemConfigFile.h"
+#include "SystemConfigMerge.h"
 
 #include <filesystem>
 #include <fstream>
