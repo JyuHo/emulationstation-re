@@ -15,6 +15,16 @@ namespace es::launcher::util
 	using Utils::RustText::append;
 	using Utils::RustText::view;
 
+	IniFile::IniFile()
+	    : IniFile(es_ini_parse({}))
+	{
+	}
+
+	IniFile::IniFile(EsIni* ini)
+	    : mIni(ini, es_ini_close)
+	{
+	}
+
 	IniFile IniFile::load(const fs::path& path)
 	{
 		std::ifstream in(path, std::ios::binary);

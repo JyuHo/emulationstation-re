@@ -22,11 +22,10 @@ namespace es::launcher::util
 	class IniFile
 	{
 	public:
-		IniFile() : IniFile(es_ini_parse({})) {}
-
 		// An unreadable or missing file gives an empty file.
 		static IniFile load(const std::filesystem::path& path);
 		static IniFile parse(std::string_view text);
+		IniFile();
 
 		std::optional<std::string> get(std::string_view section, std::string_view key) const;
 		bool hasSection(std::string_view section) const;
@@ -56,8 +55,8 @@ namespace es::launcher::util
 		// emulators that do not trim keys (VICE)
 		void setSeparator(std::string_view separator);
 
-	private:
-		explicit IniFile(EsIni* ini) : mIni(ini, es_ini_close) {}
+	  private:
+		explicit IniFile(EsIni* ini);
 
 		std::unique_ptr<EsIni, void (*)(EsIni*)> mIni;
 	};
