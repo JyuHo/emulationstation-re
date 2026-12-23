@@ -1092,6 +1092,20 @@ if(ES_TESTS)
     target_link_libraries(es-core-date-and-path-tests PRIVATE es-rust)
     add_test(NAME es-core-date-and-path-tests COMMAND es-core-date-and-path-tests)
 
+    add_executable(es-core-replace-and-delete-tests
+        ${CMAKE_SOURCE_DIR}/es-core/tests/replace_and_delete_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemArchive.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemCache.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemDirectory.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemPath.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemRelative.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemStat.cpp
+        ${ES_STRINGUTIL_SOURCES})
+    target_include_directories(es-core-replace-and-delete-tests PRIVATE
+        ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    target_link_libraries(es-core-replace-and-delete-tests PRIVATE es-rust)
+    add_test(NAME es-core-replace-and-delete-tests COMMAND es-core-replace-and-delete-tests)
+
     add_executable(es-core-game-end-tests
         ${CMAKE_SOURCE_DIR}/es-core/tests/game_end_tests.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/PlatformGameEnd.cpp)
