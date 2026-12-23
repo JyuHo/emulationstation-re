@@ -7,12 +7,12 @@
 
 pub mod gamepad;
 pub mod launch;
-pub mod retroarch;
 
 mod azahar;
 mod cemu;
 mod cemu_pads;
 mod config;
+mod cores;
 mod dolphin;
 mod dolphin_pads;
 mod dolphin_profiles;
@@ -35,6 +35,12 @@ mod pcsx2_pads;
 mod ppsspp;
 mod program;
 mod redream;
+pub mod retroarch;
+mod retroarch_challenge;
+mod retroarch_config;
+mod retroarch_pads;
+mod retroarch_session;
+mod retroarch_video;
 mod rpcs3;
 mod rpcs3_pads;
 mod scummvm;
@@ -56,6 +62,8 @@ struct Emulator {
     name: &'static str,
     /// Writes the configuration and gives the command
     start: fn(&Launch) -> Result<Command, Error>,
+    /// It reads the pads with SDL. `RetroArch` has its own way.
+    has_sdl: bool,
     /// Called when the emulator has stopped
     finish: fn(&Launch),
 }
@@ -65,12 +73,12 @@ const fn emulator(name: &'static str, start: fn(&Launch) -> Result<Command, Erro
     Emulator {
         name,
         start,
+        has_sdl: true,
         finish,
     }
 }
 
-/// The other ones are still in C++
-const EMULATORS: [Emulator; 24] = [
+const EMULATORS: [Emulator; 26] = [
     emulator("azahar", azahar::start),
     emulator("cemu", cemu::start),
     emulator("dolphin", dolphin::start),
@@ -85,6 +93,14 @@ const EMULATORS: [Emulator; 24] = [
     emulator("pcsx2", pcsx2::start),
     emulator("ppsspp", ppsspp::start),
     emulator("redream", redream::start),
+    Emulator {
+        has_sdl: false,
+        ..emulator("libretro", retroarch::start)
+    },
+    Emulator {
+        has_sdl: false,
+        ..emulator("retroarch", retroarch::start)
+    },
     emulator("rpcs3", rpcs3::start),
     emulator("scummvm", scummvm::start),
     emulator("shadps4", shadps4::start),
@@ -116,7 +132,9 @@ pub fn start(launch: &Launch) -> Result<Command, Error> {
         Error::new(Reason::UnknownEmulator, message.concat())
     })?;
     let mut command = (emulator.start)(launch)?;
-    command.set_pads(launch);
+    if emulator.has_sdl {
+        command.set_pads(launch);
+    }
     program::forward_environment(&mut command);
     Ok(command)
 }

@@ -278,6 +278,7 @@ mod tests {
             guid: b"",
             name: b"",
             device: b"",
+            udev: None,
             inputs: vec![
                 button(b"down", 2),
                 button(b"pageup", 3),

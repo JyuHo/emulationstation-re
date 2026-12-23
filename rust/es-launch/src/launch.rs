@@ -14,7 +14,7 @@ use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 
 /// The options of the player: those of the game win over those of the system, that win over the global ones
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Settings<'a> {
     /// The game, the system, then the global ones
     pub layers: [BTreeMap<&'a [u8], &'a [u8]>; 3],
@@ -61,6 +61,7 @@ impl<'a> Settings<'a> {
 }
 
 /// The pad of a player
+#[derive(Clone)]
 pub struct Pad<'a> {
     /// From 1
     pub player: i32,
@@ -71,6 +72,8 @@ pub struct Pad<'a> {
     /// Its file in /dev/input, or nothing
     pub device: &'a [u8],
     pub inputs: Vec<Input<'a>>,
+    /// The same ones as the driver "udev" numbers them, for `RetroArch`. None when it is not known.
+    pub udev: Option<Vec<Input<'a>>>,
 }
 
 impl<'a> Pad<'a> {
@@ -81,12 +84,54 @@ impl<'a> Pad<'a> {
 }
 
 /// The saved state that the player starts from
+#[derive(Clone)]
 pub struct State<'a> {
     pub slot: Option<i32>,
     /// Empty when there is none
     pub file: &'a Path,
+    /// It is the one of the last game, that the emulator saved by itself
+    pub is_automatic: bool,
+    /// The slot that the player used the last time, for a game that starts without a state
+    pub last_slot: Option<i32>,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Mode {
+    Host,
+    Client,
+    Spectator,
+}
+
+/// A game with other players
+#[derive(Clone)]
+pub struct Netplay<'a> {
+    pub mode: Mode,
+    /// The computer that has started the game, for the others
+    pub host: &'a [u8],
+    pub port: i32,
+    pub password: &'a [u8],
+    /// Its number on a server between the players. It can be empty.
+    pub session: &'a [u8],
+    /// Empty for the one of the options
+    pub nickname: &'a [u8],
+    /// In the list that everybody can see
+    pub is_announced: bool,
+    /// The server of a match against a friend, or empty
+    pub relay: &'a [u8],
+}
+
+/// A game played for a ranking, or against a friend: everybody has the same settings, and nothing that helps
+#[derive(Clone)]
+pub struct Challenge<'a> {
+    /// Where ES reads the score
+    pub command_port: i32,
+    /// Those of the core
+    pub options: BTreeMap<&'a [u8], &'a [u8]>,
+    /// The folder of its saves, in that of all the saves
+    pub folder: &'a Path,
+}
+
+#[derive(Clone)]
 pub struct Paths<'a> {
     pub bios: &'a Path,
     pub saves: &'a Path,
@@ -96,9 +141,15 @@ pub struct Paths<'a> {
     pub configs: &'a Path,
     /// The folders of the sets of bezels
     pub decorations: Vec<&'a Path>,
+    /// The libretro cores that ES installed. Empty when it has none
+    pub cores: &'a Path,
+    /// The folders of the filters and of the shaders of `RetroArch`
+    pub filters: Vec<&'a Path>,
+    pub shaders: Vec<&'a Path>,
 }
 
 /// What the launcher asks to the system
+#[derive(Clone, Copy)]
 pub struct System {
     /// A variable of the environment
     pub variable: fn(&str) -> Option<Vec<u8>>,
@@ -106,6 +157,7 @@ pub struct System {
     pub is_executable: fn(&Path) -> bool,
 }
 
+#[derive(Clone)]
 pub struct Launch<'a> {
     pub emulator: &'a [u8],
     /// The variant of the emulator, for those that have several. It can be empty.
@@ -118,6 +170,8 @@ pub struct Launch<'a> {
     pub pads: Vec<Pad<'a>>,
     pub paths: Paths<'a>,
     pub state: State<'a>,
+    pub netplay: Option<Netplay<'a>>,
+    pub challenge: Option<Challenge<'a>>,
     /// The commands of the emulators that ES installed, by their name in the catalog
     pub installed: Vec<(&'a [u8], Vec<&'a [u8]>)>,
     /// The width and the height of the screen, 0 when they are not known
@@ -217,6 +271,7 @@ pub enum Reason {
     InvalidConfiguration = 202,
     UnknownEmulator = 203,
     EmulatorMissing = 204,
+    CoreMissing = 205,
     /// The message says it all
     Other = 250,
 }
@@ -277,11 +332,18 @@ pub mod tests {
                 cache: Path::new("/cache"),
                 configs,
                 decorations: Vec::new(),
+                cores: Path::new(""),
+                filters: Vec::new(),
+                shaders: Vec::new(),
             },
             state: State {
                 slot: None,
                 file: Path::new(""),
+                is_automatic: false,
+                last_slot: None,
             },
+            netplay: None,
+            challenge: None,
             installed: Vec::new(),
             screen: [0, 0],
             is_x86_64: true,
