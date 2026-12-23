@@ -58,11 +58,11 @@ namespace
 	{
 		for (size_t count = generator() % 4; count > 0; --count)
 		{
-			xml += pick({ "", "", "", "\n\t", " text ", "&lt;b&gt; &#233;", "<!-- x -->", "<?y z?>", "<![CDATA[a<b]]>", "<![CDATA[]]>", "a\r\nb", "&no;" });
+			xml += pick({ "", "", "", "\n\t", " text ", "&lt;b&gt; &#233;", "<!-- x -->", "<!--a\r\n-->", "<!---->", "<?y z?>", "<![CDATA[a<b]]>", "<![CDATA[]]>", "a\r\nb", "&no;" });
 			const std::string name = randomName();
 			xml += "<" + name;
 			for (size_t attributes = generator() % 3; attributes > 0; --attributes)
-				xml += " " + pick({ "id", "name", "parentHash" }) + "=" + pick({ "'1'", "\"\"", "'a &amp; \"b\"'", "\"c\nd\"", "'4294967296'", "'-1'", "'0x1F'" });
+				xml += " " + pick({ "id", "name", "parentHash" }) + "=" + pick({ "'1'", "\"\"", "'a &amp; \"b\"'", "\"c\nd\"", "'4294967296'", "'-1'", "'0x1F'", "'true'", "'False'", "'Yes'" });
 			if (generator() % 3 == 0)
 				xml += pick({ "/>", " />" });
 			else
@@ -98,6 +98,7 @@ namespace
 		CHECK(node.attribute("name") == old.attribute("name").value(), data);
 		const std::string hash = node.attribute("parentHash");
 		CHECK(es_xml_to_unsigned(Utils::RustText::view(hash)) == old.attribute("parentHash").as_uint(), data);
+		CHECK(node.booleanAttribute("name") == old.attribute("name").as_bool(), data);
 		CHECK(node.integerAttribute("parentHash") == old.attribute("parentHash").as_int(), data);
 
 		Utils::Xml::Node child = node.firstChild();
@@ -130,7 +131,7 @@ namespace
 	{
 		const std::string name = randomName();
 		const std::string text = randomText();
-		switch (generator() % 6)
+		switch (generator() % 9)
 		{
 		case 0:
 			node.appendChild(name).setText(text);
@@ -152,6 +153,30 @@ namespace
 			node.remove();
 			old.parent().remove_child(old);
 			break;
+		case 5:
+			node.setAttribute(name, text);
+			if (!old.attribute(name.c_str()))
+				old.append_attribute(name.c_str());
+			old.attribute(name.c_str()).set_value(text.c_str());
+			break;
+		case 6:
+			node.prependComment(text + "-" + name + "--" + text);
+			old.prepend_child(pugi::node_comment).set_value((text + "-" + name + "--" + text).c_str());
+			break;
+		case 7:
+		{
+			// from another document
+			Utils::Xml::Document other;
+			pugi::xml_document oldOther;
+			std::string xml = "<a>";
+			std::string error;
+			addRandomXml(xml, 2);
+			xml += "</a><b>x</b>";
+			CHECK(other.parse(xml, error) && oldOther.load_string(xml.c_str()), xml);
+			node.appendCopy(other.root().firstChild());
+			old.append_copy(oldOther.first_child());
+			break;
+		}
 		default:
 			node = node.child(name);
 			old = old.child(name.c_str());
@@ -182,8 +207,9 @@ namespace
 			if (generator() % 2)
 			{
 				std::ofstream(source, std::ios::binary) << data;
-				success = document.read(source, error);
-				result = old.load_file(source.c_str());
+				const bool comments = generator() % 2;
+				success = document.read(source, error, comments);
+				result = old.load_file(source.c_str(), pugi::parse_default | (comments ? pugi::parse_comments : 0));
 			}
 			else
 			{
@@ -205,7 +231,8 @@ namespace
 				change(node, oldNode);
 			}
 			compare(document.root(), old, data);
-			CHECK(document.save(path, i % 50 != 0) && old.save_file(oldPath.c_str()), data);
+			const std::string indentation = pick({ "\t", "  ", "" });
+			CHECK(document.save(path, i % 50 != 0, indentation) && old.save_file(oldPath.c_str(), indentation.c_str()), data);
 			CHECK(readFile(path) == readFile(oldPath), data + " / " + readFile(path) + " / " + readFile(oldPath));
 		}
 	}

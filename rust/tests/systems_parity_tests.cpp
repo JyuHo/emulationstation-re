@@ -2,6 +2,7 @@
 
 #include "Log.h"
 #include "SystemConfigFile.h"
+#include "SystemConfigMerge.h"
 #include "utils/FileSystemUtil.h"
 
 #include <cstdio>

@@ -46,10 +46,11 @@ const NONE: u32 = 0;
 
 #[derive(Default)]
 struct Data<'a> {
-    /// Empty for the root and for texts.
+    /// Empty for the root, texts and comments.
     name: &'a [u8],
     text: Cow<'a, [u8]>,
     is_cdata: bool,
+    is_comment: bool,
     /// The attributes of the element, in those of the document.
     attributes: std::ops::Range<u32>,
     parent: u32,
@@ -67,12 +68,12 @@ pub struct Document<'a> {
 impl<'a> Document<'a> {
     /// The text is in UTF-8: see `to_utf8`. It ends at its first zero.
     pub fn parse(text: &'a [u8]) -> Result<Self> {
-        let (document, error) = Self::parse_start(text);
+        let (document, error) = Self::parse_start(text, false);
         error.map_or(Ok(document), Err)
     }
 
     /// As `parse`, but also gives what comes before an error.
-    pub fn parse_start(text: &'a [u8]) -> (Self, Option<Error>) {
+    pub fn parse_start(text: &'a [u8], keeps_comments: bool) -> (Self, Option<Error>) {
         let text = crate::text::until_zero(text);
         let mut parser = Parser {
             rest: text.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(text),
@@ -81,6 +82,7 @@ impl<'a> Document<'a> {
                 attributes: Vec::with_capacity(text.len() / 32),
             },
             parent: NONE,
+            keeps_comments,
         };
         parser.document.nodes.push(Data::default());
         let error = parser.parse().err();
@@ -130,6 +132,10 @@ impl<'d> Node<'d> {
 
     pub(crate) fn is_cdata(self) -> bool {
         self.data().is_cdata
+    }
+
+    pub(crate) fn is_comment(self) -> bool {
+        self.data().is_comment
     }
 
     pub(crate) fn parent_index(self) -> u32 {
@@ -194,6 +200,7 @@ struct Parser<'a> {
     document: Document<'a>,
     /// The element that is open.
     parent: u32,
+    keeps_comments: bool,
 }
 
 impl<'a> Parser<'a> {
@@ -274,7 +281,15 @@ impl<'a> Parser<'a> {
             }
             self.take_until(b"?>", Error::Instruction).map(|_| ())
         } else if self.skip(b"!--") {
-            self.take_until(b"-->", Error::Comment).map(|_| ())
+            let text = self.take_until(b"-->", Error::Comment)?;
+            if self.keeps_comments {
+                self.add(Data {
+                    text: with_line_ends(text),
+                    is_comment: true,
+                    ..Data::default()
+                });
+            }
+            Ok(())
         } else if self.skip(b"![CDATA[") {
             let text = self.take_until(b"]]>", Error::Cdata)?;
             self.add_text(with_line_ends(text), true);

@@ -46,11 +46,17 @@ namespace Utils
 			// The number that it starts with, or 0
 			int integerAttribute(const std::string& name) const;
 
+			// Whether it starts with 1, t, T, y or Y, as in "true"
+			bool booleanAttribute(const std::string& name) const;
+
 			// All the names and their values, in the order of the file
 			std::vector<std::pair<std::string, std::string>> attributes() const;
 
 			// Adds it after the others, even if there is one with this name
 			void addAttribute(const std::string& name, const std::string& value);
+
+			// Changes the first one with this name, or adds it
+			void setAttribute(const std::string& name, const std::string& value);
 
 			// The elements only: the texts between them are left out
 			Node firstChild() const;
@@ -70,6 +76,9 @@ namespace Utils
 
 			// Adds a copy of an element of another document, with all it contains
 			Node appendCopy(const Node& node);
+
+			// Adds a comment at the start
+			void prependComment(const std::string& text);
 
 			// Takes it out of the document. Its copies must not be used any more
 			void remove();

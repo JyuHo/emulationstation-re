@@ -506,6 +506,7 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringListLock.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/TimeUtil.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/XmlDocument.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/XmlNode.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/TimeUtilDateTime.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/ThreadPool.cpp	
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/Platform.cpp

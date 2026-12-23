@@ -18,6 +18,7 @@ enum Kind {
     Element,
     Text,
     Cdata,
+    Comment,
 }
 
 #[derive(Default)]
@@ -51,11 +52,11 @@ impl Default for Tree {
 
 impl Tree {
     /// Reads a document in UTF-8. If it is damaged, the tree has what comes before the error.
-    pub fn parse(text: Vec<u8>) -> (Self, Option<Error>) {
+    pub fn parse(text: Vec<u8>, keeps_comments: bool) -> (Self, Option<Error>) {
         if u32::try_from(text.len()).is_err() {
             return (Tree::default(), Some(Error::Read));
         }
-        let (document, error) = Document::parse_start(&text);
+        let (document, error) = Document::parse_start(&text, keeps_comments);
         let mut added = Vec::new();
         let items = {
             let range = text.as_ptr_range();
@@ -77,6 +78,7 @@ impl Tree {
                 let kind = match (node.is_element(), node.is_cdata()) {
                     (true, _) => Kind::Element,
                     (_, true) => Kind::Cdata,
+                    _ if node.is_comment() => Kind::Comment,
                     _ => Kind::Text,
                 };
                 let value = if kind == Kind::Element {
@@ -157,7 +159,7 @@ impl Tree {
 
     fn text_node(&self, node: u32) -> u32 {
         let mut child = self.item(node).first_child;
-        while child != ROOT && self.item(child).kind == Kind::Element {
+        while child != ROOT && !matches!(self.item(child).kind, Kind::Text | Kind::Cdata) {
             child = self.item(child).next;
         }
         child
@@ -203,9 +205,22 @@ impl Tree {
         self.items[node as usize].attributes.push(attribute);
     }
 
-    fn new_element(&mut self, name: &[u8]) -> u32 {
-        let value = self.add_text(name);
+    /// Changes the first attribute with this name, or adds it.
+    pub fn set_attribute(&mut self, node: u32, name: &[u8], value: &[u8]) {
+        let index = self.attributes(node).position(|(other, _)| other == name);
+        match index {
+            Some(index) => {
+                let value = self.add_text(value);
+                self.items[node as usize].attributes[index].1 = value;
+            }
+            None => self.add_attribute(node, name, value),
+        }
+    }
+
+    fn new_node(&mut self, kind: Kind, value: &[u8]) -> u32 {
+        let value = self.add_text(value);
         self.items.push(Item {
+            kind,
             value,
             ..Item::default()
         });
@@ -214,24 +229,33 @@ impl Tree {
 
     /// Adds an element at the end of another.
     pub fn append(&mut self, parent: u32, name: &[u8]) -> u32 {
-        let node = self.new_element(name);
+        let node = self.new_node(Kind::Element, name);
         link_last(&mut self.items, parent, node);
         node
     }
 
     /// Adds an element at the start of another.
     pub fn prepend(&mut self, parent: u32, name: &[u8]) -> u32 {
-        let node = self.new_element(name);
+        let node = self.new_node(Kind::Element, name);
+        self.link_first(parent, node);
+        node
+    }
+
+    /// Adds a comment at the start of an element.
+    pub fn prepend_comment(&mut self, parent: u32, text: &[u8]) {
+        let node = self.new_node(Kind::Comment, text);
+        self.link_first(parent, node);
+    }
+
+    fn link_first(&mut self, parent: u32, node: u32) {
         let next = self.item(parent).first_child;
         if next == ROOT {
-            link_last(&mut self.items, parent, node);
-            return node;
+            return link_last(&mut self.items, parent, node);
         }
         let item = &mut self.items[node as usize];
         (item.parent, item.next) = (parent, next);
         self.items[next as usize].previous = node;
         self.items[parent as usize].first_child = node;
-        node
     }
 
     /// Adds a copy of an element of another document, with all it contains, at the end of `parent`.
@@ -296,12 +320,13 @@ impl Tree {
         }
     }
 
-    pub fn to_xml(&self) -> Vec<u8> {
+    /// `indentation` is what each level adds at the start of a line.
+    pub fn to_xml(&self, indentation: &[u8]) -> Vec<u8> {
         let mut out = Vec::with_capacity(self.text.len() + self.text.len() / 4 + 64);
         out.extend(b"<?xml version=\"1.0\"?>\n");
         let new_line = |out: &mut Vec<u8>, depth: usize| {
             out.push(b'\n');
-            out.resize(out.len() + depth, b'\t');
+            (0..depth).for_each(|_| out.extend(indentation));
         };
 
         let mut depth = 0;
@@ -329,6 +354,12 @@ impl Tree {
                     continue;
                 }
                 out.extend(b" />");
+            } else if item.kind == Kind::Comment {
+                if after_element {
+                    new_line(&mut out, depth);
+                }
+                after_element = true;
+                write_comment(value, &mut out);
             } else {
                 after_element = false;
                 if item.kind == Kind::Text {
@@ -388,6 +419,18 @@ fn write_cdata(text: &[u8], out: &mut Vec<u8>) {
     }
 }
 
+/// `--` cannot be in a comment, nor `-` at its end: a space is added.
+fn write_comment(text: &[u8], out: &mut Vec<u8>) {
+    out.extend(b"<!--");
+    for (index, byte) in text.iter().enumerate() {
+        out.push(*byte);
+        if *byte == b'-' && matches!(text.get(index + 1), None | Some(b'-')) {
+            out.push(b' ');
+        }
+    }
+    out.extend(b"-->");
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -396,6 +439,7 @@ mod tests {
     fn changes() {
         let (mut tree, error) = Tree::parse(
             b"<!-- x --><list a='1'><game><path>a &amp; b</path></game> <game/>t<b><![CDATA[<]]></b></list>".to_vec(),
+            false,
         );
         assert_eq!(error, None);
         let list = tree.child(ROOT, b"list");
@@ -414,21 +458,38 @@ mod tests {
         let last = tree.append(list, b"last");
         tree.prepend(last, b"only");
         assert_eq!(
-            String::from_utf8(tree.to_xml()).unwrap(),
+            String::from_utf8(tree.to_xml(b"\t")).unwrap(),
             "<?xml version=\"1.0\"?>\n<list a=\"1\">\n\t<game id=\"&quot;4&quot;\">\n\t\t<first />\n\t\t<path>c&gt;d\n</path>\n\t</game>t<b><![CDATA[<]]></b>\n\t<last>\n\t\t<only />\n\t</last>\n</list>\n"
         );
         tree.remove(list);
-        assert_eq!(tree.to_xml(), b"<?xml version=\"1.0\"?>\n");
+        assert_eq!(tree.to_xml(b"\t"), b"<?xml version=\"1.0\"?>\n");
+    }
+
+    #[test]
+    fn comments() {
+        let text = "<!--a\r\nb--><a><!-- c -->d<b x='1' x='2'/></a>";
+        let (mut tree, error) = Tree::parse(text.into(), true);
+        assert_eq!(error, None);
+        let a = tree.first_child(ROOT);
+        assert_eq!(tree.text(a), b"d");
+        let b = tree.first_child(a);
+        tree.set_attribute(b, b"x", b"3");
+        tree.set_attribute(b, b"y", b"4");
+        tree.prepend_comment(b, b"--e-");
+        assert_eq!(
+            String::from_utf8(tree.to_xml(b"  ")).unwrap(),
+            "<?xml version=\"1.0\"?>\n<!--a\nb-->\n<a>\n  <!-- c -->d<b x=\"3\" x=\"2\" y=\"4\">\n    <!--- -e- -->\n  </b>\n</a>\n"
+        );
     }
 
     #[test]
     fn copies() {
         let text = "<a x=\"1\">\n\t<b>\n\t\t<c>t&amp;</c>\n\t\t<d />\n\t</b>\n\t<e>\n\t\t<f y=\"2\"><![CDATA[g]]></f>\n\t</e>\n\t<h />\n</a>\n";
-        let (other, _) = Tree::parse(text.into());
+        let (other, _) = Tree::parse(text.into(), false);
         let mut tree = Tree::default();
         let copy = tree.append_copy(ROOT, &other, other.first_child(ROOT));
-        assert_eq!(tree.to_xml(), other.to_xml());
-        assert!(tree.to_xml().ends_with(text.as_bytes()));
+        assert_eq!(tree.to_xml(b"\t"), other.to_xml(b"\t"));
+        assert!(tree.to_xml(b"\t").ends_with(text.as_bytes()));
         // one that has brothers: they are not copied
         let last = other.child(other.first_child(ROOT), b"e");
         tree.append_copy(copy, &other, last);
@@ -442,7 +503,10 @@ mod tests {
 
     #[test]
     fn damaged() {
-        let (tree, error) = Tree::parse(b"<list><game><path>a</path></game><game><pa".to_vec());
+        let (tree, error) = Tree::parse(
+            b"<list><game><path>a</path></game><game><pa".to_vec(),
+            false,
+        );
         assert_eq!(error, Some(Error::StartTag));
         let list = tree.child(ROOT, b"list");
         let game = tree.first_child(list);

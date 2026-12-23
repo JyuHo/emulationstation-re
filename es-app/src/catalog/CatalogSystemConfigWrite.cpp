@@ -3,8 +3,7 @@
 // it was generated) when it is uninstalled.
 #include "catalog/CatalogSystemConfig.h"
 #include "catalog/CatalogSystemConfigInternal.h"
-
-#include <pugixml/src/pugixml.hpp>
+#include "SystemConfigMerge.h"
 
 #include <filesystem>
 #include <fstream>
@@ -15,13 +14,15 @@
 namespace catalog
 {
 	using detail::fail;
-	using detail::findSystemNode;
 	using detail::isGeneratedConfig;
 	using detail::isSystemConfig;
 	using detail::loadEffectiveSystems;
 	using detail::loadXml;
 	using detail::readText;
 	using detail::saveSystemConfig;
+	using SystemConfigFile::findSystem;
+	using Utils::Xml::Document;
+	using Utils::Xml::Node;
 	namespace fs = std::filesystem;
 
 	bool writeSystemConfigs(const Emulator& emulator, const InstalledItem& item,
@@ -32,9 +33,9 @@ namespace catalog
 
 		const std::string command = buildEmulatorCommand(item);
 
-		pugi::xml_document effective;
+		Document effective;
 		loadEffectiveSystems(effective, paths);
-		auto effectiveList = effective.child("systemList");
+		auto effectiveList = effective.root().child("systemList");
 
 		std::error_code ec;
 		fs::create_directories(paths.configDir, ec);
@@ -47,13 +48,13 @@ namespace catalog
 				continue;
 
 			const SystemDefinition* definition = findSystemDefinition(system);
-			auto effectiveSystem = findSystemNode(effectiveList, system);
-			const bool hasSystem = effectiveSystem && effectiveSystem.child("path") && effectiveSystem.child("extension");
+			auto effectiveSystem = findSystem(effectiveList, system);
+			const bool hasSystem = effectiveSystem.child("path") && effectiveSystem.child("extension");
 			auto path = (fs::path(paths.configDir) / systemConfigFileName(system)).string();
 
-			pugi::xml_document out;
-			pugi::xml_node outList;
-			pugi::xml_node target;
+			Document out;
+			Node outList;
+			Node target;
 			const bool newFile = !fs::exists(path, ec);
 
 			// The user already has this emulator in the effective system: the
@@ -63,7 +64,7 @@ namespace catalog
 			{
 				bool userEmulator = false;
 				for (auto entry : effectiveSystem.child("emulators").children("emulator"))
-					if (emulator.id == entry.attribute("name").value() && !entry.attribute("catalog").as_bool())
+					if (emulator.id == entry.attribute("name") && !entry.booleanAttribute("catalog"))
 						userEmulator = true;
 
 				if (userEmulator)
@@ -75,15 +76,15 @@ namespace catalog
 				if (!loadXml(out, path))
 					return fail(error, "cannot parse " + path);
 
-				outList = out.child("systemList");
+				outList = out.root().child("systemList");
 				if (!outList)
 					return fail(error, path + " has no <systemList>");
 
-				target = findSystemNode(outList, system);
+				target = findSystem(outList, system);
 			}
 			else
 			{
-				outList = out.append_child("systemList");
+				outList = out.root().appendChild("systemList");
 			}
 
 			if (!target)
@@ -95,7 +96,7 @@ namespace catalog
 				// base config already has the system: the merge keeps its path,
 				// extensions, platform and theme.
 				target = appendSystem(outList, system, definition,
-				    hasSystem ? effectiveSystem : pugi::xml_node(),
+				    hasSystem ? effectiveSystem : Node(),
 				    emulator.id, command, !hasSystem);
 			}
 			else
@@ -104,10 +105,7 @@ namespace catalog
 			}
 
 			if (newFile)
-			{
-				auto comment = out.prepend_child(pugi::node_comment);
-				comment.set_value((generatedConfigMarker() + ". Remove this file to customize it.").c_str());
-			}
+				out.root().prependComment(generatedConfigMarker() + ". Remove this file to customize it.");
 
 			if (!hasSystem && definition && !paths.homePath.empty())
 				fs::create_directories(fs::path(paths.homePath) / "ROMs" / system, ec);
@@ -141,11 +139,11 @@ namespace catalog
 			if (text.find("catalog=\"true\"") == std::string::npos)
 				continue;
 
-			pugi::xml_document doc;
+			Document doc;
 			if (!loadXml(doc, path))
 				return fail(error, "cannot parse " + path);
 
-			auto list = doc.child("systemList");
+			auto list = doc.root().child("systemList");
 			if (!list)
 				return fail(error, path + " has no <systemList>");
 
@@ -156,15 +154,13 @@ namespace catalog
 				if (!emulators)
 					continue;
 
-				for (auto emulator = emulators.child("emulator"); emulator;)
+				for (Node& emulator : emulators.children("emulator"))
 				{
-					auto next = emulator.next_sibling("emulator");
-					if (emulatorId == emulator.attribute("name").value() && emulator.attribute("catalog").as_bool())
-					{
-						emulators.remove_child(emulator);
-						changed = true;
-					}
-					emulator = next;
+					if (emulatorId != emulator.attribute("name") || !emulator.booleanAttribute("catalog"))
+						continue;
+
+					emulator.remove();
+					changed = true;
 				}
 			}
 
@@ -176,7 +172,7 @@ namespace catalog
 				bool remaining = false;
 				for (auto system : list.children("system"))
 					for (auto emulator : system.child("emulators").children("emulator"))
-						if (emulator.attribute("catalog").as_bool())
+						if (emulator.booleanAttribute("catalog"))
 							remaining = true;
 
 				if (!remaining)
