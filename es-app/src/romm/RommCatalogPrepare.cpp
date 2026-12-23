@@ -10,8 +10,7 @@
 #include "romm/RommMediaCache.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
-
-#include <pugixml.hpp>
+#include "utils/XmlNode.h"
 
 #include <map>
 #include <set>
@@ -23,7 +22,7 @@ namespace Romm
 	// Runs before ES loads its systems. The system folders, extensions and full names come from the
 	// same XML, the cached covers and the collections snapshot from the RomM cache directory, and the
 	// collections guard writes (or clears) the ES collections on every path out of this function.
-	void RommCatalog::prepare(pugi::xml_node& systemList)
+	void RommCatalog::prepare(const Utils::Xml::Node& systemList)
 	{
 		sActive = false;
 		sBaseUrl.clear();
@@ -46,19 +45,19 @@ namespace Romm
 			sDefinedSystems.clear();
 			sSystemFullNames.clear();
 
-			for (pugi::xml_node system = systemList.child("system"); system; system = system.next_sibling("system"))
+			for (const auto& system : systemList.children("system"))
 			{
-				std::string name = system.child("name").text().get();
+				std::string name = system.child("name").text();
 				if (name.empty())
 					continue;
 
 				sDefinedSystems.insert(name);
 
-				std::string fullName = system.child("fullname").text().get();
+				std::string fullName = system.child("fullname").text();
 				sSystemFullNames[name] = fullName.empty() ? name : fullName;
 
 				// Normalized exactly like SystemData::loadSystem, so collection lines match the games' paths
-				std::string path = Utils::FileSystem::getGenericPath(system.child("path").text().get());
+				std::string path = Utils::FileSystem::getGenericPath(system.child("path").text());
 				if (!path.empty() && path[0] == '~')
 				{
 					path.erase(0, 1);
@@ -70,7 +69,7 @@ namespace Romm
 					systemPaths[name] = path;
 
 				// ".cue .CUE .m3u" -> { ".cue", ".m3u" }
-				for (auto& ext : Utils::String::splitAny(system.child("extension").text().get(), " \t\r\n,", true))
+				for (auto& ext : Utils::String::splitAny(system.child("extension").text(), " \t\r\n,", true))
 					systemExtensions[name].insert(Utils::String::toLower(ext));
 			}
 		}

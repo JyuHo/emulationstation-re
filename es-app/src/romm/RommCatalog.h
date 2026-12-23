@@ -12,10 +12,13 @@
 #include <unordered_set>
 #include <vector>
 
-namespace pugi
+namespace Utils
 {
-class xml_node;
-}
+	namespace Xml
+	{
+		class Node;
+	}
+}   // namespace Utils
 class SystemData;
 class FileData;
 
@@ -88,7 +91,7 @@ class RommCatalog
   public:
 	// SystemData::loadConfig, single threaded, before any system is built.
 	// Reads the configuration and indexes the snapshot. Does nothing when RomM is disabled.
-	static void prepare(pugi::xml_node& systemList);
+	static void prepare(const Utils::Xml::Node& systemList);
 
 	static bool isActive()
 	{

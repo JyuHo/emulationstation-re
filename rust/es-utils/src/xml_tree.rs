@@ -234,6 +234,48 @@ impl Tree {
         node
     }
 
+    /// Adds a copy of an element of another document, with all it contains, at the end of `parent`.
+    pub fn append_copy(&mut self, parent: u32, other: &Tree, node: u32) -> u32 {
+        let copy = self.add_copy(parent, other, node);
+        let (mut from, mut to) = (node, copy);
+        loop {
+            // down, or else to the next one, or else up until there is a next one
+            let mut next = other.item(from).first_child;
+            let mut parent = to;
+            while next == ROOT {
+                if from == node {
+                    return copy;
+                }
+                next = other.item(from).next;
+                parent = self.item(to).parent;
+                if next == ROOT {
+                    (from, to) = (other.item(from).parent, parent);
+                }
+            }
+            to = self.add_copy(parent, other, next);
+            from = next;
+        }
+    }
+
+    /// Copies a node alone.
+    fn add_copy(&mut self, parent: u32, other: &Tree, node: u32) -> u32 {
+        let item = other.item(node);
+        let value = self.add_text(other.get(item.value));
+        let attributes = other
+            .attributes(node)
+            .map(|(name, value)| (self.add_text(name), self.add_text(value)))
+            .collect();
+        self.items.push(Item {
+            kind: item.kind,
+            value,
+            attributes,
+            ..Item::default()
+        });
+        let index = (self.items.len() - 1) as u32;
+        link_last(&mut self.items, parent, index);
+        index
+    }
+
     pub fn remove(&mut self, node: u32) {
         let Item {
             parent,
@@ -377,6 +419,25 @@ mod tests {
         );
         tree.remove(list);
         assert_eq!(tree.to_xml(), b"<?xml version=\"1.0\"?>\n");
+    }
+
+    #[test]
+    fn copies() {
+        let text = "<a x=\"1\">\n\t<b>\n\t\t<c>t&amp;</c>\n\t\t<d />\n\t</b>\n\t<e>\n\t\t<f y=\"2\"><![CDATA[g]]></f>\n\t</e>\n\t<h />\n</a>\n";
+        let (other, _) = Tree::parse(text.into());
+        let mut tree = Tree::default();
+        let copy = tree.append_copy(ROOT, &other, other.first_child(ROOT));
+        assert_eq!(tree.to_xml(), other.to_xml());
+        assert!(tree.to_xml().ends_with(text.as_bytes()));
+        // one that has brothers: they are not copied
+        let last = other.child(other.first_child(ROOT), b"e");
+        tree.append_copy(copy, &other, last);
+        tree.append_copy(copy, &other, other.next(last));
+        assert_eq!(tree.name(tree.next(tree.child(copy, b"h"))), b"e");
+        let count = std::iter::successors(Some(tree.first_child(copy)), |node| {
+            Some(tree.next(*node)).filter(|next| *next != ROOT)
+        });
+        assert_eq!(count.count(), 5);
     }
 
     #[test]

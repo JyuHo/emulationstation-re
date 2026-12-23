@@ -1,4 +1,5 @@
 #include "SystemData.h"
+#include "SystemConfigFile.h"
 
 #include "SystemConf.h"
 #include "romm/RommCatalog.h"
@@ -41,21 +42,16 @@ SystemData* SystemData::loadSystem(const std::string& systemName, bool fullMode)
 	if (!Utils::FileSystem::exists(path))
 		return nullptr;
 
-	pugi::xml_document doc;
-	pugi::xml_parse_result res = doc.load_file(WINSTRINGW(path).c_str());
-	if (!res)
-		return nullptr;
-
-	// actually read the file
-	pugi::xml_node systemList = doc.child("systemList");
+	Utils::Xml::Document doc;
+	Utils::Xml::Node systemList = SystemConfigFile::read(doc, path);
 	if (!systemList)
 		return nullptr;
 
 	loadAdditionnalConfig(systemList);
 
-	for (pugi::xml_node system = systemList.child("system"); system; system = system.next_sibling("system"))
+	for (const auto& system : systemList.children("system"))
 	{
-		std::string name = system.child("name").text().get();
+		std::string name = system.child("name").text();
 		if (Utils::String::compareIgnoreCase(name, systemName) == 0)
 			return loadSystem(system, fullMode);
 	}
@@ -71,25 +67,20 @@ std::map<std::string, std::string> SystemData::getKnownSystemNames()
 	if (!Utils::FileSystem::exists(path))
 		return ret;
 
-	pugi::xml_document doc;
-	pugi::xml_parse_result res = doc.load_file(WINSTRINGW(path).c_str());
-	if (!res)
-		return ret;
-
-	// actually read the file
-	pugi::xml_node systemList = doc.child("systemList");
+	Utils::Xml::Document doc;
+	Utils::Xml::Node systemList = SystemConfigFile::read(doc, path);
 	if (!systemList)
 		return ret;
 
 	loadAdditionnalConfig(systemList);
 
-	for (pugi::xml_node system = systemList.child("system"); system; system = system.next_sibling("system"))
+	for (const auto& system : systemList.children("system"))
 	{
-		std::string name = system.child("name").text().get();
+		std::string name = system.child("name").text();
 		if (name.empty())
 			continue;
 
-		std::string fullName = system.child("fullname").text().get();
+		std::string fullName = system.child("fullname").text();
 		if (fullName.empty())
 			continue;
 
@@ -101,33 +92,35 @@ std::map<std::string, std::string> SystemData::getKnownSystemNames()
 
 #define readList(x) Utils::String::splitAny(x, " \t\r\n,", true)
 
-SystemData* SystemData::loadSystem(pugi::xml_node system, bool fullMode)
+SystemData* SystemData::loadSystem(const Utils::Xml::Node& system, bool fullMode)
 {
 	std::string path, cmd;   // , name, fullname, themeFolder;
 
-	path = system.child("path").text().get();
+	path = system.child("path").text();
 
 	SystemMetadata md;
-	md.name = system.child("name").text().get();
-	md.fullName = system.child("fullname").text().get();
-	md.manufacturer = system.child("manufacturer").text().get();
-	md.releaseYear = Utils::String::toInteger(system.child("release").text().get());
-	md.hardwareType = system.child("hardware").text().get();
-	md.themeFolder = system.child("theme").text().as_string(md.name.c_str());
+	md.name = system.child("name").text();
+	md.fullName = system.child("fullname").text();
+	md.manufacturer = system.child("manufacturer").text();
+	md.releaseYear = Utils::String::toInteger(system.child("release").text());
+	md.hardwareType = system.child("hardware").text();
+	md.themeFolder = system.child("theme").text();
+	if (md.themeFolder.empty())
+		md.themeFolder = md.name;
 
 	// convert extensions list from a string into a vector of strings
 	std::set<std::string> extensions;
-	for (const auto& ext : readList(system.child("extension").text().get()))
+	for (const auto& ext : readList(system.child("extension").text()))
 	{
 		std::string extlow = Utils::String::toLower(ext);
 		if (extensions.find(extlow) == extensions.cend())
 			extensions.insert(extlow);
 	}
 
-	cmd = system.child("command").text().get();
+	cmd = system.child("command").text();
 
 	// platform id list
-	std::string platformList = system.child("platform").text().get();
+	std::string platformList = system.child("platform").text();
 	std::vector<std::string> platformStrs = readList(platformList);
 	std::set<PlatformIds::PlatformId> platformIds;
 	for (auto it = platformStrs.cbegin(); it != platformStrs.cend(); it++)
@@ -194,27 +187,27 @@ SystemData* SystemData::loadSystem(pugi::xml_node system, bool fullMode)
 	envData->mSearchExtensions = extensions;
 	envData->mLaunchCommand = cmd;
 	envData->mPlatformIds = platformIds;
-	envData->mGroup = system.child("group").text().get();
+	envData->mGroup = system.child("group").text();
 
 	// Emulators and cores
 	std::vector<EmulatorData> systemEmulators;
 
-	pugi::xml_node emulatorsNode = system.child("emulators");
-	if (emulatorsNode == nullptr)
+	Utils::Xml::Node emulatorsNode = system.child("emulators");
+	if (!emulatorsNode)
 		emulatorsNode = system;
 
-	if (emulatorsNode != nullptr)
+	if (emulatorsNode)
 	{
-		for (pugi::xml_node emuNode = emulatorsNode.child("emulator"); emuNode; emuNode = emuNode.next_sibling("emulator"))
+		for (const auto& emuNode : emulatorsNode.children("emulator"))
 		{
 			EmulatorData emulatorData;
-			emulatorData.name = emuNode.attribute("name").value();
-			emulatorData.customCommandLine = emuNode.attribute("command").value();
+			emulatorData.name = emuNode.attribute("name");
+			emulatorData.customCommandLine = emuNode.attribute("command");
 			emulatorData.features = EmulatorFeatures::Features::all;
 
-			if (emuNode.attribute("incompatible_extensions"))
+			if (!emuNode.attribute("incompatible_extensions").empty())
 			{
-				for (const auto& ext : readList(emuNode.attribute("incompatible_extensions").value()))
+				for (const auto& ext : readList(emuNode.attribute("incompatible_extensions")))
 				{
 					std::string extlow = Utils::String::toLower(ext);
 					if (std::find(emulatorData.incompatibleExtensions.cbegin(), emulatorData.incompatibleExtensions.cend(), extlow) == emulatorData.incompatibleExtensions.cend())
@@ -222,24 +215,24 @@ SystemData* SystemData::loadSystem(pugi::xml_node system, bool fullMode)
 				}
 			}
 
-			pugi::xml_node coresNode = emuNode.child("cores");
-			if (coresNode == nullptr)
+			Utils::Xml::Node coresNode = emuNode.child("cores");
+			if (!coresNode)
 				coresNode = emuNode;
 
-			if (coresNode != nullptr)
+			if (coresNode)
 			{
-				for (pugi::xml_node coreNode = coresNode.child("core"); coreNode; coreNode = coreNode.next_sibling("core"))
+				for (const auto& coreNode : coresNode.children("core"))
 				{
 					CoreData core;
-					core.name = coreNode.attribute("name").as_string();
+					core.name = coreNode.attribute("name");
 					if (core.name.empty())
-						core.name = coreNode.text().as_string();
-					core.netplay = coreNode.attribute("netplay") && strcmp(coreNode.attribute("netplay").value(), "true") == 0;
-					core.isDefault = coreNode.attribute("default") && strcmp(coreNode.attribute("default").value(), "true") == 0;
+						core.name = coreNode.text();
+					core.netplay = coreNode.attribute("netplay") == "true";
+					core.isDefault = coreNode.attribute("default") == "true";
 
-					if (coreNode.attribute("incompatible_extensions"))
+					if (!coreNode.attribute("incompatible_extensions").empty())
 					{
-						for (const auto& ext : readList(coreNode.attribute("incompatible_extensions").value()))
+						for (const auto& ext : readList(coreNode.attribute("incompatible_extensions")))
 						{
 							std::string extlow = Utils::String::toLower(ext);
 							if (std::find(core.incompatibleExtensions.cbegin(), core.incompatibleExtensions.cend(), extlow) == core.incompatibleExtensions.cend())
@@ -248,7 +241,7 @@ SystemData* SystemData::loadSystem(pugi::xml_node system, bool fullMode)
 					}
 
 					core.features = EmulatorFeatures::Features::all;
-					core.customCommandLine = coreNode.attribute("command").value();
+					core.customCommandLine = coreNode.attribute("command");
 
 					emulatorData.cores.push_back(core);
 				}

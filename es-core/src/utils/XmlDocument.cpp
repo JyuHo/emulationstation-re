@@ -112,6 +112,11 @@ namespace Utils
 			return mDocument ? at(es_xml_prepend(mDocument, mIndex, view(name))) : Node();
 		}
 
+		Node Node::appendCopy(const Node& node)
+		{
+			return mDocument && node.mDocument ? at(es_xml_append_copy(mDocument, mIndex, node.mDocument, node.mIndex)) : Node();
+		}
+
 		void Node::remove()
 		{
 			if (mDocument)

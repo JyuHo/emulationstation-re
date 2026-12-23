@@ -9,7 +9,7 @@
 #include <vector>
 #include <map>
 #include <set>
-#include <pugixml/src/pugixml.hpp>
+#include "utils/XmlNode.h"
 #include <unordered_map>
 #include <unordered_set>
 #include "FileFilterIndex.h"
@@ -370,8 +370,8 @@ class SystemData : public IKeyboardMapContainer, public IBindable
 	void setIsGameSystemStatus();
 	void removeMultiDiskContent(std::unordered_map<std::string, FileData*>& fileMap);
 
-	static SystemData* loadSystem(pugi::xml_node system, bool fullMode = true);
-	static void loadAdditionnalConfig(pugi::xml_node& srcSystems);
+	static SystemData* loadSystem(const Utils::Xml::Node& system, bool fullMode = true);
+	static void loadAdditionnalConfig(Utils::Xml::Node& srcSystems);
 
 	FileFilterIndex* mFilterIndex;
 

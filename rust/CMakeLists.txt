@@ -232,4 +232,13 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
     target_link_libraries(es-rust-input-parity-tests PRIVATE es-rust pugixml)
     add_test(NAME es-rust-input-parity-tests COMMAND es-rust-input-parity-tests)
+
+    add_executable(es-rust-systems-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/systems_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/SystemConfigFile.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp)
+    target_include_directories(es-rust-systems-parity-tests PRIVATE
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    target_link_libraries(es-rust-systems-parity-tests PRIVATE es-rust pugixml)
+    add_test(NAME es-rust-systems-parity-tests COMMAND es-rust-systems-parity-tests)
 endif()
