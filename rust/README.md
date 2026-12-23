@@ -55,6 +55,7 @@ A module is done when the parity test passes. A difference with the old code is 
 | Web addresses | `Utils::Uri` | `argument` and `setArgument` replace `arguments`. An address without a `/` after the site, or without `https://`, stays right |
 | XML | what `pugixml` reads with its default options | None. C++ still uses `pugixml` for its own files |
 | Arcade games | `MameNames` | None. A system that is there twice in `gamesdb.xml` keeps the games of both |
+| Titles of music files | what `AudioManager::playSong` read, with `id3v2lib` | A damaged file no longer makes ES read or write past its memory. Accents of Latin-1 tags are right. The title of an ID3v1 tag has no ` - ` before it, a tag whose title is empty is not used, a tag with an extended header is read. `.669` titles start after the mark of the format, `.it` titles have up to 26 letters |
 
 `format` (C's `printf`), `join` and the other one-line functions of `Utils::String` stay in C++ until their callers move:
 calling Rust for them would only add work. The time zone (`localtime`, `mktime`) and the translated texts of

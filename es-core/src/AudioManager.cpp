@@ -11,7 +11,6 @@
 #include "SystemConf.h"
 #include "ThemeData.h"
 #include "Paths.h"
-#include "id3v2lib/include/id3v2lib.h"
 
 #include <fstream>
 #include <sstream>

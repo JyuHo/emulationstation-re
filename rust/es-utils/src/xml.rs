@@ -1,6 +1,7 @@
 //! Reads XML as pugixml does with its default options: comments, declarations and blank texts are left out,
 //! and an unknown `&name;` stays as it is.
 
+use crate::encoding::{from_latin1, from_utf16, from_utf32, push_utf8};
 use std::borrow::Cow;
 use std::fmt;
 
@@ -469,50 +470,24 @@ fn number(text: &[u8]) -> Option<(u32, usize)> {
     Some((value, start + length + 1))
 }
 
-/// Any number is accepted, even if no letter has it.
-fn push_utf8(out: &mut Vec<u8>, letter: u32) {
-    let next = |shift: u32| 0x80 | ((letter >> shift) & 0x3F) as u8;
-    match letter {
-        0..0x80 => out.push(letter as u8),
-        0x80..0x800 => out.extend([0xC0 | (letter >> 6) as u8, next(0)]),
-        0x800..0x10000 => out.extend([0xE0 | (letter >> 12) as u8, next(6), next(0)]),
-        _ => out.extend([0xF0 | (letter >> 18) as u8, next(12), next(6), next(0)]),
-    }
-}
-
 /// The content of a file in UTF-8. It can be in UTF-16, in UTF-32, or in Latin-1 if it says so.
 pub fn to_utf8(data: &[u8]) -> Cow<'_, [u8]> {
     match data {
-        [0, 0, 0xFE, 0xFF, ..] | [0, 0, 0, b'<', ..] => from_utf32(data, u32::from_be_bytes),
-        [0xFF, 0xFE, 0, 0, ..] | [b'<', 0, 0, 0, ..] => from_utf32(data, u32::from_le_bytes),
-        [0xFE, 0xFF, _, _, ..] | [0, b'<', _, _, ..] => from_utf16(data, u16::from_be_bytes),
-        [0xFF, 0xFE, _, _, ..] | [b'<', 0, _, _, ..] => from_utf16(data, u16::from_le_bytes),
-        _ if is_latin1(data) => {
-            let mut out = Vec::with_capacity(data.len());
-            data.iter()
-                .for_each(|byte| push_utf8(&mut out, (*byte).into()));
-            Cow::Owned(out)
+        [0, 0, 0xFE, 0xFF, ..] | [0, 0, 0, b'<', ..] => {
+            Cow::Owned(from_utf32(data, u32::from_be_bytes))
         }
+        [0xFF, 0xFE, 0, 0, ..] | [b'<', 0, 0, 0, ..] => {
+            Cow::Owned(from_utf32(data, u32::from_le_bytes))
+        }
+        [0xFE, 0xFF, _, _, ..] | [0, b'<', _, _, ..] => {
+            Cow::Owned(from_utf16(data, u16::from_be_bytes))
+        }
+        [0xFF, 0xFE, _, _, ..] | [b'<', 0, _, _, ..] => {
+            Cow::Owned(from_utf16(data, u16::from_le_bytes))
+        }
+        _ if is_latin1(data) => Cow::Owned(from_latin1(data)),
         _ => Cow::Borrowed(data),
     }
-}
-
-fn from_utf32(data: &[u8], read: fn([u8; 4]) -> u32) -> Cow<'_, [u8]> {
-    let mut out = Vec::with_capacity(data.len());
-    for unit in data.chunks_exact(4) {
-        push_utf8(&mut out, read([unit[0], unit[1], unit[2], unit[3]]));
-    }
-    Cow::Owned(out)
-}
-
-/// Halves of letters alone are left out.
-fn from_utf16(data: &[u8], read: fn([u8; 2]) -> u16) -> Cow<'_, [u8]> {
-    let units = data.chunks_exact(2).map(|unit| read([unit[0], unit[1]]));
-    let mut out = Vec::with_capacity(data.len());
-    for letter in char::decode_utf16(units).flatten() {
-        push_utf8(&mut out, letter.into());
-    }
-    Cow::Owned(out)
 }
 
 /// Whether the declaration, `<?xml version="1.0" encoding="latin1"?>`, says so.
