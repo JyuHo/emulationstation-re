@@ -10,7 +10,7 @@
 
 #include <filesystem>
 
-namespace es::launcher::dolphin
+namespace es::launcher::reference
 {
 	// Configures Dolphin (GameCube and Wii). Registered as "dolphin".
 	//

@@ -3,11 +3,12 @@
 // Copyright (c) 2026 The EmulationStation-RE contributors.
 // Adapted from batocera-launch-dolphin, Copyright (c) 2026 The Batocera Team.
 
-#include "dolphin/DolphinShaders.h"
+// The C++ code that es-launch/src/dolphin_shaders.rs replaced.
+#include "reference/DolphinShaders.h"
 
 #include "util/Files.h"
 
-namespace es::launcher::dolphin
+namespace es::launcher::reference
 {
 	namespace fs = std::filesystem;
 
@@ -76,4 +77,4 @@ void main()
 		fs::create_directories(directory);
 		util::writeFileAtomically(directory / (name + ".glsl"), code);
 	}
-}   // namespace es::launcher::dolphin
+}   // namespace es::launcher::reference

@@ -92,17 +92,17 @@ pub fn command(launch: &Launch, id: &str, names: &[&str], shared: &[&Path]) -> O
 
 /// Gives its variables to a Flatpak, before the name of the application. To call when they are all there.
 pub fn forward_environment(command: &mut Command) {
-    if !is_flatpak(&command.arguments) {
-        return;
-    }
-    let mut words = command.arguments.iter().skip(2);
-    let options = words.position(|word| !word.starts_with(b"-"));
-    let application = options.map_or(command.arguments.len(), |count| count + 2);
     let variables = command.environment.iter();
     let options: Vec<_> = variables
         .map(|(name, value)| [b"--env=", &name[..], b"=", value].concat())
         .collect();
-    command.arguments.splice(application..application, options);
+    let commands = command.before.iter_mut().chain([&mut command.arguments]);
+    for arguments in commands.filter(|arguments| is_flatpak(arguments)) {
+        let mut words = arguments.iter().skip(2);
+        let count = words.position(|word| !word.starts_with(b"-"));
+        let application = count.map_or(arguments.len(), |count| count + 2);
+        arguments.splice(application..application, options.iter().cloned());
+    }
 }
 
 #[cfg(test)]

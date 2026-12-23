@@ -97,6 +97,17 @@ impl Section<'_> {
     }
 }
 
+/// A value as the emulators made with Qt write it: without the second key, they would put their own back
+pub fn set_qt(ini: &mut Ini, section: &str, key: &str, value: impl AsRef<[u8]>) {
+    let (section, default) = (section.as_bytes(), format!("{key}\\default"));
+    ini.set(section, key.as_bytes(), value.as_ref());
+    ini.set(section, default.as_bytes(), b"false");
+}
+
+pub fn set_qt_on(ini: &mut Ini, section: &str, key: &str, is_on: bool) {
+    set_qt(ini, section, key, if is_on { "true" } else { "false" });
+}
+
 /// Sets the keys that the player gives in ES as "`<start><section>.<key>`"
 pub fn set_keys(ini: &mut Ini, settings: &Settings, start: &str) {
     for (name, value) in settings.starting_with(start) {

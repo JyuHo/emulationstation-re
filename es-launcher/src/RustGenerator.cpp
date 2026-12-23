@@ -101,6 +101,12 @@ namespace es::launcher
 			case ES_LAUNCH_ARGUMENT:
 				answer.command.argv.push_back(text(name));
 				break;
+			case ES_LAUNCH_BEFORE:
+				answer.command.before.push_back({ text(name) });
+				break;
+			case ES_LAUNCH_BEFORE_ARGUMENT:
+				answer.command.before.back().push_back(text(name));
+				break;
 			case ES_LAUNCH_VARIABLE:
 				answer.command.env[text(name)] = text(value);
 				break;

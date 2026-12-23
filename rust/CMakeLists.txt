@@ -265,6 +265,16 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/PpssppGenerator.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/SupermodelGenerator.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/YmirGenerator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/CemuGenerator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/DolphinControllers.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/DolphinGenerator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/DolphinProfiles.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/DolphinShaders.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/DolphinWiimotes.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/EdenGenerator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/FritchiiGenerator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/Rpcs3Generator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/Rpcs3Input.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/HatariGenerator.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/Mupen64PlusGenerator.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/Mupen64PlusInput.cpp
@@ -291,7 +301,9 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-launcher/src/xemu/XemuEeprom.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonDocument.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValue.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValueEdit.cpp)
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValueEdit.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlNode.cpp)
     target_include_directories(es-rust-launch-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
         ${CMAKE_SOURCE_DIR}/es-launcher/include ${CMAKE_SOURCE_DIR}/es-launcher/src ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-rust-launch-parity-tests PRIVATE es-rust)
@@ -306,6 +318,10 @@ if(ES_TESTS)
         COMMAND es-rust-launch-parity-tests ymir supermodel azahar)
     add_test(NAME es-rust-launch-parity-tests-5
         COMMAND es-rust-launch-parity-tests ppsspp pcsx2 duckstation)
+    add_test(NAME es-rust-launch-parity-tests-6
+        COMMAND es-rust-launch-parity-tests cemu eden fritchii)
+    add_test(NAME es-rust-launch-parity-tests-7
+        COMMAND es-rust-launch-parity-tests rpcs3 dolphin)
 
     add_executable(es-rust-json-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/json_parity_tests.cpp

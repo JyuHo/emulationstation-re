@@ -61,6 +61,10 @@ pub struct LaunchData {
 pub enum Part {
     /// The program, then its arguments
     Argument,
+    /// The program of a command to run before it
+    Before,
+    /// An argument of the last one of them
+    BeforeArgument,
     /// A name and its value
     Variable,
     Folder,
@@ -176,6 +180,16 @@ pub unsafe extern "C" fn es_launch(data: &LaunchData, out: *mut c_void, add: Add
     };
     for argument in &command.arguments {
         give(Part::Argument, argument, b"");
+    }
+    for arguments in &command.before {
+        let mut part = Part::Before;
+        for argument in arguments {
+            give(
+                std::mem::replace(&mut part, Part::BeforeArgument),
+                argument,
+                b"",
+            );
+        }
     }
     for (name, value) in &command.environment {
         give(Part::Variable, name, value);

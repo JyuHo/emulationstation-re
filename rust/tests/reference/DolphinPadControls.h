@@ -16,7 +16,7 @@ namespace es::launcher::util
 	class IniFile;
 }
 
-namespace es::launcher::dolphin
+namespace es::launcher::reference
 {
 	// The pad bindings shared by the GameCube pads, the Wii Remotes and the hotkeys
 	// (DolphinControllers.cpp, DolphinWiimotes.cpp).
@@ -50,4 +50,4 @@ namespace es::launcher::dolphin
 
 	// The motor of the pad, unless the "rumble" option is off
 	void setRumble(const LaunchContext& ctx, util::IniFile& ini, const std::string& section);
-}   // namespace es::launcher::dolphin
+}   // namespace es::launcher::reference

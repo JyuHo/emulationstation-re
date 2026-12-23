@@ -2,7 +2,8 @@
 // This file is part of es-launcher, the game launcher of EmulationStation-RE.
 // Copyright (c) 2026 The EmulationStation-RE contributors.
 
-#include "fritchii/FritchiiGenerator.h"
+// The C++ code that es-launch/src/eden.rs replaced.
+#include "reference/FritchiiGenerator.h"
 
 #include "es-launcher/LaunchError.h"
 #include "util/EmulatorCommand.h"
@@ -13,14 +14,11 @@
 #include <cctype>
 #include <cstdlib>
 
-namespace es::launcher::fritchii
+namespace es::launcher::reference
 {
 	namespace fs = std::filesystem;
 	using util::IniFile;
 	using util::PadControl;
-
-	// NOLINTNEXTLINE(bugprone-throwing-static-initialization): static registration, as every generator
-	ES_LAUNCHER_REGISTER_GENERATOR("fritchii", FritchiiGenerator)
 
 	namespace
 	{

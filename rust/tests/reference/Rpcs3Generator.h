@@ -10,7 +10,7 @@
 
 #include <filesystem>
 
-namespace es::launcher::rpcs3
+namespace es::launcher::reference
 {
 	// Configures RPCS3 (PlayStation 3, x86_64 only). Registered as "rpcs3".
 	//

@@ -9,7 +9,7 @@
 
 #include <filesystem>
 
-namespace es::launcher::fritchii
+namespace es::launcher::reference
 {
 	// Configures Fritchii (Nintendo Switch 2, x86_64 only). Registered as "fritchii".
 	//

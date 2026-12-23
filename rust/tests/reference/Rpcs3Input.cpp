@@ -3,7 +3,8 @@
 // Copyright (c) 2026 The EmulationStation-RE contributors.
 // Adapted from batocera-launch-rpcs3, Copyright (c) 2026 The Batocera Team.
 
-#include "rpcs3/Rpcs3Generator.h"
+// The C++ code that es-launch/src/rpcs3_pads.rs replaced.
+#include "reference/Rpcs3Generator.h"
 
 #include "util/Gamepad.h"
 #include "util/YamlFile.h"
@@ -13,7 +14,7 @@
 #include <string>
 #include <string_view>
 
-namespace es::launcher::rpcs3
+namespace es::launcher::reference
 {
 	using util::YamlFile;
 
@@ -244,4 +245,4 @@ namespace es::launcher::rpcs3
 
 		return yaml;
 	}
-}   // namespace es::launcher::rpcs3
+}   // namespace es::launcher::reference

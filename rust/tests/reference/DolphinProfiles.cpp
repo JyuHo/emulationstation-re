@@ -2,7 +2,8 @@
 // This file is part of es-launcher, the game launcher of EmulationStation-RE.
 // Copyright (c) 2026 The EmulationStation-RE contributors.
 
-#include "dolphin/DolphinProfiles.h"
+// The C++ code that es-launch/src/dolphin_profiles.rs replaced.
+#include "reference/DolphinProfiles.h"
 
 #include "util/IniFile.h"
 
@@ -10,7 +11,7 @@
 #include <cctype>
 #include <vector>
 
-namespace es::launcher::dolphin
+namespace es::launcher::reference
 {
 	namespace fs = std::filesystem;
 	using util::IniFile;
@@ -146,4 +147,4 @@ namespace es::launcher::dolphin
 
 		return false;
 	}
-}   // namespace es::launcher::dolphin
+}   // namespace es::launcher::reference

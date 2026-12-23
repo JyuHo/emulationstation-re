@@ -8,14 +8,13 @@
 
 use crate::config::Value::{self, Capital, Chosen, Fixed};
 use crate::config::{load, section, set_keys};
-use crate::files::{parent, write};
+use crate::files::{link_folder, parent, write};
 use crate::gamepad::{hotkey, Control, HOTKEYS};
 use crate::launch::{bytes, Command, Error, Launch, CATALOG_OR_PACKAGE};
 use crate::program;
 use es_utils::ini::Ini;
-use std::os::unix::fs::symlink;
+use std::io;
 use std::path::Path;
-use std::{fs, io};
 
 const GRAPHICS: &[(&str, Value)] = &[
     ("InternalResolution", Chosen("internal_resolution", "1")),
@@ -246,11 +245,7 @@ fn write_files(launch: &Launch, home: &Path, saves: &Path) -> io::Result<()> {
         ("PPSSPP_STATE", &saves.join("PPSSPP_STATE")),
         ("SCREENSHOT", launch.paths.screenshots),
     ] {
-        // A folder that the player already has stays. Without the link, the game still starts.
-        if stick.join(name).symlink_metadata().is_err() {
-            let _ = fs::create_dir_all(target);
-            let _ = symlink(target, stick.join(name));
-        }
+        link_folder(&stick.join(name), target);
     }
     Ok(())
 }

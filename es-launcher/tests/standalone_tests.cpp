@@ -4,17 +4,12 @@
 
 #include "Check.h"
 #include "Helpers.h"
-#include "dolphin/DolphinGenerator.h"
 #include "es-launcher/Launcher.h"
 #include "util/EmulatorCommand.h"
 #include "util/Gamepad.h"
 #include "util/Files.h"
 #include "util/IniFile.h"
-#include "cemu/CemuGenerator.h"
 #include "xemu/XemuEeprom.h"
-#include "rpcs3/Rpcs3Generator.h"
-#include "eden/EdenGenerator.h"
-#include "fritchii/FritchiiGenerator.h"
 #include "util/YamlFile.h"
 
 #include <pugixml.hpp>
@@ -1038,8 +1033,6 @@ static void testEden()
 	ini = IniFile::load(tmp.path / "emulators" / "eden" / "eden" / "qt-config.ini");
 	CHECK(ini.get("UI", "Shortcuts\\Main%20Window\\Exit%20Eden\\Controller_KeySeq") == "Minus+Plus");
 	CHECK(ini.get("Controls", "player_0_button_home") == "\"\"");
-
-	CHECK(es::launcher::eden::EdenGenerator::edenGuid("0300ABCD5E0400008E02000010010000") == "030000005e0400008e02000010010000");
 }
 
 static void testFritchii()
@@ -1097,8 +1090,6 @@ static void testFritchii()
 	ini = IniFile::load(tmp.path / "emulators" / "fritchii" / "fritchii" / "qt-config.ini");
 	CHECK(ini.get("UI", "Shortcuts\\Main%20Window\\Exit%20Eglantine\\Controller_KeySeq") == "Minus+Plus");
 	CHECK(ini.get("Controls", "player_0_button_home") == "\"\"");
-
-	CHECK(es::launcher::fritchii::FritchiiGenerator::fritchiiGuid("0300ABCD5E0400008E02000010010000") == "030000005e0400008e02000010010000");
 }
 
 static void testMelonDS()

@@ -18,7 +18,7 @@ namespace Utils
 	}   // namespace Xml
 }   // namespace Utils
 
-namespace es::launcher::cemu
+namespace es::launcher::reference
 {
 	// Configures Cemu (Wii U, x86_64 only). Registered as "cemu".
 	//

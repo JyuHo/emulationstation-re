@@ -551,6 +551,8 @@ extern "C"
 	enum EsLaunchPart : uint8_t
 	{
 		ES_LAUNCH_ARGUMENT,
+		ES_LAUNCH_BEFORE,   // the program of a command to run before it
+		ES_LAUNCH_BEFORE_ARGUMENT,
 		ES_LAUNCH_VARIABLE,   // the text is its name
 		ES_LAUNCH_FOLDER,
 		ES_LAUNCH_OVERLAY,

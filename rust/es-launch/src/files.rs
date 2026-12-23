@@ -6,6 +6,7 @@
 
 use crate::launch::{bytes, path};
 use es_utils::replace::{replace, Kind};
+use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 use std::{fs, io};
 
@@ -48,6 +49,16 @@ pub fn game_folder(rom: &Path) -> &Path {
 pub fn list(folder: &Path) -> impl Iterator<Item = PathBuf> {
     let entries = fs::read_dir(folder).into_iter().flatten();
     entries.map_while(Result::ok).map(|entry| entry.path())
+}
+
+/// Makes a folder that is a link, unless there is already something there: a folder of the player stays. The game can
+/// start without it.
+pub fn link_folder(link: &Path, target: &Path) {
+    if link.symlink_metadata().is_err() {
+        let _ = fs::create_dir_all(target);
+        let _ = fs::create_dir_all(parent(link));
+        let _ = symlink(target, link);
+    }
 }
 
 /// Writes a file, and the folder it is in if needed. The old one stays whole until the new one is complete.
