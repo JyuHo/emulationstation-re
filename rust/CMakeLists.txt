@@ -282,6 +282,15 @@ if(ES_TESTS)
     target_link_libraries(es-rust-hfs-db-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-hfs-db-parity-tests COMMAND es-rust-hfs-db-parity-tests)
 
+    add_executable(es-rust-arcade-db-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/arcade_db_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/ArcadeDB.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/scrapers/ArcadeDBData.cpp)
+    target_include_directories(es-rust-arcade-db-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${RAPIDJSON_INCLUDE_DIRS})
+    target_link_libraries(es-rust-arcade-db-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-arcade-db-parity-tests COMMAND es-rust-arcade-db-parity-tests)
+
     add_executable(es-rust-arcade-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/arcade_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/MameNames.cpp

@@ -141,6 +141,7 @@ set(ES_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBJSONScraperResources.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBJSONContext.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBPlatformMap.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ArcadeDBData.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ArcadeDBJSONScraper.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/HfsDBData.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/HfsDBScraper.h
@@ -669,6 +670,7 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBJSONContext.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBJSONRequest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBPlatformMap.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ArcadeDBData.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ArcadeDBJSONScraper.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/HfsDBData.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/HfsDBScraper.cpp

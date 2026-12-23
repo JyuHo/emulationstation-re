@@ -591,6 +591,24 @@ extern "C"
 	// 0: right, 1: cannot be read ("append" receives why), 2: no games, 3: wrong games
 	uint8_t es_hfs_db_check(EsText json, void* error, EsAppend append);
 	void es_hfs_db_games(EsText json, EsText language, void* out, EsAddHfsDbGame add);
+
+	// The scraper of ArcadeDB. The texts are only valid during the call that gives the game
+	struct EsArcadeDbGame
+	{
+		EsText name;
+		EsText description;
+		EsText year;
+		EsText manufacturer;
+		EsText genre;
+		EsText players;
+		EsText medias[5];   // in the order of ArcadeDB::Media
+	};
+
+	typedef void (*EsAddArcadeDbGame)(void* out, const EsArcadeDbGame* game);   // must not throw
+
+	// 0: right, 1: cannot be read ("append" receives why), 2: too old, 3: no games
+	uint8_t es_arcade_db_check(EsText json, void* error, EsAppend append);
+	void es_arcade_db_games(EsText json, bool prefersShortNames, void* out, EsAddArcadeDbGame add);
 }
 
 #endif   // ES_RUST_H
