@@ -2,6 +2,7 @@
 //! before looking at the result.
 
 use crate::json::{Json, Value};
+use crate::text::until_zero;
 
 #[derive(Clone, Copy)]
 pub struct View<'a> {
@@ -47,6 +48,11 @@ impl<'a> View<'a> {
             Some(Value::Text(text)) => text,
             _ => b"",
         }
+    }
+
+    /// The text of a field, up to its first zero: C++ stops there
+    pub fn field(self, name: &str) -> &'a [u8] {
+        until_zero(self.get(name).text())
     }
 
     /// A whole number that the type can hold
