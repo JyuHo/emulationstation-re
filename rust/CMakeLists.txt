@@ -189,4 +189,13 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
     target_link_libraries(es-rust-song-parity-tests PRIVATE es-rust id3v2lib)
     add_test(NAME es-rust-song-parity-tests COMMAND es-rust-song-parity-tests)
+
+    add_executable(es-rust-language-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/language_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/LangParser.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-language-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-language-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-language-parity-tests COMMAND es-rust-language-parity-tests)
 endif()

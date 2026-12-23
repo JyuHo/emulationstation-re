@@ -269,6 +269,10 @@ extern "C"
 	bool es_xml_describe(EsText xml, void* out, EsAppend append);   // for the parity test
 
 	void es_song_title(EsText file, void* out, EsAppend append);   // title and artist, or the name of the file
+
+	// Languages and region of a game, from the name of its file in small letters. No default values without a system
+	void es_language_parse(EsText name, EsText system, bool isArcade, EsText locale, void* region, EsAppend append, void* languages, EsAppend add);
+	void es_language_flag(EsText languages, EsText region, EsText locale, void* out, EsAppend append);   // languages: separated by ','
 }
 
 #endif   // ES_RUST_H
