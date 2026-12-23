@@ -11,6 +11,7 @@
 #include "ppsspp/PpssppGenerator.h"
 #include "util/EmulatorCommand.h"
 #include "util/Gamepad.h"
+#include "util/Files.h"
 #include "util/IniFile.h"
 #include "azahar/AzaharGenerator.h"
 #include "cemu/CemuGenerator.h"
@@ -97,6 +98,28 @@ namespace
 		return false;
 	}
 }   // namespace
+
+// The old file must survive when the disk is full
+static void testWriteFileOnFullDisk()
+{
+	TempDir tmp;
+	const fs::path file = tmp.path / "a.ini";
+	util::writeFileAtomically(file, "good");
+	fs::create_symlink("/dev/full", tmp.path / "a.ini.tmp");
+
+	bool failed = false;
+	try
+	{
+		util::writeFileAtomically(file, "new");
+	}
+	catch (const fs::filesystem_error&)
+	{
+		failed = true;
+	}
+	CHECK(failed);
+	CHECK(readFile(file) == "good");
+	CHECK(!fs::is_symlink(tmp.path / "a.ini.tmp"));
+}
 
 static void testIniFile()
 {
@@ -1621,6 +1644,7 @@ static void testOpenMSX()
 
 void tests::runStandaloneTests()
 {
+	testWriteFileOnFullDisk();
 	testIniFile();
 	testGamepad();
 	testRegistry();
