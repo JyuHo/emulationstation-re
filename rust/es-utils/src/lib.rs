@@ -25,6 +25,7 @@ pub mod numbers;
 pub mod path;
 mod pinyin;
 pub mod replace;
+pub mod retroarch;
 pub mod settings;
 pub mod sha256;
 pub mod song;

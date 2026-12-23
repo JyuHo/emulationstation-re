@@ -9,9 +9,8 @@
 
 #include "retroarch/RetroArchBezelCutout.h"
 #include "util/DecorationFiles.h"
+#include "utils/RustText.h"
 
-#include <cmath>
-#include <cstdlib>
 #include <fstream>
 #include <iterator>
 #include <string>
@@ -24,29 +23,6 @@ namespace es::launcher::retroarch::bezel
 	{
 		// RetroArch's ASPECT_RATIO_CUSTOM, the ratio that uses custom_viewport_*
 		constexpr int customRatioIndex = 23;
-
-		// The integer after "key": in text, or nothing
-		std::optional<int> readInt(const std::string& text, const std::string& key)
-		{
-			const size_t name = text.find("\"" + key + "\"");
-			if (name == std::string::npos)
-				return std::nullopt;
-			const size_t colon = text.find(':', name);
-			if (colon == std::string::npos)
-				return std::nullopt;
-
-			char* end = nullptr;
-			const long value = std::strtol(text.c_str() + colon + 1, &end, 10);
-			if (end == text.c_str() + colon + 1)
-				return std::nullopt;
-			return static_cast<int>(value);
-		}
-
-		// A picture with room for the game, and no border below zero
-		bool usable(const Cutout& c)
-		{
-			return c.left >= 0 && c.top >= 0 && c.right >= 0 && c.bottom >= 0 && c.width - c.left - c.right > 0 && c.height - c.top - c.bottom > 0;
-		}
 	}   // namespace
 
 	std::optional<Cutout> readCutout(const fs::path& picture)
@@ -58,31 +34,22 @@ namespace es::launcher::retroarch::bezel
 		std::ifstream file(*infoPath);
 		const std::string text((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
 
-		Cutout cutout;
-		for (auto [key, field] : { std::pair{ "width", &cutout.width }, { "height", &cutout.height }, { "left", &cutout.left }, { "top", &cutout.top }, { "right", &cutout.right }, { "bottom", &cutout.bottom } })
-		{
-			const auto value = readInt(text, key);
-			if (!value)
-				return std::nullopt;
-			*field = *value;
-		}
-		return usable(cutout) ? std::optional(cutout) : std::nullopt;
+		Cutout cutout{};
+		return es_cutout_parse(Utils::RustText::view(text), &cutout) ? std::optional(cutout) : std::nullopt;
 	}
 
 	bool setViewport(ConfigFile& config, const Cutout& cutout, int screenWidth, int screenHeight)
 	{
-		if (screenWidth <= 0 || screenHeight <= 0)
+		EsViewport viewport{};
+		if (!es_cutout_viewport(&cutout, screenWidth, screenHeight, &viewport))
 			return false;
-
-		const double scaleX = static_cast<double>(screenWidth) / cutout.width;
-		const double scaleY = static_cast<double>(screenHeight) / cutout.height;
 
 		config.set("video_aspect_ratio_auto", false);
 		config.set("aspect_ratio_index", customRatioIndex);
-		config.set("custom_viewport_x", static_cast<int>(std::lround(cutout.left * scaleX)));
-		config.set("custom_viewport_y", static_cast<int>(std::lround(cutout.top * scaleY)));
-		config.set("custom_viewport_width", static_cast<int>(std::lround((cutout.width - cutout.left - cutout.right) * scaleX)));
-		config.set("custom_viewport_height", static_cast<int>(std::lround((cutout.height - cutout.top - cutout.bottom) * scaleY)));
+		config.set("custom_viewport_x", viewport.x);
+		config.set("custom_viewport_y", viewport.y);
+		config.set("custom_viewport_width", viewport.width);
+		config.set("custom_viewport_height", viewport.height);
 		// Recent RetroArch versions add the bias times the free space to custom_viewport_x/y,
 		// older ones read them from the top left corner: a zero bias gives the same place in both.
 		config.set("video_viewport_bias_x", "0.000000");

@@ -7,6 +7,7 @@
 
 #pragma once
 
+#include "es_rust.h"
 #include "retroarch/ConfigFile.h"
 
 #include <filesystem>
@@ -15,15 +16,7 @@
 namespace es::launcher::retroarch::bezel
 {
 	// Sizes in pixels of the bezel picture: the whole picture, then the borders around the game.
-	struct Cutout
-	{
-		int width = 0;
-		int height = 0;
-		int left = 0;
-		int top = 0;
-		int right = 0;
-		int bottom = 0;
-	};
+	using Cutout = EsCutout;
 
 	// The cutout of picture, read from picture.info; nothing without a usable file.
 	std::optional<Cutout> readCutout(const std::filesystem::path& picture);
