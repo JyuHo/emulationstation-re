@@ -32,6 +32,27 @@ impl From<&[u8]> for Text {
     }
 }
 
+/// A list of texts of C++, borrowed for the time of the call.
+#[repr(C)]
+pub struct Texts {
+    items: *const Text,
+    count: usize,
+}
+
+impl Texts {
+    /// # Safety
+    /// The list has `count` texts, valid during `'a`.
+    pub unsafe fn get<'a>(&self) -> Vec<&'a [u8]> {
+        if self.count == 0 {
+            return Vec::new();
+        }
+        // SAFETY: guaranteed by the caller
+        let items = unsafe { std::slice::from_raw_parts(self.items, self.count) };
+        // SAFETY: guaranteed by the caller
+        items.iter().map(|item| unsafe { item.get() }).collect()
+    }
+}
+
 pub type Append = unsafe extern "C" fn(out: *mut c_void, data: *const u8, length: usize);
 
 /// # Safety

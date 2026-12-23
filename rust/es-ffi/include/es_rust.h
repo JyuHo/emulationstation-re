@@ -43,6 +43,12 @@ extern "C"
 		size_t length;
 	};
 
+	struct EsTexts
+	{
+		const EsText* items;
+		size_t count;
+	};
+
 	// Change the text in place and return its new length, never longer
 	size_t es_text_lower(uint8_t* text, size_t length);
 	size_t es_text_upper(uint8_t* text, size_t length);
@@ -357,25 +363,33 @@ extern "C"
 	void es_ini_set_separator(EsIni* ini, EsText separator);
 	void es_ini_to_text(const EsIni* ini, void* out, EsAppend append);
 
-	// YAML files, for es-launcher
+	// YAML files, for es-launcher. A path is the names of the maps one in the other, then the key.
 	struct EsYaml;
-
-	// The names of the maps one in the other, then the key
-	struct EsPath
-	{
-		const EsText* keys;
-		size_t count;
-	};
 
 	EsYaml* es_yaml_parse(EsText text);
 	void es_yaml_close(EsYaml* yaml);
-	bool es_yaml_get(const EsYaml* yaml, EsPath path, void* out, EsAppend append);
-	void es_yaml_keys(const EsYaml* yaml, EsPath path, void* out, EsAppend append);   // each one is a text
-	void es_yaml_set_raw(EsYaml* yaml, EsPath path, EsText raw);
-	void es_yaml_add_map(EsYaml* yaml, EsPath path);
-	void es_yaml_remove(EsYaml* yaml, EsPath path);
+	bool es_yaml_get(const EsYaml* yaml, EsTexts path, void* out, EsAppend append);
+	void es_yaml_keys(const EsYaml* yaml, EsTexts path, void* out, EsAppend append);   // each one is a text
+	void es_yaml_set_raw(EsYaml* yaml, EsTexts path, EsText raw);
+	void es_yaml_add_map(EsYaml* yaml, EsTexts path);
+	void es_yaml_remove(EsYaml* yaml, EsTexts path);
 	void es_yaml_quote(EsText text, void* out, EsAppend append);
 	void es_yaml_to_text(const EsYaml* yaml, void* out, EsAppend append);
+
+	// The pictures around the games, for es-launcher. They give a path, or false when there is none.
+	struct EsDecorationSearch
+	{
+		EsTexts roots;
+		EsText system;
+		EsText game;
+		EsText choice;
+		bool isImage;
+		bool isStandalone;
+	};
+
+	bool es_decoration_child(EsText folder, EsText name, void* out, EsAppend append);
+	bool es_decoration_overlay(EsText folder, EsText name, bool isImage, void* out, EsAppend append);
+	bool es_decoration_find(const EsDecorationSearch* search, void* out, EsAppend append);
 }
 
 #endif   // ES_RUST_H
