@@ -17,6 +17,7 @@ mod hashes;
 mod korean;
 mod numbers;
 mod path;
+mod song;
 mod text;
 mod time;
 mod unicode;

@@ -180,4 +180,13 @@ if(ES_TESTS)
     target_link_libraries(es-rust-arcade-parity-tests PRIVATE es-rust pugixml)
     add_test(NAME es-rust-arcade-parity-tests
         COMMAND es-rust-arcade-parity-tests ${CMAKE_SOURCE_DIR}/resources)
+
+    add_executable(es-rust-song-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/song_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/SongTitle.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-song-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    target_link_libraries(es-rust-song-parity-tests PRIVATE es-rust id3v2lib)
+    add_test(NAME es-rust-song-parity-tests COMMAND es-rust-song-parity-tests)
 endif()

@@ -267,6 +267,8 @@ extern "C"
 	bool es_arcade_game_has(const EsArcade* arcade, EsText name, EsText system, bool isArcade, uint8_t flag);
 
 	bool es_xml_describe(EsText xml, void* out, EsAppend append);   // for the parity test
+
+	void es_song_title(EsText file, void* out, EsAppend append);   // title and artist, or the name of the file
 }
 
 #endif   // ES_RUST_H
