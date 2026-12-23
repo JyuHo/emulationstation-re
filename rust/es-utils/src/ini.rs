@@ -1,6 +1,8 @@
 //! INI files as the emulators write them: `[Section]` headers and `Key = Value` lines. Sections, keys and comments
 //! keep their order, so what the player changed in the menus of an emulator survives. Names are case-sensitive.
 
+use crate::text::trim_line;
+
 struct Line {
     /// Empty for a comment or a blank line
     key: Vec<u8>,
@@ -36,25 +38,14 @@ impl Default for Ini {
     }
 }
 
-/// Without the spaces and tabs around it, nor the end of a line of Windows
-fn trim(mut text: &[u8]) -> &[u8] {
-    while let [b' ' | b'\t', rest @ ..] = text {
-        text = rest;
-    }
-    while let [rest @ .., b' ' | b'\t' | b'\r'] = text {
-        text = rest;
-    }
-    text
-}
-
 /// The key and the value of a line, or None for a comment, a blank line or a text without a key
 fn key_and_value(line: &[u8]) -> Option<(&[u8], &[u8])> {
     if matches!(line.first(), None | Some(b'#' | b';')) {
         return None;
     }
     let equal = line.iter().position(|&byte| byte == b'=')?;
-    let key = trim(&line[..equal]);
-    (!key.is_empty()).then(|| (key, trim(&line[equal + 1..])))
+    let key = trim_line(&line[..equal]);
+    (!key.is_empty()).then(|| (key, trim_line(&line[equal + 1..])))
 }
 
 impl Ini {
@@ -72,9 +63,9 @@ impl Ini {
             .unwrap_or(text)
             .split(|&byte| byte == b'\n')
         {
-            let line = trim(line);
+            let line = trim_line(line);
             if let [b'[', name @ .., b']'] = line {
-                current = Some(ini.get_or_add(trim(name)));
+                current = Some(ini.get_or_add(trim_line(name)));
                 continue;
             }
 

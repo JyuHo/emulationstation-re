@@ -5,112 +5,73 @@
 #include "util/YamlFile.h"
 
 #include "util/Files.h"
-#include "util/YamlText.h"
+#include "utils/RustText.h"
 
-#include <algorithm>
 #include <fstream>
-#include <sstream>
 
 namespace es::launcher::util
 {
+	using Utils::RustText::addItem;
+	using Utils::RustText::append;
+	using Utils::RustText::view;
+
+	namespace
+	{
+		// A path as Rust reads it, valid as long as the texts of the path are
+		class Keys
+		{
+		  public:
+			explicit Keys(YamlFile::Path path)
+			{
+				for (std::string_view key : path)
+					mKeys.push_back(view(key));
+			}
+
+			EsPath path() const
+			{
+				return { mKeys.data(), mKeys.size() };
+			}
+
+		  private:
+			std::vector<EsText> mKeys;
+		};
+	}   // namespace
+
+	YamlFile::YamlFile()
+	    : YamlFile(es_yaml_parse({}))
+	{
+	}
+
+	YamlFile::YamlFile(EsYaml* yaml)
+	    : mYaml(yaml, es_yaml_close)
+	{
+	}
+
 	YamlFile YamlFile::load(const std::filesystem::path& path)
 	{
 		std::ifstream in(path, std::ios::binary);
-		if (!in)
-			return {};
-		std::ostringstream text;
-		text << in.rdbuf();
-		return parse(text.str());
+		std::string text((std::istreambuf_iterator<char>(in)), {});
+		return parse(text);
 	}
 
-	const YamlFile::Node* YamlFile::find(const std::vector<Node>& nodes, std::string_view key)
+	YamlFile YamlFile::parse(std::string_view text)
 	{
-		auto it = std::ranges::find_if(nodes, [&](const Node& n)
-		    { return n.key == key; });
-		return it != nodes.end() ? &*it : nullptr;
-	}
-
-	YamlFile::Node* YamlFile::find(std::vector<Node>& nodes, std::string_view key)
-	{
-		auto it = std::ranges::find_if(nodes, [&](const Node& n)
-		    { return n.key == key; });
-		return it != nodes.end() ? &*it : nullptr;
-	}
-
-	const YamlFile::Node* YamlFile::find(Path path) const
-	{
-		const std::vector<Node>* nodes = &mRoot;
-		const Node* node = nullptr;
-		for (std::string_view key : path)
-		{
-			if (node != nullptr && !node->isMap)
-				return nullptr;
-			node = find(*nodes, key);
-			if (node == nullptr)
-				return nullptr;
-			nodes = &node->children;
-		}
-		return node;
-	}
-
-	// Follow path, adding the maps it names. A scalar where a map is needed becomes a map,
-	// since the launcher's option is more specific than the value already in the file.
-	YamlFile::Node& YamlFile::getOrAdd(Path path)
-	{
-		std::vector<Node>* nodes = &mRoot;
-		Node* node = nullptr;
-		for (std::string_view key : path)
-		{
-			if (node != nullptr && !node->isMap)
-			{
-				node->isMap = true;
-				node->scalar.clear();
-				node->kept.clear();
-			}
-			node = find(*nodes, key);
-			if (node == nullptr)
-			{
-				nodes->push_back(Node{});
-				node = &nodes->back();
-				node->key = std::string(key);
-			}
-			nodes = &node->children;
-		}
-		return *node;
+		return YamlFile(es_yaml_parse(view(text)));
 	}
 
 	std::optional<std::string> YamlFile::get(Path path) const
 	{
-		const Node* node = find(path);
-		if (node == nullptr || node->isMap || !node->kept.empty())
+		std::string value;
+		if (!es_yaml_get(mYaml.get(), Keys(path).path(), &value, append))
 			return std::nullopt;
-		return yaml::unquote(node->scalar);
+		return value;
 	}
 
 	std::vector<std::string> YamlFile::keys(Path path) const
 	{
-		const std::vector<Node>* nodes = &mRoot;
-		if (path.size() > 0)
-		{
-			const Node* node = find(path);
-			if (node == nullptr || !node->isMap)
-				return {};
-			nodes = &node->children;
-		}
-
-		std::vector<std::string> out;
-		for (const Node& n : *nodes)
-			out.push_back(n.key);
-		return out;
-	}
-
-	void YamlFile::setRaw(Path path, std::string_view raw)
-	{
-		Node& node = getOrAdd(path);
-		node.isMap = false;
-		node.children.clear();
-		node.kept.clear();
-		node.scalar = std::string(raw);
+		std::vector<std::string> names;
+		es_yaml_keys(mYaml.get(), Keys(path).path(), &names, addItem);
+		return names;
 	}
 
 	void YamlFile::set(Path path, std::string_view value)
@@ -118,37 +79,37 @@ namespace es::launcher::util
 		setRaw(path, quote(value));
 	}
 
+	void YamlFile::setRaw(Path path, std::string_view raw)
+	{
+		es_yaml_set_raw(mYaml.get(), Keys(path).path(), view(raw));
+	}
+
 	void YamlFile::addMap(Path path)
 	{
-		Node& node = getOrAdd(path);
-		if (!node.isMap)
-		{
-			node.isMap = true;
-			node.scalar.clear();
-			node.kept.clear();
-		}
+		es_yaml_add_map(mYaml.get(), Keys(path).path());
 	}
 
 	void YamlFile::remove(Path path)
 	{
-		if (path.size() == 0)
-			return;
-
-		std::vector<Node>* nodes = &mRoot;
-		auto last = path.end() - 1;
-		for (auto it = path.begin(); it != last; ++it)
-		{
-			Node* node = find(*nodes, *it);
-			if (node == nullptr || !node->isMap)
-				return;
-			nodes = &node->children;
-		}
-		std::erase_if(*nodes, [&](const Node& n)
-		    { return n.key == *last; });
+		es_yaml_remove(mYaml.get(), Keys(path).path());
 	}
 
 	void YamlFile::save(const std::filesystem::path& path) const
 	{
 		writeFileAtomically(path, toString());
+	}
+
+	std::string YamlFile::toString() const
+	{
+		std::string text;
+		es_yaml_to_text(mYaml.get(), &text, append);
+		return text;
+	}
+
+	std::string YamlFile::quote(std::string_view value)
+	{
+		std::string text;
+		es_yaml_quote(view(value), &text, append);
+		return text;
 	}
 }   // namespace es::launcher::util

@@ -3,16 +3,17 @@
 // Copyright (c) 2026 The EmulationStation-RE contributors.
 
 #include "util/Text.h"
-#include "util/YamlFile.h"
+// The C++ code of YamlFile that es-utils/src/yaml.rs replaced.
+#include "YamlFile.h"
 
 #include <algorithm>
 #include <cctype>
 
-namespace es::launcher::util
+namespace es::launcher::reference
 {
 	std::string YamlFile::quote(std::string_view value)
 	{
-		const std::string folded = lower(value);
+		const std::string folded = util::lower(value);
 
 		bool plain = !value.empty() && std::string_view("!&*-?{}[],#|>@`\"'%: ").find(value.front()) == std::string_view::npos && value.back() != ' ' && value.back() != ':' && value.find(": ") == std::string_view::npos && value.find(" #") == std::string_view::npos && value.find('\n') == std::string_view::npos && value.find('\t') == std::string_view::npos && folded != "null" && folded != "~" && folded != "true" && folded != "false" && folded != "yes" && folded != "no" && folded != "on" && folded != "off";
 		if (plain)
@@ -66,4 +67,4 @@ namespace es::launcher::util
 		write(mRoot, 0, out);
 		return out;
 	}
-}   // namespace es::launcher::util
+}   // namespace es::launcher::reference

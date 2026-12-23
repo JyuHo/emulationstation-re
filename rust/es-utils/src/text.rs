@@ -56,6 +56,17 @@ pub fn trim(text: &[u8]) -> &[u8] {
     &text[start..end]
 }
 
+/// Without the spaces and tabs around it, nor the end of a line of Windows
+pub fn trim_line(mut text: &[u8]) -> &[u8] {
+    while let [b' ' | b'\t', rest @ ..] = text {
+        text = rest;
+    }
+    while let [rest @ .., b' ' | b'\t' | b'\r'] = text {
+        text = rest;
+    }
+    text
+}
+
 pub fn replace(text: &[u8], what: &[u8], with: &[u8], mut out: impl FnMut(&[u8])) {
     let mut start = 0;
     while let Some(found) = find(text, what, start) {

@@ -7,7 +7,7 @@
 #include <string>
 #include <string_view>
 
-namespace es::launcher::util::yaml
+namespace es::launcher::reference::yaml
 {
 	// Remove spaces, tabs and a trailing carriage return from both ends of a line.
 	inline std::string_view trim(std::string_view s)
@@ -54,4 +54,4 @@ namespace es::launcher::util::yaml
 		}
 		return std::string(raw);
 	}
-}   // namespace es::launcher::util::yaml
+}   // namespace es::launcher::reference::yaml
