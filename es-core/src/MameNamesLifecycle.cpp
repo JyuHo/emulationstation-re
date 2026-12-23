@@ -2,8 +2,7 @@
 
 #include <mutex>
 
-// Singleton lifetime. The parser itself lives in MameNames.cpp; the device
-// predicates live in MameNamesDevices.cpp.
+// Singleton lifetime.
 std::atomic<MameNames*> MameNames::sInstance{ nullptr };
 
 namespace
@@ -11,8 +10,6 @@ namespace
 	std::mutex sInstanceMutex;
 }
 
-// Arcade ROM names and control types; device predicates are in
-// MameNamesDevices.cpp.
 void MameNames::init()
 {
 	if (sInstance.load(std::memory_order_acquire) != nullptr)

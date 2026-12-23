@@ -246,6 +246,27 @@ extern "C"
 	// Arguments of a web address
 	void es_uri_argument(EsText url, EsText key, void* out, EsAppend append);   // nothing if there is no such argument
 	void es_uri_set_argument(EsText url, EsText key, EsText value, void* out, EsAppend append);   // gives the new address
+
+	// Names and controls of arcade games. A path that is empty is not read; es_arcade_close accepts null
+	enum EsArcadeFlag : uint8_t
+	{
+		ES_ARCADE_VERTICAL = 1,
+		ES_ARCADE_GUN = 2,
+		ES_ARCADE_WHEEL = 4,
+		ES_ARCADE_BIOS = 8,
+		ES_ARCADE_DEVICE = 16,
+		ES_ARCADE_TRACKBALL = 32,
+		ES_ARCADE_SPINNER = 64
+	};
+	struct EsArcade;
+	EsArcade* es_arcade_open(EsText roms, EsText games, void* out, void (*error)(void* out, EsText file, EsText error));
+	void es_arcade_close(EsArcade* arcade);
+	void es_arcade_name(const EsArcade* arcade, EsText rom, void* out, EsAppend append);   // the rom itself if it has no name
+	void es_arcade_clone_of(const EsArcade* arcade, EsText rom, void* out, EsAppend append);
+	bool es_arcade_has(const EsArcade* arcade, EsText rom, uint8_t flags);   // one of the flags
+	bool es_arcade_game_has(const EsArcade* arcade, EsText name, EsText system, bool isArcade, uint8_t flag);
+
+	bool es_xml_describe(EsText xml, void* out, EsAppend append);   // for the parity test
 }
 
 #endif   // ES_RUST_H

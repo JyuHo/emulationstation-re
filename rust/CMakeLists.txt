@@ -170,4 +170,14 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-rust-uri-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-uri-parity-tests COMMAND es-rust-uri-parity-tests)
+
+    add_executable(es-rust-arcade-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/arcade_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/MameNames.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-arcade-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    target_link_libraries(es-rust-arcade-parity-tests PRIVATE es-rust pugixml)
+    add_test(NAME es-rust-arcade-parity-tests
+        COMMAND es-rust-arcade-parity-tests ${CMAKE_SOURCE_DIR}/resources)
 endif()

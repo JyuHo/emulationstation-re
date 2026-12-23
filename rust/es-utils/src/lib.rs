@@ -1,6 +1,7 @@
 //! Helpers of EmulationStation-RE. No C++ here, and no unsafe code: `es-ffi` does the bridging.
 #![forbid(unsafe_code)]
 
+pub mod arcade;
 mod blocks;
 pub mod case;
 mod case_tables;
@@ -23,6 +24,7 @@ pub mod text;
 pub mod time;
 pub mod unicode;
 pub mod uri;
+pub mod xml;
 pub mod zip;
 
 /// Lowercase hexadecimal, as the known digests are written.
