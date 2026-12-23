@@ -12,6 +12,7 @@ set(ES_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MetaData.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MetaDataInternal.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/PlatformId.h    
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemConfigFile.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemData.h    
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Gamelist.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GameVersions.h
@@ -271,6 +272,7 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MetaDataXml.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MetaDataImport.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/PlatformId.cpp    
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemConfigFile.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemData.cpp    
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataInternal.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataLoad.cpp

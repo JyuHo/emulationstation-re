@@ -14,7 +14,6 @@
 #include "SystemData.h"                     // display list
 #include "ThemeData.h"                      // collection display
 #include "LocaleES.h"
-#include <pugixml/src/pugixml.hpp>
 #include <fstream>
 #include "Gamelist.h"
 #include "views/gamelist/ISimpleGameListView.h"

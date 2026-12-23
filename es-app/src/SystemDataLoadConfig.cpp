@@ -4,6 +4,7 @@
 // SystemData objects. Missing optional nodes are ignored so older configs keep
 // working.
 #include "SystemData.h"
+#include "SystemConfigFile.h"
 
 #include "SystemConf.h"
 #include "romm/RommCatalog.h"
@@ -40,7 +41,7 @@
 
 using namespace Utils;
 
-void SystemData::loadAdditionnalConfig(pugi::xml_node& srcSystems)
+void SystemData::loadAdditionnalConfig(Utils::Xml::Node& srcSystems)
 {
 	std::vector<std::string> rootPaths = { Paths::getConfigPath(), Paths::getEmulationStationPath() };
 	rootPaths.insert(rootPaths.end(), Paths::getSystemConfigPaths().cbegin(), Paths::getSystemConfigPaths().cend());
@@ -56,63 +57,8 @@ void SystemData::loadAdditionnalConfig(pugi::xml_node& srcSystems)
 			if (!Utils::String::startsWith(Utils::FileSystem::getFileName(customPath), "es_systems_"))
 				continue;
 
-			pugi::xml_document doc;
-			pugi::xml_parse_result res = doc.load_file(WINSTRINGW(customPath).c_str());
-			if (!res)
-			{
-				LOG(LogError) << "Could not parse " << Utils::FileSystem::getFileName(customPath) << " file!";
-				LOG(LogError) << res.description();
-				continue;
-			}
-
-			pugi::xml_node systemList = doc.child("systemList");
-			if (!systemList)
-			{
-				LOG(LogError) << Utils::FileSystem::getFileName(customPath) << " is missing the <systemList> tag !";
-				continue;
-			}
-
-			for (pugi::xml_node system = systemList.child("system"); system; system = system.next_sibling("system"))
-			{
-				if (!system.child("name"))
-					continue;
-
-				std::string name = system.child("name").text().get();
-				if (name.empty())
-					continue;
-
-				bool found = false;
-
-				// Remove existing one
-				for (pugi::xml_node& srcSystem : srcSystems.children())
-				{
-					if (std::string(srcSystem.name()) != "system")
-						continue;
-
-					std::string srcName = srcSystem.child("name").text().get();
-					if (srcName != name)
-						continue;
-
-					found = true;
-
-					for (pugi::xml_node& child : system.children())
-					{
-						std::string tag = child.name();
-						if (tag == "name")
-							continue;
-
-						srcSystem.remove_child(tag.c_str());
-
-						if (tag == "emulators" || !std::string(child.text().get()).empty())
-							srcSystem.append_copy(child);
-					}
-
-					break;
-				}
-
-				if (!found)
-					srcSystems.append_copy(system);
-			}
+			Utils::Xml::Document doc;
+			SystemConfigFile::merge(srcSystems, SystemConfigFile::read(doc, customPath));
 		}
 	}
 }
@@ -134,45 +80,23 @@ bool SystemData::loadConfig(Window* window)
 		return false;
 	}
 
-	pugi::xml_document doc;
-
-	auto buffer = Utils::FileSystem::readAllBytes(path);
-	if (!buffer.size())
-	{
-		LOG(LogError) << "Could not open es_systems.cfg file!";
-		return false;
-	}
-
-	//	pugi::xml_parse_result res = doc.load_file(WINSTRINGW(path).c_str());
-	pugi::xml_parse_result res = doc.load_buffer_inplace(buffer.data(), buffer.size(), pugi::parse_default);
-	if (!res)
-	{
-		LOG(LogError) << "Could not parse es_systems.cfg file!";
-		LOG(LogError) << res.description();
-		return false;
-	}
-
-	// actually read the file
-	pugi::xml_node systemList = doc.child("systemList");
+	Utils::Xml::Document doc;
+	Utils::Xml::Node systemList = SystemConfigFile::read(doc, path);
 	if (!systemList)
-	{
-		LOG(LogError) << "es_systems.cfg is missing the <systemList> tag!";
 		return false;
-	}
 
 	loadAdditionnalConfig(systemList);
 
 	// Reads the RomM settings and library snapshot (no-op unless RomM is enabled)
 	Romm::RommCatalog::prepare(systemList);
 
-	std::vector<std::string> systemsNames;
+	const std::vector<Utils::Xml::Node> systemNodes = systemList.children("system");
+	const int systemCount = static_cast<int>(systemNodes.size());
 
-	int systemCount = 0;
-	for (pugi::xml_node system = systemList.child("system"); system; system = system.next_sibling("system"))
-	{
-		systemsNames.push_back(system.child("fullname").text().get());
-		systemCount++;
-	}
+	std::vector<std::string> systemsNames;
+	systemsNames.reserve(systemNodes.size());
+	for (const auto& system : systemNodes)
+		systemsNames.push_back(system.child("fullname").text());
 
 	if (systemCount == 0)
 	{
@@ -204,7 +128,7 @@ bool SystemData::loadConfig(Window* window)
 
 	int processedSystem = 0;
 
-	for (pugi::xml_node system = systemList.child("system"); system; system = system.next_sibling("system"))
+	for (const auto& system : systemNodes)
 	{
 		if (pThreadPool != nullptr)
 		{
@@ -215,7 +139,7 @@ bool SystemData::loadConfig(Window* window)
 		}
 		else
 		{
-			std::string fullname = system.child("fullname").text().get();
+			std::string fullname = system.child("fullname").text();
 
 			if (window != nullptr)
 				window->renderSplashScreen(fullname, systemCount == 0 ? 0 : (float)currentSystem / (float)(systemCount + 2));

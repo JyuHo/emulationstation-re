@@ -202,6 +202,12 @@ pub unsafe extern "C" fn es_xml_prepend(tree: &mut Tree, parent: u32, name: Text
     tree.prepend(parent, unsafe { name.get() })
 }
 
+/// Adds a copy of an element of another document at the end of `parent`.
+#[no_mangle]
+pub extern "C" fn es_xml_append_copy(tree: &mut Tree, parent: u32, other: &Tree, node: u32) -> u32 {
+    tree.append_copy(parent, other, node)
+}
+
 /// The node must not be used any more.
 #[no_mangle]
 pub extern "C" fn es_xml_remove(tree: &mut Tree, node: u32) {

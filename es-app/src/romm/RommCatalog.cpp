@@ -13,7 +13,6 @@
 #include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
 
-#include <pugixml.hpp>
 #include <cstdlib>
 
 // Defined in Gamelist.cpp (not exposed in Gamelist.h)

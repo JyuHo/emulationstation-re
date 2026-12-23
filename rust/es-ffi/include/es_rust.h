@@ -331,6 +331,7 @@ extern "C"
 	void es_xml_add_attribute(EsXml* document, uint32_t node, EsText name, EsText value);
 	uint32_t es_xml_append(EsXml* document, uint32_t parent, EsText name);
 	uint32_t es_xml_prepend(EsXml* document, uint32_t parent, EsText name);
+	uint32_t es_xml_append_copy(EsXml* document, uint32_t parent, const EsXml* other, uint32_t node);
 	void es_xml_remove(EsXml* document, uint32_t node);
 }
 

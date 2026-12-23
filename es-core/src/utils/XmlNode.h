@@ -68,6 +68,9 @@ namespace Utils
 			Node appendChild(const std::string& name);
 			Node prependChild(const std::string& name);
 
+			// Adds a copy of an element of another document, with all it contains
+			Node appendCopy(const Node& node);
+
 			// Takes it out of the document. Its copies must not be used any more
 			void remove();
 
