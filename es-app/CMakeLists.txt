@@ -152,7 +152,6 @@ set(ES_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamGridDBData.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamGridDBScraper.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamStoreData.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamStoreInternal.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScreenScraper.h    
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScreenScraperInternal.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScreenScraperPlatformMap.h
@@ -686,13 +685,8 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamScraperCommon.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamGridDBArtwork.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamGridDBData.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamGridDBImages.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamGridDBScraper.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamStoreData.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamStoreGenres.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamStoreMedia.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamStoreSearch.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamTitle.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScreenScraper.cpp	
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScreenScraperScraper.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScreenScraperRequest.cpp
@@ -909,21 +903,19 @@ if(ES_TESTS)
 
     add_executable(es-app-steam-store-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/steam_store_tests.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamStoreData.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamStoreGenres.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamStoreMedia.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamStoreSearch.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamTitle.cpp)
-    target_include_directories(es-app-steam-store-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${RAPIDJSON_INCLUDE_DIRS})
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamStoreData.cpp)
+    target_include_directories(es-app-steam-store-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-app-steam-store-tests PRIVATE es-rust)
     target_compile_options(es-app-steam-store-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-steam-store-tests COMMAND es-app-steam-store-tests)
 
     add_executable(es-app-steamgriddb-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/steamgriddb_tests.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamGridDBData.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamGridDBImages.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamTitle.cpp)
-    target_include_directories(es-app-steamgriddb-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${RAPIDJSON_INCLUDE_DIRS})
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamGridDBData.cpp)
+    target_include_directories(es-app-steamgriddb-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-app-steamgriddb-tests PRIVATE es-rust)
     target_compile_options(es-app-steamgriddb-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-steamgriddb-tests COMMAND es-app-steamgriddb-tests)
 

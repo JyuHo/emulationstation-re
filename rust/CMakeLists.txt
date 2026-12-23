@@ -248,6 +248,22 @@ if(ES_TESTS)
     target_link_libraries(es-rust-json-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-json-parity-tests COMMAND es-rust-json-parity-tests)
 
+    add_executable(es-rust-steam-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/steam_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/SteamGridDBData.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/SteamGridDBImages.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/SteamStoreData.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/SteamStoreGenres.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/SteamStoreMedia.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/SteamStoreSearch.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/SteamTitle.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/scrapers/SteamGridDBData.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/scrapers/SteamStoreData.cpp)
+    target_include_directories(es-rust-steam-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${RAPIDJSON_INCLUDE_DIRS})
+    target_link_libraries(es-rust-steam-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-steam-parity-tests COMMAND es-rust-steam-parity-tests)
+
     add_executable(es-rust-arcade-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/arcade_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/MameNames.cpp

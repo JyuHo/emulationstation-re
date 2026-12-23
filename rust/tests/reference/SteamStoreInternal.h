@@ -1,17 +1,17 @@
 #pragma once
-#ifndef ES_APP_SCRAPERS_STEAM_STORE_INTERNAL_H
-#define ES_APP_SCRAPERS_STEAM_STORE_INTERNAL_H
+#ifndef ES_RUST_REFERENCE_STEAM_STORE_INTERNAL_H
+#define ES_RUST_REFERENCE_STEAM_STORE_INTERNAL_H
 
 // Shared by the files that read the Steam store answers. The accessors never fail: a missing member
 // or a wrong type gives a null value, an empty text or the fallback.
 
-#include "scrapers/SteamStoreData.h"
+#include "SteamStoreData.h"
 
 #include <rapidjson/document.h>
 
 #include <string>
 
-namespace SteamStoreDetail
+namespace OldSteamStoreDetail
 {
 	inline const rapidjson::Value& member(const rapidjson::Value& object, const char* name)
 	{
@@ -44,7 +44,7 @@ namespace SteamStoreDetail
 	std::string genres(const rapidjson::Value& tagIds);
 
 	// Fills in the addresses of the pictures and of the clip.
-	void readMedia(const rapidjson::Value& item, SteamStore::Game& game);
-}   // namespace SteamStoreDetail
+	void readMedia(const rapidjson::Value& item, OldSteamStore::Game& game);
+}   // namespace OldSteamStoreDetail
 
-#endif   // ES_APP_SCRAPERS_STEAM_STORE_INTERNAL_H
+#endif   // ES_RUST_REFERENCE_STEAM_STORE_INTERNAL_H

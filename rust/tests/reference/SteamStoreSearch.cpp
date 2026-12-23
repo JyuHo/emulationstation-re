@@ -1,11 +1,12 @@
+// The C++ code that es-utils/src/steam*.rs replaced.
 // Requests of the Steam scraper: the ids found by a search by name, and the question that asks the
 // store to describe them.
-#include "scrapers/SteamStoreInternal.h"
+#include "SteamStoreInternal.h"
 
-using namespace SteamStoreDetail;
+using namespace OldSteamStoreDetail;
 using rapidjson::Value;
 
-std::vector<uint32_t> SteamStore::parseSearch(const std::string& json, const std::string& title, bool keepOthers, size_t maxCount)
+std::vector<uint32_t> OldSteamStore::parseSearch(const std::string& json, const std::string& title, bool keepOthers, size_t maxCount)
 {
 	std::vector<uint32_t> exact;
 	std::vector<uint32_t> others;
@@ -34,7 +35,7 @@ std::vector<uint32_t> SteamStore::parseSearch(const std::string& json, const std
 	return exact;
 }
 
-std::string SteamStore::itemsRequest(const std::vector<uint32_t>& appIds, const std::string& language)
+std::string OldSteamStore::itemsRequest(const std::vector<uint32_t>& appIds, const std::string& language)
 {
 	std::string ids;
 	for (const uint32_t id : appIds)

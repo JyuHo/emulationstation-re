@@ -76,6 +76,7 @@ A module is done when the parity test passes. A difference with the old code is 
 | EEPROM of the Xbox | `XemuEeprom` of es-launcher | The old file stays whole until the new one is complete: a full disk emptied it, and the key of the hard disk was lost |
 | Numbers of the buttons of a pad | `EvdevLayout` of es-launcher, except the questions to the device | None |
 | JSON | what `rapidjson` reads and writes, through `utils/JsonDocument.h`. Used by the settings of shadPS4; the other files still use `rapidjson` | Half of a letter (`\uD800` alone) is replaced, where the whole text was refused or became wrong. A text with more than 500 levels is refused: it could stop the program. Decimal numbers are the closest ones |
+| Scrapers of Steam and SteamGridDB | `SteamStore` and `SteamGridDB`: titles, searches, games and pictures. The requests stay in C++ | None |
 
 `format` (C's `printf`), `join` and the other one-line functions of `Utils::String` stay in C++ until their callers move:
 calling Rust for them would only add work. The time zone (`localtime`, `mktime`) and the translated texts of

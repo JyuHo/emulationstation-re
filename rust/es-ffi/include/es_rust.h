@@ -493,6 +493,51 @@ extern "C"
 	void es_json_set_text(EsJson* json, size_t node, EsText text);
 	void es_json_set_array(EsJson* json, size_t node);
 	void es_json_to_text(const EsJson* json, size_t node, int32_t indent, void* out, EsAppend append);   // -1: on one line
+
+	// The scrapers of Steam and of SteamGridDB
+	struct EsIds
+	{
+		const uint32_t* items;
+		size_t count;
+	};
+
+	// The texts are only valid during the call that gives the game
+	struct EsSteamGame
+	{
+		uint32_t appId;
+		float rating;   // negative when it is not known
+		EsText name;
+		EsText description;
+		EsText developer;
+		EsText publisher;
+		EsText genre;
+		EsText releaseDate;
+		EsText players;
+		EsText screenshot;
+		EsText box;
+		EsText logo;
+		EsText fanart;
+		EsText video;
+	};
+
+	// These functions must not throw
+	typedef void (*EsAddId)(void* out, uint32_t id);
+	typedef void (*EsAddSteamGame)(void* out, const EsSteamGame* game);
+	typedef void (*EsAddNamedId)(void* out, int32_t id, EsText name);
+
+	uint32_t es_steam_app_id(EsText stem, EsText content);   // 0 when there is none
+	EsText es_steam_language(EsText locale);   // always valid
+	bool es_steam_is_same_title(EsText left, EsText right);
+	void es_steam_search(EsText json, EsText title, bool keepsOthers, size_t count, void* out, EsAddId add);
+	void es_steam_items_request(EsIds ids, EsText language, void* out, EsAppend append);
+	void es_steam_games(EsText json, EsIds ids, void* out, EsAddSteamGame add);
+
+	// A picture is 0 for a cover, 1 for a logo, 2 for a fan art
+	EsText es_steam_grid_key(EsText key);   // a part of the given text
+	void es_steam_grid_path(uint8_t picture, EsText game, void* out, EsAppend append);
+	void es_steam_grid_image(EsText json, uint8_t picture, void* out, EsAppend append);
+	void es_steam_grid_name(EsText json, void* out, EsAppend append);
+	void es_steam_grid_search(EsText json, EsText title, bool keepsOthers, size_t count, void* out, EsAddNamedId add);
 }
 
 #endif   // ES_RUST_H

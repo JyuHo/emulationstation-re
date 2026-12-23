@@ -1,8 +1,9 @@
+// The C++ code that es-utils/src/steam*.rs replaced.
 // Pictures of the SteamGridDB API: what to ask for, and which one of the answer to take.
-#include "scrapers/SteamGridDBData.h"
-#include "scrapers/SteamStoreInternal.h"
+#include "SteamGridDBData.h"
+#include "SteamStoreInternal.h"
 
-using namespace SteamStoreDetail;
+using namespace OldSteamStoreDetail;
 using rapidjson::Value;
 
 namespace
@@ -28,7 +29,7 @@ namespace
 	}
 }   // namespace
 
-std::string SteamGridDB::imagesPath(Kind kind, const std::string& reference)
+std::string OldSteamGridDB::imagesPath(Kind kind, const std::string& reference)
 {
 	const std::string filters = "types=static&nsfw=false&humor=false&mimes=image/png";
 
@@ -41,7 +42,7 @@ std::string SteamGridDB::imagesPath(Kind kind, const std::string& reference)
 	return "heroes/" + reference + "?" + filters + ",image/jpeg";
 }
 
-std::string SteamGridDB::parseImage(const std::string& json, Kind kind)
+std::string OldSteamGridDB::parseImage(const std::string& json, Kind kind)
 {
 	rapidjson::Document document;
 	document.Parse(json.c_str(), json.size());

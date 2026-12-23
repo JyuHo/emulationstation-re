@@ -1,61 +1,49 @@
-// Key and games of the SteamGridDB API, whose answers are { "success": true, "data": ... }.
+// Reading side of the SteamGridDB scraper. The work is done in Rust: rust/es-utils/src/steam_grid.rs.
 #include "scrapers/SteamGridDBData.h"
 
-#include "scrapers/SteamStoreInternal.h"
+#include "utils/RustText.h"
 
-#include <algorithm>
-#include <cctype>
+using Utils::RustText::append;
+using Utils::RustText::text;
+using Utils::RustText::view;
 
-using namespace SteamStoreDetail;
-using rapidjson::Value;
+namespace
+{
+	void addGame(void* out, int32_t id, EsText name) noexcept
+	{
+		static_cast<std::vector<SteamGridDB::Game>*>(out)->push_back({ "game/" + std::to_string(id), text(name) });
+	}
+}   // namespace
 
 std::string SteamGridDB::cleanKey(const std::string& key)
 {
-	const char* blanks = " \t\r\n";
-	const auto first = key.find_first_not_of(blanks);
-	if (first == std::string::npos)
-		return "";
+	return text(es_steam_grid_key(view(key)));
+}
 
-	const std::string clean = key.substr(first, key.find_last_not_of(blanks) - first + 1);
-	const bool valid = std::all_of(clean.cbegin(), clean.cend(), [](unsigned char c)
-	    { return std::isgraph(c); });
+std::string SteamGridDB::imagesPath(Kind kind, const std::string& reference)
+{
+	std::string path;
+	es_steam_grid_path(static_cast<uint8_t>(kind), view(reference), &path, append);
+	return path;
+}
 
-	return valid ? clean : "";
+std::string SteamGridDB::parseImage(const std::string& json, Kind kind)
+{
+	std::string url;
+	es_steam_grid_image(view(json), static_cast<uint8_t>(kind), &url, append);
+	return url;
 }
 
 std::string SteamGridDB::parseGameName(const std::string& json)
 {
-	rapidjson::Document document;
-	document.Parse(json.c_str(), json.size());
-	return text(member(document, "data"), "name");
+	std::string name;
+	es_steam_grid_name(view(json), &name, append);
+	return name;
 }
 
 std::vector<SteamGridDB::Game> SteamGridDB::parseSearch(const std::string& json, const std::string& title, bool keepOthers, size_t maxCount)
 {
-	rapidjson::Document document;
-	document.Parse(json.c_str(), json.size());
-
-	std::vector<Game> same;
-	std::vector<Game> others;
-
-	const Value& found = member(document, "data");
-	if (!found.IsArray())
-		return same;
-
-	for (const auto& item : found.GetArray())
-	{
-		const Game game{ "game/" + std::to_string(number(item, "id", 0)), text(item, "name") };
-		if (game.name.empty() || number(item, "id", 0) <= 0)
-			continue;
-
-		(SteamStore::isSameTitle(game.name, title) ? same : others).push_back(game);
-	}
-
-	if (keepOthers)
-		same.insert(same.end(), others.cbegin(), others.cend());
-
-	if (same.size() > maxCount)
-		same.resize(maxCount);
-
-	return same;
+	std::vector<Game> games;
+	es_steam_grid_search(view(json), view(title), keepOthers, maxCount, &games, addGame);
+	return games;
 }
