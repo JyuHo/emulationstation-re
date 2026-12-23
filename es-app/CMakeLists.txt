@@ -1053,6 +1053,18 @@ if(ES_TESTS)
     target_compile_options(es-core-text-typing-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-core-text-typing-tests COMMAND es-core-text-typing-tests)
 
+    add_executable(es-core-date-and-path-tests
+        ${CMAKE_SOURCE_DIR}/es-core/tests/date_and_path_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemPath.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemRelative.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtil.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtilDateTime.cpp
+        ${ES_STRINGUTIL_SOURCES})
+    target_include_directories(es-core-date-and-path-tests PRIVATE
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-core-date-and-path-tests PRIVATE es-rust)
+    add_test(NAME es-core-date-and-path-tests COMMAND es-core-date-and-path-tests)
+
     add_executable(es-core-game-end-tests
         ${CMAKE_SOURCE_DIR}/es-core/tests/game_end_tests.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/PlatformGameEnd.cpp)
