@@ -3,16 +3,15 @@
 // Copyright (c) 2026 The EmulationStation-RE contributors.
 // Adapted from batocera-launch (batocera_launch.emulators.stella), Copyright (c) 2026 The Batocera Team.
 
-#include "stella/StellaGenerator.h"
+// The C++ code that es-launch/src/stella.rs replaced.
+#include "reference/StellaGenerator.h"
 
 #include "es-launcher/LaunchError.h"
 #include "util/EmulatorCommand.h"
 #include "util/Gamepad.h"
 
-namespace es::launcher::stella
+namespace es::launcher::reference
 {
-	ES_LAUNCHER_REGISTER_GENERATOR("stella", StellaGenerator)
-
 	Command StellaGenerator::configure(const LaunchContext& ctx)
 	{
 		auto program = util::emulatorCommand(ctx, "stella", "stella", { ctx.game.rom.parent_path() });

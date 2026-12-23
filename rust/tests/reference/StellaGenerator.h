@@ -7,7 +7,7 @@
 
 #include "es-launcher/Generator.h"
 
-namespace es::launcher::stella
+namespace es::launcher::reference
 {
 	// Starts Stella (Atari 2600). Registered as "stella".
 	//

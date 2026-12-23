@@ -251,6 +251,25 @@ if(ES_TESTS)
     target_link_libraries(es-rust-gamepad-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-gamepad-parity-tests COMMAND es-rust-gamepad-parity-tests)
 
+    add_executable(es-rust-launch-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/launch_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/DosboxStagingGenerator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/ScummVMGenerator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/StellaGenerator.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/Generator.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/LaunchContext.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/Launcher.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/RustGenerator.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/Settings.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/util/EmulatorCommand.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/util/Files.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/util/Gamepad.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/util/IniFile.cpp)
+    target_include_directories(es-rust-launch-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-launcher/include ${CMAKE_SOURCE_DIR}/es-launcher/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-launch-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-launch-parity-tests COMMAND es-rust-launch-parity-tests)
+
     add_executable(es-rust-json-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/json_parity_tests.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonDocument.cpp

@@ -32,6 +32,7 @@ add_library(es-launcher-objects OBJECT
     src/Generator.cpp
     src/LaunchContext.cpp
     src/Launcher.cpp
+    src/RustGenerator.cpp
     src/Settings.cpp
     src/util/DecorationFiles.cpp
     src/util/Decorations.cpp
@@ -85,9 +86,6 @@ add_library(es-launcher-objects OBJECT
     src/melonds/MelonDSGenerator.cpp
     src/mupen64plus/Mupen64PlusGenerator.cpp
     src/mupen64plus/Mupen64PlusInput.cpp
-    src/dosbox/DosboxStagingGenerator.cpp
-    src/scummvm/ScummVMGenerator.cpp
-    src/stella/StellaGenerator.cpp
     src/supermodel/SupermodelGenerator.cpp
     src/ymir/YmirGenerator.cpp
     src/vita3k/Vita3KGenerator.cpp

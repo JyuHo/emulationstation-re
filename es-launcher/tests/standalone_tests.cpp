@@ -23,9 +23,6 @@
 #include "fritchii/FritchiiGenerator.h"
 #include "melonds/MelonDSGenerator.h"
 #include "mupen64plus/Mupen64PlusGenerator.h"
-#include "dosbox/DosboxStagingGenerator.h"
-#include "scummvm/ScummVMGenerator.h"
-#include "stella/StellaGenerator.h"
 #include "supermodel/SupermodelGenerator.h"
 #include "ymir/YmirGenerator.h"
 #include "vita3k/Vita3KGenerator.h"
@@ -1358,8 +1355,7 @@ static void testDosboxStaging()
 	fs::path bare = tmp.path / "roms" / "dos" / "Keen.pc";
 	fs::create_directories(bare);
 	ctx.game.rom = bare;
-	auto args = dosbox::DosboxStagingGenerator::arguments(ctx);
-	CHECK(args.back() == "c:");
+	CHECK(Launch(ctx).prepare().argv.back() == "c:");
 }
 
 static void testScummVM()
@@ -1396,9 +1392,9 @@ static void testScummVM()
 
 	// a game id written in the file, then one ScummVM cannot take
 	writeFile(rom, "  SCUMM:Monkey\n");
-	CHECK(scummvm::ScummVMGenerator::arguments(ctx).back() == "scumm:monkey");
+	CHECK(Launch(ctx).prepare().argv.back() == "scumm:monkey");
 	writeFile(rom, "not a game id");
-	CHECK(scummvm::ScummVMGenerator::arguments(ctx).back() == "--auto-detect");
+	CHECK(Launch(ctx).prepare().argv.back() == "--auto-detect");
 }
 
 static void testVita3K()

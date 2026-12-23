@@ -17,7 +17,7 @@ pub struct PadInput {
 
 /// # Safety
 /// The list and its texts are valid during `'a`.
-unsafe fn inputs<'a>(list: &List<PadInput>) -> Vec<Input<'a>> {
+pub unsafe fn inputs<'a>(list: &List<PadInput>) -> Vec<Input<'a>> {
     // SAFETY: guaranteed by the caller
     let items = unsafe { list.get() };
     let convert = |item: &PadInput| Input {

@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-namespace es::launcher::dosbox
+namespace es::launcher::reference
 {
 	// Starts DOSBox Staging (DOS). Registered as "dosbox_staging".
 	//
