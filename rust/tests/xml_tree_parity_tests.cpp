@@ -62,7 +62,7 @@ namespace
 			const std::string name = randomName();
 			xml += "<" + name;
 			for (size_t attributes = generator() % 3; attributes > 0; --attributes)
-				xml += " " + pick({ "id", "name", "parentHash" }) + "=" + pick({ "'1'", "\"\"", "'a &amp; \"b\"'", "\"c\nd\"", "'4294967296'", "'-1'", "'0x1F'", "'true'", "'False'", "'Yes'" });
+				xml += " " + pick({ "id", "name", "parentHash" }) + "=" + pick({ "'1'", "\"\"", "'a &amp; \"b\"'", "\"c\nd\"", "'4294967296'", "'-5000000000'", "'99999999999999999999'", "'-1'", "'0x1F'", "'true'", "'False'", "'Yes'" });
 			if (generator() % 3 == 0)
 				xml += pick({ "/>", " />" });
 			else
@@ -99,6 +99,7 @@ namespace
 		const std::string hash = node.attribute("parentHash");
 		CHECK(es_xml_to_unsigned(Utils::RustText::view(hash)) == old.attribute("parentHash").as_uint(), data);
 		CHECK(node.booleanAttribute("name") == old.attribute("name").as_bool(), data);
+		CHECK(node.longAttribute("parentHash") == old.attribute("parentHash").as_llong(), data);
 		CHECK(node.integerAttribute("parentHash") == old.attribute("parentHash").as_int(), data);
 
 		Utils::Xml::Node child = node.firstChild();

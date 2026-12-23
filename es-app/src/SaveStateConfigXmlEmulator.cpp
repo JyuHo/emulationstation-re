@@ -1,28 +1,25 @@
 #include "SaveStateConfigFile.h"
 #include "utils/StringUtil.h"
-
-#include <pugixml.hpp>
+#include "utils/XmlNode.h"
 
 namespace
 {
-	std::string readXmlValue(const pugi::xml_node& node, const std::string& name, const std::string& defaultValue = "")
+	std::string readXmlValue(const Utils::Xml::Node& node, const std::string& name, const std::string& defaultValue = "")
 	{
-		auto attr = node.attribute(name.c_str());
-		if (attr)
-			return attr.value();
+		if (node.hasAttribute(name))
+			return node.attribute(name);
 
-		auto child = node.child(name.c_str());
-		if (child)
-			return child.text().get();
+		if (const auto child = node.child(name))
+			return child.text();
 
 		return defaultValue;
 	}
 
 }   // namespace
 
-std::shared_ptr<SaveStateConfig> SaveStateConfigFile::readEmulator(const pugi::xml_node& emulatorNode)
+std::shared_ptr<SaveStateConfig> SaveStateConfigFile::readEmulator(const Utils::Xml::Node& emulatorNode)
 {
-	if (!emulatorNode.attribute("name"))
+	if (!emulatorNode.hasAttribute("name"))
 		return nullptr;
 
 	auto config = std::make_shared<SaveStateConfig>();
@@ -44,7 +41,7 @@ std::shared_ptr<SaveStateConfig> SaveStateConfigFile::readEmulator(const pugi::x
 	config->gameKey = readXmlValue(emulatorNode, "gameKey", "rom");
 	config->racommands = false;
 
-	for (pugi::xml_node coreNode = emulatorNode.child("core"); coreNode; coreNode = coreNode.next_sibling("core"))
+	for (const auto& coreNode : emulatorNode.children("core"))
 	{
 		SaveStateCoreConfig core;
 		core.name = readXmlValue(coreNode, "name");

@@ -1,6 +1,5 @@
 project("emulationstation")
 
-
 set(ES_HEADERS	
     ${CMAKE_CURRENT_SOURCE_DIR}/src/EmulationStation.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/FileData.h
@@ -176,7 +175,8 @@ set(ES_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/animations/LaunchAnimation.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/animations/MoveCameraAnimation.h
 
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystem.h # batocera
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystem.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemXml.h # batocera
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ZaparooSupport.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/LibretroRatio.h # batocera
 )
@@ -758,7 +758,8 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/ViewControllerReload.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/UIModeController.cpp
 
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystem.cpp # batocera
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystem.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemXml.cpp # batocera
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemInternal.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemScripts.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemWifi.cpp
@@ -783,7 +784,6 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/LibretroRatio.cpp # batocera
     ${CMAKE_CURRENT_SOURCE_DIR}/src/BuildInfo.cpp
 )
-
 
 #-------------------------------------------------------------------------------
 # define target
@@ -1150,8 +1150,6 @@ if(ES_TESTS)
     target_compile_options(es-app-state-hotkey-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-state-hotkey-tests COMMAND es-app-state-hotkey-tests)
 endif()
-
-
 
 #-------------------------------------------------------------------------------
 # set up CPack install stuff so `make install` does something useful

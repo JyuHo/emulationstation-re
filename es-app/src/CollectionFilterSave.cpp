@@ -1,6 +1,6 @@
 // Saving filter collections.
 //
-// Only active filters are written; keys are escaped through pugixml so
+// Only active filters are written; keys are escaped so
 // metadata containing quotes or XML characters round-trips correctly. The
 // collections folder is created first, which keeps save() safe on a fresh
 // installation.
@@ -8,13 +8,12 @@
 #include "romm/RommCatalog.h"
 
 #include "utils/StringUtil.h"
+#include "utils/XmlDocument.h"
 #include "views/UIModeController.h"
 #include "FileData.h"
 #include "Log.h"
 #include "Settings.h"
 #include "LocaleES.h"
-
-#include <pugixml/src/pugixml.hpp>
 
 #include "SystemData.h"
 #include "FileData.h"
@@ -28,84 +27,84 @@
 
 bool CollectionFilter::save()
 {
-	pugi::xml_document doc;
-	pugi::xml_node root = doc.append_child("filter");
-	root.append_attribute("name").set_value(mName.c_str());
+	Utils::Xml::Document doc;
+	Utils::Xml::Node root = doc.root().appendChild("filter");
+	root.addAttribute("name", mName);
 
 	for (const auto& key : mSystemFilter)
-		root.append_child("system").text().set(key.c_str());
+		root.appendChild("system").setText(key);
 
 	if (!mTextFilter.empty())
-		root.append_child("text").text().set(mTextFilter.c_str());
+		root.appendChild("text").setText(mTextFilter);
 
 	for (const auto& key : genreIndexFilteredKeys)
 	{
 		auto genreName = Genres::genreStringFromIds({ key });
 		if (!genreName.empty())
-			root.append_child("genre").text().set(Utils::String::toUpper(genreName).c_str());
+			root.appendChild("genre").setText(Utils::String::toUpper(genreName));
 	}
 
 	for (const auto& key : familyIndexFilteredKeys)
-		root.append_child("family").text().set(key.c_str());
+		root.appendChild("family").setText(key);
 
 	for (const auto& key : playersIndexFilteredKeys)
-		root.append_child("players").text().set(key.c_str());
+		root.appendChild("players").setText(key);
 
 	for (const auto& key : pubDevIndexFilteredKeys)
-		root.append_child("pubDev").text().set(key.c_str());
+		root.appendChild("pubDev").setText(key);
 
 	for (const auto& key : ratingsIndexFilteredKeys)
-		root.append_child("ratings").text().set(key.c_str());
+		root.appendChild("ratings").setText(key);
 
 	for (const auto& key : yearIndexFilteredKeys)
-		root.append_child("year").text().set(key.c_str());
+		root.appendChild("year").setText(key);
 
 	for (const auto& key : favoritesIndexFilteredKeys)
-		root.append_child("favorites").text().set(key.c_str());
+		root.appendChild("favorites").setText(key);
 
 	for (const auto& key : kidGameIndexFilteredKeys)
-		root.append_child("kidGame").text().set(key.c_str());
+		root.appendChild("kidGame").setText(key);
 
 	for (const auto& key : playedIndexFilteredKeys)
-		root.append_child("played").text().set(key.c_str());
+		root.appendChild("played").setText(key);
 
 	for (const auto& key : langIndexFilteredKeys)
-		root.append_child("lang").text().set(key.c_str());
+		root.appendChild("lang").setText(key);
 
 	for (const auto& key : regionIndexFilteredKeys)
-		root.append_child("region").text().set(key.c_str());
+		root.appendChild("region").setText(key);
 
 	for (const auto& key : cheevosIndexFilteredKeys)
-		root.append_child("cheevos").text().set(key.c_str());
+		root.appendChild("cheevos").setText(key);
 
 	for (const auto& key : verticalIndexFilteredKeys)
-		root.append_child("vertical").text().set(key.c_str());
+		root.appendChild("vertical").setText(key);
 
 	for (const auto& key : lightGunIndexFilteredKeys)
-		root.append_child("lightgun").text().set(key.c_str());
+		root.appendChild("lightgun").setText(key);
 
 	for (const auto& key : wheelIndexFilteredKeys)
-		root.append_child("wheel").text().set(key.c_str());
+		root.appendChild("wheel").setText(key);
 
 	for (const auto& key : trackballIndexFilteredKeys)
-		root.append_child("trackball").text().set(key.c_str());
+		root.appendChild("trackball").setText(key);
 
 	for (const auto& key : spinnerIndexFilteredKeys)
-		root.append_child("spinner").text().set(key.c_str());
+		root.appendChild("spinner").setText(key);
 
 	for (const auto& key : downloadedIndexFilteredKeys)
-		root.append_child("downloaded").text().set(key.c_str());
+		root.appendChild("downloaded").setText(key);
 
 	for (const auto& key : hasMediaIndexFilteredKeys)
-		root.append_child("hasMedia").text().set(key.c_str());
+		root.appendChild("hasMedia").setText(key);
 
 	for (const auto& key : missingMediaIndexFilteredKeys)
-		root.append_child("missingMedia").text().set(key.c_str());
+		root.appendChild("missingMedia").setText(key);
 
 	for (const auto& key : tagIndexFilteredKeys)
-		root.append_child("tag").text().set(key.c_str());
+		root.appendChild("tag").setText(key);
 
-	if (!doc.save_file(WINSTRINGW(mPath).c_str()))
+	if (!doc.save(mPath))
 	{
 		LOG(LogError) << "Error saving CollectionFilter to \"" << mPath << "\" !";
 		return false;

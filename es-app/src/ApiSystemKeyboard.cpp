@@ -1,60 +1,8 @@
-// Keyboard-to-pad profiles.
-//
-// Each profile maps physical keys to pad buttons/axes and is stored in the
-// controller configuration. The helpers enumerate devices, expose the current
-// key values and save only the entries changed by the editor.
-//
-// Detection is best-effort: devices that cannot be identified keep their
-// previous mapping instead of being cleared.
-#include "ApiKeys.h"
-#include "system/SystemServices.h"
-#include <atomic>
+// Keyboard-to-pad profiles. Only the entries changed by the editor are saved; a device that cannot be identified keeps its mapping.
 #include "ApiSystem.h"
-#include "Settings.h"
+#include "ApiSystemXml.h"
 #include "Log.h"
-#include "HttpReq.h"
-#include "AudioManager.h"
-#include "VolumeControl.h"
-#include "InputManager.h"
-#include "EmulationStation.h"
-#include "SystemConf.h"
-#include "Sound.h"
-#include "utils/Platform.h"
-#include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
-#include "utils/ThreadPool.h"
-#include "RetroAchievements.h"
-#include "utils/ZipFile.h"
-#include "Paths.h"
-#include "utils/VectorEx.h"
-#include "LocaleES.h"
-
-#include <stdlib.h>
-#include <sstream>
-#include <iostream>
-#include <fstream>
-#include <chrono>
-#include <thread>
-#include <stdio.h>
-#include <string.h>
-#include <sys/types.h>
-#include <algorithm>
-#include <fstream>
-#include <SDL3/SDL.h>
-#include <pugixml/src/pugixml.hpp>
-#include <rapidjson/rapidjson.h>
-#include <rapidjson/pointer.h>
-
-#include <sys/statvfs.h>
-#include <ifaddrs.h>
-#include <netinet/in.h>
-#include <sys/stat.h>
-#include <fcntl.h>
-#include <arpa/inet.h>
-
-/*
-#include "ApiSystemScripts.h"
-*/
 
 std::vector<Keyboardtopad> ApiSystem::getKeyboardtopads()
 {
@@ -64,40 +12,21 @@ std::vector<Keyboardtopad> ApiSystem::getKeyboardtopads()
 
 	auto res = executeEnumerationScript("keyboardToPads --search");
 
-	std::string data = Utils::String::join(res, "\n");
-	if (data.empty())
-	{
-		LOG(LogError) << "List is empty";
-		return keyboardtopads;
-	}
+	Utils::Xml::Document doc;
+	const auto root = ApiSystemXml::parse(doc, res, "keyboardtopads");
 
-	pugi::xml_document doc;
-	pugi::xml_parse_result result = doc.load_string(data.c_str());
-	if (!result)
-	{
-		LOG(LogError) << "Unable to parse keyboardtopads";
-		return keyboardtopads;
-	}
-
-	pugi::xml_node root = doc.child("keyboardtopads");
-	if (!root)
-	{
-		LOG(LogError) << "Could not find <keyboardtopads> node";
-		return keyboardtopads;
-	}
-
-	for (pugi::xml_node device = root.child("device"); device; device = device.next_sibling("device"))
+	for (const auto& device : root.children("device"))
 	{
 		Keyboardtopad ktp;
 
-		if (device.attribute("name"))
-			ktp.name = device.attribute("name").as_string();
+		if (device.hasAttribute("name"))
+			ktp.name = device.attribute("name");
 
-		if (device.attribute("config"))
-			ktp.config = device.attribute("config").as_string();
+		if (device.hasAttribute("config"))
+			ktp.config = device.attribute("config");
 
-		if (device.attribute("device"))
-			ktp.device_path = device.attribute("device").as_string();
+		if (device.hasAttribute("device"))
+			ktp.device_path = device.attribute("device");
 
 		keyboardtopads.push_back(ktp);
 	}
@@ -114,47 +43,28 @@ std::vector<KeyboardtopadDevice> ApiSystem::getKeyboardtopadDevices(std::string 
 
 	auto res = executeEnumerationScript("keyboardToPads --config " + Utils::String::shellQuote(config) + " --get-config");
 
-	std::string data = Utils::String::join(res, "\n");
-	if (data.empty())
-	{
-		LOG(LogError) << "List is empty";
-		return devices;
-	}
+	Utils::Xml::Document doc;
+	const auto root = ApiSystemXml::parse(doc, res, "keyboardtopad");
 
-	pugi::xml_document doc;
-	pugi::xml_parse_result result = doc.load_string(data.c_str());
-	if (!result)
-	{
-		LOG(LogError) << "Unable to parse getKeyboardtopadDevices";
-		return devices;
-	}
-
-	pugi::xml_node root = doc.child("keyboardtopad");
-	if (!root)
-	{
-		LOG(LogError) << "Could not find <keyboardtopad> node";
-		return devices;
-	}
-
-	for (pugi::xml_node device = root.child("device"); device; device = device.next_sibling("device"))
+	for (const auto& device : root.children("device"))
 	{
 		KeyboardtopadDevice dev;
 
-		if (device.attribute("name"))
-			dev.name = device.attribute("name").as_string();
+		if (device.hasAttribute("name"))
+			dev.name = device.attribute("name");
 
-		if (device.attribute("type"))
-			dev.type = device.attribute("type").as_string();
+		if (device.hasAttribute("type"))
+			dev.type = device.attribute("type");
 
-		for (pugi::xml_node key = device.child("key"); key; key = key.next_sibling("key"))
+		for (const auto& key : device.children("key"))
 		{
 			KeyboardtopadKey k;
 
-			if (key.attribute("name"))
-				k.name = key.attribute("name").as_string();
+			if (key.hasAttribute("name"))
+				k.name = key.attribute("name");
 
-			if (key.attribute("value"))
-				k.value = key.attribute("value").as_string();
+			if (key.hasAttribute("value"))
+				k.value = key.attribute("value");
 
 			dev.keys.push_back(k);
 		}
@@ -173,40 +83,21 @@ std::vector<KeyboardtopadKey> ApiSystem::getKeyboardtopadKeyValues()
 
 	auto res = executeEnumerationScript("batocera-hotkeys --values");
 
-	std::string data = Utils::String::join(res, "\n");
-	if (data.empty())
-	{
-		LOG(LogError) << "List is empty";
-		return hotkeys;
-	}
+	Utils::Xml::Document doc;
+	const auto root = ApiSystemXml::parse(doc, res, "mapping");
 
-	pugi::xml_document doc;
-	pugi::xml_parse_result result = doc.load_string(data.c_str());
-	if (!result)
-	{
-		LOG(LogError) << "Unable to parse hotkeys values";
-		return hotkeys;
-	}
-
-	pugi::xml_node root = doc.child("mapping");
-	if (!root)
-	{
-		LOG(LogError) << "Could not find <mapping> node";
-		return hotkeys;
-	}
-
-	for (pugi::xml_node key = root.child("key"); key; key = key.next_sibling("key"))
+	for (const auto& key : root.children("key"))
 	{
 		KeyboardtopadKey vkey;
 
-		if (key.attribute("name"))
+		if (key.hasAttribute("name"))
 		{
-			vkey.name = key.attribute("name").as_string();
+			vkey.name = key.attribute("name");
 		}
 
-		if (key.attribute("evcode"))
+		if (key.hasAttribute("evcode"))
 		{
-			vkey.value = key.attribute("evcode").as_string();
+			vkey.value = key.attribute("evcode");
 		}
 
 		hotkeys.push_back(vkey);
@@ -296,32 +187,13 @@ std::string ApiSystem::detectEvKey(const std::string& device_path)
 
 	auto res = executeEnumerationScript("batocera-hotkeys --detect --count 1 --nowait --evformat --device " + Utils::String::shellQuote(device_path));
 
-	std::string data = Utils::String::join(res, "\n");
-	if (data.empty())
-	{
-		LOG(LogError) << "List is empty";
-		return vkey;
-	}
+	Utils::Xml::Document doc;
+	const auto root = ApiSystemXml::parse(doc, res, "keys");
 
-	pugi::xml_document doc;
-	pugi::xml_parse_result result = doc.load_string(data.c_str());
-	if (!result)
+	for (const auto& key : root.children("key"))
 	{
-		LOG(LogError) << "Unable to parse hotkeys";
-		return vkey;
-	}
-
-	pugi::xml_node root = doc.child("keys");
-	if (!root)
-	{
-		LOG(LogError) << "Could not find <keys> node";
-		return vkey;
-	}
-
-	for (pugi::xml_node key = root.child("key"); key; key = key.next_sibling("key"))
-	{
-		if (key.attribute("key"))
-			vkey = key.attribute("key").as_string();
+		if (key.hasAttribute("key"))
+			vkey = key.attribute("key");
 	}
 
 	return vkey;

@@ -1,10 +1,9 @@
 #include "SaveStateConfigFile.h"
 #include "utils/StringUtil.h"
+#include "utils/XmlDocument.h"
 #include "utils/FileSystemUtil.h"
 #include "Paths.h"
 #include "Log.h"
-
-#include <pugixml.hpp>
 
 // The user configuration wins over the bundled one. A missing or malformed
 // file leaves the built-in layouts active instead of disabling indexing.
@@ -18,17 +17,17 @@ SaveStateConfigFile::SaveStateConfigFile()
 	if (!Utils::FileSystem::exists(path))
 		return;
 
-	pugi::xml_document doc;
-	pugi::xml_parse_result res = doc.load_file(WINSTRINGW(path).c_str());
-
-	if (!res)
+	Utils::Xml::Document doc;
+	std::string error;
+	const bool isRead = doc.read(path, error);
+	if (!isRead)
 	{
 		LOG(LogError) << "Could not parse es_savestates.cfg file!";
-		LOG(LogError) << res.description();
+		LOG(LogError) << error;
 		return;
 	}
 
-	pugi::xml_node savestates = doc.child("savestates");
+	Utils::Xml::Node savestates = doc.root().child("savestates");
 	if (!savestates)
 	{
 		LOG(LogError) << "es_savestates.cfg is missing the <savestates> tag!";
@@ -37,7 +36,7 @@ SaveStateConfigFile::SaveStateConfigFile()
 
 	mSaveStateConfigMode = true;
 
-	for (pugi::xml_node emulatorNode = savestates.first_child(); emulatorNode; emulatorNode = emulatorNode.next_sibling())
+	for (Utils::Xml::Node emulatorNode = savestates.firstChild(); emulatorNode; emulatorNode = emulatorNode.next())
 	{
 		if (emulatorNode.name() == std::string("emulator"))
 		{

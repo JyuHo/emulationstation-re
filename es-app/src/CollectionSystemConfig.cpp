@@ -4,6 +4,7 @@
 #include "guis/GuiInfoPopup.h"
 #include "utils/FileSystemUtil.h"   // collection config
 #include "utils/StringUtil.h"
+#include "utils/XmlDocument.h"
 #include "views/gamelist/IGameListView.h"
 #include "views/ViewController.h"
 #include "FileData.h"
@@ -14,7 +15,6 @@
 #include "SystemData.h"   // collection config
 #include "ThemeData.h"    // collection config
 #include "LocaleES.h"
-#include <pugixml/src/pugixml.hpp>
 #include <fstream>
 #include "Gamelist.h"
 #include "views/gamelist/ISimpleGameListView.h"
@@ -33,28 +33,15 @@ std::vector<std::string> CollectionSystemManager::getSystemsFromConfig()   // co
 		return systems;   // collection config
 	}
 
-	pugi::xml_document doc;
-	pugi::xml_parse_result res = doc.load_file(WINSTRINGW(path).c_str());   // collection config
+	Utils::Xml::Document doc;
+	std::string error;
+	if (!doc.read(path, error))
+		return systems;
 
-	if (!res)   // collection config
-	{
-		return systems;   // collection config
-	}
+	// the theme folders
+	for (const auto& system : doc.root().child("systemList").children("system"))
+		systems.push_back(system.child("theme").text());
 
-	// actually read the file
-	pugi::xml_node systemList = doc.child("systemList");   // collection config
-
-	if (!systemList)   // collection config
-	{
-		return systems;   // collection config
-	}
-
-	for (pugi::xml_node system = systemList.child("system"); system; system = system.next_sibling("system"))   // collection config
-	{
-		// theme folder
-		std::string themeFolder = system.child("theme").text().get();   // collection config
-		systems.push_back(themeFolder);                                 // collection config
-	}
 	std::sort(systems.begin(), systems.end());   // collection config
 	return systems;                              // collection config
 }

@@ -8,10 +8,13 @@
 
 class SystemData;
 
-namespace pugi
+namespace Utils
 {
-	class xml_node;
-}
+	namespace Xml
+	{
+		class Node;
+	}
+}   // namespace Utils
 
 class SaveStateConfigFile
 {
@@ -22,7 +25,7 @@ class SaveStateConfigFile
   private:
 	SaveStateConfigFile();
 	std::shared_ptr<SaveStateConfig> getSaveStateConfig(const std::string& emulator);
-	static std::shared_ptr<SaveStateConfig> readEmulator(const pugi::xml_node& node);
+	static std::shared_ptr<SaveStateConfig> readEmulator(const Utils::Xml::Node& node);
 
 	static SaveStateConfigFile* Instance();
 

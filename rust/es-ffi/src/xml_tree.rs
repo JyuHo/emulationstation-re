@@ -192,6 +192,14 @@ pub unsafe extern "C" fn es_xml_to_integer(text: Text) -> i32 {
 }
 
 /// # Safety
+/// The text is valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_xml_to_long(text: Text) -> i64 {
+    // SAFETY: guaranteed by the caller
+    es_utils::numbers::integer(unsafe { text.get() }, i64::MIN, i64::MAX)
+}
+
+/// # Safety
 /// The texts are valid, and are not in the document.
 #[no_mangle]
 pub unsafe extern "C" fn es_xml_add_attribute(tree: &mut Tree, node: u32, name: Text, value: Text) {

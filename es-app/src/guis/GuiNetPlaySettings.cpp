@@ -3,6 +3,7 @@
 #include "ThreadedHasher.h"
 #include "components/OptionListComponent.h"
 #include "components/SwitchComponent.h"
+#include "utils/XmlDocument.h"
 #include "GuiHashStart.h"
 #include <unordered_map>
 
@@ -67,35 +68,35 @@ void GuiNetPlaySettings::loadCommunityRelayServers()
 
 	LOG(LogInfo) << "Parsing XML file \"" << xmlpath << "\"...";
 
-	pugi::xml_document doc;
-	pugi::xml_parse_result result = doc.load_file(WINSTRINGW(xmlpath).c_str());
-
-	if (!result)
+	Utils::Xml::Document doc;
+	std::string error;
+	const bool isRead = doc.read(xmlpath, error);
+	if (!isRead)
 	{
-		LOG(LogError) << "Error parsing XML file \"" << xmlpath << "\"!\n	" << result.description();
+		LOG(LogError) << "Error parsing XML file \"" << xmlpath << "\"!\n	" << error;
 		return;
 	}
 
-	pugi::xml_node root = doc.child("community_relay_servers");
+	Utils::Xml::Node root = doc.root().child("community_relay_servers");
 	if (!root)
 	{
 		LOG(LogError) << "Could not find <community_relay_servers> node in \"" << xmlpath << "\"!";
 		return;
 	}
 
-	for (pugi::xml_node server = root.child("server"); server; server = server.next_sibling("server"))
+	for (const auto& server : root.children("server"))
 	{
-		if (!server.attribute("id"))
+		if (!server.hasAttribute("id"))
 			continue;
 
-		std::string id = server.attribute("id").as_string();
+		std::string id = server.attribute("id");
 		if (id.empty())
 			continue;
 
-		if (!server.attribute("address"))
+		if (!server.hasAttribute("address"))
 			continue;
 
-		std::string address = server.attribute("address").as_string();
+		std::string address = server.attribute("address");
 		if (address.empty())
 			continue;
 

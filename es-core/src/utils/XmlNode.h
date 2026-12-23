@@ -48,6 +48,7 @@ namespace Utils
 
 			// The number that it starts with, or 0
 			int integerAttribute(const std::string& name) const;
+			long long longAttribute(const std::string& name) const;
 
 			// Whether it starts with 1, t, T, y or Y, as in "true"
 			bool booleanAttribute(const std::string& name) const;
