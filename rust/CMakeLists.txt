@@ -164,4 +164,10 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-rust-config-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-config-parity-tests COMMAND es-rust-config-parity-tests)
+
+    add_executable(es-rust-uri-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/uri_parity_tests.cpp)
+    target_include_directories(es-rust-uri-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-uri-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-uri-parity-tests COMMAND es-rust-uri-parity-tests)
 endif()

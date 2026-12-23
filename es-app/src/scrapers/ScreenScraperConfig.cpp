@@ -73,9 +73,9 @@ std::string ScreenScraperRequest::ensureUrl(const std::string& url)
 	{
 		Utils::Uri uri(url);
 
-		auto gameid = uri.arguments["jeuid"];
-		auto systemeid = uri.arguments["systemeid"];
-		auto media = uri.arguments["media"];
+		auto gameid = uri.argument("jeuid");
+		auto systemeid = uri.argument("systemeid");
+		auto media = uri.argument("media");
 
 		if (!gameid.empty() && !systemeid.empty() && !media.empty())
 		{

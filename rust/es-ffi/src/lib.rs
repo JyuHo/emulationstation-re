@@ -19,6 +19,7 @@ mod path;
 mod text;
 mod time;
 mod unicode;
+mod uri;
 mod zip;
 
 /// # Safety
