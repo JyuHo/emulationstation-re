@@ -67,6 +67,7 @@ A module is done when the parity test passes. A difference with the old code is 
 | Small files | the saved filters of games, `es_savestates.cfg`, the relay servers of NetPlay, the snapshots of RomM, and what the scripts for controllers, hotkeys and keyboards write (`ApiSystemXml`) | The old file of a filter stays whole until the new one is complete |
 | ScreenScraper | reading its answers: games, medias, genres, families and the quotas of the account | None. This code is only in the builds that have a developer login (`SCREENSCRAPER_DEV_LOGIN`) |
 | Themes | reading the files of the themes and their storyboards, with `Utils::Xml::Document` (`ThemeData*`, `ThemeStoryboard*`) | A theme file that includes itself is ignored the second time: ES crashed. In a file cut in the middle of an element, this element is left out: a part of it was kept |
+| Cemu | reading and writing `settings.xml` and the profiles of the controllers, in es-launcher | None. `libes-launcher.so` has its own copy of the Rust library, hidden from ES's |
 
 `format` (C's `printf`), `join` and the other one-line functions of `Utils::String` stay in C++ until their callers move:
 calling Rust for them would only add work. The time zone (`localtime`, `mktime`) and the translated texts of

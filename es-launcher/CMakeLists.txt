@@ -5,7 +5,8 @@
 # EmulationStation-RE (MIT), because its generators are adapted from batocera-launch.
 # It is built as a shared library so that ES only links to it dynamically.
 #
-# It depends on nothing from es-core or es-app: ES fills a LaunchContext and calls it.
+# It only takes the XML documents of es-core, and nothing from es-app: ES fills a LaunchContext
+# and calls it.
 # It can also be built on its own: cmake -S es-launcher -B build-launcher
 
 cmake_minimum_required(VERSION 3.25)
@@ -20,6 +21,7 @@ if(NOT DEFINED PROJECT_NAME)
     list(APPEND CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/../CMake/Packages)
     # shadPS4's settings are JSON: RapidJSON, header-only, which ES uses too
     find_package(RapidJSON REQUIRED)
+    add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../rust rust)
 endif()
 
 option(ES_LAUNCHER_TESTS "Build the es-launcher tests" ${ES_LAUNCHER_STANDALONE})
@@ -96,13 +98,15 @@ add_library(es-launcher-objects OBJECT
     src/hatari/HatariGenerator.cpp
     src/vice/ViceGenerator.cpp
     src/openmsx/OpenMSXGenerator.cpp
-    # Cemu's settings are XML: the copy of pugixml ES ships, built in with hidden symbols
-    ${CMAKE_CURRENT_SOURCE_DIR}/../external/pugixml/src/pugixml.cpp
+    # Cemu's settings are XML: the documents of ES, in Rust, built in with hidden symbols
+    ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src/utils/XmlDocument.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src/utils/XmlNode.cpp
 )
+target_link_libraries(es-launcher-objects PRIVATE es-rust)
 
 target_include_directories(es-launcher-objects
     PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include
-    PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/../external/pugixml/src ${RAPIDJSON_INCLUDE_DIRS}
+    PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src ${RAPIDJSON_INCLUDE_DIRS}
 )
 target_compile_definitions(es-launcher-objects PRIVATE ES_LAUNCHER_BUILDING)
 target_compile_options(es-launcher-objects PRIVATE -Wall -Wextra)
@@ -113,6 +117,9 @@ set_target_properties(es-launcher-objects PROPERTIES
 )
 
 add_library(es-launcher SHARED $<TARGET_OBJECTS:es-launcher-objects>)
+# ES has its own copy of the Rust library: the one in here must not be seen from outside
+target_link_libraries(es-launcher PRIVATE es-rust)
+target_link_options(es-launcher PRIVATE -Wl,--exclude-libs,ALL)
 target_include_directories(es-launcher PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 set_target_properties(es-launcher PROPERTIES
     VERSION 0.1.0
@@ -132,7 +139,10 @@ if(ES_LAUNCHER_TESTS)
         tests/standalone_tests.cpp
         tests/main.cpp
         $<TARGET_OBJECTS:es-launcher-objects>
+        # another reader checks the XML files
+        ${CMAKE_CURRENT_SOURCE_DIR}/../external/pugixml/src/pugixml.cpp
     )
+    target_link_libraries(es-launcher-tests PRIVATE es-rust)
     target_include_directories(es-launcher-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/include
         ${CMAKE_CURRENT_SOURCE_DIR}/src

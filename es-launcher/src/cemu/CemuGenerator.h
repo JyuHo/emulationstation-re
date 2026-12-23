@@ -10,10 +10,13 @@
 #include <filesystem>
 #include <string>
 
-namespace pugi
+namespace Utils
 {
-	class xml_document;
-}
+	namespace Xml
+	{
+		class Document;
+	}   // namespace Xml
+}   // namespace Utils
 
 namespace es::launcher::cemu
 {
@@ -35,9 +38,9 @@ namespace es::launcher::cemu
 		static std::filesystem::path configDirectory(const LaunchContext& ctx);
 
 		// Public for the tests
-		static void writeSettings(const LaunchContext& ctx, pugi::xml_document& settings);
+		static void writeSettings(const LaunchContext& ctx, Utils::Xml::Document& settings);
 
 		// controllerN.xml for player N + 1
-		static std::string controllerProfile(const LaunchContext& ctx, size_t player);
+		static Utils::Xml::Document controllerProfile(const LaunchContext& ctx, size_t player);
 	};
 }
