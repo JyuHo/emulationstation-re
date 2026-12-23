@@ -219,6 +219,15 @@ if(ES_TESTS)
     target_link_libraries(es-rust-retroarch-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-retroarch-parity-tests COMMAND es-rust-retroarch-parity-tests)
 
+    add_executable(es-rust-xbox-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/xbox_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/XemuEeprom.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/xemu/XemuEeprom.cpp)
+    target_include_directories(es-rust-xbox-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-launcher/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-xbox-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-xbox-parity-tests COMMAND es-rust-xbox-parity-tests)
+
     add_executable(es-rust-arcade-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/arcade_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/MameNames.cpp

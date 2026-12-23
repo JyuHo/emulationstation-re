@@ -424,6 +424,10 @@ extern "C"
 
 	bool es_cutout_parse(EsText text, EsCutout* cutout);
 	bool es_cutout_viewport(const EsCutout* cutout, int32_t screenWidth, int32_t screenHeight, EsViewport* viewport);
+
+	// The EEPROM of the Xbox, for es-launcher
+	uint32_t es_xbox_language(EsText language);   // 0 when it is automatic or unknown
+	bool es_xbox_set_language(EsText path, EsText language);
 }
 
 #endif   // ES_RUST_H
