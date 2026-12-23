@@ -15,6 +15,7 @@
 #include "util/IniFile.h"
 #include "azahar/AzaharGenerator.h"
 #include "cemu/CemuGenerator.h"
+#include "xemu/XemuEeprom.h"
 #include "xemu/XemuGenerator.h"
 #include "xenia/XeniaGenerator.h"
 #include "rpcs3/Rpcs3Generator.h"
@@ -38,10 +39,12 @@
 #include <pugixml.hpp>
 
 #include <algorithm>
+#include <csignal>
 #include <cstdint>
 #include <cstdlib>
 #include <iterator>
 #include <string>
+#include <sys/resource.h>
 
 using namespace tests;
 using es::launcher::util::IniFile;
@@ -99,26 +102,72 @@ namespace
 	}
 }   // namespace
 
+namespace
+{
+	// Stops the writing of the files after one byte, as a full disk does
+	class FullDisk
+	{
+	  public:
+		FullDisk()
+		{
+			getrlimit(RLIMIT_FSIZE, &mOld);
+			mHandler = std::signal(SIGXFSZ, SIG_IGN);
+			const rlimit limit{ 1, mOld.rlim_max };
+			setrlimit(RLIMIT_FSIZE, &limit);
+		}
+
+		~FullDisk()
+		{
+			setrlimit(RLIMIT_FSIZE, &mOld);
+			std::signal(SIGXFSZ, mHandler);
+		}
+
+	  private:
+		rlimit mOld{};
+		void (*mHandler)(int);
+	};
+}   // namespace
+
 static void testWriteFile()
 {
 	TempDir tmp;
-	fs::path file = tmp.path / "new" / "a.ini";
+	const fs::path file = tmp.path / "new" / "a.ini";
 	util::writeFileAtomically(file, "one");
 	fs::create_symlink(file, tmp.path / "link");
-	util::writeFileAtomically(tmp.path / "link", "two");
-	CHECK(readFile(file) == "two");
+	util::writeFileAtomically(tmp.path / "link", "good");
+	CHECK(readFile(file) == "good");
 	CHECK(fs::is_symlink(tmp.path / "link"));
 
 	bool failed = false;
 	try
 	{
-		util::writeFileAtomically("/dev/full/a.ini", "three");
+		const FullDisk full;
+		util::writeFileAtomically(file, "new");
 	}
 	catch (const fs::filesystem_error&)
 	{
 		failed = true;
 	}
 	CHECK(failed);
+	CHECK(readFile(file) == "good");
+	CHECK(!fs::exists(tmp.path / "new" / "a.ini.tmp"));
+}
+
+// The EEPROM holds the key of the Xbox hard disk: it must survive when the disk is full
+static void testXemuEepromOnFullDisk()
+{
+	TempDir tmp;
+	const fs::path eeprom = tmp.path / "eeprom.bin";
+	const std::string content(256, 'x');
+	writeFile(eeprom, content);
+	{
+		const FullDisk full;
+		CHECK(!xemu::patchEepromLanguage(eeprom, "fr"));
+	}
+	CHECK(readFile(eeprom) == content);
+	CHECK(!fs::exists(tmp.path / "eeprom.bin.tmp"));
+	CHECK(xemu::patchEepromLanguage(eeprom, "fr"));
+	CHECK(readFile(eeprom).size() == 256);
 }
 
 static void testIniFile()
@@ -1645,6 +1694,7 @@ static void testOpenMSX()
 void tests::runStandaloneTests()
 {
 	testWriteFile();
+	testXemuEepromOnFullDisk();
 	testIniFile();
 	testGamepad();
 	testRegistry();
