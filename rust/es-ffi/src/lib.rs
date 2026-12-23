@@ -7,6 +7,7 @@
 //! - data is a pointer and a length; a null pointer is fine when the length is 0;
 //! - a text is given to C++ through an `Append` function, which copies it before it returns.
 
+mod arcade;
 mod compare;
 mod config;
 mod disk;
@@ -20,6 +21,7 @@ mod text;
 mod time;
 mod unicode;
 mod uri;
+mod xml;
 mod zip;
 
 /// # Safety

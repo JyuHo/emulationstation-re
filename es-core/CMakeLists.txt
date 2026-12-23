@@ -219,7 +219,6 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/GunManagerUdev.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/Log.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/MameNames.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/MameNamesDevices.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/MameNamesLifecycle.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/LocaleES.cpp # batocera	
 	${CMAKE_CURRENT_SOURCE_DIR}/src/PowerSaver.cpp

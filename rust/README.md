@@ -53,6 +53,8 @@ A module is done when the parity test passes. A difference with the old code is 
 | Changes of the disk | `createDirectory`, `removeFile`, `removeDirectory`, `renameFile`, `copyFile`, `deleteDirectoryFiles`, `getFileMd5`, `isImage`, `isVideo`, `isAudio`, `isSVG` of `Utils::FileSystem` | **Emptying a folder removes its links, no longer the files they lead to.** A file is replaced at once: it was removed first, and lost if the renaming failed. Links to folders and broken links are removed. The cache knows what is in a renamed folder. The MD5 of a folder is empty |
 | Configuration of the system | reading and writing the file of `SystemConf` | The old file stays whole until the new one is complete: it was emptied first, and lost if the disk was full. The new file, that has the RetroAchievements password, is never readable by others, even for a moment |
 | Web addresses | `Utils::Uri` | `argument` and `setArgument` replace `arguments`. An address without a `/` after the site, or without `https://`, stays right |
+| XML | what `pugixml` reads with its default options | None. C++ still uses `pugixml` for its own files |
+| Arcade games | `MameNames` | None. A system that is there twice in `gamesdb.xml` keeps the games of both |
 
 `format` (C's `printf`), `join` and the other one-line functions of `Utils::String` stay in C++ until their callers move:
 calling Rust for them would only add work. The time zone (`localtime`, `mktime`) and the translated texts of
