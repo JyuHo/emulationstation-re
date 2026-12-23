@@ -4,6 +4,7 @@
 
 #include "Check.h"
 #include "Helpers.h"
+#include "es-launcher/FindCore.h"
 #include "es-launcher/Launcher.h"
 #include "retroarch/ConfigFile.h"
 #include "retroarch/Cores.h"

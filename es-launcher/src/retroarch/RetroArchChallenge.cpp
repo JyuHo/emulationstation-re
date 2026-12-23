@@ -7,6 +7,7 @@
 #include "es-launcher/LaunchError.h"
 #include "retroarch/ConfigFile.h"
 #include "retroarch/Cores.h"
+#include "retroarch/RetroArchMatch.h"
 
 #include <string>
 
@@ -37,26 +38,6 @@ namespace es::launcher::retroarch
 			// what is only right for a challenge must not become the settings of the player
 			"config_save_on_exit"
 		};
-
-		// A match against a friend: only the two of them, without a pause that one could use
-		void setMatch(const Netplay& netplay, ConfigFile& config)
-		{
-			config.set("netplay_password", netplay.password);
-			config.set("netplay_spectate_password", netplay.password);
-			config.set("netplay_public_announce", netplay.announce);
-			// with a relay, nobody has to reach this computer
-			config.set("netplay_nat_traversal", netplay.announce && netplay.relay.empty());
-			config.set("netplay_use_mitm_server", !netplay.relay.empty());
-			if (!netplay.relay.empty())
-			{
-				config.set("netplay_mitm_server", "custom");
-				config.set("netplay_custom_mitm_server", netplay.relay);
-			}
-			config.set("netplay_start_as_spectator", false);
-			config.set("netplay_max_connections", 1);
-			for (const char* key : { "netplay_allow_pausing", "netplay_allow_slaves", "netplay_require_slaves" })
-				config.set(key, false);
-		}
 	}   // namespace
 
 	fs::path writeChallengeConfig(const LaunchContext& ctx, const Challenge& challenge)

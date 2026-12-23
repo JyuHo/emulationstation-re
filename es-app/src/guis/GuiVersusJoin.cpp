@@ -6,6 +6,7 @@
 #include "guis/GuiLoading.h"
 #include "guis/GuiMsgBox.h"
 #include "versus/VersusGames.h"
+#include "versus/VersusLobby.h"
 
 namespace
 {
@@ -21,7 +22,7 @@ namespace
 	Search search(const VersusCode& code)
 	{
 		Search result;
-		const auto room = VersusGames::findRoom(code, result.error);
+		const auto room = VersusLobby::findRoom(code, result.error);
 		if (!room)
 			return result;
 

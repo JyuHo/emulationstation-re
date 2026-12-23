@@ -28,14 +28,6 @@ namespace VersusGames
 	std::string hostName(const VersusCode& code, const EsVersusPrints& prints);
 
 	std::string playerName();
-
-	// The local network first, then the public lobby of RetroArch. Waits for the answers: not for the thread of
-	// the interface. "error" is a text for the player when nothing is found.
-	std::optional<VersusRoom> findRoom(const VersusCode& code, std::string& error);
-
-	// The relay that the player chose, or an empty text without one. RetroArch can ask by itself, but it often fails, and
-	// then it opens a port of the router without a word. Waits, and says why in "error" when it gives nothing.
-	std::optional<std::string> findRelay(std::string& error);
 }   // namespace VersusGames
 
 #endif   // ES_APP_VERSUS_VERSUS_GAMES_H

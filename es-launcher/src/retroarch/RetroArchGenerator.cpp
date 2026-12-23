@@ -6,7 +6,7 @@
 #include "retroarch/RetroArchGenerator.h"
 
 #include "es-launcher/EvdevLayout.h"
-#include "es-launcher/Launcher.h"
+#include "es-launcher/FindCore.h"
 #include "es-launcher/LaunchError.h"
 #include "retroarch/Cores.h"
 #include "retroarch/RetroArchChallenge.h"

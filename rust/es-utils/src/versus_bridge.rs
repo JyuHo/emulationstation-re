@@ -78,7 +78,7 @@ fn password_packet(salt: u32, password: &[u8]) -> Vec<u8> {
     let mut sum = Sha256::new();
     sum.update(format!("{salt:08X}").as_bytes());
     sum.update(password);
-    let sum: String = sum.digest().iter().map(|b| format!("{b:02x}")).collect();
+    let sum = crate::hex(&sum.digest());
     let length = u32::try_from(sum.len()).unwrap_or_default();
     let mut packet = PASSWORD_COMMAND.to_be_bytes().to_vec();
     packet.extend(length.to_be_bytes());

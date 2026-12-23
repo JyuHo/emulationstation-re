@@ -56,6 +56,7 @@ add_library(es-launcher-objects OBJECT
     src/retroarch/CoresVice.cpp
     src/retroarch/RetroArchBezelCutout.cpp
     src/retroarch/RetroArchChallenge.cpp
+    src/retroarch/RetroArchMatch.cpp
     src/retroarch/RetroArchControllers.cpp
     src/retroarch/RetroArchSession.cpp
     src/retroarch/RetroArchVideo.cpp

@@ -84,8 +84,11 @@ set(ES_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlay.h # batocera
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlaySettings.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/LaunchFollower.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/LaunchLock.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/Versus.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusMatch.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusGames.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusLobby.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusPlay.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiVersus.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/Challenge.h
@@ -553,8 +556,10 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlayGame.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlaySettings.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/LaunchFollower.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/LaunchLock.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/Versus.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusGames.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusLobby.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusPlay.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiVersus.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiVersusHost.cpp

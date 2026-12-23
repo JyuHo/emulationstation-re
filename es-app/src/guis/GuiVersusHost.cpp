@@ -10,6 +10,7 @@
 #include "guis/GuiLoading.h"
 #include "guis/GuiNetPlaySettings.h"
 #include "versus/VersusGames.h"
+#include "versus/VersusLobby.h"
 
 namespace
 {
@@ -24,7 +25,7 @@ namespace
 		window->pushGui(new GuiLoading<std::string>(window, _("PLEASE WAIT"), [match](IGuiLoadingHandler*)
 		    {
 			    std::string error;
-			    if (const auto relay = VersusGames::findRelay(error))
+			    if (const auto relay = VersusLobby::findRelay(error))
 				    match->relay = *relay;
 			    return error; }, [window, game, match](const std::string& error)
 		    {

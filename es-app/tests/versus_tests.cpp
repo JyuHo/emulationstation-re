@@ -1,6 +1,6 @@
 // The C++ side of the matches. The rules are tested in rust/es-utils/src/versus*.rs.
 
-#include "versus/Versus.h"
+#include "versus/VersusMatch.h"
 
 #include <cstdio>
 #include <iostream>

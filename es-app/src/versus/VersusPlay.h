@@ -3,7 +3,7 @@
 #define ES_APP_VERSUS_VERSUS_PLAY_H
 
 #include "LaunchFollower.h"
-#include "versus/Versus.h"
+#include "versus/VersusMatch.h"
 
 // The launch of a match: tells the players who won, then shows the result
 class VersusPlay : public LaunchFollower

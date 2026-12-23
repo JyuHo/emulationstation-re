@@ -3,7 +3,7 @@
 #define ES_APP_GUIS_GUI_VERSUS_H
 
 #include "guis/GuiSettings.h"
-#include "versus/Versus.h"
+#include "versus/VersusMatch.h"
 
 #include <memory>
 #include <string>

@@ -3,6 +3,7 @@
 #include "FileData.h"
 #include "InputConfig.h"
 #include "InputManager.h"
+#include "LaunchLock.h"
 #include "Paths.h"
 #include "SaveState.h"
 #include "SaveStateRepository.h"
@@ -11,8 +12,9 @@
 #include "SystemData.h"
 #include "catalog/CatalogInstaller.h"
 #include "challenges/Challenge.h"
+#include "es-launcher/FindCore.h"
 #include "renderers/Renderer.h"
-#include "versus/Versus.h"
+#include "versus/VersusMatch.h"
 
 #include <algorithm>
 
@@ -120,38 +122,10 @@ namespace GameLauncher
 		return file ? file->string() : "";
 	}
 
-	static launcher::Netplay readMatch(const VersusMatch& match)
-	{
-		launcher::Netplay netplay;
-		netplay.mode = match.isHost() ? launcher::Netplay::Mode::Host : launcher::Netplay::Mode::Client;
-		netplay.password = match.password;
-		netplay.nickname = match.nickname;
-		netplay.announce = match.announce;
-		netplay.relay = match.relay;
-		if (match.room)
-		{
-			netplay.host = "127.0.0.1";
-			netplay.port = match.bridgePort;
-			netplay.password.clear();   // the bridge gives it
-			netplay.session = match.room->session;
-		}
-		return netplay;
-	}
-
-	// The configuration that nobody can change during the game
-	static std::optional<launcher::Challenge> readLock(const LaunchGameOptions& options)
-	{
-		if (options.versus != nullptr)
-			return launcher::Challenge{ ChallengeSession::freePort(), {}, "versus" };
-		if (options.challenge != nullptr)
-			return launcher::Challenge{ ChallengeSession::freePort(), options.challenge->coreOptions() };
-		return std::nullopt;
-	}
-
 	static std::optional<launcher::Netplay> readNetplay(const LaunchGameOptions& options)
 	{
 		if (options.versus != nullptr)
-			return readMatch(*options.versus);
+			return LaunchLock::readMatch(*options.versus);
 
 		launcher::Netplay netplay;
 
@@ -291,7 +265,7 @@ namespace GameLauncher
 		ctx.netplay = readNetplay(options);
 		ctx.saveState = readSaveState(options.saveStateInfo);
 		ctx.currentSlot = latestSaveSlot(game);
-		ctx.challenge = readLock(options);
+		ctx.challenge = LaunchLock::read(options);
 		ctx.screenWidth = Renderer::getScreenWidth();
 		ctx.screenHeight = Renderer::getScreenHeight();
 

@@ -64,7 +64,6 @@ pub mod yaml;
 pub mod zip;
 
 /// Lowercase hexadecimal, as the known digests are written.
-#[cfg(test)]
 fn hex(bytes: &[u8]) -> String {
     use std::fmt::Write;
     bytes.iter().fold(String::new(), |mut hex, byte| {

@@ -10,10 +10,7 @@
 #include "es-launcher/LaunchContext.h"
 #include "es-launcher/LaunchError.h"
 
-#include <filesystem>
 #include <memory>
-#include <optional>
-#include <string>
 
 namespace es::launcher
 {
@@ -51,7 +48,4 @@ namespace es::launcher
 		std::unique_ptr<Generator> mGenerator;
 		bool mPrepared = false;
 	};
-
-	// The file of a libretro core, the one that a launch would use
-	ES_LAUNCHER_API std::optional<std::filesystem::path> findCore(const std::string& core, const LaunchPaths& paths);
 }
