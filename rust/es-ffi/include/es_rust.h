@@ -338,6 +338,21 @@ extern "C"
 	uint32_t es_xml_prepend(EsXml* document, uint32_t parent, EsText name);
 	uint32_t es_xml_append_copy(EsXml* document, uint32_t parent, const EsXml* other, uint32_t node);
 	void es_xml_remove(EsXml* document, uint32_t node);
+
+	// INI files, for es-launcher. The texts that a file gives are valid until it is changed.
+	struct EsIni;
+
+	EsIni* es_ini_parse(EsText text);
+	void es_ini_close(EsIni* ini);
+	bool es_ini_get(const EsIni* ini, EsText section, EsText key, EsText* value);
+	bool es_ini_has_section(const EsIni* ini, EsText section);
+	void es_ini_entries(const EsIni* ini, EsText section, void* out, EsAppend append);   // a key, its value, the next key...
+	void es_ini_set(EsIni* ini, EsText section, EsText key, EsText value);
+	void es_ini_add_section(EsIni* ini, EsText section);
+	void es_ini_remove(EsIni* ini, EsText section, EsText key);
+	void es_ini_remove_section(EsIni* ini, EsText section);
+	void es_ini_set_separator(EsIni* ini, EsText separator);
+	void es_ini_to_text(const EsIni* ini, void* out, EsAppend append);
 }
 
 #endif   // ES_RUST_H

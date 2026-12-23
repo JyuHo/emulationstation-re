@@ -53,7 +53,7 @@ A module is done when the parity test passes. A difference with the old code is 
 | Changes of the disk | `createDirectory`, `removeFile`, `removeDirectory`, `renameFile`, `copyFile`, `deleteDirectoryFiles`, `getFileMd5`, `isImage`, `isVideo`, `isAudio`, `isSVG` of `Utils::FileSystem` | **Emptying a folder removes its links, no longer the files they lead to.** A file is replaced at once: it was removed first, and lost if the renaming failed. Links to folders and broken links are removed. The cache knows what is in a renamed folder. The MD5 of a folder is empty |
 | Configuration of the system | reading and writing the file of `SystemConf` | The old file stays whole until the new one is complete: it was emptied first, and lost if the disk was full. The new file, that has the RetroAchievements password, is never readable by others, even for a moment |
 | Web addresses | `Utils::Uri` | `argument` and `setArgument` replace `arguments`. An address without a `/` after the site, or without `https://`, stays right |
-| XML | what `pugixml` reads with its default options | None. C++ still uses `pugixml` for its own files |
+| XML | what `pugixml` reads with its default options | None. `pugixml` is only left in the tests, to check the Rust code |
 | Arcade games | `MameNames` | None. A system that is there twice in `gamesdb.xml` keeps the games of both |
 | Titles of music files | what `AudioManager::playSong` read, with `id3v2lib` | A damaged file no longer makes ES read or write past its memory. Accents of Latin-1 tags are right. The title of an ID3v1 tag has no ` - ` before it, a tag whose title is empty is not used, a tag with an extended header is read. `.669` titles start after the mark of the format, `.it` titles have up to 26 letters |
 | Languages and regions of games | `LangInfo` | A system named `pc` is no longer japanese: its name was searched as a part of `pc88`. `(India)` is known: the old list had it with a wrong letter |
@@ -68,6 +68,7 @@ A module is done when the parity test passes. A difference with the old code is 
 | ScreenScraper | reading its answers: games, medias, genres, families and the quotas of the account | None. This code is only in the builds that have a developer login (`SCREENSCRAPER_DEV_LOGIN`) |
 | Themes | reading the files of the themes and their storyboards, with `Utils::Xml::Document` (`ThemeData*`, `ThemeStoryboard*`) | A theme file that includes itself is ignored the second time: ES crashed. In a file cut in the middle of an element, this element is left out: a part of it was kept |
 | Cemu | reading and writing `settings.xml` and the profiles of the controllers, in es-launcher | None. `libes-launcher.so` has its own copy of the Rust library, hidden from ES's |
+| INI files | `IniFile` of es-launcher: the settings of most emulators | None |
 
 `format` (C's `printf`), `join` and the other one-line functions of `Utils::String` stay in C++ until their callers move:
 calling Rust for them would only add work. The time zone (`localtime`, `mktime`) and the translated texts of

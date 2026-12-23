@@ -16,6 +16,7 @@ pub mod expression;
 pub mod files;
 pub mod genre;
 pub mod inflate;
+pub mod ini;
 pub mod korean;
 pub mod language;
 pub mod md5;

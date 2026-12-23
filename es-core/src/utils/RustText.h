@@ -7,13 +7,14 @@
 #include "es_rust.h"
 
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace Utils
 {
 	namespace RustText
 	{
-		inline EsText view(const std::string& text)
+		inline EsText view(std::string_view text)
 		{
 			return { reinterpret_cast<const uint8_t*>(text.data()), text.size() };
 		}
