@@ -228,7 +228,7 @@ fn hexadecimal(text: &[u8]) -> Option<(f64, usize)> {
     Some((value as f64 * 2f64.powi(power), 2 + length + exponent))
 }
 
-/// The number that a text starts with, even as `0x1F`, as pugixml reads it. It stays between 32-bit bounds.
+/// The number that a text starts with, even as `0x1F`, as pugixml reads it. It stays between the bounds.
 pub fn integer(text: &[u8], min: i64, max: i64) -> i64 {
     let text = text.trim_ascii_start();
     let is_negative = text.starts_with(b"-");
@@ -243,7 +243,9 @@ pub fn integer(text: &[u8], min: i64, max: i64) -> i64 {
         .iter()
         .map_while(|byte| char::from(*byte).to_digit(radix));
     let value = digits.fold(0i64, |value, digit| {
-        (value * i64::from(radix) + i64::from(digit)).min(1 << 32)
+        value
+            .saturating_mul(i64::from(radix))
+            .saturating_add(i64::from(digit))
     });
     let value = if is_negative { -value } else { value };
     value.clamp(min, max)

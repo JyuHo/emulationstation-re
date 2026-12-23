@@ -8,13 +8,12 @@
 #include "romm/RommCatalog.h"
 
 #include "utils/StringUtil.h"
+#include "utils/XmlDocument.h"
 #include "views/UIModeController.h"
 #include "FileData.h"
 #include "Log.h"
 #include "Settings.h"
 #include "LocaleES.h"
-
-#include <pugixml/src/pugixml.hpp>
 
 #include "SystemData.h"
 #include "FileData.h"
@@ -35,83 +34,83 @@ bool CollectionFilter::load(const std::string& file)
 
 	mPath = file;
 
-	pugi::xml_document doc;
-	pugi::xml_parse_result res = doc.load_file(WINSTRINGW(file).c_str());
-
-	if (!res)
+	Utils::Xml::Document doc;
+	std::string error;
+	const bool isRead = doc.read(file, error);
+	if (!isRead)
 	{
 		LOG(LogError) << "Could not parse filter collection !";
-		LOG(LogError) << res.description();
+		LOG(LogError) << error;
 		return false;
 	}
 
 	// actually read the file
-	pugi::xml_node root = doc.child("filter");
+	Utils::Xml::Node root = doc.root().child("filter");
 	if (!root)
 	{
 		LOG(LogError) << "filter collection is missing the <filter> tag!";
 		return false;
 	}
 
-	if (root.attribute("name"))
-		mName = root.attribute("name").value();
+	if (root.hasAttribute("name"))
+		mName = root.attribute("name");
 	else
 		mName = Utils::FileSystem::getStem(file);
 
-	for (pugi::xml_node node = root.first_child(); node; node = node.next_sibling())
+	for (Utils::Xml::Node node = root.firstChild(); node; node = node.next())
 	{
 		std::string name = node.name();
 
 		if (name == "system")
-			mSystemFilter.insert(node.text().as_string());
+			mSystemFilter.insert(node.text());
 		else if (name == "text")
-			mTextFilter = node.text().as_string();
+			mTextFilter = node.text();
 		else if (name == "genre")
 		{
-			auto genre = Genres::fromGenreName(node.text().as_string());
+			auto genre = Genres::fromGenreName(node.text());
 			if (genre != nullptr)
 				genreIndexFilteredKeys.insert(std::to_string(genre->id));
 		}
 		else if (name == "family")
-			familyIndexFilteredKeys.insert(node.text().as_string());
+			familyIndexFilteredKeys.insert(node.text());
 		else if (name == "ratings")
-			ratingsIndexFilteredKeys.insert(node.text().as_string());
+			ratingsIndexFilteredKeys.insert(node.text());
 		else if (name == "year")
-			yearIndexFilteredKeys.insert(node.text().as_string());
+			yearIndexFilteredKeys.insert(node.text());
 		else if (name == "players")
-			playersIndexFilteredKeys.insert(node.text().as_string());
+			playersIndexFilteredKeys.insert(node.text());
 		else if (name == "pubDev")
-			pubDevIndexFilteredKeys.insert(node.text().as_string());
+			pubDevIndexFilteredKeys.insert(node.text());
 		else if (name == "favorites")
-			favoritesIndexFilteredKeys.insert(node.text().as_string());
+			favoritesIndexFilteredKeys.insert(node.text());
 		else if (name == "kidGame")
-			kidGameIndexFilteredKeys.insert(node.text().as_string());
+			kidGameIndexFilteredKeys.insert(node.text());
 		else if (name == "played")
-			playedIndexFilteredKeys.insert(node.text().as_string());
+			playedIndexFilteredKeys.insert(node.text());
 		else if (name == "lang")
-			langIndexFilteredKeys.insert(node.text().as_string());
+			langIndexFilteredKeys.insert(node.text());
 		else if (name == "region")
-			regionIndexFilteredKeys.insert(node.text().as_string());
+			regionIndexFilteredKeys.insert(node.text());
 		else if (name == "cheevos")
-			cheevosIndexFilteredKeys.insert(node.text().as_string());
+			cheevosIndexFilteredKeys.insert(node.text());
 		else if (name == "vertical")
-			verticalIndexFilteredKeys.insert(node.text().as_string());
+			verticalIndexFilteredKeys.insert(node.text());
 		else if (name == "lightgun")
-			lightGunIndexFilteredKeys.insert(node.text().as_string());
+			lightGunIndexFilteredKeys.insert(node.text());
 		else if (name == "wheel")
-			wheelIndexFilteredKeys.insert(node.text().as_string());
+			wheelIndexFilteredKeys.insert(node.text());
 		else if (name == "trackball")
-			trackballIndexFilteredKeys.insert(node.text().as_string());
+			trackballIndexFilteredKeys.insert(node.text());
 		else if (name == "spinner")
-			spinnerIndexFilteredKeys.insert(node.text().as_string());
+			spinnerIndexFilteredKeys.insert(node.text());
 		else if (name == "downloaded")
-			downloadedIndexFilteredKeys.insert(node.text().as_string());
+			downloadedIndexFilteredKeys.insert(node.text());
 		else if (name == "hasMedia")
-			hasMediaIndexFilteredKeys.insert(node.text().as_string());
+			hasMediaIndexFilteredKeys.insert(node.text());
 		else if (name == "missingMedia")
-			missingMediaIndexFilteredKeys.insert(node.text().as_string());
+			missingMediaIndexFilteredKeys.insert(node.text());
 		else if (name == "tag")
-			tagIndexFilteredKeys.insert(node.text().as_string());
+			tagIndexFilteredKeys.insert(node.text());
 	}
 
 	for (auto& it : mFilterDecl)

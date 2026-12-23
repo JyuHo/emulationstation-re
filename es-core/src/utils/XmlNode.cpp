@@ -60,6 +60,12 @@ namespace Utils
 			return find(name, value) ? es_xml_to_integer(value) : 0;
 		}
 
+		long long Node::longAttribute(const std::string& name) const
+		{
+			EsText value{};
+			return find(name, value) ? es_xml_to_long(value) : 0;
+		}
+
 		bool Node::booleanAttribute(const std::string& name) const
 		{
 			const std::string value = attribute(name);
