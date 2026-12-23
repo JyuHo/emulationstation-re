@@ -1,5 +1,4 @@
 #include "utils/FileSystemUtil.h"
-#include "utils/FileSystemCache.h"
 #include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "utils/ZipFile.h"

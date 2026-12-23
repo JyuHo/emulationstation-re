@@ -1,5 +1,4 @@
 #include "utils/FileSystemUtil.h"
-#include "utils/FileSystemCache.h"
 #include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "utils/ZipFile.h"
@@ -37,8 +36,8 @@ namespace Utils
 			if (overWrite && exists(dst, false))
 				removeFile(dst);
 
-			FileCache::remove(path);
-			FileCache::remove(dst);
+			FileSystemCache::reset(path);
+			FileSystemCache::reset(dst);
 
 			return std::rename(src.c_str(), dst.c_str()) == 0;
 		}
@@ -56,8 +55,8 @@ namespace Utils
 
 			const bool copied = es_file_copy(RustText::view(path), RustText::view(pathD));
 
-			FileCache::remove(path);
-			FileCache::remove(pathD);
+			FileSystemCache::reset(path);
+			FileSystemCache::reset(pathD);
 
 			return copied;
 		}
