@@ -22,6 +22,7 @@ mod language;
 mod numbers;
 mod path;
 mod replace;
+mod retroarch;
 mod settings;
 mod song;
 mod text;

@@ -6,88 +6,68 @@
 #include "retroarch/ConfigFile.h"
 
 #include "util/Files.h"
+#include "utils/RustText.h"
 
-#include <algorithm>
 #include <fstream>
-#include <sstream>
+#include <iterator>
 
 namespace es::launcher::retroarch
 {
-	namespace fs = std::filesystem;
+	using Utils::RustText::view;
 
-	static std::string_view trim(std::string_view s)
+	ConfigFile::ConfigFile()
+	    : ConfigFile(es_retroarch_parse({}))
 	{
-		while (!s.empty() && (s.front() == ' ' || s.front() == '\t'))
-			s.remove_prefix(1);
-		while (!s.empty() && (s.back() == ' ' || s.back() == '\t' || s.back() == '\r'))
-			s.remove_suffix(1);
-		return s;
 	}
 
-	ConfigFile ConfigFile::load(const fs::path& path)
+	ConfigFile::ConfigFile(EsRetroArch* config)
+	    : mConfig(config, es_retroarch_close)
 	{
-		ConfigFile config;
+	}
 
-		std::ifstream in(path);
-		std::string line;
-		while (std::getline(in, line))
-		{
-			std::string_view view = trim(line);
-			if (view.empty() || view.front() == '#')
-				continue;
-
-			size_t equal = view.find('=');
-			if (equal == std::string_view::npos)
-				continue;
-
-			std::string_view key = trim(view.substr(0, equal));
-			std::string_view value = trim(view.substr(equal + 1));
-			if (value.size() >= 2 && value.front() == '"' && value.back() == '"')
-				value = value.substr(1, value.size() - 2);
-
-			if (!key.empty())
-				config.set(key, value);
-		}
-
-		return config;
+	ConfigFile ConfigFile::load(const std::filesystem::path& path)
+	{
+		std::ifstream in(path, std::ios::binary);
+		const std::string text((std::istreambuf_iterator<char>(in)), {});
+		return ConfigFile(es_retroarch_parse(view(text)));
 	}
 
 	std::optional<std::string> ConfigFile::get(std::string_view key) const
 	{
-		auto it = std::ranges::find(mEntries, key, &Entry::key);
-		if (it == mEntries.end())
+		EsText value{};
+		if (!es_retroarch_get(mConfig.get(), view(key), &value))
 			return std::nullopt;
-		return it->value;
+		return Utils::RustText::text(value);
 	}
 
 	void ConfigFile::set(std::string_view key, std::string_view value)
 	{
-		auto it = std::ranges::find(mEntries, key, &Entry::key);
-		if (it != mEntries.end())
-			it->value = value;
-		else
-			mEntries.push_back({ std::string(key), std::string(value) });
+		es_retroarch_set(mConfig.get(), view(key), view(value));
 	}
 
 	void ConfigFile::remove(std::string_view key)
 	{
-		std::erase_if(mEntries, [&](const Entry& e) { return e.key == key; });
+		es_retroarch_remove(mConfig.get(), view(key));
 	}
 
 	void ConfigFile::removeStartingWith(std::string_view prefix)
 	{
-		std::erase_if(mEntries, [&](const Entry& e) { return e.key.starts_with(prefix); });
+		es_retroarch_remove_starting_with(mConfig.get(), view(prefix));
+	}
+
+	size_t ConfigFile::size() const
+	{
+		return es_retroarch_count(mConfig.get());
 	}
 
 	std::string ConfigFile::toString() const
 	{
-		std::ostringstream out;
-		for (const Entry& e : mEntries)
-			out << e.key << " = \"" << e.value << "\"\n";
-		return out.str();
+		std::string text;
+		es_retroarch_to_text(mConfig.get(), &text, Utils::RustText::append);
+		return text;
 	}
 
-	void ConfigFile::save(const fs::path& path) const
+	void ConfigFile::save(const std::filesystem::path& path) const
 	{
 		util::writeFileAtomically(path, toString());
 	}

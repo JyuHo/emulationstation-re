@@ -206,6 +206,19 @@ if(ES_TESTS)
     target_link_libraries(es-rust-decorations-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-decorations-parity-tests COMMAND es-rust-decorations-parity-tests)
 
+    add_executable(es-rust-retroarch-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/retroarch_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/ConfigFile.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RetroArchBezelCutout.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/retroarch/ConfigFile.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/retroarch/RetroArchBezelCutout.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/util/DecorationFiles.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/util/Files.cpp)
+    target_include_directories(es-rust-retroarch-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-launcher/include ${CMAKE_SOURCE_DIR}/es-launcher/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-retroarch-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-retroarch-parity-tests COMMAND es-rust-retroarch-parity-tests)
+
     add_executable(es-rust-arcade-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/arcade_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/MameNames.cpp

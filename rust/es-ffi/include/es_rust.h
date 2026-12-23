@@ -390,6 +390,40 @@ extern "C"
 	bool es_decoration_child(EsText folder, EsText name, void* out, EsAppend append);
 	bool es_decoration_overlay(EsText folder, EsText name, bool isImage, void* out, EsAppend append);
 	bool es_decoration_find(const EsDecorationSearch* search, void* out, EsAppend append);
+
+	// The files of RetroArch, for es-launcher. The value that a file gives is valid until it is changed.
+	struct EsRetroArch;
+
+	EsRetroArch* es_retroarch_parse(EsText text);
+	void es_retroarch_close(EsRetroArch* config);
+	bool es_retroarch_get(const EsRetroArch* config, EsText key, EsText* value);
+	void es_retroarch_set(EsRetroArch* config, EsText key, EsText value);
+	void es_retroarch_remove(EsRetroArch* config, EsText key);
+	void es_retroarch_remove_starting_with(EsRetroArch* config, EsText start);
+	size_t es_retroarch_count(const EsRetroArch* config);
+	void es_retroarch_to_text(const EsRetroArch* config, void* out, EsAppend append);
+
+	// The size of a decoration, and the width of its borders around the game
+	struct EsCutout
+	{
+		int32_t width;
+		int32_t height;
+		int32_t left;
+		int32_t top;
+		int32_t right;
+		int32_t bottom;
+	};
+
+	struct EsViewport
+	{
+		int32_t x;
+		int32_t y;
+		int32_t width;
+		int32_t height;
+	};
+
+	bool es_cutout_parse(EsText text, EsCutout* cutout);
+	bool es_cutout_viewport(const EsCutout* cutout, int32_t screenWidth, int32_t screenHeight, EsViewport* viewport);
 }
 
 #endif   // ES_RUST_H
