@@ -3,7 +3,8 @@
 #include <cstdint>
 #include <string>
 #include <vector>
-#include <map>
+
+struct EsZip;
 
 namespace Utils
 {
@@ -22,32 +23,29 @@ namespace Utils
 		class ZipFile
 		{
 		public:
-			ZipFile();
-			~ZipFile();
+		  ZipFile() = default;
+		  ~ZipFile();
+		  ZipFile(const ZipFile&) = delete;
+		  ZipFile& operator=(const ZipFile&) = delete;
 
-			bool load(const std::string &filename);
-			bool extract(const std::string &member, const std::string &path, bool pathIsFullPath = false);
+		  bool load(const std::string& filename);
+		  bool extract(const std::string& member, const std::string& path, bool pathIsFullPath = false);
 
-			bool readBuffered(const std::string &name, zip_callback pCallback, void* pOpaque);
+		  bool readBuffered(const std::string& name, zip_callback pCallback, void* pOpaque);
 
-			std::string getFileCrc(const std::string &name);
-			std::string getFileMd5(const std::string &name);
-			std::string getAllFilesMd5();
-			
-			std::vector<std::string> namelist();
-			std::vector<ZipInfo> infolist();
+		  std::string getFileCrc(const std::string& name);
+		  std::string getFileMd5(const std::string& name);
+		  std::string getAllFilesMd5();
 
-			static unsigned int computeCRC(unsigned int crc, const void* ptr, size_t buf_len);
-			// Inflates an in-memory gzip stream; false when it is not one or is damaged
-			static bool gunzip(const std::string& data, std::string& output);
+		  std::vector<std::string> namelist();
+		  std::vector<ZipInfo> infolist();
 
-		  private:
-			std::string getInternalFilename(const std::string& fileName);
+		  static unsigned int computeCRC(unsigned int crc, const void* ptr, size_t buf_len);
+		  // Inflates an in-memory gzip stream; false when it is not one or is damaged
+		  static bool gunzip(const std::string& data, std::string& output);
 
-			std::map<std::string, std::string> mUtfTo437Names;
-			bool mUtfTableBuilt;
-			void* mZipFile;
-
-		}; // DateTime
+		private:
+		  EsZip* mZip = nullptr;
+		};
 	}
 }

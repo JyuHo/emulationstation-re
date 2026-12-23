@@ -114,4 +114,14 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-rust-file-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-file-parity-tests COMMAND es-rust-file-parity-tests)
+
+    add_executable(es-rust-zip-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/zip_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/ZipFile.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-zip-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-zip-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-zip-parity-tests COMMAND es-rust-zip-parity-tests)
 endif()

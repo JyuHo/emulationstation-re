@@ -9,6 +9,7 @@ pub mod compare;
 pub mod crc32;
 pub mod expression;
 pub mod files;
+pub mod inflate;
 pub mod korean;
 pub mod md5;
 pub mod numbers;
@@ -18,6 +19,7 @@ pub mod sha256;
 pub mod text;
 pub mod time;
 pub mod unicode;
+pub mod zip;
 
 /// Lowercase hexadecimal, as the known digests are written.
 #[cfg(test)]
