@@ -5,22 +5,24 @@
 #include "util/IniFile.h"
 
 #include "util/Files.h"
+#include "utils/RustText.h"
 
-#include <algorithm>
 #include <fstream>
-#include <sstream>
 
 namespace es::launcher::util
 {
 	namespace fs = std::filesystem;
+	using Utils::RustText::append;
+	using Utils::RustText::view;
 
-	static std::string_view trim(std::string_view s)
+	IniFile::IniFile()
+	    : IniFile(es_ini_parse({}))
 	{
-		while (!s.empty() && (s.front() == ' ' || s.front() == '\t'))
-			s.remove_prefix(1);
-		while (!s.empty() && (s.back() == ' ' || s.back() == '\t' || s.back() == '\r'))
-			s.remove_suffix(1);
-		return s;
+	}
+
+	IniFile::IniFile(EsIni* ini)
+	    : mIni(ini, es_ini_close)
+	{
 	}
 
 	IniFile IniFile::load(const fs::path& path)
@@ -32,169 +34,63 @@ namespace es::launcher::util
 
 	IniFile IniFile::parse(std::string_view text)
 	{
-		IniFile ini;
-
-		// PPSSPP writes a UTF-8 byte order mark
-		if (text.starts_with("\xEF\xBB\xBF"))
-			text.remove_prefix(3);
-
-		Section* current = nullptr;
-		while (!text.empty())
-		{
-			size_t end = text.find('\n');
-			std::string_view raw = text.substr(0, end);
-			text.remove_prefix(end == std::string_view::npos ? text.size() : end + 1);
-
-			std::string_view line = trim(raw);
-			if (line.size() >= 2 && line.front() == '[' && line.back() == ']')
-			{
-				current = &ini.getOrAdd(trim(line.substr(1, line.size() - 2)));
-				continue;
-			}
-
-			if (current == nullptr)
-				current = &ini.getOrAdd("");
-
-			size_t equal = line.find('=');
-			bool comment = line.empty() || line.front() == '#' || line.front() == ';';
-			if (comment || equal == std::string_view::npos || trim(line.substr(0, equal)).empty())
-			{
-				current->lines.push_back({ {}, std::string(trim(raw)) });
-				continue;
-			}
-
-			std::string key(trim(line.substr(0, equal)));
-			std::string value(trim(line.substr(equal + 1)));
-
-			// a key written twice keeps its last value, like the emulators read it
-			auto it = std::ranges::find(current->lines, key, &Line::key);
-			if (it != current->lines.end())
-				it->value = std::move(value);
-			else
-				current->lines.push_back({ std::move(key), std::move(value) });
-		}
-
-		return ini;
-	}
-
-	IniFile::Section* IniFile::find(std::string_view section)
-	{
-		auto it = std::ranges::find(mSections, section, &Section::name);
-		return it == mSections.end() ? nullptr : &*it;
-	}
-
-	const IniFile::Section* IniFile::find(std::string_view section) const
-	{
-		auto it = std::ranges::find(mSections, section, &Section::name);
-		return it == mSections.end() ? nullptr : &*it;
-	}
-
-	IniFile::Section& IniFile::getOrAdd(std::string_view section)
-	{
-		if (Section* existing = find(section))
-			return *existing;
-
-		// the keys before the first header belong to no section: they must stay first
-		if (section.empty())
-			return *mSections.insert(mSections.begin(), Section{ {}, {} });
-
-		mSections.push_back({ std::string(section), {} });
-		return mSections.back();
+		return IniFile(es_ini_parse(view(text)));
 	}
 
 	std::optional<std::string> IniFile::get(std::string_view section, std::string_view key) const
 	{
-		const Section* s = find(section);
-		if (s == nullptr || key.empty())
+		EsText value{};
+		if (!es_ini_get(mIni.get(), view(section), view(key), &value))
 			return std::nullopt;
-
-		auto it = std::ranges::find(s->lines, key, &Line::key);
-		if (it == s->lines.end())
-			return std::nullopt;
-		return it->value;
+		return Utils::RustText::text(value);
 	}
 
 	bool IniFile::hasSection(std::string_view section) const
 	{
-		return find(section) != nullptr;
+		return es_ini_has_section(mIni.get(), view(section));
 	}
 
 	std::vector<std::pair<std::string, std::string>> IniFile::entries(std::string_view section) const
 	{
+		std::vector<std::string> texts;   // a key, its value, the next key...
+		es_ini_entries(mIni.get(), view(section), &texts, Utils::RustText::addItem);
+
 		std::vector<std::pair<std::string, std::string>> result;
-		const Section* s = find(section);
-		if (s == nullptr)
-			return result;
-
-		for (const Line& line : s->lines)
-			if (!line.key.empty())
-				result.emplace_back(line.key, line.value);
-
+		for (size_t i = 0; i + 1 < texts.size(); i += 2)
+			result.emplace_back(std::move(texts[i]), std::move(texts[i + 1]));
 		return result;
 	}
 
 	void IniFile::addSection(std::string_view section)
 	{
-		getOrAdd(section);
+		es_ini_add_section(mIni.get(), view(section));
 	}
 
 	void IniFile::set(std::string_view section, std::string_view key, std::string_view value)
 	{
-		if (key.empty())
-			return;
-
-		Section& s = getOrAdd(section);
-		auto it = std::ranges::find(s.lines, key, &Line::key);
-		if (it != s.lines.end())
-		{
-			it->value = value;
-			return;
-		}
-
-		// after the last key, before the blank lines that separate it from the next section
-		auto last = std::ranges::find_if(s.lines.rbegin(), s.lines.rend(), [](const Line& l) { return !l.key.empty(); });
-		s.lines.insert(last.base(), { std::string(key), std::string(value) });
+		es_ini_set(mIni.get(), view(section), view(key), view(value));
 	}
 
 	void IniFile::remove(std::string_view section, std::string_view key)
 	{
-		if (Section* s = find(section))
-			std::erase_if(s->lines, [&](const Line& l) { return !l.key.empty() && l.key == key; });
+		es_ini_remove(mIni.get(), view(section), view(key));
 	}
 
 	void IniFile::removeSection(std::string_view section)
 	{
-		std::erase_if(mSections, [&](const Section& s) { return s.name == section; });
+		es_ini_remove_section(mIni.get(), view(section));
+	}
+
+	void IniFile::setSeparator(std::string_view separator)
+	{
+		es_ini_set_separator(mIni.get(), view(separator));
 	}
 
 	std::string IniFile::toString() const
 	{
-		std::ostringstream out;
-		bool empty = true;
-		bool endsWithBlank = false;
-		for (const Section& s : mSections)
-		{
-			if (!s.name.empty())
-			{
-				// a blank line between sections, unless the previous one already ends with one
-				if (!empty && !endsWithBlank)
-					out << '\n';
-				out << '[' << s.name << "]\n";
-				empty = false;
-				endsWithBlank = false;
-			}
-
-			for (const Line& l : s.lines)
-			{
-				if (l.key.empty())
-					out << l.value << '\n';
-				else
-					out << l.key << mSeparator << l.value << '\n';
-				empty = false;
-				endsWithBlank = l.key.empty() && l.value.empty();
-			}
-		}
-		return out.str();
+		std::string text;
+		es_ini_to_text(mIni.get(), &text, append);
+		return text;
 	}
 
 	void IniFile::save(const fs::path& path) const

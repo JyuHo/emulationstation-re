@@ -171,6 +171,16 @@ if(ES_TESTS)
     target_link_libraries(es-rust-uri-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-uri-parity-tests COMMAND es-rust-uri-parity-tests)
 
+    add_executable(es-rust-ini-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/ini_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/IniFile.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/util/Files.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/util/IniFile.cpp)
+    target_include_directories(es-rust-ini-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-launcher/include ${CMAKE_SOURCE_DIR}/es-launcher/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-ini-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-ini-parity-tests COMMAND es-rust-ini-parity-tests)
+
     add_executable(es-rust-arcade-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/arcade_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/MameNames.cpp

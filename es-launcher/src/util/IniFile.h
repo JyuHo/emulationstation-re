@@ -4,7 +4,10 @@
 
 #pragma once
 
+#include "es_rust.h"
+
 #include <filesystem>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -15,13 +18,14 @@ namespace es::launcher::util
 	// An INI file as the standalone emulators write them (DuckStation, PCSX2, PPSSPP, Dolphin):
 	// [Section] headers and `Key = Value` lines. Sections, keys and comments keep their order, so
 	// what the player changed in the emulator's own menus survives between launches. Names are
-	// case-sensitive, like the emulators' own parsers.
+	// case-sensitive, like the emulators' own parsers. The work is done in Rust: rust/es-utils/src/ini.rs.
 	class IniFile
 	{
 	public:
 		// An unreadable or missing file gives an empty file.
 		static IniFile load(const std::filesystem::path& path);
 		static IniFile parse(std::string_view text);
+		IniFile();
 
 		std::optional<std::string> get(std::string_view section, std::string_view key) const;
 		bool hasSection(std::string_view section) const;
@@ -49,27 +53,12 @@ namespace es::launcher::util
 
 		// What toString() writes between a key and its value: " = " by default; "=" for the
 		// emulators that do not trim keys (VICE)
-		void setSeparator(std::string_view separator) { mSeparator = separator; }
+		void setSeparator(std::string_view separator);
 
-	private:
-		struct Line
-		{
-			std::string key;     // empty for a comment or a blank line
-			std::string value;   // the whole line for a comment
-		};
+	  private:
+		explicit IniFile(EsIni* ini);
 
-		struct Section
-		{
-			std::string name;    // empty for the lines before the first header
-			std::vector<Line> lines;
-		};
-
-		Section* find(std::string_view section);
-		const Section* find(std::string_view section) const;
-		Section& getOrAdd(std::string_view section);
-
-		std::vector<Section> mSections;
-		std::string mSeparator = " = ";
+		std::unique_ptr<EsIni, void (*)(EsIni*)> mIni;
 	};
 
 	// A TOML basic string: "C:\\dir" with its backslashes and quotes escaped. xemu and Xenia
