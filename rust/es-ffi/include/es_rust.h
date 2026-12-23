@@ -159,6 +159,23 @@ extern "C"
 
 	bool es_color_is_valid(EsText text);
 	bool es_color_parse(EsText text, uint32_t* color);   // 0xRRGGBBAA. False if the length of the text is wrong
+
+	// Files. The content is empty if the file cannot be read
+	void es_file_text(EsText file, void* out, EsAppend append);    // without the mark of UTF-8
+	void es_file_lines(EsText file, void* out, EsAppend append);   // gives the lines one by one
+	void es_file_bytes(EsText file, void* out, EsAppend append);
+	bool es_file_write(EsText file, EsText content);
+	bool es_file_copy(EsText from, EsText to);
+	bool es_file_crc32(EsText file, uint32_t* crc);   // of the first 64 MB
+	struct EsFileInfo
+	{
+		uint64_t size;
+		int64_t changed;
+		int64_t modified;
+	};
+	bool es_file_info(EsText file, EsFileInfo* info);
+	void es_size_text(uint64_t size, size_t unit, void* out, EsAppend append);   // unit: 0 for KB, 1 for MB
+	uint32_t es_crc32(uint32_t crc, EsText data);
 }
 
 #endif   // ES_RUST_H

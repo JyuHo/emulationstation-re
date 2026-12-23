@@ -1,5 +1,6 @@
 #include "utils/FileSystemUtil.h"
 #include "utils/FileSystemCache.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "utils/ZipFile.h"
 #include "utils/md5.h"
@@ -30,39 +31,8 @@ namespace Utils
 		// look at the suffix and are case-insensitive.
 		std::string getFileCrc32(const std::string& filename)
 		{
-			std::string hex;
-
-			FILE* file = fopen(filename.c_str(), "rb");
-			if (file)
-			{
-// Retroarch CRC calculations are limited in size. See encoding_crc32.c
-#define CRC32_BUFFER_SIZE 1048576
-#define CRC32_MAX_MB 64
-
-				char* buffer = new char[CRC32_BUFFER_SIZE];
-				if (buffer)
-				{
-					size_t size;
-					unsigned int file_crc32 = 0;
-
-					for (int i = 0; i < CRC32_MAX_MB; i++)
-					{
-						size = fread(buffer, 1, CRC32_BUFFER_SIZE, file);   // NOLINT
-						if (size == 0)
-							break;
-
-						file_crc32 = Utils::Zip::ZipFile::computeCRC(file_crc32, buffer, size);
-					}
-
-					hex = Utils::String::toHexString(file_crc32);
-
-					delete[] buffer;
-				}
-
-				fclose(file);
-			}
-
-			return hex;
+			uint32_t crc = 0;
+			return es_file_crc32(RustText::view(filename), &crc) ? Utils::String::toHexString(crc) : "";
 		}
 
 		std::string getFileMd5(const std::string& filename)

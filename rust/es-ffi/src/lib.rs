@@ -9,6 +9,7 @@
 
 mod compare;
 mod expression;
+mod files;
 mod hashes;
 mod korean;
 mod numbers;

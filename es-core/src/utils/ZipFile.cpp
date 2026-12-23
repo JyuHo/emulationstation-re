@@ -9,6 +9,7 @@
 #include <string>
 #include "zip_file.hpp"
 #include "FileSystemUtil.h"
+#include "RustText.h"
 #include "md5.h"
 #include "Log.h"
 
@@ -27,7 +28,7 @@ namespace Utils
 	{
 		unsigned int ZipFile::computeCRC(unsigned int crc, const void* ptr, size_t buf_len)
 		{
-			return (mz_uint32)mz_crc32((mz_uint32)crc, (const mz_uint8*)ptr, buf_len);
+			return es_crc32(crc, { static_cast<const uint8_t*>(ptr), buf_len });
 		}
 
 		// Inflates a gzip stream (RFC 1952) held in memory: header, raw deflate data, then CRC32 and size
