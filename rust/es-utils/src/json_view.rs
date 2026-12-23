@@ -29,6 +29,18 @@ impl<'a> View<'a> {
         }
     }
 
+    pub fn exists(self) -> bool {
+        self.node.is_some()
+    }
+
+    pub fn is_text(self) -> bool {
+        matches!(self.value(), Some(Value::Text(_)))
+    }
+
+    pub fn is_array(self) -> bool {
+        matches!(self.value(), Some(Value::Array(_)))
+    }
+
     /// An empty text for what is not a text
     pub fn text(self) -> &'a [u8] {
         match self.value() {
@@ -55,6 +67,19 @@ impl<'a> View<'a> {
             Some(Value::Array(children)) => children,
             _ => &[],
         };
+        self.views(children)
+    }
+
+    /// The values of an object
+    pub fn fields(self) -> impl ExactSizeIterator<Item = View<'a>> {
+        let children: &[usize] = match self.value() {
+            Some(Value::Object(children)) => children,
+            _ => &[],
+        };
+        self.views(children)
+    }
+
+    fn views(self, children: &'a [usize]) -> impl ExactSizeIterator<Item = View<'a>> {
         children.iter().map(move |&child| View {
             node: Some(child),
             ..self

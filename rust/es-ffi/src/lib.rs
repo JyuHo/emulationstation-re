@@ -14,6 +14,7 @@ mod decorations;
 mod disk;
 mod expression;
 mod files;
+mod games_db;
 mod genre;
 mod hashes;
 mod ini;

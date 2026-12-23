@@ -1,202 +1,108 @@
-#include <chrono>
-#include <fstream>
-#include <memory>
-#include <thread>
 #include "scrapers/GamesDBJSONScraperResources.h"
-#include "scrapers/ScraperKeys.h"
-#include "utils/FileSystemUtil.h"
-#include <rapidjson/document.h>
-#include <rapidjson/error/en.h>
-#include "Log.h"
-#include "Paths.h"
 
 #ifdef GAMESDB_APIKEY
-using namespace rapidjson;
+
+#include "Log.h"
+#include "Paths.h"
+#include "scrapers/ScraperKeys.h"
+#include "utils/FileSystemUtil.h"
+
+#include <chrono>
+#include <thread>
 
 namespace
 {
-constexpr int MAX_WAIT_MS = 90000;
-constexpr int POLL_TIME_MS = 500;
-constexpr int MAX_WAIT_ITER = MAX_WAIT_MS / POLL_TIME_MS;
+	constexpr int MAX_WAIT_MS = 90000;
+	constexpr int POLL_TIME_MS = 500;
+	constexpr int MAX_WAIT_ITER = MAX_WAIT_MS / POLL_TIME_MS;
 
-constexpr char SCRAPER_RESOURCES_DIR[] = "scrapers";
-constexpr char DEVELOPERS_JSON_FILE[] = "gamesdb_developers.json";
-constexpr char PUBLISHERS_JSON_FILE[] = "gamesdb_publishers.json";
-constexpr char GENRES_JSON_FILE[] = "gamesdb_genres.json";
-constexpr char DEVELOPERS_ENDPOINT[] = "/Developers";
-constexpr char PUBLISHERS_ENDPOINT[] = "/Publishers";
-constexpr char GENRES_ENDPOINT[] = "/Genres";
+	std::string resourcesDir()
+	{
+		return Utils::FileSystem::getGenericPath(Paths::getCachePath() + "/scrapers");
+	}
+}   // namespace
 
-std::string genFilePath(const std::string& file_name)
+std::string TheGamesDBJSONRequestResources::getApiKey() const
 {
-	return Utils::FileSystem::getGenericPath(getScrapersResouceDir() + "/" + file_name);
+	return ScraperKeys::gamesDBAPIKey();
 }
-
-void ensureScrapersResourcesDir()
-{
-	std::string path = getScrapersResouceDir();
-	if (!Utils::FileSystem::exists(path))
-		Utils::FileSystem::createDirectory(path);
-}
-
-} // namespace
-
-
-std::string getScrapersResouceDir()
-{
-	return Utils::FileSystem::getGenericPath(Paths::getCachePath() + std::string("/") + SCRAPER_RESOURCES_DIR);
-}
-
-std::string TheGamesDBJSONRequestResources::getApiKey() const { return ScraperKeys::gamesDBAPIKey(); }
-
 
 void TheGamesDBJSONRequestResources::prepare()
 {
-	if (checkLoaded())
-	{
+	if (names.isComplete())
 		return;
-	}
 
-	if (loadResource(gamesdb_new_developers_map, "developers", genFilePath(DEVELOPERS_JSON_FILE)) &&
-		!gamesdb_developers_resource_request)
-	{
-		gamesdb_developers_resource_request = fetchResource(DEVELOPERS_ENDPOINT);
-	}
-	if (loadResource(gamesdb_new_publishers_map, "publishers", genFilePath(PUBLISHERS_JSON_FILE)) &&
-		!gamesdb_publishers_resource_request)
-	{
-		gamesdb_publishers_resource_request = fetchResource(PUBLISHERS_ENDPOINT);
-	}
-	if (loadResource(gamesdb_new_genres_map, "genres", genFilePath(GENRES_JSON_FILE)) && !gamesdb_genres_resource_request)
-	{
-		gamesdb_genres_resource_request = fetchResource(GENRES_ENDPOINT);
-	}
+	for (Resource& resource : mResources)
+		if (!loadFile(resource) && !resource.request)
+			resource.request = std::make_unique<HttpReq>("https://api.thegamesdb.net/v1" + resource.endpoint + "?apikey=" + HttpReq::urlEncode(getApiKey()));
 }
 
 void TheGamesDBJSONRequestResources::ensureResources()
 {
-
-	if (checkLoaded())
-	{
+	if (names.isComplete())
 		return;
-	}
-
 
 	for (int i = 0; i < MAX_WAIT_ITER; ++i)
 	{
-		if (gamesdb_developers_resource_request &&
-			saveResource(gamesdb_developers_resource_request.get(), gamesdb_new_developers_map, "developers",
-				genFilePath(DEVELOPERS_JSON_FILE)))
+		bool isWaiting = false;
+		for (Resource& resource : mResources)
 		{
+			if (resource.request && saveResource(resource))
+				resource.request.reset();
 
-			gamesdb_developers_resource_request.reset(nullptr);
-		}
-		if (gamesdb_publishers_resource_request &&
-			saveResource(gamesdb_publishers_resource_request.get(), gamesdb_new_publishers_map, "publishers",
-				genFilePath(PUBLISHERS_JSON_FILE)))
-		{
-			gamesdb_publishers_resource_request.reset(nullptr);
-		}
-		if (gamesdb_genres_resource_request && saveResource(gamesdb_genres_resource_request.get(), gamesdb_new_genres_map,
-												   "genres", genFilePath(GENRES_JSON_FILE)))
-		{
-			gamesdb_genres_resource_request.reset(nullptr);
+			isWaiting = isWaiting || resource.request;
 		}
 
-		if (!gamesdb_developers_resource_request && !gamesdb_publishers_resource_request && !gamesdb_genres_resource_request)
-		{
+		if (!isWaiting)
 			return;
-		}
+
 		std::this_thread::sleep_for(std::chrono::milliseconds(POLL_TIME_MS));
 	}
+
 	LOG(LogError) << "Timed out while waiting for resources\n";
 }
 
-bool TheGamesDBJSONRequestResources::checkLoaded()
+// False while the answer is not there
+bool TheGamesDBJSONRequestResources::saveResource(const Resource& resource)
 {
-	return !gamesdb_new_genres_map.empty() && !gamesdb_new_developers_map.empty() && !gamesdb_new_publishers_map.empty();
-}
+	HttpReq& request = *resource.request;
+	const auto status = request.status();
+	if (status == HttpReq::REQ_IN_PROGRESS)
+		return false;
 
-bool TheGamesDBJSONRequestResources::saveResource(HttpReq* req, std::unordered_map<int, std::string>& resource,
-	const std::string& resource_name, const std::string& file_name)
-{
-
-	if (req == nullptr)
+	if (status != HttpReq::REQ_SUCCESS)
 	{
-		LOG(LogError) << "Http request pointer was null\n";
+		LOG(LogError) << "Resource request for " << resource.file << " failed:\n\t" << request.getErrorMsg();
 		return true;
 	}
-	if (req->status() == HttpReq::REQ_IN_PROGRESS)
+
+	const std::string content = request.getContent();
+	std::string error;
+	if (!names.read(resource.kind, content, error))
 	{
-		return false; // Not ready: wait some more
-	}
-	if (req->status() != HttpReq::REQ_SUCCESS)
-	{
-		LOG(LogError) << "Resource request for " << file_name << " failed:\n\t" << req->getErrorMsg();
-		return true; // Request failed, resetting request.
+		LOG(LogError) << "TheGamesDBJSONRequest - Wrong answer for " << resource.file << ":\n\t" << error;
+		return true;
 	}
 
-	ensureScrapersResourcesDir();
+	if (!Utils::FileSystem::exists(resourcesDir()))
+		Utils::FileSystem::createDirectory(resourcesDir());
 
-	std::ofstream fout(file_name);
-	fout << req->getContent();
-	fout.close();
-	loadResource(resource, resource_name, file_name);
+	Utils::FileSystem::writeAllText(resourcesDir() + "/" + resource.file, content);
 	return true;
 }
 
-std::unique_ptr<HttpReq> TheGamesDBJSONRequestResources::fetchResource(const std::string& endpoint)
+bool TheGamesDBJSONRequestResources::loadFile(const Resource& resource)
 {
-	std::string path = "https://api.thegamesdb.net/v1";
-	path += endpoint;
-	path += "?apikey=" + HttpReq::urlEncode(getApiKey());
+	const std::string path = resourcesDir() + "/" + resource.file;
+	if (!Utils::FileSystem::exists(path))
+		return false;
 
-	return std::unique_ptr<HttpReq>(new HttpReq(path));
+	std::string error;
+	if (names.read(resource.kind, Utils::FileSystem::readAllText(path), error))
+		return true;
+
+	LOG(LogError) << "TheGamesDBJSONRequest - Cannot use " << path << ":\n\t" << error;
+	return false;
 }
 
-
-int TheGamesDBJSONRequestResources::loadResource(
-	std::unordered_map<int, std::string>& resource, const std::string& resource_name, const std::string& file_name)
-{
-
-
-	std::ifstream fin(file_name);
-	if (!fin.good())
-	{
-		return 1;
-	}
-	std::stringstream buffer;
-	buffer << fin.rdbuf();
-	Document doc;
-	doc.Parse(buffer.str().c_str());
-
-	if (doc.HasParseError())
-	{
-		std::string err = std::string("TheGamesDBJSONRequest - Error parsing JSON for resource file ") + file_name +
-						  ":\n\t" + GetParseError_En(doc.GetParseError());
-		LOG(LogError) << err;
-		return 1;
-	}
-
-	if (!doc.HasMember("data") || !doc["data"].HasMember(resource_name.c_str()) ||
-		!doc["data"][resource_name.c_str()].IsObject())
-	{
-		std::string err = "TheGamesDBJSONRequest - Response had no resource data.\n";
-		LOG(LogError) << err;
-		return 1;
-	}
-	auto& data = doc["data"][resource_name.c_str()];
-
-	for (Value::ConstMemberIterator itr = data.MemberBegin(); itr != data.MemberEnd(); ++itr)
-	{
-		auto& entry = itr->value;
-		if (!entry.IsObject() || !entry.HasMember("id") || !entry["id"].IsInt() || !entry.HasMember("name") ||
-			!entry["name"].IsString())
-		{
-			continue;
-		}
-		resource[entry["id"].GetInt()] = entry["name"].GetString();
-	}
-	return resource.empty();
-}
 #endif

@@ -15,6 +15,7 @@ pub mod disk;
 pub mod encoding;
 pub mod expression;
 pub mod files;
+pub mod games_db;
 pub mod genre;
 pub mod inflate;
 pub mod ini;

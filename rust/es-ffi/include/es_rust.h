@@ -538,6 +538,38 @@ extern "C"
 	void es_steam_grid_image(EsText json, uint8_t picture, void* out, EsAppend append);
 	void es_steam_grid_name(EsText json, void* out, EsAppend append);
 	void es_steam_grid_search(EsText json, EsText title, bool keepsOthers, size_t count, void* out, EsAddNamedId add);
+
+	// The scraper of TheGamesDB
+	struct EsGamesDbNames;
+
+	// The texts are only valid during the call that gives the game
+	struct EsGamesDbGame
+	{
+		int32_t id;
+		EsText name;
+		EsText description;
+		EsText releaseDate;   // YYYY-MM-DD
+		EsText developer;
+		EsText publisher;
+		EsText genre;
+		EsText players;
+		EsText boxart;
+	};
+
+	// These functions must not throw
+	typedef void (*EsAddGamesDbGame)(void* out, const EsGamesDbGame* game);
+	typedef void (*EsAddPicture)(void* out, EsText type, EsText url);
+
+	EsGamesDbNames* es_games_db_names_new();
+	void es_games_db_names_close(EsGamesDbNames* names);
+	// 0 for the developers, 1 for the publishers, 2 for the genres. If it fails, "append" receives why
+	bool es_games_db_names_read(EsGamesDbNames* names, uint8_t kind, EsText json, void* error, EsAppend append);
+	bool es_games_db_names_is_complete(const EsGamesDbNames* names);
+	// 0: right, 1: cannot be read ("append" receives why), 2: no games, 3: no covers
+	uint8_t es_games_db_check(EsText json, void* error, EsAppend append);
+	void es_games_db_ids(EsText json, void* out, EsAddCodes add);
+	void es_games_db_games(EsText json, const EsGamesDbNames* names, void* out, EsAddGamesDbGame add);
+	void es_games_db_images(EsText json, int32_t id, void* out, EsAddPicture add);
 }
 
 #endif   // ES_RUST_H

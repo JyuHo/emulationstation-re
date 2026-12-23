@@ -7,40 +7,40 @@
 
 #ifdef GAMESDB_APIKEY
 
-#include <fstream>
+#include "HttpReq.h"
+#include "scrapers/GamesDBData.h"
+
+#include <array>
 #include <memory>
 #include <string>
-#include <unordered_map>
-#include "HttpReq.h"
 
+// The names of the developers, the publishers and the genres. They are asked to the site once, then kept in the cache.
 struct TheGamesDBJSONRequestResources
 {
-	TheGamesDBJSONRequestResources() = default;
-
 	void prepare();
 	void ensureResources();
 	std::string getApiKey() const;
 
-	std::unordered_map<int, std::string> gamesdb_new_developers_map;
-	std::unordered_map<int, std::string> gamesdb_new_publishers_map;
-	std::unordered_map<int, std::string> gamesdb_new_genres_map;
+	GamesDB::Names names;
 
   private:
-	bool checkLoaded();
+	struct Resource
+	{
+		GamesDB::Kind kind;
+		std::string file;
+		std::string endpoint;
+		std::unique_ptr<HttpReq> request;
+	};
 
-	bool saveResource(HttpReq* req, std::unordered_map<int, std::string>& resource, const std::string& resource_name,
-		const std::string& file_name);
-	std::unique_ptr<HttpReq> fetchResource(const std::string& endpoint);
+	bool loadFile(const Resource& resource);
+	bool saveResource(const Resource& resource);
 
-	int loadResource(
-		std::unordered_map<int, std::string>& resource, const std::string& resource_name, const std::string& file_name);
-
-	std::unique_ptr<HttpReq> gamesdb_developers_resource_request;
-	std::unique_ptr<HttpReq> gamesdb_publishers_resource_request;
-	std::unique_ptr<HttpReq> gamesdb_genres_resource_request;
+	std::array<Resource, 3> mResources{ {
+		{ GamesDB::Kind::Developers, "gamesdb_developers.json", "/Developers", nullptr },
+		{ GamesDB::Kind::Publishers, "gamesdb_publishers.json", "/Publishers", nullptr },
+		{ GamesDB::Kind::Genres, "gamesdb_genres.json", "/Genres", nullptr },
+	} };
 };
-
-std::string getScrapersResouceDir();
 #endif
 
-#endif // ES_APP_SCRAPERS_GAMES_DB_JSON_SCRAPER_H
+#endif   // ES_APP_SCRAPERS_GAMES_DB_JSON_SCRAPER_RESOURCES_H
