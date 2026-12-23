@@ -82,4 +82,22 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-rust-path-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-path-parity-tests COMMAND es-rust-path-parity-tests)
+
+    file(GLOB ES_REFERENCE_EXPRESSION ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/MathExpr*.cpp)
+    add_executable(es-rust-expression-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/expression_parity_tests.cpp
+        ${ES_REFERENCE_EXPRESSION}
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/HtmlColor.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemPath.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/HtmlColor.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/MathExpr.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/MathExprMethods.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtil.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtilDateTime.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-expression-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-expression-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-expression-parity-tests COMMAND es-rust-expression-parity-tests)
 endif()

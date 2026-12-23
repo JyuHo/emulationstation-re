@@ -5,105 +5,77 @@
 // Modifications: www.K3A.me (changed token class, float numbers, added support for boolean operators, added support for strings)
 // Licence: MIT
 
-#include <cstdlib>
-#include <iostream>
-#include <sstream>
-#include <stdexcept>
-#include <math.h>
-#include <stdio.h>
-#include <set>
-#include <functional>
 #include <algorithm>
+#include <cstring>
+#include <stdexcept>
 
-#include "MathExpr.h"
-#include "StringUtil.h"
-#include "FileSystemUtil.h"
-#include "TimeUtil.h"
-#include "math/Misc.h"
 #include "LocaleES.h"
-#include "utils/HtmlColor.h"
 #include "Settings.h"
-
+#include "math/Misc.h"
+#include "utils/FileSystemUtil.h"
 #include "utils/MathExprInternal.h"
+#include "utils/RustText.h"
+#include "utils/StringUtil.h"
+#include "utils/TimeUtil.h"
 
 namespace Utils
 {
 	// NOLINTNEXTLINE(bugprone-throwing-static-initialization): fixed built-in method table
 	std::map<MethodSignature, std::function<std::string(const Args&)>> _methods = {
-	// method call
-#include "utils/MathExprMethods.inc"   // method call
+#include "utils/MathExprMethods.inc"
 	};
 
-	std::string MathExpr::evaluateMethods(const std::string& expr, ValueMap* vars)   // method call
+	namespace
 	{
-		std::string evalxp = expr;
-
-		// Evaluate functions
-		for (auto method : extractMethods(evalxp))   // method call
+		// What the Rust engine asks for, while it evaluates an expression
+		bool findVariable(void* context, EsText name, EsValue* value) noexcept
 		{
-			// Evaluate arguments
-			for (int arg = 0; arg < (int)method.arguments.size(); arg++)   // method call
-			{
-				const MathExpr::Value& val = evaluate(method.arguments[arg].c_str(), vars);                                                 // method call
-				if (val.type == STRING)                                                                                                     // method call
-					method.arguments[arg] = addStringQuotes(val.string);                                                                    // method call
-				else if (val.type == NUMBER)                                                                                                // method call
-					method.arguments[arg] = val.number == (int)val.number ? std::to_string((int)val.number) : std::to_string(val.number);   // method call
-			}
+			const auto* vars = static_cast<const MathExpr::ValueMap*>(context);
+			const auto it = vars->find(RustText::text(name));
+			if (it == vars->cend())
+				return false;
 
-			MethodSignature key(method.name, method.arguments.size());   // method call
-			auto it = _methods.find(key);                                // method call
-			if (it == _methods.cend())                                   // method call
-			{
-				key = MethodSignature(method.name, -1);   // method call
-				it = _methods.find(key);                  // method call
-			}
-
-			if (it != _methods.cend())   // method call
-			{
-				auto result = it->second(method.arguments);                               // method call
-				evalxp = Utils::String::replace(evalxp, method.fullExpression, result);   // method call
-			}
-			else
-				throw std::domain_error("Unknown method name" + method.name + "()");
+			*value = { it->second.type, it->second.number, RustText::view(it->second.string) };
+			return true;
 		}
 
-		// Conditional expressions: resolve them one by one
-		while (evalxp.find('?') != std::string::npos)
+		bool callMethod(void*, EsText name, const EsText* arguments, size_t count, void* out, EsAppend append) noexcept
 		{
-			auto xp = parseConditionalExpression(evalxp);
-			if (xp == nullptr)
-				break;
+			Args args;
+			for (size_t i = 0; i < count; ++i)
+				args.push_back(RustText::text(arguments[i]));
 
-			Expression* selected = xp;
-			while (selected->truePart != nullptr && selected->falsePart != nullptr)
+			auto it = _methods.find(MethodSignature(RustText::text(name), static_cast<int>(count)));
+			if (it == _methods.cend())
+				it = _methods.find(MethodSignature(RustText::text(name), -1));   // any number of arguments
+			if (it == _methods.cend())
+				return false;
+
+			try
 			{
-				bool isTruePart = false;
-				if (selected->expression == "1")
-					isTruePart = true;
-				else if (selected->expression != "0")
-				{
-					try
-					{
-						auto ret = evaluate(selected->expression.c_str(), vars);
-						isTruePart = ret.type == Utils::MathExpr::NUMBER && ret.number != 0;
-					}
-					catch (...)
-					{
-					}
-				}
-
-				selected = isTruePart ? selected->truePart : selected->falsePart;
+				const std::string result = it->second(args);
+				append(out, reinterpret_cast<const uint8_t*>(result.data()), result.size());
+				return true;
 			}
-
-			const std::string previous = evalxp;
-			evalxp = Utils::String::replace(evalxp, xp->fullExpression, selected->toString());
-			delete xp;
-
-			if (evalxp == previous)   // nothing replaced: avoid an endless loop
-				break;
+			catch (const std::exception&)
+			{
+				return false;   // an exception must not go through Rust
+			}
 		}
+	}   // namespace
 
-		return evalxp;
+	MathExpr::Value MathExpr::evaluate(const char* expr, ValueMap* vars, bool asColor)
+	{
+		const EsExpressionHost host{ vars, vars != nullptr ? findVariable : nullptr, callMethod };
+		EsValue result{};
+		std::string text;
+		if (!es_expression_evaluate({ reinterpret_cast<const uint8_t*>(expr), std::strlen(expr) }, asColor, &host, &result, &text, RustText::append))
+			throw std::domain_error(text);
+
+		Value value;
+		value.type = result.kind;
+		value.number = result.number;
+		value.string = std::move(text);
+		return value;
 	}
 }   // namespace Utils

@@ -4,7 +4,9 @@
 mod blocks;
 pub mod case;
 mod case_tables;
+pub mod color;
 pub mod compare;
+pub mod expression;
 pub mod korean;
 pub mod md5;
 pub mod numbers;

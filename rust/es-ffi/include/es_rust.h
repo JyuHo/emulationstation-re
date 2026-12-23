@@ -136,6 +136,29 @@ extern "C"
 	void es_path_create_relative(EsText path, EsText folder, EsText home, void* out, EsAppend append);
 	// True if the result still has to be made canonical
 	bool es_path_resolve(EsText path, EsText folder, EsText home, void* out, EsAppend append);
+
+	// Expressions of the themes. The kind has the bits of MathExpr::ValueType: 2 for a number, 4 for a text
+	struct EsValue
+	{
+		uint32_t kind;
+		double number;
+		EsText text;
+	};
+
+	// What the expressions find in C++. These functions must not throw
+	struct EsExpressionHost
+	{
+		void* context;
+		// False if there is no such variable. Null if there are no variables at all
+		bool (*variable)(void* context, EsText name, EsValue* value);
+		// False if there is no such function. Texts are in quotes, in the arguments and in the result
+		bool (*call)(void* context, EsText name, const EsText* arguments, size_t count, void* out, EsAppend append);
+	};
+	// Gives the text of the value through append. If the expression is wrong, returns false and gives the reason
+	bool es_expression_evaluate(EsText text, bool asColor, const EsExpressionHost* host, EsValue* value, void* out, EsAppend append);
+
+	bool es_color_is_valid(EsText text);
+	bool es_color_parse(EsText text, uint32_t* color);   // 0xRRGGBBAA. False if the length of the text is wrong
 }
 
 #endif   // ES_RUST_H

@@ -128,9 +128,129 @@ pub fn from_hex(text: &[u8]) -> u32 {
     value
 }
 
+/// The number at the start of a text, and its length: `strtod` of C, for the expressions of themes. Blanks
+/// before it are accepted, and there can be an exponent, or hexadecimal digits after `0x`.
+pub fn leading_double(text: &[u8]) -> (f64, usize) {
+    let blanks = count(text, |byte| matches!(byte, b' ' | b'\t'..=b'\r'));
+    let negative = text.get(blanks) == Some(&b'-');
+    let start = blanks + usize::from(negative || text.get(blanks) == Some(&b'+'));
+    let digits = &text[start..];
+
+    let (value, length) = if starts_with(digits, b"infinity") {
+        (f64::INFINITY, 8)
+    } else if starts_with(digits, b"inf") {
+        (f64::INFINITY, 3)
+    } else if starts_with(digits, b"nan") {
+        (f64::NAN.copysign(1.0), 3)
+    } else {
+        hexadecimal(digits).unwrap_or_else(|| decimal_start(digits))
+    };
+    match length {
+        0 => (0.0, 0),
+        _ if negative => (-value, start + length),
+        _ => (value, start + length),
+    }
+}
+
+fn starts_with(text: &[u8], word: &[u8]) -> bool {
+    text.get(..word.len())
+        .is_some_and(|start| start.eq_ignore_ascii_case(word))
+}
+
+fn count(text: &[u8], accept: impl Fn(&u8) -> bool) -> usize {
+    text.iter().take_while(|byte| accept(byte)).count()
+}
+
+/// The length of the digits and of the point among them. There must be a digit.
+fn mantissa(text: &[u8], accept: fn(&u8) -> bool) -> Option<usize> {
+    let whole = count(text, accept);
+    let decimals = match text.get(whole) {
+        Some(b'.') => count(&text[whole + 1..], accept),
+        _ => return (whole > 0).then_some(whole),
+    };
+    (whole + decimals > 0).then_some(whole + 1 + decimals)
+}
+
+/// The length of an exponent, or 0 if it has no digits.
+fn exponent(text: &[u8], letter: u8) -> usize {
+    if !text
+        .first()
+        .is_some_and(|b| b.eq_ignore_ascii_case(&letter))
+    {
+        return 0;
+    }
+    let sign = usize::from(matches!(text.get(1), Some(b'-' | b'+')));
+    match count(&text[1 + sign..], u8::is_ascii_digit) {
+        0 => 0,
+        digits => 1 + sign + digits,
+    }
+}
+
+fn decimal_start(text: &[u8]) -> (f64, usize) {
+    let Some(length) = mantissa(text, u8::is_ascii_digit) else {
+        return (0.0, 0);
+    };
+    let length = length + exponent(&text[length..], b'e');
+    let value = std::str::from_utf8(&text[..length]).map(str::parse);
+    (value.ok().and_then(Result::ok).unwrap_or_default(), length)
+}
+
+fn hexadecimal(text: &[u8]) -> Option<(f64, usize)> {
+    if !starts_with(text, b"0x") {
+        return None;
+    }
+    let digits = &text[2..];
+    let length = mantissa(digits, u8::is_ascii_hexdigit)?;
+    let (mut value, mut power, mut decimals) = (0u64, 0i32, false);
+    for byte in &digits[..length] {
+        let Some(digit) = char::from(*byte).to_digit(16) else {
+            decimals = true;
+            continue;
+        };
+        if value >> 60 == 0 {
+            value = (value << 4) | u64::from(digit);
+            power -= if decimals { 4 } else { 0 };
+        } else {
+            value |= u64::from(digit != 0); // too small to count, but not for the rounding
+            power += if decimals { 0 } else { 4 };
+        }
+    }
+    let exponent = exponent(&digits[length..], b'p');
+    let written = std::str::from_utf8(&digits[length..][..exponent]).unwrap_or_default();
+    if let Some(written) = written.get(1..) {
+        let limit = if written.starts_with('-') {
+            -9999
+        } else {
+            9999
+        };
+        power = power.saturating_add(written.parse::<i32>().unwrap_or(limit).clamp(-9999, 9999));
+    }
+    Some((value as f64 * 2f64.powi(power), 2 + length + exponent))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn numbers_at_the_start() {
+        for (text, value, length) in [
+            ("12", 12.0, 2),
+            ("1.5.5", 1.5, 3),
+            (" -.5e1x", -5.0, 6),
+            ("2e", 2.0, 1),
+            ("2e+", 2.0, 1),
+            ("0x1Fg", 31.0, 4),
+            ("0x.8p1", 1.0, 6),
+            ("0x", 0.0, 1),
+            ("Infinity", f64::INFINITY, 8),
+            (".", 0.0, 0),
+            ("abc", 0.0, 0),
+            ("", 0.0, 0),
+        ] {
+            assert_eq!(leading_double(text.as_bytes()), (value, length), "{text}");
+        }
+    }
 
     #[test]
     fn integers() {

@@ -9,7 +9,7 @@ const BLANKS: &[u8] = b" \t\r\n";
 const SHELL_SPECIAL: &[u8] = b"\\ \t'\"!$^&*(){}[]?;<>`|#~";
 
 /// Position of `what` in `text`, from `start` on.
-fn find(text: &[u8], what: &[u8], start: usize) -> Option<usize> {
+pub(crate) fn find(text: &[u8], what: &[u8], start: usize) -> Option<usize> {
     let first = *what.first()?;
     let last_start = text.len().checked_sub(what.len())?;
     let mut position = start;

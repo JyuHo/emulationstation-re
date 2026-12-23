@@ -16,17 +16,17 @@
 #include <algorithm>    // shunting-yard step
 
 #include "MathExpr.h"          // shunting-yard step
-#include "StringUtil.h"        // RPN token
-#include "FileSystemUtil.h"    // shunting-yard step
-#include "TimeUtil.h"          // shunting-yard step
+#include "utils/StringUtil.h"        // RPN token
+#include "utils/FileSystemUtil.h"    // shunting-yard step
+#include "utils/TimeUtil.h"          // shunting-yard step
 #include "math/Misc.h"         // shunting-yard step
 #include "LocaleES.h"          // shunting-yard step
-#include "utils/HtmlColor.h"   // shunting-yard step
+#include "HtmlColor.h"   // shunting-yard step
 #include "Settings.h"          // shunting-yard step
 
-#include "utils/MathExprInternal.h"
+#include "MathExprInternal.h"
 
-namespace Utils
+namespace Reference
 {
 	// NOLINTNEXTLINE(bugprone-throwing-static-initialization): fixed operator table
 	std::map<std::string, int> opPrecedence = {   // RPN token
@@ -51,7 +51,7 @@ namespace Utils
 			if (asColor && iscolor(expr, &colorEnd))   // RPN token
 			{
 				const char* colorEndPos = strstr(expr, colorEnd);
-				int color = (int)Utils::HtmlColor::parse(colorEndPos);
+				int color = (int)Reference::HtmlColor::parse(colorEndPos);
 				rpnQueue.push(new Value(color));
 				expr = colorEnd;
 				lastTokenWasOp = false;   // RPN token
@@ -245,4 +245,4 @@ namespace Utils
 		}
 		return rpnQueue;
 	}
-}   // namespace Utils
+}   // namespace Reference

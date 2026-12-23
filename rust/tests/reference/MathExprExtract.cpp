@@ -16,17 +16,17 @@
 #include <algorithm>
 
 #include "MathExpr.h"
-#include "StringUtil.h"
-#include "FileSystemUtil.h"
-#include "TimeUtil.h"
+#include "utils/StringUtil.h"
+#include "utils/FileSystemUtil.h"
+#include "utils/TimeUtil.h"
 #include "math/Misc.h"
 #include "LocaleES.h"
-#include "utils/HtmlColor.h"
+#include "HtmlColor.h"
 #include "Settings.h"
 
-#include "utils/MathExprInternal.h"
+#include "MathExprInternal.h"
 
-namespace Utils
+namespace Reference
 {
 	std::string reverseMethodToken(const std::string& input, int start)
 	{
@@ -182,4 +182,4 @@ namespace Utils
 		std::reverse(methods.begin(), methods.end());
 		return methods;
 	}
-}   // namespace Utils
+}   // namespace Reference
