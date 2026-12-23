@@ -156,4 +156,12 @@ if(ES_TESTS)
     add_test(NAME es-rust-change-parity-tests COMMAND es-rust-change-parity-tests)
     add_test(NAME es-rust-change-without-cache-parity-tests COMMAND es-rust-change-parity-tests)
     set_tests_properties(es-rust-change-without-cache-parity-tests PROPERTIES ENVIRONMENT ES_TEST_NO_CACHE=1)
+
+    add_executable(es-rust-config-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/config_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/SystemConf.cpp)
+    target_include_directories(es-rust-config-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-config-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-config-parity-tests COMMAND es-rust-config-parity-tests)
 endif()
