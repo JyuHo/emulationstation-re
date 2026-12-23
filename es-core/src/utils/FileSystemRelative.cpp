@@ -149,12 +149,16 @@ namespace Utils
 			std::string path = _path;   // getGenericPath(_path);
 			// std::string common = isDirectory(_common) ? getGenericPath(_common) : getParent(_common);
 
-			// check if path contains common
+			// check if path contains common, as a whole folder: "gba/x" is not in "gb"
 			if (path.find(_common) == 0 && path != _common)
 			{
-				_contains = true;
-				int trailingSlash = _common.find_last_of('/') == (_common.length() - 1) ? 0 : 1;
-				return path.substr(_common.length() + trailingSlash);
+				const bool isFolder = _common.empty() || _common.back() == '/';
+				const char next = path[_common.length()];
+				if (isFolder || next == '/' || next == '\\')
+				{
+					_contains = true;
+					return path.substr(_common.length() + (isFolder ? 0 : 1));
+				}
 			}
 
 			// it didn't
