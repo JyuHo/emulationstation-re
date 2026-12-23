@@ -100,4 +100,18 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-rust-expression-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-expression-parity-tests COMMAND es-rust-expression-parity-tests)
+
+    file(GLOB ES_FILE_SYSTEM ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystem*.cpp)
+    add_executable(es-rust-file-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/file_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/FileSystemFiles.cpp
+        ${ES_FILE_SYSTEM}
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtil.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtilDateTime.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
+        ${ES_REFERENCE_TEXT} ${ES_STRINGUTIL})
+    target_include_directories(es-rust-file-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-file-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-file-parity-tests COMMAND es-rust-file-parity-tests)
 endif()

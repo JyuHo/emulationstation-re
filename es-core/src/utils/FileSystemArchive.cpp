@@ -1,5 +1,6 @@
 #include "utils/FileSystemUtil.h"
 #include "utils/FileSystemCache.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "utils/ZipFile.h"
 #include "utils/md5.h"
@@ -53,31 +54,13 @@ namespace Utils
 
 			Utils::FileSystem::createDirectory(Utils::FileSystem::getParent(pathD));
 
-			char buf[512];
-			size_t size;
-
-			FILE* source = fopen(path.c_str(), "rb");
-			if (source == nullptr)
-				return false;
-
-			FILE* dest = fopen(pathD.c_str(), "wb");
-			if (dest == nullptr)
-			{
-				fclose(source);
-				return false;
-			}
-
-			while ((size = fread(buf, 1, 512, source)))   // NOLINT
-				fwrite(buf, 1, size, dest);
-
-			fclose(dest);
-			fclose(source);
+			const bool copied = es_file_copy(RustText::view(path), RustText::view(pathD));
 
 			FileCache::remove(path);
 			FileCache::remove(pathD);
 
-			return true;
-		}   // removeFile
+			return copied;
+		}
 
 		void deleteDirectoryFiles(const std::string& path, bool deleteDirectory)
 		{

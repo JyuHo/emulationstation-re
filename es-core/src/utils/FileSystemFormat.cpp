@@ -1,5 +1,6 @@
 #include "utils/FileSystemUtil.h"
 #include "utils/FileSystemCache.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "utils/ZipFile.h"
 #include "utils/md5.h"
@@ -25,46 +26,21 @@ namespace Utils
 	namespace FileSystem
 	{
 
+		static std::string sizeToString(unsigned long size, size_t unit)
+		{
+			std::string text;
+			es_size_text(size, unit, &text, RustText::append);
+			return text;
+		}
+
 		std::string megaBytesToString(unsigned long size)
 		{
-			static const char* SIZES[] = { "MB", "GB", "TB" };
-			int div = 0;
-			unsigned long rem = 0;
-
-			while (size >= 1024 && div < (int)(sizeof SIZES / sizeof *SIZES))
-			{
-				rem = (size % 1024);
-				div++;
-				size /= 1024;
-			}
-
-			double size_d = (float)size + (float)rem / 1024.0;
-
-			std::ostringstream out;
-			out.precision(2);
-			out << std::fixed << size_d << " " << SIZES[div];
-			return out.str();
+			return sizeToString(size, 1);
 		}
 
 		std::string kiloBytesToString(unsigned long size)
 		{
-			static const char* SIZES[] = { "KB", "MB", "GB", "TB" };
-			int div = 0;
-			unsigned long rem = 0;
-
-			while (size >= 1024 && div < (int)(sizeof SIZES / sizeof *SIZES))
-			{
-				rem = (size % 1024);
-				div++;
-				size /= 1024;
-			}
-
-			double size_d = (float)size + (float)rem / 1024.0;
-
-			std::ostringstream out;
-			out.precision(2);
-			out << std::fixed << size_d << " " << SIZES[div];
-			return out.str();
+			return sizeToString(size, 0);
 		}
 
 		std::string getTempPath()
