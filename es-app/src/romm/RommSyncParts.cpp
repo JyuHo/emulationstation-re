@@ -5,8 +5,6 @@
 #include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
 
-#include <rapidjson/document.h>
-
 #include <algorithm>
 #include <map>
 #include <regex>
@@ -122,7 +120,7 @@ namespace Romm
 	// A multi-file game as one ES entry: a playlist (A) or a folder game (B). False: not supported
 	// (skipped). "C" covers a sheet (cue/gdi...) the system loads at the top with its tracks beside
 	// it, which is how cue+bin games are usually kept locally.
-	bool buildMultiFile(const rapidjson::Value& rom, const rapidjson::Value& files, CatalogRecord& r, const rapidjson::Value*& firstFile)
+	bool buildMultiFile(const Utils::Json::Value& rom, const Utils::Json::Value& files, CatalogRecord& r, Utils::Json::Value& firstFile)
 	{
 		std::set<std::string> extensions = RommCatalog::getSystemExtensions(r.system);
 		if (extensions.empty())
@@ -134,7 +132,7 @@ namespace Romm
 			return false;
 
 		bool hasDescriptor = false;
-		for (auto& file : files.GetArray())
+		for (const Utils::Json::Value& file : files.children())
 		{
 			std::string category = Utils::String::toLower(Json::str(file, "category"));
 			if (NOT_PLAYABLE.find(category) != NOT_PLAYABLE.cend())
@@ -145,15 +143,15 @@ namespace Romm
 			std::string path = Utils::String::startsWith(full, romFolder + "/") ? full.substr(romFolder.size() + 1) : Json::str(file, "file_name");
 
 			CatalogRecord::Part p;
-			p.id = (int)Json::integer(file, "id", 0);
+			p.id = Json::smallInteger(file, "id", 0);
 			p.path = path;
 			p.size = Json::integer(file, "file_size_bytes", 0);
 
 			if (p.id <= 0 || !safeRelativePath(p.path))
 				return false;
 
-			if (firstFile == nullptr)
-				firstFile = &file;
+			if (!firstFile.exists())
+				firstFile = file;
 
 			hasDescriptor = hasDescriptor || DESCRIPTOR_EXTENSIONS.count(lowerExtension(p.path)) > 0;
 			r.parts.push_back(p);
@@ -241,9 +239,9 @@ namespace Romm
 			r.fileName = Utils::FileSystem::getFileName(single.path);
 			r.size = single.size;
 
-			for (auto& file : files.GetArray())
-				if ((int)Json::integer(file, "id", 0) == single.id)
-					firstFile = &file;
+			for (const Utils::Json::Value& file : files.children())
+				if (Json::smallInteger(file, "id", 0) == single.id)
+					firstFile = file;
 
 			return true;
 		}
@@ -272,9 +270,9 @@ namespace Romm
 			r.fileName = Utils::FileSystem::getFileName(sheet->path);
 			r.folderName = Utils::FileSystem::getStem(r.fileName);   // where it is downloaded first
 
-			for (auto& file : files.GetArray())
-				if ((int)Json::integer(file, "id", 0) == sheet->id)
-					firstFile = &file;
+			for (const Utils::Json::Value& file : files.children())
+				if (Json::smallInteger(file, "id", 0) == sheet->id)
+					firstFile = file;
 
 			return true;
 		}

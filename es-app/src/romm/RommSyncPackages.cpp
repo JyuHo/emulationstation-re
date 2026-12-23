@@ -5,8 +5,6 @@
 #include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
 
-#include <rapidjson/document.h>
-
 #include <regex>
 #include <set>
 #include <string>
@@ -39,17 +37,17 @@ namespace Romm
 	//  - else a PSN game (kind "psn"): base game, a .pkg at the top. ES shows <name>.psn, which
 	//    batocera-romm-ps3-install writes once it has installed the packages into RPCS3.
 	// The returned baseFile is the file whose URL and name the downloader uses for the entry.
-	bool buildPsn(const rapidjson::Value& rom, const rapidjson::Value& files, CatalogRecord& r, const rapidjson::Value*& baseFile)
+	bool buildPsn(const Utils::Json::Value& rom, const Utils::Json::Value& files, CatalogRecord& r, Utils::Json::Value& baseFile)
 	{
 		std::string romFolder = Json::str(rom, "full_path");
 		std::set<std::string> extensions = RommCatalog::getSystemExtensions(r.system);
-		const rapidjson::Value* base = nullptr;
-		const rapidjson::Value* firstTopPkg = nullptr;
-		const rapidjson::Value* disc = nullptr;
+		Utils::Json::Value base;
+		Utils::Json::Value firstTopPkg;
+		Utils::Json::Value disc;
 		std::vector<CatalogRecord::Part> parts;
 		long long size = 0;
 
-		for (auto& file : files.GetArray())
+		for (const Utils::Json::Value& file : files.children())
 		{
 			std::string name = Json::str(file, "file_name");
 			std::string ext = lowerExtension(name);
@@ -58,14 +56,14 @@ namespace Romm
 
 			if (ext != ".pkg" && ext != ".rap" && ext != ".edat")
 			{
-				if (top && disc == nullptr && ext != ".psn" && extensions.count(ext) > 0)
-					disc = &file;
+				if (top && !disc.exists() && ext != ".psn" && extensions.count(ext) > 0)
+					disc = file;
 
 				continue;
 			}
 
 			CatalogRecord::Part p;
-			p.id = (int)Json::integer(file, "id", 0);
+			p.id = Json::smallInteger(file, "id", 0);
 			p.path = !romFolder.empty() && Utils::String::startsWith(full, romFolder + "/") ? full.substr(romFolder.size() + 1) : name;
 			p.size = Json::integer(file, "file_size_bytes", 0);
 
@@ -74,11 +72,11 @@ namespace Romm
 
 			if (ext == ".pkg" && p.path.find('/') == std::string::npos)
 			{
-				if (firstTopPkg == nullptr)
-					firstTopPkg = &file;
+				if (!firstTopPkg.exists())
+					firstTopPkg = file;
 
-				if (base == nullptr && !isAddonPackage(name))
-					base = &file;
+				if (!base.exists() && !isAddonPackage(name))
+					base = file;
 			}
 
 			parts.push_back(p);
@@ -88,20 +86,20 @@ namespace Romm
 		if (parts.empty())
 			return false;
 
-		if (disc != nullptr)
+		if (disc.exists())
 		{
 			r.kind = "ps3addons";
 			r.parts = parts;
-			r.fileName = Utils::FileSystem::getFileName(Json::str(*disc, "file_name"));
-			r.size = Json::integer(*disc, "file_size_bytes", 0) + size;
+			r.fileName = Utils::FileSystem::getFileName(Json::str(disc, "file_name"));
+			r.size = Json::integer(disc, "file_size_bytes", 0) + size;
 			baseFile = disc;
 			return true;
 		}
 
-		if (base == nullptr)
+		if (!base.exists())
 			base = firstTopPkg;   // only packages named as add-ons at the top: the first one
 
-		if (base == nullptr)
+		if (!base.exists())
 			return false;
 
 		std::string name = Utils::FileSystem::getFileName(Json::str(rom, "fs_name"));
@@ -124,13 +122,13 @@ namespace Romm
 	// Switch: the game's updates and DLC (.nsp, .nsz), downloaded with it into switch_update/update/
 	// and switch_update/dlc/. By RomM category, else by title id (...800: update, ...000: a base game).
 	// The parts are ordered as the install expects them: base game, then updates, then DLC.
-	void addSwitchAddons(const rapidjson::Value& files, CatalogRecord& r)
+	void addSwitchAddons(const Utils::Json::Value& files, CatalogRecord& r)
 	{
 		static const std::regex titleId("\\[(0100[0-9A-Fa-f]{12})\\]");
 
-		for (auto& file : files.GetArray())
+		for (const Utils::Json::Value& file : files.children())
 		{
-			int id = (int)Json::integer(file, "id", 0);
+			int id = Json::smallInteger(file, "id", 0);
 			std::string name = Utils::FileSystem::getFileName(Json::str(file, "file_name"));
 			std::string ext = lowerExtension(name);
 			if (id <= 0 || id == r.fileId || (ext != ".nsp" && ext != ".nsz") || !safeRelativePath(name))

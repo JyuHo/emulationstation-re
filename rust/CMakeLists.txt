@@ -313,6 +313,29 @@ if(ES_TESTS)
     target_link_libraries(es-rust-achievements-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-achievements-parity-tests COMMAND es-rust-achievements-parity-tests)
 
+    # The rules of Batocera (PS3, Switch) are built whatever the target
+    add_executable(es-rust-romm-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/romm_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RommJson.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RommPackages.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RommParts.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RommRecord.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommJson.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommSyncData.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommSyncPackages.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommSyncParts.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommSyncRecord.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemPath.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValue.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValueEdit.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-romm-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${RAPIDJSON_INCLUDE_DIRS})
+    target_compile_definitions(es-rust-romm-parity-tests PRIVATE BATOCERA)
+    target_link_libraries(es-rust-romm-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-romm-parity-tests COMMAND es-rust-romm-parity-tests)
+
     add_executable(es-rust-arcade-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/arcade_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/MameNames.cpp
