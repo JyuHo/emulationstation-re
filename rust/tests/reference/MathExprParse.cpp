@@ -16,17 +16,17 @@
 #include <algorithm>
 
 #include "MathExpr.h"
-#include "StringUtil.h"
-#include "FileSystemUtil.h"
-#include "TimeUtil.h"
+#include "utils/StringUtil.h"
+#include "utils/FileSystemUtil.h"
+#include "utils/TimeUtil.h"
 #include "math/Misc.h"
 #include "LocaleES.h"
-#include "utils/HtmlColor.h"
+#include "HtmlColor.h"
 #include "Settings.h"
 
-#include "utils/MathExprInternal.h"
+#include "MathExprInternal.h"
 
-namespace Utils
+namespace Reference
 {
 	Expression* parseConditionalExpression(const std::string& input)
 	{
@@ -209,4 +209,4 @@ namespace Utils
 
 		return expression;
 	}
-}   // namespace Utils
+}   // namespace Reference

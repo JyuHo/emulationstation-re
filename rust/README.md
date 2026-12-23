@@ -45,8 +45,11 @@ A module is done when the parity test passes. A difference with the old code is 
 | Korean | `isKorean`, `getKoreanCharType`, `splitHangulSyllable`, `koreanTextInput` of `Utils::String` | What is not Korean is refused, where the old code stopped the program |
 | Dates and durations | `timeToString`, `stringToTime`, `daysInMonth`, `daysInYear`, `Duration`, the clock of `secondsToString` of `Utils::Time` | A text that stops in the middle of a field, or before the end of a long format, no longer gives a wrong date read after its end: the field keeps its first value |
 | Paths | `getGenericPath`, `getCanonicalPath`, `isAbsolute`, `getParent`, `getFileName`, `getStem`, `getExtension`, `changeExtension`, `getPathList`, `combine`, `resolveRelativePath`, `createRelativePath`, `removeCommonPath` of `Utils::FileSystem` | `roms/gba/x` is no longer taken for a file of `roms/gb`, which gave a wrong path in the gamelist. `..` works up to the first folder and above it (`/a/../../b` gave `/..b`), a folder named `...` is not `..`, and there is no limit of 32 folders, after which the old code wrote out of its memory. `combine` with `/..` keeps the root |
+| Expressions of themes | `MathExpr::evaluate` | A number of 100 million or more that is not an `int`, such as the size of a large file, wrote out of its memory when it became a text. With `<<`, `>>`, `&` and `\|`, a number too large for an `int` becomes the nearest one: the result depended on the processor |
+| Colors of themes | `parse`, `isHtmlColor` of `Utils::HtmlColor` | None. `#RRGGBB` is still not made opaque |
 
 `format` (C's `printf`), `join` and the other one-line functions of `Utils::String` stay in C++ until their callers move:
 calling Rust for them would only add work. The time zone (`localtime`, `mktime`) and the translated texts of
 `Utils::Time` stay in C++ too: they belong to the C library and to gettext. What
-looks at the disk in `Utils::FileSystem` is still in C++.
+looks at the disk in `Utils::FileSystem` is still in C++, and so are the functions that expressions call
+(`MathExprMethods.inc`): the engine asks for them.

@@ -16,17 +16,17 @@
 #include <algorithm>    // evaluate operator
 
 #include "MathExpr.h"          // evaluate operator
-#include "StringUtil.h"        // RPN evaluation
-#include "FileSystemUtil.h"    // evaluate operator
-#include "TimeUtil.h"          // evaluate operator
+#include "utils/StringUtil.h"        // RPN evaluation
+#include "utils/FileSystemUtil.h"    // evaluate operator
+#include "utils/TimeUtil.h"          // evaluate operator
 #include "math/Misc.h"         // evaluate operator
 #include "LocaleES.h"          // evaluate operator
-#include "utils/HtmlColor.h"   // evaluate operator
+#include "HtmlColor.h"   // evaluate operator
 #include "Settings.h"          // evaluate operator
 
-#include "utils/MathExprInternal.h"   // evaluate operator
+#include "MathExprInternal.h"   // evaluate operator
 
-namespace Utils                                                                          // evaluate operator
+namespace Reference                                                                          // evaluate operator
 {                                                                                        // evaluate operator
 	MathExpr::Value MathExpr::evaluate(const char* expr, ValueMap* vars, bool asColor)   // evaluate operator
 	{
@@ -146,4 +146,4 @@ namespace Utils                                                                 
 
 		return evaluation.top();
 	}
-}   // namespace Utils
+}   // namespace Reference
