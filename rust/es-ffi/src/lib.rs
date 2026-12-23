@@ -11,6 +11,7 @@ mod compare;
 mod hashes;
 mod korean;
 mod numbers;
+mod path;
 mod text;
 mod time;
 mod unicode;

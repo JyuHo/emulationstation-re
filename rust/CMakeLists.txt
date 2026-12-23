@@ -71,4 +71,15 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-rust-time-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-time-parity-tests COMMAND es-rust-time-parity-tests)
+
+    add_executable(es-rust-path-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/path_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/FileSystemPath.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemPath.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemRelative.cpp
+        ${ES_REFERENCE_TEXT} ${ES_STRINGUTIL})
+    target_include_directories(es-rust-path-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-path-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-path-parity-tests COMMAND es-rust-path-parity-tests)
 endif()

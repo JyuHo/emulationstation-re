@@ -119,6 +119,23 @@ extern "C"
 	};
 	EsDuration es_duration(uint32_t seconds);
 	void es_duration_clock(int64_t seconds, void* out, EsAppend append);
+
+	// Paths, without the disk. Those that give an EsText give a part of the path
+	void es_path_generic(EsText path, void* out, EsAppend append);     // single '/' between folders, none at the end
+	void es_path_normalize(EsText path, void* out, EsAppend append);   // the same without "." and ".." folders
+	bool es_path_is_absolute(EsText path);
+	EsText es_path_parent(EsText path);
+	EsText es_path_file_name(EsText path);
+	EsText es_path_stem(EsText path);
+	EsText es_path_extension(EsText path, bool withPoint);
+	void es_path_change_extension(EsText path, EsText extension, void* out, EsAppend append);
+	void es_path_names(EsText path, void* out, EsAppend append);   // gives the names one by one
+	void es_path_combine(EsText folder, EsText name, void* out, EsAppend append);
+	bool es_path_remove_common(EsText path, EsText common, EsText* rest);   // false if it is not in the folder
+	// "./" and "~/" paths. An empty home folder is not used
+	void es_path_create_relative(EsText path, EsText folder, EsText home, void* out, EsAppend append);
+	// True if the result still has to be made canonical
+	bool es_path_resolve(EsText path, EsText folder, EsText home, void* out, EsAppend append);
 }
 
 #endif   // ES_RUST_H

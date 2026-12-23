@@ -27,66 +27,7 @@ namespace Utils
 
 		// File contents and text helpers. readAll* strips a UTF-8 BOM and returns
 		// an empty result on unreadable files; writeAllText creates the file with
-		// the default permissions. combine() joins path fragments while collapsing
-		// duplicate separators.
-		std::string combine(const std::string& _path, const std::string& filename)
-		{
-			std::string gp = getGenericPath(_path);
-
-			if (Utils::String::startsWith(filename, "/.."))
-			{
-				auto f = getPathList(filename);
-
-				int count = 0;
-				for (auto it = f.cbegin(); it != f.cend(); ++it)
-				{
-					if (*it != "..")
-						break;
-
-					count++;
-				}
-
-				if (count > 0)
-				{
-					auto list = getPathList(gp);
-
-					std::string result;
-
-					for (int i = 0; i < (int)list.size() - count; i++)
-					{
-						if (result.empty())
-							result = list.at(i);
-						else
-							result = result + "/" + list.at(i);   // NOLINT
-					}
-
-					std::vector<std::string> fn(f.begin(), f.end());
-					for (int i = count; i < (int)fn.size(); i++)
-					{
-						if (result.empty())
-							result = fn.at(i);
-						else
-							result = result + "/" + fn.at(i);   // NOLINT
-					}
-
-					return result;
-				}
-			}
-
-			if (gp.empty())
-				return filename;
-			else if (Utils::String::endsWith(gp, ":/"))
-				return gp + filename;
-			else if (Utils::String::endsWith(gp, ":"))
-				return gp + "/" + filename;
-
-			if (!Utils::String::endsWith(gp, "/") && !Utils::String::endsWith(gp, "\\"))
-				if (!Utils::String::startsWith(filename, "/") && !Utils::String::startsWith(filename, "\\"))
-					gp += "/";   // NOLINT
-
-			return gp + filename;
-		}
-
+		// the default permissions.
 		unsigned long long getFileSize(const std::string& _path)
 		{
 			std::string path = getGenericPath(_path);

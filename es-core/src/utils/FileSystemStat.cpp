@@ -100,17 +100,6 @@ namespace Utils
 			return FileCache::fromStat64(path, &info) == 0;
 		}   // exists
 
-		bool isAbsolute(const std::string& _path)
-		{
-			if (_path.size() >= 2 && _path[0] == ':' && _path[1] == '/')
-				return true;
-
-			std::string path = getGenericPath(_path);
-
-			return ((path.size() > 0) && (path[0] == '/'));
-
-		}   // isAbsolute
-
 		bool isRegularFile(const std::string& _path)
 		{
 			auto it = FileCache::isRegularFile(_path);

@@ -160,30 +160,5 @@ namespace Utils
 
 		}   // getDirectoryFiles
 
-		std::vector<std::string> getPathList(const std::string& _path)
-		{
-			std::vector<std::string> pathList;
-			std::string path = getGenericPath(_path);
-			size_t start = 0;
-			size_t end = 0;
-
-			// split at '/'
-			while ((end = path.find("/", start)) != std::string::npos)   // NOLINT
-			{
-				if (end != start)
-					pathList.push_back(std::string(path, start, end - start));
-
-				start = end + 1;
-			}
-
-			// add last folder / file to pathList
-			if (start != path.size())
-				pathList.push_back(std::string(path, start, path.size() - start));
-
-			// return the path list
-			return pathList;
-
-		}   // getPathList
-
 	}   // namespace FileSystem
 }   // namespace Utils
