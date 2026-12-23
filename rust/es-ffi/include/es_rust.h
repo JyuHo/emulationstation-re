@@ -609,6 +609,25 @@ extern "C"
 	// 0: right, 1: cannot be read ("append" receives why), 2: too old, 3: no games
 	uint8_t es_arcade_db_check(EsText json, void* error, EsAppend append);
 	void es_arcade_db_games(EsText json, bool prefersShortNames, void* out, EsAddArcadeDbGame add);
+
+	// The scraper of IGDB. The texts are only valid during the call that gives the game
+	struct EsIgdbGame
+	{
+		EsText name;
+		EsText description;
+		EsText developer;
+		EsText publisher;
+		EsText cover;
+		EsText screenshot;
+		EsText fanart;
+	};
+
+	typedef void (*EsAddIgdbGame)(void* out, const EsIgdbGame* game);   // must not throw
+
+	void es_igdb_token(EsText json, void* out, EsAppend append);
+	// 0: right, 1: cannot be read ("append" receives why), 2: no games
+	uint8_t es_igdb_check(EsText json, void* error, EsAppend append);
+	void es_igdb_games(EsText json, void* out, EsAddIgdbGame add);
 }
 
 #endif   // ES_RUST_H

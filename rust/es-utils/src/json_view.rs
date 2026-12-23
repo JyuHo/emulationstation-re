@@ -38,6 +38,10 @@ impl<'a> View<'a> {
         matches!(self.value(), Some(Value::Text(_)))
     }
 
+    pub fn is_object(self) -> bool {
+        matches!(self.value(), Some(Value::Object(_)))
+    }
+
     pub fn is_array(self) -> bool {
         matches!(self.value(), Some(Value::Array(_)))
     }

@@ -146,6 +146,8 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/HfsDBData.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/HfsDBScraper.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/HfsDBInternal.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/IGDBData.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/IGDBPlatforms.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/IGDBScraper.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamRequest.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamScraper.h
@@ -678,6 +680,8 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/HfsDBMedia.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/HfsDBGame.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/HfsDBRequest.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/IGDBData.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/IGDBPlatforms.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/IGDBScraper.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamRequest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamScraper.cpp

@@ -19,6 +19,7 @@ pub mod files;
 pub mod games_db;
 pub mod genre;
 pub mod hfs_db;
+pub mod igdb;
 pub mod inflate;
 pub mod ini;
 pub mod json;
