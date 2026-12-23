@@ -1,6 +1,7 @@
 // Compares the XML documents of Rust with pugixml, as the gamelists used it: the same changes must give the same
 // file. Built with -DES_TESTS=ON, run with ctest.
 
+#include "utils/RustText.h"
 #include "utils/XmlDocument.h"
 
 #include <chrono>
@@ -94,8 +95,10 @@ namespace
 			++count;
 		}
 		CHECK(count == attributes.size(), data);
-		CHECK(node.attribute("name") == old.attribute("name").value() && node.hasAttribute("name") == static_cast<bool>(old.attribute("name")), data);
-		CHECK(node.unsignedAttribute("parentHash") == old.attribute("parentHash").as_uint(), data);
+		CHECK(node.attribute("name") == old.attribute("name").value(), data);
+		const std::string hash = node.attribute("parentHash");
+		CHECK(es_xml_to_unsigned(Utils::RustText::view(hash)) == old.attribute("parentHash").as_uint(), data);
+		CHECK(node.integerAttribute("parentHash") == old.attribute("parentHash").as_int(), data);
 
 		Utils::Xml::Node child = node.firstChild();
 		pugi::xml_node oldChild = element(old.first_child());

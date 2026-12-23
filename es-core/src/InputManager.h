@@ -4,7 +4,6 @@
 
 #include <SDL3/SDL_joystick.h>
 #include <map>
-#include <pugixml/src/pugixml.hpp>
 #include <utils/Delegate.h>
 
 #include "GunManager.h"

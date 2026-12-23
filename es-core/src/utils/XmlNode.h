@@ -3,6 +3,11 @@
 #define ES_CORE_UTILS_XML_NODE_H
 
 // The elements of the XML documents of Rust: see XmlDocument.h.
+//
+// To go through the elements of another:
+//   for (const auto& game : list.children("game"))
+// or, without a list and whatever their names are:
+//   for (Node node = list.firstChild(); node; node = node.next())
 
 #include "es_rust.h"
 
@@ -26,29 +31,38 @@ namespace Utils
 			// Whether there is an element
 			explicit operator bool() const;
 
+			// The name between < and >
 			std::string name() const;
 
 			// The first text in the element
 			std::string text() const;
+
+			// Replaces it, or adds one
 			void setText(const std::string& text);
 
 			// Empty if there is none
 			std::string attribute(const std::string& name) const;
-			bool hasAttribute(const std::string& name) const;
 
 			// The number that it starts with, or 0
-			unsigned int unsignedAttribute(const std::string& name) const;
+			int integerAttribute(const std::string& name) const;
 
 			// All the names and their values, in the order of the file
 			std::vector<std::pair<std::string, std::string>> attributes() const;
+
+			// Adds it after the others, even if there is one with this name
 			void addAttribute(const std::string& name, const std::string& value);
 
 			// The elements only: the texts between them are left out
 			Node firstChild() const;
+
+			// The one after this one, in the same element
 			Node next() const;
 
 			// The first one with this name
 			Node child(const std::string& name) const;
+
+			// All those with this name
+			std::vector<Node> children(const std::string& name) const;
 
 			// Adds an element at the end of this one, or at its start
 			Node appendChild(const std::string& name);
