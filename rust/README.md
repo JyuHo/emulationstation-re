@@ -65,6 +65,7 @@ A module is done when the parity test passes. A difference with the old code is 
 | Emulator catalog | reading and writing the `es_systems_*.cfg` of the emulators that ES installs | An entry of the catalog that has no command gets it when its emulator is installed again: it was left without. The file keeps its owner and its rights, and a link stays a link |
 | Emulator features | reading `es_features.cfg` and merging the `es_features_*.cfg` | A shared or global feature of an `es_features_*.cfg` replaces the one with the same value: the old one stayed, and was used |
 | Small files | the saved filters of games, `es_savestates.cfg`, the relay servers of NetPlay, the snapshots of RomM, and what the scripts for controllers, hotkeys and keyboards write (`ApiSystemXml`) | The old file of a filter stays whole until the new one is complete |
+| ScreenScraper | reading its answers: games, medias, genres, families and the quotas of the account | None. This code is only in the builds that have a developer login (`SCREENSCRAPER_DEV_LOGIN`) |
 
 `format` (C's `printf`), `join` and the other one-line functions of `Utils::String` stay in C++ until their callers move:
 calling Rust for them would only add work. The time zone (`localtime`, `mktime`) and the translated texts of

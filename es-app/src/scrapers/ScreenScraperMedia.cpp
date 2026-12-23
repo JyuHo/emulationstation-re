@@ -5,12 +5,12 @@
 
 #include "utils/TimeUtil.h"
 #include "utils/StringUtil.h"
+#include "utils/XmlDocument.h"
 #include "FileData.h"
 #include "Log.h"
 #include "PlatformId.h"
 #include "Settings.h"
 #include "SystemData.h"
-#include <pugixml/src/pugixml.hpp>
 #include "SystemConf.h"
 #include "LangParser.h"
 #include "ApiSystem.h"
@@ -27,7 +27,7 @@ using namespace PlatformIds;
 
 #if defined(SCREENSCRAPER_DEV_LOGIN)
 
-void ScreenScraperRequest::processMedia(pugi::xml_node media_list, const std::string& language, const std::string& region, ScraperSearchResult& result)
+void ScreenScraperRequest::processMedia(const Utils::Xml::Node& media_list, const std::string& language, const std::string& region, ScraperSearchResult& result)
 {
 	if (!media_list)
 		return;
@@ -67,21 +67,21 @@ void ScreenScraperRequest::processMedia(pugi::xml_node media_list, const std::st
 		addMedia(result, media_list, MetaDataId::Bezel, "bezel-16-9", romlang, mediaRegion, "bezel");   // bezel
 }
 
-void ScreenScraperRequest::addMedia(ScraperSearchResult& result, pugi::xml_node media_list, MetaDataId id, const std::string& source,
+void ScreenScraperRequest::addMedia(ScraperSearchResult& result, const Utils::Xml::Node& media_list, MetaDataId id, const std::string& source,
     const std::string& language, const std::string& region, const std::string& label)
 {
 	auto ripList = getRipList(source);
 	if (ripList.empty())
 		return;
 
-	pugi::xml_node art = findMedia(media_list, ripList, language, region);
+	Utils::Xml::Node art = findMedia(media_list, ripList, language, region);
 	if (!art)
 	{
 		LOG(LogDebug) << "Failed to find media XML node for " << label;
 		return;
 	}
 
-	result.urls[id] = ScraperSearchItem(ensureUrl(art.text().get()), art.attribute("format") ? "." + std::string(art.attribute("format").value()) : "");
+	result.urls[id] = ScraperSearchItem(ensureUrl(art.text()), art.hasAttribute("format") ? "." + art.attribute("format") : "");
 }
 
 #endif

@@ -37,6 +37,9 @@ namespace Utils
 			// The first text in the element
 			std::string text() const;
 
+			// The number that this text starts with, or 0
+			int integerText() const;
+
 			// Replaces it, or adds one
 			void setText(const std::string& text);
 

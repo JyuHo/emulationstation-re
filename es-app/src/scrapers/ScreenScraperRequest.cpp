@@ -5,12 +5,12 @@
 
 #include "utils/TimeUtil.h"
 #include "utils/StringUtil.h"
+#include "utils/XmlDocument.h"
 #include "FileData.h"
 #include "Log.h"
 #include "PlatformId.h"
 #include "Settings.h"
 #include "SystemData.h"
-#include <pugixml/src/pugixml.hpp>
 #include "SystemConf.h"
 #include "LangParser.h"
 #include "ApiSystem.h"
@@ -38,14 +38,15 @@ bool ScreenScraperRequest::process(const std::string& response, std::vector<Scra
 		return false;
 	}
 
-	pugi::xml_document doc;
-	pugi::xml_parse_result parseResult = doc.load_string(response.c_str());
+	Utils::Xml::Document doc;
+	std::string error;
+	const bool isParsed = doc.parse(response, error);
 
-	if (!parseResult)
+	if (!isParsed)
 	{
 		std::stringstream ss;
 		ss << "ScreenScraperRequest - Error parsing XML." << std::endl
-		   << parseResult.description() << "";
+		   << error;
 		std::string err = ss.str();
 		// setError(err); Don't consider it an error -> Request is a success. Simply : Game is not found
 		LOG(LogWarning) << err;
@@ -60,48 +61,29 @@ bool ScreenScraperRequest::process(const std::string& response, std::vector<Scra
 	return true;
 }
 
-pugi::xml_node ScreenScraperRequest::findMedia(pugi::xml_node media_list, const std::vector<std::string>& mediaNames, const std::string& language, const std::string& region)
+Utils::Xml::Node ScreenScraperRequest::findMedia(const Utils::Xml::Node& media_list, const std::vector<std::string>& mediaNames, const std::string& language, const std::string& region)
 {
 	for (const std::string& media : mediaNames)
-	{
-		pugi::xml_node art = findMedia(media_list, media, language, region);
-		if (art)
+		if (auto art = findMedia(media_list, media, language, region))
 			return art;
-	}
 
-	return pugi::xml_node(nullptr);
+	return {};
 }
 
-pugi::xml_node ScreenScraperRequest::findMedia(pugi::xml_node media_list, const std::string& mediaName, const std::string& language, const std::string& region)
+Utils::Xml::Node ScreenScraperRequest::findMedia(const Utils::Xml::Node& media_list, const std::string& mediaName, const std::string& language, const std::string& region)
 {
-	pugi::xml_node art = pugi::xml_node(nullptr);
-
-	// Do an XPath query for media[type='$media_type'], then filter by region
-	// We need to do this because any child of 'medias' has the form
-	// <media type="..." region="..." format="...">
-	// and we need to find the right media for the region.
-
-	pugi::xpath_node_set results = media_list.select_nodes((static_cast<std::string>("media[@type='") + mediaName + "']").c_str());
-	if (!results.size())
-		return art;
+	// The media have the form <media type="..." region="..." format="...">
+	auto results = media_list.children("media");
+	std::erase_if(results, [&mediaName](const auto& media)
+	    { return !media.hasAttribute("type") || media.attribute("type") != mediaName; });
 
 	// Region fallback: WOR(LD), US, CUS(TOM?), JP, EU
 	for (const auto& _region : std::vector<std::string>{ language, region, "wor", "us", "eu", "jp", "ss", "cus", "" })
-	{
-		if (art)
-			break;
+		for (const auto& node : results)
+			if (node.attribute("region") == _region)
+				return node;
 
-		for (auto node : results)
-		{
-			if (node.node().attribute("region").value() == _region)
-			{
-				art = node.node();
-				break;
-			}
-		}
-	}
-
-	return art;
+	return {};
 }
 
 std::vector<std::string> ScreenScraperRequest::getRipList(const std::string& imageSource)

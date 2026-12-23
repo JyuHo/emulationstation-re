@@ -5,12 +5,12 @@
 
 #include "utils/TimeUtil.h"
 #include "utils/StringUtil.h"
+#include "utils/XmlDocument.h"
 #include "FileData.h"
 #include "Log.h"
 #include "PlatformId.h"
 #include "Settings.h"
 #include "SystemData.h"
-#include <pugixml/src/pugixml.hpp>
 #include "SystemConf.h"
 #include "LangParser.h"
 #include "ApiSystem.h"
@@ -181,9 +181,10 @@ int ScreenScraperScraper::getThreadCount(std::string& result)
 
 	auto content = httpreq.getContent();
 
-	pugi::xml_document doc;
-	pugi::xml_parse_result parseResult = doc.load_string(content.c_str());
-	if (parseResult)
+	Utils::Xml::Document doc;
+	std::string error;
+	const bool isParsed = doc.parse(content, error);
+	if (isParsed)
 	{
 		auto userInfo = ScreenScraperRequest::processUserInfo(doc);
 

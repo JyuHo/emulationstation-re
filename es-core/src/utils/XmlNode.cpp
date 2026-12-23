@@ -42,6 +42,11 @@ namespace Utils
 			return mDocument ? RustText::text(es_xml_text(mDocument, mIndex)) : "";
 		}
 
+		int Node::integerText() const
+		{
+			return mDocument ? es_xml_to_integer(es_xml_text(mDocument, mIndex)) : 0;
+		}
+
 		bool Node::hasAttribute(const std::string& name) const
 		{
 			EsText value{};

@@ -9,11 +9,6 @@
 class SystemData;
 class FileData;
 
-namespace pugi
-{
-	class xml_node;
-}
-
 // A <core> child of an <emulator>: it can restrict the layout to one core and
 // override the state directory.
 struct SaveStateCoreConfig

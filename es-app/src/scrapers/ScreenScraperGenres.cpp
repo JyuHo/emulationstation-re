@@ -5,12 +5,12 @@
 
 #include "utils/TimeUtil.h"
 #include "utils/StringUtil.h"
+#include "utils/XmlDocument.h"
 #include "FileData.h"
 #include "Log.h"
 #include "PlatformId.h"
 #include "Settings.h"
 #include "SystemData.h"
-#include <pugixml/src/pugixml.hpp>
 #include "SystemConf.h"
 #include "LangParser.h"
 #include "ApiSystem.h"
@@ -27,7 +27,7 @@ using namespace PlatformIds;
 
 #if defined(SCREENSCRAPER_DEV_LOGIN)
 
-void ScreenScraperRequest::processGenres(pugi::xml_node game, const std::string& language, ScraperSearchResult& result)
+void ScreenScraperRequest::processGenres(const Utils::Xml::Node& game, const std::string& language, ScraperSearchResult& result)
 {
 	if (game.child("genres"))
 	{
@@ -38,11 +38,11 @@ void ScreenScraperRequest::processGenres(pugi::xml_node game, const std::string&
 		std::string genre;
 		std::string subgenre;
 
-		for (pugi::xml_node node : game.child("genres").children("genre"))
+		for (const auto& node : game.child("genres").children("genre"))
 		{
-			if (strcmp(node.attribute("langue").value(), "en") == 0)
+			if (node.attribute("langue") == "en")
 			{
-				std::string name = node.text().get();
+				std::string name = node.text();
 				auto typeGenre = Genres::fromGenreName(name);
 				if (typeGenre != nullptr)
 				{
@@ -60,22 +60,22 @@ void ScreenScraperRequest::processGenres(pugi::xml_node game, const std::string&
 				}
 			}
 
-			if (strcmp(node.attribute("principale").value(), "1") == 0 && strcmp(node.attribute("langue").value(), language.c_str()) == 0)
-				genre = node.text().get();
+			if (node.attribute("principale") == "1" && node.attribute("langue") == language)
+				genre = node.text();
 
-			if (strcmp(node.attribute("principale").value(), "0") == 0 && strcmp(node.attribute("langue").value(), language.c_str()) == 0)
-				subgenre = node.text().get();
+			if (node.attribute("principale") == "0" && node.attribute("langue") == language)
+				subgenre = node.text();
 		}
 
 		if (language != "en")
 		{
-			for (pugi::xml_node node : game.child("genres").children("genre"))
+			for (const auto& node : game.child("genres").children("genre"))
 			{
-				if (genre.empty() && strcmp(node.attribute("principale").value(), "1") == 0 && strcmp(node.attribute("langue").value(), "en") == 0)
-					genre = node.text().get();
+				if (genre.empty() && node.attribute("principale") == "1" && node.attribute("langue") == "en")
+					genre = node.text();
 
-				if (subgenre.empty() && strcmp(node.attribute("principale").value(), "0") == 0 && strcmp(node.attribute("langue").value(), "en") == 0)
-					subgenre = node.text().get();
+				if (subgenre.empty() && node.attribute("principale") == "0" && node.attribute("langue") == "en")
+					subgenre = node.text();
 			}
 		}
 
