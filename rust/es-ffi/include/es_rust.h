@@ -428,6 +428,36 @@ extern "C"
 	// The EEPROM of the Xbox, for es-launcher
 	uint32_t es_xbox_language(EsText language);   // 0 when it is automatic or unknown
 	bool es_xbox_set_language(EsText path, EsText language);
+
+	// The numbers of the buttons and axes of a pad, for es-launcher. The codes are those of Linux.
+	struct EsCodes
+	{
+		const int32_t* items;
+		size_t count;
+	};
+
+	struct EsPadAxis
+	{
+		int32_t code;
+		int32_t minimum;
+		int32_t maximum;
+		int32_t fuzz;
+		int32_t flat;
+		int32_t resolution;
+	};
+
+	struct EsPadAxes
+	{
+		const EsPadAxis* items;
+		size_t count;
+	};
+
+	// Receives a list that is only valid during the call. It must not throw.
+	typedef void (*EsAddCodes)(void* out, const int32_t* codes, size_t count);
+
+	// Gives the buttons of SDL, those of udev, the axes of SDL, those of udev, then the hats of SDL
+	void es_pad_layout(EsCodes keys, EsPadAxes axes, bool areHatsDigital, void* out, EsAddCodes add);
+	int32_t es_pad_convert(int32_t number, EsCodes from, EsCodes to);   // -1 when "to" does not have it
 }
 
 #endif   // ES_RUST_H

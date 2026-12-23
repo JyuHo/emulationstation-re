@@ -228,6 +228,16 @@ if(ES_TESTS)
     target_link_libraries(es-rust-xbox-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-xbox-parity-tests COMMAND es-rust-xbox-parity-tests)
 
+    add_executable(es-rust-pad-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/pad_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/EvdevLayout.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/EvdevLayout.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/LaunchContext.cpp)
+    target_include_directories(es-rust-pad-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-launcher/include ${CMAKE_SOURCE_DIR}/es-launcher/src)
+    target_link_libraries(es-rust-pad-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-pad-parity-tests COMMAND es-rust-pad-parity-tests)
+
     add_executable(es-rust-arcade-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/arcade_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/MameNames.cpp
