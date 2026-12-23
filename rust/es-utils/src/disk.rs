@@ -37,7 +37,7 @@ impl State {
     }
 }
 
-fn to_path(path: &[u8]) -> &Path {
+pub(crate) fn to_path(path: &[u8]) -> &Path {
     Path::new(OsStr::from_bytes(path))
 }
 
@@ -64,7 +64,7 @@ pub struct Cache {
 }
 
 /// The generic path, but the root keeps its `/`.
-fn key(path: &[u8]) -> Cow<'_, [u8]> {
+pub(crate) fn key(path: &[u8]) -> Cow<'_, [u8]> {
     let key = generic(path);
     if key.is_empty() && !path.is_empty() {
         return Cow::Borrowed(b"/");
@@ -106,7 +106,8 @@ impl Cache {
             }
         }
         // the disk can be slow: other threads must not wait for it
-        let state = State::of(path);
+        let end = path.iter().rposition(|byte| *byte != b'/');
+        let state = State::of(end.map_or(&key, |end| &path[..=end]));
         *self.write().entry(hash).or_insert(state)
     }
 
@@ -258,6 +259,7 @@ mod tests {
         cache.clear();
         assert!(!cache.state(bytes(&other)).exists);
 
+        assert!(cache.state(b"/bin/sh/").is_file && cache.state(b"/bin/sh").is_file);
         assert!(cache.state(b"/").is_folder && state(b"/").is_folder);
         assert!(!cache.state(b"").exists && !state(b"").exists);
         assert!(!list(b"/", Some(&cache)).is_empty() && list(b"", Some(&cache)).is_empty());

@@ -165,7 +165,6 @@ extern "C"
 	void es_file_lines(EsText file, void* out, EsAppend append);   // gives the lines one by one
 	void es_file_bytes(EsText file, void* out, EsAppend append);
 	bool es_file_write(EsText file, EsText content);
-	bool es_file_copy(EsText from, EsText to);
 	bool es_file_crc32(EsText file, uint32_t* crc);   // of the first 64 MB
 	struct EsFileInfo
 	{
@@ -213,6 +212,27 @@ extern "C"
 	void es_disk_forget_all();
 	void es_disk_list(EsText folder, bool useCache, void* out, EsAddItem add);
 	void es_disk_walk(EsText folder, bool hidden, bool useCache, void* out, EsAddItem add);
+
+	// Changes of the disk. Nothing to remove or to rename is a success
+	bool es_disk_create_folder(EsText path, bool useCache);
+	bool es_disk_remove_folder(EsText path, bool useCache);
+	bool es_disk_remove(EsText path, bool useCache);
+	void es_disk_empty_folder(EsText path, bool useCache);   // the links are removed, but not what they lead to
+	void es_disk_remove_all(EsText path, bool useCache);
+	bool es_disk_rename(EsText from, EsText to, bool overwrite, bool useCache);
+	bool es_disk_copy(EsText from, EsText to, bool useCache);
+
+	bool es_md5_file(const uint8_t* path, size_t length, uint8_t digest[16]);
+
+	enum EsMedia : uint8_t
+	{
+		ES_MEDIA_OTHER,
+		ES_MEDIA_IMAGE,
+		ES_MEDIA_SVG,
+		ES_MEDIA_VIDEO,
+		ES_MEDIA_AUDIO
+	};
+	EsMedia es_path_media(EsText path);
 }
 
 #endif   // ES_RUST_H

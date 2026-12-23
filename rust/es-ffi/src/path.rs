@@ -137,3 +137,13 @@ pub unsafe extern "C" fn es_path_resolve(
         unfinished
     }
 }
+
+/// What ES can do with a file, from its extension.
+///
+/// # Safety
+/// The path is valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_path_media(path: Text) -> path::Media {
+    // SAFETY: guaranteed by the caller
+    path::media(unsafe { path.get() })
+}

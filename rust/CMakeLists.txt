@@ -139,4 +139,21 @@ if(ES_TESTS)
     add_test(NAME es-rust-disk-parity-tests COMMAND es-rust-disk-parity-tests)
     add_test(NAME es-rust-disk-without-cache-parity-tests COMMAND es-rust-disk-parity-tests)
     set_tests_properties(es-rust-disk-without-cache-parity-tests PROPERTIES ENVIRONMENT ES_TEST_NO_CACHE=1)
+
+    add_executable(es-rust-change-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/change_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/FileSystemChange.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/FileSystemDisk.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/FileSystemFiles.cpp
+        ${ES_FILE_SYSTEM}
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtil.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtilDateTime.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
+        ${ES_REFERENCE_TEXT} ${ES_STRINGUTIL})
+    target_include_directories(es-rust-change-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-change-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-change-parity-tests COMMAND es-rust-change-parity-tests)
+    add_test(NAME es-rust-change-without-cache-parity-tests COMMAND es-rust-change-parity-tests)
+    set_tests_properties(es-rust-change-without-cache-parity-tests PROPERTIES ENVIRONMENT ES_TEST_NO_CACHE=1)
 endif()

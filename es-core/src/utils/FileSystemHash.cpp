@@ -1,33 +1,19 @@
 #include "utils/FileSystemUtil.h"
+#include "utils/HexDigest.h"
 #include "utils/RustText.h"
 #include "utils/StringUtil.h"
-#include "utils/ZipFile.h"
-#include "utils/md5.h"
-#include "utils/Platform.h"
-#include "Settings.h"
 #include "Paths.h"
+#include "Settings.h"
 
-#include <sys/stat.h>
-#include <string.h>
-#include <algorithm>
 #include <set>
+#include <string>
 #include <thread>
-#include <dirent.h>
-#include <unistd.h>
-#include <mutex>
-#include <fstream>
-#include <sstream>
-#include <optional>
-#include <climits>
 
 namespace Utils
 {
 	namespace FileSystem
 	{
-
-		// Content hashes and media-type checks. CRC32 and MD5 stream the file in
-		// chunks so large ROMs are not loaded in memory; extension checks only
-		// look at the suffix and are case-insensitive.
+		// Content hashes and media-type checks. Files are read in chunks, so large ROMs are not loaded in memory.
 		std::string getFileCrc32(const std::string& filename)
 		{
 			uint32_t crc = 0;
@@ -36,56 +22,28 @@ namespace Utils
 
 		std::string getFileMd5(const std::string& filename)
 		{
-			std::string hex;
-
-			FILE* file = fopen(filename.c_str(), "rb");
-			if (file)
-			{
-#define CRCBUFFERSIZE 64 * 1024
-				char* buffer = new char[CRCBUFFERSIZE];
-
-				if (buffer)
-				{
-					MD5 md5;
-
-					size_t size;
-					while ((size = fread(buffer, 1, CRCBUFFERSIZE, file)))   // NOLINT
-						md5.update(buffer, size);
-
-					md5.finalize();
-					hex = md5.hexdigest();
-
-					delete[] buffer;
-				}
-
-				fclose(file);
-			}
-
-			return hex;
+			uint8_t digest[16];
+			return es_md5_file(reinterpret_cast<const uint8_t*>(filename.data()), filename.size(), digest) ? Utils::hexDigest(digest) : "";
 		}
-
-		static std::set<std::string> _imageExtensions = { ".jpg", ".png", ".jpeg", ".gif", ".webp" };                                                                 // NOLINT
-		static std::set<std::string> _videoExtensions = { ".mp4", ".avi", ".mkv", ".webm" };                                                                          // NOLINT
-		static std::set<std::string> _audioExtensions = { ".mp3", ".wav", ".ogg", ".flac", ".mod", ".xm", ".stm", ".s3m", ".far", ".it", ".669", ".mtm", ".opus" };   // NOLINT
 
 		bool isSVG(const std::string& _path)
 		{
-			return Utils::String::toLower(Utils::FileSystem::getExtension(_path)) == ".svg";
+			return es_path_media(RustText::view(_path)) == ES_MEDIA_SVG;
 		}
 
 		bool isImage(const std::string& _path)
 		{
-			return _imageExtensions.find(Utils::String::toLower(Utils::FileSystem::getExtension(_path))) != _imageExtensions.cend();
+			return es_path_media(RustText::view(_path)) == ES_MEDIA_IMAGE;
 		}
 
 		bool isVideo(const std::string& _path)
 		{
-			return _videoExtensions.find(Utils::String::toLower(Utils::FileSystem::getExtension(_path))) != _videoExtensions.cend();
+			return es_path_media(RustText::view(_path)) == ES_MEDIA_VIDEO;
 		}
 
 		bool isAudio(const std::string& _path)
 		{
-			return _audioExtensions.find(Utils::String::toLower(Utils::FileSystem::getExtension(_path))) != _audioExtensions.cend();
+			return es_path_media(RustText::view(_path)) == ES_MEDIA_AUDIO;
 		}
 
 		void preloadFileSystemCache(const std::string& path, bool trySaveStates)

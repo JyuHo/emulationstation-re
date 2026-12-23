@@ -4,6 +4,7 @@
 mod blocks;
 pub mod case;
 mod case_tables;
+pub mod change;
 pub mod color;
 pub mod compare;
 pub mod crc32;

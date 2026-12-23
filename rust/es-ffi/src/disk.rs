@@ -1,6 +1,7 @@
 //! What exists on the disk, with the cache that all the threads of ES share. `use_cache` is the setting of ES.
 
 use crate::text::Text;
+use es_utils::change::Changer;
 use es_utils::disk::{self, Cache, State};
 use std::ffi::c_void;
 use std::sync::LazyLock;
@@ -104,4 +105,85 @@ pub unsafe extern "C" fn es_disk_walk(
     };
     // SAFETY: guaranteed by the caller
     disk::walk(unsafe { folder.get() }, hidden, cache, &mut add);
+}
+
+fn changer(use_cache: bool) -> Changer<'static> {
+    Changer {
+        cache: use_cache.then(|| &*CACHE),
+    }
+}
+
+/// Creates a folder and the ones above it.
+///
+/// # Safety
+/// The paths are valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_disk_create_folder(path: Text, use_cache: bool) -> bool {
+    // SAFETY: guaranteed by the caller
+    unsafe { changer(use_cache).create_folder(path.get()) }.is_ok()
+}
+
+/// Removes an empty folder.
+///
+/// # Safety
+/// The paths are valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_disk_remove_folder(path: Text, use_cache: bool) -> bool {
+    // SAFETY: guaranteed by the caller
+    unsafe { changer(use_cache).remove_folder(path.get()) }.is_ok()
+}
+
+/// Removes a file, a link, or an empty folder.
+///
+/// # Safety
+/// The paths are valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_disk_remove(path: Text, use_cache: bool) -> bool {
+    // SAFETY: guaranteed by the caller
+    unsafe { changer(use_cache).remove(path.get()) }.is_ok()
+}
+
+/// Removes what is in a folder, but not what its links lead to.
+///
+/// # Safety
+/// The paths are valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_disk_empty_folder(path: Text, use_cache: bool) {
+    // SAFETY: guaranteed by the caller
+    unsafe { changer(use_cache).empty_folder(path.get()) }
+}
+
+/// Removes a folder with what is in it, but not what its links lead to.
+///
+/// # Safety
+/// The paths are valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_disk_remove_all(path: Text, use_cache: bool) {
+    // SAFETY: guaranteed by the caller
+    unsafe { changer(use_cache).remove_all(path.get()) }
+}
+
+/// Renames a file or a folder.
+///
+/// # Safety
+/// The paths are valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_disk_rename(
+    from: Text,
+    to: Text,
+    overwrite: bool,
+    use_cache: bool,
+) -> bool {
+    // SAFETY: guaranteed by the caller
+    unsafe { changer(use_cache).rename(from.get(), to.get(), overwrite) }.is_ok()
+}
+
+/// Copies a file, in a folder that is created if needed.
+///
+/// # Safety
+/// The paths are valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_disk_copy(from: Text, to: Text, use_cache: bool) -> bool {
+    // SAFETY: guaranteed by the caller
+    unsafe { changer(use_cache).copy(from.get(), to.get()) }.is_ok()
 }
