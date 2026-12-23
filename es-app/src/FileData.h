@@ -42,6 +42,7 @@ enum NetPlayMode
 };
 
 class Challenge;
+struct VersusMatch;
 
 struct GetFileContext
 {
@@ -77,6 +78,13 @@ struct LaunchGameOptions
 
 	std::shared_ptr<const Challenge> challenge;   // played for its ranking: the emulator is locked
 	std::vector<int64_t> challengeScores;         // the scores to beat
+	std::shared_ptr<const VersusMatch> versus;    // a match against a friend: the emulator is locked too
+
+	// No save state, control center, nor RomM saves
+	bool isLocked() const
+	{
+		return challenge != nullptr || versus != nullptr;
+	}
 };
 
 class FolderData;

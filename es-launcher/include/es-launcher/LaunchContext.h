@@ -37,16 +37,16 @@ namespace es::launcher
 		};
 
 		Type type = Type::Button;
-		int id = -1;    // button, axis or hat number, or SDL keycode
-		int value = 0;  // axis direction (-1 / 1) or hat mask; 1 for buttons
+		int id = -1;     // button, axis or hat number, or SDL keycode
+		int value = 0;   // axis direction (-1 / 1) or hat mask; 1 for buttons
 	};
 
 	// A controller assigned to a player, in the order the player chose in ES.
 	struct ES_LAUNCHER_API Controller
 	{
-		int player = 1;           // 1-based player number
-		int deviceIndex = -1;     // index of the joystick as the emulator's SDL sees it
-		std::string guid;         // SDL joystick GUID
+		int player = 1;         // 1-based player number
+		int deviceIndex = -1;   // index of the joystick as the emulator's SDL sees it
+		std::string guid;       // SDL joystick GUID
 		std::string name;
 		std::string devicePath;   // /dev/input/eventN
 		int buttonCount = 0;
@@ -70,7 +70,10 @@ namespace es::launcher
 		// own emulator configuration (~/.config/dolphin-emu, ...).
 		std::filesystem::path emulatorConfigs;
 
-		std::filesystem::path configFor(std::string_view emulator) const { return emulatorConfigs / emulator; }
+		std::filesystem::path configFor(std::string_view emulator) const
+		{
+			return emulatorConfigs / emulator;
+		}
 
 		// libretro cores installed by ES's emulator catalog, with their .info files in info/.
 		// Looked up before the distribution's cores. Empty when ES has none.
@@ -97,10 +100,13 @@ namespace es::launcher
 		};
 
 		Mode mode = Mode::Host;
-		std::string host;      // client and spectator only
+		std::string host;   // client and spectator only
 		int port = 55435;
 		std::string password;
-		std::string session;   // relay (MITM) session
+		std::string session;    // relay (MITM) session
+		std::string nickname;   // instead of the one of the settings
+		bool announce = true;   // in the public lobby, for the host
+		std::string relay;      // of a match against a friend: "address|port", or nothing
 	};
 
 	struct ES_LAUNCHER_API SaveState
@@ -110,19 +116,20 @@ namespace es::launcher
 		bool autoSave = false;
 	};
 
-	// A game played for a ranking: everybody plays with the same settings, and nothing that helps.
+	// A game played for a ranking, or against a friend: everybody plays with the same settings, and nothing that helps.
 	struct ES_LAUNCHER_API Challenge
 	{
 		int commandPort = 0;   // where RetroArch answers to ES, which reads the score
 		std::map<std::string, std::string, std::less<>> coreOptions;
+		std::string folder = "challenges";   // its own saves
 	};
 
 	struct ES_LAUNCHER_API Game
 	{
 		std::filesystem::path rom;
-		std::string name;             // display name from the gamelist
-		std::string system;           // system id: "psx", "gamecube"...
-		std::string systemName;       // full system name: "PlayStation"
+		std::string name;                                           // display name from the gamelist
+		std::string system;                                         // system id: "psx", "gamecube"...
+		std::string systemName;                                     // full system name: "PlayStation"
 		std::map<std::string, std::string, std::less<>> metadata;   // other gamelist fields
 	};
 
@@ -131,8 +138,8 @@ namespace es::launcher
 	struct ES_LAUNCHER_API LaunchContext
 	{
 		Game game;
-		std::string emulator;         // "retroarch", "dolphin"...
-		std::string core;             // libretro core, or the emulator variant; may be empty
+		std::string emulator;   // "retroarch", "dolphin"...
+		std::string core;       // libretro core, or the emulator variant; may be empty
 		Settings settings;
 		std::vector<Controller> controllers;
 		LaunchPaths paths;
@@ -154,4 +161,4 @@ namespace es::launcher
 		int screenWidth = 0;
 		int screenHeight = 0;
 	};
-}
+}   // namespace es::launcher

@@ -1,4 +1,5 @@
 #include "FileData.h"
+#include "LaunchFollower.h"
 #include "FileDataInternal.h"
 #include "ControlCenter.h"
 #include "GameLauncher.h"
@@ -10,7 +11,6 @@
 #include "PadToKey.h"
 #include "StateHotkey.h"
 #include "bezel/GameBezel.h"
-#include "challenges/ChallengePlay.h"
 
 #include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
@@ -77,7 +77,7 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 	if (system == nullptr)
 		return false;
 
-	if (options.saveStateInfo == nullptr && options.challenge == nullptr && SaveStateRepository::isEnabled(this))
+	if (options.saveStateInfo == nullptr && !options.isLocked() && SaveStateRepository::isEnabled(this))
 	{
 		if (getCurrentGameSetting("autosave") == "1")
 			options.saveStateInfo = system->getSaveStateRepository()->getGameAutoSave(this);
@@ -96,8 +96,8 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 		return false;
 
 	// Before the window is closed: a game whose score cannot be read must not start
-	ChallengePlay challenge(window, options);
-	if (!challenge.start(launch.get()))
+	const auto follower = LaunchFollower::create(window, options);
+	if (!follower->start(launch.get()))
 		return false;
 
 	AudioManager::getInstance()->deinit();
@@ -164,7 +164,7 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 	}
 
 	std::unique_ptr<ControlCenter> controlCenter;
-	if (launch != nullptr && options.challenge == nullptr && Settings::getInstance()->getBool("ControlCenter"))
+	if (launch != nullptr && !options.isLocked() && Settings::getInstance()->getBool("ControlCenter"))
 	{
 		if (hideWindow)
 			LOG(LogWarning) << "ControlCenter: HideWindow is on, the window is gone while the game runs";
@@ -209,7 +209,7 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 
 	int exitCode = process.run();
 
-	challenge.finish();
+	follower->finish();
 	gameBezel.reset();
 	controlCenter.reset();
 	stateHotkey.reset();
@@ -283,7 +283,7 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 		saveToGamelistRecovery(gameToUpdate);
 
 		// Save files and save states changed during the session
-		if (options.challenge == nullptr)   // it has its own saves
+		if (!options.isLocked())   // it has its own saves
 			Romm::RommSaves::afterGameAsync(gameToUpdate);
 	}
 
@@ -342,7 +342,7 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 	if (exitCode >= 200 && exitCode <= 300)
 		window->pushGui(new GuiMsgBox(window, _("AN ERROR OCCURRED") + ":\r\n" + getMessageFromExitCode(exitCode), _("OK"), nullptr, GuiMsgBoxIcon::ICON_ERROR));
 	else
-		challenge.show();
+		follower->show();
 
 	return exitCode == 0;
 }

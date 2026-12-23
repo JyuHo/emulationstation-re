@@ -51,6 +51,10 @@ GuiMenu::GuiMenu(Window* window, bool animate)
 		    { GuiChallenges::show(mWindow); }, hasIcon ? "iconChallenges" : "iconRetroachievements");
 	}
 
+	if (Settings::getInstance()->getBool("VersusMenuitem"))
+		addEntry(_("VERSUS").c_str(), true, [this]
+		    { mWindow->pushGui(new GuiVersus(mWindow)); }, "iconNetplay");
+
 	if (isFullUI)
 	{
 		if (ApiSystem::getInstance()->isScriptingSupported(ApiSystem::GAMESETTINGS))

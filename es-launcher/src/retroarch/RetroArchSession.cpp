@@ -19,6 +19,11 @@ namespace es::launcher::retroarch
 			// the host listens on the port of its options, a client joins the port it was given
 			return netplay.mode == Netplay::Mode::Host ? ctx.settings.getInt("netplay.port", netplay.port) : netplay.port;
 		}
+
+		std::string nickname(const LaunchContext& ctx, const Netplay& netplay)
+		{
+			return netplay.nickname.empty() ? ctx.settings.getString("netplay.nickname", "Player") : netplay.nickname;
+		}
 	}   // namespace
 
 	void RetroArchGenerator::setSaveStates(const LaunchContext& ctx, ConfigFile& config)
@@ -97,7 +102,7 @@ namespace es::launcher::retroarch
 
 		config.set("cheevos_hardcore_mode_enable", false);
 		config.set("netplay_ip_port", netplayPort(ctx, netplay));
-		config.set("netplay_nickname", s.getString("netplay.nickname", "Player"));
+		config.set("netplay_nickname", nickname(ctx, netplay));
 
 		if (auto frames = s.get("netplay.frames"))
 			config.set("netplay_input_latency_frames_min", *frames);
@@ -149,6 +154,6 @@ namespace es::launcher::retroarch
 		if (!netplay.session.empty())
 			cmd.argv.insert(cmd.argv.end(), { "--mitm-session", netplay.session });
 
-		cmd.argv.insert(cmd.argv.end(), { "--nick", ctx.settings.getString("netplay.nickname", "Player") });
+		cmd.argv.insert(cmd.argv.end(), { "--nick", nickname(ctx, netplay) });
 	}
 }   // namespace es::launcher::retroarch

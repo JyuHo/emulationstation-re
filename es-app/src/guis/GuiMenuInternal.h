@@ -30,6 +30,7 @@
 #include "guis/GuiKeyMappingEditor.h"
 #include "guis/GuiMsgBox.h"
 #include "guis/GuiNetPlaySettings.h"
+#include "guis/GuiVersus.h"
 #include "guis/GuiRetroAchievements.h"
 #include "guis/GuiRetroAchievementsSettings.h"
 #include "guis/GuiRommSettings.h"

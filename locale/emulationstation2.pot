@@ -4351,3 +4351,114 @@ msgstr ""
 #, c-format
 msgid "Your score: %s"
 msgstr ""
+
+msgid "VERSUS"
+msgstr ""
+
+msgid "Arcade fights against a friend, on the internet or on the same network."
+msgstr ""
+
+msgid "JOIN WITH A CODE"
+msgstr ""
+
+msgid "CODE OF YOUR FRIEND"
+msgstr ""
+
+msgid "CREATE A MATCH"
+msgstr ""
+
+msgid "No match was played until its end."
+msgstr ""
+
+msgid "YOU WIN!"
+msgstr ""
+
+msgid "YOU LOSE"
+msgstr ""
+
+msgid "DRAW"
+msgstr ""
+
+#, c-format
+msgid "Matches won: %i"
+msgstr ""
+
+#, c-format
+msgid "Matches lost: %i"
+msgstr ""
+
+#, c-format
+msgid "Draws: %i"
+msgstr ""
+
+msgid "THIS CORE IS NOT INSTALLED:"
+msgstr ""
+
+msgid "Give this code to your friend, then start the game."
+msgstr ""
+
+msgid "WHERE IS YOUR FRIEND?"
+msgstr ""
+
+msgid "ON THE INTERNET"
+msgstr ""
+
+msgid "ON THE SAME NETWORK"
+msgstr ""
+
+msgid "Player 1. The settings of the emulator are locked for both players."
+msgstr ""
+
+msgid "On the internet, the public list of RetroArch shows your IP address and the name of the game while you play."
+msgstr ""
+
+msgid "RELAY"
+msgstr ""
+
+msgid "If your friend cannot join, choose a relay near you. It is only used on the internet."
+msgstr ""
+
+msgid "This version of ES does not know the game of this match:"
+msgstr ""
+
+msgid "You do not have the same version of the core as your friend. Update it on both computers:"
+msgstr ""
+
+msgid "This is not a code. It has 8 letters or digits, like 7K3F-9QMT."
+msgstr ""
+
+msgid "LOOKING FOR THE MATCH"
+msgstr ""
+
+msgid "Your file of this game is not the same as your friend's. The match may stop working. Join anyway?"
+msgstr ""
+
+msgid "The match starts. Good luck!"
+msgstr ""
+
+msgid "You win this match!"
+msgstr ""
+
+msgid "You lose this match"
+msgstr ""
+
+msgid "This match is a draw"
+msgstr ""
+
+msgid "THE MATCH CANNOT START."
+msgstr ""
+
+msgid "The list of the matches cannot be read"
+msgstr ""
+
+msgid "There is no match with this code. Your friend must start the game first, then wait a few seconds."
+msgstr ""
+
+msgid "SHOW VERSUS IN MAIN MENU"
+msgstr ""
+
+msgid "The public list of RetroArch does not answer. Try again later, or play on the same network."
+msgstr ""
+
+msgid "This relay does not answer. Choose another one:"
+msgstr ""

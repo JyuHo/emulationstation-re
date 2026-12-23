@@ -731,6 +731,63 @@ extern "C"
 	void es_challenge_runs(EsText history, EsText id, void* out, EsAddChallengeRun add);
 	bool es_challenge_sent(EsText history, EsText key);
 	bool es_challenge_scores(EsText json, void* out, EsAddChallengeScore add);
+
+	// The matches between two players. The definitions stay valid until es_versus_close; the other texts, only during the call
+	struct EsVersus;
+	struct EsVersusWatch;
+	struct EsVersusBridge;
+
+	struct EsVersusInfo
+	{
+		EsText id;
+		EsText name;
+		EsText system;
+		EsText core;
+	};
+
+	// Short sums of the game and of the core
+	struct EsVersusPrints
+	{
+		uint16_t game;
+		uint16_t core;
+	};
+
+	struct EsVersusRoom
+	{
+		EsText host;
+		EsText game;
+		EsText address;
+		EsText session;   // of the relay, or nothing
+		uint16_t port;
+		EsVersusPrints prints;
+	};
+
+	struct EsVersusScore
+	{
+		size_t won;
+		size_t lost;
+		size_t drawn;
+		size_t abandoned;
+	};
+
+	typedef void (*EsAddVersusRoom)(void* out, const EsVersusRoom* room);   // must not throw
+
+	EsVersus* es_versus_read(EsText json, void* error, EsAppend append);   // null when it is wrong
+	void es_versus_close(EsVersus* versus);
+	EsVersusInfo es_versus_info(const EsVersus* versus);
+	void es_versus_games(const EsVersus* versus, void* out, EsAppend append);
+	void es_versus_new_code(void* out, EsAppend append);
+	void es_versus_read_code(EsText typed, void* out, EsAppend append);   // the code, then its password, or nothing
+	bool es_versus_prints(EsText game, EsText core, EsVersusPrints* prints);
+	void es_versus_host_name(EsText player, EsText code, EsVersusPrints prints, void* out, EsAppend append);
+	bool es_versus_find(EsText lobby, EsText code, void* out, EsAddVersusRoom add);
+	void es_versus_find_near(EsText code, void* out, EsAddVersusRoom add);   // takes about one second
+	// "side" is 0 for the player on the left. Null when it cannot start
+	EsVersusWatch* es_versus_watch(const EsVersus* versus, uint16_t port, size_t side, EsText started, EsText won, EsText lost, EsText draw);
+	EsVersusScore es_versus_finish(EsVersusWatch* watch);
+	// Gives the password to the host in place of RetroArch, which must join "port" on this computer. Null when it cannot
+	EsVersusBridge* es_versus_open_bridge(EsText address, uint16_t hostPort, bool relay, EsText password, uint16_t* port);
+	void es_versus_close_bridge(EsVersusBridge* bridge);
 }
 
 #endif   // ES_RUST_H

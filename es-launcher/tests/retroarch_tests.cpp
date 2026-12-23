@@ -524,6 +524,37 @@ static void testFullLaunch()
 	CHECK(sortedLines(configDir / "retroarch.cfg") == before);
 	CHECK(readFile(configDir / "retroarch-core-options.cfg") == optionsBefore);
 
+	// a match against a friend: locked too, with the code as a password, and its own name
+	CHECK(es::launcher::findCore("gambatte", ctx.paths).has_value());
+	CHECK(!es::launcher::findCore("nothing", ctx.paths).has_value());
+	LaunchContext match = challenge;
+	match.challenge->folder = "versus";
+	match.netplay = Netplay{ Netplay::Mode::Host, "", 55435, "7K3F9QMT", "", "Ken #7K3F0a2bfffe", true };
+	Command matchCmd = Launch(match).prepare();
+	CHECK(std::ranges::find(matchCmd.argv, "--host") != matchCmd.argv.end());
+	const auto nick = std::ranges::find(matchCmd.argv, "--nick");
+	CHECK(nick != matchCmd.argv.end() && *(nick + 1) == "Ken #7K3F0a2bfffe");
+	ConfigFile matchConfig = ConfigFile::load(locked);
+	CHECK(matchConfig.get("netplay_password") == "7K3F9QMT");
+	CHECK(matchConfig.get("netplay_public_announce") == "true");
+	CHECK(matchConfig.get("netplay_allow_pausing") == "false");
+	CHECK(matchConfig.get("netplay_max_connections") == "1");
+	CHECK(matchConfig.get("rewind_enable") == "false");
+	CHECK(matchConfig.get("savefile_directory") == (tmp.path / "saves" / "versus" / "gb").string());
+	match.netplay->relay = "relay.example.org|55435";
+	Launch(match).prepare();
+	matchConfig = ConfigFile::load(locked);
+	CHECK(matchConfig.get("netplay_mitm_server") == "custom");
+	CHECK(matchConfig.get("netplay_custom_mitm_server") == "relay.example.org|55435");
+	CHECK(matchConfig.get("netplay_nat_traversal") == "false");
+	match.netplay->relay.clear();
+	match.netplay->announce = false;   // on the local network: nothing leaves it
+	Launch(match).prepare();
+	matchConfig = ConfigFile::load(locked);
+	CHECK(matchConfig.get("netplay_public_announce") == "false");
+	CHECK(matchConfig.get("netplay_nat_traversal") == "false");
+	CHECK(matchConfig.get("netplay_use_mitm_server") == "false");
+
 	// RetroArch not installed
 	setenv("PATH", (tmp.path / "nothing").c_str(), 1);
 	try

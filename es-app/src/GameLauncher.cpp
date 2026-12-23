@@ -12,6 +12,7 @@
 #include "catalog/CatalogInstaller.h"
 #include "challenges/Challenge.h"
 #include "renderers/Renderer.h"
+#include "versus/Versus.h"
 
 #include <algorithm>
 
@@ -113,8 +114,45 @@ namespace GameLauncher
 		return paths;
 	}
 
+	std::string coreFile(const std::string& core)
+	{
+		const auto file = launcher::findCore(core, readPaths());
+		return file ? file->string() : "";
+	}
+
+	static launcher::Netplay readMatch(const VersusMatch& match)
+	{
+		launcher::Netplay netplay;
+		netplay.mode = match.isHost() ? launcher::Netplay::Mode::Host : launcher::Netplay::Mode::Client;
+		netplay.password = match.password;
+		netplay.nickname = match.nickname;
+		netplay.announce = match.announce;
+		netplay.relay = match.relay;
+		if (match.room)
+		{
+			netplay.host = "127.0.0.1";
+			netplay.port = match.bridgePort;
+			netplay.password.clear();   // the bridge gives it
+			netplay.session = match.room->session;
+		}
+		return netplay;
+	}
+
+	// The configuration that nobody can change during the game
+	static std::optional<launcher::Challenge> readLock(const LaunchGameOptions& options)
+	{
+		if (options.versus != nullptr)
+			return launcher::Challenge{ ChallengeSession::freePort(), {}, "versus" };
+		if (options.challenge != nullptr)
+			return launcher::Challenge{ ChallengeSession::freePort(), options.challenge->coreOptions() };
+		return std::nullopt;
+	}
+
 	static std::optional<launcher::Netplay> readNetplay(const LaunchGameOptions& options)
 	{
+		if (options.versus != nullptr)
+			return readMatch(*options.versus);
+
 		launcher::Netplay netplay;
 
 		switch (options.netPlayMode)
@@ -171,9 +209,11 @@ namespace GameLauncher
 
 	Selection selectEmulator(FileData* game, const LaunchGameOptions& options)
 	{
-		// The addresses of a challenge are only right with its core
+		// The addresses of a challenge or of a match are only right with its core
 		if (options.challenge != nullptr)
 			return { "libretro", options.challenge->core };
+		if (options.versus != nullptr)
+			return { "libretro", options.versus->versus->core };
 
 		Selection selection{ game->getEmulator(), game->getCore() };
 
@@ -226,7 +266,7 @@ namespace GameLauncher
 		for (const std::string& prefix : { game->getConfigurationName(), system->getName(), std::string("global") })
 		{
 			std::string value = conf->get(prefix + ".eslauncher");
-			if (value == "0" && options.challenge == nullptr)   // only es-launcher can lock a challenge
+			if (value == "0" && !options.isLocked())   // only es-launcher can lock a game
 				return nullptr;
 			if (value == "1")
 				break;
@@ -251,8 +291,7 @@ namespace GameLauncher
 		ctx.netplay = readNetplay(options);
 		ctx.saveState = readSaveState(options.saveStateInfo);
 		ctx.currentSlot = latestSaveSlot(game);
-		if (options.challenge != nullptr)
-			ctx.challenge = launcher::Challenge{ ChallengeSession::freePort(), options.challenge->coreOptions() };
+		ctx.challenge = readLock(options);
 		ctx.screenWidth = Renderer::getScreenWidth();
 		ctx.screenHeight = Renderer::getScreenHeight();
 
