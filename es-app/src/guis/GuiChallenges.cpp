@@ -26,7 +26,8 @@ void GuiChallenges::show(Window* window)
 	    { window->pushGui(new GuiChallenges(window, list)); }));
 }
 
-GuiChallenges::GuiChallenges(Window* window, const Challenges::List& list) : GuiSettings(window, _("CHALLENGES"))
+GuiChallenges::GuiChallenges(Window* window, const Challenges::List& list)
+    : GuiSettings(window, _("CHALLENGES"))
 {
 	if (!list.error.empty())
 		setSubTitle(_("The server does not answer") + ": " + list.error);
@@ -52,7 +53,8 @@ GuiChallenges::GuiChallenges(Window* window, const Challenges::List& list) : Gui
 	}
 }
 
-GuiChallengesSettings::GuiChallengesSettings(Window* window) : GuiSettings(window, _("CHALLENGES SETTINGS"))
+GuiChallengesSettings::GuiChallengesSettings(Window* window)
+    : GuiSettings(window, _("CHALLENGES SETTINGS"))
 {
 	addSwitch(_("SHOW CHALLENGES IN MAIN MENU"), "ChallengesMenuitem", true);
 

@@ -81,7 +81,8 @@ struct ChallengeScore
 class ChallengeHistory
 {
   public:
-	explicit ChallengeHistory(const std::string& path) : mPath(path) {}
+	explicit ChallengeHistory(const std::string& path)
+	    : mPath(path) {}
 
 	// Best first, then the ones that do not count
 	std::vector<ChallengeRun> runs(const std::string& challengeId) const;
