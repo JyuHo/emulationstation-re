@@ -37,7 +37,7 @@ void MetaDataList::loadFromXML(MetaDataListType type, const Utils::Xml::Node& no
 
 		if (name == "scrap")
 		{
-			if (xelement.hasAttribute("name") && xelement.hasAttribute("date"))
+			if (!xelement.attribute("name").empty() && !xelement.attribute("date").empty())
 			{
 				int scraperId = MetaDataDetail::scraperId(xelement.attribute("name"));
 				if (scraperId < 0)

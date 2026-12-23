@@ -13,6 +13,7 @@
 #include "Settings.h"
 #include "SystemData.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "utils/XmlDocument.h"
 
@@ -133,7 +134,8 @@ std::vector<FileData*> loadGamelistFile(const std::string xmlpath, SystemData* s
 
 	if (checkSize != SIZE_MAX)
 	{
-		auto parentSize = root.unsignedAttribute("parentHash");
+		const std::string parentHash = root.attribute("parentHash");
+		auto parentSize = es_xml_to_unsigned(Utils::RustText::view(parentHash));
 		if (parentSize != checkSize)
 		{
 			LOG(LogWarning) << "gamelist size don't match !";

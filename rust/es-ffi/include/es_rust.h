@@ -327,6 +327,7 @@ extern "C"
 	bool es_xml_attribute(const EsXml* document, uint32_t node, EsText name, EsText* value);
 	bool es_xml_attribute_at(const EsXml* document, uint32_t node, size_t index, EsText* name, EsText* value);
 	uint32_t es_xml_to_unsigned(EsText text);
+	int32_t es_xml_to_integer(EsText text);
 	void es_xml_add_attribute(EsXml* document, uint32_t node, EsText name, EsText value);
 	uint32_t es_xml_append(EsXml* document, uint32_t parent, EsText name);
 	uint32_t es_xml_prepend(EsXml* document, uint32_t parent, EsText name);

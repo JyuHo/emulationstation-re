@@ -13,6 +13,7 @@ set(CORE_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/HttpReq.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ImageIO.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/InputConfig.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/InputConfigFile.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/InputManager.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/GunManager.h	
 	${CMAKE_CURRENT_SOURCE_DIR}/src/Log.h
@@ -206,6 +207,7 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ImageIOStb.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ImageIOSize.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/InputConfig.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/InputConfigFile.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/InputManager.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/InputManagerDevices.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/InputManagerInit.cpp

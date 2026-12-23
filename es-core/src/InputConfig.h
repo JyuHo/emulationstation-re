@@ -9,8 +9,13 @@
 #include <sstream>
 #include <vector>
 
-
-namespace pugi { class xml_node; }
+namespace Utils
+{
+	namespace Xml
+	{
+		class Node;
+	}
+}   // namespace Utils
 
 #define DEVICE_KEYBOARD -1
 #define DEVICE_CEC      -2
@@ -137,8 +142,8 @@ public:
 	bool getInputByName(const std::string& name, Input* result);
 	const std::map<std::string, Input>& getInputs() const { return mNameMap; }
 
-	void loadFromXML(pugi::xml_node& root);
-	void writeToXML(pugi::xml_node& parent);
+	void loadFromXML(const Utils::Xml::Node& node);
+	void writeToXML(Utils::Xml::Node& parent);
 
 	bool isConfigured();
 

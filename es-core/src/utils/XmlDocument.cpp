@@ -48,16 +48,10 @@ namespace Utils
 			return find(name, value) ? RustText::text(value) : "";
 		}
 
-		bool Node::hasAttribute(const std::string& name) const
+		int Node::integerAttribute(const std::string& name) const
 		{
 			EsText value{};
-			return find(name, value);
-		}
-
-		unsigned int Node::unsignedAttribute(const std::string& name) const
-		{
-			EsText value{};
-			return find(name, value) ? es_xml_to_unsigned(value) : 0;
+			return find(name, value) ? es_xml_to_integer(value) : 0;
 		}
 
 		std::vector<std::pair<std::string, std::string>> Node::attributes() const
@@ -83,6 +77,15 @@ namespace Utils
 		Node Node::child(const std::string& name) const
 		{
 			return mDocument ? at(es_xml_child(mDocument, mIndex, view(name))) : Node();
+		}
+
+		std::vector<Node> Node::children(const std::string& name) const
+		{
+			std::vector<Node> list;
+			for (Node node = child(name); node; node = node.next())
+				if (node.name() == name)
+					list.push_back(node);
+			return list;
 		}
 
 		// Changing

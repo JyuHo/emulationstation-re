@@ -6,14 +6,15 @@
 #include "utils/Platform.h"
 #include "Scripting.h"
 #include "Window.h"
-#include <pugixml/src/pugixml.hpp>
 #include <SDL3/SDL.h>
 #include <iostream>
 #include <assert.h>
 #include "Settings.h"
 #include <algorithm>
 #include <mutex>
+#include "InputConfigFile.h"
 #include "utils/StringUtil.h"
+#include "utils/XmlDocument.h"
 #include "LocaleES.h"
 #include "Paths.h"
 #include <es-launcher/EvdevLayout.h>
@@ -40,79 +41,27 @@
 // then name, with an optional approximate pass. The first match wins.
 bool InputManager::tryLoadInputConfig(const std::string& path, InputConfig* config, bool allowApproximate)
 {
-	pugi::xml_node configNode(nullptr);
-
 	if (!Utils::FileSystem::exists(path))
 		return false;
 
-	pugi::xml_document doc;
-	pugi::xml_parse_result res = doc.load_file(WINSTRINGW(path).c_str());
-
-	if (!res)
+	Utils::Xml::Document doc;
+	std::string error;
+	if (!doc.read(path, error))
 	{
-		LOG(LogError) << "Error parsing input config: " << res.description();
+		LOG(LogError) << "Error parsing input config: " << error;
 		return false;
 	}
 
-	pugi::xml_node root = doc.child("inputList");
-	if (!root)
-		return false;
+	const std::string guid = config->getDeviceGUIDString();
+	const std::string name = config->getDeviceName();
+	const Utils::Xml::Node root = doc.root().child("inputList");
 
-	// Search for exact match guid + name
-	for (pugi::xml_node item = root.child("inputConfig"); item; item = item.next_sibling("inputConfig"))
-	{
-		if (strcmp(config->getDeviceGUIDString().c_str(), item.attribute("deviceGUID").value()) == 0 && strcmp(config->getDeviceName().c_str(), item.attribute("deviceName").value()) == 0)
-		{
-			configNode = item;
-			break;
-		}
-	}
-
-	// Search for guid + name match but test guid without the new crc16 bytes (SDL2 2.26)
-	if (!configNode)
-	{
-		for (pugi::xml_node item = root.child("inputConfig"); item; item = item.next_sibling("inputConfig"))
-		{
-			// Remove CRC-16 encoding from SDL2 2.26+ guids
-			std::string guid = config->getDeviceGUIDString();
-			for (int i = 4; i < 8 && i < (int)guid.length(); i++)
-				guid[i] = '0';
-
-			if (guid != config->getDeviceGUIDString())
-				if (strcmp(guid.c_str(), item.attribute("deviceGUID").value()) == 0 && strcmp(config->getDeviceName().c_str(), item.attribute("deviceName").value()) == 0)
-				{
-					configNode = item;
-					break;
-				}
-		}
-	}
-
-	// Search for exact match guid
+	Utils::Xml::Node configNode = InputConfigFile::find(root, guid, name);
 	if (!configNode && allowApproximate)
 	{
-		for (pugi::xml_node item = root.child("inputConfig"); item; item = item.next_sibling("inputConfig"))
-		{
-			if (strcmp(config->getDeviceGUIDString().c_str(), item.attribute("deviceGUID").value()) == 0)
-			{
-				LOG(LogInfo) << "Approximative device found using guid=" << configNode.attribute("deviceGUID").value() << " name=" << configNode.attribute("deviceName").value() << ")";
-				configNode = item;
-				break;
-			}
-		}
-	}
-
-	// Search for name match
-	if (!configNode && allowApproximate)
-	{
-		for (pugi::xml_node item = root.child("inputConfig"); item; item = item.next_sibling("inputConfig"))
-		{
-			if (strcmp(config->getDeviceName().c_str(), item.attribute("deviceName").value()) == 0)
-			{
-				LOG(LogInfo) << "Approximative device found using guid=" << configNode.attribute("deviceGUID").value() << " name=" << configNode.attribute("deviceName").value() << ")";
-				configNode = item;
-				break;
-			}
-		}
+		configNode = InputConfigFile::findApproximate(root, guid, name);
+		if (configNode)
+			LOG(LogInfo) << "Approximative device found using guid=" << configNode.attribute("deviceGUID") << " name=" << configNode.attribute("deviceName");
 	}
 
 	if (!configNode)
@@ -279,14 +228,6 @@ std::string findSharedFile(const std::string& fileName)
 	return std::string();
 }
 
-static std::string guidWithoutCrc(std::string guid)
-{
-	guid = Utils::String::toLower(guid);
-	if (guid.size() == 32)
-		guid.replace(4, 4, "0000");
-	return guid;
-}
-
 bool InputManager::tryLoadBatoceraInputConfig(const std::string& path, InputConfig* config)
 {
 	if (path.empty() || config->getDeviceId() < 0)
@@ -296,37 +237,21 @@ bool InputManager::tryLoadBatoceraInputConfig(const std::string& path, InputConf
 	if (!layout)
 		return false;
 
-	pugi::xml_document doc;
-	if (!doc.load_file(path.c_str()))
+	Utils::Xml::Document doc;
+	std::string error;
+	if (!doc.read(path, error))
 		return false;
 
-	pugi::xml_node root = doc.child("inputList");
-	std::string guid = guidWithoutCrc(config->getDeviceGUIDString());
-
-	// same GUID and evdev name, else same GUID (bus, vendor, product, version)
-	pugi::xml_node configNode;
-	for (bool withName : { true, false })
-	{
-		for (pugi::xml_node item = root.child("inputConfig"); item && !configNode; item = item.next_sibling("inputConfig"))
-		{
-			if (std::string(item.attribute("type").value()) != "joystick" || guidWithoutCrc(item.attribute("deviceGUID").value()) != guid)
-				continue;
-			if (!withName || layout->name() == item.attribute("deviceName").value())
-				configNode = item;
-		}
-		if (configNode)
-			break;
-	}
-
+	const Utils::Xml::Node configNode = InputConfigFile::findBatocera(doc.root().child("inputList"), config->getDeviceGUIDString(), layout->name());
 	if (!configNode)
 		return false;
 
 	// Batocera's ids are RetroArch udev numbers: back to SDL's
-	pugi::xml_document converted;
-	pugi::xml_node node = converted.append_child("inputConfig");
-	for (pugi::xml_node input = configNode.child("input"); input; input = input.next_sibling("input"))
+	Utils::Xml::Document converted;
+	Utils::Xml::Node node = converted.root().appendChild("inputConfig");
+	for (const auto& input : configNode.children("input"))
 	{
-		std::string type = input.attribute("type").value();
+		std::string type = input.attribute("type");
 		es::launcher::InputBinding binding;
 		if (type == "button")
 			binding.type = es::launcher::InputBinding::Type::Button;
@@ -336,24 +261,24 @@ bool InputManager::tryLoadBatoceraInputConfig(const std::string& path, InputConf
 			binding.type = es::launcher::InputBinding::Type::Hat;
 		else
 			continue;
-		binding.id = input.attribute("id").as_int();
-		binding.value = input.attribute("value").as_int();
+		binding.id = input.integerAttribute("id");
+		binding.value = input.integerAttribute("value");
 
 		auto sdl = layout->udevToSdl(binding);
 		if (!sdl)
 			continue;
 
-		pugi::xml_node copy = node.append_child("input");
-		copy.append_attribute("name") = input.attribute("name").value();
-		copy.append_attribute("type") = type.c_str();
-		copy.append_attribute("id") = sdl->id;
-		copy.append_attribute("value") = sdl->value;
+		Utils::Xml::Node copy = node.appendChild("input");
+		copy.addAttribute("name", input.attribute("name"));
+		copy.addAttribute("type", type);
+		copy.addAttribute("id", std::to_string(sdl->id));
+		copy.addAttribute("value", std::to_string(sdl->value));
 	}
 
 	if (!node.child("input"))
 		return false;
 
-	LOG(LogInfo) << "Using Batocera's mapping of " << configNode.attribute("deviceName").value() << " (" << configNode.attribute("deviceGUID").value() << ") for " << config->getDeviceName();
+	LOG(LogInfo) << "Using Batocera's mapping of " << configNode.attribute("deviceName") << " (" << configNode.attribute("deviceGUID") << ") for " << config->getDeviceName();
 	config->loadFromXML(node);
 	return true;
 }

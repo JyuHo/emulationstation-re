@@ -6,7 +6,7 @@
 #include "utils/Platform.h"
 #include "Scripting.h"
 #include "Window.h"
-#include <pugixml/src/pugixml.hpp>
+#include "utils/XmlDocument.h"
 #include <SDL3/SDL.h>
 #include <iostream>
 #include <assert.h>
@@ -77,12 +77,12 @@ std::string InputManager::configureEmulators()
 	}
 
 	// the launcher reads the configs resolved here instead of searching every es_input.cfg
-	pugi::xml_document doc;
-	pugi::xml_node root = doc.append_child("inputList");
+	Utils::Xml::Document doc;
+	Utils::Xml::Node root = doc.root().appendChild("inputList");
 	for (int player = 0; player < MAX_PLAYERS; player++)
 		if (playerJoysticks[player] != nullptr)
 			playerJoysticks[player]->writeToXML(root);
-	doc.save_file((Paths::getRuntimePath() + "/es_input_players.cfg").c_str());
+	doc.save(Paths::getRuntimePath() + "/es_input_players.cfg", true);
 
 	LOG(LogInfo) << "Configure emulators command : " << command.str().c_str();
 	return command.str();

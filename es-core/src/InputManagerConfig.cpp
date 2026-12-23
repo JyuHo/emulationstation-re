@@ -6,7 +6,6 @@
 #include "utils/Platform.h"
 #include "Scripting.h"
 #include "Window.h"
-#include <pugixml/src/pugixml.hpp>
 #include <SDL3/SDL.h>
 #include <iostream>
 #include <assert.h>
@@ -14,6 +13,7 @@
 #include <algorithm>
 #include <mutex>
 #include "utils/StringUtil.h"
+#include "utils/XmlDocument.h"
 #include "LocaleES.h"
 #include "Paths.h"
 #include <es-launcher/EvdevLayout.h>
@@ -110,50 +110,43 @@ void InputManager::writeDeviceConfig(InputConfig* config)
 
 	std::string path = getConfigPath();
 
-	pugi::xml_document doc;
-
+	Utils::Xml::Document doc;
 	if (Utils::FileSystem::exists(path))
 	{
 		// merge files
-		pugi::xml_parse_result result = doc.load_file(WINSTRINGW(path).c_str());
-		if (!result)
+		std::string error;
+		if (!doc.read(path, error))
 		{
-			LOG(LogError) << "Error parsing input config: " << result.description();
-		}
-		else
-		{
-			// successfully loaded, delete the old entry if it exists
-			pugi::xml_node root = doc.child("inputList");
-			if (root)
-			{
-				pugi::xml_node oldEntry(nullptr);
-				for (pugi::xml_node item = root.child("inputConfig"); item; item = item.next_sibling("inputConfig"))
-				{
-					if (strcmp(config->getDeviceGUIDString().c_str(), item.attribute("deviceGUID").value()) == 0 && strcmp(config->getDeviceName().c_str(), item.attribute("deviceName").value()) == 0)
-					{
-						oldEntry = item;
-						break;
-					}
-				}
-				if (oldEntry)
-					root.remove_child(oldEntry);
-			}
+			LOG(LogError) << "Error parsing input config: " << error;
+
+			// the devices after the error are about to be lost
+			Utils::FileSystem::copyFile(path, path + ".damaged");
 		}
 	}
 
-	pugi::xml_node root = doc.child("inputList");
+	Utils::Xml::Node root = doc.root().child("inputList");
 	if (!root)
-		root = doc.append_child("inputList");
+		root = doc.root().appendChild("inputList");
+
+	// delete the old entry if it exists
+	for (auto& item : root.children("inputConfig"))
+	{
+		if (item.attribute("deviceGUID") == config->getDeviceGUIDString() && item.attribute("deviceName") == config->getDeviceName())
+		{
+			item.remove();
+			break;
+		}
+	}
 
 	config->writeToXML(root);
-	doc.save_file(WINSTRINGW(path).c_str());
+	if (!doc.save(path))
+		LOG(LogError) << "Unable to save " << path;
 
 	/* create a es_last_input.cfg so that people can easily share their config */
-	pugi::xml_document lastdoc;
-	pugi::xml_node lastroot = lastdoc.append_child("inputList");
+	Utils::Xml::Document lastdoc;
+	Utils::Xml::Node lastroot = lastdoc.root().appendChild("inputList");
 	config->writeToXML(lastroot);
-	std::string lastpath = getTemporaryConfigPath();
-	lastdoc.save_file(WINSTRINGW(lastpath).c_str());
+	lastdoc.save(getTemporaryConfigPath(), true);
 
 	Scripting::fireEvent("config-changed");
 	Scripting::fireEvent("controls-changed");

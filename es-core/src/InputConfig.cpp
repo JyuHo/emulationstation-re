@@ -14,9 +14,9 @@
 #include "InputConfig.h"
 
 #include "Log.h"
-#include <pugixml/src/pugixml.hpp>
 #include "Settings.h"
 #include "utils/StringUtil.h"
+#include "utils/XmlNode.h"
 
 #ifdef HAVE_UDEV
 #include <libudev.h>
@@ -288,14 +288,14 @@ std::vector<std::string> InputConfig::getMappedTo(Input input)
 	return maps;
 }
 
-void InputConfig::loadFromXML(pugi::xml_node& node)
+void InputConfig::loadFromXML(const Utils::Xml::Node& node)
 {
 	clear();
 
-	for(pugi::xml_node input = node.child("input"); input; input = input.next_sibling("input"))
+	for (const auto& input : node.children("input"))
 	{
-		std::string name = input.attribute("name").as_string();
-		std::string type = input.attribute("type").as_string();
+		std::string name = input.attribute("name");
+		std::string type = input.attribute("type");
 		InputType typeEnum = stringToInputType(type);
 
 		if(typeEnum == TYPE_COUNT)
@@ -304,8 +304,8 @@ void InputConfig::loadFromXML(pugi::xml_node& node)
 			continue;
 		}
 
-		int id = input.attribute("id").as_int();
-		int value = input.attribute("value").as_int();
+		int id = input.integerAttribute("id");
+		int value = input.integerAttribute("value");
 
 		if(value == 0)
 			LOG(LogWarning) << "WARNING: InputConfig value is 0 for " << type << " " << id << "!\n";
@@ -314,27 +314,27 @@ void InputConfig::loadFromXML(pugi::xml_node& node)
 	}
 }
 
-void InputConfig::writeToXML(pugi::xml_node& parent)
+void InputConfig::writeToXML(Utils::Xml::Node& parent)
 {
-	pugi::xml_node cfg = parent.append_child("inputConfig");
+	Utils::Xml::Node cfg = parent.appendChild("inputConfig");
 
 	if(mDeviceId == DEVICE_KEYBOARD)
 	{
-		cfg.append_attribute("type") = "keyboard";
-		cfg.append_attribute("deviceName") = "Keyboard";
+		cfg.addAttribute("type", "keyboard");
+		cfg.addAttribute("deviceName", "Keyboard");
 	}
 	else if(mDeviceId == DEVICE_CEC)
 	{
-		cfg.append_attribute("type") = "cec";
-		cfg.append_attribute("deviceName") = "CEC";
+		cfg.addAttribute("type", "cec");
+		cfg.addAttribute("deviceName", "CEC");
 	}
 	else
 	{
-		cfg.append_attribute("type") = "joystick";
-		cfg.append_attribute("deviceName") = mDeviceName.c_str();
+		cfg.addAttribute("type", "joystick");
+		cfg.addAttribute("deviceName", mDeviceName);
 	}
 
-	cfg.append_attribute("deviceGUID") = mDeviceGUID.c_str();
+	cfg.addAttribute("deviceGUID", mDeviceGUID);
 
 	typedef std::map<std::string, Input>::const_iterator it_type;
 	for(it_type iterator = mNameMap.cbegin(); iterator != mNameMap.cend(); iterator++)
@@ -342,11 +342,11 @@ void InputConfig::writeToXML(pugi::xml_node& parent)
 		if(!iterator->second.configured)
 			continue;
 
-		pugi::xml_node input = cfg.append_child("input");
-		input.append_attribute("name") = iterator->first.c_str();
-		input.append_attribute("type") = inputTypeToString(iterator->second.type).c_str();
-		input.append_attribute("id").set_value(iterator->second.id);
-		input.append_attribute("value").set_value(iterator->second.value);
+		Utils::Xml::Node input = cfg.appendChild("input");
+		input.addAttribute("name", iterator->first);
+		input.addAttribute("type", inputTypeToString(iterator->second.type));
+		input.addAttribute("id", std::to_string(iterator->second.id));
+		input.addAttribute("value", std::to_string(iterator->second.value));
 	}
 }
 
