@@ -119,6 +119,7 @@ namespace Utils
 		time_t stringToTime(const std::string& _string, const std::string& _format)
 		{
 			const char* s = _string.c_str();
+			const char* const end = s + _string.length();
 			const char* f = _format.c_str();
 			tm timeStruct{};
 			timeStruct.tm_mday = 1;
@@ -133,6 +134,10 @@ namespace Utils
 				if (*f == '%')
 				{
 					++f;
+
+					// A field must be whole. parsedChars does not count the characters between the fields.
+					if (*f == 0 || end - s < (*f == 'Y' ? 4 : 2))
+						break;
 
 					switch (*f++)
 					{
@@ -255,7 +260,8 @@ namespace Utils
 				}
 				else
 				{
-					++s;
+					if (s < end)
+						++s;
 					++f;
 				}
 			}
