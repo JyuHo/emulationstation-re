@@ -70,10 +70,14 @@ pub fn read(path: &Path) -> io::Result<Vec<u8>> {
     Ok(text)
 }
 
-/// Writes the new values in a file that exists. The old file stays whole until the new one is complete.
+/// Writes the new values in a file that exists.
 pub fn save(path: &Path, changes: &[(&[u8], &[u8])]) -> io::Result<()> {
-    let path = fs::canonicalize(path)?; // a link stays a link
-    let text = with_changes(&read(&path)?, changes);
+    replace(path, &with_changes(&read(path)?, changes))
+}
+
+/// Writes a file that only its owner can read. The old one stays whole until the new one is complete.
+pub fn replace(path: &Path, text: &[u8]) -> io::Result<()> {
+    let path = &fs::canonicalize(path).unwrap_or(path.into()); // a link stays a link
     let new_path = PathBuf::from(std::ffi::OsStr::from_bytes(
         &[path.as_os_str().as_bytes(), b".tmp"].concat(),
     ));
@@ -85,12 +89,12 @@ pub fn save(path: &Path, changes: &[(&[u8], &[u8])]) -> io::Result<()> {
             .create_new(true)
             .mode(RIGHTS)
             .open(&new_path)?;
-        file.write_all(&text)?;
+        file.write_all(text)?;
         file.sync_all()
     };
     let result = write_new().and_then(|()| {
         // a file mounted alone cannot be replaced, only written
-        fs::rename(&new_path, &path).or_else(|_| fs::write(&path, &text))
+        fs::rename(&new_path, path).or_else(|_| fs::write(path, text))
     });
     let _ = fs::remove_file(&new_path);
     result

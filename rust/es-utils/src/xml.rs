@@ -471,6 +471,19 @@ fn number(text: &[u8]) -> Option<(u32, usize)> {
     Some((value, start + length + 1))
 }
 
+/// Writes the value of an attribute, between `"`, as pugixml does.
+pub fn escape(text: &[u8], out: &mut Vec<u8>) {
+    for byte in text {
+        match byte {
+            b'&' => out.extend(b"&amp;"),
+            b'<' => out.extend(b"&lt;"),
+            b'"' => out.extend(b"&quot;"),
+            0..32 => out.extend(format!("&#{byte:02};").bytes()),
+            _ => out.push(*byte),
+        }
+    }
+}
+
 /// The content of a file in UTF-8. It can be in UTF-16, in UTF-32, or in Latin-1 if it says so.
 pub fn to_utf8(data: &[u8]) -> Cow<'_, [u8]> {
     match data {

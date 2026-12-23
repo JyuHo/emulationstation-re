@@ -228,9 +228,45 @@ fn hexadecimal(text: &[u8]) -> Option<(f64, usize)> {
     Some((value as f64 * 2f64.powi(power), 2 + length + exponent))
 }
 
+/// The shortest writing of a number with `digits` digits at most, as `%g` of C does.
+pub fn general(value: f64, digits: usize) -> String {
+    if !value.is_finite() {
+        return value.to_string().to_ascii_lowercase();
+    }
+    let without_zeros = |text: &str| match text.contains('.') {
+        true => text.trim_end_matches('0').trim_end_matches('.').to_string(),
+        false => text.to_string(),
+    };
+    let text = format!("{value:.*e}", digits - 1);
+    let (number, exponent) = text.split_once('e').unwrap_or((&text, "0"));
+    let exponent: i32 = exponent.parse().unwrap_or(0);
+    if exponent < -4 || exponent >= digits as i32 {
+        let sign = if exponent < 0 { '-' } else { '+' };
+        return format!("{}e{sign}{:02}", without_zeros(number), exponent.abs());
+    }
+    let decimals = (digits as i32 - 1 - exponent) as usize;
+    without_zeros(&format!("{value:.decimals$}"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn general_writing() {
+        for (value, text) in [
+            (0.0, "0"),
+            (2.5, "2.5"),
+            (-100.0, "-100"),
+            (f64::from(0.1f32), "0.100000001"),
+            (1e9, "1e+09"),
+            (123456789.0, "123456789"),
+            (0.0001, "0.0001"),
+            (0.00001234, "1.234e-05"),
+        ] {
+            assert_eq!(general(value, 9), text);
+        }
+    }
 
     #[test]
     fn numbers_at_the_start() {
