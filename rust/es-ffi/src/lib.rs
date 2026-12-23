@@ -29,6 +29,7 @@ mod text;
 mod time;
 mod unicode;
 mod uri;
+mod xbox;
 mod xml;
 mod xml_tree;
 mod yaml;

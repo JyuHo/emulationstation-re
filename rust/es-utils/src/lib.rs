@@ -33,6 +33,7 @@ pub mod text;
 pub mod time;
 pub mod unicode;
 pub mod uri;
+pub mod xbox;
 pub mod xml;
 pub mod xml_tree;
 pub mod yaml;
