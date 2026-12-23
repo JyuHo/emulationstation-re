@@ -66,6 +66,10 @@ void CollectionSystemManager::addEnabledCollectionsToDisplayedSystems(std::map<s
 
 			for (auto collection : collectionsToPopulate)
 			{
+				// getAllGamesCollection just filled "all": a second time would list every game twice
+				if (collection->isPopulated)
+					continue;
+
 				if (collection->decl.isCustom)
 					pool.queueWorkItem([this, collection, pMap]
 					    { populateCustomCollection(collection, pMap); });
