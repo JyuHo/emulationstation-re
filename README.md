@@ -161,7 +161,7 @@ Developing
 Dependencies
 ------------
 
-The code is built as C++23, so you need GCC 13+ or Clang 18+ and CMake 3.25+. A small but growing part is written in Rust ([rust/README.md](rust/README.md)), which needs Rust 1.85+ with Cargo. You also need SDL 3.2+, SDL_image 3.2+, FreeType, cURL, RapidJSON, LibVLC, ALSA and gettext. FriBidi, HarfBuzz, libudev and libcec are optional; HarfBuzz enables Arabic/Persian shaping. The `fonts-droid-fallback` package (or equivalent) provides fallback fonts for Chinese/Japanese/Korean characters at run time.
+The code is built as C++23, so you need GCC 13+ or Clang 18+ and CMake 3.25+. A small but growing part is written in Rust ([rust/README.md](rust/README.md)), which needs Rust 1.85+ with Cargo. You also need SDL 3.2+, SDL_image 3.2+, FreeType, cURL, RapidJSON (only for the unit tests), LibVLC, ALSA and gettext. FriBidi, HarfBuzz, libudev and libcec are optional; HarfBuzz enables Arabic/Persian shaping. The `fonts-droid-fallback` package (or equivalent) provides fallback fonts for Chinese/Japanese/Korean characters at run time.
 
 **On Arch Linux / CachyOS:**
 ```bash

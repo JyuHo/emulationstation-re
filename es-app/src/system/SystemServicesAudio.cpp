@@ -3,8 +3,6 @@
 #include "system/SystemServices.h"
 #include "system/SystemServicesInternal.h"
 
-#include <rapidjson/document.h>
-
 #include <string>
 #include <vector>
 
@@ -16,12 +14,15 @@ namespace SystemServices
 		{
 			constexpr char PROFILE_SEPARATOR = '|';
 
-			bool listJson(const char* what, rapidjson::Document& doc)
+			// "what" is sinks or cards: the answer is an array, with one object for each of them
+			bool listJson(const char* what, Utils::Json::Document& doc)
 			{
 				std::string out;
 				return run({ "pactl", "--format=json", "list", what }, &out) == 0 && Detail::parseJson(out, doc);
 			}
 
+			// The card of the sink that plays now: pactl gives the name of the sink, and the list of the sinks
+			// says which card each one belongs to. Empty when it is not known.
 			std::string defaultSinkCard()
 			{
 				std::string sink;
@@ -29,18 +30,14 @@ namespace SystemServices
 					return "";
 				sink = Detail::firstLine(sink);
 
-				rapidjson::Document sinks;
+				Utils::Json::Document sinks;
 				if (!listJson("sinks", sinks))
 					return "";
 
-				for (auto& s : sinks.GetArray())
+				for (const Utils::Json::Value& s : sinks.root().children())
 				{
-					if (Detail::jsonString(s, "name") != sink)
-						continue;
-
-					auto props = s.FindMember("properties");
-					if (props != s.MemberEnd())
-						return Detail::jsonString(props->value, "device.name");
+					if (Detail::jsonString(s, "name") == sink && s["properties"].exists())
+						return Detail::jsonString(s["properties"], "device.name");
 				}
 				return "";
 			}
@@ -55,11 +52,11 @@ namespace SystemServices
 		{
 			std::vector<std::string> result = { "auto\tAuto" };
 
-			rapidjson::Document sinks;
+			Utils::Json::Document sinks;
 			if (!listJson("sinks", sinks))
 				return result;
 
-			for (auto& sink : sinks.GetArray())
+			for (const Utils::Json::Value& sink : sinks.root().children())
 			{
 				auto name = Detail::jsonString(sink, "name");
 				auto description = Detail::jsonString(sink, "description");
@@ -90,45 +87,43 @@ namespace SystemServices
 		{
 			std::vector<std::string> result = { "auto\tAuto" };
 
-			rapidjson::Document cards;
+			Utils::Json::Document cards;
 			if (!listJson("cards", cards))
 				return result;
 
-			for (auto& card : cards.GetArray())
+			for (const Utils::Json::Value& card : cards.root().children())
 			{
 				auto cardName = Detail::jsonString(card, "name");
 				std::string cardLabel = cardName;
-				auto props = card.FindMember("properties");
-				if (props != card.MemberEnd() && !Detail::jsonString(props->value, "device.description").empty())
-					cardLabel = Detail::jsonString(props->value, "device.description");
+				if (!Detail::jsonString(card["properties"], "device.description").empty())
+					cardLabel = Detail::jsonString(card["properties"], "device.description");
 
-				auto profilesIt = card.FindMember("profiles");
-				if (cardName.empty() || profilesIt == card.MemberEnd() || !profilesIt->value.IsObject())
+				if (cardName.empty() || !card["profiles"].isObject())
 					continue;
 
-				for (auto& profile : profilesIt->value.GetObject())
+				for (const Utils::Json::Value& profile : card["profiles"].children())
 				{
-					auto available = profile.value.FindMember("available");
-					if (available != profile.value.MemberEnd() && available->value.IsBool() && !available->value.GetBool())
+					if (!profile["available"].boolean(true))
 						continue;
 
-					std::string profileName = profile.name.GetString();
-					auto description = Detail::jsonString(profile.value, "description");
+					std::string profileName = profile.name();
+					auto description = Detail::jsonString(profile, "description");
 					result.push_back(cardName + PROFILE_SEPARATOR + profileName + "\t" + cardLabel + " - " + (description.empty() ? profileName : description));   // NOLINT(performance-inefficient-string-concatenation)
 				}
 			}
 			return result;
 		}
 
+		// The profile of the card that plays now, or of the first one that has a profile
 		std::string currentProfile()
 		{
 			auto cardName = defaultSinkCard();
 
-			rapidjson::Document cards;
+			Utils::Json::Document cards;
 			if (!listJson("cards", cards))
 				return "";
 
-			for (auto& card : cards.GetArray())
+			for (const Utils::Json::Value& card : cards.root().children())
 			{
 				auto name = Detail::jsonString(card, "name");
 				if (!cardName.empty() && name != cardName)

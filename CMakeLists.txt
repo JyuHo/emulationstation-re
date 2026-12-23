@@ -133,7 +133,6 @@ find_package(SDL3 3.2.0 REQUIRED CONFIG COMPONENTS SDL3)
 find_package(SDL3_image 3.2.0 REQUIRED CONFIG)  # image decoding (PNG, JPEG, animated GIF, WebP...)
 find_package(CURL REQUIRED)
 find_package(VLC REQUIRED)
-find_package(RapidJSON REQUIRED)
 
 # The X11 bezel overlay is optional: without the development headers the app builds with a
 # stub and the overlay is unavailable. Runtime X11 use is only attempted when DISPLAY is set.
@@ -279,7 +278,6 @@ set(COMMON_INCLUDE_DIRS
     ${HARFBUZZ_INCLUDE_DIRS}
     ${CURL_INCLUDE_DIR}
     ${VLC_INCLUDE_DIR}
-    ${RAPIDJSON_INCLUDE_DIRS}
     ${CMAKE_CURRENT_SOURCE_DIR}/external
     ${CMAKE_CURRENT_SOURCE_DIR}/external/stb
     ${CMAKE_CURRENT_SOURCE_DIR}/es-core/src

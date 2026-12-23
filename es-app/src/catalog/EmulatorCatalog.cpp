@@ -3,9 +3,7 @@
 // installed list is serialized in the same style, so both documents round-trip.
 #include "catalog/EmulatorCatalog.h"
 
-#include <rapidjson/document.h>
-#include <rapidjson/prettywriter.h>
-#include <rapidjson/stringbuffer.h>
+#include "utils/JsonDocument.h"
 
 #include <algorithm>
 #include <cctype>
@@ -13,37 +11,34 @@
 
 namespace catalog
 {
+	using Utils::Json::Value;
+
 	namespace
 	{
 		// Readers for the optional members of the catalog objects: a missing or mistyped member gives
 		// the neutral value, which lets the parsers below accept older catalogs.
-		std::string str(const rapidjson::Value& obj, const char* name)
+		std::string str(const Value& obj, const char* name)
 		{
-			if (obj.IsObject())
-			{
-				auto it = obj.FindMember(name);
-				if (it != obj.MemberEnd() && it->value.IsString())
-					return std::string(it->value.GetString(), it->value.GetStringLength());
-			}
-			return "";
+			return obj[name].text();
 		}
 
-		uint64_t uint(const rapidjson::Value& obj, const char* name)
+		uint64_t uint(const Value& obj, const char* name)
 		{
-			auto it = obj.FindMember(name);
-			if (it != obj.MemberEnd() && it->value.IsUint64())
-				return it->value.GetUint64();
-			return 0;
+			const int64_t value = obj[name].integer();
+			return value > 0 ? static_cast<uint64_t>(value) : 0;
 		}
 
-		std::vector<std::string> strings(const rapidjson::Value& obj, const char* name)
+		std::vector<Value> array(const Value& value)
+		{
+			return value.isArray() ? value.children() : std::vector<Value>();
+		}
+
+		std::vector<std::string> strings(const Value& obj, const char* name)
 		{
 			std::vector<std::string> ret;
-			auto it = obj.FindMember(name);
-			if (it != obj.MemberEnd() && it->value.IsArray())
-				for (auto& v : it->value.GetArray())
-					if (v.IsString())
-						ret.push_back(v.GetString());
+			for (const Value& v : array(obj[name]))
+				if (v.isText())
+					ret.push_back(v.text());
 			return ret;
 		}
 
@@ -64,9 +59,9 @@ namespace catalog
 
 		// One build of an emulator: flatpak references are validated as ids, the other kinds must carry
 		// an https URL and a sha256, and archives also need the executable to launch.
-		std::optional<Build> parseBuild(const rapidjson::Value& b)
+		std::optional<Build> parseBuild(const Value& b)
 		{
-			if (!b.IsObject())
+			if (!b.isObject())
 				return std::nullopt;
 
 			Build build;
@@ -105,52 +100,42 @@ namespace catalog
 			return build;
 		}
 
-		void writeStrings(rapidjson::PrettyWriter<rapidjson::StringBuffer>& w, const char* key, const std::vector<std::string>& values)
+		void parseItems(const Value& items, std::map<std::string, InstalledItem>& out)
 		{
-			w.Key(key);
-			w.StartArray();
-			for (auto& v : values)
-				w.String(v.c_str());
-			w.EndArray();
-		}
-
-		void parseItems(const rapidjson::Value& doc, const char* key, std::map<std::string, InstalledItem>& out)
-		{
-			auto it = doc.FindMember(key);
-			if (it == doc.MemberEnd() || !it->value.IsObject())
+			if (!items.isObject())
 				return;
 
-			for (auto& m : it->value.GetObject())
+			for (const Value& m : items.children())
 			{
-				if (!m.value.IsObject() || !isSafeId(m.name.GetString()))
+				const std::string id = m.name();
+				if (!m.isObject() || !isSafeId(id))
 					continue;
 
 				InstalledItem item;
-				item.type = str(m.value, "type");
-				item.version = str(m.value, "version");
-				item.path = str(m.value, "path");
-				item.ref = str(m.value, "ref");
-				item.command = strings(m.value, "command");
-				out[m.name.GetString()] = item;
+				item.type = str(m, "type");
+				item.version = str(m, "version");
+				item.path = str(m, "path");
+				item.ref = str(m, "ref");
+				item.command = strings(m, "command");
+				out[id] = item;
 			}
 		}
 
-		void writeItems(rapidjson::PrettyWriter<rapidjson::StringBuffer>& w, const char* key, const std::map<std::string, InstalledItem>& items)
+		void writeItems(const Value& json, const std::map<std::string, InstalledItem>& items)
 		{
-			w.Key(key);
-			w.StartObject();
+			json.setObject();
 			for (auto& [id, item] : items)
 			{
-				w.Key(id.c_str());
-				w.StartObject();
-				w.Key("type"); w.String(item.type.c_str());
-				w.Key("version"); w.String(item.version.c_str());
-				if (!item.path.empty()) { w.Key("path"); w.String(item.path.c_str()); }
-				if (!item.ref.empty()) { w.Key("ref"); w.String(item.ref.c_str()); }
-				if (!item.command.empty()) writeStrings(w, "command", item.command);
-				w.EndObject();
+				const Value entry = json.getOrAdd(id);
+				entry.getOrAdd("type").setText(item.type);
+				entry.getOrAdd("version").setText(item.version);
+				if (!item.path.empty())
+					entry.getOrAdd("path").setText(item.path);
+				if (!item.ref.empty())
+					entry.getOrAdd("ref").setText(item.ref);
+				for (auto& argument : item.command)
+					entry.getOrAdd("command").append().setText(argument);
 			}
-			w.EndObject();
 		}
 	}
 
@@ -217,94 +202,66 @@ namespace catalog
 			return std::nullopt;
 		};
 
-		rapidjson::Document doc;
-		doc.Parse(json.c_str(), json.size());
-		if (doc.HasParseError() || !doc.IsObject())
+		Utils::Json::Document doc;
+		const bool isRead = doc.parse(json);
+		const Value root = doc.root();
+		if (!isRead || !root.isObject())
 			return fail("not a JSON object");
 
-		auto format = doc.FindMember("format");
-		if (format == doc.MemberEnd() || !format->value.IsInt())
+		const Value format = root["format"];
+		if (!format.isInteger())
 			return fail("no format");
-		if (format->value.GetInt() != FORMAT)
-			return fail("unsupported catalog format " + std::to_string(format->value.GetInt()));
+		if (format.integer() != FORMAT)
+			return fail("unsupported catalog format " + std::to_string(format.integer()));
 
 		Catalog catalog;
 
-		auto standalone = doc.FindMember("standalone");
-		if (standalone != doc.MemberEnd() && standalone->value.IsArray())
+		for (const Value& e : array(root["standalone"]))
 		{
-			for (auto& e : standalone->value.GetArray())
-			{
-				if (!e.IsObject())
-					continue;
+			Emulator emu;
+			emu.id = str(e, "id");
+			emu.name = str(e, "name");
+			if (!isSafeId(emu.id) || emu.name.empty() || catalog.findEmulator(emu.id))
+				continue;
 
-				Emulator emu;
-				emu.id = str(e, "id");
-				emu.name = str(e, "name");
-				if (!isSafeId(emu.id) || emu.name.empty() || catalog.findEmulator(emu.id))
-					continue;
+			emu.description = str(e, "description");
+			emu.homepage = str(e, "homepage");
+			emu.license = str(e, "license");
+			emu.logo = resolveUrl(str(e, "logo"), catalogUrl);
+			emu.systems = strings(e, "systems");
+			emu.binaries = strings(e, "binaries");
+			std::erase_if(emu.binaries, [](const std::string& b)
+			    { return !isSafeId(b); });
 
-				emu.description = str(e, "description");
-				emu.homepage = str(e, "homepage");
-				emu.license = str(e, "license");
-				emu.logo = resolveUrl(str(e, "logo"), catalogUrl);
-				emu.systems = strings(e, "systems");
-				emu.binaries = strings(e, "binaries");
-				emu.binaries.erase(std::remove_if(emu.binaries.begin(), emu.binaries.end(), [](const std::string& b) { return !isSafeId(b); }), emu.binaries.end());
+			for (const Value& b : array(e["builds"][arch]))
+				if (auto build = parseBuild(b))
+					emu.builds.push_back(*build);
 
-				auto builds = e.FindMember("builds");
-				if (builds != e.MemberEnd() && builds->value.IsObject())
-				{
-					auto forArch = builds->value.FindMember(arch.c_str());
-					if (forArch != builds->value.MemberEnd() && forArch->value.IsArray())
-						for (auto& b : forArch->value.GetArray())
-							if (auto build = parseBuild(b))
-								emu.builds.push_back(*build);
-				}
-
-				if (!emu.builds.empty())
-					catalog.emulators.push_back(std::move(emu));
-			}
+			if (!emu.builds.empty())
+				catalog.emulators.push_back(std::move(emu));
 		}
 
-		auto cores = doc.FindMember("cores");
-		if (cores != doc.MemberEnd() && cores->value.IsObject())
+		const Value cores = root["cores"];
+		auto info = str(cores, "info");
+		if (isHttps(info))
+			catalog.coreInfoUrl = info;
+
+		for (const Value& c : array(cores["items"]))
 		{
-			auto info = str(cores->value, "info");
-			if (isHttps(info))
-				catalog.coreInfoUrl = info;
+			Core core;
+			core.id = str(c, "id");
+			core.name = str(c, "name");
+			if (!isSafeId(core.id) || core.name.empty() || catalog.findCore(core.id))
+				continue;
 
-			auto items = cores->value.FindMember("items");
-			if (items != cores->value.MemberEnd() && items->value.IsArray())
-			{
-				for (auto& c : items->value.GetArray())
-				{
-					if (!c.IsObject())
-						continue;
+			core.description = str(c, "description");
+			core.systems = strings(c, "systems");
 
-					Core core;
-					core.id = str(c, "id");
-					core.name = str(c, "name");
-					if (!isSafeId(core.id) || core.name.empty() || catalog.findCore(core.id))
-						continue;
-
-					core.description = str(c, "description");
-					core.systems = strings(c, "systems");
-
-					auto builds = c.FindMember("builds");
-					if (builds == c.MemberEnd() || !builds->value.IsObject())
-						continue;
-
-					auto forArch = builds->value.FindMember(arch.c_str());
-					if (forArch == builds->value.MemberEnd() || !forArch->value.IsObject())
-						continue;
-
-					core.url = str(forArch->value, "url");
-					core.version = str(forArch->value, "version");
-					if (isHttps(core.url))
-						catalog.cores.push_back(std::move(core));
-				}
-			}
+			const Value build = c["builds"][arch];
+			core.url = str(build, "url");
+			core.version = str(build, "version");
+			if (isHttps(core.url))
+				catalog.cores.push_back(std::move(core));
 		}
 
 		// Case-insensitive, so that melonDS and xemu do not end up after every capitalized name
@@ -357,28 +314,22 @@ namespace catalog
 	{
 		Installed ret;
 
-		rapidjson::Document doc;
-		doc.Parse(json.c_str(), json.size());
-		if (doc.HasParseError() || !doc.IsObject())
+		Utils::Json::Document doc;
+		if (!doc.parse(json))
 			return ret;
 
-		parseItems(doc, "emulators", ret.emulators);
-		parseItems(doc, "cores", ret.cores);
+		parseItems(doc.root()["emulators"], ret.emulators);
+		parseItems(doc.root()["cores"], ret.cores);
 		return ret;
 	}
 
 	std::string Installed::toJson() const
 	{
-		rapidjson::StringBuffer buffer;
-		rapidjson::PrettyWriter<rapidjson::StringBuffer> w(buffer);
-		w.SetIndent(' ', 2);
-
-		w.StartObject();
-		w.Key("format"); w.Int(FORMAT);
-		writeItems(w, "emulators", emulators);
-		writeItems(w, "cores", cores);
-		w.EndObject();
-
-		return std::string(buffer.GetString(), buffer.GetSize()) + "\n";
+		Utils::Json::Document doc;
+		const Value root = doc.root();
+		root.getOrAdd("format").setInteger(FORMAT);
+		writeItems(root.getOrAdd("emulators"), emulators);
+		writeItems(root.getOrAdd("cores"), cores);
+		return doc.toString(2) + "\n";
 	}
 }

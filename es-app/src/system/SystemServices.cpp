@@ -106,18 +106,14 @@ namespace SystemServices
 			return fields;
 		}
 
-		bool parseJson(const std::string& text, rapidjson::Document& doc)
+		bool parseJson(const std::string& text, Utils::Json::Document& doc)
 		{
-			doc.Parse(text.c_str());
-			return !doc.HasParseError() && doc.IsArray();
+			return doc.parse(text) && doc.root().isArray();
 		}
 
-		std::string jsonString(const rapidjson::Value& object, const char* key)
+		std::string jsonString(const Utils::Json::Value& object, const char* key)
 		{
-			if (!object.IsObject())
-				return "";
-			auto it = object.FindMember(key);
-			return it != object.MemberEnd() && it->value.IsString() ? it->value.GetString() : "";
+			return object[key].text();
 		}
 
 		std::string xmlEscape(const std::string& text)

@@ -54,6 +54,7 @@ namespace Utils
 			void setInteger(int64_t value) const;
 			void setBoolean(bool value) const;
 			void setArray() const;
+			void setObject() const;
 
 		  private:
 			EsJsonKind kind() const;
