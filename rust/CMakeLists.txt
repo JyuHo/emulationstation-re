@@ -264,6 +264,15 @@ if(ES_TESTS)
     target_link_libraries(es-rust-steam-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-steam-parity-tests COMMAND es-rust-steam-parity-tests)
 
+    add_executable(es-rust-games-db-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/games_db_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/GamesDB.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/scrapers/GamesDBData.cpp)
+    target_include_directories(es-rust-games-db-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${RAPIDJSON_INCLUDE_DIRS})
+    target_link_libraries(es-rust-games-db-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-games-db-parity-tests COMMAND es-rust-games-db-parity-tests)
+
     add_executable(es-rust-arcade-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/arcade_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/MameNames.cpp

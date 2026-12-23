@@ -135,11 +135,11 @@ set(ES_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/Scraper.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperKeyFormat.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperKeys.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBData.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBResult.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBJSONScraper.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBJSONScraperResources.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBJSONContext.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBJSONHelpers.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBGameProcessorInternal.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBPlatformMap.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ArcadeDBJSONScraper.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/HfsDBScraper.h
@@ -661,18 +661,13 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperSaveAsPath.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperKeyFormat.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperKeys.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBData.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBResult.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBJSONScraper.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBJSONScraperResources.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBJSONContext.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBJSONRequest.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBGameImages.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBGameMedia.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBGameMetadata.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBGameProcessor.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBJsonHelpers.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBMediaHelpers.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBPlatformMap.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBTextHelpers.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ArcadeDBJSONScraper.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/HfsDBScraper.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/HfsDBPlatforms.cpp
