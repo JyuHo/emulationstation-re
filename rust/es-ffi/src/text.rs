@@ -22,6 +22,16 @@ impl Text {
     }
 }
 
+/// The part of a text given by C++, to give back to it.
+impl From<&[u8]> for Text {
+    fn from(text: &[u8]) -> Self {
+        Text {
+            data: text.as_ptr(),
+            length: text.len(),
+        }
+    }
+}
+
 pub type Append = unsafe extern "C" fn(out: *mut c_void, data: *const u8, length: usize);
 
 /// # Safety
@@ -90,11 +100,7 @@ pub unsafe extern "C" fn es_text_ends_with(text: Text, end: Text) -> bool {
 #[no_mangle]
 pub unsafe extern "C" fn es_text_trim(text: Text) -> Text {
     // SAFETY: guaranteed by the caller
-    let trimmed = text::trim(unsafe { text.get() });
-    Text {
-        data: trimmed.as_ptr(),
-        length: trimmed.len(),
-    }
+    text::trim(unsafe { text.get() }).into()
 }
 
 /// # Safety

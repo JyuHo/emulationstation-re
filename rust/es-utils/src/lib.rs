@@ -8,6 +8,7 @@ pub mod compare;
 pub mod korean;
 pub mod md5;
 pub mod numbers;
+pub mod path;
 mod pinyin;
 pub mod sha256;
 pub mod text;

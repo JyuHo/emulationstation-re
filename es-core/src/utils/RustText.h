@@ -18,6 +18,11 @@ namespace Utils
 			return { reinterpret_cast<const uint8_t*>(text.data()), text.size() };
 		}
 
+		inline std::string text(EsText text)
+		{
+			return std::string(reinterpret_cast<const char*>(text.data), text.length);
+		}
+
 		// EsAppend for a std::string: puts the pieces end to end
 		inline void append(void* out, const uint8_t* data, size_t length) noexcept
 		{
