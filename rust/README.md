@@ -75,6 +75,7 @@ A module is done when the parity test passes. A difference with the old code is 
 | Files of RetroArch | `ConfigFile` (`retroarch.cfg`, options of the cores) and `RetroArchBezelCutout` of es-launcher | A size too large for an `int` in the `.info` of a decoration is refused: it became another number |
 | EEPROM of the Xbox | `XemuEeprom` of es-launcher | The old file stays whole until the new one is complete: a full disk emptied it, and the key of the hard disk was lost |
 | Numbers of the buttons of a pad | `EvdevLayout` of es-launcher, except the questions to the device | None |
+| Controls of the pads | `Gamepad` of es-launcher: the controls of SDL, the hotkey and the environment of the emulators | None |
 | JSON | what `rapidjson` reads and writes, through `utils/JsonDocument.h`. All of ES uses it: only the parity tests still need `rapidjson` | Half of a letter (`\uD800` alone) is replaced, where the whole text was refused or became wrong. A text with more than 500 levels is refused: it could stop the program. Decimal numbers are the closest ones |
 | Scrapers of Steam and SteamGridDB | `SteamStore` and `SteamGridDB`: titles, searches, games and pictures. The requests stay in C++ | None |
 | Scraper of TheGamesDB | `GamesDB`: the games, their pictures, and the names of the developers, publishers and genres. The requests and the choice of the pictures stay in C++ | An answer that is not as expected could stop the program. A game with a wrong field keeps the others, where it was left out. A picture without its folder or its name is left out |

@@ -459,6 +459,28 @@ extern "C"
 	void es_pad_layout(EsCodes keys, EsPadAxes axes, bool areHatsDigital, void* out, EsAddCodes add);
 	int32_t es_pad_convert(int32_t number, EsCodes from, EsCodes to);   // -1 when "to" does not have it
 
+	// The controls of the pads, for es-launcher. The controls are numbered as its PadControl.
+	struct EsPadInput
+	{
+		EsText name;    // in ES
+		int32_t kind;   // as InputBinding::Type
+		int32_t id;
+		int32_t value;
+	};
+
+	struct EsPadInputs
+	{
+		const EsPadInput* items;
+		size_t count;
+	};
+
+	int32_t es_pad_control(EsText name);          // -1 when the input is not a control
+	int32_t es_pad_hotkey(EsPadInputs inputs);   // the one that the hotkey shares, or Guide
+	void es_pad_sdl_line(EsText guid, EsText name, EsPadInputs inputs, void* out, EsAppend append);
+	void es_pad_guid_without_crc(EsText guid, void* out, EsAppend append);
+	// Gives the name, then the value, of each variable that an emulator needs. Reads the environment of ES
+	void es_pad_environment(void* out, EsAppend append);
+
 	// JSON documents. A value is named by its number, that lives as long as the document: 0 is the one that
 	// contains all the others.
 	struct EsJson;
