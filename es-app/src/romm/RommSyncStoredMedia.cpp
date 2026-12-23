@@ -10,6 +10,7 @@
 #include "romm/RommClient.h"
 
 #include "Log.h"
+#include "utils/JsonMember.h"
 
 #include <rapidjson/document.h>
 
@@ -37,11 +38,7 @@ namespace Romm
 		for (auto& game : games.GetArray())
 		{
 			StoredMedia& files = stored[(int)Json::integer(game, "rom_id", 0)];
-			auto media = game.FindMember("media");
-			if (media == game.MemberEnd() || !media->value.IsArray())
-				continue;
-
-			for (auto& file : media->value.GetArray())
+			for (auto& file : Utils::Json::array(Utils::Json::member(game, "media")).GetArray())
 				files[resourceKey(Json::str(file, "path"))] = Json::integer(file, "size_bytes", 0);
 		}
 	}

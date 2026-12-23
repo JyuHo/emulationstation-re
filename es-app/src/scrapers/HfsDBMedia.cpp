@@ -8,6 +8,7 @@
 
 #include "Settings.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/JsonMember.h"
 
 #include <set>
 #include <string>
@@ -79,7 +80,7 @@ namespace HfsDBDetail
 			for (int i = 0; i < (int)medias.Size(); ++i)
 			{
 				auto& media = medias[i];
-				if (!media.HasMember("type") || !media["type"].IsString() || !media.HasMember("file") || !media["file"].IsString())
+				if (!Utils::Json::member(media, "type").IsString() || !Utils::Json::member(media, "file").IsString())
 					continue;
 
 				if (tagName != media["type"].GetString())
@@ -94,7 +95,7 @@ namespace HfsDBDetail
 						{
 							auto& metadata = metadatas[i];
 
-							if (!metadata.HasMember("name") || !metadata["name"].IsString() || !metadata.HasMember("value") || !metadata["value"].IsString())
+							if (!Utils::Json::member(metadata, "name").IsString() || !Utils::Json::member(metadata, "value").IsString())
 								continue;
 
 							std::string name = metadata["name"].GetString();

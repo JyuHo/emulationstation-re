@@ -24,6 +24,7 @@
 #include "Sound.h"
 #include "utils/Platform.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/JsonMember.h"
 #include "utils/StringUtil.h"
 #include "utils/ThreadPool.h"
 #include "RetroAchievements.h"
@@ -118,10 +119,7 @@ std::vector<BatoceraTheme> ApiSystem::getBatoceraThemesList()
 		if (doc.HasParseError())
 			return res;
 
-		if (!doc.HasMember("data"))
-			return res;
-
-		for (auto& item : doc["data"].GetArray())
+		for (auto& item : Utils::Json::array(Utils::Json::member(doc, "data")).GetArray())
 		{
 			BatoceraTheme bt;
 			bt.name = jsonString(item, "theme");

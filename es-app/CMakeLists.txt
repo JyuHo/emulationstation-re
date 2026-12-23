@@ -903,6 +903,11 @@ if(ES_TESTS)
     target_compile_options(es-app-steamgriddb-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-steamgriddb-tests COMMAND es-app-steamgriddb-tests)
 
+    add_executable(es-app-json-member-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/json_member_tests.cpp)
+    target_include_directories(es-app-json-member-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${RAPIDJSON_INCLUDE_DIRS})
+    target_compile_options(es-app-json-member-tests PRIVATE -Wall -Wextra)
+    add_test(NAME es-app-json-member-tests COMMAND es-app-json-member-tests)
+
     add_executable(es-app-romm-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/romm_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommBiosData.cpp

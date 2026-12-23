@@ -7,6 +7,7 @@
 #include "Log.h"
 #include "SystemConf.h"
 #include "scrapers/ScraperKeys.h"
+#include "utils/JsonMember.h"
 #include "utils/StringUtil.h"
 
 #include <rapidjson/document.h>
@@ -91,31 +92,28 @@ GameInfoAndUserProgress RetroAchievements::getGameInfoAndUserProgress(int gameId
 		ret.UserCompletion = jsonString(doc, "UserCompletion");
 		ret.UserCompletionHardcore = jsonString(doc, "UserCompletionHardcore");
 
-		if (doc.HasMember("Achievements"))
+		const rapidjson::Value& achievements = Utils::Json::object(Utils::Json::member(doc, "Achievements"));
+		for (auto achivId = achievements.MemberBegin(); achivId != achievements.MemberEnd(); ++achivId)
 		{
-			const rapidjson::Value& ra = doc["Achievements"];
-			for (auto achivId = ra.MemberBegin(); achivId != ra.MemberEnd(); ++achivId)
-			{
-				auto& recent = achivId->value;
+			auto& recent = achivId->value;
 
-				Achievement item;
-				item.ID = jsonString(recent, "ID");
-				item.NumAwarded = jsonString(recent, "NumAwarded");
-				item.NumAwardedHardcore = jsonString(recent, "NumAwardedHardcore");
-				item.Title = jsonString(recent, "Title");
-				item.Description = jsonString(recent, "Description");
-				item.Points = jsonString(recent, "Points");
-				item.TrueRatio = jsonString(recent, "TrueRatio");
-				item.Author = jsonString(recent, "Author");
-				item.DateModified = jsonString(recent, "DateModified");
-				item.DateCreated = jsonString(recent, "DateCreated");
-				item.BadgeName = jsonString(recent, "BadgeName");
-				item.DisplayOrder = jsonInt(recent, "DisplayOrder");
-				item.DateEarned = jsonString(recent, "DateEarned");
-				item.DateEarnedHardcore = jsonString(recent, "DateEarnedHardcore");
+			Achievement item;
+			item.ID = jsonString(recent, "ID");
+			item.NumAwarded = jsonString(recent, "NumAwarded");
+			item.NumAwardedHardcore = jsonString(recent, "NumAwardedHardcore");
+			item.Title = jsonString(recent, "Title");
+			item.Description = jsonString(recent, "Description");
+			item.Points = jsonString(recent, "Points");
+			item.TrueRatio = jsonString(recent, "TrueRatio");
+			item.Author = jsonString(recent, "Author");
+			item.DateModified = jsonString(recent, "DateModified");
+			item.DateCreated = jsonString(recent, "DateCreated");
+			item.BadgeName = jsonString(recent, "BadgeName");
+			item.DisplayOrder = jsonInt(recent, "DisplayOrder");
+			item.DateEarned = jsonString(recent, "DateEarned");
+			item.DateEarnedHardcore = jsonString(recent, "DateEarnedHardcore");
 
-				ret.Achievements.push_back(item);
-			}
+			ret.Achievements.push_back(item);
 		}
 
 		std::sort(ret.Achievements.begin(), ret.Achievements.end(), sortAchievements);

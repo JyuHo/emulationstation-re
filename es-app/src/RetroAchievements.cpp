@@ -7,6 +7,7 @@
 #include "EmulationStation.h"
 #include "HttpReq.h"
 #include "scrapers/ScraperKeys.h"
+#include "utils/JsonMember.h"
 #include "utils/StringUtil.h"
 
 #include <rapidjson/document.h>
@@ -40,11 +41,8 @@ std::string RetroAchievements::getApiUrl(const std::string& method, const std::s
 
 int jsonInt(const rapidjson::Value& val, const std::string& name)
 {
-	if (!val.HasMember(name.c_str()))
-		return 0;
+	const rapidjson::Value& value = Utils::Json::member(val, name.c_str());
 
-	const rapidjson::Value& value = val[name.c_str()];
-	
 	if (value.IsInt())
 		return value.GetInt();
 	
@@ -56,10 +54,7 @@ int jsonInt(const rapidjson::Value& val, const std::string& name)
 
 std::string jsonString(const rapidjson::Value& val, const std::string& name)
 {
-	if (!val.HasMember(name.c_str()))
-		return "";
-
-	const rapidjson::Value& value = val[name.c_str()];
+	const rapidjson::Value& value = Utils::Json::member(val, name.c_str());
 
 	if (value.IsInt())
 		return std::to_string(value.GetInt());

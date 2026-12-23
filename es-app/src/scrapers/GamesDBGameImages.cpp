@@ -1,5 +1,6 @@
 #include "scrapers/GamesDBGameProcessorInternal.h"
 #include "scrapers/GamesDBJSONScraper.h"
+#include "utils/JsonMember.h"
 
 #ifdef GAMESDB_APIKEY
 
@@ -25,39 +26,18 @@ namespace GamesDBJSON
 		rapidjson::Document imageDoc;
 		imageDoc.Parse(json.c_str());
 
-		std::string pathMedium;
-		std::string pathLarge;
+		const rapidjson::Value& data = Utils::Json::member(imageDoc, "data");
+		const rapidjson::Value& baseUrl = Utils::Json::member(data, "base_url");
+		const std::string pathMedium = Utils::Json::text(baseUrl, "medium");
+		const std::string pathLarge = Utils::Json::text(baseUrl, "large");
 
-		if (!imageDoc.HasMember("data"))
-			return;
+		const rapidjson::Value& images = Utils::Json::array(Utils::Json::member(Utils::Json::member(data, "images"), id.c_str()));
 
-		if (imageDoc["data"].HasMember("base_url") && imageDoc["data"]["base_url"].HasMember("medium"))
-			pathMedium = imageDoc["data"]["base_url"]["medium"].GetString();
-
-		if (imageDoc["data"].HasMember("base_url") && imageDoc["data"]["base_url"].HasMember("large"))
-			pathLarge = imageDoc["data"]["base_url"]["large"].GetString();
-
-		if (!imageDoc["data"].HasMember("images") || !imageDoc["data"]["images"].HasMember(id.c_str()) || !imageDoc["data"]["images"][id.c_str()].IsArray())
-			return;
-
-		const rapidjson::Value& images = imageDoc["data"]["images"][id.c_str()];
-
-		for (int i = 0; i < (int)images.Size(); ++i)
+		for (auto& v : images.GetArray())
 		{
-			auto& v = images[i];
-
-			std::string type;
-			std::string fileName;
-			std::string side;
-
-			if (v.HasMember("type"))
-				type = v["type"].GetString();
-
-			if (v.HasMember("filename"))
-				fileName = v["filename"].GetString();
-
-			if (v.HasMember("side") && v["side"].IsString())
-				side = v["side"].GetString();
+			std::string type = Utils::Json::text(v, "type");
+			const std::string fileName = Utils::Json::text(v, "filename");
+			const std::string side = Utils::Json::text(v, "side");
 
 			if (type == "boxart" && side == "back")
 				type = "box-2D-back";

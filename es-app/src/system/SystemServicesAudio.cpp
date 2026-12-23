@@ -2,6 +2,7 @@
 // card of the active profile, and a profile id is "card|profile" so that the menu can apply it.
 #include "system/SystemServices.h"
 #include "system/SystemServicesInternal.h"
+#include "utils/JsonMember.h"
 
 #include <rapidjson/document.h>
 
@@ -16,12 +17,15 @@ namespace SystemServices
 		{
 			constexpr char PROFILE_SEPARATOR = '|';
 
+			// "what" is sinks or cards: the answer is an array, with one object for each of them
 			bool listJson(const char* what, rapidjson::Document& doc)
 			{
 				std::string out;
 				return run({ "pactl", "--format=json", "list", what }, &out) == 0 && Detail::parseJson(out, doc);
 			}
 
+			// The card of the sink that plays now: pactl gives the name of the sink, and the list of the sinks
+			// says which card each one belongs to. Empty when it is not known.
 			std::string defaultSinkCard()
 			{
 				std::string sink;
@@ -38,9 +42,7 @@ namespace SystemServices
 					if (Detail::jsonString(s, "name") != sink)
 						continue;
 
-					auto props = s.FindMember("properties");
-					if (props != s.MemberEnd())
-						return Detail::jsonString(props->value, "device.name");
+					return Detail::jsonString(Utils::Json::member(s, "properties"), "device.name");
 				}
 				return "";
 			}
@@ -98,18 +100,16 @@ namespace SystemServices
 			{
 				auto cardName = Detail::jsonString(card, "name");
 				std::string cardLabel = cardName;
-				auto props = card.FindMember("properties");
-				if (props != card.MemberEnd() && !Detail::jsonString(props->value, "device.description").empty())
-					cardLabel = Detail::jsonString(props->value, "device.description");
+				auto description = Detail::jsonString(Utils::Json::member(card, "properties"), "device.description");
+				if (!description.empty())
+					cardLabel = description;
 
-				auto profilesIt = card.FindMember("profiles");
-				if (cardName.empty() || profilesIt == card.MemberEnd() || !profilesIt->value.IsObject())
+				if (cardName.empty())
 					continue;
 
-				for (auto& profile : profilesIt->value.GetObject())
+				for (auto& profile : Utils::Json::object(Utils::Json::member(card, "profiles")).GetObject())
 				{
-					auto available = profile.value.FindMember("available");
-					if (available != profile.value.MemberEnd() && available->value.IsBool() && !available->value.GetBool())
+					if (Utils::Json::member(profile.value, "available").IsFalse())
 						continue;
 
 					std::string profileName = profile.name.GetString();
@@ -120,6 +120,7 @@ namespace SystemServices
 			return result;
 		}
 
+		// The profile of the card that plays now, or of the first one that has a profile
 		std::string currentProfile()
 		{
 			auto cardName = defaultSinkCard();

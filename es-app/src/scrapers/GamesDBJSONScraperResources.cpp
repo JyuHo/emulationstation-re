@@ -5,6 +5,7 @@
 #include "scrapers/GamesDBJSONScraperResources.h"
 #include "scrapers/ScraperKeys.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/JsonMember.h"
 #include <rapidjson/document.h>
 #include <rapidjson/error/en.h>
 #include "Log.h"
@@ -178,14 +179,13 @@ int TheGamesDBJSONRequestResources::loadResource(
 		return 1;
 	}
 
-	if (!doc.HasMember("data") || !doc["data"].HasMember(resource_name.c_str()) ||
-		!doc["data"][resource_name.c_str()].IsObject())
+	const Value& data = Utils::Json::member(Utils::Json::member(doc, "data"), resource_name.c_str());
+	if (!data.IsObject())
 	{
 		std::string err = "TheGamesDBJSONRequest - Response had no resource data.\n";
 		LOG(LogError) << err;
 		return 1;
 	}
-	auto& data = doc["data"][resource_name.c_str()];
 
 	for (Value::ConstMemberIterator itr = data.MemberBegin(); itr != data.MemberEnd(); ++itr)
 	{

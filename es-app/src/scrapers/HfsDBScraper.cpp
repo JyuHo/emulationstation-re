@@ -10,6 +10,7 @@
 #include "scrapers/ScraperKeys.h"
 
 #include "LocaleES.h"
+#include "utils/JsonMember.h"
 #include "utils/TimeUtil.h"
 #include "utils/StringUtil.h"
 
@@ -62,9 +63,9 @@ bool HfsDBScraper::ensureToken()
 		auto json = request.getContent();
 		doc.Parse(json.c_str());
 
-		if (!doc.HasParseError() && doc.HasMember("token"))
+		if (!doc.HasParseError() && Utils::Json::member(doc, "token").IsString())
 		{
-			mToken = doc["token"].GetString();
+			mToken = Utils::Json::text(doc, "token");
 			return true;
 		}
 	}

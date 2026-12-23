@@ -10,6 +10,7 @@
 #include "Settings.h"
 #include "SystemConf.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/JsonMember.h"
 #include "utils/StringUtil.h"
 #include "utils/TimeUtil.h"
 
@@ -24,7 +25,7 @@ void HfsDBDetail::processGame(const Value& game, std::vector<ScraperSearchResult
 	if (arcadeGame && game.HasMember("system"))
 	{
 		const Value& system = game["system"];
-		if (system.HasMember("id") && system["id"].IsInt())
+		if (Utils::Json::member(system, "id").IsInt())
 		{
 			int systemId = system["id"].GetInt();
 
@@ -77,10 +78,10 @@ void HfsDBDetail::processGame(const Value& game, std::vector<ScraperSearchResult
 		{
 			auto& metadata = metadatas[i];
 
-			if (!metadata.HasMember("name") || !metadata["name"].IsString())
+			if (!Utils::Json::member(metadata, "name").IsString())
 				continue;
 
-			if (!metadata.HasMember("value") || !metadata["value"].IsString())
+			if (!Utils::Json::member(metadata, "value").IsString())
 				continue;
 
 			std::string name = metadata["name"].GetString();

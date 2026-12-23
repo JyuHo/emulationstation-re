@@ -6,6 +6,7 @@
 
 #include "HttpReq.h"
 #include "Log.h"
+#include "utils/JsonMember.h"
 #include "utils/StringUtil.h"
 
 #include <rapidjson/document.h>
@@ -34,17 +35,17 @@ std::map<std::string, std::string> RetroAchievements::getCheevosHashes()
 			if (ogdoc.HasParseError())
 				return ret;
 
-			if (!ogdoc.HasMember("Response"))
+			const rapidjson::Value& response = Utils::Json::member(ogdoc, "Response");
+			if (!response.IsObject())
 				return ret;
 
-			const rapidjson::Value& response = ogdoc["Response"];
 			for (auto it = response.MemberBegin(); it != response.MemberEnd(); ++it)
 			{
 				int gameId = Utils::String::toInteger(it->name.GetString());
 
 				if (it->value.GetType() == rapidjson::Type::kStringType)
 					officialGames[gameId] = it->value.GetString();
-				else if (it->value.GetType() == rapidjson::Type::kNumberType)
+				else if (it->value.IsInt())
 					officialGames[gameId] = std::to_string(it->value.GetInt());
 			}
 		}
@@ -59,10 +60,10 @@ std::map<std::string, std::string> RetroAchievements::getCheevosHashes()
 			if (doc.HasParseError())
 				return ret;
 
-			if (!doc.HasMember("MD5List"))
+			const rapidjson::Value& mdlist = Utils::Json::member(doc, "MD5List");
+			if (!mdlist.IsObject())
 				return ret;
 
-			const rapidjson::Value& mdlist = doc["MD5List"];
 			for (auto it = mdlist.MemberBegin(); it != mdlist.MemberEnd(); ++it)
 			{
 				std::string name = Utils::String::toUpper(it->name.GetString());
