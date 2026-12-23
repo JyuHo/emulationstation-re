@@ -4,6 +4,7 @@
 use crate::encoding::{from_latin1, from_utf16, from_utf32, push_utf8};
 use std::borrow::Cow;
 use std::fmt;
+use std::path::Path;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Error {
@@ -488,6 +489,20 @@ pub fn to_utf8(data: &[u8]) -> Cow<'_, [u8]> {
         _ if is_latin1(data) => Cow::Owned(from_latin1(data)),
         _ => Cow::Borrowed(data),
     }
+}
+
+/// Reads a file, and gives its element `name` to `read`.
+pub fn read_file(
+    path: &Path,
+    name: &str,
+    read: impl FnOnce(Node),
+) -> std::result::Result<(), String> {
+    let data = std::fs::read(path).map_err(|_| Error::Read.to_string())?;
+    let text = to_utf8(&data);
+    let document = Document::parse(&text).map_err(|error| error.to_string())?;
+    let root = document.root().element(name.as_bytes());
+    read(root.ok_or_else(|| format!("<{name}> root is missing !"))?);
+    Ok(())
 }
 
 /// Whether the declaration, `<?xml version="1.0" encoding="latin1"?>`, says so.

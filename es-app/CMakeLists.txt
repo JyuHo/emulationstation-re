@@ -299,8 +299,6 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GamelistCleanup.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GamelistMedia.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/Genres.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/GenresInternal.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/GenresNames.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/GenresQuery.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/GenresConvert.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/GameGenre.cpp

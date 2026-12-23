@@ -57,6 +57,7 @@ A module is done when the parity test passes. A difference with the old code is 
 | Arcade games | `MameNames` | None. A system that is there twice in `gamesdb.xml` keeps the games of both |
 | Titles of music files | what `AudioManager::playSong` read, with `id3v2lib` | A damaged file no longer makes ES read or write past its memory. Accents of Latin-1 tags are right. The title of an ID3v1 tag has no ` - ` before it, a tag whose title is empty is not used, a tag with an extended header is read. `.669` titles start after the mark of the format, `.it` titles have up to 26 letters |
 | Languages and regions of games | `LangInfo` | A system named `pc` is no longer japanese: its name was searched as a part of `pc88`. `(India)` is known: the old list had it with a wrong letter |
+| Genres of games | reading `genres.xml` and finding a genre by its name in `Genres` | A name with spaces around it is found |
 
 `format` (C's `printf`), `join` and the other one-line functions of `Utils::String` stay in C++ until their callers move:
 calling Rust for them would only add work. The time zone (`localtime`, `mktime`) and the translated texts of

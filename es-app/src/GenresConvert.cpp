@@ -5,12 +5,9 @@
 
 #include "FileData.h"
 #include "Log.h"
-#include "utils/StringUtil.h"
+#include "utils/RustText.h"
 
-#include <algorithm>
-#include <set>
 #include <string>
-#include <vector>
 
 bool Genres::genreExists(MetaDataList* file, int id)
 {
@@ -28,53 +25,14 @@ bool Genres::genreExists(MetaDataList* file, int id)
 // so the same genre list always produces the same value.
 void Genres::convertGenreToGenreIds(MetaDataList* file)
 {
-	auto genre = Utils::String::toUpper(file->get(MetaDataId::Genre));
+	const std::string genre = file->get(MetaDataId::Genre);
 	if (genre.empty())
 		return;
 
-	std::set<int> ids;
-
-	auto g = mAllGenresNames.find(genre);
-	if (g != mAllGenresNames.cend())
-		ids.insert(g->second);
-	else if (std::any_of(genre.cbegin(), genre.cend(), [](const char c)
-	             { return c == ',' || c == '/'; }))
-	{
-		for (const auto& subgenre : Utils::String::splitAny(genre, ",", true))
-		{
-			auto sg = mAllGenresNames.find(Utils::String::trim(subgenre));
-			if (sg != mAllGenresNames.cend())
-				ids.insert(sg->second);
-			else if (subgenre.find('/') != std::string::npos)
-			{
-				std::vector<std::string> subItems = Utils::String::splitAny(subgenre, "/", true);
-				std::reverse(subItems.begin(), subItems.end());
-
-				for (const auto& subitem : subItems)
-				{
-					auto sg = mAllGenresNames.find(Utils::String::trim(subitem));
-					if (sg != mAllGenresNames.cend())
-					{
-						ids.insert(sg->second);
-						break;
-					}
-				}
-			}
-		}
-	}
-
-	if (ids.size() > 0)
-	{
-		std::vector<std::string> list;
-		list.reserve(ids.size());
-		for (auto id : ids)
-			list.push_back(std::to_string(id));
-
-		file->set(MetaDataId::GenreIds, Utils::String::join(list, ","));
-	}
-	else
-	{
+	std::string ids;
+	es_genres_find_all(mNames, Utils::RustText::view(genre), &ids, Utils::RustText::append);
+	if (ids.empty())
 		LOG(LogDebug) << "UNKNOWN GENRE : " << genre;
-		// file->set(MetaDataId::GenreIds, "");
-	}
+	else
+		file->set(MetaDataId::GenreIds, ids);
 }

@@ -1,6 +1,6 @@
 //! The names of arcade games, and the games that are played with a gun, a wheel, a trackball or a spinner.
 
-use crate::xml::{self, Document, Node};
+use crate::xml::{self, Node};
 use crate::{case, text};
 use std::collections::HashMap;
 use std::path::Path;
@@ -37,20 +37,10 @@ pub struct Arcade {
     systems: HashMap<Box<[u8]>, Flags>,
 }
 
-/// Reads a file, and gives its element `name` to `read`.
-fn read(path: &Path, name: &str, read: impl FnOnce(Node)) -> Result<(), String> {
-    let data = std::fs::read(path).map_err(|_| xml::Error::Read.to_string())?;
-    let text = xml::to_utf8(&data);
-    let document = Document::parse(&text).map_err(|error| error.to_string())?;
-    let root = document.root().element(name.as_bytes());
-    read(root.ok_or_else(|| format!("<{name}> root is missing !"))?);
-    Ok(())
-}
-
 impl Arcade {
     /// Reads `arcaderoms.xml`.
     pub fn read_roms(&mut self, path: &Path) -> Result<(), String> {
-        read(path, "roms", |roms| {
+        xml::read_file(path, "roms", |roms| {
             self.roms.reserve(roms.children().count());
             for node in roms.elements(b"rom") {
                 if let (Some(id), Some(rom)) = (node.attribute(b"id"), Rom::new(node)) {
@@ -62,7 +52,7 @@ impl Arcade {
 
     /// Reads `gamesdb.xml`, after `arcaderoms.xml`.
     pub fn read_games(&mut self, path: &Path) -> Result<(), String> {
-        read(path, "systems", |systems| {
+        xml::read_file(path, "systems", |systems| {
             for system in systems.elements(b"system") {
                 let ids = system.attribute(b"id").unwrap_or_default();
                 text::split(ids, b',', false, |id| match text::trim(id) {
