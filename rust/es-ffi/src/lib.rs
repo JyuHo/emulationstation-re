@@ -26,6 +26,7 @@ mod time;
 mod unicode;
 mod uri;
 mod xml;
+mod xml_tree;
 mod zip;
 
 /// # Safety

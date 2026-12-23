@@ -14,8 +14,7 @@
 #include "SystemData.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
-
-#include <pugixml/src/pugixml.hpp>
+#include "utils/XmlDocument.h"
 
 #include <algorithm>
 #include <map>
@@ -108,8 +107,6 @@ FileData* findOrCreateFile(SystemData* system, const std::string& path, FileType
 	return nullptr;
 }
 
-#include <fstream>
-
 std::vector<FileData*> loadGamelistFile(const std::string xmlpath, SystemData* system, std::unordered_map<std::string, FileData*>& fileMap, size_t checkSize, bool fromFile)   // NOLINT(performance-unnecessary-value-param)
 {
 	std::vector<FileData*> ret;
@@ -119,32 +116,15 @@ std::vector<FileData*> loadGamelistFile(const std::string xmlpath, SystemData* s
 
 	LOG(LogInfo) << "Parsing XML file \"" << xmlpath << "\"...";
 
-	pugi::xml_document doc;
-
-	pugi::xml_parse_result result;
-	std::vector<char> buffer;
-
-	if (fromFile)
+	Utils::Xml::Document doc;
+	std::string error;
+	if (!(fromFile ? doc.read(xmlpath, error) : doc.parse(xmlpath, error)))
 	{
-		buffer = Utils::FileSystem::readAllBytes(xmlpath);
-		if (!buffer.size())
-		{
-			LOG(LogError) << "Error parsing XML file \"" << xmlpath << "\"!\n	" << result.description();
-			return ret;
-		}
-
-		result = doc.load_buffer_inplace(buffer.data(), buffer.size(), pugi::parse_default);
-	}
-	else
-		result = doc.load_string(xmlpath.c_str());
-
-	if (!result)
-	{
-		LOG(LogError) << "Error parsing XML file \"" << xmlpath << "\"!\n	" << result.description();
+		LOG(LogError) << "Error parsing XML file \"" << xmlpath << "\"!\n	" << error;
 		return ret;
 	}
 
-	pugi::xml_node root = doc.child("gameList");
+	Utils::Xml::Node root = doc.root().child("gameList");
 	if (!root)
 	{
 		LOG(LogError) << "Could not find <gameList> node in gamelist \"" << xmlpath << "\"!";
@@ -153,7 +133,7 @@ std::vector<FileData*> loadGamelistFile(const std::string xmlpath, SystemData* s
 
 	if (checkSize != SIZE_MAX)
 	{
-		auto parentSize = root.attribute("parentHash").as_uint();
+		auto parentSize = root.unsignedAttribute("parentHash");
 		if (parentSize != checkSize)
 		{
 			LOG(LogWarning) << "gamelist size don't match !";
@@ -165,7 +145,7 @@ std::vector<FileData*> loadGamelistFile(const std::string xmlpath, SystemData* s
 	bool trustGamelist = Settings::ParseGamelistOnly();
 	int maxDepth = trustGamelist ? 0 : system->getIndexDirectoryDepth();
 
-	for (pugi::xml_node fileNode : root.children())
+	for (Utils::Xml::Node fileNode = root.firstChild(); fileNode; fileNode = fileNode.next())
 	{
 		FileType type = GAME;
 
@@ -176,7 +156,7 @@ std::vector<FileData*> loadGamelistFile(const std::string xmlpath, SystemData* s
 		else if (tag != "game")
 			continue;
 
-		const std::string path = Utils::FileSystem::resolveRelativePath(fileNode.child("path").text().get(), relativeTo, false);
+		const std::string path = Utils::FileSystem::resolveRelativePath(fileNode.child("path").text(), relativeTo, false);
 
 		FileData* file = nullptr;
 

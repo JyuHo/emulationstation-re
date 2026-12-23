@@ -59,6 +59,7 @@ A module is done when the parity test passes. A difference with the old code is 
 | Languages and regions of games | `LangInfo` | A system named `pc` is no longer japanese: its name was searched as a part of `pc88`. `(India)` is known: the old list had it with a wrong letter |
 | Genres of games | reading `genres.xml` and finding a genre by its name in `Genres` | A name with spaces around it is found |
 | File of the settings | reading and writing `es_settings.cfg` in `Settings` | The old file stays whole until the new one is complete: the settings were lost if the disk was full. If it cannot be written, ES tries again the next time. It is never readable by others, even for a moment |
+| Files of the games | reading and writing `gamelist.xml` and the recovery files, through `utils/XmlDocument.h` | The old file stays whole until the new one is complete. A damaged gamelist is kept in `gamelist.xml.damaged` before it is replaced: the games after the error were lost. Cleaning a gamelist corrects the path of a missing image, it does not add a second one each time |
 
 `format` (C's `printf`), `join` and the other one-line functions of `Utils::String` stay in C++ until their callers move:
 calling Rust for them would only add work. The time zone (`localtime`, `mktime`) and the translated texts of

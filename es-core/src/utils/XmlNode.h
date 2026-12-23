@@ -1,0 +1,73 @@
+#pragma once
+#ifndef ES_CORE_UTILS_XML_NODE_H
+#define ES_CORE_UTILS_XML_NODE_H
+
+// The elements of the XML documents of Rust: see XmlDocument.h.
+
+#include "es_rust.h"
+
+#include <cstdint>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace Utils
+{
+	namespace Xml
+	{
+		// An element of a document, that must outlive it. Reading from no element gives nothing, and changing it
+		// does nothing
+		class Node
+		{
+		  public:
+			Node() = default;
+			Node(EsXml* document, uint32_t index);
+
+			// Whether there is an element
+			explicit operator bool() const;
+
+			std::string name() const;
+
+			// The first text in the element
+			std::string text() const;
+			void setText(const std::string& text);
+
+			// Empty if there is none
+			std::string attribute(const std::string& name) const;
+			bool hasAttribute(const std::string& name) const;
+
+			// The number that it starts with, or 0
+			unsigned int unsignedAttribute(const std::string& name) const;
+
+			// All the names and their values, in the order of the file
+			std::vector<std::pair<std::string, std::string>> attributes() const;
+			void addAttribute(const std::string& name, const std::string& value);
+
+			// The elements only: the texts between them are left out
+			Node firstChild() const;
+			Node next() const;
+
+			// The first one with this name
+			Node child(const std::string& name) const;
+
+			// Adds an element at the end of this one, or at its start
+			Node appendChild(const std::string& name);
+			Node prependChild(const std::string& name);
+
+			// Takes it out of the document. Its copies must not be used any more
+			void remove();
+
+		  private:
+			// The same document with another element: 0 is none
+			Node at(uint32_t index) const;
+
+			// False if there is none
+			bool find(const std::string& name, EsText& value) const;
+
+			EsXml* mDocument = nullptr;
+			uint32_t mIndex = 0;
+		};
+	}   // namespace Xml
+}   // namespace Utils
+
+#endif   // ES_CORE_UTILS_XML_NODE_H

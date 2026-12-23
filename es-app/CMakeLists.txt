@@ -290,10 +290,12 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Gamelist.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GameVersions.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GamelistInternal.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/GamelistWrite.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GamelistLoad.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GamelistRemoteMedia.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GamelistRemoteMedia.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GamelistNode.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/GamelistWrite.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GamelistRecovery.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GamelistMaintenance.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GamelistCleanup.cpp

@@ -3,6 +3,7 @@
 // left in those media folders are deleted. The media path resolution lives in GamelistMedia.cpp.
 #include "Gamelist.h"
 #include "GamelistInternal.h"
+#include "GamelistWrite.h"
 
 #include "FileData.h"
 #include "FileFilterIndex.h"
@@ -13,8 +14,6 @@
 #include "SystemData.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
-
-#include <pugixml/src/pugixml.hpp>
 
 #include <algorithm>
 #include <map>
@@ -40,15 +39,15 @@ void cleanupGamelist(SystemData* system)
 	if (!Utils::FileSystem::exists(xmlReadPath))
 		return;
 
-	pugi::xml_document doc;
-	pugi::xml_parse_result result = doc.load_file(WINSTRINGW(xmlReadPath).c_str());
-	if (!result)
+	Utils::Xml::Document doc;
+	std::string error;
+	if (!doc.read(xmlReadPath, error))
 	{
-		LOG(LogError) << "CleanupGamelist : Error parsing XML file \"" << xmlReadPath << "\"!\n	" << result.description();
+		LOG(LogError) << "CleanupGamelist : Error parsing XML file \"" << xmlReadPath << "\"!\n	" << error;
 		return;
 	}
 
-	pugi::xml_node root = doc.child("gameList");
+	Utils::Xml::Node root = doc.root().child("gameList");
 	if (!root)
 	{
 		LOG(LogError) << "CleanupGamelist : Could not find <gameList> node in gamelist \"" << xmlReadPath << "\"!";
@@ -64,26 +63,26 @@ void cleanupGamelist(SystemData* system)
 	std::set<std::string> knownXmlPaths;
 	std::set<std::string> knownMedias;
 
-	for (pugi::xml_node fileNode = root.first_child(); fileNode;)
+	for (Utils::Xml::Node fileNode = root.firstChild(); fileNode;)
 	{
-		pugi::xml_node next = fileNode.next_sibling();
+		Utils::Xml::Node next = fileNode.next();
 
-		pugi::xml_node path = fileNode.child("path");
+		Utils::Xml::Node path = fileNode.child("path");
 		if (!path)
 		{
 			dirty = true;
-			root.remove_child(fileNode);
+			fileNode.remove();
 			fileNode = next;
 			continue;
 		}
 
-		std::string gamePath = Utils::FileSystem::getCanonicalPath(Utils::FileSystem::resolveRelativePath(path.text().get(), system->getStartPath(), true));
+		std::string gamePath = Utils::FileSystem::getCanonicalPath(Utils::FileSystem::resolveRelativePath(path.text(), system->getStartPath(), true));
 
 		auto file = fileMap.find(gamePath);
 		if (file == fileMap.cend())
 		{
 			dirty = true;
-			root.remove_child(fileNode);
+			fileNode.remove();
 			fileNode = next;
 			continue;
 		}
@@ -95,9 +94,9 @@ void cleanupGamelist(SystemData* system)
 			if (mdd.type != MetaDataType::MD_PATH)
 				continue;
 
-			pugi::xml_node mddPath = fileNode.child(mdd.key.c_str());
+			Utils::Xml::Node mddPath = fileNode.child(mdd.key);
 
-			std::string mddFullPath = (mddPath ? Utils::FileSystem::getCanonicalPath(Utils::FileSystem::resolveRelativePath(mddPath.text().get(), system->getStartPath(), true)) : "");
+			std::string mddFullPath = (mddPath ? Utils::FileSystem::getCanonicalPath(Utils::FileSystem::resolveRelativePath(mddPath.text(), system->getStartPath(), true)) : "");
 			if (!Utils::FileSystem::exists(mddFullPath))
 			{
 				dirty |= resolveMissingMedia(fileNode, mddPath, mdd, file->second, system, gamePath, knownMedias);
@@ -164,18 +163,12 @@ void cleanupGamelist(SystemData* system)
 	// Now write the file
 	if (dirty)
 	{
-		// Make sure the folders leading up to this path exist (or the write will fail)
 		std::string xmlWritePath(system->getGamelistPath(true));
-		Utils::FileSystem::createDirectory(Utils::FileSystem::getParent(xmlWritePath));
-
 		std::string oldXml = xmlWritePath + ".old";
 		Utils::FileSystem::removeFile(oldXml);
 		Utils::FileSystem::copyFile(xmlWritePath, oldXml);
 
-		if (!doc.save_file(WINSTRINGW(xmlWritePath).c_str()))
-			LOG(LogError) << "Error saving gamelist.xml to \"" << xmlWritePath << "\" (for system " << system->getName() << ")!";
-		else
-			clearTemporaryGamelistRecovery(system);
+		writeGamelist(system, doc);
 	}
 	else
 		clearTemporaryGamelistRecovery(system);

@@ -14,8 +14,6 @@
 #include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
 
-#include <pugixml/src/pugixml.hpp>
-
 #include <algorithm>
 #include <map>
 #include <set>

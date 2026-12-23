@@ -49,6 +49,7 @@ struct Data<'a> {
     /// Empty for the root and for texts.
     name: &'a [u8],
     text: Cow<'a, [u8]>,
+    is_cdata: bool,
     /// The attributes of the element, in those of the document.
     attributes: std::ops::Range<u32>,
     parent: u32,
@@ -66,6 +67,12 @@ pub struct Document<'a> {
 impl<'a> Document<'a> {
     /// The text is in UTF-8: see `to_utf8`. It ends at its first zero.
     pub fn parse(text: &'a [u8]) -> Result<Self> {
+        let (document, error) = Self::parse_start(text);
+        error.map_or(Ok(document), Err)
+    }
+
+    /// As `parse`, but also gives what comes before an error.
+    pub fn parse_start(text: &'a [u8]) -> (Self, Option<Error>) {
         let text = crate::text::until_zero(text);
         let mut parser = Parser {
             rest: text.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(text),
@@ -76,15 +83,19 @@ impl<'a> Document<'a> {
             parent: NONE,
         };
         parser.document.nodes.push(Data::default());
-        parser.parse()?;
-        let has_element = parser
-            .document
-            .root()
-            .children()
-            .any(|node| node.is_element());
-        has_element
-            .then_some(parser.document)
-            .ok_or(Error::NoElement)
+        let error = parser.parse().err();
+        let document = parser.document;
+        let has_element = document.root().children().any(Node::is_element);
+        let error = error.or((!has_element).then_some(Error::NoElement));
+        (document, error)
+    }
+
+    /// The root, then all the nodes: an element is before what it contains.
+    pub(crate) fn nodes(&self) -> impl ExactSizeIterator<Item = Node<'_>> {
+        (0..self.nodes.len() as u32).map(|index| Node {
+            document: self,
+            index,
+        })
     }
 
     /// What contains the first element.
@@ -115,6 +126,14 @@ impl<'d> Node<'d> {
 
     pub fn is_element(self) -> bool {
         !self.data().name.is_empty()
+    }
+
+    pub(crate) fn is_cdata(self) -> bool {
+        self.data().is_cdata
+    }
+
+    pub(crate) fn parent_index(self) -> u32 {
+        self.data().parent
     }
 
     pub fn name(self) -> &'d [u8] {
@@ -219,9 +238,10 @@ impl<'a> Parser<'a> {
         index
     }
 
-    fn add_text(&mut self, text: Cow<'a, [u8]>) {
+    fn add_text(&mut self, text: Cow<'a, [u8]>, is_cdata: bool) {
         self.add(Data {
             text,
+            is_cdata,
             ..Data::default()
         });
     }
@@ -231,7 +251,7 @@ impl<'a> Parser<'a> {
             let text = self.take_while(|byte| byte != b'<');
             let is_blank = text.iter().all(|byte| is_space(*byte));
             if self.parent != NONE && !is_blank {
-                self.add_text(unescape(text, false));
+                self.add_text(unescape(text, false), false);
             }
             if self.skip(b"<") {
                 self.tag()?;
@@ -257,7 +277,7 @@ impl<'a> Parser<'a> {
             self.take_until(b"-->", Error::Comment).map(|_| ())
         } else if self.skip(b"![CDATA[") {
             let text = self.take_until(b"]]>", Error::Cdata)?;
-            self.add_text(with_line_ends(text));
+            self.add_text(with_line_ends(text), true);
             Ok(())
         } else if self.skip(b"!DOCTYPE") {
             self.doctype()
@@ -478,6 +498,20 @@ pub fn escape(text: &[u8], out: &mut Vec<u8>) {
             b'&' => out.extend(b"&amp;"),
             b'<' => out.extend(b"&lt;"),
             b'"' => out.extend(b"&quot;"),
+            0..32 => out.extend(format!("&#{byte:02};").bytes()),
+            _ => out.push(*byte),
+        }
+    }
+}
+
+/// Writes a text between elements, as pugixml does.
+pub fn escape_text(text: &[u8], out: &mut Vec<u8>) {
+    for byte in text {
+        match byte {
+            b'&' => out.extend(b"&amp;"),
+            b'<' => out.extend(b"&lt;"),
+            b'>' => out.extend(b"&gt;"),
+            b'\t' | b'\r' | b'\n' => out.push(*byte),
             0..32 => out.extend(format!("&#{byte:02};").bytes()),
             _ => out.push(*byte),
         }

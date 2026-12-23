@@ -228,6 +228,27 @@ fn hexadecimal(text: &[u8]) -> Option<(f64, usize)> {
     Some((value as f64 * 2f64.powi(power), 2 + length + exponent))
 }
 
+/// The number that a text starts with, even as `0x1F`, as pugixml reads it. It stays between 32-bit bounds.
+pub fn integer(text: &[u8], min: i64, max: i64) -> i64 {
+    let text = text.trim_ascii_start();
+    let is_negative = text.starts_with(b"-");
+    let digits = text
+        .strip_prefix(b"-")
+        .or(text.strip_prefix(b"+"))
+        .unwrap_or(text);
+    let hexadecimal = digits.strip_prefix(b"0x").or(digits.strip_prefix(b"0X"));
+    let (digits, radix) = hexadecimal.map_or((digits, 10), |digits| (digits, 16));
+
+    let digits = digits
+        .iter()
+        .map_while(|byte| char::from(*byte).to_digit(radix));
+    let value = digits.fold(0i64, |value, digit| {
+        (value * i64::from(radix) + i64::from(digit)).min(1 << 32)
+    });
+    let value = if is_negative { -value } else { value };
+    value.clamp(min, max)
+}
+
 /// The shortest writing of a number with `digits` digits at most, as `%g` of C does.
 pub fn general(value: f64, digits: usize) -> String {
     if !value.is_finite() {
@@ -251,6 +272,28 @@ pub fn general(value: f64, digits: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn integers() {
+        for (text, value) in [
+            ("12", 12),
+            (" -7x", -7),
+            ("+0x1F", 31),
+            ("", 0),
+            ("x", 0),
+            ("99999999999999999999999", i32::MAX),
+            ("-2147483649", i32::MIN),
+            ("-0xFFFFFFFFFF", i32::MIN),
+        ] {
+            let bounds = (i32::MIN.into(), i32::MAX.into());
+            assert_eq!(
+                integer(text.as_bytes(), bounds.0, bounds.1),
+                value.into(),
+                "{text}"
+            );
+        }
+        assert_eq!(integer(b"4294967296", 0, u32::MAX.into()), u32::MAX.into());
+    }
 
     #[test]
     fn general_writing() {
@@ -289,7 +332,7 @@ mod tests {
     }
 
     #[test]
-    fn integers() {
+    fn bounded_integers() {
         for (text, value) in [
             ("42", 42),
             ("  -7", -7),

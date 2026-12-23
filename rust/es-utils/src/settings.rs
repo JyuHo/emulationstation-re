@@ -1,5 +1,6 @@
 //! The file of the settings of ES: `<config>`, with an element for each value. The passwords of the scrapers are in it.
 
+use crate::replace::{replace, Kind};
 use crate::xml::{self, Node};
 use crate::{config, numbers, text};
 use std::io;
@@ -23,7 +24,7 @@ impl Value {
                 text.first(),
                 Some(b'1' | b't' | b'T' | b'y' | b'Y')
             )),
-            b"int" => Value::Int(integer(text)),
+            b"int" => Value::Int(numbers::integer(text, i32::MIN.into(), i32::MAX.into()) as i32),
             b"float" => Value::Float(numbers::leading_double(text).0 as f32),
             _ => Value::Text(text.into()),
         }
@@ -37,27 +38,6 @@ impl Value {
             Value::Text(_) => 3,
         }]
     }
-}
-
-/// The number that a text starts with, even as `0x1F`. One that is too large is the largest.
-fn integer(text: &[u8]) -> i32 {
-    let text = text.trim_ascii_start();
-    let is_negative = text.starts_with(b"-");
-    let digits = text
-        .strip_prefix(b"-")
-        .or(text.strip_prefix(b"+"))
-        .unwrap_or(text);
-    let hexadecimal = digits.strip_prefix(b"0x").or(digits.strip_prefix(b"0X"));
-    let (digits, radix) = hexadecimal.map_or((digits, 10), |digits| (digits, 16));
-
-    let digits = digits
-        .iter()
-        .map_while(|byte| char::from(*byte).to_digit(radix));
-    let value = digits.fold(0i64, |value, digit| {
-        (value * i64::from(radix) + i64::from(digit)).min(1 << 32)
-    });
-    let value = if is_negative { -value } else { value };
-    value.clamp(i32::MIN.into(), i32::MAX.into()) as i32
 }
 
 /// The names and the values of a file, that nobody else can read any more.
@@ -106,28 +86,12 @@ fn to_xml(values: &[(&[u8], Value)]) -> Vec<u8> {
 
 /// Replaces the file. The old one stays whole until the new one is complete.
 pub fn save(path: &Path, values: &[(&[u8], Value)]) -> io::Result<()> {
-    config::replace(path, &to_xml(values))
+    replace(path, &to_xml(values), Kind::Private)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn integers() {
-        for (text, value) in [
-            ("12", 12),
-            (" -7x", -7),
-            ("+0x1F", 31),
-            ("", 0),
-            ("x", 0),
-            ("99999999999999999999999", i32::MAX),
-            ("-2147483649", i32::MIN),
-            ("-0xFFFFFFFFFF", i32::MIN),
-        ] {
-            assert_eq!(integer(text.as_bytes()), value, "{text}");
-        }
-    }
 
     #[test]
     fn files() {
