@@ -2,7 +2,7 @@
 #ifndef ES_APP_SYSTEM_SYSTEM_SERVICES_INTERNAL_H
 #define ES_APP_SYSTEM_SYSTEM_SERVICES_INTERNAL_H
 
-#include <rapidjson/document.h>
+#include "utils/JsonDocument.h"
 
 #include <sys/types.h>
 
@@ -26,8 +26,8 @@ namespace SystemServices
 		// nmcli --terse escapes ':' and '\' inside a field with a backslash.
 		std::vector<std::string> splitTerse(const std::string& line);
 
-		bool parseJson(const std::string& text, rapidjson::Document& doc);
-		std::string jsonString(const rapidjson::Value& object, const char* key);
+		bool parseJson(const std::string& text, Utils::Json::Document& doc);
+		std::string jsonString(const Utils::Json::Value& object, const char* key);
 
 		// Escapes the characters that cannot appear in an XML attribute.
 		std::string xmlEscape(const std::string& text);

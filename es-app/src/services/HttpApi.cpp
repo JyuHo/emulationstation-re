@@ -16,61 +16,57 @@
 #include "views/ViewController.h"
 #include "CollectionSystemManager.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/JsonDocument.h"
 #include "utils/StringUtil.h"
 #include "utils/md5.h"
 #include "scrapers/Scraper.h"
 #include <unordered_map>
 
-void HttpApi::getSystemDataJson(rapidjson::PrettyWriter<rapidjson::StringBuffer>& writer, SystemData* sys, bool localpaths)
-{
-	writer.StartObject();
-	writer.Key("name"); writer.String(sys->getName().c_str());
-	writer.Key("fullname"); writer.String(sys->getFullName().c_str());
+// Spaces for each level of the answers
+static const int INDENTATION = 4;
 
-	writer.Key("hardwareType"); writer.String(sys->getSystemMetadata().hardwareType.c_str());
-	writer.Key("manufacturer"); writer.String(sys->getSystemMetadata().manufacturer.c_str());
+void HttpApi::getSystemDataJson(const Utils::Json::Value& json, SystemData* sys, bool localpaths)
+{
+	json.getOrAdd("name").setText(sys->getName());
+	json.getOrAdd("fullname").setText(sys->getFullName());
+
+	json.getOrAdd("hardwareType").setText(sys->getSystemMetadata().hardwareType);
+	json.getOrAdd("manufacturer").setText(sys->getSystemMetadata().manufacturer);
 
 	if (sys->getSystemMetadata().releaseYear != 0)
 	{
-		writer.Key("releaseYear"); writer.Int(sys->getSystemMetadata().releaseYear);
+		json.getOrAdd("releaseYear").setInteger(sys->getSystemMetadata().releaseYear);
 	}
 
-	writer.Key("theme"); writer.String(sys->getSystemMetadata().themeFolder.c_str());
-
-	// writer.Key("startpath"); writer.String(sys->getStartPath().c_str());
-	writer.Key("theme"); writer.String(sys->getThemeFolder().c_str());
+	json.getOrAdd("theme").setText(sys->getThemeFolder());
 
 	auto exts = sys->getExtensions();
 	if (exts.size() > 0)
 	{
-		writer.Key("extensions");
-		writer.StartArray();
-
+		const Utils::Json::Value extensions = json.getOrAdd("extensions");
 		for (const auto& ext : exts)
-			writer.String(ext.c_str());
-
-		writer.EndArray();
+			extensions.append().setText(ext);
 	}
 
-	writer.Key("visible"); writer.String(sys->isVisible() ? "true" : "false");
+	json.getOrAdd("visible").setText(sys->isVisible() ? "true" : "false");
 
 	if (!sys->getSystemEnvData()->mGroup.empty())
 	{
-		writer.Key("group"); writer.String(sys->getSystemEnvData()->mGroup.c_str());
+		json.getOrAdd("group").setText(sys->getSystemEnvData()->mGroup);
 	}
 
-	writer.Key("collection"); writer.String(sys->isCollection() ? "true" : "false");
-	writer.Key("gamesystem"); writer.String(sys->isGameSystem() ? "true" : "false");
-	writer.Key("groupsystem"); writer.String(sys->isGroupSystem() ? "true" : "false");
+	json.getOrAdd("collection").setText(sys->isCollection() ? "true" : "false");
+	json.getOrAdd("gamesystem").setText(sys->isGameSystem() ? "true" : "false");
+	json.getOrAdd("groupsystem").setText(sys->isGroupSystem() ? "true" : "false");
 
 	GameCountInfo* info = sys->getGameCountInfo();
 
-	writer.Key("totalGames"); writer.Int(info->totalGames);
-	writer.Key("visibleGames"); writer.Int(info->visibleGames);
-	writer.Key("favoriteGames"); writer.Int(info->favoriteCount);
-	writer.Key("playedGames"); writer.Int(info->gamesPlayed);
-	writer.Key("hiddenGames"); writer.Int(info->hiddenCount);
-	writer.Key("mostPlayedGame"); writer.String(info->mostPlayed.c_str());
+	json.getOrAdd("totalGames").setInteger(info->totalGames);
+	json.getOrAdd("visibleGames").setInteger(info->visibleGames);
+	json.getOrAdd("favoriteGames").setInteger(info->favoriteCount);
+	json.getOrAdd("playedGames").setInteger(info->gamesPlayed);
+	json.getOrAdd("hiddenGames").setInteger(info->hiddenCount);
+	json.getOrAdd("mostPlayedGame").setText(info->mostPlayed);
 
 	auto theme = sys->getTheme();
 	if (theme != nullptr)
@@ -78,29 +74,22 @@ void HttpApi::getSystemDataJson(rapidjson::PrettyWriter<rapidjson::StringBuffer>
 		const ThemeData::ThemeElement* elem = theme->getElement("system", "logo", "image");
 		if (elem && elem->has("path")) {
 		  if(localpaths) {
-		    writer.Key("logo"); writer.String(elem->get<std::string>("path").c_str());
+			  json.getOrAdd("logo").setText(elem->get<std::string>("path"));
 		  } else {
-		    writer.Key("logo"); writer.String(("/systems/" + sys->getName() + "/logo").c_str());
+			  json.getOrAdd("logo").setText(("/systems/" + sys->getName() + "/logo"));
 		  }
 		}
 	}
-
-	writer.EndObject();
 }
 
 std::string HttpApi::getSystemList()
 {
-	rapidjson::StringBuffer s;
-	rapidjson::PrettyWriter<rapidjson::StringBuffer> writer(s);
-
-	writer.StartArray();
-
+	Utils::Json::Document doc;
+	doc.root().setArray();
 	for (auto sys : SystemData::sSystemVector)
-		getSystemDataJson(writer, sys);
+		getSystemDataJson(doc.root().append(), sys);
 
-	writer.EndArray();
-
-	return s.GetString();
+	return doc.toString(INDENTATION);
 }
 
 std::string HttpApi::getFileDataId(FileData* game)
@@ -133,19 +122,16 @@ FileData* HttpApi::findFileData(SystemData* system, const std::string& id)
 	return nullptr;
 }
 
-void HttpApi::getFileDataJson(rapidjson::PrettyWriter<rapidjson::StringBuffer>& writer, FileData* game, bool localpaths)
+// Only for a game: a folder has nothing to give
+void HttpApi::getFileDataJson(const Utils::Json::Value& json, FileData* game, bool localpaths)
 {
-	if (game->getType() != GAME)
-		return;
-
 	std::string id = getFileDataId(game);
 
-	writer.StartObject();
-	writer.Key("id"); writer.String(id.c_str());
-	writer.Key("path"); writer.String(game->getPath().c_str());
-	writer.Key("name"); writer.String(game->getName().c_str());
+	json.getOrAdd("id").setText(id);
+	json.getOrAdd("path").setText(game->getPath());
+	json.getOrAdd("name").setText(game->getName());
 
-	writer.Key("systemName"); writer.String(game->getSystemName().c_str());
+	json.getOrAdd("systemName").setText(game->getSystemName());
 
 	auto meta = game->getMetadata();
 	for (const auto& mdd : MetaDataList::getMDD())
@@ -159,23 +145,15 @@ void HttpApi::getFileDataJson(rapidjson::PrettyWriter<rapidjson::StringBuffer>& 
 			if (meta.getType(mdd.id) == MD_PATH && localpaths == false)
 				value = "/systems/" + game->getSourceFileData()->getSystemName() + "/games/" + id + "/media/" + mdd.key;
 
-			if (mdd.id == MetaDataId::ScraperId)
-				writer.Key("scraperId");
-			else 
-				writer.Key(mdd.key.c_str());
-
-			writer.String(value.c_str());
+			json.getOrAdd(mdd.id == MetaDataId::ScraperId ? "scraperId" : mdd.key).setText(value);
 		}
 	}
-
-	writer.EndObject();
 }
 
 bool HttpApi::ImportFromJson(FileData* file, const std::string& json)
 {
-	rapidjson::Document doc;
-	doc.Parse(json.c_str());
-	if (doc.HasParseError())
+	Utils::Json::Document doc;
+	if (!doc.parse(json))
 		return false;
 
 	bool changed = false;
@@ -189,14 +167,11 @@ bool HttpApi::ImportFromJson(FileData* file, const std::string& json)
 
 		std::string key = mdd.key == "id" ? "scraperId" : mdd.key;
 
-		if (!doc.HasMember(key.c_str()))
+		const Utils::Json::Value value = doc.root()[key];
+		if (!value.isText())
 			continue;
 
-		const rapidjson::Value& value = doc[key.c_str()];
-		if (!value.IsString())
-			continue;
-
-		std::string newValue = value.GetString();
+		std::string newValue = value.text();
 		std::string currentValue = meta.get(mdd.id);
 		if (newValue != currentValue)
 		{
@@ -270,27 +245,23 @@ bool HttpApi::ImportMedia(FileData* file, const std::string& mediaType, const st
 
 std::string HttpApi::ToJson(FileData* file, bool localpaths)
 {
-	rapidjson::StringBuffer s;
-	rapidjson::PrettyWriter<rapidjson::StringBuffer> writer(s);
-	getFileDataJson(writer, file, localpaths);
-	return s.GetString();
+	if (file->getType() != GAME)
+		return "";
+
+	Utils::Json::Document doc;
+	getFileDataJson(doc.root(), file, localpaths);
+	return doc.toString(INDENTATION);
 }
 
 std::string HttpApi::ToJson(SystemData* system, bool localpaths)
 {
-	rapidjson::StringBuffer s;
-	rapidjson::PrettyWriter<rapidjson::StringBuffer> writer(s);
-	getSystemDataJson(writer, system, localpaths);
-	return s.GetString();
+	Utils::Json::Document doc;
+	getSystemDataJson(doc.root(), system, localpaths);
+	return doc.toString(INDENTATION);
 }
 
 std::string HttpApi::getSystemGames(SystemData* system)
 {
-	rapidjson::StringBuffer s;
-	rapidjson::PrettyWriter<rapidjson::StringBuffer> writer(s);
-
-	writer.StartArray();
-
 	std::vector<FileData*> files;
 
 	std::stack<FolderData*> stack;
@@ -309,12 +280,13 @@ std::string HttpApi::getSystemGames(SystemData* system)
 		}
 	}
 
+	Utils::Json::Document doc;
+	doc.root().setArray();
 	for (auto game : files)
-		getFileDataJson(writer, game);
+		if (game->getType() == GAME)
+			getFileDataJson(doc.root().append(), game);
 
-	writer.EndArray();
-
-	return s.GetString();
+	return doc.toString(INDENTATION);
 }
 
 std::string HttpApi::getRunnningGameInfo()
@@ -328,25 +300,20 @@ std::string HttpApi::getRunnningGameInfo()
 
 std::string HttpApi::getCaps()
 {
-	rapidjson::StringBuffer s;
-	rapidjson::PrettyWriter<rapidjson::StringBuffer> writer(s);
+	Utils::Json::Document doc;
+	const Utils::Json::Value json = doc.root();
 
-	writer.StartObject();
+	json.getOrAdd("Version").setText(ApiSystem::getInstance()->getVersion());
 
-	writer.Key("Version"); writer.String(ApiSystem::getInstance()->getVersion().c_str());
-
-	// MetaDataId::SortName is disabled in this EmulationStation 
-	writer.Key("SortName"); writer.Bool(false);
+	// MetaDataId::SortName is disabled in this EmulationStation
+	json.getOrAdd("SortName").setBoolean(false);
 
 	// POST /launch fires the game-selected event
-	writer.Key("GameSelectedOnLaunch");
-	writer.Bool(true);
+	json.getOrAdd("GameSelectedOnLaunch").setBoolean(true);
 
 	//	:
 	// add capability info for web client 
 	//	:
 
-	writer.EndObject();
-
-	return s.GetString();
+	return doc.toString(INDENTATION);
 }

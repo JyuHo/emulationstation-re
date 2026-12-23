@@ -4,7 +4,7 @@
 // version strings, including the "v" prefix, release candidates and git-describe suffixes such as
 // "12-gabc123". Packages are accepted only with a safe file name and a sha256 checksum.
 
-#include <rapidjson/document.h>
+#include "utils/JsonDocument.h"
 
 #include <algorithm>
 #include <cctype>
@@ -15,12 +15,6 @@ namespace selfupdate
 {
 	namespace
 	{
-		std::string str(const rapidjson::Value& obj, const char* name)
-		{
-			auto it = obj.FindMember(name);
-			return it != obj.MemberEnd() && it->value.IsString() ? it->value.GetString() : "";
-		}
-
 		bool fail(std::string* error, const std::string& why)
 		{
 			if (error)
@@ -76,7 +70,7 @@ namespace selfupdate
 			}
 			return p;
 		}
-	}
+	}   // namespace
 
 	int compareVersions(const std::string& a, const std::string& b)
 	{
@@ -103,28 +97,28 @@ namespace selfupdate
 
 	std::optional<Release> parseRelease(const std::string& json, std::string* error)
 	{
-		rapidjson::Document doc;
-		doc.Parse(json.c_str());
-		if (doc.HasParseError() || !doc.IsObject())
+		Utils::Json::Document doc;
+		const bool isRead = doc.parse(json);
+		const Utils::Json::Value root = doc.root();
+		if (!isRead || !root.isObject())
 		{
 			fail(error, "not a JSON object");
 			return std::nullopt;
 		}
 
-		auto format = doc.FindMember("format");
-		if (format == doc.MemberEnd() || !format->value.IsInt() || format->value.GetInt() != FORMAT)
+		if (root["format"].integer(FORMAT - 1) != FORMAT)
 		{
 			fail(error, "unknown format");
 			return std::nullopt;
 		}
 
 		Release release;
-		release.version = str(doc, "version");
+		release.version = root["version"].text();
 		if (!release.version.empty() && release.version[0] == 'v')
 			release.version.erase(0, 1);
-		release.tag = str(doc, "tag");
-		release.date = str(doc, "date");
-		release.url = str(doc, "url");
+		release.tag = root["tag"].text();
+		release.date = root["date"].text();
+		release.url = root["url"].text();
 
 		if (release.version.empty() || !std::isdigit((unsigned char)release.version[0]))
 		{
@@ -132,27 +126,19 @@ namespace selfupdate
 			return std::nullopt;
 		}
 
-		auto packages = doc.FindMember("packages");
-		if (packages != doc.MemberEnd() && packages->value.IsObject())
+		static const std::regex sha256("^[0-9a-f]{64}$");
+		const Utils::Json::Value packages = root["packages"];
+		for (const Utils::Json::Value& item : packages.isObject() ? packages.children() : std::vector<Utils::Json::Value>())
 		{
-			static const std::regex sha256("^[0-9a-f]{64}$");
-			for (auto& item : packages->value.GetObject())
-			{
-				if (!item.name.IsString() || !item.value.IsObject())
-					continue;
+			Package package;
+			package.file = item["file"].text();
+			package.sha256 = item["sha256"].text();
+			package.size = static_cast<uint64_t>(std::max<int64_t>(0, item["size"].integer()));
 
-				Package package;
-				package.file = str(item.value, "file");
-				package.sha256 = str(item.value, "sha256");
-				auto size = item.value.FindMember("size");
-				if (size != item.value.MemberEnd() && size->value.IsUint64())
-					package.size = size->value.GetUint64();
+			if (package.file.empty() || package.file.find('/') != std::string::npos || !std::regex_match(package.sha256, sha256))
+				continue;
 
-				if (package.file.empty() || package.file.find('/') != std::string::npos || !std::regex_match(package.sha256, sha256))
-					continue;
-
-				release.packages[item.name.GetString()] = package;
-			}
+			release.packages[item.name()] = package;
 		}
 
 		return release;

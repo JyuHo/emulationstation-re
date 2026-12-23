@@ -31,6 +31,9 @@ target_include_directories(es-rust INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/es-ffi/
 target_link_libraries(es-rust INTERFACE ${ES_RUST_LIBRARY})
 
 if(ES_TESTS)
+    # The old code of the parity tests is the last one to need it
+    find_package(RapidJSON REQUIRED)
+
     add_test(NAME es-rust-unit-tests
         COMMAND ${CARGO_EXECUTABLE} test --quiet --workspace ${ES_CARGO_ARGUMENTS})
 
@@ -337,6 +340,24 @@ if(ES_TESTS)
     target_compile_definitions(es-rust-romm-parity-tests PRIVATE BATOCERA)
     target_link_libraries(es-rust-romm-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-romm-parity-tests COMMAND es-rust-romm-parity-tests)
+
+    file(GLOB ES_JSON ${CMAKE_SOURCE_DIR}/es-core/src/utils/Json*.cpp)
+    add_executable(es-rust-files-json-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/files_json_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldCatalog.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldKeyboard.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldRelease.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/KeyboardMapping.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/KeyboardMappingLoad.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/KeyboardMappingSave.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/catalog/EmulatorCatalog.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/updates/Release.cpp
+        ${ES_JSON}
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-files-json-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${RAPIDJSON_INCLUDE_DIRS})
+    target_link_libraries(es-rust-files-json-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-files-json-parity-tests COMMAND es-rust-files-json-parity-tests)
 
     add_executable(es-rust-arcade-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/arcade_parity_tests.cpp

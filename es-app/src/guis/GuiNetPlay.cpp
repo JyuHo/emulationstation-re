@@ -20,9 +20,6 @@
 #include "guis/GuiTextEditPopup.h"
 #include "guis/GuiTextEditPopupKeyboard.h"
 
-#include <rapidjson/rapidjson.h>
-#include <rapidjson/pointer.h>
-
 #include "animations/LambdaAnimation.h"
 
 #include <arpa/inet.h>
@@ -91,7 +88,6 @@ GuiNetPlay::GuiNetPlay(Window* window)
 		}
 		return false;
 	});
-
 
 	// Position & Size
 	if (Renderer::ScreenSettings::fullScreenMenus())
@@ -171,7 +167,6 @@ bool GuiNetPlay::hitTest(int x, int y, Transform4x4f& parentTransform, std::vect
 	GuiComponent::hitTest(x, y, parentTransform, pResult);
 	return true;
 }
-
 
 bool GuiNetPlay::onMouseClick(int button, bool pressed, int x, int y)
 {

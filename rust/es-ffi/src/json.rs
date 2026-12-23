@@ -157,6 +157,11 @@ pub extern "C" fn es_json_set_array(json: &mut Json, node: usize) {
     json.set(node, Value::Array(Vec::new()));
 }
 
+#[no_mangle]
+pub extern "C" fn es_json_set_object(json: &mut Json, node: usize) {
+    json.set(node, Value::Object(Vec::new()));
+}
+
 /// On one line when `indent` is negative.
 ///
 /// # Safety
