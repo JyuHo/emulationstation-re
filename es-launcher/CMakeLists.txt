@@ -19,8 +19,6 @@ if(NOT DEFINED PROJECT_NAME)
     include(GNUInstallDirs)
     set(ES_LAUNCHER_STANDALONE ON)
     list(APPEND CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/../CMake/Packages)
-    # shadPS4's settings are JSON: RapidJSON, header-only, which ES uses too
-    find_package(RapidJSON REQUIRED)
     add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../rust rust)
 endif()
 
@@ -97,6 +95,9 @@ add_library(es-launcher-objects OBJECT
     src/vice/ViceGenerator.cpp
     src/openmsx/OpenMSXGenerator.cpp
     # Cemu's settings are XML: the documents of ES, in Rust, built in with hidden symbols
+    ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src/utils/JsonDocument.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src/utils/JsonValue.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src/utils/JsonValueEdit.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src/utils/XmlDocument.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src/utils/XmlNode.cpp
 )
@@ -104,7 +105,7 @@ target_link_libraries(es-launcher-objects PRIVATE es-rust)
 
 target_include_directories(es-launcher-objects
     PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include
-    PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src ${RAPIDJSON_INCLUDE_DIRS}
+    PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src
 )
 target_compile_definitions(es-launcher-objects PRIVATE ES_LAUNCHER_BUILDING)
 target_compile_options(es-launcher-objects PRIVATE -Wall -Wextra)
@@ -146,7 +147,6 @@ if(ES_LAUNCHER_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/src
         ${CMAKE_CURRENT_SOURCE_DIR}/tests
         ${CMAKE_CURRENT_SOURCE_DIR}/../external/pugixml/src
-        ${RAPIDJSON_INCLUDE_DIRS}
     )
     target_compile_options(es-launcher-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-launcher-tests COMMAND es-launcher-tests)

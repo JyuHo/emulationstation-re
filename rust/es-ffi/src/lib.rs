@@ -17,6 +17,7 @@ mod files;
 mod genre;
 mod hashes;
 mod ini;
+mod json;
 mod korean;
 mod language;
 mod numbers;
