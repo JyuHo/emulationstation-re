@@ -1,5 +1,4 @@
-// Response of the HfsDB API: the games are parsed one by one, and an error on one game does not
-// discard the others. An arcade search by description stops at the first result.
+// Response of the HfsDB API: a field that is missing or wrong does not discard the others. An arcade search by description stops at the first result.
 #include "ApiKeys.h"
 
 #ifdef HFS_DEV_LOGIN
@@ -8,14 +7,11 @@
 #include "scrapers/HfsDBInternal.h"
 
 #include "Log.h"
-
-#include <rapidjson/document.h>
-#include <rapidjson/error/en.h>
+#include "SystemConf.h"
+#include "utils/StringUtil.h"
 
 #include <string>
 #include <vector>
-
-using namespace rapidjson;
 
 // Process should return false only when we reached a maximum scrap by minute, to retry
 // A response without results is not an error: the search found nothing and the caller moves on to
@@ -23,48 +19,40 @@ using namespace rapidjson;
 // platform answer does not stop the whole scrape.
 bool HfsDBRequest::process(const std::string& response, std::vector<ScraperSearchResult>& results)
 {
-	Document doc;
-	doc.Parse(response.c_str());
-
-	if (doc.HasParseError())
+	std::string error;
+	switch (HfsDB::checkGames(response, error))
 	{
-		std::string err = std::string("HfsDBRequest - Error parsing JSON. \n\t") + GetParseError_En(doc.GetParseError());
-		setError(err);
-		LOG(LogError) << err;
+	case HfsDB::Answer::Right:
+		break;
+
+	case HfsDB::Answer::Unreadable:
+		error = "HfsDBRequest - Error parsing JSON. \n\t" + error;
+		setError(error);
+		LOG(LogError) << error;
+		return true;
+
+	case HfsDB::Answer::NoGames:
+		LOG(LogWarning) << "HfsDBRequest - Response had no game data.\n";
+		return true;
+
+	case HfsDB::Answer::WrongGames:
+		LOG(LogWarning) << "HfsDBRequest - Response results is not an array.\n";
 		return true;
 	}
 
-	if (!doc.HasMember("count") || !doc["count"].IsInt() || doc["count"].GetInt() <= 0)
+	std::string language = SystemConf::getInstance()->get("system.language");
+	const auto divider = language.find('_');
+	if (language.empty())
+		language = "en";
+	else if (divider != std::string::npos)
+		language = Utils::String::toLower(language.substr(0, divider));
+
+	for (const HfsDB::Game& game : HfsDB::parseGames(response, language))
 	{
-		std::string warn = "HfsDBRequest - Response had no game data.\n";
-		LOG(LogWarning) << warn;
-		return true;
-	}
+		HfsDBDetail::processGame(game, results, mIsArcade);
 
-	if (!doc.HasMember("results") || !doc["results"].IsArray())
-	{
-		std::string warn = "HfsDBRequest - Response results is not an array.\n";
-		LOG(LogWarning) << warn;
-		return true;
-	}
-
-	const Value& games = doc["results"];
-
-	for (int i = 0; i < (int)games.Size(); ++i)
-	{
-		auto& v = games[i];
-
-		try
-		{
-			HfsDBDetail::processGame(v, results, mIsArcade);
-
-			if (mUrl.find("medias__description=") != std::string::npos)
-				break;
-		}
-		catch (std::runtime_error& e)
-		{
-			LOG(LogError) << "Error while processing game: " << e.what();
-		}
+		if (mUrl.find("medias__description=") != std::string::npos)
+			break;
 	}
 
 	return true;

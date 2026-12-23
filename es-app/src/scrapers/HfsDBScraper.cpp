@@ -18,8 +18,6 @@
 #include <string>
 #include <vector>
 
-using namespace rapidjson;
-
 namespace httplib
 {
 	namespace detail
@@ -58,15 +56,8 @@ bool HfsDBScraper::ensureToken()
 	HttpReq request("https://db.hfsplay.fr/api/v1/auth/token", &options);
 	if (request.wait())
 	{
-		Document doc;
-		auto json = request.getContent();
-		doc.Parse(json.c_str());
-
-		if (!doc.HasParseError() && doc.HasMember("token"))
-		{
-			mToken = doc["token"].GetString();
-			return true;
-		}
+		mToken = HfsDB::parseToken(request.getContent());
+		return !mToken.empty();
 	}
 
 	return false;

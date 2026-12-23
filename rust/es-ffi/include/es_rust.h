@@ -570,6 +570,27 @@ extern "C"
 	void es_games_db_ids(EsText json, void* out, EsAddCodes add);
 	void es_games_db_games(EsText json, const EsGamesDbNames* names, void* out, EsAddGamesDbGame add);
 	void es_games_db_images(EsText json, int32_t id, void* out, EsAddPicture add);
+
+	// The scraper of HfsDB. The texts are only valid during the call that gives the game
+	struct EsHfsDbGame
+	{
+		int32_t system;   // negative when it is not known
+		EsText name;
+		EsText description;
+		EsText developer;
+		EsText publisher;
+		EsText genre;
+		EsText players;
+		EsText releaseDates[4];   // world, United States, Europe, Japan: YYYY-MM-DDTHH:MM:SS
+		EsText medias[10];        // in the order of HfsDB::Media
+	};
+
+	typedef void (*EsAddHfsDbGame)(void* out, const EsHfsDbGame* game);   // must not throw
+
+	void es_hfs_db_token(EsText json, void* out, EsAppend append);
+	// 0: right, 1: cannot be read ("append" receives why), 2: no games, 3: wrong games
+	uint8_t es_hfs_db_check(EsText json, void* error, EsAppend append);
+	void es_hfs_db_games(EsText json, EsText language, void* out, EsAddHfsDbGame add);
 }
 
 #endif   // ES_RUST_H

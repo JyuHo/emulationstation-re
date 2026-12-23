@@ -78,10 +78,6 @@ pub struct Game {
     pub cover: Vec<u8>,
 }
 
-fn text<'a>(object: View<'a>, name: &str) -> &'a [u8] {
-    until_zero(object.get(name).text())
-}
-
 /// Nothing when a part of the address is missing
 fn address(folder: &[u8], file: &[u8]) -> Option<Vec<u8>> {
     let is_complete = !folder.is_empty() && !file.is_empty();
@@ -112,14 +108,14 @@ pub fn check(json: &[u8]) -> Result<(), Problem> {
 fn cover(covers: View, id: i32) -> Option<Vec<u8>> {
     let pictures = covers.get("data").get(&id.to_string());
     let is_front =
-        |picture: &View| text(*picture, "type") == b"boxart" && text(*picture, "side") == b"front";
+        |picture: &View| picture.field("type") == b"boxart" && picture.field("side") == b"front";
     let picture = pictures
         .items()
         .find(is_front)
         .or(pictures.items().next())?;
     address(
-        text(covers.get("base_url"), "thumb"),
-        text(picture, "filename"),
+        covers.get("base_url").field("thumb"),
+        picture.field("filename"),
     )
 }
 
@@ -133,9 +129,9 @@ pub fn games(json: &[u8], names: &Names) -> Vec<Game> {
         let players: Option<i32> = game.get("players").integer();
         game.get("game_title").is_text().then(|| Game {
             id,
-            name: text(game, "game_title").to_vec(),
-            description: text(game, "overview").to_vec(),
-            release_date: text(game, "release_date").to_vec(),
+            name: game.field("game_title").to_vec(),
+            description: game.field("overview").to_vec(),
+            release_date: game.field("release_date").to_vec(),
             developer: names.join(Kind::Developers, game.get("developers")),
             publisher: names.join(Kind::Publishers, game.get("publishers")),
             genre: names.join(Kind::Genres, game.get("genres")),
@@ -158,12 +154,12 @@ pub fn images(json: &[u8], id: i32) -> Vec<(Vec<u8>, Vec<u8>)> {
     let data = View::root(&json).get("data");
     let folders = data.get("base_url");
     let image = |image: View| {
-        let kind = match text(image, "type") {
-            b"boxart" if text(image, "side") == b"back" => b"box-2D-back",
+        let kind = match image.field("type") {
+            b"boxart" if image.field("side") == b"back" => b"box-2D-back",
             kind => kind,
         };
         let folder = if kind == b"fanart" { "large" } else { "medium" };
-        let address = address(text(folders, folder), text(image, "filename"))?;
+        let address = address(folders.field(folder), image.field("filename"))?;
         Some((kind.to_vec(), address))
     };
     let images = data.get("images").get(&id.to_string()).items();
