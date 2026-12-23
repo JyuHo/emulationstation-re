@@ -158,6 +158,8 @@ set(CORE_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/md5.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/HexDigest.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/RustText.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/JsonDocument.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/JsonValue.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/XmlDocument.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/XmlNode.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/Sha256.h
@@ -505,6 +507,9 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringUtilInternal.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringListLock.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/TimeUtil.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/JsonDocument.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/JsonValue.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/JsonValueEdit.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/XmlDocument.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/XmlNode.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/TimeUtilDateTime.cpp

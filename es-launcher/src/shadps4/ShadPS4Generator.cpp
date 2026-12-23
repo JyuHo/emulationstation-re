@@ -10,10 +10,7 @@
 #include "util/Files.h"
 #include "util/Gamepad.h"
 #include "util/Text.h"
-
-#include <rapidjson/document.h>
-#include <rapidjson/prettywriter.h>
-#include <rapidjson/stringbuffer.h>
+#include "utils/JsonDocument.h"
 
 #include <algorithm>
 #include <cctype>
@@ -29,38 +26,6 @@ namespace es::launcher::shadps4
 
 	namespace
 	{
-		using Json = rapidjson::Document;
-
-		// The object `name` of parent, made one when it is missing or something else
-		rapidjson::Value& section(Json& doc, const char* name)
-		{
-			auto it = doc.FindMember(name);
-			if (it == doc.MemberEnd())
-			{
-				doc.AddMember(rapidjson::Value(name, doc.GetAllocator()), rapidjson::Value(rapidjson::kObjectType), doc.GetAllocator());
-				return doc[name];
-			}
-			if (!it->value.IsObject())
-				it->value.SetObject();
-			return it->value;
-		}
-
-		void put(Json& doc, rapidjson::Value& object, const char* key, rapidjson::Value value)
-		{
-			auto it = object.FindMember(key);
-			if (it == object.MemberEnd())
-				object.AddMember(rapidjson::Value(key, doc.GetAllocator()), value, doc.GetAllocator());
-			else
-				it->value = value;
-		}
-
-		void putBool(Json& doc, rapidjson::Value& object, const char* key, bool value) { put(doc, object, key, rapidjson::Value(value)); }
-		void putInt(Json& doc, rapidjson::Value& object, const char* key, int value) { put(doc, object, key, rapidjson::Value(value)); }
-		void putString(Json& doc, rapidjson::Value& object, const char* key, const std::string& value)
-		{
-			put(doc, object, key, rapidjson::Value(value.c_str(), static_cast<rapidjson::SizeType>(value.size()), doc.GetAllocator()));
-		}
-
 		using util::lower;
 	}
 
@@ -81,57 +46,50 @@ namespace es::launcher::shadps4
 		fs::path game = gameFile(ctx.game.rom);
 		fs::path roms = game == ctx.game.rom ? game.parent_path() : game.parent_path().parent_path();
 
-		Json doc;
-		doc.Parse(text.c_str());
-		if (doc.HasParseError() || !doc.IsObject())
-			doc.SetObject();
-		auto& a = doc.GetAllocator();
+		Utils::Json::Document doc;
+		if (doc.parse(text) && !doc.root().isObject())
+			doc = {};
 
-		rapidjson::Value& general = section(doc, "General");
-		putBool(doc, general, "discord_rpc_enabled", false);
-		putString(doc, general, "home_dir", (ctx.paths.saves / "ps4").string());
-		putString(doc, general, "addon_install_dir", (roms / "DLC").string());
-		rapidjson::Value dirs(rapidjson::kArrayType);
-		rapidjson::Value dir(rapidjson::kObjectType);
-		dir.AddMember("enabled", true, a);
-		dir.AddMember("path", rapidjson::Value(roms.string().c_str(), a), a);
-		dirs.PushBack(dir, a);
-		put(doc, general, "install_dirs", std::move(dirs));
-		putBool(doc, general, "show_fps_counter", s.getBool("shadps4_show_fps", false));
-		putBool(doc, general, "neo_mode", s.getBool("shadps4_neo_mode", false));
-		putInt(doc, general, "console_language", s.getInt("shadps4_console_lang", 1));
+		const Utils::Json::Value general = doc.root().getOrAdd("General");
+		general.getOrAdd("discord_rpc_enabled").setBoolean(false);
+		general.getOrAdd("home_dir").setText((ctx.paths.saves / "ps4").string());
+		general.getOrAdd("addon_install_dir").setText((roms / "DLC").string());
+		const Utils::Json::Value dirs = general.getOrAdd("install_dirs");
+		dirs.setArray();
+		const Utils::Json::Value dir = dirs.append();
+		dir.getOrAdd("enabled").setBoolean(true);
+		dir.getOrAdd("path").setText(roms.string());
+		general.getOrAdd("show_fps_counter").setBoolean(s.getBool("shadps4_show_fps", false));
+		general.getOrAdd("neo_mode").setBoolean(s.getBool("shadps4_neo_mode", false));
+		general.getOrAdd("console_language").setInteger(s.getInt("shadps4_console_lang", 1));
 
-		rapidjson::Value& gpu = section(doc, "GPU");
-		putBool(doc, gpu, "full_screen", true);
-		putString(doc, gpu, "full_screen_mode", "Fullscreen (Borderless)");
+		const Utils::Json::Value gpu = doc.root().getOrAdd("GPU");
+		gpu.getOrAdd("full_screen").setBoolean(true);
+		gpu.getOrAdd("full_screen_mode").setText("Fullscreen (Borderless)");
 		if (ctx.screenWidth > 0 && ctx.screenHeight > 0)
 		{
-			putInt(doc, gpu, "window_width", ctx.screenWidth);
-			putInt(doc, gpu, "window_height", ctx.screenHeight);
+			gpu.getOrAdd("window_width").setInteger(ctx.screenWidth);
+			gpu.getOrAdd("window_height").setInteger(ctx.screenHeight);
 		}
-		putBool(doc, gpu, "fsr_enabled", s.getBool("shadps4_fsr", false));
-		putBool(doc, gpu, "rcas_enabled", s.getBool("shadps4_rcas", true));
-		putBool(doc, gpu, "hdr_allowed", s.getBool("shadps4_hdr", false));
+		gpu.getOrAdd("fsr_enabled").setBoolean(s.getBool("shadps4_fsr", false));
+		gpu.getOrAdd("rcas_enabled").setBoolean(s.getBool("shadps4_rcas", true));
+		gpu.getOrAdd("hdr_allowed").setBoolean(s.getBool("shadps4_hdr", false));
 		std::string present = s.getString("shadps4_present_mode", "Mailbox");
-		putString(doc, gpu, "present_mode", present.empty() ? "Mailbox" : present);
+		gpu.getOrAdd("present_mode").setText(present.empty() ? "Mailbox" : present);
 		int vblank = s.getInt("shadps4_vblank_freq", 60);
-		putInt(doc, gpu, "vblank_frequency", vblank > 0 ? vblank : 60);
-		putBool(doc, gpu, "copy_gpu_buffers", s.getBool("shadps4_copy_gpu_buffers", false));
-		putInt(doc, gpu, "readbacks_mode", s.getInt("shadps4_readbacks_mode", 0));
-		putBool(doc, gpu, "direct_memory_access_enabled", s.getBool("shadps4_dma", false));
+		gpu.getOrAdd("vblank_frequency").setInteger(vblank > 0 ? vblank : 60);
+		gpu.getOrAdd("copy_gpu_buffers").setBoolean(s.getBool("shadps4_copy_gpu_buffers", false));
+		gpu.getOrAdd("readbacks_mode").setInteger(s.getInt("shadps4_readbacks_mode", 0));
+		gpu.getOrAdd("direct_memory_access_enabled").setBoolean(s.getBool("shadps4_dma", false));
 
-		rapidjson::Value& vulkan = section(doc, "Vulkan");
-		putBool(doc, vulkan, "pipeline_cache_enabled", true);
-		putBool(doc, vulkan, "pipeline_cache_archived", s.getBool("shadps4_pipeline_cache", false));
+		const Utils::Json::Value vulkan = doc.root().getOrAdd("Vulkan");
+		vulkan.getOrAdd("pipeline_cache_enabled").setBoolean(true);
+		vulkan.getOrAdd("pipeline_cache_archived").setBoolean(s.getBool("shadps4_pipeline_cache", false));
 
-		rapidjson::Value& log = section(doc, "Log");
-		putBool(doc, log, "enable", s.getBool("shadps4_logging", true));
+		const Utils::Json::Value log = doc.root().getOrAdd("Log");
+		log.getOrAdd("enable").setBoolean(s.getBool("shadps4_logging", true));
 
-		rapidjson::StringBuffer buffer;
-		rapidjson::PrettyWriter<rapidjson::StringBuffer> writer(buffer);
-		writer.SetIndent(' ', 2);
-		doc.Accept(writer);
-		return std::string(buffer.GetString(), buffer.GetSize()) + "\n";
+		return doc.toString(2) + "\n";
 	}
 
 	Command ShadPS4Generator::configure(const LaunchContext& ctx)

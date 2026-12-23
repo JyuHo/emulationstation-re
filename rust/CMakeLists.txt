@@ -238,6 +238,16 @@ if(ES_TESTS)
     target_link_libraries(es-rust-pad-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-pad-parity-tests COMMAND es-rust-pad-parity-tests)
 
+    add_executable(es-rust-json-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/json_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValue.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValueEdit.cpp)
+    target_include_directories(es-rust-json-parity-tests PRIVATE
+        ${CMAKE_SOURCE_DIR}/es-core/src ${RAPIDJSON_INCLUDE_DIRS})
+    target_link_libraries(es-rust-json-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-json-parity-tests COMMAND es-rust-json-parity-tests)
+
     add_executable(es-rust-arcade-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/arcade_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/MameNames.cpp
