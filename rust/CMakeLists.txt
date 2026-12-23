@@ -320,11 +320,13 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RommPackages.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RommParts.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RommRecord.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RommText.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommJson.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommSyncData.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommSyncPackages.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommSyncParts.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommSyncRecord.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommUrl.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemPath.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonDocument.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValue.cpp
