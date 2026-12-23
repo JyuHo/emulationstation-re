@@ -7,6 +7,7 @@ mod case_tables;
 pub mod change;
 pub mod color;
 pub mod compare;
+pub mod config;
 pub mod crc32;
 pub mod disk;
 pub mod expression;

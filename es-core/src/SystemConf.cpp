@@ -1,25 +1,19 @@
 #include "SystemConf.h"
 #include <algorithm>
-#include <iostream>
-#include <fstream>
 #include "Log.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
-#include "utils/FileSystemUtil.h"
 #include "Settings.h"
 #include "Paths.h"
 
 #include <set>
-#include <regex>
 #include <string>
-#include <iostream>
-#include <sys/stat.h>
-#include <SDL3/SDL_timer.h>
 
 // Access to Batocera's system configuration file, with a fallback to
 // es_settings.cfg when the platform does not provide one. Writes are collected
-// in changedConf and rewritten in one pass by saveSystemConf(), which removes
-// keys whose value is the built-in default and keeps the file readable only by
-// the owner because it can store the RetroAchievements password.
+// in changedConf and written in one pass by saveSystemConf(), in Rust
+// (rust/es-utils/src/config.rs). The file is readable only by the owner because
+// it can store the RetroAchievements password.
 static std::string mapSettingsName(const std::string& name)
 {
 	if (name == "system.language")
@@ -29,10 +23,6 @@ static std::string mapSettingsName(const std::string& name)
 }
 
 SystemConf* SystemConf::sInstance = NULL;   // NOLINT
-
-static std::set<std::string> dontRemoveValue{ // NOLINT
-	{ "audio.device" }
-};
 
 // NOLINTNEXTLINE
 static std::map<std::string, std::string> defaults = {
@@ -58,7 +48,6 @@ SystemConf::SystemConf()
 	if (mSystemConfFile.empty())
 		return;
 
-	mSystemConfFileTmp = mSystemConfFile + ".tmp";
 	loadSystemConf();
 }
 
@@ -77,34 +66,12 @@ bool SystemConf::loadSystemConf()
 
 	changedConf.clear();
 
-	std::string line;
-	std::ifstream systemConf(mSystemConfFile);
-	if (systemConf && systemConf.is_open())
-	{
-		while (std::getline(systemConf, line))
-		{
-
-			size_t idx = line.find('=');
-			if (idx == std::string::npos || line.find('#') == 0 || line.find(';') == 0)
-				continue;
-
-			std::string key = line.substr(0, idx);
-			std::string value = line.substr(idx + 1);
-			if (!key.empty() && !value.empty())
-				confMap[key] = value;
-		}
-		systemConf.close();
-
-		// It holds the RetroAchievements password.
-		chmod(mSystemConfFile.c_str(), S_IRUSR | S_IWUSR);
-	}
-	else
-	{
+	const bool loaded = es_config_read(Utils::RustText::view(mSystemConfFile), &confMap, [](void* out, EsText key, EsText value)
+	    { (*static_cast<std::map<std::string, std::string>*>(out))[Utils::RustText::text(key)] = Utils::RustText::text(value); });
+	if (!loaded)
 		LOG(LogError) << "Unable to open " << mSystemConfFile;
-		return false;
-	}
 
-	return true;
+	return loaded;
 }
 
 bool SystemConf::saveSystemConf()
@@ -116,107 +83,16 @@ bool SystemConf::saveSystemConf()
 	if (changedConf.empty())
 		return false;
 
-	std::ifstream filein(mSystemConfFile);   // File to read from
+	std::vector<EsConfigValue> changes;
+	for (const auto& name : changedConf)
+		changes.push_back({ Utils::RustText::view(name), Utils::RustText::view(confMap[name]) });
 
-	if (!filein)
+	if (!es_config_save(Utils::RustText::view(mSystemConfFile), changes.data(), changes.size()))
 	{
-		LOG(LogError) << "Unable to open for saving :  " << mSystemConfFile << "\n";
+		LOG(LogError) << "Unable to save " << mSystemConfFile;
 		return false;
 	}
 
-	/* Read all lines in a vector */
-	std::vector<std::string> fileLines;
-	std::string line;
-
-	if (filein)
-	{
-		while (std::getline(filein, line))
-			fileLines.push_back(line);
-
-		filein.close();
-	}
-
-	static std::string removeID = "$^\xe9(p$^mpv$\xearpver$^vper$vper$^vper$vper$vper$^vperv^pervncvizn";
-
-	int lastTime = SDL_GetTicks();
-
-	/* Save new value if exists */
-	for (auto& it : changedConf)
-	{
-		std::string key = it + "=";
-		char key0 = key[0];
-
-		bool lineFound = false;
-
-		for (auto& currentLine : fileLines)
-		{
-			if (currentLine.size() < 3)
-				continue;
-
-			char fc = currentLine[0];
-			if (fc != key0 && currentLine[1] != key0)
-				continue;
-
-			size_t idx = currentLine.find(key);
-			if (idx == std::string::npos)
-				continue;
-
-			if (idx == 0 || (idx == 1 && (fc == ';' || fc == '#')))
-			{
-				std::string val = confMap[it];
-				if ((!val.empty() && val != "auto") || dontRemoveValue.find(it) != dontRemoveValue.cend())
-				{
-					auto defaultValue = defaults.find(key);
-					if (defaultValue != defaults.cend() && defaultValue->second == val)
-						currentLine = removeID;
-					else
-						currentLine = key + val;
-				}
-				else
-					currentLine = removeID;
-
-				lineFound = true;
-			}
-		}
-
-		if (!lineFound)
-		{
-			std::string val = confMap[it];
-			if (!val.empty() && val != "auto")
-				fileLines.push_back(key + val);
-		}
-	}
-
-	lastTime = SDL_GetTicks() - lastTime;
-
-	LOG(LogDebug) << "saveSystemConf :  " << lastTime;
-
-	std::ofstream fileout(mSystemConfFileTmp);   // Temporary file
-	if (!fileout)
-	{
-		LOG(LogError) << "Unable to open for saving :  " << mSystemConfFileTmp << "\n";
-		return false;
-	}
-	for (int i = 0; i < (int)fileLines.size(); i++)
-	{
-		if (fileLines[i] != removeID)
-			fileout << fileLines[i] << "\n";
-	}
-
-	fileout.close();
-
-	// The temporary file also holds the RetroAchievements password.
-	chmod(mSystemConfFileTmp.c_str(), S_IRUSR | S_IWUSR);
-
-	std::ifstream src(mSystemConfFileTmp, std::ios::binary);
-	std::ofstream dst(mSystemConfFile, std::ios::binary);
-	dst << src.rdbuf();
-	dst.close();
-
-	// It holds the RetroAchievements password.
-	chmod(mSystemConfFile.c_str(), S_IRUSR | S_IWUSR);
-
-	remove(mSystemConfFileTmp.c_str());
 	changedConf.clear();
 
 	return true;

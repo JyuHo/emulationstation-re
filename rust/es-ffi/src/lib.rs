@@ -8,6 +8,7 @@
 //! - a text is given to C++ through an `Append` function, which copies it before it returns.
 
 mod compare;
+mod config;
 mod disk;
 mod expression;
 mod files;
