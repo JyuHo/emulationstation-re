@@ -3,9 +3,10 @@
 // Copyright (c) 2026 The EmulationStation-RE contributors.
 // Adapted from batocera-launch (batocera_launch.emulators.duckstation), Copyright (c) 2026 The Batocera Team.
 
-#include "duckstation/DuckStationBios.h"
+// The C++ code that es-launch/src/duckstation_bios.rs replaced.
+#include "reference/DuckStationBios.h"
 
-#include "duckstation/DuckStationGenerator.h"
+#include "reference/DuckStationGenerator.h"
 #include "es-launcher/LaunchError.h"
 #include "util/IniFile.h"
 #include "util/Text.h"
@@ -18,7 +19,7 @@
 #include <string>
 #include <utility>
 
-namespace es::launcher::duckstation
+namespace es::launcher::reference
 {
 	namespace fs = std::filesystem;
 	using util::IniFile;
@@ -104,4 +105,4 @@ namespace es::launcher::duckstation
 				ini.remove("BIOS", key);
 		}
 	}
-}   // namespace es::launcher::duckstation
+}   // namespace es::launcher::reference

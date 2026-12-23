@@ -11,7 +11,7 @@
 #include <filesystem>
 #include <string>
 
-namespace es::launcher::ymir
+namespace es::launcher::reference
 {
 	// Configures Ymir (Sega Saturn). Registered as "ymir".
 	//

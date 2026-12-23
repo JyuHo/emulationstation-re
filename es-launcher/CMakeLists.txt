@@ -62,27 +62,17 @@ add_library(es-launcher-objects OBJECT
     src/retroarch/RetroArchSession.cpp
     src/retroarch/RetroArchVideo.cpp
     src/retroarch/RetroArchGenerator.cpp
-    src/duckstation/DuckStationBios.cpp
-    src/duckstation/DuckStationControllers.cpp
-    src/duckstation/DuckStationGenerator.cpp
-    src/duckstation/DuckStationVideo.cpp
     src/dolphin/DolphinControllers.cpp
     src/dolphin/DolphinGenerator.cpp
     src/dolphin/DolphinShaders.cpp
     src/dolphin/DolphinProfiles.cpp
     src/dolphin/DolphinWiimotes.cpp
-    src/pcsx2/Pcsx2Controllers.cpp
-    src/pcsx2/Pcsx2Generator.cpp
-    src/ppsspp/PpssppGenerator.cpp
-    src/azahar/AzaharGenerator.cpp
     src/cemu/CemuGenerator.cpp
     src/xemu/XemuEeprom.cpp
     src/rpcs3/Rpcs3Generator.cpp
     src/rpcs3/Rpcs3Input.cpp
     src/eden/EdenGenerator.cpp
     src/fritchii/FritchiiGenerator.cpp
-    src/supermodel/SupermodelGenerator.cpp
-    src/ymir/YmirGenerator.cpp
     # Cemu's settings are XML: the documents of ES, in Rust, built in with hidden symbols
     ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src/utils/JsonDocument.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src/utils/JsonValue.cpp

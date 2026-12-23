@@ -12,8 +12,8 @@ namespace es::launcher::util
 	class IniFile;
 }
 
-namespace es::launcher::duckstation
+namespace es::launcher::reference
 {
 	// Write the [GPU], [Display] and [Audio] sections of settings.ini.
 	void writeVideo(const LaunchContext& ctx, util::IniFile& ini);
-}   // namespace es::launcher::duckstation
+}   // namespace es::launcher::reference

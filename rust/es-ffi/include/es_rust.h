@@ -500,6 +500,7 @@ extern "C"
 		int32_t index;   // for the SDL of the emulator
 		EsText guid;
 		EsText name;
+		EsText device;   // its file in /dev/input
 		EsPadInputs inputs;
 	};
 
@@ -536,10 +537,12 @@ extern "C"
 		EsText screenshots;
 		EsText cache;
 		EsText configs;
+		EsTexts decorations;
 		EsInstalledEmulators installed;
 		int32_t width;
 		int32_t height;
 		bool isX86_64;
+		bool isArm64;
 		bool hasSlot;
 		int32_t slot;
 		EsText state;   // the file of the saved state
@@ -550,6 +553,7 @@ extern "C"
 		ES_LAUNCH_ARGUMENT,
 		ES_LAUNCH_VARIABLE,   // the text is its name
 		ES_LAUNCH_FOLDER,
+		ES_LAUNCH_OVERLAY,
 		ES_LAUNCH_CLOSED_BY_HOTKEY,
 		ES_LAUNCH_ERROR,
 	};

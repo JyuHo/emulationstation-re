@@ -3,7 +3,8 @@
 // Copyright (c) 2026 The EmulationStation-RE contributors.
 // Adapted from batocera-launch (batocera_launch.emulators.azahar), Copyright (c) 2026 The Batocera Team.
 
-#include "azahar/AzaharGenerator.h"
+// The C++ code that es-launch/src/azahar.rs replaced.
+#include "reference/AzaharGenerator.h"
 
 #include "es-launcher/LaunchError.h"
 #include "util/EmulatorCommand.h"
@@ -11,12 +12,10 @@
 
 #include <cstdlib>
 
-namespace es::launcher::azahar
+namespace es::launcher::reference
 {
 	namespace fs = std::filesystem;
 	using util::IniFile;
-
-	ES_LAUNCHER_REGISTER_GENERATOR("azahar", AzaharGenerator)
 
 	namespace
 	{

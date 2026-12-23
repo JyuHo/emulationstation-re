@@ -6,6 +6,8 @@
 
 use crate::launch::Settings;
 use es_utils::ini::Ini;
+use std::fs;
+use std::path::Path;
 
 /// A text of TOML, with its quotes
 fn quoted(text: &[u8]) -> Vec<u8> {
@@ -18,6 +20,37 @@ fn quoted(text: &[u8]) -> Vec<u8> {
     }
     out.push(b'"');
     out
+}
+
+/// A file that is not there is empty
+pub fn load(file: &Path) -> Ini {
+    Ini::parse(&fs::read(file).unwrap_or_default())
+}
+
+/// The value of a key
+pub enum Value {
+    /// The player cannot change it
+    Fixed(&'static str),
+    /// What the player chose for an option, or its usual value
+    Chosen(&'static str, &'static str),
+    /// An option that is on or off: "true" or "false"
+    Switch(&'static str, bool),
+    /// The same, written "True" or "False"
+    Capital(&'static str, bool),
+}
+
+impl Value {
+    pub fn text<'a>(&self, settings: &Settings<'a>) -> &'a [u8] {
+        let text = match self {
+            Value::Fixed(text) => text,
+            Value::Chosen(option, usual) => return settings.text(option, usual),
+            Value::Switch(option, usual) if settings.is_on(option, *usual) => "true",
+            Value::Switch(..) => "false",
+            Value::Capital(option, usual) if settings.is_on(option, *usual) => "True",
+            Value::Capital(..) => "False",
+        };
+        text.as_bytes()
+    }
 }
 
 /// A section of a file, to set several of its keys
@@ -41,6 +74,13 @@ impl Section<'_> {
     /// Writes a text as TOML wants it
     pub fn set_text(&mut self, key: &str, text: impl AsRef<[u8]>) -> &mut Self {
         self.set(key, quoted(text.as_ref()))
+    }
+
+    pub fn set_all(&mut self, settings: &Settings, keys: &[(&str, Value)]) -> &mut Self {
+        for (key, value) in keys {
+            self.set(key, value.text(settings));
+        }
+        self
     }
 
     pub fn set_on(&mut self, key: &str, is_on: bool) -> &mut Self {

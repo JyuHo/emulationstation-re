@@ -3,7 +3,8 @@
 // Copyright (c) 2026 The EmulationStation-RE contributors.
 // Adapted from batocera-launch (batocera_launch.emulators.supermodel), Copyright (c) 2026 The Batocera Team.
 
-#include "supermodel/SupermodelGenerator.h"
+// The C++ code that es-launch/src/supermodel.rs replaced.
+#include "reference/SupermodelGenerator.h"
 
 #include "es-launcher/LaunchError.h"
 #include "util/EmulatorCommand.h"
@@ -12,12 +13,10 @@
 #include <algorithm>
 #include <system_error>
 
-namespace es::launcher::supermodel
+namespace es::launcher::reference
 {
 	namespace fs = std::filesystem;
 	using util::IniFile;
-
-	ES_LAUNCHER_REGISTER_GENERATOR("supermodel", SupermodelGenerator)
 
 	namespace
 	{

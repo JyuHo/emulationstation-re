@@ -10,7 +10,7 @@
 
 #include <filesystem>
 
-namespace es::launcher::azahar
+namespace es::launcher::reference
 {
 	// Configures Azahar (Nintendo 3DS). Registered as "azahar".
 	//

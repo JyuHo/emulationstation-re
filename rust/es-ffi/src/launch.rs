@@ -21,6 +21,7 @@ pub struct Controller {
     index: i32,
     guid: Text,
     name: Text,
+    device: Text,
     inputs: List<PadInput>,
 }
 
@@ -45,10 +46,12 @@ pub struct LaunchData {
     screenshots: Text,
     cache: Text,
     configs: Text,
+    decorations: Texts,
     installed: List<Installed>,
     width: i32,
     height: i32,
     is_x86_64: bool,
+    is_arm64: bool,
     has_slot: bool,
     slot: i32,
     state: Text,
@@ -61,6 +64,8 @@ pub enum Part {
     /// A name and its value
     Variable,
     Folder,
+    /// The picture to draw over the emulator
+    Overlay,
     /// Without text
     ClosedByHotkey,
     /// Why the game cannot start
@@ -101,6 +106,7 @@ unsafe fn read<'a>(data: &LaunchData) -> Launch<'a> {
             index: pad.index,
             guid: pad.guid.get(),
             name: pad.name.get(),
+            device: pad.device.get(),
             inputs: inputs(&pad.inputs),
         });
         let installed = data.installed.get().iter();
@@ -119,6 +125,7 @@ unsafe fn read<'a>(data: &LaunchData) -> Launch<'a> {
                 screenshots: path(data.screenshots.get()),
                 cache: path(data.cache.get()),
                 configs: path(data.configs.get()),
+                decorations: data.decorations.get().into_iter().map(path).collect(),
             },
             state: State {
                 slot: data.has_slot.then_some(data.slot),
@@ -129,6 +136,7 @@ unsafe fn read<'a>(data: &LaunchData) -> Launch<'a> {
                 .collect(),
             screen: [data.width, data.height],
             is_x86_64: data.is_x86_64,
+            is_arm64: data.is_arm64,
             system: System {
                 variable: |name| std::env::var_os(name).map(OsStringExt::into_vec),
                 is_executable,
@@ -173,6 +181,7 @@ pub unsafe extern "C" fn es_launch(data: &LaunchData, out: *mut c_void, add: Add
         give(Part::Variable, name, value);
     }
     give(Part::Folder, &command.folder, b"");
+    give(Part::Overlay, &command.overlay, b"");
     if command.is_closed_by_hotkey {
         give(Part::ClosedByHotkey, b"", b"");
     }

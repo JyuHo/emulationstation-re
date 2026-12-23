@@ -5,22 +5,16 @@
 #include "Check.h"
 #include "Helpers.h"
 #include "dolphin/DolphinGenerator.h"
-#include "duckstation/DuckStationGenerator.h"
 #include "es-launcher/Launcher.h"
-#include "pcsx2/Pcsx2Generator.h"
-#include "ppsspp/PpssppGenerator.h"
 #include "util/EmulatorCommand.h"
 #include "util/Gamepad.h"
 #include "util/Files.h"
 #include "util/IniFile.h"
-#include "azahar/AzaharGenerator.h"
 #include "cemu/CemuGenerator.h"
 #include "xemu/XemuEeprom.h"
 #include "rpcs3/Rpcs3Generator.h"
 #include "eden/EdenGenerator.h"
 #include "fritchii/FritchiiGenerator.h"
-#include "supermodel/SupermodelGenerator.h"
-#include "ymir/YmirGenerator.h"
 #include "util/YamlFile.h"
 
 #include <pugixml.hpp>
@@ -1195,10 +1189,6 @@ static void testMupen64Plus()
 
 static void testYmir()
 {
-	CHECK(ymir::YmirGenerator::aspectRatio("1.7777777") == "16:9");
-	CHECK(ymir::YmirGenerator::aspectRatio("") == "4:3");
-	CHECK(ymir::YmirGenerator::aspectRatio("nonsense") == "4:3");
-
 	TempDir tmp;
 	PathOverride path(tmp.path / "bin");
 	writeFile(tmp.path / "bin" / "ymir", "#!/bin/sh\n", true);
@@ -1275,7 +1265,7 @@ static void testSupermodel()
 
 	// ARM boards render at scale 1 unless told otherwise
 	ctx.architecture = Architecture::AArch64;
-	auto args = supermodel::SupermodelGenerator::arguments(ctx);
+	auto args = Launch(ctx).prepare().argv;
 	CHECK(std::ranges::find(args, "-render-scale=1") != args.end());
 }
 

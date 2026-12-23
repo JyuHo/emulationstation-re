@@ -3,16 +3,17 @@
 // Copyright (c) 2026 The EmulationStation-RE contributors.
 // Adapted from batocera-launch (batocera_launch.emulators.duckstation), Copyright (c) 2026 The Batocera Team.
 
-#include "duckstation/DuckStationVideo.h"
+// The C++ code that es-launch/src/duckstation.rs replaced.
+#include "reference/DuckStationVideo.h"
 
-#include "duckstation/DuckStationGenerator.h"
+#include "reference/DuckStationGenerator.h"
 
 #include "util/Decorations.h"
 #include "util/IniFile.h"
 
 #include <string>
 
-namespace es::launcher::duckstation
+namespace es::launcher::reference
 {
 	using util::IniFile;
 
@@ -95,4 +96,4 @@ namespace es::launcher::duckstation
 		// [Audio]
 		ini.set("Audio", "StretchMode", s.getString("duckstation_audio_mode", "TimeStretch"));
 	}
-}   // namespace es::launcher::duckstation
+}   // namespace es::launcher::reference

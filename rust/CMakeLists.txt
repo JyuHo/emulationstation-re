@@ -255,6 +255,16 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/launch_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/DosboxStagingGenerator.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/MelonDSGenerator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/AzaharGenerator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/DuckStationBios.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/DuckStationControllers.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/DuckStationGenerator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/DuckStationVideo.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/Pcsx2Controllers.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/Pcsx2Generator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/PpssppGenerator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/SupermodelGenerator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/YmirGenerator.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/HatariGenerator.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/Mupen64PlusGenerator.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/Mupen64PlusInput.cpp
@@ -272,6 +282,7 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-launcher/src/Launcher.cpp
         ${CMAKE_SOURCE_DIR}/es-launcher/src/RustGenerator.cpp
         ${CMAKE_SOURCE_DIR}/es-launcher/src/Settings.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/util/Decorations.cpp
         ${CMAKE_SOURCE_DIR}/es-launcher/src/util/EmulatorCommand.cpp
         ${CMAKE_SOURCE_DIR}/es-launcher/src/util/Files.cpp
         ${CMAKE_SOURCE_DIR}/es-launcher/src/util/Gamepad.cpp
@@ -291,6 +302,10 @@ if(ES_TESTS)
         COMMAND es-rust-launch-parity-tests shadps4 vita3k xemu hatari)
     add_test(NAME es-rust-launch-parity-tests-3
         COMMAND es-rust-launch-parity-tests redream xenia-edge mupen64plus vice)
+    add_test(NAME es-rust-launch-parity-tests-4
+        COMMAND es-rust-launch-parity-tests ymir supermodel azahar)
+    add_test(NAME es-rust-launch-parity-tests-5
+        COMMAND es-rust-launch-parity-tests ppsspp pcsx2 duckstation)
 
     add_executable(es-rust-json-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/json_parity_tests.cpp

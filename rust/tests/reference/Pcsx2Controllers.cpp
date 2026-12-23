@@ -3,14 +3,15 @@
 // Copyright (c) 2026 The EmulationStation-RE contributors.
 // Adapted from batocera-launch-pcsx2, Copyright (c) 2026 The Batocera Team.
 
-#include "pcsx2/Pcsx2Generator.h"
+// The C++ code that es-launch/src/pcsx2_pads.rs replaced.
+#include "reference/Pcsx2Generator.h"
 
 #include "util/Gamepad.h"
 
 #include <algorithm>
 #include <string>
 
-namespace es::launcher::pcsx2
+namespace es::launcher::reference
 {
 	using util::IniFile;
 	using util::PadControl;
@@ -236,4 +237,4 @@ namespace es::launcher::pcsx2
 				ini.set("Hotkeys", name, key);
 		}
 	}
-}   // namespace es::launcher::pcsx2
+}   // namespace es::launcher::reference

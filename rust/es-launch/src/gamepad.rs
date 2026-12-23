@@ -76,6 +76,21 @@ const CONTROLS: [(&[u8], Control); 16] = [
     (b"r2", Control::RightTrigger),
 ];
 
+/// What the player presses with the hotkey, in this order: to leave, for the menu, to reset, to load a state, to save
+/// one, for the next slot, the previous one, to rewind, to go faster, and for a screenshot
+pub const HOTKEYS: [Control; 10] = [
+    Control::Start,
+    Control::South,
+    Control::East,
+    Control::North,
+    Control::West,
+    Control::DPadUp,
+    Control::DPadDown,
+    Control::DPadLeft,
+    Control::DPadRight,
+    Control::LeftShoulder,
+];
+
 /// The names of `SDL_GAMECONTROLLERCONFIG`, in the order in which they are written
 const SDL_NAMES: [(&[u8], &str); 21] = [
     (b"b", "a"),

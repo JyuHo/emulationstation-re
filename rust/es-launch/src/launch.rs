@@ -4,12 +4,14 @@
 
 //! What ES gives to start a game, and what comes back: the command of the emulator.
 
+use crate::files::split_name;
 use crate::gamepad::{self, Input};
+use es_utils::decorations::{Kind, Search};
 use std::collections::BTreeMap;
 use std::ffi::OsStr;
 use std::io;
 use std::os::unix::ffi::OsStrExt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 /// The options of the player: those of the game win over those of the system, that win over the global ones
 #[derive(Default)]
@@ -66,6 +68,8 @@ pub struct Pad<'a> {
     pub index: i32,
     pub guid: &'a [u8],
     pub name: &'a [u8],
+    /// Its file in /dev/input, or nothing
+    pub device: &'a [u8],
     pub inputs: Vec<Input<'a>>,
 }
 
@@ -90,6 +94,8 @@ pub struct Paths<'a> {
     pub cache: &'a Path,
     /// It has a folder for each emulator: ES never writes in the configuration of the player
     pub configs: &'a Path,
+    /// The folders of the sets of bezels
+    pub decorations: Vec<&'a Path>,
 }
 
 /// What the launcher asks to the system
@@ -118,6 +124,7 @@ pub struct Launch<'a> {
     pub screen: [i32; 2],
     /// The processor of the computer: some emulators only run on this one
     pub is_x86_64: bool,
+    pub is_arm64: bool,
     pub system: System,
 }
 
@@ -128,6 +135,24 @@ impl<'a> Launch<'a> {
         }
         let message = format!("{emulator} only runs on x86_64 computers.");
         Err(Error::new(Reason::Other, message))
+    }
+
+    /// The language and the country of the computer: "`fr_FR`"
+    pub fn locale(&self) -> Vec<u8> {
+        let mut name = (self.system.variable)("LANG").unwrap_or_default();
+        name.truncate(5);
+        name
+    }
+
+    /// The picture that ES draws around the game, over an emulator that cannot do it
+    pub fn bezel(&self) -> Option<PathBuf> {
+        let search = Search {
+            roots: self.paths.decorations.clone(),
+            system: self.system_name,
+            game: split_name(self.rom).0,
+            kind: Kind::Image,
+        };
+        search.find(self.settings.text("bezel", ""), true)
     }
 
     /// The pad of the first player, whatever its number
@@ -145,6 +170,8 @@ pub struct Command {
     pub environment: BTreeMap<Vec<u8>, Vec<u8>>,
     /// Where it starts. Empty for the folder of ES
     pub folder: Vec<u8>,
+    /// The picture that ES draws over it. Empty for none
+    pub overlay: Vec<u8>,
     /// ES closes it when a player holds the hotkey and presses Start: it cannot do it by itself
     pub is_closed_by_hotkey: bool,
 }
@@ -245,6 +272,7 @@ pub mod tests {
                 screenshots: Path::new("/shots"),
                 cache: Path::new("/cache"),
                 configs,
+                decorations: Vec::new(),
             },
             state: State {
                 slot: None,
@@ -253,6 +281,7 @@ pub mod tests {
             installed: Vec::new(),
             screen: [0, 0],
             is_x86_64: true,
+            is_arm64: false,
             system: System {
                 variable: |name| (name == "PATH").then(|| b"/none::/bin".to_vec()),
                 is_executable: |path| path.starts_with("/bin"),
