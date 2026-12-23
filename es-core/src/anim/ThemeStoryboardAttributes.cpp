@@ -2,8 +2,6 @@
 
 #include "utils/StringUtil.h"
 
-#include <cstring>
-
 namespace
 {
 	int parseRepeat(const std::string& text, int fallback)
@@ -37,34 +35,34 @@ namespace
 	}
 }   // namespace
 
-void applyStoryboardAttributes(ThemeAnimation* animation, const pugi::xml_node& node)
+void applyStoryboardAttributes(ThemeAnimation* animation, const Utils::Xml::Node& node)
 {
 	std::string mode = "linear";
 
-	for (pugi::xml_attribute attribute : node.attributes())
+	for (const auto& [name, value] : node.attributes())
 	{
-		if (std::strcmp(attribute.name(), "enabled") == 0)
+		if (name == "enabled")
 		{
-			const std::string enabled = attribute.as_string();
+			const std::string& enabled = value;
 			animation->enabled = enabled == "true" || enabled == "1";
 
 			if (enabled.find('{') != std::string::npos && enabled.find(':') != std::string::npos &&
 			    enabled.find('}') != std::string::npos)
 				animation->enabledExpression = enabled;
 		}
-		else if (std::strcmp(attribute.name(), "begin") == 0)
-			animation->begin = Utils::String::toInteger(attribute.as_string());
-		else if (std::strcmp(attribute.name(), "duration") == 0)
-			animation->duration = Utils::String::toInteger(attribute.as_string());
-		else if (std::strcmp(attribute.name(), "repeat") == 0)
-			animation->repeat = parseRepeat(attribute.as_string(), animation->repeat);
-		else if (std::strcmp(attribute.name(), "autoreverse") == 0 || std::strcmp(attribute.name(), "autoReverse") == 0)
+		else if (name == "begin")
+			animation->begin = Utils::String::toInteger(value);
+		else if (name == "duration")
+			animation->duration = Utils::String::toInteger(value);
+		else if (name == "repeat")
+			animation->repeat = parseRepeat(value, animation->repeat);
+		else if (name == "autoreverse" || name == "autoReverse")
 		{
-			const std::string reverse = attribute.as_string();
+			const std::string& reverse = value;
 			animation->autoReverse = reverse == "true" || reverse == "1";
 		}
-		else if (std::strcmp(attribute.name(), "mode") == 0 || std::strcmp(attribute.name(), "easingMode") == 0)
-			mode = Utils::String::toLower(attribute.as_string());
+		else if (name == "mode" || name == "easingMode")
+			mode = Utils::String::toLower(value);
 	}
 
 	animation->easingMode = parseEasing(mode);

@@ -7,6 +7,7 @@
 // The format-version check rejects themes older than the minimum supported
 // version before any element is parsed.
 #include "ThemeData.h"
+#include "utils/XmlDocument.h"
 
 #include "components/ImageComponent.h"
 #include "components/TextComponent.h"
@@ -28,6 +29,7 @@
 #include "Log.h"
 #include "Settings.h"
 #include "SystemConf.h"
+#include <cstdlib>
 #include <algorithm>
 #include "LocaleES.h"
 #include "anim/ThemeStoryboard.h"
@@ -119,26 +121,27 @@ void ThemeData::loadFile(const std::string& system, const std::map<std::string, 
 			mEvaluatorVariables[var.first] = var.second;
 	}
 
-	pugi::xml_document doc;
-	std::shared_ptr<const pugi::xml_document> sharedDoc;   // from the cache, read-only
+	Utils::Xml::Document doc;
+	std::shared_ptr<const Utils::Xml::Document> sharedDoc;   // from the cache, read-only
 
 	if (fromFile)
 		sharedDoc = ThemeFileCache::getInstance().getParsedXmlDocument(path);
 	else
 	{
-		pugi::xml_parse_result res = doc.load_string(path.c_str());
-		if (!res)
+		std::string parsingError;
+		if (!doc.parse(path, parsingError))
 			// NOLINTNEXTLINE(bugprone-exception-copy-constructor-throws): theme parsing keeps legacy exception/static patterns
-			throw error << "XML parsing error: \n    " << res.description();
+			throw error << "XML parsing error: \n    " << parsingError;
 	}
 
-	pugi::xml_node root = (sharedDoc ? *sharedDoc : doc).child("theme");
+	Utils::Xml::Node root = (sharedDoc ? *sharedDoc : doc).root().child("theme");
 	if (!root)
 		// NOLINTNEXTLINE(bugprone-exception-copy-constructor-throws): theme parsing keeps legacy exception/static patterns
 		throw error << "Missing <theme> tag!";
 
 	// parse version
-	mVersion = root.child("formatVersion").text().as_float(-404);
+	const std::string version = root.child("formatVersion").text();
+	mVersion = version.empty() ? -404 : std::strtof(version.c_str(), nullptr);
 	if (mVersion == -404)
 		// NOLINTNEXTLINE(bugprone-exception-copy-constructor-throws): theme parsing keeps legacy exception/static patterns
 		throw error << "<formatVersion> tag missing!\n   It's either out of date or you need to add <formatVersion>" << CURRENT_THEME_FORMAT_VERSION << "</formatVersion> inside your <theme> tag.";

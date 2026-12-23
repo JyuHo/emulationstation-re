@@ -102,6 +102,9 @@ namespace
 		CHECK(node.longAttribute("parentHash") == old.attribute("parentHash").as_llong(), data);
 		CHECK(node.integerAttribute("parentHash") == old.attribute("parentHash").as_int(), data);
 
+		CHECK(node.parent().name() == old.parent().name(), data);
+		CHECK(node.startsWithElement() == (old.first_child().type() == pugi::node_element), data);
+
 		Utils::Xml::Node child = node.firstChild();
 		pugi::xml_node oldChild = element(old.first_child());
 		for (; child && oldChild; child = child.next(), oldChild = element(oldChild.next_sibling()))

@@ -30,21 +30,21 @@
 
 // Parses a subset declaration and its element overrides. Subsets are applied
 // on top of the base view, so missing attributes keep the parent value.
-bool ThemeData::parseSubset(const pugi::xml_node& node)
+bool ThemeData::parseSubset(const Utils::Xml::Node& node)
 {
-	if (!node.attribute("subset"))
+	if (!node.hasAttribute("subset"))
 		return true;
 
-	const std::string subsetAttr = resolvePlaceholders(node.attribute("subset").as_string());
-	const std::string nameAttr = resolvePlaceholders(node.attribute("name").as_string());
+	const std::string subsetAttr = resolvePlaceholders(node.attribute("subset"));
+	const std::string nameAttr = resolvePlaceholders(node.attribute("name"));
 
 	if (!subsetAttr.empty())
 	{
-		std::string displayNameAttr = resolvePlaceholders(node.attribute("displayName").as_string());
+		std::string displayNameAttr = resolvePlaceholders(node.attribute("displayName"));
 		if (displayNameAttr.empty())
 			displayNameAttr = nameAttr;
 
-		std::string subSetDisplayNameAttr = resolvePlaceholders(node.attribute("subSetDisplayName").as_string());
+		std::string subSetDisplayNameAttr = resolvePlaceholders(node.attribute("subSetDisplayName"));
 		if (subSetDisplayNameAttr.empty())
 		{
 			std::string byVarName = getVariable("subset." + subsetAttr);
@@ -68,13 +68,13 @@ bool ThemeData::parseSubset(const pugi::xml_node& node)
 			/*
 			Subset subSet(subsetAttr, nameAttr, displayNameAttr, subSetDisplayNameAttr);
 
-			std::string appliesToAttr = resolvePlaceholders(node.attribute("appliesTo").as_string());
+			std::string appliesToAttr = resolvePlaceholders(node.attribute("appliesTo"));
 			if (!appliesToAttr.empty())
 			    subSet.appliesTo = Utils::String::splitAny(appliesToAttr, ", ", true);
 			    */
 			mSubsets.emplace_back(subsetAttr, nameAttr, displayNameAttr, subSetDisplayNameAttr);
 
-			std::string appliesToAttr = resolvePlaceholders(node.attribute("appliesTo").as_string());
+			std::string appliesToAttr = resolvePlaceholders(node.attribute("appliesTo"));
 			if (!appliesToAttr.empty())
 				mSubsets.back().appliesTo = Utils::String::splitAny(appliesToAttr, ", ", true);
 

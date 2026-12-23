@@ -8,8 +8,8 @@
 
 class ThemeVariables : public std::map<std::string, std::string, std::less<>>
 {
-public:
-	std::string resolvePlaceholders(const char* in) const;
+  public:
+	std::string resolvePlaceholders(const std::string& text) const;
 };
 
-#endif // ES_CORE_THEME_VARIABLES_H
+#endif   // ES_CORE_THEME_VARIABLES_H

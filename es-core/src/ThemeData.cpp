@@ -1,4 +1,5 @@
 #include "ThemeData.h"
+#include "utils/XmlDocument.h"
 
 #include "components/ImageComponent.h"
 #include "components/TextComponent.h"
@@ -67,9 +68,9 @@ ThemeData* ThemeData::mDefaultTheme = nullptr;
 //
 // Placeholders are resolved through the theme variable table; the table is
 // populated by parseVariable(s) before any element uses it.
-std::string ThemeData::resolvePlaceholders(const char* in)
+std::string ThemeData::resolvePlaceholders(const std::string& text)
 {
-	return mVariables.resolvePlaceholders(in);
+	return mVariables.resolvePlaceholders(text);
 }
 
 ThemeData::ThemeData(bool temporary)
@@ -115,7 +116,7 @@ ThemeData::ThemeData(bool temporary)
 // change a node works on a copy (see parseSubsetElement). A file that does not
 // parse is not cached, so its error comes back on each load, as before. The
 // lock covers the lookup and the first parse.
-std::shared_ptr<const pugi::xml_document> ThemeFileCache::getParsedXmlDocument(const std::string& path)
+std::shared_ptr<const Utils::Xml::Document> ThemeFileCache::getParsedXmlDocument(const std::string& path)
 {
 	std::lock_guard<std::mutex> lock(_lock);
 	auto cached = _cache.find(path);
@@ -123,8 +124,9 @@ std::shared_ptr<const pugi::xml_document> ThemeFileCache::getParsedXmlDocument(c
 		return cached->second;
 
 	const std::string xml = Utils::FileSystem::readAllText(path);
-	auto document = std::make_shared<pugi::xml_document>();
-	if (document->load_buffer(xml.data(), xml.size()))
+	auto document = std::make_shared<Utils::Xml::Document>();
+	std::string error;
+	if (document->parse(xml, error))
 		_cache.emplace(path, document);
 
 	return document;

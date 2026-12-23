@@ -320,6 +320,8 @@ extern "C"
 	bool es_xml_save(const EsXml* document, EsText file, bool isTemporary, EsText indentation);
 	uint32_t es_xml_first_child(const EsXml* document, uint32_t parent);
 	uint32_t es_xml_next(const EsXml* document, uint32_t node);
+	uint32_t es_xml_parent(const EsXml* document, uint32_t node);
+	bool es_xml_starts_with_element(const EsXml* document, uint32_t node);   // and not with a text
 	uint32_t es_xml_child(const EsXml* document, uint32_t parent, EsText name);
 	EsText es_xml_name(const EsXml* document, uint32_t node);
 	EsText es_xml_text(const EsXml* document, uint32_t node);

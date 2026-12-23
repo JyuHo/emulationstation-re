@@ -144,6 +144,17 @@ impl Tree {
         self.element_from(self.item(node).next)
     }
 
+    /// The element that contains it, or ROOT
+    pub fn parent(&self, node: u32) -> u32 {
+        self.item(node).parent
+    }
+
+    /// Whether what comes first in it is an element, and not a text
+    pub fn starts_with_element(&self, node: u32) -> bool {
+        let first = self.item(node).first_child;
+        first != ROOT && self.item(first).kind == Kind::Element
+    }
+
     /// The first element with this name in another, or `ROOT`.
     pub fn child(&self, parent: u32, name: &[u8]) -> u32 {
         let mut node = self.first_child(parent);

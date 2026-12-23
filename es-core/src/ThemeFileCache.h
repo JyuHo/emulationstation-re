@@ -7,10 +7,13 @@
 #include <string>
 #include <unordered_map>
 
-namespace pugi
+namespace Utils
 {
-	class xml_document;
-}
+	namespace Xml
+	{
+		class Document;
+	}   // namespace Xml
+}   // namespace Utils
 
 // Caches the parsed theme XML documents: every system reuses the same DOM instead of parsing the
 // file again. The documents are shared and read-only: copy a node before changing it.
@@ -25,11 +28,11 @@ class ThemeFileCache
 	}
 
 	// The parsed document, or an empty one when the file does not parse (not cached)
-	std::shared_ptr<const pugi::xml_document> getParsedXmlDocument(const std::string& path);
+	std::shared_ptr<const Utils::Xml::Document> getParsedXmlDocument(const std::string& path);
 	void clear();
 
   private:
-	std::unordered_map<std::string, std::shared_ptr<const pugi::xml_document>> _cache;
+	std::unordered_map<std::string, std::shared_ptr<const Utils::Xml::Document>> _cache;
 	std::mutex _lock;
 };
 

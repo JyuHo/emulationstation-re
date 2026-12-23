@@ -13,19 +13,14 @@
 #include <mutex>
 #include <sstream>
 #include <vector>
-#include <pugixml/src/pugixml.hpp>
 #include "utils/MathExpr.h"
+#include "utils/XmlNode.h"
 #include "renderers/Renderer.h"
 #include "ThemeVariables.h"
 #include "ThemeException.h"
 #include "ThemeElement.h"
 #include "ThemeDataElements.h"
 #include "ThemeFileCache.h"
-
-namespace pugi
-{
-	class xml_node;
-}
 
 template <typename T>
 class TextListComponent;
@@ -247,35 +242,35 @@ class ThemeData
 	std::string mDefaultView;
 	std::string mDefaultTransition;
 
-	void parseTheme(const pugi::xml_node& root);
+	void parseTheme(const Utils::Xml::Node& root);
 
-	void parseFeature(const pugi::xml_node& node);
-	void parseInclude(const pugi::xml_node& node);
-	void parseVariable(const pugi::xml_node& node);
-	void parseVariables(const pugi::xml_node& root);
-	void parseViews(const pugi::xml_node& themeRoot);
-	void parseCustomView(const pugi::xml_node& node, const pugi::xml_node& root);
-	void parseViewElement(const pugi::xml_node& node);
-	void parseView(const pugi::xml_node& viewNode, ThemeView& view, bool overwriteElements = true);
-	void parseElement(const pugi::xml_node& elementNode, const std::map<std::string, ElementPropertyType>& typeMap, ThemeElement& element, ThemeView& view, bool overwrite = true);
-	bool parseRegion(const pugi::xml_node& node);
-	bool parseSubset(const pugi::xml_node& node);
-	bool isFirstSubset(const pugi::xml_node& node);
-	bool parseLanguage(const pugi::xml_node& node);
-	bool parseFilterAttributes(const pugi::xml_node& node);
-	void parseSubsetElement(const pugi::xml_node& root);
-	void parseSubsetsDefaults(const pugi::xml_node& root);
+	void parseFeature(const Utils::Xml::Node& node);
+	void parseInclude(const Utils::Xml::Node& node);
+	void parseVariable(const Utils::Xml::Node& node);
+	void parseVariables(const Utils::Xml::Node& root);
+	void parseViews(const Utils::Xml::Node& themeRoot);
+	void parseCustomView(const Utils::Xml::Node& node, const Utils::Xml::Node& root);
+	void parseViewElement(const Utils::Xml::Node& node);
+	void parseView(const Utils::Xml::Node& viewNode, ThemeView& view, bool overwriteElements = true);
+	void parseElement(const Utils::Xml::Node& elementNode, const std::map<std::string, ElementPropertyType>& typeMap, ThemeElement& element, ThemeView& view, bool overwrite = true);
+	bool parseRegion(const Utils::Xml::Node& node);
+	bool parseSubset(const Utils::Xml::Node& node);
+	bool isFirstSubset(const Utils::Xml::Node& node);
+	bool parseLanguage(const Utils::Xml::Node& node);
+	bool parseFilterAttributes(const Utils::Xml::Node& node);
+	void parseSubsetElement(const Utils::Xml::Node& root);
+	void parseSubsetsDefaults(const Utils::Xml::Node& root);
 
-	void processElement(const pugi::xml_node& root, ThemeElement& element, const std::string& name, const std::string& value, ElementPropertyType type);
+	void processElement(const Utils::Xml::Node& root, ThemeElement& element, const std::string& name, const std::string& value, ElementPropertyType type);
 
-	void parseCustomViewBaseClass(const pugi::xml_node& root, ThemeView& view, const std::string& baseClass);
+	void parseCustomViewBaseClass(const Utils::Xml::Node& root, ThemeView& view, const std::string& baseClass);
 	bool findPropertyFromBaseClass(const std::string& typeName, const std::string& propertyName, ElementPropertyType& type);
 
 	static GuiComponent* createExtraComponent(Window* window, const ThemeElement& elem, bool forceLoad = false);
 	static void applySelfTheme(GuiComponent* comp, const ThemeElement& elem);
 
 	std::string resolveSystemVariable(const std::string& systemThemeFolder, const std::string& path);
-	std::string resolvePlaceholders(const char* in);
+	std::string resolvePlaceholders(const std::string& text);
 
 	std::string mColorset;
 	std::string mIconset;

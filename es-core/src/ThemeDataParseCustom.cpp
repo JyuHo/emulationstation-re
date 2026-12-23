@@ -28,7 +28,7 @@
 #include "utils/VectorEx.h"
 #include <unordered_set>
 
-void ThemeData::parseCustomViewBaseClass(const pugi::xml_node& root, ThemeView& view, const std::string& baseClass)
+void ThemeData::parseCustomViewBaseClass(const Utils::Xml::Node& root, ThemeView& view, const std::string& baseClass)
 {
 	auto baseviewit = mViews.find(baseClass);
 	if (baseviewit == mViews.cend())
@@ -60,16 +60,16 @@ void ThemeData::parseCustomViewBaseClass(const pugi::xml_node& root, ThemeView& 
 	}
 }
 
-void ThemeData::parseCustomView(const pugi::xml_node& node, const pugi::xml_node& root)
+void ThemeData::parseCustomView(const Utils::Xml::Node& node, const Utils::Xml::Node& root)
 {
-	if (!node.attribute("name"))
+	if (!node.hasAttribute("name"))
 		return;
 
 	if (!parseFilterAttributes(node))
 		return;
 
-	std::string viewKey = node.attribute("name").as_string();
-	std::string inherits = node.attribute("inherits").as_string();
+	std::string viewKey = node.attribute("name");
+	std::string inherits = node.attribute("inherits");
 
 	if (viewKey.find(',') != std::string::npos && inherits.empty())
 	{
@@ -80,8 +80,8 @@ void ThemeData::parseCustomView(const pugi::xml_node& node, const pugi::xml_node
 			{
 				ThemeView& view = mViews.insert(trim, ThemeView()).first->second;
 
-				if (node.attribute("displayName"))
-					view.displayName = resolvePlaceholders(node.attribute("displayName").as_string());
+				if (node.hasAttribute("displayName"))
+					view.displayName = resolvePlaceholders(node.attribute("displayName"));
 
 				parseView(node, view);
 			}
@@ -92,8 +92,8 @@ void ThemeData::parseCustomView(const pugi::xml_node& node, const pugi::xml_node
 
 	ThemeView& view = mViews.insert(viewKey, ThemeView()).first->second;
 
-	if (node.attribute("displayName"))
-		view.displayName = resolvePlaceholders(node.attribute("displayName").as_string());
+	if (node.hasAttribute("displayName"))
+		view.displayName = resolvePlaceholders(node.attribute("displayName"));
 	else if (view.displayName.empty())
 		view.displayName = viewKey;
 

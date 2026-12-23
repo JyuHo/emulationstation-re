@@ -28,35 +28,37 @@
 #include "utils/VectorEx.h"
 #include <unordered_set>
 
-void ThemeData::parseTheme(const pugi::xml_node& root)
+// Since the version 7 of the format, a theme is read in the order of its file. The older themes were written for
+// front-ends that read the includes first, then the views, and the features at the end
+void ThemeData::parseTheme(const Utils::Xml::Node& root)
 {
-	if (root.attribute("defaultView"))
-		mDefaultView = root.attribute("defaultView").as_string();
+	if (root.hasAttribute("defaultView"))
+		mDefaultView = root.attribute("defaultView");
 
-	if (root.attribute("defaultTransition"))
-		mDefaultTransition = root.attribute("defaultTransition").as_string();
+	if (root.hasAttribute("defaultTransition"))
+		mDefaultTransition = root.attribute("defaultTransition");
 
 	if (mVersion <= 6)
 	{
 		// Unfortunately, recalbox does not do things in order, features have to be loaded after
-		for (pugi::xml_node node = root.child("include"); node; node = node.next_sibling("include"))
+		for (const auto& node : root.children("include"))
 			parseInclude(node);
 
-		for (pugi::xml_node node = root.child("view"); node; node = node.next_sibling("view"))
+		for (const auto& node : root.children("view"))
 			parseViewElement(node);
 
-		for (pugi::xml_node node = root.child("customView"); node; node = node.next_sibling("customView"))
+		for (const auto& node : root.children("customView"))
 			parseCustomView(node, root);
 
 		// Unfortunately, recalbox & retropie don't process elements in order, features have to be loaded last
-		for (pugi::xml_node node = root.child("feature"); node; node = node.next_sibling("feature"))
+		for (const auto& node : root.children("feature"))
 			parseFeature(node);
 	}
 	else
 	{
 		parseSubsetsDefaults(root);
 
-		for (pugi::xml_node node = root.first_child(); node; node = node.next_sibling())
+		for (Utils::Xml::Node node = root.firstChild(); node; node = node.next())
 		{
 			if (!parseFilterAttributes(node))
 				continue;
@@ -77,50 +79,33 @@ void ThemeData::parseTheme(const pugi::xml_node& root)
 	}
 }
 
-void ThemeData::parseViews(const pugi::xml_node& root)
+void ThemeData::parseViews(const Utils::Xml::Node& root)
 {
-	// ThemeException error;
-	// error.setFiles(mPaths);
-
-	// parse views
-	for (pugi::xml_node node = root.child("view"); node; node = node.next_sibling("view"))
+	for (const auto& node : root.children("view"))
 		parseViewElement(node);
 }
 
-void ThemeData::parseView(const pugi::xml_node& root, ThemeView& view, bool overwriteElements)
+// The name of an element can be a list, "logo, background": each one gets the same properties
+void ThemeData::parseView(const Utils::Xml::Node& root, ThemeView& view, bool overwriteElements)
 {
-	// ThemeException error;
-	// error.setFiles(mPaths);
-
 	if (!parseFilterAttributes(root))
 		return;
 
-	if (root.attribute("extraTransition"))
-		view.extraTransition = root.attribute("extraTransition").as_string();
+	if (root.hasAttribute("extraTransition"))
+		view.extraTransition = root.attribute("extraTransition");
 
-	if (root.attribute("extraTransitionSpeed"))
-		view.extraTransitionSpeed = Utils::String::toFloat(root.attribute("extraTransitionSpeed").as_string());
+	if (root.hasAttribute("extraTransitionSpeed"))
+		view.extraTransitionSpeed = Utils::String::toFloat(root.attribute("extraTransitionSpeed"));
 
-	if (root.attribute("extraTransitionDirection"))
-		view.extraTransitionDirection = root.attribute("extraTransitionDirection").as_string();
+	if (root.hasAttribute("extraTransitionDirection"))
+		view.extraTransitionDirection = root.attribute("extraTransitionDirection");
 
-	for (pugi::xml_node node = root.first_child(); node; node = node.next_sibling())
+	for (Utils::Xml::Node node = root.firstChild(); node; node = node.next())
 	{
-		if (!node.attribute("name"))
+		if (!node.hasAttribute("name"))
 		{
-			// if (_autoExtraTypes.find(node.name()) == _autoExtraTypes.cend())
-			{
-				LOG(LogWarning) << "Element of type \"" << node.name() << "\" missing \"name\" attribute!";
-				continue;
-			}
-			/*else
-			{
-			    static int _nExtraNameIndex = 0;
-
-			    // If it's an automatic extra, then add fake temporary name
-			    auto idx = _nExtraNameIndex++;
-			    node.append_attribute("name").set_value(("extra" + std::to_string(idx)).c_str());
-			}*/
+			LOG(LogWarning) << "Element of type \"" << node.name() << "\" missing \"name\" attribute!";
+			continue;
 		}
 
 		auto elemTypeIt = sElementMap.find(node.name());
@@ -134,7 +119,7 @@ void ThemeData::parseView(const pugi::xml_node& root, ThemeView& view, bool over
 			continue;
 
 		const char* delim = " \t\r\n,";
-		const std::string nameAttr = node.attribute("name").as_string();
+		const std::string nameAttr = node.attribute("name");
 		size_t prevOff = nameAttr.find_first_not_of(delim, 0);
 		size_t off = nameAttr.find_first_of(delim, prevOff);
 		while (off != std::string::npos || prevOff != std::string::npos)

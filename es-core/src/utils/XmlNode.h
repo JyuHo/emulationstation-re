@@ -71,6 +71,12 @@ namespace Utils
 			// The one after this one, in the same element
 			Node next() const;
 
+			// The one that contains it: none for the first element of the document
+			Node parent() const;
+
+			// Whether what comes first in it is an element, and not a text
+			bool startsWithElement() const;
+
 			// The first one with this name
 			Node child(const std::string& name) const;
 

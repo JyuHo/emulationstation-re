@@ -31,17 +31,17 @@
 // NOLINTNEXTLINE(bugprone-throwing-static-initialization): theme parsing keeps legacy exception/static patterns
 static std::set<std::string> _autoExtraTypes{ "stackpanel", "container", "screenshader", "clock", "networkIcon", "webimage", "batteryText", "batteryIcon", "rectangle" };
 
-void ThemeData::parseElement(const pugi::xml_node& root, const std::map<std::string, ElementPropertyType>& typeMap, ThemeElement& element, ThemeView& view, bool overwrite)
+void ThemeData::parseElement(const Utils::Xml::Node& root, const std::map<std::string, ElementPropertyType>& typeMap, ThemeElement& element, ThemeView& view, bool overwrite)
 {
 	// ThemeException error;
 	// error.setFiles(mPaths);
 
-	if (element.type.empty() || strcmp(root.name(), "control") != 0)
+	if (element.type.empty() || root.name() != "control")
 		element.type = root.name();
 
-	if (root.attribute("extra"))
+	if (root.hasAttribute("extra"))
 	{
-		std::string extra = Utils::String::toLower(root.attribute("extra").as_string());
+		std::string extra = Utils::String::toLower(root.attribute("extra"));
 
 		if (extra == "true")
 			element.extra = 1;
@@ -56,7 +56,7 @@ void ThemeData::parseElement(const pugi::xml_node& root, const std::map<std::str
 		element.extra = 1;
 		/*
 		// Automatically Set as extra if it's not a reserved name
-		std::string name = root.attribute("name").as_string();
+		std::string name = root.attribute("name");
 		if (_reservedNames.find(name) == _reservedNames.cend() && !Utils::String::startsWith(name, "md_") && !Utils::String::startsWith(name, "gridtile") && name.find(',') == std::string::npos)
 		{
 		    element.extra = 1;
@@ -64,9 +64,9 @@ void ThemeData::parseElement(const pugi::xml_node& root, const std::map<std::str
 	}
 
 	// Import properties from another control
-	if (root.attribute("importProperties"))
+	if (root.hasAttribute("importProperties"))
 	{
-		std::string imports = Utils::String::toLower(root.attribute("importProperties").as_string());
+		std::string imports = Utils::String::toLower(root.attribute("importProperties"));
 
 		auto importIt = view.elements.find(imports);
 		if (importIt != view.elements.cend())
@@ -83,9 +83,8 @@ void ThemeData::parseElement(const pugi::xml_node& root, const std::map<std::str
 		}
 	}
 
-	for (pugi::xml_attribute attribute : root.attributes())
+	for (const auto& [name, value] : root.attributes())
 	{
-		std::string name = attribute.name();
 		if (name == "extra" || name == "name" || name == "ifSubset" || name == "lang" || name == "region" || name == "verticalScreen" || name == "tinyScreen" || name == "ifHelpPrompts" || name == "ifCheevos" || name == "if")
 			continue;
 
@@ -100,10 +99,10 @@ void ThemeData::parseElement(const pugi::xml_node& root, const std::map<std::str
 		if (!overwrite && element.properties.find(name) != element.properties.cend())
 			continue;
 
-		processElement(root, element, name, attribute.as_string(), type);
+		processElement(root, element, name, value, type);
 	}
 
-	for (pugi::xml_node node = root.first_child(); node; node = node.next_sibling())
+	for (Utils::Xml::Node node = root.firstChild(); node; node = node.next())
 	{
 		if (!parseFilterAttributes(node))
 			continue;
@@ -116,7 +115,7 @@ void ThemeData::parseElement(const pugi::xml_node& root, const std::map<std::str
 
 		bool foundType = (typeIt != typeMap.cend());
 
-		if (!foundType && overwrite && strcmp(root.name(), "control") == 0 && element.type != "control")
+		if (!foundType && overwrite && root.name() == "control" && element.type != "control")
 		{
 			auto elemTypeIt = sElementMap.find(element.type);
 			if (elemTypeIt != sElementMap.cend())
@@ -128,7 +127,7 @@ void ThemeData::parseElement(const pugi::xml_node& root, const std::map<std::str
 
 		if (element.type == "text" && name == "text" && foundType)
 		{
-			if (node.first_child() && !std::string(node.first_child().name()).empty())
+			if (node.startsWithElement())
 				foundType = false;
 		}
 
@@ -136,9 +135,9 @@ void ThemeData::parseElement(const pugi::xml_node& root, const std::map<std::str
 		{
 			if (name == "storyboard")
 			{
-				if (node.first_child() == nullptr)
+				if (!node.firstChild() && node.text().empty())
 				{
-					std::string eventName = node.attribute("event").as_string();
+					std::string eventName = node.attribute("event");
 
 					auto sb = element.mStoryBoards.find(eventName);
 					if (sb != element.mStoryBoards.cend())
@@ -179,7 +178,7 @@ void ThemeData::parseElement(const pugi::xml_node& root, const std::map<std::str
 			// Exception for menuIcons that can be extended
 			if (element.type == "menuIcons")
 				type = PATH;
-			else if (name == "animate" && std::string(root.name()) == "imagegrid")
+			else if (name == "animate" && root.name() == "imagegrid")
 			{
 				// legacy name; the DOM is shared (ThemeFileCache), so it is not renamed in place
 				name = "animateSelection";
@@ -191,7 +190,7 @@ void ThemeData::parseElement(const pugi::xml_node& root, const std::map<std::str
 				type = (name == "path") ? PATH : STRING;
 			}
 			else if ((name == "itemTemplate" && sSupportedItemTemplate.find(root.name()) != sSupportedItemTemplate.cend()) ||
-			    (name == "groupTemplate" && std::string(root.name()) == "imagegrid"))
+			    (name == "groupTemplate" && root.name() == "imagegrid"))
 			{
 				if (!overwrite && element.properties.find(name) != element.properties.cend())
 					continue;
@@ -206,13 +205,13 @@ void ThemeData::parseElement(const pugi::xml_node& root, const std::map<std::str
 
 				continue;
 			}
-			else if (name == "shader" || ((name == "menuShader" || name == "fadeShader") && std::string(root.name()) == "menuBackground"))
+			else if (name == "shader" || ((name == "menuShader" || name == "fadeShader") && root.name() == "menuBackground"))
 			{
 				element.children.emplace_back(name, ThemeElement());
 				std::pair<std::string, ThemeElement>& item = element.children.back();
 				item.second.extra = 1;
 
-				std::string text = node.text().as_string();
+				std::string text = node.text();
 				if (!text.empty())
 				{
 					item.second.type = name;
@@ -241,7 +240,7 @@ void ThemeData::parseElement(const pugi::xml_node& root, const std::map<std::str
 
 				LOG(LogDebug) << "Processing child element \"" << name << "\" found in element " << root.name();
 
-				const std::string elemKey = node.attribute("name") ? node.attribute("name").as_string() : name;
+				const std::string elemKey = node.hasAttribute("name") ? node.attribute("name") : name;
 
 				element.children.emplace_back(elemKey, ThemeElement());
 
@@ -257,6 +256,6 @@ void ThemeData::parseElement(const pugi::xml_node& root, const std::map<std::str
 		if (!overwrite && element.properties.find(name) != element.properties.cend())
 			continue;
 
-		processElement(root, element, name, node.text().as_string(), type);
+		processElement(root, element, name, node.text(), type);
 	}
 }
