@@ -36,13 +36,13 @@ ImageDownloadHandle::ImageDownloadHandle(const std::string& url, const std::stri
 
 		if (maxWidth > 0)
 		{
-			uri.arguments.set("maxwidth", std::to_string(maxWidth));
-			uri.arguments.set("maxheight", std::to_string(maxWidth));
+			uri.setArgument("maxwidth", std::to_string(maxWidth));
+			uri.setArgument("maxheight", std::to_string(maxWidth));
 		}
 		else if (maxHeight > 0)
 		{
-			uri.arguments.set("maxwidth", std::to_string(maxHeight));
-			uri.arguments.set("maxheight", std::to_string(maxHeight));
+			uri.setArgument("maxwidth", std::to_string(maxHeight));
+			uri.setArgument("maxheight", std::to_string(maxHeight));
 		}
 
 		mRequest = new HttpReq(uri.toString(), &options);

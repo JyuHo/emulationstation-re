@@ -22,6 +22,7 @@ pub mod sha256;
 pub mod text;
 pub mod time;
 pub mod unicode;
+pub mod uri;
 pub mod zip;
 
 /// Lowercase hexadecimal, as the known digests are written.

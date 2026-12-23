@@ -52,9 +52,9 @@ A module is done when the parity test passes. A difference with the old code is 
 | What is on the disk | `exists`, `isDirectory`, `isRegularFile`, `isSymlink`, `isHidden`, `getDirContent`, `getDirectoryFiles` of `Utils::FileSystem`, and their cache | A folder is known to be listed only once all its files are: a thread could think that an image was missing while another one listed its folder. A link to a folder that contains it is followed once, not 40 times, and the target of a link reached through another one is right. Folders are found on the disks that do not tell the kind of their files. `/`, and a listed folder written with a `/` at its end, exist. A device is not a regular file |
 | Changes of the disk | `createDirectory`, `removeFile`, `removeDirectory`, `renameFile`, `copyFile`, `deleteDirectoryFiles`, `getFileMd5`, `isImage`, `isVideo`, `isAudio`, `isSVG` of `Utils::FileSystem` | **Emptying a folder removes its links, no longer the files they lead to.** A file is replaced at once: it was removed first, and lost if the renaming failed. Links to folders and broken links are removed. The cache knows what is in a renamed folder. The MD5 of a folder is empty |
 | Configuration of the system | reading and writing the file of `SystemConf` | The old file stays whole until the new one is complete: it was emptied first, and lost if the disk was full. The new file, that has the RetroAchievements password, is never readable by others, even for a moment |
+| Web addresses | `Utils::Uri` | `argument` and `setArgument` replace `arguments`. An address without a `/` after the site, or without `https://`, stays right |
 
 `format` (C's `printf`), `join` and the other one-line functions of `Utils::String` stay in C++ until their callers move:
 calling Rust for them would only add work. The time zone (`localtime`, `mktime`) and the translated texts of
-`Utils::Time` stay in C++ too: they belong to the C library and to gettext. What
-looks at the disk in `Utils::FileSystem` is still in C++, and so are the functions that expressions call
-(`MathExprMethods.inc`): the engine asks for them.
+`Utils::Time` stay in C++ too: they belong to the C library and to gettext. The
+functions that expressions call (`MathExprMethods.inc`) are still in C++: the engine asks for them.
