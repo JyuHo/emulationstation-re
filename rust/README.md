@@ -81,6 +81,7 @@ A module is done when the parity test passes. A difference with the old code is 
 | Scraper of HfsDB | `HfsDB`: the token, the games and their medias. The requests and the choice of the medias stay in C++ | An answer that is not as expected could stop the program. The log does not have the unknown details of the games any more |
 | Scraper of ArcadeDB | `ArcadeDB`: the games and their medias. The requests and the choice of the medias stay in C++ | An answer that is not as expected could stop the program |
 | Scraper of IGDB | `IGDB`: the token and the games. The requests stay in C++ | An answer that is not as expected could stop the program. A picture without its number is left out, where its address was wrong |
+| RetroAchievements and list of the themes | the hashes of the official games in Rust; `RetroAchievementsData` and `ApiSystemTheme` read the other answers with `Utils::Json`. The requests stay in C++ | An answer that is not as expected could stop the program. Numbers that an `int` cannot hold are kept in the fields that are texts |
 
 `format` (C's `printf`), `join` and the other one-line functions of `Utils::String` stay in C++ until their callers move:
 calling Rust for them would only add work. The time zone (`localtime`, `mktime`) and the translated texts of

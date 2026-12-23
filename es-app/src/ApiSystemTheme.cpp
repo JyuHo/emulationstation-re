@@ -24,6 +24,8 @@
 #include "Sound.h"
 #include "utils/Platform.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/JsonDocument.h"
+#include "utils/JsonLoose.h"
 #include "utils/StringUtil.h"
 #include "utils/ThreadPool.h"
 #include "RetroAchievements.h"
@@ -44,8 +46,6 @@
 #include <algorithm>
 #include <fstream>
 #include <SDL3/SDL.h>
-#include <rapidjson/rapidjson.h>
-#include <rapidjson/pointer.h>
 
 #include <sys/statvfs.h>
 #include <ifaddrs.h>
@@ -98,9 +98,6 @@ bool ApiSystem::isThemeInstalled(const std::string& themeName, const std::string
 	return false;
 }
 
-extern std::string jsonString(const rapidjson::Value& val, const std::string& name);
-extern int jsonInt(const rapidjson::Value& val, const std::string& name);
-
 std::vector<BatoceraTheme> ApiSystem::getBatoceraThemesList()
 {
 	LOG(LogDebug) << "ApiSystem::getBatoceraThemesList";
@@ -112,27 +109,23 @@ std::vector<BatoceraTheme> ApiSystem::getBatoceraThemesList()
 	HttpReq httpreq(url);
 	if (httpreq.wait())
 	{
-		rapidjson::Document doc;
-		doc.Parse(httpreq.getContent().c_str());
-		if (doc.HasParseError())
+		Utils::Json::Document doc;
+		if (!doc.parse(httpreq.getContent()))
 			return res;
 
-		if (!doc.HasMember("data"))
-			return res;
-
-		for (auto& item : doc["data"].GetArray())
+		for (const Utils::Json::Value& item : doc.root()["data"].children())
 		{
 			BatoceraTheme bt;
-			bt.name = jsonString(item, "theme");
-			bt.url = jsonString(item, "theme_url");
-			bt.author = jsonString(item, "author");
-			bt.lastUpdate = jsonString(item, "last_update");
-			bt.upToDate = jsonInt(item, "up_to_date");
-			bt.size = jsonInt(item, "size");
+			bt.name = Utils::Json::looseText(item["theme"]);
+			bt.url = Utils::Json::looseText(item["theme_url"]);
+			bt.author = Utils::Json::looseText(item["author"]);
+			bt.lastUpdate = Utils::Json::looseText(item["last_update"]);
+			bt.upToDate = Utils::Json::looseInt(item["up_to_date"]);
+			bt.size = Utils::Json::looseInt(item["size"]);
 			bt.isInstalled = isThemeInstalled(bt.name, bt.url);
 
 			// A path relative to the list, or a full URL
-			auto screenShot = jsonString(item, "screenshot");
+			auto screenShot = Utils::Json::looseText(item["screenshot"]);
 			if (Utils::String::startsWith(screenShot, "https://") || Utils::String::startsWith(screenShot, "http://"))
 				bt.image = screenShot;
 			else if (!screenShot.empty())

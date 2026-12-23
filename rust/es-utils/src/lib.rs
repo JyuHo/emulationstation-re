@@ -1,6 +1,7 @@
 //! Helpers of EmulationStation-RE. No C++ here, and no unsafe code: `es-ffi` does the bridging.
 #![forbid(unsafe_code)]
 
+pub mod achievements;
 pub mod arcade;
 pub mod arcade_db;
 mod blocks;

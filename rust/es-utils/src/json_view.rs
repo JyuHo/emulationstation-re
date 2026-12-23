@@ -30,6 +30,11 @@ impl<'a> View<'a> {
         }
     }
 
+    /// The key of a value of an object
+    pub fn name(self) -> &'a [u8] {
+        self.node.map_or(b"", |node| self.json.name(node))
+    }
+
     pub fn exists(self) -> bool {
         self.node.is_some()
     }

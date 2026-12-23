@@ -628,6 +628,9 @@ extern "C"
 	// 0: right, 1: cannot be read ("append" receives why), 2: no games
 	uint8_t es_igdb_check(EsText json, void* error, EsAppend append);
 	void es_igdb_games(EsText json, void* out, EsAddIgdbGame add);
+
+	// The hashes of the official games of RetroAchievements, in uppercase, with the numbers of the games
+	void es_achievements_hashes(EsText official, EsText library, void* out, EsAddNamedId add);
 }
 
 #endif   // ES_RUST_H
