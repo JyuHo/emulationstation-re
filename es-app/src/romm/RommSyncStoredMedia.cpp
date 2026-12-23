@@ -10,8 +10,7 @@
 #include "romm/RommClient.h"
 
 #include "Log.h"
-
-#include <rapidjson/document.h>
+#include "utils/JsonDocument.h"
 
 #include <algorithm>
 #include <string>
@@ -19,42 +18,29 @@
 
 namespace Romm
 {
-	std::string resourceKey(const std::string& url)
+	static void readStoredMedia(const Utils::Json::Value& games, std::unordered_map<int, StoredMedia>& stored)
 	{
-		static const std::string prefix = "/assets/romm/resources/";
-
-		std::string path = url.substr(0, url.find('?'));
-		size_t at = path.find(prefix);
-		if (at != std::string::npos)
-			path = path.substr(at + prefix.size());
-
-		size_t start = path.find_first_not_of('/');
-		return start == std::string::npos ? std::string() : path.substr(start);
-	}
-
-	static void readStoredMedia(const rapidjson::Value& games, std::unordered_map<int, StoredMedia>& stored)
-	{
-		for (auto& game : games.GetArray())
+		for (const Utils::Json::Value& game : games.children())
 		{
-			StoredMedia& files = stored[(int)Json::integer(game, "rom_id", 0)];
-			auto media = game.FindMember("media");
-			if (media == game.MemberEnd() || !media->value.IsArray())
+			StoredMedia& files = stored[Json::smallInteger(game, "rom_id", 0)];
+			const Utils::Json::Value media = game["media"];
+			if (!media.isArray())
 				continue;
 
-			for (auto& file : media->value.GetArray())
+			for (const Utils::Json::Value& file : media.children())
 				files[resourceKey(Json::str(file, "path"))] = Json::integer(file, "size_bytes", 0);
 		}
 	}
 
-	bool StoredMediaFetcher::fetch(const rapidjson::Value& items, std::unordered_map<int, StoredMedia>& stored, const std::atomic<bool>& cancel)
+	bool StoredMediaFetcher::fetch(const Utils::Json::Value& items, std::unordered_map<int, StoredMedia>& stored, const std::atomic<bool>& cancel)
 	{
-		if (!mEndpoint || items.Size() == 0)
+		if (!mEndpoint || items.size() == 0)
 			return false;
 
 		std::vector<int> ids;
-		for (auto& rom : items.GetArray())
+		for (const Utils::Json::Value& rom : items.children())
 		{
-			int id = (int)Json::integer(rom, "id", 0);
+			int id = Json::smallInteger(rom, "id", 0);
 			if (id > 0)
 				ids.push_back(id);
 		}
@@ -82,12 +68,11 @@ namespace Romm
 				return false;
 			}
 
-			rapidjson::Document doc;
-			doc.Parse(res.body.c_str());
-			if (doc.HasParseError() || !doc.IsObject() || !doc.HasMember("items") || !doc["items"].IsArray())
+			Utils::Json::Document doc;
+			if (!doc.parse(res.body) || !doc.root()["items"].isArray())
 				return false;
 
-			readStoredMedia(doc["items"], stored);
+			readStoredMedia(doc.root()["items"], stored);
 		}
 
 		return !cancel;

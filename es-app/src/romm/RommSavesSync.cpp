@@ -9,11 +9,11 @@
 #include "romm/RommCatalog.h"
 #include "romm/RommClient.h"
 #include "romm/RommConfig.h"
+#include "romm/RommJson.h"
 #include "romm/RommSaveLayout.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/JsonDocument.h"
 #include "utils/StringUtil.h"
-
-#include <rapidjson/document.h>
 
 #include <algorithm>
 #include <map>
@@ -114,26 +114,25 @@ namespace Romm
 			return false;
 		}
 
-		rapidjson::Document doc;
-		doc.Parse(res.body.c_str());
-		if (doc.HasParseError() || !doc.IsObject() || !doc.HasMember("operations") || !doc["operations"].IsArray())
+		Utils::Json::Document doc;
+		if (!doc.parse(res.body) || !doc.root()["operations"].isArray())
 		{
 			message = _("INVALID SERVER RESPONSE");
 			return false;
 		}
 
-		long long sessionId = Json::integer(doc, "session_id", 0);
+		long long sessionId = Json::integer(doc.root(), "session_id", 0);
 		int completed = 0;
 		int failed = 0;
 		bool statesChanged = false;
 
-		for (auto& op : doc["operations"].GetArray())
+		for (const Utils::Json::Value& op : doc.root()["operations"].children())
 		{
 			if (cancel)
 				break;
 
 			std::string action = Json::str(op, "action");
-			int romId = (int)Json::integer(op, "rom_id", 0);
+			int romId = Json::smallInteger(op, "rom_id", 0);
 			long long saveId = Json::integer(op, "save_id", 0);
 			std::string slot = Json::str(op, "slot");
 			std::string fileName = Json::str(op, "file_name");

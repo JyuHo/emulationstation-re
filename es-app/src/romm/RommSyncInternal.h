@@ -5,6 +5,7 @@
 #include "romm/RommCatalog.h"
 #include "romm/RommClient.h"
 #include "romm/RommConfig.h"
+#include "romm/RommJson.h"
 
 #include <map>
 #include <set>
@@ -67,12 +68,12 @@ namespace Romm
 	// Multi-file helpers, shared by the record parsing (RommSyncRecord.cpp)
 	std::string lowerExtension(const std::string& name);
 	bool safeRelativePath(const std::string& path);
-	bool buildMultiFile(const rapidjson::Value& rom, const rapidjson::Value& files, CatalogRecord& r,
-	    const rapidjson::Value*& firstFile);
+	bool buildMultiFile(const Utils::Json::Value& rom, const Utils::Json::Value& files, CatalogRecord& r,
+	    Utils::Json::Value& firstFile);
 #ifdef BATOCERA
-	bool buildPsn(const rapidjson::Value& rom, const rapidjson::Value& files, CatalogRecord& r,
-	    const rapidjson::Value*& baseFile);
-	void addSwitchAddons(const rapidjson::Value& files, CatalogRecord& r);
+	bool buildPsn(const Utils::Json::Value& rom, const Utils::Json::Value& files, CatalogRecord& r,
+	    Utils::Json::Value& baseFile);
+	void addSwitchAddons(const Utils::Json::Value& files, CatalogRecord& r);
 #endif
 
 	// The media files RomM stores for a game (GET /api/roms/media): resource path -> size in bytes
@@ -84,7 +85,7 @@ namespace Romm
 	// One RomM rom as a snapshot record. False: not shown (unmapped platform, unsupported multi-file
 	// game, missing file...). updatedEpoch receives its updated_at as seconds since epoch. stored: the
 	// game's media on the server when known, nullptr to keep every path RomM records.
-	bool toRecord(const rapidjson::Value& rom, const std::map<int, std::string>& mapping, CatalogRecord& r,
+	bool toRecord(const Utils::Json::Value& rom, const std::map<int, std::string>& mapping, CatalogRecord& r,
 	    long long& updatedEpoch, const StoredMedia* stored = nullptr);
 
 	// RomM file categories that come with a game but are not a version of it (as in Grout)

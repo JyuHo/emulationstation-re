@@ -9,11 +9,12 @@
 #include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
 
-#include <rapidjson/document.h>
-
+#include <algorithm>
+#include <cstdio>
 #include <map>
 #include <set>
 #include <string>
+#include <vector>
 
 namespace Romm
 {
@@ -29,11 +30,11 @@ namespace Romm
 	const std::set<std::string> NOT_PLAYABLE = { "manual", "walkthrough", "soundtrack", "screenshot", "cheat", "patch", "update", "dlc" };   // NOLINT(bugprone-throwing-static-initialization): fixed table
 
 	// One RomM rom as a snapshot record. False: not shown (unmapped platform, unsupported multi-file game...).
-	bool toRecord(const rapidjson::Value& rom, const std::map<int, std::string>& mapping, CatalogRecord& r, long long& updatedEpoch,
+	bool toRecord(const Utils::Json::Value& rom, const std::map<int, std::string>& mapping, CatalogRecord& r, long long& updatedEpoch,
 	    const StoredMedia* stored)
 	{
-		r.romId = (int)Json::integer(rom, "id", 0);
-		r.platformId = (int)Json::integer(rom, "platform_id", 0);
+		r.romId = Json::smallInteger(rom, "id", 0);
+		r.platformId = Json::smallInteger(rom, "platform_id", 0);
 		r.updatedAt = Json::str(rom, "updated_at");
 		updatedEpoch = parseIsoUtc(r.updatedAt);
 
@@ -49,21 +50,22 @@ namespace Romm
 		if (Json::boolean(rom, "missing_from_fs", false) || !Json::boolean(rom, "has_file_on_disk", true))
 			return false;
 
-		auto files = rom.FindMember("files");
-		if (files == rom.MemberEnd() || !files->value.IsArray() || files->value.Size() == 0)
+		const Utils::Json::Value fileList = rom["files"];
+		if (!fileList.isArray() || fileList.size() == 0)
 			return false;
 
-		const rapidjson::Value* chosen = nullptr;
+		const std::vector<Utils::Json::Value> files = fileList.children();
+		Utils::Json::Value chosen;
 		bool psn = false;
 
 #ifdef BATOCERA
-		psn = r.system == "ps3" && buildPsn(rom, files->value, r, chosen);
+		psn = r.system == "ps3" && buildPsn(rom, fileList, r, chosen);
 #endif
 
 		// Multi-file games: a playlist, a folder game or a sheet with its tracks (A / B / C), else not shown
 		if (!psn && Json::boolean(rom, "has_multiple_files", false))
 		{
-			if (!buildMultiFile(rom, files->value, r, chosen) || chosen == nullptr)
+			if (!buildMultiFile(rom, fileList, r, chosen) || !chosen.exists())
 			{
 				LOG(LogInfo) << "RomM: " << Json::str(rom, "fs_name") << " (" << r.system << "): multi-file game this system cannot show, skipped";
 				return false;
@@ -72,23 +74,23 @@ namespace Romm
 
 		// The file a player would launch: the first one not categorized as an extra. Multi-file
 		// games have already chosen their entry above; this is the single-file case and fallback.
-		for (auto& file : files->value.GetArray())
+		for (const Utils::Json::Value& file : files)
 		{
-			if (chosen != nullptr)
+			if (chosen.exists())
 				break;
 
 			std::string category = Utils::String::toLower(Json::str(file, "category"));
 			if (NOT_PLAYABLE.find(category) == NOT_PLAYABLE.cend())
 			{
-				chosen = &file;
+				chosen = file;
 				break;
 			}
 		}
 
-		if (chosen == nullptr)
-			chosen = &files->value[0];
+		if (!chosen.exists())
+			chosen = files.front();
 
-		r.fileId = (int)Json::integer(*chosen, "id", 0);
+		r.fileId = Json::smallInteger(chosen, "id", 0);
 
 		// RetroAchievements (RomM computes the hash with RAHasher, as rcheevos does in ES).
 		// ES stores the hash uppercase (FileData::checkCheevosHash); the file's hash wins over the
@@ -96,7 +98,7 @@ namespace Romm
 		long long raId = Json::integer(rom, "ra_id", 0);
 		r.cheevosId = raId > 0 ? (int)raId : 0;
 
-		std::string raHash = Json::str(*chosen, "ra_hash");
+		std::string raHash = Json::str(chosen, "ra_hash");
 		if (raHash.empty())
 			raHash = Json::str(rom, "ra_hash");
 
@@ -104,13 +106,13 @@ namespace Romm
 
 		if (r.kind.empty())
 		{
-			r.fileName = Utils::FileSystem::getFileName(Json::str(*chosen, "file_name"));
-			r.size = Json::integer(*chosen, "file_size_bytes", Json::integer(rom, "fs_size_bytes", 0));
+			r.fileName = Utils::FileSystem::getFileName(Json::str(chosen, "file_name"));
+			r.size = Json::integer(chosen, "file_size_bytes", Json::integer(rom, "fs_size_bytes", 0));
 		}
 		else
 		{
 			// Multi-file games: their files. A disc game with add-ons: its image, then the add-ons.
-			r.size = r.kind == "ps3addons" ? Json::integer(*chosen, "file_size_bytes", 0) : 0;
+			r.size = r.kind == "ps3addons" ? Json::integer(chosen, "file_size_bytes", 0) : 0;
 			for (auto& p : r.parts)
 				r.size += p.size;
 		}
@@ -120,7 +122,7 @@ namespace Romm
 
 #ifdef BATOCERA
 		if (r.system == "switch" && r.kind.empty())
-			addSwitchAddons(files->value, r);
+			addSwitchAddons(fileList, r);
 #endif
 
 		r.name = Json::str(rom, "name");
@@ -129,21 +131,15 @@ namespace Romm
 
 		r.desc = Json::str(rom, "summary");
 
-		auto meta = rom.FindMember("metadatum");
-		if (meta != rom.MemberEnd() && meta->value.IsObject())
+		const Utils::Json::Value md = rom["metadatum"];
+		if (md.isObject())
 		{
-			const rapidjson::Value& md = meta->value;
-
 			r.genre = Json::join(md, "genres");
 			r.developer = Json::join(md, "developers");
 			r.publisher = Json::join(md, "publishers");
 
 			if (r.developer.empty())
-			{
-				auto companies = md.FindMember("companies");
-				if (companies != md.MemberEnd() && companies->value.IsArray() && companies->value.Size() > 0 && companies->value[0].IsString())
-					r.developer = companies->value[0].GetString();
-			}
+				r.developer = Json::first(md, "companies");
 
 			r.players = Json::str(md, "player_count");
 			r.releaseDate = formatEsDate(Json::integer(md, "first_release_date", 0));
@@ -164,13 +160,13 @@ namespace Romm
 		// document the user chose in RomM wins over the scraped one: setResource keeps the first.
 		auto isPdf = [](const std::string& name)
 		{ return Utils::String::toLower(Utils::FileSystem::getExtension(name.substr(0, name.find('?')))) == ".pdf"; };
-		auto documentUrl = [&r](const rapidjson::Value& file)
+		auto documentUrl = [&r](const Utils::Json::Value& file)
 		{
 			return "/api/roms/" + std::to_string(r.romId) + "/content/" + HttpReq::urlEncode(Json::str(file, "file_name")) +
 			    "?file_ids=" + std::to_string(Json::integer(file, "id", 0));
 		};
 
-		for (auto& file : files->value.GetArray())
+		for (const Utils::Json::Value& file : files)
 		{
 			std::string category = Utils::String::toLower(Json::str(file, "category"));
 			std::string name = Json::str(file, "file_name");
@@ -223,19 +219,12 @@ namespace Romm
 		setResource(Media::Cover, Json::str(rom, "path_cover_small"), ".png");
 
 		// ScreenScraper media stored by RomM (when it scraped them), marquee also from an imported gamelist
-		auto ss = rom.FindMember("ss_metadata");
-		auto gamelist = rom.FindMember("gamelist_metadata");
-		const bool hasSs = ss != rom.MemberEnd() && ss->value.IsObject();
-		const bool hasGamelist = gamelist != rom.MemberEnd() && gamelist->value.IsObject();
+		const Utils::Json::Value ss = rom["ss_metadata"];
+		const Utils::Json::Value gamelist = rom["gamelist_metadata"];
 
-		if (hasSs)
-		{
-			setResource(Media::Marquee, Json::str(ss->value, "marquee_path"), ".png");
-			setResource(Media::Bezel, Json::str(ss->value, "bezel_path"), ".png");
-		}
-
-		if (hasGamelist)
-			setResource(Media::Marquee, Json::str(gamelist->value, "marquee_path"), ".png");
+		setResource(Media::Marquee, Json::str(ss, "marquee_path"), ".png");
+		setResource(Media::Bezel, Json::str(ss, "bezel_path"), ".png");
+		setResource(Media::Marquee, Json::str(gamelist, "marquee_path"), ".png");
 
 		// More ScreenScraper media, else those of an imported gamelist (setResource keeps the first found)
 		const struct
@@ -257,44 +246,32 @@ namespace Romm
 
 		for (auto& item : more)
 		{
-			if (hasSs)
-				setResource(item.type, Json::str(ss->value, item.field), ".png");
-
-			if (hasGamelist)
-				setResource(item.type, Json::str(gamelist->value, item.field), ".png");
+			setResource(item.type, Json::str(ss, item.field), ".png");
+			setResource(item.type, Json::str(gamelist, item.field), ".png");
 		}
 
 		// RomM already picks the video among its sources (ScreenScraper, gamelist, LaunchBox); else
 		// the ScreenScraper normalized one. coverPath rejects external URLs, so only a resource path
 		// is cached; a link stays a link the user can open elsewhere.
 		setResource(Media::Video, Json::str(rom, "path_video"), ".mp4");
-		if (hasSs)
-			setResource(Media::Video, Json::str(ss->value, "video_normalized_path"), ".mp4");
+		setResource(Media::Video, Json::str(ss, "video_normalized_path"), ".mp4");
 
 		// Only as the image shown: the large cover, the first screenshot. They do not replace a cover
 		// in the lists; setResource only fills an empty slot.
 		setResource(Media::CoverLarge, Json::str(rom, "path_cover_large"), ".png");
-		{
-			auto shots = rom.FindMember("merged_screenshots");
-			if (shots != rom.MemberEnd() && shots->value.IsArray() && shots->value.Size() > 0 && shots->value[0].IsString())
-				setResource(Media::Screenshot, shots->value[0].GetString(), ".png");
-		}
+		const std::string screenshot = Json::first(rom, "merged_screenshots");
+		setResource(Media::Screenshot, screenshot, ".png");
 
 		// No cover: the image ES presents comes from the large cover, a screenshot, the title screen,
 		// the mix image or the box front, whichever exists first (setResource keeps the first found)
 		setResource(Media::Cover, Json::str(rom, "path_cover_large"), ".png");
 
-		auto screenshots = rom.FindMember("merged_screenshots");
-		if (screenshots != rom.MemberEnd() && screenshots->value.IsArray() && screenshots->value.Size() > 0 && screenshots->value[0].IsString())
-			setResource(Media::Cover, screenshots->value[0].GetString(), ".png");
+		setResource(Media::Cover, screenshot, ".png");
 
 		for (auto field : { "title_screen_path", "miximage_path", "miximage_v2_path", "box2d_path" })
 		{
-			if (hasSs)
-				setResource(Media::Cover, Json::str(ss->value, field), ".png");
-
-			if (hasGamelist)
-				setResource(Media::Cover, Json::str(gamelist->value, field), ".png");
+			setResource(Media::Cover, Json::str(ss, field), ".png");
+			setResource(Media::Cover, Json::str(gamelist, field), ".png");
 		}
 
 		return true;

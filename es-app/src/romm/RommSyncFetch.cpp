@@ -11,9 +11,8 @@
 #include "LocaleES.h"
 #include "Log.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/JsonDocument.h"
 #include "utils/StringUtil.h"
-
-#include <rapidjson/document.h>
 
 #include <atomic>
 #include <chrono>
@@ -72,9 +71,8 @@ namespace Romm
 			return false;
 		}
 
-		rapidjson::Document platforms;
-		platforms.Parse(res.body.c_str());
-		if (platforms.HasParseError() || !platforms.IsArray())
+		Utils::Json::Document platforms;
+		if (!platforms.parse(res.body) || !platforms.root().isArray())
 		{
 			setStatus(_("INVALID SERVER RESPONSE"));
 			return false;
@@ -86,17 +84,14 @@ namespace Romm
 		HttpResult cfg = client.get("/api/config", &sCancel);
 		if (cfg.ok())
 		{
-			rapidjson::Document doc;
-			doc.Parse(cfg.body.c_str());
-			if (!doc.HasParseError() && doc.IsObject())
+			Utils::Json::Document doc;
+			doc.parse(cfg.body);
+			const Utils::Json::Value list = doc.root()["PLATFORMS_BINDING"];
+			if (list.isObject())
 			{
-				auto it = doc.FindMember("PLATFORMS_BINDING");
-				if (it != doc.MemberEnd() && it->value.IsObject())
-				{
-					for (auto m = it->value.MemberBegin(); m != it->value.MemberEnd(); ++m)
-						if (m->value.IsString())
-							bindings[m->name.GetString()] = m->value.GetString();
-				}
+				for (const Utils::Json::Value& binding : list.children())
+					if (binding.isText())
+						bindings[binding.name()] = binding.text();
 			}
 		}
 
@@ -109,9 +104,9 @@ namespace Romm
 			return false;
 		}
 
-		for (auto& p : platforms.GetArray())
+		for (const Utils::Json::Value& p : platforms.root().children())
 		{
-			int id = (int)Json::integer(p, "id", 0);
+			int id = Json::smallInteger(p, "id", 0);
 			std::string system = mapPlatformToSystem(Json::str(p, "slug"), Json::str(p, "fs_slug"), bindings, esSystems);
 
 			if (id <= 0 || system.empty())
@@ -128,7 +123,7 @@ namespace Romm
 				platformsToFetch.push_back(id);
 		}
 
-		if (!platforms.Empty() && mapping.empty())
+		if (platforms.root().size() > 0 && mapping.empty())
 		{
 			setStatus(_("NO MATCHING EMULATIONSTATION SYSTEM"));
 			return false;
@@ -223,9 +218,8 @@ namespace Romm
 					return;
 				}
 
-				rapidjson::Document doc;
-				doc.Parse(page.body.c_str());
-				if (doc.HasParseError() || !doc.IsObject() || !doc.HasMember("items") || !doc["items"].IsArray())
+				Utils::Json::Document doc;
+				if (!doc.parse(page.body) || !doc.root()["items"].isArray())
 				{
 					std::unique_lock<std::mutex> lock(errorMutex);
 					lastError = "invalid server response";
@@ -234,8 +228,8 @@ namespace Romm
 					return;
 				}
 
-				const rapidjson::Value& items = doc["items"];
-				int count = (int)items.Size();
+				const Utils::Json::Value items = doc.root()["items"];
+				int count = static_cast<int>(items.size());
 
 				// What the server stores for these games, asked before taking the lock (requests)
 				std::unordered_map<int, StoredMedia> stored;
@@ -247,7 +241,7 @@ namespace Romm
 					// records map is what the media stage reads once every worker has finished.
 					std::unique_lock<std::mutex> lock(recordsMutex);
 
-					for (auto& rom : items.GetArray())
+					for (const Utils::Json::Value& rom : items.children())
 					{
 						CatalogRecord r;
 						long long updated = -1;
@@ -255,7 +249,7 @@ namespace Romm
 						if (knownMedia)
 						{
 							// a game the answer leaves out has nothing stored that the caller can see
-							auto game = stored.find((int)Json::integer(rom, "id", 0));
+							auto game = stored.find(Json::smallInteger(rom, "id", 0));
 							media = game != stored.cend() ? &game->second : &NO_MEDIA;
 						}
 
@@ -272,7 +266,7 @@ namespace Romm
 				setStatus(std::string(_("SYNCHRONIZING...")) + " " + std::to_string(received.load()));
 
 				// Without a total (older server), a short page is the last one.
-				long long total = Json::integer(doc, "total", -1);
+				long long total = Json::integer(doc.root(), "total", -1);
 				offset += count;
 
 				if (count == 0 || (total >= 0 ? offset >= total : count < pageSize))

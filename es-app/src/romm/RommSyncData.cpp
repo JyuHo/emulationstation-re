@@ -4,10 +4,8 @@
 #include "romm/RommSync.h"
 
 #include "utils/FileSystemUtil.h"
+#include "utils/JsonDocument.h"
 #include "utils/StringUtil.h"
-
-#include <rapidjson/prettywriter.h>
-#include <rapidjson/stringbuffer.h>
 
 #include <cstdio>
 #include <ctime>
@@ -154,6 +152,19 @@ namespace Romm
 		return encodeUrlChars(path);
 	}
 
+	std::string resourceKey(const std::string& url)
+	{
+		static const std::string prefix = "/assets/romm/resources/";
+
+		std::string path = url.substr(0, url.find('?'));
+		size_t at = path.find(prefix);
+		if (at != std::string::npos)
+			path = path.substr(at + prefix.size());
+
+		size_t start = path.find_first_not_of('/');
+		return start == std::string::npos ? std::string() : path.substr(start);
+	}
+
 	// Extension of a server path (before any query string), or defaultExt when it has none that looks valid
 	std::string mediaExtension(const std::string& url, const std::string& defaultExt)
 	{
@@ -183,27 +194,17 @@ namespace Romm
 	// from the previous snapshots. Written through a temporary file, so a crash leaves the old one.
 	bool writeState(const std::string& path, const SyncState& state)
 	{
-		rapidjson::StringBuffer buffer;
-		rapidjson::PrettyWriter<rapidjson::StringBuffer> writer(buffer);
+		Utils::Json::Document doc;
+		const Utils::Json::Value root = doc.root();
+		root.getOrAdd("version").setInteger(1);
+		root.getOrAdd("server").setText(state.server);
+		root.getOrAdd("mapping").setText(state.mapping);
+		root.getOrAdd("watermark").setInteger(state.watermark);
+		root.getOrAdd("games").setInteger(state.games);
+		root.getOrAdd("last_sync").setText(state.lastSync);
+		root.getOrAdd("format").setInteger(state.format);
 
-		writer.StartObject();
-		writer.Key("version");
-		writer.Int(1);
-		writer.Key("server");
-		writer.String(state.server.c_str());
-		writer.Key("mapping");
-		writer.String(state.mapping.c_str());
-		writer.Key("watermark");
-		writer.Int64(state.watermark);
-		writer.Key("games");
-		writer.Int(state.games);
-		writer.Key("last_sync");
-		writer.String(state.lastSync.c_str());
-		writer.Key("format");
-		writer.Int(state.format);
-		writer.EndObject();
-
-		return writeFileAtomic(path, buffer.GetString());
+		return writeFileAtomic(path, doc.toString(4));
 	}
 
 }   // namespace Romm

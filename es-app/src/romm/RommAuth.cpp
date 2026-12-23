@@ -8,11 +8,13 @@
 #include "romm/RommAuth.h"
 #include "romm/RommUrl.h"
 #include "romm/RommClient.h"
+#include "romm/RommJson.h"
 
 #include "EmulationStation.h"
 #include "SystemConf.h"
 #include "Log.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/JsonDocument.h"
 #include "utils/StringUtil.h"
 
 #include <cstdlib>
@@ -61,10 +63,9 @@ namespace Romm
 
 		info.reachable = true;
 
-		rapidjson::Document doc;
-		doc.Parse(res.body.c_str());
-		if (!doc.HasParseError() && doc.IsObject() && doc.HasMember("SYSTEM"))
-			info.version = Json::str(doc["SYSTEM"], "VERSION");
+		Utils::Json::Document doc;
+		doc.parse(res.body);
+		info.version = Json::str(doc.root()["SYSTEM"], "VERSION");
 
 		info.supportsDevicePairing = majorVersion(info.version) >= 5;
 		return info;
@@ -103,29 +104,28 @@ namespace Romm
 			return ret;
 		}
 
-		rapidjson::Document doc;
-		doc.Parse(res.body.c_str());
-		if (doc.HasParseError() || !doc.IsObject())
+		Utils::Json::Document doc;
+		if (!doc.parse(res.body) || !doc.root().isObject())
 		{
 			ret.error = "invalid server response";
 			return ret;
 		}
 
-		ret.deviceCode = Json::str(doc, "device_code");
-		ret.userCode = Json::str(doc, "user_code");
+		ret.deviceCode = Json::str(doc.root(), "device_code");
+		ret.userCode = Json::str(doc.root(), "user_code");
 
-		std::string path = Json::str(doc, "verification_path");
-		std::string pathComplete = Json::str(doc, "verification_path_complete");
+		std::string path = Json::str(doc.root(), "verification_path");
+		std::string pathComplete = Json::str(doc.root(), "verification_path_complete");
 
 		// Paths are relative to the web UI: join them with the origin we were configured with
 		ret.pairingPageUrl = path.empty() ? config.baseUrl() : client.url(path);
 		ret.verificationUrl = pathComplete.empty() ? ret.pairingPageUrl : client.url(pathComplete);
 
-		ret.interval = (int)Json::integer(doc, "interval", 5);
+		ret.interval = Json::smallInteger(doc.root(), "interval", 5);
 		if (ret.interval <= 0)
 			ret.interval = 5;
 
-		ret.expiresIn = (int)Json::integer(doc, "expires_in", 900);
+		ret.expiresIn = Json::smallInteger(doc.root(), "expires_in", 900);
 		if (ret.expiresIn <= 0)
 			ret.expiresIn = 900;
 
@@ -146,10 +146,10 @@ namespace Romm
 
 		if (res.ok())
 		{
-			rapidjson::Document doc;
-			doc.Parse(res.body.c_str());
+			Utils::Json::Document doc;
+			doc.parse(res.body);
 
-			std::string token = (!doc.HasParseError() && doc.IsObject()) ? Json::str(doc, "access_token") : "";
+			std::string token = Json::str(doc.root(), "access_token");
 			if (token.empty())
 			{
 				error = "invalid server response";
@@ -157,10 +157,10 @@ namespace Romm
 			}
 
 			config.token = token;
-			config.tokenExpiresAt = Json::str(doc, "expires_at");
-			config.deviceId = Json::str(doc, "device_id");
+			config.tokenExpiresAt = Json::str(doc.root(), "expires_at");
+			config.deviceId = Json::str(doc.root(), "device_id");
 			config.pairedUrl = config.baseUrl();
-			config.scopes = Json::join(doc, "scopes", ",");
+			config.scopes = Json::join(doc.root(), "scopes", ",");
 
 			refreshUsername(config, cancel);
 			config.saveCredentials();
@@ -204,10 +204,10 @@ namespace Romm
 			return false;
 		}
 
-		rapidjson::Document doc;
-		doc.Parse(res.body.c_str());
+		Utils::Json::Document doc;
+		doc.parse(res.body);
 
-		std::string token = (!doc.HasParseError() && doc.IsObject()) ? Json::str(doc, "raw_token") : "";
+		std::string token = Json::str(doc.root(), "raw_token");
 		if (token.empty())
 		{
 			error = "invalid server response";
@@ -215,10 +215,10 @@ namespace Romm
 		}
 
 		config.token = token;
-		config.tokenExpiresAt = Json::str(doc, "expires_at");
+		config.tokenExpiresAt = Json::str(doc.root(), "expires_at");
 		config.deviceId = "";
 		config.pairedUrl = config.baseUrl();
-		config.scopes = Json::join(doc, "scopes", ",");
+		config.scopes = Json::join(doc.root(), "scopes", ",");
 
 		// Check that the token can actually read the library
 		RommClient authed(config);
@@ -243,13 +243,10 @@ namespace Romm
 		if (!res.ok())
 			return;
 
-		rapidjson::Document doc;
-		doc.Parse(res.body.c_str());
-		if (!doc.HasParseError() && doc.IsObject())
-		{
-			std::string username = Json::str(doc, "username");
-			if (!username.empty())
-				config.username = username;
-		}
+		Utils::Json::Document doc;
+		doc.parse(res.body);
+		std::string username = Json::str(doc.root(), "username");
+		if (!username.empty())
+			config.username = username;
 	}
 }

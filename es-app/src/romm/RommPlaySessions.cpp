@@ -2,12 +2,12 @@
 #include "romm/RommCatalog.h"
 #include "romm/RommClient.h"
 #include "romm/RommConfig.h"
+#include "romm/RommJson.h"
 
 #include "Log.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/JsonDocument.h"
 #include "utils/StringUtil.h"
-
-#include <rapidjson/document.h>
 
 #include <atomic>
 #include <mutex>
@@ -160,16 +160,14 @@ namespace Romm
 
 			sMissingPermission = false;
 
-			rapidjson::Document doc;
-			doc.Parse(res.body.c_str());
-
 			// "created" and "duplicate" are done; "error" (e.g. the game no longer exists) would never succeed
 			for (size_t i = first; i < last; i++)
 				done.insert(i);
 
-			if (!doc.HasParseError() && doc.IsObject())
+			Utils::Json::Document doc;
+			if (doc.parse(res.body) && doc.root().isObject())
 			{
-				LOG(LogInfo) << "RomM: play sessions sent, " << Json::integer(doc, "created_count", 0) << " created, " << Json::integer(doc, "skipped_count", 0) << " skipped";
+				LOG(LogInfo) << "RomM: play sessions sent, " << Json::integer(doc.root(), "created_count", 0) << " created, " << Json::integer(doc.root(), "skipped_count", 0) << " skipped";
 			}
 		}
 
