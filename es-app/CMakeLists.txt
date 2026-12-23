@@ -273,6 +273,7 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MetaDataImport.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/PlatformId.cpp    
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemConfigFile.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemConfigMerge.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemData.cpp    
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataInternal.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataLoad.cpp
@@ -866,6 +867,9 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogSystemConfig.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogSystemConfigXml.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogSystemConfigWrite.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemConfigMerge.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlNode.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/Sha256.cpp
         ${ES_STRINGUTIL_SOURCES})
     target_include_directories(es-app-catalog-tests PRIVATE

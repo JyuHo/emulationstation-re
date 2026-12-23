@@ -8,8 +8,8 @@
 // per-system files.
 
 #include "catalog/EmulatorCatalog.h"
+#include "utils/XmlDocument.h"
 
-#include <pugixml/src/pugixml.hpp>
 #include <string>
 #include <vector>
 
@@ -52,7 +52,7 @@ namespace catalog
 
 	// Adds <emulator name="id" catalog="true" command="..."/> to <emulators>,
 	// creating the block when needed. Reuses an existing entry with the same name.
-	pugi::xml_node addEmulator(pugi::xml_node system, const std::string& id, const std::string& command);
+	Utils::Xml::Node addEmulator(Utils::Xml::Node system, const std::string& id, const std::string& command);
 
 	// Appends a <system> entry for `system`.
 	//
@@ -62,9 +62,9 @@ namespace catalog
 	// entry keeps its path, extensions, platform and theme. When `full` is true
 	// the other tags are copied from `existing`, or from `definition` when there
 	// is no existing entry (a new system, not present in any config).
-	pugi::xml_node appendSystem(pugi::xml_node systemList, const std::string& system,
-		const SystemDefinition* definition, pugi::xml_node existing,
-		const std::string& emulatorId, const std::string& command, bool full);
+	Utils::Xml::Node appendSystem(Utils::Xml::Node systemList, const std::string& system,
+	    const SystemDefinition* definition, const Utils::Xml::Node& existing,
+	    const std::string& emulatorId, const std::string& command, bool full);
 
 	// Creates or updates es_systems_<system>.cfg for every system of the emulator.
 	// Existing system entries are copied (path, extensions, cores...) and the

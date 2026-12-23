@@ -4,8 +4,6 @@
 
 #include "catalog/CatalogSystemConfig.h"
 
-#include <pugixml/src/pugixml.hpp>
-
 #include <filesystem>
 #include <string>
 
@@ -20,23 +18,20 @@ namespace catalog
 		std::string readText(const std::string& path);
 
 		// Loads a file with its comments, which keeps the generated marker on a rewrite.
-		bool loadXml(pugi::xml_document& doc, const std::string& path);
+		bool loadXml(Utils::Xml::Document& doc, const std::string& path);
 
 		// "es_systems_<system>.cfg" as found in a config directory?
 		bool isSystemConfig(const std::filesystem::path& path);
 
 		// The base config followed by every es_systems_*.cfg of the config roots, merged in the same
 		// order as SystemData::loadAdditionnalConfig.
-		void loadEffectiveSystems(pugi::xml_document& effective, const SystemConfigPaths& paths);
-
-		// First <system> whose <name> is `name`, or an empty node.
-		pugi::xml_node findSystemNode(pugi::xml_node systemList, const std::string& name);
+		void loadEffectiveSystems(Utils::Xml::Document& effective, const SystemConfigPaths& paths);
 
 		// Whether the file text carries the marker written at the top of the generated files.
 		bool isGeneratedConfig(const std::string& text);
 
-		// Writes through a temporary file so that a crash cannot leave a half-written config.
-		bool saveSystemConfig(pugi::xml_document& doc, const std::string& path);
+		// The old file stays whole until the new one is complete: a crash cannot leave a half-written config.
+		bool saveSystemConfig(const Utils::Xml::Document& doc, const std::string& path);
 
 		// Stores `message` in *error when the caller asked for it, and returns false.
 		bool fail(std::string* error, const std::string& message);

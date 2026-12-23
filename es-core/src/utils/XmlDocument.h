@@ -16,14 +16,14 @@ namespace Utils
 		class Document
 		{
 		  public:
-			// If it fails, the document has what comes before the error
-			bool read(const std::string& path, std::string& error);
+			// If it fails, the document has what comes before the error. The comments are only useful to save them
+			bool read(const std::string& path, std::string& error, bool keepsComments = false);
 
 			// The text is in UTF-8
 			bool parse(const std::string& text, std::string& error);
 
 			// The old file stays whole until the new one is complete. A temporary one can be lost if the power goes off
-			bool save(const std::string& path, bool isTemporary = false) const;
+			bool save(const std::string& path, bool isTemporary = false, const std::string& indentation = "\t") const;
 
 			// What contains the first element
 			Node root() const;

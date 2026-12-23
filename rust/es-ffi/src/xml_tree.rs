@@ -33,6 +33,7 @@ pub unsafe extern "C" fn es_xml_close(tree: *mut Tree) {
 pub unsafe extern "C" fn es_xml_read(
     tree: &mut Tree,
     file: Text,
+    keeps_comments: bool,
     error: *mut c_void,
     append: Append,
 ) -> bool {
@@ -47,7 +48,7 @@ pub unsafe extern "C" fn es_xml_read(
         std::borrow::Cow::Owned(text) => text,
         std::borrow::Cow::Borrowed(_) => data,
     };
-    parse(tree, text, give_error)
+    parse(tree, text, keeps_comments, give_error)
 }
 
 /// As `es_xml_read`, with a text in UTF-8.
@@ -58,16 +59,22 @@ pub unsafe extern "C" fn es_xml_read(
 pub unsafe extern "C" fn es_xml_parse(
     tree: &mut Tree,
     text: Text,
+    keeps_comments: bool,
     error: *mut c_void,
     append: Append,
 ) -> bool {
     // SAFETY: guaranteed by the caller
     let (text, give_error) = unsafe { (text.get().to_vec(), sink(error, append)) };
-    parse(tree, text, give_error)
+    parse(tree, text, keeps_comments, give_error)
 }
 
-fn parse(tree: &mut Tree, text: Vec<u8>, mut give_error: impl FnMut(&[u8])) -> bool {
-    let (new_tree, error) = Tree::parse(text);
+fn parse(
+    tree: &mut Tree,
+    text: Vec<u8>,
+    keeps_comments: bool,
+    mut give_error: impl FnMut(&[u8]),
+) -> bool {
+    let (new_tree, error) = Tree::parse(text, keeps_comments);
     *tree = new_tree;
     if let Some(error) = error {
         give_error(error.to_string().as_bytes());
@@ -78,17 +85,23 @@ fn parse(tree: &mut Tree, text: Vec<u8>, mut give_error: impl FnMut(&[u8])) -> b
 /// Replaces a file, whose old content stays whole until the new one is complete.
 ///
 /// # Safety
-/// The path is valid.
+/// The texts are valid.
 #[no_mangle]
-pub unsafe extern "C" fn es_xml_save(tree: &Tree, file: Text, is_temporary: bool) -> bool {
+pub unsafe extern "C" fn es_xml_save(
+    tree: &Tree,
+    file: Text,
+    is_temporary: bool,
+    indentation: Text,
+) -> bool {
     // SAFETY: guaranteed by the caller
-    let path = Path::new(OsStr::from_bytes(unsafe { file.get() }));
+    let (path, indentation) = unsafe { (file.get(), indentation.get()) };
+    let path = Path::new(OsStr::from_bytes(path));
     let kind = if is_temporary {
         Kind::Temporary
     } else {
         Kind::Usual
     };
-    replace(path, &tree.to_xml(), kind).is_ok()
+    replace(path, &tree.to_xml(indentation), kind).is_ok()
 }
 
 #[no_mangle]
@@ -184,6 +197,22 @@ pub unsafe extern "C" fn es_xml_to_integer(text: Text) -> i32 {
 pub unsafe extern "C" fn es_xml_add_attribute(tree: &mut Tree, node: u32, name: Text, value: Text) {
     // SAFETY: guaranteed by the caller
     unsafe { tree.add_attribute(node, name.get(), value.get()) }
+}
+
+/// # Safety
+/// The texts are valid, and are not in the document.
+#[no_mangle]
+pub unsafe extern "C" fn es_xml_set_attribute(tree: &mut Tree, node: u32, name: Text, value: Text) {
+    // SAFETY: guaranteed by the caller
+    unsafe { tree.set_attribute(node, name.get(), value.get()) }
+}
+
+/// # Safety
+/// The text is valid, and is not in the document.
+#[no_mangle]
+pub unsafe extern "C" fn es_xml_prepend_comment(tree: &mut Tree, parent: u32, text: Text) {
+    // SAFETY: guaranteed by the caller
+    tree.prepend_comment(parent, unsafe { text.get() });
 }
 
 /// # Safety

@@ -315,9 +315,9 @@ extern "C"
 	struct EsXml;
 	EsXml* es_xml_new();
 	void es_xml_close(EsXml* document);
-	bool es_xml_read(EsXml* document, EsText file, void* error, EsAppend append);   // has what comes before an error
-	bool es_xml_parse(EsXml* document, EsText text, void* error, EsAppend append);
-	bool es_xml_save(const EsXml* document, EsText file, bool isTemporary);
+	bool es_xml_read(EsXml* document, EsText file, bool keepsComments, void* error, EsAppend append);   // has what comes before an error
+	bool es_xml_parse(EsXml* document, EsText text, bool keepsComments, void* error, EsAppend append);
+	bool es_xml_save(const EsXml* document, EsText file, bool isTemporary, EsText indentation);
 	uint32_t es_xml_first_child(const EsXml* document, uint32_t parent);
 	uint32_t es_xml_next(const EsXml* document, uint32_t node);
 	uint32_t es_xml_child(const EsXml* document, uint32_t parent, EsText name);
@@ -329,6 +329,8 @@ extern "C"
 	uint32_t es_xml_to_unsigned(EsText text);
 	int32_t es_xml_to_integer(EsText text);
 	void es_xml_add_attribute(EsXml* document, uint32_t node, EsText name, EsText value);
+	void es_xml_set_attribute(EsXml* document, uint32_t node, EsText name, EsText value);
+	void es_xml_prepend_comment(EsXml* document, uint32_t parent, EsText text);
 	uint32_t es_xml_append(EsXml* document, uint32_t parent, EsText name);
 	uint32_t es_xml_prepend(EsXml* document, uint32_t parent, EsText name);
 	uint32_t es_xml_append_copy(EsXml* document, uint32_t parent, const EsXml* other, uint32_t node);

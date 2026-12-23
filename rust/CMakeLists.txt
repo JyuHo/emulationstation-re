@@ -217,7 +217,8 @@ if(ES_TESTS)
 
     add_executable(es-rust-xml-tree-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/xml_tree_parity_tests.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp)
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlNode.cpp)
     target_include_directories(es-rust-xml-tree-parity-tests PRIVATE
         ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
     target_link_libraries(es-rust-xml-tree-parity-tests PRIVATE es-rust pugixml)
@@ -227,6 +228,7 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/input_parity_tests.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/InputConfigFile.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlNode.cpp
         ${ES_STRINGUTIL})
     target_include_directories(es-rust-input-parity-tests PRIVATE
         ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
@@ -236,7 +238,9 @@ if(ES_TESTS)
     add_executable(es-rust-systems-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/systems_parity_tests.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/SystemConfigFile.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp)
+        ${CMAKE_SOURCE_DIR}/es-app/src/SystemConfigMerge.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlNode.cpp)
     target_include_directories(es-rust-systems-parity-tests PRIVATE
         ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
     target_link_libraries(es-rust-systems-parity-tests PRIVATE es-rust pugixml)

@@ -5,6 +5,7 @@
 #include "catalog/EmulatorCatalog.h"
 #include "utils/Sha256.h"
 
+#include <pugixml/src/pugixml.hpp>
 #include <algorithm>
 #include <cstdio>
 #include <filesystem>
@@ -296,49 +297,46 @@ namespace
 
 	void testAppendSystem()
 	{
-		pugi::xml_document base;
-		auto baseList = base.append_child("systemList");
-		auto baseSystem = baseList.append_child("system");
-		baseSystem.append_child("name").text().set("psx");
-		baseSystem.append_child("fullname").text().set("Sony PlayStation");
-		baseSystem.append_child("path").text().set("~/ROMs/psx");
-		baseSystem.append_child("extension").text().set(".cue .chd");
-		baseSystem.append_child("command").text().set("retroarch -L %CORE% %ROM%");
-		baseSystem.append_child("platform").text().set("psx");
-		auto emulators = baseSystem.append_child("emulators");
-		auto libretro = emulators.append_child("emulator");
-		libretro.append_attribute("name").set_value("libretro");
+		Utils::Xml::Document base;
+		auto baseList = base.root().appendChild("systemList");
+		auto baseSystem = baseList.appendChild("system");
+		baseSystem.appendChild("name").setText("psx");
+		baseSystem.appendChild("fullname").setText("Sony PlayStation");
+		baseSystem.appendChild("path").setText("~/ROMs/psx");
+		baseSystem.appendChild("extension").setText(".cue .chd");
+		baseSystem.appendChild("command").setText("retroarch -L %CORE% %ROM%");
+		baseSystem.appendChild("platform").setText("psx");
+		auto emulators = baseSystem.appendChild("emulators");
+		auto libretro = emulators.appendChild("emulator");
+		libretro.addAttribute("name", "libretro");
 
-		pugi::xml_document out;
-		auto outList = out.append_child("systemList");
+		Utils::Xml::Document out;
+		auto outList = out.root().appendChild("systemList");
 		auto generated = appendSystem(outList, "psx", findSystemDefinition("psx"), baseSystem, "duckstation", "'/x/duckstation' %ROM%", false);
 
-		CHECK(std::string(generated.child("name").text().get()) == "psx");
+		CHECK(generated.child("name").text() == "psx");
 		CHECK(!generated.child("path")); // the base entry keeps its path, extensions...
 		CHECK(!generated.child("fullname"));
 
 		auto generatedEmulators = generated.child("emulators");
-		CHECK(std::string(generatedEmulators.child("emulator").attribute("name").value()) == "libretro");
-		auto duckstation = generatedEmulators.child("emulator").next_sibling("emulator");
-		CHECK(std::string(duckstation.attribute("name").value()) == "duckstation");
-		CHECK(duckstation.attribute("catalog").as_bool());
-		CHECK(std::string(duckstation.attribute("command").value()) == "'/x/duckstation' %ROM%");
+		CHECK(generatedEmulators.child("emulator").attribute("name") == "libretro");
+		auto duckstation = generatedEmulators.child("emulator").next();
+		CHECK(duckstation.attribute("name") == "duckstation");
+		CHECK(duckstation.booleanAttribute("catalog"));
+		CHECK(duckstation.attribute("command") == "'/x/duckstation' %ROM%");
 
 		// Adding the same emulator again reuses its entry
 		addEmulator(generated, "duckstation", "'/x/duckstation' %ROM%");
-		int count = 0;
-		for (auto emulator = generatedEmulators.child("emulator"); emulator; emulator = emulator.next_sibling("emulator"))
-			++count;
-		CHECK(count == 2);
+		CHECK(generatedEmulators.children("emulator").size() == 2);
 
 		// A system that is in no config gets a complete entry from the definition
-		pugi::xml_document full;
-		auto fullList = full.append_child("systemList");
+		Utils::Xml::Document full;
+		auto fullList = full.root().appendChild("systemList");
 		auto gamecube = appendSystem(fullList, "gamecube", findSystemDefinition("gamecube"), {}, "dolphin", "'/x/dolphin' %ROM%", true);
-		CHECK(std::string(gamecube.child("fullname").text().get()) == "Nintendo GameCube");
-		CHECK(std::string(gamecube.child("path").text().get()) == "~/ROMs/gamecube");
-		CHECK(std::string(gamecube.child("platform").text().get()) == "gc");
-		CHECK(std::string(gamecube.child("emulators").child("emulator").attribute("name").value()) == "dolphin");
+		CHECK(gamecube.child("fullname").text() == "Nintendo GameCube");
+		CHECK(gamecube.child("path").text() == "~/ROMs/gamecube");
+		CHECK(gamecube.child("platform").text() == "gc");
+		CHECK(gamecube.child("emulators").child("emulator").attribute("name") == "dolphin");
 	}
 
 	void testWriteSystemConfigs()
