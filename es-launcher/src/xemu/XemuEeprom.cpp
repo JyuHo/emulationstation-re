@@ -85,6 +85,7 @@ namespace es::launcher::xemu
 				if (!file)
 					return false;
 				file.write(reinterpret_cast<const char*>(eeprom.data()), eeprom.size());
+				file.close();   // a full disk is often only noticed here
 				if (!file)
 				{
 					std::filesystem::remove(temporary, error);

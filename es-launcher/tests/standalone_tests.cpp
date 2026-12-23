@@ -15,6 +15,7 @@
 #include "util/IniFile.h"
 #include "azahar/AzaharGenerator.h"
 #include "cemu/CemuGenerator.h"
+#include "xemu/XemuEeprom.h"
 #include "xemu/XemuGenerator.h"
 #include "xenia/XeniaGenerator.h"
 #include "rpcs3/Rpcs3Generator.h"
@@ -119,6 +120,22 @@ static void testWriteFileOnFullDisk()
 	CHECK(failed);
 	CHECK(readFile(file) == "good");
 	CHECK(!fs::is_symlink(tmp.path / "a.ini.tmp"));
+}
+
+// The EEPROM holds the key of the Xbox hard disk: it must survive when the disk is full
+static void testXemuEepromOnFullDisk()
+{
+	TempDir tmp;
+	const fs::path eeprom = tmp.path / "eeprom.bin";
+	const std::string content(256, 'x');
+	writeFile(eeprom, content);
+	fs::create_symlink("/dev/full", tmp.path / "eeprom.bin.tmp");
+
+	CHECK(!xemu::patchEepromLanguage(eeprom, "fr"));
+	CHECK(readFile(eeprom) == content);
+	CHECK(!fs::is_symlink(tmp.path / "eeprom.bin.tmp"));
+	CHECK(xemu::patchEepromLanguage(eeprom, "fr"));
+	CHECK(readFile(eeprom).size() == 256);
 }
 
 static void testIniFile()
@@ -1645,6 +1662,7 @@ static void testOpenMSX()
 void tests::runStandaloneTests()
 {
 	testWriteFileOnFullDisk();
+	testXemuEepromOnFullDisk();
 	testIniFile();
 	testGamepad();
 	testRegistry();
