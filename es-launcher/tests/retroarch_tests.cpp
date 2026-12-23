@@ -13,6 +13,8 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <set>
+#include <sstream>
 #include <string>
 
 using namespace es::launcher;
@@ -488,7 +490,17 @@ static void testFullLaunch()
 	// a challenge: the last configuration locks everything, and the files of the player do not change
 	writeFile(configDir / "retroarch.cfg", "menu_driver = \"ozone\"\n");
 	Launch(ctx).prepare();
-	const std::string before = readFile(configDir / "retroarch.cfg");
+	// RetroArch does not care about the order of the lines, and a second launch may change it
+	auto sortedLines = [](const fs::path& path)
+	{
+		std::istringstream in(readFile(path));
+		std::multiset<std::string> lines;
+		for (std::string line; std::getline(in, line);)
+			lines.insert(line);
+		return lines;
+	};
+	const auto before = sortedLines(configDir / "retroarch.cfg");
+	CHECK(!before.empty());
 	const std::string optionsBefore = readFile(configDir / "retroarch-core-options.cfg");
 	LaunchContext challenge = ctx;
 	challenge.challenge = es::launcher::Challenge{ 50123, { { "gambatte_gb_bootloader", "disabled" } } };
@@ -509,7 +521,7 @@ static void testFullLaunch()
 	CHECK(lockedConfig.get("core_options_path") == (configDir / "challenge" / "core-options.cfg").string());
 	CHECK(lockedOptions.get("gambatte_gb_bootloader") == "disabled");
 	CHECK(!lockedOptions.get("gambatte_up_down_allowed"));   // an option of the player
-	CHECK(readFile(configDir / "retroarch.cfg") == before);
+	CHECK(sortedLines(configDir / "retroarch.cfg") == before);
 	CHECK(readFile(configDir / "retroarch-core-options.cfg") == optionsBefore);
 
 	// RetroArch not installed
