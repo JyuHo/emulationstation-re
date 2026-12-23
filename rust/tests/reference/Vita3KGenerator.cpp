@@ -3,7 +3,8 @@
 // Copyright (c) 2026 The EmulationStation-RE contributors.
 // Adapted from batocera-launch (batocera_launch.emulators.vita3k), Copyright (c) 2026 The Batocera Team.
 
-#include "vita3k/Vita3KGenerator.h"
+// The C++ code that es-launch/src/vita3k.rs replaced.
+#include "reference/Vita3KGenerator.h"
 
 #include "es-launcher/LaunchError.h"
 #include "util/EmulatorCommand.h"
@@ -15,12 +16,10 @@
 #include <cstdlib>
 #include <system_error>
 
-namespace es::launcher::vita3k
+namespace es::launcher::reference
 {
 	namespace fs = std::filesystem;
 	using util::YamlFile;
-
-	ES_LAUNCHER_REGISTER_GENERATOR("vita3k", Vita3KGenerator)
 
 	// Vita3K identifies an installed title by the id in its folder name. Game files are
 	// named after the title with the id in square brackets, as the batocera catalog
@@ -135,4 +134,4 @@ namespace es::launcher::vita3k
 		util::forwardEnvironment(cmd);
 		return cmd;
 	}
-}   // namespace es::launcher::vita3k
+}   // namespace es::launcher::reference

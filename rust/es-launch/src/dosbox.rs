@@ -39,7 +39,12 @@ pub fn start(launch: &Launch) -> Result<Command, Error> {
     let resources = &launch.paths.configs.join("dosbox");
     let names = ["dosbox-staging", "dosbox"];
     let mut command = program::command(launch, "dosbox_staging", &names, &[resources, game])
-        .ok_or_else(|| Error::missing("DOSBox Staging", "dosbox-staging"))?;
+        .ok_or_else(|| {
+            Error::missing(
+                "DOSBox Staging",
+                "with your package manager (dosbox-staging)",
+            )
+        })?;
 
     command.add([b"--fullscreen", &b"--working-dir"[..], bytes(game)]);
     add_set(&mut command, "WORKDIR", bytes(game));

@@ -10,7 +10,7 @@
 #include <filesystem>
 #include <string>
 
-namespace es::launcher::vita3k
+namespace es::launcher::reference
 {
 	// Configures Vita3K (PlayStation Vita). Registered as "vita3k".
 	//

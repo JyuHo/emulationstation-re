@@ -3,7 +3,8 @@
 // Copyright (c) 2026 The EmulationStation-RE contributors.
 // Adapted from batocera-launch (batocera_launch.emulators.shadps4), Copyright (c) 2026 The Batocera Team.
 
-#include "shadps4/ShadPS4Generator.h"
+// The C++ code that es-launch/src/shadps4.rs replaced.
+#include "reference/ShadPS4Generator.h"
 
 #include "es-launcher/LaunchError.h"
 #include "util/EmulatorCommand.h"
@@ -18,11 +19,9 @@
 #include <sstream>
 #include <system_error>
 
-namespace es::launcher::shadps4
+namespace es::launcher::reference
 {
 	namespace fs = std::filesystem;
-
-	ES_LAUNCHER_REGISTER_GENERATOR("shadps4", ShadPS4Generator)
 
 	namespace
 	{

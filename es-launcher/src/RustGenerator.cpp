@@ -36,7 +36,8 @@ namespace es::launcher
 					{ mPads.data(), mPads.size() },
 					view(ctx.paths.bios.native()), view(ctx.paths.saves.native()),
 					view(ctx.paths.screenshots.native()), view(ctx.paths.emulatorConfigs.native()),
-					{ mInstalled.data(), mInstalled.size() }, ctx.screenWidth, ctx.screenHeight };
+					{ mInstalled.data(), mInstalled.size() }, ctx.screenWidth, ctx.screenHeight,
+					ctx.architecture == Architecture::X86_64 };
 			}
 
 			const EsLaunch* get() const
@@ -128,5 +129,10 @@ namespace es::launcher
 		if (const int32_t code = es_launch(launch.get(), &answer, addPart))
 			throw LaunchError(static_cast<ErrorCode>(code), answer.error);
 		return answer.command;
+	}
+
+	void RustGenerator::cleanup(const LaunchContext& ctx)
+	{
+		es_launch_finish(LaunchView(ctx).get());
 	}
 }   // namespace es::launcher

@@ -8,7 +8,7 @@
 #include "es-launcher/Generator.h"
 #include "util/IniFile.h"
 
-namespace es::launcher::xemu
+namespace es::launcher::reference
 {
 	// Configures xemu (Xbox, x86_64 only). Registered as "xemu".
 	//

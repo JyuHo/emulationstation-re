@@ -9,40 +9,75 @@ pub mod gamepad;
 pub mod launch;
 pub mod retroarch;
 
+mod config;
 mod dosbox;
 mod files;
+mod melonds;
 mod program;
 mod scummvm;
+mod shadps4;
 mod stella;
+mod vita3k;
+mod xemu;
 
 use launch::{Command, Error, Launch, Reason};
 
-type Start = fn(&Launch) -> Result<Command, Error>;
+struct Emulator {
+    /// In `es_systems.cfg`
+    name: &'static str,
+    /// Writes the configuration and gives the command
+    start: fn(&Launch) -> Result<Command, Error>,
+    /// Called when the emulator has stopped
+    finish: fn(&Launch),
+}
 
-/// The emulators by their name in `es_systems.cfg`. The other ones are still in C++.
-const EMULATORS: [(&str, Start); 3] = [
-    ("dosbox_staging", dosbox::start),
-    ("scummvm", scummvm::start),
-    ("stella", stella::start),
+const fn emulator(name: &'static str, start: fn(&Launch) -> Result<Command, Error>) -> Emulator {
+    let finish = |_: &Launch| ();
+    Emulator {
+        name,
+        start,
+        finish,
+    }
+}
+
+/// The other ones are still in C++
+const EMULATORS: [Emulator; 7] = [
+    emulator("dosbox_staging", dosbox::start),
+    emulator("melonds", melonds::start),
+    emulator("scummvm", scummvm::start),
+    emulator("shadps4", shadps4::start),
+    emulator("stella", stella::start),
+    emulator("vita3k", vita3k::start),
+    Emulator {
+        finish: xemu::finish,
+        ..emulator("xemu", xemu::start)
+    },
 ];
 
 pub fn emulators() -> impl Iterator<Item = &'static str> {
-    EMULATORS.iter().map(|(name, _)| *name)
+    EMULATORS.iter().map(|emulator| emulator.name)
+}
+
+fn find(launch: &Launch) -> Option<&'static Emulator> {
+    let mut emulators = EMULATORS.iter();
+    emulators.find(|emulator| emulator.name.as_bytes() == launch.emulator)
 }
 
 /// Writes the configuration of the emulator, and gives the command that starts the game
 pub fn start(launch: &Launch) -> Result<Command, Error> {
-    let mut emulators = EMULATORS.iter();
-    let emulator = emulators.find(|(name, _)| name.as_bytes() == launch.emulator);
-    let (_, start) = emulator.ok_or_else(|| {
-        let name = String::from_utf8_lossy(launch.emulator);
-        Error::new(
-            Reason::UnknownEmulator,
-            format!("No generator for emulator '{name}'"),
-        )
+    let emulator = find(launch).ok_or_else(|| {
+        let message = [b"No generator for emulator '", launch.emulator, b"'"];
+        Error::new(Reason::UnknownEmulator, message.concat())
     })?;
-    let mut command = start(launch)?;
+    let mut command = (emulator.start)(launch)?;
     command.set_pads(launch);
     program::forward_environment(&mut command);
     Ok(command)
+}
+
+/// To call when the emulator has stopped, even if it failed
+pub fn finish(launch: &Launch) {
+    if let Some(emulator) = find(launch) {
+        (emulator.finish)(launch);
+    }
 }

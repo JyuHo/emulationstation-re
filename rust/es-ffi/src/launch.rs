@@ -45,6 +45,7 @@ pub struct LaunchData {
     installed: List<Installed>,
     width: i32,
     height: i32,
+    is_x86_64: bool,
 }
 
 #[repr(u8)]
@@ -114,6 +115,7 @@ unsafe fn read<'a>(data: &LaunchData) -> Launch<'a> {
                 .map(|item| (item.emulator.get(), item.arguments.get()))
                 .collect(),
             screen: [data.width, data.height],
+            is_x86_64: data.is_x86_64,
             system: System {
                 variable: |name| std::env::var_os(name).map(OsStringExt::into_vec),
                 is_executable,
@@ -147,7 +149,7 @@ pub unsafe extern "C" fn es_launch(data: &LaunchData, out: *mut c_void, add: Add
     let command = match es_launch::start(&unsafe { read(data) }) {
         Ok(command) => command,
         Err(error) => {
-            give(Part::Error, error.message.as_bytes(), b"");
+            give(Part::Error, &error.message, b"");
             return error.reason as i32;
         }
     };
@@ -162,4 +164,14 @@ pub unsafe extern "C" fn es_launch(data: &LaunchData, out: *mut c_void, add: Add
         give(Part::ClosedByHotkey, b"", b"");
     }
     0
+}
+
+/// To call when the emulator has stopped.
+///
+/// # Safety
+/// The texts and lists of `data` are valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_launch_finish(data: &LaunchData) {
+    // SAFETY: guaranteed by the caller
+    es_launch::finish(&unsafe { read(data) });
 }

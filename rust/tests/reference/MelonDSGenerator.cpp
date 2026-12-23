@@ -3,19 +3,18 @@
 // Copyright (c) 2026 The EmulationStation-RE contributors.
 // Adapted from batocera-launch (batocera_launch.emulators.melonds), Copyright (c) 2026 The Batocera Team.
 
-#include "melonds/MelonDSGenerator.h"
+// The C++ code that es-launch/src/melonds.rs replaced.
+#include "reference/MelonDSGenerator.h"
 
 #include "es-launcher/LaunchError.h"
 #include "util/EmulatorCommand.h"
 #include "util/Gamepad.h"
 
-namespace es::launcher::melonds
+namespace es::launcher::reference
 {
 	namespace fs = std::filesystem;
 	using util::IniFile;
 	using util::tomlString;
-
-	ES_LAUNCHER_REGISTER_GENERATOR("melonds", MelonDSGenerator)
 
 	namespace
 	{

@@ -3,7 +3,8 @@
 // Copyright (c) 2026 The EmulationStation-RE contributors.
 // Adapted from batocera-launch (batocera_launch.emulators.xemu), Copyright (c) 2026 The Batocera Team.
 
-#include "xemu/XemuGenerator.h"
+// The C++ code that es-launch/src/xemu.rs replaced.
+#include "reference/XemuGenerator.h"
 
 #include "xemu/XemuEeprom.h"
 
@@ -11,13 +12,11 @@
 #include "util/EmulatorCommand.h"
 #include "util/Gamepad.h"
 
-namespace es::launcher::xemu
+namespace es::launcher::reference
 {
 	namespace fs = std::filesystem;
 	using util::IniFile;
 	using util::tomlString;
-
-	ES_LAUNCHER_REGISTER_GENERATOR("xemu", XemuGenerator)
 
 	namespace
 	{
@@ -37,7 +36,7 @@ namespace es::launcher::xemu
 
 		void applyLanguage(const LaunchContext& ctx)
 		{
-			patchEepromLanguage(ctx.paths.saves / "xbox" / "xemu_eeprom.bin",
+			xemu::patchEepromLanguage(ctx.paths.saves / "xbox" / "xemu_eeprom.bin",
 			    ctx.settings.getString("xemu_language", "auto"));
 		}
 

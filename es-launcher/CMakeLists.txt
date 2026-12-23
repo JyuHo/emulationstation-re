@@ -76,20 +76,16 @@ add_library(es-launcher-objects OBJECT
     src/ppsspp/PpssppGenerator.cpp
     src/azahar/AzaharGenerator.cpp
     src/cemu/CemuGenerator.cpp
-    src/xemu/XemuGenerator.cpp
     src/xemu/XemuEeprom.cpp
     src/xenia/XeniaGenerator.cpp
     src/rpcs3/Rpcs3Generator.cpp
     src/rpcs3/Rpcs3Input.cpp
     src/eden/EdenGenerator.cpp
     src/fritchii/FritchiiGenerator.cpp
-    src/melonds/MelonDSGenerator.cpp
     src/mupen64plus/Mupen64PlusGenerator.cpp
     src/mupen64plus/Mupen64PlusInput.cpp
     src/supermodel/SupermodelGenerator.cpp
     src/ymir/YmirGenerator.cpp
-    src/vita3k/Vita3KGenerator.cpp
-    src/shadps4/ShadPS4Generator.cpp
     src/redream/RedreamGenerator.cpp
     src/hatari/HatariGenerator.cpp
     src/vice/ViceGenerator.cpp

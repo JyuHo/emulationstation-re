@@ -14,5 +14,6 @@ namespace es::launcher
 	{
 	  public:
 		Command configure(const LaunchContext& ctx) override;
+		void cleanup(const LaunchContext& ctx) override;
 	};
 }   // namespace es::launcher

@@ -1,0 +1,75 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+// This file is part of es-launcher, the game launcher of EmulationStation-RE.
+// Copyright (c) 2026 The EmulationStation-RE contributors.
+
+//! Writes the configurations of the emulators that are INI or TOML files.
+
+use es_utils::ini::Ini;
+
+/// A text of TOML, with its quotes
+fn quoted(text: &[u8]) -> Vec<u8> {
+    let mut out = vec![b'"'];
+    for &byte in text {
+        if matches!(byte, b'"' | b'\\') {
+            out.push(b'\\');
+        }
+        out.push(byte);
+    }
+    out.push(b'"');
+    out
+}
+
+/// A section of a file, to set several of its keys
+pub struct Section<'a> {
+    ini: &'a mut Ini,
+    name: &'a str,
+}
+
+/// An empty name is for the keys before the first section
+pub fn section<'a>(ini: &'a mut Ini, name: &'a str) -> Section<'a> {
+    Section { ini, name }
+}
+
+impl Section<'_> {
+    pub fn set(&mut self, key: &str, value: impl AsRef<[u8]>) -> &mut Self {
+        let (section, key) = (self.name.as_bytes(), key.as_bytes());
+        self.ini.set(section, key, value.as_ref());
+        self
+    }
+
+    /// Writes a text as TOML wants it
+    pub fn set_text(&mut self, key: &str, text: impl AsRef<[u8]>) -> &mut Self {
+        self.set(key, quoted(text.as_ref()))
+    }
+
+    pub fn set_on(&mut self, key: &str, is_on: bool) -> &mut Self {
+        self.set(key, if is_on { "true" } else { "false" })
+    }
+
+    pub fn set_number(&mut self, key: &str, number: i32) -> &mut Self {
+        self.set(key, number.to_string())
+    }
+
+    pub fn remove(&mut self, key: &str) -> &mut Self {
+        self.ini.remove(self.name.as_bytes(), key.as_bytes());
+        self
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn texts_of_toml_have_quotes() {
+        let mut ini = Ini::parse(b"[a]\nold = 1\n");
+        section(&mut ini, "a")
+            .remove("old")
+            .set_text("text", r#"C:\"x""#)
+            .set_on("on", true)
+            .set_number("number", -1);
+        section(&mut ini, "").set("first", "1");
+        let expected = "first = 1\n\n[a]\ntext = \"C:\\\\\\\"x\\\"\"\non = true\nnumber = -1\n";
+        assert_eq!(ini.to_text(), expected.as_bytes());
+    }
+}
