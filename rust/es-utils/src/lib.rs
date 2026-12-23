@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 
 pub mod arcade;
+pub mod arcade_db;
 mod blocks;
 pub mod case;
 mod case_tables;

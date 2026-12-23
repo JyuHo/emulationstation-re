@@ -1,6 +1,4 @@
-#include <exception>
-#include <map>
-
+#include "scrapers/ArcadeDBData.h"
 #include "scrapers/ArcadeDBJSONScraper.h"
 
 // ArcadeDB scraper: queries arcadeitalia.net for MAME entries and converts the JSON payload into
@@ -20,16 +18,7 @@
 #include "utils/StringUtil.h"
 #include "Genres.h"
 
-// Current version is release 4 let's test for this value in JSON result
-#ifndef ARCADE_DB_RELEASE_VERSION
-#define ARCADE_DB_RELEASE_VERSION 4
-#endif
-
-#include <rapidjson/document.h>
-#include <rapidjson/error/en.h>
-
 using namespace PlatformIds;
-using namespace rapidjson;
 
 void ArcadeDBScraper::generateRequests(const ScraperSearchParams& params,
 	std::queue<std::unique_ptr<ScraperRequest>>& requests, std::vector<ScraperSearchResult>& results)
@@ -80,154 +69,88 @@ const std::set<Scraper::ScraperMediaSource>& ArcadeDBScraper::getSupportedMedias
 
 namespace
 {
-
-std::string getStringOrThrow(const Value& v, const std::string& key)
-{
-	if (!v.HasMember(key.c_str()) || !v[key.c_str()].IsString())
+	void processGame(const ArcadeDB::Game& game, std::vector<ScraperSearchResult>& results)
 	{
-		throw std::runtime_error("rapidjson internal assertion failure: missing or non string key:" + key);
-	}
-	return v[key.c_str()].GetString();
-}
+		ScraperSearchResult result("ArcadeDB");
+		result.mdl.set(MetaDataId::Name, game.name);
+		result.mdl.set(MetaDataId::Desc, game.description);
+		if (!game.year.empty())
+			result.mdl.set(MetaDataId::ReleaseDate, Utils::Time::DateTime(Utils::Time::stringToTime(game.year, "%Y")));
 
-std::vector<std::string> getMediaTagNames(const std::string& imageSource)
-{
-	if (imageSource == "ss" || imageSource == "mixrbv2" || imageSource == "mixrbv1" || imageSource == "mixrbv")
-		return { "url_image_ingame" };
-	if (imageSource == "sstitle")
-		return { "url_image_title" };
-	if (imageSource == "box-2D" || imageSource == "box-3D")
-		return { "url_image_flyer" };
-	if (imageSource == "wheel" || imageSource == "wheel-hd")
-		return { "url_image_marquee" };
-	if (imageSource == "marquee")
-		return { "url_image_marquee" };
-	if (imageSource == "video")
-		return { "url_video_shortplay", "url_video_shortplay_hd" };
+		result.mdl.set(MetaDataId::Developer, game.manufacturer);
+		result.mdl.set(MetaDataId::Publisher, game.manufacturer);
+		if (!game.genre.empty())
+		{
+			result.mdl.set(MetaDataId::Genre, game.genre);
+			Genres::convertGenreToGenreIds(&result.mdl);
+		}
 
-	return std::vector<std::string>();
-}
+		result.mdl.set(MetaDataId::Players, game.players);
+		result.mdl.set(MetaDataId::Rating, "-1");
 
-std::string findMedia(const Value& v, const std::string& scrapeSource)
-{
-	for (const std::string& key : getMediaTagNames(scrapeSource))
-		if (v.HasMember(key.c_str()) && v[key.c_str()].IsString())
-			return v[key.c_str()].GetString();
-
-	return "";
-}
-
-void processGame(const Value& game, std::vector<ScraperSearchResult>& results)
-{
-	ScraperSearchResult result("ArcadeDB");
-	
-	if (Settings::getInstance()->getBool("ScrapeShortTitle") && game.HasMember("short_title") && game["short_title"].IsString())
-		result.mdl.set(MetaDataId::Name, getStringOrThrow(game, "short_title"));
-	else
-		result.mdl.set(MetaDataId::Name, getStringOrThrow(game, "title"));
-
-	if (game.HasMember("history") && game["history"].IsString())
-		result.mdl.set(MetaDataId::Desc, getStringOrThrow(game, "history"));
-
-	if (game.HasMember("year") && game["year"].IsString())
-		result.mdl.set(MetaDataId::ReleaseDate, Utils::Time::DateTime(Utils::Time::stringToTime(getStringOrThrow(game, "year"), "%Y")));
-
-	if (game.HasMember("manufacturer") && game["manufacturer"].IsString())
-    {
-        result.mdl.set(MetaDataId::Developer, getStringOrThrow(game, "manufacturer"));
-        result.mdl.set(MetaDataId::Publisher, getStringOrThrow(game, "manufacturer"));
-    }
-
-	if (game.HasMember("genre") && game["genre"].IsString())
-	{
-		result.mdl.set(MetaDataId::Genre, getStringOrThrow(game, "genre"));
-		Genres::convertGenreToGenreIds(&result.mdl);
-	}
-
-	if (game.HasMember("players") && game["players"].IsInt())
-		result.mdl.set(MetaDataId::Players, std::to_string(game["players"].GetInt()));
-
-	result.mdl.set(MetaDataId::Rating, "-1");
-
-	// Process medias
-	auto art = findMedia(game, Settings::getInstance()->getString("ScrapperImageSrc"));
-	if (!art.empty())
-		result.urls[MetaDataId::Image] = ScraperSearchItem(art, ".png");
-
-	if (!Settings::getInstance()->getString("ScrapperThumbSrc").empty() && Settings::getInstance()->getString("ScrapperThumbSrc") != Settings::getInstance()->getString("ScrapperImageSrc"))
-	{
-		auto art = findMedia(game, Settings::getInstance()->getString("ScrapperThumbSrc"));
+		// Process medias
+		auto art = ArcadeDB::findMedia(game, Settings::getInstance()->getString("ScrapperImageSrc"));
 		if (!art.empty())
-			result.urls[MetaDataId::Thumbnail] = ScraperSearchItem(art, ".png");
+			result.urls[MetaDataId::Image] = ScraperSearchItem(art, ".png");
+
+		if (!Settings::getInstance()->getString("ScrapperThumbSrc").empty() && Settings::getInstance()->getString("ScrapperThumbSrc") != Settings::getInstance()->getString("ScrapperImageSrc"))
+		{
+			auto art = ArcadeDB::findMedia(game, Settings::getInstance()->getString("ScrapperThumbSrc"));
+			if (!art.empty())
+				result.urls[MetaDataId::Thumbnail] = ScraperSearchItem(art, ".png");
+		}
+
+		if (!Settings::getInstance()->getString("ScrapperLogoSrc").empty())
+		{
+			auto art = ArcadeDB::findMedia(game, Settings::getInstance()->getString("ScrapperLogoSrc"));
+			if (!art.empty())
+				result.urls[MetaDataId::Marquee] = ScraperSearchItem(art, ".png");
+		}
+
+		if (Settings::getInstance()->getBool("ScrapeTitleShot"))
+		{
+			auto art = ArcadeDB::findMedia(game, "sstitle");
+			if (!art.empty())
+				result.urls[MetaDataId::TitleShot] = ScraperSearchItem(art, ".png");
+		}
+
+		if (Settings::getInstance()->getBool("ScrapeVideos"))
+		{
+			auto art = ArcadeDB::findMedia(game, "video");
+			if (!art.empty())
+				result.urls[MetaDataId::Video] = ScraperSearchItem(art);
+		}
+
+		results.push_back(result);
 	}
+}   // namespace
 
-	if (!Settings::getInstance()->getString("ScrapperLogoSrc").empty())
-	{
-		auto art = findMedia(game, Settings::getInstance()->getString("ScrapperLogoSrc"));
-		if (!art.empty())
-			result.urls[MetaDataId::Marquee] = ScraperSearchItem(art, ".png");
-	}
-
-	if (Settings::getInstance()->getBool("ScrapeTitleShot"))
-	{
-		auto art = findMedia(game, "sstitle");
-		if (!art.empty())
-			result.urls[MetaDataId::TitleShot] = ScraperSearchItem(art, ".png");
-	}
-
-	if (Settings::getInstance()->getBool("ScrapeVideos"))
-	{
-		auto art = findMedia(game, "video");
-		if (!art.empty())
-			result.urls[MetaDataId::Video] = ScraperSearchItem(art);
-	}
-
-	results.push_back(result);
-}
-} // namespace
-
-  // Process should return false only when we reached a maximum scrap by minute, to retry
+// Process should return false only when we reached a maximum scrap by minute, to retry
 bool ArcadeDBJSONRequest::process(const std::string& response, std::vector<ScraperSearchResult>& results)
 {
-	Document doc;
-	doc.Parse(response.c_str());
-
-	if (doc.HasParseError())
+	std::string error;
+	switch (ArcadeDB::checkGames(response, error))
 	{
-		std::string err = std::string("ArcadeDBJSONRequest - Error parsing JSON. \n\t") + GetParseError_En(doc.GetParseError());
-		setError(err);
-		LOG(LogError) << err;
+	case ArcadeDB::Answer::Right:
+		break;
+
+	case ArcadeDB::Answer::Unreadable:
+		error = "ArcadeDBJSONRequest - Error parsing JSON. \n\t" + error;
+		setError(error);
+		LOG(LogError) << error;
+		return true;
+
+	case ArcadeDB::Answer::WrongRelease:
+		LOG(LogWarning) << "ArcadeDBJSONRequest - Response had wrong format.\n";
+		return true;
+
+	case ArcadeDB::Answer::NoGames:
+		LOG(LogWarning) << "ArcadeDBJSONRequest - Response had no game data.\n";
 		return true;
 	}
 
-    if (!doc.HasMember("release") || !doc["release"].IsInt() || doc["release"].GetInt() < ARCADE_DB_RELEASE_VERSION)
-    {
-        std::string warn = "ArcadeDBJSONRequest - Response had wrong format.\n";
-        LOG(LogWarning) << warn;
-        return true;
-    }
-
-	if (!doc.HasMember("result") || !doc["result"].IsArray())
-	{
-		std::string warn = "ArcadeDBJSONRequest - Response had no game data.\n";
-		LOG(LogWarning) << warn;
-		return true;
-	}
-
-    const Value& games = doc["result"];
-
-	for (int i = 0; i < (int)games.Size(); ++i)
-	{
-		auto& v = games[i];
-		try
-		{
-			processGame(v, results);
-		}
-		catch (std::runtime_error& e)
-		{
-			LOG(LogError) << "Error while processing game: " << e.what();
-		}
-	}
+	for (const ArcadeDB::Game& game : ArcadeDB::parseGames(response, Settings::getInstance()->getBool("ScrapeShortTitle")))
+		processGame(game, results);
 
 	return true;
 }
