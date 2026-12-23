@@ -1,6 +1,7 @@
 #include "romm/RommJson.h"
 
-#include <cstdio>
+#include "utils/RustText.h"
+
 #include <utility>
 
 namespace Romm
@@ -79,39 +80,7 @@ namespace Romm
 		std::string escape(const std::string& s)
 		{
 			std::string ret;
-			ret.reserve(s.size() + 8);
-
-			for (unsigned char c : s)
-			{
-				switch (c)
-				{
-				case '"':
-					ret += "\\\"";
-					break;
-				case '\\':
-					ret += "\\\\";
-					break;
-				case '\n':
-					ret += "\\n";
-					break;
-				case '\r':
-					ret += "\\r";
-					break;
-				case '\t':
-					ret += "\\t";
-					break;
-				default:
-					if (c < 0x20)
-					{
-						char buf[8];
-						snprintf(buf, sizeof(buf), "\\u%04x", c);
-						ret += buf;
-					}
-					else
-						ret += (char)c;
-				}
-			}
-
+			es_romm_escape(Utils::RustText::view(s), &ret, Utils::RustText::append);
 			return ret;
 		}
 	}   // namespace Json

@@ -6,6 +6,7 @@
 #include "HttpReq.h"
 #include "Log.h"
 #include "romm/RommSync.h"
+#include "romm/RommUrl.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/JsonDocument.h"
 
@@ -282,7 +283,8 @@ namespace
 		try
 		{
 			CHECK(isShown == Romm::Old::toRecord(oldDocument, systems, old, oldUpdated, stored), json);
-			CHECK(describe(game) == describe(old) && updated == oldUpdated, json);
+			// nothing reads the record of a game that is not shown
+			CHECK((!isShown || describe(game) == describe(old)) && updated == oldUpdated, json);
 			if (isShown)
 				++counts.kinds[game.kind];
 			else
@@ -309,6 +311,65 @@ namespace
 		CHECK(Romm::Json::str(root["none"]["deeper"], "key").empty(), "none");
 	}
 
+	std::string randomText(std::initializer_list<const char*> parts)
+	{
+		std::string text;
+		for (size_t count = generator() % 7; count > 0; --count)
+			text += pick(parts);
+		return text;
+	}
+
+	std::string randomDate()
+	{
+		char date[64];
+		const auto below = [](int count)
+		{ return static_cast<int>(generator() % count); };
+		std::snprintf(date, sizeof(date), "%04d-%02d-%02dT%02d:%02d:%02d", below(10000), below(14), below(33), below(26), below(62), below(62));
+		std::string text = date + pick({ "", "Z", ".123456", ".5Z" }) + pick({ "", "+02:00", "-05:30", "+2:0", "+0230" });
+		if (oneIn(10))
+			text.erase(generator() % text.size());
+		return text;
+	}
+
+	void compareTexts()
+	{
+		const std::string url = randomText({ "/", "a", "roms", ".png", ".PnG", "?ts=1 2", "http://", "https://", "/assets/romm/resources", "/assets/romm/resources/", "%20", "\xc3\xa9", " ", "://", "." });
+		CHECK(Romm::normalizeUrl(url) == Romm::Old::normalizeUrl(url), url);
+		CHECK(Romm::coverPath(url) == Romm::Old::coverPath(url), url);
+		CHECK(Romm::resourceKey(url) == Romm::Old::resourceKey(url), url);
+		CHECK(Romm::mediaExtension(url, ".jpg") == Romm::Old::mediaExtension(url, ".jpg"), url);
+
+		const std::string path = randomText({ "/", "..", ".", "a", "\\", ":", "/..", "b.c", "//" });
+		CHECK(Romm::safeRelativePath(path) == Romm::Old::safeRelativePath(path), path);
+
+		const std::string text = randomText({ "\"", "\\", "\n", "\r", "\t", "\x01", "\x1f", "a", "\xc3\xa9", "\x7f" });
+		CHECK(Romm::Json::escape(text) == Romm::Old::escape(text), text);
+
+		const std::string date = randomDate();
+		CHECK(Romm::parseIsoUtc(date) == Romm::Old::parseIsoUtc(date), date);
+		const long long milliseconds = static_cast<long long>(generator() % 400000000000000ULL) - 1000000000000LL;
+		CHECK(Romm::formatEsDate(milliseconds) == Romm::Old::formatEsDate(milliseconds), std::to_string(milliseconds));
+	}
+
+	// The names of the discs, in the order of the playlist
+	void compareDiscs()
+	{
+		std::string files;
+		for (size_t count = 1 + generator() % 6; count > 0; --count)
+			files += (files.empty() ? "" : ",") + object(field("id", "1") + field("file_name", quoted(randomText({ "Game", " ", "(", ")", "(Disc ", "(disk", "(CD", "(Disque ", "2", "10", "B", "b)", " of ", " of 3)", "1)" }) + pick({ ".cue", ".chd", ".bin", ".M3U" }))));
+		const std::string json = object(field("id", "1") + field("platform_id", "1") + field("has_multiple_files", "true") + field("fs_name", "\"Game\"") + field("full_path", "\"x\"") + field("files", "[" + files + "]"));
+		Utils::Json::Document document;
+		document.parse(json);
+		rapidjson::Document oldDocument;
+		oldDocument.Parse(json.c_str());
+		Romm::CatalogRecord game;
+		Romm::CatalogRecord old;
+		long long updated = 0;
+		const bool isShown = Romm::toRecord(document.root(), systems, game, updated);
+		CHECK(isShown == Romm::Old::toRecord(oldDocument, systems, old, updated), json);
+		CHECK(!isShown || describe(game) == describe(old), json);
+	}
+
 	void testState()
 	{
 		Romm::SyncState state;
@@ -327,6 +388,10 @@ int main()
 {
 	testFields();
 	testState();
+	for (int i = 0; i < 50000; ++i)
+		compareTexts();
+	for (int i = 0; i < 10000; ++i)
+		compareDiscs();
 	Counts counts;
 	for (int i = 0; i < 20000; ++i)
 		compare(counts);

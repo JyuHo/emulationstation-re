@@ -35,6 +35,8 @@ pub mod path;
 mod pinyin;
 pub mod replace;
 pub mod retroarch;
+pub mod romm;
+pub mod romm_files;
 pub mod settings;
 pub mod sha256;
 pub mod song;

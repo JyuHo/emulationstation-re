@@ -23,6 +23,14 @@ namespace Romm::Old
 
 	extern const std::set<std::string> NOT_PLAYABLE;
 
+	std::string normalizeUrl(const std::string& url);
+	std::string escape(const std::string& s);
+	long long parseIsoUtc(const std::string& iso);
+	std::string formatEsDate(long long milliseconds);
+	std::string coverPath(const std::string& coverUrl);
+	std::string resourceKey(const std::string& url);
+	std::string mediaExtension(const std::string& url, const std::string& defaultExt);
+
 	std::string lowerExtension(const std::string& name);
 	bool safeRelativePath(const std::string& path);
 	bool buildMultiFile(const rapidjson::Value& rom, const rapidjson::Value& files, CatalogRecord& r,

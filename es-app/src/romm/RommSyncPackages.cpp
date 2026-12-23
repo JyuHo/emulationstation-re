@@ -3,9 +3,9 @@
 #include "romm/RommCatalog.h"
 
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 
-#include <regex>
 #include <set>
 #include <string>
 #include <vector>
@@ -124,8 +124,6 @@ namespace Romm
 	// The parts are ordered as the install expects them: base game, then updates, then DLC.
 	void addSwitchAddons(const Utils::Json::Value& files, CatalogRecord& r)
 	{
-		static const std::regex titleId("\\[(0100[0-9A-Fa-f]{12})\\]");
-
 		for (const Utils::Json::Value& file : files.children())
 		{
 			int id = Json::smallInteger(file, "id", 0);
@@ -137,15 +135,11 @@ namespace Romm
 			std::string folder = Utils::String::toLower(Json::str(file, "category"));
 			if (folder != "update" && folder != "dlc")
 			{
-				std::smatch m;
-				if (!std::regex_search(name, m, titleId))
+				const EsRommTitle title = es_romm_title(Utils::RustText::view(name));
+				if (title == ES_ROMM_TITLE_UNKNOWN || title == ES_ROMM_TITLE_BASE)
 					continue;
 
-				std::string tid = Utils::String::toLower(m[1].str());
-				if (Utils::String::endsWith(tid, "000"))
-					continue;
-
-				folder = Utils::String::endsWith(tid, "800") ? "update" : "dlc";
+				folder = title == ES_ROMM_TITLE_UPDATE ? "update" : "dlc";
 			}
 
 			CatalogRecord::Part p;
