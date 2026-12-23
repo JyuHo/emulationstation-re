@@ -4,10 +4,9 @@
 #include "Log.h"
 #include "Scripting.h"
 #include "utils/Platform.h"
-#include <pugixml/src/pugixml.hpp>
 #include <algorithm>
 #include <vector>
-#include <sys/stat.h>
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "Paths.h"
 
@@ -17,8 +16,9 @@ Delegate<ISettingsChangedEvent> Settings::settingChanged;
 
 // Settings persistence: saveFile() writes only values that differ from the
 // defaults, while loadFile() merges the XML over the defaults and migrates old
-// preference keys. The type maps and defaults live in SettingsDefaults.cpp;
-// saveMap() below is the shared serializer for bool/int/float maps.
+// preference keys. The file itself is read and written in Rust
+// (rust/es-utils/src/settings.rs). The type maps and defaults live in
+// SettingsDefaults.cpp.
 
 IMPLEMENT_STATIC_BOOL_SETTING(DebugText, false)
 IMPLEMENT_STATIC_BOOL_SETTING(DebugImage, false)
@@ -126,25 +126,22 @@ Settings* Settings::getInstance()
 	return sInstance;
 }
 
-template <typename K, typename V>
-void saveMap(pugi::xml_node& node, std::map<K, V>& map, const char* type, std::map<K, V>& defaultMap, V defaultValue)
+// Adds the values to write: those that are not the default ones, and not on the "don't save" list
+template <typename V, typename F>
+static void addChanged(std::vector<EsSetting>& settings, const std::map<std::string, V>& map, const std::map<std::string, V>& defaultMap, F toSetting)
 {
-	for (auto iter = map.cbegin(); iter != map.cend(); iter++)
+	for (const auto& [name, value] : map)
 	{
-		// key is on the "don't save" list, so don't save it
-		if (std::find(settings_dont_save.cbegin(), settings_dont_save.cend(), iter->first) != settings_dont_save.cend())
+		if (std::find(settings_dont_save.cbegin(), settings_dont_save.cend(), name) != settings_dont_save.cend())
 			continue;
 
-		auto def = defaultMap.find(iter->first);
-		if (def != defaultMap.cend() && def->second == iter->second)
+		auto def = defaultMap.find(name);
+		if (value == (def != defaultMap.cend() ? def->second : V()))
 			continue;
 
-		if (def == defaultMap.cend() && iter->second == defaultValue)
-			continue;
-
-		pugi::xml_node parent_node = node.append_child(type);
-		parent_node.append_attribute("name").set_value(iter->first.c_str());
-		parent_node.append_attribute("value").set_value(iter->second);
+		EsSetting setting = toSetting(value);
+		setting.name = Utils::RustText::view(name);
+		settings.push_back(setting);
 	}
 }
 
@@ -159,39 +156,23 @@ bool Settings::saveFile()
 
 	const std::string path = Paths::getConfigPath() + "/es_settings.cfg";
 
-	pugi::xml_document doc;
+	std::vector<EsSetting> settings;
+	addChanged(settings, mBoolMap, mDefaultBoolMap, [](bool value)
+	    { return EsSetting{ {}, {}, value ? 1.0 : 0.0, ES_SETTING_BOOL }; });
+	addChanged(settings, mIntMap, mDefaultIntMap, [](int value)
+	    { return EsSetting{ {}, {}, static_cast<double>(value), ES_SETTING_INT }; });
+	addChanged(settings, mFloatMap, mDefaultFloatMap, [](float value)
+	    { return EsSetting{ {}, {}, value, ES_SETTING_FLOAT }; });
+	addChanged(settings, mStringMap, mDefaultStringMap, [](const std::string& value)
+	    { return EsSetting{ {}, Utils::RustText::view(value), 0.0, ES_SETTING_TEXT }; });
 
-	pugi::xml_node config = doc.append_child("config");   // root element
-
-	saveMap<std::string, bool>(config, mBoolMap, "bool", mDefaultBoolMap, false);
-	saveMap<std::string, int>(config, mIntMap, "int", mDefaultIntMap, 0);
-	saveMap<std::string, float>(config, mFloatMap, "float", mDefaultFloatMap, 0);
-
-	// saveMap<std::string, std::string>(config, mStringMap, "string");
-	for (auto iter = mStringMap.cbegin(); iter != mStringMap.cend(); iter++)
+	// Readable only by the owner: it holds scraper and IGDB credentials
+	if (!es_settings_save(Utils::RustText::view(path), settings.data(), settings.size()))
 	{
-		// key is on the "don't save" list, so don't save it
-		if (std::find(settings_dont_save.cbegin(), settings_dont_save.cend(), iter->first) != settings_dont_save.cend())
-			continue;
-
-		// Value is not known, and empty, don't save it
-		auto def = mDefaultStringMap.find(iter->first);
-		if (def == mDefaultStringMap.cend() && iter->second.empty())
-			continue;
-
-		// Value is know and has default value, don't save it
-		if (def != mDefaultStringMap.cend() && def->second == iter->second)
-			continue;
-
-		pugi::xml_node node = config.append_child("string");
-		node.append_attribute("name").set_value(iter->first.c_str());
-		node.append_attribute("value").set_value(iter->second.c_str());
+		LOG(LogError) << "Unable to save " << path;
+		mWasChanged = true;   // to try again the next time
+		return false;
 	}
-
-	doc.save_file(WINSTRINGW(path).c_str());
-
-	// The settings file holds scraper and IGDB credentials.
-	chmod(path.c_str(), S_IRUSR | S_IWUSR);
 
 	Scripting::fireEvent("config-changed");
 	Scripting::fireEvent("settings-changed");
@@ -205,31 +186,24 @@ void Settings::loadFile()
 	if (!Utils::FileSystem::exists(path))
 		return;
 
-	// Protect the credentials already stored by older versions.
-	chmod(path.c_str(), S_IRUSR | S_IWUSR);
-
-	pugi::xml_document doc;
-	pugi::xml_parse_result result = doc.load_file(WINSTRINGW(path).c_str());
-	if (!result)
+	std::string error;
+	const bool loaded = es_settings_read(Utils::RustText::view(path), this, [](void* out, const EsSetting* setting)
+	    {
+		    auto settings = static_cast<Settings*>(out);
+		    const std::string name = Utils::RustText::text(setting->name);
+		    if (setting->kind == ES_SETTING_BOOL)
+			    settings->setBool(name, setting->number != 0);
+		    else if (setting->kind == ES_SETTING_INT)
+			    settings->setInt(name, static_cast<int>(setting->number));
+		    else if (setting->kind == ES_SETTING_FLOAT)
+			    settings->setFloat(name, static_cast<float>(setting->number));
+		    else
+			    settings->setString(name, Utils::RustText::text(setting->text)); }, &error, Utils::RustText::append);
+	if (!loaded)
 	{
-		LOG(LogError) << "Could not parse Settings file!\n   " << result.description();
+		LOG(LogError) << "Could not parse Settings file!\n   " << error;
 		return;
 	}
-
-	pugi::xml_node root = doc;
-
-	pugi::xml_node config = doc.child("config");
-	if (config)
-		root = config;
-
-	for (pugi::xml_node node = root.child("bool"); node; node = node.next_sibling("bool"))
-		setBool(node.attribute("name").as_string(), node.attribute("value").as_bool());
-	for (pugi::xml_node node = root.child("int"); node; node = node.next_sibling("int"))
-		setInt(node.attribute("name").as_string(), node.attribute("value").as_int());
-	for (pugi::xml_node node = root.child("float"); node; node = node.next_sibling("float"))
-		setFloat(node.attribute("name").as_string(), node.attribute("value").as_float());
-	for (pugi::xml_node node = root.child("string"); node; node = node.next_sibling("string"))
-		setString(node.attribute("name").as_string(), node.attribute("value").as_string());
 
 	// Migrate old preferences
 	auto it = mBoolMap.find("UseCustomCollectionsSystem");

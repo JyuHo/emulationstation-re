@@ -291,6 +291,24 @@ extern "C"
 	void es_genres_close(EsGenres* genres);
 	int32_t es_genres_find(const EsGenres* genres, EsText name);   // 0 if it is unknown
 	void es_genres_find_all(const EsGenres* genres, EsText names, void* out, EsAppend append);   // gives "1,2"
+
+	// The settings of ES. The file can only be read by its owner
+	enum EsSettingKind : uint8_t
+	{
+		ES_SETTING_BOOL,
+		ES_SETTING_INT,
+		ES_SETTING_FLOAT,
+		ES_SETTING_TEXT
+	};
+	struct EsSetting
+	{
+		EsText name;
+		EsText text;
+		double number;   // the value, but for a text
+		EsSettingKind kind;
+	};
+	bool es_settings_read(EsText file, void* out, void (*add)(void* out, const EsSetting* setting), void* error, EsAppend append);
+	bool es_settings_save(EsText file, const EsSetting* list, size_t count);
 }
 
 #endif   // ES_RUST_H

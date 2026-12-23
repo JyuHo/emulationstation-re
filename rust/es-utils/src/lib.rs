@@ -22,6 +22,7 @@ pub mod md5;
 pub mod numbers;
 pub mod path;
 mod pinyin;
+pub mod settings;
 pub mod sha256;
 pub mod song;
 pub mod text;
