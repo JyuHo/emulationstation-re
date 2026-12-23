@@ -485,6 +485,33 @@ static void testFullLaunch()
 	CHECK(has({ "-e", "2" }));
 	CHECK(netCmd.argv.back() == "/roms/gb/Tetris (World).gb");
 
+	// a challenge: the last configuration locks everything, and the files of the player do not change
+	writeFile(configDir / "retroarch.cfg", "menu_driver = \"ozone\"\n");
+	Launch(ctx).prepare();
+	const std::string before = readFile(configDir / "retroarch.cfg");
+	const std::string optionsBefore = readFile(configDir / "retroarch-core-options.cfg");
+	LaunchContext challenge = ctx;
+	challenge.challenge = es::launcher::Challenge{ 50123, { { "gambatte_gb_bootloader", "disabled" } } };
+	Command challengeCmd = Launch(challenge).prepare();
+	const fs::path locked = configDir / "challenge" / "challenge.cfg";
+	CHECK(challengeCmd.argv[6] == (configDir / "gb.cfg").string() + "|" + locked.string());
+	ConfigFile lockedConfig = ConfigFile::load(locked);
+	CHECK(lockedConfig.get("network_cmd_enable") == "true");
+	CHECK(lockedConfig.get("network_cmd_port") == "50123");
+	CHECK(lockedConfig.get("config_save_on_exit") == "false");
+	CHECK(lockedConfig.get("rewind_enable") == "false");
+	CHECK(lockedConfig.get("input_load_state_btn") == "nul");
+	CHECK(lockedConfig.get("input_menu_toggle") == "nul");
+	CHECK(!lockedConfig.get("input_exit_emulator_btn"));
+	CHECK(lockedConfig.get("savefile_directory") == (tmp.path / "saves" / "challenges" / "gb").string());
+	CHECK(fs::is_directory(tmp.path / "saves" / "challenges" / "gb"));
+	ConfigFile lockedOptions = ConfigFile::load(configDir / "challenge" / "core-options.cfg");
+	CHECK(lockedConfig.get("core_options_path") == (configDir / "challenge" / "core-options.cfg").string());
+	CHECK(lockedOptions.get("gambatte_gb_bootloader") == "disabled");
+	CHECK(!lockedOptions.get("gambatte_up_down_allowed"));   // an option of the player
+	CHECK(readFile(configDir / "retroarch.cfg") == before);
+	CHECK(readFile(configDir / "retroarch-core-options.cfg") == optionsBefore);
+
 	// RetroArch not installed
 	setenv("PATH", (tmp.path / "nothing").c_str(), 1);
 	try

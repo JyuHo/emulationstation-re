@@ -1,0 +1,286 @@
+//! A match between two players: its definition, and the referee that finds the winner in the memory of the game.
+//!
+//! Each player has their own referee, and the result only counts when both say the same.
+
+use crate::challenge::{is_name, texts};
+use crate::challenge_memory::{Cell, Condition};
+use crate::json::Json;
+use crate::json_view::View;
+
+const FORMAT: i32 = 1;
+
+/// How long the memory must say the same before it is believed: during a netplay game, it can hold for a moment what
+/// `RetroArch` guessed.
+const HOLD: f64 = 0.5;
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Versus {
+    pub id: Vec<u8>,
+    pub name: Vec<u8>,
+    pub system: Vec<u8>,
+    pub core: Vec<u8>,
+    /// The names of the files of the game, without extension
+    pub games: Vec<Vec<u8>>,
+    /// How many wins each player has in this match: rounds, or members of the other team
+    pub wins: [Cell; 2],
+    /// How many of them end the match
+    pub target: i64,
+    /// True while each player is a person: a game against the computer is not a match
+    pub humans: [Condition; 2],
+}
+
+fn pair<T>(
+    list: View,
+    name: &str,
+    read: impl Fn(View) -> Result<T, &'static str>,
+) -> Result<[T; 2], String> {
+    let items: Result<Vec<T>, _> = list.items().map(read).collect();
+    let items = items.map_err(|why| format!("\"{name}\": {why}"))?;
+    items
+        .try_into()
+        .map_err(|_| format!("\"{name}\" must have two values"))
+}
+
+impl Versus {
+    pub fn read(json: &[u8]) -> Result<Self, String> {
+        let json = Json::parse(json)?;
+        let root = View::root(&json);
+        if root.get("format").integer() != Some(FORMAT) {
+            return Err(format!(
+                "its format is not {FORMAT}: ES may be too old for it"
+            ));
+        }
+        let name = |name: &str| {
+            let text = root.field(name);
+            let wrong = || format!("\"{name}\" must only have letters, digits, - and _");
+            is_name(text).then(|| text.to_vec()).ok_or_else(wrong)
+        };
+        let target: Option<i64> = root.get("target").integer();
+        let versus = Versus {
+            id: name("id")?,
+            name: root.field("name").to_vec(),
+            system: name("system")?,
+            core: name("core")?,
+            games: texts(root.get("games")),
+            wins: pair(root.get("wins"), "wins", Cell::read)?,
+            target: target
+                .filter(|target| (1..=99).contains(target))
+                .ok_or("\"target\" is not between 1 and 99")?,
+            humans: pair(root.get("humans"), "humans", Condition::read)?,
+        };
+        if versus.games.is_empty() {
+            return Err("\"games\" is empty".into());
+        }
+        Ok(versus)
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Outcome {
+    /// 0 is the player on the left
+    Won(usize),
+    Draw,
+    /// A player left, or the computer took their place, before the end
+    Abandoned,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Event {
+    Started,
+    Wins([i64; 2]),
+    Over(Outcome, [i64; 2]),
+}
+
+/// What the memory says
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Sample {
+    pub humans: bool,
+    pub wins: [i64; 2],
+}
+
+#[derive(Default)]
+pub struct Referee {
+    target: i64,
+    /// What was read last, and since when
+    seen: Option<(Sample, f64)>,
+    /// The wins of the match that is being played
+    open: Option<[i64; 2]>,
+}
+
+impl Referee {
+    pub fn new(target: i64) -> Self {
+        Referee {
+            target,
+            ..Self::default()
+        }
+    }
+
+    /// `now` is in seconds, and never goes back.
+    pub fn sample(&mut self, now: f64, sample: Sample) -> Option<Event> {
+        let since = match self.seen {
+            Some((seen, since)) if seen == sample => since,
+            _ => now,
+        };
+        self.seen = Some((sample, since));
+        if now - since < HOLD {
+            return None;
+        }
+
+        let Some(wins) = self.open else {
+            // the wins of the last match can stay for a moment
+            let starts = sample.humans && sample.wins == [0, 0];
+            self.open = starts.then_some([0, 0]);
+            return starts.then_some(Event::Started);
+        };
+        let over = sample.wins.map(|wins| wins >= self.target);
+        let outcome = match over {
+            [true, true] => Some(Outcome::Draw),
+            [true, false] => Some(Outcome::Won(0)),
+            [false, true] => Some(Outcome::Won(1)),
+            // the wins never go down in a match
+            [false, false]
+                if !sample.humans || sample.wins[0] < wins[0] || sample.wins[1] < wins[1] =>
+            {
+                self.open = None;
+                return Some(Event::Over(Outcome::Abandoned, wins));
+            }
+            [false, false] => None,
+        };
+        if let Some(outcome) = outcome {
+            self.open = None;
+            return Some(Event::Over(outcome, sample.wins));
+        }
+        self.open = Some(sample.wins);
+        (sample.wins != wins).then_some(Event::Wins(sample.wins))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const DEFINITION: &str = r#"{"format":1,"id":"kof98","name":"KOF","system":"neogeo","core":"fbneo","games":["kof98"],
+        "wins":[{"address":"a868","space":"ram"},{"address":"a869","space":"ram"}],"target":3,
+        "humans":[{"address":"fdb7","space":"ram","value":1},{"address":"fdb6","space":"ram","value":1}]}"#;
+
+    /// Four samples for each second; the events
+    fn play(samples: &[(bool, [i64; 2], usize)]) -> Vec<Event> {
+        let mut referee = Referee::new(2);
+        let mut now = 0.0;
+        let mut events = Vec::new();
+        for &(humans, wins, count) in samples {
+            for _ in 0..count {
+                events.extend(referee.sample(now, Sample { humans, wins }));
+                now += 0.25;
+            }
+        }
+        events
+    }
+
+    #[test]
+    fn definitions() {
+        let versus = Versus::read(DEFINITION.as_bytes()).unwrap();
+        assert_eq!(
+            (
+                versus.target,
+                versus.wins[1].address,
+                versus.humans[0].cell.address
+            ),
+            (3, 0xa869, 0xfdb7)
+        );
+        for (right, wrong, why) in [
+            (r#""format":1"#, r#""format":2"#, "format"),
+            (r#""target":3"#, r#""target":0"#, "\"target\""),
+            (r#"{"address":"a868","space":"ram"},"#, "", "two values"),
+            (r#","value":1}]"#, "}]", "\"humans\""),
+            (r#"["kof98"]"#, "[]", "\"games\""),
+        ] {
+            let definition = DEFINITION.replacen(right, wrong, 1);
+            assert_ne!(definition, DEFINITION);
+            let error = Versus::read(definition.as_bytes()).unwrap_err();
+            assert!(error.contains(why), "{error}");
+        }
+    }
+
+    /// The games that ES has
+    #[test]
+    fn shipped_definitions() {
+        let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/../../resources/versus");
+        let mut count = 0;
+        for file in std::fs::read_dir(folder).unwrap() {
+            let path = file.unwrap().path();
+            let versus = Versus::read(&std::fs::read(&path).unwrap()).unwrap();
+            assert_eq!(path.file_stem().unwrap().as_encoded_bytes(), versus.id);
+            count += 1;
+        }
+        assert!(count > 0);
+    }
+
+    #[test]
+    fn a_match() {
+        let events = play(&[
+            (true, [0, 0], 4),
+            (true, [0, 1], 4),
+            (true, [1, 1], 4),
+            (true, [2, 1], 8),
+            (false, [2, 1], 4),
+        ]);
+        let won = Event::Over(Outcome::Won(0), [2, 1]);
+        assert_eq!(
+            events,
+            [
+                Event::Started,
+                Event::Wins([0, 1]),
+                Event::Wins([1, 1]),
+                won
+            ]
+        );
+    }
+
+    #[test]
+    fn a_guess_is_not_a_win() {
+        let events = play(&[
+            (true, [0, 0], 4),
+            (true, [0, 1], 4),
+            (true, [0, 2], 2),
+            (true, [0, 1], 4),
+            (true, [2, 1], 1),
+            (true, [0, 2], 4),
+        ]);
+        let won = Event::Over(Outcome::Won(1), [0, 2]);
+        assert_eq!(events, [Event::Started, Event::Wins([0, 1]), won]);
+    }
+
+    #[test]
+    fn a_rematch_starts_from_nothing() {
+        let events = play(&[
+            (true, [0, 0], 4),
+            (true, [0, 2], 12),
+            (true, [0, 0], 4),
+            (true, [2, 2], 4),
+        ]);
+        let first = Event::Over(Outcome::Won(1), [0, 2]);
+        assert_eq!(
+            events,
+            [
+                Event::Started,
+                first,
+                Event::Started,
+                Event::Over(Outcome::Draw, [2, 2])
+            ]
+        );
+    }
+
+    #[test]
+    fn the_computer_is_not_an_opponent() {
+        assert_eq!(play(&[(false, [0, 0], 8), (false, [2, 0], 8)]), []);
+        let abandoned = Event::Over(Outcome::Abandoned, [1, 0]);
+        let events = play(&[
+            (true, [0, 0], 4),
+            (true, [1, 0], 4),
+            (false, [1, 0], 4),
+            (false, [2, 0], 8),
+        ]);
+        assert_eq!(events, [Event::Started, Event::Wins([1, 0]), abandoned]);
+    }
+}

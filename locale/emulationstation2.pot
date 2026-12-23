@@ -4230,3 +4230,124 @@ msgid "%d second ago"
 msgid_plural "%d seconds ago"
 msgstr[0] ""
 msgstr[1] ""
+
+#, c-format
+msgid "%i day left"
+msgid_plural "%i days left"
+msgstr[0] ""
+msgstr[1] ""
+
+#, c-format
+msgid "Starts in %i day"
+msgid_plural "Starts in %i days"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "ACCESS KEY"
+msgstr ""
+
+msgid "CHALLENGES"
+msgstr ""
+
+msgid "CHALLENGES SETTINGS"
+msgstr ""
+
+msgid "COMING SOON"
+msgstr ""
+
+msgid "Choose a player name in the settings to send your scores"
+msgstr ""
+
+msgid "Continued: this game no longer counts"
+msgstr ""
+
+msgid "Does not count: continued"
+msgstr ""
+
+msgid "Does not count: wrong settings"
+msgstr ""
+
+msgid "Game finished"
+msgstr ""
+
+msgid "IN PROGRESS"
+msgstr ""
+
+msgid "Last day"
+msgstr ""
+
+msgid "MY SCORES"
+msgstr ""
+
+msgid "NONE YET"
+msgstr ""
+
+msgid "No end date"
+msgstr ""
+
+msgid "No score this time."
+msgstr ""
+
+msgid "OVER"
+msgstr ""
+
+msgid "One credit, without save states, cheats or rewind."
+msgstr ""
+
+msgid "Over"
+msgstr ""
+
+msgid "PLAY"
+msgstr ""
+
+msgid "PLAYER NAME"
+msgstr ""
+
+msgid "RANKING"
+msgstr ""
+
+msgid "SHOW CHALLENGES IN MAIN MENU"
+msgstr ""
+
+msgid "Sent"
+msgstr ""
+
+msgid "THE CHALLENGE CANNOT START."
+msgstr ""
+
+msgid "The address of the server must start with https:// or http://"
+msgstr ""
+
+msgid "The challenge starts. Good luck!"
+msgstr ""
+
+msgid "The ranking of the server cannot be read"
+msgstr ""
+
+msgid "The score could not be read: the core does not give the memory of this game."
+msgstr ""
+
+msgid "The server does not answer"
+msgstr ""
+
+msgid "There is no challenge. Put definitions in this folder, or choose a server in the game settings:"
+msgstr ""
+
+msgid "This game does not count: it was continued, or its settings were not the right ones."
+msgstr ""
+
+msgid "YOU DO NOT HAVE THIS GAME"
+msgstr ""
+
+msgid "YOUR VERSION OF THIS GAME IS NOT THE ONE OF THE CHALLENGE."
+msgstr ""
+
+msgid "Your rank:"
+msgstr ""
+
+msgid "Your score could not be saved: check the free space."
+msgstr ""
+
+#, c-format
+msgid "Your score: %s"
+msgstr ""

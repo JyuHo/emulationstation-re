@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "id": "ssf2t",
+  "name": "Super Street Fighter II Turbo",
+  "system": "fbneo",
+  "core": "fbneo",
+  "games": ["ssf2t"],
+  "wins": [
+    {"space": "ram", "address": "87df"},
+    {"space": "ram", "address": "8bdf"}
+  ],
+  "target": 2,
+  "humans": [
+    {"space": "ram", "address": "87dc", "value": 1},
+    {"space": "ram", "address": "8bdc", "value": 1}
+  ]
+}

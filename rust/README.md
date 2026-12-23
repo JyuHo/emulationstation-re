@@ -84,6 +84,8 @@ A module is done when the parity test passes. A difference with the old code is 
 | RetroAchievements and list of the themes | the hashes of the official games in Rust; `RetroAchievementsData` and `ApiSystemTheme` read the other answers with `Utils::Json`. The requests stay in C++ | An answer that is not as expected could stop the program. Numbers that an `int` cannot hold are kept in the fields that are texts |
 | RomM: answers and files | read and written with `Utils::Json`, through `romm/RommJson.h`. The requests stay in C++ | A number that is too large for its field is ignored, where it became another number. A list of stored media that is not as expected could stop the program |
 | RomM: rules | what a game with several files is, the order of its discs, addresses, dates and the texts of the requests | A date must have its exact form, with two digits for the hours of its time zone |
+| Challenges | the definitions, the referee of a run, the reading of the memory of the game through RetroArch, the history and the ranking. The menus and the requests are in C++ | Nothing before: they are new, see [Challenges](../docs/challenges.md) |
+| Matches of two players | the definitions and the referee of a match. Nothing uses them in ES yet | Nothing before: they are new, see [Versus](../docs/versus.md) |
 
 `format` (C's `printf`), `join` and the other one-line functions of `Utils::String` stay in C++ until their callers move:
 calling Rust for them would only add work. The time zone (`localtime`, `mktime`) and the translated texts of

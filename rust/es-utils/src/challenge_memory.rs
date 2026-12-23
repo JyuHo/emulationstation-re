@@ -1,0 +1,237 @@
+//! What a challenge reads in the memory of a game.
+
+use crate::json_view::View;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Format {
+    /// Two decimal digits in each byte
+    Bcd,
+    /// One decimal digit in each byte
+    Digits,
+    Integer,
+}
+
+/// How `RetroArch` finds an address
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Space {
+    /// The map that the core describes, with the addresses of the console
+    Map,
+    /// The main memory, from 0: all that the arcade cores as `FBNeo` give
+    Ram,
+}
+
+impl Space {
+    pub fn command(self) -> &'static str {
+        match self {
+            Space::Map => "READ_CORE_MEMORY",
+            Space::Ram => "READ_CORE_RAM",
+        }
+    }
+}
+
+/// A number in the memory
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Cell {
+    pub space: Space,
+    /// As the core names it, which is the address on the console most of the time
+    pub address: u32,
+    pub length: usize,
+    pub format: Format,
+    /// The first byte is the smallest part of the number
+    pub little: bool,
+    /// The two bytes of each word are exchanged, as the 68000 cores give them
+    pub swapped: bool,
+    /// For the games that do not store the zeros at the end of the score
+    pub multiplier: i64,
+}
+
+/// True when the number is one of these values
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Condition {
+    pub cell: Cell,
+    pub values: Vec<i64>,
+}
+
+impl Cell {
+    pub fn read(cell: View) -> Result<Self, &'static str> {
+        let address = std::str::from_utf8(cell.field("address")).unwrap_or_default();
+        let hexadecimal = address.bytes().all(|byte| byte.is_ascii_hexdigit());
+        let address = u32::from_str_radix(address, 16)
+            .ok()
+            .filter(|_| hexadecimal);
+        let length = cell.get("length");
+        let length = if length.exists() {
+            length.integer()
+        } else {
+            Some(1)
+        };
+        let multiplier = cell.get("multiplier");
+        let multiplier = if multiplier.exists() {
+            multiplier.integer()
+        } else {
+            Some(1)
+        };
+        let cell = Cell {
+            space: match cell.field("space") {
+                b"map" | b"" => Space::Map,
+                b"ram" => Space::Ram,
+                _ => return Err("the space is not map or ram"),
+            },
+            address: address.ok_or("the address is not hexadecimal")?,
+            length: length
+                .filter(|length| (1..=8).contains(length))
+                .ok_or("the length is not between 1 and 8")?,
+            format: match cell.field("format") {
+                b"bcd" => Format::Bcd,
+                b"digits" => Format::Digits,
+                b"integer" | b"" => Format::Integer,
+                _ => return Err("the format is not bcd, digits or integer"),
+            },
+            little: match cell.field("endian") {
+                b"little" => true,
+                b"big" | b"" => false,
+                _ => return Err("the endian is not little or big"),
+            },
+            swapped: cell.get("swapped").is_true(),
+            multiplier: multiplier
+                .filter(|by| *by > 0)
+                .ok_or("the multiplier is not positive")?,
+        };
+        if cell.swapped && cell.length % 2 != 0 {
+            return Err("the length of swapped bytes must be even");
+        }
+        Ok(cell)
+    }
+
+    /// The number that these bytes make. Bytes that are not digits give nothing: the game is changing them.
+    pub fn decode(&self, bytes: &[u8]) -> Option<i64> {
+        let mut bytes = bytes.get(..self.length)?.to_vec();
+        if self.swapped {
+            bytes.chunks_exact_mut(2).for_each(<[u8]>::reverse);
+        }
+        if self.little {
+            bytes.reverse();
+        }
+        let add =
+            |number: i64, base: i64, digit: u8| number.checked_mul(base)?.checked_add(digit.into());
+        let digit = |number, digit| {
+            if digit < 10 {
+                add(number, 10, digit)
+            } else {
+                None
+            }
+        };
+        let number = bytes
+            .iter()
+            .try_fold(0, |number, &byte| match self.format {
+                Format::Bcd => digit(digit(number, byte >> 4)?, byte & 15),
+                Format::Digits => digit(number, byte),
+                Format::Integer => add(number, 256, byte),
+            })?;
+        number.checked_mul(self.multiplier)
+    }
+}
+
+impl Condition {
+    pub fn read(condition: View) -> Result<Self, &'static str> {
+        let mut values: Vec<i64> = condition
+            .get("values")
+            .items()
+            .filter_map(View::integer)
+            .collect();
+        values.extend(condition.get("value").integer::<i64>());
+        if values.is_empty() {
+            return Err("there is no value");
+        }
+        let cell = Cell::read(condition)?;
+        Ok(Condition { cell, values })
+    }
+
+    pub fn holds(&self, number: i64) -> bool {
+        self.values.contains(&number)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::json::Json;
+
+    fn cell(definition: &str) -> Result<Cell, &'static str> {
+        Cell::read(View::root(&Json::parse(definition.as_bytes()).unwrap()))
+    }
+
+    #[test]
+    fn numbers() {
+        for (definition, bytes, number) in [
+            (r#"{"address":"0"}"#, &[200][..], Some(200)),
+            (r#"{"address":"0","length":2}"#, &[1, 2], Some(258)),
+            (
+                r#"{"address":"0","length":2,"endian":"little"}"#,
+                &[1, 2],
+                Some(513),
+            ),
+            (
+                r#"{"address":"0","length":3,"format":"bcd"}"#,
+                &[0x01, 0x23, 0x45],
+                Some(12_345),
+            ),
+            (
+                r#"{"address":"0","length":3,"format":"bcd"}"#,
+                &[0x01, 0x2A, 0x45],
+                None,
+            ),
+            (
+                r#"{"address":"0","length":3,"format":"digits","multiplier":10}"#,
+                &[1, 0, 7],
+                Some(1070),
+            ),
+            (
+                r#"{"address":"0","length":1,"format":"digits"}"#,
+                &[10],
+                None,
+            ),
+            (
+                r#"{"address":"0","length":4,"format":"bcd","swapped":true}"#,
+                &[0x34, 0x12, 0x78, 0x56],
+                Some(12_345_678),
+            ),
+            (r#"{"address":"0","length":8}"#, &[255; 8], None),
+            (r#"{"address":"0","length":2}"#, &[1], None),
+        ] {
+            assert_eq!(
+                cell(definition).unwrap().decode(bytes),
+                number,
+                "{definition}"
+            );
+        }
+    }
+
+    #[test]
+    fn wrong_cells() {
+        for definition in [
+            "{}",
+            r#"{"address":"+1"}"#,
+            r#"{"address":"123456789"}"#,
+            r#"{"address":"0","length":0}"#,
+            r#"{"address":"0","length":9}"#,
+            r#"{"address":"0","length":3,"swapped":true}"#,
+            r#"{"address":"0","format":"float"}"#,
+            r#"{"address":"0","endian":"middle"}"#,
+            r#"{"address":"0","multiplier":0}"#,
+            r#"{"address":"0","space":"rom"}"#,
+        ] {
+            assert!(cell(definition).is_err(), "{definition}");
+        }
+    }
+
+    #[test]
+    fn conditions() {
+        let read = |definition: &str| {
+            Condition::read(View::root(&Json::parse(definition.as_bytes()).unwrap()))
+        };
+        let condition = read(r#"{"address":"1","values":[2,4]}"#).unwrap();
+        assert!(condition.holds(4) && !condition.holds(3));
+        assert!(read(r#"{"address":"1"}"#).is_err());
+    }
+}

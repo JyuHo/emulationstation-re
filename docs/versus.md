@@ -1,0 +1,101 @@
+# Versus (draft)
+
+Only step 0 is done: ES does not show anything of it yet. An online section only for arcade and fighting games: find an opponent, play a set, get a rank.
+
+## What the player sees
+
+**MAIN MENU > VERSUS**
+
+1. The games of the list that the player has, with the number of players waiting for each one.
+2. The page of a game: **QUICK MATCH**, **RANKED MATCH**, **PLAY WITH A FRIEND** (a code to share), **WATCH**, ranking, last matches.
+3. The match: ES starts the game on both sides, and the same settings are locked for both.
+4. The end: who won, the new rank, **REMATCH**.
+
+## Games
+
+Each one has a definition, as for the [challenges](challenges.md). Only the games of this list are shown.
+
+| Family | Examples | Emulator | Online | Work for ES |
+| --- | --- | --- | --- | --- |
+| 1. 2D arcade | Street Fighter II, Alpha and III, KOF, Garou, Samurai Shodown | RetroArch + FBNeo | Netplay of RetroArch, already in ES | Small: the first one |
+| 2. NAOMI, Atomiswave | Capcom vs SNK 2, Marvel vs Capcom 2 | Flycast, alone | GGPO, experimental | Medium: ES has no launcher for Flycast alone |
+| 3. PlayStation 3 | Tekken 6, Tekken Tag Tournament 2 | RPCS3 | RPCN: the game finds the opponent itself | ES starts the game and shows a guide; ES cannot create the match or read the result |
+| 4. PlayStation 1 | Tekken 3 | RetroArch | Its documentation advises against netplay for this console | None for now |
+
+### Definition
+
+They are in `resources/versus`, one for each game:
+
+```json
+{
+  "format": 1,
+  "id": "sfiii3",
+  "name": "Street Fighter III: 3rd Strike",
+  "system": "fbneo",
+  "core": "fbneo",
+  "games": ["sfiii3"],
+  "wins": [{"space": "ram", "address": "11380"}, {"space": "ram", "address": "11386"}],
+  "target": 2,
+  "humans": [{"space": "ram", "address": "156e1", "value": 1}, {"space": "ram", "address": "156e0", "value": 1}]
+}
+```
+
+* `wins`: the numbers of rounds that the player on the left, then the one on the right, won in this match. In KOF, the members of
+  the other team that are out. They are read as in a [challenge](challenges.md).
+* `target`: how many of them end the match.
+* `humans`: true when a person plays on this side. A game against the computer does not count. The value must not be the one of an
+  empty memory, or a match would start with the machine.
+
+The addresses are the ones of the files in `games`: another version of the game can have other ones, and other settings of the
+machine (number of rounds) need another `target`.
+
+To check a definition with a RetroArch that runs, with its network commands on:
+
+```sh
+cd rust && cargo run --example versus -- ../resources/versus/sfiii3.json 55355
+```
+
+## A match
+
+```
+player A ──ticket──▶ server ◀──ticket── player B
+                       │ same game, same file, same core, close rank
+          A hosts ◀────┴────▶ B joins, through a relay if needed
+                 RetroArch netplay
+player A ──result──▶ server ◀──result── player B     both agree: the match counts
+```
+
+* **Same everything.** The ticket has the MD5 of the game and of the core, and the version of RetroArch. The server only
+  puts together identical ones: a difference desynchronises the game.
+* **Result.** The definition says where the rounds or the wins of each player are in the memory. Each ES reads them as for
+  a challenge and sends the result. The match only counts when both say the same.
+* **Rollback.** For a moment, the memory can hold what RetroArch guessed: about 9 % of what the host read with 100 ms of ping.
+  A win only counts when it stays the same for half a second.
+* **Leaving.** One result is missing: a loss for the player who left, after a few times. A cut at the start does not count.
+* **Rank.** Computed by the server, for each game (Glicko-2).
+
+## What is used again
+
+| Exists | New |
+| --- | --- |
+| Netplay of RetroArch: host, client, spectator, relay | Client of the matchmaking, in Rust |
+| Locked configuration of the challenges | The same one for two players, without the save files |
+| Reading of the memory, referee, history | A referee for a set: rounds, winner, player who left |
+| Definitions in JSON, server address, player name, key | `versus` definitions; accounts, since a rank needs an identity |
+
+## Steps
+
+0. **Prove it** (done, 2026-12-23): two RetroArch 1.22.2 with FBNeo played each other through netplay on one computer, with 100 ms
+   of ping. On each side, a referee read the memory of its own game. In *Street Fighter III: 3rd Strike*, *Super Street Fighter II
+   Turbo* and *The King of Fighters '98*, both found the same winner, the right one. Not tried yet: two computers, a relay, a bad
+   network, a draw, and a player who leaves.
+1. **Play with a friend**: the list of games, a code, the locked configuration. No rank.
+2. **Server**: tickets, quick match, number of players waiting.
+3. **Ranked match**: results, rank, players who leave.
+4. **Flycast**, then the shortcuts to the PlayStation 3 games.
+
+## To decide
+
+* Who runs the server, and where. Steps 0 and 1 can be tried without one of our own.
+* Ranked matches for everybody, or only with a wired connection and a low ping.
+* The first games: three to five are enough, so that the players are not spread out.

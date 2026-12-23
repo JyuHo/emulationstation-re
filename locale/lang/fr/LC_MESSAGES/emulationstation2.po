@@ -4327,6 +4327,127 @@ msgid_plural "%d seconds ago"
 msgstr[0] "Il y a %d seconde"
 msgstr[1] "Il y a %d secondes"
 
+#, c-format
+msgid "%i day left"
+msgid_plural "%i days left"
+msgstr[0] "%i jour restant"
+msgstr[1] "%i jours restants"
+
+#, c-format
+msgid "Starts in %i day"
+msgid_plural "Starts in %i days"
+msgstr[0] "Commence dans %i jour"
+msgstr[1] "Commence dans %i jours"
+
+msgid "ACCESS KEY"
+msgstr "CLÉ D'ACCÈS"
+
+msgid "CHALLENGES"
+msgstr "CHALLENGES"
+
+msgid "CHALLENGES SETTINGS"
+msgstr "PARAMÈTRES DES CHALLENGES"
+
+msgid "COMING SOON"
+msgstr "BIENTÔT"
+
+msgid "Choose a player name in the settings to send your scores"
+msgstr "Choisissez un nom de joueur dans les paramètres pour envoyer vos scores"
+
+msgid "Continued: this game no longer counts"
+msgstr "Partie continuée : elle ne compte plus"
+
+msgid "Does not count: continued"
+msgstr "Ne compte pas : partie continuée"
+
+msgid "Does not count: wrong settings"
+msgstr "Ne compte pas : mauvais réglages"
+
+msgid "Game finished"
+msgstr "Jeu terminé"
+
+msgid "IN PROGRESS"
+msgstr "EN COURS"
+
+msgid "Last day"
+msgstr "Dernier jour"
+
+msgid "MY SCORES"
+msgstr "MES SCORES"
+
+msgid "NONE YET"
+msgstr "AUCUN POUR L'INSTANT"
+
+msgid "No end date"
+msgstr "Sans date de fin"
+
+msgid "No score this time."
+msgstr "Pas de score cette fois."
+
+msgid "OVER"
+msgstr "TERMINÉS"
+
+msgid "One credit, without save states, cheats or rewind."
+msgstr "Un seul crédit, sans sauvegardes instantanées, triche ni rembobinage."
+
+msgid "Over"
+msgstr "Terminé"
+
+msgid "PLAY"
+msgstr "JOUER"
+
+msgid "PLAYER NAME"
+msgstr "NOM DE JOUEUR"
+
+msgid "RANKING"
+msgstr "CLASSEMENT"
+
+msgid "SHOW CHALLENGES IN MAIN MENU"
+msgstr "AFFICHER DANS LE MENU PRINCIPAL"
+
+msgid "Sent"
+msgstr "Envoyé"
+
+msgid "THE CHALLENGE CANNOT START."
+msgstr "LE CHALLENGE NE PEUT PAS DÉMARRER."
+
+msgid "The address of the server must start with https:// or http://"
+msgstr "L'adresse du serveur doit commencer par https:// ou http://"
+
+msgid "The challenge starts. Good luck!"
+msgstr "Le challenge commence. Bonne chance !"
+
+msgid "The ranking of the server cannot be read"
+msgstr "Le classement du serveur est illisible"
+
+msgid "The score could not be read: the core does not give the memory of this game."
+msgstr "Le score n'a pas pu être lu : le core ne donne pas la mémoire de ce jeu."
+
+msgid "The server does not answer"
+msgstr "Le serveur ne répond pas"
+
+msgid "There is no challenge. Put definitions in this folder, or choose a server in the game settings:"
+msgstr "Il n'y a aucun challenge. Mettez des définitions dans ce dossier, ou choisissez un serveur dans les paramètres des jeux :"
+
+msgid "This game does not count: it was continued, or its settings were not the right ones."
+msgstr "Cette partie ne compte pas : elle a été continuée, ou ses réglages n'étaient pas les bons."
+
+msgid "YOU DO NOT HAVE THIS GAME"
+msgstr "VOUS N'AVEZ PAS CE JEU"
+
+msgid "YOUR VERSION OF THIS GAME IS NOT THE ONE OF THE CHALLENGE."
+msgstr "VOTRE VERSION DE CE JEU N'EST PAS CELLE DU CHALLENGE."
+
+msgid "Your rank:"
+msgstr "Votre rang :"
+
+msgid "Your score could not be saved: check the free space."
+msgstr "Votre score n'a pas pu être enregistré : vérifiez l'espace libre."
+
+#, c-format
+msgid "Your score: %s"
+msgstr "Votre score : %s"
+
 #~ msgid "REALLY UPDATE?"
 #~ msgstr "CONFIRMER LA MISE À JOUR ?"
 

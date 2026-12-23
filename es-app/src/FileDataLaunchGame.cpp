@@ -10,6 +10,7 @@
 #include "PadToKey.h"
 #include "StateHotkey.h"
 #include "bezel/GameBezel.h"
+#include "challenges/Challenges.h"
 
 #include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
@@ -46,6 +47,7 @@
 #include "Genres.h"
 #include "TextToSpeech.h"
 #include "LocaleES.h"
+#include "guis/GuiChallenges.h"
 #include "guis/GuiMsgBox.h"
 #include "Paths.h"
 #include "resources/TextureData.h"
@@ -76,7 +78,7 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 	if (system == nullptr)
 		return false;
 
-	if (options.saveStateInfo == nullptr && SaveStateRepository::isEnabled(this))
+	if (options.saveStateInfo == nullptr && options.challenge == nullptr && SaveStateRepository::isEnabled(this))
 	{
 		if (getCurrentGameSetting("autosave") == "1")
 			options.saveStateInfo = system->getSaveStateRepository()->getGameAutoSave(this);
@@ -96,6 +98,23 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 
 	if (command.empty())
 		return false;
+
+	// Before the window is closed: a game whose score cannot be read must not start
+	std::unique_ptr<ChallengeSession> challengeSession;
+	if (options.challenge != nullptr)
+	{
+		const int port = launch != nullptr ? launch->context().challenge->commandPort : 0;
+		if (port != 0)
+			challengeSession = std::make_unique<ChallengeSession>(options.challenge, static_cast<uint16_t>(port), options.challengeScores,
+			    ChallengeSession::Messages{ _("The challenge starts. Good luck!"), _("Continued: this game no longer counts"), _("Your rank:") });
+
+		if (challengeSession == nullptr || !challengeSession->isRunning())
+		{
+			LOG(LogError) << "Challenges: " << options.challenge->id << " cannot be followed, port " << port;
+			window->pushGui(new GuiMsgBox(window, _("THE CHALLENGE CANNOT START."), _("OK"), nullptr, GuiMsgBoxIcon::ICON_ERROR));
+			return false;
+		}
+	}
 
 	AudioManager::getInstance()->deinit();
 	VolumeControl::getInstance()->deinit();
@@ -161,7 +180,7 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 	}
 
 	std::unique_ptr<ControlCenter> controlCenter;
-	if (launch != nullptr && Settings::getInstance()->getBool("ControlCenter"))
+	if (launch != nullptr && options.challenge == nullptr && Settings::getInstance()->getBool("ControlCenter"))
 	{
 		if (hideWindow)
 			LOG(LogWarning) << "ControlCenter: HideWindow is on, the window is gone while the game runs";
@@ -205,6 +224,11 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 		};
 
 	int exitCode = process.run();
+
+	std::string challengeNews;
+	if (challengeSession != nullptr)
+		challengeNews = GuiChallenge::describe(challengeSession->finish(Challenges::history()));
+
 	gameBezel.reset();
 	controlCenter.reset();
 	stateHotkey.reset();
@@ -278,7 +302,8 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 		saveToGamelistRecovery(gameToUpdate);
 
 		// Save files and save states changed during the session
-		Romm::RommSaves::afterGameAsync(gameToUpdate);
+		if (options.challenge == nullptr)   // it has its own saves
+			Romm::RommSaves::afterGameAsync(gameToUpdate);
 	}
 
 	window->reactivateGui();
@@ -335,6 +360,8 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 
 	if (exitCode >= 200 && exitCode <= 300)
 		window->pushGui(new GuiMsgBox(window, _("AN ERROR OCCURRED") + ":\r\n" + getMessageFromExitCode(exitCode), _("OK"), nullptr, GuiMsgBoxIcon::ICON_ERROR));
+	else if (options.challenge != nullptr)
+		GuiChallenge::show(window, options.challenge, challengeNews);
 
 	return exitCode == 0;
 }
