@@ -16,6 +16,7 @@ pub mod expression;
 pub mod files;
 pub mod inflate;
 pub mod korean;
+pub mod language;
 pub mod md5;
 pub mod numbers;
 pub mod path;

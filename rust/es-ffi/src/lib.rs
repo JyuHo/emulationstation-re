@@ -15,6 +15,7 @@ mod expression;
 mod files;
 mod hashes;
 mod korean;
+mod language;
 mod numbers;
 mod path;
 mod song;
