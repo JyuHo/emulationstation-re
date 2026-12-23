@@ -71,6 +71,7 @@ A module is done when the parity test passes. A difference with the old code is 
 | INI files | `IniFile` of es-launcher: the settings of most emulators | None |
 | YAML files | `YamlFile` of es-launcher: the settings of RPCS3 and Vita3K | None |
 | Files written by the launcher | `writeFileAtomically` of es-launcher, and saving the `ConfigFile` of RetroArch | The old file stays whole until the new one is complete: a full disk emptied the settings of an emulator without an error. A link to a file stays a link |
+| Decorations around the games | `find`, `overlayIn`, `childNoCase` of `decorations`, in es-launcher | None |
 
 `format` (C's `printf`), `join` and the other one-line functions of `Utils::String` stay in C++ until their callers move:
 calling Rust for them would only add work. The time zone (`localtime`, `mktime`) and the translated texts of

@@ -193,6 +193,19 @@ if(ES_TESTS)
     target_link_libraries(es-rust-yaml-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-yaml-parity-tests COMMAND es-rust-yaml-parity-tests)
 
+    add_executable(es-rust-decorations-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/decorations_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/DecorationFiles.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/Decorations.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/LaunchContext.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/Settings.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/util/DecorationFiles.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/util/Decorations.cpp)
+    target_include_directories(es-rust-decorations-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-launcher/include ${CMAKE_SOURCE_DIR}/es-launcher/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-decorations-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-decorations-parity-tests COMMAND es-rust-decorations-parity-tests)
+
     add_executable(es-rust-arcade-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/arcade_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/MameNames.cpp

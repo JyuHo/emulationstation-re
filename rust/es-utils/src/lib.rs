@@ -10,6 +10,7 @@ pub mod color;
 pub mod compare;
 pub mod config;
 pub mod crc32;
+pub mod decorations;
 pub mod disk;
 pub mod encoding;
 pub mod expression;

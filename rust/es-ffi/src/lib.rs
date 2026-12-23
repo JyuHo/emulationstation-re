@@ -10,6 +10,7 @@
 mod arcade;
 mod compare;
 mod config;
+mod decorations;
 mod disk;
 mod expression;
 mod files;

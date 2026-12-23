@@ -1,28 +1,8 @@
 //! YAML files that C++ can change. A path is the names of the maps one in the other, then the key.
 
-use crate::text::{sink, Append, Text};
+use crate::text::{sink, Append, Text, Texts};
 use es_utils::yaml::{quote, Yaml};
 use std::ffi::c_void;
-
-#[repr(C)]
-pub struct Path {
-    keys: *const Text,
-    count: usize,
-}
-
-impl Path {
-    /// # Safety
-    /// The path has `count` valid keys during `'a`.
-    unsafe fn get<'a>(&self) -> Vec<&'a [u8]> {
-        if self.count == 0 {
-            return Vec::new();
-        }
-        // SAFETY: guaranteed by the caller
-        let keys = unsafe { std::slice::from_raw_parts(self.keys, self.count) };
-        // SAFETY: guaranteed by the caller
-        keys.iter().map(|key| unsafe { key.get() }).collect()
-    }
-}
 
 /// # Safety
 /// The text is valid.
@@ -47,7 +27,7 @@ pub unsafe extern "C" fn es_yaml_close(yaml: *mut Yaml) {
 #[no_mangle]
 pub unsafe extern "C" fn es_yaml_get(
     yaml: &Yaml,
-    path: Path,
+    path: Texts,
     out: *mut c_void,
     append: Append,
 ) -> bool {
@@ -59,7 +39,7 @@ pub unsafe extern "C" fn es_yaml_get(
 /// # Safety
 /// The path is valid, and `append` accepts `out`.
 #[no_mangle]
-pub unsafe extern "C" fn es_yaml_keys(yaml: &Yaml, path: Path, out: *mut c_void, append: Append) {
+pub unsafe extern "C" fn es_yaml_keys(yaml: &Yaml, path: Texts, out: *mut c_void, append: Append) {
     // SAFETY: guaranteed by the caller
     unsafe { yaml.keys(&path.get()).for_each(sink(out, append)) }
 }
@@ -67,7 +47,7 @@ pub unsafe extern "C" fn es_yaml_keys(yaml: &Yaml, path: Path, out: *mut c_void,
 /// # Safety
 /// The texts are valid.
 #[no_mangle]
-pub unsafe extern "C" fn es_yaml_set_raw(yaml: &mut Yaml, path: Path, raw: Text) {
+pub unsafe extern "C" fn es_yaml_set_raw(yaml: &mut Yaml, path: Texts, raw: Text) {
     // SAFETY: guaranteed by the caller
     unsafe { yaml.set_raw(&path.get(), raw.get()) }
 }
@@ -75,7 +55,7 @@ pub unsafe extern "C" fn es_yaml_set_raw(yaml: &mut Yaml, path: Path, raw: Text)
 /// # Safety
 /// The path is valid.
 #[no_mangle]
-pub unsafe extern "C" fn es_yaml_add_map(yaml: &mut Yaml, path: Path) {
+pub unsafe extern "C" fn es_yaml_add_map(yaml: &mut Yaml, path: Texts) {
     // SAFETY: guaranteed by the caller
     unsafe { yaml.add_map(&path.get()) }
 }
@@ -83,7 +63,7 @@ pub unsafe extern "C" fn es_yaml_add_map(yaml: &mut Yaml, path: Path) {
 /// # Safety
 /// The path is valid.
 #[no_mangle]
-pub unsafe extern "C" fn es_yaml_remove(yaml: &mut Yaml, path: Path) {
+pub unsafe extern "C" fn es_yaml_remove(yaml: &mut Yaml, path: Texts) {
     // SAFETY: guaranteed by the caller
     unsafe { yaml.remove(&path.get()) }
 }

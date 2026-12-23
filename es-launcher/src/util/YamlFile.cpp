@@ -27,7 +27,7 @@ namespace es::launcher::util
 					mKeys.push_back(view(key));
 			}
 
-			EsPath path() const
+			EsTexts path() const
 			{
 				return { mKeys.data(), mKeys.size() };
 			}
