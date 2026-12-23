@@ -3,6 +3,7 @@
 #include "SystemConf.h"
 #include "romm/RommCatalog.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/JsonDocument.h"
 #include "utils/ThreadPool.h"
 #include "CollectionSystemManager.h"
 #include "FileFilterIndex.h"
@@ -27,11 +28,6 @@
 #include "Paths.h"
 #include "SystemRandomPlaylist.h"
 #include "ThemeData.h"
-
-#include <rapidjson/rapidjson.h>
-#include <rapidjson/document.h>
-#include <rapidjson/stringbuffer.h>
-#include <rapidjson/writer.h>
 
 using namespace Utils;
 
@@ -76,18 +72,19 @@ void SystemData::removeMultiDiskContent(std::unordered_map<std::string, FileData
 				std::string json = loadFromJson ? it->getMetadata().get("multidisk") : "";
 				if (!json.empty())
 				{
-					rapidjson::Document doc;
-					doc.Parse(json.c_str());
+					Utils::Json::Document doc;
+					doc.parse(json);
 
-					if (doc.IsArray() && doc.Size() > 0 && doc[0].IsString() && stamp == doc[0].GetString())
+					const std::vector<Utils::Json::Value> values = doc.root().children();
+					if (doc.root().isArray() && !values.empty() && values.front().isText() && stamp == values.front().text())
 					{
 						fromCache = true;
 
-						for (auto& v : doc.GetArray())
+						for (const Utils::Json::Value& v : values)
 						{
-							if (v.IsString())
+							if (v.isText())
 							{
-								std::string file = v.GetString();
+								std::string file = v.text();
 								if (Utils::String::startsWith(file, "mtime:") || Utils::String::endsWith(file, "/"))
 									continue;
 
@@ -99,25 +96,19 @@ void SystemData::removeMultiDiskContent(std::unordered_map<std::string, FileData
 				}
 				if (!fromCache)
 				{
-					rapidjson::Document doc;
-					doc.SetArray();
-
-					auto& allocator = doc.GetAllocator();
-					doc.PushBack(rapidjson::Value(stamp.c_str(), allocator), allocator);
+					Utils::Json::Document doc;
+					doc.root().setArray();
+					doc.root().append().setText(stamp);
 
 					for (const auto& ct : it->getContentFiles())
 					{
 						auto relativePath = Utils::FileSystem::createRelativePath(ct, relativeTo, true);
-						doc.PushBack(rapidjson::Value(relativePath.c_str(), allocator), allocator);
+						doc.root().append().setText(relativePath);
 
 						files.push_back(ct);
 					}
 
-					rapidjson::StringBuffer buffer;
-					rapidjson::Writer<rapidjson::StringBuffer> writer(buffer);
-					doc.Accept(writer);
-
-					std::string multidisk = buffer.GetString();
+					std::string multidisk = doc.toString();
 					if (it->getMetadata().get("multidisk") != multidisk)
 					{
 						it->getMetadata().set("multidisk", multidisk);

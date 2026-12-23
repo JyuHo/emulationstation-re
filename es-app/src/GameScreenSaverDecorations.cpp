@@ -15,6 +15,8 @@
 #include "components/VideoVlcComponent.h"
 #include "math/Vector2i.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/JsonDocument.h"
+#include "utils/JsonLoose.h"
 #include "utils/Randomizer.h"
 #include "views/gamelist/IGameListView.h"
 
@@ -30,10 +32,6 @@
 #include "guis/GuiMenu.h"
 #include "renderers/Renderer.h"
 #include "utils/StringUtil.h"
-
-#include <rapidjson/document.h>
-#include <rapidjson/error/en.h>
-#include <rapidjson/filereadstream.h>
 
 #include <cstdio>
 
@@ -129,41 +127,32 @@ void GameScreenSaverBase::setGame(FileData* game)
 			std::string infoFile = Utils::String::replace(sets[setId].imageUrl, ".png", ".info");
 			if (Utils::FileSystem::exists(infoFile))
 			{
-				FILE* fp = fopen(infoFile.c_str(), "r");   // non-Windows use "r"
-				if (fp)
+				Utils::Json::Document doc;
+				doc.parse(Utils::FileSystem::readAllText(infoFile));
+
+				const Utils::Json::Value info = doc.root();
+				const char* const fields[] = { "top", "left", "bottom", "right", "width", "height" };
+				const bool isComplete = std::all_of(std::begin(fields), std::end(fields), [&info](const char* field)
+				    { return info[field].isInteger(); });
+
+				const int width = Utils::Json::smallInteger(info["width"]);
+				const int height = Utils::Json::smallInteger(info["height"]);
+				if (isComplete && width > 0 && height > 0)
 				{
-					char readBuffer[65536];
-					rapidjson::FileReadStream is(fp, readBuffer, sizeof(readBuffer));
-					rapidjson::Document doc;
-					doc.ParseStream(is);
+					Vector2i sz = ImageIO::adjustPictureSize(Vector2i(width, height), Vector2i(Renderer::getScreenWidth(), Renderer::getScreenHeight()));
 
-					if (!doc.HasParseError())
-					{
-						if (doc.HasMember("top") && doc.HasMember("left") && doc.HasMember("bottom") && doc.HasMember("right") && doc.HasMember("width") && doc.HasMember("height"))
-						{
-							auto width = doc["width"].GetInt();
-							auto height = doc["height"].GetInt();
-							if (width > 0 && height > 0)
-							{
-								Vector2i sz = ImageIO::adjustPictureSize(Vector2i(width, height), Vector2i(Renderer::getScreenWidth(), Renderer::getScreenHeight()));
+					float px = (float)sz.x() / (float)width;
+					float py = (float)sz.y() / (float)height;
 
-								float px = (float)sz.x() / (float)width;
-								float py = (float)sz.y() / (float)height;
+					float dx = (Renderer::getScreenWidth() - sz.x()) / 2.0;
+					float dy = (Renderer::getScreenHeight() - sz.y()) / 2.0;
 
-								float dx = (Renderer::getScreenWidth() - sz.x()) / 2.0;
-								float dy = (Renderer::getScreenHeight() - sz.y()) / 2.0;
+					const int top = Utils::Json::smallInteger(info["top"]);
+					const int left = Utils::Json::smallInteger(info["left"]);
+					const int bottom = Utils::Json::smallInteger(info["bottom"]);
+					const int right = Utils::Json::smallInteger(info["right"]);
 
-								auto top = doc["top"].GetInt();
-								auto left = doc["left"].GetInt();
-								auto bottom = doc["bottom"].GetInt();
-								auto right = doc["right"].GetInt();
-
-								mViewport = Renderer::Rect(dx + left * px, dy + top * py, (width - right - left) * px, (height - bottom - top) * py);
-							}
-						}
-					}
-
-					fclose(fp);
+					mViewport = Renderer::Rect(dx + left * px, dy + top * py, (width - right - left) * px, (height - bottom - top) * py);
 				}
 			}
 

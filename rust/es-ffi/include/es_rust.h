@@ -492,6 +492,7 @@ extern "C"
 	void es_json_set_integer(EsJson* json, size_t node, int64_t value);
 	void es_json_set_text(EsJson* json, size_t node, EsText text);
 	void es_json_set_array(EsJson* json, size_t node);
+	void es_json_set_object(EsJson* json, size_t node);
 	void es_json_to_text(const EsJson* json, size_t node, int32_t indent, void* out, EsAppend append);   // -1: on one line
 
 	// The scrapers of Steam and of SteamGridDB

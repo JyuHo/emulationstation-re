@@ -2,7 +2,7 @@
   "format": 1,
   "id": "sfiii3",
   "name": "Street Fighter III: 3rd Strike",
-  "system": "fbneo",
+  "system": "arcade",
   "core": "fbneo",
   "games": ["sfiii3"],
   "wins": [

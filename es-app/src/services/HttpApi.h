@@ -1,10 +1,8 @@
 #pragma once
 
+#include "utils/JsonValue.h"
+
 #include <string>
-#include <rapidjson/rapidjson.h>
-#include <rapidjson/pointer.h>
-#include <rapidjson/prettywriter.h>
-#include <rapidjson/stringbuffer.h>
 
 class SystemData;
 class FileData;
@@ -31,6 +29,6 @@ public:
 
 private:
 	static std::string getFileDataId(FileData* game);
-	static void getFileDataJson(rapidjson::PrettyWriter<rapidjson::StringBuffer>& writer, FileData* game, bool localpaths = false);
-	static void getSystemDataJson(rapidjson::PrettyWriter<rapidjson::StringBuffer>& writer, SystemData* sys, bool localpaths = false);
+	static void getFileDataJson(const Utils::Json::Value& json, FileData* game, bool localpaths = false);
+	static void getSystemDataJson(const Utils::Json::Value& json, SystemData* sys, bool localpaths = false);
 };

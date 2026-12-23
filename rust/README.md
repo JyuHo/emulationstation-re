@@ -75,7 +75,7 @@ A module is done when the parity test passes. A difference with the old code is 
 | Files of RetroArch | `ConfigFile` (`retroarch.cfg`, options of the cores) and `RetroArchBezelCutout` of es-launcher | A size too large for an `int` in the `.info` of a decoration is refused: it became another number |
 | EEPROM of the Xbox | `XemuEeprom` of es-launcher | The old file stays whole until the new one is complete: a full disk emptied it, and the key of the hard disk was lost |
 | Numbers of the buttons of a pad | `EvdevLayout` of es-launcher, except the questions to the device | None |
-| JSON | what `rapidjson` reads and writes, through `utils/JsonDocument.h`. Used by the settings of shadPS4; the other files still use `rapidjson` | Half of a letter (`\uD800` alone) is replaced, where the whole text was refused or became wrong. A text with more than 500 levels is refused: it could stop the program. Decimal numbers are the closest ones |
+| JSON | what `rapidjson` reads and writes, through `utils/JsonDocument.h`. All of ES uses it: only the parity tests still need `rapidjson` | Half of a letter (`\uD800` alone) is replaced, where the whole text was refused or became wrong. A text with more than 500 levels is refused: it could stop the program. Decimal numbers are the closest ones |
 | Scrapers of Steam and SteamGridDB | `SteamStore` and `SteamGridDB`: titles, searches, games and pictures. The requests stay in C++ | None |
 | Scraper of TheGamesDB | `GamesDB`: the games, their pictures, and the names of the developers, publishers and genres. The requests and the choice of the pictures stay in C++ | An answer that is not as expected could stop the program. A game with a wrong field keeps the others, where it was left out. A picture without its folder or its name is left out |
 | Scraper of HfsDB | `HfsDB`: the token, the games and their medias. The requests and the choice of the medias stay in C++ | An answer that is not as expected could stop the program. The log does not have the unknown details of the games any more |
@@ -86,6 +86,7 @@ A module is done when the parity test passes. A difference with the old code is 
 | RomM: rules | what a game with several files is, the order of its discs, addresses, dates and the texts of the requests | A date must have its exact form, with two digits for the hours of its time zone |
 | Challenges | the definitions, the referee of a run, the reading of the memory of the game through RetroArch, the history and the ranking. The menus and the requests are in C++ | Nothing before: they are new, see [Challenges](../docs/challenges.md) |
 | Matches of two players | the definitions and the referee of a match. Nothing uses them in ES yet | Nothing before: they are new, see [Versus](../docs/versus.md) |
+| Other files and answers in JSON | web API, emulator catalog, releases, keyboard files, NetPlay lobby, sound cards, discs of a game and pictures of the screensaver, read and written with `Utils::Json` | A file that is not as expected could stop the program. The web API gives the theme of a system once: it was there twice, and the second one was right |
 
 `format` (C's `printf`), `join` and the other one-line functions of `Utils::String` stay in C++ until their callers move:
 calling Rust for them would only add work. The time zone (`localtime`, `mktime`) and the translated texts of

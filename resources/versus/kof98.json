@@ -2,7 +2,7 @@
   "format": 1,
   "id": "kof98",
   "name": "The King of Fighters '98",
-  "system": "fbneo",
+  "system": "arcade",
   "core": "fbneo",
   "games": ["kof98"],
   "wins": [

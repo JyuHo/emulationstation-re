@@ -1,6 +1,7 @@
 #include "HttpApi.h"
 
 #include "RetroAchievements.h"
+#include "utils/JsonDocument.h"
 #include "utils/StringUtil.h"
 
 #include <algorithm>
@@ -13,24 +14,16 @@ namespace
 		return !achievement.DateEarnedHardcore.empty() || (!hardcore && !achievement.DateEarned.empty());
 	}
 
-	void writeAchievement(rapidjson::PrettyWriter<rapidjson::StringBuffer>& writer, const Achievement& achievement, bool earned)
+	void writeAchievement(const Utils::Json::Value& json, const Achievement& achievement, bool earned)
 	{
 		const std::string image = "https://media.retroachievements.org/Badge/" + achievement.BadgeName + (earned ? ".png" : "_lock.png");
 
-		writer.StartObject();
-		writer.Key("id");
-		writer.String(achievement.ID.c_str());
-		writer.Key("title");
-		writer.String(Utils::String::trim(achievement.Title).c_str());
-		writer.Key("description");
-		writer.String(Utils::String::trim(achievement.Description).c_str());
-		writer.Key("points");
-		writer.Int(Utils::String::toInteger(achievement.Points));
-		writer.Key("image");
-		writer.String(image.c_str());
-		writer.Key("earned");
-		writer.Bool(earned);
-		writer.EndObject();
+		json.getOrAdd("id").setText(achievement.ID);
+		json.getOrAdd("title").setText(Utils::String::trim(achievement.Title));
+		json.getOrAdd("description").setText(Utils::String::trim(achievement.Description));
+		json.getOrAdd("points").setInteger(Utils::String::toInteger(achievement.Points));
+		json.getOrAdd("image").setText(image);
+		json.getOrAdd("earned").setBoolean(earned);
 	}
 }   // namespace
 
@@ -38,9 +31,8 @@ namespace
 // unlocked first, or {} when the running game has no achievements to show
 std::string HttpApi::getRunningGameAchievements()
 {
-	rapidjson::StringBuffer s;
-	rapidjson::PrettyWriter<rapidjson::StringBuffer> writer(s);
-	writer.StartObject();
+	Utils::Json::Document doc;
+	const Utils::Json::Value json = doc.root();
 
 	GameInfoAndUserProgress progress;
 	bool hardcore = false;
@@ -50,20 +42,15 @@ std::string HttpApi::getRunningGameAchievements()
 		    [hardcore](const Achievement& a)
 		    { return isEarned(a, hardcore); });
 
-		writer.Key("hardcore");
-		writer.Bool(hardcore);
-		writer.Key("won");
-		writer.Int(hardcore ? progress.NumAwardedToUserHardcore : progress.NumAwardedToUser);
-		writer.Key("total");
-		writer.Int(progress.NumAchievements);
+		json.getOrAdd("hardcore").setBoolean(hardcore);
+		json.getOrAdd("won").setInteger(hardcore ? progress.NumAwardedToUserHardcore : progress.NumAwardedToUser);
+		json.getOrAdd("total").setInteger(progress.NumAchievements);
 
-		writer.Key("achievements");
-		writer.StartArray();
+		const Utils::Json::Value achievements = json.getOrAdd("achievements");
+		achievements.setArray();
 		for (const auto& achievement : progress.Achievements)
-			writeAchievement(writer, achievement, isEarned(achievement, hardcore));
-		writer.EndArray();
+			writeAchievement(achievements.append(), achievement, isEarned(achievement, hardcore));
 	}
 
-	writer.EndObject();
-	return s.GetString();
+	return doc.toString(4);
 }

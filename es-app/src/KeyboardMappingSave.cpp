@@ -4,9 +4,7 @@
 #include "KeyboardMappingInternal.h"
 
 #include "utils/FileSystemUtil.h"
-
-#include <rapidjson/prettywriter.h>
-#include <rapidjson/stringbuffer.h>
+#include "utils/JsonDocument.h"
 
 #include <algorithm>
 #include <set>
@@ -19,97 +17,66 @@ void KeyMappingFile::deleteFile()
 		Utils::FileSystem::removeFile(path);
 }
 
+// One text, or an array when there are several of them. Nothing when there is none.
+static void writeTexts(const Utils::Json::Value& action, const char* name, const std::vector<std::string>& texts)
+{
+	if (texts.size() == 1)
+		action.getOrAdd(name).setText(texts.front());
+	else
+		for (const auto& text : texts)
+			action.getOrAdd(name).append().setText(text);
+}
+
+static std::vector<std::string> orderedTargets(const std::set<std::string>& targets)
+{
+	std::vector<std::string> result;
+	for (const auto& modifier : targetOrders)
+		if (targets.find(modifier) != targets.cend())
+			result.push_back(modifier);
+
+	for (const auto& target : targets)
+		if (std::find(targetOrders.cbegin(), targetOrders.cend(), target) == targetOrders.cend())
+			result.push_back(target);
+
+	return result;
+}
+
 void KeyMappingFile::save(const std::string& fileName)
 {
-	rapidjson::StringBuffer s;
-	rapidjson::PrettyWriter<rapidjson::StringBuffer> writer(s);
+	Utils::Json::Document doc;
 
-	writer.StartObject();
-
-	int idx = 1;
-	for (auto player : players)
+	int idx = 0;
+	for (const auto& player : players)
 	{
+		idx++;
 		if (player.mappings.size() == 0)
-		{
-			idx++;
 			continue;
-		}
 
-		writer.Key(("actions_player" + std::to_string(idx)).c_str());
-		writer.StartArray();
+		const Utils::Json::Value actions = doc.root().getOrAdd("actions_player" + std::to_string(idx));
+		actions.setArray();
 
-		for (int m = 0; m < (int)player.mappings.size(); m++)
+		for (const auto& mapping : player.mappings)
 		{
-			auto mapping = player.mappings[m];
-
 			if (mapping.triggers.size() == 0 || (mapping.targets.size() == 0 && mapping.type != "mouse"))
 				continue;
 
-			writer.StartObject();
-
-			writer.Key("trigger");
-
-			if (mapping.triggers.size() == 1)
-				writer.String((*mapping.triggers.begin()).c_str());
-			else
-			{
-				writer.StartArray();
-				for (const auto& v : mapping.triggers)
-					writer.String(v.c_str());
-
-				writer.EndArray();
-			}
+			const Utils::Json::Value action = actions.append();
+			writeTexts(action, "trigger", { mapping.triggers.cbegin(), mapping.triggers.cend() });
 
 			if (!mapping.mode.empty())
-			{
-				writer.Key("mode");
-				writer.String(mapping.mode.c_str());
-			}
+				action.getOrAdd("mode").setText(mapping.mode);
 
 			if (!mapping.type.empty())
-			{
-				writer.Key("type");
-				writer.String(mapping.type.c_str());
-			}
+				action.getOrAdd("type").setText(mapping.type);
 
-			if (mapping.targets.size() > 0)
-			{
-				writer.Key("target");
-
-				if (mapping.targets.size() == 1)
-					writer.String((*mapping.targets.begin()).c_str());
-				else
-				{
-					writer.StartArray();
-
-					for (const auto& modifier : targetOrders)
-						if (mapping.targets.find(modifier) != mapping.targets.cend())
-							writer.String(modifier.c_str());
-
-					for (const auto& v : mapping.targets)
-						if (std::find(targetOrders.cbegin(), targetOrders.cend(), v) == targetOrders.cend())
-							writer.String(v.c_str());
-
-					writer.EndArray();
-				}
-			}
+			writeTexts(action, "target", orderedTargets(mapping.targets));
 
 			if (!mapping.description.empty())
-			{
-				writer.Key("description");
-				writer.String(mapping.description.c_str());
-			}
-
-			writer.EndObject();
+				action.getOrAdd("description").setText(mapping.description);
 		}
-
-		writer.EndArray();
-		idx++;
 	}
 
-	writer.EndObject();
-
-	std::string data = s.GetString();
+	std::string data = doc.toString(4);
 
 	if (!Utils::FileSystem::isDirectory(Utils::FileSystem::getParent(path)))
 		Utils::FileSystem::createDirectory(Utils::FileSystem::getParent(path));

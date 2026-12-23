@@ -866,6 +866,7 @@ add_custom_command(TARGET emulationstation POST_BUILD
 if(ES_TESTS)
     enable_testing()
 
+    file(GLOB ES_JSON_SOURCES ${CMAKE_SOURCE_DIR}/es-core/src/utils/Json*.cpp)
     set(ES_STRINGUTIL_SOURCES
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtil.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtilBasics.cpp
@@ -886,6 +887,7 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/EmulatorCatalog.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogSystemConfig.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogSystemConfigXml.cpp
+        ${ES_JSON_SOURCES}
         ${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogSystemConfigWrite.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemConfigMerge.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp
@@ -894,7 +896,7 @@ if(ES_TESTS)
         ${ES_STRINGUTIL_SOURCES})
     target_include_directories(es-app-catalog-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src
-        ${CMAKE_SOURCE_DIR}/external ${RAPIDJSON_INCLUDE_DIRS})
+        ${CMAKE_SOURCE_DIR}/external)
     target_link_libraries(es-app-catalog-tests PRIVATE pugixml es-rust)
     target_compile_options(es-app-catalog-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-catalog-tests COMMAND es-app-catalog-tests)
@@ -968,9 +970,11 @@ if(ES_TESTS)
 
     add_executable(es-app-update-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/update_tests.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/updates/Release.cpp)
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/updates/Release.cpp
+        ${ES_JSON_SOURCES})
     target_include_directories(es-app-update-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src ${RAPIDJSON_INCLUDE_DIRS})
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-app-update-tests PRIVATE es-rust)
     target_compile_options(es-app-update-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-update-tests COMMAND es-app-update-tests)
 
@@ -990,9 +994,10 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServicesKeyboard.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServicesAudio.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/utils/WaylandUtil.cpp
+        ${ES_JSON_SOURCES}
         ${ES_STRINGUTIL_SOURCES})
     target_include_directories(es-app-system-services-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src ${RAPIDJSON_INCLUDE_DIRS})
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-app-system-services-tests PRIVATE es-rust)
     target_compile_options(es-app-system-services-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-system-services-tests COMMAND es-app-system-services-tests)

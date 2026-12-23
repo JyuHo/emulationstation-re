@@ -2,7 +2,7 @@
   "format": 1,
   "id": "ssf2t",
   "name": "Super Street Fighter II Turbo",
-  "system": "fbneo",
+  "system": "arcade",
   "core": "fbneo",
   "games": ["ssf2t"],
   "wins": [

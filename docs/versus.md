@@ -31,7 +31,7 @@ They are in `resources/versus`, one for each game:
   "format": 1,
   "id": "sfiii3",
   "name": "Street Fighter III: 3rd Strike",
-  "system": "fbneo",
+  "system": "arcade",
   "core": "fbneo",
   "games": ["sfiii3"],
   "wins": [{"space": "ram", "address": "11380"}, {"space": "ram", "address": "11386"}],

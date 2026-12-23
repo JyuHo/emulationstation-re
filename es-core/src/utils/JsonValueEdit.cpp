@@ -43,5 +43,11 @@ namespace Utils
 			if (exists())
 				es_json_set_array(mJson, mNode);
 		}
+
+		void Value::setObject() const
+		{
+			if (exists())
+				es_json_set_object(mJson, mNode);
+		}
 	}   // namespace Json
 }   // namespace Utils
