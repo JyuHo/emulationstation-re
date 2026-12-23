@@ -40,6 +40,9 @@ namespace Utils
 			// Replaces it, or adds one
 			void setText(const std::string& text);
 
+			// Whether there is one, even empty
+			bool hasAttribute(const std::string& name) const;
+
 			// Empty if there is none
 			std::string attribute(const std::string& name) const;
 

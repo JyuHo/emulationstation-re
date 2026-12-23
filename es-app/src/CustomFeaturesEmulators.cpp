@@ -1,7 +1,7 @@
 #include "CustomFeatures.h"
 #include "utils/StringUtil.h"
 
-void CustomFeatures::loadEmulatorFeatures(EmulatorData& emul, pugi::xml_node emulator)
+void CustomFeatures::loadEmulatorFeatures(EmulatorData& emul, const Utils::Xml::Node& emulator)
 {
 	EmulatorFeatures::Features emulatorFeatures = EmulatorFeatures::Features::none;
 	CustomFeatures customEmulatorFeatures = loadCustomFeatures(emulator);
@@ -12,31 +12,31 @@ void CustomFeatures::loadEmulatorFeatures(EmulatorData& emul, pugi::xml_node emu
 	        { return x.value == "autosave"; }))
 		emulatorFeatures = emulatorFeatures | EmulatorFeatures::Features::autosave;
 
-	if (!emulator.attribute("features") && customEmulatorFeatures.size() == 0)
+	if (!emulator.hasAttribute("features") && customEmulatorFeatures.size() == 0)
 		return;
 
-	if (emulator.attribute("features"))
-		emulatorFeatures = EmulatorFeatures::parseFeatures(emulator.attribute("features").value());
+	if (emulator.hasAttribute("features"))
+		emulatorFeatures = EmulatorFeatures::parseFeatures(emulator.attribute("features"));
 
 	emul.features = emul.features | emulatorFeatures;
 	for (const auto& feat : customEmulatorFeatures)
 		emul.customFeatures.push_back(feat);
 }
 
-void CustomFeatures::loadEmulatorCores(EmulatorData& emul, pugi::xml_node emulator)
+void CustomFeatures::loadEmulatorCores(EmulatorData& emul, const Utils::Xml::Node& emulator)
 {
 	// The <cores> wrapper is optional: without it, <core> nodes sit directly
 	// below the <emulator> element.
-	pugi::xml_node coresNode = emulator.child("cores");
-	if (coresNode == nullptr)
+	Utils::Xml::Node coresNode = emulator.child("cores");
+	if (!coresNode)
 		coresNode = emulator;
 
-	for (pugi::xml_node coreNode = coresNode.child("core"); coreNode; coreNode = coreNode.next_sibling("core"))
+	for (const auto& coreNode : coresNode.children("core"))
 	{
-		if (!coreNode.attribute("name"))
+		if (!coreNode.hasAttribute("name"))
 			continue;
 
-		std::string coreNames = coreNode.attribute("name").value();
+		std::string coreNames = coreNode.attribute("name");
 		for (const auto& tmpCoreName : Utils::String::split(coreNames, ','))
 			loadCore(emul, coreNode, Utils::String::trim(tmpCoreName));
 	}

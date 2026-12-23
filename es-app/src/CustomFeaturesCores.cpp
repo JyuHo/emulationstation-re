@@ -3,9 +3,9 @@
 
 #include <utility>
 
-void CustomFeatures::loadCore(EmulatorData& emul, pugi::xml_node coreNode, const std::string& coreName)
+void CustomFeatures::loadCore(EmulatorData& emul, const Utils::Xml::Node& coreNode, const std::string& coreName)
 {
-	EmulatorFeatures::Features coreFeatures = coreNode.attribute("features") ? EmulatorFeatures::parseFeatures(coreNode.attribute("features").value()) : EmulatorFeatures::Features::none;
+	EmulatorFeatures::Features coreFeatures = coreNode.hasAttribute("features") ? EmulatorFeatures::parseFeatures(coreNode.attribute("features")) : EmulatorFeatures::Features::none;
 	CustomFeatures customCoreFeatures = loadCustomFeatures(coreNode);
 
 	if (customCoreFeatures.any([](const auto& x)
@@ -37,27 +37,27 @@ void CustomFeatures::loadCore(EmulatorData& emul, pugi::xml_node coreNode, const
 	loadCoreSystems(emul, coreNode, coreName);
 }
 
-void CustomFeatures::loadCoreSystems(EmulatorData& emul, pugi::xml_node coreNode, const std::string& coreName)
+void CustomFeatures::loadCoreSystems(EmulatorData& emul, const Utils::Xml::Node& coreNode, const std::string& coreName)
 {
 	// Systems can be grouped under <systems> or listed directly under the core.
-	pugi::xml_node systemsNode = coreNode.child("systems");
-	if (systemsNode == nullptr)
+	Utils::Xml::Node systemsNode = coreNode.child("systems");
+	if (!systemsNode)
 		systemsNode = coreNode;
 
-	for (pugi::xml_node systemNode = systemsNode.child("system"); systemNode; systemNode = systemNode.next_sibling("system"))
+	for (const auto& systemNode : systemsNode.children("system"))
 	{
-		if (!systemNode.attribute("name"))
+		if (!systemNode.hasAttribute("name"))
 			continue;
 
-		std::string systemNames = systemNode.attribute("name").value();
+		std::string systemNames = systemNode.attribute("name");
 		for (const auto& tmpSystemName : Utils::String::split(systemNames, ','))
 			loadCoreSystem(emul, systemNode, coreName, Utils::String::trim(tmpSystemName));
 	}
 }
 
-void CustomFeatures::loadCoreSystem(EmulatorData& emul, pugi::xml_node systemNode, const std::string& coreName, const std::string& systemName)
+void CustomFeatures::loadCoreSystem(EmulatorData& emul, const Utils::Xml::Node& systemNode, const std::string& coreName, const std::string& systemName)
 {
-	EmulatorFeatures::Features systemFeatures = systemNode.attribute("features") ? EmulatorFeatures::parseFeatures(systemNode.attribute("features").value()) : EmulatorFeatures::Features::none;
+	EmulatorFeatures::Features systemFeatures = systemNode.hasAttribute("features") ? EmulatorFeatures::parseFeatures(systemNode.attribute("features")) : EmulatorFeatures::Features::none;
 	CustomFeatures customSystemFeatures = loadCustomFeatures(systemNode);
 
 	if (customSystemFeatures.any([](const auto& x)

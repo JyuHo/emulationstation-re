@@ -880,6 +880,26 @@ if(ES_TESTS)
     target_compile_options(es-app-catalog-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-catalog-tests COMMAND es-app-catalog-tests)
 
+    add_executable(es-app-custom-features-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/custom_features_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeatures.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeatureFactory.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeatureParser.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesCores.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesEmulators.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesFiles.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesImport.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesLoader.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesSystems.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/EmulatorFeatures.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlNode.cpp
+        ${ES_STRINGUTIL_SOURCES})
+    target_include_directories(es-app-custom-features-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-app-custom-features-tests PRIVATE es-rust)
+    add_test(NAME es-app-custom-features-tests COMMAND es-app-custom-features-tests)
+
     add_executable(es-app-scraper-key-format-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/scraper_key_format_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperKeyFormat.cpp)

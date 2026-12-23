@@ -1,34 +1,27 @@
 #include "CustomFeatures.h"
 
-void CustomFeatures::importXmlElements(pugi::xml_node& from, const std::string& elementName, pugi::xml_node& to, const std::string& remplacementKey)
+void CustomFeatures::importXmlElements(const Utils::Xml::Node& from, const std::string& elementName, Utils::Xml::Node& to, const std::string& remplacementKey)
 {
 	// Each matching source element either replaces the destination element that
 	// carries the same key, or is appended when no replacement key is used.
-	for (pugi::xml_node system = from.child(elementName.c_str()); system; system = system.next_sibling(elementName.c_str()))
+	for (const auto& element : from.children(elementName))
 	{
 		if (!remplacementKey.empty())
 		{
-			if (!system.attribute(remplacementKey.c_str()))
+			const std::string key = element.attribute(remplacementKey);
+			if (key.empty())
 				continue;
 
-			std::string name = system.attribute(remplacementKey.c_str()).as_string();
-			if (name.empty())
-				continue;
-
-			for (pugi::xml_node& srcSystem : to.children())
+			for (auto& old : to.children(elementName))
 			{
-				if (std::string(srcSystem.name()) != elementName)
+				if (old.attribute(remplacementKey) != key)
 					continue;
 
-				std::string srcName = srcSystem.attribute(remplacementKey.c_str()).as_string();
-				if (srcName != name)
-					continue;
-
-				srcSystem.remove_child(srcSystem);
+				old.remove();
 				break;
 			}
 		}
 
-		to.append_copy(system);
+		to.appendCopy(element);
 	}
 }
