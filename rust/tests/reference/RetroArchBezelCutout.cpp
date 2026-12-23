@@ -7,7 +7,7 @@
 // The game must fill the picture minus those borders. RetroArch stretches the overlay to the
 // screen, so each axis is scaled on its own, as the picture is. Batocera sets the same viewport.
 
-// The C++ code that es-utils/src/retroarch.rs replaced.
+// The C++ code that es-launch/src/retroarch.rs replaced.
 #include "RetroArchBezelCutout.h"
 #include "util/DecorationFiles.h"
 

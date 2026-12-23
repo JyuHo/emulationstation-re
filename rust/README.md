@@ -6,6 +6,7 @@ does the same things as before.
 | Folder | Content |
 |---|---|
 | `es-utils` | The code itself: safe Rust, without anything of C++ in it |
+| `es-launch` | The same for the launcher of games. It is under the LGPL, as `es-launcher`: files adapted from `batocera-launch` go there, and keep their notice |
 | `es-ffi` | The C interface, the only place with `unsafe`. It builds `libes_rust.a` |
 | `es-ffi/include/es_rust.h` | The same interface for C++, written by hand |
 | `tests` | Parity tests: the new code against the C++ code it replaced, kept in `tests/reference` |

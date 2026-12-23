@@ -2,7 +2,7 @@
 
 use crate::list::List;
 use crate::text::{sink, Append, Text};
-use es_utils::gamepad::{self, Input, Kind};
+use es_launch::gamepad::{self, Input, Kind};
 use std::ffi::c_void;
 use std::os::unix::ffi::OsStringExt;
 

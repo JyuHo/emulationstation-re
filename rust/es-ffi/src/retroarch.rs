@@ -1,7 +1,7 @@
 //! The files of `RetroArch`, for the launcher. The value that a file gives is valid until it is changed.
 
 use crate::text::{sink, Append, Text};
-use es_utils::retroarch::{Config, Cutout, Viewport};
+use es_launch::retroarch::{Config, Cutout, Viewport};
 use std::ffi::c_void;
 
 /// # Safety

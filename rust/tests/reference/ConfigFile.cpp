@@ -3,7 +3,7 @@
 // Copyright (c) 2026 The EmulationStation-RE contributors.
 // Adapted from batocera-launch (LibretroConfig), Copyright (c) 2026 The Batocera Team.
 
-// The C++ code that es-utils/src/retroarch.rs replaced.
+// The C++ code that es-launch/src/retroarch.rs replaced.
 #include "ConfigFile.h"
 
 #include <algorithm>

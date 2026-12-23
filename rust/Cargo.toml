@@ -1,5 +1,5 @@
 [workspace]
-members = ["es-utils", "es-ffi"]
+members = ["es-utils", "es-launch", "es-ffi"]
 resolver = "2"
 
 [workspace.package]
