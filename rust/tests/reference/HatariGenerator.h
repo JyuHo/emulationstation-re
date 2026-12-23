@@ -13,7 +13,7 @@
 #include <string_view>
 #include <utility>
 
-namespace es::launcher::hatari
+namespace es::launcher::reference
 {
 	// Configures Hatari (Atari ST, STE, Mega STE, TT and Falcon). Registered as "hatari".
 	//

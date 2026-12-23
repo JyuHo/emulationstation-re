@@ -12,13 +12,20 @@ pub mod retroarch;
 mod config;
 mod dosbox;
 mod files;
+mod hatari;
 mod melonds;
+mod mupen64plus;
+mod mupen64plus_pads;
+mod openmsx;
 mod program;
+mod redream;
 mod scummvm;
 mod shadps4;
 mod stella;
+mod vice;
 mod vita3k;
 mod xemu;
+mod xenia;
 
 use launch::{Command, Error, Launch, Reason};
 
@@ -41,13 +48,19 @@ const fn emulator(name: &'static str, start: fn(&Launch) -> Result<Command, Erro
 }
 
 /// The other ones are still in C++
-const EMULATORS: [Emulator; 7] = [
+const EMULATORS: [Emulator; 13] = [
     emulator("dosbox_staging", dosbox::start),
+    emulator("hatari", hatari::start),
     emulator("melonds", melonds::start),
+    emulator("mupen64plus", mupen64plus::start),
+    emulator("openmsx", openmsx::start),
+    emulator("redream", redream::start),
     emulator("scummvm", scummvm::start),
     emulator("shadps4", shadps4::start),
     emulator("stella", stella::start),
+    emulator("vice", vice::start),
     emulator("vita3k", vita3k::start),
+    emulator("xenia-edge", xenia::start),
     Emulator {
         finish: xemu::finish,
         ..emulator("xemu", xemu::start)

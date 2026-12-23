@@ -12,7 +12,7 @@
 #include <map>
 #include <string>
 
-namespace es::launcher::mupen64plus
+namespace es::launcher::reference
 {
 	// Configures Mupen64Plus (Nintendo 64), its console front-end. Registered as "mupen64plus".
 	//

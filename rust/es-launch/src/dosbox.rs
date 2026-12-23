@@ -9,7 +9,7 @@
 //! The scripts of the game can read `WORKDIR`, `RESDIR` (the folder of `DOSBox` in the configurations of ES, for what
 //! the games share), `RESCONF` (its `dosbox-staging.conf`), `GAMECFG`, `GAMECONF` and `GAMEBAT`, as with Batocera.
 
-use crate::files::{game_folder, list};
+use crate::files::{game_folder, list, name};
 use crate::launch::{bytes, Command, Error, Launch};
 use crate::program;
 use std::path::{Path, PathBuf};
@@ -22,10 +22,6 @@ fn find(folder: &Path, name: &str) -> Option<PathBuf> {
             .is_some_and(|found| found.eq_ignore_ascii_case(name));
         is_named && file.is_file()
     })
-}
-
-fn name(file: &Path) -> &[u8] {
-    file.file_name().map_or(b"", |name| bytes(name.as_ref()))
 }
 
 /// Each "-c" is a command of DOS. Those with "set" leave variables for the scripts of the game.

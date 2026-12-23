@@ -255,6 +255,13 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/launch_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/DosboxStagingGenerator.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/MelonDSGenerator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/HatariGenerator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/Mupen64PlusGenerator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/Mupen64PlusInput.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OpenMSXGenerator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RedreamGenerator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/ViceGenerator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/XeniaGenerator.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/ScummVMGenerator.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/ShadPS4Generator.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/StellaGenerator.cpp
@@ -277,7 +284,13 @@ if(ES_TESTS)
     target_include_directories(es-rust-launch-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
         ${CMAKE_SOURCE_DIR}/es-launcher/include ${CMAKE_SOURCE_DIR}/es-launcher/src ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-rust-launch-parity-tests PRIVATE es-rust)
-    add_test(NAME es-rust-launch-parity-tests COMMAND es-rust-launch-parity-tests)
+    # in parts, that can run at the same time
+    add_test(NAME es-rust-launch-parity-tests-1
+        COMMAND es-rust-launch-parity-tests stella dosbox_staging scummvm melonds openmsx)
+    add_test(NAME es-rust-launch-parity-tests-2
+        COMMAND es-rust-launch-parity-tests shadps4 vita3k xemu hatari)
+    add_test(NAME es-rust-launch-parity-tests-3
+        COMMAND es-rust-launch-parity-tests redream xenia-edge mupen64plus vice)
 
     add_executable(es-rust-json-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/json_parity_tests.cpp

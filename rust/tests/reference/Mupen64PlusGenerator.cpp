@@ -3,21 +3,20 @@
 // Copyright (c) 2026 The EmulationStation-RE contributors.
 // Adapted from batocera-launch (batocera_launch_mupen64plus), Copyright (c) 2026 The Batocera Team.
 
-#include "mupen64plus/Mupen64PlusGenerator.h"
+// The C++ code that es-launch/src/mupen64plus.rs replaced.
+#include "reference/Mupen64PlusGenerator.h"
 
 #include "es-launcher/LaunchError.h"
-#include "mupen64plus/Mupen64PlusInput.h"
+#include "reference/Mupen64PlusInput.h"
 #include "util/EmulatorCommand.h"
 #include "util/Gamepad.h"
 
 #include <algorithm>
 
-namespace es::launcher::mupen64plus
+namespace es::launcher::reference
 {
 	namespace fs = std::filesystem;
 	using util::IniFile;
-
-	ES_LAUNCHER_REGISTER_GENERATOR("mupen64plus", Mupen64PlusGenerator)
 
 	namespace
 	{
@@ -210,4 +209,4 @@ namespace es::launcher::mupen64plus
 		util::forwardEnvironment(cmd);
 		return cmd;
 	}
-}   // namespace es::launcher::mupen64plus
+}   // namespace es::launcher::reference

@@ -3,7 +3,7 @@
 use crate::gamepad::{inputs, PadInput};
 use crate::list::List;
 use crate::text::{sink, Append, Text, Texts};
-use es_launch::launch::{path, Launch, Pad, Paths, Settings, System};
+use es_launch::launch::{path, Launch, Pad, Paths, Settings, State, System};
 use std::collections::BTreeMap;
 use std::ffi::{c_char, c_int, c_void, CString};
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
@@ -33,6 +33,8 @@ pub struct Installed {
 #[repr(C)]
 pub struct LaunchData {
     emulator: Text,
+    core: Text,
+    system_name: Text,
     rom: Text,
     game: List<Choice>,
     system: List<Choice>,
@@ -41,11 +43,15 @@ pub struct LaunchData {
     bios: Text,
     saves: Text,
     screenshots: Text,
+    cache: Text,
     configs: Text,
     installed: List<Installed>,
     width: i32,
     height: i32,
     is_x86_64: bool,
+    has_slot: bool,
+    slot: i32,
+    state: Text,
 }
 
 #[repr(u8)]
@@ -100,6 +106,8 @@ unsafe fn read<'a>(data: &LaunchData) -> Launch<'a> {
         let installed = data.installed.get().iter();
         Launch {
             emulator: data.emulator.get(),
+            core: data.core.get(),
+            system_name: data.system_name.get(),
             rom: path(data.rom.get()),
             settings: Settings {
                 layers: [layer(&data.game), layer(&data.system), layer(&data.global)],
@@ -109,7 +117,12 @@ unsafe fn read<'a>(data: &LaunchData) -> Launch<'a> {
                 bios: path(data.bios.get()),
                 saves: path(data.saves.get()),
                 screenshots: path(data.screenshots.get()),
+                cache: path(data.cache.get()),
                 configs: path(data.configs.get()),
+            },
+            state: State {
+                slot: data.has_slot.then_some(data.slot),
+                file: path(data.state.get()),
             },
             installed: installed
                 .map(|item| (item.emulator.get(), item.arguments.get()))

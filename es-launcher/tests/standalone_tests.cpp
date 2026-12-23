@@ -16,17 +16,11 @@
 #include "azahar/AzaharGenerator.h"
 #include "cemu/CemuGenerator.h"
 #include "xemu/XemuEeprom.h"
-#include "xenia/XeniaGenerator.h"
 #include "rpcs3/Rpcs3Generator.h"
 #include "eden/EdenGenerator.h"
 #include "fritchii/FritchiiGenerator.h"
-#include "mupen64plus/Mupen64PlusGenerator.h"
 #include "supermodel/SupermodelGenerator.h"
 #include "ymir/YmirGenerator.h"
-#include "redream/RedreamGenerator.h"
-#include "hatari/HatariGenerator.h"
-#include "openmsx/OpenMSXGenerator.h"
-#include "vice/ViceGenerator.h"
 #include "util/YamlFile.h"
 
 #include <pugixml.hpp>
@@ -1187,10 +1181,11 @@ static void testMupen64Plus()
 
 	// the N64 layout, chosen in the options
 	ctx.settings = Settings({ { "mupen64-controller1", "n64" } }, {}, {});
-	auto n64 = mupen64plus::Mupen64PlusGenerator::padBindings(ctx, ctx.controllers.front());
-	CHECK(n64["B Button"] == "button(0)");    // ES a
-	CHECK(n64["Z Trig"] == "button(6)");      // ES select
-	CHECK(n64["C Button D"] == "axis(2+)");   // ES l2
+	Launch(ctx).prepare();
+	ini = IniFile::load(tmp.path / "emulators" / "mupen64plus" / "mupen64plus.cfg");
+	CHECK(ini.get("Input-SDL-Control1", "B Button") == "\"button(0)\"");    // ES a
+	CHECK(ini.get("Input-SDL-Control1", "Z Trig") == "\"button(6)\"");      // ES select
+	CHECK(ini.get("Input-SDL-Control1", "C Button D") == "\"axis(2+)\"");   // ES l2
 
 	// without a video plugin, Mupen64Plus's default one
 	ctx.core.clear();
@@ -1485,7 +1480,8 @@ static void testRedream()
 	CHECK(cfg.find("profile0=") != std::string::npos);
 	CHECK(cfg.find("profile1=") == std::string::npos);
 
-	std::string profile = redream::RedreamGenerator::padProfile(makePad(1, 0), 0);
+	std::string profile = cfg.substr(cfg.find("profile0="));
+	profile.resize(profile.find('\n'));
 	CHECK(profile.find(",b:joy0,") != std::string::npos);   // ES "a" is the Dreamcast B
 	CHECK(profile.find(",rtrig:+axis5,") != std::string::npos);
 	CHECK(profile.find(",dpad_left:hat2,") != std::string::npos);
@@ -1539,9 +1535,6 @@ static void testHatari()
 	CHECK(ini.get("Joystick1", "nJoyId") == "0");
 	CHECK(ini.get("Joystick1", "nJoyBut1Index") == "3");   // ES "y"
 	CHECK(ini.get("Log", "bConfirmQuit") == "FALSE");
-
-	CHECK((hatari::HatariGenerator::model("falcon_404") == std::pair<std::string, std::string>("falcon", "404")));
-	CHECK((hatari::HatariGenerator::model("falcon_999") == std::pair<std::string, std::string>("st", "auto")));
 
 	ctx.game.rom = "/roms/atarist/Disk.hd";
 	ctx.settings = Settings({}, { { "hatari_drive", "ACSI" } }, {});
@@ -1608,7 +1601,8 @@ static void testVice()
 	CHECK(!IniFile::load(vicerc).get("VIC20", "JoyDevice2"));
 
 	ctx.core = "x128";
-	CHECK(vice::ViceGenerator::machine(ctx) == "x128");
+	writeFile(tmp.path / "bin" / "x128", "#!/bin/sh\n", true);
+	CHECK(Launch(ctx).prepare().argv[0] == (tmp.path / "bin" / "x128").string());
 
 	// the Flatpak runs the machine as one of its commands
 	ctx.core.clear();
@@ -1656,9 +1650,9 @@ static void testOpenMSX()
 	// a disk as the hard disk, a cassette, a laserdisc in a zip, two disks
 	ctx.settings = Settings({}, { { "openmsx_disk", "hda" } }, {});
 	ctx.game.rom = "/roms/msx2/Game.DSK";
-	CHECK(openmsx::OpenMSXGenerator::mediaArguments(ctx)[2] == "-hda");
+	CHECK(Launch(ctx).prepare().argv[3] == "-hda");
 	ctx.game.rom = "/roms/msx2/Game.cas";
-	CHECK(openmsx::OpenMSXGenerator::mediaArguments(ctx)[2] == "-cassetteplayer");
+	CHECK(Launch(ctx).prepare().argv[3] == "-cassetteplayer");
 
 	// a zip written by hand: one stored file, "Astron Belt.ogv"
 	std::string name = "Astron Belt.ogv";
@@ -1671,18 +1665,17 @@ static void testOpenMSX()
 	std::string end = std::string("PK\x05\x06", 4) + std::string(4, '\0') + u16(1) + u16(1) + u32(uint32_t(central.size())) + u32(uint32_t(local.size())) + u16(0);
 	fs::path zip = tmp.path / "roms" / "Astron.zip";
 	writeFile(zip, local + central + end);
-	CHECK(openmsx::OpenMSXGenerator::zipMediaExtension(zip) == ".ogv");
 	ctx.game.rom = zip;
-	auto args = openmsx::OpenMSXGenerator::mediaArguments(ctx);
-	CHECK(args[1] == "Pioneer_PX-7");
-	CHECK(args[2] == "-laserdisc");
+	auto args = Launch(ctx).prepare().argv;
+	CHECK(args[2] == "Pioneer_PX-7");
+	CHECK(args[3] == "-laserdisc");
 
 	fs::path list = tmp.path / "roms" / "Game.openmsx";
 	writeFile(list, "Disk1.dsk\nDisk2.dsk\n");
 	ctx.game.rom = list;
-	args = openmsx::OpenMSXGenerator::mediaArguments(ctx);
-	CHECK(args[2] == "-diska");
-	CHECK(args[5] == (tmp.path / "roms" / "Disk2.dsk").string());
+	args = Launch(ctx).prepare().argv;
+	CHECK(args[3] == "-diska");
+	CHECK(args[6] == (tmp.path / "roms" / "Disk2.dsk").string());
 }
 
 void tests::runStandaloneTests()

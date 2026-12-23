@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-namespace es::launcher::redream
+namespace es::launcher::reference
 {
 	// Configures Redream (Dreamcast, x86_64). Registered as "redream".
 	//

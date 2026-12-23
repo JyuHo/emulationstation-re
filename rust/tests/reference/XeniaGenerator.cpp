@@ -3,7 +3,8 @@
 // Copyright (c) 2026 The EmulationStation-RE contributors.
 // Adapted from batocera-launch (batocera_launch.emulators.xenia_edge), Copyright (c) 2026 The Batocera Team.
 
-#include "xenia/XeniaGenerator.h"
+// The C++ code that es-launch/src/xenia.rs replaced.
+#include "reference/XeniaGenerator.h"
 
 #include "es-launcher/LaunchError.h"
 #include "util/EmulatorCommand.h"
@@ -11,13 +12,11 @@
 
 #include <fstream>
 
-namespace es::launcher::xenia
+namespace es::launcher::reference
 {
 	namespace fs = std::filesystem;
 	using util::IniFile;
 	using util::tomlString;
-
-	ES_LAUNCHER_REGISTER_GENERATOR("xenia-edge", XeniaGenerator)
 
 	namespace
 	{
@@ -187,4 +186,4 @@ namespace es::launcher::xenia
 		util::forwardEnvironment(cmd);
 		return cmd;
 	}
-}   // namespace es::launcher::xenia
+}   // namespace es::launcher::reference

@@ -8,7 +8,8 @@
 // (screen, logging, pad ids) and builds the command line for floppy, hard-disk
 // and GEMDOS images.
 
-#include "hatari/HatariGenerator.h"
+// The C++ code that es-launch/src/hatari.rs replaced.
+#include "reference/HatariGenerator.h"
 
 #include "es-launcher/LaunchError.h"
 #include "util/EmulatorCommand.h"
@@ -24,12 +25,10 @@
 #include <system_error>
 #include <vector>
 
-namespace es::launcher::hatari
+namespace es::launcher::reference
 {
 	namespace fs = std::filesystem;
 	using util::IniFile;
-
-	ES_LAUNCHER_REGISTER_GENERATOR("hatari", HatariGenerator)
 
 	namespace
 	{

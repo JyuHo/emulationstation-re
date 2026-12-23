@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-namespace es::launcher::openmsx
+namespace es::launcher::reference
 {
 	// Configures openMSX (MSX, MSX2, MSX2+, turboR, ColecoVision, Spectravideo). Registered as
 	// "openmsx".
