@@ -79,22 +79,34 @@ const N64_NAMES: [&[u8]; 5] = [
     b"8BitDo 8BitDo 64 Bluetooth Controller",
 ];
 
-/// The options of a player are "`mupen64-<name><player>`", for four players
-fn option<'a>(settings: &Settings<'a>, name: &str, player: i32) -> Option<&'a [u8]> {
-    let has_options = (1..=4).contains(&player);
-    has_options.then(|| settings.get(&format!("mupen64-{name}{player}")))?
+/// The options of the four players, in full: `build_es_features.py` looks for them
+const LAYOUT: [&str; 4] = [
+    "mupen64-controller1",
+    "mupen64-controller2",
+    "mupen64-controller3",
+    "mupen64-controller4",
+];
+const SENSITIVITY: [&str; 4] = [
+    "mupen64-sensitivity1",
+    "mupen64-sensitivity2",
+    "mupen64-sensitivity3",
+    "mupen64-sensitivity4",
+];
+const DEADZONE: [&str; 4] = [
+    "mupen64-deadzone1",
+    "mupen64-deadzone2",
+    "mupen64-deadzone3",
+    "mupen64-deadzone4",
+];
+
+fn option<'a>(settings: &Settings<'a>, names: [&str; 4], player: i32) -> Option<&'a [u8]> {
+    let number = usize::try_from(player).ok()?.checked_sub(1)?;
+    settings.get(names.get(number)?)
 }
 
 /// A number for an axis, that goes to 32768: the same for both directions
-fn axis_size(
-    settings: &Settings,
-    name: &str,
-    player: i32,
-    size: impl Fn(f64) -> f64,
-    usual: f64,
-) -> String {
-    let text = option(settings, name, player).unwrap_or_default();
-    let (value, length) = leading_double(text);
+fn axis_size(text: Option<&[u8]>, size: impl Fn(f64) -> f64, usual: f64) -> String {
+    let (value, length) = leading_double(text.unwrap_or_default());
     let is_right = length > 0 && value.is_finite();
     let size = (32768.0 * size(if is_right { value } else { usual })).round() as i64;
     format!("{size},{size}")
@@ -170,7 +182,7 @@ fn binding(pad: &Pad, input: &Input, control: &str) -> Option<String> {
 
 /// The controls of the console that this pad has. Several inputs can be for the same one.
 fn bindings(launch: &Launch, pad: &Pad) -> BTreeMap<&'static str, String> {
-    let layout = option(&launch.settings, "controller", pad.player);
+    let layout = option(&launch.settings, LAYOUT, pad.player);
     let is_n64 = layout.is_some_and(|layout| layout != b"retropad")
         || N64_GUIDS.contains(&pad.guid) && N64_NAMES.contains(&pad.name);
 
@@ -221,12 +233,10 @@ pub fn configure(launch: &Launch, ini: &mut Ini) {
         };
         // its reader of files does not know UTF-8
         let name: Vec<u8> = pad.name.iter().copied().filter(u8::is_ascii).collect();
-        let deadzone = axis_size(settings, "deadzone", pad.player, |value| value, 0.01);
+        let deadzone = axis_size(option(settings, DEADZONE, pad.player), |value| value, 0.01);
         // a higher peak makes the stick less sensitive
         let peak = axis_size(
-            settings,
-            "sensitivity",
-            pad.player,
+            option(settings, SENSITIVITY, pad.player),
             |value| 2.0 - value,
             1.0,
         );

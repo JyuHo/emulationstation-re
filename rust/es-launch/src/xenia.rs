@@ -33,7 +33,7 @@ use Kind::{Fixed, Folder, Plain, Rate, Switch, Text, WithoutSync};
 
 /// Each section with its keys
 const SETTINGS: &[(&str, &[(&str, Kind)])] = &[
-    ("APU", &[("apu", Text("apu", "alsa"))]),
+    ("APU", &[("apu", Text("xenia_edge_apu", "alsa"))]),
     (
         "CPU",
         &[
@@ -41,18 +41,24 @@ const SETTINGS: &[(&str, &[(&str, Kind)])] = &[
             ("break_on_unimplemented_instructions", Fixed("false")),
             (
                 "disable_context_promotion",
-                Switch("disable_context_promotion", false),
+                Switch("xenia_edge_disable_context_promotion", false),
             ),
         ],
     ),
-    ("Content", &[("license_mask", Plain("license", "1"))]),
+    (
+        "Content",
+        &[("license_mask", Plain("xenia_edge_license", "1"))],
+    ),
     (
         "Console",
         &[
-            ("internal_display_resolution", Plain("resolution", "8")), // 1080p
-            ("user_country", Plain("country", "103")),
-            ("user_language", Plain("language", "1")),
-            ("widescreen", Switch("widescreen", true)),
+            (
+                "internal_display_resolution",
+                Plain("xenia_edge_resolution", "8"),
+            ), // 1080p
+            ("user_country", Plain("xenia_edge_country", "103")),
+            ("user_language", Plain("xenia_edge_language", "1")),
+            ("widescreen", Switch("xenia_edge_widescreen", true)),
             ("use_50Hz_mode", Rate(|rate| rate == b"50hz")),
         ],
     ),
@@ -62,19 +68,19 @@ const SETTINGS: &[(&str, &[(&str, Kind)])] = &[
             ("fullscreen", Fixed("true")),
             (
                 "postprocess_scaling_and_sharpening",
-                Text("postprocess_scaling_and_sharpening", "bilinear"),
+                Text("xenia_edge_postprocess_scaling_and_sharpening", "bilinear"),
             ),
             (
                 "postprocess_antialiasing",
-                Text("postprocess_antialiasing", "none"),
+                Text("xenia_edge_postprocess_antialiasing", "none"),
             ),
             (
                 "postprocess_ffx_cas_additional_sharpness",
-                Plain("postprocess_ffx_cas_additional_sharpness", "0.0"),
+                Plain("xenia_edge_postprocess_ffx_cas_additional_sharpness", "0.0"),
             ),
             (
                 "postprocess_ffx_fsr_sharpness_reduction",
-                Plain("postprocess_ffx_fsr_sharpness_reduction", "0.2"),
+                Plain("xenia_edge_postprocess_ffx_fsr_sharpness_reduction", "0.2"),
             ),
             ("present_letterbox", Fixed("true")),
         ],
@@ -83,29 +89,38 @@ const SETTINGS: &[(&str, &[(&str, Kind)])] = &[
         "General",
         &[
             ("discord", Fixed("false")),
-            ("apply_patches", Switch("patches", false)),
+            ("apply_patches", Switch("xenia_edge_patches", false)),
         ],
     ),
     (
         "GPU",
         &[
             ("gpu", Fixed("\"vulkan\"")),
-            ("framerate_limit", Plain("vsync_fps", "0")), // none
+            ("framerate_limit", Plain("xenia_edge_vsync_fps", "0")), // none
             (
                 "render_target_path",
-                Text("render_target_path", "performance"),
+                Text("xenia_edge_render_target_path", "performance"),
             ),
-            ("occlusion_query", Text("occlusion_query", "fast")),
+            (
+                "occlusion_query",
+                Text("xenia_edge_occlusion_query", "fast"),
+            ),
             (
                 "precise_interpolation",
-                Switch("precise_interpolation", true),
+                Switch("xenia_edge_precise_interpolation", true),
             ),
             (
                 "async_shader_compilation",
-                Switch("async_shader_compilation", true),
+                Switch("xenia_edge_async_shader_compilation", true),
             ),
-            ("draw_resolution_scale_x", Plain("resolution_scale", "1")),
-            ("draw_resolution_scale_y", Plain("resolution_scale", "1")),
+            (
+                "draw_resolution_scale_x",
+                Plain("xenia_edge_resolution_scale", "1"),
+            ),
+            (
+                "draw_resolution_scale_y",
+                Plain("xenia_edge_resolution_scale", "1"),
+            ),
             (
                 "guest_display_refresh_cap",
                 Rate(|rate| rate != b"uncapped"),
@@ -117,19 +132,19 @@ const SETTINGS: &[(&str, &[(&str, Kind)])] = &[
         &[
             (
                 "texture_cache_memory_limit_hard",
-                Plain("limit_hard", "768"),
+                Plain("xenia_edge_limit_hard", "768"),
             ),
             (
                 "texture_cache_memory_limit_render_to_texture",
-                Plain("limit_render_to_texture", "24"),
+                Plain("xenia_edge_limit_render_to_texture", "24"),
             ),
             (
                 "texture_cache_memory_limit_soft",
-                Plain("limit_soft", "384"),
+                Plain("xenia_edge_limit_soft", "384"),
             ),
             (
                 "texture_cache_memory_limit_soft_lifetime",
-                Plain("limit_soft_lifetime", "30"),
+                Plain("xenia_edge_limit_soft_lifetime", "30"),
             ),
         ],
     ),
@@ -139,13 +154,13 @@ const SETTINGS: &[(&str, &[(&str, Kind)])] = &[
             ("hid", Fixed("\"sdl\"")), // the only one that sees the pads as ES does
             (
                 "left_stick_deadzone_percentage",
-                Plain("deadzone_left", "0.0"),
+                Plain("xenia_edge_deadzone_left", "0.0"),
             ),
             (
                 "right_stick_deadzone_percentage",
-                Plain("deadzone_right", "0.0"),
+                Plain("xenia_edge_deadzone_right", "0.0"),
             ),
-            ("vibration", Switch("vibration", true)),
+            ("vibration", Switch("xenia_edge_vibration", true)),
         ],
     ),
     (
@@ -164,7 +179,7 @@ const SETTINGS: &[(&str, &[(&str, Kind)])] = &[
             ("content_root", Folder(saves)),
             ("cache_root", Folder(cache)),
             ("mount_scratch", Fixed("true")),
-            ("mount_cache", Switch("cache", true)),
+            ("mount_cache", Switch("xenia_edge_cache", true)),
         ],
     ),
     (
@@ -173,7 +188,7 @@ const SETTINGS: &[(&str, &[(&str, Kind)])] = &[
             ("guide_button", Fixed("false")),
             (
                 "show_achievement_notification",
-                Switch("achievement", false),
+                Switch("xenia_edge_achievement", false),
             ),
         ],
     ),
@@ -227,19 +242,18 @@ fn game(rom: &Path) -> Result<PathBuf, Error> {
 
 fn configure(launch: &Launch, ini: &mut Ini) {
     let settings = &launch.settings;
-    let option = |name: &str| format!("xenia_edge_{name}");
-    let rate = settings.text(&option("guest_refresh_rate"), "60hz");
+    let rate = settings.text("xenia_edge_guest_refresh_rate", "60hz");
     for (name, keys) in SETTINGS {
         let mut section = section(ini, name);
         for (key, kind) in *keys {
             match kind {
                 Fixed(value) => section.set(key, value),
-                Plain(name, usual) => section.set(key, settings.text(&option(name), usual)),
-                Text(name, usual) => section.set_text(key, settings.text(&option(name), usual)),
-                Switch(name, usual) => section.set_on(key, settings.is_on(&option(name), *usual)),
+                Plain(name, usual) => section.set(key, settings.text(name, usual)),
+                Text(name, usual) => section.set_text(key, settings.text(name, usual)),
+                Switch(name, usual) => section.set_on(key, settings.is_on(name, *usual)),
                 Folder(folder) => section.set_text(key, bytes(&folder(launch))),
                 Rate(is_on) => section.set_on(key, is_on(rate)),
-                WithoutSync => section.set_on(key, !settings.is_on(&option("vsync"), true)),
+                WithoutSync => section.set_on(key, !settings.is_on("xenia_edge_vsync", true)),
             };
         }
     }
