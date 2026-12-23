@@ -9,6 +9,7 @@
 
 #include <sys/stat.h>
 #include <string.h>
+#include <cerrno>
 #include <algorithm>
 #include <set>
 #include <thread>
@@ -25,21 +26,24 @@ namespace Utils
 	namespace FileSystem
 	{
 
-		// renameFile, copyFile and deleteDirectoryFiles: thin wrappers over the
-		// POSIX calls with an overwrite flag and cache invalidation on success.
+		// renameFile and copyFile: thin wrappers over the POSIX calls with an
+		// overwrite flag and cache invalidation.
 		bool renameFile(const std::string& src, const std::string& dst, bool overWrite)
 		{
 			std::string path = getGenericPath(src);
 			if (!exists(path, false))
 				return true;
 
-			if (overWrite && exists(dst, false))
-				removeFile(dst);
+			// The new file takes the place of the old one at once: nothing is lost if this fails, on another
+			// disk for example. Only a file and an empty folder cannot replace each other
+			bool renamed = std::rename(src.c_str(), dst.c_str()) == 0;
+			if (!renamed && overWrite && (errno == EISDIR || errno == ENOTDIR))
+				renamed = removeFile(dst) && std::rename(src.c_str(), dst.c_str()) == 0;
 
 			FileCache::remove(path);
-			FileCache::remove(dst);
+			FileCache::remove(getGenericPath(dst));
 
-			return std::rename(src.c_str(), dst.c_str()) == 0;
+			return renamed;
 		}
 
 		bool copyFile(const std::string& src, const std::string& dst)
@@ -78,27 +82,6 @@ namespace Utils
 
 			return true;
 		}   // removeFile
-
-		void deleteDirectoryFiles(const std::string& path, bool deleteDirectory)
-		{
-			std::vector<std::string> directories;
-
-			auto files = Utils::FileSystem::getDirContent(path, true, true);
-			std::reverse(std::begin(files), std::end(files));
-			for (auto file : files)   // NOLINT
-			{
-				if (Utils::FileSystem::isDirectory(file))
-					directories.push_back(file);
-				else
-					Utils::FileSystem::removeFile(file);
-			}
-
-			for (auto file : directories)   // NOLINT
-				removeDirectory(file);
-
-			if (deleteDirectory)
-				removeDirectory(path);
-		}
 
 	}   // namespace FileSystem
 }   // namespace Utils

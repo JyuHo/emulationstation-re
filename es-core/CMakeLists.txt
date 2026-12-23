@@ -478,6 +478,7 @@ set(CORE_SOURCES
 	# Utils
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/FileSystemUtil.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/FileSystemArchive.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/FileSystemDelete.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/FileSystemCache.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/FileSystemDirectory.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/FileSystemFileIO.cpp
