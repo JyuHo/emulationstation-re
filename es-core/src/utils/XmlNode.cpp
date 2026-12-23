@@ -42,6 +42,12 @@ namespace Utils
 			return mDocument ? RustText::text(es_xml_text(mDocument, mIndex)) : "";
 		}
 
+		bool Node::hasAttribute(const std::string& name) const
+		{
+			EsText value{};
+			return find(name, value);
+		}
+
 		std::string Node::attribute(const std::string& name) const
 		{
 			EsText value{};

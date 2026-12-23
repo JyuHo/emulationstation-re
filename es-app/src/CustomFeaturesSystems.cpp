@@ -3,28 +3,28 @@
 
 #include <utility>
 
-void CustomFeatures::loadEmulatorSystems(EmulatorData& emul, pugi::xml_node emulator)
+void CustomFeatures::loadEmulatorSystems(EmulatorData& emul, const Utils::Xml::Node& emulator)
 {
 	// Emulator-level systems complement the systems declared below each core;
 	// the <systems> wrapper is optional.
-	pugi::xml_node systemsNode = emulator.child("systems");
-	if (systemsNode == nullptr)
+	Utils::Xml::Node systemsNode = emulator.child("systems");
+	if (!systemsNode)
 		systemsNode = emulator;
 
-	for (pugi::xml_node systemNode = systemsNode.child("system"); systemNode; systemNode = systemNode.next_sibling("system"))
+	for (const auto& systemNode : systemsNode.children("system"))
 	{
-		if (!systemNode.attribute("name"))
+		if (!systemNode.hasAttribute("name"))
 			continue;
 
-		std::string systemNames = systemNode.attribute("name").value();
+		std::string systemNames = systemNode.attribute("name");
 		for (const auto& tmpSystemName : Utils::String::split(systemNames, ','))
 			loadEmulatorSystem(emul, systemNode, Utils::String::trim(tmpSystemName));
 	}
 }
 
-void CustomFeatures::loadEmulatorSystem(EmulatorData& emul, pugi::xml_node systemNode, const std::string& systemName)
+void CustomFeatures::loadEmulatorSystem(EmulatorData& emul, const Utils::Xml::Node& systemNode, const std::string& systemName)
 {
-	EmulatorFeatures::Features systemFeatures = systemNode.attribute("features") ? EmulatorFeatures::parseFeatures(systemNode.attribute("features").value()) : EmulatorFeatures::Features::none;
+	EmulatorFeatures::Features systemFeatures = systemNode.hasAttribute("features") ? EmulatorFeatures::parseFeatures(systemNode.attribute("features")) : EmulatorFeatures::Features::none;
 	CustomFeatures customSystemFeatures = loadCustomFeatures(systemNode);
 
 	bool systemFound = false;

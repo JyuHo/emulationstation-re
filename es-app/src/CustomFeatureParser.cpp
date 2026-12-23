@@ -3,15 +3,15 @@
 
 #include <algorithm>
 
-CustomFeatures CustomFeatures::loadCustomFeatures(pugi::xml_node node)
+CustomFeatures CustomFeatures::loadCustomFeatures(const Utils::Xml::Node& node)
 {
 	CustomFeatures ret;
 
 	// The features attribute references shared features by value; only the
 	// shared declarations carry the description, choices and order.
-	if (node.attribute("features"))
+	if (node.hasAttribute("features"))
 	{
-		auto features = node.attribute("features").value();
+		auto features = node.attribute("features");
 		for (const auto& name : Utils::String::split(features, ','))
 		{
 			std::string featureValue = Utils::String::trim(name);
@@ -23,11 +23,11 @@ CustomFeatures CustomFeatures::loadCustomFeatures(pugi::xml_node node)
 		}
 	}
 
-	pugi::xml_node customFeatures = node.child("features");
-	if (customFeatures == nullptr)
+	Utils::Xml::Node customFeatures = node.child("features");
+	if (!customFeatures)
 		customFeatures = node;
 
-	for (pugi::xml_node featureNode = customFeatures.first_child(); featureNode; featureNode = featureNode.next_sibling())
+	for (Utils::Xml::Node featureNode = customFeatures.firstChild(); featureNode; featureNode = featureNode.next())
 	{
 		std::string name = featureNode.name();
 		if (name == "sharedFeature")
@@ -50,22 +50,22 @@ CustomFeatures CustomFeatures::loadCustomFeatures(pugi::xml_node node)
 	return ret;
 }
 
-bool CustomFeatures::loadSharedFeature(pugi::xml_node featureNode, CustomFeature& feature)
+bool CustomFeatures::loadSharedFeature(const Utils::Xml::Node& featureNode, CustomFeature& feature)
 {
 	// A shared reference can target the feature name or its value; the local
 	// node may override the presentation attributes but not the choices.
 	auto it = SharedFeatures.cend();
 
-	if (featureNode.attribute("name"))
+	if (featureNode.hasAttribute("name"))
 	{
-		std::string featureName = featureNode.attribute("name").value();
+		std::string featureName = featureNode.attribute("name");
 		it = std::find_if(SharedFeatures.cbegin(), SharedFeatures.cend(), [featureName](const CustomFeature& x)
 		    { return x.name == featureName; });
 	}
 
-	if (it == SharedFeatures.cend() && featureNode.attribute("value"))
+	if (it == SharedFeatures.cend() && featureNode.hasAttribute("value"))
 	{
-		std::string featureValue = featureNode.attribute("value").value();
+		std::string featureValue = featureNode.attribute("value");
 		it = std::find_if(SharedFeatures.cbegin(), SharedFeatures.cend(), [featureValue](const CustomFeature& x)
 		    { return x.value == featureValue; });
 	}
@@ -75,23 +75,23 @@ bool CustomFeatures::loadSharedFeature(pugi::xml_node featureNode, CustomFeature
 
 	feature = *it;
 
-	if (featureNode.attribute("submenu"))
-		feature.submenu = featureNode.attribute("submenu").value();
+	if (featureNode.hasAttribute("submenu"))
+		feature.submenu = featureNode.attribute("submenu");
 
-	if (featureNode.attribute("preset"))
-		feature.preset = featureNode.attribute("preset").value();
+	if (featureNode.hasAttribute("preset"))
+		feature.preset = featureNode.attribute("preset");
 
-	if (featureNode.attribute("preset-parameters"))
-		feature.preset_parameters = featureNode.attribute("preset-parameters").value();
+	if (featureNode.hasAttribute("preset-parameters"))
+		feature.preset_parameters = featureNode.attribute("preset-parameters");
 
-	if (featureNode.attribute("group"))
-		feature.group = featureNode.attribute("group").value();
+	if (featureNode.hasAttribute("group"))
+		feature.group = featureNode.attribute("group");
 
-	if (featureNode.attribute("order"))
-		feature.order = Utils::String::toInteger(featureNode.attribute("order").value());
+	if (featureNode.hasAttribute("order"))
+		feature.order = Utils::String::toInteger(featureNode.attribute("order"));
 
-	if (featureNode.attribute("requires"))
-		feature.requiredSetting = featureNode.attribute("requires").value();
+	if (featureNode.hasAttribute("requires"))
+		feature.requiredSetting = featureNode.attribute("requires");
 
 	return true;
 }

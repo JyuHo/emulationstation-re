@@ -8,9 +8,9 @@
 #include <string>
 #include <vector>
 #include <map>
-#include <pugixml/src/pugixml.hpp>
 
 #include "utils/VectorEx.h"
+#include "utils/XmlNode.h"
 
 struct CustomFeatureChoice
 {
@@ -65,25 +65,25 @@ class CustomFeatures : public VectorEx<CustomFeature>
 	bool hasGlobalFeature(const std::string& name) const;
 
   private:
-	static CustomFeatures loadCustomFeatures(pugi::xml_node node);
-	static bool loadSharedFeature(pugi::xml_node featureNode, CustomFeature& feature);
-	static bool loadFeatureNode(pugi::xml_node featureNode, CustomFeature& feature);
+	static CustomFeatures loadCustomFeatures(const Utils::Xml::Node& node);
+	static bool loadSharedFeature(const Utils::Xml::Node& featureNode, CustomFeature& feature);
+	static bool loadFeatureNode(const Utils::Xml::Node& featureNode, CustomFeature& feature);
 
-	static void loadAdditionnalFeatures(pugi::xml_node& srcSystems);
-	static void loadAdditionalFeaturesFile(pugi::xml_node& srcSystems, const std::string& path);
-	static void mergeSharedFeatures(pugi::xml_node& srcSystems, pugi::xml_node systemList);
-	static void mergeGlobalFeatures(pugi::xml_node& srcSystems, pugi::xml_node systemList);
+	static void loadAdditionnalFeatures(Utils::Xml::Node& srcSystems);
+	static void loadAdditionalFeaturesFile(Utils::Xml::Node& srcSystems, const std::string& path);
+	static void mergeSharedFeatures(Utils::Xml::Node& srcSystems, const Utils::Xml::Node& systemList);
+	static void mergeGlobalFeatures(Utils::Xml::Node& srcSystems, const Utils::Xml::Node& systemList);
 
-	static void importXmlElements(pugi::xml_node& from, const std::string& elementName, pugi::xml_node& to, const std::string& remplacementKey = "");
+	static void importXmlElements(const Utils::Xml::Node& from, const std::string& elementName, Utils::Xml::Node& to, const std::string& remplacementKey = "");
 
-	static void loadEmulator(pugi::xml_node emulator);
-	static void loadEmulatorFeatures(EmulatorData& emul, pugi::xml_node emulator);
-	static void loadEmulatorCores(EmulatorData& emul, pugi::xml_node emulator);
-	static void loadCore(EmulatorData& emul, pugi::xml_node coreNode, const std::string& coreName);
-	static void loadCoreSystems(EmulatorData& emul, pugi::xml_node coreNode, const std::string& coreName);
-	static void loadCoreSystem(EmulatorData& emul, pugi::xml_node systemNode, const std::string& coreName, const std::string& systemName);
-	static void loadEmulatorSystems(EmulatorData& emul, pugi::xml_node emulator);
-	static void loadEmulatorSystem(EmulatorData& emul, pugi::xml_node systemNode, const std::string& systemName);
+	static void loadEmulator(const Utils::Xml::Node& emulator);
+	static void loadEmulatorFeatures(EmulatorData& emul, const Utils::Xml::Node& emulator);
+	static void loadEmulatorCores(EmulatorData& emul, const Utils::Xml::Node& emulator);
+	static void loadCore(EmulatorData& emul, const Utils::Xml::Node& coreNode, const std::string& coreName);
+	static void loadCoreSystems(EmulatorData& emul, const Utils::Xml::Node& coreNode, const std::string& coreName);
+	static void loadCoreSystem(EmulatorData& emul, const Utils::Xml::Node& systemNode, const std::string& coreName, const std::string& systemName);
+	static void loadEmulatorSystems(EmulatorData& emul, const Utils::Xml::Node& emulator);
+	static void loadEmulatorSystem(EmulatorData& emul, const Utils::Xml::Node& systemNode, const std::string& systemName);
 };
 
 class EmulatorFeatures
