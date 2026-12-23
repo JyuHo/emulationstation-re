@@ -3,70 +3,28 @@
 #include "Settings.h"
 
 #include <string>
-#include <sys/stat.h>
-#include <unistd.h>
 
 namespace Utils
 {
 	namespace FileSystem
 	{
 
+		// Nothing to remove, or a folder that exists already, is a success
 		bool removeDirectory(const std::string& _path)
 		{
-			std::string path = getGenericPath(_path);
-
-			// don't remove if it doesn't exists
-			if (!exists(path, false))
-				return true;
-
-			FileSystemCache::reset(path);
-			return (rmdir(path.c_str()) == 0);
+			return es_disk_remove_folder(RustText::view(_path), Settings::UseFileCache());
 		}
 
+		// A link is removed, never what it leads to
 		bool removeFile(const std::string& _path)
 		{
-			std::string path = getGenericPath(_path);
-
-			// don't remove if it doesn't exists
-			if (!exists(path, false))
-				return true;
-
-			FileSystemCache::reset(path);
-			if (isDirectory(_path))
-				return (rmdir(path.c_str()) == 0);
-
-			// try to remove file
-			return (unlink(path.c_str()) == 0);
-
-		}   // removeFile
+			return es_disk_remove(RustText::view(_path), Settings::UseFileCache());
+		}
 
 		bool createDirectory(const std::string& _path)
 		{
-			std::string path = getGenericPath(_path);
-
-			// don't create if it already exists
-			if (exists(path, false))
-				return true;
-
-			FileSystemCache::reset(path);
-
-			// try to create directory
-			if (mkdir(path.c_str(), 0755) == 0)
-				return true;
-
-			// failed to create directory, try to create the parent
-			std::string parent = getParent(path);
-
-			// only try to create parent if it's not identical to path
-			if (parent != path)
-				createDirectory(parent);
-
-			// try to create directory again now that the parent should exist
-			if (mkdir(path.c_str(), 0755) == 0)
-				return true;
-
-			return false;
-		}   // createDirectory
+			return es_disk_create_folder(RustText::view(_path), Settings::UseFileCache());
+		}
 
 		static EsDiskState getState(const std::string& _path, bool refresh = false)
 		{

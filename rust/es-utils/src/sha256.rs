@@ -1,8 +1,7 @@
 //! SHA-256 (FIPS 180-4), to check what ES downloads against a published hash.
 
 use crate::blocks::{self, BLOCK_SIZE};
-use std::fs::File;
-use std::io::{self, ErrorKind, Read};
+use std::io;
 use std::path::Path;
 
 #[rustfmt::skip]
@@ -68,17 +67,9 @@ impl Sha256 {
 
     /// The digest of a file, read piece by piece: it does not have to fit in memory.
     pub fn of_file(path: &Path) -> io::Result<[u8; 32]> {
-        let mut file = File::open(path)?;
         let mut sha = Self::new();
-        let mut buffer = vec![0; 1 << 16];
-        loop {
-            match file.read(&mut buffer) {
-                Ok(0) => return Ok(sha.digest()),
-                Ok(count) => sha.update(&buffer[..count]),
-                Err(error) if error.kind() == ErrorKind::Interrupted => {}
-                Err(error) => return Err(error),
-            }
-        }
+        blocks::read_file(path, |piece| sha.update(piece))?;
+        Ok(sha.digest())
     }
 }
 

@@ -46,14 +46,6 @@ pub unsafe extern "C" fn es_file_write(file: Text, content: Text) -> bool {
 }
 
 /// # Safety
-/// The paths are valid.
-#[no_mangle]
-pub unsafe extern "C" fn es_file_copy(from: Text, to: Text) -> bool {
-    // SAFETY: guaranteed by the caller
-    unsafe { files::copy(path(from), path(to)).is_ok() }
-}
-
-/// # Safety
 /// The path is valid.
 #[no_mangle]
 pub unsafe extern "C" fn es_file_crc32(file: Text, crc: &mut u32) -> bool {

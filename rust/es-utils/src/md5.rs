@@ -1,6 +1,8 @@
 //! MD5 (RFC 1321). ES only uses it to recognise files, never to protect anything.
 
 use crate::blocks::{self, BLOCK_SIZE};
+use std::io;
+use std::path::Path;
 
 /// 2^32 * |sin(i + 1)|
 #[rustfmt::skip]
@@ -67,6 +69,13 @@ impl Md5 {
             bytes.copy_from_slice(&word.to_le_bytes());
         }
         digest
+    }
+
+    /// The digest of a file, read piece by piece: it does not have to fit in memory.
+    pub fn of_file(path: &Path) -> io::Result<[u8; 16]> {
+        let mut md5 = Self::new();
+        blocks::read_file(path, |piece| md5.update(piece))?;
+        Ok(md5.digest())
     }
 }
 

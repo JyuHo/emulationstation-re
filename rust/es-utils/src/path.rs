@@ -104,6 +104,28 @@ pub fn extension(path: &[u8], with_point: bool) -> &[u8] {
     }
 }
 
+/// What ES can do with a file, from its extension.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum Media {
+    Other,
+    Image,
+    Svg,
+    Video,
+    Audio,
+}
+
+pub fn media(path: &[u8]) -> Media {
+    match extension(path, false).to_ascii_lowercase().as_slice() {
+        b"jpg" | b"png" | b"jpeg" | b"gif" | b"webp" => Media::Image,
+        b"svg" => Media::Svg,
+        b"mp4" | b"avi" | b"mkv" | b"webm" => Media::Video,
+        b"mp3" | b"wav" | b"ogg" | b"flac" | b"mod" | b"xm" | b"stm" | b"s3m" | b"far" | b"it"
+        | b"669" | b"mtm" | b"opus" => Media::Audio,
+        _ => Media::Other,
+    }
+}
+
 /// An empty extension removes the one of the path.
 pub fn change_extension(path: &[u8], extension: &[u8]) -> Vec<u8> {
     if path.is_empty() {
@@ -234,6 +256,17 @@ pub fn resolve(path: &[u8], folder: &[u8], home: &[u8]) -> (Vec<u8>, bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn media_files() {
+        assert_eq!(media(b"/a/b.PNG"), Media::Image);
+        assert_eq!(media(b"b.svg"), Media::Svg);
+        assert_eq!(media(b"b.MkV"), Media::Video);
+        assert_eq!(media(b"b.669"), Media::Audio);
+        for path in [&b"png"[..], b"", b"a.png/b", b"a.pn", b"a.png."] {
+            assert_eq!(media(path), Media::Other);
+        }
+    }
 
     fn text(path: impl AsRef<[u8]>) -> String {
         String::from_utf8(path.as_ref().to_vec()).expect("only UTF-8 here")

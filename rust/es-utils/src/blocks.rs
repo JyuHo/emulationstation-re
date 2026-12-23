@@ -1,6 +1,10 @@
 //! What MD5 and SHA-256 share: both work on blocks of 64 bytes, and end with a 1 bit, zeros and the
 //! length of the data.
 
+use std::fs::File;
+use std::io::{self, ErrorKind, Read};
+use std::path::Path;
+
 pub const BLOCK_SIZE: usize = 64;
 
 /// Adds `data` after the `length` bytes already seen, whose incomplete last block is in `buffer`.
@@ -53,4 +57,18 @@ pub fn finish(
 
     block[BLOCK_SIZE - length_field.len()..].copy_from_slice(&length_field);
     transform(&block);
+}
+
+/// Reads a file piece by piece: it does not have to fit in memory.
+pub fn read_file(path: &Path, mut update: impl FnMut(&[u8])) -> io::Result<()> {
+    let mut file = File::open(path)?;
+    let mut buffer = vec![0; 1 << 16];
+    loop {
+        match file.read(&mut buffer) {
+            Ok(0) => return Ok(()),
+            Ok(count) => update(&buffer[..count]),
+            Err(error) if error.kind() == ErrorKind::Interrupted => {}
+            Err(error) => return Err(error),
+        }
+    }
 }

@@ -63,3 +63,19 @@ pub unsafe extern "C" fn es_sha256_file(
         Err(_) => false,
     }
 }
+
+/// False when the file cannot be read; `digest` is then left alone.
+///
+/// # Safety
+/// `path` points to `length` bytes.
+#[no_mangle]
+pub unsafe extern "C" fn es_md5_file(
+    path: *const u8,
+    length: usize,
+    digest: &mut [u8; 16],
+) -> bool {
+    // SAFETY: guaranteed by the caller
+    let path = OsStr::from_bytes(unsafe { bytes(path, length) });
+    let result = Md5::of_file(Path::new(path));
+    result.map(|value| *digest = value).is_ok()
+}
