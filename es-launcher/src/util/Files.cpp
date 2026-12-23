@@ -91,8 +91,13 @@ namespace es::launcher::util
 		{
 			std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
 			out.write(content.data(), static_cast<std::streamsize>(content.size()));
+			out.close();   // a full disk is often only noticed here
 			if (!out)
+			{
+				std::error_code ec;
+				fs::remove(tmp, ec);
 				throw fs::filesystem_error("cannot write", tmp, std::make_error_code(std::errc::io_error));
+			}
 		}
 		fs::rename(tmp, path);
 	}
