@@ -17,6 +17,7 @@ mod path;
 mod text;
 mod time;
 mod unicode;
+mod zip;
 
 /// # Safety
 /// `data` must point to `length` readable bytes that nobody changes during `'a`, unless `length` is 0.

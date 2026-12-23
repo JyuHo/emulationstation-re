@@ -176,6 +176,27 @@ extern "C"
 	bool es_file_info(EsText file, EsFileInfo* info);
 	void es_size_text(uint64_t size, size_t unit, void* out, EsAppend append);   // unit: 0 for KB, 1 for MB
 	uint32_t es_crc32(uint32_t crc, EsText data);
+
+	// ZIP archives. es_zip_open gives null if the file is not one; es_zip_close accepts null
+	struct EsZip;
+	struct EsZipEntry
+	{
+		EsText name;
+		uint64_t compressedSize;
+		uint64_t size;
+		uint32_t crc;
+	};
+	struct EsDosTime
+	{
+		uint16_t date;
+		uint16_t time;
+	};
+	EsZip* es_zip_open(EsText file);
+	void es_zip_close(EsZip* zip);
+	void es_zip_entries(const EsZip* zip, void* out, void (*add)(void* out, const EsZipEntry* entry));
+	bool es_zip_read(const EsZip* zip, EsText name, void* out, size_t (*write)(void* out, uint64_t place, const void* data, size_t length));
+	bool es_zip_extract(const EsZip* zip, EsText name, EsText file, EsDosTime* time);   // time: the one of the entry, in local time
+	bool es_gunzip(EsText data, void* out, EsAppend append);
 }
 
 #endif   // ES_RUST_H
