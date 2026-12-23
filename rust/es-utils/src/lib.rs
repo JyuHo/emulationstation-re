@@ -22,6 +22,7 @@ pub mod korean;
 pub mod language;
 pub mod md5;
 pub mod numbers;
+pub mod pad;
 pub mod path;
 mod pinyin;
 pub mod replace;

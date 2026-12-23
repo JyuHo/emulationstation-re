@@ -20,6 +20,7 @@ mod ini;
 mod korean;
 mod language;
 mod numbers;
+mod pad;
 mod path;
 mod replace;
 mod retroarch;
