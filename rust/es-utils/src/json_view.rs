@@ -1,0 +1,81 @@
+//! Reads the answers of web sites. What is missing, or has the wrong type, gives nothing: a whole path can be followed
+//! before looking at the result.
+
+use crate::json::{Json, Value};
+
+#[derive(Clone, Copy)]
+pub struct View<'a> {
+    json: &'a Json,
+    node: Option<usize>,
+}
+
+impl<'a> View<'a> {
+    /// The value that contains all the others
+    pub fn root(json: &'a Json) -> Self {
+        let node = Some(0);
+        View { json, node }
+    }
+
+    fn value(self) -> Option<&'a Value> {
+        self.node.map(|node| self.json.value(node))
+    }
+
+    /// The value of an object with this key
+    pub fn get(self, name: &str) -> Self {
+        let find = |node| self.json.find(node, name.as_bytes());
+        View {
+            node: self.node.and_then(find),
+            ..self
+        }
+    }
+
+    /// An empty text for what is not a text
+    pub fn text(self) -> &'a [u8] {
+        match self.value() {
+            Some(Value::Text(text)) => text,
+            _ => b"",
+        }
+    }
+
+    /// A whole number that the type can hold
+    pub fn integer<T: TryFrom<i64>>(self) -> Option<T> {
+        match self.value() {
+            Some(&Value::Integer(value)) => value.try_into().ok(),
+            _ => None,
+        }
+    }
+
+    pub fn is_true(self) -> bool {
+        matches!(self.value(), Some(Value::Bool(true)))
+    }
+
+    /// The values of an array
+    pub fn items(self) -> impl ExactSizeIterator<Item = View<'a>> {
+        let children: &[usize] = match self.value() {
+            Some(Value::Array(children)) => children,
+            _ => &[],
+        };
+        children.iter().map(move |&child| View {
+            node: Some(child),
+            ..self
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn missing_values() {
+        let json = Json::parse(br#"{"a":{"b":[1,"x",true]},"c":300}"#).unwrap();
+        let root = View::root(&json);
+        let items: Vec<_> = root.get("a").get("b").items().collect();
+        assert_eq!(items[0].integer(), Some(1_i32));
+        assert_eq!(items[1].text(), b"x");
+        assert!(items[2].is_true());
+        assert_eq!(root.get("c").integer::<u8>(), None);
+        assert_eq!(root.get("x").get("b").items().len(), 0);
+        assert_eq!(root.get("c").get("b").text(), b"");
+    }
+}

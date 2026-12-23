@@ -1,6 +1,7 @@
+// The C++ code that es-utils/src/steam*.rs replaced.
 // Names and identifiers of the Steam scraper: the app id of a launcher file, the store language and
 // the comparison of two titles.
-#include "scrapers/SteamStoreData.h"
+#include "SteamStoreData.h"
 
 #include <algorithm>
 #include <cctype>
@@ -82,7 +83,7 @@ namespace
 	}
 }   // namespace
 
-uint32_t SteamStore::appIdFromLauncher(const std::string& stem, const std::string& content)
+uint32_t OldSteamStore::appIdFromLauncher(const std::string& stem, const std::string& content)
 {
 	if (const uint32_t id = parseAppId(stem))
 		return id;
@@ -109,7 +110,7 @@ uint32_t SteamStore::appIdFromLauncher(const std::string& stem, const std::strin
 	return parseAppId(content.substr(first, content.find_last_not_of(blanks) - first + 1));
 }
 
-std::string SteamStore::languageFromLocale(const std::string& locale)
+std::string OldSteamStore::languageFromLocale(const std::string& locale)
 {
 	static const std::map<std::string, std::string> languages = {
 		{ "ar", "arabic" }, { "cs", "czech" }, { "de", "german" }, { "el", "greek" }, { "es", "spanish" },
@@ -127,7 +128,7 @@ std::string SteamStore::languageFromLocale(const std::string& locale)
 	return it == languages.cend() ? "english" : it->second;
 }
 
-bool SteamStore::isSameTitle(const std::string& left, const std::string& right)
+bool OldSteamStore::isSameTitle(const std::string& left, const std::string& right)
 {
 	auto leftWords = titleWords(left);
 	auto rightWords = titleWords(right);

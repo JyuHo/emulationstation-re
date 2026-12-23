@@ -1,26 +1,8 @@
 //! The numbers of the buttons and axes of a pad, for the launcher.
 
+use crate::list::List;
 use es_utils::pad::{convert, Axis, Layout};
 use std::ffi::c_void;
-
-/// A list of C++, borrowed for the time of the call.
-#[repr(C)]
-pub struct List<T> {
-    items: *const T,
-    count: usize,
-}
-
-impl<T> List<T> {
-    /// # Safety
-    /// The list has `count` items, valid during `'a`.
-    unsafe fn get<'a>(&self) -> &'a [T] {
-        if self.count == 0 {
-            return &[];
-        }
-        // SAFETY: guaranteed by the caller
-        unsafe { std::slice::from_raw_parts(self.items, self.count) }
-    }
-}
 
 /// Receives a list of codes, only valid during the call.
 type Codes = unsafe extern "C" fn(out: *mut c_void, codes: *const i32, count: usize);

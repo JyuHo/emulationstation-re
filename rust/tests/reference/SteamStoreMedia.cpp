@@ -1,12 +1,13 @@
+// The C++ code that es-utils/src/steam*.rs replaced.
 // Media of the Steam scraper: the answer holds file names, which are checked before they become part
 // of an address on Steam's picture and video hosts.
-#include "scrapers/SteamStoreInternal.h"
+#include "SteamStoreInternal.h"
 
 #include <algorithm>
 #include <cctype>
 #include <initializer_list>
 
-using namespace SteamStoreDetail;
+using namespace OldSteamStoreDetail;
 using rapidjson::Value;
 
 namespace
@@ -23,7 +24,7 @@ namespace
 		return valid ? path : std::string();
 	}
 
-	void readAssets(const Value& item, SteamStore::Game& game)
+	void readAssets(const Value& item, OldSteamStore::Game& game)
 	{
 		const Value& assets = member(item, "assets");
 		const std::string format = text(assets, "asset_url_format");
@@ -83,7 +84,7 @@ namespace
 	}
 }   // namespace
 
-void SteamStoreDetail::readMedia(const Value& item, SteamStore::Game& game)
+void OldSteamStoreDetail::readMedia(const Value& item, OldSteamStore::Game& game)
 {
 	readAssets(item, game);
 	game.video = microTrailer(member(item, "trailers"));

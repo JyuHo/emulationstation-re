@@ -1,5 +1,6 @@
+// The C++ code that es-utils/src/steam*.rs replaced.
 // Genres of the Steam scraper: the tags players give to a game, mapped to the names of genres.xml.
-#include "scrapers/SteamStoreInternal.h"
+#include "SteamStoreInternal.h"
 
 #include <algorithm>
 #include <map>
@@ -11,7 +12,7 @@ namespace
 }
 
 // Steam has no genre in this answer, only the tags of the players, the most used first.
-std::string SteamStoreDetail::genres(const rapidjson::Value& tagIds)
+std::string OldSteamStoreDetail::genres(const rapidjson::Value& tagIds)
 {
 	static const std::map<int, std::string> known = {
 		{ 9, "Strategy" }, { 19, "Action" }, { 21, "Adventure" }, { 122, "Role Playing Game" }, { 597, "Casual Game" },
