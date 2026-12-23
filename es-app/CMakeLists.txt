@@ -50,7 +50,10 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpFileAccess.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/httplib.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievements.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsData.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsInternal.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsGameModel.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsModel.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveState.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateRepository.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigFile.h    
@@ -404,6 +407,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpFileApiWrite.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpFileAccess.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievements.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsData.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsGame.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsRunningGame.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsUser.cpp
