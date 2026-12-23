@@ -1,5 +1,4 @@
 #include "utils/FileSystemUtil.h"
-#include "utils/FileSystemCache.h"
 #include "utils/RustText.h"
 
 #include <list>
@@ -60,7 +59,7 @@ namespace Utils
 		void writeAllText(const std::string& fileName, const std::string& text)
 		{
 			es_file_write(RustText::view(fileName), RustText::view(text));
-			FileCache::remove(getGenericPath(fileName));
+			FileSystemCache::reset(getGenericPath(fileName));
 		}
 	}   // namespace FileSystem
 }   // namespace Utils

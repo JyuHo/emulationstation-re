@@ -197,6 +197,22 @@ extern "C"
 	bool es_zip_read(const EsZip* zip, EsText name, void* out, size_t (*write)(void* out, uint64_t place, const void* data, size_t length));
 	bool es_zip_extract(const EsZip* zip, EsText name, EsText file, EsDosTime* time);   // time: the one of the entry, in local time
 	bool es_gunzip(EsText data, void* out, EsAppend append);
+
+	// The disk, with a cache shared by the threads. useCache is the setting of ES
+	struct EsDiskState
+	{
+		bool exists;
+		bool isFolder;
+		bool isFile;
+		bool isLink;   // only known when the folder was listed
+	};
+	typedef void (*EsAddItem)(void* out, EsText path, bool isFolder, bool isHidden);
+	EsDiskState es_disk_state(EsText path, bool useCache, bool refresh);   // refresh: looks at the disk in any case
+	bool es_disk_is_hidden(EsText path);
+	void es_disk_forget(EsText path);
+	void es_disk_forget_all();
+	void es_disk_list(EsText folder, bool useCache, void* out, EsAddItem add);
+	void es_disk_walk(EsText folder, bool hidden, bool useCache, void* out, EsAddItem add);
 }
 
 #endif   // ES_RUST_H

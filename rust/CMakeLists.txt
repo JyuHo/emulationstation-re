@@ -124,4 +124,19 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-rust-zip-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-zip-parity-tests COMMAND es-rust-zip-parity-tests)
+
+    add_executable(es-rust-disk-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/disk_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/FileSystemDisk.cpp
+        ${ES_FILE_SYSTEM}
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtil.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtilDateTime.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-disk-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-disk-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-disk-parity-tests COMMAND es-rust-disk-parity-tests)
+    add_test(NAME es-rust-disk-without-cache-parity-tests COMMAND es-rust-disk-parity-tests)
+    set_tests_properties(es-rust-disk-without-cache-parity-tests PROPERTIES ENVIRONMENT ES_TEST_NO_CACHE=1)
 endif()

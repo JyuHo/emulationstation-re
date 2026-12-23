@@ -3,8 +3,6 @@
 #include "Paths.h"
 
 #include <string>
-#include <sys/stat.h>
-#include <unistd.h>
 
 namespace Utils
 {
@@ -40,35 +38,6 @@ namespace Utils
 			_contains = es_path_remove_common(RustText::view(_path), RustText::view(_common), &rest);
 			return RustText::text(rest);
 		}
-
-		std::string resolveSymlink(const std::string& _path)
-		{
-			std::string path = getGenericPath(_path);
-			std::string resolved;
-
-			struct stat info;
-
-			// check if lstat succeeded
-			if (lstat(path.c_str(), &info) == 0)
-			{
-				resolved.resize(4096);
-
-				int cnt = readlink(path.c_str(), (char*)resolved.data(), resolved.size());
-				if (cnt > 0)
-				{
-					resolved.resize(cnt);
-
-					if (resolved[0] == '/')
-						resolved = getGenericPath(resolved);
-					else
-						resolved = getAbsolutePath(resolved, getParent(path));
-				}
-			}
-
-			// return resolved path
-			return resolved;
-
-		}   // resolveSymlink
 
 	}   // namespace FileSystem
 }   // namespace Utils

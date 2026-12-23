@@ -145,8 +145,6 @@ set(CORE_HEADERS
 
 	# Utils
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/FileSystemUtil.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/FileSystemCache.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/FileSystemCache.inl
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringUtil.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringListLock.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/TextTyping.h

@@ -27,8 +27,7 @@ namespace Utils
 		std::string getExtension       (const std::string& _path, bool withPoint = true);
 		std::string resolveRelativePath(const std::string& _path, const std::string& _relativeTo, const bool _allowHome);
 		std::string createRelativePath (const std::string& _path, const std::string& _relativeTo, const bool _allowHome);
-		std::string removeCommonPath   (const std::string& _path, const std::string& _common, bool& _contains);
-		std::string resolveSymlink     (const std::string& _path);
+		std::string removeCommonPath(const std::string& _path, const std::string& _common, bool& _contains);
 		bool        removeFile         (const std::string& _path);
 		bool        createDirectory    (const std::string& _path);
 		bool        removeDirectory    (const std::string& _path);
