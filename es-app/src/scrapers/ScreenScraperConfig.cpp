@@ -5,12 +5,12 @@
 
 #include "utils/TimeUtil.h"
 #include "utils/StringUtil.h"
+#include "utils/XmlDocument.h"
 #include "FileData.h"
 #include "Log.h"
 #include "PlatformId.h"
 #include "Settings.h"
 #include "SystemData.h"
-#include <pugixml/src/pugixml.hpp>
 #include "SystemConf.h"
 #include "LangParser.h"
 #include "ApiSystem.h"
@@ -93,38 +93,38 @@ std::string ScreenScraperRequest::ensureUrl(const std::string& url)
 	return ret;
 }
 
-ScreenScraperUser ScreenScraperRequest::processUserInfo(const pugi::xml_document& xmldoc)
+ScreenScraperUser ScreenScraperRequest::processUserInfo(const Utils::Xml::Document& xmldoc)
 {
 	LOG(LogDebug) << "ScreenScraperRequest::processUserInfo >>";
 
 	ScreenScraperUser user;
 
-	pugi::xml_node data = xmldoc.child("Data");
+	Utils::Xml::Node data = xmldoc.root().child("Data");
 	if (!data.child("ssuser"))
 		return user;
 
 	data = data.child("ssuser");
 
 	if (data.child("id"))
-		user.id = data.child("id").text().get();
+		user.id = data.child("id").text();
 
 	if (data.child("maxthreads"))
-		user.maxthreads = data.child("maxthreads").text().as_int();
+		user.maxthreads = data.child("maxthreads").integerText();
 
 	if (data.child("requeststoday"))
-		user.requestsToday = data.child("requeststoday").text().as_int();
+		user.requestsToday = data.child("requeststoday").integerText();
 
 	if (data.child("requestskotoday"))
-		user.requestsKoToday = data.child("requestskotoday").text().as_int();
+		user.requestsKoToday = data.child("requestskotoday").integerText();
 
 	if (data.child("maxrequestspermin"))
-		user.maxRequestsPerMin = data.child("maxrequestspermin").text().as_int();
+		user.maxRequestsPerMin = data.child("maxrequestspermin").integerText();
 
 	if (data.child("maxrequestsperday"))
-		user.maxRequestsPerDay = data.child("maxrequestsperday").text().as_int();
+		user.maxRequestsPerDay = data.child("maxrequestsperday").integerText();
 
 	if (data.child("maxrequestskoperday"))
-		user.maxRequestsKoPerDay = data.child("maxrequestskoperday").text().as_int();
+		user.maxRequestsKoPerDay = data.child("maxrequestskoperday").integerText();
 
 	return user;
 }

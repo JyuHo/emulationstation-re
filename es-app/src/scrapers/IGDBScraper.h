@@ -6,11 +6,6 @@
 #include "scrapers/Scraper.h"
 #include "utils/TimeUtil.h"
 
-namespace pugi
-{
-	class xml_document;
-}
-
 class IGDBScraper : public Scraper
 {
 public:

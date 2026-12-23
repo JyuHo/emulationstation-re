@@ -6,13 +6,13 @@
 
 #include "utils/TimeUtil.h"
 #include "utils/StringUtil.h"
+#include "utils/XmlDocument.h"
 #include "FileData.h"
 #include "Log.h"
 #include "MameNames.h"
 #include "PlatformId.h"
 #include "Settings.h"
 #include "SystemData.h"
-#include <pugixml/src/pugixml.hpp>
 #include "SystemConf.h"
 #include "LangParser.h"
 #include "ApiSystem.h"
@@ -38,15 +38,15 @@ static void appendArcadeVersion(MetaDataList& mdl, const std::string& fileName)
 		mdl.set(MetaDataId::Name, mdl.getName() + " " + fullName.substr(pos));
 }
 
-void ScreenScraperRequest::processGame(const pugi::xml_document& xmldoc, std::vector<ScraperSearchResult>& out_results)
+void ScreenScraperRequest::processGame(const Utils::Xml::Document& xmldoc, std::vector<ScraperSearchResult>& out_results)
 {
 	LOG(LogDebug) << "ScreenScraperRequest::processGame >>";
 
-	pugi::xml_node data = xmldoc.child("Data");
+	Utils::Xml::Node data = xmldoc.root().child("Data");
 	if (data.child("jeux"))
 		data = data.child("jeux");
 
-	for (pugi::xml_node game = data.child("jeu"); game; game = game.next_sibling("jeu"))
+	for (const auto& game : data.children("jeu"))
 	{
 		ScraperSearchResult result("ScreenScraper");
 		ScreenScraperRequest::ScreenScraperConfig ssConfig;
@@ -93,19 +93,19 @@ void ScreenScraperRequest::processGame(const pugi::xml_document& xmldoc, std::ve
 		else
 			romlang = region;
 
-		if (game.attribute("id"))
-			result.mdl.set(MetaDataId::ScraperId, game.attribute("id").value());
+		if (game.hasAttribute("id"))
+			result.mdl.set(MetaDataId::ScraperId, game.attribute("id"));
 		else
 			result.mdl.set(MetaDataId::ScraperId, "");
 
 		// Name fallback: US, WOR(LD). ( Xpath: Data/jeu[0]/noms/nom[*] ).
 		if (region == "jp" && language != "jp")
-			result.mdl.set(MetaDataId::Name, findChildByAttributeList(game.child("noms"), "nom", "region", { region, "wor", "us", "ss", "eu", "jp" }).text().get());
+			result.mdl.set(MetaDataId::Name, findChildByAttributeList(game.child("noms"), "nom", "region", { region, "wor", "us", "ss", "eu", "jp" }).text());
 		else
-			result.mdl.set(MetaDataId::Name, findChildByAttributeList(game.child("noms"), "nom", "region", { romlang, region, "wor", "us", "ss", "eu", "jp" }).text().get());
+			result.mdl.set(MetaDataId::Name, findChildByAttributeList(game.child("noms"), "nom", "region", { romlang, region, "wor", "us", "ss", "eu", "jp" }).text());
 
 		// Description fallback language: EN, WOR(LD)
-		std::string description = findChildByAttributeList(game.child("synopsis"), "synopsis", "langue", { language, "en", "wor" }).text().get();
+		std::string description = findChildByAttributeList(game.child("synopsis"), "synopsis", "langue", { language, "en", "wor" }).text();
 
 		if (!description.empty())
 			result.mdl.set(MetaDataId::Desc, Utils::String::decodeXmlString(description));
@@ -117,7 +117,7 @@ void ScreenScraperRequest::processGame(const pugi::xml_document& xmldoc, std::ve
 
 		// Get the date proper. The API returns multiple 'date' children nodes to the 'dates' main child of 'jeu'.
 		// Date fallback: WOR(LD), US, SS, JP, EU
-		std::string _date = findChildByAttributeList(game.child("dates"), "date", "region", { region, "wor", "us", "ss", "eu", "jp" }).text().get();
+		std::string _date = findChildByAttributeList(game.child("dates"), "date", "region", { region, "wor", "us", "ss", "eu", "jp" }).text();
 
 		// Date can be YYYY-MM-DD or just YYYY.
 		if (_date.length() > 4)
@@ -126,21 +126,21 @@ void ScreenScraperRequest::processGame(const pugi::xml_document& xmldoc, std::ve
 			result.mdl.set(MetaDataId::ReleaseDate, Utils::Time::DateTime(Utils::Time::stringToTime(_date, "%Y")));
 
 		/// Developer for the game( Xpath: Data/jeu[0]/developpeur )
-		std::string developer = game.child("developpeur").text().get();
+		std::string developer = game.child("developpeur").text();
 		if (!developer.empty())
 			result.mdl.set(MetaDataId::Developer, Utils::String::replace(developer, "&nbsp;", " "));
 
 		// Publisher for the game ( Xpath: Data/jeu[0]/editeur )
-		std::string publisher = game.child("editeur").text().get();
+		std::string publisher = game.child("editeur").text();
 		if (!publisher.empty())
 			result.mdl.set(MetaDataId::Publisher, Utils::String::replace(publisher, "&nbsp;", " "));
 
 		// Players
-		result.mdl.set(MetaDataId::Players, game.child("joueurs").text().get());
+		result.mdl.set(MetaDataId::Players, game.child("joueurs").text());
 
-		if (game.child("systeme").attribute("id"))
+		if (game.child("systeme").hasAttribute("id"))
 		{
-			int systemId = game.child("systeme").attribute("id").as_int();
+			int systemId = game.child("systeme").integerAttribute("id");
 
 			auto arcadeSystem = ArcadeSystems.find(systemId);
 			if (arcadeSystem != ArcadeSystems.cend())
@@ -150,7 +150,7 @@ void ScreenScraperRequest::processGame(const pugi::xml_document& xmldoc, std::ve
 		// TODO: Validate rating
 		if (Settings::getInstance()->getBool("ScrapeRatings") && game.child("note"))
 		{
-			float ratingVal = (game.child("note").text().as_int() / 20.0f);
+			float ratingVal = (game.child("note").integerText() / 20.0f);
 			std::stringstream ss;
 			ss << ratingVal;
 			result.mdl.set(MetaDataId::Rating, ss.str());
@@ -159,7 +159,7 @@ void ScreenScraperRequest::processGame(const pugi::xml_document& xmldoc, std::ve
 			result.mdl.set(MetaDataId::Rating, "-1");
 
 		if (Settings::getInstance()->getBool("ScrapePadToKey") && game.child("sp2kcfg"))
-			result.p2k = game.child("sp2kcfg").text().get();
+			result.p2k = game.child("sp2kcfg").text();
 
 		processMedia(game.child("medias"), romlang, region, result);
 

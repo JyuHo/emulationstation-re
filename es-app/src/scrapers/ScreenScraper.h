@@ -12,10 +12,14 @@
 
 #define VERSIONED_SOFT_NAME std::string(SCREENSCRAPER_SOFTNAME) + " " + static_cast<std::string>(PROGRAM_VERSION_STRING)
 
-namespace pugi
+namespace Utils
 {
-	class xml_document;
-}
+	namespace Xml
+	{
+		class Document;
+		class Node;
+	}   // namespace Xml
+}   // namespace Utils
 
 class ScreenScraperScraper : public Scraper
 {
@@ -84,13 +88,13 @@ class ScreenScraperRequest : public ScraperHttpRequest
 
 	} configuration;
 
-	static ScreenScraperUser processUserInfo(const pugi::xml_document& xmldoc);   // parse quotas
+	static ScreenScraperUser processUserInfo(const Utils::Xml::Document& xmldoc);   // parse quotas
 
   protected:
 	bool process(const std::string& response, std::vector<ScraperSearchResult>& results) override;   // parse a page
 	std::string ensureUrl(const std::string& url);                                                   // escape URL
 
-	void processGame(const pugi::xml_document& xmldoc, std::vector<ScraperSearchResult>& results);
+	void processGame(const Utils::Xml::Document& xmldoc, std::vector<ScraperSearchResult>& results);
 	bool isGameRequest()
 	{
 		return !mRequestQueue;
@@ -99,15 +103,15 @@ class ScreenScraperRequest : public ScraperHttpRequest
 	std::queue<std::unique_ptr<ScraperRequest>>* mRequestQueue;
 
   private:
-	void processGenres(pugi::xml_node game, const std::string& language, ScraperSearchResult& result);
-	void processFamilies(pugi::xml_node game, const std::string& language, ScraperSearchResult& result);
-	void processMedia(pugi::xml_node media_list, const std::string& language, const std::string& region, ScraperSearchResult& result);
-	void addMedia(ScraperSearchResult& result, pugi::xml_node media_list, MetaDataId id, const std::string& source,
+	void processGenres(const Utils::Xml::Node& game, const std::string& language, ScraperSearchResult& result);
+	void processFamilies(const Utils::Xml::Node& game, const std::string& language, ScraperSearchResult& result);
+	void processMedia(const Utils::Xml::Node& media_list, const std::string& language, const std::string& region, ScraperSearchResult& result);
+	void addMedia(ScraperSearchResult& result, const Utils::Xml::Node& media_list, MetaDataId id, const std::string& source,
 	    const std::string& language, const std::string& region, const std::string& label);
 
 	std::vector<std::string> getRipList(const std::string& imageSource);
-	pugi::xml_node findMedia(pugi::xml_node media_list, const std::vector<std::string>& mediaNames, const std::string& language, const std::string& region);
-	pugi::xml_node findMedia(pugi::xml_node media_list, const std::string& mediaName, const std::string& language, const std::string& region);
+	Utils::Xml::Node findMedia(const Utils::Xml::Node& media_list, const std::vector<std::string>& mediaNames, const std::string& language, const std::string& region);
+	Utils::Xml::Node findMedia(const Utils::Xml::Node& media_list, const std::string& mediaName, const std::string& language, const std::string& region);
 
 	std::string mFileName;
 	bool mIsArcade = false;
