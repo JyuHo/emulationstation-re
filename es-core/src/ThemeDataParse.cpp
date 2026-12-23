@@ -1,4 +1,5 @@
 #include "ThemeData.h"
+#include "utils/XmlDocument.h"
 
 #include "components/ImageComponent.h"
 #include "components/TextComponent.h"
@@ -28,10 +29,10 @@
 #include "utils/VectorEx.h"
 #include <unordered_set>
 
-bool ThemeData::isFirstSubset(const pugi::xml_node& node)
+bool ThemeData::isFirstSubset(const Utils::Xml::Node& node)
 {
-	const std::string subsetToFind = resolvePlaceholders(node.attribute("subset").as_string());
-	const std::string name = node.attribute("name").as_string();
+	const std::string subsetToFind = resolvePlaceholders(node.attribute("subset"));
+	const std::string name = node.attribute("name");
 
 	for (const auto& it : mSubsets)
 		if (it.subset == subsetToFind)
@@ -40,7 +41,9 @@ bool ThemeData::isFirstSubset(const pugi::xml_node& node)
 	return false;
 }
 
-void ThemeData::parseInclude(const pugi::xml_node& node)
+// An include with a subset is only read when the user chose it. $system in its path that leads to no file is
+// replaced by "default"
+void ThemeData::parseInclude(const Utils::Xml::Node& node)
 {
 	if (!parseFilterAttributes(node))
 		return;
@@ -48,7 +51,7 @@ void ThemeData::parseInclude(const pugi::xml_node& node)
 	if (!parseSubset(node))
 		return;
 
-	std::string relPath = resolvePlaceholders(node.text().as_string());
+	std::string relPath = resolvePlaceholders(node.text());
 	if (relPath.empty())
 		return;
 
@@ -78,34 +81,12 @@ void ThemeData::parseInclude(const pugi::xml_node& node)
 	}
 
 	appendFile(path);
-	/*
-	mPaths.push_back(path);
-
-	pugi::xml_document includeDoc;
-	pugi::xml_parse_result result = includeDoc.load_file(WINSTRINGW(path).c_str());
-	if (!result)
-	{
-	    LOG(LogWarning) << "Error parsing file: \n    " << result.description() << "    from included file \"" << relPath << "\":\n    ";
-	    return;
-	}
-
-	pugi::xml_node theme = includeDoc.child("theme");
-	if (!theme)
-	{
-	    LOG(LogWarning) << "Missing <theme> tag!" << "    from included file \"" << relPath << "\":\n    ";
-	    return;
-	}
-
-	parseVariables(theme);
-	parseTheme(theme);
-
-	mPaths.pop_back();
-	*/
 }
 
-void ThemeData::parseFeature(const pugi::xml_node& node)
+// Some themes put views in features: they are read only if ES has this feature, and the system a manufacturer
+void ThemeData::parseFeature(const Utils::Xml::Node& node)
 {
-	if (!node.attribute("supported"))
+	if (!node.hasAttribute("supported"))
 	{
 		LOG(LogWarning) << "Feature missing \"supported\" attribute!";
 		return;
@@ -114,7 +95,7 @@ void ThemeData::parseFeature(const pugi::xml_node& node)
 	if (!parseFilterAttributes(node))
 		return;
 
-	const std::string supportedAttr = node.attribute("supported").as_string();
+	const std::string supportedAttr = node.attribute("supported");
 
 	if (supportedAttr == "manufacturer")
 	{
@@ -127,7 +108,8 @@ void ThemeData::parseFeature(const pugi::xml_node& node)
 		parseViews(node);
 }
 
-void ThemeData::parseVariable(const pugi::xml_node& node)
+// A value with an operator or another variable is computed: what cannot be is kept as a text
+void ThemeData::parseVariable(const Utils::Xml::Node& node)
 {
 	std::string key = node.name();
 	if (key.empty())
@@ -136,12 +118,12 @@ void ThemeData::parseVariable(const pugi::xml_node& node)
 	if (!parseFilterAttributes(node))
 		return;
 
-	std::string val = node.text().as_string();
+	std::string val = node.text();
 
-	if (key == "variable" && node.attribute("name") && node.attribute("value"))
+	if (key == "variable" && node.hasAttribute("name") && node.hasAttribute("value"))
 	{
-		key = node.attribute("name").as_string();
-		val = resolvePlaceholders(node.attribute("value").as_string());
+		key = node.attribute("name");
+		val = resolvePlaceholders(node.attribute("value"));
 	}
 
 	if (val == "true" || val == "false")
@@ -159,11 +141,11 @@ void ThemeData::parseVariable(const pugi::xml_node& node)
 			if (ret.isString())
 				mVariables[key] = ret.toString();
 			else
-				mVariables[key] = std::to_string(ret.toNumber());   // ? "true" : "false";
+				mVariables[key] = std::to_string(ret.toNumber());
 		}
 		catch (std::domain_error& e)
 		{
-			val = resolvePlaceholders(val.c_str());
+			val = resolvePlaceholders(val);
 
 			mVariables[key] = val;
 			mEvaluatorVariables[key] = val;
@@ -171,33 +153,31 @@ void ThemeData::parseVariable(const pugi::xml_node& node)
 	}
 	else
 	{
-		val = resolvePlaceholders(val.c_str());
+		val = resolvePlaceholders(val);
 
 		mVariables[key] = val;
 		mEvaluatorVariables[key] = val;
 	}
 }
 
-void ThemeData::parseVariables(const pugi::xml_node& root)
+void ThemeData::parseVariables(const Utils::Xml::Node& root)
 {
-	// ThemeException error;
-	// error.setFiles(mPaths);
-
-	for (pugi::xml_node variables = root.child("variables"); variables; variables = variables.next_sibling("variables"))
+	for (const auto& variables : root.children("variables"))
 	{
 		if (!parseFilterAttributes(variables))
 			continue;
 
-		for (pugi::xml_node_iterator it = variables.begin(); it != variables.end(); ++it)
-			parseVariable(*it);
+		for (Utils::Xml::Node node = variables.firstChild(); node; node = node.next())
+			parseVariable(node);
 	}
 }
 
-void ThemeData::parseSubsetsDefaults(const pugi::xml_node& root)
+// The first include that suits this screen, language... is the default choice of a subset
+void ThemeData::parseSubsetsDefaults(const Utils::Xml::Node& root)
 {
-	for (pugi::xml_node node = root.child("subset"); node; node = node.next_sibling("subset"))
+	for (const auto& node : root.children("subset"))
 	{
-		const std::string name = node.attribute("name").as_string();
+		const std::string name = node.attribute("name");
 		if (name.empty())
 			continue;
 
@@ -209,12 +189,12 @@ void ThemeData::parseSubsetsDefaults(const pugi::xml_node& root)
 			continue;
 		}
 
-		for (pugi::xml_node child = node.child("include"); child; child = child.next_sibling("include"))
+		for (const auto& child : node.children("include"))
 		{
 			if (!parseFilterAttributes(child))
 				continue;
 
-			const std::string defaultValue = child.attribute("name").as_string();
+			const std::string defaultValue = child.attribute("name");
 			if (!defaultValue.empty())
 			{
 				mSubsetDefault[name] = defaultValue;
@@ -224,46 +204,45 @@ void ThemeData::parseSubsetsDefaults(const pugi::xml_node& root)
 	}
 }
 
-void ThemeData::parseSubsetElement(const pugi::xml_node& root)
+// A <subset> is a list of includes, one for each choice: each gets the name of the subset, as the older themes write it
+void ThemeData::parseSubsetElement(const Utils::Xml::Node& root)
 {
 	if (!parseFilterAttributes(root))
 		return;
 
-	const std::string name = root.attribute("name").as_string();
-	const std::string displayName = resolvePlaceholders(root.attribute("displayName").as_string());
-	const std::string appliesTo = root.attribute("appliesTo").as_string();
+	const std::string name = root.attribute("name");
+	const std::string displayName = resolvePlaceholders(root.attribute("displayName"));
+	const std::string appliesTo = root.attribute("appliesTo");
 
-	for (pugi::xml_node source = root.child("include"); source; source = source.next_sibling("include"))
+	for (const auto& source : root.children("include"))
 	{
 		// the DOM is shared by the systems (ThemeFileCache): change a copy of the include
-		pugi::xml_document includeDocument;
-		pugi::xml_node node = includeDocument.append_copy(source);
+		Utils::Xml::Document includeDocument;
+		Utils::Xml::Node node = includeDocument.root().appendCopy(source);
 
-		node.remove_attribute("subset");
-		node.append_attribute("subset") = name.c_str();
+		node.setAttribute("subset", name);
 
 		if (!appliesTo.empty())
 		{
-			node.remove_attribute("appliesTo");
-			node.append_attribute("appliesTo") = appliesTo.c_str();
+			node.setAttribute("appliesTo", appliesTo);
 		}
 
 		if (!displayName.empty())
 		{
-			node.remove_attribute("subSetDisplayName");
-			node.append_attribute("subSetDisplayName") = displayName.c_str();
+			node.setAttribute("subSetDisplayName", displayName);
 		}
 
 		parseInclude(node);
 	}
 }
 
-bool ThemeData::parseLanguage(const pugi::xml_node& node)
+// Whether the element is for the language of the user: "fr", or "fr_ca" with its region, in a list with commas
+bool ThemeData::parseLanguage(const Utils::Xml::Node& node)
 {
-	if (!node.attribute("lang"))
+	if (!node.hasAttribute("lang"))
 		return true;
 
-	const std::string nameAttr = Utils::String::toLower(node.attribute("lang").as_string());
+	const std::string nameAttr = Utils::String::toLower(node.attribute("lang"));
 	if (nameAttr.empty() || nameAttr == "default")
 		return true;
 
@@ -283,12 +262,13 @@ bool ThemeData::parseLanguage(const pugi::xml_node& node)
 	return false;
 }
 
-bool ThemeData::parseRegion(const pugi::xml_node& node)
+// Whether the element is for the region that the user chose. Every region of the theme becomes a choice in the menu
+bool ThemeData::parseRegion(const Utils::Xml::Node& node)
 {
-	if (!node.attribute("region"))
+	if (!node.hasAttribute("region"))
 		return true;
 
-	const std::string nameAttr = Utils::String::toLower(node.attribute("region").as_string());
+	const std::string nameAttr = Utils::String::toLower(node.attribute("region"));
 	if (nameAttr.empty() || nameAttr == "default")
 		return true;
 

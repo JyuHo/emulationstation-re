@@ -1,4 +1,5 @@
 #include "ThemeData.h"
+#include "utils/XmlDocument.h"
 
 #include "components/ImageComponent.h"
 #include "components/TextComponent.h"
@@ -21,6 +22,7 @@
 #include "Settings.h"
 #include "SystemConf.h"
 #include <algorithm>
+#include <filesystem>
 #include "LocaleES.h"
 #include "anim/ThemeStoryboard.h"
 #include "Paths.h"
@@ -67,10 +69,19 @@ std::shared_ptr<ThemeData> ThemeData::clone(const std::string& viewName)
 // <theme> tag. mPaths and currentPath follow the include, restored on failure.
 bool ThemeData::appendFile(const std::string& path, bool perGameOverride)
 {
+	// a file that includes itself, even through others, would never end
+	const auto isSameFile = [file = std::filesystem::path(path).lexically_normal()](const std::string& other)
+	{ return std::filesystem::path(other).lexically_normal() == file; };
+	if (std::ranges::any_of(mPaths, isSameFile))
+	{
+		LOG(LogWarning) << "Theme file \"" << path << "\" includes itself: ignored";
+		return false;
+	}
+
 	mPaths.push_back(path);
 	mVariables["currentPath"] = Utils::FileSystem::getParent(mPaths.back());
 
-	std::shared_ptr<const pugi::xml_document> includeDoc;   // from the cache, read-only
+	std::shared_ptr<const Utils::Xml::Document> includeDoc;   // from the cache, read-only
 
 	try
 	{
@@ -87,7 +98,7 @@ bool ThemeData::appendFile(const std::string& path, bool perGameOverride)
 		return false;
 	}
 
-	pugi::xml_node theme = includeDoc->child("theme");
+	Utils::Xml::Node theme = includeDoc->root().child("theme");
 	if (!theme)
 	{
 		mPaths.pop_back();

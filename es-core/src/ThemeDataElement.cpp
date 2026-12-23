@@ -38,9 +38,9 @@ static std::set<std::string> _autoExtraTypes{ "stackpanel", "container", "screen
 // a theme cannot inject an unexpected value into a component. Colors accept
 // the legacy HTML notation and normalized pairs are scaled by the screen size
 // later, when the element is applied to a component.
-void ThemeData::processElement(const pugi::xml_node& root, ThemeElement& element, const std::string& name, const std::string& value, ElementPropertyType type)
+void ThemeData::processElement(const Utils::Xml::Node& root, ThemeElement& element, const std::string& name, const std::string& value, ElementPropertyType type)
 {
-	std::string str = resolvePlaceholders(value.c_str());
+	std::string str = resolvePlaceholders(value);
 	if (str.find('$') != std::string::npos)
 		str = resolveSystemVariable(mSystemThemeFolder, str);
 
@@ -110,13 +110,13 @@ void ThemeData::processElement(const pugi::xml_node& root, ThemeElement& element
 
 		if (Utils::String::startsWith(path, "{random"))
 		{
-			pugi::xml_node parent = root.parent();
+			Utils::Xml::Node parent = root.parent();
 
 			if (!element.extra)
 				LOG(LogWarning) << "random is only supported in extras";
 			else if (element.type != "image" && element.type != "video")
 				LOG(LogWarning) << "random is only supported in video or image elements";
-			else if (std::string(parent.name()) != "view" || std::string(parent.attribute("name").as_string()) != "system")
+			else if (parent.name() != "view" || parent.attribute("name") != "system")
 				LOG(LogWarning) << "random is only supported in systemview";
 			else if (element.type == "video" && path != "{random}")
 				LOG(LogWarning) << "video element only supports {random} element";
@@ -174,7 +174,7 @@ void ThemeData::processElement(const pugi::xml_node& root, ThemeElement& element
 	}
 
 	default:
-		LOG(LogWarning) << "Unknown ElementPropertyType for \"" << root.attribute("name").as_string() << "\", property " << name;
+		LOG(LogWarning) << "Unknown ElementPropertyType for \"" << root.attribute("name") << "\", property " << name;
 		break;
 	}
 }

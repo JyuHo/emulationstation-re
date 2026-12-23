@@ -9,15 +9,15 @@
 // semantics of the original property switch.
 ThemeAnimation* cloneStoryboardAnimation(const ThemeAnimation* source);
 
-ThemeAnimation* createStoryboardAnimation(ThemeData::ElementPropertyType type, const pugi::xml_node& node,
+ThemeAnimation* createStoryboardAnimation(ThemeData::ElementPropertyType type, const Utils::Xml::Node& node,
     const std::string& relativePath, const ThemeVariables& variables);
 
-void applyStoryboardAttributes(ThemeAnimation* animation, const pugi::xml_node& node);
+void applyStoryboardAttributes(ThemeAnimation* animation, const Utils::Xml::Node& node);
 
-ThemeAnimation* createStoryboardSound(const pugi::xml_node& node, const ThemeVariables& variables,
+ThemeAnimation* createStoryboardSound(const Utils::Xml::Node& node, const ThemeVariables& variables,
     const std::string& relativePath);
 
 // Parses the storyboard-level repeat/repeatAt attributes.
-void parseStoryboardRepeat(const pugi::xml_node& root, const ThemeVariables& variables, int& repeat, int& repeatAt);
+void parseStoryboardRepeat(const Utils::Xml::Node& root, const ThemeVariables& variables, int& repeat, int& repeatAt);
 
 #endif

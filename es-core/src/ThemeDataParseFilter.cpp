@@ -33,16 +33,16 @@
 #include "utils/VectorEx.h"
 #include <unordered_set>
 
-void ThemeData::parseViewElement(const pugi::xml_node& node)
+void ThemeData::parseViewElement(const Utils::Xml::Node& node)
 {
-	if (!node.attribute("name"))
+	if (!node.hasAttribute("name"))
 	{
 		LOG(LogWarning) << "View missing \"name\" attribute!";
 		return;
 	}
 
 	const char* delim = " \t\r\n,";
-	const std::string nameAttr = node.attribute("name").as_string();
+	const std::string nameAttr = node.attribute("name");
 	size_t prevOff = nameAttr.find_first_not_of(delim, 0);
 	size_t off = nameAttr.find_first_of(delim, prevOff);
 	std::string viewKey;
@@ -74,7 +74,7 @@ void ThemeData::parseViewElement(const pugi::xml_node& node)
 // filters are stored as normalized strings so comparisons stay deterministic.
 // Multiple values for the same filter are merged, and the special "all" value
 // clears the filter instead of being stored.
-bool ThemeData::parseFilterAttributes(const pugi::xml_node& node)
+bool ThemeData::parseFilterAttributes(const Utils::Xml::Node& node)
 {
 	if (!parseRegion(node))
 		return false;
@@ -82,9 +82,9 @@ bool ThemeData::parseFilterAttributes(const pugi::xml_node& node)
 	if (!parseLanguage(node))
 		return false;
 
-	if (node.attribute("if"))
+	if (node.hasAttribute("if"))
 	{
-		std::string ifAttribute = node.attribute("if").as_string();
+		std::string ifAttribute = node.attribute("if");
 		if (!ifAttribute.empty())
 		{
 			try
@@ -101,9 +101,9 @@ bool ThemeData::parseFilterAttributes(const pugi::xml_node& node)
 		}
 	}
 
-	if (node.attribute("tinyScreen"))
+	if (node.hasAttribute("tinyScreen"))
 	{
-		const std::string tinyScreenAttr = node.attribute("tinyScreen").as_string();
+		const std::string tinyScreenAttr = node.attribute("tinyScreen");
 
 		if (!Renderer::isSmallScreen() && tinyScreenAttr == "true")
 			return false;
@@ -111,9 +111,9 @@ bool ThemeData::parseFilterAttributes(const pugi::xml_node& node)
 			return false;
 	}
 
-	if (node.attribute("verticalScreen"))
+	if (node.hasAttribute("verticalScreen"))
 	{
-		const std::string tinyScreenAttr = node.attribute("verticalScreen").as_string();
+		const std::string tinyScreenAttr = node.attribute("verticalScreen");
 
 		bool verticalScreen = Renderer::getScreenHeight() > Renderer::getScreenWidth();
 
@@ -123,9 +123,9 @@ bool ThemeData::parseFilterAttributes(const pugi::xml_node& node)
 			return false;
 	}
 
-	if (node.attribute("ifHelpPrompts"))
+	if (node.hasAttribute("ifHelpPrompts"))
 	{
-		const std::string helpVisibleAttr = node.attribute("ifHelpPrompts").as_string();
+		const std::string helpVisibleAttr = node.attribute("ifHelpPrompts");
 		bool help = Settings::getInstance()->getBool("ShowHelpPrompts");
 
 		if (!help && helpVisibleAttr == "true")
@@ -134,9 +134,9 @@ bool ThemeData::parseFilterAttributes(const pugi::xml_node& node)
 			return false;
 	}
 
-	if (node.attribute("ifCheevos"))
+	if (node.hasAttribute("ifCheevos"))
 	{
-		const std::string hasCheevosAttr = node.attribute("ifCheevos").as_string();
+		const std::string hasCheevosAttr = node.attribute("ifCheevos");
 
 		auto cheevos = mVariables.find("system.cheevos");
 		bool hasCheevos = cheevos != mVariables.cend() && cheevos->second == "true";
@@ -147,12 +147,12 @@ bool ThemeData::parseFilterAttributes(const pugi::xml_node& node)
 			return false;
 	}
 
-	if (node.attribute("ifArch"))
+	if (node.hasAttribute("ifArch"))
 	{
 		std::string arch = Utils::Platform::getArchString();
 		if (!arch.empty())
 		{
-			const std::string ifBoard = Utils::String::toLower(node.attribute("ifArch").as_string());
+			const std::string ifBoard = Utils::String::toLower(node.attribute("ifArch"));
 
 			bool hasValue = false;
 			auto values = Utils::String::splitAny(Utils::String::trim(ifBoard), ",|", true);
@@ -165,12 +165,12 @@ bool ThemeData::parseFilterAttributes(const pugi::xml_node& node)
 		}
 	}
 
-	if (node.attribute("ifNotArch"))
+	if (node.hasAttribute("ifNotArch"))
 	{
 		std::string arch = Utils::Platform::getArchString();
 		if (!arch.empty())
 		{
-			const std::string ifBoard = Utils::String::toLower(node.attribute("ifNotArch").as_string());
+			const std::string ifBoard = Utils::String::toLower(node.attribute("ifNotArch"));
 
 			auto values = Utils::String::splitAny(Utils::String::trim(ifBoard), "|,", true);
 			for (const auto& value : values)
@@ -179,9 +179,9 @@ bool ThemeData::parseFilterAttributes(const pugi::xml_node& node)
 		}
 	}
 
-	if (node.attribute("ifSubset"))
+	if (node.hasAttribute("ifSubset"))
 	{
-		const std::string ifSubset = node.attribute("ifSubset").as_string();
+		const std::string ifSubset = node.attribute("ifSubset");
 		for (const auto& subset : Utils::String::split(ifSubset, ',', true))
 		{
 			auto splits = Utils::String::split(Utils::String::trim(subset), ':', true);

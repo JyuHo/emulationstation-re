@@ -3,7 +3,7 @@
 #include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
 
-ThemeAnimation* createTextStoryboardAnimation(ThemeData::ElementPropertyType type, const pugi::xml_node& node,
+ThemeAnimation* createTextStoryboardAnimation(ThemeData::ElementPropertyType type, const Utils::Xml::Node& node,
     const std::string& relativePath, const ThemeVariables& variables)
 {
 	switch (type)
@@ -11,22 +11,22 @@ ThemeAnimation* createTextStoryboardAnimation(ThemeData::ElementPropertyType typ
 	case ThemeData::ElementPropertyType::PATH:
 	{
 		auto* animation = new ThemePathAnimation();
-		if (node.attribute("from"))
+		if (node.hasAttribute("from"))
 			animation->from = Utils::FileSystem::resolveRelativePath(
-			    variables.resolvePlaceholders(node.attribute("from").as_string()), relativePath, true);
-		if (node.attribute("to"))
+			    variables.resolvePlaceholders(node.attribute("from")), relativePath, true);
+		if (node.hasAttribute("to"))
 			animation->to = Utils::FileSystem::resolveRelativePath(
-			    variables.resolvePlaceholders(node.attribute("to").as_string()), relativePath, true);
+			    variables.resolvePlaceholders(node.attribute("to")), relativePath, true);
 		return animation;
 	}
 
 	case ThemeData::ElementPropertyType::STRING:
 	{
 		auto* animation = new ThemeStringAnimation();
-		if (node.attribute("from"))
-			animation->from = variables.resolvePlaceholders(node.attribute("from").as_string());
-		if (node.attribute("to"))
-			animation->to = variables.resolvePlaceholders(node.attribute("to").as_string());
+		if (node.hasAttribute("from"))
+			animation->from = variables.resolvePlaceholders(node.attribute("from"));
+		if (node.hasAttribute("to"))
+			animation->to = variables.resolvePlaceholders(node.attribute("to"));
 		return animation;
 	}
 

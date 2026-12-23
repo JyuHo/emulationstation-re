@@ -114,6 +114,16 @@ pub extern "C" fn es_xml_next(tree: &Tree, node: u32) -> u32 {
     tree.next(node)
 }
 
+#[no_mangle]
+pub extern "C" fn es_xml_parent(tree: &Tree, node: u32) -> u32 {
+    tree.parent(node)
+}
+
+#[no_mangle]
+pub extern "C" fn es_xml_starts_with_element(tree: &Tree, node: u32) -> bool {
+    tree.starts_with_element(node)
+}
+
 /// # Safety
 /// The name is valid.
 #[no_mangle]

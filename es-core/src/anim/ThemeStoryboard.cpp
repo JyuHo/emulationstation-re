@@ -4,8 +4,6 @@
 #include "Log.h"
 #include "utils/StringUtil.h"
 
-#include <cstring>
-
 ThemeStoryboard::ThemeStoryboard(const ThemeStoryboard& src)
 {
 	eventName = src.eventName;
@@ -28,18 +26,18 @@ ThemeStoryboard::~ThemeStoryboard()
 // A storyboard is an event-triggered sequence of property animations and
 // sounds. Variables are resolved at parse time; the parsed animations are
 // owned here and cloned by StoryboardAnimator for each component instance.
-bool ThemeStoryboard::fromXmlNode(const pugi::xml_node& root, const std::map<std::string, ThemeData::ElementPropertyType>& typeMap, const std::string& relativePath, const ThemeVariables& variables)
+bool ThemeStoryboard::fromXmlNode(const Utils::Xml::Node& root, const std::map<std::string, ThemeData::ElementPropertyType>& typeMap, const std::string& relativePath, const ThemeVariables& variables)
 {
-	if (std::strcmp(root.name(), "storyboard") != 0)
+	if (root.name() != "storyboard")
 		return false;
 
 	repeat = 1;
-	eventName = variables.resolvePlaceholders(root.attribute("event").as_string());
+	eventName = variables.resolvePlaceholders(root.attribute("event"));
 	parseStoryboardRepeat(root, variables, repeat, repeatAt);
 
-	for (pugi::xml_node node = root.child("animation"); node; node = node.next_sibling("animation"))
+	for (const auto& node : root.children("animation"))
 	{
-		const std::string property = node.attribute("property").as_string();
+		const std::string property = node.attribute("property");
 		if (property.empty())
 			continue;
 
@@ -67,7 +65,7 @@ bool ThemeStoryboard::fromXmlNode(const pugi::xml_node& root, const std::map<std
 		animations.push_back(animation);
 	}
 
-	for (pugi::xml_node node = root.child("sound"); node; node = node.next_sibling("sound"))
+	for (const auto& node : root.children("sound"))
 		if (ThemeAnimation* sound = createStoryboardSound(node, variables, relativePath))
 			animations.push_back(sound);
 

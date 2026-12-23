@@ -97,6 +97,16 @@ namespace Utils
 			return mDocument ? at(es_xml_next(mDocument, mIndex)) : Node();
 		}
 
+		Node Node::parent() const
+		{
+			return mDocument ? at(es_xml_parent(mDocument, mIndex)) : Node();
+		}
+
+		bool Node::startsWithElement() const
+		{
+			return mDocument && es_xml_starts_with_element(mDocument, mIndex);
+		}
+
 		Node Node::child(const std::string& name) const
 		{
 			return mDocument ? at(es_xml_child(mDocument, mIndex, view(name))) : Node();
