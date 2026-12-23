@@ -43,6 +43,14 @@ GuiMenu::GuiMenu(Window* window, bool animate)
 					return;
 				GuiRetroAchievements::show(mWindow); }, "iconRetroachievements");
 
+	if (Settings::getInstance()->getBool("ChallengesMenuitem"))
+	{
+		// the themes made before it have no icon for it
+		const bool hasIcon = !ThemeData::getMenuTheme()->getMenuIcon("iconChallenges").empty();
+		addEntry(_("CHALLENGES").c_str(), true, [this]
+		    { GuiChallenges::show(mWindow); }, hasIcon ? "iconChallenges" : "iconRetroachievements");
+	}
+
 	if (isFullUI)
 	{
 		if (ApiSystem::getInstance()->isScriptingSupported(ApiSystem::GAMESETTINGS))

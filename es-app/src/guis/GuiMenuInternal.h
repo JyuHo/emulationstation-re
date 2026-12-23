@@ -17,6 +17,7 @@
 #include "guis/GuiBios.h"
 #include "guis/GuiBluetoothDevices.h"
 #include "guis/GuiBluetoothPair.h"
+#include "guis/GuiChallenges.h"
 #include "guis/GuiCollectionSystemsOptions.h"
 #include "guis/GuiControllersSettings.h"
 #include "guis/GuiDetectDevice.h"

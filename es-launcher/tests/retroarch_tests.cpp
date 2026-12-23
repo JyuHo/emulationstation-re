@@ -13,6 +13,8 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <set>
+#include <sstream>
 #include <string>
 
 using namespace es::launcher;
@@ -484,6 +486,43 @@ static void testFullLaunch()
 	CHECK(has({ "--port", "55436" }));
 	CHECK(has({ "-e", "2" }));
 	CHECK(netCmd.argv.back() == "/roms/gb/Tetris (World).gb");
+
+	// a challenge: the last configuration locks everything, and the files of the player do not change
+	writeFile(configDir / "retroarch.cfg", "menu_driver = \"ozone\"\n");
+	Launch(ctx).prepare();
+	// RetroArch does not care about the order of the lines, and a second launch may change it
+	auto sortedLines = [](const fs::path& path)
+	{
+		std::istringstream in(readFile(path));
+		std::multiset<std::string> lines;
+		for (std::string line; std::getline(in, line);)
+			lines.insert(line);
+		return lines;
+	};
+	const auto before = sortedLines(configDir / "retroarch.cfg");
+	CHECK(!before.empty());
+	const std::string optionsBefore = readFile(configDir / "retroarch-core-options.cfg");
+	LaunchContext challenge = ctx;
+	challenge.challenge = es::launcher::Challenge{ 50123, { { "gambatte_gb_bootloader", "disabled" } } };
+	Command challengeCmd = Launch(challenge).prepare();
+	const fs::path locked = configDir / "challenge" / "challenge.cfg";
+	CHECK(challengeCmd.argv[6] == (configDir / "gb.cfg").string() + "|" + locked.string());
+	ConfigFile lockedConfig = ConfigFile::load(locked);
+	CHECK(lockedConfig.get("network_cmd_enable") == "true");
+	CHECK(lockedConfig.get("network_cmd_port") == "50123");
+	CHECK(lockedConfig.get("config_save_on_exit") == "false");
+	CHECK(lockedConfig.get("rewind_enable") == "false");
+	CHECK(lockedConfig.get("input_load_state_btn") == "nul");
+	CHECK(lockedConfig.get("input_menu_toggle") == "nul");
+	CHECK(!lockedConfig.get("input_exit_emulator_btn"));
+	CHECK(lockedConfig.get("savefile_directory") == (tmp.path / "saves" / "challenges" / "gb").string());
+	CHECK(fs::is_directory(tmp.path / "saves" / "challenges" / "gb"));
+	ConfigFile lockedOptions = ConfigFile::load(configDir / "challenge" / "core-options.cfg");
+	CHECK(lockedConfig.get("core_options_path") == (configDir / "challenge" / "core-options.cfg").string());
+	CHECK(lockedOptions.get("gambatte_gb_bootloader") == "disabled");
+	CHECK(!lockedOptions.get("gambatte_up_down_allowed"));   // an option of the player
+	CHECK(sortedLines(configDir / "retroarch.cfg") == before);
+	CHECK(readFile(configDir / "retroarch-core-options.cfg") == optionsBefore);
 
 	// RetroArch not installed
 	setenv("PATH", (tmp.path / "nothing").c_str(), 1);

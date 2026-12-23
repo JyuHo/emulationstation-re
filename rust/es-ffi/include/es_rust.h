@@ -669,6 +669,68 @@ extern "C"
 	EsRommTitle es_romm_title(EsText file);
 	// The extensions are the ones of the system, in lower case with their point
 	EsRommGame es_romm_game(EsText system, EsText name, EsTexts extensions, EsTexts files, void* out, EsAddId add);
+
+	// The challenges. The definitions stay valid until es_challenge_close; the other texts, only during the call
+	struct EsChallenge;
+	struct EsChallengeWatch;
+
+	struct EsChallengeInfo
+	{
+		EsText id;
+		EsText name;
+		EsText description;
+		EsText system;
+		EsText core;
+		EsText end;
+	};
+
+	struct EsChallengeSession
+	{
+		size_t runs;
+		size_t valid;
+		int64_t best;
+		bool readable;
+		bool saved;
+	};
+
+	struct EsChallengeRun
+	{
+		EsText key;
+		EsText refused;
+		int64_t time;
+		int64_t score;
+		int64_t seconds;
+		bool finished;
+		bool sent;
+	};
+
+	struct EsScores
+	{
+		const int64_t* items;
+		size_t count;
+	};
+
+	// These must not throw
+	typedef void (*EsAddChallenge)(void* out, EsChallenge* challenge);
+	typedef void (*EsAddChallengeOption)(void* out, EsText key, EsText value);
+	typedef void (*EsAddChallengeRun)(void* out, const EsChallengeRun* run);
+	typedef void (*EsAddChallengeScore)(void* out, EsText player, int64_t score, bool finished);
+
+	void es_challenges_read(EsText json, void* out, EsAddChallenge add, void* errors, EsAppend append);
+	void es_challenge_close(EsChallenge* challenge);
+	EsChallengeInfo es_challenge_info(const EsChallenge* challenge);
+	void es_challenge_games(const EsChallenge* challenge, void* out, EsAppend append);
+	void es_challenge_hashes(const EsChallenge* challenge, void* out, EsAppend append);
+	void es_challenge_options(const EsChallenge* challenge, void* out, EsAddChallengeOption add);
+	// 0: can be played, 1: not started, 2: over. "days" is what is left, or -1
+	uint8_t es_challenge_period(const EsChallenge* challenge, int64_t* days);
+	uint16_t es_challenge_port();   // 0 when there is none
+	EsChallengeWatch* es_challenge_watch(const EsChallenge* challenge, uint16_t port, EsScores scores, EsText started, EsText continued, EsText rank);
+	EsChallengeSession es_challenge_finish(EsChallengeWatch* watch, const EsChallenge* challenge, EsText history);
+	void es_challenge_abandon(EsChallengeWatch* watch);   // when the game did not start: nothing is written
+	void es_challenge_runs(EsText history, EsText id, void* out, EsAddChallengeRun add);
+	bool es_challenge_sent(EsText history, EsText key);
+	bool es_challenge_scores(EsText json, void* out, EsAddChallengeScore add);
 }
 
 #endif   // ES_RUST_H

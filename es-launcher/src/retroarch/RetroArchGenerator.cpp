@@ -8,6 +8,7 @@
 #include "es-launcher/EvdevLayout.h"
 #include "es-launcher/LaunchError.h"
 #include "retroarch/Cores.h"
+#include "retroarch/RetroArchChallenge.h"
 #include "retroarch/RetroArchNetplay.h"
 #include "util/EmulatorCommand.h"
 #include "util/Files.h"
@@ -166,6 +167,9 @@ namespace es::launcher::retroarch
 			if (fs::is_regular_file(extra, ec))
 				append += (append.empty() ? "" : "|") + extra.string();
 		}
+		// Last, so that nothing changes it
+		if (ctx.challenge)
+			append += (append.empty() ? "" : "|") + writeChallengeConfig(ctx, *ctx.challenge).string();
 		if (!append.empty())
 			cmd.argv.insert(cmd.argv.end(), { "--appendconfig", append });
 

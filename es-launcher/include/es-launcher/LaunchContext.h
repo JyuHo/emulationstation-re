@@ -110,6 +110,13 @@ namespace es::launcher
 		bool autoSave = false;
 	};
 
+	// A game played for a ranking: everybody plays with the same settings, and nothing that helps.
+	struct ES_LAUNCHER_API Challenge
+	{
+		int commandPort = 0;   // where RetroArch answers to ES, which reads the score
+		std::map<std::string, std::string, std::less<>> coreOptions;
+	};
+
 	struct ES_LAUNCHER_API Game
 	{
 		std::filesystem::path rom;
@@ -137,6 +144,7 @@ namespace es::launcher
 		std::map<std::string, std::vector<std::string>, std::less<>> installedEmulators;
 
 		std::optional<Netplay> netplay;
+		std::optional<Challenge> challenge;
 		SaveState saveState;
 		// Slot a normal launch should start from, when no state is loaded.
 		std::optional<int> currentSlot;

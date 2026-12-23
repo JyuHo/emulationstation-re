@@ -83,6 +83,13 @@ set(ES_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiEmulatorCatalogInternal.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlay.h # batocera
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlaySettings.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/Challenge.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengePlay.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengeServer.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/Challenges.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiChallenge.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiChallengeText.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiChallenges.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRetroAchievements.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRetroAchievementsSettings.h	
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettings.h
@@ -540,6 +547,15 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlayLan.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlayGame.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlaySettings.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/Challenge.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengePlay.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengeServer.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengeServerRequest.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/Challenges.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiChallenge.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiChallengeScores.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiChallengeText.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiChallenges.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRetroAchievements.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRetroAchievementsSettings.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettings.cpp
@@ -884,6 +900,15 @@ if(ES_TESTS)
     target_link_libraries(es-app-catalog-tests PRIVATE pugixml es-rust)
     target_compile_options(es-app-catalog-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-catalog-tests COMMAND es-app-catalog-tests)
+
+    add_executable(es-app-challenge-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/challenge_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/Challenge.cpp)
+    target_include_directories(es-app-challenge-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-app-challenge-tests PRIVATE es-rust)
+    target_compile_options(es-app-challenge-tests PRIVATE -Wall -Wextra)
+    add_test(NAME es-app-challenge-tests COMMAND es-app-challenge-tests)
 
     add_executable(es-app-custom-features-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/custom_features_tests.cpp

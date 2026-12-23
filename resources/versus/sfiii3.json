@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "id": "sfiii3",
+  "name": "Street Fighter III: 3rd Strike",
+  "system": "arcade",
+  "core": "fbneo",
+  "games": ["sfiii3"],
+  "wins": [
+    {"space": "ram", "address": "11380"},
+    {"space": "ram", "address": "11386"}
+  ],
+  "target": 2,
+  "humans": [
+    {"space": "ram", "address": "156e1", "value": 1},
+    {"space": "ram", "address": "156e0", "value": 1}
+  ]
+}

@@ -41,6 +41,8 @@ enum NetPlayMode
 	SPECTATOR
 };
 
+class Challenge;
+
 struct GetFileContext
 {
 	bool showHiddenFiles;
@@ -72,6 +74,9 @@ struct LaunchGameOptions
 	bool isSaveStateInfoTemporary;
 	bool forceShowSaveState;
 	bool versionSelected;   // parent / clone group: the version to launch is already chosen
+
+	std::shared_ptr<const Challenge> challenge;   // played for its ranking: the emulator is locked
+	std::vector<int64_t> challengeScores;         // the scores to beat
 };
 
 class FolderData;

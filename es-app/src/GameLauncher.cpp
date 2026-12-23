@@ -10,6 +10,7 @@
 #include "SystemConf.h"
 #include "SystemData.h"
 #include "catalog/CatalogInstaller.h"
+#include "challenges/Challenge.h"
 #include "renderers/Renderer.h"
 
 #include <algorithm>
@@ -170,6 +171,10 @@ namespace GameLauncher
 
 	Selection selectEmulator(FileData* game, const LaunchGameOptions& options)
 	{
+		// The addresses of a challenge are only right with its core
+		if (options.challenge != nullptr)
+			return { "libretro", options.challenge->core };
+
 		Selection selection{ game->getEmulator(), game->getCore() };
 
 		// A save state made with another emulator or core is loaded with that one.
@@ -221,7 +226,7 @@ namespace GameLauncher
 		for (const std::string& prefix : { game->getConfigurationName(), system->getName(), std::string("global") })
 		{
 			std::string value = conf->get(prefix + ".eslauncher");
-			if (value == "0")
+			if (value == "0" && options.challenge == nullptr)   // only es-launcher can lock a challenge
 				return nullptr;
 			if (value == "1")
 				break;
@@ -246,6 +251,8 @@ namespace GameLauncher
 		ctx.netplay = readNetplay(options);
 		ctx.saveState = readSaveState(options.saveStateInfo);
 		ctx.currentSlot = latestSaveSlot(game);
+		if (options.challenge != nullptr)
+			ctx.challenge = launcher::Challenge{ ChallengeSession::freePort(), options.challenge->coreOptions() };
 		ctx.screenWidth = Renderer::getScreenWidth();
 		ctx.screenHeight = Renderer::getScreenHeight();
 

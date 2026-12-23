@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "id": "kof98",
+  "name": "The King of Fighters '98",
+  "system": "arcade",
+  "core": "fbneo",
+  "games": ["kof98"],
+  "wins": [
+    {"space": "ram", "address": "a868"},
+    {"space": "ram", "address": "a869"}
+  ],
+  "target": 3,
+  "humans": [
+    {"space": "ram", "address": "fdb7", "value": 1},
+    {"space": "ram", "address": "fdb6", "value": 1}
+  ]
+}
