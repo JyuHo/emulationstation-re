@@ -198,4 +198,14 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-rust-language-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-language-parity-tests COMMAND es-rust-language-parity-tests)
+
+    add_executable(es-rust-genre-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/genre_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/Genres.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-genre-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    target_link_libraries(es-rust-genre-parity-tests PRIVATE es-rust pugixml)
+    add_test(NAME es-rust-genre-parity-tests
+        COMMAND es-rust-genre-parity-tests ${CMAKE_SOURCE_DIR}/resources/genres.xml)
 endif()

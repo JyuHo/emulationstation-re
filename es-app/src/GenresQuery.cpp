@@ -3,9 +3,9 @@
 #include "Genres.h"
 
 #include "FileData.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 
-#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -74,19 +74,6 @@ GameGenre* Genres::getGameGenre(const std::string& id)
 
 GameGenre* Genres::fromGenreName(const std::string& name)
 {
-	auto g = mAllGenresNames.find(Utils::String::toUpper(name));
-	if (g != mAllGenresNames.cend())
-		return mGenres[g->second];
-
-	if (name.find('/') != std::string::npos)
-	{
-		for (const auto& subgenre : Utils::String::splitAny(Utils::String::toUpper(name), "/", true))
-		{
-			auto sg = mAllGenresNames.find(Utils::String::trim(subgenre));
-			if (sg != mAllGenresNames.cend())
-				return mGenres[sg->second];
-		}
-	}
-
-	return nullptr;
+	auto genre = mGenres.find(es_genres_find(mNames, Utils::RustText::view(name)));
+	return genre != mGenres.cend() ? genre->second : nullptr;
 }

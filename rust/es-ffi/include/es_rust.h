@@ -273,6 +273,24 @@ extern "C"
 	// Languages and region of a game, from the name of its file in small letters. No default values without a system
 	void es_language_parse(EsText name, EsText system, bool isArcade, EsText locale, void* region, EsAppend append, void* languages, EsAppend add);
 	void es_language_flag(EsText languages, EsText region, EsText locale, void* out, EsAppend append);   // languages: separated by ','
+
+	// Genres of games. es_genres_open gives each genre to `add`, and null if the file is not right; the others accept null
+	struct EsGenre
+	{
+		int32_t id;
+		int32_t parentId;   // 0 if it has none
+		EsText nameEn;
+		EsText nameFr;
+		EsText nameDe;
+		EsText nameEs;
+		EsText namePt;
+		EsText nameJa;
+	};
+	struct EsGenres;
+	EsGenres* es_genres_open(EsText file, void* out, void (*add)(void* out, const EsGenre* genre), void* error, EsAppend append);
+	void es_genres_close(EsGenres* genres);
+	int32_t es_genres_find(const EsGenres* genres, EsText name);   // 0 if it is unknown
+	void es_genres_find_all(const EsGenres* genres, EsText names, void* out, EsAppend append);   // gives "1,2"
 }
 
 #endif   // ES_RUST_H

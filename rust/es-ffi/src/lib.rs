@@ -13,6 +13,7 @@ mod config;
 mod disk;
 mod expression;
 mod files;
+mod genre;
 mod hashes;
 mod korean;
 mod language;

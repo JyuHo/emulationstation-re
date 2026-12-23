@@ -7,14 +7,17 @@
 #include <vector>
 #include <map>
 
-#define GENRE_LIGHTGUN  32
-#define GENRE_WHEEL     33
+#define GENRE_LIGHTGUN 32
+#define GENRE_WHEEL 33
 #define GENRE_TRACKBALL 34
 #define GENRE_SPINNER 35
 #define GENRE_ADULT 413
 
 class MetaDataList;
+struct EsGenre;
+struct EsGenres;
 
+// A genre of genres.xml, with its names in the languages of the file
 struct GameGenre
 {
 	GameGenre()
@@ -33,7 +36,6 @@ struct GameGenre
 	std::string nom_es;
 	std::string nom_pt;
 	std::string nom_ja;
-	std::vector<std::string> altNames;
 
 	std::string& getLocalizedName();
 
@@ -41,29 +43,36 @@ struct GameGenre
 	std::vector<GameGenre*> children;
 };
 
+// The genres that games can have. They are read once, at the start, and never removed
 class Genres
 {
-public:
-	static void  init();
+  public:
+	static void init();
 	static void convertGenreToGenreIds(MetaDataList* metaData);
 
 	static bool genreExists(int id);
 	static bool genreExists(MetaDataList* file, int id);
 
-	static const std::vector<GameGenre*>& getGameGenres() { return mGameGenres; }
+	static const std::vector<GameGenre*>& getGameGenres()
+	{
+		return mGameGenres;
+	}
 
+	// By one of its names, in any language, or by a part of "genre / part". Null if it is unknown
 	static GameGenre* fromGenreName(const std::string& name);
 
 	static GameGenre* getGameGenre(const std::string& id);
 
-	static std::string					genreStringFromIds(const std::vector<std::string>& ids, bool localized = true);
+	static std::string genreStringFromIds(const std::vector<std::string>& ids, bool localized = true);
 
-	static std::vector<std::string>		getGenreFiltersNames(MetaDataList* game);
+	static std::vector<std::string> getGenreFiltersNames(MetaDataList* game);
 
-private:
+  private:
+	static void add(const EsGenre& genre);
+
 	static std::vector<GameGenre*> mGameGenres;
 	static std::map<int, GameGenre*> mGenres;
-	static std::map<std::string, int> mAllGenresNames;
+	static EsGenres* mNames;   // finds a genre by its names
 };
 
-#endif // ES_CORE_GENRES_H
+#endif   // ES_CORE_GENRES_H

@@ -1,26 +1,34 @@
-// Genres of the gamelist: the XML resource is loaded once and the genres are linked to their parents;
-// the name index built from it and the queries over it live in their own files.
+// Genres of the gamelist: the XML resource is loaded once, in Rust (rust/es-utils/src/genre.rs), and the genres are
+// linked to their parents; the queries over them live in their own files.
 #include "Genres.h"
-#include "GenresInternal.h"
 
-#include "FileData.h"
 #include "Log.h"
-#include "SystemConf.h"
 #include "resources/ResourceManager.h"
 #include "utils/FileSystemUtil.h"
-#include "utils/StringUtil.h"
+#include "utils/RustText.h"
 
-#include <pugixml/src/pugixml.hpp>
-
-#include <algorithm>
 #include <map>
-#include <set>
 #include <string>
 #include <vector>
 
 std::vector<GameGenre*> Genres::mGameGenres;
 std::map<int, GameGenre*> Genres::mGenres;
-std::map<std::string, int> Genres::mAllGenresNames;
+EsGenres* Genres::mNames = nullptr;
+
+void Genres::add(const EsGenre& genre)
+{
+	auto g = new GameGenre();
+	g->id = genre.id;
+	g->parentId = genre.parentId;
+	g->nom_en = Utils::RustText::text(genre.nameEn);
+	g->nom_fr = Utils::RustText::text(genre.nameFr);
+	g->nom_de = Utils::RustText::text(genre.nameDe);
+	g->nom_es = Utils::RustText::text(genre.nameEs);
+	g->nom_pt = Utils::RustText::text(genre.namePt);
+	g->nom_ja = Utils::RustText::text(genre.nameJa);
+	mGameGenres.push_back(g);
+	mGenres[g->id] = g;
+}
 
 void Genres::init()
 {
@@ -30,84 +38,23 @@ void Genres::init()
 
 	LOG(LogInfo) << "Parsing XML file \"" << xmlpath << "\"...";
 
-	pugi::xml_document doc;
-	pugi::xml_parse_result result = doc.load_file(WINSTRINGW(xmlpath).c_str());
-
-	if (!result)
+	std::string error;
+	mNames = es_genres_open(Utils::RustText::view(xmlpath), nullptr, [](void*, const EsGenre* genre)
+	    { add(*genre); }, &error, Utils::RustText::append);
+	if (mNames == nullptr)
 	{
-		LOG(LogError) << "Error parsing XML file \"" << xmlpath << "\"!\n	" << result.description();
+		LOG(LogError) << "Error parsing XML file \"" << xmlpath << "\"!\n	" << error;
 		return;
 	}
 
-	pugi::xml_node root = doc.child("genres");
-	if (!root)
+	for (auto genre : mGameGenres)
 	{
-		LOG(LogError) << "Could not find <genres> node in \"" << xmlpath << "\"!";
-		return;
-	}
-
-	std::vector<GameGenre*> genres;
-
-	for (pugi::xml_node genre = root.child("genre"); genre; genre = genre.next_sibling("genre"))
-	{
-		GameGenre* g = new GameGenre();
-		
-		for (pugi::xml_node node = genre.first_child(); node; node = node.next_sibling())
-		{
-			std::string name = node.name();
-			std::string value = node.text().as_string();
-
-			if (name == "id")
-				g->id = Utils::String::toInteger(value);
-			else if (name == "parent")
-				g->parentId = Utils::String::toInteger(value);
-			else if (name == "nom_fr")
-				g->nom_fr = value;
-			else if (name == "nom_de")
-				g->nom_de = value;
-			else if (name == "nom_en")
-				g->nom_en = value;
-			else if (name == "nom_es")
-				g->nom_es = value;
-			else if (name == "nom_pt")
-				g->nom_pt = value;
-			else if (name == "nom_ja")
-				g->nom_ja = value;
-			else if (name == "altname")
-				g->altNames.push_back(value);
-		}
-
-		if (g->id == 0)
-		{
-			delete g;
+		auto parent = mGenres.find(genre->parentId);
+		if (genre->parentId == 0 || parent == mGenres.cend())
 			continue;
-		}
 
-		genres.push_back(g);
+		genre->parent = parent->second;
+		if (genre->parent->parentId == 0)
+			genre->parent->children.push_back(genre);
 	}
-
-	for (auto genre : genres)
-	{
-		if (genre->parentId == 0)
-		{
-			for (auto child : genres)
-				if (child->parentId == genre->id)
-					genre->children.push_back(child);
-		}
-		else
-		{
-			for (auto parent : genres)
-			{
-				if (parent->id == genre->parentId)
-				{
-					genre->parent = parent;
-					break;
-				}
-			}
-		}
-
-		mGenres[genre->id] = genre;
-		mGameGenres.push_back(genre);
-	}
-	buildGenreNameIndex(genres, mAllGenresNames);
 }
