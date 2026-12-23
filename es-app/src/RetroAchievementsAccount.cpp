@@ -5,6 +5,7 @@
 
 #include "HttpReq.h"
 #include "LocaleES.h"
+#include "utils/JsonMember.h"
 
 #include <rapidjson/document.h>
 
@@ -35,7 +36,7 @@ bool RetroAchievements::testAccount(const std::string& username, const std::stri
 
 		rapidjson::Document ogdoc;
 		ogdoc.Parse(request.getContent().c_str());
-		if (ogdoc.HasParseError() || !ogdoc.HasMember("Success"))
+		if (ogdoc.HasParseError() || !ogdoc.IsObject() || !ogdoc.HasMember("Success"))
 		{
 			tokenOrError = "Unable to parse response";
 			return false;
@@ -44,13 +45,13 @@ bool RetroAchievements::testAccount(const std::string& username, const std::stri
 		if (ogdoc["Success"].IsTrue())
 		{
 			if (ogdoc.HasMember("Token"))
-				tokenOrError = ogdoc["Token"].GetString();
+				tokenOrError = Utils::Json::text(ogdoc, "Token");
 
 			return true;
 		}
 
 		if (ogdoc.HasMember("Error"))
-			tokenOrError = ogdoc["Error"].GetString();
+			tokenOrError = Utils::Json::text(ogdoc, "Error");
 	}
 	catch (...)
 	{

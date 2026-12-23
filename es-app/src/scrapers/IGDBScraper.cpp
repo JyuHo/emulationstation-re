@@ -9,6 +9,7 @@
 #include "PlatformId.h"
 #include "Settings.h"
 #include "SystemData.h"
+#include "utils/JsonMember.h"
 #include "utils/TimeUtil.h"
 #include "utils/StringUtil.h"
 #include "Genres.h"
@@ -157,9 +158,9 @@ bool IGDBScraper::ensureToken()
 		auto json = request.getContent();
 		doc.Parse(json.c_str());
 
-		if (!doc.HasParseError() && doc.HasMember("access_token"))
+		if (!doc.HasParseError() && Utils::Json::member(doc, "access_token").IsString())
 		{
-			mToken = doc["access_token"].GetString();
+			mToken = Utils::Json::text(doc, "access_token");
 			return true;
 		}
 	}
@@ -252,7 +253,7 @@ static void processIgdbGame(const Value& game, std::vector<ScraperSearchResult>&
 		for (int i = 0; i < (int)involved_companies.Size(); ++i)
 		{
 			auto& involved_company = involved_companies[i];
-			if (involved_company.HasMember("company") && involved_company["company"].IsObject() && involved_company["company"].HasMember("name") && involved_company["company"]["name"].IsString())
+			if (involved_company.IsObject() && involved_company.HasMember("company") && involved_company["company"].IsObject() && involved_company["company"].HasMember("name") && involved_company["company"]["name"].IsString())
 			{
 				std::string companyName = involved_company["company"]["name"].GetString();
 				if (!companyName.empty())
@@ -276,7 +277,7 @@ static void processIgdbGame(const Value& game, std::vector<ScraperSearchResult>&
 		for (int i = 0; i < (int)screenshots.Size(); ++i)
 		{
 			auto& screenshot = screenshots[i];
-			if (!screenshot.HasMember("image_id") || !screenshot["image_id"].IsString())
+			if (!Utils::Json::member(screenshot, "image_id").IsString())
 				continue;
 
 			result.urls[MetaDataId::Image] = "https://images.igdb.com/igdb/image/upload/t_screenshot_huge/" + std::string(screenshot["image_id"].GetString()) + ".jpg";
@@ -290,7 +291,7 @@ static void processIgdbGame(const Value& game, std::vector<ScraperSearchResult>&
 		for (int i = 0; i < (int)artworks.Size(); ++i)
 		{
 			auto& artwork = artworks[i];
-			if (!artwork.HasMember("image_id") || !artwork["image_id"].IsString())
+			if (!Utils::Json::member(artwork, "image_id").IsString())
 				continue;
 
 			result.urls[MetaDataId::FanArt] = "https://images.igdb.com/igdb/image/upload/t_1080p/" + std::string(artwork["image_id"].GetString()) + ".jpg";
@@ -339,6 +340,8 @@ bool IGDBRequest::process(const std::string& response, std::vector<ScraperSearch
 	for (int i = 0; i < (int)doc.Size(); ++i)
 	{
 		auto& v = doc[i];
+		if (!v.IsObject())
+			continue;
 
 		try
 		{

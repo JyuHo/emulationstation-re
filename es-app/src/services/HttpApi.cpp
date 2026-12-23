@@ -175,7 +175,7 @@ bool HttpApi::ImportFromJson(FileData* file, const std::string& json)
 {
 	rapidjson::Document doc;
 	doc.Parse(json.c_str());
-	if (doc.HasParseError())
+	if (doc.HasParseError() || !doc.IsObject())
 		return false;
 
 	bool changed = false;

@@ -6,6 +6,7 @@
 #include "HttpReq.h"
 #include "LocaleES.h"
 #include "SystemConf.h"
+#include "utils/JsonMember.h"
 #include "utils/StringUtil.h"
 
 #include <rapidjson/document.h>
@@ -58,66 +59,58 @@ UserSummary RetroAchievements::getUserSummary(const std::string& userName, int g
 		ret.UserPic = jsonString(doc, "UserPic");
 		ret.Status = jsonString(doc, "Status");
 
-		if (doc.HasMember("RecentlyPlayed"))
+		for (auto& recent : Utils::Json::array(Utils::Json::member(doc, "RecentlyPlayed")).GetArray())
 		{
-			for (auto& recent : doc["RecentlyPlayed"].GetArray())
+			RecentGame item;
+			item.GameID = jsonString(recent, "GameID");
+			item.ConsoleID = jsonString(recent, "ConsoleID");
+			item.ConsoleName = jsonString(recent, "ConsoleName");
+			item.Title = jsonString(recent, "Title");
+			item.ImageIcon = jsonString(recent, "ImageIcon");
+			item.LastPlayed = jsonString(recent, "LastPlayed");
+			item.MyVote = jsonString(recent, "MyVote");
+
+			ret.RecentlyPlayed.push_back(item);
+		}
+
+		const rapidjson::Value& awarded = Utils::Json::object(Utils::Json::member(doc, "Awarded"));
+		for (auto achivId = awarded.MemberBegin(); achivId != awarded.MemberEnd(); ++achivId)
+		{
+			std::string gameID = achivId->name.GetString();
+			auto& recent = achivId->value;
+
+			Award item;
+			item.NumPossibleAchievements = jsonInt(recent, "NumPossibleAchievements");
+			item.PossibleScore = jsonInt(recent, "PossibleScore");
+			item.NumAchieved = jsonInt(recent, "NumAchieved");
+			item.ScoreAchieved = jsonInt(recent, "ScoreAchieved");
+			item.NumAchievedHardcore = jsonInt(recent, "NumAchievedHardcore");
+			item.ScoreAchievedHardcore = jsonInt(recent, "ScoreAchievedHardcore");
+
+			ret.Awarded[gameID] = item;
+		}
+
+		const rapidjson::Value& games = Utils::Json::object(Utils::Json::member(doc, "RecentAchievements"));
+		for (auto achivId = games.MemberBegin(); achivId != games.MemberEnd(); ++achivId)
+		{
+			std::string gameID = achivId->name.GetString();
+
+			const rapidjson::Value& achievements = Utils::Json::object(achivId->value);
+			for (auto itrc = achievements.MemberBegin(); itrc != achievements.MemberEnd(); ++itrc)
 			{
-				RecentGame item;
+				auto& recent = itrc->value;
+				RecentAchievement item;
+
+				item.ID = jsonString(recent, "ID");
 				item.GameID = jsonString(recent, "GameID");
-				item.ConsoleID = jsonString(recent, "ConsoleID");
-				item.ConsoleName = jsonString(recent, "ConsoleName");
-				item.Title = jsonString(recent, "Title");
-				item.ImageIcon = jsonString(recent, "ImageIcon");
-				item.LastPlayed = jsonString(recent, "LastPlayed");
-				item.MyVote = jsonString(recent, "MyVote");
-
-				ret.RecentlyPlayed.push_back(item);
-			}
-		}
-
-		if (doc.HasMember("Awarded"))
-		{
-			const rapidjson::Value& ra = doc["Awarded"];
-			for (auto achivId = ra.MemberBegin(); achivId != ra.MemberEnd(); ++achivId)
-			{
-				std::string gameID = achivId->name.GetString();
-				auto& recent = achivId->value;
-
-				Award item;
-				item.NumPossibleAchievements = jsonInt(recent, "NumPossibleAchievements");
-				item.PossibleScore = jsonInt(recent, "PossibleScore");
-				item.NumAchieved = jsonInt(recent, "NumAchieved");
-				item.ScoreAchieved = jsonInt(recent, "ScoreAchieved");
-				item.NumAchievedHardcore = jsonInt(recent, "NumAchievedHardcore");
-				item.ScoreAchievedHardcore = jsonInt(recent, "ScoreAchievedHardcore");
-
-				ret.Awarded[gameID] = item;
-			}
-		}
-
-		if (doc.HasMember("RecentAchievements"))
-		{
-			const rapidjson::Value& ra = doc["RecentAchievements"];
-			for (auto achivId = ra.MemberBegin(); achivId != ra.MemberEnd(); ++achivId)
-			{
-				std::string gameID = achivId->name.GetString();
-
-				for (auto itrc = achivId->value.MemberBegin(); itrc != achivId->value.MemberEnd(); ++itrc)
-				{
-					auto& recent = itrc->value;
-					RecentAchievement item;
-
-					item.ID = jsonString(recent, "ID");
-					item.GameID = jsonString(recent, "GameID");
-					item.GameTitle = jsonString(recent, "GameTitle");
-					item.Description = jsonString(recent, "Description");
-					item.Points = jsonString(recent, "Points");
-					item.BadgeName = jsonString(recent, "BadgeName");
-					item.IsAwarded = jsonString(recent, "IsAwarded");
-					item.DateAwarded = jsonString(recent, "DateAwarded");
-					item.HardcoreAchieved = jsonString(recent, "HardcoreAchieved");
-					ret.RecentAchievements[gameID].push_back(item);
-				}
+				item.GameTitle = jsonString(recent, "GameTitle");
+				item.Description = jsonString(recent, "Description");
+				item.Points = jsonString(recent, "Points");
+				item.BadgeName = jsonString(recent, "BadgeName");
+				item.IsAwarded = jsonString(recent, "IsAwarded");
+				item.DateAwarded = jsonString(recent, "DateAwarded");
+				item.HardcoreAchieved = jsonString(recent, "HardcoreAchieved");
+				ret.RecentAchievements[gameID].push_back(item);
 			}
 		}
 	}

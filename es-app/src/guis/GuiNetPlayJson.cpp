@@ -6,6 +6,7 @@
 #include "FileData.h"
 #include "Log.h"
 #include "Settings.h"
+#include "utils/JsonMember.h"
 #include "utils/StringUtil.h"
 
 #include <rapidjson/document.h>
@@ -23,20 +24,22 @@ bool GuiNetPlay::populateFromJson(const std::string json)   // NOLINT(performanc
 	{
 		std::string err = std::string("GuiNetPlay - Error parsing JSON. \n\t");
 		LOG(LogError) << err;
+		mThreadFinished = true;   // else the menu waits forever
 		return false;
 	}
 
 	bool netPlayShowOnlyRelayServerGames = Settings::NetPlayShowOnlyRelayServerGames();
 
 	std::vector<LobbyAppEntry> entries;
-	entries.reserve(doc.Size());
+	const rapidjson::Value& items = Utils::Json::array(doc);
+	entries.reserve(items.Size());
 
-	for (auto& item : doc.GetArray())
+	for (auto& item : items.GetArray())
 	{
-		if (!item.HasMember("fields"))
+		const rapidjson::Value& fields = Utils::Json::member(item, "fields");
+		if (!fields.IsObject())
 			continue;
 
-		const rapidjson::Value& fields = item["fields"];
 		// if (fields.HasMember("has_password") && fields["has_password"].IsBool() && fields["has_password"].GetBool())
 		//		continue;
 

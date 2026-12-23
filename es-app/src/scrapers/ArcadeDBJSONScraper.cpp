@@ -16,6 +16,7 @@
 #include "PlatformId.h"
 #include "Settings.h"
 #include "SystemData.h"
+#include "utils/JsonMember.h"
 #include "utils/TimeUtil.h"
 #include "utils/StringUtil.h"
 #include "Genres.h"
@@ -83,7 +84,7 @@ namespace
 
 std::string getStringOrThrow(const Value& v, const std::string& key)
 {
-	if (!v.HasMember(key.c_str()) || !v[key.c_str()].IsString())
+	if (!Utils::Json::member(v, key.c_str()).IsString())
 	{
 		throw std::runtime_error("rapidjson internal assertion failure: missing or non string key:" + key);
 	}
@@ -200,12 +201,12 @@ bool ArcadeDBJSONRequest::process(const std::string& response, std::vector<Scrap
 		return true;
 	}
 
-    if (!doc.HasMember("release") || !doc["release"].IsInt() || doc["release"].GetInt() < ARCADE_DB_RELEASE_VERSION)
-    {
-        std::string warn = "ArcadeDBJSONRequest - Response had wrong format.\n";
-        LOG(LogWarning) << warn;
-        return true;
-    }
+	if (!doc.IsObject() || !doc.HasMember("release") || !doc["release"].IsInt() || doc["release"].GetInt() < ARCADE_DB_RELEASE_VERSION)
+	{
+		std::string warn = "ArcadeDBJSONRequest - Response had wrong format.\n";
+		LOG(LogWarning) << warn;
+		return true;
+	}
 
 	if (!doc.HasMember("result") || !doc["result"].IsArray())
 	{
@@ -219,6 +220,9 @@ bool ArcadeDBJSONRequest::process(const std::string& response, std::vector<Scrap
 	for (int i = 0; i < (int)games.Size(); ++i)
 	{
 		auto& v = games[i];
+		if (!v.IsObject())
+			continue;
+
 		try
 		{
 			processGame(v, results);

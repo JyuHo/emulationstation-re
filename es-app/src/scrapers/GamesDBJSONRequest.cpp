@@ -6,6 +6,7 @@
 #include "scrapers/GamesDBJSONHelpers.h"
 
 #include "Log.h"
+#include "utils/JsonMember.h"
 #include <rapidjson/document.h>
 #include <rapidjson/error/en.h>
 
@@ -19,15 +20,15 @@ void TheGamesDBJSONRequest::preProcess(const std::string& response)
 	doc.Parse(response.c_str());
 
 	// A malformed or empty page simply produces no dependencies.
-	if (doc.HasParseError() || !doc.HasMember("data") || !doc["data"].HasMember("games") || !doc["data"]["games"].IsArray())
+	if (doc.HasParseError())
 		return;
 
-	const Value& games = doc["data"]["games"];
+	const Value& games = Utils::Json::array(Utils::Json::member(Utils::Json::member(doc, "data"), "games"));
 
 	for (int i = 0; i < (int)games.Size(); ++i)
 	{
 		auto& game = games[i];
-		if (!game.HasMember("id") || !game["id"].IsInt())
+		if (!Utils::Json::member(game, "id").IsInt())
 			continue;
 
 		std::string id = std::to_string(game["id"].GetInt());
@@ -59,24 +60,25 @@ bool TheGamesDBJSONRequest::process(const std::string& response, std::vector<Scr
 		return true;
 	}
 
-	if (!doc.HasMember("data") || !doc["data"].HasMember("games") || !doc["data"]["games"].IsArray())
+	const Value& games = Utils::Json::member(Utils::Json::member(doc, "data"), "games");
+	if (!games.IsArray())
 	{
 		std::string warn = "TheGamesDBJSONRequest - Response had no game data.\n";
 		LOG(LogWarning) << warn;
 		return true;
 	}
-	const Value& games = doc["data"]["games"];
 
-	if (!doc.HasMember("include") || !doc["include"].HasMember("boxart"))
+	const Value& include = Utils::Json::member(doc, "include");
+	if (!include.IsObject() || !include.HasMember("boxart"))
 	{
 		std::string warn = "TheGamesDBJSONRequest - Response had no include boxart data.\n";
 		LOG(LogWarning) << warn;
 		return true;
 	}
 
-	const Value& boxart = doc["include"]["boxart"];
+	const Value& boxart = include["boxart"];
 
-	if (!boxart.HasMember("base_url") || !boxart.HasMember("data") || !boxart.IsObject())
+	if (!boxart.IsObject() || !boxart.HasMember("base_url") || !boxart.HasMember("data"))
 	{
 		std::string warn = "TheGamesDBJSONRequest - Response include had no usable boxart data.\n";
 		LOG(LogWarning) << warn;

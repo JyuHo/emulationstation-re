@@ -34,7 +34,7 @@ bool HfsDBRequest::process(const std::string& response, std::vector<ScraperSearc
 		return true;
 	}
 
-	if (!doc.HasMember("count") || !doc["count"].IsInt() || doc["count"].GetInt() <= 0)
+	if (!doc.IsObject() || !doc.HasMember("count") || !doc["count"].IsInt() || doc["count"].GetInt() <= 0)
 	{
 		std::string warn = "HfsDBRequest - Response had no game data.\n";
 		LOG(LogWarning) << warn;
@@ -53,6 +53,8 @@ bool HfsDBRequest::process(const std::string& response, std::vector<ScraperSearc
 	for (int i = 0; i < (int)games.Size(); ++i)
 	{
 		auto& v = games[i];
+		if (!v.IsObject())
+			continue;
 
 		try
 		{

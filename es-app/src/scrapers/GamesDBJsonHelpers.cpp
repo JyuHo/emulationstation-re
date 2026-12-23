@@ -1,4 +1,5 @@
 #include "scrapers/GamesDBJSONHelpers.h"
+#include "utils/JsonMember.h"
 
 #ifdef GAMESDB_APIKEY
 
@@ -8,7 +9,7 @@ namespace GamesDBJSON
 {
 	std::string getStringOrThrow(const rapidjson::Value& v, const std::string& key)
 	{
-		if (!v.HasMember(key.c_str()) || !v[key.c_str()].IsString())
+		if (!Utils::Json::member(v, key.c_str()).IsString())
 		{
 			throw std::runtime_error("rapidjson internal assertion failure: missing or non string key:" + key);
 		}
@@ -17,7 +18,7 @@ namespace GamesDBJSON
 
 	int getIntOrThrow(const rapidjson::Value& v, const std::string& key)
 	{
-		if (!v.HasMember(key.c_str()) || !v[key.c_str()].IsInt())
+		if (!Utils::Json::member(v, key.c_str()).IsInt())
 		{
 			throw std::runtime_error("rapidjson internal assertion failure: missing or non int key:" + key);
 		}

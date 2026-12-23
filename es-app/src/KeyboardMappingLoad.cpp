@@ -5,6 +5,7 @@
 
 #include "Log.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/JsonMember.h"
 #include "utils/StringUtil.h"
 
 #include <rapidjson/document.h>
@@ -12,6 +13,23 @@
 #include <set>
 #include <string>
 #include <vector>
+
+namespace
+{
+	// A trigger or a target is a text, or a list of them
+	std::vector<std::string> texts(const rapidjson::Value& value)
+	{
+		std::vector<std::string> result;
+		if (value.IsString())
+			result.push_back(value.GetString());
+
+		for (auto& item : Utils::Json::array(value).GetArray())
+			if (item.IsString())
+				result.push_back(item.GetString());
+
+		return result;
+	}
+}   // namespace
 
 KeyMappingFile KeyMappingFile::load(const std::string& fileName)
 {
@@ -38,63 +56,32 @@ KeyMappingFile KeyMappingFile::load(const std::string& fileName)
 		playerID = "actions_player" + std::to_string(i + 1);
 		PlayerMapping pm;
 
-		if (doc.HasMember(playerID.c_str()) && doc[playerID.c_str()].IsArray())
+		for (auto& action : Utils::Json::array(Utils::Json::member(doc, playerID.c_str())).GetArray())
 		{
-			for (auto& action : doc[playerID.c_str()].GetArray())
-			{
-				KeyMapping map;
+			KeyMapping map;
 
-				if (action.HasMember("type"))
-					map.type = action["type"].GetString();
+			if (Utils::Json::member(action, "type").IsString())
+				map.type = action["type"].GetString();
 
-				if (action.HasMember("mode"))
-					map.mode = action["mode"].GetString();
+			if (Utils::Json::member(action, "mode").IsString())
+				map.mode = action["mode"].GetString();
 
-				if (action.HasMember("description"))
-					map.description = action["description"].GetString();
+			if (Utils::Json::member(action, "description").IsString())
+				map.description = action["description"].GetString();
 
-				if (action.HasMember("trigger"))
-				{
-					if (action["trigger"].IsArray())
-					{
-						for (auto& target : action["trigger"].GetArray())
-						{
-							if (checkTriggerExists(target.GetString(), map.type))
-								map.triggers.insert(target.GetString());
-						}
-					}
-					else
-					{
-						if (checkTriggerExists(action["trigger"].GetString(), map.type))
-							map.triggers.insert(action["trigger"].GetString());
-					}
-				}
+			for (const std::string& trigger : texts(Utils::Json::member(action, "trigger")))
+				if (checkTriggerExists(trigger, map.type))
+					map.triggers.insert(trigger);
 
-				if (action.HasMember("target"))
-				{
-					if (action["target"].IsArray())
-					{
-						for (auto& target : action["target"].GetArray())
-						{
-							if (map.type != "key" || checkTargetExists(target.GetString()))
-								map.targets.insert(target.GetString());
-						}
-					}
-					else
-					{
-						if (map.type != "key" || checkTargetExists(action["target"].GetString()))
-							map.targets.insert(action["target"].GetString());
-					}
-				}
+			for (const std::string& target : texts(Utils::Json::member(action, "target")))
+				if (map.type != "key" || checkTargetExists(target))
+					map.targets.insert(target);
 
-				if ((map.targets.size() > 0 || map.type == "mouse") && map.triggers.size() > 0)
-					pm.mappings.push_back(map);
-			}
-
-			ret.players.push_back(pm);
+			if ((map.targets.size() > 0 || map.type == "mouse") && map.triggers.size() > 0)
+				pm.mappings.push_back(map);
 		}
-		else
-			ret.players.push_back(pm);
+
+		ret.players.push_back(pm);
 	}
 
 	return ret;

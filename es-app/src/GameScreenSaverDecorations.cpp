@@ -15,6 +15,7 @@
 #include "components/VideoVlcComponent.h"
 #include "math/Vector2i.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/JsonMember.h"
 #include "utils/Randomizer.h"
 #include "views/gamelist/IGameListView.h"
 
@@ -139,7 +140,9 @@ void GameScreenSaverBase::setGame(FileData* game)
 
 					if (!doc.HasParseError())
 					{
-						if (doc.HasMember("top") && doc.HasMember("left") && doc.HasMember("bottom") && doc.HasMember("right") && doc.HasMember("width") && doc.HasMember("height"))
+						const auto isNumber = [&doc](const char* name)
+						{ return Utils::Json::member(doc, name).IsInt(); };
+						if (isNumber("top") && isNumber("left") && isNumber("bottom") && isNumber("right") && isNumber("width") && isNumber("height"))
 						{
 							auto width = doc["width"].GetInt();
 							auto height = doc["height"].GetInt();
