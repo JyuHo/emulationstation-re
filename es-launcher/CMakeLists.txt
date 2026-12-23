@@ -76,6 +76,7 @@ add_library(es-launcher-objects OBJECT
     src/azahar/AzaharGenerator.cpp
     src/cemu/CemuGenerator.cpp
     src/xemu/XemuGenerator.cpp
+    src/xemu/XemuDisk.cpp
     src/xemu/XemuEeprom.cpp
     src/xenia/XeniaGenerator.cpp
     src/rpcs3/Rpcs3Generator.cpp

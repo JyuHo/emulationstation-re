@@ -5,6 +5,7 @@
 
 #include "xemu/XemuGenerator.h"
 
+#include "xemu/XemuDisk.h"
 #include "xemu/XemuEeprom.h"
 
 #include "es-launcher/LaunchError.h"
@@ -128,7 +129,7 @@ namespace es::launcher::xemu
 				throw LaunchError(ErrorCode::Generic, std::string("The Xbox hard disk image ") + hardDisk + " is missing: put one in " + ctx.paths.bios.string() + ".");
 
 			fs::create_directories(saves, ec);
-			if (!fs::copy_file(blank, disk, ec))
+			if (!copyHardDisk(blank, disk, ec))
 				throw LaunchError(ErrorCode::InvalidConfiguration, "Cannot copy the Xbox hard disk image to " + disk.string() + ": " + ec.message());
 		}
 

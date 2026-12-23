@@ -37,8 +37,10 @@
 #include "util/YamlFile.h"
 
 #include <pugixml.hpp>
+#include <sys/resource.h>
 
 #include <algorithm>
+#include <csignal>
 #include <cstdint>
 #include <cstdlib>
 #include <iterator>
@@ -714,6 +716,36 @@ static void testXemu()
 
 	ctx.architecture = Architecture::AArch64;
 	CHECK(throwsLaunchError(ctx, ErrorCode::Generic));
+}
+
+// The image of the hard disk does not fit: nothing of it stays, and the next launch copies it whole
+static void testXemuDiskOnFullDisk()
+{
+	TempDir tmp;
+	PathOverride path(tmp.path / "bin");
+	writeFile(tmp.path / "bin" / "xemu", "#!/bin/sh\n", true);
+	for (const char* rom : { "mcpx_1.0.bin", "Complex_4627.bin" })
+		writeFile(tmp.path / "bios" / rom, "");
+	const std::string image(100000, 'x');
+	writeFile(tmp.path / "bios" / "xbox_hdd.qcow2", image);
+	const LaunchContext ctx = makeContext(tmp.path, "xemu", "xbox", "/roms/xbox/Halo.iso");
+	const fs::path saves = tmp.path / "saves" / "xbox";
+
+	// a limit on the size of the files stops the copy in the middle, as a full disk does
+	rlimit usual{};
+	CHECK(getrlimit(RLIMIT_FSIZE, &usual) == 0);
+	const rlimit small{ .rlim_cur = 50000, .rlim_max = usual.rlim_max };
+	auto* const handler = std::signal(SIGXFSZ, SIG_IGN);
+	CHECK(setrlimit(RLIMIT_FSIZE, &small) == 0);
+	const bool isRefused = throwsLaunchError(ctx, ErrorCode::InvalidConfiguration);
+	CHECK(setrlimit(RLIMIT_FSIZE, &usual) == 0);
+	std::signal(SIGXFSZ, handler);
+
+	CHECK(isRefused);
+	CHECK(fs::is_empty(saves));
+	Launch(ctx).prepare();
+	CHECK(readFile(saves / "xbox_hdd.qcow2") == image);
+	CHECK(!fs::exists(saves / "xbox_hdd.qcow2.tmp"));
 }
 
 static void testXenia()
@@ -1671,6 +1703,7 @@ void tests::runStandaloneTests()
 	testPpsspp();
 	testDolphin();
 	testXemu();
+	testXemuDiskOnFullDisk();
 	testXenia();
 	testAzahar();
 	testCemu();
