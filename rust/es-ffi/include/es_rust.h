@@ -339,6 +339,9 @@ extern "C"
 	uint32_t es_xml_append_copy(EsXml* document, uint32_t parent, const EsXml* other, uint32_t node);
 	void es_xml_remove(EsXml* document, uint32_t node);
 
+	// Replaces a file once the new one is complete. Gives 0, or the errno of what failed.
+	int es_file_replace(EsText path, EsText content);
+
 	// INI files, for es-launcher. The texts that a file gives are valid until it is changed.
 	struct EsIni;
 

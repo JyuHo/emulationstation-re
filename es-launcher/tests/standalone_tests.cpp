@@ -11,6 +11,7 @@
 #include "ppsspp/PpssppGenerator.h"
 #include "util/EmulatorCommand.h"
 #include "util/Gamepad.h"
+#include "util/Files.h"
 #include "util/IniFile.h"
 #include "azahar/AzaharGenerator.h"
 #include "cemu/CemuGenerator.h"
@@ -97,6 +98,28 @@ namespace
 		return false;
 	}
 }   // namespace
+
+static void testWriteFile()
+{
+	TempDir tmp;
+	fs::path file = tmp.path / "new" / "a.ini";
+	util::writeFileAtomically(file, "one");
+	fs::create_symlink(file, tmp.path / "link");
+	util::writeFileAtomically(tmp.path / "link", "two");
+	CHECK(readFile(file) == "two");
+	CHECK(fs::is_symlink(tmp.path / "link"));
+
+	bool failed = false;
+	try
+	{
+		util::writeFileAtomically("/dev/full/a.ini", "three");
+	}
+	catch (const fs::filesystem_error&)
+	{
+		failed = true;
+	}
+	CHECK(failed);
+}
 
 static void testIniFile()
 {
@@ -1621,6 +1644,7 @@ static void testOpenMSX()
 
 void tests::runStandaloneTests()
 {
+	testWriteFile();
 	testIniFile();
 	testGamepad();
 	testRegistry();
