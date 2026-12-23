@@ -22,6 +22,7 @@ pub mod md5;
 pub mod numbers;
 pub mod path;
 mod pinyin;
+pub mod replace;
 pub mod settings;
 pub mod sha256;
 pub mod song;
@@ -30,6 +31,7 @@ pub mod time;
 pub mod unicode;
 pub mod uri;
 pub mod xml;
+pub mod xml_tree;
 pub mod zip;
 
 /// Lowercase hexadecimal, as the known digests are written.

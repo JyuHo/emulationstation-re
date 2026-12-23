@@ -1,11 +1,11 @@
 //! The configuration of the system: lines `key=value`, some of them turned off with a `#` or a `;`. Other
 //! programs read and write this file too, so what ES does not change stays as it is.
 
-use std::fs::{self, OpenOptions};
-use std::io::{self, Write};
-use std::os::unix::ffi::OsStrExt;
-use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
-use std::path::{Path, PathBuf};
+use crate::replace::{replace, Kind};
+use std::fs;
+use std::io;
+use std::os::unix::fs::PermissionsExt;
+use std::path::Path;
 
 /// Keys whose line is kept even when the value is the automatic one.
 const ALWAYS_WRITTEN: [&[u8]; 1] = [b"audio.device"];
@@ -72,32 +72,8 @@ pub fn read(path: &Path) -> io::Result<Vec<u8>> {
 
 /// Writes the new values in a file that exists.
 pub fn save(path: &Path, changes: &[(&[u8], &[u8])]) -> io::Result<()> {
-    replace(path, &with_changes(&read(path)?, changes))
-}
-
-/// Writes a file that only its owner can read. The old one stays whole until the new one is complete.
-pub fn replace(path: &Path, text: &[u8]) -> io::Result<()> {
-    let path = &fs::canonicalize(path).unwrap_or(path.into()); // a link stays a link
-    let new_path = PathBuf::from(std::ffi::OsStr::from_bytes(
-        &[path.as_os_str().as_bytes(), b".tmp"].concat(),
-    ));
-
-    let _ = fs::remove_file(&new_path); // left by an interrupted writing, with other rights perhaps
-    let write_new = || -> io::Result<()> {
-        let mut file = OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .mode(RIGHTS)
-            .open(&new_path)?;
-        file.write_all(text)?;
-        file.sync_all()
-    };
-    let result = write_new().and_then(|()| {
-        // a file mounted alone cannot be replaced, only written
-        fs::rename(&new_path, path).or_else(|_| fs::write(path, text))
-    });
-    let _ = fs::remove_file(&new_path);
-    result
+    let text = with_changes(&read(path)?, changes);
+    replace(path, &text, Kind::Private)
 }
 
 #[cfg(test)]

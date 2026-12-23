@@ -14,8 +14,6 @@
 #include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
 
-#include <pugixml/src/pugixml.hpp>
-
 #include <algorithm>
 #include <map>
 #include <set>
@@ -24,7 +22,7 @@
 #include <unordered_map>
 #include <vector>
 
-bool resolveMissingMedia(pugi::xml_node fileNode, pugi::xml_node mddPath, const MetaDataDecl& mdd,
+bool resolveMissingMedia(Utils::Xml::Node fileNode, Utils::Xml::Node mddPath, const MetaDataDecl& mdd,
     FileData* file, SystemData* system, const std::string& gamePath, std::set<std::string>& knownMedias)
 {
 	std::string ext = ".jpg";
@@ -106,7 +104,7 @@ bool resolveMissingMedia(pugi::xml_node fileNode, pugi::xml_node mddPath, const 
 		{
 			auto relativePath = Utils::FileSystem::createRelativePath(mediaPath, system->getStartPath(), true);
 
-			fileNode.append_child(mdd.key.c_str()).text().set(relativePath.c_str());
+			(mddPath ? mddPath : fileNode.appendChild(mdd.key)).setText(relativePath);
 
 			LOG(LogInfo) << "CleanupGamelist : Add resolved " << mdd.key << " path " << mediaPath << " to game " << gamePath << " in system " << system->getName();
 			knownMedias.insert(mediaPath);
@@ -117,7 +115,7 @@ bool resolveMissingMedia(pugi::xml_node fileNode, pugi::xml_node mddPath, const 
 	if (mddPath)
 	{
 		LOG(LogInfo) << "CleanupGamelist : Remove " << mdd.key << " path to game " << gamePath << " in system " << system->getName();
-		fileNode.remove_child(mdd.key.c_str());
+		mddPath.remove();
 		return true;
 	}
 

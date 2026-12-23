@@ -10,14 +10,13 @@
 #include "SystemData.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
-
-#include <pugixml/src/pugixml.hpp>
+#include "utils/XmlDocument.h"
 
 #include <string>
 #include <tuple>
 #include <vector>
 
-void MetaDataList::loadFromXML(MetaDataListType type, pugi::xml_node& node, SystemData* system)
+void MetaDataList::loadFromXML(MetaDataListType type, const Utils::Xml::Node& node, SystemData* system)
 {
 	mType = type;
 	mRelativeTo = system;
@@ -32,19 +31,19 @@ void MetaDataList::loadFromXML(MetaDataListType type, pugi::xml_node& node, Syst
 	if (preloadMedias && Settings::ParseGamelistOnly())
 		preloadMedias = false;
 
-	for (pugi::xml_node xelement : node.children())
+	for (Utils::Xml::Node xelement = node.firstChild(); xelement; xelement = xelement.next())
 	{
 		std::string name = xelement.name();
 
 		if (name == "scrap")
 		{
-			if (xelement.attribute("name") && xelement.attribute("date"))
+			if (xelement.hasAttribute("name") && xelement.hasAttribute("date"))
 			{
-				int scraperId = MetaDataDetail::scraperId(xelement.attribute("name").value());
+				int scraperId = MetaDataDetail::scraperId(xelement.attribute("name"));
 				if (scraperId < 0)
 					continue;
 
-				Utils::Time::DateTime dateTime(xelement.attribute("date").value());
+				Utils::Time::DateTime dateTime(xelement.attribute("date"));
 				if (!dateTime.isValid())
 					continue;
 
@@ -59,7 +58,7 @@ void MetaDataList::loadFromXML(MetaDataListType type, pugi::xml_node& node, Syst
 			if (name == "hash" || name == "path")
 				continue;
 
-			value = xelement.text().get();
+			value = xelement.text();
 			if (!value.empty())
 				mUnKnownElements.emplace_back(name, value, true);
 
@@ -70,7 +69,7 @@ void MetaDataList::loadFromXML(MetaDataListType type, pugi::xml_node& node, Syst
 		if (mdd.isAttribute)
 			continue;
 
-		value = xelement.text().get();
+		value = xelement.text();
 
 		if (mdd.id == MetaDataId::Name)
 		{
@@ -94,12 +93,11 @@ void MetaDataList::loadFromXML(MetaDataListType type, pugi::xml_node& node, Syst
 		set(mdd.id, value);
 	}
 
-	for (pugi::xml_attribute xattr : node.attributes())
+	for (const auto& [name, attribute] : node.attributes())
 	{
-		std::string name = xattr.name();
 		if (!MetaDataDetail::isKnownKey(name))
 		{
-			value = xattr.value();
+			value = attribute;
 			if (!value.empty())
 				mUnKnownElements.emplace_back(name, value, false);
 
@@ -110,7 +108,7 @@ void MetaDataList::loadFromXML(MetaDataListType type, pugi::xml_node& node, Syst
 		if (!mdd.isAttribute)
 			continue;
 
-		value = xattr.value();
+		value = attribute;
 
 		if (value == mdd.defaultValue)
 			continue;
@@ -126,17 +124,17 @@ void MetaDataList::loadFromXML(MetaDataListType type, pugi::xml_node& node, Syst
 }
 
 // Add migration for alternative formats & old tags
-void MetaDataList::migrate(FileData* file, pugi::xml_node& node)
+void MetaDataList::migrate(FileData* file, const Utils::Xml::Node& node)
 {
 	if (get(MetaDataId::Crc32).empty())
 	{
-		pugi::xml_node xelement = node.child("hash");
+		Utils::Xml::Node xelement = node.child("hash");
 		if (xelement)
-			set(MetaDataId::Crc32, xelement.text().get());
+			set(MetaDataId::Crc32, xelement.text());
 	}
 }
 
-void MetaDataList::appendToXML(pugi::xml_node& parent, bool ignoreDefaults, const std::string& relativeTo, bool fullPaths) const
+void MetaDataList::appendToXML(Utils::Xml::Node& parent, bool ignoreDefaults, const std::string& relativeTo, bool fullPaths) const
 {
 	const std::vector<MetaDataDecl>& mdd = getMDD();
 
@@ -144,7 +142,7 @@ void MetaDataList::appendToXML(pugi::xml_node& parent, bool ignoreDefaults, cons
 	{
 		if (mddIter->id == 0)
 		{
-			parent.append_child("name").text().set(mName.c_str());
+			parent.appendChild("name").setText(mName);
 			continue;
 		}
 
@@ -171,19 +169,19 @@ void MetaDataList::appendToXML(pugi::xml_node& parent, bool ignoreDefaults, cons
 			}
 
 			if (mddIter->isAttribute)
-				parent.append_attribute(mddIter->key.c_str()).set_value(value.c_str());
+				parent.addAttribute(mddIter->key, value);
 			else
-				parent.append_child(mddIter->key.c_str()).text().set(value.c_str());
+				parent.appendChild(mddIter->key).setText(value);
 		}
 	}
 
-	for (std::tuple<std::string, std::string, bool> element : mUnKnownElements)
+	for (const std::tuple<std::string, std::string, bool>& element : mUnKnownElements)
 	{
 		bool isElement = std::get<2>(element);
 		if (isElement)
-			parent.append_child(std::get<0>(element).c_str()).text().set(std::get<1>(element).c_str());
+			parent.appendChild(std::get<0>(element)).setText(std::get<1>(element));
 		else
-			parent.append_attribute(std::get<0>(element).c_str()).set_value(std::get<1>(element).c_str());
+			parent.addAttribute(std::get<0>(element), std::get<1>(element));
 	}
 
 	if (mScrapeDates.size() > 0)
@@ -194,9 +192,9 @@ void MetaDataList::appendToXML(pugi::xml_node& parent, bool ignoreDefaults, cons
 
 			if (!name.empty())
 			{
-				auto scraper = parent.append_child("scrap");
-				scraper.append_attribute("name").set_value(name.c_str());
-				scraper.append_attribute("date").set_value(scrapeDate.second.getIsoString().c_str());
+				auto scraper = parent.appendChild("scrap");
+				scraper.addAttribute("name", name);
+				scraper.addAttribute("date", scrapeDate.second.getIsoString());
 			}
 		}
 	}

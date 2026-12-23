@@ -309,6 +309,28 @@ extern "C"
 	};
 	bool es_settings_read(EsText file, void* out, void (*add)(void* out, const EsSetting* setting), void* error, EsAppend append);
 	bool es_settings_save(EsText file, const EsSetting* list, size_t count);
+
+	// An XML document. A node is a number: 0 is the document itself, or no node as a result. The texts that
+	// it gives are valid until it is changed, and only the elements are given as nodes
+	struct EsXml;
+	EsXml* es_xml_new();
+	void es_xml_close(EsXml* document);
+	bool es_xml_read(EsXml* document, EsText file, void* error, EsAppend append);   // has what comes before an error
+	bool es_xml_parse(EsXml* document, EsText text, void* error, EsAppend append);
+	bool es_xml_save(const EsXml* document, EsText file, bool isTemporary);
+	uint32_t es_xml_first_child(const EsXml* document, uint32_t parent);
+	uint32_t es_xml_next(const EsXml* document, uint32_t node);
+	uint32_t es_xml_child(const EsXml* document, uint32_t parent, EsText name);
+	EsText es_xml_name(const EsXml* document, uint32_t node);
+	EsText es_xml_text(const EsXml* document, uint32_t node);
+	void es_xml_set_text(EsXml* document, uint32_t node, EsText text);
+	bool es_xml_attribute(const EsXml* document, uint32_t node, EsText name, EsText* value);
+	bool es_xml_attribute_at(const EsXml* document, uint32_t node, size_t index, EsText* name, EsText* value);
+	uint32_t es_xml_to_unsigned(EsText text);
+	void es_xml_add_attribute(EsXml* document, uint32_t node, EsText name, EsText value);
+	uint32_t es_xml_append(EsXml* document, uint32_t parent, EsText name);
+	uint32_t es_xml_prepend(EsXml* document, uint32_t parent, EsText name);
+	void es_xml_remove(EsXml* document, uint32_t node);
 }
 
 #endif   // ES_RUST_H

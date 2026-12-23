@@ -3,6 +3,7 @@
 // data. updateGamelist merges the dirty files back into gamelist.xml.
 #include "Gamelist.h"
 #include "GamelistInternal.h"
+#include "GamelistWrite.h"
 
 #include "FileData.h"
 #include "FileFilterIndex.h"
@@ -13,8 +14,6 @@
 #include "SystemData.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
-
-#include <pugixml/src/pugixml.hpp>
 
 #include <algorithm>
 #include <map>
@@ -116,35 +115,37 @@ void updateGamelist(SystemData* system)
 
 	int numUpdated = 0;
 
-	pugi::xml_document doc;
-	pugi::xml_node root;
+	Utils::Xml::Document doc;
+	Utils::Xml::Node root;
 	std::string xmlReadPath = system->getGamelistPath(false);
 
 	if (Utils::FileSystem::exists(xmlReadPath))
 	{
 		// parse an existing file first
-		pugi::xml_parse_result result = doc.load_file(WINSTRINGW(xmlReadPath).c_str());
-		if (!result)
-			LOG(LogError) << "Error parsing XML file \"" << xmlReadPath << "\"!\n	" << result.description();
+		std::string error;
+		if (!doc.read(xmlReadPath, error))
+			LOG(LogError) << "Error parsing XML file \"" << xmlReadPath << "\"!\n	" << error;
 
-		root = doc.child("gameList");
+		root = doc.root().child("gameList");
 		if (!root)
-		{
 			LOG(LogError) << "Could not find <gameList> node in gamelist \"" << xmlReadPath << "\"!";
-			root = doc.append_child("gameList");
-		}
+
+		// what could not be read is about to be lost
+		if ((!error.empty() || !root) && !keepDamagedGamelist(xmlReadPath))
+			return;
 	}
-	else   // set up an empty gamelist to append to
-		root = doc.append_child("gameList");
 
-	std::map<std::string, pugi::xml_node> xmlMap;
+	if (!root)   // an empty gamelist to append to
+		root = doc.root().appendChild("gameList");
 
-	for (pugi::xml_node fileNode : root.children())
+	std::map<std::string, Utils::Xml::Node> xmlMap;
+
+	for (Utils::Xml::Node fileNode = root.firstChild(); fileNode; fileNode = fileNode.next())
 	{
-		pugi::xml_node path = fileNode.child("path");
+		Utils::Xml::Node path = fileNode.child("path");
 		if (path)
 		{
-			std::string nodePath = Utils::FileSystem::getCanonicalPath(Utils::FileSystem::resolveRelativePath(path.text().get(), system->getStartPath(), true));
+			std::string nodePath = Utils::FileSystem::getCanonicalPath(Utils::FileSystem::resolveRelativePath(path.text(), system->getStartPath(), true));
 			xmlMap[nodePath] = fileNode;
 		}
 	}
@@ -160,7 +161,7 @@ void updateGamelist(SystemData* system)
 		if (xmf != xmlMap.cend())
 		{
 			removed = true;
-			root.remove_child(xmf->second);
+			xmf->second.remove();
 		}
 
 		const char* tag = (file->getType() == GAME) ? "game" : "folder";
@@ -175,16 +176,8 @@ void updateGamelist(SystemData* system)
 	// Now write the file
 	if (numUpdated > 0)
 	{
-		// make sure the folders leading up to this path exist (or the write will fail)
-		std::string xmlWritePath(system->getGamelistPath(true));
-		Utils::FileSystem::createDirectory(Utils::FileSystem::getParent(xmlWritePath));
-
 		LOG(LogInfo) << "Added/Updated " << numUpdated << " entities in '" << xmlReadPath << "'";
-
-		if (!doc.save_file(WINSTRINGW(xmlWritePath).c_str()))
-			LOG(LogError) << "Error saving gamelist.xml to \"" << xmlWritePath << "\" (for system " << system->getName() << ")!";
-		else
-			clearTemporaryGamelistRecovery(system);
+		writeGamelist(system, doc);
 	}
 	else
 		clearTemporaryGamelistRecovery(system);

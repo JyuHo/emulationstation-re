@@ -157,6 +157,8 @@ set(CORE_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/md5.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/HexDigest.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/RustText.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/XmlDocument.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/XmlNode.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/Sha256.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/MathExpr.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/Delegate.h
@@ -501,6 +503,7 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringUtilInternal.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringListLock.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/TimeUtil.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/XmlDocument.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/TimeUtilDateTime.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/ThreadPool.cpp	
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/Platform.cpp

@@ -214,4 +214,12 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
     target_link_libraries(es-rust-settings-parity-tests PRIVATE es-rust pugixml)
     add_test(NAME es-rust-settings-parity-tests COMMAND es-rust-settings-parity-tests)
+
+    add_executable(es-rust-xml-tree-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/xml_tree_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp)
+    target_include_directories(es-rust-xml-tree-parity-tests PRIVATE
+        ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    target_link_libraries(es-rust-xml-tree-parity-tests PRIVATE es-rust pugixml)
+    add_test(NAME es-rust-xml-tree-parity-tests COMMAND es-rust-xml-tree-parity-tests)
 endif()
