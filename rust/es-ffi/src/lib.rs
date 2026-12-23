@@ -28,6 +28,7 @@ mod unicode;
 mod uri;
 mod xml;
 mod xml_tree;
+mod yaml;
 mod zip;
 
 /// # Safety

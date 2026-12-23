@@ -353,6 +353,26 @@ extern "C"
 	void es_ini_remove_section(EsIni* ini, EsText section);
 	void es_ini_set_separator(EsIni* ini, EsText separator);
 	void es_ini_to_text(const EsIni* ini, void* out, EsAppend append);
+
+	// YAML files, for es-launcher
+	struct EsYaml;
+
+	// The names of the maps one in the other, then the key
+	struct EsPath
+	{
+		const EsText* keys;
+		size_t count;
+	};
+
+	EsYaml* es_yaml_parse(EsText text);
+	void es_yaml_close(EsYaml* yaml);
+	bool es_yaml_get(const EsYaml* yaml, EsPath path, void* out, EsAppend append);
+	void es_yaml_keys(const EsYaml* yaml, EsPath path, void* out, EsAppend append);   // each one is a text
+	void es_yaml_set_raw(EsYaml* yaml, EsPath path, EsText raw);
+	void es_yaml_add_map(EsYaml* yaml, EsPath path);
+	void es_yaml_remove(EsYaml* yaml, EsPath path);
+	void es_yaml_quote(EsText text, void* out, EsAppend append);
+	void es_yaml_to_text(const EsYaml* yaml, void* out, EsAppend append);
 }
 
 #endif   // ES_RUST_H

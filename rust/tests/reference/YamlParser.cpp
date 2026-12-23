@@ -2,16 +2,17 @@
 // This file is part of es-launcher, the game launcher of EmulationStation-RE.
 // Copyright (c) 2026 The EmulationStation-RE contributors.
 
-#include "util/YamlFile.h"
+// The C++ code of YamlFile that es-utils/src/yaml.rs replaced.
+#include "YamlFile.h"
 
-#include "util/YamlText.h"
+#include "YamlText.h"
 
 #include <optional>
 #include <sstream>
 #include <utility>
 #include <vector>
 
-namespace es::launcher::util
+namespace es::launcher::reference
 {
 	namespace
 	{
@@ -181,4 +182,4 @@ namespace es::launcher::util
 			parseMap(p, p.lines.front().indent, file.mRoot, makeNode);
 		return file;
 	}
-}   // namespace es::launcher::util
+}   // namespace es::launcher::reference

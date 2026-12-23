@@ -42,8 +42,6 @@ add_library(es-launcher-objects OBJECT
     src/util/Gamepad.cpp
     src/util/IniFile.cpp
     src/util/YamlFile.cpp
-    src/util/YamlParser.cpp
-    src/util/YamlSerializer.cpp
     src/retroarch/ConfigFile.cpp
     src/retroarch/Cores.cpp
     src/retroarch/CoresArcade.cpp

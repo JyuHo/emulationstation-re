@@ -33,6 +33,7 @@ pub mod unicode;
 pub mod uri;
 pub mod xml;
 pub mod xml_tree;
+pub mod yaml;
 pub mod zip;
 
 /// Lowercase hexadecimal, as the known digests are written.
