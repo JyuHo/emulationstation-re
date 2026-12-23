@@ -4,13 +4,15 @@
 
 #include "util/Files.h"
 
+#include "utils/RustText.h"
+
 #include <cstdlib>
-#include <fstream>
 #include <unistd.h>
 
 namespace es::launcher::util
 {
 	namespace fs = std::filesystem;
+	using Utils::RustText::view;
 
 	static bool isExecutableFile(const fs::path& path)
 	{
@@ -86,15 +88,8 @@ namespace es::launcher::util
 		if (path.has_parent_path())
 			fs::create_directories(path.parent_path());
 
-		fs::path tmp = path;
-		tmp += ".tmp";
-		{
-			std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
-			out.write(content.data(), static_cast<std::streamsize>(content.size()));
-			if (!out)
-				throw fs::filesystem_error("cannot write", tmp, std::make_error_code(std::errc::io_error));
-		}
-		fs::rename(tmp, path);
+		if (const int error = es_file_replace(view(path.native()), view(content)))
+			throw fs::filesystem_error("cannot write", path, std::error_code(error, std::generic_category()));
 	}
 
 	bool linkDirectory(const fs::path& link, const fs::path& target)

@@ -20,6 +20,7 @@ mod korean;
 mod language;
 mod numbers;
 mod path;
+mod replace;
 mod settings;
 mod song;
 mod text;

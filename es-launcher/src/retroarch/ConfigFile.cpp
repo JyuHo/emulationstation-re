@@ -5,6 +5,8 @@
 
 #include "retroarch/ConfigFile.h"
 
+#include "util/Files.h"
+
 #include <algorithm>
 #include <fstream>
 #include <sstream>
@@ -87,18 +89,6 @@ namespace es::launcher::retroarch
 
 	void ConfigFile::save(const fs::path& path) const
 	{
-		if (path.has_parent_path())
-			fs::create_directories(path.parent_path());
-
-		// write next to the target, then rename, so a crash never leaves half a file
-		fs::path tmp = path;
-		tmp += ".tmp";
-		{
-			std::ofstream out(tmp, std::ios::trunc);
-			if (!out)
-				throw fs::filesystem_error("cannot write", tmp, std::make_error_code(std::errc::io_error));
-			out << toString();
-		}
-		fs::rename(tmp, path);
+		util::writeFileAtomically(path, toString());
 	}
 }

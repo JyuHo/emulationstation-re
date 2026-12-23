@@ -24,8 +24,8 @@ namespace es::launcher::util
 	// "/roms/psx/Final Fantasy VII (Disc 1).chd" -> "Final Fantasy VII (Disc 1).chd"
 	std::string fileName(const std::filesystem::path& path);
 
-	// Writes next to the target, then renames, so a crash never leaves half a file. Creates the
-	// parent directory. Throws std::filesystem::filesystem_error on failure.
+	// Writes next to the target, then renames, so neither a crash nor a full disk leaves half a
+	// file. A link stays a link. Creates the parent directory. Throws std::filesystem::filesystem_error on failure.
 	void writeFileAtomically(const std::filesystem::path& path, std::string_view content);
 
 	// Makes `link` a symbolic link to the directory `target` (created if needed), so an emulator
