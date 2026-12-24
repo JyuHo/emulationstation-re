@@ -391,40 +391,6 @@ extern "C"
 	bool es_decoration_overlay(EsText folder, EsText name, bool isImage, void* out, EsAppend append);
 	bool es_decoration_find(const EsDecorationSearch* search, void* out, EsAppend append);
 
-	// The files of RetroArch, for es-launcher. The value that a file gives is valid until it is changed.
-	struct EsRetroArch;
-
-	EsRetroArch* es_retroarch_parse(EsText text);
-	void es_retroarch_close(EsRetroArch* config);
-	bool es_retroarch_get(const EsRetroArch* config, EsText key, EsText* value);
-	void es_retroarch_set(EsRetroArch* config, EsText key, EsText value);
-	void es_retroarch_remove(EsRetroArch* config, EsText key);
-	void es_retroarch_remove_starting_with(EsRetroArch* config, EsText start);
-	size_t es_retroarch_count(const EsRetroArch* config);
-	void es_retroarch_to_text(const EsRetroArch* config, void* out, EsAppend append);
-
-	// The size of a decoration, and the width of its borders around the game
-	struct EsCutout
-	{
-		int32_t width;
-		int32_t height;
-		int32_t left;
-		int32_t top;
-		int32_t right;
-		int32_t bottom;
-	};
-
-	struct EsViewport
-	{
-		int32_t x;
-		int32_t y;
-		int32_t width;
-		int32_t height;
-	};
-
-	bool es_cutout_parse(EsText text, EsCutout* cutout);
-	bool es_cutout_viewport(const EsCutout* cutout, int32_t screenWidth, int32_t screenHeight, EsViewport* viewport);
-
 	// The EEPROM of the Xbox, for es-launcher
 	uint32_t es_xbox_language(EsText language);   // 0 when it is automatic or unknown
 	bool es_xbox_set_language(EsText path, EsText language);
@@ -502,6 +468,8 @@ extern "C"
 		EsText name;
 		EsText device;   // its file in /dev/input
 		EsPadInputs inputs;
+		bool hasUdev;
+		EsPadInputs udev;   // the same ones, as the driver "udev" numbers them
 	};
 
 	struct EsLaunchPads
@@ -520,6 +488,28 @@ extern "C"
 	{
 		const EsInstalledEmulator* items;
 		size_t count;
+	};
+
+	// A game with other players
+	struct EsNetplay
+	{
+		int32_t mode;   // as Netplay::Mode, or -1 for one player
+		int32_t port;
+		EsText host;
+		EsText password;
+		EsText session;
+		EsText nickname;   // empty for the one of the options
+		bool isAnnounced;
+		EsText relay;   // of a match against a friend, or empty
+	};
+
+	// A game with the same settings for everybody
+	struct EsLockedGame
+	{
+		bool isLocked;
+		int32_t commandPort;
+		EsLaunchOptions options;   // of the core
+		EsText folder;   // of its saves
 	};
 
 	struct EsLaunch
@@ -546,6 +536,14 @@ extern "C"
 		bool hasSlot;
 		int32_t slot;
 		EsText state;   // the file of the saved state
+		bool isAutomatic;   // the emulator saved it by itself
+		bool hasLastSlot;
+		int32_t lastSlot;
+		EsText cores;   // the folder of those that ES installed
+		EsTexts filters;
+		EsTexts shaders;
+		EsNetplay netplay;
+		EsLockedGame challenge;
 	};
 
 	enum EsLaunchPart : uint8_t
@@ -562,6 +560,9 @@ extern "C"
 
 	// Receives a part of the command, that is only valid during the call. It must not throw.
 	typedef void (*EsAddLaunchPart)(void* out, EsLaunchPart part, EsText text, EsText value);
+
+	// The file of a libretro core, the one that a launch would use, from the folder of those of ES. Nothing when there is none.
+	void es_find_core(EsText core, EsText cores, void* out, EsAppend append);
 
 	void es_launch_emulators(void* out, EsAppend append);   // the names of those that Rust can start
 	// Writes the configuration of the emulator, then gives its command. 0, or the number of an ErrorCode

@@ -209,19 +209,6 @@ if(ES_TESTS)
     target_link_libraries(es-rust-decorations-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-decorations-parity-tests COMMAND es-rust-decorations-parity-tests)
 
-    add_executable(es-rust-retroarch-parity-tests
-        ${CMAKE_CURRENT_SOURCE_DIR}/tests/retroarch_parity_tests.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/ConfigFile.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RetroArchBezelCutout.cpp
-        ${CMAKE_SOURCE_DIR}/es-launcher/src/retroarch/ConfigFile.cpp
-        ${CMAKE_SOURCE_DIR}/es-launcher/src/retroarch/RetroArchBezelCutout.cpp
-        ${CMAKE_SOURCE_DIR}/es-launcher/src/util/DecorationFiles.cpp
-        ${CMAKE_SOURCE_DIR}/es-launcher/src/util/Files.cpp)
-    target_include_directories(es-rust-retroarch-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
-        ${CMAKE_SOURCE_DIR}/es-launcher/include ${CMAKE_SOURCE_DIR}/es-launcher/src ${CMAKE_SOURCE_DIR}/es-core/src)
-    target_link_libraries(es-rust-retroarch-parity-tests PRIVATE es-rust)
-    add_test(NAME es-rust-retroarch-parity-tests COMMAND es-rust-retroarch-parity-tests)
-
     add_executable(es-rust-xbox-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/xbox_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/XemuEeprom.cpp
@@ -282,16 +269,40 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RedreamGenerator.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/ViceGenerator.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/XeniaGenerator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/ConfigFile.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/Cores.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/CoresArcade.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/CoresAtari.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/CoresDreamcast.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/CoresHome.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/CoresMegaDrive.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/CoresN64.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/CoresNec.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/CoresNesSnes.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/CoresNintendo.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/CoresSaturn.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/CoresSony.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/CoresVice.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RetroArchBezelCutout.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RetroArchChallenge.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RetroArchControllers.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RetroArchGenerator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RetroArchMatch.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RetroArchSession.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RetroArchVideo.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/ScummVMGenerator.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/ShadPS4Generator.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/StellaGenerator.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/Vita3KGenerator.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/XemuGenerator.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/EvdevLayout.cpp
         ${CMAKE_SOURCE_DIR}/es-launcher/src/Generator.cpp
         ${CMAKE_SOURCE_DIR}/es-launcher/src/LaunchContext.cpp
         ${CMAKE_SOURCE_DIR}/es-launcher/src/Launcher.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/LaunchView.cpp
         ${CMAKE_SOURCE_DIR}/es-launcher/src/RustGenerator.cpp
         ${CMAKE_SOURCE_DIR}/es-launcher/src/Settings.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/util/DecorationFiles.cpp
         ${CMAKE_SOURCE_DIR}/es-launcher/src/util/Decorations.cpp
         ${CMAKE_SOURCE_DIR}/es-launcher/src/util/EmulatorCommand.cpp
         ${CMAKE_SOURCE_DIR}/es-launcher/src/util/Files.cpp
@@ -322,6 +333,10 @@ if(ES_TESTS)
         COMMAND es-rust-launch-parity-tests cemu eden fritchii)
     add_test(NAME es-rust-launch-parity-tests-7
         COMMAND es-rust-launch-parity-tests rpcs3 dolphin)
+    add_test(NAME es-rust-launch-parity-tests-8
+        COMMAND es-rust-launch-parity-tests retroarch)
+    add_test(NAME es-rust-launch-parity-tests-9
+        COMMAND es-rust-launch-parity-tests libretro)
 
     add_executable(es-rust-json-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/json_parity_tests.cpp

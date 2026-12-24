@@ -3,7 +3,10 @@
 use crate::gamepad::{inputs, PadInput};
 use crate::list::List;
 use crate::text::{sink, Append, Text, Texts};
-use es_launch::launch::{path, Launch, Pad, Paths, Settings, State, System};
+use es_launch::launch::{
+    bytes, path, Challenge, Launch, Mode, Netplay, Pad, Paths, Settings, State, System,
+};
+use es_launch::retroarch;
 use std::collections::BTreeMap;
 use std::ffi::{c_char, c_int, c_void, CString};
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
@@ -23,12 +26,34 @@ pub struct Controller {
     name: Text,
     device: Text,
     inputs: List<PadInput>,
+    has_udev: bool,
+    udev: List<PadInput>,
 }
 
 #[repr(C)]
 pub struct Installed {
     emulator: Text,
     arguments: Texts,
+}
+
+#[repr(C)]
+pub struct NetplayData {
+    mode: i32,
+    port: i32,
+    host: Text,
+    password: Text,
+    session: Text,
+    nickname: Text,
+    is_announced: bool,
+    relay: Text,
+}
+
+#[repr(C)]
+pub struct ChallengeData {
+    is_locked: bool,
+    command_port: i32,
+    options: List<Choice>,
+    folder: Text,
 }
 
 #[repr(C)]
@@ -55,6 +80,14 @@ pub struct LaunchData {
     has_slot: bool,
     slot: i32,
     state: Text,
+    is_automatic: bool,
+    has_last_slot: bool,
+    last_slot: i32,
+    cores: Text,
+    filters: Texts,
+    shaders: Texts,
+    netplay: NetplayData,
+    challenge: ChallengeData,
 }
 
 #[repr(u8)]
@@ -83,6 +116,10 @@ extern "C" {
     fn access(path: *const c_char, mode: c_int) -> c_int;
 }
 
+fn variable(name: &str) -> Option<Vec<u8>> {
+    std::env::var_os(name).map(OsStringExt::into_vec)
+}
+
 fn is_executable(path: &Path) -> bool {
     const X_OK: c_int = 1;
     let name = CString::new(path.as_os_str().as_bytes());
@@ -101,6 +138,50 @@ unsafe fn layer<'a>(options: &List<Choice>) -> BTreeMap<&'a [u8], &'a [u8]> {
 }
 
 /// # Safety
+/// The list and its texts are valid during `'a`.
+unsafe fn folders<'a>(list: &Texts) -> Vec<&'a Path> {
+    // SAFETY: guaranteed by the caller
+    unsafe { list.get() }.into_iter().map(path).collect()
+}
+
+/// # Safety
+/// The texts are valid during `'a`.
+unsafe fn netplay<'a>(data: &NetplayData) -> Option<Netplay<'a>> {
+    let mode = match data.mode {
+        0 => Mode::Host,
+        1 => Mode::Client,
+        2 => Mode::Spectator,
+        _ => return None,
+    };
+    // SAFETY: guaranteed by the caller
+    unsafe {
+        Some(Netplay {
+            mode,
+            host: data.host.get(),
+            port: data.port,
+            password: data.password.get(),
+            session: data.session.get(),
+            nickname: data.nickname.get(),
+            is_announced: data.is_announced,
+            relay: data.relay.get(),
+        })
+    }
+}
+
+/// # Safety
+/// The texts and the options are valid during `'a`.
+unsafe fn challenge<'a>(data: &ChallengeData) -> Option<Challenge<'a>> {
+    // SAFETY: guaranteed by the caller
+    data.is_locked.then(|| unsafe {
+        Challenge {
+            command_port: data.command_port,
+            options: layer(&data.options),
+            folder: path(data.folder.get()),
+        }
+    })
+}
+
+/// # Safety
 /// All the texts and lists of `data` are valid during `'a`.
 unsafe fn read<'a>(data: &LaunchData) -> Launch<'a> {
     // SAFETY: guaranteed by the caller
@@ -112,6 +193,7 @@ unsafe fn read<'a>(data: &LaunchData) -> Launch<'a> {
             name: pad.name.get(),
             device: pad.device.get(),
             inputs: inputs(&pad.inputs),
+            udev: pad.has_udev.then(|| inputs(&pad.udev)),
         });
         let installed = data.installed.get().iter();
         Launch {
@@ -129,12 +211,19 @@ unsafe fn read<'a>(data: &LaunchData) -> Launch<'a> {
                 screenshots: path(data.screenshots.get()),
                 cache: path(data.cache.get()),
                 configs: path(data.configs.get()),
-                decorations: data.decorations.get().into_iter().map(path).collect(),
+                decorations: folders(&data.decorations),
+                cores: path(data.cores.get()),
+                filters: folders(&data.filters),
+                shaders: folders(&data.shaders),
             },
             state: State {
                 slot: data.has_slot.then_some(data.slot),
                 file: path(data.state.get()),
+                is_automatic: data.is_automatic,
+                last_slot: data.has_last_slot.then_some(data.last_slot),
             },
+            netplay: netplay(&data.netplay),
+            challenge: challenge(&data.challenge),
             installed: installed
                 .map(|item| (item.emulator.get(), item.arguments.get()))
                 .collect(),
@@ -142,10 +231,23 @@ unsafe fn read<'a>(data: &LaunchData) -> Launch<'a> {
             is_x86_64: data.is_x86_64,
             is_arm64: data.is_arm64,
             system: System {
-                variable: |name| std::env::var_os(name).map(OsStringExt::into_vec),
+                variable,
                 is_executable,
             },
         }
+    }
+}
+
+/// Gives the file of a core, or nothing when it is not installed. `cores` is the folder of those of ES.
+///
+/// # Safety
+/// The texts are valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_find_core(core: Text, cores: Text, out: *mut c_void, append: Append) {
+    // SAFETY: guaranteed by the caller
+    let (core, cores, mut out) = unsafe { (core.get(), cores.get(), sink(out, append)) };
+    if let Some(file) = retroarch::find_core(variable, path(cores), &retroarch::library(core)) {
+        out(bytes(&file));
     }
 }
 

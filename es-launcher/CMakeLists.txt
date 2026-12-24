@@ -32,6 +32,8 @@ add_library(es-launcher-objects OBJECT
     src/Generator.cpp
     src/LaunchContext.cpp
     src/Launcher.cpp
+    src/FindCore.cpp
+    src/LaunchView.cpp
     src/RustGenerator.cpp
     src/Settings.cpp
     src/util/DecorationFiles.cpp
@@ -41,27 +43,6 @@ add_library(es-launcher-objects OBJECT
     src/util/Gamepad.cpp
     src/util/IniFile.cpp
     src/util/YamlFile.cpp
-    src/retroarch/ConfigFile.cpp
-    src/retroarch/Cores.cpp
-    src/retroarch/CoresArcade.cpp
-    src/retroarch/CoresAtari.cpp
-    src/retroarch/CoresDreamcast.cpp
-    src/retroarch/CoresHome.cpp
-    src/retroarch/CoresMegaDrive.cpp
-    src/retroarch/CoresN64.cpp
-    src/retroarch/CoresNec.cpp
-    src/retroarch/CoresNesSnes.cpp
-    src/retroarch/CoresNintendo.cpp
-    src/retroarch/CoresSaturn.cpp
-    src/retroarch/CoresSony.cpp
-    src/retroarch/CoresVice.cpp
-    src/retroarch/RetroArchBezelCutout.cpp
-    src/retroarch/RetroArchChallenge.cpp
-    src/retroarch/RetroArchMatch.cpp
-    src/retroarch/RetroArchControllers.cpp
-    src/retroarch/RetroArchSession.cpp
-    src/retroarch/RetroArchVideo.cpp
-    src/retroarch/RetroArchGenerator.cpp
     src/xemu/XemuEeprom.cpp
     # Cemu's settings are XML: the documents of ES, in Rust, built in with hidden symbols
     ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src/utils/JsonDocument.cpp
@@ -103,6 +84,8 @@ if(ES_LAUNCHER_TESTS)
     # even those no test function refers to
     add_executable(es-launcher-tests
         tests/launcher_tests.cpp
+        tests/RetroArchFile.cpp
+        tests/RetroArchRun.cpp
         tests/retroarch_tests.cpp
         tests/standalone_tests.cpp
         tests/main.cpp

@@ -1,179 +1,213 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // This file is part of es-launcher, the game launcher of EmulationStation-RE.
 // Copyright (c) 2026 The EmulationStation-RE contributors.
-// Adapted from batocera-launch (LibretroConfig), Copyright (c) 2026 The Batocera Team.
+// Adapted from batocera-launch (batocera_launch_libretro.emulator), Copyright (c) 2026 The Batocera Team.
 
-//! The files of `RetroArch`: lines of `key = "value"`, and the place that a decoration leaves for the game.
+//! `RetroArch`, that runs the libretro cores. Everything is in its own folder:
+//! - `retroarch.cfg`: the keys that ES does not know stay as the player left them;
+//! - `retroarch-core-options.cfg`: the options of the cores;
+//! - `<system>.cfg` and `<system>/<game>.cfg`: made by the player, `RetroArch` reads them after the first one.
+//!
+//! The options "retroarch.<key>" and "retroarchcore.<key>" of ES are copied as they are in the first two.
 
-use es_utils::text::trim_line;
+use crate::cores::{self, Core};
+use crate::files::{name, parent, write};
+use crate::launch::{bytes, path, Command, Error, Launch, Reason, CATALOG_OR_PACKAGE};
+use crate::retroarch_config::Config;
+use crate::{program, retroarch_challenge, retroarch_pads, retroarch_session, retroarch_video};
+use std::fs;
+use std::io;
+use std::path::{Path, PathBuf};
 
-/// Keys keep their order and new ones are added at the end, so what the player changed in the menu survives.
-#[derive(Default)]
-pub struct Config {
-    entries: Vec<(Vec<u8>, Vec<u8>)>,
+/// Where the cores of the distributions are
+const CORE_FOLDERS: [&str; 5] = [
+    "/usr/lib/libretro",
+    "/usr/lib64/libretro",
+    "/usr/local/lib/libretro",
+    "/usr/lib/x86_64-linux-gnu/libretro",
+    "/usr/lib/aarch64-linux-gnu/libretro",
+];
+
+/// The first of these folders that has the file
+pub fn find_file(name: &[u8], folders: &[&Path]) -> Option<PathBuf> {
+    let mut files = folders.iter().map(|folder| folder.join(path(name)));
+    files.find(|file| file.is_file())
 }
 
-/// The key and the value of a line, without its quotes
-fn entry(line: &[u8]) -> Option<(&[u8], &[u8])> {
-    let line = trim_line(line);
-    let equal = line.iter().position(|&byte| byte == b'=')?;
-    let key = trim_line(&line[..equal]);
-    if key.is_empty() || key[0] == b'#' {
-        return None;
+/// The file name of a core
+pub fn library(core: &[u8]) -> Vec<u8> {
+    let dash = |c: &u8| if *c == b'-' { b'_' } else { *c };
+    let name: Vec<u8> = core.iter().map(dash).collect();
+    [&name, &b"_libretro.so"[..]].concat()
+}
+
+/// The library of the core: in the folders of `ES_LIBRETRO_CORES_DIR`, then in those of ES, of the player and of the
+/// distributions
+pub fn find_core(
+    variable: fn(&str) -> Option<Vec<u8>>,
+    cores: &Path,
+    library: &[u8],
+) -> Option<PathBuf> {
+    let chosen = variable("ES_LIBRETRO_CORES_DIR").unwrap_or_default();
+    let chosen = chosen.split(|c| *c == b':').map(path);
+    let config = variable("XDG_CONFIG_HOME").filter(|folder| folder.starts_with(b"/"));
+    let config = config.map(|folder| path(&folder).into());
+    let config = config.or_else(|| Some(path(&variable("HOME")?).join(".config")));
+    let own = config.map(|folder: PathBuf| folder.join("retroarch/cores"));
+
+    let folders = chosen
+        .chain([cores])
+        .filter(|folder| !folder.as_os_str().is_empty());
+    let folders = folders
+        .chain(own.as_deref())
+        .chain(CORE_FOLDERS.map(Path::new));
+    find_file(library, &folders.collect::<Vec<_>>())
+}
+
+fn set_paths(launch: &Launch, config: &mut Config, cores: &Path) {
+    let paths = &launch.paths;
+    let folder = paths.configs.join("retroarch");
+    let saves = paths.saves.join(path(launch.system_name));
+    let cache = paths.cache.join("retroarch");
+    for folder in [&saves, paths.screenshots, &cache] {
+        // without them, RetroArch says it by itself
+        let _ = fs::create_dir_all(folder);
     }
-    match trim_line(&line[equal + 1..]) {
-        [b'"', value @ .., b'"'] => Some((key, value)),
-        value => Some((key, value)),
+    for (key, value) in [
+        (
+            "core_options_path",
+            &*folder.join("retroarch-core-options.cfg"),
+        ),
+        ("system_directory", paths.bios),
+        ("savefile_directory", &saves),
+        ("savestate_directory", &saves),
+        ("screenshot_directory", paths.screenshots),
+        ("cache_directory", &cache),
+        ("libretro_directory", cores),
+    ] {
+        config.set(key, bytes(value));
+    }
+    // what describes the cores: ES has it for all those that it installs
+    let info = paths.cores.join("info");
+    let has_cores = !paths.cores.as_os_str().is_empty();
+    let info = [
+        (has_cores, &*info),
+        (true, Path::new("/usr/share/libretro/info")),
+    ];
+    let mut info = info
+        .iter()
+        .filter(|(is_usable, folder)| *is_usable && folder.is_dir());
+    if let Some((_, folder)) = info.next() {
+        config.set("libretro_info_path", bytes(folder));
+    }
+    // not in a folder that has the name of the core: ES would not find them
+    for key in [
+        "sort_savefiles_enable",
+        "sort_savestates_enable",
+        "sort_savefiles_by_content_enable",
+        "sort_savestates_by_content_enable",
+    ] {
+        config.set_on(key, false);
     }
 }
 
-impl Config {
-    pub fn parse(text: &[u8]) -> Self {
-        let mut config = Config::default();
-        for (key, value) in text.split(|&byte| byte == b'\n').filter_map(entry) {
+fn load(file: &Path) -> Config {
+    Config::parse(&fs::read(file).unwrap_or_default())
+}
+
+fn write_files(launch: &Launch, core: &Core, cores: &Path, files: [&Path; 2]) -> io::Result<()> {
+    let settings = &launch.settings;
+    let [mut config, mut options] = files.map(load);
+    set_paths(launch, &mut config, cores);
+    retroarch_video::configure(launch, core, &mut config);
+    retroarch_video::set_decoration(launch, &mut config);
+    retroarch_pads::configure(launch, core, &mut config);
+    retroarch_session::configure(launch, &mut config);
+    (core.config)(launch, &mut config);
+    core.set_options(launch, &mut options);
+    for (config, start) in [
+        (&mut config, "retroarch."),
+        (&mut options, "retroarchcore."),
+    ] {
+        for (key, value) in settings.starting_with(start) {
             config.set(key, value);
         }
-        config
     }
-
-    pub fn get(&self, key: &[u8]) -> Option<&[u8]> {
-        let entry = self.entries.iter().find(|(other, _)| other == key);
-        entry.map(|(_, value)| &value[..])
-    }
-
-    pub fn set(&mut self, key: &[u8], value: &[u8]) {
-        match self.entries.iter_mut().find(|(other, _)| other == key) {
-            Some((_, old)) => *old = value.to_vec(),
-            None => self.entries.push((key.to_vec(), value.to_vec())),
-        }
-    }
-
-    pub fn remove(&mut self, key: &[u8]) {
-        self.entries.retain(|(other, _)| other != key);
-    }
-
-    pub fn remove_starting_with(&mut self, start: &[u8]) {
-        self.entries.retain(|(key, _)| !key.starts_with(start));
-    }
-
-    pub fn count(&self) -> usize {
-        self.entries.len()
-    }
-
-    pub fn to_text(&self) -> Vec<u8> {
-        let lines = self.entries.iter();
-        lines
-            .flat_map(|(key, value)| [&key[..], b" = \"", value, b"\"\n"].concat())
-            .collect()
-    }
+    write(files[0], &config.to_text())?;
+    write(files[1], &options.to_text())
 }
 
-/// The size of a decoration, and the width of its borders around the game
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-#[repr(C)]
-pub struct Cutout {
-    pub width: i32,
-    pub height: i32,
-    pub left: i32,
-    pub top: i32,
-    pub right: i32,
-    pub bottom: i32,
+/// The files of the player for the system and for the game, those that are there
+fn own_files(launch: &Launch, folder: &Path) -> Vec<PathBuf> {
+    let system = launch.system_name;
+    let file = |name: &[u8]| path(&[name, b".cfg"].concat()).to_path_buf();
+    let of_game = folder.join(path(system)).join(file(name(launch.rom)));
+    let files = [folder.join(file(system)), of_game];
+    files.into_iter().filter(|file| file.is_file()).collect()
 }
 
-/// The place of the game on the screen
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-#[repr(C)]
-pub struct Viewport {
-    pub x: i32,
-    pub y: i32,
-    pub width: i32,
-    pub height: i32,
-}
-
-/// The number after `"key":`. None when it is not there, or too large.
-fn number(text: &[u8], key: &str) -> Option<i32> {
-    let name = format!("\"{key}\"");
-    let start = text
-        .windows(name.len())
-        .position(|part| part == name.as_bytes())?;
-    let after = &text[start..];
-    let colon = after.iter().position(|&byte| byte == b':')?;
-    let value = after[colon + 1..].trim_ascii_start();
-    let sign = usize::from(matches!(value.first(), Some(b'+' | b'-')));
-    let digits = value[sign..]
-        .iter()
-        .take_while(|byte| byte.is_ascii_digit());
-    let value = &value[..sign + digits.count()];
-    std::str::from_utf8(value).ok()?.parse().ok()
-}
-
-impl Cutout {
-    /// Reads the `.info` of a decoration. None when it leaves no place for the game.
-    pub fn parse(text: &[u8]) -> Option<Self> {
-        let cutout = Cutout {
-            width: number(text, "width")?,
-            height: number(text, "height")?,
-            left: number(text, "left")?,
-            top: number(text, "top")?,
-            right: number(text, "right")?,
-            bottom: number(text, "bottom")?,
-        };
-        let has_room = |size: i32, before: i32, after: i32| {
-            before >= 0 && after >= 0 && i64::from(size) > i64::from(before) + i64::from(after)
-        };
-        let is_usable = has_room(cutout.width, cutout.left, cutout.right)
-            && has_room(cutout.height, cutout.top, cutout.bottom);
-        is_usable.then_some(cutout)
+pub fn start(launch: &Launch) -> Result<Command, Error> {
+    if launch.core.is_empty() {
+        let message = "No libretro core is selected for this game.";
+        return Err(Error::new(Reason::InvalidConfiguration, message));
     }
+    let library = library(launch.core);
+    let file =
+        find_core(launch.system.variable, launch.paths.cores, &library).ok_or_else(|| {
+            let start = b"The libretro core \"";
+            let message = [
+                start,
+                launch.core,
+                b"\" is not installed (",
+                &library,
+                b").",
+            ];
+            Error::new(Reason::CoreMissing, message.concat())
+        })?;
 
-    /// Where the game goes when the decoration fills the screen. None when the size of the screen is not known.
-    pub fn viewport(&self, screen_width: i32, screen_height: i32) -> Option<Viewport> {
-        if screen_width <= 0 || screen_height <= 0 {
-            return None;
-        }
-        let scale_x = f64::from(screen_width) / f64::from(self.width);
-        let scale_y = f64::from(screen_height) / f64::from(self.height);
-        #[allow(clippy::cast_possible_truncation)] // never larger than the screen
-        let scaled = |size: i32, scale: f64| (f64::from(size) * scale).round() as i32;
-        Some(Viewport {
-            x: scaled(self.left, scale_x),
-            y: scaled(self.top, scale_y),
-            width: scaled(self.width - self.left - self.right, scale_x),
-            height: scaled(self.height - self.top - self.bottom, scale_y),
-        })
+    let paths = &launch.paths;
+    let folder = &paths.configs.join("retroarch");
+    let mut shared = vec![
+        folder,
+        paths.saves,
+        paths.bios,
+        paths.screenshots,
+        paths.cache,
+        parent(&file),
+        parent(launch.rom),
+    ];
+    for folders in [&paths.filters, &paths.shaders, &paths.decorations] {
+        shared.extend(folders);
     }
-}
+    let mut command = program::command(launch, "retroarch", &["retroarch"], &shared)
+        .ok_or_else(|| Error::missing("RetroArch", CATALOG_OR_PACKAGE))?;
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+    let core = cores::find(launch.core);
+    let config = folder.join("retroarch.cfg");
+    let options = folder.join("retroarch-core-options.cfg");
+    write_files(launch, core, parent(&file), [&config, &options])
+        .map_err(|error| Error::cannot_write("RetroArch", &error))?;
 
-    #[test]
-    fn keeps_the_order_of_the_keys() {
-        let mut config = Config::parse(b"# c\nb = \"1\"\r\na=2\nb = 3\n = 4\ntext\nx_1 = \"\"\n");
-        config.set(b"a", b"5");
-        config.set(b"new", b"6");
-        config.remove_starting_with(b"x_");
-        assert_eq!(config.get(b"b"), Some(&b"3"[..]));
-        assert_eq!(config.to_text(), b"b = \"3\"\na = \"5\"\nnew = \"6\"\n");
-        config.remove(b"b");
-        assert_eq!(config.count(), 2);
+    command.add([b"-L", bytes(&file), b"--config", bytes(&config)]);
+    let mut added = own_files(launch, folder);
+    if let Some(challenge) = &launch.challenge {
+        // the last one, so that nothing changes it
+        let file = retroarch_challenge::write_files(launch, core, challenge)
+            .map_err(|error| Error::cannot_write("challenge", &error))?;
+        added.push(file);
     }
-
-    #[test]
-    fn place_of_the_game() {
-        let text = br#"{ "width": 1920, "height":1080, "left": 240, "top": 0, "right": 240, "bottom": 0 }"#;
-        let cutout = Cutout::parse(text).unwrap();
-        let (x, y, width, height) = (160, 0, 960, 720);
-        let viewport = Viewport {
-            x,
-            y,
-            width,
-            height,
-        };
-        assert_eq!(cutout.viewport(1280, 720), Some(viewport));
-        assert_eq!(cutout.viewport(0, 720), None);
-        assert_eq!(Cutout::parse(&text[..60]), None);
-        assert_eq!(number(b"\"a\": 99999999999", "a"), None);
+    if !added.is_empty() {
+        let added: Vec<_> = added.iter().map(|file| bytes(file)).collect();
+        command.add([b"--appendconfig", &added.join(&b'|')[..]]);
     }
+    if let Some(shader) = retroarch_video::shader(launch, core) {
+        command.add([b"--set-shader", bytes(&shader)]);
+    }
+    retroarch_session::add_arguments(launch, &mut command);
+    command.add((core.arguments)(launch));
+    let game = (core.game)(launch);
+    if !game.as_os_str().is_empty() {
+        command.add([bytes(&game)]);
+    }
+    Ok(command)
 }

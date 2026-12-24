@@ -17,6 +17,7 @@
 #include "reference/Pcsx2Generator.h"
 #include "reference/PpssppGenerator.h"
 #include "reference/RedreamGenerator.h"
+#include "reference/RetroArchGenerator.h"
 #include "reference/Rpcs3Generator.h"
 #include "reference/ScummVMGenerator.h"
 #include "reference/ShadPS4Generator.h"
@@ -28,6 +29,7 @@
 #include "reference/XeniaGenerator.h"
 #include "reference/YmirGenerator.h"
 
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cstdint>
@@ -94,12 +96,19 @@ namespace
 			options.push_back(emulator + name);
 	}
 
+	const std::vector<std::string> cores = { "atari800", "beetle-saturn", "bluemsx", "bsnes", "bsnes_hd", "bsnes_hd_beta", "desmume", "dosbox_pure", "fbneo", "fceumm", "flycast", "gambatte", "genesis_plus_gx", "genesis_plus_gx_expanded", "genesisplusgx", "genesisplusgx-expanded", "handy", "hatarib", "kronos", "mame078plus", "mame2003_plus", "mednafen_pce", "mednafen_pce_fast", "mednafen_psx", "mednafen_psx_hw", "mednafen_saturn", "mednafen_supergrafx", "mednafen_vb", "mednafen_wswan", "melonds", "melondsds", "mesen", "mgba", "mupen64plus-next", "mupen64plus_next", "neocd", "nestopia", "opera", "parallel_n64", "pce", "pce_fast", "pcsx_rearmed", "picodrive", "pokemini", "ppsspp", "puae", "scummvm", "snes9x", "stella", "swanstation", "vb", "vba-m", "vbam", "vice_x128", "vice_x64", "vice_x64sc", "vice_xpet", "vice_xplus4", "vice_xscpu64", "vice_xvic", "virtualjaguar", "yabasanshiro" };
+
+	bool isRetroArch(const std::string& emulator)
+	{
+		return emulator == "libretro" || emulator == "retroarch";
+	}
+
 	Settings::Layer randomOptions()
 	{
 		Settings::Layer layer;
 		for (const std::string& key : options)
 			if (oneIn(4))
-				layer[key] = pick({ "auto", "", "1", "0", "true", "off", "yes", "OpenGL", "50", "+5", "-3", ".5", "2.0", "a \"b\" \\c: #", "null", "fr", "1.5x", "16/9", "4/3", "n64", "High", "Low", "automatic", "1040ste_162", "falcon_auto", "ACSI", "hda", "50hz", "uncapped", "vk_x", "4-ssaa", "preload", "1-true", "x-normal", "1.7777", "false", "vulkan", "AnalogController", "NeGcon", "PlayStationMouse", "MissionStick", "8", "4", "10", "15", "net", "legacy", "host", "__manual__", "Auto (Match Window)", "cc", "pro", "side", "in", "smaller", "larger", "6a", "scanlines", "crt", "Sony", "Relaxed", "Disable", "Shader Recompiler", "PS3 Native", "OpenGL", "ja_JP", "ui", "2", "3", "1e3", "none", "Cerbios.bin", "../x", "\xff caf\xc3\xa9" });
+				layer[key] = pick({ "enabled", "disabled", "ACSI", "SCSI", "port1", "port2", "port12", "both", "h", "v", "nintendo-vc", "weird colors", "5", "261", "517", "exact", "C64SX PAL", "GB - Disabled", "GB - SmartColor", "GBC - Game Specific", "custom", "Special 2", "AES Asia", "AES Japan", "MVS USA", "16:9 adjusted", "widescreen", "auto_rumble", "enabled_with_speedhack", "fightstick", "gl", "glcore", "megadrive", "Hybrid Top-Ratio3", "Hybrid Bottom", "Top-Ratio2", "http://host/a?b=c", "8/7", "core", "auto", "", "1", "0", "true", "off", "yes", "OpenGL", "50", "+5", "-3", ".5", "2.0", "a \"b\" \\c: #", "null", "fr", "1.5x", "16/9", "4/3", "n64", "High", "Low", "automatic", "1040ste_162", "falcon_auto", "ACSI", "hda", "50hz", "uncapped", "vk_x", "4-ssaa", "preload", "1-true", "x-normal", "1.7777", "false", "vulkan", "AnalogController", "NeGcon", "PlayStationMouse", "MissionStick", "8", "4", "10", "15", "net", "legacy", "host", "__manual__", "Auto (Match Window)", "cc", "pro", "side", "in", "smaller", "larger", "6a", "scanlines", "crt", "Sony", "Relaxed", "Disable", "Shader Recompiler", "PS3 Native", "OpenGL", "ja_JP", "ui", "2", "3", "1e3", "none", "Cerbios.bin", "../x", "\xff caf\xc3\xa9" });
 		return layer;
 	}
 
@@ -108,8 +117,8 @@ namespace
 		Controller pad;
 		pad.player = static_cast<int>(generator() % 3);
 		pad.deviceIndex = static_cast<int>(generator() % 4) - 1;
-		pad.guid = pick({ "030000004C05A1B2E60C000011810000", "030000004c050000cc09000011810000", "050000004c0500006802000000000000", "030000005e0400008e02000010010000", "", "050000007e0500001920000001800000", "030000AB7e0500000920000011810000" });
-		pad.name = pick({ "Pad", "Pad, two", "N64 Controller", "caf\xc3\xa9 \xff" });
+		pad.guid = pick({ "030000004C05A1B2E60C000011810000", "030000004c050000cc09000011810000", "050000004c0500006802000000000000", "030000005e0400008e02000010010000", "", "050000007e0500001920000001800000", "05000000c82d00005106000000010000", "030000AB7e0500000920000011810000" });
+		pad.name = pick({ "Pad", "Pad, two", "N64 Controller", "caf\xc3\xa9 \xff", "8BitDo M30 gamepad", "8BitDo N64 Modkit" });
 		pad.devicePath = pick({ "", "/dev/input/event\"3" });
 		for (const char* name : { "a", "b", "x", "y", "select", "start", "hotkey", "l2", "r2", "l3", "r3", "pageup", "pagedown", "up", "down", "left", "right",
 		         "joystick1up", "joystick1down", "joystick1left", "joystick1right", "joystick2up", "joystick2down", "joystick2left" })
@@ -156,7 +165,7 @@ namespace
 		if (oneIn(8))
 			fs::create_directories(folder / "dosbox.conf");   // not a file
 
-		const fs::path game = folder / pick({ "monkey.scummvm", "Monkey.scummvm", "a.b.scummvm", ".scummvm", "game.a26", "Game.ZAR", ".zar", "Persona [PCSG00004].zip", "x [b] [PCSG00004].vpk", "eboot.bin", "Disk.HD", "Disk.gemdos", "Game.dsk", "Tape.cas", "Games.zip", "Two.openmsx", "Halo.xbox360", "Mario.z64", "Discs.m3u", "vf3.zip", "Demon.iso", "Flower.psn" });
+		const fs::path game = folder / pick({ "monkey.scummvm", "Monkey.scummvm", "a.b.scummvm", ".scummvm", "game.a26", "Game.ZAR", ".zar", "Persona [PCSG00004].zip", "x [b] [PCSG00004].vpk", "eboot.bin", "Disk.HD", "Disk.gemdos", "Game.dsk", "Tape.cas", "Games.zip", "Two.openmsx", "Halo.xbox360", "Mario.z64", "Discs.m3u", "vf3.zip", "Demon.iso", "Flower.psn", "Myst (Disc 1).chd", "Doom.dos" });
 		if (!oneIn(6))
 			write(game, pick({ "", "  SCUMM:Monkey\r\n", "monkey", "not a game", "a:b:c", "\v\f x \t", "\xff", "one\ntwo", " //eboot.bin \r\nx", "a.dsk\r\n\n b.dsk\nc", "a.rom\nb.rom", "short\n npub 30001 \r\n", "#x\n/bin/sh \r\n//none/a.cue\n\nb c.cue", "a.rom" }));
 		if (game.extension() == ".zip" && !oneIn(4))
@@ -199,6 +208,28 @@ namespace
 		}
 	}
 
+	// What RetroArch needs more than the others
+	void addRetroArch(LaunchContext& ctx)
+	{
+		ctx.game.system = pick({ "snes", "snes-msu1", "sgb-msu1", "nes", "gb", "gbc", "gba", "sgb", "n64", "n64dd", "dreamcast", "naomi", "naomi2", "atomiswave", "megadrive", "genesis", "megacd", "segacd", "mastersystem", "megadrive-msu", "sega32x", "saturn", "psx", "neogeo", "neogeocd", "atari800", "atari5200", "dos", "msx", "msx1", "msx2", "msx2+", "colecovision", "amiga500", "amiga1200", "amigacd32", "amigacdtv", "c64", "" });
+		ctx.core = oneIn(30) ? pick({ "", "unknown", "not-installed" }) : cores[generator() % cores.size()];
+		if (!oneIn(4))
+			ctx.paths.cores = root / "cores";
+		ctx.paths.videoFilters = { root / "none", root / "filters" };
+		ctx.paths.shaders = { root / "none", root / "shaders" };
+		if (oneIn(2))
+			ctx.paths.decorations.push_back(root / "sets");
+		ctx.saveState.autoSave = oneIn(3);
+		if (oneIn(2))
+			ctx.currentSlot = static_cast<int>(generator() % 5);
+		if (oneIn(3))
+			ctx.netplay = Netplay{ static_cast<Netplay::Mode>(generator() % 3), pick({ "", "192.168.1.2" }), 55435, pick({ "", "secret" }), pick({ "", "123" }), pick({ "", "Ken #7K3F" }), oneIn(2), pick({ "", "relay.example.org|55435" }) };
+		if (oneIn(3))
+			ctx.challenge = Challenge{ static_cast<int>(generator() % 65536), randomOptions(), pick({ "challenges", "versus" }) };
+		if (oneIn(2))
+			ctx.installedEmulators["retroarch"] = randomInstalled("retroarch");
+	}
+
 	LaunchContext randomLaunch(const std::string& emulator)
 	{
 		// the old code of these ones refused an empty path
@@ -227,7 +258,9 @@ namespace
 		if (oneIn(2))
 			ctx.installedEmulators[emulator] = randomInstalled(emulator);
 		ctx.installedEmulators["other"] = { "/bin/true" };
-		ctx.screenWidth = oneIn(3) ? 0 : 1920;
+		if (isRetroArch(emulator))
+			addRetroArch(ctx);
+		ctx.screenWidth = oneIn(3) ? 0 : std::array{ 1920, 400, 1366 }[generator() % 3];
 		ctx.screenHeight = oneIn(3) ? 0 : 1080;
 		ctx.architecture = oneIn(8) ? Architecture::AArch64 : Architecture::X86_64;
 		return ctx;
@@ -237,6 +270,20 @@ namespace
 	using Files = std::map<std::string, std::string>;
 
 	const std::string bigFile = "4 MB";   // written without its zeros
+
+	// The size of a picture and the place that it leaves for the game
+	std::string randomInfo()
+	{
+		std::string text = "{ ";
+		for (const char* key : { "width", "height", "left", "top", "right", "bottom" })
+		{
+			const bool isSize = key[0] == 'w' || key[0] == 'h';
+			const int size = isSize ? 1000 + static_cast<int>(generator() % 3000) : static_cast<int>(generator() % 900);
+			if (!oneIn(40))
+				text += "\"" + std::string(key) + "\"" + pick({ ":", ": ", " :\n\t" }) + pick({ "", "", "", "", "", "", "+", "-" }) + std::to_string(size) + pick({ ", ", ",\n", ".5, " });
+		}
+		return text + pick({ "}", "", "\"opacity\": 1}" });
+	}
 
 	Files randomFiles()
 	{
@@ -282,6 +329,26 @@ namespace
 		add("configs/ymir/Ymir.toml", "ConfigVersion = 4\n\n[Input.Port2]\nPeripheralType = \"AnalogPad\"\nDevicePath = \"x\"\n\n[Input.Port2.AnalogPad.Binds]\nA = [ \"old\" ]\n");
 		add("configs/supermodel/Config/Games.xml", pick({ "old", "recent" }));
 		add("configs/supermodel/Config/Supermodel.ini", "[ Global ]\nInputStart2 = x\n\n[ vf3 ]\nInputSystem = sdl\n");
+		add("configs/retroarch/retroarch.cfg", pick({ "menu_driver = \"ozone\"\nvideo_filter = \"x\"\ninput_player1_a = \"x\"\ninput_enable_hotkey_axis = \"+1\"\ninput_rewind_axis = \"+2\"\ninput_libretro_device_p9 = \"1\"\naspect_ratio_index = \"4\"\n", "# comment\r\nvideo_driver=gl\r\n = x\nno value\na = b = \"c\"\nvideo_driver = \"twice\"\nq = \"\n \tz\t=\t\"\xff\" ", "" }));
+		add("configs/retroarch/retroarch-core-options.cfg", "hatarib_hardimg = \"old\"\nstella_filter = \"mine\"\nother = \"1\"\n");
+		for (const char* name : { "neogeo.cfg", "snes.cfg", "dos.cfg", ".cfg", "gb/a.rom.cfg", "snes/game.a26.cfg", "neogeo/Game.ZAR.cfg" })
+			if (oneIn(3))
+				files[std::string("configs/retroarch/") + name] = "x = \"1\"\n";
+		for (const char* name : { "JiffyDOS_1541-II.bin", "JiffyDOS_1571_repl310654.bin", "JiffyDOS_1581.bin", "JiffyDOS_C64.bin", "JiffyDOS_SX-64.bin", "JiffyDOS_C128.bin" })
+			if (!oneIn(12))
+				files[std::string("bios/vice/") + name] = "x";
+		if (oneIn(4))
+			files[pick({ "bios/hatarib/hdd", "bios/hatarib/hdd/", "bios/hatarib/hdd/a" })] = "";
+		for (const char* name : { "default/systems/snes", "default/systems/neogeo", "default/default", "4/games/gb/monkey", "4/default" })
+			if (oneIn(2))
+			{
+				files[std::string("sets/") + name + pick({ ".png", ".cfg" })] = "overlay0_overlay = \"picture.PNG\"\n";
+				if (!oneIn(4))
+					files[std::string("sets/") + name + pick({ ".info", ".Info" })] = randomInfo();
+			}
+		add("sets/default/systems/picture.PNG", "x");
+		if (oneIn(2))
+			files["sets/default/systems/picture.info"] = randomInfo();
 		add("bios/switch/prod.keys", "keys");
 		if (oneIn(5))
 			files["saves/switch/eden/keys/prod.keys"] = "own keys";
@@ -330,7 +397,7 @@ namespace
 
 	void prepareFiles(const Files& files)
 	{
-		for (const char* folder : { "configs", "saves", "bios", "shots", "cache" })
+		for (const char* folder : { "configs", "saves", "bios", "shots", "cache", "sets" })
 			fs::remove_all(root / folder);
 		for (const auto& [name, text] : files)
 			if (name.ends_with('/'))
@@ -357,7 +424,7 @@ namespace
 	std::string describeFiles()
 	{
 		Files files;
-		for (const char* folder : { "configs", "saves", "bios", "shots", "cache" })
+		for (const char* folder : { "configs", "saves", "bios", "shots", "cache", "sets" })
 			if (fs::is_directory(root / folder))
 				for (const auto& entry : fs::recursive_directory_iterator(root / folder))
 					files[entry.path().string()] = describeFile(entry);
@@ -417,6 +484,8 @@ namespace
 			setenv("DISPLAY", ":0", 1);
 		else
 			unsetenv("DISPLAY");
+		setenv("XDG_CONFIG_HOME", pick({ (root / "own").string().c_str(), "relative", "" }).c_str(), 1);
+		setenv("ES_LIBRETRO_CORES_DIR", oneIn(3) ? ("::" + (root / "none").string() + ":" + (root / "cores").string()).c_str() : "", 1);
 		setenv("LANG", pick({ "fr_FR.UTF-8", "pt_BR", "zh_TW.UTF-8", "ja_JP.UTF-8", "C", "" }).c_str(), 1);
 
 		prepareFiles(files);
@@ -447,13 +516,21 @@ int main(int argc, char** argv)
 		return 1;
 	root = folder;
 	fs::current_path(root);
-	for (const char* name : { "stella", "scummvm", "flatpak", "melonDS", "shadPS4", "vita3k", "xemu", "hatari", "redream", "xenia-edge", "mupen64plus", "openmsx", "x64sc", "x64", "x128", "xvic", "xpet", "xplus4", "azahar-qt", "duckstation", "pcsx2-qt", "PPSSPPQt", "Supermodel", "ymir", "cemu", "dolphin-emu", "eden", "lichii", "rpcs3" })
+	for (const char* name : { "stella", "scummvm", "flatpak", "melonDS", "shadPS4", "vita3k", "xemu", "hatari", "redream", "xenia-edge", "mupen64plus", "openmsx", "x64sc", "x64", "x128", "xvic", "xpet", "xplus4", "azahar-qt", "duckstation", "pcsx2-qt", "PPSSPPQt", "Supermodel", "ymir", "cemu", "dolphin-emu", "eden", "lichii", "rpcs3", "retroarch" })
 		write(root / "bin" / name, "#!/bin/sh\n", true);
 	write(root / "bin" / "dosbox-staging", "not a program");
 	write(root / "bin" / "dosbox", "#!/bin/sh\n", true);
-	for (const char* name : { "stella", "scummvm", "dosbox_staging", "melonds", "shadps4", "vita3k", "xemu", "hatari", "redream", "xenia-edge", "mupen64plus", "openmsx", "vice", "azahar", "duckstation", "pcsx2", "ppsspp", "supermodel", "ymir", "cemu", "dolphin", "eden", "fritchii", "rpcs3" })
+	for (const char* name : { "stella", "scummvm", "dosbox_staging", "melonds", "shadps4", "vita3k", "xemu", "hatari", "redream", "xenia-edge", "mupen64plus", "openmsx", "vice", "azahar", "duckstation", "pcsx2", "ppsspp", "supermodel", "ymir", "cemu", "dolphin", "eden", "fritchii", "rpcs3", "retroarch" })
 		write(root / "installed" / name, "#!/bin/sh\n", true);
 	write(root / "bin" / "Config" / "Games.xml", "<games/>");
+	for (std::string core : cores)
+	{
+		std::ranges::replace(core, '-', '_');
+		write(root / (oneIn(8) ? "own/retroarch/cores" : "cores") / (core + "_libretro.so"), "");
+	}
+	fs::create_directories(root / "cores" / "info");
+	for (const char* name : { "filters/crt.filt", "filters/scanlines.filt", "shaders/crt.slangp", "shaders/crt.glslp", "shaders/scanlines.glslp", "shaders/h.slangp" })
+		write(root / name, "x");
 	write(root / "bin" / "Config" / "Supermodel.ini", "[ Global ]\nFullScreen = 0\n\n[ vf3 ]\nx = 1\n");
 	for (const char* name : { "default_standalone/default.png", "default/systems/megadrive.png", "thebezelproject/vf3.cfg", "4/default.png" })
 		write(root / "bezels" / name, "x");
@@ -475,6 +552,7 @@ int main(int argc, char** argv)
 	readOptions("openmsx_", { "machine", "disk", "fullscreen", "scale", "scanlines", "loading" });
 	readOptions("", { "adhoc_port_offset", "adhoc_server", "anisotropic_filtering", "autoframeskip", "autosave", "azahar_accurate_multiplication", "azahar_async_presentation", "azahar_async_shader_compilation", "azahar_audio_stretching", "azahar_cpu_clock", "azahar_custom_textures", "azahar_graphics_api", "azahar_is_new_3ds", "azahar_large_screen_proportion", "azahar_resolution_factor", "azahar_screen_layout", "azahar_texture_filter", "azahar_use_disk_shader_cache", "azahar_use_hw_shader", "azahar_use_shader_jit", "azahar_use_vsync", "buffer_graphics", "crosshairs", "crt_colour", "curves_quality", "disable_culling", "duckstation_60hz", "duckstation_Controller1", "duckstation_Controller2", "duckstation_CropMode", "duckstation_PatchFastBoot", "duckstation_antialiasing", "duckstation_audio_mode", "duckstation_boot_without_sbi", "duckstation_cd_speed", "duckstation_cheats", "duckstation_clocking", "duckstation_custom_textures", "duckstation_digitalmode", "duckstation_dithering", "duckstation_executionmode", "duckstation_gfxbackend", "duckstation_hrr", "duckstation_integer", "duckstation_interlacing", "duckstation_linear", "duckstation_ofp", "duckstation_osd", "duckstation_overclock", "duckstation_pgxp", "duckstation_pgxp_depth", "duckstation_ratio", "duckstation_region", "duckstation_resolution_scale", "duckstation_rewind", "duckstation_stretch", "duckstation_texture_filtering", "duckstation_threadedpresentation", "duckstation_truecolour", "duckstation_vsync", "duckstation_widescreen_hack", "duplicate_frames", "enable_cheats", "forceFeedback", "frameskip", "fullboot", "gfxbackend", "graphics_backend", "hardware_tessellation", "internal_resolution", "lan_adhoc_mode", "lazy_texture_caching", "m3_audio_channels", "m3_no_white_flash", "m3_outputs", "m3_outputs_lf", "m3_outputs_tcp", "m3_outputs_udp", "m3_renderscale", "m3_scsp", "m3_stretch", "m3_supersampling", "m3_true_hz", "m3_vsync", "m3_wideScreen", "msaa", "netplay.nickname", "network_enable", "pcsx2_EnableWideScreenPatches", "pcsx2_anisotropic_filtering", "pcsx2_bilinear_filtering", "pcsx2_blending", "pcsx2_blur", "pcsx2_cheats", "pcsx2_crop_overscan", "pcsx2_deinterlacing", "pcsx2_dithering", "pcsx2_eecyclerate", "pcsx2_fastboot", "pcsx2_fmv_ratio", "pcsx2_fxaa", "pcsx2_gfxbackend", "pcsx2_interlacing_patches", "pcsx2_mipmapping", "pcsx2_multitap", "pcsx2_osd_messages", "pcsx2_osd_messages_position", "pcsx2_osd_performance_position", "pcsx2_ratio", "pcsx2_resolution", "pcsx2_scaling", "pcsx2_shaderset", "pcsx2_texture_filtering", "pcsx2_texture_loading", "pcsx2_texture_replacements", "pcsx2_trilinear_filtering", "pcsx2_vsync", "pcsx2_vuthread", "ppcFreq", "quadRendering", "retroachievements", "retroachievements.challenge_indicators", "retroachievements.encore", "retroachievements.hardcore", "retroachievements.leaderboards", "retroachievements.token", "retroachievements.unofficial", "retroachievements.username", "rewind", "skip_buffer_effects", "skip_gpu_readbacks", "smart_2d", "software_skinning", "texture_deposterize", "texture_filtering", "texture_scaling_level", "texture_scaling_type", "upnp_enable", "upscale_mode", "vsync", "ymir_aspect", "ymir_backup_ram_per_game", "ymir_integer_scaling", "ymir_interlace", "ymir_meshes", "ymir_peripheral_p1", "ymir_peripheral_p2", "ymir_rotation", "ppsspp.CPU.CPUCore", "ppsspp.x", "ppsspp.Graphics.FrameSkip" });
 	readOptions("", { "ShowDpMsg", "anisotropic_filtering", "antialiasing", "cemu_aspect", "cemu_async", "cemu_audio_channels", "cemu_console_language", "cemu_controller_combination", "cemu_downscale", "cemu_gamepad", "cemu_gfxbackend", "cemu_gx2drawdone", "cemu_notifications", "cemu_overlay", "cemu_rumble", "cemu_upscale", "cemu_vk_barriers", "cemu_vsync", "controller_mode", "deadzone_1", "deadzone_2", "dolphin_SkipIPL", "dolphin_aspect_ratio", "dolphin_port_1_type", "dolphin_port_3_type", "dolphin_shaderset", "dplii", "dual_core", "eden_accuracy", "eden_antialiasing", "eden_backend", "eden_docked", "eden_ratio", "eden_resolution", "eden_rumble", "eden_rumble2", "eden_scaling", "eden_vsync", "emulatedwiimotes", "enable_cheats", "enable_fastdisc", "enable_mmu", "fritchii_accuracy", "fritchii_antialiasing", "fritchii_backend", "fritchii_docked", "fritchii_ratio", "fritchii_resolution", "fritchii_rumble", "fritchii_rumble1", "fritchii_scaling", "fritchii_vsync", "gamecube_language", "gfxbackend", "gpu_sync", "hires_textures", "incrementalsavestates", "internal_resolution", "jsgate_size_1", "jsgate_size_2", "manual_texture_sampling", "perf_hacks", "retroachievements", "retroachievements.challenge_indicators", "retroachievements.encore", "retroachievements.hardcore", "retroachievements.leaderboards", "retroachievements.token", "retroachievements.unofficial", "retroachievements.username", "retroachievements.verbose", "rpcs3_aa", "rpcs3_anisotropic", "rpcs3_async_texture", "rpcs3_audio_16bit", "rpcs3_audio_format", "rpcs3_audiobuffer", "rpcs3_audiobuffer_duration", "rpcs3_clocks_scale", "rpcs3_colorbuffers", "rpcs3_controller1", "rpcs3_controller2", "rpcs3_controller3", "rpcs3_controller4", "rpcs3_controller5", "rpcs3_controller6", "rpcs3_controller7", "rpcs3_crosshairs", "rpcs3_force_cpu_blit_emulation", "rpcs3_framelimit", "rpcs3_fsr_sharpening", "rpcs3_gfxbackend", "rpcs3_gui", "rpcs3_maxcpu_preemptcount", "rpcs3_num_compilers", "rpcs3_pad_mode", "rpcs3_ppudecoder", "rpcs3_ratio", "rpcs3_read_colorbuffers", "rpcs3_read_depth_buffers", "rpcs3_resolution_scale", "rpcs3_resolution_scale_threshold", "rpcs3_rsx", "rpcs3_rsx_fifo", "rpcs3_rumble1", "rpcs3_rumble2", "rpcs3_rumble3", "rpcs3_rumble4", "rpcs3_rumble5", "rpcs3_rumble6", "rpcs3_rumble7", "rpcs3_scaling", "rpcs3_shader", "rpcs3_shadermode", "rpcs3_sleep_timers_accuracy", "rpcs3_spublocksize", "rpcs3_spudecoder", "rpcs3_spuloopdetection", "rpcs3_sputhreads", "rpcs3_spuxfloataccuracy", "rpcs3_stretchdisplay", "rpcs3_strict", "rpcs3_thread_scheduler", "rpcs3_timestretch", "rpcs3_timestretch_threshold", "rpcs3_vertexcache", "rpcs3_vk_async_scheduler", "rpcs3_vsync", "rpcs3_write_depth_buffers", "rpcs3_zcull", "rumble", "sensorbar_position", "showFPS", "tv_mode", "ubershaders", "use_pad_profiles", "use_ssaa", "vbi_hack", "vsync", "wait_for_shaders", "widescreen_hack", "wii_language" });
+	readOptions("", { "2d_color_mode", "3d_color_mode", "active_devices", "ai_service_enabled", "ai_service_pause", "ai_service_url", "ai_target_lang", "altlayout", "atari800_artifacting", "atari800_internalbasic", "atari800_ntscpal", "atari800_opt2", "atari800_resolution", "atari800_sioaccel", "atari800_system", "audio_driver", "audio_latency", "autosave", "beetle-saturn_crosshair", "beetle_psx_hw_Controller1", "beetle_psx_hw_Controller2", "beetle_psx_hw_cpu_dynarec", "beetle_psx_hw_cpu_freq_scale", "beetle_psx_hw_dynarec_invalidate", "beetle_psx_hw_frame_duping", "beetle_psx_hw_internal_resolution", "beetle_psx_hw_pgxp_mode", "beetle_psx_hw_skip_bios", "beetle_psx_hw_widescreen_hack", "bios_vj", "bluemsx_nospritelimits", "bsnes_hide_sgb_border", "bsnes_mode7_scale", "bsnes_mode7_supersample", "bsnes_mode7_wsMode", "bsnes_sgb_bios", "bsnes_video_filter", "c128_model", "c64_model", "controller", "controller1_dc", "controller1_dosbox_pure", "controller1_md", "controller1_ms", "controller1_nes", "controller1_pce", "controller1_pcsx", "controller1_puae", "controller1_saturn", "controller1_snes9x", "controller2_dc", "controller2_dosbox_pure", "controller2_md", "controller2_ms", "controller2_nes", "controller2_pcsx", "controller2_puae", "controller2_saturn", "controller2_snes9x", "controller3_snes9x", "controller4_dc", "cpu_compatibility", "cpu_multiplier", "cpu_overclock", "cpu_throttle", "disable_joystick", "disableautocontrollers", "fbneo-cpu-speed-adjust", "fbneo-frameskip", "fbneo-memcard-mode", "fbneo-neogeo-mode-switch", "fceumm_cropoverscan", "fceumm_nospritelimit", "fceumm_ntsc_filter", "fceumm_overclocking", "fceumm_palette", "fceumm_show_crosshair", "fceumm_sndquality", "frameskip_desmume", "frameskip_mgba", "frameskip_pcsx", "gb_bootloader", "gb_colorization", "gb_mix_frames", "gbc_color_correction", "gbcoloroption_gb", "gbcoloroption_gbc", "gfx_framerate", "gfxbackend", "gg_extra", "gpgx_blargg_filter_md", "gpgx_blargg_filter_ms", "gpgx_fm", "gpgx_no_sprite_limit", "gpgx_region", "gpu_software", "gun_cursor_md", "gun_cursor_ms", "gx_controller1_mapping", "gx_controller2_mapping", "gx_controller3_mapping", "gx_controller4_mapping", "gyro_sensitivity", "hatarib_borders", "hatarib_cpu", "hatarib_cpu_clock", "hatarib_drive", "hatarib_language", "hatarib_machine", "hatarib_memory", "hatarib_monitor", "hatarib_pause", "hatarib_ratio", "high_resolution", "hires_blend", "incrementalsavestates", "input_joypad_driver", "integerscale", "internal_resolution_desmume", "keyrah_mapping", "kronos_bandingmode", "kronos_language_id", "kronos_meshmode", "kronos_multitap", "kronos_resolution", "kronos_use_beetle_saves", "lcd_filter", "mame2003-plus_frameskip", "mame2003-plus_input_interface", "mame2003-plus_neogeo_bios", "mame2003-plus_tate_mode", "mame2003-plus_vector_resolution", "melonds_boot_directly", "melonds_console_mode", "melonds_language", "melonds_screen_layout", "melonds_touch_mode", "melonds_use_fw_settings", "melondsds_colour", "melondsds_console_mode", "melondsds_cursor", "melondsds_cursor_timeout", "melondsds_day", "melondsds_filtering", "melondsds_language", "melondsds_month", "melondsds_poygon", "melondsds_render_mode", "melondsds_resolution", "melondsds_show_bios", "melondsds_show_camera", "melondsds_show_layout", "melondsds_show_lid", "melondsds_show_mic", "melondsds_show_unsupported", "melondsds_touchmode", "mesen_fdsautoinsertdisk", "mesen_fdsfastforwardload", "mesen_hdpacks", "mesen_nospritelimit", "mesen_ntsc_filter", "mesen_overclock", "mesen_overclock_type", "mesen_palette", "mesen_ramstate", "mesen_region", "mesen_screenrotation", "mouse_speed", "multisampling", "multitap_mednafen", "multitap_yabasanshiro", "mupen64plus-169screensize", "mupen64plus-43screensize", "mupen64plus-BilinearMode", "mupen64plus-Framerate", "mupen64plus-MultiSampling", "mupen64plus-aspect", "mupen64plus-controller1", "mupen64plus-controller2", "mupen64plus-controller4", "mupen64plus-cpuCore", "mupen64plus-deadzone", "mupen64plus-pak1", "mupen64plus-pak2", "mupen64plus-pak4", "mupen64plus-parallel-rdp-upscaling", "mupen64plus-rdpPlugin", "mupen64plus-rspPlugin", "mupen64plus-sensitivity", "mupen64plus-txEnhancementMode", "mupen64plus-txFilterMode", "neocd_bios", "neocd_per_content_saves", "neocd_region", "neon_enhancement", "nestopia_blargg_ntsc_filter", "nestopia_cropoverscan", "nestopia_nospritelimit", "nestopia_palette", "nestopia_select_adapter", "nestopia_show_crosshair", "netplay.customserver", "netplay.frames", "netplay.nickname", "netplay.password", "netplay.port", "netplay.relay", "netplay.spectatepassword", "netplay_public_announce", "opera_nvram_storage", "overclock_superfx", "palettes", "parallel-n64-aspectratiohint", "parallel-n64-controller1", "parallel-n64-controller2", "parallel-n64-controller4", "parallel-n64-deadzone", "parallel-n64-filtering", "parallel-n64-pak1", "parallel-n64-pak2", "parallel-n64-pak4", "parallel-n64-screensize", "parallel-n64-sensitivity", "parallel-n64-upscaling", "pce_nospritelimit", "pcsx_rearmed_crosshair1", "pcsx_rearmed_crosshair2", "pcsx_rearmed_multitap", "pd_controller1_mapping", "pd_controller2_mapping", "pd_controller3_mapping", "pd_controller4_mapping", "pet_model", "picodrive_controller1", "picodrive_controller2", "picodrive_renderer", "picodrive_sprlim", "plus4_model", "pokemini_lcdfilter", "pokemini_lcdmode", "ppsspp_resolution", "preemptiveframes", "puae_cd32pad_options", "puae_cd_speed", "puae_cd_startup_delayed_insert", "puae_floppy_speed", "puae_model", "pure_auto_mapping", "pure_bootos_ramdisk", "pure_cpu_core", "pure_cpu_type", "pure_cycles", "pure_gravis", "pure_joystick_analog_deadzone", "pure_joystick_timed", "pure_keyboard_layout", "pure_machine", "pure_memory_size", "pure_midi", "pure_savestate", "pure_sblaster_type", "ratio", "reduce_slowdown", "reduce_sprite_flicker", "reicast_allow_service_buttons", "reicast_alpha_sorting", "reicast_anisotropic_filtering", "reicast_dsp", "reicast_frame_skipping", "reicast_internal_resolution", "reicast_language", "reicast_mipmapping", "reicast_native_depth_interpolation", "reicast_region", "reicast_texupscale", "reicast_widescreen_cheats", "reicast_widescreen_hack", "resolution_mode", "retroachievements", "retroachievements.challenge_indicators", "retroachievements.encore", "retroachievements.hardcore", "retroachievements.leaderboards", "retroachievements.password", "retroachievements.richpresence", "retroachievements.screenshot", "retroachievements.token", "retroachievements.unofficial", "retroachievements.username", "retroachievements.verbose", "retroarch.", "retroarch.menu_driver", "retroarch.video_driver", "retroarchcore.stella_filter", "retroarchcore.x", "rewind", "rumble_gain", "runahead", "screen_rotation_atomiswave", "screen_rotation_naomi", "screens_layout", "scummvm_analog_deadzone", "scummvm_gamepad_cursor_speed", "secondinstance", "sgb_borders", "sgx_nospritelimit", "shaderset", "show_bios_bootlogo", "skip_bios_mgba", "smooth", "snes9x_blargg_filter", "solar_sensor_level", "solarsensor", "stella_console", "stella_crop_hoverscan", "stella_crop_voverscan", "stella_filter", "stella_ntsc_aspect", "stella_paddle_analog_absolute", "stella_paddle_analog_deadzone", "stella_paddle_analog_sensitivity", "stella_paddle_joypad_sensitivity", "stella_paddle_mouse_sensitivity", "stella_pal_aspect", "stella_palette", "stella_phosphor", "stella_phosphor_blend", "stella_reload", "stella_stereo", "swanstation_Controller1", "swanstation_Controller2", "swanstation_Controller_ShowCrosshair", "swanstation_CropMode", "swanstation_PatchFastBoot", "swanstation_antialiasing", "swanstation_pgxp", "swanstation_resolution_scale", "swanstation_texture_filtering", "swanstation_widescreen_hack", "texture_scaling", "texture_smoothing", "tilt_sensitivity", "usefastblitter", "vic20_model", "vice_aspect_ratio", "vice_c128_ram_expansion_unit", "vice_external_palette", "vice_joyport", "vice_joyport_type", "vice_keyboard_pass_through", "vice_pet_external_palette", "vice_plus4_external_palette", "vice_ram_expansion_unit", "vice_retropad_options", "vice_vic20_external_palette", "vice_zoom_mode", "video_frame_delay_auto", "video_resolution", "video_standard", "video_threaded", "videofilters", "virtualjaguar_internal_resolution", "vrr_runloop_enable", "whdload", "wswan_rotate_display", "yabasanshiro_language", "yabasanshiro_rbg_resolution", "ym2413", "zoom_mode" });
 
 	std::map<std::string, int> started;
 	for (int i = 0; i < 1000; ++i)
@@ -503,6 +581,11 @@ int main(int argc, char** argv)
 		compare<reference::FritchiiGenerator>("fritchii", started);
 		compare<reference::Rpcs3Generator>("rpcs3", started);
 		compare<reference::DolphinGenerator>("dolphin", started);
+		for (int j = 0; j < 2; ++j)   // it has many cores
+		{
+			compare<reference::retroarch::RetroArchGenerator>("retroarch", started);
+			compare<reference::retroarch::RetroArchGenerator>("libretro", started);
+		}
 	}
 	for (const auto& [emulator, count] : started)
 	{

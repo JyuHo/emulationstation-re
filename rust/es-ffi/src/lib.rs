@@ -33,7 +33,6 @@ mod numbers;
 mod pad;
 mod path;
 mod replace;
-mod retroarch;
 mod romm;
 mod settings;
 mod song;

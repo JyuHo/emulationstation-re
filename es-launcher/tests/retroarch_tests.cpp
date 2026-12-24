@@ -4,11 +4,9 @@
 
 #include "Check.h"
 #include "Helpers.h"
+#include "RetroArchRun.h"
 #include "es-launcher/FindCore.h"
 #include "es-launcher/Launcher.h"
-#include "retroarch/ConfigFile.h"
-#include "retroarch/Cores.h"
-#include "retroarch/RetroArchGenerator.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -19,39 +17,9 @@
 #include <string>
 
 using namespace es::launcher;
-using namespace es::launcher::retroarch;
 namespace fs = std::filesystem;
 
 using namespace tests;
-
-static void testConfigFile()
-{
-	TempDir tmp;
-	fs::path file = tmp.path / "a" / "retroarch.cfg";
-	writeFile(file, "# comment\nvideo_driver = \"gl\"\nmenu_driver=ozone\n\nbroken line\naudio_volume = \"-3.0\"\n");
-
-	ConfigFile config = ConfigFile::load(file);
-	CHECK(config.size() == 3);
-	CHECK(config.get("video_driver") == "gl");
-	CHECK(config.get("menu_driver") == "ozone");
-	CHECK(config.get("audio_volume") == "-3.0");
-
-	config.set("video_driver", "glcore");      // keeps its place
-	config.set("video_fullscreen", true);      // appended
-	config.remove("menu_driver");
-	config.save(file);
-
-	CHECK(readFile(file) == "video_driver = \"glcore\"\naudio_volume = \"-3.0\"\nvideo_fullscreen = \"true\"\n");
-	CHECK(!fs::exists(file.string() + ".tmp"));
-
-	CHECK(ConfigFile::load(tmp.path / "missing.cfg").size() == 0);
-}
-
-static void testCoreNames()
-{
-	CHECK(coreLibraryName("mupen64plus-next") == "mupen64plus_next_libretro.so");
-	CHECK(coreLibraryName("snes9x") == "snes9x_libretro.so");
-}
 
 static void testControllers()
 {
@@ -63,7 +31,7 @@ static void testControllers()
 	ConfigFile config;
 	config.set("input_player5_a_btn", "9");    // a pad from a previous launch
 	config.set("input_player1_a", "x");        // keyboard binding, forgotten too
-	RetroArchGenerator::setControllers(ctx, config);
+	configure(ctx, config);
 
 	CHECK(!config.get("input_player5_a_btn"));
 	CHECK(!config.get("input_player1_a"));
@@ -85,7 +53,7 @@ static void testControllers()
 
 	// fight stick layout
 	ctx.settings = Settings({ { "altlayout", "fightstick" } }, {}, {});
-	RetroArchGenerator::setControllers(ctx, config);
+	configure(ctx, config);
 	CHECK(config.get("input_player1_l2_btn") == "4");
 	CHECK(config.get("input_player1_l_btn") == "5");
 
@@ -97,7 +65,7 @@ static void testControllers()
 	pad.inputs.erase("r2");
 	n64.controllers = { pad };
 	ConfigFile c2;
-	RetroArchGenerator::setControllers(n64, c2);
+	configure(n64, c2);
 	CHECK(c2.get("input_player1_analog_dpad_mode") == "0");
 	CHECK(c2.get("input_player1_l2_btn") == "4");
 }
@@ -110,8 +78,7 @@ static void testVideoAndStates()
 	ctx.saveState.slot = 3;
 
 	ConfigFile config;
-	RetroArchGenerator::setVideoAndAudio(ctx, config);
-	RetroArchGenerator::setSaveStates(ctx, config);
+	configure(ctx, config);
 
 	CHECK(config.get("video_driver") == "gl");
 	CHECK(config.get("aspect_ratio_index") == "1");
@@ -125,40 +92,40 @@ static void testVideoAndStates()
 	// hotkey finds the state the player last saved instead of slot 0.
 	ctx.saveState = es::launcher::SaveState();
 	ctx.currentSlot = 4;
-	RetroArchGenerator::setSaveStates(ctx, config);
+	configure(ctx, config);
 	CHECK(config.get("state_slot") == "4");
 
 	ctx.currentSlot.reset();
-	RetroArchGenerator::setSaveStates(ctx, config);
+	configure(ctx, config);
 	CHECK(config.get("state_slot") == "0");
 
 	ctx.settings = Settings({ { "ratio", "nonsense" } }, {}, {});
 	ctx.architecture = Architecture::X86_64;
-	RetroArchGenerator::setVideoAndAudio(ctx, config);
+	configure(ctx, config);
 	CHECK(config.get("aspect_ratio_index") == "22");   // core ratio
 	CHECK(config.get("video_driver") == "glcore");
 
 	// cores that need another GL driver, unless the player chose one
 	ctx.core = "yabasanshiro";
-	RetroArchGenerator::setVideoAndAudio(ctx, config);
+	configure(ctx, config);
 	CHECK(config.get("video_driver") == "gl");
 	ctx.core = "kronos";
 	ctx.architecture = Architecture::AArch64;
-	RetroArchGenerator::setVideoAndAudio(ctx, config);
+	configure(ctx, config);
 	CHECK(config.get("video_driver") == "glcore");
 	ctx.settings = Settings({ { "gfxbackend", "vulkan" } }, {}, {});
-	RetroArchGenerator::setVideoAndAudio(ctx, config);
+	configure(ctx, config);
 	CHECK(config.get("video_driver") == "vulkan");
 
 	// no rewind nor run-ahead for PicoDrive's 32X
 	ctx.core = "picodrive";
 	ctx.game.system = "sega32x";
 	ctx.settings = Settings({ { "rewind", "1" }, { "runahead", "1" } }, {}, {});
-	RetroArchGenerator::setVideoAndAudio(ctx, config);
+	configure(ctx, config);
 	CHECK(config.get("rewind_enable") == "false");
 	CHECK(config.get("run_ahead_frames") == "0");
 	ctx.game.system = "megadrive";
-	RetroArchGenerator::setVideoAndAudio(ctx, config);
+	configure(ctx, config);
 	CHECK(config.get("rewind_enable") == "true");
 }
 
@@ -176,19 +143,19 @@ static void testGameOptions()
 	// video filters: the player's folder first, "none" clears the one set in RetroArch, auto leaves it
 	ConfigFile config;
 	ctx.settings = Settings({ { "videofilters", "Scanline2x" } }, {}, { { "videofilters", "crt" } });
-	RetroArchGenerator::setVideoAndAudio(ctx, config);
+	configure(ctx, config);
 	CHECK(config.get("video_filter") == (tmp.path / "user" / "crt.filt").string());
 
 	ctx.settings = Settings({ { "videofilters", "Scanline2x" } }, {}, {});
-	RetroArchGenerator::setVideoAndAudio(ctx, config);
+	configure(ctx, config);
 	CHECK(config.get("video_filter") == (tmp.path / "system" / "Scanline2x.filt").string());
 
 	ctx.settings = Settings({ { "videofilters", "none" } }, {}, {});
-	RetroArchGenerator::setVideoAndAudio(ctx, config);
+	configure(ctx, config);
 	CHECK(config.get("video_filter") == "");
 
 	ctx.settings = Settings({}, {}, {});
-	RetroArchGenerator::setVideoAndAudio(ctx, config);
+	configure(ctx, config);
 	CHECK(!config.get("video_filter"));
 
 	// shader presets: the .slangp for glcore, the .glslp for gl, the other one when it is all there is
@@ -199,18 +166,18 @@ static void testGameOptions()
 	ctx.architecture = Architecture::X86_64;
 
 	ctx.settings = Settings({ { "shaderset", "crt/crt-royale" } }, {}, {});
-	CHECK(RetroArchGenerator::shaderPreset(ctx) == tmp.path / "shaders" / "crt" / "crt-royale.slangp");
-	RetroArchGenerator::setVideoAndAudio(ctx, config);
+	CHECK(shaderOf(ctx) == tmp.path / "shaders" / "crt" / "crt-royale.slangp");
+	configure(ctx, config);
 	CHECK(config.get("video_shader_enable") == "true");
 
 	ctx.settings = Settings({ { "shaderset", "crt/crt-royale" }, { "gfxbackend", "gl" } }, {}, {});
-	CHECK(RetroArchGenerator::shaderPreset(ctx) == tmp.path / "shaders" / "crt" / "crt-royale.glslp");
+	CHECK(shaderOf(ctx) == tmp.path / "shaders" / "crt" / "crt-royale.glslp");
 	ctx.settings = Settings({ { "shaderset", "scanlines" } }, {}, {});
-	CHECK(RetroArchGenerator::shaderPreset(ctx) == tmp.path / "shaders" / "scanlines.glslp");
+	CHECK(shaderOf(ctx) == tmp.path / "shaders" / "scanlines.glslp");
 
 	ctx.settings = Settings({ { "shaderset", "crt/crt-royale" } }, {}, { { "shaderset", "none" } });
-	CHECK(!RetroArchGenerator::shaderPreset(ctx));
-	RetroArchGenerator::setVideoAndAudio(ctx, config);
+	CHECK(!shaderOf(ctx));
+	configure(ctx, config);
 	CHECK(config.get("video_shader_enable") == "false");
 
 	// decorations: the game's overlay, then the system's; a bare picture gets a generated .cfg
@@ -224,30 +191,30 @@ static void testGameOptions()
 
 	ctx.game.rom = "/roms/snes/Super Metroid (USA).sfc";
 	ctx.settings = Settings({ { "bezel", "thebezelproject" } }, {}, {});
-	CHECK(RetroArchGenerator::decorationOverlay(ctx) == tmp.path / "deco" / "thebezelproject" / "GameBezels" / "SNES" / "Super Metroid (USA).cfg");
+	CHECK(decorationOf(ctx) == tmp.path / "deco" / "thebezelproject" / "GameBezels" / "SNES" / "Super Metroid (USA).cfg");
 	ConfigFile deco;
-	RetroArchGenerator::setDecoration(ctx, deco);
+	configure(ctx, deco);
 	CHECK(deco.get("input_overlay_enable") == "true");
 	CHECK(deco.get("input_overlay") == (tmp.path / "deco" / "thebezelproject" / "GameBezels" / "SNES" / "Super Metroid (USA).cfg").string());
 	CHECK(deco.get("aspect_ratio_index") == "22");   // core ratio, not a forced 4:3
 
 	ctx.game.rom = "/roms/snes/Zelda.sfc";
-	RetroArchGenerator::setDecoration(ctx, deco);
+	configure(ctx, deco);
 	CHECK(deco.get("input_overlay") == (tmp.path / "emulators" / "retroarch" / "decoration.cfg").string());
 	CHECK(readFile(tmp.path / "emulators" / "retroarch" / "decoration.cfg").find((tmp.path / "deco" / "thebezelproject" / "snes.png").string()) != std::string::npos);
 
 	ctx.game.system = "megadrive";
 	ctx.game.rom = "/roms/megadrive/Sonic (USA).md";
-	CHECK(RetroArchGenerator::decorationOverlay(ctx) == tmp.path / "deco" / "thebezelproject" / "Genesis" / "Sonic (USA).png");
+	CHECK(decorationOf(ctx) == tmp.path / "deco" / "thebezelproject" / "Genesis" / "Sonic (USA).png");
 
 	ctx.game.rom = "/roms/megadrive/Other.md";
-	CHECK(!RetroArchGenerator::decorationOverlay(ctx));
-	RetroArchGenerator::setDecoration(ctx, deco);
+	CHECK(!decorationOf(ctx));
+	configure(ctx, deco);
 	CHECK(deco.get("input_overlay_enable") == "false");
 
 	ctx.settings = Settings({ { "bezel", "thebezelproject" } }, {}, { { "bezel", "none" } });
 	ctx.game.system = "snes";
-	CHECK(!RetroArchGenerator::decorationOverlay(ctx));
+	CHECK(!decorationOf(ctx));
 
 	// what the Updates & downloads menu installs, Batocera's layout: games/<system>/<rom>.png, systems/<system>.png
 	writeFile(tmp.path / "deco2" / "thebezelproject" / "games" / "nes" / "Zelda (USA).png", "");
@@ -256,28 +223,28 @@ static void testGameOptions()
 	ctx.settings = Settings({ { "bezel", "thebezelproject" } }, {}, {});
 	ctx.game.system = "nes";
 	ctx.game.rom = "/roms/nes/Zelda (USA).nes";
-	CHECK(RetroArchGenerator::decorationOverlay(ctx) == tmp.path / "deco2" / "thebezelproject" / "games" / "nes" / "Zelda (USA).png");
+	CHECK(decorationOf(ctx) == tmp.path / "deco2" / "thebezelproject" / "games" / "nes" / "Zelda (USA).png");
 	ctx.game.rom = "/roms/nes/Metroid.nes";
-	CHECK(RetroArchGenerator::decorationOverlay(ctx) == tmp.path / "deco2" / "thebezelproject" / "systems" / "nes.png");
+	CHECK(decorationOf(ctx) == tmp.path / "deco2" / "thebezelproject" / "systems" / "nes.png");
 
 	// AUTO: the default set wins when it has a game bezel, otherwise the next
 	// installed set (The Bezel Project) is used for the game or its system.
 	writeFile(tmp.path / "deco2" / "default" / "games" / "nes" / "Zelda (USA).png", "");
 	ctx.game.rom = "/roms/nes/Zelda (USA).nes";
 	ctx.settings = Settings({}, {}, {});
-	CHECK(RetroArchGenerator::decorationOverlay(ctx) == tmp.path / "deco2" / "default" / "games" / "nes" / "Zelda (USA).png");
+	CHECK(decorationOf(ctx) == tmp.path / "deco2" / "default" / "games" / "nes" / "Zelda (USA).png");
 
 	ctx.settings = Settings({ { "bezel", "auto" } }, {}, {});
 	ctx.game.rom = "/roms/nes/Metroid.nes";
-	CHECK(RetroArchGenerator::decorationOverlay(ctx) == tmp.path / "deco2" / "thebezelproject" / "systems" / "nes.png");
+	CHECK(decorationOf(ctx) == tmp.path / "deco2" / "thebezelproject" / "systems" / "nes.png");
 
 	// AUTO: a set's default.png never hides a real bezel of a later set, but it is used for
 	// a system that no installed set draws.
 	writeFile(tmp.path / "deco2" / "default" / "default.png", "");
-	CHECK(RetroArchGenerator::decorationOverlay(ctx) == tmp.path / "deco2" / "thebezelproject" / "systems" / "nes.png");
+	CHECK(decorationOf(ctx) == tmp.path / "deco2" / "thebezelproject" / "systems" / "nes.png");
 	ctx.game.system = "gb";
 	ctx.game.rom = "/roms/gb/Tetris.gb";
-	CHECK(RetroArchGenerator::decorationOverlay(ctx) == tmp.path / "deco2" / "default" / "default.png");
+	CHECK(decorationOf(ctx) == tmp.path / "deco2" / "default" / "default.png");
 
 	// A set the player added, in Batocera's layout: games/<rom>.png without a system folder,
 	// systems/<system>.png, and default.png for every other system.
@@ -287,21 +254,21 @@ static void testGameOptions()
 	writeFile(mine / "default.png", "");
 	ctx.paths.decorations = { tmp.path / "deco3" };
 	ctx.settings = Settings({ { "bezel", "MyBezels" } }, {}, {});
-	CHECK(RetroArchGenerator::decorationOverlay(ctx) == mine / "games" / "Tetris.png");
+	CHECK(decorationOf(ctx) == mine / "games" / "Tetris.png");
 	ctx.game.rom = "/roms/gb/Kirby.gb";
-	CHECK(RetroArchGenerator::decorationOverlay(ctx) == mine / "default.png");
+	CHECK(decorationOf(ctx) == mine / "default.png");
 	ctx.game.system = "nes";
 	ctx.game.rom = "/roms/nes/Metroid.nes";
-	CHECK(RetroArchGenerator::decorationOverlay(ctx) == mine / "systems" / "nes.png");
+	CHECK(decorationOf(ctx) == mine / "systems" / "nes.png");
 
 	// The same set in the user and the system folders: a system picture in either copy comes
 	// before the default.png of the first one.
 	writeFile(tmp.path / "deco4" / "MyBezels" / "default.png", "");
 	ctx.paths.decorations = { tmp.path / "deco4", tmp.path / "deco3" };
-	CHECK(RetroArchGenerator::decorationOverlay(ctx) == mine / "systems" / "nes.png");
+	CHECK(decorationOf(ctx) == mine / "systems" / "nes.png");
 	ctx.game.system = "gba";
 	ctx.game.rom = "/roms/gba/Metroid Fusion.gba";
-	CHECK(RetroArchGenerator::decorationOverlay(ctx) == tmp.path / "deco4" / "MyBezels" / "default.png");
+	CHECK(decorationOf(ctx) == tmp.path / "deco4" / "MyBezels" / "default.png");
 
 	// An explicit ratio is still the player's choice.
 	ctx.game.system = "snes";
@@ -309,8 +276,7 @@ static void testGameOptions()
 	ctx.paths.decorations = { tmp.path / "deco" };
 	ctx.settings = Settings({ { "bezel", "thebezelproject" }, { "ratio", "16/9" } }, {}, {});
 	ConfigFile ratioDeco;
-	RetroArchGenerator::setVideoAndAudio(ctx, ratioDeco);
-	RetroArchGenerator::setDecoration(ctx, ratioDeco);
+	configure(ctx, ratioDeco);
 	CHECK(ratioDeco.get("aspect_ratio_index") == "1");
 
 	// A picture with a Batocera .info: the game fills the cutout, each axis scaled to the screen
@@ -322,8 +288,7 @@ static void testGameOptions()
 	ctx.screenWidth = 2560;
 	ctx.screenHeight = 1440;
 	ConfigFile infoDeco;
-	RetroArchGenerator::setVideoAndAudio(ctx, infoDeco);
-	RetroArchGenerator::setDecoration(ctx, infoDeco);
+	configure(ctx, infoDeco);
 	CHECK(infoDeco.get("aspect_ratio_index") == "23");   // custom
 	CHECK(infoDeco.get("custom_viewport_x") == "400");
 	CHECK(infoDeco.get("custom_viewport_y") == "53");
@@ -335,7 +300,7 @@ static void testGameOptions()
 	// The screen size is unknown: the core ratio, as without a .info
 	ctx.screenWidth = 0;
 	ConfigFile noScreen;
-	RetroArchGenerator::setDecoration(ctx, noScreen);
+	configure(ctx, noScreen);
 	CHECK(noScreen.get("aspect_ratio_index") == "22");
 	ctx.screenWidth = 1920;
 	ctx.screenHeight = 1080;
@@ -347,7 +312,7 @@ static void testGameOptions()
 	ctx.game.system = "nes";
 	ctx.game.rom = "/roms/nes/Zelda.nes";
 	ConfigFile cfgInfo;
-	RetroArchGenerator::setDecoration(ctx, cfgInfo);
+	configure(ctx, cfgInfo);
 	CHECK(cfgInfo.get("input_overlay") == (ambiance / "nes.cfg").string());
 	CHECK(cfgInfo.get("custom_viewport_x") == "240");
 	CHECK(cfgInfo.get("custom_viewport_y") == "0");
@@ -360,7 +325,7 @@ static void testGameOptions()
 	ctx.game.system = "gb";
 	ctx.game.rom = "/roms/gb/Tetris.gb";
 	ConfigFile badInfo;
-	RetroArchGenerator::setDecoration(ctx, badInfo);
+	configure(ctx, badInfo);
 	CHECK(badInfo.get("aspect_ratio_index") == "22");
 
 	// An explicit ratio still wins over the .info
@@ -368,31 +333,30 @@ static void testGameOptions()
 	ctx.game.rom = "/roms/snes/Zelda.sfc";
 	ctx.settings = Settings({ { "bezel", "Ambiance" }, { "ratio", "16/9" } }, {}, {});
 	ConfigFile ratioInfo;
-	RetroArchGenerator::setVideoAndAudio(ctx, ratioInfo);
-	RetroArchGenerator::setDecoration(ctx, ratioInfo);
+	configure(ctx, ratioInfo);
 	CHECK(ratioInfo.get("aspect_ratio_index") == "1");
 	CHECK(ratioInfo.get("video_viewport_bias_x") == "0.500000");
 
 	// AI translation: the target language goes into the service URL
 	ctx.settings = Settings({ { "ai_service_enabled", "1" }, { "ai_target_lang", "Fr" }, { "ai_service_url", "http://localhost:4404/" }, { "ai_service_pause", "1" } }, {}, {});
-	RetroArchGenerator::setTranslation(ctx, config);
+	configure(ctx, config);
 	CHECK(config.get("ai_service_enable") == "true");
 	CHECK(config.get("ai_service_url") == "http://localhost:4404/?target_lang=Fr");
 	CHECK(config.get("ai_service_pause") == "true");
 
 	ctx.settings = Settings({ { "ai_service_enabled", "1" }, { "ai_service_url", "http://host/translate?key=abc" } }, {}, {});
-	RetroArchGenerator::setTranslation(ctx, config);
+	configure(ctx, config);
 	CHECK(config.get("ai_service_url") == "http://host/translate?key=abc&target_lang=En");
 
 	ctx.settings = Settings({}, {}, {});
-	RetroArchGenerator::setTranslation(ctx, config);
+	configure(ctx, config);
 	CHECK(config.get("ai_service_enable") == "false");
 
 	// automatic controller configuration off: the player's own bindings stay
 	ConfigFile pads;
 	pads.set("input_player1_a_btn", "5");
 	ctx.settings = Settings({ { "disableautocontrollers", "1" } }, {}, {});
-	RetroArchGenerator::setControllers(ctx, pads);
+	configure(ctx, pads);
 	CHECK(pads.get("input_player1_a_btn") == "5");
 	CHECK(pads.get("input_autodetect_enable") == "true");
 }
@@ -641,15 +605,14 @@ static void testCatalogInstall()
 static void testCoreProfiles()
 {
 	LaunchContext ctx;
-	Controller pad = makePad(1, 0);   // d-pad on a hat
-	ctx.controllers = { pad };
+	ctx.controllers = { makePad(1, 0) };   // d-pad on a hat
 
 	// Nestopia: overscan crop and 4 player adapter
 	{
 		ConfigFile o;
 		ctx.game.system = "nes";
 		ctx.settings = Settings({ { "nestopia_cropoverscan", "h" } }, {}, {});
-		coreProfile("nestopia").setCoreOptions(ctx, o);
+		Core("nestopia").addOptions(ctx, o);
 		CHECK(o.get("nestopia_overscan_h_left") == "8");
 		CHECK(o.get("nestopia_overscan_v_top") == "0");
 		CHECK(o.get("nestopia_select_adapter") == "auto");
@@ -661,12 +624,12 @@ static void testCoreProfiles()
 		ConfigFile o;
 		ctx.game.system = "gb";
 		ctx.settings = Settings({ { "palettes", "weird colors" } }, {}, {});
-		coreProfile("vbam").setCoreOptions(ctx, o);
+		Core("vbam").addOptions(ctx, o);
 		CHECK(o.get("vbam_gbHardware") == "gb");
 		CHECK(o.get("vbam_palettes") == "wierd colors");
 
 		ctx.game.system = "gba";
-		coreProfile("vba-m").setCoreOptions(ctx, o);
+		Core("vba-m").addOptions(ctx, o);
 		CHECK(o.get("vbam_gbHardware") == "gba");
 		CHECK(o.get("vbam_solarsensor") == "0");
 	}
@@ -676,12 +639,12 @@ static void testCoreProfiles()
 		ConfigFile o;
 		ctx.game.system = "snes";
 		ctx.settings = Settings({}, {}, {});
-		coreProfile("bsnes").setCoreOptions(ctx, o);
+		Core("bsnes").addOptions(ctx, o);
 		CHECK(o.get("bsnes_video_filter") == "None");
 		CHECK(!o.get("bsnes_mode7_scale"));
 
 		ConfigFile hd;
-		coreProfile("bsnes_hd").setCoreOptions(ctx, hd);
+		Core("bsnes_hd").addOptions(ctx, hd);
 		CHECK(!hd.get("bsnes_video_filter"));
 		CHECK(hd.get("bsnes_mode7_scale") == "disable");
 	}
@@ -691,75 +654,75 @@ static void testCoreProfiles()
 		ConfigFile o;
 		ctx.game.system = "psx";
 		ctx.settings = Settings({ { "gfxbackend", "vulkan" }, { "swanstation_widescreen_hack", "true" }, { "ratio", "16/9" } }, {}, {});
-		const Core& core = coreProfile("swanstation");
-		core.setCoreOptions(ctx, o);
+		const Core core("swanstation");
+		core.addOptions(ctx, o);
 		CHECK(o.get("swanstation_GPU_Renderer") == "Vulkan");
 		CHECK(o.get("swanstation_GPU_WidescreenHack") == "true");
 		CHECK(o.get("swanstation_Display_AspectRatio") == "16:9");
-		CHECK(core.deviceType(ctx, 1) == "1");
-		CHECK(core.deviceType(ctx, 3) == std::nullopt);
-		CHECK(core.analogDpadMode(ctx, pad) == 0);
+		CHECK(core.device(ctx, 1) == "1");
+		CHECK(core.device(ctx, 3) == std::nullopt);
+		CHECK(core.stick(ctx) == "0");
 
 		ctx.settings = Settings({ { "swanstation_widescreen_hack", "true" }, { "ratio", "16/9" }, { "bezel", "thebezelproject" }, { "swanstation_Controller1", "261" } }, {}, {});
-		core.setCoreOptions(ctx, o);
+		core.addOptions(ctx, o);
 		CHECK(o.get("swanstation_GPU_Renderer") == "Auto");
 		CHECK(o.get("swanstation_GPU_WidescreenHack") == "false");
-		CHECK(core.deviceType(ctx, 1) == "261");
-		CHECK(core.analogDpadMode(ctx, pad) == 1);
+		CHECK(core.device(ctx, 1) == "261");
+		CHECK(core.stick(ctx) == "1");
 	}
 
 	// Beetle PSX: the options of both builds, multitap, controller type
 	{
 		ConfigFile o;
 		ctx.settings = Settings({ { "beetle_psx_hw_internal_resolution", "4x" }, { "multitap_mednafen", "port2" }, { "beetle_psx_hw_Controller1", "517" } }, {}, {});
-		const Core& core = coreProfile("mednafen_psx_hw");
-		core.setCoreOptions(ctx, o);
+		const Core core("mednafen_psx_hw");
+		core.addOptions(ctx, o);
 		CHECK(o.get("beetle_psx_hw_internal_resolution") == "4x");
 		CHECK(o.get("beetle_psx_internal_resolution") == "4x");
 		CHECK(o.get("beetle_psx_hw_enable_multitap_port1") == "disabled");
 		CHECK(o.get("beetle_psx_hw_enable_multitap_port2") == "enabled");
-		CHECK(core.deviceType(ctx, 1) == "517");
-		CHECK(core.deviceType(ctx, 2) == std::nullopt);
-		CHECK(core.analogDpadMode(ctx, pad) == 0);
+		CHECK(core.device(ctx, 1) == "517");
+		CHECK(core.device(ctx, 2) == std::nullopt);
+		CHECK(core.stick(ctx) == "0");
 	}
 
 	// PCSX ReARMed: frame skipping, NEON enhancement
 	{
 		ConfigFile o;
 		ctx.settings = Settings({ { "frameskip_pcsx", "2" }, { "neon_enhancement", "enabled_with_speedhack" }, { "controller1_pcsx", "1" } }, {}, {});
-		const Core& core = coreProfile("pcsx_rearmed");
-		core.setCoreOptions(ctx, o);
+		const Core core("pcsx_rearmed");
+		core.addOptions(ctx, o);
 		CHECK(o.get("pcsx_rearmed_frameskip_type") == "fixed_interval");
 		CHECK(o.get("pcsx_rearmed_frameskip_interval") == "2");
 		CHECK(o.get("pcsx_rearmed_neon_enhancement_enable") == "enabled");
 		CHECK(o.get("pcsx_rearmed_neon_enhancement_no_main") == "enabled");
-		CHECK(core.deviceType(ctx, 1) == "1");
-		CHECK(core.analogDpadMode(ctx, pad) == 1);
+		CHECK(core.device(ctx, 1) == "1");
+		CHECK(core.stick(ctx) == "1");
 	}
 	// ParallelN64: GLideN64 unless Vulkan, the 64DD boots its IPL
 	{
 		ConfigFile o;
 		ctx.game.system = "n64dd";
 		ctx.settings = Settings({ { "gfxbackend", "vulkan" } }, {}, {});
-		coreProfile("parallel_n64").setCoreOptions(ctx, o);
+		Core("parallel_n64").addOptions(ctx, o);
 		CHECK(o.get("parallel-n64-gfxplugin") == "parallel");
 		CHECK(o.get("parallel-n64-boot-device") == "64DD IPL");
 		CHECK(o.get("parallel-n64-pak1") == "memory");
-		CHECK(coreProfile("parallel_n64").analogDpadMode(ctx, pad) == 0);
+		CHECK(Core("parallel_n64").stick(ctx) == "0");
 	}
 
 	// DeSmuME, Beetle VB (under both names), PokeMini
 	{
 		ConfigFile o;
 		ctx.settings = Settings({ { "screens_layout", "left/right" }, { "2d_color_mode", "black & white" } }, {}, {});
-		coreProfile("desmume").setCoreOptions(ctx, o);
+		Core("desmume").addOptions(ctx, o);
 		CHECK(o.get("desmume_screens_layout") == "left/right");
 		CHECK(o.get("desmume_pointer_device_r") == "emulated");
-		coreProfile("mednafen_vb").setCoreOptions(ctx, o);
+		Core("mednafen_vb").addOptions(ctx, o);
 		CHECK(o.get("vb_color_mode") == "black & white");
-		coreProfile("pokemini").setCoreOptions(ctx, o);
+		Core("pokemini").addOptions(ctx, o);
 		ctx.settings = Settings({ { "melonds_screen_layout", "Hybrid Bottom-Ratio3" } }, {}, {});
-		coreProfile("melonds").setCoreOptions(ctx, o);
+		Core("melonds").addOptions(ctx, o);
 		CHECK(o.get("melonds_screen_layout") == "Hybrid Bottom");
 		CHECK(o.get("melonds_hybrid_ratio") == "3");
 		CHECK(o.get("pokemini_lcdfilter") == "dotmatrix");
@@ -770,23 +733,23 @@ static void testCoreProfiles()
 		ConfigFile o;
 		ctx.settings = Settings({}, {}, {});
 		ctx.game.system = "megadrive";
-		const Core& gx = coreProfile("genesis_plus_gx");
-		gx.setCoreOptions(ctx, o);
+		const Core gx("genesis_plus_gx");
+		gx.addOptions(ctx, o);
 		CHECK(o.get("genesis_plus_gx_system_bram") == "per game");
 		CHECK(o.get("genesis_plus_gx_add_on") == "auto");
-		CHECK(gx.deviceType(ctx, 1) == "513");
+		CHECK(gx.device(ctx, 1) == "513");
 		ctx.game.system = "mastersystem";
-		CHECK(gx.deviceType(ctx, 2) == "769");
-		CHECK(coreProfile("genesisplusgx-expanded").deviceType(ctx, 2) == std::nullopt);
+		CHECK(gx.device(ctx, 2) == "769");
+		CHECK(Core("genesisplusgx-expanded").device(ctx, 2) == std::nullopt);
 		ctx.game.system = "megadrive-msu";
-		gx.setCoreOptions(ctx, o);
+		gx.addOptions(ctx, o);
 		CHECK(o.get("genesis_plus_gx_add_on") == "sega/mega cd");
 		CHECK(o.get("genesis_plus_gx_cdda_volume") == "70");
 
 		// the Mega Drive layout when asked
 		ConfigFile config;
 		ctx.settings = Settings({ { "gx_controller1_mapping", "megadrive" } }, {}, {});
-		gx.setConfig(ctx, config);
+		gx.addConfig(ctx, config);
 		CHECK(config.get("input_player1_btn_x") == "9");
 	}
 
@@ -795,7 +758,7 @@ static void testCoreProfiles()
 		ConfigFile o;
 		ctx.settings = Settings({}, {}, {});
 		ctx.game.system = "segacd";
-		coreProfile("picodrive").setCoreOptions(ctx, o);
+		Core("picodrive").addOptions(ctx, o);
 		CHECK(o.get("picodrive_ramcart") == "enabled");
 		CHECK(o.get("picodrive_input1") == "6 button pad");
 	}
@@ -804,17 +767,16 @@ static void testCoreProfiles()
 	{
 		ctx.game.system = "saturn";
 		ctx.settings = Settings({ { "controller1_saturn", "5" }, { "controller2_saturn", "261" } }, {}, {});
-		CHECK(coreProfile("mednafen_saturn").deviceType(ctx, 1) == "261");
-		CHECK(coreProfile("yabasanshiro").deviceType(ctx, 2) == "5");
+		CHECK(Core("mednafen_saturn").device(ctx, 1) == "261");
+		CHECK(Core("yabasanshiro").device(ctx, 2) == "5");
 
-		ButtonMap buttons = { { "pageup", "l" }, { "pagedown", "r" } };
-		coreProfile("yabasanshiro").adjustButtons(ctx, pad, buttons);
-		CHECK(buttons[0].second == "r");
-		CHECK(buttons[1].second == "l");
+		const ConfigFile shoulders = Core("yabasanshiro").run(ctx).config;
+		CHECK(shoulders.get("input_player1_r_btn") == "4");
+		CHECK(shoulders.get("input_player1_l_btn") == "5");
 
 		ConfigFile o;
 		ctx.settings = Settings({ { "kronos_multitap", "port12" } }, {}, {});
-		coreProfile("kronos").setCoreOptions(ctx, o);
+		Core("kronos").addOptions(ctx, o);
 		CHECK(o.get("kronos_multitap_port1") == "enabled");
 		CHECK(o.get("kronos_multitap_port2") == "enabled");
 	}
@@ -824,30 +786,30 @@ static void testCoreProfiles()
 		ConfigFile o;
 		ctx.game.system = "psp";
 		ctx.settings = Settings({ { "ppsspp_resolution", "960x544" } }, {}, {});
-		coreProfile("ppsspp").setCoreOptions(ctx, o);
+		Core("ppsspp").addOptions(ctx, o);
 		CHECK(o.get("ppsspp_internal_resolution") == "960x544");
-		CHECK(coreProfile("ppsspp").defaultVideoDriver("glcore") == "gl");
+		CHECK(Core("ppsspp").run(ctx).config.get("video_driver") == "gl");
 
 		ctx.game.system = "pcengine";
 		ctx.settings = Settings({ { "pce_nospritelimit", "disabled" }, { "controller1_pce", "2" } }, {}, {});
-		coreProfile("mednafen_pce_fast").setCoreOptions(ctx, o);
+		Core("mednafen_pce_fast").addOptions(ctx, o);
 		CHECK(o.get("pce_fast_nospritelimit") == "disabled");
 		CHECK(!o.get("pce_nospritelimit"));
-		coreProfile("pce").setCoreOptions(ctx, o);
+		Core("pce").addOptions(ctx, o);
 		CHECK(o.get("pce_nospritelimit") == "disabled");
-		CHECK(coreProfile("pce_fast").deviceType(ctx, 1) == "2");
-		CHECK(coreProfile("mednafen_pce").deviceType(ctx, 2) == std::nullopt);
+		CHECK(Core("pce_fast").device(ctx, 1) == "2");
+		CHECK(Core("mednafen_pce").device(ctx, 2) == std::nullopt);
 
 		ctx.settings = Settings({}, {}, {});
-		CHECK(coreProfile("mednafen_pce").deviceType(ctx, 1) == "1");
-		coreProfile("mednafen_supergrafx").setCoreOptions(ctx, o);
+		CHECK(Core("mednafen_pce").device(ctx, 1) == "1");
+		Core("mednafen_supergrafx").addOptions(ctx, o);
 		CHECK(o.get("sgx_nospritelimit") == "enabled");
 
 		ConfigFile config;
 		ctx.game.system = "wswan";
 		ctx.settings = Settings({ { "wswan_rotate_display", "portrait" } }, {}, {});
-		coreProfile("mednafen_wswan").setCoreOptions(ctx, o);
-		coreProfile("mednafen_wswan").setConfig(ctx, config);
+		Core("mednafen_wswan").addOptions(ctx, o);
+		Core("mednafen_wswan").addConfig(ctx, config);
 		CHECK(o.get("wswan_rotate_display") == "portrait");
 		CHECK(config.get("wswan_rotate_display") == "portrait");
 	}
@@ -859,41 +821,40 @@ static void testCoreProfiles()
 		ctx.game.system = "neogeo";
 		ctx.game.rom = "/roms/neogeo/mslug.zip";
 		ctx.settings = Settings({ { "fbneo-neogeo-mode-switch", "AES Japan" }, { "fbneo-frameskip", "1" } }, {}, {});
-		const Core& fbneo = coreProfile("fbneo");
-		fbneo.setCoreOptions(ctx, o);
-		fbneo.setConfig(ctx, config);
+		const Core fbneo("fbneo");
+		fbneo.addOptions(ctx, o);
+		fbneo.addConfig(ctx, config);
 		CHECK(o.get("fbneo-neogeo-mode") == "DIPSWITCH");
 		CHECK(o.get("fbneo-dipswitch-mslug-BIOS") == "AES Japan");
 		CHECK(o.get("fbneo-frameskip-type") == "Fixed");
 		CHECK(o.get("fbneo-memcard-mode") == "per-game");
 		CHECK(config.get("input_player1_select") == "num5");
-		CHECK(fbneo.commandArguments(ctx).empty());
+		CHECK(fbneo.run(ctx).arguments.size() == 1);
 		ctx.game.system = "neogeocd";
-		CHECK((fbneo.commandArguments(ctx) == std::vector<std::string>{ "--subsystem", "neocd" }));
+		CHECK((fbneo.run(ctx).arguments == std::vector<std::string>{ "--subsystem", "neocd", ctx.game.rom.string() }));
 
 		ctx.settings = Settings({}, {}, {});
 		ctx.game.system = "neogeo";
-		fbneo.setCoreOptions(ctx, o);
+		fbneo.addOptions(ctx, o);
 		CHECK(o.get("fbneo-neogeo-mode") == "UNIBIOS");
 
 		ctx.game.system = "mame";
-		coreProfile("mame2003_plus").setCoreOptions(ctx, o);
+		Core("mame2003_plus").addOptions(ctx, o);
 		CHECK(o.get("mame2003-plus_skip_disclaimer") == "enabled");
 		CHECK(o.get("mame2003-plus_neogeo_bios") == "unibios33");
 
 		ctx.game.system = "neogeocd";
-		coreProfile("neocd").setCoreOptions(ctx, o);
+		Core("neocd").addOptions(ctx, o);
 		CHECK(o.get("neocd_per_content_saves") == "On");
 
 		ctx.game.system = "naomi";
 		ctx.settings = Settings({ { "screen_rotation_naomi", "vertical" }, { "reicast_allow_service_buttons", "enabled" } }, {}, {});
-		coreProfile("flycast").setCoreOptions(ctx, o);
+		Core("flycast").addOptions(ctx, o);
 		CHECK(o.get("reicast_screen_rotation") == "vertical");
-		ButtonMap buttons = { { "l3", "l3" }, { "r3", "r3" } };
-		coreProfile("flycast").adjustButtons(ctx, pad, buttons);
-		CHECK(buttons[0].second == "r3");
+		ctx.controllers[0].inputs["l3"] = { InputBinding::Type::Button, 9, 1 };
+		CHECK(Core("flycast").run(ctx).config.get("input_player1_r3_btn") == "9");
 		ctx.game.system = "dreamcast";
-		coreProfile("flycast").setCoreOptions(ctx, o);
+		Core("flycast").addOptions(ctx, o);
 		CHECK(o.get("reicast_screen_rotation") == "horizontal");
 	}
 
@@ -902,31 +863,31 @@ static void testCoreProfiles()
 		ConfigFile o;
 		ctx.settings = Settings({ { "stella_palette", "z26" }, { "bios_vj", "disabled" } }, {}, {});
 		ctx.game.system = "atari2600";
-		coreProfile("stella").setCoreOptions(ctx, o);
+		Core("stella").addOptions(ctx, o);
 		CHECK(o.get("stella_palette") == "z26");
 		CHECK(o.get("stella_console") == "auto");
-		coreProfile("handy").setCoreOptions(ctx, o);
+		Core("handy").addOptions(ctx, o);
 		CHECK(o.get("handy_rot") == "None");
-		coreProfile("virtualjaguar").setCoreOptions(ctx, o);
+		Core("virtualjaguar").addOptions(ctx, o);
 		CHECK(o.get("virtualjaguar_bios") == "disabled");
 
 		ctx.game.system = "3do";
 		ctx.game.rom = "/roms/3do/Myst (Disc 1).chd";
-		coreProfile("opera").setCoreOptions(ctx, o);
+		Core("opera").addOptions(ctx, o);
 		CHECK(o.get("opera_nvram_storage") == "shared");
 		ctx.game.rom = "/roms/3do/Gex.chd";
-		coreProfile("opera").setCoreOptions(ctx, o);
+		Core("opera").addOptions(ctx, o);
 		CHECK(o.get("opera_nvram_storage") == "per game");
 
-		const Core& atari = coreProfile("atari800");
+		const Core atari("atari800");
 		ctx.game.system = "atari5200";
-		atari.setCoreOptions(ctx, o);
+		atari.addOptions(ctx, o);
 		CHECK(o.get("atari800_system") == "5200");
-		CHECK(atari.deviceType(ctx, 2) == "513");
-		CHECK(atari.deviceType(ctx, 3) == std::nullopt);
+		CHECK(atari.device(ctx, 2) == "513");
+		CHECK(atari.device(ctx, 3) == std::nullopt);
 		ctx.game.system = "atari800";
 		ctx.settings = Settings({ { "atari800_artifacting", "enabled" } }, {}, {});
-		atari.setCoreOptions(ctx, o);
+		atari.addOptions(ctx, o);
 		CHECK(o.get("atari800_system") == "800XL (64K)");
 		CHECK(o.get("atari800_artifacting_mode") == "blue/brown 1");
 		CHECK(!o.get("atari800_resolution"));
@@ -945,83 +906,83 @@ static void testCoreProfiles()
 		ctx.game.system = "dos";
 		ctx.game.rom = game;
 		ctx.settings = Settings({ { "pure_cycles", "automatic" }, { "controller1_dosbox_pure", "3" } }, {}, {});
-		const Core& pure = coreProfile("dosbox_pure");
-		CHECK(pure.romArgument(ctx) == game / "Doom.bat");
-		pure.setCoreOptions(ctx, o);
-		pure.setConfig(ctx, config);
+		const Core pure("dosbox_pure");
+		CHECK(pure.game(ctx) == game / "Doom.bat");
+		pure.addOptions(ctx, o);
+		pure.addConfig(ctx, config);
 		CHECK(o.get("dosbox_pure_cycles") == "auto");
 		CHECK(o.get("dosbox_pure_machine") == "svga");
 		CHECK(config.get("input_player1_analog_dpad_mode") == "3");
-		CHECK(pure.deviceType(ctx, 1) == "3");
-		CHECK(pure.deviceType(ctx, 2) == std::nullopt);
+		CHECK(pure.device(ctx, 1) == "3");
+		CHECK(pure.device(ctx, 2) == std::nullopt);
 
 		// an empty .scummvm file stands for the game id
 		fs::path scumm = tmp.path / "monkey.scummvm";
 		writeFile(scumm, "");
 		ctx.game.system = "scummvm";
 		ctx.game.rom = scumm;
-		CHECK(coreProfile("scummvm").romArgument(ctx) == tmp.path / "monkey");
+		CHECK(Core("scummvm").game(ctx) == tmp.path / "monkey");
 
 		ctx.game.system = "msx2";
 		ctx.settings = Settings({}, {}, {});
-		coreProfile("bluemsx").setCoreOptions(ctx, o);
+		Core("bluemsx").addOptions(ctx, o);
 		CHECK(o.get("bluemsx_msxtype") == "MSX2");
 		CHECK(o.get("bluemsx_nospritelimits") == "ON");
 		CHECK(o.get("bluemsx_overscan") == "MSX2");
-		CHECK(coreProfile("bluemsx").deviceType(ctx, 1) == "1");
+		CHECK(Core("bluemsx").device(ctx, 1) == "1");
 
 		// PUAE: the Kickstarts folder, the keyboard mapping, the CD32 pad
-		const Core& puae = coreProfile("puae");
+		const Core puae("puae");
 		ctx.game.system = "amiga1200";
-		puae.setConfig(ctx, config);
-		puae.setCoreOptions(ctx, o);
+		puae.addConfig(ctx, config);
+		puae.addOptions(ctx, o);
 		CHECK(config.get("system_directory") == (tmp.path / "bios" / "amiga").string() + "/");
 		CHECK(o.get("puae_model") == "A1200");
 		CHECK(o.get("puae_mapper_start") == "RETROK_RETURN");
 		CHECK(o.get("puae_mapper_x") == "RETROK_LALT");
 		CHECK(o.get("puae_use_whdload_prefs") == "config");
 		ctx.game.system = "amigacd32";
-		puae.setCoreOptions(ctx, o);
+		puae.addOptions(ctx, o);
 		CHECK(o.get("puae_mapper_x") == "---");
 		CHECK(o.get("puae_mapper_l2") == "MOUSE_LEFT_BUTTON");
 		CHECK(o.get("puae_mapper_mouse_toggle") == "RETROK_RCTRL");
 		CHECK(o.get("puae_model") == "CD32FR");
-		CHECK(puae.deviceType(ctx, 1) == "517");
-		CHECK(puae.deviceType(ctx, 2) == std::nullopt);
+		CHECK(puae.device(ctx, 1) == "517");
+		CHECK(puae.device(ctx, 2) == std::nullopt);
 
 		// VICE: JiffyDOS once all its ROMs are there
 		ctx.game.system = "c64";
-		coreProfile("vice_x64").setCoreOptions(ctx, o);
+		Core("vice_x64").addOptions(ctx, o);
 		CHECK(o.get("vice_jiffydos") == "disabled");
 		for (const char* rom : { "JiffyDOS_1541-II.bin", "JiffyDOS_1571_repl310654.bin", "JiffyDOS_1581.bin", "JiffyDOS_C64.bin" })
 			writeFile(tmp.path / "bios" / "vice" / rom, "");
-		coreProfile("vice_x64").setCoreOptions(ctx, o);
+		Core("vice_x64").addOptions(ctx, o);
 		CHECK(o.get("vice_jiffydos") == "enabled");
 		CHECK(o.get("vice_mapper_start") == "RETROK_RETURN");
 		ConfigFile scConfig;
-		coreProfile("vice_x64sc").setConfig(ctx, scConfig);
-		CHECK(!scConfig.get("input_player1_analog_dpad_mode"));
+		Core("vice_x64sc").addConfig(ctx, scConfig);
+		CHECK(scConfig.get("input_player1_analog_dpad_mode") == "1");   // as for the other cores
 
 		// the other VICE machines
-		coreProfile("vice_xvic").setCoreOptions(ctx, o);
+		Core("vice_xvic").addOptions(ctx, o);
 		CHECK(o.get("vice_vic20_model") == "VIC20 PAL auto");
 		CHECK(o.get("vice_vic20_external_palette") == "colodore_vic");
-		coreProfile("vice_x128").setCoreOptions(ctx, o);
+		Core("vice_x128").addOptions(ctx, o);
 		CHECK(o.get("vice_c128_model") == "C128 PAL");
 		CHECK(o.get("vice_jiffydos") == "disabled");   // JiffyDOS_C128.bin is missing
 
 		// hatariB: a floppy is the content, a hard disk is linked in the BIOS folder
-		const Core& hatarib = coreProfile("hatarib");
+		const Core hatarib("hatarib");
 		ctx.game.system = "atarist";
 		ctx.game.rom = tmp.path / "roms" / "Game.st";
-		hatarib.setCoreOptions(ctx, o);
-		CHECK(hatarib.romArgument(ctx) == ctx.game.rom);
+		hatarib.addOptions(ctx, o);
+		CHECK(hatarib.game(ctx) == ctx.game.rom);
 		CHECK(o.get("hatarib_tos") == "<etos1024k>");
 		CHECK(o.get("hatarib_hardboot") == "0");
 		ctx.game.rom = tmp.path / "roms" / "Disk.HD";
 		writeFile(ctx.game.rom, "");
-		hatarib.setCoreOptions(ctx, o);
-		CHECK(hatarib.romArgument(ctx).empty());
+		hatarib.addOptions(ctx, o);
+		CHECK(hatarib.game(ctx).empty());
 		CHECK(o.get("hatarib_hardimg") == "hatarib/hdd");
 		CHECK(o.get("hatarib_hardtype") == "4");
 		CHECK(fs::read_symlink(tmp.path / "bios" / "hatarib" / "hdd") == ctx.game.rom);
@@ -1030,8 +991,6 @@ static void testCoreProfiles()
 
 void tests::runRetroArchTests()
 {
-	testConfigFile();
-	testCoreNames();
 	testControllers();
 	testVideoAndStates();
 	testGameOptions();
