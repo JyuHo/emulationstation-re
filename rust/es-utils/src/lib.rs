@@ -27,6 +27,7 @@ pub mod encoding;
 pub mod expression;
 pub mod files;
 pub mod game_id;
+pub mod game_order;
 pub mod games_db;
 pub mod genre;
 pub mod hfs_db;

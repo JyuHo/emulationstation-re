@@ -3,6 +3,8 @@
 #define ES_APP_FILE_SORTS_H
 
 #include "FileData.h"
+#include <map>
+#include <string>
 #include <vector>
 
 namespace FileSorts
@@ -40,18 +42,15 @@ namespace FileSorts
 		RELEASEDATE_SYSTEM_DESCENDING = 27
 	};
 
-	typedef bool ComparisonFunction(const FileData* a, const FileData* b);
-
 	struct SortType
 	{
 		int id;
-		ComparisonFunction* comparisonFunction;
 		bool ascending;
 		std::string description;
 		std::string icon;
 
-		SortType(int sortId, ComparisonFunction* sortFunction, bool sortAscending, const std::string & sortDescription, const std::string & iconId = "")
-			: id(sortId), comparisonFunction(sortFunction), ascending(sortAscending), description(sortDescription), icon(iconId) {}
+		SortType(int sortId, bool sortAscending, const std::string& sortDescription, const std::string& iconId = "")
+		    : id(sortId), ascending(sortAscending), description(sortDescription), icon(iconId) {}
 	};
 
 	class Singleton
@@ -66,22 +65,14 @@ namespace FileSorts
 	SortType getSortType(int sortId);
 	const std::vector<SortType>& getSortTypes();
 
-	bool compareName(const FileData* file1, const FileData* file2);
-	bool compareRating(const FileData* file1, const FileData* file2);
-	bool compareTimesPlayed(const FileData* file1, const FileData* fil2);
-	bool compareLastPlayed(const FileData* file1, const FileData* file2);
-	bool compareNumPlayers(const FileData* file1, const FileData* file2);
-	bool compareReleaseDate(const FileData* file1, const FileData* file2);
-	bool compareGenre(const FileData* file1, const FileData* file2);
-	bool compareDeveloper(const FileData* file1, const FileData* file2);
-	bool comparePublisher(const FileData* file1, const FileData* file2);
-	bool compareSystem(const FileData* file1, const FileData* file2);
-	bool compareFileCreationDate(const FileData* file1, const FileData* file2);
-	bool compareGameTime(const FileData* file1, const FileData* file2);	
+	struct Rules
+	{
+		bool favoritesFirst = false;
+		bool foldersFirst = false;
+		const std::map<FileData*, int>* scores = nullptr;   // of a search: the lowest ones are first, then the sort, always ascending
+	};
 
-	bool compareSystemReleaseYear(const FileData* file1, const FileData* file2);
-	bool compareReleaseYearSystem(const FileData* file1, const FileData* file2);
-
-	std::string stripLeadingArticle(const std::string &string, const std::vector<std::string> &articles);
+	// The equal files stay in their order, or in the opposite one if the sort is descending. An unknown sort is by name
+	void sort(std::vector<FileData*>& files, unsigned int sortId, const Rules& rules);
 };
 #endif // ES_APP_FILE_SORTS_H

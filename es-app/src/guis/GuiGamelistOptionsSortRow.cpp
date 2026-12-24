@@ -6,7 +6,7 @@
 void GuiGamelistOptions::addSortRow()
 {
 	unsigned int currentSortId = mSystem->getSortId();
-	if (currentSortId > FileSorts::getSortTypes().size())
+	if (currentSortId >= FileSorts::getSortTypes().size())
 		currentSortId = 0;
 
 	mListSort = std::make_shared<SortList>(mWindow, _("SORT GAMES BY"), false);

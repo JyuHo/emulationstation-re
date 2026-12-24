@@ -559,6 +559,31 @@ extern "C"
 	void es_metadata_set_scraped(EsMetadata* game, EsText scraper, int64_t time);
 	int64_t es_metadata_scraped(const EsMetadata* game, EsText scraper);   // 0 if it is not known
 
+	// The order of the games in the lists (FileSorts). The sort is a FileSorts::SortId
+	struct EsSortedGame
+	{
+		const EsMetadata* fields;
+		EsText name;
+		EsText system;
+		EsText created;   // the date of the file, only for its sort
+		bool isFolder;
+		bool isFavorite;
+		int32_t score;   // how far it is from the search
+	};
+	struct EsSortRules
+	{
+		bool favoritesFirst;
+		bool foldersFirst;
+		bool byScore;   // then the sort, always ascending. The other rules do not count
+		EsTexts articles;   // the words to ignore at the start of the names
+	};
+	struct EsSortedGames
+	{
+		const EsSortedGame* items;
+		size_t count;
+	};
+	void es_game_order(EsSortedGames games, size_t sort, const EsSortRules* rules, uint32_t* places);   // writes as many places as there are games
+
 	// Replaces a file once the new one is complete. Gives 0, or the errno of what failed.
 	int es_file_replace(EsText path, EsText content);
 

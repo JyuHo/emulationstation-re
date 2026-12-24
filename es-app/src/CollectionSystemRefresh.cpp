@@ -103,12 +103,8 @@ void CollectionSystemManager::sortLastPlayed(SystemData* system)
 	FolderData* rootFolder = system->getRootFolder();
 	system->setSortId(FileSorts::LASTPLAYED_DESCENDING);
 
-	const FileSorts::SortType& sort = FileSorts::getSortTypes().at(system->getSortId());
-
 	std::vector<FileData*>& childs = (std::vector<FileData*>&)rootFolder->getChildren();
-	std::sort(childs.begin(), childs.end(), sort.comparisonFunction);
-	if (!sort.ascending)
-		std::reverse(childs.begin(), childs.end());
+	FileSorts::sort(childs, system->getSortId(), {});
 }
 
 void CollectionSystemManager::trimCollectionCount(FolderData* rootFolder, int limit)

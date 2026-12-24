@@ -184,6 +184,12 @@ public:
 
 	bool exists(const std::string& key) const;
 
+	// For the functions of es_rust.h
+	const EsMetadata* fields() const
+	{
+		return mFields.get();
+	}
+
 	void importScrappedMetadata(const MetaDataList& source);
 
 	std::string getRelativeRootPath() const;

@@ -171,41 +171,15 @@ const std::vector<FileData*> FolderData::getChildrenListToDisplay()
 		ret.push_back(*it);
 	}
 
-	unsigned int currentSortId = sys->getSortId();
-	if (currentSortId > FileSorts::getSortTypes().size())
-		currentSortId = 0;
-
-	const FileSorts::SortType& sort = FileSorts::getSortTypes().at(currentSortId);
-
+	FileSorts::Rules rules;
 	if (idx != nullptr && idx->hasRelevency())
-	{
-		auto compf = sort.comparisonFunction;
-
-		std::sort(ret.begin(), ret.end(), [scoringBoard, compf](const FileData* file1, const FileData* file2) -> bool
-		    { 
-			auto s1 = scoringBoard.find((FileData*) file1);
-			auto s2 = scoringBoard.find((FileData*) file2);		
-
-			if (s1 != scoringBoard.cend() && s2 != scoringBoard.cend() && s1->second != s2->second)
-				return s1->second < s2->second;
-			
-			return compf(file1, file2); });
-	}
+		rules.scores = &scoringBoard;
 	else
 	{
-		bool foldersFirst = Settings::ShowFoldersFirst();
-		bool favoritesFirst = getSystem()->getShowFavoritesFirst();
-
-		std::stable_sort(ret.begin(), ret.end(), [sort, foldersFirst, favoritesFirst](const FileData* file1, const FileData* file2) -> bool
-		    {
-				if (favoritesFirst && file1->getFavorite() != file2->getFavorite())
-					return file1->getFavorite();
-
-				if (foldersFirst && file1->getType() != file2->getType())
-					return (file1->getType() == FOLDER);
-
-				return sort.comparisonFunction(file1, file2) == sort.ascending; });
+		rules.foldersFirst = Settings::ShowFoldersFirst();
+		rules.favoritesFirst = getSystem()->getShowFavoritesFirst();
 	}
+	FileSorts::sort(ret, sys->getSortId(), rules);
 
 	return ret;
 }
