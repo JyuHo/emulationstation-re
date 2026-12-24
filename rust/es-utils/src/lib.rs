@@ -26,6 +26,7 @@ pub mod emulator_features;
 pub mod encoding;
 pub mod expression;
 pub mod files;
+pub mod game_filters;
 pub mod game_id;
 pub mod game_order;
 pub mod games_db;

@@ -1,67 +1,42 @@
+// The games that the filters show: Rust decides, and asks here what only FileData knows.
 #include "FileFilterIndex.h"
-#include "romm/RommCatalog.h"
 
-#include "utils/StringUtil.h"
-#include "views/UIModeController.h"
 #include "FileData.h"
-#include "Log.h"
-#include "Settings.h"
-#include "LocaleES.h"
-
-#include "SystemData.h"
-#include "FileData.h"
-#include "CollectionSystemManager.h"
 #include "Genres.h"
 #include "SystemConf.h"
-#include "FileTag.h"
+#include "SystemData.h"
+#include "utils/RustText.h"
+#include <algorithm>
+#include <utility>
 
-#define UNKNOWN_LABEL "UNKNOWN"
-#define INCLUDE_UNKNOWN false;
+using Utils::RustText::view;
 
-int FileFilterIndex::showFile(FileData* game)
+namespace
 {
-	// this shouldn't happen, but just in case let's get it out of the way
-	if (!isFiltered())
-		return 1;
-
-	// if folder, needs further inspection - i.e. see if folder contains at least one element
-	// that should be shown
-	if (game->getType() == FOLDER)
+	bool isChinese()
 	{
-		std::vector<FileData*> children = ((FolderData*)game)->getChildren();
-		// iterate through all of the children, until there's a match
+		const std::string language = SystemConf::getInstance()->get("system.language");
+		return language == "zh_CN" || language == "zh_TW";
+	}
+}   // namespace
 
-		for (std::vector<FileData*>::const_iterator it = children.cbegin(); it != children.cend(); ++it)
-			if (showFile(*it))
-				return 1;
-
+int FileFilterIndex::showFile(FileData* game) const
+{
+	if (game == nullptr)
 		return 0;
+
+	FileData* source = game->getSourceFileData();
+	const std::string system = source->getSystem() != nullptr ? source->getSystem()->getName() : "";
+
+	if (game->getType() == FOLDER && isFiltered())
+	{
+		const auto& children = static_cast<FolderData*>(game)->getChildren();
+		const auto isShown = [this](FileData* child)
+		{ return showFile(child) != 0; };
+		return es_filters_has_system(mFilters.get(), view(system)) && std::ranges::any_of(children, isShown) ? 1 : 0;
 	}
 
-	int textScore = getTextScore(game);
-	bool keepGoing = textScore > 0;
-
-	bool hasFilter = false;
-	for (auto& decl : mFilterDecl)
-	{
-		if (*(decl.second.filteredByRef))
-		{
-			hasFilter = true;
-			break;
-		}
-	}
-
-	if (hasFilter && !passesActiveFilters(game))
-		return 0;
-
-	if (hasFilter)
-		keepGoing = true;
-
-	if (keepGoing && !mTextFilter.empty())
-		return textScore;
-
-	if (mTextFilter.empty() && !hasFilter)
-		return 0;
-
-	return keepGoing ? 1 : 0;
+	const std::string name = source->getName();
+	const EsFilteredGame filtered{ std::as_const(*game).getMetadata().fields(), view(name), view(system), game->getType() == GAME, game, hasTrait, hasMedia };
+	return es_filters_score(mFilters.get(), &filtered, Genres::names(), isChinese());
 }

@@ -1,125 +1,40 @@
+// The values of each filter, and those that the user chose.
 #include "FileFilterIndex.h"
-#include "romm/RommCatalog.h"
 
-#include "utils/StringUtil.h"
-#include "views/UIModeController.h"
-#include "FileData.h"
-#include "Log.h"
-#include "Settings.h"
-#include "LocaleES.h"
+#include "utils/RustText.h"
 
-#include "SystemData.h"
-#include "FileData.h"
-#include "CollectionSystemManager.h"
-#include "Genres.h"
-#include "SystemConf.h"
-#include "FileTag.h"
+using Utils::RustText::view;
 
-#define UNKNOWN_LABEL "UNKNOWN"
-#define INCLUDE_UNKNOWN false;
-
-void FileFilterIndex::addToIndex(FileData* game)
+void FileFilterIndex::setFilter(FilterIndexType type, const std::vector<std::string>* values)
 {
-	game->detectLanguageAndRegion(false);
+	std::vector<EsText> texts;
+	if (values != nullptr)
+		for (const std::string& value : *values)
+			texts.push_back(view(value));
 
-	manageGenreEntryInIndex(game);
-	manageFamilyEntryInIndex(game);
-	managePlayerEntryInIndex(game);
-	managePubDevEntryInIndex(game);
-	manageYearEntryInIndex(game);
-	manageLangEntryInIndex(game);
-	manageRegionEntryInIndex(game);
+	es_filters_choose(mFilters.get(), type, { texts.data(), texts.size() });
 }
 
-void FileFilterIndex::removeFromIndex(FileData* game)
+bool FileFilterIndex::isFilteredBy(FilterIndexType type) const
 {
-	manageGenreEntryInIndex(game, true);
-	manageFamilyEntryInIndex(game, true);
-	managePlayerEntryInIndex(game, true);
-	managePubDevEntryInIndex(game, true);
-	manageYearEntryInIndex(game, true);
-	manageLangEntryInIndex(game, true);
-	manageRegionEntryInIndex(game, true);
+	return es_filters_is_active(mFilters.get(), type);
 }
 
-void FileFilterIndex::setFilter(FilterIndexType type, std::vector<std::string>* values)
+bool FileFilterIndex::isKeyBeingFilteredBy(const std::string& key, FilterIndexType type) const
 {
-	// test if it exists before setting
-	if (type == NONE)
-	{
-		clearAllFilters();
-		return;
-	}
-
-	auto it = mFilterDecl.find(type);
-	if (it == mFilterDecl.cend())
-		return;
-
-	FilterDataDecl& filterData = it->second;
-	*(filterData.filteredByRef) = values != nullptr && values->size() > 0;
-	filterData.currentFilteredKeys->clear();
-
-	if (values == nullptr)
-		return;
-
-	for (const auto& value : *values)
-		if (filterData.allIndexKeys->find(value) != filterData.allIndexKeys->cend())   // check if exists
-			filterData.currentFilteredKeys->insert(value);
+	return es_filters_is_chosen(mFilters.get(), type, view(key));
 }
 
-std::unordered_set<std::string>* FileFilterIndex::getFilter(FilterIndexType type)
+std::vector<std::string> FileFilterIndex::getKnownValues(FilterIndexType type) const
 {
-	std::vector<std::string> ret;
-	auto it = mFilterDecl.find(type);
-	if (it == mFilterDecl.cend())
-		return nullptr;
-
-	FilterDataDecl& filterData = it->second;
-	if (!(*(filterData.filteredByRef)))
-		return nullptr;
-
-	return filterData.currentFilteredKeys;
+	std::vector<std::string> values;
+	es_filters_values(mFilters.get(), type, false, &values, Utils::RustText::addItem);
+	return values;
 }
 
-void FileFilterIndex::clearAllFilters()
+std::vector<std::string> FileFilterIndex::getFilterValues(FilterIndexType type) const
 {
-	mUseRelevency = false;
-	mTextFilter = "";
-
-	for (auto& it : mFilterDecl)
-	{
-		FilterDataDecl& filterData = it.second;
-		*(filterData.filteredByRef) = false;
-		filterData.currentFilteredKeys->clear();
-	}
-	return;
-}
-
-void FileFilterIndex::resetFilters()
-{
-	clearAllFilters();
-	setUIModeFilters();
-}
-
-void FileFilterIndex::setUIModeFilters()
-{
-	if (Settings::getInstance()->getBool("ForceDisableFilters"))
-		return;
-
-	if (UIModeController::getInstance()->isUIModeKid())
-	{
-		filterByKidGame = true;
-		std::vector<std::string> val = { "TRUE" };
-		setFilter(KIDGAME_FILTER, &val);
-	}
-}
-
-bool FileFilterIndex::isKeyBeingFilteredBy(const std::string& key, FilterIndexType type)
-{
-	auto it = mFilterDecl.find(type);
-	if (it == mFilterDecl.cend())
-		return false;
-
-	auto keys = it->second.currentFilteredKeys;
-	return keys->find(key) != keys->cend();
+	std::vector<std::string> values;
+	es_filters_values(mFilters.get(), type, true, &values, Utils::RustText::addItem);
+	return values;
 }

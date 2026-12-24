@@ -1,48 +1,23 @@
+// The filters of a list of games are in Rust: rust/es-utils/src/game_filters.rs
 #include "FileFilterIndex.h"
-#include "romm/RommCatalog.h"
-
-#include "utils/StringUtil.h"
-#include "views/UIModeController.h"
-#include "FileData.h"
-#include "Log.h"
-#include "Settings.h"
-#include "LocaleES.h"
-
-#include "SystemData.h"
-#include "FileData.h"
-#include "CollectionSystemManager.h"
-#include "Genres.h"
-#include "SystemConf.h"
-#include "FileTag.h"
-
-#define UNKNOWN_LABEL "UNKNOWN"
-#define INCLUDE_UNKNOWN false;
 
 FileFilterIndex::FileFilterIndex()
-    : filterByGenre(false), filterByFamily(false), filterByPlayers(false), filterByPubDev(false), filterByRatings(false), filterByFavorites(false), filterByYear(false), filterByKidGame(false), filterByPlayed(false), filterByLang(false), filterByRegion(false), filterByCheevos(false), filterByVertical(false), filterByLightGun(false), filterByWheel(false), filterByTrackball(false), filterBySpinner(false), filterByHasMedia(false), filterByMissingMedia(false), filterByDownloaded(false), filterByTag(false)
-{
-	clearAllFilters();
-	FilterDataDecl filterDecls[] = {
-	// type		//allKeys		//filteredBy		//filteredKeys		//primaryKey	//hasSecondaryKey	//secondaryKey	//menuLabel
-#include "FileFilterIndexDecls.inc"
-	};
-
-	std::vector<FilterDataDecl> filterDataDecl = std::vector<FilterDataDecl>(filterDecls, filterDecls + sizeof(filterDecls) / sizeof(filterDecls[0]));
-	for (const auto& decl : filterDataDecl)
-		mFilterDecl[(int)decl.type] = decl;
-
-	resetIndex();
-}
-
-FileFilterIndex::~FileFilterIndex()
+    : mFilters(es_filters_new(), es_filters_close)
 {
 	resetIndex();
 }
 
-std::vector<FilterDataDecl> FileFilterIndex::getFilterDataDecls()
+bool FileFilterIndex::isFiltered() const
 {
-	std::vector<FilterDataDecl> ret;
-	for (const auto& it : mFilterDecl)
-		ret.push_back(it.second);
-	return ret;
+	return es_filters_is_filtered(mFilters.get());
+}
+
+void FileFilterIndex::importIndex(const FileFilterIndex* indexToImport)
+{
+	es_filters_import(mFilters.get(), indexToImport->mFilters.get());
+}
+
+void FileFilterIndex::copyFrom(const FileFilterIndex* indexToImport)
+{
+	es_filters_copy(mFilters.get(), indexToImport->mFilters.get());
 }

@@ -722,6 +722,27 @@ if(ES_TESTS)
     target_link_libraries(es-rust-game-order-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-game-order-parity-tests COMMAND es-rust-game-order-parity-tests)
 
+    add_executable(es-rust-game-filters-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/game_filters_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldFilters.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/MetaData.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/MetaDataImport.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/MetaDataTables.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/MetaDataXml.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtil.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtilDateTime.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlNode.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
+        ${ES_FILE_SYSTEM} ${ES_STRINGUTIL})
+    target_include_directories(es-rust-game-filters-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    target_compile_definitions(es-rust-game-filters-parity-tests PRIVATE
+        ES_GENRES_FILE="${CMAKE_SOURCE_DIR}/resources/genres.xml")
+    target_link_libraries(es-rust-game-filters-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-game-filters-parity-tests COMMAND es-rust-game-filters-parity-tests)
+
     add_executable(es-rust-theme-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/theme_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldThemeData.cpp

@@ -121,7 +121,7 @@ void GuiGamelistFilter::addFiltersToMenu()
 	for (std::vector<FilterDataDecl>::const_iterator it = decls.cbegin(); it != decls.cend()-skip; ++it ) {
 
 		FilterIndexType type = (*it).type; // type of filter
-		std::map<std::string, int>* allKeys = (*it).allIndexKeys; // all possible filters for this type
+		const std::vector<std::string> allKeys = mFilterIndex->getKnownValues(type);   // all possible filters for this type
 		std::string menuLabel = (*it).menuLabel; // text to show in menu
 		std::shared_ptr< OptionListComponent<std::string> > optionList;
 		
@@ -134,8 +134,8 @@ void GuiGamelistFilter::addFiltersToMenu()
 		{
 			std::map<std::string, std::string> keyValues;
 
-			for (const auto& key : *allKeys)
-				keyValues[Genres::genreStringFromIds({ key.first })] = key.first;
+			for (const auto& key : allKeys)
+				keyValues[Genres::genreStringFromIds({ key })] = key;
 
 			for (const auto& key : keyValues)
 			{
@@ -154,29 +154,17 @@ void GuiGamelistFilter::addFiltersToMenu()
 		}
 		else
 		{
-			for (const auto& key : *allKeys)
+			for (const auto& key : allKeys)
 			{
-				if (key.first == "UNKNOWN")
-					optionList->add(_("Unknown"), key.first, mFilterIndex->isKeyBeingFilteredBy(key.first, type));
-				else if (key.first == "TRUE")
-					optionList->add(_("YES"), key.first, mFilterIndex->isKeyBeingFilteredBy(key.first, type));
-				else if (key.first == "FALSE")
-					optionList->add(_("NO"), key.first, mFilterIndex->isKeyBeingFilteredBy(key.first, type));
+				if (key == "UNKNOWN")
+					optionList->add(_("Unknown"), key, mFilterIndex->isKeyBeingFilteredBy(key, type));
+				else if (key == "TRUE")
+					optionList->add(_("YES"), key, mFilterIndex->isKeyBeingFilteredBy(key, type));
+				else if (key == "FALSE")
+					optionList->add(_("NO"), key, mFilterIndex->isKeyBeingFilteredBy(key, type));
 				else
 				{
-					std::string label = key.first;
-
-					// Special display for GENRE
-					if (it->type == GENRE_FILTER)
-					{
-						auto split = key.first.find('/');
-						if (split != std::string::npos)
-						{
-							auto parent = Utils::String::trim(label.substr(0, split));
-							if (allKeys->find(parent) != allKeys->cend())
-								label = "      " + Utils::String::trim(label.substr(split + 1));
-						}
-					}
+					std::string label = key;
 
 					if (it->type == TAG_FILTER)
 					{
@@ -185,12 +173,12 @@ void GuiGamelistFilter::addFiltersToMenu()
 							label = list[0] + " " + label;
 					}
 
-					optionList->add(_(label.c_str()), key.first, mFilterIndex->isKeyBeingFilteredBy(key.first, type), false);
+					optionList->add(_(label.c_str()), key, mFilterIndex->isKeyBeingFilteredBy(key, type), false);
 				}
 			}
 		}
 
-		if (allKeys->size() > 0)
+		if (!allKeys.empty())
 			mMenu.addWithLabel(menuLabel, optionList);
 
 		mFilterOptions[type] = optionList;
@@ -261,7 +249,6 @@ void GuiGamelistFilter::applyFilters()
 		}
 	}
 
-	std::vector<FilterDataDecl> decls = mFilterIndex->getFilterDataDecls();
 	for (std::map<FilterIndexType, std::shared_ptr< OptionListComponent<std::string> >>::const_iterator it = mFilterOptions.cbegin(); it != mFilterOptions.cend(); ++it)
 	{
 		std::shared_ptr< OptionListComponent<std::string> > optionList = it->second;
