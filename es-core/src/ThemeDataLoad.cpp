@@ -1,174 +1,81 @@
 // Theme loading.
 //
-// Reads a theme XML file, applies the system placeholders and stores the
-// parsed views/elements. Loading is intentionally tolerant: unknown elements
-// are ignored, while invalid properties are reported with their theme path.
-//
-// The format-version check rejects themes older than the minimum supported
-// version before any element is parsed.
+// The files are read in Rust (rust/es-utils/src/theme.rs), that keeps the state of the theme: variables,
+// choices, views. ThemeTree makes the views that the components use from it, when they are needed.
+
 #include "ThemeData.h"
-#include "utils/XmlDocument.h"
 
-#include "components/ImageComponent.h"
-#include "components/TextComponent.h"
-#include "components/NinePatchComponent.h"
-#include "components/VideoVlcComponent.h"
-#include "components/PostProcessShaderComponent.h"
-#include "components/StackPanelComponent.h"
-#include "components/ClockComponent.h"
-#include "components/NetworkIconComponent.h"
-#include "components/BatteryIconComponent.h"
-#include "components/BatteryTextComponent.h"
-#include "components/WebImageComponent.h"
-#include "components/RatingComponent.h"
-#include "components/RectangleComponent.h"
-
-#include "utils/FileSystemUtil.h"
-#include "utils/StringUtil.h"
-#include "utils/Platform.h"
-#include "Log.h"
 #include "Settings.h"
 #include "SystemConf.h"
-#include <cstdlib>
-#include <algorithm>
-#include "LocaleES.h"
-#include "anim/ThemeStoryboard.h"
-#include "Paths.h"
-#include "utils/HtmlColor.h"
-#include "utils/VectorEx.h"
-#include <unordered_set>
+#include "ThemeHost.h"
+#include "ThemeTree.h"
+#include "utils/RustText.h"
 
-#define MINIMUM_THEME_FORMAT_VERSION 3
-#define CURRENT_THEME_FORMAT_VERSION 6
+using Utils::RustText::text;
+using Utils::RustText::view;
 
-// Placeholders are resolved before parsing so a theme can reference system
-// paths and user settings from any element. If the file cannot be read, the
-// previous theme is kept and the error is reported to the caller.
-// Theme file loader.
-//
-// Opens the XML, validates the format version and hands the root node to the
-// parsing helpers. Errors are accumulated in a ThemeException with the file
-// path and line so theme authors can locate the problem. A failed load leaves
-// the previous theme untouched.
-//
-// The loader also resolves the system placeholders and applies the per-system
-// variable map before parsing the views. The format-version check runs first:
-// themes older than the minimum supported version are rejected with a clear
-// message instead of failing later on an unknown element.
-//
-// Loading is intentionally side-effect free until the parse succeeds, so a
-// broken theme cannot leave the UI in a half-themed state.
-void ThemeData::loadFile(const std::string& system, const std::map<std::string, std::string>& sysDataMap, const std::string& path, bool fromFile)
+std::shared_ptr<ThemeData::ThemeMenu> ThemeData::mMenuTheme;
+ThemeData* ThemeData::mDefaultTheme = nullptr;
+
+namespace
 {
-	mPaths.push_back(path);
-
-	ThemeException error;
-	error.setFiles(mPaths);
-
-	if (fromFile && !Utils::FileSystem::exists(path))
-		// NOLINTNEXTLINE(bugprone-exception-copy-constructor-throws): theme parsing keeps legacy exception/static patterns
-		throw error << "File does not exist!";
-
-	mVersion = 0;
-	mViews.clear();
-
-	mSystemThemeFolder = system;
-
-	mVariables.clear();
-	mVariables.insert(sysDataMap.cbegin(), sysDataMap.cend());
-
-	mVariables["lang"] = mLanguage;
-	mVariables["global.language"] = mLangAndRegion;
-	mVariables["currentPath"] = Utils::FileSystem::getParent(mPaths.back());
-	mVariables["themePath"] = Utils::FileSystem::getParent(mPaths.back());
-	mVariables["region"] = mRegion;
-	mVariables["root"] = Utils::FileSystem::getParent(mPaths.back());
-
-	for (const auto& name : Settings::getInstance()->getSettingsNames())
+	// The value of a setting for the themes, or nothing if it has no value
+	void addSetting(const std::string& name, std::map<std::string, std::string>& variables)
 	{
-		if (name.find('.') != std::string::npos)
-			continue;
+		Settings* settings = Settings::getInstance();
+		std::string& value = variables["settings." + name];
 
-		std::string variableName = "settings." + name;
-
-		SettingType type = Settings::getInstance()->getSettingType(name);
-		switch (type)
+		switch (settings->getSettingType(name))
 		{
 		case SettingType::String:
-			mVariables[variableName] = Settings::getInstance()->getString(name);
+			value = settings->getString(name);
 			break;
 		case SettingType::Bool:
-			mVariables[variableName] = Settings::getInstance()->getBool(name) ? "true" : "false";
+			value = settings->getBool(name) ? "true" : "false";
 			break;
 		case SettingType::Int:
-			mVariables[variableName] = std::to_string(Settings::getInstance()->getInt(name));
+			value = std::to_string(settings->getInt(name));
 			break;
 		case SettingType::Float:
-			mVariables[variableName] = std::to_string(Settings::getInstance()->getFloat(name));
+			value = std::to_string(settings->getFloat(name));
 			break;
 		default:
+			variables.erase("settings." + name);
 			break;
 		}
 	}
+}   // namespace
 
-	for (const auto& var : mVariables)
-	{
-		if (var.first == "screen.height" || var.first == "screen.width")
-			mEvaluatorVariables[var.first] = Utils::String::toFloat(var.second);
-		else if (var.second == "true" || var.second == "false")
-			mEvaluatorVariables[var.first] = var.second == "true" ? 1 : 0;
-		else
-			mEvaluatorVariables[var.first] = var.second;
-	}
+void ThemeData::CloseTheme::operator()(EsTheme* theme) const
+{
+	es_theme_close(theme);
+}
 
-	Utils::Xml::Document doc;
-	std::shared_ptr<const Utils::Xml::Document> sharedDoc;   // from the cache, read-only
-
-	if (fromFile)
-		sharedDoc = ThemeFileCache::getInstance().getParsedXmlDocument(path);
+ThemeData::ThemeData(bool temporary)
+{
+	if (temporary)
+		mTheme.reset(es_theme_new(nullptr, {}));
 	else
-	{
-		std::string parsingError;
-		if (!doc.parse(path, parsingError))
-			// NOLINTNEXTLINE(bugprone-exception-copy-constructor-throws): theme parsing keeps legacy exception/static patterns
-			throw error << "XML parsing error: \n    " << parsingError;
-	}
+		mTheme.reset(es_theme_new(ThemeHost().get(), view(SystemConf::getInstance()->get("system.language"))));
+}
 
-	Utils::Xml::Node root = (sharedDoc ? *sharedDoc : doc).root().child("theme");
-	if (!root)
-		// NOLINTNEXTLINE(bugprone-exception-copy-constructor-throws): theme parsing keeps legacy exception/static patterns
-		throw error << "Missing <theme> tag!";
+void ThemeData::loadFile(const std::string& system, const std::map<std::string, std::string>& sysDataMap, const std::string& path, bool fromFile)
+{
+	std::map<std::string, std::string> variables = sysDataMap;
+	for (const auto& name : Settings::getInstance()->getSettingsNames())
+		if (name.find('.') == std::string::npos)
+			addSetting(name, variables);
 
-	// parse version
-	const std::string version = root.child("formatVersion").text();
-	mVersion = version.empty() ? -404 : std::strtof(version.c_str(), nullptr);
-	if (mVersion == -404)
-		// NOLINTNEXTLINE(bugprone-exception-copy-constructor-throws): theme parsing keeps legacy exception/static patterns
-		throw error << "<formatVersion> tag missing!\n   It's either out of date or you need to add <formatVersion>" << CURRENT_THEME_FORMAT_VERSION << "</formatVersion> inside your <theme> tag.";
+	std::vector<EsThemeVariable> items;
+	items.reserve(variables.size());
+	for (const auto& [name, value] : variables)
+		items.push_back({ view(name), view(value) });
 
-	if (mVersion < MINIMUM_THEME_FORMAT_VERSION)
-		// NOLINTNEXTLINE(bugprone-exception-copy-constructor-throws): theme parsing keeps legacy exception/static patterns
-		throw error << "Theme uses format version " << mVersion << ". Minimum supported version is " << MINIMUM_THEME_FORMAT_VERSION << ".";
-
-	parseSubsetsDefaults(root);
-	parseVariables(root);
-	parseTheme(root);
-
-	std::string themeName = Utils::String::toLower(Settings::getInstance()->getString("ThemeSet"));
-	if (themeName.find("next-pixel") != std::string::npos || themeName.find("alekfull") != std::string::npos)
-	{
-		auto systemView = mViews.find("system");
-		if (systemView != mViews.cend())
-		{
-			auto systemcarousel = systemView->second.elements.find("systemcarousel");
-			if (systemcarousel != systemView->second.elements.cend())
-			{
-				auto defaultTransition = systemcarousel->second.properties.find("defaultTransition");
-				if (defaultTransition == systemcarousel->second.properties.cend() || defaultTransition->second.s == "instant")
-					systemcarousel->second.properties["defaultTransition"] = std::string("fade & slide");
-			}
-		}
-	}
+	std::string error;
+	const bool isLoaded = es_theme_load(mTheme.get(), ThemeHost().get(), view(system), { items.data(), items.size() }, view(path), fromFile, &error, Utils::RustText::append);
+	update();
+	if (!isLoaded)
+		throw ThemeException(error);
 
 	if (system != "splash" && system != "imageviewer" && system != "default")
 	{
@@ -177,59 +84,44 @@ void ThemeData::loadFile(const std::string& system, const std::map<std::string, 
 	}
 }
 
-std::string ThemeData::resolveSystemVariable(const std::string& systemThemeFolder, const std::string& path)
+void ThemeData::update()
 {
-	size_t start_pos = path.find('$');
-	if (start_pos == std::string::npos)
-		return path;
+	std::lock_guard<std::mutex> lock(mViewsMutex);
+	mViews.clear();
+	mSubsets = ThemeTree::readSubsets(mTheme.get());
+}
 
-	std::string result = path;
+std::shared_ptr<ThemeData> ThemeData::clone(const std::string& viewName)
+{
+	auto theme = std::make_shared<ThemeData>(true);
+	theme->mTheme.reset(es_theme_copy(mTheme.get(), view(viewName)));
+	theme->mSubsets = mSubsets;
+	return theme;
+}
 
-	start_pos = result.find("$country");
-	if (start_pos != std::string::npos)
-		result.replace(start_pos, 8, mRegion);
+bool ThemeData::appendFile(const std::string& path, bool perGameOverride)
+{
+	const bool isRead = es_theme_append(mTheme.get(), ThemeHost().get(), view(path), perGameOverride);
+	update();
+	return isRead;
+}
 
-	start_pos = result.find("$language");
-	if (start_pos != std::string::npos)
-		result.replace(start_pos, 9, mLanguage);
+std::string ThemeData::getSystemThemeFolder() const
+{
+	return text(es_theme_info(mTheme.get()).system);
+}
 
-	start_pos = result.find("$system");
-	if (start_pos != std::string::npos)
-	{
-		result.replace(start_pos, 7, systemThemeFolder);
+std::string ThemeData::getDefaultView() const
+{
+	return text(es_theme_info(mTheme.get()).defaultView);
+}
 
-		if (!Utils::FileSystem::exists(result))
-		{
-			std::string compatibleFolder = systemThemeFolder;
+std::string ThemeData::getDefaultTransition() const
+{
+	return text(es_theme_info(mTheme.get()).defaultTransition);
+}
 
-			if (compatibleFolder == "sg-1000")
-				compatibleFolder = "sg1000";
-			else if (compatibleFolder == "msx")
-				compatibleFolder = "msx1";
-			else if (compatibleFolder == "atarilynx")
-				compatibleFolder = "lynx";
-			else if (compatibleFolder == "atarijaguar")
-				compatibleFolder = "jaguar";
-			else if (compatibleFolder == "gameandwatch")
-				compatibleFolder = "gw";
-			else if (compatibleFolder == "amiga")
-				compatibleFolder = "amiga600";
-			else if (compatibleFolder == "amiga500")
-				compatibleFolder = "amiga600";
-			else if (compatibleFolder == "auto-favorites")
-				compatibleFolder = "favorites";
-			else if (compatibleFolder == "thomson")
-				compatibleFolder = "to8";
-			else if (compatibleFolder == "prboom")
-				compatibleFolder = "doom";
-
-			if (compatibleFolder != systemThemeFolder)
-			{
-				result = path;
-				result.replace(start_pos, 7, compatibleFolder);
-			}
-		}
-	}
-
-	return result;
+std::string ThemeData::getVariable(const std::string& name) const
+{
+	return text(es_theme_variable(mTheme.get(), view(name)));
 }

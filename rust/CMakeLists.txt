@@ -670,4 +670,32 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
     target_link_libraries(es-rust-systems-parity-tests PRIVATE es-rust pugixml)
     add_test(NAME es-rust-systems-parity-tests COMMAND es-rust-systems-parity-tests)
+    add_executable(es-rust-theme-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/theme_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldThemeData.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldThemeElement.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldThemeParse.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldThemeStoryboard.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/ThemeDataLoad.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/ThemeDataSubset.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/ThemeElement.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/ThemeHost.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/ThemeTree.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/anim/ThemeStoryboard.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector2f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector4f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/HtmlColor.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/MathExpr.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/MathExprMethods.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtil.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtilDateTime.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlNode.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
+        ${ES_FILE_SYSTEM} ${ES_STRINGUTIL})
+    target_include_directories(es-rust-theme-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    target_link_libraries(es-rust-theme-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-theme-parity-tests COMMAND es-rust-theme-parity-tests)
 endif()

@@ -1,6 +1,6 @@
 //! Expressions and colors of the themes. The variables and the functions of the expressions stay in C++.
 
-use crate::text::{sink, Append, Text};
+use crate::text::{append_to_vec, sink, Append, Text};
 use es_utils::color;
 use es_utils::expression::{self, Host, Value};
 use std::borrow::Cow;
@@ -24,13 +24,6 @@ pub struct EsHost {
     /// None if there are no variables. The text of the value is copied before anything else is asked.
     variable: Option<unsafe extern "C" fn(*mut c_void, Text, *mut EsValue) -> bool>,
     call: unsafe extern "C" fn(*mut c_void, Text, *const Text, usize, *mut c_void, Append) -> bool,
-}
-
-/// # Safety
-/// `out` is a `Vec<u8>`, and `data` points to `length` bytes.
-unsafe extern "C" fn append_to_vec(out: *mut c_void, data: *const u8, length: usize) {
-    // SAFETY: guaranteed by the caller
-    unsafe { (*out.cast::<Vec<u8>>()).extend(crate::bytes(data, length)) }
 }
 
 impl Host for EsHost {

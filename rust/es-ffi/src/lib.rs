@@ -53,6 +53,7 @@ mod state_names;
 mod steam;
 mod system_config;
 mod text;
+mod theme;
 mod time;
 mod unicode;
 mod uri;

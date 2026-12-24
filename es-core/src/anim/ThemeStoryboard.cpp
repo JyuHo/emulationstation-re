@@ -1,18 +1,63 @@
 #include "ThemeStoryboard.h"
 
-#include "anim/ThemeStoryboardParser.h"
-#include "Log.h"
-#include "utils/StringUtil.h"
+#include "utils/RustText.h"
+
+using Utils::RustText::text;
+
+namespace
+{
+	ThemeAnimation* createAnimation(EsThemeAnimationKind kind)
+	{
+		switch (kind)
+		{
+		case ES_ANIMATION_RECT:
+			return new ThemeVector4Animation();
+		case ES_ANIMATION_PAIR:
+			return new ThemeVector2Animation();
+		case ES_ANIMATION_PATH:
+			return new ThemePathAnimation();
+		case ES_ANIMATION_TEXT:
+			return new ThemeStringAnimation();
+		case ES_ANIMATION_COLOR:
+			return new ThemeColorAnimation();
+		case ES_ANIMATION_FLOAT:
+			return new ThemeFloatAnimation();
+		case ES_ANIMATION_BOOL:
+			return new ThemeBoolAnimation();
+		case ES_ANIMATION_SOUND:
+			break;
+		}
+
+		return new ThemeSoundAnimation();
+	}
+}   // namespace
+
+ThemeStoryboard::ThemeStoryboard(const EsThemeStoryboard& storyboard)
+    : eventName(text(storyboard.event)), repeat(storyboard.repeat), repeatAt(storyboard.repeatAt)
+{
+	for (size_t i = 0; i < storyboard.count; ++i)
+	{
+		const EsThemeAnimation& source = storyboard.animations[i];
+		ThemeAnimation* animation = createAnimation(source.kind);
+		animation->propertyName = text(source.property);
+		animation->duration = source.duration;
+		animation->begin = source.begin;
+		animation->autoReverse = source.autoReverse;
+		animation->repeat = source.repeat;
+		animation->easingMode = static_cast<ThemeAnimation::EasingMode>(source.easing);
+		animation->enabled = source.enabled;
+		animation->enabledExpression = text(source.enabledExpression);
+		animation->from = ThemeElement::Property(source.from);
+		animation->to = ThemeElement::Property(source.to);
+		animations.push_back(animation);
+	}
+}
 
 ThemeStoryboard::ThemeStoryboard(const ThemeStoryboard& src)
+    : eventName(src.eventName), repeat(src.repeat), repeatAt(src.repeatAt)
 {
-	eventName = src.eventName;
-	repeat = src.repeat;
-	repeatAt = src.repeatAt;
-
 	for (const ThemeAnimation* animation : src.animations)
-		if (ThemeAnimation* copy = cloneStoryboardAnimation(animation))
-			animations.push_back(copy);
+		animations.push_back(animation->clone());
 }
 
 ThemeStoryboard::~ThemeStoryboard()
@@ -21,53 +66,4 @@ ThemeStoryboard::~ThemeStoryboard()
 		delete animation;
 
 	animations.clear();
-}
-
-// A storyboard is an event-triggered sequence of property animations and
-// sounds. Variables are resolved at parse time; the parsed animations are
-// owned here and cloned by StoryboardAnimator for each component instance.
-bool ThemeStoryboard::fromXmlNode(const Utils::Xml::Node& root, const std::map<std::string, ThemeData::ElementPropertyType>& typeMap, const std::string& relativePath, const ThemeVariables& variables)
-{
-	if (root.name() != "storyboard")
-		return false;
-
-	repeat = 1;
-	eventName = variables.resolvePlaceholders(root.attribute("event"));
-	parseStoryboardRepeat(root, variables, repeat, repeatAt);
-
-	for (const auto& node : root.children("animation"))
-	{
-		const std::string property = node.attribute("property");
-		if (property.empty())
-			continue;
-
-		ThemeData::ElementPropertyType type = static_cast<ThemeData::ElementPropertyType>(-1);
-		auto typeIt = typeMap.find(property);
-		if (typeIt != typeMap.cend())
-			type = typeIt->second;
-		else if (Utils::String::startsWith(property, "shader."))
-			type = ThemeData::ElementPropertyType::FLOAT;
-		else
-		{
-			LOG(LogWarning) << "Unknown storyboard property type \"" << property << "\"";
-			continue;
-		}
-
-		ThemeAnimation* animation = createStoryboardAnimation(type, node, relativePath, variables);
-		if (animation == nullptr)
-		{
-			LOG(LogWarning) << "Unsupported animation property type \"" << property << "\"";
-			continue;
-		}
-
-		animation->propertyName = property;
-		applyStoryboardAttributes(animation, node);
-		animations.push_back(animation);
-	}
-
-	for (const auto& node : root.children("sound"))
-		if (ThemeAnimation* sound = createStoryboardSound(node, variables, relativePath))
-			animations.push_back(sound);
-
-	return !animations.empty();
 }
