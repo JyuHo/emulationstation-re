@@ -21,17 +21,17 @@ namespace es::launcher::util
 	// Numbered as Control in rust/es-launch/src/gamepad.rs.
 	enum class PadControl
 	{
-		South,          // ES "b"
-		East,           // ES "a"
-		West,           // ES "y"
-		North,          // ES "x"
-		Back,           // ES "select"
-		Guide,          // ES "hotkey", when it is a button of its own
+		South,   // ES "b"
+		East,    // ES "a"
+		West,    // ES "y"
+		North,   // ES "x"
+		Back,    // ES "select"
+		Guide,   // ES "hotkey", when it is a button of its own
 		Start,
-		LeftStick,      // ES "l3"
-		RightStick,     // ES "r3"
-		LeftShoulder,   // ES "pageup"
-		RightShoulder,  // ES "pagedown"
+		LeftStick,       // ES "l3"
+		RightStick,      // ES "r3"
+		LeftShoulder,    // ES "pageup"
+		RightShoulder,   // ES "pagedown"
 		DPadUp,
 		DPadDown,
 		DPadLeft,
@@ -109,4 +109,4 @@ namespace es::launcher::util
 
 	// Player 1's pad, or nothing when no pad is assigned.
 	const Controller* firstPlayer(const LaunchContext& ctx);
-}
+}   // namespace es::launcher::util

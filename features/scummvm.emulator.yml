@@ -1,4 +1,4 @@
-# Options of the ScummVM generator of es-launcher (es-launcher/src/scummvm/ScummVMGenerator.cpp).
+# Options of the ScummVM generator of es-launcher (rust/es-launch/src/scummvm.rs).
 # The other ScummVM options come from Batocera's scummvm.emulator.yml.
 custom_features:
   scumm_subtitles:

@@ -1,4 +1,4 @@
-# Options of the PCSX2 generator of es-launcher (es-launcher/src/pcsx2/Pcsx2Generator.cpp).
+# Options of the PCSX2 generator of es-launcher (rust/es-launch/src/pcsx2.rs).
 # The other PCSX2 options come from Batocera's pcsx2.emulator.yml.
 cores:
   pcsx2:

@@ -1,4 +1,4 @@
-# Options of the Stella generator of es-launcher (es-launcher/src/stella/StellaGenerator.cpp).
+# Options of the Stella generator of es-launcher (rust/es-launch/src/stella.rs).
 # The other Stella options come from Batocera's stella.emulator.yml.
 custom_features:
   stella_video:

@@ -5,8 +5,8 @@
 # EmulationStation-RE (MIT), because its generators are adapted from batocera-launch.
 # It is built as a shared library so that ES only links to it dynamically.
 #
-# It only takes the XML documents of es-core, and nothing from es-app: ES fills a LaunchContext
-# and calls it.
+# The emulators are in Rust (rust/es-launch): the C++ code is the interface that ES calls with a
+# LaunchContext. It takes nothing from es-app.
 # It can also be built on its own: cmake -S es-launcher -B build-launcher
 
 cmake_minimum_required(VERSION 3.25)
@@ -36,20 +36,6 @@ add_library(es-launcher-objects OBJECT
     src/LaunchView.cpp
     src/RustGenerator.cpp
     src/Settings.cpp
-    src/util/DecorationFiles.cpp
-    src/util/Decorations.cpp
-    src/util/EmulatorCommand.cpp
-    src/util/Files.cpp
-    src/util/Gamepad.cpp
-    src/util/IniFile.cpp
-    src/util/YamlFile.cpp
-    src/xemu/XemuEeprom.cpp
-    # Cemu's settings are XML: the documents of ES, in Rust, built in with hidden symbols
-    ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src/utils/JsonDocument.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src/utils/JsonValue.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src/utils/JsonValueEdit.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src/utils/XmlDocument.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src/utils/XmlNode.cpp
 )
 target_link_libraries(es-launcher-objects PRIVATE es-rust)
 
@@ -89,6 +75,13 @@ if(ES_LAUNCHER_TESTS)
         tests/retroarch_tests.cpp
         tests/standalone_tests.cpp
         tests/main.cpp
+        # to read what the launcher writes
+        tests/util/EmulatorCommand.cpp
+        tests/util/Files.cpp
+        tests/util/Gamepad.cpp
+        tests/util/IniFile.cpp
+        tests/util/YamlFile.cpp
+        tests/xemu/XemuEeprom.cpp
         $<TARGET_OBJECTS:es-launcher-objects>
         # another reader checks the XML files
         ${CMAKE_CURRENT_SOURCE_DIR}/../external/pugixml/src/pugixml.cpp
@@ -98,6 +91,7 @@ if(ES_LAUNCHER_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/include
         ${CMAKE_CURRENT_SOURCE_DIR}/src
         ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src
         ${CMAKE_CURRENT_SOURCE_DIR}/../external/pugixml/src
     )
     target_compile_options(es-launcher-tests PRIVATE -Wall -Wextra)

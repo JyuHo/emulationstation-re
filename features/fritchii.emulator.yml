@@ -1,4 +1,4 @@
-# Options of the Fritchii generator of es-launcher (es-launcher/src/fritchii/FritchiiGenerator.cpp).
+# Options of the Fritchii generator of es-launcher (rust/es-launch/src/eden.rs).
 # Batocera has no Fritchii generator: the values are Fritchii's own (src/common/settings_enums.h).
 custom_features:
   fritchii_backend:

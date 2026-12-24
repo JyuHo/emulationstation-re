@@ -1,4 +1,4 @@
-# Options of the Eden generator of es-launcher (es-launcher/src/eden/EdenGenerator.cpp).
+# Options of the Eden generator of es-launcher (rust/es-launch/src/eden.rs).
 # Batocera has no Eden generator: the values are Eden's own (src/common/settings_enums.h).
 custom_features:
   eden_backend:

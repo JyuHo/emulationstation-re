@@ -23,7 +23,7 @@ Linux only. It started from the Batocera fork of EmulationStation and was rework
 * **Save states**: the manager lists RetroArch, PCSX2, DuckStation, PPSSPP, Dolphin, Mupen64Plus and Azahar states, reads GameCube/Wii GameIDs, PS2/PS1 serials, PSP disc IDs, N64 good names/MD5 and 3DS program IDs from the images, and loads Azahar states through its own hotkey. It falls back to game artwork when a state has no screenshot (see [Save states](docs/savestates.md)).
 * **Decorations and shaders**: RetroArch decorations and shader presets, PS1/PS2/GameCube/Wii bezels through a Wayland layer-shell or X11 overlay, PCSX2 TV shaders and Dolphin post-processing shaders; your own decoration sets in the Batocera or The Bezel Project layout, including a set's `default.png` and the `.info` file that places the game in the frame; unsupported options are not shown (see [Decorations and shaders](docs/decorations-shaders.md)).
 * **XDG folders**: settings in `~/.config`, data in `~/.local/share`, cache, logs and runtime files in their own XDG folders (see [Where files live](#where-files-live)).
-* **es-launcher**: native C++ generators that configure each emulator (controllers, video, per-game options) and build the command that starts it, in place of Batocera's Python `batocera-launch` (see [Game launcher](#game-launcher)).
+* **es-launcher**: native generators, in Rust, that configure each emulator (controllers, video, per-game options) and build the command that starts it, in place of Batocera's Python `batocera-launch` (see [Game launcher](#game-launcher)).
 * **Control center**: **Hotkey + Select** opens a transparent sidebar over the running game for volume, save states with game screenshots, controller shortcuts, quit and resume, without depending on Batocera's scripts (see [Control center](#control-center)).
 * **Emulator and theme catalog**: the **Emulator catalog** menu and **Updates & downloads > Themes** install emulators, libretro cores and themes listed by [es-re-catalog](https://github.com/JyuHo/es-re-catalog).
 * **The Bezel Project**: **Updates & downloads > The Bezel Project** downloads, system by system, the bezels of the games you have straight from [The Bezel Project](https://github.com/thebezelproject)'s GitHub repositories (nothing of it is shipped with ES), into the `thebezelproject` decoration set, as Batocera does. It uses Batocera's lists of bezels; copies of them in `~/.config/emulationstation/thebezelproject/` (`tbp_systems.txt`, `tbp_<system>.txt`) take precedence.
@@ -406,10 +406,8 @@ Game launcher
 
 `es-launcher/` holds the game launcher: it configures each emulator (controllers, video,
 per-game options) and builds the command that starts it, as Batocera's `batocera-launch` does.
-It has native generators for RetroArch, Azahar, Cemu, Dolphin, DuckStation, Eden, Fritchii,
-PCSX2, PPSSPP, RPCS3, xemu and Xenia; an emulator without a generator is started with the
-command of
-its `es_systems.cfg` entry. es-launcher is licensed under the LGPL 3.0 or later, unlike the rest
+Its generators are in Rust, in `rust/es-launch`; an emulator without a generator is started with
+the command of its `es_systems.cfg` entry. es-launcher is licensed under the LGPL 3.0 or later, unlike the rest
 of the code (MIT), and is built as a shared library, `libes-launcher.so`. See
 [es-launcher/README.md](es-launcher/README.md).
 
