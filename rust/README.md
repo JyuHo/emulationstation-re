@@ -92,6 +92,7 @@ A module is done when the parity test passes. A difference with the old code is 
 | Matches of two players | the definitions and the referee of a match. Nothing uses them in ES yet | Nothing before: they are new, see [Versus](../docs/versus.md) |
 | Identifiers of games | `GameIdentity`, `N64Identity` and what they used: the names of the saved states of Dolphin, DuckStation, PCSX2, PPSSPP, Azahar and Mupen64Plus, from the header of the disc or of the cartridge | A file in a folder of more than one sector of the disc is found. A damaged disc of a PSP game no longer takes up to 4 GB of memory |
 | Names of the saved states | the patterns of `es_savestates.cfg` and of the emulators that ES knows, to read the name of a file and to make one | None |
+| Search of games | the text of the filters, with the initials of the Chinese names, and the order of the names that look like a text | None. Two names no longer need half a megabyte of memory to be compared |
 | The Bezel Project | its lists, the picture of a game, the addresses, and the files that are not games. The downloads stay in C++ | None |
 | Rules of the emulator catalog | what this computer can install, the list of what ES installed, and which identifiers are safe | None |
 | Releases of ES | reading `latest.json` and comparing two versions | A version with a number too large could stop the program |

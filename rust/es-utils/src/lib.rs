@@ -52,6 +52,7 @@ pub mod romm_platforms;
 mod romm_platforms_data;
 pub mod romm_saves;
 pub mod romm_sessions;
+pub mod search;
 pub mod settings;
 pub mod sha256;
 pub mod song;

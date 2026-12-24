@@ -38,6 +38,7 @@ mod path;
 mod replace;
 mod romm;
 mod romm_saves;
+mod search;
 mod settings;
 mod song;
 mod state_names;
