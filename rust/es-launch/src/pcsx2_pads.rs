@@ -6,9 +6,9 @@
 //! The pads of `PCSX2`.
 
 use crate::config::section;
-use crate::gamepad::guid_without_crc;
 use crate::launch::Launch;
 use crate::sdl_pads::write_hotkeys;
+use crate::sony;
 use es_utils::ini::Ini;
 
 /// The controls of a `DualShock` 2, with those of SDL
@@ -56,24 +56,6 @@ const OPTIONS: &[(&str, &str)] = &[
     ("PressureModifier", "0.5"),
 ];
 
-/// The pads of Sony that work better with the enhanced mode of SDL
-const SONY_PADS: [&[u8]; 14] = [
-    b"030000004c0500006802000011010000",
-    b"030000004c0500006802000011810000",
-    b"050000004c0500006802000000800000",
-    b"050000004c0500006802000000000000",
-    b"030000004c050000c405000011810000",
-    b"050000004c050000c405000000810000",
-    b"030000004c050000cc09000011010000",
-    b"050000004c050000cc09000000010000",
-    b"030000004c050000cc09000011810000",
-    b"050000004c050000cc09000000810000",
-    b"030000004c050000a00b000011010000",
-    b"030000004c050000a00b000011810000",
-    b"030000004c050000e60c000011810000",
-    b"050000004c050000e60c000000810000",
-];
-
 const FACES: [&str; 4] = ["FaceSouth", "FaceEast", "FaceWest", "FaceNorth"];
 
 /// In the order of `HOTKEYS`. `PCSX2` cannot rewind.
@@ -111,8 +93,9 @@ pub fn configure(launch: &Launch, ini: &mut Ini) {
         (b"4" | b"8", 3..) => 4,
         _ => 2,
     };
-    let is_sony = |guid| SONY_PADS.contains(&&guid_without_crc(guid)[..]);
-    let has_sony = pads.iter().take(slots).any(|pad| is_sony(pad.guid));
+    // SDL has a mode that is better for them
+    let mut played = pads.iter().take(slots);
+    let has_sony = played.any(|pad| sony::kind(pad.guid).is_some());
     section(ini, "InputSources")
         .set_on("Keyboard", true)
         .set_on("Mouse", true)

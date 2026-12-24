@@ -2,7 +2,8 @@
 // This file is part of es-launcher, the game launcher of EmulationStation-RE.
 // Copyright (c) 2026 The EmulationStation-RE contributors.
 
-#include "eden/EdenGenerator.h"
+// The C++ code that es-launch/src/eden.rs replaced.
+#include "reference/EdenGenerator.h"
 
 #include "es-launcher/LaunchError.h"
 #include "util/EmulatorCommand.h"
@@ -13,13 +14,11 @@
 #include <cctype>
 #include <cstdlib>
 
-namespace es::launcher::eden
+namespace es::launcher::reference
 {
 	namespace fs = std::filesystem;
 	using util::IniFile;
 	using util::PadControl;
-
-	ES_LAUNCHER_REGISTER_GENERATOR("eden", EdenGenerator)
 
 	namespace
 	{

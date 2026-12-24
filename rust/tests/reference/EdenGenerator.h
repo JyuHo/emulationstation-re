@@ -9,7 +9,7 @@
 
 #include <filesystem>
 
-namespace es::launcher::eden
+namespace es::launcher::reference
 {
 	// Configures Eden (Nintendo Switch, x86_64 only). Registered as "eden".
 	//

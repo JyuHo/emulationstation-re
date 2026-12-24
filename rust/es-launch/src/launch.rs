@@ -166,6 +166,8 @@ impl<'a> Launch<'a> {
 pub struct Command {
     /// The program, then its arguments
     pub arguments: Vec<Vec<u8>>,
+    /// The commands to run before it, each with its arguments. The game starts even when they fail.
+    pub before: Vec<Vec<Vec<u8>>>,
     /// The variables to add to the environment
     pub environment: BTreeMap<Vec<u8>, Vec<u8>>,
     /// Where it starts. Empty for the folder of ES
@@ -210,6 +212,8 @@ impl Command {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(i32)]
 pub enum Reason {
+    /// The game is not there, or is not one
+    BadArguments = 201,
     InvalidConfiguration = 202,
     UnknownEmulator = 203,
     EmulatorMissing = 204,

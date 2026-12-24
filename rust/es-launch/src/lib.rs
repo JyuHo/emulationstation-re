@@ -10,11 +10,20 @@ pub mod launch;
 pub mod retroarch;
 
 mod azahar;
+mod cemu;
+mod cemu_pads;
 mod config;
+mod dolphin;
+mod dolphin_pads;
+mod dolphin_profiles;
+mod dolphin_shaders;
+mod dolphin_wiimotes;
 mod dosbox;
 mod duckstation;
 mod duckstation_bios;
 mod duckstation_pads;
+mod eden;
+mod eden_pads;
 mod files;
 mod hatari;
 mod melonds;
@@ -26,9 +35,12 @@ mod pcsx2_pads;
 mod ppsspp;
 mod program;
 mod redream;
+mod rpcs3;
+mod rpcs3_pads;
 mod scummvm;
 mod sdl_pads;
 mod shadps4;
+mod sony;
 mod stella;
 mod supermodel;
 mod vice;
@@ -58,10 +70,14 @@ const fn emulator(name: &'static str, start: fn(&Launch) -> Result<Command, Erro
 }
 
 /// The other ones are still in C++
-const EMULATORS: [Emulator; 19] = [
+const EMULATORS: [Emulator; 24] = [
     emulator("azahar", azahar::start),
+    emulator("cemu", cemu::start),
+    emulator("dolphin", dolphin::start),
     emulator("dosbox_staging", dosbox::start),
     emulator("duckstation", duckstation::start),
+    emulator("eden", eden::start_eden),
+    emulator("fritchii", eden::start_fritchii),
     emulator("hatari", hatari::start),
     emulator("melonds", melonds::start),
     emulator("mupen64plus", mupen64plus::start),
@@ -69,6 +85,7 @@ const EMULATORS: [Emulator; 19] = [
     emulator("pcsx2", pcsx2::start),
     emulator("ppsspp", ppsspp::start),
     emulator("redream", redream::start),
+    emulator("rpcs3", rpcs3::start),
     emulator("scummvm", scummvm::start),
     emulator("shadps4", shadps4::start),
     emulator("stella", stella::start),

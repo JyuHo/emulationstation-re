@@ -3,7 +3,8 @@
 // Copyright (c) 2026 The EmulationStation-RE contributors.
 // Adapted from batocera-launch-rpcs3, Copyright (c) 2026 The Batocera Team.
 
-#include "rpcs3/Rpcs3Generator.h"
+// The C++ code that es-launch/src/rpcs3.rs replaced.
+#include "reference/Rpcs3Generator.h"
 
 #include "es-launcher/LaunchError.h"
 #include "util/EmulatorCommand.h"
@@ -17,12 +18,10 @@
 #include <charconv>
 #include <fstream>
 
-namespace es::launcher::rpcs3
+namespace es::launcher::reference
 {
 	namespace fs = std::filesystem;
 	using util::YamlFile;
-
-	ES_LAUNCHER_REGISTER_GENERATOR("rpcs3", Rpcs3Generator)
 
 	namespace
 	{
@@ -309,4 +308,4 @@ namespace es::launcher::rpcs3
 		cmd.closeOnHotkey = true;   // no pad hotkeys of its own
 		return cmd;
 	}
-}   // namespace es::launcher::rpcs3
+}   // namespace es::launcher::reference

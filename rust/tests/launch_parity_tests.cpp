@@ -4,8 +4,12 @@
 #include "es-launcher/LaunchError.h"
 #include "es-launcher/Launcher.h"
 #include "reference/AzaharGenerator.h"
+#include "reference/CemuGenerator.h"
+#include "reference/DolphinGenerator.h"
 #include "reference/DosboxStagingGenerator.h"
 #include "reference/DuckStationGenerator.h"
+#include "reference/EdenGenerator.h"
+#include "reference/FritchiiGenerator.h"
 #include "reference/HatariGenerator.h"
 #include "reference/MelonDSGenerator.h"
 #include "reference/Mupen64PlusGenerator.h"
@@ -13,6 +17,7 @@
 #include "reference/Pcsx2Generator.h"
 #include "reference/PpssppGenerator.h"
 #include "reference/RedreamGenerator.h"
+#include "reference/Rpcs3Generator.h"
 #include "reference/ScummVMGenerator.h"
 #include "reference/ShadPS4Generator.h"
 #include "reference/StellaGenerator.h"
@@ -94,7 +99,7 @@ namespace
 		Settings::Layer layer;
 		for (const std::string& key : options)
 			if (oneIn(4))
-				layer[key] = pick({ "auto", "", "1", "0", "true", "off", "yes", "OpenGL", "50", "+5", "-3", ".5", "2.0", "a \"b\" \\c: #", "null", "fr", "1.5x", "16/9", "4/3", "n64", "High", "Low", "automatic", "1040ste_162", "falcon_auto", "ACSI", "hda", "50hz", "uncapped", "vk_x", "4-ssaa", "preload", "1-true", "x-normal", "1.7777", "false", "vulkan", "AnalogController", "NeGcon", "PlayStationMouse", "MissionStick", "8", "4", "10", "15", "net", "legacy", "host", "__manual__", "Auto (Match Window)", "none", "Cerbios.bin", "../x", "\xff caf\xc3\xa9" });
+				layer[key] = pick({ "auto", "", "1", "0", "true", "off", "yes", "OpenGL", "50", "+5", "-3", ".5", "2.0", "a \"b\" \\c: #", "null", "fr", "1.5x", "16/9", "4/3", "n64", "High", "Low", "automatic", "1040ste_162", "falcon_auto", "ACSI", "hda", "50hz", "uncapped", "vk_x", "4-ssaa", "preload", "1-true", "x-normal", "1.7777", "false", "vulkan", "AnalogController", "NeGcon", "PlayStationMouse", "MissionStick", "8", "4", "10", "15", "net", "legacy", "host", "__manual__", "Auto (Match Window)", "cc", "pro", "side", "in", "smaller", "larger", "6a", "scanlines", "crt", "Sony", "Relaxed", "Disable", "Shader Recompiler", "PS3 Native", "OpenGL", "ja_JP", "ui", "2", "3", "1e3", "none", "Cerbios.bin", "../x", "\xff caf\xc3\xa9" });
 		return layer;
 	}
 
@@ -103,7 +108,7 @@ namespace
 		Controller pad;
 		pad.player = static_cast<int>(generator() % 3);
 		pad.deviceIndex = static_cast<int>(generator() % 4) - 1;
-		pad.guid = pick({ "030000004C05A1B2E60C000011810000", "030000005e0400008e02000010010000", "", "050000007e0500001920000001800000", "030000AB7e0500000920000011810000" });
+		pad.guid = pick({ "030000004C05A1B2E60C000011810000", "030000004c050000cc09000011810000", "050000004c0500006802000000000000", "030000005e0400008e02000010010000", "", "050000007e0500001920000001800000", "030000AB7e0500000920000011810000" });
 		pad.name = pick({ "Pad", "Pad, two", "N64 Controller", "caf\xc3\xa9 \xff" });
 		pad.devicePath = pick({ "", "/dev/input/event\"3" });
 		for (const char* name : { "a", "b", "x", "y", "select", "start", "hotkey", "l2", "r2", "l3", "r3", "pageup", "pagedown", "up", "down", "left", "right",
@@ -144,12 +149,16 @@ namespace
 		for (const char* name : { "dosbox.cfg", "DOSBOX.CONF", "Dosbox.bat", "other.txt", "eboot.bin" })
 			if (oneIn(3))
 				write(folder / name, "x");
+		if (oneIn(2))
+			write(folder / "PS3_GAME" / "USRDIR" / "EBOOT.BIN", "x");
+		if (oneIn(3))
+			write(folder / pick({ "code", "a/code", "content" }) / "U-King.rpx", "x");
 		if (oneIn(8))
 			fs::create_directories(folder / "dosbox.conf");   // not a file
 
-		const fs::path game = folder / pick({ "monkey.scummvm", "Monkey.scummvm", "a.b.scummvm", ".scummvm", "game.a26", "Game.ZAR", ".zar", "Persona [PCSG00004].zip", "x [b] [PCSG00004].vpk", "eboot.bin", "Disk.HD", "Disk.gemdos", "Game.dsk", "Tape.cas", "Games.zip", "Two.openmsx", "Halo.xbox360", "Mario.z64", "Discs.m3u", "vf3.zip" });
+		const fs::path game = folder / pick({ "monkey.scummvm", "Monkey.scummvm", "a.b.scummvm", ".scummvm", "game.a26", "Game.ZAR", ".zar", "Persona [PCSG00004].zip", "x [b] [PCSG00004].vpk", "eboot.bin", "Disk.HD", "Disk.gemdos", "Game.dsk", "Tape.cas", "Games.zip", "Two.openmsx", "Halo.xbox360", "Mario.z64", "Discs.m3u", "vf3.zip", "Demon.iso", "Flower.psn" });
 		if (!oneIn(6))
-			write(game, pick({ "", "  SCUMM:Monkey\r\n", "monkey", "not a game", "a:b:c", "\v\f x \t", "\xff", "one\ntwo", " //eboot.bin \r\nx", "a.dsk\r\n\n b.dsk\nc", "a.rom\nb.rom", "#x\n/bin/sh \r\n//none/a.cue\n\nb c.cue", "a.rom" }));
+			write(game, pick({ "", "  SCUMM:Monkey\r\n", "monkey", "not a game", "a:b:c", "\v\f x \t", "\xff", "one\ntwo", " //eboot.bin \r\nx", "a.dsk\r\n\n b.dsk\nc", "a.rom\nb.rom", "short\n npub 30001 \r\n", "#x\n/bin/sh \r\n//none/a.cue\n\nb c.cue", "a.rom" }));
 		if (game.extension() == ".zip" && !oneIn(4))
 			write(game, archive({ pick({ "read.me", "x/", "a.dsk/" }), pick({ "Game.CAS", "b.dsk", "c.rom", ".ogv" }), "last.ogv" }));
 
@@ -171,6 +180,8 @@ namespace
 	std::vector<std::string> randomInstalled(const std::string& emulator)
 	{
 		const std::string program = (root / "installed" / emulator).string();
+		// these ones gave the variables before the arguments: without an application, the result is as wrong but not the same
+		const bool isLate = std::set<std::string>{ "rpcs3", "eden", "fritchii" }.contains(emulator);
 		switch (generator() % 6)
 		{
 		case 0:
@@ -180,7 +191,7 @@ namespace
 		case 2:
 			return { (root / "bin" / "flatpak").string(), "run", "org." + emulator };
 		case 3:
-			return { "flatpak", "run", "--only-options" };
+			return isLate ? std::vector<std::string>() : std::vector<std::string>{ "flatpak", "run", "--only-options" };
 		case 4:
 			return { "/removed/" + emulator };
 		default:
@@ -191,11 +202,13 @@ namespace
 	LaunchContext randomLaunch(const std::string& emulator)
 	{
 		// the old code of these ones refused an empty path
-		const bool needsScreenshots = std::set<std::string>{ "xemu", "mupen64plus", "azahar", "pcsx2", "duckstation" }.contains(emulator);
+		const bool needsScreenshots = std::set<std::string>{ "xemu", "mupen64plus", "azahar", "pcsx2", "duckstation", "eden", "fritchii" }.contains(emulator);
 		LaunchContext ctx;
 		ctx.emulator = emulator;
 		ctx.game.rom = randomGame();
 		ctx.game.system = pick({ "msx1", "msx2+", "spectravideo", "c64", "c128", "vic20", "pet", "plus4", "n64", "n64dd", "megadrive", "" });
+		if (emulator == "dolphin")
+			ctx.game.system = pick({ "gamecube", "gamecube", "wii", "wii", "wii", "psx" });
 		ctx.core = pick({ "", "", "x64", "x128", "xvic", "rice", "mupen64plus" });
 		ctx.settings = Settings(randomOptions(), randomOptions(), randomOptions());
 		for (size_t count = generator() % (oneIn(4) ? 11 : 4); count > 0; --count)
@@ -269,6 +282,35 @@ namespace
 		add("configs/ymir/Ymir.toml", "ConfigVersion = 4\n\n[Input.Port2]\nPeripheralType = \"AnalogPad\"\nDevicePath = \"x\"\n\n[Input.Port2.AnalogPad.Binds]\nA = [ \"old\" ]\n");
 		add("configs/supermodel/Config/Games.xml", pick({ "old", "recent" }));
 		add("configs/supermodel/Config/Supermodel.ini", "[ Global ]\nInputStart2 = x\n\n[ vf3 ]\nInputSystem = sdl\n");
+		add("bios/switch/prod.keys", "keys");
+		if (oneIn(5))
+			files["saves/switch/eden/keys/prod.keys"] = "own keys";
+		add("configs/eden/eden/qt-config.ini", "[Controls]\nplayer_0_type=3\nplayer_0_type\\default=true\nx=1\n[UI]\ntheme=dark\n");
+		add("configs/fritchii/fritchii/qt-config.ini", "[UI]\nfullscreen=false\n");
+		add("bios/keys.txt", "keys");
+		if (oneIn(3))
+			files["bios/cemu/keys.txt"] = "keys";
+		add("configs/cemu/Cemu/settings.xml", pick({ "<?xml version=\"1.0\"?>\n<!-- mine -->\n<content><!-- a --><GamePaths><x/><Entry>/elsewhere</Entry></GamePaths><Graphic><api>0</api><Shaders>x &amp; y</Shaders></Graphic></content>\n", "<content><check_update>true</check_update><Audio><api>1</api>", "not xml" }));
+		add("configs/cemu/Cemu/controllerProfiles/controller5.xml", "old");
+		add("bios/PS3UPDAT.PUP", "pup");
+		add("bios/ps3/PS3UPDAT.PUP", "pup");
+		add("configs/rpcs3/rpcs3/dev_flash/vsh/etc/version.txt", "release:04.92\n");
+		add("configs/rpcs3/rpcs3/config.yml", pick({ "Core:\n  PPU Decoder: Interpreter\n  Libraries Control: []\nVideo:\n  VSync: true\n  Vulkan:\n    Asynchronous Texture Streaming 2: true\n    Adapter: \"\"\nVFS:\n  /dev_hdd0/: /old/\n  $(EmulatorDir): \"\"\n  Enable /host_root/: false\nSystem:\n  Console PSID: 1\n", "Input/Output:\n  Move: Gun\n  Camera: Fake\nCore: 5\n" }));
+		add("configs/rpcs3/rpcs3/GuiConfigs/CurrentSettings.ini", "[main_window]\ninfoBoxEnabledWelcome=true\nx=1\n");
+		add("saves/ps3/dev_hdd0/game/NPUB30001/USRDIR/EBOOT.BIN", "x");
+		add("configs/dolphin/Config/Dolphin.ini", "[General]\nAutoIncrementSlot = True\n[Interface]\nThemeName = Clean\n[Display]\nRenderToMain = True\n");
+		add("configs/dolphin/Config/GFX.ini", "[Enhancements]\nPostProcessingShader = mine\nForceTrueColor = False\n[Hacks]\nBBoxEnable = True\n");
+		add("configs/dolphin/Config/GCPadNew.ini", "[GCPad1]\nButtons/A = x\nz = 1\n[GCPad4]\nDevice = old\n");
+		add("configs/dolphin/Config/WiimoteNew.ini", "[Wiimote2]\nSource = 1\nz = 1\n[BalanceBoard]\nSource = 0\n");
+		if (oneIn(3))
+			files[pick({ "configs/dolphin/GC/EUR/IPL.bin", "configs/dolphin/GC/IPL.bin" })] = "ipl";
+		for (const char* folder : { "GCPad", "Wiimote" })
+			for (const char* name : { "a.ini", "B.ini", "c.txt" })
+				if (oneIn(2))
+				{
+					const std::string device = pick({ "SDL", "evdev" }) + "/" + pick({ "0", "1", "02", "x", "" }) + "/" + pick({ "Pad", "Pad, two", "Pad. two", "N64 Controller", "" });
+					files[std::string("configs/dolphin/Profiles/") + folder + "/" + name] = "[Profile]\nButtons/A = `Button S`\nDevice = " + device + "\nIMU/Up = `" + device + " Motion:Y+` | `evdev/2/Pad`\n";
+				}
 		add("saves/psvita/ux0/app/PCSG00004/", "");
 		add("saves/xbox/xbox_hdd.qcow2", "mine");
 		add("saves/xbox/xemu_eeprom.bin", std::string(oneIn(4) ? 20 : 256, 'x'));
@@ -338,7 +380,10 @@ namespace
 			for (const auto& [name, value] : command.env)
 				result += name + "=" + value + "\n";
 			result += command.workingDirectory.string() + (command.closeOnHotkey ? " hotkey\n" : "\n");
-			result += command.bezelOverlay.string() + std::to_string(command.before.size());
+			result += command.bezelOverlay.string() + "\n";
+			for (const std::vector<std::string>& before : command.before)
+				for (const std::string& argument : before)
+					result += "before [" + argument + "]\n";
 		}
 		catch (const LaunchError& error)
 		{
@@ -402,11 +447,11 @@ int main(int argc, char** argv)
 		return 1;
 	root = folder;
 	fs::current_path(root);
-	for (const char* name : { "stella", "scummvm", "flatpak", "melonDS", "shadPS4", "vita3k", "xemu", "hatari", "redream", "xenia-edge", "mupen64plus", "openmsx", "x64sc", "x64", "x128", "xvic", "xpet", "xplus4", "azahar-qt", "duckstation", "pcsx2-qt", "PPSSPPQt", "Supermodel", "ymir" })
+	for (const char* name : { "stella", "scummvm", "flatpak", "melonDS", "shadPS4", "vita3k", "xemu", "hatari", "redream", "xenia-edge", "mupen64plus", "openmsx", "x64sc", "x64", "x128", "xvic", "xpet", "xplus4", "azahar-qt", "duckstation", "pcsx2-qt", "PPSSPPQt", "Supermodel", "ymir", "cemu", "dolphin-emu", "eden", "lichii", "rpcs3" })
 		write(root / "bin" / name, "#!/bin/sh\n", true);
 	write(root / "bin" / "dosbox-staging", "not a program");
 	write(root / "bin" / "dosbox", "#!/bin/sh\n", true);
-	for (const char* name : { "stella", "scummvm", "dosbox_staging", "melonds", "shadps4", "vita3k", "xemu", "hatari", "redream", "xenia-edge", "mupen64plus", "openmsx", "vice", "azahar", "duckstation", "pcsx2", "ppsspp", "supermodel", "ymir" })
+	for (const char* name : { "stella", "scummvm", "dosbox_staging", "melonds", "shadps4", "vita3k", "xemu", "hatari", "redream", "xenia-edge", "mupen64plus", "openmsx", "vice", "azahar", "duckstation", "pcsx2", "ppsspp", "supermodel", "ymir", "cemu", "dolphin", "eden", "fritchii", "rpcs3" })
 		write(root / "installed" / name, "#!/bin/sh\n", true);
 	write(root / "bin" / "Config" / "Games.xml", "<games/>");
 	write(root / "bin" / "Config" / "Supermodel.ini", "[ Global ]\nFullScreen = 0\n\n[ vf3 ]\nx = 1\n");
@@ -429,6 +474,7 @@ int main(int argc, char** argv)
 	readOptions("vice_", { "sid_model", "drive_type", "true_drive", "video_filter", "swap_joysticks" });
 	readOptions("openmsx_", { "machine", "disk", "fullscreen", "scale", "scanlines", "loading" });
 	readOptions("", { "adhoc_port_offset", "adhoc_server", "anisotropic_filtering", "autoframeskip", "autosave", "azahar_accurate_multiplication", "azahar_async_presentation", "azahar_async_shader_compilation", "azahar_audio_stretching", "azahar_cpu_clock", "azahar_custom_textures", "azahar_graphics_api", "azahar_is_new_3ds", "azahar_large_screen_proportion", "azahar_resolution_factor", "azahar_screen_layout", "azahar_texture_filter", "azahar_use_disk_shader_cache", "azahar_use_hw_shader", "azahar_use_shader_jit", "azahar_use_vsync", "buffer_graphics", "crosshairs", "crt_colour", "curves_quality", "disable_culling", "duckstation_60hz", "duckstation_Controller1", "duckstation_Controller2", "duckstation_CropMode", "duckstation_PatchFastBoot", "duckstation_antialiasing", "duckstation_audio_mode", "duckstation_boot_without_sbi", "duckstation_cd_speed", "duckstation_cheats", "duckstation_clocking", "duckstation_custom_textures", "duckstation_digitalmode", "duckstation_dithering", "duckstation_executionmode", "duckstation_gfxbackend", "duckstation_hrr", "duckstation_integer", "duckstation_interlacing", "duckstation_linear", "duckstation_ofp", "duckstation_osd", "duckstation_overclock", "duckstation_pgxp", "duckstation_pgxp_depth", "duckstation_ratio", "duckstation_region", "duckstation_resolution_scale", "duckstation_rewind", "duckstation_stretch", "duckstation_texture_filtering", "duckstation_threadedpresentation", "duckstation_truecolour", "duckstation_vsync", "duckstation_widescreen_hack", "duplicate_frames", "enable_cheats", "forceFeedback", "frameskip", "fullboot", "gfxbackend", "graphics_backend", "hardware_tessellation", "internal_resolution", "lan_adhoc_mode", "lazy_texture_caching", "m3_audio_channels", "m3_no_white_flash", "m3_outputs", "m3_outputs_lf", "m3_outputs_tcp", "m3_outputs_udp", "m3_renderscale", "m3_scsp", "m3_stretch", "m3_supersampling", "m3_true_hz", "m3_vsync", "m3_wideScreen", "msaa", "netplay.nickname", "network_enable", "pcsx2_EnableWideScreenPatches", "pcsx2_anisotropic_filtering", "pcsx2_bilinear_filtering", "pcsx2_blending", "pcsx2_blur", "pcsx2_cheats", "pcsx2_crop_overscan", "pcsx2_deinterlacing", "pcsx2_dithering", "pcsx2_eecyclerate", "pcsx2_fastboot", "pcsx2_fmv_ratio", "pcsx2_fxaa", "pcsx2_gfxbackend", "pcsx2_interlacing_patches", "pcsx2_mipmapping", "pcsx2_multitap", "pcsx2_osd_messages", "pcsx2_osd_messages_position", "pcsx2_osd_performance_position", "pcsx2_ratio", "pcsx2_resolution", "pcsx2_scaling", "pcsx2_shaderset", "pcsx2_texture_filtering", "pcsx2_texture_loading", "pcsx2_texture_replacements", "pcsx2_trilinear_filtering", "pcsx2_vsync", "pcsx2_vuthread", "ppcFreq", "quadRendering", "retroachievements", "retroachievements.challenge_indicators", "retroachievements.encore", "retroachievements.hardcore", "retroachievements.leaderboards", "retroachievements.token", "retroachievements.unofficial", "retroachievements.username", "rewind", "skip_buffer_effects", "skip_gpu_readbacks", "smart_2d", "software_skinning", "texture_deposterize", "texture_filtering", "texture_scaling_level", "texture_scaling_type", "upnp_enable", "upscale_mode", "vsync", "ymir_aspect", "ymir_backup_ram_per_game", "ymir_integer_scaling", "ymir_interlace", "ymir_meshes", "ymir_peripheral_p1", "ymir_peripheral_p2", "ymir_rotation", "ppsspp.CPU.CPUCore", "ppsspp.x", "ppsspp.Graphics.FrameSkip" });
+	readOptions("", { "ShowDpMsg", "anisotropic_filtering", "antialiasing", "cemu_aspect", "cemu_async", "cemu_audio_channels", "cemu_console_language", "cemu_controller_combination", "cemu_downscale", "cemu_gamepad", "cemu_gfxbackend", "cemu_gx2drawdone", "cemu_notifications", "cemu_overlay", "cemu_rumble", "cemu_upscale", "cemu_vk_barriers", "cemu_vsync", "controller_mode", "deadzone_1", "deadzone_2", "dolphin_SkipIPL", "dolphin_aspect_ratio", "dolphin_port_1_type", "dolphin_port_3_type", "dolphin_shaderset", "dplii", "dual_core", "eden_accuracy", "eden_antialiasing", "eden_backend", "eden_docked", "eden_ratio", "eden_resolution", "eden_rumble", "eden_rumble2", "eden_scaling", "eden_vsync", "emulatedwiimotes", "enable_cheats", "enable_fastdisc", "enable_mmu", "fritchii_accuracy", "fritchii_antialiasing", "fritchii_backend", "fritchii_docked", "fritchii_ratio", "fritchii_resolution", "fritchii_rumble", "fritchii_rumble1", "fritchii_scaling", "fritchii_vsync", "gamecube_language", "gfxbackend", "gpu_sync", "hires_textures", "incrementalsavestates", "internal_resolution", "jsgate_size_1", "jsgate_size_2", "manual_texture_sampling", "perf_hacks", "retroachievements", "retroachievements.challenge_indicators", "retroachievements.encore", "retroachievements.hardcore", "retroachievements.leaderboards", "retroachievements.token", "retroachievements.unofficial", "retroachievements.username", "retroachievements.verbose", "rpcs3_aa", "rpcs3_anisotropic", "rpcs3_async_texture", "rpcs3_audio_16bit", "rpcs3_audio_format", "rpcs3_audiobuffer", "rpcs3_audiobuffer_duration", "rpcs3_clocks_scale", "rpcs3_colorbuffers", "rpcs3_controller1", "rpcs3_controller2", "rpcs3_controller3", "rpcs3_controller4", "rpcs3_controller5", "rpcs3_controller6", "rpcs3_controller7", "rpcs3_crosshairs", "rpcs3_force_cpu_blit_emulation", "rpcs3_framelimit", "rpcs3_fsr_sharpening", "rpcs3_gfxbackend", "rpcs3_gui", "rpcs3_maxcpu_preemptcount", "rpcs3_num_compilers", "rpcs3_pad_mode", "rpcs3_ppudecoder", "rpcs3_ratio", "rpcs3_read_colorbuffers", "rpcs3_read_depth_buffers", "rpcs3_resolution_scale", "rpcs3_resolution_scale_threshold", "rpcs3_rsx", "rpcs3_rsx_fifo", "rpcs3_rumble1", "rpcs3_rumble2", "rpcs3_rumble3", "rpcs3_rumble4", "rpcs3_rumble5", "rpcs3_rumble6", "rpcs3_rumble7", "rpcs3_scaling", "rpcs3_shader", "rpcs3_shadermode", "rpcs3_sleep_timers_accuracy", "rpcs3_spublocksize", "rpcs3_spudecoder", "rpcs3_spuloopdetection", "rpcs3_sputhreads", "rpcs3_spuxfloataccuracy", "rpcs3_stretchdisplay", "rpcs3_strict", "rpcs3_thread_scheduler", "rpcs3_timestretch", "rpcs3_timestretch_threshold", "rpcs3_vertexcache", "rpcs3_vk_async_scheduler", "rpcs3_vsync", "rpcs3_write_depth_buffers", "rpcs3_zcull", "rumble", "sensorbar_position", "showFPS", "tv_mode", "ubershaders", "use_pad_profiles", "use_ssaa", "vbi_hack", "vsync", "wait_for_shaders", "widescreen_hack", "wii_language" });
 
 	std::map<std::string, int> started;
 	for (int i = 0; i < 1000; ++i)
@@ -452,6 +498,11 @@ int main(int argc, char** argv)
 		compare<reference::PpssppGenerator>("ppsspp", started);
 		compare<reference::Pcsx2Generator>("pcsx2", started);
 		compare<reference::DuckStationGenerator>("duckstation", started);
+		compare<reference::CemuGenerator>("cemu", started);
+		compare<reference::EdenGenerator>("eden", started);
+		compare<reference::FritchiiGenerator>("fritchii", started);
+		compare<reference::Rpcs3Generator>("rpcs3", started);
+		compare<reference::DolphinGenerator>("dolphin", started);
 	}
 	for (const auto& [emulator, count] : started)
 	{

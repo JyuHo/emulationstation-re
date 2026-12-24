@@ -3,7 +3,8 @@
 // Copyright (c) 2026 The EmulationStation-RE contributors.
 // Adapted from batocera-launch (batocera_launch.emulators.cemu), Copyright (c) 2026 The Batocera Team.
 
-#include "cemu/CemuGenerator.h"
+// The C++ code that es-launch/src/cemu.rs replaced.
+#include "reference/CemuGenerator.h"
 
 #include "es-launcher/LaunchError.h"
 #include "util/EmulatorCommand.h"
@@ -15,13 +16,11 @@
 #include <span>
 #include <utility>
 
-namespace es::launcher::cemu
+namespace es::launcher::reference
 {
 	namespace fs = std::filesystem;
 	using Utils::Xml::Document;
 	using Utils::Xml::Node;
-
-	ES_LAUNCHER_REGISTER_GENERATOR("cemu", CemuGenerator)
 
 	namespace
 	{

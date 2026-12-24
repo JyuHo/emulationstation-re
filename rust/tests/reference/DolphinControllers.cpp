@@ -3,16 +3,17 @@
 // Copyright (c) 2026 The EmulationStation-RE contributors.
 // Adapted from batocera-launch-dolphin, Copyright (c) 2026 The Batocera Team.
 
-#include "dolphin/DolphinGenerator.h"
+// The C++ code that es-launch/src/dolphin_pads.rs replaced.
+#include "reference/DolphinGenerator.h"
 
-#include "dolphin/DolphinPadControls.h"
-#include "dolphin/DolphinProfiles.h"
+#include "reference/DolphinPadControls.h"
+#include "reference/DolphinProfiles.h"
 #include "util/Gamepad.h"
 #include "util/IniFile.h"
 
 #include <algorithm>
 
-namespace es::launcher::dolphin
+namespace es::launcher::reference
 {
 	namespace fs = std::filesystem;
 	using util::IniFile;
@@ -207,4 +208,4 @@ namespace es::launcher::dolphin
 			if (const char* name = hotkeyName(action, incremental))
 				ini.set("Hotkeys", name, "@(" + hotkey + "+" + control(c) + ")");
 	}
-}   // namespace es::launcher::dolphin
+}   // namespace es::launcher::reference

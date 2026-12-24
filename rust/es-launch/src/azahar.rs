@@ -6,8 +6,8 @@
 //! Azahar, for the Nintendo 3DS. Its settings are in `$XDG_CONFIG_HOME/azahar-emu`, and the SD card with the saves in
 //! `$XDG_DATA_HOME/azahar-emu`.
 
-use crate::config::load;
 use crate::config::Value::{self, Chosen, Fixed, Switch};
+use crate::config::{load, set_qt, set_qt_on};
 use crate::files::{parent, write};
 use crate::gamepad::Kind;
 use crate::launch::{bytes, Command, Error, Launch, Pad, CATALOG_OR_PACKAGE};
@@ -116,17 +116,6 @@ fn region(locale: &[u8]) -> i32 {
     }
 }
 
-/// A value as Qt writes it: without the second key, Azahar would put its own back
-fn set(ini: &mut Ini, section: &str, key: &str, value: impl AsRef<[u8]>) {
-    let (section, default) = (section.as_bytes(), format!("{key}\\default"));
-    ini.set(section, key.as_bytes(), value.as_ref());
-    ini.set(section, default.as_bytes(), b"false");
-}
-
-fn set_on(ini: &mut Ini, section: &str, key: &str, is_on: bool) {
-    set(ini, section, key, if is_on { "true" } else { "false" });
-}
-
 /// An input of ES, or nothing when the pad does not have it
 fn button(pad: &Pad, name: &str) -> Option<String> {
     let input = pad.input(name)?;
@@ -168,7 +157,7 @@ fn configure_pad(ini: &mut Ini, pad: &Pad) {
             .concat()
         });
         let key = format!("profiles\\1\\{name}");
-        set(ini, "Controls", &key, [b"\"", &binding[..], b"\""].concat());
+        set_qt(ini, "Controls", &key, [b"\"", &binding[..], b"\""].concat());
     };
     for (name, input) in BUTTONS {
         bind(name, button(pad, input));
@@ -182,46 +171,46 @@ fn configure(launch: &Launch, ini: &mut Ini) {
     // the layout, then whether the screens are swapped
     let layout = settings.text("azahar_screen_layout", "0-false");
     let mut parts = layout.splitn(2, |c| *c == b'-');
-    set(
+    set_qt(
         ini,
         "Layout",
         "layout_option",
         parts.next().unwrap_or_default(),
     );
-    set(
+    set_qt(
         ini,
         "Layout",
         "swap_screen",
         parts.next().unwrap_or(b"false"),
     );
     let proportion = settings.text("azahar_large_screen_proportion", "4");
-    set(ini, "Layout", "large_screen_proportion", proportion);
+    set_qt(ini, "Layout", "large_screen_proportion", proportion);
     let is_new = settings.is_on("azahar_is_new_3ds", false);
-    set_on(ini, "System", "is_new_3ds", is_new);
+    set_qt_on(ini, "System", "is_new_3ds", is_new);
     let region = region(&launch.locale()).to_string();
-    set(ini, "System", "region_value", region);
+    set_qt(ini, "System", "region_value", region);
 
     for (section, keys) in SETTINGS {
         for (key, value) in *keys {
-            set(ini, section, key, value.text(settings));
+            set_qt(ini, section, key, value.text(settings));
         }
         if *section == "UI" {
             let screenshots = bytes(launch.paths.screenshots);
-            set(ini, section, "Paths\\screenshot_path", screenshots);
+            set_qt(ini, section, "Paths\\screenshot_path", screenshots);
         }
     }
 
     // "<anything>-normal" loads the textures when they are needed, else they are all loaded before
     let textures = settings.text("azahar_custom_textures", "0");
     let (has_textures, is_normal) = (textures != b"0", textures.ends_with(b"-normal"));
-    set_on(ini, "Utility", "custom_textures", has_textures);
-    set_on(
+    set_qt_on(ini, "Utility", "custom_textures", has_textures);
+    set_qt_on(
         ini,
         "Utility",
         "async_custom_loading",
         has_textures && is_normal,
     );
-    set_on(
+    set_qt_on(
         ini,
         "Utility",
         "preload_textures",
@@ -230,9 +219,9 @@ fn configure(launch: &Launch, ini: &mut Ini) {
 
     // the profile that Azahar makes the first time
     if ini.get(b"Controls", b"profiles\\size").is_none() {
-        set(ini, "Controls", "profile", "0");
-        set(ini, "Controls", "profiles\\1\\name", "default");
-        set(ini, "Controls", "profiles\\size", "1");
+        set_qt(ini, "Controls", "profile", "0");
+        set_qt(ini, "Controls", "profiles\\1\\name", "default");
+        set_qt(ini, "Controls", "profiles\\size", "1");
     }
     if let Some(pad) = launch.first_pad() {
         configure_pad(ini, pad);
