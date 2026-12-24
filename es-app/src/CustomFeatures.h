@@ -18,6 +18,7 @@ struct CustomFeatureChoice
 	std::string value;
 };
 
+// An option of the menus, for the games of an emulator
 struct CustomFeature
 {
 	CustomFeature()
@@ -46,6 +47,7 @@ struct CustomFeature
 
 struct EmulatorData;
 
+// The options of the files es_features*.cfg, that are read in Rust (rust/es-utils/src/emulator_features.rs)
 class CustomFeatures : public VectorEx<CustomFeature>
 {
   public:
@@ -53,7 +55,9 @@ class CustomFeatures : public VectorEx<CustomFeature>
 
 	static bool FeaturesLoaded;
 
+	// The ones that the emulators refer to
 	static CustomFeatures SharedFeatures;
+	// The ones for all the games
 	static CustomFeatures GlobalFeatures;
 
 	static std::map<std::string, EmulatorData> EmulatorFeatures;
@@ -65,30 +69,14 @@ class CustomFeatures : public VectorEx<CustomFeature>
 	bool hasGlobalFeature(const std::string& name) const;
 
   private:
-	static CustomFeatures loadCustomFeatures(const Utils::Xml::Node& node);
-	static bool loadSharedFeature(const Utils::Xml::Node& featureNode, CustomFeature& feature);
-	static bool loadFeatureNode(const Utils::Xml::Node& featureNode, CustomFeature& feature);
-
 	static void loadAdditionnalFeatures(Utils::Xml::Node& srcSystems);
 	static void loadAdditionalFeaturesFile(Utils::Xml::Node& srcSystems, const std::string& path);
-	static void mergeSharedFeatures(Utils::Xml::Node& srcSystems, const Utils::Xml::Node& systemList);
-	static void mergeGlobalFeatures(Utils::Xml::Node& srcSystems, const Utils::Xml::Node& systemList);
-
-	static void importXmlElements(const Utils::Xml::Node& from, const std::string& elementName, Utils::Xml::Node& to, const std::string& remplacementKey = "");
-
-	static void loadEmulator(const Utils::Xml::Node& emulator);
-	static void loadEmulatorFeatures(EmulatorData& emul, const Utils::Xml::Node& emulator);
-	static void loadEmulatorCores(EmulatorData& emul, const Utils::Xml::Node& emulator);
-	static void loadCore(EmulatorData& emul, const Utils::Xml::Node& coreNode, const std::string& coreName);
-	static void loadCoreSystems(EmulatorData& emul, const Utils::Xml::Node& coreNode, const std::string& coreName);
-	static void loadCoreSystem(EmulatorData& emul, const Utils::Xml::Node& systemNode, const std::string& coreName, const std::string& systemName);
-	static void loadEmulatorSystems(EmulatorData& emul, const Utils::Xml::Node& emulator);
-	static void loadEmulatorSystem(EmulatorData& emul, const Utils::Xml::Node& systemNode, const std::string& systemName);
 };
 
 class EmulatorFeatures
 {
   public:
+	// The same numbers as in rust/es-utils/src/emulator_features.rs
 	enum Features
 	{
 		none = 0,
@@ -115,13 +103,12 @@ class EmulatorFeatures
 
 		all = 0x0FFFFFFF
 	};
-
-	static Features parseFeatures(const std::string& features);
 };
 
 EmulatorFeatures::Features operator|(EmulatorFeatures::Features a, EmulatorFeatures::Features b);
 EmulatorFeatures::Features operator&(EmulatorFeatures::Features a, EmulatorFeatures::Features b);
 
+// What an emulator or a core has for the games of one system only
 struct SystemFeature
 {
 	SystemFeature()

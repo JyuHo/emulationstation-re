@@ -926,6 +926,53 @@ extern "C"
 	bool es_http_resolve_path(EsText root, EsText relative, bool mustExist, void* out, EsAppend append);
 	int32_t es_http_access(EsText address, EsText host, EsText authorization, EsText password);
 
+	// The files es_features*.cfg: the options of the emulators. The texts are only valid during the call that gives them
+	struct EsFeatureChoice
+	{
+		EsText name;
+		EsText value;
+	};
+
+	struct EsFeature
+	{
+		EsText name;
+		EsText value;
+		EsText description;
+		EsText submenu;
+		EsText preset;
+		EsText presetParameters;
+		EsText group;
+		EsText requiredSetting;
+		const EsFeatureChoice* choices;
+		size_t choiceCount;
+		int32_t order;
+	};
+
+	enum EsFeatureOwner : uint8_t
+	{
+		ES_FEATURES_SHARED,
+		ES_FEATURES_GLOBAL,
+		ES_FEATURES_EMULATOR,
+		ES_FEATURES_EMULATOR_SYSTEM,   // of the last emulator, as the next ones
+		ES_FEATURES_CORE,
+		ES_FEATURES_CORE_SYSTEM   // of the last core
+	};
+
+	struct EsFeatureSet
+	{
+		EsText name;
+		const EsFeature* features;
+		size_t featureCount;
+		uint32_t flags;   // EmulatorFeatures::Features
+		EsFeatureOwner owner;
+	};
+
+	typedef void (*EsAddFeatureSet)(void* out, const EsFeatureSet* set);   // must not throw
+
+	// Both use elements <features>. The first one adds what is in another document
+	void es_features_merge(EsXml* document, uint32_t list, const EsXml* other, uint32_t otherList);
+	void es_features_read(const EsXml* document, uint32_t list, void* out, EsAddFeatureSet add);
+
 	// The files es_systems*.cfg
 	struct EsSystemPaths
 	{

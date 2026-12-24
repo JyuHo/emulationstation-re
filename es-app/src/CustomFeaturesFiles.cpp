@@ -39,41 +39,5 @@ void CustomFeatures::loadAdditionalFeaturesFile(Utils::Xml::Node& srcSystems, co
 		return;
 	}
 
-	mergeSharedFeatures(srcSystems, systemList);
-	mergeGlobalFeatures(srcSystems, systemList);
-
-	// import emulators
-	importXmlElements(systemList, "emulator", srcSystems);
-}
-
-void CustomFeatures::mergeSharedFeatures(Utils::Xml::Node& srcSystems, const Utils::Xml::Node& systemList)
-{
-	Utils::Xml::Node sharedFeaturesToAdd = systemList.child("sharedFeatures");
-	if (!sharedFeaturesToAdd)
-		return;
-
-	Utils::Xml::Node sharedFeatures = srcSystems.child("sharedFeatures");
-	if (sharedFeatures)
-		importXmlElements(sharedFeaturesToAdd, "feature", sharedFeatures, "value");
-	else
-		srcSystems.appendCopy(sharedFeaturesToAdd);
-}
-
-void CustomFeatures::mergeGlobalFeatures(Utils::Xml::Node& srcSystems, const Utils::Xml::Node& systemList)
-{
-	// Global features can reference shared features; both element names are
-	// merged so an override file can replace either form.
-	Utils::Xml::Node globalFeaturesToAdd = systemList.child("globalFeatures");
-	if (!globalFeaturesToAdd)
-		return;
-
-	Utils::Xml::Node globalFeatures = srcSystems.child("globalFeatures");
-	if (!globalFeatures)
-	{
-		srcSystems.appendCopy(globalFeaturesToAdd);
-		return;
-	}
-
-	importXmlElements(globalFeaturesToAdd, "sharedFeature", globalFeatures, "value");
-	importXmlElements(globalFeaturesToAdd, "feature", globalFeatures, "value");
+	es_features_merge(srcSystems.document(), srcSystems.index(), systemList.document(), systemList.index());
 }

@@ -17,6 +17,7 @@ mod compare;
 mod config;
 mod decorations;
 mod disk;
+mod emulator_features;
 mod expression;
 mod files;
 mod game_id;
