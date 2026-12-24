@@ -2,7 +2,6 @@
 // mouse mapping of a player is exclusive with the analog joysticks, so setting one clears the
 // joystick directions that would fight with it.
 #include "KeyboardMapping.h"
-#include "KeyboardMappingInternal.h"
 
 #include "utils/StringUtil.h"
 

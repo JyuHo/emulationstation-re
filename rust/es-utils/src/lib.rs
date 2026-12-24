@@ -35,6 +35,7 @@ mod iso;
 pub mod json;
 pub mod json_view;
 pub mod json_write;
+pub mod keyboard;
 pub mod korean;
 pub mod language;
 pub mod md5;

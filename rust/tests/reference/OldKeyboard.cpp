@@ -6,7 +6,7 @@
 // An answer that is not as expected could stop the program: here it is counted
 #define RAPIDJSON_ASSERT(x) ((x) ? static_cast<void>(0) : throw std::logic_error(#x))
 
-#include "KeyboardMappingInternal.h"
+#include "reference/OldKeys.h"
 #include "Log.h"
 #include "utils/FileSystemUtil.h"
 
@@ -62,13 +62,13 @@ KeyMappingFile loadOldKeyboard(const std::string& fileName)
 					{
 						for (auto& target : action["trigger"].GetArray())
 						{
-							if (KeyMappingFile::checkTriggerExists(target.GetString(), map.type))
+							if (OldKeys::checkTriggerExists(target.GetString(), map.type))
 								map.triggers.insert(target.GetString());
 						}
 					}
 					else
 					{
-						if (KeyMappingFile::checkTriggerExists(action["trigger"].GetString(), map.type))
+						if (OldKeys::checkTriggerExists(action["trigger"].GetString(), map.type))
 							map.triggers.insert(action["trigger"].GetString());
 					}
 				}
@@ -79,13 +79,13 @@ KeyMappingFile loadOldKeyboard(const std::string& fileName)
 					{
 						for (auto& target : action["target"].GetArray())
 						{
-							if (map.type != "key" || KeyMappingFile::checkTargetExists(target.GetString()))
+							if (map.type != "key" || OldKeys::checkTargetExists(target.GetString()))
 								map.targets.insert(target.GetString());
 						}
 					}
 					else
 					{
-						if (map.type != "key" || KeyMappingFile::checkTargetExists(action["target"].GetString()))
+						if (map.type != "key" || OldKeys::checkTargetExists(action["target"].GetString()))
 							map.targets.insert(action["target"].GetString());
 					}
 				}

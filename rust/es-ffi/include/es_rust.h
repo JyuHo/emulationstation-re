@@ -810,6 +810,29 @@ extern "C"
 	// The system of a platform among those of ES, or nothing. "binding" is the platform that the server gives to the folder
 	void es_romm_system(EsText platform, EsText folder, EsText binding, EsTexts systems, void* out, EsAppend append);
 
+	// The files that give keys of the keyboard to the buttons of a pad. The texts are only valid during the call
+	struct EsKeyMapping
+	{
+		size_t player;   // from 0
+		EsTexts triggers;
+		EsText kind;
+		EsText mode;
+		EsTexts targets;
+		EsText description;
+	};
+
+	struct EsKeyMappings
+	{
+		const EsKeyMapping* items;
+		size_t count;
+	};
+
+	typedef void (*EsAddKeyMapping)(void* out, const EsKeyMapping* mapping);
+	size_t es_keyboard_read(EsText text, void* out, EsAddKeyMapping add);   // how many players, 0 if it is not JSON
+	size_t es_keyboard_read_old(EsText text, void* out, EsAddKeyMapping add);   // a .p2k file
+	void es_keyboard_write(EsKeyMappings mappings, void* out, EsAppend append);
+	void es_keyboard_describe(EsText kind, EsTexts targets, void* out, EsAppend append);
+
 	// The search of games by name: 0 when the name does not answer, else the smallest is the best one
 	int32_t es_search_filter(EsText name, EsText filter, bool hasPinyin);
 	int32_t es_search_relevance(EsText name, EsText filter);
