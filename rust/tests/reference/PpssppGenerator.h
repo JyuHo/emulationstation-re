@@ -10,7 +10,7 @@
 
 #include <filesystem>
 
-namespace es::launcher::ppsspp
+namespace es::launcher::reference
 {
 	// Configures PPSSPP (PSP). Registered as "ppsspp".
 	//

@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-namespace es::launcher::supermodel
+namespace es::launcher::reference
 {
 	// Configures Supermodel (Sega Model 3). Registered as "supermodel".
 	//

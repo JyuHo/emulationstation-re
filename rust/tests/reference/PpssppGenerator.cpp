@@ -3,7 +3,8 @@
 // Copyright (c) 2026 The EmulationStation-RE contributors.
 // Adapted from batocera-launch (batocera_launch.emulators.ppsspp), Copyright (c) 2026 The Batocera Team.
 
-#include "ppsspp/PpssppGenerator.h"
+// The C++ code that es-launch/src/ppsspp.rs replaced.
+#include "reference/PpssppGenerator.h"
 
 #include "es-launcher/LaunchError.h"
 #include "util/EmulatorCommand.h"
@@ -13,13 +14,11 @@
 #include <algorithm>
 #include <cctype>
 
-namespace es::launcher::ppsspp
+namespace es::launcher::reference
 {
 	namespace fs = std::filesystem;
 	using util::IniFile;
 	using util::PadControl;
-
-	ES_LAUNCHER_REGISTER_GENERATOR("ppsspp", PpssppGenerator)
 
 	namespace
 	{

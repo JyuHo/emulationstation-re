@@ -3,7 +3,8 @@
 // Copyright (c) 2026 The EmulationStation-RE contributors.
 // Adapted from batocera-launch (batocera_launch.emulators.ymir), Copyright (c) 2026 The Batocera Team.
 
-#include "ymir/YmirGenerator.h"
+// The C++ code that es-launch/src/ymir.rs replaced.
+#include "reference/YmirGenerator.h"
 
 #include "es-launcher/LaunchError.h"
 #include "util/EmulatorCommand.h"
@@ -13,13 +14,11 @@
 #include <cmath>
 #include <vector>
 
-namespace es::launcher::ymir
+namespace es::launcher::reference
 {
 	namespace fs = std::filesystem;
 	using util::IniFile;
 	using util::tomlString;
-
-	ES_LAUNCHER_REGISTER_GENERATOR("ymir", YmirGenerator)
 
 	namespace
 	{

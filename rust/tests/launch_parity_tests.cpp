@@ -3,21 +3,28 @@
 
 #include "es-launcher/LaunchError.h"
 #include "es-launcher/Launcher.h"
+#include "reference/AzaharGenerator.h"
 #include "reference/DosboxStagingGenerator.h"
+#include "reference/DuckStationGenerator.h"
 #include "reference/HatariGenerator.h"
 #include "reference/MelonDSGenerator.h"
 #include "reference/Mupen64PlusGenerator.h"
 #include "reference/OpenMSXGenerator.h"
+#include "reference/Pcsx2Generator.h"
+#include "reference/PpssppGenerator.h"
 #include "reference/RedreamGenerator.h"
 #include "reference/ScummVMGenerator.h"
 #include "reference/ShadPS4Generator.h"
 #include "reference/StellaGenerator.h"
+#include "reference/SupermodelGenerator.h"
 #include "reference/ViceGenerator.h"
 #include "reference/Vita3KGenerator.h"
 #include "reference/XemuGenerator.h"
 #include "reference/XeniaGenerator.h"
+#include "reference/YmirGenerator.h"
 
 #include <array>
+#include <chrono>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -87,7 +94,7 @@ namespace
 		Settings::Layer layer;
 		for (const std::string& key : options)
 			if (oneIn(4))
-				layer[key] = pick({ "auto", "", "1", "0", "true", "off", "yes", "OpenGL", "50", "+5", "-3", ".5", "2.0", "a \"b\" \\c: #", "null", "fr", "1.5x", "16/9", "4/3", "n64", "High", "Low", "automatic", "1040ste_162", "falcon_auto", "ACSI", "hda", "50hz", "uncapped", "vk_x", "Cerbios.bin", "../x", "\xff caf\xc3\xa9" });
+				layer[key] = pick({ "auto", "", "1", "0", "true", "off", "yes", "OpenGL", "50", "+5", "-3", ".5", "2.0", "a \"b\" \\c: #", "null", "fr", "1.5x", "16/9", "4/3", "n64", "High", "Low", "automatic", "1040ste_162", "falcon_auto", "ACSI", "hda", "50hz", "uncapped", "vk_x", "4-ssaa", "preload", "1-true", "x-normal", "1.7777", "false", "vulkan", "AnalogController", "NeGcon", "PlayStationMouse", "MissionStick", "8", "4", "10", "15", "net", "legacy", "host", "__manual__", "Auto (Match Window)", "none", "Cerbios.bin", "../x", "\xff caf\xc3\xa9" });
 		return layer;
 	}
 
@@ -96,8 +103,9 @@ namespace
 		Controller pad;
 		pad.player = static_cast<int>(generator() % 3);
 		pad.deviceIndex = static_cast<int>(generator() % 4) - 1;
-		pad.guid = pick({ "030000005e0400008e02000010010000", "", "050000007e0500001920000001800000", "030000AB7e0500000920000011810000" });
+		pad.guid = pick({ "030000004C05A1B2E60C000011810000", "030000005e0400008e02000010010000", "", "050000007e0500001920000001800000", "030000AB7e0500000920000011810000" });
 		pad.name = pick({ "Pad", "Pad, two", "N64 Controller", "caf\xc3\xa9 \xff" });
+		pad.devicePath = pick({ "", "/dev/input/event\"3" });
 		for (const char* name : { "a", "b", "x", "y", "select", "start", "hotkey", "l2", "r2", "l3", "r3", "pageup", "pagedown", "up", "down", "left", "right",
 		         "joystick1up", "joystick1down", "joystick1left", "joystick1right", "joystick2up", "joystick2down", "joystick2left" })
 			if (!oneIn(4))
@@ -139,9 +147,9 @@ namespace
 		if (oneIn(8))
 			fs::create_directories(folder / "dosbox.conf");   // not a file
 
-		const fs::path game = folder / pick({ "monkey.scummvm", "Monkey.scummvm", "a.b.scummvm", ".scummvm", "game.a26", "Game.ZAR", ".zar", "Persona [PCSG00004].zip", "x [b] [PCSG00004].vpk", "eboot.bin", "Disk.HD", "Disk.gemdos", "Game.dsk", "Tape.cas", "Games.zip", "Two.openmsx", "Halo.xbox360", "Mario.z64" });
+		const fs::path game = folder / pick({ "monkey.scummvm", "Monkey.scummvm", "a.b.scummvm", ".scummvm", "game.a26", "Game.ZAR", ".zar", "Persona [PCSG00004].zip", "x [b] [PCSG00004].vpk", "eboot.bin", "Disk.HD", "Disk.gemdos", "Game.dsk", "Tape.cas", "Games.zip", "Two.openmsx", "Halo.xbox360", "Mario.z64", "Discs.m3u", "vf3.zip" });
 		if (!oneIn(6))
-			write(game, pick({ "", "  SCUMM:Monkey\r\n", "monkey", "not a game", "a:b:c", "\v\f x \t", "\xff", "one\ntwo", " //eboot.bin \r\nx", "a.dsk\r\n\n b.dsk\nc", "a.rom\nb.rom", "a.rom" }));
+			write(game, pick({ "", "  SCUMM:Monkey\r\n", "monkey", "not a game", "a:b:c", "\v\f x \t", "\xff", "one\ntwo", " //eboot.bin \r\nx", "a.dsk\r\n\n b.dsk\nc", "a.rom\nb.rom", "#x\n/bin/sh \r\n//none/a.cue\n\nb c.cue", "a.rom" }));
 		if (game.extension() == ".zip" && !oneIn(4))
 			write(game, archive({ pick({ "read.me", "x/", "a.dsk/" }), pick({ "Game.CAS", "b.dsk", "c.rom", ".ogv" }), "last.ogv" }));
 
@@ -183,20 +191,22 @@ namespace
 	LaunchContext randomLaunch(const std::string& emulator)
 	{
 		// the old code of these ones refused an empty path
-		const bool needsScreenshots = emulator == "xemu" || emulator == "mupen64plus";
+		const bool needsScreenshots = std::set<std::string>{ "xemu", "mupen64plus", "azahar", "pcsx2", "duckstation" }.contains(emulator);
 		LaunchContext ctx;
 		ctx.emulator = emulator;
 		ctx.game.rom = randomGame();
-		ctx.game.system = pick({ "msx1", "msx2+", "spectravideo", "c64", "c128", "vic20", "pet", "plus4", "n64", "n64dd", "" });
+		ctx.game.system = pick({ "msx1", "msx2+", "spectravideo", "c64", "c128", "vic20", "pet", "plus4", "n64", "n64dd", "megadrive", "" });
 		ctx.core = pick({ "", "", "x64", "x128", "xvic", "rice", "mupen64plus" });
 		ctx.settings = Settings(randomOptions(), randomOptions(), randomOptions());
-		for (size_t count = generator() % 4; count > 0; --count)
+		for (size_t count = generator() % (oneIn(4) ? 11 : 4); count > 0; --count)
 			ctx.controllers.push_back(randomPad());
 		ctx.paths.bios = root / "bios";
 		ctx.paths.saves = oneIn(4) ? root / "bios" / ".." / "saves" : root / "saves";
 		ctx.paths.screenshots = !needsScreenshots && oneIn(4) ? fs::path() : root / "shots" / "";
 		ctx.paths.emulatorConfigs = root / "configs";
 		ctx.paths.cache = root / "cache";
+		if (!oneIn(3))
+			ctx.paths.decorations = { root / "none", root / "bezels" };
 		if (oneIn(3))
 			ctx.saveState.slot = static_cast<int>(generator() % 12) - 1;
 		if (oneIn(3))
@@ -212,6 +222,8 @@ namespace
 
 	// What the emulators find before the game, so that both codes start from the same files. An empty one is a folder.
 	using Files = std::map<std::string, std::string>;
+
+	const std::string bigFile = "4 MB";   // written without its zeros
 
 	Files randomFiles()
 	{
@@ -241,6 +253,22 @@ namespace
 		add("configs/xenia-edge/Xenia/xenia-edge.config.toml", "[HID]\nhid = \"any\"\nother = 1\n[GPU]\nx = 2 # comment\n");
 		add("configs/vice/vicerc", "[C64SC]\nSidModel=1\n[C128]\nJoyDevice1=9\n");
 		add("configs/mupen64plus/mupen64plus.cfg", "[Core]\nVersion = 1.01\nR4300Emulator = 1\n[Input-SDL-Control2]\nA Button = \"x\"\n");
+		for (const char* name : { "bios/ps2/scph3.bin", "bios/ps2/scph1.bin", "bios/scph2.bin", "bios/ps2/readme" })
+			if (oneIn(3))
+				files[name] = std::string(name).ends_with("me") ? "x" : bigFile;
+		for (const char* name : { "SCPH101.bin", "scph5501.bin", "scph1002.BIN", "scph102b.bin", "scph7003.bin", "PSXONPSP660.bin", "psx/ps1_rom.bin", "psx/scph5500.bin" })
+			if (oneIn(5))
+				files[std::string("bios/") + name] = name;
+		add("configs/pcsx2/PCSX2/inis/PCSX2.ini", pick({ "[UI]\nMainWindowGeometry = x\nz = 1\n[Filenames]\nBIOS = scph3.bin\n[Pad3]\nType = x\n[Folders]\nSaveStates = a\n", "[Hotkeys]\nResetVM = x\n[Filenames]\nBIOS = ../scph2.bin\n" }));
+		add("configs/duckstation/duckstation/settings.ini", "[Pad1]\nType = Old\nz = 1\n[Display]\nScaling = Old\n[BIOS]\nPathPAL = old.bin\n[Hotkeys]\nx = y\n");
+		add("configs/ppsspp/ppsspp/PSP/SYSTEM/ppsspp.ini", "[Network]\nproAdhocServer = old\n[Graphics]\nx = 1\n");
+		add("configs/ppsspp/ppsspp/PSP/SYSTEM/controls.ini", "[ControlMapping]\nCross = 1-1\nz = 2\n");
+		if (oneIn(4))
+			files["configs/ppsspp/ppsspp/PSP/SAVEDATA/"] = "";
+		add("configs/azahar/azahar-emu/qt-config.ini", pick({ "[Controls]\nprofiles\\size=2\nprofile=1\n", "[UI]\nfullscreen=false\nfullscreen\\default=true\n" }));
+		add("configs/ymir/Ymir.toml", "ConfigVersion = 4\n\n[Input.Port2]\nPeripheralType = \"AnalogPad\"\nDevicePath = \"x\"\n\n[Input.Port2.AnalogPad.Binds]\nA = [ \"old\" ]\n");
+		add("configs/supermodel/Config/Games.xml", pick({ "old", "recent" }));
+		add("configs/supermodel/Config/Supermodel.ini", "[ Global ]\nInputStart2 = x\n\n[ vf3 ]\nInputSystem = sdl\n");
 		add("saves/psvita/ux0/app/PCSG00004/", "");
 		add("saves/xbox/xbox_hdd.qcow2", "mine");
 		add("saves/xbox/xemu_eeprom.bin", std::string(oneIn(4) ? 20 : 256, 'x'));
@@ -266,7 +294,22 @@ namespace
 			if (name.ends_with('/'))
 				fs::create_directories(root / name);
 			else
+			{
 				write(root / name, text);
+				if (text == bigFile)
+					fs::resize_file(root / name, 4 * 1024 * 1024);
+				if (text == "old")
+					fs::last_write_time(root / name, fs::file_time_type::clock::now() - std::chrono::hours(1000));
+			}
+	}
+
+	std::string describeFile(const fs::directory_entry& entry)
+	{
+		if (entry.is_symlink())
+			return "-> " + fs::read_symlink(entry.path()).string();
+		if (entry.is_directory())
+			return "";
+		return entry.file_size() > 1024 * 1024 ? "big" : read(entry.path());
 	}
 
 	std::string describeFiles()
@@ -275,7 +318,7 @@ namespace
 		for (const char* folder : { "configs", "saves", "bios", "shots", "cache" })
 			if (fs::is_directory(root / folder))
 				for (const auto& entry : fs::recursive_directory_iterator(root / folder))
-					files[entry.path().string()] = entry.is_directory() ? "" : read(entry.path());
+					files[entry.path().string()] = describeFile(entry);
 		std::string result;
 		for (const auto& [name, text] : files)
 			result += "== " + name + "\n" + text + "\n";
@@ -329,6 +372,7 @@ namespace
 			setenv("DISPLAY", ":0", 1);
 		else
 			unsetenv("DISPLAY");
+		setenv("LANG", pick({ "fr_FR.UTF-8", "pt_BR", "zh_TW.UTF-8", "ja_JP.UTF-8", "C", "" }).c_str(), 1);
 
 		prepareFiles(files);
 		const std::string expected = describe(ctx, [](const LaunchContext& c)
@@ -358,12 +402,16 @@ int main(int argc, char** argv)
 		return 1;
 	root = folder;
 	fs::current_path(root);
-	for (const char* name : { "stella", "scummvm", "flatpak", "melonDS", "shadPS4", "vita3k", "xemu", "hatari", "redream", "xenia-edge", "mupen64plus", "openmsx", "x64sc", "x64", "x128", "xvic", "xpet", "xplus4" })
+	for (const char* name : { "stella", "scummvm", "flatpak", "melonDS", "shadPS4", "vita3k", "xemu", "hatari", "redream", "xenia-edge", "mupen64plus", "openmsx", "x64sc", "x64", "x128", "xvic", "xpet", "xplus4", "azahar-qt", "duckstation", "pcsx2-qt", "PPSSPPQt", "Supermodel", "ymir" })
 		write(root / "bin" / name, "#!/bin/sh\n", true);
 	write(root / "bin" / "dosbox-staging", "not a program");
 	write(root / "bin" / "dosbox", "#!/bin/sh\n", true);
-	for (const char* name : { "stella", "scummvm", "dosbox_staging", "melonds", "shadps4", "vita3k", "xemu", "hatari", "redream", "xenia-edge", "mupen64plus", "openmsx", "vice" })
+	for (const char* name : { "stella", "scummvm", "dosbox_staging", "melonds", "shadps4", "vita3k", "xemu", "hatari", "redream", "xenia-edge", "mupen64plus", "openmsx", "vice", "azahar", "duckstation", "pcsx2", "ppsspp", "supermodel", "ymir" })
 		write(root / "installed" / name, "#!/bin/sh\n", true);
+	write(root / "bin" / "Config" / "Games.xml", "<games/>");
+	write(root / "bin" / "Config" / "Supermodel.ini", "[ Global ]\nFullScreen = 0\n\n[ vf3 ]\nx = 1\n");
+	for (const char* name : { "default_standalone/default.png", "default/systems/megadrive.png", "thebezelproject/vf3.cfg", "4/default.png" })
+		write(root / "bezels" / name, "x");
 
 	readOptions("stella_", { "video", "vsync", "tv_filter", "scanlines", "interpolation", "aspect", "stereo", "volume" });
 	readOptions("scumm_", { "scale", "scaler_mode", "stretch", "renderer", "language", "subtitles", "music_volume", "sfx_volume", "speech_volume" });
@@ -380,6 +428,7 @@ int main(int argc, char** argv)
 	readOptions("mupen64-", { "controller1", "sensitivity1", "deadzone1", "controller2", "sensitivity2", "deadzone2" });
 	readOptions("vice_", { "sid_model", "drive_type", "true_drive", "video_filter", "swap_joysticks" });
 	readOptions("openmsx_", { "machine", "disk", "fullscreen", "scale", "scanlines", "loading" });
+	readOptions("", { "adhoc_port_offset", "adhoc_server", "anisotropic_filtering", "autoframeskip", "autosave", "azahar_accurate_multiplication", "azahar_async_presentation", "azahar_async_shader_compilation", "azahar_audio_stretching", "azahar_cpu_clock", "azahar_custom_textures", "azahar_graphics_api", "azahar_is_new_3ds", "azahar_large_screen_proportion", "azahar_resolution_factor", "azahar_screen_layout", "azahar_texture_filter", "azahar_use_disk_shader_cache", "azahar_use_hw_shader", "azahar_use_shader_jit", "azahar_use_vsync", "buffer_graphics", "crosshairs", "crt_colour", "curves_quality", "disable_culling", "duckstation_60hz", "duckstation_Controller1", "duckstation_Controller2", "duckstation_CropMode", "duckstation_PatchFastBoot", "duckstation_antialiasing", "duckstation_audio_mode", "duckstation_boot_without_sbi", "duckstation_cd_speed", "duckstation_cheats", "duckstation_clocking", "duckstation_custom_textures", "duckstation_digitalmode", "duckstation_dithering", "duckstation_executionmode", "duckstation_gfxbackend", "duckstation_hrr", "duckstation_integer", "duckstation_interlacing", "duckstation_linear", "duckstation_ofp", "duckstation_osd", "duckstation_overclock", "duckstation_pgxp", "duckstation_pgxp_depth", "duckstation_ratio", "duckstation_region", "duckstation_resolution_scale", "duckstation_rewind", "duckstation_stretch", "duckstation_texture_filtering", "duckstation_threadedpresentation", "duckstation_truecolour", "duckstation_vsync", "duckstation_widescreen_hack", "duplicate_frames", "enable_cheats", "forceFeedback", "frameskip", "fullboot", "gfxbackend", "graphics_backend", "hardware_tessellation", "internal_resolution", "lan_adhoc_mode", "lazy_texture_caching", "m3_audio_channels", "m3_no_white_flash", "m3_outputs", "m3_outputs_lf", "m3_outputs_tcp", "m3_outputs_udp", "m3_renderscale", "m3_scsp", "m3_stretch", "m3_supersampling", "m3_true_hz", "m3_vsync", "m3_wideScreen", "msaa", "netplay.nickname", "network_enable", "pcsx2_EnableWideScreenPatches", "pcsx2_anisotropic_filtering", "pcsx2_bilinear_filtering", "pcsx2_blending", "pcsx2_blur", "pcsx2_cheats", "pcsx2_crop_overscan", "pcsx2_deinterlacing", "pcsx2_dithering", "pcsx2_eecyclerate", "pcsx2_fastboot", "pcsx2_fmv_ratio", "pcsx2_fxaa", "pcsx2_gfxbackend", "pcsx2_interlacing_patches", "pcsx2_mipmapping", "pcsx2_multitap", "pcsx2_osd_messages", "pcsx2_osd_messages_position", "pcsx2_osd_performance_position", "pcsx2_ratio", "pcsx2_resolution", "pcsx2_scaling", "pcsx2_shaderset", "pcsx2_texture_filtering", "pcsx2_texture_loading", "pcsx2_texture_replacements", "pcsx2_trilinear_filtering", "pcsx2_vsync", "pcsx2_vuthread", "ppcFreq", "quadRendering", "retroachievements", "retroachievements.challenge_indicators", "retroachievements.encore", "retroachievements.hardcore", "retroachievements.leaderboards", "retroachievements.token", "retroachievements.unofficial", "retroachievements.username", "rewind", "skip_buffer_effects", "skip_gpu_readbacks", "smart_2d", "software_skinning", "texture_deposterize", "texture_filtering", "texture_scaling_level", "texture_scaling_type", "upnp_enable", "upscale_mode", "vsync", "ymir_aspect", "ymir_backup_ram_per_game", "ymir_integer_scaling", "ymir_interlace", "ymir_meshes", "ymir_peripheral_p1", "ymir_peripheral_p2", "ymir_rotation", "ppsspp.CPU.CPUCore", "ppsspp.x", "ppsspp.Graphics.FrameSkip" });
 
 	std::map<std::string, int> started;
 	for (int i = 0; i < 1000; ++i)
@@ -397,6 +446,12 @@ int main(int argc, char** argv)
 		compare<reference::Mupen64PlusGenerator>("mupen64plus", started);
 		compare<reference::ViceGenerator>("vice", started);
 		compare<reference::OpenMSXGenerator>("openmsx", started);
+		compare<reference::YmirGenerator>("ymir", started);
+		compare<reference::SupermodelGenerator>("supermodel", started);
+		compare<reference::AzaharGenerator>("azahar", started);
+		compare<reference::PpssppGenerator>("ppsspp", started);
+		compare<reference::Pcsx2Generator>("pcsx2", started);
+		compare<reference::DuckStationGenerator>("duckstation", started);
 	}
 	for (const auto& [emulator, count] : started)
 	{

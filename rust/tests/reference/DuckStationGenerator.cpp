@@ -3,10 +3,11 @@
 // Copyright (c) 2026 The EmulationStation-RE contributors.
 // Adapted from batocera-launch (batocera_launch.emulators.duckstation), Copyright (c) 2026 The Batocera Team.
 
-#include "duckstation/DuckStationGenerator.h"
+// The C++ code that es-launch/src/duckstation.rs replaced.
+#include "reference/DuckStationGenerator.h"
 
-#include "duckstation/DuckStationBios.h"
-#include "duckstation/DuckStationVideo.h"
+#include "reference/DuckStationBios.h"
+#include "reference/DuckStationVideo.h"
 #include "es-launcher/LaunchError.h"
 #include "util/EmulatorCommand.h"
 #include "util/Files.h"
@@ -19,12 +20,10 @@
 #include <exception>
 #include <fstream>
 
-namespace es::launcher::duckstation
+namespace es::launcher::reference
 {
 	namespace fs = std::filesystem;
 	using util::IniFile;
-
-	ES_LAUNCHER_REGISTER_GENERATOR("duckstation", DuckStationGenerator)
 
 	namespace
 	{
@@ -255,4 +254,4 @@ namespace es::launcher::duckstation
 		util::forwardEnvironment(cmd);
 		return cmd;
 	}
-}   // namespace es::launcher::duckstation
+}   // namespace es::launcher::reference

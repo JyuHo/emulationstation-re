@@ -11,7 +11,7 @@
 #include <filesystem>
 #include <optional>
 
-namespace es::launcher::pcsx2
+namespace es::launcher::reference
 {
 	// Configures PCSX2 (PlayStation 2, x86_64 only). Registered as "pcsx2".
 	//

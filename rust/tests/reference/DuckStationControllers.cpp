@@ -3,7 +3,8 @@
 // Copyright (c) 2026 The EmulationStation-RE contributors.
 // Adapted from batocera-launch (batocera_launch.emulators.duckstation), Copyright (c) 2026 The Batocera Team.
 
-#include "duckstation/DuckStationGenerator.h"
+// The C++ code that es-launch/src/duckstation_pads.rs replaced.
+#include "reference/DuckStationGenerator.h"
 
 #include "util/Gamepad.h"
 #include "util/IniFile.h"
@@ -12,7 +13,7 @@
 #include <string_view>
 #include <utility>
 
-namespace es::launcher::duckstation
+namespace es::launcher::reference
 {
 	using util::IniFile;
 	using util::PadControl;
@@ -224,4 +225,4 @@ namespace es::launcher::duckstation
 				ini.set("Hotkeys", name, key);
 		}
 	}
-}   // namespace es::launcher::duckstation
+}   // namespace es::launcher::reference

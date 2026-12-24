@@ -12,7 +12,7 @@
 #include <map>
 #include <string>
 
-namespace es::launcher::duckstation
+namespace es::launcher::reference
 {
 	// Configures DuckStation (PlayStation). Registered as "duckstation".
 	//

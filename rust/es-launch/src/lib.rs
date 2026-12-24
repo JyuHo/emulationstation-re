@@ -9,23 +9,33 @@ pub mod gamepad;
 pub mod launch;
 pub mod retroarch;
 
+mod azahar;
 mod config;
 mod dosbox;
+mod duckstation;
+mod duckstation_bios;
+mod duckstation_pads;
 mod files;
 mod hatari;
 mod melonds;
 mod mupen64plus;
 mod mupen64plus_pads;
 mod openmsx;
+mod pcsx2;
+mod pcsx2_pads;
+mod ppsspp;
 mod program;
 mod redream;
 mod scummvm;
+mod sdl_pads;
 mod shadps4;
 mod stella;
+mod supermodel;
 mod vice;
 mod vita3k;
 mod xemu;
 mod xenia;
+mod ymir;
 
 use launch::{Command, Error, Launch, Reason};
 
@@ -48,19 +58,25 @@ const fn emulator(name: &'static str, start: fn(&Launch) -> Result<Command, Erro
 }
 
 /// The other ones are still in C++
-const EMULATORS: [Emulator; 13] = [
+const EMULATORS: [Emulator; 19] = [
+    emulator("azahar", azahar::start),
     emulator("dosbox_staging", dosbox::start),
+    emulator("duckstation", duckstation::start),
     emulator("hatari", hatari::start),
     emulator("melonds", melonds::start),
     emulator("mupen64plus", mupen64plus::start),
     emulator("openmsx", openmsx::start),
+    emulator("pcsx2", pcsx2::start),
+    emulator("ppsspp", ppsspp::start),
     emulator("redream", redream::start),
     emulator("scummvm", scummvm::start),
     emulator("shadps4", shadps4::start),
     emulator("stella", stella::start),
+    emulator("supermodel", supermodel::start),
     emulator("vice", vice::start),
     emulator("vita3k", vita3k::start),
     emulator("xenia-edge", xenia::start),
+    emulator("ymir", ymir::start),
     Emulator {
         finish: xemu::finish,
         ..emulator("xemu", xemu::start)

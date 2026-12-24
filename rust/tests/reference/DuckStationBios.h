@@ -12,9 +12,9 @@ namespace es::launcher::util
 	class IniFile;
 }
 
-namespace es::launcher::duckstation
+namespace es::launcher::reference
 {
 	// Write [BIOS] and the [CDROM] speed keys. Throws LaunchError when no known BIOS
 	// image is found.
 	void writeBios(const LaunchContext& ctx, util::IniFile& ini);
-}   // namespace es::launcher::duckstation
+}   // namespace es::launcher::reference

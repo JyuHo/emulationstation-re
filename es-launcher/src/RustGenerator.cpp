@@ -8,6 +8,7 @@
 #include "utils/RustText.h"
 
 #include <algorithm>
+#include <filesystem>
 #include <list>
 #include <string>
 #include <vector>
@@ -30,14 +31,17 @@ namespace es::launcher
 					addPad(pad);
 				for (const auto& [emulator, arguments] : ctx.installedEmulators)
 					addInstalled(emulator, arguments);
+				for (const std::filesystem::path& folder : ctx.paths.decorations)
+					mDecorations.push_back(view(folder.native()));
 
 				mLaunch = { view(ctx.emulator), view(ctx.core), view(ctx.game.system), view(ctx.game.rom.native()),
 					{ mGame.data(), mGame.size() }, { mSystem.data(), mSystem.size() }, { mGlobal.data(), mGlobal.size() },
 					{ mPads.data(), mPads.size() },
 					view(ctx.paths.bios.native()), view(ctx.paths.saves.native()),
 					view(ctx.paths.screenshots.native()), view(ctx.paths.cache.native()), view(ctx.paths.emulatorConfigs.native()),
+					{ mDecorations.data(), mDecorations.size() },
 					{ mInstalled.data(), mInstalled.size() }, ctx.screenWidth, ctx.screenHeight,
-					ctx.architecture == Architecture::X86_64,
+					ctx.architecture == Architecture::X86_64, ctx.architecture == Architecture::AArch64,
 					ctx.saveState.slot.has_value(), ctx.saveState.slot.value_or(0), view(ctx.saveState.file.native()) };
 			}
 
@@ -60,7 +64,7 @@ namespace es::launcher
 				std::vector<EsPadInput>& inputs = mInputs.emplace_back();
 				for (const auto& [name, input] : pad.inputs)
 					inputs.push_back({ view(name), static_cast<int32_t>(input.type), input.id, input.value });
-				mPads.push_back({ pad.player, pad.deviceIndex, view(pad.guid), view(pad.name), { inputs.data(), inputs.size() } });
+				mPads.push_back({ pad.player, pad.deviceIndex, view(pad.guid), view(pad.name), view(pad.devicePath), { inputs.data(), inputs.size() } });
 			}
 
 			void addInstalled(const std::string& emulator, const std::vector<std::string>& arguments)
@@ -78,6 +82,7 @@ namespace es::launcher
 			std::list<std::vector<EsPadInput>> mInputs;
 			std::list<std::vector<EsText>> mArguments;
 			std::vector<EsLaunchPad> mPads;
+			std::vector<EsText> mDecorations;
 			std::vector<EsInstalledEmulator> mInstalled;
 			EsLaunch mLaunch{};
 		};
@@ -101,6 +106,9 @@ namespace es::launcher
 				break;
 			case ES_LAUNCH_FOLDER:
 				answer.command.workingDirectory = text(name);
+				break;
+			case ES_LAUNCH_OVERLAY:
+				answer.command.bezelOverlay = text(name);
 				break;
 			case ES_LAUNCH_CLOSED_BY_HOTKEY:
 				answer.command.closeOnHotkey = true;

@@ -3,7 +3,8 @@
 // Copyright (c) 2026 The EmulationStation-RE contributors.
 // Adapted from batocera-launch-pcsx2, Copyright (c) 2026 The Batocera Team.
 
-#include "pcsx2/Pcsx2Generator.h"
+// The C++ code that es-launch/src/pcsx2.rs replaced.
+#include "reference/Pcsx2Generator.h"
 
 #include "es-launcher/LaunchError.h"
 #include "util/Decorations.h"
@@ -13,13 +14,11 @@
 #include <algorithm>
 #include <vector>
 
-namespace es::launcher::pcsx2
+namespace es::launcher::reference
 {
 	namespace fs = std::filesystem;
 	using util::IniFile;
 	using util::PadControl;
-
-	ES_LAUNCHER_REGISTER_GENERATOR("pcsx2", Pcsx2Generator)
 
 	namespace
 	{
@@ -219,4 +218,4 @@ namespace es::launcher::pcsx2
 		util::forwardEnvironment(cmd);
 		return cmd;
 	}
-}   // namespace es::launcher::pcsx2
+}   // namespace es::launcher::reference
