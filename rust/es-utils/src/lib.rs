@@ -22,6 +22,7 @@ pub mod disk;
 pub mod encoding;
 pub mod expression;
 pub mod files;
+pub mod gamepad;
 pub mod games_db;
 pub mod genre;
 pub mod hfs_db;

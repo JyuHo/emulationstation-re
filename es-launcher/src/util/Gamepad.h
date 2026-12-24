@@ -18,6 +18,7 @@ namespace es::launcher::util
 	// The controls of an SDL gamepad. The standalone emulators read pads through SDL's gamepad
 	// API: SDL_GAMECONTROLLERCONFIG (gameControllerConfig()) tells it how ES mapped each pad, so
 	// a generator only has to bind these names, whatever the pad.
+	// Numbered as Control in rust/es-utils/src/gamepad.rs.
 	enum class PadControl
 	{
 		South,          // ES "b"

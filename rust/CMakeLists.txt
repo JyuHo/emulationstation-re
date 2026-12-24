@@ -241,6 +241,16 @@ if(ES_TESTS)
     target_link_libraries(es-rust-pad-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-pad-parity-tests COMMAND es-rust-pad-parity-tests)
 
+    add_executable(es-rust-gamepad-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/gamepad_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldGamepad.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/LaunchContext.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/util/Gamepad.cpp)
+    target_include_directories(es-rust-gamepad-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-launcher/include ${CMAKE_SOURCE_DIR}/es-launcher/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-gamepad-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-gamepad-parity-tests COMMAND es-rust-gamepad-parity-tests)
+
     add_executable(es-rust-json-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/json_parity_tests.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonDocument.cpp
