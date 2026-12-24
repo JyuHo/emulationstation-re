@@ -926,6 +926,21 @@ extern "C"
 	bool es_http_resolve_path(EsText root, EsText relative, bool mustExist, void* out, EsAppend append);
 	int32_t es_http_access(EsText address, EsText host, EsText authorization, EsText password);
 
+	// The files es_systems*.cfg
+	struct EsSystemPaths
+	{
+		EsText config;   // the folder where ES writes
+		EsText mainFile;
+		EsText home;   // empty if new systems must not have a folder
+		EsTexts roots;   // the folders that can have es_systems_*.cfg files
+	};
+
+	// Adds the systems of an element of another document
+	void es_systems_merge(EsXml* document, uint32_t systems, const EsXml* other, uint32_t otherSystems);
+	// If they fail, "append" receives why
+	bool es_systems_install(EsText id, EsTexts systems, EsTexts command, const EsSystemPaths* paths, void* error, EsAppend append);
+	bool es_systems_uninstall(EsText id, EsText config, void* error, EsAppend append);
+
 	// The search of games by name: 0 when the name does not answer, else the smallest is the best one
 	int32_t es_search_filter(EsText name, EsText filter, bool hasPinyin);
 	int32_t es_search_relevance(EsText name, EsText filter);

@@ -96,6 +96,17 @@ namespace Utils
 			// Takes it out of the document. Its copies must not be used any more
 			void remove();
 
+			// For the functions of es_rust.h: null when there is no element
+			EsXml* document() const
+			{
+				return mDocument;
+			}
+
+			uint32_t index() const
+			{
+				return mIndex;
+			}
+
 		  private:
 			// The same document with another element: 0 is none
 			Node at(uint32_t index) const;
