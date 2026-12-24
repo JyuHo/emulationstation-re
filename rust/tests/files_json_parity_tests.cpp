@@ -4,6 +4,7 @@
 #include "Log.h"
 #include "catalog/EmulatorCatalog.h"
 #include "reference/OldCatalog.h"
+#include "reference/OldKeys.h"
 #include "reference/OldKeyboard.h"
 #include "reference/OldRelease.h"
 #include "updates/Release.h"
@@ -248,6 +249,7 @@ namespace
 		size_t catalogs = 0;
 		size_t releases = 0;
 		size_t keyboards = 0;
+		size_t players = 0;
 		size_t stopped = 0;
 	};
 
@@ -315,14 +317,46 @@ namespace
 		keyboard.save();
 		const std::string written = onlyFile;
 		CHECK(written == oldKeyboardText(keyboard), json);
+		for (auto& player : keyboard.players)
+			for (auto& mapping : player.mappings)
+				CHECK(mapping.toTargetString() == OldKeys::toTargetString(mapping), json);
 		onlyFile = json;
 		countStops(counts, [&]
 		    { CHECK(written == oldKeyboardText(loadOldKeyboard("a.keys")), json + written); });
+	}
+	std::string randomP2k()
+	{
+		std::string text;
+		for (size_t count = generator() % 10; count > 0; --count)
+			text += pick({ "0:", "0:", "1:", " 1:", "3:", "4:", "", ";" }) + pick({ "a", " Start ", "j1up", "L1", "joystick1up", "", "wrong", "hotkey" }) + pick({ "=", " = ", "==", " ", "=a=" }) + pick({ "enter", " ESC ", "s06", ":", "~", "left", "KEY_A", "", "f12", "\"" }) + pick({ "", "", ";comment", ";; Description ", ";;", " ; ; no", ";;;a" }) + pick({ "\n", "\n", "\r\n", "\n\n" });
+		return text;
+	}
+
+	// A line without a button was for the first one of the list
+	void testNoButton()
+	{
+		onlyFile = "0: = esc\n0:a=b";
+		const KeyMappingFile keyboard = KeyMappingFile::fromP2k("a.p2k");
+		CHECK(keyboard.players.size() == 1 && keyboard.players[0].mappings.size() == 1, onlyFile);
+		CHECK(OldKeys::fromP2k("a.p2k").players[0].mappings.size() == 2, onlyFile);
+	}
+
+	size_t compareP2k()
+	{
+		onlyFile = randomP2k();
+		if (onlyFile.find(": =") != std::string::npos)
+			return 0;   // see testNoButton
+		const std::string file = onlyFile;
+		KeyMappingFile keyboard = KeyMappingFile::fromP2k("a.p2k");
+		const KeyMappingFile old = OldKeys::fromP2k("a.p2k");
+		CHECK(keyboard.players.size() == old.players.size() && oldKeyboardText(keyboard) == oldKeyboardText(old), file);
+		return keyboard.players.size();
 	}
 }   // namespace
 
 int main()
 {
+	testNoButton();
 	Counts counts;
 	for (int i = 0; i < 10000; ++i)
 	{
@@ -331,8 +365,9 @@ int main()
 		compareRelease(counts);
 		compareVersion();
 		compareKeyboard(counts);
+		counts.players += compareP2k();
 	}
-	CHECK(counts.catalogs > 1500 && counts.releases > 2000 && counts.keyboards > 2000, "too few right files");
+	CHECK(counts.catalogs > 1500 && counts.releases > 2000 && counts.keyboards > 2000 && counts.players > 2000, "too few right files");
 	std::printf("%zu catalogs, %zu releases, %zu keyboard files, %zu files that could stop the program\n", counts.catalogs, counts.releases, counts.keyboards, counts.stopped);
 	if (failures == 0)
 		std::puts("all tests passed");

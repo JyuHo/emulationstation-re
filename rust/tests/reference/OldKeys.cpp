@@ -1,15 +1,13 @@
-// Key names of the keyboard mapping files: the Linux evdev key codes of a target, the trigger names
-// of an action, and their translations to and from the P2K names of the arcade profiles. The tables
-// are also what the mapping editor offers, so their order is the order of the menus.
-#include "KeyboardMapping.h"
-#include "KeyboardMappingInternal.h"
+// The C++ code that es-utils/src/keyboard.rs replaced: the names of the keys, the reading of the .p2k files and the
+// text of the menus.
+#include "reference/OldKeys.h"
 
+#include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
 
-#include <string>
-#include <vector>
+#include <algorithm>
 
-std::vector<KeyMappingFile::KeyName> KeyMappingFile::keyMap =
+std::vector<OldKeys::KeyName> OldKeys::keyMap =
 {
 	{ "KEY_ESC" },
 	{ "KEY_1" },
@@ -125,7 +123,7 @@ std::vector<KeyMappingFile::KeyName> KeyMappingFile::keyMap =
 
 
 
-std::vector<KeyMappingFile::KeyName> KeyMappingFile::triggerNames =
+std::vector<OldKeys::KeyName> OldKeys::triggerNames =
 {
 	{ "up" },
 	{ "down" },
@@ -161,7 +159,7 @@ std::vector<std::string> targetOrders =
 	"KEY_RIGHTCTRL", "KEY_RIGHTMETA", "KEY_RIGHTSHIFT", "KEY_RIGHTALT", 
 };
 
-KeyMappingFile::KeyName::KeyName(const std::string& k, const std::string& p2k, const std::string& p2kAlt)
+OldKeys::KeyName::KeyName(const std::string& k, const std::string& p2k, const std::string& p2kAlt)
 {
 	key = k;
 	p2kname = p2k;
@@ -176,7 +174,7 @@ KeyMappingFile::KeyName::KeyName(const std::string& k, const std::string& p2k, c
 	}
 }
 
-bool KeyMappingFile::checkTriggerExists(const std::string& target, const std::string& type)
+bool OldKeys::checkTriggerExists(const std::string& target, const std::string& type)
 {
 	if (type == "mouse")
 		return (target == "joystick1" || target == "joystick2");
@@ -188,7 +186,7 @@ bool KeyMappingFile::checkTriggerExists(const std::string& target, const std::st
 	return false;
 }
 
-bool KeyMappingFile::checkTargetExists(const std::string& target)
+bool OldKeys::checkTargetExists(const std::string& target)
 {
 	for (const auto& map : keyMap)
 		if (map.key == target)
@@ -197,7 +195,7 @@ bool KeyMappingFile::checkTargetExists(const std::string& target)
 	return false;
 }
 
-std::string KeyMappingFile::getTriggerFromP2k(const std::string& target)
+std::string OldKeys::getTriggerFromP2k(const std::string& target)
 {
 	for (const auto& map : triggerNames)
 		if (map.p2kname == target || map.p2knameAlt == target)
@@ -206,11 +204,129 @@ std::string KeyMappingFile::getTriggerFromP2k(const std::string& target)
 	return "";
 }
 
-std::string KeyMappingFile::getTargetFromP2k(const std::string& target)
+std::string OldKeys::getTargetFromP2k(const std::string& target)
 {
 	for (const auto& map : keyMap)
 		if (map.p2kname == target || map.p2knameAlt == target)
 			return map.key;
 
 	return "";
+}
+
+std::string OldKeys::toTargetString(const KeyMappingFile::KeyMapping& mapping)
+{
+	const auto& targets = mapping.targets;
+	const auto& type = mapping.type;
+	std::string data;
+
+	for (const auto& modifier : targetOrders)
+	{
+		if (targets.find(modifier) == targets.cend())
+			continue;
+
+		if (!data.empty())
+			data += '+';
+
+		auto pos = modifier.find("KEY_LEFT");
+		if (pos != std::string::npos)
+		{
+			data += modifier.substr(pos + 8);
+			continue;
+		}
+
+		pos = modifier.find("KEY_");
+		if (pos != std::string::npos)
+			data += modifier.substr(pos + 4);
+	}
+
+	for (const auto& target : targets)
+	{
+		if (std::find(targetOrders.cbegin(), targetOrders.cend(), target) != targetOrders.cend())
+			continue;
+
+		if (!data.empty())
+			data += '+';
+
+		auto pos = target.find("KEY_");
+		if (pos != std::string::npos)
+			data += target.substr(pos + 4);
+		else
+		{
+			pos = target.find("BTN_");
+			if (pos != std::string::npos)
+				data += "MOUSE " + target.substr(pos + 4);
+			else
+				data += target;
+		}
+	}
+
+	if (type != "key" && !type.empty())
+		data = "(" + type + ") " + data;
+
+	return data;
+}
+
+KeyMappingFile OldKeys::fromP2k(const std::string& fileName)
+{
+	KeyMappingFile ret;
+	ret.path = fileName;
+
+	auto lines = Utils::String::split(Utils::FileSystem::readAllText(fileName), '\n', true);
+
+	for (int i = 0; i < 4; i++)
+	{
+		KeyMappingFile::PlayerMapping pm;
+
+		auto pidx = std::to_string(i) + ":";
+
+		for (const auto& ll : lines)
+		{
+			auto line = Utils::String::trim(ll);
+			if (!Utils::String::startsWith(line, pidx))
+				continue;
+
+			std::string description;
+
+			line = line.substr(2);
+			auto comment = line.find(';');
+			if (comment != std::string::npos)
+			{
+				description = line.substr(comment + 1);
+				if (Utils::String::startsWith(description, ";"))   // Descriptions need two ;;
+					description = Utils::String::trim(description.substr(1));
+				else
+					description = description = "";
+
+				line = Utils::String::trim(line.substr(0, comment));
+			}
+
+			auto values = Utils::String::split(line, '=', true);
+			if (values.size() == 2)
+			{
+				KeyMappingFile::KeyMapping map;
+				map.type = "key";
+				map.description = description;
+
+				std::string p2k = getTargetFromP2k(Utils::String::trim(Utils::String::toLower(values[1])));
+				if (p2k.empty())
+					continue;
+
+				map.targets.insert(p2k);
+
+				std::string trigger = getTriggerFromP2k(Utils::String::trim(Utils::String::toLower(values[0])));
+				if (trigger.empty())
+					continue;
+
+				map.triggers.insert(trigger);
+
+				if (map.targets.size() > 0 && map.triggers.size() > 0)
+					pm.mappings.push_back(map);
+			}
+		}
+
+		if (pm.mappings.size() > 0)
+			ret.players.push_back(pm);
+	}
+
+	return ret;
 }

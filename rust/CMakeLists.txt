@@ -495,8 +495,9 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldCatalog.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldKeyboard.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldRelease.cpp
-        ${CMAKE_SOURCE_DIR}/es-app/src/KeyboardMapping.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldKeys.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/KeyboardMappingLoad.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/KeyboardMappingQuery.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/KeyboardMappingSave.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/catalog/EmulatorCatalog.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/updates/Release.cpp

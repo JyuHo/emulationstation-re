@@ -28,6 +28,7 @@ mod hfs_db;
 mod igdb;
 mod ini;
 mod json;
+mod keyboard;
 mod korean;
 mod language;
 mod launch;
