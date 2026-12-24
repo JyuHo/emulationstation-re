@@ -76,6 +76,11 @@ impl<'a> View<'a> {
         matches!(self.value(), Some(Value::Bool(true)))
     }
 
+    /// It is there and it says no: what is missing is not false.
+    pub fn is_false(self) -> bool {
+        matches!(self.value(), Some(Value::Bool(false)))
+    }
+
     /// The values of an array
     pub fn items(self) -> impl ExactSizeIterator<Item = View<'a>> {
         let children: &[usize] = match self.value() {

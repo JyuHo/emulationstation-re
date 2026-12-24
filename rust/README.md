@@ -94,6 +94,8 @@ A module is done when the parity test passes. A difference with the old code is 
 | Names of the saved states | the patterns of `es_savestates.cfg` and of the emulators that ES knows, to read the name of a file and to make one | None |
 | Search of games | the text of the filters, with the initials of the Chinese names, and the order of the names that look like a text | None. Two names no longer need half a megabyte of memory to be compared |
 | Keys for the buttons of a pad | reading and writing the `.keys` files, reading the `.p2k` ones, and the text of the menus. The changes of the editor stay in C++ | A line of a `.p2k` file without a button is left out: it was for the button "up" |
+| Services of the system | what `nmcli`, `bluetoothctl`, `timedatectl`, `pactl` and `localectl` answer. C++ runs them | None |
+| Access to the files by the web API | the password, the names of this computer, and the paths that leave their folder | None |
 | The Bezel Project | its lists, the picture of a game, the addresses, and the files that are not games. The downloads stay in C++ | None |
 | Rules of the emulator catalog | what this computer can install, the list of what ES installed, and which identifiers are safe | None |
 | Releases of ES | reading `latest.json` and comparing two versions | A version with a number too large could stop the program |

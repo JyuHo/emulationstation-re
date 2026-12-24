@@ -833,6 +833,48 @@ extern "C"
 	void es_keyboard_write(EsKeyMappings mappings, void* out, EsAppend append);
 	void es_keyboard_describe(EsText kind, EsTexts targets, void* out, EsAppend append);
 
+	// What the commands of the system answer
+	enum EsServiceList : int32_t
+	{
+		ES_SERVICE_LINES,
+		ES_SERVICE_WIFI_NETWORKS,
+		ES_SERVICE_BLUETOOTH_DEVICES,   // the address then the name of each one
+		ES_SERVICE_SOUND_OUTPUTS,   // these ones are "code<tab>name"
+		ES_SERVICE_SOUND_PROFILES,
+		ES_SERVICE_KEYBOARD_LAYOUTS,
+		ES_SERVICE_KEYBOARD_LAYOUT_CODES,
+		ES_SERVICE_KEYBOARD_VARIANTS,   // name: the layout
+		ES_SERVICE_KEYBOARD_VARIANT_CODES
+	};
+
+	enum EsServiceValue : int32_t
+	{
+		ES_SERVICE_FIRST_LINE,
+		ES_SERVICE_WIFI_CONNECTED,
+		ES_SERVICE_SOUND_CARD,   // name: the output
+		ES_SERVICE_SOUND_PROFILE,   // name: the card, or nothing
+		ES_SERVICE_KEYBOARD_SETTING   // name: the setting
+	};
+
+	void es_service_list(EsServiceList what, EsText text, EsText name, void* out, EsAppend add);
+	void es_service_value(EsServiceValue what, EsText text, EsText name, void* out, EsAppend append);
+
+	struct EsBluetoothDevice
+	{
+		EsText address;
+		EsText name;
+		EsText icon;
+		bool paired;
+		bool connected;
+	};
+
+	EsBluetoothDevice es_bluetooth_device(EsText text, EsText address, EsText name);   // points into the texts
+	void es_bluetooth_xml(const EsBluetoothDevice* device, EsText status, void* out, EsAppend append);
+
+	// The access to the file manager of the web API. es_http_access gives a HttpFileAccess::Access
+	bool es_http_resolve_path(EsText root, EsText relative, bool mustExist, void* out, EsAppend append);
+	int32_t es_http_access(EsText address, EsText host, EsText authorization, EsText password);
+
 	// The search of games by name: 0 when the name does not answer, else the smallest is the best one
 	int32_t es_search_filter(EsText name, EsText filter, bool hasPinyin);
 	int32_t es_search_relevance(EsText name, EsText filter);

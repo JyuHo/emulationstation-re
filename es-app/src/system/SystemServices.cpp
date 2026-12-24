@@ -7,10 +7,8 @@
 #include "Log.h"
 #include "utils/StringUtil.h"
 
-#include <algorithm>
 #include <cstdlib>
 #include <fcntl.h>
-#include <sstream>
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -19,27 +17,6 @@ namespace SystemServices
 {
 	namespace Detail
 	{
-		std::vector<std::string> lines(const std::string& text)
-		{
-			std::vector<std::string> result;
-			std::istringstream stream(text);
-			std::string line;
-			while (std::getline(stream, line))
-			{
-				if (!line.empty() && line.back() == '\r')
-					line.pop_back();
-				if (!line.empty())
-					result.push_back(line);
-			}
-			return result;
-		}
-
-		std::string firstLine(const std::string& text)
-		{
-			auto all = lines(text);
-			return all.empty() ? "" : Utils::String::trim(all.front());
-		}
-
 		// Starts argv[0] from $PATH with stdout on a pipe (or /dev/null when outFd is null)
 		pid_t spawn(const std::vector<std::string>& argv, int* outFd)
 		{
@@ -89,50 +66,7 @@ namespace SystemServices
 				return -1;
 			return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
 		}
-
-		// nmcli --terse escapes ':' and '\' inside a field with a backslash
-		std::vector<std::string> splitTerse(const std::string& line)
-		{
-			std::vector<std::string> fields(1);
-			for (size_t i = 0; i < line.size(); ++i)
-			{
-				if (line[i] == '\\' && i + 1 < line.size())
-					fields.back() += line[++i];
-				else if (line[i] == ':')
-					fields.emplace_back();
-				else
-					fields.back() += line[i];
-			}
-			return fields;
-		}
-
-		bool parseJson(const std::string& text, Utils::Json::Document& doc)
-		{
-			return doc.parse(text) && doc.root().isArray();
-		}
-
-		std::string jsonString(const Utils::Json::Value& object, const char* key)
-		{
-			return object[key].text();
-		}
-
-		std::string xmlEscape(const std::string& text)
-		{
-			std::string result;
-			for (char c : text)
-			{
-				switch (c)
-				{
-				case '"': result += "&quot;"; break;
-				case '<': result += "&lt;"; break;
-				case '>': result += "&gt;"; break;
-				case '&': result += "&amp;"; break;
-				default: result += c; break;
-				}
-			}
-			return result;
-		}
-	}
+	}   // namespace Detail
 
 	bool hasCommand(const std::string& name)
 	{
