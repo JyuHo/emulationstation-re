@@ -3,30 +3,25 @@
 #include "FileData.h"
 #include "SaveStateConfigFile.h"
 #include "utils/FileSystemUtil.h"
-#include "utils/StringUtil.h"
+#include "utils/RustText.h"
 
 namespace
 {
-	std::string replaceGameTokens(std::string pattern, const std::string& rom, const std::string& extra)
+	using Utils::RustText::append;
+	using Utils::RustText::view;
+
+	std::string replaceGameTokens(const std::string& pattern, const std::string& rom, const std::string& extra)
 	{
-		pattern = Utils::String::replace(pattern, "{{romfilename}}", rom);
-		pattern = Utils::String::replace(pattern, "{{gamekey}}", rom);
-		pattern = Utils::String::replace(pattern, "{{ps2serial}}", rom);
-		pattern = Utils::String::replace(pattern, "{{ps1serial}}", rom);
-		pattern = Utils::String::replace(pattern, "{{pspprefix}}", rom);
-		pattern = Utils::String::replace(pattern, "{{n64prefix}}", rom);
-		pattern = Utils::String::replace(pattern, "{{n64name}}", rom);
-		pattern = Utils::String::replace(pattern, "{{3dsprogramid}}", rom);
-		pattern = Utils::String::replace(pattern, "{{dolphinid}}", rom);
-		return Utils::String::replace(pattern, "{{crc}}", extra);
+		std::string name;
+		es_state_name_game(view(pattern), view(rom), view(extra), &name, append);
+		return name;
 	}
 
-	std::string replaceSlotTokens(std::string text, int slot)
+	std::string replaceSlotTokens(const std::string& pattern, int slot)
 	{
-		text = Utils::String::replace(text, "{{slot}}", slot == 0 ? "" : std::to_string(slot));
-		text = Utils::String::replace(text, "{{slot0}}", std::to_string(slot));
-		text = Utils::String::replace(text, "{{slot00}}", Utils::String::padLeft(std::to_string(slot), 2, '0'));
-		return Utils::String::replace(text, "{{slot2d}}", Utils::String::padLeft(std::to_string(slot), 2, '0'));
+		std::string name;
+		es_state_name_slot(view(pattern), slot, &name, append);
+		return name;
 	}
 }   // namespace
 

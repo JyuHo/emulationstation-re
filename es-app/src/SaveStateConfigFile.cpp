@@ -30,8 +30,6 @@ std::shared_ptr<SaveStateConfig> SaveStateConfig::Default()
 		_default->autosave_file = "{{romfilename}}.state.auto";			
 		_default->autosave_image = "{{romfilename}}.state.auto.png";
 		_default->racommands = true;
-
-		_default->SetupRegEx();
 	}
 
 	return _default;

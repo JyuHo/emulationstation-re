@@ -470,6 +470,17 @@ if(ES_TESTS)
     target_link_libraries(es-rust-romm-saves-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-romm-saves-parity-tests COMMAND es-rust-romm-saves-parity-tests)
 
+    add_executable(es-rust-names-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/names_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/BezelProjectList.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/StateNames.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/bezels/BezelProjectList.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-names-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-names-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-names-parity-tests COMMAND es-rust-names-parity-tests)
+
     file(GLOB ES_JSON ${CMAKE_SOURCE_DIR}/es-core/src/utils/Json*.cpp)
     add_executable(es-rust-files-json-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/files_json_parity_tests.cpp

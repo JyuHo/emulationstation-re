@@ -91,6 +91,8 @@ A module is done when the parity test passes. A difference with the old code is 
 | Challenges | the definitions, the referee of a run, the reading of the memory of the game through RetroArch, the history and the ranking. The menus and the requests are in C++ | Nothing before: they are new, see [Challenges](../docs/challenges.md) |
 | Matches of two players | the definitions and the referee of a match. Nothing uses them in ES yet | Nothing before: they are new, see [Versus](../docs/versus.md) |
 | Identifiers of games | `GameIdentity`, `N64Identity` and what they used: the names of the saved states of Dolphin, DuckStation, PCSX2, PPSSPP, Azahar and Mupen64Plus, from the header of the disc or of the cartridge | A file in a folder of more than one sector of the disc is found. A damaged disc of a PSP game no longer takes up to 4 GB of memory |
+| Names of the saved states | the patterns of `es_savestates.cfg` and of the emulators that ES knows, to read the name of a file and to make one | None |
+| The Bezel Project | its lists, the picture of a game, the addresses, and the files that are not games. The downloads stay in C++ | None |
 | Rules of the emulator catalog | what this computer can install, the list of what ES installed, and which identifiers are safe | None |
 | Releases of ES | reading `latest.json` and comparing two versions | A version with a number too large could stop the program |
 | Other files and answers in JSON | web API, emulator catalog, releases, keyboard files, NetPlay lobby, sound cards, discs of a game and pictures of the screensaver, read and written with `Utils::Json` | A file that is not as expected could stop the program. The web API gives the theme of a system once: it was there twice, and the second one was right |

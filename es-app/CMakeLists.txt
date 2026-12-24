@@ -454,9 +454,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateSelection.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfig.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigs.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigRegex.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigMatch.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigTokens.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigsStandalone.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigsN64.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigsN3ds.cpp
@@ -1027,7 +1025,9 @@ if(ES_TESTS)
     add_executable(es-app-bezelproject-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/bezelproject_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/bezels/BezelProjectList.cpp)
-    target_include_directories(es-app-bezelproject-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_include_directories(es-app-bezelproject-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-app-bezelproject-tests PRIVATE es-rust)
     target_compile_options(es-app-bezelproject-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-bezelproject-tests COMMAND es-app-bezelproject-tests)
 
@@ -1079,9 +1079,7 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/state_indexing_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfig.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigs.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigRegex.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigMatch.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigTokens.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigsStandalone.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/GameIdentity.cpp)
     target_include_directories(es-app-state-indexing-tests PRIVATE
@@ -1094,9 +1092,7 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/duckstation_state_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfig.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigs.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigRegex.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigMatch.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigTokens.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigsStandalone.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/GameIdentity.cpp)
     target_include_directories(es-app-duckstation-state-tests PRIVATE
@@ -1109,9 +1105,7 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/psp_state_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfig.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigs.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigRegex.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigMatch.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigTokens.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigsStandalone.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/GameIdentity.cpp)
     target_include_directories(es-app-psp-state-tests PRIVATE
@@ -1195,9 +1189,7 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/n64_state_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfig.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigs.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigRegex.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigMatch.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigTokens.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigsN64.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/N64Identity.cpp)
     target_include_directories(es-app-n64-state-tests PRIVATE
@@ -1210,9 +1202,7 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/n3ds_state_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfig.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigs.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigRegex.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigMatch.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigTokens.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigsN3ds.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/GameIdentity.cpp)
     target_include_directories(es-app-n3ds-state-tests PRIVATE

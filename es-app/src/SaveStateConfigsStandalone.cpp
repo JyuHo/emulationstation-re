@@ -19,7 +19,6 @@ std::shared_ptr<SaveStateConfig> SaveStateConfig::DuckStation()
 	config->autosave_file = "{{ps1serial}}_resume.sav";
 	config->autosave_image = "{{ps1serial}}_resume.sav.png";
 	config->racommands = false;
-	config->SetupRegEx();
 	return config;
 }
 
@@ -34,6 +33,5 @@ std::shared_ptr<SaveStateConfig> SaveStateConfig::Psp()
 	config->nofileextension = false;
 	config->firstslot = 0;
 	config->incremental = true;
-	config->SetupRegEx();
 	return config;
 }

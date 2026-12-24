@@ -4,6 +4,7 @@
 use crate::crc32;
 use crate::numbers::to_integer;
 use crate::romm::lower_extension;
+use crate::state_names::replace_slot;
 use crate::text::{replace, until_zero};
 use std::fs;
 use std::path::Path;
@@ -74,15 +75,8 @@ pub fn replaced(text: &[u8], what: &str, with: &[u8]) -> Vec<u8> {
 
 /// The name of a saved state, from its pattern in `es_savestates.cfg`
 pub fn state_name(pattern: &[u8], game: &[u8], slot: &[u8]) -> Vec<u8> {
-    let slot = to_integer(slot);
-    let number = slot.to_string();
-    let short = if slot == 0 { "" } else { &number };
-    let long = format!("{number:0>2}");
     let name = replaced(pattern, "{{romfilename}}", game);
-    let name = replaced(&name, "{{slot}}", short.as_bytes());
-    let name = replaced(&name, "{{slot0}}", number.as_bytes());
-    let name = replaced(&name, "{{slot00}}", long.as_bytes());
-    replaced(&name, "{{slot2d}}", long.as_bytes())
+    replace_slot(&name, Some(to_integer(slot)))
 }
 
 /// The save of a game on the disk

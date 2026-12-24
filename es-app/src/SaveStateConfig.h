@@ -4,7 +4,6 @@
 #include <string>
 #include <vector>
 #include <map>
-#include <regex>
 
 class SystemData;
 class FileData;
@@ -26,8 +25,8 @@ struct SaveStateCoreConfig
 
 // One layout: where the emulator writes its states, how a file name maps to a
 // game key and a slot, and whether it has a quick autosave. `file`, `image`,
-// `autosave_file` and `autosave_image` use the {{token}} placeholders matched
-// by SaveStateConfigTokens and SaveStateConfigRegex.
+// `autosave_file` and `autosave_image` use the {{token}} placeholders that
+// rust/es-utils/src/state_names.rs reads.
 class SaveStateConfig
 {
   public:
@@ -77,9 +76,4 @@ class SaveStateConfig
 
 	std::string directory;
 	std::string defaultCoreDirectory;
-
-	std::regex slotFileRegEx;
-	std::regex autoFileRegEx;
-
-	void SetupRegEx();
 };

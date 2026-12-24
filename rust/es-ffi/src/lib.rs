@@ -10,6 +10,7 @@
 mod achievements;
 mod arcade;
 mod arcade_db;
+mod bezels;
 mod catalog;
 mod challenge;
 mod compare;
@@ -39,6 +40,7 @@ mod romm;
 mod romm_saves;
 mod settings;
 mod song;
+mod state_names;
 mod steam;
 mod text;
 mod time;

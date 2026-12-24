@@ -45,9 +45,6 @@ SaveStateConfigFile::SaveStateConfigFile()
 				mSaveStateConfigs[emul->emulator] = emul;
 		}
 	}
-
-	for (const auto& kv : mSaveStateConfigs)
-		kv.second->SetupRegEx();
 }
 
 std::shared_ptr<SaveStateConfig> SaveStateConfigFile::getSaveStateConfig(const std::string& emulator)
