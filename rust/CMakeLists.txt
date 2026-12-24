@@ -743,6 +743,13 @@ if(ES_TESTS)
     target_link_libraries(es-rust-game-filters-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-game-filters-parity-tests COMMAND es-rust-game-filters-parity-tests)
 
+    add_executable(es-rust-game-versions-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/game_versions_parity_tests.cpp)
+    target_include_directories(es-rust-game-versions-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-game-versions-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-game-versions-parity-tests COMMAND es-rust-game-versions-parity-tests)
+
     add_executable(es-rust-theme-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/theme_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldThemeData.cpp

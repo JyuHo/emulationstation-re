@@ -584,6 +584,34 @@ extern "C"
 	};
 	void es_game_order(EsSortedGames games, size_t sort, const EsSortRules* rules, uint32_t* places);   // writes as many places as there are games
 
+	// The versions of a game, that the lists show as one game (FileDataVersions.cpp and GameVersions.cpp)
+	struct EsVersion
+	{
+		EsText path;
+		EsText parent;   // the path that the user or the list of games gives
+		EsText cloneOf;   // of an arcade game: its parent, without folder nor extension
+		EsText folder;   // of the system of an arcade game
+		EsTexts extensions;
+	};
+	struct EsVersions
+	{
+		const EsVersion* items;
+		size_t count;
+	};
+	void es_versions_parents(EsVersions games, int64_t* places);   // writes the place of the parent of each game, or -1
+	struct EsListedVersion   // the numbers of a game, of the parent of its group, and of the default version
+	{
+		uintptr_t version;
+		uintptr_t parent;
+		uintptr_t defaultVersion;
+	};
+	struct EsListedVersions
+	{
+		const EsListedVersion* items;
+		size_t count;
+	};
+	void es_versions_hidden(EsListedVersions list, bool isCollection, bool* areHidden);   // writes an answer for each game
+
 	// The filters of the lists of games, and the dynamic collections (FileFilterIndex). A filter is a FilterIndexType
 	struct EsFilters;
 	enum class EsGameTrait : uint8_t
