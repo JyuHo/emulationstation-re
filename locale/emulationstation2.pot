@@ -4355,16 +4355,10 @@ msgstr ""
 msgid "VERSUS"
 msgstr ""
 
-msgid "Arcade fights against a friend, on the internet or on the same network."
-msgstr ""
-
 msgid "JOIN WITH A CODE"
 msgstr ""
 
 msgid "CODE OF YOUR FRIEND"
-msgstr ""
-
-msgid "CREATE A MATCH"
 msgstr ""
 
 msgid "No match was played until its end."
@@ -4461,4 +4455,82 @@ msgid "The public list of RetroArch does not answer. Try again later, or play on
 msgstr ""
 
 msgid "This relay does not answer. Choose another one:"
+msgstr ""
+
+msgid "QUICK MATCH"
+msgstr ""
+
+msgid "PLAY WITH A FRIEND"
+msgstr ""
+
+msgid "Arcade fights against a friend or against anybody."
+msgstr ""
+
+msgid "Creates a match and gives you a code to share."
+msgstr ""
+
+msgid "CHECKING YOUR CONNECTION"
+msgstr ""
+
+msgid "LOOKING FOR AN OPPONENT"
+msgstr ""
+
+msgid "OPPONENT FOUND:"
+msgstr ""
+
+#, c-format
+msgid "%s STARTS THE MATCH"
+msgstr ""
+
+msgid "Your opponent did not start the match. Search again."
+msgstr ""
+
+msgid "Your connection does not reach any relay, or is too slow for a match."
+msgstr ""
+
+msgid "The server refuses this address for 24 hours: it received too many requests."
+msgstr ""
+
+msgid "Too many searches. Wait a minute, then try again."
+msgstr ""
+
+#, c-format
+msgid "WAITING: %i"
+msgstr ""
+
+msgid "Finds an opponent with a good connection to you."
+msgstr ""
+
+msgid "The public list of RetroArch shows the IP address of the host."
+msgstr ""
+
+msgid "STOP WAITING"
+msgstr ""
+
+msgid "ES looks for an opponent in the background."
+msgstr ""
+
+msgid "WAIT IN THE BACKGROUND"
+msgstr ""
+
+msgid "ES tells you when there is an opponent."
+msgstr ""
+
+msgid "You have 25 seconds to answer."
+msgstr ""
+
+msgid "REFUSE"
+msgstr ""
+
+#, c-format
+msgid "WAITING FOR %s"
+msgstr ""
+
+msgid "Your opponent did not accept. ES looks for another one."
+msgstr ""
+
+msgid "You did not answer: you do not wait for an opponent anymore."
+msgstr ""
+
+msgid "No opponent for an hour: the search has stopped."
 msgstr ""

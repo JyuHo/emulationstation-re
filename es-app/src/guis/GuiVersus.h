@@ -4,17 +4,20 @@
 
 #include "guis/GuiSettings.h"
 #include "versus/VersusMatch.h"
+#include "versus/VersusPlayers.h"
 
 #include <memory>
 #include <string>
 
 class FileData;
 
-// The games that can be played against a friend, and the code to join one
+// The games that can be played against somebody, and the code to join one
 class GuiVersus : public GuiSettings
 {
   public:
 	explicit GuiVersus(Window* window);
+
+	void update(int deltaTime) override;
 
 	// After a game: how many matches each player won
 	static void showScore(Window* window, const VersusMatch& match, const EsVersusScore& score);
@@ -27,6 +30,8 @@ class GuiVersus : public GuiSettings
   private:
 	void addJoin();
 	void addGames();
+
+	VersusPlayers mPlayers;
 };
 
 // The code to give to the friend, and how they reach this computer

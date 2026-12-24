@@ -28,6 +28,9 @@ namespace VersusGames
 	std::string hostName(const VersusCode& code, const EsVersusPrints& prints);
 
 	std::string playerName();
+
+	// What to send to the server to look for an opponent. Reads both files; empty when one cannot be read.
+	std::string searchRequest(const Versus& versus, FileData* game, const std::vector<EsVersusRelay>& relays);
 }   // namespace VersusGames
 
 #endif   // ES_APP_VERSUS_VERSUS_GAMES_H

@@ -92,3 +92,14 @@ std::string VersusGames::hostName(const VersusCode& code, const EsVersusPrints& 
 	es_versus_host_name(view(player), view(code.text), prints, &name, Utils::RustText::append);
 	return name;
 }
+
+std::string VersusGames::searchRequest(const Versus& versus, FileData* game, const std::vector<EsVersusRelay>& relays)
+{
+	const std::string core = GameLauncher::coreFile(versus.core);
+	const std::string path = game->getPath();
+	const std::string player = playerName();
+	std::string request;
+	if (!core.empty())
+		es_versus_search(versus.get(), view(player), view(path), view(core), relays.data(), relays.size(), &request, Utils::RustText::append);
+	return request;
+}

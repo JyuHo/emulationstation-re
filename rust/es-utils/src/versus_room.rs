@@ -73,17 +73,23 @@ fn short(sum: [u8; 16]) -> u16 {
 
 impl Prints {
     pub fn of_files(game: &Path, core: &Path) -> io::Result<Self> {
+        let (game, core) = file_sums(game, core)?;
         Ok(Prints {
-            game: game_print(game)?,
-            core: short(Md5::of_file(core)?),
+            game: short(game),
+            core: short(core),
         })
     }
 }
 
+/// The whole sums of the game and of the core
+pub fn file_sums(game: &Path, core: &Path) -> io::Result<([u8; 16], [u8; 16])> {
+    Ok((game_sum(game)?, Md5::of_file(core)?))
+}
+
 /// For an archive, what it has inside: the same files can be compressed in another way, or be in another order.
-fn game_print(path: &Path) -> io::Result<u16> {
+fn game_sum(path: &Path) -> io::Result<[u8; 16]> {
     let Ok(archive) = Archive::open(path) else {
-        return Md5::of_file(path).map(short);
+        return Md5::of_file(path);
     };
     let files = archive.entries().iter().filter(|entry| entry.size > 0);
     let mut files: Vec<(u32, u64)> = files.map(|entry| (entry.crc, entry.size)).collect();
@@ -93,7 +99,7 @@ fn game_print(path: &Path) -> io::Result<u16> {
         sum.update(&crc.to_be_bytes());
         sum.update(&size.to_be_bytes());
     }
-    Ok(short(sum.digest()))
+    Ok(sum.digest())
 }
 
 /// The name of the host in the lobby: `Player #7K3F1a2b3c4d`

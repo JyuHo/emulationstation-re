@@ -5070,17 +5070,11 @@ msgstr "Votre score : %s"
 msgid "VERSUS"
 msgstr "VERSUS"
 
-msgid "Arcade fights against a friend, on the internet or on the same network."
-msgstr "Des combats d'arcade contre un ami, sur internet ou sur le même réseau."
-
 msgid "JOIN WITH A CODE"
 msgstr "REJOINDRE AVEC UN CODE"
 
 msgid "CODE OF YOUR FRIEND"
 msgstr "CODE DE VOTRE AMI"
-
-msgid "CREATE A MATCH"
-msgstr "CRÉER UNE PARTIE"
 
 msgid "No match was played until its end."
 msgstr "Aucun match n'a été joué jusqu'au bout."
@@ -5177,3 +5171,81 @@ msgstr "La liste publique de RetroArch ne répond pas. Réessayez plus tard, ou 
 
 msgid "This relay does not answer. Choose another one:"
 msgstr "Ce relais ne répond pas. Choisissez-en un autre :"
+
+msgid "QUICK MATCH"
+msgstr "MATCH RAPIDE"
+
+msgid "PLAY WITH A FRIEND"
+msgstr "JOUER AVEC UN AMI"
+
+msgid "Arcade fights against a friend or against anybody."
+msgstr "Des combats d'arcade contre un ami ou contre n'importe qui."
+
+msgid "Creates a match and gives you a code to share."
+msgstr "Crée une partie et vous donne un code à partager."
+
+msgid "CHECKING YOUR CONNECTION"
+msgstr "VÉRIFICATION DE VOTRE CONNEXION"
+
+msgid "LOOKING FOR AN OPPONENT"
+msgstr "RECHERCHE D'UN ADVERSAIRE"
+
+msgid "OPPONENT FOUND:"
+msgstr "ADVERSAIRE TROUVÉ :"
+
+#, c-format
+msgid "%s STARTS THE MATCH"
+msgstr "%s LANCE LE MATCH"
+
+msgid "Your opponent did not start the match. Search again."
+msgstr "Votre adversaire n'a pas lancé le match. Relancez une recherche."
+
+msgid "Your connection does not reach any relay, or is too slow for a match."
+msgstr "Votre connexion n'atteint aucun relais, ou elle est trop lente pour un match."
+
+msgid "The server refuses this address for 24 hours: it received too many requests."
+msgstr "Le serveur refuse cette adresse pendant 24 heures : il a reçu trop de requêtes."
+
+msgid "Too many searches. Wait a minute, then try again."
+msgstr "Trop de recherches. Attendez une minute, puis réessayez."
+
+#, c-format
+msgid "WAITING: %i"
+msgstr "EN ATTENTE : %i"
+
+msgid "Finds an opponent with a good connection to you."
+msgstr "Trouve un adversaire avec une bonne connexion."
+
+msgid "The public list of RetroArch shows the IP address of the host."
+msgstr "La liste publique de RetroArch montre l'adresse IP de l'hôte."
+
+msgid "STOP WAITING"
+msgstr "NE PLUS ATTENDRE"
+
+msgid "ES looks for an opponent in the background."
+msgstr "ES cherche un adversaire en arrière-plan."
+
+msgid "WAIT IN THE BACKGROUND"
+msgstr "ATTENDRE EN ARRIÈRE-PLAN"
+
+msgid "ES tells you when there is an opponent."
+msgstr "ES vous prévient quand il y a un adversaire."
+
+msgid "You have 25 seconds to answer."
+msgstr "Vous avez 25 secondes pour répondre."
+
+msgid "REFUSE"
+msgstr "REFUSER"
+
+#, c-format
+msgid "WAITING FOR %s"
+msgstr "EN ATTENTE DE %s"
+
+msgid "Your opponent did not accept. ES looks for another one."
+msgstr "Votre adversaire n'a pas accepté. ES en cherche un autre."
+
+msgid "You did not answer: you do not wait for an opponent anymore."
+msgstr "Vous n'avez pas répondu : vous n'attendez plus d'adversaire."
+
+msgid "No opponent for an hour: the search has stopped."
+msgstr "Aucun adversaire depuis une heure : la recherche est arrêtée."

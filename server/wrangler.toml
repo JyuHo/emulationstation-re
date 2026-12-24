@@ -1,0 +1,17 @@
+name = "es-re-versus"
+main = "worker/build/index.js"
+compatibility_date = "2026-12-01"
+# The players are not followed: no log of the requests
+observability = { enabled = false }
+
+[build]
+command = "cd worker && worker-build --release"
+watch_dir = ["worker/src", "rules/src"]
+
+[[durable_objects.bindings]]
+name = "QUEUE"
+class_name = "Lobby"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Lobby"]
