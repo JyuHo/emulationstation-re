@@ -584,6 +584,52 @@ extern "C"
 	};
 	void es_game_order(EsSortedGames games, size_t sort, const EsSortRules* rules, uint32_t* places);   // writes as many places as there are games
 
+	// The filters of the lists of games, and the dynamic collections (FileFilterIndex). A filter is a FilterIndexType
+	struct EsFilters;
+	enum class EsGameTrait : uint8_t
+	{
+		Achievements,
+		Remote,
+		Vertical,
+		LightGun,
+		Wheel,
+		Trackball,
+		Spinner,
+		AnyMedia
+	};
+	struct EsFilteredGame
+	{
+		const EsMetadata* fields;
+		EsText name;
+		EsText system;
+		bool isGame;
+		const void* game;   // for the functions
+		bool (*has)(const void* game, EsGameTrait what);
+		bool (*hasMedia)(const void* game, EsText key);   // whether the file of this field exists
+	};
+	EsFilters* es_filters_new();
+	void es_filters_close(EsFilters* filters);
+	bool es_filter_at(size_t index, int32_t* filter);   // in the order of the menu. False after the last one
+	void es_filters_values(const EsFilters* filters, int32_t filter, bool onlyChosen, void* out, EsAppend append);
+	bool es_filters_is_chosen(const EsFilters* filters, int32_t filter, EsText value);
+	bool es_filters_is_active(const EsFilters* filters, int32_t filter);
+	void es_filters_choose(EsFilters* filters, int32_t filter, EsTexts values);   // active if there are values, even unknown ones
+	EsText es_filters_text(const EsFilters* filters);                             // valid until it is changed
+	void es_filters_set_text(EsFilters* filters, EsText text, bool byRelevance);
+	bool es_filters_is_by_relevance(const EsFilters* filters);
+	bool es_filters_is_filtered(const EsFilters* filters);
+	void es_filters_clear(EsFilters* filters);   // the known values and the systems stay
+	void es_filters_reset(EsFilters* filters, EsTexts tags, bool hasDownloads);   // forgets the games too
+	void es_filters_import(EsFilters* filters, const EsFilters* other);           // adds the known values
+	void es_filters_copy(EsFilters* filters, const EsFilters* other);             // all but the systems
+	bool es_filters_has_system(const EsFilters* filters, EsText system);          // all of them if none is chosen
+	void es_filters_choose_system(EsFilters* filters, EsText system, bool isChosen);
+	void es_filters_clear_systems(EsFilters* filters);
+	void es_filters_index(EsFilters* filters, const EsMetadata* game, const EsGenres* genres, bool isRemoved);
+	int32_t es_filters_score(const EsFilters* filters, const EsFilteredGame* game, const EsGenres* genres, bool hasPinyin);   // 0 if it is hidden
+	void es_filters_load(EsFilters* filters, const EsXml* document, uint32_t node, const EsGenres* genres);
+	void es_filters_save(const EsFilters* filters, EsXml* document, uint32_t node, void (*genreName)(EsText id, void* out, EsAppend append));
+
 	// Replaces a file once the new one is complete. Gives 0, or the errno of what failed.
 	int es_file_replace(EsText path, EsText content);
 

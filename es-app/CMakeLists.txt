@@ -349,15 +349,14 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/GenresConvert.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/GameGenre.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndex.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndexDecls.inc
+	${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndexDecls.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndexDisplay.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndexFilters.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndexImport.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndexKeys.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndexShow.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndexShowText.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndexShowFilters.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndexManage.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndexShow.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndexText.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndexTraits.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionFilter.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionFilterCreate.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionFilterLoad.cpp

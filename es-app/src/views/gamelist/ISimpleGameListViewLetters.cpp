@@ -30,9 +30,9 @@ void ISimpleGameListView::toggleFavoritesFilter()
 	if (index == nullptr)
 		return;
 
-	static std::vector<std::string> trueFilter = { "TRUE" };
+	const std::vector<std::string> trueFilter = { "TRUE" };
 
-	if (index->getFilter(FilterIndexType::FAVORITES_FILTER) == nullptr)
+	if (!index->isFilteredBy(FilterIndexType::FAVORITES_FILTER))
 		index->setFilter(FilterIndexType::FAVORITES_FILTER, &trueFilter);
 	else
 		index->setFilter(FilterIndexType::FAVORITES_FILTER, nullptr);
