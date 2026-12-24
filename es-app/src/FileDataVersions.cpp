@@ -5,9 +5,12 @@
 #include "Settings.h"
 #include "SystemData.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 #include <atomic>
 #include <mutex>
 #include <unordered_map>
+
+using Utils::RustText::view;
 
 struct ParentChildIndex
 {
@@ -116,42 +119,43 @@ void FolderData::invalidateParentChildIndex()
 	sIndexVersion++;
 }
 
-// Arcade systems: the parent of a MAME clone is the cloneof set of arcaderoms.xml
-static FileData* findArcadeParent(FileData* game, const std::unordered_map<std::string, FileData*>& gamesByPath)
+// What Rust needs to find the parent of a game. The texts are kept until then
+struct VersionTexts
 {
-	SystemData* system = game->getSystem();
-	if (system == nullptr || !(system->hasPlatformId(PlatformIds::ARCADE) || system->hasPlatformId(PlatformIds::NEOGEO)))
-		return nullptr;
-
-	std::string cloneOf = MameNames::getInstance()->getCloneOf(Utils::FileSystem::getStem(game->getPath()));
-	SystemEnvironmentData* envData = cloneOf.empty() ? nullptr : game->getSystemEnvData();
-	if (envData == nullptr)
-		return nullptr;
-
-	std::string parentPath = envData->mStartPath + "/";
-	parentPath += cloneOf;
-	for (const auto& ext : envData->mSearchExtensions)
+	explicit VersionTexts(const FileData& game)
+	    : path(game.getPath()), parent(game.getMetadata(MetaDataId::ParentGame))
 	{
-		auto it = gamesByPath.find(parentPath + ext);
-		if (it != gamesByPath.cend())
-			return it->second;
+		// Arcade systems: the parent of a MAME clone is the cloneof set of arcaderoms.xml
+		SystemData* system = game.getSystem();
+		if (!parent.empty() || system == nullptr || !(system->hasPlatformId(PlatformIds::ARCADE) || system->hasPlatformId(PlatformIds::NEOGEO)))
+			return;
+
+		cloneOf = MameNames::getInstance()->getCloneOf(Utils::FileSystem::getStem(path));
+		const SystemEnvironmentData* data = cloneOf.empty() ? nullptr : game.getSystemEnvData();
+		if (data == nullptr)
+		{
+			cloneOf.clear();
+			return;
+		}
+
+		folder = data->mStartPath;
+		for (const std::string& extension : data->mSearchExtensions)
+			extensions.push_back(view(extension));
 	}
 
-	return nullptr;
-}
+	EsVersion version() const
+	{
+		return { view(path), view(parent), view(cloneOf), view(folder), { extensions.data(), extensions.size() } };
+	}
 
-static FileData* resolveParentGame(FileData* game, const std::unordered_map<std::string, FileData*>& gamesByPath)
-{
-	// An explicit <parent> wins, even when it can't be found
-	std::string parent = game->getMetadata().get(MetaDataId::ParentGame);
-	if (parent.empty())
-		return findArcadeParent(game, gamesByPath);
+	std::string path;
+	std::string parent;
+	std::string cloneOf;
+	std::string folder;
+	std::vector<EsText> extensions;   // those of the system
+};
 
-	auto it = gamesByPath.find(parent);
-	return it != gamesByPath.cend() ? it->second : nullptr;
-}
-
-// One pass over the games, with a path -> game map, instead of a tree search per game. The caller holds sIndexLock.
+// One pass over the games, in rust/es-utils/src/game_versions.rs. The caller holds sIndexLock.
 ParentChildIndex* FolderData::getParentChildIndex()
 {
 	if (mParentChildIndex == nullptr)
@@ -164,22 +168,30 @@ ParentChildIndex* FolderData::getParentChildIndex()
 
 	std::vector<FileData*> games = getFilesRecursive(GAME);
 
-	std::unordered_map<std::string, FileData*> gamesByPath;
-	gamesByPath.reserve(games.size());
-	for (auto game : games)
-		gamesByPath.emplace(game->getPath(), game);
+	std::vector<VersionTexts> texts;
+	texts.reserve(games.size());
+	for (const FileData* game : games)
+		texts.emplace_back(*game);
+
+	std::vector<EsVersion> versions;
+	versions.reserve(games.size());
+	for (const VersionTexts& game : texts)
+		versions.push_back(game.version());
+
+	std::vector<int64_t> places(games.size());
+	es_versions_parents({ versions.data(), versions.size() }, places.data());
 
 	index->parentOf.clear();
 	index->childrenOf.clear();
 
-	for (auto game : games)
+	for (size_t i = 0; i < games.size(); i++)
 	{
-		FileData* parent = resolveParentGame(game, gamesByPath);
-		if (parent == nullptr || parent == game)
+		if (places[i] < 0)
 			continue;
 
-		index->parentOf[game] = parent;
-		index->childrenOf[parent].push_back(game);
+		FileData* parent = games[places[i]];
+		index->parentOf[games[i]] = parent;
+		index->childrenOf[parent].push_back(games[i]);
 	}
 
 	index->version = version;
