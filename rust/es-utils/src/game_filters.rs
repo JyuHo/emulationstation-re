@@ -493,7 +493,7 @@ fn rating(game: &Metadata) -> &'static [u8] {
 }
 
 /// `2`, `1-4` or `2+` players.
-fn players(text: &[u8]) -> (i32, i32) {
+pub(crate) fn players(text: &[u8]) -> (i32, i32) {
     if text.is_empty() {
         return (-1, -1);
     }

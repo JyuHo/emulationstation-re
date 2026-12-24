@@ -3,6 +3,7 @@
 
 #include "guis/GuiInfoPopup.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "views/gamelist/IGameListView.h"
 #include "views/ViewController.h"
@@ -48,20 +49,13 @@ std::vector<CollectionSystemDecl> CollectionSystemManager::getSystemDecls()
 		if (genre->id == GENRE_SPINNER)   // see AUTO_SPINNER instead
 			continue;
 
-		std::string shortName = genre->parent == nullptr ? genre->nom_en : genre->parent->nom_en + "_" + genre->nom_en;
-		shortName = Utils::String::toLower(shortName);
-		shortName = Utils::String::replace(shortName, " ", "");
-		shortName = Utils::String::replace(shortName, "'", "");
-		shortName = Utils::String::replace(shortName, ",", "");
-		shortName = Utils::String::replace(shortName, "-", "");
-		shortName = Utils::String::replace(shortName, "game", "");
-
-		std::string longName = genre->parent == nullptr ? genre->getLocalizedName() : genre->parent->getLocalizedName() + " / " + genre->getLocalizedName();
+		std::string shortName;
+		es_collection_genre_name(Utils::RustText::view(genre->nom_en), &shortName, Utils::RustText::append);
 
 		CollectionSystemDecl decl;
 		decl.type = (CollectionSystemType)(10000 + genre->id);
 		decl.name = "_" + shortName;
-		decl.longName = longName;
+		decl.longName = genre->getLocalizedName();
 		decl.defaultSortId = FileSorts::FILENAME_ASCENDING;
 		decl.themeFolder = "auto-" + shortName;
 		decl.isCustom = false;

@@ -16,6 +16,7 @@ pub mod challenge_memory;
 pub mod challenge_run;
 pub mod challenge_watch;
 pub mod change;
+pub mod collections;
 pub mod color;
 pub mod compare;
 pub mod config;
