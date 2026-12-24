@@ -5134,7 +5134,7 @@ msgid "LOOKING FOR THE MATCH"
 msgstr "RECHERCHE DE LA PARTIE"
 
 msgid "Your file of this game is not the same as your friend's. The match may stop working. Join anyway?"
-msgstr "Votre fichier de ce jeu n'est pas le même que celui de votre ami. Le match risque de ne pas fonctionner. Rejoindre quand même ?"
+msgstr "Votre fichier de ce jeu n'est pas le même que celui de votre ami. La partie risque de ne pas fonctionner. Rejoindre quand même ?"
 
 msgid "The match starts. Good luck!"
 msgstr "Le match commence. Bonne chance !"
@@ -5149,7 +5149,7 @@ msgid "This match is a draw"
 msgstr "Match nul"
 
 msgid "THE MATCH CANNOT START."
-msgstr "LE MATCH NE PEUT PAS COMMENCER."
+msgstr "LA PARTIE NE PEUT PAS COMMENCER."
 
 msgid "The list of the matches cannot be read"
 msgstr "La liste des parties est illisible"
@@ -5164,7 +5164,7 @@ msgid "This relay does not answer. Choose another one:"
 msgstr "Ce relais ne répond pas. Choisissez-en un autre :"
 
 msgid "QUICK MATCH"
-msgstr "MATCH RAPIDE"
+msgstr "PARTIE RAPIDE"
 
 msgid "PLAY WITH A FRIEND"
 msgstr "JOUER AVEC UN AMI"
@@ -5172,21 +5172,21 @@ msgstr "JOUER AVEC UN AMI"
 msgid "CHECKING YOUR CONNECTION"
 msgstr "VÉRIFICATION DE VOTRE CONNEXION"
 
-msgid "LOOKING FOR AN OPPONENT"
-msgstr "RECHERCHE D'UN ADVERSAIRE"
+msgid "LOOKING FOR A PLAYER"
+msgstr "RECHERCHE D'UN JOUEUR"
 
-msgid "OPPONENT FOUND:"
-msgstr "ADVERSAIRE TROUVÉ :"
+msgid "PLAYER FOUND:"
+msgstr "JOUEUR TROUVÉ :"
 
 #, c-format
 msgid "%s STARTS THE MATCH"
-msgstr "%s LANCE LE MATCH"
+msgstr "%s LANCE LA PARTIE"
 
-msgid "Your opponent did not start the match. Search again."
-msgstr "Votre adversaire n'a pas lancé le match. Relancez une recherche."
+msgid "The other player did not start the match. Search again."
+msgstr "L'autre joueur n'a pas lancé la partie. Relancez une recherche."
 
 msgid "Your connection does not reach any relay, or is too slow for a match."
-msgstr "Votre connexion n'atteint aucun relais, ou elle est trop lente pour un match."
+msgstr "Votre connexion n'atteint aucun relais, ou elle est trop lente pour jouer."
 
 msgid "The server refuses this address for 24 hours: it received too many requests."
 msgstr "Le serveur refuse cette adresse pendant 24 heures : il a reçu trop de requêtes."
@@ -5197,14 +5197,14 @@ msgstr "Trop de recherches. Attendez une minute, puis réessayez."
 msgid "STOP WAITING"
 msgstr "NE PLUS ATTENDRE"
 
-msgid "ES looks for an opponent in the background."
-msgstr "ES cherche un adversaire en arrière-plan."
+msgid "ES looks for a player in the background."
+msgstr "ES cherche un joueur en arrière-plan."
 
 msgid "WAIT IN THE BACKGROUND"
 msgstr "ATTENDRE EN ARRIÈRE-PLAN"
 
-msgid "ES tells you when there is an opponent."
-msgstr "ES vous prévient quand il y a un adversaire."
+msgid "ES tells you when there is a player."
+msgstr "ES vous prévient quand il y a un joueur."
 
 msgid "REFUSE"
 msgstr "REFUSER"
@@ -5213,14 +5213,14 @@ msgstr "REFUSER"
 msgid "WAITING FOR %s"
 msgstr "EN ATTENTE DE %s"
 
-msgid "Your opponent did not accept. ES looks for another one."
-msgstr "Votre adversaire n'a pas accepté. ES en cherche un autre."
+msgid "The other player did not accept. ES looks for another one."
+msgstr "L'autre joueur n'a pas accepté. ES en cherche un autre."
 
-msgid "You did not answer: you do not wait for an opponent anymore."
-msgstr "Vous n'avez pas répondu : vous n'attendez plus d'adversaire."
+msgid "You did not answer: the search has stopped."
+msgstr "Vous n'avez pas répondu : la recherche est arrêtée."
 
-msgid "No opponent for an hour: the search has stopped."
-msgstr "Aucun adversaire depuis une heure : la recherche est arrêtée."
+msgid "Nobody for an hour: the search has stopped."
+msgstr "Personne depuis une heure : la recherche est arrêtée."
 
 msgid "One against one, fighting games"
 msgstr "Un contre un, jeux de combat"
@@ -5231,8 +5231,8 @@ msgstr "CO-OP"
 msgid "Two players, on the same side"
 msgstr "À deux, dans la même équipe"
 
-msgid "CO-OP IS COMING SOON."
-msgstr "LE CO-OP ARRIVE BIENTÔT."
+msgid "NEW TEAMMATE"
+msgstr "NOUVEAU COÉQUIPIER"
 
 msgid "One credit, the best score"
 msgstr "Un crédit, le meilleur score"
@@ -5306,8 +5306,8 @@ msgstr "Unique, même si un autre a votre pseudo"
 msgid "Background"
 msgstr "Fond"
 
-msgid "An opponent with a good connection to you"
-msgstr "Un adversaire avec une bonne connexion"
+msgid "A player with a good connection to you"
+msgstr "Un joueur avec une bonne connexion"
 
 msgid "Gives you a code to share"
 msgstr "Vous donne un code à partager"

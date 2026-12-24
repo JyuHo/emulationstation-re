@@ -5,7 +5,7 @@
 #include "LaunchFollower.h"
 #include "versus/VersusMatch.h"
 
-// The launch of a match: tells the players who won, then shows the result
+// The launch of a match: tells the players who won, then shows the result. There is none when they are on the same side.
 class VersusPlay : public LaunchFollower
 {
   public:

@@ -26,7 +26,7 @@ std::string GuiOnlineVersus::waitingText(const Game& game) const
 
 void GuiOnlineVersus::draw(OnlineCanvas& canvas)
 {
-	drawHeader(canvas, _("VERSUS"));
+	drawHeader(canvas, mIsCoop ? _("CO-OP") : _("VERSUS"));
 	const size_t row = mGame / COLUMNS;
 	const size_t first = row >= ROWS ? (row - ROWS + 1) * COLUMNS : 0;
 	for (size_t i = first; i < std::min(mGames.size(), first + ROWS * COLUMNS); i++)
@@ -47,12 +47,12 @@ void GuiOnlineVersus::drawGame(OnlineCanvas& canvas, size_t index, const OnlineA
 	canvas.card(area, isHere ? OnlineColor::LIGHT : OnlineColor::CARD);
 
 	const OnlineArea art = { area.x + 8, area.y + 24, area.w - 16, 206 };
-	canvas.fill(art, isChosen ? OnlineColor::RED : OnlineColor::BUTTON);
+	canvas.fill(art, isChosen ? (mIsCoop ? OnlineColor::TEAL : OnlineColor::RED) : OnlineColor::BUTTON);
 	const unsigned int tint = isMissing ? 0xFFFFFF50 : 0xFFFFFFFF;
 	if (isMissing || !canvas.picture(game.file->getImagePath(), art, isChosen ? 0xFFFFFFFF : 0xFFFFFFB0))
 	{
-		canvas.sprite(":/online/boxer.png", { art.x, art.y + 30, art.w * 0.54F, art.h - 30 }, false, tint);
-		canvas.sprite(":/online/ninja.png", { art.x + art.w * 0.46F, art.y + 30, art.w * 0.54F, art.h - 30 }, true, tint);
+		canvas.sprite(mIsCoop ? ":/online/knight.png" : ":/online/boxer.png", { art.x, art.y + 30, art.w * 0.54F, art.h - 30 }, false, tint);
+		canvas.sprite(mIsCoop ? ":/online/cat.png" : ":/online/ninja.png", { art.x + art.w * 0.46F, art.y + 30, art.w * 0.54F, art.h - 30 }, !mIsCoop, tint);
 	}
 
 	const unsigned int color = isHere ? OnlineColor::GROUND : (isMissing ? OnlineColor::GREY : OnlineColor::LIGHT);

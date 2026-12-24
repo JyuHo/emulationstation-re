@@ -2,7 +2,6 @@
 
 #include "LocaleES.h"
 #include "Window.h"
-#include "guis/GuiMsgBox.h"
 #include "guis/GuiOnlineChallenges.h"
 #include "guis/GuiOnlineVersus.h"
 
@@ -14,13 +13,13 @@ void GuiOnline::addPanels()
 		    canvas.sprite(":/online/punk.png", { area.x, area.y, area.w * 0.48F, area.h });
 		    canvas.sprite(":/online/robot.png", { area.x + area.w * 0.52F, area.y, area.w * 0.48F, area.h }, true); },
 	    [this]
-	    { mWindow->pushGui(new GuiOnlineVersus(mWindow)); } });
+	    { mWindow->pushGui(new GuiOnlineVersus(mWindow, false)); } });
 	mPanels.push_back({ _("CO-OP"), _("Two players, on the same side"), OnlineColor::TEAL, [](OnlineCanvas& canvas, const OnlineArea& area)
 	    {
 		    canvas.sprite(":/online/knight.png", { area.x, area.y, area.w * 0.55F, area.h });
 		    canvas.sprite(":/online/cat.png", { area.x + area.w * 0.45F, area.y, area.w * 0.55F, area.h }); },
 	    [this]
-	    { mWindow->pushGui(new GuiMsgBox(mWindow, _("CO-OP IS COMING SOON."), _("OK"))); } });
+	    { mWindow->pushGui(new GuiOnlineVersus(mWindow, true)); } });
 	mPanels.push_back({ _("CHALLENGES"), _("One credit, the best score"), OnlineColor::AMBER, [](OnlineCanvas& canvas, const OnlineArea& area)
 	    { canvas.sprite(":/online/trophy.png", area.inside(area.w * 0.08F), false, 0x4A3A1CFF); },
 	    [this]

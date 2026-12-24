@@ -1,4 +1,5 @@
-//! A match between two players: its definition, and the referee that finds the winner in the memory of the game.
+//! A match between two players: its definition, and the referee that finds the winner in the memory of the game. In a game
+//! where both are on the same side, there is no winner to find.
 //!
 //! Each player has their own referee, and the result only counts when both say the same.
 
@@ -21,6 +22,13 @@ pub struct Versus {
     pub core: Vec<u8>,
     /// The names of the files of the game, without extension
     pub games: Vec<Vec<u8>>,
+    /// None when both players are on the same side
+    pub duel: Option<Duel>,
+}
+
+/// Where to find who wins
+#[derive(Clone, Debug, PartialEq)]
+pub struct Duel {
     /// How many wins each player has in this match: rounds, or members of the other team
     pub wins: [Cell; 2],
     /// How many of them end the match
@@ -41,6 +49,19 @@ fn pair<T>(
         .map_err(|_| format!("\"{name}\" must have two values"))
 }
 
+impl Duel {
+    fn read(root: View) -> Result<Self, String> {
+        let target: Option<i64> = root.get("target").integer();
+        Ok(Duel {
+            wins: pair(root.get("wins"), "wins", Cell::read)?,
+            target: target
+                .filter(|target| (1..=99).contains(target))
+                .ok_or("\"target\" is not between 1 and 99")?,
+            humans: pair(root.get("humans"), "humans", Condition::read)?,
+        })
+    }
+}
+
 impl Versus {
     pub fn read(json: &[u8]) -> Result<Self, String> {
         let json = Json::parse(json)?;
@@ -55,18 +76,18 @@ impl Versus {
             let wrong = || format!("\"{name}\" must only have letters, digits, - and _");
             is_name(text).then(|| text.to_vec()).ok_or_else(wrong)
         };
-        let target: Option<i64> = root.get("target").integer();
+        let duel = match root.field("mode") {
+            b"" => Some(Duel::read(root)?),
+            b"coop" => None,
+            _ => return Err("its \"mode\" is unknown".into()),
+        };
         let versus = Versus {
             id: name("id")?,
             name: root.field("name").to_vec(),
             system: name("system")?,
             core: name("core")?,
             games: texts(root.get("games")),
-            wins: pair(root.get("wins"), "wins", Cell::read)?,
-            target: target
-                .filter(|target| (1..=99).contains(target))
-                .ok_or("\"target\" is not between 1 and 99")?,
-            humans: pair(root.get("humans"), "humans", Condition::read)?,
+            duel,
         };
         if versus.games.is_empty() {
             return Err("\"games\" is empty".into());
@@ -180,16 +201,18 @@ pub(crate) mod tests {
     #[test]
     fn definitions() {
         let versus = Versus::read(DEFINITION.as_bytes()).unwrap();
+        let duel = versus.duel.unwrap();
         assert_eq!(
             (
-                versus.target,
-                versus.wins[1].address,
-                versus.humans[0].cell.address
+                duel.target,
+                duel.wins[1].address,
+                duel.humans[0].cell.address
             ),
             (3, 0xa869, 0xfdb7)
         );
         for (right, wrong, why) in [
             (r#""format":1"#, r#""format":2"#, "format"),
+            (r#""name":"KOF""#, r#""mode":"race""#, "\"mode\""),
             (r#""target":3"#, r#""target":0"#, "\"target\""),
             (r#"{"address":"a868","space":"ram"},"#, "", "two values"),
             (r#","value":1}]"#, "}]", "\"humans\""),
@@ -200,6 +223,14 @@ pub(crate) mod tests {
             let error = Versus::read(definition.as_bytes()).unwrap_err();
             assert!(error.contains(why), "{error}");
         }
+    }
+
+    #[test]
+    fn a_game_on_the_same_side() {
+        let definition =
+            br#"{"format":1,"id":"mslugx","name":"Metal Slug X","mode":"coop","system":"arcade",
+            "core":"fbneo","games":["mslugx"]}"#;
+        assert_eq!(Versus::read(definition).unwrap().duel, None);
     }
 
     /// The games that ES has

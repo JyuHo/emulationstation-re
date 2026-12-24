@@ -4457,17 +4457,17 @@ msgstr ""
 msgid "CHECKING YOUR CONNECTION"
 msgstr ""
 
-msgid "LOOKING FOR AN OPPONENT"
+msgid "LOOKING FOR A PLAYER"
 msgstr ""
 
-msgid "OPPONENT FOUND:"
+msgid "PLAYER FOUND:"
 msgstr ""
 
 #, c-format
 msgid "%s STARTS THE MATCH"
 msgstr ""
 
-msgid "Your opponent did not start the match. Search again."
+msgid "The other player did not start the match. Search again."
 msgstr ""
 
 msgid "Your connection does not reach any relay, or is too slow for a match."
@@ -4482,13 +4482,13 @@ msgstr ""
 msgid "STOP WAITING"
 msgstr ""
 
-msgid "ES looks for an opponent in the background."
+msgid "ES looks for a player in the background."
 msgstr ""
 
 msgid "WAIT IN THE BACKGROUND"
 msgstr ""
 
-msgid "ES tells you when there is an opponent."
+msgid "ES tells you when there is a player."
 msgstr ""
 
 msgid "REFUSE"
@@ -4498,13 +4498,13 @@ msgstr ""
 msgid "WAITING FOR %s"
 msgstr ""
 
-msgid "Your opponent did not accept. ES looks for another one."
+msgid "The other player did not accept. ES looks for another one."
 msgstr ""
 
-msgid "You did not answer: you do not wait for an opponent anymore."
+msgid "You did not answer: the search has stopped."
 msgstr ""
 
-msgid "No opponent for an hour: the search has stopped."
+msgid "Nobody for an hour: the search has stopped."
 msgstr ""
 
 msgid "One against one, fighting games"
@@ -4516,7 +4516,7 @@ msgstr ""
 msgid "Two players, on the same side"
 msgstr ""
 
-msgid "CO-OP IS COMING SOON."
+msgid "NEW TEAMMATE"
 msgstr ""
 
 msgid "One credit, the best score"
@@ -4591,7 +4591,7 @@ msgstr ""
 msgid "Background"
 msgstr ""
 
-msgid "An opponent with a good connection to you"
+msgid "A player with a good connection to you"
 msgstr ""
 
 msgid "Gives you a code to share"

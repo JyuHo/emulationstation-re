@@ -21,6 +21,9 @@ VersusPlay::~VersusPlay()
 
 bool VersusPlay::start(const es::launcher::Launch* launch)
 {
+	if (mMatch->versus->isCoop)
+		return true;
+
 	const std::string started = _("The match starts. Good luck!");
 	const std::string won = _("You win this match!");
 	const std::string lost = _("You lose this match");
@@ -46,5 +49,6 @@ void VersusPlay::finish()
 
 void VersusPlay::show() const
 {
-	GuiVersus::showScore(mWindow, *mMatch, mScore);
+	if (!mMatch->versus->isCoop)
+		GuiVersus::showScore(mWindow, *mMatch, mScore);
 }

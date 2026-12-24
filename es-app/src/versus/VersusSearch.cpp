@@ -17,7 +17,7 @@ std::shared_ptr<VersusMatch> VersusSearch::run(const VersusProgress& progress, s
 {
 	while (find(progress, error))
 	{
-		progress.tell(_("OPPONENT FOUND:") + " " + mOpponent.label());
+		progress.tell(_("PLAYER FOUND:") + " " + mOpponent.label());
 		if (accept(progress, error))
 			return progress.pause(2500) ? meet(mGame, progress, error) : nullptr;
 		if (!error.empty())
@@ -34,7 +34,7 @@ bool VersusSearch::find(const VersusProgress& progress, std::string& error)
 		if (!measure(error))
 			return false;
 	}
-	progress.tell(_("LOOKING FOR AN OPPONENT"));
+	progress.tell(_("LOOKING FOR A PLAYER"));
 	if (!progress.isCancelled() && wait(progress, error))
 		return true;
 	leave();

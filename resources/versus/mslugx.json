@@ -1,0 +1,9 @@
+{
+  "format": 1,
+  "id": "mslugx",
+  "name": "Metal Slug X",
+  "mode": "coop",
+  "system": "arcade",
+  "core": "fbneo",
+  "games": ["mslugx"]
+}

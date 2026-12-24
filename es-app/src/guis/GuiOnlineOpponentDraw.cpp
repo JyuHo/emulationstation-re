@@ -25,7 +25,9 @@ void GuiOnlineOpponent::drawSides(OnlineCanvas& canvas) const
 {
 	const OnlineArea screen = canvas.screen();
 	const OnlineArea field = { screen.x, 170, screen.w, 620 };
-	canvas.fill(field, 0xA92A35FF);
+	const bool isCoop = mSearch->versus()->isCoop;
+	const std::string sign = isCoop ? "+" : "VS";
+	canvas.fill(field, isCoop ? 0x1C7F70FF : 0xA92A35FF);
 	canvas.slope(field, 1080, 880, OnlineColor::GROUND);
 	canvas.slope(field, 1100, 900, 0x2F4AA8FF);
 	canvas.stripes(field, 120);
@@ -33,9 +35,9 @@ void GuiOnlineOpponent::drawSides(OnlineCanvas& canvas) const
 	// the server does not say yet who the opponent looks like
 	canvas.sprite(":/online/boxer.png", { 1190, 210, 580, 580 }, true, 0x10121CFF);
 	canvas.text("?", { 1190, 300, 580, 260 }, { 200, OnlineColor::LIGHT, ALIGN_CENTER, true });
-	canvas.text("VS", { 769, 370, 400, 220 }, { 180, OnlineColor::GROUND, ALIGN_CENTER, true });
-	canvas.text("VS", { 760, 360, 400, 220 }, { 180, OnlineColor::LIGHT, ALIGN_CENTER, true });
-	canvas.text(_("NEW CHALLENGER"), { 80, 30, 1760, 120 }, { 88, OnlineColor::AMBER, ALIGN_CENTER, true });
+	canvas.text(sign, { 769, 370, 400, 220 }, { 180, OnlineColor::GROUND, ALIGN_CENTER, true });
+	canvas.text(sign, { 760, 360, 400, 220 }, { 180, OnlineColor::LIGHT, ALIGN_CENTER, true });
+	canvas.text(isCoop ? _("NEW TEAMMATE") : _("NEW CHALLENGER"), { 80, 30, 1760, 120 }, { 88, OnlineColor::AMBER, ALIGN_CENTER, true });
 }
 
 void GuiOnlineOpponent::drawQuestion(OnlineCanvas& canvas)

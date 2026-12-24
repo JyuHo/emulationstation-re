@@ -41,7 +41,7 @@ namespace
 				return VersusOffer::ask(window, search, wait.isCancelled);
 		}
 		if (!wait.isCancelled)
-			window->displayNotificationMessage(error.empty() ? _("No opponent for an hour: the search has stopped.") : error);
+			window->displayNotificationMessage(error.empty() ? _("Nobody for an hour: the search has stopped.") : error);
 	}
 }   // namespace
 

@@ -1557,6 +1557,7 @@ extern "C"
 		EsText name;
 		EsText system;
 		EsText core;
+		bool isCoop;   // both players are on the same side: nobody wins
 	};
 
 	// Short sums of the game and of the core

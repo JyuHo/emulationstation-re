@@ -21,11 +21,12 @@ namespace
 	}
 }   // namespace
 
-GuiOnlineVersus::GuiOnlineVersus(Window* window)
-    : OnlinePage(window)
+GuiOnlineVersus::GuiOnlineVersus(Window* window, bool isCoop)
+    : OnlinePage(window), mIsCoop(isCoop)
 {
 	for (const auto& versus : VersusGames::load())
-		mGames.push_back({ versus, VersusGames::findGame(*versus) });
+		if (versus->isCoop == isCoop)
+			mGames.push_back({ versus, VersusGames::findGame(*versus) });
 	// the ones that can be played come first
 	std::ranges::stable_partition(mGames, [](const Game& game)
 	    { return game.file != nullptr; });
@@ -45,16 +46,16 @@ std::vector<GuiOnlineVersus::Action> GuiOnlineVersus::actions() const
 	if (!mGames.empty() && mGames[mGame].file != nullptr)
 	{
 		const Game& game = mGames[mGame];
-		list.push_back({ _("QUICK MATCH"), _("An opponent with a good connection to you"), [window, game]
+		list.push_back({ _("QUICK MATCH"), _("A player with a good connection to you"), [window, game]
 		    { VersusQuickMatch::start(window, game.versus, game.file); } });
 		if (VersusWait::isRunning(*game.versus))
-			list.push_back({ _("STOP WAITING"), _("ES looks for an opponent in the background."), []
+			list.push_back({ _("STOP WAITING"), _("ES looks for a player in the background."), []
 			    { VersusWait::cancel(); } });
 		else
-			list.push_back({ _("WAIT IN THE BACKGROUND"), _("ES tells you when there is an opponent."), [window, game]
+			list.push_back({ _("WAIT IN THE BACKGROUND"), _("ES tells you when there is a player."), [window, game]
 			    {
 				    VersusWait::start(window, game.versus, game.file);
-				    window->displayNotificationMessage(_("ES looks for an opponent in the background.")); } });
+				    window->displayNotificationMessage(_("ES looks for a player in the background.")); } });
 		list.push_back({ _("PLAY WITH A FRIEND"), _("Gives you a code to share"), [window, game]
 		    { GuiVersusHost::show(window, game.versus, game.file); } });
 	}

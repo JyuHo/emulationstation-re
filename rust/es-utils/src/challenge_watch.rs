@@ -3,7 +3,7 @@
 use crate::challenge::{Challenge, Rules};
 use crate::challenge_memory::{Cell, Condition};
 use crate::challenge_run::{Event, Referee, Refusal, Run, Sample};
-use crate::versus::{self, Versus};
+use crate::versus::{self, Duel};
 use std::io;
 use std::net::{Ipv4Addr, UdpSocket};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -127,11 +127,11 @@ impl Memory {
     }
 
     /// Nothing when a part cannot be read
-    pub fn versus(&mut self, versus: &Versus) -> Option<versus::Sample> {
-        let [left, right] = &versus.humans;
+    pub fn versus(&mut self, duel: &Duel) -> Option<versus::Sample> {
+        let [left, right] = &duel.humans;
         Some(versus::Sample {
             humans: self.holds(left)? && self.holds(right)?,
-            wins: [self.read(&versus.wins[0])?, self.read(&versus.wins[1])?],
+            wins: [self.read(&duel.wins[0])?, self.read(&duel.wins[1])?],
         })
     }
 

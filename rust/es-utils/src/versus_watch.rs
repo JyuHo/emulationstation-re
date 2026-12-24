@@ -1,7 +1,7 @@
 //! Follows the matches of two players while `RetroArch` runs, and tells them who won.
 
 use crate::challenge_watch::Memory;
-use crate::versus::{Event, Outcome, Referee, Versus};
+use crate::versus::{Duel, Event, Outcome, Referee};
 use std::io;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -48,18 +48,18 @@ pub struct Watch {
 
 fn follow(
     mut memory: Memory,
-    versus: &Versus,
+    duel: &Duel,
     side: usize,
     messages: &Messages,
     stop: &AtomicBool,
 ) -> Score {
     let clock = Instant::now();
-    let mut referee = Referee::new(versus.target);
+    let mut referee = Referee::new(duel.target);
     let mut score = Score::default();
     let mut playing = false;
     while !stop.load(Ordering::Relaxed) {
         thread::sleep(PERIOD);
-        let Some(sample) = memory.versus(versus) else {
+        let Some(sample) = memory.versus(duel) else {
             continue;
         };
         match referee.sample(clock.elapsed().as_secs_f64(), sample) {
@@ -88,13 +88,13 @@ fn follow(
 
 impl Watch {
     /// `RetroArch` does not have to be started yet.
-    pub fn start(versus: &Versus, port: u16, side: usize, messages: Messages) -> io::Result<Self> {
+    pub fn start(duel: &Duel, port: u16, side: usize, messages: Messages) -> io::Result<Self> {
         let memory = Memory::open(port)?;
         let stop = Arc::new(AtomicBool::new(false));
-        let (versus, stopped) = (versus.clone(), Arc::clone(&stop));
+        let (duel, stopped) = (duel.clone(), Arc::clone(&stop));
         let thread = thread::Builder::new()
             .name("versus".into())
-            .spawn(move || follow(memory, &versus, side, &messages, &stopped))?;
+            .spawn(move || follow(memory, &duel, side, &messages, &stopped))?;
         Ok(Watch { stop, thread })
     }
 
@@ -109,6 +109,7 @@ impl Watch {
 mod tests {
     use super::*;
     use crate::versus::tests::DEFINITION;
+    use crate::versus::Versus;
     use std::net::{Ipv4Addr, UdpSocket};
     use std::sync::Mutex;
 
@@ -152,7 +153,7 @@ mod tests {
             lost: text("lost"),
             draw: text("draw"),
         };
-        let watch = Watch::start(&versus, port, 1, messages).unwrap();
+        let watch = Watch::start(&versus.duel.unwrap(), port, 1, messages).unwrap();
         for wins in [0, 3, 0] {
             *left.lock().unwrap() = wins;
             thread::sleep(Duration::from_millis(1100));

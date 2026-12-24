@@ -55,6 +55,25 @@ To check a definition with a RetroArch that runs, with its network commands on:
 cd rust && cargo run --example versus -- ../resources/versus/sfiii3.json 55355
 ```
 
+### Co-op
+
+A game where both players are on the same side has `"mode": "coop"`, and no `wins`, `target` nor `humans`: nobody wins, so ES does
+not read the memory and shows no result. The search, the code and the locked settings are the same.
+
+```json
+{
+  "format": 1,
+  "id": "mslugx",
+  "name": "Metal Slug X",
+  "mode": "coop",
+  "system": "arcade",
+  "core": "fbneo",
+  "games": ["mslugx"]
+}
+```
+
+A new game is only added once it was played with two RetroArch through netplay.
+
 ## A match
 
 ```

@@ -24,7 +24,7 @@ GuiVersusSearch::GuiVersusSearch(Window* window, const std::shared_ptr<const Ver
 		          GuiVersus::showError(window, result.error);
 	          else if (result.isRefused)
 	          {
-		          window->displayNotificationMessage(_("Your opponent did not accept. ES looks for another one."));
+		          window->displayNotificationMessage(_("The other player did not accept. ES looks for another one."));
 		          VersusWait::start(window, versus, game);
 	          } }),
       mIsCancelled(isCancelled)

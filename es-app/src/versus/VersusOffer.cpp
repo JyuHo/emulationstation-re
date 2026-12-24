@@ -22,7 +22,7 @@ void VersusOffer::ask(Window* window, const std::shared_ptr<VersusSearch>& searc
 
 	auto given = VersusReply::None;
 	if (answer->compare_exchange_strong(given, VersusReply::Late) && !isCancelled)
-		window->displayNotificationMessage(_("You did not answer: you do not wait for an opponent anymore."));
+		window->displayNotificationMessage(_("You did not answer: the search has stopped."));
 	if (given != VersusReply::Yes)
 		search->leave();
 }
