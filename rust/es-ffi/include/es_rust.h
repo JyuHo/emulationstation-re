@@ -810,6 +810,69 @@ extern "C"
 	// The system of a platform among those of ES, or nothing. "binding" is the platform that the server gives to the folder
 	void es_romm_system(EsText platform, EsText folder, EsText binding, EsTexts systems, void* out, EsAppend append);
 
+	// The BIOS files that miss, in the report of batocera-systems. The texts are only valid during the call
+	struct EsRommMissing
+	{
+		EsText system;
+		EsText path;
+		EsTexts md5s;   // empty: any file with this name
+	};
+
+	struct EsRommFirmware
+	{
+		EsText system;
+		EsText name;
+		EsText md5;
+	};
+
+	struct EsRommFirmwares
+	{
+		const EsRommFirmware* items;
+		size_t count;
+	};
+
+	void es_romm_bios_report(EsTexts lines, void* out, void (*add)(void* out, const EsRommMissing* missing));
+	size_t es_romm_bios_find(const EsRommMissing* missing, EsRommFirmwares firmware);   // the count if there is none
+
+	// The saves of the games. The texts are only valid during the call
+	struct EsRommSaveRule
+	{
+		EsText folder;
+		EsTexts extensions;
+		bool isFolder;
+	};
+
+	struct EsRommSave
+	{
+		EsText stem;
+		EsTexts extensions;
+		bool isFolder;
+	};
+
+	void es_romm_save_rule(EsText emulator, EsText system, void* out, void (*set)(void* out, const EsRommSaveRule* rule));
+	EsText es_romm_core_name(EsText core);   // the same text or a constant
+	void es_romm_state_name(EsText pattern, EsText game, EsText slot, void* out, EsAppend append);
+	// The file for a file of the server, or nothing if it has no place
+	void es_romm_save_name(const EsRommSave* save, EsText name, bool inArchive, void* out, EsAppend append);
+	bool es_romm_save_pack(EsTexts names, EsTexts paths, void* out, EsAppend append);   // false if one cannot be read
+
+	// The play sessions that wait
+	struct EsRommSession
+	{
+		int32_t game;
+		int64_t start;   // seconds since 1970
+		int64_t end;
+	};
+
+	struct EsRommSessions
+	{
+		const EsRommSession* items;
+		size_t count;
+	};
+
+	void es_romm_sessions_read(EsText text, void* out, void (*add)(void* out, const EsRommSession* session));
+	void es_romm_sessions_write(EsRommSessions sessions, bool asRequest, void* out, EsAppend append);
+
 	// The catalog of the emulators. The texts and the lists are only valid during the call that gives them, and the
 	// functions that receive them must not throw.
 	enum EsBuildKind : int32_t

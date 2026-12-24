@@ -165,6 +165,14 @@ pub fn release_date(milliseconds: i64) -> Option<String> {
     (milliseconds > 0).then(|| format!("{year:04}{month:02}{day:02}T000000"))
 }
 
+/// A time as `2026-10-16T10:11:12Z`, from its seconds since 1970.
+pub fn utc(seconds: i64) -> String {
+    let (year, month, day) = date(seconds.div_euclid(86400));
+    let time = seconds.rem_euclid(86400);
+    let (hour, minute, second) = (time / 3600, time / 60 % 60, time % 60);
+    format!("{year}-{month:02}-{day:02}T{hour:02}:{minute:02}:{second:02}Z")
+}
+
 /// The extension of a file in lower case, with its point.
 pub fn lower_extension(name: &[u8]) -> Vec<u8> {
     let mut extension = path::extension(name, true).to_vec();

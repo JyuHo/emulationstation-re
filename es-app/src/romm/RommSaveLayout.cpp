@@ -1,46 +1,31 @@
 #include "romm/RommSaveLayout.h"
 
 #include "FileData.h"
-#include "Log.h"
 #include "Paths.h"
 #include "SaveStateConfigFile.h"
 #include "SystemData.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/RustTexts.h"
 #include "utils/StringUtil.h"
-#include "utils/ZipFile.h"
 #include "utils/md5.h"
 
-#include <algorithm>
-#include <cstdint>
-#include <cstdlib>
-#include <cstring>
-#include <cstdio>
 #include <fstream>
-#include <set>
 #include <sstream>
 
 namespace Romm
 {
-	// Saves named after the rom, by emulator (states: es_savestates.cfg)
-	struct SaveRule
-	{
-		const char* emulator;
-		const char* folder;                    // under the saves path
-		std::vector<std::string> extensions;   // <rom stem><ext>
-		bool folderSave;                       // <folder>/<rom stem>/
-	};
+	using Utils::RustText::append;
+	using Utils::RustText::text;
+	using Utils::RustText::view;
 
-	static const std::vector<SaveRule>& saveRules()
+	// The names of the saves and of the states are in Rust: rust/es-utils/src/romm_saves.rs. Saves are named after the
+	// rom, by emulator (states: es_savestates.cfg).
+	static void setRule(void* out, const EsRommSaveRule* rule) noexcept
 	{
-		static const std::vector<SaveRule> rules = {
-			// RetroArch: /userdata/saves/<system>
-			{ "libretro", "{{system}}", { ".srm", ".sav", ".rtc", ".dsv", ".eep", ".sra", ".fla", ".mpk", ".mcr", ".brm", ".bkr", ".bcr" }, false },
-			{ "retroarch", "{{system}}", { ".srm", ".sav", ".rtc", ".dsv", ".eep", ".sra", ".fla", ".mpk", ".mcr", ".brm", ".bkr", ".bcr" }, false },
-			{ "melonds", "nds", { ".sav" }, false },
-			{ "mame", "mame/nvram", {}, true },
-		};
-
-		return rules;
+		auto& layout = *static_cast<SaveLayout*>(out);
+		layout.saveDir = text(rule->folder);
+		layout.saveExtensions = Utils::RustText::texts(rule->extensions);
+		layout.saveIsFolder = rule->isFolder;
 	}
 
 	// Utils::FileSystem reads text mode on Windows and drops a BOM
@@ -56,33 +41,13 @@ namespace Romm
 		return data.str();
 	}
 
-	bool writeBinaryFile(const std::string& path, const std::string& bytes)
-	{
-		std::string tmp = path + ".tmp";
-		{
-#if defined(_WIN32)
-			std::ofstream file(Utils::String::convertToWideString(tmp), std::ios::binary | std::ios::trunc);
-#else
-			std::ofstream file(tmp, std::ios::binary | std::ios::trunc);
-#endif
-			if (!file)
-				return false;
-
-			file.write(bytes.data(), (std::streamsize)bytes.size());
-			if (!file)
-				return false;
-		}
-
-		return Utils::FileSystem::renameFile(tmp, path, true) && Utils::FileSystem::exists(path);
-	}
-
 	std::string LocalSaveUnit::fingerprint() const
 	{
-		std::string text = "save:" + saveHash;
+		std::string content = "save:" + saveHash;
 		for (auto& state : states)
-			text += "|" + state.first + ":" + state.second.hash;
+			content += "|" + state.first + ":" + state.second.hash;
 
-		return MD5(text).hexdigest();
+		return MD5(content).hexdigest();
 	}
 
 	SaveLayout RommSaveLayout::forGame(FileData* game)
@@ -108,16 +73,11 @@ namespace Romm
 		const std::string path = source->getPath();
 		const std::string savesPath = Paths::getSavesPath();
 
-		for (auto& rule : saveRules())
+		es_romm_save_rule(view(layout.emulator), view(system->getName()), &layout, setRule);
+		if (layout.hasSave())
 		{
-			if (layout.emulator != rule.emulator)
-				continue;
-
-			layout.saveDir = Utils::FileSystem::combine(savesPath, Utils::String::replace(rule.folder, "{{system}}", system->getName()));
+			layout.saveDir = Utils::FileSystem::combine(savesPath, layout.saveDir);
 			layout.saveStem = Utils::FileSystem::getStem(path);
-			layout.saveExtensions = rule.extensions;
-			layout.saveIsFolder = rule.folderSave;
-			break;
 		}
 
 		// es_savestates.cfg: this emulator and core, else the emulator
@@ -144,13 +104,9 @@ namespace Romm
 
 	static std::string slotText(const std::string& pattern, const std::string& romName, const std::string& slot)
 	{
-		int n = Utils::String::toInteger(slot);
-		std::string text = Utils::String::replace(pattern, "{{romfilename}}", romName);
-		text = Utils::String::replace(text, "{{slot}}", n == 0 ? "" : std::to_string(n));
-		text = Utils::String::replace(text, "{{slot0}}", std::to_string(n));
-		text = Utils::String::replace(text, "{{slot00}}", Utils::String::padLeft(std::to_string(n), 2, '0'));
-		text = Utils::String::replace(text, "{{slot2d}}", Utils::String::padLeft(std::to_string(n), 2, '0'));
-		return text;
+		std::string name;
+		es_romm_state_name(view(pattern), view(romName), view(slot), &name, append);
+		return name;
 	}
 
 	std::string RommSaveLayout::stateFile(const SaveLayout& layout, const std::string& slot)
@@ -164,26 +120,7 @@ namespace Romm
 
 	std::string RommSaveLayout::libretroCoreName(const std::string& core)
 	{
-		// Batocera's renamed cores (other builds such as genesisplusgx-wide keep their name)
-		static const std::map<std::string, std::string> renamed = {
-			{ "genesisplusgx", "genesis_plus_gx" },
-			{ "mupen64plus-next", "mupen64plus_next" },
-			{ "pce", "mednafen_pce" },
-			{ "pce_fast", "mednafen_pce_fast" },
-			{ "pcfx", "mednafen_pcfx" },
-			{ "vb", "mednafen_vb" },
-			{ "beetle-saturn", "mednafen_saturn_hw" },
-			{ "mame078plus", "mame2003_plus" },
-			{ "imame4all", "mame2000" },
-			{ "fbalpha", "fbalpha2012" },
-			{ "pocketsnes", "snes9x2002" },
-			{ "snes9x_next", "snes9x2010" },
-			{ "vba-m", "vbam" },
-			{ "bsnes_hd", "bsnes_hd_beta" },
-		};
-
-		auto it = renamed.find(core);
-		return it == renamed.cend() ? core : it->second;
+		return text(es_romm_core_name(view(core)));
 	}
 
 	std::string RommSaveLayout::stateScreenshot(const SaveLayout& layout, const std::string& slot)
