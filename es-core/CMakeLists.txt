@@ -158,6 +158,7 @@ set(CORE_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/md5.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/HexDigest.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/RustText.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/RustTexts.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/JsonDocument.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/JsonLoose.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/JsonValue.h

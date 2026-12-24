@@ -53,6 +53,16 @@ impl Texts {
     }
 }
 
+/// To give the texts to C++, for the time of a call.
+impl From<&[Text]> for Texts {
+    fn from(items: &[Text]) -> Self {
+        Self {
+            items: items.as_ptr(),
+            count: items.len(),
+        }
+    }
+}
+
 pub type Append = unsafe extern "C" fn(out: *mut c_void, data: *const u8, length: usize);
 
 /// # Safety

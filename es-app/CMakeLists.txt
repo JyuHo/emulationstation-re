@@ -621,7 +621,6 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommAuth.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMedia.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommPlatforms.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommPlatformsData.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCatalog.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCatalogPrepare.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCatalogSnapshot.cpp
@@ -928,7 +927,6 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/EmulatorCatalog.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogSystemConfig.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogSystemConfigXml.cpp
-        ${ES_JSON_SOURCES}
         ${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogSystemConfigWrite.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemConfigMerge.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp
@@ -1009,7 +1007,6 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/romm_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommBiosData.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommPlatforms.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommPlatformsData.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommUrl.cpp
         ${ES_STRINGUTIL_SOURCES})
     target_include_directories(es-app-romm-tests PRIVATE
@@ -1020,8 +1017,7 @@ if(ES_TESTS)
 
     add_executable(es-app-update-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/update_tests.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/updates/Release.cpp
-        ${ES_JSON_SOURCES})
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/updates/Release.cpp)
     target_include_directories(es-app-update-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-app-update-tests PRIVATE es-rust)

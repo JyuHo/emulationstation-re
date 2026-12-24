@@ -86,9 +86,12 @@ A module is done when the parity test passes. A difference with the old code is 
 | RetroAchievements and list of the themes | the hashes of the official games in Rust; `RetroAchievementsData` and `ApiSystemTheme` read the other answers with `Utils::Json`. The requests stay in C++ | An answer that is not as expected could stop the program. Numbers that an `int` cannot hold are kept in the fields that are texts |
 | RomM: answers and files | read and written with `Utils::Json`, through `romm/RommJson.h`. The requests stay in C++ | A number that is too large for its field is ignored, where it became another number. A list of stored media that is not as expected could stop the program |
 | RomM: rules | what a game with several files is, the order of its discs, addresses, dates and the texts of the requests | A date must have its exact form, with two digits for the hours of its time zone |
+| RomM: platforms | the system of ES for a platform of the server | None |
 | Challenges | the definitions, the referee of a run, the reading of the memory of the game through RetroArch, the history and the ranking. The menus and the requests are in C++ | Nothing before: they are new, see [Challenges](../docs/challenges.md) |
 | Matches of two players | the definitions and the referee of a match. Nothing uses them in ES yet | Nothing before: they are new, see [Versus](../docs/versus.md) |
 | Identifiers of games | `GameIdentity`, `N64Identity` and what they used: the names of the saved states of Dolphin, DuckStation, PCSX2, PPSSPP, Azahar and Mupen64Plus, from the header of the disc or of the cartridge | A file in a folder of more than one sector of the disc is found. A damaged disc of a PSP game no longer takes up to 4 GB of memory |
+| Rules of the emulator catalog | what this computer can install, the list of what ES installed, and which identifiers are safe | None |
+| Releases of ES | reading `latest.json` and comparing two versions | A version with a number too large could stop the program |
 | Other files and answers in JSON | web API, emulator catalog, releases, keyboard files, NetPlay lobby, sound cards, discs of a game and pictures of the screensaver, read and written with `Utils::Json` | A file that is not as expected could stop the program. The web API gives the theme of a system once: it was there twice, and the second one was right |
 
 `format` (C's `printf`), `join` and the other one-line functions of `Utils::String` stay in C++ until their callers move:

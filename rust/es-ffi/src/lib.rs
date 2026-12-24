@@ -10,6 +10,7 @@
 mod achievements;
 mod arcade;
 mod arcade_db;
+mod catalog;
 mod challenge;
 mod compare;
 mod config;
