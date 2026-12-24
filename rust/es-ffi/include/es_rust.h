@@ -810,6 +810,10 @@ extern "C"
 	// The system of a platform among those of ES, or nothing. "binding" is the platform that the server gives to the folder
 	void es_romm_system(EsText platform, EsText folder, EsText binding, EsTexts systems, void* out, EsAppend append);
 
+	// The search of games by name: 0 when the name does not answer, else the smallest is the best one
+	int32_t es_search_filter(EsText name, EsText filter, bool hasPinyin);
+	int32_t es_search_relevance(EsText name, EsText filter);
+
 	// The names of the saved states, from the patterns of es_savestates.cfg
 	bool es_state_name_read(EsText pattern, EsText name, void* out, EsAppend addPart);   // the whole name comes first
 	void es_state_name_game(EsText pattern, EsText game, EsText checksum, void* out, EsAppend append);

@@ -350,7 +350,6 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndexFilters.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndexImport.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndexKeys.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndexText.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndexShow.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndexShowText.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndexShowFilters.cpp

@@ -481,6 +481,14 @@ if(ES_TESTS)
     target_link_libraries(es-rust-names-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-names-parity-tests COMMAND es-rust-names-parity-tests)
 
+    add_executable(es-rust-search-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/search_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/Search.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-search-parity-tests PRIVATE ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-search-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-search-parity-tests COMMAND es-rust-search-parity-tests)
+
     file(GLOB ES_JSON ${CMAKE_SOURCE_DIR}/es-core/src/utils/Json*.cpp)
     add_executable(es-rust-files-json-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/files_json_parity_tests.cpp

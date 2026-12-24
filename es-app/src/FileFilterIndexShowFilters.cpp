@@ -5,8 +5,6 @@
 // paths, player filters use the parsed player range, and all other filters
 // compare against the normalized index keys.
 #include "FileFilterIndex.h"
-
-float jw_distance(std::string s1, std::string s2, bool caseSensitive = true);
 #include "romm/RommCatalog.h"
 
 #include "utils/StringUtil.h"
