@@ -481,6 +481,79 @@ extern "C"
 	// Gives the name, then the value, of each variable that an emulator needs. Reads the environment of ES
 	void es_pad_environment(void* out, EsAppend append);
 
+	// The launch of a game, for es-launcher. The texts and lists are only used during the call.
+	struct EsLaunchOption
+	{
+		EsText key;
+		EsText value;
+	};
+
+	struct EsLaunchOptions
+	{
+		const EsLaunchOption* items;
+		size_t count;
+	};
+
+	struct EsLaunchPad
+	{
+		int32_t player;
+		int32_t index;   // for the SDL of the emulator
+		EsText guid;
+		EsText name;
+		EsPadInputs inputs;
+	};
+
+	struct EsLaunchPads
+	{
+		const EsLaunchPad* items;
+		size_t count;
+	};
+
+	struct EsInstalledEmulator
+	{
+		EsText emulator;
+		EsTexts arguments;
+	};
+
+	struct EsInstalledEmulators
+	{
+		const EsInstalledEmulator* items;
+		size_t count;
+	};
+
+	struct EsLaunch
+	{
+		EsText emulator;
+		EsText rom;
+		EsLaunchOptions game;
+		EsLaunchOptions system;
+		EsLaunchOptions global;
+		EsLaunchPads pads;
+		EsText bios;
+		EsText saves;
+		EsText screenshots;
+		EsText configs;
+		EsInstalledEmulators installed;
+		int32_t width;
+		int32_t height;
+	};
+
+	enum EsLaunchPart : uint8_t
+	{
+		ES_LAUNCH_ARGUMENT,
+		ES_LAUNCH_VARIABLE,   // the text is its name
+		ES_LAUNCH_FOLDER,
+		ES_LAUNCH_CLOSED_BY_HOTKEY,
+		ES_LAUNCH_ERROR,
+	};
+
+	// Receives a part of the command, that is only valid during the call. It must not throw.
+	typedef void (*EsAddLaunchPart)(void* out, EsLaunchPart part, EsText text, EsText value);
+
+	void es_launch_emulators(void* out, EsAppend append);   // the names of those that Rust can start
+	// Writes the configuration of the emulator, then gives its command. 0, or the number of an ErrorCode
+	int32_t es_launch(const EsLaunch* launch, void* out, EsAddLaunchPart add);
+
 	// JSON documents. A value is named by its number, that lives as long as the document: 0 is the one that
 	// contains all the others.
 	struct EsJson;

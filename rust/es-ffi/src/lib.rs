@@ -27,6 +27,7 @@ mod ini;
 mod json;
 mod korean;
 mod language;
+mod launch;
 mod list;
 mod numbers;
 mod pad;

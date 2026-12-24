@@ -2,7 +2,7 @@
 
 use crate::list::List;
 use crate::text::{sink, Append, Text};
-use es_utils::gamepad::{self, Input, Kind};
+use es_launch::gamepad::{self, Input, Kind};
 use std::ffi::c_void;
 use std::os::unix::ffi::OsStringExt;
 
@@ -17,7 +17,7 @@ pub struct PadInput {
 
 /// # Safety
 /// The list and its texts are valid during `'a`.
-unsafe fn inputs<'a>(list: &List<PadInput>) -> Vec<Input<'a>> {
+pub unsafe fn inputs<'a>(list: &List<PadInput>) -> Vec<Input<'a>> {
     // SAFETY: guaranteed by the caller
     let items = unsafe { list.get() };
     let convert = |item: &PadInput| Input {

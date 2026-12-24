@@ -6,6 +6,14 @@ version = 4
 name = "es-ffi"
 version = "0.0.0"
 dependencies = [
+ "es-launch",
+ "es-utils",
+]
+
+[[package]]
+name = "es-launch"
+version = "0.0.0"
+dependencies = [
  "es-utils",
 ]
 

@@ -13,6 +13,7 @@ name = "es_rust"
 crate-type = ["staticlib"]
 
 [dependencies]
+es-launch = { path = "../es-launch" }
 es-utils = { path = "../es-utils" }
 
 [lints]

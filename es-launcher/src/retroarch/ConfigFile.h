@@ -18,7 +18,7 @@ namespace es::launcher::retroarch
 	// A RetroArch configuration file (retroarch.cfg, core options): lines of `key = "value"`.
 	// Keys keep the order they were read in, new keys are appended, so the file stays readable
 	// and the changes the player made from the RetroArch menu survive between launches.
-	// The work is done in Rust: rust/es-utils/src/retroarch.rs.
+	// The work is done in Rust: rust/es-launch/src/retroarch.rs.
 	class ConfigFile
 	{
 	public:

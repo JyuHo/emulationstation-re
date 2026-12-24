@@ -1,3 +1,8 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+// This file is part of es-launcher, the game launcher of EmulationStation-RE.
+// Copyright (c) 2026 The EmulationStation-RE contributors.
+// Adapted from batocera-launch (batocera_launch.devices.controller), Copyright (c) 2026 The Batocera Team.
+
 //! The controls of the pads, for the launcher: what the inputs of ES are for SDL, that most emulators use to read the
 //! pads, and the environment that makes an emulator see the pads as ES does.
 

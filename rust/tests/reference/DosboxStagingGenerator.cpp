@@ -3,7 +3,8 @@
 // Copyright (c) 2026 The EmulationStation-RE contributors.
 // Adapted from batocera-launch (batocera_launch.emulators.dosbox_staging), Copyright (c) 2026 The Batocera Team.
 
-#include "dosbox/DosboxStagingGenerator.h"
+// The C++ code that es-launch/src/dosbox.rs replaced.
+#include "reference/DosboxStagingGenerator.h"
 
 #include "es-launcher/LaunchError.h"
 #include "util/EmulatorCommand.h"
@@ -14,11 +15,9 @@
 #include <optional>
 #include <system_error>
 
-namespace es::launcher::dosbox
+namespace es::launcher::reference
 {
 	namespace fs = std::filesystem;
-
-	ES_LAUNCHER_REGISTER_GENERATOR("dosbox_staging", DosboxStagingGenerator)
 
 	namespace
 	{

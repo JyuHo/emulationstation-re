@@ -1,6 +1,11 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+// This file is part of es-launcher, the game launcher of EmulationStation-RE.
+// Copyright (c) 2026 The EmulationStation-RE contributors.
+// Adapted from batocera-launch (LibretroConfig), Copyright (c) 2026 The Batocera Team.
+
 //! The files of `RetroArch`: lines of `key = "value"`, and the place that a decoration leaves for the game.
 
-use crate::text::trim_line;
+use es_utils::text::trim_line;
 
 /// Keys keep their order and new ones are added at the end, so what the player changed in the menu survives.
 #[derive(Default)]

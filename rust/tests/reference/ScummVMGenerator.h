@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-namespace es::launcher::scummvm
+namespace es::launcher::reference
 {
 	// Starts ScummVM. Registered as "scummvm".
 	//

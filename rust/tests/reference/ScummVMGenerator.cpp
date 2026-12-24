@@ -3,7 +3,8 @@
 // Copyright (c) 2026 The EmulationStation-RE contributors.
 // Adapted from batocera-launch (batocera_launch.emulators.scummvm), Copyright (c) 2026 The Batocera Team.
 
-#include "scummvm/ScummVMGenerator.h"
+// The C++ code that es-launch/src/scummvm.rs replaced.
+#include "reference/ScummVMGenerator.h"
 
 #include "es-launcher/LaunchError.h"
 #include "util/EmulatorCommand.h"
@@ -19,11 +20,9 @@
 #include <sstream>
 #include <system_error>
 
-namespace es::launcher::scummvm
+namespace es::launcher::reference
 {
 	namespace fs = std::filesystem;
-
-	ES_LAUNCHER_REGISTER_GENERATOR("scummvm", ScummVMGenerator)
 
 	namespace
 	{
