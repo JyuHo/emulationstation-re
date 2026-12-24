@@ -17,7 +17,7 @@ std::shared_ptr<VersusMatch> VersusSearch::run(const VersusProgress& progress, s
 {
 	while (find(progress, error))
 	{
-		progress.tell(_("OPPONENT FOUND:") + " " + opponent());
+		progress.tell(_("OPPONENT FOUND:") + " " + mOpponent.label());
 		if (accept(progress, error))
 			return progress.pause(2500) ? meet(mGame, progress, error) : nullptr;
 		if (!error.empty())
@@ -91,11 +91,6 @@ void VersusSearch::leave()
 {
 	if (const auto ticket = std::exchange(mTicket, std::nullopt))
 		VersusServer::leave(*ticket);
-}
-
-std::string VersusSearch::opponent() const
-{
-	return mOpponent.name + " (" + std::to_string(mOpponent.ping) + " ms)";
 }
 
 std::shared_ptr<VersusMatch> VersusSearch::meet(FileData* game, const VersusProgress& progress, std::string& error)

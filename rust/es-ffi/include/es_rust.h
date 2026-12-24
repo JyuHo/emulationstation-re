@@ -1541,6 +1541,11 @@ extern "C"
 	bool es_challenge_sent(EsText history, EsText key);
 	bool es_challenge_scores(EsText json, void* out, EsAddChallengeScore add);
 
+	// Who the player is online: a secret key, the friend code made from it, and a name. They give nothing when it is wrong.
+	void es_online_new_key(void* out, EsAppend append);
+	void es_online_code(EsText key, void* out, EsAppend append);
+	void es_online_name(EsText typed, void* out, EsAppend append);
+
 	// The matches between two players. The definitions stay valid until es_versus_close; the other texts, only during the call
 	struct EsVersus;
 	struct EsVersusWatch;

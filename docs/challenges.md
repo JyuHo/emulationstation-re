@@ -1,6 +1,6 @@
 # Challenges
 
-**MAIN MENU > CHALLENGES** lists games to play for the best score. ES starts the game, reads the score in its
+**MAIN MENU > [ES-ONLINE](online.md) > CHALLENGES** lists games to play for the best score. ES starts the game, reads the score in its
 memory while you play, tells you your rank, and keeps your runs.
 
 * One run is one credit. A continue ends what counts; starting a new game starts a new run.

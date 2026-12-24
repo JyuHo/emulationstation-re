@@ -85,6 +85,15 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlaySettings.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/LaunchFollower.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/LaunchLock.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineCanvas.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineColor.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineKeyboard.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlinePage.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineProfile.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnline.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineChallenges.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineProfile.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineVersus.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/Versus.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusMatch.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusMeeting.h
@@ -102,8 +111,7 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusLobby.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusPlay.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiVersus.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiVersusFound.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiVersusGame.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineOpponent.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiVersusSearch.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/Challenge.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengePlay.h
@@ -111,7 +119,7 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/Challenges.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiChallenge.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiChallengeText.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiChallenges.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiChallengesSettings.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRetroAchievements.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRetroAchievementsSettings.h	
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettings.h
@@ -547,6 +555,23 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlaySettings.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/LaunchFollower.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/LaunchLock.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineCanvas.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineCanvasPicture.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineCanvasText.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineKeyboard.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlinePage.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineProfile.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnline.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlinePanels.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineDraw.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineChallenges.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineChallengesData.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineChallengesDraw.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineChallengesScores.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineProfile.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineProfileDraw.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineVersus.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineVersusDraw.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/Versus.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusGames.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusHttp.cpp
@@ -565,8 +590,8 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiVersus.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiVersusHost.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiVersusJoin.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiVersusFound.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiVersusGame.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineOpponent.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineOpponentDraw.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiVersusSearch.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/Challenge.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengePlay.cpp
@@ -576,7 +601,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiChallenge.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiChallengeScores.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiChallengeText.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiChallenges.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiChallengesSettings.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRetroAchievements.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRetroAchievementsSettings.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettings.cpp

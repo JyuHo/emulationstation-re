@@ -36,7 +36,10 @@ class VersusSearch
 		return mVersus;
 	}
 
-	std::string opponent() const;   // the name and the ping
+	const VersusOpponent& opponent() const
+	{
+		return mOpponent;
+	}
 
   private:
 	bool measure(std::string& error);

@@ -1,0 +1,55 @@
+#pragma once
+#ifndef ES_APP_GUIS_GUI_ONLINE_VERSUS_H
+#define ES_APP_GUIS_GUI_ONLINE_VERSUS_H
+
+#include "online/OnlinePage.h"
+#include "versus/VersusPlayers.h"
+
+#include <functional>
+#include <memory>
+#include <string>
+#include <vector>
+
+class FileData;
+
+// The games that can be played against somebody on the left, and the ways to play the chosen one on the right
+class GuiOnlineVersus : public OnlinePage
+{
+  public:
+	explicit GuiOnlineVersus(Window* window);
+
+	void update(int deltaTime) override;
+
+  protected:
+	void draw(OnlineCanvas& canvas) override;
+	void move(int x, int y) override;
+	void choose() override;
+	void back() override;
+
+  private:
+	struct Game
+	{
+		std::shared_ptr<const Versus> versus;
+		FileData* file;   // null when the player does not have it
+	};
+
+	struct Action
+	{
+		std::string name;
+		std::string details;
+		std::function<void()> run;
+	};
+
+	std::vector<Action> actions() const;
+	void drawGame(OnlineCanvas& canvas, size_t index, const OnlineArea& area);
+	void drawDetails(OnlineCanvas& canvas);
+	std::string waitingText(const Game& game) const;
+
+	std::vector<Game> mGames;
+	VersusPlayers mPlayers;
+	size_t mGame = 0;
+	size_t mAction = 0;
+	bool mIsInActions = false;
+};
+
+#endif   // ES_APP_GUIS_GUI_ONLINE_VERSUS_H

@@ -4,35 +4,23 @@
 
 #include "guis/GuiSettings.h"
 #include "versus/VersusMatch.h"
-#include "versus/VersusPlayers.h"
 
 #include <memory>
 #include <string>
 
 class FileData;
 
-// The games that can be played against somebody, and the code to join one
-class GuiVersus : public GuiSettings
+// What the pages of a match share
+namespace GuiVersus
 {
-  public:
-	explicit GuiVersus(Window* window);
-
-	void update(int deltaTime) override;
-
 	// After a game: how many matches each player won
-	static void showScore(Window* window, const VersusMatch& match, const EsVersusScore& score);
+	void showScore(Window* window, const VersusMatch& match, const EsVersusScore& score);
 
 	// Closes the pages, then starts the game
-	static void play(Window* window, FileData* game, const std::shared_ptr<const VersusMatch>& match);
+	void play(Window* window, FileData* game, const std::shared_ptr<const VersusMatch>& match);
 
-	static void showError(Window* window, const std::string& message);
-
-  private:
-	void addJoin();
-	void addGames();
-
-	VersusPlayers mPlayers;
-};
+	void showError(Window* window, const std::string& message);
+}   // namespace GuiVersus
 
 // The code to give to the friend, and how they reach this computer
 class GuiVersusHost : public GuiSettings
