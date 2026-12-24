@@ -12,11 +12,11 @@
 
 class FileData;
 
-// The games that can be played against somebody on the left, and the ways to play the chosen one on the right
+// The games that can be played against somebody, or with them in co-op, on the left, and the ways to play the chosen one on the right
 class GuiOnlineVersus : public OnlinePage
 {
   public:
-	explicit GuiOnlineVersus(Window* window);
+	GuiOnlineVersus(Window* window, bool isCoop);
 
 	void update(int deltaTime) override;
 
@@ -45,6 +45,7 @@ class GuiOnlineVersus : public OnlinePage
 	void drawDetails(OnlineCanvas& canvas);
 	std::string waitingText(const Game& game) const;
 
+	const bool mIsCoop;
 	std::vector<Game> mGames;
 	VersusPlayers mPlayers;
 	size_t mGame = 0;

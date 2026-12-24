@@ -29,7 +29,7 @@ Versus::Versus(EsVersus* versus)
 
 Versus::Versus(EsVersus* versus, const EsVersusInfo& info)
     : id(RustText::text(info.id)), name(RustText::text(info.name)), system(RustText::text(info.system)),
-      core(RustText::text(info.core)), mVersus(versus, es_versus_close)
+      core(RustText::text(info.core)), isCoop(info.isCoop), mVersus(versus, es_versus_close)
 {
 }
 

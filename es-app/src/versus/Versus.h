@@ -10,7 +10,7 @@
 #include <string_view>
 #include <vector>
 
-// A game where two players can play each other, and where its winner is in the memory. The definitions are in
+// A game for two players: against each other, and then its winner is in the memory, or on the same side. The definitions are in
 // resources/versus, and the work is done in Rust: rust/es-utils/src/versus*.rs.
 class Versus
 {
@@ -24,6 +24,7 @@ class Versus
 	const std::string name;
 	const std::string system;
 	const std::string core;
+	const bool isCoop;   // both players are on the same side: nobody wins
 
 	std::vector<std::string> games() const;   // names of files, without extension
 

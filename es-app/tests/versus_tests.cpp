@@ -29,8 +29,11 @@ static void testDefinition()
 	CHECK(versus != nullptr && error.empty());
 	if (versus == nullptr)
 		return;
-	CHECK(versus->id == "kof98" && versus->name == "KOF" && versus->system == "arcade" && versus->core == "fbneo");
+	CHECK(versus->id == "kof98" && versus->name == "KOF" && versus->system == "arcade" && versus->core == "fbneo" && !versus->isCoop);
 	CHECK((versus->games() == std::vector<std::string>{ "kof98", "kof98h" }));
+
+	const auto coop = Versus::read(R"({"format":1,"id":"mslugx","mode":"coop","system":"arcade","core":"fbneo","games":["mslugx"]})", error);
+	CHECK(coop != nullptr && coop->isCoop);
 
 	CHECK(Versus::read("{}", error) == nullptr);
 	CHECK(!error.empty());

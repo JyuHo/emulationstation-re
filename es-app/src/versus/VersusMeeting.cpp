@@ -41,6 +41,6 @@ std::shared_ptr<VersusMatch> VersusMeeting::join(const std::shared_ptr<const Ver
 	if (match->room && match->openBridge())
 		return match;
 	if (!progress.isCancelled())
-		error = _("Your opponent did not start the match. Search again.");
+		error = _("The other player did not start the match. Search again.");
 	return nullptr;
 }

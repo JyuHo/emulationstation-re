@@ -12,14 +12,15 @@ fn main() -> Result<(), Box<dyn Error>> {
         return Err("versus <definition> <port>".into());
     };
     let versus = Versus::read(&std::fs::read(path)?)?;
+    let duel = versus.duel.ok_or("there is no winner in this game")?;
     let mut memory = Memory::open(port.parse()?)?;
-    let mut referee = Referee::new(versus.target);
+    let mut referee = Referee::new(duel.target);
     let clock = Instant::now();
     loop {
         sleep(Duration::from_millis(50));
         let now = clock.elapsed().as_secs_f64();
         if let Some(event) = memory
-            .versus(&versus)
+            .versus(&duel)
             .and_then(|sample| referee.sample(now, sample))
         {
             println!("{now:.1} {event:?}");

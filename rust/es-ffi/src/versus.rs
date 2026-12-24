@@ -49,6 +49,8 @@ pub struct VersusInfo {
     name: Text,
     system: Text,
     core: Text,
+    /// Both players are on the same side: nobody wins
+    is_coop: bool,
 }
 
 #[no_mangle]
@@ -58,6 +60,7 @@ pub extern "C" fn es_versus_info(versus: &Versus) -> VersusInfo {
         name: versus.name[..].into(),
         system: versus.system[..].into(),
         core: versus.core[..].into(),
+        is_coop: versus.duel.is_none(),
     }
 }
 
@@ -214,7 +217,8 @@ pub unsafe extern "C" fn es_versus_find_near(code: Text, out: *mut c_void, add: 
     unsafe { give(room, out, add) }
 }
 
-/// Follows the game that is going to start, for the player on the left when `side` is 0. Gives null when it cannot.
+/// Follows the game that is going to start, for the player on the left when `side` is 0. Gives null when it cannot, or
+/// when nobody wins in this game.
 ///
 /// # Safety
 /// The texts are valid.
@@ -237,7 +241,8 @@ pub unsafe extern "C" fn es_versus_watch(
             draw: draw.get().to_vec(),
         }
     };
-    let watch = Watch::start(versus, port, side, messages);
+    let duel = versus.duel.as_ref();
+    let watch = duel.and_then(|duel| Watch::start(duel, port, side, messages).ok());
     watch.map_or(std::ptr::null_mut(), |watch| Box::into_raw(Box::new(watch)))
 }
 

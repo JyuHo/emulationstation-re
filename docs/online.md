@@ -5,7 +5,7 @@
 | Panel | What it does | See |
 | --- | --- | --- |
 | **VERSUS** | One against one: quick match, waiting in the background, a friend with a code | [versus.md](versus.md) |
-| **CO-OP** | Two players on the same side. Not made yet | |
+| **CO-OP** | Two players on the same side: quick match, waiting in the background, code of a friend | [versus.md](versus.md#co-op) |
 | **CHALLENGES** | One credit, the best score | [challenges.md](challenges.md) |
 | **PROFILE** | The name, the avatar and the friend code | below |
 
