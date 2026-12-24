@@ -255,12 +255,13 @@ pub struct VersusScore {
 #[no_mangle]
 pub unsafe extern "C" fn es_versus_finish(watch: *mut Watch) -> VersusScore {
     // SAFETY: guaranteed by the caller
+    let watch = unsafe { Box::from_raw(watch) };
     let Score {
         won,
         lost,
         drawn,
         abandoned,
-    } = unsafe { Box::from_raw(watch) }.finish();
+    } = watch.finish();
     VersusScore {
         won,
         lost,
