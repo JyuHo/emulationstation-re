@@ -22,6 +22,7 @@ mod emulator_features;
 mod expression;
 mod files;
 mod game_id;
+mod game_order;
 mod gamepad;
 mod games_db;
 mod genre;
