@@ -1477,6 +1477,63 @@ extern "C"
 		EsText name;
 	};
 
+	// The systems of es_systems.cfg (SystemDataLoadSystem.cpp). The texts and lists are only valid during the calls of `add`
+	struct EsSystem
+	{
+		EsText name;
+		EsText fullName;
+		EsText manufacturer;
+		int32_t year;
+		EsText hardware;
+		EsText theme;   // its folder in the theme
+		EsText path;   // of the games
+		EsText command;
+		EsText group;   // the system that shows its games
+		EsTexts extensions;   // in lower case
+		struct
+		{
+			const uint32_t* items;   // PlatformIds::PlatformId
+			size_t count;
+		} platforms;
+		EsTexts unknownPlatforms;
+	};
+	struct EsSystemEmulator
+	{
+		EsText name;
+		EsText command;
+		EsTexts incompatibleExtensions;   // in lower case
+	};
+	struct EsSystemCore
+	{
+		EsText name;
+		EsText command;
+		EsTexts incompatibleExtensions;
+		bool hasNetplay;
+		bool isDefault;
+	};
+	void es_system_read(const EsXml* document, uint32_t system, void* out, void (*add)(void* out, const EsSystem* system));
+	// Each emulator is followed by its cores
+	void es_system_emulators(const EsXml* document, uint32_t system, void* out, void (*add)(void* out, const EsSystemEmulator* emulator), void (*addCore)(void* out, const EsSystemCore* core));
+
+	// The order of the systems in the menu (CollectionSystemCore.cpp)
+	struct EsSortedSystem
+	{
+		EsText name;
+		EsText fullName;
+		EsText manufacturer;
+		EsText hardware;
+		int32_t year;
+		bool isCollection;
+	};
+	struct EsSortedSystems
+	{
+		const EsSortedSystem* items;
+		size_t count;
+	};
+	// Writes the places of the systems. `sort` is SortSystems of the settings. To call twice: without the automatic
+	// collections, that the alphabetic order leaves at the end, then with all the systems
+	void es_system_order(EsSortedSystems systems, EsText sort, bool hasManufacturers, bool hasAllSystems, uint32_t* places);
+
 	uint32_t es_platform_from_name(EsText name);
 	EsText es_platform_name(uint32_t platform);
 	// Commas separate them. Empty if the service, which is a PlatformIds::Service, does not know the platform
