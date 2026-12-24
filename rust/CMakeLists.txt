@@ -783,6 +783,16 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/config/es_systems.cfg ${CMAKE_SOURCE_DIR}/config/es_systems_emulators.cfg
         ${CMAKE_SOURCE_DIR}/config/es_systems_ports.cfg)
 
+    add_executable(es-rust-states-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/states_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/SaveStateConfig.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/SaveStateConfigMatch.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/SaveStateLayouts.cpp)
+    target_include_directories(es-rust-states-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-states-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-states-parity-tests COMMAND es-rust-states-parity-tests)
+
     add_executable(es-rust-theme-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/theme_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldThemeData.cpp

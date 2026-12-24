@@ -57,6 +57,7 @@ mod settings;
 mod song;
 mod state_layouts;
 mod state_names;
+mod states;
 mod steam;
 mod system_config;
 mod systems;

@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 
+struct EsState;
 class SystemData;
 class FileData;
 
@@ -16,8 +17,10 @@ class SaveStateConfig
   public:
 	SaveStateConfig();
 
-	bool matchSlotFile(const std::string& filename, std::string& romName, int& slot, std::string* extra = nullptr);
-	bool matchAutoFile(const std::string& filename, std::string& romName);
+	// What the name of a file tells. False, without a call, if it is not a state of this emulator
+	bool readFile(const std::string& filename, void* out, void (*set)(void* out, const EsState* state)) const;
+	bool matchSlotFile(const std::string& filename, std::string& romName, int& slot, std::string* extra = nullptr) const;
+	bool matchAutoFile(const std::string& filename, std::string& romName) const;
 	std::string getDirectory(SystemData* system);
 
 	std::string file;
