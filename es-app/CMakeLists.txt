@@ -87,6 +87,7 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/LaunchLock.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineCanvas.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineColor.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineKeyboard.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlinePage.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineProfile.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnline.h
@@ -110,7 +111,7 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusLobby.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusPlay.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiVersus.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiVersusFound.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineOpponent.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiVersusSearch.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/Challenge.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengePlay.h
@@ -560,6 +561,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineCanvas.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineCanvasPicture.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineCanvasText.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineKeyboard.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlinePage.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineProfile.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnline.cpp
@@ -591,8 +593,8 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiVersus.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiVersusHost.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiVersusJoin.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiVersusFound.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiVersusFoundDraw.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineOpponent.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineOpponentDraw.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiVersusSearch.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/Challenge.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengePlay.cpp

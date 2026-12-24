@@ -1,4 +1,4 @@
-#include "guis/GuiVersusFound.h"
+#include "guis/GuiOnlineOpponent.h"
 
 #include "Window.h"
 #include "versus/VersusQuickMatch.h"
@@ -15,20 +15,20 @@ namespace
 	}
 }   // namespace
 
-GuiVersusFound::GuiVersusFound(Window* window, const std::shared_ptr<VersusSearch>& search, const std::shared_ptr<VersusAnswer>& answer)
+GuiOnlineOpponent::GuiOnlineOpponent(Window* window, const std::shared_ptr<VersusSearch>& search, const std::shared_ptr<VersusAnswer>& answer)
     : OnlinePage(window), mSearch(search), mAnswer(answer), mPlayer(OnlineProfile::load().value_or(OnlineProfile::create()))
 {
 }
 
-void GuiVersusFound::show(Window* window, const std::shared_ptr<VersusSearch>& search, const std::shared_ptr<VersusAnswer>& answer)
+void GuiOnlineOpponent::show(Window* window, const std::shared_ptr<VersusSearch>& search, const std::shared_ptr<VersusAnswer>& answer)
 {
 	if (*answer != VersusReply::None)
 		return;
 	window->cancelScreenSaver();
-	window->pushGui(new GuiVersusFound(window, search, answer));
+	window->pushGui(new GuiOnlineOpponent(window, search, answer));
 }
 
-void GuiVersusFound::update(int deltaTime)
+void GuiOnlineOpponent::update(int deltaTime)
 {
 	OnlinePage::update(deltaTime);
 	mTime = std::min(mTime + deltaTime, PATIENCE);
@@ -36,13 +36,13 @@ void GuiVersusFound::update(int deltaTime)
 		delete this;
 }
 
-void GuiVersusFound::move(int x, int y)
+void GuiOnlineOpponent::move(int x, int y)
 {
 	if (x != 0)
 		mWillPlay = x < 0;
 }
 
-void GuiVersusFound::choose()
+void GuiOnlineOpponent::choose()
 {
 	if (mWillPlay)
 		accept();
@@ -50,13 +50,13 @@ void GuiVersusFound::choose()
 		back();
 }
 
-void GuiVersusFound::back()
+void GuiOnlineOpponent::back()
 {
 	reply(*mAnswer, VersusReply::No);
 	OnlinePage::back();
 }
 
-void GuiVersusFound::accept()
+void GuiOnlineOpponent::accept()
 {
 	Window* window = mWindow;
 	const auto search = mSearch;

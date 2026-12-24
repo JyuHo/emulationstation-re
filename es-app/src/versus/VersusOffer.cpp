@@ -2,7 +2,7 @@
 
 #include "LocaleES.h"
 #include "Window.h"
-#include "guis/GuiVersusFound.h"
+#include "guis/GuiOnlineOpponent.h"
 
 #include <chrono>
 #include <thread>
@@ -14,7 +14,7 @@ void VersusOffer::ask(Window* window, const std::shared_ptr<VersusSearch>& searc
 
 	const auto answer = std::make_shared<VersusAnswer>(VersusReply::None);
 	window->postToUiThread([window, search, answer]
-	    { GuiVersusFound::show(window, search, answer); });
+	    { GuiOnlineOpponent::show(window, search, answer); });
 
 	const auto end = Clock::now() + patience;
 	while (*answer == VersusReply::None && Clock::now() < end && !isCancelled)

@@ -1,11 +1,9 @@
 #include "guis/GuiOnlineProfile.h"
 
 #include "LocaleES.h"
-#include "Settings.h"
 #include "Window.h"
 #include "guis/GuiMsgBox.h"
-#include "guis/GuiTextEditPopup.h"
-#include "guis/GuiTextEditPopupKeyboard.h"
+#include "online/OnlineKeyboard.h"
 
 #include <algorithm>
 
@@ -106,10 +104,7 @@ void GuiOnlineProfile::typeName()
 		if (!mDraft.name.empty())
 			mPlace = Place::Avatars;
 	};
-	if (Settings::getInstance()->getBool("UseOSK"))
-		mWindow->pushGui(new GuiTextEditPopupKeyboard(mWindow, _("YOUR NAME"), mDraft.name, typed, false));
-	else
-		mWindow->pushGui(new GuiTextEditPopup(mWindow, _("YOUR NAME"), mDraft.name, typed, false));
+	OnlineKeyboard::ask(mWindow, _("YOUR NAME"), mDraft.name, typed);
 }
 
 void GuiOnlineProfile::save()

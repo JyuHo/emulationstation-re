@@ -1,6 +1,6 @@
 #pragma once
-#ifndef ES_APP_GUIS_GUI_VERSUS_FOUND_H
-#define ES_APP_GUIS_GUI_VERSUS_FOUND_H
+#ifndef ES_APP_GUIS_GUI_ONLINE_OPPONENT_H
+#define ES_APP_GUIS_GUI_ONLINE_OPPONENT_H
 
 #include "online/OnlinePage.h"
 #include "versus/VersusOffer.h"
@@ -9,7 +9,7 @@
 #include <memory>
 
 // An opponent was found while the player did something else: do they want to play now?
-class GuiVersusFound : public OnlinePage
+class GuiOnlineOpponent : public OnlinePage
 {
   public:
 	static void show(Window* window, const std::shared_ptr<VersusSearch>& search, const std::shared_ptr<VersusAnswer>& answer);
@@ -25,7 +25,7 @@ class GuiVersusFound : public OnlinePage
   private:
 	static constexpr int PATIENCE = 25000;   // as in VersusOffer.cpp
 
-	GuiVersusFound(Window* window, const std::shared_ptr<VersusSearch>& search, const std::shared_ptr<VersusAnswer>& answer);
+	GuiOnlineOpponent(Window* window, const std::shared_ptr<VersusSearch>& search, const std::shared_ptr<VersusAnswer>& answer);
 
 	void drawSides(OnlineCanvas& canvas) const;
 	void drawQuestion(OnlineCanvas& canvas);
@@ -38,4 +38,4 @@ class GuiVersusFound : public OnlinePage
 	bool mWillPlay = true;
 };
 
-#endif   // ES_APP_GUIS_GUI_VERSUS_FOUND_H
+#endif   // ES_APP_GUIS_GUI_ONLINE_OPPONENT_H

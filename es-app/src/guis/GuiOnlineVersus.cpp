@@ -3,11 +3,23 @@
 #include "LocaleES.h"
 #include "Window.h"
 #include "guis/GuiVersus.h"
+#include "online/OnlineKeyboard.h"
 #include "versus/VersusGames.h"
 #include "versus/VersusQuickMatch.h"
 #include "versus/VersusWait.h"
 
 #include <algorithm>
+
+namespace
+{
+	void askCode(Window* window)
+	{
+		// the keyboard closes first
+		OnlineKeyboard::ask(window, _("CODE OF YOUR FRIEND"), "", [window](const std::string& typed)
+		    { window->postToUiThread([window, typed]
+			      { GuiVersusJoin::show(window, typed); }); });
+	}
+}   // namespace
 
 GuiOnlineVersus::GuiOnlineVersus(Window* window)
     : OnlinePage(window)
@@ -47,7 +59,7 @@ std::vector<GuiOnlineVersus::Action> GuiOnlineVersus::actions() const
 		    { GuiVersusHost::show(window, game.versus, game.file); } });
 	}
 	list.push_back({ _("JOIN WITH A CODE"), _("Your friend gave you one"), [window]
-	    { GuiVersusJoin::ask(window); } });
+	    { askCode(window); } });
 	return list;
 }
 

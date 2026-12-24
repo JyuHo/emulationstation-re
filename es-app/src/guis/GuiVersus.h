@@ -36,7 +36,6 @@ class GuiVersusHost : public GuiSettings
 // Finds the match of a code, checks that both players have the same files, then joins it
 namespace GuiVersusJoin
 {
-	void ask(Window* window);   // for the code
 	void show(Window* window, const std::string& typed);
 }
 

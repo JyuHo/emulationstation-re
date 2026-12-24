@@ -1,4 +1,4 @@
-#include "guis/GuiVersusFound.h"
+#include "guis/GuiOnlineOpponent.h"
 
 #include "LocaleES.h"
 #include "utils/StringUtil.h"
@@ -15,13 +15,13 @@ namespace
 	}
 }   // namespace
 
-void GuiVersusFound::draw(OnlineCanvas& canvas)
+void GuiOnlineOpponent::draw(OnlineCanvas& canvas)
 {
 	drawSides(canvas);
 	drawQuestion(canvas);
 }
 
-void GuiVersusFound::drawSides(OnlineCanvas& canvas) const
+void GuiOnlineOpponent::drawSides(OnlineCanvas& canvas) const
 {
 	const OnlineArea screen = canvas.screen();
 	const OnlineArea field = { screen.x, 170, screen.w, 620 };
@@ -38,7 +38,7 @@ void GuiVersusFound::drawSides(OnlineCanvas& canvas) const
 	canvas.text(_("NEW CHALLENGER"), { 80, 30, 1760, 120 }, { 88, OnlineColor::AMBER, ALIGN_CENTER, true });
 }
 
-void GuiVersusFound::drawQuestion(OnlineCanvas& canvas)
+void GuiOnlineOpponent::drawQuestion(OnlineCanvas& canvas)
 {
 	const VersusOpponent& opponent = mSearch->opponent();
 	const std::string name = VersusGames::playerName();
