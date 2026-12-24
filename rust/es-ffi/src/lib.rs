@@ -46,6 +46,7 @@ mod settings;
 mod song;
 mod state_names;
 mod steam;
+mod system_config;
 mod text;
 mod time;
 mod unicode;

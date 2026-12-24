@@ -64,6 +64,7 @@ pub mod state_names;
 pub mod steam;
 pub mod steam_game;
 pub mod steam_grid;
+pub mod system_config;
 pub mod text;
 pub mod time;
 pub mod unicode;
