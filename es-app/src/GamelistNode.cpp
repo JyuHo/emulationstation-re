@@ -1,57 +1,50 @@
-// Writing of one FileData as an XML node: a node whose only metadata is the default name is
-// dropped, and the path is written relative to the system unless full paths were asked for.
+// The games and the disk given to Rust, that writes the gamelists (es-utils/src/gamelist.rs), and the file of one game
 #include "Gamelist.h"
+#include "GamelistGames.h"
 #include "GamelistInternal.h"
 
 #include "FileData.h"
-#include "FileFilterIndex.h"
-#include "Genres.h"
 #include "Log.h"
-#include "Paths.h"
-#include "Settings.h"
+#include "MetaDataInternal.h"
 #include "SystemData.h"
 #include "utils/FileSystemUtil.h"
-#include "utils/StringUtil.h"
+#include "utils/RustText.h"
 
-#include <algorithm>
-#include <map>
-#include <set>
-#include <stack>
 #include <string>
-#include <unordered_map>
 #include <vector>
 
-bool addFileDataNode(Utils::Xml::Node& parent, FileData* file, const char* tag, SystemData* system, bool fullPaths)
+using Utils::RustText::text;
+using Utils::RustText::view;
+
+namespace
 {
-	// create game and add to parent node
-	Utils::Xml::Node newNode = parent.appendChild(tag);
-
-	// write metadata
-	file->getMetadata().appendToXML(newNode, true, system->getStartPath(), fullPaths);
-
-	// Only the default name: no other metadata worth keeping.
-	Utils::Xml::Node first = newNode.firstChild();
-	if (first && first.name() == "name" && !first.next() && first.text() == file->getDisplayName())
+	void canonical(EsText path, EsText folder, void* out, EsAppend append)
 	{
-		// if the only info is the default name, don't bother with this node
-		// delete it and ultimately do nothing
-		newNode.remove();
-		return false;
+		const std::string whole = Utils::FileSystem::getCanonicalPath(Utils::FileSystem::resolveRelativePath(text(path), text(folder), true));
+		append(out, view(whole).data, whole.size());
 	}
 
-	if (fullPaths)
-		newNode.prependChild("path").setText(file->getPath());
-	else
+	void writeLine(EsText line)
 	{
-		// there's something useful in there so we'll keep the node, add the path
-		// try and make the path relative if we can so things still work if we change the rom folder location in the future
-		std::string path = Utils::FileSystem::createRelativePath(file->getPath(), system->getStartPath(), false);
-		if (path.empty() && file->getType() == FOLDER)
-			path = ".";
-
-		newNode.prependChild("path").setText(path);
+		LOG(LogInfo) << text(line);
 	}
-	return true;
+}   // namespace
+
+GamelistGames::GamelistGames(const std::vector<FileData*>& files)
+{
+	mPaths.reserve(files.size() * 2);   // so that the texts stay in place
+	mGames.reserve(files.size());
+	for (FileData* file : files)
+	{
+		const std::string& path = mPaths.emplace_back(file->getPath());
+		const std::string& whole = mPaths.emplace_back(Utils::FileSystem::getCanonicalPath(path));
+		mGames.push_back({ file->getMetadata().fields(), view(path), view(whole), view(file->getDisplayName()), file->getType() == FOLDER });
+	}
+}
+
+EsGamelistHost gamelistHost()
+{
+	return { MetaDataDetail::host(), canonical, writeLine };
 }
 
 bool saveToXml(FileData* file, const std::string& fileName, bool fullPaths)
@@ -63,11 +56,12 @@ bool saveToXml(FileData* file, const std::string& fileName, bool fullPaths)
 	Utils::Xml::Document doc;
 	Utils::Xml::Node root = doc.root().appendChild("gameList");
 
-	const char* tag = file->getType() == GAME ? "game" : "folder";
-
 	root.addAttribute("parentHash", std::to_string(system->getGamelistHash()));
 
-	if (addFileDataNode(root, file, tag, system, fullPaths))
+	const GamelistGames game({ file });
+	const EsText wholeFrom = view(system->getStartPath());
+	const EsMetadataHost host = MetaDataDetail::host();
+	if (es_gamelist_add(root.document(), root.index(), game.get().items, view(system->getStartPath()), fullPaths ? &wholeFrom : nullptr, &host))
 	{
 		std::string folder = Utils::FileSystem::getParent(fileName);
 		if (!Utils::FileSystem::exists(folder))

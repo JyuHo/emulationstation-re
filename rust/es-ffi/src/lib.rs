@@ -26,6 +26,7 @@ mod game_filters;
 mod game_id;
 mod game_order;
 mod game_versions;
+mod gamelist;
 mod gamepad;
 mod games_db;
 mod genre;
