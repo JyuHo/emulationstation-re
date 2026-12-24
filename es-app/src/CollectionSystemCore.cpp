@@ -112,13 +112,6 @@ void CollectionSystemManager::updateSystemsList()
 {
 	updateSystemsFromTheme();
 
-	auto sortMode = Settings::getInstance()->getString("SortSystems");
-	bool sortByManufacturer = SystemData::IsManufacturerSupported && sortMode == "manufacturer";
-	bool sortByHardware = SystemData::IsManufacturerSupported && sortMode == "hardware";
-	bool sortByHardwareYear = SystemData::IsManufacturerSupported && sortMode == "hardware-year";
-	bool sortByReleaseDate = SystemData::IsManufacturerSupported && sortMode == "releaseDate";
-	bool sortBySubgroup = SystemData::IsManufacturerSupported && sortMode == "subgroup";
-
 	// remove all Collection Systems
 	removeCollectionsFromDisplayedSystems();
 
@@ -130,8 +123,7 @@ void CollectionSystemManager::updateSystemsList()
 	// add custom enabled ones
 	addEnabledCollectionsToDisplayedSystems(&mCustomCollectionSystemsData, &map);
 
-	if (!sortMode.empty() && !sortByManufacturer && !sortByHardware && !sortByHardwareYear && !sortByReleaseDate && !sortBySubgroup)
-		std::sort(SystemData::sSystemVector.begin(), SystemData::sSystemVector.end(), systemByAlphaSort);
+	sortSystems(false);
 
 	// add auto enabled ones
 	addEnabledCollectionsToDisplayedSystems(&mAutoCollectionSystemsData, &map);
@@ -140,33 +132,7 @@ void CollectionSystemManager::updateSystemsList()
 	if (mCustomCollectionsBundle->getRootFolder()->getChildren().size() > 0)
 		SystemData::sSystemVector.push_back(mCustomCollectionsBundle);
 
-	if (!sortMode.empty())
-	{
-		if (sortByManufacturer)
-			std::sort(SystemData::sSystemVector.begin(), SystemData::sSystemVector.end(), systemByManufacurerSort);
-		else if (sortByHardware)
-			std::sort(SystemData::sSystemVector.begin(), SystemData::sSystemVector.end(), systemByHardwareSort);
-		else if (sortByHardwareYear)
-			std::sort(SystemData::sSystemVector.begin(), SystemData::sSystemVector.end(), systemByHardwareYearSort);
-		else if (sortByReleaseDate)
-			std::sort(SystemData::sSystemVector.begin(), SystemData::sSystemVector.end(), systemByReleaseDate);
-		else if (sortBySubgroup)
-			std::sort(SystemData::sSystemVector.begin(), SystemData::sSystemVector.end(), systemBySubgroupSort);
-
-		// Move RetroPie / Retrobat system to end
-		for (auto sysIt = SystemData::sSystemVector.cbegin(); sysIt != SystemData::sSystemVector.cend();)
-		{
-			if ((*sysIt)->getName() == "retropie" || (*sysIt)->getName() == "retrobat")
-			{
-				SystemData* retroPieSystem = (*sysIt);
-				sysIt = SystemData::sSystemVector.erase(sysIt);
-				SystemData::sSystemVector.push_back(retroPieSystem);
-				break;
-			}
-			else
-				sysIt++;
-		}
-	}
+	sortSystems(true);
 }
 
 /* Methods to manage collection files related to a source FileData */

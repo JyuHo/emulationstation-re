@@ -750,6 +750,18 @@ if(ES_TESTS)
     target_link_libraries(es-rust-game-versions-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-game-versions-parity-tests COMMAND es-rust-game-versions-parity-tests)
 
+    add_executable(es-rust-system-list-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/system_list_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlNode.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-system-list-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    target_link_libraries(es-rust-system-list-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-system-list-parity-tests COMMAND es-rust-system-list-parity-tests
+        ${CMAKE_SOURCE_DIR}/config/es_systems.cfg ${CMAKE_SOURCE_DIR}/config/es_systems_emulators.cfg
+        ${CMAKE_SOURCE_DIR}/config/es_systems_ports.cfg)
+
     add_executable(es-rust-theme-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/theme_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldThemeData.cpp
