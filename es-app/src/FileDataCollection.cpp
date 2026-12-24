@@ -94,7 +94,7 @@ FileData* CollectionFileData::getSourceFileData()
 	return mSourceFileData;
 }
 
-const std::string& CollectionFileData::getName()
+std::string CollectionFileData::getName()
 {
 	return mSourceFileData->getName();
 }

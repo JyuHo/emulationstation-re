@@ -102,7 +102,7 @@ public:
 	// center uses it before requesting the emulator to quit.
 	void requestRestartAtState(SaveState* state);
 
-	virtual const std::string& getName();
+	virtual std::string getName();
 
 	inline FileType getType() const { return mType; }
 
@@ -255,7 +255,7 @@ class CollectionFileData : public FileData
 public:
 	CollectionFileData(FileData* file, SystemData* system);
 	~CollectionFileData() override;
-	const std::string& getName() override;	
+	std::string getName() override;
 	FileData* getSourceFileData() override;
 	std::string getKey() override;
 	const std::string getPath() const override;

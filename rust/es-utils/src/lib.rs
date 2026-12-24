@@ -42,6 +42,7 @@ pub mod keyboard;
 pub mod korean;
 pub mod language;
 pub mod md5;
+pub mod metadata;
 pub mod nintendo64;
 pub mod numbers;
 pub mod online;

@@ -57,11 +57,7 @@ void GuiScraperStart::loadScrapPage()
 	auto now = Utils::Time::now();
 	auto isOlderThan = [now](const std::string& scraper, FileData* f, int days)
 	{
-		auto date = f->getMetadata().getScrapeDate(scraper);
-		if (date == nullptr || !date->isValid())
-			return true;
-
-		return date->getTime() <= (now - (days * 86400));
+		return f->getMetadata().getScrapeDate(scraper) <= (now - (days * 86400));
 	};
 
 	int idx = Settings::RecentlyScrappedFilter();

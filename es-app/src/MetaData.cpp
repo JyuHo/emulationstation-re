@@ -1,110 +1,79 @@
-// Value storage of the metadata list: the values are kept in declaration order with an index per
-// id, so a missing value falls back to the default of its declaration. Paths are stored relative to
-// the system start path when the list belongs to a system.
+// The fields of a game. Rust keeps them, with their paths relative to the folder of the system: C++ gives it, and
+// tells GameVersions when a game changes of parent.
 #include "MetaData.h"
 #include "GameVersions.h"
 #include "MetaDataInternal.h"
 
-#include "SystemData.h"
+#include "Paths.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
+#include "utils/TimeUtil.h"
 
-#include <cstring>
+#include <cstdlib>
 #include <string>
 
-MetaDataList::MetaDataList(MetaDataListType type) : mType(type), mWasChanged(false), mRelativeTo(nullptr)
+using Utils::RustText::view;
+
+MetaDataDetail::Folder::Folder(const std::string* folder)
 {
-	memset(mIndices, -1, sizeof(mIndices));
+	if (folder != nullptr)
+		mText = view(*folder);
+}
+
+MetaDataList::MetaDataList(MetaDataListType type)
+    : mFields(es_metadata_new(), es_metadata_close), mType(type)
+{
+}
+
+MetaDataList::MetaDataList(const MetaDataList& other)
+    : MetaDataList(other.mType)
+{
+	*this = other;
+}
+
+MetaDataList& MetaDataList::operator=(const MetaDataList& other)
+{
+	if (this != &other)
+	{
+		es_metadata_copy(mFields.get(), other.mFields.get());
+		mSystemFolder = other.mSystemFolder;
+		mType = other.mType;
+	}
+	return *this;
 }
 
 void MetaDataList::set(MetaDataId id, const std::string& value)
 {
-	if (id == MetaDataId::Name)
-	{
-		if (mName == value)
-			return;
-
-		mName = value;
-		mWasChanged = true;
-		return;
-	}
-
-	auto idx = mIndices[id];
-	if (idx >= 0 && mValues[idx] == value)
-		return;
-
-	if (id == MetaDataId::ParentGame)
+	const MetaDataDetail::Folder folder(mSystemFolder);
+	const bool changed = es_metadata_set(mFields.get(), id, view(value), folder.get(), view(Paths::getHomePath()));
+	if (changed && id == MetaDataId::ParentGame)
 		GameVersions::invalidate();
-
-#define IS_TRIMCHAR(c) (c == ' ' || c == '\t' || c == '\r' || c == '\n')
-
-	if (MetaDataDetail::valueType(id) == MD_PATH && mRelativeTo != nullptr)
-	{
-		if (idx < 0)
-		{
-			if (value.size())
-			{
-				mIndices[id] = (int8_t)mValues.size();
-				mValues.push_back(value[0] == '.' && value[1] == '/' ? value : Utils::FileSystem::createRelativePath(value, mRelativeTo->getStartPath(), true));
-			}
-		}
-		else
-			mValues[idx] = value[0] == '.' && value[1] == '/' ? value : Utils::FileSystem::createRelativePath(value, mRelativeTo->getStartPath(), true);
-	}
-	else
-	{
-		if (idx < 0)
-		{
-			if (value.size())
-			{
-				mIndices[id] = (int8_t)mValues.size();
-				mValues.push_back(value.size() && IS_TRIMCHAR(value[0]) && IS_TRIMCHAR(value.back()) ? Utils::String::trim(value) : value);
-			}
-		}
-		else
-			mValues[idx] = value.size() && IS_TRIMCHAR(value[0]) && IS_TRIMCHAR(value.back()) ? Utils::String::trim(value) : value;
-	}
-
-	mWasChanged = true;
 }
 
-const std::string MetaDataList::get(MetaDataId id, bool resolveRelativePaths) const
+std::string MetaDataList::get(MetaDataId id, bool resolveRelativePaths) const
 {
-	if (id == MetaDataId::Name)
-		return mName;
+	const std::string value = Utils::RustText::text(es_metadata_get(mFields.get(), id));
+	if (resolveRelativePaths && mSystemFolder != nullptr && getType(id) == MD_PATH && !value.empty())
+		return Utils::FileSystem::resolveRelativePath(value, *mSystemFolder, true);
 
-	auto idx = mIndices[id];
-	if (idx >= 0)
-	{
+	return value;
+}
 
-		if (resolveRelativePaths && MetaDataDetail::valueType(id) == MD_PATH && mRelativeTo != nullptr)
-			return Utils::FileSystem::resolveRelativePath(mValues[idx]/*it->second*/, mRelativeTo->getStartPath(), true);
-
-		return mValues[idx];
-	}
-
-	return MetaDataDetail::defaultValue(id);
+std::string MetaDataList::getName() const
+{
+	return get(MetaDataId::Name);
 }
 
 void MetaDataList::set(const std::string& key, const std::string& value)
 {
-	if (!MetaDataDetail::isKnownKey(key))
-		return;
-
-	set(getId(key), value);
+	if (exists(key))
+		set(getId(key), value);
 }
 
-bool MetaDataList::exists(const std::string& key) const
+std::string MetaDataList::get(const std::string& key, bool resolveRelativePaths) const
 {
-	return MetaDataDetail::isKnownKey(key);
-}
-
-const std::string MetaDataList::get(const std::string& key, bool resolveRelativePaths) const
-{
-	if (!MetaDataDetail::isKnownKey(key))
-		return "";
-
-	return get(getId(key), resolveRelativePaths);
+	return exists(key) ? get(getId(key), resolveRelativePaths) : "";
 }
 
 int MetaDataList::getInt(MetaDataId id) const
@@ -119,18 +88,30 @@ float MetaDataList::getFloat(MetaDataId id) const
 
 bool MetaDataList::wasChanged() const
 {
-	return mWasChanged;
+	return es_metadata_was_changed(mFields.get());
 }
 
 void MetaDataList::resetChangedFlag()
 {
-	mWasChanged = false;
+	es_metadata_set_changed(mFields.get(), false);
 }
 
-std::string MetaDataList::getRelativeRootPath()
+void MetaDataList::setDirty()
 {
-	if (mRelativeTo)
-		return mRelativeTo->getStartPath();
+	es_metadata_set_changed(mFields.get(), true);
+}
 
-	return "";
+std::string MetaDataList::getRelativeRootPath() const
+{
+	return mSystemFolder != nullptr ? *mSystemFolder : "";
+}
+
+void MetaDataList::setScrapeDate(const std::string& scraper)
+{
+	es_metadata_set_scraped(mFields.get(), view(scraper), Utils::Time::now());
+}
+
+time_t MetaDataList::getScrapeDate(const std::string& scraper) const
+{
+	return es_metadata_scraped(mFields.get(), view(scraper));
 }
