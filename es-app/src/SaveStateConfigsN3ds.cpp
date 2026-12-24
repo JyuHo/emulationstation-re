@@ -12,6 +12,5 @@ std::shared_ptr<SaveStateConfig> SaveStateConfig::Azahar()
 	config->nofileextension = false;
 	config->firstslot = 1;
 	config->incremental = true;
-	config->SetupRegEx();
 	return config;
 }

@@ -1,6 +1,7 @@
 #include "SaveState.h"
 #include "SystemData.h"
 #include "FileData.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "ApiSystem.h"
 #include "FileData.h"
@@ -9,23 +10,9 @@
 
 std::string SaveState::makeStateFilename(int slot, bool fullPath, bool useImageGenerator) const
 {
-	std::string ret = useImageGenerator ? imageGenerator : fileGenerator;
-
-	if (slot < 0) 
-	{
-		// only for the default behavior !?
-		ret = Utils::String::replace(ret, "{{slot}}", ".auto");
-		ret = Utils::String::replace(ret, "{{slot0}}", ".auto");
-		ret = Utils::String::replace(ret, "{{slot00}}", ".auto");
-		ret = Utils::String::replace(ret, "{{slot2d}}", ".auto");
-	}
-	else 
-	{
-		ret = Utils::String::replace(ret, "{{slot}}", slot == 0 ? "" : std::to_string(slot));
-		ret = Utils::String::replace(ret, "{{slot0}}", std::to_string(slot));
-		ret = Utils::String::replace(ret, "{{slot00}}", Utils::String::padLeft(std::to_string(slot), 2, '0'));
-		ret = Utils::String::replace(ret, "{{slot2d}}", Utils::String::padLeft(std::to_string(slot), 2, '0'));	
-	}
+	const std::string& generator = useImageGenerator ? imageGenerator : fileGenerator;
+	std::string ret;
+	es_state_name_slot(Utils::RustText::view(generator), slot, &ret, Utils::RustText::append);
 
 	if (fullPath)
 		return Utils::FileSystem::combine(Utils::FileSystem::getParent(fileName), ret);

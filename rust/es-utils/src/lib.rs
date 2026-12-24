@@ -4,6 +4,7 @@
 pub mod achievements;
 pub mod arcade;
 pub mod arcade_db;
+pub mod bezels;
 mod blocks;
 pub mod case;
 mod case_tables;
@@ -54,6 +55,7 @@ pub mod romm_sessions;
 pub mod settings;
 pub mod sha256;
 pub mod song;
+pub mod state_names;
 pub mod steam;
 pub mod steam_game;
 pub mod steam_grid;

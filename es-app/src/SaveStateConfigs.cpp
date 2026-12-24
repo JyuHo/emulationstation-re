@@ -19,7 +19,6 @@ std::shared_ptr<SaveStateConfig> SaveStateConfig::Pcsx2()
 	config->incremental = false;
 	config->autosave = false;
 	config->racommands = false;
-	config->SetupRegEx();
 	return config;
 }
 
@@ -41,6 +40,5 @@ std::shared_ptr<SaveStateConfig> SaveStateConfig::Dolphin()
 	config->autosave_file = "{{dolphinid}}.sav";
 	config->autosave_image = "";
 	config->racommands = false;
-	config->SetupRegEx();
 	return config;
 }

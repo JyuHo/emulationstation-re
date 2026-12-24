@@ -12,7 +12,6 @@ std::shared_ptr<SaveStateConfig> SaveStateConfig::N64()
 	config->nofileextension = false;
 	config->firstslot = 0;
 	config->incremental = true;
-	config->SetupRegEx();
 	return config;
 }
 
@@ -26,6 +25,5 @@ std::shared_ptr<SaveStateConfig> SaveStateConfig::N64Name()
 	config->nofileextension = false;
 	config->firstslot = 0;
 	config->incremental = true;
-	config->SetupRegEx();
 	return config;
 }

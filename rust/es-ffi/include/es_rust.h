@@ -810,6 +810,27 @@ extern "C"
 	// The system of a platform among those of ES, or nothing. "binding" is the platform that the server gives to the folder
 	void es_romm_system(EsText platform, EsText folder, EsText binding, EsTexts systems, void* out, EsAppend append);
 
+	// The names of the saved states, from the patterns of es_savestates.cfg
+	bool es_state_name_read(EsText pattern, EsText name, void* out, EsAppend addPart);   // the whole name comes first
+	void es_state_name_game(EsText pattern, EsText game, EsText checksum, void* out, EsAppend append);
+	void es_state_name_slot(EsText pattern, int32_t slot, void* out, EsAppend append);   // less than 0: the automatic one
+
+	// The lists of The Bezel Project. The texts are only valid during the call
+	struct EsBezelSystem
+	{
+		EsText name;
+		EsText repository;
+		EsText folder;
+		EsText bezel;
+	};
+
+	void es_bezel_systems(EsText list, void* out, void (*add)(void* out, const EsBezelSystem* system));
+	void es_bezel_index(EsText list, void* out, void (*add)(void* out, EsText md5, EsText file));
+	void es_bezel_key(EsText file, void* out, EsAppend append);
+	void es_bezel_escape(EsText name, void* out, EsAppend append);
+	void es_bezel_address(EsText repository, EsText folder, EsText file, void* out, EsAppend append);
+	bool es_bezel_is_ignored(EsText file);
+
 	// The BIOS files that miss, in the report of batocera-systems. The texts are only valid during the call
 	struct EsRommMissing
 	{
