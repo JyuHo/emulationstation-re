@@ -522,6 +522,43 @@ extern "C"
 	uint32_t es_xml_append_copy(EsXml* document, uint32_t parent, const EsXml* other, uint32_t node);
 	void es_xml_remove(EsXml* document, uint32_t node);
 
+	// The fields of a game, as gamelist.xml has them (MetaDataList). The numbers are MetaDataId and MetaDataType.
+	// The folder is the one of its system: null while the game has none
+	struct EsMetadata;
+	struct EsMetadataField
+	{
+		uint8_t id;
+		uint8_t kind;
+		bool isStatistic;
+		bool isForFolders;
+		bool isAttribute;
+		EsText key;
+		EsText defaultValue;
+	};
+	struct EsMetadataHost
+	{
+		EsText home;
+		void (*resolve)(EsText path, EsText folder, void* out, EsAppend append);
+		bool (*exists)(EsText path);
+		int64_t (*time)(EsText text);   // of a local date, or 0
+		void (*date)(int64_t time, void* out, EsAppend append);
+	};
+	bool es_metadata_field(size_t index, EsMetadataField* field);   // in the order of the editor. False after the last one
+	int32_t es_metadata_find(EsText key);                           // -1 if there is none
+	uint8_t es_metadata_kind(size_t id);
+	EsMetadata* es_metadata_new();
+	void es_metadata_close(EsMetadata* game);
+	void es_metadata_copy(EsMetadata* game, const EsMetadata* other);
+	EsText es_metadata_get(const EsMetadata* game, size_t id);   // valid until the game is changed. A path can be relative
+	bool es_metadata_set(EsMetadata* game, size_t id, EsText value, const EsText* folder, EsText home);   // false if it is the same
+	bool es_metadata_was_changed(const EsMetadata* game);
+	void es_metadata_set_changed(EsMetadata* game, bool wasChanged);
+	bool es_metadata_load(EsMetadata* game, const EsXml* document, uint32_t node, EsText folder, bool checksMedias, const EsMetadataHost* host);   // whether its parent changed
+	void es_metadata_save(const EsMetadata* game, EsXml* document, uint32_t node, bool keepsDefaults, EsText folder, const EsText* wholeFrom, const EsMetadataHost* host);
+	void es_metadata_import(EsMetadata* game, const EsMetadata* source, bool names, bool descriptions, uint64_t skipped, const EsText* folder, const EsText* sourceFolder, const EsMetadataHost* host);
+	void es_metadata_set_scraped(EsMetadata* game, EsText scraper, int64_t time);
+	int64_t es_metadata_scraped(const EsMetadata* game, EsText scraper);   // 0 if it is not known
+
 	// Replaces a file once the new one is complete. Gives 0, or the errno of what failed.
 	int es_file_replace(EsText path, EsText content);
 

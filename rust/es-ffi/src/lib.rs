@@ -35,6 +35,7 @@ mod korean;
 mod language;
 mod launch;
 mod list;
+mod metadata;
 mod numbers;
 mod online;
 mod pad;

@@ -244,7 +244,7 @@ void FileData::resetSettings()
 {
 }
 
-const std::string& FileData::getName()
+std::string FileData::getName()
 {
 	if (mSystem != nullptr && mSystem->getShowFilenames())
 		return getDisplayName();

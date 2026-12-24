@@ -200,8 +200,7 @@ std::vector<FileData*> loadGamelistFile(const std::string xmlpath, SystemData* s
 			MetaDataList& mdl = file->getMetadata();
 			std::map<MetaDataId, std::string> rommMedia = remoteMedia(file);
 
-			mdl.loadFromXML(type == FOLDER ? FOLDER_METADATA : GAME_METADATA, fileNode, system);
-			mdl.migrate(file, fileNode);
+			mdl.loadFromXML(type == FOLDER ? FOLDER_METADATA : GAME_METADATA, fileNode, system->getStartPath());
 			restoreRemoteMedia(mdl, rommMedia);
 
 			// Make sure name gets set if one didn't exist

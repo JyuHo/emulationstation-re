@@ -105,6 +105,7 @@ A module is done when the parity test passes. A difference with the old code is 
 | Saved states | where each emulator writes them (`es_savestates.cfg`, or what ES knows without it), and the options that start a game with one | None |
 | Media cache of RomM | what a synchronization downloads and removes, and the size that the medias can use | A size in the settings that is too large for a number is the largest one |
 | Platforms | their names, the arcade systems, and their numbers at the scrapers and at RetroAchievements | None |
+| Fields of the games | `MetaDataList`: what they are, their values, reading and writing them in `gamelist.xml`, and taking what a scraper found. Their translated names stay in C++ | Asking for the type of an unknown field no longer makes ES take it for the name of the game |
 | Releases of ES | reading `latest.json` and comparing two versions | A version with a number too large could stop the program |
 | Other files and answers in JSON | web API, emulator catalog, releases, keyboard files, NetPlay lobby, sound cards, discs of a game and pictures of the screensaver, read and written with `Utils::Json` | A file that is not as expected could stop the program. The web API gives the theme of a system once: it was there twice, and the second one was right |
 
