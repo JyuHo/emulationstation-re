@@ -7,7 +7,7 @@
 #include "Log.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/JsonDocument.h"
-#include "utils/StringUtil.h"
+#include "utils/RustText.h"
 
 #include <atomic>
 #include <mutex>
@@ -15,7 +15,6 @@
 #include <thread>
 #include <vector>
 #include <algorithm>
-#include <cstdio>
 
 namespace Romm
 {
@@ -28,12 +27,8 @@ namespace Romm
 	static std::atomic<bool> sMissingPermission(false);
 	static std::atomic<bool> sCancel(false);
 
-	struct Session
-	{
-		int romId = 0;
-		long long start = 0;   // seconds since epoch, UTC
-		long long end = 0;
-	};
+	// The file and the request are in Rust: rust/es-utils/src/romm_sessions.rs.
+	using Session = EsRommSession;
 
 	std::string RommPlaySessions::getQueuePath()
 	{
@@ -47,13 +42,10 @@ namespace Romm
 		if (!Utils::FileSystem::exists(path, false))
 			return sessions;
 
-		for (auto& line : Utils::String::split(Utils::FileSystem::readAllText(path), '\n', true))
-		{
-			Session s;
-			if (sscanf(line.c_str(), "%d %lld %lld", &s.romId, &s.start, &s.end) == 3 && s.romId > 0 && s.end > s.start)
-				sessions.push_back(s);
-		}
-
+		const std::string text = Utils::FileSystem::readAllText(path);
+		const auto add = [](void* out, const Session* session) noexcept
+		{ static_cast<std::vector<Session>*>(out)->push_back(*session); };
+		es_romm_sessions_read(Utils::RustText::view(text), &sessions, add);
 		return sessions;
 	}
 
@@ -67,25 +59,9 @@ namespace Romm
 		}
 
 		std::string text;
-		for (auto& s : sessions)
-			text += std::to_string(s.romId) + " " + std::to_string(s.start) + " " + std::to_string(s.end) + "\n";
-
+		es_romm_sessions_write({ sessions.data(), sessions.size() }, false, &text, Utils::RustText::append);
 		Utils::FileSystem::createDirectory(getConfigDirectory());
 		writeFileAtomic(path, text);
-	}
-
-	static std::string isoUtc(long long t)
-	{
-		time_t tt = (time_t)t;
-		struct tm tmv;
-#ifdef WIN32
-		gmtime_s(&tmv, &tt);
-#else
-		gmtime_r(&tt, &tmv);
-#endif
-		char buf[32];
-		strftime(buf, sizeof(buf), "%Y-%m-%dT%H:%M:%SZ", &tmv);
-		return buf;
 	}
 
 	void RommPlaySessions::record(const std::string& gamePath, time_t start, time_t end)
@@ -101,7 +77,7 @@ namespace Romm
 		{
 			std::unique_lock<std::mutex> lock(sQueueMutex);
 			std::vector<Session> sessions = readQueue();
-			sessions.push_back(Session{ romId, (long long)start, (long long)end });
+			sessions.push_back(Session{ romId, start, end });
 			writeQueue(sessions);
 		}
 
@@ -131,19 +107,8 @@ namespace Romm
 		{
 			size_t last = std::min(queue.size(), first + MAX_BATCH);
 
-			std::string body = "{\"sessions\":[";
-			for (size_t i = first; i < last; i++)
-			{
-				const Session& s = queue[i];
-				if (i > first)
-					body += ',';
-
-				body += "{\"rom_id\":" + std::to_string(s.romId) +
-				    ",\"start_time\":\"" + isoUtc(s.start) + "\"" +
-				    ",\"end_time\":\"" + isoUtc(s.end) + "\"" +
-				    ",\"duration_ms\":" + std::to_string((s.end - s.start) * 1000LL) + "}";
-			}
-			body += "]}";
+			std::string body;
+			es_romm_sessions_write({ queue.data() + first, last - first }, true, &body, Utils::RustText::append);
 
 			HttpResult res = client.postJson("/api/play-sessions", body, &sCancel);
 
@@ -185,7 +150,7 @@ namespace Romm
 			for (auto i : done)
 			{
 				const Session& d = queue[i];
-				if (d.romId == s.romId && d.start == s.start && d.end == s.end)
+				if (d.game == s.game && d.start == s.start && d.end == s.end)
 				{
 					handled = true;
 					break;

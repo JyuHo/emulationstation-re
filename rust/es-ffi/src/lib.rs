@@ -36,6 +36,7 @@ mod pad;
 mod path;
 mod replace;
 mod romm;
+mod romm_saves;
 mod settings;
 mod song;
 mod steam;

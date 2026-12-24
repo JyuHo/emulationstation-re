@@ -21,7 +21,7 @@ namespace Romm
 		std::string hash;         // md5
 	};
 
-	// Where a game's save (table of emulators, RommSaveLayout.cpp) and states (es_savestates.cfg) are
+	// Where a game's save (table of emulators, rust/es-utils/src/romm_saves.rs) and states (es_savestates.cfg) are
 	struct SaveLayout
 	{
 		bool valid = false;
@@ -72,9 +72,8 @@ namespace Romm
 		std::string fingerprint() const;
 	};
 
-	// Binary safe; writes go through a .tmp file
+	// Binary safe
 	std::string readBinaryFile(const std::string& path);
-	bool writeBinaryFile(const std::string& path, const std::string& bytes);
 
 	class RommSaveLayout
 	{
@@ -97,9 +96,6 @@ namespace Romm
 
 		// Copies the unit into dir
 		static void backup(const SaveLayout& layout, const LocalSaveUnit& unit, const std::string& dir);
-
-		// Stored zip: sorted members, fixed dates
-		static bool writeZip(const std::vector<std::pair<std::string, std::string>>& members, std::string& bytes);
 	};
 }   // namespace Romm
 
