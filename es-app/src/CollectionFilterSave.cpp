@@ -8,6 +8,7 @@
 #include "romm/RommCatalog.h"
 
 #include "utils/StringUtil.h"
+#include "utils/XmlFile.h"
 #include "views/UIModeController.h"
 #include "FileData.h"
 #include "Log.h"
@@ -105,7 +106,7 @@ bool CollectionFilter::save()
 	for (const auto& key : tagIndexFilteredKeys)
 		root.append_child("tag").text().set(key.c_str());
 
-	if (!doc.save_file(WINSTRINGW(mPath).c_str()))
+	if (!Utils::FileSystem::replaceXml(mPath, doc))
 	{
 		LOG(LogError) << "Error saving CollectionFilter to \"" << mPath << "\" !";
 		return false;

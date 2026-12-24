@@ -9,6 +9,7 @@
 #include <vector>
 #include <sys/stat.h>
 #include "utils/StringUtil.h"
+#include "utils/XmlFile.h"
 #include "Paths.h"
 
 Settings* Settings::sInstance = NULL;
@@ -188,10 +189,13 @@ bool Settings::saveFile()
 		node.append_attribute("value").set_value(iter->second.c_str());
 	}
 
-	doc.save_file(WINSTRINGW(path).c_str());
-
-	// The settings file holds scraper and IGDB credentials.
-	chmod(path.c_str(), S_IRUSR | S_IWUSR);
+	// Readable only by the owner: it holds scraper and IGDB credentials
+	if (!Utils::FileSystem::replaceXml(path, doc, Utils::FileSystem::FileKind::Private))
+	{
+		LOG(LogError) << "Unable to save " << path;
+		mWasChanged = true;   // to try again the next time
+		return false;
+	}
 
 	Scripting::fireEvent("config-changed");
 	Scripting::fireEvent("settings-changed");

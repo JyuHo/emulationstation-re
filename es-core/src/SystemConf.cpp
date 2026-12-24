@@ -58,7 +58,6 @@ SystemConf::SystemConf()
 	if (mSystemConfFile.empty())
 		return;
 
-	mSystemConfFileTmp = mSystemConfFile + ".tmp";
 	loadSystemConf();
 }
 
@@ -191,32 +190,18 @@ bool SystemConf::saveSystemConf()
 
 	LOG(LogDebug) << "saveSystemConf :  " << lastTime;
 
-	std::ofstream fileout(mSystemConfFileTmp);   // Temporary file
-	if (!fileout)
+	std::string text;
+	for (const auto& fileLine : fileLines)
+		if (fileLine != removeID)
+			text += fileLine + "\n";
+
+	// Readable only by the owner: it holds the RetroAchievements password
+	if (!Utils::FileSystem::replaceFile(mSystemConfFile, text, Utils::FileSystem::FileKind::Private))
 	{
-		LOG(LogError) << "Unable to open for saving :  " << mSystemConfFileTmp << "\n";
+		LOG(LogError) << "Unable to save " << mSystemConfFile;
 		return false;
 	}
-	for (int i = 0; i < (int)fileLines.size(); i++)
-	{
-		if (fileLines[i] != removeID)
-			fileout << fileLines[i] << "\n";
-	}
 
-	fileout.close();
-
-	// The temporary file also holds the RetroAchievements password.
-	chmod(mSystemConfFileTmp.c_str(), S_IRUSR | S_IWUSR);
-
-	std::ifstream src(mSystemConfFileTmp, std::ios::binary);
-	std::ofstream dst(mSystemConfFile, std::ios::binary);
-	dst << src.rdbuf();
-	dst.close();
-
-	// It holds the RetroAchievements password.
-	chmod(mSystemConfFile.c_str(), S_IRUSR | S_IWUSR);
-
-	remove(mSystemConfFileTmp.c_str());
 	changedConf.clear();
 
 	return true;

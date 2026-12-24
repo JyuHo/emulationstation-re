@@ -32,9 +32,7 @@ private:
 	std::map<std::string, std::string> confMap;
 	std::set<std::string> changedConf;
 
-
 	std::string mSystemConfFile;
-	std::string mSystemConfFileTmp;
 };
 
 

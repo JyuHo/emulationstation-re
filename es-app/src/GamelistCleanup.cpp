@@ -13,6 +13,7 @@
 #include "SystemData.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
+#include "utils/XmlFile.h"
 
 #include <pugixml/src/pugixml.hpp>
 
@@ -172,7 +173,7 @@ void cleanupGamelist(SystemData* system)
 		Utils::FileSystem::removeFile(oldXml);
 		Utils::FileSystem::copyFile(xmlWritePath, oldXml);
 
-		if (!doc.save_file(WINSTRINGW(xmlWritePath).c_str()))
+		if (!Utils::FileSystem::replaceXml(xmlWritePath, doc))
 			LOG(LogError) << "Error saving gamelist.xml to \"" << xmlWritePath << "\" (for system " << system->getName() << ")!";
 		else
 			clearTemporaryGamelistRecovery(system);

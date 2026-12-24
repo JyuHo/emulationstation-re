@@ -156,6 +156,7 @@ set(CORE_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/PlatformGameEnd.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/PlatformProcessTree.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/zip_file.hpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/XmlFile.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/ZipFile.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/md5.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/Sha256.h
@@ -486,6 +487,7 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/FileSystemHash.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/FileSystemPath.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/FileSystemRelative.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/FileSystemReplace.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/FileSystemStat.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringUtil.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringUtilBasics.cpp
