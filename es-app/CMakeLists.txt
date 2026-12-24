@@ -54,8 +54,10 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsModel.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveState.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateRepository.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigFile.h    
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigFile.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateLayouts.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeatures.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesResult.h
 
     # GuiComponents    
     ${CMAKE_CURRENT_SOURCE_DIR}/src/components/ScraperSearchComponent.h    
@@ -453,30 +455,20 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateRepositoryDefaults.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateSelection.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfig.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigs.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateLayouts.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigMatch.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigsStandalone.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigsN64.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigsN3ds.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/N64Identity.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/GameIdentity.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/UinputKeyboard.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/StateHotkey.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigFile.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigXml.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigXmlEmulator.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigRegistry.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateGameKey.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeatures.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeature.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeatureFactory.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeatureParser.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesCores.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesEmulators.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesFiles.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesImport.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesLoader.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesSystems.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesResult.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/EmulatorFeatures.cpp
 
     # GuiComponents    
@@ -966,14 +958,9 @@ if(ES_TESTS)
     add_executable(es-app-custom-features-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/custom_features_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeatures.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeatureFactory.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeatureParser.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesCores.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesEmulators.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesFiles.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesImport.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesLoader.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesSystems.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesResult.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/EmulatorFeatures.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlNode.cpp
@@ -1079,15 +1066,15 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfig.cpp)
     target_include_directories(es-app-savestate-selection-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_link_libraries(es-app-savestate-selection-tests PRIVATE es-rust)
     target_compile_options(es-app-savestate-selection-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-savestate-selection-tests COMMAND es-app-savestate-selection-tests)
 
     add_executable(es-app-state-indexing-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/state_indexing_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfig.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigs.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateLayouts.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigMatch.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigsStandalone.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/GameIdentity.cpp)
     target_include_directories(es-app-state-indexing-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
@@ -1098,9 +1085,8 @@ if(ES_TESTS)
     add_executable(es-app-duckstation-state-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/duckstation_state_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfig.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigs.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateLayouts.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigMatch.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigsStandalone.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/GameIdentity.cpp)
     target_include_directories(es-app-duckstation-state-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
@@ -1111,9 +1097,8 @@ if(ES_TESTS)
     add_executable(es-app-psp-state-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/psp_state_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfig.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigs.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateLayouts.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigMatch.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigsStandalone.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/GameIdentity.cpp)
     target_include_directories(es-app-psp-state-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
@@ -1195,9 +1180,8 @@ if(ES_TESTS)
     add_executable(es-app-n64-state-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/n64_state_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfig.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigs.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateLayouts.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigMatch.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigsN64.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/N64Identity.cpp)
     target_include_directories(es-app-n64-state-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
@@ -1208,9 +1192,8 @@ if(ES_TESTS)
     add_executable(es-app-n3ds-state-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/n3ds_state_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfig.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigs.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateLayouts.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigMatch.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigsN3ds.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/GameIdentity.cpp)
     target_include_directories(es-app-n3ds-state-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)

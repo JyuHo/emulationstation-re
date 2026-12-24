@@ -6,34 +6,9 @@
 #include "Paths.h"
 #include "Log.h"
 #include <mutex>
-#include <algorithm>
 
 static std::mutex mLock;
 static SaveStateConfigFile* mInstance;
-
-static std::shared_ptr<SaveStateConfig> _default;
-
-std::shared_ptr<SaveStateConfig> SaveStateConfig::Default()
-{
-	if (_default == nullptr)
-	{
-		_default = std::make_shared<SaveStateConfig>();
-		_default->directory = "{{system}}";
-		_default->file = "{{romfilename}}.state{{slot}}";
-		_default->image = "{{romfilename}}.state{{slot}}.png";
-		_default->nofileextension = true;
-		_default->firstslot = 0;
-		_default->romGroup = 1; // should be computed (but always 1)
-		_default->slotGroup = 2; // should be computed (but always 2)
-		_default->incremental = true;
-		_default->autosave = true;
-		_default->autosave_file = "{{romfilename}}.state.auto";			
-		_default->autosave_image = "{{romfilename}}.state.auto.png";
-		_default->racommands = true;
-	}
-
-	return _default;
-}
 
 std::string SaveStateConfig::getDirectory(SystemData* system)
 {
@@ -49,6 +24,30 @@ std::string SaveStateConfig::getDirectory(SystemData* system)
 
 //////////////////////////////////////////////////////////////////////////////////////
 
+// The user configuration wins over the bundled one. A missing or malformed
+// file leaves the built-in layouts active instead of disabling indexing.
+SaveStateConfigFile::SaveStateConfigFile()
+{
+	std::string path = Paths::getConfigPath() + "/es_savestates.cfg";
+	if (!Utils::FileSystem::exists(path))
+		path = Paths::getEmulationStationPath() + "/es_savestates.cfg";
+	if (!Utils::FileSystem::exists(path))
+		return;
+
+	std::string error;
+	const bool isRead = mDocument.read(path, error);
+	if (!isRead)
+	{
+		LOG(LogError) << "Could not parse es_savestates.cfg file!";
+		LOG(LogError) << error;
+		return;
+	}
+
+	mLayouts = mDocument.root().child("savestates");
+	if (!mLayouts)
+		LOG(LogError) << "es_savestates.cfg is missing the <savestates> tag!";
+}
+
 SaveStateConfigFile* SaveStateConfigFile::Instance()
 {
 	std::unique_lock<std::mutex> lock(mLock);
@@ -62,7 +61,7 @@ SaveStateConfigFile* SaveStateConfigFile::Instance()
 
 bool SaveStateConfigFile::isEnabled()
 {
-	return Instance()->mSaveStateConfigMode;
+	return static_cast<bool>(Instance()->mLayouts);
 }
 
 bool SaveStateConfig::isDefaultConfig(SystemData* system)

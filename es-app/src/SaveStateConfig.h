@@ -3,50 +3,23 @@
 #include <memory>
 #include <string>
 #include <vector>
-#include <map>
 
 class SystemData;
 class FileData;
 
-// A <core> child of an <emulator>: it can restrict the layout to one core and
-// override the state directory.
-struct SaveStateCoreConfig
-{
-	SaveStateCoreConfig()
-	{
-		enabled = true;
-	}
-
-	bool enabled;
-	std::string name;
-	std::string directory;
-	std::string system;
-};
-
 // One layout: where the emulator writes its states, how a file name maps to a
 // game key and a slot, and whether it has a quick autosave. `file`, `image`,
 // `autosave_file` and `autosave_image` use the {{token}} placeholders that
-// rust/es-utils/src/state_names.rs reads.
+// rust/es-utils/src/state_names.rs reads. SaveStateLayouts gives them.
 class SaveStateConfig
 {
   public:
 	SaveStateConfig();
 
-	static std::shared_ptr<SaveStateConfig> Default();
-	static std::shared_ptr<SaveStateConfig> Pcsx2();
-	static std::shared_ptr<SaveStateConfig> Dolphin();
-	static std::shared_ptr<SaveStateConfig> DuckStation();
-	static std::shared_ptr<SaveStateConfig> Psp();
-	static std::shared_ptr<SaveStateConfig> N64();
-	static std::shared_ptr<SaveStateConfig> N64Name();
-	static std::shared_ptr<SaveStateConfig> Azahar();
-
-	friend class SaveStateConfigFile;
 	bool matchSlotFile(const std::string& filename, std::string& romName, int& slot, std::string* extra = nullptr);
 	bool matchAutoFile(const std::string& filename, std::string& romName);
 	std::string getDirectory(SystemData* system);
 
-	bool enabled;
 	std::string file;
 	int romGroup;
 	int slotGroup;
@@ -71,9 +44,5 @@ class SaveStateConfig
 	bool isDefaultConfig(SystemData* system);
 	bool isActiveConfig(FileData* system);
 
-  private:
-	std::vector<SaveStateCoreConfig> coreConfigs;
-
-	std::string directory;
-	std::string defaultCoreDirectory;
+	std::string directory;   // with {{system}}, {{emulator}} and {{core}}: see getDirectory
 };

@@ -926,6 +926,53 @@ extern "C"
 	bool es_http_resolve_path(EsText root, EsText relative, bool mustExist, void* out, EsAppend append);
 	int32_t es_http_access(EsText address, EsText host, EsText authorization, EsText password);
 
+	// The files es_features*.cfg: the options of the emulators. The texts are only valid during the call that gives them
+	struct EsFeatureChoice
+	{
+		EsText name;
+		EsText value;
+	};
+
+	struct EsFeature
+	{
+		EsText name;
+		EsText value;
+		EsText description;
+		EsText submenu;
+		EsText preset;
+		EsText presetParameters;
+		EsText group;
+		EsText requiredSetting;
+		const EsFeatureChoice* choices;
+		size_t choiceCount;
+		int32_t order;
+	};
+
+	enum EsFeatureOwner : uint8_t
+	{
+		ES_FEATURES_SHARED,
+		ES_FEATURES_GLOBAL,
+		ES_FEATURES_EMULATOR,
+		ES_FEATURES_EMULATOR_SYSTEM,   // of the last emulator, as the next ones
+		ES_FEATURES_CORE,
+		ES_FEATURES_CORE_SYSTEM   // of the last core
+	};
+
+	struct EsFeatureSet
+	{
+		EsText name;
+		const EsFeature* features;
+		size_t featureCount;
+		uint32_t flags;   // EmulatorFeatures::Features
+		EsFeatureOwner owner;
+	};
+
+	typedef void (*EsAddFeatureSet)(void* out, const EsFeatureSet* set);   // must not throw
+
+	// Both use elements <features>. The first one adds what is in another document
+	void es_features_merge(EsXml* document, uint32_t list, const EsXml* other, uint32_t otherList);
+	void es_features_read(const EsXml* document, uint32_t list, void* out, EsAddFeatureSet add);
+
 	// The files es_systems*.cfg
 	struct EsSystemPaths
 	{
@@ -944,6 +991,65 @@ extern "C"
 	// The search of games by name: 0 when the name does not answer, else the smallest is the best one
 	int32_t es_search_filter(EsText name, EsText filter, bool hasPinyin);
 	int32_t es_search_relevance(EsText name, EsText filter);
+
+	// Where the emulators write their saved states. The texts are only valid during the call that gives the layout
+	struct EsStateEmulator
+	{
+		EsText name;
+		EsTexts cores;
+	};
+
+	struct EsStateSystem
+	{
+		EsText name;
+		EsText defaultEmulator;
+		EsText defaultCore;
+		const EsStateEmulator* emulators;
+		size_t emulatorCount;
+	};
+
+	// The texts are the ones of es_savestates.cfg, and the groups the places of the parts of a name
+	struct EsStateLayout
+	{
+		EsText emulator;
+		EsText core;
+		EsText gameKey;
+		EsText directory;
+		EsText file;
+		EsText image;
+		EsText autosaveFile;
+		EsText autosaveImage;
+		int32_t romGroup;
+		int32_t slotGroup;
+		int32_t extraGroup;
+		int32_t firstSlot;
+		bool withoutExtension;
+		bool autosave;
+		bool incremental;
+		bool isRetroArch;
+	};
+
+	typedef void (*EsAddStateLayout)(void* out, const EsStateLayout* layout);   // must not throw
+
+	// "file" is null without es_savestates.cfg, and "list" its element <savestates>
+	void es_state_layouts(const EsStateSystem* system, const EsXml* file, uint32_t list, void* out, EsAddStateLayout add);
+
+	struct EsStateStart
+	{
+		EsText file;   // the one of the state, or nothing
+		EsText emulator;
+		EsText core;
+		int32_t slot;   // -99: no state, -2: a new game, -1: the automatic state
+		int32_t nextSlot;
+		bool changesEmulator;   // whether the game must start with "emulator" and "core"
+		bool isRetroArch;
+		bool canIncrement;   // whether the emulator can use a new slot each time
+		bool increments;     // whether the player wants it
+		bool usesCurrentSlot;
+	};
+
+	// The command of a game, with the options for the state
+	void es_state_command(EsText command, const EsStateStart* start, void* out, EsAppend append);
 
 	// The names of the saved states, from the patterns of es_savestates.cfg
 	bool es_state_name_read(EsText pattern, EsText name, void* out, EsAppend addPart);   // the whole name comes first

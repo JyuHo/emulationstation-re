@@ -2,7 +2,7 @@
 // Built with -DES_TESTS=ON, run with ctest.
 
 #include "N64Identity.h"
-#include "SaveStateConfigFile.h"
+#include "SaveStateLayouts.h"
 
 #include <algorithm>
 #include <chrono>
@@ -146,7 +146,7 @@ namespace
 
 	void testPatterns()
 	{
-		auto md5 = SaveStateConfig::N64();
+		auto md5 = SaveStateLayouts::builtIn("mupen64plus").at(0);
 		std::string rom;
 		int slot = -1;
 
@@ -154,7 +154,7 @@ namespace
 		CHECK(rom == "Test Game (U) [!]-2B3873BA");
 		CHECK(slot == 1);
 
-		auto name = SaveStateConfig::N64Name();
+		auto name = SaveStateLayouts::builtIn("mupen64plus").at(1);
 		CHECK(name->matchSlotFile("TEST GAME.st0", rom, slot));
 		CHECK(rom == "TEST GAME");
 		CHECK(slot == 0);

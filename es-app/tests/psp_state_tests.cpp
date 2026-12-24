@@ -2,7 +2,7 @@
 // Built with -DES_TESTS=ON, run with ctest.
 
 #include "GameIdentity.h"
-#include "SaveStateConfigFile.h"
+#include "SaveStateLayouts.h"
 
 #include <algorithm>
 #include <chrono>
@@ -165,7 +165,7 @@ namespace
 
 	void testPspPatterns()
 	{
-		auto ppsspp = SaveStateConfig::Psp();
+		auto ppsspp = SaveStateLayouts::builtIn("ppsspp").at(0);
 		std::string rom;
 		int slot = -1;
 

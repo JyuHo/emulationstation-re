@@ -2,7 +2,7 @@
 // Built with -DES_TESTS=ON, run with ctest.
 
 #include "GameIdentity.h"
-#include "SaveStateConfigFile.h"
+#include "SaveStateLayouts.h"
 
 #include <algorithm>
 #include <chrono>
@@ -102,7 +102,7 @@ namespace
 
 	void testDuckStationPatterns()
 	{
-		auto duckstation = SaveStateConfig::DuckStation();
+		auto duckstation = SaveStateLayouts::builtIn("duckstation").at(0);
 		std::string rom;
 		int slot = -1;
 
