@@ -4,7 +4,7 @@ Steps 0 to 2 are done: a player can play with a friend, without a server of our 
 
 ## What the player sees
 
-**MAIN MENU > VERSUS**
+**MAIN MENU > [ES-ONLINE](online.md) > VERSUS**
 
 1. The games of the list that the player has, with the number of players waiting for each one.
 2. The page of a game: **QUICK MATCH**, **RANKED MATCH**, **PLAY WITH A FRIEND** (a code to share), **WATCH**, ranking, last matches.

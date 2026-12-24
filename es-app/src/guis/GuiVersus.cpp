@@ -2,61 +2,10 @@
 
 #include "FileData.h"
 #include "LocaleES.h"
-#include "Settings.h"
-#include "SystemData.h"
 #include "Window.h"
 #include "guis/GuiMsgBox.h"
-#include "guis/GuiTextEditPopup.h"
-#include "guis/GuiTextEditPopupKeyboard.h"
-#include "guis/GuiVersusGame.h"
 #include "utils/StringUtil.h"
-#include "versus/VersusGames.h"
 #include "views/ViewController.h"
-
-GuiVersus::GuiVersus(Window* window)
-    : GuiSettings(window, _("VERSUS"))
-{
-	setSubTitle(_("Arcade fights against a friend or against anybody."));
-	addJoin();
-	addGames();
-}
-
-void GuiVersus::update(int deltaTime)
-{
-	GuiSettings::update(deltaTime);
-	mPlayers.update(deltaTime);
-}
-
-void GuiVersus::addJoin()
-{
-	addEntry(_("JOIN WITH A CODE"), true, [this]
-	    {
-		    Window* window = mWindow;
-		    const auto join = [window](const std::string& typed)
-		    { window->postToUiThread([window, typed]
-			      { GuiVersusJoin::show(window, typed); }); };
-		    const std::string title = _("CODE OF YOUR FRIEND");
-		    if (Settings::getInstance()->getBool("UseOSK"))
-			    window->pushGui(new GuiTextEditPopupKeyboard(window, title, "", join, false));
-		    else
-			    window->pushGui(new GuiTextEditPopup(window, title, "", join, false)); });
-}
-
-void GuiVersus::addGames()
-{
-	mMenu.addGroup(_("GAMES"), true);   // even if the theme hides the groups
-	for (const auto& versus : VersusGames::load())
-	{
-		FileData* game = VersusGames::findGame(*versus);
-		if (game != nullptr)
-		{
-			addWithDescription(versus->name, game->getSystem()->getFullName(), mPlayers.add(mWindow, versus), [this, versus, game]
-			    { mWindow->pushGui(new GuiVersusGame(mWindow, versus, game)); });
-		}
-		else
-			addWithDescription(versus->name, _("YOU DO NOT HAVE THIS GAME") + ": " + versus->games().front(), nullptr);
-	}
-}
 
 void GuiVersus::showError(Window* window, const std::string& message)
 {

@@ -23,27 +23,38 @@ const RELAY: i64 = 3;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Code([u8; 2 * HALF]);
 
+/// Letters taken at random by the system
+pub(crate) fn random_letters<const N: usize>() -> io::Result<[u8; N]> {
+    let mut bytes = [0; N];
+    File::open("/dev/urandom")?.read_exact(&mut bytes)?;
+    Ok(to_letters(bytes))
+}
+
+pub(crate) fn to_letters<const N: usize>(bytes: [u8; N]) -> [u8; N] {
+    bytes.map(|byte| LETTERS[usize::from(byte) % LETTERS.len()])
+}
+
+/// What a player typed: spaces, dashes and small letters are accepted, and O, I and L are the digits they look like.
+pub(crate) fn read_letters<const N: usize>(text: &[u8]) -> Option<[u8; N]> {
+    let letters = text.iter().filter(|byte| !matches!(byte, b' ' | b'-'));
+    let letters: Vec<u8> = letters
+        .map(|byte| match byte.to_ascii_uppercase() {
+            b'O' => b'0',
+            b'I' | b'L' => b'1',
+            other => other,
+        })
+        .collect();
+    let right = letters.iter().all(|letter| LETTERS.contains(letter));
+    letters.try_into().ok().filter(|_| right)
+}
+
 impl Code {
     pub fn random() -> io::Result<Self> {
-        let mut bytes = [0; 2 * HALF];
-        File::open("/dev/urandom")?.read_exact(&mut bytes)?;
-        Ok(Code(
-            bytes.map(|byte| LETTERS[usize::from(byte) % LETTERS.len()]),
-        ))
+        random_letters().map(Code)
     }
 
-    /// What a player typed: spaces, dashes and small letters are accepted, and O, I and L are the digits they look like.
     pub fn read(text: &[u8]) -> Option<Self> {
-        let letters = text.iter().filter(|byte| !matches!(byte, b' ' | b'-'));
-        let letters: Vec<u8> = letters
-            .map(|byte| match byte.to_ascii_uppercase() {
-                b'O' => b'0',
-                b'I' | b'L' => b'1',
-                other => other,
-            })
-            .collect();
-        let right = letters.iter().all(|letter| LETTERS.contains(letter));
-        letters.try_into().ok().filter(|_| right).map(Code)
+        read_letters(text).map(Code)
     }
 
     /// As it is shown: `7K3F-9QMT`

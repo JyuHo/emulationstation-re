@@ -43,17 +43,9 @@ GuiMenu::GuiMenu(Window* window, bool animate)
 					return;
 				GuiRetroAchievements::show(mWindow); }, "iconRetroachievements");
 
-	if (Settings::getInstance()->getBool("ChallengesMenuitem"))
-	{
-		// the themes made before it have no icon for it
-		const bool hasIcon = !ThemeData::getMenuTheme()->getMenuIcon("iconChallenges").empty();
-		addEntry(_("CHALLENGES").c_str(), true, [this]
-		    { GuiChallenges::show(mWindow); }, hasIcon ? "iconChallenges" : "iconRetroachievements");
-	}
-
-	if (Settings::getInstance()->getBool("VersusMenuitem"))
-		addEntry(_("VERSUS").c_str(), true, [this]
-		    { mWindow->pushGui(new GuiVersus(mWindow)); }, "iconNetplay");
+	if (Settings::getInstance()->getBool("OnlineMenuitem"))
+		addEntry("ES-ONLINE", true, [this]
+		    { GuiOnline::show(mWindow); }, "iconNetplay");
 
 	if (isFullUI)
 	{

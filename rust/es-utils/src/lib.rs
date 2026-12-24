@@ -42,6 +42,7 @@ pub mod language;
 pub mod md5;
 pub mod nintendo64;
 pub mod numbers;
+pub mod online;
 pub mod pad;
 pub mod path;
 mod pinyin;

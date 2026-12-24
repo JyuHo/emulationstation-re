@@ -6,6 +6,7 @@
 #include "Log.h"
 #include "SystemConf.h"
 #include "SystemData.h"
+#include "online/OnlineProfile.h"
 #include "resources/ResourceManager.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/RustText.h"
@@ -82,7 +83,8 @@ bool VersusGames::readPrints(const Versus& versus, FileData* game, EsVersusPrint
 
 std::string VersusGames::playerName()
 {
-	return Utils::String::trim(SystemConf::getInstance()->get("global.netplay.nickname"));
+	const auto profile = OnlineProfile::load();
+	return profile ? profile->name : Utils::String::trim(SystemConf::getInstance()->get("global.netplay.nickname"));
 }
 
 std::string VersusGames::hostName(const VersusCode& code, const EsVersusPrints& prints)

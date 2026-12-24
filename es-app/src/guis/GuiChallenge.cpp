@@ -59,7 +59,7 @@ void GuiChallenge::addPlay()
 	if (FileData* game = Challenges::findGame(*mChallenge))
 	{
 		addWithDescription(_("PLAY"), _("One credit, without save states, cheats or rewind."), nullptr, [this, game]
-		    { play(game); });
+		    { play(mWindow, mChallenge, game, mRanking); });
 		return;
 	}
 
@@ -67,19 +67,17 @@ void GuiChallenge::addPlay()
 	addWithDescription(_("YOU DO NOT HAVE THIS GAME"), GuiChallengeText::systemName(*mChallenge) + ": " + games.front(), nullptr);
 }
 
-void GuiChallenge::play(FileData* game)
+void GuiChallenge::play(Window* window, const std::shared_ptr<const Challenge>& challenge, FileData* game, const Challenges::Ranking& ranking)
 {
 	LaunchGameOptions options;
-	options.challenge = mChallenge;
+	options.challenge = challenge;
 	options.versionSelected = true;
-	for (const ChallengeScore& score : mRanking.scores)
+	for (const ChallengeScore& score : ranking.scores)
 		options.challengeScores.push_back(score.score);
 	if (options.challengeScores.empty())
-		if (const auto best = GuiChallengeText::bestRun(*mChallenge))
+		if (const auto best = GuiChallengeText::bestRun(*challenge))
 			options.challengeScores.push_back(best->score);
 
-	Window* window = mWindow;
-	const auto challenge = mChallenge;
 	window->pushGui(new GuiLoading<bool>(window, _("PLEASE WAIT"), [challenge, game](IGuiLoadingHandler*)
 	    { return Challenges::isRightVersion(*challenge, game); }, [window, game, options](bool isRight)
 	    {

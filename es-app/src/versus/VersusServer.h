@@ -20,6 +20,11 @@ struct VersusOpponent
 	std::string relay;   // the name of the best one for both
 	uint16_t ping = 0;   // to expect, in milliseconds
 	bool isHost = false;
+
+	std::string label() const
+	{
+		return name + " (" + std::to_string(ping) + " ms)";
+	}
 };
 
 // The matchmaking of ES (server/ in the sources): it puts two players together and never sees the match. Every function

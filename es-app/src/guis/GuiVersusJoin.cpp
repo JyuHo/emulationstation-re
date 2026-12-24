@@ -2,9 +2,12 @@
 
 #include "FileData.h"
 #include "LocaleES.h"
+#include "Settings.h"
 #include "Window.h"
 #include "guis/GuiLoading.h"
 #include "guis/GuiMsgBox.h"
+#include "guis/GuiTextEditPopup.h"
+#include "guis/GuiTextEditPopupKeyboard.h"
 #include "versus/VersusGames.h"
 #include "versus/VersusLobby.h"
 
@@ -54,6 +57,18 @@ namespace
 		return result;
 	}
 }   // namespace
+
+void GuiVersusJoin::ask(Window* window)
+{
+	const auto join = [window](const std::string& typed)
+	{ window->postToUiThread([window, typed]
+		  { show(window, typed); }); };
+	const std::string title = _("CODE OF YOUR FRIEND");
+	if (Settings::getInstance()->getBool("UseOSK"))
+		window->pushGui(new GuiTextEditPopupKeyboard(window, title, "", join, false));
+	else
+		window->pushGui(new GuiTextEditPopup(window, title, "", join, false));
+}
 
 void GuiVersusJoin::show(Window* window, const std::string& typed)
 {

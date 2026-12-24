@@ -5,13 +5,11 @@
 #include "versus/Versus.h"
 
 #include <memory>
-#include <vector>
+#include <string>
 
 class HttpReq;
-class TextComponent;
-class Window;
 
-// How many players wait for each game, next to its name. Asks the server from time to time, without making the page wait.
+// How many players wait for each game. Asks the server from time to time, without making the page wait.
 class VersusPlayers
 {
   public:
@@ -20,20 +18,13 @@ class VersusPlayers
 	VersusPlayers(const VersusPlayers&) = delete;
 	VersusPlayers& operator=(const VersusPlayers&) = delete;
 
-	// The text for the row of a game
-	std::shared_ptr<TextComponent> add(Window* window, const std::shared_ptr<const Versus>& versus);
+	// True when there is a new answer
+	bool update(int deltaTime);
 
-	void update(int deltaTime);
+	int waiting(const Versus& versus) const;   // 0 when nobody knows
 
   private:
-	void show();
-
-	struct Row
-	{
-		std::shared_ptr<const Versus> versus;
-		std::shared_ptr<TextComponent> text;
-	};
-	std::vector<Row> mRows;
+	std::string mAnswer;
 	std::unique_ptr<HttpReq> mRequest;
 	int mWait = 0;   // before asking again, in milliseconds
 };

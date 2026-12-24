@@ -24,7 +24,7 @@ void VersusQuickMatch::meet(Window* window, const std::shared_ptr<VersusSearch>&
 
 	GuiVersusSearch::open(window, search->versus(), game, [search, game](const VersusProgress& progress, VersusSearchResult& result)
 	    {
-		    progress.tell(Utils::String::format(_("WAITING FOR %s").c_str(), search->opponent().c_str()));
+		    progress.tell(Utils::String::format(_("WAITING FOR %s").c_str(), search->opponent().label().c_str()));
 		    if (search->accept(progress, result.error))
 			    result.match = search->meet(game, progress, result.error);
 		    else

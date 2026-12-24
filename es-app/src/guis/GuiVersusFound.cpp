@@ -1,8 +1,9 @@
 #include "guis/GuiVersusFound.h"
 
-#include "LocaleES.h"
 #include "Window.h"
 #include "versus/VersusQuickMatch.h"
+
+#include <algorithm>
 
 namespace
 {
@@ -15,15 +16,7 @@ namespace
 }   // namespace
 
 GuiVersusFound::GuiVersusFound(Window* window, const std::shared_ptr<VersusSearch>& search, const std::shared_ptr<VersusAnswer>& answer)
-    : GuiMsgBox(
-          window, search->versus()->name + "\n\n" + _("OPPONENT FOUND:") + " " + search->opponent() + "\n" + _("You have 25 seconds to answer."),
-          _("PLAY"), [window, search, answer]
-          {
-	          if (reply(*answer, VersusReply::Yes))
-		          VersusQuickMatch::meet(window, search); },
-          _("REFUSE"), [answer]
-          { reply(*answer, VersusReply::No); }),
-      mAnswer(answer)
+    : OnlinePage(window), mSearch(search), mAnswer(answer), mPlayer(OnlineProfile::load().value_or(OnlineProfile::create()))
 {
 }
 
@@ -37,7 +30,38 @@ void GuiVersusFound::show(Window* window, const std::shared_ptr<VersusSearch>& s
 
 void GuiVersusFound::update(int deltaTime)
 {
-	GuiMsgBox::update(deltaTime);
+	OnlinePage::update(deltaTime);
+	mTime = std::min(mTime + deltaTime, PATIENCE);
 	if (*mAnswer == VersusReply::Late)
 		delete this;
+}
+
+void GuiVersusFound::move(int x, int y)
+{
+	if (x != 0)
+		mWillPlay = x < 0;
+}
+
+void GuiVersusFound::choose()
+{
+	if (mWillPlay)
+		accept();
+	else
+		back();
+}
+
+void GuiVersusFound::back()
+{
+	reply(*mAnswer, VersusReply::No);
+	OnlinePage::back();
+}
+
+void GuiVersusFound::accept()
+{
+	Window* window = mWindow;
+	const auto search = mSearch;
+	const bool isInTime = reply(*mAnswer, VersusReply::Yes);
+	OnlinePage::back();
+	if (isInTime)
+		VersusQuickMatch::meet(window, search);
 }

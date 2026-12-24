@@ -4348,9 +4348,6 @@ msgstr "CHALLENGES"
 msgid "CHALLENGES SETTINGS"
 msgstr "PARAMÈTRES DES CHALLENGES"
 
-msgid "COMING SOON"
-msgstr "BIENTÔT"
-
 msgid "Choose a player name in the settings to send your scores"
 msgstr "Choisissez un nom de joueur dans les paramètres pour envoyer vos scores"
 
@@ -4401,9 +4398,6 @@ msgstr "NOM DE JOUEUR"
 
 msgid "RANKING"
 msgstr "CLASSEMENT"
-
-msgid "SHOW CHALLENGES IN MAIN MENU"
-msgstr "AFFICHER DANS LE MENU PRINCIPAL"
 
 msgid "Sent"
 msgstr "Envoyé"
@@ -5163,9 +5157,6 @@ msgstr "La liste des parties est illisible"
 msgid "There is no match with this code. Your friend must start the game first, then wait a few seconds."
 msgstr "Aucune partie avec ce code. Votre ami doit d'abord lancer le jeu, puis attendre quelques secondes."
 
-msgid "SHOW VERSUS IN MAIN MENU"
-msgstr "AFFICHER VERSUS DANS LE MENU PRINCIPAL"
-
 msgid "The public list of RetroArch does not answer. Try again later, or play on the same network."
 msgstr "La liste publique de RetroArch ne répond pas. Réessayez plus tard, ou jouez sur le même réseau."
 
@@ -5177,12 +5168,6 @@ msgstr "MATCH RAPIDE"
 
 msgid "PLAY WITH A FRIEND"
 msgstr "JOUER AVEC UN AMI"
-
-msgid "Arcade fights against a friend or against anybody."
-msgstr "Des combats d'arcade contre un ami ou contre n'importe qui."
-
-msgid "Creates a match and gives you a code to share."
-msgstr "Crée une partie et vous donne un code à partager."
 
 msgid "CHECKING YOUR CONNECTION"
 msgstr "VÉRIFICATION DE VOTRE CONNEXION"
@@ -5209,16 +5194,6 @@ msgstr "Le serveur refuse cette adresse pendant 24 heures : il a reçu trop de r
 msgid "Too many searches. Wait a minute, then try again."
 msgstr "Trop de recherches. Attendez une minute, puis réessayez."
 
-#, c-format
-msgid "WAITING: %i"
-msgstr "EN ATTENTE : %i"
-
-msgid "Finds an opponent with a good connection to you."
-msgstr "Trouve un adversaire avec une bonne connexion."
-
-msgid "The public list of RetroArch shows the IP address of the host."
-msgstr "La liste publique de RetroArch montre l'adresse IP de l'hôte."
-
 msgid "STOP WAITING"
 msgstr "NE PLUS ATTENDRE"
 
@@ -5230,9 +5205,6 @@ msgstr "ATTENDRE EN ARRIÈRE-PLAN"
 
 msgid "ES tells you when there is an opponent."
 msgstr "ES vous prévient quand il y a un adversaire."
-
-msgid "You have 25 seconds to answer."
-msgstr "Vous avez 25 secondes pour répondre."
 
 msgid "REFUSE"
 msgstr "REFUSER"
@@ -5249,3 +5221,153 @@ msgstr "Vous n'avez pas répondu : vous n'attendez plus d'adversaire."
 
 msgid "No opponent for an hour: the search has stopped."
 msgstr "Aucun adversaire depuis une heure : la recherche est arrêtée."
+
+msgid "One against one, fighting games"
+msgstr "Un contre un, jeux de combat"
+
+msgid "CO-OP"
+msgstr "CO-OP"
+
+msgid "Two players, on the same side"
+msgstr "À deux, dans la même équipe"
+
+msgid "CO-OP IS COMING SOON."
+msgstr "LE CO-OP ARRIVE BIENTÔT."
+
+msgid "One credit, the best score"
+msgstr "Un crédit, le meilleur score"
+
+msgid "PROFILE"
+msgstr "PROFIL"
+
+msgid "Your name and your avatar"
+msgstr "Votre pseudo et votre avatar"
+
+msgid "NINJA"
+msgstr "NINJA"
+
+msgid "BOXER"
+msgstr "BOXEUR"
+
+msgid "KARATEKA"
+msgstr "KARATÉKA"
+
+msgid "PUNK"
+msgstr "PUNK"
+
+msgid "PIRATE"
+msgstr "PIRATE"
+
+msgid "MONK"
+msgstr "MOINE"
+
+msgid "WRESTLER"
+msgstr "CATCHEUR"
+
+msgid "ROBOT"
+msgstr "ROBOT"
+
+msgid "ALIEN"
+msgstr "ALIEN"
+
+msgid "SKELETON"
+msgstr "SQUELETTE"
+
+msgid "CAT"
+msgstr "CHAT"
+
+msgid "KNIGHT"
+msgstr "CHEVALIER"
+
+msgid "YOUR NAME"
+msgstr "VOTRE PSEUDO"
+
+msgid "CHOOSE A NAME FIRST: 3 TO 12 LETTERS OR DIGITS."
+msgstr "CHOISISSEZ D'ABORD UN PSEUDO : 3 À 12 LETTRES OU CHIFFRES."
+
+msgid "CHANGE THE NAME"
+msgstr "CHANGER LE PSEUDO"
+
+msgid "CREATE YOUR PROFILE"
+msgstr "CRÉEZ VOTRE PROFIL"
+
+msgid "Nickname"
+msgstr "Pseudo"
+
+msgid "3 to 12 letters or digits"
+msgstr "3 à 12 lettres ou chiffres"
+
+msgid "Friend code"
+msgstr "Code ami"
+
+msgid "Nobody else has it, even with the same name"
+msgstr "Unique, même si un autre a votre pseudo"
+
+msgid "Background"
+msgstr "Fond"
+
+msgid "An opponent with a good connection to you"
+msgstr "Un adversaire avec une bonne connexion"
+
+msgid "Gives you a code to share"
+msgstr "Vous donne un code à partager"
+
+msgid "Your friend gave you one"
+msgstr "Votre ami vous en a donné un"
+
+msgid "You do not have this game"
+msgstr "Vous n'avez pas ce jeu"
+
+msgid "Nobody is waiting"
+msgstr "Personne en attente"
+
+msgid "ALL THE SCORES"
+msgstr "TOUS LES SCORES"
+
+msgid "OTHER CHALLENGES"
+msgstr "AUTRES CHALLENGES"
+
+msgid "Ranking"
+msgstr "Classement"
+
+msgid "Nothing yet"
+msgstr "Rien pour l'instant"
+
+msgid "My scores"
+msgstr "Mes scores"
+
+msgid "My best score"
+msgstr "Mon meilleur score"
+
+msgid "My rank"
+msgstr "Mon rang"
+
+msgid "My games"
+msgstr "Mes parties"
+
+msgid "very good connection"
+msgstr "très bonne connexion"
+
+msgid "good connection"
+msgstr "bonne connexion"
+
+msgid "average connection"
+msgstr "connexion moyenne"
+
+msgid "NEW CHALLENGER"
+msgstr "NOUVEL ADVERSAIRE"
+
+msgid "SHOW ES-ONLINE IN MAIN MENU"
+msgstr "AFFICHER ES-ONLINE DANS LE MENU PRINCIPAL"
+
+#, c-format
+msgid "%i player is waiting"
+msgid_plural "%i players are waiting"
+msgstr[0] "%i joueur en attente"
+msgstr[1] "%i joueurs en attente"
+
+#, c-format
+msgid "%i second to answer"
+msgid_plural "%i seconds to answer"
+msgstr[0] "%i seconde pour répondre"
+msgstr[1] "%i secondes pour répondre"
