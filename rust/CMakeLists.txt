@@ -254,8 +254,12 @@ if(ES_TESTS)
     add_executable(es-rust-launch-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/launch_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/DosboxStagingGenerator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/MelonDSGenerator.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/ScummVMGenerator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/ShadPS4Generator.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/StellaGenerator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/Vita3KGenerator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/XemuGenerator.cpp
         ${CMAKE_SOURCE_DIR}/es-launcher/src/Generator.cpp
         ${CMAKE_SOURCE_DIR}/es-launcher/src/LaunchContext.cpp
         ${CMAKE_SOURCE_DIR}/es-launcher/src/Launcher.cpp
@@ -264,7 +268,12 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-launcher/src/util/EmulatorCommand.cpp
         ${CMAKE_SOURCE_DIR}/es-launcher/src/util/Files.cpp
         ${CMAKE_SOURCE_DIR}/es-launcher/src/util/Gamepad.cpp
-        ${CMAKE_SOURCE_DIR}/es-launcher/src/util/IniFile.cpp)
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/util/IniFile.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/util/YamlFile.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/xemu/XemuEeprom.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValue.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValueEdit.cpp)
     target_include_directories(es-rust-launch-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
         ${CMAKE_SOURCE_DIR}/es-launcher/include ${CMAKE_SOURCE_DIR}/es-launcher/src ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-rust-launch-parity-tests PRIVATE es-rust)

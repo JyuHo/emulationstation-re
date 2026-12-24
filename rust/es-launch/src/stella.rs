@@ -29,7 +29,7 @@ const OPTIONS: [(&str, &str, Kind); 8] = [
 pub fn start(launch: &Launch) -> Result<Command, Error> {
     let shared = [parent(launch.rom)];
     let mut command = program::command(launch, "stella", &["stella"], &shared)
-        .ok_or_else(|| Error::missing("Stella", "stella"))?;
+        .ok_or_else(|| Error::missing("Stella", "with your package manager (stella)"))?;
     command.add(["-fullscreen", "1"]);
     for (option, key, kind) in OPTIONS {
         let Some(value) = launch.settings.get(key) else {

@@ -536,6 +536,7 @@ extern "C"
 		EsInstalledEmulators installed;
 		int32_t width;
 		int32_t height;
+		bool isX86_64;
 	};
 
 	enum EsLaunchPart : uint8_t
@@ -553,6 +554,7 @@ extern "C"
 	void es_launch_emulators(void* out, EsAppend append);   // the names of those that Rust can start
 	// Writes the configuration of the emulator, then gives its command. 0, or the number of an ErrorCode
 	int32_t es_launch(const EsLaunch* launch, void* out, EsAddLaunchPart add);
+	void es_launch_finish(const EsLaunch* launch);   // when the emulator has stopped
 
 	// JSON documents. A value is named by its number, that lives as long as the document: 0 is the one that
 	// contains all the others.

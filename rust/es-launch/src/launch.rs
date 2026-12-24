@@ -7,6 +7,7 @@
 use crate::gamepad::{self, Input};
 use std::collections::BTreeMap;
 use std::ffi::OsStr;
+use std::io;
 use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 
@@ -37,6 +38,13 @@ impl<'a> Settings<'a> {
             _ => fallback,
         }
     }
+
+    /// A whole number, without a "+" before it
+    pub fn number(&self, key: &str, fallback: i32) -> i32 {
+        let text = self.get(key).filter(|text| !text.starts_with(b"+"));
+        let text = text.and_then(|text| std::str::from_utf8(text).ok());
+        text.and_then(|text| text.parse().ok()).unwrap_or(fallback)
+    }
 }
 
 /// The pad of a player
@@ -48,6 +56,13 @@ pub struct Pad<'a> {
     pub guid: &'a [u8],
     pub name: &'a [u8],
     pub inputs: Vec<Input<'a>>,
+}
+
+impl<'a> Pad<'a> {
+    pub fn input(&self, name: &str) -> Option<&Input<'a>> {
+        let mut inputs = self.inputs.iter();
+        inputs.find(|input| input.name == name.as_bytes())
+    }
 }
 
 pub struct Paths<'a> {
@@ -77,7 +92,24 @@ pub struct Launch<'a> {
     pub installed: Vec<(&'a [u8], Vec<&'a [u8]>)>,
     /// The width and the height of the screen, 0 when they are not known
     pub screen: [i32; 2],
+    /// The processor of the computer: some emulators only run on this one
+    pub is_x86_64: bool,
     pub system: System,
+}
+
+impl<'a> Launch<'a> {
+    pub fn needs_x86_64(&self, emulator: &str) -> Result<(), Error> {
+        if self.is_x86_64 {
+            return Ok(());
+        }
+        let message = format!("{emulator} only runs on x86_64 computers.");
+        Err(Error::new(Reason::Other, message))
+    }
+
+    /// The pad of the first player, whatever its number
+    pub fn first_pad(&self) -> Option<&Pad<'a>> {
+        self.pads.iter().min_by_key(|pad| pad.player)
+    }
 }
 
 /// The process to start
@@ -105,6 +137,10 @@ impl Command {
         self.arguments.push(pieces.concat());
     }
 
+    pub fn set_variable(&mut self, name: &str, value: &[u8]) {
+        self.environment.insert(name.into(), value.into());
+    }
+
     /// Makes the emulator see the pads as ES does
     pub fn set_pads(&mut self, launch: &Launch) {
         let variables = gamepad::environment(launch.system.variable);
@@ -126,25 +162,35 @@ pub enum Reason {
     InvalidConfiguration = 202,
     UnknownEmulator = 203,
     EmulatorMissing = 204,
+    /// The message says it all
+    Other = 250,
 }
+
+/// Where the player finds an emulator
+pub const CATALOG: &str = "from the emulator catalog";
+pub const CATALOG_OR_PACKAGE: &str = "from the emulator catalog or with your package manager";
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Error {
     pub reason: Reason,
-    /// For the player
-    pub message: String,
+    /// For the player. It can have a path that is not UTF-8.
+    pub message: Vec<u8>,
 }
 
 impl Error {
-    pub fn new(reason: Reason, message: impl Into<String>) -> Self {
+    pub fn new(reason: Reason, message: impl Into<Vec<u8>>) -> Self {
         let message = message.into();
         Error { reason, message }
     }
 
-    pub fn missing(emulator: &str, package: &str) -> Self {
-        let how = "install it with your package manager";
-        let message = format!("{emulator} is not installed: {how} ({package}).");
+    pub fn missing(emulator: &str, source: &str) -> Self {
+        let message = format!("{emulator} is not installed: install it {source}.");
         Error::new(Reason::EmulatorMissing, message)
+    }
+
+    pub fn cannot_write(emulator: &str, error: &io::Error) -> Self {
+        let message = format!("Cannot write the {emulator} configuration: {error}");
+        Error::new(Reason::InvalidConfiguration, message)
     }
 }
 
@@ -175,6 +221,7 @@ pub mod tests {
             },
             installed: Vec::new(),
             screen: [0, 0],
+            is_x86_64: true,
             system: System {
                 variable: |name| (name == "PATH").then(|| b"/none::/bin".to_vec()),
                 is_executable: |path| path.starts_with("/bin"),
@@ -193,5 +240,22 @@ pub mod tests {
         settings.layers[0] = layer(b"later");
         assert!(settings.is_on("key", true) && !settings.is_on("key", false));
         assert_eq!(settings.text("other", "x"), b"x");
+    }
+
+    #[test]
+    fn numbers_are_strict() {
+        for (text, number) in [
+            ("-5", -5),
+            ("07", 7),
+            ("+5", 1),
+            ("5 ", 1),
+            ("99999999999", 1),
+        ] {
+            let layer = BTreeMap::from([(&b"key"[..], text.as_bytes())]);
+            let settings = Settings {
+                layers: [layer, BTreeMap::new(), BTreeMap::new()],
+            };
+            assert_eq!(settings.number("key", 1), number, "{text}");
+        }
     }
 }

@@ -19,6 +19,18 @@ pub fn parent(file: &Path) -> &Path {
     path(&text[..end.map_or(1, |end| end + 1)])
 }
 
+/// The name of a file and its extension, with its dot, as `stem` and `extension` of C++. A path that ends with "/" has
+/// no name, and that of a hidden file is not an extension.
+pub fn split_name(file: &Path) -> (&[u8], &[u8]) {
+    let text = bytes(file);
+    let start = text.iter().rposition(|c| *c == b'/').map_or(0, |i| i + 1);
+    let name = &text[start..];
+    match name.iter().rposition(|c| *c == b'.') {
+        Some(dot) if dot > 0 && name != b".." => name.split_at(dot),
+        _ => (name, b""),
+    }
+}
+
 /// The folder of a game, that is a file or the folder itself
 pub fn game_folder(rom: &Path) -> &Path {
     if rom.is_dir() {
@@ -60,6 +72,20 @@ mod tests {
         ] {
             let found = bytes(parent(Path::new(file)));
             assert_eq!(found, folder.as_bytes(), "{file}");
+        }
+    }
+
+    #[test]
+    fn a_hidden_file_has_no_extension() {
+        for (file, name, extension) in [
+            ("/a.b/c.d.e", "c.d", ".e"),
+            ("c.", "c", "."),
+            ("/a/.c", ".c", ""),
+            ("/a/..", "..", ""),
+            ("/a.b/", "", ""),
+        ] {
+            let expected = (name.as_bytes(), extension.as_bytes());
+            assert_eq!(split_name(Path::new(file)), expected, "{file}");
         }
     }
 }

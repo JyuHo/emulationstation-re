@@ -5,8 +5,8 @@
 
 //! `ScummVM`. A game is a folder, with a `.scummvm` file that has the identifier of the game, or its name.
 
-use crate::files::{game_folder, list, write};
-use crate::launch::{bytes, Command, Error, Launch, Reason};
+use crate::files::{game_folder, list, split_name, write};
+use crate::launch::{bytes, Command, Error, Launch};
 use crate::program;
 use es_utils::ini::Ini;
 use std::path::{Path, PathBuf};
@@ -29,7 +29,7 @@ fn target(rom: &Path) -> Vec<u8> {
     let mut file = PathBuf::from(rom);
     if rom.is_dir() {
         let mut files = list(rom);
-        match files.find(|file| file.extension() == Some("scummvm".as_ref())) {
+        match files.find(|file| split_name(file).1 == b".scummvm") {
             Some(found) => file = found,
             None => return DETECT.into(),
         }
@@ -40,9 +40,7 @@ fn target(rom: &Path) -> Vec<u8> {
     let end = text.iter().rposition(|c| !is_space(c));
     let identifier = match (start, end) {
         (Some(start), Some(end)) => text[start..=end].to_ascii_lowercase(),
-        _ => file
-            .file_stem()
-            .map_or(Vec::new(), |s| bytes(s.as_ref()).into()),
+        _ => split_name(&file).0.into(),
     };
     if is_identifier(&identifier) {
         identifier
@@ -69,13 +67,11 @@ pub fn start(launch: &Launch) -> Result<Command, Error> {
     let extra = &paths.bios.join("scummvm").join("extra");
     let shared = [home, saves, extra, paths.screenshots, game];
     let mut command = program::command(launch, "scummvm", &["scummvm"], &shared)
-        .ok_or_else(|| Error::missing("ScummVM", "scummvm"))?;
+        .ok_or_else(|| Error::missing("ScummVM", "with your package manager (scummvm)"))?;
 
     let configuration = &home.join("scummvm.ini");
-    configure(configuration, [extra, saves]).map_err(|error| {
-        let message = format!("Cannot write the ScummVM configuration: {error}");
-        Error::new(Reason::InvalidConfiguration, message)
-    })?;
+    configure(configuration, [extra, saves])
+        .map_err(|error| Error::cannot_write("ScummVM", &error))?;
 
     let settings = &launch.settings;
     command.add(["-f"]);

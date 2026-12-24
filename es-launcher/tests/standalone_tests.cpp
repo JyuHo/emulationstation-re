@@ -16,17 +16,13 @@
 #include "azahar/AzaharGenerator.h"
 #include "cemu/CemuGenerator.h"
 #include "xemu/XemuEeprom.h"
-#include "xemu/XemuGenerator.h"
 #include "xenia/XeniaGenerator.h"
 #include "rpcs3/Rpcs3Generator.h"
 #include "eden/EdenGenerator.h"
 #include "fritchii/FritchiiGenerator.h"
-#include "melonds/MelonDSGenerator.h"
 #include "mupen64plus/Mupen64PlusGenerator.h"
 #include "supermodel/SupermodelGenerator.h"
 #include "ymir/YmirGenerator.h"
-#include "vita3k/Vita3KGenerator.h"
-#include "shadps4/ShadPS4Generator.h"
 #include "redream/RedreamGenerator.h"
 #include "hatari/HatariGenerator.h"
 #include "openmsx/OpenMSXGenerator.h"
@@ -1424,7 +1420,6 @@ static void testVita3K()
 	cmd = Launch(ctx).prepare();
 	CHECK(cmd.argv[cmd.argv.size() - 2] == "-r");
 	CHECK(cmd.argv.back() == "PCSG00004");
-	CHECK(vita3k::Vita3KGenerator::titleId("Game") == "");
 }
 
 static void testShadPS4()
@@ -1453,8 +1448,11 @@ static void testShadPS4()
 	CHECK(json.find("\"path\": \"" + (tmp.path / "roms" / "ps4").string() + "\"") != std::string::npos);
 
 	// a file inside the game folder, a .zar
-	CHECK(shadps4::ShadPS4Generator::gameFile(game / "Bloodborne.ps4") == game / "eboot.bin");
-	CHECK(shadps4::ShadPS4Generator::gameFile("/roms/ps4/Game.ZAR") == "/roms/ps4/Game.ZAR");
+	ctx.game.rom = game / "Bloodborne.ps4";
+	CHECK(Launch(ctx).prepare().argv[2] == (game / "eboot.bin").string());
+	ctx.game.rom = tmp.path / "roms" / "ps4" / "Game.ZAR";
+	writeFile(ctx.game.rom, "");
+	CHECK(Launch(ctx).prepare().argv[2] == ctx.game.rom.string());
 
 	ctx.architecture = Architecture::AArch64;
 	CHECK(refused(ctx));

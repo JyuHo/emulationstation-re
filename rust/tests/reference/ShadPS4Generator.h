@@ -9,7 +9,7 @@
 
 #include <filesystem>
 
-namespace es::launcher::shadps4
+namespace es::launcher::reference
 {
 	// Configures shadPS4 (PlayStation 4, x86_64, Vulkan). Registered as "shadps4".
 	//

@@ -4,16 +4,22 @@
 #include "es-launcher/LaunchError.h"
 #include "es-launcher/Launcher.h"
 #include "reference/DosboxStagingGenerator.h"
+#include "reference/MelonDSGenerator.h"
 #include "reference/ScummVMGenerator.h"
+#include "reference/ShadPS4Generator.h"
 #include "reference/StellaGenerator.h"
+#include "reference/Vita3KGenerator.h"
+#include "reference/XemuGenerator.h"
 
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <initializer_list>
+#include <map>
 #include <random>
 #include <string>
+#include <vector>
 
 namespace
 {
@@ -58,14 +64,22 @@ namespace
 		return std::string(std::istreambuf_iterator<char>(in), {});
 	}
 
+	// The options of the emulators: the ones that their code asks for
+	std::vector<std::string> options;
+
+	void readOptions(const std::string& emulator, std::initializer_list<const char*> names)
+	{
+		for (const char* name : names)
+			options.push_back(emulator + "_" + name);
+	}
+
 	Settings::Layer randomOptions()
 	{
-		Settings::Layer options;
-		for (const char* key : { "stella_video", "stella_vsync", "stella_tv_filter", "stella_scanlines", "stella_interpolation", "stella_aspect", "stella_stereo", "stella_volume",
-		         "scumm_scale", "scumm_scaler_mode", "scumm_stretch", "scumm_renderer", "scumm_language", "scumm_subtitles", "scumm_music_volume", "scumm_sfx_volume", "scumm_speech_volume" })
-			if (oneIn(3))
-				options[key] = pick({ "auto", "", "1", "0", "true", "off", "yes", "opengl", "50", "\xff caf\xc3\xa9" });
-		return options;
+		Settings::Layer layer;
+		for (const std::string& key : options)
+			if (oneIn(4))
+				layer[key] = pick({ "auto", "", "1", "0", "true", "off", "yes", "OpenGL", "50", "+5", "-3", ".5", "2.0", "a \"b\" \\c: #", "null", "fr", "Cerbios.bin", "../x", "\xff caf\xc3\xa9" });
+		return layer;
 	}
 
 	Controller randomPad()
@@ -75,7 +89,7 @@ namespace
 		pad.deviceIndex = static_cast<int>(generator() % 4) - 1;
 		pad.guid = pick({ "030000005e0400008e02000010010000", "" });
 		pad.name = pick({ "Pad", "Pad, two" });
-		for (const char* name : { "a", "b", "select", "hotkey", "joystick1up", "l2" })
+		for (const char* name : { "a", "b", "select", "hotkey", "joystick1up", "l2", "up", "pageup" })
 			if (!oneIn(4))
 				pad.inputs[name] = { static_cast<InputBinding::Type>(generator() % 4), static_cast<int>(generator() % 5), oneIn(2) ? 1 : -1 };
 		return pad;
@@ -84,16 +98,16 @@ namespace
 	// The folder of a game, with some of the files that the emulators look for. Gives the path of the game.
 	fs::path randomGame()
 	{
-		const fs::path folder = root / "roms" / pick({ "Doom.pc", "Monkey Island", "\xff bad", "a.b" });
+		const fs::path folder = root / "roms" / pick({ "Doom.pc", "Monkey Island", "\xff bad", "a.b", "Game [PCSG00004]" });
 		fs::remove_all(folder);
 		fs::create_directories(folder);
-		for (const char* name : { "dosbox.cfg", "DOSBOX.CONF", "Dosbox.bat", "other.txt" })
+		for (const char* name : { "dosbox.cfg", "DOSBOX.CONF", "Dosbox.bat", "other.txt", "eboot.bin" })
 			if (oneIn(3))
 				write(folder / name, "x");
 		if (oneIn(8))
 			fs::create_directories(folder / "dosbox.conf");   // not a file
 
-		const fs::path game = folder / pick({ "monkey.scummvm", "Monkey.scummvm", "a.b.scummvm", ".scummvm", "game.a26" });
+		const fs::path game = folder / pick({ "monkey.scummvm", "Monkey.scummvm", "a.b.scummvm", ".scummvm", "game.a26", "Game.ZAR", ".zar", "Persona [PCSG00004].zip", "x [b] [PCSG00004].vpk", "eboot.bin" });
 		if (!oneIn(6))
 			write(game, pick({ "", "  SCUMM:Monkey\r\n", "monkey", "not a game", "a:b:c", "\v\f x \t", "\xff", "one\ntwo" }));
 
@@ -142,28 +156,78 @@ namespace
 			ctx.controllers.push_back(randomPad());
 		ctx.paths.bios = root / "bios";
 		ctx.paths.saves = oneIn(4) ? root / "bios" / ".." / "saves" : root / "saves";
-		ctx.paths.screenshots = oneIn(4) ? fs::path() : root / "shots" / "";
+		ctx.paths.screenshots = emulator != "xemu" && oneIn(4) ? fs::path() : root / "shots" / "";
 		ctx.paths.emulatorConfigs = root / "configs";
 		if (oneIn(2))
 			ctx.installedEmulators[emulator] = randomInstalled(emulator);
 		ctx.installedEmulators["other"] = { "/bin/true" };
 		ctx.screenWidth = oneIn(3) ? 0 : 1920;
 		ctx.screenHeight = oneIn(3) ? 0 : 1080;
+		ctx.architecture = oneIn(8) ? Architecture::AArch64 : Architecture::X86_64;
 		return ctx;
 	}
 
-	// Puts back what the emulators find, so that both codes start from the same files
-	void prepareFiles(const std::string& ini, bool hasResources, bool isBlocked)
+	// What the emulators find before the game, so that both codes start from the same files. An empty one is a folder.
+	using Files = std::map<std::string, std::string>;
+
+	Files randomFiles()
 	{
-		for (const char* folder : { "configs", "saves", "bios" })
+		const std::string toml = "[input.bindings]\nport3 = \"old\"\n\n[net]\nother = 1\n[Instance0.Joystick]\nA = 9\n[3D]\nRenderer = 7\n";
+		Files files = { { "bios/", "" } };
+		const auto add = [&files](const std::string& name, const std::string& text)
+		{
+			if (oneIn(2))
+				files[name] = text;
+		};
+		add("configs/scummvm/scummvm.ini", pick({ "[scummvm]\ngui_browser_native=true\nother = 1\n", "[monkey]\npath=/a\n" }));
+		add("configs/dosbox/DOSBox-Staging.conf", "x");
+		add("configs/xemu/xemu.toml", toml);
+		add("configs/melonds/melonDS/melonDS.toml", toml);
+		add("configs/vita3k/config.yml", "---\nlle-modules:\n  - libfoo\nbackend-renderer: Vulkan\nv-sync:\n  a: 1\n...\n");
+		add("configs/vita3k/gui-configs/CurrentSettings.ini", "[MainWindow]\nwarnAdminPrivileges=true\nx=1\n");
+		add("configs/shadps4/shadPS4/config.json", pick({ R"({"General": {"volume": 80, "install_dirs": [1, 2]}, "Keys": "kept"})", R"({"General": 5, "GPU": [1]})", "[1]", "{", "" }));
+		for (const char* name : { "bios7.bin", "bios9.bin", "firmware.bin", "mcpx_1.0.bin", "Complex_4627.bin", "xbox_hdd.qcow2", "Cerbios.bin" })
+			if (!oneIn(5))
+				files[std::string("bios/") + name] = name;
+		add("saves/psvita/ux0/app/PCSG00004/", "");
+		add("saves/xbox/xbox_hdd.qcow2", "mine");
+		add("saves/xbox/xemu_eeprom.bin", std::string(oneIn(4) ? 20 : 256, 'x'));
+		if (oneIn(10))
+			std::erase_if(files, [](const auto& file)
+			    { return file.first.starts_with("saves/"); });
+		if (oneIn(10) && !files.contains("saves/xbox/xbox_hdd.qcow2"))
+			files["saves/xbox/xbox_hdd.qcow2/"] = "";   // in the way of the copy
+		if (oneIn(12))
+		{
+			std::erase_if(files, [](const auto& file)
+			    { return file.first.starts_with("saves/"); });
+			files["saves"] = "a file where a folder must be";
+		}
+		return files;
+	}
+
+	void prepareFiles(const Files& files)
+	{
+		for (const char* folder : { "configs", "saves", "bios", "shots" })
 			fs::remove_all(root / folder);
-		fs::create_directories(root / "bios");
-		if (!ini.empty())
-			write(root / "configs" / "scummvm" / "scummvm.ini", ini);
-		if (hasResources)
-			write(root / "configs" / "dosbox" / "DOSBox-Staging.conf", "x");
-		if (isBlocked)
-			write(root / "saves", "a file where a folder must be");
+		for (const auto& [name, text] : files)
+			if (name.ends_with('/'))
+				fs::create_directories(root / name);
+			else
+				write(root / name, text);
+	}
+
+	std::string describeFiles()
+	{
+		Files files;
+		for (const char* folder : { "configs", "saves", "bios", "shots" })
+			if (fs::is_directory(root / folder))
+				for (const auto& entry : fs::recursive_directory_iterator(root / folder))
+					files[entry.path().string()] = entry.is_directory() ? "" : read(entry.path());
+		std::string result;
+		for (const auto& [name, text] : files)
+			result += "== " + name + "\n" + text + "\n";
+		return result;
 	}
 
 	// The whole result as a text, that is easy to compare and to read
@@ -187,26 +251,44 @@ namespace
 			if (error.code() != ErrorCode::InvalidConfiguration)   // this one has the message of the system
 				result += error.what();
 		}
-		return result + "\n" + read(root / "configs" / "scummvm" / "scummvm.ini") + (fs::is_directory(root / "bios" / "scummvm" / "extra") ? "extra" : "") + (fs::is_directory(root / "saves" / "scummvm") ? "saves" : "");
+		return result + "\n" + describeFiles();
+	}
+
+	// xemu makes its EEPROM while the first game runs
+	void play()
+	{
+		if (fs::is_directory(root / "saves" / "xbox") && !fs::exists(root / "saves" / "xbox" / "xemu_eeprom.bin"))
+			write(root / "saves" / "xbox" / "xemu_eeprom.bin", std::string(256, 'y'));
 	}
 
 	template <typename Generator>
-	void compare(const std::string& emulator, size_t& started)
+	void compare(const std::string& emulator, std::map<std::string, int>& started)
 	{
 		const LaunchContext ctx = randomLaunch(emulator);
-		const std::string ini = pick({ "", "[scummvm]\ngui_browser_native=true\nother = 1\n", "[monkey]\npath=/a\n" });
-		const bool hasResources = oneIn(2);
-		const bool isBlocked = oneIn(10);
+		const Files files = randomFiles();
 		setenv("PATH", (oneIn(8) ? root / "none" : root / "bin").c_str(), 1);
+		if (oneIn(2))
+			setenv("DISPLAY", ":0", 1);
+		else
+			unsetenv("DISPLAY");
 
-		prepareFiles(ini, hasResources, isBlocked);
+		prepareFiles(files);
 		const std::string expected = describe(ctx, [](const LaunchContext& c)
-		    { return Generator().configure(c); });
-		prepareFiles(ini, hasResources, isBlocked);
+		    {
+			    const Command command = Generator().configure(c);
+			    play();
+			    Generator().cleanup(c);
+			    return command; });
+		prepareFiles(files);
 		const std::string result = describe(ctx, [](const LaunchContext& c)
-		    { return Launch(c).prepare(); });
+		    {
+			    Launch launch(c);
+			    const Command command = launch.prepare();
+			    play();
+			    launch.finish();
+			    return command; });
 		CHECK(result == expected, expected + "---- Rust:\n" + result);
-		started += expected.starts_with('[') ? 1 : 0;
+		started[emulator] += expected.starts_with('[') ? 1 : 0;
 	}
 }   // namespace
 
@@ -217,25 +299,39 @@ int main()
 		return 1;
 	root = folder;
 	fs::current_path(root);
-	for (const char* name : { "stella", "scummvm", "flatpak" })
+	for (const char* name : { "stella", "scummvm", "flatpak", "melonDS", "shadPS4", "vita3k", "xemu" })
 		write(root / "bin" / name, "#!/bin/sh\n", true);
 	write(root / "bin" / "dosbox-staging", "not a program");
 	write(root / "bin" / "dosbox", "#!/bin/sh\n", true);
-	for (const char* name : { "stella", "scummvm", "dosbox_staging" })
+	for (const char* name : { "stella", "scummvm", "dosbox_staging", "melonds", "shadps4", "vita3k", "xemu" })
 		write(root / "installed" / name, "#!/bin/sh\n", true);
 
-	size_t started = 0;
-	for (int i = 0; i < 2000; ++i)
+	readOptions("stella", { "video", "vsync", "tv_filter", "scanlines", "interpolation", "aspect", "stereo", "volume" });
+	readOptions("scumm", { "scale", "scaler_mode", "stretch", "renderer", "language", "subtitles", "music_volume", "sfx_volume", "speech_volume" });
+	readOptions("melonds", { "framerate", "console", "renderer", "vsync", "resolution", "polygons", "cheats", "use_fw_settings", "language", "day", "month", "scaling", "dual_screen", "osd", "rotation", "screenswap", "layout", "screensizing" });
+	readOptions("shadps4", { "show_fps", "neo_mode", "console_lang", "fsr", "rcas", "hdr", "present_mode", "vblank_freq", "copy_gpu_buffers", "readbacks_mode", "dma", "pipeline_cache", "logging" });
+	readOptions("vita3k", { "gfxbackend", "resolution", "vsync", "anisotropic", "filter", "surface", "sync", "hd_pixel", "accuracy", "texture", "shader", "mapping", "system_language" });
+	readOptions("xemu", { "bios", "language", "bootanim", "memory", "use_dsp", "api", "filtering", "render", "fullscreen_exclusive", "vsync", "show_menubar", "scaling", "aspect", "networktype", "udpremote", "udpbind" });
+
+	std::map<std::string, int> started;
+	for (int i = 0; i < 1000; ++i)
 	{
 		compare<reference::StellaGenerator>("stella", started);
 		compare<reference::DosboxStagingGenerator>("dosbox_staging", started);
 		compare<reference::ScummVMGenerator>("scummvm", started);
+		compare<reference::MelonDSGenerator>("melonds", started);
+		compare<reference::ShadPS4Generator>("shadps4", started);
+		compare<reference::Vita3KGenerator>("vita3k", started);
+		compare<reference::XemuGenerator>("xemu", started);
 	}
-	CHECK(started > 4000, std::to_string(started) + " games started");
+	for (const auto& [emulator, count] : started)
+	{
+		std::printf("%s: %d games started\n", emulator.c_str(), count);
+		CHECK(count > 200, emulator);
+	}
 
 	fs::current_path("/");
 	fs::remove_all(root);
-	std::printf("%zu games started\n", started);
 	if (failures == 0)
 		std::puts("all tests passed");
 	return failures == 0 ? 0 : 1;

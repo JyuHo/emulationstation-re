@@ -10,7 +10,7 @@
 
 #include <filesystem>
 
-namespace es::launcher::melonds
+namespace es::launcher::reference
 {
 	// Configures melonDS (Nintendo DS). Registered as "melonds".
 	//
