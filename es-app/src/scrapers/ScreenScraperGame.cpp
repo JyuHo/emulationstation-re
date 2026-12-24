@@ -117,9 +117,9 @@ namespace
 		if (!date.empty())
 			result.mdl.set(MetaDataId::ReleaseDate, Utils::Time::DateTime(Utils::Time::stringToTime(date, date.length() > 4 ? "%Y-%m-%d" : "%Y")));
 
-		const auto arcadeSystem = PlatformIds::ArcadeSystems.find(game->system);
-		if (game->system >= 0 && arcadeSystem != PlatformIds::ArcadeSystems.cend())
-			result.mdl.set(MetaDataId::ArcadeSystemName, arcadeSystem->second.first);
+		for (const PlatformIds::ArcadeSystem& system : PlatformIds::getArcadeSystems())
+			if (system.number == game->system)
+				result.mdl.set(MetaDataId::ArcadeSystemName, system.shortName);
 
 		if (Settings::getInstance()->getBool("ScrapePadToKey"))
 			result.p2k = text(game->keys);

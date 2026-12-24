@@ -173,14 +173,12 @@ set(ES_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBJSONScraper.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBJSONScraperResources.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBJSONContext.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBPlatformMap.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ArcadeDBData.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ArcadeDBJSONScraper.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/HfsDBData.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/HfsDBScraper.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/HfsDBInternal.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/IGDBData.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/IGDBPlatforms.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/IGDBScraper.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamRequest.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamScraper.h
@@ -190,7 +188,6 @@ set(ES_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamGridDBScraper.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamStoreData.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScreenScraper.h    
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScreenScraperPlatformMap.h
 
     # Views
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/BasicGameListView.h
@@ -715,7 +712,6 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBJSONScraperResources.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBJSONContext.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBJSONRequest.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBPlatformMap.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ArcadeDBData.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ArcadeDBJSONScraper.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/HfsDBData.cpp
@@ -725,7 +721,6 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/HfsDBGame.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/HfsDBRequest.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/IGDBData.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/IGDBPlatforms.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/IGDBScraper.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamRequest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamScraper.cpp
@@ -737,7 +732,6 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScreenScraperScraper.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScreenScraperGame.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScreenScraperConfig.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScreenScraperPlatformMap.cpp
 
     # Views
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/BasicGameListView.cpp

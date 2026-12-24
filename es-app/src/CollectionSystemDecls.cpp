@@ -70,14 +70,14 @@ std::vector<CollectionSystemDecl> CollectionSystemManager::getSystemDecls()
 	}
 
 	// Arcade systems
-	for (const auto& arcade : PlatformIds::ArcadeSystems)
+	for (const auto& arcade : PlatformIds::getArcadeSystems())
 	{
 		CollectionSystemDecl decl;
-		decl.type = (CollectionSystemType)(1000 + arcade.first);
-		decl.name = "z" + arcade.second.first;
-		decl.longName = arcade.second.second;
+		decl.type = (CollectionSystemType)(1000 + arcade.number);
+		decl.name = "z" + arcade.shortName;
+		decl.longName = arcade.name;
 		decl.defaultSortId = FileSorts::FILENAME_ASCENDING;
-		decl.themeFolder = arcade.second.first;
+		decl.themeFolder = arcade.shortName;
 		decl.isCustom = false;
 		decl.displayIfEmpty = false;
 		ret.push_back(decl);

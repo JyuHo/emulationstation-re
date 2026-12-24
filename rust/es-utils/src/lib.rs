@@ -46,6 +46,8 @@ pub mod numbers;
 pub mod pad;
 pub mod path;
 mod pinyin;
+pub mod platform_services;
+pub mod platforms;
 pub mod release;
 pub mod replace;
 pub mod romm;

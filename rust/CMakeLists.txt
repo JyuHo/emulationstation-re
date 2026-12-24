@@ -632,6 +632,16 @@ if(ES_TESTS)
     target_link_libraries(es-rust-state-layouts-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-state-layouts-parity-tests COMMAND es-rust-state-layouts-parity-tests)
 
+    add_executable(es-rust-platforms-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/platforms_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldPlatforms.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/PlatformId.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-platforms-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    target_link_libraries(es-rust-platforms-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-platforms-parity-tests COMMAND es-rust-platforms-parity-tests)
+
     add_executable(es-rust-romm-media-cache-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/romm_media_cache_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldMediaCache.cpp)

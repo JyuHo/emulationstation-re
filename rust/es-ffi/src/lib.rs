@@ -37,6 +37,7 @@ mod list;
 mod numbers;
 mod pad;
 mod path;
+mod platforms;
 mod replace;
 mod romm;
 mod romm_media_cache;

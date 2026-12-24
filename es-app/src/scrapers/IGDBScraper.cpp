@@ -1,8 +1,7 @@
-// IGDB scraper: IGDBPlatforms maps ES platforms to IGDB platform ids, the token is renewed with
+// IGDB scraper: PlatformIds maps ES platforms to IGDB platform ids, the token is renewed with
 // the Twitch client-credentials flow, and the JSON answers are turned into metadata and artwork
 // URLs. Every field of an answer is optional: IGDBData gives an empty text for a missing one.
 #include "scrapers/IGDBData.h"
-#include "scrapers/IGDBPlatforms.h"
 #include "scrapers/IGDBScraper.h"
 #include <exception>
 #include <map>
@@ -91,15 +90,11 @@ void IGDBScraper::generateRequests(const ScraperSearchParams& params, std::queue
 	{
 		for (auto platform : platforms)
 		{
-			auto it = igdbPlatformIds().find(platform);
-			if (it != igdbPlatformIds().cend())
+			for (const auto& plaformId : Utils::String::split(getPlatformNumbers(PlatformIds::Service::IGDB, platform), ',', true))
 			{
-				for (const auto& plaformId : Utils::String::split(it->second, ',', true))
-				{
-					HttpReqOptions options = tokenAuth;
-					options.dataToPost = data + " where release_dates.platform = " + plaformId + ";";
-					requests.push(std::unique_ptr<ScraperRequest>(new IGDBRequest(results, url, &options, params.system->hasPlatformId(PlatformIds::ARCADE), params.isManualScrape)));
-				}
+				HttpReqOptions options = tokenAuth;
+				options.dataToPost = data + " where release_dates.platform = " + plaformId + ";";
+				requests.push(std::unique_ptr<ScraperRequest>(new IGDBRequest(results, url, &options, params.system->hasPlatformId(PlatformIds::ARCADE), params.isManualScrape)));
 			}
 		}
 	}
@@ -114,14 +109,7 @@ void IGDBScraper::generateRequests(const ScraperSearchParams& params, std::queue
 
 bool IGDBScraper::isSupportedPlatform(SystemData* system)
 {
-	std::string platformQueryParam;
-	auto& platforms = system->getPlatformIds();
-
-	for (auto platform : platforms)
-		if (igdbPlatformIds().find(platform) != igdbPlatformIds().cend())
-			return true;
-
-	return false;
+	return PlatformIds::isAnyPlatformKnown(PlatformIds::Service::IGDB, system->getPlatformIds());
 }
 
 // The name and the companies become metadata. The settings can leave the artwork out.
