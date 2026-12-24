@@ -2,16 +2,12 @@
 #ifndef ES_APP_META_DATA_H
 #define ES_APP_META_DATA_H
 
-#include <map>
-#include <vector>
-#include <functional>
+#include "es_rust.h"
+
+#include <ctime>
+#include <memory>
 #include <string>
-
-#include "utils/TimeUtil.h"
-
-class SystemData;
-class FileData;
-class Scraper;
+#include <vector>
 
 namespace Utils
 {
@@ -142,68 +138,72 @@ enum MetaDataListType
 	FOLDER_METADATA
 };
 
+// The fields of a game or of a folder. They are in Rust: rust/es-utils/src/metadata.rs
 class MetaDataList
 {
 public:
 	static void initMetadata();
 
-	void loadFromXML(MetaDataListType type, const Utils::Xml::Node& node, SystemData* system);
+	MetaDataList(MetaDataListType type);
+	MetaDataList(const MetaDataList& other);
+	MetaDataList& operator=(const MetaDataList& other);
+
+	// The folder is the one of the system, that keeps it as long as its games: their paths are relative to it
+	void loadFromXML(MetaDataListType type, const Utils::Xml::Node& node, const std::string& systemFolder);
 	void appendToXML(Utils::Xml::Node& parent, bool ignoreDefaults, const std::string& relativeTo, bool fullPaths = false) const;
 
-	void migrate(FileData* file, const Utils::Xml::Node& node);
-
-	MetaDataList(MetaDataListType type);
-	
 	void set(MetaDataId id, const std::string& value);
+	std::string get(MetaDataId id, bool resolveRelativePaths = true) const;
 
-	const std::string get(MetaDataId id, bool resolveRelativePaths = true) const;
-	
+	// Nothing for an unknown key
 	void set(const std::string& key, const std::string& value);
-	const std::string get(const std::string& key, bool resolveRelativePaths = true) const;
+	std::string get(const std::string& key, bool resolveRelativePaths = true) const;
 
 	int getInt(MetaDataId id) const;
 	float getFloat(MetaDataId id) const;
 
 	MetaDataType getType(MetaDataId id) const;
-	MetaDataType getType(const std::string name) const;
+	MetaDataType getType(const std::string& name) const;
 
+	// The one of the name for an unknown key
 	MetaDataId getId(const std::string& key) const;
 
 	bool wasChanged() const;
 	void resetChangedFlag();
-	void setDirty()
-	{ 
-		mWasChanged = true; 
-	}
+	void setDirty();
 
-	inline MetaDataListType getType() const { return mType; }
-	static const std::vector<MetaDataDecl>& getMDD() { return mMetaDataDecls; }
-	inline const std::string& getName() const { return mName; }
+	MetaDataListType getType() const
+	{
+		return mType;
+	}
+	static const std::vector<MetaDataDecl>& getMDD()
+	{
+		return mMetaDataDecls;
+	}
+	std::string getName() const;
 
 	bool exists(const std::string& key) const;
 
+	// For the functions of es_rust.h
+	const EsMetadata* fields() const
+	{
+		return mFields.get();
+	}
+
 	void importScrappedMetadata(const MetaDataList& source);
 
-	std::string getRelativeRootPath();
+	std::string getRelativeRootPath() const;
 
+	// The last time that a scraper found the game: 0 if it never did, or if its dates are not kept
 	void setScrapeDate(const std::string& scraper);
-	Utils::Time::DateTime* getScrapeDate(const std::string& scraper);
+	time_t getScrapeDate(const std::string& scraper) const;
 
-private:
-	std::map<int, Utils::Time::DateTime> mScrapeDates;
-
-	std::string		mName;
-	MetaDataListType mType;
-//	std::map<MetaDataId, std::string> mMap;
-	bool mWasChanged;
-	SystemData*		mRelativeTo;
-	
-	int8_t mIndices[MetaDataIdCount];
-	std::vector<std::string> mValues;
-
+  private:
 	static std::vector<MetaDataDecl> mMetaDataDecls;
 
-	std::vector<std::tuple<std::string, std::string, bool>> mUnKnownElements;
+	std::unique_ptr<EsMetadata, void (*)(EsMetadata*)> mFields;
+	const std::string* mSystemFolder = nullptr;   // none before the game is read from a file
+	MetaDataListType mType;
 };
 
 #endif // ES_APP_META_DATA_H

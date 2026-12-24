@@ -104,6 +104,23 @@ if(ES_TESTS)
     target_link_libraries(es-rust-expression-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-expression-parity-tests COMMAND es-rust-expression-parity-tests)
 
+    add_executable(es-rust-bindings-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/bindings_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldBindings.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/BindingObjects.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemPath.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/HtmlColor.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/MathExpr.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/MathExprMethods.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtil.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtilDateTime.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-bindings-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-bindings-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-bindings-parity-tests COMMAND es-rust-bindings-parity-tests)
+
     file(GLOB ES_FILE_SYSTEM ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystem*.cpp)
     add_executable(es-rust-file-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/file_parity_tests.cpp
@@ -670,6 +687,41 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
     target_link_libraries(es-rust-systems-parity-tests PRIVATE es-rust pugixml)
     add_test(NAME es-rust-systems-parity-tests COMMAND es-rust-systems-parity-tests)
+    add_executable(es-rust-metadata-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/metadata_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldMetaData.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/MetaData.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/MetaDataImport.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/MetaDataTables.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/MetaDataXml.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtil.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtilDateTime.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlNode.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
+        ${ES_FILE_SYSTEM} ${ES_STRINGUTIL})
+    target_include_directories(es-rust-metadata-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    target_link_libraries(es-rust-metadata-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-metadata-parity-tests COMMAND es-rust-metadata-parity-tests)
+
+    add_executable(es-rust-game-order-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/game_order_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/MetaData.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/MetaDataImport.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/MetaDataTables.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/MetaDataXml.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtil.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtilDateTime.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlNode.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
+        ${ES_FILE_SYSTEM} ${ES_STRINGUTIL})
+    target_include_directories(es-rust-game-order-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    target_link_libraries(es-rust-game-order-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-game-order-parity-tests COMMAND es-rust-game-order-parity-tests)
+
     add_executable(es-rust-theme-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/theme_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldThemeData.cpp

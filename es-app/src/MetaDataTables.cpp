@@ -1,180 +1,101 @@
-// Declaration table of the metadata and the lookups built from it: initMetadata fills the keys,
-// the defaults and the types once, and the XML and import halves read them through the accessors
-// below. The table order is the order of the metadata editor and of the gamelist attributes.
+// The fields of the games as the editor shows them: Rust knows what they are, and their translated names are here.
 #include "MetaData.h"
-#include "MetaDataInternal.h"
 
 #include "LocaleES.h"
+#include "utils/RustText.h"
 
-#include <map>
 #include <string>
 #include <vector>
 
+using Utils::RustText::view;
+
 std::vector<MetaDataDecl> MetaDataList::mMetaDataDecls;
 
-namespace
-{
-	std::map<MetaDataId, int> sIndexes;
-	std::vector<std::string> sDefaults;
-	std::vector<MetaDataType> sTypes;
-	std::map<std::string, MetaDataId> sIds;
-
-	// NOLINTNEXTLINE(bugprone-throwing-static-initialization)
-	const std::map<std::string, int> sScrapers = {
-		{ "ScreenScraper", 0 },
-		{ "TheGamesDB", 1 },
-		{ "HfsDB", 2 },
-		{ "ArcadeDB", 3 }
-	};
-}   // namespace
-
-// The keys are the gamelist tags, and the table order is the order of the metadata editor. MD_PATH
-// values are stored relative to the system start path; isAttribute writes one as an XML attribute.
 void MetaDataList::initMetadata()
 {
-	MetaDataDecl gameDecls[] = {
-		// key,             type,                   default,            statistic,  name in GuiMetaDataEd,  prompt in GuiMetaDataEd
-		{ Name, "name", MD_STRING, "", false, _("Name"), _("this game's name"), true },
-		{ Desc, "desc", MD_MULTILINE_STRING, "", false, _("Description"), _("this game's description"), true },
-
-		{ Genre, "genre", MD_STRING, "", false, _("Genre"), _("enter game genre"), false },
-
-		{ Tags, "tags", MD_STRING, "", false, _("Tags"), _("tags"), true },
-		{ SortName, "sortname", MD_STRING, "", false, _("Sort name"), _("enter game sort name"), true },
-
-		// Windows & recalbox gamelist.xml compatiblity -> Set as statistic to hide it from metadata editor
-		{ Emulator, "emulator", MD_LIST, "", true, _("Emulator"), _("emulator"), false },
-		{ Core, "core", MD_LIST, "", true, _("Core"), _("core"), false },
-
-		{ Image, "image", MD_PATH, "", false, _("Image"), _("enter path to image"), true },
-		{ Video, "video", MD_PATH, "", false, _("Video"), _("enter path to video"), false },
-		{ Marquee, "marquee", MD_PATH, "", false, _("Logo"), _("enter path to logo"), true },
-		{ Thumbnail, "thumbnail", MD_PATH, "", false, _("Box"), _("enter path to box"), false },
-
-		{ FanArt, "fanart", MD_PATH, "", false, _("Fan art"), _("enter path to fan art"), true },
-		{ TitleShot, "titleshot", MD_PATH, "", false, _("Title shot"), _("enter path to title shot"), true },
-		{ Manual, "manual", MD_PATH, "", false, _("Manual"), _("enter path to manual"), true },
-		{ Magazine, "magazine", MD_PATH, "", false, _("Magazine"), _("enter path to magazine"), true },
-		{ Map, "map", MD_PATH, "", false, _("Map"), _("enter path to map"), true },
-		{ Bezel, "bezel", MD_PATH, "", false, _("Bezel (16:9)"), _("enter path to bezel (16:9)"), true },
-
-		// Non scrappable /editable medias
-		{ Cartridge, "cartridge", MD_PATH, "", true, _("Cartridge"), _("enter path to cartridge"), true },
-		{ BoxArt, "boxart", MD_PATH, "", true, _("Alt BoxArt"), _("enter path to alt boxart"), true },
-		{ BoxBack, "boxback", MD_PATH, "", false, _("Box backside"), _("enter path to box background"), true },
-		{ Wheel, "wheel", MD_PATH, "", true, _("Wheel"), _("enter path to wheel"), true },
-		{ Mix, "mix", MD_PATH, "", true, _("Mix"), _("enter path to mix"), true },
-
-		{ Rating, "rating", MD_RATING, "0.000000", false, _("Rating"), _("enter rating"), false },
-		{ ReleaseDate, "releasedate", MD_DATE, "not-a-date-time", false, _("Release date"), _("enter release date"), false },
-		{ Developer, "developer", MD_STRING, "", false, _("Developer"), _("this game's developer"), false },
-		{ Publisher, "publisher", MD_STRING, "", false, _("Publisher"), _("this game's publisher"), false },
-
-		{ Family, "family", MD_STRING, "", false, _("Game family"), _("this game's game family"), false },
-
-		// GenreIds is not serialized
-		{ GenreIds, "genres", MD_STRING, "", false, _("Genres"), _("enter game genres"), false },
-
-		{ ArcadeSystemName, "arcadesystemname", MD_STRING, "", false, _("Arcade system"), _("this game's arcade system"), false },
-
-		{ Players, "players", MD_STRING, "", false, _("Players"), _("this game's number of players"), false },
-		{ Favorite, "favorite", MD_BOOL, "false", false, _("Favorite"), _("enter favorite"), false },
-		{ Hidden, "hidden", MD_BOOL, "false", false, _("Hidden"), _("enter hidden"), true },
-		{ KidGame, "kidgame", MD_BOOL, "false", false, _("Kidgame"), _("enter kidgame"), false },
-		{ PlayCount, "playcount", MD_INT, "0", true, _("Play count"), _("enter number of times played"), false },
-		{ LastPlayed, "lastplayed", MD_TIME, "0", true, _("Last played"), _("enter last played date"), false },
-
-		{ Crc32, "crc32", MD_STRING, "", true, _("Crc32"), _("Crc32 checksum"), false },
-		{ Md5, "md5", MD_STRING, "", true, _("Md5"), _("Md5 checksum"), false },
-
-		{ GameTime, "gametime", MD_INT, "0", true, _("Game time"), _("how long the game has been played in total (seconds)"), false },
-
-		{ Language, "lang", MD_STRING, "", false, _("Languages"), _("this game's languages"), false },
-		{ Region, "region", MD_STRING, "", false, _("Region"), _("this game's region"), false },
-
-		{ CheevosHash, "cheevosHash", MD_STRING, "", true, _("Cheevos Hash"), _("Cheevos checksum"), false },
-		{ CheevosId, "cheevosId", MD_INT, "", true, _("Cheevos Game ID"), _("Cheevos Game ID"), false },
-
-		{ ScraperId, "id", MD_INT, "", true, _("Screenscraper Game ID"), _("Screenscraper Game ID"), false, true },
-
-		{ MultiDisk, "multidisk", MD_STRING, "", true, _("MultiDisk"), _("MultiDisk"), false },
-		{ ParentGame, "parent", MD_PATH, "", false, _("Parent game"), _("enter path to parent game"), false },
-		{ DefaultVersion, "defaultversion", MD_PATH, "", true, _("Default version"), _("version launched for this game"), false }
+	struct Label
+	{
+		MetaDataId id;
+		std::string name;
+		std::string prompt;
+	};
+	const Label labels[] = {
+		{ Name, _("Name"), _("this game's name") },
+		{ Desc, _("Description"), _("this game's description") },
+		{ Genre, _("Genre"), _("enter game genre") },
+		{ Tags, _("Tags"), _("tags") },
+		{ SortName, _("Sort name"), _("enter game sort name") },
+		{ Emulator, _("Emulator"), _("emulator") },
+		{ Core, _("Core"), _("core") },
+		{ Image, _("Image"), _("enter path to image") },
+		{ Video, _("Video"), _("enter path to video") },
+		{ Marquee, _("Logo"), _("enter path to logo") },
+		{ Thumbnail, _("Box"), _("enter path to box") },
+		{ FanArt, _("Fan art"), _("enter path to fan art") },
+		{ TitleShot, _("Title shot"), _("enter path to title shot") },
+		{ Manual, _("Manual"), _("enter path to manual") },
+		{ Magazine, _("Magazine"), _("enter path to magazine") },
+		{ Map, _("Map"), _("enter path to map") },
+		{ Bezel, _("Bezel (16:9)"), _("enter path to bezel (16:9)") },
+		{ Cartridge, _("Cartridge"), _("enter path to cartridge") },
+		{ BoxArt, _("Alt BoxArt"), _("enter path to alt boxart") },
+		{ BoxBack, _("Box backside"), _("enter path to box background") },
+		{ Wheel, _("Wheel"), _("enter path to wheel") },
+		{ Mix, _("Mix"), _("enter path to mix") },
+		{ Rating, _("Rating"), _("enter rating") },
+		{ ReleaseDate, _("Release date"), _("enter release date") },
+		{ Developer, _("Developer"), _("this game's developer") },
+		{ Publisher, _("Publisher"), _("this game's publisher") },
+		{ Family, _("Game family"), _("this game's game family") },
+		{ GenreIds, _("Genres"), _("enter game genres") },
+		{ ArcadeSystemName, _("Arcade system"), _("this game's arcade system") },
+		{ Players, _("Players"), _("this game's number of players") },
+		{ Favorite, _("Favorite"), _("enter favorite") },
+		{ Hidden, _("Hidden"), _("enter hidden") },
+		{ KidGame, _("Kidgame"), _("enter kidgame") },
+		{ PlayCount, _("Play count"), _("enter number of times played") },
+		{ LastPlayed, _("Last played"), _("enter last played date") },
+		{ Crc32, _("Crc32"), _("Crc32 checksum") },
+		{ Md5, _("Md5"), _("Md5 checksum") },
+		{ GameTime, _("Game time"), _("how long the game has been played in total (seconds)") },
+		{ Language, _("Languages"), _("this game's languages") },
+		{ Region, _("Region"), _("this game's region") },
+		{ CheevosHash, _("Cheevos Hash"), _("Cheevos checksum") },
+		{ CheevosId, _("Cheevos Game ID"), _("Cheevos Game ID") },
+		{ ScraperId, _("Screenscraper Game ID"), _("Screenscraper Game ID") },
+		{ MultiDisk, _("MultiDisk"), _("MultiDisk") },
+		{ ParentGame, _("Parent game"), _("enter path to parent game") },
+		{ DefaultVersion, _("Default version"), _("version launched for this game") }
 	};
 
-	mMetaDataDecls = std::vector<MetaDataDecl>(gameDecls, gameDecls + sizeof(gameDecls) / sizeof(gameDecls[0]));
-
-	sIndexes.clear();
-	for (int i = 0; i < (int)mMetaDataDecls.size(); i++)
-		sIndexes[mMetaDataDecls[i].id] = i;
-
-	const int maxID = (int)mMetaDataDecls.size() + 1;
-	sDefaults.assign(maxID, "");
-	sTypes.assign(maxID, MD_STRING);
-
-	for (auto iter = mMetaDataDecls.cbegin(); iter != mMetaDataDecls.cend(); iter++)
+	mMetaDataDecls.clear();
+	EsMetadataField field{};
+	for (size_t i = 0; es_metadata_field(i, &field); i++)
 	{
-		sDefaults[iter->id] = iter->defaultValue;
-		sTypes[iter->id] = iter->type;
-		sIds[iter->key] = iter->id;
+		const auto id = static_cast<MetaDataId>(field.id);
+		for (const Label& label : labels)
+			if (label.id == id)
+				mMetaDataDecls.emplace_back(id, Utils::RustText::text(field.key), static_cast<MetaDataType>(field.kind), Utils::RustText::text(field.defaultValue),
+				    field.isStatistic, label.name, label.prompt, field.isForFolders, field.isAttribute);
 	}
 }
 
 MetaDataType MetaDataList::getType(MetaDataId id) const
 {
-	return MetaDataDetail::valueType(id);
+	return static_cast<MetaDataType>(es_metadata_kind(id));
 }
 
-MetaDataType MetaDataList::getType(const std::string name) const   // NOLINT(performance-unnecessary-value-param)
+MetaDataType MetaDataList::getType(const std::string& name) const
 {
 	return getType(getId(name));
 }
 
 MetaDataId MetaDataList::getId(const std::string& key) const
 {
-	return sIds[key];
+	return exists(key) ? static_cast<MetaDataId>(es_metadata_find(view(key))) : MetaDataId::Name;
 }
 
-namespace MetaDataDetail
+bool MetaDataList::exists(const std::string& key) const
 {
-	int indexOf(MetaDataId id)
-	{
-		auto it = sIndexes.find(id);
-		return it == sIndexes.cend() ? -1 : it->second;
-	}
-
-	const std::string& defaultValue(MetaDataId id)
-	{
-		return sDefaults[id];
-	}
-
-	MetaDataType valueType(MetaDataId id)
-	{
-		return sTypes[id];
-	}
-
-	bool isKnownKey(const std::string& key)
-	{
-		return sIds.find(key) != sIds.cend();
-	}
-
-	const std::map<std::string, int>& scraperIds()
-	{
-		return sScrapers;
-	}
-
-	int scraperId(const std::string& name)
-	{
-		auto it = sScrapers.find(name);
-		return it == sScrapers.cend() ? -1 : it->second;
-	}
-
-	std::string scraperName(int id)
-	{
-		for (auto& scraper : sScrapers)
-			if (scraper.second == id)
-				return scraper.first;
-
-		return "";
-	}
-}   // namespace MetaDataDetail
+	return es_metadata_find(view(key)) >= 0;
+}

@@ -291,6 +291,58 @@ extern "C"
 	EsText es_theme_variable(const EsTheme* theme, EsText name);   // valid until the theme changes
 	void es_theme_forget_files();                                  // they are read again by the next themes
 
+	// What the components of the themes show: {game:name}. The objects are IBindable. These functions must not throw
+	enum EsBindingKind : uint8_t
+	{
+		ES_BINDING_NONE,
+		ES_BINDING_TEXT,   // the text goes to `append`, and so does a path
+		ES_BINDING_PATH,
+		ES_BINDING_INTEGER,
+		ES_BINDING_NUMBER,
+		ES_BINDING_BOOL,
+		ES_BINDING_OBJECT
+	};
+	struct EsBindingProperty
+	{
+		EsBindingKind kind;
+		bool isTrue;
+		int32_t integer;
+		double number;
+		void* object;
+	};
+	struct EsBindingObjects
+	{
+		void (*kind)(void* object, void* out, EsAppend append);
+		void* (*parent)(void* object);
+		void (*property)(void* object, EsText name, EsBindingProperty* property, void* out, EsAppend append);
+		void (*word)(uint8_t word, void* out, EsAppend append);   // 0: yes, 1: no, 2: unknown, 3: none
+		bool (*call)(void* unused, EsText name, const EsText* arguments, size_t count, void* out, EsAppend append);
+	};
+	struct EsBinder
+	{
+		const EsBindingObjects* objects;
+		void* shown;   // or null
+		void* global;
+		void* settings;
+		bool fillsBlanks;
+	};
+	enum EsBoundKind : uint8_t
+	{
+		ES_BOUND_TEXT,
+		ES_BOUND_INTEGER,
+		ES_BOUND_NUMBER,
+		ES_BOUND_BOOL
+	};
+	struct EsBound
+	{
+		int32_t integer;
+		double number;
+		bool isTrue;
+	};
+	EsBound es_binding_value(const EsBinder* binder, EsText property, EsBoundKind kind, EsText text, void* out, void* error, EsAppend append);
+	bool es_binding_is_enabled(const EsBinder* binder, EsText text);
+	bool es_binding_text(const EsBinder* binder, EsText text, void* out, EsAppend append);   // false: gives why
+
 	// Files. The content is empty if the file cannot be read
 	void es_file_text(EsText file, void* out, EsAppend append);    // without the mark of UTF-8
 	void es_file_lines(EsText file, void* out, EsAppend append);   // gives the lines one by one
@@ -469,6 +521,68 @@ extern "C"
 	uint32_t es_xml_prepend(EsXml* document, uint32_t parent, EsText name);
 	uint32_t es_xml_append_copy(EsXml* document, uint32_t parent, const EsXml* other, uint32_t node);
 	void es_xml_remove(EsXml* document, uint32_t node);
+
+	// The fields of a game, as gamelist.xml has them (MetaDataList). The numbers are MetaDataId and MetaDataType.
+	// The folder is the one of its system: null while the game has none
+	struct EsMetadata;
+	struct EsMetadataField
+	{
+		uint8_t id;
+		uint8_t kind;
+		bool isStatistic;
+		bool isForFolders;
+		bool isAttribute;
+		EsText key;
+		EsText defaultValue;
+	};
+	struct EsMetadataHost
+	{
+		EsText home;
+		void (*resolve)(EsText path, EsText folder, void* out, EsAppend append);
+		bool (*exists)(EsText path);
+		int64_t (*time)(EsText text);   // of a local date, or 0
+		void (*date)(int64_t time, void* out, EsAppend append);
+	};
+	bool es_metadata_field(size_t index, EsMetadataField* field);   // in the order of the editor. False after the last one
+	int32_t es_metadata_find(EsText key);                           // -1 if there is none
+	uint8_t es_metadata_kind(size_t id);
+	EsMetadata* es_metadata_new();
+	void es_metadata_close(EsMetadata* game);
+	void es_metadata_copy(EsMetadata* game, const EsMetadata* other);
+	EsText es_metadata_get(const EsMetadata* game, size_t id);   // valid until the game is changed. A path can be relative
+	bool es_metadata_set(EsMetadata* game, size_t id, EsText value, const EsText* folder, EsText home);   // false if it is the same
+	bool es_metadata_was_changed(const EsMetadata* game);
+	void es_metadata_set_changed(EsMetadata* game, bool wasChanged);
+	bool es_metadata_load(EsMetadata* game, const EsXml* document, uint32_t node, EsText folder, bool checksMedias, const EsMetadataHost* host);   // whether its parent changed
+	void es_metadata_save(const EsMetadata* game, EsXml* document, uint32_t node, bool keepsDefaults, EsText folder, const EsText* wholeFrom, const EsMetadataHost* host);
+	void es_metadata_import(EsMetadata* game, const EsMetadata* source, bool names, bool descriptions, uint64_t skipped, const EsText* folder, const EsText* sourceFolder, const EsMetadataHost* host);
+	void es_metadata_set_scraped(EsMetadata* game, EsText scraper, int64_t time);
+	int64_t es_metadata_scraped(const EsMetadata* game, EsText scraper);   // 0 if it is not known
+
+	// The order of the games in the lists (FileSorts). The sort is a FileSorts::SortId
+	struct EsSortedGame
+	{
+		const EsMetadata* fields;
+		EsText name;
+		EsText system;
+		EsText created;   // the date of the file, only for its sort
+		bool isFolder;
+		bool isFavorite;
+		int32_t score;   // how far it is from the search
+	};
+	struct EsSortRules
+	{
+		bool favoritesFirst;
+		bool foldersFirst;
+		bool byScore;   // then the sort, always ascending. The other rules do not count
+		EsTexts articles;   // the words to ignore at the start of the names
+	};
+	struct EsSortedGames
+	{
+		const EsSortedGame* items;
+		size_t count;
+	};
+	void es_game_order(EsSortedGames games, size_t sort, const EsSortRules* rules, uint32_t* places);   // writes as many places as there are games
 
 	// Replaces a file once the new one is complete. Gives 0, or the errno of what failed.
 	int es_file_replace(EsText path, EsText content);
