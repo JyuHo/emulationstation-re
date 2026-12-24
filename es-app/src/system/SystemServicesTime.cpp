@@ -20,14 +20,14 @@ namespace SystemServices
 			std::string out;
 			if (run({ "timedatectl", "list-timezones" }, &out) != 0)
 				return {};
-			return Detail::lines(out);
+			return Detail::list(ES_SERVICE_LINES, out);
 		}
 
 		std::string current()
 		{
 			std::string out;
 			if (run({ "timedatectl", "show", "--property=Timezone", "--value" }, &out) == 0)
-				return Detail::firstLine(out);
+				return Detail::value(ES_SERVICE_FIRST_LINE, out);
 			return "";
 		}
 

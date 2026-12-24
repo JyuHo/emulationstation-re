@@ -3,7 +3,6 @@
 #include "system/SystemServices.h"
 #include "system/SystemServicesInternal.h"
 
-#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -19,7 +18,7 @@ namespace SystemServices
 		bool isEnabled()
 		{
 			std::string out;
-			return run({ "nmcli", "radio", "wifi" }, &out) == 0 && Detail::firstLine(out) == "enabled";
+			return run({ "nmcli", "radio", "wifi" }, &out) == 0 && Detail::value(ES_SERVICE_FIRST_LINE, out) == "enabled";
 		}
 
 		bool setEnabled(bool enabled)
@@ -29,18 +28,11 @@ namespace SystemServices
 
 		std::vector<std::string> networks(bool rescan)
 		{
-			std::vector<std::string> result;
 			std::string out;
 			if (run({ "nmcli", "--terse", "--fields", "SSID", "device", "wifi", "list", "--rescan", rescan ? "yes" : "no" }, &out) != 0)
-				return result;
+				return {};
 
-			for (const auto& line : Detail::lines(out))
-			{
-				auto ssid = Detail::splitTerse(line)[0];
-				if (!ssid.empty() && std::find(result.begin(), result.end(), ssid) == result.end())
-					result.push_back(ssid);
-			}
-			return result;
+			return Detail::list(ES_SERVICE_WIFI_NETWORKS, out);
 		}
 
 		std::string connectedSsid()
@@ -49,13 +41,7 @@ namespace SystemServices
 			if (run({ "nmcli", "--terse", "--fields", "ACTIVE,SSID", "device", "wifi", "list", "--rescan", "no" }, &out) != 0)
 				return "";
 
-			for (const auto& line : Detail::lines(out))
-			{
-				auto fields = Detail::splitTerse(line);
-				if (fields.size() >= 2 && fields[0] == "yes")
-					return fields[1];
-			}
-			return "";
+			return Detail::value(ES_SERVICE_WIFI_CONNECTED, out);
 		}
 
 		bool connect(const std::string& ssid, const std::string& key)

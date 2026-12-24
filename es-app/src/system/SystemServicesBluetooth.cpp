@@ -14,6 +14,9 @@
 #include <thread>
 #include <vector>
 
+using Utils::RustText::text;
+using Utils::RustText::view;
+
 namespace SystemServices
 {
 	namespace Bluetooth
@@ -27,50 +30,20 @@ namespace SystemServices
 				if (run({ "bluetoothctl", "devices" }, &out) != 0)
 					return result;
 
-				// "Device AA:BB:CC:DD:EE:FF Name with spaces"
-				for (const auto& line : Detail::lines(out))
-				{
-					if (!Utils::String::startsWith(line, "Device "))
-						continue;
-
-					auto rest = line.substr(7);
-					auto space = rest.find(' ');
-					auto address = rest.substr(0, space);
-					auto name = space == std::string::npos ? address : rest.substr(space + 1);
-					result.push_back({ address, name });
-				}
+				const std::vector<std::string> texts = Detail::list(ES_SERVICE_BLUETOOTH_DEVICES, out);
+				for (size_t i = 0; i + 1 < texts.size(); i += 2)
+					result.push_back({ texts[i], texts[i + 1] });
 				return result;
 			}
 
 			Device info(const std::string& address, const std::string& fallbackName)
 			{
-				Device device;
-				device.address = address;
-				device.name = fallbackName;
-
 				std::string out;
 				if (run({ "bluetoothctl", "info", address }, &out) != 0)
-					return device;
+					out.clear();
 
-				for (auto line : Detail::lines(out))
-				{
-					line = Utils::String::trim(line);
-					auto colon = line.find(": ");
-					if (colon == std::string::npos)
-						continue;
-
-					auto key = line.substr(0, colon);
-					auto value = line.substr(colon + 2);
-					if (key == "Alias" || (key == "Name" && device.name == address))
-						device.name = value;
-					else if (key == "Icon")
-						device.icon = value;
-					else if (key == "Paired")
-						device.paired = value == "yes";
-					else if (key == "Connected")
-						device.connected = value == "yes";
-				}
-				return device;
+				const EsBluetoothDevice device = es_bluetooth_device(view(out), view(address), view(fallbackName));
+				return { text(device.address), text(device.name), text(device.icon), device.paired, device.connected };
 			}
 
 			bool isInputDevice(const Device& device)
@@ -108,11 +81,10 @@ namespace SystemServices
 
 		std::string toXml(const Device& device, const std::string& status)
 		{
-			std::string xml = "<device id=\"" + Detail::xmlEscape(device.address) + "\" name=\"" + Detail::xmlEscape(device.name) +
-			    "\" type=\"" + Detail::xmlEscape(device.icon) + "\" connected=\"" + (device.connected ? "yes" : "no") + "\"";
-			if (!status.empty())
-				xml += " status=\"" + status + "\"";
-			return xml + " />";
+			const EsBluetoothDevice data = { view(device.address), view(device.name), view(device.icon), device.paired, device.connected };
+			std::string xml;
+			es_bluetooth_xml(&data, view(status), &xml, Utils::RustText::append);
+			return xml;
 		}
 
 		bool pair(const std::string& address)

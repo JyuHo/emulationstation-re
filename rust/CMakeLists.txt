@@ -490,6 +490,24 @@ if(ES_TESTS)
     add_test(NAME es-rust-search-parity-tests COMMAND es-rust-search-parity-tests)
 
     file(GLOB ES_JSON ${CMAKE_SOURCE_DIR}/es-core/src/utils/Json*.cpp)
+    add_executable(es-rust-services-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/services_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldHttpFileAccess.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldServices.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/services/HttpFileAccess.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/utils/WaylandUtil.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/system/SystemServicesAudio.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/system/SystemServicesBluetooth.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/system/SystemServicesKeyboard.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/system/SystemServicesTime.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/system/SystemServicesWifi.cpp
+        ${ES_JSON}
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-services-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-services-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-services-parity-tests COMMAND es-rust-services-parity-tests)
+
     add_executable(es-rust-files-json-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/files_json_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldCatalog.cpp
