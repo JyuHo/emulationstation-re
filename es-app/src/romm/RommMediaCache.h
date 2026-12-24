@@ -49,11 +49,6 @@ struct MediaItem
 {
 	const CatalogRecord* record = nullptr;
 	Media type = Media::Cover;
-	bool cached = false;
-	unsigned long long size = 0;   // actual when cached, estimated otherwise
-	bool pinned = false;
-	long long viewed = 0;
-	int tier = 0;
 };
 
 struct MediaPlan

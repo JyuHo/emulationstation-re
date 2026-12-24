@@ -1118,6 +1118,59 @@ extern "C"
 	void es_romm_save_name(const EsRommSave* save, EsText name, bool inArchive, void* out, EsAppend append);
 	bool es_romm_save_pack(EsTexts names, EsTexts paths, void* out, EsAppend append);   // false if one cannot be read
 
+	// Which medias stay on the disk. A kind is a Romm::Media, and "image" the one that the lists show, or less than 0
+	struct EsRommDisk
+	{
+		uint64_t total;
+		uint64_t available;
+	};
+
+	struct EsRommMedia
+	{
+		EsText name;   // of its file
+		int64_t viewed;   // when the player saw the game for the last time, or 0
+		int64_t size;     // what the server says, or 0
+		int32_t kind;
+		int32_t game;
+		bool isPinned;
+	};
+
+	struct EsRommMedias
+	{
+		const EsRommMedia* items;
+		size_t count;
+	};
+
+	struct EsRommCachedMedia
+	{
+		EsText name;
+		uint64_t size;
+		int32_t kind;
+	};
+
+	struct EsRommCachedMedias
+	{
+		const EsRommCachedMedia* items;
+		size_t count;
+	};
+
+	// The places of the medias to download, and of the files to remove
+	struct EsRommMediaPlan
+	{
+		const size_t* downloads;
+		size_t downloadCount;
+		const size_t* removals;
+		size_t removalCount;
+		uint64_t usage;
+		uint64_t limit;
+		uint64_t full;   // the downloads stop there
+	};
+
+	int32_t es_romm_media_tier(int32_t kind, int32_t image);
+	// The setting is "auto", "unlimited" or a number of megabytes, and "disk" null if it is not known
+	uint64_t es_romm_media_limit(EsText setting, const EsRommDisk* disk, uint64_t usage);
+	void es_romm_media_plan(EsRommMedias medias, EsRommCachedMedias files, int32_t image, EsText setting, const EsRommDisk* disk, void* out, void (*set)(void* out, const EsRommMediaPlan* plan));
+
 	// The play sessions that wait
 	struct EsRommSession
 	{

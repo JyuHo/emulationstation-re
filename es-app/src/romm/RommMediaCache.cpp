@@ -1,13 +1,14 @@
-// Size policy of the media cache: the free space of the partition, what the cache already uses,
-// and the limit the setting allows without eating into the room ROM downloads need.
+// Size of the media cache: the free space of the partition, and what the cache already uses. The limit and
+// the ranking of the medias are in Rust (rust/es-utils/src/romm_media_cache.rs).
 #include "romm/RommMediaCache.h"
 #include "romm/RommMediaCacheInternal.h"
 
 #include "romm/RommConfig.h"
 #include "romm/RommMedia.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 
-#include <algorithm>
+#include <optional>
 #include <string>
 
 #ifdef WIN32
@@ -18,6 +19,8 @@
 #else
 #include <sys/statvfs.h>
 #endif
+
+using Utils::RustText::view;
 
 namespace Romm
 {
@@ -60,30 +63,32 @@ unsigned long long mediaCacheUsage(const std::string& baseUrl)
 	return usage;
 }
 
-// "auto" keeps the cache at a tenth of the partition (10 GB at most), a number is megabytes, and
-// "unlimited" leaves the limit open. Whatever the setting, the smaller of 5 GB and a tenth of the
-// partition stays free for ROM downloads, so a full disk never blocks an install.
-unsigned long long mediaCacheLimit(const RommConfig& config, unsigned long long usageNow)
+// The disk that holds the cache, or nothing if it is not known
+std::optional<EsRommDisk> cacheDisk()
 {
 	unsigned long long total = 0, available = 0;
 	std::string where = getCacheRoot();
 	Utils::FileSystem::createDirectory(where);
-	bool known = diskSpace(where, total, available);
+	if (!diskSpace(where, total, available))
+		return std::nullopt;
 
-	unsigned long long limit;
-	if (config.cacheSize == "unlimited")
-		limit = ~0ULL;
-	else if (config.cacheSize == "auto" || config.cacheSize.empty() || atoll(config.cacheSize.c_str()) <= 0)
-		limit = known ? std::min(total / 10, 10 * GB) : 2 * GB;
-	else
-		limit = (unsigned long long)atoll(config.cacheSize.c_str()) * MB;
+	return EsRommDisk{ total, available };
+}
 
-	if (!known)
-		return limit;
+unsigned long long mediaCacheLimit(const RommConfig& config, unsigned long long usageNow)
+{
+	const std::optional<EsRommDisk> disk = cacheDisk();
+	return es_romm_media_limit(view(config.cacheSize), disk ? &*disk : nullptr, usageNow);
+}
 
-	// Free space for ROM downloads comes first
-	unsigned long long keepFree = std::min(5 * GB, total / 10);
-	unsigned long long room = available > keepFree ? available - keepFree : 0;
-	return std::min(limit, usageNow + room);
+int shownImage(const RommConfig& config)
+{
+	Media image;
+	return config.imageMedia(image) ? (int)mediaIndex(image) : -1;
+}
+
+int mediaTier(Media type, const RommConfig& config)
+{
+	return es_romm_media_tier((int)type, shownImage(config));
 }
 }   // namespace Romm
