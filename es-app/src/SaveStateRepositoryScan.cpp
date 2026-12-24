@@ -5,23 +5,22 @@
 #include "utils/FileSystemUtil.h"
 #include "utils/RustText.h"
 
+#include <memory>
+#include <utility>
+
 namespace
 {
-	using Utils::RustText::append;
-	using Utils::RustText::view;
-
-	std::string replaceGameTokens(const std::string& pattern, const std::string& rom, const std::string& extra)
+	void readState(void* out, const EsState* state)
 	{
-		std::string name;
-		es_state_name_game(view(pattern), view(rom), view(extra), &name, append);
-		return name;
-	}
-
-	std::string replaceSlotTokens(const std::string& pattern, int slot)
-	{
-		std::string name;
-		es_state_name_slot(view(pattern), slot, &name, append);
-		return name;
+		auto& [file, image] = *static_cast<std::pair<SaveState*, std::string>*>(out);
+		file->rom = Utils::RustText::text(state->game);
+		file->romExtra = Utils::RustText::text(state->extra);
+		file->slot = state->slot;
+		// Generators keep the game key and the extra part (PCSX2's CRC)
+		// so copy/renumber operations keep valid file names.
+		file->fileGenerator = Utils::RustText::text(state->filePattern);
+		file->imageGenerator = Utils::RustText::text(state->imagePattern);
+		image = Utils::RustText::text(state->image);
 	}
 }   // namespace
 
@@ -45,48 +44,27 @@ void SaveStateRepository::refresh()
 			if (file.hidden || file.directory)
 				continue;
 
-			std::string rom;
-			std::string romExtra;
-			int slot = -1;
-
-			std::string fileName = Utils::FileSystem::getFileName(file.path);
-			if (!rs->matchSlotFile(fileName, rom, slot, &romExtra) && !rs->matchAutoFile(fileName, rom))
+			auto state = std::unique_ptr<SaveState>(new SaveState());
+			std::pair<SaveState*, std::string> found = { state.get(), "" };
+			if (!rs->readFile(Utils::FileSystem::getFileName(file.path), &found, readState))
 				continue;
 
-			SaveState* state = new SaveState();
 			state->config = rs;
 			state->fileName = file.path;
-			state->rom = rom;
-			state->romExtra = romExtra;
-			state->slot = slot;
-
-			// Generators keep the game key and the extra part (PCSX2's CRC)
-			// so copy/renumber operations keep valid file names.
-			const std::string& filePattern = slot < 0 && !rs->autosave_file.empty() ? rs->autosave_file : rs->file;
-			const std::string& imagePattern = slot < 0 && !rs->autosave_image.empty() ? rs->autosave_image : rs->image;
-
-			state->fileGenerator = replaceGameTokens(filePattern, rom, romExtra);
-			state->imageGenerator = replaceGameTokens(imagePattern, rom, romExtra);
 
 			// screenshot
+			const std::string& image = found.second;
 			if (Utils::FileSystem::exists(state->fileName + ".png"))
 				state->screenshot = state->fileName + ".png";
-			else if (!(slot < 0 ? rs->autosave_image : rs->image).empty())
-			{
-				// an empty pattern would point at the states directory itself
-				const std::string& pattern = slot < 0 ? rs->autosave_image : rs->image;
-				const std::string screenshot = replaceSlotTokens(
-				    replaceGameTokens(Utils::FileSystem::combine(path, pattern), rom, romExtra), slot);
-				if (Utils::FileSystem::exists(screenshot))
-					state->screenshot = screenshot;
-			}
+			else if (!image.empty() && Utils::FileSystem::exists(Utils::FileSystem::combine(path, image)))
+				state->screenshot = Utils::FileSystem::combine(path, image);
 
 			// retroarch specific commands
 			state->racommands = rs->racommands;
 			state->hasAutosave = rs->autosave;
 
 			state->creationDate = Utils::FileSystem::getFileModificationDate(state->fileName);
-			mStates[state->rom].push_back(state);
+			mStates[state->rom].push_back(state.release());
 		}
 	}
 }

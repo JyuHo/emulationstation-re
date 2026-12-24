@@ -1407,6 +1407,37 @@ extern "C"
 	void es_state_name_game(EsText pattern, EsText game, EsText checksum, void* out, EsAppend append);
 	void es_state_name_slot(EsText pattern, int32_t slot, void* out, EsAppend append);   // less than 0: the automatic one
 
+	// The saved states of a game (SaveStateConfig, SaveStateRepository). The patterns of the automatic state are empty
+	// if the emulator has none
+	struct EsStatePatterns
+	{
+		EsText file;
+		EsText image;
+		EsText autosaveFile;
+		EsText autosaveImage;
+		int32_t romGroup;
+		int32_t slotGroup;
+		int32_t extraGroup;
+	};
+	struct EsState
+	{
+		EsText game;   // how the emulator names it
+		EsText extra;
+		int32_t slot;   // -1 for the automatic one
+		EsText filePattern;   // of its files, where only the slot is left to replace
+		EsText imagePattern;
+		EsText image;   // the name of its image. Empty if there is none
+	};
+	struct EsStateSlots
+	{
+		const int32_t* items;
+		size_t count;
+	};
+	bool es_state_read(const EsStatePatterns* patterns, EsText file, void* out, void (*set)(void* out, const EsState* state));   // false if it is not the file of a state
+	int32_t es_state_next_slot(EsStateSlots slots, int32_t first);   // -99 if there are only automatic states
+	// Gives the states to move so that their slots follow each other, in the order to do it. None replaces another
+	void es_state_renumber(EsStateSlots slots, int32_t first, void* out, void (*change)(void* out, size_t state, int32_t slot));
+
 	// The lists of The Bezel Project. The texts are only valid during the call
 	struct EsBezelSystem
 	{
