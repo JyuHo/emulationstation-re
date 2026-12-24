@@ -166,6 +166,131 @@ extern "C"
 	bool es_color_is_valid(EsText text);
 	bool es_color_parse(EsText text, uint32_t* color);   // 0xRRGGBBAA. False if the length of the text is wrong
 
+	// Themes. What they need of ES: these functions must not throw, and several threads can call them
+	struct EsThemeHost
+	{
+		bool isSmallScreen;
+		bool isVerticalScreen;
+		bool showsHelp;
+		EsText architecture;
+		EsText themes;   // the folder of the user
+		void (*setting)(EsText name, void* out, EsAppend append);
+		bool (*exists)(EsText path);
+		bool (*hasFile)(EsText path);   // also the files that are in ES
+		void (*resolve)(EsText path, EsText folder, void* out, EsAppend append);
+		bool (*call)(void* unused, EsText name, const EsText* arguments, size_t count, void* out, EsAppend append);   // as in EsExpressionHost
+		void (*log)(uint8_t level, EsText text);                                                                     // 0: error, 1: warning, 2: debug
+	};
+	enum EsThemeValueKind : uint8_t
+	{
+		ES_THEME_NONE,
+		ES_THEME_TEXT,
+		ES_THEME_COLOR,
+		ES_THEME_FLOAT,   // numbers[0]
+		ES_THEME_BOOL,
+		ES_THEME_PAIR,
+		ES_THEME_RECT
+	};
+	struct EsThemeValue
+	{
+		EsThemeValueKind kind;
+		bool isTrue;
+		uint32_t color;
+		float numbers[4];
+		EsText text;
+	};
+	enum EsThemeAnimationKind : uint8_t
+	{
+		ES_ANIMATION_RECT,
+		ES_ANIMATION_PAIR,
+		ES_ANIMATION_PATH,
+		ES_ANIMATION_TEXT,
+		ES_ANIMATION_COLOR,
+		ES_ANIMATION_FLOAT,
+		ES_ANIMATION_BOOL,
+		ES_ANIMATION_SOUND
+	};
+	struct EsThemeAnimation
+	{
+		EsThemeAnimationKind kind;
+		uint8_t easing;   // ThemeAnimation::EasingMode
+		bool autoReverse;
+		bool enabled;
+		int32_t begin;
+		int32_t duration;
+		int32_t repeat;   // 0: forever
+		EsText property;
+		EsText enabledExpression;
+		EsThemeValue from;
+		EsThemeValue to;
+	};
+	struct EsThemeStoryboard
+	{
+		EsText event;
+		int32_t repeat;
+		int32_t repeatAt;
+		const EsThemeAnimation* animations;
+		size_t count;
+	};
+	struct EsThemeView
+	{
+		EsText name;
+		EsText displayName;
+		EsText baseType;
+		EsText extraTransition;
+		EsText extraTransitionDirection;
+		float extraTransitionSpeed;
+		bool isCustom;
+		EsTexts orderedKeys;
+	};
+	// Receives a view, then its elements. What comes after `open` is for this element, until its `close`
+	struct EsThemeVisitor
+	{
+		void* context;
+		void (*view)(void* context, const EsThemeView* view);
+		void (*open)(void* context, EsText name, EsText type, int32_t extra);
+		void (*property)(void* context, EsText name, const EsThemeValue* value);
+		void (*storyboard)(void* context, const EsThemeStoryboard* storyboard);
+		void (*close)(void* context);
+	};
+	struct EsThemeVariable
+	{
+		EsText name;
+		EsText text;
+	};
+	struct EsThemeVariables
+	{
+		const EsThemeVariable* items;
+		size_t count;
+	};
+	struct EsThemeChoice
+	{
+		EsText subset;
+		EsText name;
+		EsText displayName;
+		EsText subsetDisplayName;
+		EsTexts appliesTo;
+	};
+	struct EsThemeInfo   // valid until the theme changes
+	{
+		EsText system;
+		EsText defaultView;
+		EsText defaultTransition;
+	};
+	struct EsTheme;
+	EsTheme* es_theme_new(const EsThemeHost* host, EsText locale);   // null: without the settings of the user
+	void es_theme_close(EsTheme* theme);
+	EsTheme* es_theme_copy(const EsTheme* theme, EsText view);   // an empty name is for all the views
+	// `path` is a file, or the XML itself. If it returns false, `append` receives why
+	bool es_theme_load(EsTheme* theme, const EsThemeHost* host, EsText system, EsThemeVariables variables, EsText path, bool isFile, void* error, EsAppend append);
+	bool es_theme_append(EsTheme* theme, const EsThemeHost* host, EsText path, bool perGameOverride);
+	void es_theme_views(const EsTheme* theme, void* out, void (*add)(void* out, EsText name, EsText displayName));
+	bool es_theme_visit(const EsTheme* theme, EsText view, const EsThemeVisitor* visitor);   // false if there is no such view
+	void es_theme_choices(const EsTheme* theme, void* out, void (*add)(void* out, const EsThemeChoice* choice));
+	EsThemeInfo es_theme_info(const EsTheme* theme);
+	EsText es_theme_variable(const EsTheme* theme, EsText name);   // valid until the theme changes
+	void es_theme_forget_files();                                  // they are read again by the next themes
+
 	// Files. The content is empty if the file cannot be read
 	void es_file_text(EsText file, void* out, EsAppend append);    // without the mark of UTF-8
 	void es_file_lines(EsText file, void* out, EsAppend append);   // gives the lines one by one

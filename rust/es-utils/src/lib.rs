@@ -74,6 +74,7 @@ pub mod steam_game;
 pub mod steam_grid;
 pub mod system_config;
 pub mod text;
+pub mod theme;
 pub mod time;
 pub mod unicode;
 pub mod uri;

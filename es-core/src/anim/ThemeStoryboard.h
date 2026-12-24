@@ -1,19 +1,15 @@
 #pragma once
 
 #include "ThemeAnimation.h"
-#include "utils/XmlNode.h"
-#include "ThemeVariables.h"
 #include <vector>
 
+// A storyboard is an event-triggered sequence of property animations and
+// sounds. The parsed animations are owned here and cloned by StoryboardAnimator
+// for each component instance.
 class ThemeStoryboard
 {
   public:
-	ThemeStoryboard()
-	{
-		repeatAt = 0;
-		repeat = 1;
-	}
-
+	explicit ThemeStoryboard(const EsThemeStoryboard& storyboard);
 	ThemeStoryboard(const ThemeStoryboard& src);
 
 	~ThemeStoryboard();
@@ -23,6 +19,4 @@ class ThemeStoryboard
 	int repeatAt;
 
 	std::vector<ThemeAnimation*> animations;
-
-	bool fromXmlNode(const Utils::Xml::Node& root, const std::map<std::string, ThemeData::ElementPropertyType>& typeMap, const std::string& relativePath, const ThemeVariables& variables);
 };

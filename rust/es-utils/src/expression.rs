@@ -37,7 +37,7 @@ impl From<&[u8]> for Value {
 }
 
 impl Value {
-    fn to_number(&self) -> f64 {
+    pub(crate) fn to_number(&self) -> f64 {
         let text = self.text.as_deref().unwrap_or_default();
         self.number
             .unwrap_or_else(|| crate::numbers::leading_double(text).0)
@@ -55,14 +55,17 @@ impl Value {
 fn write_number(number: f64) -> String {
     if number == f64::from(number as i32) {
         format!("{}", number as i32)
-    } else if number.is_nan() {
-        String::from(if number.is_sign_negative() {
-            "-nan"
-        } else {
-            "nan"
-        })
     } else {
-        format!("{number:.6}")
+        fixed(number)
+    }
+}
+
+/// Like `%f` of C.
+pub(crate) fn fixed(number: f64) -> String {
+    match number.is_nan() {
+        true if number.is_sign_negative() => "-nan".into(),
+        true => "nan".into(),
+        false => format!("{number:.6}"),
     }
 }
 

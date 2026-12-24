@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ThemeData.h"
+#include "es_rust.h"
 #include "renderers/Renderer.h"
 #include <string>
 
@@ -50,6 +51,7 @@ public:
 	ThemeData::ThemeElement::Property to;
 	
 	virtual ThemeData::ThemeElement::Property computeValue(double value) = 0;
+	virtual ThemeAnimation* clone() const = 0;
 
 	void ensureInitialValue(const ThemeData::ThemeElement::Property& initialValue)
 	{
@@ -61,7 +63,16 @@ public:
 	}	
 };
 
-class ThemeFloatAnimation : public ThemeAnimation
+template <typename Animation>
+class CopiedAnimation : public ThemeAnimation
+{
+	ThemeAnimation* clone() const override
+	{
+		return new Animation(static_cast<const Animation&>(*this));
+	}
+};
+
+class ThemeFloatAnimation : public CopiedAnimation<ThemeFloatAnimation>
 {
 	ThemeData::ThemeElement::Property computeValue(double value) override
 	{
@@ -69,7 +80,7 @@ class ThemeFloatAnimation : public ThemeAnimation
 	}	
 };
 
-class ThemeColorAnimation : public ThemeAnimation
+class ThemeColorAnimation : public CopiedAnimation<ThemeColorAnimation>
 {
 	ThemeData::ThemeElement::Property computeValue(double value) override
 	{
@@ -77,7 +88,7 @@ class ThemeColorAnimation : public ThemeAnimation
 	}
 };
 
-class ThemeVector2Animation : public ThemeAnimation
+class ThemeVector2Animation : public CopiedAnimation<ThemeVector2Animation>
 {
 	ThemeData::ThemeElement::Property computeValue(double value) override
 	{
@@ -89,7 +100,7 @@ class ThemeVector2Animation : public ThemeAnimation
 	}
 };
 
-class ThemeVector4Animation : public ThemeAnimation
+class ThemeVector4Animation : public CopiedAnimation<ThemeVector4Animation>
 {
 	ThemeData::ThemeElement::Property computeValue(double value) override
 	{
@@ -101,7 +112,7 @@ class ThemeVector4Animation : public ThemeAnimation
 	}
 };
 
-class ThemeStringAnimation : public ThemeAnimation
+class ThemeStringAnimation : public CopiedAnimation<ThemeStringAnimation>
 {
 	ThemeData::ThemeElement::Property computeValue(double value) override
 	{
@@ -112,7 +123,7 @@ class ThemeStringAnimation : public ThemeAnimation
 	}
 };
 
-class ThemePathAnimation : public ThemeAnimation
+class ThemePathAnimation : public CopiedAnimation<ThemePathAnimation>
 {
 	ThemeData::ThemeElement::Property computeValue(double value) override
 	{
@@ -123,8 +134,7 @@ class ThemePathAnimation : public ThemeAnimation
 	}
 };
 
-
-class ThemeBoolAnimation : public ThemeAnimation
+class ThemeBoolAnimation : public CopiedAnimation<ThemeBoolAnimation>
 {
 	ThemeData::ThemeElement::Property computeValue(double value) override
 	{
@@ -135,8 +145,7 @@ class ThemeBoolAnimation : public ThemeAnimation
 	}
 };
 
-
-class ThemeSoundAnimation : public ThemeAnimation
+class ThemeSoundAnimation : public CopiedAnimation<ThemeSoundAnimation>
 {
 	ThemeData::ThemeElement::Property computeValue(double value) override
 	{

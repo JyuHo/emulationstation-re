@@ -13,6 +13,7 @@
 #include "Settings.h"
 #include "math/Misc.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/MathExprCall.h"
 #include "utils/MathExprInternal.h"
 #include "utils/RustText.h"
 #include "utils/StringUtil.h"
@@ -38,31 +39,31 @@ namespace Utils
 			*value = { it->second.type, it->second.number, RustText::view(it->second.string) };
 			return true;
 		}
-
-		bool callMethod(void*, EsText name, const EsText* arguments, size_t count, void* out, EsAppend append) noexcept
-		{
-			Args args;
-			for (size_t i = 0; i < count; ++i)
-				args.push_back(RustText::text(arguments[i]));
-
-			auto it = _methods.find(MethodSignature(RustText::text(name), static_cast<int>(count)));
-			if (it == _methods.cend())
-				it = _methods.find(MethodSignature(RustText::text(name), -1));   // any number of arguments
-			if (it == _methods.cend())
-				return false;
-
-			try
-			{
-				const std::string result = it->second(args);
-				append(out, reinterpret_cast<const uint8_t*>(result.data()), result.size());
-				return true;
-			}
-			catch (const std::exception&)
-			{
-				return false;   // an exception must not go through Rust
-			}
-		}
 	}   // namespace
+
+	bool callMethod(void*, EsText name, const EsText* arguments, size_t count, void* out, EsAppend append) noexcept
+	{
+		Args args;
+		for (size_t i = 0; i < count; ++i)
+			args.push_back(RustText::text(arguments[i]));
+
+		auto it = _methods.find(MethodSignature(RustText::text(name), static_cast<int>(count)));
+		if (it == _methods.cend())
+			it = _methods.find(MethodSignature(RustText::text(name), -1));   // any number of arguments
+		if (it == _methods.cend())
+			return false;
+
+		try
+		{
+			const std::string result = it->second(args);
+			append(out, reinterpret_cast<const uint8_t*>(result.data()), result.size());
+			return true;
+		}
+		catch (const std::exception&)
+		{
+			return false;   // an exception must not go through Rust
+		}
+	}
 
 	MathExpr::Value MathExpr::evaluate(const char* expr, ValueMap* vars, bool asColor)
 	{

@@ -30,7 +30,8 @@ set(CORE_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeElement.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeException.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeFileCache.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeVariables.h	
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeHost.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeTree.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/VolumeControl.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/VolumeControlPulse.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/Window.h
@@ -241,20 +242,14 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeData.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeDataLoad.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeDataThemeSet.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeDataClone.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeDataShader.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeElement.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeHost.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeTree.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeDataMenu.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeDataMenuLoad.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeDataSubset.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeDataParse.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeDataParseSubset.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeDataParseView.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeDataParseFilter.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeDataParseCustom.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeDataElement.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeDataParseElement.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeDataView.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeDataElementMap.inc
-	${CMAKE_CURRENT_SOURCE_DIR}/src/ThemeVariables.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/VolumeControl.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/VolumeControlPulse.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/Window.cpp
@@ -283,14 +278,6 @@ set(CORE_SOURCES
 	
 	# Theme animations
 	${CMAKE_CURRENT_SOURCE_DIR}/src/anim/ThemeStoryboard.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/anim/ThemeStoryboardParser.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/anim/ThemeStoryboardClone.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/anim/ThemeStoryboardAnimation.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/anim/ThemeStoryboardValues.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/anim/ThemeStoryboardText.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/anim/ThemeStoryboardAttributes.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/anim/ThemeStoryboardSound.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/anim/ThemeStoryboardRepeat.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/anim/StoryboardAnimator.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/anim/StoryboardPending.cpp
 	
@@ -523,6 +510,7 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/PlatformProcessTree.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/MathExpr.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/MathExprInternal.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/MathExprCall.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/MathExprMethods.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/MathExprMethods.inc
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/ZipFile.cpp

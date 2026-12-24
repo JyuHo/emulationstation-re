@@ -65,6 +65,15 @@ impl From<&[Text]> for Texts {
 
 pub type Append = unsafe extern "C" fn(out: *mut c_void, data: *const u8, length: usize);
 
+/// An `Append` for what C++ gives back.
+///
+/// # Safety
+/// `out` is a `Vec<u8>`, and `data` points to `length` bytes.
+pub unsafe extern "C" fn append_to_vec(out: *mut c_void, data: *const u8, length: usize) {
+    // SAFETY: guaranteed by the caller
+    unsafe { (*out.cast::<Vec<u8>>()).extend(bytes(data, length)) }
+}
+
 /// # Safety
 /// `append` must accept `out` for as long as the result is used.
 pub unsafe fn sink(out: *mut c_void, append: Append) -> impl FnMut(&[u8]) {
