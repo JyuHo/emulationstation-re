@@ -45,6 +45,7 @@ mod search;
 mod services;
 mod settings;
 mod song;
+mod state_layouts;
 mod state_names;
 mod steam;
 mod system_config;
