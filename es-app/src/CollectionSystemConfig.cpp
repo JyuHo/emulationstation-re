@@ -3,6 +3,7 @@
 
 #include "guis/GuiInfoPopup.h"
 #include "utils/FileSystemUtil.h"   // collection config
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "utils/XmlDocument.h"
 #include "views/gamelist/IGameListView.h"
@@ -147,17 +148,9 @@ std::vector<std::string> CollectionSystemManager::getCollectionsFromConfigFolder
 				// it's a file
 				std::string filename = Utils::FileSystem::getFileName(*it);
 
-				// need to confirm filename matches config format
-				if (filename != "custom-.cfg" && Utils::String::startsWith(filename, "custom-") && Utils::String::endsWith(filename, ".cfg"))
-				{
-					filename = filename.substr(7, filename.size() - 11);
-					systems.push_back(filename);
-				}
-				else if (Utils::FileSystem::getExtension(filename) == ".xcc")
-				{
-					filename = Utils::FileSystem::getStem(filename);
-					systems.push_back(filename);
-				}
+				const std::string name = Utils::RustText::text(es_collection_name_of_file(Utils::RustText::view(filename)));
+				if (!name.empty())
+					systems.push_back(name);
 				else
 					LOG(LogInfo) << "Found non-collection config file in collections folder: " << filename;
 			}

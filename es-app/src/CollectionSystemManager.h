@@ -99,7 +99,7 @@ class CollectionSystemManager
 	std::vector<std::string> getUnusedSystemsFromTheme();
 	SystemData* addNewCustomCollection(const std::string& name, bool needSave = true);
 
-	std::string getValidNewCollectionName(const std::string& name, int index = 0);
+	std::string getValidNewCollectionName(const std::string& name);
 
 	bool toggleGameInCollection(FileData* file, const std::string& collectionName = "");
 

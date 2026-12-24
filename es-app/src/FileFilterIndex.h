@@ -95,12 +95,13 @@ class FileFilterIndex
 
 	std::string getDisplayLabel(bool includeText = false) const;
 
+	// For Rust: the game is a FileData
+	static bool hasTrait(const void* game, EsGameTrait what);
+
   protected:
 	std::unique_ptr<EsFilters, void (*)(EsFilters*)> mFilters;
 
   private:
-	// For EsFilteredGame: the game is a FileData
-	static bool hasTrait(const void* game, EsGameTrait what);
 	static bool hasMedia(const void* game, EsText key);
 };
 

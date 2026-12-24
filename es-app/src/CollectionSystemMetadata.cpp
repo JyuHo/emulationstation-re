@@ -3,6 +3,7 @@
 
 #include "guis/GuiInfoPopup.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "views/gamelist/IGameListView.h"
 #include "views/ViewController.h"
@@ -22,67 +23,48 @@
 #include "Genres.h"
 #include "Paths.h"
 
+// The best rating, the oldest date... of the first games
+static void setSummary(FolderData* folder, const std::vector<FileData*>& games)
+{
+	std::vector<const EsMetadata*> fields;
+	fields.reserve(games.size());
+	for (const FileData* game : games)
+		fields.push_back(game->getMetadata().fields());
+
+	const std::string none = _("None");
+	// TRANSLATION: number of developpers / various developpers
+	const std::string various = _("Various");
+	es_collection_summary({ fields.data(), fields.size() }, Utils::RustText::view(none), Utils::RustText::view(various), folder, [](void* out, const EsCollectionSummary* summary)
+	    {
+		auto* folder = static_cast<FolderData*>(out);
+		folder->setMetadata(MetaDataId::Rating, Utils::RustText::text(summary->rating));
+		folder->setMetadata(MetaDataId::Players, Utils::RustText::text(summary->players));
+		folder->setMetadata(MetaDataId::ReleaseDate, Utils::RustText::text(summary->releaseDate));
+		folder->setMetadata(MetaDataId::Developer, Utils::RustText::text(summary->developer));
+		folder->setMetadata(MetaDataId::Genre, Utils::RustText::text(summary->genre)); });
+}
+
 void CollectionSystemManager::updateCollectionFolderMetadata(SystemData* sys)
 {
 	FolderData* rootFolder = sys->getRootFolder();
 
 	std::string desc = _("This collection is empty.");
-	std::string rating = "0";
-	std::string players = "1";
-	std::string releasedate = "N/A";
-	std::string developer = _("None");
-	std::string genre = _("None");
 	std::string video;
 	std::string thumbnail;
 	std::string image;
 	std::string marquee;
 
-	auto games = rootFolder->getChildren();
-	char trstring[1024];
+	const auto& games = rootFolder->getChildren();
+	setSummary(rootFolder, games);
 
 	if (games.size() > 0)
 	{
-		std::string games_list = "";
-		int games_counter = 0;
-		for (auto iter = games.cbegin(); iter != games.cend(); ++iter)
-		{
-			games_counter++;
-			if (games_counter == 5)
-				break;
+		std::string games_list = "\n";
+		for (size_t i = 0; i < std::min<size_t>(games.size(), 4); i++)
+			games_list += (i > 0 ? "\n- " : "- ") + games[i]->getName();
 
-			FileData* file = *iter;
-
-			std::string new_rating = file->getMetadata(MetaDataId::Rating);
-			std::string new_releasedate = file->getMetadata(MetaDataId::ReleaseDate);
-			std::string new_developer = file->getMetadata(MetaDataId::Developer);
-			std::string new_genre = file->getMetadata(MetaDataId::Genre);
-			std::string new_players = file->getMetadata(MetaDataId::Players);
-
-			rating = (new_rating > rating ? (new_rating != "" ? new_rating : rating) : rating);
-			players = (new_players > players ? (new_players != "" ? new_players : players) : players);
-			releasedate = (new_releasedate < releasedate ? (new_releasedate != "" ? new_releasedate : releasedate) : releasedate);
-			// TRANSLATION: number of developpers / various developpers
-			developer = (developer == _("None") ? new_developer : (new_developer != developer ? _("Various") : new_developer));
-			genre = (genre == _("None") ? new_genre : (new_genre != genre ? _("Various") : new_genre));
-
-			switch (games_counter)
-			{
-			case 2:
-			case 3:
-			case 4:
-				games_list += '\n';
-				[[fallthrough]];
-			case 1:
-				games_list += "- " + file->getName();
-				break;
-			default:
-				break;
-			}
-		}
-
-		games_list = "\n" + games_list;
-		games_counter = games.size();
-
+		const int games_counter = static_cast<int>(games.size());
+		char trstring[1024];
 		snprintf(trstring, 1024, ngettext("This collection contains %i game: %s", "This collection contains %i games, including: %s", games_counter), games_counter, games_list.c_str());
 
 		desc = trstring;
@@ -98,11 +80,6 @@ void CollectionSystemManager::updateCollectionFolderMetadata(SystemData* sys)
 	}
 
 	rootFolder->setMetadata(MetaDataId::Desc, desc);
-	rootFolder->setMetadata(MetaDataId::Rating, rating);
-	rootFolder->setMetadata(MetaDataId::Players, players);
-	rootFolder->setMetadata(MetaDataId::Genre, genre);
-	rootFolder->setMetadata(MetaDataId::ReleaseDate, releasedate);
-	rootFolder->setMetadata(MetaDataId::Developer, developer);
 	rootFolder->setMetadata(MetaDataId::Video, video);
 	rootFolder->setMetadata(MetaDataId::Thumbnail, thumbnail);
 	rootFolder->setMetadata(MetaDataId::Image, image);

@@ -3,6 +3,7 @@
 
 #include "guis/GuiInfoPopup.h"
 #include "utils/FileSystemUtil.h"   // auto collection
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "views/gamelist/IGameListView.h"
 #include "views/ViewController.h"
@@ -21,6 +22,8 @@
 #include "utils/ThreadPool.h"
 #include "Genres.h"
 #include "Paths.h"
+
+using Utils::RustText::view;
 
 void CollectionSystemManager::populateAutoCollection(CollectionSystemData* sysData)   // auto collection
 {
@@ -55,8 +58,7 @@ void CollectionSystemManager::populateAutoCollection(CollectionSystemData* sysDa
 			if (system->isGroupSystem() && game->getSystem() != system)   // auto collection
 				continue;
 
-			bool include = includeFileInAutoCollections(game);   // auto collection
-			if (!include)                                        // auto collection
+			if (!includeFileInAutoCollections(game))   // auto collection
 				continue;
 
 			if (hiddenExts.size() > 0 && game->getType() == GAME)   // auto collection
@@ -66,70 +68,7 @@ void CollectionSystemManager::populateAutoCollection(CollectionSystemData* sysDa
 					continue;
 			}
 
-			switch (sysDecl.type)
-			{
-			case AUTO_ALL_GAMES:
-				break;
-			case AUTO_VERTICALARCADE:
-				include = game->isVerticalArcadeGame();
-				break;
-			case AUTO_LIGHTGUN:
-				include = game->isLightGunGame();
-				break;
-			case AUTO_WHEEL:
-				include = game->isWheelGame();
-				break;
-			case AUTO_TRACKBALL:
-				include = game->isTrackballGame();
-				break;
-			case AUTO_SPINNER:
-				include = game->isSpinnerGame();
-				break;
-			case AUTO_RETROACHIEVEMENTS:
-				include = game->hasCheevos();
-				break;
-			case AUTO_LAST_PLAYED:
-				include = game->getMetadata(MetaDataId::PlayCount) > "0";
-				break;
-			case AUTO_NEVER_PLAYED:
-				include = !(game->getMetadata(MetaDataId::PlayCount) > "0");
-				break;
-			case AUTO_FAVORITES:
-				// we may still want to add files we don't want in auto collections in "favorites"
-				include = game->getFavorite();
-				break;
-			case AUTO_ARCADE:
-				include = isArcade;
-				break;
-			case AUTO_AT2PLAYERS:
-			case AUTO_AT4PLAYERS:
-			{
-				std::string players = game->getMetadata(MetaDataId::Players);
-				if (players.empty())
-					include = false;
-				else
-				{
-					auto range = game->parsePlayersRange();
-
-					int val = (sysDecl.type == AUTO_AT2PLAYERS ? 2 : 4);
-					include = range.first <= 0 ? (val == range.second) : (range.first <= val && val <= range.second);
-				}
-			}
-			break;
-
-			default:
-				if (!sysDecl.isCustom && !sysDecl.displayIfEmpty)
-				{
-					if (sysDecl.isGenreCollection())
-						include = Genres::genreExists(&game->getMetadata(), ((int)sysDecl.type) - 10000);
-					else if (sysDecl.isArcadeSubSystem())
-						include = isArcade && game->getMetadata(MetaDataId::ArcadeSystemName) == sysDecl.themeFolder;
-				}
-
-				break;
-			}
-
-			if (include)
+			if (es_collection_has(sysDecl.type, view(sysDecl.themeFolder), std::as_const(*game).getMetadata().fields(), isArcade, Genres::names(), game, FileFilterIndex::hasTrait))
 			{
 				CollectionFileData* newGame = new CollectionFileData(game, newSys);
 				rootFolder->addChild(newGame);

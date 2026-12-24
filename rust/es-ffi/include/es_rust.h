@@ -1515,6 +1515,29 @@ extern "C"
 	// Each emulator is followed by its cores
 	void es_system_emulators(const EsXml* document, uint32_t system, void* out, void (*add)(void* out, const EsSystemEmulator* emulator), void (*addCore)(void* out, const EsSystemCore* core));
 
+	// The collections of games (CollectionSystem*.cpp). `kind` is a CollectionSystemType, `arcadeSystem` the one that the
+	// collection shows, and `isArcade` tells if the system of the game is an arcade one
+	bool es_collection_has(int32_t kind, EsText arcadeSystem, const EsMetadata* fields, bool isArcade, const EsGenres* genres, const void* game, bool (*has)(const void* game, EsGameTrait what));
+	void es_collection_genre_name(EsText name, void* out, EsAppend append);   // of the collection of a genre
+	void es_collection_new_name(EsText wanted, EsTexts used, void* out, EsAppend append);   // gives a free name
+	EsText es_collection_name_of_file(EsText file);   // a part of the name of the file. Empty if it is not a collection
+	void es_collection_games(EsText content, void* out, EsAppend append);   // gives each path of the content of a file
+	struct EsCollectionSummary
+	{
+		EsText rating;
+		EsText players;
+		EsText releaseDate;
+		EsText developer;
+		EsText genre;
+	};
+	struct EsCollectionGames
+	{
+		const EsMetadata* const* items;
+		size_t count;
+	};
+	// What a list shows of a collection, from its first games. `none` and `various` are in the language of the user
+	void es_collection_summary(EsCollectionGames games, EsText none, EsText various, void* out, void (*set)(void* out, const EsCollectionSummary* summary));
+
 	// The order of the systems in the menu (CollectionSystemCore.cpp)
 	struct EsSortedSystem
 	{

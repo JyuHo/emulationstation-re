@@ -14,6 +14,7 @@ mod bezels;
 mod bindings;
 mod catalog;
 mod challenge;
+mod collections;
 mod compare;
 mod config;
 mod decorations;

@@ -3,6 +3,7 @@
 
 #include "guis/GuiInfoPopup.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "views/gamelist/IGameListView.h"
 #include "views/ViewController.h"
@@ -156,9 +157,6 @@ void CollectionSystemManager::populateCustomCollection(CollectionSystemData* sys
 
 	FolderData* rootFolder = newSys->getRootFolder();
 
-	// get Configuration for this Custom System
-	std::ifstream input(path);
-
 	FolderData* folder = getAllGamesCollection()->getRootFolder();
 
 	std::unordered_map<std::string, FileData*> map;
@@ -172,13 +170,12 @@ void CollectionSystemManager::populateCustomCollection(CollectionSystemData* sys
 	std::string relativeTo = Paths::getRootPath();
 
 	// iterate list of files in config file
-	for (std::string gameKey; getline(input, gameKey);)
+	std::vector<std::string> gameKeys;
+	es_collection_games(Utils::RustText::view(Utils::FileSystem::readAllText(path)), &gameKeys, Utils::RustText::addItem);
+	for (std::string& gameKey : gameKeys)
 	{
-		if (gameKey.empty() || gameKey[0] == '0' || gameKey[0] == '#')
-			continue;
-
 		// if item is portable relative to homepath
-		gameKey = Utils::FileSystem::resolveRelativePath(Utils::String::trim(gameKey), relativeTo, true);
+		gameKey = Utils::FileSystem::resolveRelativePath(gameKey, relativeTo, true);
 
 		std::unordered_map<std::string, FileData*>::const_iterator it = pMap->find(gameKey);
 		if (it != pMap->cend())
