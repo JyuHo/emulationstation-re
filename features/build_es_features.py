@@ -30,7 +30,7 @@ import ruamel.yaml
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
-LAUNCHER_SOURCES = REPO / "es-launcher" / "src"
+LAUNCHER_SOURCES = (REPO / "es-launcher" / "src", REPO / "rust" / "es-launch" / "src")
 OUTPUT = HERE / "es_features.cfg"
 PO_OUTPUT = REPO / "locale" / "features"
 
@@ -130,8 +130,8 @@ def load_yaml(path: Path) -> dict:
 
 def launcher_keys() -> tuple[set[str], list[str]]:
     literals: set[str] = set()
-    for source in LAUNCHER_SOURCES.rglob("*"):
-        if source.suffix in (".cpp", ".h"):
+    for folder in LAUNCHER_SOURCES:
+        for source in (path for path in folder.rglob("*") if path.suffix in (".cpp", ".h", ".rs")):
             literals.update(re.findall(r'"([A-Za-z0-9_.\-\[\]]+)"', source.read_text(encoding="utf-8")))
 
     # "retroarch." passes any key to retroarch.cfg, "deadzone_" is followed by the player number...

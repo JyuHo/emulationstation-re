@@ -3,9 +3,10 @@
 // Copyright (c) 2026 The EmulationStation-RE contributors.
 // Adapted from batocera-launch (batocera_launch_mupen64plus), Copyright (c) 2026 The Batocera Team.
 
-#include "mupen64plus/Mupen64PlusInput.h"
+// The C++ code that es-launch/src/mupen64plus_pads.rs replaced.
+#include "reference/Mupen64PlusInput.h"
 
-#include "mupen64plus/Mupen64PlusGenerator.h"
+#include "reference/Mupen64PlusGenerator.h"
 #include "util/Gamepad.h"
 #include "util/IniFile.h"
 
@@ -17,7 +18,7 @@
 #include <string>
 #include <string_view>
 
-namespace es::launcher::mupen64plus
+namespace es::launcher::reference
 {
 	namespace
 	{
@@ -362,4 +363,4 @@ namespace es::launcher::mupen64plus
 			ini.set(section, "plugged", "False");
 		}
 	}
-}   // namespace es::launcher::mupen64plus
+}   // namespace es::launcher::reference

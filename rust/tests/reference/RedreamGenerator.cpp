@@ -3,7 +3,8 @@
 // Copyright (c) 2026 The EmulationStation-RE contributors.
 // Adapted from batocera-launch (batocera_launch.emulators.redream), Copyright (c) 2026 The Batocera Team.
 
-#include "redream/RedreamGenerator.h"
+// The C++ code that es-launch/src/redream.rs replaced.
+#include "reference/RedreamGenerator.h"
 
 #include "es-launcher/LaunchError.h"
 #include "util/EmulatorCommand.h"
@@ -17,11 +18,9 @@
 #include <sstream>
 #include <system_error>
 
-namespace es::launcher::redream
+namespace es::launcher::reference
 {
 	namespace fs = std::filesystem;
-
-	ES_LAUNCHER_REGISTER_GENERATOR("redream", RedreamGenerator)
 
 	namespace
 	{

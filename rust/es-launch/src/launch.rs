@@ -39,6 +39,17 @@ impl<'a> Settings<'a> {
         }
     }
 
+    /// The options whose name starts with this text, without it
+    pub fn starting_with(&self, start: &str) -> BTreeMap<&'a [u8], &'a [u8]> {
+        let is_set = |value: &[u8]| !matches!(value, b"" | b"auto");
+        let options = self.layers.iter().rev().flatten();
+        let options = options.filter_map(|(key, value)| {
+            let name = key.strip_prefix(start.as_bytes())?;
+            (!name.is_empty() && is_set(value)).then_some((name, *value))
+        });
+        options.collect() // the last ones win: those of the game
+    }
+
     /// A whole number, without a "+" before it
     pub fn number(&self, key: &str, fallback: i32) -> i32 {
         let text = self.get(key).filter(|text| !text.starts_with(b"+"));
@@ -65,10 +76,18 @@ impl<'a> Pad<'a> {
     }
 }
 
+/// The saved state that the player starts from
+pub struct State<'a> {
+    pub slot: Option<i32>,
+    /// Empty when there is none
+    pub file: &'a Path,
+}
+
 pub struct Paths<'a> {
     pub bios: &'a Path,
     pub saves: &'a Path,
     pub screenshots: &'a Path,
+    pub cache: &'a Path,
     /// It has a folder for each emulator: ES never writes in the configuration of the player
     pub configs: &'a Path,
 }
@@ -83,11 +102,16 @@ pub struct System {
 
 pub struct Launch<'a> {
     pub emulator: &'a [u8],
+    /// The variant of the emulator, for those that have several. It can be empty.
+    pub core: &'a [u8],
+    /// The system of the game in ES: "msx2", "c64"...
+    pub system_name: &'a [u8],
     /// The game: a file, or a folder for some systems
     pub rom: &'a Path,
     pub settings: Settings<'a>,
     pub pads: Vec<Pad<'a>>,
     pub paths: Paths<'a>,
+    pub state: State<'a>,
     /// The commands of the emulators that ES installed, by their name in the catalog
     pub installed: Vec<(&'a [u8], Vec<&'a [u8]>)>,
     /// The width and the height of the screen, 0 when they are not known
@@ -210,6 +234,8 @@ pub mod tests {
     pub fn launch<'a>(emulator: &'a str, rom: &'a str, configs: &'a Path) -> Launch<'a> {
         Launch {
             emulator: emulator.as_bytes(),
+            core: b"",
+            system_name: b"",
             rom: Path::new(rom),
             settings: Settings::default(),
             pads: Vec::new(),
@@ -217,7 +243,12 @@ pub mod tests {
                 bios: Path::new("/bios"),
                 saves: Path::new("/saves"),
                 screenshots: Path::new("/shots"),
+                cache: Path::new("/cache"),
                 configs,
+            },
+            state: State {
+                slot: None,
+                file: Path::new(""),
             },
             installed: Vec::new(),
             screen: [0, 0],
@@ -240,6 +271,19 @@ pub mod tests {
         settings.layers[0] = layer(b"later");
         assert!(settings.is_on("key", true) && !settings.is_on("key", false));
         assert_eq!(settings.text("other", "x"), b"x");
+    }
+
+    #[test]
+    fn options_are_found_by_their_start() {
+        let settings = Settings {
+            layers: [
+                BTreeMap::from([(&b"a.x"[..], &b"auto"[..]), (b"a.y", b"game")]),
+                BTreeMap::from([(&b"a.x"[..], &b"system"[..]), (b"a.y", b"system")]),
+                BTreeMap::from([(&b"a."[..], &b"1"[..]), (b"b.x", b"1")]),
+            ],
+        };
+        let expected = BTreeMap::from([(&b"x"[..], &b"system"[..]), (b"y", b"game")]);
+        assert_eq!(settings.starting_with("a."), expected);
     }
 
     #[test]

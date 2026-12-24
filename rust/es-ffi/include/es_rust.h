@@ -524,6 +524,8 @@ extern "C"
 	struct EsLaunch
 	{
 		EsText emulator;
+		EsText core;
+		EsText systemName;
 		EsText rom;
 		EsLaunchOptions game;
 		EsLaunchOptions system;
@@ -532,11 +534,15 @@ extern "C"
 		EsText bios;
 		EsText saves;
 		EsText screenshots;
+		EsText cache;
 		EsText configs;
 		EsInstalledEmulators installed;
 		int32_t width;
 		int32_t height;
 		bool isX86_64;
+		bool hasSlot;
+		int32_t slot;
+		EsText state;   // the file of the saved state
 	};
 
 	enum EsLaunchPart : uint8_t

@@ -3,7 +3,8 @@
 // Copyright (c) 2026 The EmulationStation-RE contributors.
 // Adapted from batocera-launch (batocera_launch.emulators.vice), Copyright (c) 2026 The Batocera Team.
 
-#include "vice/ViceGenerator.h"
+// The C++ code that es-launch/src/vice.rs replaced.
+#include "reference/ViceGenerator.h"
 
 #include "es-launcher/LaunchError.h"
 #include "util/EmulatorCommand.h"
@@ -18,12 +19,10 @@
 #include <utility>
 #include <vector>
 
-namespace es::launcher::vice
+namespace es::launcher::reference
 {
 	namespace fs = std::filesystem;
 	using util::IniFile;
-
-	ES_LAUNCHER_REGISTER_GENERATOR("vice", ViceGenerator)
 
 	namespace
 	{
@@ -223,4 +222,4 @@ namespace es::launcher::vice
 		util::forwardEnvironment(cmd);
 		return cmd;
 	}
-}   // namespace es::launcher::vice
+}   // namespace es::launcher::reference

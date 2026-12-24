@@ -12,9 +12,9 @@ namespace es::launcher::util
 	class IniFile;
 }
 
-namespace es::launcher::mupen64plus
+namespace es::launcher::reference
 {
 	// Write [Input-SDL-Control1] to [Input-SDL-Control4]: a section per pad, and an
 	// unplugged section for the ports without a player.
 	void writeControllers(const LaunchContext& ctx, util::IniFile& ini);
-}   // namespace es::launcher::mupen64plus
+}   // namespace es::launcher::reference

@@ -9,7 +9,7 @@
 
 #include <string>
 
-namespace es::launcher::vice
+namespace es::launcher::reference
 {
 	// Configures VICE (Commodore 64, 128, VIC-20, Plus/4, PET). Registered as "vice".
 	//

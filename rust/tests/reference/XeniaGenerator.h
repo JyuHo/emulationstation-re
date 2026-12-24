@@ -10,7 +10,7 @@
 
 #include <filesystem>
 
-namespace es::launcher::xenia
+namespace es::launcher::reference
 {
 	// Configures Xenia Edge, the native Linux build of Xenia (Xbox 360, x86_64 only, Vulkan).
 	// Registered as "xenia-edge".

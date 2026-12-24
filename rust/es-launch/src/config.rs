@@ -4,6 +4,7 @@
 
 //! Writes the configurations of the emulators that are INI or TOML files.
 
+use crate::launch::Settings;
 use es_utils::ini::Ini;
 
 /// A text of TOML, with its quotes
@@ -53,6 +54,17 @@ impl Section<'_> {
     pub fn remove(&mut self, key: &str) -> &mut Self {
         self.ini.remove(self.name.as_bytes(), key.as_bytes());
         self
+    }
+}
+
+/// Sets the keys that the player gives in ES as "`<start><section>.<key>`"
+pub fn set_keys(ini: &mut Ini, settings: &Settings, start: &str) {
+    for (name, value) in settings.starting_with(start) {
+        let dot = name.iter().position(|c| *c == b'.');
+        let parts = dot.map(|dot| (&name[..dot], &name[dot + 1..]));
+        if let Some((section @ [_, ..], key @ [_, ..])) = parts {
+            ini.set(section, key, value);
+        }
     }
 }
 

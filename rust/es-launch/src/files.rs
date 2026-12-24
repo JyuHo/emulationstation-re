@@ -19,12 +19,16 @@ pub fn parent(file: &Path) -> &Path {
     path(&text[..end.map_or(1, |end| end + 1)])
 }
 
+/// What is after the last "/", as `filename` of C++
+pub fn name(file: &Path) -> &[u8] {
+    let mut names = bytes(file).rsplit(|c| *c == b'/');
+    names.next().unwrap_or_default()
+}
+
 /// The name of a file and its extension, with its dot, as `stem` and `extension` of C++. A path that ends with "/" has
 /// no name, and that of a hidden file is not an extension.
 pub fn split_name(file: &Path) -> (&[u8], &[u8]) {
-    let text = bytes(file);
-    let start = text.iter().rposition(|c| *c == b'/').map_or(0, |i| i + 1);
-    let name = &text[start..];
+    let name = name(file);
     match name.iter().rposition(|c| *c == b'.') {
         Some(dot) if dot > 0 && name != b".." => name.split_at(dot),
         _ => (name, b""),

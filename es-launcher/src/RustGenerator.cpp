@@ -31,13 +31,14 @@ namespace es::launcher
 				for (const auto& [emulator, arguments] : ctx.installedEmulators)
 					addInstalled(emulator, arguments);
 
-				mLaunch = { view(ctx.emulator), view(ctx.game.rom.native()),
+				mLaunch = { view(ctx.emulator), view(ctx.core), view(ctx.game.system), view(ctx.game.rom.native()),
 					{ mGame.data(), mGame.size() }, { mSystem.data(), mSystem.size() }, { mGlobal.data(), mGlobal.size() },
 					{ mPads.data(), mPads.size() },
 					view(ctx.paths.bios.native()), view(ctx.paths.saves.native()),
-					view(ctx.paths.screenshots.native()), view(ctx.paths.emulatorConfigs.native()),
+					view(ctx.paths.screenshots.native()), view(ctx.paths.cache.native()), view(ctx.paths.emulatorConfigs.native()),
 					{ mInstalled.data(), mInstalled.size() }, ctx.screenWidth, ctx.screenHeight,
-					ctx.architecture == Architecture::X86_64 };
+					ctx.architecture == Architecture::X86_64,
+					ctx.saveState.slot.has_value(), ctx.saveState.slot.value_or(0), view(ctx.saveState.file.native()) };
 			}
 
 			const EsLaunch* get() const

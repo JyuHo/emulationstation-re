@@ -3,7 +3,8 @@
 // Copyright (c) 2026 The EmulationStation-RE contributors.
 // Adapted from batocera-launch (batocera_launch.emulators.openmsx), Copyright (c) 2026 The Batocera Team.
 
-#include "openmsx/OpenMSXGenerator.h"
+// The C++ code that es-launch/src/openmsx.rs replaced.
+#include "reference/OpenMSXGenerator.h"
 
 #include "es-launcher/LaunchError.h"
 #include "util/EmulatorCommand.h"
@@ -18,11 +19,9 @@
 #include <map>
 #include <system_error>
 
-namespace es::launcher::openmsx
+namespace es::launcher::reference
 {
 	namespace fs = std::filesystem;
-
-	ES_LAUNCHER_REGISTER_GENERATOR("openmsx", OpenMSXGenerator)
 
 	namespace
 	{
