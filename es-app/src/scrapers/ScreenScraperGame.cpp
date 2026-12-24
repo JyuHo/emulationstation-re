@@ -1,175 +1,183 @@
-#include "utils/Uri.h"
+// The games of an answer of ScreenScraper. It is read in Rust: rust/es-utils/src/screen_scraper.rs
 #include "scrapers/ScreenScraper.h"
-#include "scrapers/ScreenScraperInternal.h"
-#include "scrapers/ScreenScraperPlatformMap.h"
-#include "scrapers/ScraperKeys.h"
 
-#include "utils/TimeUtil.h"
-#include "utils/StringUtil.h"
-#include "utils/XmlDocument.h"
 #include "FileData.h"
+#include "Genres.h"
+#include "LangParser.h"
 #include "Log.h"
 #include "MameNames.h"
 #include "PlatformId.h"
 #include "Settings.h"
-#include "SystemData.h"
 #include "SystemConf.h"
-#include "LangParser.h"
-#include "ApiSystem.h"
-#include "Genres.h"
+#include "utils/RustTexts.h"
+#include "utils/StringUtil.h"
+#include "utils/TimeUtil.h"
 
-#include <algorithm>
-#include <cstring>
-#include <thread>
-
-// bezel-16-9
-// bezel-4-3
-
-using namespace PlatformIds;
+#include <sstream>
 
 #if defined(SCREENSCRAPER_DEV_LOGIN)
 
-// Arcade versions share a ScreenScraper name: append the suffix of the arcaderoms.xml name, "(World, rev 2)"
-static void appendArcadeVersion(MetaDataList& mdl, const std::string& fileName)
+using Utils::RustText::text;
+using Utils::RustText::view;
+
+namespace
 {
-	std::string fullName = MameNames::getInstance()->getRealName(Utils::FileSystem::getStem(fileName));
-	auto pos = fullName.find('(');
-	if (pos != std::string::npos && mdl.getName().find('(') == std::string::npos)
-		mdl.set(MetaDataId::Name, mdl.getName() + " " + fullName.substr(pos));
-}
-
-void ScreenScraperRequest::processGame(const Utils::Xml::Document& xmldoc, std::vector<ScraperSearchResult>& out_results)
-{
-	LOG(LogDebug) << "ScreenScraperRequest::processGame >>";
-
-	Utils::Xml::Node data = xmldoc.root().child("Data");
-	if (data.child("jeux"))
-		data = data.child("jeux");
-
-	for (const auto& game : data.children("jeu"))
+	struct Media
 	{
+		MetaDataId id;
+		std::string source;   // its name in the settings
+	};
+
+	struct Answer
+	{
+		const std::vector<Media>& medias;
+		std::vector<ScraperSearchResult>& results;
+	};
+
+	std::vector<Media> wantedMedias()
+	{
+		Settings& settings = *Settings::getInstance();
+		const std::string image = settings.getString("ScrapperImageSrc");
+		const std::string thumbnail = settings.getString("ScrapperThumbSrc");
+		const std::string logo = settings.getString("ScrapperLogoSrc");
+
+		std::vector<Media> medias = { { MetaDataId::Image, image } };
+		if (!thumbnail.empty() && thumbnail != image)
+			medias.push_back({ MetaDataId::Thumbnail, thumbnail });
+		if (!logo.empty())
+			medias.push_back({ MetaDataId::Marquee, logo });
+
+		struct Choice
+		{
+			const char* setting;
+			MetaDataId id;
+			const char* source;
+		};
+		static constexpr Choice CHOICES[] = {
+			{ "ScrapeVideos", MetaDataId::Video, "video" },
+			{ "ScrapeFanart", MetaDataId::FanArt, "fanart" },
+			{ "ScrapeBoxBack", MetaDataId::BoxBack, "box-2D-back" },
+			{ "ScrapeManual", MetaDataId::Manual, "manuel" },
+			{ "ScrapeMap", MetaDataId::Map, "maps" },
+			{ "ScrapeTitleShot", MetaDataId::TitleShot, "sstitle" },
+			{ "ScrapeBezel", MetaDataId::Bezel, "bezel-16-9" },
+		};
+		for (const Choice& choice : CHOICES)
+			if (settings.getBool(choice.setting))
+				medias.push_back({ choice.id, choice.source });
+		return medias;
+	}
+
+	void setIfKnown(MetaDataList& mdl, MetaDataId id, EsText value)
+	{
+		if (value.length > 0)
+			mdl.set(id, text(value));
+	}
+
+	// The note goes up to 20, and the rating up to 1
+	std::string ratingOf(const EsScreenScraperGame& game)
+	{
+		if (!Settings::getInstance()->getBool("ScrapeRatings") || !game.hasNote)
+			return "-1";
+
+		std::stringstream rating;
+		rating << game.note / 20.0f;
+		return rating.str();
+	}
+
+	void setGenre(MetaDataList& mdl, const EsScreenScraperGame& game)
+	{
+		setIfKnown(mdl, MetaDataId::Genre, game.genre);
+		if (game.genreIds.length > 0)
+			mdl.set(MetaDataId::GenreIds, text(game.genreIds));
+		else
+			Genres::convertGenreToGenreIds(&mdl);
+
+		if (game.forAdults)
+			mdl.set(MetaDataId::KidGame, "false");
+	}
+
+	void addGame(void* out, const EsScreenScraperGame* game) noexcept
+	{
+		const Answer& answer = *static_cast<const Answer*>(out);
 		ScraperSearchResult result("ScreenScraper");
-		ScreenScraperRequest::ScreenScraperConfig ssConfig;
 
-		std::string region = Utils::String::toLower(ssConfig.region);
+		result.mdl.set(MetaDataId::ScraperId, text(game->id));
+		result.mdl.set(MetaDataId::Name, text(game->name));
+		result.mdl.set(MetaDataId::Players, text(game->players));
+		result.mdl.set(MetaDataId::Rating, ratingOf(*game));
+		setIfKnown(result.mdl, MetaDataId::Desc, game->description);
+		setIfKnown(result.mdl, MetaDataId::Family, game->family);
+		setIfKnown(result.mdl, MetaDataId::Developer, game->developer);
+		setIfKnown(result.mdl, MetaDataId::Publisher, game->publisher);
+		setGenre(result.mdl, *game);
 
-		std::string romlang;
+		// The date is YYYY-MM-DD, or only the year
+		const std::string date = text(game->releaseDate);
+		if (!date.empty())
+			result.mdl.set(MetaDataId::ReleaseDate, Utils::Time::DateTime(Utils::Time::stringToTime(date, date.length() > 4 ? "%Y-%m-%d" : "%Y")));
 
-		// Detect ROM region
-		auto info = LangInfo::parse(mFileName, nullptr);
-		if (!info.region.empty())
-			region = info.region;
+		const auto arcadeSystem = PlatformIds::ArcadeSystems.find(game->system);
+		if (game->system >= 0 && arcadeSystem != PlatformIds::ArcadeSystems.cend())
+			result.mdl.set(MetaDataId::ArcadeSystemName, arcadeSystem->second.first);
 
-		std::string language = SystemConf::getInstance()->get("system.language");
-		if (language.empty())
-			language = "en";
-		else
+		if (Settings::getInstance()->getBool("ScrapePadToKey"))
+			result.p2k = text(game->keys);
+
+		for (size_t i = 0; i < game->medias.count; ++i)
 		{
-			auto shortNameDivider = language.find('_');
-			if (shortNameDivider != std::string::npos)
-			{
-				if (info.region.empty())
-					region = Utils::String::toLower(language.substr(shortNameDivider + 1));
-
-				language = Utils::String::toLower(language.substr(0, shortNameDivider));
-			}
-
-			// Region fix
-			if (info.region.empty() && (shortNameDivider != std::string::npos || region == "US"))
-			{
-				if (language == "es" && region == "mx")
-					region = "mx";
-				else if (language == "pt" && region == "br")
-					region = "br";
-				else if (language == "fr" || language == "es" || language == "ca" || language == "el" || language == "hu" || language == "it" || language == "sv" || language == "uk" || language == "gr" || language == "no" || language == "sw" || language == "nl" || language == "de" || language == "pl")
-					region = "eu";
-			}
+			const EsScreenScraperMedia& media = game->medias.items[i];
+			result.urls[answer.medias[media.source].id] = ScraperSearchItem(text(media.url), text(media.extension));
 		}
+		answer.results.push_back(result);
+	}
 
-		if (info.languages.find(language) != info.languages.cend())
-			romlang = language;
-		else if (info.languages.size() == 1)
-			romlang = *info.languages.cbegin();
-		else
-			romlang = region;
+	// Arcade versions share a ScreenScraper name: append the suffix of the arcaderoms.xml name, "(World, rev 2)"
+	void appendArcadeVersion(MetaDataList& mdl, const std::string& fileName)
+	{
+		std::string fullName = MameNames::getInstance()->getRealName(Utils::FileSystem::getStem(fileName));
+		auto pos = fullName.find('(');
+		if (pos != std::string::npos && mdl.getName().find('(') == std::string::npos)
+			mdl.set(MetaDataId::Name, mdl.getName() + " " + fullName.substr(pos));
+	}
+}   // namespace
 
-		if (game.hasAttribute("id"))
-			result.mdl.set(MetaDataId::ScraperId, game.attribute("id"));
-		else
-			result.mdl.set(MetaDataId::ScraperId, "");
+bool ScreenScraperRequest::process(const std::string& response, std::vector<ScraperSearchResult>& results)
+{
+	if (response.empty())
+		return false;
 
-		// Name fallback: US, WOR(LD). ( Xpath: Data/jeu[0]/noms/nom[*] ).
-		if (region == "jp" && language != "jp")
-			result.mdl.set(MetaDataId::Name, findChildByAttributeList(game.child("noms"), "nom", "region", { region, "wor", "us", "ss", "eu", "jp" }).text());
-		else
-			result.mdl.set(MetaDataId::Name, findChildByAttributeList(game.child("noms"), "nom", "region", { romlang, region, "wor", "us", "ss", "eu", "jp" }).text());
+	if (response.starts_with("<html"))
+	{
+		setError(Utils::String::removeHtmlTags(response));
+		return false;
+	}
 
-		// Description fallback language: EN, WOR(LD)
-		std::string description = findChildByAttributeList(game.child("synopsis"), "synopsis", "langue", { language, "en", "wor" }).text();
+	const std::vector<Media> medias = wantedMedias();
+	std::vector<EsText> sources;
+	for (const Media& media : medias)
+		sources.push_back(view(media.source));
 
-		if (!description.empty())
-			result.mdl.set(MetaDataId::Desc, Utils::String::decodeXmlString(description));
+	LangInfo info = LangInfo::parse(mFileName, nullptr);
+	const std::string languages = info.getLanguageString();
+	const std::string locale = SystemConf::getInstance()->get("system.language");
+	const std::string region = Settings::getInstance()->getString("ScraperRegion");
+	const EsScreenScraperSearch search = { view(languages), view(info.region), view(locale), view(region), { sources.data(), sources.size() }, Genres::names(), Settings::getInstance()->getBool("FastScrap") };
 
-		// Genre fallback language: EN. ( Xpath: Data/jeu[0]/genres/genre[*] )
-		processGenres(game, language, result);
+	const size_t count = results.size();
+	Answer answer = { medias, results };
+	std::string error;
+	const uint8_t status = es_screen_scraper_games(view(response), &search, &answer, addGame, &error, Utils::RustText::append);
+	if (status != 0)
+		LOG(LogWarning) << "ScreenScraperRequest - Error parsing XML." << std::endl
+		                << error;
 
-		processFamilies(game, language, result);
+	if (mIsArcade)
+		for (size_t i = count; i < results.size(); ++i)
+			appendArcadeVersion(results[i].mdl, mFileName);
 
-		// Get the date proper. The API returns multiple 'date' children nodes to the 'dates' main child of 'jeu'.
-		// Date fallback: WOR(LD), US, SS, JP, EU
-		std::string _date = findChildByAttributeList(game.child("dates"), "date", "region", { region, "wor", "us", "ss", "eu", "jp" }).text();
-
-		// Date can be YYYY-MM-DD or just YYYY.
-		if (_date.length() > 4)
-			result.mdl.set(MetaDataId::ReleaseDate, Utils::Time::DateTime(Utils::Time::stringToTime(_date, "%Y-%m-%d")));
-		else if (_date.length() > 0)
-			result.mdl.set(MetaDataId::ReleaseDate, Utils::Time::DateTime(Utils::Time::stringToTime(_date, "%Y")));
-
-		/// Developer for the game( Xpath: Data/jeu[0]/developpeur )
-		std::string developer = game.child("developpeur").text();
-		if (!developer.empty())
-			result.mdl.set(MetaDataId::Developer, Utils::String::replace(developer, "&nbsp;", " "));
-
-		// Publisher for the game ( Xpath: Data/jeu[0]/editeur )
-		std::string publisher = game.child("editeur").text();
-		if (!publisher.empty())
-			result.mdl.set(MetaDataId::Publisher, Utils::String::replace(publisher, "&nbsp;", " "));
-
-		// Players
-		result.mdl.set(MetaDataId::Players, game.child("joueurs").text());
-
-		if (game.child("systeme").hasAttribute("id"))
-		{
-			int systemId = game.child("systeme").integerAttribute("id");
-
-			auto arcadeSystem = ArcadeSystems.find(systemId);
-			if (arcadeSystem != ArcadeSystems.cend())
-				result.mdl.set(MetaDataId::ArcadeSystemName, arcadeSystem->second.first);
-		}
-
-		// TODO: Validate rating
-		if (Settings::getInstance()->getBool("ScrapeRatings") && game.child("note"))
-		{
-			float ratingVal = (game.child("note").integerText() / 20.0f);
-			std::stringstream ss;
-			ss << ratingVal;
-			result.mdl.set(MetaDataId::Rating, ss.str());
-		}
-		else
-			result.mdl.set(MetaDataId::Rating, "-1");
-
-		if (Settings::getInstance()->getBool("ScrapePadToKey") && game.child("sp2kcfg"))
-			result.p2k = game.child("sp2kcfg").text();
-
-		processMedia(game.child("medias"), romlang, region, result);
-
-		if (mIsArcade)
-			appendArcadeVersion(result.mdl, mFileName);
-
-		out_results.push_back(result);
-	}   // game
-
-	LOG(LogDebug) << "ScreenScraperRequest::processGame <<";
+	// Without XML, the game is only not known. But if the requests are too many, this one has to be made again
+	return status != 2;
 }
 
 #endif

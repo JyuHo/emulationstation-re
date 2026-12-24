@@ -1,7 +1,8 @@
 //! Finds the calls of functions: `upper(name)`, or `name.upper()`, which is the same.
 
 use super::{contains, is_name, is_space, Quotes};
-use crate::{case, text::trim};
+use crate::case::lower;
+use crate::text::trim;
 
 const OPERATORS: &[u8] = b" &|><=!+-*^/?:";
 
@@ -52,13 +53,6 @@ pub fn find_calls(text: &[u8]) -> Vec<Call<'_>> {
 
     calls.reverse();
     calls
-}
-
-fn lower(name: &[u8]) -> Vec<u8> {
-    let mut name = name.to_vec();
-    let length = case::make_lower(&mut name);
-    name.truncate(length);
-    name
 }
 
 /// Adds the arguments that begin at `start`, and gives the place of the `)` after them. A comma always

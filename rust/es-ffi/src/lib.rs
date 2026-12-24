@@ -39,6 +39,7 @@ mod path;
 mod replace;
 mod romm;
 mod romm_saves;
+mod screen_scraper;
 mod search;
 mod services;
 mod settings;

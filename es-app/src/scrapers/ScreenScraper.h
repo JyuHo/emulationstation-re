@@ -12,15 +12,6 @@
 
 #define VERSIONED_SOFT_NAME std::string(SCREENSCRAPER_SOFTNAME) + " " + static_cast<std::string>(PROGRAM_VERSION_STRING)
 
-namespace Utils
-{
-	namespace Xml
-	{
-		class Document;
-		class Node;
-	}   // namespace Xml
-}   // namespace Utils
-
 class ScreenScraperScraper : public Scraper
 {
   public:
@@ -32,29 +23,6 @@ class ScreenScraperScraper : public Scraper
 	int getThreadCount(std::string& result) override;
 
 	const std::set<ScraperMediaSource>& getSupportedMedias() override;
-};
-
-struct ScreenScraperUser
-{
-	ScreenScraperUser()
-	{
-		maxthreads = 0;
-		requestsToday = 0;
-		requestsKoToday = 0;
-		maxRequestsPerMin = 0;
-		maxRequestsPerDay = 0;
-		maxRequestsKoPerDay = 0;
-	}
-
-	std::string id;   // ScreenScraper user id
-	int maxthreads;   // allowed worker count
-
-	int requestsToday;     // daily quota
-	int requestsKoToday;   // failed requests today
-
-	int maxRequestsPerMin;     // rate limit
-	int maxRequestsPerDay;     // daily limit
-	int maxRequestsKoPerDay;   // failed limit
 };
 
 class ScreenScraperRequest : public ScraperHttpRequest
@@ -84,17 +52,11 @@ class ScreenScraperRequest : public ScraperHttpRequest
 
 		// Access to the API
 		const std::string API_URL_BASE = "https://api.screenscraper.fr/api2";   // API root
-		std::string region = "US";                                              // preferred media region
-
 	} configuration;
-
-	static ScreenScraperUser processUserInfo(const Utils::Xml::Document& xmldoc);   // parse quotas
 
   protected:
 	bool process(const std::string& response, std::vector<ScraperSearchResult>& results) override;   // parse a page
-	std::string ensureUrl(const std::string& url);                                                   // escape URL
 
-	void processGame(const Utils::Xml::Document& xmldoc, std::vector<ScraperSearchResult>& results);
 	bool isGameRequest()
 	{
 		return !mRequestQueue;
@@ -103,16 +65,6 @@ class ScreenScraperRequest : public ScraperHttpRequest
 	std::queue<std::unique_ptr<ScraperRequest>>* mRequestQueue;
 
   private:
-	void processGenres(const Utils::Xml::Node& game, const std::string& language, ScraperSearchResult& result);
-	void processFamilies(const Utils::Xml::Node& game, const std::string& language, ScraperSearchResult& result);
-	void processMedia(const Utils::Xml::Node& media_list, const std::string& language, const std::string& region, ScraperSearchResult& result);
-	void addMedia(ScraperSearchResult& result, const Utils::Xml::Node& media_list, MetaDataId id, const std::string& source,
-	    const std::string& language, const std::string& region, const std::string& label);
-
-	std::vector<std::string> getRipList(const std::string& imageSource);
-	Utils::Xml::Node findMedia(const Utils::Xml::Node& media_list, const std::vector<std::string>& mediaNames, const std::string& language, const std::string& region);
-	Utils::Xml::Node findMedia(const Utils::Xml::Node& media_list, const std::string& mediaName, const std::string& language, const std::string& region);
-
 	std::string mFileName;
 	bool mIsArcade = false;
 };

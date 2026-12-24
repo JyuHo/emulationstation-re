@@ -748,6 +748,57 @@ extern "C"
 	uint8_t es_arcade_db_check(EsText json, void* error, EsAppend append);
 	void es_arcade_db_games(EsText json, bool prefersShortNames, void* out, EsAddArcadeDbGame add);
 
+	// The scraper of ScreenScraper. The texts are only valid during the call that gives the game
+	struct EsScreenScraperSearch
+	{
+		EsText fileLanguages;   // separated by ","
+		EsText fileRegion;
+		EsText locale;    // fr_FR
+		EsText region;    // the one that the player chose for the medias, or nothing
+		EsTexts sources;   // the names of the medias in the settings
+		const EsGenres* genres;   // can be null
+		bool fast;
+	};
+
+	struct EsScreenScraperMedia
+	{
+		size_t source;   // its place in the list of the search
+		EsText url;
+		EsText extension;   // with its dot, or empty
+	};
+
+	struct EsScreenScraperMedias
+	{
+		const EsScreenScraperMedia* items;
+		size_t count;
+	};
+
+	struct EsScreenScraperGame
+	{
+		EsText id;
+		EsText name;
+		EsText description;
+		EsText genre;
+		EsText genreIds;   // separated by ","
+		EsText family;
+		EsText releaseDate;   // YYYY-MM-DD or YYYY
+		EsText developer;
+		EsText publisher;
+		EsText players;
+		EsText keys;   // a .p2k file
+		EsScreenScraperMedias medias;
+		int32_t system;   // negative when it is not known
+		int32_t note;     // up to 20
+		bool hasNote;
+		bool forAdults;
+	};
+
+	typedef void (*EsAddScreenScraperGame)(void* out, const EsScreenScraperGame* game);   // must not throw
+
+	// 0: right, 1: cannot be read ("append" receives why), 2: too many requests
+	uint8_t es_screen_scraper_games(EsText xml, const EsScreenScraperSearch* search, void* out, EsAddScreenScraperGame add, void* error, EsAppend append);
+	int32_t es_screen_scraper_threads(EsText xml);   // how many requests at the same time, 0 if it is not known
+
 	// The scraper of IGDB. The texts are only valid during the call that gives the game
 	struct EsIgdbGame
 	{

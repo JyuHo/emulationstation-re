@@ -1,6 +1,6 @@
 //! The BIOS files that miss, as `batocera-systems` lists them, and the file of `RomM` to use for each.
 
-use crate::case;
+use crate::case::lower;
 use crate::text::trim;
 
 /// A BIOS file that is not there
@@ -19,13 +19,6 @@ pub struct Firmware<'a> {
     pub system: &'a [u8],
     pub name: &'a [u8],
     pub md5: &'a [u8],
-}
-
-fn lower(text: &[u8]) -> Vec<u8> {
-    let mut text = text.to_vec();
-    let length = case::make_lower(&mut text);
-    text.truncate(length);
-    text
 }
 
 fn is_md5(word: &[u8]) -> bool {

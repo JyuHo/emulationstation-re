@@ -5,7 +5,7 @@
 
 #include "utils/TimeUtil.h"
 #include "utils/StringUtil.h"
-#include "utils/XmlDocument.h"
+#include "utils/RustText.h"
 #include "FileData.h"
 #include "Log.h"
 #include "PlatformId.h"
@@ -181,18 +181,9 @@ int ScreenScraperScraper::getThreadCount(std::string& result)
 
 	auto content = httpreq.getContent();
 
-	Utils::Xml::Document doc;
-	std::string error;
-	const bool isParsed = doc.parse(content, error);
-	if (isParsed)
-	{
-		auto userInfo = ScreenScraperRequest::processUserInfo(doc);
-
-		// userInfo.maxRequestsPerMin / userInfo.maxthreads;
-
-		if (userInfo.maxthreads > 0)
-			return userInfo.maxthreads;
-	}
+	const int threads = es_screen_scraper_threads(Utils::RustText::view(content));
+	if (threads > 0)
+		return threads;
 
 	return 1;
 }
