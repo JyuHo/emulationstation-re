@@ -25,7 +25,7 @@ namespace es::launcher::util
 	// A path names a value through its maps: { "Video", "Vulkan", "Adapter" }.
 	class YamlFile
 	{
-	public:
+	  public:
 		using Path = std::initializer_list<std::string_view>;
 
 		// An unreadable or missing file gives an empty file.
@@ -42,10 +42,22 @@ namespace es::launcher::util
 		// Sets a string, quoted when YAML would read it as something else ("", "Null", "true").
 		// Creates the maps on the way, and turns a scalar found on the way into a map.
 		void set(Path path, std::string_view value);
-		void set(Path path, const char* value) { set(path, std::string_view(value)); }
-		void set(Path path, const std::string& value) { set(path, std::string_view(value)); }
-		void set(Path path, bool value) { setRaw(path, value ? "true" : "false"); }
-		void set(Path path, int value) { setRaw(path, std::to_string(value)); }
+		void set(Path path, const char* value)
+		{
+			set(path, std::string_view(value));
+		}
+		void set(Path path, const std::string& value)
+		{
+			set(path, std::string_view(value));
+		}
+		void set(Path path, bool value)
+		{
+			setRaw(path, value ? "true" : "false");
+		}
+		void set(Path path, int value)
+		{
+			setRaw(path, std::to_string(value));
+		}
 
 		// Sets a value as written: a number, or a flow collection such as [].
 		void setRaw(Path path, std::string_view raw);
@@ -69,4 +81,4 @@ namespace es::launcher::util
 
 		std::unique_ptr<EsYaml, void (*)(EsYaml*)> mYaml;
 	};
-}
+}   // namespace es::launcher::util

@@ -34,7 +34,7 @@ LAUNCHER_SOURCES = (REPO / "es-launcher" / "src", REPO / "rust" / "es-launch" / 
 OUTPUT = HERE / "es_features.cfg"
 PO_OUTPUT = REPO / "locale" / "features"
 
-# es-launcher generators (ES_LAUNCHER_REGISTER_GENERATOR) -> names in es_features.cfg.
+# es-launcher generators (EMULATORS in rust/es-launch/src/lib.rs) -> names in es_features.cfg.
 # "retroarch" is an alias of the libretro generator.
 EMULATORS = {
     "libretro": "libretro, retroarch",
@@ -64,7 +64,7 @@ EMULATORS = {
     "xenia-edge": "xenia-edge",
 }
 
-# Other names es-launcher gives a core (es-launcher/src/retroarch/Cores.cpp): the core name of
+# Other names es-launcher gives a core (rust/es-launch/src/cores): the core name of
 # es_systems.cfg is also the name of its library, so systems may use these instead of Batocera's.
 CORE_ALIASES = {
     "libretro": {

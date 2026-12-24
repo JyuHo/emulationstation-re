@@ -105,4 +105,4 @@ namespace es::launcher::util
 		fs::create_directory_symlink(target, link, ec);
 		return !ec;
 	}
-}
+}   // namespace es::launcher::util

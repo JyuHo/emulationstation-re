@@ -109,4 +109,4 @@ namespace es::launcher::util
 		}
 		return quoted + "\"";
 	}
-}
+}   // namespace es::launcher::util

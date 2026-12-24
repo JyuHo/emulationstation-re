@@ -177,10 +177,10 @@ if(ES_TESTS)
     add_executable(es-rust-ini-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/ini_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/IniFile.cpp
-        ${CMAKE_SOURCE_DIR}/es-launcher/src/util/Files.cpp
-        ${CMAKE_SOURCE_DIR}/es-launcher/src/util/IniFile.cpp)
+        ${CMAKE_SOURCE_DIR}/es-launcher/tests/util/Files.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/tests/util/IniFile.cpp)
     target_include_directories(es-rust-ini-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
-        ${CMAKE_SOURCE_DIR}/es-launcher/include ${CMAKE_SOURCE_DIR}/es-launcher/src ${CMAKE_SOURCE_DIR}/es-core/src)
+        ${CMAKE_SOURCE_DIR}/es-launcher/include ${CMAKE_SOURCE_DIR}/es-launcher/src ${CMAKE_SOURCE_DIR}/es-launcher/tests ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-rust-ini-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-ini-parity-tests COMMAND es-rust-ini-parity-tests)
 
@@ -189,10 +189,10 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/YamlFile.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/YamlParser.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/YamlSerializer.cpp
-        ${CMAKE_SOURCE_DIR}/es-launcher/src/util/Files.cpp
-        ${CMAKE_SOURCE_DIR}/es-launcher/src/util/YamlFile.cpp)
+        ${CMAKE_SOURCE_DIR}/es-launcher/tests/util/Files.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/tests/util/YamlFile.cpp)
     target_include_directories(es-rust-yaml-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
-        ${CMAKE_SOURCE_DIR}/es-launcher/include ${CMAKE_SOURCE_DIR}/es-launcher/src ${CMAKE_SOURCE_DIR}/es-core/src)
+        ${CMAKE_SOURCE_DIR}/es-launcher/include ${CMAKE_SOURCE_DIR}/es-launcher/src ${CMAKE_SOURCE_DIR}/es-launcher/tests ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-rust-yaml-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-yaml-parity-tests COMMAND es-rust-yaml-parity-tests)
 
@@ -202,19 +202,19 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/Decorations.cpp
         ${CMAKE_SOURCE_DIR}/es-launcher/src/LaunchContext.cpp
         ${CMAKE_SOURCE_DIR}/es-launcher/src/Settings.cpp
-        ${CMAKE_SOURCE_DIR}/es-launcher/src/util/DecorationFiles.cpp
-        ${CMAKE_SOURCE_DIR}/es-launcher/src/util/Decorations.cpp)
+        ${CMAKE_SOURCE_DIR}/es-launcher/tests/util/DecorationFiles.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/tests/util/Decorations.cpp)
     target_include_directories(es-rust-decorations-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
-        ${CMAKE_SOURCE_DIR}/es-launcher/include ${CMAKE_SOURCE_DIR}/es-launcher/src ${CMAKE_SOURCE_DIR}/es-core/src)
+        ${CMAKE_SOURCE_DIR}/es-launcher/include ${CMAKE_SOURCE_DIR}/es-launcher/src ${CMAKE_SOURCE_DIR}/es-launcher/tests ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-rust-decorations-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-decorations-parity-tests COMMAND es-rust-decorations-parity-tests)
 
     add_executable(es-rust-xbox-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/xbox_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/XemuEeprom.cpp
-        ${CMAKE_SOURCE_DIR}/es-launcher/src/xemu/XemuEeprom.cpp)
+        ${CMAKE_SOURCE_DIR}/es-launcher/tests/xemu/XemuEeprom.cpp)
     target_include_directories(es-rust-xbox-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
-        ${CMAKE_SOURCE_DIR}/es-launcher/src ${CMAKE_SOURCE_DIR}/es-core/src)
+        ${CMAKE_SOURCE_DIR}/es-launcher/src ${CMAKE_SOURCE_DIR}/es-launcher/tests ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-rust-xbox-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-xbox-parity-tests COMMAND es-rust-xbox-parity-tests)
 
@@ -232,9 +232,9 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/gamepad_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldGamepad.cpp
         ${CMAKE_SOURCE_DIR}/es-launcher/src/LaunchContext.cpp
-        ${CMAKE_SOURCE_DIR}/es-launcher/src/util/Gamepad.cpp)
+        ${CMAKE_SOURCE_DIR}/es-launcher/tests/util/Gamepad.cpp)
     target_include_directories(es-rust-gamepad-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
-        ${CMAKE_SOURCE_DIR}/es-launcher/include ${CMAKE_SOURCE_DIR}/es-launcher/src ${CMAKE_SOURCE_DIR}/es-core/src)
+        ${CMAKE_SOURCE_DIR}/es-launcher/include ${CMAKE_SOURCE_DIR}/es-launcher/src ${CMAKE_SOURCE_DIR}/es-launcher/tests ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-rust-gamepad-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-gamepad-parity-tests COMMAND es-rust-gamepad-parity-tests)
 
@@ -302,21 +302,21 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-launcher/src/LaunchView.cpp
         ${CMAKE_SOURCE_DIR}/es-launcher/src/RustGenerator.cpp
         ${CMAKE_SOURCE_DIR}/es-launcher/src/Settings.cpp
-        ${CMAKE_SOURCE_DIR}/es-launcher/src/util/DecorationFiles.cpp
-        ${CMAKE_SOURCE_DIR}/es-launcher/src/util/Decorations.cpp
-        ${CMAKE_SOURCE_DIR}/es-launcher/src/util/EmulatorCommand.cpp
-        ${CMAKE_SOURCE_DIR}/es-launcher/src/util/Files.cpp
-        ${CMAKE_SOURCE_DIR}/es-launcher/src/util/Gamepad.cpp
-        ${CMAKE_SOURCE_DIR}/es-launcher/src/util/IniFile.cpp
-        ${CMAKE_SOURCE_DIR}/es-launcher/src/util/YamlFile.cpp
-        ${CMAKE_SOURCE_DIR}/es-launcher/src/xemu/XemuEeprom.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/tests/util/DecorationFiles.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/tests/util/Decorations.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/tests/util/EmulatorCommand.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/tests/util/Files.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/tests/util/Gamepad.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/tests/util/IniFile.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/tests/util/YamlFile.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/tests/xemu/XemuEeprom.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonDocument.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValue.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValueEdit.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlNode.cpp)
     target_include_directories(es-rust-launch-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
-        ${CMAKE_SOURCE_DIR}/es-launcher/include ${CMAKE_SOURCE_DIR}/es-launcher/src ${CMAKE_SOURCE_DIR}/es-core/src)
+        ${CMAKE_SOURCE_DIR}/es-launcher/include ${CMAKE_SOURCE_DIR}/es-launcher/src ${CMAKE_SOURCE_DIR}/es-launcher/tests ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-rust-launch-parity-tests PRIVATE es-rust)
     # in parts, that can run at the same time
     add_test(NAME es-rust-launch-parity-tests-1

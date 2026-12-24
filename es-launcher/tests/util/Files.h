@@ -33,4 +33,4 @@ namespace es::launcher::util
 	// when `link` already exists, as a real folder or a link: the player's choice is kept.
 	// Returns false when the link could not be made.
 	bool linkDirectory(const std::filesystem::path& link, const std::filesystem::path& target);
-}
+}   // namespace es::launcher::util

@@ -26,7 +26,7 @@ namespace es::launcher::util
 	}
 
 	std::optional<std::vector<std::string>> emulatorCommand(const LaunchContext& ctx, std::string_view id, std::string_view binary,
-		const std::vector<fs::path>& sharedPaths)
+	    const std::vector<fs::path>& sharedPaths)
 	{
 		auto installed = ctx.installedEmulators.find(id);
 		if (installed != ctx.installedEmulators.end() && !installed->second.empty())
@@ -66,7 +66,7 @@ namespace es::launcher::util
 	}
 
 	std::optional<std::vector<std::string>> emulatorCommand(const LaunchContext& ctx, std::string_view id,
-		std::initializer_list<std::string_view> binaries, const std::vector<fs::path>& sharedPaths)
+	    std::initializer_list<std::string_view> binaries, const std::vector<fs::path>& sharedPaths)
 	{
 		std::optional<std::vector<std::string>> found;
 		for (std::string_view binary : binaries)
@@ -96,4 +96,4 @@ namespace es::launcher::util
 
 		cmd.argv.insert(app, options.begin(), options.end());
 	}
-}
+}   // namespace es::launcher::util

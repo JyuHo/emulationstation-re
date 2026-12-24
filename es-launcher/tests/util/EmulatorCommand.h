@@ -25,15 +25,15 @@ namespace es::launcher::util
 	// A Flatpak runs sandboxed: it is given read-write access to each of `sharedPaths` (its
 	// configuration, the saves, the BIOS, the game...), inserted as --filesystem= options.
 	std::optional<std::vector<std::string>> emulatorCommand(const LaunchContext& ctx, std::string_view id, std::string_view binary,
-		const std::vector<std::filesystem::path>& sharedPaths = {});
+	    const std::vector<std::filesystem::path>& sharedPaths = {});
 
 	// The same, trying several program names in PATH, in order: distributions do not agree on
 	// them ("PPSSPPSDL", "ppsspp").
 	std::optional<std::vector<std::string>> emulatorCommand(const LaunchContext& ctx, std::string_view id,
-		std::initializer_list<std::string_view> binaries, const std::vector<std::filesystem::path>& sharedPaths = {});
+	    std::initializer_list<std::string_view> binaries, const std::vector<std::filesystem::path>& sharedPaths = {});
 
 	// A Flatpak does not see the environment of the process that starts it (its XDG_* variables
 	// are its own): copies cmd.env into --env= options, before the application id. Does nothing
 	// for any other command. Call it once the environment is complete.
 	void forwardEnvironment(Command& cmd);
-}
+}   // namespace es::launcher::util

@@ -1,4 +1,4 @@
-# Options of the Dolphin generator of es-launcher (es-launcher/src/dolphin/DolphinGenerator.cpp).
+# Options of the Dolphin generator of es-launcher (rust/es-launch/src/dolphin.rs).
 # The other Dolphin options come from Batocera's dolphin.emulator.yml.
 cores:
   dolphin:

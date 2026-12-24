@@ -21,7 +21,7 @@ namespace es::launcher::util
 	// case-sensitive, like the emulators' own parsers. The work is done in Rust: rust/es-utils/src/ini.rs.
 	class IniFile
 	{
-	public:
+	  public:
 		// An unreadable or missing file gives an empty file.
 		static IniFile load(const std::filesystem::path& path);
 		static IniFile parse(std::string_view text);
@@ -35,9 +35,18 @@ namespace es::launcher::util
 
 		// Adds the section and the key at the end when they are missing.
 		void set(std::string_view section, std::string_view key, std::string_view value);
-		void set(std::string_view section, std::string_view key, const char* value) { set(section, key, std::string_view(value)); }
-		void set(std::string_view section, std::string_view key, const std::string& value) { set(section, key, std::string_view(value)); }
-		void set(std::string_view section, std::string_view key, int value) { set(section, key, std::to_string(value)); }
+		void set(std::string_view section, std::string_view key, const char* value)
+		{
+			set(section, key, std::string_view(value));
+		}
+		void set(std::string_view section, std::string_view key, const std::string& value)
+		{
+			set(section, key, std::string_view(value));
+		}
+		void set(std::string_view section, std::string_view key, int value)
+		{
+			set(section, key, std::to_string(value));
+		}
 
 		// Adds the section, empty, when it is missing.
 		void addSection(std::string_view section);
@@ -64,4 +73,4 @@ namespace es::launcher::util
 	// A TOML basic string: "C:\\dir" with its backslashes and quotes escaped. xemu and Xenia
 	// write TOML, which an IniFile reads as long as each value fits on its line.
 	std::string tomlString(std::string_view value);
-}
+}   // namespace es::launcher::util
