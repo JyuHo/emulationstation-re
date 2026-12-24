@@ -101,6 +101,7 @@ A module is done when the parity test passes. A difference with the old code is 
 | Files `es_systems*.cfg` | adding what the additional files change, and writing the ones of the installed emulators. `SystemData` still makes the systems | None |
 | Files `es_features*.cfg` | adding what the additional files change, and reading the options of the emulators, of their cores and of their systems | None |
 | Saved states | where each emulator writes them (`es_savestates.cfg`, or what ES knows without it), and the options that start a game with one | None |
+| Media cache of RomM | what a synchronization downloads and removes, and the size that the medias can use | A size in the settings that is too large for a number is the largest one |
 | Releases of ES | reading `latest.json` and comparing two versions | A version with a number too large could stop the program |
 | Other files and answers in JSON | web API, emulator catalog, releases, keyboard files, NetPlay lobby, sound cards, discs of a game and pictures of the screensaver, read and written with `Utils::Json` | A file that is not as expected could stop the program. The web API gives the theme of a system once: it was there twice, and the second one was right |
 
