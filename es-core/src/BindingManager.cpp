@@ -1,4 +1,5 @@
 #include "BindingManager.h"
+#include "BindingObjects.h"
 #include "utils/StringUtil.h"
 #include "LocaleES.h"
 #include <time.h>
@@ -10,7 +11,8 @@
 
 #include "utils/Platform.h"
 #include "SystemConf.h"
-#include "utils/MathExpr.h"
+#include "utils/RustText.h"
+#include <stdexcept>
 
 BindableProperty BindableProperty::Null;
 BindableProperty BindableProperty::EmptyString("", BindablePropertyType::String);
@@ -104,8 +106,6 @@ class SettingsBinding : public IBindable
 static GlobalBinding globalBinding;
 static SettingsBinding settingsBinding;
 
-// The expression helpers live in their own translation unit but need the two
-// built-in providers; keep the concrete types private to this file.
 IBindable* getGlobalBinding()
 {
 	return &globalBinding;
@@ -116,181 +116,65 @@ IBindable* getSettingsBinding()
 	return &settingsBinding;
 }
 
-// Walks a component's binding expressions and refreshes them from the current
-// IBindable. bindValues() substitutes ${...} references, updateBoundExpression()
-// resolves the global/settings providers, and MathExpr evaluates the resulting
-// formula. The per-component bindings are implemented in
-// BindingManagerComponent.cpp; this file only drives the refresh and keeps the
-// global providers alive for the duration of the walk.
+namespace
+{
+	using PropertyType = ThemeData::ThemeElement::Property::PropertyType;
+
+	// Computes the expression of one property and gives the result to the component.
+	// The component tells the type that the property has. A property of another type,
+	// such as a position, cannot depend on what is shown. When an expression is wrong,
+	// the property still gets a value, made from the text, and the log tells why.
+	void updateProperty(GuiComponent* comp, const EsBinder& binder, const std::string& name, const std::string& expression)
+	{
+		using namespace Utils::RustText;
+
+		const PropertyType type = comp->getProperty(name).type;
+		EsBoundKind kind = ES_BOUND_TEXT;
+		if (type == PropertyType::Int)
+			kind = ES_BOUND_INTEGER;
+		else if (type == PropertyType::Float)
+			kind = ES_BOUND_NUMBER;
+		else if (type == PropertyType::Bool)
+			kind = ES_BOUND_BOOL;
+		else if (type != PropertyType::String)
+			return;
+
+		std::string value;
+		std::string error;
+		const EsBound bound = es_binding_value(&binder, view(name), kind, view(expression), &value, &error, append);
+		if (!error.empty())
+			LOG(LogDebug) << error;
+
+		if (kind == ES_BOUND_TEXT)
+			comp->setProperty(name, value);
+		else if (kind == ES_BOUND_INTEGER)
+			comp->setProperty(name, static_cast<unsigned int>(bound.integer));
+		else if (kind == ES_BOUND_NUMBER)
+			comp->setProperty(name, bound.number);
+		else
+			comp->setProperty(name, bound.isTrue);
+	}
+}   // namespace
+
+// Gives their values to the properties of a component that depend on what is
+// shown: a game, a system... The expressions are computed in Rust, see
+// BindingObjects.h.
 void BindingManager::updateBindings(GuiComponent* comp, IBindable* bindable, bool recursive)
 {
 	if (comp == nullptr || comp->getExtraType() == ExtraType::BUILTIN)
 		return;
 
 	TextComponent* text = dynamic_cast<TextComponent*>(comp);
-	bool showDefaultText = text != nullptr && text->getBindingDefaults();
+	const EsBinder binder = makeBinder(bindable, text != nullptr && text->getBindingDefaults());
 
-	const auto& expressions = comp->getBindingExpressions();
-	for (const auto& expression : expressions)
-	{
-		std::string xp = expression.second;
-		if (xp.empty())
-			continue;
+	for (const auto& [name, expression] : comp->getBindingExpressions())
+		if (!expression.empty())
+			updateProperty(comp, binder, name, expression);
 
-		std::string propertyName = expression.first;
-
-		auto existing = comp->getProperty(propertyName);
-		if (existing.type == ThemeData::ThemeElement::Property::PropertyType::Unknown)
-			continue;
-
-		bool uniqueVariable = xp[0] == '{' && xp[xp.size() - 1] == '}' && Utils::String::occurs(xp, '{') == 1;
-		bool isColorProperty = Utils::String::toLower(propertyName).find("color") != std::string::npos;
-
-		std::string evaluableExpression = updateBoundExpression(xp, bindable, text != nullptr && (text->getBindingDefaults() || showDefaultText));
-
-		switch (existing.type)
-		{
-		case ThemeData::ThemeElement::Property::PropertyType::String:
-
-			if (bindable != nullptr && !uniqueVariable)
-			{
-				try
-				{
-					auto ret = Utils::MathExpr::evaluate(evaluableExpression.c_str(), 0, isColorProperty);
-					if (ret.type == Utils::MathExpr::STRING)
-						xp = ret.string;
-					else if (ret.type == Utils::MathExpr::NUMBER)
-						xp = std::to_string((int)ret.number);
-				}
-				catch (const std::exception& e)
-				{
-					LOG(LogDebug) << "Evaluation exception " << e.what() << " : " << evaluableExpression;
-				}
-				catch (...)
-				{
-					LOG(LogDebug) << "Evaluation exception : " << evaluableExpression;
-				}
-			}
-
-			comp->setProperty(propertyName, Utils::String::trim(xp));
-			break;
-		case ThemeData::ThemeElement::Property::PropertyType::Int:
-		{
-			int value = Utils::String::toInteger(xp);
-
-			if (xp != "0" && xp != "1" && bindable != nullptr && !uniqueVariable)
-			{
-				try
-				{
-					auto ret = Utils::MathExpr::evaluate(evaluableExpression.c_str(), 0, isColorProperty);   // NOLINT
-					if (ret.type == Utils::MathExpr::NUMBER)
-						value = (int)ret.number;
-				}
-				catch (const std::exception& e)
-				{
-					LOG(LogDebug) << "Evaluation exception " << e.what() << " : " << evaluableExpression;
-				}
-				catch (...)
-				{
-					LOG(LogDebug) << "Evaluation exception : " << evaluableExpression;
-				}
-			}
-
-			comp->setProperty(propertyName, (unsigned int)value);
-		}
-
-		break;
-		case ThemeData::ThemeElement::Property::PropertyType::Float:
-		{
-			double value = Utils::String::toDouble(xp);
-
-			if (bindable != nullptr && !uniqueVariable)
-			{
-				try
-				{
-					auto ret = Utils::MathExpr::evaluate(evaluableExpression.c_str(), 0, isColorProperty);   // NOLINT
-					if (ret.type == Utils::MathExpr::NUMBER)
-						value = ret.number;
-				}
-				catch (const std::exception& e)
-				{
-					LOG(LogDebug) << "Evaluation exception " << e.what() << " : " << evaluableExpression;
-				}
-				catch (...)
-				{
-					LOG(LogDebug) << "Evaluation exception : " << evaluableExpression;
-				}
-			}
-
-			comp->setProperty(propertyName, value);
-		}
-		break;
-		case ThemeData::ThemeElement::Property::PropertyType::Bool:
-		{
-			if (evaluableExpression == "1")
-				comp->setProperty(propertyName, true);
-			else if (evaluableExpression == "0")
-				comp->setProperty(propertyName, false);
-			else
-			{
-				bool value = false;
-
-				if (bindable != nullptr && !uniqueVariable)
-				{
-					try
-					{
-						auto ret = Utils::MathExpr::evaluate(evaluableExpression.c_str(), 0, isColorProperty);
-						if (ret.type == Utils::MathExpr::NUMBER)
-							value = (ret.number != 0);
-					}
-					catch (const std::exception& e)
-					{
-						LOG(LogDebug) << "Evaluation exception " << e.what() << " : " << evaluableExpression;
-					}
-					catch (...)
-					{
-						LOG(LogDebug) << "Evaluation exception : " << evaluableExpression;
-					}
-				}
-
-				comp->setProperty(propertyName, value);   // negate ? !value : value);
-			}
-		}
-		break;
-		default:
-			break;
-		}
-	}
-
-	// Storyboards. Manage bindings on 'enabled' property
-	for (const auto& storyBoards : comp->mStoryBoards)
-	{
-		for (auto anim : storyBoards.second->animations)
-		{
-			if (anim->enabledExpression.empty())
-				continue;
-
-			std::string xp = anim->enabledExpression;
-			std::string evaluableExpression = updateBoundExpression(xp, bindable, text != nullptr && showDefaultText);
-
-			bool value = false;
-
-			if (bindable != nullptr)
-			{
-				try
-				{
-					auto ret = Utils::MathExpr::evaluate(evaluableExpression.c_str());
-					if (ret.type == Utils::MathExpr::NUMBER)
-						value = (ret.number != 0);
-				}
-				catch (...)
-				{
-				}
-			}
-
-			anim->enabled = value;
-		}
-	}
+	for (const auto& storyBoard : comp->mStoryBoards)
+		for (auto anim : storyBoard.second->animations)
+			if (!anim->enabledExpression.empty())
+				anim->enabled = es_binding_is_enabled(&binder, Utils::RustText::view(anim->enabledExpression));
 
 	if (recursive)
 	{
@@ -301,6 +185,16 @@ void BindingManager::updateBindings(GuiComponent* comp, IBindable* bindable, boo
 		if (stack != nullptr)
 			stack->onSizeChanged();
 	}
+}
+
+std::string BindingManager::evaluateBindableExpression(const std::string& xp, IBindable* bindable)
+{
+	const EsBinder binder = makeBinder(bindable, false);
+	std::string result;
+	if (!es_binding_text(&binder, Utils::RustText::view(xp), &result, Utils::RustText::append))
+		throw std::domain_error(result);
+
+	return result;
 }
 
 /////////////////////////////////////////////////////////////////////////////////////////////

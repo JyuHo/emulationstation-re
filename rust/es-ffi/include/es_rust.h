@@ -291,6 +291,58 @@ extern "C"
 	EsText es_theme_variable(const EsTheme* theme, EsText name);   // valid until the theme changes
 	void es_theme_forget_files();                                  // they are read again by the next themes
 
+	// What the components of the themes show: {game:name}. The objects are IBindable. These functions must not throw
+	enum EsBindingKind : uint8_t
+	{
+		ES_BINDING_NONE,
+		ES_BINDING_TEXT,   // the text goes to `append`, and so does a path
+		ES_BINDING_PATH,
+		ES_BINDING_INTEGER,
+		ES_BINDING_NUMBER,
+		ES_BINDING_BOOL,
+		ES_BINDING_OBJECT
+	};
+	struct EsBindingProperty
+	{
+		EsBindingKind kind;
+		bool isTrue;
+		int32_t integer;
+		double number;
+		void* object;
+	};
+	struct EsBindingObjects
+	{
+		void (*kind)(void* object, void* out, EsAppend append);
+		void* (*parent)(void* object);
+		void (*property)(void* object, EsText name, EsBindingProperty* property, void* out, EsAppend append);
+		void (*word)(uint8_t word, void* out, EsAppend append);   // 0: yes, 1: no, 2: unknown, 3: none
+		bool (*call)(void* unused, EsText name, const EsText* arguments, size_t count, void* out, EsAppend append);
+	};
+	struct EsBinder
+	{
+		const EsBindingObjects* objects;
+		void* shown;   // or null
+		void* global;
+		void* settings;
+		bool fillsBlanks;
+	};
+	enum EsBoundKind : uint8_t
+	{
+		ES_BOUND_TEXT,
+		ES_BOUND_INTEGER,
+		ES_BOUND_NUMBER,
+		ES_BOUND_BOOL
+	};
+	struct EsBound
+	{
+		int32_t integer;
+		double number;
+		bool isTrue;
+	};
+	EsBound es_binding_value(const EsBinder* binder, EsText property, EsBoundKind kind, EsText text, void* out, void* error, EsAppend append);
+	bool es_binding_is_enabled(const EsBinder* binder, EsText text);
+	bool es_binding_text(const EsBinder* binder, EsText text, void* out, EsAppend append);   // false: gives why
+
 	// Files. The content is empty if the file cannot be read
 	void es_file_text(EsText file, void* out, EsAppend append);    // without the mark of UTF-8
 	void es_file_lines(EsText file, void* out, EsAppend append);   // gives the lines one by one

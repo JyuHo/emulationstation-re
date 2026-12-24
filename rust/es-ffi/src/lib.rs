@@ -11,6 +11,7 @@ mod achievements;
 mod arcade;
 mod arcade_db;
 mod bezels;
+mod bindings;
 mod catalog;
 mod challenge;
 mod compare;
