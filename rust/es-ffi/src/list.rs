@@ -18,3 +18,13 @@ impl<T> List<T> {
         unsafe { std::slice::from_raw_parts(self.items, self.count) }
     }
 }
+
+/// To give the items to C++, for the time of a call.
+impl<T> From<&[T]> for List<T> {
+    fn from(items: &[T]) -> Self {
+        Self {
+            items: items.as_ptr(),
+            count: items.len(),
+        }
+    }
+}

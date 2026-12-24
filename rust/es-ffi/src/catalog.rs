@@ -1,0 +1,288 @@
+//! The catalog of the emulators and of the cores, and the last release of ES.
+
+use crate::list::List;
+use crate::text::{sink, Append, Text, Texts};
+use es_utils::catalog::{is_safe_id, read_installed, write_installed, Build, Catalog, Installed};
+use es_utils::json::Json;
+use es_utils::json_view::View;
+use es_utils::release::{compare, Release};
+use std::ffi::c_void;
+
+fn views(texts: &[&[u8]]) -> Vec<Text> {
+    texts.iter().map(|&text| text.into()).collect()
+}
+
+/// `kind` is an `EsBuildKind`.
+#[repr(C)]
+pub struct BuildData {
+    kind: i32,
+    url: Text,
+    version: Text,
+    sha256: Text,
+    size: u64,
+    program: Text,
+    reference: Text,
+    remote: Text,
+}
+
+impl From<&Build<'_>> for BuildData {
+    fn from(build: &Build) -> Self {
+        Self {
+            kind: build.kind as i32,
+            url: build.url.into(),
+            version: build.version.into(),
+            sha256: build.sha256.into(),
+            size: build.size,
+            program: build.program.into(),
+            reference: build.reference.into(),
+            remote: build.remote.into(),
+        }
+    }
+}
+
+/// The texts and the lists are only valid during the call that gives them.
+#[repr(C)]
+pub struct EmulatorData {
+    id: Text,
+    name: Text,
+    description: Text,
+    homepage: Text,
+    license: Text,
+    logo: Text,
+    systems: Texts,
+    binaries: Texts,
+    builds: List<BuildData>,
+}
+
+/// The texts and the list are only valid during the call that gives them.
+#[repr(C)]
+pub struct CoreData {
+    id: Text,
+    name: Text,
+    description: Text,
+    systems: Texts,
+    url: Text,
+    version: Text,
+}
+
+/// What receives a catalog
+#[repr(C)]
+pub struct CatalogReader {
+    out: *mut c_void,
+    add_emulator: unsafe extern "C" fn(out: *mut c_void, emulator: &EmulatorData),
+    add_core: unsafe extern "C" fn(out: *mut c_void, core: &CoreData),
+    set_core_info: unsafe extern "C" fn(out: *mut c_void, url: Text),
+    set_error: unsafe extern "C" fn(out: *mut c_void, error: Text),
+}
+
+/// # Safety
+/// The functions of `reader` accept its `out`.
+unsafe fn give(catalog: &Catalog, reader: &CatalogReader) {
+    for emulator in &catalog.emulators {
+        let (systems, binaries) = (views(&emulator.systems), views(&emulator.binaries));
+        let builds: Vec<_> = emulator.builds.iter().map(BuildData::from).collect();
+        let data = EmulatorData {
+            id: emulator.id.into(),
+            name: emulator.name.into(),
+            description: emulator.description.into(),
+            homepage: emulator.homepage.into(),
+            license: emulator.license.into(),
+            logo: emulator.logo.as_slice().into(),
+            systems: systems.as_slice().into(),
+            binaries: binaries.as_slice().into(),
+            builds: builds.as_slice().into(),
+        };
+        // SAFETY: guaranteed by the caller; it copies the texts
+        unsafe { (reader.add_emulator)(reader.out, &data) }
+    }
+    for core in &catalog.cores {
+        let systems = views(&core.systems);
+        let data = CoreData {
+            id: core.id.into(),
+            name: core.name.into(),
+            description: core.description.into(),
+            systems: systems.as_slice().into(),
+            url: core.url.into(),
+            version: core.version.into(),
+        };
+        // SAFETY: guaranteed by the caller; it copies the texts
+        unsafe { (reader.add_core)(reader.out, &data) }
+    }
+    // SAFETY: guaranteed by the caller; it copies the text
+    unsafe { (reader.set_core_info)(reader.out, catalog.core_info.into()) }
+}
+
+/// Gives what a computer with this architecture can start, or the error. `url` is the address of the catalog.
+///
+/// # Safety
+/// The texts are valid, and the functions of `reader` accept its `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_catalog_read(
+    json: Text,
+    architecture: Text,
+    url: Text,
+    reader: &CatalogReader,
+) -> bool {
+    // SAFETY: guaranteed by the caller
+    let (json, architecture, url) = unsafe { (json.get(), architecture.get(), url.get()) };
+    let json = Json::parse(json).ok();
+    let architecture = String::from_utf8_lossy(architecture);
+    match Catalog::read(json.as_ref().map(View::root), &architecture, url) {
+        // SAFETY: guaranteed by the caller
+        Ok(catalog) => unsafe { give(&catalog, reader) },
+        Err(error) => {
+            // SAFETY: guaranteed by the caller; it copies the text
+            unsafe { (reader.set_error)(reader.out, error.as_bytes().into()) }
+            return false;
+        }
+    }
+    true
+}
+
+/// # Safety
+/// The text is valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_catalog_is_safe_id(id: Text) -> bool {
+    // SAFETY: guaranteed by the caller
+    is_safe_id(unsafe { id.get() })
+}
+
+/// The texts and the list are only valid during the call that gives them.
+#[repr(C)]
+pub struct InstalledData {
+    is_core: bool,
+    id: Text,
+    kind: Text,
+    version: Text,
+    path: Text,
+    reference: Text,
+    command: Texts,
+}
+
+/// # Safety
+/// The text is valid, and `add` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_installed_read(
+    json: Text,
+    out: *mut c_void,
+    add: unsafe extern "C" fn(out: *mut c_void, item: &InstalledData),
+) {
+    // SAFETY: guaranteed by the caller
+    let Ok(json) = Json::parse(unsafe { json.get() }) else {
+        return;
+    };
+    for item in read_installed(View::root(&json)) {
+        let command = views(&item.command);
+        let data = InstalledData {
+            is_core: item.is_core,
+            id: item.id.into(),
+            kind: item.kind.into(),
+            version: item.version.into(),
+            path: item.path.into(),
+            reference: item.reference.into(),
+            command: command.as_slice().into(),
+        };
+        // SAFETY: guaranteed by the caller; `add` copies the texts
+        unsafe { add(out, &data) }
+    }
+}
+
+/// # Safety
+/// The list and its texts are valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_installed_write(
+    items: List<InstalledData>,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let items = unsafe { items.get() }.iter();
+    // SAFETY: guaranteed by the caller
+    let items = items.map(|item| unsafe {
+        Installed {
+            is_core: item.is_core,
+            id: item.id.get(),
+            kind: item.kind.get(),
+            version: item.version.get(),
+            path: item.path.get(),
+            reference: item.reference.get(),
+            command: item.command.get(),
+        }
+    });
+    let text = write_installed(&items.collect::<Vec<_>>());
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(&text) }
+}
+
+/// The texts are only valid during the call that gives them.
+#[repr(C)]
+pub struct ReleaseData {
+    version: Text,
+    tag: Text,
+    date: Text,
+    page: Text,
+}
+
+/// The texts are only valid during the call that gives them.
+#[repr(C)]
+pub struct PackageData {
+    platform: Text,
+    file: Text,
+    sha256: Text,
+    size: u64,
+}
+
+/// What receives a release
+#[repr(C)]
+pub struct ReleaseReader {
+    out: *mut c_void,
+    set_release: unsafe extern "C" fn(out: *mut c_void, release: &ReleaseData),
+    add_package: unsafe extern "C" fn(out: *mut c_void, package: &PackageData),
+    set_error: unsafe extern "C" fn(out: *mut c_void, error: Text),
+}
+
+/// Gives the release, then its packages, or the error.
+///
+/// # Safety
+/// The text is valid, and the functions of `reader` accept its `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_release_read(json: Text, reader: &ReleaseReader) -> bool {
+    // SAFETY: guaranteed by the caller
+    let release = match Release::parse(unsafe { json.get() }) {
+        Ok(release) => release,
+        Err(error) => {
+            // SAFETY: guaranteed by the caller; it copies the text
+            unsafe { (reader.set_error)(reader.out, error.as_bytes().into()) }
+            return false;
+        }
+    };
+    let data = ReleaseData {
+        version: release.version.as_slice().into(),
+        tag: release.tag.as_slice().into(),
+        date: release.date.as_slice().into(),
+        page: release.page.as_slice().into(),
+    };
+    // SAFETY: guaranteed by the caller; it copies the texts
+    unsafe { (reader.set_release)(reader.out, &data) }
+    for (platform, package) in &release.packages {
+        let data = PackageData {
+            platform: platform.as_slice().into(),
+            file: package.file.as_slice().into(),
+            sha256: package.sha256.as_slice().into(),
+            size: package.size,
+        };
+        // SAFETY: guaranteed by the caller; it copies the texts
+        unsafe { (reader.add_package)(reader.out, &data) }
+    }
+    true
+}
+
+/// Less than 0 when `a` is before `b`, 0 when they are the same version.
+///
+/// # Safety
+/// The texts are valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_version_compare(a: Text, b: Text) -> i32 {
+    // SAFETY: guaranteed by the caller
+    unsafe { compare(a.get(), b.get()) as i32 }
+}

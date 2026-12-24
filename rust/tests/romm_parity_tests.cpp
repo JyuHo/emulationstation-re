@@ -1,10 +1,12 @@
 // Compares the games that RomM gives, once read with the JSON of Rust, with the C++ code it replaced (reference/), on
 // made-up answers. Built with the rules of Batocera too. Built with -DES_TESTS=ON, run with ctest.
 
+#include "reference/RommPlatforms.h"
 #include "reference/RommRecord.h"
 
 #include "HttpReq.h"
 #include "Log.h"
+#include "romm/RommPlatforms.h"
 #include "romm/RommSync.h"
 #include "romm/RommUrl.h"
 #include "utils/FileSystemUtil.h"
@@ -384,6 +386,37 @@ namespace
 	}
 }   // namespace
 
+// The system of each platform, with some of the systems of ES
+static size_t comparePlatforms()
+{
+	std::vector<std::string> platforms = { "", "switch", "nintendo-switch", "atari-jaguar-cd", "atarijaguarcd", "mame-advmame", "fba", "laserdisc", "naomigd", "stv", "naomi", "NES", "Genesis", "\xC3\x89t\xC3\xA9", "other" };
+	std::vector<std::string> systems = { "switch", "jaguarcd", "daphne", "naomi", "\xC3\xA9t\xC3\xA9", "other" };
+	for (const auto& [platform, folders] : old_romm::getGroutPlatformMap())
+	{
+		platforms.push_back(platform);
+		systems.push_back(platform);
+		systems.insert(systems.end(), folders.begin(), folders.end());
+	}
+	size_t found = 0;
+	for (int i = 0; i < 40000; ++i)
+	{
+		const auto any = [](const std::vector<std::string>& texts)
+		{ return texts[generator() % texts.size()]; };
+		const std::string platform = any(platforms);
+		const std::string folder = generator() % 2 == 0 ? platform : any(platforms);
+		std::map<std::string, std::string> bindings;
+		if (generator() % 3 == 0)
+			bindings[generator() % 4 == 0 ? any(platforms) : folder] = any(platforms);
+		std::set<std::string> known;
+		for (size_t count = generator() % 80; count > 0; --count)
+			known.insert(any(systems));
+		const std::string system = Romm::mapPlatformToSystem(platform, folder, bindings, known);
+		CHECK(system == old_romm::mapPlatformToSystem(platform, folder, bindings, known), platform + " " + folder);
+		found += system.empty() ? 0 : 1;
+	}
+	return found;
+}
+
 int main()
 {
 	testFields();
@@ -400,6 +433,7 @@ int main()
 	for (const auto& [kind, count] : counts.kinds)
 		std::printf("%s: %zu, ", kind.empty() ? "one file" : kind.c_str(), count);
 	std::printf("%zu games not shown, %zu answers that could stop the program\n", counts.hidden, counts.stopped);
+	std::printf("%zu platforms with a system\n", comparePlatforms());
 	if (failures == 0)
 		std::puts("all tests passed");
 	return failures == 0 ? 0 : 1;

@@ -291,6 +291,21 @@ namespace
 		    { CHECK(describeRelease(release) == describeRelease(old_selfupdate::parseRelease(json, &oldError)) && error == oldError, json); });
 	}
 
+	std::string randomVersion()
+	{
+		std::string version = pick({ "", "", "v", "V", "x" });
+		for (size_t count = generator() % 4; count > 0; --count)
+			version += pick({ "0", "1", "2", "10", "007" }) + (count > 1 ? "." : "");
+		return version + pick({ "", "", "-rc1", "-rc2", "+rc1", "~beta", ".", "-", "-3-gabcdef0", "-12-g12", "-3-gabcdef0-dirty", "-3-g", "-3-gABC", "-dev", "--1" });
+	}
+
+	void compareVersion()
+	{
+		const std::string a = randomVersion();
+		const std::string b = randomVersion();
+		CHECK(selfupdate::compareVersions(a, b) == old_selfupdate::compareVersions(a, b), a + " " + b);
+	}
+
 	void compareKeyboard(Counts& counts)
 	{
 		const std::string json = randomKeyboard();
@@ -314,6 +329,7 @@ int main()
 		hasErrors = oneIn(2);
 		compareCatalog(counts);
 		compareRelease(counts);
+		compareVersion();
 		compareKeyboard(counts);
 	}
 	CHECK(counts.catalogs > 1500 && counts.releases > 2000 && counts.keyboards > 2000, "too few right files");

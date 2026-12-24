@@ -3,6 +3,7 @@
 use crate::text::{sink, Append, Text, Texts};
 use es_utils::romm;
 use es_utils::romm_files::{self, Game, Title};
+use es_utils::romm_platforms;
 use std::ffi::c_void;
 
 /// Gives the address of a server, complete and without `/` at the end.
@@ -171,5 +172,29 @@ pub unsafe extern "C" fn es_romm_game(
         kind,
         file,
         extension: extension.into(),
+    }
+}
+
+/// Gives the system of a platform among `systems`, or nothing. `binding` is the platform that the server gives to the
+/// folder, or an empty text.
+///
+/// # Safety
+/// The texts are valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_system(
+    platform: Text,
+    folder: Text,
+    binding: Text,
+    systems: Texts,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let (platform, folder, binding) = unsafe { (platform.get(), folder.get(), binding.get()) };
+    // SAFETY: guaranteed by the caller
+    let (systems, mut out) = unsafe { (systems.get(), sink(out, append)) };
+    let has_system = |system: &[u8]| systems.contains(&system);
+    if let Some(system) = romm_platforms::system(platform, folder, binding, has_system) {
+        out(&system);
     }
 }

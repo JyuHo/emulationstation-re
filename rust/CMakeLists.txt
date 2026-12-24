@@ -435,9 +435,12 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RommJson.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RommPackages.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RommParts.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RommPlatforms.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RommPlatformsData.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RommRecord.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RommText.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommJson.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommPlatforms.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommSyncData.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommSyncPackages.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommSyncParts.cpp

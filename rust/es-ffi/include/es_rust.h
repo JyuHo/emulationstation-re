@@ -807,6 +807,120 @@ extern "C"
 	// The extensions are the ones of the system, in lower case with their point
 	EsRommGame es_romm_game(EsText system, EsText name, EsTexts extensions, EsTexts files, void* out, EsAddId add);
 
+	// The system of a platform among those of ES, or nothing. "binding" is the platform that the server gives to the folder
+	void es_romm_system(EsText platform, EsText folder, EsText binding, EsTexts systems, void* out, EsAppend append);
+
+	// The catalog of the emulators. The texts and the lists are only valid during the call that gives them, and the
+	// functions that receive them must not throw.
+	enum EsBuildKind : int32_t
+	{
+		ES_BUILD_APPIMAGE,
+		ES_BUILD_ARCHIVE,
+		ES_BUILD_FLATPAK,
+	};
+
+	struct EsBuild
+	{
+		EsBuildKind kind;
+		EsText url;
+		EsText version;
+		EsText sha256;
+		uint64_t size;
+		EsText program;   // of an archive
+		EsText reference;   // of a Flatpak
+		EsText remote;
+	};
+
+	struct EsBuilds
+	{
+		const EsBuild* items;
+		size_t count;
+	};
+
+	struct EsCatalogEmulator
+	{
+		EsText id;
+		EsText name;
+		EsText description;
+		EsText homepage;
+		EsText license;
+		EsText logo;
+		EsTexts systems;
+		EsTexts binaries;
+		EsBuilds builds;
+	};
+
+	struct EsCatalogCore
+	{
+		EsText id;
+		EsText name;
+		EsText description;
+		EsTexts systems;
+		EsText url;
+		EsText version;
+	};
+
+	struct EsCatalogReader
+	{
+		void* out;
+		void (*addEmulator)(void* out, const EsCatalogEmulator* emulator);
+		void (*addCore)(void* out, const EsCatalogCore* core);
+		void (*setCoreInfo)(void* out, EsText url);
+		void (*setError)(void* out, EsText error);
+	};
+
+	bool es_catalog_read(EsText json, EsText architecture, EsText url, const EsCatalogReader* reader);
+	bool es_catalog_is_safe_id(EsText id);
+
+	// What ES installed
+	struct EsInstalledItem
+	{
+		bool isCore;
+		EsText id;
+		EsText kind;
+		EsText version;
+		EsText path;
+		EsText reference;
+		EsTexts command;
+	};
+
+	struct EsInstalledItems
+	{
+		const EsInstalledItem* items;
+		size_t count;
+	};
+
+	void es_installed_read(EsText json, void* out, void (*add)(void* out, const EsInstalledItem* item));
+	void es_installed_write(EsInstalledItems items, void* out, EsAppend append);
+
+	// The last release of ES
+	struct EsRelease
+	{
+		EsText version;
+		EsText tag;
+		EsText date;
+		EsText page;
+	};
+
+	struct EsPackage
+	{
+		EsText platform;
+		EsText file;
+		EsText sha256;
+		uint64_t size;
+	};
+
+	struct EsReleaseReader
+	{
+		void* out;
+		void (*setRelease)(void* out, const EsRelease* release);
+		void (*addPackage)(void* out, const EsPackage* package);
+		void (*setError)(void* out, EsText error);
+	};
+
+	bool es_release_read(EsText json, const EsReleaseReader* reader);
+	int32_t es_version_compare(EsText a, EsText b);   // less than 0 when a is before b
+
 	// The challenges. The definitions stay valid until es_challenge_close; the other texts, only during the call
 	struct EsChallenge;
 	struct EsChallengeWatch;

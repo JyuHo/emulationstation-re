@@ -1,153 +1,23 @@
-// Embedded catalog format: the helpers read optional JSON members without throwing, and the parsers
-// reject every entry that could escape its directory or be installed without a checksum. The
-// installed list is serialized in the same style, so both documents round-trip.
+// The model of the catalog. Rust reads and writes the documents, and leaves out what could escape its folder or be
+// installed without a checksum: rust/es-utils/src/catalog.rs.
 #include "catalog/EmulatorCatalog.h"
 
-#include "utils/JsonDocument.h"
+#include "utils/RustTexts.h"
 
-#include <algorithm>
-#include <cctype>
+#include <list>
 #include <sys/utsname.h>
+#include <utility>
 
 namespace catalog
 {
-	using Utils::Json::Value;
-
-	namespace
-	{
-		// Readers for the optional members of the catalog objects: a missing or mistyped member gives
-		// the neutral value, which lets the parsers below accept older catalogs.
-		std::string str(const Value& obj, const char* name)
-		{
-			return obj[name].text();
-		}
-
-		uint64_t uint(const Value& obj, const char* name)
-		{
-			const int64_t value = obj[name].integer();
-			return value > 0 ? static_cast<uint64_t>(value) : 0;
-		}
-
-		std::vector<Value> array(const Value& value)
-		{
-			return value.isArray() ? value.children() : std::vector<Value>();
-		}
-
-		std::vector<std::string> strings(const Value& obj, const char* name)
-		{
-			std::vector<std::string> ret;
-			for (const Value& v : array(obj[name]))
-				if (v.isText())
-					ret.push_back(v.text());
-			return ret;
-		}
-
-		bool isHttps(const std::string& url) { return url.rfind("https://", 0) == 0; }
-
-		// A logo may be relative to catalog.json, like the theme screenshots of the theme catalog
-		std::string resolveUrl(const std::string& url, const std::string& base)
-		{
-			if (url.empty() || url.find("://") != std::string::npos)
-				return isHttps(url) ? url : "";
-
-			auto slash = base.rfind('/');
-			if (slash == std::string::npos || url.find("..") != std::string::npos)
-				return "";
-
-			return base.substr(0, slash + 1) + url;
-		}
-
-		// One build of an emulator: flatpak references are validated as ids, the other kinds must carry
-		// an https URL and a sha256, and archives also need the executable to launch.
-		std::optional<Build> parseBuild(const Value& b)
-		{
-			if (!b.isObject())
-				return std::nullopt;
-
-			Build build;
-			auto type = str(b, "type");
-			if (type == "flatpak")
-			{
-				build.type = BuildType::Flatpak;
-				build.ref = str(b, "ref");
-				build.remote = str(b, "remote");
-				if (build.remote.empty())
-					build.remote = "flathub";
-				if (!isSafeId(build.ref) || !isSafeId(build.remote))
-					return std::nullopt;
-				return build;
-			}
-
-			if (type == "appimage")
-				build.type = BuildType::AppImage;
-			else if (type == "archive")
-				build.type = BuildType::Archive;
-			else
-				return std::nullopt; // a type added after this version of ES
-
-			build.url = str(b, "url");
-			build.version = str(b, "version");
-			build.sha256 = str(b, "sha256");
-			build.size = uint(b, "size");
-			build.exec = str(b, "exec");
-
-			// Never install something that cannot be checked
-			if (!isHttps(build.url) || build.sha256.size() != 64)
-				return std::nullopt;
-			if (build.type == BuildType::Archive && build.exec.empty())
-				return std::nullopt;
-
-			return build;
-		}
-
-		void parseItems(const Value& items, std::map<std::string, InstalledItem>& out)
-		{
-			if (!items.isObject())
-				return;
-
-			for (const Value& m : items.children())
-			{
-				const std::string id = m.name();
-				if (!m.isObject() || !isSafeId(id))
-					continue;
-
-				InstalledItem item;
-				item.type = str(m, "type");
-				item.version = str(m, "version");
-				item.path = str(m, "path");
-				item.ref = str(m, "ref");
-				item.command = strings(m, "command");
-				out[id] = item;
-			}
-		}
-
-		void writeItems(const Value& json, const std::map<std::string, InstalledItem>& items)
-		{
-			json.setObject();
-			for (auto& [id, item] : items)
-			{
-				const Value entry = json.getOrAdd(id);
-				entry.getOrAdd("type").setText(item.type);
-				entry.getOrAdd("version").setText(item.version);
-				if (!item.path.empty())
-					entry.getOrAdd("path").setText(item.path);
-				if (!item.ref.empty())
-					entry.getOrAdd("ref").setText(item.ref);
-				for (auto& argument : item.command)
-					entry.getOrAdd("command").append().setText(argument);
-			}
-		}
-	}
+	using Utils::RustText::text;
+	using Utils::RustText::texts;
+	using Utils::RustText::view;
+	using Utils::RustText::views;
 
 	bool isSafeId(const std::string& id)
 	{
-		if (id.empty() || id.size() > 128 || id[0] == '.' || id[0] == '-')
-			return false;
-
-		return std::all_of(id.begin(), id.end(), [](char c)
-		{
-			return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-' || c == '.';
-		});
+		return es_catalog_is_safe_id(view(id));
 	}
 
 	std::string typeName(BuildType type)
@@ -191,89 +61,61 @@ namespace catalog
 		return nullptr;
 	}
 
-	// Reads a catalog document: unknown formats and duplicate ids are dropped, and an emulator stays
-	// only when it has at least one build for the requested architecture.
+	namespace
+	{
+		// The catalog or the reason why there is none, as Rust gives them
+		struct Reading
+		{
+			Catalog catalog;
+			std::string error;
+		};
+
+		void addEmulator(void* out, const EsCatalogEmulator* item) noexcept
+		{
+			Emulator emulator{ text(item->id), text(item->name), text(item->description), text(item->homepage),
+				text(item->license), text(item->logo), texts(item->systems), texts(item->binaries), {} };
+			for (size_t i = 0; i < item->builds.count; ++i)
+			{
+				const EsBuild& build = item->builds.items[i];
+				emulator.builds.push_back({ static_cast<BuildType>(build.kind), text(build.url), text(build.version),
+				    text(build.sha256), build.size, text(build.program), text(build.reference), text(build.remote) });
+			}
+			static_cast<Reading*>(out)->catalog.emulators.push_back(std::move(emulator));
+		}
+
+		void addCore(void* out, const EsCatalogCore* core) noexcept
+		{
+			static_cast<Reading*>(out)->catalog.cores.push_back({ text(core->id), text(core->name), text(core->description),
+			    texts(core->systems), text(core->url), text(core->version) });
+		}
+
+		void setCoreInfo(void* out, EsText url) noexcept
+		{
+			static_cast<Reading*>(out)->catalog.coreInfoUrl = text(url);
+		}
+
+		void setError(void* out, EsText error) noexcept
+		{
+			static_cast<Reading*>(out)->error = text(error);
+		}
+
+		void addInstalled(void* out, const EsInstalledItem* item) noexcept
+		{
+			auto& installed = *static_cast<Installed*>(out);
+			(item->isCore ? installed.cores : installed.emulators)[text(item->id)] = { text(item->kind), text(item->version),
+				text(item->path), texts(item->command), text(item->reference) };
+		}
+	}   // namespace
+
 	std::optional<Catalog> parseCatalog(const std::string& json, const std::string& arch, const std::string& catalogUrl, std::string* error)
 	{
-		auto fail = [error](const std::string& why) -> std::optional<Catalog>
-		{
-			if (error)
-				*error = why;
-			return std::nullopt;
-		};
-
-		Utils::Json::Document doc;
-		const bool isRead = doc.parse(json);
-		const Value root = doc.root();
-		if (!isRead || !root.isObject())
-			return fail("not a JSON object");
-
-		const Value format = root["format"];
-		if (!format.isInteger())
-			return fail("no format");
-		if (format.integer() != FORMAT)
-			return fail("unsupported catalog format " + std::to_string(format.integer()));
-
-		Catalog catalog;
-
-		for (const Value& e : array(root["standalone"]))
-		{
-			Emulator emu;
-			emu.id = str(e, "id");
-			emu.name = str(e, "name");
-			if (!isSafeId(emu.id) || emu.name.empty() || catalog.findEmulator(emu.id))
-				continue;
-
-			emu.description = str(e, "description");
-			emu.homepage = str(e, "homepage");
-			emu.license = str(e, "license");
-			emu.logo = resolveUrl(str(e, "logo"), catalogUrl);
-			emu.systems = strings(e, "systems");
-			emu.binaries = strings(e, "binaries");
-			std::erase_if(emu.binaries, [](const std::string& b)
-			    { return !isSafeId(b); });
-
-			for (const Value& b : array(e["builds"][arch]))
-				if (auto build = parseBuild(b))
-					emu.builds.push_back(*build);
-
-			if (!emu.builds.empty())
-				catalog.emulators.push_back(std::move(emu));
-		}
-
-		const Value cores = root["cores"];
-		auto info = str(cores, "info");
-		if (isHttps(info))
-			catalog.coreInfoUrl = info;
-
-		for (const Value& c : array(cores["items"]))
-		{
-			Core core;
-			core.id = str(c, "id");
-			core.name = str(c, "name");
-			if (!isSafeId(core.id) || core.name.empty() || catalog.findCore(core.id))
-				continue;
-
-			core.description = str(c, "description");
-			core.systems = strings(c, "systems");
-
-			const Value build = c["builds"][arch];
-			core.url = str(build, "url");
-			core.version = str(build, "version");
-			if (isHttps(core.url))
-				catalog.cores.push_back(std::move(core));
-		}
-
-		// Case-insensitive, so that melonDS and xemu do not end up after every capitalized name
-		auto byName = [](const auto& a, const auto& b)
-		{
-			return std::lexicographical_compare(a.name.begin(), a.name.end(), b.name.begin(), b.name.end(),
-				[](unsigned char x, unsigned char y) { return std::tolower(x) < std::tolower(y); });
-		};
-		std::stable_sort(catalog.emulators.begin(), catalog.emulators.end(), byName);
-		std::stable_sort(catalog.cores.begin(), catalog.cores.end(), byName);
-
-		return catalog;
+		Reading reading;
+		const EsCatalogReader reader{ &reading, addEmulator, addCore, setCoreInfo, setError };
+		if (es_catalog_read(view(json), view(arch), view(catalogUrl), &reader))
+			return std::move(reading.catalog);
+		if (error)
+			*error = reading.error;
+		return std::nullopt;
 	}
 
 	const Build* preferredBuild(const Emulator& emulator, bool flatpakAvailable)
@@ -312,24 +154,25 @@ namespace catalog
 
 	Installed Installed::parse(const std::string& json)
 	{
-		Installed ret;
-
-		Utils::Json::Document doc;
-		if (!doc.parse(json))
-			return ret;
-
-		parseItems(doc.root()["emulators"], ret.emulators);
-		parseItems(doc.root()["cores"], ret.cores);
-		return ret;
+		Installed installed;
+		es_installed_read(view(json), &installed, addInstalled);
+		return installed;
 	}
 
 	std::string Installed::toJson() const
 	{
-		Utils::Json::Document doc;
-		const Value root = doc.root();
-		root.getOrAdd("format").setInteger(FORMAT);
-		writeItems(root.getOrAdd("emulators"), emulators);
-		writeItems(root.getOrAdd("cores"), cores);
-		return doc.toString(2) + "\n";
+		std::vector<EsInstalledItem> items;
+		std::list<std::vector<EsText>> commands;   // the items point to them
+		for (const bool isCore : { false, true })
+			for (const auto& [id, item] : isCore ? cores : emulators)
+			{
+				const std::vector<EsText>& command = commands.emplace_back(views(item.command));
+				items.push_back({ isCore, view(id), view(item.type), view(item.version), view(item.path), view(item.ref),
+				    { command.data(), command.size() } });
+			}
+
+		std::string json;
+		es_installed_write({ items.data(), items.size() }, &json, Utils::RustText::append);
+		return json;
 	}
 }

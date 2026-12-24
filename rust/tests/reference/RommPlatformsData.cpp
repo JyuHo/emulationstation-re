@@ -1,3 +1,4 @@
+// The C++ code that es-utils/src/romm_platforms_data.rs replaced.
 // GENERATED from Grout's cfw/batocera/data/platforms.json
 // (https://github.com/rommapp/grout, commit 175adab8bd9b271baba9020ea546da5877f234d5)
 // Do not edit by hand: regenerate from the upstream file.
@@ -32,12 +33,12 @@
 // the same folders (for example genesis and megadrive). Keeping it in a separate translation unit
 // lets the RomM code link the data without pulling the client in.
 
-#include "romm/RommPlatforms.h"
+#include "reference/RommPlatforms.h"
 #include <map>
 #include <string>
 #include <vector>
 
-namespace Romm
+namespace old_romm
 {
 // RomM platform slug -> Batocera system folders, in order of preference
 const std::map<std::string, std::vector<std::string>>& getGroutPlatformMap()
@@ -121,4 +122,4 @@ const std::map<std::string, std::vector<std::string>>& getGroutPlatformMap()
 
 	return map;
 }
-}   // namespace Romm
+}   // namespace old_romm
