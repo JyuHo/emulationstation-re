@@ -5,6 +5,7 @@ pub mod achievements;
 pub mod arcade;
 pub mod arcade_db;
 pub mod bezels;
+pub mod bindings;
 mod blocks;
 pub mod case;
 mod case_tables;

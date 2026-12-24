@@ -135,7 +135,12 @@ fn call(text: &[u8], host: &dyn Host) -> Result<Vec<u8>, Error> {
 
 /// Replaces the conditions `a ? b : c` by `b` or `c`.
 fn choose(mut text: Vec<u8>, host: &dyn Host) -> Vec<u8> {
-    while text.contains(&b'?') {
+    // with a `:` too many, a part can come back for ever, or longer each time
+    let longest = 4 * text.len() + 1000;
+    for _ in 0..1000 {
+        if !text.contains(&b'?') {
+            break;
+        }
         let condition = condition::parse(&text);
         let mut chosen = &condition;
         while let Some(parts) = &chosen.parts {
@@ -150,8 +155,8 @@ fn choose(mut text: Vec<u8>, host: &dyn Host) -> Vec<u8> {
         }
 
         let result = replaced(&text, condition.whole, chosen.test);
-        if result == text {
-            break; // the `?` is in a text, or the condition is not complete
+        if result == text || result.len() > longest {
+            break; // the `?` is in a text, or the condition is not right
         }
         text = result;
     }
@@ -322,6 +327,14 @@ mod tests {
             ("\"Who?\"", "'Who?'"),
         ] {
             assert_eq!(result(text), expected, "{text}");
+        }
+    }
+
+    #[test]
+    fn conditions_that_never_end() {
+        let text = br#"{a} ? {b} ? "" : " != {c} / {d} ? red : {e}.f : {g} || ({h} ? {i} : ")"#;
+        for text in [&text[..], b"0 ? 1 : 0 ? 1 : 2 : 0 ? 3 : 4 : 5"] {
+            let _ = evaluate(text, false, &Game); // it ends
         }
     }
 

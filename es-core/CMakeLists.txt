@@ -7,6 +7,7 @@ set(CORE_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/audio/AudioDecoder.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/FavoriteMusicManager.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/BindingManager.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/BindingObjects.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CECInput.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/GuiComponent.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/HelpStyle.h
@@ -167,6 +168,7 @@ set(CORE_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/XmlNode.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/Sha256.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/MathExpr.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/MathExprCall.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/Delegate.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/Randomizer.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/VectorEx.h
@@ -191,7 +193,7 @@ set(CORE_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/FavoriteMusicManager.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/BindingManager.cpp	
 	${CMAKE_CURRENT_SOURCE_DIR}/src/BindingManagerComponent.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/BindingManagerExpression.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/BindingObjects.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CECInput.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/GuiComponent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/GuiComponentClip.cpp
