@@ -1,0 +1,13 @@
+# Apart from the workspace of ES, which has no outside crate: nothing here is needed to build ES.
+[workspace]
+members = ["rules", "worker"]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[workspace.lints.clippy]
+all = "deny"

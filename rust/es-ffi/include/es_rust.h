@@ -788,6 +788,42 @@ extern "C"
 	// Gives the password to the host in place of RetroArch, which must join "port" on this computer. Null when it cannot
 	EsVersusBridge* es_versus_open_bridge(EsText address, uint16_t hostPort, bool relay, EsText password, uint16_t* port);
 	void es_versus_close_bridge(EsVersusBridge* bridge);
+
+	// The search of an opponent, with the server of ES. "ping" is in milliseconds, zero when the relay does not answer
+	struct EsVersusRelay
+	{
+		EsText name;
+		EsText place;   // "address|port"
+		uint16_t ping;
+	};
+
+	struct EsVersusOpponent
+	{
+		EsText name;
+		EsText code;
+		EsText relay;   // its name
+		uint16_t ping;
+		bool isHost;
+	};
+
+	enum class EsVersusSearchState : uint8_t
+	{
+		Waiting,
+		Matched,
+		Ready,     // both players accepted the match
+		Refused,   // the opponent did not
+		Unknown,   // the server forgot this player: search again
+		Wrong
+	};
+
+	typedef void (*EsSetVersusOpponent)(void* out, const EsVersusOpponent* opponent);   // must not throw
+
+	void es_versus_measure(EsVersusRelay* relays, size_t count);   // takes one to two seconds
+	void es_versus_search(const EsVersus* versus, EsText player, EsText game, EsText core, const EsVersusRelay* relays, size_t count,
+	    void* out, EsAppend append);
+	void es_versus_ticket(EsText answer, void* out, EsAppend append);
+	int32_t es_versus_waiting(EsText answer, const EsVersus* versus);   // how many players, or -1 when the answer is wrong
+	EsVersusSearchState es_versus_search_state(EsText answer, void* out, EsSetVersusOpponent set);
 }
 
 #endif   // ES_RUST_H

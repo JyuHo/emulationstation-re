@@ -1,6 +1,6 @@
 # Versus (draft)
 
-Steps 0 and 1 are done: a player can play with a friend, without a server of our own. The rest is a plan. An online section only for arcade and fighting games: find an opponent, play a set, get a rank.
+Steps 0 to 2 are done: a player can play with a friend, without a server of our own, or find an opponent with a quick match. The rest is a plan. An online section only for arcade and fighting games: find an opponent, play a set, get a rank.
 
 ## What the player sees
 
@@ -103,12 +103,20 @@ player A ──result──▶ server ◀──result── player B     both ag
 1. **Play with a friend** (done, 2026-12-24): the list of games, a code, the locked configuration. No rank. Two ES on one computer
    played a whole match of *3rd Strike* on the local network, then another one through the public lobby and a relay of RetroArch;
    both showed the right winner. Not tried yet: two computers, a direct connection through a router, a player who leaves.
-2. **Server**: tickets, quick match, number of players waiting.
-3. **Ranked match**: results, rank, players who leave.
+2. **Server** (done, 2026-12-24): tickets, quick match, quality of the connection. See [server/](../server/README.md). VERSUS
+   shows how many players wait for each game. A player can also wait in the background: ES asks them when there is an opponent, and
+   the match starts when both accept.
+3. **Ranked match**: results, rank, players who leave. The rules:
+   * A match counts only when both ES give the same result. Too many disagreements suspend a player from the ranking.
+   * Both ES tell the server that they are there during the match. After 60 seconds without news from one, that player loses.
+     When both disappear together, or before the first round, the match does not count.
+   * The state of the two games is compared during the match, against a changed memory.
+   * Matches against the same opponent on the same day bring less and less, then nothing.
+   * A player appears in the ranking after 10 matches.
+   * To settle a dispute, the inputs are recorded to play the match again (to check with the netplay of RetroArch).
 4. **Flycast**, then the shortcuts to the PlayStation 3 games.
 
 ## To decide
 
-* Who runs the server, and where. Steps 0 and 1 can be tried without one of our own.
 * Ranked matches for everybody, or only with a wired connection and a low ping.
 * The first games: three to five are enough, so that the players are not spread out.

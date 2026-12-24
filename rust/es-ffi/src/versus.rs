@@ -5,6 +5,7 @@ use es_utils::versus::Versus;
 use es_utils::versus_bridge::Bridge;
 use es_utils::versus_lan;
 use es_utils::versus_room::{find, host_name, Code, Prints, Room};
+use es_utils::versus_search::{self, Relay, State};
 use es_utils::versus_watch::{Messages, Score, Watch};
 use std::ffi::{c_void, OsStr};
 use std::os::unix::ffi::OsStrExt;
@@ -298,6 +299,162 @@ pub unsafe extern "C" fn es_versus_close_bridge(bridge: *mut Bridge) {
     if !bridge.is_null() {
         // SAFETY: guaranteed by the caller
         drop(unsafe { Box::from_raw(bridge) });
+    }
+}
+
+/// A relay of `RetroArch`. `ping` is in milliseconds, zero when it does not answer.
+#[repr(C)]
+pub struct VersusRelay {
+    name: Text,
+    /// `address|port`
+    place: Text,
+    ping: u16,
+}
+
+/// # Safety
+/// The texts of the relays are valid during the whole use of the result.
+unsafe fn read_relays(relays: &[VersusRelay]) -> Vec<Relay<'_>> {
+    let read = |relay: &VersusRelay| {
+        // SAFETY: guaranteed by the caller
+        let (name, place) = unsafe { (relay.name.get(), relay.place.get()) };
+        Relay {
+            name,
+            place,
+            ping: Some(relay.ping).filter(|ping| *ping != 0),
+        }
+    };
+    relays.iter().map(read).collect()
+}
+
+/// Measures the ping to each relay. Takes one to two seconds.
+///
+/// # Safety
+/// `relays` has `count` relays, whose texts are valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_versus_measure(relays: *mut VersusRelay, count: usize) {
+    if count == 0 {
+        return;
+    }
+    // SAFETY: guaranteed by the caller
+    let relays = unsafe { std::slice::from_raw_parts_mut(relays, count) };
+    // SAFETY: guaranteed by the caller
+    let mut measured = unsafe { read_relays(relays) };
+    versus_search::measure(&mut measured);
+    let pings: Vec<_> = measured.iter().map(|relay| relay.ping).collect();
+    for (relay, ping) in relays.iter_mut().zip(pings) {
+        relay.ping = ping.unwrap_or(0);
+    }
+}
+
+/// What to send to look for an opponent, or nothing when a file cannot be read
+///
+/// # Safety
+/// The texts are valid, `relays` has `count` relays, whose texts are valid too, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_versus_search(
+    versus: &Versus,
+    player: Text,
+    game: Text,
+    core: Text,
+    relays: *const VersusRelay,
+    count: usize,
+    out: *mut c_void,
+    append: Append,
+) {
+    let relays = if count == 0 {
+        &[]
+    } else {
+        // SAFETY: guaranteed by the caller
+        unsafe { std::slice::from_raw_parts(relays, count) }
+    };
+    // SAFETY: guaranteed by the caller
+    let (relays, player) = unsafe { (read_relays(relays), player.get()) };
+    // SAFETY: guaranteed by the caller
+    let (game, core) = unsafe { (path(game.get()), path(core.get())) };
+    if let Ok(text) = versus_search::request(&versus.id, player, game, core, &relays) {
+        // SAFETY: guaranteed by the caller
+        let mut append = unsafe { sink(out, append) };
+        append(&text);
+    }
+}
+
+/// The ticket that the server gave, or nothing when the answer is wrong
+///
+/// # Safety
+/// The text is valid and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_versus_ticket(answer: Text, out: *mut c_void, append: Append) {
+    // SAFETY: guaranteed by the caller
+    let (answer, mut append) = unsafe { (answer.get(), sink(out, append)) };
+    if let Some(ticket) = versus_search::ticket(answer) {
+        append(&ticket);
+    }
+}
+
+/// How many players wait for a game, or -1 when the answer is wrong
+///
+/// # Safety
+/// The text is valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_versus_waiting(answer: Text, versus: &Versus) -> i32 {
+    // SAFETY: guaranteed by the caller
+    let waiting = versus_search::waiting(unsafe { answer.get() }, &versus.id);
+    waiting.map_or(-1, |count| i32::try_from(count).unwrap_or(i32::MAX))
+}
+
+/// The texts are only valid during the call
+#[repr(C)]
+pub struct VersusOpponent {
+    name: Text,
+    code: Text,
+    /// The name of the relay
+    relay: Text,
+    ping: u16,
+    is_host: bool,
+}
+
+type SetOpponent = unsafe extern "C" fn(out: *mut c_void, opponent: &VersusOpponent);
+
+#[repr(u8)]
+pub enum VersusSearchState {
+    Waiting,
+    Matched,
+    Ready,
+    Refused,
+    Unknown,
+    Wrong,
+}
+
+/// What the server says about a search. `set` receives the opponent when there is one.
+///
+/// # Safety
+/// The text is valid and `set` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_versus_search_state(
+    answer: Text,
+    out: *mut c_void,
+    set: SetOpponent,
+) -> VersusSearchState {
+    // SAFETY: guaranteed by the caller
+    match versus_search::state(unsafe { answer.get() }) {
+        Some(State::Waiting) => VersusSearchState::Waiting,
+        Some(State::Ready) => VersusSearchState::Ready,
+        Some(State::Refused) => VersusSearchState::Refused,
+        Some(State::Unknown) => VersusSearchState::Unknown,
+        Some(State::Matched(opponent)) => {
+            let code = opponent.code.text();
+            let opponent = VersusOpponent {
+                name: opponent.name[..].into(),
+                code: code[..].into(),
+                relay: opponent.relay[..].into(),
+                ping: opponent.ping,
+                is_host: opponent.is_host,
+            };
+            // SAFETY: guaranteed by the caller
+            unsafe { set(out, &opponent) };
+            VersusSearchState::Matched
+        }
+        None => VersusSearchState::Wrong,
     }
 }
 

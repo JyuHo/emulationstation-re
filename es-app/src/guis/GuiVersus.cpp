@@ -8,6 +8,7 @@
 #include "guis/GuiMsgBox.h"
 #include "guis/GuiTextEditPopup.h"
 #include "guis/GuiTextEditPopupKeyboard.h"
+#include "guis/GuiVersusGame.h"
 #include "utils/StringUtil.h"
 #include "versus/VersusGames.h"
 #include "views/ViewController.h"
@@ -15,9 +16,15 @@
 GuiVersus::GuiVersus(Window* window)
     : GuiSettings(window, _("VERSUS"))
 {
-	setSubTitle(_("Arcade fights against a friend, on the internet or on the same network."));
+	setSubTitle(_("Arcade fights against a friend or against anybody."));
 	addJoin();
 	addGames();
+}
+
+void GuiVersus::update(int deltaTime)
+{
+	GuiSettings::update(deltaTime);
+	mPlayers.update(deltaTime);
 }
 
 void GuiVersus::addJoin()
@@ -37,13 +44,15 @@ void GuiVersus::addJoin()
 
 void GuiVersus::addGames()
 {
-	mMenu.addGroup(_("CREATE A MATCH"), true);   // even if the theme hides the groups
+	mMenu.addGroup(_("GAMES"), true);   // even if the theme hides the groups
 	for (const auto& versus : VersusGames::load())
 	{
 		FileData* game = VersusGames::findGame(*versus);
 		if (game != nullptr)
-			addWithDescription(versus->name, game->getSystem()->getFullName(), nullptr, [this, versus, game]
-			    { GuiVersusHost::show(mWindow, versus, game); });
+		{
+			addWithDescription(versus->name, game->getSystem()->getFullName(), mPlayers.add(mWindow, versus), [this, versus, game]
+			    { mWindow->pushGui(new GuiVersusGame(mWindow, versus, game)); });
+		}
 		else
 			addWithDescription(versus->name, _("YOU DO NOT HAVE THIS GAME") + ": " + versus->games().front(), nullptr);
 	}

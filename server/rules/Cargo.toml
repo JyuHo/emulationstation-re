@@ -1,0 +1,16 @@
+[package]
+name = "versus-rules"
+description = "Puts two players together. Knows nothing of the web nor of the clock, so that the host can change."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+es-utils = { path = "../../rust/es-utils" }
+
+[lints]
+workspace = true
