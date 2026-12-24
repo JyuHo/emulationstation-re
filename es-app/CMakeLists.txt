@@ -616,8 +616,6 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSyncData.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSyncFetch.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSyncMedia.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSyncParts.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSyncPackages.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSyncRecord.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSyncSnapshot.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSyncStoredMedia.cpp

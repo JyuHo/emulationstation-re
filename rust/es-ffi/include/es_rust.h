@@ -822,41 +822,79 @@ extern "C"
 	void es_achievements_hashes(EsText official, EsText library, void* out, EsAddNamedId add);
 
 	// The synchronization with RomM
-	enum EsRommTitle : uint8_t
-	{
-		ES_ROMM_TITLE_UNKNOWN,
-		ES_ROMM_TITLE_BASE,
-		ES_ROMM_TITLE_UPDATE,
-		ES_ROMM_TITLE_ADDON,
-	};
-
-	enum EsRommKind : uint8_t
-	{
-		ES_ROMM_NONE,       // the system cannot show this game
-		ES_ROMM_PLAYLIST,   // "add" received the numbers of its discs, in order
-		ES_ROMM_FOLDER,
-		ES_ROMM_FILE,    // one of the files is the game
-		ES_ROMM_SHEET,   // one of the files is the game, the others are its tracks
-	};
-
-	struct EsRommGame
-	{
-		EsRommKind kind;
-		size_t file;        // of ES_ROMM_FILE and ES_ROMM_SHEET
-		EsText extension;   // to add to the name of a folder. It stays valid
-	};
-
 	void es_romm_server(EsText url, void* out, EsAppend append);
 	void es_romm_resource(EsText url, void* out, EsAppend append);   // nothing if it is not on the server
 	EsText es_romm_resource_key(EsText url);   // a part of the address
-	void es_romm_media_extension(EsText url, void* out, EsAppend append);   // nothing if it has no right one
 	void es_romm_escape(EsText text, void* out, EsAppend append);
 	int64_t es_romm_seconds(EsText date);   // since 1970, or -1
-	void es_romm_release_date(int64_t milliseconds, void* out, EsAppend append);
-	bool es_romm_is_safe(EsText path);
-	EsRommTitle es_romm_title(EsText file);
-	// The extensions are the ones of the system, in lower case with their point
-	EsRommGame es_romm_game(EsText system, EsText name, EsTexts extensions, EsTexts files, void* out, EsAddId add);
+
+	// A game of the server as ES keeps it: Romm::CatalogRecord says more
+	struct EsRommPart
+	{
+		EsText path;
+		int64_t size;
+		int32_t id;
+	};
+
+	struct EsRommParts
+	{
+		const EsRommPart* items;
+		size_t count;
+	};
+
+	struct EsRommSlot
+	{
+		EsText url;
+		EsText file;
+		int64_t size;
+	};
+
+	struct EsRommSlots
+	{
+		const EsRommSlot* items;
+		size_t count;
+	};
+
+	struct EsRommRecord
+	{
+		int32_t game;
+		int32_t file;
+		int64_t size;
+		EsText fileName;
+		EsText kind;
+		EsText folderName;
+		EsText achievementsHash;
+		EsText name;
+		EsText description;
+		EsText releaseDate;
+		EsText developer;
+		EsText publisher;
+		EsText genre;
+		EsText players;
+		EsText rating;
+		int32_t achievements;
+		EsRommParts parts;
+		EsTexts discs;
+		EsRommSlots medias;   // one for each Romm::Media
+	};
+
+	enum EsRommShown : uint8_t
+	{
+		ES_ROMM_HIDDEN,
+		ES_ROMM_SHOWN,
+		ES_ROMM_UNSUPPORTED,   // the system cannot load its files
+	};
+
+	// The files that the server has
+	struct EsRommStored
+	{
+		const void* context;
+		bool (*find)(const void* context, EsText path, int64_t* size);   // must not throw
+	};
+
+	// "stored" is null if the server does not say it. The texts are only valid during the call of "set", which must not
+	// throw. The extensions are in lower case, with their point
+	EsRommShown es_romm_record(const EsJson* json, size_t node, EsText system, EsTexts extensions, bool hasPackages, const EsRommStored* stored, void* out, void (*set)(void* out, const EsRommRecord* record));
 
 	// The system of a platform among those of ES, or nothing. "binding" is the platform that the server gives to the folder
 	void es_romm_system(EsText platform, EsText folder, EsText binding, EsTexts systems, void* out, EsAppend append);

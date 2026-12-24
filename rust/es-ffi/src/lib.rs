@@ -41,6 +41,7 @@ mod platforms;
 mod replace;
 mod romm;
 mod romm_media_cache;
+mod romm_record;
 mod romm_saves;
 mod screen_scraper;
 mod search;

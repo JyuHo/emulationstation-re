@@ -442,8 +442,6 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommJson.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommPlatforms.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommSyncData.cpp
-        ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommSyncPackages.cpp
-        ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommSyncParts.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommSyncRecord.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommUrl.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemPath.cpp

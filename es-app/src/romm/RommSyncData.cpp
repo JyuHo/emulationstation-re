@@ -20,13 +20,6 @@ namespace Romm
 		return es_romm_seconds(view(iso));
 	}
 
-	std::string formatEsDate(long long milliseconds)
-	{
-		std::string date;
-		es_romm_release_date(milliseconds, &date, append);
-		return date;
-	}
-
 	std::string localTimeString()
 	{
 		time_t now = time(nullptr);
@@ -51,13 +44,6 @@ namespace Romm
 	std::string resourceKey(const std::string& url)
 	{
 		return Utils::RustText::text(es_romm_resource_key(view(url)));
-	}
-
-	std::string mediaExtension(const std::string& url, const std::string& defaultExt)
-	{
-		std::string extension;
-		es_romm_media_extension(view(url), &extension, append);
-		return extension.empty() ? defaultExt : extension;
 	}
 
 	// True when the media of two runs differ: a new URL means the server file changed, so the cached

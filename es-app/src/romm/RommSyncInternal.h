@@ -45,36 +45,17 @@ namespace Romm
 	};
 
 	// ---------------------------------------------------------------------------------------------
-	// Helpers shared by the stages (implemented in RommSyncData.cpp, RommSyncParts.cpp and
-	// RommSyncRecord.cpp)
+	// Helpers shared by the stages (implemented in RommSyncData.cpp and RommSyncRecord.cpp)
 	// ---------------------------------------------------------------------------------------------
 
 	// "2026-10-16T10:11:12[.ffffff][Z|+00:00]" -> seconds since epoch (UTC). -1 if not parsable.
 	long long parseIsoUtc(const std::string& iso);
 
-	// RomM first_release_date (milliseconds) -> ES date "YYYYMMDDTHHMMSS"
-	std::string formatEsDate(long long milliseconds);
-
 	// Local time as "YYYY-MM-DD HH:MM", stored in state.json
 	std::string localTimeString();
 
-	// Extension of a server path (before any query string), or defaultExt when it has none that
-	// looks valid. Used to name a cached media file after the rom it belongs to.
-	std::string mediaExtension(const std::string& url, const std::string& defaultExt);
-
 	// True when the media of two versions of a record differ (URL or cached file name)
 	bool mediaChanged(const CatalogRecord& a, const CatalogRecord& b);
-
-	// Multi-file helpers, shared by the record parsing (RommSyncRecord.cpp)
-	std::string lowerExtension(const std::string& name);
-	bool safeRelativePath(const std::string& path);
-	bool buildMultiFile(const Utils::Json::Value& rom, const Utils::Json::Value& files, CatalogRecord& r,
-	    Utils::Json::Value& firstFile);
-#ifdef BATOCERA
-	bool buildPsn(const Utils::Json::Value& rom, const Utils::Json::Value& files, CatalogRecord& r,
-	    Utils::Json::Value& baseFile);
-	void addSwitchAddons(const Utils::Json::Value& files, CatalogRecord& r);
-#endif
 
 	// The media files RomM stores for a game (GET /api/roms/media): resource path -> size in bytes
 	typedef std::unordered_map<std::string, long long> StoredMedia;
@@ -87,9 +68,6 @@ namespace Romm
 	// game's media on the server when known, nullptr to keep every path RomM records.
 	bool toRecord(const Utils::Json::Value& rom, const std::map<int, std::string>& mapping, CatalogRecord& r,
 	    long long& updatedEpoch, const StoredMedia* stored = nullptr);
-
-	// RomM file categories that come with a game but are not a version of it (as in Grout)
-	extern const std::set<std::string> NOT_PLAYABLE;
 
 	// ---------------------------------------------------------------------------------------------
 	// state.json: what the next synchronization starts from (format, watermark, game count)
