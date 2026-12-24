@@ -2,7 +2,7 @@
 // Built with -DES_TESTS=ON, run with ctest.
 
 #include "GameIdentity.h"
-#include "SaveStateConfigFile.h"
+#include "SaveStateLayouts.h"
 
 #include <chrono>
 #include <cstdint>
@@ -100,7 +100,7 @@ namespace
 
 	void testPatterns()
 	{
-		auto azahar = SaveStateConfig::Azahar();
+		auto azahar = SaveStateLayouts::builtIn("azahar").at(0);
 		std::string rom;
 		int slot = -1;
 

@@ -619,6 +619,19 @@ if(ES_TESTS)
     add_test(NAME es-rust-emulator-features-parity-tests
         COMMAND es-rust-emulator-features-parity-tests ${CMAKE_SOURCE_DIR}/features/es_features.cfg)
 
+    add_executable(es-rust-state-layouts-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/state_layouts_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldSaveStates.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/SaveStateConfig.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/SaveStateLayouts.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlNode.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-state-layouts-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-state-layouts-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-state-layouts-parity-tests COMMAND es-rust-state-layouts-parity-tests)
+
     add_executable(es-rust-system-config-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/system_config_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/CatalogSystemConfig.cpp

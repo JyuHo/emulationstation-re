@@ -2,7 +2,7 @@
 // Built with -DES_TESTS=ON, run with ctest.
 
 #include "GameIdentity.h"
-#include "SaveStateConfigFile.h"
+#include "SaveStateLayouts.h"
 
 #include <chrono>
 #include <cstdio>
@@ -136,7 +136,7 @@ namespace
 
 	void testStatePatterns()
 	{
-		auto pcsx2 = SaveStateConfig::Pcsx2();
+		auto pcsx2 = SaveStateLayouts::builtIn("pcsx2").at(0);
 		std::string rom;
 		int slot = -1;
 
@@ -145,7 +145,7 @@ namespace
 		CHECK(slot == 0);
 		CHECK(!pcsx2->matchSlotFile("SLUS-21423 (7EA439F5).00.p2s.backup", rom, slot));
 
-		auto dolphin = SaveStateConfig::Dolphin();
+		auto dolphin = SaveStateLayouts::builtIn("dolphin").at(0);
 		CHECK(dolphin->matchSlotFile("GALE01.s01", rom, slot));
 		CHECK(rom == "GALE01");
 		CHECK(slot == 1);

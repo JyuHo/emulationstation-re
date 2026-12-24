@@ -8,11 +8,13 @@
 #include "SaveStateRepository.h"
 #include "SystemConf.h"
 
+using Utils::RustText::view;
+
 std::string SaveState::makeStateFilename(int slot, bool fullPath, bool useImageGenerator) const
 {
 	const std::string& generator = useImageGenerator ? imageGenerator : fileGenerator;
 	std::string ret;
-	es_state_name_slot(Utils::RustText::view(generator), slot, &ret, Utils::RustText::append);
+	es_state_name_slot(view(generator), slot, &ret, Utils::RustText::append);
 
 	if (fullPath)
 		return Utils::FileSystem::combine(Utils::FileSystem::getParent(fileName), ret);
@@ -25,139 +27,71 @@ std::string SaveState::getScreenShot() const
   return screenshot;
 }
 
-static std::string _changeCommandlineArgument(const std::string& commandLine, const std::string& parameter, const std::string& value)
-{
-	size_t corePos = commandLine.find(parameter.c_str());
-	if (corePos != std::string::npos) 
-	{
-		corePos += parameter.length();
-
-		while (corePos < commandLine.length() && commandLine[corePos] == ' ')
-			corePos++;
-
-		int count = 0;
-		while (corePos + count < commandLine.length() && commandLine[corePos+ count] != ' ')
-			count++;
-
-		std::string argument = commandLine;
-
-		if (count > 0)
-			argument = argument.erase(corePos, count);
-
-		argument = argument.insert(corePos, value);
-		return argument;
-	}
-
-	return commandLine;
-}
-
 std::string SaveState::setupSaveState(FileData* game, const std::string& command)
 {
 	if (game == nullptr)
 		return command;
-
-	std::string cmd = command;
-
-	// Savestate has core information ? Setup correct emulator/core
-	if (slot >= -1 && this->config != nullptr && !config->isActiveConfig(game) && !racommands)
-	{
-		cmd = _changeCommandlineArgument(cmd, "-emulator", config->emulator);
-		cmd = _changeCommandlineArgument(cmd, "-core", config->core);
-	}	
 
 	bool supportsIncremental = config != nullptr ? config->incremental : game->getSourceFileData()->getSystem()->getSaveStateRepository()->supportsIncrementalSaveStates();
 
 	// We start games with new slots : If the users saves the game, we don't loose the previous save
 	int nextSlot = SaveStateRepository::getNextFreeSlot(game, this->config);
 
-	if (!isSlotValid())
-	{
-		if (nextSlot > 0 && !SystemConf::getIncrementalSaveStatesUseCurrentSlot() && supportsIncremental)
-		{
-			// We start a game normally but there are saved games : Start game on next free slot to avoid loosing a saved game
-			return cmd + " -state_slot " + std::to_string(nextSlot);
-		}
+	EsStateStart start = {};
+	start.file = view(fileName);
+	start.slot = slot;
+	start.nextSlot = nextSlot;
+	start.isRetroArch = racommands;
+	start.canIncrement = supportsIncremental;
+	start.increments = SystemConf::getIncrementalSaveStates();
+	start.usesCurrentSlot = SystemConf::getIncrementalSaveStatesUseCurrentSlot();
 
-		return cmd;
+	// Savestate has core information ? Setup correct emulator/core
+	if (slot >= -1 && this->config != nullptr && !config->isActiveConfig(game) && !racommands)
+	{
+		start.changesEmulator = true;
+		start.emulator = view(config->emulator);
+		start.core = view(config->core);
 	}
 
-	bool incrementalSaveStates = SystemConf::getIncrementalSaveStates() && /*hasAutosave && */supportsIncremental;
+	std::string cmd;
+	es_state_command(view(command), &start, &cmd, Utils::RustText::append);
 
-	std::string path = Utils::FileSystem::getParent(fileName);
+	bool incrementalSaveStates = start.increments && supportsIncremental;
 
-	if (slot == -1) // Run current AutoSave
+	// RetroArch loads the state from its automatic file
+	if (slot != -1 && isSlotValid() && racommands)
 	{
-		if (racommands || fileName.empty())
-			cmd = cmd + " -autosave 1 -state_slot " + std::to_string(nextSlot);
-		else
-			cmd = cmd + " -state_slot " + std::to_string(nextSlot) + " -state_file \"" + fileName + "\"";
-	}
-	else
-	{
-		if (slot == -2) // Run new game without AutoSave
+		// Copy to state.auto file
+		auto autoFilename = makeStateFilename(-1);
+		if (Utils::FileSystem::exists(autoFilename))
 		{
-			cmd = cmd + " -autosave 0 -state_slot " + std::to_string(nextSlot);
-		}
-		else if (incrementalSaveStates)
-		{
-			if (racommands)
-			{
-				cmd = cmd + " -state_slot " + std::to_string(nextSlot); // slot
-
-				// Run game, and activate AutoSave to load it
-				if (!fileName.empty())
-					cmd = cmd + " -autosave 1";
-			}
-			else
-				cmd = cmd + " -state_slot " + std::to_string(nextSlot) + " -state_file \"" + fileName + "\"";
-		}
-		else
-		{
-			if (racommands)
-			{
-				cmd = cmd + " -state_slot " + std::to_string(slot);
-
-				// Run game, and activate AutoSave to load it
-				if (!fileName.empty())
-					cmd = cmd + " -autosave 1";
-			}
-			else
-				cmd = cmd + " -state_slot " + std::to_string(slot) + " -state_file \"" + fileName + "\"";
+			Utils::FileSystem::removeFile(autoFilename + ".bak");
+			Utils::FileSystem::renameFile(autoFilename, autoFilename + ".bak");
 		}
 
-		if (racommands) 
+		// Copy to state.auto.png file
+		auto autoImage = autoFilename + ".png";
+		if (Utils::FileSystem::exists(autoImage))
 		{
-			// Copy to state.auto file
-			auto autoFilename = makeStateFilename(-1);
-			if (Utils::FileSystem::exists(autoFilename))
+			Utils::FileSystem::removeFile(autoImage + ".bak");
+			Utils::FileSystem::renameFile(autoImage, autoImage + ".bak");
+		}
+
+		mAutoImageBackup = autoImage;
+		mAutoFileBackup = autoFilename;
+
+		if (!fileName.empty())
+		{
+			Utils::FileSystem::copyFile(fileName, autoFilename);
+
+			if (incrementalSaveStates && nextSlot >= 0 && slot + 1 != nextSlot)
 			{
-				Utils::FileSystem::removeFile(autoFilename + ".bak");
-				Utils::FileSystem::renameFile(autoFilename, autoFilename + ".bak");
-			}
-
-			// Copy to state.auto.png file
-			auto autoImage = autoFilename + ".png";
-			if (Utils::FileSystem::exists(autoImage))
-			{
-				Utils::FileSystem::removeFile(autoImage + ".bak");
-				Utils::FileSystem::renameFile(autoImage, autoImage + ".bak");
-			}
-
-			mAutoImageBackup = autoImage;
-			mAutoFileBackup = autoFilename;
-
-			if (!fileName.empty())
-			{
-				Utils::FileSystem::copyFile(fileName, autoFilename);
-
-				if (incrementalSaveStates && nextSlot >= 0 && slot + 1 != nextSlot)
-				{
-					// Copy file to new slot, if the users want to reload the saved game in the slot directly from retroach
-					mNewSlotFile = makeStateFilename(nextSlot);
-					Utils::FileSystem::removeFile(mNewSlotFile);
-					if (Utils::FileSystem::copyFile(fileName, mNewSlotFile))
-						mNewSlotCheckSum = ApiSystem::getInstance()->getMD5(fileName, false);
-				}
+				// Copy file to new slot, if the users want to reload the saved game in the slot directly from retroach
+				mNewSlotFile = makeStateFilename(nextSlot);
+				Utils::FileSystem::removeFile(mNewSlotFile);
+				if (Utils::FileSystem::copyFile(fileName, mNewSlotFile))
+					mNewSlotCheckSum = ApiSystem::getInstance()->getMD5(fileName, false);
 			}
 		}
 	}
