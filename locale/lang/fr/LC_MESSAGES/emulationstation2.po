@@ -5066,3 +5066,114 @@ msgstr "Votre score : %s"
 #~ msgstr ""
 #~ "HAUT/BAS SÉLECTIONNER   A CHARGER/CRÉER\n"
 #~ "Y SUPPRIMER   B RETOUR"
+
+msgid "VERSUS"
+msgstr "VERSUS"
+
+msgid "Arcade fights against a friend, on the internet or on the same network."
+msgstr "Des combats d'arcade contre un ami, sur internet ou sur le même réseau."
+
+msgid "JOIN WITH A CODE"
+msgstr "REJOINDRE AVEC UN CODE"
+
+msgid "CODE OF YOUR FRIEND"
+msgstr "CODE DE VOTRE AMI"
+
+msgid "CREATE A MATCH"
+msgstr "CRÉER UNE PARTIE"
+
+msgid "No match was played until its end."
+msgstr "Aucun match n'a été joué jusqu'au bout."
+
+msgid "YOU WIN!"
+msgstr "VOUS GAGNEZ !"
+
+msgid "YOU LOSE"
+msgstr "VOUS PERDEZ"
+
+msgid "DRAW"
+msgstr "MATCH NUL"
+
+#, c-format
+msgid "Matches won: %i"
+msgstr "Matchs gagnés : %i"
+
+#, c-format
+msgid "Matches lost: %i"
+msgstr "Matchs perdus : %i"
+
+#, c-format
+msgid "Draws: %i"
+msgstr "Matchs nuls : %i"
+
+msgid "THIS CORE IS NOT INSTALLED:"
+msgstr "CE CORE N'EST PAS INSTALLÉ :"
+
+msgid "Give this code to your friend, then start the game."
+msgstr "Donnez ce code à votre ami, puis lancez le jeu."
+
+msgid "WHERE IS YOUR FRIEND?"
+msgstr "OÙ EST VOTRE AMI ?"
+
+msgid "ON THE INTERNET"
+msgstr "SUR INTERNET"
+
+msgid "ON THE SAME NETWORK"
+msgstr "SUR LE MÊME RÉSEAU"
+
+msgid "Player 1. The settings of the emulator are locked for both players."
+msgstr "Joueur 1. Les réglages de l'émulateur sont verrouillés pour les deux joueurs."
+
+msgid "On the internet, the public list of RetroArch shows your IP address and the name of the game while you play."
+msgstr "Sur internet, la liste publique de RetroArch montre votre adresse IP et le nom du jeu pendant la partie."
+
+msgid "RELAY"
+msgstr "RELAIS"
+
+msgid "If your friend cannot join, choose a relay near you. It is only used on the internet."
+msgstr "Si votre ami n'arrive pas à vous rejoindre, choisissez un relais proche de vous. Il ne sert que sur internet."
+
+msgid "This version of ES does not know the game of this match:"
+msgstr "Cette version d'ES ne connaît pas le jeu de cette partie :"
+
+msgid "You do not have the same version of the core as your friend. Update it on both computers:"
+msgstr "Vous n'avez pas la même version du core que votre ami. Mettez-le à jour sur les deux ordinateurs :"
+
+msgid "This is not a code. It has 8 letters or digits, like 7K3F-9QMT."
+msgstr "Ce n'est pas un code. Il a 8 lettres ou chiffres, comme 7K3F-9QMT."
+
+msgid "LOOKING FOR THE MATCH"
+msgstr "RECHERCHE DE LA PARTIE"
+
+msgid "Your file of this game is not the same as your friend's. The match may stop working. Join anyway?"
+msgstr "Votre fichier de ce jeu n'est pas le même que celui de votre ami. Le match risque de ne pas fonctionner. Rejoindre quand même ?"
+
+msgid "The match starts. Good luck!"
+msgstr "Le match commence. Bonne chance !"
+
+msgid "You win this match!"
+msgstr "Vous gagnez ce match !"
+
+msgid "You lose this match"
+msgstr "Vous perdez ce match"
+
+msgid "This match is a draw"
+msgstr "Match nul"
+
+msgid "THE MATCH CANNOT START."
+msgstr "LE MATCH NE PEUT PAS COMMENCER."
+
+msgid "The list of the matches cannot be read"
+msgstr "La liste des parties est illisible"
+
+msgid "There is no match with this code. Your friend must start the game first, then wait a few seconds."
+msgstr "Aucune partie avec ce code. Votre ami doit d'abord lancer le jeu, puis attendre quelques secondes."
+
+msgid "SHOW VERSUS IN MAIN MENU"
+msgstr "AFFICHER VERSUS DANS LE MENU PRINCIPAL"
+
+msgid "The public list of RetroArch does not answer. Try again later, or play on the same network."
+msgstr "La liste publique de RetroArch ne répond pas. Réessayez plus tard, ou jouez sur le même réseau."
+
+msgid "This relay does not answer. Choose another one:"
+msgstr "Ce relais ne répond pas. Choisissez-en un autre :"

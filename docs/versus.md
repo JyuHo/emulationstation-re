@@ -1,6 +1,6 @@
 # Versus (draft)
 
-Only step 0 is done: ES does not show anything of it yet. An online section only for arcade and fighting games: find an opponent, play a set, get a rank.
+Steps 0 and 1 are done: a player can play with a friend, without a server of our own. The rest is a plan. An online section only for arcade and fighting games: find an opponent, play a set, get a rank.
 
 ## What the player sees
 
@@ -74,6 +74,17 @@ player A ──result──▶ server ◀──result── player B     both ag
 * **Leaving.** One result is missing: a loss for the player who left, after a few times. A cut at the start does not count.
 * **Rank.** Computed by the server, for each game (Glicko-2).
 
+## Play with a friend
+
+* **The code**, like `7K3F-9QMT`. The host shows its first half in the public lobby of RetroArch, inside the name of the player, with
+  short sums of the game and of the core. The whole code is the password. ES looks on the local network first, then in the lobby.
+* **The password.** RetroArch only asks for it in its menu, which is locked. The one who joins goes through a small bridge of ES
+  on the same computer (`versus_bridge.rs`), which answers in its place.
+* **The relay.** ES asks the lobby for its address. RetroArch can do it, but it often fails, then plays without a relay and
+  asks the router to open a port.
+* **What is public**: the IP address of the host, the name of the player and the game, while the match runs. On the local network,
+  nothing is announced.
+
 ## What is used again
 
 | Exists | New |
@@ -89,7 +100,9 @@ player A ──result──▶ server ◀──result── player B     both ag
    of ping. On each side, a referee read the memory of its own game. In *Street Fighter III: 3rd Strike*, *Super Street Fighter II
    Turbo* and *The King of Fighters '98*, both found the same winner, the right one. Not tried yet: two computers, a relay, a bad
    network, a draw, and a player who leaves.
-1. **Play with a friend**: the list of games, a code, the locked configuration. No rank.
+1. **Play with a friend** (done, 2026-12-24): the list of games, a code, the locked configuration. No rank. Two ES on one computer
+   played a whole match of *3rd Strike* on the local network, then another one through the public lobby and a relay of RetroArch;
+   both showed the right winner. Not tried yet: two computers, a direct connection through a router, a player who leaves.
 2. **Server**: tickets, quick match, number of players waiting.
 3. **Ranked match**: results, rank, players who leave.
 4. **Flycast**, then the shortcuts to the PlayStation 3 games.

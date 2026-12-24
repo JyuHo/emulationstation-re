@@ -156,10 +156,10 @@ impl Referee {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
-    const DEFINITION: &str = r#"{"format":1,"id":"kof98","name":"KOF","system":"arcade","core":"fbneo","games":["kof98"],
+    pub const DEFINITION: &str = r#"{"format":1,"id":"kof98","name":"KOF","system":"arcade","core":"fbneo","games":["kof98"],
         "wins":[{"address":"a868","space":"ram"},{"address":"a869","space":"ram"}],"target":3,
         "humans":[{"address":"fdb7","space":"ram","value":1},{"address":"fdb6","space":"ram","value":1}]}"#;
 

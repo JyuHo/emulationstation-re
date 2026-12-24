@@ -53,6 +53,10 @@ pub mod time;
 pub mod unicode;
 pub mod uri;
 pub mod versus;
+pub mod versus_bridge;
+pub mod versus_lan;
+pub mod versus_room;
+pub mod versus_watch;
 pub mod xbox;
 pub mod xml;
 pub mod xml_tree;
@@ -60,7 +64,6 @@ pub mod yaml;
 pub mod zip;
 
 /// Lowercase hexadecimal, as the known digests are written.
-#[cfg(test)]
 fn hex(bytes: &[u8]) -> String {
     use std::fmt::Write;
     bytes.iter().fold(String::new(), |mut hex, byte| {

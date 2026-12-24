@@ -172,6 +172,7 @@ void Settings::setDefaults()
 
 	mBoolMap["RetroachievementsMenuitem"] = true;
 	mBoolMap["ChallengesMenuitem"] = true;
+	mBoolMap["VersusMenuitem"] = true;
 	mIntMap["ScreenSaverSwapImageTimeout"] = 10000;
 	mBoolMap["SlideshowScreenSaverStretch"] = false;
 	mBoolMap["SlideshowScreenSaverCustomImageSource"] = false;

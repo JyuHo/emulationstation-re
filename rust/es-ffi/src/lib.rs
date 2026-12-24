@@ -40,6 +40,7 @@ mod text;
 mod time;
 mod unicode;
 mod uri;
+mod versus;
 mod xbox;
 mod xml;
 mod xml_tree;

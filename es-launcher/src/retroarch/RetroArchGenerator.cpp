@@ -6,6 +6,7 @@
 #include "retroarch/RetroArchGenerator.h"
 
 #include "es-launcher/EvdevLayout.h"
+#include "es-launcher/FindCore.h"
 #include "es-launcher/LaunchError.h"
 #include "retroarch/Cores.h"
 #include "retroarch/RetroArchChallenge.h"
@@ -96,10 +97,9 @@ namespace es::launcher::retroarch
 		if (ctx.core.empty())
 			throw LaunchError(ErrorCode::InvalidConfiguration, "No libretro core is selected for this game.");
 
-		std::string library = coreLibraryName(ctx.core);
-		auto core = util::findFile(library, coreDirectories(ctx.paths.cores));
+		auto core = findCore(ctx.core, ctx.paths);
 		if (!core)
-			throw LaunchError(ErrorCode::CoreMissing, "The libretro core \"" + ctx.core + "\" is not installed (" + library + ").");
+			throw LaunchError(ErrorCode::CoreMissing, "The libretro core \"" + ctx.core + "\" is not installed (" + coreLibraryName(ctx.core) + ").");
 
 		// The catalog installs RetroArch under the id "retroarch", whatever ctx.emulator says
 		// ("libretro" in es_systems.cfg). A Flatpak RetroArch needs to reach everything below.
@@ -199,3 +199,8 @@ namespace
 	    "retroarch", []
 	    { return std::unique_ptr<es::launcher::Generator>(new RetroArchGenerator()); });
 }   // namespace
+
+std::optional<std::filesystem::path> es::launcher::findCore(const std::string& core, const LaunchPaths& paths)
+{
+	return util::findFile(retroarch::coreLibraryName(core), retroarch::RetroArchGenerator::coreDirectories(paths.cores));
+}

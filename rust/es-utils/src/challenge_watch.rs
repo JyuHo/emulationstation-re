@@ -135,7 +135,8 @@ impl Memory {
         })
     }
 
-    fn say(&self, message: &[u8]) {
+    /// Shows a message over the game
+    pub fn say(&self, message: &[u8]) {
         let line: Vec<u8> = message
             .iter()
             .copied()

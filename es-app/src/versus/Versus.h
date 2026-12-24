@@ -1,0 +1,51 @@
+#pragma once
+#ifndef ES_APP_VERSUS_VERSUS_H
+#define ES_APP_VERSUS_VERSUS_H
+
+#include "es_rust.h"
+
+#include <memory>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+// A game where two players can play each other, and where its winner is in the memory. The definitions are in
+// resources/versus, and the work is done in Rust: rust/es-utils/src/versus*.rs.
+class Versus
+{
+  public:
+	// Null when the definition is wrong, and "error" says why
+	static std::shared_ptr<const Versus> read(std::string_view json, std::string& error);
+
+	explicit Versus(EsVersus* versus);
+
+	const std::string id;
+	const std::string name;
+	const std::string system;
+	const std::string core;
+
+	std::vector<std::string> games() const;   // names of files, without extension
+
+	const EsVersus* get() const
+	{
+		return mVersus.get();
+	}
+
+  private:
+	Versus(EsVersus* versus, const EsVersusInfo& info);
+
+	std::unique_ptr<EsVersus, void (*)(EsVersus*)> mVersus;
+};
+
+// What a player gives to their friend
+struct VersusCode
+{
+	std::string text;   // 7K3F-9QMT
+	std::string password;
+
+	static std::optional<VersusCode> create();
+	static std::optional<VersusCode> read(const std::string& typed);
+};
+
+#endif   // ES_APP_VERSUS_VERSUS_H

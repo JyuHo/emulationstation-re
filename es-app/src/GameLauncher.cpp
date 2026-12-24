@@ -3,6 +3,7 @@
 #include "FileData.h"
 #include "InputConfig.h"
 #include "InputManager.h"
+#include "LaunchLock.h"
 #include "Paths.h"
 #include "SaveState.h"
 #include "SaveStateRepository.h"
@@ -11,7 +12,9 @@
 #include "SystemData.h"
 #include "catalog/CatalogInstaller.h"
 #include "challenges/Challenge.h"
+#include "es-launcher/FindCore.h"
 #include "renderers/Renderer.h"
+#include "versus/VersusMatch.h"
 
 #include <algorithm>
 
@@ -113,8 +116,17 @@ namespace GameLauncher
 		return paths;
 	}
 
+	std::string coreFile(const std::string& core)
+	{
+		const auto file = launcher::findCore(core, readPaths());
+		return file ? file->string() : "";
+	}
+
 	static std::optional<launcher::Netplay> readNetplay(const LaunchGameOptions& options)
 	{
+		if (options.versus != nullptr)
+			return LaunchLock::readMatch(*options.versus);
+
 		launcher::Netplay netplay;
 
 		switch (options.netPlayMode)
@@ -171,9 +183,11 @@ namespace GameLauncher
 
 	Selection selectEmulator(FileData* game, const LaunchGameOptions& options)
 	{
-		// The addresses of a challenge are only right with its core
+		// The addresses of a challenge or of a match are only right with its core
 		if (options.challenge != nullptr)
 			return { "libretro", options.challenge->core };
+		if (options.versus != nullptr)
+			return { "libretro", options.versus->versus->core };
 
 		Selection selection{ game->getEmulator(), game->getCore() };
 
@@ -226,7 +240,7 @@ namespace GameLauncher
 		for (const std::string& prefix : { game->getConfigurationName(), system->getName(), std::string("global") })
 		{
 			std::string value = conf->get(prefix + ".eslauncher");
-			if (value == "0" && options.challenge == nullptr)   // only es-launcher can lock a challenge
+			if (value == "0" && !options.isLocked())   // only es-launcher can lock a game
 				return nullptr;
 			if (value == "1")
 				break;
@@ -251,8 +265,7 @@ namespace GameLauncher
 		ctx.netplay = readNetplay(options);
 		ctx.saveState = readSaveState(options.saveStateInfo);
 		ctx.currentSlot = latestSaveSlot(game);
-		if (options.challenge != nullptr)
-			ctx.challenge = launcher::Challenge{ ChallengeSession::freePort(), options.challenge->coreOptions() };
+		ctx.challenge = LaunchLock::read(options);
 		ctx.screenWidth = Renderer::getScreenWidth();
 		ctx.screenHeight = Renderer::getScreenHeight();
 

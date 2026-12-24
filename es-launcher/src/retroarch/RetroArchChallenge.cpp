@@ -7,6 +7,7 @@
 #include "es-launcher/LaunchError.h"
 #include "retroarch/ConfigFile.h"
 #include "retroarch/Cores.h"
+#include "retroarch/RetroArchMatch.h"
 
 #include <string>
 
@@ -42,7 +43,7 @@ namespace es::launcher::retroarch
 	fs::path writeChallengeConfig(const LaunchContext& ctx, const Challenge& challenge)
 	{
 		const fs::path folder = ctx.paths.configFor("retroarch") / "challenge";
-		const fs::path saves = ctx.paths.saves / "challenges" / ctx.game.system;
+		const fs::path saves = ctx.paths.saves / challenge.folder / ctx.game.system;
 		const fs::path optionsPath = folder / "core-options.cfg";
 		const fs::path configPath = folder / "challenge.cfg";
 
@@ -68,6 +69,9 @@ namespace es::launcher::retroarch
 		config.set("core_options_path", optionsPath.string());
 		config.set("savefile_directory", saves.string());
 		config.set("savestate_directory", saves.string());
+
+		if (ctx.netplay)
+			setMatch(*ctx.netplay, config);
 
 		config.set("network_cmd_enable", true);
 		config.set("network_cmd_port", challenge.commandPort);

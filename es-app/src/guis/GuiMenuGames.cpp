@@ -65,6 +65,8 @@ void GuiMenuPages::addGameAccountsSettings(GuiSettings* s)
 		s->addEntry(_("NETPLAY SETTINGS"), true, [this]
 		    { openNetplaySettings(); }, "iconNetplay");
 
+	s->addSwitch(_("SHOW VERSUS IN MAIN MENU"), "VersusMenuitem", true);
+
 	s->addGroup(_("CHALLENGES"));
 	s->addEntry(_("CHALLENGES SETTINGS"), true, [this]
 	    { mWindow->pushGui(new GuiChallengesSettings(mWindow)); });

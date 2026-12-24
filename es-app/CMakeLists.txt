@@ -83,6 +83,14 @@ set(ES_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiEmulatorCatalogInternal.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlay.h # batocera
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlaySettings.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/LaunchFollower.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/LaunchLock.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/Versus.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusMatch.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusGames.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusLobby.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusPlay.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiVersus.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/Challenge.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengePlay.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengeServer.h
@@ -547,6 +555,15 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlayLan.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlayGame.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlaySettings.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/LaunchFollower.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/LaunchLock.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/Versus.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusGames.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusLobby.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusPlay.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiVersus.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiVersusHost.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiVersusJoin.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/Challenge.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengePlay.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengeServer.cpp
@@ -909,6 +926,15 @@ if(ES_TESTS)
     target_link_libraries(es-app-challenge-tests PRIVATE es-rust)
     target_compile_options(es-app-challenge-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-challenge-tests COMMAND es-app-challenge-tests)
+
+    add_executable(es-app-versus-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/versus_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/versus/Versus.cpp)
+    target_include_directories(es-app-versus-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-app-versus-tests PRIVATE es-rust)
+    target_compile_options(es-app-versus-tests PRIVATE -Wall -Wextra)
+    add_test(NAME es-app-versus-tests COMMAND es-app-versus-tests)
 
     add_executable(es-app-custom-features-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/custom_features_tests.cpp

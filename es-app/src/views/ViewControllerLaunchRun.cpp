@@ -84,7 +84,7 @@ void ViewController::launch(FileData* game, LaunchGameOptions options, Vector3f 
 	}
 
 	// RomM saves and save states: fetch the latest before the game starts
-	if (Romm::RommSaves::isEnabled() && options.saveStateInfo == nullptr && options.challenge == nullptr &&
+	if (Romm::RommSaves::isEnabled() && options.saveStateInfo == nullptr && !options.isLocked() &&
 	    Romm::RommCatalog::getRomId(game->getPath()) > 0 &&
 	    !Romm::RommSaves::consumeChecked(game->getPath()))
 	{
@@ -120,7 +120,7 @@ void ViewController::launch(FileData* game, LaunchGameOptions options, Vector3f 
 		return;
 	}
 
-	if (options.challenge != nullptr || !SystemConf::getInstance()->getBool("global.netplay") || ApiSystem::getInstance()->getIpAddress() == "NOT CONNECTED" || !game->isNetplaySupported())
+	if (options.isLocked() || !SystemConf::getInstance()->getBool("global.netplay") || ApiSystem::getInstance()->getIpAddress() == "NOT CONNECTED" || !game->isNetplaySupported())
 		options.netPlayMode = DISABLED;
 	else if (options.netPlayMode == DISABLED && Settings::getInstance()->getBool("NetPlayAutomaticallyCreateLobby"))
 		options.netPlayMode = SERVER;

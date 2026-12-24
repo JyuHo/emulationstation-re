@@ -2,31 +2,18 @@
 #ifndef ES_APP_CHALLENGES_CHALLENGE_PLAY_H
 #define ES_APP_CHALLENGES_CHALLENGE_PLAY_H
 
+#include "LaunchFollower.h"
 #include "challenges/Challenge.h"
 
-#include <memory>
-#include <string>
-
-class Window;
-struct LaunchGameOptions;
-
-namespace es::launcher
-{
-	class Launch;
-}
-
-// What a launch does for its challenge, from before the game to the page after it. Does nothing without a challenge.
-class ChallengePlay
+// The launch of a challenge: a game whose score cannot be read does not start
+class ChallengePlay : public LaunchFollower
 {
   public:
 	ChallengePlay(Window* window, const LaunchGameOptions& options);
 
-	// False, with a message, when the score of this game cannot be read
-	bool start(const es::launcher::Launch* launch);
-
-	// Once the game is closed: saves its scores
-	void finish();
-	void show() const;
+	bool start(const es::launcher::Launch* launch) override;
+	void finish() override;
+	void show() const override;
 
   private:
 	Window* mWindow;
