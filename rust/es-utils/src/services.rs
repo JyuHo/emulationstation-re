@@ -251,10 +251,7 @@ pub fn keyboard_codes(text: &[u8]) -> Vec<Vec<u8>> {
 fn sorted(mut entries: Vec<Vec<u8>>) -> Vec<Vec<u8>> {
     entries.sort_by_cached_key(|entry| {
         let label = position(entry, b'\t').map_or(0, |tab| tab + 1);
-        let mut label = entry[label..].to_vec();
-        let length = case::make_lower(&mut label);
-        label.truncate(length);
-        label
+        case::lower(&entry[label..])
     });
     entries
 }

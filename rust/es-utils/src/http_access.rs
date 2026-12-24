@@ -64,9 +64,7 @@ fn is_local(address: &[u8]) -> bool {
 }
 
 fn host_without_port(host: &[u8]) -> Vec<u8> {
-    let mut host = trim(host).to_vec();
-    let length = case::make_lower(&mut host);
-    host.truncate(length);
+    let host = case::lower(trim(host));
     let end = |byte| host.iter().position(|other| *other == byte);
     if host.first() == Some(&b'[') {
         return end(b']').map_or(host.clone(), |end| host[1..end].to_vec());

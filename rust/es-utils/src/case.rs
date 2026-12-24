@@ -26,6 +26,14 @@ pub fn make_lower(text: &mut [u8]) -> usize {
     convert(text, u8::to_ascii_lowercase, lower_code)
 }
 
+/// A copy in lowercase
+pub fn lower(text: &[u8]) -> Vec<u8> {
+    let mut text = text.to_vec();
+    let length = make_lower(&mut text);
+    text.truncate(length);
+    text
+}
+
 /// Puts `text` in uppercase and returns its length, which can only get shorter.
 pub fn make_upper(text: &mut [u8]) -> usize {
     convert(text, u8::to_ascii_uppercase, upper_code)

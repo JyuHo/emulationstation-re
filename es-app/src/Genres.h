@@ -63,6 +63,12 @@ class Genres
 
 	static GameGenre* getGameGenre(const std::string& id);
 
+	// For the functions of es_rust.h. Null if the file could not be read
+	static const EsGenres* names()
+	{
+		return mNames;
+	}
+
 	static std::string genreStringFromIds(const std::vector<std::string>& ids, bool localized = true);
 
 	static std::vector<std::string> getGenreFiltersNames(MetaDataList* game);

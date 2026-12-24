@@ -233,9 +233,7 @@ pub fn read(text: &[u8]) -> Option<Players> {
 }
 
 fn key_of(names: &[Name], other: &[u8]) -> Option<Vec<u8>> {
-    let mut other = trim(other).to_vec();
-    let length = case::make_lower(&mut other);
-    other.truncate(length);
+    let other = case::lower(trim(other));
     let is_right = |(_, others): &&Name| others.iter().any(|name| name.as_bytes() == other);
     let found = names.iter().find(is_right);
     found.map(|(key, _)| key.as_bytes().to_vec())

@@ -554,6 +554,18 @@ if(ES_TESTS)
     target_link_libraries(es-rust-language-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-language-parity-tests COMMAND es-rust-language-parity-tests)
 
+    add_executable(es-rust-screen-scraper-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/screen_scraper_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/Genres.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/ScreenScraper.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlNode.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-screen-scraper-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    target_link_libraries(es-rust-screen-scraper-parity-tests PRIVATE es-rust pugixml)
+    add_test(NAME es-rust-screen-scraper-parity-tests COMMAND es-rust-screen-scraper-parity-tests)
+
     add_executable(es-rust-genre-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/genre_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/Genres.cpp

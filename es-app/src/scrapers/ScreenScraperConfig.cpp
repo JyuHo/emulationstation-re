@@ -1,29 +1,8 @@
-#include "utils/Uri.h"
-#include "scrapers/ScreenScraper.h"
-#include "scrapers/ScreenScraperPlatformMap.h"
-#include "scrapers/ScraperKeys.h"
-
-#include "utils/TimeUtil.h"
-#include "utils/StringUtil.h"
-#include "utils/XmlDocument.h"
-#include "FileData.h"
-#include "Log.h"
-#include "PlatformId.h"
+// The addresses of the requests to ScreenScraper, with the keys of ES and the account of the player
+#include "HttpReq.h"
 #include "Settings.h"
-#include "SystemData.h"
-#include "SystemConf.h"
-#include "LangParser.h"
-#include "ApiSystem.h"
-#include "Genres.h"
-
-#include <algorithm>
-#include <cstring>
-#include <thread>
-
-// bezel-16-9
-// bezel-4-3
-
-using namespace PlatformIds;
+#include "scrapers/ScraperKeys.h"
+#include "scrapers/ScreenScraper.h"
 
 #if defined(SCREENSCRAPER_DEV_LOGIN)
 
@@ -61,72 +40,6 @@ std::string ScreenScraperRequest::ScreenScraperConfig::getUserInfoUrl() const
 		ret = ret + "&ssid=" + HttpReq::urlEncode(user) + "&sspassword=" + HttpReq::urlEncode(pass);
 
 	return ret;
-}
-
-std::string ScreenScraperRequest::ensureUrl(const std::string& url)
-{
-	std::string ret = Utils::String::replace(
-	    Utils::String::replace(url, " ", "%20"),
-	    "#screenscraperserveur#", "https://www.screenscraper.fr/");
-
-	if (Settings::getInstance()->getBool("FastScrap"))
-	{
-		Utils::Uri uri(url);
-
-		auto gameid = uri.argument("jeuid");
-		auto systemeid = uri.argument("systemeid");
-		auto media = uri.argument("media");
-
-		if (!gameid.empty() && !systemeid.empty() && !media.empty())
-		{
-			auto region = Utils::String::extractString(media, "(", ")", true);
-			media = Utils::String::replace(media, region, "");
-			region = Utils::String::extractString(region, "(", ")", false);
-
-			if (media == "video" || media == "video-normalized")
-				ret = "https://www.screenscraper.fr/medias/" + systemeid + "/" + gameid + "/" + media + ".mp4";
-			else if (media != "manuel" && media != "map")
-				ret = "https://www.screenscraper.fr/image.php?gameid=" + gameid + "&media=" + media + "&hd=0&region=" + region + "&num=&version=&maxwidth=1920&maxheight=1080";
-		}
-	}
-
-	return ret;
-}
-
-ScreenScraperUser ScreenScraperRequest::processUserInfo(const Utils::Xml::Document& xmldoc)
-{
-	LOG(LogDebug) << "ScreenScraperRequest::processUserInfo >>";
-
-	ScreenScraperUser user;
-
-	Utils::Xml::Node data = xmldoc.root().child("Data");
-	if (!data.child("ssuser"))
-		return user;
-
-	data = data.child("ssuser");
-
-	if (data.child("id"))
-		user.id = data.child("id").text();
-
-	if (data.child("maxthreads"))
-		user.maxthreads = data.child("maxthreads").integerText();
-
-	if (data.child("requeststoday"))
-		user.requestsToday = data.child("requeststoday").integerText();
-
-	if (data.child("requestskotoday"))
-		user.requestsKoToday = data.child("requestskotoday").integerText();
-
-	if (data.child("maxrequestspermin"))
-		user.maxRequestsPerMin = data.child("maxrequestspermin").integerText();
-
-	if (data.child("maxrequestsperday"))
-		user.maxRequestsPerDay = data.child("maxrequestsperday").integerText();
-
-	if (data.child("maxrequestskoperday"))
-		user.maxRequestsKoPerDay = data.child("maxrequestskoperday").integerText();
-
-	return user;
 }
 
 #endif

@@ -69,6 +69,10 @@ impl Genres {
         Ok(Genres { list, ids })
     }
 
+    pub fn get(&self, id: i32) -> Option<&Genre> {
+        self.list.iter().find(|genre| genre.id == id)
+    }
+
     /// The genre with this name, or with the first known part of `one / other`.
     pub fn find(&self, name: &[u8]) -> Option<i32> {
         let name = upper(name);

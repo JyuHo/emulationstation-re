@@ -1,6 +1,6 @@
 //! Finds the system of ES for a platform of `RomM`.
 
-use crate::case;
+use crate::case::lower;
 use crate::romm_platforms_data::PLATFORMS;
 
 /// What the list of Grout does not have
@@ -18,13 +18,6 @@ const MORE: [(&str, &[&str]); 9] = [
     ("naomigd", &["naomi"]), // the system runs both
     ("stv", &["mame"]),      // that runs it: it has no system of its own
 ];
-
-fn lower(text: &[u8]) -> Vec<u8> {
-    let mut text = text.to_vec();
-    let length = case::make_lower(&mut text);
-    text.truncate(length);
-    text
-}
 
 /// The folders of a platform, those of Grout first
 fn folders(platform: &[u8]) -> impl Iterator<Item = Vec<u8>> {
