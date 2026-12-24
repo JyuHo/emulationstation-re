@@ -2,6 +2,7 @@
 // recovery folder, reads them on the next start, and removes them once the real gamelist holds the
 // data. updateGamelist merges the dirty files back into gamelist.xml.
 #include "Gamelist.h"
+#include "GamelistGames.h"
 #include "GamelistInternal.h"
 #include "GamelistWrite.h"
 
@@ -13,6 +14,7 @@
 #include "Settings.h"
 #include "SystemData.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 
 #include <algorithm>
@@ -77,6 +79,15 @@ bool hasDirtyFile(SystemData* system)
 	return false;
 }
 
+std::vector<FileData*> changedFiles(SystemData* system)
+{
+	std::vector<FileData*> changed;
+	for (FileData* file : system->getRootFolder()->getFilesRecursive(GAME | FOLDER, false, nullptr, false))
+		if (file->getSystem() == system && file->getMetadata().wasChanged())
+			changed.push_back(file);
+	return changed;
+}
+
 // The real gamelist is read back, the nodes of the dirty files are removed and rewritten from their
 // in-memory metadata, and the file is saved only when something changed. Reading it first keeps the
 // entries and tags that this run did not touch, which the in-memory tree does not know about.
@@ -100,20 +111,13 @@ void updateGamelist(SystemData* system)
 		return;
 	}
 
-	std::vector<FileData*> dirtyFiles;
-
-	auto files = rootFolder->getFilesRecursive(GAME | FOLDER, false, nullptr, false);
-	for (auto file : files)
-		if (file->getSystem() == system && file->getMetadata().wasChanged())
-			dirtyFiles.push_back(file);
+	const std::vector<FileData*> dirtyFiles = changedFiles(system);
 
 	if (dirtyFiles.size() == 0)
 	{
 		clearTemporaryGamelistRecovery(system);
 		return;
 	}
-
-	int numUpdated = 0;
 
 	Utils::Xml::Document doc;
 	Utils::Xml::Node root;
@@ -138,40 +142,8 @@ void updateGamelist(SystemData* system)
 	if (!root)   // an empty gamelist to append to
 		root = doc.root().appendChild("gameList");
 
-	std::map<std::string, Utils::Xml::Node> xmlMap;
-
-	for (Utils::Xml::Node fileNode = root.firstChild(); fileNode; fileNode = fileNode.next())
-	{
-		Utils::Xml::Node path = fileNode.child("path");
-		if (path)
-		{
-			std::string nodePath = Utils::FileSystem::getCanonicalPath(Utils::FileSystem::resolveRelativePath(path.text(), system->getStartPath(), true));
-			xmlMap[nodePath] = fileNode;
-		}
-	}
-
-	// iterate through all files, checking if they're already in the XML
-	for (auto file : dirtyFiles)
-	{
-		bool removed = false;
-
-		// check if the file already exists in the XML
-		// if it does, remove it before adding
-		auto xmf = xmlMap.find(Utils::FileSystem::getCanonicalPath(file->getPath()));
-		if (xmf != xmlMap.cend())
-		{
-			removed = true;
-			xmf->second.remove();
-		}
-
-		const char* tag = (file->getType() == GAME) ? "game" : "folder";
-
-		// it was either removed or never existed to begin with; either way, we can add it now
-		if (addFileDataNode(root, file, tag, system))
-			++numUpdated;   // Only if really added
-		else if (removed)
-			++numUpdated;   // Only if really removed
-	}
+	const EsGamelistHost host = gamelistHost();
+	const size_t numUpdated = es_gamelist_update(root.document(), root.index(), GamelistGames(dirtyFiles).get(), Utils::RustText::view(system->getStartPath()), &host);
 
 	// Now write the file
 	if (numUpdated > 0)

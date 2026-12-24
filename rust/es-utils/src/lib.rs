@@ -31,6 +31,7 @@ pub mod game_filters;
 pub mod game_id;
 pub mod game_order;
 pub mod game_versions;
+pub mod gamelist;
 pub mod games_db;
 pub mod genre;
 pub mod hfs_db;

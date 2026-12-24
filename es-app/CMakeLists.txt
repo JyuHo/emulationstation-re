@@ -333,6 +333,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataSort.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Gamelist.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GameVersions.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/GamelistGames.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GamelistInternal.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GamelistWrite.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GamelistLoad.cpp
@@ -343,7 +344,6 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GamelistRecovery.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GamelistMaintenance.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GamelistCleanup.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/GamelistMedia.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/Genres.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/GenresQuery.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/GenresConvert.cpp
