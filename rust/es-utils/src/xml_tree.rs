@@ -442,6 +442,28 @@ fn write_comment(text: &[u8], out: &mut Vec<u8>) {
     out.extend(b"-->");
 }
 
+/// The first element with this name
+pub(crate) fn child(tree: &Tree, node: u32, name: &str) -> Option<u32> {
+    let child = tree.child(node, name.as_bytes());
+    (child != ROOT).then_some(child)
+}
+
+/// The elements in this one
+pub(crate) fn elements(tree: &Tree, node: u32) -> impl Iterator<Item = u32> + '_ {
+    let known = |node: u32| (node != ROOT).then_some(node);
+    std::iter::successors(known(tree.first_child(node)), move |last| {
+        known(tree.next(*last))
+    })
+}
+
+/// The ones with this name
+pub(crate) fn children(tree: &Tree, node: Option<u32>, name: &'static str) -> Vec<u32> {
+    let node = node.into_iter();
+    node.flat_map(|node| elements(tree, node))
+        .filter(|child| tree.name(*child) == name.as_bytes())
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

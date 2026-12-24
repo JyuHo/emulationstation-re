@@ -4,7 +4,7 @@
 use crate::replace::{replace, Kind};
 use crate::text::shell_quote;
 use crate::xml;
-use crate::xml_tree::{Tree, ROOT};
+use crate::xml_tree::{child, children, elements, Tree, ROOT};
 use std::collections::HashSet;
 use std::ffi::OsStr;
 use std::fs;
@@ -94,25 +94,6 @@ pub struct Emulator<'a> {
     pub systems: Vec<&'a [u8]>,
     /// How to start it: a program and its arguments, or nothing
     pub command: Vec<&'a [u8]>,
-}
-
-fn child(tree: &Tree, node: u32, name: &str) -> Option<u32> {
-    let child = tree.child(node, name.as_bytes());
-    (child != ROOT).then_some(child)
-}
-
-fn elements(tree: &Tree, node: u32) -> impl Iterator<Item = u32> + '_ {
-    let known = |node: u32| (node != ROOT).then_some(node);
-    std::iter::successors(known(tree.first_child(node)), move |last| {
-        known(tree.next(*last))
-    })
-}
-
-fn children(tree: &Tree, node: Option<u32>, name: &'static str) -> Vec<u32> {
-    let node = node.into_iter();
-    node.flat_map(|node| elements(tree, node))
-        .filter(|child| tree.name(*child) == name.as_bytes())
-        .collect()
 }
 
 fn child_text<'t>(tree: &'t Tree, node: u32, name: &str) -> &'t [u8] {

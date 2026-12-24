@@ -99,6 +99,7 @@ A module is done when the parity test passes. A difference with the old code is 
 | The Bezel Project | its lists, the picture of a game, the addresses, and the files that are not games. The downloads stay in C++ | None |
 | Rules of the emulator catalog | what this computer can install, the list of what ES installed, and which identifiers are safe | None |
 | Files `es_systems*.cfg` | adding what the additional files change, and writing the ones of the installed emulators. `SystemData` still makes the systems | None |
+| Files `es_features*.cfg` | adding what the additional files change, and reading the options of the emulators, of their cores and of their systems | None |
 | Releases of ES | reading `latest.json` and comparing two versions | A version with a number too large could stop the program |
 | Other files and answers in JSON | web API, emulator catalog, releases, keyboard files, NetPlay lobby, sound cards, discs of a game and pictures of the screensaver, read and written with `Utils::Json` | A file that is not as expected could stop the program. The web API gives the theme of a system once: it was there twice, and the second one was right |
 
