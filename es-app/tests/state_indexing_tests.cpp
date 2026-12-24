@@ -91,13 +91,6 @@ namespace
 		CHECK(GameIdentity::dolphinGameId(temp.path("game.gcz").string()).empty());
 	}
 
-	void testPs2Cnf()
-	{
-		CHECK(GameIdentity::parsePs2Serial("BOOT2 = cdrom0:\\SLUS_214.23;1\r\n") == "SLUS-21423");
-		CHECK(GameIdentity::parsePs2Serial("BOOT2=cdrom0:\\SLES_500.78;1\n") == "SLES-50078");
-		CHECK(GameIdentity::parsePs2Serial("VER=1.00\n").empty());
-	}
-
 	std::vector<unsigned char> ps2Iso(unsigned int rootSize)
 	{
 		const size_t sectorCount = 19;
@@ -166,7 +159,6 @@ int main()
 	TempDir temp;
 
 	testDolphinIds(temp);
-	testPs2Cnf();
 	testPs2Iso(temp);
 	testStatePatterns();
 

@@ -1,6 +1,6 @@
 #pragma once
-#ifndef ES_APP_MUPEN_DATABASE_H
-#define ES_APP_MUPEN_DATABASE_H
+#ifndef ES_REFERENCE_MUPEN_DATABASE_H
+#define ES_REFERENCE_MUPEN_DATABASE_H
 
 #include <cstdint>
 #include <map>
@@ -10,6 +10,8 @@
 
 // Reads mupen64plus.ini and returns the good name and MD5 of a ROM from its
 // header CRC. The database is keyed by MD5 and also lists the two CRC words.
+namespace reference
+{
 class MupenDatabase
 {
   public:
@@ -46,5 +48,6 @@ class MupenDatabase
 	std::map<std::string, DatabaseEntry> mByMd5;
 	std::map<std::string, std::vector<std::string>> mByCrc;
 };
+}   // namespace reference
 
 #endif

@@ -94,13 +94,6 @@ namespace
 		std::filesystem::path mPath;
 	};
 
-	void testPs1SerialText()
-	{
-		CHECK(GameIdentity::parsePs1Serial("BOOT = cdrom:\\SLUS_005.94;1\r\n") == "SLUS-00594");
-		CHECK(GameIdentity::parsePs1Serial("BOOT=cdrom0:\\SLES_012.34;1\n") == "SLES-01234");
-		CHECK(GameIdentity::parsePs1Serial("BOOT2 = cdrom0:\\SLUS_214.23;1\n").empty());
-	}
-
 	void testPs1SerialIso(TempDir& temp)
 	{
 		writeFile(temp.path("game.iso"), systemCnfIso("BOOT = cdrom:\\SLUS_005.94;1\r\n"));
@@ -128,7 +121,6 @@ int main()
 {
 	TempDir temp;
 
-	testPs1SerialText();
 	testPs1SerialIso(temp);
 	testDuckStationPatterns();
 

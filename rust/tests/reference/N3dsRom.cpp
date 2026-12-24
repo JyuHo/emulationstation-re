@@ -1,9 +1,15 @@
-#include "N3dsRom.h"
+// The C++ code that es-utils/src/game_id.rs replaced.
+#include "reference/N3dsRom.h"
 
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <fstream>
+
+namespace reference
+{
+}
+using namespace reference;
 
 namespace
 {
@@ -45,7 +51,7 @@ namespace
 	}
 }   // namespace
 
-namespace N3dsRom
+namespace reference::N3dsRom
 {
 	// NCSD: "NCSD" magic at 0x100, first partition offset at 0x120 in 512-byte
 	// media units. That partition is an NCCH, whose program ID is at 0x118.
@@ -76,4 +82,4 @@ namespace N3dsRom
 		id = formatProgramId(readLe64(ncch + 0x118));
 		return true;
 	}
-}   // namespace N3dsRom
+}   // namespace reference::N3dsRom

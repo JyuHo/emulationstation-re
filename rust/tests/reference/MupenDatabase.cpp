@@ -1,4 +1,5 @@
-#include "MupenDatabase.h"
+// The C++ code that es-utils/src/nintendo64.rs replaced.
+#include "reference/MupenDatabase.h"
 
 #include <algorithm>
 #include <cctype>
@@ -9,6 +10,7 @@
 #include <vector>
 
 namespace fs = std::filesystem;
+using reference::MupenDatabase;
 
 namespace
 {

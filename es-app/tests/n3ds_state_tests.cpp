@@ -1,7 +1,7 @@
 // Unit tests for the Nintendo 3DS program ID and Azahar state names.
 // Built with -DES_TESTS=ON, run with ctest.
 
-#include "N3dsRom.h"
+#include "GameIdentity.h"
 #include "SaveStateConfigFile.h"
 
 #include <chrono>
@@ -82,9 +82,7 @@ namespace
 
 		TempDir temp;
 		writeFile(temp.path("game.cxi"), cxi);
-		std::string id;
-		CHECK(N3dsRom::programId(temp.path("game.cxi").string(), id));
-		CHECK(id == kProgramIdText);
+		CHECK(GameIdentity::n3dsProgramId(temp.path("game.cxi").string()) == kProgramIdText);
 	}
 
 	void testNcsd()
@@ -97,9 +95,7 @@ namespace
 
 		TempDir temp;
 		writeFile(temp.path("game.3ds"), ncsd);
-		std::string id;
-		CHECK(N3dsRom::programId(temp.path("game.3ds").string(), id));
-		CHECK(id == kProgramIdText);
+		CHECK(GameIdentity::n3dsProgramId(temp.path("game.3ds").string()) == kProgramIdText);
 	}
 
 	void testPatterns()

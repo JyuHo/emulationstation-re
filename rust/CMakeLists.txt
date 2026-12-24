@@ -209,6 +209,22 @@ if(ES_TESTS)
     target_link_libraries(es-rust-decorations-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-decorations-parity-tests COMMAND es-rust-decorations-parity-tests)
 
+    add_executable(es-rust-game-id-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/game_id_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/GameIdentity.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/IsoImage.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/N3dsRom.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/N64Rom.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/N64Identity.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/MupenDatabase.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/GameIdentity.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/N64Identity.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp)
+    target_include_directories(es-rust-game-id-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-game-id-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-game-id-parity-tests COMMAND es-rust-game-id-parity-tests)
+
     add_executable(es-rust-xbox-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/xbox_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/XemuEeprom.cpp

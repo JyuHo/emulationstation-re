@@ -1,13 +1,13 @@
 #pragma once
-#ifndef ES_APP_N64_ROM_H
-#define ES_APP_N64_ROM_H
+#ifndef ES_REFERENCE_N64_ROM_H
+#define ES_REFERENCE_N64_ROM_H
 
 #include <cstdint>
 #include <string>
 
 // The Nintendo 64 ROM header and the canonical MD5 Mupen64Plus uses for its
 // state and save file names.
-namespace N64Rom
+namespace reference::N64Rom
 {
 	struct Header
 	{
@@ -21,6 +21,6 @@ namespace N64Rom
 
 	// MD5 of the ROM in its canonical big-endian order, uppercase.
 	bool md5(const std::string& path, std::string& hexDigest);
-}   // namespace N64Rom
+}   // namespace reference::N64Rom
 
 #endif
