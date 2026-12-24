@@ -17,6 +17,11 @@ impl<'a> View<'a> {
         View { json, node }
     }
 
+    pub fn at(json: &'a Json, node: usize) -> Self {
+        let node = Some(node);
+        View { json, node }
+    }
+
     fn value(self) -> Option<&'a Value> {
         self.node.map(|node| self.json.value(node))
     }
@@ -72,6 +77,26 @@ impl<'a> View<'a> {
         }
     }
 
+    #[allow(clippy::cast_precision_loss)] // the caller wants a double
+    pub fn number(self) -> Option<f64> {
+        match self.value()? {
+            Value::Integer(value) => Some(*value as f64),
+            Value::Large(value) => Some(*value as f64),
+            Value::Float(value) => Some(*value),
+            _ => None,
+        }
+    }
+
+    /// A number without its decimals. Nothing if it is too large.
+    #[allow(clippy::cast_possible_truncation)] // the limits are checked
+    pub fn whole(self) -> Option<i64> {
+        const LIMIT: f64 = 9_223_372_036_854_775_808.0;
+        self.integer().or_else(|| {
+            let number = self.number()?;
+            (-LIMIT..LIMIT).contains(&number).then_some(number as i64)
+        })
+    }
+
     pub fn is_true(self) -> bool {
         matches!(self.value(), Some(Value::Bool(true)))
     }
@@ -122,5 +147,12 @@ mod tests {
         assert_eq!(root.get("c").integer::<u8>(), None);
         assert_eq!(root.get("x").get("b").items().len(), 0);
         assert_eq!(root.get("c").get("b").text(), b"");
+    }
+
+    #[test]
+    fn numbers() {
+        let json = Json::parse(b"[-2.9,1e300,18446744073709551615,7,\"7\"]").unwrap();
+        let numbers: Vec<_> = View::root(&json).items().map(View::whole).collect();
+        assert_eq!(numbers, [Some(-2), None, None, Some(7), None]);
     }
 }

@@ -56,6 +56,17 @@ namespace Utils
 			void setArray() const;
 			void setObject() const;
 
+			// For the functions of es_rust.h: null when there is no value
+			EsJson* document() const
+			{
+				return mJson;
+			}
+
+			size_t index() const
+			{
+				return mNode;
+			}
+
 		  private:
 			EsJsonKind kind() const;
 
