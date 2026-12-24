@@ -124,12 +124,8 @@ void HfsDBScraper::generateRequests(const ScraperSearchParams& params, std::queu
 			{
 				for (auto platform : platforms)
 				{
-					auto it = HfsDBDetail::platformIds().find(platform);
-					if (it != HfsDBDetail::platformIds().cend())
-					{
-						for (auto plaformId : Utils::String::split(it->second, ',', true))
-							urls.push_back(path + "games?search=" + HttpReq::urlEncode(cleanName) + "&system=" + HttpReq::urlEncode(Utils::String::trim(plaformId)) + "&limit=25");
-					}
+					for (auto plaformId : Utils::String::split(PlatformIds::getPlatformNumbers(PlatformIds::Service::HfsDB, platform), ',', true))
+						urls.push_back(path + "games?search=" + HttpReq::urlEncode(cleanName) + "&system=" + HttpReq::urlEncode(Utils::String::trim(plaformId)) + "&limit=25");
 				}
 			}
 		}

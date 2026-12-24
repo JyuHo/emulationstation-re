@@ -1118,6 +1118,23 @@ extern "C"
 	void es_romm_save_name(const EsRommSave* save, EsText name, bool inArchive, void* out, EsAppend append);
 	bool es_romm_save_pack(EsTexts names, EsTexts paths, void* out, EsAppend append);   // false if one cannot be read
 
+	// The platforms of the systems are the ones of PlatformIds, and the texts are always valid
+	struct EsArcadeSystem
+	{
+		uint16_t number;   // at ScreenScraper
+		EsText shortName;
+		EsText name;
+	};
+
+	uint32_t es_platform_from_name(EsText name);
+	EsText es_platform_name(uint32_t platform);
+	// Commas separate them. Empty if the service, which is a PlatformIds::Service, does not know the platform
+	EsText es_platform_numbers(int32_t service, uint32_t platform);
+	int32_t es_platform_console(uint32_t platform);   // at RetroAchievements, or 0
+	bool es_console_uses_md5(int32_t console);        // of the whole file
+	bool es_hfsdb_is_home_system(int32_t system);     // not one of the arcade
+	bool es_arcade_system(size_t index, EsArcadeSystem* system);   // false after the last one
+
 	// Which medias stay on the disk. A kind is a Romm::Media, and "image" the one that the lists show, or less than 0
 	struct EsRommDisk
 	{

@@ -1,6 +1,5 @@
 #include "utils/Uri.h"
 #include "scrapers/ScreenScraper.h"
-#include "scrapers/ScreenScraperPlatformMap.h"
 #include "scrapers/ScraperKeys.h"
 
 #include "utils/TimeUtil.h"
@@ -56,13 +55,7 @@ const std::set<Scraper::ScraperMediaSource>& ScreenScraperScraper::getSupportedM
 
 bool ScreenScraperScraper::isSupportedPlatform(SystemData* system)
 {
-	auto& platforms = system->getPlatformIds();
-
-	for (auto platform : platforms)
-		if (screenScraperPlatformMap().find(platform) != screenScraperPlatformMap().cend())
-			return true;
-
-	return false;
+	return PlatformIds::isAnyPlatformKnown(PlatformIds::Service::ScreenScraper, system->getPlatformIds());
 }
 
 void ScreenScraperScraper::generateRequests(const ScraperSearchParams& params,
@@ -138,9 +131,9 @@ void ScreenScraperScraper::generateRequests(const ScraperSearchParams& params,
 	// Get the IDs of each platform from the ScreenScraper list
 	for (auto platformIt = platforms.cbegin(); platformIt != platforms.cend(); platformIt++)
 	{
-		auto mapIt = screenScraperPlatformMap().find(*platformIt);
-		if (mapIt != screenScraperPlatformMap().cend())
-			p_ids.push_back(mapIt->second);
+		const std::string number = getPlatformNumbers(PlatformIds::Service::ScreenScraper, *platformIt);
+		if (!number.empty())
+			p_ids.push_back((unsigned short)Utils::String::toInteger(number));
 		else
 		{
 			LOG(LogWarning) << "ScreenScraper: no support for platform " << getPlatformName(*platformIt);

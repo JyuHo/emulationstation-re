@@ -1,5 +1,6 @@
 // Result of the HfsDB scraper for one game, filtered for arcade systems whose result must belong to
 // the exact system.
+#include "es_rust.h"
 #include "ApiKeys.h"
 
 #ifdef HFS_DEV_LOGIN
@@ -9,25 +10,9 @@
 #include "utils/StringUtil.h"
 #include "utils/TimeUtil.h"
 
-namespace
-{
-	bool isOfOtherSystem(const HfsDB::Game& game)
-	{
-		if (game.system < 0)
-			return false;
-
-		for (const auto& [platform, id] : HfsDBDetail::platformIds())
-			if (platform != PlatformIds::ARCADE && platform != PlatformIds::NEOGEO && platform != PlatformIds::MODEL3 &&
-			    Utils::String::toInteger(id) == game.system)
-				return true;
-
-		return false;
-	}
-}   // namespace
-
 void HfsDBDetail::processGame(const HfsDB::Game& game, std::vector<ScraperSearchResult>& results, bool arcadeGame)
 {
-	if (arcadeGame && isOfOtherSystem(game))
+	if (arcadeGame && es_hfsdb_is_home_system(game.system))
 		return;
 
 	ScraperSearchResult result("HfsDB");
