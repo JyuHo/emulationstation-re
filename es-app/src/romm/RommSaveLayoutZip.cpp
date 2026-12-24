@@ -9,7 +9,9 @@
 #include "utils/ZipFile.h"
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
+#include <cstdio>
 #include <fstream>
 #include <sstream>
 #include <string>
@@ -18,6 +20,24 @@
 
 namespace Romm
 {
+	// False if the file cannot be read to its end: an empty save must not take the place of the one of the server
+	static bool readWhole(const std::string& path, std::string& bytes)
+	{
+		bytes.clear();
+		FILE* file = fopen(path.c_str(), "rb");
+		if (file == nullptr)
+			return false;
+
+		std::array<char, 16384> buffer{};
+		size_t size = 0;
+		while ((size = fread(buffer.data(), 1, buffer.size(), file)) > 0)
+			bytes.append(buffer.data(), size);
+
+		const bool complete = ferror(file) == 0;
+		fclose(file);
+		return complete;
+	}
+
 	// --- Stored zip ------------------------------------------------------------------------
 
 	static void put16(std::string& s, unsigned v)
@@ -44,8 +64,8 @@ namespace Romm
 
 		for (auto& member : sorted)
 		{
-			std::string data = readBinaryFile(member.second);
-			if (data.size() >= 0xFFFFFFFFULL)
+			std::string data;
+			if (!readWhole(member.second, data) || data.size() >= 0xFFFFFFFFULL)
 				return false;
 
 			unsigned crc = Utils::Zip::ZipFile::computeCRC(0, data.data(), data.size());
@@ -106,8 +126,7 @@ namespace Romm
 
 		if (unit.saveFiles.size() == 1 && !layout.saveIsFolder)
 		{
-			bytes = readBinaryFile(unit.saveFiles[0]);
-			return true;
+			return readWhole(unit.saveFiles[0], bytes) && !bytes.empty();   // readLocal takes no empty file
 		}
 
 		return writeZip(detail::saveMembers(layout, unit), bytes);
@@ -116,7 +135,8 @@ namespace Romm
 	// Never outside the target folder
 	static bool safeMember(const std::string& name)
 	{
-		return !name.empty() && name[0] != '/' && name.find("..") == std::string::npos && name.find('\\') == std::string::npos;
+		// ".." is a folder only when it is alone: it can be in the name of a game
+		return !name.empty() && name[0] != '/' && ("/" + name + "/").find("/../") == std::string::npos && name.find('\\') == std::string::npos;
 	}
 
 	bool RommSaveLayout::placeSave(const SaveLayout& layout, const std::string& downloaded, const std::string& shape, const std::string& serverFileName)
@@ -136,8 +156,7 @@ namespace Romm
 				return false;
 
 			std::string target = Utils::FileSystem::combine(layout.saveDir, layout.saveStem + ext);
-			Utils::FileSystem::removeFile(target);
-			return Utils::FileSystem::renameFile(downloaded, target, true) && Utils::FileSystem::exists(target);
+			return Utils::FileSystem::exists(downloaded, false) && Utils::FileSystem::renameFile(downloaded, target, true);
 		}
 
 		Utils::Zip::ZipFile zip;
@@ -165,8 +184,12 @@ namespace Romm
 
 			std::string full = Utils::FileSystem::combine(root, target);
 			Utils::FileSystem::createDirectory(Utils::FileSystem::getParent(full));
-			if (!zip.extract(name, full, true))
+			const std::string part = full + ".romm-part";
+			if (!zip.extract(name, part, true) || !Utils::FileSystem::renameFile(part, full, true))
+			{
+				Utils::FileSystem::removeFile(part);
 				return false;
+			}
 		}
 
 		return true;

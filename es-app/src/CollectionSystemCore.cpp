@@ -15,7 +15,6 @@
 #include "ThemeData.h"
 #include "LocaleES.h"
 #include <pugixml/src/pugixml.hpp>
-#include <fstream>
 #include "Gamelist.h"
 #include "views/gamelist/ISimpleGameListView.h"
 #include "PlatformId.h"
@@ -56,8 +55,7 @@ void CollectionSystemManager::saveCustomCollection(SystemData* sys)
 		{
 			std::string relativeTo = Paths::getRootPath();
 
-			std::ofstream configFile;
-			configFile.open(getCustomCollectionConfigPath(name));
+			std::string text;
 			for (auto iter = games.cbegin(); iter != games.cend(); ++iter)
 			{
 				std::string path = (*iter)->getKey();
@@ -65,10 +63,12 @@ void CollectionSystemManager::saveCustomCollection(SystemData* sys)
 				// Allow collection items to be portable, relative to home
 				path = Utils::FileSystem::createRelativePath(path, relativeTo, true);
 
-				configFile << path << std::endl;
+				text += path + "\n";
 			}
 
-			configFile.close();
+			const std::string configFile = getCustomCollectionConfigPath(name);
+			if (!Utils::FileSystem::replaceFile(configFile, text))
+				LOG(LogError) << "Unable to save " << configFile;
 		}
 	}
 	else

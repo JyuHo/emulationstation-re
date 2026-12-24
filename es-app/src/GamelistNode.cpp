@@ -12,6 +12,7 @@
 #include "SystemData.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
+#include "utils/XmlFile.h"
 
 #include <pugixml/src/pugixml.hpp>
 
@@ -81,8 +82,7 @@ bool saveToXml(FileData* file, const std::string& fileName, bool fullPaths)
 		if (!Utils::FileSystem::exists(folder))
 			Utils::FileSystem::createDirectory(folder);
 
-		Utils::FileSystem::removeFile(fileName);
-		if (!doc.save_file(WINSTRINGW(fileName).c_str()))
+		if (!Utils::FileSystem::replaceXml(fileName, doc, Utils::FileSystem::FileKind::Temporary))
 		{
 			LOG(LogError) << "Error saving metadata to \"" << fileName << "\" (for system " << system->getName() << ")!";
 			return false;

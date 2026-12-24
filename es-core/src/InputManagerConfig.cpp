@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <mutex>
 #include "utils/StringUtil.h"
+#include "utils/XmlFile.h"
 #include "LocaleES.h"
 #include "Paths.h"
 #include <es-launcher/EvdevLayout.h>
@@ -119,6 +120,9 @@ void InputManager::writeDeviceConfig(InputConfig* config)
 		if (!result)
 		{
 			LOG(LogError) << "Error parsing input config: " << result.description();
+
+			// the devices after the error are about to be lost
+			Utils::FileSystem::keepDamagedFile(path);
 		}
 		else
 		{
@@ -146,7 +150,8 @@ void InputManager::writeDeviceConfig(InputConfig* config)
 		root = doc.append_child("inputList");
 
 	config->writeToXML(root);
-	doc.save_file(WINSTRINGW(path).c_str());
+	if (!Utils::FileSystem::replaceXml(path, doc))
+		LOG(LogError) << "Unable to save " << path;
 
 	/* create a es_last_input.cfg so that people can easily share their config */
 	pugi::xml_document lastdoc;

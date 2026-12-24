@@ -13,6 +13,7 @@
 #include "SystemData.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
+#include "utils/XmlFile.h"
 
 #include <pugixml/src/pugixml.hpp>
 
@@ -127,11 +128,20 @@ void updateGamelist(SystemData* system)
 		if (!result)
 			LOG(LogError) << "Error parsing XML file \"" << xmlReadPath << "\"!\n	" << result.description();
 
+		bool complete = result;
 		root = doc.child("gameList");
 		if (!root)
 		{
 			LOG(LogError) << "Could not find <gameList> node in gamelist \"" << xmlReadPath << "\"!";
 			root = doc.append_child("gameList");
+			complete = false;
+		}
+
+		// what could not be read is about to be lost
+		if (!complete && !Utils::FileSystem::keepDamagedFile(xmlReadPath))
+		{
+			LOG(LogError) << "Unable to keep a copy of the damaged gamelist \"" << xmlReadPath << "\": it is left as it is";
+			return;
 		}
 	}
 	else   // set up an empty gamelist to append to
@@ -181,7 +191,7 @@ void updateGamelist(SystemData* system)
 
 		LOG(LogInfo) << "Added/Updated " << numUpdated << " entities in '" << xmlReadPath << "'";
 
-		if (!doc.save_file(WINSTRINGW(xmlWritePath).c_str()))
+		if (!Utils::FileSystem::replaceXml(xmlWritePath, doc))
 			LOG(LogError) << "Error saving gamelist.xml to \"" << xmlWritePath << "\" (for system " << system->getName() << ")!";
 		else
 			clearTemporaryGamelistRecovery(system);

@@ -71,16 +71,18 @@ namespace Utils
 				return false;
 			}
 
-			while ((size = fread(buf, 1, 512, source)))   // NOLINT
-				fwrite(buf, 1, size, dest);
+			bool copied = true;
+			while (copied && (size = fread(buf, 1, 512, source)) > 0)
+				copied = fwrite(buf, 1, size, dest) == size;
 
-			fclose(dest);
+			copied = ferror(source) == 0 && copied;
+			copied = fclose(dest) == 0 && copied;   // a full disk is often only noticed here
 			fclose(source);
 
 			FileCache::remove(path);
 			FileCache::remove(pathD);
 
-			return true;
+			return copied;
 		}   // removeFile
 
 	}   // namespace FileSystem
