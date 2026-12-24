@@ -1,14 +1,14 @@
 #pragma once
 
-#ifndef ES_APP_ISO_IMAGE_H
-#define ES_APP_ISO_IMAGE_H
+#ifndef ES_REFERENCE_ISO_IMAGE_H
+#define ES_REFERENCE_ISO_IMAGE_H
 
 #include <cstdint>
 #include <string>
 
 // Reading the parts of a PS1/PS2/PSP ISO image that name the game. Only the
 // sectors that are needed are read, never the whole image.
-namespace IsoImage
+namespace reference::IsoImage
 {
 	// Sector layout of an ISO or raw BIN image.
 	bool layout(const std::string& path, std::size_t& sectorSize, std::size_t& dataOffset);
@@ -28,6 +28,6 @@ namespace IsoImage
 
 	// "<DISC_ID>_<DISC_VERSION>" from a PSP PARAM.SFO payload.
 	std::string parsePspParamSfo(const std::string& sfo);
-}   // namespace IsoImage
+}   // namespace reference::IsoImage
 
 #endif

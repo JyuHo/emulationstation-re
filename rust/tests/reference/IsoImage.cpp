@@ -1,4 +1,5 @@
-#include "IsoImage.h"
+// The C++ code that es-utils/src/iso.rs replaced.
+#include "reference/IsoImage.h"
 
 // Minimal ISO9660 reader used to find the disc id of PSP and PlayStation images. It detects the
 // sector size of raw BIN dumps, walks the primary volume descriptor and root directory, and
@@ -9,6 +10,11 @@
 #include <cstring>
 #include <fstream>
 #include <vector>
+
+namespace reference
+{
+}
+using namespace reference;
 
 namespace
 {
@@ -56,7 +62,7 @@ namespace
 	}
 }   // namespace
 
-namespace IsoImage
+namespace reference::IsoImage
 {
 	bool layout(const std::string& path, std::size_t& sectorSize, std::size_t& dataOffset)
 	{
@@ -225,4 +231,4 @@ namespace IsoImage
 
 		return discId + "_" + (discVersion.empty() ? "1.00" : discVersion);
 	}
-}   // namespace IsoImage
+}   // namespace reference::IsoImage

@@ -1,4 +1,5 @@
-#include "N64Rom.h"
+// The C++ code that es-utils/src/nintendo64.rs replaced.
+#include "reference/N64Rom.h"
 
 #include "utils/md5.h"
 
@@ -6,6 +7,11 @@
 #include <cctype>
 #include <fstream>
 #include <vector>
+
+namespace reference
+{
+}
+using namespace reference;
 
 namespace
 {
@@ -67,7 +73,7 @@ namespace
 	}
 }   // namespace
 
-namespace N64Rom
+namespace reference::N64Rom
 {
 	bool readHeader(const std::string& path, Header& header)
 	{
@@ -122,4 +128,4 @@ namespace N64Rom
 		    { return (char)std::toupper(c); });
 		return true;
 	}
-}   // namespace N64Rom
+}   // namespace reference::N64Rom

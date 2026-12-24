@@ -391,6 +391,33 @@ extern "C"
 	bool es_decoration_overlay(EsText folder, EsText name, bool isImage, void* out, EsAppend append);
 	bool es_decoration_find(const EsDecorationSearch* search, void* out, EsAppend append);
 
+	// The identifiers of games in the names of their saved states. Nothing is given when a game has none.
+	enum EsGameId : int32_t
+	{
+		ES_GAME_ID_DOLPHIN,
+		ES_GAME_ID_PLAYSTATION,
+		ES_GAME_ID_PLAYSTATION_2,
+		ES_GAME_ID_PSP,
+		ES_GAME_ID_NINTENDO_3DS,
+	};
+
+	void es_game_id(EsGameId kind, EsText path, void* out, EsAppend append);
+
+	// The names of Nintendo 64 games for Mupen64Plus. It remembers them until their file changes.
+	struct EsN64Library;
+
+	enum EsN64Name : int32_t
+	{
+		ES_N64_NAME_HEADER,
+		ES_N64_NAME_GOOD,   // in mupen64plus.ini
+		ES_N64_NAME_STATE_PREFIX,
+	};
+
+	EsN64Library* es_n64_open();
+	void es_n64_close(EsN64Library* library);
+	void es_n64_set_folder(EsN64Library* library, EsText folder);
+	void es_n64_name(EsN64Library* library, EsN64Name kind, EsText path, void* out, EsAppend append);
+
 	// The EEPROM of the Xbox, for es-launcher
 	uint32_t es_xbox_language(EsText language);   // 0 when it is automatic or unknown
 	bool es_xbox_set_language(EsText path, EsText language);

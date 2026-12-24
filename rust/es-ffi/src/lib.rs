@@ -17,6 +17,7 @@ mod decorations;
 mod disk;
 mod expression;
 mod files;
+mod game_id;
 mod gamepad;
 mod games_db;
 mod genre;

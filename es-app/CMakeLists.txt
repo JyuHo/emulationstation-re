@@ -461,13 +461,9 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigsN64.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigsN3ds.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/N64Identity.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/N64Rom.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/N3dsRom.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/MupenDatabase.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/GameIdentity.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/UinputKeyboard.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/StateHotkey.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/IsoImage.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigFile.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigXml.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigXmlEmulator.cpp
@@ -1091,10 +1087,10 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigMatch.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigTokens.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigsStandalone.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/GameIdentity.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/IsoImage.cpp)
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/GameIdentity.cpp)
     target_include_directories(es-app-state-indexing-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src)
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-app-state-indexing-tests PRIVATE es-rust)
     target_compile_options(es-app-state-indexing-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-state-indexing-tests COMMAND es-app-state-indexing-tests)
 
@@ -1106,10 +1102,10 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigMatch.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigTokens.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigsStandalone.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/GameIdentity.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/IsoImage.cpp)
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/GameIdentity.cpp)
     target_include_directories(es-app-duckstation-state-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src)
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-app-duckstation-state-tests PRIVATE es-rust)
     target_compile_options(es-app-duckstation-state-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-duckstation-state-tests COMMAND es-app-duckstation-state-tests)
 
@@ -1121,10 +1117,10 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigMatch.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigTokens.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigsStandalone.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/GameIdentity.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/IsoImage.cpp)
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/GameIdentity.cpp)
     target_include_directories(es-app-psp-state-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src)
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-app-psp-state-tests PRIVATE es-rust)
     target_compile_options(es-app-psp-state-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-psp-state-tests COMMAND es-app-psp-state-tests)
 
@@ -1207,23 +1203,12 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigMatch.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigTokens.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigsN64.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/N64Identity.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/N64Rom.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/MupenDatabase.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp)
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/N64Identity.cpp)
     target_include_directories(es-app-n64-state-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src)
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-app-n64-state-tests PRIVATE es-rust)
     target_compile_options(es-app-n64-state-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-n64-state-tests COMMAND es-app-n64-state-tests)
-
-    add_executable(es-app-mupen-database-tests
-        ${CMAKE_CURRENT_SOURCE_DIR}/tests/mupen_database_tests.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/MupenDatabase.cpp)
-    target_include_directories(es-app-mupen-database-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
-    target_compile_options(es-app-mupen-database-tests PRIVATE -Wall -Wextra)
-    add_test(NAME es-app-mupen-database-tests COMMAND es-app-mupen-database-tests)
 
     add_executable(es-app-n3ds-state-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/n3ds_state_tests.cpp
@@ -1233,9 +1218,10 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigMatch.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigTokens.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigsN3ds.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/N3dsRom.cpp)
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/GameIdentity.cpp)
     target_include_directories(es-app-n3ds-state-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src)
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-app-n3ds-state-tests PRIVATE es-rust)
     target_compile_options(es-app-n3ds-state-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-n3ds-state-tests COMMAND es-app-n3ds-state-tests)
 

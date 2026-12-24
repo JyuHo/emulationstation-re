@@ -2,7 +2,6 @@
 // Built with -DES_TESTS=ON, run with ctest.
 
 #include "N64Identity.h"
-#include "N64Rom.h"
 #include "SaveStateConfigFile.h"
 
 #include <algorithm>
@@ -104,27 +103,6 @@ namespace
 		writeFile(path, data.data(), data.size());
 	}
 
-	void testRom()
-	{
-		TempDir temp;
-		const std::vector<unsigned char> rom = makeRom();
-		const std::vector<unsigned char> little = makeLittleRom(rom);
-		writeFile(temp.path("game.z64"), rom.data(), rom.size());
-		writeFile(temp.path("game.n64"), little.data(), little.size());
-
-		N64Rom::Header header;
-		CHECK(N64Rom::readHeader(temp.path("game.z64").string(), header));
-		CHECK(header.name == "TEST GAME");
-		CHECK(header.crc1 == 0xAABBCCDD);
-		CHECK(header.crc2 == 0x11223344);
-
-		std::string md5;
-		CHECK(N64Rom::md5(temp.path("game.z64").string(), md5));
-		CHECK(md5 == kMd5);
-		CHECK(N64Rom::md5(temp.path("game.n64").string(), md5));
-		CHECK(md5 == kMd5);
-	}
-
 	void writeDatabase(TempDir& temp)
 	{
 		writeFile(temp.path("mupen64plus.ini"),
@@ -146,6 +124,12 @@ namespace
 		writeFile(temp.path("game.z64"), rom.data(), rom.size());
 		CHECK(N64Identity::stateName(temp.path("game.z64").string()) == "TEST GAME");
 		CHECK(N64Identity::statePrefix(temp.path("game.z64").string()) == "Test Game (U) [!]-2B3873BA");
+
+		// the same cartridge in another order: the hash is that of the first one
+		const std::vector<unsigned char> little = makeLittleRom(rom);
+		writeFile(temp.path("game.n64"), little.data(), little.size());
+		CHECK(N64Identity::stateName(temp.path("game.n64").string()) == "TEST GAME");
+		CHECK(N64Identity::statePrefix(temp.path("game.n64").string()) == "Test Game (U) [!]-2B3873BA");
 	}
 
 	void testUnknownRom(TempDir& temp)
@@ -181,7 +165,6 @@ int main()
 {
 	TempDir temp;
 
-	testRom();
 	testIdentity(temp);
 	testUnknownRom(temp);
 	testPatterns();

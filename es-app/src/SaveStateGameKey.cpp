@@ -2,7 +2,6 @@
 
 #include "FileData.h"
 #include "GameIdentity.h"
-#include "N3dsRom.h"
 #include "N64Identity.h"
 #include "utils/FileSystemUtil.h"
 
@@ -30,10 +29,7 @@ std::string SaveStateConfig::getGameKey(FileData* game)
 		return N64Identity::stateName(game->getPath());
 
 	if (gameKey == "3ds")
-	{
-		std::string id;
-		return N3dsRom::programId(game->getPath(), id) ? id : "";
-	}
+		return GameIdentity::n3dsProgramId(game->getPath());
 
 	return nofileextension ? Utils::FileSystem::getStem(game->getPath()) : Utils::FileSystem::getFileName(game->getPath());
 }
