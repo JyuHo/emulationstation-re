@@ -8,6 +8,7 @@
 #include <atomic>
 #include "ApiSystem.h"
 #include "ApiSystemInternal.h"
+#include "LedColor.h"
 #include "Settings.h"
 #include "Log.h"
 #include "HttpReq.h"
@@ -77,7 +78,8 @@ bool ApiSystem::getLED(int& red, int& green, int& blue)
 		if (mSystemLedType != LED_TYPE_NONE)
 			break;
 
-		if (entry.find("joystick-left") != std::string::npos)
+		const EsLight light = es_led_light(Utils::RustText::view(entry));
+		if (light == ES_LIGHT_RG_VITA_PRO)
 		{
 			LED_COLOUR_NAME = "rg_vita_pro";
 			mSystemLedType = LED_TYPE_UNIFIED;
@@ -85,7 +87,7 @@ bool ApiSystem::getLED(int& red, int& green, int& blue)
 			break;
 		}
 
-		if (entry.find("rgb:kbd_backlight") != std::string::npos)
+		if (light == ES_LIGHT_CUBEXX)
 		{
 			LED_COLOUR_NAME = "cubexx";
 			mSystemLedType = LED_TYPE_UNIFIED;
@@ -93,7 +95,7 @@ bool ApiSystem::getLED(int& red, int& green, int& blue)
 			break;
 		}
 
-		if (entry.find("go_s:rgb:joystick_rings") != std::string::npos)
+		if (light == ES_LIGHT_LEGION_GO_S)
 		{
 			LED_COLOUR_NAME = "legiongos";
 			mSystemLedType = LED_TYPE_UNIFIED;
@@ -101,7 +103,7 @@ bool ApiSystem::getLED(int& red, int& green, int& blue)
 			break;
 		}
 
-		if (entry.find("go:rgb:joystick_rings") != std::string::npos)
+		if (light == ES_LIGHT_LEGION_GO)
 		{
 			LED_COLOUR_NAME = "legiongo";
 			mSystemLedType = LED_TYPE_UNIFIED;
@@ -109,9 +111,7 @@ bool ApiSystem::getLED(int& red, int& green, int& blue)
 			break;
 		}
 
-		if (entry.find("multicolor") != std::string::npos ||
-		    entry.find(":rgb:joystick_rings") != std::string::npos ||
-		    entry.find("rgb:l1") != std::string::npos)
+		if (light == ES_LIGHT_COLOR)
 		{
 			std::string ledColourPath = entry + "/multi_intensity";
 			if (Utils::FileSystem::exists(ledColourPath))
@@ -124,7 +124,7 @@ bool ApiSystem::getLED(int& red, int& green, int& blue)
 		}
 
 		// Fallback check for the Ayn Odin monochrome LEDs
-		if (entry.find("left_joystick") != std::string::npos)
+		if (light == ES_LIGHT_MONOCHROME)
 		{
 			LED_COLOUR_NAME = "monochrome";
 			mSystemLedType = LED_TYPE_UNIFIED;
@@ -142,7 +142,7 @@ bool ApiSystem::getLED(int& red, int& green, int& blue)
 			break;
 		}
 
-		if (entry.find("l:b1") != std::string::npos)
+		if (light == ES_LIGHT_ADDRESSABLE)
 		{
 			found_addressable = true;
 		}
@@ -179,20 +179,13 @@ bool ApiSystem::getLED(int& red, int& green, int& blue)
 		else if (Utils::FileSystem::exists(LED_COLOUR_NAME))
 		{
 			std::string colourValue = Utils::FileSystem::readAllText(LED_COLOUR_NAME);
-			std::stringstream ss(colourValue);
-			std::string token;
+			LedColor color;
+			if (!color.read(colourValue))
+				LOG(LogWarning) << "ApiSystem::getLED > unexpected color in " << LED_COLOUR_NAME << ": " << colourValue;
 
-			// Extract red value
-			std::getline(ss, token, ' ');
-			red = std::stoi(token);
-
-			// Extract green value
-			std::getline(ss, token, ' ');
-			green = std::stoi(token);
-
-			// Extract blue value
-			std::getline(ss, token);
-			blue = std::stoi(token);
+			red = color.values[0];
+			green = color.values[1];
+			blue = color.values[2];
 
 			executeScript("batocera-led-handheld block_color_changes");   // temporarily prevent changes from external daemon
 			LOG(LogInfo) << "ApiSystem::getLED > LED colours are:" << red << " " << green << " " << blue;

@@ -123,6 +123,7 @@ A module is done when the parity test passes. A difference with the old code is 
 | Mix of the sounds | the fades and the volume of the music, the voices and the limit of `Mixer`. The decoders and SDL stay in C++ | None |
 | RomM: synchronization of the saves | the request that describes the saves of the device, and what to do of each answer of the server. The transfers stay in C++ | None |
 | RomM: collections and BIOS files of the server | what the server tells of them, and the names of the collections in ES: shown, for a file, and free. The requests and the files of ES stay in C++ | None |
+| Lights of the handheld consoles | which light a console has, the color of the settings and the order of the colors for each light. The files and the scripts stay in C++ | A color in `batocera.conf` that is not one no longer closes ES: the default one is used |
 | Releases of ES | reading `latest.json` and comparing two versions | A version with a number too large could stop the program |
 | Other files and answers in JSON | web API, emulator catalog, releases, keyboard files, NetPlay lobby, sound cards, discs of a game and pictures of the screensaver, read and written with `Utils::Json` | A file that is not as expected could stop the program. The web API gives the theme of a system once: it was there twice, and the second one was right |
 

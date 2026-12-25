@@ -1876,6 +1876,23 @@ extern "C"
 	EsVersusStanding es_versus_standing(EsText answer);
 	void es_versus_ask_ranking(const EsVersus* versus, EsText key, void* out, EsAppend append);   // the key can be empty
 	bool es_versus_ranking(EsText answer, EsVersusOwnRank* own, void* out, EsAddVersusRanked add);
+
+	// The lights of the handheld consoles
+	enum EsLight : uint8_t
+	{
+		ES_LIGHT_OTHER,
+		ES_LIGHT_RG_VITA_PRO,
+		ES_LIGHT_CUBEXX,
+		ES_LIGHT_LEGION_GO_S,
+		ES_LIGHT_LEGION_GO,
+		ES_LIGHT_COLOR,   // it has a file with its colors
+		ES_LIGHT_MONOCHROME,
+		ES_LIGHT_ADDRESSABLE   // one file for each color
+	};
+
+	EsLight es_led_light(EsText path);
+	bool es_led_read(EsText text, int32_t (*color)[3]);   // red, green and blue. False if it is not a color
+	void es_led_write(const int32_t (*color)[3], EsText channels, void* out, EsAppend append);
 }
 
 #endif   // ES_RUST_H
