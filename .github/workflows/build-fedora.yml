@@ -33,7 +33,10 @@ jobs:
     # Pinned on purpose: a package built on a Fedora needs that Fedora's glibc or newer (the v2.1.0
     # RPM, built on `latest`, needed glibc 2.43, which Fedora 43 does not have). Use the oldest Fedora the package should
     # install on, and move it up when that release reaches its end of life.
-    container: fedora:44
+    container:
+      image: fedora:44
+      # the tests write many small files and wait for the disk each time: /tmp is in memory
+      options: --tmpfs /tmp
     defaults:
       run:
         shell: bash
@@ -63,7 +66,7 @@ jobs:
       - name: Build the package
         env:
           CCACHE_DIR: ${{ github.workspace }}/.ccache
-          CCACHE_MAXSIZE: 500M
+          CCACHE_MAXSIZE: 300M  # a whole build takes 80 to 140 MB, the rest is from older ones
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           ccache --zero-stats

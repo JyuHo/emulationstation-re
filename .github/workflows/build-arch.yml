@@ -54,7 +54,7 @@ jobs:
       - name: Build the package
         env:
           CCACHE_DIR: ${{ github.workspace }}/.ccache
-          CCACHE_MAXSIZE: 500M
+          CCACHE_MAXSIZE: 300M  # a whole build takes 80 to 140 MB, the rest is from older ones
         run: |
           useradd -m builder
           echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder

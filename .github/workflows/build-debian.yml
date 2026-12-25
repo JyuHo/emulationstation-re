@@ -38,7 +38,10 @@ jobs:
   debian:
     name: Debian trixie ${{ inputs.arch }}
     runs-on: ${{ inputs.runner }}
-    container: debian:trixie
+    container:
+      image: debian:trixie
+      # the tests write many small files and wait for the disk each time: /tmp is in memory
+      options: --tmpfs /tmp
     steps:
       - name: Install build tools
         run: |
@@ -65,7 +68,7 @@ jobs:
       - name: Build the package
         env:
           CCACHE_DIR: ${{ github.workspace }}/.ccache
-          CCACHE_MAXSIZE: 500M
+          CCACHE_MAXSIZE: 300M  # a whole build takes 80 to 140 MB, the rest is from older ones
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           ccache --zero-stats

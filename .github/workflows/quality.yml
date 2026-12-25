@@ -25,7 +25,10 @@ jobs:
   clang-tidy:
     name: no-PCH build and clang-tidy
     runs-on: ubuntu-24.04
-    container: debian:trixie
+    container:
+      image: debian:trixie
+      # the tests write many small files and wait for the disk each time: /tmp is in memory
+      options: --tmpfs /tmp
     steps:
       - name: Install the tools
         run: |
@@ -62,7 +65,7 @@ jobs:
       - name: Build without precompiled headers
         env:
           CCACHE_DIR: ${{ github.workspace }}/.ccache
-          CCACHE_MAXSIZE: 500M
+          CCACHE_MAXSIZE: 300M  # a whole build takes 80 to 140 MB, the rest is from older ones
         run: |
           ccache --zero-stats
           cmake --build build -j"$(nproc)"
