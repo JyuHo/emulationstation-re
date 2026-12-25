@@ -10,6 +10,7 @@
 #include <SDL3/SDL.h>
 #include <iostream>
 #include <assert.h>
+#include "SdlAxis.h"
 #include "Settings.h"
 #include <algorithm>
 #include <mutex>
@@ -204,9 +205,10 @@ bool InputManager::loadFromSdlMapping(InputConfig* config, const std::string& ma
 		{
 		case 'a':
 		{
+			const SdlAxis axis = readSdlAxis(value.substr(idx + 1));
 			input.type = InputType::TYPE_AXIS;
-			input.id = Utils::String::toInteger(value.substr(idx + 1));
-			input.value = 1 * valueSign;
+			input.id = axis.id;
+			input.value = axis.direction * valueSign;
 			input.configured = true;
 
 			// Invert directions for these mappings

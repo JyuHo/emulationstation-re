@@ -1049,6 +1049,14 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/src)
     add_test(NAME es-core-math-tests COMMAND es-core-math-tests)
 
+    add_executable(es-core-sdl-axis-tests
+        ${CMAKE_SOURCE_DIR}/es-core/tests/sdl_axis_tests.cpp
+        ${ES_STRINGUTIL_SOURCES})
+    target_include_directories(es-core-sdl-axis-tests PRIVATE
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_compile_options(es-core-sdl-axis-tests PRIVATE -Wall -Wextra)
+    add_test(NAME es-core-sdl-axis-tests COMMAND es-core-sdl-axis-tests)
+
     add_executable(es-core-shell-escape-tests
         ${CMAKE_SOURCE_DIR}/es-core/tests/shell_escape_tests.cpp
         ${ES_STRINGUTIL_SOURCES})
