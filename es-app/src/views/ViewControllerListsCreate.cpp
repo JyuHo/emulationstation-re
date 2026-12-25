@@ -45,6 +45,44 @@
 #include "VolumeControl.h"
 #include "guis/GuiNetPlay.h"
 #include "Gamelist.h"
+#include "utils/RustText.h"
+#include "es_rust.h"
+
+// The view that the settings and the theme ask for. The text of its name is one of those of wanted
+static EsGameViewChoice chooseGameView(ThemeData* theme, const EsGameViewWanted& wanted)
+{
+	const std::vector<std::string> names = { Utils::RustText::text(wanted.everywhere), Utils::RustText::text(wanted.here), Utils::RustText::text(wanted.byDefault), "grid", "video", "gamecarousel" };
+
+	std::vector<std::string> bases;
+	for (const auto& name : names)
+		bases.push_back(theme->isCustomView(name) ? theme->getCustomViewBaseType(name) : "");
+
+	std::vector<EsGameView> views;
+	for (size_t i = 0; i < names.size(); i++)
+		if (theme->hasView(names[i]))
+			views.push_back({ Utils::RustText::view(names[i]), Utils::RustText::view(bases[i]) });
+
+	return es_game_view_choose({ views.data(), views.size() }, &wanted);
+}
+
+// Without a choice, a system whose games have videos or thumbnails gets a view that shows them
+ViewController::GameListViewType ViewController::findGameListViewType(SystemData* system, bool looksForVideos, bool looksForThumbnails, GameListViewType otherwise)
+{
+	if (!looksForVideos && !looksForThumbnails)
+		return otherwise;
+
+	bool hasThumbnail = false;
+	for (auto file : system->getRootFolder()->getFilesRecursive(GAME | FOLDER))
+	{
+		if (looksForVideos && !file->getVideoPath().empty())
+			return VIDEO;
+
+		hasThumbnail = hasThumbnail || !file->getThumbnailPath().empty();
+		if (hasThumbnail && !looksForVideos)
+			break;
+	}
+	return hasThumbnail ? DETAILED : otherwise;
+}
 
 std::shared_ptr<IGameListView> ViewController::getGameListView(SystemData* system, bool loadIfnull, const std::function<void()>& createAsPopupAndSetExitFunction)
 {
@@ -65,92 +103,17 @@ std::shared_ptr<IGameListView> ViewController::getGameListView(SystemData* syste
 	// if we didn't, make it, remember it, and return it
 	std::shared_ptr<IGameListView> view;
 
-	bool themeHasGamecarouselView = system->getTheme()->hasView("gamecarousel");
-	bool themeHasVideoView = system->getTheme()->hasView("video");
-	bool themeHasGridView = system->getTheme()->hasView("grid");
+	const std::string everywhere = Settings::getInstance()->getString("GamelistViewStyle");
+	const std::string here = system->getSystemViewMode();
+	const std::string byDefault = system->getTheme()->getDefaultView();
 
-	// decide type
-	GameListViewType selectedViewType = AUTOMATIC;
-	bool allowDetailedDowngrade = false;
-	bool forceView = false;
+	const auto choice = chooseGameView(system->getTheme().get(), { Utils::RustText::view(everywhere), Utils::RustText::view(here), Utils::RustText::view(byDefault) });
+	const std::string customThemeName = Utils::RustText::text(choice.name);
+	const auto selectedViewType = findGameListViewType(system, choice.looksForVideos, choice.looksForThumbnails, static_cast<GameListViewType>(choice.kind));
 
-	std::string viewPreference = Settings::getInstance()->getString("GamelistViewStyle");
-	if (!system->getTheme()->hasView(viewPreference))
-		viewPreference = "automatic";
-
-	std::string customThemeName;
-	Vector2f gridSizeOverride = Vector2f::parseString(Settings::getInstance()->getString("DefaultGridSize"));
-	if (viewPreference != "automatic" && !system->getSystemViewMode().empty() && system->getTheme()->hasView(system->getSystemViewMode()) && system->getSystemViewMode() != viewPreference)
-		gridSizeOverride = Vector2f(0, 0);
-
-	Vector2f bySystemGridOverride = system->getGridSizeOverride();
-	if (bySystemGridOverride != Vector2f(0, 0))
-		gridSizeOverride = bySystemGridOverride;
-
-	if (!system->getSystemViewMode().empty() && system->getTheme()->hasView(system->getSystemViewMode()))
-	{
-		viewPreference = system->getSystemViewMode();
-		forceView = true;
-	}
-
-	if (viewPreference == "automatic")
-	{
-		auto defaultView = system->getTheme()->getDefaultView();
-		if (!defaultView.empty() && system->getTheme()->hasView(defaultView))
-			viewPreference = defaultView;
-	}
-
-	if (system->getTheme()->isCustomView(viewPreference))
-	{
-		auto baseClass = system->getTheme()->getCustomViewBaseType(viewPreference);
-		if (!baseClass.empty())   // this is a customView
-		{
-			customThemeName = viewPreference;
-			viewPreference = baseClass;
-		}
-	}
-
-	if (viewPreference.compare("basic") == 0)
-		selectedViewType = BASIC;
-	else if (viewPreference.compare("detailed") == 0)
-	{
-		auto defaultView = system->getTheme()->getDefaultView();
-		if (!defaultView.empty() && system->getTheme()->hasView(defaultView) && defaultView != "detailed")
-			allowDetailedDowngrade = true;
-
-		selectedViewType = DETAILED;
-	}
-	else if (themeHasGridView && viewPreference.compare("grid") == 0)
-		selectedViewType = GRID;
-	else if (themeHasVideoView && viewPreference.compare("video") == 0)
-		selectedViewType = VIDEO;
-	else if (themeHasGamecarouselView && viewPreference.compare("gamecarousel") == 0)
-		selectedViewType = GAMECAROUSEL;
-
-	if (!forceView && (selectedViewType == AUTOMATIC || allowDetailedDowngrade))
-	{
-		selectedViewType = BASIC;
-
-		if (system->getTheme()->getDefaultView() != "basic")
-		{
-			std::vector<FileData*> files = system->getRootFolder()->getFilesRecursive(GAME | FOLDER);
-			for (auto it = files.cbegin(); it != files.cend(); it++)
-			{
-				if (!allowDetailedDowngrade && themeHasVideoView && !(*it)->getVideoPath().empty())
-				{
-					selectedViewType = VIDEO;
-					break;
-				}
-				else if (!(*it)->getThumbnailPath().empty())
-				{
-					selectedViewType = DETAILED;
-
-					if (!themeHasVideoView)
-						break;
-				}
-			}
-		}
-	}
+	Vector2f gridSizeOverride = system->getGridSizeOverride();
+	if (gridSizeOverride == Vector2f(0, 0) && choice.hasCommonGrid)
+		gridSizeOverride = Vector2f::parseString(Settings::getInstance()->getString("DefaultGridSize"));
 
 	// Create the view
 	switch (selectedViewType)

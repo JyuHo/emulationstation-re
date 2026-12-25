@@ -20,6 +20,8 @@
 
 #include "components/VideoVlcComponent.h"
 #include "utils/StringUtil.h"
+#include "utils/RustText.h"
+#include "es_rust.h"
 
 void DetailedContainer::updateText(FileData* file)
 {
@@ -27,28 +29,6 @@ void DetailedContainer::updateText(FileData* file)
 
 	auto valueOrUnknown = [](const std::string& value)
 	{ return value.empty() ? _("Unknown") : value; };
-	auto valueOrOne = [](const std::string& value)
-	{
-		auto split = value.rfind('+');
-		if (split != std::string::npos)
-			return value.substr(0, split);
-
-		split = value.rfind('-');
-		if (split != std::string::npos)
-			return value.substr(split + 1);
-
-		std::string ret = value;
-
-		int count = Utils::String::toInteger(value);
-
-		if (count >= 10)
-			ret = "9";
-		else if (count == 0)
-			ret = "1";
-
-		return ret;
-	};
-
 	mRating.setValue(file->getMetadata(MetaDataId::Rating));
 	mReleaseDate.setValue(file->getMetadata(MetaDataId::ReleaseDate));
 	mDeveloper.setValue(valueOrUnknown(file->getMetadata(MetaDataId::Developer)));
@@ -56,7 +36,12 @@ void DetailedContainer::updateText(FileData* file)
 	mGenre.setValue(valueOrUnknown(file->getGenre()));
 
 	if (mPlayers.getOriginalThemeText() == "1")
-		mPlayers.setValue(valueOrOne(file->getMetadata(MetaDataId::Players)));
+	{
+		const std::string value = file->getMetadata(MetaDataId::Players);
+		std::string players;
+		es_most_players(Utils::RustText::view(value), &players, Utils::RustText::append);
+		mPlayers.setValue(players);
+	}
 	else
 		mPlayers.setValue(valueOrUnknown(file->getMetadata(MetaDataId::Players)));
 
