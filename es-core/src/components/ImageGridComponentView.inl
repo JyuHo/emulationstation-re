@@ -116,16 +116,17 @@ void ImageGridComponent<T>::render(const Transform4x4f& parentTrans)
 	// Group labels (styled by <text name="gridgroup">), under the tiles so that the zoomed selected tile passes over them
 	if (hasGroups())
 	{
-		for (auto& group : mGroups)
+		for (size_t i = 0; i < mHeaders.size(); i++)
 		{
-			float groupTop = group.y + mPadding.y();
+			EsText label;
+			float groupTop = es_groups_get(mGroups.get(), i, &label).top + mPadding.y();
 			if (groupTop + mGroupHeaderHeight < mCameraOffset || groupTop > mCameraOffset + mSize.y())
 				continue;
 
-			if (group.header == nullptr)
-				ensureGroupText(group);
+			if (mHeaders[i] == nullptr)
+				ensureGroupText(i);
 
-			group.header->render(tileTrans);
+			mHeaders[i]->render(tileTrans);
 		}
 	}
 
@@ -404,7 +405,8 @@ void ImageGridComponent<T>::applyTheme(const std::shared_ptr<ThemeData>& theme, 
 			mGroupBy = elem->get<std::string>("groupBy");
 
 		mGroupTemplate = ImageGridGroupTemplate::find(elem);
-		mGroups.clear();   // headers made with the previous theme
+		es_groups_clear(mGroups.get());
+		mHeaders.clear();   // made with the previous theme
 
 		if (elem->has("groupHeight"))
 		{

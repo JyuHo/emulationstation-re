@@ -87,9 +87,9 @@ void ImageGridComponent<T>::update(int deltaTime)
 	GuiComponent::update(deltaTime);
 
 	// Group headers are not children of the grid: their storyboards and nested components need it
-	for (auto& group : mGroups)
-		if (group.header != nullptr)
-			group.header->update(deltaTime);
+	for (auto& header : mHeaders)
+		if (header != nullptr)
+			header->update(deltaTime);
 
 	if (mTimeHoldingButton >= 0)
 	{
@@ -266,10 +266,7 @@ void ImageGridComponent<T>::onCursorChanged(const CursorState& state)
 
 			auto func = [this, newCameraOffset, oldCameraoffset](float t)
 			{
-				t -= 1;   // cubic ease out
-				float pct = Math::lerp(0, 1, t * t * t + 1);
-
-				mCameraOffset = newCameraOffset * pct + oldCameraoffset * (1.0 - pct);
+				mCameraOffset = es_grid_slide(oldCameraoffset, newCameraOffset, t);
 				mEntriesDirty = true;
 			};
 
@@ -500,7 +497,7 @@ void ImageGridComponent<T>::onMouseMove(int x, int y)
 			}
 		}
 
-		mGroupCamera = mCameraOffset;
+		es_groups_set_camera(mGroups.get(), mCameraOffset);
 
 		mEntriesDirty = true;
 		mPressedPoint = Vector2i(x, y);

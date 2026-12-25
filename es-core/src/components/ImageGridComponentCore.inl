@@ -203,7 +203,7 @@ void ImageGridComponent<T>::resetGrid()
 {
 	mVisibleTiles.clear();
 	mLayoutDirty = true;
-	mGroupCamera = 0;
+	es_groups_set_camera(mGroups.get(), 0);
 
 	if (mGridSizeOverride.x() != 0 && mGridSizeOverride.y() != 0)
 		mAutoLayout = mGridSizeOverride;

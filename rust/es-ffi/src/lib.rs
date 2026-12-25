@@ -36,6 +36,7 @@ mod games_db;
 mod genre;
 mod geometry;
 mod grid;
+mod grid_groups;
 mod hashes;
 mod hfs_db;
 mod igdb;

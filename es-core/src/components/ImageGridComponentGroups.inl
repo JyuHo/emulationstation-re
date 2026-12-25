@@ -40,39 +40,6 @@ void ImageGridComponent<T>::applyEntryOrder(const std::vector<int>& order)
 	mEntriesDirty = true;
 }
 
-// Position of the label in a list of pinned groups (case-insensitive), -1 if it is not in the list
-template <typename T>
-int ImageGridComponent<T>::findGroupLabel(const std::vector<std::string>& labels, const std::string& label)
-{
-	for (int i = 0; i < (int)labels.size(); i++)
-	{
-		const std::string& pinned = labels[i];
-		if (pinned.size() != label.size())
-			continue;
-
-		bool same = true;
-		for (size_t c = 0; c < label.size() && same; c++)
-			same = std::toupper((unsigned char)pinned[c]) == std::toupper((unsigned char)label[c]);
-
-		if (same)
-			return i;
-	}
-
-	return -1;
-}
-
-template <typename T>
-int ImageGridComponent<T>::getGroupAtStartIndex(const std::string& label)
-{
-	return findGroupLabel(mGroupsAtStart, label);
-}
-
-template <typename T>
-int ImageGridComponent<T>::getGroupAtEndIndex(const std::string& label)
-{
-	return findGroupLabel(mGroupsAtEnd, label);
-}
-
 template <typename T>
 std::string ImageGridComponent<T>::getSortValue(const typename IList<ImageGridData, T>::Entry& entry)
 {
@@ -89,103 +56,36 @@ std::string ImageGridComponent<T>::getSortValue(const typename IList<ImageGridDa
 template <typename T>
 bool ImageGridComponent<T>::arrangeEntries(std::vector<std::string>& groupKeys, bool grouped)
 {
-	const int count = (int)mEntries.size();
+	const size_t count = mEntries.size();
 
-	std::vector<int> ranks(count, 0);
-
-	if (grouped)
+	std::vector<std::string> values(count);
+	std::vector<EsGridTile> tiles;
+	tiles.reserve(count);
+	for (size_t i = 0; i < count; i++)
 	{
-		// Entries traversed in original insertion order, so that "first appearance" has a stable meaning
-		std::vector<int> source(count);
-		std::iota(source.begin(), source.end(), 0);
-		std::stable_sort(source.begin(), source.end(), [this](int a, int b)
-		    { return mEntries[a].data.sourceIndex < mEntries[b].data.sourceIndex; });
+		if (!mSortBy.empty())
+			values[i] = getSortValue(mEntries[i]);
 
-		std::unordered_map<std::string, int> rankByKey;
-		std::vector<std::string> distinct;
-		for (int idx : source)
-			if (rankByKey.emplace(groupKeys[idx], (int)distinct.size()).second)
-				distinct.push_back(groupKeys[idx]);
-
-		if (mGroupSortByLabel)
-		{
-			// Case-insensitive alphabetical (ASCII); on ties, binary order to stay deterministic
-			std::sort(distinct.begin(), distinct.end(), [](const std::string& a, const std::string& b)
-			    {
-				const size_t n = std::min(a.size(), b.size());
-				for (size_t i = 0; i < n; i++)
-				{
-					int ca = std::toupper((unsigned char) a[i]);
-					int cb = std::toupper((unsigned char) b[i]);
-					if (ca != cb)
-						return ca < cb;
-				}
-
-				return a.size() != b.size() ? a.size() < b.size() : a < b; });
-		}
-
-		// Pinned groups: setGroupsAtStart first, then all the others, then setGroupsAtEnd (each in the order given by the caller).
-		// A label present in both lists stays at the start.
-		auto endOfStart = std::stable_partition(distinct.begin(), distinct.end(), [this](const std::string& key)
-		    { return getGroupAtStartIndex(key) >= 0; });
-		std::stable_sort(distinct.begin(), endOfStart, [this](const std::string& a, const std::string& b)
-		    { return getGroupAtStartIndex(a) < getGroupAtStartIndex(b); });
-
-		auto firstAtEnd = std::stable_partition(endOfStart, distinct.end(), [this](const std::string& key)
-		    { return getGroupAtEndIndex(key) < 0; });
-		std::stable_sort(firstAtEnd, distinct.end(), [this](const std::string& a, const std::string& b)
-		    { return getGroupAtEndIndex(a) < getGroupAtEndIndex(b); });
-
-		// distinct is now in the final group order
-		for (int g = 0; g < (int)distinct.size(); g++)
-			rankByKey[distinct[g]] = g;
-
-		for (int i = 0; i < count; i++)
-			ranks[i] = rankByKey[groupKeys[i]];
+		tiles.push_back({ Utils::RustText::view(grouped ? std::string_view(groupKeys[i]) : std::string_view()), Utils::RustText::view(values[i]), mEntries[i].data.sourceIndex });
 	}
 
-	std::vector<ImageGridSortKey> sortKeys;
-	if (!mSortBy.empty())
-	{
-		sortKeys.reserve(count);
-		for (int i = 0; i < count; i++)
-			sortKeys.push_back(makeImageGridSortKey(getSortValue(mEntries[i])));
-	}
+	const auto first = Utils::RustText::views(mGroupsAtStart);
+	const auto last = Utils::RustText::views(mGroupsAtEnd);
+	const EsGridOrder rules = { grouped, mGroupSortByLabel, { first.data(), first.size() }, { last.data(), last.size() }, !mSortBy.empty(), mSortDescending };
 
 	std::vector<int> order(count);
-	std::iota(order.begin(), order.end(), 0);
-	std::stable_sort(order.begin(), order.end(), [this, &ranks, &sortKeys](int a, int b)
-	    {
-		if (ranks[a] != ranks[b])
-			return ranks[a] < ranks[b];
-
-		if (!sortKeys.empty())
-		{
-			const ImageGridSortKey& ka = sortKeys[a];
-			const ImageGridSortKey& kb = sortKeys[b];
-
-			if (ka.text.empty() != kb.text.empty())
-				return !ka.text.empty(); // missing values last, regardless of direction
-
-			int c = compareImageGridSortKeys(ka, kb);
-			if (c != 0)
-				return mSortDescending ? c > 0 : c < 0;
-		}
-
-		return mEntries[a].data.sourceIndex < mEntries[b].data.sourceIndex; });
-
-	if (std::is_sorted(order.begin(), order.end()))   // already in the wanted order, nothing moves
+	if (!es_grid_sort({ tiles.data(), count }, &rules, order.data()))   // already in the wanted order, nothing moves
 		return false;
 
 	applyEntryOrder(order);
-	mEntriesReordered = true;
+	mEntriesReordered = grouped || !mSortBy.empty();
 
 	if (grouped)
 	{
 		std::vector<std::string> sortedKeys;
 		sortedKeys.reserve(count);
-		for (int k = 0; k < count; k++)
-			sortedKeys.push_back(std::move(groupKeys[order[k]]));
+		for (int entry : order)
+			sortedKeys.push_back(std::move(groupKeys[entry]));
 
 		groupKeys = std::move(sortedKeys);
 	}
@@ -202,37 +102,34 @@ bool ImageGridComponent<T>::restoreEntryOrder()
 
 	mEntriesReordered = false;
 
-	std::vector<int> order(mEntries.size());
-	std::iota(order.begin(), order.end(), 0);
-	std::stable_sort(order.begin(), order.end(), [this](int a, int b)
-	    { return mEntries[a].data.sourceIndex < mEntries[b].data.sourceIndex; });
-
-	if (std::is_sorted(order.begin(), order.end()))
-		return false;
-
-	applyEntryOrder(order);
-	return true;
+	std::vector<std::string> noKeys;
+	return arrangeEntries(noKeys, false);
 }
 
 template <typename T>
-void ImageGridComponent<T>::ensureGroupText(ImageGridGroup& group)
+void ImageGridComponent<T>::ensureGroupText(size_t index)
 {
+	EsText text;
+	const EsGroup group = es_groups_get(mGroups.get(), index, &text);
+	const std::string label = Utils::RustText::text(text);
+	auto& header = mHeaders[index];
+
 	if (mGroupTemplate != nullptr && mTheme)
-		group.header = ImageGridGroupTemplate::create(mWindow, mGroupTemplate, group.label, group.count);
+		header = ImageGridGroupTemplate::create(mWindow, mGroupTemplate, label, group.count);
 	else
 	{
-		auto text = std::make_shared<TextComponent>(mWindow);
-		text->setVerticalAlignment(ALIGN_CENTER);   // default, overridable by the theme
+		auto title = std::make_shared<TextComponent>(mWindow);
+		title->setVerticalAlignment(ALIGN_CENTER);   // default, overridable by the theme
 
 		if (mTheme)
-			text->applyTheme(mTheme, mName, "gridgroup", ThemeFlags::ALL & ~(ThemeFlags::POSITION | ThemeFlags::SIZE));
+			title->applyTheme(mTheme, mName, "gridgroup", ThemeFlags::ALL & ~(ThemeFlags::POSITION | ThemeFlags::SIZE));
 
-		text->setText(group.label);
-		group.header = text;
+		title->setText(label);
+		header = title;
 	}
 
-	group.header->setPosition(mPadding.x(), group.y + mPadding.y());
-	group.header->setSize(mSize.x() - mPadding.x() - mPadding.z(), mGroupHeaderHeight);
+	header->setPosition(mPadding.x(), group.top + mPadding.y());
+	header->setSize(mSize.x() - mPadding.x() - mPadding.z(), mGroupHeaderHeight);
 }
 
 template <typename T>

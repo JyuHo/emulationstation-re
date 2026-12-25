@@ -280,6 +280,13 @@ impl Grid {
     }
 }
 
+/// The place at a time of a scroll, that goes from 0 to 1: fast, then slower.
+pub fn slide(from: f32, to: f32, time: f32) -> f32 {
+    let time = time - 1.0;
+    let part = (time * time * time + 1.0).clamp(0.0, 1.0);
+    (f64::from(to * part) + f64::from(from) * (1.0 - f64::from(part))) as f32
+}
+
 /// A tile that is in the grid.
 pub fn inside(tile: i32, count: i32, is_loop: bool) -> i32 {
     if is_loop {
@@ -388,6 +395,12 @@ mod tests {
             (grid.length(100), grid.turn(100), grid.middle(800.0)),
             (1800.0, 2000.0, 52)
         );
+    }
+
+    #[test]
+    fn slides() {
+        let places = [0.0, 0.5, 1.0, 1.5].map(|time| slide(100.0, 20.0, time));
+        assert_eq!(places, [100.0, 30.0, 20.0, 20.0]);
     }
 
     #[test]

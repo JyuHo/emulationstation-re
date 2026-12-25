@@ -76,6 +76,12 @@ pub extern "C" fn es_grid_wheel(
     grid.wheeled(cursor, lines, count, is_loop)
 }
 
+/// The place at a time of a scroll, that goes from 0 to 1.
+#[no_mangle]
+pub extern "C" fn es_grid_slide(from: f32, to: f32, time: f32) -> f32 {
+    grid::slide(from, to, time)
+}
+
 #[no_mangle]
 pub extern "C" fn es_grid_inside(tile: i32, count: i32, is_loop: bool) -> i32 {
     grid::inside(tile, count, is_loop)

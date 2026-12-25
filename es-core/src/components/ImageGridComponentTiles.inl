@@ -11,8 +11,9 @@ std::shared_ptr<GridTileComponent> ImageGridComponent<T>::createTile(int i, Vect
 	es_grid_cell(&grid, i, (int)mEntries.size(), cell);
 
 	tile->setOrigin(0.5f, 0.5f);
-	if (hasGroups() && i >= 0 && i < (int)mCells.size())
-		tile->setPosition(mCells[i].x() * tileDistance.x() + startPosition.x(), mRowTop[mCells[i].y()] + startPosition.y());
+	float place[2];
+	if (hasGroups() && es_groups_place(mGroups.get(), i, place))
+		tile->setPosition(place[0] + startPosition.x(), place[1] + startPosition.y());
 	else
 		tile->setPosition(cell[0] * tileDistance.x() + startPosition.x(), cell[1] * tileDistance.y() + startPosition.y());
 	tile->setSize(mTileSize);
@@ -199,7 +200,6 @@ ImageGridComponent<T>::ImageGridComponent(Window* window) : IList<ImageGridData,
 
 	mGroupHeaderHeight = 0;
 	mGroupSpacing = 0;
-	mGroupCamera = 0;
 	mLayoutDirty = true;
 	mGroupSortByLabel = true;
 	mSortDescending = false;
@@ -208,8 +208,6 @@ ImageGridComponent<T>::ImageGridComponent(Window* window) : IList<ImageGridData,
 	mGroupBands = false;
 	mBandAxis = 0;
 	mBandStep = 1;
-	mWantedSlot = -1;
-	mWantedSlotCursor = -1;
 	mDragAxis = 0;
 	mDragBand = -1;
 	mScreenY = 0;
