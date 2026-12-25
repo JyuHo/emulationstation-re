@@ -70,6 +70,7 @@ mod system_config;
 mod systems;
 mod text;
 mod text_layout;
+mod textures;
 mod theme;
 mod time;
 mod unicode;

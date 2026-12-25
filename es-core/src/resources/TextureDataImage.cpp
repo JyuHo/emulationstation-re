@@ -134,7 +134,7 @@ bool TextureData::initImageFromMemory(const unsigned char* fileData, size_t leng
 		if (mDataRGBA || mTextureID != 0)
 			return true;
 
-		if (OPTIMIZEVRAM && !mMaxSize.empty() && mMaxSize.x() < maxSize.x() && mMaxSize.y() < maxSize.y())
+		if (OPTIMIZEVRAM && es_texture_uses_limit({ mMaxSize.x(), mMaxSize.y(), mMaxSize.externalZoom() }, { Renderer::getScreenWidth(), Renderer::getScreenHeight() }))
 			maxSize = mMaxSize;
 	}
 
