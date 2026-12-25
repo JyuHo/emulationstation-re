@@ -29,70 +29,29 @@
 #include "guis/GuiRetroAchievements.h"
 #include "components/CarouselComponent.h"
 #include "watchers/NetworkStateWatcher.h"
-
-static void _moveCursorInRange(int& value, int count, int sz)
-{
-	if (count >= sz)
-		return;
-
-	value += count;
-	if (value < 0)
-		value += sz;
-	if (value >= sz)
-		value -= sz;
-}
+#include "utils/RustTexts.h"
+#include "es_rust.h"
 
 int SystemView::moveCursorFast(bool forward)
 {
-	int mCursor = mCarousel.getCursorIndex();
-	int cursor = mCursor;
+	const int cursor = mCarousel.getCursorIndex();
+	const int count = (int)mEntries.size();
+	const std::string sort = Settings::getInstance()->getString("SortSystems");
+	const bool byManufacturer = sort == "manufacturer";
 
-	if (SystemData::IsManufacturerSupported && Settings::getInstance()->getString("SortSystems") == "manufacturer" && cursor >= 0 && cursor < (int)mEntries.size())
+	if (!SystemData::IsManufacturerSupported || cursor < 0 || cursor >= count || (!byManufacturer && sort != "hardware" && sort != "hardware-year"))
+		return es_carousel_ten_further(cursor, forward, count);
+
+	std::vector<std::string> groups;
+	groups.reserve(count);
+	for (const auto& entry : mEntries)
 	{
-		std::string man = mEntries[cursor].object->getSystemMetadata().manufacturer;
-
-		int direction = forward ? 1 : -1;
-
-		_moveCursorInRange(cursor, direction, mEntries.size());
-
-		while (cursor != mCursor && mEntries[cursor].object->getSystemMetadata().manufacturer == man)
-			_moveCursorInRange(cursor, direction, mEntries.size());
-
-		if (!forward && cursor != mCursor)
-		{
-			// Find first item
-			man = mEntries[cursor].object->getSystemMetadata().manufacturer;
-			while (cursor != mCursor && mEntries[cursor].object->getSystemMetadata().manufacturer == man)
-				_moveCursorInRange(cursor, -1, mEntries.size());
-
-			_moveCursorInRange(cursor, 1, mEntries.size());
-		}
+		const auto& metadata = entry.object->getSystemMetadata();
+		groups.push_back(byManufacturer ? metadata.manufacturer : metadata.hardwareType);
 	}
-	else if (SystemData::IsManufacturerSupported && (Settings::getInstance()->getString("SortSystems") == "hardware" || Settings::getInstance()->getString("SortSystems") == "hardware-year") && cursor >= 0 && cursor < (int)mEntries.size())
-	{
-		std::string hwt = mEntries[mCursor].object->getSystemMetadata().hardwareType;
 
-		int direction = forward ? 1 : -1;
-
-		_moveCursorInRange(cursor, direction, mEntries.size());
-
-		while (cursor != mCursor && mEntries[cursor].object->getSystemMetadata().hardwareType == hwt)
-			_moveCursorInRange(cursor, direction, mEntries.size());
-
-		if (!forward && cursor != mCursor)
-		{
-			// Find first item
-			hwt = mEntries[cursor].object->getSystemMetadata().hardwareType;
-			while (cursor != mCursor && mEntries[cursor].object->getSystemMetadata().hardwareType == hwt)
-				_moveCursorInRange(cursor, -1, mEntries.size());
-
-			_moveCursorInRange(cursor, 1, mEntries.size());
-		}
-	}
-	else
-		_moveCursorInRange(cursor, forward ? 10 : -10, mEntries.size());
-
-	return cursor;
+	const auto views = Utils::RustText::views(groups);
+	return (int)es_systems_to_group({ views.data(), views.size() }, cursor, forward);
 }
 
 // A new IP address refreshes the {global.ip} bindings of the theme

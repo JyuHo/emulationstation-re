@@ -33,6 +33,7 @@
 #include "BindingManager.h"
 #include "guis/GuiRetroAchievements.h"
 #include "components/CarouselComponent.h"
+#include "es_rust.h"
 
 void SystemView::setExtraRequired(SystemViewData& data, bool required)
 {
@@ -84,16 +85,14 @@ void SystemView::ensureTexture(GuiComponent* extra, TextureLoadMode mode)
 void SystemView::preloadExtraNeighbours(int cursor)
 {
 	// Make sure near textures are in at top position & will be released last if VRAM is required
-	int distances[] = { -2, 2, -1, 1, 0 };
+	int32_t systems[5];
+	bool isNext[5];
+	es_systems_neighbours(cursor, (int)mEntries.size(), systems, isNext);
 
-	for (int dx = 0; dx < 5; dx++)
+	for (int i = 0; i < 5; i++)
 	{
-		int i = cursor + distances[dx];
-		int index = i % (int)mEntries.size();
-		if (index < 0)
-			index += (int)mEntries.size();
-
-		TextureLoadMode loadMode = abs(distances[dx]) <= 1 ? TextureLoadMode::STANDARD : TextureLoadMode::LOADNOMOVETOTOP;
+		const int index = systems[i];
+		const TextureLoadMode loadMode = isNext[i] ? TextureLoadMode::STANDARD : TextureLoadMode::LOADNOMOVETOTOP;
 
 		auto carousel = mCarousel.asCarousel();
 		if (carousel)

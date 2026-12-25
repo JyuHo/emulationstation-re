@@ -59,11 +59,6 @@ SystemView::SystemView(Window* window)
 	mSystemInfoDelay = 2000;
 	mSystemInfoCountOnly = false;
 
-	mLockCamOffsetChanges = false;
-	mLockExtraChanges = false;
-	mPressedCursor = -1;
-	mPressedPoint = Vector2i(-1, -1);
-
 	setSize((float)Renderer::getScreenWidth(), (float)Renderer::getScreenHeight());
 	populate();
 	WatchersManager::RegisterNotify(this);

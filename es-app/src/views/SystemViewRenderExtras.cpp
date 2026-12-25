@@ -35,6 +35,7 @@
 #include "BindingManager.h"
 #include "guis/GuiRetroAchievements.h"
 #include "components/CarouselComponent.h"
+#include "es_rust.h"
 
 void SystemView::renderExtras(const Transform4x4f& trans, float lower, float upper)
 {
@@ -188,24 +189,8 @@ void SystemView::renderExtras(const Transform4x4f& trans, float lower, float upp
 				// Fade Animation
 				if (mExtrasFadeMove)
 				{
-					float mvs = 48.0f;
-
-					if (mExtraTransitionHorizontal)
-					{
-						if ((mExtrasFadeOldCursor < mCursor && !(mExtrasFadeOldCursor == 0 && mCursor == (int)mEntries.size() - 1)) ||
-						    (mCursor == 0 && mExtrasFadeOldCursor == (int)mEntries.size() - 1))
-							xt.translate(Vector3f((mExtrasFadeMove / mvs) * mSize.x(), 0, 0));
-						else
-							xt.translate(Vector3f(-(mExtrasFadeMove / mvs) * mSize.x(), 0, 0));
-					}
-					else
-					{
-						if ((mExtrasFadeOldCursor < mCursor && !(mExtrasFadeOldCursor == 0 && mCursor == (int)mEntries.size() - 1)) ||
-						    (mCursor == 0 && mExtrasFadeOldCursor == (int)mEntries.size() - 1))
-							xt.translate(Vector3f(0, (mExtrasFadeMove / mvs) * mSize.y(), 0));
-						else
-							xt.translate(Vector3f(0, -(mExtrasFadeMove / mvs) * mSize.y(), 0));
-					}
+					const float shift = es_systems_shift(mExtrasFadeOldCursor, mCursor, (int)mEntries.size(), mExtrasFadeMove);
+					xt.translate(mExtraTransitionHorizontal ? Vector3f(shift * mSize.x(), 0, 0) : Vector3f(0, shift * mSize.y(), 0));
 				}
 
 				std::string value = extra->getValue();
