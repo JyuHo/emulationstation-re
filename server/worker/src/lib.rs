@@ -1,17 +1,22 @@
 //! The web side of the matchmaking: the rules are in `versus-rules`. One Durable Object holds the queue in its memory.
-//! Three things are written: the players who have a profile (`register`), their rankings (`ladder`), and who was refused for
-//! a day, as a sum of the address, until the end of this day.
+//! `relay` passes the packets of the matches whose emulator has no relay of its own.
+//!
+//! Four things are written: the players who have a profile (`register`), their rankings (`ladder`), what the relay used today,
+//! and who was refused for a day, as a sum of the address, until the end of this day.
 
 mod ladder;
 mod register;
+mod relay;
 
 use ladder::Ladder;
 use register::Register;
+use relay::{Entrance, Welcome};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap};
 use std::time::Duration;
+use versus_rules::budget::{Budget, Spent};
 use versus_rules::guard::{network, Ban, Guard, Verdict, PENALTY};
 use versus_rules::players::Token;
 use versus_rules::session::{Decision, News, Sessions, Standing};
@@ -43,6 +48,7 @@ const BOARD_LIFE: Time = 30_000;
 
 const BANS: &str = "bans";
 const SALT: &str = "salt";
+const RELAY: &str = "relay";
 const MOST_BANS: usize = 5_000;
 
 thread_local! {
@@ -84,7 +90,7 @@ async fn fetch(req: Request, env: Env, _: Context) -> Result<Response> {
     }
     let known = matches!(
         (req.method(), req.path().as_str()),
-        (Method::Get, "/v1/players" | "/v1/board")
+        (Method::Get, "/v1/players" | "/v1/board" | "/v1/relay")
             | (
                 Method::Post,
                 "/v1/search"
@@ -109,6 +115,9 @@ async fn fetch(req: Request, env: Env, _: Context) -> Result<Response> {
             return json(board);
         }
     }
+    if req.path() == "/v1/relay" {
+        return check(relay::enter(&req, &env, &home).await?, home);
+    }
     let headers = Headers::new();
     headers.set(ADDRESS, &home)?;
 
@@ -124,6 +133,11 @@ async fn fetch(req: Request, env: Env, _: Context) -> Result<Response> {
         BOARD.set(Some((now(), board.clone())));
         return json(board);
     }
+    check(answer, home)
+}
+
+/// Remembers who was just refused for a day
+fn check(answer: Response, home: String) -> Result<Response> {
     let Some(until) = answer.headers().get(UNTIL)? else {
         return Ok(answer);
     };
@@ -179,6 +193,7 @@ fn read_ticket(text: &str) -> Option<Ticket> {
 struct Memory {
     salt: String,
     guard: Guard,
+    budget: Budget,
 }
 
 impl Memory {
@@ -217,6 +232,9 @@ impl DurableObject for Lobby {
     async fn fetch(&self, mut req: Request) -> Result<Response> {
         self.remember().await?;
         let address = req.headers().get(ADDRESS)?.unwrap_or_default();
+        if req.path() == relay::PAY {
+            return self.pay(&req.text().await?).await;
+        }
         if let Some(refusal) = self.judge(&address, Guard::enter).await? {
             return Ok(refusal);
         }
@@ -254,12 +272,16 @@ impl Lobby {
             }
         };
         let bans: Vec<Ban> = storage.get(BANS).await?.unwrap_or_default();
+        let spent: Spent = storage.get(RELAY).await?.unwrap_or_default();
+        let budget = Budget::restore(spent);
         let mut guard = Guard::default();
         guard.restore(bans, now());
         // another request may have done it meanwhile
-        self.memory
-            .borrow_mut()
-            .get_or_insert(Memory { salt, guard });
+        self.memory.borrow_mut().get_or_insert(Memory {
+            salt,
+            guard,
+            budget,
+        });
         Ok(())
     }
 
@@ -325,6 +347,9 @@ impl Lobby {
         if path == "/v1/news" {
             return self.news(body).await;
         }
+        if path == "/v1/relay" {
+            return self.welcome(body, address);
+        }
         if path == "/v1/ranking" {
             return self.ranking(body);
         }
@@ -337,6 +362,39 @@ impl Lobby {
             return Response::from_json(&serde_json::json!({}));
         }
         self.wait(&ticket, path == "/v1/accept").await
+    }
+
+    /// Can this player use the relay today?
+    fn welcome(&self, body: &str, address: &str) -> Result<Response> {
+        let entrance = serde_json::from_str::<Entrance>(body).ok();
+        if !entrance.is_some_and(|entrance| entrance.is_right()) {
+            return refuse("wrong request", 400);
+        }
+        let mut memory = self.memory.borrow_mut();
+        let Some(memory) = memory.as_mut() else {
+            return refuse("not ready", 503);
+        };
+        let home = memory.key(address);
+        if memory.budget.is_open(&home, now()) {
+            Response::from_json(&Welcome { home })
+        } else {
+            refuse("no more matches today", 503)
+        }
+    }
+
+    /// Another slice for the match of these homes
+    async fn pay(&self, homes: &str) -> Result<Response> {
+        let homes: Vec<String> = serde_json::from_str(homes)?;
+        let spent = {
+            let mut memory = self.memory.borrow_mut();
+            let budget = memory.as_mut().map(|memory| &mut memory.budget);
+            budget.and_then(|budget| budget.pay(&homes, now()).then(|| budget.spent()))
+        };
+        let Some(spent) = spent else {
+            return refuse("no more matches today", 503);
+        };
+        self.state.storage().put(RELAY, &spent).await?;
+        Response::ok("")
     }
 
     fn search(&self, body: &str, address: &str) -> Result<Response> {
