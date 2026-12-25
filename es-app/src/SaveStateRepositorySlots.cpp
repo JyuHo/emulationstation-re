@@ -2,6 +2,7 @@
 #include "SystemData.h"
 #include "FileData.h"
 #include "SaveStateConfigFile.h"
+#include "SaveStateSlots.h"
 
 #include <algorithm>
 #include <vector>
@@ -28,8 +29,8 @@ int SaveStateRepository::getNextFreeSlot(FileData* game, const std::shared_ptr<S
 	return -99;
 }
 
-// Keep the states of a game contiguous from the layout's first slot, leaving
-// autosaves (-1) where they are; copyToSlot also renames the screenshots.
+// Keep the states of a game contiguous from the layout's first slot, see SaveStateSlots.h;
+// copyToSlot also renames the screenshots.
 void SaveStateRepository::renumberSlots(FileData* game, const std::shared_ptr<SaveStateConfig>& config)
 {
 	if (!isEnabled(game))
@@ -38,23 +39,12 @@ void SaveStateRepository::renumberSlots(FileData* game, const std::shared_ptr<Sa
 	auto repo = game->getSourceFileData()->getSystem()->getSaveStateRepository();
 	repo->refresh();
 
-	auto states = repo->getSaveStates(game, config);
-	if (states.size() == 0)
-		return;
+	const auto states = repo->getSaveStates(game, config);
 
-	std::sort(states.begin(), states.end(), [](const SaveState* file1, const SaveState* file2)
-	    { return file1->slot < file2->slot; });
+	std::vector<int> slots;
+	for (const SaveState* state : states)
+		slots.push_back(state->slot);
 
-	int slot = config == nullptr ? 0 : config->firstslot;
-
-	for (auto state : states)
-	{
-		if (state->slot < 0)
-			continue;
-
-		if (state->slot != slot)
-			state->copyToSlot(slot, true);
-
-		slot++;
-	}
+	for (const auto& [state, slot] : SaveStateSlots::renumber(slots, config == nullptr ? 0 : config->firstslot))
+		states[state]->copyToSlot(slot, true);
 }

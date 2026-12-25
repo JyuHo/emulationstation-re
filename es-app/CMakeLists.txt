@@ -289,6 +289,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataSort.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Gamelist.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GameVersions.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/GamelistChanges.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GamelistInternal.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GamelistLoad.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GamelistRemoteMedia.cpp
@@ -411,6 +412,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateRepositorySlots.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateRepositoryDefaults.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateSelection.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateSlots.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfig.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigs.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigRegex.cpp
@@ -975,6 +977,14 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/src)
     target_compile_options(es-app-savestate-selection-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-savestate-selection-tests COMMAND es-app-savestate-selection-tests)
+
+    add_executable(es-app-savestate-slots-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/savestate_slots_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateSlots.cpp)
+    target_include_directories(es-app-savestate-slots-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_compile_options(es-app-savestate-slots-tests PRIVATE -Wall -Wextra)
+    add_test(NAME es-app-savestate-slots-tests COMMAND es-app-savestate-slots-tests)
 
     add_executable(es-app-state-indexing-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/state_indexing_tests.cpp
