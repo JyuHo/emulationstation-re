@@ -35,8 +35,9 @@ jobs:
     # install on, and move it up when that release reaches its end of life.
     container:
       image: fedora:44
-      # the tests write many small files and wait for the disk each time: /tmp is in memory
-      options: --tmpfs /tmp
+      # the tests write many small files and wait for the disk each time: /tmp is in memory. Some of
+      # them are scripts to run, which docker refuses without "exec"
+      options: --tmpfs /tmp:exec
     defaults:
       run:
         shell: bash

@@ -40,8 +40,9 @@ jobs:
     runs-on: ${{ inputs.runner }}
     container:
       image: debian:trixie
-      # the tests write many small files and wait for the disk each time: /tmp is in memory
-      options: --tmpfs /tmp
+      # the tests write many small files and wait for the disk each time: /tmp is in memory. Some of
+      # them are scripts to run, which docker refuses without "exec"
+      options: --tmpfs /tmp:exec
     steps:
       - name: Install build tools
         run: |
