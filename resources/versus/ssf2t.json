@@ -5,6 +5,14 @@
   "system": "arcade",
   "core": "fbneo",
   "games": ["ssf2t"],
+  "files": {
+    "sfxe.03c": "2fa1f396", "sfxe.04a": "d0bc29c6", "sfxe.05": "65222964", "sfxe.06a": "8fe9f531",
+    "sfxe.07": "8a7d0cb6", "sfxe.08": "74c24062", "sfx.09": "642fae3f", "sfx.13m": "cf94d275",
+    "sfx.15m": "5eb703af", "sfx.17m": "ffa60e0f", "sfx.19m": "34e825c5", "sfx.14m": "b7cc32e7",
+    "sfx.16m": "8376ad18", "sfx.18m": "f5b1b336", "sfx.20m": "459d5c6b", "sfx.21m": "e32854af",
+    "sfx.23m": "760f2927", "sfx.25m": "1ee90208", "sfx.27m": "f814400f", "sfx.01": "b47b8835",
+    "sfx.02": "0022633f", "sfx.11m": "9bdbd476", "sfx.12m": "a05e3aab", "ssf2t.key": "524d608e"
+  },
   "wins": [
     {"space": "ram", "address": "87df"},
     {"space": "ram", "address": "8bdf"}

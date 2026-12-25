@@ -2093,7 +2093,16 @@ extern "C"
 		EsText name;
 		EsText system;
 		EsText core;
+		EsText bios;   // the archive of the machine, without extension, or nothing
 		bool isCoop;   // both players are on the same side: nobody wins
+	};
+
+	enum class EsVersusFiles : uint8_t
+	{
+		Right,
+		Damaged,
+		Different,
+		NoBios
 	};
 
 	// Short sums of the game and of the core
@@ -2127,6 +2136,8 @@ extern "C"
 	void es_versus_close(EsVersus* versus);
 	EsVersusInfo es_versus_info(const EsVersus* versus);
 	void es_versus_games(const EsVersus* versus, void* out, EsAppend append);
+	// What is wrong with the files of the player, and the names of what is absent when they are different
+	EsVersusFiles es_versus_check(const EsVersus* versus, EsText game, EsText bios, void* out, EsAppend append);
 	void es_versus_new_code(void* out, EsAppend append);
 	void es_versus_read_code(EsText typed, void* out, EsAppend append);   // the code, then its password, or nothing
 	bool es_versus_prints(EsText game, EsText core, EsVersusPrints* prints);

@@ -46,6 +46,14 @@ They are in `resources/versus`, one for each game:
 * `humans`: true when a person plays on this side. A game against the computer does not count. The value must not be the one of an
   empty memory, or a match would start with the machine.
 
+* `files`: what the archive of the game must have, with the CRC of each file, as the [lists of FBNeo](https://github.com/libretro/FBNeo/tree/master/dats)
+  give them. `bios` is the archive of the machine, with the files that it must have; they can also be in the archive of the game.
+  Both can be left out: then ES checks less. The names are only shown to the player; the CRC decides. What an archive has more
+  does not matter here, but the search still only puts together two players with exactly the same files.
+
+  ES checks this when the page of the games opens, and says what is missing or different. Only ZIP archives are checked. ES never
+  downloads a game: each player uses their own copy.
+
 The addresses are the ones of the files in `games`: another version of the game can have other ones, and other settings of the
 machine (number of rounds) need another `target`.
 
