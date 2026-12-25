@@ -2,6 +2,7 @@
 // the conventional image, video and manual folders, new files are added, and the unknown files
 // left in those media folders are deleted. The media path resolution lives in GamelistMedia.cpp.
 #include "Gamelist.h"
+#include "GamelistChanges.h"
 #include "GamelistInternal.h"
 
 #include "FileData.h"
@@ -24,6 +25,18 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+
+// The medias that the games have in memory: they are kept, whatever the file says.
+static std::set<std::string> getMediasInUse(const std::map<std::string, FileData*>& files)
+{
+	std::set<std::string> medias;
+	for (const auto& [path, file] : files)
+		for (const auto& mdd : MetaDataList::getMDD())
+			if (mdd.type == MetaDataType::MD_PATH)
+				medias.insert(Utils::FileSystem::getCanonicalPath(file->getMetadata().get(mdd.id)));
+
+	return medias;
+}
 
 void cleanupGamelist(SystemData* system)
 {
@@ -60,10 +73,11 @@ void cleanupGamelist(SystemData* system)
 	for (auto file : rootFolder->getFilesRecursive(GAME | FOLDER, false, nullptr, false))
 		fileMap[Utils::FileSystem::getCanonicalPath(file->getPath())] = file;
 
-	bool dirty = false;
+	// What was scraped since ES started is not in the file yet: without it, the new medias would be seen as unused
+	bool dirty = !Settings::IgnoreGamelist() && updateChangedFiles(root, system, getChangedFiles(system)) > 0;
 
 	std::set<std::string> knownXmlPaths;
-	std::set<std::string> knownMedias;
+	std::set<std::string> knownMedias = getMediasInUse(fileMap);
 
 	for (pugi::xml_node fileNode = root.first_child(); fileNode;)
 	{
