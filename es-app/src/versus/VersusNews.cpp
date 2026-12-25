@@ -2,6 +2,7 @@
 
 #include "LocaleES.h"
 #include "Window.h"
+#include "es_rust.h"
 #include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "versus/VersusHttp.h"

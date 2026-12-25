@@ -9,7 +9,7 @@
 // or, without a list and whatever their names are:
 //   for (Node node = list.firstChild(); node; node = node.next())
 
-#include "es_rust.h"
+#include "es_rust_xml.h"
 
 #include <cstdint>
 #include <string>

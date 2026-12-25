@@ -2,6 +2,7 @@
 // achievements identifiers, and the media names in the cache. The rules are in Rust
 // (rust/es-utils/src/romm_record.rs, romm_packages.rs for the PS3 and the Switch). It runs on the
 // fetch workers, so it only reads its arguments and the mapping.
+#include "es_rust.h"
 #include "romm/RommSyncInternal.h"
 
 #include "romm/RommCatalog.h"

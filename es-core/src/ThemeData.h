@@ -17,7 +17,6 @@
 #include "ThemeException.h"
 #include "ThemeElement.h"
 #include "ThemeDataElements.h"
-#include "ThemeFileCache.h"
 
 template <typename T>
 class TextListComponent;

@@ -1,5 +1,6 @@
 #include "MameNames.h"
 
+#include "es_rust.h"
 #include "resources/ResourceManager.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/RustText.h"

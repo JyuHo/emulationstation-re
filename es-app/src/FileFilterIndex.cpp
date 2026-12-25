@@ -1,5 +1,6 @@
 // The filters of a list of games are in Rust: rust/es-utils/src/game_filters.rs
 #include "FileFilterIndex.h"
+#include "es_rust.h"
 
 FileFilterIndex::FileFilterIndex()
     : mFilters(es_filters_new(), es_filters_close)

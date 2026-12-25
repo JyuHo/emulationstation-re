@@ -5,6 +5,7 @@
 #include "Paths.h"
 #include "Settings.h"
 #include "anim/ThemeStoryboard.h"
+#include "es_rust_theme.h"
 #include "renderers/Renderer.h"
 #include "resources/ResourceManager.h"
 #include "utils/FileSystemUtil.h"

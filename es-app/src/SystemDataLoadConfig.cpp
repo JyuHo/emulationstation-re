@@ -4,6 +4,7 @@
 // SystemData objects. Missing optional nodes are ignored so older configs keep
 // working.
 #include "SystemData.h"
+#include "ThemeFileCache.h"
 #include "SystemConfigFile.h"
 #include "SystemConfigMerge.h"
 

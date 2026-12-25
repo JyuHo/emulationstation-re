@@ -4,6 +4,7 @@
 #include "InputManagerInternal.h"
 #include "Log.h"
 #include "Settings.h"
+#include "es_rust.h"
 #include "utils/RustText.h"
 
 #include <array>

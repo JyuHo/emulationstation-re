@@ -1,5 +1,6 @@
 #include "BindingManager.h"
 #include "BindingObjects.h"
+#include "es_rust_theme.h"
 #include "utils/StringUtil.h"
 #include "LocaleES.h"
 #include <time.h>

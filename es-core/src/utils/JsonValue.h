@@ -2,7 +2,7 @@
 #ifndef ES_CORE_UTILS_JSON_VALUE_H
 #define ES_CORE_UTILS_JSON_VALUE_H
 
-#include "es_rust.h"
+#include "es_rust_json.h"
 
 #include <cstddef>
 #include <cstdint>

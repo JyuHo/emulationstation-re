@@ -1,5 +1,6 @@
 #include "GameIdentity.h"
 
+#include "es_rust.h"
 #include "utils/RustText.h"
 
 namespace GameIdentity

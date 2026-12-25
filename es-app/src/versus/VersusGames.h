@@ -2,6 +2,7 @@
 #ifndef ES_APP_VERSUS_VERSUS_GAMES_H
 #define ES_APP_VERSUS_VERSUS_GAMES_H
 
+#include "es_rust.h"
 #include "versus/Versus.h"
 
 #include <memory>

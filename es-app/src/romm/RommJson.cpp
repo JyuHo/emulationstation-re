@@ -1,5 +1,6 @@
 #include "romm/RommJson.h"
 
+#include "es_rust.h"
 #include "utils/RustText.h"
 
 #include <utility>

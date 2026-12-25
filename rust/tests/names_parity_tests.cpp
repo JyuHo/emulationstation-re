@@ -2,6 +2,7 @@
 // (reference/), on made-up names and lists. Built with -DES_TESTS=ON, run with ctest.
 
 #include "bezels/BezelProjectList.h"
+#include "es_rust.h"
 #include "reference/BezelProjectList.h"
 #include "reference/StateNames.h"
 #include "utils/RustText.h"

@@ -1,5 +1,6 @@
 // Bluetooth page of the services: bluetoothctl lists and describes the devices, pairs them with the
 // no-input agent (pads and keyboards), and scans in the background until the caller stops it.
+#include "es_rust.h"
 #include "system/SystemServices.h"
 #include "system/SystemServicesInternal.h"
 

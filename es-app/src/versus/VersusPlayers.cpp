@@ -1,6 +1,7 @@
 #include "versus/VersusPlayers.h"
 
 #include "HttpReq.h"
+#include "es_rust.h"
 #include "utils/RustText.h"
 #include "versus/VersusServer.h"
 

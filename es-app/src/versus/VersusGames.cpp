@@ -6,6 +6,7 @@
 #include "Log.h"
 #include "SystemConf.h"
 #include "SystemData.h"
+#include "es_rust.h"
 #include "online/OnlineAvatar.h"
 #include "online/OnlineKey.h"
 #include "online/OnlineProfile.h"

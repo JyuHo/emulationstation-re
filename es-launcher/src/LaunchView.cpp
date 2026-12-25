@@ -5,6 +5,7 @@
 #include "LaunchView.h"
 
 #include "es-launcher/EvdevLayout.h"
+#include "es_rust.h"
 #include "utils/RustText.h"
 
 #include <optional>

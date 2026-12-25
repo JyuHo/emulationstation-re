@@ -1,6 +1,7 @@
 // Size of the media cache: the free space of the partition, and what the cache already uses. The limit and
 // the ranking of the medias are in Rust (rust/es-utils/src/romm_media_cache.rs).
 #include "romm/RommMediaCache.h"
+#include "es_rust.h"
 #include "romm/RommMediaCacheInternal.h"
 
 #include "romm/RommConfig.h"

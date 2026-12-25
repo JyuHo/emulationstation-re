@@ -1,6 +1,7 @@
 #include "versus/VersusRanking.h"
 
 #include "HttpReq.h"
+#include "es_rust.h"
 #include "online/OnlineKey.h"
 #include "online/OnlineProfile.h"
 #include "utils/RustText.h"

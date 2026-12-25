@@ -1,6 +1,7 @@
 // Compares the games read in the answers of ScreenScraper with the C++ code that was replaced (reference/), on made-up
 // answers. Built with -DES_TESTS=ON, run with ctest.
 
+#include "es_rust.h"
 #include "reference/Genres.h"
 #include "reference/ScreenScraper.h"
 #include "utils/RustTexts.h"

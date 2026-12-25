@@ -4,7 +4,7 @@
 
 // Passes texts between std::string and the functions of es_rust.h.
 
-#include "es_rust.h"
+#include "es_rust_text.h"
 
 #include <string>
 #include <string_view>

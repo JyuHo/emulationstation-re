@@ -3,6 +3,7 @@
 
 #include "FileData.h"
 #include "Genres.h"
+#include "es_rust.h"
 #include <utility>
 
 void FileFilterIndex::addToIndex(FileData* game)

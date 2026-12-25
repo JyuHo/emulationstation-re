@@ -1,6 +1,7 @@
 // Reading side of the Steam scraper. The work is done in Rust: rust/es-utils/src/steam.rs and steam_game.rs.
 #include "scrapers/SteamStoreData.h"
 
+#include "es_rust.h"
 #include "utils/RustText.h"
 
 using Utils::RustText::text;

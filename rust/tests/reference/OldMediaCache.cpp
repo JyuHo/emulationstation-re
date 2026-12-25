@@ -1,6 +1,7 @@
 // The C++ code that es-utils/src/romm_media_cache.rs replaced.
 #include "reference/OldMediaCache.h"
 
+#include "es_rust.h"
 #include "utils/RustText.h"
 
 #include <algorithm>

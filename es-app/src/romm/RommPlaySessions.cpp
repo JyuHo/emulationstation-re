@@ -1,4 +1,5 @@
 #include "romm/RommPlaySessions.h"
+#include "es_rust.h"
 #include "romm/RommCatalog.h"
 #include "romm/RommClient.h"
 #include "romm/RommConfig.h"

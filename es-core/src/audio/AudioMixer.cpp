@@ -2,6 +2,7 @@
 #include "audio/AudioDecoder.h"
 
 #include "Log.h"
+#include "es_rust_sound.h"
 
 #include <SDL3/SDL.h>
 

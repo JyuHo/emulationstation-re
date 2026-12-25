@@ -2,7 +2,7 @@
 #ifndef ES_CORE_AUDIO_AUDIO_MIXER_H
 #define ES_CORE_AUDIO_AUDIO_MIXER_H
 
-#include "es_rust.h"
+#include "es_rust_sound.h"
 
 #include <SDL3/SDL_audio.h>
 

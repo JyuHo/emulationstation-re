@@ -1,6 +1,7 @@
 #include "online/OnlineKey.h"
 
 #include "SystemConf.h"
+#include "es_rust.h"
 #include "utils/RustText.h"
 
 using Utils::RustText::append;

@@ -1,6 +1,7 @@
 #include "online/OnlineProfile.h"
 
 #include "SystemConf.h"
+#include "es_rust.h"
 #include "online/OnlineAvatar.h"
 #include "online/OnlineKey.h"
 #include "utils/RustText.h"

@@ -1,5 +1,6 @@
 #include "AudioManager.h"
 
+#include "es_rust.h"
 #include "utils/RustText.h"
 
 // Tells the title of a song that starts, from its tags or else from the name of its file (rust/es-utils/src/song.rs).

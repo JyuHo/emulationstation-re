@@ -1,6 +1,7 @@
 // The rules are in Rust: rust/es-utils/src/http_access.rs
 #include "HttpFileAccess.h"
 
+#include "es_rust.h"
 #include "utils/RustText.h"
 
 using Utils::RustText::view;

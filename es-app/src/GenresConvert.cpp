@@ -5,6 +5,7 @@
 
 #include "FileData.h"
 #include "Log.h"
+#include "es_rust.h"
 #include "utils/RustText.h"
 
 #include <string>

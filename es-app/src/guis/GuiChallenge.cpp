@@ -3,6 +3,7 @@
 #include "FileData.h"
 #include "LocaleES.h"
 #include "Window.h"
+#include "es_rust.h"
 #include "guis/GuiChallengeText.h"
 #include "guis/GuiLoading.h"
 #include "guis/GuiMsgBox.h"

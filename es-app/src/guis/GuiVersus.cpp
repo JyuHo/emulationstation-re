@@ -3,6 +3,7 @@
 #include "FileData.h"
 #include "LocaleES.h"
 #include "Window.h"
+#include "es_rust.h"
 #include "guis/GuiMsgBox.h"
 #include "utils/StringUtil.h"
 #include "views/ViewController.h"

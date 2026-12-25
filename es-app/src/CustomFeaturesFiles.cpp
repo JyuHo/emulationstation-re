@@ -1,4 +1,5 @@
 #include "CustomFeatures.h"
+#include "es_rust.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
 #include "utils/XmlDocument.h"

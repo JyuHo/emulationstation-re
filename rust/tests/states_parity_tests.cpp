@@ -1,6 +1,7 @@
 // Compares what is found of the saved states in Rust with the C++ code it replaced (reference/): the names of the
 // files, and the slots. Built with -DES_TESTS=ON, run with ctest.
 
+#include "es_rust.h"
 #include "reference/OldStates.h"
 
 #include "SaveStateLayouts.h"

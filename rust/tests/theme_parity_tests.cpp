@@ -10,6 +10,7 @@
 #include "Settings.h"
 #include "SystemConf.h"
 #include "ThemeData.h"
+#include "ThemeFileCache.h"
 #include "anim/ThemeStoryboard.h"
 #include "renderers/Renderer.h"
 #include "resources/ResourceManager.h"

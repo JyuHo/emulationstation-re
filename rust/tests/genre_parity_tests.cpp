@@ -1,6 +1,7 @@
 // Compares the genres of games read and found in Rust with the C++ code of Genres they replaced (reference/). Built
 // with -DES_TESTS=ON, run with ctest and the path of genres.xml.
 
+#include "es_rust.h"
 #include "reference/Genres.h"
 #include "utils/RustText.h"
 #include "utils/StringUtil.h"

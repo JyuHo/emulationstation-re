@@ -4,6 +4,7 @@
 #include "MetaDataInternal.h"
 
 #include "Settings.h"
+#include "es_rust.h"
 
 namespace
 {

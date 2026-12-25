@@ -1,6 +1,7 @@
 // Compares the order of the games found in Rust (es_game_order) with the C++ comparisons it replaced (reference/).
 // Built with -DES_TESTS=ON, run with ctest.
 
+#include "es_rust.h"
 #include "reference/OldFileSorts.h"
 
 #include "GameVersions.h"

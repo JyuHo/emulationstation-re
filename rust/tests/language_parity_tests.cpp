@@ -1,6 +1,7 @@
 // Compares the languages and the regions of games found in Rust with the C++ code of LangInfo they replaced
 // (reference/). Built with -DES_TESTS=ON, run with ctest.
 
+#include "es_rust.h"
 #include "reference/LangParser.h"
 #include "utils/RustText.h"
 

@@ -1,7 +1,6 @@
 #pragma once
 
 #include "ThemeData.h"
-#include "es_rust.h"
 #include "renderers/Renderer.h"
 #include <string>
 

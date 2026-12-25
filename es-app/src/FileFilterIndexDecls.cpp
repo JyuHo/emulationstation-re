@@ -2,6 +2,7 @@
 #include "FileFilterIndex.h"
 
 #include "LocaleES.h"
+#include "es_rust.h"
 #include <map>
 
 std::vector<FilterDataDecl> FileFilterIndex::getFilterDataDecls()

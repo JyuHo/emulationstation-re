@@ -2,6 +2,7 @@
 // installed without a checksum: rust/es-utils/src/catalog.rs.
 #include "catalog/EmulatorCatalog.h"
 
+#include "es_rust.h"
 #include "utils/RustTexts.h"
 
 #include <list>

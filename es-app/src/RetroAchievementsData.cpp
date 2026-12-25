@@ -1,5 +1,6 @@
 #include "RetroAchievementsData.h"
 
+#include "es_rust.h"
 #include "utils/JsonDocument.h"
 #include "utils/JsonLoose.h"
 #include "utils/RustText.h"

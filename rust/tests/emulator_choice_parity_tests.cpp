@@ -1,6 +1,7 @@
 // Compares the choice of the emulator of a game in Rust with the C++ code it replaced (reference/).
 // Built with -DES_TESTS=ON, run with ctest.
 
+#include "es_rust.h"
 #include "reference/OldEmulatorChoice.h"
 #include "utils/RustText.h"
 

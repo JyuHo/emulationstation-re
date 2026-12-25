@@ -6,6 +6,7 @@
 
 #include "FileFilterIndex.h"
 #include "MetaData.h"
+#include "es_rust.h"
 #include "utils/XmlDocument.h"
 
 #include <map>

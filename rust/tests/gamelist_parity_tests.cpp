@@ -4,6 +4,7 @@
 // The games are made up, in a temporary folder. With gamelist.xml files as arguments, it also reads them, without
 // changing them nor their medias.
 
+#include "es_rust.h"
 #include "reference/OldGamelists.h"
 
 #include "GameVersions.h"

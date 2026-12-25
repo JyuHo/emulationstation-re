@@ -6,6 +6,7 @@
 
 #include "LaunchView.h"
 #include "es-launcher/LaunchError.h"
+#include "es_rust.h"
 #include "utils/RustText.h"
 
 #include <algorithm>

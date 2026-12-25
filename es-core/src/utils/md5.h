@@ -1,7 +1,7 @@
 #ifndef ES_CORE_UTILS_MD5_H
 #define ES_CORE_UTILS_MD5_H
 
-#include "es_rust.h"
+#include "es_rust_text.h"
 
 #include <cstddef>
 #include <cstdint>

@@ -1,6 +1,7 @@
 // Writing side of the keyboard mapping files. The text is written in Rust: rust/es-utils/src/keyboard.rs.
 #include "KeyboardMapping.h"
 
+#include "es_rust.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/RustTexts.h"
 

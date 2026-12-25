@@ -1,5 +1,6 @@
 // Wi-Fi page of the services: nmcli reports the radio state and the networks, and connecting
 // either uses the profile NetworkManager already knows or creates one with the typed key.
+#include "es_rust.h"
 #include "system/SystemServices.h"
 #include "system/SystemServicesInternal.h"
 

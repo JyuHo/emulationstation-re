@@ -1,5 +1,6 @@
 #include "romm/RommBiosData.h"
 
+#include "es_rust.h"
 #include "utils/RustTexts.h"
 
 // The rules are in Rust: rust/es-utils/src/romm_bios.rs.

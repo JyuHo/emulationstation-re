@@ -9,6 +9,7 @@
 // take precedence over the softer European ones. The class is also used when importing gamelists,
 // where only the parsed fields are stored.
 
+#include "es_rust.h"
 #include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "utils/FileSystemUtil.h"

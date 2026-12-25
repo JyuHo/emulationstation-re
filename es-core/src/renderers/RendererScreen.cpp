@@ -1,3 +1,4 @@
+#include "es_rust.h"
 #include "renderers/Renderer.h"
 #include "renderers/RendererInternal.h"
 #include "renderers/RendererRust.h"

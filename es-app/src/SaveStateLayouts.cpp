@@ -1,5 +1,6 @@
 #include "SaveStateLayouts.h"
 
+#include "es_rust.h"
 #include "utils/RustTexts.h"
 
 using Utils::RustText::text;

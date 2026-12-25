@@ -5,6 +5,7 @@
 // The C++ code that es-utils/src/systems.rs replaced, from SystemDataLoadSystem.cpp, CollectionSystemSort.cpp and
 // CollectionSystemCore.cpp. The sorts are stable: the order of equal systems was the one of std::sort
 
+#include "es_rust.h"
 #include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "utils/XmlDocument.h"

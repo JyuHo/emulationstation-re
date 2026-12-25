@@ -3,6 +3,7 @@
 #define ES_REFERENCE_OLD_SAVE_STATES_H
 
 #include "SaveStateLayouts.h"
+#include "es_rust.h"
 #include "utils/XmlNode.h"
 
 #include <map>

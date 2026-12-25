@@ -4,6 +4,7 @@
 #include "Paths.h"
 #include "SaveStateConfigFile.h"
 #include "SystemData.h"
+#include "es_rust.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/RustTexts.h"
 #include "utils/StringUtil.h"

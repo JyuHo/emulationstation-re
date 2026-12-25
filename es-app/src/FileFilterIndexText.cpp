@@ -1,6 +1,7 @@
 // The search by name.
 #include "FileFilterIndex.h"
 
+#include "es_rust.h"
 #include "utils/RustText.h"
 
 void FileFilterIndex::setTextFilter(const std::string& text, bool useRelevancy)

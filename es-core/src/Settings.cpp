@@ -1,5 +1,6 @@
 #include "Settings.h"
 
+#include "es_rust.h"
 #include "utils/FileSystemUtil.h"
 #include "Log.h"
 #include "Scripting.h"

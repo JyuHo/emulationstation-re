@@ -3,6 +3,7 @@
 #include "HttpReq.h"
 #include "LocaleES.h"
 #include "SystemConf.h"
+#include "es_rust.h"
 #include "utils/RustText.h"
 #include "versus/VersusLobby.h"
 #include "versus/VersusMatch.h"

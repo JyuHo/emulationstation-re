@@ -1,6 +1,7 @@
 // Compares the titles of music files read in Rust with the C++ code of AudioManager they replaced (reference/), and
 // with id3v2lib that it used. Built with -DES_TESTS=ON, run with ctest.
 
+#include "es_rust.h"
 #include "reference/SongTitle.h"
 #include "utils/RustText.h"
 

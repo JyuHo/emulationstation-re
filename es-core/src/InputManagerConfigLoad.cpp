@@ -1,5 +1,6 @@
 #include "InputManager.h"
 
+#include "es_rust.h"
 #include "utils/FileSystemUtil.h"
 #include "CECInput.h"
 #include "Log.h"

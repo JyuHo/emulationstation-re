@@ -2,7 +2,7 @@
 #ifndef ES_CORE_BINDING_OBJECTS_H
 #define ES_CORE_BINDING_OBJECTS_H
 
-#include "es_rust.h"
+#include "es_rust_theme.h"
 
 class IBindable;
 

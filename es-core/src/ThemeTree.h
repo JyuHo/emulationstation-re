@@ -3,7 +3,7 @@
 #define ES_CORE_THEME_TREE_H
 
 #include "ThemeData.h"
-#include "es_rust.h"
+#include "es_rust_theme.h"
 
 #include <string>
 #include <utility>

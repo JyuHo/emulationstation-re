@@ -13,6 +13,7 @@
 #include "Paths.h"
 #include "Settings.h"
 #include "SystemData.h"
+#include "es_rust.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/RustText.h"
 #include "utils/StringUtil.h"

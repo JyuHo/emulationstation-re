@@ -1,6 +1,7 @@
 // Compares what is read of es_systems.cfg, and the order of the systems in the menu, with the C++ code that Rust
 // replaced (reference/), on made-up systems and on the files given. Built with -DES_TESTS=ON, run with ctest.
 
+#include "es_rust.h"
 #include "reference/OldSystems.h"
 
 #include <cstdio>

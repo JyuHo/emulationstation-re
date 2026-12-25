@@ -1,6 +1,7 @@
 // Compares the search of games by name with the C++ code it replaced (reference/Search.cpp), on made-up names. Built with
 // -DES_TESTS=ON, run with ctest.
 
+#include "es_rust.h"
 #include "utils/RustText.h"
 
 #include <cstdio>

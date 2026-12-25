@@ -1,3 +1,4 @@
+#include "es_rust.h"
 #include "utils/Uri.h"
 #include "scrapers/ScreenScraper.h"
 #include "scrapers/ScraperKeys.h"

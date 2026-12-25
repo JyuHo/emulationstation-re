@@ -1,6 +1,7 @@
 // Compares what is computed for the collections of games in Rust with the C++ code it replaced (reference/). Built with
 // -DES_TESTS=ON, run with ctest.
 
+#include "es_rust.h"
 #include "reference/OldCollections.h"
 
 #include "GameVersions.h"

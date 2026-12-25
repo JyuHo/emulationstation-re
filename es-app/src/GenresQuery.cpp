@@ -3,6 +3,7 @@
 #include "Genres.h"
 
 #include "FileData.h"
+#include "es_rust.h"
 #include "utils/RustText.h"
 #include "utils/StringUtil.h"
 

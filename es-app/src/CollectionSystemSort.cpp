@@ -3,6 +3,7 @@
 
 #include "Settings.h"
 #include "SystemData.h"
+#include "es_rust.h"
 #include "utils/RustText.h"
 
 using Utils::RustText::view;

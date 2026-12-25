@@ -1,6 +1,7 @@
 // The C++ side of the challenges. The rules of the referee are tested in rust/es-utils/src/challenge_run.rs.
 
 #include "challenges/Challenge.h"
+#include "es_rust.h"
 
 #include <arpa/inet.h>
 #include <netinet/in.h>

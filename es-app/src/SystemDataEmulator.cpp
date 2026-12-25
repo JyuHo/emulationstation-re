@@ -2,6 +2,7 @@
 
 #include "EmulatorChoices.h"
 #include "SystemConf.h"
+#include "es_rust.h"
 #include "romm/RommCatalog.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/ThreadPool.h"

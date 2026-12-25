@@ -1,3 +1,4 @@
+#include "es_rust.h"
 #include "versus/VersusMatch.h"
 
 #include "utils/RustText.h"

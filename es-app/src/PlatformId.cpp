@@ -1,6 +1,7 @@
 // The platforms of the systems. Their names and their numbers are in Rust: rust/es-utils/src/platforms.rs
 #include "PlatformId.h"
 
+#include "es_rust.h"
 #include "utils/RustText.h"
 
 #include <algorithm>

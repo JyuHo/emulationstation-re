@@ -5,6 +5,7 @@
 #include "Genres.h"
 #include "SystemConf.h"
 #include "SystemData.h"
+#include "es_rust.h"
 #include "utils/RustText.h"
 #include <algorithm>
 #include <utility>

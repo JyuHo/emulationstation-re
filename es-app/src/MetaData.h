@@ -2,8 +2,6 @@
 #ifndef ES_APP_META_DATA_H
 #define ES_APP_META_DATA_H
 
-#include "es_rust.h"
-
 #include <ctime>
 #include <memory>
 #include <string>
@@ -16,6 +14,8 @@ namespace Utils
 		class Node;
 	}
 }   // namespace Utils
+
+struct EsMetadata;   // of es_rust.h
 
 enum MetaDataType
 {

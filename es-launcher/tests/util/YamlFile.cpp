@@ -4,6 +4,7 @@
 
 #include "util/YamlFile.h"
 
+#include "es_rust.h"
 #include "util/Files.h"
 #include "utils/RustText.h"
 

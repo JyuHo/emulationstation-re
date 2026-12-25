@@ -2,6 +2,7 @@
 // printed as the key name the UI shows, with the mouse buttons prefixed by "MOUSE".
 #include "KeyboardMapping.h"
 
+#include "es_rust.h"
 #include "utils/RustTexts.h"
 #include "utils/StringUtil.h"
 
