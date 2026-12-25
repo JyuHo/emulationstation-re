@@ -1486,6 +1486,38 @@ extern "C"
 	// Gives the states to move so that their slots follow each other, in the order to do it. None replaces another
 	void es_state_renumber(EsStateSlots slots, int32_t first, void* out, void (*change)(void* out, size_t state, int32_t slot));
 
+	// The size of the pictures and of the drawings (SVG), with the shape of what they show
+	struct EsPixels
+	{
+		int32_t width;
+		int32_t height;
+	};
+
+	struct EsArea
+	{
+		float width;
+		float height;
+	};
+
+	struct EsPictureLimit
+	{
+		float width;
+		float height;
+		bool covers;   // the picture covers this size, instead of being whole in it
+	};
+
+	EsArea es_picture_fit(EsArea size, EsPictureLimit limit);
+	EsPixels es_picture_fit_pixels(EsPixels size, EsPixels limit, bool covers);
+	EsPixels es_picture_kept_size(EsPixels size, EsPictureLimit limit, EsPixels screen);   // never larger than the picture and the screen
+	EsArea es_drawing_size(EsArea own, const EsArea* asked, const EsPictureLimit* limit);   // null: nothing was asked, no limit
+	EsPixels es_drawing_pixels(EsArea own, EsArea size, const EsPictureLimit* limit, EsPixels screen);
+
+	// Pixels of 4 bytes
+	void es_picture_flip(uint8_t* pixels, size_t width, size_t height);
+	void es_pixels_change(uint8_t* pixels, size_t count, const uint8_t table[256]);
+	bool es_is_png(EsText file);
+	int32_t es_png_colors(EsText file, uint8_t table[256]);   // 1: to change with the table, 0: right as they are, -1: a table is not enough
+
 	// The lists of The Bezel Project. The texts are only valid during the call
 	struct EsBezelSystem
 	{

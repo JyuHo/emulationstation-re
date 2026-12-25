@@ -41,12 +41,13 @@ class ImageIO
 public:
 	static unsigned char*  loadFromMemoryRGBA32(const unsigned char * data, const size_t size, size_t & width, size_t & height, MaxSizeInfo* maxSize = nullptr, Vector2i* baseSize = nullptr, Vector2i* packedSize = nullptr, int subImageIndex = -1);
 	static void flipPixelsVert(unsigned char* imagePx, const size_t& width, const size_t& height);
-	
-	static Vector2f getPictureMinSize(Vector2f imageSize, Vector2f maxSize);
-	
+
 	static Vector2i adjustPictureSize(Vector2i imageSize, Vector2i maxSize, bool externSize = false);	
 	static Vector2f adjustPictureSizeF(float cxDIB, float cyDIB, float iMaxX, float iMaxY, bool externSize = false);
 	static Vector2f adjustPictureSizeF(Vector2f imageSize, Vector2f maxSize, bool externSize = false);
+
+	// The size at which a picture is kept in memory: never larger than itself nor than the screen
+	static Vector2i getDecodedSize(Vector2i imageSize, const MaxSizeInfo* maxSize, Vector2i screenSize);
 
 	static bool		getMultiBitmapInformation(const std::string& path, int& totalFrames, int& frameTime);
 };

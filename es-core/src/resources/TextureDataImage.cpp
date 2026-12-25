@@ -4,6 +4,7 @@
 #include "renderers/Renderer.h"
 #include "resources/ResourceManager.h"
 #include "ImageIO.h"
+#include "es_rust.h"
 #include "Log.h"
 #include <nanosvg/nanosvg.h>
 #include <nanosvg/nanosvgrast.h>
@@ -28,61 +29,11 @@ void TextureData::initFromPath(const std::string& path)
 	mReloadable = true;
 }
 
-// The size an SVG is drawn at: the last rasterizeAt request, else its own size grown to fit
-// maxSize, keeping its aspect ratio
-static Vector2f svgSourceSize(float svgWidth, float svgHeight, Vector2f scalableMinimumSize, const MaxSizeInfo& maxSize)
+// The size an SVG is drawn at: the last rasterizeAt request, else its own size grown to fit maxSize
+static EsArea svgSourceSize(const EsArea& own, Vector2f scalableMinimumSize, const EsPictureLimit* limit)
 {
-	float sourceWidth = svgWidth;
-	float sourceHeight = svgHeight;
-
-	if (!scalableMinimumSize.empty())
-		sourceHeight = scalableMinimumSize.y();
-	else if (!maxSize.empty() && sourceWidth < maxSize.x() && sourceHeight < maxSize.y())
-		sourceHeight = ImageIO::adjustPictureSizeF(sourceWidth, sourceHeight, maxSize.x(), maxSize.y(), maxSize.externalZoom()).y();
-	else
-		return Vector2f(sourceWidth, sourceHeight);
-
-	sourceWidth = (sourceHeight * svgWidth) / svgHeight;   // FCA : Always compute width using source aspect ratio
-	return Vector2f(sourceWidth, sourceHeight);
-}
-
-// The pixels an SVG is rasterized to: the source size, fit in maxSize and never larger than the screen
-static Vector2i svgRasterSize(float svgWidth, float svgHeight, Vector2f source, const MaxSizeInfo& maxSize)
-{
-	size_t width = (size_t)Math::round(source.x());
-	size_t height = (size_t)Math::round(source.y());
-
-	if (width == 0)
-		width = (size_t)Math::round(((float)height / svgHeight) * svgWidth);
-	else if (height == 0)
-		height = (size_t)Math::round(((float)width / svgWidth) * svgHeight);
-
-	if (!maxSize.empty() && (width > maxSize.x() || height > maxSize.y()))
-	{
-		auto displaySize = Vector2i((int)Math::round(maxSize.x()), (int)Math::round(maxSize.y()));
-		Vector2i sz = ImageIO::adjustPictureSize(Vector2i(width, height), displaySize, maxSize.externalZoom());
-		if (sz.x() == displaySize.x())
-		{
-			width = sz.x();
-			height = Math::round((width * svgHeight) / svgWidth);
-		}
-		else
-		{
-			height = sz.y();
-			width = Math::round((height * svgWidth) / svgHeight);
-		}
-	}
-
-	const size_t screenWidth = (size_t)Renderer::getScreenWidth();
-	const size_t screenHeight = (size_t)Renderer::getScreenHeight();
-	if (screenWidth > 0 && screenHeight > 0 && (width > screenWidth || height > screenHeight))
-	{
-		const double ratio = std::min((double)screenWidth / (double)width, (double)screenHeight / (double)height);
-		width = std::max<size_t>(1, (size_t)Math::round((float)(width * ratio)));
-		height = std::max<size_t>(1, (size_t)Math::round((float)(height * ratio)));
-	}
-
-	return Vector2i((int)width, (int)height);
+	const EsArea asked = { scalableMinimumSize.x(), scalableMinimumSize.y() };
+	return es_drawing_size(own, scalableMinimumSize.empty() ? nullptr : &asked, limit);
 }
 
 bool TextureData::initSVGFromMemory(const unsigned char* fileData, size_t length)
@@ -122,10 +73,14 @@ bool TextureData::initSVGFromMemory(const unsigned char* fileData, size_t length
 		maxSize = mMaxSize;
 	}
 
-	const Vector2f source = svgSourceSize(svgImage->width, svgImage->height, scalableMinimumSize, maxSize);
-	const Vector2i size = svgRasterSize(svgImage->width, svgImage->height, source, maxSize);
-	const size_t width = size.x();
-	const size_t height = size.y();
+	const EsArea own = { svgImage->width, svgImage->height };
+	const EsPictureLimit limit = { maxSize.x(), maxSize.y(), maxSize.externalZoom() };
+	const EsPictureLimit* usedLimit = maxSize.empty() ? nullptr : &limit;
+	const EsArea source = svgSourceSize(own, scalableMinimumSize, usedLimit);
+	// The pixels it is rasterized to: never larger than the screen
+	const EsPixels size = es_drawing_pixels(own, source, usedLimit, { Renderer::getScreenWidth(), Renderer::getScreenHeight() });
+	const size_t width = size.width;
+	const size_t height = size.height;
 	if (width == 0 || height == 0)
 	{
 		LOG(LogError) << "Error parsing SVG image size.";
@@ -156,7 +111,7 @@ bool TextureData::initSVGFromMemory(const unsigned char* fileData, size_t length
 		return true;
 
 	// a newer rasterizeAt request stays for the next load
-	mPhysicalSize = source;
+	mPhysicalSize = Vector2f(source.width, source.height);
 	if (mScalableMinimumSize == scalableMinimumSize && mMaxSize.size() == maxSize.size() && mMaxSize.externalZoom() == maxSize.externalZoom())
 		mScalableMinimumSize = mPhysicalSize;
 	mSize = Vector2i(width, height);
