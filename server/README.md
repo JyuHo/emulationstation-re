@@ -1,11 +1,14 @@
 # Matchmaking server
 
 Puts two players of **VERSUS > QUICK MATCH** together. It gives both the same code, and the match then goes on as one between
-friends: the server never sees it. It keeps the ranking of each game with what both players say of their match. See [docs/versus.md](../docs/versus.md).
+friends: the server never sees it. Only an emulator that has no relay of its own, as Flycast, sends its match
+through [the one of the server](#the-relay). The server keeps the ranking of each game with what both players say of their match. See [docs/versus.md](../docs/versus.md).
 
 * `rules/`: who plays whom, and who asks too much. Plain Rust, without the web nor the clock, so that the host can change.
 * `rules/src/session.rs` judges the matches, and `rules/src/rating.rs` computes the ranking.
-* `worker/`: the web side, for Cloudflare Workers. One Durable Object holds the queue in its memory.
+* `rules/src/budget.rs` says what the relay may cost in a day, and `rules/src/tunnel.rs` what a player may send there.
+* `worker/`: the web side, for Cloudflare Workers. One Durable Object holds the queue in its memory, and there is one for each match
+  that goes through the relay.
 
 ## Requests
 
@@ -20,8 +23,24 @@ friends: the server never sees it. It keeps the ranking of each game with what b
 | `POST /v1/forget` | `token` | `{}`: the player is removed, if there was one |
 | `POST /v1/news` | `ticket`, `results` (`"WLD"`, one letter for each match since the start; `A` for one that the game stopped), `stage` (`idle`, `started`, `rounds`), `left` | `state` (`open`, `over`, `unknown` when it is not for the ranking), `counted`, `rating`, `change`. Once `left`, after 20 seconds at most |
 | `POST /v1/ranking` | `game`, and `token` for who has a profile | `players`: the 100 best ones; `you`: `rating`, `won`, `lost`, `drawn`, `missing` (matches before a place), `place` |
+| `GET /v1/relay?room=…&side=host` | a WebSocket. `room`: 32 hexadecimal digits, that only the two players know; `side`: `host` or `join` | see [the relay](#the-relay), or 503 when the day is spent |
 
 An error is `{"error": "…"}`: 400 for a wrong request, 429 for a player in a hurry, 403 for a refused address, 503 when it is full.
+
+## The relay
+
+RetroArch has its own relays. Flycast connects the two players directly, and each one would know the address of the other. So ES
+sends its packets here, and the server gives them to the other player. It does not read them, and keeps nothing.
+
+* **Text messages** come from the server: `both` when the two players are there, `alone` when the other one left.
+* **Binary messages** go to the other player as they are, 8 KB at most. ES puts several packets in each one.
+* **The server closes the room** with a number: 4000, the same player came back from elsewhere; 4001, the day is spent; 4002, a wrong
+  message or too many; 4003, nobody came for 10 minutes.
+
+The free plan of Cloudflare [counts 100,000 requests a day](https://developers.cloudflare.com/durable-objects/platform/pricing/), and
+20 messages as one. Beyond, it refuses everything, the search of an opponent too. So the relay has a budget: no new match after 40,000
+requests, and those that are being played stop at 70,000. One home has 12,000. With 30 messages a second from each player, this is about
+3 hours and 40 minutes of match a day, for everybody together. On the paid plan, only the numbers of `budget.rs` have to change.
 
 ## The web page
 
@@ -58,6 +77,7 @@ What is written:
   player can still play, but is not written. See [docs/online.md](../docs/online.md).
 * **Their rankings**: for each game, the rating, how many matches were won, lost and drawn, and the day of the last one.
 * **Who met whom today**, with how many matches, and **who disagreed with whom**, for 30 days. No match is written by itself.
+* **What the relay used today**: one number, for everybody together.
 * **Who is refused**: a salted sum of the address, removed after 24 hours.
 
 ## Try it, publish it
