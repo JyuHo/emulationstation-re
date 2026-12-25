@@ -255,6 +255,12 @@ pub fn fade(color: u32, opacity: f32) -> u32 {
     (color & 0xFFFF_FF00) | u32::from(((color & 0xFF) as f32 * opacity) as i32 as u8)
 }
 
+/// The same with an opacity out of 255, with more decimals: they are not lost before the end.
+pub fn fade_text(color: u32, opacity: u8) -> u32 {
+    let seen = f64::from(color & 0xFF) * (f64::from(opacity) / 255.0);
+    (color & 0xFFFF_FF00) | u32::from(seen as u8)
+}
+
 /// The opacity of a picture that appears: `faded` is how far it is, out of 255.
 pub fn picture_opacity(own: u8, faded: u8) -> f32 {
     (f64::from(own) * (f64::from(faded) / 255.0) / 255.0) as f32
@@ -364,6 +370,7 @@ mod tests {
     #[test]
     fn colors() {
         assert_eq!(fade(0x1122_33FF, 0.5), 0x1122_337F);
+        assert_eq!(fade_text(0x1122_33FF, 128), 0x1122_3380);
         assert_eq!(picture_opacity(255, 255), 1.0);
         assert_eq!((video_opacity(0.0), video_opacity(1.0)), (0.0, 1.0));
         assert_eq!(

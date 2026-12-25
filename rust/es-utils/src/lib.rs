@@ -95,6 +95,7 @@ pub mod steam_grid;
 pub mod system_config;
 pub mod systems;
 pub mod text;
+pub mod text_box;
 pub mod text_layout;
 pub mod textures;
 pub mod theme;
