@@ -125,7 +125,7 @@ The cache is disposable. Removing it only forces a full synchronization.
 - `SystemData` injects remote games after the disk scan.
 - `ViewController::launch` downloads a remote game before launching it.
 - `FileFilterIndex` adds a "Downloaded" filter.
-- `GuiMenu` adds the RomM entry and the integration switch.
+- `GuiOnlineServices` (**ACCOUNTS & SERVICES** in the main menu) opens the RomM settings, with the integration switch.
 - `GuiGameOptions` offers "Download from RomM" and turns a deleted game back
   into a remote game.
 - `SystemData::loadConfig` applies the RomM collections before ES loads its

@@ -1,6 +1,6 @@
 #include "guis/GuiMenuInternal.h"
 
-// Game settings page: tools, accounts, savestates and per-system access.
+// Game settings page: tools, BIOS, savestates and per-system access.
 //
 // Rows are created in display order. Each save callback writes the value it owns, so a page
 // stays independent from the rest of the menu.
@@ -17,7 +17,8 @@ void GuiMenuPages::openGamesSettings()
 	s->addEntry(_("UPDATE GAMELISTS"), false, [window]
 	    { GuiMenu::updateGameLists(window); });
 
-	addGameAccountsSettings(s);
+	addGameAchievementsEntry(s);
+	addGameBiosSettings(s);
 	addGameSavestateSettings(s);
 	addGameDefaultSettings(s);
 	addGameTranslationSettings(s);
@@ -40,7 +41,7 @@ void GuiMenuPages::openGamesSettings()
 	mWindow->pushGui(s);
 }
 
-void GuiMenuPages::addGameAccountsSettings(GuiSettings* s)
+void GuiMenuPages::addGameAchievementsEntry(GuiSettings* s)
 {
 	if (SystemConf::getInstance()->getBool("global.retroachievements") && !Settings::getInstance()->getBool("RetroachievementsMenuitem") && SystemConf::getInstance()->get("global.retroachievements.username") != "")
 	{
@@ -51,27 +52,10 @@ void GuiMenuPages::addGameAccountsSettings(GuiSettings* s)
 
 			GuiRetroAchievements::show(mWindow); });
 	}
+}
 
-	if (ApiSystem::getInstance()->isScriptingSupported(ApiSystem::RETROACHIVEMENTS) || (SystemData::isNetplayActivated() && ApiSystem::getInstance()->isScriptingSupported(ApiSystem::NETPLAY)))
-		s->addGroup(_("ACCOUNTS"));
-
-	// Retroachievements
-	if (ApiSystem::getInstance()->isScriptingSupported(ApiSystem::RETROACHIVEMENTS))
-		s->addEntry(_("RETROACHIEVEMENTS SETTINGS"), true, [this]
-		    { openRetroachievementsSettings(); });
-
-	// Netplay
-	if (SystemData::isNetplayActivated() && ApiSystem::getInstance()->isScriptingSupported(ApiSystem::NETPLAY))
-		s->addEntry(_("NETPLAY SETTINGS"), true, [this]
-		    { openNetplaySettings(); }, "iconNetplay");
-
-	s->addSwitch(_("SHOW ES-ONLINE IN MAIN MENU"), "OnlineMenuitem", true);
-
-	s->addGroup(_("CHALLENGES"));
-	s->addEntry(_("CHALLENGES SETTINGS"), true, [this]
-	    { mWindow->pushGui(new GuiChallengesSettings(mWindow)); });
-
-	// Missing Bios
+void GuiMenuPages::addGameBiosSettings(GuiSettings* s)
+{
 	if (ApiSystem::getInstance()->isScriptingSupported(ApiSystem::BIOSINFORMATION))
 	{
 		s->addGroup(_("BIOS SETTINGS"));

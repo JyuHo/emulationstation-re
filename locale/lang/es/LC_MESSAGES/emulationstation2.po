@@ -5541,3 +5541,15 @@ msgstr "Nadie durante una hora: la búsqueda se ha detenido."
 
 msgid "SELECT VERSION"
 msgstr "ELEGIR VERSIÓN"
+
+msgid "ACCOUNTS & SERVICES"
+msgstr "CUENTAS Y SERVICIOS"
+
+msgid "SCRAPER ACCOUNTS"
+msgstr "CUENTAS DE LOS SCRAPERS"
+
+#, c-format
+msgid "%i ACCOUNT OF %i"
+msgid_plural "%i ACCOUNTS OF %i"
+msgstr[0] "%i CUENTA DE %i"
+msgstr[1] "%i CUENTAS DE %i"

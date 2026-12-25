@@ -19,16 +19,14 @@
 
 using namespace Romm;
 
-// The integration switch is saved by GuiSettings; the finalize callback uses it
-// to rebuild the main menu when the RomM entry must appear or disappear.
+// The integration switch is saved by GuiSettings.
 void GuiRommSettings::setupIntegration()
 {
 	addGroup(_("INTEGRATION"));
 
 	mEnabled = addSwitch(_("ENABLE ROMM INTEGRATION"),
-	    _("Show RomM in the main menu and use the server as a game source."),
-	    CONF_ENABLED, false, [this]
-	    { mNeedsMenuReload = true; });
+	    _("Connect to a RomM server and use its library as a game source."),
+	    CONF_ENABLED, false, nullptr);
 }
 
 // Changing the server invalidates the token issued by the previous one: editing the address of a

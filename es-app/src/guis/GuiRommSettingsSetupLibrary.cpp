@@ -96,24 +96,3 @@ void GuiRommSettings::setupSettings()
 			mWindow->displayNotificationMessage(_("SAVE SYNCHRONIZATION STARTED"));
 		} });
 }
-
-void GuiRommSettings::setupFinalize()
-{
-	onFinalize([this]
-	    {
-		bool reload = mNeedsMenuReload || SystemConf::getInstance()->getBool(CONF_ENABLED, false) != mWasEnabled;
-		if (!reload)
-			return;
-
-		Window* window = mWindow;
-		window->postToUiThread([window]
-		{
-			// Rebuild the menu behind the settings screen so the RomM entry appears or disappears.
-			GuiComponent* top = window->peekGui();
-			if (dynamic_cast<GuiMenu*>(top) != nullptr)
-			{
-				delete top;
-				window->pushGui(new GuiMenu(window, false));
-			}
-		}); });
-}

@@ -15,7 +15,6 @@ GuiScraperStart::GuiScraperStart(Window* window)
 {
 	addTab(_("SCRAPE"));
 	addTab(_("OPTIONS"));
-	addTab(_("ACCOUNTS"));
 	setOnTabIndexChanged([&] { loadActivePage(); });
 
 	loadActivePage();
@@ -44,35 +43,9 @@ void GuiScraperStart::loadActivePage()
 	case 1:
 		loadSettingsPage();
 		break;
-	case 2:
-		loadAccountsPage();
-		break;
 	}
 
 	mMenu.addButton(_("BACK"), _("go back"), [this] { close(); });
-}
-
-void GuiScraperStart::loadAccountsPage() 
-{
-	addGroup(_("SCREENSCRAPER"));
-	addInputTextConfigRow(_("USERNAME"), "ScreenScraperUser", false, true);
-	addInputTextConfigRow(_("PASSWORD"), "ScreenScraperPass", true, true);
-	addInputTextConfigRow(_("DEVELOPER ID"), "ScreenScraperDevID", false, true);
-	addInputTextConfigRow(_("DEVELOPER PASSWORD"), "ScreenScraperDevPassword", true, true);
-
-	addGroup(_("HFSDB"));
-	addInputTextConfigRow(_("USERNAME"), "HfsDBUser", false, true);
-	addInputTextConfigRow(_("PASSWORD"), "HfsDBPassword", true, true);
-
-	addGroup(_("THEGAMESDB"));
-	addInputTextConfigRow(_("API KEY"), "GamesDBAPIKey", true, true);
-
-	addGroup(_("IGDB"));
-	addInputTextConfigRow(_("CLIENT ID"), "IGDBClientID", false, true);
-	addInputTextConfigRow(_("CLIENT SECRET"), "IGDBSecret", true, true);
-
-	addGroup(_("STEAMGRIDDB"));
-	addInputTextConfigRow(_("API KEY"), "SteamGridDBAPIKey", true, true);
 }
 
 void GuiScraperStart::pressedStart()

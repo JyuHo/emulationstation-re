@@ -5482,3 +5482,15 @@ msgstr "Ninguém durante uma hora: a busca parou."
 
 msgid "SELECT VERSION"
 msgstr "SELECIONAR VERSÃO"
+
+msgid "ACCOUNTS & SERVICES"
+msgstr "CONTAS E SERVIÇOS"
+
+msgid "SCRAPER ACCOUNTS"
+msgstr "CONTAS DOS SCRAPERS"
+
+#, c-format
+msgid "%i ACCOUNT OF %i"
+msgid_plural "%i ACCOUNTS OF %i"
+msgstr[0] "%i CONTA DE %i"
+msgstr[1] "%i CONTAS DE %i"

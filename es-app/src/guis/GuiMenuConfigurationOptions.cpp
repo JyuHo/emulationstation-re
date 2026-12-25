@@ -40,16 +40,6 @@ void GuiMenuPages::openLatencyReductionConfiguration(Window* mWindow, const std:
 	mWindow->pushGui(guiLatency);
 }
 
-void GuiMenuPages::openRetroachievementsSettings()
-{
-	mWindow->pushGui(new GuiRetroAchievementsSettings(mWindow));
-}
-
-void GuiMenuPages::openNetplaySettings()
-{
-	mWindow->pushGui(new GuiNetPlaySettings(mWindow));
-}
-
 std::shared_ptr<OptionListComponent<std::string>> GuiMenuPages::createRatioOptionList(Window* window, const std::string& configname)
 {
 	auto ratio_choice = std::make_shared<OptionListComponent<std::string>>(window, _("GAME ASPECT RATIO"), false);

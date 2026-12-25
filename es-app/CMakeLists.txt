@@ -130,6 +130,11 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiChallenge.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiChallengeText.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiChallengesSettings.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineServices.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineSettings.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiScraperAccounts.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiServiceList.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/ServiceState.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRetroAchievements.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRetroAchievementsSettings.h	
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettings.h
@@ -628,6 +633,12 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiChallengeScores.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiChallengeText.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiChallengesSettings.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineButtons.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineServices.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineSettings.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiScraperAccounts.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiServiceList.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/ServiceState.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRetroAchievements.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRetroAchievementsSettings.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettings.cpp

@@ -28,30 +28,12 @@ void GuiMenuPages::openSystemSettings()
 
 	if (!ApiSystem::getInstance()->isScriptingSupported(ApiSystem::GAMESETTINGS))
 	{
-		// Retroachievements
-		if (ApiSystem::getInstance()->isScriptingSupported(ApiSystem::RETROACHIVEMENTS))
-			s->addEntry(_("RETROACHIEVEMENTS SETTINGS"), true, [this]
-			    { openRetroachievementsSettings(); });
-
-		if (SystemData::isNetplayActivated() && ApiSystem::getInstance()->isScriptingSupported(ApiSystem::NETPLAY))
-			s->addEntry(_("NETPLAY SETTINGS"), true, [this]
-			    { openNetplaySettings(); }, "iconNetplay");
-
 		if (ApiSystem::getInstance()->isScriptingSupported(ApiSystem::BIOSINFORMATION))
 		{
 			s->addEntry(_("MISSING BIOS CHECK"), true, [this]
 			    { openMissingBiosSettings(); });
 			s->addSwitch(_("CHECK BIOS FILES BEFORE RUNNING A GAME"), "CheckBiosesAtLaunch", true);
 		}
-	}
-
-	if (isFullUI)
-	{
-		s->addGroup(_("ROMM"));
-		s->addSwitch(_("ENABLE ROMM INTEGRATION"),
-		    _("Connect to a RomM server and use its library as a game source."),
-		    Romm::CONF_ENABLED, false, [s]
-		    { s->setVariable("reloadGuiMenu", true); });
 	}
 
 	if (isFullUI)

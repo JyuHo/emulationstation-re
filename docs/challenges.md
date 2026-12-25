@@ -79,7 +79,7 @@ A continue is seen when the score loses more than half of its value during a run
 
 ## Use a server
 
-**GAME SETTINGS > CHALLENGES SETTINGS** has the address, the name of the player and the access key. Without an
+**MAIN MENU > ACCOUNTS & SERVICES > CHALLENGES** has the address, the name of the player and the access key. Without an
 address, ES asks nothing to anybody. ES then uses:
 
 | Request | Answer |

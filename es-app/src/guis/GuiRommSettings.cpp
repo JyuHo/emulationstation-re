@@ -10,22 +10,12 @@ using namespace Romm;
 
 GuiRommSettings::GuiRommSettings(Window* window) : GuiSettings(window, _("ROMM").c_str())
 {
-	RommConfig config = RommConfig::load();
-	mWasEnabled = config.enabled;
-	mNeedsMenuReload = false;
-
 	// Each section adds its own group, in the order the settings are presented.
 	setupIntegration();
 	setupServer();
 	setupAccount();
 	setupLibrary();
 	setupSettings();
-	setupFinalize();
-}
-
-void GuiRommSettings::open(Window* window)
-{
-	window->pushGui(new GuiRommSettings(window));
 }
 
 RommConfig GuiRommSettings::currentConfig()

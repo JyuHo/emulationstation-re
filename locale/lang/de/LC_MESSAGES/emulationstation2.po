@@ -5443,3 +5443,15 @@ msgstr "Eine Stunde lang niemand: Die Suche wurde beendet."
 
 msgid "SELECT VERSION"
 msgstr "VERSION WÄHLEN"
+
+msgid "ACCOUNTS & SERVICES"
+msgstr "KONTEN UND DIENSTE"
+
+msgid "SCRAPER ACCOUNTS"
+msgstr "SCRAPER-KONTEN"
+
+#, c-format
+msgid "%i ACCOUNT OF %i"
+msgid_plural "%i ACCOUNTS OF %i"
+msgstr[0] "%i KONTO VON %i"
+msgstr[1] "%i KONTEN VON %i"

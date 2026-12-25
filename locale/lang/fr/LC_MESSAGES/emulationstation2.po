@@ -5518,3 +5518,15 @@ msgstr "Limite de requêtes dépassée"
 
 msgid "SELECT VERSION"
 msgstr "CHOISIR LA VERSION"
+
+msgid "ACCOUNTS & SERVICES"
+msgstr "COMPTES ET SERVICES"
+
+msgid "SCRAPER ACCOUNTS"
+msgstr "COMPTES DES SCRAPEURS"
+
+#, c-format
+msgid "%i ACCOUNT OF %i"
+msgid_plural "%i ACCOUNTS OF %i"
+msgstr[0] "%i COMPTE SUR %i"
+msgstr[1] "%i COMPTES SUR %i"

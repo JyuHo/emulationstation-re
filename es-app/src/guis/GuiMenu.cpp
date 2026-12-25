@@ -18,6 +18,7 @@ GuiMenu::GuiMenu(Window* window, bool animate)
 	// USER INTERFACE SETTINGS >
 	// SOUND SETTINGS >
 	// NETWORK >
+	// ACCOUNTS & SERVICES >
 	// SCRAPER >
 	// SYSTEM SETTINGS >
 	// QUIT >
@@ -67,6 +68,8 @@ GuiMenu::GuiMenu(Window* window, bool animate)
 		    { openSoundSettings(); }, "iconSound");
 		addEntry(_("NETWORK SETTINGS").c_str(), true, [this]
 		    { openNetworkSettings(); }, "iconNetwork");
+		addEntry(_("ACCOUNTS & SERVICES"), true, [this]
+		    { mWindow->pushGui(new GuiOnlineServices(mWindow)); }, GuiOnlineServices::icon());
 		addEntry(_("GAME COLLECTION SETTINGS").c_str(), true, [this]
 		    { openCollectionSystemSettings(); }, "iconAdvanced");
 
@@ -93,10 +96,6 @@ GuiMenu::GuiMenu(Window* window, bool animate)
 		// Works offline too: the last downloaded catalog is kept, so installed items can be removed
 		addEntry(_("EMULATOR CATALOG"), true, [this]
 		    { mWindow->pushGui(new GuiEmulatorCatalog(mWindow)); }, "iconGames");
-
-		if (SystemConf::getInstance()->getBool(Romm::CONF_ENABLED, false))
-			addEntry(_("ROMM").c_str(), true, [this]
-			    { GuiRommSettings::open(mWindow); }, "iconCloud");
 
 		addEntry(_("SYSTEM SETTINGS").c_str(), true, [this]
 		    { openSystemSettings(); }, "iconSystem");
