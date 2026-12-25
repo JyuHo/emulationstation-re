@@ -93,12 +93,11 @@ check("somebody unknown too", call("/v1/forget", {"token": secrets.token_hex(32)
 check("not without a token", call("/v1/forget", {})[0] == 400)
 
 
-
 def meet(ken, ryu, pause=0):
     """Both players find each other, think for a while, and accept"""
     both = (("Ken", ken, "192.0.2." + HOME[10:]), ("Ryu", ryu, "198.51.100." + HOME[10:]))
     tickets = [search(name, player=player, home=home)[1] for name, player, home in both]
-    homes.update({ticket["ticket"]: home for ticket, (*_, home) in zip(tickets, both)})
+    homes.update({ticket["ticket"]: home for ticket, (*_, home) in zip(tickets, both, strict=True)})
     call("/v1/wait", tickets[1])
     call("/v1/wait", tickets[0])
     time.sleep(pause)
@@ -146,13 +145,18 @@ else:
     time.sleep(1.5)
     _, standing = news(a, "WW", "rounds", left=True)
     thread.join()
-    check("who leaves loses", standing["state"] == "over" and standing["counted"] == 3 and answers["left"]["counted"] == 3)
+    check(
+        "who leaves loses", standing["state"] == "over" and standing["counted"] == 3 and answers["left"]["counted"] == 3
+    )
     you = ranking(ken)["you"]
     check("the ranking knows them", (you["won"], you["lost"], you["missing"]) == (3, 0, 7) and "place" not in you)
     check("ten matches are needed", ranking()["players"] == [])
     a, b = meet(ken, ryu)
     news(a, "W")
-    check("they disagree: it does not count", news(b, "W")[1] == {"state": "over", "counted": 0, "rating": 0.0, "change": 0.0})
+    check(
+        "they disagree: it does not count",
+        news(b, "W")[1] == {"state": "over", "counted": 0, "rating": 0.0, "change": 0.0},
+    )
     a, b = meet(ken, ryu)
     news(a, "L" * 6)
     news(b, "W" * 6)
