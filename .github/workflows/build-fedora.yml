@@ -61,7 +61,7 @@ jobs:
       - name: Build the package
         env:
           CCACHE_DIR: ${{ github.workspace }}/.ccache
-          CCACHE_MAXSIZE: 500M
+          CCACHE_MAXSIZE: 300M  # a whole build takes 80 to 140 MB, the rest is from older ones
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           ccache --zero-stats
