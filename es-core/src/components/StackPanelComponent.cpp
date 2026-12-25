@@ -181,7 +181,7 @@ void StackPanelComponent::performLayout()
 				auto childpos = pos - child->getSize().y() + child->getSize().y() * child->getOrigin().y();
 
 				if (image != nullptr && maxSize)
-					child->setPosition(child->getPosition().x() - child->getSize().x() * child->getOrigin().x() + mSize.y() * child->getOrigin().x(), childpos);
+					child->setPosition(child->getPosition().x() - child->getSize().x() * child->getOrigin().x() + mSize.x() * child->getOrigin().x(), childpos);
 				else
 					child->setPosition(child->getPosition().x(), childpos);
 

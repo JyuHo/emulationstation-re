@@ -48,49 +48,44 @@ TextCache* Font::buildTextCache(const std::string& _text, Vector2f offset, unsig
 	// vertices by texture
 	std::map<FontTexture*, std::vector<Renderer::Vertex>> vertMap;   // text cache
 
-	std::map<int, int> tabStops;
-	int tabIndex = 0;
+	// Where the text goes on after each tab: every column starts after its widest text in all the lines
+	std::vector<float> tabStops;
+	size_t tabIndex = 0;
 
 	if (alignment == ALIGN_LEFT && text.find('\t') != std::string::npos)   // text cache
 	{
-		for (const auto& line : Utils::String::split(text, '\n', true))   // text cache
+		float width = 0;
+		size_t pos = 0;
+		while (pos < text.length())   // text cache
 		{
-			if (line.find('\t') == std::string::npos)   // text cache
-				continue;
-
-			tabIndex = 0;
-			int xpos = x;
-
-			size_t pos = 0;
-			while (pos < text.length())   // text cache
+			unsigned int character = Utils::String::chars2Unicode(text, pos);   // also advances cursor
+			if (character == '\n')
 			{
-				unsigned int character = Utils::String::chars2Unicode(text, pos);   // also advances cursor
-				if (character == 0 || character == '\r')                            // text cache
-					continue;
-
-				if (substituableChars.find(character) != substituableChars.cend())   // text cache
-				{
-					x += yBot;
-					continue;
-				}
-
-				if (character == '\t')   // text cache
-				{
-					auto it = tabStops.find(tabIndex);
-					if (it != tabStops.cend())   // text cache
-						it->second = Math::max(it->second, xpos);
-					else
-						tabStops[tabIndex] = xpos;
-
-					tabIndex++;
-				}
-
-				auto glyph = getGlyph(character);   // text cache
-				if (glyph == nullptr)               // text cache
-					continue;
-
-				xpos += glyph->advance.x();   // text cache
+				tabIndex = 0;
+				width = 0;
 			}
+			else if (character == '\t')   // text cache
+			{
+				if (tabIndex == tabStops.size())
+					tabStops.push_back(0);
+
+				tabStops[tabIndex] = Math::max(tabStops[tabIndex], width);
+				tabIndex++;
+				width = 0;
+			}
+			else if (character == 0 || character == '\r')   // text cache
+				continue;
+			else if (substituableChars.find(character) != substituableChars.cend())   // text cache
+				width += yBot;
+			else if (auto glyph = getGlyph(character))   // text cache
+				width += glyph->advance.x() + letterSpacing;
+		}
+
+		float stop = x;
+		for (float& column : tabStops)
+		{
+			stop += column + Renderer::getScreenWidth() * 0.01f;
+			column = stop;
 		}
 	}
 
@@ -169,16 +164,15 @@ TextCache* Font::buildTextCache(const std::string& _text, Vector2f offset, unsig
 
 		if (character == '\t')
 		{
-			auto it = tabStops.find(tabIndex);
-			if (it != tabStops.cend())
+			if (tabIndex < tabStops.size())
 			{
-				x = it->second + Renderer::getScreenWidth() * 0.01f;
-				tabIndex++;
+				x = tabStops[tabIndex++];
+				previousFace = nullptr;
+				previousGlyphIndex = 0;
 				continue;
 			}
 
 			character = ' ';
-			tabIndex++;
 		}
 
 		if (character == '(')

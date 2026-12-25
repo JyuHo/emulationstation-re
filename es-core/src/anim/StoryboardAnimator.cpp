@@ -1,5 +1,6 @@
 #include "StoryboardAnimator.h"
 #include "PowerSaver.h"
+#include <algorithm>
 
 StoryboardAnimator::StoryboardAnimator(GuiComponent* comp, ThemeStoryboard* storyboard)
 {
@@ -194,9 +195,12 @@ bool StoryboardAnimator::update(int elapsed)
 		}
 	}
 
-	if (_finishedStories.size() == mStoryBoard->animations.size())
+	// Those that the theme turned off never finish
+	const size_t enabled = std::count_if(mStoryBoard->animations.cbegin(), mStoryBoard->animations.cend(), [](const ThemeAnimation* anim)
+	    { return anim->enabled; });
+	if (_finishedStories.size() >= enabled)
 	{
-		if (mStoryBoard->repeat == 1)
+		if (mStoryBoard->repeat == 1 || enabled == 0)
 		{
 			clearStories();
 			pause();

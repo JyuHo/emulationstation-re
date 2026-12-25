@@ -91,12 +91,12 @@ GameNameFormatter::GameNameFormatter(SystemData* system)
 	mShowTags = system->getShowTags();
 
 	mShowYear =
-		mSortId == FileSorts::RELEASEDATE_ASCENDING ||
-		mSortId == FileSorts::RELEASEDATE_ASCENDING ||
-		mSortId == FileSorts::SYSTEM_RELEASEDATE_ASCENDING ||
-		mSortId == FileSorts::SYSTEM_RELEASEDATE_DESCENDING ||
-		mSortId == FileSorts::RELEASEDATE_SYSTEM_ASCENDING ||
-		mSortId == FileSorts::RELEASEDATE_SYSTEM_DESCENDING;
+	    mSortId == FileSorts::RELEASEDATE_ASCENDING ||
+	    mSortId == FileSorts::RELEASEDATE_DESCENDING ||
+	    mSortId == FileSorts::SYSTEM_RELEASEDATE_ASCENDING ||
+	    mSortId == FileSorts::SYSTEM_RELEASEDATE_DESCENDING ||
+	    mSortId == FileSorts::RELEASEDATE_SYSTEM_ASCENDING ||
+	    mSortId == FileSorts::RELEASEDATE_SYSTEM_DESCENDING;
 
 	mShowSystemFirst =
 		mSortId == FileSorts::SYSTEM_ASCENDING ||
@@ -182,7 +182,7 @@ std::string GameNameFormatter::getDisplayName(FileData* fd, bool showFolderIcon,
 		if (seconds > 0)
 		{
 			int h = 0, m = 0, s = 0;
-			h = (seconds / 3600) % 24;
+			h = seconds / 3600;
 			m = (seconds / 60) % 60;
 			s = seconds % 60;
 
