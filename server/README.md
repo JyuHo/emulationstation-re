@@ -21,9 +21,10 @@ through [the one of the server](#the-relay). The server keeps the ranking of eac
 | `POST /v1/accept` | `ticket` | after 20 seconds at most: `waiting` for the other player, `ready`, `refused` or `unknown` |
 | `POST /v1/leave` | `ticket` | `{}` |
 | `POST /v1/forget` | `token` | `{}`: the player is removed, if there was one |
+| `POST /v1/replace` | `token`, `new`: the token of the next key | `{}`: the player and their rankings are on the new key. Nothing changes when it was done already |
 | `POST /v1/news` | `ticket`, `results` (`"WLD"`, one letter for each match since the start; `A` for one that the game stopped), `stage` (`idle`, `started`, `rounds`), `left` | `state` (`open`, `over`, `unknown` when it is not for the ranking), `counted`, `rating`, `change`. Once `left`, after 20 seconds at most |
 | `POST /v1/ranking` | `game`, and `token` for who has a profile | `players`: the 100 best ones; `you`: `rating`, `won`, `lost`, `drawn`, `missing` (matches before a place), `place` |
-| `GET /v1/relay?room=…&side=host` | a WebSocket. `room`: 32 hexadecimal digits, that only the two players know; `side`: `host` or `join` | see [the relay](#the-relay), or 503 when the day is spent |
+| `GET /v1/relay?room=…&side=host` | a WebSocket. `room`: 32 hexadecimal digits, that only the two players know; `side`: `host` or `join`. The header `x-versus-token` gives the token of who has a profile | see [the relay](#the-relay), or 503 when the day is spent |
 
 An error is `{"error": "…"}`: 400 for a wrong request, 429 for a player in a hurry, 403 for a refused address, 503 when it is full.
 
@@ -38,9 +39,15 @@ sends its packets here, and the server gives them to the other player. It does n
   message or too many; 4003, nobody came for 10 minutes.
 
 The free plan of Cloudflare [counts 100,000 requests a day](https://developers.cloudflare.com/durable-objects/platform/pricing/), and
-20 messages as one. Beyond, it refuses everything, the search of an opponent too. So the relay has a budget: no new match after 40,000
-requests, and those that are being played stop at 70,000. One home has 12,000. With 30 messages a second from each player, this is about
-3 hours and 40 minutes of match a day, for everybody together. On the paid plan, only the numbers of `budget.rs` have to change.
+20 messages as one. Beyond, it refuses everything, the search of an opponent too. So the relay has a budget, in two parts:
+
+| | New matches until | All matches until | One home, for a new match |
+| --- | --- | --- | --- |
+| Players with 3 ranked matches | 30,000 requests | 40,000 | 12,000 |
+| Everybody else | 20,000 | 30,000 | 6,000 |
+
+Who comes from nowhere, even from many addresses, cannot take the part of the players. With 30 messages a second from each one, an hour
+of match is 10,800 requests: about 4 hours and a half a day, for everybody together. On the paid plan, only the numbers of `budget.rs` have to change.
 
 ## The web page
 
@@ -62,7 +69,8 @@ of the browser, or English. A new language is a file in `site/text/` and a line 
     the same as leaving. When both disappear, nothing counts.
   * Glicko-2, one match at a time. On one day, the first 3 matches against the same player count in full, the next 3 for a half, the
     next 4 for a quarter, then nothing.
-  * A place after 10 matches.
+  * A place after 10 matches. An opponent who does not have one yet counts for a quarter, or a half when both are new: one person can
+    make many new players.
 * **Too many requests.** More than 60 in a minute: wait. More than 240, or 20 wrong ones: the address is refused for 24 hours. ES
   makes about 5 in a minute, so several players can share one address. The refusal protects the queue, but Cloudflare still
   counts each refused request in the daily limit of the account.
@@ -77,7 +85,8 @@ What is written:
   player can still play, but is not written. See [docs/online.md](../docs/online.md).
 * **Their rankings**: for each game, the rating, how many matches were won, lost and drawn, and the day of the last one.
 * **Who met whom today**, with how many matches, and **who disagreed with whom**, for 30 days. No match is written by itself.
-* **What the relay used today**: one number, for everybody together.
+* **What the relay used today**: two numbers, for everybody together.
+* **The friend codes of the keys that were replaced**, for a year: nobody can use them again.
 * **Who is refused**: a salted sum of the address, removed after 24 hours.
 
 ## Try it, publish it

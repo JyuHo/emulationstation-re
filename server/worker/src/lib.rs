@@ -10,13 +10,13 @@ mod relay;
 
 use ladder::Ladder;
 use register::Register;
-use relay::{Entrance, Welcome};
+use relay::Entrance;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap};
 use std::time::Duration;
-use versus_rules::budget::{Budget, Spent};
+use versus_rules::budget::{Budget, Payer, Spent, KNOWN};
 use versus_rules::guard::{network, Ban, Guard, Verdict, PENALTY};
 use versus_rules::players::Token;
 use versus_rules::session::{Decision, News, Sessions, Standing};
@@ -72,6 +72,13 @@ struct Known {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+struct Replaced {
+    token: Token,
+    new: Token,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct Ranked {
     game: String,
     token: Option<Token>,
@@ -98,6 +105,7 @@ async fn fetch(req: Request, env: Env, _: Context) -> Result<Response> {
                     | "/v1/accept"
                     | "/v1/leave"
                     | "/v1/forget"
+                    | "/v1/replace"
                     | "/v1/news"
                     | "/v1/ranking"
             )
@@ -344,6 +352,9 @@ impl Lobby {
         if path == "/v1/forget" {
             return self.forget(body);
         }
+        if path == "/v1/replace" {
+            return self.replace(body);
+        }
         if path == "/v1/news" {
             return self.news(body).await;
         }
@@ -367,28 +378,43 @@ impl Lobby {
     /// Can this player use the relay today?
     fn welcome(&self, body: &str, address: &str) -> Result<Response> {
         let entrance = serde_json::from_str::<Entrance>(body).ok();
-        if !entrance.is_some_and(|entrance| entrance.is_right()) {
+        let Some(entrance) = entrance.filter(Entrance::is_right) else {
             return refuse("wrong request", 400);
-        }
+        };
+        // who cannot be read is a guest: they can still play
+        let known = entrance.token.and_then(|token| self.matches(&token).ok());
         let mut memory = self.memory.borrow_mut();
         let Some(memory) = memory.as_mut() else {
             return refuse("not ready", 503);
         };
-        let home = memory.key(address);
-        if memory.budget.is_open(&home, now()) {
-            Response::from_json(&Welcome { home })
+        let payer = Payer {
+            home: memory.key(address),
+            known: known.is_some_and(|matches| matches >= KNOWN),
+        };
+        if memory.budget.is_open(&payer, now()) {
+            Response::from_json(&payer)
         } else {
             refuse("no more matches today", 503)
         }
     }
 
-    /// Another slice for the match of these homes
-    async fn pay(&self, homes: &str) -> Result<Response> {
-        let homes: Vec<String> = serde_json::from_str(homes)?;
+    /// How many ranked matches this player has
+    fn matches(&self, token: &Token) -> Result<u32> {
+        let (Some(register), Some(ladder)) = (&self.register, &self.ladder) else {
+            return Ok(0);
+        };
+        register
+            .code(token)?
+            .map_or(Ok(0), |code| ladder.matches(&code))
+    }
+
+    /// Another slice for the match of these players
+    async fn pay(&self, payers: &str) -> Result<Response> {
+        let payers: Vec<Payer> = serde_json::from_str(payers)?;
         let spent = {
             let mut memory = self.memory.borrow_mut();
             let budget = memory.as_mut().map(|memory| &mut memory.budget);
-            budget.and_then(|budget| budget.pay(&homes, now()).then(|| budget.spent()))
+            budget.and_then(|budget| budget.pay(&payers, now()).then(|| budget.spent()))
         };
         let Some(spent) = spent else {
             return refuse("no more matches today", 503);
@@ -442,6 +468,22 @@ impl Lobby {
             }
             None => refuse("not ready", 503),
         }
+    }
+
+    /// The key of the player was stolen: everything goes to another one, and the old one is worth nothing
+    fn replace(&self, body: &str) -> Result<Response> {
+        let Ok(Replaced { token, new }) = serde_json::from_str(body) else {
+            return refuse("wrong request", 400);
+        };
+        let (Some(register), Some(ladder)) = (&self.register, &self.ladder) else {
+            return refuse("not ready", 503);
+        };
+        if let Some([old, new]) = register.replace(&token, &new, now())? {
+            ladder.rename(&old, &new)?;
+            self.queue.borrow_mut().rename(&old, &new);
+            self.sessions.borrow_mut().rename(&old, &new);
+        }
+        Response::from_json(&serde_json::json!({}))
     }
 
     /// What a player saw of their match. When they left, waits until nothing can change anymore: the other one may have

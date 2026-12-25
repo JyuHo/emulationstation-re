@@ -67,6 +67,16 @@ pub fn weight(met_today: u32) -> f64 {
     }
 }
 
+/// A win against somebody new says little, and one person can make many new players. Between two new ones it counts for more,
+/// or nobody could start.
+pub fn trust(own_matches: u32, other_matches: u32) -> f64 {
+    match (own_matches < PLACED, other_matches < PLACED) {
+        (_, false) => 1.0,
+        (true, true) => 0.5,
+        (false, true) => 0.25,
+    }
+}
+
 fn shrink(deviation: f64) -> f64 {
     1.0 / (1.0 + 3.0 * deviation * deviation / (PI * PI)).sqrt()
 }
@@ -208,6 +218,35 @@ mod tests {
         let half = new.after(&new, Result::Won, 0.5, 10);
         close(half.rating - START, (won.rating - START) / 2.0, 0.001);
         assert!(weight(0) > weight(5) && weight(5) > weight(9) && weight(10) == 0.0);
+    }
+
+    #[test]
+    fn new_players() {
+        assert!(trust(PLACED, 0) < trust(0, 0) && trust(0, 0) < trust(0, PLACED));
+        assert_eq!(trust(PLACED, PLACED), 1.0);
+
+        // thirty new players who lose three times each, against as many wins between known players
+        let climb = |other: &dyn Fn() -> Rating| {
+            let mut player = Rating {
+                deviation: 80.0,
+                won: PLACED,
+                ..Rating::new(0)
+            };
+            for i in 0..90 {
+                let mut loser = other();
+                loser.lost += i % 3;
+                let part = trust(player.played(), loser.played());
+                player = player.after(&loser, Result::Won, part, 0);
+            }
+            player.rating - START
+        };
+        let known = || Rating {
+            deviation: 80.0,
+            won: PLACED,
+            ..Rating::new(0)
+        };
+        let (farmed, earned) = (climb(&|| Rating::new(0)), climb(&known));
+        assert!(farmed < earned * 0.6, "{farmed} {earned}");
     }
 
     #[test]

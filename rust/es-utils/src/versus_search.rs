@@ -129,6 +129,18 @@ pub fn forget(key: &Key) -> Vec<u8> {
     json.as_text().to_vec()
 }
 
+/// Asks the server to put a player on another key
+pub fn replace(old: &Key, new: &Key) -> Vec<u8> {
+    let mut json = Writer::new(None);
+    json.open(b'{');
+    json.key(b"token");
+    json.text(&old.token());
+    json.key(b"new");
+    json.text(&new.token());
+    json.close(b'}');
+    json.as_text().to_vec()
+}
+
 /// The proof of who asks next. It goes back in a request as it is, so it is checked.
 pub fn ticket(answer: &[u8]) -> Option<Vec<u8>> {
     let json = Json::parse(answer).ok()?;
@@ -202,6 +214,16 @@ mod tests {
     use super::*;
     use std::fs;
     use std::net::TcpListener;
+
+    #[test]
+    fn another_key() {
+        let old = Key::read(b"0123-4567-89ab-cdef-ghjk").unwrap();
+        let new = Key::random().unwrap();
+        let text = replace(&old, &new);
+        let json = Json::parse(&text).unwrap();
+        let of = |name| View::root(&json).field(name).to_vec();
+        assert_eq!((of("token"), of("new")), (old.token(), new.token()));
+    }
 
     #[test]
     fn pings() {

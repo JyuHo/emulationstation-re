@@ -4815,3 +4815,15 @@ msgid "%i ACCOUNT OF %i"
 msgid_plural "%i ACCOUNTS OF %i"
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "REPLACE MY KEY"
+msgstr ""
+
+msgid "Somebody else may know it"
+msgstr ""
+
+msgid "You keep your ranking, with a new key and a new friend code. The old key will not work anymore. Continue?"
+msgstr ""
+
+msgid "Here is your new key. Write it down, and type it on your other computers."
+msgstr ""

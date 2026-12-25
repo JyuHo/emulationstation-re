@@ -6688,3 +6688,15 @@ msgid "%i ACCOUNT OF %i"
 msgid_plural "%i ACCOUNTS OF %i"
 msgstr[0] "%i ACCOUNT SU %i"
 msgstr[1] "%i ACCOUNT SU %i"
+
+msgid "REPLACE MY KEY"
+msgstr "SOSTITUISCI LA MIA CHIAVE"
+
+msgid "Somebody else may know it"
+msgstr "Forse qualcun altro la conosce"
+
+msgid "You keep your ranking, with a new key and a new friend code. The old key will not work anymore. Continue?"
+msgstr "Mantieni la tua classifica, con una nuova chiave e un nuovo codice amico. La vecchia chiave non funzionerà più. Continuare?"
+
+msgid "Here is your new key. Write it down, and type it on your other computers."
+msgstr "Ecco la tua nuova chiave. Annotala e digitala sugli altri tuoi computer."
