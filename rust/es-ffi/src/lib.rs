@@ -76,6 +76,7 @@ mod states;
 mod steam;
 mod system_config;
 mod systems;
+mod tables;
 mod text;
 mod text_box;
 mod text_layout;

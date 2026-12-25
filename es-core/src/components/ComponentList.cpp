@@ -7,6 +7,7 @@
 #include "components/SliderComponent.h"
 #include "components/OptionListComponent.h"
 #include "InputManager.h"
+#include "es_rust.h"
 
 #define TOTAL_HORIZONTAL_PADDING_PX 20
 
@@ -111,4 +112,14 @@ void ComponentList::onSizeChanged()
 	}
 
 	updateCameraOffset();
+}
+
+int ComponentList::onBeforeScroll(int cursor, int direction)
+{
+	std::vector<EsMenuRow> rows;
+	rows.reserve(mEntries.size());
+	for (const auto& entry : mEntries)
+		rows.push_back({ entry.data.selectable });
+
+	return es_menu_selectable({ rows.data(), rows.size() }, cursor, direction, mCursor);
 }

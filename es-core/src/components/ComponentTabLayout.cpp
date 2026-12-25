@@ -3,6 +3,19 @@
 #include "components/TextComponent.h"
 #include "Window.h"
 #include "LocaleES.h"
+#include "es_rust.h"
+
+#include <array>
+
+static std::vector<EsMenuItem> getMenuItems(const ComponentTabItem& row)
+{
+	std::vector<EsMenuItem> items;
+	items.reserve(row.elements.size());
+	for (const auto& element : row.elements)
+		items.push_back({ { element.component->getSize().x(), element.component->getSize().y() }, element.resize_height });
+
+	return items;
+}
 
 float ComponentTab::getTabWidth(const ComponentTabItem& row) const
 {
@@ -33,34 +46,21 @@ void ComponentTab::updateElementPosition(const ComponentTabItem& row)
 		xOffset += getTabWidth(it->data);
 
 	// assumes updateElementSize has already been called
-	float colWidth = getTabWidth(row);
+	const auto items = getMenuItems(row);
+	std::vector<std::array<float, 2>> places(items.size());
+	es_menu_row_place({ items.data(), items.size() }, true, 0.0f, xOffset, getTabWidth(row), reinterpret_cast<float(*)[2]>(places.data()));
 
-	float y = 0.0f;
-	for (unsigned int i = 0; i < row.elements.size(); i++)
-	{
-		const auto comp = row.elements.at(i).component;
-
-		// center vertically
-		comp->setPosition((colWidth - comp->getSize().x()) / 2 + xOffset, y);
-		y += comp->getSize().y();
-	}
+	for (size_t i = 0; i < places.size(); i++)
+		row.elements[i].component->setPosition(places[i][0], places[i][1]);
 }
 
 void ComponentTab::updateElementSize(const ComponentTabItem& row)
 {
-	float height = mSize.y();
-	std::vector<std::shared_ptr<GuiComponent>> resizeVec;
+	// what is left is for the components with resize_height set to true
+	const auto items = getMenuItems(row);
+	const float height = es_menu_row_share({ items.data(), items.size() }, true, mSize.y());
 
-	for (auto it = row.elements.cbegin(); it != row.elements.cend(); it++)
-	{
-		if (it->resize_height)
-			resizeVec.push_back(it->component);
-		else
-			height -= it->component->getSize().y();
-	}
-
-	// redistribute the "unused" width equally among the components with resize_width set to true
-	height = height / resizeVec.size();
-	for (auto item : resizeVec)                       // NOLINT
-		item->setSize(item->getSize().x(), height);   // + 2 * PADDING_PX
+	for (const auto& element : row.elements)
+		if (element.resize_height)
+			element.component->setSize(element.component->getSize().x(), height);
 }

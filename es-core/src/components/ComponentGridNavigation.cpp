@@ -38,16 +38,11 @@ bool ComponentGrid::input(InputConfig* config, Input input)
 
 void ComponentGrid::resetCursor()
 {
-	if (!mCells.size())
-		return;
-
-	for (auto it = mCells.cbegin(); it != mCells.cend(); it++)
+	for (const auto& place : mPlaces)
 	{
-		if (it->canFocus)
+		if (place.canFocus)
 		{
-			Vector2i origCursor = mCursor;
-			mCursor = it->pos;
-			onCursorMoved(origCursor, mCursor);
+			setCursorTo(Vector2i(place.start[0], place.start[1]));
 			break;
 		}
 	}
@@ -62,37 +57,14 @@ bool ComponentGrid::moveCursor(Vector2i dir)
 {
 	assert(dir.x() || dir.y());
 
-	const Vector2i origCursor = mCursor;
+	const int32_t table[] = { mGridSize.x(), mGridSize.y() };
+	const int32_t by[] = { dir.x(), dir.y() };
+	int32_t cursor[] = { mCursor.x(), mCursor.y() };
+	if (!es_table_go({ mPlaces.data(), mPlaces.size() }, table, by, cursor))
+		return false;
 
-	const GridEntry* currentCursorEntry = getCellAt(mCursor);
-
-	Vector2i searchAxis(dir.x() == 0, dir.y() == 0);
-
-	while (mCursor.x() >= 0 && mCursor.y() >= 0 && mCursor.x() < mGridSize.x() && mCursor.y() < mGridSize.y())
-	{
-		mCursor = mCursor + dir;
-
-		Vector2i curDirPos = mCursor;
-
-		const GridEntry* cursorEntry;
-		// spread out on search axis+
-		while (mCursor.x() < mGridSize.x() && mCursor.y() < mGridSize.y() && mCursor.x() >= 0 && mCursor.y() >= 0)
-		{
-			cursorEntry = getCellAt(mCursor);
-			if (cursorEntry && cursorEntry->canFocus && cursorEntry != currentCursorEntry)
-			{
-				onCursorMoved(origCursor, mCursor);
-				return true;
-			}
-
-			mCursor += dir;
-		}
-		mCursor = curDirPos;
-	}
-
-	// failed to find another focusable element in this direction
-	mCursor = origCursor;
-	return false;
+	setCursorTo(Vector2i(cursor[0], cursor[1]));
+	return true;
 }
 
 void ComponentGrid::setCursorTo(Vector2i pos)
@@ -121,8 +93,8 @@ void ComponentGrid::onFocusGained()
 
 bool ComponentGrid::cursorValid()
 {
-	const GridEntry* e = getCellAt(mCursor);
-	return (e != NULL && e->canFocus);   // NOLINT
+	const int cell = es_table_find({ mPlaces.data(), mPlaces.size() }, mCursor.x(), mCursor.y());
+	return cell >= 0 && mPlaces[cell].canFocus;
 }
 
 void ComponentGrid::update(int deltaTime)

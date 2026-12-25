@@ -14,48 +14,12 @@ using namespace GridFlags;
 // got its rectangle.
 float ComponentGrid::getColWidth(int col)
 {
-	if (col < 0 || col >= (int)mColWidths.size())
-		return 0;
-
-	if (mColWidths[col]->value != 0 || mColWidths[col]->absolute)
-		return mColWidths[col]->compute(mSize.x());
-
-	// calculate automatic width
-	float freeWidth = mSize.x();
-
-	int autoSizeCols = 0;
-	for (int x = 0; x < mGridSize.x(); x++)
-	{
-		if (mColWidths[x]->value == 0 && !mColWidths[x]->absolute)
-			autoSizeCols++;
-		else
-			freeWidth -= mColWidths[x]->compute(mSize.x());
-	}
-
-	return freeWidth / (float)std::max(1, autoSizeCols);
+	return es_table_length({ mColWidths.data(), mColWidths.size() }, mSize.x(), col);
 }
 
 float ComponentGrid::getRowHeight(int row)
 {
-	if (row < 0 || row >= (int)mRowHeights.size())
-		return 0;
-
-	if (mRowHeights[row]->value != 0 || mRowHeights[row]->absolute)
-		return mRowHeights[row]->compute(mSize.y());
-
-	// calculate automatic height
-	float freeHeight = mSize.y();
-
-	int autoSizeRows = 0;
-	for (int y = 0; y < mGridSize.y(); y++)
-	{
-		if (mRowHeights[y]->value == 0 && !mRowHeights[y]->absolute)
-			autoSizeRows++;
-		else
-			freeHeight -= mRowHeights[y]->compute(mSize.y());
-	}
-
-	return freeHeight / (float)std::max(1, autoSizeRows);
+	return es_table_length({ mRowHeights.data(), mRowHeights.size() }, mSize.y(), row);
 }
 
 void ComponentGrid::setColWidthPerc(int col, float width, bool update)
@@ -63,8 +27,7 @@ void ComponentGrid::setColWidthPerc(int col, float width, bool update)
 	assert(width >= 0 && width <= 1);
 	assert(col >= 0 && col < mGridSize.x());
 
-	mColWidths[col]->value = width;
-	mColWidths[col]->absolute = false;
+	mColWidths[col] = { width, false };
 
 	if (update)
 		onSizeChanged();
@@ -75,8 +38,7 @@ void ComponentGrid::setRowHeightPerc(int row, float height, bool update)
 	assert(height >= 0 && height <= 1);
 	assert(row >= 0 && row < mGridSize.y());
 
-	mRowHeights[row]->value = height;
-	mRowHeights[row]->absolute = false;
+	mRowHeights[row] = { height, false };
 
 	if (update)
 		onSizeChanged();
@@ -87,8 +49,7 @@ void ComponentGrid::setColWidth(int col, float width, bool update)
 	//	assert(width >= 0 && width <= 1);
 	assert(col >= 0 && col < mGridSize.x());
 
-	mColWidths[col]->value = width;
-	mColWidths[col]->absolute = true;
+	mColWidths[col] = { width, true };
 
 	if (update)
 		onSizeChanged();
@@ -99,8 +60,7 @@ void ComponentGrid::setRowHeight(int row, float height, bool update)
 	//	assert(height >= 0 && height <= 1);
 	assert(row >= 0 && row < mGridSize.y());
 
-	mRowHeights[row]->value = height;
-	mRowHeights[row]->absolute = true;
+	mRowHeights[row] = { height, true };
 
 	if (update)
 		onSizeChanged();
@@ -113,8 +73,8 @@ void ComponentGrid::setEntry(const std::shared_ptr<GuiComponent>& comp, const Ve
 	assert(comp != nullptr);
 	assert(comp->getParent() == NULL);
 
-	GridEntry entry(pos, size, comp, canFocus, resize, updateType, border);
-	mCells.push_back(entry);
+	mCells.push_back({ comp, resize, updateType, border });
+	mPlaces.push_back({ { pos.x(), pos.y() }, { size.x(), size.y() }, canFocus });
 
 	addChild(comp.get());
 
@@ -125,7 +85,7 @@ void ComponentGrid::setEntry(const std::shared_ptr<GuiComponent>& comp, const Ve
 		onCursorMoved(origCursor, mCursor);
 	}
 
-	updateCellComponent(mCells.back());
+	updateCellComponent(mCells.size() - 1);
 	updateSeparators();
 }
 
@@ -136,6 +96,7 @@ bool ComponentGrid::removeEntry(const std::shared_ptr<GuiComponent>& comp)
 		if (it->component == comp)
 		{
 			removeChild(comp.get());
+			mPlaces.erase(mPlaces.begin() + (it - mCells.cbegin()));
 			mCells.erase(it);
 			return true;
 		}
@@ -144,28 +105,24 @@ bool ComponentGrid::removeEntry(const std::shared_ptr<GuiComponent>& comp)
 	return false;
 }
 
-void ComponentGrid::updateCellComponent(const GridEntry& cell)
+void ComponentGrid::getCellArea(size_t cell, float area[4]) const
 {
-	// size
-	Vector2f size(0, 0);
-	for (int x = cell.pos.x(); x < cell.pos.x() + cell.dim.x(); x++)
-		size[0] += getColWidth(x);
-	for (int y = cell.pos.y(); y < cell.pos.y() + cell.dim.y(); y++)
-		size[1] += getRowHeight(y);
+	const float size[] = { mSize.x(), mSize.y() };
+	es_table_area(&mPlaces[cell], { mColWidths.data(), mColWidths.size() }, { mRowHeights.data(), mRowHeights.size() }, size, area);
+}
 
+void ComponentGrid::updateCellComponent(size_t index)
+{
+	const GridEntry& cell = mCells[index];
+	float area[4];
+	getCellArea(index, area);
+
+	const Vector2f size(area[2], area[3]);
 	if (cell.resize)
 		cell.component->setSize(size);
 
-	// position
-	// find top left corner
-	Vector3f pos(0, 0, 0);
-	for (int x = 0; x < cell.pos.x(); x++)
-		pos[0] += getColWidth(x);
-	for (int y = 0; y < cell.pos.y(); y++)
-		pos[1] += getRowHeight(y);
-
 	// center component
-
+	Vector3f pos(area[0], area[1], 0);
 	if (cell.component->getThemeTypeName() == "image")
 	{
 		pos[0] = pos.x() + size.x() * cell.component->getOrigin().x();
@@ -190,44 +147,16 @@ void ComponentGrid::updateSeparators()
 	if (drawAll)
 		color = 0xFF00FFFF;
 
-	Vector2f pos;
-	Vector2f size;
-	for (auto it = mCells.cbegin(); it != mCells.cend(); it++)
+	for (size_t i = 0; i < mCells.size(); i++)
 	{
-		if (!it->border && !drawAll)
-			continue;
-
-		// find component position + size
-		pos = Vector2f(0, 0);
-		size = Vector2f(0, 0);
-		for (int x = 0; x < it->pos.x(); x++)
-			pos[0] += getColWidth(x);
-		for (int y = 0; y < it->pos.y(); y++)
-			pos[1] += getRowHeight(y);
-		for (int x = it->pos.x(); x < it->pos.x() + it->dim.x(); x++)
-			size[0] += getColWidth(x);
-		for (int y = it->pos.y(); y < it->pos.y() + it->dim.y(); y++)
-			size[1] += getRowHeight(y);
-
-		if (it->border & BORDER_TOP || drawAll)
+		float area[4];
+		float lines[4][4];
+		getCellArea(i, area);
+		const int count = es_table_borders(area, drawAll ? 0xF : mCells[i].border, lines);
+		for (int line = 0; line < count; line++)
 		{
-			mLines.push_back({ { pos.x(), pos.y() }, { 0.0f, 0.0f }, color });
-			mLines.push_back({ { pos.x() + size.x(), pos.y() }, { 0.0f, 0.0f }, color });
-		}
-		if (it->border & BORDER_BOTTOM || drawAll)
-		{
-			mLines.push_back({ { pos.x(), pos.y() + size.y() }, { 0.0f, 0.0f }, color });
-			mLines.push_back({ { pos.x() + size.x(), mLines.back().pos.y() }, { 0.0f, 0.0f }, color });
-		}
-		if (it->border & BORDER_LEFT || drawAll)
-		{
-			mLines.push_back({ { pos.x(), pos.y() }, { 0.0f, 0.0f }, color });
-			mLines.push_back({ { pos.x(), pos.y() + size.y() }, { 0.0f, 0.0f }, color });
-		}
-		if (it->border & BORDER_RIGHT || drawAll)
-		{
-			mLines.push_back({ { pos.x() + size.x(), pos.y() }, { 0.0f, 0.0f }, color });
-			mLines.push_back({ { mLines.back().pos.x(), pos.y() + size.y() }, { 0.0f, 0.0f }, color });
+			mLines.push_back({ { lines[line][0], lines[line][1] }, { 0.0f, 0.0f }, color });
+			mLines.push_back({ { lines[line][2], lines[line][3] }, { 0.0f, 0.0f }, color });
 		}
 	}
 }
@@ -236,8 +165,8 @@ void ComponentGrid::onSizeChanged()
 {
 	GuiComponent::onSizeChanged();
 
-	for (auto it = mCells.cbegin(); it != mCells.cend(); it++)
-		updateCellComponent(*it);
+	for (size_t i = 0; i < mCells.size(); i++)
+		updateCellComponent(i);
 
 	updateSeparators();
 }
@@ -246,16 +175,6 @@ const ComponentGrid::GridEntry* ComponentGrid::getCellAt(int x, int y) const
 {
 	assert(x >= 0 && x < mGridSize.x() && y >= 0 && y < mGridSize.y());
 
-	for (auto it = mCells.cbegin(); it != mCells.cend(); it++)
-	{
-		int xmin = it->pos.x();
-		int xmax = xmin + it->dim.x();
-		int ymin = it->pos.y();
-		int ymax = ymin + it->dim.y();
-
-		if (x >= xmin && y >= ymin && x < xmax && y < ymax)
-			return &(*it);
-	}
-
-	return NULL;   // NOLINT
+	const int cell = es_table_find({ mPlaces.data(), mPlaces.size() }, x, y);
+	return cell < 0 ? nullptr : &mCells[cell];
 }
