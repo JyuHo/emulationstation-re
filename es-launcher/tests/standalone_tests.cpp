@@ -1470,6 +1470,28 @@ static void testRedream()
 	CHECK(profile.ends_with(",exit:f10"));
 }
 
+static void testFlycast()
+{
+	TempDir tmp;
+	PathOverride path(tmp.path / "bin");
+	writeFile(tmp.path / "bin" / "flycast", "#!/bin/sh\n", true);
+
+	LaunchContext ctx = makeContext(tmp.path, "flycast", "naomi", "/roms/naomi/mvsc2.zip");
+	ctx.controllers = { makePad(1, 1), makePad(2, 0) };
+	ctx.settings = Settings({}, { { "flycast_resolution", "2x" } }, {});
+	const Command cmd = Launch(ctx).prepare();
+	CHECK(contains(cmd.argv, "window:fullscreen=yes"));
+	CHECK(contains(cmd.argv, "config:rend.Resolution=960"));
+	CHECK(contains(cmd.argv, "input:maple_sdl_joystick_1=0"));   // the first player has the second pad
+	CHECK(contains(cmd.argv, "input:maple_sdl_joystick_0=1"));
+	CHECK(contains(cmd.argv, "input:device2=0"));
+	CHECK(cmd.argv.back() == "/roms/naomi/mvsc2.zip");
+	CHECK(cmd.env.at("XDG_DATA_HOME").ends_with("/dreamcast"));
+	CHECK(fs::is_directory(cmd.env.at("XDG_DATA_HOME")));
+	CHECK(fs::is_directory(cmd.env.at("XDG_CONFIG_HOME")));
+	CHECK(cmd.closeOnHotkey);
+}
+
 static void testHatari()
 {
 	TempDir tmp;
@@ -1689,6 +1711,7 @@ void tests::runStandaloneTests()
 	testVita3K();
 	testShadPS4();
 	testRedream();
+	testFlycast();
 	testHatari();
 	testVice();
 	testOpenMSX();

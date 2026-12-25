@@ -43,6 +43,7 @@ EMULATORS = {
     "dolphin": "dolphin",
     "duckstation": "duckstation",
     "eden": "eden",
+    "flycast": "flycast",
     "fritchii": "fritchii",
     "melonds": "melonds",
     "mupen64plus": "mupen64plus",
@@ -115,6 +116,11 @@ EXTRA_FEATURES = {
 # Batocera shared options this frontend cannot honour for an emulator. Keep them out of the
 # generated file instead of showing a menu entry that the generator ignores.
 UNSUPPORTED_SHARED_FEATURES = {}
+
+# The same for the features of Batocera: its Flycast is given the account of RetroAchievements, not ours.
+UNSUPPORTED_FEATURES = {
+    "flycast": {"cheevos"},
+}
 
 yaml = ruamel.yaml.YAML(typ="safe", pure=True)
 
@@ -523,6 +529,8 @@ def main() -> None:
             continue
         info = filter_info(registry[emulator], supported, shared_keys)
         remove_shared_features(info, UNSUPPORTED_SHARED_FEATURES.get(emulator, set()))
+        if emulator in UNSUPPORTED_FEATURES:
+            info["features"] = [f for f in info["features"] or [] if f not in UNSUPPORTED_FEATURES[emulator]]
         cores = {}
         for name, core in info["cores"].items():
             cores[name] = core
