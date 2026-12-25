@@ -5,6 +5,8 @@
 // The C++ code that es-launch/src/retroarch_challenge.rs replaced.
 #include "reference/RetroArchMatch.h"
 
+#include <algorithm>
+
 namespace es::launcher::reference::retroarch
 {
 	void setMatch(const Netplay& netplay, ConfigFile& config)
@@ -19,6 +21,11 @@ namespace es::launcher::reference::retroarch
 		{
 			config.set("netplay_mitm_server", "custom");
 			config.set("netplay_custom_mitm_server", netplay.relay);
+		}
+		if (netplay.ping > 0)
+		{
+			config.set("netplay_input_latency_frames_min", std::min((netplay.ping + 16) / 33, 4));
+			config.set("netplay_input_latency_frames_range", 0);
 		}
 		config.set("netplay_start_as_spectator", false);
 		config.set("netplay_max_connections", 1);

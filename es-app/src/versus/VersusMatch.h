@@ -33,6 +33,7 @@ struct VersusMatch
 	std::string nickname;
 	std::string password;
 	std::string ticket;               // of the server that found the opponent; a friend has none
+	uint16_t ping = 0;                // to this opponent, in milliseconds; unknown for a friend
 	bool announce = true;             // in the public lobby
 	std::string relay;                // "address|port", or nothing
 	std::optional<VersusRoom> room;   // the one to join; the host has none

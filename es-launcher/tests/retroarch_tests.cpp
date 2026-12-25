@@ -506,10 +506,14 @@ static void testFullLaunch()
 	CHECK(matchConfig.get("netplay_max_connections") == "1");
 	CHECK(matchConfig.get("rewind_enable") == "false");
 	CHECK(matchConfig.get("savefile_directory") == (tmp.path / "saves" / "versus" / "gb").string());
+	CHECK(!matchConfig.get("netplay_input_latency_frames_range"));   // nobody knows the ping
 	match.netplay->relay = "relay.example.org|55435";
+	match.netplay->ping = 100;
 	Launch(match).prepare();
 	matchConfig = ConfigFile::load(locked);
 	CHECK(matchConfig.get("netplay_mitm_server") == "custom");
+	CHECK(matchConfig.get("netplay_input_latency_frames_min") == "3");
+	CHECK(matchConfig.get("netplay_input_latency_frames_range") == "0");
 	CHECK(matchConfig.get("netplay_custom_mitm_server") == "relay.example.org|55435");
 	CHECK(matchConfig.get("netplay_nat_traversal") == "false");
 	match.netplay->relay.clear();

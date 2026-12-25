@@ -223,7 +223,7 @@ namespace
 		if (oneIn(2))
 			ctx.currentSlot = static_cast<int>(generator() % 5);
 		if (oneIn(3))
-			ctx.netplay = Netplay{ static_cast<Netplay::Mode>(generator() % 3), pick({ "", "192.168.1.2" }), 55435, pick({ "", "secret" }), pick({ "", "123" }), pick({ "", "Ken #7K3F" }), oneIn(2), pick({ "", "relay.example.org|55435" }) };
+			ctx.netplay = Netplay{ static_cast<Netplay::Mode>(generator() % 3), pick({ "", "192.168.1.2" }), 55435, pick({ "", "secret" }), pick({ "", "123" }), pick({ "", "Ken #7K3F" }), oneIn(2), pick({ "", "relay.example.org|55435" }), static_cast<uint16_t>(oneIn(2) ? 0 : generator() % 200) };
 		if (oneIn(3))
 			ctx.challenge = Challenge{ static_cast<int>(generator() % 65536), randomOptions(), pick({ "challenges", "versus" }) };
 		if (oneIn(2))

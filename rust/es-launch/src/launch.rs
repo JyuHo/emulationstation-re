@@ -118,6 +118,8 @@ pub struct Netplay<'a> {
     pub is_announced: bool,
     /// The server of a match against a friend, or empty
     pub relay: &'a [u8],
+    /// Between the two players of a match, in milliseconds. 0 when nobody has measured it
+    pub ping: u16,
 }
 
 /// A game played for a ranking, or against a friend: everybody has the same settings, and nothing that helps
