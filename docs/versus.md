@@ -18,7 +18,7 @@ Each one has a definition, as for the [challenges](challenges.md). Only the game
 | Family | Examples | Emulator | Online | Work for ES |
 | --- | --- | --- | --- | --- |
 | 1. 2D arcade | Street Fighter II, Alpha and III, KOF, Garou, Samurai Shodown | RetroArch + FBNeo | Netplay of RetroArch, already in ES | Small: the first one |
-| 2. NAOMI, Atomiswave | Capcom vs SNK 2, Marvel vs Capcom 2 | Flycast, alone | GGPO, experimental | Medium: ES has no launcher for Flycast alone |
+| 2. NAOMI, Atomiswave | Capcom vs SNK 2, Marvel vs Capcom 2 | Flycast, alone | GGPO, experimental | Medium: ES starts Flycast alone, but not a match yet |
 | 3. PlayStation 3 | Tekken 6, Tekken Tag Tournament 2 | RPCS3 | RPCN: the game finds the opponent itself | ES starts the game and shows a guide; ES cannot create the match or read the result |
 | 4. PlayStation 1 | Tekken 3 | RetroArch | Its documentation advises against netplay for this console | None for now |
 

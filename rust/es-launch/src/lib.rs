@@ -25,6 +25,7 @@ mod duckstation_pads;
 mod eden;
 mod eden_pads;
 mod files;
+mod flycast;
 mod hatari;
 mod melonds;
 mod mupen64plus;
@@ -78,13 +79,14 @@ const fn emulator(name: &'static str, start: fn(&Launch) -> Result<Command, Erro
     }
 }
 
-const EMULATORS: [Emulator; 26] = [
+const EMULATORS: [Emulator; 27] = [
     emulator("azahar", azahar::start),
     emulator("cemu", cemu::start),
     emulator("dolphin", dolphin::start),
     emulator("dosbox_staging", dosbox::start),
     emulator("duckstation", duckstation::start),
     emulator("eden", eden::start_eden),
+    emulator("flycast", flycast::start),
     emulator("fritchii", eden::start_fritchii),
     emulator("hatari", hatari::start),
     emulator("melonds", melonds::start),
