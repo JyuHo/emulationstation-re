@@ -50,6 +50,7 @@ pub mod json_write;
 pub mod keyboard;
 pub mod korean;
 pub mod language;
+pub mod led;
 pub mod md5;
 pub mod metadata;
 pub mod nintendo64;
