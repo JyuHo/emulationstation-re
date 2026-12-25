@@ -8,6 +8,7 @@
 //! - a text is given to C++ through an `Append` function, which copies it before it returns.
 
 mod achievements;
+mod animation;
 mod arcade;
 mod arcade_db;
 mod bezels;

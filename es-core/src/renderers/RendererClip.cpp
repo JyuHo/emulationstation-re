@@ -1,4 +1,5 @@
 #include "renderers/Renderer.h"
+#include "es_rust.h"
 #include "renderers/RendererInternal.h"
 
 #include "Log.h"
@@ -178,22 +179,7 @@ namespace Renderer
 
 	unsigned int mixColors(unsigned int first, unsigned int second, float percent)
 	{
-		unsigned char alpha0 = (first >> 24) & 0xFF;   // NOLINT
-		unsigned char blue0 = (first >> 16) & 0xFF;    // NOLINT
-		unsigned char green0 = (first >> 8) & 0xFF;    // NOLINT
-		unsigned char red0 = first & 0xFF;             // NOLINT
-
-		unsigned char alpha1 = (second >> 24) & 0xFF;   // NOLINT
-		unsigned char blue1 = (second >> 16) & 0xFF;    // NOLINT
-		unsigned char green1 = (second >> 8) & 0xFF;    // NOLINT
-		unsigned char red1 = second & 0xFF;             // NOLINT
-
-		unsigned char alpha = (unsigned char)(alpha0 * (1.0 - percent) + alpha1 * percent);
-		unsigned char blue = (unsigned char)(blue0 * (1.0 - percent) + blue1 * percent);
-		unsigned char green = (unsigned char)(green0 * (1.0 - percent) + green1 * percent);
-		unsigned char red = (unsigned char)(red0 * (1.0 - percent) + red1 * percent);
-
-		return (alpha << 24) | (blue << 16) | (green << 8) | red;   // NOLINT
+		return es_color_mix(first, second, percent);
 	}
 
 #define ROUNDING_PIECES 8.0f

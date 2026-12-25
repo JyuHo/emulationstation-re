@@ -187,6 +187,26 @@ extern "C"
 
 	bool es_color_is_valid(EsText text);
 	bool es_color_parse(EsText text, uint32_t* color);   // 0xRRGGBBAA. False if the length of the text is wrong
+	uint32_t es_color_mix(uint32_t first, uint32_t second, float percent);   // 0: the first one, 1: the second one
+
+	// An animation of a theme. The times are in milliseconds
+	struct EsAnimationRules
+	{
+		int32_t duration;
+		int32_t repeat;   // 0: without end
+		bool auto_reverse;
+		uint8_t easing;   // ThemeAnimation::EasingMode
+	};
+
+	struct EsAnimationProgress
+	{
+		int32_t time;
+		int32_t repeats;
+		bool is_reversed;
+	};
+
+	// Moves the animation, and gives how far the property is between its first value (0) and its last one (1). False once it is over
+	bool es_animation_update(EsAnimationProgress* progress, const EsAnimationRules* rules, int32_t elapsed, float* value);
 
 	// Themes. What they need of ES: these functions must not throw, and several threads can call them
 	struct EsThemeHost

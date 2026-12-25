@@ -31,6 +31,24 @@ pub enum Easing {
     Bump,
 }
 
+impl Easing {
+    pub fn from_number(number: u8) -> Self {
+        [
+            Easing::In,
+            Easing::InCubic,
+            Easing::InQuint,
+            Easing::Out,
+            Easing::OutCubic,
+            Easing::OutQuint,
+            Easing::InOut,
+            Easing::Bump,
+        ]
+        .into_iter()
+        .find(|easing| *easing as u8 == number)
+        .unwrap_or(Easing::Linear)
+    }
+}
+
 /// Without a value, it is the one that the element has.
 #[derive(Clone, Debug)]
 pub struct Animation {

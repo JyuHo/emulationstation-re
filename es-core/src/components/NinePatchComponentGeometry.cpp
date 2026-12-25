@@ -25,7 +25,7 @@ void NinePatchComponent::updateColors()
 	{
 		float percent = std::abs(mAnimateTiming - mTimer) / mAnimateTiming;
 		e = Renderer::mixColors(e, mAnimateColor, percent);
-		c = Renderer::mixColors(e, mAnimateColor, percent);
+		c = Renderer::mixColors(c, mAnimateColor, percent);
 	}
 
 	const unsigned int edgeColor = Renderer::convertColor((e & 0xFFFFFF00) | (unsigned char)((e & 0xFF) * opacity));     // NOLINT
