@@ -1,6 +1,6 @@
 #pragma once
-// The C++ code that es-utils/src/inputs.rs replaced: parts of InputConfig.cpp, InputManagerConfigLoad.cpp,
-// InputManagerPlayersMapping.cpp and InputManagerEvents.cpp.
+// The C++ code that es-utils/src/inputs.rs and pad_config.rs replaced: parts of InputConfig.cpp,
+// InputManagerConfigLoad.cpp, InputManagerPlayersMapping.cpp, InputManagerEvents.cpp and MultiStateInput.cpp.
 
 #include "utils/StringUtil.h"
 
@@ -298,4 +298,138 @@ namespace OldInputs
 
 		return playerJoysticks;
 	}
+
+	inline std::string inputTypeToString(InputType type)
+	{
+		switch (type)
+		{
+		case TYPE_AXIS:
+			return "axis";
+		case TYPE_BUTTON:
+			return "button";
+		case TYPE_HAT:
+			return "hat";
+		case TYPE_KEY:
+			return "key";
+		case TYPE_CEC_BUTTON:
+			return "cec-button";
+		default:
+			return "error";
+		}
+	}
+
+	inline InputType stringToInputType(const std::string& type)
+	{
+		if (type == "axis")
+			return TYPE_AXIS;
+		if (type == "button")
+			return TYPE_BUTTON;
+		if (type == "hat")
+			return TYPE_HAT;
+		if (type == "key")
+			return TYPE_KEY;
+		if (type == "cec-button")
+			return TYPE_CEC_BUTTON;
+		return TYPE_COUNT;
+	}
+
+	// The inputs that isMappedLike tried after the one of this name
+	inline std::pair<std::string, bool> stick(const std::string& name)
+	{
+		if (name == "left")
+			return { "joystick1left", false };
+		if (name == "right")
+			return { "joystick1left", true };
+		if (name == "up")
+			return { "joystick1up", false };
+		if (name == "down")
+			return { "joystick1up", true };
+		return { "", false };
+	}
+
+	// "isInverted" is !InvertButtons in the builds with INVERTEDINPUTCONFIG
+	inline std::string buttonLabel(const std::string& button, bool isInverted)
+	{
+		if (isInverted)
+		{
+			if (button == "a")
+				return "b";
+			else if (button == "b")
+				return "a";
+		}
+		return button;
+	}
+
+	inline std::string buttonDisplayName(const std::string& button, bool isInverted)
+	{
+		if (isInverted)
+			return button == "a" ? "SOUTH" : button == "b" ? "EAST"
+			                                                : button;
+		return button == "a" ? "EAST" : button == "b" ? "SOUTH"
+		                                               : button;
+	}
+
+	inline std::string buttonImage(const std::string& button, bool isInverted)
+	{
+		if (isInverted)
+		{
+			if (button == "a")
+				return ":/help/buttons_south.svg";
+			if (button == "b")
+				return ":/help/buttons_east.svg";
+		}
+		if (button == "a")
+			return ":/help/buttons_east.svg";
+		if (button == "b")
+			return ":/help/buttons_south.svg";
+		if (button == "x")
+			return ":/help/buttons_north.svg";
+		if (button == "y")
+			return ":/help/buttons_west.svg";
+		return button;
+	}
+
+	class MultiStateInput
+	{
+	  public:
+		bool isShortPressed(bool isMapped, int value)
+		{
+			if (isMapped)
+			{
+				bool pressed = (value != 0);
+
+				if (pressed == mIsPressed)
+					return false;
+
+				mIsPressed = pressed;
+				if (!mIsPressed)
+					return true;
+
+				mTimeHoldingButton = 0;
+			}
+			else
+				mIsPressed = false;
+
+			return false;
+		}
+
+		bool isLongPressed(int deltaTime)
+		{
+			if (mIsPressed)
+			{
+				mTimeHoldingButton += deltaTime;
+				if (mTimeHoldingButton >= 500)
+				{
+					mIsPressed = false;
+					return true;
+				}
+			}
+
+			return false;
+		}
+
+	  private:
+		int mTimeHoldingButton = 0;
+		bool mIsPressed = false;
+	};
 }   // namespace OldInputs

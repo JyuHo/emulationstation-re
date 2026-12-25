@@ -16,6 +16,7 @@
 #include "Log.h"
 #include "Settings.h"
 #include "es_rust.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "utils/XmlNode.h"
 
@@ -24,43 +25,10 @@
 #include "utils/FileSystemUtil.h"
 #endif
 
+using Utils::RustText::text;
+using Utils::RustText::view;
 
-//some util functions
-std::string inputTypeToString(InputType type)
-{
-	switch(type)
-	{
-	case TYPE_AXIS:
-		return "axis";
-	case TYPE_BUTTON:
-		return "button";
-	case TYPE_HAT:
-		return "hat";
-	case TYPE_KEY:
-		return "key";
-	case TYPE_CEC_BUTTON:
-		return "cec-button";
-	default:
-		return "error";
-	}
-}
-
-InputType stringToInputType(const std::string& type)
-{
-	if(type == "axis")
-		return TYPE_AXIS;
-	if(type == "button")
-		return TYPE_BUTTON;
-	if(type == "hat")
-		return TYPE_HAT;
-	if(type == "key")
-		return TYPE_KEY;
-	if(type == "cec-button")
-		return TYPE_CEC_BUTTON;
-	return TYPE_COUNT;
-}
-
-
+// some util functions
 std::string toLower(std::string str)
 {
 	for(unsigned int i = 0; i < str.length(); i++)
@@ -236,19 +204,13 @@ bool InputConfig::isMappedTo(const std::string& name, Input input, bool reversed
 
 bool InputConfig::isMappedLike(const std::string& name, Input input)
 {
-	if (name == "left")
-		return isMappedTo("left", input) || isMappedTo("joystick1left", input);
+	if (isMappedTo(name, input))
+		return true;
 
-	if (name == "right")
-		return isMappedTo("right", input) || isMappedTo("joystick1left", input, true);
-
-	if (name == "up")
-		return isMappedTo("up", input) || isMappedTo("joystick1up", input);
-
-	if (name == "down")
-		return isMappedTo("down", input) || isMappedTo("joystick1up", input, true);
-
-	return isMappedTo(name, input);
+	// The left stick does the same as the directions of the pad
+	bool isReversed = false;
+	const EsText stick = es_input_stick(view(name), &isReversed);
+	return stick.length > 0 && isMappedTo(text(stick), input, isReversed);
 }
 
 std::vector<std::string> InputConfig::getMappedTo(Input input)
@@ -270,7 +232,7 @@ void InputConfig::loadFromXML(const Utils::Xml::Node& node)
 	{
 		std::string name = input.attribute("name");
 		std::string type = input.attribute("type");
-		InputType typeEnum = stringToInputType(type);
+		InputType typeEnum = static_cast<InputType>(es_input_kind_number(view(type)));
 
 		if(typeEnum == TYPE_COUNT)
 		{
@@ -318,7 +280,7 @@ void InputConfig::writeToXML(Utils::Xml::Node& parent)
 
 		Utils::Xml::Node input = cfg.appendChild("input");
 		input.addAttribute("name", iterator->first);
-		input.addAttribute("type", inputTypeToString(iterator->second.type));
+		input.addAttribute("type", text(es_input_kind_name(iterator->second.type)));
 		input.addAttribute("id", std::to_string(iterator->second.id));
 		input.addAttribute("value", std::to_string(iterator->second.value));
 	}
@@ -330,54 +292,31 @@ static char BBUTTON[2] = "b";
 char* BUTTON_OK = ABUTTON;
 char* BUTTON_BACK = BBUTTON;
 
-std::string InputConfig::buttonLabel(const std::string& button)
+// What a button is called in the help, in the menus or on its picture
+static std::string buttonSign(const std::string& button, EsButtonSign sign)
 {
 #ifdef INVERTEDINPUTCONFIG
-	if (!Settings::getInstance()->getBool("InvertButtons"))
-	{
-		if (button == "a")
-			return "b";
-		else if (button == "b")
-			return "a";
-	}
+	const bool isASouth = !Settings::getInstance()->getBool("InvertButtons");
+#else
+	const bool isASouth = false;
 #endif
 
-	return button;
+	return text(es_button_sign(view(button), sign, isASouth));
+}
+
+std::string InputConfig::buttonLabel(const std::string& button)
+{
+	return buttonSign(button, ES_BUTTON_LABEL);
 }
 
 std::string InputConfig::buttonDisplayName(const std::string& button)
 {
-#ifdef INVERTEDINPUTCONFIG
-	if (!Settings::getInstance()->getBool("InvertButtons"))
-	{
-		return button == "a" ? "SOUTH" : button == "b" ? "EAST" : button;
-	}
-#endif
-
-	return button == "a" ? "EAST" : button == "b" ? "SOUTH" : button;
+	return buttonSign(button, ES_BUTTON_PLACE);
 }
 
 std::string InputConfig::buttonImage(const std::string& button)
 {
-#ifdef INVERTEDINPUTCONFIG
-	if (!Settings::getInstance()->getBool("InvertButtons"))
-	{
-		if (button == "a")
-			return ":/help/buttons_south.svg";		
-		if (button == "b")
-			return ":/help/buttons_east.svg";
-	}
-#endif
-	if (button == "a")
-		return ":/help/buttons_east.svg";
-	if (button == "b")
-		return ":/help/buttons_south.svg";
-	if (button == "x")
-		return ":/help/buttons_north.svg";
-	if (button == "y")
-		return ":/help/buttons_west.svg";
-	
-	return button;
+	return buttonSign(button, ES_BUTTON_PICTURE);
 }
 
 void InputConfig::AssignActionButtons()
