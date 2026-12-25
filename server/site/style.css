@@ -25,9 +25,9 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 
 header { display: flex; align-items: center; justify-content: space-between; gap: 16px 24px; padding-top: 32px; }
 .brand { display: flex; align-items: center; gap: 16px; }
-#menu { flex: 1; display: flex; align-items: center; gap: 24px; }
-nav { flex: 1; display: flex; justify-content: center; gap: 4px; }
-nav a { display: flex; align-items: center; min-height: 48px; padding: 0 16px; border-bottom: 3px solid transparent; color: var(--light); font-weight: 700; text-decoration: none; }
+#menu { flex: 1; display: flex; align-items: center; gap: 16px; }
+nav { flex: 1; display: flex; justify-content: center; }
+nav a { display: flex; align-items: center; min-height: 48px; padding: 0 clamp(8px, 0.8vw, 16px); border-bottom: 3px solid transparent; white-space: nowrap; color: var(--light); font-weight: 700; text-decoration: none; }
 nav a:hover, nav a[aria-current] { color: var(--amber); }
 nav a[aria-current] { border-color: var(--amber); }
 #open { display: none; width: 48px; height: 48px; border: 0; align-items: center; justify-content: center; background: var(--button); color: var(--amber); }
@@ -35,6 +35,11 @@ nav a[aria-current] { border-color: var(--amber); }
 .install { padding: 2px; background: var(--amber); text-decoration: none; white-space: nowrap; }
 .install span { --cut: 10px; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 46px; padding: 0 22px; background: var(--card); color: var(--amber); }
 .install:hover span, .install:focus-visible span { background: var(--amber); color: var(--ground); }
+
+.install b { font: inherit; }
+.language { display: flex; align-items: center; gap: 8px; color: var(--soft); }
+.language select { min-height: 48px; padding: 0 6px; border: 0; background: var(--ground); color: inherit; font: inherit; cursor: pointer; }
+.language:hover, .language:hover select { color: var(--amber); }
 
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 24px; }
 .card { --cut: 18px; display: flex; flex-direction: column; background: var(--card); color: var(--light); text-decoration: none; }
@@ -84,7 +89,7 @@ td.points { font-size: 22px; }
 footer { display: grid; gap: 4px; padding-block: 24px 32px; font-size: 15px; color: var(--grey); }
 footer p { max-width: none; }
 
-@media (max-width: 1080px) {
+@media (max-width: 1240px) {
 	header { flex-wrap: wrap; padding-top: 16px; }
 	#open { display: flex; }
 	#menu { display: none; flex: 1 0 100%; flex-direction: column; align-items: stretch; gap: 16px; }
@@ -92,6 +97,7 @@ footer p { max-width: none; }
 	nav { flex-direction: column; gap: 8px; }
 	nav a { min-height: 60px; padding: 0 20px; border: 0; background: var(--card); font-size: 20px; }
 	nav a[aria-current] { background: var(--amber); color: var(--ground); }
+	.language { justify-content: center; }
 }
 
 @media (max-width: 640px) {

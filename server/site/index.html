@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
-<title>ES-ONLINE, les classements</title>
-<meta name="description" content="Les classements des joueurs d'ES-ONLINE, le jeu en ligne d'EmulationStation-RE.">
+<title>ES-ONLINE, the rankings</title>
+<meta name="description" content="The rankings of ES-ONLINE, the online play of EmulationStation-RE.">
 <meta name="theme-color" content="#0b0c10">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="font.ttf" as="font" type="font/ttf" crossorigin>
@@ -13,72 +13,73 @@
 </head>
 <body>
 <header>
-	<a class="brand" href="#classements"><img src="icon.svg" alt="" width="60" height="60"><img class="name" src="logo.svg" alt="ES-ONLINE" width="202" height="28"></a>
+	<a class="brand" href="#rankings"><img src="icon.svg" alt="" width="60" height="60"><img class="name" src="logo.svg" alt="ES-ONLINE" width="202" height="28"></a>
 	<button id="open" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg aria-hidden="true" viewBox="0 0 22 22"><path d="M2 5h18M2 11h18M2 17h18"/></svg></button>
 	<div id="menu">
 		<nav aria-label="Menu">
-			<a href="#classements">Classements</a>
-			<a href="#jouer">Jouer maintenant</a>
-			<a href="#aide">Comment jouer</a>
-			<a href="#regles">Règles</a>
+			<a href="#rankings" data-text="rankings"></a>
+			<a href="#play" data-text="play"></a>
+			<a href="#help" data-text="help"></a>
+			<a href="#rules" data-text="rules"></a>
 		</nav>
-		<a class="install" href="https://github.com/JyuHo/emulationstation-re"><span><svg aria-hidden="true" viewBox="0 0 18 18"><path d="M9 1v10M4.5 7L9 11.5L13.5 7M1.5 16.5h15"/></svg>Installer ES-RE</span></a>
+		<a class="install" href="https://github.com/JyuHo/emulationstation-re"><span><svg aria-hidden="true" viewBox="0 0 18 18"><path d="M9 1v10M4.5 7L9 11.5L13.5 7M1.5 16.5h15"/></svg><b data-text="install"></b></span></a>
+		<label class="language"><svg aria-hidden="true" viewBox="0 0 18 18"><circle cx="9" cy="9" r="7.5"/><path d="M1.5 9h15M9 1.5c-5 5-5 10 0 15M9 1.5c5 5 5 10 0 15"/></svg><select id="language"></select></label>
 	</div>
 </header>
 
 <main>
-	<noscript><p>Cette page a besoin de JavaScript pour lire les classements.</p></noscript>
-	<p id="state" role="status">Lecture des classements…</p>
+	<noscript><p>This page needs JavaScript to read the rankings.</p></noscript>
+	<p id="state" role="status"></p>
 
-	<section id="view-classements" hidden>
-		<h1>Classements</h1>
+	<section id="view-rankings" hidden>
+		<h1 data-text="rankings"></h1>
 		<div class="cards" id="games"></div>
 	</section>
 
 	<section id="view-game" hidden>
-		<a class="back" href="#classements"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M10.5 2L4 8l6.5 6"/></svg>Tous les jeux</a>
+		<a class="back" href="#rankings"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M10.5 2L4 8l6.5 6"/></svg><span data-text="allGames"></span></a>
 		<div class="title"><h1 id="game"></h1><p id="count"></p></div>
-		<ol id="podium" aria-label="Les trois premiers"></ol>
+		<ol id="podium"></ol>
 		<table id="players">
-			<thead><tr><th scope="col">Place</th><th scope="col">Joueur</th><th scope="col">Gagnés</th><th scope="col">Perdus</th><th scope="col">Victoires</th><th scope="col">Points</th></tr></thead>
+			<thead><tr><th scope="col" data-text="place"></th><th scope="col" data-text="player"></th><th scope="col" data-text="won"></th><th scope="col" data-text="lost"></th><th scope="col" data-text="wins"></th><th scope="col" data-text="points"></th></tr></thead>
 			<tbody></tbody>
 		</table>
-		<p id="nobody">Personne n’est encore classé : il faut dix matchs. La première place est libre !</p>
+		<p id="nobody" data-text="nobody"></p>
 	</section>
 
-	<section id="view-jouer" hidden>
-		<h1>Qui attend un adversaire ?</h1>
+	<section id="view-play" hidden>
+		<h1 data-text="playTitle"></h1>
 		<div class="cards" id="waiting"></div>
-		<p>Pour jouer, ouvrez ES-ONLINE dans ES-RE, puis VERSUS et « Match rapide ».</p>
+		<p data-text="playHow"></p>
 	</section>
 
-	<section id="view-aide" hidden>
-		<h1>Comment jouer</h1>
+	<section id="view-help" hidden>
+		<h1 data-text="help"></h1>
 		<ol class="steps">
-			<li><h2>Installez ES-RE</h2><p>ES-ONLINE en fait partie à partir de la version 4.0. RetroArch et le cœur FinalBurn Neo sont aussi nécessaires.</p></li>
-			<li><h2>Ajoutez vos jeux</h2><p>Les jeux ne sont pas fournis. Si votre fichier manque ou n’est pas la bonne version, ES-ONLINE vous dit pourquoi.</p></li>
-			<li><h2>Créez votre profil</h2><p>Un pseudo et un avatar suffisent, sans e-mail ni mot de passe. Sans profil, vous pouvez jouer, mais vos matchs ne comptent pas.</p></li>
-			<li><h2>Lancez un match rapide</h2><p>ES-ONLINE cherche un joueur qui a une bonne connexion avec vous. Le match commence quand vous avez accepté tous les deux.</p></li>
+			<li><h2 data-text="help1"></h2><p data-text="help1Text"></p></li>
+			<li><h2 data-text="help2"></h2><p data-text="help2Text"></p></li>
+			<li><h2 data-text="help3"></h2><p data-text="help3Text"></p></li>
+			<li><h2 data-text="help4"></h2><p data-text="help4Text"></p></li>
 		</ol>
 	</section>
 
-	<section id="view-regles" hidden>
-		<h1>Règles du classement</h1>
+	<section id="view-rules" hidden>
+		<h1 data-text="rulesTitle"></h1>
 		<div class="rules">
-			<div><h2>Ce qui compte</h2><p>Seuls les matchs rapides comptent, entre deux joueurs qui ont un profil et ne partagent pas la même connexion. Les matchs avec un code ami ne comptent pas.</p></div>
-			<div><h2>Dix matchs</h2><p>C’est ce qu’il faut pour avoir une place. Chaque jeu a son propre classement.</p></div>
-			<div><h2>Les points</h2><p>Tout le monde commence à 1500. Battre un joueur mieux classé rapporte plus. Le calcul s’appelle Glicko-2.</p></div>
-			<div><h2>Aller au bout</h2><p>Quitter le match après une manche le fait perdre. Une coupure de plus d’une minute compte comme un départ.</p></div>
-			<div><h2>Le même adversaire</h2><p>Dans une journée, les matchs contre le même joueur comptent de moins en moins, puis plus du tout.</p></div>
-			<div><h2>Le même résultat</h2><p>Les deux ES doivent annoncer le même vainqueur, sinon le match ne compte pas. Trop de désaccords avec des joueurs différents suspendent du classement.</p></div>
-			<div><h2>Vos données</h2><p>Le site montre votre pseudo, votre avatar et vos résultats, jamais votre code ami ni votre adresse IP. Supprimer votre profil dans ES-ONLINE les efface.</p></div>
+			<div><h2 data-text="rule1"></h2><p data-text="rule1Text"></p></div>
+			<div><h2 data-text="rule2"></h2><p data-text="rule2Text"></p></div>
+			<div><h2 data-text="rule3"></h2><p data-text="rule3Text"></p></div>
+			<div><h2 data-text="rule4"></h2><p data-text="rule4Text"></p></div>
+			<div><h2 data-text="rule5"></h2><p data-text="rule5Text"></p></div>
+			<div><h2 data-text="rule6"></h2><p data-text="rule6Text"></p></div>
+			<div><h2 data-text="rule7"></h2><p data-text="rule7Text"></p></div>
 		</div>
 	</section>
 </main>
 
 <footer>
-	<p>© 2026 les contributeurs d’EmulationStation-RE. Site sous <a href="license.txt">licence MIT</a>, <a href="https://github.com/JyuHo/emulationstation-re">code source sur GitHub</a>. Police Chakra Petch sous <a href="font-license.txt">licence OFL</a>.</p>
-	<p>Les noms des jeux appartiennent à leurs éditeurs, qui ne sont pas liés à ce site.</p>
+	<p><span data-text="copyright"></span> · <a href="license.txt" data-text="siteLicense"></a> · <a href="https://github.com/JyuHo/emulationstation-re" data-text="source"></a> · <a href="font-license.txt" data-text="fontLicense"></a></p>
+	<p data-text="names"></p>
 </footer>
 </body>
 </html>
