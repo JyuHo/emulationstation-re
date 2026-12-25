@@ -114,8 +114,6 @@ class GuiMenuPages
 	void openSystemInformations();
 	void openMultiScreensSettings();
 	void openDeveloperSettings();
-	void openNetplaySettings();
-	void openRetroachievementsSettings();
 	void openMissingBiosSettings();
 	void exitKidMode();
 
@@ -140,7 +138,8 @@ class GuiMenuPages
 	void addSystemAudioOptions(GuiSettings* settings);
 
 	// game settings page
-	void addGameAccountsSettings(GuiSettings* settings);
+	void addGameAchievementsEntry(GuiSettings* settings);
+	void addGameBiosSettings(GuiSettings* settings);
 	void addGameSavestateSettings(GuiSettings* settings);
 	void addGameDefaultSettings(GuiSettings* settings);
 	void addGameTranslationSettings(GuiSettings* settings);

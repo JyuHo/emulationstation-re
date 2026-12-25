@@ -17,15 +17,12 @@ class GuiRommSettings : public GuiSettings
   public:
 	explicit GuiRommSettings(Window* window);
 
-	static void open(Window* window);
-
   private:
 	void setupIntegration();
 	void setupServer();
 	void setupAccount();
 	void setupLibrary();
 	void setupSettings();
-	void setupFinalize();
 
 	Romm::RommConfig currentConfig();
 
@@ -46,9 +43,6 @@ class GuiRommSettings : public GuiSettings
 	std::shared_ptr<SwitchComponent> mEnabled;
 	std::shared_ptr<SwitchComponent> mInsecure;
 	std::shared_ptr<TextComponent> mStatus;
-
-	bool mWasEnabled;
-	bool mNeedsMenuReload;
 };
 
 #endif   // ES_APP_GUIS_GUI_ROMM_SETTINGS_H

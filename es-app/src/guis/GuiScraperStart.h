@@ -34,7 +34,6 @@ private:
 
 	void loadScrapPage();
 	void loadSettingsPage();
-	void loadAccountsPage();
 
 	std::queue<ScraperSearchParams> getSearches(std::vector<SystemData*> systems, FilterFunc mediaSelector, FilterFunc dateSelector, IGuiLoadingHandler* handler = nullptr);
 

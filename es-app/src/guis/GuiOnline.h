@@ -19,11 +19,14 @@ class GuiOnline : public OnlinePage
 	static void show(Window* window);
 
 	void update(int deltaTime) override;
+	void topWindow(bool isTop) override;
+	std::vector<HelpPrompt> getHelpPrompts() override;
 
   protected:
 	void draw(OnlineCanvas& canvas) override;
 	void move(int x, int y) override;
 	void choose() override;
+	bool press(InputConfig* config, Input input) override;
 
   private:
 	explicit GuiOnline(Window* window);
@@ -40,6 +43,7 @@ class GuiOnline : public OnlinePage
 	void addPanels();
 	void drawPanel(OnlineCanvas& canvas, const Panel& panel, const OnlineArea& area, float openness);
 	void openProfile();
+	void openSettings();
 
 	std::vector<Panel> mPanels;
 	std::vector<float> mOpenness;   // from 0 to 1, for each panel
