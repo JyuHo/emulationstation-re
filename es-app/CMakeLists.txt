@@ -1292,6 +1292,8 @@ set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_SOURCE_DIR}/LICENSE.md")
 set(CPACK_STRIP_FILES ON)
 
 set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
+# 1.2.0-beta1 becomes 1.2.0~beta1: for Debian, "-" is after 1.2.0 and "~" before it
+string(REGEX REPLACE "^([0-9.]+)-([A-Za-z])" "\\1~\\2" CPACK_DEBIAN_PACKAGE_VERSION "${ES_VERSION_RESOLVED}")
 set(CPACK_DEBIAN_PACKAGE_SECTION "games")
 set(CPACK_DEBIAN_PACKAGE_PRIORITY "optional")
 set(CPACK_DEBIAN_PACKAGE_HOMEPAGE "https://github.com/JyuHo/emulationstation-re")
