@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "id": "mslug3",
+  "name": "Metal Slug 3",
+  "mode": "coop",
+  "system": "arcade",
+  "core": "fbneo",
+  "games": ["mslug3"],
+  "files": {
+    "green.neo-sma": "9cd55736", "256-pg1.p1": "b07edfd5", "256-pg2.p2": "6097c26b", "256-c1.c1": "5a79c34e",
+    "256-c2.c2": "944c362c", "256-c3.c3": "6e69d36f", "256-c4.c4": "b755b4eb", "256-c5.c5": "7aacab47",
+    "256-c6.c6": "c698fd5d", "256-c7.c7": "cfceddd2", "256-c8.c8": "4d9be34c", "256-m1.m1": "eaeec116",
+    "256-v1.v1": "f2690241", "256-v2.v2": "7e2a10bd", "256-v3.v3": "0eaec17c", "256-v4.v4": "9b4b22d4"
+  },
+  "bios": {"name": "neogeo", "files": {"sm1.sm1": "94416d67", "sfix.sfix": "c2ea0cfd"}}
+}

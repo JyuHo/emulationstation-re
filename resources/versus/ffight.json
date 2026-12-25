@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "id": "ffight",
+  "name": "Final Fight",
+  "mode": "coop",
+  "system": "arcade",
+  "core": "fbneo",
+  "games": ["ffight"],
+  "files": {
+    "ff_36.11f": "f9a5ce83", "ff_42.11h": "65f11215", "ff_37.12f": "e1033784", "ffe_43.12h": "995e968a",
+    "ff-32m.8h": "c747696e", "ff-5m.7a": "9c284108", "ff-7m.9a": "a7584dfb", "ff-1m.3a": "0b605e44",
+    "ff-3m.5a": "52291cd2", "ff_09.12b": "b8367eb5", "ff_18.11c": "375c66e7", "ff_19.12c": "1ef137f9",
+    "buf1": "eb122de7", "ioa1": "59c7ee3b", "prg1": "f1129744", "rom1": "41dc73b9",
+    "sou1": "84f4b2fe", "s224b.1a": "cdc4413e", "iob1.11e": "3abc0700"
+  }
+}

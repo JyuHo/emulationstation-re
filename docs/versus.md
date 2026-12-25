@@ -80,7 +80,11 @@ not read the memory and shows no result. The search, the code and the locked set
 }
 ```
 
-A new game is only added once it was played with two RetroArch through netplay.
+A new game is only added once it was played with two RetroArch through netplay. The arcade games for three or four players are
+played by two.
+
+Tried on 2026-12-25, with 100 ms added to the connection, and never out of step: *Metal Slug 3*, *Final Fight*, *Teenage Mutant
+Ninja Turtles* and *Turtles in Time*.
 
 ## A match
 

@@ -49,7 +49,7 @@ Under the hood: C++23, SDL3 and Rust, with one OpenGL renderer. [All the feature
 Open **MAIN MENU > ES-ONLINE**, choose a name and an avatar, and play. No e-mail, no password.
 
 * **Versus**: a quick match against somebody with a good connection to you, or a friend with a code. *Street Fighter III: 3rd Strike*, *Super Street Fighter II Turbo* and *The King of Fighters '98*.
-* **Co-op**: two players on the same side, in *Metal Slug X*.
+* **Co-op**: two players on the same side, in *Metal Slug X* and *3*, *Final Fight*, *Teenage Mutant Ninja Turtles* and *Turtles in Time*.
 * **Challenges**: one credit, the best score, and the same rules for everybody.
 * **Ranking**: ten quick matches give you a place.
 
