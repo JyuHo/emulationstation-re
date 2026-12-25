@@ -54,7 +54,8 @@ of match is 10,800 requests: about 4 hours and a half a day, for everybody toget
 `site/` shows the rankings outside ES, at the address of the server. It is plain HTML, CSS and JavaScript, without any tool, cookie or
 file from another site. Cloudflare gives its files without asking the worker. The avatars and the font come from `resources/` when the server is
 built. The page speaks the language
-of the browser, or English. A new language is a file in `site/text/` and a line in `LANGUAGES`, in `site/page.js`. A new game goes in `GAMES`, in `site/page.js` and `worker/src/lib.rs`: `try.py` checks them.
+of the browser, or English. A new language is a file in `site/text/` and a line in `LANGUAGES`, in `site/page.js`. A new game goes in `GAMES`, in `site/page.js` and `worker/src/lib.rs`, or in
+`COOP` when nobody wins there: `try.py` checks them. `SOON`, in `site/page.js`, announces the games that ES cannot play online yet.
 
 ## Rules
 

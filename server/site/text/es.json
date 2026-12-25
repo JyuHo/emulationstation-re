@@ -20,6 +20,7 @@
 	"leader": "En cabeza: {name}, {points} puntos",
 	"free": "El primer puesto está libre",
 	"tenMatches": "Hacen falta diez partidas para clasificarse",
+	"soon": "Próximamente",
 	"ranked": {
 		"one": "{n} jugador clasificado",
 		"other": "{n} jugadores clasificados"
@@ -33,15 +34,17 @@
 		"one": "{n} perdida",
 		"other": "{n} perdidas"
 	},
-	"playTitle": "¿Quién espera un rival?",
-	"playHow": "Para jugar, abre ES-ONLINE en ES-RE, luego VERSUS y «Partida rápida».",
+	"playTitle": "¿Quién espera a un jugador?",
+	"versus": "VERSUS: uno contra uno",
+	"coop": "CO-OP: dos en el mismo equipo",
+	"playHow": "Para jugar, abre ES-ONLINE en ES-RE, luego VERSUS o CO-OP, y «Partida rápida».",
 	"waitingNone": "nadie por ahora",
 	"waiting": {
 		"one": "jugador en espera",
 		"other": "jugadores en espera"
 	},
 	"help1": "Instala ES-RE",
-	"help1Text": "ES-ONLINE forma parte de él desde la versión 4.0. También necesitas RetroArch y el núcleo FinalBurn Neo.",
+	"help1Text": "ES-ONLINE forma parte de él desde la versión 4.0. También necesitas RetroArch y el núcleo FinalBurn Neo, o Genesis Plus GX para la Mega Drive.",
 	"help2": "Añade tus juegos",
 	"help2Text": "Los juegos no están incluidos. Si tu archivo falta o no es la versión correcta, ES-ONLINE te dice por qué.",
 	"help3": "Crea tu perfil",
@@ -58,7 +61,7 @@
 	"rule4": "Jugar hasta el final",
 	"rule4Text": "Abandonar la partida después de un asalto la da por perdida. Un corte de más de un minuto cuenta como abandono.",
 	"rule5": "El mismo rival",
-	"rule5Text": "En un mismo día, las partidas contra el mismo jugador cuentan cada vez menos, y al final nada.",
+	"rule5Text": "En un mismo día, las partidas contra el mismo jugador cuentan cada vez menos, y al final nada. Una partida contra un jugador nuevo también cuenta menos.",
 	"rule6": "El mismo resultado",
 	"rule6Text": "Los dos ES deben indicar el mismo ganador; si no, la partida no cuenta. Demasiados desacuerdos con jugadores diferentes suspenden de la clasificación.",
 	"rule7": "Tus datos",

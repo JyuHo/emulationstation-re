@@ -20,6 +20,7 @@
 	"leader": "En tête : {name}, {points} points",
 	"free": "La première place est libre",
 	"tenMatches": "Il faut dix matchs pour être classé",
+	"soon": "Bientôt",
 	"ranked": {
 		"one": "{n} joueur classé",
 		"other": "{n} joueurs classés"
@@ -33,15 +34,17 @@
 		"one": "{n} perdu",
 		"other": "{n} perdus"
 	},
-	"playTitle": "Qui attend un adversaire ?",
-	"playHow": "Pour jouer, ouvrez ES-ONLINE dans ES-RE, puis VERSUS et « Partie rapide ».",
+	"playTitle": "Qui attend un joueur ?",
+	"versus": "VERSUS : un contre un",
+	"coop": "CO-OP : à deux, dans la même équipe",
+	"playHow": "Pour jouer, ouvrez ES-ONLINE dans ES-RE, puis VERSUS ou CO-OP, et « Partie rapide ».",
 	"waitingNone": "personne pour l’instant",
 	"waiting": {
 		"one": "joueur en attente",
 		"other": "joueurs en attente"
 	},
 	"help1": "Installez ES-RE",
-	"help1Text": "ES-ONLINE en fait partie à partir de la version 4.0. RetroArch et le cœur FinalBurn Neo sont aussi nécessaires.",
+	"help1Text": "ES-ONLINE en fait partie à partir de la version 4.0. RetroArch et le cœur FinalBurn Neo, ou Genesis Plus GX pour la Mega Drive, sont aussi nécessaires.",
 	"help2": "Ajoutez vos jeux",
 	"help2Text": "Les jeux ne sont pas fournis. Si votre fichier manque ou n’est pas la bonne version, ES-ONLINE vous dit pourquoi.",
 	"help3": "Créez votre profil",
@@ -58,7 +61,7 @@
 	"rule4": "Aller au bout",
 	"rule4Text": "Quitter le match après une manche le fait perdre. Une coupure de plus d’une minute compte comme un départ.",
 	"rule5": "Le même adversaire",
-	"rule5Text": "Dans une journée, les matchs contre le même joueur comptent de moins en moins, puis plus du tout.",
+	"rule5Text": "Dans une journée, les matchs contre le même joueur comptent de moins en moins, puis plus du tout. Un match contre un nouveau joueur compte moins aussi.",
 	"rule6": "Le même résultat",
 	"rule6Text": "Les deux ES doivent annoncer le même vainqueur, sinon le match ne compte pas. Trop de désaccords avec des joueurs différents suspendent du classement.",
 	"rule7": "Vos données",

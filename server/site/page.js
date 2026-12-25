@@ -2,6 +2,13 @@
 // this game. The names come from the players: they are written as text, never as HTML.
 
 const GAMES = { sfiii3: 'Street Fighter III: 3rd Strike', ssf2t: 'Super Street Fighter II Turbo', kof98: 'The King of Fighters ’98' };
+// nobody wins there: no ranking
+const COOP = {
+	ffight: 'Final Fight', mslug3: 'Metal Slug 3', mslugx: 'Metal Slug X', sor: 'Streets of Rage', sor2: 'Streets of Rage 2',
+	tmnt: 'Teenage Mutant Ninja Turtles', tmnt2: 'TMNT: Turtles in Time',
+};
+// the next ones: ES cannot play them online yet
+const SOON = ['Capcom vs. SNK 2', 'Marvel vs. Capcom', 'Marvel vs. Capcom 2', 'The King of Fighters 2002', 'Ultimate Mortal Kombat 3'];
 const VIEWS = ['rankings', 'play', 'help', 'rules'];
 // a new language is one line here, and its file in text/
 const LANGUAGES = { en: 'English', de: 'Deutsch', es: 'Español', fr: 'Français' };
@@ -70,10 +77,15 @@ function gameCard([id, name]) {
 	return link(`#${id}`, face, text);
 }
 
+function soonCard(name) {
+	const face = make('div', 'portrait', picture('trophy'));
+	return make('div', 'card soon', face, make('div', 'text', make('h2', '', name), make('div', '', texts.soon)));
+}
+
 function waitingCard([id, name]) {
 	const count = board.waiting[id] ?? 0;
 	const label = count === 0 ? texts.waitingNone : plural('waiting', count);
-	return make('div', 'card', make('div', 'text', make('h2', '', name), make('div', count ? 'number' : 'number none', String(count)), make('div', '', label)));
+	return make('div', 'card waits', make('div', 'text', make('h2', '', name), make('div', count ? 'number' : 'number none', String(count)), make('div', '', label)));
 }
 
 function step(player) {
@@ -122,8 +134,9 @@ function draw() {
 		return;
 	if (isGame)
 		drawGame(asked);
-	$('games').replaceChildren(...Object.entries(GAMES).map(gameCard));
+	$('games').replaceChildren(...Object.entries(GAMES).map(gameCard), ...SOON.map(soonCard));
 	$('waiting').replaceChildren(...Object.entries(GAMES).map(waitingCard));
+	$('waiting-coop').replaceChildren(...Object.entries(COOP).map(waitingCard));
 }
 
 async function speak(asked) {

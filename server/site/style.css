@@ -48,6 +48,10 @@ nav a[aria-current] { border-color: var(--amber); }
 .card .portrait { display: flex; align-items: flex-end; justify-content: center; height: 180px; background: var(--button); }
 .card .portrait img { width: 150px; height: 150px; object-position: bottom; }
 .card small { font-size: 16px; color: var(--grey); }
+.card.soon { color: var(--soft); }
+.soon .portrait img { opacity: .35; }
+.soon:hover h2 { color: inherit; }
+#view-play > h2 { margin-bottom: -12px; }
 .number { font-size: 72px; line-height: 1; color: var(--amber); }
 .number.none { color: var(--grey); }
 
@@ -111,6 +115,10 @@ footer p { max-width: none; }
 	#games .portrait img { width: 92px; height: 92px; }
 	#games .text { padding: 14px 16px; gap: 4px; }
 	#games h2 { font-size: 18px; }
+	#view-play .cards { gap: 8px; }
+	.waits .text { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; padding: 12px 18px; }
+	.waits h2 { font-size: 18px; }
+	.waits .number { grid-area: 1 / 2 / 3; align-self: center; font-size: 36px; }
 	#podium { gap: 6px; }
 	#podium li:nth-child(1) { --step: 124px; --face: 100px; }
 	#podium li:nth-child(2) { --step: 88px; --face: 76px; }

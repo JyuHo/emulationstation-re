@@ -20,6 +20,7 @@
 	"leader": "In Führung: {name}, {points} Punkte",
 	"free": "Der erste Platz ist frei",
 	"tenMatches": "Zehn Matches für einen Platz",
+	"soon": "Demnächst",
 	"ranked": {
 		"one": "{n} Spieler mit Platz",
 		"other": "{n} Spieler mit Platz"
@@ -33,15 +34,17 @@
 		"one": "{n} verloren",
 		"other": "{n} verloren"
 	},
-	"playTitle": "Wer wartet auf einen Gegner?",
-	"playHow": "Zum Spielen in ES-RE ES-ONLINE öffnen, dann VERSUS und „Schnelles Match“.",
+	"playTitle": "Wer wartet auf einen Mitspieler?",
+	"versus": "VERSUS: eins gegen eins",
+	"coop": "CO-OP: zu zweit im selben Team",
+	"playHow": "Zum Spielen in ES-RE ES-ONLINE öffnen, dann VERSUS oder CO-OP und „Schnelles Match“.",
 	"waitingNone": "im Moment niemand",
 	"waiting": {
 		"one": "Spieler wartet",
 		"other": "Spieler warten"
 	},
 	"help1": "ES-RE installieren",
-	"help1Text": "ES-ONLINE gehört ab Version 4.0 dazu. Sie brauchen außerdem RetroArch und den Core FinalBurn Neo.",
+	"help1Text": "ES-ONLINE gehört ab Version 4.0 dazu. Sie brauchen außerdem RetroArch und den Core FinalBurn Neo, für das Mega Drive den Core Genesis Plus GX.",
 	"help2": "Spiele hinzufügen",
 	"help2Text": "Die Spiele sind nicht enthalten. Wenn Ihre Datei fehlt oder nicht die richtige Version ist, sagt Ihnen ES-ONLINE, warum.",
 	"help3": "Profil erstellen",
@@ -58,7 +61,7 @@
 	"rule4": "Bis zum Ende spielen",
 	"rule4Text": "Wer das Match nach einer Runde verlässt, verliert es. Eine Unterbrechung von mehr als einer Minute zählt als Verlassen.",
 	"rule5": "Derselbe Gegner",
-	"rule5Text": "An einem Tag zählen die Matches gegen denselben Spieler immer weniger, dann gar nicht mehr.",
+	"rule5Text": "An einem Tag zählen die Matches gegen denselben Spieler immer weniger, dann gar nicht mehr. Ein Match gegen einen neuen Spieler zählt ebenfalls weniger.",
 	"rule6": "Dasselbe Ergebnis",
 	"rule6Text": "Beide ES müssen denselben Sieger melden, sonst zählt das Match nicht. Zu viele Unstimmigkeiten mit verschiedenen Spielern führen zum Ausschluss aus der Rangliste.",
 	"rule7": "Ihre Daten",
