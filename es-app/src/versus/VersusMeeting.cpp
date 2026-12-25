@@ -1,6 +1,7 @@
 #include "versus/VersusMeeting.h"
 
 #include "LocaleES.h"
+#include "es_rust.h"
 #include "versus/VersusGames.h"
 #include "versus/VersusLobby.h"
 

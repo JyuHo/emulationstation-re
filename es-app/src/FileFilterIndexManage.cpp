@@ -3,6 +3,7 @@
 
 #include "FileTag.h"
 #include "Settings.h"
+#include "es_rust.h"
 #include "romm/RommCatalog.h"
 #include "utils/RustText.h"
 #include "views/UIModeController.h"

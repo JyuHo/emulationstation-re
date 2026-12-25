@@ -1,6 +1,7 @@
 // Compares the file of the settings read and written in Rust with pugixml, as Settings used it. Built with
 // -DES_TESTS=ON, run with ctest.
 
+#include "es_rust.h"
 #include "utils/RustText.h"
 
 #include <cstdio>

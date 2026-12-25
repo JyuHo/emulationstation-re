@@ -2,6 +2,7 @@
 
 #include "HttpReq.h"
 #include "LocaleES.h"
+#include "es_rust.h"
 #include "utils/RustText.h"
 #include "versus/VersusHttp.h"
 

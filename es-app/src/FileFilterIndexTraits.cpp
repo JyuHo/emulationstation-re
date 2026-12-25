@@ -2,6 +2,7 @@
 #include "FileFilterIndex.h"
 
 #include "FileData.h"
+#include "es_rust.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/RustText.h"
 

@@ -1,6 +1,7 @@
 // Archive side of a RomM save: the packer writes a stored zip that is always the same for the same files, so that they
 // always give the same hash, and the placer extracts an archive without letting a name escape the save folder. The
 // format and the names are in Rust: rust/es-utils/src/romm_saves.rs.
+#include "es_rust.h"
 #include "romm/RommSaveLayout.h"
 #include "romm/RommSaveLayoutInternal.h"
 

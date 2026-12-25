@@ -2,6 +2,7 @@
 
 #include "LocaleES.h"
 #include "Log.h"
+#include "es_rust.h"
 #include "guis/GuiVersus.h"
 #include "utils/RustText.h"
 #include "versus/VersusNews.h"

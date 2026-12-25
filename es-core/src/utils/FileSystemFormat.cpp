@@ -1,3 +1,4 @@
+#include "es_rust.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/RustText.h"
 #include "utils/StringUtil.h"

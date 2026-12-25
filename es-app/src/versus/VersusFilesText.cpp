@@ -1,3 +1,4 @@
+#include "es_rust.h"
 #include "versus/VersusFiles.h"
 
 #include "LocaleES.h"

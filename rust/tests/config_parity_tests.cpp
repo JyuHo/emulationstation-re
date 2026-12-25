@@ -1,6 +1,7 @@
 // Compares the configuration of the system read and written in Rust with the C++ code of SystemConf it replaced
 // (reference/). Built with -DES_TESTS=ON, run with ctest.
 
+#include "es_rust.h"
 #include "reference/SystemConf.h"
 #include "utils/RustText.h"
 

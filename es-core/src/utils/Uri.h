@@ -2,6 +2,7 @@
 #ifndef ES_CORE_UTILS_URI_H
 #define ES_CORE_UTILS_URI_H
 
+#include "es_rust.h"
 #include "utils/RustText.h"
 
 #include <string>

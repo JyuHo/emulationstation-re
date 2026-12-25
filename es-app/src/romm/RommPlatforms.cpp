@@ -1,5 +1,6 @@
 #include "romm/RommPlatforms.h"
 
+#include "es_rust.h"
 #include "utils/RustTexts.h"
 
 namespace Romm

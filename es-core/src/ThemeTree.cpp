@@ -1,6 +1,7 @@
 #include "ThemeTree.h"
 
 #include "anim/ThemeStoryboard.h"
+#include "es_rust_theme.h"
 #include "utils/RustTexts.h"
 
 using Utils::RustText::text;

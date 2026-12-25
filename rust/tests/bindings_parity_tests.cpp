@@ -1,6 +1,7 @@
 // Compares what the components of the themes show, computed in Rust through BindingObjects, with the C++ code it
 // replaced (reference/). Built with -DES_TESTS=ON, run with ctest.
 
+#include "es_rust_theme.h"
 #include "reference/OldBindings.h"
 #include "BindingObjects.h"
 #include "Log.h"

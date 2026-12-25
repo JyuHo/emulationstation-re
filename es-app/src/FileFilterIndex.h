@@ -2,7 +2,7 @@
 #ifndef ES_APP_FILE_FILTER_INDEX_H
 #define ES_APP_FILE_FILTER_INDEX_H
 
-#include "es_rust.h"
+#include "es_rust_text.h"
 
 #include <memory>
 #include <string>
@@ -10,6 +10,10 @@
 
 class FileData;
 class SystemData;
+
+// Of es_rust.h
+struct EsFilters;
+enum class EsGameTrait : uint8_t;
 
 enum FilterIndexType
 {

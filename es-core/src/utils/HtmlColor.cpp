@@ -1,3 +1,4 @@
+#include "es_rust_theme.h"
 #include "utils/HtmlColor.h"
 #include "utils/RustText.h"
 #include "Log.h"

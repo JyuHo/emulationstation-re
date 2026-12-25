@@ -9,6 +9,7 @@
 #include "SystemConf.h"
 #include "ThemeHost.h"
 #include "ThemeTree.h"
+#include "es_rust_theme.h"
 #include "utils/RustText.h"
 
 using Utils::RustText::text;

@@ -1,3 +1,4 @@
+#include "es_rust.h"
 #include "guis/GuiOnlineRanking.h"
 
 #include "LocaleES.h"

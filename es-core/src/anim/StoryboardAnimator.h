@@ -3,6 +3,7 @@
 #include "ThemeAnimation.h"
 #include "ThemeStoryboard.h"
 #include "GuiComponent.h"
+#include "es_rust_theme.h"
 #include <vector>
 #include <map>
 #include <set>

@@ -2,6 +2,7 @@
 // replaced (reference/), on made-up files. Built with -DES_TESTS=ON, run with ctest.
 
 #include "SaveStateLayouts.h"
+#include "es_rust.h"
 #include "reference/OldSaveStates.h"
 #include "utils/RustText.h"
 #include "utils/XmlDocument.h"

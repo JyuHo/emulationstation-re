@@ -1,3 +1,4 @@
+#include "es_rust.h"
 #include "guis/GuiVersus.h"
 
 #include "FileData.h"

@@ -11,6 +11,7 @@
 
 #include "LocaleES.h"
 #include "Settings.h"
+#include "es_rust_theme.h"
 #include "math/Misc.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/MathExprCall.h"

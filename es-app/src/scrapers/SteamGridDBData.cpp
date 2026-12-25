@@ -1,6 +1,7 @@
 // Reading side of the SteamGridDB scraper. The work is done in Rust: rust/es-utils/src/steam_grid.rs.
 #include "scrapers/SteamGridDBData.h"
 
+#include "es_rust.h"
 #include "utils/RustText.h"
 
 using Utils::RustText::append;

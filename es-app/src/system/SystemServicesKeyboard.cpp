@@ -1,5 +1,6 @@
 // Keyboard page of the services: localectl sets the system keymap, and the names come from the
 // xkeyboard-config rules list when it is installed, or from the keymap list of localectl.
+#include "es_rust.h"
 #include "system/SystemServices.h"
 #include "utils/WaylandUtil.h"
 #include "system/SystemServicesInternal.h"

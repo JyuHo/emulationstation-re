@@ -1,5 +1,6 @@
 // Time zone page of the services: timedatectl lists the zones and the current one, and setting a
 // zone needs the polkit authorization of the active local session.
+#include "es_rust.h"
 #include "system/SystemServices.h"
 #include "system/SystemServicesInternal.h"
 

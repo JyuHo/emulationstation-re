@@ -4,6 +4,7 @@
 #include "KeyboardMapping.h"
 
 #include "Log.h"
+#include "es_rust.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/RustTexts.h"
 

@@ -3,6 +3,7 @@
 
 #include "Genres.h"
 #include "Log.h"
+#include "es_rust.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/XmlDocument.h"
 

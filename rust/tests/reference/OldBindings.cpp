@@ -2,6 +2,7 @@
 #include "OldBindings.h"
 
 #include "LocaleES.h"
+#include "es_rust_theme.h"
 #include "utils/MathExpr.h"
 #include "utils/StringUtil.h"
 

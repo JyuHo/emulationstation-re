@@ -2,6 +2,7 @@
 #include "SystemData.h"
 #include "FileData.h"
 #include "SaveStateConfigFile.h"
+#include "es_rust.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/RustText.h"
 

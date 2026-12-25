@@ -1,6 +1,6 @@
 #pragma once
 
-#include "es_rust.h"
+#include "es_rust_text.h"
 
 #include <cstddef>
 #include <string>

@@ -1,6 +1,7 @@
 // Compares the plans of the media cache of RomM with the ones of the C++ code that was replaced (reference/), on
 // made-up libraries. Built with -DES_TESTS=ON, run with ctest.
 
+#include "es_rust.h"
 #include "reference/OldMediaCache.h"
 #include "utils/RustText.h"
 

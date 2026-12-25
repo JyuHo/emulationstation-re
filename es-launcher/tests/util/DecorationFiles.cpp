@@ -4,6 +4,7 @@
 
 #include "util/DecorationFiles.h"
 
+#include "es_rust.h"
 #include "utils/RustText.h"
 
 namespace es::launcher::decorations::files

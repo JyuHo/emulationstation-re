@@ -1,5 +1,6 @@
 #include "bezels/BezelProjectList.h"
 
+#include "es_rust.h"
 #include "utils/RustText.h"
 
 // The rules are in Rust: rust/es-utils/src/bezels.rs.

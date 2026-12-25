@@ -1,5 +1,6 @@
 #include "N64Identity.h"
 
+#include "es_rust.h"
 #include "utils/RustText.h"
 
 #include <memory>

@@ -1,5 +1,6 @@
 #include "StoryboardAnimator.h"
 #include "PowerSaver.h"
+#include "es_rust_theme.h"
 #include <algorithm>
 
 StoryboardAnimator::StoryboardAnimator(GuiComponent* comp, ThemeStoryboard* storyboard)

@@ -2,6 +2,7 @@
 
 #include "RustText.h"
 #include "StringUtil.h"
+#include "es_rust.h"
 #include "md5.h"
 
 #include <algorithm>

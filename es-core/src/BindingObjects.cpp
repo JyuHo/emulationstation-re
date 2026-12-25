@@ -2,6 +2,7 @@
 
 #include "BindingManager.h"
 #include "LocaleES.h"
+#include "es_rust_theme.h"
 #include "utils/MathExprCall.h"
 #include "utils/RustText.h"
 

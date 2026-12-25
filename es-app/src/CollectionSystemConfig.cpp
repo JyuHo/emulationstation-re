@@ -1,6 +1,7 @@
 #include "CollectionSystemManager.h"    // collection config
 #include "CollectionSystemInternal.h"   // collection config
 
+#include "es_rust.h"
 #include "guis/GuiInfoPopup.h"
 #include "utils/FileSystemUtil.h"   // collection config
 #include "utils/RustText.h"

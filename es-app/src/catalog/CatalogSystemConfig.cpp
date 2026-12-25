@@ -1,5 +1,6 @@
 #include "catalog/CatalogSystemConfig.h"
 
+#include "es_rust.h"
 #include "utils/RustTexts.h"
 
 using Utils::RustText::append;

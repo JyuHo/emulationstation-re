@@ -3,6 +3,7 @@
 // Rust reads the description of the release and compares the versions: rust/es-utils/src/release.rs. It only keeps the
 // packages that have a safe file name and a sha256 checksum.
 
+#include "es_rust.h"
 #include "utils/RustText.h"
 
 namespace selfupdate

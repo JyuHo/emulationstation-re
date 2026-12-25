@@ -1,6 +1,7 @@
 // The systems that a dynamic collection is limited to.
 #include "FileFilterIndex.h"
 
+#include "es_rust.h"
 #include "utils/RustText.h"
 
 using Utils::RustText::view;

@@ -1,6 +1,7 @@
 // Cache plan of one synchronization: what to download, best first, and what to evict, so that the
 // cache stays under its limit with room for the next sync. The decisions are in Rust
 // (rust/es-utils/src/romm_media_cache.rs); the caller performs the transfers and removals.
+#include "es_rust.h"
 #include "romm/RommMediaCache.h"
 #include "romm/RommMediaCacheInternal.h"
 

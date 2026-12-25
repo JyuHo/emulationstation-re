@@ -1,6 +1,7 @@
 // Negotiation of a save synchronization: the local slots are described to the server, its operations
 // are applied (upload, download, delete, or a conflict resolved by the policy), and the session is
 // closed with the counts. The operations run sequentially, so a failure does not cancel the others.
+#include "es_rust.h"
 #include "romm/RommSavesInternal.h"
 
 #include "Log.h"

@@ -1,3 +1,4 @@
+#include "es_rust.h"
 #include "romm/RommSyncInternal.h"
 
 #include "romm/RommCatalog.h"

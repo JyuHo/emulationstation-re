@@ -1,6 +1,7 @@
 #include "ThemeElement.h"
 
 #include "anim/ThemeStoryboard.h"
+#include "es_rust_theme.h"
 #include "utils/RustText.h"
 
 ThemeElement::ThemeElement(const ThemeElement& src)

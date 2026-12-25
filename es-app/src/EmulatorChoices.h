@@ -3,6 +3,7 @@
 #define ES_APP_EMULATOR_CHOICES_H
 
 #include "CustomFeatures.h"
+#include "es_rust.h"
 #include "utils/RustText.h"
 
 #include <cstdint>

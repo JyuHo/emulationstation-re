@@ -1,6 +1,7 @@
 #include "SystemConf.h"
 #include <algorithm>
 #include "Log.h"
+#include "es_rust.h"
 #include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "Settings.h"

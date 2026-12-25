@@ -7,6 +7,7 @@
 #include "Log.h"
 #include "MetaDataInternal.h"
 #include "SystemData.h"
+#include "es_rust.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/RustText.h"
 

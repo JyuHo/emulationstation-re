@@ -3,6 +3,7 @@
 #define ES_APP_GUIS_GUI_CHALLENGE_H
 
 #include "challenges/Challenges.h"
+#include "es_rust.h"
 #include "guis/GuiSettings.h"
 
 #include <memory>

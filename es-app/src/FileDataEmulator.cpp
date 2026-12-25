@@ -7,6 +7,7 @@
 #include "EmulatorChoices.h"
 #include "GameLauncher.h"
 #include "HotkeyExitWatcher.h"
+#include "es_rust.h"
 #include "romm/RommMediaCache.h"
 #include "romm/RommPlaySessions.h"
 #include "romm/RommSaves.h"

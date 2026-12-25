@@ -1,6 +1,7 @@
 // The C++ code that es-utils/src/state_layouts.rs replaced.
 #include "reference/OldSaveStates.h"
 
+#include "es_rust.h"
 #include "utils/StringUtil.h"
 
 #include <algorithm>

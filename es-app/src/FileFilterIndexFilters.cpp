@@ -1,6 +1,7 @@
 // The values of each filter, and those that the user chose.
 #include "FileFilterIndex.h"
 
+#include "es_rust.h"
 #include "utils/RustText.h"
 
 using Utils::RustText::view;

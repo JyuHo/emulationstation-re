@@ -2,6 +2,7 @@
 #ifndef ES_APP_VERSUS_VERSUS_FILES_H
 #define ES_APP_VERSUS_VERSUS_FILES_H
 
+#include "es_rust.h"
 #include "versus/Versus.h"
 
 #include <string>

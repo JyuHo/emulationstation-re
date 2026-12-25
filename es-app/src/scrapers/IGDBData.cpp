@@ -1,5 +1,6 @@
 #include "scrapers/IGDBData.h"
 
+#include "es_rust.h"
 #include "utils/RustText.h"
 
 using Utils::RustText::append;

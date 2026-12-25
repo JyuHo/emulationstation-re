@@ -2,6 +2,7 @@
 #ifndef ES_APP_GUIS_GUI_VERSUS_H
 #define ES_APP_GUIS_GUI_VERSUS_H
 
+#include "es_rust.h"
 #include "guis/GuiSettings.h"
 #include "versus/VersusMatch.h"
 

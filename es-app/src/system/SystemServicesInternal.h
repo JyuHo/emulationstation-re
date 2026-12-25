@@ -2,6 +2,7 @@
 #ifndef ES_APP_SYSTEM_SYSTEM_SERVICES_INTERNAL_H
 #define ES_APP_SYSTEM_SYSTEM_SERVICES_INTERNAL_H
 
+#include "es_rust.h"
 #include "utils/RustText.h"
 
 #include <sys/types.h>

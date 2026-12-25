@@ -1,6 +1,7 @@
 #include "CustomFeaturesResult.h"
 
 #include "CustomFeatures.h"
+#include "es_rust.h"
 #include "utils/RustText.h"
 
 // The options are read in Rust: rust/es-utils/src/emulator_features.rs

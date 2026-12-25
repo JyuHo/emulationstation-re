@@ -1,5 +1,6 @@
 // Audio page of the services: pactl lists the sinks and cards as JSON, the default sink chooses the
 // card of the active profile, and a profile id is "card|profile" so that the menu can apply it.
+#include "es_rust.h"
 #include "system/SystemServices.h"
 #include "system/SystemServicesInternal.h"
 

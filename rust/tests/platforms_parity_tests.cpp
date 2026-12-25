@@ -2,6 +2,7 @@
 // Built with -DES_TESTS=ON, run with ctest.
 
 #include "PlatformId.h"
+#include "es_rust.h"
 #include "reference/OldPlatforms.h"
 #include "utils/RustText.h"
 #include "utils/StringUtil.h"

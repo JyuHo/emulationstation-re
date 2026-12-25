@@ -1,5 +1,6 @@
 // The C++ side of the check of the files. The rules are tested in rust/es-utils/src/versus_files.rs.
 
+#include "es_rust.h"
 #include "utils/RustText.h"
 #include "versus/Versus.h"
 

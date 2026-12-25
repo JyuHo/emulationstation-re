@@ -1,4 +1,5 @@
 // The games of an answer of ScreenScraper. It is read in Rust: rust/es-utils/src/screen_scraper.rs
+#include "es_rust.h"
 #include "scrapers/ScreenScraper.h"
 
 #include "FileData.h"

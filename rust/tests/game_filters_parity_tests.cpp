@@ -1,6 +1,7 @@
 // Compares the filters of the lists of games in Rust with the C++ code they replaced (reference/): the values of the
 // menu, the games that pass, and the files of the dynamic collections. Built with -DES_TESTS=ON, run with ctest.
 
+#include "es_rust.h"
 #include "reference/OldFilters.h"
 
 #include "GameVersions.h"

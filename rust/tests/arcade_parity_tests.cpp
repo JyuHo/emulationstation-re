@@ -1,6 +1,7 @@
 // Compares XML read in Rust with pugixml, and the names and the controls of games with the C++ code of MameNames they
 // replaced (reference/). Built with -DES_TESTS=ON, run with ctest in the folder of the resources.
 
+#include "es_rust.h"
 #include "reference/MameNames.h"
 #include "utils/RustText.h"
 
