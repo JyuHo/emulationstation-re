@@ -1,6 +1,7 @@
 #pragma once
 
 #include "components/TextListComponent.h"
+#include "es_rust_text.h"
 
 template <typename T>
 bool TextListComponent<T>::input(InputConfig* config, Input input)
@@ -99,30 +100,12 @@ void TextListComponent<T>::update(int deltaTime)
 		}
 
 		// if we're not scrolling and this object's text goes outside our size, marquee it!
-		const float textLength = mMarqueeTextLength;
-		const float limit = mSize.x() - mHorizontalMargin * 2;
-
-		if (textLength > limit)
-		{
-			// loop
-			// pixels per second ( based on nes-mini font at 1920x1080 to produce a speed of 200 )
-			const float speed = mFont->getAlphabetWidth() * 0.247f;
-			const float delay = 3000;
-			const float scrollLength = textLength;
-			const float returnLength = speed * 1.5f;
-			const float scrollTime = (scrollLength * 1000) / speed;
-			const float returnTime = (returnLength * 1000) / speed;
-			const int maxTime = (int)(delay + scrollTime + returnTime);
-
-			mMarqueeTime += deltaTime;
-			while (mMarqueeTime > maxTime)
-				mMarqueeTime -= maxTime;
-
-			mMarqueeOffset = (int)(Math::Scroll::loop(delay, scrollTime + returnTime, (float)mMarqueeTime, scrollLength + returnLength));
-
-			if (mMarqueeOffset > (scrollLength - (limit - returnLength)))
-				mMarqueeOffset2 = (int)(mMarqueeOffset - (scrollLength + returnLength));
-		}
+		const EsMovingLine line = { mMarqueeTextLength, mSize.x() - mHorizontalMargin * 2, mFont->getAlphabetWidth(), 3000.0f };
+		EsMoving moving = { mMarqueeOffset, mMarqueeOffset2, mMarqueeTime };
+		es_moving_go_around(&moving, deltaTime, &line);
+		mMarqueeOffset = moving.offset;
+		mMarqueeOffset2 = moving.second;
+		mMarqueeTime = moving.time;
 	}
 
 	GuiComponent::update(deltaTime);

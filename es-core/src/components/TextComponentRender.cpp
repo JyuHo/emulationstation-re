@@ -1,13 +1,10 @@
 #include "components/TextComponent.h"
+#include "es_rust.h"
 
 #include "utils/StringUtil.h"
 #include "Log.h"
 #include "Settings.h"
 #include "LocaleES.h"
-
-#define AUTO_SCROLL_RESET_DELAY 6000
-#define AUTO_SCROLL_DELAY 6000   // ms to wait before we start to scroll
-#define AUTO_SCROLL_SPEED 150    // ms between scrolls
 
 void TextComponent::render(const Transform4x4f& parentTrans)
 {
@@ -24,7 +21,7 @@ void TextComponent::render(const Transform4x4f& parentTrans)
 	{
 		Renderer::setMatrix(trans);
 
-		auto bgColor = (mBgColor & 0xFFFFFF00u) | (unsigned char)((mBgColor & 0xFFu) * (getOpacity() / 255.0));
+		const unsigned int bgColor = es_color_fade_text(mBgColor, getOpacity());
 		Renderer::drawRect(0.0f, 0.0f, mSize.x(), mSize.y(), bgColor, bgColor);
 	}
 
@@ -49,12 +46,7 @@ void TextComponent::render(const Transform4x4f& parentTrans)
 		if (mExtraType == ExtraType::EXTRACHILDREN && mVerticalAlignment == Alignment::ALIGN_TOP && mMultiline == MultiLineType::MULTILINE && mAutoScroll == AutoScrollType::NONE)
 		{
 			// Clip multiline - non partial lines
-			auto lineHeight = mFont->getHeight(mLineSpacing);
-			if (lineHeight > 0)
-			{
-				auto lines = (int)(rect.h / lineHeight);
-				rect.h = lineHeight * lines + 1;
-			}
+			rect.h = es_text_whole_lines(rect.h, mFont->getHeight(mLineSpacing));
 
 			Renderer::pushClipRect(rect);
 			popClipRect = true;
@@ -172,14 +164,10 @@ void TextComponent::render(const Transform4x4f& parentTrans)
 
 		Renderer::setMatrix(mirror);
 
-		float baseOpacity = getOpacity() / 255.0;
-		float alpha = baseOpacity * ((mColor & 0x000000ffu)) / 255.0;
-		float alpha2 = baseOpacity * alpha * mReflection.y();
-
-		alpha *= mReflection.x();
-
-		const unsigned int colorT = Renderer::convertColor((mColor & 0xffffff00) + (unsigned char)(255.0 * alpha));
-		const unsigned int colorB = Renderer::convertColor((mColor & 0xffffff00) + (unsigned char)(255.0 * alpha2));
+		uint32_t colors[2];
+		es_image_reflection(mColor, es_image_opacity(getOpacity(), 255), &mReflection.x(), colors);
+		const unsigned int colorT = Renderer::convertColor(colors[0]);
+		const unsigned int colorB = Renderer::convertColor(colors[1]);
 
 		mFont->renderGradientTextCache(mTextCache.get(), colorB, colorT);
 	}

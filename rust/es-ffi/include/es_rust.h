@@ -1332,6 +1332,7 @@ extern "C"
 	void es_image_alignment(const EsImage* image, int8_t horizontal, int8_t vertical, float out[2][2]);   // -1, 0 or 1. Gives two moves
 	float es_image_radius(float asked, float width, float height);
 	uint32_t es_color_fade(uint32_t color, float opacity);
+	uint32_t es_color_fade_text(uint32_t color, uint8_t opacity);   // with more decimals, as the texts do
 	float es_image_opacity(uint8_t own, uint8_t faded);   // faded: how far the picture has appeared, out of 255
 	float es_video_opacity(float time);
 	void es_image_reflection(uint32_t color, float opacity, const float parts[2], uint32_t out[2]);   // the colors at the top and at the bottom

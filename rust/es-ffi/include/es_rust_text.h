@@ -109,6 +109,29 @@ extern "C"
 	void es_text_wrap(EsText text, float max_width, const EsFont* font, void* out, EsAppend append);   // adds new lines so that it fits
 	EsTextSize es_text_cursor_place(EsText text, size_t cursor, float max_width, const EsFont* font);   // once the text is cut
 	bool es_code_is_arabic(uint32_t letter);
+	// lines: TextComponent::MultiLineType. inside: the height without the padding, and line the one of a line
+	bool es_text_has_lines(uint8_t lines, bool movesSideways, float height, int32_t inside, float line);
+	// Gives the first line, where "..." replaces what does not fit if it is cut. True if it is larger than width
+	bool es_text_one_line(EsText text, int32_t width, bool isCut, void* font, float (*measure)(void* font, EsText text), void* out, EsAppend append);
+	int32_t es_text_whole_lines(int32_t height, float line);   // the height of the lines that are whole
+
+	// A long text that moves. The times are in milliseconds
+	struct EsMoving
+	{
+		int32_t offset;
+		int32_t second;   // the offset of the copy that follows a line, or the time the lines have spent at their end
+		int32_t time;
+	};
+	struct EsMovingLine
+	{
+		float length;
+		float room;
+		float letters;   // the width of the letters of the font: it gives the speed
+		float delay;     // before it moves
+	};
+	void es_moving_go_around(EsMoving* moving, int32_t elapsed, const EsMovingLine* line);
+	void es_moving_go_down(EsMoving* moving, int32_t elapsed, int32_t length, int32_t room, int32_t delay, int32_t speed);   // speed: the time for a pixel
+	EsMoving es_moving_start(int32_t delay, int32_t speed);
 	bool es_text_is_joined(EsText text, void* font, bool (*is_picture)(void* font, uint32_t letter));   // Arabic, alone
 
 	// The letters of a Korean character, as strings that are never freed. Null for those it does not have
