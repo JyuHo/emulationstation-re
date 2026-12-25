@@ -5,6 +5,7 @@
 #include "romm/RommClient.h"
 #include "romm/RommCollections.h"
 #include "romm/RommConfig.h"
+#include "romm/RommFirmwareList.h"
 #include "romm/RommPlaySessions.h"
 #include "romm/RommSync.h"
 
@@ -82,7 +83,7 @@ namespace Romm
 
 		// 7. Collections (regular and smart), resolved to ES system + file name
 		{
-			std::unordered_map<int, std::pair<std::string, std::string>> romFiles;
+			CollectionGames romFiles;
 			for (auto& r : records)
 				romFiles[r.first] = std::make_pair(r.second.system, r.second.fileName);
 
@@ -123,39 +124,7 @@ namespace Romm
 					break;
 				}
 
-				for (const Utils::Json::Value& item : doc.root().children())
-				{
-					long long id = Json::integer(item, "id", 0);
-					if (id <= 0)
-						continue;
-
-					RommCollection c;
-					c.key = std::string(smart ? "s" : "c") + std::to_string(id);
-					c.smart = smart;
-					c.name = Json::str(item, "name");
-					c.updatedAt = Json::str(item, "updated_at");
-					c.favorite = !smart && myUserId >= 0 && Json::boolean(item, "is_favorite", false) && Json::integer(item, "user_id", -2) == myUserId;
-					c.owner = Json::str(item, "owner_username");
-					// Unknown user id (/api/users/me failed): label nothing rather than everything
-					c.mine = myUserId < 0 || Json::integer(item, "user_id", myUserId) == myUserId;
-
-					const Utils::Json::Value ids = item["rom_ids"];
-					if (ids.isArray())
-					{
-						for (const Utils::Json::Value& v : ids.children())
-						{
-							if (!v.isInteger() || !std::in_range<int>(v.integer()))
-								continue;
-
-							auto game = romFiles.find(static_cast<int>(v.integer()));
-							if (game != romFiles.cend())   // only games ES can show
-								c.games.push_back(game->second);
-						}
-					}
-
-					std::sort(c.games.begin(), c.games.end());
-					collections.push_back(c);
-				}
+				readCollections(doc.root(), smart, myUserId, romFiles, collections);
 			}
 
 			if (collectionsOk && !sCancel)
@@ -192,27 +161,7 @@ namespace Romm
 				Utils::Json::Document doc;
 				if (doc.parse(fw.body) && doc.root().isArray())
 				{
-					std::vector<FirmwareRecord> firmware;
-					for (const Utils::Json::Value& item : doc.root().children())
-					{
-						if (Json::boolean(item, "missing_from_fs", false))
-							continue;
-
-						FirmwareRecord f;
-						f.id = Json::smallInteger(item, "id", 0);
-						f.platformId = Json::smallInteger(item, "platform_id", 0);
-						f.fileName = Utils::FileSystem::getFileName(Json::str(item, "file_name"));
-						f.md5 = Utils::String::toLower(Json::str(item, "md5_hash"));
-						f.size = Json::integer(item, "file_size_bytes", 0);
-
-						auto sys = mapping.find(f.platformId);
-						if (sys != mapping.cend())
-							f.system = sys->second;
-
-						if (f.id > 0 && !f.fileName.empty())
-							firmware.push_back(f);
-					}
-
+					const std::vector<FirmwareRecord> firmware = readFirmware(doc.root(), mapping);
 					writeFirmwareSnapshot(getFirmwareSnapshotPath(baseUrl), firmware);
 					LOG(LogInfo) << "RomM: " << firmware.size() << " firmware files on the server";
 				}

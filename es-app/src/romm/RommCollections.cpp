@@ -9,6 +9,7 @@
 #include "utils/StringUtil.h"
 
 #include <algorithm>
+#include <set>
 
 namespace Romm
 {
@@ -84,34 +85,6 @@ namespace Romm
 		return true;
 	}
 
-	std::string collectionDisplayName(const RommCollection& collection)
-	{
-		if (collection.mine)
-			return collection.name;
-
-		return collection.name + " (" + (collection.owner.empty() ? std::string("shared") : collection.owner) + ")";
-	}
-
-	std::string sanitizeCollectionName(const std::string& name)
-	{
-		static const std::string forbidden = "/\\:*?\"<>|,";   // file name, and the comma separated setting
-
-		std::string ret;
-		for (unsigned char c : name)
-		{
-			if (c < 0x20 || forbidden.find((char)c) != std::string::npos)
-				ret += '-';
-			else
-				ret += (char)c;
-		}
-
-		ret = Utils::String::trim(ret);
-		while (!ret.empty() && ret[0] == '.')
-			ret = ret.substr(1);
-
-		return ret;
-	}
-
 	static std::string collectionsFolder()
 	{
 		// same as getCollectionsFolder() in CollectionSystemManager.cpp
@@ -165,20 +138,11 @@ namespace Romm
 				if (config.collections.find(c.key) == config.collections.cend())
 					continue;
 
-				std::string base = sanitizeCollectionName(collectionDisplayName(c));
-				if (base.empty())
-					base = "RomM";
-
 				// Never take the name of a collection made by the user (or of another RomM collection)
-				std::string esName = base;
-				for (int n = 1;; n++)
-				{
-					bool usedByUser = owned.find(esName) == owned.cend() && Utils::FileSystem::exists(collectionFile(esName), false);
-					if (!usedByUser && desired.find(esName) == desired.cend())
-						break;
-
-					esName = base + (n == 1 ? " (RomM)" : " (RomM " + std::to_string(n) + ")");
-				}
+				const std::string esName = freeCollectionName(c, [&owned, &desired](const std::string& name)
+				    {
+					    const bool usedByUser = owned.find(name) == owned.cend() && Utils::FileSystem::exists(collectionFile(name), false);
+					    return usedByUser || desired.find(name) != desired.cend(); });
 
 				std::string content;
 				for (auto& g : c.games)

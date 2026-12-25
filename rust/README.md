@@ -122,6 +122,7 @@ A module is done when the parity test passes. A difference with the old code is 
 | Inputs of the pads in ES | reading the mappings of SDL, the input that is used (`InputConfig`), the rest of the axes, and the pads of the players | An axis that goes the other way in a mapping of SDL (`a2~`) was read as the axis 0 |
 | Mix of the sounds | the fades and the volume of the music, the voices and the limit of `Mixer`. The decoders and SDL stay in C++ | None |
 | RomM: synchronization of the saves | the request that describes the saves of the device, and what to do of each answer of the server. The transfers stay in C++ | None |
+| RomM: collections and BIOS files of the server | what the server tells of them, and the names of the collections in ES: shown, for a file, and free. The requests and the files of ES stay in C++ | None |
 | Releases of ES | reading `latest.json` and comparing two versions | A version with a number too large could stop the program |
 | Other files and answers in JSON | web API, emulator catalog, releases, keyboard files, NetPlay lobby, sound cards, discs of a game and pictures of the screensaver, read and written with `Utils::Json` | A file that is not as expected could stop the program. The web API gives the theme of a system once: it was there twice, and the second one was right |
 

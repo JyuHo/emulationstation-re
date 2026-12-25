@@ -1,6 +1,8 @@
 //! The BIOS files that miss, as `batocera-systems` lists them, and the file of `RomM` to use for each.
 
 use crate::case::lower;
+use crate::json_view::View;
+use crate::path::file_name;
 use crate::text::trim;
 
 /// A BIOS file that is not there
@@ -19,6 +21,37 @@ pub struct Firmware<'a> {
     pub system: &'a [u8],
     pub name: &'a [u8],
     pub md5: &'a [u8],
+}
+
+/// A BIOS file as the server describes it
+pub struct ServerFile<'a> {
+    pub id: i32,
+    pub platform: i32,
+    pub name: &'a [u8],
+    pub md5: Vec<u8>,
+    pub size: i64,
+}
+
+fn server_file(item: View) -> Option<ServerFile> {
+    let small = |name| {
+        item.get(name)
+            .whole()
+            .and_then(|value| value.try_into().ok())
+    };
+    let file = ServerFile {
+        id: small("id").unwrap_or(0),
+        platform: small("platform_id").unwrap_or(0),
+        name: file_name(item.field("file_name")),
+        md5: lower(item.field("md5_hash")),
+        size: item.get("file_size_bytes").whole().unwrap_or(0),
+    };
+    let is_there = !item.get("missing_from_fs").is_true();
+    (is_there && file.id > 0 && !file.name.is_empty()).then_some(file)
+}
+
+/// The files that the server can send
+pub fn server_files(list: View) -> impl Iterator<Item = ServerFile> {
+    list.items().filter_map(server_file)
 }
 
 fn is_md5(word: &[u8]) -> bool {
@@ -140,5 +173,20 @@ mod tests {
         assert_eq!(find("bios/a.bin", &[b"22"]), None);
         assert_eq!(find("bios/b.bin", &[]), Some(1));
         assert_eq!(find("bios/a.bin", &[]), None);
+    }
+
+    #[test]
+    fn files_of_the_server() {
+        let json = br#"[
+            {"id": 1, "platform_id": 2, "file_name": "a/b.bin", "md5_hash": "AB", "file_size_bytes": 5000000000},
+            {"id": 2, "file_name": "gone.bin", "missing_from_fs": true},
+            {"id": 0, "file_name": "a.bin"}, {"id": 3, "file_name": ""}, 5,
+            {"id": 4, "file_name": "c.bin", "missing_from_fs": null}]"#;
+        let json = crate::json::Json::parse(json).unwrap();
+        let files: Vec<_> = server_files(View::root(&json))
+            .map(|file| (file.id, file.platform, file.name, file.md5, file.size))
+            .collect();
+        let first = (1, 2, &b"b.bin"[..], b"ab".to_vec(), 5_000_000_000);
+        assert_eq!(files, [first, (4, 0, b"c.bin", Vec::new(), 0)]);
     }
 }
