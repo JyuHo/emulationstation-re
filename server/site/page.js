@@ -128,6 +128,8 @@ function draw() {
 
 async function speak(asked) {
 	const answer = await fetch(`text/${asked}.json`);
+	if (!answer.ok)
+		throw new Error(String(answer.status));
 	texts = await answer.json();
 	language = asked;
 	document.documentElement.lang = language;
@@ -153,6 +155,20 @@ function remembered(chosen) {
 function firstLanguage() {
 	const wanted = [new URLSearchParams(location.search).get('lang'), remembered(), ...navigator.languages];
 	return wanted.map((code) => code?.slice(0, 2).toLowerCase()).find((code) => Object.hasOwn(LANGUAGES, code)) ?? 'en';
+}
+
+// just after a new version, its files are not everywhere yet
+async function firstWords() {
+	for (;;) {
+		for (const code of new Set([firstLanguage(), 'en'])) {
+			try {
+				return await speak(code);
+			} catch {
+				// the next one
+			}
+		}
+		await new Promise((resolve) => setTimeout(resolve, 3000));
+	}
 }
 
 async function read() {
@@ -182,12 +198,17 @@ addEventListener('hashchange', () => {
 });
 $('language').append(...Object.entries(LANGUAGES).map(([code, name]) => new Option(name, code)));
 $('language').addEventListener('change', async () => {
-	remembered($('language').value);
-	await speak($('language').value);
+	const chosen = $('language').value;
+	try {
+		await speak(chosen);
+		remembered(chosen);
+	} catch {
+		$('language').value = language;
+	}
 	draw();
 });
 // nobody needs the news of a page that is hidden
 setInterval(() => document.hidden || read(), FRESH);
-await speak(firstLanguage());
+await firstWords();
 draw();
 read();
