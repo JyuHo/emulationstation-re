@@ -4,7 +4,7 @@
 const GAMES = { sfiii3: 'Street Fighter III: 3rd Strike', ssf2t: 'Super Street Fighter II Turbo', kof98: 'The King of Fighters ’98' };
 const VIEWS = ['rankings', 'play', 'help', 'rules'];
 // a new language is one line here, and its file in text/
-const LANGUAGES = { en: 'English', fr: 'Français' };
+const LANGUAGES = { en: 'English', de: 'Deutsch', es: 'Español', fr: 'Français' };
 // the same ones as in ES (OnlineAvatar.cpp and OnlineProfile.cpp)
 const AVATARS = ['ninja', 'boxer', 'karateka', 'punk', 'pirate', 'monk', 'wrestler', 'robot', 'alien', 'skeleton', 'cat', 'knight'];
 const COLORS = ['#4f74ee', '#e23b43', '#1fa89a', '#f2b84b', '#8a4fd0', '#5c6275'];

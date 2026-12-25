@@ -34,7 +34,7 @@
 		"other": "{n} perdus"
 	},
 	"playTitle": "Qui attend un adversaire ?",
-	"playHow": "Pour jouer, ouvrez ES-ONLINE dans ES-RE, puis VERSUS et « Match rapide ».",
+	"playHow": "Pour jouer, ouvrez ES-ONLINE dans ES-RE, puis VERSUS et « Partie rapide ».",
 	"waitingNone": "personne pour l’instant",
 	"waiting": {
 		"one": "joueur en attente",
@@ -46,11 +46,11 @@
 	"help2Text": "Les jeux ne sont pas fournis. Si votre fichier manque ou n’est pas la bonne version, ES-ONLINE vous dit pourquoi.",
 	"help3": "Créez votre profil",
 	"help3Text": "Un pseudo et un avatar suffisent, sans e-mail ni mot de passe. Sans profil, vous pouvez jouer, mais vos matchs ne comptent pas.",
-	"help4": "Lancez un match rapide",
+	"help4": "Lancez une partie rapide",
 	"help4Text": "ES-ONLINE cherche un joueur qui a une bonne connexion avec vous. Le match commence quand vous avez accepté tous les deux.",
 	"rulesTitle": "Règles du classement",
 	"rule1": "Ce qui compte",
-	"rule1Text": "Seuls les matchs rapides comptent, entre deux joueurs qui ont un profil et ne partagent pas la même connexion. Les matchs avec un code ami ne comptent pas.",
+	"rule1Text": "Seules les parties rapides comptent, entre deux joueurs qui ont un profil et ne partagent pas la même connexion. Les matchs avec un code ami ne comptent pas.",
 	"rule2": "Dix matchs",
 	"rule2Text": "C’est ce qu’il faut pour avoir une place. Chaque jeu a son propre classement.",
 	"rule3": "Les points",
