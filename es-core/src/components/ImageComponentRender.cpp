@@ -8,6 +8,7 @@
 #include "components/ImageComponent.h"
 
 #include "resources/TextureResource.h"
+#include "es_rust.h"
 #include "Log.h"
 #include "Settings.h"
 #include "ThemeData.h"
@@ -19,10 +20,10 @@
 
 void ImageComponent::updateColors()
 {
-	float opacity = (getOpacity() * (mFading ? mFadeOpacity / 255.0 : 1.0)) / 255.0;
+	const float opacity = es_image_opacity(getOpacity(), mFading ? mFadeOpacity : 255);
 
-	const unsigned int color = Renderer::convertColor((mColorShift & 0xFFFFFF00u) | (unsigned char)((mColorShift & 0xFFu) * opacity));
-	const unsigned int colorEnd = Renderer::convertColor((mColorShiftEnd & 0xFFFFFF00u) | (unsigned char)((mColorShiftEnd & 0xFFu) * opacity));
+	const unsigned int color = Renderer::convertColor(es_color_fade(mColorShift, opacity));
+	const unsigned int colorEnd = Renderer::convertColor(es_color_fade(mColorShiftEnd, opacity));
 
 	mVertices[0].col = color;
 	mVertices[1].col = mColorGradientHorizontal ? colorEnd : color;
@@ -38,25 +39,11 @@ void ImageComponent::updateRoundCorners()
 		return;
 	}
 
-	float x = 0;
-	float y = 0;
-	float size_x = mSize.x();
-	float size_y = mSize.y();
-
-	if (mTargetIsMin)
-	{
-		auto targetSize = mTargetSize - mPadding.xy() - mPadding.zw();
-
-		Vector2f targetSizePos = (targetSize - mSize) * mOrigin * -1;
-
-		x = targetSizePos.x();
-		y = targetSizePos.y();
-		size_x = targetSize.x();
-		size_y = targetSize.y();
-	}
-
-	float radius = mRoundCorners < 1 ? Math::max(size_x, size_y) * mRoundCorners : mRoundCorners;
-	mRoundCornerStencil = Renderer::createRoundRect(x, y, size_x, size_y, radius);
+	const EsImage image = getImage();
+	float place[4];
+	es_image_rounded(&image, place);
+	const float radius = es_image_radius(mRoundCorners, place[2], place[3]);
+	mRoundCornerStencil = Renderer::createRoundRect(place[0], place[1], place[2], place[3], radius);
 }
 
 void ImageComponent::render(const Transform4x4f& parentTrans)
@@ -101,10 +88,11 @@ void ImageComponent::render(const Transform4x4f& parentTrans)
 
 	if (mTexture && getOpacity() > 0)
 	{
-		Vector2f targetSizePos = (mTargetSize - mSize) * mOrigin * -1;
-
 		if (Settings::DebugImage())
+		{
+			const Vector2f targetSizePos = (mTargetSize - mSize) * mOrigin * -1;
 			Renderer::drawRect(targetSizePos.x(), targetSizePos.y(), mTargetSize.x(), mTargetSize.y(), 0xFF000033, 0xFF000033);
+		}
 
 		// actually draw the image
 		// The bind() function returns false if the texture is not currently loaded. A blank
@@ -118,16 +106,13 @@ void ImageComponent::render(const Transform4x4f& parentTrans)
 
 		beginCustomClipRect();
 
-		// Align left
-		if (mVerticalAlignment == ALIGN_TOP)
-			trans.translate(0, targetSizePos.y());
-		else if (mVerticalAlignment == ALIGN_BOTTOM)
-			trans.translate(targetSizePos.x(), targetSizePos.y() + mTargetSize.y() - mSize.y());
-
-		if (mHorizontalAlignment == ALIGN_LEFT)
-			trans.translate(targetSizePos.x(), 0);
-		else if (mHorizontalAlignment == ALIGN_RIGHT)
-			trans.translate(targetSizePos.x() + mTargetSize.x() - mSize.x(), targetSizePos.y());
+		const int8_t horizontal = mHorizontalAlignment == ALIGN_LEFT ? -1 : (mHorizontalAlignment == ALIGN_RIGHT ? 1 : 0);
+		const int8_t vertical = mVerticalAlignment == ALIGN_TOP ? -1 : (mVerticalAlignment == ALIGN_BOTTOM ? 1 : 0);
+		const EsImage image = getImage();
+		float moves[2][2];
+		es_image_alignment(&image, horizontal, vertical, moves);
+		for (const auto& move : moves)
+			trans.translate(move[0], move[1]);
 
 		Renderer::setMatrix(trans);
 
@@ -144,21 +129,16 @@ void ImageComponent::render(const Transform4x4f& parentTrans)
 		}
 		else
 		{
-			mVertices->cornerRadius = mRoundCorners < 1 ? Math::max(mSize.x(), mSize.y()) * mRoundCorners : mRoundCorners;
+			mVertices->cornerRadius = es_image_radius(mRoundCorners, mSize.x(), mSize.y());
 			Renderer::drawTriangleStrips(&mVertices[0], 4);
 		}
 
 		if (mReflection.x() != 0 || mReflection.y() != 0)
 		{
-			float baseOpacity = (getOpacity() * (mFading ? mFadeOpacity / 255.0 : 1.0)) / 255.0;
-
-			float alpha = baseOpacity * ((mColorShift & 0x000000ffu)) / 255.0;
-			float alpha2 = baseOpacity * alpha * mReflection.y();
-
-			alpha *= mReflection.x();
-
-			const unsigned int colorT = Renderer::convertColor((mColorShift & 0xffffff00) + (unsigned char)(255.0 * alpha));
-			const unsigned int colorB = Renderer::convertColor((mColorShift & 0xffffff00) + (unsigned char)(255.0 * alpha2));
+			uint32_t colors[2];
+			es_image_reflection(mColorShift, es_image_opacity(getOpacity(), mFading ? mFadeOpacity : 255), &mReflection.x(), colors);
+			const unsigned int colorT = Renderer::convertColor(colors[0]);
+			const unsigned int colorB = Renderer::convertColor(colors[1]);
 
 			int h = mVertices[1].pos.y() - mVertices[0].pos.y();
 

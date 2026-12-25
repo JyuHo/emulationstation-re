@@ -37,6 +37,7 @@ mod geometry;
 mod hashes;
 mod hfs_db;
 mod igdb;
+mod image_layout;
 mod ini;
 mod inputs;
 mod json;

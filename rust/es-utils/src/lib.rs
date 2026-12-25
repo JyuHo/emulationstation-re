@@ -41,6 +41,7 @@ pub mod geometry;
 pub mod hfs_db;
 pub mod http_access;
 pub mod igdb;
+pub mod image_layout;
 pub mod inflate;
 pub mod ini;
 pub mod inputs;
