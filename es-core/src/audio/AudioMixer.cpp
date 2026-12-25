@@ -157,11 +157,7 @@ namespace Audio
 			return false;
 		}
 
-		if (fadeInMs > 0)
-		{
-			music->gain = 0.0f;
-			music->gainStep = 1.0f / (fadeInMs * (MIXER_RATE / 1000.0f));
-		}
+		music->fade = es_sound_start(fadeInMs);
 
 		std::unique_ptr<Music> previous;
 		{
@@ -184,15 +180,7 @@ namespace Audio
 			if (!mMusic)
 				return;
 
-			if (fadeOutMs <= 0 || mMusic->gain <= 0.0f)
-			{
-				mMusic->gain = 0.0f;
-				mMusic->gainStep = -1.0f;
-			}
-			else
-				mMusic->gainStep = -mMusic->gain / (fadeOutMs * (MIXER_RATE / 1000.0f));
-
-			mMusic->stopAfterFade = true;
+			es_sound_stop(&mMusic->fade, fadeOutMs);
 		}
 
 		// The audio thread ends the music once the gain reaches 0
@@ -225,7 +213,7 @@ namespace Audio
 	void Mixer::setMusicVolume(int volume)
 	{
 		std::lock_guard<std::mutex> lock(mLock);
-		mMusicVolume = std::clamp(volume, 0, MAX_VOLUME) / (float)MAX_VOLUME;
+		mMusicVolume = es_sound_volume(volume);
 	}
 
 	void SDLCALL Mixer::audioCallback(void* userdata, SDL_AudioStream* stream, int additionalAmount, int /*totalAmount*/)
@@ -260,20 +248,14 @@ namespace Audio
 		for (auto it = mVoices.begin(); it != mVoices.end();)
 		{
 			const auto& pcm = it->sample->frames;
-			const size_t count = std::min((size_t)samples, pcm.size() - it->position);
-
-			for (size_t i = 0; i < count; i++)
-				out[i] += pcm[it->position + i];
-
-			it->position += count;
+			it->position = es_sound_add(out, samples, { pcm.data(), pcm.size() }, it->position);
 			if (it->position >= pcm.size())
 				it = mVoices.erase(it);
 			else
 				++it;
 		}
 
-		for (int i = 0; i < samples; i++)
-			out[i] = std::clamp(out[i], -1.0f, 1.0f);
+		es_sound_limit(out, samples);
 	}
 
 	int Mixer::mixMusic(float* out, int frames)
@@ -303,25 +285,8 @@ namespace Audio
 		int got = SDL_GetAudioStreamData(music.converter, musicBuffer, std::min(wanted, (int)sizeof(musicBuffer)));
 		int gotFrames = got > 0 ? got / frameSize : 0;
 
-		bool fadedOut = false;
-		for (int f = 0; f < gotFrames; f++)
-		{
-			const float gain = music.gain * mMusicVolume;
-			out[f * 2] += musicBuffer[f * 2] * gain;
-			out[f * 2 + 1] += musicBuffer[f * 2 + 1] * gain;
-
-			if (music.gainStep != 0.0f)
-			{
-				music.gain = std::clamp(music.gain + music.gainStep, 0.0f, 1.0f);
-				if (music.gain >= 1.0f && music.gainStep > 0.0f)
-					music.gainStep = 0.0f;
-				else if (music.gain <= 0.0f && music.stopAfterFade)
-				{
-					fadedOut = true;
-					break;
-				}
-			}
-		}
+		const size_t samples = (size_t)gotFrames * MIXER_CHANNELS;
+		const bool fadedOut = !es_sound_add_music(out, samples, { musicBuffer, samples }, mMusicVolume, &music.fade);
 
 		const bool ended = music.decoderDone && gotFrames < frames && SDL_GetAudioStreamAvailable(music.converter) <= 0;
 

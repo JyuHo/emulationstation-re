@@ -79,6 +79,7 @@ pub mod services;
 pub mod settings;
 pub mod sha256;
 pub mod song;
+pub mod sound;
 pub mod state_layouts;
 pub mod state_names;
 pub mod states;
