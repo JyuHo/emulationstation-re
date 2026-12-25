@@ -1506,6 +1506,37 @@ extern "C"
 	// Gives the states to move so that their slots follow each other, in the order to do it. None replaces another
 	void es_state_renumber(EsStateSlots slots, int32_t first, void* out, void (*change)(void* out, size_t state, int32_t slot));
 
+	// The buttons and axes of the pads in ES
+	struct EsInput
+	{
+		int32_t kind;   // as InputType
+		int32_t id;
+		int32_t value;
+	};
+
+	typedef void (*EsAddInput)(void* out, EsText name, EsInput input);
+
+	bool es_input_is(const EsInput* mapped, const EsInput* used);
+	void es_inputs_read_sdl(EsText mapping, bool isASouth, void* out, EsAddInput add, EsAppend addUnknown);
+	int32_t es_input_axis(int32_t value, int32_t start, int32_t* previous);   // the new direction, or 2 if it is the same
+
+	// A pad that is plugged in, or the one that a player chose
+	struct EsPlayerPad
+	{
+		EsText path;
+		EsText name;
+		EsText guid;
+		int32_t index;   // of SDL. Not used for a choice
+	};
+
+	struct EsPlayerPads
+	{
+		const EsPlayerPad* items;
+		size_t count;
+	};
+
+	void es_inputs_assign(EsPlayerPads pads, EsPlayerPads choices, int32_t* players);   // the pad of each player, or -1
+
 	// Where things are on the screen. A transform is the 16 numbers of a Transform4x4f, and a place is x, y, width and height
 	void es_transform_after(const float transform[16], const float other[16], float out[16]);   // other, then transform
 	void es_transform_apply(const float transform[16], const float point[3], float out[3]);

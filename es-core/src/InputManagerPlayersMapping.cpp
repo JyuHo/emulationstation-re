@@ -1,153 +1,59 @@
 #include "InputManager.h"
 
-#include "utils/FileSystemUtil.h"
-#include "CECInput.h"
-#include "Log.h"
-#include "utils/Platform.h"
-#include "Scripting.h"
-#include "Window.h"
-#include <SDL3/SDL.h>
-#include <iostream>
-#include <assert.h>
-#include "Settings.h"
-#include <algorithm>
-#include <mutex>
-#include "utils/StringUtil.h"
-#include "LocaleES.h"
-#include "Paths.h"
-#include <es-launcher/EvdevLayout.h>
-#include "GunManager.h"
-#include "renderers/Renderer.h"
-#include <fstream>
-#include <set>
-
-#ifdef HAVE_UDEV
-#include <libudev.h>
-#include <fcntl.h>
-#include <sys/ioctl.h>
-#include <linux/input.h>
-#include <unistd.h>
-#endif
-
-#define KEYBOARD_GUID_STRING "-1"
-#define CEC_GUID_STRING "-2"
-#define GUN_GUID_STRING "-4"
-
+#include "InputConfig.h"
 #include "InputManagerInternal.h"
+#include "Log.h"
+#include "Settings.h"
+#include "utils/RustText.h"
 
+#include <array>
+#include <mutex>
+#include <string>
+#include <vector>
+
+// Gives a pad to each player. The one that the user chose comes first: the one plugged in at the same place
+// (PATH), or else one of the same model (GUID and NAME), or else one of the same name. The players without a
+// choice, or whose pad is not plugged in, get the pads that are left, in the order of their places. Without
+// enough pads for all of them, the last players leave theirs to the first ones, so that there is always a
+// player 1. The rules are in es-utils/src/inputs.rs.
 std::map<int, InputConfig*> InputManager::computePlayersConfigs()
 {
 	std::unique_lock<std::mutex> lock(mJoysticksLock);
 
-	std::vector<InputConfig*> availableConfigured;
-	for (auto conf : mInputConfigs)
-		if (conf.second != nullptr && conf.second->isConfigured())
-			availableConfigured.push_back(conf.second);
+	std::vector<InputConfig*> configs;
+	std::vector<std::string> paths;
+	for (const auto& [id, config] : mInputConfigs)
+	{
+		if (config != nullptr && config->isConfigured())
+		{
+			configs.push_back(config);
+			paths.push_back(config->getSortDevicePath());
+		}
+	}
 
-	std::sort(availableConfigured.begin(), availableConfigured.end(), [](InputConfig* a, InputConfig* b) -> bool
-	    {
-		std::string pathA = a->getSortDevicePath();
-		std::string pathB = b->getSortDevicePath();
+	using Utils::RustText::view;
 
-		if (pathA != pathB)
-			return pathA < pathB;
+	std::vector<EsPlayerPad> pads;
+	for (size_t i = 0; i < configs.size(); i++)
+		pads.push_back({ view(paths[i]), view(configs[i]->getDeviceName()), view(configs[i]->getDeviceGUIDString()), configs[i]->getDeviceIndex() });
 
-		return a->getDeviceIndex() < b->getDeviceIndex(); });
+	// The texts must outlive the call, which only borrows them
+	std::array<std::array<std::string, 3>, MAX_PLAYERS> texts;
+	std::array<EsPlayerPad, MAX_PLAYERS> choices;
+	for (int player = 0; player < MAX_PLAYERS; player++)
+	{
+		const std::string prefix = "INPUT P" + std::to_string(player + 1);
+		texts[player] = { Settings::getInstance()->getString(prefix + "PATH"), Settings::getInstance()->getString(prefix + "NAME"), Settings::getInstance()->getString(prefix + "GUID") };
+		choices[player] = { view(texts[player][0]), view(texts[player][1]), view(texts[player][2]), 0 };
+	}
 
-	// associer le input au joueur
-	// enlever des disponibles
+	std::array<int32_t, MAX_PLAYERS> players;
+	es_inputs_assign({ pads.data(), pads.size() }, { choices.data(), choices.size() }, players.data());
+
 	std::map<int, InputConfig*> playerJoysticks;
-
-	// First loop, search for PATH. Ultra High Priority
 	for (int player = 0; player < MAX_PLAYERS; player++)
-	{
-		std::string playerConfigPath = Settings::getInstance()->getString(Utils::String::format("INPUT P%iPATH", player + 1));
-		if (!playerConfigPath.empty())
-		{
-			for (auto it1 = availableConfigured.begin(); it1 != availableConfigured.end(); ++it1)
-			{
-				InputConfig* config = *it1;
-				if (playerConfigPath == config->getSortDevicePath())
-				{
-					availableConfigured.erase(it1);
-					playerJoysticks[player] = config;
-					break;
-				}
-			}
-		}
-	}
-
-	// First loop, search for GUID + NAME. High Priority
-	for (int player = 0; player < MAX_PLAYERS; player++)
-	{
-		if (playerJoysticks.find(player) != playerJoysticks.cend())
-			continue;
-
-		std::string playerConfigName = Settings::getInstance()->getString(Utils::String::format("INPUT P%iNAME", player + 1));
-		std::string playerConfigGuid = Settings::getInstance()->getString(Utils::String::format("INPUT P%iGUID", player + 1));
-
-		for (auto it1 = availableConfigured.begin(); it1 != availableConfigured.end(); ++it1)
-		{
-			InputConfig* config = *it1;
-			if (playerConfigName == config->getDeviceName() && playerConfigGuid == config->getDeviceGUIDString())
-			{
-				availableConfigured.erase(it1);
-				playerJoysticks[player] = config;
-				break;
-			}
-		}
-	}
-
-	// Second loop, search for NAME. Low Priority
-	for (int player = 0; player < MAX_PLAYERS; player++)
-	{
-		if (playerJoysticks.find(player) != playerJoysticks.cend())
-			continue;
-
-		std::string playerConfigName = Settings::getInstance()->getString(Utils::String::format("INPUT P%dNAME", player + 1));
-
-		for (auto it1 = availableConfigured.begin(); it1 != availableConfigured.end(); ++it1)
-		{
-			InputConfig* config = *it1;
-			if (playerConfigName == config->getDeviceName())
-			{
-				availableConfigured.erase(it1);
-				playerJoysticks[player] = config;
-				break;
-			}
-		}
-	}
-
-	// Last loop, search for free controllers for remaining players.
-	for (int player = 0; player < MAX_PLAYERS; player++)
-	{
-		if (playerJoysticks.find(player) != playerJoysticks.cend())
-			continue;
-
-		// si aucune config a été trouvé pour le joueur, on essaie de lui filer un libre
-		for (auto it1 = availableConfigured.begin(); it1 != availableConfigured.end(); ++it1)
-		{
-			playerJoysticks[player] = *it1;
-			availableConfigured.erase(it1);
-			break;
-		}
-	}
-
-	// in case of hole (player 1 missing, but player 4 set, fill the holes with last players joysticks)
-	for (int player = 0; player < MAX_PLAYERS; player++)
-	{
-		if (playerJoysticks.find(player) != playerJoysticks.cend())
-			continue;
-
-		for (int repplayer = MAX_PLAYERS; repplayer > player; repplayer--)
-		{
-			if (playerJoysticks[player] == nullptr && playerJoysticks[repplayer] != nullptr)
-			{
-				playerJoysticks[player] = playerJoysticks[repplayer];
-				playerJoysticks[repplayer] = nullptr;
-			}
-		}
-	}
+		if (players[player] >= 0)
+			playerJoysticks[player] = configs[players[player]];
 
 	for (int player = 0; player < MAX_PLAYERS; player++)
 	{

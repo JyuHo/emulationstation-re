@@ -15,6 +15,7 @@
 
 #include "Log.h"
 #include "Settings.h"
+#include "es_rust.h"
 #include "utils/StringUtil.h"
 #include "utils/XmlNode.h"
 
@@ -213,6 +214,14 @@ bool InputConfig::getInputByName(const std::string& name, Input* result)
 	return false;
 }
 
+// Whether "used" is the input "mapped"
+static bool isSameInput(const Input& mapped, const Input& used)
+{
+	const EsInput first = { mapped.type, mapped.id, mapped.value };
+	const EsInput second = { used.type, used.id, used.value };
+	return mapped.configured && es_input_is(&first, &second);
+}
+
 bool InputConfig::isMappedTo(const std::string& name, Input input, bool reversedAxis)
 {
 	Input comp;
@@ -222,18 +231,7 @@ bool InputConfig::isMappedTo(const std::string& name, Input input, bool reversed
 	if (reversedAxis)
 		comp.value *= -1;
 
-	if (comp.configured && comp.type == input.type && comp.id == input.id)
-	{
-		if (comp.type == TYPE_HAT)
-			return (input.value == 0 || input.value & comp.value);
-
-		if (comp.type == TYPE_AXIS)
-			return input.value == 0 || comp.value == input.value;
-
-		return true;		
-	}
-
-	return false;
+	return isSameInput(comp, input);
 }
 
 bool InputConfig::isMappedLike(const std::string& name, Input input)
@@ -257,33 +255,9 @@ std::vector<std::string> InputConfig::getMappedTo(Input input)
 {
 	std::vector<std::string> maps;
 
-	typedef std::map<std::string, Input>::const_iterator it_type;
-	for (it_type iterator = mNameMap.cbegin(); iterator != mNameMap.cend(); iterator++)
-	{
-		Input chk = iterator->second;
-
-		if (!chk.configured)
-			continue;
-
-		if (chk.device == input.device && chk.type == input.type && chk.id == input.id)
-		{
-			if (chk.type == TYPE_HAT)
-			{
-				if (input.value == 0 || input.value & chk.value)
-					maps.push_back(iterator->first);
-
-				continue;
-			}
-
-			if (input.type == TYPE_AXIS)
-			{
-				if (input.value == 0 || chk.value == input.value)
-					maps.push_back(iterator->first);
-			}
-			else
-				maps.push_back(iterator->first);
-		}
-	}
+	for (const auto& [name, mapped] : mNameMap)
+		if (mapped.device == input.device && isSameInput(mapped, input))
+			maps.push_back(name);
 
 	return maps;
 }

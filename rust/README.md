@@ -117,6 +117,7 @@ A module is done when the parity test passes. A difference with the old code is 
 | Pictures | The size at which the pictures and the drawings (SVG) are kept in memory, the gamma of the PNG files and the order of the rows (`ImageIO*`, `TextureDataImage.cpp`). SDL_image, stb and nanosvg still read them | None |
 | Animations of the themes | How far each one is (`StoryAnimation`), and the colors in between (`Renderer::mixColors`). Which ones start stays in C++, next to the components | The `bump` easing goes past the last value: a color no longer jumps to another one there |
 | Places on the screen | `Transform4x4f`, the clip rectangles, the margins and the turns of the screen, its shape, the size of the texts and the round corners (`RendererClip.cpp`, `RendererScreen.cpp`) | A turn around another axis than Z was wrong. Nothing did one |
+| Inputs of the pads in ES | reading the mappings of SDL, the input that is used (`InputConfig`), the rest of the axes, and the pads of the players | An axis that goes the other way in a mapping of SDL (`a2~`) was read as the axis 0 |
 | Releases of ES | reading `latest.json` and comparing two versions | A version with a number too large could stop the program |
 | Other files and answers in JSON | web API, emulator catalog, releases, keyboard files, NetPlay lobby, sound cards, discs of a game and pictures of the screensaver, read and written with `Utils::Json` | A file that is not as expected could stop the program. The web API gives the theme of a system once: it was there twice, and the second one was right |
 

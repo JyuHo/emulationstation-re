@@ -1,5 +1,7 @@
 #include "InputManager.h"
 
+#include "es_rust.h"
+
 #include "utils/FileSystemUtil.h"
 #include "CECInput.h"
 #include "Log.h"
@@ -88,24 +90,12 @@ bool InputManager::parseEvent(const SDL_Event& ev, Window* window)
 		auto prevAxis = mPrevAxisValues.find(ev.jaxis.which);
 		if (prevAxis != mPrevAxisValues.cend() && (size_t)ev.jaxis.axis < prevAxis->second.size())
 		{
-			int& prevValue = prevAxis->second[ev.jaxis.axis];
-
-			// if it switched boundaries
-			if ((abs(ev.jaxis.value - initialValue) > DEADZONE) != (abs(prevValue) > DEADZONE))
+			const int direction = es_input_axis(ev.jaxis.value, initialValue, &prevAxis->second[ev.jaxis.axis]);
+			if (direction != 2)   // if it switched boundaries
 			{
-				int normValue;
-				if (abs(ev.jaxis.value - initialValue) <= DEADZONE)
-					normValue = 0;
-				else if (ev.jaxis.value - initialValue > 0)
-					normValue = 1;
-				else
-					normValue = -1;
-
-				window->input(getInputConfigByDevice(ev.jaxis.which), Input(ev.jaxis.which, TYPE_AXIS, ev.jaxis.axis, normValue, false));
+				window->input(getInputConfigByDevice(ev.jaxis.which), Input(ev.jaxis.which, TYPE_AXIS, ev.jaxis.axis, direction, false));
 				causedEvent = true;
 			}
-
-			prevValue = ev.jaxis.value - initialValue;
 		}
 
 		return causedEvent;
