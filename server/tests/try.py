@@ -2,14 +2,20 @@
 
 With --abuse, also asks far too much, and this address is then refused for 24 hours: only for a server of your own."""
 
+import base64
 import json
+import os
 import pathlib
 import re
 import secrets
+import socket
+import ssl
+import struct
 import sys
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 SERVER = sys.argv[1].rstrip("/")
@@ -196,6 +202,76 @@ used = set(re.findall(r'data-text="(\w+)"', (here / "../site/index.html").read_t
 check("and none is missing", used <= set(languages["en"]))
 check("a wrong ranking", call("/v1/ranking", {"game": "../x"})[0] == 400)
 check("wrong news", news("0" * 32, "WX")[0] == 400)
+
+
+class Seat:
+    """A place in the room of a match that goes through the server: a small WebSocket"""
+
+    def __init__(self, room, side, home=None, upgrade=True):
+        url = urllib.parse.urlsplit(SERVER)
+        self.socket = socket.create_connection((url.hostname, url.port or 443), 10)
+        if url.scheme == "https":
+            self.socket = ssl.create_default_context().wrap_socket(self.socket, server_hostname=url.hostname)
+        lines = [f"GET /v1/relay?room={room}&side={side} HTTP/1.1", f"Host: {url.netloc}", "User-Agent: versus-try"]
+        if IS_LOCAL:
+            lines.append(f"cf-connecting-ip: {home or HOME}")
+        if upgrade:
+            key = base64.b64encode(os.urandom(16)).decode()
+            lines += ["Connection: Upgrade", "Upgrade: websocket", "Sec-WebSocket-Version: 13"]
+            lines.append(f"Sec-WebSocket-Key: {key}")
+        self.socket.sendall("\r\n".join([*lines, "", ""]).encode())
+        self.file = self.socket.makefile("rb")
+        self.status = int(self.file.readline().split()[1])
+        while self.file.readline().strip():
+            pass
+
+    def send(self, data, kind=2):
+        size = bytes([0x80 | len(data)]) if len(data) < 126 else b"\xfe" + struct.pack(">H", len(data))
+        self.socket.sendall(bytes([0x80 | kind]) + size + bytes(4) + data)
+
+    def read(self):
+        """The text, the bytes, or the number that says why the server closed the room"""
+        try:
+            kind, size = self.file.read(2)
+            if size == 126:
+                size = struct.unpack(">H", self.file.read(2))[0]
+            data = self.file.read(size)
+        except (OSError, ValueError):
+            return None
+        if kind & 15 == 8:
+            return struct.unpack(">H", data[:2])[0]
+        return data.decode() if kind & 15 == 1 else data
+
+
+room = secrets.token_hex(16)
+host = Seat(room, "host")
+join = Seat(room, "join", home="192.0.2.1")
+check("a room for two", (host.status, join.status, host.read(), join.read()) == (101, 101, "both", "both"))
+host.send(b"\0from the host")
+join.send(b"\1" * 300)
+check("the packets pass", (join.read(), host.read()) == (b"\0from the host", b"\1" * 300))
+start = time.time()
+for _ in range(50):
+    host.send(b"ping")
+    join.read()
+    join.send(b"pong")
+    host.read()
+print(f"      {(time.time() - start) * 20:.0f} ms to the other player and back")
+again = Seat(room, "join", home="192.0.2.1")
+check("a player comes back", (again.read(), host.read(), join.read()) == ("both", "both", 4000))
+again.send(b"back")
+check("and goes on", host.read() == b"back")
+again.send(b"", kind=8)
+check("the other one knows who left", host.read() == "alone")
+host.send(b"text", kind=1)
+check("only packets", host.read() == 4002)
+host = Seat(secrets.token_hex(16), "host")
+for _ in range(260):
+    host.send(b"x")
+check("not too many", host.read() == 4002)
+check("a wrong room", (Seat("x", "host").status, Seat(room, "third").status) == (400, 400))
+check("not without a WebSocket", Seat(room, "host", upgrade=False).status == 426)
+check("nobody pays from outside", call("/inside/pay", [])[0] == 404)
 
 _, alone = search("Alone")
 start = time.time()

@@ -3,10 +3,12 @@
 //!
 //! Everything stays in memory: when the server stops, the players ask again.
 
+pub mod budget;
 pub mod guard;
 pub mod players;
 pub mod rating;
 pub mod session;
+pub mod tunnel;
 
 use players::{Face, Identity};
 use serde::{Deserialize, Serialize};
