@@ -253,10 +253,12 @@ status, board = call("/v1/board")
 here = pathlib.Path(__file__).parent
 games = [json.loads(file.read_text()) for file in (here / "../../resources/versus").glob("*.json")]
 fights = {game["id"] for game in games if game.get("mode") != "coop"}
+teams = {game["id"] for game in games} - fights
 check("the web page has every game", status == 200 and set(board["games"]) == fights)
 check("it only gives what it shows", '"code"' not in json.dumps(board) and set(board) == {"games", "waiting"})
 page = (here / "../site/page.js").read_text()
 check("the page knows every game", set(re.findall(r"(\w+): '", page.split("GAMES = ")[1].split("}")[0])) == fights)
+check("and those for a team", set(re.findall(r"(\w+): '", page.split("COOP = ")[1].split("}")[0])) == teams)
 avatars = re.search(r"FILES = \{(.*?)\}", (here / "../../es-app/src/online/OnlineAvatar.cpp").read_text())[1]
 check("and every avatar", re.findall(r"\w+", page.split("AVATARS = [")[1].split("]")[0]) == re.findall(r"\w+", avatars))
 
