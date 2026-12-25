@@ -54,7 +54,7 @@ jobs:
           submodules: recursive
           fetch-depth: 0
 
-      # ccache's objects of the last build of this branch, else of master (see "Save the compiler cache")
+      # ccache's objects of the last build of this branch, else of its base or master (see "Save the compiler cache")
       - name: Restore the compiler cache
         uses: actions/cache/restore@v6
         with:
@@ -73,7 +73,7 @@ jobs:
             ${{ inputs.graphics }} ${ES_VERSION:+-DES_VERSION="$ES_VERSION"}
           cmake --build build
           ccache --show-stats
-          if [ -f build/CTestTestfile.cmake ]; then ctest --test-dir build --output-on-failure; fi
+          if [ -f build/CTestTestfile.cmake ]; then ctest --test-dir build --output-on-failure --parallel "$(nproc)"; fi
           cd build && cpack -G DEB
 
       # Not on a tag: those builds compile the API keys in, and they must not end up in a cache

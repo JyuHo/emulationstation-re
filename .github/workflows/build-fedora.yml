@@ -4,7 +4,9 @@ name: Fedora x86_64
 
 on:
   push:
-    branches: [master]
+    # master keeps the README badge up to date. A pull request can only read the caches of its own
+    # branch, of its base and of master: rust is built too, so that its pull requests find a recent one
+    branches: [master, rust]
   pull_request:
   workflow_dispatch:
   workflow_call:
@@ -50,7 +52,7 @@ jobs:
           submodules: recursive
           fetch-depth: 0
 
-      # ccache's objects of the last build of this branch, else of master (see "Save the compiler cache")
+      # ccache's objects of the last build of this branch, else of its base or master (see "Save the compiler cache")
       - name: Restore the compiler cache
         uses: actions/cache/restore@v6
         with:
@@ -69,7 +71,7 @@ jobs:
             -DGL=ON -DES_TESTS=ON ${ES_VERSION:+-DES_VERSION="$ES_VERSION"}
           cmake --build build
           ccache --show-stats
-          if [ -f build/CTestTestfile.cmake ]; then ctest --test-dir build --output-on-failure; fi
+          if [ -f build/CTestTestfile.cmake ]; then ctest --test-dir build --output-on-failure --parallel "$(nproc)"; fi
 
           cd build
           # RPM versions cannot contain '-': 1.3.0-beta1 becomes 1.3.0~beta1 (sorts before 1.3.0)
