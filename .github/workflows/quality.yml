@@ -29,7 +29,7 @@ jobs:
         run: |
           apt-get update
           apt-get install -y --no-install-recommends git ca-certificates build-essential cmake \
-            ninja-build python3 clang-tidy libsdl3-dev libsdl3-image-dev libfreetype-dev \
+            ninja-build python3 clang-tidy ccache libsdl3-dev libsdl3-image-dev libfreetype-dev \
             libcurl4-openssl-dev rapidjson-dev libvlc-dev libasound2-dev libgl-dev \
             libudev-dev libfribidi-dev libharfbuzz-dev libcec-dev zlib1g-dev gettext \
             libx11-dev libxext-dev libwayland-dev libpng-dev
@@ -39,6 +39,14 @@ jobs:
         with:
           submodules: recursive
           fetch-depth: 0
+
+      # ccache's objects of the last build of this branch, else of master
+      - name: Restore the compiler cache
+        uses: actions/cache/restore@v6
+        with:
+          path: .ccache
+          key: ccache-quality-${{ github.sha }}
+          restore-keys: ccache-quality-
 
       # The tests are configured and built too, so that their files are checked and compiled.
       - name: Configure
@@ -50,7 +58,20 @@ jobs:
       # CodeQL builds without PCH: do the same here so a missing include cannot pass CI behind
       # the precompiled headers used by the package builds.
       - name: Build without precompiled headers
-        run: cmake --build build -j"$(nproc)"
+        env:
+          CCACHE_DIR: ${{ github.workspace }}/.ccache
+          CCACHE_MAXSIZE: 300M  # a whole build takes 80 to 140 MB, the rest is from older ones
+        run: |
+          ccache --zero-stats
+          cmake --build build -j"$(nproc)"
+          ccache --show-stats
+
+      - name: Save the compiler cache
+        if: ${{ !cancelled() }}
+        uses: actions/cache/save@v6
+        with:
+          path: .ccache
+          key: ccache-quality-${{ github.sha }}
 
       - name: Run the tests
         run: ctest --test-dir build --output-on-failure

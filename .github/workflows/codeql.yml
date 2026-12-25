@@ -45,7 +45,9 @@ jobs:
       - name: Build
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DGL=ON -DES_TESTS=ON -DES_PCH=OFF
+          # CodeQL reads the source: the compiler does not need to optimize what nobody runs
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DGL=ON -DES_TESTS=ON -DES_PCH=OFF \
+            -DCMAKE_C_FLAGS_RELEASE=-DNDEBUG -DCMAKE_CXX_FLAGS_RELEASE=-DNDEBUG
           cmake --build build
 
       # uploaded below, once the alerts of external/ are taken out (paths-ignore has no
