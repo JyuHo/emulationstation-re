@@ -38,7 +38,11 @@ jobs:
   debian:
     name: Debian trixie ${{ inputs.arch }}
     runs-on: ${{ inputs.runner }}
-    container: debian:trixie
+    container:
+      image: debian:trixie
+      # the tests write many small files and wait for the disk each time: /tmp is in memory. Some of
+      # them are scripts to run, which docker refuses without "exec"
+      options: --tmpfs /tmp:exec
     steps:
       - name: Install build tools
         run: |
@@ -54,7 +58,7 @@ jobs:
           submodules: recursive
           fetch-depth: 0
 
-      # ccache's objects of the last build of this branch, else of master (see "Save the compiler cache")
+      # ccache's objects of the last build of this branch, else of its base or master (see "Save the compiler cache")
       - name: Restore the compiler cache
         uses: actions/cache/restore@v6
         with:
@@ -65,7 +69,7 @@ jobs:
       - name: Build the package
         env:
           CCACHE_DIR: ${{ github.workspace }}/.ccache
-          CCACHE_MAXSIZE: 500M
+          CCACHE_MAXSIZE: 300M  # a whole build takes 80 to 140 MB, the rest is from older ones
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           ccache --zero-stats
@@ -73,7 +77,7 @@ jobs:
             ${{ inputs.graphics }} ${ES_VERSION:+-DES_VERSION="$ES_VERSION"}
           cmake --build build
           ccache --show-stats
-          if [ -f build/CTestTestfile.cmake ]; then ctest --test-dir build --output-on-failure; fi
+          if [ -f build/CTestTestfile.cmake ]; then ctest --test-dir build --output-on-failure --parallel "$(nproc)"; fi
           cd build && cpack -G DEB
 
       # Not on a tag: those builds compile the API keys in, and they must not end up in a cache

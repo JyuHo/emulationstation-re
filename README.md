@@ -460,7 +460,7 @@ Packages
 The version comes from the tag (`git describe` for other builds, or `-DES_VERSION=<version>`).
 To make the packages yourself: `ES_VERSION=<version> makepkg -s` in `packaging/arch`, or configure
 with `-DCMAKE_INSTALL_PREFIX=/usr`, build, and run `cpack` in the build folder for the `.deb` (`cpack -G RPM` makes the Fedora package; its workflow also replaces `-` by `~` in the version).
-The package workflows run on every pull request and every push to `master`; each one has a badge at
+The package workflows run on every pull request and every push to `master` or `rust`; each one has a badge at
 the top of this page. The release workflow runs when a `vX.Y.Z` tag is pushed and publishes the
 result as a GitHub release.
 
