@@ -73,6 +73,7 @@ mod romm_platforms_data;
 pub mod romm_record;
 pub mod romm_saves;
 pub mod romm_sessions;
+pub mod romm_sync;
 pub mod screen_scraper;
 pub mod search;
 pub mod services;

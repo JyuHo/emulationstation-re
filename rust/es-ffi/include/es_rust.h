@@ -1862,6 +1862,48 @@ extern "C"
 	void es_romm_sessions_read(EsText text, void* out, void (*add)(void* out, const EsRommSession* session));
 	void es_romm_sessions_write(EsRommSessions sessions, bool asRequest, void* out, EsAppend append);
 
+	// The synchronization of the saves
+	struct EsRommLocalSave
+	{
+		int32_t game;
+		EsText file_name;
+		EsText slot;
+		EsText emulator;
+		EsText hash;
+		EsText updated_at;
+		int64_t size;
+	};
+
+	struct EsRommLocalSaves
+	{
+		const EsRommLocalSave* items;
+		size_t count;
+	};
+
+	struct EsRommGames
+	{
+		const int32_t* items;
+		size_t count;
+	};
+
+	enum EsRommStep : uint8_t
+	{
+		ES_ROMM_NOTHING,
+		ES_ROMM_ARCHIVE,    // no slot: it stays on the server
+		ES_ROMM_CONFLICT,   // the user must choose
+		ES_ROMM_NO_PLACE,   // the emulator has no place for it
+		ES_ROMM_UPLOAD,
+		ES_ROMM_NOTHING_TO_UPLOAD,
+		ES_ROMM_DOWNLOAD,
+		ES_ROMM_DELETE,
+		ES_ROMM_UNKNOWN
+	};
+
+	// The games and the emulators can be there several times
+	void es_romm_sync_request(EsText device, EsRommLocalSaves saves, EsRommGames games, EsTexts emulators, void* out, EsAppend append);
+	// policy: as RommSaves::ConflictPolicy. isHere: this device has a save in the slot. hasPlace: the emulator can have one
+	EsRommStep es_romm_sync_step(EsText action, EsText slot, uint8_t policy, bool isHere, bool hasPlace);
+
 	// The catalog of the emulators. The texts and the lists are only valid during the call that gives them, and the
 	// functions that receive them must not throw.
 	enum EsBuildKind : int32_t
