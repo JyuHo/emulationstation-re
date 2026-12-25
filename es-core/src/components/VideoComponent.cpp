@@ -310,12 +310,10 @@ bool VideoComponent::showSnapshots()
 
 void VideoComponent::recalcLayout()
 {
-	if (mExtraType != ExtraType::EXTRACHILDREN || !getParent())
+	Vector2f newPos;
+	Vector2f newSize;
+	if (!getLayout(newPos, newSize))
 		return;
-
-	Vector4f clientRectangle = getParent()->getClientRect();
-	Vector2f newPos = mSourceBounds.xy() * clientRectangle.zw() + clientRectangle.xy();
-	Vector2f newSize = mSourceBounds.zw() * clientRectangle.zw();
 
 	if (mPosition.v2() != newPos)
 		setPosition(newPos.x(), newPos.y());

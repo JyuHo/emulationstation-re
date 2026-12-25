@@ -17,6 +17,7 @@ mod catalog;
 mod challenge;
 mod collections;
 mod compare;
+mod component;
 mod config;
 mod decorations;
 mod disk;

@@ -1,4 +1,5 @@
 #include "GuiComponent.h"
+#include "es_rust.h"
 
 #include "animations/Animation.h"
 #include "animations/AnimationController.h"
@@ -212,7 +213,7 @@ unsigned char GuiComponent::getOpacity() const
 	if (mAmbientOpacity == 255)
 		return mOpacity;
 
-	return (unsigned char)(((int)mOpacity * (int)mAmbientOpacity) / 255);
+	return es_component_opacity(mOpacity, mAmbientOpacity);
 }
 
 void GuiComponent::setOpacity(unsigned char opacity)
@@ -247,45 +248,27 @@ const Transform4x4f& GuiComponent::getTransform()
 		return mTransform;
 
 	mTransformDirty = false;
-	mTransform = Transform4x4f::Identity();
-	mTransform.translate(mPosition);
-
-	if (!mScreenOffset.empty())
-		mTransform.translate(mScreenOffset.x(), mScreenOffset.y());
-
-	if (mScale != 1.0)
-	{
-		float xOff = mSize.x() * mScaleOrigin.x();
-		float yOff = mSize.y() * mScaleOrigin.y();
-
-		if (mScaleOrigin != Vector2f::Zero())
-			mTransform.translate(xOff, yOff);
-
-		mTransform.scale(mScale);
-
-		if (mScaleOrigin != Vector2f::Zero())
-			mTransform.translate(-xOff, -yOff);
-	}
-
-	if (mRotation != 0.0)
-	{
-		// Calculate offset as difference between origin and rotation origin
-		Vector2f rotationSize = getRotationSize();
-		float xOff = (mOrigin.x() - mRotationOrigin.x()) * rotationSize.x();
-		float yOff = (mOrigin.y() - mRotationOrigin.y()) * rotationSize.y();
-
-		// transform to offset point
-		if (xOff != 0.0 || yOff != 0.0)
-			mTransform.translate(xOff * -1, yOff * -1);
-
-		// apply rotation transform
-		mTransform.rotateZ(mRotation);
-
-		// Tranform back to original point
-		if (xOff != 0.0 || yOff != 0.0)
-			mTransform.translate(xOff, yOff);
-	}
-
-	mTransform.translate(mOrigin.x() * mSize.x() * -1, mOrigin.y() * mSize.y() * -1);
+	const EsComponentPlace place = getPlace();
+	const Vector2f turned = getRotationSize();
+	es_component_transform(&place, &turned.x(), &mTransform.r0().x());
 	return mTransform;
+}
+
+EsComponentPlace GuiComponent::getPlace() const
+{
+	return {
+		.position = { mPosition.x(), mPosition.y(), mPosition.z() },
+		.origin = { mOrigin.x(), mOrigin.y() },
+		.rotationOrigin = { mRotationOrigin.x(), mRotationOrigin.y() },
+		.size = { mSize.x(), mSize.y() },
+		.scaleOrigin = { mScaleOrigin.x(), mScaleOrigin.y() },
+		.screenOffset = { mScreenOffset.x(), mScreenOffset.y() },
+		.padding = { mPadding.x(), mPadding.y(), mPadding.z(), mPadding.w() },
+		.clip = { mClipRect.x(), mClipRect.y(), mClipRect.z(), mClipRect.w() },
+		.rotation = mRotation,
+		.scale = mScale,
+		.zIndex = mZIndex,
+		.opacity = mOpacity,
+		.isVisible = mVisible,
+	};
 }

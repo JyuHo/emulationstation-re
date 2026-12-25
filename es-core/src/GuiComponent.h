@@ -42,6 +42,10 @@ enum class ExtraType : unsigned int
 
 #define GetComponentScreenRect(tx, sz) Renderer::getScreenRect(tx, sz)
 
+struct EsComponentChange;
+struct EsComponentPlace;
+struct EsComponentSpace;
+
 class GuiComponent
 {
 	friend class BindingManager;
@@ -225,7 +229,7 @@ public:
 	virtual void	updateBindings(IBindable* bindable);
 	std::vector<GuiComponent*> enumerateExtraChildrens();
 
-	Vector4f		getClientRect();
+	Vector4f getClientRect() const;
 
 	void			setAmbientOpacity(unsigned char opacity);
 
@@ -241,6 +245,11 @@ public:
 	void			updateSelf(int deltaTime); // updates animations
 	void			updateChildren(int deltaTime); // updates animations
 
+	EsComponentPlace getPlace() const;
+	EsComponentSpace getSpace() const;   // what the properties of the themes are parts of
+	void apply(const EsComponentChange& change);
+	// Where the parent puts this one: false if it does not
+	bool getLayout(Vector2f& position, Vector2f& size) const;
 	virtual void	recalcChildrenLayout();
 	virtual void	recalcLayout();
 

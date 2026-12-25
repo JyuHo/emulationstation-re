@@ -270,9 +270,79 @@ fn replaced(text: &[u8], what: &[u8], with: &[u8]) -> Vec<u8> {
     out
 }
 
+/// A component with values to show. The others find it by its name.
+pub struct Named<'a> {
+    pub name: &'a [u8],
+    pub expressions: Vec<&'a [u8]>,
+}
+
+/// The order in which the components get their values: the ones that the expressions of another one name go first.
+pub fn order(items: &[Named]) -> Vec<usize> {
+    fn visit(items: &[Named], name: &[u8], seen: &mut [bool], order: &mut Vec<usize>) {
+        let Some(index) = (0..items.len()).find(|&i| !seen[i] && items[i].name == name) else {
+            return;
+        };
+        seen[index] = true;
+        for expression in &items[index].expressions {
+            let mut names = Vec::new();
+            extract(expression, b"{", b":", false, |name| {
+                names.push(name.to_vec())
+            });
+            // Only the first one of each expression
+            let first = names.iter().find(|name| {
+                !matches!(&name[..], b"system" | b"game" | b"collection" | b"grid")
+                    && items.iter().any(|item| item.name == &name[..])
+            });
+            if let Some(name) = first {
+                visit(items, name, seen, order);
+            }
+        }
+        order.push(index);
+    }
+
+    let mut order = Vec::with_capacity(items.len());
+    let mut seen = vec![false; items.len()];
+    for item in items {
+        visit(items, item.name, &mut seen, &mut order);
+    }
+    order
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_ones_that_are_named_go_first() {
+        let order = |items: &[(&str, &[&str])]| {
+            let items: Vec<Named> = items
+                .iter()
+                .map(|(name, expressions)| Named {
+                    name: name.as_bytes(),
+                    expressions: expressions.iter().map(|text| text.as_bytes()).collect(),
+                })
+                .collect();
+            super::order(&items)
+        };
+        assert_eq!(
+            order(&[("a", &["{b:w} + 1"]), ("b", &["{game:name}"])]),
+            [1, 0]
+        );
+        assert_eq!(
+            order(&[("a", &["{b:w}"]), ("b", &["{c:w}"]), ("c", &[])]),
+            [2, 1, 0]
+        );
+        // In a circle, and twice the same name
+        assert_eq!(order(&[("a", &["{b:w}"]), ("b", &["{a:w}"])]), [1, 0]);
+        assert_eq!(
+            order(&[("a", &[]), ("b", &[]), ("a", &["{b:w}"])]),
+            [0, 1, 2]
+        );
+        assert_eq!(
+            order(&[("game", &[]), ("a", &["{game:w} {b:w}"]), ("b", &[])]),
+            [0, 2, 1]
+        );
+    }
 
     #[derive(Clone, Copy)]
     enum Object {
