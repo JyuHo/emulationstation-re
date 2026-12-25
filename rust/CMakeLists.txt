@@ -810,6 +810,63 @@ if(ES_TESTS)
     target_link_libraries(es-rust-gamelist-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-gamelist-parity-tests COMMAND es-rust-gamelist-parity-tests)
 
+    add_executable(es-rust-text-layout-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/text_layout_parity_tests.cpp ${ES_STRINGUTIL})
+    target_include_directories(es-rust-text-layout-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-text-layout-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-text-layout-parity-tests COMMAND es-rust-text-layout-parity-tests)
+
+    add_executable(es-rust-pictures-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/pictures_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp)
+    target_include_directories(es-rust-pictures-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-pictures-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-pictures-parity-tests COMMAND es-rust-pictures-parity-tests)
+
+    add_executable(es-rust-animation-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/animation_parity_tests.cpp)
+    target_include_directories(es-rust-animation-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+    target_link_libraries(es-rust-animation-parity-tests PRIVATE es-rust)
+    # The same decimals on ARM, where GCC would join a product and a sum
+    target_compile_options(es-rust-animation-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-animation-parity-tests COMMAND es-rust-animation-parity-tests)
+
+    add_executable(es-rust-geometry-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/geometry_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Transform4x4f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector2f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector3f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector4f.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-geometry-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-geometry-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-geometry-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-geometry-parity-tests COMMAND es-rust-geometry-parity-tests)
+
+    add_executable(es-rust-inputs-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/inputs_parity_tests.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-inputs-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-inputs-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-inputs-parity-tests COMMAND es-rust-inputs-parity-tests)
+
+    add_executable(es-rust-sound-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/sound_parity_tests.cpp)
+    target_include_directories(es-rust-sound-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+    target_link_libraries(es-rust-sound-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-sound-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-sound-parity-tests COMMAND es-rust-sound-parity-tests)
+
+    add_executable(es-rust-romm-sync-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/romm_sync_parity_tests.cpp)
+    target_include_directories(es-rust-romm-sync-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-romm-sync-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-romm-sync-parity-tests COMMAND es-rust-romm-sync-parity-tests)
+
     add_executable(es-rust-theme-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/theme_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldThemeData.cpp

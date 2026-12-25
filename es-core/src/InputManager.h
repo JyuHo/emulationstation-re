@@ -99,7 +99,6 @@ class InputManager
 	GunManager* mGunManager;
 
 	static InputManager* mInstance;
-	static const int DEADZONE = 23000;
 	static std::string getTemporaryConfigPath();
 
 	void loadDefaultKBConfig();

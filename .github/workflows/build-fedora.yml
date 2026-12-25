@@ -4,7 +4,9 @@ name: Fedora x86_64
 
 on:
   push:
-    branches: [master]
+    # master keeps the README badge up to date. A pull request can only read the caches of its own
+    # branch, of its base and of master: rust is built too, so that its pull requests find a recent one
+    branches: [master, rust]
   pull_request:
   workflow_dispatch:
   workflow_call:
@@ -31,7 +33,11 @@ jobs:
     # Pinned on purpose: a package built on a Fedora needs that Fedora's glibc or newer (the v2.1.0
     # RPM, built on `latest`, needed glibc 2.43, which Fedora 43 does not have). Use the oldest Fedora the package should
     # install on, and move it up when that release reaches its end of life.
-    container: fedora:44
+    container:
+      image: fedora:44
+      # the tests write many small files and wait for the disk each time: /tmp is in memory. Some of
+      # them are scripts to run, which docker refuses without "exec"
+      options: --tmpfs /tmp:exec
     defaults:
       run:
         shell: bash
@@ -50,7 +56,7 @@ jobs:
           submodules: recursive
           fetch-depth: 0
 
-      # ccache's objects of the last build of this branch, else of master (see "Save the compiler cache")
+      # ccache's objects of the last build of this branch, else of its base or master (see "Save the compiler cache")
       - name: Restore the compiler cache
         uses: actions/cache/restore@v6
         with:
@@ -61,7 +67,7 @@ jobs:
       - name: Build the package
         env:
           CCACHE_DIR: ${{ github.workspace }}/.ccache
-          CCACHE_MAXSIZE: 500M
+          CCACHE_MAXSIZE: 300M  # a whole build takes 80 to 140 MB, the rest is from older ones
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           ccache --zero-stats
@@ -69,7 +75,7 @@ jobs:
             -DGL=ON -DES_TESTS=ON ${ES_VERSION:+-DES_VERSION="$ES_VERSION"}
           cmake --build build
           ccache --show-stats
-          if [ -f build/CTestTestfile.cmake ]; then ctest --test-dir build --output-on-failure; fi
+          if [ -f build/CTestTestfile.cmake ]; then ctest --test-dir build --output-on-failure --parallel "$(nproc)"; fi
 
           cd build
           # RPM versions cannot contain '-': 1.3.0-beta1 becomes 1.3.0~beta1 (sorts before 1.3.0)

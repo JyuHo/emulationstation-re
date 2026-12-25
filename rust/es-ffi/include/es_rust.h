@@ -89,6 +89,28 @@ extern "C"
 	// Moves by a number of characters, to the left if it is negative
 	size_t es_text_move_cursor(EsText text, size_t cursor, int32_t amount);
 
+	// The place of a text on the screen. The font stays in C++
+	struct EsFont
+	{
+		void* font;
+		bool (*advance)(void* font, uint32_t letter, float* advance);   // false if no font has the letter
+		bool (*is_picture)(void* font, uint32_t letter);                // the theme draws a picture for it, as high as a line
+		float letters;                                                  // space between the letters
+		float line;                                                     // height of a line
+	};
+
+	struct EsTextSize
+	{
+		float width;
+		float height;
+	};
+
+	EsTextSize es_text_size(EsText text, const EsFont* font);
+	void es_text_wrap(EsText text, float max_width, const EsFont* font, void* out, EsAppend append);   // adds new lines so that it fits
+	EsTextSize es_text_cursor_place(EsText text, size_t cursor, float max_width, const EsFont* font);   // once the text is cut
+	bool es_code_is_arabic(uint32_t letter);
+	bool es_text_is_joined(EsText text, void* font, bool (*is_picture)(void* font, uint32_t letter));   // Arabic, alone
+
 	// The letters of a Korean character, as strings that are never freed. Null for those it does not have
 	struct EsKoreanLetters
 	{
@@ -165,6 +187,26 @@ extern "C"
 
 	bool es_color_is_valid(EsText text);
 	bool es_color_parse(EsText text, uint32_t* color);   // 0xRRGGBBAA. False if the length of the text is wrong
+	uint32_t es_color_mix(uint32_t first, uint32_t second, float percent);   // 0: the first one, 1: the second one
+
+	// An animation of a theme. The times are in milliseconds
+	struct EsAnimationRules
+	{
+		int32_t duration;
+		int32_t repeat;   // 0: without end
+		bool auto_reverse;
+		uint8_t easing;   // ThemeAnimation::EasingMode
+	};
+
+	struct EsAnimationProgress
+	{
+		int32_t time;
+		int32_t repeats;
+		bool is_reversed;
+	};
+
+	// Moves the animation, and gives how far the property is between its first value (0) and its last one (1). False once it is over
+	bool es_animation_update(EsAnimationProgress* progress, const EsAnimationRules* rules, int32_t elapsed, float* value);
 
 	// Themes. What they need of ES: these functions must not throw, and several threads can call them
 	struct EsThemeHost
@@ -1464,6 +1506,133 @@ extern "C"
 	// Gives the states to move so that their slots follow each other, in the order to do it. None replaces another
 	void es_state_renumber(EsStateSlots slots, int32_t first, void* out, void (*change)(void* out, size_t state, int32_t slot));
 
+	// The mix of the music and of the sounds. The samples go by pairs, left and right, at 48,000 Hz
+	struct EsSamples
+	{
+		const float* items;
+		size_t count;
+	};
+
+	// How loud the music is while it starts or stops
+	struct EsFade
+	{
+		float gain;
+		float step;     // 0 when the gain does not change
+		bool is_last;   // whether the music ends once it is silent
+	};
+
+	EsFade es_sound_start(int32_t milliseconds);
+	void es_sound_stop(EsFade* fade, int32_t milliseconds);
+	bool es_sound_add_music(float* out, size_t count, EsSamples music, float volume, EsFade* fade);   // false once it has ended
+	size_t es_sound_add(float* out, size_t count, EsSamples sound, size_t position);                  // gives the new position
+	void es_sound_limit(float* out, size_t count);
+	float es_sound_volume(int32_t setting);
+
+	// The buttons and axes of the pads in ES
+	struct EsInput
+	{
+		int32_t kind;   // as InputType
+		int32_t id;
+		int32_t value;
+	};
+
+	typedef void (*EsAddInput)(void* out, EsText name, EsInput input);
+
+	bool es_input_is(const EsInput* mapped, const EsInput* used);
+	void es_inputs_read_sdl(EsText mapping, bool isASouth, void* out, EsAddInput add, EsAppend addUnknown);
+	int32_t es_input_axis(int32_t value, int32_t start, int32_t* previous);   // the new direction, or 2 if it is the same
+
+	// A pad that is plugged in, or the one that a player chose
+	struct EsPlayerPad
+	{
+		EsText path;
+		EsText name;
+		EsText guid;
+		int32_t index;   // of SDL. Not used for a choice
+	};
+
+	struct EsPlayerPads
+	{
+		const EsPlayerPad* items;
+		size_t count;
+	};
+
+	void es_inputs_assign(EsPlayerPads pads, EsPlayerPads choices, int32_t* players);   // the pad of each player, or -1
+
+	// Where things are on the screen. A transform is the 16 numbers of a Transform4x4f, and a place is x, y, width and height
+	void es_transform_after(const float transform[16], const float other[16], float out[16]);   // other, then transform
+	void es_transform_apply(const float transform[16], const float point[3], float out[3]);
+	void es_transform_translate(float transform[16], const float by[3]);
+	void es_transform_scale(float transform[16], const float by[3]);
+	void es_transform_rotate(float transform[16], float angle, const float axis[3]);
+	void es_transform_rotate_z(float transform[16], float angle);
+	void es_transform_project(float transform[16], const float limits[6]);   // left, right, bottom, top, near, far
+	void es_transform_inverse(const float transform[16], float out[16]);     // not in place
+	void es_transform_round(float transform[16]);
+
+	struct EsRect
+	{
+		int32_t x;
+		int32_t y;
+		int32_t width;
+		int32_t height;
+	};
+
+	struct EsScreen
+	{
+		int32_t window_width;
+		int32_t window_height;
+		int32_t width;
+		int32_t height;
+		int32_t offset_x;
+		int32_t offset_y;
+		int32_t margin_x;
+		int32_t margin_y;
+		int32_t turns;   // quarters of a turn
+	};
+
+	EsRect es_rect_of_component(const float transform[16], float width, float height);
+	bool es_rect_overlaps(const EsRect* rect, const EsRect* other);
+	EsRect es_screen_clip(const EsScreen* screen, EsRect rect, const EsRect* parent);   // parent can be null
+	EsRect es_screen_in_margins(const EsScreen* screen, EsRect rect);
+	bool es_screen_shows(const EsScreen* screen, const float place[4], const EsRect* clip);   // clip can be null
+	void es_screen_from_window(const EsScreen* screen, int32_t* x, int32_t* y);
+	EsText es_screen_shape(int32_t width, int32_t height);   // as "16/9"
+	float es_screen_font_scale(float chosen, int32_t width, int32_t height);   // chosen: 0 if the user did not choose
+	void es_round_rect(const float place[4], float radius, void* out, void (*add)(void* out, float x, float y));
+
+	// The size of the pictures and of the drawings (SVG), with the shape of what they show
+	struct EsPixels
+	{
+		int32_t width;
+		int32_t height;
+	};
+
+	struct EsArea
+	{
+		float width;
+		float height;
+	};
+
+	struct EsPictureLimit
+	{
+		float width;
+		float height;
+		bool covers;   // the picture covers this size, instead of being whole in it
+	};
+
+	EsArea es_picture_fit(EsArea size, EsPictureLimit limit);
+	EsPixels es_picture_fit_pixels(EsPixels size, EsPixels limit, bool covers);
+	EsPixels es_picture_kept_size(EsPixels size, EsPictureLimit limit, EsPixels screen);   // never larger than the picture and the screen
+	EsArea es_drawing_size(EsArea own, const EsArea* asked, const EsPictureLimit* limit);   // null: nothing was asked, no limit
+	EsPixels es_drawing_pixels(EsArea own, EsArea size, const EsPictureLimit* limit, EsPixels screen);
+
+	// Pixels of 4 bytes
+	void es_picture_flip(uint8_t* pixels, size_t width, size_t height);
+	void es_pixels_change(uint8_t* pixels, size_t count, const uint8_t table[256]);
+	bool es_is_png(EsText file);
+	int32_t es_png_colors(EsText file, uint8_t table[256]);   // 1: to change with the table, 0: right as they are, -1: a table is not enough
+
 	// The lists of The Bezel Project. The texts are only valid during the call
 	struct EsBezelSystem
 	{
@@ -1692,6 +1861,48 @@ extern "C"
 
 	void es_romm_sessions_read(EsText text, void* out, void (*add)(void* out, const EsRommSession* session));
 	void es_romm_sessions_write(EsRommSessions sessions, bool asRequest, void* out, EsAppend append);
+
+	// The synchronization of the saves
+	struct EsRommLocalSave
+	{
+		int32_t game;
+		EsText file_name;
+		EsText slot;
+		EsText emulator;
+		EsText hash;
+		EsText updated_at;
+		int64_t size;
+	};
+
+	struct EsRommLocalSaves
+	{
+		const EsRommLocalSave* items;
+		size_t count;
+	};
+
+	struct EsRommGames
+	{
+		const int32_t* items;
+		size_t count;
+	};
+
+	enum EsRommStep : uint8_t
+	{
+		ES_ROMM_NOTHING,
+		ES_ROMM_ARCHIVE,    // no slot: it stays on the server
+		ES_ROMM_CONFLICT,   // the user must choose
+		ES_ROMM_NO_PLACE,   // the emulator has no place for it
+		ES_ROMM_UPLOAD,
+		ES_ROMM_NOTHING_TO_UPLOAD,
+		ES_ROMM_DOWNLOAD,
+		ES_ROMM_DELETE,
+		ES_ROMM_UNKNOWN
+	};
+
+	// The games and the emulators can be there several times
+	void es_romm_sync_request(EsText device, EsRommLocalSaves saves, EsRommGames games, EsTexts emulators, void* out, EsAppend append);
+	// policy: as RommSaves::ConflictPolicy. isHere: this device has a save in the slot. hasPlace: the emulator can have one
+	EsRommStep es_romm_sync_step(EsText action, EsText slot, uint8_t policy, bool isHere, bool hasPlace);
 
 	// The catalog of the emulators. The texts and the lists are only valid during the call that gives them, and the
 	// functions that receive them must not throw.

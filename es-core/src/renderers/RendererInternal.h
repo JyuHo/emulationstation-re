@@ -12,7 +12,7 @@
 namespace Renderer
 {
 	// Internal geometry helpers shared by the window, screen and clip units.
-	Rect screenToviewport(const Rect& rect);
+	Rect screenToviewport(const Rect& rect);   // the same place if the screen has no margins
 	void updateProjection();
 
 	namespace Internal

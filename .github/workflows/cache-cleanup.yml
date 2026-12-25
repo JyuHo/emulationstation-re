@@ -1,0 +1,38 @@
+# Deletes the compiler caches nobody will read again. GitHub keeps 10 GB of caches per repository
+# and drops the least recently used ones past that: without this, the caches of closed pull
+# requests could push out those of master and rust, which every new pull request starts from.
+name: Cache cleanup
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  actions: write  # to delete caches
+
+jobs:
+  cleanup:
+    name: Delete the unused compiler caches
+    # the token of a pull request from a fork cannot delete anything
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Delete the caches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_REF: refs/pull/${{ github.event.pull_request.number }}/merge
+        run: |
+          # those of this pull request, and those of master and rust that a newer one replaced
+          gh cache list --limit 1000 --json id,key,ref,createdAt --jq '
+            (.[] | select(.ref == env.PR_REF)),
+            (map(select(.ref == "refs/heads/master" or .ref == "refs/heads/rust"))
+             | map(select(.key | startswith("ccache-")))
+             | group_by([.ref, (.key | sub("-[0-9a-f]{40}$"; ""))])[]
+             | sort_by(.createdAt) | .[:-1][])
+            | "\(.id) \(.ref) \(.key)"' |
+            while read -r id ref key; do
+              echo "$ref $key"
+              # it may be gone already
+              gh cache delete "$id" || true
+            done

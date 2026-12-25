@@ -4,7 +4,9 @@ name: Arch Linux x86_64
 
 on:
   push:
-    branches: [master]  # keeps the README badge up to date
+    # master keeps the README badge up to date. A pull request can only read the caches of its own
+    # branch, of its base and of master: rust is built too, so that its pull requests find a recent one
+    branches: [master, rust]
   pull_request:
   workflow_dispatch:
   workflow_call:
@@ -41,7 +43,7 @@ jobs:
           submodules: recursive
           fetch-depth: 0
 
-      # ccache's objects of the last build of this branch, else of master (see "Save the compiler cache")
+      # ccache's objects of the last build of this branch, else of its base or master (see "Save the compiler cache")
       - name: Restore the compiler cache
         uses: actions/cache/restore@v6
         with:
@@ -52,7 +54,7 @@ jobs:
       - name: Build the package
         env:
           CCACHE_DIR: ${{ github.workspace }}/.ccache
-          CCACHE_MAXSIZE: 500M
+          CCACHE_MAXSIZE: 300M  # a whole build takes 80 to 140 MB, the rest is from older ones
         run: |
           useradd -m builder
           echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
