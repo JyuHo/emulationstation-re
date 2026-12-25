@@ -89,6 +89,28 @@ extern "C"
 	// Moves by a number of characters, to the left if it is negative
 	size_t es_text_move_cursor(EsText text, size_t cursor, int32_t amount);
 
+	// The place of a text on the screen. The font stays in C++
+	struct EsFont
+	{
+		void* font;
+		bool (*advance)(void* font, uint32_t letter, float* advance);   // false if no font has the letter
+		bool (*is_picture)(void* font, uint32_t letter);                // the theme draws a picture for it, as high as a line
+		float letters;                                                  // space between the letters
+		float line;                                                     // height of a line
+	};
+
+	struct EsTextSize
+	{
+		float width;
+		float height;
+	};
+
+	EsTextSize es_text_size(EsText text, const EsFont* font);
+	void es_text_wrap(EsText text, float max_width, const EsFont* font, void* out, EsAppend append);   // adds new lines so that it fits
+	EsTextSize es_text_cursor_place(EsText text, size_t cursor, float max_width, const EsFont* font);   // once the text is cut
+	bool es_code_is_arabic(uint32_t letter);
+	bool es_text_is_joined(EsText text, void* font, bool (*is_picture)(void* font, uint32_t letter));   // Arabic, alone
+
 	// The letters of a Korean character, as strings that are never freed. Null for those it does not have
 	struct EsKoreanLetters
 	{

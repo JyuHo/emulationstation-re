@@ -15,6 +15,7 @@
 
 class TextCache;
 class TextureResource;
+struct EsFont;
 
 #define FONT_SIZE_MINI ((unsigned int)(0.030f * Math::min((int)Renderer::getScreenHeight(), (int)Renderer::getScreenWidth())))
 #define FONT_SIZE_SMALL ((unsigned int)(0.035f * Math::min((int)Renderer::getScreenHeight(), (int)Renderer::getScreenWidth())))
@@ -62,7 +63,7 @@ public:
 
 	void renderGradientTextCache(TextCache* cache, unsigned int colorTop, unsigned int colorBottom, bool horz = false);
 
-	std::string wrapText(std::string text, float xLen, float letterSpacing = 0.0f);                                                                  // Inserts newlines into text to make it wrap properly.
+	std::string wrapText(const std::string& text, float xLen, float letterSpacing = 0.0f);                                                           // Inserts newlines into text to make it wrap properly.
 	Vector2f sizeWrappedText(const std::string& text, float xLen, float lineSpacing = 1.5f, float letterSpacing = 0.0f);                             // Returns the expected size of a string after wrapping is applied.
 	Vector2f getWrappedTextCursorOffset(const std::string& text, float xLen, size_t cursor, float lineSpacing = 1.5f, float letterSpacing = 0.0f);   // Returns the position of of the cursor after moving "cursor" characters.
 
@@ -165,6 +166,7 @@ public:
 	std::map<std::pair<int, unsigned int>, Glyph*> mGlyphIndexMap;
 
 	Glyph* getGlyph(unsigned int id);
+	EsFont layoutFont(float lineSpacing, float letterSpacing);
 
 	int mMaxGlyphHeight;
 	

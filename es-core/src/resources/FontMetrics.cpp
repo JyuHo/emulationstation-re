@@ -1,77 +1,40 @@
 #include "resources/Font.h"
 
-#include "renderers/Renderer.h"
-#include "utils/FileSystemUtil.h"
-#include "utils/StringUtil.h"
-#include "Log.h"
-#include "math/Misc.h"
-#include "LocaleES.h"
-
-#include "ResourceManager.h"
-#include "TextureResource.h"   // measure
-#include "Settings.h"
-#include "ImageIO.h"
-#include <algorithm>
-#include "math/Transform4x4f.h"   // measure
-
-#ifdef HAVE_FRIBIDI   // measure
-#include <fribidi.h>
-#endif   // measure
-
-#ifdef HAVE_HARFBUZZ   // measure
-#include <hb.h>
-#include <hb-ft.h>
-#endif   // measure
-
+#include "es_rust.h"
 #include "resources/FontInternal.h"
+#include "utils/RustText.h"
 
-Vector2f Font::sizeText(const std::string& text, float lineSpacing, float letterSpacing)   // text metric
+namespace
 {
-#ifdef HAVE_HARFBUZZ                                                  // measure
-	if (needsShaping(text))                                           // Arabic/Hangul shaping
-		return measureShapedText(text, lineSpacing, letterSpacing);   // text metric
-#endif                                                                // measure
-
-	float lineWidth = 0.0f;      // text metric
-	float highestWidth = 0.0f;   // text metric
-
-	const float lineHeight = getHeight(lineSpacing);   // text metric
-
-	float y = lineHeight;   // text metric
-
-	size_t i = 0;
-	while (i < text.length())   // measure
+	Vector2f toVector(const EsTextSize& size)
 	{
-		unsigned int character = Utils::String::chars2Unicode(text, i);   // advances i
-
-		if (substituableChars.find(character) != substituableChars.cend())   // fallback glyph
-		{
-			lineWidth += lineHeight + letterSpacing;   // text metric
-			continue;
-		}
-
-		if (character == '\n')   // line break
-		{
-			if (lineWidth > highestWidth)   // widest line
-				highestWidth = lineWidth;   // text metric
-
-			lineWidth = 0.0f;   // text metric
-			y += lineHeight;    // text metric
-		}
-
-		Glyph* glyph = getGlyph(character);   // text metric
-		if (glyph)                            // text metric
-		{
-			lineWidth += glyph->advance.x();   // text metric
-			if (character != '\n')             // measure
-				lineWidth += letterSpacing;    // text metric
-		}
+		return Vector2f(size.width, size.height);
 	}
+}   // namespace
 
-	if (lineWidth > highestWidth)   // text metric
-		highestWidth = lineWidth;   // text metric
+// What the Rust code asks to this font (es-utils/src/text_layout.rs)
+EsFont Font::layoutFont(float lineSpacing, float letterSpacing)
+{
+	auto advance = [](void* font, uint32_t letter, float* out)
+	{
+		const Glyph* glyph = static_cast<Font*>(font)->getGlyph(letter);
+		if (glyph != nullptr)
+			*out = glyph->advance.x();
+		return glyph != nullptr;
+	};
 
-	return Vector2f(highestWidth, y);   // text metric
+	return { this, advance, isSubstituable, letterSpacing, getHeight(lineSpacing) };
+}
+
+Vector2f Font::sizeText(const std::string& text, float lineSpacing, float letterSpacing)
+{
+#ifdef HAVE_HARFBUZZ
+	if (needsShaping(text))   // Arabic
+		return measureShapedText(text, lineSpacing, letterSpacing);
+#endif
+
+	const EsFont font = layoutFont(lineSpacing, letterSpacing);
+	return toVector(es_text_size(Utils::RustText::view(text), &font));
 }
 
 float Font::getHeight(float lineSpacing) const   // text metric
@@ -88,54 +51,12 @@ float Font::getLetterHeight()
 	return mSize;   // measure
 }
 
-// Thanks eagle0wl'PR @ Retropie EmulationStation https://github.com/RetroPie/EmulationStation/pull/269/files
-// Breaks up a normal string with newlines to make it fit xLen
-std::string Font::wrapText(std::string text, float maxWidth, float letterSpacing)   // measure
+// Breaks up a normal string with newlines to make it fit maxWidth
+std::string Font::wrapText(const std::string& text, float maxWidth, float letterSpacing)
 {
+	const EsFont font = layoutFont(1.0f, letterSpacing);
 	std::string out;
-
-	int lastCursor = 0;
-
-	while (text.length() > 0)   // find next cut-point
-	{
-		size_t cursor = 0;
-		float lineWidth = 0.0f;
-		size_t lastWhiteSpace = 0;
-		while (lineWidth < maxWidth && cursor < text.length())   // measure
-		{
-			lastCursor = cursor;
-			unsigned int c = Utils::String::chars2Unicode(text, cursor);   // measure
-
-			if (c == (unsigned int)'\n' || c == (unsigned int)'\r')   // explicit break
-				lineWidth = 0.0f;
-			else
-			{
-				Glyph* glyph = getGlyph(c);
-				if (glyph)                                             // measure
-					lineWidth += glyph->advance.x() + letterSpacing;   // measure
-			}
-
-			if (isWhiteSpace(c))   // wrap point
-				lastWhiteSpace = cursor;
-		}
-
-		if (cursor == text.length())   // arrived at end of text.
-		{
-			out += text;    // measure
-			text.erase();   // measure
-		}
-		else   // need to cut at last whitespace or lacking that, the previous cursor.
-		{
-			size_t cut = (lastWhiteSpace != 0) ? lastWhiteSpace : lastCursor;
-			if (cut == 0)
-				break;
-
-			out += text.substr(0, cut) + "\n";
-			text.erase(0, cut);
-			lineWidth = 0.0f;   // NOLINT(clang-analyzer-deadcode.DeadStores): reset for the next line
-		}
-	}
-
+	es_text_wrap(Utils::RustText::view(text), maxWidth, &font, &out, Utils::RustText::append);
 	return out;
 }
 
@@ -147,42 +68,8 @@ Vector2f Font::sizeWrappedText(const std::string& text, float xLen, float lineSp
 
 Vector2f Font::getWrappedTextCursorOffset(const std::string& text, float xLen, size_t stop, float lineSpacing, float letterSpacing)
 {
-	std::string wrappedText = wrapText(text, xLen, letterSpacing);
-
-	float lineWidth = 0.0f;
-	float y = 0.0f;
-
-	size_t wrapCursor = 0;
-	size_t cursor = 0;
-	while (cursor < stop)
-	{
-		unsigned int wrappedCharacter = Utils::String::chars2Unicode(wrappedText, wrapCursor);
-		unsigned int character = Utils::String::chars2Unicode(text, cursor);
-
-		if (wrappedCharacter == '\n' && character != '\n')
-		{
-			// this is where the wordwrap inserted a newline
-			// reset lineWidth and increment y, but don't consume a cursor character
-			lineWidth = 0.0f;
-			y += getHeight(lineSpacing);
-
-			cursor = Utils::String::prevCursor(text, cursor);   // unconsume
-			continue;
-		}
-
-		if (character == '\n')
-		{
-			lineWidth = 0.0f;
-			y += getHeight(lineSpacing);
-			continue;
-		}
-
-		Glyph* glyph = getGlyph(character);
-		if (glyph)
-			lineWidth += glyph->advance.x() + letterSpacing;
-	}
-
-	return Vector2f(lineWidth, y);
+	const EsFont font = layoutFont(lineSpacing, letterSpacing);
+	return toVector(es_text_cursor_place(Utils::RustText::view(text), stop, xLen, &font));
 }
 
 //=============================================================================================================

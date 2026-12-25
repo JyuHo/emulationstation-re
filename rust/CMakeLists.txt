@@ -810,6 +810,13 @@ if(ES_TESTS)
     target_link_libraries(es-rust-gamelist-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-gamelist-parity-tests COMMAND es-rust-gamelist-parity-tests)
 
+    add_executable(es-rust-text-layout-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/text_layout_parity_tests.cpp ${ES_STRINGUTIL})
+    target_include_directories(es-rust-text-layout-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-text-layout-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-text-layout-parity-tests COMMAND es-rust-text-layout-parity-tests)
+
     add_executable(es-rust-theme-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/theme_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldThemeData.cpp

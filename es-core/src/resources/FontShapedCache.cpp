@@ -23,6 +23,7 @@
 #include <hb-ft.h>
 #endif   // shaped cache
 
+#include "es_rust.h"
 #include "resources/FontInternal.h"
 
 #ifdef HAVE_HARFBUZZ   // shaped cache
@@ -49,9 +50,7 @@ TextCache* Font::buildShapedTextCache(const std::string& text, Vector2f offset, 
 		while (cursor < line.length())
 		{
 			const unsigned int cp = Utils::String::chars2Unicode(line, cursor);
-			if ((cp >= 0x0600 && cp <= 0x06FF) || (cp >= 0x0750 && cp <= 0x077F) ||   // shaped cache
-			    (cp >= 0x08A0 && cp <= 0x08FF) || (cp >= 0xFB50 && cp <= 0xFDFF) ||
-			    (cp >= 0xFE70 && cp <= 0xFEFF))
+			if (es_code_is_arabic(cp))   // shaped cache
 			{
 				face = getFaceForChar(cp, &faceIndex);   // shaped cache
 				break;
