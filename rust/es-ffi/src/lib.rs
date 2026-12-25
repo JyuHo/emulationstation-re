@@ -26,6 +26,7 @@ mod emulator_choice;
 mod emulator_features;
 mod expression;
 mod files;
+mod frame_probe;
 mod game_filters;
 mod game_id;
 mod game_name;

@@ -11,8 +11,11 @@
 #include "Settings.h"
 #include "utils/StringUtil.h"
 
+#include "es_rust_render.h"
 #include <SDL3/SDL.h>
+#include <algorithm>
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <stack>
 
@@ -32,15 +35,8 @@ namespace Renderer
 	// shaders that animate on their own, another code path presenting a frame) makes the
 	// frame dirty instead.
 
-	static bool probing = false;
-	static bool probeDirty = false;
-	static uint64_t probeHash = 0;
-	static uint64_t presentedHash = 0;
-	static int presentedFrame = -1;
+	static EsFrameProbe probe = { 0, 0, -1, false, false };
 	static std::atomic<bool> frameInvalidated{ true };
-
-	static constexpr uint64_t HASH_SEED = 0xcbf29ce484222325ull;
-	static constexpr uint64_t HASH_PRIME = 0x100000001b3ull;
 
 	enum class ProbeOp : uint32_t
 	{
@@ -57,53 +53,26 @@ namespace Renderer
 		NoStencil
 	};
 
-	static inline void hashWord(uint64_t value)
-	{
-		probeHash = (probeHash ^ value) * HASH_PRIME;
-	}
-
-	static inline void hashFloat(float value)
-	{
-		uint32_t bits;
-		std::memcpy(&bits, &value, sizeof(bits));
-		hashWord(bits);
-	}
-
 	static inline void hashOp(ProbeOp op, uint64_t arg0 = 0, uint64_t arg1 = 0)
 	{
-		hashWord(static_cast<uint64_t>(op));
-		hashWord(arg0);
-		hashWord(arg1);
+		es_probe_step(&probe, static_cast<uint32_t>(op), arg0, arg1);
 	}
 
 	static void hashVertices(const Vertex* vertices, const unsigned int count)
 	{
-		hashWord(count);
-		if (vertices == nullptr)
-			return;
+		static_assert(sizeof(Vertex) == sizeof(EsVertex) && offsetof(Vertex, tex) == 8 && offsetof(Vertex, col) == offsetof(EsVertex, color));
+		static_assert(offsetof(Vertex, cornerRadius) == offsetof(EsVertex, cornerRadius) && offsetof(Vertex, customShader) == offsetof(EsVertex, shader));
+		es_probe_vertices(&probe, { reinterpret_cast<const EsVertex*>(vertices), vertices == nullptr ? 0 : count });
 
-		for (unsigned int i = 0; i < count; ++i)
-		{
-			const Vertex& v = vertices[i];
-			hashFloat(v.pos.x());
-			hashFloat(v.pos.y());
-			hashFloat(v.tex.x());
-			hashFloat(v.tex.y());
-			hashWord(v.col);
-			hashFloat(v.saturation);
-			hashFloat(v.cornerRadius);
-
-			// A custom shader gets the frame counter as a uniform: it can change every frame.
-			if (v.customShader != nullptr && !v.customShader->path.empty())
-				probeDirty = true;
-		}
+		// A custom shader gets the frame counter as a uniform: it can change every frame.
+		if (vertices != nullptr && std::any_of(vertices, vertices + count, [](const Vertex& v)
+		                               { return v.customShader != nullptr && !v.customShader->path.empty(); }))
+			probe.isNew = true;
 	}
 
 	static void hashMatrix(const Transform4x4f& matrix)
 	{
-		const float* m = reinterpret_cast<const float*>(&matrix);
-		for (int i = 0; i < 16; ++i)
-			hashFloat(m[i]);
+		es_probe_numbers(&probe, { reinterpret_cast<const float*>(&matrix), 16 });
 	}
 
 	void invalidateFrame()
@@ -113,28 +82,18 @@ namespace Renderer
 
 	bool beginFrameProbe()
 	{
-		probeHash = HASH_SEED;
-		// A frame presented outside the main loop (splash screen...) replaced what we know is on screen.
-		probeDirty = frameInvalidated.exchange(false) || getCurrentFrame() != presentedFrame;
-
-		// The frame is already known to differ from the one on screen: the caller draws it
-		// once and skips the probe traversal entirely.
-		probing = !probeDirty;
-		return !probeDirty;
+		return es_probe_begin(&probe, frameInvalidated.exchange(false), getCurrentFrame());
 	}
 
 	bool endFrameProbe()
 	{
-		probing = false;
 		// Textures uploaded while probing (a new video frame...) only show up here
-		const bool dirty = frameInvalidated.exchange(false) || probeDirty || probeHash != presentedHash;
-		presentedHash = probeHash;
-		return dirty;
+		return es_probe_end(&probe, frameInvalidated.exchange(false));
 	}
 
 	void markFramePresented()
 	{
-		presentedFrame = getCurrentFrame();
+		probe.shownFrame = getCurrentFrame();
 	}
 
 	void drawRect(const float _x, const float _y, const float _w, const float _h, const unsigned int _color, const Blend::Factor _srcBlendFactor, const Blend::Factor _dstBlendFactor)
@@ -271,7 +230,7 @@ namespace Renderer
 
 	void bindTexture(const unsigned int _texture)
 	{
-		if (probing)
+		if (probe.isProbing)
 		{
 			hashOp(ProbeOp::BindTexture, _texture);
 			return;
@@ -282,7 +241,7 @@ namespace Renderer
 
 	void drawLines(const Vertex* _vertices, const unsigned int _numVertices, const Blend::Factor _srcBlendFactor, const Blend::Factor _dstBlendFactor)
 	{
-		if (probing)
+		if (probe.isProbing)
 		{
 			hashOp(ProbeOp::Lines, _srcBlendFactor, _dstBlendFactor);
 			hashVertices(_vertices, _numVertices);
@@ -294,7 +253,7 @@ namespace Renderer
 
 	void drawTriangleStrips(const Vertex* _vertices, const unsigned int _numVertices, const Blend::Factor _srcBlendFactor, const Blend::Factor _dstBlendFactor, bool verticesChanged)
 	{
-		if (probing)
+		if (probe.isProbing)
 		{
 			hashOp(ProbeOp::Strips, _srcBlendFactor, _dstBlendFactor);
 			hashVertices(_vertices, _numVertices);
@@ -306,15 +265,11 @@ namespace Renderer
 
 	void drawSolidRectangle(const float _x, const float _y, const float _w, const float _h, const unsigned int _fillColor, const unsigned int _borderColor, float borderWidth, float cornerRadius)
 	{
-		if (probing)
+		if (probe.isProbing)
 		{
 			hashOp(ProbeOp::Rectangle, _fillColor, _borderColor);
-			hashFloat(_x);
-			hashFloat(_y);
-			hashFloat(_w);
-			hashFloat(_h);
-			hashFloat(borderWidth);
-			hashFloat(cornerRadius);
+			const float place[] = { _x, _y, _w, _h, borderWidth, cornerRadius };
+			es_probe_numbers(&probe, { place, 6 });
 			return;
 		}
 
@@ -323,7 +278,7 @@ namespace Renderer
 
 	void drawTriangleFan(const Vertex* _vertices, const unsigned int _numVertices, const Blend::Factor _srcBlendFactor, const Blend::Factor _dstBlendFactor)
 	{
-		if (probing)
+		if (probe.isProbing)
 		{
 			hashOp(ProbeOp::Fan, _srcBlendFactor, _dstBlendFactor);
 			hashVertices(_vertices, _numVertices);
@@ -345,7 +300,7 @@ namespace Renderer
 
 	void setProjection(const Transform4x4f& _projection)
 	{
-		if (probing)
+		if (probe.isProbing)
 		{
 			hashOp(ProbeOp::Projection);
 			hashMatrix(_projection);
@@ -357,7 +312,7 @@ namespace Renderer
 
 	void setMatrix(const Transform4x4f& _matrix)
 	{
-		if (probing)
+		if (probe.isProbing)
 		{
 			hashOp(ProbeOp::Matrix);
 			hashMatrix(_matrix);
@@ -369,9 +324,9 @@ namespace Renderer
 
 	void blurBehind(const float _x, const float _y, const float _w, const float _h, const float blurSize)
 	{
-		if (probing)
+		if (probe.isProbing)
 		{
-			probeDirty = true;
+			probe.isNew = true;
 			return;
 		}
 
@@ -382,9 +337,9 @@ namespace Renderer
 
 	void postProcessShader(const std::string& path, const float _x, const float _y, const float _w, const float _h, const std::map<std::string, std::string>& parameters, unsigned int* data)
 	{
-		if (probing)
+		if (probe.isProbing)
 		{
-			probeDirty = true;
+			probe.isNew = true;
 			return;
 		}
 
@@ -399,7 +354,7 @@ namespace Renderer
 	void setViewport(const Rect& _viewport)
 	{
 		viewPort = _viewport;
-		if (probing)
+		if (probe.isProbing)
 		{
 			hashOp(ProbeOp::Viewport, (uint64_t(uint32_t(_viewport.x)) << 32) | uint32_t(_viewport.y), (uint64_t(uint32_t(_viewport.w)) << 32) | uint32_t(_viewport.h));
 			return;
@@ -410,7 +365,7 @@ namespace Renderer
 
 	void setScissor(const Rect& _scissor)
 	{
-		if (probing)
+		if (probe.isProbing)
 		{
 			hashOp(ProbeOp::Scissor, (uint64_t(uint32_t(_scissor.x)) << 32) | uint32_t(_scissor.y), (uint64_t(uint32_t(_scissor.w)) << 32) | uint32_t(_scissor.h));
 			return;
@@ -421,7 +376,7 @@ namespace Renderer
 
 	void setStencil(const Vertex* _vertices, const unsigned int _numVertices)
 	{
-		if (probing)
+		if (probe.isProbing)
 		{
 			hashOp(ProbeOp::Stencil);
 			hashVertices(_vertices, _numVertices);
@@ -433,7 +388,7 @@ namespace Renderer
 
 	void disableStencil()
 	{
-		if (probing)
+		if (probe.isProbing)
 		{
 			hashOp(ProbeOp::NoStencil);
 			return;
@@ -470,7 +425,7 @@ namespace Renderer
 
 	bool isFrameProbeActive()
 	{
-		return probing;
+		return probe.isProbing;
 	}
 
 	size_t getTotalMemUsage()
