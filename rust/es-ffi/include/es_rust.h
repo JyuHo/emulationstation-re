@@ -2207,6 +2207,63 @@ extern "C"
 	void es_versus_ticket(EsText answer, void* out, EsAppend append);
 	int32_t es_versus_waiting(EsText answer, const EsVersus* versus);   // how many players, or -1 when the answer is wrong
 	EsVersusSearchState es_versus_search_state(EsText answer, void* out, EsSetVersusOpponent set);
+
+	// The ranking of the matches
+	enum class EsVersusStage : uint8_t
+	{
+		Idle,   // between two matches
+		Started,
+		Rounds   // at least one was won
+	};
+
+	enum class EsVersusStandingState : uint8_t
+	{
+		Open,
+		Over,      // nothing will change anymore
+		Unknown,   // not a match for the ranking
+		Wrong
+	};
+
+	struct EsVersusStanding
+	{
+		EsVersusStandingState state;
+		uint32_t counted;
+		int32_t rating;
+		int32_t change;
+	};
+
+	struct EsVersusRecord
+	{
+		int32_t rating;
+		uint32_t won;
+		uint32_t lost;
+		uint32_t drawn;
+	};
+
+	struct EsVersusRanked
+	{
+		EsText name;
+		EsText avatar;
+		uint8_t color;
+		EsVersusRecord record;
+	};
+
+	struct EsVersusOwnRank
+	{
+		bool known;       // false for somebody who did not play this game
+		uint32_t place;   // from 1, or 0 before enough matches
+		uint32_t missing;
+		EsVersusRecord record;
+	};
+
+	typedef void (*EsAddVersusRanked)(void* out, const EsVersusRanked* player);   // must not throw
+
+	// The results since the start, one letter for each match
+	EsVersusStage es_versus_progress(const EsVersusWatch* watch, void* out, EsAppend append);
+	void es_versus_news(EsText ticket, EsText results, EsVersusStage stage, bool left, void* out, EsAppend append);
+	EsVersusStanding es_versus_standing(EsText answer);
+	void es_versus_ask_ranking(const EsVersus* versus, EsText key, void* out, EsAppend append);   // the key can be empty
+	bool es_versus_ranking(EsText answer, EsVersusOwnRank* own, void* out, EsAddVersusRanked add);
 }
 
 #endif   // ES_RUST_H

@@ -11,11 +11,17 @@ import urllib.error
 import urllib.request
 
 SERVER = sys.argv[1].rstrip("/")
+# Cloudflare writes the address of each player: only a server of tests believes another one
+IS_LOCAL = "//127.0.0.1" in SERVER
+HOME = f"203.0.113.{secrets.randbelow(250) + 1}"
+homes = {}  # of the tickets
 
 
-def call(path, body=None, raw=None):
+def call(path, body=None, raw=None, home=None):
     data = raw if raw is not None else json.dumps(body).encode() if body is not None else None
     request = urllib.request.Request(SERVER + path, data, {"User-Agent": "versus-try"})
+    if IS_LOCAL:
+        request.add_header("cf-connecting-ip", home or homes.get((body or {}).get("ticket"), HOME))
     try:
         with urllib.request.urlopen(request, timeout=40) as answer:
             return answer.status, json.load(answer)
@@ -23,9 +29,9 @@ def call(path, body=None, raw=None):
         return error.code, json.load(error)
 
 
-def search(name, game="sfiii3", player=None, **pings):
+def search(name, game="sfiii3", player=None, home=None, **pings):
     same = {"game_sum": "0" * 32, "core_sum": "1" * 32} | ({"player": player} if player else {})
-    return call("/v1/search", {"game": game, "name": name, "pings": pings or {"madrid": 30}, **same})
+    return call("/v1/search", {"game": game, "name": name, "pings": pings or {"madrid": 30}, **same}, home=home)
 
 
 def check(what, right):
@@ -85,6 +91,88 @@ check("a wrong avatar", search("Known", player=cat | {"avatar": "../cat"})[0] ==
 check("a player is removed", call("/v1/forget", {"token": cat["token"]}) == (200, {}))
 check("somebody unknown too", call("/v1/forget", {"token": secrets.token_hex(32)}) == (200, {}))
 check("not without a token", call("/v1/forget", {})[0] == 400)
+
+
+def meet(ken, ryu, pause=0):
+    """Both players find each other, think for a while, and accept"""
+    both = (("Ken", ken, "192.0.2." + HOME[10:]), ("Ryu", ryu, "198.51.100." + HOME[10:]))
+    tickets = [search(name, player=player, home=home)[1] for name, player, home in both]
+    homes.update({ticket["ticket"]: home for ticket, (*_, home) in zip(tickets, both, strict=True)})
+    call("/v1/wait", tickets[1])
+    call("/v1/wait", tickets[0])
+    time.sleep(pause)
+    answers = [None, None]
+
+    def accept(i):
+        answers[i] = call("/v1/accept", tickets[i])[1]
+
+    threads = [threading.Thread(target=accept, args=(i,)) for i in range(2)]
+    [thread.start() for thread in threads]
+    [thread.join() for thread in threads]
+    assert answers == [{"state": "ready"}] * 2, answers
+    return [ticket["ticket"] for ticket in tickets]
+
+
+def news(ticket, results, stage="idle", left=False):
+    return call("/v1/news", {"ticket": ticket, "results": results, "stage": stage, "left": left})
+
+
+def ranking(player=None, game="sfiii3"):
+    return call("/v1/ranking", {"game": game} | ({"token": player["token"]} if player else {}))[1]
+
+
+ken, ryu = ({"token": secrets.token_hex(32), "avatar": name, "color": 1} for name in ("ninja", "boxer"))
+# the host forgets everything after 10 seconds without work, unless the server prevents it
+a, b = meet(ken, ryu, pause=13)
+check("a match is not forgotten while the players think", True)
+status, standing = news(a, "", "started")
+if standing["state"] == "unknown":
+    # one address for both players: it must not count
+    check("two players of one home are not ranked", ranking(ken).get("you") is None)
+else:
+    check("the match is followed", standing["state"] == "open" and standing["counted"] == 0)
+    time.sleep(13)
+    check("one player is not enough", news(a, "W")[1]["counted"] == 0)
+    _, standing = news(b, "L")
+    check("both agree: it counts", standing["counted"] == 1 and standing["change"] < -100)
+    check("the winner knows it too", news(a, "W")[1]["change"] > 100)
+    check("nobody changes the past", news(a, "L")[0] == 400)
+    check("the next match", news(a, "WW", "started") and news(b, "LL", "rounds")[1]["counted"] == 2)
+    news(a, "WW", "rounds")
+    news(b, "LL", "rounds", left=False)
+    thread = threading.Thread(target=lambda: answers.update(left=news(b, "LL", "rounds", left=True)[1]))
+    thread.start()
+    time.sleep(1.5)
+    _, standing = news(a, "WW", "rounds", left=True)
+    thread.join()
+    check(
+        "who leaves loses", standing["state"] == "over" and standing["counted"] == 3 and answers["left"]["counted"] == 3
+    )
+    you = ranking(ken)["you"]
+    check("the ranking knows them", (you["won"], you["lost"], you["missing"]) == (3, 0, 7) and "place" not in you)
+    check("ten matches are needed", ranking()["players"] == [])
+    a, b = meet(ken, ryu)
+    news(a, "W")
+    check(
+        "they disagree: it does not count",
+        news(b, "W")[1] == {"state": "over", "counted": 0, "rating": 0.0, "change": 0.0},
+    )
+    a, b = meet(ken, ryu)
+    news(a, "L" * 6)
+    news(b, "W" * 6)
+    a, b = meet(ken, ryu)
+    news(a, "W" * 3)
+    _, standing = news(b, "L" * 3)
+    check("the same opponent counts less, then nothing", standing["counted"] == 1)
+    board = ranking(ryu)
+    check("a place after ten matches", board["you"].get("place") in (1, 2) and len(board["players"]) == 2)
+    shown = json.dumps(ranking())
+    check("no token, no friend code", ken["token"] not in shown and "code" not in shown and "you" not in shown)
+for player in (ken, ryu):
+    call("/v1/forget", {"token": player["token"]})
+check("the ranking forgets them", "you" not in ranking(ken))
+check("a wrong ranking", call("/v1/ranking", {"game": "../x"})[0] == 400)
+check("wrong news", news("0" * 32, "WX")[0] == 400)
 
 _, alone = search("Alone")
 start = time.time()

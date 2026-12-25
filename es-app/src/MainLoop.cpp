@@ -24,6 +24,7 @@
 #include "romm/RommSync.h"
 #include "scrapers/ThreadedScraper.h"
 #include "utils/Platform.h"
+#include "versus/VersusNews.h"
 #include "versus/VersusWait.h"
 #include "views/ViewController.h"
 
@@ -201,6 +202,7 @@ void shutdownEmulationStation(Window& window, char* argv[])
 	Romm::stopOnDemand();
 
 	VersusWait::stop();
+	VersusNews::stop();
 	WatchersManager::stop();
 	ThreadedHasher::stop();
 	ThreadedScraper::stop();

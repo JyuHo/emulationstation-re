@@ -4668,6 +4668,36 @@ msgstr ""
 msgid "What to do to play this game"
 msgstr ""
 
+msgid "OTHER GAMES"
+msgstr ""
+
+#, c-format
+msgid "%i points"
+msgstr ""
+
+#, c-format
+msgid "%i won, %i lost"
+msgstr ""
+
+#, c-format
+msgid "PLACE %i"
+msgstr ""
+
+msgid "Nobody has a place yet: ten matches are needed."
+msgstr ""
+
+msgid "You did not play this game for the ranking yet."
+msgstr ""
+
+msgid "Only quick matches count, between two players who have a profile and do not share the same connection. Leaving after a round loses the match."
+msgstr ""
+
+#, c-format
+msgid "%i match before a place"
+msgid_plural "%i matches before a place"
+msgstr[0] ""
+msgstr[1] ""
+
 msgid "You do not have this game"
 msgstr ""
 

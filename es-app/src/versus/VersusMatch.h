@@ -32,6 +32,7 @@ struct VersusMatch
 	std::shared_ptr<const Versus> versus;
 	std::string nickname;
 	std::string password;
+	std::string ticket;               // of the server that found the opponent; a friend has none
 	bool announce = true;             // in the public lobby
 	std::string relay;                // "address|port", or nothing
 	std::optional<VersusRoom> room;   // the one to join; the host has none

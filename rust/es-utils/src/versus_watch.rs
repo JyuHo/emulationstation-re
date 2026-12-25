@@ -2,9 +2,10 @@
 
 use crate::challenge_watch::Memory;
 use crate::versus::{Duel, Event, Outcome, Referee};
+use crate::versus_ranking::{Progress, Stage};
 use std::io;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
@@ -41,8 +42,31 @@ impl Score {
     }
 }
 
+/// The letter of a match in `Progress`
+fn letter(outcome: Outcome, side: usize) -> u8 {
+    match outcome {
+        Outcome::Won(winner) if winner == side => b'W',
+        Outcome::Won(_) => b'L',
+        Outcome::Draw => b'D',
+        Outcome::Abandoned => b'A',
+    }
+}
+
+/// What both threads share
+#[derive(Default)]
+struct Shared {
+    stop: AtomicBool,
+    progress: Mutex<Progress>,
+}
+
+impl Shared {
+    fn change(&self, change: impl FnOnce(&mut Progress)) {
+        change(&mut self.progress.lock().unwrap_or_else(PoisonError::into_inner));
+    }
+}
+
 pub struct Watch {
-    stop: Arc<AtomicBool>,
+    shared: Arc<Shared>,
     thread: JoinHandle<Score>,
 }
 
@@ -51,13 +75,13 @@ fn follow(
     duel: &Duel,
     side: usize,
     messages: &Messages,
-    stop: &AtomicBool,
+    shared: &Shared,
 ) -> Score {
     let clock = Instant::now();
     let mut referee = Referee::new(duel.target);
     let mut score = Score::default();
     let mut playing = false;
-    while !stop.load(Ordering::Relaxed) {
+    while !shared.stop.load(Ordering::Relaxed) {
         thread::sleep(PERIOD);
         let Some(sample) = memory.versus(duel) else {
             continue;
@@ -65,11 +89,16 @@ fn follow(
         match referee.sample(clock.elapsed().as_secs_f64(), sample) {
             Some(Event::Started) => {
                 playing = true;
+                shared.change(|progress| progress.stage = Stage::Started);
                 memory.say(&messages.started);
             }
             Some(Event::Over(outcome, _)) => {
                 playing = false;
                 score.add(outcome, side);
+                shared.change(|progress| {
+                    progress.results.push(letter(outcome, side));
+                    progress.stage = Stage::Idle;
+                });
                 match outcome {
                     Outcome::Won(winner) if winner == side => memory.say(&messages.won),
                     Outcome::Won(_) => memory.say(&messages.lost),
@@ -77,7 +106,8 @@ fn follow(
                     Outcome::Abandoned => {}
                 }
             }
-            Some(Event::Wins(_)) | None => {}
+            Some(Event::Wins(_)) => shared.change(|progress| progress.stage = Stage::Rounds),
+            None => {}
         }
     }
     if playing {
@@ -90,17 +120,23 @@ impl Watch {
     /// `RetroArch` does not have to be started yet.
     pub fn start(duel: &Duel, port: u16, side: usize, messages: Messages) -> io::Result<Self> {
         let memory = Memory::open(port)?;
-        let stop = Arc::new(AtomicBool::new(false));
-        let (duel, stopped) = (duel.clone(), Arc::clone(&stop));
+        let shared = Arc::new(Shared::default());
+        let (duel, own) = (duel.clone(), Arc::clone(&shared));
         let thread = thread::Builder::new()
             .name("versus".into())
-            .spawn(move || follow(memory, &duel, side, &messages, &stopped))?;
-        Ok(Watch { stop, thread })
+            .spawn(move || follow(memory, &duel, side, &messages, &own))?;
+        Ok(Watch { shared, thread })
+    }
+
+    /// What happened until now
+    pub fn progress(&self) -> Progress {
+        let progress = self.shared.progress.lock();
+        progress.unwrap_or_else(PoisonError::into_inner).clone()
     }
 
     /// To call once the emulator is closed
     pub fn finish(self) -> Score {
-        self.stop.store(true, Ordering::Relaxed);
+        self.shared.stop.store(true, Ordering::Relaxed);
         self.thread.join().unwrap_or_default()
     }
 }
@@ -158,6 +194,11 @@ mod tests {
             *left.lock().unwrap() = wins;
             thread::sleep(Duration::from_millis(1100));
         }
+        let progress = watch.progress();
+        assert_eq!(
+            (&progress.results[..], progress.stage),
+            (&b"L"[..], Stage::Started)
+        );
         let score = watch.finish();
         stop.store(true, Ordering::Relaxed);
         thread.join().unwrap();

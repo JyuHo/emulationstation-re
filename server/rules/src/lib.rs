@@ -5,9 +5,12 @@
 
 pub mod guard;
 pub mod players;
+pub mod rating;
+pub mod session;
 
 use players::{Face, Identity};
 use serde::{Deserialize, Serialize};
+use session::Pair;
 use std::collections::{BTreeMap, HashMap};
 
 /// The letters of `es_utils::versus_room::Code`
@@ -101,6 +104,8 @@ struct Found {
 struct Player {
     search: Search,
     face: Option<Face>,
+    /// The friend code of who has a profile
+    code: Option<String>,
     /// Only counted, and forgotten with the ticket
     address: String,
     since: Time,
@@ -116,7 +121,7 @@ pub struct Queue {
     arrivals: u64,
 }
 
-fn is_word(text: &str, longest: usize) -> bool {
+pub fn is_word(text: &str, longest: usize) -> bool {
     let right = |byte: u8| byte.is_ascii_alphanumeric() || b"._-".contains(&byte);
     (1..=longest).contains(&text.len()) && text.bytes().all(right)
 }
@@ -192,9 +197,12 @@ impl Queue {
             return Err(Refusal::Wrong);
         }
         // the token has nothing to do here
-        let face = match search.player.take() {
-            Some(player) => Some(player.face().ok_or(Refusal::Wrong)?),
-            None => None,
+        let (face, code) = match search.player.take() {
+            Some(player) => (
+                Some(player.face().ok_or(Refusal::Wrong)?),
+                Some(player.token.friend_code()),
+            ),
+            None => (None, None),
         };
         self.players.retain(|_, player| !player.is_gone(now));
         if self.players.len() >= MOST_PLAYERS {
@@ -209,6 +217,7 @@ impl Queue {
         let player = Player {
             search,
             face,
+            code,
             address,
             since: now,
             seen: now,
@@ -292,6 +301,29 @@ impl Queue {
         }
     }
 
+    /// The two players of a match that starts, when it counts for the ranking: both have a profile, not the same one, and
+    /// are not in the same home, where one person could play for two. An empty address is not known: a server of tests.
+    pub fn pair(&self, ticket: &Ticket) -> Option<Pair> {
+        let player = self.players.get(ticket)?;
+        let found = player.found.as_ref()?;
+        let opponent = self.players.get(&found.opponent)?;
+        let codes = [player.code.clone()?, opponent.code.clone()?];
+        let same_home = !player.address.is_empty() && player.address == opponent.address;
+        let right = codes[0] != codes[1] && !same_home;
+        right.then(|| Pair {
+            game: player.search.game.clone(),
+            tickets: [*ticket, found.opponent],
+            codes,
+        })
+    }
+
+    /// This player could not be written: their matches do not count
+    pub fn unrank(&mut self, ticket: &Ticket) {
+        if let Some(player) = self.players.get_mut(ticket) {
+            player.code = None;
+        }
+    }
+
     pub fn leave(&mut self, ticket: &Ticket) {
         self.players.remove(ticket);
     }
@@ -369,6 +401,38 @@ mod tests {
         assert_eq!(queue.ask(&[3; 16], SEED, 60), State::Waiting);
         assert_eq!(queue.ask(&[1; 16], [1; 8], 70), first);
         assert_eq!(queue.counts(70)["sfiii3"], 1);
+    }
+
+    #[test]
+    fn ranked_pairs() {
+        let meet = |tokens: [Option<&str>; 2], homes: [&str; 2]| {
+            let mut queue = Queue::default();
+            for id in 0..2_u8 {
+                let side = usize::from(id);
+                let mut search = search("Ken");
+                search.player = tokens[side].map(|token| Identity {
+                    token: token.repeat(64).try_into().unwrap(),
+                    avatar: "cat".into(),
+                    color: 1,
+                });
+                let home = homes[side].to_owned();
+                queue.enter([id; 16], search, home, 0).unwrap();
+            }
+            assert_eq!(queue.pair(&[0; 16]), None);
+            queue.ask(&[0; 16], SEED, 1);
+            queue.pair(&[0; 16])
+        };
+        let pair = meet([Some("a"), Some("b")], ["x", "y"]).unwrap();
+        assert_eq!((&*pair.game, pair.tickets), ("sfiii3", [[0; 16], [1; 16]]));
+        assert_ne!(pair.codes[0], pair.codes[1]);
+        assert!(meet([Some("a"), Some("b")], ["", ""]).is_some());
+        for (tokens, homes) in [
+            ([Some("a"), Some("b")], ["x", "x"]),
+            ([Some("a"), Some("a")], ["x", "y"]),
+            ([Some("a"), None], ["x", "y"]),
+        ] {
+            assert_eq!(meet(tokens, homes), None);
+        }
     }
 
     #[test]

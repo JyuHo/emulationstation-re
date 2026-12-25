@@ -1,9 +1,10 @@
 # Matchmaking server
 
 Puts two players of **VERSUS > QUICK MATCH** together. It gives both the same code, and the match then goes on as one between
-friends: the server never sees it. See [docs/versus.md](../docs/versus.md).
+friends: the server never sees it. It keeps the ranking of each game with what both players say of their match. See [docs/versus.md](../docs/versus.md).
 
 * `rules/`: who plays whom, and who asks too much. Plain Rust, without the web nor the clock, so that the host can change.
+* `rules/src/session.rs` judges the matches, and `rules/src/rating.rs` computes the ranking.
 * `worker/`: the web side, for Cloudflare Workers. One Durable Object holds the queue in its memory.
 
 ## Requests
@@ -16,6 +17,8 @@ friends: the server never sees it. See [docs/versus.md](../docs/versus.md).
 | `POST /v1/accept` | `ticket` | after 20 seconds at most: `waiting` for the other player, `ready`, `refused` or `unknown` |
 | `POST /v1/leave` | `ticket` | `{}` |
 | `POST /v1/forget` | `token` | `{}`: the player is removed, if there was one |
+| `POST /v1/news` | `ticket`, `results` (`"WLD"`, one letter for each match since the start; `A` for one that the game stopped), `stage` (`idle`, `started`, `rounds`), `left` | `state` (`open`, `over`, `unknown` when it is not for the ranking), `counted`, `rating`, `change`. Once `left`, after 20 seconds at most |
+| `POST /v1/ranking` | `game`, and `token` for who has a profile | `players`: the 100 best ones; `you`: `rating`, `won`, `lost`, `drawn`, `missing` (matches before a place), `place` |
 
 An error is `{"error": "…"}`: 400 for a wrong request, 429 for a player in a hurry, 403 for a refused address, 503 when it is full.
 
@@ -25,17 +28,28 @@ An error is `{"error": "…"}`: 400 for a wrong request, 429 for a player in a h
 * **Good connection.** The pings of both players to a relay are added, and the best relay is kept: 80 ms at most, 150 ms once
   both have waited for 15 seconds, never more.
 * **Both accept.** The match starts when both players have accepted it, within 35 seconds. Who refuses leaves.
+* **The ranking.** A quick match counts when both players have a profile and are not behind the same address.
+  * Both ES must say the same result. Otherwise nothing counts, and who disagrees with 5 different players in 30 days is suspended
+    until these disagreements are 30 days old.
+  * Who leaves during a match loses it, once a round was won. ES sends its news every 20 seconds, and 60 seconds without any are
+    the same as leaving. When both disappear, nothing counts.
+  * Glicko-2, one match at a time. On one day, the first 3 matches against the same player count in full, the next 3 for a half, the
+    next 4 for a quarter, then nothing.
+  * A place after 10 matches.
 * **Too many requests.** More than 60 in a minute: wait. More than 240, or 20 wrong ones: the address is refused for 24 hours. ES
   makes about 5 in a minute, so several players can share one address. The refusal protects the queue, but Cloudflare still
   counts each refused request in the daily limit of the account.
 
 ## What it keeps
 
-The pings and the addresses stay in memory while a player waits. Two things are written:
+The pings, the addresses and the matches that are being played stay in memory: when the server stops, these matches do not count.
+What is written:
 
 * **The players who have a profile**: friend code, sum of the token, name, avatar, colour, day of the last visit. They are removed when
   they ask for it, or after a year without a visit. At most 10 new ones a day from one address, and 10,000 in all: beyond, the
   player can still play, but is not written. See [docs/online.md](../docs/online.md).
+* **Their rankings**: for each game, the rating, how many matches were won, lost and drawn, and the day of the last one.
+* **Who met whom today**, with how many matches, and **who disagreed with whom**, for 30 days. No match is written by itself.
 * **Who is refused**: a salted sum of the address, removed after 24 hours.
 
 ## Try it, publish it
