@@ -203,7 +203,7 @@ msgid "SPINNER"
 msgstr "SPINNER"
 
 msgid "DOWNLOADED"
-msgstr ""
+msgstr "TÉLÉCHARGÉ"
 
 msgid "HAVING MEDIAS"
 msgstr "AYANT DES MÉDIAS"
@@ -640,26 +640,26 @@ msgid "NO GAMES FIT THAT CRITERIA."
 msgstr "AUCUN JEU NE CORRESPOND."
 
 msgid "The Bezel Project's systems list is empty"
-msgstr ""
+msgstr "La liste des systèmes de The Bezel Project est vide"
 
 msgid "The Bezel Project has no bezels for this system"
-msgstr ""
+msgstr "The Bezel Project n'a pas de bezels pour ce système"
 
 msgid "Unknown system"
-msgstr ""
+msgstr "Système inconnu"
 
 msgid "Downloading the list of bezels"
-msgstr ""
+msgstr "Téléchargement de la liste des bezels"
 
 msgid "Too many downloads failed"
-msgstr ""
+msgstr "Trop de téléchargements ont échoué"
 
 msgid "None of your games has a bezel"
-msgstr ""
+msgstr "Aucun de vos jeux n'a de bezel"
 
 #, c-format
 msgid "%d games with their own bezel"
-msgstr ""
+msgstr "%d jeux avec leur propre bezel"
 
 msgid "Cannot download the catalog"
 msgstr "Impossible de télécharger le catalogue"
@@ -758,7 +758,7 @@ msgid "PLEASE WAIT"
 msgstr "VEUILLEZ PATIENTER"
 
 msgid "THE BEZEL PROJECT HAS NO BEZELS FOR YOUR SYSTEMS"
-msgstr ""
+msgstr "THE BEZEL PROJECT N'A PAS DE BEZELS POUR VOS SYSTÈMES"
 
 msgid "UPDATE"
 msgstr "METTRE À JOUR"
@@ -1007,10 +1007,10 @@ msgid "SHORTCUTS"
 msgstr "RACCOURCIS"
 
 msgid "RAM"
-msgstr ""
+msgstr "RAM"
 
 msgid "VRAM"
-msgstr ""
+msgstr "VRAM"
 
 msgid "RESUME"
 msgstr "REPRENDRE"
@@ -1073,7 +1073,7 @@ msgid "DELETE"
 msgstr "SUPPRIMER"
 
 msgid "NAVIGATE"
-msgstr ""
+msgstr "NAVIGUER"
 
 msgid "CONTROLLER SETTINGS"
 msgstr "PARAMÈTRES DES MANETTES"
@@ -1512,10 +1512,10 @@ msgid "FIND SIMILAR GAMES..."
 msgstr "TROUVER LES JEUX SIMILAIRES…"
 
 msgid "DOWNLOAD FROM ROMM"
-msgstr ""
+msgstr "TÉLÉCHARGER DEPUIS ROMM"
 
 msgid "GAME DOWNLOADED"
-msgstr ""
+msgstr "JEU TÉLÉCHARGÉ"
 
 msgid "DELETE ITEM"
 msgstr "SUPPRIMER L’ÉLÉMENT"
@@ -2088,34 +2088,34 @@ msgid "VSYNC"
 msgstr "SYNCHRONISATION VERTICALE"
 
 msgid "RENDER ON DEMAND"
-msgstr ""
+msgstr "AFFICHAGE À LA DEMANDE"
 
 msgid "Skip frames that are identical to the frame already on screen."
-msgstr ""
+msgstr "Ne pas redessiner les images identiques à celle déjà à l'écran."
 
 msgid "BLUR MENU BACKGROUND"
-msgstr ""
+msgstr "FLOUTER L'ARRIÈRE-PLAN DES MENUS"
 
 msgid "Apply a frosted-glass blur behind modal dialogs."
-msgstr ""
+msgstr "Applique un effet de verre dépoli derrière les fenêtres de dialogue."
 
 msgid "SUBPIXEL TEXT"
-msgstr ""
+msgstr "TEXTE SUBPIXEL"
 
 msgid "Use fractional glyph positions for smoother text motion (experimental)."
-msgstr ""
+msgstr "Place les lettres au sous-pixel près, pour un défilement du texte plus fluide (expérimental)."
 
 msgid "VIDEO PREVIEWS"
-msgstr ""
+msgstr "APERÇUS VIDÉO"
 
 msgid "Play game videos in the gamelist and system views."
-msgstr ""
+msgstr "Lit les vidéos des jeux dans les listes de jeux et la vue des systèmes."
 
 msgid "ECO MODE"
-msgstr ""
+msgstr "MODE ÉCO"
 
 msgid "Stop video previews and cap the interface at 30 fps."
-msgstr ""
+msgstr "Arrête les aperçus vidéo et limite l'interface à 30 images par seconde."
 
 msgid "ANTI-ALIASING (MSAA)"
 msgstr "ANTICRÉNELAGE (MSAA)"
@@ -2495,7 +2495,7 @@ msgid "ENABLE ROMM INTEGRATION"
 msgstr "ACTIVER L'INTÉGRATION ROMM"
 
 msgid "Connect to a RomM server and use its library as a game source."
-msgstr ""
+msgstr "Se connecter à un serveur RomM et utiliser sa bibliothèque comme source de jeux."
 
 msgid "ADVANCED"
 msgstr "AVANCÉ"
@@ -3134,7 +3134,7 @@ msgid "PASSWORD"
 msgstr "MOT DE PASSE"
 
 msgid "WEB API KEY"
-msgstr ""
+msgstr "CLÉ D'API WEB"
 
 msgid "Disable loading states, rewind and cheats for more points."
 msgstr ""
@@ -3646,19 +3646,19 @@ msgid "SCREENSCRAPER"
 msgstr "SCREENSCRAPER"
 
 msgid "DEVELOPER ID"
-msgstr ""
+msgstr "IDENTIFIANT DÉVELOPPEUR"
 
 msgid "DEVELOPER PASSWORD"
-msgstr ""
+msgstr "MOT DE PASSE DÉVELOPPEUR"
 
 msgid "HFSDB"
-msgstr ""
+msgstr "HFSDB"
 
 msgid "THEGAMESDB"
-msgstr ""
+msgstr "THEGAMESDB"
 
 msgid "API KEY"
-msgstr ""
+msgstr "CLÉ D'API"
 
 msgid "IGDB"
 msgstr "IGDB"
@@ -3983,10 +3983,10 @@ msgid "SCREEN READER DISABLED"
 msgstr "LECTEUR D’ÉCRAN DÉSACTIVÉ"
 
 msgid "SCREENSHOT SAVED"
-msgstr ""
+msgstr "CAPTURE D'ÉCRAN ENREGISTRÉE"
 
 msgid "SCREENSHOT FAILED"
-msgstr ""
+msgstr "ÉCHEC DE LA CAPTURE D'ÉCRAN"
 
 msgid ""
 "CALIBRATING GUN\n"
@@ -5469,3 +5469,44 @@ msgid "%i second to answer"
 msgid_plural "%i seconds to answer"
 msgstr[0] "%i seconde pour répondre"
 msgstr[1] "%i secondes pour répondre"
+
+msgid "GROUP GAME CLONES/VERSIONS"
+msgstr "REGROUPER LES CLONES/VERSIONS D'UN JEU"
+
+msgid "Show single entry for games with clones / multiple versions"
+msgstr "Afficher une seule entrée pour les jeux qui ont des clones ou plusieurs versions"
+
+msgid "ASK WHICH VERSION TO LAUNCH"
+msgstr "DEMANDER QUELLE VERSION LANCER"
+
+msgid ""
+"Show the list of versions when launching a grouped game. When off, the "
+"default version chosen in the game options is launched."
+msgstr "Affiche la liste des versions au lancement d'un jeu regroupé. Si désactivé, la version par défaut choisie dans les options du jeu est lancée."
+
+msgid "DEFAULT VERSION"
+msgstr "VERSION PAR DÉFAUT"
+
+msgid "SHOW MULTIPLE VERSIONS ICON"
+msgstr "AFFICHER L'ICÔNE DES VERSIONS MULTIPLES"
+
+msgid "STEAMGRIDDB"
+msgstr "STEAMGRIDDB"
+
+msgid "Parent game"
+msgstr "Jeu parent"
+
+msgid "enter path to parent game"
+msgstr "entrez le chemin du jeu parent"
+
+msgid "Default version"
+msgstr "Version par défaut"
+
+msgid "version launched for this game"
+msgstr "version lancée pour ce jeu"
+
+msgid "Requests limit exceeded"
+msgstr "Limite de requêtes dépassée"
+
+msgid "SELECT VERSION"
+msgstr "CHOISIR LA VERSION"

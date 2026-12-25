@@ -106,16 +106,16 @@ msgid "PACKAGE REMOVED SUCCESSFULLY"
 msgstr "PAQUETE DESINSTALADO CORRECTAMENTE"
 
 msgid "EMULATOR INSTALLED SUCCESSFULLY"
-msgstr ""
+msgstr "EMULADOR INSTALADO CORRECTAMENTE"
 
 msgid "EMULATOR REMOVED SUCCESSFULLY"
-msgstr ""
+msgstr "EMULADOR ELIMINADO CORRECTAMENTE"
 
 msgid "CORE INSTALLED SUCCESSFULLY"
-msgstr ""
+msgstr "NÚCLEO INSTALADO CORRECTAMENTE"
 
 msgid "CORE REMOVED SUCCESSFULLY"
-msgstr ""
+msgstr "NÚCLEO ELIMINADO CORRECTAMENTE"
 
 msgid "SLOT"
 msgstr "RANURA"
@@ -202,7 +202,7 @@ msgid "SPINNER"
 msgstr "RULETA"
 
 msgid "DOWNLOADED"
-msgstr ""
+msgstr "DESCARGADO"
 
 msgid "HAVING MEDIAS"
 msgstr "TIENE MEDIOS"
@@ -575,7 +575,7 @@ msgstr "Multidisco"
 
 #, c-format
 msgid "UPDATE %s AVAILABLE"
-msgstr ""
+msgstr "ACTUALIZACIÓN %s DISPONIBLE"
 
 msgid "INVALID CONTENT"
 msgstr "CONTENIDO NO VÁLIDO"
@@ -639,86 +639,86 @@ msgid "NO GAMES FIT THAT CRITERIA."
 msgstr "NINGÚN JUEGO SE AJUSTA AL CRITERIO."
 
 msgid "The Bezel Project's systems list is empty"
-msgstr ""
+msgstr "La lista de sistemas de The Bezel Project está vacía"
 
 msgid "The Bezel Project has no bezels for this system"
-msgstr ""
+msgstr "The Bezel Project no tiene bezels para este sistema"
 
 msgid "Unknown system"
-msgstr ""
+msgstr "Sistema desconocido"
 
 msgid "Downloading the list of bezels"
-msgstr ""
+msgstr "Descargando la lista de bezels"
 
 msgid "Too many downloads failed"
-msgstr ""
+msgstr "Han fallado demasiadas descargas"
 
 msgid "None of your games has a bezel"
-msgstr ""
+msgstr "Ninguno de tus juegos tiene un bezel"
 
 #, c-format
 msgid "%d games with their own bezel"
-msgstr ""
+msgstr "%d juegos con su propio bezel"
 
 msgid "Cannot download the catalog"
-msgstr ""
+msgstr "No se puede descargar el catálogo"
 
 msgid "Downloading"
 msgstr "Descargando"
 
 msgid "Not in the catalog for this machine"
-msgstr ""
+msgstr "No está en el catálogo para este equipo"
 
 msgid "Needs Flatpak, which is not installed"
-msgstr ""
+msgstr "Necesita Flatpak, que no está instalado"
 
 msgid "Installing"
-msgstr ""
+msgstr "Instalando"
 
 msgid "Flatpak installation failed"
-msgstr ""
+msgstr "La instalación de Flatpak ha fallado"
 
 msgid "Download failed"
-msgstr ""
+msgstr "La descarga ha fallado"
 
 msgid "Checking"
-msgstr ""
+msgstr "Comprobando"
 
 msgid "The downloaded file is corrupted"
-msgstr ""
+msgstr "El archivo descargado está dañado"
 
 msgid "Cannot extract the archive"
-msgstr ""
+msgstr "No se puede extraer el archivo"
 
 msgid "The archive does not contain the emulator"
-msgstr ""
+msgstr "El archivo no contiene el emulador"
 
 msgid "Cannot install the emulator"
-msgstr ""
+msgstr "No se puede instalar el emulador"
 
 msgid "Cannot write"
-msgstr ""
+msgstr "No se puede escribir"
 
 msgid "Not installed by EmulationStation"
-msgstr ""
+msgstr "No instalado por EmulationStation"
 
 msgid "Removing"
-msgstr ""
+msgstr "Eliminando"
 
 msgid "Flatpak uninstallation failed"
-msgstr ""
+msgstr "La desinstalación de Flatpak ha fallado"
 
 msgid "Cannot remove"
-msgstr ""
+msgstr "No se puede eliminar"
 
 msgid "The archive does not contain the core"
-msgstr ""
+msgstr "El archivo no contiene el núcleo"
 
 msgid "Cannot install the core"
-msgstr ""
+msgstr "No se puede instalar el núcleo"
 
 msgid "Cannot remove the core"
-msgstr ""
+msgstr "No se puede eliminar el núcleo"
 
 msgid "Searching"
 msgstr "Buscando"
@@ -757,7 +757,7 @@ msgid "PLEASE WAIT"
 msgstr "POR FAVOR, ESPERE…"
 
 msgid "THE BEZEL PROJECT HAS NO BEZELS FOR YOUR SYSTEMS"
-msgstr ""
+msgstr "THE BEZEL PROJECT NO TIENE BEZELS PARA TUS SISTEMAS"
 
 msgid "UPDATE"
 msgstr "ACTUALIZAR"
@@ -967,22 +967,22 @@ msgid "CONTROL CENTER"
 msgstr "CENTRO DE CONTROL"
 
 msgid "QUIT GAME"
-msgstr ""
+msgstr "SALIR DEL JUEGO"
 
 msgid "MENU / PAUSE"
-msgstr ""
+msgstr "MENÚ / PAUSA"
 
 msgid "RESET GAME"
-msgstr ""
+msgstr "REINICIAR EL JUEGO"
 
 msgid "LOAD STATE"
-msgstr ""
+msgstr "CARGAR ESTADO"
 
 msgid "SAVE STATE"
 msgstr "GUARDAR ESTADO"
 
 msgid "STATE SLOT"
-msgstr ""
+msgstr "RANURA DE ESTADO"
 
 msgid "REWIND"
 msgstr "REBOBINAR"
@@ -1000,58 +1000,58 @@ msgid "VOLUME"
 msgstr "VOLUMEN"
 
 msgid "SAVE STATES"
-msgstr ""
+msgstr "ESTADOS GUARDADOS"
 
 msgid "SHORTCUTS"
-msgstr ""
+msgstr "ATAJOS"
 
 msgid "RAM"
-msgstr ""
+msgstr "RAM"
 
 msgid "VRAM"
-msgstr ""
+msgstr "VRAM"
 
 msgid "RESUME"
-msgstr ""
+msgstr "REANUDAR"
 
 msgid "NO SAVE STATES"
-msgstr ""
+msgstr "NO HAY ESTADOS GUARDADOS"
 
 msgid ""
 "UP/DOWN  NAVIGATE\n"
 "LEFT/RIGHT  VOLUME\n"
 "A  SELECT   B  RESUME"
-msgstr ""
+msgstr "ARRIBA/ABAJO  NAVEGAR\nIZQUIERDA/DERECHA  VOLUMEN\nA  ELEGIR   B  REANUDAR"
 
 msgid ""
 "UP/DOWN  NAVIGATE\n"
 "A  SELECT   B  RESUME"
-msgstr ""
+msgstr "ARRIBA/ABAJO  NAVEGAR\nA  ELEGIR   B  REANUDAR"
 
 msgid ""
 "UP/DOWN  SCROLL\n"
 "B  BACK"
-msgstr ""
+msgstr "ARRIBA/ABAJO  DESPLAZAR\nB  VOLVER"
 
 msgid ""
 "PRESS HOTKEY + Y TO SAVE\n"
 "B  CANCEL"
-msgstr ""
+msgstr "PULSA HOTKEY + Y PARA GUARDAR\nB  CANCELAR"
 
 msgid "DELETE SAVE STATE?"
-msgstr ""
+msgstr "¿BORRAR EL ESTADO GUARDADO?"
 
 msgid "A  DELETE   B  CANCEL"
-msgstr ""
+msgstr "A  BORRAR   B  CANCELAR"
 
 msgid ""
 "UP/DOWN  SELECT\n"
 "A  LOAD/CREATE\n"
 "Y  DELETE   B  BACK"
-msgstr ""
+msgstr "ARRIBA/ABAJO  ELEGIR\nA  CARGAR/CREAR\nY  BORRAR   B  VOLVER"
 
 msgid "CREATE NEW STATE"
-msgstr ""
+msgstr "CREAR UN ESTADO NUEVO"
 
 msgid "SELECT"
 msgstr "SELECCIONAR"
@@ -1060,7 +1060,7 @@ msgid "DELETE"
 msgstr "BORRAR"
 
 msgid "NAVIGATE"
-msgstr ""
+msgstr "NAVEGAR"
 
 msgid "CONTROLLER SETTINGS"
 msgstr "AJUSTES DE MANDOS"
@@ -1342,55 +1342,55 @@ msgid "RIGHT"
 msgstr "DERECHA"
 
 msgid "INSTALLED"
-msgstr ""
+msgstr "INSTALADO"
 
 msgid "UPDATE AVAILABLE"
 msgstr "ACTUALIZACIÓN DISPONIBLE"
 
 msgid "INSTALLED BY THE SYSTEM"
-msgstr ""
+msgstr "INSTALADO POR EL SISTEMA"
 
 msgid "NOT INSTALLED"
-msgstr ""
+msgstr "NO INSTALADO"
 
 msgid "Requires Flatpak"
-msgstr ""
+msgstr "Necesita Flatpak"
 
 msgid "Archive"
-msgstr ""
+msgstr "Archivo comprimido"
 
 msgid "EMULATOR CATALOG"
-msgstr ""
+msgstr "CATÁLOGO DE EMULADORES"
 
 msgid "SELECT EMULATORS AND CORES TO INSTALL/REMOVE"
-msgstr ""
+msgstr "ELIGE LOS EMULADORES Y NÚCLEOS QUE QUIERES INSTALAR/ELIMINAR"
 
 msgid "STANDALONE EMULATORS"
-msgstr ""
+msgstr "EMULADORES INDEPENDIENTES"
 
 msgid "RETROARCH CORES"
-msgstr ""
+msgstr "NÚCLEOS DE RETROARCH"
 
 msgid "No items"
 msgstr "No hay elementos"
 
 msgid "Cannot load the catalog"
-msgstr ""
+msgstr "No se puede cargar el catálogo"
 
 msgid ""
 "This emulator is installed by your distribution. Update or remove it with "
 "your package manager."
-msgstr ""
+msgstr "Este emulador lo ha instalado tu distribución. Actualízalo o elimínalo con tu gestor de paquetes."
 
 msgid ""
 "On this machine, this emulator is only available as a Flatpak. Install "
 "Flatpak with your package manager first."
-msgstr ""
+msgstr "En este equipo, este emulador solo está disponible como Flatpak. Instala primero Flatpak con tu gestor de paquetes."
 
 msgid ""
 "This core is installed by your distribution. Update or remove it with your "
 "package manager."
-msgstr ""
+msgstr "Este núcleo lo ha instalado tu distribución. Actualízalo o elimínalo con tu gestor de paquetes."
 
 msgid "FAVORITE SONGS"
 msgstr "CANCIONES FAVORITAS"
@@ -1496,10 +1496,10 @@ msgid "FIND SIMILAR GAMES..."
 msgstr "BUSCAR JUEGOS SIMILARES…"
 
 msgid "DOWNLOAD FROM ROMM"
-msgstr ""
+msgstr "DESCARGAR DESDE ROMM"
 
 msgid "GAME DOWNLOADED"
-msgstr ""
+msgstr "JUEGO DESCARGADO"
 
 msgid "DELETE ITEM"
 msgstr "ELIMINAR ELEMENTO"
@@ -2074,34 +2074,34 @@ msgid "VSYNC"
 msgstr "SINCRONIZACIÓN VERTICAL (VSYNC)"
 
 msgid "RENDER ON DEMAND"
-msgstr ""
+msgstr "DIBUJAR SOLO CUANDO HAGA FALTA"
 
 msgid "Skip frames that are identical to the frame already on screen."
-msgstr ""
+msgstr "Omite las imágenes idénticas a la que ya está en pantalla."
 
 msgid "BLUR MENU BACKGROUND"
-msgstr ""
+msgstr "DESENFOCAR EL FONDO DE LOS MENÚS"
 
 msgid "Apply a frosted-glass blur behind modal dialogs."
-msgstr ""
+msgstr "Aplica un efecto de vidrio esmerilado detrás de los cuadros de diálogo."
 
 msgid "SUBPIXEL TEXT"
-msgstr ""
+msgstr "TEXTO SUBPÍXEL"
 
 msgid "Use fractional glyph positions for smoother text motion (experimental)."
-msgstr ""
+msgstr "Coloca las letras con precisión de subpíxel para un movimiento del texto más fluido (experimental)."
 
 msgid "VIDEO PREVIEWS"
-msgstr ""
+msgstr "VISTAS PREVIAS EN VÍDEO"
 
 msgid "Play game videos in the gamelist and system views."
-msgstr ""
+msgstr "Reproduce los vídeos de los juegos en las listas de juegos y en la vista de sistemas."
 
 msgid "ECO MODE"
-msgstr ""
+msgstr "MODO ECO"
 
 msgid "Stop video previews and cap the interface at 30 fps."
-msgstr ""
+msgstr "Detiene las vistas previas en vídeo y limita la interfaz a 30 imágenes por segundo."
 
 msgid "ANTI-ALIASING (MSAA)"
 msgstr "ANTI-ALIASING (MSAA)"
@@ -2326,17 +2326,17 @@ msgid "REBOOT REQUIRED TO APPLY THE NEW CONFIGURATION"
 msgstr "ES NECESARIO REINICIAR PARA APLICAR LA NUEVA CONFIGURACIÓN"
 
 msgid "EMULATIONSTATION"
-msgstr ""
+msgstr "EMULATIONSTATION"
 
 msgid "CHECK FOR UPDATES"
 msgstr "BUSCAR ACTUALIZACIONES"
 
 msgid "CHECK FOR UPDATES AT STARTUP"
-msgstr ""
+msgstr "BUSCAR ACTUALIZACIONES AL INICIAR"
 
 msgid ""
 "Shows a notification in the top right corner when a new version is available."
-msgstr ""
+msgstr "Muestra un aviso en la esquina superior derecha cuando hay una versión nueva."
 
 msgid "DOWNLOADS"
 msgstr "DESCARGAS"
@@ -2345,41 +2345,41 @@ msgid "THEMES"
 msgstr "TEMAS"
 
 msgid "CHECKING FOR UPDATES"
-msgstr ""
+msgstr "BUSCANDO ACTUALIZACIONES"
 
 msgid "CANNOT CHECK FOR UPDATES"
-msgstr ""
+msgstr "NO SE PUEDEN BUSCAR ACTUALIZACIONES"
 
 #, c-format
 msgid "EMULATIONSTATION IS UP TO DATE (VERSION %s)"
-msgstr ""
+msgstr "EMULATIONSTATION ESTÁ ACTUALIZADO (VERSIÓN %s)"
 
 #, c-format
 msgid "VERSION %s IS AVAILABLE (YOU HAVE %s)"
-msgstr ""
+msgstr "LA VERSIÓN %s ESTÁ DISPONIBLE (TIENES LA %s)"
 
 msgid ""
 "EMULATIONSTATION WAS NOT INSTALLED FROM ITS PACKAGE: UPDATE IT THE WAY YOU "
 "INSTALLED IT."
-msgstr ""
+msgstr "EMULATIONSTATION NO SE INSTALÓ DESDE SU PAQUETE: ACTUALÍZALO DEL MISMO MODO EN QUE LO INSTALASTE."
 
 msgid "THIS RELEASE HAS NO PACKAGE FOR THIS SYSTEM."
-msgstr ""
+msgstr "ESTA VERSIÓN NO TIENE PAQUETE PARA ESTE SISTEMA."
 
 msgid "PKEXEC (POLKIT) IS NEEDED TO INSTALL UPDATES."
-msgstr ""
+msgstr "SE NECESITA PKEXEC (POLKIT) PARA INSTALAR ACTUALIZACIONES."
 
 msgid "INSTALL IT NOW?"
-msgstr ""
+msgstr "¿INSTALARLA AHORA?"
 
 msgid "UPDATING EMULATIONSTATION"
-msgstr ""
+msgstr "ACTUALIZANDO EMULATIONSTATION"
 
 msgid "THE UPDATE FAILED"
-msgstr ""
+msgstr "LA ACTUALIZACIÓN HA FALLADO"
 
 msgid "EMULATIONSTATION WAS UPDATED. RESTART IT NOW?"
-msgstr ""
+msgstr "EMULATIONSTATION SE HA ACTUALIZADO. ¿REINICIARLO AHORA?"
 
 msgid "SYSTEM"
 msgstr "SISTEMA"
@@ -2482,7 +2482,7 @@ msgid "ENABLE ROMM INTEGRATION"
 msgstr "ACTIVAR LA INTEGRACIÓN CON ROMM"
 
 msgid "Connect to a RomM server and use its library as a game source."
-msgstr ""
+msgstr "Conéctate a un servidor RomM y usa su biblioteca como fuente de juegos."
 
 msgid "ADVANCED"
 msgstr "AVANZADO"
@@ -3126,7 +3126,7 @@ msgid "PASSWORD"
 msgstr "CONTRASEÑA"
 
 msgid "WEB API KEY"
-msgstr ""
+msgstr "CLAVE DE API WEB"
 
 msgid "Disable loading states, rewind and cheats for more points."
 msgstr ""
@@ -3619,19 +3619,19 @@ msgid "SCREENSCRAPER"
 msgstr "SCREENSCRAPER"
 
 msgid "DEVELOPER ID"
-msgstr ""
+msgstr "ID DE DESARROLLADOR"
 
 msgid "DEVELOPER PASSWORD"
-msgstr ""
+msgstr "CONTRASEÑA DE DESARROLLADOR"
 
 msgid "HFSDB"
-msgstr ""
+msgstr "HFSDB"
 
 msgid "THEGAMESDB"
-msgstr ""
+msgstr "THEGAMESDB"
 
 msgid "API KEY"
-msgstr ""
+msgstr "CLAVE DE API"
 
 msgid "IGDB"
 msgstr "IGDB"
@@ -3823,7 +3823,7 @@ msgid "SCRAPING FINISHED"
 msgstr "ESCRAPEO TERMINADO"
 
 msgid "The update was not authorized"
-msgstr ""
+msgstr "La actualización no ha sido autorizada"
 
 msgid "SYSTEM INFO"
 msgstr "INFO DEL SISTEMA"
@@ -3955,10 +3955,10 @@ msgid "SCREEN READER DISABLED"
 msgstr "LECTOR DE PANTALLA DESACTIVADO"
 
 msgid "SCREENSHOT SAVED"
-msgstr ""
+msgstr "CAPTURA DE PANTALLA GUARDADA"
 
 msgid "SCREENSHOT FAILED"
-msgstr ""
+msgstr "LA CAPTURA DE PANTALLA HA FALLADO"
 
 msgid ""
 "CALIBRATING GUN\n"
@@ -4923,3 +4923,613 @@ msgstr[1] "hace %d segundos"
 #~ msgstr ""
 #~ "PARA ESCRIBIR EL COMANDO DE INICIO PARA '%s' PRESIONE EL BOTÓN DE "
 #~ "ESCRITURA Y LUEGO COLOQUE UNA ETIQUETA EN EL LECTOR NFC"
+
+msgid "The challenge starts. Good luck!"
+msgstr "Empieza el desafío. ¡Buena suerte!"
+
+msgid "Continued: this game no longer counts"
+msgstr "Continuada: esta partida ya no cuenta"
+
+msgid "Your rank:"
+msgstr "Tu puesto:"
+
+msgid "THE CHALLENGE CANNOT START."
+msgstr "EL DESAFÍO NO PUEDE EMPEZAR."
+
+msgid "Choose a player name in the settings to send your scores"
+msgstr "Elige un nombre de jugador en los ajustes para enviar tus puntuaciones"
+
+msgid "The ranking of the server cannot be read"
+msgstr "No se puede leer la clasificación del servidor"
+
+msgid "The address of the server must start with https:// or http://"
+msgstr "La dirección del servidor debe empezar por https:// o http://"
+
+msgid "The server does not answer"
+msgstr "El servidor no responde"
+
+msgid ""
+"The score could not be read: the core does not give the memory of this game."
+msgstr "No se ha podido leer la puntuación: el núcleo no da acceso a la memoria de este juego."
+
+msgid "Your score could not be saved: check the free space."
+msgstr "No se ha podido guardar tu puntuación: comprueba el espacio libre."
+
+#, c-format
+msgid "Your score: %s"
+msgstr "Tu puntuación: %s"
+
+msgid ""
+"This game does not count: it was continued, or its settings were not the "
+"right ones."
+msgstr "Esta partida no cuenta: se ha continuado, o sus ajustes no eran los correctos."
+
+msgid "No score this time."
+msgstr "Esta vez no hay puntuación."
+
+msgid "PLAY"
+msgstr "JUGAR"
+
+msgid "One credit, without save states, cheats or rewind."
+msgstr "Un solo crédito, sin guardar estados, trucos ni rebobinado."
+
+msgid "YOU DO NOT HAVE THIS GAME"
+msgstr "NO TIENES ESTE JUEGO"
+
+msgid "YOUR VERSION OF THIS GAME IS NOT THE ONE OF THE CHALLENGE."
+msgstr "TU VERSIÓN DE ESTE JUEGO NO ES LA DEL DESAFÍO."
+
+msgid "Game finished"
+msgstr "Partida terminada"
+
+msgid "Does not count: continued"
+msgstr "No cuenta: continuada"
+
+msgid "Does not count: wrong settings"
+msgstr "No cuenta: ajustes incorrectos"
+
+msgid "Sent"
+msgstr "Enviado"
+
+msgid "MY SCORES"
+msgstr "MIS PUNTUACIONES"
+
+msgid "NONE YET"
+msgstr "NINGUNA TODAVÍA"
+
+msgid "RANKING"
+msgstr "CLASIFICACIÓN"
+
+msgid "CHALLENGES SETTINGS"
+msgstr "AJUSTES DE LOS DESAFÍOS"
+
+msgid "PLAYER NAME"
+msgstr "NOMBRE DE JUGADOR"
+
+msgid "ACCESS KEY"
+msgstr "CLAVE DE ACCESO"
+
+#, c-format
+msgid "Starts in %i day"
+msgid_plural "Starts in %i days"
+msgstr[0] "Empieza en %i día"
+msgstr[1] "Empieza en %i días"
+
+msgid "Over"
+msgstr "Terminado"
+
+msgid "No end date"
+msgstr "Sin fecha de fin"
+
+msgid "Last day"
+msgstr "Último día"
+
+#, c-format
+msgid "%i day left"
+msgid_plural "%i days left"
+msgstr[0] "Queda %i día"
+msgstr[1] "Quedan %i días"
+
+msgid "GROUP GAME CLONES/VERSIONS"
+msgstr "AGRUPAR LOS CLONES/VERSIONES DE UN JUEGO"
+
+msgid "Show single entry for games with clones / multiple versions"
+msgstr "Mostrar una sola entrada para los juegos con clones o varias versiones"
+
+msgid "ASK WHICH VERSION TO LAUNCH"
+msgstr "PREGUNTAR QUÉ VERSIÓN INICIAR"
+
+msgid ""
+"Show the list of versions when launching a grouped game. When off, the "
+"default version chosen in the game options is launched."
+msgstr "Muestra la lista de versiones al iniciar un juego agrupado. Si está desactivado, se inicia la versión predeterminada elegida en las opciones del juego."
+
+msgid "DEFAULT VERSION"
+msgstr "VERSIÓN PREDETERMINADA"
+
+msgid "SHOW ES-ONLINE IN MAIN MENU"
+msgstr "MOSTRAR ES-ONLINE EN EL MENÚ PRINCIPAL"
+
+msgid "CHALLENGES"
+msgstr "DESAFÍOS"
+
+msgid "SHOW MULTIPLE VERSIONS ICON"
+msgstr "MOSTRAR EL ICONO DE VARIAS VERSIONES"
+
+msgid "ALL THE SCORES"
+msgstr "TODAS LAS PUNTUACIONES"
+
+msgid "OTHER CHALLENGES"
+msgstr "OTROS DESAFÍOS"
+
+msgid ""
+"There is no challenge. Put definitions in this folder, or choose a server in "
+"the game settings:"
+msgstr "No hay ningún desafío. Pon definiciones en esta carpeta, o elige un servidor en los ajustes de juegos:"
+
+msgid "OVER"
+msgstr "TERMINADO"
+
+msgid "Ranking"
+msgstr "Clasificación"
+
+msgid "My scores"
+msgstr "Mis puntuaciones"
+
+msgid "Nothing yet"
+msgstr "Nada todavía"
+
+msgid "My best score"
+msgstr "Mi mejor puntuación"
+
+msgid "My rank"
+msgstr "Mi puesto"
+
+msgid "My games"
+msgstr "Mis partidas"
+
+#, c-format
+msgid "%i player is waiting"
+msgid_plural "%i players are waiting"
+msgstr[0] "%i jugador en espera"
+msgstr[1] "%i jugadores en espera"
+
+msgid "TYPE MY KEY"
+msgstr "ESCRIBIR MI CLAVE"
+
+msgid "You already have a profile on another computer"
+msgstr "Ya tienes un perfil en otro ordenador"
+
+msgid "DELETE MY PROFILE"
+msgstr "BORRAR MI PERFIL"
+
+msgid "From the server and from this computer"
+msgstr "Del servidor y de este ordenador"
+
+msgid "YOUR KEY"
+msgstr "TU CLAVE"
+
+msgid "This is not a key. It has 20 letters or digits."
+msgstr "Esto no es una clave. Tiene 20 letras o cifras."
+
+msgid ""
+"The key shown on this page will be replaced. Without a copy of it, its "
+"profile is lost. Continue?"
+msgstr "La clave que aparece en esta página será reemplazada. Sin una copia de ella, su perfil se pierde. ¿Continuar?"
+
+msgid ""
+"Your name, your avatar, your friend code and your key will be deleted. This "
+"cannot be undone. Continue?"
+msgstr "Se borrarán tu nombre, tu avatar, tu código de amigo y tu clave. Esto no se puede deshacer. ¿Continuar?"
+
+msgid "MY KEY"
+msgstr "MI CLAVE"
+
+msgid "Write it down and keep it secret: who has this key plays in your place."
+msgstr "Anótala y mantenla en secreto: quien tenga esta clave juega en tu lugar."
+
+msgid ""
+"It gives you back your friend code on another computer, or after a new "
+"installation."
+msgstr "Te devuelve tu código de amigo en otro ordenador, o después de una nueva instalación."
+
+msgid "Nobody can find it again for you: there is no e-mail and no password."
+msgstr "Nadie puede recuperarla por ti: no hay correo electrónico ni contraseña."
+
+msgid "NEW TEAMMATE"
+msgstr "NUEVO COMPAÑERO"
+
+msgid "NEW CHALLENGER"
+msgstr "NUEVO RIVAL"
+
+msgid "very good connection"
+msgstr "conexión muy buena"
+
+msgid "good connection"
+msgstr "conexión buena"
+
+msgid "average connection"
+msgstr "conexión regular"
+
+#, c-format
+msgid "%i second to answer"
+msgid_plural "%i seconds to answer"
+msgstr[0] "%i segundo para responder"
+msgstr[1] "%i segundos para responder"
+
+msgid "REFUSE"
+msgstr "RECHAZAR"
+
+msgid "VERSUS"
+msgstr "VERSUS"
+
+msgid "One against one, fighting games"
+msgstr "Uno contra uno, juegos de lucha"
+
+msgid "CO-OP"
+msgstr "COOPERATIVO"
+
+msgid "Two players, on the same side"
+msgstr "Dos jugadores en el mismo bando"
+
+msgid "One credit, the best score"
+msgstr "Un crédito, la mejor puntuación"
+
+msgid "PROFILE"
+msgstr "PERFIL"
+
+msgid "Your name and your avatar"
+msgstr "Tu nombre y tu avatar"
+
+msgid "YOUR NAME"
+msgstr "TU NOMBRE"
+
+msgid "CHOOSE A NAME FIRST: 3 TO 12 LETTERS OR DIGITS."
+msgstr "ELIGE PRIMERO UN NOMBRE: DE 3 A 12 LETRAS O CIFRAS."
+
+msgid "CHANGE THE NAME"
+msgstr "CAMBIAR EL NOMBRE"
+
+msgid "CREATE YOUR PROFILE"
+msgstr "CREA TU PERFIL"
+
+msgid "Nickname"
+msgstr "Apodo"
+
+msgid "3 to 12 letters or digits"
+msgstr "De 3 a 12 letras o cifras"
+
+msgid "Friend code"
+msgstr "Código de amigo"
+
+msgid "Background"
+msgstr "Fondo"
+
+msgid "OTHER GAMES"
+msgstr "OTROS JUEGOS"
+
+#, c-format
+msgid "%i won, %i lost"
+msgstr "%i ganadas, %i perdidas"
+
+msgid "Nobody has a place yet: ten matches are needed."
+msgstr "Todavía no hay nadie clasificado: hacen falta diez partidas."
+
+#, c-format
+msgid "PLACE %i"
+msgstr "PUESTO %i"
+
+#, c-format
+msgid "%i match before a place"
+msgid_plural "%i matches before a place"
+msgstr[0] "%i partida para tener un puesto"
+msgstr[1] "%i partidas para tener un puesto"
+
+#, c-format
+msgid "%i points"
+msgstr "%i puntos"
+
+msgid "You did not play this game for the ranking yet."
+msgstr "Todavía no has jugado a este juego para la clasificación."
+
+msgid ""
+"Only quick matches count, between two players who have a profile and do not "
+"share the same connection. Leaving after a round loses the match."
+msgstr "Solo cuentan las partidas rápidas, entre dos jugadores que tienen un perfil y no comparten la misma conexión. Quien abandona después de un asalto pierde la partida."
+
+msgid "CODE OF YOUR FRIEND"
+msgstr "CÓDIGO DE TU AMIGO"
+
+msgid "WHAT IS MISSING?"
+msgstr "¿QUÉ FALTA?"
+
+msgid "What to do to play this game"
+msgstr "Qué hacer para jugar a este juego"
+
+msgid "PLAY WITH A FRIEND"
+msgstr "JUGAR CON UN AMIGO"
+
+msgid "Gives you a code to share"
+msgstr "Te da un código para compartir"
+
+msgid "JOIN WITH A CODE"
+msgstr "UNIRSE CON UN CÓDIGO"
+
+msgid "Your friend gave you one"
+msgstr "Tu amigo te ha dado uno"
+
+msgid "QUICK MATCH"
+msgstr "PARTIDA RÁPIDA"
+
+msgid "A player with a good connection to you"
+msgstr "Un jugador con buena conexión contigo"
+
+msgid "STOP WAITING"
+msgstr "DEJAR DE ESPERAR"
+
+msgid "ES looks for a player in the background."
+msgstr "ES busca un jugador en segundo plano."
+
+msgid "WAIT IN THE BACKGROUND"
+msgstr "ESPERAR EN SEGUNDO PLANO"
+
+msgid "ES tells you when there is a player."
+msgstr "ES te avisa cuando hay un jugador."
+
+msgid "Nobody is waiting"
+msgstr "Nadie en espera"
+
+msgid "CHANGE THE ROMM SERVER?"
+msgstr "¿CAMBIAR EL SERVIDOR ROMM?"
+
+#, c-format
+msgid ""
+"This device will be unpaired from %s and its library removed from the game "
+"lists. Downloaded games and saves are kept."
+msgstr "Este dispositivo se desvinculará de %s y su biblioteca se quitará de las listas de juegos. Los juegos descargados y las partidas guardadas se conservan."
+
+msgid "CHANGE AND PAIR"
+msgstr "CAMBIAR Y VINCULAR"
+
+msgid "REMOVING THE PREVIOUS LIBRARY..."
+msgstr "QUITANDO LA BIBLIOTECA ANTERIOR..."
+
+msgid "STEAMGRIDDB"
+msgstr "STEAMGRIDDB"
+
+msgid "PREFER STEAMGRIDDB ARTWORK"
+msgstr "PREFERIR LAS IMÁGENES DE STEAMGRIDDB"
+
+msgid "Box, logo and fan art. Needs an API key in the accounts."
+msgstr "Caja, logotipo y fan art. Necesita una clave de API en las cuentas."
+
+msgid "No match was played until its end."
+msgstr "No se ha jugado ninguna partida hasta el final."
+
+msgid "YOU WIN!"
+msgstr "¡GANAS!"
+
+msgid "YOU LOSE"
+msgstr "PIERDES"
+
+msgid "DRAW"
+msgstr "EMPATE"
+
+#, c-format
+msgid "Matches won: %i"
+msgstr "Partidas ganadas: %i"
+
+#, c-format
+msgid "Matches lost: %i"
+msgstr "Partidas perdidas: %i"
+
+#, c-format
+msgid "Draws: %i"
+msgstr "Empates: %i"
+
+msgid "THIS CORE IS NOT INSTALLED:"
+msgstr "ESTE NÚCLEO NO ESTÁ INSTALADO:"
+
+msgid "Give this code to your friend, then start the game."
+msgstr "Dale este código a tu amigo y después inicia el juego."
+
+msgid "WHERE IS YOUR FRIEND?"
+msgstr "¿DÓNDE ESTÁ TU AMIGO?"
+
+msgid "ON THE INTERNET"
+msgstr "EN INTERNET"
+
+msgid "ON THE SAME NETWORK"
+msgstr "EN LA MISMA RED"
+
+msgid "Player 1. The settings of the emulator are locked for both players."
+msgstr "Jugador 1. Los ajustes del emulador están bloqueados para los dos jugadores."
+
+msgid ""
+"On the internet, the public list of RetroArch shows your IP address and the "
+"name of the game while you play."
+msgstr "En Internet, la lista pública de RetroArch muestra tu dirección IP y el nombre del juego mientras juegas."
+
+msgid "RELAY"
+msgstr "SERVIDOR RELAY"
+
+msgid ""
+"If your friend cannot join, choose a relay near you. It is only used on the "
+"internet."
+msgstr "Si tu amigo no puede unirse, elige un relay cerca de ti. Solo se usa en Internet."
+
+msgid "This version of ES does not know the game of this match:"
+msgstr "Esta versión de ES no conoce el juego de esta partida:"
+
+msgid ""
+"You do not have the same version of the core as your friend. Update it on "
+"both computers:"
+msgstr "No tienes la misma versión del núcleo que tu amigo. Actualízalo en los dos ordenadores:"
+
+msgid "THE MATCH CANNOT START."
+msgstr "LA PARTIDA NO PUEDE EMPEZAR."
+
+msgid ""
+"Your friend's file of this game is not the same as yours, which is right."
+msgstr "El archivo de este juego que tiene tu amigo no es igual que el tuyo, que es el correcto."
+
+msgid "The match may stop working. Join anyway?"
+msgstr "La partida puede dejar de funcionar. ¿Unirse de todos modos?"
+
+msgid "This is not a code. It has 8 letters or digits, like 7K3F-9QMT."
+msgstr "Esto no es un código. Tiene 8 letras o cifras, como 7K3F-9QMT."
+
+msgid "LOOKING FOR THE MATCH"
+msgstr "BUSCANDO LA PARTIDA"
+
+msgid "The other player did not accept. ES looks for another one."
+msgstr "El otro jugador no ha aceptado. ES busca otro."
+
+msgid "Parent game"
+msgstr "Juego principal"
+
+msgid "enter path to parent game"
+msgstr "escribe la ruta del juego principal"
+
+msgid "Default version"
+msgstr "Versión predeterminada"
+
+msgid "version launched for this game"
+msgstr "versión que se inicia para este juego"
+
+msgid "NINJA"
+msgstr "NINJA"
+
+msgid "BOXER"
+msgstr "BOXEADOR"
+
+msgid "KARATEKA"
+msgstr "KARATECA"
+
+msgid "PUNK"
+msgstr "PUNK"
+
+msgid "PIRATE"
+msgstr "PIRATA"
+
+msgid "MONK"
+msgstr "MONJE"
+
+msgid "WRESTLER"
+msgstr "LUCHADOR"
+
+msgid "ROBOT"
+msgstr "ROBOT"
+
+msgid "ALIEN"
+msgstr "ALIENÍGENA"
+
+msgid "SKELETON"
+msgstr "ESQUELETO"
+
+msgid "CAT"
+msgstr "GATO"
+
+msgid "KNIGHT"
+msgstr "CABALLERO"
+
+msgid "Requests limit exceeded"
+msgstr "Límite de peticiones superado"
+
+msgid "You do not have this game"
+msgstr "No tienes este juego"
+
+msgid "Your file is damaged"
+msgstr "Tu archivo está dañado"
+
+msgid "Your version is different"
+msgstr "Tu versión es diferente"
+
+#, c-format
+msgid "%s is missing"
+msgstr "Falta %s"
+
+#, c-format
+msgid ""
+"This game needs the file %s. Put your copy with your arcade games, then "
+"update the list of the games."
+msgstr "Este juego necesita el archivo %s. Pon tu copia con tus juegos arcade y después actualiza la lista de juegos."
+
+#, c-format
+msgid "%s cannot be opened. Copy it again."
+msgstr "No se puede abrir %s. Cópialo de nuevo."
+
+#, c-format
+msgid "%s is not the version that the core %s needs. It does not have:"
+msgstr "%s no es la versión que necesita el núcleo %s. Le falta:"
+
+#, c-format
+msgid "This game also needs the right %s. Put it in the same folder as %s."
+msgstr "Este juego también necesita el %s correcto. Ponlo en la misma carpeta que %s."
+
+msgid ""
+"The server refuses this address for 24 hours: it received too many requests."
+msgstr "El servidor rechaza esta dirección durante 24 horas: ha recibido demasiadas peticiones."
+
+msgid "Too many searches. Wait a minute, then try again."
+msgstr "Demasiadas búsquedas. Espera un minuto y vuelve a intentarlo."
+
+msgid "The list of the matches cannot be read"
+msgstr "No se puede leer la lista de partidas"
+
+msgid ""
+"There is no match with this code. Your friend must start the game first, "
+"then wait a few seconds."
+msgstr "No hay ninguna partida con este código. Tu amigo debe iniciar el juego primero; después espera unos segundos."
+
+msgid ""
+"The public list of RetroArch does not answer. Try again later, or play on "
+"the same network."
+msgstr "La lista pública de RetroArch no responde. Inténtalo más tarde, o juega en la misma red."
+
+msgid "The other player did not start the match. Search again."
+msgstr "El otro jugador no ha iniciado la partida. Busca de nuevo."
+
+msgid "You did not answer: the search has stopped."
+msgstr "No has respondido: la búsqueda se ha detenido."
+
+msgid "The match starts. Good luck!"
+msgstr "Empieza la partida. ¡Buena suerte!"
+
+msgid "You win this match!"
+msgstr "¡Ganas esta partida!"
+
+msgid "You lose this match"
+msgstr "Pierdes esta partida"
+
+msgid "This match is a draw"
+msgstr "Esta partida termina en empate"
+
+#, c-format
+msgid "WAITING FOR %s"
+msgstr "ESPERANDO A %s"
+
+msgid "This relay does not answer. Choose another one:"
+msgstr "Este relay no responde. Elige otro:"
+
+msgid "PLAYER FOUND:"
+msgstr "JUGADOR ENCONTRADO:"
+
+msgid "CHECKING YOUR CONNECTION"
+msgstr "COMPROBANDO TU CONEXIÓN"
+
+msgid "LOOKING FOR A PLAYER"
+msgstr "BUSCANDO UN JUGADOR"
+
+msgid "Your connection does not reach any relay, or is too slow for a match."
+msgstr "Tu conexión no llega a ningún relay, o es demasiado lenta para una partida."
+
+#, c-format
+msgid "%s STARTS THE MATCH"
+msgstr "%s INICIA LA PARTIDA"
+
+msgid "Nobody for an hour: the search has stopped."
+msgstr "Nadie durante una hora: la búsqueda se ha detenido."
+
+msgid "SELECT VERSION"
+msgstr "ELEGIR VERSIÓN"
