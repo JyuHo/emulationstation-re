@@ -67,6 +67,13 @@ pub struct Ranking {
     you: Option<Own>,
 }
 
+/// What the web page shows of a game
+#[derive(Serialize)]
+pub struct Best {
+    count: usize,
+    players: Vec<Line>,
+}
+
 #[derive(Deserialize)]
 struct Count {
     count: u32,
@@ -170,6 +177,15 @@ impl Ladder {
         Ok(Ranking {
             players: lines.iter().take(SHOWN).cloned().collect(),
             you,
+        })
+    }
+
+    pub fn best(&self, game: &str, now: Time) -> Result<Best> {
+        let players = self.ranking(game, None, now)?.players;
+        let read = self.read.borrow();
+        Ok(Best {
+            count: read.get(game).map_or(0, |(_, lines)| lines.len()),
+            players,
         })
     }
 
