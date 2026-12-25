@@ -129,6 +129,7 @@ pub mod versus_ranking;
 pub mod versus_room;
 pub mod versus_search;
 pub mod versus_watch;
+pub mod window;
 pub mod xbox;
 pub mod xml;
 pub mod xml_tree;

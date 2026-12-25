@@ -75,9 +75,6 @@ private:
 	static int mWakeupTimeout;
 	static int mScreenSaverTimeout;
 
-	static void loadWakeupTime();
-
-
 	static int mPauseCounter;
 };
 

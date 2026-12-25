@@ -23,6 +23,8 @@
 #include "guis/GuiMsgBox.h"
 #include "components/VolumeInfoComponent.h"
 #include "Splash.h"
+#include "es_rust_window.h"
+#include "utils/RustText.h"
 #include "PowerSaver.h"
 #include "renderers/Renderer.h"
 #include "utils/FileSystemUtil.h"
@@ -43,15 +45,8 @@ void Window::update(int deltaTime)
 {
 	TextureResource::cleanupVRAM();
 
-	if (mLastShowCursor >= 0)
-	{
-		mLastShowCursor += deltaTime;
-		if (mLastShowCursor > 5000)
-		{
-			SDL_HideCursor();
-			mLastShowCursor = -1;
-		}
-	}
+	if (es_pointer_wait(&mLastShowCursor, deltaTime))
+		SDL_HideCursor();
 
 	processPostedFunctions();
 	processSongTitleNotifications();
@@ -60,8 +55,8 @@ void Window::update(int deltaTime)
 	if (mNormalizeNextUpdate)
 	{
 		mNormalizeNextUpdate = false;
-		if (deltaTime > mAverageDeltaTime)
-			deltaTime = mAverageDeltaTime;
+		if (deltaTime > mFrames.average)
+			deltaTime = mFrames.average;
 	}
 
 	for (auto extra : mScreenExtras)
@@ -70,39 +65,30 @@ void Window::update(int deltaTime)
 	if (mVolumeInfo)
 		mVolumeInfo->update(deltaTime);
 
-	mFrameTimeElapsed += deltaTime;
-	mFrameCountElapsed++;
-	if (mFrameTimeElapsed > 250)
+	EsFrames counted;
+	if (es_frames_add(&mFrames, deltaTime, &counted) && Settings::DrawFramerate())
 	{
-		mAverageDeltaTime = mFrameTimeElapsed / mFrameCountElapsed;
+		std::string speed;
+		es_frames_speed(&counted, &speed, Utils::RustText::append);
 
-		if (Settings::DrawFramerate())
-		{
-			std::stringstream ss;
+		std::stringstream ss;
+		ss << std::fixed << std::setprecision(2) << speed;
 
-			// fps
-			ss << std::fixed << std::setprecision(1) << (1000.0f * (float)mFrameCountElapsed / (float)mFrameTimeElapsed) << "fps, ";
-			ss << std::fixed << std::setprecision(2) << ((float)mFrameTimeElapsed / (float)mFrameCountElapsed) << "ms";
+		// vram
+		float textureVramUsageMb = TextureResource::getTotalMemoryUsage(MemoryUsageType::VRAM) / 1024.0f / 1024.0f;
+		float textureKnownUsageMb = TextureResource::getTotalMemoryUsage(MemoryUsageType::Estimated) / 1024.0f / 1024.0f;
+		float textureCacheUsageMb = TextureResource::getTotalMemoryUsage(MemoryUsageType::RAM) / 1024.0f / 1024.0f;
+		float fontVramUsageMb = Font::getTotalMemoryUsage() / 1024.0f / 1024.0f;
+		size_t max_texture = Settings::getInstance()->getInt("MaxVRAM");
 
-			// vram
-			float textureVramUsageMb = TextureResource::getTotalMemoryUsage(MemoryUsageType::VRAM) / 1024.0f / 1024.0f;
-			float textureKnownUsageMb = TextureResource::getTotalMemoryUsage(MemoryUsageType::Estimated) / 1024.0f / 1024.0f;
-			float textureCacheUsageMb = TextureResource::getTotalMemoryUsage(MemoryUsageType::RAM) / 1024.0f / 1024.0f;
-			float fontVramUsageMb = Font::getTotalMemoryUsage() / 1024.0f / 1024.0f;
-			size_t max_texture = Settings::getInstance()->getInt("MaxVRAM");
+		int queueSize = TextureResource::getQueueSize();
 
-			int queueSize = TextureResource::getQueueSize();
+		ss << "\nFont VRAM: " << fontVramUsageMb << " Tex VRAM: " << textureVramUsageMb << " Cached Tex RAM: " << textureCacheUsageMb << " Known Tex: " << textureKnownUsageMb << " Max VRAM: " << max_texture << " Queued : " << queueSize;
 
-			ss << "\nFont VRAM: " << fontVramUsageMb << " Tex VRAM: " << textureVramUsageMb << " Cached Tex RAM: " << textureCacheUsageMb << " Known Tex: " << textureKnownUsageMb << " Max VRAM: " << max_texture << " Queued : " << queueSize;
+		const Renderer::RenderStats stats = Renderer::getRenderStats();
+		ss << "\nDraws: " << stats.draws << " Quads: " << stats.quads << " (single " << stats.singleQuadDraws << ", indexed " << stats.indexedDraws << ")";
 
-			const Renderer::RenderStats stats = Renderer::getRenderStats();
-			ss << "\nDraws: " << stats.draws << " Quads: " << stats.quads << " (single " << stats.singleQuadDraws << ", indexed " << stats.indexedDraws << ")";
-
-			mFrameDataText = std::unique_ptr<TextCache>(mDefaultFonts[3]->buildTextCache(ss.str(), Vector2f(50.f, 50.f), 0xFFFF40FF, 0.0f, ALIGN_LEFT, 1.2f));
-		}
-
-		mFrameTimeElapsed = 0;
-		mFrameCountElapsed = 0;
+		mFrameDataText = std::unique_ptr<TextCache>(mDefaultFonts[3]->buildTextCache(ss.str(), Vector2f(50.f, 50.f), 0xFFFF40FF, 0.0f, ALIGN_LEFT, 1.2f));
 	}
 
 	/* draw the clock */

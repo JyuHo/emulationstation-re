@@ -23,6 +23,7 @@
 #include "guis/GuiMsgBox.h"
 #include "components/VolumeInfoComponent.h"
 #include "Splash.h"
+#include "es_rust_window.h"
 #include "PowerSaver.h"
 #include "utils/FileSystemUtil.h"
 #include <ctime>
@@ -50,14 +51,9 @@ void Window::input(InputConfig* config, Input input)
 	if (config->getDeviceIndex() >= 0 && Settings::getInstance()->getBool("FirstJoystickOnly"))
 	{
 		// Find first player controller info
-		auto playerDevices = InputManager::getInstance()->lastKnownPlayersDeviceIndexes();
-		auto playerDevice = playerDevices.find(0);
-		if (playerDevice != playerDevices.cend())
-		{
-			if (config->getDeviceIndex() != playerDevice->second.index)
-				return;
-		}
-		else if (config->getDeviceIndex() > 0)   // Not found ? Use SDL device index
+		const auto& playerDevices = InputManager::getInstance()->lastKnownPlayersDeviceIndexes();
+		const auto playerDevice = playerDevices.find(0);
+		if (es_is_other_player(config->getDeviceIndex(), playerDevice == playerDevices.cend() ? -1 : playerDevice->second.index))
 			return;
 	}
 
