@@ -905,6 +905,20 @@ if(ES_TESTS)
     target_compile_options(es-rust-menus-parity-tests PRIVATE -ffp-contract=off)
     add_test(NAME es-rust-menus-parity-tests COMMAND es-rust-menus-parity-tests)
 
+    add_executable(es-rust-grid-groups-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/grid_groups_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Transform4x4f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector2f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector3f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector4f.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-grid-groups-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-grid-groups-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-grid-groups-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-grid-groups-parity-tests COMMAND es-rust-grid-groups-parity-tests)
+
     add_executable(es-rust-grid-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/grid_parity_tests.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp

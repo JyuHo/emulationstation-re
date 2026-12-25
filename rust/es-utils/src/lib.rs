@@ -41,6 +41,8 @@ pub mod games_db;
 pub mod genre;
 pub mod geometry;
 pub mod grid;
+pub mod grid_groups;
+pub mod grid_order;
 pub mod hfs_db;
 pub mod http_access;
 pub mod igdb;

@@ -81,7 +81,6 @@ set(CORE_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/IListRender.inl
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageComponent.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageGridComponent.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageGridSort.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageGridComponentCore.inl
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageGridComponentLayout.inl
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ImageGridComponentGroups.inl

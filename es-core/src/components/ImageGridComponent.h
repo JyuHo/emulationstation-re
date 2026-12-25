@@ -17,15 +17,12 @@
 #include "components/TextComponent.h"
 #include <set>
 #include <map>
-#include <numeric>
-#include <cctype>
-#include <climits>
 #include <cstdlib>
-#include <unordered_map>
+#include <memory>
 #include "InputManager.h"
 #include "utils/Delegate.h"
+#include "utils/RustTexts.h"
 #include "BindingManager.h"
-#include "ImageGridSort.h"
 
 #define EXTRAITEMS 2   // as in grid.rs
 #define ALLOWANIMATIONS (Settings::PowerSaverMode() != "instant" && Settings::TransitionStyle() != "instant")
@@ -65,19 +62,6 @@ struct ImageGridData
 	int sourceIndex = 0;   // original insertion order (restored when ungrouping)
 };
 
-// Group of consecutive entries sharing the same property value (see setGroupBy)
-struct ImageGridGroup
-{
-	std::string label;
-	int firstIndex = 0;   // index of the group's first entry
-	int count = 0;
-	float y = 0;                           // top of the header (before padding / camera)
-	std::shared_ptr<GuiComponent> header;   // created on demand: <groupTemplate>, else <text name="gridgroup">
-	int scrollCol = 0;                     // band mode: first visible column of the band (target)
-	float scrollX = 0;                     // band mode: current horizontal offset in px (animated)
-};
-
-// Sort value of an entry (sortBy): numeric if the whole text is a number, otherwise natural comparison
 // Type trait to check if a type derives from IBindable
 template <typename T>
 struct is_bindable : std::is_base_of<IBindable, std::remove_pointer_t<T>>
@@ -377,7 +361,7 @@ class ImageGridComponent : public IList<ImageGridData, T>
 	void computeLayout();
 	float getGroupedCameraOffset();
 	int moveByRows(int rows);
-	void ensureGroupText(ImageGridGroup& group);
+	void ensureGroupText(size_t group);
 
 	bool arrangeEntries(std::vector<std::string>& groupKeys, bool grouped);
 	bool restoreEntryOrder();
@@ -388,9 +372,6 @@ class ImageGridComponent : public IList<ImageGridData, T>
 
 	std::vector<std::string> mGroupsAtStart;
 	std::vector<std::string> mGroupsAtEnd;
-	static int findGroupLabel(const std::vector<std::string>& labels, const std::string& label);
-	int getGroupAtStartIndex(const std::string& label);
-	int getGroupAtEndIndex(const std::string& label);
 	void applyEntryOrder(const std::vector<int>& order);
 
 	bool mGroupSortByLabel;
@@ -420,21 +401,15 @@ class ImageGridComponent : public IList<ImageGridData, T>
 	bool mGroupBands;
 	int mBandAxis;           // keyboard-driven movement: 0 = none, 1 = horizontal, 2 = vertical
 	int mBandStep;           // number of bands per vertical step (page up/down)
-	int mWantedSlot;         // visual column kept during vertical moves
-	int mWantedSlotCursor;   // cursor to which mWantedSlot applies
 
 	std::string mGroupBy;
 	const ThemeData::ThemeElement* mGroupTemplate = nullptr;   // <groupTemplate> of the theme (mTheme owns it)
 	float mGroupHeaderHeight;   // px
 	float mGroupSpacing;        // px between the end of a group and the next header
 	bool mLayoutDirty;
-	float mGroupCamera;   // camera target (independent of the animation in progress)
 
-	std::vector<ImageGridGroup> mGroups;
-	std::vector<Vector2i> mCells;    // (col, row) of each entry
-	std::vector<float> mRowTop;      // y of the top of each row
-	std::vector<float> mRowReveal;   // y to make visible in order to show the row (header if first row of the group)
-	std::vector<int> mRowFirst;      // index of the first entry of each row
+	std::unique_ptr<EsGroups, void (*)(EsGroups*)> mGroups{ es_groups_new(), es_groups_close };
+	std::vector<std::shared_ptr<GuiComponent>> mHeaders;   // of each group, created on demand: <groupTemplate>, else <text name="gridgroup">
 
 	bool mEntriesDirty;
 
