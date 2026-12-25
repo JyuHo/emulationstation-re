@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "id": "tmnt2",
+  "name": "TMNT: Turtles in Time",
+  "mode": "coop",
+  "system": "arcade",
+  "core": "fbneo",
+  "games": ["tmnt2"],
+  "files": {
+    "063uaa02.8e": "58d5c93d", "063uaa03.8g": "0541fec9", "063uaa04.10e": "1d441a7d", "063uaa05.10g": "9c428273",
+    "063b01.2f": "364f548a", "063b12.16k": "d3283d19", "063b11.12k": "6ebc0c15", "063b09.7l": "2d7a9d2a",
+    "063b10.7k": "f2dd296e", "063b07.3l": "d9bee7bf", "063b08.3k": "3b1ae36f", "063b06.1d": "1e510aa5",
+    "tmnt2_uaa.nv": "284357bd"
+  }
+}

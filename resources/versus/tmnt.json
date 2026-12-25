@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "id": "tmnt",
+  "name": "Teenage Mutant Ninja Turtles",
+  "mode": "coop",
+  "system": "arcade",
+  "core": "fbneo",
+  "games": ["tmnt"],
+  "files": {
+    "963-x23.j17": "a9549004", "963-x24.k17": "e5cc9067", "963-x21.j15": "5789cf92", "963-x22.k15": "0a74e277",
+    "963e20.g13": "1692a6d6", "963a28.h27": "db4769a8", "963a29.k27": "8069cd2e", "963a17.h4": "b5239a44",
+    "963a18.h6": "dd51adef", "963a15.k4": "1f324eed", "963a16.k6": "d4bd9984", "963a30.g7": "abd82680",
+    "963a31.g19": "f8004a1c", "963a26.c13": "e2ac3063", "963a27.d18": "2dfd674b", "963a25.d5": "fca078c7"
+  }
+}
