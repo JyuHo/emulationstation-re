@@ -1,4 +1,5 @@
 #include "GuiComponent.h"
+#include "es_rust.h"
 
 #include <utility>
 
@@ -144,57 +145,41 @@ void GuiComponent::animateTo(Vector2f from, Vector2f to, unsigned int flags, int
 	if ((flags & AnimateFlags::POSITION) == 0)
 		from = to;
 
-	float scale = mScale;
-	float opacity = mOpacity;
-
-	float x1 = from.x();
-	float x2 = to.x();
-	float y1 = from.y();
-	float y2 = to.y();
+	const float scale = mScale;
+	const float opacity = mOpacity;
 
 	if (Settings::PowerSaverMode() == "instant" || Settings::TransitionStyle() == "instant")
-		setPosition(x2, y2);
-	else
 	{
-		setPosition(x1, y1);
+		setPosition(to.x(), to.y());
+		return;
+	}
 
+	setPosition(from.x(), from.y());
+
+	if ((flags & AnimateFlags::OPACITY) == AnimateFlags::OPACITY)
+		setOpacity(0);
+
+	if ((flags & AnimateFlags::SCALE) == AnimateFlags::SCALE)
+		setScale(0.0f);
+
+	const auto show = [this, from, to, flags, scale, opacity](float percent, bool isOver)
+	{
 		if ((flags & AnimateFlags::OPACITY) == AnimateFlags::OPACITY)
-			setOpacity(0);
+			setOpacity(percent * opacity);
 
 		if ((flags & AnimateFlags::SCALE) == AnimateFlags::SCALE)
-			setScale(0.0f);
+			setScale(percent * scale);
 
-		auto fadeFunc = [this, x1, x2, y1, y2, flags, scale, opacity](float t)
-		{
-			t -= 1;   // cubic ease out
-			float pct = Math::lerp(0, 1, t * t * t + 1);
+		Vector2f place;
+		es_component_growing(&from.x(), &to.x(), &mSize.x(), mScale, percent, &place.x());
+		if (mScale != 0.0f || isOver)
+			setPosition(place.x(), place.y());
+	};
 
-			if ((flags & AnimateFlags::OPACITY) == AnimateFlags::OPACITY)
-				setOpacity(pct * opacity);
-
-			if ((flags & AnimateFlags::SCALE) == AnimateFlags::SCALE)
-				setScale(pct * scale);
-
-			float x = (x1 + mSize.x() / 2 - (mSize.x() / 2 * mScale)) * (1 - pct) + (x2 + mSize.x() / 2 - (mSize.x() / 2 * mScale)) * pct;
-			float y = (y1 + mSize.y() / 2 - (mSize.y() / 2 * mScale)) * (1 - pct) + (y2 + mSize.y() / 2 - (mSize.y() / 2 * mScale)) * pct;
-
-			if (mScale != 0.0f)
-				setPosition(x, y);
-		};
-
-		setAnimation(new LambdaAnimation(fadeFunc, delay), 5, [this, x2, y2, flags, scale, opacity]
-		    {			
-			if ((flags & AnimateFlags::SCALE) == AnimateFlags::SCALE)
-				setScale(scale);
-
-			if ((flags & AnimateFlags::OPACITY) == AnimateFlags::OPACITY)
-				setOpacity(opacity);
-
-			float x = x2 + mSize.x() / 2 - (mSize.x() / 2 * mScale);
-			float y = y2 + mSize.y() / 2 - (mSize.y() / 2 * mScale);
-			
-			setPosition(x, y);
-
-			mTransformDirty = true; });
-	}
+	setAnimation(new LambdaAnimation([show](float time)
+	                 { show(es_component_appearing(time), false); }, delay),
+	    5, [this, show]
+	    {
+		show(1.0f, true);
+		mTransformDirty = true; });
 }

@@ -1,4 +1,5 @@
 #include "GuiComponent.h"
+#include "es_rust.h"
 
 #include "animations/Animation.h"
 #include "animations/AnimationController.h"
@@ -318,13 +319,25 @@ void GuiComponent::onPaddingChanged()
 	mTransformDirty = true;
 }
 
-Vector4f GuiComponent::getClientRect()
+Vector4f GuiComponent::getClientRect() const
 {
-	return Vector4f(
-	    mPadding.x(),
-	    mPadding.y(),
-	    getSize().x() - mPadding.x() - mPadding.z(),
-	    getSize().y() - mPadding.y() - mPadding.w());
+	const Vector2f size = getSize();
+	Vector4f inside;
+	es_component_inside(&size.x(), &mPadding.x(), &inside.x());
+	return inside;
+}
+
+bool GuiComponent::getLayout(Vector2f& position, Vector2f& size) const
+{
+	if (mExtraType != ExtraType::EXTRACHILDREN || !getParent())
+		return false;
+
+	const Vector4f parent = getParent()->getClientRect();
+	Vector4f place;
+	es_component_in_parent(&mSourceBounds.x(), &parent.x(), &place.x());
+	position = place.xy();
+	size = place.zw();
+	return true;
 }
 
 void GuiComponent::recalcChildrenLayout()
@@ -335,12 +348,10 @@ void GuiComponent::recalcChildrenLayout()
 
 void GuiComponent::recalcLayout()
 {
-	if (mExtraType != ExtraType::EXTRACHILDREN || !getParent())
+	Vector2f newPos;
+	Vector2f newSize;
+	if (!getLayout(newPos, newSize))
 		return;
-
-	Vector4f clientRectangle = getParent()->getClientRect();
-	Vector2f newPos = mSourceBounds.xy() * clientRectangle.zw() + clientRectangle.xy();
-	Vector2f newSize = mSourceBounds.zw() * clientRectangle.zw();
 
 	if (mPosition.v2() != newPos)
 		setPosition(newPos.x(), newPos.y());

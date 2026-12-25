@@ -20,6 +20,7 @@ pub mod change;
 pub mod collections;
 pub mod color;
 pub mod compare;
+pub mod component;
 pub mod config;
 pub mod crc32;
 pub mod decorations;

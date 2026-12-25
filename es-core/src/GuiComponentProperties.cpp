@@ -1,209 +1,153 @@
 #include "GuiComponent.h"
 
-#include "animations/Animation.h"
-#include "animations/AnimationController.h"
-#include "renderers/Renderer.h"
-#include "Log.h"
-#include "ThemeData.h"
-#include "Window.h"
-#include <algorithm>
-#include "animations/LambdaAnimation.h"
-#include "anim/StoryboardAnimator.h"
 #include "components/ScrollableContainer.h"
-#include "math/Vector2i.h"
+#include "es_rust.h"
+#include "renderers/Renderer.h"
 #include "Sound.h"
-#include "utils/StringUtil.h"
-#include "BindingManager.h"
+#include "ThemeData.h"
+#include "utils/RustText.h"
 
 // Theme property access.
 //
-// getProperty() reports the geometry and style values that themes can bind,
-// taking the parent client rectangle into account so positions and sizes are
-// expressed in the same space as the theme. setProperty() applies the inverse
-// mapping and marks the transform dirty when a geometry value changes.
-ThemeData::ThemeElement::Property GuiComponent::getProperty(const std::string name)   // NOLINT(performance-unnecessary-value-param)
+// The rules are in Rust (component.rs): the values that themes read and write are parts of the inside of the
+// parent, or of the screen. What a property changes goes through the setters, that the components override.
+using Property = ThemeData::ThemeElement::Property;
+
+namespace
 {
-	if (getParent() != nullptr && getParent()->isKindOf<ScrollableContainer>())
+	EsComponentValue toRust(const Property& value)
 	{
-		if (name == "pos" || name == "x" || name == "y" || name == "size" || name == "w" || name == "h" || name == "offset" || name == "offsetX" || name == "offsetY")
-			return getParent()->getProperty(name);
+		EsComponentValue result = {};
+		switch (value.type)
+		{
+		case Property::PropertyType::Float:
+			result.kind = ES_COMPONENT_NUMBER;
+			result.number = value.f;
+			break;
+		case Property::PropertyType::Pair:
+			result = { ES_COMPONENT_PAIR, false, { value.v.x(), value.v.y() }, 0.0 };
+			break;
+		case Property::PropertyType::Rect:
+			result = { ES_COMPONENT_AREA, false, { value.r.x(), value.r.y(), value.r.z(), value.r.w() }, 0.0 };
+			break;
+		case Property::PropertyType::Bool:
+			result.kind = ES_COMPONENT_BOOL;
+			result.isTrue = value.b;
+			break;
+		default:
+			break;
+		}
+		return result;
 	}
 
-	Vector2f screenScale = Vector2f((float)Renderer::getScreenWidth(), (float)Renderer::getScreenHeight());
-	Vector4f clientRectangle = getParent() ? getParent()->getClientRect() : Vector4f(0, 0, (float)Renderer::getScreenWidth(), (float)Renderer::getScreenHeight());
-	Vector2f scale = Vector2f(clientRectangle.z(), clientRectangle.w());
-	// Vector2f offset = Vector2f(clientRectangle.x(), clientRectangle.y());
+	Property fromRust(const EsComponentValue& value)
+	{
+		const float* numbers = value.numbers;
+		switch (value.kind)
+		{
+		case ES_COMPONENT_NUMBER:
+			return value.number;
+		case ES_COMPONENT_PAIR:
+			return Vector2f(numbers[0], numbers[1]);
+		case ES_COMPONENT_AREA:
+			return Vector4f(numbers[0], numbers[1], numbers[2], numbers[3]);
+		case ES_COMPONENT_BOOL:
+			return value.isTrue;
+		default:
+			break;
+		}
 
-	if (name == "pos")
-		return Vector2f(mPosition.x() - clientRectangle.x(), mPosition.y() - clientRectangle.y()) / scale;
+		Property unknown;
+		unknown.type = Property::PropertyType::Unknown;
+		return unknown;
+	}
+}   // namespace
 
-	if (name == "x")
-		return (mPosition.x() - clientRectangle.x()) / scale.x();
+EsComponentSpace GuiComponent::getSpace() const
+{
+	const auto width = static_cast<float>(Renderer::getScreenWidth());
+	const auto height = static_cast<float>(Renderer::getScreenHeight());
+	const Vector4f parent = getParent() ? getParent()->getClientRect() : Vector4f(0, 0, width, height);
+	return { { parent.x(), parent.y(), parent.z(), parent.w() }, { width, height } };
+}
 
-	if (name == "y")
-		return (mPosition.y() - clientRectangle.y()) / scale.y();
-
-	if (name == "size")
-		return mSize / scale;
-
-	if (name == "w")
-		return mSize.x() / scale.x();
-
-	if (name == "h")
-		return mSize.y() / scale.y();
-
-	if (name == "origin")
-		return getOrigin();
-
-	if (name == "rotation")
-		return getRotationDegrees();
-
-	if (name == "rotationOrigin")
-		return getRotationOrigin();
-
-	if (name == "opacity")
-		return mOpacity / 255.0f;
-
-	if (name == "zIndex")
-		return getZIndex();
-
-	if (name == "scale")
-		return getScale();
-
-	if (name == "padding")
-		return mPadding;
-
-	if (name == "scaleOrigin")
-		return getScaleOrigin();
-
-	if (name == "offset")
-		return mScreenOffset / screenScale;
-
-	if (name == "offsetX")
-		return mScreenOffset.x() / screenScale.x();
-
-	if (name == "offsetY")
-		return mScreenOffset.y() / screenScale.y();
-
-	if (name == "clipRect")
-		return Vector4f(mClipRect.x() / screenScale.x(), mClipRect.y() / screenScale.y(), mClipRect.z() / screenScale.x(), mClipRect.w() / screenScale.y());
+Property GuiComponent::getProperty(const std::string name)   // NOLINT(performance-unnecessary-value-param)
+{
+	const EsText property = Utils::RustText::view(name);
+	if (getParent() != nullptr && es_component_is_of_container(property) && getParent()->isKindOf<ScrollableContainer>())
+		return getParent()->getProperty(name);
 
 	if (name == "sound")
 		return mStoryBoardSound;
 
-	if (name == "visible")
-		return mVisible;
-
-	ThemeData::ThemeElement::Property unk;
-	unk.type = ThemeData::ThemeElement::Property::Unknown;
-	return unk;
+	const EsComponentPlace place = getPlace();
+	const EsComponentSpace space = getSpace();
+	return fromRust(es_component_property(property, &place, &space));
 }
 
-void GuiComponent::setProperty(const std::string name, const ThemeData::ThemeElement::Property& value)   // NOLINT(performance-unnecessary-value-param)
+void GuiComponent::setProperty(const std::string name, const Property& value)   // NOLINT(performance-unnecessary-value-param)
 {
-	Vector2f screenScale = Vector2f((float)Renderer::getScreenWidth(), (float)Renderer::getScreenHeight());
-	Vector4f clientRectangle = getParent() ? getParent()->getClientRect() : Vector4f(0, 0, (float)Renderer::getScreenWidth(), (float)Renderer::getScreenHeight());
-	Vector2f scale = Vector2f(clientRectangle.z(), clientRectangle.w());
-	Vector2f offset = Vector2f(clientRectangle.x(), clientRectangle.y());
-
-	if (getParent() != nullptr && getParent()->isKindOf<ScrollableContainer>())
+	const EsText property = Utils::RustText::view(name);
+	if (getParent() != nullptr && es_component_is_of_container(property) && getParent()->isKindOf<ScrollableContainer>())
 	{
-		if (name == "pos" || name == "x" || name == "y" || name == "size" || name == "w" || name == "h" || name == "offset" || name == "offsetX" || name == "offsetY")
-		{
-			getParent()->setProperty(name, value);
-			return;
-		}
+		getParent()->setProperty(name, value);
+		return;
 	}
 
-	switch (value.type)
+	if (value.type == Property::PropertyType::String)
 	{
-	case ThemeData::ThemeElement::Property::PropertyType::Pair:
-
-		if (name == "pos")
-		{
-			mSourceBounds.xy() = value.v;
-			setPosition(Vector3f(offset.x() + value.v.x() * scale.x(), offset.y() + value.v.y() * scale.y(), 0));
-		}
-		else if (name == "size")
-		{
-			mSourceBounds.zw() = value.v;
-			setSize(Vector2f(value.v.x() * scale.x(), value.v.y() * scale.y()));
-		}
-		else if (name == "origin")
-			setOrigin(Vector2f(value.v.x(), value.v.y()));
-		else if (name == "rotationOrigin")
-			setRotationOrigin(Vector2f(value.v.x(), value.v.y()));
-		else if (name == "scaleOrigin")
-			setScaleOrigin(Vector2f(value.v.x(), value.v.y()));
-		else if (name == "offset")
-			setScreenOffset(Vector2f(value.v.x() * screenScale.x(), value.v.y() * screenScale.y()));
-
-		break;
-
-	case ThemeData::ThemeElement::Property::PropertyType::Float:
-
-		if (name == "x")
-		{
-			mSourceBounds.x() = value.f;
-			setPosition(Vector3f(offset.x() + value.f * scale.x(), mPosition.y(), 0));
-		}
-		else if (name == "y")
-		{
-			mSourceBounds.y() = value.f;
-			setPosition(Vector3f(mPosition.x(), offset.y() + value.f * scale.y(), 0));
-		}
-		else if (name == "w")
-		{
-			mSourceBounds.z() = value.f;
-			setSize(Vector2f(value.f * scale.x(), mSize.y()));
-		}
-		else if (name == "h")
-		{
-			mSourceBounds.w() = value.f;
-			setSize(Vector2f(mSize.x(), value.f * scale.y()));
-		}
-		else if (name == "rotation")
-			setRotationDegrees(value.f);
-		else if (name == "zIndex")
-			setZIndex(value.f);
-		else if (name == "opacity")
-			setOpacity(value.f * 255.0f);
-		else if (name == "scale")
-			setScale(value.f);
-		else if (name == "offsetX")
-			setScreenOffset(Vector2f(value.f * screenScale.x(), mScreenOffset.y()));
-		else if (name == "offsetY")
-			setScreenOffset(Vector2f(mScreenOffset.x(), value.f * screenScale.y()));
-
-		break;
-
-	case ThemeData::ThemeElement::Property::PropertyType::Rect:
-		if (name == "clipRect")
-			setClipRect(Vector4f(value.r.x() * screenScale.x(), value.r.y() * screenScale.y(), value.r.z() * screenScale.x(), value.r.w() * screenScale.y()));
-		else if (name == "padding")
-			setPadding(value.r);
-
-		break;
-
-	case ThemeData::ThemeElement::Property::PropertyType::Bool:
-		if (name == "visible")
-			setVisible(value.b);
-
-		break;
-
-	case ThemeData::ThemeElement::Property::PropertyType::String:
 		if (name == "sound" && mStoryBoardSound != value.s)
 		{
 			mStoryBoardSound = value.s;
-
 			if (!mStoryBoardSound.empty())
 				Sound::get(mStoryBoardSound)->play();
 		}
-
-		break;
-	default:
-		break;
+	}
+	else
+	{
+		const EsComponentPlace place = getPlace();
+		const EsComponentSpace space = getSpace();
+		const EsComponentValue changed = toRust(value);
+		apply(es_component_change(property, &changed, &place, &space, &mSourceBounds.x()));
 	}
 
 	mTransformDirty = true;
+}
+
+void GuiComponent::apply(const EsComponentChange& change)
+{
+	const float* numbers = change.numbers;
+	const Vector2f pair(numbers[0], numbers[1]);
+	const Vector4f area(numbers[0], numbers[1], numbers[2], numbers[3]);
+	switch (change.kind)
+	{
+	case ES_CHANGE_NONE:
+		break;
+	case ES_CHANGE_POSITION:
+		return setPosition(pair.x(), pair.y());
+	case ES_CHANGE_SIZE:
+		return setSize(pair);
+	case ES_CHANGE_ORIGIN:
+		return setOrigin(pair);
+	case ES_CHANGE_ROTATION_ORIGIN:
+		return setRotationOrigin(pair);
+	case ES_CHANGE_SCALE_ORIGIN:
+		return setScaleOrigin(pair);
+	case ES_CHANGE_SCREEN_OFFSET:
+		return setScreenOffset(pair);
+	case ES_CHANGE_ROTATION:
+		return setRotationDegrees(numbers[0]);
+	case ES_CHANGE_Z_INDEX:
+		return setZIndex(numbers[0]);
+	case ES_CHANGE_SCALE:
+		return setScale(numbers[0]);
+	case ES_CHANGE_OPACITY:
+		return setOpacity(static_cast<unsigned char>(numbers[0]));
+	case ES_CHANGE_CLIP:
+		return setClipRect(area);
+	case ES_CHANGE_PADDING:
+		return setPadding(area);
+	case ES_CHANGE_VISIBLE:
+		return setVisible(numbers[0] != 0.0f);
+	}
 }

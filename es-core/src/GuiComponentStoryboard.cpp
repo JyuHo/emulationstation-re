@@ -1,4 +1,5 @@
 #include "GuiComponent.h"
+#include "es_rust.h"
 
 #include "animations/Animation.h"
 #include "animations/AnimationController.h"
@@ -12,40 +13,33 @@
 #include "components/ScrollableContainer.h"
 #include "math/Vector2i.h"
 #include "Sound.h"
-#include "utils/StringUtil.h"
+#include "utils/RustText.h"
 #include "BindingManager.h"
 
-/// <summary>
-/// Sort GuiComponents by binding expressions inter-dependancies
-/// </summary>
-void visit(const std::vector<GuiComponent*>& items, const std::string& itemId, std::vector<GuiComponent*>& sortedItems, std::unordered_map<GuiComponent*, bool>& visited)
+// The components that the expressions of others name go first
+static std::vector<GuiComponent*> sortByBindings(const std::vector<GuiComponent*>& items)
 {
-	auto itemIt = std::find_if(items.begin(), items.end(), [&](GuiComponent* item)
-	    { return !visited[item] && item->getTag() == itemId; });
-	if (itemIt != items.end())
+	std::vector<std::string> names;
+	std::vector<std::vector<EsText>> expressions(items.size());
+	std::vector<EsNamedComponent> components;
+	names.reserve(items.size());   // the texts of the components must not move
+	components.reserve(items.size());
+	for (size_t i = 0; i < items.size(); ++i)
 	{
-		GuiComponent* comp = *itemIt;
-		visited[comp] = true;
-
-		for (const auto& expression : comp->getBindingExpressions())
-		{
-			for (const auto& name : Utils::String::extractStrings(expression.second, "{", ":"))
-			{
-				if (name == "system" || name == "game" || name == "collection" || name == "grid")
-					continue;
-
-				auto referenceIt = std::find_if(items.begin(), items.end(), [&](GuiComponent* item)
-				    { return item->getTag() == name; });
-				if (referenceIt != items.end())
-				{
-					visit(items, name, sortedItems, visited);
-					break;
-				}
-			}
-		}
-
-		sortedItems.push_back(comp);
+		for (const auto& expression : items[i]->getBindingExpressions())
+			expressions[i].push_back(Utils::RustText::view(expression.second));
+		names.push_back(items[i]->getTag());
+		components.push_back({ Utils::RustText::view(names.back()), { expressions[i].data(), expressions[i].size() } });
 	}
+
+	std::vector<size_t> order(items.size());
+	es_binding_order(components.data(), components.size(), order.data());
+
+	std::vector<GuiComponent*> sorted;
+	sorted.reserve(items.size());
+	for (const size_t index : order)
+		sorted.push_back(items[index]);
+	return sorted;
 }
 
 bool GuiComponent::hasStoryBoard(const std::string& name, bool compareEmptyName)
@@ -103,15 +97,9 @@ void GuiComponent::updateBindings(IBindable* bindable)
 	auto recursiveExtraChildrens = enumerateExtraChildrens();
 
 	// Sort items by inter-dependency -> The ones that references another one are last
-	std::vector<GuiComponent*> sortedItems;
-	std::unordered_map<GuiComponent*, bool> visited;
-
-	for (auto child : recursiveExtraChildrens)
-		visit(recursiveExtraChildrens, child->getTag(), sortedItems, visited);
-
 	bool hasStackPanel = false;
 
-	for (auto child : sortedItems)   // recursiveExtraChildrens
+	for (auto child : sortByBindings(recursiveExtraChildrens))
 	{
 		hasStackPanel |= child->getThemeTypeName() == "stackpanel";
 		BindingManager::updateBindings(child, bindable, false);
