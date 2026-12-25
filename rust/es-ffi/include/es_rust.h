@@ -254,6 +254,32 @@ extern "C"
 	};
 	void es_game_order(EsSortedGames games, size_t sort, const EsSortRules* rules, uint32_t* places);   // writes as many places as there are games
 
+	// The names of the games in the lists (GameNameFormatter)
+	struct EsShownGame
+	{
+		EsText name;
+		const EsMetadata* fields;
+		const EsMetadata* source;   // those of the game itself, for one of a collection
+		EsText system;
+		EsText flag;    // its icon
+		EsTexts tags;   // their icons
+		uint32_t icons;      // bits: light gun, wheel, trackball, spinner, achievements, saves, manual, not downloaded yet
+		int32_t flagSide;    // 1 before the name, 2 after it
+		int32_t tagSide;     // 0 before the name, 1 after it
+		bool hasSystem;      // the name of the system is shown
+		bool hasVersions;
+		bool isFavorite;
+		bool isFolder;
+		bool hasFolderIcon;
+	};
+	void es_game_shown_name(const EsShownGame* game, size_t sort, EsText unknown, void* out, EsAppend append);   // unknown: this word in the language of the user
+	void es_flag_icon(EsText language, void* out, EsAppend append);
+
+	// To jump from a first letter to another in the lists
+	void es_letters(EsTexts names, void* out, EsAppend append);             // each one is a text
+	int32_t es_letters_find(EsTexts names, EsText letter);                  // the first name with it, or -1
+	int32_t es_letters_after(EsTexts letters, EsText name, int32_t by);     // from the letter of the name, or -1
+
 	// The versions of a game, that the lists show as one game (FileDataVersions.cpp and GameVersions.cpp)
 	struct EsVersion
 	{

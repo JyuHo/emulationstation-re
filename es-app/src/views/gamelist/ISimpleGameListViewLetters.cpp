@@ -10,10 +10,10 @@
 #include "utils/StringUtil.h"
 
 #include <algorithm>
-#include <cctype>
-#include <set>
 #include <string>
 #include <vector>
+#include "utils/RustTexts.h"
+#include "es_rust.h"
 
 void ISimpleGameListView::toggleFavoritesFilter()
 {
@@ -53,89 +53,43 @@ void ISimpleGameListView::moveToRandomGame()
 		setCursor(list.at(target));
 }
 
+static std::vector<std::string> getNames(const std::vector<FileData*>& files)
+{
+	std::vector<std::string> names;
+	names.reserve(files.size());
+	for (auto file : files)
+		names.push_back(file->getName());
+
+	return names;
+}
+
 bool ISimpleGameListView::moveToLetter(const std::string& letter)
 {
 	auto files = getFileDataEntries();
-	long letterIndex = -1;
+	const auto names = getNames(files);
+	const auto views = Utils::RustText::views(names);
 
-	for (int i = files.size() - 1; i >= 0; i--)
-	{
-		const std::string& name = files.at(i)->getName();
-		if (name.empty())
-			continue;
+	const int index = es_letters_find({ views.data(), views.size() }, Utils::RustText::view(letter));
+	if (index < 0)
+		return false;
 
-		std::string checkLetter;
-
-		if (Utils::String::isKorean(name.c_str()))
-		{
-			const char* koreanLetter = nullptr;
-
-			std::string nameChar = name.substr(0, 3);
-			if (!Utils::String::splitHangulSyllable(nameChar.c_str(), &koreanLetter) || !koreanLetter)
-				continue;   // Korean supports chosung search only.
-			else
-				checkLetter = std::string(koreanLetter, 3);
-		}
-		else
-		{
-			checkLetter = std::string(1, toupper(name[0]));
-		}
-
-		if (letterIndex >= 0 && checkLetter != letter)
-			break;
-
-		if (checkLetter == letter)
-			letterIndex = i;
-	}
-
-	if (letterIndex >= 0)
-	{
-		setCursor(files.at(letterIndex));
-		return true;
-	}
-
-	return false;
+	setCursor(files.at(index));
+	return true;
 }
 
 void ISimpleGameListView::moveToLetterByOffset(int offset)
 {
-	std::vector<std::string> letters = getEntriesLetters();
-	if (letters.empty())
-		return;
-
 	FileData* game = getCursor();
 	if (game == nullptr)
 		return;
 
-	const std::string& namecurrent = game->getName();
-	std::string curLetter;
+	const std::vector<std::string> letters = getEntriesLetters();
+	const auto views = Utils::RustText::views(letters);
+	const std::string name = game->getName();
 
-	if (Utils::String::isKorean(namecurrent.c_str()))
-	{
-		const char* koreanLetter = nullptr;
-
-		std::string nameChar = namecurrent.substr(0, 3);
-		if (!Utils::String::splitHangulSyllable(nameChar.c_str(), &koreanLetter) || !koreanLetter)
-			curLetter = std::string(letters.at(0));   // Korean supports chosung search only. set default.
-		else
-			curLetter = std::string(koreanLetter, 3);
-	}
-	else
-	{
-		curLetter = std::string(1, toupper(namecurrent[0]));
-	}
-
-	auto it = std::find(letters.begin(), letters.end(), curLetter);
-	if (it != letters.end())
-	{
-		int index = std::distance(letters.begin(), it) + offset;
-		if (index < 0)
-			index = letters.size() - 1;
-		else if (index >= (int)letters.size())
-			index = 0;
-
+	const int index = es_letters_after({ views.data(), views.size() }, Utils::RustText::view(name), offset);
+	if (index >= 0)
 		moveToLetter(letters.at(index));
-	}
 }
 
 void ISimpleGameListView::moveToNextLetter()
@@ -150,31 +104,15 @@ void ISimpleGameListView::moveToPreviousLetter()
 
 std::vector<std::string> ISimpleGameListView::getEntriesLetters()
 {
-	std::set<std::string> setOfLetters;
+	auto files = getFileDataEntries();
+	files.erase(std::remove_if(files.begin(), files.end(), [](FileData* file)
+	                { return file->getType() != GAME; }),
+	    files.end());
 
-	for (auto file : getFileDataEntries())
-	{
-		if (file->getType() != GAME)
-			continue;
+	const auto names = getNames(files);
+	const auto views = Utils::RustText::views(names);
 
-		const std::string& name = file->getName();
-
-		if (Utils::String::isKorean(name.c_str()))
-		{
-			const char* koreanLetter = nullptr;
-
-			std::string nameChar = name.substr(0, 3);
-			if (!Utils::String::splitHangulSyllable(nameChar.c_str(), &koreanLetter) || !koreanLetter)
-				continue;
-
-			setOfLetters.insert(std::string(koreanLetter, 3));
-		}
-		else
-		{
-			setOfLetters.insert(std::string(1, toupper(name[0])));
-		}
-	}
-
-	std::vector<std::string> letters(setOfLetters.begin(), setOfLetters.end());
+	std::vector<std::string> letters;
+	es_letters({ views.data(), views.size() }, &letters, Utils::RustText::addItem);
 	return letters;
 }
