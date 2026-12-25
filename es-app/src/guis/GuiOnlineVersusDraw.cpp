@@ -14,6 +14,12 @@ namespace
 	constexpr float GAP = 20;
 	constexpr size_t COLUMNS = 3;
 	constexpr size_t ROWS = 2;
+
+	// What the player who does not have the game must look for
+	std::string fileName(const Versus& versus)
+	{
+		return versus.cartridge.empty() ? versus.games().front() + ".zip" : versus.cartridge;
+	}
 }   // namespace
 
 std::string GuiOnlineVersus::stateText(const Game& game) const
@@ -77,7 +83,7 @@ void GuiOnlineVersus::drawDetails(OnlineCanvas& canvas)
 	{
 		const Game& game = mGames[mGame];
 		top += canvas.paragraph(game.versus->name, { left, top, width, 120 }, { 46, OnlineColor::LIGHT, ALIGN_LEFT, true }) + 6;
-		canvas.text(game.file != nullptr ? game.file->getSystem()->getFullName() : game.versus->games().front() + ".zip", { left, top, width, 40 }, { 29, OnlineColor::GREY });
+		canvas.text(game.file != nullptr ? game.file->getSystem()->getFullName() : fileName(*game.versus), { left, top, width, 40 }, { 29, OnlineColor::GREY });
 		const bool isWaiting = mPlayers.waiting(*game.versus) > 0;
 		const unsigned int light = !game.files.isRight() ? OnlineColor::RED : (isWaiting ? OnlineColor::GREEN : OnlineColor::GREY);
 		canvas.fill({ left, top + 62, 18, 18 }, light);

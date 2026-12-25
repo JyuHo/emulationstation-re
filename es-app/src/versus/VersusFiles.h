@@ -39,6 +39,7 @@ class VersusFiles
 	std::string mFile;   // of the game
 	std::string mBios;
 	std::string mCore;
+	std::string mCartridge;   // the game of a console
 	std::vector<std::string> mAbsent;
 };
 

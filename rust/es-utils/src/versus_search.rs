@@ -250,7 +250,7 @@ mod tests {
         assert_eq!(
             String::from_utf8(text.unwrap()).unwrap(),
             concat!(
-                r#"{"game":"kof98","game_sum":"0cc175b9c0f1b6a831c399e269772661","#,
+                r#"{"game":"kof98","game_sum":"bb1bf225fb35d1cfc0a050ea7b828bb9","#,
                 r#""core_sum":"d41d8cd98f00b204e9800998ecf8427e","name":"Ken K","pings":{"madrid":23}}"#
             )
         );

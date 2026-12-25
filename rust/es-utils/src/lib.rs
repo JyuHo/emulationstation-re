@@ -102,6 +102,7 @@ pub mod unicode;
 pub mod uri;
 pub mod versus;
 pub mod versus_bridge;
+pub mod versus_cartridge;
 pub mod versus_files;
 pub mod versus_lan;
 pub mod versus_ranking;

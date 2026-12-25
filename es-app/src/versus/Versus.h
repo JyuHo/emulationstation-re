@@ -10,6 +10,8 @@
 #include <string_view>
 #include <vector>
 
+struct VersusRoom;
+
 // A game for two players: against each other, and then its winner is in the memory, or on the same side. The definitions are in
 // resources/versus, and the work is done in Rust: rust/es-utils/src/versus*.rs.
 class Versus
@@ -24,9 +26,12 @@ class Versus
 	const std::string name;
 	const std::string system;
 	const std::string core;
+	const std::string cartridge;   // the file of the game of a console, that ES knows by its content, or nothing
 	const bool isCoop;   // both players are on the same side: nobody wins
 
 	std::vector<std::string> games() const;   // names of files, without extension
+
+	bool isCartridgeOf(const VersusRoom& room) const;   // the host has this game of a console
 
 	const EsVersus* get() const
 	{

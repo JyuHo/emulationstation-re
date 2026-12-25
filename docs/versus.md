@@ -80,11 +80,32 @@ not read the memory and shows no result. The search, the code and the locked set
 }
 ```
 
+### Console games
+
+The file of a console game can have any name, so ES knows it by its content. `cartridge` says which version both players need:
+
+```json
+{
+  "system": "megadrive",
+  "core": "genesis_plus_gx",
+  "games": ["Streets of Rage"],
+  "cartridge": {"name": "Streets of Rage (World).md", "size": 524288, "crc": "bff227c6"}
+}
+```
+
+* `size` and `crc`: the ones of the game itself, not of its archive. The game can be in a ZIP archive or not: both can play together.
+* `name`: only shown to the player who does not have the game.
+* `games`: the titles, to find another version of the game and say that it is not the right one.
+
+ES looks for it in all the systems of this console, `megadrive` or `genesis`.
+
+### Add a co-op game
+
 A new game is only added once it was played with two RetroArch through netplay. The arcade games for three or four players are
 played by two.
 
 Tried on 2026-12-25, with 100 ms added to the connection, and never out of step: *Metal Slug 3*, *Final Fight*, *Teenage Mutant
-Ninja Turtles* and *Turtles in Time*.
+Ninja Turtles*, *Turtles in Time*, *Streets of Rage* and *Streets of Rage 2* (USA).
 
 ## A match
 

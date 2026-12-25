@@ -30,7 +30,7 @@ Versus::Versus(EsVersus* versus)
 
 Versus::Versus(EsVersus* versus, const EsVersusInfo& info)
     : id(RustText::text(info.id)), name(RustText::text(info.name)), system(RustText::text(info.system)),
-      core(RustText::text(info.core)), isCoop(info.isCoop), mVersus(versus, es_versus_close)
+      core(RustText::text(info.core)), cartridge(RustText::text(info.cartridge)), isCoop(info.isCoop), mVersus(versus, es_versus_close)
 {
 }
 
@@ -45,6 +45,11 @@ std::vector<std::string> Versus::games() const
 	std::vector<std::string> games;
 	es_versus_games(get(), &games, RustText::addItem);
 	return games;
+}
+
+bool Versus::isCartridgeOf(const VersusRoom& room) const
+{
+	return es_versus_has_print(get(), room.prints.game);
 }
 
 std::optional<VersusCode> VersusCode::create()

@@ -28,6 +28,10 @@ std::string VersusFiles::summary() const
 
 std::string VersusFiles::advice() const
 {
+	if (!mCartridge.empty() && !mHasGame)
+		return format(_("This game needs the file %s. Your copy can have another name. Put it with the games of this console, then update the list of the games.").c_str(), mCartridge.c_str());
+	if (!mCartridge.empty() && mState == EsVersusFiles::Different)
+		return format(_("%s is another version of the game. Both players need this one: %s").c_str(), mFile.c_str(), mCartridge.c_str());
 	if (!mHasGame)
 		return format(_("This game needs the file %s. Put your copy with your arcade games, then update the list of the games.").c_str(), mFile.c_str());
 	switch (mState)

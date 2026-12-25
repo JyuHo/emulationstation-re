@@ -1795,6 +1795,7 @@ extern "C"
 		EsText system;
 		EsText core;
 		EsText bios;   // the archive of the machine, without extension, or nothing
+		EsText cartridge;   // the file of the game of a console, that ES knows by its content, or nothing
 		bool isCoop;   // both players are on the same side: nobody wins
 	};
 
@@ -1839,6 +1840,7 @@ extern "C"
 	void es_versus_games(const EsVersus* versus, void* out, EsAppend append);
 	// What is wrong with the files of the player, and the names of what is absent when they are different
 	EsVersusFiles es_versus_check(const EsVersus* versus, EsText game, EsText bios, void* out, EsAppend append);
+	bool es_versus_has_print(const EsVersus* versus, uint16_t print);   // does the host have this game of a console?
 	void es_versus_new_code(void* out, EsAppend append);
 	void es_versus_read_code(EsText typed, void* out, EsAppend append);   // the code, then its password, or nothing
 	bool es_versus_prints(EsText game, EsText core, EsVersusPrints* prints);

@@ -14,6 +14,8 @@
 #include "utils/FileSystemUtil.h"
 #include "utils/RustText.h"
 #include "utils/StringUtil.h"
+#include "versus/VersusCartridges.h"
+#include "versus/VersusMatch.h"
 
 #include <algorithm>
 
@@ -48,7 +50,7 @@ std::vector<std::shared_ptr<const Versus>> VersusGames::load()
 	return list;
 }
 
-FileData* VersusGames::findGame(const Versus& versus)
+static FileData* findArcadeGame(const Versus& versus)
 {
 	// The players do not all put their arcade games in the same system
 	const auto names = versus.games();
@@ -63,13 +65,18 @@ FileData* VersusGames::findGame(const Versus& versus)
 	return nullptr;
 }
 
-std::shared_ptr<const Versus> VersusGames::find(const std::string& file, FileData*& game)
+FileData* VersusGames::findGame(const Versus& versus)
+{
+	return versus.cartridge.empty() ? findArcadeGame(versus) : VersusCartridges::find(versus);
+}
+
+std::shared_ptr<const Versus> VersusGames::find(const VersusRoom& room, FileData*& game)
 {
 	game = nullptr;
 	for (const auto& versus : load())
 	{
 		const auto names = versus->games();
-		if (std::ranges::find(names, file) == names.cend())
+		if (std::ranges::find(names, room.game) == names.cend() && !versus->isCartridgeOf(room))
 			continue;
 		game = findGame(*versus);
 		return versus;
