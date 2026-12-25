@@ -1,0 +1,38 @@
+# Installing and updating
+
+Each `vX.Y.Z` tag publishes a [release](https://github.com/JyuHo/emulationstation-re/releases) built for four targets, plus their `SHA256SUMS`:
+
+| Platform | Architecture | Renderer | Package |
+| --- | --- | --- | --- |
+| Arch Linux / CachyOS | x86_64 | OpenGL 3.3 | `emulationstation-re-<version>-1-x86_64.pkg.tar.zst` |
+| Fedora 44+ | x86_64 | OpenGL 3.3 | `emulationstation-re-<version>-1.x86_64.rpm` |
+| Debian trixie / Armbian | amd64 | OpenGL 3.3 | `emulationstation-re_<version>_amd64.deb` |
+| Debian trixie / Armbian | arm64 | OpenGL ES 3.x | `emulationstation-re_<version>_arm64.deb` |
+
+ES's update menu only sees the latest *full* release: GitHub leaves pre-releases out of `releases/latest`.
+
+```bash
+sudo pacman -U emulationstation-re-<version>-1-x86_64.pkg.tar.zst   # Arch Linux / CachyOS
+sudo dnf install ./emulationstation-re-<version>-1.x86_64.rpm       # Fedora
+sudo apt install ./emulationstation-re_<version>_arm64.deb          # Debian / Armbian trixie
+```
+
+The Fedora package is built on Fedora 44 and needs Fedora 44 or newer (a derivative such as Nobara follows the release number of the Fedora it is based on). It also needs libvlc, which Fedora does not ship: enable [RPM Fusion Free](https://rpmfusion.org/Configuration) before installing it. A pre-release version has a `~` in its RPM version (`1.3.0~beta1`).
+
+The packages also install a desktop entry and icon, so ES-RE appears in the applications menu.
+
+When ES was installed from one of these packages, **Updates & downloads > Check for updates**
+compares it with the latest release (its `latest.json`) and installs the new package:
+`es-re-update` (in `<libexecdir>/emulationstation-re`) downloads it, checks it against the
+release's `SHA256SUMS` and installs it with pacman, dnf or apt, run as root by `pkexec`. Its polkit
+policy lets the active local session do this without a password; it needs `curl` and `pkexec`
+(package `polkit` on Arch and Fedora, `pkexec` on Debian).
+
+ES also looks at `latest.json` by itself, 10 seconds after it starts and then once a day: when a
+newer version is out, a small notification shows in the top right corner, and nothing shows
+otherwise, network errors included. **Check for updates at startup**, in the same menu, turns
+this off.
+
+The release packages get their [API keys](developing.md#api-keys) from the repository's GitHub Actions
+secrets (see [Keys in the release packages](developing.md#api-keys)). A service whose key
+is not set there (ScreenScraper, TheGamesDB, HfsDB, RetroAchievements) is not available in them.
