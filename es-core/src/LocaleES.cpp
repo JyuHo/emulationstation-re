@@ -1,43 +1,13 @@
 #include "LocaleES.h"
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
 #include <iostream>
 
 #define PACKAGE_LANG "emulationstation2"
 
 
 #include "SystemConf.h"
+#include "SystemLocale.h"
 
 std::string EsLocale::default_LANGUAGE = "";
-
-// gettext translates nothing in the "C" locale, nor when the system does not have the locale it asks for
-static bool isUntranslated(const char* locale)
-{
-	return locale == nullptr || strcmp(locale, "C") == 0 || strncmp(locale, "C.", 2) == 0 || strcmp(locale, "POSIX") == 0;
-}
-
-// Any locale of the system will do: LANGUAGE is what chooses the translation
-static char* useAnyLocale()
-{
-	setenv("LANGUAGE", EsLocale::language().c_str(), 1);
-
-	char* found = nullptr;
-	FILE* list = popen("locale -a 2>/dev/null", "r");   // NOLINT(cert-env33-c)
-	if (list != nullptr)
-	{
-		char line[128];
-		while (found == nullptr && fgets(line, sizeof(line), list) != nullptr)
-		{
-			line[strcspn(line, "\n")] = 0;
-			if (!isUntranslated(line))
-				found = setlocale(LC_MESSAGES, line);
-		}
-		pclose(list);
-	}
-
-	return found != nullptr ? found : setlocale(LC_MESSAGES, "C");
-}
 
 std::string EsLocale::changeLocale(const std::string& locale) {
 	char *clocale = NULL;
@@ -51,12 +21,7 @@ std::string EsLocale::changeLocale(const std::string& locale) {
 	}
 
 	clocale = setlocale(LC_CTYPE, "");
-	clocale = setlocale(LC_MESSAGES, "");
-
-	if (isUntranslated(clocale) && language() != "en_US")
-	{
-		clocale = useAnyLocale();
-	}
+	clocale = SystemLocale::messagesFor(language());
 
 	if (clocale == NULL) {
 		return "";
@@ -101,30 +66,10 @@ std::string EsLocale::init(std::string locale, std::string path) {
 	return "";
 }
 
-// "fr_FR" for "fr_FR.UTF-8:en", in the order of gettext
-static std::string systemLanguage()
-{
-	for (const char* name : { "LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG" })
-	{
-		const char* value = getenv(name);
-		if (value == nullptr || *value == 0)
-			continue;
-
-		const std::string text = value;
-		const std::string found = text.substr(0, text.find_first_of(":.@"));
-		return found.empty() || found == "C" || found == "POSIX" ? "en_US" : found;
-	}
-
-	return "en_US";
-}
-
 const std::string& EsLocale::language()
 {
-	static const std::string current = []
-	{
-		const std::string chosen = SystemConf::getInstance()->get("system.language");
-		return chosen.empty() ? systemLanguage() : chosen;
-	}();
+	static const std::string chosen = SystemConf::getInstance()->get("system.language");
+	static const std::string current = chosen.empty() ? SystemLocale::language() : chosen;
 	return current;
 }
 
