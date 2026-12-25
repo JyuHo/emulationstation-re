@@ -20,12 +20,14 @@ class GuiOnlineVersus : public OnlinePage
 	GuiOnlineVersus(Window* window, bool isCoop);
 
 	void update(int deltaTime) override;
+	std::vector<HelpPrompt> getHelpPrompts() override;
 
   protected:
 	void draw(OnlineCanvas& canvas) override;
 	void move(int x, int y) override;
 	void choose() override;
 	void back() override;
+	bool press(InputConfig* config, Input input) override;
 
   private:
 	struct Game
@@ -43,6 +45,7 @@ class GuiOnlineVersus : public OnlinePage
 	};
 
 	std::vector<Action> actions() const;
+	void openRanking() const;
 	void addSearches(std::vector<Action>& list, const Game& game) const;
 	void drawGame(OnlineCanvas& canvas, size_t index, const OnlineArea& area);
 	void drawDetails(OnlineCanvas& canvas);

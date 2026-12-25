@@ -23,19 +23,28 @@ The server knows a player from their first search with a profile. It then shows 
 **PROFILE > MY KEY** shows the key, to write it down. **TYPE MY KEY** takes the one of another computer, and **DELETE MY PROFILE** removes
 the player from the server, then from the computer.
 
+## The ranking
+
+**VERSUS**, then the button Y: the best players of each game, and the place of the player. The rules are in [server/](../server/README.md#rules).
+
+While a match runs, ES tells the server what it sees in the memory of the game: a match that starts, a round that is won, a result
+(`es-app/src/versus/VersusNews`). After the game, a message says what changed.
+
+What it does not see: a changed ES can lie, but then the two players disagree and nothing counts. Two people who agree on a
+result can cheat: this is why the same opponent counts less and less. A player who cuts only the connection to the relay looks
+as present as the other one: the first of the two who closes the game loses.
+
 ## What the server keeps
 
-The table `players` exists. The two others are the plan for the ranking:
-
-| Table | One row for | Columns | About |
-| --- | --- | --- | --- |
-| `players` | a player | friend code, sum of the token, name, avatar, colour, day of the last visit (and, with the ranking, suspended until) | 100 bytes |
-| `ratings` | a player and a game | rating, deviation, volatility, won, lost, drawn, day of the last match | 60 bytes |
-| `matches` | a match, for 30 days | game, both players, what each one said, day | 80 bytes |
+| Table | One row for | Columns |
+| --- | --- | --- |
+| `players` | a player | friend code, sum of the token, name, avatar, colour, day of the last visit |
+| `ratings` | a player and a game | rating, deviation, volatility, won, lost, drawn, day of the last match |
+| `meetings` | two players who met today | both friend codes, day, how many matches |
+| `disputes` | two players who did not say the same result, for 30 days | both friend codes, day |
 
 Not kept: the e-mail, the real name, the IP address (only the salted sum of an address that is refused for 24 hours, as today),
-the list of games, the time spent. The matches are only there to settle a disagreement and to give less for the same opponent on the same day:
-they are removed after 30 days. A player who does not come for a year is removed.
+the list of games, the time spent, each match by itself. A player who does not come for a year is removed.
 
 ### The token, and how to get it back
 
@@ -44,12 +53,12 @@ they are removed after 30 days. A player who does not come for a year is removed
    from the token too, instead of believing what ES says: nobody can take the friend code of somebody else.
 3. **On another computer, or after a new installation**, the player types their key, or copies it from the profile page: same key, same
    friend code, same rank. This is also how one player uses several computers.
-4. **A stolen key** (with the ranking, not coded): ES makes a new one, and the server puts the ranking on it when it gets both tokens. The friend code changes.
+4. **A stolen key** (not coded): ES makes a new one, and the server puts the ranking on it when it gets both tokens. The friend code changes.
 5. **A lost key** cannot be found again: without an e-mail, nothing proves who asks. The page of the key says so.
 
-Deleting the profile will also remove the ratings. The opponents keep the result of their matches.
+Deleting the profile also removes the ratings. The opponents keep the result of their matches.
 
 ### Limits
 
 A Durable Object of the free plan of Cloudflare holds 5 GB and accepts 100,000 written rows and 100,000 requests a day (read on 2026-12-24). A match
-writes about 7 rows, with the ones of its removal: about 14,000 matches a day. The requests come first: a player who waits makes about 5 in a minute.
+writes 3 rows. The requests come first: a player who waits makes about 5 in a minute.

@@ -16,6 +16,7 @@ namespace VersusHttp
 
 	// Does not wait
 	std::unique_ptr<HttpReq> get(const std::string& path);
+	std::unique_ptr<HttpReq> post(const std::string& path, const std::string& body);
 }   // namespace VersusHttp
 
 #endif   // ES_APP_VERSUS_VERSUS_HTTP_H

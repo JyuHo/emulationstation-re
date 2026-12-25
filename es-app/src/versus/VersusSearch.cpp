@@ -98,9 +98,15 @@ std::shared_ptr<VersusMatch> VersusSearch::meet(FileData* game, const VersusProg
 	const auto code = VersusCode::read(mOpponent.code);
 	if (!code)
 		return nullptr;
+	std::shared_ptr<VersusMatch> match;
 	if (mOpponent.isHost)
-		return VersusMeeting::host(mVersus, game, *code, mRelays[mOpponent.relay], error);
-
-	progress.tell(Utils::String::format(_("%s STARTS THE MATCH").c_str(), mOpponent.name.c_str()));
-	return VersusMeeting::join(mVersus, *code, progress, error);
+		match = VersusMeeting::host(mVersus, game, *code, mRelays[mOpponent.relay], error);
+	else
+	{
+		progress.tell(Utils::String::format(_("%s STARTS THE MATCH").c_str(), mOpponent.name.c_str()));
+		match = VersusMeeting::join(mVersus, *code, progress, error);
+	}
+	if (match != nullptr)
+		match->ticket = mTicket.value_or("");
+	return match;
 }

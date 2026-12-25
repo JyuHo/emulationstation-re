@@ -5383,6 +5383,36 @@ msgstr "QUE MANQUE-T-IL ?"
 msgid "What to do to play this game"
 msgstr "Ce qu'il faut faire pour jouer à ce jeu"
 
+msgid "OTHER GAMES"
+msgstr "AUTRES JEUX"
+
+#, c-format
+msgid "%i points"
+msgstr "%i points"
+
+#, c-format
+msgid "%i won, %i lost"
+msgstr "%i gagnés, %i perdus"
+
+#, c-format
+msgid "PLACE %i"
+msgstr "PLACE %i"
+
+msgid "Nobody has a place yet: ten matches are needed."
+msgstr "Personne n'est encore classé : il faut dix matchs."
+
+msgid "You did not play this game for the ranking yet."
+msgstr "Vous n'avez pas encore joué à ce jeu pour le classement."
+
+msgid "Only quick matches count, between two players who have a profile and do not share the same connection. Leaving after a round loses the match."
+msgstr "Seules les parties rapides comptent, entre deux joueurs qui ont un profil et ne partagent pas la même connexion. Quitter après une manche fait perdre le match."
+
+#, c-format
+msgid "%i match before a place"
+msgid_plural "%i matches before a place"
+msgstr[0] "%i match avant d'être classé"
+msgstr[1] "%i matchs avant d'être classé"
+
 msgid "You do not have this game"
 msgstr "Vous n'avez pas ce jeu"
 

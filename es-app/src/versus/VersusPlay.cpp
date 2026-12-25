@@ -4,6 +4,7 @@
 #include "Log.h"
 #include "guis/GuiVersus.h"
 #include "utils/RustText.h"
+#include "versus/VersusNews.h"
 
 #include <utility>
 
@@ -34,7 +35,11 @@ bool VersusPlay::start(const es::launcher::Launch* launch)
 	if (port != 0)
 		mWatch = es_versus_watch(mMatch->versus->get(), static_cast<uint16_t>(port), mMatch->isHost() ? 0 : 1, view(started), view(won), view(lost), view(draw));
 	if (mWatch != nullptr)
+	{
+		if (!mMatch->ticket.empty())
+			VersusNews::start(mWindow, mMatch->ticket, mWatch);
 		return true;
+	}
 
 	LOG(LogError) << "Versus: " << mMatch->versus->id << " cannot be followed, port " << port;
 	showError(mWindow, _("THE MATCH CANNOT START."));
@@ -43,8 +48,10 @@ bool VersusPlay::start(const es::launcher::Launch* launch)
 
 void VersusPlay::finish()
 {
-	if (EsVersusWatch* watch = std::exchange(mWatch, nullptr))
-		mScore = es_versus_finish(watch);
+	if (mWatch == nullptr)
+		return;
+	VersusNews::leave();   // it reads the watch
+	mScore = es_versus_finish(std::exchange(mWatch, nullptr));
 }
 
 void VersusPlay::show() const

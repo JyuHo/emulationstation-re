@@ -1,9 +1,11 @@
 //! The web side of the matchmaking: the rules are in `versus-rules`. One Durable Object holds the queue in its memory.
-//! Two things are written: the players who have a profile (`register`), and who was refused for a day, as a sum of the
-//! address, until the end of this day.
+//! Three things are written: the players who have a profile (`register`), their rankings (`ladder`), and who was refused for
+//! a day, as a sum of the address, until the end of this day.
 
+mod ladder;
 mod register;
 
+use ladder::Ladder;
 use register::Register;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
@@ -12,7 +14,8 @@ use std::collections::HashMap;
 use std::time::Duration;
 use versus_rules::guard::{network, Ban, Guard, Verdict, PENALTY};
 use versus_rules::players::Token;
-use versus_rules::{clean_name, Queue, Refusal, Search, State as Answer, Ticket, Time};
+use versus_rules::session::{Decision, News, Sessions, Standing};
+use versus_rules::{clean_name, is_word, Queue, Refusal, Search, State as Answer, Ticket, Time};
 use worker::{
     durable_object, event, Context, Date, Delay, DurableObject, Env, Error, Headers, Method,
     Request, RequestInit, Response, Result, State,
@@ -22,6 +25,10 @@ const LONGEST_BODY: usize = 1024;
 /// An answer waits a little for an opponent: ES asks less often
 const PATIENCE: Time = 20_000;
 const BANNED: &str = "refused for 24 hours: too many requests";
+/// The host empties the memory after 10 seconds without any work, but the players think before they accept, and ES only
+/// gives its news every 20 seconds. Longer than `session::SILENCE`, so that who disappears is judged.
+/// <https://developers.cloudflare.com/durable-objects/concepts/durable-object-lifecycle/>
+const AWAKE: Duration = Duration::from_secs(75);
 const TICK: Duration = Duration::from_millis(500);
 
 /// Written here from what Cloudflare says, never from what the player sends
@@ -50,6 +57,13 @@ struct Known {
     token: Token,
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Ranked {
+    game: String,
+    token: Option<Token>,
+}
+
 #[event(fetch)]
 async fn fetch(req: Request, env: Env, _: Context) -> Result<Response> {
     let address = req.headers().get("cf-connecting-ip")?.unwrap_or_default();
@@ -66,7 +80,13 @@ async fn fetch(req: Request, env: Env, _: Context) -> Result<Response> {
         (Method::Get, "/v1/players")
             | (
                 Method::Post,
-                "/v1/search" | "/v1/wait" | "/v1/accept" | "/v1/leave" | "/v1/forget"
+                "/v1/search"
+                    | "/v1/wait"
+                    | "/v1/accept"
+                    | "/v1/leave"
+                    | "/v1/forget"
+                    | "/v1/news"
+                    | "/v1/ranking"
             )
     );
     if !known {
@@ -121,10 +141,9 @@ fn write_ticket(ticket: Ticket) -> String {
     format!("{:032x}", u128::from_be_bytes(ticket))
 }
 
-fn read_ticket(body: &str) -> Option<Ticket> {
-    let asked: Asked = serde_json::from_str(body).ok()?;
-    let right = asked.ticket.len() == 32 && asked.ticket.bytes().all(|b| b.is_ascii_hexdigit());
-    let number = u128::from_str_radix(&asked.ticket, 16).ok()?;
+fn read_ticket(text: &str) -> Option<Ticket> {
+    let right = text.len() == 32 && text.bytes().all(|b| b.is_ascii_hexdigit());
+    let number = u128::from_str_radix(text, 16).ok()?;
     right.then_some(number.to_be_bytes())
 }
 
@@ -148,17 +167,21 @@ impl Memory {
 pub struct Lobby {
     state: State,
     queue: RefCell<Queue>,
+    sessions: RefCell<Sessions>,
     memory: RefCell<Option<Memory>>,
     /// None when the table cannot be opened: the matches go on without it
     register: Option<Register>,
+    ladder: Option<Ladder>,
 }
 
 impl DurableObject for Lobby {
     fn new(state: State, _: Env) -> Self {
         Self {
             register: Register::open(state.storage().sql()).ok(),
+            ladder: Ladder::open(state.storage().sql()).ok(),
             state,
             queue: RefCell::default(),
+            sessions: RefCell::default(),
             memory: RefCell::default(),
         }
     }
@@ -268,7 +291,14 @@ impl Lobby {
         if path == "/v1/forget" {
             return self.forget(body);
         }
-        let Some(ticket) = read_ticket(body) else {
+        if path == "/v1/news" {
+            return self.news(body).await;
+        }
+        if path == "/v1/ranking" {
+            return self.ranking(body);
+        }
+        let asked = serde_json::from_str::<Asked>(body).ok();
+        let Some(ticket) = asked.and_then(|asked| read_ticket(&asked.ticket)) else {
             return refuse("wrong request", 400);
         };
         if path == "/v1/leave" {
@@ -294,7 +324,12 @@ impl Lobby {
                 let home = self.memory.borrow().as_ref().map(|m| m.key(address));
                 if let (Some(player), Some(register), Some(home)) = (player, &self.register, home) {
                     // a player can look for a match even when nothing can be written
-                    let _ = register.visit(&player, &name, &home, now());
+                    if !register
+                        .visit(&player, &name, &home, now())
+                        .unwrap_or(false)
+                    {
+                        self.queue.borrow_mut().unrank(&ticket);
+                    }
                 }
                 Response::from_json(&serde_json::json!({ "ticket": write_ticket(ticket) }))
             }
@@ -310,11 +345,73 @@ impl Lobby {
         };
         match &self.register {
             Some(register) => {
+                if let (Some(code), Some(ladder)) = (register.code(&token)?, &self.ladder) {
+                    ladder.forget(&code)?;
+                }
                 register.forget(&token)?;
                 Response::from_json(&serde_json::json!({}))
             }
             None => refuse("not ready", 503),
         }
+    }
+
+    /// What a player saw of their match. When they left, waits until nothing can change anymore: the other one may have
+    /// disappeared, and this is only known after some time.
+    async fn news(&self, body: &str) -> Result<Response> {
+        let news = serde_json::from_str::<News>(body).ok();
+        let read = news.and_then(|news| Some((read_ticket(&news.ticket)?, news)));
+        let Some((ticket, news)) = read else {
+            return refuse("wrong request", 400);
+        };
+        let heard = self.sessions.borrow_mut().hear(&ticket, &news, now());
+        let Some(decisions) = heard else {
+            return refuse("wrong request", 400);
+        };
+        self.write(&decisions);
+        self.stay_awake();
+        let end = now() + PATIENCE;
+        loop {
+            let standing = self.sessions.borrow_mut().standing(&ticket);
+            let changes = news.left && matches!(standing, Standing::Open(_));
+            if !changes || now() >= end {
+                return Response::from_json(&standing);
+            }
+            Delay::from(TICK).await;
+            let decisions = self.sessions.borrow_mut().check(&ticket, now());
+            self.write(&decisions);
+        }
+    }
+
+    fn write(&self, decisions: &[Decision]) {
+        let Some(ladder) = &self.ladder else {
+            return;
+        };
+        for Decision { pair, verdict } in decisions {
+            // when it cannot be written, the match does not count
+            if let Ok(Some(gains)) = ladder.write(pair, *verdict, now()) {
+                self.sessions.borrow_mut().credit(pair, gains);
+            }
+        }
+    }
+
+    fn ranking(&self, body: &str) -> Result<Response> {
+        let asked = serde_json::from_str::<Ranked>(body).ok();
+        let Some(Ranked { game, token }) = asked.filter(|asked| is_word(&asked.game, 32)) else {
+            return refuse("wrong request", 400);
+        };
+        let (Some(register), Some(ladder)) = (&self.register, &self.ladder) else {
+            return refuse("not ready", 503);
+        };
+        let own = match token {
+            Some(token) => register.code(&token)?,
+            None => None,
+        };
+        Response::from_json(&ladder.ranking(&game, own.as_deref(), now())?)
+    }
+
+    /// Keeps the memory for a while after the answer
+    fn stay_awake(&self) {
+        self.state.wait_until(Delay::from(AWAKE));
     }
 
     /// Until there is an opponent, or until this opponent has accepted too
@@ -327,7 +424,13 @@ impl Lobby {
             } else {
                 self.queue.borrow_mut().ask(ticket, seed, now())
             };
+            if answer == Answer::Ready {
+                if let Some(pair) = self.queue.borrow().pair(ticket) {
+                    self.sessions.borrow_mut().open(pair, now());
+                }
+            }
             if answer != Answer::Waiting || now() >= end {
+                self.stay_awake();
                 return Response::from_json(&answer);
             }
             Delay::from(TICK).await;

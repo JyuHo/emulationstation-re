@@ -75,6 +75,7 @@ mod time;
 mod unicode;
 mod uri;
 mod versus;
+mod versus_ranking;
 mod xbox;
 mod xml;
 mod xml_tree;

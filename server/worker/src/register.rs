@@ -38,20 +38,21 @@ impl Register {
         })
     }
 
-    /// Writes a player, only when something changed: the host counts the written rows. `home` is a sum of the address.
-    pub fn visit(&self, player: &Identity, name: &str, home: &str, now: Time) -> Result<()> {
+    /// Writes a player, only when something changed: the host counts the written rows. `home` is a sum of the address. False
+    /// when this player is not in the table.
+    pub fn visit(&self, player: &Identity, name: &str, home: &str, now: Time) -> Result<bool> {
         let today = day(now);
         self.clean(today)?;
         let (code, token) = (player.token.friend_code(), player.token.sum());
         match self.find(&code)? {
-            None if !self.newcomers.borrow_mut().enter(home, now) => return Ok(()),
+            None if !self.newcomers.borrow_mut().enter(home, now) => return Ok(false),
             // two keys with the same friend code: the first one keeps it
-            Some(row) if row.token != token => return Ok(()),
+            Some(row) if row.token != token => return Ok(false),
             Some(row)
                 if (row.name.as_str(), row.avatar.as_str(), row.color, row.day)
                     == (name, player.avatar.as_str(), player.color, today) =>
             {
-                return Ok(())
+                return Ok(true)
             }
             _ => (),
         }
@@ -68,7 +69,14 @@ impl Register {
                 i64::from(today).into(),
             ],
         )?;
-        Ok(())
+        Ok(true)
+    }
+
+    /// The friend code of a player who is in the table
+    pub fn code(&self, token: &Token) -> Result<Option<String>> {
+        let code = token.friend_code();
+        let row = self.find(&code)?;
+        Ok(row.filter(|row| row.token == token.sum()).map(|_| code))
     }
 
     /// The player asked for it. Says nothing about whether they were known.

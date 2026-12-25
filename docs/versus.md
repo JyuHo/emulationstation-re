@@ -133,14 +133,9 @@ player A ──result──▶ server ◀──result── player B     both ag
 2. **Server** (done, 2026-12-24): tickets, quick match, quality of the connection. See [server/](../server/README.md). VERSUS
    shows how many players wait for each game. A player can also wait in the background: ES asks them when there is an opponent, and
    the match starts when both accept.
-3. **Ranked match**: results, rank, players who leave. The rules:
-   * A match counts only when both ES give the same result. Too many disagreements suspend a player from the ranking.
-   * Both ES tell the server that they are there during the match. After 60 seconds without news from one, that player loses.
-     When both disappear together, or before the first round, the match does not count.
-   * The state of the two games is compared during the match, against a changed memory.
-   * Matches against the same opponent on the same day bring less and less, then nothing.
-   * A player appears in the ranking after 10 matches.
-   * To settle a dispute, the inputs are recorded to play the match again (to check with the netplay of RetroArch).
+3. **Ranked match**: each quick match between two players with a profile counts. See [the rules](../server/README.md#rules). Not done
+   yet: comparing the state of the two games during the match, against a changed memory, and recording the inputs to settle a
+   dispute.
 4. **Flycast**, then the shortcuts to the PlayStation 3 games.
 
 ## To decide

@@ -48,11 +48,8 @@ std::string VersusHttp::ask(const std::string& path, const std::string& body, co
 {
 	constexpr auto patience = std::chrono::seconds(40);   // the server waits up to twenty before it answers
 
-	HttpReqOptions options = safeOptions();
-	options.customHeaders.push_back("Content-Type: application/json");
-	options.dataToPost = body;
-
-	HttpReq request(address() + path, &options);
+	const auto sent = post(path, body);
+	HttpReq& request = *sent;
 	const auto end = std::chrono::steady_clock::now() + patience;
 	while (request.status() == HttpReq::REQ_IN_PROGRESS && std::chrono::steady_clock::now() < end && !isCancelled())
 		std::this_thread::sleep_for(std::chrono::milliseconds(20));
@@ -65,6 +62,14 @@ std::string VersusHttp::ask(const std::string& path, const std::string& body, co
 		LOG(LogWarning) << "Versus: " << path << ": " << static_cast<int>(request.status()) << " " << request.getErrorMsg();
 	}
 	return "";
+}
+
+std::unique_ptr<HttpReq> VersusHttp::post(const std::string& path, const std::string& body)
+{
+	HttpReqOptions options = safeOptions();
+	options.customHeaders.push_back("Content-Type: application/json");
+	options.dataToPost = body;
+	return std::make_unique<HttpReq>(address() + path, &options);
 }
 
 std::unique_ptr<HttpReq> VersusHttp::get(const std::string& path)
