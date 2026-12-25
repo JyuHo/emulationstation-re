@@ -1,5 +1,6 @@
 #include "SystemData.h"
 
+#include "EmulatorChoices.h"
 #include "SystemConf.h"
 #include "romm/RommCatalog.h"
 #include "utils/FileSystemUtil.h"
@@ -29,101 +30,41 @@
 #include "ThemeData.h"
 
 using namespace Utils;
+using Utils::RustText::text;
+using Utils::RustText::view;
 
 std::string SystemData::getEmulator(bool resolveDefault)
 {
-	std::string emulator = SystemConf::getInstance()->get(getName() + ".emulator");
-
-	for (const auto& emul : mEmulators)
-		if (emul.name == emulator)
-			return emulator;
-
-	if (resolveDefault)
-		return getDefaultEmulator();
-
-	return "";
+	const EmulatorChoices choices(mEmulators);
+	const std::string emulator = SystemConf::getInstance()->get(getName() + ".emulator");
+	return text(es_system_emulator(choices.get(), view(emulator), resolveDefault));
 }
 
 std::string SystemData::getCore(bool resolveDefault)
 {
-	std::string core = SystemConf::getInstance()->get(getName() + ".core");
-
-	if (!core.empty() && core != "auto")
-	{
-		auto emul = getEmulator(true);
-
-		for (const auto& memul : mEmulators)
-			if (memul.name == emul)
-				for (const auto& mcore : memul.cores)
-					if (mcore.name == core)
-						return core;
-	}
-
-	if (!getEmulator(false).empty())
-		return getDefaultCore(getEmulator(false));
-
-	if (resolveDefault)
-		return getDefaultCore(getEmulator(true));
-
-	return "";
+	const EmulatorChoices choices(mEmulators);
+	const std::string emulator = SystemConf::getInstance()->get(getName() + ".emulator");
+	const std::string core = SystemConf::getInstance()->get(getName() + ".core");
+	return text(es_system_core(choices.get(), view(emulator), view(core), resolveDefault));
 }
 
 std::string SystemData::getDefaultEmulator()
 {
-	// Seeking default="true" attribute
-	for (const auto& emul : mEmulators)
-		for (const auto& core : emul.cores)
-			if (core.isDefault)
-				return emul.name;
-
-	auto emulators = getEmulators();
-	if (emulators.size() > 0)
-		return emulators.begin()->name;
-
-	return "";
+	const EmulatorChoices choices(mEmulators);
+	return text(es_default_emulator(choices.get()));
 }
 
 std::string SystemData::getDefaultCore(const std::string& emulatorName)
 {
-	std::string emul = emulatorName;
-	if (emul.empty() || emul == "auto")
-		emul = getDefaultEmulator();
-
-	if (emul.empty())
-		return "";
-
-	for (const auto& it : mEmulators)
-	{
-		if (it.name == emul)
-		{
-			for (const auto& core : it.cores)
-				if (core.isDefault)
-					return core.name;
-
-			if (it.cores.size() > 0)
-				return it.cores.begin()->name;
-		}
-	}
-
-	return "";
+	const EmulatorChoices choices(mEmulators);
+	return text(es_default_core(choices.get(), view(emulatorName)));
 }
 
 std::string SystemData::getLaunchCommand(const std::string& emulatorName, const std::string& coreName)
 {
-	for (const auto& emulator : mEmulators)
-	{
-		if (emulator.name == emulatorName)
-		{
-			for (auto& core : emulator.cores)
-				if (coreName == core.name && !core.customCommandLine.empty())
-					return core.customCommandLine;
-
-			if (!emulator.customCommandLine.empty())
-				return emulator.customCommandLine;
-		}
-	}
-
-	return getSystemEnvData()->mLaunchCommand;
+	const EmulatorChoices choices(mEmulators);
+	const std::string command = text(es_emulator_command(choices.get(), view(emulatorName), view(coreName)));
+	return command.empty() ? getSystemEnvData()->mLaunchCommand : command;
 }
 
 std::vector<std::string> SystemData::getCoreNames(const std::string& emulatorName)

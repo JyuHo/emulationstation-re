@@ -4,6 +4,7 @@
 // stored in the gamelist, and exposes the keyboard mapping and P2K helpers.
 #include "FileData.h"
 #include "ControlCenter.h"
+#include "EmulatorChoices.h"
 #include "GameLauncher.h"
 #include "HotkeyExitWatcher.h"
 #include "romm/RommMediaCache.h"
@@ -56,82 +57,27 @@
 #include "watchers/WatchersManager.h"
 
 using namespace Utils::Platform;
+using Utils::RustText::text;
+using Utils::RustText::view;
 
 // Resolves the core for this game, honoring the per-game override first.
 const std::string FileData::getCore(bool resolveDefault)
 {
-	std::string core = SystemConf::getInstance()->get(getConfigurationName() + ".core");
-
-	if (core == "auto")
-		core = "";
-
-	if (!core.empty())
-	{
-		// Check core exists
-		std::string emulator = getEmulator();
-		if (emulator.empty())
-			core = "";
-		else
-		{
-			bool exists = false;
-
-			for (const auto& emul : getSourceFileData()->getSystem()->getEmulators())
-			{
-				if (emul.name == emulator)
-				{
-					for (const auto& cr : emul.cores)
-					{
-						if (cr.name == core)
-						{
-							exists = true;
-							break;
-						}
-					}
-
-					if (exists)
-						break;
-				}
-			}
-
-			if (!exists)
-				core = "";
-		}
-	}
-
-	if (resolveDefault && core.empty())
-		core = getSourceFileData()->getSystem()->getCore();
-
-	return core;
+	SystemData* system = getSourceFileData()->getSystem();
+	const EmulatorChoices choices(system->getEmulators());
+	const std::string chosen = SystemConf::getInstance()->get(getConfigurationName() + ".core");
+	const std::string core = text(es_game_core(choices.get(), view(getEmulator()), view(chosen)));
+	return core.empty() && resolveDefault ? system->getCore() : core;
 }
 
 // Resolves the emulator for this game, then the system default.
 const std::string FileData::getEmulator(bool resolveDefault)
 {
-	std::string emulator = SystemConf::getInstance()->get(getConfigurationName() + ".emulator");
-
-	if (emulator == "auto")
-		emulator = "";
-
-	if (!emulator.empty())
-	{
-		// Check emulator exists
-		bool exists = false;
-
-		for (const auto& emul : getSourceFileData()->getSystem()->getEmulators())
-			if (emul.name == emulator)
-			{
-				exists = true;
-				break;
-			}
-
-		if (!exists)
-			emulator = "";
-	}
-
-	if (resolveDefault && emulator.empty())
-		emulator = getSourceFileData()->getSystem()->getEmulator();
-
-	return emulator;
+	SystemData* system = getSourceFileData()->getSystem();
+	const EmulatorChoices choices(system->getEmulators());
+	const std::string chosen = SystemConf::getInstance()->get(getConfigurationName() + ".emulator");
+	const std::string emulator = text(es_game_emulator(choices.get(), view(chosen)));
+	return emulator.empty() && resolveDefault ? system->getEmulator() : emulator;
 }
 
 // Stores a per-game core override in the gamelist metadata.
@@ -168,13 +114,8 @@ bool FileData::isNetplaySupported()
 			return true;
 	}
 
-	for (const auto& emul : system->getEmulators())
-		if (emulName == emul.name)
-			for (const auto& core : emul.cores)
-				if (coreName == core.name)
-					return core.netplay;
-
-	return false;
+	const EmulatorChoices choices(system->getEmulators());
+	return es_emulator_has_netplay(choices.get(), view(emulName), view(coreName));
 }
 
 std::string FileData::getKeyboardMappingFilePath()
