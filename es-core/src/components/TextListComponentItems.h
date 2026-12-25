@@ -24,21 +24,8 @@ void TextListComponent<T>::onSizeChanged()
 template <typename T>
 void TextListComponent<T>::updateCameraOffset()
 {
-	auto rowHeight = getRowHeight();
-	auto totalHeight = rowHeight * mEntries.size();
-
-	// move the camera to scroll
-	if (totalHeight > mSize.y() && mCursor < (int)mEntries.size())
-	{
-		mCameraOffset = (rowHeight * mCursor) + ((rowHeight - mSize.y()) / 2.0f);
-
-		if (mCameraOffset < 0)
-			mCameraOffset = 0;
-		else if (mCameraOffset + mSize.y() > totalHeight)
-			mCameraOffset = totalHeight - mSize.y();
-	}
-	else
-		mCameraOffset = 0;
+	const EsListRows rows = { (int)mEntries.size(), getRowHeight(), mSize.y() };
+	mCameraOffset = es_list_camera(&rows, mCursor);
 }
 
 template <typename T>

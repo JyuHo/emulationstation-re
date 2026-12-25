@@ -96,26 +96,10 @@ void ComponentList::saySelectedLine()
 
 void ComponentList::updateCameraOffset()
 {
-	// move the camera to scroll
-	const float totalHeight = getTotalRowHeight();
-	if (totalHeight > mSize.y() && mCursor < (int)mEntries.size())
-	{
-		float target = mSelectorBarOffset + getRowHeight(mEntries.at(mCursor).data) / 2 - (mSize.y() / 2);
+	std::vector<float> heights;
+	heights.reserve(mEntries.size());
+	for (const auto& entry : mEntries)
+		heights.push_back(getRowHeight(entry.data));
 
-		// clamp it
-		mCameraOffset = 0;
-		unsigned int i = 0;
-		while (mCameraOffset < target && i < mEntries.size())
-		{
-			mCameraOffset += getRowHeight(mEntries.at(i).data);
-			i++;
-		}
-
-		if (mCameraOffset < 0)
-			mCameraOffset = 0;
-		else if (mCameraOffset + mSize.y() > totalHeight)
-			mCameraOffset = totalHeight - mSize.y();
-	}
-	else
-		mCameraOffset = 0;
+	mCameraOffset = es_list_camera_of(heights.data(), heights.size(), mCursor, mSelectorBarOffset, mSize.y());
 }

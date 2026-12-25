@@ -98,7 +98,6 @@ class ImageGridComponent : public IList<ImageGridData, T>
 {
   protected:
 	using IList<ImageGridData, T>::mEntries;
-	using IList<ImageGridData, T>::mScrollTier;
 	using IList<ImageGridData, T>::listUpdate;
 	using IList<ImageGridData, T>::listInput;
 	using IList<ImageGridData, T>::listRenderTitleOverlay;

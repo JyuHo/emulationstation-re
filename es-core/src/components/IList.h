@@ -3,11 +3,13 @@
 #define ES_CORE_COMPONENTS_ILIST_H
 
 #include "components/ImageComponent.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "resources/Font.h"
 #include "PowerSaver.h"
 #include "ThemeData.h"
 #include "Settings.h"
+#include "es_rust_list.h"
 #include <vector>
 #include "Log.h"
 
@@ -16,40 +18,6 @@ enum CursorState
 	CURSOR_STOPPED,
 	CURSOR_SCROLLING
 };
-
-enum ListLoopType
-{
-	LIST_ALWAYS_LOOP,
-	LIST_PAUSE_AT_END,
-	LIST_NEVER_LOOP
-};
-
-struct ScrollTier
-{
-	int length;        // how long we stay on this level before going to the next
-	int scrollDelay;   // how long between scrolls
-};
-
-struct ScrollTierList
-{
-	const int count;
-	const ScrollTier* tiers;
-};
-
-// default scroll tiers
-const ScrollTier QUICK_SCROLL_TIERS[] = {
-	{ 500, 500 },
-	{ 2000, 114 },
-	{ 4000, 32 },
-	{ 0, 16 }
-};
-const ScrollTierList LIST_SCROLL_STYLE_QUICK = { 4, QUICK_SCROLL_TIERS };
-
-const ScrollTier SLOW_SCROLL_TIERS[] = {
-	{ 500, 500 },
-	{ 0, 200 }
-};
-const ScrollTierList LIST_SCROLL_STYLE_SLOW = { 2, SLOW_SCROLL_TIERS };
 
 class ILongMouseClickEvent
 {
@@ -74,34 +42,25 @@ class IList : public GuiComponent
   protected:
 	int mCursor;
 
-	int mScrollTier;
-	int mScrollVelocity;
+	EsListScroll mScroll;
 
-	int mScrollTierAccumulator;
-	int mScrollCursorAccumulator;
-
-	unsigned char mTitleOverlayOpacity;
 	unsigned int mTitleOverlayColor;
 	ImageComponent mGradient;
 	std::shared_ptr<Font> mTitleOverlayFont;
 
-	const ScrollTierList& mTierList;
-	const ListLoopType mLoopType;
+	const EsListStyle mStyle;
+	const EsListEnds mEnds;
 
 	std::vector<Entry> mEntries;
 
   public:
-	IList(Window* window, const ScrollTierList& tierList = LIST_SCROLL_STYLE_QUICK, const ListLoopType& loopType = LIST_PAUSE_AT_END)
+	IList(Window* window, EsListStyle style = ES_LIST_QUICK, EsListEnds ends = ES_LIST_PAUSE)
 	    : GuiComponent(window),
-	      mGradient(window), mTierList(tierList), mLoopType(loopType)
+	      mGradient(window), mStyle(style), mEnds(ends)
 	{
 		mCursor = 0;
-		mScrollTier = 0;
-		mScrollVelocity = 0;
-		mScrollTierAccumulator = 0;
-		mScrollCursorAccumulator = 0;
+		mScroll = {};
 
-		mTitleOverlayOpacity = 0x00;
 		mTitleOverlayColor = 0xFFFFFF00;
 		mGradient.setResize((float)Renderer::getScreenWidth(), (float)Renderer::getScreenHeight());
 		mGradient.setImage(ThemeData::getMenuTheme()->Background.fadePath);   // ":/scroll_gradient.png"
@@ -114,7 +73,7 @@ class IList : public GuiComponent
 		if (Settings::ScrollLoadMedias())
 			return false;
 
-		return (mScrollVelocity != 0 && mScrollTier > 0);
+		return (mScroll.velocity != 0 && mScroll.tier > 0);
 	}
 
 	int getScrollingVelocity()
@@ -122,7 +81,7 @@ class IList : public GuiComponent
 		if (Settings::ScrollLoadMedias())
 			return 0;
 
-		return mScrollVelocity;
+		return mScroll.velocity;
 	}
 
 	void stopScrolling()
@@ -135,7 +94,7 @@ class IList : public GuiComponent
 	{
 		GuiComponent::onHide();
 
-		if (mScrollVelocity != 0 && mScrollTier > 0)
+		if (mScroll.velocity != 0 && mScroll.tier > 0)
 			stopScrolling();
 	}
 

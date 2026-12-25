@@ -11,7 +11,8 @@
 // own components; the strip keeps a camera offset so the selected tab stays
 // visible when the tabs overflow the available width. Layout math lives in
 // ComponentTabLayout.cpp and drawing in ComponentTabRender.cpp.
-ComponentTab::ComponentTab(Window* window) : IList<ComponentTabItem, std::string>(window, LIST_SCROLL_STYLE_SLOW, LIST_NEVER_LOOP)
+ComponentTab::ComponentTab(Window* window)
+    : IList<ComponentTabItem, std::string>(window, ES_LIST_SLOW, ES_LIST_STOP)
 {
 	mHotTab = -1;
 	mPressedTab = -1;
