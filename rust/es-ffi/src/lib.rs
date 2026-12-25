@@ -63,6 +63,7 @@ mod steam;
 mod system_config;
 mod systems;
 mod text;
+mod text_layout;
 mod theme;
 mod time;
 mod unicode;

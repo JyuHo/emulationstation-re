@@ -23,39 +23,16 @@
 #include <hb-ft.h>
 #endif   // shaping step
 
+#include "es_rust.h"
 #include "resources/FontInternal.h"
+#include "utils/RustText.h"
 
 #ifdef HAVE_HARFBUZZ   // shaping step
 
 bool Font::needsShaping(const std::string& text) const   // shaping step
 {
-	bool hasArabic = false;
-	size_t cursor = 0;
-
-	while (cursor < text.length())   // shaping step
-	{
-		unsigned int cp = Utils::String::chars2Unicode(text, cursor);   // shaping step
-
-		if ((cp >= 0x0600 && cp <= 0x06FF) ||   // shaping step
-		    (cp >= 0x0750 && cp <= 0x077F) ||
-		    (cp >= 0x08A0 && cp <= 0x08FF) ||
-		    (cp >= 0xFB50 && cp <= 0xFDFF) ||
-		    (cp >= 0xFE70 && cp <= 0xFEFF))
-		{
-			hasArabic = true;
-			continue;
-		}
-
-		// HarfBuzz is not a bidi algorithm. Keep mixed Latin/digit lines on
-		// the existing FriBidi path instead of reversing the Latin run.
-		if ((cp >= 'A' && cp <= 'Z') || (cp >= 'a' && cp <= 'z') || (cp >= '0' && cp <= '9'))   // shaping step
-			return false;                                                                       // shaping step
-
-		if (substituableChars.find(cp) != substituableChars.cend())   // shaping step
-			return false;                                             // shaping step
-	}
-
-	return hasArabic;   // shaping step
+	// HarfBuzz is not a bidi algorithm: Latin letters and digits stay on the FriBidi path
+	return es_text_is_joined(Utils::RustText::view(text), nullptr, isSubstituable);
 }
 
 bool Font::shapeLine(const std::string& line, FT_Face face, std::vector<ShapedGlyph>& out)   // shaping step
@@ -118,9 +95,7 @@ Vector2f Font::measureShapedText(const std::string& text, float lineSpacing, flo
 		while (cursor < line.length())
 		{
 			const unsigned int cp = Utils::String::chars2Unicode(line, cursor);
-			if ((cp >= 0x0600 && cp <= 0x06FF) || (cp >= 0x0750 && cp <= 0x077F) ||
-			    (cp >= 0x08A0 && cp <= 0x08FF) || (cp >= 0xFB50 && cp <= 0xFDFF) ||
-			    (cp >= 0xFE70 && cp <= 0xFEFF))
+			if (es_code_is_arabic(cp))
 			{
 				face = getFaceForChar(cp, &faceIndex);
 				break;
