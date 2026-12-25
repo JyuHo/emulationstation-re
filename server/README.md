@@ -11,10 +11,11 @@ friends: the server never sees it. See [docs/versus.md](../docs/versus.md).
 | Request | Body | Answer |
 | --- | --- | --- |
 | `GET /v1/players` | | `{"sfiii3": 2}`: who waits, for each game |
-| `POST /v1/search` | `game`, `game_sum`, `core_sum`, `name`, `pings` (`{"madrid": 23}`) | `{"ticket": "…"}` |
-| `POST /v1/wait` | `ticket` | after 20 seconds at most: `{"state": "waiting"}`, `unknown`, or `matched` with `role`, `code`, `opponent`, `relay`, `ping` |
+| `POST /v1/search` | `game`, `game_sum`, `core_sum`, `name`, `pings` (`{"madrid": 23}`), and `player` (`token`, `avatar`, `color`) for who has a profile | `{"ticket": "…"}` |
+| `POST /v1/wait` | `ticket` | after 20 seconds at most: `{"state": "waiting"}`, `unknown`, or `matched` with `role`, `code`, `opponent`, `relay`, `ping`, and their `avatar` and `color` |
 | `POST /v1/accept` | `ticket` | after 20 seconds at most: `waiting` for the other player, `ready`, `refused` or `unknown` |
 | `POST /v1/leave` | `ticket` | `{}` |
+| `POST /v1/forget` | `token` | `{}`: the player is removed, if there was one |
 
 An error is `{"error": "…"}`: 400 for a wrong request, 429 for a player in a hurry, 403 for a refused address, 503 when it is full.
 
@@ -30,8 +31,12 @@ An error is `{"error": "…"}`: 400 for a wrong request, 429 for a player in a h
 
 ## What it keeps
 
-The names, the pings and the addresses stay in memory while a player waits. The only thing written is who is refused: a salted sum of the
-address, removed after 24 hours.
+The pings and the addresses stay in memory while a player waits. Two things are written:
+
+* **The players who have a profile**: friend code, sum of the token, name, avatar, colour, day of the last visit. They are removed when
+  they ask for it, or after a year without a visit. At most 10 new ones a day from one address, and 10,000 in all: beyond, the
+  player can still play, but is not written. See [docs/online.md](../docs/online.md).
+* **Who is refused**: a salted sum of the address, removed after 24 hours.
 
 ## Try it, publish it
 

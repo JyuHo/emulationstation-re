@@ -20,7 +20,7 @@ namespace
 	void setOpponent(void* out, const EsVersusOpponent* opponent) noexcept
 	{
 		*static_cast<VersusOpponent*>(out) = { RustText::text(opponent->name), RustText::text(opponent->code),
-			RustText::text(opponent->relay), opponent->ping, opponent->isHost };
+			RustText::text(opponent->relay), RustText::text(opponent->avatar), opponent->ping, opponent->isHost };
 	}
 }   // namespace
 
@@ -65,4 +65,12 @@ void VersusServer::leave(const std::string& ticket)
 	const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(3);
 	VersusHttp::ask("/v1/leave", ticketBody(ticket), [end]
 	    { return std::chrono::steady_clock::now() > end; }, error);
+}
+
+void VersusServer::forget(const std::string& key, std::string& error)
+{
+	std::string request;
+	es_online_forget(RustText::view(key), &request, RustText::append);
+	VersusHttp::ask("/v1/forget", request, []
+	    { return false; }, error);
 }

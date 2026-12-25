@@ -5,7 +5,6 @@
 #include <cstddef>
 #include <optional>
 #include <string>
-#include <vector>
 
 // Who the player is online: a free name, a picture, and a friend code that nobody else has. Kept on this computer, with the
 // secret key that the code is made from (rust/es-utils/src/online.rs).
@@ -24,11 +23,12 @@ struct OnlineProfile
 
 	void save() const;
 
+	// Forgets the player: the next one has another key
+	static void erase();
+
 	std::string avatarFile() const;
 	unsigned int background() const;
 
-	// The names of the pictures, translated
-	static std::vector<std::string> avatars();
 	static size_t colorCount();
 
 	// As it is kept, or nothing when it is too short

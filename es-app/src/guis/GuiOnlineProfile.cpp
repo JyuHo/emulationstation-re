@@ -3,70 +3,14 @@
 #include "LocaleES.h"
 #include "Window.h"
 #include "guis/GuiMsgBox.h"
+#include "guis/GuiOnlineKey.h"
+#include "online/OnlineAvatar.h"
 #include "online/OnlineKeyboard.h"
 
-#include <algorithm>
-
-namespace
-{
-	constexpr int COLUMNS = 4;
-}   // namespace
-
 GuiOnlineProfile::GuiOnlineProfile(Window* window, const std::function<void()>& saved)
-    : OnlinePage(window), mIsNew(!OnlineProfile::load()), mSaved(saved), mAvatars(OnlineProfile::avatars()),
+    : OnlinePage(window), mIsNew(!OnlineProfile::load()), mSaved(saved), mAvatars(OnlineAvatar::labels()),
       mDraft(OnlineProfile::load().value_or(OnlineProfile::create())), mPlace(mDraft.name.empty() ? Place::Name : Place::Avatars)
 {
-}
-
-void GuiOnlineProfile::move(int x, int y)
-{
-	switch (mPlace)
-	{
-	case Place::Name:
-		if (x > 0)
-			mPlace = Place::Avatars;
-		break;
-	case Place::Avatars:
-		moveInAvatars(x, y);
-		break;
-	case Place::Colors:
-		moveInColors(x, y);
-		break;
-	case Place::Save:
-		if (x < 0)
-			mPlace = Place::Colors;
-		else if (y < 0)
-			mPlace = Place::Avatars;
-		break;
-	}
-}
-
-// What the cursor is on is the choice: the player sees it at once
-void GuiOnlineProfile::moveInAvatars(int x, int y)
-{
-	const auto place = static_cast<int>(mDraft.avatar);
-	const auto count = static_cast<int>(mAvatars.size());
-	const int column = place % COLUMNS + x;
-	const int next = place + x + y * COLUMNS;
-	if (column < 0)
-		mPlace = Place::Name;
-	else if (next >= count && y > 0)
-		mPlace = Place::Colors;
-	else if (column < COLUMNS && next >= 0 && next < count)
-		mDraft.avatar = static_cast<size_t>(next);
-}
-
-void GuiOnlineProfile::moveInColors(int x, int y)
-{
-	const int next = static_cast<int>(mDraft.color) + x;
-	if (y < 0)
-		mPlace = Place::Avatars;
-	else if (next < 0)
-		mPlace = Place::Name;
-	else if (next >= static_cast<int>(OnlineProfile::colorCount()))
-		mPlace = Place::Save;
-	else
-		mDraft.color = static_cast<size_t>(next);
 }
 
 void GuiOnlineProfile::choose()
@@ -75,6 +19,9 @@ void GuiOnlineProfile::choose()
 	{
 	case Place::Name:
 		typeName();
+		break;
+	case Place::Key:
+		openKey();
 		break;
 	case Place::Avatars:
 		mPlace = Place::Colors;
@@ -105,6 +52,19 @@ void GuiOnlineProfile::typeName()
 			mPlace = Place::Avatars;
 	};
 	OnlineKeyboard::ask(mWindow, _("YOUR NAME"), mDraft.name, typed);
+}
+
+// With another key, the friend code changes. Without a profile anymore, the page has nothing to show.
+void GuiOnlineProfile::openKey()
+{
+	mWindow->pushGui(new GuiOnlineKey(mWindow, [this]
+	    {
+		    mDraft.friendCode = OnlineProfile::create().friendCode;
+		    if (mIsNew || OnlineProfile::load())
+			    return;
+		    const auto saved = mSaved;
+		    delete this;
+		    saved(); }));
 }
 
 void GuiOnlineProfile::save()

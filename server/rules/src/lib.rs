@@ -4,7 +4,9 @@
 //! Everything stays in memory: when the server stops, the players ask again.
 
 pub mod guard;
+pub mod players;
 
+use players::{Face, Identity};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
 
@@ -45,6 +47,8 @@ pub struct Search {
     /// The ping of the player to each relay of `RetroArch`. ES measures it several times and sends one of the worst: an
     /// unstable connection is judged on its bad moments.
     pub pings: BTreeMap<String, u16>,
+    /// None from an ES without a profile
+    pub player: Option<Identity>,
 }
 
 /// Random bytes, given by the host
@@ -69,6 +73,8 @@ pub enum State {
         /// The best one for both, and what to expect from it
         relay: String,
         ping: u16,
+        #[serde(flatten, skip_serializing_if = "Option::is_none")]
+        face: Option<Face>,
     },
     /// Both players accepted: the match starts
     Ready,
@@ -94,6 +100,7 @@ struct Found {
 
 struct Player {
     search: Search,
+    face: Option<Face>,
     /// Only counted, and forgotten with the ticket
     address: String,
     since: Time,
@@ -122,7 +129,7 @@ fn is_sum(text: &str) -> bool {
 }
 
 /// The name is shown to a stranger, and goes through `RetroArch`
-fn clean_name(name: &str) -> String {
+pub fn clean_name(name: &str) -> String {
     let right = |c: &char| c.is_alphanumeric() || " ._-".contains(*c);
     let name: String = name.chars().filter(right).take(LONGEST_NAME).collect();
     let name = name.trim();
@@ -184,6 +191,11 @@ impl Queue {
         if !right {
             return Err(Refusal::Wrong);
         }
+        // the token has nothing to do here
+        let face = match search.player.take() {
+            Some(player) => Some(player.face().ok_or(Refusal::Wrong)?),
+            None => None,
+        };
         self.players.retain(|_, player| !player.is_gone(now));
         if self.players.len() >= MOST_PLAYERS {
             return Err(Refusal::Full);
@@ -196,6 +208,7 @@ impl Queue {
         self.arrivals += 1;
         let player = Player {
             search,
+            face,
             address,
             since: now,
             seen: now,
@@ -239,6 +252,7 @@ impl Queue {
             opponent: opponent.search.name.clone(),
             relay: relay.to_owned(),
             ping,
+            face: opponent.face.clone(),
         };
         let (other, mine, theirs) = (*other, matched(mine, opponent), matched(theirs, player));
         self.set_found(&other, *ticket, theirs, now);
@@ -312,6 +326,7 @@ mod tests {
             core_sum: "fedcba9876543210fedcba9876543210".into(),
             name: name.into(),
             pings: BTreeMap::from([("madrid".into(), 20), ("nyc".into(), 60)]),
+            player: None,
         }
     }
 

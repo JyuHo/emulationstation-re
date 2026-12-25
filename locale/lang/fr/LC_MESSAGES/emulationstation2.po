@@ -5297,8 +5297,41 @@ msgstr "3 à 12 lettres ou chiffres"
 msgid "Friend code"
 msgstr "Code ami"
 
-msgid "Nobody else has it, even with the same name"
-msgstr "Unique, même si un autre a votre pseudo"
+msgid "MY KEY"
+msgstr "MA CLÉ"
+
+msgid "YOUR KEY"
+msgstr "VOTRE CLÉ"
+
+msgid "TYPE MY KEY"
+msgstr "SAISIR MA CLÉ"
+
+msgid "You already have a profile on another computer"
+msgstr "Vous avez déjà un profil sur un autre ordinateur"
+
+msgid "DELETE MY PROFILE"
+msgstr "SUPPRIMER MON PROFIL"
+
+msgid "From the server and from this computer"
+msgstr "Du serveur et de cet ordinateur"
+
+msgid "Write it down and keep it secret: who has this key plays in your place."
+msgstr "Notez-la et gardez-la secrète : qui a cette clé joue à votre place."
+
+msgid "It gives you back your friend code on another computer, or after a new installation."
+msgstr "Elle vous rend votre code ami sur un autre ordinateur, ou après une réinstallation."
+
+msgid "Nobody can find it again for you: there is no e-mail and no password."
+msgstr "Personne ne peut la retrouver pour vous : il n'y a ni e-mail ni mot de passe."
+
+msgid "This is not a key. It has 20 letters or digits."
+msgstr "Ce n'est pas une clé. Elle a 20 lettres ou chiffres."
+
+msgid "The key shown on this page will be replaced. Without a copy of it, its profile is lost. Continue?"
+msgstr "La clé affichée sur cette page va être remplacée. Sans copie de cette clé, son profil est perdu. Continuer ?"
+
+msgid "Your name, your avatar, your friend code and your key will be deleted. This cannot be undone. Continue?"
+msgstr "Votre pseudo, votre avatar, votre code ami et votre clé vont être supprimés. C'est définitif. Continuer ?"
 
 msgid "Background"
 msgstr "Fond"

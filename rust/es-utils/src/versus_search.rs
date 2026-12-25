@@ -4,6 +4,7 @@
 use crate::json::Json;
 use crate::json_view::View;
 use crate::json_write::Writer;
+use crate::online::Key;
 use crate::versus_room::{file_sums, player_name, Code};
 use std::io;
 use std::net::{SocketAddr, TcpStream, ToSocketAddrs};
@@ -62,10 +63,20 @@ pub fn measure(relays: &mut [Relay]) {
     });
 }
 
+/// Who looks for an opponent
+pub struct Player<'a> {
+    pub name: &'a [u8],
+    /// None for somebody without a profile: the server then knows nothing but the name
+    pub key: Option<Key>,
+    /// The file of the picture, without its extension, and the number of the colour behind it
+    pub avatar: &'a [u8],
+    pub color: u8,
+}
+
 /// What to send to look for an opponent. Reads both files.
 pub fn request(
     id: &[u8],
-    player: &[u8],
+    player: &Player,
     game: &Path,
     core: &Path,
     relays: &[Relay],
@@ -78,11 +89,22 @@ pub fn request(
         ("game", id),
         ("game_sum", game.as_bytes()),
         ("core_sum", core.as_bytes()),
-        ("name", &player_name(player, LONGEST_NAME)),
+        ("name", &player_name(player.name, LONGEST_NAME)),
     ];
     for (name, text) in texts {
         json.key(name.as_bytes());
         json.text(text);
+    }
+    if let Some(key) = &player.key {
+        json.key(b"player");
+        json.open(b'{');
+        json.key(b"token");
+        json.text(&key.token());
+        json.key(b"avatar");
+        json.text(player.avatar);
+        json.key(b"color");
+        json.plain(player.color);
+        json.close(b'}');
     }
     json.key(b"pings");
     json.open(b'{');
@@ -95,6 +117,16 @@ pub fn request(
     json.close(b'}');
     json.close(b'}');
     Ok(json.as_text().to_vec())
+}
+
+/// Asks the server to remove the player with this key
+pub fn forget(key: &Key) -> Vec<u8> {
+    let mut json = Writer::new(None);
+    json.open(b'{');
+    json.key(b"token");
+    json.text(&key.token());
+    json.close(b'}');
+    json.as_text().to_vec()
 }
 
 /// The proof of who asks next. It goes back in a request as it is, so it is checked.
@@ -134,6 +166,9 @@ pub struct Opponent {
     /// The name of the best relay for both, and the ping to expect
     pub relay: Vec<u8>,
     pub ping: u16,
+    /// As in `Player`. Empty when they have no profile
+    pub avatar: Vec<u8>,
+    pub color: u8,
 }
 
 /// None when it is not an answer of the server
@@ -155,6 +190,8 @@ pub fn state(answer: &[u8]) -> Option<State> {
             },
             relay: answer.field("relay").to_vec(),
             ping: answer.get("ping").integer()?,
+            avatar: answer.field("avatar").to_vec(),
+            color: answer.get("color").integer().unwrap_or(0),
         })),
         _ => None,
     }
@@ -200,7 +237,15 @@ mod tests {
             ping,
         };
         let relays = [relay(b"madrid", Some(23)), relay(b"nyc", None)];
-        let text = request(b"kof98", b"Ken \"K\"\n", &game, &core, &relays);
+        let mut player = Player {
+            name: b"Ken \"K\"\n",
+            key: None,
+            avatar: b"ninja",
+            color: 3,
+        };
+        let text = request(b"kof98", &player, &game, &core, &relays);
+        player.key = Key::read(b"0123-4567-89ab-cdef-ghjk");
+        let known = request(b"kof98", &player, &game, &core, &relays).unwrap();
         fs::remove_dir_all(&folder).unwrap();
         assert_eq!(
             String::from_utf8(text.unwrap()).unwrap(),
@@ -209,7 +254,11 @@ mod tests {
                 r#""core_sum":"d41d8cd98f00b204e9800998ecf8427e","name":"Ken K","pings":{"madrid":23}}"#
             )
         );
-        assert!(request(b"kof98", b"", &game, &core, &relays).is_err());
+        assert!(request(b"kof98", &player, &game, &core, &relays).is_err());
+
+        let token = String::from_utf8(player.key.unwrap().token()).unwrap();
+        let player = format!(r#""player":{{"token":"{token}","avatar":"ninja","color":3}}"#);
+        assert!(String::from_utf8(known).unwrap().contains(&player));
     }
 
     #[test]
@@ -238,7 +287,14 @@ mod tests {
             is_host: true,
             relay: b"madrid".to_vec(),
             ping: 55,
+            avatar: Vec::new(),
+            color: 0,
         };
+        let face = matched.replace('}', r#","avatar":"cat","color":2}"#);
+        assert!(matches!(
+            state(face.as_bytes()),
+            Some(State::Matched(Opponent { avatar, color: 2, .. })) if avatar == b"cat"
+        ));
         assert_eq!(state(matched.as_bytes()), Some(State::Matched(opponent)));
         for (part, wrong) in [("host", "x"), ("7K3F-", ""), ("55", "-1")] {
             assert_eq!(state(matched.replace(part, wrong).as_bytes()), None);

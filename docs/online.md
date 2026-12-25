@@ -15,18 +15,21 @@ The pages are drawn by `es-app/src/online/OnlineCanvas` for 1920 x 1080, then fi
 
 * **The name**: 3 to 12 letters or digits. Several players can have the same one. It is what an opponent sees.
 * **The friend code**, like `7K3-F9Q-MT4`: only one player has it. It has 9 letters, and the code of a match has 8.
-* **The key**: 20 letters made at random by ES on the first use, kept in `es_settings.cfg`. The friend code is a sum of it. There is no
+* **The key**: 20 letters made at random by ES on the first use, kept in `es_settings.cfg`. The friend code is made from it. There is no
   e-mail and no password: who has the key is the player.
 
-Today, the profile stays on the computer. The server only gets the name, while the player looks for an opponent.
+The server knows a player from their first search with a profile. It then shows their avatar to the opponent.
 
-## What the server will keep (plan)
+**PROFILE > MY KEY** shows the key, to write it down. **TYPE MY KEY** takes the one of another computer, and **DELETE MY PROFILE** removes
+the player from the server, then from the computer.
 
-The ranking needs a server that remembers. This is the least that it can keep:
+## What the server keeps
+
+The table `players` exists. The two others are the plan for the ranking:
 
 | Table | One row for | Columns | About |
 | --- | --- | --- | --- |
-| `players` | a player | friend code, sum of the token, name, avatar, colour, day of the last visit, suspended until | 100 bytes |
+| `players` | a player | friend code, sum of the token, name, avatar, colour, day of the last visit (and, with the ranking, suspended until) | 100 bytes |
 | `ratings` | a player and a game | rating, deviation, volatility, won, lost, drawn, day of the last match | 60 bytes |
 | `matches` | a match, for 30 days | game, both players, what each one said, day | 80 bytes |
 
@@ -37,13 +40,14 @@ they are removed after 30 days. A player who does not come for a year is removed
 ### The token, and how to get it back
 
 1. ES makes the key, and sends `token = SHA-256("es-online token " + key)`. The key itself never leaves the computer.
-2. The server keeps `SHA-256(token)`: somebody who reads its database cannot play in the place of anybody.
+2. The server keeps `SHA-256(token)`: somebody who reads its database cannot play in the place of anybody. It makes the friend code
+   from the token too, instead of believing what ES says: nobody can take the friend code of somebody else.
 3. **On another computer, or after a new installation**, the player types their key, or copies it from the profile page: same key, same
    friend code, same rank. This is also how one player uses several computers.
-4. **A stolen key**: ES makes a new one, and the server puts the ranking on it when it gets both tokens. The friend code changes.
-5. **A lost key** cannot be found again: without an e-mail, nothing proves who asks. The profile page must say so, and offer to write it down.
+4. **A stolen key** (with the ranking, not coded): ES makes a new one, and the server puts the ranking on it when it gets both tokens. The friend code changes.
+5. **A lost key** cannot be found again: without an e-mail, nothing proves who asks. The page of the key says so.
 
-A button of the profile page removes the player from the server, with their ratings. Their opponents keep the result of their matches.
+Deleting the profile will also remove the ratings. The opponents keep the result of their matches.
 
 ### Limits
 

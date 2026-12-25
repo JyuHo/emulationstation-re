@@ -3,6 +3,7 @@
 With --abuse, also asks far too much, and this address is then refused for 24 hours: only for a server of your own."""
 
 import json
+import secrets
 import sys
 import threading
 import time
@@ -22,8 +23,8 @@ def call(path, body=None, raw=None):
         return error.code, json.load(error)
 
 
-def search(name, game="sfiii3", **pings):
-    same = {"game_sum": "0" * 32, "core_sum": "1" * 32}
+def search(name, game="sfiii3", player=None, **pings):
+    same = {"game_sum": "0" * 32, "core_sum": "1" * 32} | ({"player": player} if player else {})
     return call("/v1/search", {"game": game, "name": name, "pings": pings or {"madrid": 30}, **same})
 
 
@@ -69,6 +70,21 @@ _, second = search("Ryu")
 call("/v1/wait", second)
 call("/v1/leave", second)
 check("one refuses", call("/v1/accept", first)[1] == {"state": "refused"})
+
+cat = {"token": secrets.token_hex(32), "avatar": "cat", "color": 2}
+_, known = search("Known", player=cat)
+_, second = search("Ryu")
+_, ryu = call("/v1/wait", second)
+_, seen = call("/v1/wait", known)
+check("the avatar is shown", (ryu.get("avatar"), ryu.get("color")) == ("cat", 2) and "avatar" not in seen)
+check("the token is not", cat["token"] not in json.dumps([ryu, seen]))
+call("/v1/leave", known)
+call("/v1/leave", second)
+check("a wrong token", search("Known", player=cat | {"token": "x"})[0] == 400)
+check("a wrong avatar", search("Known", player=cat | {"avatar": "../cat"})[0] == 400)
+check("a player is removed", call("/v1/forget", {"token": cat["token"]}) == (200, {}))
+check("somebody unknown too", call("/v1/forget", {"token": secrets.token_hex(32)}) == (200, {}))
+check("not without a token", call("/v1/forget", {})[0] == 400)
 
 _, alone = search("Alone")
 start = time.time()
