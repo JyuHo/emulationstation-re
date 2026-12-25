@@ -1,31 +1,33 @@
 #include "renderers/Renderer.h"
 #include "renderers/RendererInternal.h"
+#include "renderers/RendererRust.h"
 
 #include "Log.h"
 #include "math/Transform4x4f.h"
 #include "Settings.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 
-#include <map>
 #include <string>
 
 namespace Renderer
 {
 	using namespace Internal;
 
+	// The size of the screen and the places on it, for the components. The screen of ES can be smaller than its
+	// window (--screensize, --screenoffset), be turned by quarters of a turn, and have margins. The places are
+	// found in Rust, from the values that RendererWindow.cpp gives. The settings of the user for the small
+	// screens and the size of the texts are read here.
+
+	EsScreen screenGeometry()
+	{
+		return { windowWidth, windowHeight, screenWidth, screenHeight, screenOffsetX, screenOffsetY, screenMargin.x(), screenMargin.y(), screenRotate };
+	}
+
 	Rect screenToviewport(const Rect& rect)
 	{
-		Rect rc = rect;
-
-		float dx = (screenWidth - 2 * screenMargin.x()) / (float)screenWidth;
-		float dy = (screenHeight - 2 * screenMargin.y()) / (float)screenHeight;
-
-		rc.x = screenMargin.x() + rc.x * dx;
-		rc.y = screenMargin.y() + rc.y * dy;
-		rc.w = (float)rc.w * dx;
-		rc.h = (float)rc.h * dy;
-
-		return rc;
+		const EsScreen screen = screenGeometry();
+		return fromRust(es_screen_in_margins(&screen, toRust(rect)));
 	}
 
 	Rect getScreenRect(const Transform4x4f& transform, const Vector3f& size, bool viewPort)
@@ -35,40 +37,15 @@ namespace Renderer
 
 	Rect getScreenRect(const Transform4x4f& transform, const Vector2f& size, bool viewPort)
 	{
-		auto rc = Rect(
-		    (int)Math::round(transform.translation().x()),
-		    (int)Math::round(transform.translation().y()),
-		    (int)Math::round(size.x() * transform.r0().x()),
-		    (int)Math::round(size.y() * transform.r1().y()));
-
-		if (viewPort && screenMargin.x() != 0 && screenMargin.y() != 0)
-			return screenToviewport(rc);
-
-		return rc;
+		const Rect rect = fromRust(es_rect_of_component(&transform.r0().x(), size.x(), size.y()));
+		return viewPort ? screenToviewport(rect) : rect;
 	}
 
 	Vector2i physicalScreenToRotatedScreen(int x, int y)
 	{
-		int mx = x;
-		int my = y;
-
-		switch (Renderer::getScreenRotate())
-		{
-		case 1:
-			mx = Renderer::getScreenHeight() - mx;
-			std::swap(mx, my);
-			break;
-		case 2:
-			mx = Renderer::getScreenWidth() - mx;
-			my = Renderer::getScreenHeight() - my;
-			break;
-		case 3:
-			my = Renderer::getScreenWidth() - my;
-			std::swap(mx, my);
-			break;
-		}
-
-		return Vector2i(mx, my);
+		const EsScreen screen = screenGeometry();
+		es_screen_from_window(&screen, &x, &y);
+		return Vector2i(x, y);
 	}
 
 	SDL_Window* getSDLWindow()
@@ -116,47 +93,10 @@ namespace Renderer
 		return (float)screenWidth / (float)screenHeight;
 	}
 
-	std::map<std::string, float> ratios = {   // NOLINT
-		{ "4/3", 4.0f / 3.0f },
-		{ "16/9", 16.0f / 9.0f },
-		{ "16/10", 16.0f / 10.0f },
-		{ "16/15", 16.0f / 15.0f },
-		{ "21/9", 21.0f / 9.0f },
-		{ "1/1", 1 / 1 },   // NOLINT
-		{ "2/1", 2.0f / 1.0f },
-		{ "3/2", 3.0f / 2.0f },
-		{ "3/4", 3.0f / 4.0f },
-		{ "4/1", 4.0f / 1.0f },
-		{ "9/16", 9.0f / 16.0f },
-		{ "5/4", 5.0f / 4.0f },
-		{ "6/5", 6.0f / 5.0f },
-		{ "7/9", 7.0f / 9.0f },
-		{ "8/3", 8.0f / 3.0f },
-		{ "8/7", 8.0f / 7.0f },
-		{ "19/12", 19.0f / 12.0f },
-		{ "19/14", 19.0f / 14.0f },
-		{ "30/17", 30.0f / 17.0f },
-		{ "32/9", 32.0f / 9.0f }
-	};
-
+	// The closest shape that the themes know, as "16/9"
 	std::string getAspectRatio()
 	{
-		float nearDist = 9999999;
-		std::string nearName = "";
-
-		float prop = Renderer::getScreenProportion();
-
-		for (auto ratio : ratios)   // NOLINT
-		{
-			float dist = abs(prop - ratio.second);
-			if (dist < nearDist)
-			{
-				nearDist = dist;
-				nearName = ratio.first;
-			}
-		}
-
-		return nearName;
+		return Utils::RustText::text(es_screen_shape(screenWidth, screenHeight));
 	}
 
 	bool isSmallScreen()
@@ -186,42 +126,12 @@ namespace Renderer
 
 	float ScreenSettings::menuFontScale()
 	{
-		auto scale = Settings::getInstance()->getString("MenuFontScale");
-		if (!scale.empty())
-		{
-			auto val = Utils::String::toFloat(scale);
-			if (val > 0 && val < 4)
-				return val;
-		}
-
-		float sz = Math::min(Renderer::getScreenWidth(), Renderer::getScreenHeight());
-		if (sz < 320)
-			return 1.5f;   // GPI 320x240
-
-		if (sz >= 320 && sz < 720)   // ODROID 480x320;
-			return 1.31f;
-
-		return 1.0f;
+		return es_screen_font_scale(Utils::String::toFloat(Settings::getInstance()->getString("MenuFontScale")), screenWidth, screenHeight);
 	}
 
 	float ScreenSettings::fontScale()
 	{
-		auto scale = Settings::getInstance()->getString("FontScale");
-		if (!scale.empty())
-		{
-			auto val = Utils::String::toFloat(scale);
-			if (val > 0 && val < 4)
-				return val;
-		}
-
-		float sz = Math::min(Renderer::getScreenWidth(), Renderer::getScreenHeight());
-		if (sz < 320)
-			return 1.5f;   // GPI 320x240
-
-		if (sz >= 320 && sz < 720)   // ODROID 480x320;
-			return 1.31f;
-
-		return 1.0f;
+		return es_screen_font_scale(Utils::String::toFloat(Settings::getInstance()->getString("FontScale")), screenWidth, screenHeight);
 	}
 
 	void setWindowResizable(bool resizable)

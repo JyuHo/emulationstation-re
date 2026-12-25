@@ -1506,6 +1506,48 @@ extern "C"
 	// Gives the states to move so that their slots follow each other, in the order to do it. None replaces another
 	void es_state_renumber(EsStateSlots slots, int32_t first, void* out, void (*change)(void* out, size_t state, int32_t slot));
 
+	// Where things are on the screen. A transform is the 16 numbers of a Transform4x4f, and a place is x, y, width and height
+	void es_transform_after(const float transform[16], const float other[16], float out[16]);   // other, then transform
+	void es_transform_apply(const float transform[16], const float point[3], float out[3]);
+	void es_transform_translate(float transform[16], const float by[3]);
+	void es_transform_scale(float transform[16], const float by[3]);
+	void es_transform_rotate(float transform[16], float angle, const float axis[3]);
+	void es_transform_rotate_z(float transform[16], float angle);
+	void es_transform_project(float transform[16], const float limits[6]);   // left, right, bottom, top, near, far
+	void es_transform_inverse(const float transform[16], float out[16]);     // not in place
+	void es_transform_round(float transform[16]);
+
+	struct EsRect
+	{
+		int32_t x;
+		int32_t y;
+		int32_t width;
+		int32_t height;
+	};
+
+	struct EsScreen
+	{
+		int32_t window_width;
+		int32_t window_height;
+		int32_t width;
+		int32_t height;
+		int32_t offset_x;
+		int32_t offset_y;
+		int32_t margin_x;
+		int32_t margin_y;
+		int32_t turns;   // quarters of a turn
+	};
+
+	EsRect es_rect_of_component(const float transform[16], float width, float height);
+	bool es_rect_overlaps(const EsRect* rect, const EsRect* other);
+	EsRect es_screen_clip(const EsScreen* screen, EsRect rect, const EsRect* parent);   // parent can be null
+	EsRect es_screen_in_margins(const EsScreen* screen, EsRect rect);
+	bool es_screen_shows(const EsScreen* screen, const float place[4], const EsRect* clip);   // clip can be null
+	void es_screen_from_window(const EsScreen* screen, int32_t* x, int32_t* y);
+	EsText es_screen_shape(int32_t width, int32_t height);   // as "16/9"
+	float es_screen_font_scale(float chosen, int32_t width, int32_t height);   // chosen: 0 if the user did not choose
+	void es_round_rect(const float place[4], float radius, void* out, void (*add)(void* out, float x, float y));
+
 	// The size of the pictures and of the drawings (SVG), with the shape of what they show
 	struct EsPixels
 	{

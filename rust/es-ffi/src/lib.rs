@@ -31,6 +31,7 @@ mod gamelist;
 mod gamepad;
 mod games_db;
 mod genre;
+mod geometry;
 mod hashes;
 mod hfs_db;
 mod igdb;
