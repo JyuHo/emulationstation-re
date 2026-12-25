@@ -166,19 +166,7 @@ void ImageGridComponent<T>::onCursorChanged(const CursorState& state)
 		}
 	}
 
-	float dimScrollable = isVertical() ? mGridDimension.y() - 2 * EXTRAITEMS : mGridDimension.x() - 2 * EXTRAITEMS;
-	float dimOpposite = Math::max(1, isVertical() ? mGridDimension.x() : mGridDimension.y());
-
-	int centralCol = (int)(dimScrollable - 0.5) / 2;
-	int maxCentralCol = (int)(dimScrollable) / 2;
-
-	int oldCol = (mLastCursor / dimOpposite);
-	int col = (mCursor / dimOpposite);
-
-	int lastCol = ((mEntries.size() - 1) / dimOpposite);
-
-	int lastScroll = std::max(0, (int)(lastCol + 1 - dimScrollable));
-
+	const int previousCursor = mLastCursor;   // mLastCursor can be forgotten below
 	Vector3f oldPos = Vector3f::Zero();
 
 	if (mLastCursor >= 0 && mLastCursor < (int)mEntries.size() && mEntries[mLastCursor].data.tile != nullptr)
@@ -221,50 +209,16 @@ void ImageGridComponent<T>::onCursorChanged(const CursorState& state)
 		}
 	}
 
-	int firstVisibleCol = mStartPosition / dimOpposite;
-
-	auto oldStartPosition = mStartPosition;
-
-	if (mCenterSelection == CenterSelection::NEVER)
-	{
-		if (col == 0)
-			mStartPosition = 0;
-		if (col < firstVisibleCol)
-			mStartPosition = col * dimOpposite;
-		else if (col >= firstVisibleCol + dimScrollable)
-			mStartPosition = (col - dimScrollable + 1) * dimOpposite;
-	}
-	else
-	{
-		if ((col < centralCol || (col == 0 && col == centralCol)) && mCenterSelection == CenterSelection::PARTIAL)
-			mStartPosition = 0;
-		else if ((col - centralCol) > lastScroll && mCenterSelection == CenterSelection::PARTIAL && !mScrollLoop)
-			mStartPosition = lastScroll * dimOpposite;
-		else if ((maxCentralCol != centralCol && col == firstVisibleCol + maxCentralCol) || col == firstVisibleCol + centralCol)
-		{
-			if (col == firstVisibleCol + maxCentralCol)
-				mStartPosition = (col - maxCentralCol) * dimOpposite;
-			else
-				mStartPosition = (col - centralCol) * dimOpposite;
-		}
-		else
-		{
-			if (oldCol == firstVisibleCol + maxCentralCol)
-				mStartPosition = (col - maxCentralCol) * dimOpposite;
-			else
-				mStartPosition = (col - centralCol) * dimOpposite;
-		}
-	}
+	const EsGrid grid = getGrid();
+	const auto oldStartPosition = mStartPosition;
+	mStartPosition = es_grid_start(&grid, mCursor, previousCursor, mStartPosition, (int)mEntries.size(), getCenter(), mScrollLoop);
 
 	float newCameraOffset = mCameraOffset;
 
 	if (hasGroups())
 		newCameraOffset = getGroupedCameraOffset();
 	else if (mStartPosition != oldStartPosition)
-	{
-		auto tileDistance = mTileSize + mMargin;
-		newCameraOffset = (isVertical() ? tileDistance.y() : tileDistance.x()) * (mStartPosition / dimOpposite);
-	}
+		newCameraOffset = es_grid_camera(&grid, mStartPosition);
 
 	if (hasBands())
 		scrollBandToCursor(mLastCursor >= 0 && mLastCursor != -9999 && ALLOWANIMATIONS);
@@ -292,9 +246,7 @@ void ImageGridComponent<T>::onCursorChanged(const CursorState& state)
 
 	if (isScrollLooping)
 	{
-		Vector2f tileDistance = mTileSize + mMargin;
-		int totalCols = ((Math::max(0, mEntries.size() - 1)) / dimOpposite);
-		float totalSize = (isVertical() ? tileDistance.y() : tileDistance.x()) * (totalCols + 1);
+		const float totalSize = es_grid_turn(&grid, (int)mEntries.size());
 
 		if (direction)
 			mCameraOffset -= totalSize;
@@ -361,31 +313,11 @@ bool ImageGridComponent<T>::hitTest(int x, int y, Transform4x4f& parentTransform
 template <typename T>
 bool ImageGridComponent<T>::onMouseWheel(int delta)
 {
-	float dimOpposite = Math::max(1, isVertical() ? mGridDimension.x() : mGridDimension.y());
+	const EsGrid grid = getGrid();
+	const int count = (int)mEntries.size();
+	const int newCursor = hasGroups() ? es_grid_inside(moveByRows(-delta), count, mScrollLoop) : es_grid_wheel(&grid, mCursor, -delta, count, mScrollLoop);
 
-	auto newCursor = hasGroups() ? moveByRows(-delta) : mCursor - delta * dimOpposite;
-	/*
-	if (newCursor < 0)
-	    newCursor += mEntries.size();
-	else if (newCursor >= mEntries.size())
-	    newCursor -= mEntries.size();
-	*/
-	if (mScrollLoop)
-	{
-		if (newCursor < 0)
-			newCursor += mEntries.size();
-		else if (newCursor >= mEntries.size())
-			newCursor -= mEntries.size();
-	}
-	else
-	{
-		if (newCursor < 0)
-			newCursor = 0;
-		else if (newCursor >= mEntries.size())
-			newCursor = mEntries.size() - 1;
-	}
-
-	if (newCursor != mCursor && newCursor >= 0 && newCursor < mEntries.size())
+	if (newCursor != mCursor && newCursor >= 0 && newCursor < count)
 	{
 		mCursor = newCursor;
 		onCursorChanged(CURSOR_STOPPED);
@@ -472,11 +404,8 @@ bool ImageGridComponent<T>::onMouseClick(int button, bool pressed, int x, int y)
 
 			if (mCenterSelection != CenterSelection::NEVER)
 			{
-				float dimScrollable = isVertical() ? mGridDimension.y() - 2 * EXTRAITEMS : mGridDimension.x() - 2 * EXTRAITEMS;
-				float dimOpposite = Math::max(1, isVertical() ? mGridDimension.x() : mGridDimension.y());
-
-				float tileDist = isVertical() ? (mTileSize + mMargin).y() : (mTileSize + mMargin).x();
-				int newCursor = ((mCameraOffset + tileDist * dimScrollable / 2.0f) * dimOpposite) / tileDist;
+				const EsGrid grid = getGrid();
+				const int newCursor = es_grid_middle(&grid, mCameraOffset);
 
 				if (mCursor != newCursor && newCursor >= 0 && newCursor < (int)mEntries.size())
 				{
@@ -540,48 +469,13 @@ void ImageGridComponent<T>::onMouseMove(int x, int y)
 		mIsDragging = true;
 		mTimeHoldingButton = -1;
 
-		if (isVertical())
-			mCameraOffset += mPressedPoint.y() - y;
-		else
-			mCameraOffset += mPressedPoint.x() - x;
+		const EsGrid grid = getGrid();
+		const int by = isVertical() ? mPressedPoint.y() - y : mPressedPoint.x() - x;
+		mCameraOffset = es_grid_drag(&grid, mCameraOffset, by, mTotalHeight, getCenter(), mScrollLoop);
 
-		if (mCenterSelection == CenterSelection::NEVER)
+		if (mCenterSelection != CenterSelection::NEVER)
 		{
-			if (mCameraOffset < 0)
-				mCameraOffset = 0;
-
-			if (mCameraOffset > mTotalHeight)
-				mCameraOffset = mTotalHeight;
-		}
-		else
-		{
-
-			float dimScrollable = isVertical() ? mGridDimension.y() - 2 * EXTRAITEMS : mGridDimension.x() - 2 * EXTRAITEMS;
-			float dimOpposite = Math::max(1, isVertical() ? mGridDimension.x() : mGridDimension.y());
-			float tileDist = isVertical() ? (mTileSize + mMargin).y() : (mTileSize + mMargin).x();
-
-			float min = tileDist * (float)(int)(dimScrollable / 2);
-
-			int totalToScroll = mTotalHeight + tileDist;
-
-			if (mScrollLoop)
-			{
-				if (mCameraOffset < -min)
-					mCameraOffset += totalToScroll + tileDist;
-
-				if (mCameraOffset > totalToScroll - min)
-					mCameraOffset -= totalToScroll + tileDist;
-			}
-			else
-			{
-				if (mCameraOffset < -min)
-					mCameraOffset = -min;
-
-				if (mCameraOffset > mTotalHeight)
-					mCameraOffset = mTotalHeight;
-			}
-
-			int newCursor = ((mCameraOffset + tileDist * dimScrollable / 2.0f) * dimOpposite) / tileDist;
+			const int newCursor = es_grid_middle(&grid, mCameraOffset);
 
 			if (mCursor != newCursor && newCursor >= 0 && newCursor < (int)mEntries.size())
 			{

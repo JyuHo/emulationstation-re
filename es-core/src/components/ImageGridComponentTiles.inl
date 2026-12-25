@@ -1,28 +1,20 @@
 // ImageGridComponent template implementation — tiles.
 
 template <typename T>
-std::shared_ptr<GridTileComponent> ImageGridComponent<T>::createTile(int i, int dimOpposite, Vector2f tileDistance, Vector2f startPosition)
+std::shared_ptr<GridTileComponent> ImageGridComponent<T>::createTile(int i, Vector2f tileDistance, Vector2f startPosition)
 {
 	// Create tiles
 	auto tile = std::make_shared<GridTileComponent>(mWindow);
 
-	int X = i % (int)dimOpposite;
-	int Y = i / (int)dimOpposite;
-
-	if (i < 0)
-	{
-		X = (i + mEntries.size() - 1) % (int)dimOpposite;
-		Y = ((i + mEntries.size() - 1) / (int)dimOpposite) - ((mEntries.size() - 1) / (int)dimOpposite);
-	}
-
-	if (!isVertical())
-		std::swap(X, Y);
+	const EsGrid grid = getGrid();
+	int32_t cell[2];
+	es_grid_cell(&grid, i, (int)mEntries.size(), cell);
 
 	tile->setOrigin(0.5f, 0.5f);
 	if (hasGroups() && i >= 0 && i < (int)mCells.size())
 		tile->setPosition(mCells[i].x() * tileDistance.x() + startPosition.x(), mRowTop[mCells[i].y()] + startPosition.y());
 	else
-		tile->setPosition(X * tileDistance.x() + startPosition.x(), Y * tileDistance.y() + startPosition.y());
+		tile->setPosition(cell[0] * tileDistance.x() + startPosition.x(), cell[1] * tileDistance.y() + startPosition.y());
 	tile->setSize(mTileSize);
 
 	if (mTheme)
@@ -40,8 +32,6 @@ void ImageGridComponent<T>::preloadTiles()
 	if (mLayoutDirty)
 		computeLayout();
 
-	int dimOpposite = Math::max(1, isVertical() ? mGridDimension.x() : mGridDimension.y());
-
 	Vector2f startPosition = mTileSize / 2;
 	startPosition += Vector2f(mPadding.x(), mPadding.y());
 
@@ -53,7 +43,7 @@ void ImageGridComponent<T>::preloadTiles()
 		if (entry.data.tile != nullptr)
 			continue;
 
-		auto tile = createTile(i, dimOpposite, tileDistance, startPosition);
+		auto tile = createTile(i, tileDistance, startPosition);
 		tile->setVisible(false);
 
 		loadTile(tile, entry);
@@ -67,8 +57,6 @@ void ImageGridComponent<T>::ensureVisibleTileExist()
 {
 	if (mEntries.size() == 0 || mGridDimension.y() == 0 || mGridDimension.x() == 0)
 		return;
-
-	int dimOpposite = Math::max(1, isVertical() ? mGridDimension.x() : mGridDimension.y());
 
 	Vector2f tileDistance = mTileSize + mMargin;
 
@@ -85,11 +73,9 @@ void ImageGridComponent<T>::ensureVisibleTileExist()
 	if (endIndex > (int)mEntries.size() - 1)
 		endIndex = mEntries.size() - 1;
 
+	const EsGrid grid = getGrid();
 	if (!hasGroups())   // with groups, mTotalHeight is computed by computeLayout()
-	{
-		int totalCols = Math::max(0, mEntries.size() - 1) / dimOpposite;
-		mTotalHeight = Math::max(0.0f, (float)(isVertical() ? tileDistance.y() : tileDistance.x()) * (totalCols - 1));
-	}
+		mTotalHeight = es_grid_length(&grid, (int)mEntries.size());
 
 	Vector2f startPosition = mTileSize / 2;
 	startPosition += Vector2f(mPadding.x(), mPadding.y());
@@ -129,21 +115,8 @@ void ImageGridComponent<T>::ensureVisibleTileExist()
 
 		if (mScrollLoop)
 		{
-			int min = dimOpposite == 1 ? 0 : (mEntries.size() % dimOpposite) - dimOpposite;
-			int max = mEntries.size() - min;
-
-			if (i < min)
-			{
-				while (i < min)
-					i += max;
-			}
-			else if (i >= max)
-			{
-				while (i >= max)
-					i -= max;
-			}
-
-			if (i < 0 || i >= (int)mEntries.size())
+			i = es_grid_looped(&grid, idx, (int)mEntries.size());
+			if (i < 0)
 				continue;
 		}
 
@@ -154,7 +127,7 @@ void ImageGridComponent<T>::ensureVisibleTileExist()
 			if (entry.data.tile == nullptr)
 			{
 				// Create tiles
-				auto tile = createTile(i, dimOpposite, tileDistance, startPosition);
+				auto tile = createTile(i, tileDistance, startPosition);
 				loadTile(tile, entry);
 
 				entry.data.tile = tile;
@@ -191,7 +164,7 @@ void ImageGridComponent<T>::ensureVisibleTileExist()
 
 			if ((mScrollLoop && i < startIndex) || i > endIndex)
 			{
-				auto tile = createTile(idx, dimOpposite, tileDistance, startPosition);
+				auto tile = createTile(idx, tileDistance, startPosition);
 				loadTile(tile, entry);
 				mScrollLoopTiles[idx] = tile;
 			}

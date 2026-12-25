@@ -210,46 +210,9 @@ void ImageGridComponent<T>::resetGrid()
 
 	calcGridDimension();
 
-	float dimOpposite = Math::max(1, isVertical() ? mGridDimension.x() : mGridDimension.y());
-
-	mStartPosition = 0;
-	if (mCenterSelection != CenterSelection::NEVER)
-	{
-		int dimScrollable = (isVertical() ? mGridDimension.y() : mGridDimension.x()) - 2 * EXTRAITEMS;
-		mStartPosition -= (int)Math::floorf(dimScrollable / 2.0f);
-
-		int centralCol = (int)(dimScrollable - 0.5) / 2;
-		int maxCentralCol = (int)(dimScrollable) / 2;
-		int firstVisibleCol = 0 / dimOpposite;   // mStartPosition
-
-		int lastCol = ((mEntries.size() - 1) / dimOpposite);
-		int lastScroll = std::max(0, (int)(lastCol + 1 - dimScrollable));
-
-		int oldCol = 0;
-		int col = 0;
-
-		if ((col < centralCol || (col == 0 && col == centralCol)) && mCenterSelection == CenterSelection::PARTIAL)
-			mStartPosition = 0;
-		else if ((col - centralCol) > lastScroll && mCenterSelection == CenterSelection::PARTIAL && !mScrollLoop)
-			mStartPosition = lastScroll * dimOpposite;
-		else if ((maxCentralCol != centralCol && col == firstVisibleCol + maxCentralCol) || col == firstVisibleCol + centralCol)
-		{
-			if (col == firstVisibleCol + maxCentralCol)
-				mStartPosition = (col - maxCentralCol) * dimOpposite;
-			else
-				mStartPosition = (col - centralCol) * dimOpposite;
-		}
-		else
-		{
-			if (oldCol == firstVisibleCol + maxCentralCol)
-				mStartPosition = (col - maxCentralCol) * dimOpposite;
-			else
-				mStartPosition = (col - centralCol) * dimOpposite;
-		}
-	}
-
-	auto tileDistance = mTileSize + mMargin;
-	mCameraOffset = (isVertical() ? tileDistance.y() : tileDistance.x()) * (mStartPosition / dimOpposite);
+	const EsGrid grid = getGrid();
+	mStartPosition = es_grid_start(&grid, 0, 0, 0, (int)mEntries.size(), getCenter(), mScrollLoop);
+	mCameraOffset = es_grid_camera(&grid, mStartPosition);
 	mEntriesDirty = true;
 
 	mLastCursor = -1;
@@ -261,52 +224,16 @@ void ImageGridComponent<T>::resetGrid()
 template <typename T>
 void ImageGridComponent<T>::calcGridDimension()
 {
-	Vector2f gridDimension = (mSize + mMargin) / (mTileSize + mMargin);
-	if (mAutoLayout.x() != 0 && mAutoLayout.y() != 0)
-		gridDimension = mAutoLayout;
-
-	mLastRowPartial = Math::floorf(gridDimension.y()) != gridDimension.y();
-	mGridDimension = Vector2i((int)gridDimension.x(), Math::ceilf(gridDimension.y()));
+	const EsGridRequest request = { { mSize.x(), mSize.y() }, { mPadding.x(), mPadding.y(), mPadding.z(), mPadding.w() }, { mMargin.x(), mMargin.y() },
+		{ mTileSize.x(), mTileSize.y() }, { mAutoLayout.x(), mAutoLayout.y() }, isVertical(), hasBands(), mGroupHeaderHeight, mGroupSpacing };
+	const EsGrid grid = es_grid_new(&request);
+	mLastRowPartial = grid.isCut;
+	mGridDimension = Vector2i(grid.count[0], grid.count[1]);
+	mTileSize = Vector2f(grid.tile[0], grid.tile[1]);
 
 	// Grid dimension validation
-	if (mGridDimension.x() < 1)
+	if (mGridDimension.x() - (isVertical() ? 0 : 2 * EXTRAITEMS) < 1)
 		LOG(LogError) << "Theme defined grid X dimension below 1";
-	if (mGridDimension.y() < 1)
+	if (mGridDimension.y() - (isVertical() ? 2 * EXTRAITEMS : 0) < 1)
 		LOG(LogError) << "Theme defined grid Y dimension below 1";
-
-	// Add extra tiles to both sides : Add EXTRAITEMS before, EXTRAITEMS after
-	if (isVertical())
-		mGridDimension.y() += 2 * EXTRAITEMS;
-	else
-		mGridDimension.x() += 2 * EXTRAITEMS;
-
-	// Auto layout
-	if (mAutoLayout.x() != 0 && mAutoLayout.y() != 0)
-	{
-		auto x = (mSize.x() - (mMargin.x() * (mAutoLayout.x() - 1)) - mPadding.x() - mPadding.z()) / (int)mAutoLayout.x();
-		auto y = (mSize.y() - (mMargin.y() * (mAutoLayout.y() - 1)) - mPadding.y() - mPadding.w()) / (int)mAutoLayout.y();
-
-		if (hasBands())
-		{
-			// Ratio as it would be without bands (the one wanted by the theme): we keep it
-			const float ratio = (y > 0) ? x / y : 1.0f;
-
-			const float rows = (float)(int)mAutoLayout.y();
-			const float availableW = mSize.x() - mPadding.x() - mPadding.z();
-			const float availableH = mSize.y() - mPadding.y() - mPadding.w();
-
-			// Height: N × (header + tile) + (N-1) × (vertical margin + group spacing)
-			y = (availableH - rows * mGroupHeaderHeight - (rows - 1) * (mMargin.y() + mGroupSpacing)) / rows;
-			y = Math::max(1.0f, y);
-
-			// Width derived from the height, to keep the tiles' shape
-			auto tmpY = (availableH - (rows - 1) * mMargin.y()) / rows;
-			x = Math::min(tmpY * ratio, availableW);
-
-			// Fully visible columns (used for the bands' horizontal scroll)
-			mGridDimension.x() = Math::max(1, (int)Math::floorf((availableW + mMargin.x()) / (x + mMargin.x())));
-		}
-
-		mTileSize = Vector2f(x, y);
-	}
 };
