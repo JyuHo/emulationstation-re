@@ -186,6 +186,14 @@ check("the page knows every game", set(re.findall(r"(\w+): '", page.split("GAMES
 avatars = re.search(r"FILES = \{(.*?)\}", (here / "../../es-app/src/online/OnlineAvatar.cpp").read_text())[1]
 check("and every avatar", re.findall(r"\w+", page.split("AVATARS = [")[1].split("]")[0]) == re.findall(r"\w+", avatars))
 
+languages = {file.stem: json.loads(file.read_text()) for file in (here / "../site/text").glob("*.json")}
+listed = set(re.findall(r"(\w+): '", page.split("LANGUAGES = ")[1].split("}")[0]))
+check("the page knows every language", listed == set(languages) and "en" in listed)
+check("with the same texts", all(list(texts) == list(languages["en"]) for texts in languages.values()))
+used = set(re.findall(r'data-text="(\w+)"', (here / "../site/index.html").read_text())) | set(
+    re.findall(r"texts\.(\w+)", page)
+)
+check("and none is missing", used <= set(languages["en"]))
 check("a wrong ranking", call("/v1/ranking", {"game": "../x"})[0] == 400)
 check("wrong news", news("0" * 32, "WX")[0] == 400)
 

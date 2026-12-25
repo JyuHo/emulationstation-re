@@ -27,7 +27,8 @@ An error is `{"error": "…"}`: 400 for a wrong request, 429 for a player in a h
 
 `site/` shows the rankings outside ES, at the address of the server. It is plain HTML, CSS and JavaScript, without any tool, cookie or
 file from another site. Cloudflare gives its files without asking the worker. The avatars and the font come from `resources/` when the server is
-built. A new game goes in `GAMES`, in `site/page.js` and `worker/src/lib.rs`: `try.py` checks them.
+built. The page speaks the language
+of the browser, or English. A new language is a file in `site/text/` and a line in `LANGUAGES`, in `site/page.js`. A new game goes in `GAMES`, in `site/page.js` and `worker/src/lib.rs`: `try.py` checks them.
 
 ## Rules
 

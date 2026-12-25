@@ -2,7 +2,9 @@
 // this game. The names come from the players: they are written as text, never as HTML.
 
 const GAMES = { sfiii3: 'Street Fighter III: 3rd Strike', ssf2t: 'Super Street Fighter II Turbo', kof98: 'The King of Fighters ’98' };
-const VIEWS = ['classements', 'jouer', 'aide', 'regles'];
+const VIEWS = ['rankings', 'play', 'help', 'rules'];
+// a new language is one line here, and its file in text/
+const LANGUAGES = { en: 'English', de: 'Deutsch', es: 'Español', fr: 'Français' };
 // the same ones as in ES (OnlineAvatar.cpp and OnlineProfile.cpp)
 const AVATARS = ['ninja', 'boxer', 'karateka', 'punk', 'pirate', 'monk', 'wrestler', 'robot', 'alien', 'skeleton', 'cat', 'knight'];
 const COLORS = ['#4f74ee', '#e23b43', '#1fa89a', '#f2b84b', '#8a4fd0', '#5c6275'];
@@ -10,6 +12,9 @@ const FRESH = 60_000;
 
 const $ = (id) => document.getElementById(id);
 let board = null;
+let language = 'en';
+let texts = {};
+let isSilent = false;
 
 function make(tag, className, ...content) {
 	const element = document.createElement(tag);
@@ -41,10 +46,12 @@ function portrait(player) {
 	return image;
 }
 
-const plural = (count, one, many) => `${count} ${count > 1 ? many : one}`;
-const record = (player) => `${plural(player.won, 'gagné', 'gagnés')}, ${plural(player.lost, 'perdu', 'perdus')}`;
+const fill = (text, values) => text.replace(/\{(\w+)\}/g, (_, name) => values[name]);
+const plural = (key, n) => fill(texts[key][new Intl.PluralRules(language).select(n)] ?? texts[key].other, { n });
+const record = (player) => `${plural('wonCount', player.won)}, ${plural('lostCount', player.lost)}`;
+const percent = (part) => new Intl.NumberFormat(language, { style: 'percent' }).format(part);
 const points = (player) => String(Math.round(player.rating));
-const ranked = (count) => plural(count, 'joueur classé', 'joueurs classés');
+const ranked = (count) => plural('ranked', count);
 
 function gameCard([id, name]) {
 	const { count, players } = board.games[id];
@@ -54,17 +61,18 @@ function gameCard([id, name]) {
 	if (first) {
 		face.style.background = colorOf(first);
 		face.append(picture(portraitName(first)));
-		text.append(make('div', '', 'En tête : ', make('strong', '', first.name), `, ${points(first)} points`), make('small', '', ranked(count)));
+		const [before, after] = texts.leader.split('{name}');
+		text.append(make('div', '', before, make('strong', '', first.name), fill(after, { points: points(first) })), make('small', '', ranked(count)));
 	} else {
 		face.append(picture('trophy'));
-		text.append(make('div', '', 'La première place est libre'), make('small', '', 'Il faut dix matchs pour être classé'));
+		text.append(make('div', '', texts.free), make('small', '', texts.tenMatches));
 	}
 	return link(`#${id}`, face, text);
 }
 
 function waitingCard([id, name]) {
 	const count = board.waiting[id] ?? 0;
-	const label = count === 0 ? 'personne pour l’instant' : plural(count, 'joueur en attente', 'joueurs en attente').replace(/^\d+ /, '');
+	const label = count === 0 ? texts.waitingNone : plural('waiting', count);
 	return make('div', 'card', make('div', 'text', make('h2', '', name), make('div', count ? 'number' : 'number none', String(count)), make('div', '', label)));
 }
 
@@ -75,7 +83,7 @@ function step(player) {
 function line(player, index) {
 	const played = player.won + player.lost + player.drawn;
 	const who = make('div', 'player', portrait(player), make('div', '', make('strong', '', player.name), make('small', '', record(player))));
-	const cells = [String(index + 4), who, String(player.won), String(player.lost), `${Math.round((100 * player.won) / played)} %`, points(player)];
+	const cells = [String(index + 4), who, String(player.won), String(player.lost), percent(player.won / played), points(player)];
 	const row = make('tr', '', ...cells.map((cell) => make('td', '', cell)));
 	row.firstChild.className = 'place';
 	row.lastChild.className = 'points';
@@ -85,7 +93,7 @@ function line(player, index) {
 function drawGame(id) {
 	const { count, players } = board.games[id];
 	$('game').textContent = GAMES[id];
-	$('count').textContent = count > players.length ? `${ranked(count)}, les ${players.length} premiers` : count ? ranked(count) : '';
+	$('count').textContent = count > players.length ? fill(texts.best, { ranked: ranked(count), n: players.length }) : count ? ranked(count) : '';
 	$('podium').replaceChildren(...players.slice(0, 3).map(step));
 	$('podium').hidden = count === 0;
 	$('players').tBodies[0].replaceChildren(...players.slice(3).map(line));
@@ -96,18 +104,19 @@ function drawGame(id) {
 function draw() {
 	const asked = location.hash.slice(1);
 	const isGame = Object.hasOwn(GAMES, asked);
-	const view = isGame ? 'game' : VIEWS.includes(asked) ? asked : 'classements';
-	const needsBoard = view === 'game' || view === 'classements' || view === 'jouer';
+	const view = isGame ? 'game' : VIEWS.includes(asked) ? asked : 'rankings';
+	const needsBoard = view === 'game' || view === 'rankings' || view === 'play';
 	for (const name of [...VIEWS, 'game'])
 		$(`view-${name}`).hidden = name !== view || (needsBoard && !board);
+	$('state').textContent = isSilent ? texts.silent : texts.reading;
 	$('state').hidden = !needsBoard || Boolean(board);
 	for (const item of document.querySelectorAll('nav a')) {
-		if (item.hash === (isGame ? '#classements' : `#${view}`))
+		if (item.hash === (isGame ? '#rankings' : `#${view}`))
 			item.setAttribute('aria-current', 'page');
 		else
 			item.removeAttribute('aria-current');
 	}
-	const title = isGame ? GAMES[asked] : view === 'classements' ? 'les classements' : document.querySelector(`#view-${view} h1`).textContent;
+	const title = isGame ? GAMES[asked] : view === 'rankings' ? texts.title : texts[view];
 	document.title = `ES-ONLINE, ${title}`;
 	if (!needsBoard || !board)
 		return;
@@ -117,15 +126,45 @@ function draw() {
 	$('waiting').replaceChildren(...Object.entries(GAMES).map(waitingCard));
 }
 
+async function speak(asked) {
+	const answer = await fetch(`text/${asked}.json`);
+	texts = await answer.json();
+	language = asked;
+	document.documentElement.lang = language;
+	for (const element of document.querySelectorAll('[data-text]'))
+		element.textContent = texts[element.dataset.text];
+	$('language').value = language;
+	$('language').setAttribute('aria-label', texts.language);
+	$('podium').setAttribute('aria-label', texts.podium);
+}
+
+// some browsers refuse to keep anything
+function remembered(chosen) {
+	try {
+		if (chosen)
+			localStorage.setItem('language', chosen);
+		return localStorage.getItem('language');
+	} catch {
+		return null;
+	}
+}
+
+// the one of the address (?lang=fr), the one chosen here before, then those of the browser
+function firstLanguage() {
+	const wanted = [new URLSearchParams(location.search).get('lang'), remembered(), ...navigator.languages];
+	return wanted.map((code) => code?.slice(0, 2).toLowerCase()).find((code) => Object.hasOwn(LANGUAGES, code)) ?? 'en';
+}
+
 async function read() {
 	try {
 		const answer = await fetch('v1/board');
 		if (!answer.ok)
 			throw new Error(String(answer.status));
 		board = await answer.json();
+		isSilent = false;
 	} catch {
 		// what was read before stays
-		$('state').textContent = 'Le serveur ne répond pas. Nouvel essai dans une minute.';
+		isSilent = true;
 	}
 	draw();
 }
@@ -141,7 +180,14 @@ addEventListener('hashchange', () => {
 	draw();
 	scrollTo(0, 0);
 });
+$('language').append(...Object.entries(LANGUAGES).map(([code, name]) => new Option(name, code)));
+$('language').addEventListener('change', async () => {
+	remembered($('language').value);
+	await speak($('language').value);
+	draw();
+});
 // nobody needs the news of a page that is hidden
 setInterval(() => document.hidden || read(), FRESH);
+await speak(firstLanguage());
 draw();
 read();
