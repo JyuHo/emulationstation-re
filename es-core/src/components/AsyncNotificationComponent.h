@@ -2,6 +2,7 @@
 
 #include <mutex>
 #include "GuiComponent.h"
+#include "es_rust_notifications.h"
 
 class ComponentGrid;
 class NinePatchComponent;
@@ -24,9 +25,10 @@ public:
 	void updateText(const std::string& text, const std::string& action = "");
 	void updatePercent(int percent);
 
-	float getFading() { return mFadeOut; }
-	bool isClosing() { return mClosing; };
-	bool isRunning() { return mRunning; };
+	const EsProgress& progress()
+	{
+		return mProgress;
+	}
 	Vector2f getFullSize() { return mFullSize; };
 
 	void close();
@@ -47,11 +49,7 @@ private:
 
 	int mPercent;
 
-	bool                mRunning;
-	bool				mClosing;
-	float				mFadeOut;
-	int                 mFadeTime;
-	int                 mFadeOutOpacity;
+	EsProgress mProgress = { 0, 0, false, { true, 0, 0.0f } };
 
 	Vector2f			mFullSize;
 };
