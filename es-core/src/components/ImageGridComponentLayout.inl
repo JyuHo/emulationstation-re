@@ -419,17 +419,10 @@ Vector2i ImageGridComponent<T>::getVisibleRange()
 		return Vector2i(start, end);
 	}
 
-	int dimExt = isVertical() ? mGridDimension.y() : mGridDimension.x();
-	int dimOpposite = Math::max(1, isVertical() ? mGridDimension.x() : mGridDimension.y());
-
-	Vector2f tileDistance = mTileSize + mMargin;
-
-	int position = mCameraOffset / (isVertical() ? tileDistance.y() : tileDistance.x()) * dimOpposite;
-
-	int startIndex = position - EXTRAITEMS * dimOpposite;
-	int endIndex = startIndex + dimExt * dimOpposite;
-
-	return Vector2i(startIndex, endIndex);
+	const EsGrid grid = getGrid();
+	int32_t range[2];
+	es_grid_range(&grid, mCameraOffset, range);
+	return Vector2i(range[0], range[1]);
 }
 
 template <typename T>

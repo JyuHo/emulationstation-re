@@ -49,6 +49,47 @@ extern "C"
 	float es_list_camera_of(const float* heights, size_t count, size_t cursor, float start, float seen);   // with rows of any height
 	bool es_list_drag(float* camera, int32_t by, float total, float seen);                                 // with the mouse. False if it is entirely seen
 
+	// Where a grid keeps the tile that is selected, as CenterSelection
+	enum EsGridCenter : uint8_t
+	{
+		ES_GRID_FULL,      // always in the middle
+		ES_GRID_PARTIAL,   // in the middle, but at the ends of the grid
+		ES_GRID_NEVER
+	};
+	struct EsGridRequest
+	{
+		float size[2];
+		float padding[4];   // left, top, right and bottom
+		float margin[2];
+		float tile[2];
+		float layout[2];   // the columns and the rows, or 0 to have those that tile leaves room for
+		bool isVertical;
+		bool hasBands;   // each group is a row of its own
+		float header;
+		float spacing;
+	};
+	struct EsGrid
+	{
+		float tile[2];
+		float margin[2];
+		int32_t count[2];   // the columns and the rows, with those that are prepared
+		bool isVertical;
+		bool isCut;   // the last row
+	};
+	EsGrid es_grid_new(const EsGridRequest* request);
+	// The first tile of the first line on the screen, once the selection has moved
+	int32_t es_grid_start(const EsGrid* grid, int32_t cursor, int32_t last, int32_t start, int32_t count, EsGridCenter center, bool isLoop);
+	float es_grid_camera(const EsGrid* grid, int32_t start);
+	void es_grid_range(const EsGrid* grid, float camera, int32_t out[2]);   // the first tile to prepare, and the last one
+	float es_grid_length(const EsGrid* grid, int32_t count);                // how far it can scroll
+	float es_grid_turn(const EsGrid* grid, int32_t count);                  // the same, for a grid whose end is followed by its start
+	int32_t es_grid_middle(const EsGrid* grid, float camera);
+	float es_grid_drag(const EsGrid* grid, float camera, int32_t by, float length, EsGridCenter center, bool isLoop);
+	int32_t es_grid_wheel(const EsGrid* grid, int32_t cursor, int32_t lines, int32_t count, bool isLoop);
+	int32_t es_grid_inside(int32_t tile, int32_t count, bool isLoop);
+	void es_grid_cell(const EsGrid* grid, int32_t tile, int32_t count, int32_t out[2]);   // its column and its row
+	int32_t es_grid_looped(const EsGrid* grid, int32_t place, int32_t count);             // the tile of a place that can be out of the grid, -1 for none
+
 	// A carousel, whose end is followed by its start
 	struct EsCarouselDrag
 	{

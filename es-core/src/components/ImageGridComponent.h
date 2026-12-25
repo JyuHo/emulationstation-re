@@ -27,7 +27,7 @@
 #include "BindingManager.h"
 #include "ImageGridSort.h"
 
-#define EXTRAITEMS 2
+#define EXTRAITEMS 2   // as in grid.rs
 #define ALLOWANIMATIONS (Settings::PowerSaverMode() != "instant" && Settings::TransitionStyle() != "instant")
 #define HOLD_TIME 1000
 
@@ -349,7 +349,18 @@ class ImageGridComponent : public IList<ImageGridData, T>
 	void ensureVisibleTileExist();
 	Vector2i getVisibleRange();
 	void loadTile(std::shared_ptr<GridTileComponent> tile, typename IList<ImageGridData, T>::Entry& entry);
-	std::shared_ptr<GridTileComponent> createTile(int i, int dimOpposite, Vector2f tileDistance, Vector2f startPosition);
+	std::shared_ptr<GridTileComponent> createTile(int i, Vector2f tileDistance, Vector2f startPosition);
+
+	// The tiles, as Rust knows them
+	EsGrid getGrid()
+	{
+		return { { mTileSize.x(), mTileSize.y() }, { mMargin.x(), mMargin.y() }, { mGridDimension.x(), mGridDimension.y() }, isVertical(), mLastRowPartial };
+	}
+
+	EsGridCenter getCenter() const
+	{
+		return static_cast<EsGridCenter>(mCenterSelection);
+	}
 
 	inline bool isVertical()
 	{
