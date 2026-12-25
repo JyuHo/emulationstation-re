@@ -4,11 +4,11 @@
 #include "renderers/Renderer.h"
 #include "resources/ResourceManager.h"
 #include "ImageIO.h"
+#include "es_rust.h"
 #include "Log.h"
 #include <nanosvg/nanosvg.h>
 #include <nanosvg/nanosvgrast.h>
 #include <string.h>
-#include <algorithm>
 #include <vlc/vlc.h>
 
 #include "Settings.h"
@@ -39,10 +39,6 @@ size_t TextureData::getMemoryUsage(MemoryUsageType type)
 {
 	std::unique_lock<std::mutex> lock(mMutex);
 
-	const size_t width = mSize.x() > 0 ? static_cast<size_t>(mSize.x()) : 0;
-	const size_t height = mSize.y() > 0 ? static_cast<size_t>(mSize.y()) : 0;
-	const size_t baseSize = width * height * 4;
-
 	bool accountForMipmaps = mMipmapped;
 	if (type == MemoryUsageType::Estimated && !accountForMipmaps)
 	{
@@ -50,21 +46,8 @@ size_t TextureData::getMemoryUsage(MemoryUsageType type)
 		    !Utils::FileSystem::isVideo(mPath) && (mSize.x() >= 256 || mSize.y() >= 256);
 	}
 
-	size_t textureSize = baseSize;
-	if (accountForMipmaps && width > 0 && height > 0)
-	{
-		textureSize = 0;
-		size_t levelWidth = width;
-		size_t levelHeight = height;
-		while (true)
-		{
-			textureSize += levelWidth * levelHeight * 4;
-			if (levelWidth == 1 && levelHeight == 1)
-				break;
-			levelWidth = std::max<size_t>(1, levelWidth / 2);
-			levelHeight = std::max<size_t>(1, levelHeight / 2);
-		}
-	}
+	const size_t baseSize = es_texture_bytes({ mSize.x(), mSize.y() }, false);
+	const size_t textureSize = es_texture_bytes({ mSize.x(), mSize.y() }, accountForMipmaps);
 
 	if (type == MemoryUsageType::RAM)
 		return mDataRGBA != nullptr ? baseSize : 0;

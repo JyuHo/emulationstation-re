@@ -40,20 +40,31 @@ impl From<(f32, f32)> for Area {
     }
 }
 
+impl From<Limit> for LimitData {
+    fn from(limit: Limit) -> Self {
+        let (width, height) = limit.size;
+        Self {
+            width,
+            height,
+            covers: limit.covers,
+        }
+    }
+}
+
 impl Pixels {
-    fn get(self) -> (i32, i32) {
+    pub fn get(self) -> (i32, i32) {
         (self.width, self.height)
     }
 }
 
 impl Area {
-    fn get(self) -> (f32, f32) {
+    pub fn get(self) -> (f32, f32) {
         (self.width, self.height)
     }
 }
 
 impl LimitData {
-    fn get(self) -> Limit {
+    pub fn get(self) -> Limit {
         Limit {
             size: (self.width, self.height),
             covers: self.covers,

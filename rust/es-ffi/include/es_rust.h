@@ -1627,6 +1627,15 @@ extern "C"
 	EsArea es_drawing_size(EsArea own, const EsArea* asked, const EsPictureLimit* limit);   // null: nothing was asked, no limit
 	EsPixels es_drawing_pixels(EsArea own, EsArea size, const EsPictureLimit* limit, EsPixels screen);
 
+	// The pictures on the screen. own: the size in the file, zero until it is read
+	size_t es_texture_bytes(EsPixels size, bool has_smaller_copies);
+	bool es_texture_takes_limit(EsArea own, EsPictureLimit limit, EsPictureLimit new_limit);   // only a larger one
+	bool es_texture_has_enough_pixels(EsPixels size, EsArea own, EsPictureLimit limit);
+	bool es_texture_uses_limit(EsPictureLimit limit, EsPixels screen);
+	// Whether it is to be read again to be shown in the size asked: the next size or the limit is then changed
+	bool es_texture_grow_drawing(EsArea size, EsArea asked, EsArea* next);
+	bool es_texture_grow_picture(EsPixels size, EsArea own, EsArea asked, EsPixels screen, EsPictureLimit* limit);
+
 	// Pixels of 4 bytes
 	void es_picture_flip(uint8_t* pixels, size_t width, size_t height);
 	void es_pixels_change(uint8_t* pixels, size_t count, const uint8_t table[256]);

@@ -91,6 +91,7 @@ pub mod system_config;
 pub mod systems;
 pub mod text;
 pub mod text_layout;
+pub mod textures;
 pub mod theme;
 pub mod time;
 pub mod unicode;

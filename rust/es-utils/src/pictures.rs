@@ -12,7 +12,7 @@ pub struct Limit {
 }
 
 /// To the nearest whole number, as `Math::round` of C++.
-fn round(number: f32) -> i32 {
+pub(crate) fn round(number: f32) -> i32 {
     (f64::from(number) + 0.5) as i32
 }
 
