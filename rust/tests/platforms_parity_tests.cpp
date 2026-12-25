@@ -92,7 +92,8 @@ namespace
 	void testSystems()
 	{
 		for (int system = -10; system < 300000; ++system)
-			CHECK(es_hfsdb_is_home_system(system) == wasHomeSystem(system), std::to_string(system));
+			// The arcade was left out: TeknoParrot has the same number
+			CHECK(es_hfsdb_is_home_system(system) == (wasHomeSystem(system) && system != 29794), std::to_string(system));
 		for (int console = 0; console < 300; ++console)
 			CHECK(es_console_uses_md5(console) == (OldPlatforms::consolesWithMd5().count(static_cast<unsigned short>(console)) > 0), std::to_string(console));
 

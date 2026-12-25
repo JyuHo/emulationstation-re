@@ -106,6 +106,7 @@ extern "C"
 	};
 
 	EsTextSize es_text_size(EsText text, const EsFont* font);
+	void es_text_tab_stops(EsText text, float start, float gap, const EsFont* font, void* out, void (*add)(void* out, float stop));   // where each column starts, the same one in all the lines
 	void es_text_wrap(EsText text, float max_width, const EsFont* font, void* out, EsAppend append);   // adds new lines so that it fits
 	EsTextSize es_text_cursor_place(EsText text, size_t cursor, float max_width, const EsFont* font);   // once the text is cut
 	bool es_code_is_arabic(uint32_t letter);
@@ -207,6 +208,8 @@ extern "C"
 
 	// Moves the animation, and gives how far the property is between its first value (0) and its last one (1). False once it is over
 	bool es_animation_update(EsAnimationProgress* progress, const EsAnimationRules* rules, int32_t elapsed, float* value);
+	// After the animations of a storyboard. 0: some are still running, 1: it is over, 2: it starts again. enabled: without those that are turned off
+	int32_t es_storyboard_next(size_t finished, size_t enabled, int32_t repeat, int32_t* played);
 
 	// Themes. What they need of ES: these functions must not throw, and several threads can call them
 	struct EsThemeHost
