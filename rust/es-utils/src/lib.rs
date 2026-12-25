@@ -53,6 +53,7 @@ pub mod numbers;
 pub mod online;
 pub mod pad;
 pub mod path;
+pub mod pictures;
 mod pinyin;
 pub mod platform_services;
 pub mod platforms;

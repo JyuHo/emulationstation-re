@@ -45,6 +45,7 @@ mod numbers;
 mod online;
 mod pad;
 mod path;
+mod pictures;
 mod platforms;
 mod replace;
 mod romm;

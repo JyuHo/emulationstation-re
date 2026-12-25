@@ -1106,7 +1106,7 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/src/ImageIOSize.cpp)
     target_include_directories(es-core-image-tests PRIVATE
         ${CMAKE_SOURCE_DIR}/es-core/src)
-    target_link_libraries(es-core-image-tests PRIVATE SDL3::SDL3 SDL3_image::SDL3_image)
+    target_link_libraries(es-core-image-tests PRIVATE es-rust SDL3::SDL3 SDL3_image::SDL3_image)
     add_test(NAME es-core-image-tests COMMAND es-core-image-tests)
 
     add_executable(es-core-math-tests

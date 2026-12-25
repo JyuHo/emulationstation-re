@@ -817,6 +817,14 @@ if(ES_TESTS)
     target_link_libraries(es-rust-text-layout-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-text-layout-parity-tests COMMAND es-rust-text-layout-parity-tests)
 
+    add_executable(es-rust-pictures-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/pictures_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp)
+    target_include_directories(es-rust-pictures-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-pictures-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-pictures-parity-tests COMMAND es-rust-pictures-parity-tests)
+
     add_executable(es-rust-theme-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/theme_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldThemeData.cpp
