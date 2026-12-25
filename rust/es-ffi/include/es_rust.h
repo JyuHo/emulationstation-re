@@ -1959,6 +1959,33 @@ extern "C"
 	// policy: as RommSaves::ConflictPolicy. isHere: this device has a save in the slot. hasPlace: the emulator can have one
 	EsRommStep es_romm_sync_step(EsText action, EsText slot, uint8_t policy, bool isHere, bool hasPlace);
 
+	// The collections of the server. The texts and the list are only valid during the call
+	struct EsRommCollection
+	{
+		EsText key;
+		EsText owner;
+		EsText name;
+		EsText updated;
+		EsRommGames games;
+		bool isFavorite;
+		bool isMine;
+	};
+
+	struct EsRommServerFile
+	{
+		int32_t id;
+		int32_t platform;
+		EsText name;
+		EsText md5;
+		int64_t size;
+	};
+
+	void es_romm_collections(const EsJson* json, size_t node, bool isSmart, int64_t user, void* out, void (*add)(void* out, const EsRommCollection* collection));   // user: negative if it is not known
+	void es_romm_collection_label(EsText name, EsText owner, bool isMine, void* out, EsAppend append);
+	void es_romm_collection_file(EsText name, void* out, EsAppend append);   // a name for a file
+	void es_romm_collection_free_name(EsText name, const void* context, bool (*isTaken)(const void* context, EsText name), void* out, EsAppend append);   // isTaken must not throw
+	void es_romm_server_files(const EsJson* json, size_t node, void* out, void (*add)(void* out, const EsRommServerFile* file));   // its BIOS files
+
 	// The catalog of the emulators. The texts and the lists are only valid during the call that gives them, and the
 	// functions that receive them must not throw.
 	enum EsBuildKind : int32_t

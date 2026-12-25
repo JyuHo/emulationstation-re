@@ -151,6 +151,8 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSyncInternal.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommDownloader.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCollections.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCollectionsData.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommFirmwareList.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommPlaySessions.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSaveLayout.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSaveLayoutInternal.h
@@ -671,6 +673,8 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommDownloaderBatocera.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommDownloaderGame.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCollections.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCollectionsData.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommFirmwareList.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommPlaySessions.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSaveLayout.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSaveLayoutLocal.cpp
