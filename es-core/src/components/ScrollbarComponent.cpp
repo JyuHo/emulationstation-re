@@ -1,11 +1,11 @@
 #include "components/ScrollbarComponent.h"
+#include "es_rust.h"
 #include "ThemeData.h"
+#include "utils/RustText.h"
 
-#define VISIBLE_TIME 1500
-#define FADEOUT_TIME 350
-
-ScrollbarComponent::ScrollbarComponent(Window* window) : GuiComponent(window), mMin(0),
-	mMax(0), mPage(1), mPosition(0), mCornerSize(0.01), mScrollSize(0.008), mVisibleTime(0), mFadeOutTime(0), mColor(0), mAlignment(SB_ALIGN_NORMAL), mVertical(true), mEnabled(false)
+ScrollbarComponent::ScrollbarComponent(Window* window)
+    : GuiComponent(window), mMin(0),
+      mMax(0), mPage(1), mPosition(0), mCornerSize(0.01), mScrollSize(0.008), mVisibleTime(0), mFadeOutTime(0), mColor(0), mAlignment(0), mVertical(true), mEnabled(false)
 {
 	
 }
@@ -14,36 +14,12 @@ void ScrollbarComponent::setContainerBounds(Vector3f position, Vector2f size, bo
 {
 	mVertical = vertical;
 
-	if (mVertical)
-	{		
-		int width = Renderer::getScreenWidth() * mScrollSize;
-
-		if ((mAlignment & SB_ALIGN_REVERSED)== SB_ALIGN_REVERSED)
-		{
-			if ((mAlignment & SB_ALIGN_OUTER) == SB_ALIGN_OUTER)
-				setPosition(position.x() - width - 2, position.y());
-			else
-				setPosition(position.x(), position.y());
-
-			setSize(width, size.y());
-		}
-		else
-		{
-			if ((mAlignment & SB_ALIGN_OUTER) == SB_ALIGN_OUTER)
-				setPosition(position.x() + size.x() + 2, position.y());
-			else
-				setPosition(position.x() + size.x() - width, position.y());
-
-			setSize(width, size.y());
-		}
-	}
-	else
-	{
-		int height = Renderer::getScreenHeight() * mScrollSize;
-
-		setPosition(position.x(), position.y() + size.y() - height);
-		setSize(size.x(), height);
-	}
+	const float list[4] = { position.x(), position.y(), size.x(), size.y() };
+	const float screen[2] = { static_cast<float>(Renderer::getScreenWidth()), static_cast<float>(Renderer::getScreenHeight()) };
+	float place[4];
+	es_scrollbar_place(static_cast<uint8_t>(mAlignment), list, screen, mScrollSize, mVertical, place);
+	setPosition(place[0], place[1]);
+	setSize(place[2], place[3]);
 }
 
 void ScrollbarComponent::onCursorChanged()
@@ -51,9 +27,10 @@ void ScrollbarComponent::onCursorChanged()
 	if (!mEnabled)
 		return;
 
-	mVisible = true;	
-	mVisibleTime = VISIBLE_TIME;
-	mFadeOutTime = 0;
+	mVisible = true;
+	const EsScrollShowing showing = es_scrollbar_show();
+	mVisibleTime = showing.shown;
+	mFadeOutTime = showing.leaving;
 }
 
 void ScrollbarComponent::setScrollPosition(float position)
@@ -72,26 +49,12 @@ void ScrollbarComponent::update(int deltaTime)
 	if (!mEnabled)
 		return;
 
-	if (mFadeOutTime > 0)
-	{
-		mFadeOutTime -= deltaTime;
-		if (mFadeOutTime <= 0)
-		{
-			mVisible = false;
-			mFadeOutTime = 0;
-		}
-	}
+	EsScrollShowing showing = { mVisibleTime, mFadeOutTime };
+	if (!es_scrollbar_update(&showing, deltaTime))
+		mVisible = false;
 
-	if (mVisibleTime > 0)
-	{
-		mVisibleTime -= deltaTime;
-
-		if (mVisibleTime <= 0)
-		{
-			mFadeOutTime = FADEOUT_TIME;
-			mVisibleTime = 0;
-		}
-	}
+	mVisibleTime = showing.shown;
+	mFadeOutTime = showing.leaving;
 }
 
 void ScrollbarComponent::render(const Transform4x4f& parentTrans)
@@ -112,41 +75,28 @@ void ScrollbarComponent::render(const Transform4x4f& parentTrans)
 
 	GuiComponent::renderChildren(trans);
 
-	int minHeight = (mVertical ? Renderer::getScreenWidth() * 0.01 : Renderer::getScreenHeight() * 0.01);
+	const EsScrollRange range = { mMax, mPage, mPosition };
+	float thumb[2];
+	es_scrollbar_thumb(&range, mVertical ? mSize.y() : mSize.x(), mVertical ? Renderer::getScreenWidth() : Renderer::getScreenHeight(), thumb);
 
-
-	int reference = mVertical ? getSize().y() : getSize().x();
-	int thumbHeight = (reference * mPage) / (mMax + 1);
-	if (thumbHeight < minHeight)
-		thumbHeight = minHeight;
-
-	float radius = (mVertical ? mSize.x() : mSize.y()) * mCornerSize;
-	
-	float top = 0;	
-	if (((mMax - mPage) + 1) > 0)
-		top = ((reference - thumbHeight) * mPosition) / ((mMax - mPage) + 1);
-	
-	int bottom = Math::min( mVertical ? getSize().y() : getSize().x(), top + thumbHeight);
-
-	float opacity = mFadeOutTime == 0 ? 1.0 : (float)mFadeOutTime / (float)FADEOUT_TIME;
-	
-	const unsigned int color = (mColor & 0xFFFFFF00) | (unsigned char)((mColor & 0xFF) * opacity);
+	const float radius = (mVertical ? mSize.x() : mSize.y()) * mCornerSize;
+	const unsigned int color = es_color_fade(mColor, es_scrollbar_opacity({ mVisibleTime, mFadeOutTime }));
 
 	// Renderer::drawRect(0, 0, mSize.x(), mSize.y(), 0xFF0000FF);
 
 	if (mVertical)
 	{
 		if (mCornerSize == 0 || mSize.x() < radius / 2.0)
-			Renderer::drawRect(0, top, mSize.x(), bottom - top, color);
+			Renderer::drawRect(0, thumb[0], mSize.x(), thumb[1], color);
 		else
-			Renderer::drawRoundRect(0, top, mSize.x(), bottom - top, radius, color);
+			Renderer::drawRoundRect(0, thumb[0], mSize.x(), thumb[1], radius, color);
 	}
 	else
 	{
 		if (mCornerSize == 0 || mSize.x() < radius / 2.0)
-			Renderer::drawRect(top, 0, bottom - top, mSize.y(), color);
+			Renderer::drawRect(thumb[0], 0, thumb[1], mSize.y(), color);
 		else
-			Renderer::drawRoundRect(top, 0, bottom - top, mSize.y(), radius, color);
+			Renderer::drawRoundRect(thumb[0], 0, thumb[1], mSize.y(), radius, color);
 	}
 }
 
@@ -168,19 +118,7 @@ void ScrollbarComponent::fromTheme(const std::shared_ptr<ThemeData>& theme, cons
 	if (elem->has("scrollbarCorner"))
 		setCornerSize(elem->get<float>("scrollbarCorner"));
 
-	mAlignment = SB_ALIGN_NORMAL;
-
-	if (elem->has("scrollbarAlignment"))
-	{
-		const std::string& str = elem->get<std::string>("scrollbarAlignment");
-
-		if (str.find("left") != std::string::npos || str.find("top") != std::string::npos || str.find("reversed") != std::string::npos)
-			mAlignment = SB_ALIGN_REVERSED;
-		
-		if (str.find("outer") != std::string::npos)
-			mAlignment = mAlignment | SB_ALIGN_OUTER;
-	}
-
+	mAlignment = elem->has("scrollbarAlignment") ? es_scrollbar_side(Utils::RustText::view(elem->get<std::string>("scrollbarAlignment"))) : 0;
 }
 
 void ScrollbarComponent::loadFromMenuTheme()
@@ -200,16 +138,7 @@ void ScrollbarComponent::loadFromMenuTheme()
 	mScrollSize = theme->Background.scrollbarSize;
 	mCornerSize = theme->Background.scrollbarCorner;
 
-	const std::string& str = theme->Background.scrollbarAlignment;
-
-	mAlignment = SB_ALIGN_NORMAL;
-
-	if (str.find("left") != std::string::npos || str.find("top") != std::string::npos || str.find("reversed") != std::string::npos)
-		mAlignment = SB_ALIGN_REVERSED;
-
-	if (str.find("outer") != std::string::npos)
-		mAlignment = mAlignment | SB_ALIGN_OUTER;
-	
+	mAlignment = es_scrollbar_side(Utils::RustText::view(theme->Background.scrollbarAlignment));
 	mEnabled = true; 
 	mVisible = true;
 }

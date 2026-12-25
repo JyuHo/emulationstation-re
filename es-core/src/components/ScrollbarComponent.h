@@ -6,10 +6,6 @@
 #include "GuiComponent.h"
 #include "components/NinePatchComponent.h"
 
-#define SB_ALIGN_NORMAL		0
-#define SB_ALIGN_REVERSED	1
-#define SB_ALIGN_OUTER		2
-
 class ScrollbarComponent : public GuiComponent
 {
 public:
@@ -55,7 +51,7 @@ private:
 
 	unsigned int mColor;
 
-	int mAlignment;
+	int mAlignment;   // as es_scrollbar_side gives it
 
 	bool mVertical;
 	bool mEnabled;

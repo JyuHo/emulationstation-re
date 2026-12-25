@@ -1,9 +1,18 @@
 #include "components/NinePatchComponent.h"
+#include "es_rust.h"
 
 #include "resources/TextureResource.h"
 #include "Log.h"
 #include "renderers/Renderer.h"
 #include "ThemeData.h"
+
+unsigned int NinePatchComponent::getShownColor(unsigned int color) const
+{
+	if (mAnimateTiming > 0)
+		color = Renderer::mixColors(color, mAnimateColor, es_frame_pulse(mTimer, mAnimateTiming));
+
+	return es_color_fade(color, getOpacity() / 255.0f);
+}
 
 void NinePatchComponent::updateColors()
 {
@@ -16,26 +25,11 @@ void NinePatchComponent::updateColors()
 	if (mVertices == nullptr)
 		return;
 
-	float opacity = getOpacity() / 255.0;
-
-	unsigned int e = mEdgeColor;
-	unsigned int c = mCenterColor;
-
-	if (mAnimateTiming > 0)
-	{
-		float percent = std::abs(mAnimateTiming - mTimer) / mAnimateTiming;
-		e = Renderer::mixColors(e, mAnimateColor, percent);
-		c = Renderer::mixColors(c, mAnimateColor, percent);
-	}
-
-	const unsigned int edgeColor = Renderer::convertColor((e & 0xFFFFFF00) | (unsigned char)((e & 0xFF) * opacity));     // NOLINT
-	const unsigned int centerColor = Renderer::convertColor((c & 0xFFFFFF00) | (unsigned char)((c & 0xFF) * opacity));   // NOLINT
+	const unsigned int edgeColor = Renderer::convertColor(getShownColor(mEdgeColor));
+	const unsigned int centerColor = Renderer::convertColor(getShownColor(mCenterColor));
 
 	for (int i = 0; i < 6 * 9; i++)
-		mVertices[i].col = edgeColor;
-
-	for (int i = 0; i < 6; i++)
-		mVertices[(4 * 6) + i].col = centerColor;
+		mVertices[i].col = i / 6 == 4 ? centerColor : edgeColor;
 }
 
 void NinePatchComponent::buildVertices()
@@ -59,41 +53,15 @@ void NinePatchComponent::buildVertices()
 	if (texSize.x() <= 0 || texSize.y() <= 0)
 		return;
 
-	const float imgSizeX[3] = { mCornerSize.x(), mSize.x() - mCornerSize.x() * 2 - mPadding.x() - mPadding.z(), mCornerSize.x() };
-	const float imgSizeY[3] = { mCornerSize.y(), mSize.y() - mCornerSize.y() * 2 - mPadding.y() - mPadding.w(), mCornerSize.y() };
-	const float imgPosX[3] = { mPadding.x(), mPadding.y() + imgSizeX[0], mPadding.x() + imgSizeX[0] + imgSizeX[1] };
-	const float imgPosY[3] = { mPadding.x(), mPadding.y() + imgSizeY[0], mPadding.y() + imgSizeY[0] + imgSizeY[1] };
+	EsImageCorner parts[9][4];
+	es_frame_parts(&mSize.x(), &mCornerSize.x(), &mPadding.x(), &texSize.x(), parts);
 
-	// the "1 +" in posY and "-" in sizeY is to deal with texture coordinates having a bottom left corner origin vs. verticies having a top left origin
-	const float texSizeX[3] = { mCornerSize.x() / texSize.x(), (texSize.x() - mCornerSize.x() * 2) / texSize.x(), mCornerSize.x() / texSize.x() };
-	const float texSizeY[3] = { -mCornerSize.y() / texSize.y(), -(texSize.y() - mCornerSize.y() * 2) / texSize.y(), -mCornerSize.y() / texSize.y() };
-	const float texPosX[3] = { 0, texSizeX[0], texSizeX[0] + texSizeX[1] };
-	const float texPosY[3] = { 1, 1 + texSizeY[0], 1 + texSizeY[0] + texSizeY[1] };
-
-	int v = 0;
-	for (int slice = 0; slice < 9; slice++)
+	Renderer::Vertex* vertex = mVertices;
+	for (const auto& part : parts)
 	{
-		const int sliceX = slice % 3;
-		const int sliceY = slice / 3;
-		const Vector2f imgPos = Vector2f(imgPosX[sliceX], imgPosY[sliceY]);
-		const Vector2f imgSize = Vector2f(imgSizeX[sliceX], imgSizeY[sliceY]);
-		const Vector2f texPos = Vector2f(texPosX[sliceX], texPosY[sliceY]);
-		const Vector2f texSize = Vector2f(texSizeX[sliceX], texSizeY[sliceY]);
-
-		mVertices[v + 1] = { { imgPos.x(), imgPos.y() }, { texPos.x(), texPos.y() }, 0 };
-		mVertices[v + 2] = { { imgPos.x(), imgPos.y() + imgSize.y() }, { texPos.x(), texPos.y() + texSize.y() }, 0 };
-		mVertices[v + 3] = { { imgPos.x() + imgSize.x(), imgPos.y() }, { texPos.x() + texSize.x(), texPos.y() }, 0 };
-		mVertices[v + 4] = { { imgPos.x() + imgSize.x(), imgPos.y() + imgSize.y() }, { texPos.x() + texSize.x(), texPos.y() + texSize.y() }, 0 };
-
-		// round vertices
-		// for(int i = 1; i < 5; ++i)
-		//	mVertices[v + i].pos.round();
-
-		// make duplicates of first and last vertex so this can be rendered as a triangle strip
-		mVertices[v + 0] = mVertices[v + 1];
-		mVertices[v + 5] = mVertices[v + 4];
-
-		v += 6;
+		// The first and the last corners are there twice, so that the parts are drawn as a single strip
+		for (int i : { 0, 0, 1, 2, 3, 3 })
+			*vertex++ = { { part[i].place[0], part[i].place[1] }, { part[i].texture[0], part[i].texture[1] }, 0 };
 	}
 
 	updateColors();
