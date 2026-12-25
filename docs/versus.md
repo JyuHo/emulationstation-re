@@ -98,6 +98,19 @@ player A ──result──▶ server ◀──result── player B     both ag
   a challenge and sends the result. The match only counts when both say the same.
 * **Rollback.** For a moment, the memory can hold what RetroArch guessed: about 9 % of what the host read with 100 ms of ping.
   A win only counts when it stays the same for half a second.
+* **Input delay.** RetroArch shows a guess, then corrects the last images when the buttons of the opponent arrive. Its guest
+  runs behind by itself, so the host gets every correction. In a quick match, ES makes the buttons of both players wait for one
+  frame for each 33 ms of ping, 4 at most (`netplay_input_latency_frames_min`; the host gives it to the guest). Measured
+  with two RetroArch 1.22.2 and *3rd Strike* on one computer, as the usual and the largest number of images corrected for the host:
+
+  | Ping | Without delay | With it |
+  | --- | --- | --- |
+  | 30 ms | 3, 3 | 1 frame: 1, 1 |
+  | 60 ms | 5, 5 | 2 frames: 2, 3 |
+  | 100 ms | 7, 7 | 3 frames: 1, 3 |
+  | 150 ms | 10, 12 | 4 frames: 3, 5 |
+
+  With a friend's code, nobody has measured the ping: the setting of the player stays.
 * **Leaving.** One result is missing: a loss for the player who left, after a few times. A cut at the start does not count.
 * **Rank.** Computed by the server, for each game (Glicko-2).
 

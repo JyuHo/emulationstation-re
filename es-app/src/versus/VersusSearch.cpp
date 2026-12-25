@@ -107,6 +107,9 @@ std::shared_ptr<VersusMatch> VersusSearch::meet(FileData* game, const VersusProg
 		match = VersusMeeting::join(mVersus, *code, progress, error);
 	}
 	if (match != nullptr)
+	{
 		match->ticket = mTicket.value_or("");
+		match->ping = mOpponent.ping;
+	}
 	return match;
 }

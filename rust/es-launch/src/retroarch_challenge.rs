@@ -88,6 +88,15 @@ fn lock(config: &mut Config) {
     config.set("input_menu_toggle_gamepad_combo", "0");
 }
 
+/// How many frames the buttons wait, so that `RetroArch` has fewer images to correct. With 100 ms of ping it corrects 7
+/// images for the host and none for the guest without any delay, and 1 to 3 with this one. 4 frames are 67 ms: with more,
+/// the player feels the delay more than the corrections. See docs/versus.md.
+fn input_delay(ping: u16) -> u16 {
+    const PING_PER_FRAME: u16 = 33;
+    const MOST: u16 = 4;
+    (ping.saturating_add(PING_PER_FRAME / 2) / PING_PER_FRAME).min(MOST)
+}
+
 /// A match against a friend: only the two of them, without a pause that one could use
 fn set_match(netplay: &Netplay, config: &mut Config) {
     config.set("netplay_password", netplay.password);
@@ -101,6 +110,14 @@ fn set_match(netplay: &Netplay, config: &mut Config) {
     if has_relay {
         config.set("netplay_mitm_server", "custom");
         config.set("netplay_custom_mitm_server", netplay.relay);
+    }
+    if netplay.ping > 0 {
+        // the host gives them to the guest, so both have the same
+        config.set_number(
+            "netplay_input_latency_frames_min",
+            input_delay(netplay.ping).into(),
+        );
+        config.set("netplay_input_latency_frames_range", "0");
     }
     config.set_on("netplay_start_as_spectator", false);
     config.set("netplay_max_connections", "1");
@@ -138,4 +155,15 @@ pub fn write_files(launch: &Launch, core: &Core, challenge: &Challenge) -> io::R
     let file = folder.join("challenge.cfg");
     write(&file, &config.to_text())?;
     Ok(file)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::input_delay;
+
+    #[test]
+    fn the_delay_follows_the_ping() {
+        let delays = [1, 16, 17, 30, 50, 60, 80, 100, 150, u16::MAX].map(input_delay);
+        assert_eq!(delays, [0, 0, 1, 1, 2, 2, 2, 3, 4, 4]);
+    }
 }

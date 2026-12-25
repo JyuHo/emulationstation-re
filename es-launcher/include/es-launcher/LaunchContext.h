@@ -7,6 +7,7 @@
 #include "es-launcher/Export.h"
 #include "es-launcher/Settings.h"
 
+#include <cstdint>
 #include <filesystem>
 #include <map>
 #include <optional>
@@ -107,6 +108,7 @@ namespace es::launcher
 		std::string nickname;   // instead of the one of the settings
 		bool announce = true;   // in the public lobby, for the host
 		std::string relay;      // of a match against a friend: "address|port", or nothing
+		uint16_t ping = 0;      // between the two players of a match, in milliseconds. 0 when nobody has measured it
 	};
 
 	struct ES_LAUNCHER_API SaveState

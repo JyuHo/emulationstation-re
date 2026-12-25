@@ -14,6 +14,7 @@ launcher::Netplay LaunchLock::readMatch(const VersusMatch& match)
 	netplay.nickname = match.nickname;
 	netplay.announce = match.announce;
 	netplay.relay = match.relay;
+	netplay.ping = match.ping;
 	if (match.room)
 	{
 		netplay.host = "127.0.0.1";

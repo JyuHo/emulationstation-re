@@ -908,7 +908,8 @@ extern "C"
 		EsText session;
 		EsText nickname;   // empty for the one of the options
 		bool isAnnounced;
-		EsText relay;   // of a match against a friend, or empty
+		EsText relay;    // of a match against a friend, or empty
+		uint16_t ping;   // between the players of a match, in milliseconds. 0 when nobody has measured it
 	};
 
 	// A game with the same settings for everybody
