@@ -15,20 +15,8 @@ ComponentGrid::ComponentGrid(Window* window, const Vector2i& gridDimensions)
 	mSeparatorColor = ThemeData::getMenuTheme()->Grid.hasSeparatorColor ? ThemeData::getMenuTheme()->Grid.separatorColor : ThemeData::getMenuTheme()->Text.separatorColor;
 	mCells.reserve((size_t)gridDimensions.x() * (size_t)gridDimensions.y());
 
-	for (int x = 0; x < gridDimensions.x(); x++)
-		mColWidths.push_back(new GridSizeInfo());
-
-	for (int y = 0; y < gridDimensions.y(); y++)
-		mRowHeights.push_back(new GridSizeInfo());
-}
-
-ComponentGrid::~ComponentGrid()
-{
-	for (auto ptr : mRowHeights)
-		delete ptr;
-
-	for (auto ptr : mColWidths)
-		delete ptr;
+	mColWidths.resize(gridDimensions.x());
+	mRowHeights.resize(gridDimensions.y());
 }
 
 void ComponentGrid::render(const Transform4x4f& parentTrans)
@@ -53,7 +41,7 @@ void ComponentGrid::render(const Transform4x4f& parentTrans)
 void ComponentGrid::textInput(const char* text)
 {
 	const GridEntry* selectedEntry = getCellAt(mCursor);
-	if (selectedEntry != NULL && selectedEntry->canFocus)   // NOLINT
+	if (cursorValid())
 		selectedEntry->component->textInput(text);
 }
 
@@ -72,8 +60,8 @@ void ComponentGrid::onCursorMoved(Vector2i from, Vector2i to)
 
 bool ComponentGrid::isCursorTo(const std::shared_ptr<GuiComponent>& comp)
 {
-	for (auto it = mCells.cbegin(); it != mCells.cend(); it++)
-		if (it->component == comp && mCursor == it->pos)
+	for (size_t i = 0; i < mCells.size(); i++)
+		if (mCells[i].component == comp && mCursor == Vector2i(mPlaces[i].start[0], mPlaces[i].start[1]))
 			return true;
 
 	return false;
@@ -81,13 +69,11 @@ bool ComponentGrid::isCursorTo(const std::shared_ptr<GuiComponent>& comp)
 
 void ComponentGrid::setCursorTo(const std::shared_ptr<GuiComponent>& comp)
 {
-	for (auto it = mCells.cbegin(); it != mCells.cend(); it++)
+	for (size_t i = 0; i < mCells.size(); i++)
 	{
-		if (it->component == comp)
+		if (mCells[i].component == comp)
 		{
-			Vector2i oldCursor = mCursor;
-			mCursor = it->pos;
-			onCursorMoved(oldCursor, mCursor);
+			setCursorTo(Vector2i(mPlaces[i].start[0], mPlaces[i].start[1]));
 			return;
 		}
 	}

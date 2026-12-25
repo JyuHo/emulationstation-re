@@ -5,6 +5,7 @@
 #include "math/Vector2i.h"
 #include "renderers/Renderer.h"
 #include "GuiComponent.h"
+#include "es_rust_table.h"
 
 namespace GridFlags
 {
@@ -36,7 +37,6 @@ class ComponentGrid : public GuiComponent
 {
   public:
 	ComponentGrid(Window* window, const Vector2i& gridDimensions);
-	~ComponentGrid() override;
 
 	bool removeEntry(const std::shared_ptr<GuiComponent>& comp);
 
@@ -100,52 +100,22 @@ class ComponentGrid : public GuiComponent
 	class GridEntry
 	{
 	  public:
-		Vector2i pos;
-		Vector2i dim;
 		std::shared_ptr<GuiComponent> component;
-		bool canFocus;
 		bool resize;
 		GridFlags::UpdateType updateType;
 		unsigned int border;
-
-		GridEntry(const Vector2i& p = Vector2i::Zero(), const Vector2i& d = Vector2i::Zero(),
-		    const std::shared_ptr<GuiComponent>& cmp = nullptr, bool f = false, bool r = true,
-		    GridFlags::UpdateType u = GridFlags::UPDATE_ALWAYS, unsigned int b = GridFlags::BORDER_NONE)
-		    : pos(p), dim(d), component(cmp), canFocus(f), resize(r), updateType(u), border(b) {};
-
-		operator bool() const
-		{
-			return component != NULL;
-		}
 	};
 
-	class GridSizeInfo
-	{
-	  public:
-		GridSizeInfo()
-		{
-			value = 0.f;
-			absolute = false;
-		}
-
-		float value;
-		bool absolute;
-
-		float compute(const float& size)
-		{
-			return absolute ? value : value * size;
-		}
-	};
-
-	std::vector<GridSizeInfo*> mRowHeights;
-	std::vector<GridSizeInfo*> mColWidths;
+	std::vector<EsLength> mRowHeights;
+	std::vector<EsLength> mColWidths;
 
 	std::vector<Renderer::Vertex> mLines;
 
 	unsigned int mSeparatorColor;
 
 	// Update position & size
-	void updateCellComponent(const GridEntry& cell);
+	void updateCellComponent(size_t cell);
+	void getCellArea(size_t cell, float area[4]) const;
 	void updateSeparators();
 
 	const GridEntry* getCellAt(int x, int y) const;
@@ -157,6 +127,7 @@ class ComponentGrid : public GuiComponent
 	Vector2i mGridSize;
 
 	std::vector<GridEntry> mCells;
+	std::vector<EsCell> mPlaces;   // of mCells
 
 	void onCursorMoved(Vector2i from, Vector2i to);
 	Vector2i mCursor;

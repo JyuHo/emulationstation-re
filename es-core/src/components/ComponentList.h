@@ -114,20 +114,9 @@ public:
 protected:
 	void onCursorChanged(const CursorState& state) override;
 
-	int onBeforeScroll(int cursor, int direction) override
-	{ 
-		int looped = cursor;
-		while (cursor >= 0 && cursor < (int)mEntries.size() && !mEntries[cursor].data.selectable)
-		{
-			cursor += direction;
-			if (cursor == looped || cursor < 0 || cursor >= (int)mEntries.size())
-				return mCursor;
-		}
-		
-		return cursor; 
-	}
+	int onBeforeScroll(int cursor, int direction) override;
 
-private:
+  private:
 	bool mFocused;
 	int mOldCursor;
 

@@ -891,6 +891,20 @@ if(ES_TESTS)
     target_compile_options(es-rust-text-box-parity-tests PRIVATE -ffp-contract=off)
     add_test(NAME es-rust-text-box-parity-tests COMMAND es-rust-text-box-parity-tests)
 
+    add_executable(es-rust-menus-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/menus_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Transform4x4f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector2f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector3f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector4f.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-menus-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-menus-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-menus-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-menus-parity-tests COMMAND es-rust-menus-parity-tests)
+
     add_executable(es-rust-grid-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/grid_parity_tests.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
