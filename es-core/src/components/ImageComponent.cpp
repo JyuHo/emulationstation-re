@@ -54,55 +54,6 @@ void ImageComponent::setRotateByTargetSize(bool rotate)
 	onRotationChanged();
 }
 
-void ImageComponent::cropLeft(float percent)
-{
-	if (percent < 0.0f)
-		percent = 0.0f;
-	else if (percent > 1.0f)
-		percent = 1.0f;
-	mTopLeftCrop.x() = percent;
-}
-
-void ImageComponent::cropTop(float percent)
-{
-	if (percent < 0.0f)
-		percent = 0.0f;
-	else if (percent > 1.0f)
-		percent = 1.0f;
-	mTopLeftCrop.y() = percent;
-}
-
-void ImageComponent::cropRight(float percent)
-{
-	if (percent < 0.0f)
-		percent = 0.0f;
-	else if (percent > 1.0f)
-		percent = 1.0f;
-	mBottomRightCrop.x() = 1.0f - percent;
-}
-
-void ImageComponent::cropBot(float percent)
-{
-	if (percent < 0.0f)
-		percent = 0.0f;
-	else if (percent > 1.0f)
-		percent = 1.0f;
-	mBottomRightCrop.y() = 1.0f - percent;
-}
-
-void ImageComponent::crop(float left, float top, float right, float bot)
-{
-	cropLeft(left);
-	cropTop(top);
-	cropRight(right);
-	cropBot(bot);
-}
-
-void ImageComponent::uncrop()
-{
-	crop(0, 0, 0, 0);
-}
-
 void ImageComponent::setFlipX(bool flip)
 {
 	if (mFlipX == flip)

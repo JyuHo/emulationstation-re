@@ -7,6 +7,7 @@
 #include "Settings.h"
 #include "SystemConf.h"
 #include "ThemeData.h"
+#include "es_rust.h"
 #include "renderers/Renderer.h"
 #include "resources/TextureResource.h"
 #include "utils/StringUtil.h"
@@ -147,7 +148,7 @@ void VideoVlcComponent::render(const Transform4x4f& parentTrans)
 		}
 		else
 		{
-			mVertices->cornerRadius = mRoundCorners < 1 ? Math::max(mSize.x(), mSize.y()) * mRoundCorners : mRoundCorners;
+			mVertices->cornerRadius = es_image_radius(mRoundCorners, mSize.x(), mSize.y());
 			Renderer::drawTriangleStrips(&mVertices[0], 4);
 		}
 

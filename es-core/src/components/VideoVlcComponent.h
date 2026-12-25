@@ -55,6 +55,8 @@ namespace VideoVlcFlags
 	};
 }
 
+struct EsImage;
+
 class VideoVlcComponent : public VideoComponent
 {
 	// Structure that groups together the configuration of the video component
@@ -113,6 +115,7 @@ private:
 	// Calculates the correct mSize from our resizing information (set by setResize/setMaxSize).
 	// Used internally whenever the resizing parameters or texture change.
 	void resize();
+	EsImage getImage() const;
 	// Start the video Immediately
 	void startVideo() override;
 	// Stop the video
@@ -132,9 +135,7 @@ private:
 	void onMediaParsed();
 	bool mIsParsing;
 
-private:
-	void crop(float left, float top, float right, float bot);
-
+  private:
 	static libvlc_instance_t*		mVLC;
 	libvlc_media_t*					mMedia;
 	libvlc_media_player_t*			mMediaPlayer;

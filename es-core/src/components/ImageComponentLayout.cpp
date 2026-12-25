@@ -1,4 +1,5 @@
 #include "resources/TextureResource.h"
+#include "es_rust.h"
 
 // Image geometry for ImageComponent.
 //
@@ -30,17 +31,10 @@ Vector2i ImageComponent::getTextureSize() const
 
 Vector2f ImageComponent::getSize() const
 {
-	if (mTargetIsMax && mPadding != Vector4f::Zero())
-	{
-		auto targetSize = mTargetSize - mPadding.xy() - mPadding.zw();
-
-		if (mSize.x() == targetSize.x())
-			return Vector2f(mSize.x() + mPadding.x() + mPadding.z(), mSize.y());
-		else if (mSize.y() == targetSize.y())
-			return Vector2f(mSize.x(), mSize.y() + mPadding.y() + mPadding.w());
-	}
-
-	return GuiComponent::getSize() * (mBottomRightCrop - mTopLeftCrop);
+	const EsImage image = getImage();
+	Vector2f size;
+	es_image_shown_size(&image, &size.x());
+	return size;
 }
 
 void ImageComponent::setSize(float w, float h)
@@ -134,77 +128,11 @@ void ImageComponent::recalcLayout()
 
 const MaxSizeInfo ImageComponent::getMaxSizeInfo()
 {
-	if (!mSize.empty())
-	{
-		float maxScale = 1.0f;
+	const float screen[2] = { static_cast<float>(Renderer::getScreenWidth()), static_cast<float>(Renderer::getScreenHeight()) };
+	const EsImage image = getImage();
+	EsPictureLimit limit = {};
+	if (!es_image_loaded_size(&image, screen, &limit))
+		return MaxSizeInfo::Empty;
 
-		/*
-		float maxScale = Math::max(1.0f, mScale);
-
-		GuiComponent* comp = this;
-		while (comp != nullptr)
-		{
-		    for (auto storyBoard : comp->getStoryBoards())
-		    {
-		        if (storyBoard.second == nullptr)
-		            continue;
-
-		        for (auto anim : storyBoard.second->animations)
-		        {
-		            if (anim->propertyName != "scale")
-		                continue;
-
-		            if (comp == this)
-		            {
-		                if (anim->from.type == ThemeData::ThemeElement::Property::PropertyType::Float && anim->from.f > maxScale)
-		                    maxScale = anim->from.f;
-
-		                if (anim->to.type == ThemeData::ThemeElement::Property::PropertyType::Float && anim->to.f > maxScale)
-		                    maxScale = anim->to.f;
-		            }
-		            else
-		            {
-		                float localScale = 1.0f;
-
-		                if (anim->from.type == ThemeData::ThemeElement::Property::PropertyType::Float && anim->from.f > localScale)
-		                    localScale = anim->from.f;
-
-		                if (anim->to.type == ThemeData::ThemeElement::Property::PropertyType::Float && anim->to.f > localScale)
-		                    localScale = anim->to.f;
-
-		                maxScale *= localScale;
-		            }
-		        }
-		    }
-
-		    comp = comp->getParent();
-		}
-		*/
-		if (mTargetSize.empty())
-		{
-			auto size = mSize - mPadding.xy() - mPadding.zw();
-			size *= maxScale;
-
-			// Make sure it's not bigger that screen res
-			if (size.x() > Renderer::getScreenWidth() || size.y() > Renderer::getScreenHeight())
-				size = ImageIO::adjustPictureSizeF(size, Vector2f(Renderer::getScreenWidth(), Renderer::getScreenHeight()), mTargetIsMin);
-
-			if (size.x() > 32 && size.y() > 32)
-				return MaxSizeInfo(size, mTargetIsMin);
-
-			return MaxSizeInfo::Empty;
-		}
-
-		auto targetSize = mTargetSize - mPadding.xy() - mPadding.zw();
-		targetSize *= maxScale;
-
-		// Make sure it's not bigger that screen res
-		if (targetSize.x() > Renderer::getScreenWidth() || targetSize.y() > Renderer::getScreenHeight())
-			targetSize = ImageIO::adjustPictureSizeF(targetSize, Vector2f(Renderer::getScreenWidth(), Renderer::getScreenHeight()), mTargetIsMin);
-
-		if (targetSize.x() > 32 && targetSize.y() > 32)
-			return MaxSizeInfo(targetSize, mTargetIsMin);
-	}
-
-	return MaxSizeInfo::Empty;
+	return MaxSizeInfo(Vector2f(limit.width, limit.height), limit.covers);
 }

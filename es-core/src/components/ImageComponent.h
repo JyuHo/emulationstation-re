@@ -9,6 +9,7 @@
 #include "resources/Font.h"
 
 class TextureResource;
+struct EsImage;
 class MaxSizeInfo;
 
 class IPlaylist
@@ -60,15 +61,6 @@ public:
 	inline void setMinSize(const Vector2f& size) { setMinSize(size.x(), size.y()); }
 
 	Vector2f getRotationSize() const override;
-
-	// Applied AFTER image positioning and sizing
-	// cropTop(0.2) will crop 20% of the top of the image.
-	void cropLeft(float percent);
-	void cropTop(float percent);
-	void cropRight(float percent);
-	void cropBot(float percent);
-	void crop(float left, float top, float right, float bot);
-	void uncrop();
 
 	// Multiply all pixels in the image by this color when rendering.
 	void setColorShift(unsigned int color);
@@ -150,6 +142,7 @@ private:
 
 	Renderer::Vertex mVertices[4];
 
+	EsImage getImage() const;
 	void updateVertices();
 	void updateColors();
 	void updateRoundCorners();

@@ -877,6 +877,20 @@ if(ES_TESTS)
     target_compile_options(es-rust-geometry-parity-tests PRIVATE -ffp-contract=off)
     add_test(NAME es-rust-geometry-parity-tests COMMAND es-rust-geometry-parity-tests)
 
+    add_executable(es-rust-image-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/image_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Transform4x4f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector2f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector3f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector4f.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-image-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-image-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-image-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-image-parity-tests COMMAND es-rust-image-parity-tests)
+
     add_executable(es-rust-component-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/component_parity_tests.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp

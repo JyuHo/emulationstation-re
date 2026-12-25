@@ -7,6 +7,7 @@
 #include "Settings.h"
 #include "SystemConf.h"
 #include "ThemeData.h"
+#include "es_rust.h"
 #include "renderers/Renderer.h"
 #include "resources/TextureResource.h"
 #include "utils/StringUtil.h"
@@ -28,112 +29,26 @@ void VideoVlcComponent::updateVertices()
 	if (!mTexture)
 		return;
 
-	auto textureSize = mTexture->getSize();
-
-	Vector2f topLeft = mSize * mTopLeftCrop;
-	Vector2f bottomRight = mSize * mBottomRightCrop;
-
-	Vector2f paddingOffset;
-
-	if (mPadding != Vector4f::Zero())
-	{
-		paddingOffset = mPadding.xy() - (mPadding.xy() + mPadding.zw()) * mOrigin;
-		topLeft += paddingOffset;
-		bottomRight += paddingOffset;
-	}
-
-	const float px = mTexture->isTiled() ? mSize.x() / textureSize.x() : 1.0f;
-	const float py = mTexture->isTiled() ? mSize.y() / textureSize.y() : 1.0f;
-
-	const unsigned int color = Renderer::convertColor(mColorShift);
-
-	mVertices[0] = {
-		{ topLeft.x(), topLeft.y() },
-		{ mTopLeftCrop.x(), 1.0f - mBottomRightCrop.y() },
-		color
-	};
-
-	mVertices[1] = {
-		{ topLeft.x(), bottomRight.y() },
-		{ mTopLeftCrop.x(), py - mTopLeftCrop.y() },
-		color
-	};
-
-	mVertices[2] = {
-		{ bottomRight.x(), topLeft.y() },
-		{ mBottomRightCrop.x() * px, 1.0f - mBottomRightCrop.y() },
-		color
-	};
-
-	mVertices[3] = {
-		{ bottomRight.x(), bottomRight.y() },
-		{ mBottomRightCrop.x() * px, py - mTopLeftCrop.y() },
-		color
-	};
-
-	// Fix vertices for min Target
-	if (mTargetIsMin)
-	{
-		auto targetSize = mTargetSize - mPadding.xy() - mPadding.zw();
-		Vector2f targetSizePos = (mSize - targetSize) * mOrigin + paddingOffset;
-
-		float x = targetSizePos.x();
-		float y = targetSizePos.y();
-		float r = x + targetSize.x();
-		float b = y + targetSize.y();
-
-		mVertices[0].pos[0] = x;
-		mVertices[0].pos[1] = y;
-
-		mVertices[1].pos[0] = x;
-		mVertices[1].pos[1] = b;
-
-		mVertices[2].pos[0] = r;
-		mVertices[2].pos[1] = y;
-
-		mVertices[3].pos[0] = r;
-		mVertices[3].pos[1] = b;
-	}
-
-	/*
-	// round vertices
+	const Vector2i pixels = mTexture->getSize();
+	const Vector2f textureSize(static_cast<float>(pixels.x()), static_cast<float>(pixels.y()));
+	const EsImage image = getImage();
+	EsImageCorner corners[4];
+	es_image_corners(&image, &textureSize.x(), corners);
 	for (int i = 0; i < 4; ++i)
-	    mVertices[i].pos.round();
-	*/
-	/*
-	if (mFlipX)
-	{
-	    for (int i = 0; i < 4; ++i)
-	        mVertices[i].tex[0] = px - mVertices[i].tex[0];
-	}
+		mVertices[i] = { { corners[i].place[0], corners[i].place[1] }, { corners[i].texture[0], corners[i].texture[1] }, 0 };
 
-	if (mFlipY)
-	{
-	    for (int i = 0; i < 4; ++i)
-	        mVertices[i].tex[1] = py - mVertices[i].tex[1];
-	}
-	*/
 	updateColors();
 	updateRoundCorners();
 }
 
 void VideoVlcComponent::updateColors()
 {
-	float t = mFadeIn;
-	if (mFadeIn < 1.0)
-	{
-		t = 1.0 - mFadeIn;
-		t -= 1;   // cubic ease in
-		t = Math::lerp(0, 1, t * t * t + 1);
-		t = 1.0 - t;
-	}
-
-	float opacity = (getOpacity() / 255.0f) * t;
+	float opacity = (getOpacity() / 255.0f) * es_video_opacity(mFadeIn);
 
 	if (hasStoryBoard() && currentStoryBoardHasProperty("opacity") && isStoryBoardRunning())
 		opacity = (getOpacity() / 255.0f);
 
-	unsigned int color = Renderer::convertColor((mColorShift & 0xFFFFFF00u) | (unsigned char)((mColorShift & 0xFFu) * opacity));
+	unsigned int color = Renderer::convertColor(es_color_fade(mColorShift, opacity));
 
 	mVertices[0].col = color;
 	mVertices[1].col = color;
@@ -158,21 +73,10 @@ void VideoVlcComponent::updateRoundCorners()
 		return;
 	}
 
-	float x = 0;
-	float y = 0;
-	float size_x = mSize.x();
-	float size_y = mSize.y();
-
-	if (mTargetIsMin)
-	{
-		Vector2f targetSizePos = (mTargetSize - mSize) * mOrigin * -1;
-
-		x = targetSizePos.x();
-		y = targetSizePos.y();
-		size_x = mTargetSize.x();
-		size_y = mTargetSize.y();
-	}
-
-	float radius = mRoundCorners < 1 ? Math::max(size_x, size_y) * mRoundCorners : mRoundCorners;
-	mRoundCornerStencil = Renderer::createRoundRect(x, y, size_x, size_y, radius);
+	EsImage image = getImage();
+	std::fill(std::begin(image.padding), std::end(image.padding), 0.0f);   // the corners do not follow the padding
+	float place[4];
+	es_image_rounded(&image, place);
+	const float radius = es_image_radius(mRoundCorners, place[2], place[3]);
+	mRoundCornerStencil = Renderer::createRoundRect(place[0], place[1], place[2], place[3], radius);
 }

@@ -1301,6 +1301,40 @@ extern "C"
 
 	// Pixels of 4 bytes
 	void es_picture_flip(uint8_t* pixels, size_t width, size_t height);
+
+	// A picture or a video on the screen
+	struct EsImage
+	{
+		float size[2];
+		float target[2];   // 0 for a side that follows the other one
+		float padding[4];
+		float origin[2];
+		float cropStart[2];   // the part that is seen, from 0 to 1
+		float cropEnd[2];
+		bool isMax;       // whole inside the target
+		bool isMin;       // covers the target, and is cut
+		bool isTiled;
+		bool isDrawing;   // an SVG: it needs whole pixels
+		bool flipsX;
+		bool flipsY;
+		bool startsAtTop;   // the first line of the texture is the one at the top: a video
+	};
+	struct EsImageCorner
+	{
+		float place[2];
+		float texture[2];
+	};
+	void es_image_resize(EsImage* image, const float texture[2]);   // finds size, cropStart and cropEnd
+	void es_image_shown_size(const EsImage* image, float out[2]);
+	bool es_image_loaded_size(const EsImage* image, const float screen[2], EsPictureLimit* limit);   // false for its own size
+	void es_image_corners(const EsImage* image, const float texture[2], EsImageCorner out[4]);       // top left, bottom left, top right, bottom right
+	void es_image_rounded(const EsImage* image, float out[4]);                                       // the rectangle with round corners
+	void es_image_alignment(const EsImage* image, int8_t horizontal, int8_t vertical, float out[2][2]);   // -1, 0 or 1. Gives two moves
+	float es_image_radius(float asked, float width, float height);
+	uint32_t es_color_fade(uint32_t color, float opacity);
+	float es_image_opacity(uint8_t own, uint8_t faded);   // faded: how far the picture has appeared, out of 255
+	float es_video_opacity(float time);
+	void es_image_reflection(uint32_t color, float opacity, const float parts[2], uint32_t out[2]);   // the colors at the top and at the bottom
 	void es_pixels_change(uint8_t* pixels, size_t count, const uint8_t table[256]);
 	bool es_is_png(EsText file);
 	int32_t es_png_colors(EsText file, uint8_t table[256]);   // 1: to change with the table, 0: right as they are, -1: a table is not enough
