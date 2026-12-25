@@ -5,5 +5,12 @@
   "mode": "coop",
   "system": "arcade",
   "core": "fbneo",
-  "games": ["mslugx"]
+  "games": ["mslugx"],
+  "files": {
+    "250-p1.p1": "81f1f60b", "250-p2.ep1": "1fda2e12", "250-s1.s1": "fb6f441d", "250-c1.c1": "09a52c6f",
+    "250-c2.c2": "31679821", "250-c3.c3": "fd602019", "250-c4.c4": "31354513", "250-c5.c5": "a4b56124",
+    "250-c6.c6": "83e3e69d", "250-m1.m1": "fd42a842", "250-v1.v1": "c79ede73", "250-v2.v2": "ea9aabe1",
+    "250-v3.v3": "2ca65102"
+  },
+  "bios": {"name": "neogeo", "files": {"sm1.sm1": "94416d67", "sfix.sfix": "c2ea0cfd"}}
 }

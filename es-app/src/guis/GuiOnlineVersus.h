@@ -3,6 +3,7 @@
 #define ES_APP_GUIS_GUI_ONLINE_VERSUS_H
 
 #include "online/OnlinePage.h"
+#include "versus/VersusFiles.h"
 #include "versus/VersusPlayers.h"
 
 #include <functional>
@@ -31,6 +32,7 @@ class GuiOnlineVersus : public OnlinePage
 	{
 		std::shared_ptr<const Versus> versus;
 		FileData* file;   // null when the player does not have it
+		VersusFiles files;
 	};
 
 	struct Action
@@ -41,9 +43,10 @@ class GuiOnlineVersus : public OnlinePage
 	};
 
 	std::vector<Action> actions() const;
+	void addSearches(std::vector<Action>& list, const Game& game) const;
 	void drawGame(OnlineCanvas& canvas, size_t index, const OnlineArea& area);
 	void drawDetails(OnlineCanvas& canvas);
-	std::string waitingText(const Game& game) const;
+	std::string stateText(const Game& game) const;
 
 	const bool mIsCoop;
 	std::vector<Game> mGames;

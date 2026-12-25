@@ -5133,9 +5133,6 @@ msgstr "Ce n'est pas un code. Il a 8 lettres ou chiffres, comme 7K3F-9QMT."
 msgid "LOOKING FOR THE MATCH"
 msgstr "RECHERCHE DE LA PARTIE"
 
-msgid "Your file of this game is not the same as your friend's. The match may stop working. Join anyway?"
-msgstr "Votre fichier de ce jeu n'est pas le même que celui de votre ami. La partie risque de ne pas fonctionner. Rejoindre quand même ?"
-
 msgid "The match starts. Good luck!"
 msgstr "Le match commence. Bonne chance !"
 
@@ -5347,6 +5344,44 @@ msgstr "Vous donne un code à partager"
 
 msgid "Your friend gave you one"
 msgstr "Votre ami vous en a donné un"
+
+msgid "Your friend's file of this game is not the same as yours, which is right."
+msgstr "Le fichier de votre ami n'est pas le même que le vôtre, qui est le bon."
+
+msgid "The match may stop working. Join anyway?"
+msgstr "La partie risque de ne pas fonctionner. Rejoindre quand même ?"
+
+msgid "Your file is damaged"
+msgstr "Votre fichier est abîmé"
+
+msgid "Your version is different"
+msgstr "Votre version est différente"
+
+#, c-format
+msgid "%s is missing"
+msgstr "Il manque %s"
+
+#, c-format
+msgid "This game needs the file %s. Put your copy with your arcade games, then update the list of the games."
+msgstr "Ce jeu a besoin du fichier %s. Mettez votre copie avec vos jeux d'arcade, puis mettez à jour la liste des jeux."
+
+#, c-format
+msgid "%s cannot be opened. Copy it again."
+msgstr "%s ne s'ouvre pas. Copiez-le à nouveau."
+
+#, c-format
+msgid "%s is not the version that the core %s needs. It does not have:"
+msgstr "%s n'est pas la version dont le cœur %s a besoin. Il y manque :"
+
+#, c-format
+msgid "This game also needs the right %s. Put it in the same folder as %s."
+msgstr "Ce jeu a aussi besoin du bon %s. Mettez-le dans le même dossier que %s."
+
+msgid "WHAT IS MISSING?"
+msgstr "QUE MANQUE-T-IL ?"
+
+msgid "What to do to play this game"
+msgstr "Ce qu'il faut faire pour jouer à ce jeu"
 
 msgid "You do not have this game"
 msgstr "Vous n'avez pas ce jeu"

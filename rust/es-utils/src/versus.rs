@@ -7,6 +7,7 @@ use crate::challenge::{is_name, texts};
 use crate::challenge_memory::{Cell, Condition};
 use crate::json::Json;
 use crate::json_view::View;
+use crate::versus_files::Files;
 
 const FORMAT: i32 = 1;
 
@@ -22,6 +23,8 @@ pub struct Versus {
     pub core: Vec<u8>,
     /// The names of the files of the game, without extension
     pub games: Vec<Vec<u8>>,
+    /// What must be in them
+    pub files: Files,
     /// None when both players are on the same side
     pub duel: Option<Duel>,
 }
@@ -87,6 +90,7 @@ impl Versus {
             system: name("system")?,
             core: name("core")?,
             games: texts(root.get("games")),
+            files: Files::read(root)?,
             duel,
         };
         if versus.games.is_empty() {

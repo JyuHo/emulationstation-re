@@ -5,6 +5,7 @@
 #include "Window.h"
 #include "guis/GuiLoading.h"
 #include "guis/GuiMsgBox.h"
+#include "versus/VersusFiles.h"
 #include "versus/VersusGames.h"
 #include "versus/VersusLobby.h"
 
@@ -15,7 +16,7 @@ namespace
 		std::string error;
 		std::shared_ptr<VersusMatch> match;
 		FileData* game = nullptr;
-		bool isSameGame = false;
+		std::string question;   // when the files are not the same
 	};
 
 	// Everything that can be wrong is said here, rather than by RetroArch once the game runs
@@ -28,10 +29,11 @@ namespace
 
 		const auto versus = VersusGames::find(room->game, result.game);
 		EsVersusPrints prints{};
+		const VersusFiles files = versus != nullptr ? VersusFiles::check(*versus, result.game) : VersusFiles();
 		if (versus == nullptr)
 			result.error = _("This version of ES does not know the game of this match:") + " " + room->game;
-		else if (result.game == nullptr)
-			result.error = _("YOU DO NOT HAVE THIS GAME") + ": " + versus->name + " (" + room->game + ")";
+		else if (!files.isRight() && !files.isDifferent())
+			result.error = versus->name + "\n" + files.advice();
 		else if (!VersusGames::readPrints(*versus, result.game, prints))
 			result.error = _("THIS CORE IS NOT INSTALLED:") + " " + versus->core;
 		else if (prints.core != room->prints.core)
@@ -50,7 +52,10 @@ namespace
 			result.match = nullptr;
 			return result;
 		}
-		result.isSameGame = prints.game == room->prints.game;
+		// the files of an arcade game can be put together in several ways: it may work
+		if (prints.game != room->prints.game)
+			result.question = (files.isRight() ? _("Your friend's file of this game is not the same as yours, which is right.") : files.advice()) + "\n" +
+			    _("The match may stop working. Join anyway?");
 		return result;
 	}
 }   // namespace
@@ -74,9 +79,9 @@ void GuiVersusJoin::show(Window* window, const std::string& typed)
 		    }
 		    const auto play = [window, found]
 		    { GuiVersus::play(window, found.game, found.match); };
-		    if (found.isSameGame)
+		    if (found.question.empty())
 			    play();
-		    else   // the files of an arcade game can be put together in several ways: it may work
-			    window->pushGui(new GuiMsgBox(window, _("Your file of this game is not the same as your friend's. The match may stop working. Join anyway?"),
+		    else
+			    window->pushGui(new GuiMsgBox(window, found.question,
 			        _("YES"), play, _("NO"), nullptr, GuiMsgBoxIcon::ICON_WARNING)); }));
 }

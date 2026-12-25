@@ -4,13 +4,14 @@ use crate::text::{sink, Append, Text};
 use es_utils::online::Key;
 use es_utils::versus::Versus;
 use es_utils::versus_bridge::Bridge;
+use es_utils::versus_files::Problem;
 use es_utils::versus_lan;
 use es_utils::versus_room::{find, host_name, Code, Prints, Room};
 use es_utils::versus_search::{self, Player, Relay, State};
 use es_utils::versus_watch::{Messages, Score, Watch};
 use std::ffi::{c_void, OsStr};
 use std::os::unix::ffi::OsStrExt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 /// Gives null when it is wrong, and `append` receives why. C++ closes it with `es_versus_close`.
 ///
@@ -50,6 +51,8 @@ pub struct VersusInfo {
     name: Text,
     system: Text,
     core: Text,
+    /// The name of the archive of the machine, without extension, or nothing
+    bios: Text,
     /// Both players are on the same side: nobody wins
     is_coop: bool,
 }
@@ -61,6 +64,7 @@ pub extern "C" fn es_versus_info(versus: &Versus) -> VersusInfo {
         name: versus.name[..].into(),
         system: versus.system[..].into(),
         core: versus.core[..].into(),
+        bios: versus.files.bios().into(),
         is_coop: versus.duel.is_none(),
     }
 }
@@ -74,6 +78,43 @@ pub unsafe extern "C" fn es_versus_games(versus: &Versus, out: *mut c_void, appe
     // SAFETY: guaranteed by the caller
     let mut append = unsafe { sink(out, append) };
     versus.games.iter().for_each(|game| append(game));
+}
+
+/// What is wrong with the files of the player
+#[repr(u8)]
+pub enum VersusFiles {
+    Right,
+    Damaged,
+    Different,
+    NoBios,
+}
+
+/// Checks the file of the game. When it is different, `append` receives the names of what it does not have. `bios` is the folder
+/// of the archives of the machines.
+///
+/// # Safety
+/// The texts are valid and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_versus_check(
+    versus: &Versus,
+    game: Text,
+    bios: Text,
+    out: *mut c_void,
+    append: Append,
+) -> VersusFiles {
+    // SAFETY: guaranteed by the caller
+    let (game, bios, mut append) = unsafe { (game.get(), bios.get(), sink(out, append)) };
+    let bios = path(bios);
+    let folders: [PathBuf; 2] = [bios.join(OsStr::from_bytes(&versus.core)), bios.to_owned()];
+    match versus.files.check(path(game), &folders) {
+        None => VersusFiles::Right,
+        Some(Problem::Damaged) => VersusFiles::Damaged,
+        Some(Problem::NoBios) => VersusFiles::NoBios,
+        Some(Problem::Different(absent)) => {
+            absent.iter().for_each(|name| append(name));
+            VersusFiles::Different
+        }
+    }
 }
 
 /// A new code, or nothing when the system gives no random number

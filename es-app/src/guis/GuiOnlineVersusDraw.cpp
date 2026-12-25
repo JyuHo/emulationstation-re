@@ -16,10 +16,10 @@ namespace
 	constexpr size_t ROWS = 2;
 }   // namespace
 
-std::string GuiOnlineVersus::waitingText(const Game& game) const
+std::string GuiOnlineVersus::stateText(const Game& game) const
 {
-	if (game.file == nullptr)
-		return _("You do not have this game");
+	if (!game.files.isRight())
+		return game.files.summary();
 	const int count = mPlayers.waiting(*game.versus);
 	return count > 0 ? Utils::String::format(ngettext("%i player is waiting", "%i players are waiting", count), count) : _("Nobody is waiting");
 }
@@ -58,7 +58,7 @@ void GuiOnlineVersus::drawGame(OnlineCanvas& canvas, size_t index, const OnlineA
 	const unsigned int color = isHere ? OnlineColor::GROUND : (isMissing ? OnlineColor::GREY : OnlineColor::LIGHT);
 	const float width = area.w - 44;
 	canvas.paragraph(game.versus->name, { area.x + 22, area.y + 238, width, 76 }, { 28, color, ALIGN_LEFT, true });
-	canvas.text(waitingText(game), { area.x + 22, area.y + 314, width, 38 }, { 25, isHere ? OnlineColor::GROUND : OnlineColor::GREY });
+	canvas.text(stateText(game), { area.x + 22, area.y + 314, width, 38 }, { 25, isHere ? OnlineColor::GROUND : OnlineColor::GREY });
 	onClick(area, [this, index]
 	    {
 		    mGame = index;
@@ -79,8 +79,9 @@ void GuiOnlineVersus::drawDetails(OnlineCanvas& canvas)
 		top += canvas.paragraph(game.versus->name, { left, top, width, 120 }, { 46, OnlineColor::LIGHT, ALIGN_LEFT, true }) + 6;
 		canvas.text(game.file != nullptr ? game.file->getSystem()->getFullName() : game.versus->games().front() + ".zip", { left, top, width, 40 }, { 29, OnlineColor::GREY });
 		const bool isWaiting = mPlayers.waiting(*game.versus) > 0;
-		canvas.fill({ left, top + 62, 18, 18 }, isWaiting ? OnlineColor::GREEN : OnlineColor::GREY);
-		canvas.text(waitingText(game), { left + 34, top + 48, width - 34, 46 }, { 31, OnlineColor::LIGHT });
+		const unsigned int light = !game.files.isRight() ? OnlineColor::RED : (isWaiting ? OnlineColor::GREEN : OnlineColor::GREY);
+		canvas.fill({ left, top + 62, 18, 18 }, light);
+		canvas.text(stateText(game), { left + 34, top + 48, width - 34, 46 }, { 31, OnlineColor::LIGHT });
 	}
 
 	const auto list = actions();

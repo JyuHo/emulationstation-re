@@ -4418,9 +4418,6 @@ msgstr ""
 msgid "LOOKING FOR THE MATCH"
 msgstr ""
 
-msgid "Your file of this game is not the same as your friend's. The match may stop working. Join anyway?"
-msgstr ""
-
 msgid "The match starts. Good luck!"
 msgstr ""
 
@@ -4631,6 +4628,44 @@ msgid "Gives you a code to share"
 msgstr ""
 
 msgid "Your friend gave you one"
+msgstr ""
+
+msgid "Your friend's file of this game is not the same as yours, which is right."
+msgstr ""
+
+msgid "The match may stop working. Join anyway?"
+msgstr ""
+
+msgid "Your file is damaged"
+msgstr ""
+
+msgid "Your version is different"
+msgstr ""
+
+#, c-format
+msgid "%s is missing"
+msgstr ""
+
+#, c-format
+msgid "This game needs the file %s. Put your copy with your arcade games, then update the list of the games."
+msgstr ""
+
+#, c-format
+msgid "%s cannot be opened. Copy it again."
+msgstr ""
+
+#, c-format
+msgid "%s is not the version that the core %s needs. It does not have:"
+msgstr ""
+
+#, c-format
+msgid "This game also needs the right %s. Put it in the same folder as %s."
+msgstr ""
+
+msgid "WHAT IS MISSING?"
+msgstr ""
+
+msgid "What to do to play this game"
 msgstr ""
 
 msgid "You do not have this game"
