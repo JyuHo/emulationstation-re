@@ -8,6 +8,8 @@
 class Font;
 class TextCache;
 
+struct EsSlider;
+
 // Used to display/edit a value between some min and max values.
 class SliderComponent : public GuiComponent
 {
@@ -19,7 +21,6 @@ public:
 	using GuiComponent::getValue;
 	void setValue(float val);
 	float getValue();
-	void setAutoMode(bool isAuto);
 	std::string getSuffix() {return mSuffix; }
 
 	bool input(InputConfig* config, Input input) override;
@@ -44,6 +45,8 @@ public:
 
 private:
 	void onValueChanged();
+	EsSlider getSlider() const;
+	std::string getText(float value) const;
 	void sayValue();
 	unsigned int getCurColor() const;
 

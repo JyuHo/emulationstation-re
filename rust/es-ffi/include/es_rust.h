@@ -1358,6 +1358,59 @@ extern "C"
 	EsScrollShowing es_scrollbar_show();
 	bool es_scrollbar_update(EsScrollShowing* showing, int32_t elapsed);   // false once it has just disappeared
 	float es_scrollbar_opacity(EsScrollShowing showing);
+	// A slider of the menus. Before min, the value can be left to the emulator
+	struct EsSlider
+	{
+		float min;
+		float max;
+		float step;
+		float value;
+		bool hasAuto;
+	};
+	bool es_slider_is_auto(const EsSlider* slider);
+	bool es_slider_set(EsSlider* slider, float value);   // takes the nearest value there is. False if it is the same one
+	float es_slider_moved(const EsSlider* slider, bool isRight, bool isRepeated);   // the value after a step
+	float es_slider_at(const EsSlider* slider, int32_t place, float length);   // the value at a place of the line
+	float es_slider_place(const EsSlider* slider, float length);
+	void es_slider_text(const EsSlider* slider, float value, EsText suffix, void* out, EsAppend append);
+	enum EsPress : uint8_t
+	{
+		ES_PRESS_OK,
+		ES_PRESS_LEFT,
+		ES_PRESS_RIGHT
+	};
+	struct EsSwitch
+	{
+		bool isOn;
+		bool hasAuto;
+		bool isAuto;
+	};
+	bool es_switch_press(EsSwitch* state, EsPress press);   // false if it is already at the end
+	// Components one after another, in a line or in a column
+	struct EsStack
+	{
+		float size[2];
+		float separator;
+		bool isHorizontal;
+		bool isReversed;
+		bool isFull;
+		int32_t next;
+	};
+	struct EsStackRoom
+	{
+		float width;
+		bool isLast;
+	};
+	struct EsStackItem
+	{
+		float size[2];
+		float origin[2];
+		float position[2];
+		bool isPicture;   // it keeps its shape
+	};
+	EsStack es_stack_start(const float size[2], float separator, bool isHorizontal, bool isReversed);
+	EsStackRoom es_stack_room(const EsStack* stack, float width);   // what is left of a line for a component
+	void es_stack_add(EsStack* stack, const EsStackItem* item, const EsStackRoom* room, bool isText, float out[2]);   // gives its place. room: null in a column
 	float es_image_opacity(uint8_t own, uint8_t faded);   // faded: how far the picture has appeared, out of 255
 	float es_video_opacity(float time);
 	void es_image_reflection(uint32_t color, float opacity, const float parts[2], uint32_t out[2]);   // the colors at the top and at the bottom

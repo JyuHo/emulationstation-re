@@ -1,4 +1,5 @@
 #include "components/SliderComponent.h"
+#include "es_rust.h"
 
 #include "resources/Font.h"
 #include "LocaleES.h"
@@ -10,68 +11,22 @@
 
 bool SliderComponent::input(InputConfig* config, Input input)
 {
-	if (config->isMappedLike("left", input))
+	const bool isRight = config->isMappedLike("right", input);
+	if (isRight || config->isMappedLike("left", input))
 	{
-		if (input.value)
-		{
-			if (mIsAutoMode && getAuto())
-			{
-				// If currently at AUTO, do nothing
-				return input.value;
-			}
-			else if (mIsAutoMode && mValue <= mMin)
-			{
-				// If at or below the min, move to AUTO
-				setAuto(true);
-			}
-			else
-			{
-				// Move left, decrease the value
-				setValue(mValue - mSingleIncrement);
-				mMoveRate = -mSingleIncrement;
-				mMoveAccumulator = -MOVE_REPEAT_DELAY;
-			}
+		mMoveRate = 0;
+		mMoveAccumulator = -MOVE_REPEAT_DELAY;
 
-			mMoveRate = -mSingleIncrement;
-			mMoveAccumulator = -MOVE_REPEAT_DELAY;
+		// Nothing is on the left of AUTO
+		if (input.value && (isRight || !mIsAutoMode || !getAuto()))
+		{
+			const EsSlider slider = getSlider();
+			setValue(es_slider_moved(&slider, isRight, false));
+			mMoveRate = isRight ? mSingleIncrement : -mSingleIncrement;
 			sayValue();
-			return input.value;
 		}
-		else
-		{
-			mMoveRate = 0;
-			mMoveAccumulator = -MOVE_REPEAT_DELAY;
-			return input.value;
-		}
-	}
-	if (config->isMappedLike("right", input))
-	{
-		if (input.value)
-		{
-			if (mIsAutoMode && getAuto())
-			{
-				// If at AUTO, move to min
-				setValue(mMin);
-			}
-			else
-			{
-				// Move right, increase the value
-				setValue(mValue + mSingleIncrement);
-				mMoveRate = mSingleIncrement;
-				mMoveAccumulator = -MOVE_REPEAT_DELAY;
-			}
 
-			mMoveRate = mSingleIncrement;
-			mMoveAccumulator = -MOVE_REPEAT_DELAY;
-			sayValue();
-			return input.value;
-		}
-		else
-		{
-			mMoveRate = 0;
-			mMoveAccumulator = -MOVE_REPEAT_DELAY;
-			return input.value;
-		}
+		return input.value;
 	}
 
 	return GuiComponent::input(config, input);
@@ -123,22 +78,6 @@ void SliderComponent::onMouseMove(int x, int y)
 	if (lineLength == 0)
 		return;
 
-	int pos = x - mScreenX;
-	if (pos < 0)
-		pos = 0;
-	else if (pos >= lineLength)
-		pos = lineLength;
-
-	float value = (float)pos / lineLength;
-	value = mMin + (value)*mMax;
-
-	// Special case for AUTO: If the position is at the extreme left, set to AUTO
-	if (mIsAutoMode && pos == 0)
-	{
-		setAuto(true);   // Set to AUTO mode dynamically
-	}
-	else
-	{
-		setValue(value);
-	}
+	const EsSlider slider = getSlider();
+	setValue(es_slider_at(&slider, x - mScreenX, lineLength));
 }
