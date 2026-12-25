@@ -1,6 +1,6 @@
 //! The animations of the themes.
 
-use es_utils::animation::{self, Progress, Rules};
+use es_utils::animation::{self, Next, Progress, Rules};
 use es_utils::theme::storyboard::Easing;
 
 /// `EsAnimationRules` of `es_rust.h`.
@@ -47,6 +47,21 @@ pub extern "C" fn es_animation_update(
         is_reversed: current.is_reversed,
     };
     !shown.is_ended
+}
+
+/// 0: some animations are still running, 1: the storyboard is over, 2: it starts again.
+#[no_mangle]
+pub extern "C" fn es_storyboard_next(
+    finished: usize,
+    enabled: usize,
+    repeat: i32,
+    played: &mut i32,
+) -> i32 {
+    match animation::after_animations(finished, enabled, repeat, played) {
+        Next::Wait => 0,
+        Next::End => 1,
+        Next::Repeat => 2,
+    }
 }
 
 #[no_mangle]

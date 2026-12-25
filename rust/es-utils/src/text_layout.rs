@@ -25,6 +25,8 @@ pub struct Spacing {
 }
 
 const NEW_LINE: u32 = '\n' as u32;
+const RETURN: u32 = '\r' as u32;
+const TAB: u32 = '\t' as u32;
 
 fn is_space(letter: u32) -> bool {
     matches!(letter, 0x20 | 0x09..=0x0d)
@@ -57,6 +59,43 @@ pub fn size(text: &[u8], spacing: Spacing, font: &mut impl Font) -> Size {
         width: longest.max(width),
         height,
     }
+}
+
+/// Where the text goes on after each tab, so that the columns of all the lines are aligned. `start` is the place of the
+/// first column, and `gap` the space between two of them.
+pub fn tab_stops(
+    text: &[u8],
+    start: f32,
+    gap: f32,
+    spacing: Spacing,
+    font: &mut impl Font,
+) -> Vec<f32> {
+    let mut widths: Vec<f32> = Vec::new();
+    let mut column = 0;
+    let mut width = 0.0;
+    for letter in Codes::new(text) {
+        if letter == NEW_LINE {
+            column = 0;
+            width = 0.0;
+        } else if letter == TAB {
+            match widths.get_mut(column) {
+                Some(widest) => *widest = widest.max(width),
+                None => widths.push(width),
+            }
+            column += 1;
+            width = 0.0;
+        } else if font.is_picture(letter) {
+            width += spacing.line;
+        } else if let Some(advance) = font.advance(letter).filter(|_| letter != RETURN) {
+            width += advance + spacing.letters;
+        }
+    }
+    let mut stop = start;
+    for width in &mut widths {
+        stop += *width + gap;
+        *width = stop;
+    }
+    widths
 }
 
 /// Where the first line of the text ends, if it has to be cut to fit: after its last space, or else before
@@ -234,5 +273,20 @@ mod tests {
         assert!(!joined("مرحبا 2"));
         assert!(!joined("مرحبا \u{f000}"));
         assert!(!joined("!"));
+    }
+
+    fn stops(text: &str) -> Vec<f32> {
+        tab_stops(text.as_bytes(), 100.0, 5.0, SPACING, &mut Tens)
+    }
+
+    #[test]
+    fn columns() {
+        assert_eq!(stops("abc"), []);
+        assert_eq!(stops("ab\tc"), [127.0]);
+        // The widest first column can be in any line
+        assert_eq!(stops("ab\t1\r\nabcd\t2\nno tab, but long\na\t3"), [149.0]);
+        // Each column starts after the widest one before it
+        assert_eq!(stops("abcd\ta\tb\na\tabc\tb"), [149.0, 187.0]);
+        assert_eq!(stops("\u{f000}\u{ffff}\t"), [125.0]);
     }
 }

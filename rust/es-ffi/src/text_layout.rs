@@ -72,6 +72,27 @@ pub unsafe extern "C" fn es_text_size(text: Text, font: &FontData) -> SizeData {
     text_layout::size(text, font.spacing(), &mut valid).into()
 }
 
+/// Gives where the text goes on after each tab of a line.
+///
+/// # Safety
+/// The text and the font are valid, and `add` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_text_tab_stops(
+    text: Text,
+    start: f32,
+    gap: f32,
+    font: &FontData,
+    out: *mut c_void,
+    add: unsafe extern "C" fn(out: *mut c_void, stop: f32),
+) {
+    // SAFETY: guaranteed by the caller
+    let (text, mut valid) = unsafe { (text.get(), Valid::new(font)) };
+    for stop in text_layout::tab_stops(text, start, gap, font.spacing(), &mut valid) {
+        // SAFETY: guaranteed by the caller
+        unsafe { add(out, stop) }
+    }
+}
+
 /// Gives the text with a new line wherever it has to be cut.
 ///
 /// # Safety

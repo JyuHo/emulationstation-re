@@ -114,6 +114,35 @@ pub fn mix_colors(first: u32, second: u32, percent: f32) -> u32 {
     }))
 }
 
+/// What follows the animations of a storyboard.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Next {
+    /// Some of them are still running.
+    Wait,
+    End,
+    Repeat,
+}
+
+/// `enabled`: how many animations the storyboard has, without those that the theme turned off. `repeat`: how many times
+/// it is played, 0 without end. `played` counts them.
+pub fn after_animations(finished: usize, enabled: usize, repeat: i32, played: &mut i32) -> Next {
+    if enabled == 0 {
+        return Next::End;
+    }
+    if finished < enabled {
+        return Next::Wait;
+    }
+    if repeat > 1 {
+        *played += 1;
+    }
+    let is_over = repeat == 1 || (repeat > 1 && *played >= repeat);
+    if is_over {
+        Next::End
+    } else {
+        Next::Repeat
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -170,5 +199,17 @@ mod tests {
         assert_eq!(mix_colors(0x0000_00ff, 0xff80_00ff, 0.5), 0x7f40_00ff);
         assert_eq!(mix_colors(1, 2, 0.0), 1);
         assert_eq!(mix_colors(0x10f0_0010, 0x20ff_0000, 1.2), 0x23ff_0000);
+    }
+
+    #[test]
+    fn storyboards() {
+        let mut played = 0;
+        assert_eq!(after_animations(1, 2, 1, &mut played), Next::Wait);
+        assert_eq!(after_animations(2, 2, 1, &mut played), Next::End);
+        assert_eq!(after_animations(2, 2, 0, &mut played), Next::Repeat);
+        assert_eq!(after_animations(2, 2, 2, &mut played), Next::Repeat);
+        assert_eq!(after_animations(2, 2, 2, &mut played), Next::End);
+        // All of them are turned off: it is not repeated at each frame
+        assert_eq!(after_animations(0, 0, 0, &mut played), Next::End);
     }
 }

@@ -1,5 +1,6 @@
 #include "StoryboardAnimator.h"
 #include "PowerSaver.h"
+#include <algorithm>
 
 StoryboardAnimator::StoryboardAnimator(GuiComponent* comp, ThemeStoryboard* storyboard)
 {
@@ -194,30 +195,22 @@ bool StoryboardAnimator::update(int elapsed)
 		}
 	}
 
-	if (_finishedStories.size() == mStoryBoard->animations.size())
+	const auto enabled = std::count_if(mStoryBoard->animations.cbegin(), mStoryBoard->animations.cend(), [](const ThemeAnimation* anim)
+	    { return anim->enabled; });
+	switch (es_storyboard_next(_finishedStories.size(), enabled, mStoryBoard->repeat, &mRepeatCount))
 	{
-		if (mStoryBoard->repeat == 1)
-		{
-			clearStories();
-			pause();
-			return false;
-		}
-		else if (mStoryBoard->repeat > 0)
-		{
-			mRepeatCount++;
-			if (mRepeatCount >= mStoryBoard->repeat)
-			{
-				clearStories();
-				pause();
-				return false;
-			}
-		}
+	case 1:
+		clearStories();
+		pause();
+		return false;
 
+	case 2:
 		reset(mStoryBoard->repeatAt, mStoryBoard->repeatAt == 0); // it's a repeat
 		return true;
-	}
 
-	return true;
+	default:
+		return true;
+	}
 }
 
 const std::string StoryboardAnimator::getName()

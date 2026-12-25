@@ -653,10 +653,14 @@ pub fn uses_md5(console: i32) -> bool {
 /// Whether a system of `HfsDB` is one of a console or of a computer: its games are not the ones of an arcade system.
 pub fn is_home_system(system: i32) -> bool {
     const ARCADE: [Platform; 3] = [Platform::Arcade, Platform::Neogeo, Platform::Model3];
-    let mut others = HFS_DB
+    // The machines of TeknoParrot are in the system of the arcade too
+    let mut numbers = HFS_DB
         .iter()
-        .filter(|(platform, _)| !ARCADE.contains(platform));
-    system >= 0 && others.any(|(_, number)| to_integer(number.as_bytes()) == system)
+        .filter(|(_, number)| to_integer(number.as_bytes()) == system)
+        .peekable();
+    system >= 0
+        && numbers.peek().is_some()
+        && !numbers.any(|(platform, _)| ARCADE.contains(platform))
 }
 
 #[cfg(test)]
@@ -676,8 +680,8 @@ mod tests {
     #[test]
     fn home_systems() {
         assert!(is_home_system(82826));
-        // the one of the arcade is also the one of TeknoParrot, which is not left out
-        assert!(is_home_system(29794));
+        // TeknoParrot has the number of the arcade: its games were all left out
+        assert!(!is_home_system(29794));
         assert!(!is_home_system(1));
         assert!(!is_home_system(-1));
     }

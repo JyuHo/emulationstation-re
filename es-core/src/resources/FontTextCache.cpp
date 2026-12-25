@@ -23,7 +23,9 @@
 #include <hb-ft.h>
 #endif   // text cache
 
+#include "es_rust.h"
 #include "resources/FontInternal.h"
+#include "utils/RustText.h"
 
 TextCache* Font::buildTextCache(const std::string& _text, Vector2f offset, unsigned int color, float xLen, Alignment alignment, float lineSpacing, float letterSpacing)   // text cache
 {
@@ -48,50 +50,14 @@ TextCache* Font::buildTextCache(const std::string& _text, Vector2f offset, unsig
 	// vertices by texture
 	std::map<FontTexture*, std::vector<Renderer::Vertex>> vertMap;   // text cache
 
-	std::map<int, int> tabStops;
-	int tabIndex = 0;
+	std::vector<float> tabStops;
+	size_t tabIndex = 0;
 
 	if (alignment == ALIGN_LEFT && text.find('\t') != std::string::npos)   // text cache
 	{
-		for (const auto& line : Utils::String::split(text, '\n', true))   // text cache
-		{
-			if (line.find('\t') == std::string::npos)   // text cache
-				continue;
-
-			tabIndex = 0;
-			int xpos = x;
-
-			size_t pos = 0;
-			while (pos < text.length())   // text cache
-			{
-				unsigned int character = Utils::String::chars2Unicode(text, pos);   // also advances cursor
-				if (character == 0 || character == '\r')                            // text cache
-					continue;
-
-				if (substituableChars.find(character) != substituableChars.cend())   // text cache
-				{
-					x += yBot;
-					continue;
-				}
-
-				if (character == '\t')   // text cache
-				{
-					auto it = tabStops.find(tabIndex);
-					if (it != tabStops.cend())   // text cache
-						it->second = Math::max(it->second, xpos);
-					else
-						tabStops[tabIndex] = xpos;
-
-					tabIndex++;
-				}
-
-				auto glyph = getGlyph(character);   // text cache
-				if (glyph == nullptr)               // text cache
-					continue;
-
-				xpos += glyph->advance.x();   // text cache
-			}
-		}
+		const EsFont font = layoutFont(lineSpacing, letterSpacing);
+		es_text_tab_stops(Utils::RustText::view(text), x, Renderer::getScreenWidth() * 0.01f, &font, &tabStops, [](void* out, float stop)
+		    { static_cast<std::vector<float>*>(out)->push_back(stop); });
 	}
 
 	std::vector<TextImageSubstitute> imageSubstitutes;
@@ -102,7 +68,6 @@ TextCache* Font::buildTextCache(const std::string& _text, Vector2f offset, unsig
 	FT_Face previousFace = nullptr;
 	FT_UInt previousGlyphIndex = 0;
 
-	tabIndex = 0;
 	size_t cursor = 0;
 	while (cursor < text.length())
 	{
@@ -169,16 +134,15 @@ TextCache* Font::buildTextCache(const std::string& _text, Vector2f offset, unsig
 
 		if (character == '\t')
 		{
-			auto it = tabStops.find(tabIndex);
-			if (it != tabStops.cend())
+			if (tabIndex < tabStops.size())
 			{
-				x = it->second + Renderer::getScreenWidth() * 0.01f;
-				tabIndex++;
+				x = tabStops[tabIndex++];
+				previousFace = nullptr;
+				previousGlyphIndex = 0;
 				continue;
 			}
 
 			character = ' ';
-			tabIndex++;
 		}
 
 		if (character == '(')
