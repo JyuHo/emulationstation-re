@@ -15,8 +15,8 @@ class GuiOnlineServices : public GuiServiceList
 	// A player who cannot change the settings (kid, kiosk) does not see them
 	static bool isAllowed();
 
-	// The cloud of ES, or nothing when the theme has no icon for the other rows
-	static std::string icon();
+	// An icon that ES has (the cloud, "iconOnline"), or nothing when the theme has no icon for the other rows
+	static std::string icon(const std::string& name = "iconCloud");
 
   private:
 	void addServices();

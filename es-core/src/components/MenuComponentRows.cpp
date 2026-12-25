@@ -16,8 +16,11 @@ void MenuComponent::addMenuIcon(Window* window, ComponentListRow& row, const std
 	const auto& theme = ThemeData::getMenuTheme();
 
 	std::string iconPath = theme->getMenuIcon(iconName);
+	// themes may set their own
 	if (iconPath.empty() && iconName == "iconCloud")
-		iconPath = ":/cloud.svg";   // themes may set their own
+		iconPath = ":/cloud.svg";
+	if (iconPath.empty() && iconName == "iconOnline")
+		iconPath = ":/online.svg";
 
 	if (!iconPath.empty())
 	{

@@ -46,7 +46,7 @@ GuiMenu::GuiMenu(Window* window, bool animate)
 
 	if (Settings::getInstance()->getBool("OnlineMenuitem"))
 		addEntry("ES-ONLINE", true, [this]
-		    { GuiOnline::show(mWindow); }, "iconNetplay");
+		    { GuiOnline::show(mWindow); }, GuiOnlineServices::icon("iconOnline"));
 
 	if (isFullUI)
 	{

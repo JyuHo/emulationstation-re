@@ -45,9 +45,9 @@ bool GuiOnlineServices::isAllowed()
 	return !mode->isUIModeKid() && !mode->isUIModeKiosk();
 }
 
-std::string GuiOnlineServices::icon()
+std::string GuiOnlineServices::icon(const std::string& name)
 {
-	return ThemeData::getMenuTheme()->getMenuIcon("iconNetwork").empty() ? "" : "iconCloud";
+	return ThemeData::getMenuTheme()->getMenuIcon("iconNetwork").empty() ? "" : name;
 }
 
 GuiOnlineServices::GuiOnlineServices(Window* window)
@@ -68,7 +68,7 @@ void GuiOnlineServices::addServices()
 		{ mWindow->pushGui(new Page(mWindow)); };
 	};
 	ApiSystem* api = ApiSystem::getInstance();
-	addService({ "ES-ONLINE", "iconNetplay", ServiceState::online, page(std::type_identity<GuiOnlineSettings>()) });
+	addService({ "ES-ONLINE", icon("iconOnline"), ServiceState::online, page(std::type_identity<GuiOnlineSettings>()) });
 	addService({ _("CHALLENGES"), "iconGames", ServiceState::challenges, page(std::type_identity<GuiChallengesSettings>()) });
 	if (api->isScriptingSupported(ApiSystem::RETROACHIVEMENTS))
 		addService({ _("RETROACHIEVEMENTS"), "iconRetroachievements", ServiceState::achievements, page(std::type_identity<GuiRetroAchievementsSettings>()) });
