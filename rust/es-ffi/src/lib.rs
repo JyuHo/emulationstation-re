@@ -36,6 +36,7 @@ mod hashes;
 mod hfs_db;
 mod igdb;
 mod ini;
+mod inputs;
 mod json;
 mod keyboard;
 mod korean;

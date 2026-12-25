@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <mutex>
 #include "InputConfigFile.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "utils/XmlDocument.h"
 #include "LocaleES.h"
@@ -71,129 +72,34 @@ bool InputManager::tryLoadInputConfig(const std::string& path, InputConfig* conf
 	return true;
 }
 
-// NOLINTNEXTLINE(bugprone-throwing-static-initialization): fixed SDL mapping table
-static std::map<std::string, std::string> _sdlToEsMapping = {
-#ifdef INVERTEDINPUTCONFIG
-	{ "a", "a" },
-	{ "b", "b" },
-#else
-	{ "a", "b" },
-	{ "b", "a" },
-#endif
-	{ "x", "y" },
-	{ "y", "x" },
-	{ "back", "select" },
-	{ "start", "start" },
-	{ "leftshoulder", "pageup" },
-	{ "rightshoulder", "pagedown" },
-	{ "dpup", "up" },
-	{ "dpright", "right" },
-	{ "dpdown", "down" },
-	{ "dpleft", "left" },
-	{ "leftx", "joystick1left" },
-	{ "lefty", "joystick1up" },
-	{ "rightx", "joystick2left" },
-	{ "righty", "joystick2up" },
-	{ "lefttrigger", "l2" },
-	{ "righttrigger", "r2" },
-	{ "leftstick", "l3" },
-	{ "rightstick", "r3" }
-	// { "guide",         "hotkey" } // Better take select for hotkey ?
-};
-
 bool InputManager::loadFromSdlMapping(InputConfig* config, const std::string& mapping)
 {
-	bool isConfigured = false;
+#ifdef INVERTEDINPUTCONFIG
+	const bool isASouth = true;
+#else
+	const bool isASouth = false;
+#endif
 
-	auto mapArray = Utils::String::split(mapping, ',', true);
-	for (const auto& tt : mapArray)
+	struct Reading
 	{
-		size_t pos = tt.find(':');
-		if (pos == std::string::npos)
-			continue;
+		InputConfig* config;
+		bool isConfigured;
+	};
 
-		std::string key = tt.substr(0, pos);
-		std::string value = tt.substr(pos + 1);
+	Reading reading = { config, false };
+	const auto add = [](void* out, EsText name, EsInput input)
+	{
+		auto* current = static_cast<Reading*>(out);
+		current->config->mapInput(Utils::RustText::text(name), Input(current->config->getDeviceId(), static_cast<InputType>(input.kind), input.id, input.value, true));
+		current->isConfigured = true;
+	};
+	const auto addUnknown = [](void*, const uint8_t* name, size_t length)
+	{
+		LOG(LogError) << "[InputDevice] Unknown mapping: " << Utils::RustText::text({ name, length });
+	};
+	es_inputs_read_sdl(Utils::RustText::view(mapping), isASouth, &reading, add, addUnknown);
 
-		auto inputName = _sdlToEsMapping.find(key);
-		if (inputName == _sdlToEsMapping.cend())
-		{
-			static const std::set<std::string> ignoredKeys = {
-				"platform", "crc", "hint", "sdk", "guide", "touchpad",
-				"paddle1", "paddle2", "paddle3", "paddle4",
-				"misc1", "misc2", "misc3", "misc4", "misc5", "misc6"
-			};
-
-			if (ignoredKeys.count(key) == 0)
-				LOG(LogError) << "[InputDevice] Unknown mapping: " << key;
-
-			continue;
-		}
-
-		int valueSign = 1;
-		int idx = 0;
-
-		switch (value[idx])
-		{
-		case '-':
-			valueSign = -1;
-			idx++;
-			break;
-		case '+':
-			idx++;
-			break;
-		}
-
-		Input input;
-		input.device = config->getDeviceId();
-		input.type = InputType::TYPE_COUNT;
-		input.configured = false;
-
-		switch (value[idx])
-		{
-		case 'a':
-		{
-			input.type = InputType::TYPE_AXIS;
-			input.id = Utils::String::toInteger(value.substr(idx + 1));
-			input.value = 1 * valueSign;
-			input.configured = true;
-
-			// Invert directions for these mappings
-			if (inputName->second == "joystick1up" || inputName->second == "joystick1left" || inputName->second == "joystick2up" || inputName->second == "joystick2left")
-				input.value *= -1;
-		}
-		break;
-		case 'b':
-		{
-			input.type = InputType::TYPE_BUTTON;
-			input.id = Utils::String::toInteger(value.substr(idx + 1));
-			input.value = 1;
-			input.configured = true;
-		}
-		break;
-		case 'h':
-		{
-			auto hatIds = Utils::String::split(value.substr(idx + 1), '.', true);
-			if (hatIds.size() > 1)
-			{
-				input.type = InputType::TYPE_HAT;
-				input.id = Utils::String::toInteger(hatIds[0]);
-				input.value = Utils::String::toInteger(hatIds[1]);
-				input.configured = true;
-			}
-		}
-		break;
-		}
-
-		if (input.configured)
-		{
-
-			config->mapInput(inputName->second, input);
-			isConfigured = true;
-		}
-	}
-
-	if (isConfigured)
+	if (reading.isConfigured)
 	{
 		// Use select button if hotkey is undefined
 		Input tmp;
@@ -202,7 +108,7 @@ bool InputManager::loadFromSdlMapping(InputConfig* config, const std::string& ma
 				config->mapInput("hotkey", tmp);
 	}
 
-	return isConfigured;
+	return reading.isConfigured;
 }
 
 // A file shipped with ES: next to the executable, then in the system configuration and data folders

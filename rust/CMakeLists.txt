@@ -847,6 +847,14 @@ if(ES_TESTS)
     target_compile_options(es-rust-geometry-parity-tests PRIVATE -ffp-contract=off)
     add_test(NAME es-rust-geometry-parity-tests COMMAND es-rust-geometry-parity-tests)
 
+    add_executable(es-rust-inputs-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/inputs_parity_tests.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-inputs-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-inputs-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-inputs-parity-tests COMMAND es-rust-inputs-parity-tests)
+
     add_executable(es-rust-theme-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/theme_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldThemeData.cpp

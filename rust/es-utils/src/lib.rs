@@ -41,6 +41,7 @@ pub mod http_access;
 pub mod igdb;
 pub mod inflate;
 pub mod ini;
+pub mod inputs;
 mod iso;
 pub mod json;
 pub mod json_view;
