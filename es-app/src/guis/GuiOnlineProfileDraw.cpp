@@ -34,9 +34,15 @@ void GuiOnlineProfile::drawCard(OnlineCanvas& canvas)
 	onClick(name, [this]
 	    { typeName(); });
 
-	canvas.text(_("Friend code"), { 124, 812, 200, 44 }, { 30, OnlineColor::GREY });
-	canvas.text(mDraft.friendCode, { 330, 812, 306, 44 }, { 36, OnlineColor::LIGHT, ALIGN_RIGHT, true });
-	canvas.text(_("Nobody else has it, even with the same name"), { 124, 866, 512, 36 }, { 26, OnlineColor::GREY });
+	canvas.text(_("Friend code"), { 124, 790, 200, 44 }, { 30, OnlineColor::GREY });
+	canvas.text(mDraft.friendCode, { 330, 790, 306, 44 }, { 36, OnlineColor::LIGHT, ALIGN_RIGHT, true });
+
+	const OnlineArea key = { 124, 848, 512, 64 };
+	const bool isChosen = mPlace == Place::Key;
+	canvas.card(key, isChosen ? OnlineColor::AMBER : OnlineColor::BUTTON, 14);
+	canvas.text(_("MY KEY"), key.inside(8), { 32, isChosen ? OnlineColor::GROUND : OnlineColor::LIGHT, ALIGN_CENTER, true });
+	onClick(key, [this]
+	    { openKey(); });
 }
 
 void GuiOnlineProfile::drawAvatars(OnlineCanvas& canvas)

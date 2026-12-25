@@ -1,8 +1,8 @@
 //! Who a player is online: a name that several players can have, and a friend code that only one has.
 //!
-//! There is no e-mail and no password. The computer of the player makes a secret key, and the friend code is a sum of
-//! this key: nobody can take the code of somebody else without the key, and the same key gives the same player on
-//! another computer.
+//! There is no e-mail and no password. The computer of the player makes a secret key, that never leaves it. The server
+//! receives a sum of it, the token, and the friend code is a sum of the token: the server makes it as well, so nobody can
+//! take the code of somebody else. The same key gives the same player on another computer.
 
 use crate::sha256::Sha256;
 use crate::versus_room::{random_letters, read_letters, to_letters};
@@ -32,12 +32,20 @@ impl Key {
         groups(&self.0, 4)
     }
 
+    /// What proves to the server who asks: 64 hexadecimal digits
+    pub fn token(&self) -> Vec<u8> {
+        let mut sum = Sha256::new();
+        sum.update(b"es-online token ");
+        sum.update(&self.0);
+        crate::hex(&sum.digest()).into()
+    }
+
     /// The friend code: `7K3-F9Q-MT4`. It has one letter more than the code of a match, so that one is not taken for
     /// the other.
     pub fn code(&self) -> Vec<u8> {
         let mut sum = Sha256::new();
         sum.update(b"es-online friend code ");
-        sum.update(&self.0);
+        sum.update(&self.token());
         let sum = sum.digest();
         let mut code = [0; CODE];
         code.copy_from_slice(&sum[..CODE]);
@@ -76,7 +84,7 @@ mod tests {
     #[test]
     fn the_code_of_a_key_never_changes() {
         let key = Key::read(b"0123-4567-89ab-cdef-ghjk").unwrap();
-        assert_eq!(key.code(), b"W92-WJ6-N98");
+        assert_eq!(key.code(), b"11M-3PB-E0Z");
     }
 
     #[test]

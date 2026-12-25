@@ -2,6 +2,7 @@
 
 use crate::text::{sink, Append, Text};
 use es_utils::online::{self, Key};
+use es_utils::versus_search;
 use std::ffi::c_void;
 
 /// A new secret key, or nothing when the system gives no random number
@@ -27,6 +28,32 @@ pub unsafe extern "C" fn es_online_code(key: Text, out: *mut c_void, append: App
     let (key, mut append) = unsafe { (key.get(), sink(out, append)) };
     if let Some(key) = Key::read(key) {
         append(&key.code());
+    }
+}
+
+/// What to send so that the server removes the player, or nothing when it is not a key
+///
+/// # Safety
+/// The text is valid and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_online_forget(key: Text, out: *mut c_void, append: Append) {
+    // SAFETY: guaranteed by the caller
+    let (key, mut append) = unsafe { (key.get(), sink(out, append)) };
+    if let Some(key) = Key::read(key) {
+        append(&versus_search::forget(&key));
+    }
+}
+
+/// The key that was typed, as it is kept, or nothing when it is not a key
+///
+/// # Safety
+/// The text is valid and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_online_read_key(typed: Text, out: *mut c_void, append: Append) {
+    // SAFETY: guaranteed by the caller
+    let (typed, mut append) = unsafe { (typed.get(), sink(out, append)) };
+    if let Some(key) = Key::read(typed) {
+        append(&key.text());
     }
 }
 

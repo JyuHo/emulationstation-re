@@ -1,11 +1,12 @@
 //! The matches between two players: their definitions, the code that a friend types, and the referee.
 
 use crate::text::{sink, Append, Text};
+use es_utils::online::Key;
 use es_utils::versus::Versus;
 use es_utils::versus_bridge::Bridge;
 use es_utils::versus_lan;
 use es_utils::versus_room::{find, host_name, Code, Prints, Room};
-use es_utils::versus_search::{self, Relay, State};
+use es_utils::versus_search::{self, Player, Relay, State};
 use es_utils::versus_watch::{Messages, Score, Watch};
 use std::ffi::{c_void, OsStr};
 use std::os::unix::ffi::OsStrExt;
@@ -351,6 +352,15 @@ pub unsafe extern "C" fn es_versus_measure(relays: *mut VersusRelay, count: usiz
     }
 }
 
+/// Who looks for an opponent. A wrong key counts as none.
+#[repr(C)]
+pub struct VersusPlayer {
+    name: Text,
+    key: Text,
+    avatar: Text,
+    color: u8,
+}
+
 /// What to send to look for an opponent, or nothing when a file cannot be read
 ///
 /// # Safety
@@ -358,7 +368,7 @@ pub unsafe extern "C" fn es_versus_measure(relays: *mut VersusRelay, count: usiz
 #[no_mangle]
 pub unsafe extern "C" fn es_versus_search(
     versus: &Versus,
-    player: Text,
+    player: &VersusPlayer,
     game: Text,
     core: Text,
     relays: *const VersusRelay,
@@ -373,10 +383,18 @@ pub unsafe extern "C" fn es_versus_search(
         unsafe { std::slice::from_raw_parts(relays, count) }
     };
     // SAFETY: guaranteed by the caller
-    let (relays, player) = unsafe { (read_relays(relays), player.get()) };
+    let (relays, key) = unsafe { (read_relays(relays), player.key.get()) };
+    // SAFETY: guaranteed by the caller
+    let (name, avatar) = unsafe { (player.name.get(), player.avatar.get()) };
+    let player = Player {
+        name,
+        key: Key::read(key),
+        avatar,
+        color: player.color,
+    };
     // SAFETY: guaranteed by the caller
     let (game, core) = unsafe { (path(game.get()), path(core.get())) };
-    if let Ok(text) = versus_search::request(&versus.id, player, game, core, &relays) {
+    if let Ok(text) = versus_search::request(&versus.id, &player, game, core, &relays) {
         // SAFETY: guaranteed by the caller
         let mut append = unsafe { sink(out, append) };
         append(&text);
@@ -414,7 +432,10 @@ pub struct VersusOpponent {
     code: Text,
     /// The name of the relay
     relay: Text,
+    /// Empty without a profile
+    avatar: Text,
     ping: u16,
+    color: u8,
     is_host: bool,
 }
 
@@ -452,7 +473,9 @@ pub unsafe extern "C" fn es_versus_search_state(
                 name: opponent.name[..].into(),
                 code: code[..].into(),
                 relay: opponent.relay[..].into(),
+                avatar: opponent.avatar[..].into(),
                 ping: opponent.ping,
+                color: opponent.color,
                 is_host: opponent.is_host,
             };
             // SAFETY: guaranteed by the caller

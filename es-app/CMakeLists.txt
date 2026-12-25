@@ -85,14 +85,17 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlaySettings.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/LaunchFollower.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/LaunchLock.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineAvatar.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineCanvas.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineColor.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineKeyboard.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineKey.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlinePage.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineProfile.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnline.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineChallenges.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineProfile.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineKey.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineVersus.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/Versus.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusMatch.h
@@ -554,10 +557,12 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlaySettings.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/LaunchFollower.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/LaunchLock.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineAvatar.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineCanvas.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineCanvasPicture.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineCanvasText.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineKeyboard.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineKey.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlinePage.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineProfile.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnline.cpp
@@ -568,7 +573,10 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineChallengesDraw.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineChallengesScores.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineProfile.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineKey.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineKeyDraw.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineProfileDraw.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineProfileMove.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineVersus.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineVersusDraw.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/Versus.cpp
@@ -591,6 +599,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiVersusJoin.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineOpponent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineOpponentDraw.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineOpponentQuestion.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiVersusSearch.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/Challenge.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengePlay.cpp

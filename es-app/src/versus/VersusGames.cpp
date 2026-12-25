@@ -6,6 +6,8 @@
 #include "Log.h"
 #include "SystemConf.h"
 #include "SystemData.h"
+#include "online/OnlineAvatar.h"
+#include "online/OnlineKey.h"
 #include "online/OnlineProfile.h"
 #include "resources/ResourceManager.h"
 #include "utils/FileSystemUtil.h"
@@ -99,9 +101,13 @@ std::string VersusGames::searchRequest(const Versus& versus, FileData* game, con
 {
 	const std::string core = GameLauncher::coreFile(versus.core);
 	const std::string path = game->getPath();
-	const std::string player = playerName();
+	const std::string name = playerName();
+	const auto profile = OnlineProfile::load();
+	const std::string key = profile ? OnlineKey::own() : "";
+	const std::string avatar = profile ? OnlineAvatar::name(profile->avatar) : "";
+	const EsVersusPlayer player = { view(name), view(key), view(avatar), static_cast<uint8_t>(profile ? profile->color : 0) };
 	std::string request;
 	if (!core.empty())
-		es_versus_search(versus.get(), view(player), view(path), view(core), relays.data(), relays.size(), &request, Utils::RustText::append);
+		es_versus_search(versus.get(), &player, view(path), view(core), relays.data(), relays.size(), &request, Utils::RustText::append);
 	return request;
 }

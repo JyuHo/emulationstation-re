@@ -4585,7 +4585,40 @@ msgstr ""
 msgid "Friend code"
 msgstr ""
 
-msgid "Nobody else has it, even with the same name"
+msgid "MY KEY"
+msgstr ""
+
+msgid "YOUR KEY"
+msgstr ""
+
+msgid "TYPE MY KEY"
+msgstr ""
+
+msgid "You already have a profile on another computer"
+msgstr ""
+
+msgid "DELETE MY PROFILE"
+msgstr ""
+
+msgid "From the server and from this computer"
+msgstr ""
+
+msgid "Write it down and keep it secret: who has this key plays in your place."
+msgstr ""
+
+msgid "It gives you back your friend code on another computer, or after a new installation."
+msgstr ""
+
+msgid "Nobody can find it again for you: there is no e-mail and no password."
+msgstr ""
+
+msgid "This is not a key. It has 20 letters or digits."
+msgstr ""
+
+msgid "The key shown on this page will be replaced. Without a copy of it, its profile is lost. Continue?"
+msgstr ""
+
+msgid "Your name, your avatar, your friend code and your key will be deleted. This cannot be undone. Continue?"
 msgstr ""
 
 msgid "Background"

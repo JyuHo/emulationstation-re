@@ -2080,6 +2080,8 @@ extern "C"
 	// Who the player is online: a secret key, the friend code made from it, and a name. They give nothing when it is wrong.
 	void es_online_new_key(void* out, EsAppend append);
 	void es_online_code(EsText key, void* out, EsAppend append);
+	void es_online_read_key(EsText typed, void* out, EsAppend append);   // as es_online_new_key writes it
+	void es_online_forget(EsText key, void* out, EsAppend append);       // what to send so that the server removes the player
 	void es_online_name(EsText typed, void* out, EsAppend append);
 
 	// The matches between two players. The definitions stay valid until es_versus_close; the other texts, only during the call
@@ -2153,8 +2155,18 @@ extern "C"
 		EsText name;
 		EsText code;
 		EsText relay;   // its name
+		EsText avatar;   // empty without a profile
 		uint16_t ping;
+		uint8_t color;
 		bool isHost;
+	};
+
+	struct EsVersusPlayer
+	{
+		EsText name;
+		EsText key;   // secret: only a sum of it is sent. Empty without a profile
+		EsText avatar;
+		uint8_t color;
 	};
 
 	enum class EsVersusSearchState : uint8_t
@@ -2170,7 +2182,7 @@ extern "C"
 	typedef void (*EsSetVersusOpponent)(void* out, const EsVersusOpponent* opponent);   // must not throw
 
 	void es_versus_measure(EsVersusRelay* relays, size_t count);   // takes one to two seconds
-	void es_versus_search(const EsVersus* versus, EsText player, EsText game, EsText core, const EsVersusRelay* relays, size_t count,
+	void es_versus_search(const EsVersus* versus, const EsVersusPlayer* player, EsText game, EsText core, const EsVersusRelay* relays, size_t count,
 	    void* out, EsAppend append);
 	void es_versus_ticket(EsText answer, void* out, EsAppend append);
 	int32_t es_versus_waiting(EsText answer, const EsVersus* versus);   // how many players, or -1 when the answer is wrong
