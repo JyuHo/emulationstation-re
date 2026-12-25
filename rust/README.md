@@ -25,6 +25,21 @@ build needs no network. Rust 1.85 is the oldest supported version, the one of De
 
 A module is done when the parity test passes. A difference with the old code is a bug, unless it is written down below.
 
+### What the screen shows
+
+For code that draws, `tests/screens/screens.py` starts ES without a screen, with a made-up library, presses keys and
+writes 53 pictures: systems, the five views of the games, menus, texts, shapes and blur. Take them with the build
+before the change and with the one after it, on the same computer, then compare them:
+
+```sh
+python3 rust/tests/screens/screens.py take <old build>/emulationstation /tmp/before
+python3 rust/tests/screens/screens.py take <new build>/emulationstation /tmp/after
+python3 rust/tests/screens/screens.py compare /tmp/before /tmp/after
+```
+
+It takes 20 seconds, and what differs is in red in `/tmp/after/differences`. `--theme <folder>` uses another theme.
+It needs SDL3 and SDL3_image with their headers, and an OpenGL driver. The CI does not run it.
+
 ## Rules of the C interface
 
 - Memory allocated on one side is never freed on the other.
