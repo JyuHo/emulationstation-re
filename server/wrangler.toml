@@ -4,8 +4,12 @@ compatibility_date = "2026-12-01"
 # The players are not followed: no log of the requests
 observability = { enabled = false }
 
+# The web page. Its files are given without asking the worker
+[assets]
+directory = "site"
+
 [build]
-command = "cd worker && worker-build --release"
+command = "mkdir -p site/avatars && cp ../resources/online/*.png site/avatars/ && cp ../resources/ChakraPetch-Bold.ttf site/font.ttf && cp ../resources/ChakraPetch-OFL.txt site/font-license.txt && cd worker && worker-build --release"
 watch_dir = ["worker/src", "rules/src"]
 
 [[durable_objects.bindings]]

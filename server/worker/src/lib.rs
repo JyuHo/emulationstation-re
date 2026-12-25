@@ -10,7 +10,7 @@ use register::Register;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::time::Duration;
 use versus_rules::guard::{network, Ban, Guard, Verdict, PENALTY};
 use versus_rules::players::Token;
@@ -36,6 +36,11 @@ const ADDRESS: &str = "x-versus-address";
 /// Until when an address is refused, for the first part of the server only
 const UNTIL: &str = "x-versus-until";
 
+/// Those of the web page: `resources/versus/`, without the co-op ones
+const GAMES: [&str; 3] = ["sfiii3", "ssf2t", "kof98"];
+/// The web page never makes the queue work more than once in this time, whatever the number of visitors
+const BOARD_LIFE: Time = 30_000;
+
 const BANS: &str = "bans";
 const SALT: &str = "salt";
 const MOST_BANS: usize = 5_000;
@@ -43,6 +48,8 @@ const MOST_BANS: usize = 5_000;
 thread_local! {
     /// The refused addresses that came here: they do not reach the queue anymore
     static REFUSED: RefCell<HashMap<String, Time>> = RefCell::default();
+    /// The last answer to the web page, and when it was read
+    static BOARD: RefCell<Option<(Time, String)>> = RefCell::default();
 }
 
 #[derive(Deserialize)]
@@ -77,7 +84,7 @@ async fn fetch(req: Request, env: Env, _: Context) -> Result<Response> {
     }
     let known = matches!(
         (req.method(), req.path().as_str()),
-        (Method::Get, "/v1/players")
+        (Method::Get, "/v1/players" | "/v1/board")
             | (
                 Method::Post,
                 "/v1/search"
@@ -92,6 +99,16 @@ async fn fetch(req: Request, env: Env, _: Context) -> Result<Response> {
     if !known {
         return refuse("not found", 404);
     }
+    let is_board = req.path() == "/v1/board";
+    if is_board {
+        let board = BOARD.with_borrow(|board| {
+            let fresh = board.as_ref().filter(|(when, _)| now() < when + BOARD_LIFE);
+            fresh.map(|(_, text)| text.clone())
+        });
+        if let Some(board) = board {
+            return json(board);
+        }
+    }
     let headers = Headers::new();
     headers.set(ADDRESS, &home)?;
 
@@ -101,7 +118,12 @@ async fn fetch(req: Request, env: Env, _: Context) -> Result<Response> {
     init.with_body(body(req).await?.map(Into::into));
     let inner = Request::new_with_init(&url, &init)?;
     let queue = env.durable_object("QUEUE")?.get_by_name("queue")?;
-    let answer = queue.fetch_with_request(inner).await?;
+    let mut answer = queue.fetch_with_request(inner).await?;
+    if is_board && answer.status_code() == 200 {
+        let board = answer.text().await?;
+        BOARD.set(Some((now(), board.clone())));
+        return json(board);
+    }
     let Some(until) = answer.headers().get(UNTIL)? else {
         return Ok(answer);
     };
@@ -125,6 +147,12 @@ async fn body(mut req: Request) -> Result<Option<String>> {
     } else {
         String::new()
     }))
+}
+
+fn json(text: String) -> Result<Response> {
+    let answer = Response::ok(text)?;
+    answer.headers().set("content-type", "application/json")?;
+    Ok(answer)
 }
 
 fn refuse(why: &str, status: u16) -> Result<Response> {
@@ -285,6 +313,9 @@ impl Lobby {
             let counts = self.queue.borrow().counts(now());
             return Response::from_json(&counts);
         }
+        if path == "/v1/board" {
+            return self.board();
+        }
         if path == "/v1/search" {
             return self.search(body, address);
         }
@@ -407,6 +438,19 @@ impl Lobby {
             None => None,
         };
         Response::from_json(&ladder.ranking(&game, own.as_deref(), now())?)
+    }
+
+    /// Everything that the web page shows
+    fn board(&self) -> Result<Response> {
+        let Some(ladder) = &self.ladder else {
+            return refuse("not ready", 503);
+        };
+        let mut games = BTreeMap::new();
+        for game in GAMES {
+            games.insert(game, ladder.best(game, now())?);
+        }
+        let waiting = self.queue.borrow().counts(now());
+        Response::from_json(&serde_json::json!({ "games": games, "waiting": waiting }))
     }
 
     /// Keeps the memory for a while after the answer

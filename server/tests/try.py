@@ -3,6 +3,8 @@
 With --abuse, also asks far too much, and this address is then refused for 24 hours: only for a server of your own."""
 
 import json
+import pathlib
+import re
 import secrets
 import sys
 import threading
@@ -171,6 +173,19 @@ else:
 for player in (ken, ryu):
     call("/v1/forget", {"token": player["token"]})
 check("the ranking forgets them", "you" not in ranking(ken))
+
+# the web page
+status, board = call("/v1/board")
+here = pathlib.Path(__file__).parent
+games = [json.loads(file.read_text()) for file in (here / "../../resources/versus").glob("*.json")]
+fights = {game["id"] for game in games if game.get("mode") != "coop"}
+check("the web page has every game", status == 200 and set(board["games"]) == fights)
+check("it only gives what it shows", '"code"' not in json.dumps(board) and set(board) == {"games", "waiting"})
+page = (here / "../site/page.js").read_text()
+check("the page knows every game", set(re.findall(r"(\w+): '", page.split("GAMES = ")[1].split("}")[0])) == fights)
+avatars = re.search(r"FILES = \{(.*?)\}", (here / "../../es-app/src/online/OnlineAvatar.cpp").read_text())[1]
+check("and every avatar", re.findall(r"\w+", page.split("AVATARS = [")[1].split("]")[0]) == re.findall(r"\w+", avatars))
+
 check("a wrong ranking", call("/v1/ranking", {"game": "../x"})[0] == 400)
 check("wrong news", news("0" * 32, "WX")[0] == 400)
 

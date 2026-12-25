@@ -12,6 +12,7 @@ friends: the server never sees it. It keeps the ranking of each game with what b
 | Request | Body | Answer |
 | --- | --- | --- |
 | `GET /v1/players` | | `{"sfiii3": 2}`: who waits, for each game |
+| `GET /v1/board` | | what the web page shows, 30 seconds old at most: `games`, with the `count` of ranked players and the 100 best `players` of each one, and `waiting`, as `/v1/players` |
 | `POST /v1/search` | `game`, `game_sum`, `core_sum`, `name`, `pings` (`{"madrid": 23}`), and `player` (`token`, `avatar`, `color`) for who has a profile | `{"ticket": "…"}` |
 | `POST /v1/wait` | `ticket` | after 20 seconds at most: `{"state": "waiting"}`, `unknown`, or `matched` with `role`, `code`, `opponent`, `relay`, `ping`, and their `avatar` and `color` |
 | `POST /v1/accept` | `ticket` | after 20 seconds at most: `waiting` for the other player, `ready`, `refused` or `unknown` |
@@ -21,6 +22,12 @@ friends: the server never sees it. It keeps the ranking of each game with what b
 | `POST /v1/ranking` | `game`, and `token` for who has a profile | `players`: the 100 best ones; `you`: `rating`, `won`, `lost`, `drawn`, `missing` (matches before a place), `place` |
 
 An error is `{"error": "…"}`: 400 for a wrong request, 429 for a player in a hurry, 403 for a refused address, 503 when it is full.
+
+## The web page
+
+`site/` shows the rankings outside ES, at the address of the server. It is plain HTML, CSS and JavaScript, without any tool, cookie or
+file from another site. Cloudflare gives its files without asking the worker. The avatars and the font come from `resources/` when the server is
+built. A new game goes in `GAMES`, in `site/page.js` and `worker/src/lib.rs`: `try.py` checks them.
 
 ## Rules
 

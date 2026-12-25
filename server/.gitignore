@@ -3,3 +3,7 @@ build/
 node_modules/
 .wrangler/
 .dev.vars
+# Copied from resources/ when the server is built
+/site/avatars/
+/site/font.ttf
+/site/font-license.txt
