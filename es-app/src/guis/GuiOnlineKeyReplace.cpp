@@ -3,7 +3,7 @@
 #include "guis/GuiLoading.h"
 #include "guis/GuiMsgBox.h"
 #include "guis/GuiOnlineKey.h"
-#include "online/OnlineKey.h"
+#include "online/OnlineNextKey.h"
 #include "versus/VersusServer.h"
 #include "versus/VersusWait.h"
 
@@ -18,7 +18,7 @@ void GuiOnlineKey::askToReplace()
 
 void GuiOnlineKey::replaceKey()
 {
-	const std::string next = OnlineKey::next();
+	const std::string next = OnlineNextKey::of(mKey);
 	const auto ask = [key = mKey, next](IGuiLoadingHandler*)
 	{
 		std::string error;
@@ -34,7 +34,7 @@ void GuiOnlineKey::replaceKey()
 			    window->pushGui(new GuiMsgBox(window, error, _("OK")));
 			    return;
 		    }
-		    OnlineKey::change(next);
+		    OnlineNextKey::use(next);
 		    const auto changed = mChanged;
 		    leave();
 		    // the same page, with the new key

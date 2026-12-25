@@ -10,37 +10,23 @@ using Utils::RustText::view;
 namespace
 {
 	const char* const CONF_KEY = "global.online.key";
-	const char* const CONF_NEXT = "global.online.nextkey";
-
-	// Made the first time, then always the same
-	std::string keep(const char* name)
-	{
-		std::string key = SystemConf::getInstance()->get(name);
-		if (!OnlineKey::friendCode(key).empty())
-			return key;
-		key.clear();
-		es_online_new_key(&key, append);
-		SystemConf::getInstance()->set(name, key);
-		return key;
-	}
 }   // namespace
 
 std::string OnlineKey::own()
 {
-	return keep(CONF_KEY);
-}
-
-std::string OnlineKey::next()
-{
-	const std::string key = keep(CONF_NEXT);
-	SystemConf::getInstance()->saveSystemConf();
+	std::string key = SystemConf::getInstance()->get(CONF_KEY);
+	if (!friendCode(key).empty())
+		return key;
+	// it is made once, or the friend code would change
+	key.clear();
+	es_online_new_key(&key, append);
+	SystemConf::getInstance()->set(CONF_KEY, key);
 	return key;
 }
 
 void OnlineKey::change(const std::string& key)
 {
 	SystemConf::getInstance()->set(CONF_KEY, key);
-	SystemConf::getInstance()->set(CONF_NEXT, "");
 	SystemConf::getInstance()->saveSystemConf();
 }
 

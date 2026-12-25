@@ -13,10 +13,6 @@ namespace OnlineKey
 	// Another one. With an empty one, the next call of own() makes a new key
 	void change(const std::string& key);
 
-	// The one that will replace it, when it was stolen. Kept until change(): if the answer of the server is lost, the player
-	// asks again with the same one
-	std::string next();
-
 	// What was typed, as it is kept, or nothing when it is not a key
 	std::string clean(const std::string& typed);
 
