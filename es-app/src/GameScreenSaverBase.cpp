@@ -25,7 +25,7 @@
 #include <vector>
 
 #include "resources/Font.h"
-#include "SystemConf.h"
+#include "LocaleES.h"
 #include "ThemeData.h"
 #include "renderers/Renderer.h"
 
@@ -178,7 +178,7 @@ void GameScreenSaverBase::update(int deltaTime)
 				const std::string* dateFormatPtr = &dateFormat;
 
 				std::string modifiedDateFormat;
-				std::string language = SystemConf::getInstance()->get("system.language");
+				std::string language = EsLocale::language();
 				if (language == "ko_KR")   // fix Korean string
 				{
 					if (dateFormat == "%A, %B %d")

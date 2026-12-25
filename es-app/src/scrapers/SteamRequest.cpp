@@ -3,7 +3,7 @@
 
 #include "Genres.h"
 #include "Settings.h"
-#include "SystemConf.h"
+#include "LocaleES.h"
 #include "scrapers/SteamScraperCommon.h"
 
 using SteamGridDB::Kind;
@@ -15,7 +15,7 @@ namespace
 
 	std::string itemsUrl(const std::vector<uint32_t>& appIds)
 	{
-		const std::string language = SteamStore::languageFromLocale(SystemConf::getInstance()->get("system.language"));
+		const std::string language = SteamStore::languageFromLocale(EsLocale::language());
 		return "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=" +
 		    HttpReq::urlEncode(SteamStore::itemsRequest(appIds, language));
 	}

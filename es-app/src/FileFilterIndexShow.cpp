@@ -3,7 +3,7 @@
 
 #include "FileData.h"
 #include "Genres.h"
-#include "SystemConf.h"
+#include "LocaleES.h"
 #include "SystemData.h"
 #include "utils/RustText.h"
 #include <algorithm>
@@ -15,7 +15,7 @@ namespace
 {
 	bool isChinese()
 	{
-		const std::string language = SystemConf::getInstance()->get("system.language");
+		const std::string language = EsLocale::language();
 		return language == "zh_CN" || language == "zh_TW";
 	}
 }   // namespace

@@ -14,7 +14,7 @@
 #include "utils/FileSystemUtil.h"
 #include "SystemData.h"
 #include "FileData.h"
-#include "SystemConf.h"
+#include "LocaleES.h"
 #include "MameNames.h"
 
 std::string LangInfo::getLanguageString()
@@ -47,7 +47,7 @@ LangInfo LangInfo::parse(const std::string& rom, SystemData* system)
 			fileName = Utils::String::toLower(MameNames::getInstance()->getRealName(Utils::FileSystem::getStem(rom)));
 	}
 
-	const std::string locale = SystemConf::getInstance()->get("system.language");
+	const std::string locale = EsLocale::language();
 	const std::string systemName = system ? system->getName() : "";
 	const bool isArcade = system && system->hasPlatformId(PlatformIds::ARCADE);
 	es_language_parse(Utils::RustText::view(fileName), Utils::RustText::view(systemName), isArcade, Utils::RustText::view(locale), &info.region, Utils::RustText::append, &info.languages, [](void* out, const uint8_t* data, size_t length)
@@ -57,7 +57,7 @@ LangInfo LangInfo::parse(const std::string& rom, SystemData* system)
 
 std::string LangInfo::getFlag(const std::string& lang, const std::string& region)
 {
-	const std::string locale = SystemConf::getInstance()->get("system.language");
+	const std::string locale = EsLocale::language();
 	std::string flag;
 	es_language_flag(Utils::RustText::view(lang), Utils::RustText::view(region), Utils::RustText::view(locale), &flag, Utils::RustText::append);
 	return flag;

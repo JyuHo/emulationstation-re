@@ -6,7 +6,7 @@
 #include "ThemeData.h"
 
 #include "Settings.h"
-#include "SystemConf.h"
+#include "LocaleES.h"
 #include "ThemeHost.h"
 #include "ThemeTree.h"
 #include "utils/RustText.h"
@@ -56,7 +56,7 @@ ThemeData::ThemeData(bool temporary)
 	if (temporary)
 		mTheme.reset(es_theme_new(nullptr, {}));
 	else
-		mTheme.reset(es_theme_new(ThemeHost().get(), view(SystemConf::getInstance()->get("system.language"))));
+		mTheme.reset(es_theme_new(ThemeHost().get(), view(EsLocale::language())));
 }
 
 void ThemeData::loadFile(const std::string& system, const std::map<std::string, std::string>& sysDataMap, const std::string& path, bool fromFile)
