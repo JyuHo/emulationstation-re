@@ -91,6 +91,8 @@ void SliderComponent::setAuto(bool autoMode)
 		if (mValue == (mMin - mSingleIncrement))
 			mValue = mMin;
 	}
+
+	onValueChanged();
 }
 
 bool SliderComponent::getAuto() const
@@ -125,6 +127,12 @@ void SliderComponent::update(int deltaTime)
 		mMoveAccumulator += deltaTime;
 		while (mMoveAccumulator >= MOVE_REPEAT_RATE)
 		{
+			mMoveAccumulator -= MOVE_REPEAT_RATE;
+
+			// Nothing is on the left of AUTO
+			if (mIsAutoMode && getAuto() && mMoveRate < 0)
+				continue;
+
 			// Increment the value based on the move rate
 			float newValue = mValue + mMoveRate;
 			if (newValue < mMin)
@@ -133,8 +141,6 @@ void SliderComponent::update(int deltaTime)
 				newValue = mMax;
 
 			setValue(newValue);
-
-			mMoveAccumulator -= MOVE_REPEAT_RATE;
 		}
 	}
 

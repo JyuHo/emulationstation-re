@@ -22,7 +22,7 @@ bool SliderComponent::input(InputConfig* config, Input input)
 			else if (mIsAutoMode && mValue <= mMin)
 			{
 				// If at or below the min, move to AUTO
-				setAuto(true);
+				setValue(mMin - mSingleIncrement);
 			}
 			else
 			{
@@ -130,12 +130,12 @@ void SliderComponent::onMouseMove(int x, int y)
 		pos = lineLength;
 
 	float value = (float)pos / lineLength;
-	value = mMin + (value)*mMax;
+	value = mMin + value * (mMax - mMin);
 
 	// Special case for AUTO: If the position is at the extreme left, set to AUTO
 	if (mIsAutoMode && pos == 0)
 	{
-		setAuto(true);   // Set to AUTO mode dynamically
+		setValue(mMin - mSingleIncrement);   // Set to AUTO mode dynamically
 	}
 	else
 	{

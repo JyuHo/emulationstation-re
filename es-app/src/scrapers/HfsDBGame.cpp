@@ -33,6 +33,7 @@ void HfsDBDetail::processGame(const Value& game, std::vector<ScraperSearchResult
 				if (item.first != PlatformIds::ARCADE &&
 				    item.first != PlatformIds::NEOGEO &&
 				    item.first != PlatformIds::MODEL3 &&
+				    item.first != PlatformIds::TEKNOPARROT &&   // has the number of the arcade
 				    Utils::String::toInteger(item.second) == systemId)
 					return;
 		}

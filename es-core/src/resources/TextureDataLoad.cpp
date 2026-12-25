@@ -80,21 +80,21 @@ bool TextureData::loadFromCbz()
 
 	if (files.size() > 0 && files[0].file_size > 0)
 	{
-		size_t size = files[0].file_size;
-		unsigned char* buffer = new unsigned char[size];
+		std::vector<unsigned char> buffer(files[0].file_size);
 
 		Utils::Zip::zip_callback func = [](void* pOpaque, uint64_t ofs, const void* pBuf, size_t n)
 		{
-			unsigned char* pSource = (unsigned char*)pBuf;
-			unsigned char* pDest = (unsigned char*)pOpaque;
+			auto* page = static_cast<std::vector<unsigned char>*>(pOpaque);
+			if (ofs > page->size() || n > page->size() - ofs)   // a damaged file, larger than it tells
+				return (size_t)0;
 
-			memcpy(pDest + ofs, pSource, n);
+			memcpy(page->data() + ofs, pBuf, n);
 
 			return n;
 		};
 
-		zipFile.readBuffered(files[0].filename, func, buffer);
-		retval = initImageFromMemory(buffer, size);
+		zipFile.readBuffered(files[0].filename, func, &buffer);
+		retval = initImageFromMemory(buffer.data(), buffer.size());
 	}
 
 	return retval;
