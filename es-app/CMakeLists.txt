@@ -92,6 +92,7 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineColor.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineKeyboard.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineKey.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineNextKey.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlinePage.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineProfile.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnline.h
@@ -578,6 +579,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineCanvasText.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineKeyboard.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineKey.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineNextKey.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlinePage.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineProfile.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnline.cpp
