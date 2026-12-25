@@ -135,13 +135,6 @@ private:
 
 	int				mLastCursor;
 
-	// Mouse support
-	int				mPressedCursor;
-	Vector2i		mPressedPoint;
-	bool			mLockCamOffsetChanges;
-	bool			mLockExtraChanges;
-
-
 	float			mSystemInfoDelay;
 	bool			mSystemInfoCountOnly;
 

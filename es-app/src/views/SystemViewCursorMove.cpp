@@ -34,6 +34,8 @@
 #include "BindingManager.h"
 #include "guis/GuiRetroAchievements.h"
 #include "components/CarouselComponent.h"
+#include "utils/RustText.h"
+#include "es_rust.h"
 
 void SystemView::onCursorChanged(const CursorState& state)
 {
@@ -50,39 +52,16 @@ void SystemView::onCursorChanged(const CursorState& state)
 	// update help style
 	updateHelpPrompts();
 
-	float startPos = mCamOffset;
-
-	float posMax = (float)mEntries.size();
-	float target = (float)mCursor;
-
-	// what's the shortest way to get to our target?
-	// it's one of these...
-
-	float endPos = target;   // directly
-	float dist = abs(endPos - startPos);
-
-	if (abs(target + posMax - startPos) < dist)
-		endPos = target + posMax;   // loop around the end (0 -> max)
-	if (abs(target - posMax - startPos) < dist)
-		endPos = target - posMax;   // loop around the start (max - 1 -> -1)
+	// the shortest way can go over an end
+	const int count = (int)mEntries.size();
+	const float endPos = es_carousel_nearest(mCamOffset, (float)mCursor, (float)count);
 
 	// animate mSystemInfo's opacity (fade out, wait, fade back in)
 	cancelAnimation(1);
 	cancelAnimation(2);
 
-	std::string defaultTransition = mExtraTransitionType;
-	float transitionSpeed = mExtraTransitionSpeed;
-
-	std::string transition_style = Settings::TransitionStyle();
-	if (transition_style == "auto")
-	{
-		if (defaultTransition == "instant" || defaultTransition == "fade" || defaultTransition == "slide" || defaultTransition == "fade & slide")
-			transition_style = defaultTransition;
-		else
-			transition_style = "slide";
-	}
-
-	bool goFast = transition_style == "instant" || mSystemInfoDelay == 0;
+	const auto transition = es_systems_transition(Utils::RustText::view(Settings::TransitionStyle()), Utils::RustText::view(mExtraTransitionType));
+	bool goFast = transition == ES_SYSTEMS_INSTANT || mSystemInfoDelay == 0;
 	const float infoStartOpacity = mSystemInfo.getOpacity() / 255.f;
 
 	Animation* infoFadeOut = new LambdaAnimation(
@@ -97,10 +76,8 @@ void SystemView::onCursorChanged(const CursorState& state)
 	updateExtraTextBinding();
 
 	// also change the text after we've fully faded out
-	if (!mLockExtraChanges)
-	{
-		setAnimation(infoFadeOut, 0, [this, gameCount]
-		    {
+	setAnimation(infoFadeOut, 0, [this, gameCount]
+	    {
 				if (!getSelected()->isGameSystem() && !getSelected()->isGroupSystem())
 					mSystemInfo.setText(_("CONFIGURATION"));
 				else if (mSystemInfoCountOnly)
@@ -125,7 +102,6 @@ void SystemView::onCursorChanged(const CursorState& state)
 				}
 
 				mSystemInfo.onShow(); }, false, 1);
-	}
 
 	if (!mSystemInfo.hasStoryBoard())
 	{
@@ -157,96 +133,36 @@ void SystemView::onCursorChanged(const CursorState& state)
 	int oldCursor = mLastCursor;
 	mLastCursor = mCursor;
 
-	Animation* anim;
 	bool move_carousel = Settings::getInstance()->getBool("MoveCarousel");
 	if (Settings::PowerSaverMode() == "instant")
 		move_carousel = false;
 
-	bool lockExtraChanges = mLockExtraChanges;
-
-	if (transition_style == "fade" || transition_style == "fade & slide")
-	{
-		anim = new LambdaAnimation([this, lockExtraChanges, startPos, endPos, posMax, move_carousel, oldCursor, transition_style](float t)
-		    {
-			    mExtrasFadeOldCursor = oldCursor;
-
-			    float f = Math::lerp(startPos, endPos, Math::easeOutQuint(t));
-
-			    if (f < 0)
-				    f += posMax;
-			    if (f >= posMax)
-				    f -= posMax;
-
-			    if (!mLockCamOffsetChanges)
-				    this->mCamOffset = move_carousel ? f : endPos;
-
-			    if (!lockExtraChanges)
-			    {
-				    this->mExtrasFadeOpacity = Math::lerp(1, 0, Math::easeOutQuint(t));
-
-				    if (transition_style == "fade & slide")
-					    this->mExtrasFadeMove = Math::lerp(1, 0, Math::easeOutCubic(t));
-
-				    this->mExtrasCamOffset = endPos;
-			    } },
-		    transitionSpeed);
-	}
-	else if (transition_style == "slide")
-	{
-		anim = new LambdaAnimation([this, lockExtraChanges, startPos, endPos, posMax, move_carousel](float t)
-		    {
-			    float f = Math::lerp(startPos, endPos, Math::easeOutQuint(t));
-			    if (f < 0)
-				    f += posMax;
-			    if (f >= posMax)
-				    f -= posMax;
-
-			    if (!mLockCamOffsetChanges)
-				    this->mCamOffset = move_carousel ? f : endPos;
-
-			    if (!lockExtraChanges)
-				    this->mExtrasCamOffset = f; },
-		    transitionSpeed);
-	}
-	else   // instant
-	{
-		anim = new LambdaAnimation([this, lockExtraChanges, startPos, endPos, posMax, move_carousel](float t)
-		    {
-			    float f = Math::lerp(startPos, endPos, Math::easeOutQuint(t));
-			    if (f < 0)
-				    f += posMax;
-			    if (f >= posMax)
-				    f -= posMax;
-
-			    if (!mLockCamOffsetChanges)
-				    this->mCamOffset = move_carousel ? f : endPos;
-
-			    if (!lockExtraChanges)
-				    this->mExtrasCamOffset = endPos; },
-		    move_carousel ? transitionSpeed : 1);
-	}
-
-	if (!mLockExtraChanges)
-	{
-		for (int i = 0; i < (int)mEntries.size(); i++)
-			if (i != oldCursor && i != mCursor)
-				activateExtras(i, false);
-
-		activateExtras(mCursor);
-	}
-
-	setAnimation(anim, 0, [this, lockExtraChanges]
+	const EsSystemsMove move = { mCamOffset, endPos, (float)count, transition, move_carousel };
+	Animation* anim = new LambdaAnimation([this, move, oldCursor](float t)
 	    {
-			if (!lockExtraChanges)
-			{
-				mExtrasFadeOpacity = 0.0f;
-				mExtrasFadeMove = 0.0f;
-				mExtrasFadeOldCursor = -1;
+		    const EsSystemsPlace place = es_systems_place(&move, t);
+		    mCamOffset = place.carousel;
+		    mExtrasCamOffset = place.extras;
+		    mExtrasFadeOpacity = place.fade;
+		    mExtrasFadeMove = place.shift;
+		    mExtrasFadeOldCursor = move.transition == ES_SYSTEMS_FADE || move.transition == ES_SYSTEMS_FADE_AND_SLIDE ? oldCursor : -1; },
+	    es_systems_duration(&move, mExtraTransitionSpeed));
 
-				int currentCursor = mCarousel.getCursorIndex();
+	for (int i = 0; i < count; i++)
+		if (i != oldCursor && i != mCursor)
+			activateExtras(i, false);
 
-				for (int i = 0; i < (int)mEntries.size(); i++)
-					if (i != currentCursor)
-						activateExtras(i, false);
-			} }, false, 0);
+	activateExtras(mCursor);
+
+	setAnimation(anim, 0, [this]
+	    {
+			mExtrasFadeOpacity = 0.0f;
+			mExtrasFadeMove = 0.0f;
+			mExtrasFadeOldCursor = -1;
+
+			int currentCursor = mCarousel.getCursorIndex();
+
+			for (int i = 0; i < (int)mEntries.size(); i++)
+				if (i != currentCursor)
+					activateExtras(i, false); }, false, 0);
 }

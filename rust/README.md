@@ -142,6 +142,7 @@ It needs SDL3 and SDL3_image with their headers, and an OpenGL driver. The CI do
 | Moves of the lists | the speed, the ends and the letters of `IList`, the rows that are seen, the mouse, and the moves of `CarouselComponent` (`list_scroll.rs`, `carousel.rs`) | None |
 | Grids of pictures | the tiles, their size and their places, the scrolling, the loop and the mouse of `ImageGridComponent` (`grid.rs`), its groups and its bands (`grid_groups.rs`), and the order of its tiles (`grid_order.rs`) | With the mouse, a grid that is a loop could not go over its ends, and nothing was selected near them |
 | Tables and rows of the menus | the columns, the rows, the cells, the lines and the moves of `ComponentGrid` (`table.rs`), and the components of a row of `ComponentList` or of a tab of `ComponentTab` (`menu_row.rs`) | |
+| View of the systems | the transitions, the extras to show and to load, and the moves by manufacturer or by hardware of `SystemView` (`system_view.rs`) | |
 | Inputs of the pads in ES | reading the mappings of SDL, the input that is used (`InputConfig`), the rest of the axes, and the pads of the players | An axis that goes the other way in a mapping of SDL (`a2~`) was read as the axis 0 |
 | Mix of the sounds | the fades and the volume of the music, the voices and the limit of `Mixer`. The decoders and SDL stay in C++ | None |
 | RomM: synchronization of the saves | the request that describes the saves of the device, and what to do of each answer of the server. The transfers stay in C++ | None |
