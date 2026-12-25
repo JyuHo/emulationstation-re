@@ -19,6 +19,7 @@ mod collections;
 mod compare;
 mod component;
 mod config;
+mod controls;
 mod decorations;
 mod disk;
 mod emulator_choice;

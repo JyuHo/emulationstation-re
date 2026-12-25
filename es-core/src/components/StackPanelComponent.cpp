@@ -1,4 +1,5 @@
 #include "components/StackPanelComponent.h"
+#include "es_rust.h"
 #include "Window.h"
 #include "renderers/Renderer.h"
 #include "components/ImageComponent.h"
@@ -87,121 +88,39 @@ void StackPanelComponent::onSizeChanged()
 
 void StackPanelComponent::performLayout()
 {
-	int pos = 0;
-
-	if (mReverse)
-		pos = mHorizontal ? mSize.x() : mSize.y();
-
 	recalcChildrenLayout();
 
-	bool aligned = false;
+	EsStack stack = es_stack_start(&mSize.x(), mSeparator, mHorizontal, mReverse);
 
 	for (auto child : mChildren)
 	{
 		if (!child->isVisible())
 			continue;
 
-		bool maxSize = false;
+		auto* image = dynamic_cast<ImageComponent*>(child);
+		const bool isPicture = image != nullptr && image->getTargetIsMax();
+		const bool isText = mHorizontal && dynamic_cast<TextComponent*>(child) != nullptr;
 
-		ImageComponent* image = dynamic_cast<ImageComponent*>(child);
-		if (image != nullptr)
-			maxSize = image->getTargetIsMax();
+		// The width of a line, or the height of a column, is the one of the component
+		const EsStackRoom room = mHorizontal ? es_stack_room(&stack, child->getSize().x()) : EsStackRoom{};
+		const Vector2f size = mHorizontal ? Vector2f(room.width, mSize.y()) : Vector2f(mSize.x(), child->getSize().y());
 
-		TextComponent* text = dynamic_cast<TextComponent*>(child);		
-
-		if (mHorizontal)
+		if (isPicture)
+			image->setMaxSize(mHorizontal ? child->getSize().x() : size.x(), size.y());
+		else if (isText)
 		{
-			float sz = child->getSize().x();		
-
-			bool wasAligned = aligned;
-
-			if (!wasAligned)
-			{
-				if (mReverse && pos - sz < 0)
-				{
-					wasAligned = true;
-					sz = Math::max(0.0f, (float)pos);
-				}
-				else if (!mReverse && pos + sz >= mSize.x())
-				{
-					wasAligned = true;
-					sz = Math::max(0.0f, mSize.x() - pos);
-				}
-			}
-
-			if (image != nullptr && maxSize)
-				image->setMaxSize(child->getSize().x(), mSize.y());
-			else if (text != nullptr) 
-			{				
-				child->setSize(0, mSize.y());
-				child->setSize(Math::min(sz, child->getSize().x()), mSize.y());
-
-				if (wasAligned && child->getSize().x() < sz)
-					wasAligned = false;
-			}
-			else if (child->getSize() != Vector2f(sz, mSize.y()))
-				child->setSize(sz, mSize.y());
-
-			aligned |= wasAligned;
-
-			if (mReverse)
-			{
-				auto childpos = pos - child->getSize().x() + child->getSize().x() * child->getOrigin().x();
-
-				if (image != nullptr && maxSize)
-					child->setPosition(childpos, child->getPosition().y() - child->getSize().y() * child->getOrigin().y() + mSize.y() * child->getOrigin().y());
-				else
-					child->setPosition(childpos, child->getPosition().y());
-
-				if (child->getSize().x() > 0)
-					pos -= child->getSize().x() + mSeparator;				
-			}
-			else
-			{
-				auto childpos = pos + child->getSize().x() * child->getOrigin().x();
-
-				if (image != nullptr && maxSize)
-					child->setPosition(childpos, child->getPosition().y() - child->getSize().y() * child->getOrigin().y() + mSize.y() * child->getOrigin().y());
-				else 
-					child->setPosition(childpos, child->getPosition().y());
-
-				if (child->getSize().x() > 0)
-					pos += child->getSize().x() + mSeparator;
-			}
+			child->setSize(0, size.y());
+			child->setSize(Math::min(size.x(), child->getSize().x()), size.y());
 		}
-		else
-		{
-			if (image != nullptr && maxSize)
-				image->setMaxSize(mSize.x(), child->getSize().y());
-			else if (child->getSize() != Vector2f(mSize.x(), child->getSize().y()))
-				child->setSize(mSize.x(), child->getSize().y());
+		else if (child->getSize() != size)
+			child->setSize(size);
 
-			if (mReverse)
-			{
-				auto childpos = pos - child->getSize().y() + child->getSize().y() * child->getOrigin().y();
-
-				if (image != nullptr && maxSize)
-					child->setPosition(child->getPosition().x() - child->getSize().x() * child->getOrigin().x() + mSize.y() * child->getOrigin().x(), childpos);
-				else
-					child->setPosition(child->getPosition().x(), childpos);
-
-				//child->setPosition(0, pos - child->getSize().y());
-				if (child->getSize().y() > 0)
-					pos -= child->getSize().y() + mSeparator;
-			}
-			else
-			{
-				auto childpos = pos + child->getSize().y() * child->getOrigin().y();
-
-				if (image != nullptr && maxSize)
-					child->setPosition(child->getPosition().x() - child->getSize().x() * child->getOrigin().x() + mSize.x() * child->getOrigin().x(), childpos);
-				else
-					child->setPosition(child->getPosition().x(), childpos);
-
-				if (child->getSize().y() > 0)
-					pos += child->getSize().y() + mSeparator;
-			}
-		}
+		const auto origin = child->getOrigin();
+		const auto position = child->getPosition();
+		const EsStackItem item = { { child->getSize().x(), child->getSize().y() }, { origin.x(), origin.y() }, { position.x(), position.y() }, isPicture };
+		float place[2];
+		es_stack_add(&stack, &item, mHorizontal ? &room : nullptr, isText, place);
+		child->setPosition(place[0], place[1]);
 	}
 }
 

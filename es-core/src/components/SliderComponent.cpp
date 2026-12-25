@@ -1,12 +1,12 @@
 #include "components/SliderComponent.h"
+#include "es_rust.h"
 
 #include "resources/Font.h"
 #include "LocaleES.h"
 #include "Window.h"
 #include "utils/HtmlColor.h"
+#include "utils/RustText.h"
 #include "TextToSpeech.h"
-
-#include <sstream>
 
 #define MOVE_REPEAT_DELAY 500
 #define MOVE_REPEAT_RATE 40
@@ -44,53 +44,20 @@ SliderComponent::SliderComponent(Window* window, float min, float max, float inc
 		setSize(Renderer::getScreenWidth() * 0.15f, menuTheme->Text.font->getLetterHeight());
 }
 
-int calculatePrecision(float step)
+EsSlider SliderComponent::getSlider() const
 {
-	std::string stepStr = std::to_string(step);   // Convert the float to string to inspect its representation
-	size_t decimalPointPos = stepStr.find('.');   // Find the position of the decimal point
-
-	if (decimalPointPos == std::string::npos)
-	{
-		// No decimal point found, return 0 (no decimals)
-		return 0;
-	}
-
-	// Remove trailing zeros by trimming the string from the right
-	stepStr.erase(stepStr.find_last_not_of('0') + 1, std::string::npos);
-
-	// The number of decimal places is the number of characters after the decimal point
-	return stepStr.length() - decimalPointPos - 1;
-}
-
-void SliderComponent::setAutoMode(bool isAuto)
-{
-	mIsAutoMode = isAuto;
-	if (isAuto)
-	{
-		if (mValue < mMin)
-			mValue = mMin - mSingleIncrement;   // Set to AUTO mode value
-	}
-	else
-	{
-		if (mValue == mMin - mSingleIncrement)
-			mValue = mMin;   // Exit AUTO mode
-	}
-	onValueChanged();
+	return { mMin, mMax, mSingleIncrement, mValue, mIsAutoMode };
 }
 
 void SliderComponent::setAuto(bool autoMode)
 {
+	// AUTO is one step below the minimum
 	if (autoMode)
-	{
-		// Set AUTO value to one step below the minimum
 		mValue = mMin - mSingleIncrement;
-	}
-	else
-	{
-		// Ensure AUTO mode is properly exited
-		if (mValue == (mMin - mSingleIncrement))
-			mValue = mMin;
-	}
+	else if (getAuto())
+		mValue = mMin;
+
+	onValueChanged();
 }
 
 bool SliderComponent::getAuto() const
@@ -125,14 +92,8 @@ void SliderComponent::update(int deltaTime)
 		mMoveAccumulator += deltaTime;
 		while (mMoveAccumulator >= MOVE_REPEAT_RATE)
 		{
-			// Increment the value based on the move rate
-			float newValue = mValue + mMoveRate;
-			if (newValue < mMin)
-				newValue = mMin;
-			else if (newValue > mMax)
-				newValue = mMax;
-
-			setValue(newValue);
+			const EsSlider slider = getSlider();
+			setValue(es_slider_moved(&slider, mMoveRate > 0, true));
 
 			mMoveAccumulator -= MOVE_REPEAT_RATE;
 		}
@@ -143,23 +104,11 @@ void SliderComponent::update(int deltaTime)
 
 void SliderComponent::setValue(float value)
 {
-	if (mValue == value)
+	EsSlider slider = getSlider();
+	if (!es_slider_set(&slider, value))
 		return;
 
-	if (mIsAutoMode && value == (mMin - mSingleIncrement))
-	{
-		mValue = mMin - mSingleIncrement;   // AUTO
-	}
-	else
-	{
-		if (value < mMin)
-			mValue = mMin;
-		else if (value > mMax)
-			mValue = mMax;
-		else
-			mValue = value;
-	}
-
+	mValue = slider.value;
 	onValueChanged();
 
 	if (mValueChanged)
@@ -171,6 +120,14 @@ float SliderComponent::getValue()
 	return mValue;
 }
 
+std::string SliderComponent::getText(float value) const
+{
+	const EsSlider slider = getSlider();
+	std::string text;
+	es_slider_text(&slider, value, Utils::RustText::view(mSuffix), &text, Utils::RustText::append);
+	return text;
+}
+
 void SliderComponent::sayValue()
 {
 	if (mIsAutoMode && getAuto())
@@ -179,11 +136,7 @@ void SliderComponent::sayValue()
 		return;
 	}
 
-	std::stringstream ss;
-	ss << std::fixed;
-	ss.precision(mSingleIncrement < 1 ? calculatePrecision(mSingleIncrement) : 0);
-	ss << mValue << mSuffix;
-	TextToSpeech::getInstance()->say(ss.str());
+	TextToSpeech::getInstance()->say(getText(mValue));
 }
 
 void SliderComponent::onSizeChanged()
@@ -197,45 +150,8 @@ void SliderComponent::onValueChanged()
 {
 	if (mFont)
 	{
-		std::stringstream ss;
-
-		int precision = calculatePrecision(mSingleIncrement);
-
-		if (mIsAutoMode && getAuto())
-		{
-			ss << "Auto";   // Display "AUTO"
-		}
-		else
-		{
-			ss << std::fixed;
-			if (mSingleIncrement < 1)
-			{
-				ss.precision(precision);
-			}
-			else
-			{
-				ss.precision(0);
-			}
-			ss << mValue;
-			ss << mSuffix;
-		}
-
-		const std::string val = ss.str();
-
-		ss.str("");
-		ss.clear();
-		ss << std::fixed;
-		if (mSingleIncrement < 1)
-		{
-			ss.precision(precision);
-		}
-		else
-		{
-			ss.precision(0);
-		}
-		ss << mMax;
-		ss << mSuffix;
-		const std::string max = ss.str();
+		const std::string val = mIsAutoMode && getAuto() ? "Auto" : getText(mValue);
+		const std::string max = getText(mMax);
 
 		Vector2f textSize = mFont->sizeText(max);
 		mValueCache = std::shared_ptr<TextCache>(mFont->buildTextCache(val, mSize.x() - textSize.x(), (mSize.y() - textSize.y()) / 2, getCurColor()));
@@ -252,8 +168,9 @@ void SliderComponent::onValueChanged()
 	}
 	else
 	{
+		const EsSlider slider = getSlider();
 		mKnob.setOpacity(getOpacity());
-		mKnob.setPosition(((mValue - mMin) / (mMax - mMin)) * lineLength, mSize.y() / 2);
+		mKnob.setPosition(es_slider_place(&slider, lineLength), mSize.y() / 2);
 	}
 }
 
