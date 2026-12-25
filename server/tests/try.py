@@ -129,6 +129,47 @@ def ranking(player=None, game="sfiii3"):
     return call("/v1/ranking", {"game": game} | ({"token": player["token"]} if player else {}))[1]
 
 
+class Seat:
+    """A place in the room of a match that goes through the server: a small WebSocket"""
+
+    def __init__(self, room, side, home=None, upgrade=True, token=None):
+        url = urllib.parse.urlsplit(SERVER)
+        self.socket = socket.create_connection((url.hostname, url.port or 443), 10)
+        if url.scheme == "https":
+            self.socket = ssl.create_default_context().wrap_socket(self.socket, server_hostname=url.hostname)
+        lines = [f"GET /v1/relay?room={room}&side={side} HTTP/1.1", f"Host: {url.netloc}", "User-Agent: versus-try"]
+        if IS_LOCAL:
+            lines.append(f"cf-connecting-ip: {home or HOME}")
+        if token:
+            lines.append(f"x-versus-token: {token}")
+        if upgrade:
+            key = base64.b64encode(os.urandom(16)).decode()
+            lines += ["Connection: Upgrade", "Upgrade: websocket", "Sec-WebSocket-Version: 13"]
+            lines.append(f"Sec-WebSocket-Key: {key}")
+        self.socket.sendall("\r\n".join([*lines, "", ""]).encode())
+        self.file = self.socket.makefile("rb")
+        self.status = int(self.file.readline().split()[1])
+        while self.file.readline().strip():
+            pass
+
+    def send(self, data, kind=2):
+        size = bytes([0x80 | len(data)]) if len(data) < 126 else b"\xfe" + struct.pack(">H", len(data))
+        self.socket.sendall(bytes([0x80 | kind]) + size + bytes(4) + data)
+
+    def read(self):
+        """The text, the bytes, or the number that says why the server closed the room"""
+        try:
+            kind, size = self.file.read(2)
+            if size == 126:
+                size = struct.unpack(">H", self.file.read(2))[0]
+            data = self.file.read(size)
+        except (OSError, ValueError):
+            return None
+        if kind & 15 == 8:
+            return struct.unpack(">H", data[:2])[0]
+        return data.decode() if kind & 15 == 1 else data
+
+
 ken, ryu = ({"token": secrets.token_hex(32), "avatar": name, "color": 1} for name in ("ninja", "boxer"))
 # the host forgets everything after 10 seconds without work, unless the server prevents it
 a, b = meet(ken, ryu, pause=13)
@@ -142,8 +183,11 @@ else:
     time.sleep(13)
     check("one player is not enough", news(a, "W")[1]["counted"] == 0)
     _, standing = news(b, "L")
-    check("both agree: it counts", standing["counted"] == 1 and standing["change"] < -100)
-    check("the winner knows it too", news(a, "W")[1]["change"] > 100)
+    check(
+        "both agree: it counts, for a half between new players",
+        standing["counted"] == 1 and -100 < standing["change"] < -60,
+    )
+    check("the winner knows it too", news(a, "W")[1]["change"] > 60)
     check("nobody changes the past", news(a, "L")[0] == 400)
     check("the next match", news(a, "WW", "started") and news(b, "LL", "rounds")[1]["counted"] == 2)
     news(a, "WW", "rounds")
@@ -176,6 +220,30 @@ else:
     check("a place after ten matches", board["you"].get("place") in (1, 2) and len(board["players"]) == 2)
     shown = json.dumps(ranking())
     check("no token, no friend code", ken["token"] not in shown and "code" not in shown and "you" not in shown)
+    # a stolen key
+    sam, rose = ({"token": secrets.token_hex(32), "avatar": name, "color": 1} for name in ("robot", "wolf"))
+    a, b = meet(sam, rose)
+    news(a, "W")
+    news(b, "L")
+    new = sam | {"token": secrets.token_hex(32)}
+    before = ranking(sam)["you"]
+    a, b = meet(sam, rose)
+    change = {"token": sam["token"], "new": new["token"]}
+    check("a key is replaced", call("/v1/replace", change) == (200, {}))
+    check("the ranking follows it", ranking(new).get("you") == before and "you" not in ranking(sam))
+    check("asking twice changes nothing", call("/v1/replace", change)[0] == 200 and ranking(new)["you"] == before)
+    news(a, "L")
+    check("a match that is being played still counts", news(b, "W")[0] == 200)
+    check("for the new key", ranking(new)["you"]["lost"] == before["lost"] + 1)
+    a, b = meet(sam, rose)
+    news(a, "W")
+    check("the old one is worth nothing", news(b, "L")[1]["state"] == "unknown" and "you" not in ranking(sam))
+    check("not without both", call("/v1/replace", {"token": new["token"]})[0] == 400)
+    room = secrets.token_hex(16)
+    seats = Seat(room, "host", token=new["token"]), Seat(room, "join", token="x")
+    check("the relay reads the token", [seat.status for seat in seats] == [101, 400])
+    for player in (new, rose):
+        call("/v1/forget", {"token": player["token"]})
 for player in (ken, ryu):
     call("/v1/forget", {"token": player["token"]})
 check("the ranking forgets them", "you" not in ranking(ken))
@@ -202,45 +270,6 @@ used = set(re.findall(r'data-text="(\w+)"', (here / "../site/index.html").read_t
 check("and none is missing", used <= set(languages["en"]))
 check("a wrong ranking", call("/v1/ranking", {"game": "../x"})[0] == 400)
 check("wrong news", news("0" * 32, "WX")[0] == 400)
-
-
-class Seat:
-    """A place in the room of a match that goes through the server: a small WebSocket"""
-
-    def __init__(self, room, side, home=None, upgrade=True):
-        url = urllib.parse.urlsplit(SERVER)
-        self.socket = socket.create_connection((url.hostname, url.port or 443), 10)
-        if url.scheme == "https":
-            self.socket = ssl.create_default_context().wrap_socket(self.socket, server_hostname=url.hostname)
-        lines = [f"GET /v1/relay?room={room}&side={side} HTTP/1.1", f"Host: {url.netloc}", "User-Agent: versus-try"]
-        if IS_LOCAL:
-            lines.append(f"cf-connecting-ip: {home or HOME}")
-        if upgrade:
-            key = base64.b64encode(os.urandom(16)).decode()
-            lines += ["Connection: Upgrade", "Upgrade: websocket", "Sec-WebSocket-Version: 13"]
-            lines.append(f"Sec-WebSocket-Key: {key}")
-        self.socket.sendall("\r\n".join([*lines, "", ""]).encode())
-        self.file = self.socket.makefile("rb")
-        self.status = int(self.file.readline().split()[1])
-        while self.file.readline().strip():
-            pass
-
-    def send(self, data, kind=2):
-        size = bytes([0x80 | len(data)]) if len(data) < 126 else b"\xfe" + struct.pack(">H", len(data))
-        self.socket.sendall(bytes([0x80 | kind]) + size + bytes(4) + data)
-
-    def read(self):
-        """The text, the bytes, or the number that says why the server closed the room"""
-        try:
-            kind, size = self.file.read(2)
-            if size == 126:
-                size = struct.unpack(">H", self.file.read(2))[0]
-            data = self.file.read(size)
-        except (OSError, ValueError):
-            return None
-        if kind & 15 == 8:
-            return struct.unpack(">H", data[:2])[0]
-        return data.decode() if kind & 15 == 1 else data
 
 
 room = secrets.token_hex(16)
@@ -284,7 +313,7 @@ check("wrong ticket", call("/v1/wait", {"ticket": "+" + "0" * 31})[0] == 400)
 check("wrong text", call("/v1/search", raw=b"{")[0] == 400)
 check("too long", call("/v1/search", raw=b" " * 2000)[0] == 400)
 check("unknown page", call("/v2")[0] == 404)
-many = [search("Many", game="kof98") for _ in range(5)]
+many = [search("Many", game="kof98", home="198.18.0.1") for _ in range(5)]
 check("too many from one address", [status for status, _ in many] == [200] * 4 + [429])
 for _, ticket in many[:4]:
     call("/v1/leave", ticket)

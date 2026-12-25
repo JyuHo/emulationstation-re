@@ -53,6 +53,9 @@ class VersusServer
 	// Removes the player who has this key
 	static void forget(const std::string& key, std::string& error);
 
+	// Puts the player on another key, with their ranking. Asking again does nothing more
+	static void replace(const std::string& key, const std::string& next, std::string& error);
+
   private:
 	std::function<bool()> mIsCancelled;
 };

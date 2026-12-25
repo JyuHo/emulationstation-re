@@ -2,10 +2,11 @@
 //! Durable Object for each room; it has two places. The lobby says who can enter, and is paid in advance.
 
 use crate::{now, refuse, ADDRESS};
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use std::cell::{Cell, RefCell};
 use std::time::Duration;
-use versus_rules::budget::SLICE;
+use versus_rules::budget::{Payer, SLICE};
+use versus_rules::players::Token;
 use versus_rules::tunnel::Pace;
 use worker::{
     durable_object, DurableObject, Env, Error, Headers, Method, Request, RequestInit, Response,
@@ -14,8 +15,10 @@ use worker::{
 
 /// Only between the parts of the server: `fetch` does not let anybody else ask it
 pub const PAY: &str = "/inside/pay";
-/// What the lobby calls the home of the player: a salted sum
-const HOME: &str = "x-versus-home";
+/// What the lobby says of the player, for the room
+const PAYER: &str = "x-versus-payer";
+/// The token of who has a profile. Not in the address, that is written in many places.
+const TOKEN: &str = "x-versus-token";
 const SIDE: &str = "x-versus-side";
 const SIDES: [&str; 2] = ["host", "join"];
 
@@ -29,23 +32,19 @@ const NO_BUDGET: u16 = 4001;
 const TOO_MUCH: u16 = 4002;
 const NOBODY: u16 = 4003;
 
-/// What the player asks for, then what the lobby answers
-#[derive(Deserialize, Serialize)]
+/// What the player asks for
+#[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Entrance {
     pub room: String,
     pub side: String,
+    pub token: Option<Token>,
 }
 
 impl Entrance {
     pub fn is_right(&self) -> bool {
         versus_rules::tunnel::is_room(&self.room) && SIDES.contains(&&*self.side)
     }
-}
-
-#[derive(Deserialize, Serialize)]
-pub struct Welcome {
-    pub home: String,
 }
 
 fn inside(path: &str, body: String, address: &str) -> Result<Request> {
@@ -69,26 +68,29 @@ pub async fn enter(req: &Request, env: &Env, address: &str) -> Result<Response> 
         let found = pairs.find(|(key, _)| key == name);
         found.map(|(_, value)| value.into_owned())
     };
-    let entrance = Entrance {
-        room: of("room").unwrap_or_default(),
-        side: of("side").unwrap_or_default(),
-    };
+    let (room, side) = (
+        of("room").unwrap_or_default(),
+        of("side").unwrap_or_default(),
+    );
+    let token = req.headers().get(TOKEN)?;
+    let entrance = serde_json::json!({ "room": room, "side": side, "token": token });
     let lobby = env.durable_object("QUEUE")?.get_by_name("queue")?;
-    let asked = inside("/v1/relay", serde_json::to_string(&entrance)?, address)?;
+    let asked = inside("/v1/relay", entrance.to_string(), address)?;
     let mut answer = lobby.fetch_with_request(asked).await?;
     if answer.status_code() != 200 {
         return Ok(answer);
     }
-    let Welcome { home } = answer.json().await?;
+    let payer: Payer = answer.json().await?;
 
     let headers = Headers::new();
     headers.set("upgrade", "websocket")?;
-    headers.set(HOME, &home)?;
-    headers.set(SIDE, &entrance.side)?;
+    headers.set(PAYER, &serde_json::to_string(&payer)?)?;
+    headers.set(SIDE, &side)?;
     let mut init = RequestInit::new();
     init.with_headers(headers);
-    let room = env.durable_object("RELAY")?.get_by_name(&entrance.room)?;
-    room.fetch_with_request(Request::new_with_init("https://relay/", &init)?)
+    let place = env.durable_object("RELAY")?.get_by_name(&room)?;
+    place
+        .fetch_with_request(Request::new_with_init("https://relay/", &init)?)
         .await
 }
 
@@ -115,14 +117,15 @@ impl DurableObject for Relay {
 
     async fn fetch(&self, req: Request) -> Result<Response> {
         let of = |name| Ok::<_, Error>(req.headers().get(name)?.unwrap_or_default());
-        let (side, home) = (of(SIDE)?, of(HOME)?);
+        let (side, payer) = (of(SIDE)?, of(PAYER)?);
+        let payer: Payer = serde_json::from_str(&payer)?;
         // a player whose connection was lost comes back before the server knows it
         for old in self.state.get_websockets_with_tag(&side) {
             close(&old, REPLACED, "replaced");
         }
         let WebSocketPair { client, server } = WebSocketPair::new()?;
         self.state.accept_websocket_with_tags(&server, &[&side]);
-        server.serialize_attachment(&home)?;
+        server.serialize_attachment(&payer)?;
         self.state.storage().set_alarm(IDLE).await?;
         if let Some(other) = self.other(&side) {
             for player in [&server, &other] {
@@ -195,12 +198,12 @@ impl Relay {
     }
 
     async fn pay(&self) -> Result<bool> {
-        let mut homes: Vec<String> = Vec::new();
+        let mut payers: Vec<Payer> = Vec::new();
         for player in self.state.get_websockets().iter().filter(|ws| is_open(ws)) {
-            homes.extend(player.deserialize_attachment::<String>()?);
+            payers.extend(player.deserialize_attachment::<Payer>()?);
         }
         let lobby = self.env.durable_object("QUEUE")?.get_by_name("queue")?;
-        let asked = inside(PAY, serde_json::to_string(&homes)?, "")?;
+        let asked = inside(PAY, serde_json::to_string(&payers)?, "")?;
         let is_paid = lobby.fetch_with_request(asked).await?.status_code() == 200;
         if is_paid {
             self.paid.set(self.paid.get() + i64::from(SLICE));

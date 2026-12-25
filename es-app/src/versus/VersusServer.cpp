@@ -75,3 +75,11 @@ void VersusServer::forget(const std::string& key, std::string& error)
 	VersusHttp::ask("/v1/forget", request, []
 	    { return false; }, error);
 }
+
+void VersusServer::replace(const std::string& key, const std::string& next, std::string& error)
+{
+	std::string request;
+	es_online_replace(RustText::view(key), RustText::view(next), &request, RustText::append);
+	VersusHttp::ask("/v1/replace", request, []
+	    { return false; }, error);
+}

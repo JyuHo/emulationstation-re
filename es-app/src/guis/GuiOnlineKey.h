@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-// The secret key of the player: to write it down, to type the one of another computer, or to delete everything
+// The secret key of the player: to write it down, to type the one of another computer, to replace it, or to delete everything
 class GuiOnlineKey : public OnlinePage
 {
   public:
@@ -31,6 +31,8 @@ class GuiOnlineKey : public OnlinePage
 
 	void typeKey();
 	void useKey(const std::string& typed);
+	void askToReplace();
+	void replaceKey();
 	void askToDelete();
 	void deleteProfile();
 	void leave();

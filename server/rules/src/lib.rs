@@ -326,6 +326,15 @@ impl Queue {
         }
     }
 
+    /// This player has another key now
+    pub fn rename(&mut self, old: &str, new: &str) {
+        for player in self.players.values_mut() {
+            if player.code.as_deref() == Some(old) {
+                player.code = Some(new.to_owned());
+            }
+        }
+    }
+
     pub fn leave(&mut self, ticket: &Ticket) {
         self.players.remove(ticket);
     }

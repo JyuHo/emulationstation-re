@@ -339,6 +339,14 @@ impl Sessions {
         }
     }
 
+    /// This player has another key now: a match that is being played still counts
+    pub fn rename(&mut self, old: &str, new: &str) {
+        let codes = self.list.values_mut().flat_map(|s| &mut s.pair.codes);
+        for code in codes.filter(|code| *code == old) {
+            new.clone_into(code);
+        }
+    }
+
     pub fn standing(&mut self, ticket: &Ticket) -> Standing {
         match self.find(ticket) {
             Some((session, side)) if session.over => Standing::Over(session.sides[side].gain),
@@ -451,6 +459,20 @@ mod tests {
         };
         assert_eq!(table.0.standing(&KEN), Standing::Over(gain));
         assert_eq!(table.0.standing(&[9; 16]), Standing::Unknown);
+    }
+
+    #[test]
+    fn a_new_key_does_not_save_who_loses() {
+        let mut table = Table::new();
+        table.say(KEN, 60, "L", Idle);
+        table.0.rename("KEN", "NEW");
+        let news = News {
+            results: "W".into(),
+            ..News::default()
+        };
+        let decisions = table.0.hear(&RYU, &news, 61 * S).unwrap();
+        assert_eq!(decisions[0].pair.codes, ["NEW", "RYU"]);
+        assert_eq!(decisions[0].verdict, LOST[0]);
     }
 
     #[test]

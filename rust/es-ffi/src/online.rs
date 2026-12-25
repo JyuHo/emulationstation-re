@@ -44,6 +44,19 @@ pub unsafe extern "C" fn es_online_forget(key: Text, out: *mut c_void, append: A
     }
 }
 
+/// What to send so that the server puts the player on another key, or nothing when one of them is not a key
+///
+/// # Safety
+/// The texts are valid and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_online_replace(old: Text, new: Text, out: *mut c_void, append: Append) {
+    // SAFETY: guaranteed by the caller
+    let (old, new, mut append) = unsafe { (old.get(), new.get(), sink(out, append)) };
+    if let (Some(old), Some(new)) = (Key::read(old), Key::read(new)) {
+        append(&versus_search::replace(&old, &new));
+    }
+}
+
 /// The key that was typed, as it is kept, or nothing when it is not a key
 ///
 /// # Safety

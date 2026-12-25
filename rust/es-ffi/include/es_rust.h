@@ -1923,6 +1923,7 @@ extern "C"
 	void es_online_code(EsText key, void* out, EsAppend append);
 	void es_online_read_key(EsText typed, void* out, EsAppend append);   // as es_online_new_key writes it
 	void es_online_forget(EsText key, void* out, EsAppend append);       // what to send so that the server removes the player
+	void es_online_replace(EsText old, EsText next, void* out, EsAppend append);   // the same, to put the player on another key
 	void es_online_name(EsText typed, void* out, EsAppend append);
 
 	// The matches between two players. The definitions stay valid until es_versus_close; the other texts, only during the call

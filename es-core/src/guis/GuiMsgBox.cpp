@@ -150,8 +150,9 @@ GuiMsgBox::GuiMsgBox(Window* window, const std::string& text,
 	}
 	
 	// now that we know width, we can find height
-	mMsg->setSize(width, 0); // mMsg->getSize.y() now returns the proper length
-	
+	const float imageWidth = mImage == nullptr ? 0.0f : mImage->getSize().x();   // its column is taken from the text
+	mMsg->setSize(width - imageWidth, 0);                                        // mMsg->getSize.y() now returns the proper length
+
 	float msgHeight = Math::max(Font::get(FONT_SIZE_LARGE)->getHeight(), mMsg->getSize().y()*1.225f);
 	
 	if (msgHeight + mButtonGrid->getSize().y() > Renderer::getScreenHeight())

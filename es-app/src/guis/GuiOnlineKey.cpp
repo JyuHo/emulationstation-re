@@ -16,9 +16,12 @@ GuiOnlineKey::GuiOnlineKey(Window* window, const std::function<void()>& changed)
 {
 	mActions.push_back({ _("TYPE MY KEY"), _("You already have a profile on another computer"), [this]
 	    { typeKey(); } });
-	if (OnlineProfile::load())
-		mActions.push_back({ _("DELETE MY PROFILE"), _("From the server and from this computer"), [this]
-		    { askToDelete(); } });
+	if (!OnlineProfile::load())
+		return;
+	mActions.push_back({ _("REPLACE MY KEY"), _("Somebody else may know it"), [this]
+	    { askToReplace(); } });
+	mActions.push_back({ _("DELETE MY PROFILE"), _("From the server and from this computer"), [this]
+	    { askToDelete(); } });
 }
 
 void GuiOnlineKey::move(int x, int y)

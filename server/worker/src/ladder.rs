@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use versus_rules::players::{day, LIFE};
-use versus_rules::rating::{weight, Rating, Result as Played, PLACED};
+use versus_rules::rating::{trust, weight, Rating, Result as Played, PLACED};
 use versus_rules::session::{Pair, Verdict};
 use versus_rules::Time;
 use worker::{Result, SqlStorage};
@@ -130,8 +130,10 @@ impl Ladder {
         let new = || Rating::new(today);
         let first = self.rating(&pair.game, a)?.unwrap_or_else(new);
         let second = self.rating(&pair.game, b)?.unwrap_or_else(new);
-        let after =
-            |own: &Rating, other: &Rating, result: Played| own.after(other, result, weight, today);
+        let after = |own: &Rating, other: &Rating, result: Played| {
+            let weight = weight * trust(own.played(), other.played());
+            own.after(other, result, weight, today)
+        };
         let next = [
             after(&first, &second, result),
             after(&second, &first, result.other_side()),
@@ -187,6 +189,36 @@ impl Ladder {
             count: read.get(game).map_or(0, |(_, lines)| lines.len()),
             players,
         })
+    }
+
+    /// How many matches of this player counted, for all the games
+    pub fn matches(&self, code: &str) -> Result<u32> {
+        let rows = self.sql.exec(
+            "SELECT COALESCE(SUM(won + lost + drawn), 0) AS count FROM ratings WHERE code = ?",
+            vec![code.into()],
+        )?;
+        Ok(rows.to_array::<Count>()?.pop().map_or(0, |row| row.count))
+    }
+
+    /// The same player with another friend code. The suspensions follow.
+    pub fn rename(&self, old: &str, new: &str) -> Result<()> {
+        self.read.borrow_mut().clear();
+        for query in [
+            "UPDATE ratings SET code = ? WHERE code = ?",
+            "UPDATE disputes SET code = ? WHERE code = ?",
+            "UPDATE disputes SET opponent = ? WHERE opponent = ?",
+        ] {
+            self.sql.exec(query, vec![new.into(), old.into()])?;
+        }
+        // the two codes of a row stay in the order of the alphabet
+        self.sql.exec(
+            "UPDATE meetings SET
+             low = min(?1, CASE low WHEN ?2 THEN high ELSE low END),
+             high = max(?1, CASE low WHEN ?2 THEN high ELSE low END)
+             WHERE low = ?2 OR high = ?2",
+            vec![new.into(), old.into()],
+        )?;
+        Ok(())
     }
 
     pub fn forget(&self, code: &str) -> Result<()> {

@@ -20,7 +20,8 @@ The pages are drawn by `es-app/src/online/OnlineCanvas` for 1920 x 1080, then fi
 
 The server knows a player from their first search with a profile. It then shows their avatar to the opponent.
 
-**PROFILE > MY KEY** shows the key, to write it down. **TYPE MY KEY** takes the one of another computer, and **DELETE MY PROFILE** removes
+**PROFILE > MY KEY** shows the key, to write it down. **TYPE MY KEY** takes the one of another computer, **REPLACE MY KEY** is for a key that somebody else knows,
+and **DELETE MY PROFILE** removes
 the player from the server, then from the computer.
 
 ## The ranking
@@ -31,7 +32,7 @@ While a match runs, ES tells the server what it sees in the memory of the game: 
 (`es-app/src/versus/VersusNews`). After the game, a message says what changed.
 
 What it does not see: a changed ES can lie, but then the two players disagree and nothing counts. Two people who agree on a
-result can cheat: this is why the same opponent counts less and less. A player who cuts only the connection to the relay looks
+result can cheat: this is why the same opponent counts less and less, and why a new player counts for little. A player who cuts only the connection to the relay looks
 as present as the other one: the first of the two who closes the game loses.
 
 ## What the server keeps
@@ -41,6 +42,7 @@ as present as the other one: the first of the two who closes the game loses.
 | `players` | a player | friend code, sum of the token, name, avatar, colour, day of the last visit |
 | `ratings` | a player and a game | rating, deviation, volatility, won, lost, drawn, day of the last match |
 | `meetings` | two players who met today | both friend codes, day, how many matches |
+| `retired` | a key that was replaced, for a year | old friend code, day |
 | `disputes` | two players who did not say the same result, for 30 days | both friend codes, day |
 
 Not kept: the e-mail, the real name, the IP address (only the salted sum of an address that is refused for 24 hours, as today),
@@ -53,7 +55,8 @@ the list of games, the time spent, each match by itself. A player who does not c
    from the token too, instead of believing what ES says: nobody can take the friend code of somebody else.
 3. **On another computer, or after a new installation**, the player types their key, or copies it from the profile page: same key, same
    friend code, same rank. This is also how one player uses several computers.
-4. **A stolen key** (not coded): ES makes a new one, and the server puts the ranking on it when it gets both tokens. The friend code changes.
+4. **A stolen key**: with **REPLACE MY KEY**, ES makes a new one, and the server puts the ranking on it when it gets both tokens. The
+   friend code changes, and the old key is worth nothing for a year. The thief could do the same first: nothing tells them apart.
 5. **A lost key** cannot be found again: without an e-mail, nothing proves who asks. The page of the key says so.
 
 Deleting the profile also removes the ratings. The opponents keep the result of their matches.
