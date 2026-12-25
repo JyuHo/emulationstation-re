@@ -4754,3 +4754,44 @@ msgid "%i second to answer"
 msgid_plural "%i seconds to answer"
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "GROUP GAME CLONES/VERSIONS"
+msgstr ""
+
+msgid "Show single entry for games with clones / multiple versions"
+msgstr ""
+
+msgid "ASK WHICH VERSION TO LAUNCH"
+msgstr ""
+
+msgid ""
+"Show the list of versions when launching a grouped game. When off, the "
+"default version chosen in the game options is launched."
+msgstr ""
+
+msgid "DEFAULT VERSION"
+msgstr ""
+
+msgid "SHOW MULTIPLE VERSIONS ICON"
+msgstr ""
+
+msgid "STEAMGRIDDB"
+msgstr ""
+
+msgid "Parent game"
+msgstr ""
+
+msgid "enter path to parent game"
+msgstr ""
+
+msgid "Default version"
+msgstr ""
+
+msgid "version launched for this game"
+msgstr ""
+
+msgid "Requests limit exceeded"
+msgstr ""
+
+msgid "SELECT VERSION"
+msgstr ""
