@@ -62,6 +62,7 @@ public:
 private:
 	void buildVertices();
 	void updateColors();
+	unsigned int getShownColor(unsigned int color) const;
 
 	Renderer::Vertex* mVertices;
 
