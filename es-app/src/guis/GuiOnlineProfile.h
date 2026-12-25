@@ -27,6 +27,7 @@ class GuiOnlineProfile : public OnlinePage
 	enum class Place
 	{
 		Name,
+		Key,
 		Avatars,
 		Colors,
 		Save
@@ -38,6 +39,7 @@ class GuiOnlineProfile : public OnlinePage
 	void moveInAvatars(int x, int y);
 	void moveInColors(int x, int y);
 	void typeName();
+	void openKey();
 	void save();
 
 	const bool mIsNew;

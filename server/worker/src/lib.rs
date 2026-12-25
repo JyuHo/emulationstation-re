@@ -1,13 +1,18 @@
-//! The web side of the matchmaking: the rules are in `versus-rules`. One Durable Object holds the queue in its memory;
-//! the only thing written is who was refused for a day, as a sum of the address, until the end of this day.
+//! The web side of the matchmaking: the rules are in `versus-rules`. One Durable Object holds the queue in its memory.
+//! Two things are written: the players who have a profile (`register`), and who was refused for a day, as a sum of the
+//! address, until the end of this day.
 
+mod register;
+
+use register::Register;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::time::Duration;
 use versus_rules::guard::{network, Ban, Guard, Verdict, PENALTY};
-use versus_rules::{Queue, Refusal, Search, State as Answer, Ticket, Time};
+use versus_rules::players::Token;
+use versus_rules::{clean_name, Queue, Refusal, Search, State as Answer, Ticket, Time};
 use worker::{
     durable_object, event, Context, Date, Delay, DurableObject, Env, Error, Headers, Method,
     Request, RequestInit, Response, Result, State,
@@ -39,6 +44,12 @@ struct Asked {
     ticket: String,
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Known {
+    token: Token,
+}
+
 #[event(fetch)]
 async fn fetch(req: Request, env: Env, _: Context) -> Result<Response> {
     let address = req.headers().get("cf-connecting-ip")?.unwrap_or_default();
@@ -55,7 +66,7 @@ async fn fetch(req: Request, env: Env, _: Context) -> Result<Response> {
         (Method::Get, "/v1/players")
             | (
                 Method::Post,
-                "/v1/search" | "/v1/wait" | "/v1/accept" | "/v1/leave"
+                "/v1/search" | "/v1/wait" | "/v1/accept" | "/v1/leave" | "/v1/forget"
             )
     );
     if !known {
@@ -123,16 +134,29 @@ struct Memory {
     guard: Guard,
 }
 
+impl Memory {
+    /// What is kept instead of an address
+    fn key(&self, address: &str) -> String {
+        let sum = Sha256::digest(format!("{}{address}", self.salt));
+        sum[..16]
+            .iter()
+            .fold(String::new(), |key, byte| key + &format!("{byte:02x}"))
+    }
+}
+
 #[durable_object]
 pub struct Lobby {
     state: State,
     queue: RefCell<Queue>,
     memory: RefCell<Option<Memory>>,
+    /// None when the table cannot be opened: the matches go on without it
+    register: Option<Register>,
 }
 
 impl DurableObject for Lobby {
     fn new(state: State, _: Env) -> Self {
         Self {
+            register: Register::open(state.storage().sql()).ok(),
             state,
             queue: RefCell::default(),
             memory: RefCell::default(),
@@ -196,14 +220,11 @@ impl Lobby {
     ) -> Result<Option<Response>> {
         let (key, verdict) = {
             let mut memory = self.memory.borrow_mut();
-            let Some(Memory { salt, guard }) = memory.as_mut() else {
+            let Some(memory) = memory.as_mut() else {
                 return Err(Error::RustError("not ready".into()));
             };
-            let sum = Sha256::digest(format!("{salt}{address}"));
-            let key: String = sum[..16]
-                .iter()
-                .fold(String::new(), |key, byte| key + &format!("{byte:02x}"));
-            let verdict = count(guard, &key, now());
+            let key = memory.key(address);
+            let verdict = count(&mut memory.guard, &key, now());
             (key, verdict)
         };
         match verdict {
@@ -244,6 +265,9 @@ impl Lobby {
         if path == "/v1/search" {
             return self.search(body, address);
         }
+        if path == "/v1/forget" {
+            return self.forget(body);
+        }
         let Some(ticket) = read_ticket(body) else {
             return refuse("wrong request", 400);
         };
@@ -259,15 +283,37 @@ impl Lobby {
             return refuse("wrong request", 400);
         };
         let ticket: Ticket = random()?;
+        let player = search.player.clone();
+        let name = clean_name(&search.name);
         let entered = self
             .queue
             .borrow_mut()
             .enter(ticket, search, address.to_owned(), now());
         match entered {
-            Ok(()) => Response::from_json(&serde_json::json!({ "ticket": write_ticket(ticket) })),
+            Ok(()) => {
+                let home = self.memory.borrow().as_ref().map(|m| m.key(address));
+                if let (Some(player), Some(register), Some(home)) = (player, &self.register, home) {
+                    // a player can look for a match even when nothing can be written
+                    let _ = register.visit(&player, &name, &home, now());
+                }
+                Response::from_json(&serde_json::json!({ "ticket": write_ticket(ticket) }))
+            }
             Err(Refusal::Wrong) => refuse("wrong request", 400),
             Err(Refusal::TooMany) => refuse("too many searches from this address", 429),
             Err(Refusal::Full) => refuse("too many players", 503),
+        }
+    }
+
+    fn forget(&self, body: &str) -> Result<Response> {
+        let Ok(Known { token }) = serde_json::from_str(body) else {
+            return refuse("wrong request", 400);
+        };
+        match &self.register {
+            Some(register) => {
+                register.forget(&token)?;
+                Response::from_json(&serde_json::json!({}))
+            }
+            None => refuse("not ready", 503),
         }
     }
 
