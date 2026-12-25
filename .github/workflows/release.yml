@@ -56,6 +56,10 @@ jobs:
         # what ES's update menu reads, from <repo>/releases/latest/download/latest.json
         run: |
           cd packages
+          # GitHub writes "." for the "~" of a pre-release in the names of the files: the checksums need the same names
+          for file in *~*; do
+            if [ -e "$file" ]; then mv -- "$file" "$(printf '%s' "$file" | tr '~' '.')"; fi
+          done
           sha256sum -- *.pkg.tar.zst *.deb *.rpm > SHA256SUMS
           cat SHA256SUMS
           python3 - <<'PY'
