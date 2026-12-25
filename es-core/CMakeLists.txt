@@ -22,6 +22,7 @@ set(CORE_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/gettext.h # batocera
 	${CMAKE_CURRENT_SOURCE_DIR}/src/LocaleES.h # batocera
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemConf.h # batocera	
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemLocale.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/PowerSaver.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/Settings.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/Sound.h
@@ -423,6 +424,7 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/KeyboardLayoutKr.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/KeyboardLayoutUs.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemConf.cpp # batocera
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemLocale.cpp
 
 	# Math
 	${CMAKE_CURRENT_SOURCE_DIR}/src/math/Misc.cpp

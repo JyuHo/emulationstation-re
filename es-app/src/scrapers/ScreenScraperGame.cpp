@@ -9,7 +9,7 @@
 #include "MameNames.h"
 #include "PlatformId.h"
 #include "Settings.h"
-#include "SystemConf.h"
+#include "LocaleES.h"
 #include "utils/RustTexts.h"
 #include "utils/StringUtil.h"
 #include "utils/TimeUtil.h"
@@ -161,7 +161,7 @@ bool ScreenScraperRequest::process(const std::string& response, std::vector<Scra
 
 	LangInfo info = LangInfo::parse(mFileName, nullptr);
 	const std::string languages = info.getLanguageString();
-	const std::string locale = SystemConf::getInstance()->get("system.language");
+	const std::string locale = EsLocale::language();
 	const std::string region = Settings::getInstance()->getString("ScraperRegion");
 	const EsScreenScraperSearch search = { view(languages), view(info.region), view(locale), view(region), { sources.data(), sources.size() }, Genres::names(), Settings::getInstance()->getBool("FastScrap") };
 

@@ -8,6 +8,7 @@
 #include "Log.h"
 #include "Paths.h"
 #include "Settings.h"
+#include "LocaleES.h"
 #include "SystemConf.h"
 #include "ThemeData.h"
 #include "ThemeFileCache.h"
@@ -98,6 +99,11 @@ SystemConf* SystemConf::getInstance()
 }
 
 std::string SystemConf::get(const std::string&)
+{
+	return locale;
+}
+
+const std::string& EsLocale::language()
 {
 	return locale;
 }

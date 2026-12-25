@@ -7,7 +7,7 @@
 #include "scrapers/HfsDBInternal.h"
 
 #include "Log.h"
-#include "SystemConf.h"
+#include "LocaleES.h"
 #include "utils/StringUtil.h"
 
 #include <string>
@@ -40,7 +40,7 @@ bool HfsDBRequest::process(const std::string& response, std::vector<ScraperSearc
 		return true;
 	}
 
-	std::string language = SystemConf::getInstance()->get("system.language");
+	std::string language = EsLocale::language();
 	const auto divider = language.find('_');
 	if (language.empty())
 		language = "en";
