@@ -2,6 +2,8 @@
 #ifndef ES_CORE_AUDIO_AUDIO_MIXER_H
 #define ES_CORE_AUDIO_AUDIO_MIXER_H
 
+#include "es_rust.h"
+
 #include <SDL3/SDL_audio.h>
 
 #include <atomic>
@@ -75,9 +77,7 @@ namespace Audio
 			std::unique_ptr<Decoder> decoder;
 			SDL_AudioStream*         converter = nullptr;
 			bool                     decoderDone = false;
-			float                    gain = 1.0f;      // current fade gain
-			float                    gainStep = 0.0f;  // per output frame
-			bool                     stopAfterFade = false;
+			EsFade fade = {};
 		};
 
 		SDL_AudioStream*   mStream = nullptr;

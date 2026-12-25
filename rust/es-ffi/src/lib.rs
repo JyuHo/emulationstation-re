@@ -60,6 +60,7 @@ mod search;
 mod services;
 mod settings;
 mod song;
+mod sound;
 mod state_layouts;
 mod state_names;
 mod states;
