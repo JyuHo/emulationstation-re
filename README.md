@@ -57,7 +57,7 @@ Open **MAIN MENU > ES-ONLINE**, choose a name and an avatar, and play. No e-mail
 
 [![The rankings on the web](docs/images/web.webp)](https://es-re-versus.es-versus.workers.dev)
 
-**[See the rankings on the web →](https://es-re-versus.es-versus.workers.dev)** <sub>(in French; the players of the picture are invented)</sub>
+**[See the rankings on the web →](https://es-re-versus.es-versus.workers.dev)** <sub>(in English and French; the players of the picture are invented)</sub>
 
 </div>
 
