@@ -1346,6 +1346,48 @@ extern "C"
 	bool es_http_resolve_path(EsText root, EsText relative, bool mustExist, void* out, EsAppend append);
 	int32_t es_http_access(EsText address, EsText host, EsText authorization, EsText password);
 
+	// Which emulator and which core start a game, and what they can do. The texts given back are those of the list or
+	// the one that was chosen: they are valid as long as them. Empty: none
+	struct EsCoreChoice
+	{
+		EsText name;
+		EsText command;   // empty: the one of the emulator
+		uint32_t features;   // one bit for each one
+		bool has_netplay;
+		bool is_default;
+	};
+	struct EsCoreChoices
+	{
+		const EsCoreChoice* items;
+		size_t count;
+	};
+	struct EsEmulatorChoice
+	{
+		EsText name;
+		EsText command;   // empty: the one of the system
+		uint32_t features;
+		EsCoreChoices cores;
+	};
+	struct EsEmulatorChoices
+	{
+		const EsEmulatorChoice* items;
+		size_t count;
+	};
+	// What the user chose for a game, unless it is "auto" or gone
+	EsText es_game_emulator(EsEmulatorChoices emulators, EsText chosen);
+	EsText es_game_core(EsEmulatorChoices emulators, EsText emulator, EsText chosen);
+	// What the user chose for a system, or the default one
+	EsText es_system_emulator(EsEmulatorChoices emulators, EsText chosen, bool with_default);
+	EsText es_system_core(EsEmulatorChoices emulators, EsText chosen_emulator, EsText chosen, bool with_default);
+	EsText es_default_emulator(EsEmulatorChoices emulators);
+	EsText es_default_core(EsEmulatorChoices emulators, EsText emulator);   // empty emulator: the default one
+	EsText es_emulator_command(EsEmulatorChoices emulators, EsText emulator, EsText core);   // empty: the one of the system
+	int32_t es_emulator_supports(EsEmulatorChoices emulators, EsText emulator, EsText core, uint32_t features);   // -1: the system does not have it
+	bool es_emulator_has_netplay(EsEmulatorChoices emulators, EsText emulator, EsText core);
+	bool es_any_core_has_netplay(EsEmulatorChoices emulators);
+	bool es_any_core_supports(EsEmulatorChoices emulators, uint32_t features);
+	void es_emulators_with(EsEmulatorChoices emulators, uint32_t features, void* out, EsAppend append);   // their names, to show them
+
 	// The files es_features*.cfg: the options of the emulators. The texts are only valid during the call that gives them
 	struct EsFeatureChoice
 	{

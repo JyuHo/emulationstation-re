@@ -255,7 +255,7 @@ class SystemData : public IKeyboardMapContainer, public IBindable
 			mFilterIndex->setUIModeFilters();
 	}
 
-	std::vector<EmulatorData> getEmulators()
+	const std::vector<EmulatorData>& getEmulators() const
 	{
 		return mEmulators;
 	}

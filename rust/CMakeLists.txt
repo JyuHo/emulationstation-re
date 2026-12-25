@@ -825,6 +825,13 @@ if(ES_TESTS)
     target_link_libraries(es-rust-pictures-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-pictures-parity-tests COMMAND es-rust-pictures-parity-tests)
 
+    add_executable(es-rust-emulator-choice-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/emulator_choice_parity_tests.cpp)
+    target_include_directories(es-rust-emulator-choice-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-emulator-choice-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-emulator-choice-parity-tests COMMAND es-rust-emulator-choice-parity-tests)
+
     add_executable(es-rust-textures-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/textures_parity_tests.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp)
