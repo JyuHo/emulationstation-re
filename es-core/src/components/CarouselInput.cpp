@@ -9,26 +9,9 @@
 #include "Log.h"
 #include "BindingManager.h"
 
-// buffer values for scrolling velocity (left, stopped, right)
-const int logoBuffersLeft[] = { -5, -2, -1 };
-const int logoBuffersRight[] = { 1, 2, 5 };
-
 int CarouselComponent::moveCursorFast(bool forward)
 {
-	int value = mCursor;
-	int count = forward ? 10 : -10;
-	int sz = mEntries.size();
-
-	if (count >= sz)
-		return value;
-
-	value += count;
-	if (value < 0)
-		value += sz;
-	if (value >= sz)
-		value -= sz;
-
-	return value;
+	return es_carousel_ten_further(mCursor, forward, mEntries.size());
 }
 
 bool CarouselComponent::input(InputConfig* config, Input input)
@@ -151,49 +134,16 @@ bool CarouselComponent::onMouseClick(int button, bool pressed, int x, int y)
 	return true;
 }
 
-#define CAROUSEL_MOUSE_SPEED 100.0f
-
 void CarouselComponent::onMouseMove(int x, int y)
 {
 	if (mPressedPoint.x() != -1 && mPressedPoint.y() != -1 && mWindow->hasMouseCapture(this))
 	{
 		mPressedCursor = -1;
 
-		if (isHorizontalCarousel())
-		{
-			float speed = CAROUSEL_MOUSE_SPEED;
-			if (mMaxLogoCount > 1)
-				speed = mSize.x() / mMaxLogoCount;
-
-			if (mType == CarouselType::HORIZONTAL_WHEEL)
-				speed *= 2;
-
-			mCamOffset += (mPressedPoint.x() - x) / speed;
-		}
-		else
-		{
-			float speed = CAROUSEL_MOUSE_SPEED;
-			if (mMaxLogoCount > 1)
-				speed = mSize.y() / mMaxLogoCount;
-
-			if (mType == CarouselType::VERTICAL_WHEEL)
-				speed *= 2;
-
-			mCamOffset += (mPressedPoint.y() - y) / speed;
-		}
-
-		int itemCount = mEntries.size();
-
-		if (mCamOffset < 0)
-			mCamOffset += itemCount;
-		else if (mCamOffset >= itemCount)
-			mCamOffset = mCamOffset - (float)itemCount;
-
-		int offset = (int)Math::round(mCamOffset);
-		if (offset < 0)
-			offset += (int)itemCount;
-		else if (offset >= (int)itemCount)
-			offset -= (int)itemCount;
+		const bool isHorizontal = isHorizontalCarousel();
+		const EsCarouselDrag drag = { isHorizontal ? mPressedPoint.x() - x : mPressedPoint.y() - y, isHorizontal ? mSize.x() : mSize.y(),
+			mMaxLogoCount, mType == (isHorizontal ? CarouselType::HORIZONTAL_WHEEL : CarouselType::VERTICAL_WHEEL) };
+		const int offset = es_carousel_drag(&drag, &mCamOffset, mEntries.size());
 
 		if (mCursor != offset)
 		{
@@ -218,6 +168,6 @@ void CarouselComponent::onMouseMove(int x, int y)
 bool CarouselComponent::onMouseWheel(int delta)
 {
 	listInput(-delta);
-	mScrollVelocity = 0;
+	mScroll.velocity = 0;
 	return true;
 }

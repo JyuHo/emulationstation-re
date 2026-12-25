@@ -113,18 +113,8 @@ void TextListComponent<T>::onMouseMove(int x, int y)
 		mTimeHoldingButton = -1;
 		mHotRow = -1;
 
-		float yOffset = getRowHeight() * mEntries.size();
-		yOffset -= getSize().y();
-		if (yOffset <= 0)
+		if (!es_list_drag(&mCameraOffset, mPressedPoint.y() - y, getTotalRowHeight(), getSize().y()))
 			return;
-
-		mCameraOffset += mPressedPoint.y() - y;
-
-		if (mCameraOffset < 0)
-			mCameraOffset = 0;
-
-		if (mCameraOffset > yOffset)
-			mCameraOffset = yOffset;
 
 		mPressedPoint = Vector2i(x, y);
 	}
@@ -134,7 +124,7 @@ template <typename T>
 bool TextListComponent<T>::onMouseWheel(int delta)
 {
 	listInput(-delta);
-	mScrollVelocity = 0;
+	mScroll.velocity = 0;
 	mTimeHoldingButton = -1;
 	mHotRow = -1;
 	return true;

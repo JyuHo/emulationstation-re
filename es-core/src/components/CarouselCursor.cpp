@@ -11,10 +11,6 @@
 #include "Log.h"
 #include "BindingManager.h"
 
-// buffer values for scrolling velocity (left, stopped, right)
-const int logoBuffersLeft[] = { -5, -2, -1 };
-const int logoBuffersRight[] = { 1, 2, 5 };
-
 void CarouselComponent::onCursorChanged(const CursorState& state)
 {
 	// update help style
@@ -25,16 +21,8 @@ void CarouselComponent::onCursorChanged(const CursorState& state)
 	float posMax = (float)mEntries.size();
 	float target = (float)mCursor;
 
-	// what's the shortest way to get to our target?
-	// it's one of these...
-
-	float endPos = target;   // directly
-	float dist = abs(endPos - startPos);
-
-	if (abs(target + posMax - startPos) < dist)
-		endPos = target + posMax;   // loop around the end (0 -> max)
-	if (abs(target - posMax - startPos) < dist)
-		endPos = target - posMax;   // loop around the start (max - 1 -> -1)
+	// the shortest way can go over an end
+	const float endPos = es_carousel_nearest(startPos, target, posMax);
 
 	cancelAnimation(1);
 	cancelAnimation(2);
@@ -118,43 +106,10 @@ void CarouselComponent::onCursorChanged(const CursorState& state)
 	if (Settings::PowerSaverMode() == "instant")
 		move_carousel = false;
 
-	if (transition_style == "fade" || transition_style == "fade & slide")
-	{
-		anim = new LambdaAnimation([this, startPos, endPos, posMax, move_carousel, transition_style](float t)
-		    {
-			float f = Math::lerp(startPos, endPos, Math::easeOutQuint(t));
-
-			if (f < 0) f += posMax;
-			if (f >= posMax) f -= posMax;
-
-			this->mCamOffset = move_carousel ? f : endPos; }, mTransitionSpeed);
-	}
-	else if (transition_style == "slide")
-	{
-		anim = new LambdaAnimation([this, startPos, endPos, posMax, move_carousel](float t)
-		    {
-			    float f = Math::lerp(startPos, endPos, Math::easeOutQuint(t));
-			    if (f < 0)
-				    f += posMax;
-			    if (f >= posMax)
-				    f -= posMax;
-
-			    this->mCamOffset = move_carousel ? f : endPos; },
-		    mTransitionSpeed);
-	}
-	else   // instant
-	{
-		anim = new LambdaAnimation([this, startPos, endPos, posMax, move_carousel](float t)
-		    {
-			    float f = Math::lerp(startPos, endPos, Math::easeOutQuint(t));
-			    if (f < 0)
-				    f += posMax;
-			    if (f >= posMax)
-				    f -= posMax;
-
-			    this->mCamOffset = move_carousel ? f : endPos; },
-		    move_carousel ? mTransitionSpeed : 1);
-	}
+	const bool isAnimated = move_carousel || transition_style == "fade" || transition_style == "fade & slide" || transition_style == "slide";
+	anim = new LambdaAnimation([this, startPos, endPos, posMax, move_carousel](float t)
+	    { this->mCamOffset = move_carousel ? es_carousel_slide(startPos, endPos, posMax, t) : endPos; },
+	    isAnimated ? mTransitionSpeed : 1);
 
 	if (mCursorChangedCallback)
 		mCursorChangedCallback(state);

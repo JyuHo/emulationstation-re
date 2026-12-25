@@ -7,6 +7,7 @@
 // function would rebuild them all. Such a header declares the structures it needs, or includes one of the parts below.
 
 #include "es_rust_json.h"
+#include "es_rust_list.h"
 #include "es_rust_sound.h"
 #include "es_rust_text.h"
 #include "es_rust_theme.h"

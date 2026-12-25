@@ -23,7 +23,7 @@ const int logoBuffersLeft[] = { -5, -2, -1 };
 const int logoBuffersRight[] = { 1, 2, 5 };
 
 CarouselComponent::CarouselComponent(Window* window)
-    : IList<CarouselComponentData, IBindable*>(window, LIST_SCROLL_STYLE_SLOW, LIST_ALWAYS_LOOP)
+    : IList<CarouselComponentData, IBindable*>(window, ES_LIST_SLOW, ES_LIST_LOOP)
 {
 	mColor = mColorEnd = 0;
 	mColorGradientHorizontal = false;

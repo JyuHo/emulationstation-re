@@ -45,7 +45,7 @@ class TextListComponent : public IList<TextListData, T>
 	using IList<TextListData, T>::mSize;                    // component size
 	using IList<TextListData, T>::mCursor;                  // selected row
 	using IList<TextListData, T>::mIsMouseOver;             // hover state
-	using IList<TextListData, T>::mScrollVelocity;          // scroll speed
+	using IList<TextListData, T>::mScroll;                  // scroll speed
 	using IList<TextListData, T>::mWindow;                  // parent window
 	using typename IList<TextListData, T>::Entry;
 
