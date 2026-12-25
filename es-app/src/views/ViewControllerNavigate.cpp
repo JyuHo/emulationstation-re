@@ -38,6 +38,8 @@
 #include "VolumeControl.h"
 #include "guis/GuiNetPlay.h"
 #include "Gamelist.h"
+#include "utils/RustText.h"
+#include "es_rust.h"
 
 bool ViewController::goToGameList(const std::string& systemName, bool forceImmediate)
 {
@@ -93,44 +95,21 @@ void ViewController::goToGameList(SystemData* system, bool forceImmediate)
 		auto currentView = getGameListView(mState.system, false);
 		if (currentView != nullptr)
 		{
-			int currentIndex = 0;
+			const auto& systems = SystemData::sSystemVector;
+			const int count = std::count_if(systems.cbegin(), systems.cend(), [](SystemData* sys)
+			    { return sys->isVisible(); });
 
-			std::vector<std::pair<int, SystemData*>> ids;
-			for (const auto& sys : SystemData::sSystemVector)
+			const int turn = es_game_lists_turn(std::max(0, getSystemId(destinationSystem)), count);
+			if (turn != 0)
 			{
-				if (sys->isVisible())
+				for (const auto& gameList : mGameListViews)
 				{
-					if (sys == destinationSystem)
-						currentIndex = ids.size();
-
-					ids.push_back(std::pair<int, SystemData*>(ids.size(), sys));
+					const int id = getSystemId(gameList.first);
+					if (id >= 0)
+						gameList.second->setPosition(((id + turn + count) % count) * (float)Renderer::getScreenWidth(), (float)Renderer::getScreenHeight() * 2);
 				}
-			}
 
-			if (ids.size() > 2)
-			{
-				int rotateBy = (ids.size() / 2) - currentIndex;
-				if (rotateBy != 0)
-				{
-					if (rotateBy < 0)
-						std::rotate(ids.begin(), ids.begin() - rotateBy, ids.end());
-					else
-						std::rotate(ids.rbegin(), ids.rbegin() + rotateBy, ids.rend());
-
-					for (const auto& gameList : mGameListViews)
-					{
-						for (int idx = 0; idx < (int)ids.size(); idx++)
-						{
-							if (gameList.first == ids[idx].second)
-							{
-								gameList.second->setPosition(idx * (float)Renderer::getScreenWidth(), (float)Renderer::getScreenHeight() * 2);
-								break;
-							}
-						}
-					}
-
-					mCamera.translation().x() = -currentView->getPosition().x();
-				}
+				mCamera.translation().x() = -currentView->getPosition().x();
 			}
 		}
 	}
@@ -178,23 +157,14 @@ void ViewController::playViewTransition(bool forceImmediate)
 	if (target == -mCamera.translation() && !isAnimationPlaying(0))
 		return;
 
-	std::string transition_style = Settings::TransitionStyle();
+	std::string themeTransition;
+	if (getState().system != nullptr && getState().system->getTheme() != nullptr)
+		themeTransition = getState().system->getTheme()->getDefaultTransition();
 
-	// check <theme defaultTransition> value
-	if ((transition_style.empty() || transition_style == "auto") && getState().system != nullptr && getState().system->getTheme() != nullptr)
-	{
-		auto defaultTransition = getState().system->getTheme()->getDefaultTransition();
-		if (!defaultTransition.empty() && defaultTransition != "auto")
-			transition_style = defaultTransition;
-	}
+	const std::string chosenTransition = Settings::TransitionStyle();
+	const auto transition = es_view_transition(Utils::RustText::view(chosenTransition), Utils::RustText::view(themeTransition), Settings::PowerSaverMode() == "instant");
 
-	if (Settings::PowerSaverMode() == "instant")
-		transition_style = "instant";
-
-	if (transition_style == "fade & slide")
-		transition_style = "slide";
-
-	if (transition_style == "fade")
+	if (transition == ES_VIEW_FADE)
 	{
 		// fade
 		// stop whatever's currently playing, leaving mFadeOpacity wherever it is
@@ -224,7 +194,7 @@ void ViewController::playViewTransition(bool forceImmediate)
 		else
 			advanceAnimation(0, (int)(mFadeOpacity * FADE_DURATION));
 	}
-	else if (transition_style == "slide" || transition_style == "auto")
+	else if (transition == ES_VIEW_SLIDE)
 	{
 		// slide or simple slide
 		setAnimation(new MoveCameraAnimation(mCamera, target));

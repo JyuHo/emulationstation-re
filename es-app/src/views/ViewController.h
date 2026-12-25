@@ -149,6 +149,7 @@ class ViewController : public GuiComponent
 	std::shared_future<bool> checkMissingBiosAsync(FileData* game);
 	void promptMissingBios(FileData* game, const LaunchGameOptions& options, Vector3f center, Vector2f targetSize);
 	int getSystemId(SystemData* system);
+	static GameListViewType findGameListViewType(SystemData* system, bool looksForVideos, bool looksForThumbnails, GameListViewType otherwise);
 	void changeVolume(int increment);
 
 	std::shared_ptr<GuiComponent> mCurrentView;

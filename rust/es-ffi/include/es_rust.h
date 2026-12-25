@@ -12,6 +12,7 @@
 #include "es_rust_sound.h"
 #include "es_rust_text.h"
 #include "es_rust_theme.h"
+#include "es_rust_views.h"
 #include "es_rust_xml.h"
 
 extern "C"

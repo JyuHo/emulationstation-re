@@ -20,6 +20,7 @@
 #include "BindingManager.h"
 
 #include "components/VideoVlcComponent.h"
+#include "views/gamelist/GamePictures.h"
 
 void DetailedContainer::updateMedia(FileData* file)
 {
@@ -30,27 +31,7 @@ void DetailedContainer::updateMedia(FileData* file)
 		if (!mVideo->setVideo(file->getVideoPath()))
 			mVideo->setDefaultVideo();
 
-		std::string snapShot = imagePath;
-
-		auto src = mVideo->getSnapshotSource();
-
-		if (src == TITLESHOT && Utils::FileSystem::exists(file->getMetadata(MetaDataId::TitleShot)))
-			snapShot = file->getMetadata(MetaDataId::TitleShot);
-		else if (src == BOXART && Utils::FileSystem::exists(file->getMetadata(MetaDataId::BoxArt)))
-			snapShot = file->getMetadata(MetaDataId::BoxArt);
-		else if (src == MARQUEE && !file->getMarqueePath().empty())
-			snapShot = file->getMarqueePath();
-		else if ((src == THUMBNAIL || src == BOXART) && !file->getThumbnailPath().empty())
-			snapShot = file->getThumbnailPath();
-		else if ((src == IMAGE || src == TITLESHOT) && !file->getImagePath().empty())
-			snapShot = file->getImagePath();
-		else if (src == FANART && Utils::FileSystem::exists(file->getMetadata(MetaDataId::FanArt)))
-			snapShot = file->getMetadata(MetaDataId::FanArt);
-		else if (src == CARTRIDGE && Utils::FileSystem::exists(file->getMetadata(MetaDataId::Cartridge)))
-			snapShot = file->getMetadata(MetaDataId::Cartridge);
-		else if (src == MIX && Utils::FileSystem::exists(file->getMetadata(MetaDataId::Mix)))
-			snapShot = file->getMetadata(MetaDataId::Mix);
-
+		const std::string snapShot = GamePictures::beforeVideo(file, mVideo->getSnapshotSource());
 		mVideo->setImage(snapShot, false, mVideo->getMaxSizeInfo());
 	}
 

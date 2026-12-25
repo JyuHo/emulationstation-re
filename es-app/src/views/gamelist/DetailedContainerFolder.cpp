@@ -17,6 +17,7 @@
 #include "BindingManager.h"
 
 #include "components/VideoVlcComponent.h"
+#include "views/gamelist/GamePictures.h"
 
 GuiComponent* findGameMedia(GuiComponent* comp);
 
@@ -164,30 +165,7 @@ void DetailedContainer::updateDetailsForFolder(FolderData* folder)
 			if (mFolderView)
 				mVideo->addChild(mFolderView);
 			else
-			{
-				std::string snapShot = imagePath;
-
-				auto src = mVideo->getSnapshotSource();
-
-				if (src == TITLESHOT && Utils::FileSystem::exists(firstGameWithImage->getMetadata(MetaDataId::TitleShot)))
-					snapShot = firstGameWithImage->getMetadata(MetaDataId::TitleShot);
-				else if (src == BOXART && Utils::FileSystem::exists(firstGameWithImage->getMetadata(MetaDataId::BoxArt)))
-					snapShot = firstGameWithImage->getMetadata(MetaDataId::BoxArt);
-				else if (src == MARQUEE && !firstGameWithImage->getMarqueePath().empty())
-					snapShot = firstGameWithImage->getMarqueePath();
-				else if ((src == THUMBNAIL || src == BOXART) && !firstGameWithImage->getThumbnailPath().empty())
-					snapShot = firstGameWithImage->getThumbnailPath();
-				else if ((src == IMAGE || src == TITLESHOT) && !firstGameWithImage->getImagePath().empty())
-					snapShot = firstGameWithImage->getImagePath();
-				else if (src == FANART && Utils::FileSystem::exists(firstGameWithImage->getMetadata(MetaDataId::FanArt)))
-					snapShot = firstGameWithImage->getMetadata(MetaDataId::FanArt);
-				else if (src == CARTRIDGE && Utils::FileSystem::exists(firstGameWithImage->getMetadata(MetaDataId::Cartridge)))
-					snapShot = firstGameWithImage->getMetadata(MetaDataId::Cartridge);
-				else if (src == MIX && Utils::FileSystem::exists(firstGameWithImage->getMetadata(MetaDataId::Mix)))
-					snapShot = firstGameWithImage->getMetadata(MetaDataId::Mix);
-
-				mVideo->setImage(snapShot);
-			}
+				mVideo->setImage(GamePictures::beforeVideo(firstGameWithImage, mVideo->getSnapshotSource()));
 		}
 
 		if (mThumbnail != nullptr)

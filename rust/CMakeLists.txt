@@ -755,6 +755,14 @@ if(ES_TESTS)
     target_link_libraries(es-rust-game-order-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-game-order-parity-tests COMMAND es-rust-game-order-parity-tests)
 
+    add_executable(es-rust-game-views-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/game_views_parity_tests.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-game-views-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    target_link_libraries(es-rust-game-views-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-game-views-parity-tests COMMAND es-rust-game-views-parity-tests)
+
     add_executable(es-rust-game-filters-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/game_filters_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldFilters.cpp
