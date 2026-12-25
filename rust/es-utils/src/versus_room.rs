@@ -4,6 +4,7 @@
 //! The first half of the code is in the name of the host, that everybody can see in the lobby. The whole code is the
 //! password of the match.
 
+use crate::crc32;
 use crate::json::Json;
 use crate::json_view::View;
 use crate::md5::Md5;
@@ -78,7 +79,7 @@ pub struct Prints {
     pub core: u16,
 }
 
-fn short(sum: [u8; 16]) -> u16 {
+pub(crate) fn short(sum: [u8; 16]) -> u16 {
     u16::from_be_bytes([sum[0], sum[1]])
 }
 
@@ -97,20 +98,25 @@ pub fn file_sums(game: &Path, core: &Path) -> io::Result<([u8; 16], [u8; 16])> {
     Ok((game_sum(game)?, Md5::of_file(core)?))
 }
 
-/// For an archive, what it has inside: the same files can be compressed in another way, or be in another order.
+/// What the file has inside: the same files can be compressed in another way, be in another order, or not be in an archive.
 fn game_sum(path: &Path) -> io::Result<[u8; 16]> {
     let Ok(archive) = Archive::open(path) else {
-        return Md5::of_file(path);
+        return Ok(content_sum(&mut [crc32::of_file(path)?]));
     };
     let files = archive.entries().iter().filter(|entry| entry.size > 0);
     let mut files: Vec<(u32, u64)> = files.map(|entry| (entry.crc, entry.size)).collect();
+    Ok(content_sum(&mut files))
+}
+
+/// The CRC and the size of each file
+pub(crate) fn content_sum(files: &mut [(u32, u64)]) -> [u8; 16] {
     files.sort_unstable();
     let mut sum = Md5::default();
     for (crc, size) in files {
         sum.update(&crc.to_be_bytes());
         sum.update(&size.to_be_bytes());
     }
-    Ok(sum.digest())
+    sum.digest()
 }
 
 /// The name of the host in the lobby: `Player #7K3F1a2b3c4d`

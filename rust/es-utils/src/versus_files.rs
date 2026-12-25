@@ -33,14 +33,16 @@ pub enum Problem {
     NoBios,
 }
 
+/// A CRC of 8 digits
+pub(crate) fn read_sum(item: View) -> Option<u32> {
+    let sum = std::str::from_utf8(item.text()).ok();
+    let sum = sum.filter(|sum| sum.len() == 8);
+    sum.and_then(|sum| u32::from_str_radix(sum, 16).ok())
+}
+
 impl List {
     fn read(list: View) -> Result<Self, String> {
-        let file = |file: View| {
-            let sum = std::str::from_utf8(file.text()).ok();
-            let sum = sum.filter(|sum| sum.len() == 8);
-            let sum = sum.and_then(|sum| u32::from_str_radix(sum, 16).ok());
-            sum.map(|sum| (file.name().to_vec(), sum))
-        };
+        let file = |file: View| read_sum(file).map(|sum| (file.name().to_vec(), sum));
         let files: Option<_> = list.fields().map(file).collect();
         files
             .map(List)

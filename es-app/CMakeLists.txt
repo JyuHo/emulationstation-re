@@ -114,6 +114,7 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusSearch.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusServer.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusWait.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusCartridges.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusFiles.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusGames.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusHttp.h
@@ -592,6 +593,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineVersusRanking.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineVersusDraw.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/Versus.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusCartridges.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusFiles.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusFilesText.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusGames.cpp
@@ -982,6 +984,15 @@ if(ES_TESTS)
     target_link_libraries(es-app-versus-files-tests PRIVATE es-rust)
     target_compile_options(es-app-versus-files-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-versus-files-tests COMMAND es-app-versus-files-tests)
+
+    add_executable(es-app-versus-cartridge-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/versus_cartridge_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/versus/Versus.cpp)
+    target_include_directories(es-app-versus-cartridge-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-app-versus-cartridge-tests PRIVATE es-rust)
+    target_compile_options(es-app-versus-cartridge-tests PRIVATE -Wall -Wextra)
+    add_test(NAME es-app-versus-cartridge-tests COMMAND es-app-versus-cartridge-tests)
 
     add_executable(es-app-custom-features-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/custom_features_tests.cpp

@@ -53,6 +53,8 @@ pub struct VersusInfo {
     core: Text,
     /// The name of the archive of the machine, without extension, or nothing
     bios: Text,
+    /// The file of the game of a console, that ES knows by its content, or nothing
+    cartridge: Text,
     /// Both players are on the same side: nobody wins
     is_coop: bool,
 }
@@ -65,6 +67,11 @@ pub extern "C" fn es_versus_info(versus: &Versus) -> VersusInfo {
         system: versus.system[..].into(),
         core: versus.core[..].into(),
         bios: versus.files.bios().into(),
+        cartridge: versus
+            .cartridge
+            .as_ref()
+            .map_or(&b""[..], |game| &game.name)
+            .into(),
         is_coop: versus.duel.is_none(),
     }
 }
@@ -104,6 +111,13 @@ pub unsafe extern "C" fn es_versus_check(
 ) -> VersusFiles {
     // SAFETY: guaranteed by the caller
     let (game, bios, mut append) = unsafe { (game.get(), bios.get(), sink(out, append)) };
+    if let Some(cartridge) = &versus.cartridge {
+        if cartridge.is_in(path(game)) {
+            return VersusFiles::Right;
+        }
+        append(&cartridge.name);
+        return VersusFiles::Different;
+    }
     let bios = path(bios);
     let folders: [PathBuf; 2] = [bios.join(OsStr::from_bytes(&versus.core)), bios.to_owned()];
     match versus.files.check(path(game), &folders) {
@@ -115,6 +129,13 @@ pub unsafe extern "C" fn es_versus_check(
             VersusFiles::Different
         }
     }
+}
+
+/// Does the host of a match have this game of a console?
+#[no_mangle]
+pub extern "C" fn es_versus_has_print(versus: &Versus, print: u16) -> bool {
+    let cartridge = versus.cartridge.as_ref();
+    cartridge.is_some_and(|cartridge| cartridge.has_print(print))
 }
 
 /// A new code, or nothing when the system gives no random number

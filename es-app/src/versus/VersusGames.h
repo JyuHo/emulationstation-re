@@ -10,6 +10,7 @@
 #include <vector>
 
 class FileData;
+struct VersusRoom;
 
 // The games that ES can play between two players, and what this computer has of them
 namespace VersusGames
@@ -19,8 +20,8 @@ namespace VersusGames
 	// The game of the player, or null when they do not have it
 	FileData* findGame(const Versus& versus);
 
-	// The same with the name of the file, for a match to join. "game" is then the one of the player, or null
-	std::shared_ptr<const Versus> find(const std::string& file, FileData*& game);
+	// The same for a match to join. "game" is then the one of the player, or null
+	std::shared_ptr<const Versus> find(const VersusRoom& room, FileData*& game);
 
 	// Reads both files. False when the core is not installed, or when one cannot be read
 	bool readPrints(const Versus& versus, FileData* game, EsVersusPrints& prints);

@@ -6585,6 +6585,14 @@ msgid "%s is missing"
 msgstr "Manca %s"
 
 #, c-format
+msgid "This game needs the file %s. Your copy can have another name. Put it with the games of this console, then update the list of the games."
+msgstr "Questo gioco richiede il file %s. La tua copia può avere un altro nome. Mettila con i giochi di questa console, poi aggiorna la lista dei giochi."
+
+#, c-format
+msgid "%s is another version of the game. Both players need this one: %s"
+msgstr "%s è un'altra versione del gioco. Entrambi i giocatori hanno bisogno di questa: %s"
+
+#, c-format
 msgid ""
 "This game needs the file %s. Put your copy with your arcade games, then "
 "update the list of the games."

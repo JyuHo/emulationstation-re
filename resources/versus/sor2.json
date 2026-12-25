@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "id": "sor2",
+  "name": "Streets of Rage 2",
+  "mode": "coop",
+  "system": "megadrive",
+  "core": "genesis_plus_gx",
+  "games": ["Streets of Rage 2"],
+  "cartridge": {"name": "Streets of Rage 2 (USA).md", "size": 2097152, "crc": "e01fa526"}
+}

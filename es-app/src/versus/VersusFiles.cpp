@@ -13,11 +13,12 @@ VersusFiles VersusFiles::check(const Versus& versus, FileData* game)
 	const EsVersusInfo info = es_versus_info(versus.get());
 	VersusFiles files;
 	files.mCore = versus.core;
+	files.mCartridge = versus.cartridge;
 	files.mBios = Utils::RustText::text(info.bios) + ".zip";
 	files.mHasGame = game != nullptr;
 	if (game == nullptr)
 	{
-		files.mFile = versus.games().front() + ".zip";
+		files.mFile = versus.cartridge.empty() ? versus.games().front() + ".zip" : versus.cartridge;
 		return files;
 	}
 	const std::string path = game->getPath();

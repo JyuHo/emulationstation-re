@@ -28,7 +28,7 @@ namespace
 		if (!room)
 			return result;
 
-		const auto versus = VersusGames::find(room->game, result.game);
+		const auto versus = VersusGames::find(*room, result.game);
 		EsVersusPrints prints{};
 		const VersusFiles files = versus != nullptr ? VersusFiles::check(*versus, result.game) : VersusFiles();
 		if (versus == nullptr)

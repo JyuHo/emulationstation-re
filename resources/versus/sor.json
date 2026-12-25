@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "id": "sor",
+  "name": "Streets of Rage",
+  "mode": "coop",
+  "system": "megadrive",
+  "core": "genesis_plus_gx",
+  "games": ["Streets of Rage"],
+  "cartridge": {"name": "Streets of Rage (World).md", "size": 524288, "crc": "bff227c6"}
+}

@@ -1,5 +1,9 @@
 //! CRC-32, as in ZIP files. Emulators and scrapers recognise games with it.
 
+use std::fs::File;
+use std::io::{self, Read};
+use std::path::Path;
+
 const fn tables() -> [[u32; 256]; 8] {
     let mut tables = [[0; 256]; 8];
     let mut i = 0;
@@ -28,6 +32,21 @@ const fn tables() -> [[u32; 256]; 8] {
 
 /// The effect of a byte that is followed by 0 to 7 others.
 static TABLES: [[u32; 256]; 8] = tables();
+
+/// The CRC and the size of a file
+pub fn of_file(path: &Path) -> io::Result<(u32, u64)> {
+    let mut file = File::open(path)?;
+    let mut block = vec![0; 256 * 1024];
+    let (mut crc, mut size) = (0, 0);
+    loop {
+        let count = file.read(&mut block)?;
+        if count == 0 {
+            return Ok((crc, size));
+        }
+        crc = update(crc, &block[..count]);
+        size += count as u64;
+    }
+}
 
 /// The CRC of the data that gave `crc`, followed by `data`. It starts at 0.
 pub fn update(crc: u32, data: &[u8]) -> u32 {
