@@ -26,18 +26,16 @@ namespace
 
 std::shared_ptr<VersusTunnel> VersusTunnel::open(const VersusCode& code, bool isHost)
 {
-	Way way{ { nullptr, es_versus_close_tunnel }, 0, -1 };
-	way.tunnel.reset(es_versus_open_tunnel(&way.port, &way.socket));
 	std::string room;
 	es_versus_relay_room(view(code.text), &room, Utils::RustText::append);
-	if (way.tunnel == nullptr || room.empty())
+	if (room.empty())
 		return nullptr;
-	return std::shared_ptr<VersusTunnel>(new VersusTunnel(std::move(way), "/v1/relay?room=" + room + "&side=" + (isHost ? "host" : "join")));
+	return std::shared_ptr<VersusTunnel>(new VersusTunnel("/v1/relay?room=" + room + "&side=" + (isHost ? "host" : "join"), isHost));
 }
 
-VersusTunnel::VersusTunnel(Way way, std::string path)
-    : mTunnel(std::move(way.tunnel)), mPort(way.port), mSocket(way.socket), mPath(std::move(path)), mThread([this]
-                                                                                                        { run(); })
+VersusTunnel::VersusTunnel(std::string path, bool isHost)
+    : mPath(std::move(path)), mIsHost(isHost), mThread([this]
+                                                   { run(); })
 {
 }
 
@@ -74,7 +72,7 @@ bool VersusTunnel::exchange(VersusSocket& server)
 {
 	std::vector<std::string> messages = mMail.takeToSend();
 	std::string packets;
-	const int wait = es_versus_gather(mTunnel.get(), &packets, Utils::RustText::append);
+	const int wait = mGame.gather(packets);
 	if (!packets.empty())
 		messages.push_back(std::move(packets));
 	for (const std::string& message : messages)
@@ -82,10 +80,19 @@ bool VersusTunnel::exchange(VersusSocket& server)
 		if (server.send(message))
 			continue;
 		mMail.close(VersusSocket::explain(""));
+		mGame.hangUp();
 		return false;
 	}
-	server.wait(mSocket, wait);
+	server.wait(mGame.socket(), wait);
 	return receive(server);
+}
+
+// The server says when the other player comes and goes
+void VersusTunnel::meet(bool isThere)
+{
+	mMail.meet(isThere);
+	if (!isThere)
+		mGame.hangUp();
 }
 
 // Everything that has arrived
@@ -99,14 +106,15 @@ bool VersusTunnel::receive(VersusSocket& server)
 		{
 			LOG(LogInfo) << "Versus: the server closed the relay";
 			mMail.close(VersusSocket::explain(message.content));
+			mGame.hangUp();
 			return false;
 		}
 		if (message.kind == Kind::Text)
-			mMail.meet(message.content == "both");   // the server says when the other player comes and goes
+			meet(message.content == "both");
 		else if (es_versus_read_hello(view(message.content), &hello))
 			mMail.setHello(message.content);
 		else
-			es_versus_receive(mTunnel.get(), view(message.content));
+			mGame.receive(message.content);
 	}
 	return true;
 }

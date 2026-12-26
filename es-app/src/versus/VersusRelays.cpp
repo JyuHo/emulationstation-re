@@ -2,35 +2,34 @@
 
 #include "HttpReq.h"
 #include "LocaleES.h"
-#include "SystemConf.h"
+#include "Log.h"
 #include "es_rust.h"
 #include "utils/RustText.h"
-#include "versus/VersusLobby.h"
 #include "versus/VersusMatch.h"
+
+#include <chrono>
+#include <thread>
 
 namespace
 {
+	// In HTTP, as RetroArch itself: the lobby does not always answer in HTTPS. What it says is public, and nothing secret is
+	// sent. Empty when it does not answer.
 	std::string askRelay(const std::string& name, std::string& error)
 	{
-		return readVersusRelay(VersusLobby::ask("http://lobby.libretro.com/tunnel?name=" + HttpReq::urlEncode(name), error));
+		constexpr auto patience = std::chrono::seconds(15);
+
+		HttpReq request("http://lobby.libretro.com/tunnel?name=" + HttpReq::urlEncode(name));
+		const auto end = std::chrono::steady_clock::now() + patience;
+		while (request.status() == HttpReq::REQ_IN_PROGRESS && std::chrono::steady_clock::now() < end)
+			std::this_thread::sleep_for(std::chrono::milliseconds(5));
+
+		if (request.status() == HttpReq::REQ_SUCCESS)
+			return readVersusRelay(request.getContent());
+		error = _("The quality of your connection cannot be measured. Try again later, or play with a friend.");
+		LOG(LogWarning) << "Versus: relay " << name << ": " << request.getErrorMsg();
+		return "";
 	}
 }   // namespace
-
-std::optional<std::string> VersusRelays::findChosen(std::string& error)
-{
-	const std::string name = SystemConf::getInstance()->get("global.netplay.relay");
-	if (name.empty() || name == "none")
-		return "";
-	if (name == "custom")
-		return SystemConf::getInstance()->get("global.netplay.customserver");
-
-	std::string relay = askRelay(name, error);
-	if (!relay.empty())
-		return relay;
-	if (error.empty())
-		error = _("This relay does not answer. Choose another one:") + " " + name;
-	return std::nullopt;
-}
 
 std::map<std::string, std::string> VersusRelays::findAll(std::string& error)
 {

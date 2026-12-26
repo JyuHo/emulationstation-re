@@ -19,7 +19,7 @@ namespace
 	void setRoom(void* out, const EsVersusRoom* room) noexcept
 	{
 		*static_cast<std::optional<VersusRoom>*>(out) = VersusRoom{ RustText::text(room->host), RustText::text(room->game),
-			RustText::text(room->address), RustText::text(room->session), room->port, room->prints };
+			RustText::text(room->address), room->port, room->prints };
 	}
 }   // namespace
 
@@ -73,13 +73,6 @@ std::optional<VersusRoom> VersusRoom::findNear(const VersusCode& code)
 	return room;
 }
 
-std::optional<VersusRoom> VersusRoom::findInLobby(const std::string& json, const VersusCode& code, bool& isReadable)
-{
-	std::optional<VersusRoom> room;
-	isReadable = es_versus_find(RustText::view(json), RustText::view(code.text), &room, setRoom);
-	return room;
-}
-
 std::string readVersusRelay(const std::string& answer)
 {
 	constexpr const char* letters = "abcdefghijklmnopqrstuvwxyz0123456789.-";
@@ -102,7 +95,7 @@ bool VersusMatch::openBridge()
 {
 	if (!room)
 		return false;
-	bridge.reset(es_versus_open_bridge(RustText::view(room->address), room->port, !room->session.empty(), RustText::view(password), &bridgePort),
+	bridge.reset(es_versus_open_bridge(RustText::view(room->address), room->port, RustText::view(password), &bridgePort),
 	    es_versus_close_bridge);
 	return bridge != nullptr;
 }

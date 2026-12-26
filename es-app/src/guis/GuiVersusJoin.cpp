@@ -6,63 +6,52 @@
 #include "Window.h"
 #include "guis/GuiLoading.h"
 #include "guis/GuiMsgBox.h"
-#include "versus/VersusFiles.h"
-#include "versus/VersusFlycast.h"
+#include "versus/VersusAgreement.h"
 #include "versus/VersusGames.h"
-#include "versus/VersusLobby.h"
-#include "versus/VersusProgram.h"
+#include "versus/VersusJoin.h"
+#include "versus/VersusProgress.h"
+
+#include <chrono>
 
 namespace
 {
-	struct Search
+	VersusJoin join(const VersusRoom& room, const VersusCode& code)
 	{
-		std::string error;
-		std::shared_ptr<VersusMatch> match;
 		FileData* game = nullptr;
-		std::string question;   // when the files are not the same
-	};
-
-	// Everything that can be wrong is said here, rather than by RetroArch once the game runs
-	Search search(const VersusCode& code)
-	{
-		Search result;
-		const auto room = VersusLobby::findRoom(code, result.error);
-		if (!room)
-		{
-			result.match = VersusFlycast::joinFriend(code, result.game, result.error);
-			return result;
-		}
-
-		const auto versus = VersusGames::find(*room, result.game);
-		EsVersusPrints prints{};
-		const VersusFiles files = versus != nullptr ? VersusFiles::check(*versus, result.game) : VersusFiles();
+		const auto versus = VersusGames::find(room, game);
 		if (versus == nullptr)
-			result.error = _("This version of ES does not know the game of this match:") + " " + room->game;
-		else if (!files.isRight() && !files.isDifferent())
-			result.error = versus->name + "\n" + files.advice();
-		else if (!VersusGames::readPrints(*versus, result.game, prints))
-			result.error = VersusProgram::notInstalled(*versus);
-		else if (prints.core != room->prints.core)
-			result.error = _("You do not have the same version of the core as your friend. Update it on both computers:") + " " + versus->core;
-		if (!result.error.empty())
-			return result;
+			return { nullptr, nullptr, _("This version of ES does not know the game of this match:") + " " + room.game, "" };
+		VersusJoin found = VersusJoin::check(*versus, game, room.prints);
+		if (!found.error.empty())
+			return found;
 
-		result.match = std::make_shared<VersusMatch>();
-		result.match->versus = versus;
-		result.match->nickname = VersusGames::playerName();
-		result.match->password = code.password;
-		result.match->room = room;
-		if (!result.match->openBridge())
-		{
-			result.error = _("THE MATCH CANNOT START.");
-			result.match = nullptr;
-			return result;
-		}
-		// the files of an arcade game can be put together in several ways: it may work
-		if (prints.game != room->prints.game)
-			result.question = (files.isRight() ? _("Your friend's file of this game is not the same as yours, which is right.") : files.advice()) + "\n" +
-			    _("The match may stop working. Join anyway?");
-		return result;
+		found.match = std::make_shared<VersusMatch>();
+		found.match->versus = versus;
+		found.match->nickname = VersusGames::playerName();
+		found.match->password = code.password;
+		found.match->room = room;
+		if (found.match->openBridge())
+			return found;
+		return { nullptr, nullptr, _("THE MATCH CANNOT START."), "" };
+	}
+
+	// On the internet, the host waits on the server
+	VersusJoin findFar(const VersusCode& code)
+	{
+		constexpr auto patience = std::chrono::seconds(5);
+
+		const VersusProgress progress = { []
+			{ return false; }, [](const std::string&) {} };
+		VersusJoin found = VersusAgreement::join(code, patience, progress);
+		if (found.match == nullptr && found.error.empty())
+			found.error = _("There is no match with this code. Your friend must start the game first, then wait a few seconds.");
+		return found;
+	}
+
+	VersusJoin search(const VersusCode& code)
+	{
+		const auto room = VersusRoom::findNear(code);
+		return room ? join(*room, code) : findFar(code);
 	}
 }   // namespace
 
@@ -75,8 +64,8 @@ void GuiVersusJoin::show(Window* window, const std::string& typed)
 		return;
 	}
 
-	window->pushGui(new GuiLoading<Search>(window, _("LOOKING FOR THE MATCH"), [code](IGuiLoadingHandler*)
-	    { return search(*code); }, [window](const Search& found)
+	window->pushGui(new GuiLoading<VersusJoin>(window, _("LOOKING FOR THE MATCH"), [code](IGuiLoadingHandler*)
+	    { return search(*code); }, [window](const VersusJoin& found)
 	    {
 		    if (found.match == nullptr)
 		    {
@@ -84,7 +73,9 @@ void GuiVersusJoin::show(Window* window, const std::string& typed)
 			    return;
 		    }
 		    const auto play = [window, found]
-		    { GuiVersus::play(window, found.game, found.match); };
+		    {
+			    VersusAgreement::accept(*found.match);
+			    GuiVersus::play(window, found.game, found.match); };
 		    if (found.question.empty())
 			    play();
 		    else

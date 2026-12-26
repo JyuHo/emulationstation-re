@@ -44,8 +44,6 @@ pub struct NetplayData {
     password: Text,
     session: Text,
     nickname: Text,
-    is_announced: bool,
-    relay: Text,
     ping: u16,
 }
 
@@ -163,8 +161,6 @@ unsafe fn netplay<'a>(data: &NetplayData) -> Option<Netplay<'a>> {
             password: data.password.get(),
             session: data.session.get(),
             nickname: data.nickname.get(),
-            is_announced: data.is_announced,
-            relay: data.relay.get(),
             ping: data.ping,
         })
     }

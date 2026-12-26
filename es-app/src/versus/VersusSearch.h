@@ -47,7 +47,6 @@ class VersusSearch
 
 	std::shared_ptr<const Versus> mVersus;
 	FileData* mGame;
-	std::map<std::string, std::string> mRelays;   // their names and "address|port"
 	std::string mRequest;
 	std::optional<std::string> mTicket;
 	VersusOpponent mOpponent;

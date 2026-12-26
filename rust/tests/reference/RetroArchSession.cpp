@@ -17,8 +17,8 @@ namespace es::launcher::reference::retroarch
 	{
 		int netplayPort(const LaunchContext& ctx, const Netplay& netplay)
 		{
-			// the host listens on the port of its options, a client joins the port it was given
-			return netplay.mode == Netplay::Mode::Host ? ctx.settings.getInt("netplay.port", netplay.port) : netplay.port;
+			// the host listens on the port of its options, unless the match gives another one; a client joins the port it was given
+			return netplay.mode == Netplay::Mode::Host && netplay.port == 55435 ? ctx.settings.getInt("netplay.port", netplay.port) : netplay.port;
 		}
 
 		std::string nickname(const LaunchContext& ctx, const Netplay& netplay)

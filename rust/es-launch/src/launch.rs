@@ -114,10 +114,6 @@ pub struct Netplay<'a> {
     pub session: &'a [u8],
     /// Empty for the one of the options
     pub nickname: &'a [u8],
-    /// In the list that everybody can see
-    pub is_announced: bool,
-    /// The server of a match against a friend, or empty
-    pub relay: &'a [u8],
     /// Between the two players of a match, in milliseconds. 0 when nobody has measured it
     pub ping: u16,
 }

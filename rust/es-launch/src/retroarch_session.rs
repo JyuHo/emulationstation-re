@@ -97,10 +97,16 @@ fn set_translation(launch: &Launch, config: &mut Config) {
 }
 
 /// The one who starts the game chooses the port, and gives it to the others
+/// When nobody asks for another one
+const USUAL_PORT: i32 = 55435;
+
 fn port(launch: &Launch, netplay: &Netplay) -> i32 {
     match netplay.mode {
-        Mode::Host => launch.settings.number("netplay.port", netplay.port),
-        Mode::Client | Mode::Spectator => netplay.port,
+        Mode::Host if netplay.port == USUAL_PORT => {
+            launch.settings.number("netplay.port", netplay.port)
+        }
+        // the one of a match is where ES goes
+        Mode::Host | Mode::Client | Mode::Spectator => netplay.port,
     }
 }
 

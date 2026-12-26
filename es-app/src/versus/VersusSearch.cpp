@@ -2,8 +2,6 @@
 
 #include "LocaleES.h"
 #include "es_rust.h"
-#include "utils/StringUtil.h"
-#include "versus/VersusFlycast.h"
 #include "versus/VersusGames.h"
 #include "versus/VersusProgram.h"
 #include "versus/VersusMeeting.h"
@@ -47,8 +45,8 @@ bool VersusSearch::find(const VersusProgress& progress, std::string& error)
 // How far each relay is, and what to ask to the server
 bool VersusSearch::measure(std::string& error)
 {
-	mRelays = VersusRelays::findAll(error);
-	const auto relays = VersusRelays::measure(mRelays);
+	const auto places = VersusRelays::findAll(error);
+	const auto relays = VersusRelays::measure(places);
 	if (relays.empty())
 	{
 		if (error.empty())
@@ -101,16 +99,7 @@ std::shared_ptr<VersusMatch> VersusSearch::meet(FileData* game, const VersusProg
 	const auto code = VersusCode::read(mOpponent.code);
 	if (!code)
 		return nullptr;
-	std::shared_ptr<VersusMatch> match;
-	if (mVersus->isFlycast)
-		match = VersusFlycast::meet(mVersus, game, *code, mOpponent.isHost, progress, error);
-	else if (mOpponent.isHost)
-		match = VersusMeeting::host(mVersus, game, *code, mRelays[mOpponent.relay], error);
-	else
-	{
-		progress.tell(Utils::String::format(_("%s STARTS THE MATCH").c_str(), mOpponent.name.c_str()));
-		match = VersusMeeting::join(mVersus, *code, progress, error);
-	}
+	auto match = VersusMeeting::meet(mVersus, game, *code, mOpponent.isHost, progress, error);
 	if (match != nullptr)
 	{
 		match->ticket = mTicket.value_or("");

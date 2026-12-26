@@ -16,12 +16,10 @@ struct VersusRoom
 	std::string host;   // the name of the player
 	std::string game;   // the name of its file
 	std::string address;
-	std::string session;   // of the relay, or nothing
 	uint16_t port = 0;
 	EsVersusPrints prints{};
 
 	static std::optional<VersusRoom> findNear(const VersusCode& code);   // on the local network, takes one second
-	static std::optional<VersusRoom> findInLobby(const std::string& json, const VersusCode& code, bool& isReadable);
 };
 
 // Reads the answer of the lobby about a relay: "address|port", as RetroArch wants it, or nothing when it is wrong
@@ -37,15 +35,15 @@ struct VersusMatch
 	std::string password;
 	std::string ticket;               // of the server that found the opponent; a friend has none
 	uint16_t ping = 0;                // to this opponent, in milliseconds; unknown for a friend
-	bool announce = true;             // in the public lobby
-	std::string relay;                // "address|port", or nothing
 	std::optional<VersusRoom> room;   // the one to join; the host has none
 
 	// RetroArch joins this port on this computer, and the code is given for it: it only knows how to ask the player
 	std::shared_ptr<EsVersusBridge> bridge;
 	uint16_t bridgePort = 0;
 
-	std::shared_ptr<VersusTunnel> tunnel;   // for Flycast, which goes to the same port
+	// When the match goes through the server. Flycast goes to the same port, and the RetroArch of the host listens there
+	std::shared_ptr<VersusTunnel> tunnel;
+	std::string ready;   // what tells the host to start
 
 	bool openBridge();   // to the room; false when it cannot
 

@@ -12,11 +12,11 @@ use std::time::{Duration, Instant};
 const PACKETS: u8 = 0;
 const HELLO: u8 = 1;
 
-/// Between two messages: the server counts them. Flycast sends one or two packets for each image.
-const GAP: Duration = Duration::from_millis(30);
-const PATIENCE: Duration = Duration::from_millis(100);
+/// Between two messages: the server counts them. A game sends one or two packets for each image.
+pub(crate) const GAP: Duration = Duration::from_millis(30);
+pub(crate) const PATIENCE: Duration = Duration::from_millis(100);
 /// What the server accepts
-const LARGEST: usize = 8 * 1024;
+pub(crate) const LARGEST: usize = 8 * 1024;
 const PACKET: usize = 4 * 1024;
 
 /// The room of a code, on the server: it does not tell the code
