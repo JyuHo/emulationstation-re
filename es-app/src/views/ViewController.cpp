@@ -9,10 +9,6 @@
 // persists the current selection for the next start.
 #include "views/ViewController.h"
 
-#include "animations/Animation.h"
-#include "animations/LambdaAnimation.h"
-#include "animations/LaunchAnimation.h"
-#include "animations/MoveCameraAnimation.h"
 #include "guis/GuiMenu.h"
 #include "views/gamelist/DetailedGameListView.h"
 #include "views/gamelist/IGameListView.h"
@@ -96,7 +92,7 @@ void ViewController::saveState()
 }
 
 ViewController::ViewController(Window* window)
-    : GuiComponent(window), mCurrentView(nullptr), mCamera(Transform4x4f::Identity()), mFadeOpacity(0), mLockInput(false)
+    : GuiComponent(window), mCurrentView(nullptr), mStage(es_stage_new(), es_stage_free), mSeen(*es_stage_seen(mStage.get()))
 {
 	mSystemListView = nullptr;
 	mState.viewing = NOTHING;
@@ -205,7 +201,7 @@ void ViewController::goToSystemView(SystemData* system, bool forceImmediate)
 	}
 
 	// Realign translation
-	mCamera.translation().x() = -(systemId * (float)Renderer::getScreenWidth());
+	es_stage_put(mStage.get(), systemId * (float)Renderer::getScreenWidth());
 
 	mState.viewing = SYSTEM_SELECT;
 	mState.system = dest;
@@ -216,7 +212,7 @@ void ViewController::goToSystemView(SystemData* system, bool forceImmediate)
 
 	mCurrentView = systemList;
 
-	playViewTransition(forceImmediate);
+	playViewTransition();
 }
 
 void ViewController::goToNextGameList()

@@ -1,9 +1,5 @@
 #include "views/ViewController.h"
 
-#include "animations/Animation.h"
-#include "animations/LambdaAnimation.h"
-#include "animations/LaunchAnimation.h"
-#include "animations/MoveCameraAnimation.h"
 #include "guis/GuiMenu.h"
 #include "views/gamelist/DetailedGameListView.h"
 #include "views/gamelist/IGameListView.h"
@@ -87,7 +83,7 @@ void ViewController::goToGameList(SystemData* system, bool forceImmediate)
 		float offX = sysList->getPosition().x();
 		sysList->setPosition(view->getPosition().x(), sysList->getPosition().y());
 		offX = sysList->getPosition().x() - offX;
-		mCamera.translation().x() -= offX;
+		es_stage_follow(mStage.get(), offX);
 	}
 	else if (mState.viewing == GAME_LIST && mState.system != nullptr)
 	{
@@ -109,7 +105,7 @@ void ViewController::goToGameList(SystemData* system, bool forceImmediate)
 						gameList.second->setPosition(((id + turn + count) % count) * (float)Renderer::getScreenWidth(), (float)Renderer::getScreenHeight() * 2);
 				}
 
-				mCamera.translation().x() = -currentView->getPosition().x();
+				es_stage_put(mStage.get(), currentView->getPosition().x());
 			}
 		}
 	}
@@ -135,77 +131,11 @@ void ViewController::goToGameList(SystemData* system, bool forceImmediate)
 			mCurrentView->onHide();
 
 		mCurrentView = view;
-		playViewTransition(forceImmediate);
+		playViewTransition();
 	}
 	else
 	{
-		cancelAnimation(0);
+		es_stage_stop(mStage.get());
 		mDeferPlayViewTransitionTo = view;
-	}
-}
-
-void ViewController::playViewTransition(bool forceImmediate)
-{
-	if (mCurrentView)
-		mCurrentView->onShow();
-
-	Vector3f target(Vector3f::Zero());
-	if (mCurrentView)
-		target = mCurrentView->getPosition();
-
-	// no need to animate, we're not going anywhere (probably goToNextGamelist() or goToPrevGamelist() when there's only 1 system)
-	if (target == -mCamera.translation() && !isAnimationPlaying(0))
-		return;
-
-	std::string themeTransition;
-	if (getState().system != nullptr && getState().system->getTheme() != nullptr)
-		themeTransition = getState().system->getTheme()->getDefaultTransition();
-
-	const std::string chosenTransition = Settings::TransitionStyle();
-	const auto transition = es_view_transition(Utils::RustText::view(chosenTransition), Utils::RustText::view(themeTransition), Settings::PowerSaverMode() == "instant");
-
-	if (transition == ES_VIEW_FADE)
-	{
-		// fade
-		// stop whatever's currently playing, leaving mFadeOpacity wherever it is
-		cancelAnimation(0);
-
-		auto fadeFunc = [this](float t)
-		{
-			mFadeOpacity = Math::lerp(0, 1, t);
-		};
-
-		const static int FADE_DURATION = 240;   // fade in/out time
-		const static int FADE_WAIT = 320;       // time to wait between in/out
-		setAnimation(new LambdaAnimation(fadeFunc, FADE_DURATION), 0, [this, fadeFunc, target]
-		    {
-			this->mCamera.translation() = -target;
-			updateHelpPrompts();
-			setAnimation(new LambdaAnimation(fadeFunc, FADE_DURATION), FADE_WAIT, nullptr, true); });
-
-		// fast-forward animation if we're partway faded
-		if (target == -mCamera.translation())
-		{
-			// not changing screens, so cancel the first half entirely
-			advanceAnimation(0, FADE_DURATION);
-			advanceAnimation(0, FADE_WAIT);
-			advanceAnimation(0, FADE_DURATION - (int)(mFadeOpacity * FADE_DURATION));
-		}
-		else
-			advanceAnimation(0, (int)(mFadeOpacity * FADE_DURATION));
-	}
-	else if (transition == ES_VIEW_SLIDE)
-	{
-		// slide or simple slide
-		setAnimation(new MoveCameraAnimation(mCamera, target));
-		updateHelpPrompts();   // update help prompts immediately
-	}
-	else
-	{
-		// instant
-		setAnimation(new LambdaAnimation([this, target](float)
-		    { this->mCamera.translation() = -target; }, 1));
-
-		updateHelpPrompts();
 	}
 }

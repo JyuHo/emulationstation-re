@@ -5,8 +5,6 @@
 
 #include "animations/Animation.h"
 #include "animations/LambdaAnimation.h"
-#include "animations/LaunchAnimation.h"
-#include "animations/MoveCameraAnimation.h"
 #include "guis/GuiMenu.h"
 #include "views/gamelist/DetailedGameListView.h"
 #include "views/gamelist/IGameListView.h"
@@ -42,8 +40,6 @@
 #include "guis/GuiNetPlay.h"
 #include "Gamelist.h"
 #include "GameVersions.h"
-
-static const int RETURN_HOLD = 250;
 
 void ViewController::launch(FileData* game, LaunchGameOptions options, Vector3f center, Vector2f targetSize, bool allowCheckLaunchOptions)
 {
@@ -130,123 +126,5 @@ void ViewController::launch(FileData* game, LaunchGameOptions options, Vector3f 
 	if (allowCheckLaunchOptions)
 		missingBios = checkMissingBiosAsync(game);
 
-	// stop zooming once the game art fills the screen, keeping its aspect ratio
-	float zoom = 1.0f;
-	if (targetSize.x() > 0 && targetSize.y() > 0)
-		zoom = Math::clamp(Math::min(Renderer::getScreenWidth() / targetSize.x(), Renderer::getScreenHeight() / targetSize.y()), 1.0f, 4.25f);
-
-	Transform4x4f origCamera = mCamera;
-	origCamera.translation() = -mCurrentView->getPosition();
-
-	center += mCurrentView->getPosition();
-	stopAnimation(1);                    // make sure the fade in isn't still playing
-	mWindow->stopNotificationPopups();   // make sure we disable any existing info popup
-	mLockInput = true;
-
-	GuiComponent::isLaunchTransitionRunning = true;
-
-	std::string transition_style = Settings::GameTransitionStyle();
-	if (transition_style.empty() || transition_style == "auto")
-		transition_style = Settings::TransitionStyle();
-
-	if (Settings::PowerSaverMode() == "instant")
-		transition_style = "instant";
-
-	if (transition_style == "auto")
-		transition_style = "fast slide";
-
-	if (Settings::PowerSaverMode() == "instant")
-		transition_style = "instant";
-
-	if (transition_style == "fade & slide")
-		transition_style = "slide";
-
-	bool keepSplash = true;
-	// the slide ends zoomed on the game art, which stays on screen until the emulator covers it
-	keepSplash = (transition_style != "slide" && transition_style != "fast slide") || zoom <= 1.0f;
-	if (!Settings::getInstance()->getBool("HideWindow") && keepSplash)
-		mWindow->setCustomSplashScreen(game->getImagePath(), game->getName(), game);
-
-	// Workaround, the grid scale has problems when sliding giving bad effects
-	// if (transition_style == "slide" && mCurrentView->isKindOf<GridGameListView>())
-	// transition_style = "fade";
-
-	if (transition_style == "fade" || transition_style == "fast fade")
-	{
-		int fadeDuration = (transition_style == "fast fade") ? 400 : 800;   // Halve the duration for fast fade
-		// fade out, launch game, fade back in
-		auto fadeFunc = [this](float t)
-		{ mFadeOpacity = Math::lerp(0.0f, 1.0f, t); };
-
-		setAnimation(new LambdaAnimation(fadeFunc, fadeDuration), 0, [this, game, fadeFunc, options, center, targetSize, missingBios]
-		    {
-			if (missingBios.valid() && missingBios.get())
-			{
-				setAnimation(new LambdaAnimation(fadeFunc, 800), 0, [this, game, options, center, targetSize] { GuiComponent::isLaunchTransitionRunning = false; mLockInput = false; mWindow->closeSplashScreen(); promptMissingBios(game, options, center, targetSize); }, true, 3);
-				return;
-			}
-
-			if (doLaunchGame(game, options))
-			{
-				GuiComponent::isLaunchTransitionRunning = false;
-
-				Window* w = mWindow;
-				mWindow->postToUiThread([w]() { reloadAllGames(w, false); });
-			}
-			else
-			{
-				setAnimation(new LambdaAnimation(fadeFunc, 800), 0, [this] { GuiComponent::isLaunchTransitionRunning = false; mLockInput = false; mWindow->closeSplashScreen(); }, true, 3);
-				this->onFileChanged(game, FILE_METADATA_CHANGED);
-			} });
-	}
-	else if (transition_style == "slide" || transition_style == "fast slide")
-	{
-		int slideDuration = (transition_style == "fast slide") ? 750 : 1500;   // Halve the duration for fast slide
-		// move camera to zoom in on center + fade out, launch game, come back in
-		setAnimation(new LaunchAnimation(mCamera, mFadeOpacity, center, slideDuration, zoom), 0, [this, origCamera, center, targetSize, zoom, game, options, missingBios]
-		    {			
-			if (missingBios.valid() && missingBios.get())
-			{
-				setAnimation(new LaunchAnimation(mCamera, origCamera, mFadeOpacity, center, 600, zoom), 0, [this, game, options, center, targetSize] { GuiComponent::isLaunchTransitionRunning = false; mLockInput = false; mWindow->closeSplashScreen(); promptMissingBios(game, options, center, targetSize); }, true, 3);
-				return;
-			}
-
-			if (doLaunchGame(game, options))
-			{
-				GuiComponent::isLaunchTransitionRunning = false;
-
-				Window* w = mWindow;
-				mWindow->postToUiThread([w]() { reloadAllGames(w, false); });
-			}
-			else
-			{
-				setAnimation(new LaunchAnimation(mCamera, origCamera, mFadeOpacity, center, 600, zoom), RETURN_HOLD, [this] { GuiComponent::isLaunchTransitionRunning = false; mLockInput = false; mWindow->closeSplashScreen(); }, true, 3);
-				this->onFileChanged(game, FILE_METADATA_CHANGED);
-			} });
-	}
-	else   // instant
-	{
-		setAnimation(new LaunchAnimation(mCamera, mFadeOpacity, center, 10, zoom), 0, [this, origCamera, center, targetSize, zoom, game, options, missingBios]
-		    {			
-			if (missingBios.valid() && missingBios.get())
-			{
-				setAnimation(new LaunchAnimation(mCamera, origCamera, mFadeOpacity, center, 10, zoom), 0, [this, game, options, center, targetSize] { GuiComponent::isLaunchTransitionRunning = false; mLockInput = false; mWindow->closeSplashScreen(); promptMissingBios(game, options, center, targetSize); }, true, 3);
-				return;
-			}
-
-			if (doLaunchGame(game, options))
-			{
-				GuiComponent::isLaunchTransitionRunning = false;
-
-				Window* w = mWindow;
-				mWindow->postToUiThread([w]() { reloadAllGames(w, false); });
-			}
-			else
-			{
-				setAnimation(new LaunchAnimation(mCamera, origCamera, mFadeOpacity, center, 10, zoom), 0, [this] { GuiComponent::isLaunchTransitionRunning = false; mLockInput = false; mWindow->closeSplashScreen(); }, true, 3);
-				this->onFileChanged(game, FILE_METADATA_CHANGED);
-			} });
-	}
-
-	mWindow->normalizeNextUpdate();   // Ensure the beginning of the animation plays
+	leaveForGame({ game, std::move(options), center, targetSize, missingBios });
 }

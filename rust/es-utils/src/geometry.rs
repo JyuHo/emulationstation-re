@@ -16,7 +16,7 @@ impl Transform {
         1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
     ]);
 
-    fn column(&self, index: usize) -> Vector {
+    pub(crate) fn column(&self, index: usize) -> Vector {
         std::array::from_fn(|row| self.0[index * 4 + row])
     }
 
