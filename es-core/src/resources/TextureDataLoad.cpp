@@ -36,7 +36,7 @@ bool TextureData::loadFromPdf(int pageIndex)
 	{
 		std::lock_guard<std::mutex> sizeLock(mMutex);
 		if (!mMaxSize.empty())
-			dpi = (int)Math::clamp(mMaxSize.y() / 6, 32, 300);
+			dpi = (int)Math::clamp(32, 300, mMaxSize.y() / 6);
 	}
 
 	auto files = PdfHandler->extractPdfImages(mPath, pageIndex, pageIndex, dpi);

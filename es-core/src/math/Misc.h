@@ -18,7 +18,7 @@ namespace Math
 	int   max         (const int _num1, const int _num2);
 	float min         (const float _num1, const float _num2);
 	float max         (const float _num1, const float _num2);
-	float clamp       (const float _num, const float _min, const float _max);
+	float clamp(const float _min, const float _max, const float _num);
 	float round       (const float _num);
 
 	// A component size as a texture rasterization size: themes can give negative sizes (grids),
