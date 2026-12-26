@@ -12,9 +12,6 @@ GuiGamelistOptions::~GuiGamelistOptions()
 	if (mSystem == nullptr)
 		return;
 
-	for (const auto& saveFunc : mSaveFuncs)
-		saveFunc();
-
 	bool saveSort = !fromPlaceholder || mSystem == CollectionSystemManager::get()->getCustomCollectionsBundle();
 
 	// apply sort
@@ -27,26 +24,6 @@ GuiGamelistOptions::~GuiGamelistOptions()
 		getGamelist()->onFileChanged(root, FILE_SORTED);
 	}
 
-	Vector2f gridSizeOverride(0, 0);
-
-	if (mGridSize != nullptr)
-	{
-		auto str = mGridSize->getSelected();
-
-		size_t divider = str.find('x');
-		if (divider != std::string::npos)
-		{
-			std::string first = str.substr(0, divider);
-			std::string second = str.substr(divider + 1, std::string::npos);
-
-			gridSizeOverride = Vector2f((float)Utils::String::toDouble(first), (float)Utils::String::toDouble(second));
-		}
-		else
-			gridSizeOverride = mSystem->getGridSizeOverride();
-	}
-	else
-		gridSizeOverride = mSystem->getGridSizeOverride();
-
 	std::string viewMode = mViewMode->getSelected();
 
 	if (mSystem->getSystemViewMode() != (viewMode == "automatic" ? "" : viewMode))
@@ -56,17 +33,11 @@ GuiGamelistOptions::~GuiGamelistOptions()
 				Settings::getInstance()->setString(sm.first, "");
 	}
 
-	bool viewModeChanged = mSystem->setSystemViewMode(viewMode, gridSizeOverride);
+	bool viewModeChanged = mSystem->setSystemViewMode(viewMode, mSystem->getGridSizeOverride());
 
 	Settings::getInstance()->saveFile();
 
-	if (mReloadAll)
-	{
-		mWindow->renderSplashScreen(_("Loading..."));
-		ViewController::get()->reloadAll(mWindow);
-		mWindow->closeSplashScreen();
-	}
-	else if (mFiltersChanged || viewModeChanged)
+	if (mFiltersChanged || viewModeChanged)
 	{
 		if (viewModeChanged)
 		{

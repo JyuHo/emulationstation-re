@@ -8,6 +8,7 @@
 #include "GuiComponent.h"
 
 class IGameListView;
+struct EsMenuEntry;
 class SystemData;
 
 class GuiGamelistOptions : public GuiComponent
@@ -25,20 +26,24 @@ class GuiGamelistOptions : public GuiComponent
 	bool onMouseClick(int button, bool pressed, int x, int y) override;
 
   private:
-	inline void addSaveFunc(const std::function<void()>& func)
-	{
-		mSaveFuncs.push_back(func);
-	};
+	// What is true of the list, and the entries that Rust gives for it
+	bool isRealGame() const;
+	uint32_t facts();
+	void addEntries();
+	void addMenuEntry(const EsMenuEntry& entry);
 
-	void setupNavigation(bool isInRelevancyMode);
+	// The rows made here
+	void addTextFilterToMenu();
+	void addFilters();
 	void addJumpToLetterRow();
 	void addSortRow();
-	void setupCollections(bool isInRelevancyMode);
-	void setupView(bool isInRelevancyMode, FileData* file);
+	void addCollectionFilters();
+	void setupViewStyles();
 
-	void addTextFilterToMenu();
+	// What the entries do
+	void resetFilters();
+	void selectRandomGame();
 	void openGamelistFilter();
-	void openMetaDataEd();
 	void jumpToLetter();
 	void editCollectionFilters();
 	void createNewCollectionFilter();
@@ -58,15 +63,13 @@ class GuiGamelistOptions : public GuiComponent
 	std::shared_ptr<GuiComponent> mTextFilter;
 
 	std::shared_ptr<OptionListComponent<std::string>> mViewMode;
-	std::shared_ptr<OptionListComponent<std::string>> mGridSize;
 
 	SystemData* mSystem;
+	SystemData* getOptionsSystem();
+	FileData* mCursor;   // the game chosen when the menu opens
 	IGameListView* getGamelist();
 	bool fromPlaceholder;
 	bool mFiltersChanged;
-
-	std::vector<std::function<void()>> mSaveFuncs;
-	bool mReloadAll;
 
 	IGameListView* mGamelist;
 };

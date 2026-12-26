@@ -79,6 +79,7 @@ mod netplay_games;
 mod notifications;
 mod numbers;
 mod online;
+mod option_menus;
 mod pad;
 mod pad_config;
 mod path;

@@ -204,13 +204,26 @@ def take(program, out, theme):
             with open(out / f"{name}.log", "w") as log:
                 try:
                     options = ["--render-demo-capture", str(out)] if name == "demo" else []
+                    # Aborted when it takes too long: the core says where it was stuck
                     code = subprocess.run(
-                        [program, "--no-splash", "--windowed", "--resolution", "1280", "720", *options],
+                        [
+                            "timeout",
+                            "--signal=ABRT",
+                            "120",
+                            program,
+                            "--no-splash",
+                            "--windowed",
+                            "--resolution",
+                            "1280",
+                            "720",
+                            *options,
+                        ],
                         env=environment,
                         stdout=log,
                         stderr=log,
                         timeout=180,
                     ).returncode
+                    code = "too long" if code == 124 else code
                 except subprocess.TimeoutExpired:
                     code = "too long"
             missing = [

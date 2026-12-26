@@ -1,7 +1,7 @@
 // Loaded before SDL (LD_PRELOAD), plays a script in EmulationStation and writes what is on the screen, without any
 // change to its code. The clock only moves with the frames, so that two runs draw the same thing. See screens.py.
 //
-// SCREENS_SCRIPT: steps separated by ";"   wait <frames>   key <name of SDL>   text <text>   shot <name>   quit
+// SCREENS_SCRIPT: steps separated by ";"   wait <frames>   key <name of SDL>   down <name>   up <name>   text <text>   shot <name>   quit
 // SCREENS_OUT: the folder of the pictures
 
 #define _GNU_SOURCE
@@ -71,22 +71,19 @@ bool SDL_PollEvent(SDL_Event* event)
 	return poll(event);
 }
 
-static void pushKey(const char* name)
+static void pushKey(const char* name, bool isDown)
 {
 	SDL_Event event;
 	SDL_zero(event);
-	event.type = SDL_EVENT_KEY_DOWN;
+	event.type = isDown ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
 	event.key.timestamp = SDL_MS_TO_NS(atomic_load(&ticks));
 	event.key.key = SDL_GetKeyFromName(name);
-	event.key.down = true;
+	event.key.down = isDown;
 	if (event.key.key == SDLK_UNKNOWN)
 	{
 		fprintf(stderr, "screens: unknown key %s\n", name);
 		_exit(3);
 	}
-	push(event);
-	event.type = SDL_EVENT_KEY_UP;
-	event.key.down = false;
 	push(event);
 }
 
@@ -123,7 +120,14 @@ static void play(SDL_Window* window)
 		if (strncmp(step, "wait ", 5) == 0)
 			waiting = atoi(value);
 		else if (strncmp(step, "key ", 4) == 0)
-			pushKey(value);
+		{
+			pushKey(value, true);
+			pushKey(value, false);
+		}
+		else if (strncmp(step, "down ", 5) == 0)
+			pushKey(value, true);
+		else if (strncmp(step, "up ", 3) == 0)
+			pushKey(value, false);
 		else if (strncmp(step, "shot ", 5) == 0)
 			shoot(window, value);
 		else if (strncmp(step, "text ", 5) == 0)

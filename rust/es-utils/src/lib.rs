@@ -100,6 +100,7 @@ pub mod nintendo64;
 pub mod notifications;
 pub mod numbers;
 pub mod online;
+pub mod option_menus;
 pub mod pad;
 pub mod pad_config;
 pub mod path;
