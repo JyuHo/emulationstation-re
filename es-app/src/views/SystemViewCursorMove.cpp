@@ -6,7 +6,6 @@
 // responsive instead of queuing stale transitions.
 #include "views/SystemView.h"
 
-#include "animations/LambdaAnimation.h"
 #include "guis/GuiMsgBox.h"
 #include "views/UIModeController.h"
 #include "views/ViewController.h"
@@ -52,72 +51,13 @@ void SystemView::onCursorChanged(const CursorState& state)
 	// update help style
 	updateHelpPrompts();
 
-	// the shortest way can go over an end
-	const int count = (int)mEntries.size();
-	const float endPos = es_carousel_nearest(mCamOffset, (float)mCursor, (float)count);
-
-	// animate mSystemInfo's opacity (fade out, wait, fade back in)
-	cancelAnimation(1);
-	cancelAnimation(2);
-
-	const auto transition = es_systems_transition(Utils::RustText::view(Settings::TransitionStyle()), Utils::RustText::view(mExtraTransitionType));
-	bool goFast = transition == ES_SYSTEMS_INSTANT || mSystemInfoDelay == 0;
-	const float infoStartOpacity = mSystemInfo.getOpacity() / 255.f;
-
-	Animation* infoFadeOut = new LambdaAnimation(
-	    [infoStartOpacity, this](float t)
-	    {
-		    mSystemInfo.setOpacity((unsigned char)(Math::lerp(infoStartOpacity, 0.f, t) * 255));
-	    },
-	    (int)(infoStartOpacity * (goFast ? 10 : 150)));
-
-	unsigned int gameCount = getSelected()->getGameCountInfo()->visibleGames;
-
 	updateExtraTextBinding();
 
-	// also change the text after we've fully faded out
-	setAnimation(infoFadeOut, 0, [this, gameCount]
-	    {
-				if (!getSelected()->isGameSystem() && !getSelected()->isGroupSystem())
-					mSystemInfo.setText(_("CONFIGURATION"));
-				else if (mSystemInfoCountOnly)
-					mSystemInfo.setText(std::to_string(gameCount));
-				else
-				{
-					std::stringstream ss;
-					char strbuf[256];
-
-					if (getSelected() == CollectionSystemManager::get()->getCustomCollectionsBundle())
-					{
-						int collectionCount = getSelected()->getRootFolder()->getChildren().size();
-						snprintf(strbuf, 256, ngettext("%i COLLECTION", "%i COLLECTIONS", collectionCount), collectionCount);
-					}
-					else if (getSelected()->hasPlatformId(PlatformIds::PLATFORM_IGNORE) && !getSelected()->isCollection())
-						snprintf(strbuf, 256, ngettext("%i ITEM", "%i ITEMS", gameCount), gameCount);
-					else
-						snprintf(strbuf, 256, ngettext("%i GAME", "%i GAMES", gameCount), gameCount);
-
-					ss << strbuf;
-					mSystemInfo.setText(ss.str());
-				}
-
-				mSystemInfo.onShow(); }, false, 1);
-
-	if (!mSystemInfo.hasStoryBoard())
-	{
-		Animation* infoFadeIn = new LambdaAnimation(
-		    [this](float t)
-		    {
-			    mSystemInfo.setOpacity((unsigned char)(Math::lerp(0.f, 1.f, t) * 255));
-		    },
-		    goFast ? 10 : 300);
-
-		// wait 600ms to fade in
-		setAnimation(infoFadeIn, goFast ? 0 : mSystemInfoDelay, nullptr, false, 2);
-	}
+	const EsSystemsSelection selected = selection();
+	const EsSystemsChange change = es_systems_select(mStage.get(), &selected);
 
 	// no need to animate transition, we're not going anywhere (probably mEntries.size() == 1)
-	if (endPos == mCamOffset && endPos == mExtrasCamOffset)
+	if (!change.isMoving)
 		return;
 
 	// tts
@@ -127,42 +67,81 @@ void SystemView::onCursorChanged(const CursorState& state)
 		Scripting::fireEvent("system-selected", getSelected()->getName());
 	}
 
-	if (mLastCursor == mCursor)
+	if (!change.isNew)
 		return;
 
-	int oldCursor = mLastCursor;
-	mLastCursor = mCursor;
-
-	bool move_carousel = Settings::getInstance()->getBool("MoveCarousel");
-	if (Settings::PowerSaverMode() == "instant")
-		move_carousel = false;
-
-	const EsSystemsMove move = { mCamOffset, endPos, (float)count, transition, move_carousel };
-	Animation* anim = new LambdaAnimation([this, move, oldCursor](float t)
-	    {
-		    const EsSystemsPlace place = es_systems_place(&move, t);
-		    mCamOffset = place.carousel;
-		    mExtrasCamOffset = place.extras;
-		    mExtrasFadeOpacity = place.fade;
-		    mExtrasFadeMove = place.shift;
-		    mExtrasFadeOldCursor = move.transition == ES_SYSTEMS_FADE || move.transition == ES_SYSTEMS_FADE_AND_SLIDE ? oldCursor : -1; },
-	    es_systems_duration(&move, mExtraTransitionSpeed));
-
-	for (int i = 0; i < count; i++)
-		if (i != oldCursor && i != mCursor)
+	for (int i = 0; i < selected.count; i++)
+		if (i != change.last && i != selected.cursor)
 			activateExtras(i, false);
 
-	activateExtras(mCursor);
+	activateExtras(selected.cursor);
+	if (change.isInterrupted)
+		hideOtherExtras();
+}
 
-	setAnimation(anim, 0, [this]
-	    {
-			mExtrasFadeOpacity = 0.0f;
-			mExtrasFadeMove = 0.0f;
-			mExtrasFadeOldCursor = -1;
+// The selected system, with what the settings and the theme say of the move to it
+EsSystemsSelection SystemView::selection()
+{
+	const std::string chosen = Settings::TransitionStyle();
+	return {
+		.cursor = mCarousel.getCursorIndex(),
+		.count = (int)mEntries.size(),
+		.time = mExtraTransitionSpeed,
+		.informationWait = mSystemInfoDelay,
+		.transition = es_systems_transition(Utils::RustText::view(chosen), Utils::RustText::view(mExtraTransitionType)),
+		.movesCarousel = Settings::getInstance()->getBool("MoveCarousel") && Settings::PowerSaverMode() != "instant",
+		.informationOpacity = mSystemInfo.getOpacity(),
+		.hasStoryboard = mSystemInfo.hasStoryBoard()
+	};
+}
 
-			int currentCursor = mCarousel.getCursorIndex();
+// What the stage does after a frame
+void SystemView::showStage(const EsSystemsUpdate& update)
+{
+	if (update.isArrived)
+		hideOtherExtras();
 
-			for (int i = 0; i < (int)mEntries.size(); i++)
-				if (i != currentCursor)
-					activateExtras(i, false); }, false, 0);
+	if (update.hasInformationOpacity)
+		mSystemInfo.setOpacity(update.informationOpacity);
+
+	// the text changes once it has faded out
+	if (update.isInformationGone)
+	{
+		mSystemInfo.setText(informationText());
+		mSystemInfo.onShow();
+	}
+}
+
+void SystemView::hideOtherExtras()
+{
+	const int cursor = mCarousel.getCursorIndex();
+	for (int i = 0; i < (int)mEntries.size(); i++)
+		if (i != cursor)
+			activateExtras(i, false);
+}
+
+std::string SystemView::informationText()
+{
+	SystemData* system = getSelected();
+	if (!system->isGameSystem() && !system->isGroupSystem())
+		return _("CONFIGURATION");
+
+	const unsigned int gameCount = system->getGameCountInfo()->visibleGames;
+	if (mSystemInfoCountOnly)
+		return std::to_string(gameCount);
+
+	const auto countOf = [](const char* text, int count)
+	{
+		char buffer[256];
+		snprintf(buffer, sizeof(buffer), text, count);
+		return std::string(buffer);
+	};
+	if (system == CollectionSystemManager::get()->getCustomCollectionsBundle())
+	{
+		const int collectionCount = system->getRootFolder()->getChildren().size();
+		return countOf(ngettext("%i COLLECTION", "%i COLLECTIONS", collectionCount), collectionCount);
+	}
+	if (system->hasPlatformId(PlatformIds::PLATFORM_IGNORE) && !system->isCollection())
+		return countOf(ngettext("%i ITEM", "%i ITEMS", gameCount), gameCount);
+	return countOf(ngettext("%i GAME", "%i GAMES", gameCount), gameCount);
 }

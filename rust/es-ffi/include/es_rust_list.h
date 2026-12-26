@@ -41,7 +41,7 @@ extern "C"
 	float es_carousel_nearest(float from, float to, float count);             // where to go for the shortest way
 	int32_t es_carousel_ten_further(int32_t cursor, bool isForward, int32_t count);
 
-	// The view of the systems, with the pictures and texts of each one: its extras
+	// How the view of the systems goes from one to another, see es_rust_systems.h
 	enum EsSystemsTransition : uint8_t
 	{
 		ES_SYSTEMS_FADE,
@@ -49,28 +49,7 @@ extern "C"
 		ES_SYSTEMS_SLIDE,
 		ES_SYSTEMS_INSTANT
 	};
-	struct EsSystemsMove
-	{
-		float from;
-		float to;   // as es_carousel_nearest gives it
-		float count;
-		EsSystemsTransition transition;
-		bool movesCarousel;
-	};
-	struct EsSystemsPlace
-	{
-		float carousel;
-		float extras;
-		float fade;    // how much the old extras are still there, from 1 to 0
-		float shift;   // how far the new extras still are from their place, from 1 to 0
-	};
 	EsSystemsTransition es_systems_transition(EsText chosen, EsText byTheme);
-	EsSystemsPlace es_systems_place(const EsSystemsMove* move, float time);   // time: from 0 to 1
-	float es_systems_duration(const EsSystemsMove* move, float asked);
-	float es_systems_shift(int32_t old, int32_t cursor, int32_t count, float shift);                                     // for a view of one
-	size_t es_systems_visible(float extras, int32_t cursor, int32_t fading, int32_t count, int32_t out[4]);              // the systems whose extras can be seen
-	void es_systems_neighbours(int32_t cursor, int32_t count, int32_t out[5], bool isNext[5]);                           // the closest ones last
-	size_t es_systems_to_group(EsTexts groups, size_t cursor, bool isForward);                                           // groups: the one of each system
 }
 
 #endif   // ES_RUST_LIST_H

@@ -74,6 +74,7 @@ void SystemView::update(int deltaTime)
 		sb->update(deltaTime);
 
 	updateVisibleExtras(deltaTime);
+	showStage(es_systems_update(mStage.get(), deltaTime));
 
 	GuiComponent::update(deltaTime);
 

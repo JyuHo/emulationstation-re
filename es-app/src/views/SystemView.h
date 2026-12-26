@@ -25,6 +25,7 @@
 #include <unordered_set>
 
 #include "SystemViewControlWrapper.h"
+#include "es_rust_systems.h"
 
 class AnimatedImageComponent;
 class SystemData;
@@ -109,10 +110,17 @@ private:
 	void	 getDefaultElements(void);
 	void	 getCarouselFromTheme(const ThemeData::ThemeElement* elem);
 
-	void	 renderCarousel(const Transform4x4f& parentTrans);
-	void	 renderExtras(const Transform4x4f& parentTrans, float lower, float upper);
-	void	 renderInfoBar(const Transform4x4f& trans);
-	
+	std::vector<int32_t> visibleSystems() const;
+	EsSystemsSelection selection();
+	void showStage(const EsSystemsUpdate& update);
+	void hideOtherExtras();
+	std::string informationText();
+
+	EsSystemsScene scene(const Transform4x4f& trans);
+	std::vector<EsSystemsStep> steps(const Transform4x4f& trans);
+	void renderStep(const EsSystemsStep& step, const Transform4x4f& trans);
+	void renderExtra(const EsSystemsStep& step);
+
 	ControlWrapper						mCarousel;
 
 	TextComponent						mSystemInfo;
@@ -120,11 +128,8 @@ private:
 	std::vector<GuiComponent*>			mStaticBackgrounds;
 	std::vector<SystemViewData>			mEntries;
 
-	float			mCamOffset;
-	float			mExtrasCamOffset;
-	float			mExtrasFadeOpacity;
-	float			mExtrasFadeMove;
-	int				mExtrasFadeOldCursor;
+	// The move from a system to another and the information about it, in Rust
+	std::unique_ptr<EsSystemStage, decltype(&es_systems_free)> mStage;
 
 	bool mViewNeedsReload;
 	std::atomic<bool> mNetworkBindingsDirty{ false };   // set by the watcher thread
@@ -132,8 +137,6 @@ private:
 	bool			mScreensaverActive;
 
 	MultiStateInput mYButton;
-
-	int				mLastCursor;
 
 	float			mSystemInfoDelay;
 	bool			mSystemInfoCountOnly;

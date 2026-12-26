@@ -116,7 +116,7 @@ public:
 	}
 
 	// IList wrapped methods
-	int getCursorIndex()
+	int getCursorIndex() const
 	{
 		if (mText) return mText->getCursorIndex();
 		if (mGrid) return mGrid->getCursorIndex();
