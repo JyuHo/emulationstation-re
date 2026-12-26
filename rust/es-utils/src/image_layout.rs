@@ -271,9 +271,13 @@ pub fn video_opacity(time: f32) -> f32 {
     if time >= 1.0 {
         return time;
     }
+    (1.0 - f64::from(appearance(time))) as f32
+}
+
+/// The opacity of what the video replaces.
+pub fn appearance(time: f32) -> f32 {
     let left = (1.0 - f64::from(time)) as f32 - 1.0;
-    let shown = (left * left * left + 1.0).clamp(0.0, 1.0);
-    (1.0 - f64::from(shown)) as f32
+    (left * left * left + 1.0).clamp(0.0, 1.0)
 }
 
 /// The colors of the reflection of a picture, at its top and at its bottom. `parts` is what is left of the

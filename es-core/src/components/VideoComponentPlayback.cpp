@@ -9,45 +9,23 @@
 #include <SDL3/SDL_timer.h>
 #include "LocaleES.h"
 
-#define FADE_TIME_MS 400
+unsigned VideoComponent::getStartDelay() const
+{
+	return PowerSaver::getMode() == PowerSaver::INSTANT ? 0 : mConfig.startDelay;
+}
 
 void VideoComponent::handleStartDelay()
 {
-	// Only play if any delay has timed out
-	if (!mStartDelayed || mIsWaitingForVideoToStart)
+	if (!es_video_is_due(&mPlayback, SDL_GetTicks()))
 		return;
-
-	// Timeout not yet completed
-	if (mStartTime > SDL_GetTicks())
-		return;
-
-	// Completed
-	mStartDelayed = false;
-	// Clear the playing flag so startVideo works
-	mIsPlaying = false;
-
-	mIsWaitingForVideoToStart = true;
 
 	startVideo();
-
-	if (mIsPlaying)
-		mIsWaitingForVideoToStart = false;
+	es_video_settle(&mPlayback);
 }
 
 void VideoComponent::onVideoStarted()
 {
-	mIsWaitingForVideoToStart = false;
-
-	if (mConfig.startDelay == 0 || PowerSaver::getMode() == PowerSaver::INSTANT)
-	{
-		mFadeIn = 1.0f;
-		mIsPlaying = true;
-	}
-	else
-	{
-		mFadeIn = 0.0f;
-		mIsPlaying = true;
-	}
+	es_video_started(&mPlayback, getStartDelay() != 0);
 }
 
 void VideoComponent::handleLooping()
@@ -56,117 +34,51 @@ void VideoComponent::handleLooping()
 
 void VideoComponent::startVideoWithDelay()
 {
-	// If not playing then either start the video or initiate the delay
-	if (mIsPlaying || mStartDelayed || mIsWaitingForVideoToStart)
+	const EsVideoStart start = es_video_start(&mPlayback, getStartDelay(), SDL_GetTicks());
+	if (start == ES_VIDEO_ALREADY_ASKED)
 		return;
 
 	// Set the video that we are going to be playing so we don't attempt to restart it
 	mPlayingVideoPath = mVideoPath;
 
-	if (mConfig.startDelay == 0 || PowerSaver::getMode() == PowerSaver::INSTANT)
+	if (start == ES_VIDEO_NOW)
 	{
-		// No delay. Just start the video
-		mStartDelayed = false;
-		mIsPlaying = false;
-
-		mIsWaitingForVideoToStart = true;
-
 		startVideo();
-
-		if (mIsPlaying)
-			mIsWaitingForVideoToStart = false;
-	}
-	else
-	{
-		// Configure the start delay
-		mStartDelayed = true;
-		mFadeIn = 0.0f;
-		mStartTime = SDL_GetTicks() + mConfig.startDelay;
+		es_video_settle(&mPlayback);
 	}
 }
 
 void VideoComponent::update(int deltaTime)
 {
 	manageState();
-
-	if (mIsPlaying)
-	{
-		// If the video start is delayed and there is less than the fade time then set the image fade
-		// accordingly
-
-		if (mStartDelayed)
-		{
-			Uint32 ticks = SDL_GetTicks();
-			if (mStartTime > ticks)
-			{
-				Uint32 diff = mStartTime - ticks;
-				if (diff < FADE_TIME_MS)
-				{
-					mFadeIn = (float)diff / (float)FADE_TIME_MS;
-					return;
-				}
-			}
-		}
-
-		// If the fade in is less than 1 then increment it
-		if (mFadeIn < 1.0f)
-		{
-			mFadeIn += deltaTime / (float)FADE_TIME_MS;
-			if (mFadeIn > 1.0f)
-				mFadeIn = 1.0f;
-		}
-	}
+	es_video_advance(&mPlayback, deltaTime);
 
 	GuiComponent::update(deltaTime);
 }
 
 void VideoComponent::manageState()
 {
-	if (mIsWaitingForVideoToStart && mIsPlaying)
-		mIsWaitingForVideoToStart = false;
-
 	// We will only show if the component is on display and the screensaver
 	// is not active
-	bool show = isShowing() && !mScreensaverActive && mIsTopWindow && mVisible && mEnabled;
-	if (!show)
-		mStartDelayed = false;
+	const bool isOnScreen = isShowing() && !mScreensaverActive && mVisible;
+	const EsVideoView view = {
+		.isShown = isOnScreen && mIsTopWindow && mEnabled,
+		.isOnlyCovered = isOnScreen,
+		.isNew = mVideoPath != mPlayingVideoPath,
+	};
 
-	// See if we're already playing
-	if (mIsPlaying || mIsWaitingForVideoToStart)
+	const EsVideoInterruption interruption = es_video_interruption(&mPlayback, &view);
+	if (interruption == ES_VIDEO_PAUSE)
+		pauseVideo();
+	else if (interruption == ES_VIDEO_STOP)
+		stopVideo();
+
+	// If we are on display then see if we should start the video
+	if (!mPlayback.isPlaying && view.isShown && !mVideoPath.empty())
 	{
-		// If we are not on display then stop the video from playing
-		if (!show)
-		{
-			mIsWaitingForVideoToStart = false;
-			mStartDelayed = false;
-
-			if ((!mIsTopWindow || !mEnabled) && isShowing() && !mScreensaverActive && mIsPlaying && mVisible)
-				pauseVideo();
-			else
-				stopVideo();
-		}
+		if (isPaused())
+			resumeVideo();
 		else
-		{
-			if (mVideoPath != mPlayingVideoPath)
-			{
-				// Path changed. Stop the video. We will start it again below because
-				// mIsPlaying will be modified by stopVideo to be false
-				mStartDelayed = false;
-				mIsWaitingForVideoToStart = false;
-				stopVideo();
-			}
-		}
-	}
-	// Need to recheck variable rather than 'else' because it may be modified above
-	if (!mIsPlaying)
-	{
-		// If we are on display then see if we should start the video
-		if (show && !mVideoPath.empty())
-		{
-			if (isPaused())
-				resumeVideo();
-			else
-				startVideoWithDelay();
-		}
+			startVideoWithDelay();
 	}
 }

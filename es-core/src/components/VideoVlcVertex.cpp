@@ -43,7 +43,7 @@ void VideoVlcComponent::updateVertices()
 
 void VideoVlcComponent::updateColors()
 {
-	float opacity = (getOpacity() / 255.0f) * es_video_opacity(mFadeIn);
+	float opacity = (getOpacity() / 255.0f) * es_video_opacity(mPlayback.fade);
 
 	if (hasStoryBoard() && currentStoryBoardHasProperty("opacity") && isStoryBoardRunning())
 		opacity = (getOpacity() / 255.0f);

@@ -53,8 +53,7 @@ void videoVlcDisplay(void* data, void* id)
 		return;
 
 	struct VideoContext* c = (struct VideoContext*)data;
-	if (c->component != nullptr && !c->component->isPlaying() && c->component->isWaitingForVideoToStart())   // first frame
-		c->component->onVideoStarted();
+	c->isShown = true;
 }
 
 VideoVlcComponent::VideoVlcComponent(Window* window)
@@ -83,8 +82,6 @@ void videoVlcReleaseAsync(VideoContext* ctx, libvlc_media_player_t* p_mi)
 {
 	if (p_mi == nullptr)   // nothing to release
 		return;
-
-	ctx->component = nullptr;   // stop frame callbacks
 
 	std::thread([p_mi, ctx]()
 	    {			

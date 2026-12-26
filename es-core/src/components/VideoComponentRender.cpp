@@ -51,17 +51,9 @@ void VideoComponent::renderSnapshot(const Transform4x4f& parentTrans)
 {
 	// This is the case where the video is not currently being displayed. Work out
 	// if we need to display a static image
-	if ((mConfig.showSnapshotNoVideo && mVideoPath.empty()) || ((mStartDelayed || mFadeIn < 1.0) && mConfig.showSnapshotDelay))
+	if ((mConfig.showSnapshotNoVideo && mVideoPath.empty()) || ((mPlayback.isDelayed || mPlayback.fade < 1.0) && mConfig.showSnapshotDelay))
 	{
-		float t = 1.0 - mFadeIn;
-		t -= 1;   // cubic ease out
-		t = Math::lerp(0, 1, t * t * t + 1);
-
-		if (hasStoryBoard())
-			t = (t * 255.0f);
-		else
-			t = (t * (float)getOpacity());
-
+		float t = es_video_snapshot_opacity(mPlayback.fade, getOpacity(), hasStoryBoard());
 		if (t == 0.0)
 			return;
 
@@ -72,7 +64,7 @@ void VideoComponent::renderSnapshot(const Transform4x4f& parentTrans)
 
 			if (!currentStoryBoardHasProperty("scale") && getScale() == 1.0f)
 			{
-				if (mIsPlaying && mConfig.scaleSnapshot)
+				if (mPlayback.isPlaying && mConfig.scaleSnapshot)
 					mStaticImage.setScale(t / 255.0);
 				else
 					mStaticImage.setScale(getScale());

@@ -27,7 +27,6 @@ VideoContext* VideoVlcComponent::createContext()
 	ctx->surfaces[1] = new unsigned char[mVideoWidth * mVideoHeight * 4];
 	ctx->hasFrame[0] = false;
 	ctx->hasFrame[1] = false;
-	ctx->component = this;
 
 	resize();
 

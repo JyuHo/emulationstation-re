@@ -21,7 +21,7 @@
 
 void VideoVlcComponent::handleLooping()
 {
-	if (mIsPlaying && mMediaPlayer && mMedia && !mIsParsing)
+	if (mPlayback.isPlaying && mMediaPlayer && mMedia && !mIsParsing)
 	{
 		libvlc_state_t state = libvlc_media_player_get_state(mMediaPlayer);
 		if (state == libvlc_Ended)
@@ -33,7 +33,7 @@ void VideoVlcComponent::handleLooping()
 				{
 					stopVideo();
 
-					mFadeIn = 0.0;
+					mPlayback.fade = 0.0;
 					mPlayingVideoPath = "";
 					mVideoPath = "";
 					return;

@@ -100,6 +100,7 @@ mod uri;
 mod versus;
 mod versus_ranking;
 mod versus_tunnel;
+mod video;
 mod widgets;
 mod window;
 mod xbox;
