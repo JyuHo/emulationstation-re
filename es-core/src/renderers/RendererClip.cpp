@@ -4,6 +4,7 @@
 #include "Log.h"
 #include "math/Transform4x4f.h"
 
+#include <algorithm>
 #include <stack>
 #include <vector>
 
@@ -188,10 +189,14 @@ namespace Renderer
 		unsigned char green1 = (second >> 8) & 0xFF;    // NOLINT
 		unsigned char red1 = second & 0xFF;             // NOLINT
 
-		unsigned char alpha = (unsigned char)(alpha0 * (1.0 - percent) + alpha1 * percent);
-		unsigned char blue = (unsigned char)(blue0 * (1.0 - percent) + blue1 * percent);
-		unsigned char green = (unsigned char)(green0 * (1.0 - percent) + green1 * percent);
-		unsigned char red = (unsigned char)(red0 * (1.0 - percent) + red1 * percent);
+		// The "bump" easing goes past the last value
+		auto mix = [percent](unsigned char from, unsigned char to)
+		{ return (unsigned char)std::clamp(from * (1.0 - percent) + to * percent, 0.0, 255.0); };
+
+		unsigned char alpha = mix(alpha0, alpha1);
+		unsigned char blue = mix(blue0, blue1);
+		unsigned char green = mix(green0, green1);
+		unsigned char red = mix(red0, red1);
 
 		return (alpha << 24) | (blue << 16) | (green << 8) | red;   // NOLINT
 	}

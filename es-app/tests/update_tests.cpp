@@ -41,6 +41,8 @@ namespace
 		CHECK(compareVersions("1.2.0-3-gabcdef0-dirty", "1.2.1") < 0);
 		CHECK(compareVersions("0.0.0-dev", "0.1.0") < 0);
 		CHECK(compareVersions("0.1.0", "0.0.0-dev") > 0);
+		CHECK(compareVersions("99999999999999999999999.0.0", "3.2.0") > 0);
+		CHECK(compareVersions("3.2.0-99999999999999999999999-gabcdef0", "3.2.0") > 0);
 	}
 
 	void testParse()

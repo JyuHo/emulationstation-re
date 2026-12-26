@@ -17,6 +17,7 @@
 #include "guis/GuiSettings.h"
 #include "MameNames.h"
 #include <algorithm>
+#include <set>
 
 struct LangData
 {
@@ -177,11 +178,11 @@ LangInfo LangInfo::parse(const std::string& rom, SystemData* system)
 
 	if (system != nullptr)
 	{
-		static std::string japanDefaults = "pc88|pc98|pcenginecd|pcfx|satellaview|sg1000|sufami|wswan|wswanc|x68000";
+		static const std::set<std::string> japanDefaults = { "pc88", "pc98", "pcenginecd", "pcfx", "satellaview", "sg1000", "sufami", "wswan", "wswanc", "x68000" };
 
 		if (info.region.empty())
 		{
-			if (japanDefaults.find(system->getName()) != std::string::npos)
+			if (japanDefaults.find(system->getName()) != japanDefaults.cend())
 				info.region = "jp";
 			else if (system->hasPlatformId(PlatformIds::ARCADE))
 			{
@@ -196,7 +197,7 @@ LangInfo LangInfo::parse(const std::string& rom, SystemData* system)
 
 		if (info.languages.size() == 0)
 		{
-			if (japanDefaults.find(system->getName()) != std::string::npos)
+			if (japanDefaults.find(system->getName()) != japanDefaults.cend())
 				info.languages.insert("jp");
 			else if (system->getName() == "thomson")
 				info.languages.insert("fr");

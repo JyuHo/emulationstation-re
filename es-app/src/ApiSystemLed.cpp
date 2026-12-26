@@ -183,19 +183,8 @@ bool ApiSystem::getLED(int& red, int& green, int& blue)
 		{
 			std::string colourValue = Utils::FileSystem::readAllText(LED_COLOUR_NAME);
 			std::stringstream ss(colourValue);
-			std::string token;
-
-			// Extract red value
-			std::getline(ss, token, ' ');
-			red = std::stoi(token);
-
-			// Extract green value
-			std::getline(ss, token, ' ');
-			green = std::stoi(token);
-
-			// Extract blue value
-			std::getline(ss, token);
-			blue = std::stoi(token);
+			if (!(ss >> red >> green >> blue))
+				getLEDColours(red, green, blue);
 
 			executeScript("batocera-led-handheld block_color_changes");   // temporarily prevent changes from external daemon
 			LOG(LogInfo) << "ApiSystem::getLED > LED colours are:" << red << " " << green << " " << blue;

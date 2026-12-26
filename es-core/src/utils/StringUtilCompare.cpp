@@ -28,7 +28,7 @@ namespace Utils
 				int u1 = makeUp(chars2Unicode(name1, p1));
 				int u2 = makeUp(chars2Unicode(name2, p2));
 
-				if (u1 != 0 && u2 == 0)
+				if (u2 == 0)
 					return true;
 
 				if (u1 != u2)

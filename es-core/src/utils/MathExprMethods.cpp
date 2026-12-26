@@ -48,7 +48,7 @@ namespace Utils
 				if (val.type == STRING)                                                                                                     // method call
 					method.arguments[arg] = addStringQuotes(val.string);                                                                    // method call
 				else if (val.type == NUMBER)                                                                                                // method call
-					method.arguments[arg] = val.number == (int)val.number ? std::to_string((int)val.number) : std::to_string(val.number);   // method call
+					method.arguments[arg] = val.number == (double)(long long)val.number ? std::to_string((long long)val.number) : std::to_string(val.number);   // method call
 			}
 
 			MethodSignature key(method.name, method.arguments.size());   // method call
@@ -100,7 +100,7 @@ namespace Utils
 			evalxp = Utils::String::replace(evalxp, xp->fullExpression, selected->toString());
 			delete xp;
 
-			if (evalxp == previous)   // nothing replaced: avoid an endless loop
+			if (evalxp.size() >= previous.size())   // nothing chosen: avoid an endless loop
 				break;
 		}
 

@@ -55,20 +55,14 @@ void ApiSystem::getLEDColours(int& red, int& green, int& blue)
 	if (colourValue.empty())
 		colourValue = "255 0 165";
 
+	// A value that is not a color would close ES: the default one is used
 	std::stringstream ss(colourValue);
-	std::string token;
-
-	// Extract red value
-	std::getline(ss, token, ' ');
-	red = std::stoi(token);
-
-	// Extract green value
-	std::getline(ss, token, ' ');
-	green = std::stoi(token);
-
-	// Extract blue value
-	std::getline(ss, token);
-	blue = std::stoi(token);
+	if (!(ss >> red >> green >> blue))
+	{
+		red = 255;
+		green = 0;
+		blue = 165;
+	}
 
 	LOG(LogInfo) << "ApiSystem::getLEDColours > LED colours are: " << red << " " << green << " " << blue;
 }

@@ -197,9 +197,9 @@ void ApiSystem::setLEDBrightness(int value)
 	}
 	else if (colorStr.length() == 6)
 	{
-		rBase = std::stoul(colorStr.substr(0, 2), nullptr, 16);
-		gBase = std::stoul(colorStr.substr(2, 2), nullptr, 16);
-		bBase = std::stoul(colorStr.substr(4, 2), nullptr, 16);
+		rBase = (int)std::strtol(colorStr.substr(0, 2).c_str(), nullptr, 16);
+		gBase = (int)std::strtol(colorStr.substr(2, 2).c_str(), nullptr, 16);
+		bBase = (int)std::strtol(colorStr.substr(4, 2).c_str(), nullptr, 16);
 	}
 
 	float factor = static_cast<float>(value) / 100.0f;

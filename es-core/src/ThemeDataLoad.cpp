@@ -193,6 +193,7 @@ std::string ThemeData::resolveSystemVariable(const std::string& systemThemeFolde
 	start_pos = result.find("$system");
 	if (start_pos != std::string::npos)
 	{
+		const std::string translated = result;
 		result.replace(start_pos, 7, systemThemeFolder);
 
 		if (!Utils::FileSystem::exists(result))
@@ -222,7 +223,7 @@ std::string ThemeData::resolveSystemVariable(const std::string& systemThemeFolde
 
 			if (compatibleFolder != systemThemeFolder)
 			{
-				result = path;
+				result = translated;
 				result.replace(start_pos, 7, compatibleFolder);
 			}
 		}

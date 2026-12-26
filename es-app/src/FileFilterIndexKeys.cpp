@@ -118,7 +118,7 @@ std::string FileFilterIndex::getIndexableKey(FileData* game, FilterIndexType typ
 			rating = 1.0f;
 
 		ratingNumber = (int)Math::round(rating * 5);
-		return std::to_string(ratingNumber) + " STARS";
+		return std::to_string(ratingNumber) + (ratingNumber == 1 ? " STAR" : " STARS");
 	}
 
 	case FAVORITES_FILTER:

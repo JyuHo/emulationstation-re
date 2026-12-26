@@ -172,7 +172,7 @@ const std::vector<FileData*> FolderData::getChildrenListToDisplay()
 	}
 
 	unsigned int currentSortId = sys->getSortId();
-	if (currentSortId > FileSorts::getSortTypes().size())
+	if (currentSortId >= FileSorts::getSortTypes().size())
 		currentSortId = 0;
 
 	const FileSorts::SortType& sort = FileSorts::getSortTypes().at(currentSortId);

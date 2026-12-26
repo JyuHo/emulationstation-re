@@ -130,6 +130,7 @@ namespace Utils
 			if (file.read(bom, 3) && bom[0] == '\xEF' && bom[1] == '\xBB' && bom[2] == '\xBF')
 				return;
 
+			file.clear();   // a file of one or two bytes is over
 			file.seekg(0);
 		}
 
