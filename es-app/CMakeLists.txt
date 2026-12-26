@@ -51,6 +51,7 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievements.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsInternal.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveState.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SortOrders.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateRepository.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigFile.h    
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeatures.h
@@ -968,6 +969,13 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
     target_compile_options(es-app-http-file-access-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-http-file-access-tests COMMAND es-app-http-file-access-tests)
+
+    add_executable(es-app-sort-orders-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/sort_orders_tests.cpp)
+    target_include_directories(es-app-sort-orders-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_compile_options(es-app-sort-orders-tests PRIVATE -Wall -Wextra)
+    add_test(NAME es-app-sort-orders-tests COMMAND es-app-sort-orders-tests)
 
     add_executable(es-app-savestate-selection-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/savestate_selection_tests.cpp
