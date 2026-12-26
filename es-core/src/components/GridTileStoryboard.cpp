@@ -65,7 +65,7 @@ void GridTileComponent::onShow()
 {
 	GuiComponent::onShow();
 
-	if (mSelected)
+	if (isSelected())
 		handleStoryBoard(true);
 	else
 	{
@@ -88,7 +88,7 @@ void GridTileComponent::onHide()
 {
 	GuiComponent::onHide();
 
-	if (mSelected)
+	if (isSelected())
 	{
 		if (hasStoryBoard() && isStoryBoardRunning())
 			deselectStoryboard(true);
@@ -106,10 +106,11 @@ void GridTileComponent::startVideo()
 	if (mVideo != nullptr)
 	{
 		// Inform video component about size before staring in order to be able to use OptimizeVideo parameter
-		if (mSelectedProperties.Image.sizeMode == "minSize")
-			mVideo->setMinSize(mSelectedProperties.Size);
+		const EsTileLook& look = mOptions->looks[ES_TILE_SELECTED];
+		if (look.pictures[ES_TILE_PICTURE].fit == ES_TILE_COVER)
+			mVideo->setMinSize(look.size[0], look.size[1]);
 		else
-			mVideo->setResize(mSelectedProperties.Size);
+			mVideo->setResize(look.size[0], look.size[1]);
 
 		mVideo->setVideo(mVideoPath, false);
 	}

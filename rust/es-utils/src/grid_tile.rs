@@ -2,7 +2,6 @@
 //! tile to the one of the selected tile.
 
 #[derive(Clone, Copy, Debug)]
-#[repr(C)]
 pub struct Tile {
     pub size: [f32; 2],
     /// Left, top, right, bottom
@@ -15,7 +14,7 @@ pub struct Tile {
     pub is_default_picture: bool,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 #[repr(C)]
 pub struct TilePlaces {
     /// Of the picture
@@ -57,7 +56,6 @@ impl Tile {
 
 /// What the background of a tile goes around.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[repr(u8)]
 pub enum Around {
     Tile,
     /// The tile without its label

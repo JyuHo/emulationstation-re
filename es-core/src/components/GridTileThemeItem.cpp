@@ -26,7 +26,7 @@ bool GridTileComponent::applyThemeItemTemplate(const std::shared_ptr<ThemeData>&
 		    { return ss.first == "itemTemplate"; });
 		if (itemTemplate != grid->children.cend())
 		{
-			mHasItemTemplate = true;
+			mOptions->hasTemplate = true;
 			mScaleOrigin = Vector2f::Zero();
 
 			applyStoryboard(&itemTemplate->second);
@@ -34,12 +34,7 @@ bool GridTileComponent::applyThemeItemTemplate(const std::shared_ptr<ThemeData>&
 
 			mBackground.setVisible(false);
 
-			if (mImage != nullptr)
-			{
-				removeChild(mImage);
-				delete mImage;
-				mImage = nullptr;
-			}
+			removePicture(ES_TILE_PICTURE);
 
 			if (mVideo != nullptr)
 			{

@@ -29,71 +29,67 @@ Vector2f GridTileComponent::getDefaultTileSize()
 
 Vector2f GridTileComponent::getSelectedTileSize() const
 {
-	return mDefaultProperties.Size * 1.2f;
+	const float* size = mOptions->looks[ES_TILE_DEFAULT].size;
+	return Vector2f(size[0], size[1]) * 1.2f;
 }
 
 bool GridTileComponent::isSelected() const
 {
-	return mSelected;
+	return es_tile_is_selected(state());
 }
 
 void GridTileComponent::setImage(const std::string& path, bool isDefaultImage)
 {
-	if (mImage == nullptr)
+	const auto image = mPictures[ES_TILE_PICTURE];
+	if (image == nullptr)
 		return;
 
-	if (path == ":/folder.svg" || path == ":/cartridge.svg")
-		mIsDefaultImage = true;
-	else
-		mIsDefaultImage = isDefaultImage;
+	mOptions->isDefaultPicture = isDefaultImage || path == ":/folder.svg" || path == ":/cartridge.svg";
 
 	if (mCurrentPath == path)
 		return;
 
 	mCurrentPath = path;
 
-	if (mSelectedProperties.Size.x() > mSize.x())
-		mImage->setImage(path, false, MaxSizeInfo(mSelectedProperties.Size, mSelectedProperties.Image.sizeMode != "maxSize"), false);
-	else
-		mImage->setImage(path, false, MaxSizeInfo(mSize, mSelectedProperties.Image.sizeMode != "maxSize"), false);
+	image->setImage(path, false, MaxSizeInfo(getLargestSize(), mOptions->looks[ES_TILE_SELECTED].pictures[ES_TILE_PICTURE].fit != ES_TILE_INSIDE), false);
 
-	mImageLoaded = mImage->getTextureSize() != Vector2i::Zero();
+	mImageLoaded = image->getTextureSize() != Vector2i::Zero();
 	resize();
+}
+
+// The size to load the pictures for
+Vector2f GridTileComponent::getLargestSize() const
+{
+	const float* selected = mOptions->looks[ES_TILE_SELECTED].size;
+	return selected[0] > mSize.x() ? Vector2f(selected[0], selected[1]) : mSize;
 }
 
 void GridTileComponent::setMarquee(const std::string& path)
 {
-	if (mMarquee == nullptr)
-		return;
-
-	if (mCurrentMarquee == path)
+	const auto marquee = mPictures[ES_TILE_MARQUEE];
+	if (marquee == nullptr || mCurrentMarquee == path)
 		return;
 
 	mCurrentMarquee = path;
-
-	if (mSelectedProperties.Size.x() > mSize.x())
-		mMarquee->setImage(path, false, MaxSizeInfo(mSelectedProperties.Size), false);
-	else
-		mMarquee->setImage(path, false, MaxSizeInfo(mSize), false);
-
+	marquee->setImage(path, false, MaxSizeInfo(getLargestSize()), false);
 	resize();
 }
 
 void GridTileComponent::setCheevos(bool cheevos)
 {
-	if (mCheevos == nullptr)
+	if (mPictures[ES_TILE_CHEEVOS] == nullptr)
 		return;
 
-	mCheevos->setVisible(cheevos);
+	mPictures[ES_TILE_CHEEVOS]->setVisible(cheevos);
 	resize();
 }
 
 void GridTileComponent::setFavorite(bool favorite)
 {
-	if (mFavorite == nullptr)
+	if (mPictures[ES_TILE_FAVORITE] == nullptr)
 		return;
 
-	mFavorite->setVisible(favorite);
+	mPictures[ES_TILE_FAVORITE]->setVisible(favorite);
 	resize();
 }
 

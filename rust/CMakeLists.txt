@@ -968,8 +968,16 @@ if(ES_TESTS)
     target_compile_options(es-rust-disc-files-parity-tests PRIVATE -ffp-contract=off)
     add_test(NAME es-rust-disc-files-parity-tests COMMAND es-rust-disc-files-parity-tests)
 
-    add_executable(es-rust-grid-tile-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/grid_tile_parity_tests.cpp)
-    target_include_directories(es-rust-grid-tile-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+    add_executable(es-rust-grid-tile-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/grid_tile_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Transform4x4f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector2f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector3f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector4f.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-grid-tile-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-rust-grid-tile-parity-tests PRIVATE es-rust)
     target_compile_options(es-rust-grid-tile-parity-tests PRIVATE -ffp-contract=off)
     add_test(NAME es-rust-grid-tile-parity-tests COMMAND es-rust-grid-tile-parity-tests)

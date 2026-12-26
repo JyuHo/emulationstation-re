@@ -23,58 +23,37 @@ bool GridTileComponent::hasMarquee()
 
 bool GridTileComponent::isMinSizeTile()
 {
-	auto& currentProperties = getCurrentProperties(false);
-	return (currentProperties.Image.sizeMode == "minSize");
+	return es_tile_fit(rustTile()) == ES_TILE_COVER;
 }
 
-void GridTileComponent::createMarquee()
+ImageComponent* GridTileComponent::createPicture(EsTilePart part)
 {
-	if (mMarquee != nullptr)
-		return;
+	static constexpr float Z_INDEXES[ES_TILE_PICTURES] = { 0, 20, 15, 15, 25 };
 
-	mMarquee = new ImageComponent(mWindow);
-	mMarquee->setOrigin(0.5f, 0.5f);
-	mMarquee->setDefaultZIndex(20);
-	addChild(mMarquee);
+	auto& picture = mPictures[part];
+	if (picture != nullptr)
+		return picture;
+
+	picture = new ImageComponent(mWindow);
+	picture->setOrigin(0.5f, 0.5f);
+	if (part != ES_TILE_PICTURE)
+		picture->setDefaultZIndex(Z_INDEXES[part]);
+	if (part != ES_TILE_PICTURE && part != ES_TILE_MARQUEE)
+		picture->setVisible(false);
+
+	addChild(picture);
+	return picture;
 }
 
-void GridTileComponent::createFavorite()
+void GridTileComponent::removePicture(EsTilePart part)
 {
-	if (mFavorite != nullptr)
+	auto& picture = mPictures[part];
+	if (picture == nullptr)
 		return;
 
-	mFavorite = new ImageComponent(mWindow);
-	mFavorite->setOrigin(0.5f, 0.5f);
-	mFavorite->setDefaultZIndex(15);
-	mFavorite->setVisible(false);
-
-	addChild(mFavorite);
-}
-
-void GridTileComponent::createCheevos()
-{
-	if (mCheevos != nullptr)
-		return;
-
-	mCheevos = new ImageComponent(mWindow);
-	mCheevos->setOrigin(0.5f, 0.5f);
-	mCheevos->setDefaultZIndex(15);
-	mCheevos->setVisible(false);
-
-	addChild(mCheevos);
-}
-
-void GridTileComponent::createImageOverlay()
-{
-	if (mImageOverlay != nullptr)
-		return;
-
-	mImageOverlay = new ImageComponent(mWindow);
-	mImageOverlay->setOrigin(0.5f, 0.5f);
-	mImageOverlay->setDefaultZIndex(25);
-	mImageOverlay->setVisible(false);
-
-	addChild(mImageOverlay);
+	removeChild(picture);
+	delete picture;
+	picture = nullptr;
 }
 
 void GridTileComponent::createVideo()

@@ -17,225 +17,92 @@
 
 #define VIDEODELAY 100
 
-void GridTileComponent::setSelected(bool selected, bool allowAnimation, Vector3f* pPosition, bool force, bool startsVideo)
+// Selected again: the components of the theme go on, or the video starts
+void GridTileComponent::keepSelected(bool startsVideo)
 {
-	if (!isShowing() || !ALLOWANIMATIONS)
-		allowAnimation = false;
-
-	if (mSelected == selected && !force)
+	if (isSelected())
 	{
-		if (mHasItemTemplate && !mSelected)
-		{
-			if (selectStoryboard("scroll"))
-				startStoryboard();
-
-			for (auto comp : enumerateExtraChildrens())
-			{
-				if (comp->isStoryBoardRunning("scroll"))
-					comp->deselectStoryboard(false);
-
-				if (comp->selectStoryboard("scroll"))
-					comp->startStoryboard();
-			}
-		}
-		else if (mSelected && startsVideo)
+		if (startsVideo)
 			startVideo();
-
 		return;
 	}
 
-	if (mSelected != selected)
-		handleStoryBoard(selected);
-
-	mSelected = selected;
-
-	if (mHasItemTemplate)
+	if (!mOptions->hasTemplate)
 		return;
 
-	if (!mSelected)
+	if (selectStoryboard("scroll"))
+		startStoryboard();
+
+	for (auto comp : enumerateExtraChildrens())
+	{
+		if (comp->isStoryBoardRunning("scroll"))
+			comp->deselectStoryboard(false);
+
+		if (comp->selectStoryboard("scroll"))
+			comp->startStoryboard();
+	}
+}
+
+void GridTileComponent::setSelected(bool selected, bool allowAnimation, Vector3f* pPosition, bool force, bool startsVideo)
+{
+	if (isSelected() == selected && !force)
+	{
+		keepSelected(startsVideo);
+		return;
+	}
+
+	if (isSelected() != selected)
+		handleStoryBoard(selected);
+
+	// A tile is selected at once when its background does not come from another one
+	const bool slides = allowAnimation && isShowing() && ALLOWANIMATIONS && (!selected || pPosition != nullptr);
+	es_tile_select(state(), selected, slides && selected ? &pPosition->x() : nullptr);
+
+	if (mOptions->hasTemplate)
+		return;
+
+	cancelAnimation(3);
+
+	if (!selected)
 	{
 		mBackground.setAnimateTiming(0);
 		stopVideo();
 	}
 
-	if (selected)
+	if (!slides)
 	{
-		if (pPosition == nullptr || !allowAnimation)
-		{
-			cancelAnimation(3);
-
-			this->setSelectedZoom(1);
-			mAnimPosition = Vector3f(0, 0, 0);
-
-			if (startsVideo)
-				startVideo();
-
-			resize();
-		}
-		else
-		{
-			if (pPosition == nullptr)
-				mAnimPosition = Vector3f(0, 0, 0);
-			else
-				mAnimPosition = Vector3f(pPosition->x(), pPosition->y(), pPosition->z());
-
-			auto func = [this](float t)
-			{
-				t -= 1;   // cubic ease out
-				float pct = Math::lerp(0, 1, t * t * t + 1);
-
-				this->setSelectedZoom(pct);
-			};
-
-			cancelAnimation(3);
-			setAnimation(new LambdaAnimation(func, 250), 0, [this, startsVideo]
-			    {
-				this->setSelectedZoom(1);
-				mAnimPosition = Vector3f(0, 0, 0);
-				if (startsVideo)
-					startVideo(); }, false, 3);
-		}
+		setSelectedZoom(selected ? 1.0f : 0.0f);
+		if (selected && startsVideo)
+			startVideo();
+		resize();
+		return;
 	}
-	else   // if (!selected)
+
+	if (!selected)
+		setSelectedZoom(1);
+
+	auto go = [this](float t)
 	{
-		if (!allowAnimation)
-		{
-			cancelAnimation(3);
-			this->setSelectedZoom(0);
-			stopVideo();
+		if (es_tile_go(state(), t))
 			resize();
-		}
-		else
-		{
-			this->setSelectedZoom(1);
-			stopVideo();
-
-			auto func = [this](float t)
-			{
-				t -= 1;   // cubic ease out
-				float pct = Math::lerp(0, 1, t * t * t + 1);
-				this->setSelectedZoom(1.0 - pct);
-			};
-
-			cancelAnimation(3);
-			setAnimation(new LambdaAnimation(func, 250), 0, [this]
-			    { this->setSelectedZoom(0); }, false, 3);
-		}
-	}
+	};
+	setAnimation(new LambdaAnimation(go, 250), 0, [this, selected, startsVideo]
+	    {
+		setSelectedZoom(selected ? 1.0f : 0.0f);
+		es_tile_select(state(), selected, nullptr);
+		if (selected && startsVideo)
+			startVideo(); }, false, 3);
 }
 
 void GridTileComponent::setSelectedZoom(float percent)
 {
-	if (mSelectedZoomPercent == percent)
-		return;
-
-	mSelectedZoomPercent = percent;
-	resize();
+	if (es_tile_set_zoom(state(), percent))
+		resize();
 }
 
 Vector3f GridTileComponent::getBackgroundPosition()
 {
 	return Vector3f(mBackground.getPosition().x() + mPosition.x(), mBackground.getPosition().y() + mPosition.y(), 0);
-}
-
-static Vector2f mixVectors(Vector2f def, const Vector2f& sel, float percent)
-{
-	es_tile_mix(&def[0], &sel[0], 2, percent);
-	return def;
-}
-
-static Vector4f mixVectors(Vector4f def, const Vector4f& sel, float percent)
-{
-	es_tile_mix(&def[0], &sel[0], 4, percent);
-	return def;
-}
-
-static float mixFloat(float def, const float sel, float percent)
-{
-	es_tile_mix(&def, &sel, 1, percent);
-	return def;
-}
-
-void GridImageProperties::mixProperties(GridImageProperties& def, GridImageProperties& sel, float percent)
-{
-	if (!def.Loaded)
-		return;
-
-	using namespace Renderer;
-
-	pos = mixVectors(def.pos, sel.pos, percent);
-	size = mixVectors(def.size, sel.size, percent);
-	origin = mixVectors(def.origin, sel.origin, percent);
-	color = mixColors(def.color, sel.color, percent);
-	colorEnd = mixColors(def.colorEnd, sel.colorEnd, percent);
-	reflexion = mixVectors(def.reflexion, sel.reflexion, percent);
-	roundCorners = mixFloat(def.roundCorners, sel.roundCorners, percent);
-
-	customShader = percent >= 0.02f ? sel.customShader : def.customShader;
-}
-
-void GridTextProperties::mixProperties(GridTextProperties& def, GridTextProperties& sel, float percent)
-{
-	if (!def.Loaded)
-		return;
-
-	using namespace Renderer;
-
-	pos = mixVectors(def.pos, sel.pos, percent);
-	size = mixVectors(def.size, sel.size, percent);
-	color = mixColors(def.color, sel.color, percent);
-	backColor = mixColors(def.backColor, sel.backColor, percent);
-	glowColor = mixColors(def.glowColor, sel.glowColor, percent);
-	glowSize = mixFloat(def.glowSize, sel.glowSize, percent);
-	fontSize = mixFloat(def.fontSize, sel.fontSize, percent);
-	padding = mixVectors(def.padding, sel.padding, percent);
-}
-
-GridTileProperties& GridTileComponent::getCurrentProperties(bool mixValues)
-{
-	GridTileProperties& prop = mSelected ? mSelectedProperties : mDefaultProperties;
-
-	if (mSelectedZoomPercent == 0.0f || mSelectedZoomPercent == 1.0f)
-		if (!mSelected || (mVideo != nullptr && !mVideo->isPlaying()))
-			return prop;
-
-	if (mixValues)
-	{
-		mMixedProperties = prop;
-
-		GridTileProperties* from = &mDefaultProperties;
-		GridTileProperties* to = &mSelectedProperties;
-		float pc = mSelectedZoomPercent;
-
-		if (mSelected && mVideo != nullptr && mVideo->isPlaying())
-		{
-			if (!mVideo->isFading() || !ALLOWANIMATIONS)
-				return mVideoPlayingProperties;
-
-			from = &mSelectedProperties;
-			to = &mVideoPlayingProperties;
-
-			float t = mVideo->getFade() - 1;   // cubic ease in
-			pc = Math::lerp(0, 1, t * t * t + 1);
-		}
-
-		mMixedProperties.Size = mixVectors(from->Size, to->Size, pc);
-		mMixedProperties.Padding = mixVectors(from->Padding, to->Padding, pc);
-
-		mMixedProperties.Label.mixProperties(from->Label, to->Label, pc);
-		mMixedProperties.Image.mixProperties(from->Image, to->Image, pc);
-		mMixedProperties.Marquee.mixProperties(from->Marquee, to->Marquee, pc);
-
-		mMixedProperties.Favorite.mixProperties(from->Favorite, to->Favorite, pc);
-		mMixedProperties.Cheevos.mixProperties(from->Cheevos, to->Cheevos, pc);
-		mMixedProperties.ImageOverlay.mixProperties(from->ImageOverlay, to->ImageOverlay, pc);
-
-		return mMixedProperties;
-	}
-	else if (mSelected && mVideo != nullptr && mVideo->isPlaying() && !mVideo->isFading())
-		return mVideoPlayingProperties;
-
-	return prop;
 }
 
 void GridTileComponent::onScreenSaverActivate()
@@ -262,37 +129,29 @@ void GridTileComponent::forceMarquee(const std::string& path)
 		return;
 	}
 
-	bool isMarqueeForced = !path.empty();
-
-	if (isMarqueeForced)
+	if (path.empty())
 	{
-		if (mMarquee == nullptr)
-		{
-			createMarquee();
-
-			mMarquee->setOrigin(0.5, 0.5);
-			mMarquee->setPosition(0.5, 0.5);
-			mMarquee->setSize(0.5, 0.5);
-			mMarquee->setIsLinear(true);
-
-			mDefaultProperties.Marquee = GridImageProperties();
-			mDefaultProperties.Marquee.size = Vector2f(0.55f, 0.55f);
-			mDefaultProperties.Marquee.Visible = true;
-			mDefaultProperties.Marquee.Loaded = true;
-			mSelectedProperties.Marquee = mDefaultProperties.Marquee;
-			mSelectedProperties.Marquee.size = Vector2f(0.65f, 0.65f);
-		}
-
-		setMarquee(path);
-	}
-	else if (mMarquee != nullptr)
-	{
-		removeChild(mMarquee);
-		delete mMarquee;
-		mMarquee = nullptr;
-
+		removePicture(ES_TILE_MARQUEE);
 		mCurrentMarquee = "";
+		return;
 	}
+
+	if (mPictures[ES_TILE_MARQUEE] == nullptr)
+	{
+		const auto marquee = createPicture(ES_TILE_MARQUEE);
+		marquee->setPosition(0.5, 0.5);
+		marquee->setSize(0.5, 0.5);
+		marquee->setIsLinear(true);
+
+		for (const auto kind : { ES_TILE_DEFAULT, ES_TILE_SELECTED })
+		{
+			EsTilePictureLook& look = mOptions->looks[kind].pictures[ES_TILE_MARQUEE];
+			look.isThere = true;
+			look.size[0] = look.size[1] = kind == ES_TILE_SELECTED ? 0.65f : 0.55f;
+		}
+	}
+
+	setMarquee(path);
 }
 
 static void findGameMedia(GuiComponent* comp, GuiComponent*& media, float& area)
@@ -323,8 +182,11 @@ static void findGameMedia(GuiComponent* comp, GuiComponent*& media, float& area)
 
 GuiComponent* GridTileComponent::getLaunchMedia()
 {
-	if (!mHasItemTemplate)
-		return mImage != nullptr && mImage->hasImage() ? mImage : nullptr;
+	if (!mOptions->hasTemplate)
+	{
+		const auto image = mPictures[ES_TILE_PICTURE];
+		return image != nullptr && image->hasImage() ? image : nullptr;
+	}
 
 	GuiComponent* media = nullptr;
 	float area = 0;
