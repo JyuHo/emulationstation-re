@@ -7,7 +7,7 @@
 
 void GuiTextEditPopupKeyboard::onSizeChanged()
 {
-	GuiComponent::onSizeChanged();
+	RustComponent::onSizeChanged();
 
 	mBackground.fitTo(mSize, Vector3f::Zero(), Vector2f(-32, -32));
 
@@ -28,7 +28,7 @@ void GuiTextEditPopupKeyboard::onSizeChanged()
 
 bool GuiTextEditPopupKeyboard::input(InputConfig* config, Input input)
 {
-	if (GuiComponent::input(config, input))
+	if (RustComponent::input(config, input))
 		return true;
 
 	// pressing start

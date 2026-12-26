@@ -119,6 +119,7 @@ mod tables;
 mod text;
 mod text_box;
 mod text_drawing;
+mod text_keyboard;
 mod text_layout;
 mod text_lists;
 mod texture_memory;

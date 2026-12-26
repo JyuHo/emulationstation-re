@@ -37,6 +37,7 @@
 #include "es_rust_theme.h"
 #include "es_rust_theme_files.h"
 #include "es_rust_tunnel.h"
+#include "es_rust_typing.h"
 #include "es_rust_tile.h"
 #include "es_rust_video.h"
 #include "es_rust_views.h"

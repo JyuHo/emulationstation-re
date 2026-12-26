@@ -958,6 +958,12 @@ if(ES_TESTS)
     target_compile_options(es-rust-msg-box-parity-tests PRIVATE -ffp-contract=off)
     add_test(NAME es-rust-msg-box-parity-tests COMMAND es-rust-msg-box-parity-tests)
 
+    add_executable(es-rust-typing-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/typing_parity_tests.cpp)
+    target_include_directories(es-rust-typing-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src)
+    target_link_libraries(es-rust-typing-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-typing-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-typing-parity-tests COMMAND es-rust-typing-parity-tests)
+
     add_executable(es-rust-menu-choices-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/menu_choices_parity_tests.cpp)
     target_include_directories(es-rust-menu-choices-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src)
     target_link_libraries(es-rust-menu-choices-parity-tests PRIVATE es-rust)
