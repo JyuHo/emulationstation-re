@@ -198,8 +198,8 @@
       <secondaryColor>${dim}</secondaryColor>
       <selectedColor>${accent}</selectedColor>
       <selectorColor>F2B84B33</selectorColor>
-      <selectorHeight>0.052</selectorHeight>
-      <selectorOffsetY>0.006</selectorOffsetY>
+      <selectorHeight>0.040</selectorHeight>
+      <selectorOffsetY>0.0045</selectorOffsetY>
       <alignment>left</alignment>
       <lineSpacing>1.25</lineSpacing>
       <forceUppercase>true</forceUppercase>
