@@ -19,6 +19,7 @@
 #include <sstream>
 #include <optional>
 #include <climits>
+#include <vector>
 
 namespace Utils
 {
@@ -87,9 +88,10 @@ namespace Utils
 			if (path.find("/.") == std::string::npos)
 				return path;
 
-			int indexes[32];
+			// A theme can give a long condition as a path: no fixed size here
+			std::vector<int> indexes(path.size() + 1);
 			int index = -1;
-			char fp[4096];
+			std::string fp(path.size() + 1, '\0');
 
 			int pos = 0;
 
@@ -142,7 +144,7 @@ namespace Utils
 				fp[pos++] = c;
 			}
 
-			fp[pos] = 0;
+			fp.resize(pos);
 			return fp;
 		}
 

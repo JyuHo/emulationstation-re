@@ -96,12 +96,20 @@ namespace
 		CHECK(Utils::FileSystem::removeCommonPath("/ROMs/gba/x", "/ROMs/gb", contains), "/ROMs/gba/x");
 		CHECK(contains ? "inside" : "outside", "outside");
 	}
+
+	// the conditions of a theme reach this function too: longer than any path, with more folders
+	void testLongPaths()
+	{
+		const std::string folders = Utils::String::replace(std::string(9000, 'x'), "x", "/x");
+		CHECK(Utils::FileSystem::getCanonicalPath(folders + "/./a/../b.png"), folders + "/b.png");
+	}
 }   // namespace
 
 int main()
 {
 	testDates();
 	testPaths();
+	testLongPaths();
 
 	if (failures == 0)
 		std::puts("all tests passed");
