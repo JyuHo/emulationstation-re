@@ -2,6 +2,7 @@
   "format": 1,
   "id": "es-re-fzero-port-town-2",
   "name": "F-Zero, Port Town II",
+  "genre": "race",
   "description": "The best time on PORT TOWN II, in PRACTICE.",
   "system": "snes",
   "core": "snes9x",

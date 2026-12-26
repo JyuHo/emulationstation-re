@@ -2,6 +2,7 @@
   "format": 1,
   "id": "umk3",
   "name": "Ultimate Mortal Kombat 3",
+  "genre": "fight",
   "system": "arcade",
   "core": "fbneo",
   "games": ["umk3"],

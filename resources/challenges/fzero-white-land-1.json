@@ -2,6 +2,7 @@
   "format": 1,
   "id": "es-re-fzero-white-land-1",
   "name": "F-Zero, White Land I",
+  "genre": "race",
   "description": "The best time on WHITE LAND I, in PRACTICE.",
   "system": "snes",
   "core": "snes9x",

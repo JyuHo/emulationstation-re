@@ -2,6 +2,7 @@
   "format": 1,
   "id": "es-re-ssf2t",
   "name": "Super Street Fighter II Turbo",
+  "genre": "fight",
   "description": "The best score with one credit, without a continue.",
   "system": "arcade",
   "core": "fbneo",

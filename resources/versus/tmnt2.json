@@ -2,6 +2,7 @@
   "format": 1,
   "id": "tmnt2",
   "name": "TMNT: Turtles in Time",
+  "genre": "action",
   "mode": "coop",
   "system": "arcade",
   "core": "fbneo",

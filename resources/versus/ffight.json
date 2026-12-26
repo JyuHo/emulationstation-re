@@ -2,6 +2,7 @@
   "format": 1,
   "id": "ffight",
   "name": "Final Fight",
+  "genre": "action",
   "mode": "coop",
   "system": "arcade",
   "core": "fbneo",

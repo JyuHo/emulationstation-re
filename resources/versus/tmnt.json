@@ -2,6 +2,7 @@
   "format": 1,
   "id": "tmnt",
   "name": "Teenage Mutant Ninja Turtles",
+  "genre": "action",
   "mode": "coop",
   "system": "arcade",
   "core": "fbneo",

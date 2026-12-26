@@ -2,6 +2,7 @@
   "format": 1,
   "id": "mvsc",
   "name": "Marvel vs. Capcom",
+  "genre": "fight",
   "system": "arcade",
   "core": "fbneo",
   "games": ["mvsc"],

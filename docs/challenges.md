@@ -67,6 +67,7 @@ the `id` of a challenge of ES takes its place, and its scores stay on your compu
 | `format` | `1` |
 | `id` | Letters, digits, `-` and `_`. Your runs are kept under this name |
 | `name`, `description` | What the menu shows |
+| `genre` | `fight`, `race` or `action`: the web page of the rankings sorts the games with it. ES does not read it yet |
 | `system` | The name of the system in ES |
 | `core` | The libretro core. The addresses are only right with it |
 | `games` | The names of the files, without extension. The first one found is played |

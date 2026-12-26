@@ -2,6 +2,7 @@
   "format": 1,
   "id": "es-re-fzero-big-blue",
   "name": "F-Zero, Big Blue",
+  "genre": "race",
   "description": "The best time on BIG BLUE, in PRACTICE.",
   "system": "snes",
   "core": "snes9x",

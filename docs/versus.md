@@ -31,6 +31,7 @@ They are in `resources/versus`, one for each game:
   "format": 1,
   "id": "sfiii3",
   "name": "Street Fighter III: 3rd Strike",
+  "genre": "fight",
   "system": "arcade",
   "core": "fbneo",
   "games": ["sfiii3"],
@@ -40,6 +41,7 @@ They are in `resources/versus`, one for each game:
 }
 ```
 
+* `genre`: `fight`, `race` or `action`, as in a [challenge](challenges.md). Only the web page uses it for now.
 * `wins`: the numbers of rounds that the player on the left, then the one on the right, won in this match. In KOF, the members of
   the other team that are out. They are read as in a [challenge](challenges.md).
 * `target`: how many of them end the match.
