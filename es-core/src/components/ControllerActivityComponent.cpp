@@ -25,7 +25,8 @@
 // normal frames. Pads that disappear keep their last state for a short timeout
 // so the strip does not flicker when a controller reconnects. The theme parser
 // may override every icon and color; the defaults only cover missing values.
-ControllerActivityComponent::ControllerActivityComponent(Window* window) : GuiComponent(window), mNetworkConnected(false), mPlanemodeEnabled(false), mBatteryTextX(0), mBatteryInfoChanged(false)
+ControllerActivityComponent::ControllerActivityComponent(Window* window)
+    : GuiComponent(window), mNetworkConnected(false), mPlanemodeEnabled(false), mBatteryInfoChanged(false)
 {
 	WatchersManager::getInstance()->RegisterNotify(this);
 	init();
@@ -56,8 +57,7 @@ void ControllerActivityComponent::OnWatcherChanged(IWatcher* component)
 void ControllerActivityComponent::init()
 {
 	mBatteryFont = nullptr;
-	mBatteryText = nullptr;
-	mBatteryTextX = -999;
+	mBatteryText.cache = nullptr;
 
 	mView = CONTROLLERS;
 
@@ -109,22 +109,22 @@ void ControllerActivityComponent::onPositionChanged()
 {
 	GuiComponent::onPositionChanged();
 
-	mBatteryText = nullptr;
+	mBatteryText.cache = nullptr;
 	mBatteryFont = nullptr;
 
 	for (int idx = 0; idx < MAX_PLAYERS; idx++)
-		mPads[idx].batteryText = nullptr;
+		mPads[idx].batteryText.cache = nullptr;
 }
 
 void ControllerActivityComponent::onSizeChanged()
 {
 	GuiComponent::onSizeChanged();
 
-	mBatteryText = nullptr;
+	mBatteryText.cache = nullptr;
 	mBatteryFont = nullptr;
 
 	for (int idx = 0; idx < MAX_PLAYERS; idx++)
-		mPads[idx].batteryText = nullptr;
+		mPads[idx].batteryText.cache = nullptr;
 
 	if (mSize.y() > 0 && mPadTexture)
 	{
@@ -209,7 +209,7 @@ void ControllerActivityComponent::updateBatteryInfo()
 	if (mBatteryInfo.level != info.level)
 	{
 		mBatteryFont = nullptr;
-		mBatteryText = nullptr;
+		mBatteryText.cache = nullptr;
 	}
 
 	if (mBatteryInfo.hasBattery != info.hasBattery || mBatteryInfo.isCharging != info.isCharging)
@@ -235,58 +235,4 @@ void ControllerActivityComponent::updateBatteryInfo()
 				mBatteryImage = TextureResource::get(mCurrentBatteryTexture, false, true);
 		}
 	}
-}
-
-Vector2f ControllerActivityComponent::getTextureSize(const std::shared_ptr<TextureResource>& texture)
-{
-	if (texture == nullptr)
-		return Vector2f::Zero();
-
-	auto imageSize = texture->getPhysicalSize();
-	if (imageSize.x() == 0 || imageSize.y() == 0)
-		return Vector2f::Zero();
-
-	auto mTargetSize = mSize;
-	auto textureSize = imageSize;
-
-	Vector2f resizeScale((mTargetSize.x() / imageSize.x()), (mTargetSize.y() / imageSize.y()));
-	if (resizeScale.x() < resizeScale.y())
-	{
-		imageSize[0] *= resizeScale.x();
-		imageSize[1] = Math::min(Math::round(imageSize[1] *= resizeScale.x()), mTargetSize.y());
-	}
-	else
-	{
-		imageSize[1] = Math::round(imageSize[1] * resizeScale.y());
-		imageSize[0] = Math::min((imageSize[1] / textureSize.y()) * textureSize.x(), mTargetSize.x());
-	}
-
-	return imageSize;
-}
-
-int ControllerActivityComponent::renderTexture(float x, float w, const std::shared_ptr<TextureResource>& texture, unsigned int color)
-{
-	if (!texture->bind())
-		return 0;
-
-	auto sz = getTextureSize(texture);
-	if (sz.x() == 0 || sz.y() == 0)
-		return 0;
-
-	const unsigned int clr = Renderer::convertColor(color);
-
-	float top = mSize.y() / 2.0f - sz.y() / 2.0f;
-	float left = x + w / 2.0f - sz.x() / 2.0f;
-
-	Renderer::Vertex vertices[4];
-
-	vertices[0] = { { left, top }, { 0.0f, 1.0f }, clr };
-	vertices[1] = { { left, sz.y() }, { 0.0f, 0.0f }, clr };
-	vertices[2] = { { left + sz.x(), top }, { 1.0f, 1.0f }, clr };
-	vertices[3] = { { left + sz.x(), sz.y() }, { 1.0f, 0.0f }, clr };
-
-	Renderer::drawTriangleStrips(&vertices[0], 4);
-	Renderer::bindTexture(0);
-
-	return w + mSpacing;
 }
