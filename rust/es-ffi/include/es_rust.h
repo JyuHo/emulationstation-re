@@ -26,6 +26,7 @@
 #include "es_rust_sound.h"
 #include "es_rust_text.h"
 #include "es_rust_theme.h"
+#include "es_rust_theme_files.h"
 #include "es_rust_tunnel.h"
 #include "es_rust_tile.h"
 #include "es_rust_video.h"
