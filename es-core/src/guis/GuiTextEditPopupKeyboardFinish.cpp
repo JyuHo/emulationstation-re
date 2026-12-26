@@ -1,17 +1,11 @@
 #include "guis/GuiTextEditPopupKeyboard.h"
 #include "renderers/Renderer.h"
 
-#define OSK_WIDTH (Renderer::ScreenSettings::fullScreenMenus() ? Renderer::getScreenWidth() : Renderer::getScreenWidth() * 0.78f)
-#define OSK_HEIGHT (Renderer::ScreenSettings::fullScreenMenus() ? Renderer::getScreenHeight() : Renderer::getScreenHeight() * 0.60f)
-
 void GuiTextEditPopupKeyboard::finishLayout()
 {
-	// Determine size from text size
-	float textHeight = mText->getFont()->getHeight();
-	if (mMultiLine)
-		textHeight *= 4;
-
-	mText->setSize(0, textHeight);
+	const int32_t screen[2] = { Renderer::getScreenWidth(), Renderer::getScreenHeight() };
+	float size[2];
+	mText->setSize(0, es_typing_size(state(), &screen, mText->getFont()->getHeight(), Renderer::ScreenSettings::fullScreenMenus(), &size));
 
 	// The grid keeps the cursor inside the visible keys and lets the vertical
 	// directions move between the text field and the keyboard.
@@ -48,20 +42,9 @@ void GuiTextEditPopupKeyboard::finishLayout()
 
 		return false; });
 
-	// If multiline, set all dimensions back to default, else draw size for keyboard.
-	if (mMultiLine)
-	{
-		if (Renderer::ScreenSettings::fullScreenMenus())
-			setSize(OSK_WIDTH, Renderer::getScreenHeight());
-		else
-			setSize(OSK_WIDTH, OSK_HEIGHT - mText->getFont()->getHeight() + textHeight);
-
-		setPosition((Renderer::getScreenWidth() - mSize.x()) / 2, (Renderer::getScreenHeight() - mSize.y()) / 2);
-	}
-	else
-	{
-		setSize(OSK_WIDTH, OSK_HEIGHT);
-		setPosition((Renderer::getScreenWidth() - mSize.x()) / 2, (Renderer::getScreenHeight() - mSize.y()) / 2);
-		animateTo(Vector2f((Renderer::getScreenWidth() - mSize.x()) / 2, (Renderer::getScreenHeight() - mSize.y()) / 2));
-	}
+	setSize(size[0], size[1]);
+	const Vector2f place((Renderer::getScreenWidth() - mSize.x()) / 2, (Renderer::getScreenHeight() - mSize.y()) / 2);
+	setPosition(place.x(), place.y());
+	if (!mMultiLine)
+		animateTo(place);
 }
