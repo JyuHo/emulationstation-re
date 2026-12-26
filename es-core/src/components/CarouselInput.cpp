@@ -9,6 +9,8 @@
 #include "Log.h"
 #include "BindingManager.h"
 
+#include <cmath>
+
 // buffer values for scrolling velocity (left, stopped, right)
 const int logoBuffersLeft[] = { -5, -2, -1 };
 const int logoBuffersRight[] = { 1, 2, 5 };
@@ -184,16 +186,15 @@ void CarouselComponent::onMouseMove(int x, int y)
 
 		int itemCount = mEntries.size();
 
+		if (itemCount == 0)
+			return;
+
+		// A long move can go around a short carousel several times
+		mCamOffset = std::fmod(mCamOffset, (float)itemCount);
 		if (mCamOffset < 0)
 			mCamOffset += itemCount;
-		else if (mCamOffset >= itemCount)
-			mCamOffset = mCamOffset - (float)itemCount;
 
-		int offset = (int)Math::round(mCamOffset);
-		if (offset < 0)
-			offset += (int)itemCount;
-		else if (offset >= (int)itemCount)
-			offset -= (int)itemCount;
+		const int offset = (int)Math::round(mCamOffset) % itemCount;
 
 		if (mCursor != offset)
 		{
