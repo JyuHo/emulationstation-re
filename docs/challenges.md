@@ -25,7 +25,7 @@ They are in `resources/challenges`:
 | *Metal Slug X* | Arcade, FBNeo | On the continue screen. What is played after a continue does not count |
 | *Metal Slug 3* | Arcade, FBNeo | On the continue screen. What is played after a continue does not count |
 | *Street Fighter III: 3rd Strike* | Arcade, FBNeo | On the continue screen. The game takes back the points of a lost fight, so the score is the one that it shows at the end |
-| *Super Street Fighter II Turbo* | Arcade, FBNeo | After the continue screen. What is played after a continue does not count |
+| *Super Street Fighter II Turbo* | Arcade, FBNeo | On the continue screen. What is played after a continue does not count |
 | *Streets of Rage* | Mega Drive, Genesis Plus GX | On the continue screen. Only in NORMAL, as the game starts |
 | *Streets of Rage 2* | Mega Drive, Genesis Plus GX | On the continue screen. Only in NORMAL with 3 lives, as the game starts |
 

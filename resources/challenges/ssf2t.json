@@ -8,6 +8,9 @@
   "games": ["ssf2t"],
   "options": {"fbneo-allow-patched-romsets": "disabled", "fbneo-diagnostic-input": "None"},
   "score": {"space": "ram", "address": "87e8", "length": 4, "format": "bcd", "swapped": true},
-  "playing": {"space": "ram", "address": "82f0", "swapped": true, "value": 1},
+  "playing": [
+    {"space": "ram", "address": "82f0", "swapped": true, "value": 1},
+    {"space": "ram", "address": "87dd", "swapped": true, "value": 1}
+  ],
   "continued": {"space": "ram", "address": "87eb", "swapped": true, "not": 0}
 }
