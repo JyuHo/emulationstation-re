@@ -36,6 +36,7 @@ mod expression;
 mod feature_rows;
 mod files;
 mod frame_probe;
+mod frame_widget;
 mod game_filters;
 mod game_id;
 mod game_name;

@@ -355,8 +355,8 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/MenuComponentButtons.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/QrCodeComponent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/NinePatchComponent.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/components/NinePatchComponentGeometry.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/components/NinePatchComponentRender.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/NinePatchComponentTheme.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/NinePatchComponentBehind.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ScrollableContainer.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/SliderComponent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/SliderComponentInput.cpp

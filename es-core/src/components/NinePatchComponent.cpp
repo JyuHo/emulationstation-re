@@ -1,84 +1,43 @@
 #include "components/NinePatchComponent.h"
 
+#include "es_rust_widget.h"
 #include "resources/TextureResource.h"
 #include "Log.h"
 #include "ThemeData.h"
 
-// Themed nine-patch frame around menus and popups. The component owns the edge
-// and center colors, the corner size and an optional post-process shader; the
-// vertex layout is rebuilt by NinePatchComponentGeometry.cpp and drawn by
-// NinePatchComponentRender.cpp. fitTo() positions the frame inside a padded
-// rectangle so callers can size the content independently of the border.
 NinePatchComponent::NinePatchComponent(Window* window, const std::string& path, unsigned int edgeColor, unsigned int centerColor)
-    : GuiComponent(window),
-      mVertices(NULL),   // NOLINT
-      mCornerSize(16, 16), mEdgeColor(edgeColor),
-      mCenterColor(centerColor), mCustomShaderIsPostProcess(false), mCustomShaderIsCacheable(true), mPostProcessTextureId(-1)
+    : RustThemeComponent(window)
 {
-	mTextureLoaded = false;
-	mTimer = 0;
-	mAnimateTiming = 0;
-	mAnimateColor = 0xFFFFFFFF;
-
-	mPreviousSize = Vector2f(0, 0);
+	es_frame_init(state(), edgeColor, centerColor);
 	setImagePath(path);
 }
 
 NinePatchComponent::~NinePatchComponent()
 {
-	if (mPostProcessTextureId != (unsigned int)-1)
-	{
-		Renderer::destroyTexture(mPostProcessTextureId);
-		mPostProcessTextureId = -1;
-	}
+	forgetBehind();
 
 	if (mTexture != nullptr)
 		mTexture->setRequired(false);
-
-	if (mVertices != NULL)
-		delete[] mVertices;
 }
 
-void NinePatchComponent::onOpacityChanged()
+void NinePatchComponent::render(const Transform4x4f& parentTrans)
 {
-	updateColors();
-}
-
-void NinePatchComponent::update(int deltaTime)
-{
-	GuiComponent::update(deltaTime);
-
-	if (mAnimateTiming > 0)
-	{
-		mTimer += deltaTime;
-		if (mTimer >= 2 * mAnimateTiming)
-			mTimer = 0;
-	}
-}
-
-const Vector2f& NinePatchComponent::getCornerSize() const
-{
-	return mCornerSize;
-}
-
-void NinePatchComponent::setCornerSize(float sizeX, float sizeY)
-{
-	if (mCornerSize.x() == sizeX && mCornerSize.y() == sizeY)
+	if (!mVisible || mTexture == nullptr)
 		return;
 
-	mCornerSize = Vector2f(sizeX, sizeY);
-	buildVertices();
+	if (!mTextureLoaded && mTexture->isLoaded())
+	{
+		mTextureLoaded = true;
+		mTexture->setRequired(isShowing());
+		updateTexture();
+	}
+
+	RustComponent::render(parentTrans);
 }
 
-void NinePatchComponent::fitTo(Vector2f size, Vector3f position, Vector2f padding)
+bool NinePatchComponent::bindTexture()
 {
-	size += padding;
-	position[0] -= padding.x() / 2;
-	position[1] -= padding.y() / 2;
-
-	setSize(size + mCornerSize * 2);
-	setPosition(position.x() + Math::lerp(-mCornerSize.x(), mCornerSize.x(), mOrigin.x()),
-	    position.y() + Math::lerp(-mCornerSize.y(), mCornerSize.y(), mOrigin.y()));
+	return mTexture != nullptr && mTexture->bind();
 }
 
 void NinePatchComponent::setImagePath(const std::string& path, bool asyncLoading)
@@ -87,86 +46,116 @@ void NinePatchComponent::setImagePath(const std::string& path, bool asyncLoading
 		return;
 
 	mPath = path;
+	es_frame_set_picture(state(), mPath == ":/frame.png");
 
 	if (mTexture != nullptr)
 		mTexture->setRequired(false);
 
-	auto prev = mTexture;
+	const auto previous = mTexture;   // it is not unloaded before the new one is there
 	mTexture = TextureResource::get(mPath, false, true, !asyncLoading);
 	mTextureLoaded = mTexture != nullptr && mTexture->isLoaded();
 
 	if (isShowing() && mTexture != nullptr)
 		mTexture->setRequired(true);
 
-	buildVertices();
+	updateTexture();
+}
+
+// Until the new picture is loaded, the size of the old one is kept
+void NinePatchComponent::updateTexture()
+{
+	if (mTexture == nullptr || !mTexture->isLoaded())
+		return;
+
+	forgetBehind();
+	const Vector2i pixels = mTexture->getSize();
+	const float size[2] = { static_cast<float>(pixels.x()), static_cast<float>(pixels.y()) };
+	const bool isEmpty = pixels.x() <= 0 || pixels.y() <= 0;
+	if (isEmpty)
+		LOG(LogWarning) << "NinePatchComponent missing texture!";
+
+	es_frame_set_texture(state(), isEmpty ? nullptr : size);
+}
+
+void NinePatchComponent::fitTo(const Vector2f& size, const Vector3f& position, const Vector2f& padding)
+{
+	const float inside[2] = { size.x(), size.y() };
+	const float place[2] = { position.x(), position.y() };
+	const float more[2] = { padding.x(), padding.y() };
+	float area[4];
+	es_frame_around(state(), inside, place, more, area);
+	setSize(Vector2f(area[2], area[3]));
+	setPosition(area[0], area[1]);
 }
 
 void NinePatchComponent::setEdgeColor(unsigned int edgeColor)
 {
-	if (mEdgeColor == edgeColor)
+	uint32_t colors[2];
+	es_frame_colors(state(), colors);
+	if (colors[0] == edgeColor)
 		return;
 
-	mEdgeColor = edgeColor;
-	updateColors();
+	es_frame_set_edge(state(), edgeColor);
+	forgetBehind();
 }
 
 void NinePatchComponent::setCenterColor(unsigned int centerColor)
 {
-	if (mCenterColor == centerColor)
+	uint32_t colors[2];
+	es_frame_colors(state(), colors);
+	if (colors[1] == centerColor)
 		return;
 
-	mCenterColor = centerColor;
-	updateColors();
+	es_frame_set_center(state(), centerColor);
+	forgetBehind();
 }
 
-void NinePatchComponent::applyTheme(const std::shared_ptr<ThemeData>& theme, const std::string& view, const std::string& element, unsigned int properties)
+Vector2f NinePatchComponent::getCornerSize() const
 {
-	GuiComponent::applyTheme(theme, view, element, properties);
+	Vector2f size;
+	es_frame_corner(state(), &size.x());
+	return size;
+}
 
-	using namespace ThemeFlags;
-
-	const ThemeData::ThemeElement* elem = theme->getElement(view, element, "ninepatch");
-	if (!elem)
+void NinePatchComponent::setCornerSize(const Vector2f& size)
+{
+	if (getCornerSize() == size)
 		return;
 
-	if (properties & PATH && elem->has("path"))
-		setImagePath(elem->get<std::string>("path"));
+	const float corner[2] = { size.x(), size.y() };
+	es_frame_set_corner(state(), corner);
+	forgetBehind();
+}
 
-	if (properties & COLOR)
-	{
-		if (elem->has("color"))
-		{
-			setCenterColor(elem->get<unsigned int>("color"));
-			setEdgeColor(elem->get<unsigned int>("color"));
-		}
+void NinePatchComponent::setAnimateColor(unsigned int color)
+{
+	es_frame_animate(state(), color);
+}
 
-		if (elem->has("centerColor"))
-			setCenterColor(elem->get<unsigned int>("centerColor"));
+void NinePatchComponent::setAnimateTiming(float timing)
+{
+	es_frame_set_time(state(), timing);
+}
 
-		if (elem->has("edgeColor"))
-			setEdgeColor(elem->get<unsigned int>("edgeColor"));
-	}
+void NinePatchComponent::onSizeChanged()
+{
+	GuiComponent::onSizeChanged();
 
-	if (elem->has("cornerSize"))
-		setCornerSize(elem->get<Vector2f>("cornerSize"));
+	if (mPreviousSize == mSize)
+		return;
 
-	if (elem->has("animateColor"))
-		setAnimateColor(elem->get<unsigned int>("animateColor"));
+	mPreviousSize = mSize;
+	forgetBehind();
+}
 
-	if (elem->has("animateColorTime"))
-		setAnimateTiming(elem->get<float>("animateColorTime"));
+void NinePatchComponent::onOpacityChanged()
+{
+	forgetBehind();
+}
 
-	if (elem->has("padding"))
-	{
-		Vector2f scale = getParent() ? getParent()->getSize() : Vector2f((float)Renderer::getScreenWidth(), (float)Renderer::getScreenHeight());
-
-		auto padding = elem->get<Vector4f>("padding");
-		if (abs(padding.x()) < 1 && abs(padding.y()) < 1 && abs(padding.z()) < 1 && abs(padding.w()) < 1)
-			setPadding(padding * Vector4f(scale.x(), scale.y(), scale.x(), scale.y()));
-		else
-			setPadding(padding);   // Pixel size
-	}
-	//	setPadding(elem->get<Vector4f>("padding"));
+void NinePatchComponent::onPaddingChanged()
+{
+	forgetBehind();
 }
 
 void NinePatchComponent::onShow()
@@ -181,82 +170,9 @@ void NinePatchComponent::onHide()
 {
 	GuiComponent::onHide();
 
-	// Post-process textures are raw renderer objects rather than reloadable
-	// TextureResources. Release the cache while the context is still valid so a
-	// renderer/context restart cannot leave this component holding a stale name.
-	if (mPostProcessTextureId != (unsigned int)-1)
-	{
-		Renderer::destroyTexture(mPostProcessTextureId);
-		mPostProcessTextureId = (unsigned int)-1;
-	}
+	// It is not a resource that is loaded again after a restart of the renderer
+	forgetBehind();
 
 	if (mTexture != nullptr)
 		mTexture->setRequired(false);
-}
-
-ThemeData::ThemeElement::Property NinePatchComponent::getProperty(const std::string name)
-{
-	if (name == "color")
-		return mCenterColor;
-
-	if (name == "centerColor")
-		return mCenterColor;
-
-	if (name == "edgeColor")
-		return mEdgeColor;
-
-	if (name == "cornerSize")
-		return mCornerSize;
-
-	if (name == "animateColor")
-		return mAnimateColor;
-
-	if (name == "path")
-		return mPath;
-
-	return GuiComponent::getProperty(name);
-}
-
-void NinePatchComponent::setProperty(const std::string name, const ThemeData::ThemeElement::Property& value)
-{
-	if (name == "color" && value.type == ThemeData::ThemeElement::Property::PropertyType::Int)
-	{
-		setCenterColor(value.i);
-		setEdgeColor(value.i);
-	}
-	else if (name == "centerColor" && value.type == ThemeData::ThemeElement::Property::PropertyType::Int)
-		setCenterColor(value.i);
-	else if (name == "edgeColor" && value.type == ThemeData::ThemeElement::Property::PropertyType::Int)
-		setEdgeColor(value.i);
-	else if (name == "animateColor" && value.type == ThemeData::ThemeElement::Property::PropertyType::Int)
-		setAnimateColor(value.i);
-	else if (name == "cornerSize" && value.type == ThemeData::ThemeElement::Property::PropertyType::Pair)
-		setCornerSize(value.v);
-	else if (name == "path" && value.type == ThemeData::ThemeElement::Property::PropertyType::String)
-		setImagePath(value.s);
-	else
-		GuiComponent::setProperty(name, value);
-}
-
-void NinePatchComponent::onSizeChanged()
-{
-	GuiComponent::onSizeChanged();
-
-	if (mPreviousSize == mSize)
-		return;
-
-	mPreviousSize = mSize;
-	buildVertices();
-}
-
-void NinePatchComponent::onPaddingChanged()
-{
-	buildVertices();
-}
-
-void NinePatchComponent::setPostProcessShader(const Renderer::ShaderInfo& shader, bool cacheable)
-{
-	mCustomShader = shader;
-	mCustomShaderIsCacheable = cacheable;
-	mCustomShaderIsPostProcess = true;
 }
