@@ -2338,6 +2338,22 @@ msgstr "UN REDÉMARRAGE EST NÉCESSAIRE POUR APPLIQUER LA NOUVELLE CONFIGURATION
 msgid "EMULATIONSTATION"
 msgstr "EMULATIONSTATION"
 
+msgid "UPDATE CHANNEL"
+msgstr "CANAL DE MISE À JOUR"
+
+msgid ""
+"Stable only offers the releases. Beta also offers the pre-releases, to try "
+"the new features first."
+msgstr ""
+"Stable ne propose que les versions finales. Bêta propose aussi les "
+"pré-versions, pour essayer les nouveautés en premier."
+
+msgid "STABLE"
+msgstr "STABLE"
+
+msgid "BETA"
+msgstr "BÊTA"
+
 msgid "CHECK FOR UPDATES"
 msgstr "VÉRIFIER LES MISES À JOUR"
 

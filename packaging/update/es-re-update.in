@@ -4,19 +4,21 @@
 #   es-re-update platform   prints which release package fits this machine (arch-x86_64,
 #                           debian-amd64, debian-arm64, fedora-x86_64), "not-packaged" when ES was not installed
 #                           from the emulationstation-re package, "unsupported" otherwise
-#   es-re-update install    as root (ES runs it through pkexec): downloads that package from the
+#   es-re-update install [stable|beta]
+#                           as root (ES runs it through pkexec): downloads that package from the
 #                           latest GitHub release, checks it against the release's SHA256SUMS and
-#                           installs it with pacman, apt or dnf
+#                           installs it with pacman, apt or dnf. "beta" takes the newest version,
+#                           pre-releases included
 #
 # It takes no other argument, and pkexec clears the environment: the only thing it can install
-# is the package of the latest official release.
+# is the package of the latest official release or pre-release.
 
 set -eu
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
 export PATH
 umask 022
 
-RELEASES="@ES_RELEASES_URL@/latest/download"
+RELEASES_URL="@ES_RELEASES_URL@"
 PACKAGE=emulationstation-re
 
 fail() {
@@ -44,6 +46,13 @@ platform() {
     esac
 }
 
+# The tag of the newest version, pre-releases included, as selfupdate::newestTag of ES finds it.
+# "sort -V" puts a "~" before the end of the text, so 4.0.0~beta.1 is older than 4.0.0
+newest_tag() {
+    grep -oE '"tag_name": *"v[0-9]+(\.[0-9]+)*(-[0-9A-Za-z.]+)?"' "$1" | cut -d'"' -f4 \
+        | tr - '~' | LC_ALL=C sort -V | tail -n 1 | tr '~' -
+}
+
 install_latest() {
     [ "$(id -u)" = 0 ] || fail "es-re-update install must run as root"
 
@@ -61,6 +70,15 @@ install_latest() {
     chmod 755 "$work"   # apt reads local packages as the _apt user
 
     echo "Downloading the release list"
+    RELEASES="$RELEASES_URL/latest/download"
+    if [ "$1" = beta ]; then
+        list="https://api.github.com/repos/${RELEASES_URL#https://github.com/}?per_page=100"
+        curl -fsS -L --proto '=https' --retry 3 -o "$work/releases.json" "$list" \
+            || fail "Cannot download $list"
+        tag=$(newest_tag "$work/releases.json")
+        [ -n "$tag" ] || fail "There is no version in the release list"
+        RELEASES="$RELEASES_URL/download/$tag"
+    fi
     curl -fsS -L --proto '=https' --retry 3 -o "$work/SHA256SUMS" "$RELEASES/SHA256SUMS" \
         || fail "Cannot download $RELEASES/SHA256SUMS"
 
@@ -95,6 +113,10 @@ install_latest() {
 
 case "${1:-}" in
     platform) platform ;;
-    install)  install_latest ;;
-    *) fail "usage: es-re-update platform|install" ;;
+    install)
+        case "${2:-stable}" in
+            stable | beta) install_latest "${2:-stable}" ;;
+            *) fail "unknown channel" ;;
+        esac ;;
+    *) fail "usage: es-re-update platform|install [stable|beta]" ;;
 esac

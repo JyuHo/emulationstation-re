@@ -9,7 +9,7 @@ Each `vX.Y.Z` tag publishes a [release](https://github.com/JyuHo/emulationstatio
 | Debian trixie / Armbian | amd64 | OpenGL 3.3 | `emulationstation-re_<version>_amd64.deb` |
 | Debian trixie / Armbian | arm64 | OpenGL ES 3.x | `emulationstation-re_<version>_arm64.deb` |
 
-ES's update menu only sees the latest *full* release: GitHub leaves pre-releases out of `releases/latest`.
+**Updates & downloads > Update channel** chooses the versions that ES offers: **Stable** for the latest *full* release, **Beta** for the newest version, pre-releases included.
 
 ```bash
 sudo pacman -U emulationstation-re-<version>-1-x86_64.pkg.tar.zst   # Arch Linux / CachyOS
@@ -22,7 +22,7 @@ The Fedora package is built on Fedora 44 and needs Fedora 44 or newer (a derivat
 The packages also install a desktop entry and icon, so ES-RE appears in the applications menu.
 
 When ES was installed from one of these packages, **Updates & downloads > Check for updates**
-compares it with the latest release (its `latest.json`) and installs the new package:
+compares it with the latest release of the chosen channel (its `latest.json`) and installs the new package:
 `es-re-update` (in `<libexecdir>/emulationstation-re`) downloads it, checks it against the
 release's `SHA256SUMS` and installs it with pacman, dnf or apt, run as root by `pkexec`. Its polkit
 policy lets the active local session do this without a password; it needs `curl` and `pkexec`

@@ -44,4 +44,6 @@ namespace old_selfupdate
 	// (1.10 > 1.9, a missing number counts as 0). After them, a pre-release suffix (1.2.0-rc1) is
 	// older than the release, while a git describe suffix (1.2.0-3-gabcdef) is newer.
 	int compareVersions(const std::string& a, const std::string& b);
+
+	std::string newestTag(const std::string& json);
 }

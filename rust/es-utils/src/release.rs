@@ -72,6 +72,36 @@ impl Release {
     }
 }
 
+/// The tag of the newest version, pre-releases included, in the list of releases of the GitHub API. Those that are not
+/// versions are left out: the tag becomes a part of the address of the download.
+pub fn newest(json: &[u8]) -> Option<Vec<u8>> {
+    let json = Json::parse(json).ok()?;
+    let tags = View::root(&json)
+        .items()
+        .map(|release| release.get("tag_name").text());
+    let newest = tags
+        .filter(|tag| is_tag(tag))
+        .reduce(|newest, tag| match compare(tag, newest) {
+            Ordering::Greater => tag,
+            _ => newest,
+        });
+    newest.map(<[u8]>::to_vec)
+}
+
+/// `v4.0.0` or `v4.0.0-beta.2`
+fn is_tag(tag: &[u8]) -> bool {
+    let Some(version) = tag.strip_prefix(b"v") else {
+        return false;
+    };
+    let end = version.iter().position(|byte| *byte == b'-');
+    let (numbers, suffix) = version.split_at(end.unwrap_or(version.len()));
+    let is_number = |number: &[u8]| !number.is_empty() && number.iter().all(u8::is_ascii_digit);
+    let is_of_suffix = |byte: &u8| byte.is_ascii_alphanumeric() || *byte == b'.';
+    numbers.split(|byte| *byte == b'.').all(is_number)
+        && suffix.len() != 1
+        && suffix.iter().skip(1).all(is_of_suffix)
+}
+
 /// What follows the numbers of a version, from the oldest to the newest
 #[derive(PartialEq, Eq, PartialOrd, Ord)]
 enum Kind<'a> {
@@ -126,6 +156,33 @@ fn split(version: &[u8]) -> (Vec<u64>, Kind<'_>) {
     (numbers, kind)
 }
 
+/// The digits at the start without their zeros on the left, and what follows them
+fn digits(text: &[u8]) -> Option<(&[u8], &[u8])> {
+    let end = text.iter().position(|byte| !byte.is_ascii_digit());
+    let (digits, rest) = text.split_at(end.unwrap_or(text.len()));
+    let zeros = digits.iter().take_while(|digit| **digit == b'0').count();
+    (!digits.is_empty()).then(|| (&digits[zeros..], rest))
+}
+
+/// As texts, but with their numbers compared as numbers: `beta.2` is before `beta.10`
+fn compare_suffixes(mut a: &[u8], mut b: &[u8]) -> Ordering {
+    while let ([first_a, next_a @ ..], [first_b, next_b @ ..]) = (a, b) {
+        let order;
+        if let (Some((number_a, after_a)), Some((number_b, after_b))) = (digits(a), digits(b)) {
+            let by_value = || number_a.cmp(number_b);
+            order = number_a.len().cmp(&number_b.len()).then_with(by_value);
+            (a, b) = (after_a, after_b);
+        } else {
+            order = first_a.cmp(first_b);
+            (a, b) = (next_a, next_b);
+        }
+        if order.is_ne() {
+            return order;
+        }
+    }
+    a.len().min(1).cmp(&b.len().min(1))
+}
+
 /// The numbers one by one: `1.10` is after `1.9`, and `1.2` is `1.2.0`. Then `1.2.0-rc1` is before `1.2.0`, and
 /// `1.2.0-3-gabcdef0` after it.
 pub fn compare(a: &[u8], b: &[u8]) -> Ordering {
@@ -133,7 +190,10 @@ pub fn compare(a: &[u8], b: &[u8]) -> Ordering {
     let count = a.len().max(b.len());
     a.resize(count, 0);
     b.resize(count, 0);
-    a.cmp(&b).then_with(|| kind_a.cmp(&kind_b))
+    a.cmp(&b).then_with(|| match (kind_a, kind_b) {
+        (Kind::Before(a), Kind::Before(b)) => compare_suffixes(a, b),
+        (a, b) => a.cmp(&b),
+    })
 }
 
 #[cfg(test)]
@@ -146,6 +206,12 @@ mod tests {
             "0.0.0-dev",
             "0.1.0",
             "1.1.9",
+            "1.2.0-alpha",
+            "1.2.0-alpha.2",
+            "1.2.0-alpha.2-5-gabcdef0",
+            "1.2.0-alpha.10",
+            "1.2.0-beta.99999999999999999999998",
+            "1.2.0-beta.99999999999999999999999",
             "1.2.0-rc1",
             "1.2.0-rc2",
             "v1.2",
@@ -161,6 +227,26 @@ mod tests {
             }
         }
         assert_eq!(compare(b"1.2", b"V1.2.0"), Ordering::Equal);
+        assert_eq!(compare(b"1.2-rc02", b"1.2-rc2"), Ordering::Equal);
+    }
+
+    #[test]
+    fn newest_of_the_list() {
+        let of = |tags: &[&str]| {
+            let list = tags.iter().map(|tag| format!(r#"{{"tag_name":"{tag}"}}"#));
+            let json = format!("[5,{{}},{}]", list.collect::<Vec<_>>().join(","));
+            newest(json.as_bytes()).map(|tag| String::from_utf8(tag).unwrap())
+        };
+        let found = of(&["v3.2.9", "v4.0.0-alpha.10", "v4.0.0-alpha.2", "v3.10.0"]);
+        assert_eq!(found.as_deref(), Some("v4.0.0-alpha.10"));
+        let found = of(&["v4.0.0-rc1", "v4.0.0", "v3.2.9"]);
+        assert_eq!(found.as_deref(), Some("v4.0.0"));
+        assert_eq!(
+            of(&["nightly", "9.0", "v9/../x", "v9-", "v9.", "v", "v9-a-b"]),
+            None
+        );
+        assert_eq!(newest(br#"{"message":"API rate limit exceeded"}"#), None);
+        assert_eq!(newest(b"not json"), None);
     }
 
     #[test]

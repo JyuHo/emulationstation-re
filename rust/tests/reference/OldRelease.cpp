@@ -84,6 +84,55 @@ namespace old_selfupdate
 		}
 	}
 
+	namespace
+	{
+		bool isDigit(char c)
+		{
+			return std::isdigit((unsigned char)c) != 0;
+		}
+
+		// Takes the number at the start of the text, without its zeros on the left
+		std::string takeNumber(std::string& text)
+		{
+			const auto end = std::find_if_not(text.begin(), text.end(), isDigit);
+			std::string number(std::find_if(text.begin(), end, [](char c)
+			                       { return c != '0'; }),
+			    end);
+			text.erase(text.begin(), end);
+			return number;
+		}
+
+		std::string tagOf(const rapidjson::Value& release)
+		{
+			if (!release.IsObject())
+				return "";
+			auto tag = release.FindMember("tag_name");
+			return tag != release.MemberEnd() && tag->value.IsString() ? tag->value.GetString() : "";
+		}
+	}
+
+	static int compareSuffixes(std::string a, std::string b)
+	{
+		while (!a.empty() && !b.empty())
+		{
+			if (isDigit(a[0]) && isDigit(b[0]))
+			{
+				const std::string na = takeNumber(a);
+				const std::string nb = takeNumber(b);
+				if (na.size() != nb.size())
+					return na.size() < nb.size() ? -1 : 1;
+				if (na != nb)
+					return na < nb ? -1 : 1;
+				continue;
+			}
+			if (a[0] != b[0])
+				return a[0] < b[0] ? -1 : 1;
+			a.erase(0, 1);
+			b.erase(0, 1);
+		}
+		return (int)!a.empty() - (int)!b.empty();
+	}
+
 	int compareVersions(const std::string& a, const std::string& b)
 	{
 		auto pa = parse(a);
@@ -102,9 +151,25 @@ namespace old_selfupdate
 			return pa.kind < pb.kind ? -1 : 1;
 		if (pa.kind == 1 && pa.commits != pb.commits)
 			return pa.commits < pb.commits ? -1 : 1;
-		if (pa.kind == -1 && pa.suffix != pb.suffix)
-			return pa.suffix < pb.suffix ? -1 : 1;
-		return 0;
+		return pa.kind == -1 ? compareSuffixes(pa.suffix, pb.suffix) : 0;
+	}
+
+	std::string newestTag(const std::string& json)
+	{
+		rapidjson::Document doc;
+		doc.Parse(json.c_str());
+		if (doc.HasParseError() || !doc.IsArray())
+			return "";
+
+		static const std::regex version("^v[0-9]+([.][0-9]+)*(-[0-9A-Za-z.]+)?$");
+		std::string newest;
+		for (auto& release : doc.GetArray())
+		{
+			const std::string tag = tagOf(release);
+			if (std::regex_match(tag, version) && (newest.empty() || compareVersions(tag, newest) > 0))
+				newest = tag;
+		}
+		return newest;
 	}
 
 	std::optional<Release> parseRelease(const std::string& json, std::string* error)

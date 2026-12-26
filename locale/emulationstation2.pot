@@ -2293,6 +2293,20 @@ msgstr ""
 msgid "EMULATIONSTATION"
 msgstr ""
 
+msgid "UPDATE CHANNEL"
+msgstr ""
+
+msgid ""
+"Stable only offers the releases. Beta also offers the pre-releases, to try "
+"the new features first."
+msgstr ""
+
+msgid "STABLE"
+msgstr ""
+
+msgid "BETA"
+msgstr ""
+
 msgid "CHECK FOR UPDATES"
 msgstr ""
 
