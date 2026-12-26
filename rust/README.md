@@ -154,6 +154,7 @@ It needs SDL3 and SDL3_image with their headers, and an OpenGL driver. The CI do
 | Extras of the systems | which pictures and texts fade when another system comes, and the part of the screen where they are drawn: `SystemView::renderExtras` (`system_extras.rs`) | None |
 | Size of the menus | the size of `MenuComponent`, of its title and of its buttons, and the icons that the theme does not have (`menu_layout.rs`) | None |
 | Files of the choices of the themes | writing and reading `themesettings/<theme>.cfg` (`theme_files.rs`) | None |
+| Options of the emulators | how each option of `es_features.cfg` is shown in the menus, what is written for it, and the value that it takes from the system (`feature_rows.rs`) | None |
 | Brightness of the lights | the lights of the handheld consoles: `getLEDBrightness`, `setLEDBrightness` (`led_brightness.rs`) | ES closed when the color of the settings had six letters that are not a number |
 | Files of the discs | the files named by a `.cue`, `.gdi`, `.ccd` or `.m3u`: `FileData::getContentFiles` (`disc_files.rs`) | A file saved with a mark at its start (BOM) lost its first disc |
 | Tiles of the grids | the place of the picture, the label and the background, the way from a tile to the selected one (`grid_tile.rs`) | None |

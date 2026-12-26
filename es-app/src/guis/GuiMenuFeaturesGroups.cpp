@@ -1,5 +1,8 @@
 #include "guis/GuiMenuInternal.h"
 
+#include "es_rust.h"
+#include "utils/RustText.h"
+
 // Custom feature grouping and submenu summaries.
 //
 // Features are filtered by availability, grouped by their group tag and inserted in the order
@@ -29,20 +32,9 @@ static std::string getFeatureMenuDescription(const std::string& configName, cons
 				}
 			}
 
-			if (item.preset == "switchoff" || item.preset == "switch_default_off_reverse_value")
-			{
-				if (storedValue == "0")
-					storedValue = _("ON");
-				else if (storedValue == "1")
-					storedValue = _("OFF");
-			}
-			else if (Utils::String::startsWith(item.preset, "switch"))
-			{
-				if (storedValue == "0")
-					storedValue = _("OFF");
-				else if (storedValue == "1")
-					storedValue = _("ON");
-			}
+			const int shownAs = es_feature_shown_as(Utils::RustText::view(item.preset), Utils::RustText::view(storedValue));
+			if (shownAs >= 0)
+				storedValue = shownAs == 1 ? _("ON") : _("OFF");
 
 			text += " : ";
 			text += Utils::String::toUpper(storedValue);

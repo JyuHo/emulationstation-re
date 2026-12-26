@@ -35,6 +35,7 @@ pub mod emulator_choice;
 pub mod emulator_features;
 pub mod encoding;
 pub mod expression;
+pub mod feature_rows;
 pub mod file_browser;
 pub mod files;
 pub mod frame;

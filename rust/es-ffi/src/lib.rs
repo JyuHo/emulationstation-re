@@ -30,6 +30,7 @@ mod display;
 mod emulator_choice;
 mod emulator_features;
 mod expression;
+mod feature_rows;
 mod files;
 mod frame_probe;
 mod game_filters;
