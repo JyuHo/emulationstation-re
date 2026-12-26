@@ -45,17 +45,14 @@ void VideoComponent::setScreensaverMode(bool isScreensaver)
 }
 
 VideoComponent::VideoComponent(Window* window)
-    : GuiComponent(window),
+    : RustThemeComponent(window),
       mVideoWidth(0),
       mVideoHeight(0),
-      mTargetSize(0, 0),
+      mFilm(es_film_init(state())),
       mStaticImage(window, !Settings::AllImagesAsync()),
       mPlayAudio(true),
-      mPlayback(),
       mScreensaverActive(false),
       mScreensaverMode(false),
-      mTargetIsMax(false),
-      mTargetIsMin(false),
       mIsTopWindow(true),
       mEnabled(true)
 {
@@ -63,7 +60,6 @@ VideoComponent::VideoComponent(Window* window)
 
 	setTag("video");
 	mVideoEnded = nullptr;
-	mRoundCorners = 0.0f;
 	mStaticImage.setAllowFading(false);
 
 	// Setup the default configuration
@@ -117,7 +113,7 @@ bool VideoComponent::setVideo(const std::string& path, bool checkFileExists)
 
 	// Store the path
 	mVideoPath = fullPath;
-	mPlayback.isDelayed = false;
+	mFilm->playback.isDelayed = false;
 
 	// If the file exists then set the new video
 	if (!fullPath.empty() && (!checkFileExists || ResourceManager::getInstance()->fileExists(fullPath)))
@@ -139,7 +135,7 @@ void VideoComponent::setImage(const std::string& path, bool tile, const MaxSizeI
 	mStaticImage.setAllowFading(true);
 	mStaticImage.setImage(path, tile, maxSize);
 	mStaticImage.setAllowFading(false);
-	mPlayback.fade = 0.0f;
+	mFilm->playback.fade = 0.0f;
 	mStaticImagePath = path;
 }
 
@@ -222,7 +218,7 @@ void VideoComponent::setPlaylist(std::shared_ptr<IPlaylist> playList)
 
 void VideoComponent::setRoundCorners(float value)
 {
-	mRoundCorners = value;
+	mFilm->roundCorners = value;
 	mStaticImage.setRoundCorners(value);
 }
 
@@ -234,7 +230,7 @@ ThemeData::ThemeElement::Property VideoComponent::getProperty(const std::string 
 	if (name == "enabled")
 		return mEnabled;
 
-	return GuiComponent::getProperty(name);
+	return RustThemeComponent::getProperty(name);
 }
 
 void VideoComponent::setProperty(const std::string name, const ThemeData::ThemeElement::Property& value)
@@ -262,8 +258,8 @@ void VideoComponent::setProperty(const std::string name, const ThemeData::ThemeE
 		{
 			mVideoPath = "";
 			mPlayingVideoPath = "";
-			mPlayback.isDelayed = false;
-			mPlayback.isWaiting = false;
+			mFilm->playback.isDelayed = false;
+			mFilm->playback.isWaiting = false;
 
 			stopVideo();
 		}
@@ -271,14 +267,14 @@ void VideoComponent::setProperty(const std::string name, const ThemeData::ThemeE
 		{
 			mVideoPath = "";
 			mPlayingVideoPath = "";
-			mPlayback.isDelayed = false;
-			mPlayback.isWaiting = false;
+			mFilm->playback.isDelayed = false;
+			mFilm->playback.isWaiting = false;
 
 			setVideo(mThemedPath, false);
 		}
 	}
 	else
-		GuiComponent::setProperty(name, value);
+		RustThemeComponent::setProperty(name, value);
 }
 
 void VideoComponent::setClipRect(const Vector4f& vec)
@@ -304,9 +300,9 @@ void VideoComponent::recalcLayout()
 
 	if (mSize != newSize)
 	{
-		if (mTargetIsMax)
+		if (mFilm->isMax)
 			setMaxSize(newSize);
-		else if (mTargetIsMin)
+		else if (mFilm->isMin)
 			setMinSize(newSize);
 		else
 			setResize(newSize);

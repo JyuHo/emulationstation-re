@@ -26,7 +26,7 @@ GuiVideoViewer::GuiVideoViewer(Window* window, const std::string& path)
 		mVideo = new VideoVlcComponent(mWindow);
 
 		((VideoVlcComponent*)mVideo)->setLinearSmooth();
-		((VideoVlcComponent*)mVideo)->setEffect(VideoVlcFlags::NONE);
+		((VideoVlcComponent*)mVideo)->setEffect(ES_FILM_NO_EFFECT);
 	}
 
 	mVideo->setOrigin(0.5f, 0.5f);

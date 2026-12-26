@@ -36,14 +36,5 @@ ThemeData::ThemeElement::Property VideoVlcComponent::getProperty(const std::stri
 	if (name == "size" || name == "maxSize" || name == "minSize")
 		return mSize / scale;
 
-	if (name == "color")
-		return mColorShift;
-
-	if (name == "roundCorners")
-		return mRoundCorners;
-
-	if (name == "saturation")
-		return mSaturation;
-
 	return VideoComponent::getProperty(name);
 }

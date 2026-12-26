@@ -1,5 +1,6 @@
 #include "components/VideoVlcComponent.h"
 #include "components/VideoVlcInternal.h"
+#include "components/RustCanvas.h"
 
 #include "AudioManager.h"
 #include "ImageIO.h"
@@ -19,6 +20,37 @@
 
 #include <cmath>
 
+namespace
+{
+	VideoVlcComponent* video(void* component)
+	{
+		return static_cast<VideoVlcComponent*>(static_cast<RustComponent*>(component));
+	}
+}   // namespace
+
+bool VideoVlcComponent::bindTexture()
+{
+	return mTexture != nullptr && mTexture->bind();
+}
+
+void VideoVlcComponent::updateTexture()
+{
+	const int frame = mContext->surfaceId;
+	if (!mContext->hasFrame[frame])
+		return;
+
+	if (mTexture == nullptr)
+	{
+		mTexture = TextureResource::get("", false, mLinearSmooth);
+		resize();
+	}
+
+	const std::scoped_lock lock(mContext->mutexes[frame]);
+	mTexture->updateFromExternalPixels(mContext->surfaces[frame], mVideoWidth, mVideoHeight);
+	mContext->hasFrame[frame] = false;
+	mElapsed = 0;
+}
+
 void VideoVlcComponent::render(const Transform4x4f& parentTrans)
 {
 	if (!isShowing() || !isVisible())
@@ -26,101 +58,28 @@ void VideoVlcComponent::render(const Transform4x4f& parentTrans)
 
 	VideoComponent::render(parentTrans);
 
-	bool initFromPixels = true;
-
-	if (!mPlayback.isPlaying || !mContext || mIsParsing)
-	{
-		// If video is still attached to the path & texture is initialized, we suppose it had just been stopped (onhide, ondisable, screensaver...)
-		// still render the last frame
-		if (mTexture != nullptr && !mVideoPath.empty() && mPlayingVideoPath == mVideoPath && mTexture->isLoaded())
-			initFromPixels = false;
-		else
-			return;
-	}
-
-	if (es_video_opacity(mPlayback.fade) == 0.0f)
+	// Once it is stopped (hidden, screensaver...), its last picture stays
+	const bool plays = mFilm->playback.isPlaying && mContext != nullptr && !mIsParsing;
+	if (!plays && (mTexture == nullptr || mVideoPath.empty() || mPlayingVideoPath != mVideoPath || !mTexture->isLoaded()))
 		return;
 
-	Transform4x4f trans = parentTrans * getTransform();
+	EsWidgetCanvas canvas = rustCanvas(this);
+	canvas.picture = [](void* component, const EsWidgetVertex* vertices, const EsPictureLook* look)
+	{ video(component)->mDrawing.draw(vertices, *look, video(component)->mCustomShader); };
+	canvas.clip = [](void* component, bool isOn)
+	{ isOn ? video(component)->beginCustomClipRect() : video(component)->endCustomClipRect(); };
 
-	if (mRotation == 0 && !mTargetIsMin)
-	{
-		auto rect = Renderer::getScreenRect(trans, mSize);
-		if (!Renderer::isVisibleOnScreen(rect))
-			return;
-	}
-
-	// Build a texture for the video frame
-	if (initFromPixels)
-	{
-		int frame = mContext->surfaceId;
-		if (mContext->hasFrame[frame])
-		{
-			if (mTexture == nullptr)
-			{
-				mTexture = TextureResource::get("", false, mLinearSmooth);
-
-				resize();
-				trans = parentTrans * getTransform();
-			}
-
-			{
-				mContext->mutexes[frame].lock();
-				mTexture->updateFromExternalPixels(mContext->surfaces[frame], mVideoWidth, mVideoHeight);
-				mContext->hasFrame[frame] = false;
-				mContext->mutexes[frame].unlock();
-
-				mElapsed = 0;
-			}
-		}
-	}
-
-	if (mTexture == nullptr)
+	const Transform4x4f place = parentTrans * getTransform();
+	if (!es_film_is_seen(state(), rustNumbers(place), &canvas))
 		return;
 
-	updateColors();
+	if (plays)
+		updateTexture();
 
-	bool isDefaultEffectDisabled = hasStoryBoard() && currentStoryBoardHasProperty("scale") && isStoryBoardRunning();
-
-	const float effectScale = mConfig.startDelay > 0 && !isDefaultEffectDisabled ? es_video_effect_scale(static_cast<uint8_t>(mEffect), mPlayback.fade) : 1.0f;
-	if (effectScale != 1.0f)
-	{
-		auto scale = mScale;
-		mScale = mScale * effectScale;
-		mTransformDirty = true;
-		trans = parentTrans * getTransform();
-		mScale = scale;
-		mTransformDirty = true;
-	}
-
-	// round vertices
-	// for (int i = 0; i < 4; ++i)
-	//	vertices[i].pos.round();
-
-	if (mTexture->bind())
-	{
-		Renderer::setMatrix(trans);
-
-		beginCustomClipRect();
-
-		// Render it
-		mVertices->saturation = mSaturation;
-		mVertices->customShader = mCustomShader.path.empty() ? nullptr : &mCustomShader;
-
-		if (mRoundCorners > 0 && mRoundCornerStencil.size() > 0)
-		{
-			Renderer::setStencil(mRoundCornerStencil.data(), mRoundCornerStencil.size());
-			Renderer::drawTriangleStrips(&mVertices[0], 4);
-			Renderer::disableStencil();
-		}
-		else
-		{
-			mVertices->cornerRadius = es_image_radius(mRoundCorners, mSize.x(), mSize.y());
-			Renderer::drawTriangleStrips(&mVertices[0], 4);
-		}
-
-		endCustomClipRect();
-
+	const bool isAnimated = hasStoryBoard() && isStoryBoardRunning();
+	mFilm->hasEffect = mConfig.startDelay > 0 && !(isAnimated && currentStoryBoardHasProperty("scale"));
+	mFilm->hasOwnOpacity = isAnimated && currentStoryBoardHasProperty("opacity");
+	getTransform();   // up to date: the first picture gives the size
+	if (es_film_draw(state(), rustNumbers(parentTrans), &canvas))
 		Renderer::bindTexture(0);
-	}
 }

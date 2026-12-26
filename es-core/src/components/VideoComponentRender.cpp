@@ -34,8 +34,9 @@ void VideoComponent::render(const Transform4x4f& parentTrans)
 
 	if (Settings::DebugImage())
 	{
-		Vector2f targetSizePos = (mTargetSize - mSize) * mOrigin * -1;
-		Renderer::drawRect(targetSizePos.x(), targetSizePos.y(), mTargetSize.x(), mTargetSize.y(), 0xFF000033);
+		const Vector2f target = getTargetSize();
+		Vector2f targetSizePos = (target - mSize) * mOrigin * -1;
+		Renderer::drawRect(targetSizePos.x(), targetSizePos.y(), target.x(), target.y(), 0xFF000033);
 		Renderer::drawRect(0.0f, 0.0f, mSize.x(), mSize.y(), 0x00000033);
 	}
 
@@ -51,9 +52,9 @@ void VideoComponent::renderSnapshot(const Transform4x4f& parentTrans)
 {
 	// This is the case where the video is not currently being displayed. Work out
 	// if we need to display a static image
-	if ((mConfig.showSnapshotNoVideo && mVideoPath.empty()) || ((mPlayback.isDelayed || mPlayback.fade < 1.0) && mConfig.showSnapshotDelay))
+	if ((mConfig.showSnapshotNoVideo && mVideoPath.empty()) || ((mFilm->playback.isDelayed || mFilm->playback.fade < 1.0) && mConfig.showSnapshotDelay))
 	{
-		float t = es_video_snapshot_opacity(mPlayback.fade, getOpacity(), hasStoryBoard());
+		float t = es_video_snapshot_opacity(mFilm->playback.fade, getOpacity(), hasStoryBoard());
 		if (t == 0.0)
 			return;
 
@@ -64,7 +65,7 @@ void VideoComponent::renderSnapshot(const Transform4x4f& parentTrans)
 
 			if (!currentStoryBoardHasProperty("scale") && getScale() == 1.0f)
 			{
-				if (mPlayback.isPlaying && mConfig.scaleSnapshot)
+				if (mFilm->playback.isPlaying && mConfig.scaleSnapshot)
 					mStaticImage.setScale(t / 255.0);
 				else
 					mStaticImage.setScale(getScale());

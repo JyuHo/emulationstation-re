@@ -12,9 +12,10 @@
 // the media in the themed box, and getShownMedia() picks whichever of the two
 // is currently on screen.
 
-#include "es_rust_video.h"
+#include "es_rust_film.h"
 #include "components/ImageComponent.h"
 #include "components/ImageGridComponent.h"
+#include "components/RustThemeComponent.h"
 #include "GuiComponent.h"
 #include "ImageIO.h"
 #include <string>
@@ -33,7 +34,8 @@ enum ImageSource
 };
 */
 
-class VideoComponent : public GuiComponent
+// Its place, its colors and its drawing are written in Rust: rust/es-utils/src/film.rs
+class VideoComponent : public RustThemeComponent
 {
 	// Structure that groups together the configuration of the video component
 	struct Configuration
@@ -120,24 +122,22 @@ public:
 	static GuiComponent* getShownMedia(GuiComponent* media)
 	{
 		auto video = dynamic_cast<VideoComponent*>(media);
-		return video != nullptr && !video->mPlayback.isPlaying && video->mStaticImage.hasImage() ? &video->mStaticImage : media;
+		return video != nullptr && !video->mFilm->playback.isPlaying && video->mStaticImage.hasImage() ? &video->mStaticImage : media;
 	}
 	bool isPlaying() {
-		return mPlayback.isPlaying;
+		return mFilm->playback.isPlaying;
 	}
 
 	bool isWaitingForVideoToStart() {
-		return mPlayback.isWaiting;
+		return mFilm->playback.isWaiting;
 	}
 
 	virtual void onVideoStarted();
 
 	const MaxSizeInfo getMaxSizeInfo()
 	{
-		if (mTargetSize == Vector2f(0, 0))
-			return MaxSizeInfo(mSize, mTargetIsMax);
-
-		return MaxSizeInfo(mTargetSize, mTargetIsMax);
+		const Vector2f target = getTargetSize();
+		return MaxSizeInfo(target == Vector2f(0, 0) ? mSize : target, mFilm->isMax);
 	};
 
 	ImageSource getSnapshotSource() { return mConfig.snapshotSource; };
@@ -147,19 +147,22 @@ public:
 		mVideoEnded = callback;
 	}
 
-	float getRoundCorners() { return mRoundCorners; }
+	float getRoundCorners()
+	{
+		return mFilm->roundCorners;
+	}
 	virtual void setRoundCorners(float value);
 	
 	bool isFading() {
-		return mPlayback.isPlaying && mPlayback.fade < 1.0;
+		return mFilm->playback.isPlaying && mFilm->playback.fade < 1.0;
 	}
 
 	float getFade() 
 	{
-		if (!mPlayback.isPlaying)
+		if (!mFilm->playback.isPlaying)
 			return 0;
 
-		return mPlayback.fade;
+		return mFilm->playback.fade;
 	}
 
 	std::string getVideoPath() 
@@ -181,7 +184,10 @@ public:
 
 	void setClipRect(const Vector4f& vec) override;
 
-	Vector2f& getTargetSize() { return mTargetSize; }
+	Vector2f getTargetSize() const
+	{
+		return Vector2f(mFilm->target[0], mFilm->target[1]);
+	}
 
 	bool showSnapshots();
 
@@ -218,9 +224,7 @@ private:
 protected:
 	unsigned						mVideoWidth;
 	unsigned						mVideoHeight;
-	Vector2f						mTargetSize;
-	std::shared_ptr<TextureResource> mTexture;
-	EsPlayback mPlayback;
+	EsFilmOptions* mFilm;   // in Rust, as long as this is there
 	std::string						mStaticImagePath;
 	ImageComponent					mStaticImage;
 	bool							mPlayAudio;
@@ -231,14 +235,9 @@ protected:
 	std::string						mThemedPath;
 
 	bool							mScreensaverActive;
-	bool							mScreensaverMode;
-	bool							mTargetIsMax;
-	bool							mTargetIsMin;
-
+	bool mScreensaverMode;
 	bool							mIsTopWindow;
 	bool							mEnabled;
-
-	float							mRoundCorners;
 
 	Configuration					mConfig;
 };

@@ -25,15 +25,12 @@ void VideoVlcComponent::setProperty(const std::string name, const ThemeData::The
 	if (value.type == ThemeData::ThemeElement::Property::PropertyType::Pair && (name == "maxSize" || name == "minSize"))
 	{
 		mSourceBounds.zw() = value.v;                                               // source bounds
-		mTargetSize = Vector2f(value.v.x() * scale.x(), value.v.y() * scale.y());   // scale pair
+		mFilm->target[0] = value.v.x() * scale.x();
+		mFilm->target[1] = value.v.y() * scale.y();
 		resize();
 	}
-	else if (value.type == ThemeData::ThemeElement::Property::PropertyType::Int && name == "color")
-		setColorShift(value.i);   // color property
 	else if (value.type == ThemeData::ThemeElement::Property::PropertyType::Float && name == "roundCorners")
 		setRoundCorners(value.f);   // corner radius
-	else if (value.type == ThemeData::ThemeElement::Property::PropertyType::Float && name == "saturation")
-		setSaturation(value.f);   // saturation
 	else if (value.type == ThemeData::ThemeElement::Property::PropertyType::Float && Utils::String::startsWith(name, "shader."))
 	{
 		auto prop = name.substr(7);   // strip "shader."

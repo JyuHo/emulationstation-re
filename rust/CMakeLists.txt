@@ -1229,6 +1229,20 @@ if(ES_TESTS)
     target_compile_options(es-rust-label-parity-tests PRIVATE -ffp-contract=off)
     add_test(NAME es-rust-label-parity-tests COMMAND es-rust-label-parity-tests)
 
+    add_executable(es-rust-film-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/film_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Transform4x4f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector2f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector3f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector4f.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-film-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-film-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-film-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-film-parity-tests COMMAND es-rust-film-parity-tests)
+
     add_executable(es-rust-image-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/image_parity_tests.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
