@@ -22,18 +22,8 @@ DetailedContainer::DetailedContainer(ISimpleGameListView* parent, GuiComponent* 
     : mParent(parent), mList(list), mWindow(window), mViewType(viewType),
       mDescription(window),
       mIsPerGameExtrasPathBinding(false), mImage(nullptr), mThumbnail(nullptr), mVideo(nullptr),
-      mFlag(nullptr), mHidden(nullptr), mFavorite(nullptr),
-      mNotFavorite(nullptr), mKidGame(nullptr),
-      mNotKidGame(nullptr), mCheevos(nullptr),
-      mNotCheevos(nullptr), mNetplay(nullptr),
-      mNotNetplay(nullptr), mManual(nullptr),
-      mNoManual(nullptr), mMap(nullptr),
-      mNoMap(nullptr), mSaveState(nullptr),
-      mNoSaveState(nullptr), mGunGame(nullptr),
-      mNotGunGame(nullptr), mWheelGame(nullptr),
-      mNotWheelGame(nullptr), mTrackballGame(nullptr),
-      mNotTrackballGame(nullptr), mSpinnerGame(nullptr),
-      mNotSpinnerGame(nullptr), mLblRating(window),
+      mFlag(nullptr), mPictures(GamePicture::all()), mBadges(GameBadge::all()),
+      mLblRating(window),
 
       mLblReleaseDate(window), mLblDeveloper(window), mLblPublisher(window), mLblGenre(window),
       mLblPlayers(window), mLblLastPlayed(window), mLblPlayCount(window), mLblGameTime(window), mLblFavorite(window), mDeveloper(window),
@@ -42,34 +32,6 @@ DetailedContainer::DetailedContainer(ISimpleGameListView* parent, GuiComponent* 
       mName(window), mGameTime(window), mTextFavorite(window), mRating(window),
       mReleaseDate(window), mLastPlayed(window), mFolderView(nullptr), mState(true)
 {
-	std::vector<MdImage> mdl = {
-		// Metadata that can be substituted if not found
-		{ "md_marquee", { MetaDataId::Marquee, MetaDataId::Wheel } },
-		{ "md_fanart", { MetaDataId::FanArt, MetaDataId::TitleShot, MetaDataId::Image } },
-		{ "md_titleshot", { MetaDataId::TitleShot, MetaDataId::Image } },
-		{ "md_boxart", { MetaDataId::BoxArt, MetaDataId::Thumbnail } },
-		{ "md_wheel", { MetaDataId::Wheel, MetaDataId::Marquee } },
-		{ "md_cartridge", { MetaDataId::Cartridge } },
-		{ "md_boxback", { MetaDataId::BoxBack } },
-		{ "md_mix", { MetaDataId::Mix, MetaDataId::Image, MetaDataId::Thumbnail } },
-
-		// Medias  that can't be substituted even if not found
-		{ "md_image_only", { MetaDataId::Image } },
-		{ "md_thumbnail_only", { MetaDataId::Thumbnail } },
-		{ "md_marquee_only", { MetaDataId::Marquee } },
-		{ "md_wheel_only", { MetaDataId::Wheel } },
-		{ "md_fanart_only", { MetaDataId::FanArt } },
-		{ "md_titleshot_only", { MetaDataId::TitleShot } },
-		{ "md_boxart_only", { MetaDataId::BoxArt } },
-		{ "md_boxback_only", { MetaDataId::BoxBack } },
-		{ "md_cartridge_only", { MetaDataId::Cartridge } },
-		{ "md_boxback_only", { MetaDataId::BoxBack } },
-		{ "md_mix_only", { MetaDataId::Mix } }
-	};
-
-	for (const auto& md : mdl)
-		mdImages.push_back(md);
-
 	const float padding = 0.01f;
 	auto mSize = mParent->getSize();
 

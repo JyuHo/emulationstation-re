@@ -29,64 +29,19 @@ std::vector<GuiComponent*> DetailedContainer::getComponents()
 		if (lbl.component != nullptr)
 			comps.push_back(lbl.component);
 
-	if (mVideo != nullptr)
-		comps.push_back(mVideo);
-	if (mImage != nullptr)
-		comps.push_back(mImage);
-	if (mThumbnail != nullptr)
-		comps.push_back(mThumbnail);
-	if (mFlag != nullptr)
-		comps.push_back(mFlag);
-	if (mManual != nullptr)
-		comps.push_back(mManual);
-	if (mNoManual != nullptr)
-		comps.push_back(mNoManual);
-	if (mMap != nullptr)
-		comps.push_back(mMap);
-	if (mNoMap != nullptr)
-		comps.push_back(mNoMap);
-	if (mSaveState != nullptr)
-		comps.push_back(mSaveState);
-	if (mNoSaveState != nullptr)
-		comps.push_back(mNoSaveState);
-	if (mKidGame != nullptr)
-		comps.push_back(mKidGame);
-	if (mNotKidGame != nullptr)
-		comps.push_back(mNotKidGame);
-	if (mGunGame != nullptr)
-		comps.push_back(mGunGame);
-	if (mNotGunGame != nullptr)
-		comps.push_back(mNotGunGame);
-	if (mWheelGame != nullptr)
-		comps.push_back(mWheelGame);
-	if (mNotWheelGame != nullptr)
-		comps.push_back(mNotWheelGame);
-	if (mTrackballGame != nullptr)
-		comps.push_back(mTrackballGame);
-	if (mNotTrackballGame != nullptr)
-		comps.push_back(mNotTrackballGame);
-	if (mSpinnerGame != nullptr)
-		comps.push_back(mSpinnerGame);
-	if (mNotSpinnerGame != nullptr)
-		comps.push_back(mNotSpinnerGame);
-	if (mCheevos != nullptr)
-		comps.push_back(mCheevos);
-	if (mNotCheevos != nullptr)
-		comps.push_back(mNotCheevos);
-	if (mNetplay != nullptr)
-		comps.push_back(mNetplay);
-	if (mNotNetplay != nullptr)
-		comps.push_back(mNotNetplay);
-	if (mFavorite != nullptr)
-		comps.push_back(mFavorite);
-	if (mNotFavorite != nullptr)
-		comps.push_back(mNotFavorite);
-	if (mHidden != nullptr)
-		comps.push_back(mHidden);
-
-	for (auto& md : mdImages)
-		if (md.component != nullptr)
-			comps.push_back(md.component);
+	const auto add = [&comps](GuiComponent* component)
+	{
+		if (component != nullptr)
+			comps.push_back(component);
+	};
+	add(mVideo);
+	add(mImage);
+	add(mThumbnail);
+	add(mFlag);
+	for (const auto& badge : mBadges)
+		add(badge.component);
+	for (const auto& picture : mPictures)
+		add(picture.component);
 
 	comps.push_back(&mDescription);
 	comps.push_back(&mName);
