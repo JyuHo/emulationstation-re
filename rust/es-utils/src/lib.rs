@@ -157,6 +157,7 @@ pub mod table_widget;
 pub mod text;
 pub mod text_box;
 pub mod text_drawing;
+pub mod text_field;
 pub mod text_keyboard;
 pub mod text_layout;
 pub mod text_list;
