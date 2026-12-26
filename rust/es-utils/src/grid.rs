@@ -19,7 +19,6 @@ pub enum Center {
 
 /// What the theme asks for.
 #[derive(Clone, Copy)]
-#[repr(C)]
 pub struct Request {
     pub size: Pair,
     /// Left, top, right and bottom.
@@ -37,7 +36,6 @@ pub struct Request {
 
 /// The tiles of a grid. A line is a row, or a column when it scrolls to the side.
 #[derive(Clone, Copy, Debug, PartialEq)]
-#[repr(C)]
 pub struct Grid {
     pub tile: Pair,
     pub margin: Pair,
@@ -112,7 +110,6 @@ fn smaller(first: f32, second: f32) -> f32 {
 
 /// The selected tile, and the one before it.
 #[derive(Clone, Copy)]
-#[repr(C)]
 pub struct Selection {
     pub cursor: i32,
     pub last: i32,

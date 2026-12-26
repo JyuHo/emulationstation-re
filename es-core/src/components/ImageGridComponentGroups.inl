@@ -110,7 +110,7 @@ template <typename T>
 void ImageGridComponent<T>::ensureGroupText(size_t index)
 {
 	EsText text;
-	const EsGroup group = es_groups_get(mGroups.get(), index, &text);
+	const EsGridGroup group = es_grid_group(state(), index, &text);
 	const std::string label = Utils::RustText::text(text);
 	auto& header = mHeaders[index];
 
@@ -128,8 +128,8 @@ void ImageGridComponent<T>::ensureGroupText(size_t index)
 		header = title;
 	}
 
-	header->setPosition(mPadding.x(), group.top + mPadding.y());
-	header->setSize(mSize.x() - mPadding.x() - mPadding.z(), mGroupHeaderHeight);
+	header->setPosition(mOptions->padding[0], group.top + mOptions->padding[1]);
+	header->setSize(mSize.x() - mOptions->padding[0] - mOptions->padding[2], mOptions->title);
 }
 
 template <typename T>

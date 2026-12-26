@@ -3,82 +3,31 @@
 template <typename T>
 bool ImageGridComponent<T>::input(InputConfig* config, Input input)
 {
-	if (input.value != 0)
+	static const std::pair<const char*, EsGridKey> ARROWS[] = { { "up", ES_GRID_UP }, { "down", ES_GRID_DOWN }, { "left", ES_GRID_LEFT }, { "right", ES_GRID_RIGHT } };
+	static const std::pair<const char*, EsGridKey> PAGES[] = { { "pageup", ES_GRID_PAGE_UP }, { "pagedown", ES_GRID_PAGE_DOWN } };
+
+	const auto arrow = std::find_if(std::begin(ARROWS), std::end(ARROWS), [&](const auto& key)
+	    { return config->isMappedLike(key.first, input); });
+	const auto page = std::find_if(std::begin(PAGES), std::end(PAGES), [&](const auto& key)
+	    { return config->isMappedTo(key.first, input); });
+	if (arrow == std::end(ARROWS) && page == std::end(PAGES))
+		return GuiComponent::input(config, input);
+
+	if (input.value == 0)
 	{
-		int idx = isVertical() ? 0 : 1;
-		float dimScrollable = isVertical() ? mGridDimension.y() - 2 * EXTRAITEMS : mGridDimension.x() - 2 * EXTRAITEMS;
-
-		Vector2i dir = Vector2i::Zero();
-
-		if (config->isMappedLike("up", input))
-			dir[1 ^ idx] = -1;
-		else if (config->isMappedLike("down", input))
-			dir[1 ^ idx] = 1;
-		else if (config->isMappedLike("left", input))
-			dir[0 ^ idx] = -1;
-		else if (config->isMappedLike("right", input))
-			dir[0 ^ idx] = 1;
-		else if (config->isMappedTo("pageup", input))
-		{
-			if (isVertical())
-				dir[1 ^ idx] = -dimScrollable;
-			else
-				dir[0 ^ idx] = -dimScrollable;
-		}
-		else if (config->isMappedTo("pagedown", input))
-		{
-			if (isVertical())
-				dir[1 ^ idx] = dimScrollable;
-			else
-				dir[0 ^ idx] = dimScrollable;
-		}
-
-		if (dir != Vector2i::Zero())
-		{
-			if (hasBands())
-			{
-				// Speed ±1: IList replays this step on every tick, onCursorChanged converts it
-				// (bounded to the band horizontally, band jump vertically)
-				mBandAxis = (dir.y() != 0) ? 2 : 1;
-
-				int amount = (dir.y() != 0) ? dir.y() : dir.x();
-				mBandStep = Math::max(1, std::abs(amount));
-
-				listInput(amount < 0 ? -1 : 1);
-			}
-			else if (hasGroups())
-			{
-				// Partial rows at the end of a group break index arithmetic: we navigate by rows
-				int delta = dir.x();
-				if (dir.y() != 0)
-				{
-					int target = moveByRows(dir.y());   // may reorder entries: mCursor is read after the call
-					delta = target - mCursor;
-				}
-
-				if (delta != 0)
-					listInput(delta);
-			}
-			else if (isVertical())
-				listInput(dir.x() + dir.y() * mGridDimension.x());
-			else
-				listInput(dir.x() + dir.y() * mGridDimension.y());
-
-			return true;
-		}
-	}
-	else
-	{
-		if (config->isMappedLike("up", input) || config->isMappedLike("down", input) ||
-		    config->isMappedLike("left", input) || config->isMappedLike("right", input) ||
-		    config->isMappedTo("pagedown", input) || config->isMappedTo("pageup", input))
-		{
-			mBandAxis = 0;
-			stopScrolling();
-		}
+		es_grid_release_keys(state());
+		stopScrolling();
+		return GuiComponent::input(config, input);
 	}
 
-	return GuiComponent::input(config, input);
+	if (mLayoutDirty && es_grid_has_groups(state()))
+		computeLayout();   // may reorder entries
+
+	const int move = es_grid_press_key(rustGrid(), arrow != std::end(ARROWS) ? arrow->second : page->second);
+	if (move != 0)
+		listInput(move);
+
+	return true;
 }
 
 template <typename T>
@@ -91,20 +40,9 @@ void ImageGridComponent<T>::update(int deltaTime)
 		if (header != nullptr)
 			header->update(deltaTime);
 
-	if (mTimeHoldingButton >= 0)
-	{
-		mTimeHoldingButton += deltaTime;
-
-		if (mTimeHoldingButton >= HOLD_TIME)
-		{
-			mTimeHoldingButton = -1;
-			mPressedCursor = -1;
-			mPressedPoint = Vector2i(-1, -1);
-
-			longMouseClick.invoke([&](ILongMouseClickEvent* c)
-			    { c->onLongMouseClick(this); });
-		}
-	}
+	if (es_grid_hold(state(), deltaTime))
+		longMouseClick.invoke([&](ILongMouseClickEvent* c)
+		    { c->onLongMouseClick(this); });
 
 	mScrollbar.update(deltaTime);
 
@@ -118,15 +56,60 @@ void ImageGridComponent<T>::update(int deltaTime)
 
 	for (const auto& tile : mVisibleTiles)
 		tile->update(deltaTime);
-	/*
-	for (auto entry : mEntries)
-	    if (entry.data.tile != nullptr && entry.data.tile->isVisible())
-	        entry.data.tile->update(deltaTime);
-	*/
 }
 
 template <typename T>
-void ImageGridComponent<T>::onCursorChanged(const CursorState& state)
+void ImageGridComponent<T>::unselectTiles(bool animate)
+{
+	auto tile = getSelectedTile();
+	while (tile != nullptr)
+	{
+		tile->setSelected(false, animate, nullptr, true);
+		tile = getSelectedTile();
+	}
+}
+
+// Selects the tile of the cursor, whose background comes from another one. Returns false if there is no such tile yet
+template <typename T>
+bool ImageGridComponent<T>::selectTile(Vector3f from, bool startsVideo)
+{
+	if (mCursor < 0 || mCursor >= (int)mEntries.size() || mEntries[mCursor].data.tile == nullptr)
+		return false;
+
+	unselectTiles(true);
+
+	Vector3f none = Vector3f::Zero();
+	Vector3f* start = from == none ? nullptr : &from;
+	mEntries[mCursor].data.tile->setSelected(true, true, mAnimateSelection ? start : &none, true, startsVideo);
+	return true;
+}
+
+// Once the cursor has moved. Returns false if its tile was already the selected one
+template <typename T>
+bool ImageGridComponent<T>::selectCursorTile()
+{
+	const auto old = mLastCursor >= 0 && mLastCursor < (int)mEntries.size() ? mEntries[mLastCursor].data.tile : nullptr;
+	const auto selected = mCursor >= 0 && mCursor < (int)mEntries.size() ? mEntries[mCursor].data.tile : nullptr;
+	if (selected == nullptr)
+		return true;
+
+	if (selected->isSelected())
+	{
+		selected->startVideo();
+		return false;
+	}
+
+	selectTile(old != nullptr && ALLOWANIMATIONS && mAnimateSelection ? old->getBackgroundPosition() : Vector3f::Zero());
+
+	for (const auto& tile : mVisibleTiles)
+		if (tile != selected && tile != old && tile->hasItemTemplate())
+			tile->setSelected(false);
+
+	return true;
+}
+
+template <typename T>
+void ImageGridComponent<T>::onCursorChanged(const CursorState& cursorState)
 {
 	if (mEntries.size() == 0)
 		return;
@@ -134,372 +117,44 @@ void ImageGridComponent<T>::onCursorChanged(const CursorState& state)
 	if (mLayoutDirty)
 		computeLayout();   // may reorder entries and move the cursor
 
-	// Keyboard navigation in band mode: IList moved the cursor by ±1 entry, we reinterpret this step
-	if (hasBands() && mBandAxis != 0 && mLastCursor >= 0 && mLastCursor < (int)mEntries.size() && std::abs(mCursor - mLastCursor) == 1)
-		mCursor = remapBandMove(mLastCursor, mBandAxis, (mCursor - mLastCursor) * mBandStep);
+	// Keyboard navigation in band mode: IList moved the cursor by ±1 entry, Rust reinterprets this step
+	mCursor = es_grid_step(rustGrid(), mLastCursor);
 
-	if (mCursor == mLastCursor && state == mLastCursorState)
+	if (mCursor == mLastCursor && cursorState == mLastCursorState)
 		return;
 
-	mLastCursorState = state;
+	mLastCursorState = cursorState;
 
 	if (mLastCursor == mCursor)
 	{
-		if (state == CURSOR_STOPPED && mCursorChangedCallback)
-			mCursorChangedCallback(state);
+		if (cursorState == CURSOR_STOPPED && mCursorChangedCallback)
+			mCursorChangedCallback(cursorState);
 
 		return;
 	}
 
 	mScrollbar.onCursorChanged();
 
-	bool direction = mCursor >= mLastCursor;
-	bool isScrollLooping = false;
+	const int previousCursor = mLastCursor;
+	if (!selectCursorTile())
+		mLastCursor = SAME_TILE;
 
-	if (mScrollLoop)
+	es_grid_select(rustGrid(), previousCursor);
+
+	const bool isSame = mLastCursor == SAME_TILE;
+	const bool jumps = !isSame && (mLastCursor < 0 || !ALLOWANIMATIONS);
+	moveBand(!isSame && !jumps);
+	if (jumps)
 	{
-		int diff = direction ? mCursor - mLastCursor : mLastCursor - mCursor;
-		if (mScrollLoop && diff == (int)mEntries.size() - 1)
-		{
-			direction = !direction;
-			isScrollLooping = true;
-		}
-	}
-
-	const int previousCursor = mLastCursor;   // mLastCursor can be forgotten below
-	Vector3f oldPos = Vector3f::Zero();
-
-	if (mLastCursor >= 0 && mLastCursor < (int)mEntries.size() && mEntries[mLastCursor].data.tile != nullptr)
-	{
-		if (ALLOWANIMATIONS && mAnimateSelection)
-			oldPos = mEntries[mLastCursor].data.tile->getBackgroundPosition();
-	}
-
-	if (mCursor >= 0 && mCursor < (int)mEntries.size() && mEntries[mCursor].data.tile != nullptr)
-	{
-		if (!mEntries[mCursor].data.tile->isSelected())
-		{
-			auto selectedTile = getSelectedTile();
-			while (selectedTile != nullptr)
-			{
-				selectedTile->setSelected(false, true, nullptr, true);
-				selectedTile = getSelectedTile();
-			}
-
-			if (!mAnimateSelection)
-			{
-				oldPos = Vector3f(0, 0);
-				mEntries[mCursor].data.tile->setSelected(true, true, &oldPos, true);
-			}
-			else
-				mEntries[mCursor].data.tile->setSelected(true, true, oldPos == Vector3f::Zero() ? nullptr : &oldPos, true);
-
-			auto selected = mEntries[mCursor].data.tile;
-			auto old = mLastCursor >= 0 && mLastCursor < (int)mEntries.size() ? mEntries[mLastCursor].data.tile : nullptr;
-
-			for (const auto& tile : mVisibleTiles)
-				if (tile != selected && tile != old)
-					if (tile->hasItemTemplate())
-						tile->setSelected(false);
-		}
-		else
-		{
-			mLastCursor = -9999;
-			mEntries[mCursor].data.tile->startVideo();
-		}
-	}
-
-	const EsGrid grid = getGrid();
-	const auto oldStartPosition = mStartPosition;
-	mStartPosition = es_grid_start(&grid, mCursor, previousCursor, mStartPosition, (int)mEntries.size(), getCenter(), mScrollLoop);
-
-	float newCameraOffset = mCameraOffset;
-
-	if (hasGroups())
-		newCameraOffset = getGroupedCameraOffset();
-	else if (mStartPosition != oldStartPosition)
-		newCameraOffset = es_grid_camera(&grid, mStartPosition);
-
-	if (hasBands())
-		scrollBandToCursor(mLastCursor >= 0 && mLastCursor != -9999 && ALLOWANIMATIONS);
-
-	auto lastCursor = mLastCursor;
-
-	if (lastCursor != -9999 && (lastCursor < 0 || !ALLOWANIMATIONS))
-	{
-		mCameraOffset = newCameraOffset;
-		mEntriesDirty = true;
-
-		if (mCursorChangedCallback)
-			mCursorChangedCallback(state);
-
-		mLastCursor = mCursor;
-
-		return;
-	}
-
-	if (lastCursor != -9999)
-	{
-		if (mCursorChangedCallback)
-			mCursorChangedCallback(state);
-	}
-
-	if (isScrollLooping)
-	{
-		const float totalSize = es_grid_turn(&grid, (int)mEntries.size());
-
-		if (direction)
-			mCameraOffset -= totalSize;
-		else
-			mCameraOffset += totalSize;
-
+		moveGrid(false);
 		mEntriesDirty = true;
 	}
+
+	if (!isSame && mCursorChangedCallback)
+		mCursorChangedCallback(cursorState);
 
 	mLastCursor = mCursor;
 
-	if (newCameraOffset != mCameraOffset)
-	{
-		if (ALLOWANIMATIONS)
-		{
-			float oldCameraoffset = mCameraOffset;
-
-			auto func = [this, newCameraOffset, oldCameraoffset](float t)
-			{
-				mCameraOffset = es_grid_slide(oldCameraoffset, newCameraOffset, t);
-				mEntriesDirty = true;
-			};
-
-			((GuiComponent*)this)->setAnimation(new LambdaAnimation(func, 250), 0, [this, newCameraOffset]
-			    {
-				mCameraOffset = newCameraOffset;
-				mEntriesDirty = true; }, false, 2);
-		}
-		else
-		{
-			mCameraOffset = newCameraOffset;
-			mEntriesDirty = true;
-		}
-	}
-}
-
-template <typename T>
-bool ImageGridComponent<T>::hitTest(int x, int y, Transform4x4f& parentTransform, std::vector<GuiComponent*>* pResult)
-{
-	auto ret = GuiComponent::hitTest(x, y, parentTransform, pResult);
-
-	Transform4x4f trans = parentTransform * getTransform();
-
-	trans.translate(isVertical() ? 0 : -mCameraOffset, isVertical() ? -mCameraOffset : 0);
-
-	for (const auto& tile : mVisibleTiles)
-	{
-		if (hasBands())
-		{
-			Transform4x4f bandTrans = trans;
-			bandTrans.translate(-getBandScrollX(tile), 0.0f);
-			tile->hitTest(x, y, bandTrans, pResult);
-		}
-		else
-			tile->hitTest(x, y, trans, pResult);
-	}
-
-	return ret;
-}
-
-template <typename T>
-bool ImageGridComponent<T>::onMouseWheel(int delta)
-{
-	const EsGrid grid = getGrid();
-	const int count = (int)mEntries.size();
-	const int newCursor = hasGroups() ? es_grid_inside(moveByRows(-delta), count, mScrollLoop) : es_grid_wheel(&grid, mCursor, -delta, count, mScrollLoop);
-
-	if (newCursor != mCursor && newCursor >= 0 && newCursor < count)
-	{
-		mCursor = newCursor;
-		onCursorChanged(CURSOR_STOPPED);
-	}
-
-	return true;
-}
-
-template <typename T>
-bool ImageGridComponent<T>::onMouseClick(int button, bool pressed, int x, int y)
-{
-	if (button == 1)
-	{
-		mTimeHoldingButton = -1;
-
-		if (pressed)
-		{
-			mPressedCursor = -1;
-
-			std::shared_ptr<GridTileComponent> hotTile;
-
-			int tileIndex = 0;
-
-			for (const auto& entry : mEntries)
-			{
-				if (entry.data.tile != nullptr && entry.data.tile->isVisible() && entry.data.tile->isMouseOver())
-				{
-					hotTile = entry.data.tile;
-					break;
-				}
-
-				tileIndex++;
-			}
-
-			if (hotTile)
-			{
-				auto cursor = tileIndex;
-				if (cursor != mCursor && mCenterSelection == CenterSelection::NEVER)
-				{
-					mCursor = cursor;
-
-					if (mCursor >= 0 && mCursor < (int)mEntries.size() && mEntries[mCursor].data.tile != nullptr)
-					{
-						auto selectedTile = getSelectedTile();
-						while (selectedTile != nullptr)
-						{
-							selectedTile->setSelected(false, true, nullptr, true);
-							selectedTile = getSelectedTile();
-						}
-
-						Vector3f oldPos = Vector3f::Zero();
-						mEntries[mCursor].data.tile->setSelected(true, true, mAnimateSelection ? nullptr : &oldPos, true);
-					}
-
-					if (mCursorChangedCallback)
-						mCursorChangedCallback(CURSOR_STOPPED);
-
-					mLastCursor = mCursor;
-				}
-				else
-					mPressedCursor = mCursor;
-
-				mTimeHoldingButton = 0;
-			}
-
-			mIsDragging = false;
-			mPressedPoint = Vector2i(x, y);
-			mDragAxis = 0;
-			mDragBand = hasBands() ? getBandAtScreenY(y) : -1;
-			mWindow->setMouseCapture(this);
-		}
-		else if (mWindow->hasMouseCapture(this))
-		{
-			mWindow->releaseMouseCapture();
-
-			auto btnDownCursor = mPressedCursor;
-			mPressedCursor = -1;
-			mPressedPoint = Vector2i(-1, -1);
-
-			if (hasBands() && mDragAxis == 1)
-				endBandDrag();
-
-			mDragAxis = 0;
-
-			if (mCenterSelection != CenterSelection::NEVER)
-			{
-				const EsGrid grid = getGrid();
-				const int newCursor = es_grid_middle(&grid, mCameraOffset);
-
-				if (mCursor != newCursor && newCursor >= 0 && newCursor < (int)mEntries.size())
-				{
-					mCursor = newCursor;
-					onCursorChanged(CURSOR_STOPPED);
-				}
-				else
-				{
-					mLastCursor = -9999;
-					mStartPosition = -9999;
-					onCursorChanged(CURSOR_STOPPED);
-				}
-			}
-
-			auto dragging = mIsDragging;
-			mIsDragging = false;
-
-			if (!dragging && btnDownCursor == mCursor)
-				InputManager::getInstance()->sendMouseClick(mWindow, 1);
-		}
-
-		return true;
-	}
-
-	return false;
-}
-
-template <typename T>
-void ImageGridComponent<T>::onMouseMove(int x, int y)
-{
-	if (mPressedPoint.x() != -1 && mPressedPoint.y() != -1 && mWindow->hasMouseCapture(this))
-	{
-		if (hasBands())
-		{
-			// Band mode: the gesture axis is decided after a few pixels
-			const int dx = mPressedPoint.x() - x;
-			const int dy = mPressedPoint.y() - y;
-
-			if (mDragAxis == 0)
-			{
-				if (std::abs(dx) < 8 && std::abs(dy) < 8)
-					return;   // not a drag yet: the click is still possible
-
-				mDragAxis = std::abs(dx) > std::abs(dy) ? 1 : 2;
-
-				if (mDragAxis == 1)
-					((GuiComponent*)this)->cancelAnimation(3);   // stops the band animation
-			}
-
-			if (mDragAxis == 1)
-			{
-				mIsDragging = true;
-				mTimeHoldingButton = -1;
-
-				dragBand(dx);
-				mPressedPoint = Vector2i(x, y);
-				return;
-			}
-		}
-
-		mIsDragging = true;
-		mTimeHoldingButton = -1;
-
-		const EsGrid grid = getGrid();
-		const int by = isVertical() ? mPressedPoint.y() - y : mPressedPoint.x() - x;
-		mCameraOffset = es_grid_drag(&grid, mCameraOffset, by, mTotalHeight, getCenter(), mScrollLoop);
-
-		if (mCenterSelection != CenterSelection::NEVER)
-		{
-			const int newCursor = es_grid_middle(&grid, mCameraOffset);
-
-			if (mCursor != newCursor && newCursor >= 0 && newCursor < (int)mEntries.size())
-			{
-				mCursor = newCursor;
-				if (mCursor >= 0 && mCursor < (int)mEntries.size() && mEntries[mCursor].data.tile != nullptr)
-				{
-					auto selectedTile = getSelectedTile();
-					while (selectedTile != nullptr)
-					{
-						selectedTile->setSelected(false, true, nullptr, true);
-						selectedTile = getSelectedTile();
-					}
-
-					Vector3f oldPos = Vector3f::Zero();
-					mEntries[mCursor].data.tile->setSelected(true, true, mAnimateSelection ? nullptr : &oldPos, true, false);
-				}
-
-				if (mCursorChangedCallback)
-					mCursorChangedCallback(CURSOR_STOPPED);
-
-				mLastCursor = mCursor;
-			}
-		}
-
-		es_groups_set_camera(mGroups.get(), mCameraOffset);
-
-		mEntriesDirty = true;
-		mPressedPoint = Vector2i(x, y);
-	}
+	if (!jumps)
+		moveGrid(ALLOWANIMATIONS);
 }

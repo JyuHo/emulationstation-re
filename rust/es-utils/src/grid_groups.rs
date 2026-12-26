@@ -4,7 +4,6 @@ use crate::grid::{Grid, EXTRA};
 
 /// What the theme asks for.
 #[derive(Clone, Copy)]
-#[repr(C)]
 pub struct Style {
     /// The height of a title.
     pub title: f32,
