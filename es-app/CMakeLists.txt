@@ -1064,6 +1064,13 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/src)
     add_test(NAME es-core-math-tests COMMAND es-core-math-tests)
 
+    add_executable(es-core-math-clamp-tests
+        ${CMAKE_SOURCE_DIR}/es-core/tests/math_clamp_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp)
+    target_include_directories(es-core-math-clamp-tests PRIVATE
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    add_test(NAME es-core-math-clamp-tests COMMAND es-core-math-clamp-tests)
+
     add_executable(es-core-sdl-axis-tests
         ${CMAKE_SOURCE_DIR}/es-core/tests/sdl_axis_tests.cpp
         ${ES_STRINGUTIL_SOURCES})
