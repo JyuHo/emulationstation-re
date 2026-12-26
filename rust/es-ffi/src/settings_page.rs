@@ -43,7 +43,7 @@ impl From<&Choice> for RowChoice {
 #[repr(C)]
 pub struct RowNeed {
     kind: NeedKind,
-    /// The one of `EmulatorFeatures::Features`.
+    /// The one of `EmulatorFeatures::Features`, or the media of the scraper.
     feature: u32,
     key: Text,
 }
@@ -70,6 +70,8 @@ enum NeedKind {
     Feature,
     NotOption,
     Systems,
+    Media,
+    Site,
 }
 
 impl From<Need> for RowNeed {
@@ -95,11 +97,14 @@ impl From<Need> for RowNeed {
             Need::Feature(name) => (NeedKind::Feature, name),
             Need::NotOption(name) => (NeedKind::NotOption, name),
             Need::Systems(names) => (NeedKind::Systems, names),
+            Need::Media(_) => (NeedKind::Media, ""),
+            Need::Site(name) => (NeedKind::Site, name),
         };
         Self {
             kind,
             feature: match need {
                 Need::Feature(name) => flag(name.as_bytes()),
+                Need::Media(media) => media as u32,
                 _ => 0,
             },
             key: key.as_bytes().into(),

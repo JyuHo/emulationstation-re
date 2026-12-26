@@ -3,6 +3,9 @@
 #include "LocaleES.h"
 #include "Settings.h"
 #include "Window.h"
+#include "es_rust.h"
+#include "guis/SettingsRow.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 
 #include <algorithm>
@@ -34,13 +37,15 @@ namespace
 
 	std::vector<Site> sites()
 	{
-		return {
-			{ "SCREENSCRAPER", { { _("USERNAME"), "ScreenScraperUser", false }, { _("PASSWORD"), "ScreenScraperPass", true }, { _("DEVELOPER ID"), "ScreenScraperDevID", false }, { _("DEVELOPER PASSWORD"), "ScreenScraperDevPassword", true } } },
-			{ "HFSDB", { { _("USERNAME"), "HfsDBUser", false }, { _("PASSWORD"), "HfsDBPassword", true } } },
-			{ "THEGAMESDB", { { _("API KEY"), "GamesDBAPIKey", true } } },
-			{ "IGDB", { { _("CLIENT ID"), "IGDBClientID", false }, { _("CLIENT SECRET"), "IGDBSecret", true } } },
-			{ "STEAMGRIDDB", { { _("API KEY"), "SteamGridDBAPIKey", true } } },
-		};
+		std::vector<Site> result;
+		es_scraper_accounts(&result, [](void* context, const EsAccountField* field)
+		    {
+			auto& sites = *static_cast<std::vector<Site>*>(context);
+			const std::string site = Utils::RustText::text(field->site);
+			if (sites.empty() || sites.back().name != site)
+				sites.push_back({ site, {} });
+			sites.back().fields.push_back({ settingsRowText(field->label), Utils::RustText::text(field->setting), field->isSecret }); });
+		return result;
 	}
 
 	void openSite(Window* window, const Site& site)

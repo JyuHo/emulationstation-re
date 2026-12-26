@@ -35,6 +35,7 @@ extern "C"
 		Updates,
 		Network,
 		System,
+		Scraper,
 	};
 	enum class EsSettingsNeedKind : uint8_t   // to show a row
 	{
@@ -59,6 +60,8 @@ extern "C"
 		Feature,     // something that the emulator can do
 		NotOption,   // no option of the emulator has this name
 		Systems,     // one of these systems, when there is no file of the features
+		Media,       // the site of the scraper has it: "feature" is a ScraperMediaSource
+		Site,        // the scraper asks this one
 	};
 	struct EsSettingsNeed
 	{
@@ -155,6 +158,10 @@ extern "C"
 		Brightness,
 		AudioOutput,
 		Developer,
+		ImageSource,
+		BoxSource,
+		LogoSource,
+		IncludedScrapers,
 	};
 	enum class EsRowUnknown : uint8_t   // what a list shows when the value is none of its choices
 	{

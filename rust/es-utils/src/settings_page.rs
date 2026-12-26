@@ -9,8 +9,11 @@ mod developer;
 mod emulation;
 mod games;
 mod interface;
+mod scraper;
 mod screensaver;
 mod sound;
+
+use crate::scraper::Media;
 
 /// A text of a page.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -87,6 +90,10 @@ pub enum Need {
     NotOption(&'static str),
     /// One of these systems, when there is no file of the features.
     Systems(&'static str),
+    /// The site of the scraper has this media.
+    Media(Media),
+    /// The scraper asks this site.
+    Site(&'static str),
 }
 
 /// What C++ does once a value has changed, before the marks of the row.
@@ -167,6 +174,10 @@ pub enum Action {
     Brightness,
     AudioOutput,
     Developer,
+    ImageSource,
+    BoxSource,
+    LogoSource,
+    IncludedScrapers,
 }
 
 /// What a list shows when the value is none of its choices.
@@ -361,10 +372,12 @@ pub enum Part {
     Updates,
     Network,
     System,
+    /// What the scraper asks the chosen site for.
+    Scraper,
 }
 
 impl Part {
-    pub const ALL: [Self; 25] = [
+    pub const ALL: [Self; 26] = [
         Self::Interface,
         Self::Bios,
         Self::Savestates,
@@ -390,6 +403,7 @@ impl Part {
         Self::Updates,
         Self::Network,
         Self::System,
+        Self::Scraper,
     ];
 
     /// `has`: whether what a row needs is there.
@@ -420,6 +434,7 @@ impl Part {
             Self::Updates => computer::UPDATES,
             Self::Network => computer::NETWORK,
             Self::System => computer::SYSTEM,
+            Self::Scraper => scraper::ROWS,
         };
         rows.iter()
             .filter(move |row| row.needs.iter().all(|need| has(*need)))

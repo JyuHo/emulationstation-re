@@ -7,16 +7,34 @@
 #include "LocaleES.h"
 #include "Settings.h"
 #include "SystemData.h"
-#include "utils/TimeUtil.h"
+#include "es_rust.h"
+#include "guis/SettingsRow.h"
 #include "views/ViewController.h"
 #include "views/gamelist/IGameListView.h"
 
 #include <string>
 
+// Rust keeps the choices of the filters: the value is the place of each one
+std::shared_ptr<OptionListComponent<size_t>> GuiScraperStart::addFilter(EsScraperList list, const std::string& label, int kept)
+{
+	auto filter = std::make_shared<OptionListComponent<size_t>>(mWindow, label, false);
+	struct Page
+	{
+		OptionListComponent<size_t>* filter;
+		size_t chosen;
+		size_t count = 0;
+	} page = { filter.get(), es_scraper_place(list, kept) };
+	es_scraper_choices(list, 0, &page, [](void* context, const EsRowLabel* text, EsText)
+	    {
+		auto* page = static_cast<Page*>(context);
+		page->filter->add(settingsRowText(*text), page->count, page->count == page->chosen);
+		page->count++; });
+	addWithLabel(label, filter);
+	return filter;
+}
+
 void GuiScraperStart::loadScrapPage()
 {
-	mOverwriteMedias = true;
-
 	std::string scraperName = Settings::getInstance()->getString("Scraper");
 
 	// scrape from
@@ -33,54 +51,15 @@ void GuiScraperStart::loadScrapPage()
 	{
 		scraper_list->selectFirstItem();
 		scraperName = scraper_list->getSelected();
+		Settings::getInstance()->setString("Scraper", scraperName);   // the one that will be asked
 	}
 
 	addGroup(_("FILTERS"));
 
 	auto scraper = Scraper::getScraper(scraperName);
 
-	// Media Filter
-	int mediaIdx = Settings::ScraperMediaFilter();
-	if (mediaIdx < 0 || mediaIdx > 2)
-		mediaIdx = 1;
-
-	mFilters = std::make_shared<OptionListComponent<FilterFunc>>(mWindow, _("GAMES TO SCRAPE FOR"), false);
-	mFilters->add(_("ALL"), [](FileData*) -> bool
-	    { return true; }, mediaIdx == 0);
-	mFilters->add(_("GAMES MISSING ANY MEDIA"), [this, scraper](FileData* g) -> bool
-	    { mOverwriteMedias = false; return scraper->hasMissingMedia(g); }, mediaIdx == 1);
-	mFilters->add(_("GAMES MISSING ALL MEDIA"), [this, scraper](FileData* g) -> bool
-	    { mOverwriteMedias = true; return !scraper->hasAnyMedia(g); }, mediaIdx == 2);
-	addWithLabel(_("GAMES TO SCRAPE FOR"), mFilters);
-
-	// Date Filter
-	auto now = Utils::Time::now();
-	auto isOlderThan = [now](const std::string& scraper, FileData* f, int days)
-	{
-		return f->getMetadata().getScrapeDate(scraper) <= (now - (days * 86400));
-	};
-
-	int idx = Settings::RecentlyScrappedFilter();
-	if (idx < 0 || idx > 6)
-		idx = 3;
-
-	mDateFilters = std::make_shared<OptionListComponent<FilterFunc>>(mWindow, _("IGNORE RECENTLY SCRAPED GAMES"), false);
-	mDateFilters->add(_("NO"), [](FileData*) -> bool
-	    { return true; }, idx == 0);
-	mDateFilters->add(_("LAST DAY"), [scraperName, isOlderThan](FileData* g) -> bool
-	    { return isOlderThan(scraperName, g, 1); }, idx == 1);
-	mDateFilters->add(_("LAST WEEK"), [scraperName, isOlderThan](FileData* g) -> bool
-	    { return isOlderThan(scraperName, g, 7); }, idx == 2);
-	mDateFilters->add(_("LAST 15 DAYS"), [scraperName, isOlderThan](FileData* g) -> bool
-	    { return isOlderThan(scraperName, g, 15); }, idx == 3);
-	mDateFilters->add(_("LAST MONTH"), [scraperName, isOlderThan](FileData* g) -> bool
-	    { return isOlderThan(scraperName, g, 31); }, idx == 4);
-	mDateFilters->add(_("LAST 3 MONTHS"), [scraperName, isOlderThan](FileData* g) -> bool
-	    { return isOlderThan(scraperName, g, 90); }, idx == 5);
-	mDateFilters->add(_("LAST YEAR"), [scraperName, isOlderThan](FileData* g) -> bool
-	    { return isOlderThan(scraperName, g, 365); }, idx == 6);
-	addWithLabel(_("IGNORE RECENTLY SCRAPED GAMES"), mDateFilters);
-
+	mFilters = addFilter(EsScraperList::Games, _("GAMES TO SCRAPE FOR"), Settings::ScraperMediaFilter());
+	mDateFilters = addFilter(EsScraperList::Ages, _("IGNORE RECENTLY SCRAPED GAMES"), Settings::RecentlyScrappedFilter());
 	addSaveFunc([this]
 	    {
 		Settings::setScraperMediaFilter(mFilters->getSelectedIndex());
@@ -117,6 +96,6 @@ void GuiScraperStart::loadScrapPage()
 	mMenu.clearButtons();
 	mMenu.addButton(_("SCRAPE NOW"), _("START"), std::bind(&GuiScraperStart::pressedStart, this));
 
-	scraper_list->setSelectedChangedCallback([scraperName, scraper_list](std::string value)   // NOLINT(performance-unnecessary-value-param)
+	scraper_list->setSelectedChangedCallback([](const std::string& value)
 	    { Settings::getInstance()->setString("Scraper", value); });
 }

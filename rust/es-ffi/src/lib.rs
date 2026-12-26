@@ -95,6 +95,7 @@ mod romm_media_cache;
 mod romm_record;
 mod romm_saves;
 mod romm_sync;
+mod scraper;
 mod screen_keyboard;
 mod screen_scraper;
 mod scrollbar;
