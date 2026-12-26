@@ -57,6 +57,7 @@ mod metadata;
 mod numbers;
 mod online;
 mod pad;
+mod pad_config;
 mod path;
 mod pictures;
 mod platforms;

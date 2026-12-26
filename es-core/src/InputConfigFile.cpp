@@ -1,70 +1,46 @@
 // Search of a controller in the files es_input.cfg. The first configuration that matches wins, in the order of
-// the file.
+// the file. The rules are in es-utils/src/pad_config.rs.
 #include "InputConfigFile.h"
 
-#include "utils/StringUtil.h"
+#include "es_rust_inputs.h"
+#include "utils/RustText.h"
 
-#include <algorithm>
+#include <array>
+#include <vector>
 
 using Utils::Xml::Node;
 
 namespace InputConfigFile
 {
-	template <typename F>
-	static Node first(const Node& root, F matches)
+	static Node search(const Node& root, const std::string& guid, const std::string& name, EsPadSearch search)
 	{
-		const auto configs = root.children("inputConfig");
-		const auto it = std::find_if(configs.cbegin(), configs.cend(), matches);
-		return it == configs.cend() ? Node() : *it;
+		using Utils::RustText::view;
+
+		const auto nodes = root.children("inputConfig");
+		std::vector<std::array<std::string, 3>> texts;
+		for (const auto& node : nodes)
+			texts.push_back({ node.attribute("type"), node.attribute("deviceGUID"), node.attribute("deviceName") });
+
+		std::vector<EsPadConfig> configs;
+		for (const auto& [type, itsGuid, itsName] : texts)
+			configs.push_back({ view(type), view(itsGuid), view(itsName) });
+
+		const size_t place = es_pad_config_find({ configs.data(), configs.size() }, view(guid), view(name), search);
+		return place < nodes.size() ? nodes[place] : Node();
 	}
 
 	Node find(const Node& root, const std::string& guid, const std::string& name)
 	{
-		const auto isDevice = [&name](const std::string& guid)
-		{
-			return [&name, guid](const Node& item)
-			{ return item.attribute("deviceGUID") == guid && item.attribute("deviceName") == name; };
-		};
-
-		Node config = first(root, isDevice(guid));
-		if (config)
-			return config;
-
-		// Without the CRC-16 that SDL 2.26 and later put in the GUID
-		std::string oldGuid = guid;
-		for (size_t i = 4; i < 8 && i < oldGuid.length(); i++)
-			oldGuid[i] = '0';
-
-		return first(root, isDevice(oldGuid));
+		return search(root, guid, name, ES_PAD_EXACT);
 	}
 
 	Node findApproximate(const Node& root, const std::string& guid, const std::string& name)
 	{
-		Node config = first(root, [&guid](const Node& item)
-		    { return item.attribute("deviceGUID") == guid; });
-		if (config)
-			return config;
-
-		return first(root, [&name](const Node& item)
-		    { return item.attribute("deviceName") == name; });
-	}
-
-	static std::string guidWithoutCrc(std::string guid)
-	{
-		guid = Utils::String::toLower(guid);
-		if (guid.size() == 32)
-			guid.replace(4, 4, "0000");
-		return guid;
+		return search(root, guid, name, ES_PAD_APPROXIMATE);
 	}
 
 	Node findBatocera(const Node& root, const std::string& guid, const std::string& name)
 	{
-		const std::string shortGuid = guidWithoutCrc(guid);
-		const auto isPad = [&shortGuid](const Node& item)
-		{ return item.attribute("type") == "joystick" && guidWithoutCrc(item.attribute("deviceGUID")) == shortGuid; };
-
-		Node config = first(root, [&](const Node& item)
-		    { return isPad(item) && item.attribute("deviceName") == name; });
-		return config ? config : first(root, isPad);
+		return search(root, guid, name, ES_PAD_BATOCERA);
 	}
 }   // namespace InputConfigFile

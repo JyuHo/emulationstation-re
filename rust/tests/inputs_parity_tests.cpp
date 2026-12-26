@@ -136,6 +136,41 @@ namespace
 		for (int player = 0; player < OldInputs::MAX_PLAYERS; ++player)
 			check(old[player] == (now[player] < 0 ? nullptr : &configs[now[player]]), "player " + std::to_string(player + 1) + " with " + std::to_string(configs.size()) + " pads");
 	}
+
+	void names()
+	{
+		static const char* const NAMES[] = { "a", "b", "x", "y", "A", "", "left", "right", "up", "down", "Up", "start", "l2", "axis", "button", "hat", "key", "cec-button", "Axis", "error", "hats" };
+		const std::string name = one(NAMES);
+		const bool isASouth = below(2) == 0;
+
+		check(OldInputs::buttonLabel(name, isASouth) == text(es_button_sign(view(name), ES_BUTTON_LABEL, isASouth)), "label of " + name);
+		check(OldInputs::buttonDisplayName(name, isASouth) == text(es_button_sign(view(name), ES_BUTTON_PLACE, isASouth)), "place of " + name);
+		check(OldInputs::buttonImage(name, isASouth) == text(es_button_sign(view(name), ES_BUTTON_PICTURE, isASouth)), "picture of " + name);
+
+		bool isReversed = true;
+		const std::string stick = text(es_input_stick(view(name), &isReversed));
+		check(OldInputs::stick(name) == std::make_pair(stick, isReversed), "stick for " + name);
+
+		const int kind = below(9) - 2;
+		check(OldInputs::stringToInputType(name) == static_cast<int>(es_input_kind_number(view(name))), "number of " + name);
+		check(OldInputs::inputTypeToString(static_cast<OldInputs::InputType>(kind)) == text(es_input_kind_name(kind)), "name of " + std::to_string(kind));
+	}
+
+	void presses()
+	{
+		OldInputs::MultiStateInput old;
+		EsHeldButton now = { 0, false };
+		for (int i = 0; i < 30; ++i)
+		{
+			const bool isInput = below(3) == 0;
+			const bool isMapped = below(5) != 0;
+			const int value = below(3) - 1;
+			const int time = below(4) == 0 ? 500 - below(3) : below(200);
+			const bool before = isInput ? old.isShortPressed(isMapped, value) : old.isLongPressed(time);
+			const bool after = isInput ? es_held_button_input(&now, isMapped, value != 0) : es_held_button_wait(&now, time);
+			check(before == after, "press " + std::to_string(i));
+		}
+	}
 }   // namespace
 
 int main()
@@ -146,6 +181,8 @@ int main()
 		mappings();
 		axes();
 		players();
+		names();
+		presses();
 	}
 
 	if (failures == 0)

@@ -69,6 +69,7 @@ pub mod nintendo64;
 pub mod numbers;
 pub mod online;
 pub mod pad;
+pub mod pad_config;
 pub mod path;
 pub mod pictures;
 mod pinyin;
