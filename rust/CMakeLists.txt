@@ -922,6 +922,12 @@ if(ES_TESTS)
     target_compile_options(es-rust-system-extras-parity-tests PRIVATE -ffp-contract=off)
     add_test(NAME es-rust-system-extras-parity-tests COMMAND es-rust-system-extras-parity-tests)
 
+    add_executable(es-rust-led-brightness-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/led_brightness_parity_tests.cpp)
+    target_include_directories(es-rust-led-brightness-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src)
+    target_link_libraries(es-rust-led-brightness-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-led-brightness-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-led-brightness-parity-tests COMMAND es-rust-led-brightness-parity-tests)
+
     add_executable(es-rust-disc-files-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/disc_files_parity_tests.cpp)
     target_include_directories(es-rust-disc-files-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src)
     target_link_libraries(es-rust-disc-files-parity-tests PRIVATE es-rust)

@@ -58,6 +58,7 @@ mod korean;
 mod language;
 mod launch;
 mod led;
+mod led_brightness;
 mod list;
 mod lists;
 mod metadata;

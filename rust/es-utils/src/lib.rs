@@ -70,6 +70,7 @@ pub mod keyboard;
 pub mod korean;
 pub mod language;
 pub mod led;
+pub mod led_brightness;
 pub mod letters;
 pub mod list_orders;
 pub mod list_scroll;
