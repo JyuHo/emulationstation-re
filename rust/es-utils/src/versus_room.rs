@@ -1,12 +1,8 @@
-//! A match with a friend, without a server of ES: the host gives a short code, and the lobby of `RetroArch` says where
-//! the match is.
-//!
-//! The first half of the code is in the name of the host, that everybody can see in the lobby. The whole code is the
-//! password of the match.
+//! A match with a friend: the host gives a short code. Through the server, it gives the room (`versus_tunnel.rs`). On the
+//! same network, its first half is in the name of the host, that everybody can see there, and the whole code is the password
+//! of the match.
 
 use crate::crc32;
-use crate::json::Json;
-use crate::json_view::View;
 use crate::md5::Md5;
 use crate::zip::Archive;
 use std::fs::File;
@@ -18,8 +14,6 @@ const LETTERS: &[u8; 32] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 const HALF: usize = 4;
 /// What `RetroArch` keeps of the name of a player
 const NICK: usize = 31;
-/// `RetroArch` is reached through a relay
-const RELAY: i64 = 3;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Code([u8; 2 * HALF]);
@@ -119,7 +113,7 @@ pub(crate) fn content_sum(files: &mut [(u32, u64)]) -> [u8; 16] {
     sum.digest()
 }
 
-/// The name of the host in the lobby: `Player #7K3F1a2b3c4d`
+/// The name of the host on the local network: `Player #7K3F1a2b3c4d`
 pub fn host_name(player: &[u8], code: &Code, prints: Prints) -> Vec<u8> {
     let end = format!("{:04x}{:04x}", prints.game, prints.core);
     let end = [b" #", code.room(), end.as_bytes()].concat();
@@ -128,7 +122,7 @@ pub fn host_name(player: &[u8], code: &Code, prints: Prints) -> Vec<u8> {
     name
 }
 
-/// Without what a configuration file or the lobby would not keep, and not cut inside a letter
+/// Without what a configuration file or `RetroArch` would not keep, and not cut inside a letter
 pub fn player_name(player: &[u8], length: usize) -> Vec<u8> {
     let text = String::from_utf8_lossy(player);
     let mut name = String::new();
@@ -155,8 +149,6 @@ pub struct Room {
     pub game: Vec<u8>,
     pub address: Vec<u8>,
     pub port: u16,
-    /// Of the relay, or nothing
-    pub session: Vec<u8>,
     pub prints: Prints,
 }
 
@@ -183,14 +175,7 @@ fn is_plain(text: &[u8], others: &[u8]) -> bool {
 
 impl Room {
     /// Nothing when it is not the match of this code, or when a part is wrong
-    pub fn read(
-        name: &[u8],
-        game: &[u8],
-        address: &[u8],
-        port: u16,
-        session: &[u8],
-        code: &Code,
-    ) -> Option<Self> {
+    pub fn read(name: &[u8], game: &[u8], address: &[u8], port: u16, code: &Code) -> Option<Self> {
         let (host, room, prints) = read_host(name)?;
         let right = room == code.room() && port != 0 && is_plain(address, b".:-");
         right.then(|| Room {
@@ -198,38 +183,9 @@ impl Room {
             game: game.to_vec(),
             address: address.to_vec(),
             port,
-            session: session.to_vec(),
             prints,
         })
     }
-}
-
-fn read_room(fields: View, code: &Code) -> Option<Room> {
-    let relay = fields.get("host_method").integer() == Some(RELAY);
-    let session = fields.field("mitm_session");
-    let (address, port, session) = match relay {
-        true if !is_plain(session, b"+/=") => return None,
-        true => ("mitm_ip", "mitm_port", session),
-        false => ("ip", "port", &b""[..]),
-    };
-    let (name, game) = (fields.field("username"), fields.field("game_name"));
-    let port = fields.get(port).integer()?;
-    Room::read(name, game, fields.field(address), port, session, code)
-}
-
-/// The match of this code in the list of the lobby. The last one, if the host started again.
-pub fn find(lobby: &[u8], code: &Code) -> Result<Option<Room>, String> {
-    let json = Json::parse(lobby)?;
-    let root = View::root(&json);
-    if !root.is_array() {
-        return Err("it is not a list".into());
-    }
-    let rooms = root.items().map(|item| item.get("fields"));
-    let rooms =
-        rooms.filter_map(|fields| Some((fields.field("created"), read_room(fields, code)?)));
-    Ok(rooms
-        .max_by_key(|(created, _)| *created)
-        .map(|(_, room)| room))
 }
 
 #[cfg(test)]
@@ -245,15 +201,14 @@ mod tests {
         Code::read(b"7K3F-9QMT").unwrap()
     }
 
-    fn entry(username: &str, more: &str) -> String {
-        format!(
-            r#"{{"id":1,"fields":{{"username":"{username}","game_name":"sfiii3","ip":"203.0.113.7","port":55435,
-            "host_method":2,"mitm_ip":"","mitm_port":0,"mitm_session":"","created":"2026-12-23T20:00:00Z"{more}}}}}"#
+    fn look(name: &str, address: &str, port: u16) -> Option<Room> {
+        Room::read(
+            name.as_bytes(),
+            b"sfiii3",
+            address.as_bytes(),
+            port,
+            &code(),
         )
-    }
-
-    fn look(entries: &[String]) -> Option<Room> {
-        find(format!("[{}]", entries.join(",")).as_bytes(), &code()).unwrap()
     }
 
     #[test]
@@ -287,61 +242,26 @@ mod tests {
     }
 
     #[test]
-    fn direct() {
+    fn rooms() {
         let name = String::from_utf8(host_name(b"Ken", &code(), PRINTS)).unwrap();
-        let room = look(&[
-            entry("Ryu", ""),
-            entry("Ryu #ABCD00000000", ""),
-            entry(&name, ""),
-        ])
-        .unwrap();
-        assert_eq!(
-            (&room.host[..], &room.game[..]),
-            (&b"Ken"[..], &b"sfiii3"[..])
-        );
-        assert_eq!(
-            (&room.address[..], room.port, &room.session[..]),
-            (&b"203.0.113.7"[..], 55435, &b""[..])
-        );
-        assert_eq!(room.prints, PRINTS);
-        assert_eq!(
-            look(&[entry("Ryu #7K3F", ""), entry("Ryu #7K3F0a2bff\u{e9}", "")]),
-            None
-        );
-        assert!(find(b"{}", &code()).is_err());
-    }
-
-    #[test]
-    fn last_one() {
-        let first = entry("Ken #7K3F0a2bfffe", "");
-        let last = first
-            .replace("20:00:00", "20:05:00")
-            .replace("55435", "55436");
-        assert_eq!(look(&[last.clone(), first.clone()]).unwrap().port, 55436);
-        assert_eq!(look(&[first, last]).unwrap().port, 55436);
-    }
-
-    #[test]
-    fn relay() {
-        let relay = entry("Ken #7K3F0a2bfffe", "")
-            .replace(r#""host_method":2"#, r#""host_method":3"#)
-            .replace(
-                r#""mitm_ip":"","mitm_port":0,"mitm_session":"""#,
-                r#""mitm_ip":"relay.example","mitm_port":55435,"mitm_session":"ab+/12==""#,
-            );
-        let room = look(std::slice::from_ref(&relay)).unwrap();
-        assert_eq!(
-            (&room.address[..], &room.session[..]),
-            (&b"relay.example"[..], &b"ab+/12=="[..])
-        );
-        // they go to the command line of RetroArch
-        for (right, wrong) in [
-            ("relay.example", "--menu"),
-            ("relay.example", "a b"),
-            ("ab+/12==", ""),
-            (":55435,\"mitm_s", ":0,\"mitm_s"),
+        let room = Room {
+            host: b"Ken".to_vec(),
+            game: b"sfiii3".to_vec(),
+            address: b"192.0.2.7".to_vec(),
+            port: 55435,
+            prints: PRINTS,
+        };
+        assert_eq!(look(&name, "192.0.2.7", 55435), Some(room));
+        for wrong in [
+            "Ryu",
+            "Ryu #ABCD00000000",
+            "Ryu #7K3F",
+            "Ryu #7K3F0a2bff\u{e9}",
         ] {
-            assert_eq!(look(&[relay.replace(right, wrong)]), None, "{wrong}");
+            assert_eq!(look(wrong, "192.0.2.7", 55435), None, "{wrong}");
+        }
+        for (address, port) in [("192.0.2.7", 0), ("--menu", 1), ("a b", 1), ("", 1)] {
+            assert_eq!(look(&name, address, port), None, "{address}");
         }
     }
 

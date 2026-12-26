@@ -13,18 +13,12 @@ namespace es::launcher::reference::retroarch
 	{
 		config.set("netplay_password", netplay.password);
 		config.set("netplay_spectate_password", netplay.password);
-		config.set("netplay_public_announce", netplay.announce);
-		// with a relay, nobody has to reach this computer
-		config.set("netplay_nat_traversal", netplay.announce && netplay.relay.empty());
-		config.set("netplay_use_mitm_server", !netplay.relay.empty());
-		if (!netplay.relay.empty())
-		{
-			config.set("netplay_mitm_server", "custom");
-			config.set("netplay_custom_mitm_server", netplay.relay);
-		}
+		// changed since: ES carries the match, and nobody sees the address of the host
+		for (const char* key : { "netplay_public_announce", "netplay_nat_traversal", "netplay_use_mitm_server" })
+			config.set(key, false);
 		if (netplay.ping > 0)
 		{
-			config.set("netplay_input_latency_frames_min", std::min((netplay.ping + 16) / 33, 4));
+			config.set("netplay_input_latency_frames_min", std::min((netplay.ping + 30 + 16) / 33, 4));
 			config.set("netplay_input_latency_frames_range", 0);
 		}
 		config.set("netplay_start_as_spectator", false);

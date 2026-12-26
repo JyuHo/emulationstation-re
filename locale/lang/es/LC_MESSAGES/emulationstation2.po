@@ -5398,18 +5398,8 @@ msgstr "EN LA MISMA RED"
 msgid "Player 1. The settings of the emulator are locked for both players."
 msgstr "Jugador 1. Los ajustes del emulador están bloqueados para los dos jugadores."
 
-msgid ""
-"On the internet, the public list of RetroArch shows your IP address and the "
-"name of the game while you play."
-msgstr "En Internet, la lista pública de RetroArch muestra tu dirección IP y el nombre del juego mientras juegas."
-
-msgid "RELAY"
-msgstr "SERVIDOR RELAY"
-
-msgid ""
-"If your friend cannot join, choose a relay near you. It is only used on the "
-"internet."
-msgstr "Si tu amigo no puede unirse, elige un relay cerca de ti. Solo se usa en Internet."
+msgid "On the internet, the match goes through the server of ES-RE: nobody sees your IP address."
+msgstr "En internet, la partida pasa por el servidor de ES-RE: nadie ve tu dirección IP."
 
 msgid "This version of ES does not know the game of this match:"
 msgstr "Esta versión de ES no conoce el juego de esta partida:"
@@ -5535,18 +5525,13 @@ msgstr "El servidor rechaza esta dirección durante 24 horas: ha recibido demasi
 msgid "Too many searches. Wait a minute, then try again."
 msgstr "Demasiadas búsquedas. Espera un minuto y vuelve a intentarlo."
 
-msgid "The list of the matches cannot be read"
-msgstr "No se puede leer la lista de partidas"
-
 msgid ""
 "There is no match with this code. Your friend must start the game first, "
 "then wait a few seconds."
 msgstr "No hay ninguna partida con este código. Tu amigo debe iniciar el juego primero; después espera unos segundos."
 
-msgid ""
-"The public list of RetroArch does not answer. Try again later, or play on "
-"the same network."
-msgstr "La lista pública de RetroArch no responde. Inténtalo más tarde, o juega en la misma red."
+msgid "The quality of your connection cannot be measured. Try again later, or play with a friend."
+msgstr "No se puede medir la calidad de tu conexión. Inténtalo más tarde o juega con un amigo."
 
 msgid "The other player did not start the match. Search again."
 msgstr "El otro jugador no ha iniciado la partida. Busca de nuevo."
@@ -5570,9 +5555,6 @@ msgstr "Esta partida termina en empate"
 msgid "WAITING FOR %s"
 msgstr "ESPERANDO A %s"
 
-msgid "This relay does not answer. Choose another one:"
-msgstr "Este relay no responde. Elige otro:"
-
 msgid "PLAYER FOUND:"
 msgstr "JUGADOR ENCONTRADO:"
 
@@ -5584,10 +5566,6 @@ msgstr "BUSCANDO UN JUGADOR"
 
 msgid "Your connection does not reach any relay, or is too slow for a match."
 msgstr "Tu conexión no llega a ningún relay, o es demasiado lenta para una partida."
-
-#, c-format
-msgid "%s STARTS THE MATCH"
-msgstr "%s INICIA LA PARTIDA"
 
 msgid "Nobody for an hour: the search has stopped."
 msgstr "Nadie durante una hora: la búsqueda se ha detenido."

@@ -6,7 +6,7 @@ use es_utils::versus::{Emulator, Versus};
 use es_utils::versus_bridge::Bridge;
 use es_utils::versus_files::Problem;
 use es_utils::versus_lan;
-use es_utils::versus_room::{find, host_name, Code, Prints, Room};
+use es_utils::versus_room::{host_name, Code, Prints, Room};
 use es_utils::versus_search::{self, Player, Relay, State};
 use es_utils::versus_watch::{Messages, Score, Watch};
 use std::ffi::{c_void, OsStr};
@@ -198,7 +198,7 @@ impl From<Prints> for FilePrints {
     }
 }
 
-/// The name that the host has in the lobby
+/// The name that the host has on the local network
 ///
 /// # Safety
 /// The texts are valid and `append` accepts `out`.
@@ -224,7 +224,6 @@ pub struct RoomInfo {
     host: Text,
     game: Text,
     address: Text,
-    session: Text,
     port: u16,
     prints: FilePrints,
 }
@@ -241,7 +240,6 @@ unsafe fn give(room: Option<Room>, out: *mut c_void, add: AddRoom) {
         host: room.host[..].into(),
         game: room.game[..].into(),
         address: room.address[..].into(),
-        session: room.session[..].into(),
         port: room.port,
         prints: room.prints.into(),
     };
@@ -249,30 +247,7 @@ unsafe fn give(room: Option<Room>, out: *mut c_void, add: AddRoom) {
     unsafe { add(out, &info) }
 }
 
-/// Looks for the match of this code in the list of the lobby. False when the list cannot be read.
-///
-/// # Safety
-/// The texts are valid and `add` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_versus_find(
-    lobby: Text,
-    code: Text,
-    out: *mut c_void,
-    add: AddRoom,
-) -> bool {
-    // SAFETY: guaranteed by the caller
-    let (lobby, code) = unsafe { (lobby.get(), code.get()) };
-    let Some(code) = Code::read(code) else {
-        return true;
-    };
-    let room = find(lobby, &code);
-    let read = room.is_ok();
-    // SAFETY: guaranteed by the caller
-    unsafe { give(room.unwrap_or_default(), out, add) }
-    read
-}
-
-/// Looks for it on the local network, for about one second
+/// Looks for the match of this code on the local network, for about one second
 ///
 /// # Safety
 /// The text is valid and `add` accepts `out`.
@@ -353,13 +328,12 @@ pub unsafe extern "C" fn es_versus_finish(watch: *mut Watch) -> VersusScore {
 pub unsafe extern "C" fn es_versus_open_bridge(
     address: Text,
     host_port: u16,
-    relay: bool,
     password: Text,
     port: &mut u16,
 ) -> *mut Bridge {
     // SAFETY: guaranteed by the caller
     let (address, password) = unsafe { (address.get(), password.get()) };
-    Bridge::open(address, host_port, relay, password).map_or(std::ptr::null_mut(), |bridge| {
+    Bridge::open(address, host_port, password).map_or(std::ptr::null_mut(), |bridge| {
         *port = bridge.port();
         Box::into_raw(Box::new(bridge))
     })
@@ -461,7 +435,9 @@ pub unsafe extern "C" fn es_versus_search(
     };
     // SAFETY: guaranteed by the caller
     let (game, core) = unsafe { (path(game.get()), path(core.get())) };
-    if let Ok(text) = versus_search::request(&versus.id, &player, game, core, &relays) {
+    // the games of Flycast have always gone through the server
+    let is_new = versus.emulator != Emulator::Flycast;
+    if let Ok(text) = versus_search::request(&versus.id, &player, game, core, &relays, is_new) {
         // SAFETY: guaranteed by the caller
         let mut append = unsafe { sink(out, append) };
         append(&text);

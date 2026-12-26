@@ -566,8 +566,6 @@ extern "C"
 		EsText password;
 		EsText session;
 		EsText nickname;   // empty for the one of the options
-		bool isAnnounced;
-		EsText relay;    // of a match against a friend, or empty
 		uint16_t ping;   // between the players of a match, in milliseconds. 0 when nobody has measured it
 	};
 
@@ -1938,7 +1936,6 @@ extern "C"
 		EsText host;
 		EsText game;
 		EsText address;
-		EsText session;   // of the relay, or nothing
 		uint16_t port;
 		EsVersusPrints prints;
 	};
@@ -1964,13 +1961,12 @@ extern "C"
 	void es_versus_read_code(EsText typed, void* out, EsAppend append);   // the code, then its password, or nothing
 	bool es_versus_prints(EsText game, EsText core, EsVersusPrints* prints);
 	void es_versus_host_name(EsText player, EsText code, EsVersusPrints prints, void* out, EsAppend append);
-	bool es_versus_find(EsText lobby, EsText code, void* out, EsAddVersusRoom add);
 	void es_versus_find_near(EsText code, void* out, EsAddVersusRoom add);   // takes about one second
 	// "side" is 0 for the player on the left. Null when it cannot start
 	EsVersusWatch* es_versus_watch(const EsVersus* versus, uint16_t port, size_t side, EsText started, EsText won, EsText lost, EsText draw);
 	EsVersusScore es_versus_finish(EsVersusWatch* watch);
 	// Gives the password to the host in place of RetroArch, which must join "port" on this computer. Null when it cannot
-	EsVersusBridge* es_versus_open_bridge(EsText address, uint16_t hostPort, bool relay, EsText password, uint16_t* port);
+	EsVersusBridge* es_versus_open_bridge(EsText address, uint16_t hostPort, EsText password, uint16_t* port);
 	void es_versus_close_bridge(EsVersusBridge* bridge);
 
 	// The search of an opponent, with the server of ES. "ping" is in milliseconds, zero when the relay does not answer

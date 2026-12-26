@@ -155,8 +155,8 @@ a relay with a ping of 60 ms: two matches in a row with a winner on each side, t
 ```
 player A ──ticket──▶ server ◀──ticket── player B
                        │ same game, same file, same core, close rank
-          A hosts ◀────┴────▶ B joins, through a relay if needed
-                 RetroArch netplay
+          A hosts ◀────┴────▶ B joins, through the same server
+              RetroArch or Flycast
 player A ──result──▶ server ◀──result── player B     both agree: the match counts
 ```
 
@@ -178,50 +178,62 @@ player A ──result──▶ server ◀──result── player B     both ag
   | 100 ms | 7, 7 | 3 frames: 1, 3 |
   | 150 ms | 10, 12 | 4 frames: 3, 5 |
 
-  With a friend's code, nobody has measured the ping: the setting of the player stays.
+  ES counts 30 ms more than the measure, for the time that the messages wait in it (see [below](#through-the-server)). With a
+  friend's code, nobody has measured the ping: the setting of the player stays.
 * **Leaving.** One result is missing: a loss for the player who left, after a few times. A cut at the start does not count.
 * **Rank.** Computed by the server, for each game (Glicko-2).
 
 ## Play with a friend
 
-* **The code**, like `7K3F-9QMT`. The host shows its first half in the public lobby of RetroArch, inside the name of the player, with
-  short sums of the game and of the core. The whole code is the password. ES looks on the local network first, then in the lobby.
+* **The code**, like `7K3F-9QMT`. ES looks on the local network first, then on the server.
+* **On the internet**, both ES meet on the server, as for a quick match: neither player learns the address of the other. See
+  [below](#through-the-server).
+* **On the same network**, the match goes straight from one computer to the other, without the server. The host shows the first half
+  of the code there, inside the name of the player, with short sums of the game and of the core. The whole code is the password.
 * **The password.** RetroArch only asks for it in its menu, which is locked. The one who joins goes through a small bridge of ES
   on the same computer (`versus_bridge.rs`), which answers in its place.
-* **The relay.** ES asks the lobby for its address. RetroArch can do it, but it often fails, then plays without a relay and
-  asks the router to open a port.
-* **What is public**: the IP address of the host, the name of the player and the game, while the match runs. On the local network,
-  nothing is announced.
+
+## Through the server
+
+The netplay of RetroArch shows the address of the host in a public list, even with one of its relays. The one of Flycast, GGPO, needs an
+open port and shows the address of each player to the other one. ES does neither: the match goes through its server.
+
+```
+game ──▶ ES ──WebSocket──▶ server ──WebSocket──▶ ES ──▶ game
+  127.0.0.1             one room               127.0.0.1
+```
+
+* **The room.** Its number is a sum of the code (`versus_tunnel.rs`), so the server cannot find the code of a friend from it.
+* **The agreement** (`VersusAgreement`). The host says what the game is, with short sums of the game and of the core, or of Flycast. The
+  other ES checks its own files, then says that it is ready, and both games start together.
+* **What both games say.** ES puts what it receives in 30 ms in one message, because the server counts the messages. RetroArch speaks on a
+  connection, where nothing can be lost (`versus_stream.rs`); Flycast sends packets, and asks for what is lost.
+* **Nothing else is open.** RetroArch does not announce the match, does not ask the router to open a port, and does not use its relays.
+* **The relays of RetroArch** still answer to ES before a quick match, only to measure how far both players are from each other.
+* **The limit.** The free server carries a limited number of matches each day, then says so. ES never goes back to the public list.
+  The local network does not depend on it.
+
+Measured on 2026-12-26 with *3rd Strike* and a server on the same computer: 33 messages and 1.5 KB a second from each player, and 22 to
+32 ms of ping, that come from the wait of 30 ms. A whole match gave the same picture and the same result on both sides.
+
+The versions of ES before this one look for a match of RetroArch in the public list. They cannot join a new one: the server does not
+put them together, and a friend has to update.
+
+ES needs a libcurl with WebSocket, as the ones of Debian 13 and Arch.
 
 ## A match with Flycast
 
-Flycast has its own netplay, GGPO, which hides the delay better than RetroArch. But it needs an open port and shows the IP address of
-each player to the other one. ES does neither: the match goes through its server.
-
-```
-Flycast ──UDP──▶ ES ──WebSocket──▶ server ──WebSocket──▶ ES ──UDP──▶ Flycast
-        127.0.0.1                 one room                  127.0.0.1
-```
-
-* **The room.** Its number is a sum of the code (`versus_tunnel.rs`), so the server never learns the code. A friend types the same
-  code as for RetroArch: ES looks for a match of RetroArch first, then for the room.
-* **The agreement** (`VersusAgreement`). The host says what the game is, with short sums of the game and of Flycast. The other ES
-  checks its own files, then says that it is ready, and both games start together.
-* **The packets.** ES puts the ones of 30 ms in one message, because the server counts the messages. Flycast asks for what is lost.
 * **The same machine.** The options that change the game are set for both, and each match starts with empty saves: the ones of the
   player are not touched. The size of the picture and the renderer stay free.
 * **The memory.** Flycast does not answer to ES as RetroArch does. A small script (`flycast.lua`) writes the few numbers of the
   definition in a file each time they change, and shows the messages of ES.
 * **The program.** Both players need the same file of Flycast, installed from the catalog of ES, as a Flatpak, or in `PATH`.
-* **The limit.** The free server carries a limited number of matches each day, then says so. RetroArch does not depend on it.
-
-ES needs a libcurl with WebSocket, as the ones of Debian 13 and Arch.
 
 ## What is used again
 
 | Exists | New |
 | --- | --- |
-| Netplay of RetroArch: host, client, spectator, relay | Client of the matchmaking, in Rust |
+| Netplay of RetroArch: host and client | Client of the matchmaking, in Rust |
 | Locked configuration of the challenges | The same one for two players, without the save files |
 | Reading of the memory, referee, history | A referee for a set: rounds, winner, player who left |
 | Definitions in JSON, server address, player name, key | `versus` definitions; accounts, since a rank needs an identity |

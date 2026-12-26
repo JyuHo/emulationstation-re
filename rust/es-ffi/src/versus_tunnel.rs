@@ -1,38 +1,84 @@
-//! A match of Flycast, which goes through the server: C++ has the connection to the server, and Rust the one to Flycast.
+//! A match that goes through the server: C++ has the connection to the server, and Rust the one to the game.
 
 use crate::text::{sink, Append, Text};
 use crate::versus::{path, FilePrints};
 use es_utils::online::Key;
 use es_utils::versus::Versus;
 use es_utils::versus_room::{Code, Prints};
+use es_utils::versus_stream::Stream;
 use es_utils::versus_tunnel::{room, Hello, Tunnel};
 use es_utils::versus_watch::{Messages, Watch};
 use std::ffi::c_void;
+use std::io;
 use std::os::fd::AsRawFd;
 use std::time::Instant;
 
-/// The end of the tunnel on this computer: `port` is for Flycast, and `socket` can be read when it has sent something. Gives
-/// null when it cannot.
+/// How the game speaks
+pub enum Way {
+    /// Flycast, with packets
+    Packets(Tunnel),
+    /// `RetroArch`, with a connection
+    Stream(Stream),
+}
+
+impl Way {
+    fn open(is_flycast: bool, is_host: bool) -> io::Result<(Self, u16)> {
+        if is_flycast {
+            let tunnel = Tunnel::open()?;
+            let port = tunnel.socket().local_addr()?.port();
+            return Ok((Way::Packets(tunnel), port));
+        }
+        let stream = if is_host {
+            Stream::host()
+        } else {
+            Stream::guest()
+        }?;
+        let port = stream.port()?;
+        Ok((Way::Stream(stream), port))
+    }
+}
+
+/// The end of the tunnel on this computer. `port` is for the game, which goes there; the `RetroArch` of the host listens
+/// there. Gives null when it cannot.
 #[no_mangle]
-pub extern "C" fn es_versus_open_tunnel(port: &mut u16, socket: &mut i32) -> *mut Tunnel {
-    let Ok(tunnel) = Tunnel::open() else {
+pub extern "C" fn es_versus_open_tunnel(
+    is_flycast: bool,
+    is_host: bool,
+    port: &mut u16,
+) -> *mut Way {
+    let Ok((way, open)) = Way::open(is_flycast, is_host) else {
         return std::ptr::null_mut();
     };
-    let Ok(address) = tunnel.socket().local_addr() else {
-        return std::ptr::null_mut();
-    };
-    *port = address.port();
-    *socket = tunnel.socket().as_raw_fd();
-    Box::into_raw(Box::new(tunnel))
+    *port = open;
+    Box::into_raw(Box::new(way))
 }
 
 /// # Safety
 /// `tunnel` comes from `es_versus_open_tunnel` and is not used afterwards, or is null.
 #[no_mangle]
-pub unsafe extern "C" fn es_versus_close_tunnel(tunnel: *mut Tunnel) {
+pub unsafe extern "C" fn es_versus_close_tunnel(tunnel: *mut Way) {
     if !tunnel.is_null() {
         // SAFETY: guaranteed by the caller
         drop(unsafe { Box::from_raw(tunnel) });
+    }
+}
+
+/// What can be read once the game has something to say, until the next call to a function of the tunnel. -1 when there is
+/// nothing to wait for.
+#[no_mangle]
+pub extern "C" fn es_versus_tunnel_socket(tunnel: &Way) -> i32 {
+    match tunnel {
+        Way::Packets(tunnel) => tunnel.socket().as_raw_fd(),
+        Way::Stream(stream) => stream.descriptor().unwrap_or(-1),
+    }
+}
+
+/// The other player has left, or the server
+#[no_mangle]
+pub extern "C" fn es_versus_hang_up(tunnel: &mut Way) {
+    // Flycast sees by itself that nothing comes any more
+    if let Way::Stream(stream) = tunnel {
+        stream.hang_up();
     }
 }
 
@@ -43,13 +89,17 @@ pub unsafe extern "C" fn es_versus_close_tunnel(tunnel: *mut Tunnel) {
 /// `append` accepts `out`.
 #[no_mangle]
 pub unsafe extern "C" fn es_versus_gather(
-    tunnel: &mut Tunnel,
+    tunnel: &mut Way,
     out: *mut c_void,
     append: Append,
 ) -> i32 {
     // SAFETY: guaranteed by the caller
     let mut append = unsafe { sink(out, append) };
-    let (message, wait) = tunnel.gather(Instant::now());
+    let now = Instant::now();
+    let (message, wait) = match tunnel {
+        Way::Packets(tunnel) => tunnel.gather(now),
+        Way::Stream(stream) => stream.gather(now),
+    };
     if let Some(message) = message {
         append(&message);
     }
@@ -57,14 +107,18 @@ pub unsafe extern "C" fn es_versus_gather(
     i32::try_from(wait.as_millis()).map_or(1, |wait| wait.max(1))
 }
 
-/// Gives a message of the other player to Flycast
+/// Gives a message of the other player to the game
 ///
 /// # Safety
 /// The message is valid.
 #[no_mangle]
-pub unsafe extern "C" fn es_versus_receive(tunnel: &Tunnel, message: Text) {
+pub unsafe extern "C" fn es_versus_receive(tunnel: &mut Way, message: Text) {
     // SAFETY: guaranteed by the caller
-    tunnel.receive(unsafe { message.get() });
+    let message = unsafe { message.get() };
+    match tunnel {
+        Way::Packets(tunnel) => tunnel.receive(message),
+        Way::Stream(stream) => stream.receive(message, Instant::now()),
+    }
 }
 
 /// The room of a code on the server, or nothing when it is not a code

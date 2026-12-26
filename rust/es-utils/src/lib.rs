@@ -179,6 +179,7 @@ pub mod versus_ranking;
 pub mod versus_room;
 pub mod versus_script;
 pub mod versus_search;
+pub mod versus_stream;
 pub mod versus_tunnel;
 pub mod versus_watch;
 pub mod video;

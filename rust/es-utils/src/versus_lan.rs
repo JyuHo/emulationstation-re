@@ -23,7 +23,7 @@ fn read_answer(answer: &[u8], from: IpAddr, code: &Code) -> Option<Room> {
     let port = u32::from_be_bytes(answer[8..12].try_into().ok()?);
     let (name, game) = (text(&answer[16..48]), text(&answer[176..432]));
     let port = u16::try_from(port).ok().filter(|port| *port != 0)?;
-    Room::read(name, game, from.to_string().as_bytes(), port, b"", code)
+    Room::read(name, game, from.to_string().as_bytes(), port, code)
 }
 
 pub fn find(code: &Code) -> io::Result<Option<Room>> {

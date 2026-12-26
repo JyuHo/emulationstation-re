@@ -9,10 +9,8 @@ use std::net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream, ToSocketAddrs};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::thread::{self, JoinHandle};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
-/// What `RetroArch` says first to a relay: which match it wants
-const SESSION: usize = 16;
 const HEADER: usize = 6 * 4;
 /// A number of the host, that changes the sum of the password at each connection. Zero: there is no password.
 const SALT: std::ops::Range<usize> = 12..16;
@@ -21,6 +19,8 @@ const PASSWORD_COMMAND: u32 = 0x21;
 
 const TICK: Duration = Duration::from_millis(50);
 const PATIENCE: Duration = Duration::from_secs(10);
+/// The game of the host may still be starting
+const START: Duration = Duration::from_secs(70);
 
 pub struct Bridge {
     port: u16,
@@ -29,9 +29,7 @@ pub struct Bridge {
 }
 
 impl Bridge {
-    /// `relay`: the address is the one of a relay, not of the friend
-    pub fn open(address: &[u8], port: u16, relay: bool, password: &[u8]) -> io::Result<Self> {
-        // a relay can have a name
+    pub fn open(address: &[u8], port: u16, password: &[u8]) -> io::Result<Self> {
         let address = std::str::from_utf8(address).map_err(|_| ErrorKind::InvalidInput)?;
         let host = (address, port).to_socket_addrs()?.next();
         let host = host.ok_or(ErrorKind::NotFound)?;
@@ -46,7 +44,7 @@ impl Bridge {
                 while !stopped.load(Ordering::Relaxed) {
                     match listener.accept() {
                         // RetroArch says itself that the connection is lost
-                        Ok((game, _)) => drop(join(&game, host, relay, &password, &stopped)),
+                        Ok((game, _)) => drop(join(&game, host, &password, &stopped)),
                         Err(_) => thread::sleep(TICK),
                     }
                 }
@@ -86,15 +84,42 @@ fn password_packet(salt: u32, password: &[u8]) -> Vec<u8> {
     packet
 }
 
+/// Nothing has arrived yet
+fn is_later(why: &io::Error) -> bool {
+    matches!(
+        why.kind(),
+        ErrorKind::WouldBlock | ErrorKind::TimedOut | ErrorKind::Interrupted
+    )
+}
+
+/// `length` bytes, or fewer when the side leaves
+fn read(mut from: &TcpStream, length: usize, stop: &AtomicBool) -> io::Result<Vec<u8>> {
+    let (mut bytes, mut done) = (vec![0; length], 0);
+    let end = Instant::now() + START;
+    while done < length {
+        match from.read(&mut bytes[done..]) {
+            Ok(0) => break,
+            Ok(more) => done += more,
+            Err(why) if !is_later(&why) => return Err(why),
+            Err(_) if stop.load(Ordering::Relaxed) || Instant::now() > end => {
+                return Err(ErrorKind::TimedOut.into());
+            }
+            Err(_) => {}
+        }
+    }
+    bytes.truncate(done);
+    Ok(bytes)
+}
+
 /// Gives `length` bytes of one side to the other, and changes them on the way
 fn pass(
     from: &TcpStream,
     mut to: &TcpStream,
     length: usize,
+    stop: &AtomicBool,
     change: impl FnOnce(&mut [u8]),
 ) -> io::Result<()> {
-    let mut bytes = Vec::with_capacity(length);
-    from.take(length as u64).read_to_end(&mut bytes)?;
+    let mut bytes = read(from, length, stop)?;
     let complete = bytes.len() == length;
     if complete {
         change(&mut bytes);
@@ -108,40 +133,28 @@ fn pass(
     }
 }
 
-fn join(
-    game: &TcpStream,
-    host: SocketAddr,
-    relay: bool,
-    password: &[u8],
-    stop: &AtomicBool,
-) -> io::Result<()> {
+fn join(game: &TcpStream, host: SocketAddr, password: &[u8], stop: &AtomicBool) -> io::Result<()> {
     game.set_nonblocking(false)?;
     let host = &TcpStream::connect_timeout(&host, PATIENCE)?;
     for side in [game, host] {
         side.set_nodelay(true)?;
-        side.set_read_timeout(Some(PATIENCE))?;
+        side.set_read_timeout(Some(TICK))?;
         side.set_write_timeout(Some(PATIENCE))?;
     }
 
-    if relay {
-        pass(game, host, SESSION, |_| ())?;
-    }
-    pass(game, host, HEADER, |_| ())?;
+    pass(game, host, HEADER, stop, |_| ())?;
     let mut salt = [0; 4];
-    pass(host, game, HEADER, |header| {
+    pass(host, game, HEADER, stop, |header| {
         salt.copy_from_slice(&header[SALT]);
         header[SALT].fill(0);
     })?;
-    pass(game, host, NICK, |_| ())?;
+    pass(game, host, NICK, stop, |_| ())?;
     let salt = u32::from_be_bytes(salt);
     if salt != 0 {
         let mut to = host;
         to.write_all(&password_packet(salt, password))?;
     }
 
-    for side in [game, host] {
-        side.set_read_timeout(Some(TICK))?;
-    }
     let ended = AtomicBool::new(false);
     thread::scope(|scope| {
         scope.spawn(|| copy(game, host, stop, &ended));
@@ -157,11 +170,7 @@ fn copy(mut from: &TcpStream, mut to: &TcpStream, stop: &AtomicBool, ended: &Ato
         match from.read(&mut bytes) {
             Ok(0) => break,
             Ok(length) if to.write_all(&bytes[..length]).is_ok() => (),
-            Err(why)
-                if matches!(
-                    why.kind(),
-                    ErrorKind::WouldBlock | ErrorKind::TimedOut | ErrorKind::Interrupted
-                ) => {}
+            Err(why) if is_later(&why) => {}
             _ => break,
         }
     }
@@ -172,7 +181,7 @@ fn copy(mut from: &TcpStream, mut to: &TcpStream, stop: &AtomicBool, ended: &Ato
 mod tests {
     use super::*;
 
-    fn read(mut stream: &TcpStream, length: usize) -> Vec<u8> {
+    fn take(mut stream: &TcpStream, length: usize) -> Vec<u8> {
         let mut bytes = vec![0; length];
         stream.read_exact(&mut bytes).unwrap();
         bytes
@@ -183,10 +192,10 @@ mod tests {
     }
 
     /// The two sides of a connection through the bridge
-    fn connect(relay: bool) -> (Bridge, TcpStream, TcpStream) {
+    fn connect() -> (Bridge, TcpStream, TcpStream) {
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
         let port = listener.local_addr().unwrap().port();
-        let bridge = Bridge::open(b"127.0.0.1", port, relay, b"7K3F9QMT").unwrap();
+        let bridge = Bridge::open(b"127.0.0.1", port, b"7K3F9QMT").unwrap();
         let game = TcpStream::connect((Ipv4Addr::LOCALHOST, bridge.port())).unwrap();
         let host = listener.accept().unwrap().0;
         for side in [&game, &host] {
@@ -208,54 +217,48 @@ mod tests {
 
     #[test]
     fn gives_the_password() {
-        for relay in [false, true] {
-            let (bridge, game, host) = connect(relay);
-            if relay {
-                write(&game, &[9; SESSION]);
-                assert_eq!(read(&host, SESSION), [9; SESSION]);
-            }
-            write(&game, &[1; HEADER]);
-            assert_eq!(read(&host, HEADER), [1; HEADER]);
-            let mut header = [2; HEADER];
-            write(&host, &header);
-            header[SALT].fill(0);
-            assert_eq!(read(&game, HEADER), header);
-            write(&game, &[3; NICK]);
-            assert_eq!(read(&host, NICK), [3; NICK]);
-            assert_eq!(
-                read(&host, 8 + 64),
-                password_packet(0x0202_0202, b"7K3F9QMT")
-            );
-            write(&host, b"from the host");
-            assert_eq!(read(&game, 13), b"from the host");
-            write(&game, b"from the game");
-            assert_eq!(read(&host, 13), b"from the game");
+        let (bridge, game, host) = connect();
+        write(&game, &[1; HEADER]);
+        assert_eq!(take(&host, HEADER), [1; HEADER]);
+        let mut header = [2; HEADER];
+        write(&host, &header);
+        header[SALT].fill(0);
+        assert_eq!(take(&game, HEADER), header);
+        write(&game, &[3; NICK]);
+        assert_eq!(take(&host, NICK), [3; NICK]);
+        assert_eq!(
+            take(&host, 8 + 64),
+            password_packet(0x0202_0202, b"7K3F9QMT")
+        );
+        write(&host, b"from the host");
+        assert_eq!(take(&game, 13), b"from the host");
+        write(&game, b"from the game");
+        assert_eq!(take(&host, 13), b"from the game");
 
-            // one side leaves: the other one knows it
-            drop(host);
-            assert_eq!((&game).read(&mut [0; 8]).unwrap_or(0), 0);
-            drop(bridge);
-        }
+        // one side leaves: the other one knows it
+        drop(host);
+        assert_eq!((&game).read(&mut [0; 8]).unwrap_or(0), 0);
+        drop(bridge);
     }
 
     #[test]
     fn host_without_password() {
-        let (_bridge, game, host) = connect(false);
+        let (_bridge, game, host) = connect();
         write(&game, &[1; HEADER]);
-        read(&host, HEADER);
+        take(&host, HEADER);
         write(&host, &[0; HEADER]);
-        read(&game, HEADER);
+        take(&game, HEADER);
         write(&game, &[3; NICK]);
-        read(&host, NICK);
+        take(&host, NICK);
         write(&game, b"next");
-        assert_eq!(read(&host, 4), b"next");
+        assert_eq!(take(&host, 4), b"next");
     }
 
     #[test]
     fn host_that_refuses() {
-        let (_bridge, game, host) = connect(false);
+        let (_bridge, game, host) = connect();
         write(&game, &[1; HEADER]);
-        read(&host, HEADER);
+        take(&host, HEADER);
         write(&host, b"FULL");
         drop(host);
         let mut answer = Vec::new();
@@ -264,8 +267,17 @@ mod tests {
     }
 
     #[test]
+    fn stops_before_the_host_answers() {
+        let (bridge, game, _host) = connect();
+        write(&game, &[1; HEADER]);
+        let start = Instant::now();
+        drop(bridge);
+        assert!(start.elapsed() < Duration::from_secs(5));
+    }
+
+    #[test]
     fn stops_without_a_game() {
-        assert!(Bridge::open(b"not an address", 1, false, b"").is_err());
-        drop(Bridge::open(b"127.0.0.1", 1, false, b"").unwrap());
+        assert!(Bridge::open(b"not an address", 1, b"").is_err());
+        drop(Bridge::open(b"127.0.0.1", 1, b"").unwrap());
     }
 }

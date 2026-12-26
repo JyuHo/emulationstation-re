@@ -80,6 +80,7 @@ pub fn request(
     game: &Path,
     core: &Path,
     relays: &[Relay],
+    through_server: bool,
 ) -> io::Result<Vec<u8>> {
     let (game, core) = file_sums(game, core)?;
     let (game, core) = (crate::hex(&game), crate::hex(&core));
@@ -105,6 +106,11 @@ pub fn request(
         json.key(b"color");
         json.plain(player.color);
         json.close(b'}');
+    }
+    if through_server {
+        // the versions of ES before it look for the match elsewhere: the server does not mix them
+        json.key(b"tunnel");
+        json.plain(true);
     }
     json.key(b"pings");
     json.open(b'{');
@@ -265,9 +271,9 @@ mod tests {
             avatar: b"ninja",
             color: 3,
         };
-        let text = request(b"kof98", &player, &game, &core, &relays);
+        let text = request(b"kof98", &player, &game, &core, &relays, false);
         player.key = Key::read(b"0123-4567-89ab-cdef-ghjk");
-        let known = request(b"kof98", &player, &game, &core, &relays).unwrap();
+        let known = request(b"kof98", &player, &game, &core, &relays, true).unwrap();
         fs::remove_dir_all(&folder).unwrap();
         assert_eq!(
             String::from_utf8(text.unwrap()).unwrap(),
@@ -276,7 +282,7 @@ mod tests {
                 r#""core_sum":"d41d8cd98f00b204e9800998ecf8427e","name":"Ken K","pings":{"madrid":23}}"#
             )
         );
-        assert!(request(b"kof98", &player, &game, &core, &relays).is_err());
+        assert!(request(b"kof98", &player, &game, &core, &relays, true).is_err());
 
         let token = String::from_utf8(player.key.unwrap().token()).unwrap();
         let player = format!(r#""player":{{"token":"{token}","avatar":"ninja","color":3}}"#);

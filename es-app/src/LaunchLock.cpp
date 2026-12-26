@@ -12,8 +12,6 @@ launcher::Netplay LaunchLock::readMatch(const VersusMatch& match)
 	netplay.mode = match.isHost() ? launcher::Netplay::Mode::Host : launcher::Netplay::Mode::Client;
 	netplay.password = match.password;
 	netplay.nickname = match.nickname;
-	netplay.announce = match.announce;
-	netplay.relay = match.relay;
 	netplay.ping = match.ping;
 	if (match.tunnel != nullptr)
 		netplay.port = match.bridgePort;
@@ -22,7 +20,6 @@ launcher::Netplay LaunchLock::readMatch(const VersusMatch& match)
 		netplay.host = "127.0.0.1";
 		netplay.port = match.bridgePort;
 		netplay.password.clear();   // the bridge gives it
-		netplay.session = match.room->session;
 	}
 	return netplay;
 }

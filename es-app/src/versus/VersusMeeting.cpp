@@ -1,47 +1,42 @@
 #include "versus/VersusMeeting.h"
 
 #include "LocaleES.h"
-#include "es_rust.h"
-#include "versus/VersusGames.h"
-#include "versus/VersusLobby.h"
+#include "guis/GuiVersusSearch.h"
+#include "versus/VersusAgreement.h"
 
 #include <chrono>
-#include <utility>
 
-std::shared_ptr<VersusMatch> VersusMeeting::host(const std::shared_ptr<const Versus>& versus, FileData* game, const VersusCode& code, const std::string& relay, std::string& error)
+namespace
 {
-	EsVersusPrints prints{};
-	if (relay.empty() || !VersusGames::readPrints(*versus, game, prints))
+	std::shared_ptr<VersusMatch> join(const VersusCode& code, std::chrono::seconds patience, const VersusProgress& progress, std::string& error)
 	{
-		error = _("THE MATCH CANNOT START.");
-		return nullptr;
+		const VersusJoin found = VersusAgreement::join(code, patience, progress);
+		error = found.error;
+		if (found.match != nullptr)
+			VersusAgreement::accept(*found.match);
+		return found.match;
 	}
-	auto match = std::make_shared<VersusMatch>();
-	match->versus = versus;
-	match->nickname = VersusGames::hostName(code, prints);
-	match->password = code.password;
-	match->relay = relay;
+}   // namespace
+
+std::shared_ptr<VersusMatch> VersusMeeting::meet(const std::shared_ptr<const Versus>& versus, FileData* game, const VersusCode& code, bool isHost,
+    const VersusProgress& progress, std::string& error)
+{
+	constexpr auto patience = std::chrono::seconds(60);
+
+	progress.tell(_("CONNECTING THE PLAYERS"));
+	auto match = isHost ? VersusAgreement::host(versus, game, code, patience, progress, error) : join(code, patience, progress, error);
+	if (match == nullptr && error.empty() && !progress.isCancelled())
+		error = _("The other player did not start the match. Search again.");
 	return match;
 }
 
-std::shared_ptr<VersusMatch> VersusMeeting::join(const std::shared_ptr<const Versus>& versus, const VersusCode& code, const VersusProgress& progress, std::string& error)
+void VersusMeeting::waitForFriend(Window* window, const std::shared_ptr<const Versus>& versus, FileData* game, const std::string& code)
 {
-	constexpr auto patience = std::chrono::seconds(90);
+	constexpr auto patience = std::chrono::minutes(11);   // the server does not wait longer
 
-	auto match = std::make_shared<VersusMatch>();
-	match->versus = versus;
-	match->nickname = VersusGames::playerName();
-	match->password = code.password;
-
-	const auto end = std::chrono::steady_clock::now() + patience;
-	while (!match->room && std::chrono::steady_clock::now() < end && progress.pause(4000))
-	{
-		std::string reason;   // not there yet
-		match->room = VersusLobby::findRoom(code, reason);
-	}
-	if (match->room && match->openBridge())
-		return match;
-	if (!progress.isCancelled())
-		error = _("The other player did not start the match. Search again.");
-	return nullptr;
+	GuiVersusSearch::open(window, versus, game, [versus, game, code, patience](const VersusProgress& progress, VersusSearchResult& result)
+	    {
+		    progress.tell(_("WAITING FOR YOUR FRIEND"));
+		    if (const auto read = VersusCode::read(code))
+			    result.match = VersusAgreement::host(versus, game, *read, patience, progress, result.error); });
 }

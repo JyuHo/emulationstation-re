@@ -45,45 +45,52 @@ namespace
 		const auto games = VersusGames::load();
 		const auto found = std::ranges::find_if(games, [&id](const auto& versus)
 		    { return versus->id == id; });
-		return found != games.cend() && (*found)->isFlycast ? *found : nullptr;
+		return found != games.cend() ? *found : nullptr;
 	}
 
-	// Why this player cannot join, or nothing
-	std::string refusal(const Versus& versus, FileData* game, const EsVersusPrints& theirs, EsVersusPrints& prints)
-	{
-		const VersusFiles files = VersusFiles::check(versus, game);
-		if (!files.isRight())
-			return versus.name + "\n" + files.advice();
-		if (!VersusGames::readPrints(versus, game, prints))
-			return VersusProgram::notInstalled(versus);
-		if (prints.core != theirs.core)
-			return _("You do not have the same version of Flycast as the other player. Update it on both computers.");
-		return "";
-	}
-
+	// Null when this computer has no port for the game
 	std::shared_ptr<VersusMatch> toMatch(const std::shared_ptr<const Versus>& versus, const VersusCode& code, const std::shared_ptr<VersusTunnel>& tunnel)
 	{
 		auto match = std::make_shared<VersusMatch>();
 		match->versus = versus;
 		match->nickname = VersusGames::playerName();
 		match->password = code.password;
+		match->bridgePort = tunnel->openGame(versus->isFlycast);
 		match->tunnel = tunnel;
-		match->bridgePort = tunnel->port();
-		return match;
+		return match->bridgePort != 0 ? match : nullptr;
+	}
+
+	// The game of the host is reached on this computer
+	bool goToHost(VersusMatch& match)
+	{
+		VersusRoom& room = match.room.emplace();
+		room.game = match.versus->id;
+		room.address = "127.0.0.1";
+		room.port = match.bridgePort;
+		// RetroArch does not know how to give the password: the bridge does it
+		return match.versus->isFlycast || match.openBridge();
+	}
+
+	// Why the host cannot play, or nothing
+	std::string refusal(const Versus& versus, FileData* game, EsVersusPrints& prints)
+	{
+		const VersusFiles files = VersusFiles::check(versus, game);
+		// a friend may have the same other version of a game of RetroArch: ES asks them
+		if (!files.isRight() && (versus.isFlycast || !files.isDifferent()))
+			return versus.name + "\n" + files.advice();
+		return VersusGames::readPrints(versus, game, prints) ? "" : VersusProgram::notInstalled(versus);
 	}
 }   // namespace
 
 std::shared_ptr<VersusMatch> VersusAgreement::host(const std::shared_ptr<const Versus>& versus, FileData* game, const VersusCode& code, std::chrono::seconds patience,
     const VersusProgress& progress, std::string& error)
 {
-	const VersusFiles files = VersusFiles::check(*versus, game);
 	EsVersusPrints prints{};
-	if (!files.isRight())
-		error = versus->name + "\n" + files.advice();
-	else if (!VersusGames::readPrints(*versus, game, prints))
-		error = VersusProgram::notInstalled(*versus);
+	error = refusal(*versus, game, prints);
 	const auto tunnel = error.empty() ? VersusTunnel::open(code, true) : nullptr;
-	if (tunnel == nullptr)
+	// before the other player comes: both games start together
+	auto match = tunnel != nullptr ? toMatch(versus, code, tunnel) : nullptr;
+	if (match == nullptr)
 	{
 		if (error.empty())
 			error = _("THE MATCH CANNOT START.");
@@ -91,36 +98,46 @@ std::shared_ptr<VersusMatch> VersusAgreement::host(const std::shared_ptr<const V
 	}
 	tunnel->mail().offer(write(false, *versus, prints));
 	if (listen(tunnel->mail(), true, patience, progress, error))
-		return toMatch(versus, code, tunnel);
+		return match;
 	if (error.empty() && !progress.isCancelled())
 		error = _("Nobody came. Start the match again.");
 	return nullptr;
 }
 
-std::shared_ptr<VersusMatch> VersusAgreement::join(const VersusCode& code, std::chrono::seconds patience, const VersusProgress& progress, FileData*& game, std::string& error)
+VersusJoin VersusAgreement::join(const VersusCode& code, std::chrono::seconds patience, const VersusProgress& progress)
 {
+	VersusJoin found;
 	const auto tunnel = VersusTunnel::open(code, false);
-	if (tunnel == nullptr)
-		return nullptr;
-	const auto message = listen(tunnel->mail(), false, patience, progress, error);
+	const auto message = tunnel != nullptr ? listen(tunnel->mail(), false, patience, progress, found.error) : std::nullopt;
 	EsVersusHello hello{};
 	if (!message || !es_versus_read_hello(view(*message), &hello))
-		return nullptr;
+		return found;
 
+	// the host says what the game is
 	const std::string id = Utils::RustText::text(hello.game);
 	const auto versus = find(id);
 	if (versus == nullptr)
 	{
-		error = _("This version of ES does not know the game of this match:") + " " + id;
-		return nullptr;
+		found.error = _("This version of ES does not know the game of this match:") + " " + id;
+		return found;
 	}
-	game = VersusGames::findGame(*versus);
+	found = VersusJoin::check(*versus, VersusGames::findGame(*versus), hello.prints);
 	EsVersusPrints prints{};
-	error = refusal(*versus, game, hello.prints, prints);
-	if (!error.empty())
-		return nullptr;
-	tunnel->mail().send(write(true, *versus, prints));
+	if (!found.error.empty() || !VersusGames::readPrints(*versus, found.game, prints))
+		return found;
 	auto match = toMatch(versus, code, tunnel);
-	match->room.emplace().game = id;
-	return match;
+	if (match == nullptr || !goToHost(*match))
+	{
+		found.error = _("THE MATCH CANNOT START.");
+		return found;
+	}
+	match->ready = write(true, *versus, prints);
+	found.match = std::move(match);
+	return found;
+}
+
+void VersusAgreement::accept(const VersusMatch& match)
+{
+	if (match.tunnel != nullptr && !match.ready.empty())
+		match.tunnel->mail().send(match.ready);
 }

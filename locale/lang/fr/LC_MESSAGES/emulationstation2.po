@@ -5150,14 +5150,8 @@ msgstr "SUR LE MÊME RÉSEAU"
 msgid "Player 1. The settings of the emulator are locked for both players."
 msgstr "Joueur 1. Les réglages de l'émulateur sont verrouillés pour les deux joueurs."
 
-msgid "On the internet, the public list of RetroArch shows your IP address and the name of the game while you play."
-msgstr "Sur internet, la liste publique de RetroArch montre votre adresse IP et le nom du jeu pendant la partie."
-
-msgid "RELAY"
-msgstr "RELAIS"
-
-msgid "If your friend cannot join, choose a relay near you. It is only used on the internet."
-msgstr "Si votre ami n'arrive pas à vous rejoindre, choisissez un relais proche de vous. Il ne sert que sur internet."
+msgid "On the internet, the match goes through the server of ES-RE: nobody sees your IP address."
+msgstr "Sur internet, le match passe par le serveur d'ES-RE : personne ne voit votre adresse IP."
 
 msgid "This version of ES does not know the game of this match:"
 msgstr "Cette version d'ES ne connaît pas le jeu de cette partie :"
@@ -5186,17 +5180,11 @@ msgstr "Match nul"
 msgid "THE MATCH CANNOT START."
 msgstr "LA PARTIE NE PEUT PAS COMMENCER."
 
-msgid "The list of the matches cannot be read"
-msgstr "La liste des parties est illisible"
-
 msgid "There is no match with this code. Your friend must start the game first, then wait a few seconds."
 msgstr "Aucune partie avec ce code. Votre ami doit d'abord lancer le jeu, puis attendre quelques secondes."
 
-msgid "The public list of RetroArch does not answer. Try again later, or play on the same network."
-msgstr "La liste publique de RetroArch ne répond pas. Réessayez plus tard, ou jouez sur le même réseau."
-
-msgid "This relay does not answer. Choose another one:"
-msgstr "Ce relais ne répond pas. Choisissez-en un autre :"
+msgid "The quality of your connection cannot be measured. Try again later, or play with a friend."
+msgstr "La qualité de votre connexion ne peut pas être mesurée. Réessayez plus tard, ou jouez avec un ami."
 
 msgid "QUICK MATCH"
 msgstr "PARTIE RAPIDE"
@@ -5212,10 +5200,6 @@ msgstr "RECHERCHE D'UN JOUEUR"
 
 msgid "PLAYER FOUND:"
 msgstr "JOUEUR TROUVÉ :"
-
-#, c-format
-msgid "%s STARTS THE MATCH"
-msgstr "%s LANCE LA PARTIE"
 
 msgid "The other player did not start the match. Search again."
 msgstr "L'autre joueur n'a pas lancé la partie. Relancez une recherche."

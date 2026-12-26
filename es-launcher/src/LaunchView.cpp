@@ -17,10 +17,10 @@ namespace es::launcher
 	static EsNetplay netplay(const LaunchContext& ctx)
 	{
 		if (!ctx.netplay)
-			return { -1, 0, {}, {}, {}, {}, false, {}, 0 };
+			return { -1, 0, {}, {}, {}, {}, 0 };
 		const Netplay& game = *ctx.netplay;
 		return { static_cast<int32_t>(game.mode), game.port, view(game.host), view(game.password), view(game.session),
-			view(game.nickname), game.announce, view(game.relay), game.ping };
+			view(game.nickname), game.ping };
 	}
 
 	LaunchView::LaunchView(const LaunchContext& ctx)
