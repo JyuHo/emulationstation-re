@@ -477,6 +477,7 @@ static void testFullLaunch()
 	CHECK(lockedConfig.get("network_cmd_port") == "50123");
 	CHECK(lockedConfig.get("config_save_on_exit") == "false");
 	CHECK(lockedConfig.get("rewind_enable") == "false");
+	CHECK(lockedConfig.get("input_max_users") == "1");
 	CHECK(lockedConfig.get("input_load_state_btn") == "nul");
 	CHECK(lockedConfig.get("input_menu_toggle") == "nul");
 	CHECK(!lockedConfig.get("input_exit_emulator_btn"));
@@ -504,6 +505,7 @@ static void testFullLaunch()
 	CHECK(matchConfig.get("netplay_public_announce") == "true");
 	CHECK(matchConfig.get("netplay_allow_pausing") == "false");
 	CHECK(matchConfig.get("netplay_max_connections") == "1");
+	CHECK(!matchConfig.get("input_max_users"));
 	CHECK(matchConfig.get("rewind_enable") == "false");
 	CHECK(matchConfig.get("savefile_directory") == (tmp.path / "saves" / "versus" / "gb").string());
 	CHECK(!matchConfig.get("netplay_input_latency_frames_range"));   // nobody knows the ping

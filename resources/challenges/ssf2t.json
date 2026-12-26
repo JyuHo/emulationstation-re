@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "id": "es-re-ssf2t",
+  "name": "Super Street Fighter II Turbo",
+  "description": "The best score with one credit, without a continue.",
+  "system": "arcade",
+  "core": "fbneo",
+  "games": ["ssf2t"],
+  "options": {"fbneo-allow-patched-romsets": "disabled", "fbneo-diagnostic-input": "None"},
+  "score": {"space": "ram", "address": "87e8", "length": 4, "format": "bcd", "swapped": true},
+  "playing": [
+    {"space": "ram", "address": "82f0", "swapped": true, "value": 1},
+    {"space": "ram", "address": "87dd", "swapped": true, "value": 1}
+  ],
+  "continued": {"space": "ram", "address": "87eb", "swapped": true, "not": 0}
+}

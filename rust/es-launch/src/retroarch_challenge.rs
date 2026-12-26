@@ -144,6 +144,9 @@ pub fn write_files(launch: &Launch, core: &Core, challenge: &Challenge) -> io::R
     config.set("savestate_directory", bytes(&saves));
     if let Some(netplay) = &launch.netplay {
         set_match(netplay, &mut config);
+    } else {
+        // nobody can help the player
+        config.set("input_max_users", "1");
     }
     config.set_on("network_cmd_enable", true);
     config.set_number("network_cmd_port", challenge.command_port);

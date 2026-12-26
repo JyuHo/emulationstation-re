@@ -5,7 +5,7 @@ memory while you play, tells you your rank, and keeps your runs.
 
 * One run is one credit. A continue ends what counts; starting a new game starts a new run.
 * RetroArch is locked during a challenge: no save state, rewind, fast forward, slow motion, cheat, run-ahead, netplay
-  or menu. The options of the core are the same for everybody. RetroAchievements are off.
+  or menu. Only one player can play. The options of the core are the same for everybody. RetroAchievements are off.
 * The challenge has its own save files, in `saves/challenges`. Your settings and your saves do not change.
 * A run with a continue or the wrong settings stays in your history, but it does not count.
 
@@ -23,6 +23,10 @@ They are in `resources/challenges`:
 | --- | --- | --- |
 | *Final Fight* | Arcade, FBNeo | With the last life: the challenge turns the continues off |
 | *Metal Slug X* | Arcade, FBNeo | On the continue screen. What is played after a continue does not count |
+| *Metal Slug 3* | Arcade, FBNeo | On the continue screen. What is played after a continue does not count |
+| *Street Fighter III: 3rd Strike* | Arcade, FBNeo | On the continue screen. The game takes back the points of a lost fight, so the score is the one that it shows at the end |
+| *Super Street Fighter II Turbo* | Arcade, FBNeo | On the continue screen. What is played after a continue does not count |
+| *Streets of Rage* | Mega Drive, Genesis Plus GX | On the continue screen. Only in NORMAL, as the game starts |
 | *Streets of Rage 2* | Mega Drive, Genesis Plus GX | On the continue screen. Only in NORMAL with 3 lives, as the game starts |
 
 Their ranking is on the server of ES-ONLINE, and on [its web page](https://es-re-versus.es-versus.workers.dev). With a
@@ -68,8 +72,9 @@ the `id` of a challenge of ES takes its place, and its scores stay on your compu
 | `start`, `end` | Optional: the first and the last day, in UTC |
 | `options` | Optional: options of the core, as `"gambatte_gb_bootloader": "disabled"` |
 | `score` | Where the score is |
-| `playing` | True only while someone plays, not in the demo |
+| `playing` | True only while someone plays, not in the demo. A list of conditions must be all true |
 | `finished` | Optional: true when the game is finished |
+| `scoreCanFall` | Optional: `true` when the game takes points back. The score of the run is then the last one, not the best, and only `continued` tells a continue |
 | `continued` | Optional: true after a continue, for a game that keeps the score |
 | `requires` | Optional: a list of conditions, each with an optional `message`, checked 2 seconds after the start, as the difficulty |
 | `gapSeconds` | Optional, 1 to 60, 1 by default: how long `playing` can be false in a run, for a game that clears it at each death |
@@ -93,7 +98,9 @@ To find an address, start the game in RetroArch with `network_cmd_enable = "true
 used. Without `playing`, `continued` or `requires` that suit the game, runs may be refused or counted wrongly:
 play the challenge once, with a continue, before giving it to others.
 
-A continue is seen when the score loses more than half of its value during a run.
+A continue is also seen when the score loses more than half of its value during a run, unless `scoreCanFall` is `true`.
+
+With FBNeo, set the option `fbneo-diagnostic-input` to `None`: holding START opens the test menu of many games, where the difficulty can be changed.
 
 ## Use your own server
 

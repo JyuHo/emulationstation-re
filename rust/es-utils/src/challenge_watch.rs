@@ -104,8 +104,13 @@ impl Memory {
 
     /// Nothing when it is not known whether someone plays
     fn sample(&mut self, rules: &Rules) -> Option<Sample> {
-        if !self.holds(&rules.playing)? {
-            return Some(Sample::default());
+        for playing in &rules.playing {
+            if !self.holds(playing)? {
+                return Some(Sample {
+                    score: self.read(&rules.score),
+                    ..Sample::default()
+                });
+            }
         }
         let mut is = |condition: &Option<Condition>| {
             condition
@@ -197,7 +202,7 @@ fn follow(
     stop: &AtomicBool,
 ) -> Outcome {
     let clock = Instant::now();
-    let mut referee = Referee::new(rules.gap);
+    let mut referee = Referee::new(rules.gap, rules.falls);
     let mut ranking = Ranking::new(scores);
     while !stop.load(Ordering::Relaxed) {
         thread::sleep(PERIOD);
