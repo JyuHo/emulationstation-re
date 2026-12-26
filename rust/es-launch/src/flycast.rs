@@ -23,11 +23,12 @@ const FIXED: [&str; 4] = [
 ];
 
 /// The same machine for both players of a match
-const MATCH: [&str; 22] = [
+const MATCH: [&str; 23] = [
     "network:GGPO=yes",
     // the other values are wrong with the packets that ES puts together
     "network:GGPODelay=0",
     "network:GGPOChat=no",
+    "network:Stats=no",
     "network:Enable=no",
     "network:EnableUPnP=no",
     "network:DCNet=no",

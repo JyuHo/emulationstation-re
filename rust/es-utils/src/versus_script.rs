@@ -45,10 +45,9 @@ impl Script {
             folder: folder.into(),
         };
         let cells = cells(duel).into_iter();
-        let lines: String = cells
-            .map(|cell| format!("{:x} {}\n", cell.address, cell.length))
-            .collect();
-        script.write("cells", lines.as_bytes())?;
+        let lines = cells.map(|cell| format!("{:x} {}\n", cell.address, cell.length));
+        let lines: Vec<String> = lines.collect();
+        script.write("cells", lines.concat().as_bytes())?;
         Ok(script)
     }
 
