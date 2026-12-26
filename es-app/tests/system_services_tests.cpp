@@ -84,8 +84,8 @@ esac)");
 
 		writeStub("pactl", R"(case "$*" in
   get-default-sink) echo alsa_output.pci.analog-stereo;;
-  "--format=json list sinks") echo '[{"index":1,"name":"alsa_output.pci.analog-stereo","description":"Built-in Audio Analog Stereo","properties":{"device.name":"alsa_card.pci"}},{"index":2,"name":"alsa_output.hdmi","description":"HDMI Output","properties":{"device.name":"alsa_card.hdmi"}}]';;
-  "--format=json list cards") echo '[{"index":0,"name":"alsa_card.pci","properties":{"device.description":"Built-in Audio"},"profiles":{"off":{"description":"Off","available":true},"output:analog-stereo":{"description":"Analog Stereo Output","available":true},"output:hdmi":{"description":"HDMI","available":false}},"active_profile":"output:analog-stereo"}]';;
+  "--format=json list sinks") echo '[null,{"index":1,"name":"alsa_output.pci.analog-stereo","description":"Built-in Audio Analog Stereo","properties":{"device.name":"alsa_card.pci"}},{"index":2,"name":"alsa_output.hdmi","description":"HDMI Output","properties":{"device.name":"alsa_card.hdmi"}}]';;
+  "--format=json list cards") echo '[{"index":0,"name":"alsa_card.pci","properties":{"device.description":"Built-in Audio"},"profiles":{"broken":null,"off":{"description":"Off","available":true},"output:analog-stereo":{"description":"Analog Stereo Output","available":true},"output:hdmi":{"description":"HDMI","available":false}},"active_profile":"output:analog-stereo"},null,{"name":"alsa_card.none","properties":"none","profiles":[]}]';;
 esac)");
 
 		writeStub("timedatectl", R"(case "$*" in
@@ -185,7 +185,7 @@ esac)");
 		CHECK(Audio::currentOutput() == "alsa_output.pci.analog-stereo");
 
 		auto profiles = Audio::profiles();
-		CHECK(profiles.size() == 3); // auto, off, analog stereo (hdmi is unavailable)
+		CHECK(profiles.size() == 4);   // auto, broken, off, analog stereo (hdmi is unavailable)
 		CHECK(Audio::currentProfile() == "alsa_card.pci|output:analog-stereo");
 
 		clearCalls();

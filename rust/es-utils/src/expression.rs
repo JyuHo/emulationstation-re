@@ -53,8 +53,9 @@ impl Value {
 
 /// Like `%f` of C, or without decimals if there are none.
 fn write_number(number: f64) -> String {
-    if number == f64::from(number as i32) {
-        format!("{}", number as i32)
+    const LIMIT: f64 = 9_223_372_036_854_775_808.0; // of an i64: a color is larger than an i32
+    if number.fract() == 0.0 && (-LIMIT..LIMIT).contains(&number) {
+        format!("{}", number as i64)
     } else {
         fixed(number)
     }
@@ -260,6 +261,17 @@ mod tests {
     }
 
     #[test]
+    fn numbers_as_texts() {
+        let texts = [4294967295.0, -1.0, 1e13, 2.5, -0.0].map(write_number);
+        assert_eq!(
+            texts,
+            ["4294967295", "-1", "10000000000000", "2.500000", "0"]
+        );
+        assert_eq!(write_number(1e19), "10000000000000000000.000000");
+        assert_eq!(write_number(f64::INFINITY), "inf");
+    }
+
+    #[test]
     fn arithmetic() {
         for (text, expected) in [
             ("1 + 2 * 3", "7"),
@@ -274,7 +286,7 @@ mod tests {
             ("1 and 0 or 1", "1"),
             ("0x10 + 1e2", "116"),
             ("3000000000 + \"\"", "3000000000"),
-            ("\"a\" + 3000000000", "'a3000000000.000000'"),
+            ("\"a\" + 3000000000", "'a3000000000'"),
             ("\"5\" * 2", "10"),
             ("\"a\" + 1", "'a1'"),
             ("1 + \"a\"", "1"),
@@ -284,7 +296,7 @@ mod tests {
             ("\"\"", "''"),
         ] {
             let expected = if text.starts_with("3000000000") {
-                "3000000000.000000"
+                "3000000000"
             } else {
                 expected
             };

@@ -157,8 +157,7 @@ namespace reference::IsoImage
 	bool readFile(const std::string& path, std::uint64_t extent, std::uint64_t size,
 	    std::size_t sectorSize, std::size_t dataOffset, std::string& content)
 	{
-		content.clear();
-		content.reserve((size_t)size);
+		content.clear();   // without a reserve: the size of a damaged disc can be up to 4 GB
 
 		std::vector<unsigned char> sector(2048);
 		for (std::uint64_t done = 0; done < size; done += 2048)

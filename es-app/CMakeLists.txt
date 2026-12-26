@@ -411,6 +411,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemNames.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemPaths.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemRefresh.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemSave.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemReload.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemToggle.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemView.cpp
@@ -713,6 +714,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSaveLayout.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSaveLayoutLocal.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSaveLayoutZip.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSaveLayoutPlace.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSaves.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSavesRefs.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSavesUpload.cpp
@@ -1221,6 +1223,15 @@ if(ES_TESTS)
     target_compile_options(es-core-text-typing-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-core-text-typing-tests COMMAND es-core-text-typing-tests)
 
+    add_executable(es-core-unicode-tests
+        ${CMAKE_SOURCE_DIR}/es-core/tests/unicode_tests.cpp
+        ${ES_STRINGUTIL_SOURCES})
+    target_include_directories(es-core-unicode-tests PRIVATE
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_compile_options(es-core-unicode-tests PRIVATE -Wall -Wextra)
+    target_link_libraries(es-core-unicode-tests PRIVATE es-rust)
+    add_test(NAME es-core-unicode-tests COMMAND es-core-unicode-tests)
+
     add_executable(es-core-date-and-path-tests
         ${CMAKE_SOURCE_DIR}/es-core/tests/date_and_path_tests.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemPath.cpp
@@ -1246,6 +1257,84 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
     target_link_libraries(es-core-replace-and-delete-tests PRIVATE es-rust)
     add_test(NAME es-core-replace-and-delete-tests COMMAND es-core-replace-and-delete-tests)
+
+    add_executable(es-core-damaged-values-tests
+        ${CMAKE_SOURCE_DIR}/es-core/tests/damaged_values_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/Log.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/Paths.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemArchive.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemCache.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemDirectory.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemFileIO.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemFormat.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemPath.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemRelative.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemStat.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/HtmlColor.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/MathExpr.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/MathExprMethods.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtil.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtilDateTime.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/ZipFile.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
+        ${ES_STRINGUTIL_SOURCES})
+    target_include_directories(es-core-damaged-values-tests PRIVATE
+        ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    target_link_libraries(es-core-damaged-values-tests PRIVATE SDL3::SDL3 es-rust)
+    add_test(NAME es-core-damaged-values-tests COMMAND es-core-damaged-values-tests)
+
+    add_executable(es-core-zip-tests
+        ${CMAKE_SOURCE_DIR}/es-core/tests/zip_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemCache.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemDirectory.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemPath.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemRelative.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemStat.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/ZipFile.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
+        ${ES_STRINGUTIL_SOURCES})
+    target_include_directories(es-core-zip-tests PRIVATE
+        ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    target_link_libraries(es-core-zip-tests PRIVATE es-rust)
+    add_test(NAME es-core-zip-tests COMMAND es-core-zip-tests)
+
+    add_executable(es-core-full-disk-tests
+        ${CMAKE_SOURCE_DIR}/es-core/tests/full_disk_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemArchive.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemCache.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemDirectory.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemPath.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemRelative.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemStat.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlNode.cpp
+        ${ES_STRINGUTIL_SOURCES})
+    target_include_directories(es-core-full-disk-tests PRIVATE
+        ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    target_link_libraries(es-core-full-disk-tests PRIVATE es-rust)
+    add_test(NAME es-core-full-disk-tests COMMAND es-core-full-disk-tests)
+
+    add_executable(es-app-romm-save-files-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/romm_save_files_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSaveLayoutZip.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSaveLayoutPlace.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemArchive.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemCache.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemDirectory.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemFileIO.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemPath.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemRelative.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemStat.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtil.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtilDateTime.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/ZipFile.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
+        ${ES_STRINGUTIL_SOURCES})
+    target_include_directories(es-app-romm-save-files-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    target_link_libraries(es-app-romm-save-files-tests PRIVATE es-rust)
+    add_test(NAME es-app-romm-save-files-tests COMMAND es-app-romm-save-files-tests)
 
     add_executable(es-core-game-end-tests
         ${CMAKE_SOURCE_DIR}/es-core/tests/game_end_tests.cpp

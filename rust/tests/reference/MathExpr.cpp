@@ -67,8 +67,8 @@ namespace Reference
 		if (isString())
 			return string;
 
-		if (number == (int)number)
-			string = std::to_string((int)number);
+		if (number == (double)(long long)number)   // was an int, that is too small for a color
+			string = std::to_string((long long)number);
 		else
 		{
 			char str[400];   // it was 16: too short from 100 million on
