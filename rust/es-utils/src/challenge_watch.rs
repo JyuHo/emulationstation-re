@@ -130,7 +130,12 @@ impl Memory {
     pub fn versus(&mut self, duel: &Duel) -> Option<versus::Sample> {
         let [left, right] = &duel.humans;
         Some(versus::Sample {
-            humans: self.holds(left)? && self.holds(right)?,
+            humans: self.holds(left)?
+                && self.holds(right)?
+                && match &duel.playing {
+                    Some(playing) => self.holds(playing)?,
+                    None => true,
+                },
             wins: [self.read(&duel.wins[0])?, self.read(&duel.wins[1])?],
         })
     }

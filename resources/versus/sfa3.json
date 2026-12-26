@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "sfa3",
+  "name": "Street Fighter Alpha 3",
+  "system": "arcade",
+  "core": "fbneo",
+  "games": ["sfa3"],
+  "files": {
+    "sz3e.03c": "9762b206", "sz3e.04c": "5ad3f721", "sz3.05c": "57fd0a40", "sz3.06c": "f6305f8b",
+    "sz3.07c": "6eab0f6f", "sz3.08c": "910c4a3b", "sz3.09c": "b29e5199", "sz3.10b": "deb2ff52",
+    "sz3.13m": "0f7a60d9", "sz3.15m": "8e933741", "sz3.17m": "d6e98147", "sz3.19m": "f31a728a",
+    "sz3.14m": "5ff98297", "sz3.16m": "52b5bdee", "sz3.18m": "40631ed5", "sz3.20m": "763409b4",
+    "sz3.01": "de810084", "sz3.02": "72445dc4", "sz3.11m": "1c89eed1", "sz3.12m": "f392b13a",
+    "sfa3.key": "54fa39c6"
+  },
+  "wins": [
+    {"space": "ram", "address": "8527"},
+    {"space": "ram", "address": "8927"}
+  ],
+  "target": 2,
+  "humans": [
+    {"space": "ram", "address": "8529", "value": 1},
+    {"space": "ram", "address": "8929", "value": 1}
+  ]
+}

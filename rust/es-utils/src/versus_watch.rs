@@ -1,7 +1,7 @@
 //! Follows the matches of two players while `RetroArch` runs, and tells them who won.
 
 use crate::challenge_watch::Memory;
-use crate::versus::{Duel, Event, Outcome, Referee};
+use crate::versus::{Duel, Event, Outcome};
 use crate::versus_ranking::{Progress, Stage};
 use std::io;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -78,7 +78,7 @@ fn follow(
     shared: &Shared,
 ) -> Score {
     let clock = Instant::now();
-    let mut referee = Referee::new(duel.target);
+    let mut referee = duel.referee();
     let mut score = Score::default();
     let mut playing = false;
     while !shared.stop.load(Ordering::Relaxed) {

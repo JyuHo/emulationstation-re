@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "id": "mvsc",
+  "name": "Marvel vs. Capcom",
+  "system": "arcade",
+  "core": "fbneo",
+  "games": ["mvsc"],
+  "files": {
+    "mvce.03a": "824e4a90", "mvce.04a": "436c5a4e", "mvc.05a": "2d8c8e86", "mvc.06a": "8528e1f5",
+    "mvc.07": "c3baa32b", "mvc.08": "bc002fcd", "mvc.09": "c67b26df", "mvc.10": "0fdd1e26",
+    "mvc.13m": "fa5f74bc", "mvc.15m": "71938a8f", "mvc.17m": "92741d07", "mvc.19m": "bcb72fc6",
+    "mvc.14m": "7f1df4e4", "mvc.16m": "90bd3203", "mvc.18m": "67aaf727", "mvc.20m": "8b0bade8",
+    "mvc.01": "41629e95", "mvc.02": "963abf6b", "mvc.11m": "850fe663", "mvc.12m": "7ccb1896",
+    "mvsc.key": "7e101e09"
+  },
+  "wins": [
+    {"space": "ram", "address": "4092"},
+    {"space": "ram", "address": "4094"}
+  ],
+  "target": 1,
+  "streak": true,
+  "humans": [
+    {"space": "ram", "address": "3002", "value": 1},
+    {"space": "ram", "address": "3402", "value": 1}
+  ]
+}

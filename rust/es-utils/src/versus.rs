@@ -41,6 +41,10 @@ pub struct Duel {
     pub target: i64,
     /// True while each player is a person: a game against the computer is not a match
     pub humans: [Condition; 2],
+    /// True during a fight, for the games where `humans` can stay true between two matches
+    pub playing: Option<Condition>,
+    /// The game counts the matches that a player won in a row: the winner is the one whose number goes up
+    pub is_streak: bool,
 }
 
 fn pair<T>(
@@ -64,7 +68,22 @@ impl Duel {
                 .filter(|target| (1..=99).contains(target))
                 .ok_or("\"target\" is not between 1 and 99")?,
             humans: pair(root.get("humans"), "humans", Condition::read)?,
+            playing: match root.get("playing") {
+                playing if playing.exists() => {
+                    Some(Condition::read(playing).map_err(|why| format!("\"playing\": {why}"))?)
+                }
+                _ => None,
+            },
+            is_streak: root.get("streak").is_true(),
         })
+    }
+
+    pub fn referee(&self) -> Referee {
+        Referee {
+            target: self.target,
+            is_streak: self.is_streak,
+            ..Referee::default()
+        }
     }
 }
 
@@ -134,14 +153,29 @@ pub struct Referee {
     seen: Option<(Sample, f64)>,
     /// The wins of the match that is being played
     open: Option<[i64; 2]>,
+    is_streak: bool,
+    /// The matches that each player had won before this one
+    before: [i64; 2],
+    /// The match is over, but nobody has left the fight yet
+    rests: bool,
 }
 
 impl Referee {
-    pub fn new(target: i64) -> Self {
-        Referee {
-            target,
-            ..Self::default()
+    /// The wins of this match only
+    fn count(&mut self, mut sample: Sample) -> Sample {
+        if !self.is_streak {
+            return sample;
         }
+        self.rests &= sample.humans;
+        if self.open.is_none() {
+            self.before = sample.wins;
+            sample.humans &= !self.rests;
+        }
+        // the one who loses starts again from 0
+        for (wins, before) in sample.wins.iter_mut().zip(self.before) {
+            *wins = (*wins - before).max(0);
+        }
+        sample
     }
 
     /// `now` is in seconds, and never goes back.
@@ -155,6 +189,7 @@ impl Referee {
             return None;
         }
 
+        let sample = self.count(sample);
         let Some(wins) = self.open else {
             // the wins of the last match can stay for a moment
             let starts = sample.humans && sample.wins == [0, 0];
@@ -177,6 +212,7 @@ impl Referee {
         };
         if let Some(outcome) = outcome {
             self.open = None;
+            self.rests = true;
             return Some(Event::Over(outcome, sample.wins));
         }
         self.open = Some(sample.wins);
@@ -194,7 +230,16 @@ pub(crate) mod tests {
 
     /// Four samples for each second; the events
     fn play(samples: &[(bool, [i64; 2], usize)]) -> Vec<Event> {
-        let mut referee = Referee::new(2);
+        play_with(
+            Referee {
+                target: 2,
+                ..Referee::default()
+            },
+            samples,
+        )
+    }
+
+    fn play_with(mut referee: Referee, samples: &[(bool, [i64; 2], usize)]) -> Vec<Event> {
         let mut now = 0.0;
         let mut events = Vec::new();
         for &(humans, wins, count) in samples {
@@ -253,6 +298,48 @@ pub(crate) mod tests {
             count += 1;
         }
         assert!(count > 0);
+    }
+
+    /// As in Marvel vs. Capcom 2
+    #[test]
+    fn matches_won_in_a_row() {
+        let definition = DEFINITION.replacen(
+            "\"target\":3",
+            r#""target":1,"streak":true,"playing":{"address":"0c","value":1}"#,
+            1,
+        );
+        let duel = Versus::read(definition.as_bytes()).unwrap().duel.unwrap();
+        assert_eq!(duel.playing.as_ref().unwrap().cell.address, 0x0c);
+        let over = |winner, wins| Event::Over(Outcome::Won(winner), wins);
+        let events = play_with(
+            duel.referee(),
+            &[
+                (true, [0, 3], 4),
+                (true, [1, 0], 20), // the fight is still there for a while
+                (false, [1, 0], 4),
+                (true, [1, 0], 4),
+                (true, [2, 0], 8),
+                (false, [2, 0], 4),
+                (true, [2, 0], 4),
+                (true, [0, 1], 8),
+                (false, [0, 1], 4),
+                (true, [0, 1], 4),
+                (false, [0, 1], 4),
+            ],
+        );
+        assert_eq!(
+            events,
+            [
+                Event::Started,
+                over(0, [1, 0]),
+                Event::Started,
+                over(0, [1, 0]),
+                Event::Started,
+                over(1, [0, 1]),
+                Event::Started,
+                Event::Over(Outcome::Abandoned, [0, 0])
+            ]
+        );
     }
 
     #[test]

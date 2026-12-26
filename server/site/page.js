@@ -1,14 +1,18 @@
 // The page of the rankings. One request gives everything, and the hash says what to show: "#sfiii3" is the ranking of
 // this game. The names come from the players: they are written as text, never as HTML.
 
-const GAMES = { sfiii3: 'Street Fighter III: 3rd Strike', ssf2t: 'Super Street Fighter II Turbo', kof98: 'The King of Fighters ’98' };
+const GAMES = {
+	sfiii3: 'Street Fighter III: 3rd Strike', ssf2t: 'Super Street Fighter II Turbo', sfa3: 'Street Fighter Alpha 3',
+	kof98: 'The King of Fighters ’98', kof2002: 'The King of Fighters 2002', mvsc: 'Marvel vs. Capcom',
+	umk3: 'Ultimate Mortal Kombat 3',
+};
 // nobody wins there: no ranking
 const COOP = {
 	ffight: 'Final Fight', mslug3: 'Metal Slug 3', mslugx: 'Metal Slug X', sor: 'Streets of Rage', sor2: 'Streets of Rage 2',
 	tmnt: 'Teenage Mutant Ninja Turtles', tmnt2: 'TMNT: Turtles in Time',
 };
 // the next ones: ES cannot play them online yet
-const SOON = ['Capcom vs. SNK 2', 'Marvel vs. Capcom', 'Marvel vs. Capcom 2', 'The King of Fighters 2002', 'Ultimate Mortal Kombat 3'];
+const SOON = ['Capcom vs. SNK 2', 'Marvel vs. Capcom 2'];
 const VIEWS = ['rankings', 'play', 'help', 'rules'];
 // a new language is one line here, and its file in text/
 const LANGUAGES = { en: 'English', de: 'Deutsch', es: 'Español', fr: 'Français' };
