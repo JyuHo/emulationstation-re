@@ -86,9 +86,14 @@ namespace Utils
 			utime(path.c_str(), &times);
 		}
 
+		bool ZipFile::staysInFolder(const std::string& member)
+		{
+			return es_path_stays_in_folder(RustText::view(member));
+		}
+
 		bool ZipFile::extract(const std::string& member, const std::string& path, bool pathIsFullPath)
 		{
-			if (mZip == nullptr)
+			if (mZip == nullptr || (!pathIsFullPath && !staysInFolder(member)))
 				return false;
 
 			const std::string fullPath = pathIsFullPath ? path : path + "/" + member;

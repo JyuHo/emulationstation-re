@@ -101,6 +101,7 @@ mod versus;
 mod versus_ranking;
 mod versus_tunnel;
 mod video;
+mod viewers;
 mod widgets;
 mod window;
 mod xbox;
