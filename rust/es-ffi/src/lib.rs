@@ -93,6 +93,7 @@ mod states;
 mod status_bars;
 mod steam;
 mod system_config;
+mod system_extras;
 mod system_view;
 mod systems;
 mod tables;
