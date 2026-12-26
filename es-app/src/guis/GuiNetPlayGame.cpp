@@ -7,70 +7,33 @@
 #include "LocaleES.h"
 #include "SystemData.h"
 #include "ThemeData.h"
+#include "es_rust.h"
 #include "guis/GuiSettings.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "views/ViewController.h"
 
 #include <future>
-#include <map>
 #include <string>
 #include <vector>
 
-// NOLINTNEXTLINE(bugprone-throwing-static-initialization)
-static std::map<std::string, std::string> coreList = {
-	{ "Beetle NeoPop", "mednafen_ngp" },
-	{ "Beetle PCE Fast", "pce" },
-	{ "Beetle SuperGrafx", "mednafen_supergrafx" },
-	{ "Beetle VB", "vb" },
-	{ "Beetle WonderSwan", "mednafen_wswan" },
-	{ "DOSBox-SVN", "dosbox" },
-	{ "EightyOne", "81" },
-	{ "FB Alpha 2012 Neo Geo", "fbalpha2012_neogeo" },
-	{ "FB Alpha 2012", "fbalpha2012" },
-	{ "FB Alpha", "fbalpha" },
-	{ "FinalBurn Neo", "fbneo" },
-	{ "Game & Watch", "gw" },
-	{ "Genesis Plus GX", "genesisplusgx" },
-	{ "MAME 2000", "imame4all" },
-	{ "MAME 2003 (0.78)", "mame2003" },
-	{ "MAME 2003-Plus", "mame078plus" },
-	{ "MAME 2010", "mame0139" },
-	{ "MAME 2014", "mame2014" },
-	{ "PCSX-ReARMed", "pcsx_rearmed" },
-	{ "Snes9x 2002", "pocketsnes" },
-	{ "Snes9x 2010", "snes9x_next" },
-	{
-	    "TGB Dual",
-	    "tgbdual",
-	},
-	{ "VICE x64", "vice" }
-};
+// The names of the cores and of the games are compared in Rust: rust/es-utils/src/netplay_games.rs
+static std::string coreOf(const std::string& lobbyName)
+{
+	std::string core;
+	es_netplay_core(Utils::RustText::view(lobbyName), &core, Utils::RustText::append);
+	return core;
+}
 
 // The systems are searched in parallel; the first match of the futures wins. A core is matched
 // against the libretro names of the system, and the names are normalized (case, underscores,
 // punctuation and parentheses) so that a lobby name still finds the local file.
 FileData* GuiNetPlay::getFileData(const std::string& gameInfo, bool crc, const std::string& coreName)
 {
-	auto normalizeName = [](const std::string& name)
-	{
-		auto ret = Utils::String::toLower(name);
-		ret = Utils::String::replace(ret, "_", " ");
-		ret = Utils::String::replace(ret, ".", "");
-		ret = Utils::String::replace(ret, "'", "");
-		return Utils::String::removeParenthesis(ret);
-	};
-
-	std::string lowCore;
-
-	auto coreInfo = coreList.find(coreName);
-	if (coreInfo != coreList.cend())
-		lowCore = Utils::String::toLower(coreInfo->second);
-	else
-		lowCore = Utils::String::toLower(Utils::String::replace(coreName, " ", "_"));
-
-	std::string normalizedName = normalizeName(gameInfo);
-	std::string normalizedNameNoSpace = Utils::String::replace(normalizedName, " ", "");
+	const std::string lowCore = coreOf(coreName);
+	std::string wantedName;
+	es_netplay_game_name(Utils::RustText::view(gameInfo), &wantedName, Utils::RustText::append);
 
 	std::vector<std::future<FileData*>> futures;
 	for (auto sys : SystemData::sSystemVector)
@@ -94,7 +57,7 @@ FileData* GuiNetPlay::getFileData(const std::string& gameInfo, bool crc, const s
 				continue;
 		}
 
-		futures.push_back(std::async(std::launch::async, [sys, crc, gameInfo, normalizedName, normalizedNameNoSpace, &normalizeName]() -> FileData*
+		futures.push_back(std::async(std::launch::async, [sys, crc, gameInfo, wantedName]() -> FileData*
 		    {
 			for (auto file : sys->getRootFolder()->getFilesRecursive(GAME, false, sys))
 			{
@@ -110,16 +73,9 @@ FileData* GuiNetPlay::getFileData(const std::string& gameInfo, bool crc, const s
 				}
 				else
 				{
-					std::string stem = normalizeName(file->getName());
-					if (stem == normalizedName)
-						return file;
-
-					stem = normalizeName(Utils::FileSystem::getStem(file->getPath()));
-					if (stem == normalizedName)
-						return file;
-
-					stem = Utils::String::replace(normalizeName(file->getName()), " ", "");
-					if (stem == Utils::String::replace(normalizedName, " ", ""))
+					const std::string name = file->getName();
+					const std::string stem = Utils::FileSystem::getStem(file->getPath());
+					if (es_netplay_is_game(Utils::RustText::view(name), Utils::RustText::view(stem), Utils::RustText::view(wantedName)))
 						return file;
 				}
 			}
@@ -153,11 +109,7 @@ void GuiNetPlay::launchGame(LobbyAppEntry entry)   // NOLINT(performance-unneces
 		options.port = entry.port;
 	}
 
-	auto coreInfo = coreList.find(entry.core_name);
-	if (coreInfo != coreList.cend())
-		options.core = coreInfo->second;
-	else
-		options.core = Utils::String::toLower(Utils::String::replace(entry.core_name, " ", "_"));
+	options.core = coreOf(entry.core_name);
 
 	const auto& theme = ThemeData::getMenuTheme();
 	std::shared_ptr<Font> font = theme->Text.font;
@@ -198,14 +150,7 @@ bool GuiNetPlay::coreExists(FileData* file, std::string core_name)   // NOLINT(p
 	if (core_name.empty())
 		return false;
 
-	std::string coreName;
-
-	auto coreInfo = coreList.find(core_name);
-	if (coreInfo != coreList.cend())
-		coreName = coreInfo->second;
-	else
-		coreName = Utils::String::toLower(Utils::String::replace(core_name, " ", "_"));
-
+	const std::string coreName = coreOf(core_name);
 	for (auto& emul : file->getSourceFileData()->getSystem()->getEmulators())
 		for (auto& core : emul.cores)
 			if (core.name == coreName)

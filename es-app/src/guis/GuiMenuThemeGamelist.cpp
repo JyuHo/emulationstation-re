@@ -1,5 +1,8 @@
 #include "guis/GuiMenuInternal.h"
 
+#include "es_rust.h"
+#include "utils/RustTexts.h"
+
 // Per-system gamelist display and icon options.
 //
 // Rows are created in display order. Each save callback writes the value it owns, so a page
@@ -182,26 +185,17 @@ void GuiMenuPages::addThemeGamelistSystemOptions(ThemeConfigurationContext& cont
 			themeconfig->addWithLabel(_("FILE EXTENSIONS"), hiddenCtrl);
 			themeconfig->addSaveFunc([themeconfig, system, hiddenCtrl]
 			    {
-				std::string hiddenSystems;
-
-				std::vector<std::string> sel = hiddenCtrl->getSelectedObjects();
-
+				std::vector<std::string> extensions;
 				for (const auto& ext : system->getExtensions())
-				{
-					std::string extid = Utils::String::toLower(Utils::String::replace(ext, ".", ""));
-					if (std::find(sel.cbegin(), sel.cend(), extid) == sel.cend())
-					{
-						if (hiddenSystems.empty())
-							hiddenSystems = extid;
-						else
-						{
-							hiddenSystems += ';';
-							hiddenSystems += extid;
-						}
-					}
-				}
+					extensions.push_back(Utils::String::toLower(Utils::String::replace(ext, ".", "")));
 
-				if (Settings::getInstance()->setString(system->getName() + ".HiddenExt", hiddenSystems))
+				const auto kept = hiddenCtrl->getSelectedObjects();
+				const auto extensionViews = Utils::RustText::views(extensions);
+				const auto keptViews = Utils::RustText::views(kept);
+				std::string hiddenExtensions;
+				es_choices_left_out({ extensionViews.data(), extensionViews.size() }, { keptViews.data(), keptViews.size() }, &hiddenExtensions, Utils::RustText::append);
+
+				if (Settings::getInstance()->setString(system->getName() + ".HiddenExt", hiddenExtensions))
 				{
 					Settings::getInstance()->saveFile();
 
