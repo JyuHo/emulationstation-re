@@ -64,6 +64,7 @@ mod list;
 mod lists;
 mod menu_layout;
 mod metadata;
+mod msg_box;
 mod notifications;
 mod numbers;
 mod online;
