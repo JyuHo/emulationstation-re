@@ -10,7 +10,7 @@ A fast and modern front-end for emulators, for Linux PCs and the Raspberry Pi.
 [![Maintainability grade](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FJyuHo%2Femulationstation-re%2Fbadges%2Fmaintainability.json)](docs/code-quality.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-f2b84b)](LICENSE.md)
 
-[**Install**](#install) · [**ES-ONLINE**](#es-online) · [**First start**](#first-start) · [**Documentation**](#documentation) · [**Online rankings**](https://es-re-versus.es-versus.workers.dev)
+[**Install**](#install) · [**ES-ONLINE**](#es-online) · [**First start**](#first-start) · [**Documentation**](#documentation) · [**Online rankings**](https://online.emulationstation-re.org)
 
 ![ES-RE in motion: the systems, the games, and the ES-ONLINE pages](docs/images/demo.webp)
 
@@ -55,9 +55,9 @@ Open **MAIN MENU > ES-ONLINE**, choose a name and an avatar, and play. No e-mail
 
 <div align="center">
 
-[![The rankings on the web](docs/images/web.webp)](https://es-re-versus.es-versus.workers.dev)
+[![The rankings on the web](docs/images/web.webp)](https://online.emulationstation-re.org)
 
-**[See the rankings on the web →](https://es-re-versus.es-versus.workers.dev)** <sub>(in English, French, German and Spanish; the players of the picture are invented)</sub>
+**[See the rankings on the web →](https://online.emulationstation-re.org)** <sub>(in English, French, German and Spanish; the players of the picture are invented)</sub>
 
 </div>
 
@@ -98,7 +98,7 @@ ES-RE comes without any game or BIOS: use your own copies.
 | [Save states](docs/savestates.md) | [Examples of systems](SYSTEMS.md) |
 | [Decorations and shaders](docs/decorations-shaders.md) | [The game launcher](es-launcher/README.md) |
 | [RomM](docs/romm-integration.md) | [The Rust code](rust/README.md) |
-| [Rendering](docs/render-improvements.md) | [The rankings](https://es-re-versus.es-versus.workers.dev) |
+| [Rendering](docs/render-improvements.md) | [The rankings](https://online.emulationstation-re.org) |
 
 ## Take part
 

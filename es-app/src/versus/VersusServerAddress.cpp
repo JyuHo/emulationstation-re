@@ -6,7 +6,7 @@
 std::string VersusServerAddress::page()
 {
 	const std::string chosen = SystemConf::getInstance()->get("global.versus.server");
-	return chosen.empty() ? "https://es-re-versus.es-versus.workers.dev" : chosen;
+	return chosen.empty() ? "https://online.emulationstation-re.org" : chosen;
 }
 
 // "http" is also the start of "https"

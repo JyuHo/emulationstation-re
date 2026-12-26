@@ -31,7 +31,7 @@ They are in `resources/challenges`:
 | *F-Zero* | SNES, Snes9x | After the 5 laps. The best time on one course, in PRACTICE: MUTE CITY I, BIG BLUE, WHITE LAND I or PORT TOWN II, with any car. Only the European version, whose speed is not the one of the others |
 | *Super Mario Kart* | SNES, Snes9x | After the 5 laps. The best time on one course, in TIME TRIAL: MARIO CIRCUIT 1, DONUT PLAINS 1, GHOST VALLEY 1 or BOWSER CASTLE 1, with any driver. A REPLAY is not a run. Only the European version |
 
-Their ranking is on the server of ES-ONLINE, and on [its web page](https://es-re-versus.es-versus.workers.dev). With a
+Their ranking is on the server of ES-ONLINE, and on [its web page](https://online.emulationstation-re.org). With a
 [profile](online.md#the-profile), ES sends your best run that counts (the score, how long it took, and whether the game was finished) when the
 page of the challenge opens and after a game. Without a profile, ES only reads the ranking. When the server does not answer, you see your own
 scores.

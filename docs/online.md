@@ -26,7 +26,7 @@ the player from the server, then from the computer.
 
 ## The ranking
 
-**VERSUS**, then the button Y: the best players of each game, and the place of the player. The rules are on [the web page](https://es-re-versus.es-versus.workers.dev/#rules).
+**VERSUS**, then the button Y: the best players of each game, and the place of the player. The rules are on [the web page](https://online.emulationstation-re.org/#rules).
 
 While a match runs, ES tells the server what it sees in the memory of the game: a match that starts, a round that is won, a result
 (`es-app/src/versus/VersusNews`). After the game, a message says what changed.
