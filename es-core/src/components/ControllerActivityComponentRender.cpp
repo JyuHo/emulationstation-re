@@ -158,8 +158,12 @@ void ControllerActivityComponent::render(const Transform4x4f& parentTrans)
 
 			if (showControllerBattery && pad.batteryLevel >= 0 && mBatteryFont != nullptr)
 			{
-				if (mPads[idx].batteryText == nullptr)
+				// The pads move when another one comes or goes
+				if (mPads[idx].batteryText == nullptr || mPads[idx].batteryTextX != x)
+				{
+					mPads[idx].batteryTextX = x;
 					mPads[idx].batteryText = std::unique_ptr<TextCache>(mBatteryFont->buildTextCache(pad.batteryTextValue, Vector2f(x, batteryTextOffset), mColorShift, mSize.x(), Alignment::ALIGN_LEFT, 1.0f));
+				}
 
 				mPads[idx].batteryText->setColor(padcolor);
 				mBatteryFont->renderTextCache(mPads[idx].batteryText.get());

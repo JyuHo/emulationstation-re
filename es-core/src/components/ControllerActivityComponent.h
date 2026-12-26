@@ -107,6 +107,7 @@ class ControllerActivityComponent : public GuiComponent, IWatcherNotify
 		int timeOut;
 
 		std::shared_ptr<TextCache> batteryText;
+		float batteryTextX;
 
 		std::string batteryTextValue;
 		int batteryTextSize;
@@ -118,6 +119,7 @@ class ControllerActivityComponent : public GuiComponent, IWatcherNotify
 			batteryLevel = -1;
 			keyState = 0;
 			timeOut = 0;
+			batteryTextX = 0;
 		}
 	};
 
@@ -132,7 +134,7 @@ class ControllerActivityComponent : public GuiComponent, IWatcherNotify
 
   protected:
 	// Battery info
-	int mBatteryTextX;
+	float mBatteryTextX;
 
 	Utils::Platform::BatteryInformation mBatteryInfo;
 	Utils::Platform::BatteryInformation mWatchedBatteryInfo;
