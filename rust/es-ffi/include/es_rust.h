@@ -17,6 +17,7 @@
 #include "es_rust_list.h"
 #include "es_rust_notifications.h"
 #include "es_rust_panel.h"
+#include "es_rust_panel_drawing.h"
 #include "es_rust_render.h"
 #include "es_rust_table.h"
 #include "es_rust_sound.h"
