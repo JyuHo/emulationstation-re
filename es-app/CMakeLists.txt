@@ -1099,6 +1099,38 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
     add_test(NAME es-core-replace-and-delete-tests COMMAND es-core-replace-and-delete-tests)
 
+    add_executable(es-core-damaged-values-tests
+        ${CMAKE_SOURCE_DIR}/es-core/tests/damaged_values_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/Log.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/Paths.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemArchive.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemCache.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemDelete.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemDirectory.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemFileIO.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemFormat.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemPath.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemRelative.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemStat.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/HtmlColor.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/MathExpr.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/MathExprEvaluate.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/MathExprExtract.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/MathExprMethods.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/MathExprParse.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/MathExprRPN.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtil.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtilDateTime.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/ZipFile.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5_transform.cpp
+        ${ES_STRINGUTIL_SOURCES})
+    target_include_directories(es-core-damaged-values-tests PRIVATE
+        ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    target_link_libraries(es-core-damaged-values-tests PRIVATE SDL3::SDL3)
+    add_test(NAME es-core-damaged-values-tests COMMAND es-core-damaged-values-tests)
+
     add_executable(es-core-full-disk-tests
         ${CMAKE_SOURCE_DIR}/es-core/tests/full_disk_tests.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemArchive.cpp

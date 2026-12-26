@@ -59,13 +59,26 @@ namespace Utils
 			if (pos + 8 > data.size())
 				return false;
 
-			size_t outLen = 0;
-			void* out = tinfl_decompress_mem_to_heap(data.data() + pos, data.size() - pos - 8, &outLen, 0);
-			if (out == nullptr)
+			// Damaged data could be read forever: deflate cannot make more than 1032 bytes out of one
+			struct Content
+			{
+				std::string text;
+				size_t limit;
+			};
+
+			size_t compressed = data.size() - pos - 8;
+			Content content = { "", (compressed + 1) * 1032 };
+			auto append = [](const void* part, int length, void* user) -> int
+			{
+				auto* out = static_cast<Content*>(user);
+				out->text.append(static_cast<const char*>(part), length);
+				return out->text.size() <= out->limit;
+			};
+
+			if (!tinfl_decompress_mem_to_callback(data.data() + pos, &compressed, append, &content, 0))
 				return false;
 
-			output.assign((const char*)out, outLen);
-			mz_free(out);
+			output = std::move(content.text);
 			return true;
 		}
 

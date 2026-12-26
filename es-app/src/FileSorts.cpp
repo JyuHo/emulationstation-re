@@ -122,22 +122,20 @@ namespace FileSorts
 		return file1->getMetadata().getFloat(MetaDataId::Rating) < file2->getMetadata().getFloat(MetaDataId::Rating);
 	}
 
+	// Only games are played: a folder counts as a game never played, or the order would make no sense
+	static int getGameNumber(const FileData* file, MetaDataId id)
+	{
+		return file->getMetadata().getType() == GAME_METADATA ? file->getMetadata().getInt(id) : 0;
+	}
+
 	bool compareTimesPlayed(const FileData* file1, const FileData* file2)
 	{
-		//only games have playcount metadata
-		if (file1->getMetadata().getType() == GAME_METADATA && file2->getMetadata().getType() == GAME_METADATA)
-			return (file1)->getMetadata().getInt(MetaDataId::PlayCount) < (file2)->getMetadata().getInt(MetaDataId::PlayCount);
-
-		return false;
+		return getGameNumber(file1, MetaDataId::PlayCount) < getGameNumber(file2, MetaDataId::PlayCount);
 	}
 
 	bool compareGameTime(const FileData* file1, const FileData* file2)
 	{
-		//only games have playcount metadata
-		if (file1->getMetadata().getType() == GAME_METADATA && file2->getMetadata().getType() == GAME_METADATA)
-			return (file1)->getMetadata().getInt(MetaDataId::GameTime) < (file2)->getMetadata().getInt(MetaDataId::GameTime);
-
-		return false;
+		return getGameNumber(file1, MetaDataId::GameTime) < getGameNumber(file2, MetaDataId::GameTime);
 	}
 
 	bool compareLastPlayed(const FileData* file1, const FileData* file2)

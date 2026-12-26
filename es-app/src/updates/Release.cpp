@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdlib>
 #include <regex>
 #include <vector>
 
@@ -45,10 +46,10 @@ namespace selfupdate
 			size_t i = 0;
 			while (i < v.size() && std::isdigit((unsigned char)v[i]))
 			{
-				long n = 0;
+				const size_t start = i;
 				while (i < v.size() && std::isdigit((unsigned char)v[i]))
-					n = n * 10 + (v[i++] - '0');
-				p.numbers.push_back(n);
+					++i;
+				p.numbers.push_back(std::strtol(v.substr(start, i - start).c_str(), nullptr, 10));
 
 				if (i + 1 < v.size() && v[i] == '.' && std::isdigit((unsigned char)v[i + 1]))
 					++i;
@@ -67,7 +68,7 @@ namespace selfupdate
 			else if (std::regex_match(rest, m, describe))
 			{
 				p.kind = 1;
-				p.commits = std::stol(m[1].str());
+				p.commits = std::strtol(m[1].str().c_str(), nullptr, 10);   // the largest number if it is too large
 			}
 			else
 			{

@@ -160,7 +160,7 @@ void BindingManager::updateBindings(GuiComponent* comp, IBindable* bindable, boo
 					if (ret.type == Utils::MathExpr::STRING)
 						xp = ret.string;
 					else if (ret.type == Utils::MathExpr::NUMBER)
-						xp = std::to_string((int)ret.number);
+						xp = std::to_string((long long)ret.number);
 				}
 				catch (const std::exception& e)
 				{
@@ -184,7 +184,7 @@ void BindingManager::updateBindings(GuiComponent* comp, IBindable* bindable, boo
 				{
 					auto ret = Utils::MathExpr::evaluate(evaluableExpression.c_str(), 0, isColorProperty);   // NOLINT
 					if (ret.type == Utils::MathExpr::NUMBER)
-						value = (int)ret.number;
+						value = (int)(long long)ret.number;   // a color is larger than an int
 				}
 				catch (const std::exception& e)
 				{

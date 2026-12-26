@@ -70,7 +70,7 @@ std::string CollectionSystemManager::getValidNewCollectionName(const std::string
 		{
 			if (index > 0)
 			{
-				name = name.substr(0, name.size() - 4);
+				name = name.substr(0, name.size() - 3 - std::to_string(index).size());   // " (1)"
 			}
 			return getValidNewCollectionName(name, index + 1);
 		}
