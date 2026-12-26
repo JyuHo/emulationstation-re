@@ -238,7 +238,7 @@ ES needs a libcurl with WebSocket, as the ones of Debian 13 and Arch.
 2. **Server** (done, 2026-12-24): tickets, quick match, quality of the connection. VERSUS
    shows how many players wait for each game. A player can also wait in the background: ES asks them when there is an opponent, and
    the match starts when both accept.
-3. **Ranked match**: each quick match between two players with a profile counts. See [the rules](https://es-re-versus.es-versus.workers.dev/#rules). Not done
+3. **Ranked match**: each quick match between two players with a profile counts. See [the rules](https://online.emulationstation-re.org/#rules). Not done
    yet: comparing the state of the two games during the match, against a changed memory, and recording the inputs to settle a
    dispute.
 4. **Flycast** (done, 2026-12-26), then the shortcuts to the PlayStation 3 games.
