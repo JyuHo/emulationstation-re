@@ -21,15 +21,6 @@ void GuiGamelistOptions::addTextFilterToMenu()
 
 	auto idx = mSystem->getIndex(false);
 
-	if (idx != nullptr && idx->isFiltered())
-	{
-		mMenu.addEntry(_("RESET FILTERS"), false, [this]
-		    {
-			mSystem->deleteIndex();
-			mFiltersChanged = true;
-			delete this; });
-	}
-
 	ComponentListRow row;
 
 	auto lbl = std::make_shared<TextComponent>(mWindow, _("FILTER GAMES BY TEXT"), font, color, EsLocale::isRTL() ? Alignment::ALIGN_RIGHT : Alignment::ALIGN_LEFT);
@@ -82,9 +73,15 @@ void GuiGamelistOptions::addTextFilterToMenu()
 	mMenu.addRow(row);
 }
 
+void GuiGamelistOptions::resetFilters()
+{
+	mSystem->deleteIndex();
+	mFiltersChanged = true;
+	delete this;
+}
+
 void GuiGamelistOptions::openGamelistFilter()
 {
-	mReloadAll = false;
 	mFiltersChanged = true;
 	GuiGamelistFilter* ggf = new GuiGamelistFilter(mWindow, mSystem);
 	mWindow->pushGui(ggf);

@@ -27,6 +27,7 @@
 #include "es_rust_message.h"
 #include "es_rust_notifications.h"
 #include "es_rust_panel.h"
+#include "es_rust_option_menus.h"
 #include "es_rust_panel_drawing.h"
 #include "es_rust_render.h"
 #include "es_rust_strip.h"

@@ -22,7 +22,6 @@ void GuiGamelistOptions::editCollectionFilters()
 	if (customCollection->second.filteredIndex == nullptr)
 		return;
 
-	mReloadAll = false;
 	mFiltersChanged = true;
 	GuiGamelistFilter* ggf = new GuiGamelistFilter(mWindow, customCollection->second.filteredIndex);
 	mWindow->pushGui(ggf);
@@ -56,7 +55,6 @@ void GuiGamelistOptions::createCollection(const std::string& inName)
 
 	SystemData* newSys = CollectionSystemManager::get()->addNewCustomCollection(name);
 
-	mReloadAll = false;
 	mFiltersChanged = false;
 
 	Window* window = mWindow;

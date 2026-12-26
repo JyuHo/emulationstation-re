@@ -20,7 +20,7 @@ pub struct Label {
 }
 
 /// A text to translate: `i18n-update` looks for this name.
-const fn tr(text: &'static str) -> Label {
+pub(crate) const fn tr(text: &'static str) -> Label {
     Label {
         text,
         is_translated: true,
@@ -28,7 +28,7 @@ const fn tr(text: &'static str) -> Label {
 }
 
 /// A text that is the same in all the languages.
-const fn raw(text: &'static str) -> Label {
+pub(crate) const fn raw(text: &'static str) -> Label {
     Label {
         text,
         is_translated: false,

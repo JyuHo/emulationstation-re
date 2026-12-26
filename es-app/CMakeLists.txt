@@ -70,6 +70,7 @@ set(ES_HEADERS
     # Guis    
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMetaDataEd.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameScraper.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GameActions.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptions.h    
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGamelistOptions.h    
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGeneralScreensaverOptions.h 
@@ -528,15 +529,16 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsCollections.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsCollectionDialog.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsDelete.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsGame.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GameActionsLaunch.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsGameActions.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsHeader.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsInput.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsMedia.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GameActionsMedia.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsAchievements.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsMetaData.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsOptions.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsOptionsAdvanced.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GameActionsEdit.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsFacts.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsRows.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsSize.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsZaparoo.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGamelistOptions.cpp    
@@ -549,9 +551,10 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGamelistOptionsFilter.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGamelistOptionsInput.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGamelistOptionsJump.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGamelistOptionsMetaData.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGamelistOptionsNavigation.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGamelistOptionsView.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGamelistOptionsFacts.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGamelistOptionsRows.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGeneralScreensaverOptions.cpp    
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSettings.cpp    
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSettingsPart.cpp
