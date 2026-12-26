@@ -4,6 +4,7 @@
 
 #include "GuiComponent.h"
 #include "Window.h"
+#include "es_rust_notifications.h"
 
 class ComponentGrid;
 class NinePatchComponent;
@@ -18,8 +19,10 @@ public:
 	void render(const Transform4x4f& parentTrans) override;	
 	void update(int deltaTime) override;
 
-	float getFadeOut() { return mFadeOut; }
-	bool isRunning() { return mRunning; };
+	const EsNotificationLook& look()
+	{
+		return mLook;
+	}
 
 	std::string         getMessage() { return mMessage; }
 	Align               getAlign() { return mAlign; }
@@ -30,9 +33,7 @@ private:
 
 	int                 mStartTime;
 	int                 mDuration;
-	bool                mRunning;	
-
-	float				mFadeOut;
+	EsNotificationLook mLook = { true, 0, 0.0f };
 
 	ComponentGrid*      mGrid;
 	NinePatchComponent* mFrame;

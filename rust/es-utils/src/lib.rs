@@ -66,6 +66,7 @@ pub mod md5;
 pub mod menu_row;
 pub mod metadata;
 pub mod nintendo64;
+pub mod notifications;
 pub mod numbers;
 pub mod online;
 pub mod pad;

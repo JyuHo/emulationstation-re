@@ -11,7 +11,7 @@
 // out without reflowing the message.
 // NOLINTNEXTLINE
 GuiInfoPopup::GuiInfoPopup(Window* window, std::string message, int duration, Align align)
-    : GuiComponent(window), mAlign(align), mMessage(message), mDuration(duration), mRunning(true), mFadeOut(0)
+    : GuiComponent(window), mAlign(align), mMessage(message), mDuration(duration)
 {
 	auto theme = ThemeData::getMenuTheme();
 
@@ -76,7 +76,7 @@ GuiInfoPopup::GuiInfoPopup(Window* window, std::string message, int duration, Al
 
 void GuiInfoPopup::render(const Transform4x4f& /*parentTrans*/)
 {
-	if (!mRunning)
+	if (!mLook.isRunning)
 		return;
 
 	// we use identity as we want to render on a specific window position, not on the view
@@ -95,29 +95,11 @@ void GuiInfoPopup::update(int deltaTime)
 	// we only init the actual time when we first start to render
 	if (mStartTime == 0)
 		mStartTime = curTime;
-	else if (curTime - mStartTime > mDuration || curTime < mStartTime)
-	{
-		// If we're past the popup duration, no need to render or if SDL reset : Stop
-		mRunning = false;
-		mFadeOut = 1.0;
+
+	mLook = es_message_look(curTime - mStartTime, mDuration);
+	if (!mLook.isRunning)
 		return;
-	}
 
-#define FADE_DURATION 250
-
-	// compute fade in effect
-	int alpha = 255;
-
-	if (curTime - mStartTime <= FADE_DURATION)
-		alpha = ((curTime - mStartTime) * 255 / FADE_DURATION);
-	else if (curTime - mStartTime >= mDuration - FADE_DURATION)
-	{
-		alpha = ((-(curTime - mStartTime - mDuration) * 255) / FADE_DURATION);
-		mFadeOut = (float)(255 - alpha) / 255.0;
-	}
-
-	alpha = (int)(Math::easeOutCubic(alpha / 255.0f) * 255.0f);
-
-	setOpacity((unsigned char)alpha);
-	setScale(alpha / 255.0f);
+	setOpacity(mLook.opacity);
+	setScale(mLook.opacity / 255.0f);
 }

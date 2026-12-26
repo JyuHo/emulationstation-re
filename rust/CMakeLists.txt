@@ -1051,6 +1051,15 @@ if(ES_TESTS)
     target_link_libraries(es-rust-inputs-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-inputs-parity-tests COMMAND es-rust-inputs-parity-tests)
 
+    add_executable(es-rust-notifications-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/notifications_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp)
+    target_include_directories(es-rust-notifications-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-notifications-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-notifications-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-notifications-parity-tests COMMAND es-rust-notifications-parity-tests)
+
     add_executable(es-rust-sound-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/sound_parity_tests.cpp)
     target_include_directories(es-rust-sound-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
     target_link_libraries(es-rust-sound-parity-tests PRIVATE es-rust)

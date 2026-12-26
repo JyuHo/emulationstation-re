@@ -9,6 +9,7 @@
 #include "es_rust_inputs.h"
 #include "es_rust_json.h"
 #include "es_rust_list.h"
+#include "es_rust_notifications.h"
 #include "es_rust_table.h"
 #include "es_rust_sound.h"
 #include "es_rust_text.h"

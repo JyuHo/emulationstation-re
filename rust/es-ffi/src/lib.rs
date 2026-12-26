@@ -54,6 +54,7 @@ mod led;
 mod list;
 mod lists;
 mod metadata;
+mod notifications;
 mod numbers;
 mod online;
 mod pad;
