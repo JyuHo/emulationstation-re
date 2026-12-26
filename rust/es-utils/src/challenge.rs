@@ -111,7 +111,7 @@ fn date(root: View, name: &str) -> Read<Vec<u8>> {
 }
 
 /// One condition, or a list of them
-fn conditions(root: View, name: &str) -> Read<Vec<Condition>> {
+pub fn conditions(root: View, name: &str) -> Read<Vec<Condition>> {
     let given = root.get(name);
     let list: Vec<View> = if given.is_array() {
         given.items().collect()

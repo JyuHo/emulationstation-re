@@ -45,6 +45,8 @@ They are in `resources/versus`, one for each game:
 * `target`: how many of them end the match.
 * `streak`: true for a game that counts the matches won in a row, as *Marvel vs. Capcom* does, and not the rounds. The winner is the
   one whose number goes up, and `target` is 1.
+* `starts`: a condition or a list, true when a new match can start. For a game that never erases its wins and does not say when a
+  match is left: *Super Mario Kart* counts the races won, so a match starts with a race, and `streak` counts from there.
 * `humans`: true when a person plays on this side. A game against the computer does not count. The value must not be the one of an
   empty memory, or a match would start with the machine.
 * `playing`: only when `humans` can stay true between two matches. True during a fight.
@@ -141,6 +143,10 @@ only erase the last result when a new match starts.
 Tried this way on 2026-12-26, with 60 ms added to the connection and a winner on each side: *Street Fighter Alpha 3*, *The King of
 Fighters 2002*, *Marvel vs. Capcom* and *Ultimate Mortal Kombat 3*. The last one must be played one against one, not in its modes
 for four or eight players.
+
+*Super Mario Kart* (European version) is played in **2P GAME > MATCH RACE**, and the first to win two races wins the match. The one who
+gives up a race loses it, and the one who lost chooses the next course. Played on 2026-12-26 between two ES, through a quick match and
+a relay with a ping of 60 ms: two matches in a row with a winner on each side, then 45 seconds of driving that left both games equal.
 
 ## A match
 

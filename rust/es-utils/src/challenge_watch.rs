@@ -132,6 +132,10 @@ impl Memory {
     /// Nothing when a part cannot be read
     pub fn versus(&mut self, duel: &Duel) -> Option<versus::Sample> {
         let [left, right] = &duel.humans;
+        let mut starts = true;
+        for condition in &duel.starts {
+            starts &= self.holds(condition)?;
+        }
         Some(versus::Sample {
             humans: self.holds(left)?
                 && self.holds(right)?
@@ -139,6 +143,7 @@ impl Memory {
                     Some(playing) => self.holds(playing)?,
                     None => true,
                 },
+            starts,
             wins: [
                 duel.wins[0].of(self.read(&duel.wins[0].cell)?),
                 duel.wins[1].of(self.read(&duel.wins[1].cell)?),

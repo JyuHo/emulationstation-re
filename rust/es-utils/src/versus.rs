@@ -3,7 +3,7 @@
 //!
 //! Each player has their own referee, and the result only counts when both say the same.
 
-use crate::challenge::{is_name, texts};
+use crate::challenge::{conditions, is_name, texts};
 use crate::challenge_memory::{Cell, Condition};
 use crate::json::Json;
 use crate::json_view::View;
@@ -93,6 +93,8 @@ pub struct Duel {
     pub playing: Option<Condition>,
     /// The game counts the matches that a player won in a row: the winner is the one whose number goes up
     pub is_streak: bool,
+    /// All true when a new match can start, for the games where nothing else says that the last one is left
+    pub starts: Vec<Condition>,
 }
 
 fn pair<T>(
@@ -123,6 +125,10 @@ impl Duel {
                 _ => None,
             },
             is_streak: root.get("streak").is_true(),
+            starts: match root.get("starts") {
+                starts if starts.exists() => conditions(root, "starts")?,
+                _ => Vec::new(),
+            },
         })
     }
 
@@ -192,6 +198,8 @@ pub enum Event {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Sample {
     pub humans: bool,
+    /// A new match can start
+    pub starts: bool,
     pub wins: [i64; 2],
 }
 
@@ -212,6 +220,7 @@ pub struct Referee {
 impl Referee {
     /// The wins of this match only
     fn count(&mut self, mut sample: Sample) -> Sample {
+        sample.humans &= sample.starts || self.open.is_some();
         if !self.is_streak {
             return sample;
         }
@@ -293,7 +302,15 @@ pub(crate) mod tests {
         let mut events = Vec::new();
         for &(humans, wins, count) in samples {
             for _ in 0..count {
-                events.extend(referee.sample(now, Sample { humans, wins }));
+                let starts = true;
+                events.extend(referee.sample(
+                    now,
+                    Sample {
+                        humans,
+                        starts,
+                        wins,
+                    },
+                ));
                 now += 0.25;
             }
         }
@@ -400,6 +417,61 @@ pub(crate) mod tests {
                 over(1, [0, 1]),
                 Event::Started,
                 Event::Over(Outcome::Abandoned, [0, 0])
+            ]
+        );
+    }
+
+    /// As in Super Mario Kart: the game never erases the wins, and always says that two people play
+    #[test]
+    fn races() {
+        let definition = DEFINITION.replacen(
+            "\"target\":3",
+            r#""target":2,"streak":true,"starts":[{"address":"36","value":2},{"address":"101","not":0}]"#,
+            1,
+        );
+        let duel = Versus::read(definition.as_bytes()).unwrap().duel.unwrap();
+        assert_eq!(duel.starts.len(), 2);
+        let mut referee = duel.referee();
+        let mut now = 0.0;
+        let mut events = Vec::new();
+        for (starts, wins) in [
+            (false, [0, 0]),
+            (true, [0, 0]),
+            (true, [1, 0]),
+            (false, [1, 0]), // the next race of the same match
+            (true, [1, 0]),
+            (true, [1, 1]),
+            (true, [2, 1]),
+            (true, [2, 1]), // its results are still there
+            (false, [2, 1]),
+            (true, [2, 1]),
+            (true, [2, 2]),
+            (true, [2, 3]),
+            (false, [2, 3]),
+        ] {
+            for _ in 0..5 {
+                let humans = true;
+                events.extend(referee.sample(
+                    now,
+                    Sample {
+                        humans,
+                        starts,
+                        wins,
+                    },
+                ));
+                now += 0.25;
+            }
+        }
+        assert_eq!(
+            events,
+            [
+                Event::Started,
+                Event::Wins([1, 0]),
+                Event::Wins([1, 1]),
+                Event::Over(Outcome::Won(0), [2, 1]),
+                Event::Started,
+                Event::Wins([0, 1]),
+                Event::Over(Outcome::Won(1), [0, 2]),
             ]
         );
     }
