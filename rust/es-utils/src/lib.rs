@@ -116,6 +116,7 @@ pub mod table;
 pub mod text;
 pub mod text_box;
 pub mod text_layout;
+pub mod texture_memory;
 pub mod textures;
 pub mod theme;
 pub mod time;

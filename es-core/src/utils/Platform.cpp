@@ -228,9 +228,10 @@ namespace Utils
 				{
 					if ((!batteryCurrChargePath.empty()) && (!batteryMaxChargePath.empty()))
 					{
-						float now = std::stof(Utils::FileSystem::readAllText(batteryCurrChargePath).c_str());
-						float full = std::stof(Utils::FileSystem::readAllText(batteryMaxChargePath).c_str());
-						ret.level = int(round((now / full) * 100));
+						float now = (float)atof(Utils::FileSystem::readAllText(batteryCurrChargePath).c_str());
+						float full = (float)atof(Utils::FileSystem::readAllText(batteryMaxChargePath).c_str());
+						if (full > 0)   // the battery can be missing for a moment
+							ret.level = int(round((now / full) * 100));
 					}
 				}
 				else

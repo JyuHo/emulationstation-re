@@ -1332,6 +1332,42 @@ extern "C"
 	bool es_texture_grow_drawing(EsArea size, EsArea asked, EsArea* next);
 	bool es_texture_grow_picture(EsPixels size, EsArea own, EsArea asked, EsPixels screen, EsPictureLimit* limit);
 
+	// Their memory. is_kept: read from a file and shown smooth, once
+	bool es_texture_needs_smaller_copies(EsText path, EsPixels size, bool is_kept);
+	struct EsTextureMemory
+	{
+		EsPixels size;
+		bool hasPixels;
+		bool isOnCard;
+		bool hasSmallerCopies;
+		bool needsSmallerCopies;
+	};
+	size_t es_texture_memory(EsTextureMemory picture, uint8_t type);   // MemoryUsageType
+	struct EsSizes
+	{
+		const size_t* items;   // from the last picture shown, 0 for the ones that have to stay
+		size_t count;
+	};
+	void es_textures_to_release(EsSizes sizes, size_t total, size_t limit, void* out, void (*add)(void* out, size_t index));
+
+	// What they are read from
+	enum class EsTextureKind : uint8_t
+	{
+		Picture,
+		Drawing,
+		Comic,
+		Document,
+		Video
+	};
+	struct EsTextureSource
+	{
+		EsTextureKind kind;
+		size_t length;   // of the path, without the number of the picture in the file
+		int32_t index;   // -1: all the file
+	};
+	EsTextureSource es_texture_source(EsText path);
+	int32_t es_comic_cover(EsTexts names);   // the first page, -1 if there is none
+
 	// Pixels of 4 bytes
 	void es_picture_flip(uint8_t* pixels, size_t width, size_t height);
 
