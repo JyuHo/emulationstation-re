@@ -24,6 +24,23 @@ fn find(name: &[u8], system: &System) -> Option<PathBuf> {
     })
 }
 
+/// The file that runs, for a command of the catalog, or else the program `name` of `PATH`. A Flatpak has it in `files/bin`.
+pub fn file(installed: &[&[u8]], name: &str, system: &System) -> Option<PathBuf> {
+    let arguments: Vec<_> = installed.iter().map(|a| a.to_vec()).collect();
+    if !is_flatpak(&arguments) {
+        let first = installed.first().and_then(|program| find(program, system));
+        return first.or_else(|| find(name.as_bytes(), system));
+    }
+    let application = installed[2..].iter().find(|word| !word.starts_with(b"-"))?;
+    let home = (system.variable)("HOME").unwrap_or_default();
+    let folders = [path(&home).join(".local/share"), "/var/lib".into()];
+    let files = folders.iter().map(|folder| {
+        let application = folder.join("flatpak/app").join(path(application));
+        application.join("current/active/files/bin").join(name)
+    });
+    files.into_iter().find(|file| (system.is_executable)(file))
+}
+
 fn is_flatpak(arguments: &[Vec<u8>]) -> bool {
     let is_named = |argument: &[u8]| path(argument).file_name() == Some("flatpak".as_ref());
     matches!(arguments, [program, run, _, ..] if is_named(program) && run == b"run")

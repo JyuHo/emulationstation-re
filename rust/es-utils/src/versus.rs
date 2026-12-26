@@ -22,6 +22,7 @@ pub struct Versus {
     pub name: Vec<u8>,
     pub system: Vec<u8>,
     pub core: Vec<u8>,
+    pub emulator: Emulator,
     /// The names of the files of the game, without extension
     pub games: Vec<Vec<u8>>,
     /// What must be in them
@@ -32,11 +33,58 @@ pub struct Versus {
     pub duel: Option<Duel>,
 }
 
+/// What runs the game
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Emulator {
+    /// `RetroArch`, with its own netplay
+    #[default]
+    Libretro,
+    /// The two players are connected through the server
+    Flycast,
+}
+
+impl Emulator {
+    fn read(name: &[u8]) -> Result<Self, String> {
+        match name {
+            b"" | b"libretro" => Ok(Emulator::Libretro),
+            b"flycast" => Ok(Emulator::Flycast),
+            _ => Err("its \"emulator\" is unknown".into()),
+        }
+    }
+}
+
+/// The wins of a player
+#[derive(Clone, Debug, PartialEq)]
+pub struct Wins {
+    pub cell: Cell,
+    /// For a game that only says who won: one win when the number has one of these bits
+    mask: Option<i64>,
+}
+
+impl Wins {
+    fn read(wins: View) -> Result<Self, &'static str> {
+        let mask = wins.get("mask");
+        let cell = Cell::read(wins)?;
+        Ok(match mask.exists() {
+            true => Wins {
+                cell,
+                mask: Some(mask.integer().ok_or("the mask is not a number")?),
+            },
+            false => Wins { cell, mask: None },
+        })
+    }
+
+    pub fn of(&self, number: i64) -> i64 {
+        self.mask
+            .map_or(number, |mask| i64::from(number & mask != 0))
+    }
+}
+
 /// Where to find who wins
 #[derive(Clone, Debug, PartialEq)]
 pub struct Duel {
     /// How many wins each player has in this match: rounds, or members of the other team
-    pub wins: [Cell; 2],
+    pub wins: [Wins; 2],
     /// How many of them end the match
     pub target: i64,
     /// True while each player is a person: a game against the computer is not a match
@@ -63,7 +111,7 @@ impl Duel {
     fn read(root: View) -> Result<Self, String> {
         let target: Option<i64> = root.get("target").integer();
         Ok(Duel {
-            wins: pair(root.get("wins"), "wins", Cell::read)?,
+            wins: pair(root.get("wins"), "wins", Wins::read)?,
             target: target
                 .filter(|target| (1..=99).contains(target))
                 .ok_or("\"target\" is not between 1 and 99")?,
@@ -111,6 +159,7 @@ impl Versus {
             name: root.field("name").to_vec(),
             system: name("system")?,
             core: name("core")?,
+            emulator: Emulator::read(root.field("emulator"))?,
             games: texts(root.get("games")),
             files: Files::read(root)?,
             cartridge: Cartridge::read(root.get("cartridge"))?,
@@ -258,7 +307,7 @@ pub(crate) mod tests {
         assert_eq!(
             (
                 duel.target,
-                duel.wins[1].address,
+                duel.wins[1].cell.address,
                 duel.humans[0].cell.address
             ),
             (3, 0xa869, 0xfdb7)
@@ -275,6 +324,19 @@ pub(crate) mod tests {
             assert_ne!(definition, DEFINITION);
             let error = Versus::read(definition.as_bytes()).unwrap_err();
             assert!(error.contains(why), "{error}");
+        }
+    }
+
+    /// As in Capcom vs. SNK 2
+    #[test]
+    fn a_game_that_only_says_who_won() {
+        let wins = r#"{"address":"a868","space":"ram"},{"address":"a869","space":"ram"}"#;
+        let one = r#"{"address":"be","mask":1},{"address":"be","mask":2}"#;
+        let definition = DEFINITION.replacen(wins, one, 1);
+        assert_ne!(definition, DEFINITION);
+        let duel = Versus::read(definition.as_bytes()).unwrap().duel.unwrap();
+        for (number, wins) in [(0, [0, 0]), (1, [1, 0]), (2, [0, 1]), (3, [1, 1])] {
+            assert_eq!([0, 1].map(|side: usize| duel.wins[side].of(number)), wins);
         }
     }
 

@@ -6,7 +6,7 @@ use crate::text::{sink, Append, Text, Texts};
 use es_launch::launch::{
     bytes, path, Challenge, Launch, Mode, Netplay, Pad, Paths, Settings, State, System,
 };
-use es_launch::retroarch;
+use es_launch::{flycast, retroarch};
 use std::collections::BTreeMap;
 use std::ffi::{c_char, c_int, c_void, CString};
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
@@ -237,6 +237,24 @@ unsafe fn read<'a>(data: &LaunchData) -> Launch<'a> {
                 is_executable,
             },
         }
+    }
+}
+
+/// Gives the file of the program that runs Flycast, or nothing when it is not installed. `installed` is the command of the
+/// catalog, or nothing.
+///
+/// # Safety
+/// The texts are valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_find_flycast(installed: Texts, out: *mut c_void, append: Append) {
+    // SAFETY: guaranteed by the caller
+    let (installed, mut out) = unsafe { (installed.get(), sink(out, append)) };
+    let system = System {
+        variable,
+        is_executable,
+    };
+    if let Some(file) = flycast::program(&installed, &system) {
+        out(bytes(&file));
     }
 }
 

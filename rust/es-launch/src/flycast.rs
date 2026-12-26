@@ -4,11 +4,15 @@
 
 //! Flycast, for the Dreamcast and the NAOMI and Atomiswave arcade boards. ES gives its options with the command: Flycast
 //! does not keep them, so what the player set in its menu is still there.
+//!
+//! In a match, both computers must do the same thing at each image: the saves are empty, and the options that change the
+//! game are set. Each Flycast sends its packets to ES, on the same computer.
 
 use crate::files::parent;
-use crate::launch::{bytes, Command, Error, Launch, CATALOG_OR_PACKAGE};
+use crate::launch::{bytes, Command, Error, Launch, Mode, Netplay, System, CATALOG_OR_PACKAGE};
 use crate::program;
 use std::fs;
+use std::path::{Path, PathBuf};
 
 /// What the player cannot change here: ES has its own pictures of the games, and nothing is sent to anybody
 const FIXED: [&str; 4] = [
@@ -17,6 +21,36 @@ const FIXED: [&str; 4] = [
     "config:DiscordPresence=no",
     "config:UploadCrashLogs=no",
 ];
+
+/// The same machine for both players of a match
+const MATCH: [&str; 23] = [
+    "network:GGPO=yes",
+    // the other values are wrong with the packets that ES puts together
+    "network:GGPODelay=0",
+    "network:GGPOChat=no",
+    "network:Stats=no",
+    "network:Enable=no",
+    "network:EnableUPnP=no",
+    "network:DCNet=no",
+    "config:LuaFileName=es-versus.lua",
+    "input:device1=0",
+    "input:device2=0",
+    "config:Dynarec.Enabled=yes",
+    "config:Sh4Clock=200",
+    "config:Dreamcast.Region=1",
+    "config:Dreamcast.Broadcast=0",
+    "config:Dreamcast.Language=1",
+    "config:Dreamcast.AutoLoadState=no",
+    "config:Dreamcast.AutoSaveState=no",
+    "config:Dreamcast.RamMod32MB=no",
+    "config:ForceFreePlay=yes",
+    "config:UseReios=no",
+    "config:FastGDRomLoad=no",
+    "config:aica.DSPEnabled=no",
+    "config:rend.WidescreenGameHacks=no",
+];
+/// Tells ES what the memory of the game says
+const SCRIPT: &str = include_str!("flycast.lua");
 
 /// The names of ES with the values of Flycast
 type Choices = &'static [(&'static str, &'static str)];
@@ -73,12 +107,50 @@ fn places(launch: &Launch) -> Vec<String> {
     places
 }
 
+/// Where this player is, and where to send the packets
+fn sides(netplay: &Netplay) -> [String; 2] {
+    let is_host = matches!(netplay.mode, Mode::Host);
+    [
+        format!("network:ActAsServer={}", if is_host { "yes" } else { "no" }),
+        format!("network:server=127.0.0.1:{}", netplay.port),
+    ]
+}
+
+/// The script, and saves without anything of the last match
+fn prepare_match(configs: &Path, saves: &Path) -> std::io::Result<()> {
+    if saves.exists() {
+        fs::remove_dir_all(saves)?;
+    }
+    let folder = configs.join("flycast");
+    fs::create_dir_all(&folder)?;
+    fs::write(folder.join("es-versus.lua"), SCRIPT)
+}
+
+/// The file of Flycast: both players of a match must have the same
+pub fn program(installed: &[&[u8]], system: &System) -> Option<PathBuf> {
+    program::file(installed, "flycast", system)
+}
+
 pub fn start(launch: &Launch) -> Result<Command, Error> {
     let configs = &launch.paths.configs.join("flycast");
-    let saves = &launch.paths.saves.join("dreamcast");
-    let shared = [parent(launch.rom), launch.paths.bios, configs, saves];
+    // what ES and the script say to each other: rust/es-utils/src/versus_script.rs
+    let exchange = &launch.paths.cache.join("versus");
+    let saves = &match launch.netplay {
+        Some(_) => exchange.join("saves"),
+        None => launch.paths.saves.join("dreamcast"),
+    };
+    let shared = [
+        parent(launch.rom),
+        launch.paths.bios,
+        configs,
+        saves,
+        exchange,
+    ];
     let mut command = program::command(launch, "flycast", &["flycast"], &shared)
         .ok_or_else(|| Error::missing("Flycast", CATALOG_OR_PACKAGE))?;
+    if launch.netplay.is_some() {
+        prepare_match(configs, saves).map_err(|error| Error::cannot_write("Flycast", &error))?;
+    }
     // Flycast only makes its own folder in them
     for folder in [configs, saves] {
         fs::create_dir_all(folder).map_err(|error| Error::cannot_write("Flycast", &error))?;
@@ -88,6 +160,12 @@ pub fn start(launch: &Launch) -> Result<Command, Error> {
     }
     for option in options(launch).iter().chain(&places(launch)) {
         command.add(["-config", option]);
+    }
+    if let Some(netplay) = &launch.netplay {
+        for option in MATCH.map(String::from).iter().chain(&sides(netplay)) {
+            command.add(["-config", option]);
+        }
+        command.set_variable("ES_VERSUS_FOLDER", bytes(exchange));
     }
     command.add([bytes(launch.rom)]);
     command.set_variable("XDG_CONFIG_HOME", bytes(configs));

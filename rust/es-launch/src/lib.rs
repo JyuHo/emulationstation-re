@@ -25,7 +25,7 @@ mod duckstation_pads;
 mod eden;
 mod eden_pads;
 mod files;
-mod flycast;
+pub mod flycast;
 mod hatari;
 mod melonds;
 mod mupen64plus;

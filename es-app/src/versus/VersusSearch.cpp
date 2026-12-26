@@ -3,7 +3,9 @@
 #include "LocaleES.h"
 #include "es_rust.h"
 #include "utils/StringUtil.h"
+#include "versus/VersusFlycast.h"
 #include "versus/VersusGames.h"
+#include "versus/VersusProgram.h"
 #include "versus/VersusMeeting.h"
 #include "versus/VersusRelays.h"
 
@@ -55,7 +57,7 @@ bool VersusSearch::measure(std::string& error)
 	}
 	mRequest = VersusGames::searchRequest(*mVersus, mGame, relays);
 	if (mRequest.empty())
-		error = _("THIS CORE IS NOT INSTALLED:") + " " + mVersus->core;
+		error = VersusProgram::notInstalled(*mVersus);
 	return !mRequest.empty();
 }
 
@@ -100,7 +102,9 @@ std::shared_ptr<VersusMatch> VersusSearch::meet(FileData* game, const VersusProg
 	if (!code)
 		return nullptr;
 	std::shared_ptr<VersusMatch> match;
-	if (mOpponent.isHost)
+	if (mVersus->isFlycast)
+		match = VersusFlycast::meet(mVersus, game, *code, mOpponent.isHost, progress, error);
+	else if (mOpponent.isHost)
 		match = VersusMeeting::host(mVersus, game, *code, mRelays[mOpponent.relay], error);
 	else
 	{

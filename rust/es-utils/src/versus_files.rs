@@ -4,6 +4,8 @@
 use crate::challenge::is_name;
 use crate::json_view::View;
 use crate::zip::Archive;
+use std::fs::File;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 
 /// The files that must be in an archive. The core finds them by their sums: their names are only for the player.
@@ -13,7 +15,16 @@ struct List(Vec<(Vec<u8>, u32)>);
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Files {
     game: List,
+    disc: Option<Disc>,
     bios: Option<Bios>,
+}
+
+/// The disc of a game that is not only in its archive: a CHD, in the folder that has the name of the archive
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Disc {
+    name: Vec<u8>,
+    /// The SHA-1 of what is on the disc, in hexadecimal
+    sum: Vec<u8>,
 }
 
 /// The archive of the machine, that several games share
@@ -38,6 +49,34 @@ pub(crate) fn read_sum(item: View) -> Option<u32> {
     let sum = std::str::from_utf8(item.text()).ok();
     let sum = sum.filter(|sum| sum.len() == 8);
     sum.and_then(|sum| u32::from_str_radix(sum, 16).ok())
+}
+
+impl Disc {
+    fn read(disc: View) -> Result<Option<Self>, String> {
+        if !disc.exists() {
+            return Ok(None);
+        }
+        let (name, sum) = (disc.field("name"), disc.field("sum"));
+        let is_file = name.strip_suffix(b".chd").is_some_and(is_name);
+        if !is_file || sum.len() != 40 {
+            return Err("the \"disc\" is wrong".into());
+        }
+        Ok(Some(Disc {
+            name: name.to_vec(),
+            sum: sum.to_vec(),
+        }))
+    }
+
+    /// A CHD of the version 5 has this sum in its header, whatever its compression
+    fn is_in(&self, folder: &Path) -> bool {
+        let mut header = [0; 104];
+        let file = File::open(folder.join(String::from_utf8_lossy(&self.name).as_ref()));
+        file.and_then(|mut file| file.read_exact(&mut header))
+            .is_ok()
+            && header.starts_with(b"MComprHD")
+            && header[12..16] == [0, 0, 0, 5]
+            && crate::hex(&header[84..]).as_bytes() == self.sum
+    }
 }
 
 impl List {
@@ -68,6 +107,7 @@ impl Files {
         }
         Ok(Files {
             game: List::read(root.get("files"))?,
+            disc: Disc::read(root.get("disc"))?,
             bios: match bios.exists() {
                 true => Some(Bios {
                     name: name.to_vec(),
@@ -93,7 +133,12 @@ impl Files {
             return Some(Problem::Damaged);
         };
         let mut archives = vec![archive];
-        let absent = self.game.absent(&archives);
+        let mut absent = self.game.absent(&archives);
+        let disc = self.disc.as_ref();
+        absent.extend(
+            disc.filter(|disc| !disc.is_in(&game.with_extension("")))
+                .map(|disc| disc.name.clone()),
+        );
         if !absent.is_empty() {
             return Some(Problem::Different(absent));
         }
@@ -142,6 +187,8 @@ mod tests {
             r#"{"files":{"a":"1234567g"}}"#,
             r#"{"files":{"a":1}}"#,
             r#"{"bios":{"name":"../neogeo"}}"#,
+            r#"{"disc":{"name":"../a.chd","sum":"0123456789012345678901234567890123456789"}}"#,
+            r#"{"disc":{"name":"a.chd","sum":"12"}}"#,
             r#"{"bios":{"name":"neogeo","files":{"a":""}}}"#,
         ] {
             assert!(read(wrong).is_err(), "{wrong}");
@@ -188,6 +235,25 @@ mod tests {
         assert_eq!(files.check(&game, &[]), Some(Problem::NoBios));
         write(&near, &[b"machine"]);
         assert_eq!(files.check(&game, &[]), None);
+
+        // the disc of the game
+        let disc = "a45c7df4ca6692ff0d1a34f8269e17760fbd3a04";
+        let with_disc = read(&format!(
+            r#"{{"disc":{{"name":"gdl-0008.chd","sum":"{disc}"}}}}"#
+        ))
+        .unwrap();
+        let absent = Some(Problem::Different(vec![b"gdl-0008.chd".to_vec()]));
+        assert_eq!(with_disc.check(&game, &[]), absent);
+        let mut header = b"MComprHD\0\0\0\x7c\0\0\0\x05".to_vec();
+        header.resize(84, 0);
+        header.extend((0..20).map(|i| u8::from_str_radix(&disc[2 * i..2 * i + 2], 16).unwrap()));
+        std::fs::create_dir_all(folder.join("game")).unwrap();
+        let chd = folder.join("game/gdl-0008.chd");
+        std::fs::write(&chd, &header).unwrap();
+        assert_eq!(with_disc.check(&game, &[]), None);
+        header[90] ^= 1;
+        std::fs::write(&chd, &header).unwrap();
+        assert_eq!(with_disc.check(&game, &[]), absent);
 
         // all in one archive
         write(&game, &[b"pictures", b"program", b"machine"]);

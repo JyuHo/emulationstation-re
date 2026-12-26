@@ -7,8 +7,10 @@
 #include "guis/GuiLoading.h"
 #include "guis/GuiMsgBox.h"
 #include "versus/VersusFiles.h"
+#include "versus/VersusFlycast.h"
 #include "versus/VersusGames.h"
 #include "versus/VersusLobby.h"
+#include "versus/VersusProgram.h"
 
 namespace
 {
@@ -26,7 +28,10 @@ namespace
 		Search result;
 		const auto room = VersusLobby::findRoom(code, result.error);
 		if (!room)
+		{
+			result.match = VersusFlycast::joinFriend(code, result.game, result.error);
 			return result;
+		}
 
 		const auto versus = VersusGames::find(*room, result.game);
 		EsVersusPrints prints{};
@@ -36,7 +41,7 @@ namespace
 		else if (!files.isRight() && !files.isDifferent())
 			result.error = versus->name + "\n" + files.advice();
 		else if (!VersusGames::readPrints(*versus, result.game, prints))
-			result.error = _("THIS CORE IS NOT INSTALLED:") + " " + versus->core;
+			result.error = VersusProgram::notInstalled(*versus);
 		else if (prints.core != room->prints.core)
 			result.error = _("You do not have the same version of the core as your friend. Update it on both computers:") + " " + versus->core;
 		if (!result.error.empty())

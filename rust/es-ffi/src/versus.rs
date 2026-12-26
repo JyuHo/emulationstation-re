@@ -2,7 +2,7 @@
 
 use crate::text::{sink, Append, Text};
 use es_utils::online::Key;
-use es_utils::versus::Versus;
+use es_utils::versus::{Emulator, Versus};
 use es_utils::versus_bridge::Bridge;
 use es_utils::versus_files::Problem;
 use es_utils::versus_lan;
@@ -57,6 +57,8 @@ pub struct VersusInfo {
     cartridge: Text,
     /// Both players are on the same side: nobody wins
     is_coop: bool,
+    /// Flycast runs it, and not a core of `RetroArch`
+    is_flycast: bool,
 }
 
 #[no_mangle]
@@ -73,6 +75,7 @@ pub extern "C" fn es_versus_info(versus: &Versus) -> VersusInfo {
             .map_or(&b""[..], |game| &game.name)
             .into(),
         is_coop: versus.duel.is_none(),
+        is_flycast: versus.emulator == Emulator::Flycast,
     }
 }
 
@@ -183,8 +186,8 @@ pub unsafe extern "C" fn es_versus_prints(game: Text, core: Text, prints: &mut F
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FilePrints {
-    game: u16,
-    core: u16,
+    pub game: u16,
+    pub core: u16,
 }
 
 impl From<Prints> for FilePrints {
@@ -548,6 +551,6 @@ pub unsafe extern "C" fn es_versus_search_state(
     }
 }
 
-fn path(name: &[u8]) -> &Path {
+pub fn path(name: &[u8]) -> &Path {
     Path::new(OsStr::from_bytes(name))
 }

@@ -4827,3 +4827,30 @@ msgstr ""
 
 msgid "Here is your new key. Write it down, and type it on your other computers."
 msgstr ""
+
+msgid "The server cannot carry more matches today. Try again tomorrow."
+msgstr ""
+
+msgid "This match already has two players."
+msgstr ""
+
+msgid "Nobody came. Start the match again."
+msgstr ""
+
+msgid "The connection with the server was lost."
+msgstr ""
+
+msgid "You do not have the same version of Flycast as the other player. Update it on both computers."
+msgstr ""
+
+msgid "THIS EMULATOR IS NOT INSTALLED:"
+msgstr ""
+
+msgid "CONNECTING THE PLAYERS"
+msgstr ""
+
+msgid "WAITING FOR YOUR FRIEND"
+msgstr ""
+
+msgid "Player 1. The match goes through the server of ES-RE: nobody sees your IP address. The settings of the emulator are locked for both players."
+msgstr ""

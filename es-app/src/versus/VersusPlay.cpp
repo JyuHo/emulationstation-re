@@ -4,12 +4,12 @@
 #include "Log.h"
 #include "es_rust.h"
 #include "guis/GuiVersus.h"
-#include "utils/RustText.h"
 #include "versus/VersusNews.h"
+#include "versus/VersusReferee.h"
+
+#include <es-launcher/Launcher.h>
 
 #include <utility>
-
-using Utils::RustText::view;
 
 VersusPlay::VersusPlay(Window* window, std::shared_ptr<const VersusMatch> match)
     : mWindow(window), mMatch(std::move(match))
@@ -26,15 +26,9 @@ bool VersusPlay::start(const es::launcher::Launch* launch)
 	if (mMatch->versus->isCoop)
 		return true;
 
-	const std::string started = _("The match starts. Good luck!");
-	const std::string won = _("You win this match!");
-	const std::string lost = _("You lose this match");
-	const std::string draw = _("This match is a draw");
-
-	// RetroArch gives the first place, on the left, to the host
 	const int port = commandPort(launch);
 	if (port != 0)
-		mWatch = es_versus_watch(mMatch->versus->get(), static_cast<uint16_t>(port), mMatch->isHost() ? 0 : 1, view(started), view(won), view(lost), view(draw));
+		mWatch = VersusReferee::start(*mMatch, static_cast<uint16_t>(port), launch->context().paths.cache.string());
 	if (mWatch != nullptr)
 	{
 		if (!mMatch->ticket.empty())

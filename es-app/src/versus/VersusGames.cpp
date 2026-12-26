@@ -1,8 +1,6 @@
 #include "versus/VersusGames.h"
 
 #include "FileData.h"
-#include "GameLauncher.h"
-#include "LocaleES.h"
 #include "Log.h"
 #include "SystemConf.h"
 #include "SystemData.h"
@@ -16,6 +14,7 @@
 #include "utils/StringUtil.h"
 #include "versus/VersusCartridges.h"
 #include "versus/VersusMatch.h"
+#include "versus/VersusProgram.h"
 
 #include <algorithm>
 
@@ -26,7 +25,7 @@ namespace
 	bool isArcade(SystemData* system)
 	{
 		return system->isGameSystem() && !system->isCollection() && system->getRootFolder() != nullptr &&
-		    (system->hasPlatformId(PlatformIds::ARCADE) || system->hasPlatformId(PlatformIds::NEOGEO));
+		    (system->hasPlatformId(PlatformIds::ARCADE) || system->hasPlatformId(PlatformIds::NEOGEO) || system->hasPlatformId(PlatformIds::NAOMI));
 	}
 
 }   // namespace
@@ -86,7 +85,7 @@ std::shared_ptr<const Versus> VersusGames::find(const VersusRoom& room, FileData
 
 bool VersusGames::readPrints(const Versus& versus, FileData* game, EsVersusPrints& prints)
 {
-	const std::string core = GameLauncher::coreFile(versus.core);
+	const std::string core = VersusProgram::find(versus);
 	const std::string path = game->getPath();
 	return !core.empty() && es_versus_prints(view(path), view(core), &prints);
 }
@@ -107,7 +106,7 @@ std::string VersusGames::hostName(const VersusCode& code, const EsVersusPrints& 
 
 std::string VersusGames::searchRequest(const Versus& versus, FileData* game, const std::vector<EsVersusRelay>& relays)
 {
-	const std::string core = GameLauncher::coreFile(versus.core);
+	const std::string core = VersusProgram::find(versus);
 	const std::string path = game->getPath();
 	const std::string name = playerName();
 	const auto profile = OnlineProfile::load();

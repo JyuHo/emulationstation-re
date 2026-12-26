@@ -27,6 +27,8 @@ struct VersusRoom
 // Reads the answer of the lobby about a relay: "address|port", as RetroArch wants it, or nothing when it is wrong
 std::string readVersusRelay(const std::string& answer);
 
+class VersusTunnel;
+
 // What a launch needs for a match
 struct VersusMatch
 {
@@ -42,6 +44,8 @@ struct VersusMatch
 	// RetroArch joins this port on this computer, and the code is given for it: it only knows how to ask the player
 	std::shared_ptr<EsVersusBridge> bridge;
 	uint16_t bridgePort = 0;
+
+	std::shared_ptr<VersusTunnel> tunnel;   // for Flycast, which goes to the same port
 
 	bool openBridge();   // to the room; false when it cannot
 

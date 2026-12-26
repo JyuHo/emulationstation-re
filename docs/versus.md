@@ -18,7 +18,7 @@ Each one has a definition, as for the [challenges](challenges.md). Only the game
 | Family | Examples | Emulator | Online | Work for ES |
 | --- | --- | --- | --- | --- |
 | 1. 2D arcade | Street Fighter II, Alpha and III, KOF, Garou, Samurai Shodown | RetroArch + FBNeo | Netplay of RetroArch, already in ES | Small: the first one |
-| 2. NAOMI, Atomiswave | Capcom vs SNK 2, Marvel vs Capcom 2 | Flycast, alone | GGPO, experimental | Medium: ES starts Flycast alone, but not a match yet |
+| 2. NAOMI, Atomiswave | Capcom vs SNK 2, Marvel vs Capcom 2 | Flycast, alone | GGPO, through the server of ES | Done for two games, see [Flycast](#flycast) |
 | 3. PlayStation 3 | Tekken 6, Tekken Tag Tournament 2 | RPCS3 | RPCN: the game finds the opponent itself | ES starts the game and shows a guide; ES cannot create the match or read the result |
 | 4. PlayStation 1 | Tekken 3 | RetroArch | Its documentation advises against netplay for this console | None for now |
 
@@ -48,7 +48,8 @@ They are in `resources/versus`, one for each game:
 * `humans`: true when a person plays on this side. A game against the computer does not count. The value must not be the one of an
   empty memory, or a match would start with the machine.
 * `playing`: only when `humans` can stay true between two matches. True during a fight.
-
+* `mask` in `wins`: for a game that only says who won. One win when the number has one of these bits; both players have one after
+  a draw.
 * `files`: what the archive of the game must have, with the CRC of each file, as the [lists of FBNeo](https://github.com/libretro/FBNeo/tree/master/dats)
   give them. `bios` is the archive of the machine, with the files that it must have; they can also be in the archive of the game.
   Both can be left out: then ES checks less. The names are only shown to the player; the CRC decides. What an archive has more
@@ -101,6 +102,26 @@ The file of a console game can have any name, so ES knows it by its content. `ca
 * `games`: the titles, to find another version of the game and say that it is not the right one.
 
 ES looks for it in all the systems of this console, `megadrive` or `genesis`.
+
+### Flycast
+
+A NAOMI game has `"emulator": "flycast"`. The addresses are the ones of its RAM, from 0.
+
+```json
+{
+  "system": "naomi",
+  "emulator": "flycast",
+  "core": "flycast",
+  "games": ["cvs2"],
+  "files": {"317-5078-com.pic": "e7bb621d"},
+  "disc": {"name": "gdl-0008.chd", "sum": "a45c7df4ca6692ff0d1a34f8269e17760fbd3a04"},
+  "bios": {"name": "naomi", "files": {"epr-21577h.ic27": "fdf17452"}}
+}
+```
+
+* `disc`: the CHD of a game on a GD-ROM, in the folder that has the name of the archive, and the SHA-1 of its header. It does not depend
+  on the compression, and it is the one that MAME gives.
+* `bios`: the first BIOS that Flycast takes for the USA. Another one is another machine, and the two games would not stay the same.
 
 ### Add a co-op game
 
@@ -164,6 +185,30 @@ player A ──result──▶ server ◀──result── player B     both ag
 * **What is public**: the IP address of the host, the name of the player and the game, while the match runs. On the local network,
   nothing is announced.
 
+## A match with Flycast
+
+Flycast has its own netplay, GGPO, which hides the delay better than RetroArch. But it needs an open port and shows the IP address of
+each player to the other one. ES does neither: the match goes through its server.
+
+```
+Flycast ──UDP──▶ ES ──WebSocket──▶ server ──WebSocket──▶ ES ──UDP──▶ Flycast
+        127.0.0.1                 one room                  127.0.0.1
+```
+
+* **The room.** Its number is a sum of the code (`versus_tunnel.rs`), so the server never learns the code. A friend types the same
+  code as for RetroArch: ES looks for a match of RetroArch first, then for the room.
+* **The agreement** (`VersusAgreement`). The host says what the game is, with short sums of the game and of Flycast. The other ES
+  checks its own files, then says that it is ready, and both games start together.
+* **The packets.** ES puts the ones of 30 ms in one message, because the server counts the messages. Flycast asks for what is lost.
+* **The same machine.** The options that change the game are set for both, and each match starts with empty saves: the ones of the
+  player are not touched. The size of the picture and the renderer stay free.
+* **The memory.** Flycast does not answer to ES as RetroArch does. A small script (`flycast.lua`) writes the few numbers of the
+  definition in a file each time they change, and shows the messages of ES.
+* **The program.** Both players need the same file of Flycast, installed from the catalog of ES, as a Flatpak, or in `PATH`.
+* **The limit.** The free server carries a limited number of matches each day, then says so. RetroArch does not depend on it.
+
+ES needs a libcurl with WebSocket, as the ones of Debian 13 and Arch.
+
 ## What is used again
 
 | Exists | New |
@@ -188,7 +233,7 @@ player A ──result──▶ server ◀──result── player B     both ag
 3. **Ranked match**: each quick match between two players with a profile counts. See [the rules](../server/README.md#rules). Not done
    yet: comparing the state of the two games during the match, against a changed memory, and recording the inputs to settle a
    dispute.
-4. **Flycast**, then the shortcuts to the PlayStation 3 games.
+4. **Flycast** (done, 2026-12-26), then the shortcuts to the PlayStation 3 games.
 
 ## To decide
 

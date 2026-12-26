@@ -4,7 +4,7 @@
 const GAMES = {
 	sfiii3: 'Street Fighter III: 3rd Strike', ssf2t: 'Super Street Fighter II Turbo', sfa3: 'Street Fighter Alpha 3',
 	kof98: 'The King of Fighters ’98', kof2002: 'The King of Fighters 2002', mvsc: 'Marvel vs. Capcom',
-	umk3: 'Ultimate Mortal Kombat 3',
+	umk3: 'Ultimate Mortal Kombat 3', cvs2: 'Capcom vs. SNK 2', mvsc2: 'Marvel vs. Capcom 2',
 };
 // nobody wins there: no ranking
 const COOP = {
@@ -12,7 +12,7 @@ const COOP = {
 	tmnt: 'Teenage Mutant Ninja Turtles', tmnt2: 'TMNT: Turtles in Time',
 };
 // the next ones: ES cannot play them online yet
-const SOON = ['Capcom vs. SNK 2', 'Marvel vs. Capcom 2'];
+const SOON = [];
 const VIEWS = ['rankings', 'play', 'help', 'rules'];
 // a new language is one line here, and its file in text/
 const LANGUAGES = { en: 'English', de: 'Deutsch', es: 'Español', fr: 'Français' };

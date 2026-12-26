@@ -13,7 +13,9 @@
 #include "catalog/CatalogInstaller.h"
 #include "challenges/Challenge.h"
 #include "es-launcher/FindCore.h"
+#include "es_rust.h"
 #include "renderers/Renderer.h"
+#include "utils/RustText.h"
 #include "versus/VersusMatch.h"
 
 #include <algorithm>
@@ -122,6 +124,18 @@ namespace GameLauncher
 		return file ? file->string() : "";
 	}
 
+	std::string flycastFile()
+	{
+		std::vector<EsText> command;
+		const auto installed = CatalogInstaller::loadInstalled().emulators;
+		if (const auto item = installed.find("flycast"); item != installed.cend())
+			for (const std::string& argument : item->second.command)
+				command.push_back(Utils::RustText::view(argument));
+		std::string file;
+		es_find_flycast({ command.data(), command.size() }, &file, Utils::RustText::append);
+		return file;
+	}
+
 	static std::optional<launcher::Netplay> readNetplay(const LaunchGameOptions& options)
 	{
 		if (options.versus != nullptr)
@@ -187,7 +201,7 @@ namespace GameLauncher
 		if (options.challenge != nullptr)
 			return { "libretro", options.challenge->core };
 		if (options.versus != nullptr)
-			return { "libretro", options.versus->versus->core };
+			return { options.versus->versus->isFlycast ? "flycast" : "libretro", options.versus->versus->core };
 
 		Selection selection{ game->getEmulator(), game->getCore() };
 

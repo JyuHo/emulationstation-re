@@ -44,7 +44,7 @@
 		"other": "jugadores en espera"
 	},
 	"help1": "Instala ES-RE",
-	"help1Text": "ES-ONLINE forma parte de él desde la versión 4.0. También necesitas RetroArch y el núcleo FinalBurn Neo, o Genesis Plus GX para la Mega Drive.",
+	"help1Text": "ES-ONLINE forma parte de él desde la versión 4.0. También necesitas RetroArch y el núcleo FinalBurn Neo, o Genesis Plus GX para la Mega Drive, o Flycast para NAOMI.",
 	"help2": "Añade tus juegos",
 	"help2Text": "Los juegos no están incluidos. Si tu archivo falta o no es la versión correcta, ES-ONLINE te dice por qué.",
 	"help3": "Crea tu perfil",

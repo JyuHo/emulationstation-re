@@ -136,7 +136,10 @@ impl Memory {
                     Some(playing) => self.holds(playing)?,
                     None => true,
                 },
-            wins: [self.read(&duel.wins[0])?, self.read(&duel.wins[1])?],
+            wins: [
+                duel.wins[0].of(self.read(&duel.wins[0].cell)?),
+                duel.wins[1].of(self.read(&duel.wins[1].cell)?),
+            ],
         })
     }
 

@@ -48,7 +48,7 @@ Under the hood: C++23, SDL3 and Rust, with one OpenGL renderer. [All the feature
 
 Open **MAIN MENU > ES-ONLINE**, choose a name and an avatar, and play. No e-mail, no password.
 
-* **Versus**: a quick match against somebody with a good connection to you, or a friend with a code. *Street Fighter III: 3rd Strike*, *Super Street Fighter II Turbo*, *Street Fighter Alpha 3*, *The King of Fighters '98* and *2002*, *Marvel vs. Capcom* and *Ultimate Mortal Kombat 3*.
+* **Versus**: a quick match against somebody with a good connection to you, or a friend with a code. *Street Fighter III: 3rd Strike*, *Super Street Fighter II Turbo*, *Street Fighter Alpha 3*, *The King of Fighters '98* and *2002*, *Marvel vs. Capcom* and *Ultimate Mortal Kombat 3*, and on NAOMI, *Capcom vs. SNK 2* and *Marvel vs. Capcom 2*.
 * **Co-op**: two players on the same side, in *Metal Slug X* and *3*, *Final Fight*, *Teenage Mutant Ninja Turtles*, *Turtles in Time*, *Streets of Rage* and *Streets of Rage 2*.
 * **Challenges**: one credit, the best score, and the same rules for everybody.
 * **Ranking**: ten quick matches give you a place.
@@ -61,7 +61,7 @@ Open **MAIN MENU > ES-ONLINE**, choose a name and an avatar, and play. No e-mail
 
 </div>
 
-You need RetroArch, its FinalBurn Neo core (Genesis Plus GX for *Streets of Rage*), and your own copy of the games. [How it works](docs/online.md) · [Versus and co-op](docs/versus.md) · [Challenges](docs/challenges.md)
+You need RetroArch, its FinalBurn Neo core (Genesis Plus GX for *Streets of Rage*, Flycast for the NAOMI games), and your own copy of the games. [How it works](docs/online.md) · [Versus and co-op](docs/versus.md) · [Challenges](docs/challenges.md)
 
 ## Install
 

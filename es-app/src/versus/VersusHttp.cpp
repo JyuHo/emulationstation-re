@@ -1,23 +1,14 @@
 #include "versus/VersusHttp.h"
 
 #include "HttpReq.h"
-#include "LocaleES.h"
 #include "Log.h"
-#include "SystemConf.h"
+#include "versus/VersusServerAddress.h"
 
 #include <chrono>
 #include <thread>
 
 namespace
 {
-	constexpr const char* OFFICIAL = "https://es-re-versus.es-versus.workers.dev";
-
-	std::string address()
-	{
-		const std::string chosen = SystemConf::getInstance()->get("global.versus.server");
-		return chosen.empty() ? OFFICIAL : chosen;
-	}
-
 	// No cookies, and the certificate of the server is always checked
 	HttpReqOptions safeOptions()
 	{
@@ -29,18 +20,9 @@ namespace
 		return options;
 	}
 
-	// For the player
-	std::string explain(HttpReq::Status status)
+	long number(HttpReq::Status status)
 	{
-		switch (status)
-		{
-		case HttpReq::REQ_403_BADLOGIN:
-			return _("The server refuses this address for 24 hours: it received too many requests.");
-		case HttpReq::REQ_429_TOOMANYREQUESTS:
-			return _("Too many searches. Wait a minute, then try again.");
-		default:
-			return _("The server does not answer");
-		}
+		return status == HttpReq::REQ_403_BADLOGIN ? 403 : (status == HttpReq::REQ_429_TOOMANYREQUESTS ? 429 : 0);
 	}
 }   // namespace
 
@@ -58,7 +40,7 @@ std::string VersusHttp::ask(const std::string& path, const std::string& body, co
 		return request.getContent();
 	if (!isCancelled())
 	{
-		error = explain(request.status());
+		error = VersusServerAddress::explain(number(request.status()));
 		LOG(LogWarning) << "Versus: " << path << ": " << static_cast<int>(request.status()) << " " << request.getErrorMsg();
 	}
 	return "";
@@ -69,11 +51,11 @@ std::unique_ptr<HttpReq> VersusHttp::post(const std::string& path, const std::st
 	HttpReqOptions options = safeOptions();
 	options.customHeaders.push_back("Content-Type: application/json");
 	options.dataToPost = body;
-	return std::make_unique<HttpReq>(address() + path, &options);
+	return std::make_unique<HttpReq>(VersusServerAddress::page() + path, &options);
 }
 
 std::unique_ptr<HttpReq> VersusHttp::get(const std::string& path)
 {
 	HttpReqOptions options = safeOptions();
-	return std::make_unique<HttpReq>(address() + path, &options);
+	return std::make_unique<HttpReq>(VersusServerAddress::page() + path, &options);
 }
