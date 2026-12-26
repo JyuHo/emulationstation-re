@@ -24,11 +24,11 @@ pub trait Widget: Any {
     fn update(&mut self, _state: &mut State, _elapsed: i32) {}
 
     /// Only called when it is visible. `place` is where its corner is on the screen. False if it is out of the
-    /// screen: its children are not drawn.
-    fn render(&self, state: &State, place: &Transform, canvas: &mut dyn Canvas) -> bool;
+    /// screen: its children are not drawn. They are drawn from `place`, that it can move.
+    fn render(&mut self, state: &State, place: &mut Transform, canvas: &mut dyn Canvas) -> bool;
 
     /// What is over the children.
-    fn render_over(&self, _state: &State, _place: &Transform, _canvas: &mut dyn Canvas) {}
+    fn render_over(&mut self, _state: &State, _place: &Transform, _canvas: &mut dyn Canvas) {}
 
     /// A property that only this kind of component has.
     fn property(&self, _name: &[u8]) -> Option<Property<'_>> {
@@ -62,6 +62,26 @@ pub struct Vertex {
     pub color: u32,
 }
 
+/// How a picture is drawn, besides its corners.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[repr(C)]
+pub struct Look {
+    pub saturation: f32,
+    /// The radius of the corners, for the shaders that can make them round.
+    pub radius: f32,
+    /// What is seen, when the shader cannot do it.
+    pub cut: RoundArea,
+    pub is_cut: bool,
+    pub has_shader: bool,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[repr(C)]
+pub struct RoundArea {
+    pub area: Area,
+    pub radius: f32,
+}
+
 /// What a widget draws on. The colors are written 0xRRGGBBAA, and the areas start from the last matrix.
 pub trait Canvas {
     /// The width and the height, in pixels.
@@ -79,6 +99,11 @@ pub trait Canvas {
     /// Takes the texture of the component for what follows. False if there is none.
     fn bind_texture(&mut self) -> bool;
     fn strip(&mut self, vertices: &[Vertex], with_shader: bool);
+    fn picture(&mut self, vertices: &[Vertex; 4], look: &Look);
+    /// Keeps what follows in the area that the component was given, or stops it.
+    fn clip(&mut self, is_on: bool);
+    /// Shows where the component is, and what it could fill, if this is asked in the settings.
+    fn outline(&mut self, place: &Transform, area: Area, is_target: bool);
 }
 
 /// Whether nothing of the component is seen. When something is turned, this is left to the graphics card.

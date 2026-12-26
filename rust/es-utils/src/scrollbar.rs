@@ -192,7 +192,7 @@ impl Widget for Scrollbar {
         }
     }
 
-    fn render(&self, state: &State, place: &Transform, canvas: &mut dyn Canvas) -> bool {
+    fn render(&mut self, state: &State, place: &mut Transform, canvas: &mut dyn Canvas) -> bool {
         let is_whole = self.start == self.range.end || self.range.page >= self.range.end;
         let size = state.place.size;
         if !self.is_enabled || is_whole || self.color == 0 || !canvas.shows(place, size) {

@@ -14,6 +14,22 @@ extern "C"
 		float texture[2];
 		uint32_t color;
 	};
+	struct EsRoundArea
+	{
+		float area[4];
+		float radius;
+	};
+
+	// How a picture is drawn, besides its corners
+	struct EsPictureLook
+	{
+		float saturation;
+		float radius;      // for the shaders that can make the corners round
+		EsRoundArea cut;   // what is seen, when the shader cannot do it
+		bool isCut;
+		bool hasShader;
+	};
+
 	// What they draw on. The colors are written 0xRRGGBBAA. The areas start from the last matrix: x, y, width and height
 	struct EsWidgetCanvas
 	{
@@ -28,11 +44,15 @@ extern "C"
 		bool (*bindTexture)(void* context);   // the one of the component
 		void (*strip)(void* context, const EsWidgetVertex* vertices, size_t count, bool withShader);
 		void (*changeBehind)(void* context, const float transform[16]);   // what is already drawn there
+		// Only for the pictures
+		void (*picture)(void* context, const EsWidgetVertex vertices[4], const EsPictureLook* look);
+		void (*clip)(void* context, bool isOn);   // in the area that the component was given
+		void (*outline)(void* context, const float transform[16], const float area[4], bool isTarget);
 	};
 	void es_widget_update(EsComponent* component, int32_t elapsed);   // in milliseconds
 	// Gives where it is on the screen. False if its children are not drawn
 	bool es_widget_render(EsComponent* component, const float parent[16], const EsWidgetCanvas* canvas, float place[16]);
-	void es_widget_render_over(const EsComponent* component, const float place[16], const EsWidgetCanvas* canvas);   // once they are
+	void es_widget_render_over(EsComponent* component, const float place[16], const EsWidgetCanvas* canvas);   // once they are
 
 	// What only some kinds of components have
 	enum EsWidgetPropertyKind : uint8_t

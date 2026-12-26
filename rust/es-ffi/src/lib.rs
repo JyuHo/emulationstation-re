@@ -77,6 +77,7 @@ mod online;
 mod pad;
 mod pad_config;
 mod path;
+mod picture;
 mod pictures;
 mod platforms;
 mod quads;

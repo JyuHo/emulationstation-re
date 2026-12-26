@@ -116,7 +116,7 @@ impl Rectangle {
 }
 
 impl Widget for Rectangle {
-    fn render(&self, state: &State, place: &Transform, canvas: &mut dyn Canvas) -> bool {
+    fn render(&mut self, state: &State, place: &mut Transform, canvas: &mut dyn Canvas) -> bool {
         if is_out(state, place, canvas) {
             return false;
         }
@@ -134,7 +134,7 @@ impl Widget for Rectangle {
         true
     }
 
-    fn render_over(&self, state: &State, place: &Transform, canvas: &mut dyn Canvas) {
+    fn render_over(&mut self, state: &State, place: &Transform, canvas: &mut dyn Canvas) {
         let is_drawn = is_seen(self.color) || self.has_border();
         let is_plain = is_drawn && !(self.needs_shader() && canvas.has_shaders());
         if is_plain && self.border.size != 0.0 && self.border.color != 0 {
