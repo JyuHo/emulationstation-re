@@ -67,7 +67,6 @@
 #include "utils/FileSystemUtil.h"
 #include "utils/Platform.h"
 
-#include <LibretroRatio.h>
 #include <SDL3/SDL_events.h>
 
 #include <algorithm>

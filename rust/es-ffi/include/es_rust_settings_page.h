@@ -21,10 +21,15 @@ extern "C"
 		Screensaver,
 		ScreensaverVideo,
 		ScreensaverSlideshow,
+		Defaults,        // what the emulators do, for all the systems
+		Configuration,   // the same for a system or a game
+		Latency,
+		Translation,
+		Achievements,
+		Netplay,
 	};
 	enum class EsSettingsNeedKind : uint8_t   // to show a row
 	{
-		Nothing,
 		Battery,
 		BiosScript,
 		GameSettingsScript,
@@ -35,10 +40,17 @@ extern "C"
 		NoSuspendScript,
 		On,   // a value of es_settings.cfg
 		Off,
+		ResolutionScript,
+		NotGlobal,   // no global option of the file of the features has this name
+		// The page answers for the next ones
+		Feature,     // something that the emulator can do
+		NotOption,   // no option of the emulator has this name
+		Systems,     // one of these systems, when there is no file of the features
 	};
 	struct EsSettingsNeed
 	{
 		EsSettingsNeedKind kind;
+		uint32_t feature;   // of EmulatorFeatures::Features
 		EsText key;   // of the value
 	};
 	enum class EsRowKind : uint8_t
@@ -62,6 +74,7 @@ extern "C"
 		Text,
 		System,   // the configuration of the system
 		SystemBool,
+		Page,   // never given: the key is the whole one, and the store is the system
 	};
 	enum class EsRowAfter : uint8_t   // what to do once the value has changed
 	{
@@ -91,10 +104,30 @@ extern "C"
 		FavoriteSongs,
 		SystemVolume,
 		OnlyFavorites,
+		Emulator,
+		VideoMode,
+		Shaders,
+		VideoFilters,
+		Decorations,
+		Latency,
+		Translation,
+		TranslationAddress,
+		Features,
+		PadToKeyboard,
+		BootGame,
+		AccountState,
+		AccountName,
+		AccountPassword,
+		AccountKey,
+		UnlockSound,
+		IndexGames,
+		NetplayPort,
+		RelayServer,
 	};
 	enum class EsRowUnknown : uint8_t   // what a list shows when the value is none of its choices
 	{
 		First,
+		Auto,   // "auto" when there is no value yet, or else the first one
 		Nothing,
 		Added,   // the value itself. The first choice for a negative number
 	};
@@ -132,8 +165,9 @@ extern "C"
 		const EsRowChoice* choices;
 		size_t count;
 	};
-	// Gives the rows of a part of a page. A row is valid during its call
-	void es_settings_rows(EsSettingsPart part, void* context, bool (*has)(void* context, EsSettingsNeed need), void (*add)(void* context, const EsSettingsRow* row));
+	// Gives the rows of a part of a page. A row is valid during its call. "prefix": of the keys of EsRowStore::Page, the name
+	// of a system or of a game
+	void es_settings_rows(EsSettingsPart part, EsText prefix, void* context, bool (*has)(void* context, EsSettingsNeed need), void (*add)(void* context, const EsSettingsRow* row));
 }
 
 #endif   // ES_RUST_SETTINGS_PAGE_H

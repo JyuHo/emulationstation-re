@@ -2,21 +2,7 @@
 #include "guis/GuiSettings.h"
 
 #include "guis/SettingsRow.h"
-
-// "marks": EsRowMarks, that the page reads when it closes
-void GuiSettings::onValueChanged(EsRowAfter after, uint8_t marks)
-{
-	followSettingsChange(after);
-
-	if (marks & ES_ROW_RELOAD_ALL)
-		setVariable("reloadAll", true);
-	if (marks & ES_ROW_RELOAD_COLLECTIONS)
-		setVariable("reloadCollections", true);
-	if (marks & ES_ROW_RELOAD_GAMES)
-		setVariable("reloadGames", true);
-	if (marks & ES_ROW_REBOOT)
-		setVariable("reboot", true);
-}
+#include "utils/RustText.h"
 
 void GuiSettings::addPart(EsSettingsPart part, const SettingsPartLinks& links)
 {
@@ -26,7 +12,9 @@ void GuiSettings::addPart(EsSettingsPart part, const SettingsPartLinks& links)
 		const SettingsPartLinks& links;
 	} page = { this, links };
 
-	es_settings_rows(part, &page, hasSettingsNeed, [](void* context, const EsSettingsRow* row)
+	const auto has = [](void* context, EsSettingsNeed need)
+	{ return hasSettingsNeed(context, need) || static_cast<Page*>(context)->links.has(need); };
+	es_settings_rows(part, Utils::RustText::view(links.prefix), &page, has, [](void* context, const EsSettingsRow* row)
 	    {
 		const Page* page = static_cast<Page*>(context);
 		page->settings->addPartRow(*row, page->links); });

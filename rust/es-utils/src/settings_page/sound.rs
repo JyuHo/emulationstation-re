@@ -3,12 +3,12 @@
 use super::{entry, group, own, slider, switch, tr, Action, After, Need, Row};
 
 pub const ROWS: &[Row] = &[
-    group(tr("VOLUME")).needs(Need::Mixer),
-    own(Action::SystemVolume).needs(Need::Mixer),
+    group(tr("VOLUME")).needs(&[Need::Mixer]),
+    own(Action::SystemVolume).needs(&[Need::Mixer]),
     slider(tr("MUSIC VOLUME"), "MusicVolume", [0.0, 100.0, 1.0], "%")
-        .needs(Need::Mixer)
+        .needs(&[Need::Mixer])
         .live(),
-    switch(tr("SHOW OVERLAY WHEN VOLUME CHANGES"), "VolumePopup").needs(Need::Mixer),
+    switch(tr("SHOW OVERLAY WHEN VOLUME CHANGES"), "VolumePopup").needs(&[Need::Mixer]),
     group(tr("MUSIC")),
     switch(tr("FRONTEND MUSIC"), "audio.bgmusic").then(After::Music),
     switch(tr("DISPLAY SONG TITLES"), "audio.display_titles"),

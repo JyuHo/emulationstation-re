@@ -138,16 +138,22 @@ class GuiMenuPages
 	void addGameBiosSettings(GuiSettings* settings);
 	void addGameSavestateSettings(GuiSettings* settings);
 	void addGameDefaultSettings(GuiSettings* settings);
-	void addGameTranslationSettings(GuiSettings* settings);
+	void addGameDefaultRow(GuiSettings* settings, EsRowAction action);
+	void openTranslationSettings();
 	void addGameSystemSettings(GuiSettings* settings);
 
 	static void openWifiSettings(Window* win, const std::string& title, const std::string& data, const std::function<void(std::string)>& onsave);
 
-	static std::shared_ptr<OptionListComponent<std::string>> createRatioOptionList(Window* window, const std::string& configname);
 	static std::shared_ptr<OptionListComponent<std::string>> createVideoResolutionModeOptionList(Window* window, const std::string& configname, const std::string& configoptname = "videomode", const std::string& output = "");
-	static void popSpecificConfigurationGui(Window* mWindow, const std::string& title, const std::string& configName, SystemData* systemData, FileData* fileData, bool selectCoreLine = false);
+	static void popSpecificConfigurationGui(Window* mWindow, const std::string& title, const std::string& configName, SystemData* systemData, FileData* fileData);
 
 	static void openLatencyReductionConfiguration(Window* mWindow, const std::string& configName);
+
+	// The lists that the computer fills
+	static void addVideoModeOption(Window* window, GuiSettings* page, const std::string& configName);
+	static void addInstalledOption(Window* window, GuiSettings* page, const std::string& label, const std::string& key, const std::vector<std::string>& names);
+	static void addShaderOption(Window* window, GuiSettings* page, const std::string& configName, const std::string& system = "", const std::string& emulator = "", const std::string& core = "");
+	static void addVideoFilterOption(Window* window, GuiSettings* page, const std::string& configName, const std::string& system = "", const std::string& emulator = "", const std::string& core = "");
 
 	static void addDecorationSetOptionListComponent(Window* window, GuiSettings* parentWindow, const std::vector<DecorationSetInfo>& sets, const std::string& configName = "global");
 	static void createDecorationItemTemplate(Window* window, const std::vector<DecorationSetInfo>& sets, const std::string& data, ComponentListRow& row);
@@ -169,12 +175,13 @@ class GuiMenuPages
 	static void applyThemeConfiguration(ThemeConfigurationContext& context);
 
 	// per-system and per-game configuration page
-	static void addConfigurationEmulatorChoice(ConfigurationContext& context);
-	static void addConfigurationVideoOptions(ConfigurationContext& context);
-	static void addConfigurationShaderOptions(ConfigurationContext& context);
-	static void addConfigurationPlatformOptions(ConfigurationContext& context);
-	static void addConfigurationColorizationOption(ConfigurationContext& context);
-	static void addConfigurationGameOptions(ConfigurationContext& context);
+	static void addConfigurationRow(const ConfigurationContext& context, EsRowAction action);
+	static bool hasConfigurationNeed(const ConfigurationContext& context, const EsSettingsNeed& need);
+	static void addConfigurationEmulatorChoice(const ConfigurationContext& context);
+	static void addConfigurationDecorations(const ConfigurationContext& context);
+	static void addConfigurationFeatures(const ConfigurationContext& context);
+	static void addConfigurationPadToKeyboard(const ConfigurationContext& context);
+	static void addConfigurationBootGame(const ConfigurationContext& context);
 
 	bool checkNetwork();
 	static void checkSelfUpdate(Window* window);

@@ -1,6 +1,7 @@
 //! The rows of the pages of the settings.
 
 use crate::text::Text;
+use es_utils::emulator_features::flag;
 use es_utils::settings_page::{
     self as page, Action, After, Choice, Kind, Need, Part, Store, Unknown,
 };
@@ -42,12 +43,13 @@ impl From<&Choice> for RowChoice {
 #[repr(C)]
 pub struct RowNeed {
     kind: NeedKind,
+    /// The one of `EmulatorFeatures::Features`.
+    feature: u32,
     key: Text,
 }
 
 #[repr(u8)]
 enum NeedKind {
-    Nothing,
     Battery,
     BiosScript,
     GameSettingsScript,
@@ -58,12 +60,16 @@ enum NeedKind {
     NoSuspendScript,
     On,
     Off,
+    ResolutionScript,
+    NotGlobal,
+    Feature,
+    NotOption,
+    Systems,
 }
 
 impl From<Need> for RowNeed {
     fn from(need: Need) -> Self {
         let (kind, key) = match need {
-            Need::Nothing => (NeedKind::Nothing, ""),
             Need::Battery => (NeedKind::Battery, ""),
             Need::BiosScript => (NeedKind::BiosScript, ""),
             Need::GameSettingsScript => (NeedKind::GameSettingsScript, ""),
@@ -74,9 +80,18 @@ impl From<Need> for RowNeed {
             Need::NoSuspendScript => (NeedKind::NoSuspendScript, ""),
             Need::On(key) => (NeedKind::On, key),
             Need::Off(key) => (NeedKind::Off, key),
+            Need::ResolutionScript => (NeedKind::ResolutionScript, ""),
+            Need::NotGlobal(name) => (NeedKind::NotGlobal, name),
+            Need::Feature(name) => (NeedKind::Feature, name),
+            Need::NotOption(name) => (NeedKind::NotOption, name),
+            Need::Systems(names) => (NeedKind::Systems, names),
         };
         Self {
             kind,
+            feature: match need {
+                Need::Feature(name) => flag(name.as_bytes()),
+                _ => 0,
+            },
             key: key.as_bytes().into(),
         }
     }
@@ -175,24 +190,33 @@ impl Row {
     }
 }
 
-/// Gives the rows of a part of a page. `has`: whether what a row needs is there.
+/// Gives the rows of a part of a page. `has`: whether what a row needs is there. `prefix`: of the keys of `Store::Page`.
 ///
 /// # Safety
-/// The functions accept `context`. A row is valid during its call.
+/// `prefix` is valid, and the functions accept `context`. A row is valid during its call.
 #[no_mangle]
 pub unsafe extern "C" fn es_settings_rows(
     part: Part,
+    prefix: Text,
     context: *mut c_void,
     has: unsafe extern "C" fn(*mut c_void, RowNeed) -> bool,
     add: unsafe extern "C" fn(*mut c_void, &Row),
 ) {
+    // SAFETY: guaranteed by the caller
+    let prefix = unsafe { prefix.get() };
     // SAFETY: guaranteed by the caller
     for row in part.rows(|need| unsafe { has(context, need.into()) }) {
         let choices: Vec<RowChoice> = match row.kind {
             Kind::List(choices, _) => choices.iter().map(RowChoice::from).collect(),
             _ => Vec::new(),
         };
+        let mut result = Row::new(row, &choices);
+        let key = [prefix, b".", row.key.as_bytes()].concat();
+        if row.store == Store::Page {
+            result.store = Store::System;
+            result.key = key.as_slice().into();
+        }
         // SAFETY: guaranteed by the caller
-        unsafe { add(context, &Row::new(row, &choices)) };
+        unsafe { add(context, &result) };
     }
 }

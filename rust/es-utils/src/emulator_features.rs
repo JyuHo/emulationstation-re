@@ -62,7 +62,8 @@ pub struct Features {
 const AUTOSAVE: u32 = 256;
 
 /// The number of what ES has its own menu for. The same as `EmulatorFeatures::Features` in C++.
-fn flag(name: &[u8]) -> u32 {
+#[must_use]
+pub fn flag(name: &[u8]) -> u32 {
     match name {
         b"ratio" => 1,
         b"rewind" => 2,

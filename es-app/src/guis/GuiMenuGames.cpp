@@ -21,7 +21,6 @@ void GuiMenuPages::openGamesSettings()
 	addGameBiosSettings(s);
 	addGameSavestateSettings(s);
 	addGameDefaultSettings(s);
-	addGameTranslationSettings(s);
 
 	// Load global custom features
 	addFeatures(CustomFeatures::GlobalFeatures, window, s, "global", "", "", "", _("DEFAULT GLOBAL SETTINGS"));

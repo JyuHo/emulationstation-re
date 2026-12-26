@@ -25,10 +25,10 @@ pub const ROWS: &[Row] = &[
     )
     .times(60_000)
     .then(After::Delays),
-    kind(&[DIM, BLACK, VIDEOS, PICTURES, SUSPEND]).needs(Need::SuspendScript),
-    kind(&[DIM, BLACK, VIDEOS, PICTURES]).needs(Need::NoSuspendScript),
+    kind(&[DIM, BLACK, VIDEOS, PICTURES, SUSPEND]).needs(&[Need::SuspendScript]),
+    kind(&[DIM, BLACK, VIDEOS, PICTURES]).needs(&[Need::NoSuspendScript]),
     switch(tr("STOP MUSIC ON SCREENSAVER"), "StopMusicOnScreenSaver")
-        .needs(Need::On("audio.bgmusic")),
+        .needs(&[Need::On("audio.bgmusic")]),
 ];
 
 const DATE_TIME: Row = switch(tr("SHOW DATE TIME"), "ScreenSaverDateTime").reopening();
@@ -42,7 +42,7 @@ const DATE: Row = list(
         choice(raw("%b %d, %Y"), "%b %d, %Y"),
     ],
 )
-.needs(Need::On("ScreenSaverDateTime"));
+.needs(&[Need::On("ScreenSaverDateTime")]);
 const TIME: Row = list(
     tr("TIME FORMAT"),
     "ScreenSaverTimeFormat",
@@ -52,7 +52,7 @@ const TIME: Row = list(
         choice(raw("%p %I:%M"), "%p %I:%M"),
     ],
 )
-.needs(Need::On("ScreenSaverDateTime"));
+.needs(&[Need::On("ScreenSaverDateTime")]);
 
 const MARQUEE: Row = switch(tr("USE MARQUEE AS GAME INFO"), "ScreenSaverMarquee");
 const DECORATIONS: Row = list(
@@ -64,7 +64,7 @@ const DECORATIONS: Row = list(
         choice(tr("random"), "random"),
     ],
 )
-.needs(Need::DecorationsScript);
+.needs(&[Need::DecorationsScript]);
 const CONTROLS: Row = switch(tr("SCREENSAVER CONTROLS"), "ScreenSaverControls");
 
 const fn text(kind: Kind, label: Label, key: &'static str) -> Row {
@@ -95,8 +95,8 @@ pub const VIDEO: &[Row] = &[
     DATE_TIME,
     DATE,
     TIME,
-    MARQUEE.needs(Need::Off(OWN_VIDEOS)),
-    DECORATIONS.also_needs(Need::Off(OWN_VIDEOS)),
+    MARQUEE.needs(&[Need::Off(OWN_VIDEOS)]),
+    DECORATIONS.needs(&[Need::DecorationsScript, Need::Off(OWN_VIDEOS)]),
     switch(tr("STRETCH VIDEOS"), "StretchVideoOnScreenSaver"),
     switch(tr("MUTE VIDEO AUDIO"), "ScreenSaverVideoMute"),
     CONTROLS,
@@ -106,18 +106,18 @@ pub const VIDEO: &[Row] = &[
         tr("CUSTOM VIDEO DIRECTORY"),
         "SlideshowScreenSaverVideoDir",
     )
-    .needs(Need::On(OWN_VIDEOS)),
+    .needs(&[Need::On(OWN_VIDEOS)]),
     switch(
         tr("USE VIDEOS IN SUBFOLDERS OF CUSTOM DIRECTORY"),
         "SlideshowScreenSaverVideoRecurse",
     )
-    .needs(Need::On(OWN_VIDEOS)),
+    .needs(&[Need::On(OWN_VIDEOS)]),
     text(
         Kind::Typed,
         tr("CUSTOM VIDEO FILE EXTENSIONS"),
         "SlideshowScreenSaverVideoFilter",
     )
-    .needs(Need::On(OWN_VIDEOS)),
+    .needs(&[Need::On(OWN_VIDEOS)]),
 ];
 
 const OWN_IMAGES: &str = "SlideshowScreenSaverCustomImageSource";
@@ -146,16 +146,16 @@ pub const SLIDESHOW: &[Row] = &[
         tr("CUSTOM IMAGE DIRECTORY"),
         "SlideshowScreenSaverImageDir",
     )
-    .needs(Need::On(OWN_IMAGES)),
+    .needs(&[Need::On(OWN_IMAGES)]),
     switch(
         tr("USE IMAGES IN SUBFOLDERS OF CUSTOM DIRECTORY"),
         "SlideshowScreenSaverRecurse",
     )
-    .needs(Need::On(OWN_IMAGES)),
+    .needs(&[Need::On(OWN_IMAGES)]),
     text(
         Kind::Typed,
         tr("CUSTOM IMAGE FILE EXTENSIONS"),
         "SlideshowScreenSaverImageFilter",
     )
-    .needs(Need::On(OWN_IMAGES)),
+    .needs(&[Need::On(OWN_IMAGES)]),
 ];
