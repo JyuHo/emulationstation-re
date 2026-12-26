@@ -1,7 +1,9 @@
 //! The pages of the settings: their rows, where each one keeps its value, and what must follow a change. C++ makes the
 //! components, translates the texts and reads and writes the values.
 
+mod accounts;
 mod developer;
+mod emulation;
 mod games;
 mod interface;
 mod screensaver;
@@ -46,12 +48,13 @@ pub enum Store {
     /// In the configuration of the system.
     System,
     SystemBool,
+    /// The same, but the key starts with the name of the page: "global", a system or a game.
+    Page,
 }
 
 /// What a row or a page needs to be shown.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Need {
-    Nothing,
     Battery,
     BiosScript,
     GameSettingsScript,
@@ -65,6 +68,15 @@ pub enum Need {
     /// A value of `es_settings.cfg`, that is true.
     On(&'static str),
     Off(&'static str),
+    ResolutionScript,
+    /// An option of the file of the features does not take the place of this one.
+    NotGlobal(&'static str),
+    /// The page answers for the next ones. Something that the emulator can do: its name in the file of the features.
+    Feature(&'static str),
+    /// No option of the emulator has this name.
+    NotOption(&'static str),
+    /// One of these systems, when there is no file of the features.
+    Systems(&'static str),
 }
 
 /// What C++ does once a value has changed, before the marks of the row.
@@ -106,6 +118,25 @@ pub enum Action {
     /// The rows that C++ makes.
     SystemVolume,
     OnlyFavorites,
+    Emulator,
+    VideoMode,
+    Shaders,
+    VideoFilters,
+    Decorations,
+    Latency,
+    Translation,
+    TranslationAddress,
+    Features,
+    PadToKeyboard,
+    BootGame,
+    AccountState,
+    AccountName,
+    AccountPassword,
+    AccountKey,
+    UnlockSound,
+    IndexGames,
+    NetplayPort,
+    RelayServer,
 }
 
 /// What a list shows when the value is none of its choices.
@@ -114,6 +145,8 @@ pub enum Action {
 pub enum Unknown {
     /// The first one.
     First,
+    /// "auto" when there is no value yet, or else the first one.
+    Auto,
     /// None is chosen.
     Nothing,
     /// The value itself, that is added. The first one for a negative number.
@@ -161,7 +194,8 @@ pub struct Row {
     pub title: Label,
     pub store: Store,
     pub key: &'static str,
-    pub needs: [Need; 2],
+    /// All of them.
+    pub needs: &'static [Need],
     pub after: After,
     pub marks: u8,
     /// What the number of a slider is multiplied by, to be kept.
@@ -181,7 +215,7 @@ impl Row {
             title: label,
             store,
             key,
-            needs: [Need::Nothing; 2],
+            needs: &[],
             after: After::Nothing,
             marks: 0,
             scale: 1,
@@ -200,13 +234,8 @@ impl Row {
         self
     }
 
-    const fn needs(mut self, need: Need) -> Self {
-        self.needs[0] = need;
-        self
-    }
-
-    const fn also_needs(mut self, need: Need) -> Self {
-        self.needs[1] = need;
+    const fn needs(mut self, needs: &'static [Need]) -> Self {
+        self.needs = needs;
         self
     }
 
@@ -286,10 +315,18 @@ pub enum Part {
     Screensaver,
     ScreensaverVideo,
     ScreensaverSlideshow,
+    /// What the emulators do, for all the systems.
+    Defaults,
+    /// The same for a system or a game.
+    Configuration,
+    Latency,
+    Translation,
+    Achievements,
+    Netplay,
 }
 
 impl Part {
-    pub const ALL: [Self; 11] = [
+    pub const ALL: [Self; 17] = [
         Self::Interface,
         Self::Bios,
         Self::Savestates,
@@ -301,6 +338,12 @@ impl Part {
         Self::Screensaver,
         Self::ScreensaverVideo,
         Self::ScreensaverSlideshow,
+        Self::Defaults,
+        Self::Configuration,
+        Self::Latency,
+        Self::Translation,
+        Self::Achievements,
+        Self::Netplay,
     ];
 
     /// `has`: whether what a row needs is there.
@@ -317,17 +360,22 @@ impl Part {
             Self::Screensaver => screensaver::ROWS,
             Self::ScreensaverVideo => screensaver::VIDEO,
             Self::ScreensaverSlideshow => screensaver::SLIDESHOW,
+            Self::Defaults => emulation::DEFAULTS,
+            Self::Configuration => emulation::CONFIGURATION,
+            Self::Latency => emulation::LATENCY,
+            Self::Translation => emulation::TRANSLATION,
+            Self::Achievements => accounts::ACHIEVEMENTS,
+            Self::Netplay => accounts::NETPLAY,
         };
-        rows.iter().filter(move |row| {
-            let is_met = |need: &Need| *need == Need::Nothing || has(*need);
-            row.needs.iter().all(is_met)
-        })
+        rows.iter()
+            .filter(move |row| row.needs.iter().all(|need| has(*need)))
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::emulator_features::flag;
     use std::collections::HashSet;
 
     fn rows() -> impl Iterator<Item = &'static Row> {
@@ -361,7 +409,9 @@ mod tests {
                 Kind::Switch => {
                     matches!(row.store, Store::Bool | Store::NotBool | Store::SystemBool)
                 }
-                Kind::TextSwitch(on, off) => row.store == Store::System && on != off,
+                Kind::TextSwitch(on, off) => {
+                    matches!(row.store, Store::System | Store::Page) && on != off
+                }
                 Kind::Slider([start, end, step], _) => {
                     matches!(row.store, Store::Int | Store::Float) && start < end && step > 0.0
                 }
@@ -371,11 +421,30 @@ mod tests {
                     values.len() == choices.len()
                         && match row.store {
                             Store::Int => are_numbers,
-                            store => matches!(store, Store::Text | Store::System),
+                            store => matches!(store, Store::Text | Store::System | Store::Page),
                         }
                 }
             };
             assert!(is_right, "{}", row.key);
+        }
+    }
+
+    #[test]
+    fn auto_is_shown_when_there_is_no_value() {
+        for row in rows() {
+            if let Kind::List(choices, unknown) = row.kind {
+                let auto = choices.iter().position(|choice| choice.value == "auto");
+                assert_eq!(auto > Some(0), unknown == Unknown::Auto, "{}", row.key);
+            }
+        }
+    }
+
+    #[test]
+    fn the_features_are_known() {
+        for need in rows().flat_map(|row| row.needs) {
+            if let Need::Feature(name) = need {
+                assert_ne!(flag(name.as_bytes()), 0, "{name}");
+            }
         }
     }
 

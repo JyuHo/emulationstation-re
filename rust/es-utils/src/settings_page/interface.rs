@@ -48,7 +48,7 @@ pub const ROWS: &[Row] = &[
             choice(tr("ICON AND TEXT"), "text"),
         ],
     )
-    .needs(Need::Battery),
+    .needs(&[Need::Battery]),
     group(tr("GAMELIST OPTIONS")),
     reloading(switch(tr("SHOW FAVORITES ON TOP"), "FavoritesFirst")),
     reloading(switch(tr("SHOW HIDDEN FILES"), "ShowHiddenFiles")),

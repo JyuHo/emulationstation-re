@@ -35,11 +35,13 @@ namespace
 	}
 }   // namespace
 
+// "after" and "marks" are followed only if the value is not the one that was there when the page opened.
 // The list only waits for the end of the page when no other row depends on it
 void GuiSettings::addChoiceRow(const EsSettingsRow& row, const SettingsPartLinks& links)
 {
 	const SettingsRowValue value = settingsRowValue(row);
-	auto component = makeChoices(mWindow, row, value.text());
+	const std::string current = value.text();
+	auto component = makeChoices(mWindow, row, current.empty() && row.unknown == EsRowUnknown::Auto ? "auto" : current);
 	const auto save = [component = component.get(), value]
 	{ return value.write(component->getSelected()); };
 	addValueRow(row, links, component, save);

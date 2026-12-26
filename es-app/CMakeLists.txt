@@ -252,7 +252,6 @@ set(ES_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystem.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemXml.h # batocera
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ZaparooSupport.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/LibretroRatio.h # batocera
 )
 
 set(ES_SOURCES
@@ -285,9 +284,7 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuThemeFiles.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuDecorations.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuConfiguration.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuConfigurationVideo.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuConfigurationPlatform.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuConfigurationColorization.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuConfigurationRows.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuConfigurationOptions.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuNetwork.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuWifi.cpp
@@ -558,6 +555,7 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGeneralScreensaverOptions.cpp    
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSettings.cpp    
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSettingsPart.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSettingsPartChange.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSettingsPartChoices.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSettingsPartRows.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSettingsPartText.cpp
@@ -925,7 +923,6 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemDrives.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemMisc.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ZaparooSupport.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/LibretroRatio.cpp # batocera
     ${CMAKE_CURRENT_SOURCE_DIR}/src/BuildInfo.cpp
 )
 

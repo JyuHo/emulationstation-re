@@ -6,19 +6,6 @@
 #include "guis/SettingsRow.h"
 #include "utils/RustText.h"
 
-// For a row that does not wait for the end of the page: what to do each time it moves
-std::function<void()> GuiSettings::onMoved(const EsSettingsRow& row, const SettingsPartLinks& links, const std::function<bool()>& save)
-{
-	return [this, save, after = row.after, marks = row.marks, key = Utils::RustText::text(row.key), reopen = row.reopens ? links.reopen : nullptr]
-	{
-		if (!save())
-			return;
-		onValueChanged(after, marks);
-		if (reopen != nullptr)
-			reopen(key);
-	};
-}
-
 // The rows with a value keep a function for the time the page closes: "save" writes the value and returns whether it has changed
 void GuiSettings::addValueRow(const EsSettingsRow& row, const SettingsPartLinks& links, const std::shared_ptr<GuiComponent>& component, const std::function<bool()>& save)
 {
@@ -42,9 +29,17 @@ void GuiSettings::addSwitchRow(const EsSettingsRow& row, const SettingsPartLinks
 	const std::string on = Utils::RustText::text(row.on);
 	const std::string off = Utils::RustText::text(row.off);
 
-	auto component = std::make_shared<SwitchComponent>(mWindow, isText ? value.text() == on : value.isOn());
-	const auto save = [component = component.get(), value, isText, on, off]
-	{ return isText ? value.write(component->getState() ? on : off) : value.turn(component->getState()); };
+	const bool wasOn = isText ? value.text() == on : value.isOn();
+
+	// A text that is neither of the two is kept if the switch does not move
+	auto component = std::make_shared<SwitchComponent>(mWindow, wasOn);
+	const auto save = [component = component.get(), value, isText, on, off, wasOn]
+	{
+		const bool isOn = component->getState();
+		if (!isText)
+			return value.turn(isOn);
+		return isOn != wasOn && value.write(isOn ? on : off);
+	};
 	addValueRow(row, links, component, save);
 	if (row.reopens)
 		component->setOnChangedCallback(onMoved(row, links, save));

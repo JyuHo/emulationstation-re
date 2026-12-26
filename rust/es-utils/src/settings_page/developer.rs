@@ -123,7 +123,7 @@ pub const INPUT: &[Row] = &[
         tr("HIDE EMULATIONSTATION WHEN RUNNING A GAME"),
         "HideWindow",
     )
-    .needs(Need::Computer),
+    .needs(&[Need::Computer]),
     Row {
         store: Store::System,
         ..list(
@@ -138,7 +138,7 @@ pub const INPUT: &[Row] = &[
             ],
         )
     }
-    .needs(Need::GameSettingsScript),
+    .needs(&[Need::GameSettingsScript]),
     switch(
         tr("SWITCH CONFIRM & CANCEL BUTTONS IN EMULATIONSTATION"),
         "InvertButtons",

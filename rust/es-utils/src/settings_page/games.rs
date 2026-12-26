@@ -3,13 +3,13 @@
 use super::{choice, entry, group, list, switch, tr, Action, Choice, Kind, Need, Row, Store};
 
 pub const BIOS: &[Row] = &[
-    group(tr("BIOS SETTINGS")).needs(Need::BiosScript),
-    entry(tr("MISSING BIOS CHECK"), Action::MissingBios).needs(Need::BiosScript),
+    group(tr("BIOS SETTINGS")).needs(&[Need::BiosScript]),
+    entry(tr("MISSING BIOS CHECK"), Action::MissingBios).needs(&[Need::BiosScript]),
     switch(
         tr("CHECK BIOS FILES BEFORE RUNNING A GAME"),
         "CheckBiosesAtLaunch",
     )
-    .needs(Need::BiosScript),
+    .needs(&[Need::BiosScript]),
 ];
 
 pub const SAVESTATES: &[Row] = &[

@@ -3,7 +3,7 @@
 #define ES_APP_GUIS_GUI_SETTINGS_H
 
 #include "components/MenuComponent.h"
-#include "es_rust_settings_page.h"
+#include "guis/SettingsPartLinks.h"
 #include "guis/GuiFileBrowser.h"
 
 // Generic settings screen: wraps a MenuComponent with a list of rows, tabs and a save phase.
@@ -12,14 +12,6 @@
 // executed once when the screen closes.
 
 class SwitchComponent;
-
-// What the rows described in Rust need from their page
-struct SettingsPartLinks
-{
-	std::function<void(EsRowAction)> open;            // what the entries do. Called at once for a row that C++ makes
-	std::function<void(const std::string&)> reopen;   // makes the page again: the value of this key has changed
-	std::string chosen;                               // the key of the row where the cursor is, if it is not the first one
-};
 
 // This is just a really simple template for a GUI that calls some save functions when closed.
 class GuiSettings : public GuiComponent

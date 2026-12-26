@@ -2,6 +2,7 @@
 #include "guis/SettingsRow.h"
 
 #include "ApiSystem.h"
+#include "CustomFeatures.h"
 #include "Settings.h"
 #include "VolumeControl.h"
 #include "utils/Platform.h"
@@ -44,7 +45,11 @@ bool hasSettingsNeed(void* /*context*/, EsSettingsNeed need)
 		return Settings::getInstance()->getBool(Utils::RustText::text(need.key));
 	case EsSettingsNeedKind::Off:
 		return !Settings::getInstance()->getBool(Utils::RustText::text(need.key));
+	case EsSettingsNeedKind::ResolutionScript:
+		return hasScript(ApiSystem::RESOLUTION);
+	case EsSettingsNeedKind::NotGlobal:
+		return !CustomFeatures::GlobalFeatures.hasGlobalFeature(Utils::RustText::text(need.key));
 	default:
-		return true;
+		return false;   // only the page knows
 	}
 }
