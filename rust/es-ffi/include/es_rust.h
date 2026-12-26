@@ -1384,24 +1384,6 @@ extern "C"
 	void es_rating_size(float size[2], const float padding[4]);   // gives the side that is 0
 	void es_rating_corners(const float size[2], const float padding[4], float value, bool isRight, EsImageCorner out[8]);   // those that are filled, then the others
 	float es_rating_next(float value);
-	// The bar of a list
-	struct EsScrollRange
-	{
-		float end;
-		float page;
-		float position;
-	};
-	struct EsScrollShowing
-	{
-		int32_t shown;   // in milliseconds
-		int32_t leaving;
-	};
-	uint8_t es_scrollbar_side(EsText text);   // 1: on the other side, 2: out of the list, 3: both
-	void es_scrollbar_place(uint8_t side, const float list[4], const float screen[2], float thickness, bool isVertical, float out[4]);
-	void es_scrollbar_thumb(const EsScrollRange* range, float length, int32_t side, float out[2]);   // its start and its length
-	EsScrollShowing es_scrollbar_show();
-	bool es_scrollbar_update(EsScrollShowing* showing, int32_t elapsed);   // false once it has just disappeared
-	float es_scrollbar_opacity(EsScrollShowing showing);
 	// A slider of the menus. Before min, the value can be left to the emulator
 	struct EsSlider
 	{

@@ -1,9 +1,8 @@
-// Compares the frames, the stars and the bars of the lists of Rust with the C++ code they replaced (reference/).
+// Compares the frames and the stars of Rust with the C++ code they replaced (reference/).
 // Built with -DES_TESTS=ON, run with ctest.
 
 #include "reference/OldWidgets.h"
 
-#include "utils/RustText.h"
 #include "es_rust.h"
 
 #include <cstdio>
@@ -98,45 +97,6 @@ namespace
 		corners(vertices, places, 8, "stars");
 		check(OldWidgets::nextRating(value) == es_rating_next(value), "next star");
 	}
-
-	void bars()
-	{
-		static const char* const WORDS[] = { "left", "top", "reversed", "outer", "inner", "right", "bottom", "le", "ft", " " };
-		std::string text;
-		for (int count = below(4); count > 0; --count)
-			text += WORDS[below(10)];
-		const int side = OldWidgets::side(text);
-		check(side == es_scrollbar_side(Utils::RustText::view(text)), "side " + text);
-
-		const float list[4] = { number(500), number(500), number(1900), number(1000) };
-		const int width = 320 + below(3500);
-		const int height = 240 + below(2000);
-		const float screen[2] = { static_cast<float>(width), static_cast<float>(height) };
-		const float thickness = static_cast<float>(below(300)) / 10000.0f;
-		const bool isVertical = below(3) != 0;
-		float place[4];
-		es_scrollbar_place(static_cast<uint8_t>(side), list, screen, thickness, isVertical, place);
-		check(OldWidgets::placeBar(side, Vector2f(list[0], list[1]), Vector2f(list[2], list[3]), width, height, thickness, isVertical) == Vector4f(place[0], place[1], place[2], place[3]), "place of a bar");
-
-		EsScrollRange range = { number(9000), number(2000), 0.0f };
-		range.position = number(static_cast<int>(range.end) + 1);
-		const float length = number(1200);
-		float thumb[2];
-		es_scrollbar_thumb(&range, length, width, thumb);
-		check(OldWidgets::thumb(range.end, range.page, range.position, length, width) == Vector2f(thumb[0], thumb[1]), "thumb");
-
-		OldWidgets::Showing old;
-		EsScrollShowing now = es_scrollbar_show();
-		bool isVisible = true;
-		for (int i = 0; i < 40; ++i)
-		{
-			const int elapsed = below(200);
-			old.update(elapsed);
-			if (!es_scrollbar_update(&now, elapsed))
-				isVisible = false;
-			check(old.mVisible == isVisible && old.mVisibleTime == now.shown && old.mFadeOutTime == now.leaving && old.opacity() == es_scrollbar_opacity(now), "time of a bar");
-		}
-	}
 }   // namespace
 
 int main()
@@ -145,7 +105,6 @@ int main()
 	{
 		frames();
 		stars();
-		bars();
 	}
 
 	printf("%d frames with other margins on the left and at the top are repaired\n", repaired);

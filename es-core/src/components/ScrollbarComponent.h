@@ -3,58 +3,25 @@
 #ifndef ES_CORE_COMPONENTS_SCROLLBAR_COMPONENT_H
 #define ES_CORE_COMPONENTS_SCROLLBAR_COMPONENT_H
 
-#include "GuiComponent.h"
-#include "components/NinePatchComponent.h"
+#include "components/RustComponent.h"
 
-class ScrollbarComponent : public GuiComponent
+// The bar of a list, for the classes that are still in C++. It is written in Rust: rust/es-utils/src/scrollbar.rs
+class ScrollbarComponent : public RustComponent
 {
-public:
-	ScrollbarComponent(Window* window);
+  public:
+	explicit ScrollbarComponent(Window* window);
 
-	bool isEnabled() { return mEnabled; }
+	bool isEnabled() const;
 
-	void update(int deltaTime) override;
-	void render(const Transform4x4f& parentTrans) override;
-
-	void setContainerBounds(Vector3f position, Vector2f size, bool vertical = true);
-
-	void setRange(float min, float max, float pageSize)
-	{
-		mMin = min;
-		mMax = max;
-		mPage = pageSize;
-	}
-
+	void setContainerBounds(const Vector3f& position, const Vector2f& size, bool vertical = true);
+	void setRange(float min, float max, float pageSize);
 	void setScrollPosition(float position);
 	void onCursorChanged();
 
-	void setColor(unsigned int color) override { mColor = color; };
-
-	void setCornerSize(float corner) { mCornerSize = corner; }
-	void setScrollSize(float size) { mScrollSize = size; }
+	void setColor(unsigned int color) override;
 
 	void loadFromMenuTheme();
 	void fromTheme(const std::shared_ptr<ThemeData>& theme, const std::string& view, const std::string& element, const std::string& containerType);
-
-private:
-
-	float mMin;
-	float mMax;
-	float mPage;
-	float mPosition;
-
-	float mCornerSize;
-	float mScrollSize;
-
-	int	  mVisibleTime;
-	int	  mFadeOutTime;
-
-	unsigned int mColor;
-
-	int mAlignment;   // as es_scrollbar_side gives it
-
-	bool mVertical;
-	bool mEnabled;
 };
 
-#endif // ES_CORE_COMPONENTS_SCROLLBAR_COMPONENT_H
+#endif   // ES_CORE_COMPONENTS_SCROLLBAR_COMPONENT_H
