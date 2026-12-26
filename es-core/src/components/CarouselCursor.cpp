@@ -16,14 +16,6 @@ void CarouselComponent::onCursorChanged(const CursorState& state)
 	// update help style
 	updateHelpPrompts();
 
-	float startPos = mCamOffset;
-
-	float posMax = (float)mEntries.size();
-	float target = (float)mCursor;
-
-	// the shortest way can go over an end
-	const float endPos = es_carousel_nearest(startPos, target, posMax);
-
 	cancelAnimation(1);
 	cancelAnimation(2);
 
@@ -37,18 +29,6 @@ void CarouselComponent::onCursorChanged(const CursorState& state)
 	}
 	else
 		mLastCursorState = state;
-
-	std::string transition_style = Settings::TransitionStyle();
-	if (transition_style == "auto")
-	{
-		if (mDefaultTransition == "instant" || mDefaultTransition == "fade" || mDefaultTransition == "slide" || mDefaultTransition == "fade & slide")
-			transition_style = mDefaultTransition;
-		else
-			transition_style = "slide";
-	}
-
-	if (mLastCursor == mCursor)
-		return;
 
 	if (!mScrollSound.empty())
 		Sound::get(mScrollSound)->play();
@@ -101,21 +81,25 @@ void CarouselComponent::onCursorChanged(const CursorState& state)
 			startLogoStoryboard(*logo);
 	}
 
-	Animation* anim;
-	bool move_carousel = Settings::getInstance()->getBool("MoveCarousel");
-	if (Settings::PowerSaverMode() == "instant")
-		move_carousel = false;
-
-	const bool isAnimated = move_carousel || transition_style == "fade" || transition_style == "fade & slide" || transition_style == "slide";
-	anim = new LambdaAnimation([this, startPos, endPos, posMax, move_carousel](float t)
-	    { this->mCamOffset = move_carousel ? es_carousel_slide(startPos, endPos, posMax, t) : endPos; },
-	    isAnimated ? mTransitionSpeed : 1);
-
 	if (mCursorChangedCallback)
 		mCursorChangedCallback(state);
 
 	mLastCursor = mCursor;
 	mLastCursorState = state;
 
-	setAnimation(anim, 0);
+	moveToCursor();
+}
+
+// The shortest way can go over an end of the carousel
+void CarouselComponent::moveToCursor()
+{
+	const bool slides = Settings::getInstance()->getBool("MoveCarousel") && Settings::PowerSaverMode() != "instant";
+	const auto transition = es_systems_transition(Utils::RustText::view(Settings::TransitionStyle()), Utils::RustText::view(mDefaultTransition));
+
+	updateItems();
+	es_carousel_aim(this->state());
+	setAnimation(new LambdaAnimation([this, slides](float t)
+	                 { es_carousel_go(this->state(), t, slides); },
+	                 slides || transition != ES_SYSTEMS_INSTANT ? mTransitionSpeed : 1),
+	    0);
 }

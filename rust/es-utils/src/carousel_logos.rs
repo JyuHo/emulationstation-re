@@ -36,7 +36,6 @@ pub fn range(camera: f32, shown: i32, count: i32, velocity: i32) -> (i32, i32) {
 }
 
 #[derive(Clone, Copy, Debug)]
-#[repr(C)]
 pub struct Carousel {
     pub size: [f32; 2],
     pub logo: [f32; 2],

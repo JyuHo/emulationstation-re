@@ -140,17 +140,8 @@ extern "C"
 	float es_groups_scroll_at(const EsGroups* groups, float top);
 
 	// A carousel, whose end is followed by its start
-	struct EsCarouselDrag
-	{
-		int32_t by;   // in pixels
-		float length;
-		int32_t shown;   // the number of items on the screen
-		bool isWheel;
-	};
 	float es_carousel_nearest(float from, float to, float count);             // where to go for the shortest way
-	float es_carousel_slide(float from, float to, float count, float time);   // time: from 0 to 1
 	int32_t es_carousel_ten_further(int32_t cursor, bool isForward, int32_t count);
-	int32_t es_carousel_drag(const EsCarouselDrag* drag, float* place, int32_t count);   // gives the item
 
 	// The view of the systems, with the pictures and texts of each one: its extras
 	enum EsSystemsTransition : uint8_t

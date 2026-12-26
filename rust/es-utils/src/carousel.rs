@@ -46,7 +46,6 @@ pub fn ten_further(cursor: i32, is_forward: bool, count: i32) -> i32 {
 
 /// How the mouse moves a carousel.
 #[derive(Clone, Copy)]
-#[repr(C)]
 pub struct Drag {
     /// The pixels since the last time.
     pub by: i32,
@@ -67,22 +66,9 @@ impl Drag {
         if self.is_wheel {
             speed *= 2.0;
         }
-        let place = from + self.by as f32 / speed;
-        let place = if place < 0.0 {
-            place + count as f32
-        } else if place >= count as f32 {
-            place - count as f32
-        } else {
-            place
-        };
-        let item = (f64::from(place) + 0.5) as i32;
-        let item = if item < 0 {
-            item + count
-        } else if item >= count {
-            item - count
-        } else {
-            item
-        };
+        // A long move can go around a short carousel several times
+        let place = (from + self.by as f32 / speed).rem_euclid(count as f32);
+        let item = ((f64::from(place) + 0.5) as i32).rem_euclid(count);
         (place, item)
     }
 }
@@ -137,5 +123,6 @@ mod tests {
             .go(0.0, 4),
             (3.7, 0)
         );
+        assert_eq!(Drag { by: -950, ..drag }.go(0.0, 4), (2.5, 3));
     }
 }

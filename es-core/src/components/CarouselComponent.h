@@ -68,15 +68,7 @@ public:
 	CarouselComponent(Window* window);
 	~CarouselComponent() override;
 
-	void setThemedContext(const std::string& logoName, const std::string& logoTextName, const std::string& elementName, const std::string& className, CarouselType type, CarouselImageSource source)
-	{
-		mThemeLogoName = logoName;
-		mThemeLogoTextName = logoTextName;
-		mThemeElementName = elementName;
-		mThemeClass = className;
-		mType = type;
-		mImageSource = source;
-	}
+	void setThemedContext(const std::string& logoName, const std::string& logoTextName, const std::string& elementName, const std::string& className, CarouselType type, CarouselImageSource source);
 
 	void setDefaultBackground(unsigned int color, unsigned int colorEnd, bool gradientHorizontal);
 
@@ -124,15 +116,22 @@ private:
 	void getCarouselFromTheme(const ThemeData::ThemeElement* elem);
 
 	void startLogoStoryboard(GuiComponent& logo);
-	EsCarouselRange getLogoRange();
+	void updateItems();   // tells them to Rust
+	void updateSide();
 	void updateOffscreenLogos(int deltaTime, int start, int visible);
-	void renderCarousel(const Transform4x4f& parentTrans);	
-	
+	void renderLogos(const Transform4x4f& trans);
+	void moveToCursor();
+
+	CarouselType getType() const;
+	bool isWheel() const;
+	bool isVertical() const;
+	Vector2f getLogoSize() const;
+
 	void ensureLogo(IList<CarouselComponentData, IBindable*>::Entry& entry);
 	void ensureLogos();
 
-	// unit is list index
-	float mCamOffset;
+	// What the theme asks for. The place of the logos, the moves and the mouse are written in Rust: rust/es-utils/src/carousel_widget.rs
+	EsCarouselOptions* mOptions;
 
 	bool mDisable;
 	bool mScreensaverActive;
@@ -153,36 +152,22 @@ private:
 	int mLastCursor;	
 	CursorState mLastCursorState;
 
-	CarouselType			mType;
 	CarouselImageSource		mImageSource;
 
-	float			mLogoScale;
-	float			mLogoRotation;
 	Vector2f		mLogoRotationOrigin;
-	Alignment		mLogoAlignment;
-	int				mMaxLogoCount;
-	Vector2f		mLogoSize;
-	Vector2f		mLogoPos;
+	Alignment mLogoAlignment;
 	std::string		mDefaultTransition;
 	std::string		mScrollSound;
-	float			mTransitionSpeed;
-	float			mMinLogoOpacity;
+	float mTransitionSpeed;
 
 	bool			mAnyLogoHasScaleStoryboard;
 	bool			mAnyLogoHasOpacityStoryboard;
 
-	float			mScaledSpacing;
-
-	// Mouse support
-	int				mPressedCursor;
-	Vector2i		mPressedPoint;	
-
-	unsigned int	mColor;
-	unsigned int    mColorEnd;
-	bool			mColorGradientHorizontal;
-
 public:
-	bool isHorizontalCarousel() { return mType == CarouselType::HORIZONTAL || mType == CarouselType::HORIZONTAL_WHEEL; }
+  bool isHorizontalCarousel()
+  {
+	  return getType() == CarouselType::HORIZONTAL || getType() == CarouselType::HORIZONTAL_WHEEL;
+  }
 };
 
 #endif // ES_APP_VIEWS_SYSTEM_VIEW_H
