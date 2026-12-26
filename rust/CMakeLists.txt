@@ -921,7 +921,14 @@ if(ES_TESTS)
     target_compile_options(es-rust-arguments-parity-tests PRIVATE -ffp-contract=off)
     add_test(NAME es-rust-arguments-parity-tests COMMAND es-rust-arguments-parity-tests)
 
-    add_executable(es-rust-system-extras-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/system_extras_parity_tests.cpp)
+    add_executable(es-rust-system-extras-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/system_extras_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Transform4x4f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector2f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector3f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector4f.cpp
+        ${ES_STRINGUTIL})
     target_include_directories(es-rust-system-extras-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src)
     target_link_libraries(es-rust-system-extras-parity-tests PRIVATE es-rust)
     target_compile_options(es-rust-system-extras-parity-tests PRIVATE -ffp-contract=off)
@@ -1133,6 +1140,7 @@ if(ES_TESTS)
 
     add_executable(es-rust-system-view-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/system_view_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/animations/AnimationController.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/math/Transform4x4f.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector2f.cpp

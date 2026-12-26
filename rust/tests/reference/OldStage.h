@@ -1,8 +1,7 @@
 #pragma once
 
 // The transitions of ViewController before the Rust port, for view_stage_parity_tests.cpp: playViewTransition of
-// ViewControllerNavigate.cpp, launch of ViewControllerLaunchRun.cpp and render of ViewControllerInput.cpp, with the
-// animations of GuiComponentAnimation.cpp.
+// ViewControllerNavigate.cpp, launch of ViewControllerLaunchRun.cpp and render of ViewControllerInput.cpp.
 
 #include "math/Misc.h"
 #include "math/Transform4x4f.h"
@@ -22,18 +21,13 @@ namespace Renderer
 	}
 }   // namespace Renderer
 
-#include "animations/AnimationController.h"
-#include "animations/LambdaAnimation.h"
 #include "reference/LaunchAnimation.h"
 #include "reference/MoveCameraAnimation.h"
+#include "reference/OldAnimations.h"
 
-#include <functional>
-#include <map>
-#include <memory>
 #include <string>
-#include <utility>
 
-class OldStage
+class OldStage : public OldAnimations
 {
   public:
 	Transform4x4f mCamera = Transform4x4f::Identity();
@@ -42,38 +36,6 @@ class OldStage
 	int arrived = 0;
 	int ready = 0;
 	int back = 0;
-
-	OldStage() = default;
-	OldStage(const OldStage&) = delete;
-	OldStage& operator=(const OldStage&) = delete;
-	~OldStage()
-	{
-		cancelAnimation(0);
-		cancelAnimation(3);
-	}
-
-	bool isAnimationPlaying(int slot) const
-	{
-		return mAnimationMap.find(slot) != mAnimationMap.cend();
-	}
-
-	void cancelAnimation(int slot)
-	{
-		auto it = mAnimationMap.find(slot);
-		if (it == mAnimationMap.cend())
-			return;
-		it->second->removeFinishedCallback();
-		mAnimationMap.erase(it);
-	}
-
-	void update(int deltaTime)
-	{
-		for (auto it = mAnimationMap.cbegin(), next = it; it != mAnimationMap.cend(); it = next)
-		{
-			++next;
-			advanceAnimation(it->first, deltaTime);
-		}
-	}
 
 	// 0 for instant, 1 for fade, 2 for slide
 	void playViewTransition(const Vector3f& target, int transition)
@@ -186,30 +148,4 @@ class OldStage
 		Vector3f guiEnd = guiStart + Vector3f(size.x(), size.y(), 0);
 		return guiEnd.x() > viewStart.x() && guiEnd.y() > viewStart.y() && guiStart.x() < viewEnd.x() && guiStart.y() < viewEnd.y();
 	}
-
-  private:
-	void setAnimation(Animation* anim, int delay = 0, std::function<void()> finishedCallback = nullptr, bool reverse = false, int slot = 0)
-	{
-		auto it = mAnimationMap.find(slot);
-		if (it != mAnimationMap.cend())
-		{
-			// its callback can put another one in the slot
-			auto old = std::move(it->second);
-			mAnimationMap.erase(it);
-			old.reset();
-		}
-		mAnimationMap[slot] = std::make_unique<AnimationController>(anim, delay, std::move(finishedCallback), reverse);
-	}
-
-	void advanceAnimation(int slot, int time)
-	{
-		auto it = mAnimationMap.find(slot);
-		if (it == mAnimationMap.cend() || !it->second->update(time))
-			return;
-		auto over = std::move(it->second);
-		mAnimationMap.erase(it);
-		over.reset();
-	}
-
-	std::map<int, std::unique_ptr<AnimationController>> mAnimationMap;
 };

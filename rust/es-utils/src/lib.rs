@@ -146,6 +146,7 @@ pub mod steam_game;
 pub mod steam_grid;
 pub mod system_config;
 pub mod system_extras;
+pub mod system_stage;
 pub mod system_view;
 pub mod systems;
 pub mod table;

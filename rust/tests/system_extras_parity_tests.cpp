@@ -1,16 +1,18 @@
-// Compares the extras of the systems in Rust with the C++ code they replaced: SystemViewRenderExtras.cpp.
+// Compares what the view of the systems draws in Rust with the C++ code it replaced (reference/).
 // Built with -DES_TESTS=ON, run with ctest.
 
-#include "es_rust.h"
+#include "reference/OldSystemExtras.h"
+
+#include "es_rust_systems.h"
 #include "utils/RustText.h"
 
-#include <algorithm>
 #include <cstdio>
 #include <iterator>
+#include <memory>
 #include <random>
-#include <string>
-#include <unordered_set>
-#include <vector>
+
+using OldSystemExtras::Extra;
+using OldSystemExtras::Extras;
 
 namespace
 {
@@ -22,194 +24,154 @@ namespace
 		return static_cast<int>(generator() % static_cast<unsigned int>(limit));
 	}
 
-	void check(bool same, const char* what)
+	void check(bool same, const std::string& what)
 	{
 		if (!same && ++failures <= 10)
-			printf("FAILED %s\n", what);
+			printf("FAILED %s\n", what.c_str());
 	}
-
-	struct Extra
-	{
-		std::string value;
-		EsExtraKind kind;
-		bool isOut;
-		bool isStatic;
-		bool isBackground;
-		bool isWall;
-	};
-
-	using Extras = std::vector<Extra>;
-	using Shows = std::vector<EsExtraShow>;
-	using Values = std::unordered_set<std::string>;
 
 	Extras randomExtras()
 	{
 		static const std::string values[] = { "", "a.png", "b.png", "c.png", "text" };
+		static const float layers[] = { 0, 10, 40, 45, 50, 99 };
 		Extras extras;
 		for (int i = below(7); i > 0; --i)
-			extras.push_back({ values[below(std::size(values))], static_cast<EsExtraKind>(below(3)), below(6) == 0, below(5) == 0, below(4) == 0, false });
+			extras.push_back({ values[below(std::size(values))], static_cast<EsExtraKind>(below(3)), layers[below(6)], false, below(5) == 0, below(4) == 0, false });
 		for (Extra& extra : extras)
 			extra.isWall = extra.kind == EsExtraKind::Picture && below(4) == 0;
 		return extras;
-	}
-
-	// The two sets of paths and values of renderExtras(), then what it did with each extra
-	void showBefore(const Extras& old, const Extras& cursor, Shows& showOld, Shows& showCursor)
-	{
-		Values paths;
-		Values values;
-		for (const Extra& extra : cursor)
-		{
-			if (extra.isOut || extra.isStatic)
-				continue;
-			if (extra.kind == EsExtraKind::Picture)
-				paths.insert(extra.value);
-			else if (extra.kind == EsExtraKind::Text)
-				values.insert(extra.value);
-		}
-		const Values allPaths = paths;
-		const Values allValues = values;
-		for (const Extra& extra : old)
-		{
-			if (extra.isOut || extra.isStatic)
-				continue;
-			if (extra.kind == EsExtraKind::Picture)
-				paths.erase(extra.value);
-			else if (extra.kind == EsExtraKind::Text)
-				values.erase(extra.value);
-		}
-
-		for (const Extra& extra : old)
-		{
-			EsExtraShow show = EsExtraShow::No;
-			if (extra.isOut || extra.isStatic)
-				show = EsExtraShow::No;
-			else if (extra.kind == EsExtraKind::Picture)
-			{
-				if (allPaths.find(extra.value) == allPaths.cend())
-					show = extra.isBackground ? EsExtraShow::Yes : EsExtraShow::Fade;
-				else if (extra.isWall)
-					show = EsExtraShow::Yes;
-			}
-			else if (extra.kind == EsExtraKind::Text && allValues.find(extra.value) == allValues.cend())
-				show = EsExtraShow::Fade;
-			showOld.push_back(show);
-		}
-
-		for (const Extra& extra : cursor)
-		{
-			EsExtraShow show = EsExtraShow::Yes;
-			if (extra.isOut)
-				show = EsExtraShow::No;
-			else if (!extra.isStatic)
-			{
-				if (extra.kind == EsExtraKind::Picture)
-				{
-					if (paths.find(extra.value) != paths.cend())
-						show = EsExtraShow::FadeAndMove;
-					else if (extra.isWall)
-						show = EsExtraShow::Fade;
-				}
-				else if (extra.kind == EsExtraKind::Text && values.find(extra.value) != values.cend())
-					show = EsExtraShow::Fade;
-			}
-			showCursor.push_back(show);
-		}
 	}
 
 	std::vector<EsExtra> toRust(const Extras& extras)
 	{
 		std::vector<EsExtra> items;
 		for (const Extra& extra : extras)
-			items.push_back({ Utils::RustText::view(extra.value), extra.kind, extra.isOut, extra.isStatic, extra.isBackground, extra.isWall });
+			items.push_back({ Utils::RustText::view(extra.value), extra.zIndex, extra.kind, extra.isStatic, extra.isBackground, extra.isWall });
 		return items;
 	}
 
-	void checkFade()
-	{
-		const Extras old = randomExtras();
-		const Extras cursor = randomExtras();
-		Shows showOld;
-		Shows showCursor;
-		showBefore(old, cursor, showOld, showCursor);
+	int currentScreen[2];
 
-		const std::vector<EsExtra> oldItems = toRust(old);
-		const std::vector<EsExtra> cursorItems = toRust(cursor);
-		Shows nowOld(old.size());
-		Shows nowCursor(cursor.size());
-		es_extras_fade({ oldItems.data(), oldItems.size() }, { cursorItems.data(), cursorItems.size() }, nowOld.data(), nowCursor.data());
-		check(nowOld == showOld, "the system that goes");
-		check(nowCursor == showCursor, "the system that comes");
+	bool isSeen(const float* place, const float* size)
+	{
+		Transform4x4f trans = Transform4x4f::Identity();
+		std::copy_n(place, 16, &trans.r0().x());
+		return OldSystemExtras::View::isVisible(trans, Vector2f(size[0], size[1]), currentScreen);
 	}
 
-	float round(float number)
+	// Writes the steps as the old code does
+	void addStep(void* out, const EsSystemsStep* step)
 	{
-		return static_cast<float>(static_cast<int>(number + 0.5));
-	}
-
-	float place(int size)
-	{
-		return below(4) == 0 ? static_cast<float>(size * (below(3) - 1)) : static_cast<float>(below(size * 18) - size * 9) / 7.0f;
-	}
-
-	void checkArea()
-	{
-		const int32_t screen[2] = { 320 + below(3000), 240 + below(2000) };
-		const float translation[2] = { place(screen[0]), place(screen[1]) };
-		const float mSize[2] = { static_cast<float>(screen[0]) + (below(3) == 0 ? 0.4f : 0.0f), static_cast<float>(screen[1]) };
-		const bool isHorizontal = below(2) == 0;
-
-		int size[2] = { static_cast<int>(round(mSize[0])), static_cast<int>(round(mSize[1])) };
-		const int axis = isHorizontal ? 0 : 1;
-		if (translation[axis] >= 0 && translation[axis] <= screen[axis] && translation[axis] + mSize[axis] > screen[axis])
-			size[axis] = screen[axis] - translation[axis];
-		const int before[4] = { static_cast<int>(round(translation[0])), static_cast<int>(round(translation[1])), size[0], size[1] };
-
-		int32_t area[4];
-		es_extras_area(translation, mSize, screen, isHorizontal, area);
-		check(std::equal(before, before + 4, area), "the area of a system");
-
-		bool isSeen = true;
-		bool popClip = false;
-		int part[4] = { area[0], area[1], area[2], area[3] };
-		if (translation[0] > screen[0] || translation[1] > screen[1])
-			isSeen = false;
-		else if (translation[0] < 0)
+		auto& recorder = *static_cast<OldSystemExtras::View*>(out);
+		Transform4x4f place = Transform4x4f::Identity();
+		std::copy_n(step->place, 16, &place.r0().x());
+		switch (step->kind)
 		{
-			const int x = round(size[0] + translation[0]);
-			isSeen = popClip = x != 0;
-			if (isSeen)
-			{
-				part[0] = 0;
-				part[2] = x;
-			}
+		case EsSystemsStepKind::Clip:
+			recorder.clip(step->area[0], step->area[1], step->area[2], step->area[3]);
+			break;
+		case EsSystemsStepKind::EndOfClip:
+			recorder.drawn.emplace_back("end");
+			break;
+		case EsSystemsStepKind::Extra:
+			recorder.extra(static_cast<int>(step->system), step->extra, place, step->opacity);
+			break;
+		case EsSystemsStepKind::Backgrounds:
+			recorder.drawn.emplace_back("backgrounds");
+			break;
+		case EsSystemsStepKind::Carousel:
+			recorder.drawn.emplace_back("carousel");
+			break;
+		case EsSystemsStepKind::Information:
+			recorder.drawn.emplace_back("information");
+			break;
 		}
-		else if (translation[1] < 0)
+	}
+
+	// A stage somewhere in a move, from a system to another
+	class Moving
+	{
+	  public:
+		Moving(int count, int cursor)
+		    : stage(es_systems_new(), es_systems_free)
 		{
-			const int y = round(size[1] + translation[1]);
-			isSeen = popClip = y != 0;
-			if (isSeen)
-			{
-				part[1] = 0;
-				part[3] = y;
-			}
+			go(count, below(count), ES_SYSTEMS_INSTANT);
+			es_systems_finish(stage.get());
+			go(count, cursor, static_cast<EsSystemsTransition>(below(4)));
+			es_systems_update(stage.get(), below(5) == 0 ? 500 : below(300));
 		}
 
-		bool isPart = false;
-		check(es_extras_seen(translation, screen, area, &isPart) == isSeen && isPart == popClip, "whether an extra that does not move is seen");
-		check(std::equal(part, part + 4, area), "the part that is seen");
+		std::unique_ptr<EsSystemStage, decltype(&es_systems_free)> stage;
+
+	  private:
+		void go(int count, int cursor, EsSystemsTransition transition)
+		{
+			const EsSystemsSelection selection = { cursor, count, 400.0f, 0.0f, transition, true, 0, false };
+			es_systems_select(stage.get(), &selection);
+		}
+	};
+
+	size_t checkDrawing()
+	{
+		const int count = 1 + below(5);
+		const int cursor = below(count);
+		const Moving moving(count, cursor);
+		const EsSystemsSeen& seen = *es_systems_seen(moving.stage.get());
+
+		OldSystemExtras::View old;
+		for (int i = 0; i < count; ++i)
+			old.mEntries.push_back(randomExtras());
+		currentScreen[0] = old.screen[0] = 320 + below(3000);
+		currentScreen[1] = old.screen[1] = 240 + below(2000);
+		old.mSize = Vector2f(static_cast<float>(old.screen[0]) + (below(3) == 0 ? 0.4f : 0.0f), static_cast<float>(old.screen[1]));
+		old.mCursor = cursor;
+		old.mExtrasCamOffset = seen.extras;
+		old.mExtrasFadeOpacity = seen.fade;
+		old.mExtrasFadeMove = seen.shift;
+		old.mExtrasFadeOldCursor = seen.fading;
+		old.mExtraTransitionHorizontal = below(2) == 0;
+		old.isShowing = below(6) != 0;
+		old.carouselZIndex = below(3) == 0 ? 50.0f : 40.0f;
+		old.infoZIndex = below(3) == 0 ? 40.0f : 50.0f;
+
+		Transform4x4f trans = Transform4x4f::Identity();
+		if (below(4) == 0)
+			trans.translate(Vector3f(static_cast<float>(below(4000) - 2000) / 7.0f, static_cast<float>(below(4000) - 2000) / 7.0f, 0));
+		old.render(trans);
+
+		EsSystemsScene scene = { {}, { old.mSize.x(), old.mSize.y() }, { old.screen[0], old.screen[1] }, cursor, count, old.carouselZIndex, old.infoZIndex, old.mExtraTransitionHorizontal, old.isShowing };
+		std::copy_n(&trans.r0().x(), 16, scene.place);
+		int32_t visible[4];
+		const size_t shown = es_systems_visible(moving.stage.get(), cursor, count, visible);
+		std::vector<std::vector<EsExtra>> items;
+		std::vector<EsSystemExtras> systems;
+		for (size_t i = 0; i < shown; ++i)
+			items.push_back(toRust(old.mEntries[visible[i]]));
+		for (size_t i = 0; i < shown; ++i)
+			systems.push_back({ visible[i], { items[i].data(), items[i].size() } });
+
+		OldSystemExtras::View now;
+		es_systems_draw(moving.stage.get(), &scene, { systems.data(), systems.size() }, isSeen, &now, addStep);
+		check(now.drawn == old.drawn, "what is drawn");
+		if (now.drawn != old.drawn && failures <= 3)
+			for (size_t i = 0; i < std::max(now.drawn.size(), old.drawn.size()); ++i)
+				if (i >= now.drawn.size() || i >= old.drawn.size() || now.drawn[i] != old.drawn[i])
+				{
+					printf("  before: %s\n  now:    %s\n", i < old.drawn.size() ? old.drawn[i].c_str() : "-", i < now.drawn.size() ? now.drawn[i].c_str() : "-");
+					break;
+				}
+		return seen.fade != 0.0f ? 1 : 0;
 	}
 }   // namespace
 
 int main()
 {
-	for (int i = 0; i < 500000; ++i)
-	{
-		checkFade();
-		checkArea();
-	}
+	size_t fades = 0;
+	for (int i = 0; i < 150000; ++i)
+		fades += checkDrawing();
+	check(fades > 20000, "too few fades");
 
 	if (failures == 0)
-		printf("OK: the same as the C++ code\n");
+		printf("OK: the same as the C++ code, %zu fades\n", fades);
 	return failures == 0 ? 0 : 1;
 }

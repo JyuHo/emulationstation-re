@@ -240,6 +240,7 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/GamePictures.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemView.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/StartingGame.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemViewDrawnExtras.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/ViewController.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/UIModeController.h
 
@@ -869,7 +870,8 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemViewVisible.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemViewCursorMove.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemViewRender.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemViewRenderExtras.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemViewScene.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemViewDrawnExtras.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemViewExtras.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemViewHelp.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/ViewController.cpp

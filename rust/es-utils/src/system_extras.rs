@@ -1,7 +1,13 @@
 //! The pictures and texts of the systems (the extras): which ones fade when another system comes, and the part of the
 //! screen where they are drawn.
 
+use crate::geometry::Transform;
+use crate::{system_stage, system_view};
 use std::collections::HashSet;
+
+/// The layers go from one to the other.
+const FIRST_LAYER: f32 = i16::MIN as f32;
+const LAST_LAYER: f32 = i16::MAX as f32;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
@@ -26,10 +32,8 @@ pub struct Extra<'a> {
     pub is_wall: bool,
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-#[repr(u8)]
-pub enum Show {
-    #[default]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Show {
     No,
     Yes,
     /// Appears or disappears
@@ -47,7 +51,7 @@ fn values<'a>(extras: &[Extra<'a>], kind: Kind) -> HashSet<&'a [u8]> {
 }
 
 /// The extras of the system that goes, drawn before those of the new one.
-pub fn old(old: &[Extra], new: &[Extra]) -> Vec<Show> {
+fn old(old: &[Extra], new: &[Extra]) -> Vec<Show> {
     let [pictures, texts] = [Kind::Picture, Kind::Text].map(|kind| values(new, kind));
     let show = |extra: &Extra| match extra.kind {
         _ if extra.is_out || extra.is_static => Show::No,
@@ -60,7 +64,7 @@ pub fn old(old: &[Extra], new: &[Extra]) -> Vec<Show> {
 }
 
 /// The extras of the system that comes.
-pub fn new(old: &[Extra], new: &[Extra]) -> Vec<Show> {
+fn new(old: &[Extra], new: &[Extra]) -> Vec<Show> {
     let [pictures, texts] = [Kind::Picture, Kind::Text].map(|kind| values(old, kind));
     let show = |extra: &Extra| match extra.kind {
         _ if extra.is_out => Show::No,
@@ -82,7 +86,7 @@ fn round(value: f32) -> i32 {
 
 /// Where a system is drawn. It does not go over the end of the screen on the side it moves to. `place` is where the
 /// view of the system is.
-pub fn area(place: [f32; 2], size: [f32; 2], screen: [i32; 2], is_horizontal: bool) -> Area {
+fn area(place: [f32; 2], size: [f32; 2], screen: [i32; 2], is_horizontal: bool) -> Area {
     let mut area = [place[0], place[1], size[0], size[1]].map(round);
     let axis = usize::from(!is_horizontal);
     let end = screen[axis] as f32;
@@ -94,14 +98,14 @@ pub fn area(place: [f32; 2], size: [f32; 2], screen: [i32; 2], is_horizontal: bo
 
 /// What is seen of an extra that does not move with its system.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Seen {
+enum Seen {
     Nothing,
     All,
     Part(Area),
 }
 
 /// `size` is the one of the area of the system.
-pub fn seen(place: [f32; 2], size: [i32; 2], screen: [i32; 2]) -> Seen {
+fn seen(place: [f32; 2], size: [i32; 2], screen: [i32; 2]) -> Seen {
     let [width, height] = size;
     let left = |axis: usize| round(size[axis] as f32 + place[axis]);
     if place[0] > screen[0] as f32 || place[1] > screen[1] as f32 {
@@ -118,6 +122,224 @@ pub fn seen(place: [f32; 2], size: [i32; 2], screen: [i32; 2]) -> Seen {
         }
     } else {
         Seen::All
+    }
+}
+
+/// What the view of the systems draws, in this order.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Step {
+    /// Only this part of the screen is drawn until the end of the clip.
+    Clip(Area),
+    EndOfClip,
+    /// An extra of a system, by their numbers. `opacity` is the part of its own one that it keeps.
+    Extra {
+        system: usize,
+        extra: usize,
+        place: Transform,
+        opacity: f32,
+    },
+    /// The pictures that are the same for all the systems.
+    Backgrounds,
+    Carousel,
+    Information,
+}
+
+/// An extra and its layer.
+#[derive(Clone, Copy, Debug)]
+pub struct Layered<'a> {
+    pub extra: Extra<'a>,
+    pub layer: f32,
+}
+
+/// The view of the systems.
+#[derive(Clone, Copy)]
+#[repr(C)]
+pub struct Scene {
+    pub place: Transform,
+    pub size: [f32; 2],
+    pub screen: [i32; 2],
+    pub cursor: i32,
+    pub count: i32,
+    /// The layers of the carousel and of the information
+    pub carousel: f32,
+    pub information: f32,
+    pub is_horizontal: bool,
+    /// Without it, only the selected system is drawn.
+    pub is_shown: bool,
+}
+
+/// Draws the systems. `extras_of` gives the extras of a system, `is_seen` whether a system at this place is on the screen.
+pub struct Drawing<'a, 'b> {
+    pub scene: Scene,
+    pub seen: system_stage::Seen,
+    pub extras_of: &'b dyn Fn(i32) -> &'b [Layered<'a>],
+    pub is_seen: &'b dyn Fn(&Transform) -> bool,
+}
+
+impl<'a> Drawing<'a, '_> {
+    pub fn steps(&self) -> Vec<Step> {
+        let Scene {
+            carousel,
+            information,
+            ..
+        } = self.scene;
+        let mut middle = [Step::Carousel, Step::Information];
+        let mut layers = [carousel, information];
+        if carousel > information {
+            middle.reverse();
+            layers.reverse();
+        }
+        let mut steps = Vec::new();
+        self.layer(FIRST_LAYER, layers[0], &mut steps);
+        steps.extend([Step::Backgrounds, middle[0]]);
+        self.layer(layers[0], layers[1], &mut steps);
+        steps.push(middle[1]);
+        self.layer(layers[1], LAST_LAYER, &mut steps);
+        steps
+    }
+
+    fn extras(&self, system: i32, from: f32, to: f32) -> Vec<Extra<'a>> {
+        if !(0..self.scene.count).contains(&system) {
+            return Vec::new();
+        }
+        let extras = (self.extras_of)(system).iter();
+        let extras = extras.map(|extra| Extra {
+            is_out: extra.layer < from || extra.layer >= to,
+            ..extra.extra
+        });
+        extras.collect()
+    }
+
+    /// The view moved by a number of systems.
+    fn moved(&self, from: &Transform, systems: f32) -> Transform {
+        let [width, height] = self.scene.size;
+        let mut place = *from;
+        place.translate(if self.scene.is_horizontal {
+            [systems * width, 0.0, 0.0]
+        } else {
+            [0.0, systems * height, 0.0]
+        });
+        place
+    }
+
+    fn layer(&self, from: f32, to: f32, steps: &mut Vec<Step>) {
+        let Scene {
+            place,
+            size,
+            cursor,
+            count,
+            ..
+        } = self.scene;
+        let whole = size.map(|length| length as i32);
+        steps.push(Step::Clip([0, 0, whole[0], whole[1]]));
+        let extras = self.extras(cursor, from, to);
+        let mut shows = vec![Show::Yes; extras.len()];
+        let fading = self.seen.fading;
+        if self.seen.fade != 0.0 {
+            if (0..count).contains(&fading) && fading != cursor {
+                let gone = self.extras(fading, from, to);
+                shows = new(&gone, &extras);
+                let corner = [place.0[12] as i32, place.0[13] as i32];
+                steps.push(Step::Clip([corner[0], corner[1], whole[0], whole[1]]));
+                self.gone(&old(&gone, &extras), steps);
+                steps.push(Step::EndOfClip);
+            } else {
+                shows = new(&extras, &extras);
+            }
+        }
+        let first = self.seen.extras as i32;
+        let last = (self.seen.extras + 0.99999) as i32;
+        for column in first..=last {
+            let system = column.rem_euclid(count);
+            if system == cursor {
+                if self.seen.fade == 0.0 || system != fading {
+                    self.system(system, column, &extras, &shows, steps);
+                }
+            } else if self.seen.fade == 0.0 && self.scene.is_shown {
+                let extras = self.extras(system, from, to);
+                self.system(
+                    system,
+                    column,
+                    &extras,
+                    &vec![Show::Yes; extras.len()],
+                    steps,
+                );
+            }
+        }
+        steps.push(Step::EndOfClip);
+    }
+
+    fn gone(&self, shows: &[Show], steps: &mut Vec<Step>) {
+        for (extra, show) in shows.iter().enumerate() {
+            let opacity = match show {
+                Show::Fade => self.seen.fade,
+                Show::Yes => 1.0,
+                _ => continue,
+            };
+            steps.push(Step::Extra {
+                system: self.seen.fading as usize,
+                extra,
+                place: self.scene.place,
+                opacity,
+            });
+        }
+    }
+
+    fn system(
+        &self,
+        system: i32,
+        column: i32,
+        extras: &[Extra],
+        shows: &[Show],
+        steps: &mut Vec<Step>,
+    ) {
+        let Scene {
+            size,
+            screen,
+            cursor,
+            count,
+            is_horizontal,
+            ..
+        } = self.scene;
+        let place = self.moved(&self.scene.place, column as f32 - self.seen.extras);
+        if !(self.is_seen)(&place) {
+            return;
+        }
+        let corner = [place.0[12], place.0[13]];
+        let area = area(corner, size, screen, is_horizontal);
+        steps.push(Step::Clip(area));
+        for (index, (extra, show)) in extras.iter().zip(shows).enumerate() {
+            if extra.is_out || *show == Show::No {
+                continue;
+            }
+            let draw = |place, opacity| Step::Extra {
+                system: system as usize,
+                extra: index,
+                place,
+                opacity,
+            };
+            if extra.is_static {
+                let whole = draw(self.scene.place, 1.0);
+                match seen(corner, [area[2], area[3]], screen) {
+                    Seen::Nothing => {}
+                    Seen::All => steps.push(whole),
+                    Seen::Part(part) => steps.extend([Step::Clip(part), whole, Step::EndOfClip]),
+                }
+                continue;
+            }
+            let mut place = place;
+            if *show == Show::FadeAndMove && self.seen.shift != 0.0 {
+                let by = system_view::shift(self.seen.fading, cursor, count, self.seen.shift);
+                place = self.moved(&place, by);
+            }
+            let opacity = if *show == Show::Yes {
+                1.0
+            } else {
+                1.0 - self.seen.fade
+            };
+            steps.push(draw(place, opacity));
+        }
+        steps.push(Step::EndOfClip);
     }
 }
 

@@ -144,7 +144,7 @@ void SystemView::showNavigationBar(const std::string& title, const std::function
 
 				    delete gs;
 
-				    pthis->mLastCursor = -1;
+				    es_systems_forget(pthis->mStage.get());
 				    pthis->onCursorChanged(CURSOR_STOPPED); }, "", sel == mf);
 
 			man = mf;
