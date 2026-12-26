@@ -44,6 +44,47 @@ extern "C"
 		size_t count;
 	};
 	void es_probe_vertices(EsFrameProbe* probe, EsVertices vertices);
+
+	// Renderer::GpuVertex: what is sent to the graphics card
+	struct EsCorner
+	{
+		float place[4];
+		uint32_t color;
+	};
+	struct EsCorners
+	{
+		const EsCorner* items;
+		size_t count;
+	};
+	void es_corners_pack(EsVertices vertices, EsCorner* out);
+	void es_corners_size(EsVertices vertices, float (*size)[2]);   // what is drawn, for the shaders
+
+	// The rectangles, that are sent together as long as they are drawn the same way
+	enum class EsQuadTexture : uint8_t
+	{
+		None,
+		Missing,
+		Alpha,   // the letters
+		Color
+	};
+	struct EsQuads
+	{
+		size_t count;
+		size_t step;     // from one rectangle to the next, in corners
+		size_t offset;   // of the first corner
+	};
+	EsQuads es_quads_waiting(EsVertices strip, EsQuadTexture texture);                                 // none: it is drawn alone
+	void es_quads_put(const float* matrix, EsVertices vertices, EsQuads quads, EsCorner* out);   // 16 numbers for the matrix, 4 corners for each quad
+	void es_quads_indices(uint16_t count, uint16_t* out);                                              // 6 for each one
+	void es_quads_triangles(EsCorners corners, EsCorner* out);                                         // 6 corners for each one
+
+	// The memory of the graphics card for the corners
+	struct EsStream
+	{
+		size_t capacity;
+		size_t used;
+	};
+	size_t es_stream_reserve(EsStream* stream, size_t count, bool* isNew);   // isNew: with a new memory, of this capacity
 }
 
 #endif   // ES_RUST_RENDER_H

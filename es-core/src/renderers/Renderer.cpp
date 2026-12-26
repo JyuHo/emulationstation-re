@@ -11,7 +11,8 @@
 #include "Settings.h"
 #include "utils/StringUtil.h"
 
-#include "es_rust_render.h"
+#include "RendererRust.h"
+#include "VertexRust.h"
 #include <SDL3/SDL.h>
 #include <algorithm>
 #include <atomic>
@@ -60,9 +61,7 @@ namespace Renderer
 
 	static void hashVertices(const Vertex* vertices, const unsigned int count)
 	{
-		static_assert(sizeof(Vertex) == sizeof(EsVertex) && offsetof(Vertex, tex) == 8 && offsetof(Vertex, col) == offsetof(EsVertex, color));
-		static_assert(offsetof(Vertex, cornerRadius) == offsetof(EsVertex, cornerRadius) && offsetof(Vertex, customShader) == offsetof(EsVertex, shader));
-		es_probe_vertices(&probe, { reinterpret_cast<const EsVertex*>(vertices), vertices == nullptr ? 0 : count });
+		es_probe_vertices(&probe, toRust(vertices, count));
 
 		// A custom shader gets the frame counter as a uniform: it can change every frame.
 		if (vertices != nullptr && std::any_of(vertices, vertices + count, [](const Vertex& v)
