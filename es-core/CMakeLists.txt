@@ -106,7 +106,9 @@ set(CORE_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/VideoVlcComponent.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/VolumeInfoComponent.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/MultiLineMenuEntry.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/RustCanvas.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/RustComponent.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/RustThemeComponent.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ScrollbarComponent.h	
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ComponentTab.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/WebImageComponent.h
@@ -391,7 +393,10 @@ set(CORE_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/components/VideoVlcPropertySet.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/components/VideoVlcControls.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/VolumeInfoComponent.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/RustCanvas.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/RustCanvasTexture.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/RustComponent.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/RustThemeComponent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ScrollbarComponent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/MultiLineMenuEntry.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ComponentTab.cpp

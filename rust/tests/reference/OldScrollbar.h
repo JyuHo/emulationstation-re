@@ -3,21 +3,10 @@
 // ScrollbarComponent before Rust, with the drawing written down. Only for the tests.
 
 #include "OldWidgets.h"
-
-#include <vector>
+#include "WidgetRecorder.h"
 
 namespace OldScrollbar
 {
-	// What was asked of the renderer: 'm' for the matrix, 'r' for a rectangle, 'o' for one with round corners
-	struct Drawing
-	{
-		char kind;
-		std::vector<float> numbers;
-		unsigned int color;
-
-		bool operator==(const Drawing&) const = default;
-	};
-
 	struct Bar
 	{
 		float mMin = 0;
@@ -107,18 +96,20 @@ namespace OldScrollbar
 			const float opacity = mFadeOutTime == 0 ? 1.0f : mFadeOutTime / 350.0f;
 			const unsigned int color = (mColor & 0xFFFFFF00) | (unsigned char)((mColor & 0xFF) * opacity);
 
-			std::vector<Drawing> result = { { 'm', { parent.x() + mCorner.x(), parent.y() + mCorner.y() }, 0 } };
+			std::vector<Drawing> result = { { 'm', { parent.x() + mCorner.x(), parent.y() + mCorner.y() }, {} } };
+			const Drawing children = { 'c', result[0].numbers, {} };
 			std::vector<float> area = { 0, thumb.x(), mSize.x(), thumb.y() };
 			if (!mVertical)
 				area = { thumb.x(), 0, thumb.y(), mSize.y() };
 
 			if (mCornerSize == 0 || mSize.x() < radius / 2.0)
-				result.push_back({ 'r', area, color });
+				result.push_back({ 'r', area, { color } });
 			else
 			{
 				area.push_back(radius);
-				result.push_back({ 'o', area, color });
+				result.push_back({ 'o', area, { color } });
 			}
+			result.push_back(children);
 			return result;
 		}
 	};

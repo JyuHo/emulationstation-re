@@ -98,6 +98,7 @@ pub mod platform_services;
 pub mod platforms;
 pub mod quads;
 pub mod rating;
+pub mod rectangle;
 pub mod release;
 pub mod replace;
 pub mod romm;
