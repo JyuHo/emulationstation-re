@@ -89,6 +89,7 @@ pub mod menu_layout;
 pub mod menu_row;
 pub mod menu_strip;
 pub mod menu_strip_drawing;
+pub mod menu_widget;
 pub mod metadata;
 pub mod msg_box;
 pub mod netplay_games;

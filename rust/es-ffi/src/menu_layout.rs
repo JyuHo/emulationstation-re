@@ -1,43 +1,80 @@
-//! The size of a menu.
+//! The base of the menus.
 
+use crate::component_tree::Node;
 use crate::list::List;
 use crate::text::Text;
-use es_utils::menu_layout::{self, Around, Buttons, Screen};
+use es_utils::component::Pair;
+use es_utils::menu_layout::{self, Buttons, Screen};
+use es_utils::menu_widget::{Header, MenuView, Parts, Picture, Rows};
 
-/// `subtitle`: its height, or null if there is none.
+fn get(node: &mut Node) -> &mut MenuView {
+    node.widget::<MenuView>().0
+}
+
+/// Makes a menu of a component.
 #[no_mangle]
-pub extern "C" fn es_menu_title(screen: Screen, letters: f32, subtitle: Option<&f32>) -> f32 {
-    screen.title(letters, subtitle.copied())
+pub extern "C" fn es_menu_init(node: &mut Node) {
+    node.widget = Some(Box::<MenuView>::default());
+}
+
+/// To call before the other functions when they may have changed.
+#[no_mangle]
+pub extern "C" fn es_menu_set_parts(node: &mut Node, parts: &Parts) {
+    get(node).set_parts(*parts);
+}
+
+/// The height that it cannot pass. Returns whether it changes.
+#[no_mangle]
+pub extern "C" fn es_menu_set_most(node: &mut Node, most: f32) -> bool {
+    get(node).set_most(most)
+}
+
+/// Returns whether it changes.
+#[no_mangle]
+pub extern "C" fn es_menu_set_tab(node: &mut Node, tab: i32) -> bool {
+    get(node).set_tab(tab)
 }
 
 #[no_mangle]
-pub extern "C" fn es_menu_title_part(screen: Screen, letters: f32, subtitle: f32) -> f32 {
-    screen.title_part(letters, subtitle)
+pub extern "C" fn es_menu_tab(node: &mut Node) -> i32 {
+    get(node).tab
 }
 
-#[no_mangle]
-pub extern "C" fn es_menu_width(screen: Screen) -> f32 {
-    screen.menu_width()
-}
-
-#[no_mangle]
-pub extern "C" fn es_menu_no_buttons(screen: Screen, text: f32) -> f32 {
-    screen.no_buttons(text)
-}
-
-/// Writes the width then the height.
+/// Writes the width then the height. `rows`: the heights of those of the list.
 ///
 /// # Safety
 /// The list of the heights is valid.
 #[no_mangle]
-pub unsafe extern "C" fn es_menu_size(
-    screen: Screen,
-    around: &Around,
-    rows: List<f32>,
-    size: &mut [f32; 2],
-) {
+pub unsafe extern "C" fn es_menu_size(node: &mut Node, rows: List<f32>, size: &mut Pair) {
     // SAFETY: guaranteed by the caller
-    *size = screen.menu(*around, unsafe { rows.get() });
+    *size = get(node).size(unsafe { rows.get() });
+}
+
+/// The heights of the rows around the list.
+#[no_mangle]
+pub extern "C" fn es_menu_rows(node: &mut Node) -> Rows {
+    get(node).rows()
+}
+
+/// The part of the title that is above the subtitle.
+#[no_mangle]
+pub extern "C" fn es_menu_title_part(node: &mut Node) -> f32 {
+    get(node).title_part()
+}
+
+/// The room of the title and of its picture.
+#[no_mangle]
+pub extern "C" fn es_menu_header(node: &mut Node, picture: Picture) -> Header {
+    let (menu, state) = node.widget::<MenuView>();
+    menu.header(picture, state.place.size[0])
+}
+
+/// The middle of the picture that is instead of the title.
+#[no_mangle]
+pub extern "C" fn es_menu_picture_place(node: &mut Node, out: &mut Pair) {
+    let (menu, state) = node.widget::<MenuView>();
+    let [x, y, _] = state.place.position;
+    *out = menu.picture_place([x, y], state.place.size[0]);
 }
 
 /// Writes the part of the width of each button in `parts`.
