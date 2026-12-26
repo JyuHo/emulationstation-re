@@ -11,6 +11,7 @@
 #include "ThemeData.h"
 #include <memory>
 #include "anim/ThemeStoryboard.h"
+#include "ComponentState.h"
 
 class Animation;
 class AnimationController;
@@ -41,10 +42,6 @@ enum class ExtraType : unsigned int
 };
 
 #define GetComponentScreenRect(tx, sz) Renderer::getScreenRect(tx, sz)
-
-struct EsComponentChange;
-struct EsComponentPlace;
-struct EsComponentSpace;
 
 class GuiComponent
 {
@@ -245,7 +242,6 @@ public:
 	void			updateSelf(int deltaTime); // updates animations
 	void			updateChildren(int deltaTime); // updates animations
 
-	EsComponentPlace getPlace() const;
 	EsComponentSpace getSpace() const;   // what the properties of the themes are parts of
 	void apply(const EsComponentChange& change);
 	// Where the parent puts this one: false if it does not
@@ -258,33 +254,32 @@ public:
 	GuiComponent* mParent;
 	std::vector<GuiComponent*> mChildren;
 
-	Vector3f mPosition;
-	Vector2f mOrigin;
-	Vector2f mRotationOrigin;
-	Vector2f mSize;
-	Vector2f mScaleOrigin;
-	Vector2f mScreenOffset;
+  private:
+	ComponentState mState;   // the fields below are in it
 
-	Vector4f mSourceBounds;
+  protected:
+	Vector3f& mPosition = mState.at<Vector3f>(mState->place.position);
+	Vector2f& mOrigin = mState.at<Vector2f>(mState->place.origin);
+	Vector2f& mRotationOrigin = mState.at<Vector2f>(mState->place.rotationOrigin);
+	Vector2f& mSize = mState.at<Vector2f>(mState->place.size);
+	Vector2f& mScaleOrigin = mState.at<Vector2f>(mState->place.scaleOrigin);
+	Vector2f& mScreenOffset = mState.at<Vector2f>(mState->place.screenOffset);
+	Vector4f& mPadding = mState.at<Vector4f>(mState->place.padding);
+	float& mRotation = mState->place.rotation;
+	float& mScale = mState->place.scale;
+	float& mZIndex = mState->place.zIndex;
+	unsigned char& mOpacity = mState->place.opacity;
+	bool& mVisible = mState->place.isVisible;
+
+	Vector4f& mSourceBounds = mState.at<Vector4f>(mState->bounds);
+	float& mDefaultZIndex = mState->defaultZIndex;
+	bool& mShowing = mState->isShowing;
+	bool& mTransformDirty = mState->isMoved;
+	bool& mChildZIndexDirty = mState->isToSort;
+	bool& mIsMouseOver = mState->isUnderMouse;
+	bool& mClipChildren = mState->clipsChildren;
 
 	std::string mStoryBoardSound;
-
-	float mRotation = 0.0;
-	float mScale = 1.0;
-	float mDefaultZIndex = 0;
-	float mZIndex = 0;
-
-	bool mShowing;
-	bool mVisible;
-	bool mTransformDirty;
-	bool mChildZIndexDirty;
-	bool mIsMouseOver;
-
-	bool mClipChildren;
-
-	unsigned char mOpacity;
-
-	Vector4f	mPadding;
 
 	std::map<std::string, std::string> mBindingExpressions;
 	ExtraType mExtraType;
@@ -296,13 +291,12 @@ public:
 private:
 	std::string		mTag;
 	std::string		mClickAction;
-	bool			mMousePressed;
-	
+	bool mMousePressed;
 
-	unsigned char	mAmbientOpacity; // Don't access this directly! Use setAmbientOpacity()!
+	unsigned char& mAmbientOpacity = mState->ambientOpacity;   // Don't access this directly! Use setAmbientOpacity()!
 
-	Transform4x4f   mTransform; // Don't access this directly! Use getTransform()!
-	Vector4f		mClipRect;
+	Transform4x4f& mTransform = mState.at<Transform4x4f>(mState->transform);   // Don't access this directly! Use getTransform()!
+	Vector4f& mClipRect = mState.at<Vector4f>(mState->place.clip);
 
 	std::map<unsigned char, AnimationController*> mAnimationMap;
 

@@ -2,8 +2,7 @@
 
 use crate::text::{Text, Texts};
 use es_utils::bindings::{self, Named};
-use es_utils::component::{self, Area, Change, Pair, Place, Space, Value};
-use es_utils::geometry::Transform;
+use es_utils::component::{self, Change, Pair, Value};
 
 #[repr(u8)]
 #[derive(Clone, Copy)]
@@ -56,7 +55,7 @@ impl From<Option<Value>> for ComponentValue {
 }
 
 impl ComponentValue {
-    fn get(&self) -> Option<Value> {
+    pub(crate) fn get(&self) -> Option<Value> {
         Some(match self.kind {
             ValueKind::None => return None,
             ValueKind::Number => Value::Number(self.number),
@@ -116,27 +115,6 @@ impl From<Option<Change>> for ComponentChange {
     }
 }
 
-/// `turned`: the size that the origin of the rotation is a part of.
-#[no_mangle]
-pub extern "C" fn es_component_transform(place: &Place, turned: &Pair, out: &mut Transform) {
-    *out = place.transform(*turned);
-}
-
-#[no_mangle]
-pub extern "C" fn es_component_inside(size: &Pair, padding: &Area, out: &mut Area) {
-    *out = component::inside(*size, *padding);
-}
-
-#[no_mangle]
-pub extern "C" fn es_component_in_parent(bounds: &Area, parent: &Area, out: &mut Area) {
-    *out = component::in_parent(*bounds, *parent);
-}
-
-#[no_mangle]
-pub extern "C" fn es_component_opacity(own: u8, parent: u8) -> u8 {
-    component::seen_opacity(own, parent)
-}
-
 #[no_mangle]
 pub extern "C" fn es_component_appearing(time: f32) -> f32 {
     component::appearing(time)
@@ -162,38 +140,6 @@ pub extern "C" fn es_component_growing(
 pub unsafe extern "C" fn es_component_is_of_container(name: Text) -> bool {
     // SAFETY: guaranteed by the caller
     component::is_of_container(unsafe { name.get() })
-}
-
-/// # Safety
-/// The text is valid.
-#[no_mangle]
-pub unsafe extern "C" fn es_component_property(
-    name: Text,
-    place: &Place,
-    space: &Space,
-) -> ComponentValue {
-    // SAFETY: guaranteed by the caller
-    component::property(unsafe { name.get() }, place, space).into()
-}
-
-/// What the property changes. The caller does it: the components have their own ways to do so.
-///
-/// # Safety
-/// The text is valid.
-#[no_mangle]
-pub unsafe extern "C" fn es_component_change(
-    name: Text,
-    value: &ComponentValue,
-    place: &Place,
-    space: &Space,
-    bounds: &mut Area,
-) -> ComponentChange {
-    // SAFETY: guaranteed by the caller
-    let name = unsafe { name.get() };
-    let change = value
-        .get()
-        .and_then(|value| component::change(name, value, place, space, bounds));
-    change.into()
 }
 
 /// `EsNamedComponent` of `es_rust.h`.

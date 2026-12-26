@@ -80,9 +80,8 @@ Property GuiComponent::getProperty(const std::string name)   // NOLINT(performan
 	if (name == "sound")
 		return mStoryBoardSound;
 
-	const EsComponentPlace place = getPlace();
 	const EsComponentSpace space = getSpace();
-	return fromRust(es_component_property(property, &place, &space));
+	return fromRust(es_component_read(mState.get(), property, &space));
 }
 
 void GuiComponent::setProperty(const std::string name, const Property& value)   // NOLINT(performance-unnecessary-value-param)
@@ -105,10 +104,9 @@ void GuiComponent::setProperty(const std::string name, const Property& value)   
 	}
 	else
 	{
-		const EsComponentPlace place = getPlace();
 		const EsComponentSpace space = getSpace();
 		const EsComponentValue changed = toRust(value);
-		apply(es_component_change(property, &changed, &place, &space, &mSourceBounds.x()));
+		apply(es_component_write(mState.get(), property, &changed, &space));
 	}
 
 	mTransformDirty = true;

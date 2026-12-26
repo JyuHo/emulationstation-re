@@ -158,6 +158,7 @@ It needs SDL3 and SDL3_image with their headers, and an OpenGL driver. The CI do
 | Window of a message | the size of `GuiMsgBox`, its picture and the place of its buttons (`msg_box.rs`) | None |
 | Games of the NetPlay lobby | finding the core and the game of the lobby on this computer (`netplay_games.rs`) | None |
 | Choices of the menus | the names of the sound devices, and the lists of what is turned off: scrapers, file extensions (`menu_choices.rs`) | A Bluetooth sound card without a description had an empty name |
+| State of the components | what `GuiComponent` keeps between two frames (`component_state.rs`): Rust owns it, and the C++ classes refer to its fields until they are gone | None |
 | Brightness of the lights | the lights of the handheld consoles: `getLEDBrightness`, `setLEDBrightness` (`led_brightness.rs`) | ES closed when the color of the settings had six letters that are not a number |
 | Files of the discs | the files named by a `.cue`, `.gdi`, `.ccd` or `.m3u`: `FileData::getContentFiles` (`disc_files.rs`) | A file saved with a mark at its start (BOM) lost its first disc |
 | Tiles of the grids | the place of the picture, the label and the background, the way from a tile to the selected one (`grid_tile.rs`) | None |

@@ -21,6 +21,7 @@ mod challenge;
 mod collections;
 mod compare;
 mod component;
+mod component_state;
 mod config;
 mod controls;
 mod decorations;

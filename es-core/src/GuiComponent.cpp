@@ -19,12 +19,8 @@
 bool GuiComponent::isLaunchTransitionRunning = false;
 
 GuiComponent::GuiComponent(Window* window)
-    : mWindow(window), mParent(nullptr), mPosition(Vector3f::Zero()), mOrigin(Vector2f::Zero()),
-      mRotationOrigin(0.5, 0.5), mSize(Vector2f::Zero()), mScaleOrigin(0.5f, 0.5f), mScreenOffset(0.0f), mSourceBounds(Vector4f::Zero()),
-      mShowing(false), mVisible(true), mTransformDirty(true), mChildZIndexDirty(false), mIsMouseOver(false), mClipChildren(false),
-      mOpacity(255), mPadding(Vector4f(0, 0, 0, 0)), mExtraType(ExtraType::BUILTIN), mMousePressed(false), mAmbientOpacity(255), mTransform(Transform4x4f::Identity()), mStoryboardAnimator(nullptr)
+    : mWindow(window), mParent(nullptr), mExtraType(ExtraType::BUILTIN), mMousePressed(false), mStoryboardAnimator(nullptr)
 {
-	mClipRect = Vector4f();
 }
 
 GuiComponent::~GuiComponent()
@@ -323,7 +319,7 @@ Vector4f GuiComponent::getClientRect() const
 {
 	const Vector2f size = getSize();
 	Vector4f inside;
-	es_component_inside(&size.x(), &mPadding.x(), &inside.x());
+	es_component_room(mState.get(), &size.x(), &inside.x());
 	return inside;
 }
 
@@ -334,7 +330,7 @@ bool GuiComponent::getLayout(Vector2f& position, Vector2f& size) const
 
 	const Vector4f parent = getParent()->getClientRect();
 	Vector4f place;
-	es_component_in_parent(&mSourceBounds.x(), &parent.x(), &place.x());
+	es_component_place_in(mState.get(), &parent.x(), &place.x());
 	position = place.xy();
 	size = place.zw();
 	return true;

@@ -11,6 +11,7 @@
 #include "es_rust_bars.h"
 #include "es_rust_carousel.h"
 #include "es_rust_choices.h"
+#include "es_rust_component.h"
 #include "es_rust_discs.h"
 #include "es_rust_extras.h"
 #include "es_rust_features.h"
@@ -1197,75 +1198,9 @@ extern "C"
 
 	void es_inputs_assign(EsPlayerPads pads, EsPlayerPads choices, int32_t* players);   // the pad of each player, or -1
 
-	// The state of a component. The origins are parts of the size
-	struct EsComponentPlace
-	{
-		float position[3];
-		float origin[2];
-		float rotationOrigin[2];
-		float size[2];
-		float scaleOrigin[2];
-		float screenOffset[2];
-		float padding[4];   // left, top, right, bottom
-		float clip[4];
-		float rotation;     // in radians
-		float scale;
-		float zIndex;
-		uint8_t opacity;
-		bool isVisible;
-	};
-	// What the properties are parts of
-	struct EsComponentSpace
-	{
-		float parent[4];   // x, y, width and height of the inside of the parent, or the screen without one
-		float screen[2];
-	};
-	enum EsComponentValueKind : uint8_t
-	{
-		ES_COMPONENT_NONE,
-		ES_COMPONENT_NUMBER,
-		ES_COMPONENT_PAIR,
-		ES_COMPONENT_AREA,
-		ES_COMPONENT_BOOL
-	};
-	struct EsComponentValue
-	{
-		EsComponentValueKind kind;
-		bool isTrue;
-		float numbers[4];   // of a pair or an area
-		double number;
-	};
-	enum EsComponentChangeKind : uint8_t
-	{
-		ES_CHANGE_NONE,
-		ES_CHANGE_POSITION,
-		ES_CHANGE_SIZE,
-		ES_CHANGE_ORIGIN,
-		ES_CHANGE_ROTATION_ORIGIN,
-		ES_CHANGE_SCALE_ORIGIN,
-		ES_CHANGE_SCREEN_OFFSET,
-		ES_CHANGE_ROTATION,   // in degrees
-		ES_CHANGE_Z_INDEX,
-		ES_CHANGE_SCALE,
-		ES_CHANGE_OPACITY,    // 0 to 255
-		ES_CHANGE_CLIP,
-		ES_CHANGE_PADDING,
-		ES_CHANGE_VISIBLE     // 0 or 1
-	};
-	struct EsComponentChange
-	{
-		EsComponentChangeKind kind;
-		float numbers[4];
-	};
-	void es_component_transform(const EsComponentPlace* place, const float turned[2], float out[16]);   // turned: the size for the rotation
-	void es_component_inside(const float size[2], const float padding[4], float out[4]);
-	void es_component_in_parent(const float bounds[4], const float parent[4], float out[4]);            // bounds: parts of the parent
-	uint8_t es_component_opacity(uint8_t own, uint8_t parent);
 	float es_component_appearing(float time);   // how far it is, between 0 and 1
 	void es_component_growing(const float from[2], const float to[2], const float size[2], float scale, float percent, float out[2]);
 	bool es_component_is_of_container(EsText name);   // the property of a component that scrolls is the one of its container
-	EsComponentValue es_component_property(EsText name, const EsComponentPlace* place, const EsComponentSpace* space);
-	EsComponentChange es_component_change(EsText name, const EsComponentValue* value, const EsComponentPlace* place, const EsComponentSpace* space, float bounds[4]);
 
 	// A component with values to show
 	struct EsNamedComponent
