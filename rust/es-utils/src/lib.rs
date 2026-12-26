@@ -100,6 +100,7 @@ pub mod search;
 pub mod services;
 pub mod settings;
 pub mod sha256;
+pub mod shaders;
 pub mod slider;
 pub mod song;
 pub mod sound;

@@ -75,6 +75,7 @@ mod screen_scraper;
 mod search;
 mod services;
 mod settings;
+mod shaders;
 mod song;
 mod sound;
 mod state_layouts;

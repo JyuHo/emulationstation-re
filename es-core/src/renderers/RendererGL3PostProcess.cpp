@@ -3,10 +3,21 @@
 #include "RendererGL3Internal.h"
 
 #include "Log.h"
-#include "utils/StringUtil.h"
+#include "utils/RustText.h"
 
 namespace Renderer
 {
+	static void setEffectCorners(Vertex (&vertices)[4], const EsEffectArea& area, const bool isTurned)
+	{
+		float corners[4][4];
+		es_effect_corners(&area, isTurned, &corners);
+		for (int i = 0; i < 4; ++i)
+		{
+			vertices[i] = { { corners[i][0], corners[i][1] }, { corners[i][2], corners[i][3] }, 0xFFFFFFFF };
+			vertices[i].pos.round();
+		}
+	}
+
 	// The pass chain ping-pongs between two cached targets. Renderer state is saved
 	// once and restored on every exit path so a failed pass cannot leak GL state.
 	void GL3Renderer::postProcessShader(const std::string& path, const float _x, const float _y, const float _w, const float _h, const std::map<std::string, std::string>& parameters, unsigned int* data)
@@ -33,38 +44,20 @@ namespace Renderer
 		{
 			auto it = parameters.find("blur");
 			if (it != parameters.cend())
-			{
-				float blurSize = Utils::String::toFloat(it->second);
-
-				textureScale = blurSize / 5.0f;
-				if (textureScale < 1.0f)
-					textureScale = 1.0f;
-			}
+				textureScale = es_effect_smaller_for_blur(Utils::RustText::view(it->second));
 		}
 
-		int x = _x;
-		int y = _y;
-		int w = _w;
-		int h = _h;
+		EsEffectArea area;
+		const float place[4] = { _x, _y, _w, _h };
+		if (!es_effect_area(&place, textureScale, &area))
+			return;
 
-		if (y < 0)
-		{
-			h += y;
-			y = 0;
-			if (h <= 0)
-				return;
-		}
-
-		if (x < 0)
-		{
-			w += x;
-			x = 0;
-			if (w <= 0)
-				return;
-		}
-
-		int tw = w / textureScale;
-		int th = h / textureScale;
+		const int x = area.x;
+		const int y = area.y;
+		const int w = area.width;
+		const int h = area.height;
+		const int tw = area.pictureWidth;
+		const int th = area.pictureHeight;
 
 		const bool multiTarget = shaderBatch->size() > 1 || data != nullptr;
 		// With data, the final pass lands in the target that is handed to the caller,
@@ -166,31 +159,9 @@ namespace Renderer
 		Vertex vertices[4];
 
 		if (shaderBatch->size() == 1 && data == nullptr)
-		{
-			vertices[0] = { { (float)x, (float)y }, { 0.0f, 1.0f }, 0xFFFFFFFF };
-			vertices[1] = { { (float)x, (float)y + h }, { 0.0f, 0.0f }, 0xFFFFFFFF };
-			vertices[2] = { { (float)x + w, (float)y }, { 1.0f, 1.0f }, 0xFFFFFFFF };
-			vertices[3] = { { (float)x + w, (float)y + h }, { 1.0f, 0.0f }, 0xFFFFFFFF };
-
-			if (getScreenRotate() == 2)
-			{
-				vertices[0] = { { (float)x, (float)y }, { 1.0f, 0.0f }, 0xFFFFFFFF };
-				vertices[1] = { { (float)x, (float)y + h }, { 1.0f, 1.0f }, 0xFFFFFFFF };
-				vertices[2] = { { (float)x + w, (float)y }, { 0.0f, 0.0f }, 0xFFFFFFFF };
-				vertices[3] = { { (float)x + w, (float)y + h }, { 0.0f, 1.0f }, 0xFFFFFFFF };
-			}
-		}
+			setEffectCorners(vertices, area, getScreenRotate() == 2);
 		else
-		{
-			vertices[0] = { { (float)0, (float)height - h }, { 0.0f, 1.0f }, 0xFFFFFFFF };
-			vertices[1] = { { (float)0, (float)height }, { 0.0f, 0.0f }, 0xFFFFFFFF };
-			vertices[2] = { { (float)0 + w, (float)height - h }, { 1.0f, 1.0f }, 0xFFFFFFFF };
-			vertices[3] = { { (float)0 + w, (float)height }, { 1.0f, 0.0f }, 0xFFFFFFFF };
-		}
-
-		// round vertices
-		for (int i = 0; i < 4; ++i)
-			vertices[i].pos.round();
+			setEffectCorners(vertices, { 0, height - h, w, h, tw, th }, false);
 
 		StreamRange postProcessRange = uploadVertices(vertices, 4);
 		if (!postProcessRange.valid)
@@ -250,21 +221,7 @@ namespace Renderer
 				if (i == (int)shaderBatch->size() - 1 && data == nullptr)
 				{
 					// This is the last shader in the batch.
-					vertices[0] = { { (float)x, (float)y }, { 0.0f, 1.0f }, 0xFFFFFFFF };
-					vertices[1] = { { (float)x, (float)y + h }, { 0.0f, 0.0f }, 0xFFFFFFFF };
-					vertices[2] = { { (float)x + w, (float)y }, { 1.0f, 1.0f }, 0xFFFFFFFF };
-					vertices[3] = { { (float)x + w, (float)y + h }, { 1.0f, 0.0f }, 0xFFFFFFFF };
-
-					if (getScreenRotate() == 2)
-					{
-						vertices[0] = { { (float)x, (float)y }, { 1.0f, 0.0f }, 0xFFFFFFFF };
-						vertices[1] = { { (float)x, (float)y + h }, { 1.0f, 1.0f }, 0xFFFFFFFF };
-						vertices[2] = { { (float)x + w, (float)y }, { 0.0f, 0.0f }, 0xFFFFFFFF };
-						vertices[3] = { { (float)x + w, (float)y + h }, { 0.0f, 1.0f }, 0xFFFFFFFF };
-					}
-
-					for (int i = 0; i < 4; ++i)
-						vertices[i].pos.round();
+					setEffectCorners(vertices, area, getScreenRotate() == 2);
 
 					postProcessRange = uploadVertices(vertices, 4);
 					if (!postProcessRange.valid)

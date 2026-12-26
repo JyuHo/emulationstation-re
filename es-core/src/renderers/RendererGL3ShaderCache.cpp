@@ -4,9 +4,12 @@
 
 #include "resources/ResourceManager.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 
-#include <fstream>
+#include <map>
+#include <string>
+#include <vector>
 
 namespace Renderer
 {
@@ -58,64 +61,28 @@ namespace Renderer
 		std::string ext = Utils::String::toLower(Utils::FileSystem::getExtension(fullPath));
 		if (ext == ".glslp")
 		{
-			std::string path = Utils::FileSystem::getParent(fullPath);
-
-			std::map<std::string, std::string> confMap;
-
-			std::string line;
-			std::ifstream systemConf(fullPath);
-			if (systemConf && systemConf.is_open())
+			struct Preset
 			{
-				while (std::getline(systemConf, line))
-				{
-					size_t idx = line.find('=');
-					if (idx == std::string::npos || line.find('#') == 0 || line.find(';') == 0)
-						continue;
+				std::vector<std::string> shaders;
+				std::map<std::string, std::string> parameters;
+			} preset;
 
-					std::string key = Utils::String::trim(line.substr(0, idx));
-					std::string value = Utils::String::trim(Utils::String::replace(line.substr(idx + 1), "\"", ""));
-					if (!key.empty() && !value.empty())
-						confMap[key] = value;
-				}
-				systemConf.close();
-			}
+			es_shader_preset(
+			    Utils::RustText::view(Utils::FileSystem::readAllText(fullPath)), &preset,
+			    [](void* out, const uint8_t* data, size_t length)
+			    { static_cast<Preset*>(out)->shaders.emplace_back(reinterpret_cast<const char*>(data), length); },
+			    [](void* out, EsText name, EsText value)
+			    { static_cast<Preset*>(out)->parameters[Utils::RustText::text(name)] = Utils::RustText::text(value); });
 
-			int count = 0;
-
-			auto it = confMap.find("shaders");
-			if (it != confMap.cend())
-				count = Utils::String::toInteger(it->second);
-
-			for (int i = 0; i < count; i++)
+			const std::string path = Utils::FileSystem::getParent(fullPath);
+			for (const auto& shader : preset.shaders)
 			{
-				std::string name = "shader";
-				name += std::to_string(i);
-
-				it = confMap.find(name);
-				if (it == confMap.cend())
-					continue;
-
-				std::string relative = it->second;
-				if (!Utils::String::startsWith(relative, ":") && !Utils::String::startsWith(relative, "/") && !Utils::String::startsWith(relative, "."))
-					relative.insert(0, "./");
-
-				std::string full = Utils::FileSystem::resolveRelativePath(relative, path, true);
-
-				ShaderProgram* customShader = getShaderProgram(full);
+				ShaderProgram* customShader = getShaderProgram(Utils::FileSystem::resolveRelativePath(shader, path, true));
 				if (customShader != nullptr)
 					ret->push_back(customShader);
 			}
 
-			it = confMap.find("parameters");
-			if (it != confMap.cend())
-			{
-				for (const auto& prm : Utils::String::split(it->second, ';', true))
-				{
-					it = confMap.find(prm);
-					if (it != confMap.cend())
-						ret->parameters[prm] = it->second;
-				}
-			}
+			ret->parameters = preset.parameters;
 		}
 		else
 		{

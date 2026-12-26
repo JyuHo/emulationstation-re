@@ -193,9 +193,9 @@ static ThemeAnimation* createSimpleStoryboardAnimation(OldThemeData::ElementProp
 	{
 		auto* animation = new ThemeVector4Animation();
 		if (node.hasAttribute("from"))
-			animation->from = Vector4f::parseString(value(node, "from", variables));
+			animation->from = parseVector4f(value(node, "from", variables));
 		if (node.hasAttribute("to"))
-			animation->to = Vector4f::parseString(value(node, "to", variables));
+			animation->to = parseVector4f(value(node, "to", variables));
 		return animation;
 	}
 

@@ -4,6 +4,8 @@
 
 // The part of es_rust.h for the renderer, see renderers/Renderer.h.
 
+#include "es_rust_text.h"
+
 #include <cstddef>
 #include <cstdint>
 
@@ -85,6 +87,25 @@ extern "C"
 		size_t used;
 	};
 	size_t es_stream_reserve(EsStream* stream, size_t count, bool* isNew);   // isNew: with a new memory, of this capacity
+
+	// The shaders of the themes
+	void es_shader_code(EsText file, EsText part, EsText version, void* out, EsAppend append);   // version: when the file has none
+	void es_shader_preset(EsText file, void* out, EsAppend addShader, void (*addParameter)(void* out, EsText name, EsText value));
+	void es_shader_four_numbers(EsText value, float (*numbers)[4]);   // a color, or numbers
+
+	// The part of the screen that they change, and the picture they work on
+	struct EsEffectArea
+	{
+		int32_t x;
+		int32_t y;
+		int32_t width;
+		int32_t height;
+		int32_t pictureWidth;
+		int32_t pictureHeight;
+	};
+	bool es_effect_area(const float (*place)[4], float smaller, EsEffectArea* area);   // false: it is out of the screen
+	float es_effect_smaller_for_blur(EsText blur);
+	void es_effect_corners(const EsEffectArea* area, bool isTurned, float (*corners)[4][4]);   // on the screen, then in the picture
 }
 
 #endif   // ES_RUST_RENDER_H

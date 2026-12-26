@@ -300,7 +300,7 @@ void OldThemeData::processElement(const Utils::Xml::Node& root, ThemeElement& el
 		break;
 
 	case NORMALIZED_RECT:
-		element.properties[name] = Vector4f::parseString(str);
+		element.properties[name] = parseVector4f(str);
 		break;
 
 	case NORMALIZED_PAIR:
