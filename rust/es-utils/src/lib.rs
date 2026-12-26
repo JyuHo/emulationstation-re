@@ -6,6 +6,7 @@ pub mod achievements_window;
 pub mod animation;
 pub mod arcade;
 pub mod arcade_db;
+pub mod arguments;
 pub mod bezels;
 pub mod bindings;
 mod blocks;
