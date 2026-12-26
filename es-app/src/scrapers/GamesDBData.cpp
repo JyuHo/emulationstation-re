@@ -55,6 +55,13 @@ GamesDB::Answer GamesDB::checkGames(const std::string& json, std::string& error)
 	return static_cast<Answer>(es_games_db_check(view(json), &error, append));
 }
 
+std::string GamesDB::parseRefusal(const std::string& json)
+{
+	std::string message;
+	es_games_db_refusal(view(json), &message, append);
+	return message;
+}
+
 std::vector<int> GamesDB::parseIds(const std::string& json)
 {
 	std::vector<int> ids;

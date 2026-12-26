@@ -3756,6 +3756,9 @@ msgstr ""
 msgid "INVALID CREDENTIALS"
 msgstr ""
 
+msgid "API KEY REFUSED"
+msgstr ""
+
 msgid "SCRAPING"
 msgstr ""
 

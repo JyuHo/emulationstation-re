@@ -35,6 +35,8 @@ class TheGamesDBJSONRequest : public ScraperHttpRequest
 	{
 	}
 
+	void update() override;
+
   protected:
 	void preProcess(const std::string& response) override;
 	bool process(const std::string& response, std::vector<ScraperSearchResult>& results) override;

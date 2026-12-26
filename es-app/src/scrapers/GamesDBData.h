@@ -62,6 +62,9 @@ namespace GamesDB
 	// "error" is only for an answer that cannot be read
 	Answer checkGames(const std::string& json, std::string& error);
 
+	// Why the site refuses to answer: "API KEY REFUSED", or what it says. Empty for something else
+	std::string parseRefusal(const std::string& json);
+
 	std::vector<int> parseIds(const std::string& json);
 	std::vector<Game> parseGames(const std::string& json, const Names& names);
 
