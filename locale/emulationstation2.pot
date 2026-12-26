@@ -4870,6 +4870,9 @@ msgstr ""
 msgid "The best time on MUTE CITY I, in PRACTICE."
 msgstr ""
 
+msgid "The best time on MARIO CIRCUIT 1, in TIME TRIAL."
+msgstr ""
+
 msgid "My best time"
 msgstr ""
 
