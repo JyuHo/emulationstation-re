@@ -3840,6 +3840,9 @@ msgstr "MÉDIAS ROMM TÉLÉCHARGÉS"
 msgid "INVALID CREDENTIALS"
 msgstr "IDENTIFIANTS INVALIDES"
 
+msgid "API KEY REFUSED"
+msgstr "CLÉ D'API REFUSÉE"
+
 msgid "SCRAPING"
 msgstr "SCRAPE"
 

@@ -1,7 +1,7 @@
 //! What the scraper of `TheGamesDB` reads.
 
 use crate::text::{sink, Append, Text};
-use es_utils::games_db::{check, games, ids, images, Kind, Names, Problem};
+use es_utils::games_db::{check, games, ids, images, refusal, Kind, Names, Problem};
 use std::ffi::c_void;
 
 #[no_mangle]
@@ -63,6 +63,19 @@ pub unsafe extern "C" fn es_games_db_check(json: Text, error: *mut c_void, appen
         }
         Err(Problem::NoGames) => 2,
         Err(Problem::NoCovers) => 3,
+    }
+}
+
+/// `append` receives why the site refuses to answer, if it does.
+///
+/// # Safety
+/// The text is valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_games_db_refusal(json: Text, out: *mut c_void, append: Append) {
+    // SAFETY: guaranteed by the caller
+    let (json, mut out) = unsafe { (json.get(), sink(out, append)) };
+    if let Some(text) = refusal(json) {
+        out(&text);
     }
 }
 

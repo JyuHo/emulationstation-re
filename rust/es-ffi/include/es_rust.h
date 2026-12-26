@@ -707,6 +707,8 @@ extern "C"
 	bool es_games_db_names_is_complete(const EsGamesDbNames* names);
 	// 0: right, 1: cannot be read ("append" receives why), 2: no games, 3: no covers
 	uint8_t es_games_db_check(EsText json, void* error, EsAppend append);
+	// "append" receives why the site refuses to answer, if it does: a text that ES translates, or what the site says
+	void es_games_db_refusal(EsText json, void* out, EsAppend append);
 	void es_games_db_ids(EsText json, void* out, EsAddCodes add);
 	void es_games_db_games(EsText json, const EsGamesDbNames* names, void* out, EsAddGamesDbGame add);
 	void es_games_db_images(EsText json, int32_t id, void* out, EsAddPicture add);

@@ -104,6 +104,18 @@ pub fn check(json: &[u8]) -> Result<(), Problem> {
     }
 }
 
+/// Why the site refuses to answer: what it says, or a text that ES translates. None if it is not a refusal.
+pub fn refusal(json: &[u8]) -> Option<Vec<u8>> {
+    const WRONG_KEY: &[u8] = b"invalid api key";
+    let json = Json::parse(json).ok()?;
+    let text = until_zero(View::root(&json).get("status").text());
+    let is_key = text
+        .windows(WRONG_KEY.len())
+        .any(|part| part.eq_ignore_ascii_case(WRONG_KEY));
+    let text = if is_key { b"API KEY REFUSED" } else { text };
+    (!text.is_empty()).then(|| text.to_vec())
+}
+
 /// The front of the box, else the first picture
 fn cover(covers: View, id: i32) -> Option<Vec<u8>> {
     let pictures = covers.get("data").get(&id.to_string());
@@ -209,6 +221,17 @@ mod tests {
             Err(Problem::NoCovers)
         );
         assert!(matches!(check(b"<html>"), Err(Problem::Unreadable(_))));
+    }
+
+    #[test]
+    fn refusals() {
+        let key = br#"{"code":403,"status":"Invalid API key was provided.","remaining_monthly_allowance":0}"#;
+        assert_eq!(refusal(key), Some(b"API KEY REFUSED".to_vec()));
+        let other = refusal(br#"{"code":403,"status":"Monthly allowance exceeded"}"#);
+        assert_eq!(other, Some(b"Monthly allowance exceeded".to_vec()));
+        for text in ["", "Could not connect to server", "[]", r#"{"status":403}"#] {
+            assert_eq!(refusal(text.as_bytes()), None, "{text}");
+        }
     }
 
     #[test]
