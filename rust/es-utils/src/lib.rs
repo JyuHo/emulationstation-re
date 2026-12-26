@@ -168,6 +168,7 @@ pub mod texture_memory;
 pub mod textures;
 pub mod theme;
 pub mod theme_files;
+pub mod theme_page;
 pub mod tile_widget;
 pub mod time;
 pub mod unicode;

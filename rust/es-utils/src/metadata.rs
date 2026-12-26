@@ -216,7 +216,15 @@ pub fn find(key: &[u8]) -> Option<&'static Field> {
 }
 
 /// The scrapers whose dates are kept. Their places are their numbers.
-const SCRAPERS: [&str; 4] = ["ScreenScraper", "TheGamesDB", "HfsDB", "ArcadeDB"];
+const SCRAPERS: [&str; 7] = [
+    "ScreenScraper",
+    "TheGamesDB",
+    "HfsDB",
+    "ArcadeDB",
+    "IGDB",
+    "Steam",
+    "SteamGridDB",
+];
 
 fn scraper(name: &[u8]) -> Option<u8> {
     let at = SCRAPERS.iter().position(|known| known.as_bytes() == name)?;

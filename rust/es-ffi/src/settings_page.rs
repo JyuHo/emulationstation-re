@@ -5,12 +5,31 @@ use es_utils::emulator_features::flag;
 use es_utils::settings_page::{
     self as page, Action, After, Choice, Kind, Need, Part, Store, Unknown,
 };
+use es_utils::theme_page::Shown;
 use std::ffi::c_void;
 
 #[repr(C)]
 pub struct Label {
     text: Text,
     is_translated: bool,
+}
+
+impl Label {
+    pub fn empty() -> Self {
+        Self {
+            text: b"".as_slice().into(),
+            is_translated: false,
+        }
+    }
+}
+
+impl From<Shown<'_>> for Label {
+    fn from(shown: Shown) -> Self {
+        Self {
+            text: shown.text.into(),
+            is_translated: shown.is_translated,
+        }
+    }
 }
 
 impl From<page::Label> for Label {

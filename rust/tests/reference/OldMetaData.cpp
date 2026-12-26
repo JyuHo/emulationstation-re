@@ -24,7 +24,11 @@ namespace
 		{ "ScreenScraper", 0 },
 		{ "TheGamesDB", 1 },
 		{ "HfsDB", 2 },
-		{ "ArcadeDB", 3 }
+		{ "ArcadeDB", 3 },
+		// Added since: ES did not keep the dates of these ones
+		{ "IGDB", 4 },
+		{ "Steam", 5 },
+		{ "SteamGridDB", 6 }
 	};
 }   // namespace
 
