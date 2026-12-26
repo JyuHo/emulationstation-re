@@ -5585,8 +5585,26 @@ msgstr "Joueur 1. Le match passe par le serveur d'ES-RE : personne ne voit votre
 msgid "The best time on MUTE CITY I, in PRACTICE."
 msgstr "Le meilleur temps sur MUTE CITY I, en PRACTICE."
 
+msgid "The best time on BIG BLUE, in PRACTICE."
+msgstr "Le meilleur temps sur BIG BLUE, en PRACTICE."
+
+msgid "The best time on WHITE LAND I, in PRACTICE."
+msgstr "Le meilleur temps sur WHITE LAND I, en PRACTICE."
+
+msgid "The best time on PORT TOWN II, in PRACTICE."
+msgstr "Le meilleur temps sur PORT TOWN II, en PRACTICE."
+
 msgid "The best time on MARIO CIRCUIT 1, in TIME TRIAL."
 msgstr "Le meilleur temps sur MARIO CIRCUIT 1, en TIME TRIAL."
+
+msgid "The best time on DONUT PLAINS 1, in TIME TRIAL."
+msgstr "Le meilleur temps sur DONUT PLAINS 1, en TIME TRIAL."
+
+msgid "The best time on GHOST VALLEY 1, in TIME TRIAL."
+msgstr "Le meilleur temps sur GHOST VALLEY 1, en TIME TRIAL."
+
+msgid "The best time on BOWSER CASTLE 1, in TIME TRIAL."
+msgstr "Le meilleur temps sur BOWSER CASTLE 1, en TIME TRIAL."
 
 msgid "My best time"
 msgstr "Mon meilleur temps"
