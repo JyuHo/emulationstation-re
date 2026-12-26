@@ -3,7 +3,7 @@
 use crate::component_tree::Node;
 use crate::list::List;
 use es_utils::component::{Area, Pair};
-use es_utils::menu_row::{self, Item, Row};
+use es_utils::menu_row::{self, Item};
 use es_utils::table::{Cell, Length};
 use es_utils::table_widget::{place_in_cell, Place, Side, Table, Update};
 
@@ -133,19 +133,4 @@ pub unsafe extern "C" fn es_menu_row_place(
         // SAFETY: there is a place for each item
         unsafe { out.add(i).write(place) };
     }
-}
-
-/// The first row that can be selected, or `current`.
-///
-/// # Safety
-/// The list of the rows is valid.
-#[no_mangle]
-pub unsafe extern "C" fn es_menu_selectable(
-    rows: List<Row>,
-    cursor: i32,
-    by: i32,
-    current: i32,
-) -> i32 {
-    // SAFETY: guaranteed by the caller
-    menu_row::selectable(unsafe { rows.get() }, cursor, by, current)
 }

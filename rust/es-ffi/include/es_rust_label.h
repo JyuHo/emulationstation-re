@@ -46,8 +46,6 @@ extern "C"
 		bool (*size)(void* context, float out[3]);                                      // of the text, then the height of a line. False if there is no text
 		void (*draw)(void* context, const float transform[16], const int32_t* scroll);   // how far it has gone down and the height of its place, or null
 		void (*reflection)(void* context, const uint32_t colors[2]);                     // from the last matrix: its top, then its bottom
-		void (*pushArea)(void* context, EsRect area);                                    // keeps what follows in this part of the screen
-		void (*popArea)(void* context);
 	};
 
 	struct EsLabelFont

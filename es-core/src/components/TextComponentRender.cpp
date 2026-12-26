@@ -36,10 +36,6 @@ const EsTextCanvas TextComponent::TEXT_CANVAS = {
 	{
 		const TextComponent* text = textOf(component);
 		text->mFont->renderGradientTextCache(text->mTextCache.get(), Renderer::convertColor(colors[1]), Renderer::convertColor(colors[0])); },
-	.pushArea = [](void*, EsRect area)
-	{ Renderer::pushClipRect(area.x, area.y, area.width, area.height); },
-	.popArea = [](void*)
-	{ Renderer::popClipRect(); },
 };
 
 void TextComponent::render(const Transform4x4f& parentTrans)

@@ -28,14 +28,14 @@ float ComponentTab::getTabWidth(const ComponentTabItem& row) const
 	return width;
 }
 
-float ComponentTab::getTotalTabWidth() const
+void ComponentTab::updateTabs()
 {
-	float width = 0;
+	std::vector<EsStripRow> tabs;
+	tabs.reserve(mEntries.size());
+	for (const auto& entry : mEntries)
+		tabs.push_back({ getTabWidth(entry.data), true, false });
 
-	for (auto it = mEntries.cbegin(); it != mEntries.cend(); it++)
-		width += getTabWidth(it->data);
-
-	return width;
+	es_strip_set_rows(state(), { tabs.data(), tabs.size() }, mCursor);
 }
 
 void ComponentTab::updateElementPosition(const ComponentTabItem& row)

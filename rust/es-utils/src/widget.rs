@@ -82,6 +82,17 @@ pub struct RoundArea {
     pub radius: f32,
 }
 
+/// How a color is mixed with what is behind it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum Blend {
+    /// With its opacity.
+    Normal,
+    /// Takes its color away.
+    Erase,
+    Add,
+}
+
 /// What a widget draws on. The colors are written 0xRRGGBBAA, and the areas start from the last matrix.
 pub trait Canvas {
     /// The width and the height, in pixels.
@@ -101,6 +112,8 @@ pub trait Canvas {
     fn strip(&mut self, vertices: &[Vertex], with_shader: bool);
     /// From the first two numbers of each one to the last two, without a texture.
     fn lines(&mut self, lines: &[Area], color: u32);
+    /// From a color to another one, to the side or down.
+    fn gradient(&mut self, area: Area, colors: [u32; 2], is_horizontal: bool, blend: Blend);
     fn picture(&mut self, vertices: &[Vertex; 4], look: &Look);
     /// Keeps what follows in the area that the component was given, or stops it.
     fn clip(&mut self, is_on: bool);

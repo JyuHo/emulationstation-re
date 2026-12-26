@@ -4,7 +4,7 @@ use crate::component_tree::Node;
 use crate::text::Text;
 use es_utils::component::{Area, Pair};
 use es_utils::geometry::{Rect, Transform};
-use es_utils::widget::{Canvas, Look, Property, Vertex, Widget};
+use es_utils::widget::{Blend, Canvas, Look, Property, Vertex, Widget};
 use std::ffi::c_void;
 
 /// `EsTextCanvas` of `es_rust_label.h`: what only the texts draw.
@@ -13,8 +13,6 @@ pub struct TextCanvas {
     size: extern "C" fn(*mut c_void, &mut [f32; 3]) -> bool,
     draw: extern "C" fn(*mut c_void, &Transform, Option<&[i32; 2]>),
     reflection: extern "C" fn(*mut c_void, &[u32; 2]),
-    push_area: extern "C" fn(*mut c_void, Rect),
-    pop_area: extern "C" fn(*mut c_void),
 }
 
 /// `EsWidgetCanvas` of `es_rust_widget.h`: the renderer of C++.
@@ -32,6 +30,9 @@ pub struct CppCanvas {
     strip: extern "C" fn(*mut c_void, *const Vertex, usize, bool),
     change_behind: extern "C" fn(*mut c_void, &Transform),
     lines: extern "C" fn(*mut c_void, *const Area, usize, u32),
+    gradient: extern "C" fn(*mut c_void, &Area, &[u32; 2], bool, Blend),
+    push_area: extern "C" fn(*mut c_void, Rect),
+    pop_area: extern "C" fn(*mut c_void),
     // Only the pictures and the texts have these ones
     picture: Option<extern "C" fn(*mut c_void, &[Vertex; 4], &Look)>,
     clip: Option<extern "C" fn(*mut c_void, bool)>,
@@ -86,6 +87,10 @@ impl Canvas for &CppCanvas {
         (self.lines)(self.context, lines.as_ptr(), lines.len(), color);
     }
 
+    fn gradient(&mut self, area: Area, colors: [u32; 2], is_horizontal: bool, blend: Blend) {
+        (self.gradient)(self.context, &area, &colors, is_horizontal, blend);
+    }
+
     fn picture(&mut self, vertices: &[Vertex; 4], look: &Look) {
         if let Some(picture) = self.picture {
             picture(self.context, vertices, look);
@@ -122,15 +127,11 @@ impl Canvas for &CppCanvas {
     }
 
     fn push_area(&mut self, area: Rect) {
-        if let Some(text) = self.text {
-            (text.push_area)(self.context, area);
-        }
+        (self.push_area)(self.context, area);
     }
 
     fn pop_area(&mut self) {
-        if let Some(text) = self.text {
-            (text.pop_area)(self.context);
-        }
+        (self.pop_area)(self.context);
     }
 }
 

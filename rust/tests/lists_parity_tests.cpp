@@ -94,15 +94,6 @@ namespace
 		es_list_range(&list, camera, lines, isText ? 0 : 2, range);
 		check(first == range[0] && end == range[1], "rows of a list");
 
-		std::vector<float> heights;
-		for (int count = below(40); count > 0; --count)
-			heights.push_back(below(9) == 0 ? 0.0f : number(90));
-		const int row = below(static_cast<int>(heights.size()) + 2);
-		float start = 0.0f;
-		for (int i = 0; i < row && i < static_cast<int>(heights.size()); ++i)
-			start += heights[static_cast<size_t>(i)];
-		check(OldLists::menuCamera(heights, row, start, list.seen) == es_list_camera_of(heights.data(), heights.size(), static_cast<size_t>(row), start, list.seen), "place of a menu");
-
 		float old = number(900);
 		float now = old;
 		const int by = below(400) - 200;

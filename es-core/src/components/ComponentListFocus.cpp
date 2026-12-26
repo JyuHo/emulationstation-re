@@ -4,7 +4,7 @@
 
 void ComponentList::onFocusLost()
 {
-	mFocused = false;
+	es_strip_set_focused(state(), false);
 
 	if (size())
 	{
@@ -16,7 +16,7 @@ void ComponentList::onFocusLost()
 
 void ComponentList::onFocusGained()
 {
-	mFocused = true;
+	es_strip_set_focused(state(), true);
 
 	if (size())
 	{

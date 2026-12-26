@@ -30,6 +30,14 @@ extern "C"
 		bool hasShader;
 	};
 
+	enum EsBlend : uint8_t
+	{
+		ES_BLEND_NORMAL,
+		ES_BLEND_ERASE,   // takes the color away from what is behind
+		ES_BLEND_ADD
+	};
+	struct EsRect;
+
 	// What they draw on. The colors are written 0xRRGGBBAA. The areas start from the last matrix: x, y, width and height
 	struct EsWidgetCanvas
 	{
@@ -45,6 +53,9 @@ extern "C"
 		void (*strip)(void* context, const EsWidgetVertex* vertices, size_t count, bool withShader);
 		void (*changeBehind)(void* context, const float transform[16]);   // what is already drawn there
 		void (*lines)(void* context, const float (*lines)[4], size_t count, uint32_t color);   // the start and the end of each one
+		void (*gradient)(void* context, const float area[4], const uint32_t colors[2], bool isHorizontal, EsBlend blend);
+		void (*pushArea)(void* context, EsRect area);   // keeps what follows in this part of the screen
+		void (*popArea)(void* context);
 		// Only for the pictures and the texts
 		void (*picture)(void* context, const EsWidgetVertex vertices[4], const EsPictureLook* look);
 		void (*clip)(void* context, bool isOn);   // in the area that the component was given

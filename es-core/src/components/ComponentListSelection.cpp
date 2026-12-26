@@ -14,16 +14,11 @@ void ComponentList::onCursorChanged(const CursorState& state)
 {
 	mScrollbar.onCursorChanged();
 
-	// update the selector bar position
-	// in the future this might be animated
-	mSelectorBarOffset = 0;
-	for (int i = 0; i < mCursor; i++)
-		mSelectorBarOffset += getRowHeight(mEntries.at(i).data);
-
-	updateCameraOffset();
+	updateRows();
+	es_strip_select(this->state());
 
 	// this is terribly inefficient but we don't know what we came from so...
-	if (mFocused && mCursor >= 0 && mCursor < size())
+	if (es_strip_is_focused(this->state()) && mCursor >= 0 && mCursor < size())
 	{
 		for (auto it = mEntries.cbegin(); it != mEntries.cend(); it++)
 			for (const auto& elt : it->data.elements)
@@ -45,7 +40,7 @@ void ComponentList::onCursorChanged(const CursorState& state)
 
 void ComponentList::saySelectedLine()
 {
-	if (mReadOnly)
+	if (es_strip_is_read_only(state()))
 		return;
 
 	int n = 0;
@@ -92,14 +87,4 @@ void ComponentList::saySelectedLine()
 			n++;
 		}
 	}
-}
-
-void ComponentList::updateCameraOffset()
-{
-	std::vector<float> heights;
-	heights.reserve(mEntries.size());
-	for (const auto& entry : mEntries)
-		heights.push_back(getRowHeight(entry.data));
-
-	mCameraOffset = es_list_camera_of(heights.data(), heights.size(), mCursor, mSelectorBarOffset, mSize.y());
 }

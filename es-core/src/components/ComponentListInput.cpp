@@ -5,7 +5,7 @@
 
 bool ComponentList::input(InputConfig* config, Input input)
 {
-	if (mReadOnly || size() == 0)
+	if (es_strip_is_read_only(state()) || size() == 0)
 		return false;
 
 	// give it to the current row's input handler
@@ -56,20 +56,11 @@ bool ComponentList::input(InputConfig* config, Input input)
 
 bool ComponentList::onMouseWheel(int delta)
 {
-	int newCursor = mCursor - delta;
-
-	if (newCursor < 0)
-		newCursor = 0;
-
-	if (newCursor >= (int)mEntries.size())
-		newCursor = mEntries.size() - 1;
-
-	while (newCursor >= 0 && newCursor < (int)mEntries.size() && !mEntries[newCursor].data.selectable)
-		newCursor += delta > 0 ? -1 : 1;
-
-	if (newCursor >= 0 && newCursor < (int)mEntries.size() && newCursor != mCursor)
+	updateRows();
+	const int cursor = es_strip_wheel(state(), delta);
+	if (cursor >= 0)
 	{
-		mCursor = newCursor;
+		mCursor = cursor;
 		onCursorChanged(CURSOR_STOPPED);
 	}
 

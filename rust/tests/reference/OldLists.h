@@ -160,30 +160,6 @@ namespace OldLists
 		return mCameraOffset;
 	}
 
-	inline float menuCamera(const std::vector<float>& rows, int mCursor, float mSelectorBarOffset, float height)
-	{
-		float totalHeight = 0;
-		for (float row : rows)
-			totalHeight += row;
-
-		float mCameraOffset = 0;
-		if (totalHeight > height && mCursor < (int)rows.size())
-		{
-			float target = mSelectorBarOffset + rows.at(mCursor) / 2 - (height / 2);
-			unsigned int i = 0;
-			while (mCameraOffset < target && i < rows.size())
-			{
-				mCameraOffset += rows.at(i);
-				i++;
-			}
-			if (mCameraOffset < 0)
-				mCameraOffset = 0;
-			else if (mCameraOffset + height > totalHeight)
-				mCameraOffset = totalHeight - height;
-		}
-		return mCameraOffset;
-	}
-
 	inline bool drag(float& mCameraOffset, int by, float yOffset, float height)
 	{
 		yOffset -= height;

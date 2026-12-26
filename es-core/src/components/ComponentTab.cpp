@@ -1,11 +1,8 @@
 #include "components/ComponentTab.h"
 #include "components/TextComponent.h"
-#include "Window.h"
-#include "InputManager.h"
 #include "LocaleES.h"
 
 #define PADDING_PX (Renderer::getScreenWidth() * 0.015f)
-#define SELECTOR_PX (Renderer::getScreenWidth() * 0.0025f)
 
 // Horizontal tab strip built on IList. Each tab is a ComponentTabItem with its
 // own components; the strip keeps a camera offset so the selected tab stays
@@ -14,12 +11,7 @@
 ComponentTab::ComponentTab(Window* window)
     : IList<ComponentTabItem, std::string>(window, ES_LIST_SLOW, ES_LIST_STOP)
 {
-	mHotTab = -1;
-	mPressedTab = -1;
-
-	mSelectorBarOffset = 0;
-	mCameraOffset = 0;
-	mFocused = false;
+	es_strip_init(state(), true);
 }
 
 void ComponentTab::addTab(const std::string& label, const std::string& value, bool setCursorHere)
@@ -66,17 +58,18 @@ void ComponentTab::onSizeChanged()
 		updateElementPosition(it->data);
 	}
 
-	updateCameraOffset();
+	updateTabs();
+	es_strip_follow(state());
 }
 
 void ComponentTab::onFocusLost()
 {
-	mFocused = false;
+	es_strip_set_focused(state(), false);
 }
 
 void ComponentTab::onFocusGained()
 {
-	mFocused = true;
+	es_strip_set_focused(state(), true);
 }
 
 bool ComponentTab::input(InputConfig* config, Input input)
@@ -107,13 +100,8 @@ void ComponentTab::update(int deltaTime)
 
 void ComponentTab::onCursorChanged(const CursorState& state)
 {
-	// update the selector bar position
-	// in the future this might be animated
-	mSelectorBarOffset = 0;
-	for (int i = 0; i < mCursor; i++)
-		mSelectorBarOffset += getTabWidth(mEntries.at(i).data);
-
-	updateCameraOffset();
+	updateTabs();
+	es_strip_select(this->state());
 
 	// this is terribly inefficient but we don't know what we came from so...
 	if (size())
@@ -128,22 +116,6 @@ void ComponentTab::onCursorChanged(const CursorState& state)
 		mCursorChangedCallback(state);
 
 	updateHelpPrompts();
-}
-
-void ComponentTab::updateCameraOffset()
-{
-	const float totalWidth = mSize.x();
-
-	if (mCursor >= 0 && mCursor < (int)mEntries.size())
-	{
-		int right = mSelectorBarOffset + getTabWidth(mEntries.at(mCursor).data);
-		if (right > totalWidth)
-			mCameraOffset = right - totalWidth;
-		else
-			mCameraOffset = 0;
-	}
-	else
-		mCameraOffset = 0;
 }
 
 void ComponentTab::textInput(const char* text)
@@ -185,87 +157,4 @@ bool ComponentTab::moveCursor(int amt)
 	bool ret = listInput(amt);
 	listInput(0);
 	return ret;
-}
-
-bool ComponentTab::hitTest(int x, int y, Transform4x4f& parentTransform, std::vector<GuiComponent*>* pResult)
-{
-	Transform4x4f trans = parentTransform * getTransform();
-
-	bool ret = false;
-
-	mHotTab = -1;
-
-	auto rect = Renderer::getScreenRect(trans, getSize(), true);
-	if (x != -1 && y != -1 && rect.contains(x, y))
-	{
-		ret = true;
-
-		float rx = 0;
-
-		for (unsigned int i = 0; i < mEntries.size(); i++)
-		{
-			auto& entry = mEntries.at(i);
-			float tabWidth = getTabWidth(entry.data);
-
-			if (rx - mCameraOffset + tabWidth >= 0)
-			{
-				rect.x = (rx - mCameraOffset) * trans.r0().x() + trans.translation().x();   // +Math::round(mCameraOffset);
-				rect.w = tabWidth * trans.r0().x();
-
-				if (rect.contains(x, y))
-				{
-					mHotTab = i;
-					break;
-				}
-			}
-
-			rx += tabWidth;
-			if (rx - mCameraOffset > mSize.x())
-				break;
-		}
-
-		if (pResult != nullptr)
-			pResult->push_back(this);
-	}
-
-	trans.translate(-mCameraOffset, 0);
-
-	for (int i = 0; i < (int)getChildCount(); i++)
-		ret |= getChild(i)->hitTest(x, y, trans, pResult);
-
-	return ret;
-}
-
-bool ComponentTab::onMouseClick(int button, bool pressed, int x, int y)
-{
-	if (button == 1)
-	{
-		if (pressed)
-		{
-			if (mHotTab >= 0)
-			{
-				float camOffset = mCameraOffset;
-				mCursor = mHotTab;
-				onCursorChanged(CURSOR_STOPPED);
-				mCameraOffset = camOffset;
-				mPressedTab = mHotTab;
-			}
-
-			mWindow->setMouseCapture(this);
-		}
-		else if (mWindow->hasMouseCapture(this))
-		{
-			mWindow->releaseMouseCapture();
-
-			auto row = mHotTab;
-			mHotTab = -1;
-
-			if (row == mHotTab && mCursor == row)
-				InputManager::getInstance()->sendMouseClick(mWindow, 1);
-		}
-
-		return true;
-	}
-
-	return false;
 }
