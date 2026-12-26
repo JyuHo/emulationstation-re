@@ -19,11 +19,11 @@ void GuiOnlineChallenges::addOfficialRanking()
 	for (const ChallengeScore& score : scores)
 	{
 		const size_t place = mDetails.rows.size() + 1;
-		mDetails.rows.push_back({ std::to_string(place), score.player, std::to_string(score.score), place == own.place });
+		mDetails.rows.push_back({ std::to_string(place), score.player, mList.challenges[mCursor]->show(score.score), place == own.place });
 	}
 
 	// further than the lines that the server gives
 	if (own.place > scores.size())
 		if (const auto profile = OnlineProfile::load())
-			mDetails.rows.push_back({ mDetails.rank, profile->name, std::to_string(own.score), true });
+			mDetails.rows.push_back({ mDetails.rank, profile->name, mList.challenges[mCursor]->show(own.score), true });
 }

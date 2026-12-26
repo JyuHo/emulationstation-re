@@ -202,8 +202,9 @@ fn follow(
     stop: &AtomicBool,
 ) -> Outcome {
     let clock = Instant::now();
-    let mut referee = Referee::new(rules.gap, rules.falls);
-    let mut ranking = Ranking::new(scores);
+    let mut referee = Referee::new(rules.gap, rules.goal);
+    let worth = |score| rules.goal.worth(score);
+    let mut ranking = Ranking::new(scores.into_iter().map(worth).collect());
     while !stop.load(Ordering::Relaxed) {
         thread::sleep(PERIOD);
         let Some(sample) = memory.sample(rules) else {
@@ -223,7 +224,7 @@ fn follow(
             }
             Some(Event::Score(score)) => {
                 if let Some(rank) = ranking
-                    .reach(now, score)
+                    .reach(now, worth(score))
                     .filter(|_| !messages.rank.is_empty())
                 {
                     memory.say(&[&messages.rank[..], format!(" {rank}").as_bytes()].concat());

@@ -1,13 +1,34 @@
 //! The referee of a challenge: finds the runs in what the memory of the game says, and which ones count.
 //!
 //! A run is one credit, from the start of the game to its end. The best score reached is its score, or the last one for
-//! the games that take points back.
+//! the games that take points back. For a race it is the time, that only counts at the finish.
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Refusal {
     Continue,
     /// The number of the requirement that is not met
     Settings(usize),
+}
+
+/// Which score is the one of a run, and which run is the best
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Goal {
+    Highest,
+    /// The game takes points back, as those of a lost fight: the last score of the run, and the highest of the runs
+    Last,
+    /// The lowest time of the runs that are finished
+    Fastest,
+}
+
+impl Goal {
+    /// Grows with how good a score is
+    pub fn worth(self, score: i64) -> i64 {
+        if self == Goal::Fastest {
+            -score
+        } else {
+            score
+        }
+    }
 }
 
 /// What the memory says at a given time
@@ -57,17 +78,16 @@ struct Open {
 
 pub struct Referee {
     gap: f64,
-    /// The game takes points back: a lower score is not a continue
-    falls: bool,
+    goal: Goal,
     open: Option<Open>,
     runs: Vec<Run>,
 }
 
 impl Referee {
-    pub fn new(gap: f64, falls: bool) -> Self {
+    pub fn new(gap: f64, goal: Goal) -> Self {
         Referee {
             gap,
-            falls,
+            goal,
             open: None,
             runs: Vec::new(),
         }
@@ -100,7 +120,11 @@ impl Referee {
     }
 
     /// `now` is in seconds, and never goes back.
-    pub fn sample(&mut self, now: f64, sample: Sample) -> Option<Event> {
+    pub fn sample(&mut self, now: f64, mut sample: Sample) -> Option<Event> {
+        if self.goal == Goal::Fastest && !sample.finished {
+            // the time of a race that is not finished is nothing
+            sample.score = Some(0);
+        }
         let Some(open) = &mut self.open else {
             return if sample.playing {
                 self.start(now, sample.score.unwrap_or(0))
@@ -111,7 +135,7 @@ impl Referee {
 
         if !sample.playing {
             // the last points can come just before the end, between two samples
-            let is_over = open.left.is_none() && open.refused.is_none() && !self.falls;
+            let is_over = open.left.is_none() && open.refused.is_none() && self.goal != Goal::Last;
             if is_over && now - open.started >= SETTLING {
                 open.best = open.best.max(sample.score.unwrap_or(0));
             }
@@ -153,7 +177,7 @@ impl Referee {
 
         open.finished |= sample.finished;
         let score = sample.score?;
-        let lowest = if self.falls {
+        let lowest = if self.goal == Goal::Last {
             open.best
         } else {
             open.best - open.best / 2
@@ -171,7 +195,7 @@ impl Referee {
         open.collapsed += 1;
         if open.collapsed < CONFIRMATIONS {
             None
-        } else if self.falls {
+        } else if self.goal == Goal::Last {
             open.best = score;
             open.collapsed = 0;
             None
@@ -213,7 +237,7 @@ mod tests {
 
     /// One sample per second
     fn play(samples: &[Sample]) -> (Vec<Event>, Vec<Run>) {
-        referee(Referee::new(2.0, false), samples)
+        referee(Referee::new(2.0, Goal::Highest), samples)
     }
 
     fn referee(mut referee: Referee, samples: &[Sample]) -> (Vec<Event>, Vec<Run>) {
@@ -311,6 +335,29 @@ mod tests {
     }
 
     #[test]
+    fn a_race() {
+        let race = |samples: &[Sample]| referee(Referee::new(2.0, Goal::Fastest), samples);
+        let end = |time| Sample {
+            finished: true,
+            ..on(time)
+        };
+        let samples = [on(0), on(100), on(200), on(300), end(399), end(400), off(0)];
+        let (events, runs) = race(&samples);
+        assert_eq!(events[..2], [Event::Started, Event::Score(399)]);
+        assert_eq!((runs[0].score, runs[0].finished), (400, true));
+        // it was left, or the car crashed
+        let samples = [on(0), on(100), on(200), on(300), off(300)];
+        assert!(race(&samples).1.is_empty());
+        // on another track
+        let wrong = |sample| Sample {
+            missing: Some(0),
+            ..sample
+        };
+        let samples = [on(0), on(100), on(200), end(400)].map(wrong);
+        assert_eq!(race(&samples).1[0].refused, Some(Refusal::Settings(0)));
+    }
+
+    #[test]
     fn the_last_points() {
         let samples = [on(0), on(0), on(100), off(130), off(900)];
         assert_eq!(scores(&samples), [(130, None)]);
@@ -321,7 +368,7 @@ mod tests {
 
     #[test]
     fn a_game_that_takes_points_back() {
-        let falls = |samples: &[Sample]| referee(Referee::new(2.0, true), samples);
+        let falls = |samples: &[Sample]| referee(Referee::new(2.0, Goal::Last), samples);
         // a lost fight, then the end
         let samples = [on(0), on(0), on(100), on(900), on(300), on(300), off(0)];
         let (events, runs) = falls(&samples);

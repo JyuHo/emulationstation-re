@@ -4,6 +4,7 @@ use crate::list::List;
 use crate::text::{sink, Append, Text};
 use es_utils::challenge::{read, Challenge, Period};
 use es_utils::challenge_history::{add, entries, mark_sent, now, rivals};
+use es_utils::challenge_run::Goal;
 use es_utils::challenge_watch::{free_port, Messages, Watch};
 use std::ffi::{c_void, OsStr};
 use std::os::unix::ffi::OsStrExt;
@@ -51,6 +52,8 @@ pub struct Info {
     system: Text,
     core: Text,
     end: Text,
+    /// The score is a time in hundredths of a second, and the lowest one is the best
+    timed: bool,
 }
 
 #[no_mangle]
@@ -62,6 +65,7 @@ pub extern "C" fn es_challenge_info(challenge: &Challenge) -> Info {
         system: challenge.system[..].into(),
         core: challenge.core[..].into(),
         end: challenge.end[..].into(),
+        timed: challenge.rules.goal == Goal::Fastest,
     }
 }
 
@@ -188,7 +192,10 @@ pub unsafe extern "C" fn es_challenge_finish(
     Session {
         runs: outcome.runs.len(),
         valid: valid().count(),
-        best: valid().map(|run| run.score).max().unwrap_or(0),
+        best: valid()
+            .map(|run| run.score)
+            .max_by_key(|&score| challenge.rules.goal.worth(score))
+            .unwrap_or(0),
         readable: outcome.readable,
         saved: add(path(history), &challenge.id, &outcome.runs, now()).is_ok(),
     }
@@ -202,6 +209,15 @@ pub unsafe extern "C" fn es_challenge_finish(
 pub unsafe extern "C" fn es_challenge_abandon(watch: *mut Watch) {
     // SAFETY: guaranteed by the caller
     unsafe { Box::from_raw(watch) }.finish();
+}
+
+/// For the lists, that only need to know which score is the best
+fn goal(timed: bool) -> Goal {
+    if timed {
+        Goal::Fastest
+    } else {
+        Goal::Highest
+    }
 }
 
 fn path(name: &[u8]) -> &Path {
@@ -228,12 +244,13 @@ pub struct RunInfo {
 pub unsafe extern "C" fn es_challenge_runs(
     history: Text,
     id: Text,
+    timed: bool,
     out: *mut c_void,
     add: unsafe extern "C" fn(out: *mut c_void, run: &RunInfo),
 ) {
     // SAFETY: guaranteed by the caller
     let (history, id) = unsafe { (history.get(), id.get()) };
-    for entry in entries(path(history), id) {
+    for entry in entries(path(history), id, goal(timed)) {
         let run = RunInfo {
             key: entry.key[..].into(),
             refused: entry.refused[..].into(),
@@ -266,11 +283,12 @@ pub unsafe extern "C" fn es_challenge_sent(history: Text, key: Text) -> bool {
 #[no_mangle]
 pub unsafe extern "C" fn es_challenge_scores(
     json: Text,
+    timed: bool,
     out: *mut c_void,
     add: unsafe extern "C" fn(out: *mut c_void, player: Text, score: i64, finished: bool),
 ) -> bool {
     // SAFETY: guaranteed by the caller
-    let Ok(list) = rivals(unsafe { json.get() }) else {
+    let Ok(list) = rivals(unsafe { json.get() }, goal(timed)) else {
         return false;
     };
     for rival in list {

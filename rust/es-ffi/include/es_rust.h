@@ -1863,6 +1863,7 @@ extern "C"
 		EsText system;
 		EsText core;
 		EsText end;
+		bool timed;   // the score is a time in hundredths of a second, and the lowest one is the best
 	};
 
 	struct EsChallengeSession
@@ -1909,9 +1910,9 @@ extern "C"
 	EsChallengeWatch* es_challenge_watch(const EsChallenge* challenge, uint16_t port, EsScores scores, EsText started, EsText continued, EsText settings, EsText rank);
 	EsChallengeSession es_challenge_finish(EsChallengeWatch* watch, const EsChallenge* challenge, EsText history);
 	void es_challenge_abandon(EsChallengeWatch* watch);   // when the game did not start: nothing is written
-	void es_challenge_runs(EsText history, EsText id, void* out, EsAddChallengeRun add);
+	void es_challenge_runs(EsText history, EsText id, bool timed, void* out, EsAddChallengeRun add);
 	bool es_challenge_sent(EsText history, EsText key);
-	bool es_challenge_scores(EsText json, void* out, EsAddChallengeScore add);
+	bool es_challenge_scores(EsText json, bool timed, void* out, EsAddChallengeScore add);
 
 	// Who the player is online: a secret key, the friend code made from it, and a name. They give nothing when it is wrong.
 	void es_online_new_key(void* out, EsAppend append);

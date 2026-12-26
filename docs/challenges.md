@@ -1,6 +1,6 @@
 # Challenges
 
-**MAIN MENU > [ES-ONLINE](online.md) > CHALLENGES** lists games to play for the best score. ES starts the game, reads the score in its
+**MAIN MENU > [ES-ONLINE](online.md) > CHALLENGES** lists games to play for the best score, or the best time. ES starts the game, reads the score in its
 memory while you play, tells you your rank, and keeps your runs.
 
 * One run is one credit. A continue ends what counts; starting a new game starts a new run.
@@ -28,6 +28,7 @@ They are in `resources/challenges`:
 | *Super Street Fighter II Turbo* | Arcade, FBNeo | On the continue screen. What is played after a continue does not count |
 | *Streets of Rage* | Mega Drive, Genesis Plus GX | On the continue screen. Only in NORMAL, as the game starts |
 | *Streets of Rage 2* | Mega Drive, Genesis Plus GX | On the continue screen. Only in NORMAL with 3 lives, as the game starts |
+| *F-Zero* | SNES, Snes9x | After the 5 laps. The best time on MUTE CITY I, in PRACTICE, with any car. Only the European version, whose speed is not the one of the others |
 
 Their ranking is on the server of ES-ONLINE, and on [its web page](https://es-re-versus.es-versus.workers.dev). With a
 [profile](online.md#the-profile), ES sends your best run that counts (the score, how long it took, and whether the game was finished) when the
@@ -71,7 +72,8 @@ the `id` of a challenge of ES takes its place, and its scores stay on your compu
 | `md5` | Optional: the only versions of the game that can be played. Without it, a game that VERSUS or CO-OP know must have the same content as there |
 | `start`, `end` | Optional: the first and the last day, in UTC |
 | `options` | Optional: options of the core, as `"gambatte_gb_bootloader": "disabled"` |
-| `score` | Where the score is |
+| `goal` | Optional: `score` (default), or `time` for a race. The lowest time is then the best, and only a run that is `finished` counts |
+| `score` | Where the score is, or the clock |
 | `playing` | True only while someone plays, not in the demo. A list of conditions must be all true |
 | `finished` | Optional: true when the game is finished |
 | `scoreCanFall` | Optional: `true` when the game takes points back. The score of the run is then the last one, not the best, and only `continued` tells a continue |
@@ -86,7 +88,7 @@ A place in the memory has:
 | `address` | In hexadecimal, as the core describes it to RetroArch: for most consoles, the address on the console |
 | `space` | `map` (default), or `ram` for the arcade cores as FBNeo, that only give their main memory: its first byte is `0` |
 | `length` | Bytes, 1 to 8, 1 by default |
-| `format` | `integer` (default), `bcd` (two digits in a byte) or `digits` (one digit in a byte) |
+| `format` | `integer` (default), `bcd` (two digits in a byte), `digits` (one digit in a byte) or `time` (3 bytes in `bcd`: minutes, seconds, hundredths). A time is kept and sent in hundredths of a second |
 | `endian` | `big` (default) or `little` |
 | `swapped` | `true` when the core exchanges the two bytes of each word, as with a 68000. The address stays the one of the console |
 | `multiplier` | For a game that does not store the zeros at the end of the score |

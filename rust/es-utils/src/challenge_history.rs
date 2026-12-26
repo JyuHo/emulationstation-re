@@ -1,6 +1,6 @@
 //! The runs of the player, in one file for all the challenges, and the ranking that a server gives.
 
-use crate::challenge_run::{Refusal, Run};
+use crate::challenge_run::{Goal, Refusal, Run};
 use crate::json::{Json, Value};
 use crate::json_view::View;
 use crate::replace::{replace, Kind};
@@ -100,7 +100,7 @@ pub fn add(path: &Path, challenge: &[u8], runs: &[Run], time: i64) -> io::Result
 }
 
 /// The runs of a challenge, best first; the ones that do not count are at the end
-pub fn entries(path: &Path, challenge: &[u8]) -> Vec<Entry> {
+pub fn entries(path: &Path, challenge: &[u8], goal: Goal) -> Vec<Entry> {
     let json = std::fs::read(path)
         .ok()
         .and_then(|text| Json::parse(&text).ok())
@@ -123,7 +123,7 @@ pub fn entries(path: &Path, challenge: &[u8]) -> Vec<Entry> {
     entries.sort_by_key(|entry| {
         (
             !entry.refused.is_empty(),
-            std::cmp::Reverse(entry.score),
+            std::cmp::Reverse(goal.worth(entry.score)),
             entry.time,
         )
     });
@@ -149,7 +149,7 @@ pub fn mark_sent(path: &Path, key: &[u8]) -> io::Result<()> {
 }
 
 /// The ranking of a server, best first
-pub fn rivals(json: &[u8]) -> Result<Vec<Rival>, &'static str> {
+pub fn rivals(json: &[u8], goal: Goal) -> Result<Vec<Rival>, &'static str> {
     let json = Json::parse(json)?;
     let scores = View::root(&json).get("scores");
     if !scores.is_array() {
@@ -163,7 +163,7 @@ pub fn rivals(json: &[u8]) -> Result<Vec<Rival>, &'static str> {
         })
     };
     let mut rivals: Vec<Rival> = scores.items().filter_map(rival).collect();
-    rivals.sort_by_key(|rival| std::cmp::Reverse(rival.score));
+    rivals.sort_by_key(|rival| std::cmp::Reverse(goal.worth(rival.score)));
     Ok(rivals)
 }
 
@@ -205,7 +205,7 @@ mod tests {
     fn a_history() {
         let folder = Folder::new("history");
         let file = &folder.file();
-        assert_eq!(entries(file, b"a"), []);
+        assert_eq!(entries(file, b"a", Goal::Highest), []);
         add(
             file,
             b"a",
@@ -217,7 +217,7 @@ mod tests {
         add(file, b"a", &[run(60, None)], 3000).unwrap();
         add(file, b"a", &[], 4000).unwrap();
 
-        let list = entries(file, b"a");
+        let list = entries(file, b"a", Goal::Highest);
         assert_eq!(
             list.iter().map(|entry| entry.score).collect::<Vec<_>>(),
             [60, 10, 90]
@@ -231,9 +231,12 @@ mod tests {
 
         mark_sent(file, &list[1].key).unwrap();
         mark_sent(file, b"unknown").unwrap();
-        let sent: Vec<_> = entries(file, b"a").iter().map(|entry| entry.sent).collect();
+        let sent: Vec<_> = entries(file, b"a", Goal::Highest)
+            .iter()
+            .map(|entry| entry.sent)
+            .collect();
         assert_eq!(sent, [false, true, false]);
-        assert_eq!(entries(file, b"b").len(), 1);
+        assert_eq!(entries(file, b"b", Goal::Highest).len(), 1);
     }
 
     #[test]
@@ -241,9 +244,9 @@ mod tests {
         let folder = Folder::new("damaged");
         std::fs::create_dir_all(&folder.0).unwrap();
         std::fs::write(folder.file(), "{\"runs\":[{").unwrap();
-        assert_eq!(entries(&folder.file(), b"a"), []);
+        assert_eq!(entries(&folder.file(), b"a", Goal::Highest), []);
         add(&folder.file(), b"a", &[run(10, None)], 1).unwrap();
-        assert_eq!(entries(&folder.file(), b"a").len(), 1);
+        assert_eq!(entries(&folder.file(), b"a", Goal::Highest).len(), 1);
         assert_eq!(
             std::fs::read(folder.0.join("history.json.damaged")).unwrap(),
             b"{\"runs\":[{"
@@ -253,12 +256,13 @@ mod tests {
     #[test]
     fn a_ranking() {
         let json = br#"{"scores":[{"player":"A","score":5},{"player":"B","score":9,"finished":true},{"player":"C"},3]}"#;
-        let list = rivals(json).unwrap();
+        assert!(rivals(json, Goal::Fastest).unwrap()[0].score < 9);
+        let list = rivals(json, Goal::Highest).unwrap();
         assert_eq!(list.len(), 2);
         assert_eq!(
             (&list[0].player[..], list[0].score, list[0].finished),
             (&b"B"[..], 9, true)
         );
-        assert!(rivals(b"{}").is_err() && rivals(b"<html>").is_err());
+        assert!(rivals(b"{}", Goal::Highest).is_err() && rivals(b"<html>", Goal::Highest).is_err());
     }
 }

@@ -54,7 +54,7 @@ std::string GuiChallengeText::describe(const Challenge& challenge)
 
 std::optional<ChallengeRun> GuiChallengeText::bestRun(const Challenge& challenge)
 {
-	const auto runs = Challenges::history().runs(challenge.id);
+	const auto runs = Challenges::history().runs(challenge.id, challenge.isTimed);
 	if (runs.empty() || !runs.front().counts())   // they are sorted
 		return std::nullopt;
 	return runs.front();

@@ -29,13 +29,13 @@ bool ChallengeServer::challenges(std::string& json, std::string& error) const
 	return ask("/challenges", "", json, error);
 }
 
-bool ChallengeServer::scores(const std::string& challengeId, std::vector<ChallengeScore>& scores, std::string& error) const
+bool ChallengeServer::scores(const Challenge& challenge, std::vector<ChallengeScore>& scores, std::string& error) const
 {
 	std::string answer;
-	if (!ask("/challenges/" + challengeId + "/scores", "", answer, error))
+	if (!ask("/challenges/" + challenge.id + "/scores", "", answer, error))
 		return false;
 
-	if (readChallengeScores(answer, scores))
+	if (readChallengeScores(answer, scores, challenge.isTimed))
 		return true;
 
 	error = _("The ranking of the server cannot be read");

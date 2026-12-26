@@ -3,6 +3,7 @@
 #include "es_rust.h"
 #include "utils/RustText.h"
 
+#include <format>
 #include <utility>
 
 using namespace Utils;
@@ -23,7 +24,7 @@ Challenge::Challenge(EsChallenge* challenge, Source source)
 
 Challenge::Challenge(EsChallenge* challenge, const EsChallengeInfo& info, Source source)
     : id(RustText::text(info.id)), name(RustText::text(info.name)), description(RustText::text(info.description)),
-      system(RustText::text(info.system)), core(RustText::text(info.core)), source(source),
+      system(RustText::text(info.system)), core(RustText::text(info.core)), source(source), isTimed(info.timed),
       mChallenge(challenge, es_challenge_close)
 {
 }
@@ -75,10 +76,18 @@ Challenge::State Challenge::state(int64_t& days) const
 	}
 }
 
-std::vector<ChallengeRun> ChallengeHistory::runs(const std::string& challengeId) const
+std::string Challenge::show(int64_t score) const
+{
+	if (!isTimed)
+		return std::to_string(score);
+
+	return std::format("{}'{:02}\"{:02}", score / 6000, score / 100 % 60, score % 100);
+}
+
+std::vector<ChallengeRun> ChallengeHistory::runs(const std::string& challengeId, bool isTimed) const
 {
 	std::vector<ChallengeRun> runs;
-	es_challenge_runs(RustText::view(mPath), RustText::view(challengeId), &runs, [](void* out, const EsChallengeRun* run) noexcept
+	es_challenge_runs(RustText::view(mPath), RustText::view(challengeId), isTimed, &runs, [](void* out, const EsChallengeRun* run) noexcept
 	    { static_cast<std::vector<ChallengeRun>*>(out)->push_back(
 		      { RustText::text(run->key), RustText::text(run->refused), run->time, run->score, run->seconds, run->finished, run->sent }); });
 	return runs;
@@ -111,9 +120,9 @@ EsChallengeSession ChallengeSession::finish(const ChallengeHistory& history)
 	return es_challenge_finish(watch, mChallenge->get(), RustText::view(history.path()));
 }
 
-bool readChallengeScores(std::string_view json, std::vector<ChallengeScore>& scores)
+bool readChallengeScores(std::string_view json, std::vector<ChallengeScore>& scores, bool isTimed)
 {
 	scores.clear();
-	return es_challenge_scores(RustText::view(json), &scores, [](void* out, EsText player, int64_t score, bool finished) noexcept
+	return es_challenge_scores(RustText::view(json), isTimed, &scores, [](void* out, EsText player, int64_t score, bool finished) noexcept
 	    { static_cast<std::vector<ChallengeScore>*>(out)->push_back({ RustText::text(player), score, finished }); });
 }

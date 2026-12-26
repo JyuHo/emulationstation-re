@@ -8,7 +8,7 @@ void GuiOnlineChallenges::read(const Challenges::Ranking& ranking)
 {
 	const auto& challenge = mList.challenges[mCursor];
 	int64_t days = 0;
-	mDetails = { Challenges::findGame(*challenge), challenge->state(days) == Challenge::State::Running, ranking, Challenges::history().runs(challenge->id), {}, {}, false };
+	mDetails = { Challenges::findGame(*challenge), challenge->state(days) == Challenge::State::Running, ranking, Challenges::history().runs(challenge->id, challenge->isTimed), {}, {}, false };
 	// when the server does not answer, the player still sees their own scores
 	mDetails.isRanking = challenge->isRanked() && (ranking.error.empty() || !ranking.scores.empty() || mDetails.runs.empty());
 	if (mDetails.isRanking)
@@ -22,7 +22,7 @@ void GuiOnlineChallenges::addRuns()
 {
 	for (const ChallengeRun& run : mDetails.runs)
 		if (run.counts())
-			mDetails.rows.push_back({ std::to_string(mDetails.rows.size() + 1), Utils::Time::timeToString(run.time, Utils::Time::getSystemDateFormat(true)), std::to_string(run.score) });
+			mDetails.rows.push_back({ std::to_string(mDetails.rows.size() + 1), Utils::Time::timeToString(run.time, Utils::Time::getSystemDateFormat(true)), mList.challenges[mCursor]->show(run.score) });
 }
 
 // The server of the player only gives names, and does not say who was first
@@ -39,6 +39,6 @@ void GuiOnlineChallenges::addServerRanking()
 		const bool isPlayer = !player.empty() && score.player == player;
 		if (isPlayer && mDetails.rank.empty())
 			mDetails.rank = std::to_string(rank);
-		mDetails.rows.push_back({ std::to_string(rank), score.player, std::to_string(score.score), isPlayer });
+		mDetails.rows.push_back({ std::to_string(rank), score.player, mList.challenges[mCursor]->show(score.score), isPlayer });
 	}
 }

@@ -9,6 +9,8 @@ pub enum Format {
     /// One decimal digit in each byte
     Digits,
     Integer,
+    /// Minutes, seconds and hundredths of a second, with two decimal digits in each byte. Read as hundredths.
+    Time,
 }
 
 /// How `RetroArch` finds an address
@@ -73,6 +75,16 @@ impl Cell {
         } else {
             Some(1)
         };
+        let format = match cell.field("format") {
+            b"bcd" => Format::Bcd,
+            b"digits" => Format::Digits,
+            b"time" => Format::Time,
+            b"integer" | b"" => Format::Integer,
+            _ => return Err("the format is not bcd, digits, time or integer"),
+        };
+        if format == Format::Time && length != Some(3) {
+            return Err("the length of a time is not 3");
+        }
         let cell = Cell {
             space: match cell.field("space") {
                 b"map" | b"" => Space::Map,
@@ -83,12 +95,7 @@ impl Cell {
             length: length
                 .filter(|length| (1..=8).contains(length))
                 .ok_or("the length is not between 1 and 8")?,
-            format: match cell.field("format") {
-                b"bcd" => Format::Bcd,
-                b"digits" => Format::Digits,
-                b"integer" | b"" => Format::Integer,
-                _ => return Err("the format is not bcd, digits or integer"),
-            },
+            format,
             little: match cell.field("endian") {
                 b"little" => true,
                 b"big" | b"" => false,
@@ -135,13 +142,22 @@ impl Cell {
                 None
             }
         };
-        let number = bytes
-            .iter()
-            .try_fold(0, |number, &byte| match self.format {
-                Format::Bcd => digit(digit(number, byte >> 4)?, byte & 15),
-                Format::Digits => digit(number, byte),
-                Format::Integer => add(number, 256, byte),
-            })?;
+        let pair = |number, byte: u8| digit(digit(number, byte >> 4)?, byte & 15);
+        let number = if self.format == Format::Time {
+            let [minutes, seconds, hundredths] = bytes[..] else {
+                return None;
+            };
+            let seconds = pair(0, minutes)? * 60 + pair(0, seconds)?;
+            seconds * 100 + pair(0, hundredths)?
+        } else {
+            bytes
+                .iter()
+                .try_fold(0, |number, &byte| match self.format {
+                    Format::Digits => digit(number, byte),
+                    Format::Integer => add(number, 256, byte),
+                    Format::Bcd | Format::Time => pair(number, byte),
+                })?
+        };
         number.checked_mul(self.multiplier)
     }
 }
@@ -188,6 +204,16 @@ mod tests {
     fn numbers() {
         for (definition, bytes, number) in [
             (r#"{"address":"0"}"#, &[200][..], Some(200)),
+            (
+                r#"{"address":"0","length":3,"format":"time"}"#,
+                &[0x02, 0x58, 0x34],
+                Some(17_834),
+            ),
+            (
+                r#"{"address":"0","length":3,"format":"time"}"#,
+                &[0x02, 0x5a, 0x34],
+                None,
+            ),
             (r#"{"address":"0","length":2}"#, &[1, 2], Some(258)),
             (
                 r#"{"address":"0","length":2,"endian":"little"}"#,

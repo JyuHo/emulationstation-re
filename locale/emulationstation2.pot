@@ -4866,3 +4866,21 @@ msgstr ""
 
 msgid "Player 1. The match goes through the server of ES-RE: nobody sees your IP address. The settings of the emulator are locked for both players."
 msgstr ""
+
+msgid "The best time on MUTE CITY I, in PRACTICE."
+msgstr ""
+
+msgid "My best time"
+msgstr ""
+
+msgid "Your time: %s"
+msgstr ""
+
+msgid "No time: only a finished race counts."
+msgstr ""
+
+msgid "Not the right course: this race does not count"
+msgstr ""
+
+msgid "Without save states, cheats or rewind."
+msgstr ""

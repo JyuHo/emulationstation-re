@@ -146,6 +146,18 @@ static void testScores()
 	CHECK(!readChallengeScores("<html>", scores) && scores.empty());
 }
 
+static void testTimes()
+{
+	std::vector<std::string> errors;
+	const auto race = Challenge::read(R"({"format":1,"id":"race","system":"snes","core":"snes9x","games":["Race"],"goal":"time",
+		"score":{"address":"c0","length":3,"format":"time"},"playing":{"address":"50","value":1},"finished":{"address":"d40","value":5}})",
+	    Challenge::Source::Player, errors);
+	CHECK(race.size() == 1 && race[0]->isTimed && race[0]->show(17834) == "2'58\"34" && race[0]->show(605) == "0'06\"05");
+
+	std::vector<ChallengeScore> times;
+	CHECK(readChallengeScores(R"({"scores":[{"player":"A","score":900},{"player":"B","score":500}]})", times, true) && times[0].player == "B");
+}
+
 int main()
 {
 	std::string pattern = (fs::temp_directory_path() / "es-challenge-XXXXXX").string();
@@ -155,6 +167,7 @@ int main()
 	testSession(folder);
 	testGameThatDoesNotStart(folder);
 	testScores();
+	testTimes();
 
 	fs::remove_all(folder);
 	if (failures == 0)

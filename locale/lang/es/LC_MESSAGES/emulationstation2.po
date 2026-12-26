@@ -5604,3 +5604,21 @@ msgstr "ESPERANDO A TU AMIGO"
 
 msgid "Player 1. The match goes through the server of ES-RE: nobody sees your IP address. The settings of the emulator are locked for both players."
 msgstr "Jugador 1. La partida pasa por el servidor de ES-RE: nadie ve tu dirección IP. Los ajustes del emulador están bloqueados para los dos jugadores."
+
+msgid "The best time on MUTE CITY I, in PRACTICE."
+msgstr "El mejor tiempo en MUTE CITY I, en PRACTICE."
+
+msgid "My best time"
+msgstr "Mi mejor tiempo"
+
+msgid "Your time: %s"
+msgstr "Tu tiempo: %s"
+
+msgid "No time: only a finished race counts."
+msgstr "Sin tiempo: solo cuenta una carrera terminada."
+
+msgid "Not the right course: this race does not count"
+msgstr "No es el circuito correcto: esta carrera no cuenta"
+
+msgid "Without save states, cheats or rewind."
+msgstr "Sin guardar estados, trucos ni rebobinado."

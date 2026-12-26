@@ -41,8 +41,9 @@ void GuiOnlineChallenges::drawResults(OnlineCanvas& canvas) const
 	canvas.card(area, OnlineColor::CARD);
 	// they are sorted: the ones that do not count are the last
 	const bool hasScore = !mDetails.runs.empty() && mDetails.runs.front().counts();
+	const Challenge& challenge = *mList.challenges[mCursor];
 	const std::vector<std::pair<std::string, std::string>> results = {
-		{ _("My best score"), hasScore ? std::to_string(mDetails.runs.front().score) : "-" },
+		{ challenge.isTimed ? _("My best time") : _("My best score"), hasScore ? challenge.show(mDetails.runs.front().score) : "-" },
 		{ _("My rank"), mDetails.rank.empty() ? "-" : mDetails.rank },
 		{ _("My games"), std::to_string(mDetails.runs.size()) },
 	};

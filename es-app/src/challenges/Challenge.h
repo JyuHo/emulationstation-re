@@ -11,7 +11,7 @@
 #include <string_view>
 #include <vector>
 
-// A game to play for the best score. The definition says which game, when, and where its score is in the memory.
+// A game to play for the best score, or the best time. The definition says which game, when, and where its score is in the memory.
 // The work is done in Rust: rust/es-utils/src/challenge*.rs.
 class Challenge
 {
@@ -42,6 +42,7 @@ class Challenge
 	const std::string system;
 	const std::string core;
 	const Source source;
+	const bool isTimed;   // the score is a time, and the lowest one is the best
 
 	std::vector<std::string> games() const;    // names of files, without extension
 	std::vector<std::string> hashes() const;   // MD5, none when any file is right
@@ -49,6 +50,9 @@ class Challenge
 
 	// "days" are the ones left before it starts or ends, or -1
 	State state(int64_t& days) const;
+
+	// As the game shows it
+	std::string show(int64_t score) const;
 
 	bool isRanked() const
 	{
@@ -98,7 +102,7 @@ class ChallengeHistory
 	    : mPath(path) {}
 
 	// Best first, then the ones that do not count
-	std::vector<ChallengeRun> runs(const std::string& challengeId) const;
+	std::vector<ChallengeRun> runs(const std::string& challengeId, bool isTimed = false) const;
 	bool markSent(const std::string& key) const;
 
 	const std::string& path() const
@@ -145,6 +149,6 @@ class ChallengeSession
 };
 
 // The ranking that a server gives, best first. False when it cannot be read
-bool readChallengeScores(std::string_view json, std::vector<ChallengeScore>& scores);
+bool readChallengeScores(std::string_view json, std::vector<ChallengeScore>& scores, bool isTimed = false);
 
 #endif   // ES_APP_CHALLENGES_CHALLENGE_H

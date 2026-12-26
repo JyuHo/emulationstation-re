@@ -23,17 +23,17 @@ void GuiChallenge::show(Window* window, const std::shared_ptr<const Challenge>& 
 	    { window->pushGui(new GuiChallenge(window, challenge, ranking, news)); }));
 }
 
-std::string GuiChallenge::describe(const EsChallengeSession& session)
+std::string GuiChallenge::describe(const Challenge& challenge, const EsChallengeSession& session)
 {
 	if (!session.readable)
 		return _("The score could not be read: the core does not give the memory of this game.");
 	if (!session.saved)
 		return _("Your score could not be saved: check the free space.");
 	if (session.valid > 0)
-		return Utils::String::format(_("Your score: %s").c_str(), std::to_string(session.best).c_str());
+		return Utils::String::format((challenge.isTimed ? _("Your time: %s") : _("Your score: %s")).c_str(), challenge.show(session.best).c_str());
 	if (session.runs > 0)
 		return _("This game does not count: it was continued, or its settings were not the right ones.");
-	return _("No score this time.");
+	return challenge.isTimed ? _("No time: only a finished race counts.") : _("No score this time.");
 }
 
 GuiChallenge::GuiChallenge(Window* window, const std::shared_ptr<const Challenge>& challenge, const Challenges::Ranking& ranking, const std::string& news)
@@ -59,7 +59,7 @@ void GuiChallenge::addPlay()
 
 	if (FileData* game = Challenges::findGame(*mChallenge))
 	{
-		addWithDescription(_("PLAY"), _("One credit, without save states, cheats or rewind."), nullptr, [this, game]
+		addWithDescription(_("PLAY"), mChallenge->isTimed ? _("Without save states, cheats or rewind.") : _("One credit, without save states, cheats or rewind."), nullptr, [this, game]
 		    { play(mWindow, mChallenge, game, mRanking); });
 		return;
 	}
