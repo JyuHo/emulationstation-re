@@ -60,6 +60,7 @@ mod inputs;
 mod json;
 mod keyboard;
 mod korean;
+mod label;
 mod language;
 mod launch;
 mod led;

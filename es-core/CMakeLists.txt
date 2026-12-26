@@ -369,6 +369,7 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextComponentScroll.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextComponentSetters.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextComponentTheme.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextComponentLook.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextComponentUpdate.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextEditComponent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextEditComponentInput.cpp

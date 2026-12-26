@@ -1,72 +1,23 @@
+// How a text that is too long moves: Rust finds where it is, and asks its font for its size.
 #include "components/TextComponent.h"
-#include "es_rust.h"
 
-#include "utils/StringUtil.h"
-#include "Log.h"
-#include "Settings.h"
-#include "LocaleES.h"
+#include "es_rust_label.h"
 
 void TextComponent::update(int deltaTime)
 {
 	GuiComponent::update(deltaTime);
 
-	if (!mShowing)
+	EsLabelFont font = {};
+	font.context = this;
+	font.letters = [](void* text)
+	{ return static_cast<TextComponent*>(text)->mFont->getAlphabetWidth(); };
+	font.length = [](void* context, bool hasLines)
 	{
-		mMarqueeTime = 0;
-		mMarqueeOffset = 0;
-		mMarqueeOffset2 = 0;
-		return;
-	}
-
-	int sy = mSize.y() - mPadding.y() - mPadding.w();
-
-	const bool isMultiline = es_text_has_lines(mMultiline, mAutoScroll == AutoScrollType::HORIZONTAL, mSize.y(), sy, mFont->getHeight(mLineSpacing));
-	EsMoving moving = { mMarqueeOffset, mMarqueeOffset2, mMarqueeTime };
-
-	if (mAutoScroll == AutoScrollType::HORIZONTAL && !isMultiline && mSize.x() > 0)
-	{
-		if (mTextLength < 0)
-			mTextLength = mFont->sizeText(mUppercase ? Utils::String::toUpper(mText) : mText).x();
-
-		const EsMovingLine line = { static_cast<float>(mTextLength), mSize.x() - mPadding.x() - mPadding.z(), mFont->getAlphabetWidth(), 1000.0f };
-		es_moving_go_around(&moving, deltaTime, &line);
-	}
-	else if (mAutoScroll == AutoScrollType::VERTICAL && mSize.y() > 0)
-	{
-		if (mTextLength < 0)
-			mTextLength = mFont->sizeWrappedText(mUppercase ? Utils::String::toUpper(mText) : mText, getSize().x(), mLineSpacing, mLetterSpacing).y();
-
-		const int room = mSize.y() - mPadding.y() - mPadding.y();
-		es_moving_go_down(&moving, deltaTime, mTextLength, room, mAutoScrollDelay, mAutoScrollSpeed);
-	}
-	else
-		moving = {};
-
-	mMarqueeOffset = moving.offset;
-	mMarqueeOffset2 = moving.second;
-	mMarqueeTime = moving.time;
-}
-
-void TextComponent::onShow()
-{
-	GuiComponent::onShow();
-
-	mMarqueeOffset = 0;
-	mMarqueeOffset2 = 0;
-
-	if (mAutoScroll != AutoScrollType::NONE && !mText.empty())
-		mMarqueeTime = -mAutoScrollDelay + mAutoScrollSpeed;
-	else
-		mMarqueeTime = 0;
-}
-
-void TextComponent::onColorChanged()
-{
-	if (!mTextCache)
-		return;
-
-	if (mHasBonusColor)
-		mTextCache->setColors(es_color_fade_text(mColor, getOpacity()), mBonusColor);
-	else
-		mTextCache->setColor(es_color_fade_text(mColor, getOpacity()));
+		const auto* text = static_cast<TextComponent*>(context);
+		const EsTextOptions& options = *text->mOptions;
+		if (!hasLines)
+			return text->mFont->sizeText(text->getShownText()).x();
+		return text->mFont->sizeWrappedText(text->getShownText(), text->getSize().x(), options.lineSpacing, options.letterSpacing).y();
+	};
+	es_label_go_on(state(), deltaTime, &font);
 }
