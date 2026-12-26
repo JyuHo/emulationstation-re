@@ -206,7 +206,18 @@ def take(program, out, theme):
                     options = ["--render-demo-capture", str(out)] if name == "demo" else []
                     # Aborted when it takes too long: the core says where it was stuck
                     code = subprocess.run(
-                        ["timeout", "--signal=ABRT", "120", program, "--no-splash", "--windowed", "--resolution", "1280", "720", *options],
+                        [
+                            "timeout",
+                            "--signal=ABRT",
+                            "120",
+                            program,
+                            "--no-splash",
+                            "--windowed",
+                            "--resolution",
+                            "1280",
+                            "720",
+                            *options,
+                        ],
                         env=environment,
                         stdout=log,
                         stderr=log,
