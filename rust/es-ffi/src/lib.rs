@@ -79,6 +79,7 @@ mod path;
 mod pictures;
 mod platforms;
 mod quads;
+mod rectangle;
 mod replace;
 mod romm;
 mod romm_lists;

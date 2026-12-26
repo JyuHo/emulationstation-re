@@ -3,42 +3,23 @@
 #ifndef ES_CORE_COMPONENTS_RECTANGLE_COMPONENT_H
 #define ES_CORE_COMPONENTS_RECTANGLE_COMPONENT_H
 
-#include "GuiComponent.h"
-#include "components/ImageComponent.h"
-#include "renderers/Renderer.h"
+#include "components/RustThemeComponent.h"
 
-class Window;
 class TextureResource;
 
-class RectangleComponent : public GuiComponent
+// A rectangle of a theme, for the classes that are still in C++. It is written in Rust: rust/es-utils/src/rectangle.rs
+class RectangleComponent : public RustThemeComponent
 {
-public:
-	RectangleComponent(Window* window);
-	~RectangleComponent() override;
+  public:
+	explicit RectangleComponent(Window* window);
 
 	std::string getThemeTypeName() override { return "rectangle"; }
 
 	void applyTheme(const std::shared_ptr<ThemeData>& theme, const std::string& view, const std::string& element, unsigned int properties) override;
-	void render(const Transform4x4f& parentTrans) override;
+	bool bindTexture() override;
 
-	ThemeData::ThemeElement::Property getProperty(const std::string name) override;
-	void setProperty(const std::string name, const ThemeData::ThemeElement::Property& value) override;
-
-private:
-	unsigned int mColor;
-	unsigned int mColorEnd;
-	unsigned int mBorderColor;
-	unsigned int mInnerShadowColor;
-	unsigned int mOuterShadowColor;
-	float		 mBorderSize;
-	float		 mRoundCorners;
-	float mInnerShadowSize;
-	float mOuterShadowSize;
-	bool mGradient;
-	bool mGradientHorizontal;
-
+  private:
 	std::shared_ptr<TextureResource> mWhiteTexture;
-	Renderer::ShaderInfo mCustomShader;
 };
 
-#endif // ES_CORE_COMPONENTS_RECTANGLE_COMPONENT_H
+#endif   // ES_CORE_COMPONENTS_RECTANGLE_COMPONENT_H

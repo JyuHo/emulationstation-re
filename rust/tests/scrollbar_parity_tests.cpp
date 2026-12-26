@@ -12,8 +12,6 @@
 
 namespace
 {
-	using OldScrollbar::Drawing;
-
 	int failures = 0;
 	std::mt19937 generator(20261226);   // always the same data, so a failure can be reproduced
 
@@ -32,36 +30,6 @@ namespace
 		if (!same && ++failures <= 10)
 			printf("FAILED %s\n", what.c_str());
 	}
-
-	// A renderer that writes down what it is asked
-	struct Recorder
-	{
-		int width;
-		int height;
-		bool isOnScreen;
-		std::vector<Drawing> drawings;
-		float seen[2] = {};
-
-		static Recorder& of(void* context)
-		{
-			return *static_cast<Recorder*>(context);
-		}
-
-		EsCanvas canvas()
-		{
-			return { this,
-				[](void* context, float* out)
-				{ out[0] = static_cast<float>(of(context).width); out[1] = static_cast<float>(of(context).height); },
-				[](void* context, const float*, const float* size)
-				{ of(context).seen[0] = size[0]; of(context).seen[1] = size[1]; return of(context).isOnScreen; },
-				[](void* context, const float* matrix)
-				{ of(context).drawings.push_back({ 'm', { matrix[12], matrix[13] }, 0 }); },
-				[](void* context, const float* area, uint32_t color)
-				{ of(context).drawings.push_back({ 'r', { area, area + 4 }, color }); },
-				[](void* context, const float* area, float radius, uint32_t color)
-				{ of(context).drawings.push_back({ 'o', { area[0], area[1], area[2], area[3], radius }, color }); } };
-		}
-	};
 
 	std::string side()
 	{
@@ -90,10 +58,11 @@ namespace
 	void draw(const OldScrollbar::Bar& old, EsComponent* bar, int width, int height)
 	{
 		const Vector2f parent(static_cast<float>(below(200)), static_cast<float>(below(200)));
-		const float place[16] = { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, parent.x(), parent.y(), 0, 1 };
-		Recorder recorder{ width, height, below(8) != 0, {} };
-		const EsCanvas canvas = recorder.canvas();
-		es_widget_render(bar, place, &canvas);
+		WidgetRecorder recorder;
+		recorder.width = width;
+		recorder.height = height;
+		recorder.isOnScreen = below(8) != 0;
+		recorder.render(bar, parent.x(), parent.y());
 		const auto drawings = old.render(parent, width, height, recorder.isOnScreen);
 		check(drawings == recorder.drawings, "drawing of a bar: " + std::to_string(drawings.size()) + " " + std::to_string(recorder.drawings.size()));
 		check(recorder.drawings.empty() || Vector2f(recorder.seen[0], recorder.seen[1]) == old.mSize, "size on the screen");

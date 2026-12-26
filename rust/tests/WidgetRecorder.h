@@ -1,0 +1,101 @@
+#pragma once
+
+// A renderer that writes down what a component written in Rust asks, to compare it with what the C++ class did.
+
+#include "es_rust_widget.h"
+
+#include <initializer_list>
+#include <vector>
+
+// 'm' for a matrix (only its move), 'r' for a rectangle, 'o' with round corners, 'b' with a border, 'v' for a strip,
+// 's' with a shader, 'c' for the children, 'p' to change what is behind
+struct Drawing
+{
+	char kind;
+	std::vector<float> numbers;
+	std::vector<unsigned int> colors;
+
+	bool operator==(const Drawing&) const = default;
+};
+
+struct WidgetRecorder
+{
+	int width = 1280;
+	int height = 720;
+	bool isOnScreen = true;
+	bool hasShaders = true;
+	bool hasTexture = true;
+	int bindings = 0;   // how many times its texture was asked
+	std::vector<Drawing> drawings;
+	float seen[2] = {};   // the last size whose place on the screen was asked
+
+	static WidgetRecorder& of(void* context)
+	{
+		return *static_cast<WidgetRecorder*>(context);
+	}
+
+	static void add(void* context, char kind, const float* area, std::initializer_list<float> more, std::vector<unsigned int> colors)
+	{
+		Drawing drawing = { kind, { area, area + 4 }, std::move(colors) };
+		drawing.numbers.insert(drawing.numbers.end(), more);
+		of(context).drawings.push_back(std::move(drawing));
+	}
+
+	EsWidgetCanvas canvas()
+	{
+		EsWidgetCanvas result = {};
+		result.context = this;
+		result.screen = [](void* context, float* out)
+		{
+			out[0] = static_cast<float>(of(context).width);
+			out[1] = static_cast<float>(of(context).height);
+		};
+		result.shows = [](void* context, const float*, const float* size)
+		{
+			of(context).seen[0] = size[0];
+			of(context).seen[1] = size[1];
+			return of(context).isOnScreen;
+		};
+		result.setMatrix = [](void* context, const float* matrix)
+		{ of(context).drawings.push_back({ 'm', { matrix[12], matrix[13] }, {} }); };
+		result.rect = [](void* context, const float* area, uint32_t color)
+		{ add(context, 'r', area, {}, { color }); };
+		result.roundRect = [](void* context, const float* area, float radius, uint32_t color)
+		{ add(context, 'o', area, { radius }, { color }); };
+		result.hasShaders = [](void* context)
+		{ return of(context).hasShaders; };
+		result.borderedRect = [](void* context, const float* area, const uint32_t* colors, float border, float radius)
+		{ add(context, 'b', area, { border, radius }, { colors[0], colors[1] }); };
+		result.bindTexture = [](void* context)
+		{
+			++of(context).bindings;
+			return of(context).hasTexture;
+		};
+		result.strip = [](void* context, const EsWidgetVertex* vertices, size_t count, bool withShader)
+		{
+			Drawing drawing = { withShader ? 's' : 'v', {}, {} };
+			for (size_t i = 0; i < count; ++i)
+			{
+				const EsWidgetVertex& vertex = vertices[i];
+				drawing.numbers.insert(drawing.numbers.end(), { vertex.place[0], vertex.place[1], vertex.texture[0], vertex.texture[1] });
+				drawing.colors.push_back(vertex.color);
+			}
+			of(context).drawings.push_back(std::move(drawing));
+		};
+		result.changeBehind = [](void* context, const float* transform)
+		{ of(context).drawings.push_back({ 'p', { transform[12], transform[13] }, {} }); };
+		return result;
+	}
+
+	// As RustComponent::render, with a mark for the children
+	void render(EsComponent* component, float x, float y)
+	{
+		const float parent[16] = { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, 0, 1 };
+		const EsWidgetCanvas canvas = this->canvas();
+		float place[16];
+		if (!es_widget_render(component, parent, &canvas, place))
+			return;
+		drawings.push_back({ 'c', { place[12], place[13] }, {} });
+		es_widget_render_over(component, place, &canvas);
+	}
+};
