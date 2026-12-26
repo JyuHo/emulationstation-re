@@ -10,10 +10,15 @@ pub struct Item {
     pub is_stretched: bool,
 }
 
+/// A row, or a tab.
 #[derive(Clone, Copy, Debug)]
 #[repr(C)]
 pub struct Row {
+    /// Its height, or the width of a tab.
+    pub length: f32,
     pub is_selectable: bool,
+    /// The title of the rows that follow.
+    pub is_group: bool,
 }
 
 /// The length of each stretched item. `axis` is 0 for items from left to right, and 1 from top to bottom.
@@ -95,8 +100,11 @@ mod tests {
 
     #[test]
     fn rows_that_cannot_be_selected() {
-        let rows =
-            [false, true, false, false, true, false].map(|is_selectable| Row { is_selectable });
+        let rows = [false, true, false, false, true, false].map(|is_selectable| Row {
+            length: 0.0,
+            is_selectable,
+            is_group: false,
+        });
         assert_eq!(
             (selectable(&rows, 1, 1, 0), selectable(&rows, 2, 1, 1)),
             (1, 4)

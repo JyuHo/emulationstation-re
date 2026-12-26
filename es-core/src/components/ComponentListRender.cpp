@@ -1,92 +1,60 @@
 #include "components/ComponentList.h"
-#include "components/ComponentListRenderHelpers.h"
 
 #include "Settings.h"
 #include "ThemeData.h"
+#include "components/RustCanvas.h"
 #include "components/TextComponent.h"
-#include "math/Misc.h"
-#include "renderers/Renderer.h"
 
+// Rust draws the bar of the selected row behind the components, and the separators over them
 void ComponentList::render(const Transform4x4f& parentTrans)
 {
-	if (!size())
+	const auto& theme = ThemeData::getMenuTheme();
+	const EsStripStyle style = { theme->Text.selectorColor, theme->Text.selectorGradientColor, theme->Background.color, theme->Text.separatorColor,
+		theme->Group.separatorColor, theme->Text.selectorGradientType };
+	updateRows();
+	es_strip_set_style(state(), &style);
+
+	const EsWidgetCanvas canvas = rustCanvas(this);
+	Transform4x4f place;
+	if (!es_widget_render(state(), rustNumbers(parentTrans), &canvas, &place.r0().x()))
 		return;
 
-	float opacity = getOpacity() / 255.0;
-	const auto& menuTheme = ThemeData::getMenuTheme();
-	unsigned int selectedColor = menuTheme->Text.selectedColor;
-	unsigned int separatorColor = menuTheme->Text.separatorColor;
-	unsigned int textColor = menuTheme->Text.color;
+	renderRows(place);
+	es_widget_render_over(state(), rustNumbers(place), &canvas);
 
-	Transform4x4f trans = parentTrans * getTransform();
-
-	// clip everything to be inside our bounds
-	Vector3f dim(mSize.x(), mSize.y(), 0);
-	dim = trans * dim - trans.translation();
-
-	Renderer::pushClipRect(trans.translation().x(), trans.translation().y(), Math::round(dim.x()), Math::round(dim.y() + 1));
-
-	// scroll the camera
-	trans.translate(Vector3f(0, -Math::round(mCameraOffset), 0));
-
-	float y = 0;
-
-	std::vector<float> rowHeights(mEntries.size(), -1.0f);
-	std::vector<bool> rowGroups(mEntries.size(), false);
-	std::vector<GuiComponent*> drawAfterCursor;
-
-	for (unsigned int i = 0; i < mEntries.size(); i++)
-	{
-		auto& entry = mEntries.at(i);
-
-		float rowHeight = getRowHeight(entry.data);
-		rowHeights[i] = rowHeight;
-		rowGroups[i] = entry.data.group;
-
-		if (y - mCameraOffset + rowHeight >= 0)
-		{
-			renderComponentListRowBackground(trans, mSelectorBarOffset, mSize.x(), y, rowHeight, opacity,
-			    !mReadOnly && mFocused && entry.data.selectable && (int)i == mCursor,
-			    !mReadOnly && (int)i == mHotRow);
-
-			for (auto& element : entry.data.elements)
-			{
-				if (!mReadOnly && Settings::DebugMouse() && (int)i == mHotRow)
-					element.component->setColor(0xFFFF00FF);
-				else if (entry.data.group)
-					element.component->setColor(menuTheme->Group.color);
-				else
-				{
-					if (!mReadOnly && entry.data.selectable && mFocused && (int)i == mCursor)
-						element.component->setColor(selectedColor);
-					else
-						element.component->setColor(textColor);
-				}
-
-				if (element.component->isKindOf<TextComponent>())
-					drawAfterCursor.push_back(element.component.get());
-				else
-					element.component->render(trans);
-			}
-		}
-
-		y += rowHeight;
-		if (y - mCameraOffset > mSize.y())
-			break;
-	}
-
-	for (auto it : drawAfterCursor)
-		it->render(trans);
-
-	renderComponentListSeparators(trans, rowHeights, rowGroups, mSize.x(), mSize.y(), mCameraOffset, opacity, separatorColor, menuTheme->Group.separatorColor);
-
-	Renderer::popClipRect();
-
-	if (mScrollbar.isEnabled() && mEntries.size() > 0)
+	if (mScrollbar.isEnabled())
 	{
 		mScrollbar.setContainerBounds(getPosition(), getSize());
-		mScrollbar.setRange(0, getTotalRowHeight(), mSize.y());
-		mScrollbar.setScrollPosition(mCameraOffset);
+		mScrollbar.setRange(0, es_strip_total(state()), mSize.y());
+		mScrollbar.setScrollPosition(es_strip_camera(state()));
 		mScrollbar.render(parentTrans);
 	}
+}
+
+// The texts come after all the other components
+void ComponentList::renderRows(const Transform4x4f& trans)
+{
+	const auto& theme = ThemeData::getMenuTheme();
+	const unsigned int colors[] = { theme->Text.color, theme->Text.selectedColor, theme->Group.color, 0xFFFF00FF };   // as EsRowLook
+	const bool showsMouse = Settings::DebugMouse();
+
+	int32_t seen[2];
+	es_strip_seen(state(), seen);
+	std::vector<GuiComponent*> texts;
+	for (int32_t i = seen[0]; i < seen[1]; i++)
+	{
+		const unsigned int color = colors[es_strip_look(state(), i, showsMouse)];
+		for (auto& element : mEntries.at(i).data.elements)
+		{
+			element.component->setColor(color);
+
+			if (element.component->isKindOf<TextComponent>())
+				texts.push_back(element.component.get());
+			else
+				element.component->render(trans);
+		}
+	}
+
+	for (auto text : texts)
+		text->render(trans);
 }

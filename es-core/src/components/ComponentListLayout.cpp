@@ -37,13 +37,14 @@ float ComponentList::getRowHeight(const ComponentListRow& row) const
 	return height;
 }
 
-float ComponentList::getTotalRowHeight() const
+void ComponentList::updateRows()
 {
-	float height = 0;
-	for (auto it = mEntries.cbegin(); it != mEntries.cend(); it++)
-		height += getRowHeight(it->data);
+	std::vector<EsStripRow> rows;
+	rows.reserve(mEntries.size());
+	for (const auto& entry : mEntries)
+		rows.push_back({ getRowHeight(entry.data), entry.data.selectable, entry.data.group });
 
-	return height;
+	es_strip_set_rows(state(), { rows.data(), rows.size() }, mCursor);
 }
 
 void ComponentList::updateElementPosition(const ComponentListRow& row, float yOffset)

@@ -73,7 +73,6 @@ set(CORE_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/IExternalActivity.h	
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ComponentGrid.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ComponentList.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ComponentListRenderHelpers.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/DateTimeComponent.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/DateTimeEditComponent.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/HelpComponent.h
@@ -317,12 +316,9 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ComponentListFocus.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/components/ComponentListInput.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/components/ComponentListMouse.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/components/ComponentListMouseMove.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/components/ComponentListHitTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/components/ComponentListLayout.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/components/ComponentListRender.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/components/ComponentListRowBackground.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/components/ComponentListSeparators.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/components/ComponentListSelection.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/DateTimeComponent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/DateTimeEditComponent.cpp
@@ -394,6 +390,7 @@ set(CORE_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/components/VideoVlcControls.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/VolumeInfoComponent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/RustCanvas.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/RustCanvasAreas.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/RustCanvasShapes.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/RustCanvasTexture.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/RustComponent.cpp
@@ -403,6 +400,7 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/MultiLineMenuEntry.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ComponentTab.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ComponentTabLayout.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ComponentTabMouse.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ComponentTabRender.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/WebImageComponent.cpp	
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/CarouselComponent.cpp

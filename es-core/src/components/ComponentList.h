@@ -5,7 +5,7 @@
 #include "IList.h"
 #include "LocaleES.h"
 #include "components/ScrollbarComponent.h"
-#include "math/Vector2i.h"
+#include "es_rust_strip.h"
 
 namespace ComponentListFlags
 {
@@ -70,6 +70,7 @@ struct ComponentListRow
 	}
 };
 
+// The place of the rows, the mouse and what is drawn around them are written in Rust: rust/es-utils/src/menu_strip.rs
 class ComponentList : public IList<ComponentListRow, std::string>
 {
 public:
@@ -95,8 +96,7 @@ public:
 	inline int getCursorId() const { return mCursor; }
 
 	std::string getSelectedUserData();
-	
-	float getTotalRowHeight() const;
+
 	inline float getRowHeight(int row) const { return getRowHeight(mEntries.at(row).data); }
 
 	inline void setCursorChangedCallback(const std::function<void(CursorState state)>& callback) { mCursorChangedCallback = callback; };
@@ -109,7 +109,10 @@ public:
 	bool onMouseWheel(int delta) override;
 	bool hitTest(int x, int y, Transform4x4f& parentTransform, std::vector<GuiComponent*>* pResult = nullptr) override;
 
-	inline void setReadOnly(bool value) { mReadOnly = value; }
+	inline void setReadOnly(bool value)
+	{
+		es_strip_set_read_only(state(), value);
+	}
 
 protected:
 	void onCursorChanged(const CursorState& state) override;
@@ -117,28 +120,20 @@ protected:
 	int onBeforeScroll(int cursor, int direction) override;
 
   private:
-	bool mFocused;
 	int mOldCursor;
 
-	void updateCameraOffset();
+	void updateRows();   // tells them to Rust
+	void renderRows(const Transform4x4f& trans);
 	void updateElementPosition(const ComponentListRow& row, float yOffset = -1.0);
 	void updateElementSize(const ComponentListRow& row);
 	
 	float getRowHeight(const ComponentListRow& row) const;
-
-	float mSelectorBarOffset;
-	float mCameraOffset;
 
 	ComponentListFlags::UpdateType mUpdateType;
 
 	std::function<void(CursorState state)> mCursorChangedCallback;
 
 	ScrollbarComponent mScrollbar;
-	int		  mHotRow;
-	int		  mPressedRow;
-	Vector2i  mPressedPoint;
-	bool	  mIsDragging;
-	bool	  mReadOnly;
 };
 
 #endif // ES_CORE_COMPONENTS_COMPONENT_LIST_H

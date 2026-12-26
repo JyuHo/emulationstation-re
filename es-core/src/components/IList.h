@@ -3,6 +3,7 @@
 #define ES_CORE_COMPONENTS_ILIST_H
 
 #include "components/ImageComponent.h"
+#include "components/RustComponent.h"
 #include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "resources/Font.h"
@@ -26,7 +27,7 @@ class ILongMouseClickEvent
 };
 
 template <typename EntryData, typename UserData>
-class IList : public GuiComponent
+class IList : public RustComponent
 {
   public:
 	// Base list component: owns the entries, the cursor and the scroll tiers.
@@ -55,7 +56,7 @@ class IList : public GuiComponent
 
   public:
 	IList(Window* window, EsListStyle style = ES_LIST_QUICK, EsListEnds ends = ES_LIST_PAUSE)
-	    : GuiComponent(window),
+	    : RustComponent(window),
 	      mGradient(window), mStyle(style), mEnds(ends)
 	{
 		mCursor = 0;

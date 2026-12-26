@@ -56,18 +56,8 @@ extern "C"
 		const EsMenuItem* items;
 		size_t count;
 	};
-	struct EsMenuRow
-	{
-		bool isSelectable;
-	};
-	struct EsMenuRows
-	{
-		const EsMenuRow* items;
-		size_t count;
-	};
 	float es_menu_row_share(EsMenuItems items, bool isColumn, float total);                                               // the length of each stretched item
 	void es_menu_row_place(EsMenuItems items, bool isColumn, float start, float row, float thickness, float (*out)[2]);   // in the middle of the row
-	int32_t es_menu_selectable(EsMenuRows rows, int32_t cursor, int32_t by, int32_t current);                             // the first one from cursor, or current
 }
 
 #endif   // ES_RUST_TABLE_H

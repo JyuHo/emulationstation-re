@@ -231,19 +231,22 @@ namespace
 		for (size_t i = 0; i < old.size(); ++i)
 			check(old[i].pos == Vector2f(places[i][0], places[i][1]), "place of an item");
 
-		std::vector<bool> selectable(below(9));
-		std::vector<EsMenuRow> menu;
+		std::vector<bool> selectable(1 + below(8));
+		std::vector<EsStripRow> menu;
 		for (size_t i = 0; i < selectable.size(); ++i)
 		{
 			selectable[i] = below(2) == 0;
-			menu.push_back({ selectable[i] });
+			menu.push_back({ 0.0f, selectable[i], false });
 		}
+		const ComponentState strip;
+		es_strip_init(strip.get(), false);
 		for (int i = 0; i < 6; ++i)
 		{
 			const int cursor = below(12) - 1;
 			const int by = below(3) - 1;
 			const int current = below(9);
-			check(OldMenus::beforeScroll(selectable, cursor, by, current) == es_menu_selectable({ menu.data(), menu.size() }, cursor, by, current), "row that can be selected");
+			es_strip_set_rows(strip.get(), { menu.data(), menu.size() }, current);
+			check(OldMenus::beforeScroll(selectable, cursor, by, current) == es_strip_selectable(strip.get(), cursor, by), "row that can be selected");
 		}
 	}
 }   // namespace

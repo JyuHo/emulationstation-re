@@ -11,7 +11,8 @@
 
 // 'm' for a matrix (only its move), 'r' for a rectangle, 'o' with round corners, 'b' with a border, 'v' for a strip,
 // 's' with a shader, 'c' for the children, 'p' to change what is behind, 'i' for a picture, '(' and ')' for its area,
-// 'a' and 't' for its outlines, 'x' for a text, 'y' for its reflection, '[' and ']' for a part of the screen, 'l' for a line
+// 'a' and 't' for its outlines, 'x' for a text, 'y' for its reflection, '[' and ']' for a part of the screen, 'l' for a line,
+// 'g' for a gradient
 struct Drawing
 {
 	char kind;
@@ -96,6 +97,12 @@ struct WidgetRecorder
 			for (size_t i = 0; i < count; ++i)
 				add(context, 'l', lines[i], {}, { color });
 		};
+		result.gradient = [](void* context, const float* area, const uint32_t* colors, bool isHorizontal, EsBlend blend)
+		{ add(context, 'g', area, { static_cast<float>(isHorizontal), static_cast<float>(blend) }, { colors[0], colors[1] }); };
+		result.pushArea = [](void* context, EsRect area)
+		{ of(context).drawings.push_back({ '[', { static_cast<float>(area.x), static_cast<float>(area.y), static_cast<float>(area.width), static_cast<float>(area.height) }, {} }); };
+		result.popArea = [](void* context)
+		{ of(context).drawings.push_back({ ']', {}, {} }); };
 		result.changeBehind = [](void* context, const float* transform)
 		{ of(context).drawings.push_back({ 'p', { transform[12], transform[13] }, {} }); };
 		result.picture = [](void* context, const EsWidgetVertex* vertices, const EsPictureLook* look)
@@ -132,10 +139,6 @@ struct WidgetRecorder
 			of(context).drawings.push_back(std::move(drawing)); },
 		.reflection = [](void* context, const uint32_t* colors)
 		{ of(context).drawings.push_back({ 'y', { of(context).matrix, of(context).matrix + 16 }, { colors[0], colors[1] } }); },
-		.pushArea = [](void* context, EsRect area)
-		{ of(context).drawings.push_back({ '[', { static_cast<float>(area.x), static_cast<float>(area.y), static_cast<float>(area.width), static_cast<float>(area.height) }, {} }); },
-		.popArea = [](void* context)
-		{ of(context).drawings.push_back({ ']', {}, {} }); },
 	};
 
 	// As RustComponent::render, with a mark for the children

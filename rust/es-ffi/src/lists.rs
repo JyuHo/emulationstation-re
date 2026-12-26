@@ -63,27 +63,6 @@ pub extern "C" fn es_list_camera(rows: &Rows, cursor: i32) -> f32 {
     rows.camera(cursor)
 }
 
-/// The same with rows that do not have the same height. `start` is where the row is.
-///
-/// # Safety
-/// `heights` has `count` items.
-#[no_mangle]
-pub unsafe extern "C" fn es_list_camera_of(
-    heights: *const f32,
-    count: usize,
-    cursor: usize,
-    start: f32,
-    seen: f32,
-) -> f32 {
-    let heights = if count == 0 {
-        &[]
-    } else {
-        // SAFETY: guaranteed by the caller
-        unsafe { std::slice::from_raw_parts(heights, count) }
-    };
-    list_scroll::camera(heights, cursor, start, seen)
-}
-
 /// Moves a list with the mouse. False if it is entirely seen.
 #[no_mangle]
 pub extern "C" fn es_list_drag(camera: &mut f32, by: i32, total: f32, seen: f32) -> bool {

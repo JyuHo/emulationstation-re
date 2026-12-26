@@ -46,7 +46,6 @@ extern "C"
 	};
 	void es_list_range(const EsListRows* rows, float camera, int32_t lines, int32_t more, int32_t out[2]);   // the first row to draw, and the one after the last
 	float es_list_camera(const EsListRows* rows, int32_t cursor);
-	float es_list_camera_of(const float* heights, size_t count, size_t cursor, float start, float seen);   // with rows of any height
 	bool es_list_drag(float* camera, int32_t by, float total, float seen);                                 // with the mouse. False if it is entirely seen
 
 	// Where a grid keeps the tile that is selected, as CenterSelection

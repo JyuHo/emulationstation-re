@@ -35,6 +35,7 @@ EsWidgetCanvas rustCanvas(RustComponent* component)
 	canvas.shows = shows;
 	canvas.setMatrix = setMatrix;
 	canvas.hasShaders = hasShaders;
+	addAreas(canvas);
 	addShapes(canvas);
 	addTextures(canvas);
 	return canvas;
