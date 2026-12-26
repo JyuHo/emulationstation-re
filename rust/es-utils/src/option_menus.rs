@@ -1,13 +1,17 @@
-//! The menus of a game and of a list of games: which entries they have, and when. C++ says what is true of the game or
-//! of the list, makes the entries, and does what they are for.
+//! The main menu, the one to quit, and the menus of a game and of a list of games: which entries they have, and when. C++
+//! says what is true, makes the entries, and does what they are for.
 
 mod game;
 mod list;
+mod main;
+mod quit;
 
 pub use game::fact as game_fact;
 pub use list::fact as list_fact;
+pub use main::fact as main_fact;
+pub use quit::fact as quit_fact;
 
-use crate::settings_page::Label;
+use crate::settings_page::{raw, Label};
 
 /// What an entry does. For an entry of the kind `Own`: the rows that C++ makes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -45,6 +49,34 @@ pub enum Action {
     CreateCollection,
     ViewStyle,
     Customize,
+    Kodi,
+    OnlineAchievements,
+    Online,
+    GameSettings,
+    Interface,
+    Controllers,
+    ConfigureInput,
+    Sound,
+    Network,
+    Services,
+    CollectionSettings,
+    EmulatorSettings,
+    Scraper,
+    Updates,
+    EmulatorCatalog,
+    System,
+    Information,
+    Unlock,
+    Quit,
+    Song,
+    Screensaver,
+    UserManual,
+    Restart,
+    Exit,
+    Reboot,
+    Suspend,
+    Shutdown,
+    FastShutdown,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -64,6 +96,12 @@ pub struct Entry {
     pub kind: Kind,
     pub label: Label,
     pub action: Action,
+    /// The name of its icon in the theme.
+    pub icon: &'static str,
+    /// What is written under it.
+    pub about: Label,
+    /// Asked before the action.
+    pub question: Label,
     all: u32,
     any: u32,
     none: u32,
@@ -75,10 +113,28 @@ impl Entry {
             kind,
             label,
             action,
+            icon: "",
+            about: raw(""),
+            question: raw(""),
             all: 0,
             any: 0,
             none: 0,
         }
+    }
+
+    const fn icon(mut self, name: &'static str) -> Self {
+        self.icon = name;
+        self
+    }
+
+    const fn about(mut self, text: Label) -> Self {
+        self.about = text;
+        self
+    }
+
+    const fn asks(mut self, question: Label) -> Self {
+        self.question = question;
+        self
     }
 
     const fn when(mut self, facts: u32) -> Self {
@@ -116,7 +172,7 @@ const fn page(label: Label, action: Action) -> Entry {
 }
 
 const fn own(action: Action) -> Entry {
-    Entry::new(Kind::Own, crate::settings_page::raw(""), action)
+    Entry::new(Kind::Own, raw(""), action)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -124,6 +180,8 @@ const fn own(action: Action) -> Entry {
 pub enum Menu {
     Game,
     List,
+    Main,
+    Quit,
 }
 
 impl Menu {
@@ -132,6 +190,8 @@ impl Menu {
         let all = match self {
             Self::Game => game::ENTRIES,
             Self::List => list::ENTRIES,
+            Self::Main => main::ENTRIES,
+            Self::Quit => quit::ENTRIES,
         };
         all.iter().filter(move |entry| entry.is_shown(facts))
     }
@@ -139,7 +199,9 @@ impl Menu {
 
 #[cfg(test)]
 mod tests {
-    use super::{game_fact as g, list_fact as l, Action, Kind, Menu};
+    use super::{
+        game_fact as g, list_fact as l, main_fact as m, quit_fact as q, Action, Kind, Menu,
+    };
 
     fn actions(menu: Menu, facts: u32) -> Vec<Action> {
         menu.entries(facts)
@@ -260,5 +322,50 @@ mod tests {
             actions(Menu::List, facts | l::KEYS),
             [Action::ViewKeys, Action::Advanced]
         );
+    }
+
+    #[test]
+    fn a_locked_interface_has_a_short_main_menu() {
+        assert_eq!(
+            actions(Menu::Main, m::CAN_UNLOCK | m::GAME_SETTINGS | m::THEMES),
+            [Action::Information, Action::Unlock, Action::Quit]
+        );
+        assert_eq!(
+            actions(Menu::Main, m::ONLINE),
+            [Action::Online, Action::Information, Action::Quit]
+        );
+    }
+
+    #[test]
+    fn the_emulators_have_their_page_or_the_one_of_the_games() {
+        let with_script = actions(Menu::Main, m::FULL | m::GAME_SETTINGS | m::EMULATORS);
+        assert!(with_script.contains(&Action::GameSettings));
+        assert!(with_script.contains(&Action::Controllers));
+        assert!(!with_script.contains(&Action::EmulatorSettings));
+        let without = actions(Menu::Main, m::FULL | m::EMULATORS);
+        assert!(!without.contains(&Action::GameSettings));
+        assert!(without.contains(&Action::ConfigureInput));
+        assert!(without.contains(&Action::EmulatorSettings));
+        assert!(!actions(Menu::Main, m::FULL).contains(&Action::EmulatorSettings));
+    }
+
+    #[test]
+    fn the_quick_menu_ends_with_the_one_to_quit() {
+        let facts = q::CAN_EXIT | q::CAN_SUSPEND;
+        let quit = actions(Menu::Quit, facts);
+        assert_eq!(quit.len(), 6);
+        assert!(groups(Menu::Quit, facts).is_empty());
+        let quick = actions(Menu::Quit, facts | q::QUICK | q::SONG);
+        assert_eq!(quick[..2], [Action::Song, Action::Screensaver]);
+        assert_eq!(quick[2..], quit);
+        // The session of ES is the one of the machine
+        assert_eq!(actions(Menu::Quit, 0)[0], Action::Reboot);
+    }
+
+    #[test]
+    fn nothing_is_stopped_without_a_question() {
+        for entry in Menu::Quit.entries(q::CAN_EXIT | q::CAN_SUSPEND) {
+            assert!(!entry.question.text.is_empty(), "{:?}", entry.action);
+        }
     }
 }

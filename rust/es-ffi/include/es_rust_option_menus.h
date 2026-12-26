@@ -2,7 +2,7 @@
 #ifndef ES_RUST_OPTION_MENUS_H
 #define ES_RUST_OPTION_MENUS_H
 
-// Part of es_rust.h: the menus of a game and of a list of games (es-utils/src/option_menus.rs).
+// Part of es_rust.h: the main menu, the one to quit, and the menus of a game and of a list of games (es-utils/src/option_menus.rs).
 
 #include "es_rust_settings_page.h"
 
@@ -12,6 +12,8 @@ extern "C"
 	{
 		Game,
 		List,
+		Main,
+		Quit,
 	};
 	enum EsGameFacts : uint32_t
 	{
@@ -52,6 +54,25 @@ extern "C"
 		ES_LIST_SYSTEM_OPTIONS = 1u << 9,   // the emulators of the system have options
 		ES_LIST_KEYS = 1u << 10,   // the game has a pad to keyboard profile
 		ES_LIST_SYSTEM_KEYS = 1u << 11,   // the system has one
+	};
+	enum EsMainFacts : uint32_t
+	{
+		ES_MAIN_KODI = 1u << 0,   // Kodi is installed
+		ES_MAIN_ACHIEVEMENTS = 1u << 1,   // the player has an account, and wants it here
+		ES_MAIN_ONLINE = 1u << 2,   // ES-ONLINE is wanted here
+		ES_MAIN_FULL = 1u << 3,   // the interface is not locked
+		ES_MAIN_GAME_SETTINGS = 1u << 4,   // the system has settings for the games
+		ES_MAIN_EMULATORS = 1u << 5,   // a system has several emulators
+		ES_MAIN_THEMES = 1u << 6,   // themes can be downloaded
+		ES_MAIN_CAN_UNLOCK = 1u << 7,   // the player may unlock the interface
+	};
+	enum EsQuitFacts : uint32_t
+	{
+		ES_QUIT_QUICK = 1u << 0,   // opened from the systems, with more entries
+		ES_QUIT_SONG = 1u << 1,   // a song with a name is played
+		ES_QUIT_MANUAL = 1u << 2,   // the manual of the machine can be shown
+		ES_QUIT_CAN_EXIT = 1u << 3,   // ES is not the whole session
+		ES_QUIT_CAN_SUSPEND = 1u << 4,
 	};
 	enum class EsMenuEntryKind : uint8_t
 	{
@@ -94,14 +115,45 @@ extern "C"
 		CreateCollection,
 		ViewStyle,
 		Customize,
+		Kodi,
+		OnlineAchievements,
+		Online,
+		GameSettings,
+		Interface,
+		Controllers,
+		ConfigureInput,
+		Sound,
+		Network,
+		Services,
+		CollectionSettings,
+		EmulatorSettings,
+		Scraper,
+		Updates,
+		EmulatorCatalog,
+		System,
+		Information,
+		Unlock,
+		Quit,
+		Song,
+		Screensaver,
+		UserManual,
+		Restart,
+		Exit,
+		Reboot,
+		Suspend,
+		Shutdown,
+		FastShutdown,
 	};
 	struct EsMenuEntry
 	{
 		EsMenuEntryKind kind;
 		EsMenuAction action;
 		EsRowLabel label;
+		EsRowLabel about;      // what is written under it
+		EsRowLabel question;   // asked before the action
+		EsText icon;
 	};
-	// Gives the entries to show, in their order. "facts": EsGameFacts or EsListFacts
+	// Gives the entries to show, in their order. "facts": the ones of the menu
 	void es_option_menu(EsOptionMenu menu, uint32_t facts, void* context, void (*add)(void* context, const EsMenuEntry* entry));
 }
 
