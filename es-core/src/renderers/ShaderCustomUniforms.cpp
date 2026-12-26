@@ -2,9 +2,8 @@
 #include "ShaderInternal.h"
 #include "Log.h"
 #include "utils/StringUtil.h"
-#include "utils/HtmlColor.h"
-
-#include <cstdint>
+#include "utils/RustText.h"
+#include "es_rust_render.h"
 
 namespace Renderer
 {
@@ -84,35 +83,9 @@ namespace Renderer
 		break;
 		case GL_FLOAT_VEC4:
 		{
-			if (value != "0" && value != "1" && value.find(' ') == std::string::npos && value.find('.') == std::string::npos)
-			{
-				// It's a color
-				const auto clr = static_cast<std::uint32_t>(Utils::HtmlColor::parse(value));
-				unsigned char red = static_cast<unsigned char>((clr >> 24u) & 0xFFu);
-				unsigned char green = static_cast<unsigned char>((clr >> 16u) & 0xFFu);
-				unsigned char blue = static_cast<unsigned char>((clr >> 8u) & 0xFFu);
-				unsigned char alpha = static_cast<unsigned char>(clr & 0xFFu);
-
-				SHADER_GL_CALL(glUniform4f(location, red / 255.0f, green / 255.0f, blue / 255.0f, alpha / 255.0f));
-			}
-			else if (value.find(".00") != std::string::npos)
-			{
-				// It's a float
-				const auto clr = static_cast<std::uint32_t>(Utils::String::toDouble(value));
-
-				unsigned char red = static_cast<unsigned char>((clr >> 24u) & 0xFFu);
-				unsigned char green = static_cast<unsigned char>((clr >> 16u) & 0xFFu);
-				unsigned char blue = static_cast<unsigned char>((clr >> 8u) & 0xFFu);
-				unsigned char alpha = static_cast<unsigned char>(clr & 0xFFu);
-
-				SHADER_GL_CALL(glUniform4f(location, red / 255.0f, green / 255.0f, blue / 255.0f, alpha / 255.0f));
-			}
-			else
-			{
-				// Coordinates
-				auto size = Vector4f::parseString(value);
-				SHADER_GL_CALL(glUniform4f(location, size.x(), size.y(), size.z(), size.w()));
-			}
+			float numbers[4];
+			es_shader_four_numbers(Utils::RustText::view(value), &numbers);
+			SHADER_GL_CALL(glUniform4f(location, numbers[0], numbers[1], numbers[2], numbers[3]));
 		}
 		break;
 		}

@@ -3,6 +3,7 @@
 #ifndef ES_RUST_TESTS_OLD_THEME_DATA_H
 #define ES_RUST_TESTS_OLD_THEME_DATA_H
 
+#include "OldShaders.h"
 #include "ThemeData.h"
 #include "utils/XmlNode.h"
 
@@ -15,6 +16,13 @@
 #include <vector>
 
 class ThemeAnimation;
+
+// Vector4f::parseString
+inline Vector4f parseVector4f(const std::string& text)
+{
+	const OldShaders::Numbers numbers = OldShaders::parseString(text);
+	return Vector4f(numbers[0], numbers[1], numbers[2], numbers[3]);
+}
 
 class OldThemeVariables : public std::map<std::string, std::string, std::less<>>
 {
