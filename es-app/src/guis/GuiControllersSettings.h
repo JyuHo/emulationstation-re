@@ -32,9 +32,9 @@ class GuiControllersSettings : public GuiSettings
 {
   public:
 	static std::string getControllersSettingsLabel();
-	static void openControllersSettings(Window* wnd, int autoSel = 0);
+	static void openControllersSettings(Window* wnd, const std::string& chosen = "");
 
-	GuiControllersSettings(Window* wnd, int autosel = 0);
+	GuiControllersSettings(Window* wnd, const std::string& chosen = "");
 	~GuiControllersSettings() override;
 
   private:
@@ -42,14 +42,12 @@ class GuiControllersSettings : public GuiSettings
 	using PlayerOption = std::shared_ptr<OptionListComponent<InputConfigInfo*>>;
 
 	void setupMenuEntries();
-	void setupDisplayOptions(int autoSel);
+	void setupDisplayOptions(const std::string& chosen);
 	std::vector<PlayerOption> setupPlayerAssignments();
 	void setupPlayerSave(const std::vector<PlayerOption>& options);
 
 	// Sub-pages opened from the menu entries above.
-	void openControllersSpecificSettings_sindengun();
-	void openControllersSpecificSettings_wiigun();
-	void openControllersSpecificSettings_steamdeckgun();
+	void openGunSettings(EsSettingsPart gun);
 	void openControllersHotkeys();
 	void openGlobalHotkeys();
 	void openKeyboardtopads();

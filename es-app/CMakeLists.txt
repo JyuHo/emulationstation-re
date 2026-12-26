@@ -563,6 +563,8 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/SettingsRow.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/SettingsRowAfter.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/SettingsRowNeed.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/SettingsRowScript.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/SettingsRowSound.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/SettingsRowValue.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSettingsTextRows.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiScraperStart.cpp		
@@ -761,9 +763,6 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControllersSettingsKeyboardtopads.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControllersSettingsPlayers.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControllersSettingsSetup.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControllersSettingsSinden.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControllersSettingsSteamDeck.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControllersSettingsWii.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyboardtopads.cpp # batocera
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyboardtopadsPages.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyboardtopadsKeys.cpp

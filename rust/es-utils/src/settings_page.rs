@@ -2,6 +2,9 @@
 //! components, translates the texts and reads and writes the values.
 
 mod accounts;
+mod collections;
+mod computer;
+mod controllers;
 mod developer;
 mod emulation;
 mod games;
@@ -69,6 +72,13 @@ pub enum Need {
     On(&'static str),
     Off(&'static str),
     ResolutionScript,
+    ThemesScript,
+    NoGameSettingsScript,
+    /// The interface is not locked.
+    FullInterface,
+    /// The theme knows who made the systems.
+    Manufacturers,
+    NoManufacturers,
     /// An option of the file of the features does not take the place of this one.
     NotGlobal(&'static str),
     /// The page answers for the next ones. Something that the emulator can do: its name in the file of the features.
@@ -97,6 +107,9 @@ pub enum After {
     PowerSaver,
     /// The delays of the screensaver.
     Delays,
+    /// The guns are connected again.
+    Wiimotes,
+    SteamDeckGuns,
 }
 
 /// What the page does when it closes, if a value has changed.
@@ -105,6 +118,7 @@ pub mod mark {
     pub const RELOAD_COLLECTIONS: u8 = 2;
     pub const RELOAD_GAMES: u8 = 4;
     pub const REBOOT: u8 = 8;
+    pub const RELOAD_SYSTEMS: u8 = 16;
 }
 
 /// The page or the action that an entry opens.
@@ -137,6 +151,22 @@ pub enum Action {
     IndexGames,
     NetplayPort,
     RelayServer,
+    StartSystem,
+    UpdateChannel,
+    Themes,
+    Bezels,
+    NetworkState,
+    HostName,
+    Wifi,
+    Information,
+    Language,
+    Keyboard,
+    TimeZone,
+    PowerSaver,
+    InterfaceMode,
+    Brightness,
+    AudioOutput,
+    Developer,
 }
 
 /// What a list shows when the value is none of its choices.
@@ -323,10 +353,18 @@ pub enum Part {
     Translation,
     Achievements,
     Netplay,
+    Collections,
+    ControllersDisplay,
+    SindenGun,
+    WiimoteGun,
+    SteamDeckGun,
+    Updates,
+    Network,
+    System,
 }
 
 impl Part {
-    pub const ALL: [Self; 17] = [
+    pub const ALL: [Self; 25] = [
         Self::Interface,
         Self::Bios,
         Self::Savestates,
@@ -344,6 +382,14 @@ impl Part {
         Self::Translation,
         Self::Achievements,
         Self::Netplay,
+        Self::Collections,
+        Self::ControllersDisplay,
+        Self::SindenGun,
+        Self::WiimoteGun,
+        Self::SteamDeckGun,
+        Self::Updates,
+        Self::Network,
+        Self::System,
     ];
 
     /// `has`: whether what a row needs is there.
@@ -366,6 +412,14 @@ impl Part {
             Self::Translation => emulation::TRANSLATION,
             Self::Achievements => accounts::ACHIEVEMENTS,
             Self::Netplay => accounts::NETPLAY,
+            Self::Collections => collections::ROWS,
+            Self::ControllersDisplay => controllers::DISPLAY,
+            Self::SindenGun => controllers::SINDEN_GUN,
+            Self::WiimoteGun => controllers::WIIMOTE_GUN,
+            Self::SteamDeckGun => controllers::STEAM_DECK_GUN,
+            Self::Updates => computer::UPDATES,
+            Self::Network => computer::NETWORK,
+            Self::System => computer::SYSTEM,
         };
         rows.iter()
             .filter(move |row| row.needs.iter().all(|need| has(*need)))
@@ -386,6 +440,7 @@ mod tests {
     fn a_page_shows_a_value_once() {
         let missing = [
             Need::NoSuspendScript,
+            Need::NoManufacturers,
             Need::Off("SlideshowScreenSaverCustomVideoSource"),
         ];
         for part in Part::ALL {

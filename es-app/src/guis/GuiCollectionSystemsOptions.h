@@ -23,7 +23,7 @@ private:
   void addSystemsToMenu();
   void addGroupedSystems();
   void addCollectionCreation();
-  void addCollectionOptions();
+  void addStartSystem();
   void addSaveHandlers();
 
   void updateSettings(const std::string& newAutoSettings, const std::string& newCustomSettings);

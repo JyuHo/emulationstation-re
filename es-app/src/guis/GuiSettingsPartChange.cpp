@@ -14,6 +14,7 @@ void GuiSettings::onValueChanged(EsRowAfter after, uint8_t marks)
 		{ ES_ROW_RELOAD_COLLECTIONS, "reloadCollections" },
 		{ ES_ROW_RELOAD_GAMES, "reloadGames" },
 		{ ES_ROW_REBOOT, "reboot" },
+		{ ES_ROW_RELOAD_SYSTEMS, "reloadSystems" },
 	};
 	for (const auto& [mark, variable] : VARIABLES)
 		if (marks & mark)

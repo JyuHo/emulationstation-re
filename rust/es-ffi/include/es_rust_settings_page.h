@@ -27,6 +27,14 @@ extern "C"
 		Translation,
 		Achievements,
 		Netplay,
+		Collections,
+		ControllersDisplay,
+		SindenGun,
+		WiimoteGun,
+		SteamDeckGun,
+		Updates,
+		Network,
+		System,
 	};
 	enum class EsSettingsNeedKind : uint8_t   // to show a row
 	{
@@ -41,6 +49,11 @@ extern "C"
 		On,   // a value of es_settings.cfg
 		Off,
 		ResolutionScript,
+		ThemesScript,
+		NoGameSettingsScript,
+		FullInterface,   // not locked
+		Manufacturers,   // the theme knows who made the systems
+		NoManufacturers,
 		NotGlobal,   // no global option of the file of the features has this name
 		// The page answers for the next ones
 		Feature,     // something that the emulator can do
@@ -88,6 +101,8 @@ extern "C"
 		Playlist,
 		PowerSaver,
 		Delays,
+		Wiimotes,
+		SteamDeckGuns,
 	};
 	enum EsRowMarks : uint8_t   // what the page does when it closes, if the value has changed
 	{
@@ -95,6 +110,7 @@ extern "C"
 		ES_ROW_RELOAD_COLLECTIONS = 2,
 		ES_ROW_RELOAD_GAMES = 4,
 		ES_ROW_REBOOT = 8,
+		ES_ROW_RELOAD_SYSTEMS = 16,
 	};
 	enum class EsRowAction : uint8_t
 	{
@@ -123,6 +139,22 @@ extern "C"
 		IndexGames,
 		NetplayPort,
 		RelayServer,
+		StartSystem,
+		UpdateChannel,
+		Themes,
+		Bezels,
+		NetworkState,
+		HostName,
+		Wifi,
+		Information,
+		Language,
+		Keyboard,
+		TimeZone,
+		PowerSaver,
+		InterfaceMode,
+		Brightness,
+		AudioOutput,
+		Developer,
 	};
 	enum class EsRowUnknown : uint8_t   // what a list shows when the value is none of its choices
 	{

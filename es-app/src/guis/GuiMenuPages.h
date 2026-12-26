@@ -124,7 +124,15 @@ class GuiMenuPages
 	// developer settings page
 	void addDeveloperTools(GuiSettings* settings);
 
+	// network settings page
+	void addNetworkState(GuiSettings* settings);
+	void addNetworkHostName(GuiSettings* settings);
+	void addNetworkWifi(GuiSettings* settings, bool isChosen);
+
+	void addUpdateChannel(GuiSettings* settings);
+
 	// system settings page
+	void addSystemRow(GuiSettings* settings, EsRowAction action);
 	void addSystemLanguageOptions(GuiSettings* settings);
 	void addSystemKeyboardOptions(GuiSettings* settings);
 	void addSystemTimezoneOptions(GuiSettings* settings);
