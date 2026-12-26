@@ -203,16 +203,12 @@ void ImageGridComponent<T>::resetGrid()
 {
 	mVisibleTiles.clear();
 	mLayoutDirty = true;
-	es_groups_set_camera(mGroups.get(), 0);
 
 	if (mGridSizeOverride.x() != 0 && mGridSizeOverride.y() != 0)
-		mAutoLayout = mGridSizeOverride;
+		std::copy_n(&mGridSizeOverride.x(), 2, mOptions->layout);
 
-	calcGridDimension();
-
-	const EsGrid grid = getGrid();
-	mStartPosition = es_grid_start(&grid, 0, 0, 0, (int)mEntries.size(), getCenter(), mScrollLoop);
-	mCameraOffset = es_grid_camera(&grid, mStartPosition);
+	measureGrid();
+	es_grid_restart(rustGrid());
 	mEntriesDirty = true;
 
 	mLastCursor = -1;
@@ -220,20 +216,15 @@ void ImageGridComponent<T>::resetGrid()
 	onCursorChanged(CURSOR_STOPPED);
 }
 
-// Calculate how much tiles of size mTileSize we can fit in a grid of size mSize using a margin of size mMargin
+// Finds how many tiles there are on the screen, and their size
 template <typename T>
-void ImageGridComponent<T>::calcGridDimension()
+void ImageGridComponent<T>::measureGrid()
 {
-	const EsGridRequest request = { { mSize.x(), mSize.y() }, { mPadding.x(), mPadding.y(), mPadding.z(), mPadding.w() }, { mMargin.x(), mMargin.y() },
-		{ mTileSize.x(), mTileSize.y() }, { mAutoLayout.x(), mAutoLayout.y() }, isVertical(), hasBands(), mGroupHeaderHeight, mGroupSpacing };
-	const EsGrid grid = es_grid_new(&request);
-	mLastRowPartial = grid.isCut;
-	mGridDimension = Vector2i(grid.count[0], grid.count[1]);
-	mTileSize = Vector2f(grid.tile[0], grid.tile[1]);
+	int32_t shown[2];
+	es_grid_measure(state(), shown);
 
-	// Grid dimension validation
-	if (mGridDimension.x() - (isVertical() ? 0 : 2 * EXTRAITEMS) < 1)
+	if (shown[0] < 1)
 		LOG(LogError) << "Theme defined grid X dimension below 1";
-	if (mGridDimension.y() - (isVertical() ? 2 * EXTRAITEMS : 0) < 1)
+	if (shown[1] < 1)
 		LOG(LogError) << "Theme defined grid Y dimension below 1";
-};
+}

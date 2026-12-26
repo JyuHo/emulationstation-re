@@ -1,28 +1,23 @@
 // ImageGridComponent template implementation — tiles.
 
+// The tile of a place, that is out of the grid when its end is followed by its start
 template <typename T>
-std::shared_ptr<GridTileComponent> ImageGridComponent<T>::createTile(int i, Vector2f tileDistance, Vector2f startPosition)
+std::shared_ptr<GridTileComponent> ImageGridComponent<T>::createTile(int place)
 {
-	// Create tiles
 	auto tile = std::make_shared<GridTileComponent>(mWindow);
 
-	const EsGrid grid = getGrid();
-	int32_t cell[2];
-	es_grid_cell(&grid, i, (int)mEntries.size(), cell);
+	float middle[2];
+	es_grid_place(rustGrid(), place, middle);
 
 	tile->setOrigin(0.5f, 0.5f);
-	float place[2];
-	if (hasGroups() && es_groups_place(mGroups.get(), i, place))
-		tile->setPosition(place[0] + startPosition.x(), place[1] + startPosition.y());
-	else
-		tile->setPosition(cell[0] * tileDistance.x() + startPosition.x(), cell[1] * tileDistance.y() + startPosition.y());
-	tile->setSize(mTileSize);
+	tile->setPosition(middle[0], middle[1]);
+	tile->setSize(getTileSize());
 
 	if (mTheme)
 		tile->applyTheme(mTheme, mName, "gridtile", ThemeFlags::ALL);
 
-	if (mAutoLayout.x() != 0 && mAutoLayout.y() != 0)
-		tile->forceSize(mTileSize, mAutoLayoutZoom);
+	if (mOptions->layout[0] != 0 && mOptions->layout[1] != 0)
+		tile->forceSize(getTileSize(), mAutoLayoutZoom);
 
 	return tile;
 }
@@ -33,18 +28,13 @@ void ImageGridComponent<T>::preloadTiles()
 	if (mLayoutDirty)
 		computeLayout();
 
-	Vector2f startPosition = mTileSize / 2;
-	startPosition += Vector2f(mPadding.x(), mPadding.y());
-
-	Vector2f tileDistance = mTileSize + mMargin;
-
 	for (int i = 0; i < (int)mEntries.size(); i++)
 	{
 		typename IList<ImageGridData, T>::Entry& entry = mEntries[i];
 		if (entry.data.tile != nullptr)
 			continue;
 
-		auto tile = createTile(i, tileDistance, startPosition);
+		auto tile = createTile(i);
 		tile->setVisible(false);
 
 		loadTile(tile, entry);
@@ -56,176 +46,113 @@ void ImageGridComponent<T>::preloadTiles()
 template <typename T>
 void ImageGridComponent<T>::ensureVisibleTileExist()
 {
-	if (mEntries.size() == 0 || mGridDimension.y() == 0 || mGridDimension.x() == 0)
+	if (mEntries.size() == 0)
 		return;
-
-	Vector2f tileDistance = mTileSize + mMargin;
 
 	if (mLayoutDirty)
 		computeLayout();
 
-	auto range = getVisibleRange();
-	int startIndex = range.x();   // position - EXTRAITEMS * dimOpposite;
-	int endIndex = range.y();     // startIndex + dimExt * dimOpposite;
-
-	if (startIndex < 0)
-		startIndex = 0;
-
-	if (endIndex > (int)mEntries.size() - 1)
-		endIndex = mEntries.size() - 1;
-
-	const EsGrid grid = getGrid();
-	if (!hasGroups())   // with groups, mTotalHeight is computed by computeLayout()
-		mTotalHeight = es_grid_length(&grid, (int)mEntries.size());
-
-	Vector2f startPosition = mTileSize / 2;
-	startPosition += Vector2f(mPadding.x(), mPadding.y());
+	std::vector<EsGridNeeded> tiles;
+	es_grid_prepare(rustGrid(), &tiles, [](void* out, const EsGridNeeded* tile)
+	    { static_cast<std::vector<EsGridNeeded>*>(out)->push_back(*tile); });
 
 	mScrollLoopTiles.clear();
 
-	// Outside the scroll loop, tiles only exist for the visible window. Scan the union of
-	// the previous and current windows instead of every game in the system.
-	int scanStart = 0;
-	int scanEnd = (int)mEntries.size() - 1;
-	if (!mScrollLoop)
+	for (const EsGridNeeded& needed : tiles)
 	{
-		if (mLastVisibleStart >= 0)
+		auto& entry = mEntries[needed.item];
+		if (needed.need == ES_GRID_HIDDEN)
 		{
-			scanStart = Math::min(startIndex, mLastVisibleStart);
-			scanEnd = Math::max(endIndex, mLastVisibleEnd);
+			hideTile(entry);
+			continue;
 		}
 
-		scanStart = Math::max(0, Math::min(scanStart, (int)mEntries.size() - 1));
-		scanEnd = Math::max(0, Math::min(scanEnd, (int)mEntries.size() - 1));
+		showTile(needed.item);
 
-		mLastVisibleStart = startIndex;
-		mLastVisibleEnd = endIndex;
-	}
-	else
-	{
-		mLastVisibleStart = -1;
-		mLastVisibleEnd = -1;
-	}
-
-	int from = mScrollLoop ? Math::min(range.x(), 0) : scanStart;
-	int to = mScrollLoop ? Math::max(range.y(), mEntries.size()) : scanEnd + 1;
-
-	for (int idx = from; idx < to; idx++)
-	{
-		int i = idx;
-
-		if (mScrollLoop)
+		if (needed.need == ES_GRID_TWICE)
 		{
-			i = es_grid_looped(&grid, idx, (int)mEntries.size());
-			if (i < 0)
-				continue;
-		}
-
-		typename IList<ImageGridData, T>::Entry& entry = mEntries[i];
-
-		if ((mScrollLoop && idx >= range.x() && idx <= range.y()) || (!mScrollLoop && i >= startIndex && i <= endIndex && isInBandWindow(i)))
-		{
-			if (entry.data.tile == nullptr)
-			{
-				// Create tiles
-				auto tile = createTile(i, tileDistance, startPosition);
-				loadTile(tile, entry);
-
-				entry.data.tile = tile;
-
-				if (tile->isVisible())
-					mVisibleTiles.push_back(tile);
-
-				if (mCursor == i)
-				{
-					auto curTile = getSelectedTile();
-					while (curTile != nullptr)
-					{
-						curTile->setSelected(false, false, nullptr, true);
-						curTile = getSelectedTile();
-					}
-
-					mLastCursor = mCursor;
-					tile->setSelected(true, true, nullptr, true);
-				}
-
-				if (mShowing)
-					tile->onShow();
-			}
-			else if (!entry.data.tile->isVisible())
-			{
-				loadTile(entry.data.tile, entry);
-				entry.data.tile->setVisible(true);
-
-				mVisibleTiles.push_back(entry.data.tile);
-
-				if (mShowing)
-					entry.data.tile->onShow();
-			}
-
-			if ((mScrollLoop && i < startIndex) || i > endIndex)
-			{
-				auto tile = createTile(idx, tileDistance, startPosition);
-				loadTile(tile, entry);
-				mScrollLoopTiles[idx] = tile;
-			}
-		}
-		else if (entry.data.tile != nullptr)
-		{
-			if (entry.data.tile->isVisible())
-				entry.data.tile->setVisible(false);
-
-			auto it = std::find(mVisibleTiles.cbegin(), mVisibleTiles.cend(), entry.data.tile);
-			if (it != mVisibleTiles.cend())
-				mVisibleTiles.erase(it);
-
-			if (!mShowing)
-			{
-				entry.data.tile->resetImages();
-				entry.data.tile = nullptr;
-			}
-			else if (entry.data.tile->isShowing())
-				entry.data.tile->onHide();
+			auto tile = createTile(needed.place);
+			loadTile(tile, entry);
+			mScrollLoopTiles[needed.place] = tile;
 		}
 	}
 }
 
 template <typename T>
-ImageGridComponent<T>::ImageGridComponent(Window* window) : IList<ImageGridData, T>(window), mScrollbar(window)
+void ImageGridComponent<T>::showTile(int index)
+{
+	auto& entry = mEntries[index];
+	if (entry.data.tile != nullptr && entry.data.tile->isVisible())
+		return;
+
+	if (entry.data.tile != nullptr)
+	{
+		loadTile(entry.data.tile, entry);
+		entry.data.tile->setVisible(true);
+		mVisibleTiles.push_back(entry.data.tile);
+	}
+	else
+	{
+		auto tile = createTile(index);
+		loadTile(tile, entry);
+
+		entry.data.tile = tile;
+
+		if (tile->isVisible())
+			mVisibleTiles.push_back(tile);
+
+		if (mCursor == index)
+		{
+			unselectTiles(false);
+			mLastCursor = mCursor;
+			tile->setSelected(true, true, nullptr, true);
+		}
+	}
+
+	if (mShowing)
+		entry.data.tile->onShow();
+}
+
+template <typename T>
+void ImageGridComponent<T>::hideTile(typename IList<ImageGridData, T>::Entry& entry)
+{
+	auto& tile = entry.data.tile;
+	if (tile == nullptr)
+		return;
+
+	if (tile->isVisible())
+		tile->setVisible(false);
+
+	auto it = std::find(mVisibleTiles.cbegin(), mVisibleTiles.cend(), tile);
+	if (it != mVisibleTiles.cend())
+		mVisibleTiles.erase(it);
+
+	if (!mShowing)
+	{
+		tile->resetImages();
+		tile = nullptr;
+	}
+	else if (tile->isShowing())
+		tile->onHide();
+}
+
+template <typename T>
+ImageGridComponent<T>::ImageGridComponent(Window* window) : IList<ImageGridData, T>(window), mOptions(es_grid_init(state())), mScrollbar(window)
 {
 	Vector2f screen = Vector2f((float)Renderer::getScreenWidth(), (float)Renderer::getScreenHeight());
 
-	mCameraOffset = 0;
-	mTotalHeight = 0;
-
-	mGroupHeaderHeight = 0;
-	mGroupSpacing = 0;
 	mLayoutDirty = true;
 	mGroupSortByLabel = true;
 	mSortDescending = false;
 	mEntriesReordered = false;
 	mNextSourceIndex = 0;
-	mGroupBands = false;
-	mBandAxis = 0;
-	mBandStep = 1;
-	mDragAxis = 0;
-	mDragBand = -1;
-	mScreenY = 0;
-	mScreenScaleY = 1;
-
-	mPressedCursor = -1;
-	mPressedPoint = Vector2i(-1, -1);
-	mIsDragging = false;
-	mTimeHoldingButton = -1;
 
 	mGridSizeOverride = Vector2f::Zero();
-	mAutoLayout = Vector2f::Zero();
 	mAutoLayoutZoom = 1.0;
 
 	mVideoDelay = 750;
 	mAllowVideo = false;
 	mName = "grid";
-	mStartPosition = 0;
 	mEntriesDirty = true;
 
 	mLastCursor = -1;
@@ -237,15 +164,13 @@ ImageGridComponent<T>::ImageGridComponent(Window* window) : IList<ImageGridData,
 
 	mAnimateSelection = true;
 	mSize = screen * 0.80f;
-	mMargin = screen * 0.07f;
-	mPadding = Vector4f::Zero();
-	mTileSize = GridTileComponent::getDefaultTileSize();
+
+	const Vector2f margin = screen * 0.07f;
+	const Vector2f tileSize = GridTileComponent::getDefaultTileSize();
+	std::copy_n(&margin.x(), 2, mOptions->margin);
+	std::copy_n(&tileSize.x(), 2, mOptions->tile);
 
 	mImageSource = THUMBNAIL;
-
-	mCenterSelection = CenterSelection::NEVER;
-	mScrollLoop = false;
-	mScrollDirection = SCROLL_VERTICALLY;
 
 	mCursorChangedCallback = nullptr;
 }
