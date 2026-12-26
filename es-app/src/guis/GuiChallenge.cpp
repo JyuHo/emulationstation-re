@@ -37,7 +37,8 @@ std::string GuiChallenge::describe(const Challenge& challenge, const EsChallenge
 }
 
 GuiChallenge::GuiChallenge(Window* window, const std::shared_ptr<const Challenge>& challenge, const Challenges::Ranking& ranking, const std::string& news)
-    : GuiSettings(window, challenge->name), mChallenge(challenge), mRanking(ranking)
+    // "F-Zero, Big Blue" is too long for a title, and the rules below tell the course
+    : GuiSettings(window, challenge->name.substr(0, challenge->name.find(", "))), mChallenge(challenge), mRanking(ranking)
 {
 	std::vector<std::string> lines;
 	for (const std::string& line : { news, GuiChallengeText::rules(*challenge), GuiChallengeText::describe(*challenge) })

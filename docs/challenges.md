@@ -28,8 +28,8 @@ They are in `resources/challenges`:
 | *Super Street Fighter II Turbo* | Arcade, FBNeo | On the continue screen. What is played after a continue does not count |
 | *Streets of Rage* | Mega Drive, Genesis Plus GX | On the continue screen. Only in NORMAL, as the game starts |
 | *Streets of Rage 2* | Mega Drive, Genesis Plus GX | On the continue screen. Only in NORMAL with 3 lives, as the game starts |
-| *F-Zero* | SNES, Snes9x | After the 5 laps. The best time on MUTE CITY I, in PRACTICE, with any car. Only the European version, whose speed is not the one of the others |
-| *Super Mario Kart* | SNES, Snes9x | After the 5 laps. The best time on MARIO CIRCUIT 1, in TIME TRIAL, with any driver. A REPLAY is not a run. Only the European version |
+| *F-Zero* | SNES, Snes9x | After the 5 laps. The best time on one course, in PRACTICE: MUTE CITY I, BIG BLUE, WHITE LAND I or PORT TOWN II, with any car. Only the European version, whose speed is not the one of the others |
+| *Super Mario Kart* | SNES, Snes9x | After the 5 laps. The best time on one course, in TIME TRIAL: MARIO CIRCUIT 1, DONUT PLAINS 1, GHOST VALLEY 1 or BOWSER CASTLE 1, with any driver. A REPLAY is not a run. Only the European version |
 
 Their ranking is on the server of ES-ONLINE, and on [its web page](https://es-re-versus.es-versus.workers.dev). With a
 [profile](online.md#the-profile), ES sends your best run that counts (the score, how long it took, and whether the game was finished) when the

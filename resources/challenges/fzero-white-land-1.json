@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "id": "es-re-fzero-white-land-1",
+  "name": "F-Zero, White Land I",
+  "description": "The best time on WHITE LAND I, in PRACTICE.",
+  "system": "snes",
+  "core": "snes9x",
+  "games": ["F-Zero (Europe)", "F-Zero"],
+  "md5": ["13808b9b12b0627f7f1e29c6cb303911"],
+  "goal": "time",
+  "score": {"space": "ram", "address": "c0", "length": 3, "format": "time"},
+  "playing": [
+    {"space": "ram", "address": "54", "value": 2},
+    {"space": "ram", "address": "55", "values": [3, 5]}
+  ],
+  "finished": {"space": "ram", "address": "d40", "value": 5},
+  "requires": [
+    {"space": "ram", "address": "58", "value": 1},
+    {"space": "ram", "address": "53", "value": 5}
+  ]
+}
