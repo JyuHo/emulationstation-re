@@ -91,6 +91,7 @@ void DetailedContainerHost::updateControls(FileData* file, bool isClearing, int 
 		if (file != nullptr && !isClearing)
 			file->setSelectedGame();
 
+		mActiveFile = file;
 		mContainer->updateControls(file, isClearing, moveBy);
 		return;
 	}
