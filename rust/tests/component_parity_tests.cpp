@@ -3,6 +3,7 @@
 
 #include "reference/OldComponent.h"
 
+#include "ComponentState.h"
 #include "es_rust.h"
 #include "utils/RustText.h"
 
@@ -80,6 +81,15 @@ namespace
 			{ c.mSize.x(), c.mSize.y() }, { c.mScaleOrigin.x(), c.mScaleOrigin.y() }, { c.mScreenOffset.x(), c.mScreenOffset.y() },
 			{ c.mPadding.x(), c.mPadding.y(), c.mPadding.z(), c.mPadding.w() }, { c.mClipRect.x(), c.mClipRect.y(), c.mClipRect.z(), c.mClipRect.w() },
 			c.mRotation, c.mScale, c.mZIndex, c.mOpacity, c.mVisible };
+	}
+
+	ComponentState state(const OldComponent::Component& c)
+	{
+		ComponentState result;
+		result->place = toRust(c);
+		result.at<Vector4f>(result->bounds) = c.mSourceBounds;
+		result->ambientOpacity = c.mAmbientOpacity;
+		return result;
 	}
 
 	EsComponentSpace space(const OldComponent::Component& c)
@@ -161,22 +171,25 @@ namespace
 	{
 		OldComponent::Component old = component();
 		const EsComponentPlace place = toRust(old);
+		const ComponentState component = state(old);
 		const Vector2f turned = below(2) == 0 ? old.mSize : Vector2f(number(), number());
 
 		const Transform4x4f transform = old.getTransform(turned);
 		float now[16];
-		es_component_transform(&place, &turned.x(), now);
-		check(&transform.r0().x(), now, 16, "transform");
+		check(component->isMoved, "a new component has no transform yet");
+		es_component_update_transform(component.get(), &turned.x());
+		check(&transform.r0().x(), component->transform, 16, "transform");
+		check(!component->isMoved, "the transform is up to date");
 
 		const Vector4f inside = old.getClientRect();
-		es_component_inside(place.size, place.padding, now);
+		es_component_room(component.get(), place.size, now);
 		check(&inside.x(), now, 4, "inside");
 
 		const Vector4f layout = old.recalcLayout();
-		es_component_in_parent(&old.mSourceBounds.x(), &old.clientRectangle.x(), now);
+		es_component_place_in(component.get(), &old.clientRectangle.x(), now);
 		check(&layout.x(), now, 4, "in the parent");
 
-		check(old.getOpacity() == es_component_opacity(old.mOpacity, old.mAmbientOpacity), "opacity");
+		check(old.getOpacity() == es_component_seen_opacity(component.get()), "opacity");
 
 		const Vector2f from(number(), number());
 		const Vector2f to(number(), number());
@@ -194,10 +207,10 @@ namespace
 
 	void read(OldComponent::Component& old, const std::string& name)
 	{
-		const EsComponentPlace place = toRust(old);
+		const ComponentState component = state(old);
 		const EsComponentSpace in = space(old);
 		const OldComponent::Property property = old.getProperty(name);
-		const EsComponentValue now = es_component_property(Utils::RustText::view(name), &place, &in);
+		const EsComponentValue now = es_component_read(component.get(), Utils::RustText::view(name), &in);
 		switch (property.type)
 		{
 		case OldComponent::Property::Float:
@@ -245,10 +258,11 @@ namespace
 		}
 
 		OldComponent::Component now = old;
-		const EsComponentPlace place = toRust(now);
+		const ComponentState component = state(now);
 		const EsComponentSpace in = space(now);
 		old.setProperty(name, property);
-		apply(now, es_component_change(Utils::RustText::view(name), &value, &place, &in, &now.mSourceBounds.x()));
+		apply(now, es_component_write(component.get(), Utils::RustText::view(name), &value, &in));
+		now.mSourceBounds = component.at<Vector4f>(component->bounds);
 		same(old, now, "set " + name + " of type " + std::to_string(property.type));
 	}
 
@@ -264,6 +278,22 @@ namespace
 			const bool isOfContainer = name == "pos" || name == "x" || name == "y" || name == "size" || name == "w" || name == "h" || name == "offset" || name == "offsetX" || name == "offsetY";
 			check(isOfContainer == es_component_is_of_container(Utils::RustText::view(name)), name + " of the container");
 		}
+	}
+
+	// A component that nobody changed yet
+	void start()
+	{
+		const ComponentState now;
+		OldComponent::Component old;
+		old.mRotationOrigin = old.mScaleOrigin = Vector2f(0.5f, 0.5f);
+		const EsComponentPlace place = toRust(old);
+		check(place.position, now->place.position, 3, "first position");
+		check(place.origin, now->place.origin, 2, "first origin");
+		check(place.rotationOrigin, now->place.rotationOrigin, 2, "first rotationOrigin");
+		check(place.scaleOrigin, now->place.scaleOrigin, 2, "first scaleOrigin");
+		check(now->place.scale == 1.0f && now->place.rotation == 0.0f && now->place.zIndex == 0.0f && now->defaultZIndex == 0.0f, "first numbers");
+		check(now->place.opacity == 255 && now->ambientOpacity == 255 && now->place.isVisible, "first look");
+		check(!now->isShowing && !now->isToSort && !now->isUnderMouse && !now->clipsChildren, "first signs");
 	}
 
 	void order()
@@ -308,6 +338,7 @@ namespace
 
 int main()
 {
+	start();
 	for (int i = 0; i < 100000; ++i)
 	{
 		places();

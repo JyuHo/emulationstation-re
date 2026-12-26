@@ -210,10 +210,7 @@ Vector2f GuiComponent::getCenter() const
 // Children stuff.
 unsigned char GuiComponent::getOpacity() const
 {
-	if (mAmbientOpacity == 255)
-		return mOpacity;
-
-	return es_component_opacity(mOpacity, mAmbientOpacity);
+	return es_component_seen_opacity(mState.get());
 }
 
 void GuiComponent::setOpacity(unsigned char opacity)
@@ -247,28 +244,7 @@ const Transform4x4f& GuiComponent::getTransform()
 	if (!mTransformDirty)
 		return mTransform;
 
-	mTransformDirty = false;
-	const EsComponentPlace place = getPlace();
 	const Vector2f turned = getRotationSize();
-	es_component_transform(&place, &turned.x(), &mTransform.r0().x());
+	es_component_update_transform(mState.get(), &turned.x());
 	return mTransform;
-}
-
-EsComponentPlace GuiComponent::getPlace() const
-{
-	return {
-		.position = { mPosition.x(), mPosition.y(), mPosition.z() },
-		.origin = { mOrigin.x(), mOrigin.y() },
-		.rotationOrigin = { mRotationOrigin.x(), mRotationOrigin.y() },
-		.size = { mSize.x(), mSize.y() },
-		.scaleOrigin = { mScaleOrigin.x(), mScaleOrigin.y() },
-		.screenOffset = { mScreenOffset.x(), mScreenOffset.y() },
-		.padding = { mPadding.x(), mPadding.y(), mPadding.z(), mPadding.w() },
-		.clip = { mClipRect.x(), mClipRect.y(), mClipRect.z(), mClipRect.w() },
-		.rotation = mRotation,
-		.scale = mScale,
-		.zIndex = mZIndex,
-		.opacity = mOpacity,
-		.isVisible = mVisible,
-	};
 }
