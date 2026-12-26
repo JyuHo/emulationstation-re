@@ -127,6 +127,7 @@ pub mod romm_record;
 pub mod romm_saves;
 pub mod romm_sessions;
 pub mod romm_sync;
+pub mod scraper;
 pub mod screen_keyboard;
 pub mod screen_scraper;
 pub mod scrollbar;

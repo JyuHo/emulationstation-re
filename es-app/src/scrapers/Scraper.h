@@ -284,8 +284,9 @@ public:
 	}
 
 	bool isMediaSupported(const ScraperMediaSource& md);
+	uint32_t getMediaSet();   // 1 << ScraperMediaSource, for Rust
 
-protected:
+  protected:
 	virtual void generateRequests(const ScraperSearchParams& params,
 		std::queue<std::unique_ptr<ScraperRequest>>& requests,
 		std::vector<ScraperSearchResult>& results) = 0;

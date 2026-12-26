@@ -161,6 +161,7 @@ It needs SDL3 and SDL3_image with their headers, and an OpenGL driver. The CI do
 | Options of the emulators | how each option of `es_features.cfg` is shown in the menus, what is written for it, and the value that it takes from the system (`feature_rows.rs`) | None |
 | Window of a message | the size of `GuiMsgBox`, its picture, the place of its buttons and the one that is pressed to go back (`msg_box.rs`) | None |
 | Games of the NetPlay lobby | finding the core and the game of the lobby on this computer (`netplay_games.rs`) | None |
+| Scraper page | the medias that a site is asked for, the games that the filters take, and the accounts of the sites (`scraper.rs`) | The filters ask the site that was just chosen, not the one of when the page was opened. "All" replaces the medias again after a try with "missing any media" |
 | Choices of the menus | the names of the sound devices, and the lists of what is turned off: scrapers, file extensions (`menu_choices.rs`) | A Bluetooth sound card without a description had an empty name |
 | State of the components | what `GuiComponent` keeps between two frames (`component_state.rs`): Rust owns it, and the C++ classes refer to its fields until they are gone | None |
 | Tree of the components | what is in what, the order in which it is drawn (`es-ffi/component_tree.rs`). C++ still calls the children | None |

@@ -575,6 +575,7 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSettingsTextRows.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiScraperStart.cpp		
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiScraperStartScrapePage.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiScraperStartSearches.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiScraperStartSettingsPage.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiHashStart.cpp	
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGamelistFilter.cpp
@@ -804,7 +805,6 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/Scraper.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperRegistry.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperHasMedia.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperMissingMedia.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperMediaSupported.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperSearchHandle.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperHttpRequest.cpp
