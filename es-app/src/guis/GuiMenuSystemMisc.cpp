@@ -30,9 +30,6 @@ void GuiMenuPages::addSystemTimezoneOptions(GuiSettings* s)
 					ApiSystem::getInstance()->setTimezone(tzChoices->getSelected()); });
 		}
 	}
-
-	// Clock time format (14:42 or 2:42 pm)
-	s->addSwitch(_("SHOW CLOCK IN 12-HOUR FORMAT"), "ClockMode12", true);
 }
 
 void GuiMenuPages::addSystemPowerOptions(GuiSettings* s)

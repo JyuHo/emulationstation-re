@@ -2,42 +2,38 @@
 
 using namespace GuiMenuInternal;
 
-// Network settings: addresses, hostname and wifi enablement.
-//
-// Rows are created in display order. Each save callback writes the value it owns, so a page
-// stays independent from the rest of the menu.
+// Network settings: addresses, hostname and wifi enablement. Rust gives the order of the rows
+// (rust/es-utils/src/settings_page/computer.rs).
 
 void GuiMenuPages::openNetworkSettings(bool selectWifiEnable)
 {
-	// NetworkManager owns the radio state; the setting only mirrors it
-	const bool hasWifi = ApiSystem::getInstance()->isScriptingSupported(ApiSystem::WIFI);
-	bool baseWifiEnabled = hasWifi && SystemServices::Wifi::isEnabled();
+	auto s = new GuiSettings(mWindow, _("NETWORK SETTINGS").c_str());
+	s->addPart(EsSettingsPart::Network, { .open = [this, s, selectWifiEnable](EsRowAction action)
+	                                        {
+		if (action == EsRowAction::NetworkState)
+			addNetworkState(s);
+		else if (action == EsRowAction::HostName)
+			addNetworkHostName(s);
+		else
+			addNetworkWifi(s, selectWifiEnable); } });
+	mWindow->pushGui(s);
+}
 
+void GuiMenuPages::addNetworkState(GuiSettings* s)
+{
 	const auto& theme = ThemeData::getMenuTheme();
 	std::shared_ptr<Font> font = theme->Text.font;
 	unsigned int color = theme->Text.color;
-
-	Window* window = mWindow;
-
-	auto s = new GuiSettings(mWindow, _("NETWORK SETTINGS").c_str());
-	s->addGroup(_("INFORMATION"));
 
 	auto ip = std::make_shared<TextComponent>(mWindow, ApiSystem::getInstance()->getIpAddress(), font, color);
 	s->addWithLabel(_("IP ADDRESS"), ip);
 
 	auto status = std::make_shared<TextComponent>(mWindow, ApiSystem::getInstance()->ping() ? _("CONNECTED") : _("NOT CONNECTED"), font, color);
 	s->addWithLabel(_("INTERNET STATUS"), status);
+}
 
-	// Network Indicator
-	auto networkIndicator = std::make_shared<SwitchComponent>(mWindow);
-	networkIndicator->setState(Settings::getInstance()->getBool("ShowNetworkIndicator"));
-	s->addWithLabel(_("SHOW NETWORK INDICATOR"), networkIndicator);
-	s->addSaveFunc([networkIndicator]
-	    { Settings::getInstance()->setBool("ShowNetworkIndicator", networkIndicator->getState()); });
-
-	s->addGroup(_("SETTINGS"));
-
-	// Hostname
+void GuiMenuPages::addNetworkHostName(GuiSettings* s)
+{
 	if (SystemServices::hasCommand("hostnamectl"))
 	{
 		const std::string baseHostname = SystemConf::getInstance()->get("system.hostname");
@@ -48,12 +44,16 @@ void GuiMenuPages::openNetworkSettings(bool selectWifiEnable)
 			if (!hostname.empty() && hostname != baseHostname)
 				SystemServices::run({ "hostnamectl", "set-hostname", hostname }); });
 	}
+}
 
-	if (!hasWifi)
-	{
-		mWindow->pushGui(s);
+void GuiMenuPages::addNetworkWifi(GuiSettings* s, bool selectWifiEnable)
+{
+	if (!ApiSystem::getInstance()->isScriptingSupported(ApiSystem::WIFI))
 		return;
-	}
+
+	// NetworkManager owns the radio state; the setting only mirrors it
+	const bool baseWifiEnabled = SystemServices::Wifi::isEnabled();
+	Window* window = mWindow;
 
 	// Wifi enable
 	auto enable_wifi = std::make_shared<SwitchComponent>(mWindow);
@@ -125,6 +125,4 @@ void GuiMenuPages::openNetworkSettings(bool selectWifiEnable)
 			s->replaceWith([this]
 			    { openNetworkSettings(true); });
 		} });
-
-	mWindow->pushGui(s);
 }

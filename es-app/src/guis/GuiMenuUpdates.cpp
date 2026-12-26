@@ -10,7 +10,23 @@ void GuiMenuPages::openUpdatesSettings()
 {
 	GuiSettings* updateGui = new GuiSettings(mWindow, _("UPDATES & DOWNLOADS").c_str());
 
-	updateGui->addGroup(_("EMULATIONSTATION"));
+	updateGui->addPart(EsSettingsPart::Updates, { .open = [this, updateGui](EsRowAction action)
+	                                                {
+		if (action == EsRowAction::UpdateChannel)
+			addUpdateChannel(updateGui);
+		else if (!checkNetwork())
+			return;
+		else if (action == EsRowAction::Themes)
+			mWindow->pushGui(new GuiThemeInstaller(mWindow));
+		else
+			mWindow->pushGui(new GuiBezelInstaller(mWindow)); } });
+
+	mWindow->pushGui(updateGui);
+}
+
+// The channel, and the entry that looks for a version in it
+void GuiMenuPages::addUpdateChannel(GuiSettings* updateGui)
+{
 	auto channel = updateGui->addOptionList(_("UPDATE CHANNEL"), _("Stable only offers the releases. Beta also offers the pre-releases, to try the new features first."),
 	    { { _("STABLE"), "stable" }, { _("BETA"), "beta" } }, "UpdateChannel", true, [window = mWindow]
 	    {
@@ -23,30 +39,6 @@ void GuiMenuPages::openUpdatesSettings()
 			Settings::getInstance()->saveFile();
 		if (checkNetwork())
 			checkSelfUpdate(mWindow); });
-	updateGui->addSwitch(_("CHECK FOR UPDATES AT STARTUP"), _("Shows a notification in the top right corner when a new version is available."), "CheckUpdatesAtStartup", true, nullptr);
-
-	updateGui->addGroup(_("DOWNLOADS"));
-
-	// Themes installer/browser
-	if (ApiSystem::getInstance()->isScriptingSupported(ApiSystem::THEMESDOWNLOADER))
-	{
-		updateGui->addEntry(_("THEMES"), true, [this]
-		    {
-			if (!checkNetwork())
-				return;
-
-			mWindow->pushGui(new GuiThemeInstaller(mWindow)); });
-	}
-
-	// The Bezel Project: the bezels of the player's games, downloaded from its GitHub repositories
-	updateGui->addEntry(_("THE BEZEL PROJECT"), true, [this]
-	    {
-		if (!checkNetwork())
-			return;
-
-		mWindow->pushGui(new GuiBezelInstaller(mWindow)); });
-
-	mWindow->pushGui(updateGui);
 }
 
 // Update EmulationStation itself: compare with the latest release, then install its package

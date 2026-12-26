@@ -3,9 +3,6 @@
 
 #include "ApiSystem.h"
 #include "InputManager.h"
-#include "Settings.h"
-#include "SystemConf.h"
-#include "components/SwitchComponent.h"
 #include "guis/GuiBluetoothDevices.h"
 #include "guis/GuiDetectDevice.h"
 #include "guis/GuiMsgBox.h"
@@ -47,15 +44,15 @@ void GuiControllersSettings::setupMenuEntries()
 
 	if (sindenguns_menu)
 		addEntry(_("SINDEN GUN SETTINGS"), true, [this]
-		    { openControllersSpecificSettings_sindengun(); });
+		    { openGunSettings(EsSettingsPart::SindenGun); });
 
 	if (wiiguns_menu)
 		addEntry(_("WIIMOTE GUN SETTINGS"), true, [this]
-		    { openControllersSpecificSettings_wiigun(); });
+		    { openGunSettings(EsSettingsPart::WiimoteGun); });
 
 	if (steamdeckguns_menu)
 		addEntry(_("STEAMDECK MOUSE/GUN SETTINGS"), true, [this]
-		    { openControllersSpecificSettings_steamdeckgun(); });
+		    { openGunSettings(EsSettingsPart::SteamDeckGun); });
 
 	if (ApiSystem::getInstance()->isScriptingSupported(ApiSystem::BLUETOOTH))
 	{
@@ -71,30 +68,19 @@ void GuiControllersSettings::setupMenuEntries()
 	}
 }
 
-void GuiControllersSettings::setupDisplayOptions(int autoSel)
+// "chosen": the key of the row where the cursor is, when the page is made again
+void GuiControllersSettings::setupDisplayOptions(const std::string& chosen)
 {
-	Window* window = mWindow;
+	addPart(EsSettingsPart::ControllersDisplay, { .reopen = [this, window = mWindow](const std::string& key)
+	                                                { replaceWith([window, key]
+		                                                  { openControllersSettings(window, key); }); },
+	                                                .chosen = chosen });
+}
 
-	addGroup(_("DISPLAY OPTIONS"));
-
-	// CONTROLLER NOTIFICATION
-	addSwitch(_("SHOW CONTROLLER NOTIFICATIONS"), "ShowControllerNotifications", true);
-
-	// CONTROLLER ACTIVITY
-	auto activity = std::make_shared<SwitchComponent>(mWindow);
-	activity->setState(Settings::getInstance()->getBool("ShowControllerActivity"));
-	addWithLabel(_("SHOW CONTROLLER ACTIVITY"), activity, autoSel == 1);
-	activity->setOnChangedCallback([this, window, activity]
-	    {
-		if (Settings::getInstance()->setBool("ShowControllerActivity", activity->getState()))
-		{
-			replaceWith([window]
-			    { openControllersSettings(window, 1); });
-		} });
-
-	if (Settings::getInstance()->getBool("ShowControllerActivity"))
-		addSwitch(_("SHOW CONTROLLER BATTERY LEVEL"), "ShowControllerBattery", true);
-
-	addSwitch(_("SHOW GUN NOTIFICATIONS"), "ShowGunsNotifications", true);
-	addSwitch(_("DRAW GUN CROSSHAIR"), "DrawGunCrosshair", true);
+// Rust describes the rows of the guns: rust/es-utils/src/settings_page/controllers.rs
+void GuiControllersSettings::openGunSettings(EsSettingsPart gun)
+{
+	auto page = new GuiSettings(mWindow, controllers_settings_label.c_str());
+	page->addPart(gun);
+	mWindow->pushGui(page);
 }

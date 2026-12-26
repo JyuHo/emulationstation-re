@@ -28,7 +28,8 @@ void GuiCollectionSystemsOptions::initializeMenu()
 	addSystemsToMenu();
 	addGroupedSystems();
 	addCollectionCreation();
-	addCollectionOptions();
+	addPart(EsSettingsPart::Collections, { .open = [this](EsRowAction)
+	                                         { addStartSystem(); } });
 	addSaveHandlers();
 }
 
