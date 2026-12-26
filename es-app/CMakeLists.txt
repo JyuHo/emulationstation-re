@@ -556,12 +556,15 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGamelistOptionsNavigation.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGamelistOptionsView.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGeneralScreensaverOptions.cpp    
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGeneralScreensaverOptionsVideo.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGeneralScreensaverOptionsSlideshow.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSettings.cpp    
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSettingsPart.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSettingsPartChoices.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSettingsPartRows.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSettingsPartText.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSettingsRows.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/SettingsRow.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/SettingsRowAfter.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/SettingsRowNeed.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/SettingsRowValue.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSettingsTextRows.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiScraperStart.cpp		

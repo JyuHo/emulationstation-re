@@ -38,14 +38,61 @@ impl From<&Choice> for RowChoice {
     }
 }
 
+/// What a row needs. The key is the one of a value that must be true, or false.
+#[repr(C)]
+pub struct RowNeed {
+    kind: NeedKind,
+    key: Text,
+}
+
+#[repr(u8)]
+enum NeedKind {
+    Nothing,
+    Battery,
+    BiosScript,
+    GameSettingsScript,
+    Computer,
+    Mixer,
+    DecorationsScript,
+    SuspendScript,
+    NoSuspendScript,
+    On,
+    Off,
+}
+
+impl From<Need> for RowNeed {
+    fn from(need: Need) -> Self {
+        let (kind, key) = match need {
+            Need::Nothing => (NeedKind::Nothing, ""),
+            Need::Battery => (NeedKind::Battery, ""),
+            Need::BiosScript => (NeedKind::BiosScript, ""),
+            Need::GameSettingsScript => (NeedKind::GameSettingsScript, ""),
+            Need::Computer => (NeedKind::Computer, ""),
+            Need::Mixer => (NeedKind::Mixer, ""),
+            Need::DecorationsScript => (NeedKind::DecorationsScript, ""),
+            Need::SuspendScript => (NeedKind::SuspendScript, ""),
+            Need::NoSuspendScript => (NeedKind::NoSuspendScript, ""),
+            Need::On(key) => (NeedKind::On, key),
+            Need::Off(key) => (NeedKind::Off, key),
+        };
+        Self {
+            kind,
+            key: key.as_bytes().into(),
+        }
+    }
+}
+
 #[repr(u8)]
 enum RowKind {
     Group,
     Entry,
+    Own,
     Switch,
     TextSwitch,
     List,
     Slider,
+    Typed,
+    Folder,
 }
 
 #[repr(C)]
@@ -56,6 +103,8 @@ pub struct Row {
     marks: u8,
     action: Action,
     unknown: Unknown,
+    is_live: bool,
+    reopens: bool,
     label: Label,
     description: Label,
     title: Label,
@@ -64,6 +113,7 @@ pub struct Row {
     off: Text,
     unit: Text,
     range: [f32; 3],
+    scale: i32,
     choices: *const RowChoice,
     count: usize,
 }
@@ -79,6 +129,8 @@ impl Row {
             marks: row.marks,
             action: Action::Nothing,
             unknown: Unknown::First,
+            is_live: row.is_live,
+            reopens: row.reopens,
             label: row.label.into(),
             description: row.description.into(),
             title: row.title.into(),
@@ -87,6 +139,7 @@ impl Row {
             off: text(""),
             unit: text(""),
             range: [0.0; 3],
+            scale: row.scale,
             choices: choices.as_ptr(),
             count: choices.len(),
         };
@@ -96,7 +149,13 @@ impl Row {
                 result.action = action;
                 RowKind::Entry
             }
+            Kind::Own(action) => {
+                result.action = action;
+                RowKind::Own
+            }
             Kind::Switch => RowKind::Switch,
+            Kind::Typed => RowKind::Typed,
+            Kind::Folder => RowKind::Folder,
             Kind::TextSwitch(on, off) => {
                 result.on = text(on);
                 result.off = text(off);
@@ -124,11 +183,11 @@ impl Row {
 pub unsafe extern "C" fn es_settings_rows(
     part: Part,
     context: *mut c_void,
-    has: unsafe extern "C" fn(*mut c_void, Need) -> bool,
+    has: unsafe extern "C" fn(*mut c_void, RowNeed) -> bool,
     add: unsafe extern "C" fn(*mut c_void, &Row),
 ) {
     // SAFETY: guaranteed by the caller
-    for row in part.rows(|need| unsafe { has(context, need) }) {
+    for row in part.rows(|need| unsafe { has(context, need.into()) }) {
         let choices: Vec<RowChoice> = match row.kind {
             Kind::List(choices, _) => choices.iter().map(RowChoice::from).collect(),
             _ => Vec::new(),

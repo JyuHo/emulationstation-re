@@ -12,6 +12,7 @@ struct SettingsRowValue
 {
 	EsRowStore store;
 	std::string key;
+	int scale;   // of a whole number of a slider
 
 	bool isOn() const;
 	bool turn(bool isOn) const;

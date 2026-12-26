@@ -13,6 +13,14 @@
 
 class SwitchComponent;
 
+// What the rows described in Rust need from their page
+struct SettingsPartLinks
+{
+	std::function<void(EsRowAction)> open;            // what the entries do. Called at once for a row that C++ makes
+	std::function<void(const std::string&)> reopen;   // makes the page again: the value of this key has changed
+	std::string chosen;                               // the key of the row where the cursor is, if it is not the first one
+};
+
 // This is just a really simple template for a GUI that calls some save functions when closed.
 class GuiSettings : public GuiComponent
 {
@@ -29,6 +37,9 @@ public:
 
 	void save();
 	void close();
+	// Saves and closes the page, then opens another one, for the rows that change the page. It waits for the end of the
+	// current key: the row that asks for it is still at work, and would be deleted with the page
+	void replaceWith(const std::function<void()>& open);
 
 	inline void setUpdateType(ComponentListFlags::UpdateType updateType) 
 	{ 		
@@ -95,8 +106,7 @@ public:
 	std::shared_ptr<OptionListComponent<std::string>> addOptionList(const std::string& title, const std::vector<std::pair<std::string, std::string>>& values, const std::string& settingsID, bool storeInSettings, const std::function<void()>& onChanged = nullptr) { return addOptionList(title, "", values, settingsID, storeInSettings, onChanged); }
 	std::shared_ptr<OptionListComponent<std::string>> addOptionList(const std::string& title, const std::string& description, const std::vector<std::pair<std::string, std::string>>& values, const std::string& settingsID, bool storeInSettings, const std::function<void()>& onChanged);
 
-	// Rows that are described in Rust. "open": what their entries do
-	void addPart(EsSettingsPart part, const std::function<void(EsRowAction)>& open = nullptr);
+	void addPart(EsSettingsPart part, const SettingsPartLinks& links = {});   // rows that are described in Rust
 
 	void addSubMenu(const std::string& label, const std::function<void()>& func);
 
@@ -142,8 +152,13 @@ protected:
 	MenuComponent mMenu;
 
   private:
-	void addPartRow(const EsSettingsRow& row, const std::function<void(EsRowAction)>& open);
-	void addValueRow(const EsSettingsRow& row, const std::shared_ptr<GuiComponent>& component, const std::function<bool()>& save);
+	void addPartRow(const EsSettingsRow& row, const SettingsPartLinks& links);
+	void addSwitchRow(const EsSettingsRow& row, const SettingsPartLinks& links);
+	void addChoiceRow(const EsSettingsRow& row, const SettingsPartLinks& links);
+	void addSliderRow(const EsSettingsRow& row, const SettingsPartLinks& links);
+	void addTextRow(const EsSettingsRow& row);
+	void addValueRow(const EsSettingsRow& row, const SettingsPartLinks& links, const std::shared_ptr<GuiComponent>& component, const std::function<bool()>& save);
+	std::function<void()> onMoved(const EsSettingsRow& row, const SettingsPartLinks& links, const std::function<bool()>& save);
 	void onValueChanged(EsRowAfter after, uint8_t marks);
 
 	bool mDoSave = true;
