@@ -84,6 +84,7 @@ mod services;
 mod settings;
 mod shaders;
 mod side_panel;
+mod side_panel_drawing;
 mod song;
 mod sound;
 mod state_layouts;
