@@ -117,6 +117,7 @@ pub mod stack_panel;
 pub mod state_layouts;
 pub mod state_names;
 pub mod states;
+pub mod status_bars;
 pub mod steam;
 pub mod steam_game;
 pub mod steam_grid;

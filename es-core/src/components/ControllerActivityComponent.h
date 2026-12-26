@@ -4,6 +4,7 @@
 
 #include "renderers/Renderer.h"
 #include "GuiComponent.h"
+#include "components/StatusBarItem.h"
 #include "resources/Font.h"
 #include "utils/Platform.h"
 #include "watchers/WatchersManager.h"
@@ -75,8 +76,11 @@ class ControllerActivityComponent : public GuiComponent, IWatcherNotify
 	unsigned int mView;
 
   protected:
-	Vector2f getTextureSize(const std::shared_ptr<TextureResource>& texture);
-	int renderTexture(float x, float w, const std::shared_ptr<TextureResource>& texture, unsigned int color);
+	std::vector<StatusBarItem> getItems();
+	void addPads(std::vector<StatusBarItem>& items);
+	void renderShape(float x, const StatusBarItem& item);
+	bool renderPicture(float x, const StatusBarItem& item);
+	void renderText(float x, float y, const StatusBarItem& item);
 
 	float mSpacing;
 	Alignment mHorizontalAlignment;
@@ -106,10 +110,7 @@ class ControllerActivityComponent : public GuiComponent, IWatcherNotify
 		int keyState;
 		int timeOut;
 
-		std::shared_ptr<TextCache> batteryText;
-
-		std::string batteryTextValue;
-		int batteryTextSize;
+		StatusBarText batteryText;
 
 		void reset()
 		{
@@ -132,15 +133,13 @@ class ControllerActivityComponent : public GuiComponent, IWatcherNotify
 
   protected:
 	// Battery info
-	int mBatteryTextX;
-
 	Utils::Platform::BatteryInformation mBatteryInfo;
 	Utils::Platform::BatteryInformation mWatchedBatteryInfo;
 	bool mBatteryInfoChanged;
 
 	std::shared_ptr<TextureResource> mBatteryImage;
 	std::shared_ptr<Font> mBatteryFont;
-	std::shared_ptr<TextCache> mBatteryText;
+	StatusBarText mBatteryText;
 
 	std::string mCurrentBatteryTexture;
 

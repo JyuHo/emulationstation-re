@@ -85,6 +85,7 @@ mod sound;
 mod state_layouts;
 mod state_names;
 mod states;
+mod status_bars;
 mod steam;
 mod system_config;
 mod system_view;
