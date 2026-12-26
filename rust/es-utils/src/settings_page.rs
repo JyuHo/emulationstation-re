@@ -4,6 +4,8 @@
 mod developer;
 mod games;
 mod interface;
+mod screensaver;
+mod sound;
 
 /// A text of a page.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -48,7 +50,6 @@ pub enum Store {
 
 /// What a row or a page needs to be shown.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[repr(u8)]
 pub enum Need {
     Nothing,
     Battery,
@@ -56,6 +57,14 @@ pub enum Need {
     GameSettingsScript,
     /// An x86-64 processor.
     Computer,
+    /// The volume can be changed.
+    Mixer,
+    DecorationsScript,
+    SuspendScript,
+    NoSuspendScript,
+    /// A value of `es_settings.cfg`, that is true.
+    On(&'static str),
+    Off(&'static str),
 }
 
 /// What C++ does once a value has changed, before the marks of the row.
@@ -69,6 +78,13 @@ pub enum After {
     /// The names of the games are read again.
     Names,
     FileCache,
+    Music,
+    /// The songs of the system, or all of them.
+    Playlist,
+    /// The sounds do not go with the fastest power saver.
+    PowerSaver,
+    /// The delays of the screensaver.
+    Delays,
 }
 
 /// What the page does when it closes, if a value has changed.
@@ -86,6 +102,10 @@ pub enum Action {
     Nothing,
     Screensaver,
     MissingBios,
+    FavoriteSongs,
+    /// The rows that C++ makes.
+    SystemVolume,
+    OnlyFavorites,
 }
 
 /// What a list shows when the value is none of its choices.
@@ -119,12 +139,17 @@ const fn choice(label: Label, value: &'static str) -> Choice {
 pub enum Kind {
     Group,
     Entry(Action),
+    /// A row that C++ makes itself.
+    Own(Action),
     Switch,
     /// A switch whose value is a text: on, then off.
     TextSwitch(&'static str, &'static str),
     List(&'static [Choice], Unknown),
     /// Its ends, its step and its unit.
     Slider([f32; 3], &'static str),
+    /// A text to type.
+    Typed,
+    Folder,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -136,9 +161,15 @@ pub struct Row {
     pub title: Label,
     pub store: Store,
     pub key: &'static str,
-    pub needs: Need,
+    pub needs: [Need; 2],
     pub after: After,
     pub marks: u8,
+    /// What the number of a slider is multiplied by, to be kept.
+    pub scale: i32,
+    /// The value is written each time it moves, not only when the page closes.
+    pub is_live: bool,
+    /// The page is made again when the value changes: other rows depend on it.
+    pub reopens: bool,
 }
 
 impl Row {
@@ -150,9 +181,12 @@ impl Row {
             title: label,
             store,
             key,
-            needs: Need::Nothing,
+            needs: [Need::Nothing; 2],
             after: After::Nothing,
             marks: 0,
+            scale: 1,
+            is_live: false,
+            reopens: false,
         }
     }
 
@@ -167,7 +201,12 @@ impl Row {
     }
 
     const fn needs(mut self, need: Need) -> Self {
-        self.needs = need;
+        self.needs[0] = need;
+        self
+    }
+
+    const fn also_needs(mut self, need: Need) -> Self {
+        self.needs[1] = need;
         self
     }
 
@@ -180,6 +219,21 @@ impl Row {
         self.marks = marks;
         self
     }
+
+    const fn times(mut self, scale: i32) -> Self {
+        self.scale = scale;
+        self
+    }
+
+    const fn live(mut self) -> Self {
+        self.is_live = true;
+        self
+    }
+
+    const fn reopening(mut self) -> Self {
+        self.reopens = true;
+        self
+    }
 }
 
 const fn group(label: Label) -> Row {
@@ -188,6 +242,11 @@ const fn group(label: Label) -> Row {
 
 const fn entry(label: Label, action: Action) -> Row {
     Row::new(Kind::Entry(action), label, Store::Bool, "")
+}
+
+/// A row that C++ makes itself.
+const fn own(action: Action) -> Row {
+    Row::new(Kind::Own(action), EMPTY, Store::Bool, "")
 }
 
 const fn switch(label: Label, key: &'static str) -> Row {
@@ -223,10 +282,14 @@ pub enum Part {
     DeveloperDisplay,
     DeveloperInput,
     DeveloperSpeed,
+    Sound,
+    Screensaver,
+    ScreensaverVideo,
+    ScreensaverSlideshow,
 }
 
 impl Part {
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 11] = [
         Self::Interface,
         Self::Bios,
         Self::Savestates,
@@ -234,6 +297,10 @@ impl Part {
         Self::DeveloperDisplay,
         Self::DeveloperInput,
         Self::DeveloperSpeed,
+        Self::Sound,
+        Self::Screensaver,
+        Self::ScreensaverVideo,
+        Self::ScreensaverSlideshow,
     ];
 
     /// `has`: whether what a row needs is there.
@@ -246,9 +313,15 @@ impl Part {
             Self::DeveloperDisplay => developer::DISPLAY,
             Self::DeveloperInput => developer::INPUT,
             Self::DeveloperSpeed => developer::SPEED,
+            Self::Sound => sound::ROWS,
+            Self::Screensaver => screensaver::ROWS,
+            Self::ScreensaverVideo => screensaver::VIDEO,
+            Self::ScreensaverSlideshow => screensaver::SLIDESHOW,
         };
-        rows.iter()
-            .filter(move |row| row.needs == Need::Nothing || has(row.needs))
+        rows.iter().filter(move |row| {
+            let is_met = |need: &Need| *need == Need::Nothing || has(*need);
+            row.needs.iter().all(is_met)
+        })
     }
 }
 
@@ -262,13 +335,20 @@ mod tests {
     }
 
     #[test]
-    fn each_value_has_one_row() {
-        let mut keys = HashSet::new();
-        for row in rows() {
-            let has_value = !matches!(row.kind, Kind::Group | Kind::Entry(_));
-            assert_eq!(has_value, !row.key.is_empty(), "{}", row.label.text);
-            assert!(!has_value || keys.insert(row.key), "{}", row.key);
-            assert!(!row.label.text.is_empty());
+    fn a_page_shows_a_value_once() {
+        let missing = [
+            Need::NoSuspendScript,
+            Need::Off("SlideshowScreenSaverCustomVideoSource"),
+        ];
+        for part in Part::ALL {
+            let mut keys = HashSet::new();
+            for row in part.rows(|need| !missing.contains(&need)) {
+                let has_value = !matches!(row.kind, Kind::Group | Kind::Entry(_) | Kind::Own(_));
+                assert_eq!(has_value, !row.key.is_empty(), "{}", row.label.text);
+                assert!(!has_value || keys.insert(row.key), "{}", row.key);
+                let is_own = matches!(row.kind, Kind::Own(_));
+                assert_eq!(is_own, row.label.text.is_empty());
+            }
         }
     }
 
@@ -276,7 +356,8 @@ mod tests {
     fn the_values_have_the_type_of_the_row() {
         for row in rows() {
             let is_right = match row.kind {
-                Kind::Group | Kind::Entry(_) => true,
+                Kind::Group | Kind::Entry(_) | Kind::Own(_) => true,
+                Kind::Typed | Kind::Folder => row.store == Store::Text,
                 Kind::Switch => {
                     matches!(row.store, Store::Bool | Store::NotBool | Store::SystemBool)
                 }

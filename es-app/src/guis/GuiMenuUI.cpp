@@ -122,8 +122,8 @@ void GuiMenuPages::openUISettings()
 		}
 	}
 
-	s->addPart(EsSettingsPart::Interface, [this](EsRowAction)
-	    { openScreensaverOptions(); });
+	s->addPart(EsSettingsPart::Interface, { .open = [this](EsRowAction)
+	                                          { openScreensaverOptions(); } });
 
 	s->onFinalize([s, pthis, window]
 	    {

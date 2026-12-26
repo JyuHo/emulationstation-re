@@ -44,12 +44,12 @@ float SettingsRowValue::number() const
 {
 	if (store == EsRowStore::Float)
 		return Settings::getInstance()->getFloat(key);
-	return static_cast<float>(Settings::getInstance()->getInt(key));
+	return static_cast<float>(Settings::getInstance()->getInt(key) / scale);
 }
 
 bool SettingsRowValue::setNumber(float number) const
 {
 	if (store == EsRowStore::Float)
 		return Settings::getInstance()->setFloat(key, number);
-	return Settings::getInstance()->setInt(key, static_cast<int>(Math::round(number)));
+	return Settings::getInstance()->setInt(key, static_cast<int>(Math::round(number)) * scale);
 }

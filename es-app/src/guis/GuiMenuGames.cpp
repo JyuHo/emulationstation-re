@@ -56,8 +56,8 @@ void GuiMenuPages::addGameAchievementsEntry(GuiSettings* s)
 
 void GuiMenuPages::addGameBiosSettings(GuiSettings* s)
 {
-	s->addPart(EsSettingsPart::Bios, [this](EsRowAction)
-	    { openMissingBiosSettings(); });
+	s->addPart(EsSettingsPart::Bios, { .open = [this](EsRowAction)
+	                                     { openMissingBiosSettings(); } });
 }
 
 void GuiMenuPages::addGameSavestateSettings(GuiSettings* s)

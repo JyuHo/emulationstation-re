@@ -17,23 +17,41 @@ extern "C"
 		DeveloperDisplay,
 		DeveloperInput,
 		DeveloperSpeed,
+		Sound,
+		Screensaver,
+		ScreensaverVideo,
+		ScreensaverSlideshow,
 	};
-	enum class EsSettingsNeed : uint8_t   // to show a row
+	enum class EsSettingsNeedKind : uint8_t   // to show a row
 	{
 		Nothing,
 		Battery,
 		BiosScript,
 		GameSettingsScript,
 		Computer,   // an x86-64 processor
+		Mixer,      // the volume can be changed
+		DecorationsScript,
+		SuspendScript,
+		NoSuspendScript,
+		On,   // a value of es_settings.cfg
+		Off,
+	};
+	struct EsSettingsNeed
+	{
+		EsSettingsNeedKind kind;
+		EsText key;   // of the value
 	};
 	enum class EsRowKind : uint8_t
 	{
 		Group,
 		Entry,
+		Own,   // C++ makes it
 		Switch,
 		TextSwitch,
 		List,
 		Slider,
+		Typed,   // a text
+		Folder,
 	};
 	enum class EsRowStore : uint8_t   // where the value is
 	{
@@ -53,6 +71,10 @@ extern "C"
 		Buttons,
 		Names,
 		FileCache,
+		Music,
+		Playlist,
+		PowerSaver,
+		Delays,
 	};
 	enum EsRowMarks : uint8_t   // what the page does when it closes, if the value has changed
 	{
@@ -66,6 +88,9 @@ extern "C"
 		Nothing,
 		Screensaver,
 		MissingBios,
+		FavoriteSongs,
+		SystemVolume,
+		OnlyFavorites,
 	};
 	enum class EsRowUnknown : uint8_t   // what a list shows when the value is none of its choices
 	{
@@ -93,6 +118,8 @@ extern "C"
 		uint8_t marks;          // EsRowMarks
 		EsRowAction action;     // of an entry
 		EsRowUnknown unknown;   // of a list
+		bool isLive;            // the value is written each time it moves
+		bool reopens;           // the page is made again when the value changes
 		EsRowLabel label;
 		EsRowLabel description;
 		EsRowLabel title;   // of the choices of a list
@@ -101,6 +128,7 @@ extern "C"
 		EsText off;
 		EsText unit;       // of a slider
 		float range[3];    // its ends and its step
+		int32_t scale;     // what its number is multiplied by, to be kept
 		const EsRowChoice* choices;
 		size_t count;
 	};
