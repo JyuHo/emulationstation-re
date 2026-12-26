@@ -5,7 +5,8 @@
 #include "components/TextComponent.h"
 #include "LocaleES.h"
 #include "ThemeData.h"
-#include "components/MenuComponentMetrics.h"
+#include "components/MenuScreen.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 
 void MenuComponent::addMenuIcon(Window* window, ComponentListRow& row, const std::string& iconName)
@@ -16,11 +17,8 @@ void MenuComponent::addMenuIcon(Window* window, ComponentListRow& row, const std
 	const auto& theme = ThemeData::getMenuTheme();
 
 	std::string iconPath = theme->getMenuIcon(iconName);
-	// themes may set their own
-	if (iconPath.empty() && iconName == "iconCloud")
-		iconPath = ":/cloud.svg";
-	if (iconPath.empty() && iconName == "iconOnline")
-		iconPath = ":/online.svg";
+	if (iconPath.empty())   // themes may set their own
+		iconPath = Utils::RustText::text(es_menu_icon_file(Utils::RustText::view(iconName)));
 
 	if (!iconPath.empty())
 	{
@@ -39,18 +37,7 @@ void MenuComponent::addMenuIcon(Window* window, ComponentListRow& row, const std
 		return;
 	}
 
-	std::string label;
-	if (iconName == "audio")
-		label = _U("\uf028");
-	else if (iconName == "keyboard")
-		label = _U("\uf11c");
-	else if (iconName == "joystick")
-		label = _U("\uf11b");
-	else if (iconName == "mouse")
-		label = _U("\uf124");
-	else if (iconName == "unknown")
-		label = _U("\uf1de");
-
+	const std::string label = Utils::RustText::text(es_menu_icon_letter(Utils::RustText::view(iconName)));
 	if (!label.empty())
 	{
 		auto text = std::make_shared<TextComponent>(window, label, theme->Text.font, theme->Text.color, ALIGN_CENTER);

@@ -3,7 +3,7 @@
 #include "components/MultiLineMenuEntry.h"
 #include "TextToSpeech.h"
 
-#include "components/MenuComponentMetrics.h"
+#include "components/MenuScreen.h"
 
 MenuComponent::MenuComponent(Window* window,
     const std::string& title, const std::shared_ptr<Font>& titleFont,

@@ -17,6 +17,7 @@
 #include "es_rust_keyboard.h"
 #include "es_rust_led.h"
 #include "es_rust_list.h"
+#include "es_rust_menu.h"
 #include "es_rust_notifications.h"
 #include "es_rust_panel.h"
 #include "es_rust_panel_drawing.h"

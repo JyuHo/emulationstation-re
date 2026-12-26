@@ -2,7 +2,7 @@
 #include "components/ButtonComponent.h"
 #include "components/ImageComponent.h"
 #include "ThemeData.h"
-#include "components/MenuComponentMetrics.h"
+#include "components/MenuScreen.h"
 
 // The button grid gives every button its natural width plus the theme padding;
 // its second row reserves the space for the drop shadow.
@@ -48,23 +48,30 @@ void MenuComponent::updateGrid()
 	}
 }
 
+static std::vector<float> widthsOf(const std::vector<std::shared_ptr<ButtonComponent>>& buttons)
+{
+	std::vector<float> widths;
+	widths.reserve(buttons.size());
+	for (const auto& button : buttons)
+		widths.push_back(button->getSize().x());
+	return widths;
+}
+
 std::shared_ptr<ComponentGrid> makeButtonGrid(Window* window, const std::vector<std::shared_ptr<ButtonComponent>>& buttons)
 {
 	std::shared_ptr<ComponentGrid> buttonGrid = std::make_shared<ComponentGrid>(window, Vector2i((int)buttons.size(), 2));
 
-	float buttonGridWidth = (float)BUTTON_GRID_HORIZ_PADDING * buttons.size();   // initialize to padding
+	const std::vector<float> widths = widthsOf(buttons);
+	std::vector<float> parts(widths.size());
+	const EsMenuButtons row = es_menu_button_row(menuScreen(), { widths.data(), widths.size() }, buttons.at(0)->getSize().y(), parts.data());
 	for (int i = 0; i < (int)buttons.size(); i++)
 	{
 		buttonGrid->setEntry(buttons.at(i), Vector2i(i, 0), true, false);
-		buttonGridWidth += buttons.at(i)->getSize().x();
-	}
-	for (unsigned int i = 0; i < buttons.size(); i++)
-	{
-		buttonGrid->setColWidthPerc(i, (buttons.at(i)->getSize().x() + BUTTON_GRID_HORIZ_PADDING) / buttonGridWidth);
+		buttonGrid->setColWidthPerc(i, parts[i]);
 	}
 
-	buttonGrid->setSize(buttonGridWidth, buttons.at(0)->getSize().y() + BUTTON_GRID_VERT_PADDING + 2);
-	buttonGrid->setRowHeightPerc(1, 2 / buttonGrid->getSize().y());   // spacer row to deal with dropshadow to make buttons look centered
+	buttonGrid->setSize(row.size[0], row.size[1]);
+	buttonGrid->setRowHeightPerc(1, row.shadow);   // spacer row to deal with dropshadow to make buttons look centered
 
 	return buttonGrid;
 }
@@ -73,18 +80,15 @@ std::shared_ptr<ComponentGrid> makeVerticalButtonGrid(Window* window, const std:
 {
 	std::shared_ptr<ComponentGrid> buttonGrid = std::make_shared<ComponentGrid>(window, Vector2i(1, (int)buttons.size()));
 
-	float buttonWidth = 0;
-	for (auto& button : buttons)
-		buttonWidth = Math::max(buttonWidth, button->getSize().x());
-
+	const std::vector<float> widths = widthsOf(buttons);
+	const EsMenuButtons column = es_menu_button_column(menuScreen(), { widths.data(), widths.size() }, buttons.at(0)->getSize().y());
 	for (int i = 0; i < (int)buttons.size(); i++)
 	{
-		buttons.at(i)->setSize(buttonWidth, buttons.at(i)->getSize().y());
+		buttons.at(i)->setSize(column.width, buttons.at(i)->getSize().y());
 		buttonGrid->setEntry(buttons.at(i), Vector2i(0, i), true, false);
 	}
 
-	float rowHeight = buttons.at(0)->getSize().y() + BUTTON_GRID_VERT_PADDING / 2;
-	buttonGrid->setSize(buttonWidth + BUTTON_GRID_HORIZ_PADDING, rowHeight * (float)buttons.size() + BUTTON_GRID_VERT_PADDING / 2);
+	buttonGrid->setSize(column.size[0], column.size[1]);
 
 	return buttonGrid;
 }
