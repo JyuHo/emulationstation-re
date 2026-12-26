@@ -20,7 +20,7 @@ void CarouselComponent::render(const Transform4x4f& parentTrans)
 	if (size() == 0 || !mVisible)
 		return;   // nothing to render
 
-	Transform4x4f trans = getTransform() * parentTrans;
+	Transform4x4f trans = parentTrans * getTransform();
 
 	auto rect = Renderer::getScreenRect(trans, mSize);
 	if (!Renderer::isVisibleOnScreen(rect))
