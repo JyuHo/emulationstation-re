@@ -261,6 +261,9 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuInternal.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuEntryPoints.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuQuit.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuQuitSong.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuRows.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuFacts.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuUpdates.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/UpdateOffer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuDeveloper.cpp

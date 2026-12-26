@@ -121,11 +121,6 @@ void GuiMenuPages::openMultiScreensSettings()
 	window->pushGui(s);
 }
 
-void GuiMenu::openQuitMenu()
-{
-	GuiMenu::openQuitMenu_static(mWindow);
-}
-
 void GuiMenu::editKeyboardMappings(Window* window, IKeyboardMapContainer* mapping, bool editable)
 {
 	window->pushGui(new GuiKeyMappingEditor(window, mapping, editable));
