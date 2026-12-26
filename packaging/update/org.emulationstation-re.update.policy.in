@@ -2,8 +2,8 @@
 <!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
 <!-- Lets the user of the active local session update EmulationStation-RE from its menu, without
-     a password: es-re-update only installs the latest official release, checked against its
-     SHA256SUMS. Remote and inactive sessions still need an administrator password. -->
+     a password: es-re-update only installs the latest official release (or pre-release, on
+     the beta channel), checked against its SHA256SUMS. Remote and inactive sessions still need an administrator password. -->
 <policyconfig>
   <vendor>EmulationStation-RE</vendor>
   <vendor_url>https://github.com/JyuHo/emulationstation-re</vendor_url>

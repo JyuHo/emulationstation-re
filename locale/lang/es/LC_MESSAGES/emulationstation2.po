@@ -2328,6 +2328,22 @@ msgstr "ES NECESARIO REINICIAR PARA APLICAR LA NUEVA CONFIGURACIÓN"
 msgid "EMULATIONSTATION"
 msgstr ""
 
+msgid "UPDATE CHANNEL"
+msgstr "CANAL DE ACTUALIZACIÓN"
+
+msgid ""
+"Stable only offers the releases. Beta also offers the pre-releases, to try "
+"the new features first."
+msgstr ""
+"Estable solo ofrece las versiones finales. Beta también ofrece las versiones "
+"preliminares, para probar antes las novedades."
+
+msgid "STABLE"
+msgstr "ESTABLE"
+
+msgid "BETA"
+msgstr "BETA"
+
 msgid "CHECK FOR UPDATES"
 msgstr "BUSCAR ACTUALIZACIONES"
 

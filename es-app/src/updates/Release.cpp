@@ -1,4 +1,5 @@
 #include "updates/Release.h"
+#include "updates/VersionSuffix.h"
 
 // Release manifest of the self updater: parses the JSON served next to the binaries and compares
 // version strings, including the "v" prefix, release candidates and git-describe suffixes such as
@@ -34,7 +35,7 @@ namespace selfupdate
 			std::vector<long> numbers;
 			int kind = 0;          // -1 pre-release, 0 release, 1 after the release (git describe)
 			long commits = 0;      // kind 1: commits after the tag
-			std::string suffix;    // kind -1: compared as text (rc1 < rc2)
+			std::string suffix;    // kind -1: rc1 < rc2
 		};
 
 		Parsed parse(std::string v)
@@ -97,9 +98,7 @@ namespace selfupdate
 			return pa.kind < pb.kind ? -1 : 1;
 		if (pa.kind == 1 && pa.commits != pb.commits)
 			return pa.commits < pb.commits ? -1 : 1;
-		if (pa.kind == -1 && pa.suffix != pb.suffix)
-			return pa.suffix < pb.suffix ? -1 : 1;
-		return 0;
+		return pa.kind == -1 ? compareSuffixes(pa.suffix, pb.suffix) : 0;
 	}
 
 	std::optional<Release> parseRelease(const std::string& json, std::string* error)
