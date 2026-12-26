@@ -43,6 +43,7 @@ mod genre;
 mod geometry;
 mod grid;
 mod grid_groups;
+mod grid_tile;
 mod hashes;
 mod hfs_db;
 mod igdb;

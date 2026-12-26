@@ -51,6 +51,7 @@ pub mod glyphs;
 pub mod grid;
 pub mod grid_groups;
 pub mod grid_order;
+pub mod grid_tile;
 pub mod hfs_db;
 pub mod http_access;
 pub mod igdb;
