@@ -44,7 +44,6 @@ extern "C"
 	void es_video_started(EsPlayback* video, bool hasDelay);
 	void es_video_advance(EsPlayback* video, int32_t elapsed);
 
-	float es_video_effect_scale(uint8_t effect, float fade);   // VideoVlcEffect
 	float es_video_snapshot_opacity(float fade, uint8_t own, bool hasStoryboard);
 	void es_video_subtitles(EsText game, EsText system, int32_t end, bool isAlways, void* out, EsAppend append);   // end in seconds
 }

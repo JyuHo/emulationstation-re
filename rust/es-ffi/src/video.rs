@@ -1,7 +1,7 @@
 //! The playing of the videos. VLC and the drawing stay in C++.
 
 use crate::text::{sink, Append, Text};
-use es_utils::video::{self, Effect, Interruption, Playback, Start, View};
+use es_utils::video::{self, Interruption, Playback, Start, View};
 use std::ffi::c_void;
 
 #[no_mangle]
@@ -32,11 +32,6 @@ pub extern "C" fn es_video_started(video: &mut Playback, has_delay: bool) {
 #[no_mangle]
 pub extern "C" fn es_video_advance(video: &mut Playback, elapsed: i32) {
     video.advance(elapsed);
-}
-
-#[no_mangle]
-pub extern "C" fn es_video_effect_scale(effect: Effect, fade: f32) -> f32 {
-    video::effect_scale(effect, fade)
 }
 
 #[no_mangle]

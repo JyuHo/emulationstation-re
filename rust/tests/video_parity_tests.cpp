@@ -150,8 +150,6 @@ namespace
 		const auto own = static_cast<uint8_t>(below(256));
 		const bool hasStoryboard = below(2) == 0;
 		check(OldVideo::snapshotOpacity(fade, own, hasStoryboard) == es_video_snapshot_opacity(fade, own, hasStoryboard), "opacity at " + std::to_string(fade));
-		for (int effect = 0; effect < 4; ++effect)
-			check(OldVideo::effectScale(effect, fade) == es_video_effect_scale(static_cast<uint8_t>(effect), fade), "effect " + std::to_string(effect) + " at " + std::to_string(fade));
 	}
 
 	void checkSubtitles()

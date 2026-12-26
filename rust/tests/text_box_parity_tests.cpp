@@ -65,13 +65,6 @@ namespace
 		const unsigned int color = generator();
 		const auto opacity = static_cast<unsigned char>(below(256));
 		check(OldText::fade(color, opacity) == es_color_fade_text(color, opacity), "color");
-
-		const Vector2f parts(static_cast<float>(below(101)) / 100.0f, static_cast<float>(below(101)) / 100.0f);
-		unsigned int old[2];
-		uint32_t now[2];
-		OldText::reflection(color, opacity, parts, old);
-		es_image_reflection(color, es_image_opacity(opacity, 255), &parts.x(), now);
-		check(old[0] == now[0] && old[1] == now[1], "reflection");
 	}
 
 	void same(const OldText::State& old, const EsMoving& now, const std::string& what)

@@ -112,7 +112,7 @@ impl Playback {
     }
 }
 
-/// `VideoVlcEffect` of `VideoVlcComponent.h`.
+/// `EsFilmEffect`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
 pub enum Effect {
