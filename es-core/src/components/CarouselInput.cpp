@@ -18,7 +18,7 @@ bool CarouselComponent::input(InputConfig* config, Input input)
 {
 	if (input.value != 0)
 	{
-		switch (mType)
+		switch (getType())
 		{
 		case CarouselType::VERTICAL:
 		case CarouselType::VERTICAL_WHEEL:
@@ -95,7 +95,7 @@ std::vector<HelpPrompt> CarouselComponent::getHelpPrompts()
 {
 	std::vector<HelpPrompt> prompts;
 
-	if (mType == CarouselType::VERTICAL || mType == CarouselType::VERTICAL_WHEEL)
+	if (isVertical())
 		prompts.push_back(HelpPrompt("up/down", _("CHOOSE")));
 	else
 		prompts.push_back(HelpPrompt("left/right", _("CHOOSE")));
@@ -108,26 +108,25 @@ bool CarouselComponent::onMouseClick(int button, bool pressed, int x, int y)
 	if (button != 1)
 		return false;
 
+	updateItems();
 	if (pressed)
 	{
-		mPressedPoint = Vector2i(x, y);
-		mPressedCursor = mCursor;
+		es_carousel_press(state(), x, y);
 		mWindow->setMouseCapture(this);
 	}
 	else if (mWindow->hasMouseCapture(this))
 	{
 		mWindow->releaseMouseCapture();
 
-		mPressedPoint = Vector2i(-1, -1);
-
-		if (mCamOffset != mCursor)
+		if (es_carousel_is_away(state()))
 		{
 			mLastCursor = -1;
 			mLastCursorState = CursorState::CURSOR_STOPPED;
 			onCursorChanged(CursorState::CURSOR_STOPPED);
 		}
 
-		if (mPressedCursor == mCursor)
+		updateItems();
+		if (es_carousel_release(state()))
 			InputManager::getInstance()->sendMouseClick(mWindow, 1);
 	}
 
@@ -136,33 +135,27 @@ bool CarouselComponent::onMouseClick(int button, bool pressed, int x, int y)
 
 void CarouselComponent::onMouseMove(int x, int y)
 {
-	if (mPressedPoint.x() != -1 && mPressedPoint.y() != -1 && mWindow->hasMouseCapture(this))
-	{
-		mPressedCursor = -1;
+	if (!mWindow->hasMouseCapture(this))
+		return;
 
-		const bool isHorizontal = isHorizontalCarousel();
-		const EsCarouselDrag drag = { isHorizontal ? mPressedPoint.x() - x : mPressedPoint.y() - y, isHorizontal ? mSize.x() : mSize.y(),
-			mMaxLogoCount, mType == (isHorizontal ? CarouselType::HORIZONTAL_WHEEL : CarouselType::VERTICAL_WHEEL) };
-		const int offset = es_carousel_drag(&drag, &mCamOffset, mEntries.size());
+	updateItems();
+	const int item = es_carousel_drag(state(), x, y);
+	if (item < 0)
+		return;
 
-		if (mCursor != offset)
-		{
-			float camOffset = mCamOffset;
+	// the logos stay where the mouse has put them
+	const float camera = es_carousel_camera(state());
 
-			if (mLastCursor == offset)
-				mLastCursor = -1;
+	if (mLastCursor == item)
+		mLastCursor = -1;
 
-			mCursor = offset;
+	mCursor = item;
 
-			onCursorChanged(CursorState::CURSOR_STOPPED);
-			stopAllAnimations();
+	onCursorChanged(CursorState::CURSOR_STOPPED);
+	stopAllAnimations();
 
-			mCursor = offset;
-			mCamOffset = camOffset;
-		}
-
-		mPressedPoint = Vector2i(x, y);
-	}
+	mCursor = item;
+	es_carousel_set_camera(state(), camera);
 }
 
 bool CarouselComponent::onMouseWheel(int delta)

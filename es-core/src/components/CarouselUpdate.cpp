@@ -10,9 +10,9 @@ void CarouselComponent::startLogoStoryboard(GuiComponent& logo)
 	mLogoStoryboardsRunning = true;
 }
 
-EsCarouselRange CarouselComponent::getLogoRange()
+void CarouselComponent::updateItems()
 {
-	return es_carousel_range(mCamOffset, mMaxLogoCount, static_cast<int32_t>(mEntries.size()), getScrollingVelocity());
+	es_carousel_set_items(state(), static_cast<int32_t>(mEntries.size()), mCursor, getScrollingVelocity());
 }
 
 // Logos outside the camera only finish their storyboards
@@ -38,11 +38,10 @@ void CarouselComponent::update(int deltaTime)
 	const int count = (int)mEntries.size();
 	if (count > 0)
 	{
-		const auto [first, last] = getLogoRange();
-
-		// a short carousel can render the same logo more than once
-		const int visible = Math::min(count, last - first + 1);
-		const int start = ((first % count) + count) % count;
+		int32_t seen[2];
+		updateItems();
+		es_carousel_seen(state(), seen);
+		const auto [start, visible] = seen;
 		bool cursorUpdated = false;
 		for (int i = 0, index = start; i < visible; i++, index = (index + 1) % count)
 		{

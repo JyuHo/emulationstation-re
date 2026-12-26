@@ -9,10 +9,6 @@
 #include "Log.h"
 #include "BindingManager.h"
 
-// buffer values for scrolling velocity (left, stopped, right)
-const int logoBuffersLeft[] = { -5, -2, -1 };
-const int logoBuffersRight[] = { 1, 2, 5 };
-
 void CarouselComponent::getCarouselFromTheme(const ThemeData::ThemeElement* elem)
 {
 	Vector2f size = mThemeViewName == "gamecarousel" ? mSize : Vector2f(Renderer::getScreenWidth(), Renderer::getScreenHeight());
@@ -20,24 +16,30 @@ void CarouselComponent::getCarouselFromTheme(const ThemeData::ThemeElement* elem
 	if (elem->has("type"))
 	{
 		if (!(elem->get<std::string>("type").compare("vertical")))
-			mType = CarouselType::VERTICAL;
+			mOptions->kind = static_cast<uint8_t>(CarouselType::VERTICAL);
 		else if (!(elem->get<std::string>("type").compare("vertical_wheel")))
-			mType = CarouselType::VERTICAL_WHEEL;
+			mOptions->kind = static_cast<uint8_t>(CarouselType::VERTICAL_WHEEL);
 		else if (!(elem->get<std::string>("type").compare("horizontal_wheel")))
-			mType = CarouselType::HORIZONTAL_WHEEL;
+			mOptions->kind = static_cast<uint8_t>(CarouselType::HORIZONTAL_WHEEL);
 		else
-			mType = CarouselType::HORIZONTAL;
+			mOptions->kind = static_cast<uint8_t>(CarouselType::HORIZONTAL);
 	}
 	if (elem->has("logoScale"))
-		mLogoScale = elem->get<float>("logoScale");
+		mOptions->scale = elem->get<float>("logoScale");
 	if (elem->has("logoSize"))
-		mLogoSize = elem->get<Vector2f>("logoSize") * size;
+	{
+		const Vector2f logo = elem->get<Vector2f>("logoSize") * size;
+		std::copy_n(&logo.x(), 2, mOptions->logo);
+	}
 	if (elem->has("logoPos"))
-		mLogoPos = elem->get<Vector2f>("logoPos") * size;
+	{
+		const Vector2f place = elem->get<Vector2f>("logoPos") * size;
+		std::copy_n(&place.x(), 2, mOptions->place);
+	}
 	if (elem->has("maxLogoCount"))
-		mMaxLogoCount = (int)Math::round(elem->get<float>("maxLogoCount"));
+		mOptions->shown = (int)Math::round(elem->get<float>("maxLogoCount"));
 	if (elem->has("logoRotation"))
-		mLogoRotation = elem->get<float>("logoRotation");
+		mOptions->rotation = elem->get<float>("logoRotation");
 	if (elem->has("logoRotationOrigin"))
 		mLogoRotationOrigin = elem->get<Vector2f>("logoRotationOrigin");
 	if (elem->has("logoAlignment"))
@@ -55,11 +57,11 @@ void CarouselComponent::getCarouselFromTheme(const ThemeData::ThemeElement* elem
 	}
 
 	if (elem->has("color"))
-		mColor = mColorEnd = elem->get<unsigned int>("color");
+		mOptions->color = mOptions->colorEnd = elem->get<unsigned int>("color");
 	if (elem->has("colorEnd"))
-		mColorEnd = elem->get<unsigned int>("colorEnd");
+		mOptions->colorEnd = elem->get<unsigned int>("colorEnd");
 	if (elem->has("gradientType"))
-		mColorGradientHorizontal = elem->get<std::string>("gradientType").compare("horizontal");
+		mOptions->isHorizontal = elem->get<std::string>("gradientType").compare("horizontal");
 
 	if (elem->has("scrollSound"))
 		mScrollSound = elem->get<std::string>("scrollSound");
@@ -71,10 +73,10 @@ void CarouselComponent::getCarouselFromTheme(const ThemeData::ThemeElement* elem
 		mTransitionSpeed = elem->get<float>("transitionSpeed");
 
 	if (elem->has("minLogoOpacity"))
-		mMinLogoOpacity = elem->get<float>("minLogoOpacity");
+		mOptions->minOpacity = elem->get<float>("minLogoOpacity");
 
 	if (elem->has("scaledLogoSpacing"))
-		mScaledSpacing = elem->get<float>("scaledLogoSpacing");
+		mOptions->scaledSpacing = elem->get<float>("scaledLogoSpacing");
 
 	if (elem->has("imageSource"))
 	{

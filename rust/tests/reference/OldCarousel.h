@@ -2,7 +2,9 @@
 
 // The C++ code of CarouselRender.cpp and CarouselUpdate.cpp before the Rust port, for carousel_parity_tests.cpp.
 
+#include "OldLists.h"
 #include "es_rust_carousel.h"
+#include "math/Misc.h"
 
 #include <cmath>
 #include <vector>
@@ -24,33 +26,21 @@ enum class CarouselType : unsigned int
 	HORIZONTAL_WHEEL = 3
 };
 
-namespace Math
+// What the old code read from its fields
+struct OldCarousel
 {
-	inline int min(int a, int b)
-	{
-		return (a < b) ? a : b;
-	}
-	inline int max(int a, int b)
-	{
-		return (a > b) ? a : b;
-	}
-	inline float min(float a, float b)
-	{
-		return (a < b) ? a : b;
-	}
-	inline float max(float a, float b)
-	{
-		return (a > b) ? a : b;
-	}
-	inline float clamp(float low, float high, float number)
-	{
-		return max(min(number, high), low);
-	}
-	inline float round(float number)
-	{
-		return (float)(int)(number + 0.5);
-	}
-}   // namespace Math
+	float size[2];
+	float logo[2];
+	float place[2];
+	float camera;
+	float scale;
+	float scaledSpacing;
+	float rotation;
+	float minOpacity;
+	int shown;
+	int cursor;
+	int count;
+};
 
 struct OldLogo
 {
@@ -89,7 +79,7 @@ inline void oldRange(float camera, int maxLogoCount, int count, int velocity, in
 	last = center + logoCount / 2 + bufferRight;
 }
 
-inline std::vector<OldLogo> oldLogos(const EsCarousel& c, CarouselType type, Alignment alignment, int first, int last)
+inline std::vector<OldLogo> oldLogos(const OldCarousel& c, CarouselType type, Alignment alignment, int first, int last)
 {
 	const int count = c.count;
 	std::vector<OldLogo> logos;
@@ -206,4 +196,31 @@ inline std::vector<OldLogo> oldLogos(const EsCarousel& c, CarouselType type, Ali
 		logos.push_back(renderLogo(activePos));
 
 	return logos;
+}
+
+// CarouselLogos.cpp
+inline std::vector<int> oldPrepared(int mCursor, int mMaxLogoCount, int count)
+{
+	std::vector<int> items;
+	if (count == 0)
+		return items;
+
+	int center = mCursor;
+	int logoCount = Math::min(mMaxLogoCount, count);
+	int bufferLeft = -5;
+	int bufferRight = 1;
+	if (logoCount == 1)
+	{
+		bufferLeft = 0;
+		bufferRight = 0;
+	}
+
+	for (int i = center - logoCount / 2 + bufferLeft; i <= center + logoCount / 2 + bufferRight; i++)
+	{
+		int index = i % count;
+		if (index < 0)
+			index += count;
+		items.push_back(index);
+	}
+	return items;
 }

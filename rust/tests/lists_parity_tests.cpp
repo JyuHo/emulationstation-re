@@ -90,16 +90,8 @@ namespace
 		const auto to = static_cast<float>(below(count));
 		const float end = es_carousel_nearest(from, to, size);
 		check(OldLists::nearest(from, to, size) == end, "shortest way");
-		const float time = static_cast<float>(below(1201)) / 1000.0f - 0.1f;
-		check(OldLists::slide(from, end, size, time) == es_carousel_slide(from, end, size, time), "carousel that moves");
 		const bool isForward = below(2) == 0;
 		check(OldLists::moveCursorFast(static_cast<int>(to), isForward, count) == es_carousel_ten_further(static_cast<int>(to), isForward, count), "ten further");
-
-		const EsCarouselDrag drag = { below(500) - 250, 1.0f + number(1900), below(9), below(2) == 0 };
-		float old = from;
-		float now = from;
-		const int item = OldLists::dragCarousel(old, drag.by, drag.length, drag.shown, drag.isWheel, count);
-		check(item == es_carousel_drag(&drag, &now, count) && old == now, "carousel with the mouse");
 	}
 }   // namespace
 

@@ -19,11 +19,8 @@
 #include "BindingManager.h"
 
 CarouselComponent::CarouselComponent(Window* window)
-    : IList<CarouselComponentData, IBindable*>(window, ES_LIST_SLOW, ES_LIST_LOOP)
+    : IList<CarouselComponentData, IBindable*>(window, ES_LIST_SLOW, ES_LIST_LOOP), mOptions(es_carousel_init(state()))
 {
-	mColor = mColorEnd = 0;
-	mColorGradientHorizontal = false;
-
 	mThemeViewName = "gamecarousel";
 	mThemeLogoName = "gamecarouselLogo";
 	mThemeLogoTextName = "gamecarouselLogoText";
@@ -33,32 +30,21 @@ CarouselComponent::CarouselComponent(Window* window)
 	// setThemedContext("logo", "logoText", "systemcarousel", "carousel") // For a future system view !?
 
 	mWasRendered = false;
-	mCamOffset = 0;
 	mScreensaverActive = false;
 	mDisable = false;
 	mLastCursor = 0;
 	mLastCursorState = CursorState::CURSOR_SCROLLING;
 
-	mPressedPoint = Vector2i(-1, -1);
-	mPressedCursor = -1;
-
 	setSize((float)Renderer::getScreenWidth(), (float)Renderer::getScreenHeight());
 
-	mType = CarouselType::VERTICAL;
 	mLogoAlignment = ALIGN_CENTER;
-	mLogoScale = 1.2f;
-	mLogoRotation = 7.5;
 	mLogoRotationOrigin.x() = -5;
 	mLogoRotationOrigin.y() = 0.5;
-	mLogoSize.x() = 0.25f * mSize.x();
-	mLogoSize.y() = 0.155f * mSize.y();
-	mLogoPos = Vector2f(-1, -1);
-	mMaxLogoCount = 3;
+	mOptions->logo[0] = 0.25f * mSize.x();
+	mOptions->logo[1] = 0.155f * mSize.y();
 	mScrollSound = "";
 	mDefaultTransition = "";
 	mTransitionSpeed = 500;
-	mMinLogoOpacity = 0.5f;
-	mScaledSpacing = 0.0f;
 	mImageSource = CarouselImageSource::THUMBNAIL;
 
 	mAnyLogoHasScaleStoryboard = false;
@@ -79,9 +65,9 @@ void CarouselComponent::clearEntries()
 
 void CarouselComponent::setDefaultBackground(unsigned int color, unsigned int colorEnd, bool gradientHorizontal)
 {
-	mColor = color;
-	mColorEnd = colorEnd;
-	mColorGradientHorizontal = gradientHorizontal;
+	mOptions->color = color;
+	mOptions->colorEnd = colorEnd;
+	mOptions->isHorizontal = gradientHorizontal;
 }
 
 //  Render system carousel
@@ -340,4 +326,34 @@ void CarouselItemTemplate::playDefaultActivationStoryboard(bool activation)
 		startStoryboard();
 		update(0);
 	}
+}
+
+void CarouselComponent::setThemedContext(const std::string& logoName, const std::string& logoTextName, const std::string& elementName, const std::string& className, CarouselType type, CarouselImageSource source)
+{
+	mThemeLogoName = logoName;
+	mThemeLogoTextName = logoTextName;
+	mThemeElementName = elementName;
+	mThemeClass = className;
+	mOptions->kind = static_cast<uint8_t>(type);
+	mImageSource = source;
+}
+
+CarouselType CarouselComponent::getType() const
+{
+	return static_cast<CarouselType>(mOptions->kind);
+}
+
+bool CarouselComponent::isWheel() const
+{
+	return getType() == CarouselType::VERTICAL_WHEEL || getType() == CarouselType::HORIZONTAL_WHEEL;
+}
+
+bool CarouselComponent::isVertical() const
+{
+	return getType() == CarouselType::VERTICAL || getType() == CarouselType::VERTICAL_WHEEL;
+}
+
+Vector2f CarouselComponent::getLogoSize() const
+{
+	return Vector2f(mOptions->logo[0], mOptions->logo[1]);
 }
