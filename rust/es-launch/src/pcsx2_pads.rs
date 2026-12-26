@@ -84,6 +84,35 @@ const KEYBOARD: &[(&str, &str)] = &[
     ("Screenshot", "Keyboard/F8"),
 ];
 
+const BRAKE: &str = "+LeftTrigger";
+const ACCELERATE: &str = "+RightTrigger";
+
+/// The controls that the triggers take in a racing game, instead of L2 and R2: the brake, then the accelerator
+fn driving(option: &[u8]) -> Option<[&'static str; 2]> {
+    match option {
+        b"square_cross" => Some(["Square", "Cross"]),
+        b"righty" => Some(["RDown", "RUp"]),
+        b"lefty" => Some(["LDown", "LUp"]),
+        _ => None,
+    }
+}
+
+/// The controls of the `DualShock` 2 with those of SDL. Square and cross keep their buttons too, for the menus of the
+/// game. A stick leaves its axis to the triggers: when it shakes a little, it would take the speed back.
+fn bindings(driving: Option<[&'static str; 2]>) -> Vec<(&'static str, &'static str)> {
+    let Some([brake, accelerate]) = driving else {
+        return BINDINGS.to_vec();
+    };
+    let is_left_out = |control: &str, binding: &str| {
+        let is_taken = control == brake || control == accelerate;
+        matches!(control, "L2" | "R2") || (is_taken && binding.ends_with('Y'))
+    };
+    let mut all = BINDINGS.to_vec();
+    all.retain(|(control, binding)| !is_left_out(control, binding));
+    all.extend([(brake, BRAKE), (accelerate, ACCELERATE)]);
+    all
+}
+
 pub fn configure(launch: &Launch, ini: &mut Ini) {
     let pads = &launch.pads;
     // a multitap on the first port for four players, on both for eight
@@ -105,6 +134,7 @@ pub fn configure(launch: &Launch, ini: &mut Ini) {
         .set_on("MultitapPort1", slots >= 4)
         .set_on("MultitapPort2", slots == 8);
 
+    let bindings = bindings(driving(launch.settings.text("pcsx2_triggersdriving", "")));
     for number in 1..=8 {
         ini.remove_section(format!("Pad{number}").as_bytes());
     }
@@ -116,9 +146,55 @@ pub fn configure(launch: &Launch, ini: &mut Ini) {
         for (option, value) in OPTIONS {
             keys.set(option, value);
         }
-        for (control, binding) in BINDINGS {
-            keys.set(control, format!("SDL-{}/{binding}", pad.index));
+        for (control, binding) in &bindings {
+            keys.add(control, format!("SDL-{}/{binding}", pad.index));
         }
     }
     write_hotkeys(launch, ini, FACES, ACTIONS, KEYBOARD);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// What a control answers to
+    fn of(option: &str, control: &str) -> Vec<&'static str> {
+        let all = bindings(driving(option.as_bytes())).into_iter();
+        all.filter(|(name, _)| *name == control)
+            .map(|(_, binding)| binding)
+            .collect()
+    }
+
+    #[test]
+    fn the_usual_controls_do_not_change() {
+        assert_eq!(bindings(driving(b"")), BINDINGS);
+        assert_eq!(bindings(driving(b"unknown")), BINDINGS);
+    }
+
+    #[test]
+    fn square_and_cross_keep_their_buttons() {
+        assert_eq!(of("square_cross", "Square"), ["FaceWest", "+LeftTrigger"]);
+        assert_eq!(of("square_cross", "Cross"), ["FaceSouth", "+RightTrigger"]);
+        assert_eq!(of("square_cross", "LUp"), ["-LeftY"]);
+    }
+
+    #[test]
+    fn a_stick_leaves_its_axis_to_the_triggers() {
+        for (option, down, up, side) in [
+            ("righty", "RDown", "RUp", "RLeft"),
+            ("lefty", "LDown", "LUp", "LLeft"),
+        ] {
+            assert_eq!(of(option, down), ["+LeftTrigger"]);
+            assert_eq!(of(option, up), ["+RightTrigger"]);
+            assert_eq!(of(option, side).len(), 1);
+            assert_eq!(of(option, "Cross"), ["FaceSouth"]);
+        }
+    }
+
+    #[test]
+    fn the_triggers_have_a_single_use() {
+        for option in ["square_cross", "righty", "lefty"] {
+            assert!(of(option, "L2").is_empty() && of(option, "R2").is_empty());
+        }
+    }
 }

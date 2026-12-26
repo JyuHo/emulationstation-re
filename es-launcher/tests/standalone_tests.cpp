@@ -408,6 +408,20 @@ static void testPcsx2()
 	CHECK(ini.get("EmuCore", "EnableFastBoot") == "true");
 	CHECK(cmd.bezelOverlay.empty());
 
+	// the triggers brake and accelerate, and the buttons still work; the next game gets L2 and R2 back
+	const fs::path file = tmp.path / "emulators" / "pcsx2" / "PCSX2" / "inis" / "PCSX2.ini";
+	CHECK(ini.get("Pad1", "L2") == "SDL-0/+LeftTrigger");
+	ctx.settings = Settings({}, { { "pcsx2_triggersdriving", "square_cross" } }, {});
+	Launch(ctx).prepare();
+	const std::string text = readFile(file);
+	CHECK(text.find("Cross = SDL-0/FaceSouth\n") != std::string::npos);
+	CHECK(text.find("Cross = SDL-0/+RightTrigger\n") != std::string::npos);
+	CHECK(text.find("\nL2 = ") == std::string::npos);
+	ctx.settings = Settings({}, {}, {});
+	Launch(ctx).prepare();
+	CHECK(readFile(file).find("Cross = SDL-0/+RightTrigger") == std::string::npos);
+	CHECK(IniFile::load(file).get("Pad1", "L2") == "SDL-0/+LeftTrigger");
+
 	// without a pad, the keyboard chords follow Batocera
 	ctx.controllers.clear();
 	Launch(ctx).prepare();

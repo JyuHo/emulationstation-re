@@ -71,6 +71,13 @@ impl Section<'_> {
         self
     }
 
+    /// Writes the key once more, for the emulators that read several values
+    pub fn add(&mut self, key: &str, value: impl AsRef<[u8]>) -> &mut Self {
+        let (section, key) = (self.name.as_bytes(), key.as_bytes());
+        self.ini.add(section, key, value.as_ref());
+        self
+    }
+
     /// Writes a text as TOML wants it
     pub fn set_text(&mut self, key: &str, text: impl AsRef<[u8]>) -> &mut Self {
         self.set(key, quoted(text.as_ref()))

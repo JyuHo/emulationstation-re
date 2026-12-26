@@ -2412,6 +2412,9 @@ msgstr "Para jogos programados para giroscópio (ligado ao analógico direito)"
 msgid "For emulators and controllers supporting force feedback."
 msgstr "Para emuladores e comandos que suportam force feedback."
 
+msgid "For racing games: progressive brake and accelerator. Choose the same controls in the options of the game. L2 and R2 are off."
+msgstr "Para jogos de corridas: travão e acelerador progressivos. Escolha os mesmos comandos nas opções do jogo. L2 e R2 ficam desativados."
+
 msgid "For use with HD texture packs."
 msgstr "Para uso com pacotes de textura em alta definicão HD."
 
@@ -3080,6 +3083,9 @@ msgstr "Letónia"
 
 msgid "Lebanon"
 msgstr "Líbano"
+
+msgid "Left stick, up and down"
+msgstr "Analógico esquerdo, cima e baixo"
 
 msgid "Left/Right"
 msgstr "Esquerda/Direita"
@@ -4104,6 +4110,9 @@ msgstr "Rice"
 msgid "Right Stick"
 msgstr "Analógico Direito"
 
+msgid "Right stick, up and down"
+msgstr "Analógico direito, cima e baixo"
+
 msgid "Right/Left"
 msgstr "Direita/Esquerda"
 
@@ -4623,6 +4632,9 @@ msgstr "Acelera o carregamento de ficheiros. Alguns jogos não funcionam com iss
 msgid "Square Pixels"
 msgstr "Pixels Quadrados"
 
+msgid "Square and Cross"
+msgstr "Quadrado e Cruz"
+
 msgid "Square pixel"
 msgstr "Pixel quadrado"
 
@@ -4985,6 +4997,9 @@ msgstr "UTILIZE FRAMES PRÉ-EMPTIVAS"
 
 msgid "USE SOFTWARE RENDERING"
 msgstr "USAR SOFTWARE DE RENDERIZAÇÃO"
+
+msgid "USE TRIGGERS TO BRAKE/ACCELERATE"
+msgstr "TRAVAR E ACELERAR COM OS GATILHOS"
 
 msgid "Ukraine"
 msgstr "Ucrânia"

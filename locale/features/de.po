@@ -2412,6 +2412,9 @@ msgstr "Für Gyro-aktivierte Spiele (an den rechten Analogstick gebunden)"
 msgid "For emulators and controllers supporting force feedback."
 msgstr "Rumble-Funktion für Emulatoren und Controller, die Force-Feedback unterstützen."
 
+msgid "For racing games: progressive brake and accelerator. Choose the same controls in the options of the game. L2 and R2 are off."
+msgstr "Für Rennspiele: Bremse und Gas lassen sich dosieren. Wählen Sie dieselbe Belegung in den Optionen des Spiels. L2 und R2 sind aus."
+
 msgid "For use with HD texture packs."
 msgstr "Zur Verwendung mit HD-Texturpaketen."
 
@@ -3080,6 +3083,9 @@ msgstr "Lettland"
 
 msgid "Lebanon"
 msgstr "Libanon"
+
+msgid "Left stick, up and down"
+msgstr "Linker Stick, oben und unten"
 
 msgid "Left/Right"
 msgstr "Links/Rechts"
@@ -4104,6 +4110,9 @@ msgstr "Rice"
 msgid "Right Stick"
 msgstr "Rechter Stick"
 
+msgid "Right stick, up and down"
+msgstr "Rechter Stick, oben und unten"
+
 msgid "Right/Left"
 msgstr "Rechts/Links"
 
@@ -4623,6 +4632,9 @@ msgstr "Ladevorgänge von Dateien werden beschleunigt. Einige Spiele lassen sich
 msgid "Square Pixels"
 msgstr "Quadratische Pixel"
 
+msgid "Square and Cross"
+msgstr "Quadrat und Kreuz"
+
 msgid "Square pixel"
 msgstr "Quadratische Pixel"
 
@@ -4985,6 +4997,9 @@ msgstr "BENUTZE PRÄEMTIVE FRAMES"
 
 msgid "USE SOFTWARE RENDERING"
 msgstr "SOFTWARE-RENDERING ANWENDEN"
+
+msgid "USE TRIGGERS TO BRAKE/ACCELERATE"
+msgstr "MIT DEN TRIGGERN BREMSEN/BESCHLEUNIGEN"
 
 msgid "Ukraine"
 msgstr "Ukraine"
