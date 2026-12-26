@@ -2,6 +2,7 @@
 //! leaves its parent before it is freed, and its children forget it.
 
 use es_utils::component_state::State;
+use es_utils::widget::Widget;
 use std::ffi::c_void;
 use std::ptr::null_mut;
 
@@ -16,6 +17,8 @@ pub struct Node {
     children: *const *mut Node,
     child_count: usize,
     list: Vec<*mut Node>,
+    /// If it is written in Rust.
+    pub widget: Option<Box<dyn Widget>>,
 }
 
 impl Node {
@@ -28,6 +31,7 @@ impl Node {
             children: list.as_ptr(),
             child_count: 0,
             list,
+            widget: None,
         }
     }
 

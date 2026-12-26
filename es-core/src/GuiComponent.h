@@ -255,6 +255,11 @@ public:
 	ComponentState mState{ this };   // the fields below are in it
 
   protected:
+	EsComponent* state() const
+	{
+		return mState.get();
+	}
+
 	const ComponentChildren mChildren{ mState.get() };
 
 	Vector3f& mPosition = mState.at<Vector3f>(mState->place.position);

@@ -171,41 +171,6 @@ namespace OldWidgets
 		int bottom = Math::min(length, top + thumbHeight);
 		return Vector2f(top, bottom - top);
 	}
-
-	struct Showing
-	{
-		bool mVisible = true;
-		int mVisibleTime = 1500;
-		int mFadeOutTime = 0;
-
-		void update(int deltaTime)
-		{
-			if (mFadeOutTime > 0)
-			{
-				mFadeOutTime -= deltaTime;
-				if (mFadeOutTime <= 0)
-				{
-					mVisible = false;
-					mFadeOutTime = 0;
-				}
-			}
-
-			if (mVisibleTime > 0)
-			{
-				mVisibleTime -= deltaTime;
-				if (mVisibleTime <= 0)
-				{
-					mFadeOutTime = 350;
-					mVisibleTime = 0;
-				}
-			}
-		}
-
-		float opacity() const
-		{
-			return mFadeOutTime == 0 ? 1.0 : (float)mFadeOutTime / (float)350;
-		}
-	};
 }   // namespace OldWidgets
 
 #endif   // ES_RUST_TESTS_REFERENCE_OLD_WIDGETS_H

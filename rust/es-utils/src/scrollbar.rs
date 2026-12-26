@@ -1,6 +1,11 @@
 //! The bar that shows how far a list is.
 
 use crate::component::{Area, Pair};
+use crate::component_state::State;
+use crate::geometry::Transform;
+use crate::image_layout::fade;
+use crate::widget::{Canvas, Widget};
+use std::any::Any;
 
 /// How long the bar is shown, then how long it takes to disappear, in milliseconds.
 const SHOWN: i32 = 1500;
@@ -112,6 +117,113 @@ impl Showing {
     }
 }
 
+/// The bar itself.
+pub struct Scrollbar {
+    /// A theme can leave it out.
+    pub is_enabled: bool,
+    pub color: u32,
+    pub side: Side,
+    /// A part of the screen.
+    pub thickness: f32,
+    /// The radius of its corners, as a part of its thickness.
+    pub corner: f32,
+    pub start: f32,
+    pub range: Range,
+    is_vertical: bool,
+    showing: Showing,
+}
+
+impl Default for Scrollbar {
+    fn default() -> Self {
+        Self {
+            is_enabled: false,
+            color: 0,
+            side: Side {
+                is_reversed: false,
+                is_outer: false,
+            },
+            thickness: 0.008,
+            corner: 0.01,
+            start: 0.0,
+            range: Range {
+                end: 0.0,
+                page: 1.0,
+                position: 0.0,
+            },
+            is_vertical: true,
+            showing: Showing {
+                shown: 0,
+                leaving: 0,
+            },
+        }
+    }
+}
+
+impl Scrollbar {
+    /// Puts it beside a list.
+    pub fn follow(&mut self, state: &mut State, list: Area, screen: Pair, is_vertical: bool) {
+        self.is_vertical = is_vertical;
+        let [x, y, width, height] = self.side.place(list, screen, self.thickness, is_vertical);
+        state.place.position = [x, y, 0.0];
+        state.place.size = [width, height];
+        state.is_moved = true;
+    }
+
+    /// The list has moved: the bar is shown for a while.
+    pub fn show(&mut self, state: &mut State) {
+        if self.is_enabled {
+            state.place.is_visible = true;
+            self.showing = Showing::START;
+        }
+    }
+
+    pub fn set_position(&mut self, state: &mut State, position: f32) {
+        if self.range.position != position {
+            self.range.position = position;
+            self.show(state);
+        }
+    }
+}
+
+impl Widget for Scrollbar {
+    fn update(&mut self, state: &mut State, elapsed: i32) {
+        if self.is_enabled && !self.showing.update(elapsed) {
+            state.place.is_visible = false;
+        }
+    }
+
+    fn render(&self, state: &State, place: &Transform, canvas: &mut dyn Canvas) {
+        let is_whole = self.start == self.range.end || self.range.page >= self.range.end;
+        let size = state.place.size;
+        if !self.is_enabled || is_whole || self.color == 0 || !canvas.shows(place, size) {
+            return;
+        }
+        canvas.set_matrix(place);
+
+        let [width, height] = size;
+        let [screen_width, screen_height] = canvas.screen().map(|side| side as i32);
+        let (area, thickness) = if self.is_vertical {
+            let [start, length] = self.range.thumb(height, screen_width);
+            ([0.0, start, width, length], width)
+        } else {
+            let [start, length] = self.range.thumb(width, screen_height);
+            ([start, 0.0, length, height], height)
+        };
+        let color = fade(self.color, self.showing.opacity());
+        let radius = thickness * self.corner;
+        // The width, for a horizontal bar too
+        if self.corner == 0.0 || width < radius / 2.0 {
+            canvas.rect(area, color);
+        } else {
+            canvas.round_rect(area, radius, color);
+        }
+    }
+
+    fn as_any(&mut self) -> &mut dyn Any {
+        self
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -152,5 +264,23 @@ mod tests {
         assert!(showing.update(1) && showing.leaving == 350);
         assert!(showing.update(175) && showing.opacity() == 0.5);
         assert!(!showing.update(175) && showing.update(16));
+    }
+
+    #[test]
+    fn shown_when_the_list_moves() {
+        let (mut bar, mut state) = (Scrollbar::default(), State::default());
+        state.place.is_visible = false;
+        bar.set_position(&mut state, 10.0);
+        assert!(!state.place.is_visible, "it is not in the theme");
+
+        bar.is_enabled = true;
+        bar.set_position(&mut state, 10.0);
+        assert!(!state.place.is_visible, "the list has not moved");
+        bar.set_position(&mut state, 20.0);
+        assert!(state.place.is_visible);
+        bar.update(&mut state, 1500);
+        assert!(state.place.is_visible);
+        bar.update(&mut state, 350);
+        assert!(!state.place.is_visible);
     }
 }
