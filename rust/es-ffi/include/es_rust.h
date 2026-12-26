@@ -15,6 +15,7 @@
 #include "es_rust_inputs.h"
 #include "es_rust_json.h"
 #include "es_rust_keyboard.h"
+#include "es_rust_led.h"
 #include "es_rust_list.h"
 #include "es_rust_notifications.h"
 #include "es_rust_panel.h"

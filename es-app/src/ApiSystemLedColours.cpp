@@ -4,6 +4,7 @@
 #include "ApiSystem.h"
 #include "ApiSystemInternal.h"
 #include "LedColor.h"
+#include "es_rust_led.h"
 #include "Settings.h"
 #include "Log.h"
 #include "HttpReq.h"
@@ -162,25 +163,14 @@ void ApiSystem::setLEDColours(int red, int green, int blue)
 
 		// the raw channels have no group brightness, so apply it to the colour
 		std::string brightnessStr = SystemConf::getInstance()->get("led.brightness");
-		int brightness = brightnessStr.empty() ? 100 : Utils::String::toInteger(brightnessStr);
-		if (brightness < 0)
-			brightness = 0;
-		if (brightness > 100)
-			brightness = 100;
-
-		float factor = brightness / 100.0f;
-		// NOLINTNEXTLINE(bugprone-incorrect-roundings)
-		red = static_cast<int>(red * factor + 0.5f);
-		// NOLINTNEXTLINE(bugprone-incorrect-roundings)
-		green = static_cast<int>(green * factor + 0.5f);
-		// NOLINTNEXTLINE(bugprone-incorrect-roundings)
-		blue = static_cast<int>(blue * factor + 0.5f);
+		int32_t dimmed[3] = { red, green, blue };
+		es_led_dim(&dimmed, brightnessStr.empty() ? 100 : Utils::String::toInteger(brightnessStr));
 
 		for (const auto& file : r_files)
-			Utils::FileSystem::writeAllText(file, std::to_string(red));
+			Utils::FileSystem::writeAllText(file, std::to_string(dimmed[0]));
 		for (const auto& file : g_files)
-			Utils::FileSystem::writeAllText(file, std::to_string(green));
+			Utils::FileSystem::writeAllText(file, std::to_string(dimmed[1]));
 		for (const auto& file : b_files)
-			Utils::FileSystem::writeAllText(file, std::to_string(blue));
+			Utils::FileSystem::writeAllText(file, std::to_string(dimmed[2]));
 	}
 }
