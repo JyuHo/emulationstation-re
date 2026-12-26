@@ -940,6 +940,12 @@ if(ES_TESTS)
     target_compile_options(es-rust-feature-rows-parity-tests PRIVATE -ffp-contract=off)
     add_test(NAME es-rust-feature-rows-parity-tests COMMAND es-rust-feature-rows-parity-tests)
 
+    add_executable(es-rust-msg-box-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/msg_box_parity_tests.cpp)
+    target_include_directories(es-rust-msg-box-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src)
+    target_link_libraries(es-rust-msg-box-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-msg-box-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-msg-box-parity-tests COMMAND es-rust-msg-box-parity-tests)
+
     add_executable(es-rust-led-brightness-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/led_brightness_parity_tests.cpp)
     target_include_directories(es-rust-led-brightness-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src)
     target_link_libraries(es-rust-led-brightness-parity-tests PRIVATE es-rust)

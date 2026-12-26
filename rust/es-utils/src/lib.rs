@@ -80,6 +80,7 @@ pub mod memory;
 pub mod menu_layout;
 pub mod menu_row;
 pub mod metadata;
+pub mod msg_box;
 pub mod nintendo64;
 pub mod notifications;
 pub mod numbers;
