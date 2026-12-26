@@ -44,7 +44,7 @@ Under the hood: C++23, SDL3 and Rust, with one OpenGL renderer. [All the feature
 ## ES-ONLINE
 
 > [!NOTE]
-> ES-ONLINE comes with version 4.0, now in [testing](https://github.com/JyuHo/emulationstation-re/releases/tag/v4.0.0-alpha). The ranking comes after the alpha.
+> ES-ONLINE comes with version 4.0, now in [testing](https://github.com/JyuHo/emulationstation-re/releases).
 
 Open **MAIN MENU > ES-ONLINE**, choose a name and an avatar, and play. No e-mail, no password.
 
