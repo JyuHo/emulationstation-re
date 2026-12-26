@@ -158,6 +158,16 @@ bool parseDisplayArgs(int argc, char* argv[])
 	return true;
 }
 
+// These options read what follows them: as the last argument, there is nothing to read.
+static bool isValueMissing(const char* last)
+{
+	for (const char* option : { "--video", "--videoduration", "--vsync", "--max-vram" })
+		if (strcmp(last, option) == 0)
+			return true;
+
+	return false;
+}
+
 // Entry point of the command line: the executable path is recorded first (the configuration needs
 // it), then the home folder, and finally both option groups. A failure on either group stops the
 // startup before any window or settings file is created.
@@ -180,6 +190,12 @@ bool parseArgs(int argc, char* argv[])
 
 		Paths::setHomePath(argv[i + 1]);
 		break;
+	}
+
+	if (argc > 1 && isValueMissing(argv[argc - 1]))
+	{
+		std::cerr << "No value supplied for " << argv[argc - 1] << ".\n";
+		return false;
 	}
 
 	return parseDisplayArgs(argc, argv) && parseSystemArgs(argc, argv);
