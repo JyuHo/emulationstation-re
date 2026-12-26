@@ -21,14 +21,16 @@ pub struct Requirement {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Rules {
     pub score: Cell,
-    /// True only while someone plays, not in the demo
-    pub playing: Condition,
+    /// All true only while someone plays, not in the demo
+    pub playing: Vec<Condition>,
     pub finished: Option<Condition>,
     /// True once the player continued, for the games where the score does not go back to 0
     pub continued: Option<Condition>,
     pub requires: Vec<Requirement>,
     /// How long `playing` can be false before the run is over: some games clear it at each death
     pub gap: f64,
+    /// The game takes points back, as those of a lost fight: the score of the run is the last one, not the best
+    pub falls: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -108,6 +110,21 @@ fn date(root: View, name: &str) -> Read<Vec<u8>> {
     Ok(date.to_vec())
 }
 
+/// One condition, or a list of them
+fn conditions(root: View, name: &str) -> Read<Vec<Condition>> {
+    let given = root.get(name);
+    let list: Vec<View> = if given.is_array() {
+        given.items().collect()
+    } else {
+        vec![given]
+    };
+    if !given.exists() || list.is_empty() {
+        return Err(format!("\"{name}\" is missing"));
+    }
+    let read = |one| Condition::read(one).map_err(|why| format!("\"{name}\": {why}"));
+    list.into_iter().map(read).collect()
+}
+
 fn rules(root: View) -> Read<Rules> {
     let optional = |name: &str| {
         let condition = root.get(name);
@@ -125,11 +142,12 @@ fn rules(root: View) -> Read<Rules> {
     let gap: Option<u32> = root.get("gapSeconds").integer();
     Ok(Rules {
         score: Cell::read(root.get("score")).map_err(|why| format!("\"score\": {why}"))?,
-        playing: optional("playing")?.ok_or("\"playing\" is missing")?,
+        playing: conditions(root, "playing")?,
         finished: optional("finished")?,
         continued: optional("continued")?,
         requires: requires.collect::<Read<_>>()?,
         gap: f64::from(gap.unwrap_or(1).clamp(1, 60)),
+        falls: root.get("scoreCanFall").is_true(),
     })
 }
 
@@ -232,6 +250,20 @@ pub(crate) mod tests {
         assert_eq!(challenge.rules.requires[0].message, b"Easy only");
         assert_eq!(challenge.rules.gap, 1.0);
         assert_eq!(challenge.rules.finished, None);
+        assert!(!challenge.rules.falls);
+    }
+
+    #[test]
+    fn several_conditions_to_play() {
+        let one = r#"{"address":"c0a5","value":1}"#;
+        let two = format!(r#"[{one},{{"address":"c0a7","not":0}}],"scoreCanFall":true"#);
+        let rules = read(DEFINITION.replacen(one, &two, 1).as_bytes()).remove(0);
+        let rules = rules.unwrap().rules;
+        assert_eq!(rules.playing.len(), 2);
+        assert!(rules.playing[1].except && rules.falls);
+        for wrong in ["[]", r#"[{"value":1}]"#] {
+            assert!(error(&DEFINITION.replacen(one, wrong, 1)).contains("\"playing\""));
+        }
     }
 
     #[test]

@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "id": "es-re-sor",
+  "name": "Streets of Rage",
+  "description": "The best score in NORMAL with 3 lives, without a continue.",
+  "system": "megadrive",
+  "core": "genesis_plus_gx",
+  "games": ["Streets of Rage"],
+  "score": {"space": "ram", "address": "ff08", "length": 4, "format": "bcd", "swapped": true},
+  "playing": {"space": "ram", "address": "ff18", "swapped": true, "value": 1},
+  "continued": {"space": "ram", "address": "ff1b", "swapped": true, "not": 3},
+  "requires": [{"space": "ram", "address": "ffc7", "swapped": true, "value": 1}]
+}

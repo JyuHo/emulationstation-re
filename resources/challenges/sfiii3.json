@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "id": "es-re-sfiii3",
+  "name": "Street Fighter III: 3rd Strike",
+  "description": "The best score with one credit, without a continue.",
+  "system": "arcade",
+  "core": "fbneo",
+  "games": ["sfiii3"],
+  "options": {"fbneo-allow-patched-romsets": "disabled", "fbneo-diagnostic-input": "None"},
+  "score": {"space": "ram", "address": "1139c", "length": 4, "endian": "little"},
+  "scoreCanFall": true,
+  "playing": [
+    {"space": "ram", "address": "156e1", "value": 1},
+    {"space": "ram", "address": "15434", "value": 1}
+  ],
+  "continued": {"space": "ram", "address": "113d8", "not": 0}
+}

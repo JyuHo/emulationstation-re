@@ -74,6 +74,8 @@ namespace es::launcher::reference::retroarch
 
 		if (ctx.netplay)
 			setMatch(*ctx.netplay, config);
+		else
+			config.set("input_max_users", 1);
 
 		config.set("network_cmd_enable", true);
 		config.set("network_cmd_port", challenge.commandPort);

@@ -6,7 +6,7 @@
   "system": "arcade",
   "core": "fbneo",
   "games": ["mslugx"],
-  "options": {"fbneo-allow-patched-romsets": "disabled"},
+  "options": {"fbneo-allow-patched-romsets": "disabled", "fbneo-diagnostic-input": "None"},
   "score": {"space": "ram", "address": "c46a", "length": 4, "format": "bcd", "swapped": true},
   "playing": {"space": "ram", "address": "fdb6", "swapped": true, "value": 1},
   "continued": {"space": "ram", "address": "e9e5", "swapped": true, "not": 0},

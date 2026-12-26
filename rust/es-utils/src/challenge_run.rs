@@ -1,6 +1,7 @@
 //! The referee of a challenge: finds the runs in what the memory of the game says, and which ones count.
 //!
-//! A run is one credit, from the start of the game to its end. The best score reached is its score.
+//! A run is one credit, from the start of the game to its end. The best score reached is its score, or the last one for
+//! the games that take points back.
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Refusal {
@@ -56,14 +57,17 @@ struct Open {
 
 pub struct Referee {
     gap: f64,
+    /// The game takes points back: a lower score is not a continue
+    falls: bool,
     open: Option<Open>,
     runs: Vec<Run>,
 }
 
 impl Referee {
-    pub fn new(gap: f64) -> Self {
+    pub fn new(gap: f64, falls: bool) -> Self {
         Referee {
             gap,
+            falls,
             open: None,
             runs: Vec::new(),
         }
@@ -106,6 +110,11 @@ impl Referee {
         };
 
         if !sample.playing {
+            // the last points can come just before the end, between two samples
+            let is_over = open.left.is_none() && open.refused.is_none() && !self.falls;
+            if is_over && now - open.started >= SETTLING {
+                open.best = open.best.max(sample.score.unwrap_or(0));
+            }
             open.was_left = true;
             let left = *open.left.get_or_insert(now);
             if now - left >= self.gap {
@@ -144,7 +153,12 @@ impl Referee {
 
         open.finished |= sample.finished;
         let score = sample.score?;
-        if score >= open.best - open.best / 2 {
+        let lowest = if self.falls {
+            open.best
+        } else {
+            open.best - open.best / 2
+        };
+        if score >= lowest {
             open.collapsed = 0;
             if score <= open.best {
                 return None;
@@ -156,6 +170,10 @@ impl Referee {
 
         open.collapsed += 1;
         if open.collapsed < CONFIRMATIONS {
+            None
+        } else if self.falls {
+            open.best = score;
+            open.collapsed = 0;
             None
         } else if open.was_left {
             self.close(now);
@@ -195,7 +213,10 @@ mod tests {
 
     /// One sample per second
     fn play(samples: &[Sample]) -> (Vec<Event>, Vec<Run>) {
-        let mut referee = Referee::new(2.0);
+        referee(Referee::new(2.0, false), samples)
+    }
+
+    fn referee(mut referee: Referee, samples: &[Sample]) -> (Vec<Event>, Vec<Run>) {
         let mut now = 0.0;
         let mut events = Vec::new();
         for &sample in samples {
@@ -287,6 +308,38 @@ mod tests {
             on(900),
         ];
         assert_eq!(scores(&samples), [(100, Some(Refusal::Continue))]);
+    }
+
+    #[test]
+    fn the_last_points() {
+        let samples = [on(0), on(0), on(100), off(130), off(900)];
+        assert_eq!(scores(&samples), [(130, None)]);
+        // the game may clear the score at once
+        let samples = [on(0), on(0), on(100), off(0), off(0)];
+        assert_eq!(scores(&samples), [(100, None)]);
+    }
+
+    #[test]
+    fn a_game_that_takes_points_back() {
+        let falls = |samples: &[Sample]| referee(Referee::new(2.0, true), samples);
+        // a lost fight, then the end
+        let samples = [on(0), on(0), on(100), on(900), on(300), on(300), off(0)];
+        let (events, runs) = falls(&samples);
+        assert_eq!(events.last(), Some(&Event::Score(900)));
+        assert_eq!((runs[0].score, runs[0].refused), (300, None));
+        // a score that is being written, and the 0 of the end of the game, are read once
+        let samples = [on(0), on(0), on(900), on(0), on(950), on(0), off(0)];
+        assert_eq!(falls(&samples).1[0].score, 950);
+        // the first fight was lost
+        assert!(falls(&[on(0), on(0), on(900), on(0), on(0)]).1.is_empty());
+        // only the game can say that there was a continue
+        let continued = Sample {
+            continued: true,
+            ..on(0)
+        };
+        let samples = [on(0), on(0), on(900), continued, on(0), on(0)];
+        let (_, runs) = falls(&samples);
+        assert_eq!(runs[0].refused, Some(Refusal::Continue));
     }
 
     #[test]
