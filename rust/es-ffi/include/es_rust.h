@@ -12,6 +12,7 @@
 #include "es_rust_carousel.h"
 #include "es_rust_discs.h"
 #include "es_rust_extras.h"
+#include "es_rust_features.h"
 #include "es_rust_inputs.h"
 #include "es_rust_json.h"
 #include "es_rust_keyboard.h"
