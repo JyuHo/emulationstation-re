@@ -977,6 +977,13 @@ if(ES_TESTS)
     target_compile_options(es-app-sort-orders-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-sort-orders-tests COMMAND es-app-sort-orders-tests)
 
+    add_executable(es-app-keyboard-cursor-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/keyboard_cursor_tests.cpp)
+    target_include_directories(es-app-keyboard-cursor-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_compile_options(es-app-keyboard-cursor-tests PRIVATE -Wall -Wextra)
+    add_test(NAME es-app-keyboard-cursor-tests COMMAND es-app-keyboard-cursor-tests)
+
     add_executable(es-app-savestate-selection-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/savestate_selection_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateSelection.cpp
