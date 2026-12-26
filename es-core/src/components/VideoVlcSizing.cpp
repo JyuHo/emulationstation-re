@@ -80,10 +80,10 @@ void VideoVlcComponent::onVideoStarted()
 
 void VideoVlcComponent::crop(float left, float top, float right, float bot)
 {
-	mTopLeftCrop.x() = Math::clamp(left, 0.0f, 1.0f);
-	mTopLeftCrop.y() = Math::clamp(top, 0.0f, 1.0f);
-	mBottomRightCrop.x() = 1.0f - Math::clamp(right, 0.0f, 1.0f);
-	mBottomRightCrop.y() = 1.0f - Math::clamp(bot, 0.0f, 1.0f);
+	mTopLeftCrop.x() = Math::clamp(0.0f, 1.0f, left);
+	mTopLeftCrop.y() = Math::clamp(0.0f, 1.0f, top);
+	mBottomRightCrop.x() = 1.0f - Math::clamp(0.0f, 1.0f, right);
+	mBottomRightCrop.y() = 1.0f - Math::clamp(0.0f, 1.0f, bot);
 }
 
 void VideoVlcComponent::resize()

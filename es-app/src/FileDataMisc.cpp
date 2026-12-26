@@ -251,7 +251,7 @@ BindableProperty FileData::getProperty(const std::string& name)
 		if (split != std::string::npos)
 			return value.substr(split + 1);
 
-		return (int)Math::clamp(Utils::String::toInteger(value), 1, 9);
+		return (int)Math::clamp(1, 9, Utils::String::toInteger(value));
 	}
 
 	if (name == "hasManual" || name == "hasmanual")

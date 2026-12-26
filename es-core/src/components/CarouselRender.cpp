@@ -133,7 +133,7 @@ void CarouselComponent::renderCarousel(const Transform4x4f& trans)
 		scale = Math::min(mLogoScale, Math::max(1.0f, scale));
 		scale /= mLogoScale;
 
-		int opref = (Math::clamp(mMinLogoOpacity, 0, 1) * 255);
+		int opref = (Math::clamp(0, 1, mMinLogoOpacity) * 255);
 
 		int opacity = (int)Math::round(opref + ((0xFF - opref) * (1.0f - fabs(distance))));
 		opacity = Math::max((int)opref, opacity);

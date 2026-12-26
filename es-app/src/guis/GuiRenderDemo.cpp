@@ -216,7 +216,7 @@ void GuiRenderDemo::relayout()
 
 void GuiRenderDemo::setPage(int page)
 {
-	mPage = Math::clamp(page, 0, PAGE_COUNT - 1);
+	mPage = Math::clamp(0, PAGE_COUNT - 1, page);
 	mSettled = 0.0f;
 	mCaptured = false;
 	mCapturePending = false;
