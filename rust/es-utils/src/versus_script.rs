@@ -19,7 +19,10 @@ fn cells(duel: &Duel) -> Vec<&Cell> {
     let ([left, right], [first, second]) = (&duel.humans, &duel.wins);
     let playing = duel.playing.iter().map(|playing| &playing.cell);
     let cells = [&left.cell, &right.cell, &first.cell, &second.cell].into_iter();
-    cells.chain(playing).collect()
+    cells
+        .chain(playing)
+        .chain(duel.starts.iter().map(|condition| &condition.cell))
+        .collect()
 }
 
 /// The bytes of `01 0a0b`
@@ -67,12 +70,15 @@ impl Script {
             .map(|cell| cell.decode(&bytes(words.next()?)?))
             .collect();
         let numbers = numbers?;
-        let (&[left, right, first, second], playing) = numbers.split_first_chunk()?;
+        let (&[left, right, first, second], others) = numbers.split_first_chunk()?;
+        let (playing, starts) = others.split_at_checked(usize::from(duel.playing.is_some()))?;
         let mut fight = duel.playing.iter().zip(playing);
+        let mut starts = duel.starts.iter().zip(starts);
         Some(Sample {
             humans: duel.humans[0].holds(left)
                 && duel.humans[1].holds(right)
                 && fight.all(|(condition, number)| condition.holds(*number)),
+            starts: starts.all(|(condition, number)| condition.holds(*number)),
             wins: [duel.wins[0].of(first), duel.wins[1].of(second)],
         })
     }
@@ -105,7 +111,15 @@ mod tests {
             ("01 00 00 00", false, [0, 0]),
         ] {
             fs::write(folder.join("sample"), text).unwrap();
-            assert_eq!(script.versus(&duel), Some(Sample { humans, wins }));
+            let starts = true;
+            assert_eq!(
+                script.versus(&duel),
+                Some(Sample {
+                    humans,
+                    starts,
+                    wins
+                })
+            );
         }
         for wrong in ["", "01 01 02", "01 01 02 zz", "01 01 02 "] {
             fs::write(folder.join("sample"), wrong).unwrap();
