@@ -18,10 +18,6 @@
 #include "Log.h"
 #include "BindingManager.h"
 
-// buffer values for scrolling velocity (left, stopped, right)
-const int logoBuffersLeft[] = { -5, -2, -1 };
-const int logoBuffersRight[] = { 1, 2, 5 };
-
 CarouselComponent::CarouselComponent(Window* window)
     : IList<CarouselComponentData, IBindable*>(window, ES_LIST_SLOW, ES_LIST_LOOP)
 {
