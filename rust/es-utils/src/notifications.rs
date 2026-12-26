@@ -1,7 +1,11 @@
 //! The notifications of the window: the messages at the top of the screen, the progress of the downloads and the volume.
 //! How long they are there, how they appear, and where they are.
 
-use crate::component::appearing;
+use crate::component::{appearing, Pair};
+use crate::component_state::State;
+use crate::geometry::Transform;
+use crate::widget::{Canvas, Widget};
+use std::any::Any;
 
 /// Milliseconds.
 const DEFAULT_DURATION: i32 = 10_000;
@@ -57,6 +61,78 @@ pub fn message(elapsed: i32, duration: i32) -> Look {
         is_running: true,
         opacity: (eased.min(1.0) * 255.0) as u8,
         gone,
+    }
+}
+
+/// A message at the top of the screen. C++ keeps its frame and its text.
+pub struct Popup {
+    /// The width and the height, in pixels.
+    screen: Pair,
+    duration: i32,
+    /// When it was seen first.
+    start: Option<i32>,
+    pub look: Look,
+}
+
+impl Popup {
+    pub fn new([width, height]: [i32; 2], duration: i32) -> Self {
+        let look = Look {
+            is_running: true,
+            opacity: 0,
+            gone: 0.0,
+        };
+        Self {
+            screen: [width as f32, height as f32],
+            duration,
+            start: None,
+            look,
+        }
+    }
+
+    /// The room of a text of this size.
+    pub fn text(&self, [width, height]: Pair) -> Pair {
+        [
+            width.min(self.screen[0] * 0.9),
+            height.min(self.screen[1] * 0.2),
+        ]
+    }
+
+    /// The window around a text of this size.
+    pub fn size(&self, [width, height]: Pair) -> Pair {
+        [
+            width + (self.screen[0] * 0.03).trunc(),
+            height + (self.screen[1] * 0.02).trunc(),
+        ]
+    }
+
+    pub fn place(&self, width: f32, is_in_corner: bool) -> Pair {
+        let x = if is_in_corner {
+            self.screen[0] * 0.98 - width
+        } else {
+            self.screen[0] * 0.5 - width * 0.5
+        };
+        [x, self.screen[1] * 0.02]
+    }
+
+    /// `now`: the time in milliseconds.
+    pub fn wait(&mut self, now: i32) -> Look {
+        let start = *self.start.get_or_insert(now);
+        self.look = message(now.wrapping_sub(start), self.duration);
+        self.look
+    }
+}
+
+impl Widget for Popup {
+    /// Its frame and its text are its children.
+    fn render(&mut self, _state: &State, place: &mut Transform, canvas: &mut dyn Canvas) -> bool {
+        if self.look.is_running {
+            canvas.set_matrix(place);
+        }
+        self.look.is_running
+    }
+
+    fn as_any(&mut self) -> &mut dyn Any {
+        self
     }
 }
 
@@ -256,6 +332,19 @@ impl Volume {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn popup() {
+        let mut popup = Popup::new([1000, 500], 1000);
+        assert_eq!(popup.text([2000.0, 20.0]), [900.0, 20.0]);
+        assert_eq!(popup.text([20.0, 200.0]), [20.0, 100.0]);
+        assert_eq!(popup.size([100.0, 20.0]), [130.0, 30.0]);
+        assert_eq!(popup.place(200.0, false), [400.0, 10.0]);
+        assert_eq!(popup.place(200.0, true), [780.0, 10.0]);
+        // the time starts when it is seen first
+        assert!(popup.wait(70_000).is_running && popup.wait(71_000).is_running);
+        assert!(!popup.wait(71_001).is_running && !popup.look.is_running);
+    }
 
     #[test]
     fn durations() {

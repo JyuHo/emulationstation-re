@@ -1,18 +1,49 @@
 //! The notifications of the window.
 
+use crate::component_tree::Node;
 use crate::list::List;
-use es_utils::notifications::{self, Look, Message, Progress, ProgressBox, ProgressPlace, Volume};
+use es_utils::component::Pair;
+use es_utils::notifications::{
+    self, Look, Message, Popup, Progress, ProgressBox, ProgressPlace, Volume,
+};
+
+/// Makes a message of a component. `text`: its size, that receives the room it gets.
+#[no_mangle]
+pub extern "C" fn es_popup_init(
+    node: &mut Node,
+    screen: &[i32; 2],
+    duration: i32,
+    text: &mut Pair,
+    window: &mut Pair,
+) {
+    let popup = Popup::new(*screen, duration);
+    *text = popup.text(*text);
+    *window = popup.size(*text);
+    node.widget = Some(Box::new(popup));
+}
+
+/// Writes where the window is.
+#[no_mangle]
+pub extern "C" fn es_popup_place(node: &mut Node, is_in_corner: bool, place: &mut Pair) {
+    let (popup, state) = node.widget::<Popup>();
+    *place = popup.place(state.place.size[0], is_in_corner);
+}
+
+/// `now`: the time in milliseconds.
+#[no_mangle]
+pub extern "C" fn es_popup_wait(node: &mut Node, now: i32) -> Look {
+    node.widget::<Popup>().0.wait(now)
+}
+
+#[no_mangle]
+pub extern "C" fn es_popup_look(node: &mut Node) -> Look {
+    node.widget::<Popup>().0.look
+}
 
 /// How long a message stays, in milliseconds.
 #[no_mangle]
 pub extern "C" fn es_message_duration(wanted: i32, seconds: i32) -> i32 {
     notifications::duration(wanted, seconds)
-}
-
-/// How a message is drawn, `elapsed` milliseconds after it appeared.
-#[no_mangle]
-pub extern "C" fn es_message_look(elapsed: i32, duration: i32) -> Look {
-    notifications::message(elapsed, duration)
 }
 
 /// Writes how high each message is.

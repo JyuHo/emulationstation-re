@@ -26,6 +26,24 @@ extern "C"
 	};
 	EsText es_message_picture(EsMessageIcon icon, EsMessageHints hints);   // empty for a plain text
 
+	// The window: which button is pressed to go back
+	struct EsMessageButtons
+	{
+		const bool* refuses;   // whether it is "ok" or "no"
+		size_t count;
+	};
+	void es_message_init(EsComponent* component, EsMessageButtons buttons);
+	struct EsMessagePress
+	{
+		bool isKeyboard;
+		bool isConfigured;
+		bool isDown;
+		bool isPlainKey;   // return, escape or space
+		bool isBack;       // the button to go back
+		bool isButton;
+	};
+	int32_t es_message_button(EsComponent* component, EsMessagePress press);   // the one that this presses, or -1
+
 	struct EsMessageParts
 	{
 		float text[2];

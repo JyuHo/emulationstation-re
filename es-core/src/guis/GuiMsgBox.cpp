@@ -9,7 +9,7 @@
 #include "TextToSpeech.h"
 #include "utils/RustText.h"
 
-// The sizes and the choice of the picture are in Rust: rust/es-utils/src/msg_box.rs
+// The sizes, the choice of the picture and the button to go back are in Rust: rust/es-utils/src/msg_box.rs
 
 GuiMsgBox::GuiMsgBox(Window* window, const std::string& text, const std::string& name1, const std::function<void()>& func1, GuiMsgBoxIcon icon) 
 	: GuiMsgBox(window, text, name1, func1, "", nullptr, "", nullptr, icon) { }
@@ -20,13 +20,14 @@ GuiMsgBox::GuiMsgBox(Window* window, const std::string& text,
 	GuiMsgBoxIcon icon)
 	: GuiMsgBox(window, text, name1, func1, name2, func2, "", nullptr, icon) { }
 
-GuiMsgBox::GuiMsgBox(Window* window, const std::string& text, 
-	const std::string& name1, const std::function<void()>& func1,
-	const std::string& name2, const std::function<void()>& func2, 
-	const std::string& name3, const std::function<void()>& func3,
-	GuiMsgBoxIcon icon) : GuiComponent(window),
-	mBackground(window, ":/frame.png"), mGrid(window, Vector2i(2, 2))
-	
+GuiMsgBox::GuiMsgBox(Window* window, const std::string& text,
+    const std::string& name1, const std::function<void()>& func1,
+    const std::string& name2, const std::function<void()>& func2,
+    const std::string& name3, const std::function<void()>& func3,
+    GuiMsgBoxIcon icon)
+    : RustComponent(window),
+      mBackground(window, ":/frame.png"), mGrid(window, Vector2i(2, 2))
+
 {
 	auto theme = ThemeData::getMenuTheme();
 
@@ -72,25 +73,14 @@ GuiMsgBox::GuiMsgBox(Window* window, const std::string& text,
 	if(!name3.empty())
 		mButtons.push_back(std::make_shared<ButtonComponent>(mWindow, name3, name3, std::bind(&GuiMsgBox::deleteMeAndCall, this, func3)));
 
-	// set accelerator automatically (button to press when BUTTON_BACK is pressed)
-	if(mButtons.size() == 1)
+	// the button that is pressed by BUTTON_BACK
+	bool refuses[3] = {};
+	for (size_t i = 0; i < mButtons.size(); ++i)
 	{
-		mAcceleratorFunc = mButtons.front()->getPressedFunc();
+		const std::string name = Utils::String::toUpper(mButtons[i]->getText());
+		refuses[i] = name == _("OK") || name == _("NO");
 	}
-	else if (mButtons.size() > 0)
-	{
-		for(auto it = mButtons.cbegin(); it != mButtons.cend(); it++)
-		{
-			if(Utils::String::toUpper((*it)->getText()) == _("OK") || Utils::String::toUpper((*it)->getText()) == _("NO"))
-			{
-				mAcceleratorFunc = (*it)->getPressedFunc();
-				break;
-			}
-		}
-
-		if (mAcceleratorFunc == nullptr)
-			mAcceleratorFunc = mButtons.back()->getPressedFunc();
-	}
+	es_message_init(state(), { refuses, mButtons.size() });
 
 	// put the buttons into a ComponentGrid
 	float buttonsWidth = 0;
@@ -140,27 +130,28 @@ GuiMsgBox::GuiMsgBox(Window* window, const std::string& text,
 
 bool GuiMsgBox::input(InputConfig* config, Input input)
 {
-	// special case for when GuiMsgBox comes up to report errors before anything has been configured
-	if(config->getDeviceId() == DEVICE_KEYBOARD && !config->isConfigured() && input.value && 
-		(input.id == SDLK_RETURN || input.id == SDLK_ESCAPE || input.id == SDLK_SPACE))
+	const EsMessagePress press = {
+		config->getDeviceId() == DEVICE_KEYBOARD,
+		config->isConfigured(),
+		input.value != 0,
+		input.id == SDLK_RETURN || input.id == SDLK_ESCAPE || input.id == SDLK_SPACE,
+		config->isMappedTo(BUTTON_BACK, input),
+		input.type == TYPE_BUTTON,
+	};
+	const int button = es_message_button(state(), press);
+	if (button >= 0)
 	{
-		mAcceleratorFunc();
+		const auto func = mButtons[button]->getPressedFunc();   // it deletes this window
+		func();
 		return true;
 	}
 
-	/* when it's not configured, allow to remove the message box too to allow the configdevice window a chance */
-	if(mAcceleratorFunc && ((config->isMappedTo(BUTTON_BACK, input) && input.value != 0) || (config->isConfigured() == false && input.type == TYPE_BUTTON))) 
-	{
-		mAcceleratorFunc();
-		return true;
-	}
-
-	return GuiComponent::input(config, input);
+	return RustComponent::input(config, input);
 }
 
 void GuiMsgBox::onSizeChanged()
 {
-	GuiComponent::onSizeChanged();
+	RustComponent::onSizeChanged();
 
 	mGrid.setSize(mSize);
 

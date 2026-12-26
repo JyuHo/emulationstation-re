@@ -1,8 +1,11 @@
 //! The window of a message, with its icon and its buttons.
 
+use crate::component::Pair;
+use crate::component_state::State;
+use crate::geometry::Transform;
 use crate::menu_layout::Screen;
-
-type Pair = [f32; 2];
+use crate::widget::{Canvas, Widget};
+use std::any::Any;
 
 #[derive(Clone, Copy, Debug)]
 #[repr(u8)]
@@ -35,6 +38,57 @@ pub struct Parts {
     pub buttons: Pair,
     /// 0 if there is no picture.
     pub picture: f32,
+}
+
+/// What the player does.
+#[derive(Clone, Copy, Debug, Default)]
+#[repr(C)]
+pub struct Press {
+    pub is_keyboard: bool,
+    /// The keys of the device are known.
+    pub is_configured: bool,
+    pub is_down: bool,
+    /// Return, escape or space.
+    pub is_plain_key: bool,
+    /// The button to go back.
+    pub is_back: bool,
+    pub is_button: bool,
+}
+
+/// The window. C++ keeps its frame, its text and its buttons.
+pub struct MessageWindow {
+    /// The button that is pressed to go back.
+    back: usize,
+}
+
+impl MessageWindow {
+    /// `refuses`: for each button, whether it is "ok" or "no". Else the last one is taken.
+    pub fn new(refuses: &[bool]) -> Self {
+        let last = refuses.len().saturating_sub(1);
+        let back = refuses.iter().position(|is_no| *is_no).unwrap_or(last);
+        Self { back }
+    }
+
+    /// The button that this presses, besides the one that is selected.
+    pub fn button(&self, press: Press) -> Option<usize> {
+        // a message can come before anything is configured
+        let is_known = press.is_configured;
+        let closes = (press.is_keyboard && !is_known && press.is_down && press.is_plain_key)
+            || (press.is_back && press.is_down)
+            || (!is_known && press.is_button);
+        closes.then_some(self.back)
+    }
+}
+
+impl Widget for MessageWindow {
+    /// All of it is in its children.
+    fn render(&mut self, _state: &State, _place: &mut Transform, _canvas: &mut dyn Canvas) -> bool {
+        true
+    }
+
+    fn as_any(&mut self) -> &mut dyn Any {
+        self
+    }
 }
 
 /// The picture of the message, or nothing if it is a plain text.
@@ -107,6 +161,40 @@ mod tests {
         width: 1000,
         height: 600,
     };
+
+    #[test]
+    fn going_back() {
+        let back = |refuses: &[bool]| MessageWindow::new(refuses).back;
+        assert_eq!(back(&[false]), 0);
+        assert_eq!(back(&[false, true, false]), 1);
+        assert_eq!(back(&[false, false, false]), 2);
+
+        let window = MessageWindow::new(&[false, true]);
+        let known = Press {
+            is_keyboard: true,
+            is_configured: true,
+            is_down: true,
+            is_plain_key: true,
+            is_button: true,
+            is_back: false,
+        };
+        let unknown = Press {
+            is_configured: false,
+            ..known
+        };
+        assert_eq!(window.button(known), None);
+        assert_eq!(window.button(unknown), Some(1));
+        let go_back = Press {
+            is_back: true,
+            ..known
+        };
+        assert_eq!(window.button(go_back), Some(1));
+        let released = Press {
+            is_down: false,
+            ..go_back
+        };
+        assert_eq!(window.button(released), None);
+    }
 
     #[test]
     fn pictures() {
