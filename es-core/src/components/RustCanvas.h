@@ -12,5 +12,6 @@ EsWidgetCanvas rustCanvas(RustComponent* component);
 void addTextures(EsWidgetCanvas& canvas);   // what it does with the texture of the component
 
 Transform4x4f rustTransform(const float* numbers);
+const float* rustNumbers(const Transform4x4f& transform);
 
 #endif   // ES_CORE_COMPONENTS_RUST_CANVAS_H

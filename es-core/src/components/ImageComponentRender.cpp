@@ -35,7 +35,10 @@ void ImageComponent::render(const Transform4x4f& parentTrans)
 
 	EsWidgetCanvas canvas = rustCanvas(this);
 	canvas.picture = [](void* component, const EsWidgetVertex* vertices, const EsPictureLook* look)
-	{ static_cast<ImageComponent*>(static_cast<RustComponent*>(component))->drawPicture(vertices, *look); };
+	{
+		auto* image = static_cast<ImageComponent*>(static_cast<RustComponent*>(component));
+		image->mDrawing.draw(vertices, *look, image->mCustomShader);
+	};
 	canvas.outline = [](void* component, const float* transform, const float* area, bool isTarget)
 	{ static_cast<ImageComponent*>(static_cast<RustComponent*>(component))->drawOutline(transform, area, isTarget); };
 	canvas.clip = [](void* component, bool isOn)
@@ -52,36 +55,6 @@ void ImageComponent::render(const Transform4x4f& parentTrans)
 
 	renderChildren(place);
 	es_widget_render_over(state(), &place.r0().x(), &canvas);
-}
-
-void ImageComponent::drawPicture(const EsWidgetVertex* vertices, const EsPictureLook& look)
-{
-	Renderer::Vertex corners[4];
-	for (int i = 0; i < 4; ++i)
-	{
-		const EsWidgetVertex& vertex = vertices[i];
-		corners[i] = { { vertex.place[0], vertex.place[1] }, { vertex.texture[0], vertex.texture[1] }, Renderer::convertColor(vertex.color) };
-	}
-	corners[0].saturation = look.saturation;
-	corners[0].cornerRadius = look.radius;
-	corners[0].customShader = !look.hasShader || mCustomShader.path.empty() ? nullptr : &mCustomShader;
-
-	if (!look.isCut)
-	{
-		Renderer::drawTriangleStrips(corners, 4);
-		return;
-	}
-
-	const float* area = look.cut.area;
-	std::vector<float> cutPlace = { area[0], area[1], area[2], area[3], look.cut.radius };
-	if (mCutPlace != cutPlace)
-	{
-		mCut = Renderer::createRoundRect(area[0], area[1], area[2], area[3], look.cut.radius);
-		mCutPlace = std::move(cutPlace);
-	}
-	Renderer::setStencil(mCut.data(), static_cast<unsigned int>(mCut.size()));
-	Renderer::drawTriangleStrips(corners, 4);
-	Renderer::disableStencil();
 }
 
 // To find the mistakes of a theme

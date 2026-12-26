@@ -83,7 +83,7 @@ void GridTileComponent::createVideo()
 		return;
 
 	auto vlc = new VideoVlcComponent(mWindow);
-	vlc->setEffect(VideoVlcFlags::SIZE);
+	vlc->setEffect(ES_FILM_SIZE);
 
 	// video
 	mVideo = vlc;

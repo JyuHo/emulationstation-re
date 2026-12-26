@@ -59,20 +59,17 @@ void videoVlcDisplay(void* data, void* id)
 VideoVlcComponent::VideoVlcComponent(Window* window)
     : VideoComponent(window),
       mMedia(nullptr), mMediaPlayer(nullptr),
-      mContext(nullptr), mTopLeftCrop(0.0f, 0.0f), mBottomRightCrop(1.0f, 1.0f)
+      mContext(nullptr)
 {
 	mIsParsing = false;         // media metadata not parsed yet
-	mSaturation = 1.0f;         // neutral saturation
 	mElapsed = 0;               // playback timer
-	mColorShift = 0xFFFFFFFF;   // no tint
 	mLinearSmooth = false;      // nearest filtering
 
 	mLoops = -1;
 	mCurrentLoop = 0;
 
 	// Get an empty texture for rendering the video
-	mTexture = nullptr;                              // texture is created when the video starts
-	mEffect = VideoVlcFlags::VideoVlcEffect::BUMP;   // default transition
+	mTexture = nullptr;   // texture is created when the video starts
 
 	// Make sure VLC has been initialised
 	init();   // create the VLC instance

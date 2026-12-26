@@ -40,6 +40,7 @@ pub mod expression;
 pub mod feature_rows;
 pub mod file_browser;
 pub mod files;
+pub mod film;
 pub mod frame;
 pub mod frame_probe;
 pub mod frame_widget;

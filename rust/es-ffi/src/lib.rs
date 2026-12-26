@@ -35,6 +35,7 @@ mod emulator_features;
 mod expression;
 mod feature_rows;
 mod files;
+mod film;
 mod frame_probe;
 mod frame_widget;
 mod game_filters;

@@ -21,49 +21,38 @@
 
 Vector2f VideoVlcComponent::getSize() const
 {
-	const EsImage image = getImage();
 	Vector2f size;
-	es_image_shown_size(&image, &size.x());
+	es_film_shown_size(state(), &size.x());
 	return size;
+}
+
+void VideoVlcComponent::setTarget(float width, float height, bool isMax, bool isMin)
+{
+	if (mSize.x() != 0 && mSize.y() != 0 && mFilm->isMax == isMax && mFilm->isMin == isMin && getTargetSize() == Vector2f(width, height))
+		return;
+
+	mFilm->target[0] = width;
+	mFilm->target[1] = height;
+	mFilm->isMax = isMax;
+	mFilm->isMin = isMin;
+	mSize = Vector2f(width, height);
+	mStaticImage.setMaxSize(width, height);
+	resize();
 }
 
 void VideoVlcComponent::setResize(float width, float height)
 {
-	if (mSize.x() != 0 && mSize.y() != 0 && !mTargetIsMax && !mTargetIsMin && mTargetSize.x() == width && mTargetSize.y() == height)
-		return;
-
-	mTargetSize = Vector2f(width, height);
-	mSize = mTargetSize;
-	mTargetIsMax = false;
-	mTargetIsMin = false;
-	mStaticImage.setMaxSize(width, height);
-	resize();
+	setTarget(width, height, false, false);
 }
 
 void VideoVlcComponent::setMaxSize(float width, float height)
 {
-	if (mSize.x() != 0 && mSize.y() != 0 && mTargetIsMax && !mTargetIsMin && mTargetSize.x() == width && mTargetSize.y() == height)
-		return;
-
-	mTargetSize = Vector2f(width, height);
-	mSize = mTargetSize;
-	mTargetIsMax = true;
-	mTargetIsMin = false;
-	mStaticImage.setMaxSize(width, height);
-	resize();
+	setTarget(width, height, true, false);
 }
 
 void VideoVlcComponent::setMinSize(float width, float height)
 {
-	if (mSize.x() != 0 && mSize.y() != 0 && mTargetIsMin && !mTargetIsMax && mTargetSize.x() == width && mTargetSize.y() == height)
-		return;
-
-	mTargetSize = Vector2f(width, height);
-	mSize = mTargetSize;
-	mTargetIsMax = false;
-	mTargetIsMin = true;
-	mStaticImage.setMaxSize(width, height);
-	resize();
+	setTarget(width, height, false, true);
 }
 
 void VideoVlcComponent::onVideoStarted()
@@ -72,41 +61,16 @@ void VideoVlcComponent::onVideoStarted()
 	resize();
 }
 
-EsImage VideoVlcComponent::getImage() const
-{
-	return {
-		.size = { mSize.x(), mSize.y() },
-		.target = { mTargetSize.x(), mTargetSize.y() },
-		.padding = { mPadding.x(), mPadding.y(), mPadding.z(), mPadding.w() },
-		.origin = { mOrigin.x(), mOrigin.y() },
-		.cropStart = { mTopLeftCrop.x(), mTopLeftCrop.y() },
-		.cropEnd = { mBottomRightCrop.x(), mBottomRightCrop.y() },
-		.isMax = mTargetIsMax,
-		.isMin = mTargetIsMin,
-		.isTiled = false,
-		.isDrawing = false,
-		.flipsX = false,
-		.flipsY = false,
-		.startsAtTop = true,
-	};
-}
-
 void VideoVlcComponent::resize()
 {
 	if (!mTexture)
 		return;
 
-	const Vector2f textureSize((float)mVideoWidth, (float)mVideoHeight);
-
-	if (textureSize == Vector2f::Zero())
+	const Vector2f video(static_cast<float>(mVideoWidth), static_cast<float>(mVideoHeight));
+	if (video == Vector2f::Zero())
 		return;
 
-	EsImage image = getImage();
-	es_image_resize(&image, &textureSize.x());
-	mSize = Vector2f(image.size[0], image.size[1]);
-	mTopLeftCrop = Vector2f(image.cropStart[0], image.cropStart[1]);
-	mBottomRightCrop = Vector2f(image.cropEnd[0], image.cropEnd[1]);
-
+	es_film_resize(state(), &video.x());
 	mTexture->rasterizeAt(Math::rasterSize(mSize.x()), Math::rasterSize(mSize.y()));
 	onSizeChanged();
 }

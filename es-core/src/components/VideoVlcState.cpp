@@ -20,7 +20,7 @@
 
 void VideoVlcComponent::update(int deltaTime)
 {
-	if (!Settings::getInstance()->getBool("VideoPreviews") && mPlayback.isPlaying)
+	if (!Settings::getInstance()->getBool("VideoPreviews") && mFilm->playback.isPlaying)
 	{
 		stopVideo();
 		return;
@@ -38,7 +38,7 @@ void VideoVlcComponent::update(int deltaTime)
 	}
 
 	// VLC says it from its own thread
-	if (mContext != nullptr && mContext->isShown && !mPlayback.isPlaying && mPlayback.isWaiting)
+	if (mContext != nullptr && mContext->isShown && !mFilm->playback.isPlaying && mFilm->playback.isWaiting)
 		onVideoStarted();
 
 	VideoComponent::update(deltaTime);

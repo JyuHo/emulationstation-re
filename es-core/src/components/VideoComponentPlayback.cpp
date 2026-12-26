@@ -16,16 +16,16 @@ unsigned VideoComponent::getStartDelay() const
 
 void VideoComponent::handleStartDelay()
 {
-	if (!es_video_is_due(&mPlayback, SDL_GetTicks()))
+	if (!es_video_is_due(&mFilm->playback, SDL_GetTicks()))
 		return;
 
 	startVideo();
-	es_video_settle(&mPlayback);
+	es_video_settle(&mFilm->playback);
 }
 
 void VideoComponent::onVideoStarted()
 {
-	es_video_started(&mPlayback, getStartDelay() != 0);
+	es_video_started(&mFilm->playback, getStartDelay() != 0);
 }
 
 void VideoComponent::handleLooping()
@@ -34,7 +34,7 @@ void VideoComponent::handleLooping()
 
 void VideoComponent::startVideoWithDelay()
 {
-	const EsVideoStart start = es_video_start(&mPlayback, getStartDelay(), SDL_GetTicks());
+	const EsVideoStart start = es_video_start(&mFilm->playback, getStartDelay(), SDL_GetTicks());
 	if (start == ES_VIDEO_ALREADY_ASKED)
 		return;
 
@@ -44,14 +44,14 @@ void VideoComponent::startVideoWithDelay()
 	if (start == ES_VIDEO_NOW)
 	{
 		startVideo();
-		es_video_settle(&mPlayback);
+		es_video_settle(&mFilm->playback);
 	}
 }
 
 void VideoComponent::update(int deltaTime)
 {
 	manageState();
-	es_video_advance(&mPlayback, deltaTime);
+	es_video_advance(&mFilm->playback, deltaTime);
 
 	GuiComponent::update(deltaTime);
 }
@@ -67,14 +67,14 @@ void VideoComponent::manageState()
 		.isNew = mVideoPath != mPlayingVideoPath,
 	};
 
-	const EsVideoInterruption interruption = es_video_interruption(&mPlayback, &view);
+	const EsVideoInterruption interruption = es_video_interruption(&mFilm->playback, &view);
 	if (interruption == ES_VIDEO_PAUSE)
 		pauseVideo();
 	else if (interruption == ES_VIDEO_STOP)
 		stopVideo();
 
 	// If we are on display then see if we should start the video
-	if (!mPlayback.isPlaying && view.isShown && !mVideoPath.empty())
+	if (!mFilm->playback.isPlaying && view.isShown && !mVideoPath.empty())
 	{
 		if (isPaused())
 			resumeVideo();

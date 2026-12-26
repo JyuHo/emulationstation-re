@@ -14,6 +14,11 @@ Transform4x4f rustTransform(const float* numbers)
 	return transform;
 }
 
+const float* rustNumbers(const Transform4x4f& transform)
+{
+	return &transform.r0().x();
+}
+
 namespace
 {
 	// Only the components with properties of the themes have a texture. null for the other ones

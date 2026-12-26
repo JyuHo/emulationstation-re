@@ -25,9 +25,9 @@ void VideoVlcComponent::stopVideo()
 
 	StopWatch stopWatch("[VideoVlcComponent] stopVideo", LogDebug);
 
-	mPlayback.isPlaying = false;
-	mPlayback.isWaiting = false;
-	mPlayback.isDelayed = false;
+	mFilm->playback.isPlaying = false;
+	mFilm->playback.isWaiting = false;
+	mFilm->playback.isDelayed = false;
 
 	// Release the media player so it stops calling back to us
 	if (mMediaPlayer)

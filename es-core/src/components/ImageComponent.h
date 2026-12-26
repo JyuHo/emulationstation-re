@@ -4,14 +4,13 @@
 
 #include "renderers/Renderer.h"
 #include "math/Vector2i.h"
+#include "components/RustPicture.h"
 #include "components/RustThemeComponent.h"
 #include "ImageIO.h"
 #include "resources/Font.h"
 
 class TextureResource;
 struct EsPictureOptions;
-struct EsPictureLook;
-struct EsWidgetVertex;
 class MaxSizeInfo;
 
 class IPlaylist
@@ -149,7 +148,6 @@ private:
   void updateColors();
   void updateRoundCorners();
   bool watchTextureLoading();
-  void drawPicture(const EsWidgetVertex* vertices, const EsPictureLook& look);
   void drawOutline(const float* transform, const float* area, bool isTarget);
 
   EsPictureOptions* mPicture;   // in Rust, as long as this is there
@@ -163,8 +161,7 @@ private:
   bool mLinear;
 
   Renderer::ShaderInfo mCustomShader;
-  std::vector<Renderer::Vertex> mCut;   // what is seen of a picture with round corners
-  std::vector<float> mCutPlace;
+  RustPicture mDrawing;
 
   std::shared_ptr<IPlaylist> mPlaylist;
   std::map<std::string, std::shared_ptr<TextureResource>> mPlaylistCache;
