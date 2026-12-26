@@ -63,6 +63,7 @@ mod pad_config;
 mod path;
 mod pictures;
 mod platforms;
+mod quads;
 mod replace;
 mod romm;
 mod romm_lists;

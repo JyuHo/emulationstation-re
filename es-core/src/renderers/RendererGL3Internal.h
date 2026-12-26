@@ -9,6 +9,8 @@
 
 #include "GlHeaders.h"
 #include "Renderer.h"
+#include "RendererRust.h"
+#include "VertexRust.h"
 #include "Shader.h"
 #include "math/Transform4x4f.h"
 
@@ -49,13 +51,6 @@ namespace Renderer
 		bool valid = false;
 	};
 
-	enum class QuadBatchShader
-	{
-		NO_TEXTURE,
-		COLOR_TEXTURE,
-		ALPHA_TEXTURE
-	};
-
 	struct QuadBatch
 	{
 		// Four world-space vertices per quad, in triangle-strip order.
@@ -63,7 +58,7 @@ namespace Renderer
 		unsigned int texture = 0;
 		Blend::Factor sourceBlend = Blend::SRC_ALPHA;
 		Blend::Factor destinationBlend = Blend::ONE_MINUS_SRC_ALPHA;
-		QuadBatchShader shader = QuadBatchShader::NO_TEXTURE;
+		EsQuadTexture kind = EsQuadTexture::None;
 		bool active = false;
 	};
 
@@ -127,8 +122,7 @@ namespace Renderer
 	extern GLuint vertexBuffer;
 	extern StreamRange lastStreamRange;
 	extern uint64_t streamBufferGeneration;
-	extern size_t streamRingCapacity;
-	extern size_t streamRingHead;
+	extern EsStream streamRing;
 	extern bool streamRingMapSupported;
 	extern std::vector<GpuVertex> packedScratch;
 	extern GLuint quadIndexBuffer;
@@ -176,9 +170,8 @@ namespace Renderer
 
 	// Streamed vertex submission and quad batching.
 	StreamRange uploadVertices(const Vertex* vertices, const size_t vertexCount, const bool updateLastRange = false);
-	void queueQuads(const Vertex* vertices, const size_t quadCount, const size_t stride, const size_t offset,
-	    const Blend::Factor source, const Blend::Factor destination, const QuadBatchShader shader);
-	bool isDegenerateQuadStrip(const Vertex* vertices, const size_t vertexCount);
+	// False when the strip cannot be drawn with others
+	bool queueStrip(const Vertex* vertices, const size_t vertexCount, const Blend::Factor source, const Blend::Factor destination);
 	void flushQuadBatch();
 	void drawStreamRange(const GLenum mode, const StreamRange& range, const Blend::Factor source, const Blend::Factor destination);
 }   // namespace Renderer

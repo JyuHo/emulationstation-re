@@ -149,6 +149,7 @@ It needs SDL3 and SDL3_image with their headers, and an OpenGL driver. The CI do
 | Notifications of the window | how long the messages at the top of the screen stay, how they and the downloads appear and go, their places, and the time that the volume is shown (`notifications.rs`) | None |
 | Window | the shortcuts of the keyboard, the pad that can use the menus, the help at the bottom, the frames per second, the pointer of the mouse, the picture of the battery and the waits of `PowerSaver` (`window.rs`). SDL, the drawing and the list of the open menus stay in C++ | None |
 | Memory of the pictures | what a picture takes, which ones leave the memory first, what a picture is read from, the first page of a `.cbz` (`texture_memory.rs`, `TextureData`, `TextureDataManager`) | The memory of the first page of a `.cbz` was never given back |
+| Rectangles sent to the graphics card | which ones are drawn together, their place, their triangles, the place in the memory of the card, the size for the shaders (`quads.rs`, `RendererGL3Batch.cpp`) | None |
 | Frames that do not change | the fingerprint of a frame, that tells whether the screen already shows it (`frame_probe.rs`, `Renderer.cpp`) | None |
 | Mix of the sounds | the fades and the volume of the music, the voices and the limit of `Mixer`. The decoders and SDL stay in C++ | None |
 | RomM: synchronization of the saves | the request that describes the saves of the device, and what to do of each answer of the server. The transfers stay in C++ | None |
