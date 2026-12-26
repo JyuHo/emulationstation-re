@@ -14,7 +14,6 @@
 #include "SystemData.h"
 #include "ThemeData.h"
 #include "LocaleES.h"
-#include <fstream>
 #include "Gamelist.h"
 #include "views/gamelist/ISimpleGameListView.h"
 #include "PlatformId.h"
@@ -40,39 +39,6 @@ void CollectionSystemManager::deinit()
 	{
 		delete sInstance;
 		sInstance = nullptr;
-	}
-}
-
-void CollectionSystemManager::saveCustomCollection(SystemData* sys)
-{
-	const std::string& name = sys->getName();
-	auto games = sys->getRootFolder()->getChildren();
-	bool found = mCustomCollectionSystemsData.find(name) != mCustomCollectionSystemsData.cend();
-	if (found)
-	{
-		CollectionSystemData sysData = mCustomCollectionSystemsData.at(name);
-		if (sysData.needsSave)
-		{
-			std::string relativeTo = Paths::getRootPath();
-
-			std::ofstream configFile;
-			configFile.open(getCustomCollectionConfigPath(name));
-			for (auto iter = games.cbegin(); iter != games.cend(); ++iter)
-			{
-				std::string path = (*iter)->getKey();
-
-				// Allow collection items to be portable, relative to home
-				path = Utils::FileSystem::createRelativePath(path, relativeTo, true);
-
-				configFile << path << std::endl;
-			}
-
-			configFile.close();
-		}
-	}
-	else
-	{
-		LOG(LogError) << "Couldn't find collection to save! " << name;
 	}
 }
 

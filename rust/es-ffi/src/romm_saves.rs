@@ -186,6 +186,18 @@ pub unsafe extern "C" fn es_romm_save_name(
     }
 }
 
+/// The whole file of a save: false if it cannot be read to its end.
+///
+/// # Safety
+/// The text is valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_save_read(path: Text, out: *mut c_void, append: Append) -> bool {
+    // SAFETY: guaranteed by the caller
+    let (path, mut out) = unsafe { (path.get(), sink(out, append)) };
+    let bytes = std::fs::read(OsStr::from_bytes(path));
+    bytes.map(|bytes| out(&bytes)).is_ok()
+}
+
 /// Gives the archive of the files of a save. Gives nothing if one cannot be read, or if they are too large.
 ///
 /// # Safety

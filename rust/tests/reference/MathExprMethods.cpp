@@ -48,7 +48,7 @@ namespace Reference
 				if (val.type == STRING)                                                                                                     // method call
 					method.arguments[arg] = addStringQuotes(val.string);                                                                    // method call
 				else if (val.type == NUMBER)                                                                                                // method call
-					method.arguments[arg] = val.number == (int)val.number ? std::to_string((int)val.number) : std::to_string(val.number);   // method call
+					method.arguments[arg] = val.number == (double)(long long)val.number ? std::to_string((long long)val.number) : std::to_string(val.number);   // method call
 			}
 
 			MethodSignature key(method.name, method.arguments.size());   // method call

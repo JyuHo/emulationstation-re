@@ -1587,6 +1587,7 @@ extern "C"
 	void es_romm_state_name(EsText pattern, EsText game, EsText slot, void* out, EsAppend append);
 	// The file for a file of the server, or nothing if it has no place
 	void es_romm_save_name(const EsRommSave* save, EsText name, bool inArchive, void* out, EsAppend append);
+	bool es_romm_save_read(EsText path, void* out, EsAppend append);   // false if it cannot be read to its end
 	bool es_romm_save_pack(EsTexts names, EsTexts paths, void* out, EsAppend append);   // false if one cannot be read
 
 	// The platforms of the systems are the ones of PlatformIds, and the texts are always valid

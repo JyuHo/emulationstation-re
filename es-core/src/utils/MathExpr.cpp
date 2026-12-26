@@ -51,7 +51,8 @@ namespace Utils
 		if (isString())
 			return string;
 
-		string = number == (int)number ? std::to_string((int)number) : std::to_string(number);
+		// A color is larger than an int
+		string = number == (double)(long long)number ? std::to_string((long long)number) : std::to_string(number);
 		type |= STRING;
 
 		return string;

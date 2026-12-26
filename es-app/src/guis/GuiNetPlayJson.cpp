@@ -22,6 +22,7 @@ bool GuiNetPlay::populateFromJson(const std::string json)   // NOLINT(performanc
 	{
 		std::string err = std::string("GuiNetPlay - Error parsing JSON. \n\t");
 		LOG(LogError) << err;
+		mThreadFinished = true;   // else the menu waits forever
 		return false;
 	}
 
