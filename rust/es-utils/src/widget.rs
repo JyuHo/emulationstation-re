@@ -3,17 +3,63 @@
 use crate::component::{Area, Pair};
 use crate::component_state::State;
 use crate::geometry::Transform;
+use crate::image_layout::Corner;
 use std::any::Any;
+use std::borrow::Cow;
+
+/// What the themes and their animations read and change.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Property<'a> {
+    /// Written 0xRRGGBBAA.
+    Color(u32),
+    Number(f32),
+    Pair(Pair),
+    Area(Area),
+    Bool(bool),
+    Text(Cow<'a, [u8]>),
+}
 
 pub trait Widget: Any {
     /// `elapsed`: the milliseconds since the last time.
-    fn update(&mut self, state: &mut State, elapsed: i32);
+    fn update(&mut self, _state: &mut State, _elapsed: i32) {}
 
-    /// Only called when it is visible. `place` is where its corner is on the screen.
-    fn render(&self, state: &State, place: &Transform, canvas: &mut dyn Canvas);
+    /// Only called when it is visible. `place` is where its corner is on the screen. False if it is out of the
+    /// screen: its children are not drawn.
+    fn render(&self, state: &State, place: &Transform, canvas: &mut dyn Canvas) -> bool;
+
+    /// What is over the children.
+    fn render_over(&self, _state: &State, _place: &Transform, _canvas: &mut dyn Canvas) {}
+
+    /// A property that only this kind of component has.
+    fn property(&self, _name: &[u8]) -> Option<Property<'_>> {
+        None
+    }
+
+    /// False if it does not have it, or not of this kind.
+    fn set_property(&mut self, _name: &[u8], _value: &Property) -> bool {
+        false
+    }
+
+    /// The same when the theme is read.
+    fn set_from_theme(&mut self, name: &[u8], value: &Property) {
+        self.set_property(name, value);
+    }
+
+    /// What its shader needs to know, if it has one.
+    fn shader_parameters(&self) -> Vec<(&'static str, String)> {
+        Vec::new()
+    }
 
     /// To find its own type again.
     fn as_any(&mut self) -> &mut dyn Any;
+}
+
+/// A corner of what is drawn with a texture.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[repr(C)]
+pub struct Vertex {
+    pub corner: Corner,
+    pub color: u32,
 }
 
 /// What a widget draws on. The colors are written 0xRRGGBBAA, and the areas start from the last matrix.
@@ -22,7 +68,21 @@ pub trait Canvas {
     fn screen(&self) -> Pair;
     /// Whether a part of what is at this place is on the screen, and not cut.
     fn shows(&self, place: &Transform, size: Pair) -> bool;
+    fn has_shaders(&self) -> bool;
+    /// Changes what is already drawn behind the component, if its theme asks for it (a blur, for instance).
+    fn change_behind(&mut self, place: &Transform);
     fn set_matrix(&mut self, matrix: &Transform);
     fn rect(&mut self, area: Area, color: u32);
     fn round_rect(&mut self, area: Area, radius: f32, color: u32);
+    /// With a border inside. A color that is 0 is not drawn.
+    fn bordered_rect(&mut self, area: Area, colors: [u32; 2], border: f32, radius: f32);
+    /// Takes the texture of the component for what follows. False if there is none.
+    fn bind_texture(&mut self) -> bool;
+    fn strip(&mut self, vertices: &[Vertex], with_shader: bool);
+}
+
+/// Whether nothing of the component is seen. When something is turned, this is left to the graphics card.
+pub fn is_out(state: &State, place: &Transform, canvas: &dyn Canvas) -> bool {
+    let is_straight = state.place.rotation == 0.0 && place.0[1] == 0.0;
+    is_straight && !canvas.shows(place, state.place.size)
 }

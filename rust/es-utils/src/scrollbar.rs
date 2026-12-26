@@ -192,11 +192,11 @@ impl Widget for Scrollbar {
         }
     }
 
-    fn render(&self, state: &State, place: &Transform, canvas: &mut dyn Canvas) {
+    fn render(&self, state: &State, place: &Transform, canvas: &mut dyn Canvas) -> bool {
         let is_whole = self.start == self.range.end || self.range.page >= self.range.end;
         let size = state.place.size;
         if !self.is_enabled || is_whole || self.color == 0 || !canvas.shows(place, size) {
-            return;
+            return false;
         }
         canvas.set_matrix(place);
 
@@ -217,6 +217,7 @@ impl Widget for Scrollbar {
         } else {
             canvas.round_rect(area, radius, color);
         }
+        true
     }
 
     fn as_any(&mut self) -> &mut dyn Any {

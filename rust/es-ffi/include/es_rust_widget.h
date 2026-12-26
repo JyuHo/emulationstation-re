@@ -8,8 +8,14 @@
 
 extern "C"
 {
-	// What they draw on. The areas start from the last matrix: x, y, width and height
-	struct EsCanvas
+	struct EsWidgetVertex
+	{
+		float place[2];
+		float texture[2];
+		uint32_t color;
+	};
+	// What they draw on. The colors are written 0xRRGGBBAA. The areas start from the last matrix: x, y, width and height
+	struct EsWidgetCanvas
 	{
 		void* context;   // given back to each function
 		void (*screen)(void* context, float out[2]);
@@ -17,9 +23,42 @@ extern "C"
 		void (*setMatrix)(void* context, const float matrix[16]);
 		void (*rect)(void* context, const float area[4], uint32_t color);
 		void (*roundRect)(void* context, const float area[4], float radius, uint32_t color);
+		bool (*hasShaders)(void* context);
+		void (*borderedRect)(void* context, const float area[4], const uint32_t colors[2], float border, float radius);   // the inside, then the border
+		bool (*bindTexture)(void* context);   // the one of the component
+		void (*strip)(void* context, const EsWidgetVertex* vertices, size_t count, bool withShader);
+		void (*changeBehind)(void* context, const float transform[16]);   // what is already drawn there
 	};
 	void es_widget_update(EsComponent* component, int32_t elapsed);   // in milliseconds
-	void es_widget_render(EsComponent* component, const float parent[16], const EsCanvas* canvas);
+	// Gives where it is on the screen. False if its children are not drawn
+	bool es_widget_render(EsComponent* component, const float parent[16], const EsWidgetCanvas* canvas, float place[16]);
+	void es_widget_render_over(const EsComponent* component, const float place[16], const EsWidgetCanvas* canvas);   // once they are
+
+	// What only some kinds of components have
+	enum EsWidgetPropertyKind : uint8_t
+	{
+		ES_WIDGET_NONE,
+		ES_WIDGET_COLOR,
+		ES_WIDGET_NUMBER,
+		ES_WIDGET_PAIR,
+		ES_WIDGET_AREA,
+		ES_WIDGET_BOOL,
+		ES_WIDGET_TEXT
+	};
+	struct EsWidgetProperty
+	{
+		EsWidgetPropertyKind kind;
+		bool isTrue;
+		uint32_t color;
+		float numbers[4];   // one for a number, two for a pair
+		EsText text;
+	};
+	// Calls take if the component has it. The text is only valid during the call
+	void es_widget_property(const EsComponent* component, EsText name, void* out, void (*take)(void* out, const EsWidgetProperty* property));
+	bool es_widget_set_property(EsComponent* component, EsText name, const EsWidgetProperty* value, bool isFromTheme);   // false if it does not have it
+	void es_widget_shader(const EsComponent* component, void* out, void (*add)(void* out, EsText name, EsText value));   // what its shader needs
+
+	void es_rectangle_init(EsComponent* component);   // makes a rectangle of a theme of it (es-utils/src/rectangle.rs)
 
 	// The bar of a list (es-utils/src/scrollbar.rs)
 	void es_scrollbar_init(EsComponent* component);   // makes a bar of it
