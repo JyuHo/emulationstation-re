@@ -5015,6 +5015,21 @@ msgstr "TODAS AS PONTUAÇÕES"
 msgid "OTHER CHALLENGES"
 msgstr "OUTROS DESAFIOS"
 
+msgid "ALL KINDS"
+msgstr "TODOS"
+
+msgid "FIGHTING"
+msgstr "LUTA"
+
+msgid "RACING"
+msgstr "CORRIDA"
+
+msgid "ACTION"
+msgstr "AÇÃO"
+
+msgid "KIND OF GAME"
+msgstr "TIPO DE JOGO"
+
 msgid ""
 "There is no challenge. Put definitions in this folder, or choose a server in "
 "the game settings:"
@@ -5116,8 +5131,8 @@ msgstr "RECUSAR"
 msgid "VERSUS"
 msgstr "VERSUS"
 
-msgid "One against one, fighting games"
-msgstr "Um contra um, jogos de luta"
+msgid "One against one, fights and races"
+msgstr "Um contra um, luta e corrida"
 
 msgid "CO-OP"
 msgstr "COOPERATIVO"

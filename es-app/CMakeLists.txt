@@ -90,6 +90,7 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineAvatar.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineCanvas.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineColor.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineFilter.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineKeyboard.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineKey.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineNextKey.h
@@ -587,15 +588,18 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineCanvas.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineCanvasPicture.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineCanvasText.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineFilter.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineKeyboard.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineKey.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineNextKey.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlinePage.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlinePageFilter.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineProfile.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnline.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlinePanels.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineDraw.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineChallenges.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineChallengesFilter.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineChallengesData.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineChallengesDraw.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineChallengesRanking.cpp
@@ -609,6 +613,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineRankingDraw.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineRanking.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineVersus.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineVersusFilter.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineVersusActions.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineVersusRanking.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineVersusDraw.cpp
@@ -998,7 +1003,8 @@ if(ES_TESTS)
 
     add_executable(es-app-challenge-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/challenge_tests.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/Challenge.cpp)
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/Challenge.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineFilter.cpp)
     target_include_directories(es-app-challenge-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-app-challenge-tests PRIVATE es-rust)

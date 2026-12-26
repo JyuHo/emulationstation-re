@@ -39,6 +39,7 @@ class Challenge
 	const std::string id;
 	const std::string name;
 	const std::string description;
+	const std::string genre;   // fight, race, action, or nothing
 	const std::string system;
 	const std::string core;
 	const Source source;

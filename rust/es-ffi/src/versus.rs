@@ -49,6 +49,7 @@ pub unsafe extern "C" fn es_versus_close(versus: *mut Versus) {
 pub struct VersusInfo {
     id: Text,
     name: Text,
+    genre: Text,
     system: Text,
     core: Text,
     /// The name of the archive of the machine, without extension, or nothing
@@ -66,6 +67,7 @@ pub extern "C" fn es_versus_info(versus: &Versus) -> VersusInfo {
     VersusInfo {
         id: versus.id[..].into(),
         name: versus.name[..].into(),
+        genre: versus.genre[..].into(),
         system: versus.system[..].into(),
         core: versus.core[..].into(),
         bios: versus.files.bios().into(),

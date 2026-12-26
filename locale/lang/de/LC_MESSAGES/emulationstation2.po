@@ -4976,6 +4976,21 @@ msgstr "ALLE PUNKTZAHLEN"
 msgid "OTHER CHALLENGES"
 msgstr "ANDERE CHALLENGES"
 
+msgid "ALL KINDS"
+msgstr "ALLE"
+
+msgid "FIGHTING"
+msgstr "KAMPF"
+
+msgid "RACING"
+msgstr "RENNEN"
+
+msgid "ACTION"
+msgstr "ACTION"
+
+msgid "KIND OF GAME"
+msgstr "ART DES SPIELS"
+
 msgid ""
 "There is no challenge. Put definitions in this folder, or choose a server in "
 "the game settings:"
@@ -5077,8 +5092,8 @@ msgstr "ABLEHNEN"
 msgid "VERSUS"
 msgstr "VERSUS"
 
-msgid "One against one, fighting games"
-msgstr "Eins gegen eins, Kampfspiele"
+msgid "One against one, fights and races"
+msgstr "Eins gegen eins, Kampf und Rennen"
 
 msgid "CO-OP"
 msgstr "KOOP"

@@ -17,6 +17,7 @@ void GuiOnlineChallenges::draw(OnlineCanvas& canvas)
 		canvas.paragraph(text, { 460, 600, 1000, 300 }, { 34, OnlineColor::LIGHT, ALIGN_CENTER });
 		return;
 	}
+	drawFilter(canvas, mFilter);
 	drawChallenge(canvas, *mList.challenges[mCursor]);
 	drawRows(canvas);
 	drawResults(canvas);

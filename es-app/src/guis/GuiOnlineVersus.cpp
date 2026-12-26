@@ -1,23 +1,11 @@
 #include "guis/GuiOnlineVersus.h"
 
-#include "versus/VersusGames.h"
-
 #include <algorithm>
 
+// Without any game, joining with a code is still possible
 GuiOnlineVersus::GuiOnlineVersus(Window* window, bool isCoop)
-    : OnlinePage(window), mIsCoop(isCoop)
+    : OnlinePage(window), mIsCoop(isCoop), mAll(load(isCoop)), mGames(mAll), mFilter(genres(mAll)), mIsInActions(mAll.empty())
 {
-	for (const auto& versus : VersusGames::load())
-	{
-		if (versus->isCoop != isCoop)
-			continue;
-		FileData* file = VersusGames::findGame(*versus);
-		mGames.push_back({ versus, file, VersusFiles::check(*versus, file) });
-	}
-	// the ones that can be played come first
-	std::ranges::stable_partition(mGames, [](const Game& game)
-	    { return game.files.isRight(); });
-	mIsInActions = mGames.empty();
 }
 
 void GuiOnlineVersus::update(int deltaTime)
@@ -26,6 +14,7 @@ void GuiOnlineVersus::update(int deltaTime)
 	mPlayers.update(deltaTime);
 }
 
+// The games are on three columns, and the actions are on their right
 void GuiOnlineVersus::move(int x, int y)
 {
 	constexpr int columns = 3;
@@ -62,6 +51,7 @@ void GuiOnlineVersus::choose()
 	list[std::min(mAction, list.size() - 1)].run();
 }
 
+// The actions are left first
 void GuiOnlineVersus::back()
 {
 	if (mIsInActions && !mGames.empty())

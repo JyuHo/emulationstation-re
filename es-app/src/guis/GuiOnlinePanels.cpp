@@ -8,7 +8,7 @@
 // What there is in ES-ONLINE: the name of each panel, its picture and the page that it opens
 void GuiOnline::addPanels()
 {
-	mPanels.push_back({ _("VERSUS"), _("One against one, fighting games"), OnlineColor::RED, [](OnlineCanvas& canvas, const OnlineArea& area)
+	mPanels.push_back({ _("VERSUS"), _("One against one, fights and races"), OnlineColor::RED, [](OnlineCanvas& canvas, const OnlineArea& area)
 	    {
 		    canvas.sprite(":/online/punk.png", { area.x, area.y, area.w * 0.48F, area.h });
 		    canvas.sprite(":/online/robot.png", { area.x + area.w * 0.52F, area.y, area.w * 0.48F, area.h }, true); },

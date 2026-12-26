@@ -3,6 +3,7 @@
 #define ES_APP_GUIS_GUI_ONLINE_CHALLENGES_H
 
 #include "challenges/Challenges.h"
+#include "online/OnlineFilter.h"
 #include "online/OnlinePage.h"
 
 #include <map>
@@ -26,8 +27,10 @@ class GuiOnlineChallenges : public OnlinePage
 	void move(int x, int y) override;
 	void choose() override;
 	bool press(InputConfig* config, Input input) override;
+	void showGenre(size_t genre) override;
 
   private:
+	static std::vector<std::string> genres(const std::vector<std::shared_ptr<const Challenge>>& challenges);
 	GuiOnlineChallenges(Window* window, const Challenges::List& list);
 
 	struct Row
@@ -63,6 +66,7 @@ class GuiOnlineChallenges : public OnlinePage
 	void drawResults(OnlineCanvas& canvas) const;
 
 	const Challenges::List mList;
+	OnlineFilter mFilter;
 	size_t mCursor = 0;
 	Details mDetails;
 	std::map<size_t, Challenges::Ranking> mRankings;

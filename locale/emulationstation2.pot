@@ -4516,7 +4516,7 @@ msgstr ""
 msgid "Nobody for an hour: the search has stopped."
 msgstr ""
 
-msgid "One against one, fighting games"
+msgid "One against one, fights and races"
 msgstr ""
 
 msgid "CO-OP"
@@ -4728,6 +4728,21 @@ msgid "ALL THE SCORES"
 msgstr ""
 
 msgid "OTHER CHALLENGES"
+msgstr ""
+
+msgid "ALL KINDS"
+msgstr ""
+
+msgid "FIGHTING"
+msgstr ""
+
+msgid "RACING"
+msgstr ""
+
+msgid "ACTION"
+msgstr ""
+
+msgid "KIND OF GAME"
 msgstr ""
 
 msgid "Ranking"
