@@ -1074,6 +1074,14 @@ if(ES_TESTS)
     target_compile_options(es-core-text-typing-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-core-text-typing-tests COMMAND es-core-text-typing-tests)
 
+    add_executable(es-core-unicode-tests
+        ${CMAKE_SOURCE_DIR}/es-core/tests/unicode_tests.cpp
+        ${ES_STRINGUTIL_SOURCES})
+    target_include_directories(es-core-unicode-tests PRIVATE
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_compile_options(es-core-unicode-tests PRIVATE -Wall -Wextra)
+    add_test(NAME es-core-unicode-tests COMMAND es-core-unicode-tests)
+
     add_executable(es-core-date-and-path-tests
         ${CMAKE_SOURCE_DIR}/es-core/tests/date_and_path_tests.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemPath.cpp

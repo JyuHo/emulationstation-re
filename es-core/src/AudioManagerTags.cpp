@@ -17,6 +17,7 @@
 #include <vector>
 #include <string>
 #include <algorithm>
+#include <cstring>
 #include <unistd.h>
 
 // NOLINTBEGIN: UTF-16 code unit packing
@@ -182,7 +183,7 @@ void AudioManager::playSong(const std::string& song)
 		int title_break;
 		struct
 		{
-			char title[108] = "";
+			char title[109] = "";   // the longest one and its end
 		} info;
 		switch (sthash(ext.c_str()))
 		{
@@ -223,7 +224,7 @@ void AudioManager::playSong(const std::string& song)
 		{
 			if (fseek(file, title_offset, SEEK_SET) < 0)
 				LOG(LogError) << "Error AudioManager seeking " << song;
-			else if (fread(&info, sizeof(info), 1, file) != 1)
+			else if (fread(info.title, title_break, 1, file) != 1)
 				LOG(LogError) << "Error AudioManager reading " << song;
 			else
 			{
@@ -299,16 +300,15 @@ void AudioManager::playSong(const std::string& song)
 			LOG(LogError) << "Error AudioManager reading " << song;
 		else if (strncmp(info.tag, "TAG", 3) == 0)
 		{
-			std::string songTitle(info.title, 30);
-			songTitle = " - " + songTitle.substr(0, 30);
-			if (info.artist[0] != 0)
+			// The end of the shorter texts is made of zeros or spaces
+			const std::string title = Utils::String::trim(std::string(info.title, strnlen(info.title, 30)));
+			const std::string artist = Utils::String::trim(std::string(info.artist, strnlen(info.artist, 30)));
+			if (!title.empty())
 			{
-				std::string songArtist(info.artist, 30);
-				songTitle += " - " + songArtist.substr(0, 30);
+				setSongName(artist.empty() ? title : title + " - " + artist);
+				fclose(file);
+				return;
 			}
-			setSongName(songTitle);
-			fclose(file);
-			return;
 		}
 
 		fclose(file);
