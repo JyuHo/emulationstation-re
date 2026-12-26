@@ -910,6 +910,12 @@ if(ES_TESTS)
     target_compile_options(es-rust-carousel-parity-tests PRIVATE -ffp-contract=off)
     add_test(NAME es-rust-carousel-parity-tests COMMAND es-rust-carousel-parity-tests)
 
+    add_executable(es-rust-disc-files-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/disc_files_parity_tests.cpp)
+    target_include_directories(es-rust-disc-files-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src)
+    target_link_libraries(es-rust-disc-files-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-disc-files-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-disc-files-parity-tests COMMAND es-rust-disc-files-parity-tests)
+
     add_executable(es-rust-grid-tile-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/grid_tile_parity_tests.cpp)
     target_include_directories(es-rust-grid-tile-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
     target_link_libraries(es-rust-grid-tile-parity-tests PRIVATE es-rust)

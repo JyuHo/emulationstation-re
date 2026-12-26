@@ -23,6 +23,7 @@ mod component;
 mod config;
 mod controls;
 mod decorations;
+mod disc_files;
 mod disk;
 mod display;
 mod emulator_choice;

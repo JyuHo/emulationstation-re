@@ -122,10 +122,10 @@ void TextComponent::applyTheme(const std::shared_ptr<ThemeData>& theme, const st
 		}
 
 		if (elem->has("autoScrollDelay"))
-			mAutoScrollDelay = (int)Math::clamp(elem->get<float>("autoScrollDelay"), 0, 1000000);
+			mAutoScrollDelay = (int)Math::clamp(0, 1000000, elem->get<float>("autoScrollDelay"));
 
 		if (elem->has("autoScrollSpeed"))
-			mAutoScrollSpeed = (int)Math::clamp(elem->get<float>("autoScrollSpeed"), 10, 1000000);
+			mAutoScrollSpeed = (int)Math::clamp(10, 1000000, elem->get<float>("autoScrollSpeed"));
 
 		if (elem->has("singleLineScroll"))
 			setAutoScroll(elem->get<bool>("singleLineScroll"));

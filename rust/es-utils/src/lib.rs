@@ -27,6 +27,7 @@ pub mod component;
 pub mod config;
 pub mod crc32;
 pub mod decorations;
+pub mod disc_files;
 pub mod disk;
 pub mod display;
 pub mod emulator_choice;

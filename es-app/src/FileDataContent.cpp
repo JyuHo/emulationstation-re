@@ -12,7 +12,9 @@
 #include "StateHotkey.h"
 #include "bezel/GameBezel.h"
 
+#include "es_rust_discs.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "utils/TimeUtil.h"
 #include "AudioManager.h"
@@ -61,56 +63,10 @@ bool FileData::hasContentFiles()
 		return false;
 
 	std::string ext = Utils::String::toLower(Utils::FileSystem::getExtension(mPath));
-	if (ext == ".m3u" || ext == ".cue" || ext == ".ccd" || ext == ".gdi")
+	if (es_disc_names_files(Utils::RustText::view(ext)))
 		return getSourceFileData()->getSystemEnvData()->isValidExtension(ext) && getSourceFileData()->getSystemEnvData()->mSearchExtensions.size() > 1;
 
 	return false;
-}
-
-static std::vector<std::string> getTokens(const std::string& string)
-{
-	std::vector<std::string> tokens;
-
-	bool inString = false;
-	int startPos = 0;
-	int i = 0;
-	for (;;)
-	{
-		char c = string[i];
-
-		switch (c)
-		{
-		case '\"':
-			inString = !inString;
-			if (inString)
-				startPos = i + 1;
-			[[fallthrough]];
-
-		case '\0':
-		case ' ':
-		case '\t':
-		case '\r':
-		case '\n':
-			if (!inString)
-			{
-				std::string value = string.substr(startPos, i - startPos);
-				if (!value.empty())
-					tokens.push_back(value);
-
-				startPos = i + 1;
-			}
-			break;
-		default:
-			break;
-		}
-
-		if (c == '\0')
-			break;
-
-		i++;
-	}
-
-	return tokens;
 }
 
 std::set<std::string> FileData::getContentFiles()
@@ -127,83 +83,19 @@ std::set<std::string> FileData::getContentFiles()
 	}
 	else if (hasContentFiles())
 	{
-		auto path = Utils::FileSystem::getParent(mPath);
-		auto ext = Utils::String::toLower(Utils::FileSystem::getExtension(mPath));
+		const std::string folder = Utils::FileSystem::getParent(mPath) + "/";
+		const bool isPlaylist = Utils::String::toLower(Utils::FileSystem::getExtension(mPath)) == ".m3u";
 
-		if (ext == ".cue")
+		std::vector<std::string> names;
+		es_disc_files(Utils::RustText::view(mPath), Utils::RustText::view(Utils::FileSystem::readAllText(mPath)), &names, Utils::RustText::addItem);
+		for (const auto& name : names)
 		{
-			std::string start = "FILE";
-
-			std::ifstream cue(WINSTRINGW(mPath));
-			if (cue && cue.is_open())
-			{
-				std::string line;
-				while (std::getline(cue, line))
-				{
-					if (!Utils::String::startsWith(line, start))
-						continue;
-
-					auto tokens = getTokens(line);
-					if (tokens.size() > 1)
-						files.insert(path + "/" + tokens[1]);
-				}
-
-				cue.close();
-			}
-		}
-		else if (ext == ".ccd")
-		{
-			std::string stem = Utils::FileSystem::getStem(mPath);
-			files.insert(path + "/" + stem + ".cue");
-			files.insert(path + "/" + stem + ".img");
-			files.insert(path + "/" + stem + ".bin");
-			files.insert(path + "/" + stem + ".sub");
-		}
-		else if (ext == ".m3u" || ext == ".xbox360")
-		{
-			std::ifstream m3u(WINSTRINGW(mPath));
-			if (m3u && m3u.is_open())
-			{
-				std::string line;
-				while (std::getline(m3u, line))
-				{
-					auto trim = Utils::String::trim(line);
-					if (trim.empty() || trim[0] == '#')
-						continue;
-
-					trim = Utils::String::replace(trim, "\\", "/");
-
-					if (Utils::FileSystem::isAbsolute(trim))
-						files.insert(Utils::FileSystem::getGenericPath(trim));
-					else if (trim[0] == '/')
-						continue;
-					else
-					{
-						std::string candidate = path;
-						candidate += '/';
-						candidate += trim;
-						files.insert(Utils::FileSystem::getCanonicalPath(candidate));
-					}
-				}
-
-				m3u.close();
-			}
-		}
-		else if (ext == ".gdi")
-		{
-			std::ifstream gdi(WINSTRINGW(mPath));
-			if (gdi && gdi.is_open())
-			{
-				std::string line;
-				while (std::getline(gdi, line))
-				{
-					auto tokens = getTokens(line);
-					if (tokens.size() > 5 && tokens[4].find('.') != std::string::npos)
-						files.insert(path + "/" + tokens[4]);
-				}
-
-				gdi.close();
-			}
+			if (!isPlaylist)
+				files.insert(folder + name);
+			else if (Utils::FileSystem::isAbsolute(name))
+				files.insert(Utils::FileSystem::getGenericPath(name));
+			else if (name[0] != '/')
+				files.insert(Utils::FileSystem::getCanonicalPath(folder + name));
 		}
 	}
 
