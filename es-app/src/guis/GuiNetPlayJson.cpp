@@ -6,6 +6,7 @@
 #include "FileData.h"
 #include "Log.h"
 #include "Settings.h"
+#include "SortOrders.h"
 #include "utils/JsonMember.h"
 #include "utils/StringUtil.h"
 
@@ -133,7 +134,7 @@ bool GuiNetPlay::populateFromJson(const std::string json)   // NOLINT(performanc
 	}
 
 	std::sort(entries.begin(), entries.end(), [](const LobbyAppEntry& a, const LobbyAppEntry& b)
-	    { return a.isCrcValid ? !b.isCrcValid : (a.coreExists && !b.coreExists); });
+	    { return LobbyOrder{ a.isCrcValid, a.coreExists } < LobbyOrder{ b.isCrcValid, b.coreExists }; });
 
 	mLobbyEntries = std::move(entries);
 	//	populateList();
