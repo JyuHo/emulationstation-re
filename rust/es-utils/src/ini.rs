@@ -22,6 +22,16 @@ impl Section {
         let mut lines = self.lines.iter();
         lines.position(|line| !line.key.is_empty() && line.key == key)
     }
+
+    /// After the last key, before the blank lines that separate it from the next section
+    fn add(&mut self, key: &[u8], value: &[u8]) {
+        let last = self.lines.iter().rposition(|line| !line.key.is_empty());
+        let line = Line {
+            key: key.to_vec(),
+            value: value.to_vec(),
+        };
+        self.lines.insert(last.map_or(0, |last| last + 1), line);
+    }
 }
 
 pub struct Ini {
@@ -147,13 +157,14 @@ impl Ini {
             section.lines[position].value = value.to_vec();
             return;
         }
-        // after the last key, before the blank lines that separate it from the next section
-        let last = section.lines.iter().rposition(|line| !line.key.is_empty());
-        let line = Line {
-            key: key.to_vec(),
-            value: value.to_vec(),
-        };
-        section.lines.insert(last.map_or(0, |last| last + 1), line);
+        section.add(key, value);
+    }
+
+    /// Writes the key once more after the last one, for the emulators that read several values. Only the last value is
+    /// kept when the file is read again.
+    pub fn add(&mut self, section: &[u8], key: &[u8], value: &[u8]) {
+        let index = self.get_or_add(section);
+        self.sections[index].add(key, value);
     }
 
     pub fn remove(&mut self, section: &[u8], key: &[u8]) {
@@ -218,6 +229,15 @@ mod tests {
         let text = b"first = 6\n; c\n\n[A]\ny = 2\nw = 5\n\n[B]\n# d\nz = 3 = 4\ntext\n";
         assert_eq!(ini.to_text(), text);
         assert_eq!(ini.entries(b"A").count(), 2);
+    }
+
+    #[test]
+    fn a_key_can_have_several_values() {
+        let mut ini = Ini::parse(b"[A]\nx = 1\n\n[B]\n");
+        ini.add(b"A", b"x", b"2");
+        assert_eq!(ini.to_text(), b"[A]\nx = 1\nx = 2\n\n[B]\n");
+        ini.remove(b"A", b"x");
+        assert_eq!(ini.entries(b"A").count(), 0);
     }
 
     #[test]
