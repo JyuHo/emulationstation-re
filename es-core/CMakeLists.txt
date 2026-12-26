@@ -394,6 +394,7 @@ set(CORE_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/components/VideoVlcControls.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/VolumeInfoComponent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/RustCanvas.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/RustCanvasShapes.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/RustCanvasTexture.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/RustComponent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/RustPicture.cpp

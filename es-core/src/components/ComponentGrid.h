@@ -4,7 +4,7 @@
 
 #include "math/Vector2i.h"
 #include "renderers/Renderer.h"
-#include "GuiComponent.h"
+#include "components/RustComponent.h"
 #include "es_rust_table.h"
 
 namespace GridFlags
@@ -33,7 +33,9 @@ namespace GridFlags
 // the size they compute. Widths and heights are stored either as pixels or as a
 // fraction of the available space; separators are generated from the border
 // flags when the layout changes.
-class ComponentGrid : public GuiComponent
+//
+// Where the cells are, the cursor and the lines are written in Rust: rust/es-utils/src/table_widget.rs
+class ComponentGrid : public RustComponent
 {
   public:
 	ComponentGrid(Window* window, const Vector2i& gridDimensions);
@@ -46,7 +48,6 @@ class ComponentGrid : public GuiComponent
 	void textInput(const char* text) override;
 	bool input(InputConfig* config, Input input) override;
 	void update(int deltaTime) override;
-	void render(const Transform4x4f& parentTrans) override;
 	void onSizeChanged() override;
 
 	void resetCursor();
@@ -69,7 +70,7 @@ class ComponentGrid : public GuiComponent
 
 	inline std::shared_ptr<GuiComponent> getSelectedComponent()
 	{
-		const GridEntry* e = getCellAt(mCursor);
+		const GridEntry* e = getCellAt(getCursor());
 		if (e)
 			return e->component;
 		else
@@ -102,35 +103,23 @@ class ComponentGrid : public GuiComponent
 	  public:
 		std::shared_ptr<GuiComponent> component;
 		bool resize;
-		GridFlags::UpdateType updateType;
-		unsigned int border;
 	};
-
-	std::vector<EsLength> mRowHeights;
-	std::vector<EsLength> mColWidths;
-
-	std::vector<Renderer::Vertex> mLines;
 
 	unsigned int mSeparatorColor;
 
 	// Update position & size
 	void updateCellComponent(size_t cell);
-	void getCellArea(size_t cell, float area[4]) const;
+	void setLength(EsTableSide side, int index, const EsLength& length, bool update);
+	Vector2i getCellStart(size_t cell);
 	void updateSeparators();
 
-	const GridEntry* getCellAt(int x, int y) const;
-	inline const GridEntry* getCellAt(const Vector2i& pos) const
-	{
-		return getCellAt(pos.x(), pos.y());
-	}
+	const GridEntry* getCellAt(const Vector2i& pos);
 
 	Vector2i mGridSize;
 
-	std::vector<GridEntry> mCells;
-	std::vector<EsCell> mPlaces;   // of mCells
+	std::vector<GridEntry> mCells;   // in the order of Rust
 
 	void onCursorMoved(Vector2i from, Vector2i to);
-	Vector2i mCursor;
 
 	std::function<bool(InputConfig* config, Input input)> mUnhandledInputCallback;
 };

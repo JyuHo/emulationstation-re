@@ -21,24 +21,9 @@ namespace
 		Renderer::setMatrix(rustTransform(matrix));
 	}
 
-	void rect(void*, const float* area, uint32_t color)
-	{
-		Renderer::drawRect(area[0], area[1], area[2], area[3], color);
-	}
-
-	void roundRect(void*, const float* area, float radius, uint32_t color)
-	{
-		Renderer::drawRoundRect(area[0], area[1], area[2], area[3], radius, color);
-	}
-
 	bool hasShaders(void*)
 	{
 		return Renderer::supportShaders();
-	}
-
-	void borderedRect(void*, const float* area, const uint32_t* colors, float border, float radius)
-	{
-		Renderer::drawSolidRectangle(area[0], area[1], area[2], area[3], colors[0], colors[1], border, radius);
 	}
 }   // namespace
 
@@ -49,10 +34,8 @@ EsWidgetCanvas rustCanvas(RustComponent* component)
 	canvas.screen = screen;
 	canvas.shows = shows;
 	canvas.setMatrix = setMatrix;
-	canvas.rect = rect;
-	canvas.roundRect = roundRect;
 	canvas.hasShaders = hasShaders;
-	canvas.borderedRect = borderedRect;
+	addShapes(canvas);
 	addTextures(canvas);
 	return canvas;
 }

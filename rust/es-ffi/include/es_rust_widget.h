@@ -44,6 +44,7 @@ extern "C"
 		bool (*bindTexture)(void* context);   // the one of the component
 		void (*strip)(void* context, const EsWidgetVertex* vertices, size_t count, bool withShader);
 		void (*changeBehind)(void* context, const float transform[16]);   // what is already drawn there
+		void (*lines)(void* context, const float (*lines)[4], size_t count, uint32_t color);   // the start and the end of each one
 		// Only for the pictures and the texts
 		void (*picture)(void* context, const EsWidgetVertex vertices[4], const EsPictureLook* look);
 		void (*clip)(void* context, bool isOn);   // in the area that the component was given

@@ -6,64 +6,47 @@
 
 using namespace GridFlags;
 
-// Layout and sizing for the grid: converts stored pixel/percentage sizes into
-// column widths and row heights, places every cell (including multi-cell spans)
-// and regenerates the separator vertices. These helpers are called whenever a
-// size, padding or cell changes, and stay separate from navigation state so the
-// cursor logic in ComponentGridNavigation.cpp does not need to know how a cell
-// got its rectangle.
+// Layout and sizing for the grid. Rust finds the column widths, the row heights,
+// the rectangle of every cell (including multi-cell spans) and the separators.
+// Here, the components are placed in these rectangles whenever a size, padding
+// or cell changes.
 float ComponentGrid::getColWidth(int col)
 {
-	return es_table_length({ mColWidths.data(), mColWidths.size() }, mSize.x(), col);
+	return es_table_length(state(), ES_TABLE_COLUMN, col);
 }
 
 float ComponentGrid::getRowHeight(int row)
 {
-	return es_table_length({ mRowHeights.data(), mRowHeights.size() }, mSize.y(), row);
+	return es_table_length(state(), ES_TABLE_ROW, row);
+}
+
+void ComponentGrid::setLength(EsTableSide side, int index, const EsLength& length, bool update)
+{
+	es_table_set_length(state(), side, index, length);
+	if (update)
+		onSizeChanged();
 }
 
 void ComponentGrid::setColWidthPerc(int col, float width, bool update)
 {
 	assert(width >= 0 && width <= 1);
-	assert(col >= 0 && col < mGridSize.x());
-
-	mColWidths[col] = { width, false };
-
-	if (update)
-		onSizeChanged();
+	setLength(ES_TABLE_COLUMN, col, { width, false }, update);
 }
 
 void ComponentGrid::setRowHeightPerc(int row, float height, bool update)
 {
 	assert(height >= 0 && height <= 1);
-	assert(row >= 0 && row < mGridSize.y());
-
-	mRowHeights[row] = { height, false };
-
-	if (update)
-		onSizeChanged();
+	setLength(ES_TABLE_ROW, row, { height, false }, update);
 }
 
 void ComponentGrid::setColWidth(int col, float width, bool update)
 {
-	//	assert(width >= 0 && width <= 1);
-	assert(col >= 0 && col < mGridSize.x());
-
-	mColWidths[col] = { width, true };
-
-	if (update)
-		onSizeChanged();
+	setLength(ES_TABLE_COLUMN, col, { width, true }, update);
 }
 
 void ComponentGrid::setRowHeight(int row, float height, bool update)
 {
-	//	assert(height >= 0 && height <= 1);
-	assert(row >= 0 && row < mGridSize.y());
-
-	mRowHeights[row] = { height, true };
-
-	if (update)
-		onSizeChanged();
+	setLength(ES_TABLE_ROW, row, { height, true }, update);
 }
 
 void ComponentGrid::setEntry(const std::shared_ptr<GuiComponent>& comp, const Vector2i& pos, bool canFocus, bool resize, const Vector2i& size,
@@ -73,17 +56,13 @@ void ComponentGrid::setEntry(const std::shared_ptr<GuiComponent>& comp, const Ve
 	assert(comp != nullptr);
 	assert(comp->getParent() == NULL);
 
-	mCells.push_back({ comp, resize, updateType, border });
-	mPlaces.push_back({ { pos.x(), pos.y() }, { size.x(), size.y() }, canFocus });
-
+	mCells.push_back({ comp, resize });
 	addChild(comp.get());
 
-	if (!cursorValid() && canFocus)
-	{
-		auto origCursor = mCursor;
-		mCursor = pos;
-		onCursorMoved(origCursor, mCursor);
-	}
+	const Vector2i before = getCursor();
+	const EsCell cell = { { pos.x(), pos.y() }, { size.x(), size.y() }, canFocus };
+	if (es_table_add(state(), &cell, border, updateType))
+		onCursorMoved(before, pos);
 
 	updateCellComponent(mCells.size() - 1);
 	updateSeparators();
@@ -91,13 +70,13 @@ void ComponentGrid::setEntry(const std::shared_ptr<GuiComponent>& comp, const Ve
 
 bool ComponentGrid::removeEntry(const std::shared_ptr<GuiComponent>& comp)
 {
-	for (auto it = mCells.cbegin(); it != mCells.cend(); it++)
+	for (size_t i = 0; i < mCells.size(); i++)
 	{
-		if (it->component == comp)
+		if (mCells[i].component == comp)
 		{
 			removeChild(comp.get());
-			mPlaces.erase(mPlaces.begin() + (it - mCells.cbegin()));
-			mCells.erase(it);
+			es_table_remove(state(), i);
+			mCells.erase(mCells.begin() + static_cast<std::ptrdiff_t>(i));
 			return true;
 		}
 	}
@@ -105,60 +84,26 @@ bool ComponentGrid::removeEntry(const std::shared_ptr<GuiComponent>& comp)
 	return false;
 }
 
-void ComponentGrid::getCellArea(size_t cell, float area[4]) const
-{
-	const float size[] = { mSize.x(), mSize.y() };
-	es_table_area(&mPlaces[cell], { mColWidths.data(), mColWidths.size() }, { mRowHeights.data(), mRowHeights.size() }, size, area);
-}
-
 void ComponentGrid::updateCellComponent(size_t index)
 {
 	const GridEntry& cell = mCells[index];
 	float area[4];
-	getCellArea(index, area);
-
-	const Vector2f size(area[2], area[3]);
+	es_table_area(state(), index, area);
 	if (cell.resize)
-		cell.component->setSize(size);
+		cell.component->setSize(Vector2f(area[2], area[3]));
 
-	// center component
-	Vector3f pos(area[0], area[1], 0);
-	if (cell.component->getThemeTypeName() == "image")
-	{
-		pos[0] = pos.x() + size.x() * cell.component->getOrigin().x();
-		pos[1] = pos.y() + size.y() * cell.component->getOrigin().y();
-	}
-	else
-	{
-		pos[0] = pos.x() + (size.x() - cell.component->getSize().x()) / 2;
-		pos[1] = pos.y() + (size.y() - cell.component->getSize().y()) / 2;
-	}
-
-	cell.component->setPosition(pos);
+	const bool isPicture = cell.component->getThemeTypeName() == "image";
+	const Vector2f origin = cell.component->getOrigin();
+	const Vector2f size = cell.component->getSize();
+	float place[2];
+	es_table_place(area, &size.x(), isPicture ? &origin.x() : nullptr, place);
+	cell.component->setPosition(Vector3f(place[0], place[1], 0));
 }
 
 void ComponentGrid::updateSeparators()
 {
-	mLines.clear();
-
-	unsigned int color = Renderer::convertColor(mSeparatorColor);
-
-	bool drawAll = Settings::DebugGrid();
-	if (drawAll)
-		color = 0xFF00FFFF;
-
-	for (size_t i = 0; i < mCells.size(); i++)
-	{
-		float area[4];
-		float lines[4][4];
-		getCellArea(i, area);
-		const int count = es_table_borders(area, drawAll ? 0xF : mCells[i].border, lines);
-		for (int line = 0; line < count; line++)
-		{
-			mLines.push_back({ { lines[line][0], lines[line][1] }, { 0.0f, 0.0f }, color });
-			mLines.push_back({ { lines[line][2], lines[line][3] }, { 0.0f, 0.0f }, color });
-		}
-	}
+	const bool drawAll = Settings::DebugGrid();
+	es_table_update_lines(state(), drawAll ? 0xFFFF00FF : mSeparatorColor, drawAll);
 }
 
 void ComponentGrid::onSizeChanged()
@@ -171,10 +116,15 @@ void ComponentGrid::onSizeChanged()
 	updateSeparators();
 }
 
-const ComponentGrid::GridEntry* ComponentGrid::getCellAt(int x, int y) const
+const ComponentGrid::GridEntry* ComponentGrid::getCellAt(const Vector2i& pos)
 {
-	assert(x >= 0 && x < mGridSize.x() && y >= 0 && y < mGridSize.y());
-
-	const int cell = es_table_find({ mPlaces.data(), mPlaces.size() }, x, y);
+	const int cell = es_table_find(state(), pos.x(), pos.y());
 	return cell < 0 ? nullptr : &mCells[cell];
+}
+
+Vector2i ComponentGrid::getCellStart(size_t cell)
+{
+	int32_t start[2] = {};
+	es_table_start(state(), cell, start);
+	return Vector2i(start[0], start[1]);
 }

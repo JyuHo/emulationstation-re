@@ -11,7 +11,7 @@
 
 // 'm' for a matrix (only its move), 'r' for a rectangle, 'o' with round corners, 'b' with a border, 'v' for a strip,
 // 's' with a shader, 'c' for the children, 'p' to change what is behind, 'i' for a picture, '(' and ')' for its area,
-// 'a' and 't' for its outlines, 'x' for a text, 'y' for its reflection, '[' and ']' for a part of the screen
+// 'a' and 't' for its outlines, 'x' for a text, 'y' for its reflection, '[' and ']' for a part of the screen, 'l' for a line
 struct Drawing
 {
 	char kind;
@@ -90,6 +90,11 @@ struct WidgetRecorder
 				drawing.colors.push_back(vertex.color);
 			}
 			of(context).drawings.push_back(std::move(drawing));
+		};
+		result.lines = [](void* context, const float (*lines)[4], size_t count, uint32_t color)
+		{
+			for (size_t i = 0; i < count; ++i)
+				add(context, 'l', lines[i], {}, { color });
 		};
 		result.changeBehind = [](void* context, const float* transform)
 		{ of(context).drawings.push_back({ 'p', { transform[12], transform[13] }, {} }); };
