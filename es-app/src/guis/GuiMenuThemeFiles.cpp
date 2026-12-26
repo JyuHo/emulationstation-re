@@ -1,12 +1,12 @@
 #include "guis/GuiMenuInternal.h"
 
-// Saves and restores the per-theme settings files.
-//
-// A theme keeps its subset choices in <config>/themesettings/<theme>.cfg. Saving writes only
-// non-empty values, using the same short keys as the historical configuration, and removes the
-// file when nothing is customized. Loading applies the keys it knows, ignores unknown keys so
-// files written by newer builds remain readable, and then restores each system's view mode and
-// grid override. Saving uses the historical short keys so older builds can read the file back.
+#include "es_rust.h"
+#include "utils/RustText.h"
+
+#include <iterator>
+
+// Saves and restores <config>/themesettings/<theme>.cfg, with what the user chose for a theme. What is in this file
+// is decided in Rust: rust/es-utils/src/theme_files.rs.
 
 void GuiMenuPages::saveSubsetSettings()
 {
@@ -14,90 +14,32 @@ void GuiMenuPages::saveSubsetSettings()
 	if (currentSystem == nullptr || currentSystem->getTheme() == nullptr)
 		return;
 
-	std::string fileData;
-
-	auto subsets = currentSystem->getTheme()->getSubSetNames();
+	const auto subsets = currentSystem->getTheme()->getSubSetNames();
+	std::vector<EsText> choices;
 	for (const auto& subset : subsets)
-	{
-		std::string name = subset;
-		std::string value;
+		choices.push_back(Utils::RustText::view(subset));
 
-		if (name == "colorset")
-			value = Settings::getInstance()->getString("ThemeColorSet");
-		else if (name == "iconset")
-			value = Settings::getInstance()->getString("ThemeIconSet");
-		else if (name == "menu")
-			value = Settings::getInstance()->getString("ThemeMenu");
-		else if (name == "systemview")
-			value = Settings::getInstance()->getString("ThemeSystemView");
-		else if (name == "gamelistview")
-			value = Settings::getInstance()->getString("ThemeGamelistView");
-		else if (name == "region")
-			value = Settings::getInstance()->getString("ThemeRegionName");
-		else
-		{
-			value = Settings::getInstance()->getString("subset." + name);
-			name.insert(0, "subset.");
-		}
-
-		if (!value.empty())
-		{
-			fileData += name;
-			fileData += '=';
-			fileData += value;
-			fileData += '\r';
-		}
-
-		for (auto system : SystemData::sSystemVector)
-		{
-			value = Settings::getInstance()->getString("subset." + system->getThemeFolder() + "." + subset);
-			if (!value.empty())
-			{
-				fileData += "subset.";
-				fileData += system->getThemeFolder();
-				fileData += '.';
-				fileData += subset;
-				fileData += '=';
-				fileData += value;
-				fileData += '\r';
-			}
-		}
-	}
-
-	if (!Settings::getInstance()->getString("GamelistViewStyle").empty() && Settings::getInstance()->getString("GamelistViewStyle") != "automatic")
-	{
-		fileData += "GamelistViewStyle=";
-		fileData += Settings::getInstance()->getString("GamelistViewStyle");
-		fileData += '\r';
-	}
-
-	if (!Settings::getInstance()->getString("DefaultGridSize").empty())
-	{
-		fileData += "DefaultGridSize=";
-		fileData += Settings::getInstance()->getString("DefaultGridSize");
-		fileData += '\r';
-	}
-
+	std::vector<std::string> names;   // of the systems, then of their themes
 	for (auto system : SystemData::sSystemVector)
-	{
-		auto defaultView = Settings::getInstance()->getString(system->getName() + ".defaultView");
-		if (!defaultView.empty())
-		{
-			fileData += system->getName();
-			fileData += ".defaultView=";
-			fileData += defaultView;
-			fileData += '\r';
-		}
+		names.push_back(system->getName());
+	for (auto system : SystemData::sSystemVector)
+		names.push_back(system->getThemeFolder());
 
-		auto gridSizeOverride = Settings::getInstance()->getString(system->getName() + ".gridSize");
-		if (!gridSizeOverride.empty())
-		{
-			fileData += system->getName();
-			fileData += ".gridSize=";
-			fileData += gridSizeOverride;
-			fileData += '\r';
-		}
-	}
+	std::vector<EsText> views;
+	for (const auto& name : names)
+		views.push_back(Utils::RustText::view(name));
+	const size_t count = SystemData::sSystemVector.size();
+	const EsTexts chosen = { choices.data(), choices.size() };
+	const EsTexts systems = { views.data(), count };
+	const EsTexts themeFolders = { views.data() + count, count };
+
+	const auto get = [](EsText name, void* out, EsAppend append)
+	{
+		const std::string value = Settings::getInstance()->getString(Utils::RustText::text(name));
+		append(out, Utils::RustText::view(value).data, value.size());
+	};
+	std::string fileData;
+	es_theme_file_write(&chosen, &systems, &themeFolders, get, &fileData, Utils::RustText::append);
 
 	std::string path = Paths::getConfigPath() + "/themesettings";
 	if (!Utils::FileSystem::exists(path))
@@ -125,45 +67,15 @@ void GuiMenuPages::loadSubsetSettings(const std::string& themeName)
 	if (!Utils::FileSystem::exists(fileName))
 		return;
 
-	std::string line;
 	std::ifstream systemConf(fileName);
 	if (systemConf && systemConf.is_open())
 	{
-		while (std::getline(systemConf, line, '\r'))
-		{
-			size_t idx = line.find('=');
-			if (idx == std::string::npos || line.find('#') == 0 || line.find(';') == 0)
-				continue;
-
-			std::string name = line.substr(0, idx);
-			std::string value = line.substr(idx + 1);
-			if (!name.empty() && !value.empty())
-			{
-				if (name == "colorset")
-					Settings::getInstance()->setString("ThemeColorSet", value);
-				else if (name == "iconset")
-					Settings::getInstance()->setString("ThemeIconSet", value);
-				else if (name == "menu")
-					Settings::getInstance()->setString("ThemeMenu", value);
-				else if (name == "systemview")
-					Settings::getInstance()->setString("ThemeSystemView", value);
-				else if (name == "gamelistview")
-					Settings::getInstance()->setString("ThemeGamelistView", value);
-				else if (name == "region")
-					Settings::getInstance()->setString("ThemeRegionName", value);
-				else if (name == "GamelistViewStyle")
-					Settings::getInstance()->setString("GamelistViewStyle", value);
-				else if (name == "DefaultGridSize")
-					Settings::getInstance()->setString("DefaultGridSize", value);
-				else if (name.find(".defaultView") != std::string::npos)
-					Settings::getInstance()->setString(name, value);
-				else if (name.find(".gridSize") != std::string::npos)
-					Settings::getInstance()->setString(name, value);
-				else if (Utils::String::startsWith(name, "subset."))
-					Settings::getInstance()->setString(name, value);
-			}
-		}
+		const std::string content{ std::istreambuf_iterator<char>(systemConf), std::istreambuf_iterator<char>() };
 		systemConf.close();
+
+		const auto set = [](void*, EsText name, EsText value)
+		{ Settings::getInstance()->setString(Utils::RustText::text(name), Utils::RustText::text(value)); };
+		es_theme_file_read(Utils::RustText::view(content), nullptr, set);
 
 		for (auto system : SystemData::sSystemVector)
 		{
