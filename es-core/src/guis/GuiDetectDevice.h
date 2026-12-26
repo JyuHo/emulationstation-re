@@ -12,6 +12,7 @@ class GuiDetectDevice : public GuiComponent
 {
 public:
 	GuiDetectDevice(Window* window, bool firstRun, const std::function<void()>& doneCallback);
+	~GuiDetectDevice() override;
 
 	bool input(InputConfig* config, Input input) override;
 	void update(int deltaTime) override;
