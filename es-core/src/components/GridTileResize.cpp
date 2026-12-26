@@ -2,6 +2,7 @@
 
 #include "resources/TextureResource.h"
 #include "ThemeData.h"
+#include "es_rust_tile.h"
 
 #include <algorithm>
 
@@ -29,27 +30,20 @@ void GridTileComponent::resize()
 
 	bool isDefaultImage = mIsDefaultImage;   // && (mCurrentPath == ":/folder.svg" || mCurrentPath == ":/cartridge.svg");
 
-	float height = (int)(size.y() * currentProperties.Label.size.y());
-	float labelHeight = height;
-
-	if (!currentProperties.Label.Visible || mLabelMerged || currentProperties.Label.size.x() == 0)
-		height = 0;
-
-	float topPadding = currentProperties.Padding.y();
-	float bottomPadding = std::max(currentProperties.Padding.w(), height);
-
-	Vector2f imageOffset = Vector2f(currentProperties.Padding.x(), currentProperties.Padding.y());
-	Vector2f imageSize(size.x() - currentProperties.Padding.x() - currentProperties.Padding.z(), size.y() - topPadding - bottomPadding);
+	const auto& label = currentProperties.Label;
+	const auto& padding = currentProperties.Padding;
+	const EsTile tile = {
+		{ size.x(), size.y() }, { padding.x(), padding.y(), padding.z(), padding.w() },
+		label.size.y(), label.Visible && !mLabelMerged && label.size.x() != 0, isDefaultImage && currentProperties.Image.Loaded
+	};
+	EsTilePlaces places = es_tile_places(&tile);
+	const float labelHeight = places.labelHeight;
+	Vector2f imageOffset(places.place[0], places.place[1]);
+	Vector2f imageSize(places.size[0], places.size[1]);
 
 	// Image
 	if (currentProperties.Image.Loaded)
 	{
-		if (isDefaultImage)
-		{
-			imageOffset.x() += imageSize.x() * 0.05;
-			imageSize.x() *= 0.90;
-		}
-
 		currentProperties.Image.updateImageComponent(mImage, imageOffset, imageSize, false);
 
 		if (mImage != nullptr && isDefaultImage)
@@ -153,47 +147,39 @@ void GridTileComponent::resize()
 		else
 		{
 			mVideo->setOrigin(0.5f, 0.5f);
-			mVideo->setPosition(size.x() / 2.0f, (size.y() - height) / 2.0f);
+			mVideo->setPosition(size.x() / 2.0f, (size.y() - places.labelRoom) / 2.0f);
 
 			if (currentProperties.Image.sizeMode == "size")
-				mVideo->setSize(imageSize.x(), size.y() - topPadding - bottomPadding);
+				mVideo->setSize(imageSize.x(), size.y() - padding.y() - places.bottom);
 			else
-				mVideo->setMaxSize(imageSize.x(), size.y() - topPadding - bottomPadding);
+				mVideo->setMaxSize(imageSize.x(), size.y() - padding.y() - places.bottom);
 		}
 	}
 
 	// Background when SelectionMode == "image"
-	Vector3f bkPosition = Vector3f::Zero();
-	Vector2f bkSize = size;
-
+	EsTileAround around = EsTileAround::Tile;
 	if (mImage != nullptr && currentProperties.SelectionMode == "image" && mImage->getSize() != Vector2f(0, 0))
 	{
-		if (currentProperties.Image.sizeMode == "minSize")
-		{
-			if (!mLabelMerged && currentProperties.Label.Visible)
-				bkSize = Vector2f(size.x(), size.y() - bottomPadding + topPadding);
-		}
-		else
-		{
-			bkPosition = Vector3f(imageOffset.x() - mSelectedProperties.Padding.x(), imageOffset.y() - mSelectedProperties.Padding.y(), 0);
-			bkSize = Vector2f(imageSize.x() + 2 * mSelectedProperties.Padding.x(), imageSize.y() + 2 * mSelectedProperties.Padding.y());
-		}
+		if (currentProperties.Image.sizeMode != "minSize")
+			around = EsTileAround::Picture;
+		else if (!mLabelMerged && label.Visible)
+			around = EsTileAround::TileWithoutLabel;
 	}
+
+	// The picture can have found its own size
+	places.place[0] = imageOffset.x();
+	places.place[1] = imageOffset.y();
+	places.size[0] = imageSize.x();
+	places.size[1] = imageSize.y();
+	float background[4];
+	es_tile_background(&size[0], &places, padding.y(), &mSelectedProperties.Padding[0], around, background);
 
 	// Background when animating
 	if (mSelectedZoomPercent != 1.0f && mAnimPosition.x() != 0 && mAnimPosition.y() != 0 && mSelected)
-	{
-		float x = mPosition.x() + bkPosition.x();
-		float y = mPosition.y() + bkPosition.y();
+		es_tile_slide(&mAnimPosition[0], &mPosition[0], mSelectedZoomPercent, background);
 
-		x = mAnimPosition.x() * (1.0 - mSelectedZoomPercent) + x * mSelectedZoomPercent;
-		y = mAnimPosition.y() * (1.0 - mSelectedZoomPercent) + y * mSelectedZoomPercent;
-
-		bkPosition = Vector3f(x - mPosition.x(), y - mPosition.y(), 0);
-	}
-
-	mBackground.setPosition(bkPosition);
-	mBackground.setSize(bkSize);
+	mBackground.setPosition(background[0], background[1]);
+	mBackground.setSize(background[2], background[3]);
 
 	currentProperties.Background.updateNinePatchComponent(&mBackground);
 	/*

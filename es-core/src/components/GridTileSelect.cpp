@@ -2,6 +2,7 @@
 
 #include "resources/TextureResource.h"
 #include "ThemeData.h"
+#include "es_rust_tile.h"
 
 #include <algorithm>
 
@@ -137,43 +138,22 @@ Vector3f GridTileComponent::getBackgroundPosition()
 	return Vector3f(mBackground.getPosition().x() + mPosition.x(), mBackground.getPosition().y() + mPosition.y(), 0);
 }
 
-static Vector2f mixVectors(const Vector2f& def, const Vector2f& sel, float percent)
+static Vector2f mixVectors(Vector2f def, const Vector2f& sel, float percent)
 {
-	if (def == sel || percent == 0)
-		return def;
-
-	if (percent == 1)
-		return sel;
-
-	float x = def.x() * (1.0 - percent) + sel.x() * percent;
-	float y = def.y() * (1.0 - percent) + sel.y() * percent;
-	return Vector2f(x, y);
+	es_tile_mix(&def[0], &sel[0], 2, percent);
+	return def;
 }
 
-static Vector4f mixVectors(const Vector4f& def, const Vector4f& sel, float percent)
+static Vector4f mixVectors(Vector4f def, const Vector4f& sel, float percent)
 {
-	if (def == sel || percent == 0)
-		return def;
-
-	if (percent == 1)
-		return sel;
-
-	float x = def.x() * (1.0 - percent) + sel.x() * percent;
-	float y = def.y() * (1.0 - percent) + sel.y() * percent;
-	float z = def.z() * (1.0 - percent) + sel.z() * percent;
-	float w = def.w() * (1.0 - percent) + sel.w() * percent;
-	return Vector4f(x, y, z, w);
+	es_tile_mix(&def[0], &sel[0], 4, percent);
+	return def;
 }
 
-static float mixFloat(const float def, const float sel, float percent)
+static float mixFloat(float def, const float sel, float percent)
 {
-	if (def == sel || percent == 0)
-		return def;
-
-	if (percent == 1)
-		return sel;
-
-	return def * (1.0 - percent) + sel * percent;
+	es_tile_mix(&def, &sel, 1, percent);
+	return def;
 }
 
 void GridImageProperties::mixProperties(GridImageProperties& def, GridImageProperties& sel, float percent)
