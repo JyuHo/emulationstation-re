@@ -30,7 +30,7 @@ void GuiOnlineChallenges::open(size_t index)
 	const auto& challenge = mList.challenges[index];
 	const auto known = mRankings.find(index);
 	read(known != mRankings.end() ? known->second : Challenges::Ranking());
-	if (!challenge->fromServer || known != mRankings.end())
+	if (!challenge->isRanked() || known != mRankings.end())
 		return;
 
 	// once this page is shown, the first time

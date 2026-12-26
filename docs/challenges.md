@@ -25,12 +25,17 @@ They are in `resources/challenges`:
 | *Metal Slug X* | Arcade, FBNeo | On the continue screen. What is played after a continue does not count |
 | *Streets of Rage 2* | Mega Drive, Genesis Plus GX | On the continue screen. Only in NORMAL with 3 lives, as the game starts |
 
+Their ranking is on the server of ES-ONLINE, and on [its web page](https://es-re-versus.es-versus.workers.dev). With a
+[profile](online.md#the-profile), ES sends your best run that counts (the score, how long it took, and whether the game was finished) when the
+page of the challenge opens and after a game. Without a profile, ES only reads the ranking. When the server does not answer, you see your own
+scores.
+
 They need the same files as VERSUS and CO-OP, that ES recognizes by their content: see [versus.md](versus.md).
 
 ## Add a challenge
 
 Put a `.json` file in the `challenges` folder of the data of ES. The menu shows the path when there is no challenge. One with
-the `id` of a challenge of ES takes its place.
+the `id` of a challenge of ES takes its place, and its scores stay on your computer.
 
 ```json
 {
@@ -90,10 +95,10 @@ play the challenge once, with a continue, before giving it to others.
 
 A continue is seen when the score loses more than half of its value during a run.
 
-## Use a server
+## Use your own server
 
 **MAIN MENU > ACCOUNTS & SERVICES > CHALLENGES** has the address, the name of the player and the access key. Without an
-address, ES asks nothing to anybody. ES then uses:
+address, only the challenges of ES have a ranking. With one, ES uses:
 
 | Request | Answer |
 | --- | --- |

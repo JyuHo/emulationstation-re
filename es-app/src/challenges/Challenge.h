@@ -23,17 +23,25 @@ class Challenge
 		Over
 	};
 
-	// The right definitions of a JSON text: one, or the list of a server. The errors tell about the others.
-	static std::vector<std::shared_ptr<const Challenge>> read(std::string_view json, bool fromServer, std::vector<std::string>& errors);
+	// Who gave the definition, and so where its scores go
+	enum class Source
+	{
+		Player,     // a file of theirs: nowhere
+		Official,   // ES: the server of ES-ONLINE
+		Server      // the server of the player: there
+	};
 
-	Challenge(EsChallenge* challenge, bool fromServer);
+	// The right definitions of a JSON text: one, or the list of a server. The errors tell about the others.
+	static std::vector<std::shared_ptr<const Challenge>> read(std::string_view json, Source source, std::vector<std::string>& errors);
+
+	Challenge(EsChallenge* challenge, Source source);
 
 	const std::string id;
 	const std::string name;
 	const std::string description;
 	const std::string system;
 	const std::string core;
-	const bool fromServer;   // its scores go there
+	const Source source;
 
 	std::vector<std::string> games() const;    // names of files, without extension
 	std::vector<std::string> hashes() const;   // MD5, none when any file is right
@@ -42,13 +50,18 @@ class Challenge
 	// "days" are the ones left before it starts or ends, or -1
 	State state(int64_t& days) const;
 
+	bool isRanked() const
+	{
+		return source != Source::Player;
+	}
+
 	const EsChallenge* get() const
 	{
 		return mChallenge.get();
 	}
 
   private:
-	Challenge(EsChallenge* challenge, const EsChallengeInfo& info, bool fromServer);
+	Challenge(EsChallenge* challenge, const EsChallengeInfo& info, Source source);
 
 	std::unique_ptr<EsChallenge, void (*)(EsChallenge*)> mChallenge;
 };

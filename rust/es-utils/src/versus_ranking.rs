@@ -1,4 +1,4 @@
-//! The ranking of the matches: what ES says to the server (`server/`) while a match is played, and the best players that the
+//! The ranking of the matches: what ES says to the server while a match is played, and the best players that the
 //! server gives. The server counts a match when both computers say the same.
 
 use crate::json::Json;

@@ -36,7 +36,7 @@ static const char* const DEFINITION = R"({"format":1,"id":"tap","name":"Tap é",
 
 static std::vector<std::shared_ptr<const Challenge>> readList(std::vector<std::string>& errors)
 {
-	return Challenge::read("{\"challenges\":[" + std::string(DEFINITION) + ",{\"id\":\"wrong\"}]}", true, errors);
+	return Challenge::read("{\"challenges\":[" + std::string(DEFINITION) + ",{\"id\":\"wrong\"}]}", Challenge::Source::Server, errors);
 }
 
 static void testDefinitions()
@@ -47,7 +47,7 @@ static void testDefinitions()
 	CHECK(errors[0].starts_with("wrong: "));
 
 	const Challenge& challenge = *list.at(0);
-	CHECK(challenge.id == "tap" && challenge.name == "Tap é" && challenge.core == "gambatte" && challenge.fromServer);
+	CHECK(challenge.id == "tap" && challenge.name == "Tap é" && challenge.core == "gambatte" && challenge.isRanked());
 	CHECK((challenge.games() == std::vector<std::string>{ "Tap", "Tap 2" }));
 	CHECK((challenge.hashes() == std::vector<std::string>{ "abcd" }));
 	CHECK(challenge.coreOptions().at("a") == "b");
@@ -55,7 +55,7 @@ static void testDefinitions()
 	CHECK(challenge.state(days) == Challenge::State::Over && days == -1);
 
 	errors.clear();
-	CHECK(Challenge::read("", false, errors).empty() && errors.size() == 1);
+	CHECK(Challenge::read("", Challenge::Source::Player, errors).empty() && errors.size() == 1);
 }
 
 // Answers as RetroArch does: the score is 10 more at each reading

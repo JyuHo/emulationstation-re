@@ -7,7 +7,6 @@ fine, accent ambré et lettrage monochrome.
 | --- | --- | --- |
 | `resources/logo.png` (1920×1080, splash de démarrage) | `logo.py` → `logo.svg` | `python3 logo.py && rsvg-convert -o ../../resources/logo.png logo.svg` |
 | `resources/splash.svg` (icône 720×720) | `splash.py` | `python3 splash.py` |
-| `server/site/logo.svg` et `icon.svg` (ES-ONLINE, page web) | `online.py` | `python3 online.py` |
 | `docs/es-re-banner.png` (2400×600, bannière du README) | `banner.py` → `banner.svg` | `python3 banner.py && rsvg-convert -o ../../docs/es-re-banner.png banner.svg` |
 
 - Les lettres « ES-RE » (E, S, R, O, N, L, I, e, tiret, deux-points) sont dessinées à la main dans

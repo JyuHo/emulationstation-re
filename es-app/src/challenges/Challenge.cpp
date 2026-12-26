@@ -12,29 +12,29 @@ namespace
 	struct Reading
 	{
 		std::vector<std::shared_ptr<const Challenge>> challenges;
-		bool fromServer;
+		Challenge::Source source;
 	};
 }   // namespace
 
-Challenge::Challenge(EsChallenge* challenge, bool fromServer)
-    : Challenge(challenge, es_challenge_info(challenge), fromServer)
+Challenge::Challenge(EsChallenge* challenge, Source source)
+    : Challenge(challenge, es_challenge_info(challenge), source)
 {
 }
 
-Challenge::Challenge(EsChallenge* challenge, const EsChallengeInfo& info, bool fromServer)
+Challenge::Challenge(EsChallenge* challenge, const EsChallengeInfo& info, Source source)
     : id(RustText::text(info.id)), name(RustText::text(info.name)), description(RustText::text(info.description)),
-      system(RustText::text(info.system)), core(RustText::text(info.core)), fromServer(fromServer),
+      system(RustText::text(info.system)), core(RustText::text(info.core)), source(source),
       mChallenge(challenge, es_challenge_close)
 {
 }
 
-std::vector<std::shared_ptr<const Challenge>> Challenge::read(std::string_view json, bool fromServer, std::vector<std::string>& errors)
+std::vector<std::shared_ptr<const Challenge>> Challenge::read(std::string_view json, Source source, std::vector<std::string>& errors)
 {
-	Reading reading{ {}, fromServer };
+	Reading reading{ {}, source };
 	auto add = [](void* out, EsChallenge* challenge) noexcept
 	{
 		auto reading = static_cast<Reading*>(out);
-		reading->challenges.push_back(std::make_shared<const Challenge>(challenge, reading->fromServer));
+		reading->challenges.push_back(std::make_shared<const Challenge>(challenge, reading->source));
 	};
 	es_challenges_read(RustText::view(json), &reading, add, &errors, RustText::addItem);
 	return std::move(reading.challenges);

@@ -8,8 +8,10 @@ void GuiOnlineChallenges::read(const Challenges::Ranking& ranking)
 {
 	const auto& challenge = mList.challenges[mCursor];
 	int64_t days = 0;
-	mDetails = { Challenges::findGame(*challenge), challenge->state(days) == Challenge::State::Running, ranking, Challenges::history().runs(challenge->id), {}, {} };
-	if (challenge->fromServer)
+	mDetails = { Challenges::findGame(*challenge), challenge->state(days) == Challenge::State::Running, ranking, Challenges::history().runs(challenge->id), {}, {}, false };
+	// when the server does not answer, the player still sees their own scores
+	mDetails.isRanking = challenge->isRanked() && (ranking.error.empty() || !ranking.scores.empty() || mDetails.runs.empty());
+	if (mDetails.isRanking)
 		addRanking();
 	else
 		addRuns();
@@ -23,16 +25,17 @@ void GuiOnlineChallenges::addRuns()
 			mDetails.rows.push_back({ std::to_string(mDetails.rows.size() + 1), Utils::Time::timeToString(run.time, Utils::Time::getSystemDateFormat(true)), std::to_string(run.score) });
 }
 
-void GuiOnlineChallenges::addRanking()
+// The server of the player only gives names, and does not say who was first
+void GuiOnlineChallenges::addServerRanking()
 {
-	const auto& ranking = mDetails.ranking;
+	const auto& scores = mDetails.ranking.scores;
 	const std::string player = SystemConf::getInstance()->get(Challenges::CONF_PLAYER);
-	int64_t rank = 0;
-	for (size_t i = 0; i < ranking.scores.size(); i++)
+	size_t rank = 0;
+	for (size_t i = 0; i < scores.size(); i++)
 	{
-		const ChallengeScore& score = ranking.scores[i];
-		if (i == 0 || score.score != ranking.scores[i - 1].score)   // the same score has the same rank
-			rank = static_cast<int64_t>(i) + 1;
+		const ChallengeScore& score = scores[i];
+		if (i == 0 || score.score != scores[i - 1].score)   // the same score has the same rank
+			rank = i + 1;
 		const bool isPlayer = !player.empty() && score.player == player;
 		if (isPlayer && mDetails.rank.empty())
 			mDetails.rank = std::to_string(rank);

@@ -2051,6 +2051,23 @@ extern "C"
 	    void* out, EsAppend append);
 	void es_versus_ticket(EsText answer, void* out, EsAppend append);
 	int32_t es_versus_waiting(EsText answer, const EsVersus* versus);   // how many players, or -1 when the answer is wrong
+	// The ranking of the challenges of ES, on the same server. The run is only given for a player who has a key
+	struct EsChallengeBest
+	{
+		int64_t score;   // 0 when there is none
+		int64_t seconds;
+		bool finished;
+	};
+
+	struct EsChallengeOwn
+	{
+		uint32_t place;   // from 1, or 0 when the server has no score of the player
+		int64_t score;
+	};
+
+	void es_challenge_ask_ranking(EsText id, const EsVersusPlayer* player, const EsChallengeBest* best, void* out, EsAppend append);
+	bool es_challenge_ranking(EsText answer, EsChallengeOwn* own, void* out, EsAddChallengeScore add);
+
 	EsVersusSearchState es_versus_search_state(EsText answer, void* out, EsSetVersusOpponent set);
 
 	// The ranking of the matches

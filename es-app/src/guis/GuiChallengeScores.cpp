@@ -54,7 +54,7 @@ void GuiChallenge::addRanking()
 	for (size_t i = 0; i < std::min(mRanking.scores.size(), MAX_SCORES); i++)
 	{
 		const ChallengeScore& score = mRanking.scores[i];
-		if (i == 0 || score.score != mRanking.scores[i - 1].score)   // the same score has the same rank
+		if (mChallenge->source == Challenge::Source::Official || i == 0 || score.score != mRanking.scores[i - 1].score)   // see GuiOnlineChallengesRanking.cpp
 			rank = static_cast<int64_t>(i) + 1;
 		addWithLabel(std::to_string(rank) + ". " + score.player, GuiChallengeText::makeText(mWindow, std::to_string(score.score)));
 	}

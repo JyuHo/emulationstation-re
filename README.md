@@ -98,7 +98,7 @@ ES-RE comes without any game or BIOS: use your own copies.
 | [Save states](docs/savestates.md) | [Examples of systems](SYSTEMS.md) |
 | [Decorations and shaders](docs/decorations-shaders.md) | [The game launcher](es-launcher/README.md) |
 | [RomM](docs/romm-integration.md) | [The Rust code](rust/README.md) |
-| [Rendering](docs/render-improvements.md) | [The matchmaking server](server/README.md) |
+| [Rendering](docs/render-improvements.md) | [The rankings](https://es-re-versus.es-versus.workers.dev) |
 
 ## Take part
 

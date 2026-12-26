@@ -18,6 +18,7 @@ mod bindings;
 mod carousel_logos;
 mod catalog;
 mod challenge;
+mod challenge_ranking;
 mod collections;
 mod compare;
 mod component;

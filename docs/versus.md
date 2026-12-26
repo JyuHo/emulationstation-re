@@ -227,10 +227,10 @@ ES needs a libcurl with WebSocket, as the ones of Debian 13 and Arch.
 1. **Play with a friend** (done, 2026-12-24): the list of games, a code, the locked configuration. No rank. Two ES on one computer
    played a whole match of *3rd Strike* on the local network, then another one through the public lobby and a relay of RetroArch;
    both showed the right winner. Not tried yet: two computers, a direct connection through a router, a player who leaves.
-2. **Server** (done, 2026-12-24): tickets, quick match, quality of the connection. See [server/](../server/README.md). VERSUS
+2. **Server** (done, 2026-12-24): tickets, quick match, quality of the connection. VERSUS
    shows how many players wait for each game. A player can also wait in the background: ES asks them when there is an opponent, and
    the match starts when both accept.
-3. **Ranked match**: each quick match between two players with a profile counts. See [the rules](../server/README.md#rules). Not done
+3. **Ranked match**: each quick match between two players with a profile counts. See [the rules](https://es-re-versus.es-versus.workers.dev/#rules). Not done
    yet: comparing the state of the two games during the match, against a changed memory, and recording the inputs to settle a
    dispute.
 4. **Flycast** (done, 2026-12-26), then the shortcuts to the PlayStation 3 games.
