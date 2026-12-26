@@ -7,6 +7,7 @@
 #include "math/Vector2f.h"
 #include "math/Vector4f.h"
 
+#include "OldText.h"
 #include "WidgetRecorder.h"
 
 #include "es_rust.h"
@@ -223,8 +224,8 @@ namespace OldLabel
 					mirror.r3().y() = mirror.r3().y() + textSize.y();
 				result.push_back(matrix('m', mirror));
 
-				uint32_t colors[2];
-				es_image_reflection(mColor, es_image_opacity(mOpacity, 255), &mReflection.x(), colors);
+				unsigned int colors[2];
+				OldText::reflection(mColor, mOpacity, mReflection, colors);
 				const float* numbers = &mirror.r0().x();
 				result.push_back({ 'y', { numbers, numbers + 16 }, { colors[0], colors[1] } });
 			}
