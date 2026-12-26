@@ -2,6 +2,7 @@
 
 #include "ControlCenterSaveState.h"
 #include "GuiComponent.h"
+#include "es_rust_panel.h"
 
 #include <functional>
 #include <memory>
@@ -158,32 +159,13 @@ class GuiControlCenter : public GuiComponent
 	int mMainSelected = 0;
 	int mSaveSelected = 0;
 	int mSaveOffset = 0;
-	int mShortcutOffset = 0;
-	int mVisibleShortcutRows = 0;
 	int mStatsElapsed = 0;
 	int mRamPercent = 0;
 	int mVramPercent = 0;
 	bool mRamAvailable = false;
 	bool mVramAvailable = false;
 
-	float mPanelX = 0;
-	float mPanelY = 0;
-	float mPanelW = 0;
-	float mPanelH = 0;
-	float mPad = 0;
-	float mHeaderH = 0;
-	float mRowsY = 0;
-	float mRowH = 0;
-	float mFooterH = 0;
-	float mThumbW = 0;
-	float mThumbH = 0;
-	float mShortcutRowH = 0;
-	float mShortcutIconH = 0;
-	float mStatH = 0;
-	float mStatsTop = 0;
-	float mRamBarY = 0;
-	float mVramBarY = 0;
-	float mStatBarW = 0;
+	EsPanelLayout mLayout = {};
 
 	unsigned int mTextColor = 0xFFFFFFFF;
 	unsigned int mDimColor = 0x999999FF;

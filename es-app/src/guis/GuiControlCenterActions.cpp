@@ -48,8 +48,8 @@ void GuiControlCenter::moveSave(int delta)
 
 void GuiControlCenter::moveShortcuts(int delta)
 {
-	const int maximum = std::max(0, shortcutCount() - mVisibleShortcutRows);
-	mShortcutOffset = std::clamp(mShortcutOffset + delta, 0, maximum);
+	const int maximum = std::max(0, shortcutCount() - mLayout.seenShortcuts);
+	mLayout.firstShortcut = std::clamp(mLayout.firstShortcut + delta, 0, maximum);
 	relayout();
 	refresh();
 }

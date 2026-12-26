@@ -31,17 +31,17 @@ using namespace ControlCenterSystem;
 // string is intentionally compact to fit the small footer row.
 void GuiControlCenter::refreshStats()
 {
-	const MemoryUsage ram = readSystemRam();
-	const MemoryUsage vram = readGpuVram();
+	const EsMemory ram = es_memory_of_machine();
+	const EsMemory vram = readGpuVram();
 	const bool ramWasAvailable = mRamAvailable;
 	const bool vramWasAvailable = mVramAvailable;
 
-	mRamAvailable = ram.available;
-	mVramAvailable = vram.available;
+	mRamAvailable = ram.total > 0;
+	mVramAvailable = vram.total > 0;
 	mRamPercent = ram.percent;
 	mVramPercent = vram.percent;
-	mRamValue->setText(ram.available ? formatUsage(ram) : "");
-	mVramValue->setText(vram.available ? formatUsage(vram) : "");
+	mRamValue->setText(formatUsage(ram));
+	mVramValue->setText(formatUsage(vram));
 
 	if ((ramWasAvailable != mRamAvailable || vramWasAvailable != mVramAvailable) && mPage == Page::Main)
 		relayout();

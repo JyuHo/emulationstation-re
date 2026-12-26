@@ -41,7 +41,7 @@ void GuiControlCenter::openSavePage()
 
 void GuiControlCenter::openShortcutsPage()
 {
-	mShortcutOffset = 0;
+	mLayout.firstShortcut = 0;
 	mPage = Page::Shortcuts;
 	relayout();
 	refresh();
