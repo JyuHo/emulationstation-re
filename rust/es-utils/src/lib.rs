@@ -76,6 +76,7 @@ pub mod list_orders;
 pub mod list_scroll;
 pub mod md5;
 pub mod memory;
+pub mod menu_layout;
 pub mod menu_row;
 pub mod metadata;
 pub mod nintendo64;

@@ -2,7 +2,7 @@
 #include "components/ImageComponent.h"
 #include "components/TextComponent.h"
 #include "ThemeData.h"
-#include "components/MenuComponentMetrics.h"
+#include "components/MenuScreen.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
 
@@ -33,11 +33,11 @@ void MenuComponent::setTitleImage(const std::shared_ptr<ImageComponent>& titleIm
 	}
 
 	mTitleImage = titleImage;
-	mTitleImage->setPadding(TITLE_HEIGHT * 0.15f);
+	mTitleImage->setPadding(getTitleHeight() * 0.15f);
 
 	if (replaceTitle)
 	{
-		mTitleImage->setMaxSize(mSize.x() * 0.85f, TITLE_HEIGHT);
+		mTitleImage->setMaxSize(mSize.x() * 0.85f, getTitleHeight());
 
 		mHeaderGrid->setColWidthPerc(0, 0);
 		mHeaderGrid->setColWidthPerc(1, 1);
@@ -51,10 +51,10 @@ void MenuComponent::setTitleImage(const std::shared_ptr<ImageComponent>& titleIm
 	}
 	else
 	{
-		float width = (float)Math::min((int)Renderer::getScreenHeight(), (int)(Renderer::getScreenWidth() * 0.90f));
-		float iw = TITLE_HEIGHT / width;
+		float width = es_menu_width(menuScreen());
+		float iw = getTitleHeight() / width;
 
-		mTitleImage->setMaxSize(1.3f * iw * mSize.x(), TITLE_HEIGHT);
+		mTitleImage->setMaxSize(1.3f * iw * mSize.x(), getTitleHeight());
 
 		mHeaderGrid->setColWidthPerc(0, 1 - iw);
 		mHeaderGrid->setColWidthPerc(1, iw);
@@ -65,7 +65,7 @@ void MenuComponent::setTitleImage(const std::shared_ptr<ImageComponent>& titleIm
 }
 
 // The subtitle shares the header grid with the title and adds its own height
-// to TITLE_HEIGHT; an empty value restores the single-row header.
+// to the title; an empty value restores the single-row header.
 void MenuComponent::setSubTitle(const std::string& text)
 {
 	if (text.empty())
@@ -98,9 +98,7 @@ void MenuComponent::setSubTitle(const std::string& text)
 	mSubtitle->setSize(Renderer::getScreenWidth() * 0.88f, 0);
 	mSubtitle->setLineSpacing(1.1);
 
-	const float titleHeight = mTitle->getFont()->getLetterHeight() + (mSubtitle ? TITLE_WITHSUB_VERT_PADDING : TITLE_VERT_PADDING);
-
-	mHeaderGrid->setRowHeightPerc(0, titleHeight / TITLE_HEIGHT);
+	mHeaderGrid->setRowHeightPerc(0, es_menu_title_part(menuScreen(), mTitle->getFont()->getLetterHeight(), mSubtitle->getSize().y()));
 
 	if (mTitleImage != nullptr)
 		setTitleImage(mTitleImage);
@@ -110,7 +108,8 @@ void MenuComponent::setSubTitle(const std::string& text)
 
 float MenuComponent::getTitleHeight() const
 {
-	return TITLE_HEIGHT;
+	const float subtitle = mSubtitle ? mSubtitle->getSize().y() : 0;
+	return es_menu_title(menuScreen(), mTitle->getFont()->getLetterHeight(), mSubtitle ? &subtitle : nullptr);
 }
 
 float MenuComponent::getHeaderGridHeight() const

@@ -61,6 +61,7 @@ mod led;
 mod led_brightness;
 mod list;
 mod lists;
+mod menu_layout;
 mod metadata;
 mod notifications;
 mod numbers;
