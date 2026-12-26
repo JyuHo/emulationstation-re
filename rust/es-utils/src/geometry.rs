@@ -11,6 +11,11 @@ pub struct Transform(pub [f32; 16]);
 pub type Vector = [f32; 3];
 
 impl Transform {
+    /// Nothing changes.
+    pub const IDENTITY: Self = Self([
+        1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
+    ]);
+
     fn column(&self, index: usize) -> Vector {
         std::array::from_fn(|row| self.0[index * 4 + row])
     }
@@ -195,7 +200,7 @@ pub struct Screen {
 
 impl Screen {
     /// The place in the window of a rectangle of the screen.
-    fn in_window(&self, rect: Rect) -> Rect {
+    pub(crate) fn in_window(&self, rect: Rect) -> Rect {
         let (x, y) = (self.offset_x + rect.x, self.offset_y + rect.y);
         let Rect { width, height, .. } = rect;
         let (from_right, from_bottom) = (self.window_width, self.window_height);
@@ -362,9 +367,7 @@ fn round_corner(from: (f32, f32), start: f64, radius: f32, add: &mut impl FnMut(
 mod tests {
     use super::*;
 
-    const IDENTITY: Transform = Transform([
-        1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
-    ]);
+    const IDENTITY: Transform = Transform::IDENTITY;
 
     fn placed(x: f32, y: f32, scale: f32) -> Transform {
         let mut transform = IDENTITY;

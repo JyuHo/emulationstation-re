@@ -905,6 +905,20 @@ if(ES_TESTS)
     target_compile_options(es-rust-animation-parity-tests PRIVATE -ffp-contract=off)
     add_test(NAME es-rust-animation-parity-tests COMMAND es-rust-animation-parity-tests)
 
+    add_executable(es-rust-display-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/display_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Transform4x4f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector2f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector3f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector4f.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-display-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-display-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-display-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-display-parity-tests COMMAND es-rust-display-parity-tests)
+
     add_executable(es-rust-geometry-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/geometry_parity_tests.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp

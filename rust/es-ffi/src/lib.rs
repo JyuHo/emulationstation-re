@@ -22,6 +22,7 @@ mod config;
 mod controls;
 mod decorations;
 mod disk;
+mod display;
 mod emulator_choice;
 mod emulator_features;
 mod expression;
