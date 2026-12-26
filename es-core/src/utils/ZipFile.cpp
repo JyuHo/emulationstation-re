@@ -308,9 +308,22 @@ namespace Utils
 			return joined;
 		}
 
+		bool ZipFile::staysInFolder(const std::string& member)
+		{
+			size_t start = 0;
+			while (start <= member.size())
+			{
+				const size_t end = std::min(member.find_first_of("/\\", start), member.size());
+				if (member.compare(start, end - start, "..") == 0)
+					return false;
+				start = end + 1;
+			}
+			return true;
+		}
+
 		bool ZipFile::extract(const std::string& member, const std::string& path, bool pathIsFullPath)
 		{
-			if (mZipFile == nullptr)
+			if (mZipFile == nullptr || (!pathIsFullPath && !staysInFolder(member)))
 				return false;
 
 			auto fullPath = join_path({ path, member });

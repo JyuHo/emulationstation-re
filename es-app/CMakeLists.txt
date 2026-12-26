@@ -1139,6 +1139,21 @@ if(ES_TESTS)
     target_link_libraries(es-core-damaged-values-tests PRIVATE SDL3::SDL3)
     add_test(NAME es-core-damaged-values-tests COMMAND es-core-damaged-values-tests)
 
+    add_executable(es-core-zip-tests
+        ${CMAKE_SOURCE_DIR}/es-core/tests/zip_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemCache.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemDirectory.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemPath.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemRelative.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemStat.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/ZipFile.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5_transform.cpp
+        ${ES_STRINGUTIL_SOURCES})
+    target_include_directories(es-core-zip-tests PRIVATE
+        ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    add_test(NAME es-core-zip-tests COMMAND es-core-zip-tests)
+
     add_executable(es-core-full-disk-tests
         ${CMAKE_SOURCE_DIR}/es-core/tests/full_disk_tests.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemArchive.cpp
