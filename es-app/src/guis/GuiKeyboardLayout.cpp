@@ -1,5 +1,6 @@
 #include "Paths.h"
 #include "GuiKeyboardLayout.h"
+#include "KeyboardCursor.h"
 
 // On-screen keyboard layout picker: draws an SVG keyboard, moves a cursor with the direction
 // buttons and returns the selected key names. The x button toggles a combination, y clears the
@@ -256,19 +257,9 @@ bool GuiKeyboardLayout::input(InputConfig* config, Input input)
 	}
 	else if (config->isMappedLike("up", input) && input.value != 0)
 	{
-		y--;
-
-		while (y > 0 && (kbLayout[y][x] == current || kbLayout[y][x] == ""))
-			y--;
-
-		if (y < 0)
-			y = kbLayout.size() - 1;
-
-		if (x >= (int)kbLayout[y].size())
-			x = kbLayout[y].size() - 1;
-
-		while (x > 0 && kbLayout[y][x] == "")
-			x--;
+		const KeyboardCursor cursor = moveKeyboardCursorUp(kbLayout, { x, y });
+		x = cursor.x;
+		y = cursor.y;
 	}
 
 	if (x != mX || y != mY)
