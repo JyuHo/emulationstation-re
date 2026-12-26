@@ -19,7 +19,7 @@
 bool GuiComponent::isLaunchTransitionRunning = false;
 
 GuiComponent::GuiComponent(Window* window)
-    : mWindow(window), mParent(nullptr), mExtraType(ExtraType::BUILTIN), mMousePressed(false), mStoryboardAnimator(nullptr)
+    : mWindow(window), mExtraType(ExtraType::BUILTIN), mMousePressed(false), mStoryboardAnimator(nullptr)
 {
 }
 
@@ -35,8 +35,8 @@ GuiComponent::~GuiComponent()
 		mStoryboardAnimator = nullptr;
 	}
 
-	if (mParent)
-		mParent->removeChild(this);
+	if (getParent())
+		getParent()->removeChild(this);
 
 	for (int i = (int)getChildCount() - 1; i >= 0; i--)
 	{
@@ -62,11 +62,8 @@ GuiComponent::~GuiComponent()
 // default child-first behavior is still wanted.
 bool GuiComponent::input(InputConfig* config, Input input)
 {
-	for (auto it = mChildren.cbegin(), next_it = it; it != mChildren.cend(); it = next_it)
-	{
-		++next_it;
-		TRYCATCH("GuiComponent::input", if ((*it)->input(config, input)) return true)
-	}
+	for (auto child : mChildren)
+		TRYCATCH("GuiComponent::input", if (child->input(config, input)) return true)
 
 	return false;
 }
@@ -94,11 +91,8 @@ void GuiComponent::updateChildren(int deltaTime)
 		sortChildren();
 	}
 
-	for (auto it = mChildren.cbegin(), next_it = it; it != mChildren.cend(); it = next_it)
-	{
-		++next_it;
-		TRYCATCH("GuiComponent::updateChildren", (*it)->update(deltaTime))
-	}
+	for (auto child : mChildren)
+		TRYCATCH("GuiComponent::updateChildren", child->update(deltaTime))
 }
 
 void GuiComponent::update(int deltaTime)
@@ -151,8 +145,8 @@ std::string GuiComponent::getValue() const
 
 void GuiComponent::textInput(const char* text)
 {
-	for (auto iter = mChildren.cbegin(); iter != mChildren.cend(); iter++)
-		(*iter)->textInput(text);
+	for (auto child : mChildren)
+		child->textInput(text);
 }
 
 bool GuiComponent::storyBoardExists(const std::string& name, const std::string& propertyName)
@@ -263,11 +257,7 @@ void GuiComponent::topWindow(bool isTop)
 
 bool GuiComponent::isChild(GuiComponent* cmp)
 {
-	for (auto i = mChildren.cbegin(); i != mChildren.cend(); i++)
-		if (*i == cmp)
-			return true;
-
-	return false;
+	return cmp != nullptr && es_component_has_child(mState.get(), cmp->mState.get());
 }
 
 void GuiComponent::onPositionChanged()

@@ -2,7 +2,8 @@
 #ifndef ES_RUST_COMPONENT_H
 #define ES_RUST_COMPONENT_H
 
-// Part of es_rust.h: what a component of the interface keeps (es-utils/src/component.rs and component_state.rs).
+// Part of es_rust.h: what a component of the interface keeps (es-utils/src/component.rs and component_state.rs), and what is in it
+// (es-ffi/src/component_tree.rs).
 
 #include "es_rust_text.h"
 
@@ -82,8 +83,14 @@ extern "C"
 		bool isToSort;   // the order of the children has changed
 		bool isUnderMouse;
 		bool clipsChildren;
+
+		// Changed by the functions below only
+		void* owner;   // the C++ object
+		EsComponent* parent;
+		EsComponent* const* children;   // the last one is drawn over the others
+		size_t childCount;
 	};
-	EsComponent* es_component_new();
+	EsComponent* es_component_new(void* owner);
 	void es_component_free(EsComponent* component);
 	void es_component_update_transform(EsComponent* component, const float turned[2]);   // turned: the size for the rotation
 	uint8_t es_component_seen_opacity(const EsComponent* component);
@@ -92,6 +99,15 @@ extern "C"
 	EsComponentValue es_component_read(const EsComponent* component, EsText name, const EsComponentSpace* space);
 	// What the property changes: the caller does it
 	EsComponentChange es_component_write(EsComponent* component, EsText name, const EsComponentValue* value, const EsComponentSpace* space);
+
+	// What is in what
+	void es_component_add_child(EsComponent* component, EsComponent* child);      // takes it out of where it was
+	bool es_component_remove_child(EsComponent* component, EsComponent* child);   // false if it was in another one
+	void es_component_set_parent(EsComponent* child, EsComponent* parent);        // the list of the parent does not change
+	void es_component_clear_children(EsComponent* component);
+	bool es_component_has_child(const EsComponent* component, const EsComponent* child);
+	void es_component_set_z_index(EsComponent* component, float index);
+	void es_component_sort_children(EsComponent* component);
 }
 
 #endif   // ES_RUST_COMPONENT_H

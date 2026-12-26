@@ -1187,6 +1187,12 @@ if(ES_TESTS)
     target_compile_options(es-rust-component-parity-tests PRIVATE -ffp-contract=off)
     add_test(NAME es-rust-component-parity-tests COMMAND es-rust-component-parity-tests)
 
+    add_executable(es-rust-component-tree-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/component_tree_parity_tests.cpp)
+    target_include_directories(es-rust-component-tree-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-component-tree-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-component-tree-parity-tests COMMAND es-rust-component-tree-parity-tests)
+
     add_executable(es-rust-inputs-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/inputs_parity_tests.cpp
         ${ES_STRINGUTIL})
