@@ -129,6 +129,7 @@ mod versus;
 mod versus_ranking;
 mod versus_tunnel;
 mod video;
+mod view_stage;
 mod viewers;
 mod widget;
 mod widgets;

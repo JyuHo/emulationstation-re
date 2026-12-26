@@ -88,7 +88,7 @@ void ISimpleGameListView::showSelectedGameSaveSnapshots()
 void ISimpleGameListView::launchSelectedGame()
 {
 	// Don't launch game if transition is still running
-	if (ViewController::get()->isAnimationPlaying(0))
+	if (ViewController::get()->isInTransition())
 		return;
 
 	FileData* cursor = getCursor();

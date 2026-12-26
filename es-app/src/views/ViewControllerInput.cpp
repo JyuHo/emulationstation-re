@@ -1,9 +1,5 @@
 #include "views/ViewController.h"
 
-#include "animations/Animation.h"
-#include "animations/LambdaAnimation.h"
-#include "animations/LaunchAnimation.h"
-#include "animations/MoveCameraAnimation.h"
 #include "guis/GuiMenu.h"
 #include "views/gamelist/DetailedGameListView.h"
 #include "views/gamelist/IGameListView.h"
@@ -53,7 +49,7 @@ void ViewController::changeVolume(int increment)
 
 bool ViewController::input(InputConfig* config, Input input)
 {
-	if (mLockInput)
+	if (mSeen.isLocked)
 		return true;
 
 	// If we receive a button pressure for a non configured joystick, suggest the joystick configuration
@@ -121,77 +117,6 @@ bool ViewController::input(InputConfig* config, Input input)
 	return false;
 }
 
-void ViewController::update(int deltaTime)
-{
-	mSize = Vector2f(Renderer::getScreenWidth(), Renderer::getScreenHeight());
-
-	if (mCurrentView)
-		mCurrentView->update(deltaTime);
-
-	updateSelf(deltaTime);
-
-	if (mDeferPlayViewTransitionTo != nullptr)
-	{
-		if (mCurrentView)
-			mCurrentView->onHide();
-
-		mCurrentView = mDeferPlayViewTransitionTo;
-		mDeferPlayViewTransitionTo = nullptr;
-
-		playViewTransition(false);
-	}
-}
-
-void ViewController::render(const Transform4x4f& parentTrans)
-{
-	Transform4x4f trans = mCamera * parentTrans;
-	Transform4x4f transInverse;
-	transInverse.invert(trans);
-
-	// camera position, position + size
-	Vector3f viewStart = transInverse.translation();
-	Vector3f viewEnd = transInverse * Vector3f((float)Renderer::getScreenWidth(), (float)Renderer::getScreenHeight(), 0);
-
-	if (!isAnimationPlaying(0) && mCurrentView != nullptr)
-	{
-		mCurrentView->render(trans);
-	}
-	else
-	{
-		// draw systemview
-		getSystemListView()->render(trans);
-
-		// draw gamelists
-		for (auto it = mGameListViews.cbegin(); it != mGameListViews.cend(); it++)
-		{
-			// clipping
-			Vector3f guiStart = it->second->getPosition();
-			Vector3f guiEnd = it->second->getPosition() + Vector3f(it->second->getSize().x(), it->second->getSize().y(), 0);
-
-			//	if (guiEnd.x() >= viewStart.x() && guiEnd.y() >= viewStart.y() && guiStart.x() <= viewEnd.x() && guiStart.y() <= viewEnd.y())
-			if (guiEnd.x() > viewStart.x() && guiEnd.y() > viewStart.y() && guiStart.x() < viewEnd.x() && guiStart.y() < viewEnd.y())
-				it->second->render(trans);
-		}
-	}
-
-	// the help bar is outside the camera, so it fades out instead of zooming with the view at launch
-	if (mWindow->peekGui() == this)
-		mWindow->renderHelpPromptsEarly(parentTrans, mLockInput ? (unsigned char)((1.0f - sqrtf(mFadeOpacity)) * 255) : 255);
-
-	// fade out
-	if (mFadeOpacity)
-	{
-		if (!Settings::getInstance()->getBool("HideWindow") && mLockInput)   // We're launching a game
-			mWindow->renderSplashScreen(mFadeOpacity, false);
-		else
-		{
-			unsigned int fadeColor = 0x00000000u | (unsigned char)(mFadeOpacity * 255);
-			Renderer::setMatrix(parentTrans);
-			Renderer::drawRect(0.0f, 0.0f, Renderer::getScreenWidth(), Renderer::getScreenHeight(), fadeColor, fadeColor);
-		}
-	}
-}
-
 std::vector<HelpPrompt> ViewController::getHelpPrompts()
 {
 	std::vector<HelpPrompt> prompts;
@@ -219,7 +144,7 @@ bool ViewController::hitTest(int x, int y, Transform4x4f& parentTransform, std::
 {
 	bool ret = false;
 
-	Transform4x4f trans = mCamera * parentTransform;
+	Transform4x4f trans = camera() * parentTransform;
 
 	//	Skip ViewController rect
 

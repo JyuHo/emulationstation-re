@@ -5,9 +5,12 @@
 #include "renderers/Renderer.h"
 #include "FileData.h"
 #include "GuiComponent.h"
+#include "es_rust_stage.h"
+#include "views/StartingGame.h"
 #include <vector>
 #include <functional>
 #include <future>
+#include <memory>
 
 class IGameListView;
 class ISimpleGameListView;
@@ -130,6 +133,10 @@ class ViewController : public GuiComponent
 
 	SystemData* getSelectedSystem();
 	ViewMode getViewMode();
+	bool isInTransition() const
+	{
+		return mSeen.isMoving;
+	}
 
 	static void reloadAllGames(Window* window, bool deleteCurrentGui = false, bool doCallExternalTriggers = false, bool updateGameLists = false);
 
@@ -143,7 +150,17 @@ class ViewController : public GuiComponent
 	ViewController(Window* window);
 	static ViewController* sInstance;
 
-	void playViewTransition(bool forceImmediate);
+	// The stage, in Rust: where the camera is, the transitions between the views and the start of a game
+	Transform4x4f camera() const;
+	void playViewTransition();
+	void updateStage(int deltaTime);
+	void renderViews(const Transform4x4f& trans);
+	void renderFade(const Transform4x4f& parentTrans);
+
+	void leaveForGame(StartingGame starting);
+	void startGame();
+	void comeBackFromGame();
+
 	bool doLaunchGame(FileData* game, LaunchGameOptions options);
 	bool checkLaunchOptions(FileData* game, const LaunchGameOptions& options, Vector3f center, Vector2f targetSize);
 	std::shared_future<bool> checkMissingBiosAsync(FileData* game);
@@ -156,9 +173,9 @@ class ViewController : public GuiComponent
 	std::map<SystemData*, std::shared_ptr<IGameListView>> mGameListViews;
 	std::shared_ptr<SystemView> mSystemListView;
 
-	Transform4x4f mCamera;
-	float mFadeOpacity;
-	bool mLockInput;
+	std::unique_ptr<EsStage, decltype(&es_stage_free)> mStage;
+	const EsStageSeen& mSeen;
+	StartingGame mStarting;
 	std::shared_ptr<GuiComponent> mDeferPlayViewTransitionTo;
 	State mState;
 };

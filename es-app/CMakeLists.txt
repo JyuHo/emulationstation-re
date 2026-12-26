@@ -239,12 +239,9 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/GameNameFormatter.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/GamePictures.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemView.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/views/StartingGame.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/ViewController.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/UIModeController.h
-
-    # Animations
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/animations/LaunchAnimation.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/animations/MoveCameraAnimation.h
 
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystem.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemXml.h # batocera
@@ -883,6 +880,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/ViewControllerLists.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/ViewControllerListsCreate.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/ViewControllerInput.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/ViewControllerStage.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/ViewControllerReload.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/UIModeController.cpp
 
