@@ -35,8 +35,7 @@
 #include "utils/StringUtil.h"
 
 Window::Window()
-    : mScreenSaver(nullptr), mRenderScreenSaver(false), mFrameTimeElapsed(0), mFrameCountElapsed(0),
-      mAverageDeltaTime(10), mClockElapsed(0), mNormalizeNextUpdate(false), mAllowSleep(true), mSleeping(false), mTimeSinceLastInput(0), mMouseCapture(nullptr), mMenuBackgroundShaderTextureCache(-1)
+    : mScreenSaver(nullptr), mRenderScreenSaver(false), mClockElapsed(0), mNormalizeNextUpdate(false), mAllowSleep(true), mSleeping(false), mTimeSinceLastInput(0), mMouseCapture(nullptr), mMenuBackgroundShaderTextureCache(-1)
 {
 	mTransitionOffset = 0;
 

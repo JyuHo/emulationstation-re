@@ -15,6 +15,7 @@
 #include "es_rust_text.h"
 #include "es_rust_theme.h"
 #include "es_rust_views.h"
+#include "es_rust_window.h"
 #include "es_rust_xml.h"
 
 extern "C"

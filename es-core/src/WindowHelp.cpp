@@ -23,6 +23,8 @@
 #include "guis/GuiMsgBox.h"
 #include "components/VolumeInfoComponent.h"
 #include "Splash.h"
+#include "es_rust_window.h"
+#include "utils/RustText.h"
 #include "PowerSaver.h"
 #include "renderers/Renderer.h"
 #include "utils/FileSystemUtil.h"
@@ -47,70 +49,22 @@ void Window::setHelpPrompts(const std::vector<HelpPrompt>& prompts, const HelpSt
 
 	mClockElapsed = -1;
 
-	std::vector<HelpPrompt> addPrompts;
+	std::vector<EsHelpPrompt> list;
+	for (const auto& prompt : prompts)
+		list.push_back({ Utils::RustText::view(prompt.first), Utils::RustText::view(prompt.second) });
 
-	std::map<std::string, bool> inputSeenMap;
-	std::map<std::string, int> mappedToSeenMap;
-	for (auto it = prompts.cbegin(); it != prompts.cend(); it++)
+	// The prompts to show, in their order: [dpad_all] [dpad_u/d] [dpad_l/r] [a/b/x/y/l/r] [start/select] from the end
+	struct Shown
 	{
-		// only add it if the same icon hasn't already been added
-		if (inputSeenMap.emplace(it->first, true).second)
-		{
-			// this symbol hasn't been seen yet, what about the action name?
-			auto mappedTo = mappedToSeenMap.find(it->second);
-			if (mappedTo != mappedToSeenMap.cend())
-			{
-				// yes, it has!
-
-				// can we combine? (dpad only)
-				if ((it->first == "up/down" && addPrompts.at(mappedTo->second).first == "left/right") ||
-				    (it->first == "left/right" && addPrompts.at(mappedTo->second).first == "up/down"))
-				{
-					// yes!
-					addPrompts.at(mappedTo->second).first = "up/down/left/right";
-					// don't need to add this to addPrompts since we just merged
-				}
-				else
-				{
-					// no, we can't combine!
-					addPrompts.push_back(*it);
-				}
-			}
-			else
-			{
-				// no, it hasn't!
-				mappedToSeenMap.emplace(it->second, (int)addPrompts.size());
-				addPrompts.push_back(*it);
-			}
-		}
-	}
-
-	// sort prompts so it goes [dpad_all] [dpad_u/d] [dpad_l/r] [a/b/x/y/l/r] [start/select]
-	std::sort(addPrompts.begin(), addPrompts.end(), [](const HelpPrompt& a, const HelpPrompt& b) -> bool
+		const std::vector<HelpPrompt>& from;
+		std::vector<HelpPrompt> prompts;
+	};
+	Shown shown = { prompts, {} };
+	es_window_help({ list.data(), list.size() }, Utils::RustText::view(BUTTON_OK), Utils::RustText::view(BUTTON_BACK), &shown, [](void* out, size_t place, EsText button)
 	    {
+		auto& current = *static_cast<Shown*>(out);
+		const HelpPrompt& prompt = current.from[place];
+		current.prompts.emplace_back(Utils::RustText::text(button), prompt.second, prompt.action); });
 
-		static const char* map[] = {
-			"up/down/left/right",
-			"up/down",
-			"left/right",
-			BUTTON_OK, "x", "y", "l", "r", BUTTON_BACK,
-			"start", "select",
-			nullptr
-		};
-
-		int i = 0;
-		int aVal = 0;
-		int bVal = 0;
-		while(map[i] != nullptr)
-		{
-			if(a.first == map[i])
-				aVal = i;
-			if(b.first == map[i])
-				bVal = i;
-			i++;
-		}
-
-		return aVal > bVal; });
-
-	mHelp->setPrompts(addPrompts);
+	mHelp->setPrompts(shown.prompts);
 }

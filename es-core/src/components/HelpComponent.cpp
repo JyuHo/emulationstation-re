@@ -3,6 +3,8 @@
 #include "components/ComponentGrid.h"
 #include "components/ImageComponent.h"
 #include "components/TextComponent.h"
+#include "es_rust_window.h"
+#include "utils/RustText.h"
 #include "resources/TextureResource.h"
 #include "utils/StringUtil.h"
 #include "Log.h"
@@ -22,23 +24,6 @@
 // the measured bar so the grid does not need a second layout pass. The prompt
 // order is reversed in right-to-left locales, and 4:3 screens drop the second
 // half of split labels ("A / B") to keep the bar readable.
-// NOLINTNEXTLINE
-static const std::map<std::string, std::string> ICON_PATH_MAP{
-	{ "up/down", ":/help/dpad_updown.svg" },
-	{ "left/right", ":/help/dpad_leftright.svg" },
-	{ "up/down/left/right", ":/help/dpad_all.svg" },
-	{ "a", ":/help/button_a.svg" },
-	{ "b", ":/help/button_b.svg" },
-	{ "x", ":/help/button_x.svg" },
-	{ "y", ":/help/button_y.svg" },
-	{ "l", ":/help/button_l.svg" },
-	{ "r", ":/help/button_r.svg" },
-	{ "lr", ":/help/button_lr.svg" },
-	{ "start", ":/help/button_start.svg" },
-	{ "select", ":/help/button_select.svg" },
-	{ "F1", ":/help/F1.svg" }
-};
-
 HelpComponent::HelpComponent(Window* window) : GuiComponent(window)
 {
 	mHotItem = -1;
@@ -117,13 +102,7 @@ void HelpComponent::updateGrid()
 		if (is43screen)
 		{
 			// Remove splitted help for 4:3 screens
-			auto split = text.find('/');
-			if (split != std::string::npos)
-				text = text.substr(0, split);
-
-			split = text.find('(');
-			if (split != std::string::npos)
-				text = text.substr(0, split);
+			text = Utils::RustText::text(es_help_short(Utils::RustText::view(text)));
 		}
 
 		auto lbl = std::make_shared<TextComponent>(mWindow, text, font, mStyle.textColor, EsLocale::isRTL() ? Alignment::ALIGN_RIGHT : Alignment::ALIGN_LEFT);
@@ -193,20 +172,20 @@ std::shared_ptr<TextureResource> HelpComponent::getIconTexture(const std::string
 		return tmp;
 	}
 
-	auto pathLookup = ICON_PATH_MAP.find(name);
-	if (pathLookup == ICON_PATH_MAP.cend())
+	const std::string path = Utils::RustText::text(es_help_picture(Utils::RustText::view(name)));
+	if (path.empty())
 	{
 		LOG(LogError) << "Unknown help icon \"" << name << "\"!";
 		return nullptr;
 	}
 
-	if (!ResourceManager::getInstance()->fileExists(pathLookup->second))
+	if (!ResourceManager::getInstance()->fileExists(path))
 	{
-		LOG(LogError) << "Help icon \"" << name << "\" - corresponding image file \"" << pathLookup->second << "\" misisng!";
+		LOG(LogError) << "Help icon \"" << name << "\" - corresponding image file \"" << path << "\" misisng!";
 		return nullptr;
 	}
 
-	std::shared_ptr<TextureResource> tex = TextureResource::get(pathLookup->second, false, false, true);
+	std::shared_ptr<TextureResource> tex = TextureResource::get(path, false, false, true);
 	mIconCache[name] = tex;
 	return tex;
 }

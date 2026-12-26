@@ -5,6 +5,8 @@
 #include "ThemeData.h"
 #include "InputManager.h"
 #include "Settings.h"
+#include "es_rust_window.h"
+#include "utils/RustText.h"
 #include "utils/Platform.h"
 #include "IExternalActivity.h"
 
@@ -220,20 +222,8 @@ void ControllerActivityComponent::updateBatteryInfo()
 
 	if (mBatteryInfo.hasBattery)
 	{
-		std::string txName = mIncharge;
-
-		if (mBatteryInfo.isCharging && !mIncharge.empty())
-			txName = mIncharge;
-		else if (mBatteryInfo.level > 75 && !mFull.empty())
-			txName = mFull;
-		else if (mBatteryInfo.level > 50 && !mAt75.empty())
-			txName = mAt75;
-		else if (mBatteryInfo.level > 25 && !mAt50.empty())
-			txName = mAt50;
-		else if (mBatteryInfo.level > 5 && !mAt25.empty())
-			txName = mAt25;
-		else
-			txName = mEmpty;
+		const EsText pictures[] = { Utils::RustText::view(mIncharge), Utils::RustText::view(mFull), Utils::RustText::view(mAt75), Utils::RustText::view(mAt50), Utils::RustText::view(mAt25), Utils::RustText::view(mEmpty) };
+		const std::string txName = Utils::RustText::text(es_battery_picture(mBatteryInfo.level, mBatteryInfo.isCharging, pictures));
 
 		if (mCurrentBatteryTexture != txName)
 		{

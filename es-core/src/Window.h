@@ -5,6 +5,7 @@
 #include "HelpPrompt.h"
 #include "InputConfig.h"
 #include "Settings.h"
+#include "es_rust_window.h"
 #include "math/Vector2f.h"
 #include "math/Vector2i.h"
 #include <memory>
@@ -210,9 +211,7 @@ class Window
 	std::vector<std::shared_ptr<Font>> mDefaultFonts;
 	std::shared_ptr<Splash> mSplash;
 
-	int mFrameTimeElapsed;
-	int mFrameCountElapsed;
-	int mAverageDeltaTime;
+	EsFrames mFrames = { 0, 0, 10 };
 
 	std::unique_ptr<TextCache> mFrameDataText;
 
