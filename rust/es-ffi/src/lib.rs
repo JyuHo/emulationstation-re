@@ -100,6 +100,7 @@ mod scrollbar;
 mod search;
 mod services;
 mod settings;
+mod settings_page;
 mod shaders;
 mod side_panel;
 mod side_panel_drawing;

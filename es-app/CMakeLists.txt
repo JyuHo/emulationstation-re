@@ -265,7 +265,6 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/UpdateOffer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuDeveloper.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuDeveloperTools.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuDeveloperInput.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuSystem.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuSystemRegion.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuSystemMisc.cpp
@@ -560,7 +559,10 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGeneralScreensaverOptionsVideo.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGeneralScreensaverOptionsSlideshow.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSettings.cpp    
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSettingsPart.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSettingsPartRows.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSettingsRows.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/SettingsRowValue.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSettingsTextRows.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiScraperStart.cpp		
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiScraperStartScrapePage.cpp

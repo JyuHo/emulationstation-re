@@ -132,6 +132,7 @@ pub mod scrollbar;
 pub mod search;
 pub mod services;
 pub mod settings;
+pub mod settings_page;
 pub mod sha256;
 pub mod shaders;
 pub mod side_panel;
