@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "id": "cvs2",
+  "name": "Capcom vs. SNK 2",
+  "system": "naomi",
+  "emulator": "flycast",
+  "core": "flycast",
+  "games": ["cvs2"],
+  "files": {
+    "317-5078-com.pic": "e7bb621d"
+  },
+  "disc": {"name": "gdl-0008.chd", "sum": "a45c7df4ca6692ff0d1a34f8269e17760fbd3a04"},
+  "bios": {"name": "naomi", "files": {"epr-21577h.ic27": "fdf17452"}},
+  "wins": [
+    {"space": "ram", "address": "2259be", "mask": 1},
+    {"space": "ram", "address": "2259be", "mask": 2}
+  ],
+  "target": 1,
+  "playing": {"space": "ram", "address": "2259c8", "value": 1},
+  "humans": [
+    {"space": "ram", "address": "241d8c", "value": 1},
+    {"space": "ram", "address": "242358", "value": 1}
+  ]
+}

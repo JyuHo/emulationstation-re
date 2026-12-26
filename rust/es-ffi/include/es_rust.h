@@ -14,6 +14,7 @@
 #include "es_rust_sound.h"
 #include "es_rust_text.h"
 #include "es_rust_theme.h"
+#include "es_rust_tunnel.h"
 #include "es_rust_views.h"
 #include "es_rust_xml.h"
 
@@ -602,6 +603,8 @@ extern "C"
 	typedef void (*EsAddLaunchPart)(void* out, EsLaunchPart part, EsText text, EsText value);
 
 	// The file of a libretro core, the one that a launch would use, from the folder of those of ES. Nothing when there is none.
+	// The file of the program that runs Flycast; "installed" is the command of the catalog
+	void es_find_flycast(EsTexts installed, void* out, EsAppend append);
 	void es_find_core(EsText core, EsText cores, void* out, EsAppend append);
 
 	void es_launch_emulators(void* out, EsAppend append);   // the names of those that Rust can start
@@ -1942,6 +1945,7 @@ extern "C"
 		EsText bios;   // the archive of the machine, without extension, or nothing
 		EsText cartridge;   // the file of the game of a console, that ES knows by its content, or nothing
 		bool isCoop;   // both players are on the same side: nobody wins
+		bool isFlycast;   // Flycast runs it, and not a core of RetroArch
 	};
 
 	enum class EsVersusFiles : uint8_t
@@ -1950,13 +1954,6 @@ extern "C"
 		Damaged,
 		Different,
 		NoBios
-	};
-
-	// Short sums of the game and of the core
-	struct EsVersusPrints
-	{
-		uint16_t game;
-		uint16_t core;
 	};
 
 	struct EsVersusRoom

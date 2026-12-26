@@ -5467,3 +5467,30 @@ msgstr "A classificação mantém-se, com uma nova chave e um novo código de am
 
 msgid "Here is your new key. Write it down, and type it on your other computers."
 msgstr "Esta é a nova chave. Convém anotá-la e escrevê-la nos outros computadores."
+
+msgid "The server cannot carry more matches today. Try again tomorrow."
+msgstr "O servidor não pode transmitir mais partidas hoje. Tentar novamente amanhã."
+
+msgid "This match already has two players."
+msgstr "Esta partida já tem dois jogadores."
+
+msgid "Nobody came. Start the match again."
+msgstr "Ninguém veio. Iniciar a partida novamente."
+
+msgid "The connection with the server was lost."
+msgstr "A ligação ao servidor foi perdida."
+
+msgid "You do not have the same version of Flycast as the other player. Update it on both computers."
+msgstr "A versão do Flycast não é a mesma que a do outro jogador. Atualizar nos dois computadores."
+
+msgid "THIS EMULATOR IS NOT INSTALLED:"
+msgstr "ESTE EMULADOR NÃO ESTÁ INSTALADO:"
+
+msgid "CONNECTING THE PLAYERS"
+msgstr "A LIGAR OS JOGADORES"
+
+msgid "WAITING FOR YOUR FRIEND"
+msgstr "À ESPERA DO AMIGO"
+
+msgid "Player 1. The match goes through the server of ES-RE: nobody sees your IP address. The settings of the emulator are locked for both players."
+msgstr "Jogador 1. A partida passa pelo servidor do ES-RE: ninguém vê o endereço IP. As definições do emulador ficam bloqueadas para os dois jogadores."

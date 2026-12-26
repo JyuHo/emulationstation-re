@@ -104,6 +104,14 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/Versus.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusMatch.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusMeeting.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusAgreement.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusSocket.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusTunnel.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusFlycast.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusReferee.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusServerAddress.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusMailbox.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusProgram.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusNews.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusPlayers.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusOffer.h
@@ -609,6 +617,14 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusHttp.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusLobby.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusMeeting.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusAgreement.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusSocket.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusTunnel.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusFlycast.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusReferee.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusServerAddress.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusMailbox.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusProgram.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusNews.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusPlayers.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusOffer.cpp

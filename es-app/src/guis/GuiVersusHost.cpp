@@ -10,7 +10,9 @@
 #include "components/TextComponent.h"
 #include "guis/GuiLoading.h"
 #include "guis/GuiNetPlaySettings.h"
+#include "versus/VersusFlycast.h"
 #include "versus/VersusGames.h"
+#include "versus/VersusProgram.h"
 #include "versus/VersusRelays.h"
 
 namespace
@@ -50,7 +52,7 @@ void GuiVersusHost::show(Window* window, const std::shared_ptr<const Versus>& ve
 		    const auto code = VersusCode::create();
 		    if (!prints || !code)
 		    {
-			    GuiVersus::showError(window, _("THIS CORE IS NOT INSTALLED:") + " " + versus->core);
+			    GuiVersus::showError(window, VersusProgram::notInstalled(*versus));
 			    return;
 		    }
 		    auto match = std::make_shared<VersusMatch>();
@@ -64,6 +66,13 @@ GuiVersusHost::GuiVersusHost(Window* window, const std::shared_ptr<const VersusM
     : GuiSettings(window, code)
 {
 	setSubTitle(match->versus->name + "\n" + _("Give this code to your friend, then start the game."));
+
+	if (match->versus->isFlycast)
+	{
+		addWithDescription(_("START"), _("Player 1. The match goes through the server of ES-RE: nobody sees your IP address. The settings of the emulator are locked for both players."), nullptr, [this, match, game, code]
+		    { VersusFlycast::waitForFriend(mWindow, match->versus, game, code); });
+		return;
+	}
 
 	auto network = std::make_shared<OptionListComponent<bool>>(mWindow, _("WHERE IS YOUR FRIEND?"), false);
 	network->add(_("ON THE INTERNET"), true, true);

@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "id": "mvsc2",
+  "name": "Marvel vs. Capcom 2",
+  "system": "naomi",
+  "emulator": "flycast",
+  "core": "flycast",
+  "games": ["mvsc2"],
+  "files": {
+    "epr-23085a.ic11": "5d5b7ad1", "mpr-23048.ic17s": "93d7a63a", "mpr-23049.ic18": "003dcce0", "mpr-23050.ic19s": "1d6b88a7",
+    "mpr-23051.ic20": "01226aaa", "mpr-23052.ic21s": "74bee120", "mpr-23053.ic22": "d92d4401", "mpr-23054.ic23s": "78ba02e8",
+    "mpr-23055.ic24": "84319604", "mpr-23056.ic25s": "d7386034", "mpr-23057.ic26": "a3f087db", "mpr-23058.ic27s": "61a6cc5d",
+    "mpr-23059.ic28": "64808024", "mpr-23060.ic29": "67519942", "mpr-23061.ic30s": "fb1844c4", "mpr-23083.ic31": "c61d2dfe",
+    "mpr-23084.ic32s": "4ebbbdd9"
+  },
+  "bios": {"name": "naomi", "files": {"epr-21577h.ic27": "fdf17452"}},
+  "wins": [
+    {"space": "ram", "address": "2f83d4"},
+    {"space": "ram", "address": "2f83d5"}
+  ],
+  "target": 1,
+  "streak": true,
+  "playing": {"space": "ram", "address": "2f836c", "value": 1},
+  "humans": [
+    {"space": "ram", "address": "2d7544", "value": 1},
+    {"space": "ram", "address": "2d7ae8", "value": 1}
+  ]
+}

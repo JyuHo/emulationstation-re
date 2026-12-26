@@ -1470,6 +1470,37 @@ static void testRedream()
 	CHECK(profile.ends_with(",exit:f10"));
 }
 
+static void testFlycastMatch()
+{
+	TempDir tmp;
+	PathOverride path(tmp.path / "bin");
+	writeFile(tmp.path / "bin" / "flycast", "#!/bin/sh\n", true);
+
+	LaunchContext ctx = makeContext(tmp.path, "flycast", "naomi", "/roms/naomi/mvsc2.zip");
+	ctx.settings = Settings({}, { { "flycast_resolution", "2x" } }, {});
+	Netplay game;
+	game.mode = Netplay::Mode::Client;
+	game.host = "127.0.0.1";
+	game.port = 40123;
+	ctx.netplay = game;
+	const fs::path saves = ctx.paths.cache / "versus" / "saves";
+	writeFile(saves / "flycast" / "mvsc2.zip.nvmem", "the last match");
+	const Command cmd = Launch(ctx).prepare();
+	for (const char* option : { "network:GGPO=yes", "network:GGPODelay=0", "network:ActAsServer=no", "network:server=127.0.0.1:40123",
+	         "network:EnableUPnP=no", "config:LuaFileName=es-versus.lua", "config:rend.Resolution=960" })
+		CHECK(contains(cmd.argv, option));
+	CHECK(cmd.argv.back() == "/roms/naomi/mvsc2.zip");
+	CHECK(cmd.env.at("XDG_DATA_HOME") == saves.string());
+	CHECK(cmd.env.at("ES_VERSUS_FOLDER") == saves.parent_path().string());
+	CHECK(fs::is_directory(saves) && !fs::exists(saves / "flycast" / "mvsc2.zip.nvmem"));   // both players start with the same saves
+	CHECK(fs::exists(fs::path(cmd.env.at("XDG_CONFIG_HOME")) / "flycast" / "es-versus.lua"));
+
+	ctx.netplay->mode = Netplay::Mode::Host;
+	CHECK(contains(Launch(ctx).prepare().argv, "network:ActAsServer=yes"));
+	ctx.netplay.reset();
+	CHECK(!contains(Launch(ctx).prepare().argv, "network:GGPO=yes"));
+}
+
 static void testFlycast()
 {
 	TempDir tmp;
@@ -1712,6 +1743,7 @@ void tests::runStandaloneTests()
 	testShadPS4();
 	testRedream();
 	testFlycast();
+	testFlycastMatch();
 	testHatari();
 	testVice();
 	testOpenMSX();

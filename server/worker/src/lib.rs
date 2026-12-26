@@ -42,7 +42,9 @@ const ADDRESS: &str = "x-versus-address";
 const UNTIL: &str = "x-versus-until";
 
 /// Those of the web page: `resources/versus/`, without the co-op ones
-const GAMES: [&str; 7] = ["sfiii3", "ssf2t", "sfa3", "kof98", "kof2002", "mvsc", "umk3"];
+const GAMES: [&str; 9] = [
+    "sfiii3", "ssf2t", "sfa3", "kof98", "kof2002", "mvsc", "umk3", "cvs2", "mvsc2",
+];
 /// The web page never makes the queue work more than once in this time, whatever the number of visitors
 const BOARD_LIFE: Time = 30_000;
 

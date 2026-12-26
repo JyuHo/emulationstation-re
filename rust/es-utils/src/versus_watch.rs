@@ -1,15 +1,39 @@
 //! Follows the matches of two players while `RetroArch` runs, and tells them who won.
 
 use crate::challenge_watch::Memory;
-use crate::versus::{Duel, Event, Outcome};
+use crate::versus::{Duel, Event, Outcome, Sample};
 use crate::versus_ranking::{Progress, Stage};
+use crate::versus_script::Script;
 use std::io;
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 const PERIOD: Duration = Duration::from_millis(100);
+
+/// The emulator that plays: ES reads the memory of its game, and speaks to the player
+enum Game {
+    RetroArch(Memory),
+    Flycast(Script),
+}
+
+impl Game {
+    fn sample(&mut self, duel: &Duel) -> Option<Sample> {
+        match self {
+            Game::RetroArch(memory) => memory.versus(duel),
+            Game::Flycast(script) => script.versus(duel),
+        }
+    }
+
+    fn say(&self, message: &[u8]) {
+        match self {
+            Game::RetroArch(memory) => memory.say(message),
+            Game::Flycast(script) => script.say(message),
+        }
+    }
+}
 
 /// What the player is told during the game, in their language. An empty text is not shown.
 #[derive(Clone, Debug, Default)]
@@ -70,27 +94,21 @@ pub struct Watch {
     thread: JoinHandle<Score>,
 }
 
-fn follow(
-    mut memory: Memory,
-    duel: &Duel,
-    side: usize,
-    messages: &Messages,
-    shared: &Shared,
-) -> Score {
+fn follow(mut game: Game, duel: &Duel, side: usize, messages: &Messages, shared: &Shared) -> Score {
     let clock = Instant::now();
     let mut referee = duel.referee();
     let mut score = Score::default();
     let mut playing = false;
     while !shared.stop.load(Ordering::Relaxed) {
         thread::sleep(PERIOD);
-        let Some(sample) = memory.versus(duel) else {
+        let Some(sample) = game.sample(duel) else {
             continue;
         };
         match referee.sample(clock.elapsed().as_secs_f64(), sample) {
             Some(Event::Started) => {
                 playing = true;
                 shared.change(|progress| progress.stage = Stage::Started);
-                memory.say(&messages.started);
+                game.say(&messages.started);
             }
             Some(Event::Over(outcome, _)) => {
                 playing = false;
@@ -100,9 +118,9 @@ fn follow(
                     progress.stage = Stage::Idle;
                 });
                 match outcome {
-                    Outcome::Won(winner) if winner == side => memory.say(&messages.won),
-                    Outcome::Won(_) => memory.say(&messages.lost),
-                    Outcome::Draw => memory.say(&messages.draw),
+                    Outcome::Won(winner) if winner == side => game.say(&messages.won),
+                    Outcome::Won(_) => game.say(&messages.lost),
+                    Outcome::Draw => game.say(&messages.draw),
                     Outcome::Abandoned => {}
                 }
             }
@@ -119,12 +137,26 @@ fn follow(
 impl Watch {
     /// `RetroArch` does not have to be started yet.
     pub fn start(duel: &Duel, port: u16, side: usize, messages: Messages) -> io::Result<Self> {
-        let memory = Memory::open(port)?;
+        Self::follow(Game::RetroArch(Memory::open(port)?), duel, side, messages)
+    }
+
+    /// `folder` is where the script of Flycast writes. To call before it starts.
+    pub fn start_script(
+        duel: &Duel,
+        folder: &Path,
+        side: usize,
+        messages: Messages,
+    ) -> io::Result<Self> {
+        let script = Script::open(folder, duel)?;
+        Self::follow(Game::Flycast(script), duel, side, messages)
+    }
+
+    fn follow(game: Game, duel: &Duel, side: usize, messages: Messages) -> io::Result<Self> {
         let shared = Arc::new(Shared::default());
         let (duel, own) = (duel.clone(), Arc::clone(&shared));
         let thread = thread::Builder::new()
             .name("versus".into())
-            .spawn(move || follow(memory, &duel, side, &messages, &own))?;
+            .spawn(move || follow(game, &duel, side, &messages, &own))?;
         Ok(Watch { shared, thread })
     }
 
