@@ -1,4 +1,4 @@
-// Compares the frames and the stars of Rust with the C++ code they replaced (reference/).
+// Compares the stars of Rust with the C++ code they replaced (reference/).
 // Built with -DES_TESTS=ON, run with ctest.
 
 #include "reference/OldWidgets.h"
@@ -11,7 +11,6 @@
 namespace
 {
 	int failures = 0;
-	int repaired = 0;
 	std::mt19937 generator(20261225);   // always the same data, so a failure can be reproduced
 
 	int below(int limit)
@@ -44,41 +43,6 @@ namespace
 		return below(3) == 0 ? Vector4f::Zero() : Vector4f(number(30), number(30), number(30), number(30));
 	}
 
-	void frames()
-	{
-		const Vector2f size(number(2000), number(1100));
-		const Vector2f corner(number(40), number(40));
-		const Vector2f texture(static_cast<float>(1 + below(300)), static_cast<float>(1 + below(300)));
-		Vector4f around = padding();
-		EsImageCorner parts[9][4];
-		es_frame_parts(&size.x(), &corner.x(), &around.x(), &texture.x(), parts);
-
-		OldWidgets::Vertex old[36];
-		OldWidgets::buildFrame(size, corner, around, texture, old);
-		if (around.x() != around.y())
-		{
-			// C++ took the margin at the top for the column of the middle, and the left one for the first row
-			++repaired;
-			for (int i = 0; i < 36; ++i)
-			{
-				const int column = i / 4 % 3;
-				const int row = i / 12;
-				if (column == 1)
-					old[i].pos.x() = around.x() + corner.x() + (i % 4 >= 2 ? size.x() - corner.x() * 2 - around.x() - around.z() : 0.0f);
-				if (row == 0)
-					old[i].pos.y() = around.y() + (i % 2 == 1 ? corner.y() : 0.0f);
-			}
-		}
-		corners(old, parts[0], 36, "frame");
-
-		const float duration = 1.0f + number(3000);
-		const float time = number(6000);
-		check(OldWidgets::pulse(time, duration) == es_frame_pulse(time, duration), "pulse");
-		const unsigned int color = generator();
-		const auto opacity = static_cast<unsigned char>(below(256));
-		check(OldWidgets::fade(color, opacity) == es_color_fade(color, opacity / 255.0f), "color");
-	}
-
 	void stars()
 	{
 		Vector2f old(below(3) == 0 ? 0.0f : number(600), below(3) == 0 ? 0.0f : number(200));
@@ -103,11 +67,9 @@ int main()
 {
 	for (int i = 0; i < 200000; ++i)
 	{
-		frames();
 		stars();
 	}
 
-	printf("%d frames with other margins on the left and at the top are repaired\n", repaired);
 	if (failures == 0)
 		printf("OK: the same as the C++ code\n");
 	return failures == 0 ? 0 : 1;

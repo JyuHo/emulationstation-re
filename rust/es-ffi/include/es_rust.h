@@ -1377,9 +1377,6 @@ extern "C"
 	float es_image_radius(float asked, float width, float height);
 	uint32_t es_color_fade(uint32_t color, float opacity);
 	uint32_t es_color_fade_text(uint32_t color, uint8_t opacity);   // with more decimals, as the texts do
-	// The nine parts of a frame, row after row. padding: left, top, right and bottom
-	void es_frame_parts(const float size[2], const float corner[2], const float padding[4], const float texture[2], EsImageCorner out[9][4]);
-	float es_frame_pulse(float time, float duration);   // how much of the first color is left when it goes to another one and back
 	// The stars of a game
 	void es_rating_size(float size[2], const float padding[4]);   // gives the side that is 0
 	void es_rating_corners(const float size[2], const float padding[4], float value, bool isRight, EsImageCorner out[8]);   // those that are filled, then the others

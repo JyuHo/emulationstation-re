@@ -58,6 +58,21 @@ extern "C"
 	bool es_widget_set_property(EsComponent* component, EsText name, const EsWidgetProperty* value, bool isFromTheme);   // false if it does not have it
 	void es_widget_shader(const EsComponent* component, void* out, void (*add)(void* out, EsText name, EsText value));   // what its shader needs
 
+	// The frame of a window or a button (es-utils/src/frame_widget.rs)
+	void es_frame_init(EsComponent* component, uint32_t edge, uint32_t center);
+	void es_frame_set_edge(EsComponent* frame, uint32_t color);
+	void es_frame_set_center(EsComponent* frame, uint32_t color);
+	void es_frame_set_corner(EsComponent* frame, const float size[2]);   // in pixels, or a part of the frame up to 1 without a picture of the theme
+	void es_frame_set_picture(EsComponent* frame, bool isDefault);
+	void es_frame_set_texture(EsComponent* frame, const float size[2]);   // the size of its picture. null: there is none
+	void es_frame_animate(EsComponent* frame, uint32_t color);            // the color it goes to and comes back from
+	void es_frame_set_time(EsComponent* frame, float time);               // in milliseconds for each way. 0: always the same color
+	bool es_frame_is_animated(EsComponent* frame);
+	void es_frame_colors(EsComponent* frame, uint32_t out[2]);   // the edge, then the center
+	void es_frame_corner(EsComponent* frame, float out[2]);
+	// The place and the size of the frame around something
+	void es_frame_around(EsComponent* frame, const float size[2], const float position[2], const float more[2], float out[4]);
+
 	void es_rectangle_init(EsComponent* component);   // makes a rectangle of a theme of it (es-utils/src/rectangle.rs)
 
 	// The bar of a list (es-utils/src/scrollbar.rs)
