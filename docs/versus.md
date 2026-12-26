@@ -41,7 +41,7 @@ They are in `resources/versus`, one for each game:
 }
 ```
 
-* `genre`: `fight`, `race` or `action`, as in a [challenge](challenges.md). Only the web page uses it for now.
+* `genre`: `fight`, `race` or `action`, as in a [challenge](challenges.md). The filters use it.
 * `wins`: the numbers of rounds that the player on the left, then the one on the right, won in this match. In KOF, the members of
   the other team that are out. They are read as in a [challenge](challenges.md).
 * `target`: how many of them end the match.

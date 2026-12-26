@@ -39,6 +39,8 @@ pub struct Challenge {
     pub id: Vec<u8>,
     pub name: Vec<u8>,
     pub description: Vec<u8>,
+    /// The kind of game, for the filters: `fight`, `race`, `action`, or nothing
+    pub genre: Vec<u8>,
     pub system: Vec<u8>,
     /// The libretro core: the addresses are only right with it
     pub core: Vec<u8>,
@@ -191,6 +193,7 @@ fn challenge(root: View) -> Read<Challenge> {
         },
         id,
         description: root.field("description").to_vec(),
+        genre: root.field("genre").to_vec(),
         system: name("system")?,
         core: name("core")?,
         games: texts(root.get("games")),

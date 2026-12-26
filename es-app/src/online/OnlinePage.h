@@ -12,6 +12,8 @@
 #include <string>
 #include <vector>
 
+class OnlineFilter;
+
 // A page that takes the whole screen. The ones who use it draw it, and say what the buttons do.
 class OnlinePage : public GuiComponent
 {
@@ -39,6 +41,12 @@ class OnlinePage : public GuiComponent
 	static void drawPlayer(OnlineCanvas& canvas, const OnlineProfile& profile, float right);
 	// A line of a menu, with what it does below its name
 	static void drawAction(OnlineCanvas& canvas, const OnlineArea& area, const std::string& name, const std::string& details, bool isChosen);
+
+	// For the pages with a filter: the genres at the top, and the shoulder buttons that change them
+	void drawFilter(OnlineCanvas& canvas, const OnlineFilter& filter);
+	bool pressFilter(InputConfig* config, Input input, const OnlineFilter& filter);
+	void addFilterPrompt(std::vector<HelpPrompt>& prompts, const OnlineFilter& filter);
+	virtual void showGenre(size_t genre) {}
 
 	// Reads who the player is again
 	void readProfile();

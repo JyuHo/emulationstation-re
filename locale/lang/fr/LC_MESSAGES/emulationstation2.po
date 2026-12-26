@@ -5231,8 +5231,8 @@ msgstr "Vous n'avez pas répondu : la recherche est arrêtée."
 msgid "Nobody for an hour: the search has stopped."
 msgstr "Personne depuis une heure : la recherche est arrêtée."
 
-msgid "One against one, fighting games"
-msgstr "Un contre un, jeux de combat"
+msgid "One against one, fights and races"
+msgstr "Un contre un, combat et course"
 
 msgid "CO-OP"
 msgstr "CO-OP"
@@ -5444,6 +5444,21 @@ msgstr "TOUS LES SCORES"
 
 msgid "OTHER CHALLENGES"
 msgstr "AUTRES CHALLENGES"
+
+msgid "ALL KINDS"
+msgstr "TOUS"
+
+msgid "FIGHTING"
+msgstr "COMBAT"
+
+msgid "RACING"
+msgstr "COURSE"
+
+msgid "ACTION"
+msgstr "ACTION"
+
+msgid "KIND OF GAME"
+msgstr "TYPE DE JEU"
 
 msgid "Ranking"
 msgstr "Classement"

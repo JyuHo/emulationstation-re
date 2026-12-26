@@ -33,6 +33,7 @@ std::string GuiOnlineVersus::stateText(const Game& game) const
 void GuiOnlineVersus::draw(OnlineCanvas& canvas)
 {
 	drawHeader(canvas, mIsCoop ? _("CO-OP") : _("VERSUS"));
+	drawFilter(canvas, mFilter);
 	const size_t row = mGame / COLUMNS;
 	const size_t first = row >= ROWS ? (row - ROWS + 1) * COLUMNS : 0;
 	for (size_t i = first; i < std::min(mGames.size(), first + ROWS * COLUMNS); i++)

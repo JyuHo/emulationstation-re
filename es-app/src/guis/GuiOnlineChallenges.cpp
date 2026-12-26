@@ -18,7 +18,7 @@ void GuiOnlineChallenges::show(Window* window)
 }
 
 GuiOnlineChallenges::GuiOnlineChallenges(Window* window, const Challenges::List& list)
-    : OnlinePage(window), mList(list)
+    : OnlinePage(window), mList(list), mFilter(genres(list.challenges))
 {
 	if (!mList.challenges.empty())
 		open(0);
@@ -42,13 +42,6 @@ void GuiOnlineChallenges::open(size_t index)
 			      read(ranking); })); }, this);
 }
 
-void GuiOnlineChallenges::move(int x, int y)
-{
-	const auto count = static_cast<int>(mList.challenges.size());
-	if (count > 1)
-		open(static_cast<size_t>((static_cast<int>(mCursor) + x + y + count) % count));
-}
-
 void GuiOnlineChallenges::choose()
 {
 	if (!mList.challenges.empty() && mDetails.isRunning && mDetails.game != nullptr)
@@ -58,7 +51,7 @@ void GuiOnlineChallenges::choose()
 bool GuiOnlineChallenges::press(InputConfig* config, Input input)
 {
 	if (!config->isMappedTo("y", input))
-		return false;
+		return pressFilter(config, input, mFilter);
 	showScores();
 	return true;
 }
@@ -79,7 +72,8 @@ std::vector<HelpPrompt> GuiOnlineChallenges::getHelpPrompts()
 	    { choose(); });
 	prompts.emplace_back("y", _("ALL THE SCORES"), [this]
 	    { showScores(); });
-	if (mList.challenges.size() > 1)
+	if (mFilter.shown().size() > 1)
 		prompts.emplace_back("left/right", _("OTHER CHALLENGES"));
+	addFilterPrompt(prompts, mFilter);
 	return prompts;
 }

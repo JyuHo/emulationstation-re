@@ -2,6 +2,7 @@
 #ifndef ES_APP_GUIS_GUI_ONLINE_VERSUS_H
 #define ES_APP_GUIS_GUI_ONLINE_VERSUS_H
 
+#include "online/OnlineFilter.h"
 #include "online/OnlinePage.h"
 #include "versus/VersusFiles.h"
 #include "versus/VersusPlayers.h"
@@ -28,6 +29,7 @@ class GuiOnlineVersus : public OnlinePage
 	void choose() override;
 	void back() override;
 	bool press(InputConfig* config, Input input) override;
+	void showGenre(size_t genre) override;
 
   private:
 	struct Game
@@ -44,6 +46,8 @@ class GuiOnlineVersus : public OnlinePage
 		std::function<void()> run;
 	};
 
+	static std::vector<Game> load(bool isCoop);
+	static std::vector<std::string> genres(const std::vector<Game>& games);
 	std::vector<Action> actions() const;
 	void openRanking() const;
 	void addSearches(std::vector<Action>& list, const Game& game) const;
@@ -52,7 +56,9 @@ class GuiOnlineVersus : public OnlinePage
 	std::string stateText(const Game& game) const;
 
 	const bool mIsCoop;
-	std::vector<Game> mGames;
+	const std::vector<Game> mAll;
+	std::vector<Game> mGames;   // the ones that the filter shows
+	OnlineFilter mFilter;
 	VersusPlayers mPlayers;
 	size_t mGame = 0;
 	size_t mAction = 0;

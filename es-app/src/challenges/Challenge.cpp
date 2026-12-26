@@ -24,7 +24,7 @@ Challenge::Challenge(EsChallenge* challenge, Source source)
 
 Challenge::Challenge(EsChallenge* challenge, const EsChallengeInfo& info, Source source)
     : id(RustText::text(info.id)), name(RustText::text(info.name)), description(RustText::text(info.description)),
-      system(RustText::text(info.system)), core(RustText::text(info.core)), source(source), isTimed(info.timed),
+      genre(RustText::text(info.genre)), system(RustText::text(info.system)), core(RustText::text(info.core)), source(source), isTimed(info.timed),
       mChallenge(challenge, es_challenge_close)
 {
 }

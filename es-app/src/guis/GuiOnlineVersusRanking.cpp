@@ -19,7 +19,7 @@ void GuiOnlineVersus::openRanking() const
 bool GuiOnlineVersus::press(InputConfig* config, Input input)
 {
 	if (!config->isMappedTo("y", input))
-		return false;
+		return pressFilter(config, input, mFilter);
 	openRanking();
 	return true;
 }
@@ -30,5 +30,6 @@ std::vector<HelpPrompt> GuiOnlineVersus::getHelpPrompts()
 	if (!mIsCoop && !mGames.empty())
 		prompts.emplace_back("y", _("RANKING"), [this]
 		    { openRanking(); });
+	addFilterPrompt(prompts, mFilter);
 	return prompts;
 }

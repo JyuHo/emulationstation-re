@@ -20,6 +20,8 @@ const HOLD: f64 = 0.5;
 pub struct Versus {
     pub id: Vec<u8>,
     pub name: Vec<u8>,
+    /// The kind of game, as in a challenge
+    pub genre: Vec<u8>,
     pub system: Vec<u8>,
     pub core: Vec<u8>,
     pub emulator: Emulator,
@@ -163,6 +165,7 @@ impl Versus {
         let versus = Versus {
             id: name("id")?,
             name: root.field("name").to_vec(),
+            genre: root.field("genre").to_vec(),
             system: name("system")?,
             core: name("core")?,
             emulator: Emulator::read(root.field("emulator"))?,
@@ -374,6 +377,7 @@ pub(crate) mod tests {
             let path = file.unwrap().path();
             let versus = Versus::read(&std::fs::read(&path).unwrap()).unwrap();
             assert_eq!(path.file_stem().unwrap().as_encoded_bytes(), versus.id);
+            assert!(!versus.genre.is_empty());
             count += 1;
         }
         assert!(count > 0);

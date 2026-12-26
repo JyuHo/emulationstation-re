@@ -24,6 +24,7 @@ class Versus
 
 	const std::string id;
 	const std::string name;
+	const std::string genre;   // fight, race, action, or nothing
 	const std::string system;
 	const std::string core;
 	const std::string cartridge;   // the file of the game of a console, that ES knows by its content, or nothing

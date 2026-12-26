@@ -1834,6 +1834,7 @@ extern "C"
 		EsText id;
 		EsText name;
 		EsText description;
+		EsText genre;   // fight, race, action, or nothing
 		EsText system;
 		EsText core;
 		EsText end;
@@ -1905,6 +1906,7 @@ extern "C"
 	{
 		EsText id;
 		EsText name;
+		EsText genre;   // fight, race, action, or nothing
 		EsText system;
 		EsText core;
 		EsText bios;   // the archive of the machine, without extension, or nothing
