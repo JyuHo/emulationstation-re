@@ -3,7 +3,7 @@
 // Updates EmulationStation-RE itself from its GitHub releases (see updates/Release.h).
 //
 // ES reads latest.json to show what is available; the install is done by es-re-update, run as
-// root through pkexec (packaging/update). That helper takes no argument besides "install": it
+// root through pkexec (packaging/update). That helper only takes "install" and the channel: it
 // fetches the latest release's package for this machine itself and checks it against the
 // release's SHA256SUMS, so ES never hands a file to a root process.
 
@@ -20,7 +20,6 @@ public:
 	using Progress = std::function<void(const std::string&)>;
 	using Result = std::pair<std::string, int>; // message, 0 on success (like ApiSystem)
 
-	static std::string latestUrl();
 	static std::string helperPath();
 
 	// Release package that fits this machine (arch-x86_64, debian-arm64...), "not-packaged" when
@@ -30,6 +29,6 @@ public:
 
 	static std::optional<selfupdate::Release> fetchLatest(std::string* error = nullptr);
 
-	// Runs pkexec es-re-update install; progress gets each line it prints
+	// Runs pkexec es-re-update install <channel>; progress gets each line it prints
 	static Result install(const Progress& progress = nullptr);
 };

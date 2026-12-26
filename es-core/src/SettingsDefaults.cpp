@@ -135,6 +135,7 @@ void Settings::setDefaults()
 
 	mStringMap["TransitionStyle"] = "auto";
 	mStringMap["GameTransitionStyle"] = "auto";
+	mStringMap["UpdateChannel"] = "stable";
 
 	mStringMap["ThemeSet"] = "";
 	mStringMap["ScreenSaverBehavior"] = "dim";

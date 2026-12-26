@@ -5,7 +5,7 @@ use crate::text::{sink, Append, Text, Texts};
 use es_utils::catalog::{is_safe_id, read_installed, write_installed, Build, Catalog, Installed};
 use es_utils::json::Json;
 use es_utils::json_view::View;
-use es_utils::release::{compare, Release};
+use es_utils::release::{self, compare, Release};
 use std::ffi::c_void;
 
 fn views(texts: &[&[u8]]) -> Vec<Text> {
@@ -275,6 +275,19 @@ pub unsafe extern "C" fn es_release_read(json: Text, reader: &ReleaseReader) -> 
         unsafe { (reader.add_package)(reader.out, &data) }
     }
     true
+}
+
+/// Gives the tag of the newest version of the list of releases of GitHub, pre-releases included, if there is one.
+///
+/// # Safety
+/// The text is valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_release_newest(json: Text, out: *mut c_void, append: Append) {
+    // SAFETY: guaranteed by the caller
+    let (json, mut out) = unsafe { (json.get(), sink(out, append)) };
+    if let Some(tag) = release::newest(json) {
+        out(&tag);
+    }
 }
 
 /// Less than 0 when `a` is before `b`, 0 when they are the same version.

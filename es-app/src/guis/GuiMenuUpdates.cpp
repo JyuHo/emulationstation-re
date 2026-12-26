@@ -10,8 +10,13 @@ void GuiMenuPages::openUpdatesSettings()
 	GuiSettings* updateGui = new GuiSettings(mWindow, _("UPDATES & DOWNLOADS").c_str());
 
 	updateGui->addGroup(_("EMULATIONSTATION"));
-	updateGui->addEntry(_("CHECK FOR UPDATES"), true, [this]
+	auto channel = updateGui->addOptionList(_("UPDATE CHANNEL"), _("Stable only offers the releases. Beta also offers the pre-releases, to try the new features first."),
+	    { { _("STABLE"), "stable" }, { _("BETA"), "beta" } }, "UpdateChannel", true, nullptr);
+	updateGui->addEntry(_("CHECK FOR UPDATES"), true, [this, channel]
 	    {
+		// the page only saves its settings when it closes
+		if (Settings::getInstance()->setString("UpdateChannel", channel->getSelected()))
+			Settings::getInstance()->saveFile();
 		if (checkNetwork())
 			checkSelfUpdate(mWindow); });
 	updateGui->addSwitch(_("CHECK FOR UPDATES AT STARTUP"), _("Shows a notification in the top right corner when a new version is available."), "CheckUpdatesAtStartup", true, nullptr);

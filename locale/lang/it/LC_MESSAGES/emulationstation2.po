@@ -2312,6 +2312,22 @@ msgstr "RIAVVIO DEL SISTEMA NECESSARIO PER APPLICARE LA NUOVA CONFIGURAZIONE"
 msgid "EMULATIONSTATION"
 msgstr "EMULATIONSTATION"
 
+msgid "UPDATE CHANNEL"
+msgstr "CANALE DI AGGIORNAMENTO"
+
+msgid ""
+"Stable only offers the releases. Beta also offers the pre-releases, to try "
+"the new features first."
+msgstr ""
+"Stabile propone solo le versioni finali. Beta propone anche le versioni "
+"preliminari, per provare prima le novità."
+
+msgid "STABLE"
+msgstr "STABILE"
+
+msgid "BETA"
+msgstr "BETA"
+
 msgid "CHECK FOR UPDATES"
 msgstr "CONTROLLA PER AGGIORNAMENTI"
 

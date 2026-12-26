@@ -2328,6 +2328,22 @@ msgstr "NEUSTART ERFORDERLICH, UM DIE NEUE KONFIGURATION ANZUWENDEN"
 msgid "EMULATIONSTATION"
 msgstr "EMULATIONSTATION"
 
+msgid "UPDATE CHANNEL"
+msgstr "UPDATE-KANAL"
+
+msgid ""
+"Stable only offers the releases. Beta also offers the pre-releases, to try "
+"the new features first."
+msgstr ""
+"Stabil bietet nur fertige Versionen an. Beta bietet auch Vorabversionen an, "
+"um Neuerungen zuerst auszuprobieren."
+
+msgid "STABLE"
+msgstr "STABIL"
+
+msgid "BETA"
+msgstr "BETA"
+
 msgid "CHECK FOR UPDATES"
 msgstr "AUF UPDATES PRÜFEN"
 

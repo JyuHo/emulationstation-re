@@ -549,6 +549,7 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-app/src/KeyboardMappingSave.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/catalog/EmulatorCatalog.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/updates/Release.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/updates/ReleaseList.cpp
         ${ES_JSON}
         ${ES_STRINGUTIL})
     target_include_directories(es-rust-files-json-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests

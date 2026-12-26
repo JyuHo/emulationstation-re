@@ -8,6 +8,7 @@
 #include "reference/OldKeyboard.h"
 #include "reference/OldRelease.h"
 #include "updates/Release.h"
+#include "updates/ReleaseList.h"
 #include "utils/FileSystemUtil.h"
 
 #include <cstdio>
@@ -248,6 +249,7 @@ namespace
 	{
 		size_t catalogs = 0;
 		size_t releases = 0;
+		size_t lists = 0;
 		size_t keyboards = 0;
 		size_t players = 0;
 		size_t stopped = 0;
@@ -298,7 +300,7 @@ namespace
 		std::string version = pick({ "", "", "v", "V", "x" });
 		for (size_t count = generator() % 4; count > 0; --count)
 			version += pick({ "0", "1", "2", "10", "007" }) + (count > 1 ? "." : "");
-		return version + pick({ "", "", "-rc1", "-rc2", "+rc1", "~beta", ".", "-", "-3-gabcdef0", "-12-g12", "-3-gabcdef0-dirty", "-3-g", "-3-gABC", "-dev", "--1" });
+		return version + pick({ "", "", "-rc1", "-rc2", "+rc1", "~beta", ".", "-", "-3-gabcdef0", "-12-g12", "-3-gabcdef0-dirty", "-3-g", "-3-gABC", "-dev", "--1", "-beta.2", "-beta.10", "-beta.02", "-beta", "-alpha.2-5-gabcdef0" });
 	}
 
 	void compareVersion()
@@ -306,6 +308,15 @@ namespace
 		const std::string a = randomVersion();
 		const std::string b = randomVersion();
 		CHECK(selfupdate::compareVersions(a, b) == old_selfupdate::compareVersions(a, b), a + " " + b);
+	}
+
+	void compareNewest(Counts& counts)
+	{
+		const std::string json = damaged(list(4, []
+		    { return oneIn(20) ? std::string("5") : object(field("name", text()) + field("tag_name", oneIn(20) ? text() : quoted((oneIn(8) ? "" : "v") + randomVersion()))); }));
+		const std::string old = old_selfupdate::newestTag(json);
+		CHECK(selfupdate::newestTag(json) == old, json);
+		counts.lists += old.empty() ? 0 : 1;
 	}
 
 	void compareKeyboard(Counts& counts)
@@ -364,11 +375,12 @@ int main()
 		compareCatalog(counts);
 		compareRelease(counts);
 		compareVersion();
+		compareNewest(counts);
 		compareKeyboard(counts);
 		counts.players += compareP2k();
 	}
-	CHECK(counts.catalogs > 1500 && counts.releases > 2000 && counts.keyboards > 2000 && counts.players > 2000, "too few right files");
-	std::printf("%zu catalogs, %zu releases, %zu keyboard files, %zu files that could stop the program\n", counts.catalogs, counts.releases, counts.keyboards, counts.stopped);
+	CHECK(counts.catalogs > 1500 && counts.releases > 2000 && counts.lists > 1000 && counts.keyboards > 2000 && counts.players > 2000, "too few right files");
+	std::printf("%zu catalogs, %zu releases, %zu lists of releases, %zu keyboard files, %zu files that could stop the program\n", counts.catalogs, counts.releases, counts.lists, counts.keyboards, counts.stopped);
 	if (failures == 0)
 		std::puts("all tests passed");
 	return failures == 0 ? 0 : 1;
