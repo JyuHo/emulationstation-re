@@ -16,6 +16,11 @@
 #include "SystemConf.h"
 #include "guis/GuiMsgBox.h"
 #include "SaveStateRepository.h"
+#include "es_rust_panel.h"
+
+#include <algorithm>
+#include <memory>
+#include <vector>
 
 #define WINDOW_HEIGHT Renderer::getScreenHeight() * 0.40f
 
@@ -117,19 +122,33 @@ void GuiSaveState::loadGrid()
 	bool incrementalSaveStates = supportsIncrementalSaveStates && mRepository->supportsIncrementalSaveStates();
 
 	auto states = mRepository->getSaveStates(mGame);
-	
-	std::sort(states.begin(), states.end(), [&, supportsIncrementalSaveStates, incrementalSaveStates](const SaveState* file1, const SaveState* file2)
-		{ 
-			// Show active emulator first
-			if (file1->config != nullptr && file2->config != nullptr && !file1->config->equals(file2->config))
-				return file1->config->isActiveConfig(mGame);
-			
-			if (supportsIncrementalSaveStates && file1->config != nullptr ? file1->config->incremental : incrementalSaveStates)
-				return file1->creationDate >= file2->creationDate;
 
-			return file1->slot < file2->slot; 
-		});
+	states.erase(std::remove(states.begin(), states.end(), nullptr), states.end());
 
+	// The emulator that is used first, then the others
+	std::vector<std::shared_ptr<SaveStateConfig>> otherConfigs;
+	const auto getEmulator = [&](const std::shared_ptr<SaveStateConfig>& config)
+	{
+		if (config == nullptr || config->isActiveConfig(mGame))
+			return 0;
+
+		auto it = std::find_if(otherConfigs.begin(), otherConfigs.end(), [&config](const auto& other)
+		    { return other->equals(config); });
+		if (it == otherConfigs.end())
+			it = otherConfigs.insert(it, config);
+		return 1 + static_cast<int>(it - otherConfigs.begin());
+	};
+
+	std::vector<EsSaveState> items;
+	for (const auto* state : states)
+	{
+		const bool isIncremental = supportsIncrementalSaveStates && state->config != nullptr ? state->config->incremental : incrementalSaveStates;
+		items.push_back({ state->creationDate.getTime(), state->slot, getEmulator(state->config), isIncremental });
+	}
+
+	std::vector<size_t> order;
+	es_save_states_order({ items.data(), items.size() }, &order, [](void* out, size_t place)
+	    { static_cast<std::vector<size_t>*>(out)->push_back(place); });
 
 	mGrid->add(_("START NEW GAME"), ":/freeslot.svg", SaveStateItem(mRepository->getDefaultNewGameSaveState()));
 
@@ -140,11 +159,9 @@ void GuiSaveState::loadGrid()
 			mGrid->add(_("START NEW AUTO SAVE"), ":/freeslot.svg", SaveStateItem(mRepository->getDefaultAutoSaveSaveState()));
 	}
 
-	for (auto item : states)
+	for (const size_t place : order)
 	{
-		if (item == nullptr)
-			continue;
-
+		SaveState* item = states[place];
 		std::string coreinfo;
 		
 		if (item->config != nullptr && !item->config->emulator.empty() && !item->config->isActiveConfig(mGame))

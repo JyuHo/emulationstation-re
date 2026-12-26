@@ -6,12 +6,13 @@
 #include "FileData.h"
 #include "Log.h"
 #include "Settings.h"
+#include "es_rust_panel.h"
 #include "utils/JsonDocument.h"
 #include "utils/JsonLoose.h"
 #include "utils/StringUtil.h"
 
-#include <algorithm>
 #include <string>
+#include <utility>
 #include <vector>
 
 bool GuiNetPlay::populateFromJson(const std::string json)   // NOLINT(performance-unnecessary-value-param)
@@ -86,10 +87,20 @@ bool GuiNetPlay::populateFromJson(const std::string json)   // NOLINT(performanc
 		entries.push_back(std::move(game));
 	}
 
-	std::sort(entries.begin(), entries.end(), [](const LobbyAppEntry& a, const LobbyAppEntry& b)
-	    { return a.isCrcValid ? !b.isCrcValid : (a.coreExists && !b.coreExists); });
+	std::vector<EsLobbyGame> games;
+	for (const auto& entry : entries)
+		games.push_back({ entry.isCrcValid, entry.coreExists });
 
-	mLobbyEntries = std::move(entries);
+	std::vector<size_t> order;
+	es_lobby_order({ games.data(), games.size() }, &order, [](void* out, size_t place)
+	    { static_cast<std::vector<size_t>*>(out)->push_back(place); });
+
+	std::vector<LobbyAppEntry> sorted;
+	sorted.reserve(entries.size());
+	for (const size_t place : order)
+		sorted.push_back(std::move(entries[place]));
+
+	mLobbyEntries = std::move(sorted);
 	//	populateList();
 
 	mThreadFinished = true;

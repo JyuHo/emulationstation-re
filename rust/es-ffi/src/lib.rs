@@ -77,6 +77,7 @@ mod search;
 mod services;
 mod settings;
 mod shaders;
+mod side_panel;
 mod song;
 mod sound;
 mod state_layouts;
