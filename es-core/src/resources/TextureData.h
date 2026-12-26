@@ -133,6 +133,8 @@ class TextureData
 	}
 
   private:
+	bool needsMipmaps() const;   // it takes them with it on the card
+
 	bool mRequired;
 
 	mutable std::mutex mMutex;

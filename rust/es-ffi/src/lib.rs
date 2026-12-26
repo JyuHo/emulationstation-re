@@ -87,6 +87,7 @@ mod tables;
 mod text;
 mod text_box;
 mod text_layout;
+mod texture_memory;
 mod textures;
 mod theme;
 mod time;

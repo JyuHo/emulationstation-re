@@ -881,6 +881,11 @@ if(ES_TESTS)
     target_link_libraries(es-rust-textures-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-textures-parity-tests COMMAND es-rust-textures-parity-tests)
 
+    add_executable(es-rust-texture-memory-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/texture_memory_parity_tests.cpp)
+    target_include_directories(es-rust-texture-memory-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+    target_link_libraries(es-rust-texture-memory-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-texture-memory-parity-tests COMMAND es-rust-texture-memory-parity-tests)
+
     add_executable(es-rust-animation-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/animation_parity_tests.cpp)
     target_include_directories(es-rust-animation-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)

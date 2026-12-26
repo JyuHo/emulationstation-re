@@ -97,6 +97,9 @@ private:
 
 	std::shared_ptr<TextureData> getBlankTexture();
 
+	// Goes back to this size, without the textures not used for long
+	void release(MemoryUsageType type, size_t limit);
+
 	std::chrono::steady_clock::time_point mLastCleanup;
 	std::recursive_mutex	mMutex;
 
