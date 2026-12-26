@@ -14,6 +14,7 @@ mod arcade;
 mod arcade_db;
 mod bezels;
 mod bindings;
+mod carousel_logos;
 mod catalog;
 mod challenge;
 mod collections;

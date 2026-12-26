@@ -2,6 +2,7 @@
 #ifndef ES_APP_VIEWS_CCCSYSTEM_VIEW_H
 #define ES_APP_VIEWS_CCCSYSTEM_VIEW_H
 
+#include "es_rust_carousel.h"
 #include "components/IList.h"
 #include "components/TextComponent.h"
 #include "resources/Font.h"
@@ -123,7 +124,7 @@ private:
 	void getCarouselFromTheme(const ThemeData::ThemeElement* elem);
 
 	void startLogoStoryboard(GuiComponent& logo);
-	void getLogoRange(int& first, int& last);
+	EsCarouselRange getLogoRange();
 	void updateOffscreenLogos(int deltaTime, int start, int visible);
 	void renderCarousel(const Transform4x4f& parentTrans);	
 	

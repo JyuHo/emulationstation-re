@@ -10,6 +10,7 @@ pub mod bezels;
 pub mod bindings;
 mod blocks;
 pub mod carousel;
+pub mod carousel_logos;
 pub mod case;
 mod case_tables;
 pub mod catalog;
