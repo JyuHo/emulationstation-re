@@ -20,12 +20,12 @@
 
 void VideoVlcComponent::pauseVideo()
 {
-	if (!mIsPlaying && !mIsWaitingForVideoToStart && !mStartDelayed)   // already idle
+	if (!mPlayback.isPlaying && !mPlayback.isWaiting && !mPlayback.isDelayed)   // already idle
 		return;
 
-	mIsPlaying = false;
-	mIsWaitingForVideoToStart = false;   // cancel pending start
-	mStartDelayed = false;
+	mPlayback.isPlaying = false;
+	mPlayback.isWaiting = false;   // cancel pending start
+	mPlayback.isDelayed = false;
 
 	if (mMediaPlayer == nullptr || mMedia == nullptr)
 		stopVideo();   // release the media
@@ -40,7 +40,7 @@ void VideoVlcComponent::pauseVideo()
 
 void VideoVlcComponent::resumeVideo()
 {
-	if (mIsPlaying)   // already running
+	if (mPlayback.isPlaying)   // already running
 		return;
 
 	if (mMediaPlayer == nullptr || mMedia == nullptr)
@@ -49,7 +49,7 @@ void VideoVlcComponent::resumeVideo()
 		return;
 	}
 
-	mIsPlaying = true;
+	mPlayback.isPlaying = true;
 	libvlc_media_player_play(mMediaPlayer);   // resume playback
 	PowerSaver::pause();
 	AudioManager::setVideoPlaying(true);
@@ -57,7 +57,7 @@ void VideoVlcComponent::resumeVideo()
 
 bool VideoVlcComponent::isPaused()
 {
-	return !mIsPlaying && !mIsWaitingForVideoToStart && !mStartDelayed && mMedia != nullptr;   // paused state
+	return !mPlayback.isPlaying && !mPlayback.isWaiting && !mPlayback.isDelayed && mMedia != nullptr;   // paused state
 }
 
 void VideoVlcComponent::setSaturation(float saturation)

@@ -2,6 +2,7 @@
 #ifndef ES_CORE_COMPONENTS_VIDEO_VLC_COMPONENT_H
 #define ES_CORE_COMPONENTS_VIDEO_VLC_COMPONENT_H
 
+#include <atomic>
 #include "VideoComponent.h"
 #include "ThemeData.h"
 #include "renderers/Renderer.h"
@@ -17,7 +18,6 @@ struct VideoContext
 	{
 		surfaces[0] = nullptr;
 		surfaces[1] = nullptr;
-		component = nullptr;		
 		hasFrame[0] = false;
 		hasFrame[1] = false;
 		surfaceId = 0;
@@ -40,7 +40,7 @@ struct VideoContext
 	std::mutex			mutexes[2];
 	bool				hasFrame[2];
 
-	VideoComponent*		component;	
+	std::atomic<bool> isShown{ false };   // its first picture is there
 };
 
 

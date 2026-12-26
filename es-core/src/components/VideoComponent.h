@@ -12,6 +12,7 @@
 // the media in the themed box, and getShownMedia() picks whichever of the two
 // is currently on screen.
 
+#include "es_rust_video.h"
 #include "components/ImageComponent.h"
 #include "components/ImageGridComponent.h"
 #include "GuiComponent.h"
@@ -119,14 +120,14 @@ public:
 	static GuiComponent* getShownMedia(GuiComponent* media)
 	{
 		auto video = dynamic_cast<VideoComponent*>(media);
-		return video != nullptr && !video->mIsPlaying && video->mStaticImage.hasImage() ? &video->mStaticImage : media;
+		return video != nullptr && !video->mPlayback.isPlaying && video->mStaticImage.hasImage() ? &video->mStaticImage : media;
 	}
 	bool isPlaying() {
-		return mIsPlaying;
+		return mPlayback.isPlaying;
 	}
 
 	bool isWaitingForVideoToStart() {
-		return mIsWaitingForVideoToStart;
+		return mPlayback.isWaiting;
 	}
 
 	virtual void onVideoStarted();
@@ -150,15 +151,15 @@ public:
 	virtual void setRoundCorners(float value);
 	
 	bool isFading() {
-		return mIsPlaying && mFadeIn < 1.0;
+		return mPlayback.isPlaying && mPlayback.fade < 1.0;
 	}
 
 	float getFade() 
 	{
-		if (!mIsPlaying)
+		if (!mPlayback.isPlaying)
 			return 0;
 
-		return mFadeIn;
+		return mPlayback.fade;
 	}
 
 	std::string getVideoPath() 
@@ -200,6 +201,7 @@ protected:
 
 	// Start the video after any configured delay
 	void startVideoWithDelay();
+	unsigned getStartDelay() const;   // 0 if the power saver shows everything at once
 
 	void	recalcLayout() override;
 
@@ -218,7 +220,7 @@ protected:
 	unsigned						mVideoHeight;
 	Vector2f						mTargetSize;
 	std::shared_ptr<TextureResource> mTexture;
-	float							mFadeIn;
+	EsPlayback mPlayback;
 	std::string						mStaticImagePath;
 	ImageComponent					mStaticImage;
 	bool							mPlayAudio;
@@ -228,15 +230,10 @@ protected:
 
 	std::string						mThemedPath;
 
-	bool							mStartDelayed;
-	unsigned						mStartTime;
-	bool							mIsPlaying;		
 	bool							mScreensaverActive;
 	bool							mScreensaverMode;
 	bool							mTargetIsMax;
 	bool							mTargetIsMin;
-
-	bool							mIsWaitingForVideoToStart;
 
 	bool							mIsTopWindow;
 	bool							mEnabled;

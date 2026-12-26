@@ -15,8 +15,6 @@
 // is in VideoComponentRender.cpp, theme parsing in VideoComponentTheme.cpp and
 // the delayed-start/loop state machine in VideoComponentPlayback.cpp.
 
-#define FADE_TIME_MS 400
-
 std::string getTitlePath()
 {
 	std::string titleFolder = getTitleFolder();
@@ -31,24 +29,14 @@ std::string getTitleFolder()
 void writeSubtitle(const char* gameName, const char* systemName, bool always)
 {
 	FILE* file = fopen(getTitlePath().c_str(), "w");
-	if (file)
-	{
-		int end = (int)(Settings::getInstance()->getInt("ScreenSaverSwapVideoTimeout") / (1000));
-		if (always)
-			fprintf(file, "1\n00:00:01,000 --> 00:00:%d,000\n", end);
-		else
-			fprintf(file, "1\n00:00:01,000 --> 00:00:08,000\n");
+	if (file == nullptr)
+		return;
 
-		fprintf(file, "%s\n", gameName);
-		fprintf(file, "<i>%s</i>\n\n", systemName);
-
-		if (!always && end > 12)
-			fprintf(file, "2\n00:00:%d,000 --> 00:00:%d,000\n%s\n<i>%s</i>\n", end - 4, end, gameName, systemName);
-
-		fflush(file);
-		fclose(file);
-		file = NULL;
-	}
+	std::string text;
+	const int end = Settings::getInstance()->getInt("ScreenSaverSwapVideoTimeout") / 1000;
+	es_video_subtitles(Utils::RustText::view(gameName), Utils::RustText::view(systemName), end, always, &text, Utils::RustText::append);
+	fwrite(text.data(), 1, text.size(), file);
+	fclose(file);
 }
 
 void VideoComponent::setScreensaverMode(bool isScreensaver)
@@ -63,8 +51,7 @@ VideoComponent::VideoComponent(Window* window)
       mTargetSize(0, 0),
       mStaticImage(window, !Settings::AllImagesAsync()),
       mPlayAudio(true),
-      mStartDelayed(false),
-      mIsPlaying(false),
+      mPlayback(),
       mScreensaverActive(false),
       mScreensaverMode(false),
       mTargetIsMax(false),
@@ -77,9 +64,6 @@ VideoComponent::VideoComponent(Window* window)
 	setTag("video");
 	mVideoEnded = nullptr;
 	mRoundCorners = 0.0f;
-	mFadeIn = 0.0f;
-	mIsWaitingForVideoToStart = false;
-
 	mStaticImage.setAllowFading(false);
 
 	// Setup the default configuration
@@ -133,7 +117,7 @@ bool VideoComponent::setVideo(const std::string& path, bool checkFileExists)
 
 	// Store the path
 	mVideoPath = fullPath;
-	mStartDelayed = false;
+	mPlayback.isDelayed = false;
 
 	// If the file exists then set the new video
 	if (!fullPath.empty() && (!checkFileExists || ResourceManager::getInstance()->fileExists(fullPath)))
@@ -155,7 +139,7 @@ void VideoComponent::setImage(const std::string& path, bool tile, const MaxSizeI
 	mStaticImage.setAllowFading(true);
 	mStaticImage.setImage(path, tile, maxSize);
 	mStaticImage.setAllowFading(false);
-	mFadeIn = 0.0f;
+	mPlayback.fade = 0.0f;
 	mStaticImagePath = path;
 }
 
@@ -278,8 +262,8 @@ void VideoComponent::setProperty(const std::string name, const ThemeData::ThemeE
 		{
 			mVideoPath = "";
 			mPlayingVideoPath = "";
-			mStartDelayed = false;
-			mIsWaitingForVideoToStart = false;
+			mPlayback.isDelayed = false;
+			mPlayback.isWaiting = false;
 
 			stopVideo();
 		}
@@ -287,8 +271,8 @@ void VideoComponent::setProperty(const std::string name, const ThemeData::ThemeE
 		{
 			mVideoPath = "";
 			mPlayingVideoPath = "";
-			mStartDelayed = false;
-			mIsWaitingForVideoToStart = false;
+			mPlayback.isDelayed = false;
+			mPlayback.isWaiting = false;
 
 			setVideo(mThemedPath, false);
 		}

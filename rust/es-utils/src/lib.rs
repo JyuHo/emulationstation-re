@@ -138,6 +138,7 @@ pub mod versus_script;
 pub mod versus_search;
 pub mod versus_tunnel;
 pub mod versus_watch;
+pub mod video;
 pub mod window;
 pub mod xbox;
 pub mod xml;

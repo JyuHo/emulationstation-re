@@ -28,7 +28,7 @@ void VideoVlcComponent::render(const Transform4x4f& parentTrans)
 
 	bool initFromPixels = true;
 
-	if (!mIsPlaying || !mContext || mIsParsing)
+	if (!mPlayback.isPlaying || !mContext || mIsParsing)
 	{
 		// If video is still attached to the path & texture is initialized, we suppose it had just been stopped (onhide, ondisable, screensaver...)
 		// still render the last frame
@@ -38,16 +38,7 @@ void VideoVlcComponent::render(const Transform4x4f& parentTrans)
 			return;
 	}
 
-	float t = mFadeIn;
-	if (mFadeIn < 1.0)
-	{
-		t = 1.0 - mFadeIn;
-		t -= 1;   // cubic ease in
-		t = Math::lerp(0, 1, t * t * t + 1);
-		t = 1.0 - t;
-	}
-
-	if (t == 0.0)
+	if (es_video_opacity(mPlayback.fade) == 0.0f)
 		return;
 
 	Transform4x4f trans = parentTrans * getTransform();
@@ -91,35 +82,11 @@ void VideoVlcComponent::render(const Transform4x4f& parentTrans)
 
 	bool isDefaultEffectDisabled = hasStoryBoard() && currentStoryBoardHasProperty("scale") && isStoryBoardRunning();
 
-	/*if (mEffect == VideoVlcFlags::VideoVlcEffect::SLIDERIGHT && mFadeIn > 0.0 && mFadeIn < 1.0 && mConfig.startDelay > 0 && !isDefaultEffectDisabled)
+	const float effectScale = mConfig.startDelay > 0 && !isDefaultEffectDisabled ? es_video_effect_scale(static_cast<uint8_t>(mEffect), mPlayback.fade) : 1.0f;
+	if (effectScale != 1.0f)
 	{
-	    float t = 1.0 - mFadeIn;
-	    t -= 1;
-	    t = Math::lerp(0, 1, t*t*t + 1);
-
-	    vertices[0] = { { 0.0f     , 0.0f      }, { t, 0.0f }, color };
-	    vertices[1] = { { 0.0f     , mSize.y() }, { t, 1.0f }, color };
-	    vertices[2] = { { mSize.x(), 0.0f      }, { t + 1.0f, 0.0f }, color };
-	    vertices[3] = { { mSize.x(), mSize.y() }, { t + 1.0f, 1.0f }, color };
-	}
-	else*/
-	if (mEffect == VideoVlcFlags::VideoVlcEffect::SIZE && mFadeIn > 0.0 && mFadeIn < 1.0 && mConfig.startDelay > 0 && !isDefaultEffectDisabled)
-	{
-		float bump = Math::easeOutCubic(mFadeIn);
-
 		auto scale = mScale;
-		mScale = mScale * bump;
-		mTransformDirty = true;
-		trans = parentTrans * getTransform();
-		mScale = scale;
-		mTransformDirty = true;
-	}
-	else if (mEffect == VideoVlcFlags::VideoVlcEffect::BUMP && mFadeIn > 0.0 && mFadeIn < 1.0 && mConfig.startDelay > 0 && !isDefaultEffectDisabled)
-	{
-		float bump = sin((MATHPI / 2.0) * mFadeIn) + sin(MATHPI * mFadeIn) / 2.0;
-
-		auto scale = mScale;
-		mScale = mScale * bump;
+		mScale = mScale * effectScale;
 		mTransformDirty = true;
 		trans = parentTrans * getTransform();
 		mScale = scale;
