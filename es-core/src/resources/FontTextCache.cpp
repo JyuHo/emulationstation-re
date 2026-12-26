@@ -1,226 +1,117 @@
 #include "resources/Font.h"
 
-#include "renderers/Renderer.h"
-#include "utils/FileSystemUtil.h"
-#include "utils/StringUtil.h"
-#include "Log.h"
-#include "math/Misc.h"
 #include "LocaleES.h"
-
-#include "ResourceManager.h"
-#include "TextureResource.h"   // text cache
-#include "Settings.h"
-#include "ImageIO.h"
-#include <algorithm>
-#include "math/Transform4x4f.h"   // text cache
-
-#ifdef HAVE_FRIBIDI   // text cache
-#include <fribidi.h>
-#endif   // text cache
-
-#ifdef HAVE_HARFBUZZ   // text cache
-#include <hb.h>
-#include <hb-ft.h>
-#endif   // text cache
-
 #include "es_rust.h"
+#include "renderers/Renderer.h"
+#include "renderers/VertexRust.h"
 #include "resources/FontInternal.h"
+#include "resources/ResourceManager.h"
+#include "resources/TextureResource.h"
 #include "utils/RustText.h"
 
-TextCache* Font::buildTextCache(const std::string& _text, Vector2f offset, unsigned int color, float xLen, Alignment alignment, float lineSpacing, float letterSpacing)   // text cache
+#include <map>
+
+TextCache* Font::buildTextCache(const std::string& _text, Vector2f offset, unsigned int color, float xLen, Alignment alignment, float lineSpacing, float letterSpacing)
 {
-#ifdef HAVE_HARFBUZZ                                                                                      // text cache
-	if (needsShaping(_text))                                                                              // text cache
-		return buildShapedTextCache(_text, offset, color, xLen, alignment, lineSpacing, letterSpacing);   // text cache
-#endif                                                                                                    // text cache
+#ifdef HAVE_HARFBUZZ
+	if (needsShaping(_text))
+		return buildShapedTextCache(_text, offset, color, xLen, alignment, lineSpacing, letterSpacing);
+#endif
 
-#ifdef HAVE_FRIBIDI                                                         // text cache
-	std::string text = EsLocale::isRTL() ? processRTLText(_text) : _text;   // text cache
-#else
-	std::string text = EsLocale::isRTL() ? tryFastBidi(_text) : _text;   // text cache
-#endif                                                                                                        // text cache
-	float x = offset[0] + (xLen != 0 ? getNewlineStartOffset(text, 0, xLen, alignment, letterSpacing) : 0);   // text cache
+	const std::string text = EsLocale::isRTL() ? processRTLText(_text) : _text;
 
-	auto glyph = getGlyph('S');                     // text cache
-	float yTop = glyph ? glyph->bearing.y() : 35;   // text cache
-	float yBot = getHeight(lineSpacing);
-	float yDecal = (yBot + yTop) / 2.0f;
-	float y = offset[1] + (yBot + yTop) / 2.0f;
-
-	// vertices by texture
-	std::map<FontTexture*, std::vector<Renderer::Vertex>> vertMap;   // text cache
-
-	std::vector<float> tabStops;
-	size_t tabIndex = 0;
-
-	if (alignment == ALIGN_LEFT && text.find('\t') != std::string::npos)   // text cache
+	// What the Rust code asks, and the letters that it gives back (es-utils/src/text_drawing.rs)
+	struct Drawing
 	{
-		const EsFont font = layoutFont(lineSpacing, letterSpacing);
-		es_text_tab_stops(Utils::RustText::view(text), x, Renderer::getScreenWidth() * 0.01f, &font, &tabStops, [](void* out, float stop)
-		    { static_cast<std::vector<float>*>(out)->push_back(stop); });
-	}
+		Font* font;
+		float letterSpacing;
+		unsigned int pictureColor;
 
-	std::vector<TextImageSubstitute> imageSubstitutes;
+		FT_Face lastFace;
+		FT_UInt lastIndex;
+		FontTexture* texture;   // of the last letter
+		std::map<FontTexture*, std::vector<Renderer::Vertex>> letters;
 
-	bool inParenthesis = false;
-	bool inBlock = false;
+		std::shared_ptr<TextureResource> picture;
+		std::vector<TextImageSubstitute> pictures;
+	};
 
-	FT_Face previousFace = nullptr;
-	FT_UInt previousGlyphIndex = 0;
+	Drawing drawing = { this, letterSpacing, Renderer::convertColor(0xFFFFFF00u | (color & 0xFFu)), nullptr, 0, nullptr, {}, nullptr, {} };
 
-	size_t cursor = 0;
-	while (cursor < text.length())
+	auto askGlyph = [](void* canvas, uint32_t letter, bool follows, EsGlyph* shape, float* kerning)
 	{
-		unsigned int character = Utils::String::chars2Unicode(text, cursor);   // also advances cursor
-
-		auto it = substituableChars.find(character);
-		if (it != substituableChars.cend() && ResourceManager::getInstance()->fileExists(it->second))
-		{
-			auto padding = (yTop / 4.0f);
-
-			// MaxSizeInfo mx(yBot - (2.0f * padding), yBot - (2.0f * padding));
-
-			TextImageSubstitute is;
-			is.texture = TextureResource::get(it->second, true, true, true, false, true /*, &mx*/);
-			if (is.texture != nullptr)
-			{
-				Renderer::Rect rect(
-				    x,
-				    y - yDecal + padding,
-				    yBot - (2.0f * padding),
-				    yBot - padding);
-
-				auto imgSize = is.texture->getPhysicalSize();
-				auto sz = ImageIO::adjustPictureSize(Vector2i(imgSize.x(), imgSize.y()), Vector2i(rect.w, rect.h));
-
-				Renderer::Rect rc(
-				    rect.x + (rect.w / 2.0f) - (sz.x() / 2.0f),
-				    rect.y + (rect.h / 2.0f) - (sz.y() / 2.0f),
-				    sz.x(),
-				    sz.y());
-
-				unsigned int vertexColor = Renderer::convertColor(0xFFFFFF00u | (color & 0xFFu));
-
-				is.vertex[0] = { { (float)rc.x, (float)rc.y + rc.h }, { 0.0f, 0.0f }, vertexColor };
-				is.vertex[1] = { { (float)rc.x, (float)rc.y }, { 0.0f, 1.0f }, vertexColor };
-				is.vertex[2] = { { (float)rc.x + rc.w, (float)rc.y + rc.h }, { 1.0f, 0.0f }, vertexColor };
-				is.vertex[3] = { { (float)rc.x + rc.w, (float)rc.y }, { 1.0f, 1.0f }, vertexColor };
-
-				imageSubstitutes.push_back(is);
-
-				x += yBot - (2.0f * padding);
-				continue;
-			}
-		}
-
-		Glyph* glyph;
-
-		// invalid character
-		if (character == 0)
-			continue;
-
-		if (character == '\r')
-			continue;
-
-		if (character == '\n')
-		{
-			tabIndex = 0;
-			previousFace = nullptr;
-			previousGlyphIndex = 0;
-			y += getHeight(lineSpacing);
-			x = offset[0] + (xLen != 0 ? getNewlineStartOffset(text, (unsigned int)cursor /* cursor is already advanced */, xLen, alignment, letterSpacing) : 0);
-			continue;
-		}
-
-		if (character == '\t')
-		{
-			if (tabIndex < tabStops.size())
-			{
-				x = tabStops[tabIndex++];
-				previousFace = nullptr;
-				previousGlyphIndex = 0;
-				continue;
-			}
-
-			character = ' ';
-		}
-
-		if (character == '(')
-			inParenthesis = true;
-		else if (character == ')')
-			inParenthesis = false;
-
-		if (character == '[')
-			inBlock = true;
-		else if (character == ']')
-			inBlock = false;
-
-		glyph = getGlyph(character);
+		auto* drawing = static_cast<Drawing*>(canvas);
+		const Glyph* glyph = drawing->font->getGlyph(letter);
 		if (glyph == nullptr)
-			continue;
+			return false;
 
-		FT_Face glyphFace = getFaceForChar(character);
-		FT_UInt glyphIndex = glyphFace != nullptr ? FT_Get_Char_Index(glyphFace, character) : 0;
-		float kerning = 0.0f;
+		*shape = glyph->shape;
+		*kerning = 0.0f;
+		drawing->texture = glyph->texture;
 
-		if (glyphFace != nullptr && previousFace == glyphFace && previousGlyphIndex != 0 && glyphIndex != 0)
-		{
-			FT_Vector delta;
-			if (FT_Get_Kerning(glyphFace, previousGlyphIndex, glyphIndex, FT_KERNING_DEFAULT, &delta) == 0)
-				kerning = delta.x / 64.0f;
-		}
+		FT_Face face = drawing->font->getFaceForChar(letter);
+		const FT_UInt index = face != nullptr ? FT_Get_Char_Index(face, letter) : 0;
+		FT_Vector delta;
+		if (follows && face != nullptr && drawing->lastFace == face && drawing->lastIndex != 0 && index != 0 &&
+		    FT_Get_Kerning(face, drawing->lastIndex, index, FT_KERNING_DEFAULT, &delta) == 0)
+			*kerning = delta.x / 64.0f;
 
-		std::vector<Renderer::Vertex>& verts = vertMap[glyph->texture];
-		size_t oldVertSize = verts.size();
-		verts.resize(oldVertSize + 6);
-		Renderer::Vertex* vertices = verts.data() + oldVertSize;
+		drawing->lastFace = face;
+		drawing->lastIndex = index;
+		return true;
+	};
 
-		const float glyphStartX = x + kerning + glyph->bearing.x();
-		const unsigned int convertedColor = Renderer::convertColor(color);
+	using Size = float[2];
+	auto askPicture = [](void* canvas, uint32_t letter, Size* size)
+	{
+		auto it = substituableChars.find(letter);
+		if (it == substituableChars.cend() || !ResourceManager::getInstance()->fileExists(it->second))
+			return false;
 
-		vertices[1] = { { glyphStartX, y - glyph->bearing.y() }, { glyph->texPos.x(), glyph->texPos.y() }, convertedColor };
-		vertices[2] = { { glyphStartX, y - glyph->bearing.y() + (glyph->glyphSize.y()) }, { glyph->texPos.x(), glyph->texPos.y() + glyph->texSize.y() }, convertedColor };
-		vertices[3] = { { glyphStartX + glyph->glyphSize.x(), y - glyph->bearing.y() }, { glyph->texPos.x() + glyph->texSize.x(), glyph->texPos.y() }, convertedColor };
-		vertices[4] = { { glyphStartX + glyph->glyphSize.x(), y - glyph->bearing.y() + (glyph->glyphSize.y()) }, { glyph->texPos.x() + glyph->texSize.x(), glyph->texPos.y() + glyph->texSize.y() }, convertedColor };
+		auto* drawing = static_cast<Drawing*>(canvas);
+		drawing->picture = TextureResource::get(it->second, true, true, true, false, true);
+		if (drawing->picture == nullptr)
+			return false;
 
-		// round vertices
-		for (int i = 1; i < 5; ++i)
-		{
-			vertices[i].pos.round();
+		const auto pictureSize = drawing->picture->getPhysicalSize();
+		(*size)[0] = pictureSize.x();
+		(*size)[1] = pictureSize.y();
+		return true;
+	};
 
-			if (inParenthesis || inBlock || character == ']' || character == ')')
-				vertices[i].saturation = 0.0f;
-			else
-				vertices[i].saturation = 1.0f;
-		}
+	auto lineWidth = [](void* canvas, EsText line)
+	{
+		const auto* drawing = static_cast<Drawing*>(canvas);
+		return drawing->font->sizeText(Utils::RustText::text(line), 1.5f, drawing->letterSpacing).x();
+	};
 
-		// make duplicates of first and last vertex so this can be rendered as a triangle strip
-		vertices[0] = vertices[1];
-		vertices[5] = vertices[4];
+	auto addLetter = [](void* canvas, const EsVertex(*corners)[6])
+	{
+		auto* drawing = static_cast<Drawing*>(canvas);
+		auto& vertices = drawing->letters[drawing->texture];
+		vertices.insert(vertices.end(), Renderer::fromRust(*corners), Renderer::fromRust(*corners) + 6);
+	};
 
-		// advance
-		x += kerning + glyph->advance.x() + letterSpacing;
+	auto addPicture = [](void* canvas, EsRect area)
+	{
+		auto* drawing = static_cast<Drawing*>(canvas);
+		const auto left = static_cast<float>(area.x);
+		const auto top = static_cast<float>(area.y);
+		const float right = left + static_cast<float>(area.width);
+		const float bottom = top + static_cast<float>(area.height);
+		const unsigned int color = drawing->pictureColor;
+		drawing->pictures.push_back({ { { { left, bottom }, { 0.0f, 0.0f }, color }, { { left, top }, { 0.0f, 1.0f }, color }, { { right, bottom }, { 1.0f, 0.0f }, color }, { { right, top }, { 1.0f, 1.0f }, color } }, drawing->picture });
+	};
 
-		previousFace = glyphFace;
-		previousGlyphIndex = glyphIndex;
-	}
-
-	// TextCache::CacheMetrics metrics = { sizeText(text, lineSpacing) };
+	const EsTextStyle style = { { offset.x(), offset.y() }, xLen, getTopOfLetters(), Renderer::getScreenWidth() * 0.01f, Renderer::convertColor(color), static_cast<uint8_t>(alignment) };
+	const EsFont font = layoutFont(lineSpacing, letterSpacing);
+	const EsCanvas canvas = { &drawing, askGlyph, askPicture, lineWidth, addLetter, addPicture };
+	es_text_draw(Utils::RustText::view(text), &style, &font, &canvas);
 
 	TextCache* cache = new TextCache();
-	cache->vertexLists.resize(vertMap.size());
 	cache->metrics = { sizeText(text, lineSpacing, letterSpacing) };
-	cache->imageSubstitutes = imageSubstitutes;
-
-	unsigned int i = 0;
-	for (auto it = vertMap.cbegin(); it != vertMap.cend(); it++)
-	{
-		TextCache::VertexList& vertList = cache->vertexLists.at(i);
-
-		vertList.textureIdPtr = &it->first->textureId;
-		vertList.verts = it->second;
-		i++;
-	}
+	cache->imageSubstitutes = drawing.pictures;
+	cache->setLetters(drawing.letters);
 
 	clearFaceCache();
 

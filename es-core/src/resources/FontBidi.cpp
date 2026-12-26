@@ -23,13 +23,7 @@
 #include <hb-ft.h>
 #endif
 
-#include "resources/FontInternal.h"
-
-// NOLINTBEGIN(bugprone-signed-bitwise, bugprone-signed-char-misuse)
-bool isBidiChar(char c)
-{
-	return (c & 0xE0) == 0xC0 && (c & 0x10) == 0x10;
-}
+#include "utils/RustText.h"
 
 std::string Font::processRTLText(const std::string& text)
 {
@@ -76,65 +70,8 @@ std::string Font::processRTLText(const std::string& text)
 
 	return result;
 #else
-	return text;
+	std::string result;
+	es_text_from_right(Utils::RustText::view(text), &result, Utils::RustText::append);
+	return result;
 #endif
 }
-
-std::string tryFastBidi(const std::string& text)
-{
-	std::string ret = "";
-
-	size_t lastCursor = 0;
-	size_t i = 0;
-	while (i < text.length())
-	{
-		const char& c = text[i];
-
-		if ((c & 0xE0) == 0xC0)
-		{
-			if (isBidiChar(c))
-			{
-				ret.insert(lastCursor, text.substr(i + 1, 1));
-				ret.insert(lastCursor, text.substr(i, 1));
-				i += 2;
-			}
-			else
-			{
-				ret += text[i++];
-				ret += text[i++];
-				lastCursor = i;
-			}
-		}
-		else if ((c & 0xF0) == 0xE0)
-		{
-			ret += text[i++];
-			ret += text[i++];
-			ret += text[i++];
-			lastCursor = i;
-		}
-		else if ((c & 0xF8) == 0xF0)
-		{
-			ret += text[i++];
-			ret += text[i++];
-			ret += text[i++];
-			ret += text[i++];
-			lastCursor = i;
-		}
-		else
-		{
-			if (c == 32 && i + 1 < text.length() && isBidiChar(text[i + 1]) && i > 1 && isBidiChar(text[i - 2]))
-			{
-				ret.insert(lastCursor, text.substr(i, 1));
-				i++;
-			}
-			else
-			{
-				ret += text[i++];
-				lastCursor = i;
-			}
-		}
-	}
-
-	return ret;
-}
-// NOLINTEND(bugprone-signed-bitwise, bugprone-signed-char-misuse)
