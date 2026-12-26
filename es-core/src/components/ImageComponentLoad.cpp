@@ -9,6 +9,7 @@
 //
 #include "components/ImageComponent.h"
 
+#include "es_rust_picture.h"
 #include "resources/TextureResource.h"
 #include "Log.h"
 #include "Settings.h"
@@ -89,48 +90,6 @@ bool ImageComponent::watchTextureLoading()
 	}
 
 	return false;
-}
-
-void ImageComponent::fadeIn(bool textureLoaded)
-{
-	if (!mAllowFading)
-		return;
-
-	if (!mForceLoad)
-	{
-		if (!textureLoaded)
-		{
-			// Start the fade if this is the first time we've encountered the unloaded texture
-			if (!mFading)
-			{
-				// Start with a zero opacity and flag it as fading
-				mFadeOpacity = 0;
-				mFading = true;
-
-				updateColors();
-			}
-		}
-		else if (mFading && textureLoaded)
-		{
-			// The texture is loaded and we need to fade it in. The fade is based on the frame rate
-			// and is 1/4 second if running at 60 frames per second although the actual value is not
-			// that important
-			int opacity = mFadeOpacity + 255 / 10;
-			// See if we've finished fading
-			if (opacity >= 255)
-			{
-				mFadeOpacity = 255;
-				mFading = false;
-			}
-			else
-			{
-				mFadeOpacity = (unsigned char)opacity;
-			}
-
-			// Apply the combination of the target opacity and current fade
-			updateColors();
-		}
-	}
 }
 
 bool ImageComponent::hasImage()

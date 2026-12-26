@@ -7,15 +7,9 @@
 //
 #include "components/ImageComponent.h"
 
-#include "resources/TextureResource.h"
-#include "Log.h"
-#include "Settings.h"
-#include "ThemeData.h"
-#include "LocaleES.h"
-#include "utils/FileSystemUtil.h"
-#include "playlists/AnimatedGifPlaylist.h"
-#include "playlists/M3uPlaylist.h"
+#include "es_rust_picture.h"
 #include "utils/StringUtil.h"
+#include "ThemeData.h"
 
 void ImageComponent::applyTheme(const std::shared_ptr<ThemeData>& theme, const std::string& view, const std::string& element, unsigned int properties)
 {
@@ -49,41 +43,24 @@ void ImageComponent::applyTheme(const std::shared_ptr<ThemeData>& theme, const s
 		if (elem->has("w"))
 		{
 			mSourceBounds.z() = elem->get<float>("w");
-			mTargetSize = Vector2f(elem->get<float>("w") * scale.x(), mTargetSize.y());
+			setTarget(elem->get<float>("w") * scale.x(), getTargetSize().y());
 			resize();
 		}
 
 		if (elem->has("h"))
 		{
 			mSourceBounds.w() = elem->get<float>("h");
-			mTargetSize = Vector2f(mTargetSize.x(), elem->get<float>("h") * scale.y());
+			setTarget(getTargetSize().x(), elem->get<float>("h") * scale.y());
 			resize();
 		}
 	}
 
 	if (properties & COLOR)
 	{
-		if (elem->has("color"))
-		{
-			setColorShift(elem->get<unsigned int>("color"));
-			setColorShiftEnd(elem->get<unsigned int>("color"));
-		}
-
-		if (elem->has("colorEnd"))
-			setColorShiftEnd(elem->get<unsigned int>("colorEnd"));
-
-		if (elem->has("gradientType"))
-			setColorGradientHorizontal(elem->get<std::string>("gradientType").compare("horizontal"));
-
-		if (elem->has("reflexion"))
-			mReflection = elem->get<Vector2f>("reflexion");
-		else
-			mReflection = Vector2f::Zero();
-
-		if (elem->has("reflexionOnFrame"))
-			mReflectOnBorders = elem->get<bool>("reflexionOnFrame");
-		else
-			mReflectOnBorders = false;
+		setMirroring(Vector2f::Zero());
+		mPicture->reflectsOnFrame = false;
+		setFromTheme(*elem, { "color", "colorEnd", "gradientType", "reflexion", "reflexionOnFrame" });
+		updateColors();
 
 		if (elem->has("linearSmooth"))
 			mLinear = elem->get<bool>("linearSmooth");
@@ -104,30 +81,10 @@ void ImageComponent::applyTheme(const std::shared_ptr<ThemeData>& theme, const s
 	if (properties & ThemeFlags::ROTATION && elem->has("flipY"))
 		setFlipY(elem->get<bool>("flipY"));
 
-	if (elem->has("autoFade"))
-		setAllowFading(elem->get<bool>("autoFade"));
+	setFromTheme(*elem, { "autoFade" });
 
-	if (properties & ALIGNMENT && elem->has("horizontalAlignment"))
-	{
-		std::string str = elem->get<std::string>("horizontalAlignment");
-		if (str == "left")
-			setHorizontalAlignment(ALIGN_LEFT);
-		else if (str == "right")
-			setHorizontalAlignment(ALIGN_RIGHT);
-		else
-			setHorizontalAlignment(ALIGN_CENTER);
-	}
-
-	if (properties & ALIGNMENT && elem->has("verticalAlignment"))
-	{
-		std::string str = elem->get<std::string>("verticalAlignment");
-		if (str == "top")
-			setVerticalAlignment(ALIGN_TOP);
-		else if (str == "bottom")
-			setVerticalAlignment(ALIGN_BOTTOM);
-		else
-			setVerticalAlignment(ALIGN_CENTER);
-	}
+	if (properties & ALIGNMENT)
+		setFromTheme(*elem, { "horizontalAlignment", "verticalAlignment" });
 
 	if (properties & ALIGNMENT && elem->has("roundCorners"))
 		setRoundCorners(elem->get<float>("roundCorners"));
@@ -164,7 +121,7 @@ void ImageComponent::applyTheme(const std::shared_ptr<ThemeData>& theme, const s
 			continue;
 
 		if (child.second.has("enabled"))
-			mCustomShaderEnabled = child.second.get<bool>("enabled");
+			mPicture->hasShader = child.second.get<bool>("enabled");
 
 		for (const auto& prop : child.second.properties)
 		{

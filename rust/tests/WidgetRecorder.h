@@ -8,7 +8,8 @@
 #include <vector>
 
 // 'm' for a matrix (only its move), 'r' for a rectangle, 'o' with round corners, 'b' with a border, 'v' for a strip,
-// 's' with a shader, 'c' for the children, 'p' to change what is behind
+// 's' with a shader, 'c' for the children, 'p' to change what is behind, 'i' for a picture, '(' and ')' for its area,
+// 'a' and 't' for its outlines
 struct Drawing
 {
 	char kind;
@@ -84,6 +85,23 @@ struct WidgetRecorder
 		};
 		result.changeBehind = [](void* context, const float* transform)
 		{ of(context).drawings.push_back({ 'p', { transform[12], transform[13] }, {} }); };
+		result.picture = [](void* context, const EsWidgetVertex* vertices, const EsPictureLook* look)
+		{
+			std::vector<unsigned int> colors = { static_cast<unsigned int>(look->isCut), static_cast<unsigned int>(look->hasShader) };
+			std::vector<float> numbers = { look->saturation, look->radius };
+			if (look->isCut)
+				numbers.insert(numbers.end(), { look->cut.area[0], look->cut.area[1], look->cut.area[2], look->cut.area[3], look->cut.radius });
+			for (int i = 0; i < 4; ++i)
+			{
+				numbers.insert(numbers.end(), { vertices[i].place[0], vertices[i].place[1], vertices[i].texture[0], vertices[i].texture[1] });
+				colors.push_back(vertices[i].color);
+			}
+			of(context).drawings.push_back({ 'i', std::move(numbers), std::move(colors) });
+		};
+		result.clip = [](void* context, bool isOn)
+		{ of(context).drawings.push_back({ isOn ? '(' : ')', {}, {} }); };
+		result.outline = [](void* context, const float* transform, const float* area, bool isTarget)
+		{ of(context).drawings.push_back({ isTarget ? 't' : 'a', { transform[12], transform[13], area[0], area[1], area[2], area[3] }, {} }); };
 		return result;
 	}
 

@@ -9,6 +9,7 @@
 //
 #include "components/ImageComponent.h"
 
+#include "es_rust_picture.h"
 #include "resources/TextureResource.h"
 #include "Log.h"
 #include "Settings.h"

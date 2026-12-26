@@ -20,7 +20,7 @@ ZoomableImageComponent::ZoomableImageComponent(Window* window, const std::string
 	mZooming = 0;
 	mMoving = Vector2f::Zero();
 
-	mCheckClipping = false;
+	setAlwaysDrawn();
 
 	setIsLinear(true);
 	setImage(image, false, MaxSizeInfo(8192, 8192));

@@ -4,7 +4,7 @@ use crate::component_tree::Node;
 use crate::text::Text;
 use es_utils::component::{Area, Pair};
 use es_utils::geometry::Transform;
-use es_utils::widget::{Canvas, Property, Vertex, Widget};
+use es_utils::widget::{Canvas, Look, Property, Vertex, Widget};
 use std::ffi::c_void;
 
 /// `EsWidgetCanvas` of `es_rust_widget.h`: the renderer of C++.
@@ -21,6 +21,10 @@ pub struct CppCanvas {
     bind_texture: extern "C" fn(*mut c_void) -> bool,
     strip: extern "C" fn(*mut c_void, *const Vertex, usize, bool),
     change_behind: extern "C" fn(*mut c_void, &Transform),
+    // Only the pictures have these ones
+    picture: Option<extern "C" fn(*mut c_void, &[Vertex; 4], &Look)>,
+    clip: Option<extern "C" fn(*mut c_void, bool)>,
+    outline: Option<extern "C" fn(*mut c_void, &Transform, &Area, bool)>,
 }
 
 impl Canvas for &CppCanvas {
@@ -65,6 +69,24 @@ impl Canvas for &CppCanvas {
     fn strip(&mut self, vertices: &[Vertex], with_shader: bool) {
         (self.strip)(self.context, vertices.as_ptr(), vertices.len(), with_shader);
     }
+
+    fn picture(&mut self, vertices: &[Vertex; 4], look: &Look) {
+        if let Some(picture) = self.picture {
+            picture(self.context, vertices, look);
+        }
+    }
+
+    fn clip(&mut self, is_on: bool) {
+        if let Some(clip) = self.clip {
+            clip(self.context, is_on);
+        }
+    }
+
+    fn outline(&mut self, place: &Transform, area: Area, is_target: bool) {
+        if let Some(outline) = self.outline {
+            outline(self.context, place, &area, is_target);
+        }
+    }
 }
 
 impl Node {
@@ -92,7 +114,7 @@ pub extern "C" fn es_widget_render(
     place: &mut Transform,
 ) -> bool {
     let state = &mut node.state;
-    let (Some(widget), true) = (&node.widget, state.place.is_visible) else {
+    let (Some(widget), true) = (&mut node.widget, state.place.is_visible) else {
         return false;
     };
     if state.is_moved {
@@ -104,8 +126,8 @@ pub extern "C" fn es_widget_render(
 
 /// Once the children are drawn.
 #[no_mangle]
-pub extern "C" fn es_widget_render_over(node: &Node, place: &Transform, canvas: &CppCanvas) {
-    if let Some(widget) = &node.widget {
+pub extern "C" fn es_widget_render_over(node: &mut Node, place: &Transform, canvas: &CppCanvas) {
+    if let Some(widget) = &mut node.widget {
         widget.render_over(&node.state, place, &mut { canvas });
     }
 }

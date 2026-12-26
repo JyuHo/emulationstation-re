@@ -93,6 +93,7 @@ pub mod online;
 pub mod pad;
 pub mod pad_config;
 pub mod path;
+pub mod picture;
 pub mod pictures;
 mod pinyin;
 pub mod platform_services;

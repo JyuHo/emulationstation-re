@@ -87,7 +87,7 @@ impl Widget for Frame {
         }
     }
 
-    fn render(&self, state: &State, place: &Transform, canvas: &mut dyn Canvas) -> bool {
+    fn render(&mut self, state: &State, place: &mut Transform, canvas: &mut dyn Canvas) -> bool {
         let Some(texture) = self.texture else {
             canvas.bind_texture(); // it is loaded for the next times
             return false;
