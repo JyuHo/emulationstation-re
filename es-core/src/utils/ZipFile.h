@@ -26,6 +26,9 @@ namespace Utils
 			~ZipFile();
 
 			bool load(const std::string &filename);
+			// False if a name of an archive leads out of the folder it is extracted to, with ".."
+			static bool staysInFolder(const std::string& member);
+			// Refuses the names that leave the folder, unless path is the whole path of the file
 			bool extract(const std::string &member, const std::string &path, bool pathIsFullPath = false);
 
 			bool readBuffered(const std::string &name, zip_callback pCallback, void* pOpaque);

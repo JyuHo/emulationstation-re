@@ -199,6 +199,12 @@ bool ApiSystem::unzipFile(const std::string fileName, const std::string destFold
 		{
 			for (const auto& name : file.namelist())
 			{
+				if (!Utils::Zip::ZipFile::staysInFolder(name))
+				{
+					LOG(LogWarning) << "unzipFile: " << name << " leads out of the folder, it is not extracted";
+					continue;
+				}
+
 				if (Utils::String::endsWith(name, "/"))
 				{
 					Utils::FileSystem::createDirectory(Utils::FileSystem::combine(destFolder, name.substr(0, name.length() - 1)));

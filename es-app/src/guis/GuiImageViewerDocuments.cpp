@@ -135,7 +135,7 @@ void GuiImageViewer::loadCbz(const std::string& imagePath)
 				if (ext != ".jpg")
 					continue;
 
-				if (Utils::String::startsWith(file, "__"))
+				if (Utils::String::startsWith(file, "__") || !Utils::Zip::ZipFile::staysInFolder(file))
 					continue;
 
 				files.push_back(file);
