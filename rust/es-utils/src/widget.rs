@@ -99,6 +99,8 @@ pub trait Canvas {
     /// Takes the texture of the component for what follows. False if there is none.
     fn bind_texture(&mut self) -> bool;
     fn strip(&mut self, vertices: &[Vertex], with_shader: bool);
+    /// From the first two numbers of each one to the last two, without a texture.
+    fn lines(&mut self, lines: &[Area], color: u32);
     fn picture(&mut self, vertices: &[Vertex; 4], look: &Look);
     /// Keeps what follows in the area that the component was given, or stops it.
     fn clip(&mut self, is_on: bool);

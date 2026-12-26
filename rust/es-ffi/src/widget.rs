@@ -31,6 +31,7 @@ pub struct CppCanvas {
     bind_texture: extern "C" fn(*mut c_void) -> bool,
     strip: extern "C" fn(*mut c_void, *const Vertex, usize, bool),
     change_behind: extern "C" fn(*mut c_void, &Transform),
+    lines: extern "C" fn(*mut c_void, *const Area, usize, u32),
     // Only the pictures and the texts have these ones
     picture: Option<extern "C" fn(*mut c_void, &[Vertex; 4], &Look)>,
     clip: Option<extern "C" fn(*mut c_void, bool)>,
@@ -79,6 +80,10 @@ impl Canvas for &CppCanvas {
 
     fn strip(&mut self, vertices: &[Vertex], with_shader: bool) {
         (self.strip)(self.context, vertices.as_ptr(), vertices.len(), with_shader);
+    }
+
+    fn lines(&mut self, lines: &[Area], color: u32) {
+        (self.lines)(self.context, lines.as_ptr(), lines.len(), color);
     }
 
     fn picture(&mut self, vertices: &[Vertex; 4], look: &Look) {

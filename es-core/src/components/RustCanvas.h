@@ -9,6 +9,7 @@ class RustComponent;
 
 // The renderer, for a component that is written in Rust
 EsWidgetCanvas rustCanvas(RustComponent* component);
+void addShapes(EsWidgetCanvas& canvas);
 void addTextures(EsWidgetCanvas& canvas);   // what it does with the texture of the component
 
 Transform4x4f rustTransform(const float* numbers);

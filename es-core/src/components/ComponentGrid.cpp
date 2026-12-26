@@ -7,40 +7,21 @@
 using namespace GridFlags;
 
 ComponentGrid::ComponentGrid(Window* window, const Vector2i& gridDimensions)
-    : GuiComponent(window),
-      mGridSize(gridDimensions), mCursor(0, 0)
+    : RustComponent(window),
+      mGridSize(gridDimensions)
 {
 	assert(gridDimensions.x() > 0 && gridDimensions.y() > 0);
 
 	mSeparatorColor = ThemeData::getMenuTheme()->Grid.hasSeparatorColor ? ThemeData::getMenuTheme()->Grid.separatorColor : ThemeData::getMenuTheme()->Text.separatorColor;
 	mCells.reserve((size_t)gridDimensions.x() * (size_t)gridDimensions.y());
 
-	mColWidths.resize(gridDimensions.x());
-	mRowHeights.resize(gridDimensions.y());
-}
-
-void ComponentGrid::render(const Transform4x4f& parentTrans)
-{
-	Transform4x4f trans = parentTrans * getTransform();
-
-	auto rect = Renderer::getScreenRect(trans, mSize);
-	if (!Renderer::isVisibleOnScreen(rect))
-		return;
-
-	renderChildren(trans);
-
-	// draw cell separators
-	if (mLines.size())
-	{
-		Renderer::setMatrix(trans);
-		Renderer::bindTexture(0);
-		Renderer::drawLines(&mLines[0], mLines.size());
-	}
+	const int32_t count[] = { gridDimensions.x(), gridDimensions.y() };
+	es_table_init(state(), count);
 }
 
 void ComponentGrid::textInput(const char* text)
 {
-	const GridEntry* selectedEntry = getCellAt(mCursor);
+	const GridEntry* selectedEntry = getCellAt(getCursor());
 	if (cursorValid())
 		selectedEntry->component->textInput(text);
 }
@@ -61,7 +42,7 @@ void ComponentGrid::onCursorMoved(Vector2i from, Vector2i to)
 bool ComponentGrid::isCursorTo(const std::shared_ptr<GuiComponent>& comp)
 {
 	for (size_t i = 0; i < mCells.size(); i++)
-		if (mCells[i].component == comp && mCursor == Vector2i(mPlaces[i].start[0], mPlaces[i].start[1]))
+		if (mCells[i].component == comp && getCursor() == getCellStart(i))
 			return true;
 
 	return false;
@@ -73,7 +54,7 @@ void ComponentGrid::setCursorTo(const std::shared_ptr<GuiComponent>& comp)
 	{
 		if (mCells[i].component == comp)
 		{
-			setCursorTo(Vector2i(mPlaces[i].start[0], mPlaces[i].start[1]));
+			setCursorTo(getCellStart(i));
 			return;
 		}
 	}
@@ -82,7 +63,7 @@ void ComponentGrid::setCursorTo(const std::shared_ptr<GuiComponent>& comp)
 std::vector<HelpPrompt> ComponentGrid::getHelpPrompts()
 {
 	std::vector<HelpPrompt> prompts;
-	const GridEntry* e = getCellAt(mCursor);
+	const GridEntry* e = getCellAt(getCursor());
 	if (e)
 		prompts = e->component->getHelpPrompts();
 

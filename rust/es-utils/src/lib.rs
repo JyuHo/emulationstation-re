@@ -144,6 +144,7 @@ pub mod system_extras;
 pub mod system_view;
 pub mod systems;
 pub mod table;
+pub mod table_widget;
 pub mod text;
 pub mod text_box;
 pub mod text_drawing;
