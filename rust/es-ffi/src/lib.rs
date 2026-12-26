@@ -12,6 +12,7 @@ mod achievements_window;
 mod animation;
 mod arcade;
 mod arcade_db;
+mod arguments;
 mod bezels;
 mod bindings;
 mod carousel_logos;
