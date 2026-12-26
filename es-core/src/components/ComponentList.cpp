@@ -22,6 +22,7 @@ ComponentList::ComponentList(Window* window) : IList<ComponentListRow, std::stri
 	mFocused = false;
 	mOldCursor = -1;
 	mReadOnly = false;
+	mUpdateType = ComponentListFlags::UPDATE_WHEN_SELECTED;
 
 	mScrollbar.loadFromMenuTheme();
 }
