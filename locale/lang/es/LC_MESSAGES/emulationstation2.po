@@ -5608,6 +5608,9 @@ msgstr "Jugador 1. La partida pasa por el servidor de ES-RE: nadie ve tu direcci
 msgid "The best time on MUTE CITY I, in PRACTICE."
 msgstr "El mejor tiempo en MUTE CITY I, en PRACTICE."
 
+msgid "The best time on MARIO CIRCUIT 1, in TIME TRIAL."
+msgstr "El mejor tiempo en MARIO CIRCUIT 1, en TIME TRIAL."
+
 msgid "My best time"
 msgstr "Mi mejor tiempo"
 
