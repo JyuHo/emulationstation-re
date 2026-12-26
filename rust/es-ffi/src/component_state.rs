@@ -1,21 +1,25 @@
 //! The state of a component. Rust owns it, and C++ reads and writes its fields until its classes are gone.
+//! A [`State`] is the start of its [`Node`].
 
 use crate::component::{ComponentChange, ComponentValue};
+use crate::component_tree::Node;
 use crate::text::Text;
 use es_utils::component::{Area, Pair, Space};
 use es_utils::component_state::State;
+use std::ffi::c_void;
 
+/// `owner`: the C++ object.
 #[no_mangle]
-pub extern "C" fn es_component_new() -> *mut State {
-    Box::into_raw(Box::default())
+pub extern "C" fn es_component_new(owner: *mut c_void) -> *mut Node {
+    Box::into_raw(Box::new(Node::new(owner)))
 }
 
 /// # Safety
-/// `state` comes from `es_component_new`, and nothing uses it any more.
+/// `node` comes from `es_component_new`, and nothing uses it any more.
 #[no_mangle]
-pub unsafe extern "C" fn es_component_free(state: *mut State) {
+pub unsafe extern "C" fn es_component_free(node: *mut Node) {
     // SAFETY: guaranteed by the caller
-    drop(unsafe { Box::from_raw(state) });
+    drop(unsafe { Box::from_raw(node) });
 }
 
 /// `turned`: the size that the origin of the rotation is a part of.

@@ -84,7 +84,7 @@ void TextListComponent<T>::applyTheme(const std::shared_ptr<ThemeData>& theme, c
 		}
 
 		if (elem->has("horizontalMargin"))
-			mHorizontalMargin = elem->get<float>("horizontalMargin") * (this->mParent ? this->mParent->getSize().x() : (float)Renderer::getScreenWidth());
+			mHorizontalMargin = elem->get<float>("horizontalMargin") * (this->getParent() ? this->getParent()->getSize().x() : (float)Renderer::getScreenWidth());
 	}
 
 	if (properties & FORCE_UPPERCASE && elem->has("forceUppercase"))
@@ -110,7 +110,7 @@ void TextListComponent<T>::applyTheme(const std::shared_ptr<ThemeData>& theme, c
 
 		if (elem->has("selectorOffsetY"))
 		{
-			float scale = this->mParent ? this->mParent->getSize().y() : (float)Renderer::getScreenHeight();
+			float scale = this->getParent() ? this->getParent()->getSize().y() : (float)Renderer::getScreenHeight();
 			setSelectorOffsetY(elem->get<float>("selectorOffsetY") * scale);
 		}
 		else

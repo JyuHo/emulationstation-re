@@ -22,6 +22,7 @@ mod collections;
 mod compare;
 mod component;
 mod component_state;
+mod component_tree;
 mod config;
 mod controls;
 mod decorations;

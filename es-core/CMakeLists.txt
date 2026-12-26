@@ -9,6 +9,7 @@ set(CORE_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/BindingManager.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/BindingObjects.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CECInput.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ComponentChildren.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ComponentState.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/GuiComponent.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/HelpStyle.h

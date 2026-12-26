@@ -173,13 +173,7 @@ float GuiComponent::getZIndex() const
 
 void GuiComponent::setZIndex(float z)
 {
-	if (mZIndex == z)
-		return;
-
-	mZIndex = z;
-
-	if (mParent != nullptr)
-		mParent->mChildZIndexDirty = true;
+	es_component_set_z_index(mState.get(), z);
 }
 
 float GuiComponent::getDefaultZIndex() const

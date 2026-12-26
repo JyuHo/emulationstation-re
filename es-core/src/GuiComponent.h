@@ -11,6 +11,7 @@
 #include "ThemeData.h"
 #include <memory>
 #include "anim/ThemeStoryboard.h"
+#include "ComponentChildren.h"
 #include "ComponentState.h"
 
 class Animation;
@@ -134,8 +135,7 @@ public:
 	void			clearChildren();
 	void			sortChildren();
 	unsigned int	getChildCount() const;
-	GuiComponent*	getChild(unsigned int i) const;
-	std::vector<GuiComponent*>& getChildren() { return mChildren; }
+	GuiComponent* getChild(unsigned int i) const;
 	bool			isChild(GuiComponent* cmp);
 
 	// Theming
@@ -251,13 +251,12 @@ public:
 
 	Window* mWindow;
 
-	GuiComponent* mParent;
-	std::vector<GuiComponent*> mChildren;
-
   private:
-	ComponentState mState;   // the fields below are in it
+	ComponentState mState{ this };   // the fields below are in it
 
   protected:
+	const ComponentChildren mChildren{ mState.get() };
+
 	Vector3f& mPosition = mState.at<Vector3f>(mState->place.position);
 	Vector2f& mOrigin = mState.at<Vector2f>(mState->place.origin);
 	Vector2f& mRotationOrigin = mState.at<Vector2f>(mState->place.rotationOrigin);

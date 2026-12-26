@@ -12,6 +12,9 @@
 class ComponentState
 {
   public:
+	explicit ComponentState(void* owner = nullptr)
+	    : mState(es_component_new(owner)) {}
+
 	EsComponent* operator->() const
 	{
 		return mState.get();
@@ -38,7 +41,7 @@ class ComponentState
 		}
 	};
 
-	std::unique_ptr<EsComponent, Free> mState{ es_component_new() };
+	std::unique_ptr<EsComponent, Free> mState;
 };
 
 #endif   // ES_CORE_COMPONENT_STATE_H
