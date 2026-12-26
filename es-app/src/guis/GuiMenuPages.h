@@ -122,11 +122,7 @@ class GuiMenuPages
 	void openSystemEmulatorSettings(SystemData* system);
 
 	// developer settings page
-	void addDeveloperVideoOptions(GuiSettings* settings);
 	void addDeveloperTools(GuiSettings* settings);
-	void addDeveloperDisplayOptions(GuiSettings* settings);
-	void addDeveloperInputOptions(GuiSettings* settings);
-	void addDeveloperOptimizationOptions(GuiSettings* settings);
 
 	// system settings page
 	void addSystemLanguageOptions(GuiSettings* settings);

@@ -122,62 +122,8 @@ void GuiMenuPages::openUISettings()
 		}
 	}
 
-	s->addGroup(_("DISPLAY OPTIONS"));
-	s->addEntry(_("SCREENSAVER SETTINGS"), true, std::bind(&GuiMenuPages::openScreensaverOptions, this));
-	s->addOptionList(_("LIST TRANSITION"), { { _("auto"), "auto" }, { _("fade"), "fade" }, { _("slide"), "slide" }, { _("fade & slide"), "fade & slide" }, { _("instant"), "instant" } }, "TransitionStyle", true);
-	s->addOptionList(_("GAME LAUNCH TRANSITION"), { { _("auto"), "auto" }, { _("fade"), "fade" }, { _("fast fade"), "fast fade" }, { _("slide"), "slide" }, { _("fast slide"), "fast slide" }, { _("instant"), "instant" } }, "GameTransitionStyle", true);
-
-	s->addSwitch(_("GAME MEDIAS DURING FAST SCROLLING"), "ScrollLoadMedias", false);
-
-	s->addSwitch(_("SHOW CLOCK"), "DrawClock", true);
-	s->addSwitch(_("ON-SCREEN HELP"), "ShowHelpPrompts", true, [s]
-	    { s->setVariable("reloadAll", true); });
-
-	if (Utils::Platform::queryBatteryInformation().hasBattery)
-		s->addOptionList(_("SHOW BATTERY STATUS"), { { _("NO"), "" }, { _("ICON"), "icon" }, { _("ICON AND TEXT"), "text" } }, "ShowBattery", true);
-
-	s->addGroup(_("GAMELIST OPTIONS"));
-	s->addSwitch(_("SHOW FAVORITES ON TOP"), "FavoritesFirst", true, [s]
-	    { s->setVariable("reloadAll", true); });
-	s->addSwitch(_("SHOW HIDDEN FILES"), "ShowHiddenFiles", true, [s]
-	    { s->setVariable("reloadAll", true); });
-	s->addOptionList(_("SHOW FOLDERS"), { { _("always"), "always" }, { _("never"), "never" }, { _("having multiple games"), "having multiple games" } }, "FolderViewMode", true, [s]
-	    { s->setVariable("reloadAll", true); });
-	s->addSwitch(_("SHOW FOLDERS FIRST"), "ShowFoldersFirst", true, [s]
-	    { s->setVariable("reloadAll", true); });
-	s->addSwitch(_("SHOW '..' PARENT FOLDER"), "ShowParentFolder", true, [s]
-	    { s->setVariable("reloadAll", true); });
-	s->addSwitch(_("SHOW FILENAMES INSTEAD"), "ShowFilenames", true, [s]
-	    {
-			SystemData::resetSettings();
-			FileData::resetSettings();
-
-			s->setVariable("reloadCollections", true);
-			s->setVariable("reloadAll", true); });
-	s->addSwitch(_("IGNORE LEADING ARTICLES WHEN SORTING"), _("Ignore 'The' and 'A' if at the start."), "IgnoreLeadingArticles", true, [s]
-	    { s->setVariable("reloadAll", true); });
-
-	s->addGroup(_("ICONS"));
-	s->addOptionList(_("SHOW TAGS ICONS"), { { _("BEFORE NAME"), "auto" }, { _("AFTER NAME"), "1" }, { _("NO"), "2" } }, "ShowTags", true, [s]
-	    { s->setVariable("reloadAll", true); });
-	s->addOptionList(_("SHOW REGION FLAG"), { { _("NO"), "auto" }, { _("BEFORE NAME"), "1" }, { _("AFTER NAME"), "2" } }, "ShowFlags", true, [s]
-	    { s->setVariable("reloadAll", true); });
-	s->addSwitch(_("SHOW SAVESTATE ICON"), "ShowSaveStates", true, [s]
-	    { s->setVariable("reloadAll", true); });
-	s->addSwitch(_("SHOW MANUAL ICON"), "ShowManualIcon", true, [s]
-	    { s->setVariable("reloadAll", true); });
-	s->addSwitch(_("SHOW MULTIPLE VERSIONS ICON"), "ShowVersionsIcon", true, [s]
-	    { s->setVariable("reloadAll", true); });
-	s->addSwitch(_("SHOW RETROACHIEVEMENTS ICON"), "ShowCheevosIcon", true, [s]
-	    { s->setVariable("reloadAll", true); });
-	s->addSwitch(_("SHOW GUN ICON"), "ShowGunIconOnGames", true, [s]
-	    { s->setVariable("reloadAll", true); });
-	s->addSwitch(_("SHOW WHEEL ICON"), "ShowWheelIconOnGames", true, [s]
-	    { s->setVariable("reloadAll", true); });
-	s->addSwitch(_("SHOW TRACKBALL ICON"), "ShowTrackballIconOnGames", true, [s]
-	    { s->setVariable("reloadAll", true); });
-	s->addSwitch(_("SHOW SPINNER ICON"), "ShowSpinnerIconOnGames", true, [s]
-	    { s->setVariable("reloadAll", true); });
+	s->addPart(EsSettingsPart::Interface, [this](EsRowAction)
+	    { openScreensaverOptions(); });
 
 	s->onFinalize([s, pthis, window]
 	    {
