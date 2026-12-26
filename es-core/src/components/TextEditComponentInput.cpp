@@ -2,23 +2,53 @@
 
 #include "renderers/Renderer.h"
 #include "resources/Font.h"
-#include "utils/TextTyping.h"
-#include "LocaleES.h"
+#include "utils/RustText.h"
 #include "Window.h"
 
-#define CURSOR_REPEAT_START_DELAY 500
-#define CURSOR_REPEAT_SPEED 28
+namespace
+{
+	EsFieldKey keyOf(int id)
+	{
+		switch (id)
+		{
+		case SDLK_RETURN:
+			return EsFieldKey::Return;
+		case SDLK_ESCAPE:
+			return EsFieldKey::Escape;
+		case SDLK_HOME:
+			return EsFieldKey::Home;
+		case SDLK_END:
+			return EsFieldKey::End;
+		case SDLK_DELETE:
+			return EsFieldKey::Delete;
+		default:
+			return EsFieldKey::Other;
+		}
+	}
+
+	// The arrows of a keyboard, whatever they are mapped to: its letters are typed
+	EsFieldPress pressOf(InputConfig* config, Input input)
+	{
+		const bool isKeyboard = config->getDeviceId() == DEVICE_KEYBOARD;
+		const auto isArrow = [&](const char* name, SDL_Keycode key)
+		{ return isKeyboard ? input.id == (int)key : config->isMappedLike(name, input); };
+
+		EsFieldPress press = {};
+		press.isKeyboard = isKeyboard;
+		press.isDown = input.value != 0;
+		press.isOk = config->isMappedTo(BUTTON_OK, input);
+		press.isVertical = isArrow("up", SDLK_UP) || isArrow("down", SDLK_DOWN);
+		press.side = isArrow("left", SDLK_LEFT) ? -1 : (isArrow("right", SDLK_RIGHT) ? 1 : 0);
+		press.key = isKeyboard ? keyOf(input.id) : EsFieldKey::Other;
+		return press;
+	}
+}   // namespace
 
 void TextEditComponent::textInput(const char* text)
 {
-	if (mEditing)
-	{
-		mCursorRepeatDir = 0;
-		Utils::TextTyping::type(text, mText, mCursor);
-	}
-
+	es_field_type(state(), Utils::RustText::view(text));
 	onTextChanged();
-	onCursorChanged();
+	placeCursor(true);
 }
 
 bool TextEditComponent::hasAnyKeyPressed()
@@ -35,126 +65,43 @@ bool TextEditComponent::hasAnyKeyPressed()
 
 void TextEditComponent::startEditing()
 {
-	if (mEditing)
+	if (isEditing())
 		return;
 
-	if (hasAnyKeyPressed())
-	{
-		// Defer if a key is pressed to avoid repeat behaviour if a TextEditComponent is opened with a keypress
-		mDeferTextInputStart = true;
-	}
-	else
-	{
-		mDeferTextInputStart = false;
+	// Defer if a key is pressed to avoid repeat behaviour if a TextEditComponent is opened with a keypress
+	const bool isWaiting = hasAnyKeyPressed();
+	if (!isWaiting)
 		SDL_StartTextInput(Renderer::getSDLWindow());
-	}
 
-	mEditing = true;
+	es_field_edit(state(), true, isWaiting);
 	updateHelpPrompts();
 }
 
 void TextEditComponent::stopEditing()
 {
-	if (!mEditing)
+	if (!isEditing())
 		return;
 
 	SDL_StopTextInput(Renderer::getSDLWindow());
-	mEditing = false;
-	mDeferTextInputStart = false;
+	es_field_edit(state(), false, false);
 	updateHelpPrompts();
 }
 
 bool TextEditComponent::input(InputConfig* config, Input input)
 {
-	bool const cursor_left = (config->getDeviceId() != DEVICE_KEYBOARD && config->isMappedLike("left", input)) ||
-	    (config->getDeviceId() == DEVICE_KEYBOARD && input.id == SDLK_LEFT);
-	bool const cursor_right = (config->getDeviceId() != DEVICE_KEYBOARD && config->isMappedLike("right", input)) ||
-	    (config->getDeviceId() == DEVICE_KEYBOARD && input.id == SDLK_RIGHT);
+	const EsFieldReply reply = es_field_press(state(), pressOf(config, input));
 
-	if (input.value == 0)
-	{
-		if (cursor_left || cursor_right)
-			mCursorRepeatDir = 0;
+	if (reply.change == EsFieldChange::Text)
+		onTextChanged();
+	if (reply.change != EsFieldChange::Nothing)
+		placeCursor(true);
+	if (reply.change == EsFieldChange::Erase)
+		textInput("\b");
 
-		return false;
-	}
-
-	bool const cursor_up = (config->getDeviceId() != DEVICE_KEYBOARD && config->isMappedLike("up", input)) ||
-	    (config->getDeviceId() == DEVICE_KEYBOARD && input.id == SDLK_UP);
-	bool const cursor_down = (config->getDeviceId() != DEVICE_KEYBOARD && config->isMappedLike("down", input)) ||
-	    (config->getDeviceId() == DEVICE_KEYBOARD && input.id == SDLK_DOWN);
-
-	if (cursor_up || cursor_down)
-	{
-		if (mEditing)
-			stopEditing();
-
-		return false;
-	}
-
-	if ((config->isMappedTo(BUTTON_OK, input) || (config->getDeviceId() == DEVICE_KEYBOARD && input.id == SDLK_RETURN)) && mFocused && !mEditing)
-	{
+	if (reply.editing == EsFieldEditing::Start)
 		startEditing();
-		return true;
-	}
+	else if (reply.editing == EsFieldEditing::Stop)
+		stopEditing();
 
-	if (mEditing)
-	{
-		if (config->getDeviceId() == DEVICE_KEYBOARD && input.id == SDLK_RETURN)
-		{
-			if (isMultiline())
-			{
-				textInput("\n");
-			}
-			else
-			{
-				stopEditing();
-				return false;
-			}
-
-			return true;
-		}
-
-		if ((config->getDeviceId() == DEVICE_KEYBOARD && input.id == SDLK_ESCAPE))   // || (config->getDeviceId() != DEVICE_KEYBOARD && config->isMappedTo(BUTTON_BACK, input)))
-		{
-			stopEditing();
-			return false;
-		}
-
-		if (cursor_left || cursor_right)
-		{
-			mBlinkTime = 0;
-			mCursorRepeatDir = cursor_left ? -1 : 1;
-			mCursorRepeatTimer = -(CURSOR_REPEAT_START_DELAY - CURSOR_REPEAT_SPEED);
-			moveCursor(mCursorRepeatDir);
-			return true;
-		}
-		else if (config->getDeviceId() == DEVICE_KEYBOARD)
-		{
-			switch (input.id)
-			{
-			case SDLK_HOME:
-				setCursor(0);
-				return true;
-
-			case SDLK_END:
-				setCursor(std::string::npos);
-				return true;
-
-			case SDLK_DELETE:
-				if (mCursor < mText.length())
-				{
-					// Fake as Backspace one char to the right
-					moveCursor(1);
-					textInput("\b");
-				}
-				return true;
-			}
-
-			// All input on keyboard
-			return true;
-		}
-	}
-
-	return false;
+	return reply.isUsed;
 }

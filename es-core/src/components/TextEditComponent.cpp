@@ -2,26 +2,18 @@
 #include "renderers/Renderer.h"
 
 #include "resources/Font.h"
-#include "utils/StringUtil.h"
+#include "utils/RustText.h"
 #include "LocaleES.h"
 #include "Window.h"
 
-#define TEXT_PADDING_HORIZ 10
 #define TEXT_PADDING_VERT 2
 
-#define CURSOR_REPEAT_START_DELAY 500
-#define CURSOR_REPEAT_SPEED 28   // lower is faster
-
-#define BLINKTIME 1000
-
 TextEditComponent::TextEditComponent(Window* window)
-    : GuiComponent(window),
-      mFocused(false), mEditing(false),
-      mCursor(0), mCursorRepeatDir(0), mScrollOffset(0.0f, 0.0f), mBox(window, ":/textinput_ninepatch.png"),
+    : RustComponent(window),
+      mBox(window, ":/textinput_ninepatch.png"),
       mFont(Font::get(FONT_SIZE_MEDIUM, FONT_PATH_LIGHT))
 {
-	mBlinkTime = 0;
-	mDeferTextInputStart = false;
+	es_field_init(state(), mFont->getHeight(), ThemeData::getMenuTheme()->Text.color);
 
 	mBox.setImagePath(ThemeData::getMenuTheme()->Icons.textinput_ninepatch);
 
@@ -34,7 +26,7 @@ TextEditComponent::TextEditComponent(Window* window)
 
 void TextEditComponent::onFocusGained()
 {
-	mFocused = true;
+	es_field_focus(state(), true);
 	mBox.setImagePath(ThemeData::getMenuTheme()->Icons.textinput_ninepatch_active);
 
 	mWindow->postToUiThread([this]()
@@ -43,7 +35,7 @@ void TextEditComponent::onFocusGained()
 
 void TextEditComponent::onFocusLost()
 {
-	mFocused = false;
+	es_field_focus(state(), false);
 	mBox.setImagePath(ThemeData::getMenuTheme()->Icons.textinput_ninepatch);
 
 	mWindow->postToUiThread([this]()
@@ -52,114 +44,73 @@ void TextEditComponent::onFocusLost()
 
 void TextEditComponent::onSizeChanged()
 {
-	GuiComponent::onSizeChanged();
+	RustComponent::onSizeChanged();
 	mBox.fitTo(mSize, Vector3f::Zero(), Vector2f(-34, -32 - TEXT_PADDING_VERT));
 	onTextChanged();   // wrap point probably changed
 }
 
 void TextEditComponent::setValue(const std::string& val)
 {
-	mText = val;
+	es_field_set_text(state(), Utils::RustText::view(val));
 	onTextChanged();
 }
 
 std::string TextEditComponent::getValue() const
 {
-	return mText;
+	return Utils::RustText::text(es_field_text(state()).text);
 }
 
 void TextEditComponent::update(int deltaTime)
 {
-	if (mEditing && mDeferTextInputStart)
+	if (es_field_is_waiting(state()) && !hasAnyKeyPressed())
 	{
-		if (!hasAnyKeyPressed())
-		{
-			SDL_StartTextInput(Renderer::getSDLWindow());
-			mDeferTextInputStart = false;
-		}
+		SDL_StartTextInput(Renderer::getSDLWindow());
+		es_field_edit(state(), true, false);
 	}
 
-	mBlinkTime += deltaTime;
-	if (mBlinkTime >= BLINKTIME)
-		mBlinkTime = 0;
+	RustComponent::update(deltaTime);
 
-	updateCursorRepeat(deltaTime);
-	GuiComponent::update(deltaTime);
-}
-
-void TextEditComponent::updateCursorRepeat(int deltaTime)
-{
-	if (mCursorRepeatDir == 0)
-		return;
-
-	mCursorRepeatTimer += deltaTime;
-	while (mCursorRepeatTimer >= CURSOR_REPEAT_SPEED)
-	{
-		moveCursor(mCursorRepeatDir);
-		mCursorRepeatTimer -= CURSOR_REPEAT_SPEED;
-	}
-}
-
-void TextEditComponent::moveCursor(int amt)
-{
-	mCursor = (unsigned int)Utils::String::moveCursor(mText, mCursor, amt);
-	onCursorChanged();
+	while (es_field_repeat(state()))
+		placeCursor(true);
 }
 
 void TextEditComponent::setCursor(size_t pos)
 {
-	if (pos == std::string::npos)
-		mCursor = (unsigned int)mText.length();
-	else
-		mCursor = (int)pos;
-
-	moveCursor(0);
+	es_field_set_cursor(state(), pos);
+	placeCursor(true);
 }
 
 void TextEditComponent::onTextChanged()
 {
-	std::string wrappedText = (isMultiline() ? mFont->wrapText(mText, getTextAreaSize().x()) : mText);
-	mTextCache = std::unique_ptr<TextCache>(mFont->buildTextCache(wrappedText, 0, 0, (ThemeData::getMenuTheme()->Text.color & 0xFFFFFF00) | getOpacity()));
-
-	if (mCursor > mText.length())
-		mCursor = (unsigned int)mText.length();
+	const float wrap = es_field_wrap(state());
+	const std::string text = wrap != 0 ? mFont->wrapText(getValue(), wrap) : getValue();
+	mTextCache = std::unique_ptr<TextCache>(mFont->buildTextCache(text, 0, 0, (ThemeData::getMenuTheme()->Text.color & 0xFFFFFF00) | getOpacity()));
+	placeCursor(false);
 }
 
-void TextEditComponent::onCursorChanged()
+void TextEditComponent::placeCursor(bool isFollowed)
 {
-	if (isMultiline())
-	{
-		Vector2f textSize = mFont->getWrappedTextCursorOffset(mText, getTextAreaSize().x(), mCursor);
+	const float wrap = es_field_wrap(state());
+	const std::string text = getValue();
+	const size_t cursor = es_field_text(state()).cursor;
 
-		if (mScrollOffset.y() + getTextAreaSize().y() < textSize.y() + mFont->getHeight())   // need to scroll down?
-		{
-			mScrollOffset[1] = textSize.y() - getTextAreaSize().y() + mFont->getHeight();
-		}
-		else if (mScrollOffset.y() > textSize.y())   // need to scroll up?
-		{
-			mScrollOffset[1] = textSize.y();
-		}
+	float place[2] = {};
+	if (wrap != 0)
+	{
+		const Vector2f offset = mFont->getWrappedTextCursorOffset(text, wrap, cursor);
+		place[0] = offset.x();
+		place[1] = offset.y();
 	}
 	else
-	{
-		Vector2f cursorPos = mFont->sizeText(mText.substr(0, mCursor));
-
-		if (mScrollOffset.x() + getTextAreaSize().x() < cursorPos.x())
-		{
-			mScrollOffset[0] = cursorPos.x() - getTextAreaSize().x();
-		}
-		else if (mScrollOffset.x() > cursorPos.x())
-		{
-			mScrollOffset[0] = cursorPos.x();
-		}
-	}
+		place[0] = mFont->sizeText(text.substr(0, cursor)).x();
+	es_field_set_place(state(), &place, isFollowed);
 }
 
 std::vector<HelpPrompt> TextEditComponent::getHelpPrompts()
 {
 	std::vector<HelpPrompt> prompts;
 
-	if (mEditing)
+	if (isEditing())
 		prompts.push_back(HelpPrompt("up/down/left/right", _("MOVE CURSOR")));
 	else
 		prompts.push_back(HelpPrompt(BUTTON_OK, _("EDIT")));

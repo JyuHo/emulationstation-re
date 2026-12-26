@@ -964,6 +964,19 @@ if(ES_TESTS)
     target_compile_options(es-rust-typing-parity-tests PRIVATE -ffp-contract=off)
     add_test(NAME es-rust-typing-parity-tests COMMAND es-rust-typing-parity-tests)
 
+    add_executable(es-rust-text-field-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/text_field_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Transform4x4f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector2f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector2i.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector3f.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-text-field-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src)
+    target_link_libraries(es-rust-text-field-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-text-field-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-text-field-parity-tests COMMAND es-rust-text-field-parity-tests)
+
     add_executable(es-rust-menu-choices-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/menu_choices_parity_tests.cpp)
     target_include_directories(es-rust-menu-choices-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src)
     target_link_libraries(es-rust-menu-choices-parity-tests PRIVATE es-rust)
