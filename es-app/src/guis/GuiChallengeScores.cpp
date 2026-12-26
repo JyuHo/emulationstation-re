@@ -33,12 +33,12 @@ void GuiChallenge::addRuns()
 {
 	mMenu.addGroup(_("MY SCORES"), true);   // even if the theme hides the groups
 
-	const auto runs = Challenges::history().runs(mChallenge->id);
+	const auto runs = Challenges::history().runs(mChallenge->id, mChallenge->isTimed);
 	if (runs.empty())
 		addEntry(_("NONE YET"));
 
 	for (size_t i = 0; i < std::min(runs.size(), MAX_RUNS); i++)
-		addWithDescription(std::to_string(runs[i].score), describeRun(runs[i]), nullptr);
+		addWithDescription(mChallenge->show(runs[i].score), describeRun(runs[i]), nullptr);
 }
 
 void GuiChallenge::addRanking()
@@ -56,6 +56,6 @@ void GuiChallenge::addRanking()
 		const ChallengeScore& score = mRanking.scores[i];
 		if (mChallenge->source == Challenge::Source::Official || i == 0 || score.score != mRanking.scores[i - 1].score)   // see GuiOnlineChallengesRanking.cpp
 			rank = static_cast<int64_t>(i) + 1;
-		addWithLabel(std::to_string(rank) + ". " + score.player, GuiChallengeText::makeText(mWindow, std::to_string(score.score)));
+		addWithLabel(std::to_string(rank) + ". " + score.player, GuiChallengeText::makeText(mWindow, mChallenge->show(score.score)));
 	}
 }

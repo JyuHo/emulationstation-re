@@ -3,6 +3,7 @@
 //! It can come from the network, so it only has data: nothing of it is ever run.
 
 use crate::challenge_memory::{Cell, Condition};
+use crate::challenge_run::Goal;
 use crate::json::Json;
 use crate::json_view::View;
 
@@ -29,8 +30,7 @@ pub struct Rules {
     pub requires: Vec<Requirement>,
     /// How long `playing` can be false before the run is over: some games clear it at each death
     pub gap: f64,
-    /// The game takes points back, as those of a lost fight: the score of the run is the last one, not the best
-    pub falls: bool,
+    pub goal: Goal,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -140,6 +140,15 @@ fn rules(root: View) -> Read<Rules> {
         })
     });
     let gap: Option<u32> = root.get("gapSeconds").integer();
+    let goal = match root.field("goal") {
+        b"time" if !root.get("finished").exists() => {
+            return Err("a best time needs \"finished\"".into())
+        }
+        b"time" => Goal::Fastest,
+        b"score" | b"" if root.get("scoreCanFall").is_true() => Goal::Last,
+        b"score" | b"" => Goal::Highest,
+        _ => return Err("\"goal\" is not score or time".into()),
+    };
     Ok(Rules {
         score: Cell::read(root.get("score")).map_err(|why| format!("\"score\": {why}"))?,
         playing: conditions(root, "playing")?,
@@ -147,7 +156,7 @@ fn rules(root: View) -> Read<Rules> {
         continued: optional("continued")?,
         requires: requires.collect::<Read<_>>()?,
         gap: f64::from(gap.unwrap_or(1).clamp(1, 60)),
-        falls: root.get("scoreCanFall").is_true(),
+        goal,
     })
 }
 
@@ -250,7 +259,18 @@ pub(crate) mod tests {
         assert_eq!(challenge.rules.requires[0].message, b"Easy only");
         assert_eq!(challenge.rules.gap, 1.0);
         assert_eq!(challenge.rules.finished, None);
-        assert!(!challenge.rules.falls);
+        assert_eq!(challenge.rules.goal, Goal::Highest);
+    }
+
+    #[test]
+    fn a_best_time() {
+        let timed = DEFINITION.replacen(r#""playing""#, r#""goal":"time","playing""#, 1);
+        assert!(error(&timed).contains("\"finished\""));
+        let end = r#""finished":{"address":"c0a8","value":5},"playing""#;
+        let timed = timed.replacen(r#""playing""#, end, 1);
+        let rules = read(timed.as_bytes()).remove(0).unwrap().rules;
+        assert_eq!(rules.goal, Goal::Fastest);
+        assert!(error(&timed.replacen("\"time\"", "\"luck\"", 1)).contains("\"goal\""));
     }
 
     #[test]
@@ -260,7 +280,7 @@ pub(crate) mod tests {
         let rules = read(DEFINITION.replacen(one, &two, 1).as_bytes()).remove(0);
         let rules = rules.unwrap().rules;
         assert_eq!(rules.playing.len(), 2);
-        assert!(rules.playing[1].except && rules.falls);
+        assert!(rules.playing[1].except && rules.goal == Goal::Last);
         for wrong in ["[]", r#"[{"value":1}]"#] {
             assert!(error(&DEFINITION.replacen(one, wrong, 1)).contains("\"playing\""));
         }

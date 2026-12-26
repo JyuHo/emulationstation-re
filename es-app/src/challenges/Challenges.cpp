@@ -123,7 +123,7 @@ Challenges::Ranking Challenges::synchronize(const Challenge& challenge)
 	if (!challenge.isRanked())
 		return {};
 
-	const auto runs = history().runs(challenge.id);
+	const auto runs = history().runs(challenge.id, challenge.isTimed);
 	const auto best = std::ranges::find_if(runs, &ChallengeRun::counts);   // they are sorted
 	const bool isNew = best != runs.cend() && !best->sent;
 	bool isSent = false;
@@ -140,7 +140,7 @@ Challenges::Ranking Challenges::synchronize(const Challenge& challenge)
 			sendError = _("Choose a player name in the settings to send your scores");
 		else if (isNew)
 			isSent = server().send(challenge.id, *best, sendError);
-		server().scores(challenge.id, ranking.scores, ranking.error);
+		server().scores(challenge, ranking.scores, ranking.error);
 		if (!sendError.empty())
 			ranking.error = sendError;
 	}

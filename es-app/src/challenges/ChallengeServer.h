@@ -16,7 +16,7 @@ class ChallengeServer
 
 	// The JSON list of the challenges. False when the server does not answer, and "error" says why
 	bool challenges(std::string& json, std::string& error) const;
-	bool scores(const std::string& challengeId, std::vector<ChallengeScore>& scores, std::string& error) const;
+	bool scores(const Challenge& challenge, std::vector<ChallengeScore>& scores, std::string& error) const;
 	bool send(const std::string& challengeId, const ChallengeRun& run, std::string& error) const;
 
 	// The address without what is useless at its end, or nothing when it is not a web address

@@ -17,7 +17,7 @@ class GuiChallenge : public GuiSettings
 	static void show(Window* window, const std::shared_ptr<const Challenge>& challenge, const std::string& news = "");
 
 	// What to say about a game that has just been closed
-	static std::string describe(const EsChallengeSession& session);
+	static std::string describe(const Challenge& challenge, const EsChallengeSession& session);
 
 	// Checks the game first, then closes the pages and starts it. The scores tell the player their rank while they play.
 	static void play(Window* window, const std::shared_ptr<const Challenge>& challenge, FileData* game, const Challenges::Ranking& ranking);
