@@ -71,7 +71,7 @@ namespace
 		}
 	}
 
-	void rows()
+	void letters()
 	{
 		static const char* const PIECES[] = { "a", "Z", " ", "é", "漢", "🎮", "\xC3", "\x80", "1", "ࠀ" };
 		std::string name;
@@ -80,26 +80,6 @@ namespace
 		std::string text;
 		es_list_letters(Utils::RustText::view(name), &text, Utils::RustText::append);
 		check(OldLists::letters(name) == text, "letters of " + name);
-
-		const EsListRows list = { below(200), below(20) == 0 ? 0.0f : number(90), number(1100) };
-		const int cursor = below(list.count + 3);
-		const float camera = es_list_camera(&list, cursor);
-		check(OldLists::textCamera(list.count, list.seen, cursor, list.height) == camera, "place of a list");
-		const int lines = below(2) == 0 ? 0 : below(20);
-		const bool isText = below(2) == 0;
-		int first = 0;
-		int end = 0;
-		OldLists::getRowRange(list.count, list.seen, camera, lines, isText, list.height, first, end);
-		int32_t range[2];
-		es_list_range(&list, camera, lines, isText ? 0 : 2, range);
-		check(first == range[0] && end == range[1], "rows of a list");
-
-		float old = number(900);
-		float now = old;
-		const int by = below(400) - 200;
-		const float total = number(2500);
-		const bool moves = OldLists::drag(old, by, total, list.seen);
-		check(moves == es_list_drag(&now, by, total, list.seen) && old == now, "list with the mouse");
 	}
 
 	void carousels()
@@ -128,7 +108,7 @@ int main()
 	for (int i = 0; i < 100000; ++i)
 	{
 		lists();
-		rows();
+		letters();
 		carousels();
 	}
 

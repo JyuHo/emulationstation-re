@@ -8,16 +8,16 @@ use crate::widget::{Blend, Canvas, Widget};
 use std::any::Any;
 
 /// How much the row under the mouse is seen.
-const POINTED: f32 = 0.1;
+pub(crate) const POINTED: f32 = 0.1;
 /// The line under the selected tab without the focus, for the width of the screen.
 const TAB_LINE: f32 = 0.0025;
 
 /// Less visible: the opacity of the menu, and a part of it.
-fn faded(color: u32, opacity: f32, part: f32) -> u32 {
+pub(crate) fn faded(color: u32, opacity: f32, part: f32) -> u32 {
     (color & 0xFFFF_FF00) | u32::from(((color & 0xFF) as f32 * opacity * part) as u8)
 }
 
-fn opacity(state: &State) -> f32 {
+pub(crate) fn opacity(state: &State) -> f32 {
     f32::from(state.seen_opacity()) / 255.0
 }
 

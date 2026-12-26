@@ -117,7 +117,7 @@ set(CORE_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextListComponentRender.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextListComponentInput.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextListComponentItems.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextListComponentRange.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextListComponentTemplate.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextListComponentCursor.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextListComponentTheme.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/TextListComponentMouse.h

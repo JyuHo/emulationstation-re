@@ -117,6 +117,7 @@ mod text;
 mod text_box;
 mod text_drawing;
 mod text_layout;
+mod text_lists;
 mod texture_memory;
 mod textures;
 mod theme;
