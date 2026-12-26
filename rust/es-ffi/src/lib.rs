@@ -89,6 +89,7 @@ mod systems;
 mod tables;
 mod text;
 mod text_box;
+mod text_drawing;
 mod text_layout;
 mod texture_memory;
 mod textures;

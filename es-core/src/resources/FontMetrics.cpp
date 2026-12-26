@@ -19,7 +19,7 @@ EsFont Font::layoutFont(float lineSpacing, float letterSpacing)
 	{
 		const Glyph* glyph = static_cast<Font*>(font)->getGlyph(letter);
 		if (glyph != nullptr)
-			*out = glyph->advance.x();
+			*out = glyph->shape.advance;
 		return glyph != nullptr;
 	};
 
@@ -40,6 +40,12 @@ Vector2f Font::sizeText(const std::string& text, float lineSpacing, float letter
 float Font::getHeight(float lineSpacing) const   // text metric
 {
 	return mMaxGlyphHeight * lineSpacing;   // font height
+}
+
+float Font::getTopOfLetters()
+{
+	Glyph* glyph = getGlyph('S');
+	return glyph != nullptr ? glyph->shape.bearing[1] : 35.0f;
 }
 
 float Font::getLetterHeight()
@@ -70,29 +76,4 @@ Vector2f Font::getWrappedTextCursorOffset(const std::string& text, float xLen, s
 {
 	const EsFont font = layoutFont(lineSpacing, letterSpacing);
 	return toVector(es_text_cursor_place(Utils::RustText::view(text), stop, xLen, &font));
-}
-
-//=============================================================================================================
-// TextCache
-//=============================================================================================================
-
-float Font::getNewlineStartOffset(const std::string& text, const unsigned int& charStart, const float& xLen, const Alignment& alignment, float letterSpacing)
-{
-	switch (alignment)
-	{
-	case ALIGN_LEFT:
-		return 0;
-	case ALIGN_CENTER:
-	{
-		size_t endChar = text.find('\n', charStart);
-		return (xLen - sizeText(text.substr(charStart, endChar != std::string::npos ? endChar - charStart : endChar), 1.5f, letterSpacing).x()) / 2.0f;
-	}
-	case ALIGN_RIGHT:
-	{
-		size_t endChar = text.find('\n', charStart);
-		return xLen - (sizeText(text.substr(charStart, endChar != std::string::npos ? endChar - charStart : endChar), 1.5f, letterSpacing).x());
-	}
-	default:
-		return 0;
-	}
 }

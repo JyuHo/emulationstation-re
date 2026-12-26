@@ -31,7 +31,7 @@ impl From<Size> for SizeData {
 }
 
 impl FontData {
-    fn spacing(&self) -> Spacing {
+    pub fn spacing(&self) -> Spacing {
         Spacing {
             letters: self.letters,
             line: self.line,
@@ -40,12 +40,12 @@ impl FontData {
 }
 
 /// A font of C++ that is valid, for the time of a call.
-struct Valid<'a>(&'a FontData);
+pub struct Valid<'a>(&'a FontData);
 
 impl<'a> Valid<'a> {
     /// # Safety
     /// The functions accept `font` during `'a`.
-    unsafe fn new(font: &'a FontData) -> Self {
+    pub unsafe fn new(font: &'a FontData) -> Self {
         Self(font)
     }
 }
