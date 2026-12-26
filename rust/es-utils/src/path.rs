@@ -104,6 +104,11 @@ pub fn extension(path: &[u8], with_point: bool) -> &[u8] {
     }
 }
 
+/// Whether a name of an archive does not lead out of the folder it is extracted to.
+pub fn stays_in_folder(name: &[u8]) -> bool {
+    !name.split(is_separator).any(|part| part == b"..")
+}
+
 /// What ES can do with a file, from its extension.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]

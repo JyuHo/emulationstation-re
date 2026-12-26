@@ -78,7 +78,7 @@ impl Progress {
 }
 
 /// How far the property is when `time` of the animation is over, both from 0 to 1.
-fn eased(time: f32, easing: Easing) -> f32 {
+pub fn eased(time: f32, easing: Easing) -> f32 {
     let left = time - 1.0;
     match easing {
         Easing::Linear => time,
@@ -102,6 +102,12 @@ fn eased(time: f32, easing: Easing) -> f32 {
             ((turn / 2.0).sin() + turn.sin() / 2.0) as f32
         }
     }
+}
+
+/// Fast, then slower. It stops a little before the end: this is what the C++ code did, and the themes were made with it.
+pub fn ease_out_cubic(time: f32) -> f32 {
+    let left = f64::from(1.0 - time);
+    (1.01 * ((1.0 - left.powf(3.0)) as f32).clamp(0.0, 1.0)).min(1.0)
 }
 
 /// The color between two others: 0 is the first one, 1 the second one. Beyond, each part stops at its limit.

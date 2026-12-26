@@ -6,11 +6,12 @@
 
 #include "ApiSystem.h"
 #include "GuiLoading.h"
+#include "es_rust_views.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "utils/ZipFile.h"
 
-#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -122,27 +123,21 @@ void GuiImageViewer::loadCbz(const std::string& imagePath)
 	Window* window = mWindow;
 
 	std::vector<std::string> files;
-	std::vector<std::wstring> filesW;
 
 	try
 	{
 		Utils::Zip::ZipFile zipFile;
 		if (zipFile.load(imagePath))
 		{
-			for (const auto& file : zipFile.namelist())
-			{
-				auto ext = Utils::String::toLower(Utils::FileSystem::getExtension(file));
-				if (ext != ".jpg")
-					continue;
-
-				if (Utils::String::startsWith(file, "__"))
-					continue;
-
-				files.push_back(file);
-			}
-
-			std::sort(files.begin(), files.end(), [](const std::string& a, const std::string& b)
-			    { return Utils::String::toLower(a) < Utils::String::toLower(b); });
+			const auto names = zipFile.namelist();
+			std::vector<EsText> views;
+			for (const auto& name : names)
+				views.push_back(Utils::RustText::view(name));
+			std::vector<size_t> pages;
+			es_comic_pages({ views.data(), views.size() }, &pages, [](void* out, size_t place)
+			    { static_cast<std::vector<size_t>*>(out)->push_back(place); });
+			for (const size_t page : pages)
+				files.push_back(names[page]);
 		}
 	}
 	catch (...)

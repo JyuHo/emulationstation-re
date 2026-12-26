@@ -1,7 +1,8 @@
 //! The playing of a video in the interface: when it starts, stops and appears.
 
+use crate::animation::{ease_out_cubic, eased};
 use crate::image_layout::appearance;
-use std::f64::consts::PI;
+use crate::theme::storyboard::Easing;
 
 /// How long a video takes to appear, in milliseconds.
 const FADE_TIME: u16 = 400;
@@ -126,14 +127,10 @@ pub fn effect_scale(effect: Effect, fade: f32) -> f32 {
     if fade <= 0.0 || fade >= 1.0 {
         return 1.0;
     }
-    let time = f64::from(fade);
     match effect {
         // Grows beyond its size, then comes back
-        Effect::Bump => ((PI / 2.0 * time).sin() + (PI * time).sin() / 2.0) as f32,
-        Effect::Size => {
-            let left = f64::from(1.0 - fade);
-            (1.01 * ((1.0 - left.powf(3.0)) as f32).clamp(0.0, 1.0)).min(1.0)
-        }
+        Effect::Bump => eased(fade, Easing::Bump),
+        Effect::Size => ease_out_cubic(fade),
         Effect::None | Effect::SlideRight => 1.0,
     }
 }

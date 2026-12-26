@@ -48,6 +48,44 @@ extern "C"
 
 	size_t es_game_pictures(size_t source, bool isVideo, uint8_t* ids);   // the MetaDataId to try for an ImageSource, 3 at most. Returns their number
 	void es_most_players(EsText value, void* out, EsAppend append);       // in one digit: "4" for "1-4"
+
+	// The window that shows a picture (es-utils/src/image_viewer.rs)
+	struct EsZoom
+	{
+		float scale;
+		float origin[2];   // the part of the picture that is in the middle of the screen, from 0 to 1
+	};
+	EsZoom es_zoom_filling(const EsZoom* zoom, const float (*size)[2], const float (*screen)[2]);
+	EsZoom es_zoom_towards(const EsZoom* from, const EsZoom* to, float time);   // time from 0 to 1
+	void es_zoom_grow(EsZoom* zoom, float difference);
+	void es_zoom_drag(EsZoom* zoom, const float (*size)[2], int32_t x, int32_t y);   // by a number of pixels
+
+	// The pages of a comic book in their order, by their place in the files
+	void es_comic_pages(EsTexts files, void* out, void (*add)(void* out, size_t place));
+	bool es_path_stays_in_folder(EsText name);   // false if a name of an archive leads out of the folder it is extracted to
+
+	// The window that lets the user choose a file (es-utils/src/file_browser.rs)
+	struct EsBrowserFile
+	{
+		EsText path;
+		bool isFolder;
+		bool isHidden;
+	};
+	struct EsBrowserFiles
+	{
+		const EsBrowserFile* items;
+		size_t count;
+	};
+	enum EsBrowserKind : uint8_t
+	{
+		ES_BROWSER_DRIVE,
+		ES_BROWSER_FOLDER,
+		ES_BROWSER_IMAGE,
+		ES_BROWSER_VIDEO,
+		ES_BROWSER_DOCUMENT
+	};
+	// types: FileTypes of GuiFileBrowser.h. extensions: those that can be chosen among the other files, all if it is empty
+	void es_browser_entries(EsBrowserFiles files, uint8_t types, EsTexts extensions, void* out, void (*add)(void* out, size_t place, EsBrowserKind kind));
 }
 
 #endif   // ES_RUST_VIEWS_H

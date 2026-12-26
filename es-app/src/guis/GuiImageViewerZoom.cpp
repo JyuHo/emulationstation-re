@@ -30,32 +30,37 @@ ZoomableImageComponent::ZoomableImageComponent(Window* window, const std::string
 	setMaxSize(Renderer::getScreenWidth(), Renderer::getScreenHeight());
 }
 
+EsZoom ZoomableImageComponent::getZoom() const
+{
+	const auto origin = getOrigin();
+	return { getScale(), { origin.x(), origin.y() } };
+}
+
+void ZoomableImageComponent::setZoom(const EsZoom& zoom)
+{
+	setScale(zoom.scale);
+	setOrigin(zoom.origin[0], zoom.origin[1]);
+}
+
+void ZoomableImageComponent::zoom(float difference)
+{
+	EsZoom zoom = getZoom();
+	es_zoom_grow(&zoom, difference);
+	setScale(zoom.scale);
+}
+
 void ZoomableImageComponent::runAnimation()
 {
 	auto sz = getSize();
 	if (sz.x() > 0 && sz.y() > 0)
 	{
-		auto fromOrigin = getOrigin();
-		auto fromScale = getScale();
-		auto toScale = Renderer::getScreenWidth() / sz.x();
-		auto toOrigin = fromOrigin;
+		const float size[] = { sz.x(), sz.y() };
+		const float screen[] = { static_cast<float>(Renderer::getScreenWidth()), static_cast<float>(Renderer::getScreenHeight()) };
+		const EsZoom from = getZoom();
+		const EsZoom to = es_zoom_filling(&from, &size, &screen);
 
-		auto imgHeight = sz.y() * toScale;
-		if (imgHeight > Renderer::getScreenHeight())
-			toOrigin = Vector2f(0.5, Renderer::getScreenHeight() / imgHeight / 2.0);
-		else
-			toScale = Renderer::getScreenHeight() / sz.y();
-
-		Animation* infoFadeIn = new LambdaAnimation([this, fromScale, toScale, fromOrigin, toOrigin](float t)
-		    {
-				auto cubic = Math::easeOutCubic(t);
-				auto scale = fromScale * (1.0f - cubic) + toScale * cubic;
-
-				auto originX = fromOrigin.x() * (1.0f - cubic) + toOrigin.x() * cubic;
-				auto originY = fromOrigin.y() * (1.0f - cubic) + toOrigin.y() * cubic;
-
-				setScale(scale);
-				setOrigin(originX, originY); }, 350);
+		Animation* infoFadeIn = new LambdaAnimation([this, from, to](float t)
+		    { setZoom(es_zoom_towards(&from, &to, t)); }, 350);
 
 		setAnimation(infoFadeIn);
 	}
@@ -86,16 +91,7 @@ void ZoomableImageComponent::update(int deltaTime)
 	}
 
 	if (mZooming != 0)
-	{
-		float zoomSpeed = deltaTime * 0.0015f;
-
-		auto scale = getScale();
-		scale = scale + mZooming * zoomSpeed;
-		if (scale < 0.01)
-			scale = 0.01;
-
-		setScale(scale);
-	}
+		zoom(mZooming * (deltaTime * 0.0015f));
 
 	if (mMoving.x() != 0 || mMoving.y() != 0)
 	{
@@ -207,14 +203,7 @@ bool ZoomableImageComponent::hitTest(int x, int y, Transform4x4f& parentTransfor
 
 bool ZoomableImageComponent::onMouseWheel(int delta)
 {
-	auto scale = getScale();
-	float zoomSpeed = 0.1f;
-
-	scale = scale + delta * zoomSpeed;
-	if (scale < 0.01)
-		scale = 0.01;
-
-	setScale(scale);
+	zoom(delta * 0.1f);
 	return true;
 }
 
@@ -222,20 +211,10 @@ void ZoomableImageComponent::onMouseMove(int x, int y)
 {
 	if (mPressedPoint.x() != -1 && mPressedPoint.y() != -1 && mWindow->hasMouseCapture(this))
 	{
-		auto org = getOrigin();
-
-		auto scale = getScale();
-		auto size = getSize();
-
-		if (size.x() != 0 && size.y() != 0)
-		{
-			float dx = (mPressedPoint.x() - x) / (float)(size.x() * scale);
-			float dy = (mPressedPoint.y() - y) / (float)(size.y() * scale);
-
-			org.x() = org.x() + dx;
-			org.y() = org.y() + dy;
-			setOrigin(org);
-		}
+		const float size[] = { getSize().x(), getSize().y() };
+		EsZoom zoom = getZoom();
+		es_zoom_drag(&zoom, &size, mPressedPoint.x() - x, mPressedPoint.y() - y);
+		setOrigin(zoom.origin[0], zoom.origin[1]);
 
 		mPressedPoint = Vector2i(x, y);
 	}

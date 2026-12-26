@@ -1,0 +1,108 @@
+//! The window that lets the user choose a file or a folder.
+
+use crate::compare::compare_ignore_case;
+use crate::path::{extension, file_name};
+
+pub struct File<'a> {
+    pub path: &'a [u8],
+    pub is_folder: bool,
+    pub is_hidden: bool,
+}
+
+/// `FileTypes` of `GuiFileBrowser.h`: what can be chosen.
+const IMAGES: u8 = 1;
+const MANUALS: u8 = 2;
+const VIDEOS: u8 = 4;
+const FOLDERS: u8 = 8;
+const FILES: u8 = 16;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum Kind {
+    Drive,
+    Folder,
+    Image,
+    Video,
+    Document,
+}
+
+/// The files to show, by their place in the list. `extensions`: those that can be chosen among the other files, all of
+/// them if it is empty.
+pub fn entries(files: &[File], types: u8, extensions: &[&[u8]]) -> Vec<(usize, Kind)> {
+    let mut shown: Vec<_> = files
+        .iter()
+        .enumerate()
+        .filter(|(_, file)| !file.is_hidden)
+        .collect();
+    shown.sort_by(|a, b| compare_ignore_case(file_name(a.1.path), file_name(b.1.path)).cmp(&0));
+
+    let folder = |path: &[u8]| {
+        if path.ends_with(b":") {
+            Kind::Drive
+        } else {
+            Kind::Folder
+        }
+    };
+    let (folders, others): (Vec<_>, Vec<_>) =
+        shown.into_iter().partition(|(_, file)| file.is_folder);
+    let folders = folders
+        .into_iter()
+        .map(|(place, file)| (place, folder(file.path)));
+    let others = others.into_iter().filter(|_| types != FOLDERS);
+    let others =
+        others.filter_map(|(place, file)| Some((place, kind(file.path, types, extensions)?)));
+    folders.chain(others).collect()
+}
+
+/// None if the file cannot be chosen.
+fn kind(path: &[u8], types: u8, extensions: &[&[u8]]) -> Option<Kind> {
+    let extension = extension(path, true).to_ascii_lowercase();
+    let is_chosen = |kind: u8| types & kind != 0;
+    if is_chosen(FILES) && (extensions.is_empty() || extensions.contains(&&*extension)) {
+        return Some(Kind::Document);
+    }
+    match extension.as_slice() {
+        b".mp4" | b".avi" | b".mkv" | b".webm" if is_chosen(VIDEOS) => Some(Kind::Video),
+        b".pdf" | b".cbz" if is_chosen(MANUALS) => Some(Kind::Document),
+        b".jpg" | b".png" | b".gif" | b".svg" if is_chosen(IMAGES) => Some(Kind::Image),
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn choice() {
+        let file = |path: &'static str, is_folder| File {
+            path: path.as_bytes(),
+            is_folder,
+            is_hidden: path.contains("/."),
+        };
+        let files = [
+            file("/a/b.PNG", false),
+            file("/a/A.pdf", false),
+            file("/a/z", true),
+            file("/a/.c", true),
+            file("/a/Y", true),
+            file("/a/c.zip", false),
+        ];
+        let folders = [(4, Kind::Folder), (2, Kind::Folder)];
+        assert_eq!(entries(&files, FOLDERS, &[]), folders);
+        assert_eq!(entries(&files, IMAGES, &[])[2..], [(0, Kind::Image)]);
+        assert_eq!(
+            entries(&files, IMAGES | MANUALS, &[])[2..],
+            [(1, Kind::Document), (0, Kind::Image)]
+        );
+        assert_eq!(
+            entries(&files, FILES, &[b".zip"])[2..],
+            [(5, Kind::Document)]
+        );
+        assert_eq!(entries(&files, FILES, &[]).len(), 5);
+        assert_eq!(
+            entries(&[file("D:", true)], FOLDERS, &[]),
+            [(0, Kind::Drive)]
+        );
+    }
+}
