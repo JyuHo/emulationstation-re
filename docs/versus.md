@@ -43,8 +43,11 @@ They are in `resources/versus`, one for each game:
 * `wins`: the numbers of rounds that the player on the left, then the one on the right, won in this match. In KOF, the members of
   the other team that are out. They are read as in a [challenge](challenges.md).
 * `target`: how many of them end the match.
+* `streak`: true for a game that counts the matches won in a row, as *Marvel vs. Capcom* does, and not the rounds. The winner is the
+  one whose number goes up, and `target` is 1.
 * `humans`: true when a person plays on this side. A game against the computer does not count. The value must not be the one of an
   empty memory, or a match would start with the machine.
+* `playing`: only when `humans` can stay true between two matches. True during a fight.
 
 * `files`: what the archive of the game must have, with the CRC of each file, as the [lists of FBNeo](https://github.com/libretro/FBNeo/tree/master/dats)
   give them. `bios` is the archive of the machine, with the files that it must have; they can also be in the archive of the game.
@@ -106,6 +109,17 @@ played by two.
 
 Tried on 2026-12-25, with 100 ms added to the connection, and never out of step: *Metal Slug 3*, *Final Fight*, *Teenage Mutant
 Ninja Turtles*, *Turtles in Time*, *Streets of Rage* and *Streets of Rage 2* (USA).
+
+### Add a game to VERSUS
+
+Play a match in RetroArch with its network commands on, once with each winner, and keep the memory of the game about every second.
+The numbers of rounds are the ones that follow both matches; whether a person plays is seen when the one who lost leaves. Then two
+RetroArch must play through netplay: both have to find the right winner, of a first match and of the next one, since some games
+only erase the last result when a new match starts.
+
+Tried this way on 2026-12-26, with 60 ms added to the connection and a winner on each side: *Street Fighter Alpha 3*, *The King of
+Fighters 2002*, *Marvel vs. Capcom* and *Ultimate Mortal Kombat 3*. The last one must be played one against one, not in its modes
+for four or eight players.
 
 ## A match
 
