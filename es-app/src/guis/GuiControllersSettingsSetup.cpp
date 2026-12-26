@@ -88,9 +88,8 @@ void GuiControllersSettings::setupDisplayOptions(int autoSel)
 	    {
 		if (Settings::getInstance()->setBool("ShowControllerActivity", activity->getState()))
 		{
-			Window* parent = window;
-			delete this;
-			openControllersSettings(parent, 1);
+			replaceWith([window]
+			    { openControllersSettings(window, 1); });
 		} });
 
 	if (Settings::getInstance()->getBool("ShowControllerActivity"))

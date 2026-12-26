@@ -36,10 +36,6 @@ void GuiGeneralScreensaverOptions::addVideoScreensaverOptions(int selectItem)
 	auto ss_info = std::make_shared<OptionListComponent<std::string>>(mWindow, _("SHOW GAME INFO"), false);
 	ss_info->addRange({ "always", "start & end", "never" }, Settings::getInstance()->getString("ScreenSaverGameInfo"));
 
-	std::vector<std::string> info_type = { "always", "start & end", "never" };
-	for (auto it = info_type.cbegin(); it != info_type.cend(); it++)
-		ss_info->add(_(it->c_str()), *it, Settings::getInstance()->getString("ScreenSaverGameInfo") == *it);
-
 	addWithLabel(_("SHOW GAME INFO"), ss_info);
 	addSaveFunc([ss_info]
 	    { Settings::getInstance()->setString("ScreenSaverGameInfo", ss_info->getSelected()); });
@@ -56,10 +52,8 @@ void GuiGeneralScreensaverOptions::addVideoScreensaverOptions(int selectItem)
 		    {
 				if (Settings::getInstance()->setBool("ScreenSaverDateTime", datetime_screensaver->getState()))
 				{
-					Window* pw = mWindow;
-					delete this;
-					pw->pushGui(new GuiGeneralScreensaverOptions(pw, 5));
-				} });
+				    reopen(5);
+			    } });
 
 		if (showDateTime)
 		{
@@ -124,9 +118,7 @@ void GuiGeneralScreensaverOptions::addVideoScreensaverOptions(int selectItem)
 	    {
 		if (Settings::getInstance()->setBool("SlideshowScreenSaverCustomVideoSource", sss_custom_source->getState()))
 		{
-			Window* pw = mWindow;
-			delete this;
-			pw->pushGui(new GuiGeneralScreensaverOptions(pw, 2));
+			reopen(2);
 		} });
 
 	if (useCustomVideoSource)

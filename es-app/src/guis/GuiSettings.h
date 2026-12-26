@@ -28,6 +28,9 @@ public:
 
 	void save();
 	void close();
+	// Saves and closes the page, then opens another one, for the rows that change the page. It waits for the end of the
+	// current key: the row that asks for it is still at work, and would be deleted with the page
+	void replaceWith(const std::function<void()>& open);
 
 	inline void setUpdateType(ComponentListFlags::UpdateType updateType) 
 	{ 		

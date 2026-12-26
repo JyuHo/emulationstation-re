@@ -176,10 +176,9 @@ void GuiNetPlaySettings::addRelayServerOptions(int selectItem)
 		{
 			SystemConf::getInstance()->set("global.netplay.relay", newRelayServer);
 		}
-		
-		Window* pw = mWindow;
-		delete this;
-		pw->pushGui(new GuiNetPlaySettings(pw, 1));
+
+		replaceWith([window = mWindow]
+		    { window->pushGui(new GuiNetPlaySettings(window, 1)); });
 	});
 
 	if (selectedRelayServer == "custom" && std::find_if(communityRelayServers.begin(), communityRelayServers.end(), [&](const auto& kv) { return kv.second == customRelayServerAddress; }) == communityRelayServers.end())
