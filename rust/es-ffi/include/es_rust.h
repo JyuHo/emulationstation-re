@@ -14,6 +14,7 @@
 #include "es_rust_component.h"
 #include "es_rust_discs.h"
 #include "es_rust_features.h"
+#include "es_rust_game_details.h"
 #include "es_rust_game_list.h"
 #include "es_rust_grid.h"
 #include "es_rust_inputs.h"

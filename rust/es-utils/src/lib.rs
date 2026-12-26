@@ -45,6 +45,7 @@ pub mod film;
 pub mod frame;
 pub mod frame_probe;
 pub mod frame_widget;
+pub mod game_details;
 pub mod game_filters;
 pub mod game_id;
 pub mod game_name;

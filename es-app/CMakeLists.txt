@@ -239,6 +239,8 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/DetailedContainer.h	
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/GameNameFormatter.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/GameMedia.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/GameBadges.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/GameFacts.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/GamePictures.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemView.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/StartingGame.h
@@ -851,6 +853,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/DetailedContainer.cpp	
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/DetailedContainerDestructor.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/DetailedContainerComponents.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/DetailedContainerLabels.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/DetailedContainerTheme.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/DetailedContainerFolder.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/DetailedContainerControls.cpp
@@ -864,6 +867,8 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/DetailedContainerStoryboardDisable.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/DetailedContainerHost.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/GameNameFormatter.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/GameBadges.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/GameFacts.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/GamePictures.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemView.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemViewTheme.cpp

@@ -17,6 +17,7 @@
 #include "BindingManager.h"
 
 #include "components/VideoVlcComponent.h"
+#include "utils/RustText.h"
 
 void DetailedContainer::onThemeChanged(const std::shared_ptr<ThemeData>& theme)
 {
@@ -66,40 +67,11 @@ void DetailedContainer::onThemeChanged(const std::shared_ptr<ThemeData>& theme)
 	loadIfThemed(&mThumbnail, theme, "md_thumbnail");
 	loadIfThemed(&mFlag, theme, "md_flag");
 
-	for (auto& md : mdImages)
-		loadIfThemed(&md.component, theme, md.id);
+	for (auto& picture : mPictures)
+		loadIfThemed(&picture.component, theme, Utils::RustText::text(picture.kind.name));
 
-	loadIfThemed(&mKidGame, theme, "md_kidgame", false, true);
-	loadIfThemed(&mNotKidGame, theme, "md_notkidgame", false, true);
-
-	loadIfThemed(&mGunGame, theme, "md_gungame", false, true);
-	loadIfThemed(&mNotGunGame, theme, "md_notgungame", false, true);
-
-	loadIfThemed(&mWheelGame, theme, "md_wheelgame", false, true);
-	loadIfThemed(&mNotWheelGame, theme, "md_notwheelgame", false, true);
-
-	loadIfThemed(&mTrackballGame, theme, "md_trackballgame", false, true);
-	loadIfThemed(&mNotTrackballGame, theme, "md_nottrackballgame", false, true);
-
-	loadIfThemed(&mSpinnerGame, theme, "md_spinnergame", false, true);
-	loadIfThemed(&mNotSpinnerGame, theme, "md_notspinnergame", false, true);
-
-	loadIfThemed(&mCheevos, theme, "md_cheevos", false, true);
-	loadIfThemed(&mNotCheevos, theme, "md_notcheevos", false, true);
-
-	loadIfThemed(&mNetplay, theme, "md_netplay", false, true);
-	loadIfThemed(&mNotNetplay, theme, "md_notnetplay", false, true);
-
-	loadIfThemed(&mFavorite, theme, "md_favorite", false, true);
-	loadIfThemed(&mNotFavorite, theme, "md_notfavorite", false, true);
-
-	loadIfThemed(&mHidden, theme, "md_hidden", false, true);
-	loadIfThemed(&mManual, theme, "md_manual", false, true);
-	loadIfThemed(&mNoManual, theme, "md_nomanual", false, true);
-	loadIfThemed(&mMap, theme, "md_map", false, true);
-	loadIfThemed(&mNoMap, theme, "md_nomap", false, true);
-	loadIfThemed(&mSaveState, theme, "md_savestate", false, true);
-	loadIfThemed(&mNoSaveState, theme, "md_nosavestate", false, true);
+	for (auto& badge : mBadges)
+		loadIfThemed(&badge.component, theme, Utils::RustText::text(badge.kind.name), false, true);
 
 	for (const auto& comp : getComponents())
 		disableComponent(comp);

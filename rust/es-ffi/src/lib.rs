@@ -38,6 +38,7 @@ mod files;
 mod film;
 mod frame_probe;
 mod frame_widget;
+mod game_details;
 mod game_filters;
 mod game_id;
 mod game_name;
