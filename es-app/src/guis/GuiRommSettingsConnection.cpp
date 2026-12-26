@@ -15,7 +15,7 @@ using namespace Romm;
 // and whether the server can pair this device directly.
 void GuiRommSettings::testConnection()
 {
-	RommConfig config = currentConfig();
+	const RommConfig config = RommConfig::load();
 	if (config.baseUrl().empty())
 	{
 		mWindow->pushGui(new GuiMsgBox(mWindow, _("ENTER THE SERVER ADDRESS FIRST.")));

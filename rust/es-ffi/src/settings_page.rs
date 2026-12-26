@@ -91,6 +91,7 @@ enum NeedKind {
     Systems,
     Media,
     Site,
+    Paired,
 }
 
 impl From<Need> for RowNeed {
@@ -118,6 +119,7 @@ impl From<Need> for RowNeed {
             Need::Systems(names) => (NeedKind::Systems, names),
             Need::Media(_) => (NeedKind::Media, ""),
             Need::Site(name) => (NeedKind::Site, name),
+            Need::Paired => (NeedKind::Paired, ""),
         };
         Self {
             kind,

@@ -35,7 +35,7 @@ if(XGETTEXT_EXECUTABLE AND MSGMERGE_EXECUTABLE)
 	file(GLOB_RECURSE ES_I18N_SOURCES
 		${CMAKE_SOURCE_DIR}/es-app/src/*.cpp ${CMAKE_SOURCE_DIR}/es-app/src/*.h
 		${CMAKE_SOURCE_DIR}/es-core/src/*.cpp ${CMAKE_SOURCE_DIR}/es-core/src/*.h
-		${CMAKE_SOURCE_DIR}/rust/es-utils/src/settings_page/*.rs ${CMAKE_SOURCE_DIR}/rust/es-utils/src/option_menus/*.rs ${CMAKE_SOURCE_DIR}/rust/es-utils/src/scraper.rs ${CMAKE_SOURCE_DIR}/rust/es-utils/src/theme_page.rs)   # Rust needs gettext 0.24
+		${CMAKE_SOURCE_DIR}/rust/es-utils/src/settings_page/*.rs ${CMAKE_SOURCE_DIR}/rust/es-utils/src/option_menus/*.rs ${CMAKE_SOURCE_DIR}/rust/es-utils/src/scraper.rs ${CMAKE_SOURCE_DIR}/rust/es-utils/src/romm_medias.rs ${CMAKE_SOURCE_DIR}/rust/es-utils/src/romm_page.rs ${CMAKE_SOURCE_DIR}/rust/es-utils/src/theme_page.rs)   # Rust needs gettext 0.24
 
 	set(ES_MERGE_COMMANDS)
 	foreach(ES_PO_DIR ${ES_PO_DIRS})

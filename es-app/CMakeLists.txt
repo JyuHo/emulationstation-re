@@ -153,6 +153,8 @@ set(ES_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRetroAchievements.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRetroAchievementsSettings.h	
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettings.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettingsSwitches.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/SettingsRowRomm.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettingsText.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommPairing.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommDownload.h
@@ -569,6 +571,7 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/SettingsRow.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/SettingsRowAfter.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/SettingsRowNeed.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/SettingsRowRomm.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/SettingsRowScript.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/SettingsRowSound.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/SettingsRowValue.cpp
@@ -692,16 +695,15 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRetroAchievements.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRetroAchievementsSettings.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettings.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettingsActions.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettingsConnection.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettingsLibrary.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettingsMedia.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettingsMediaSelection.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettingsRows.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettingsSwitches.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettingsPairing.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettingsSetup.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettingsServer.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettingsSwitch.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettingsSetupAccount.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettingsSetupLibrary.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommPairing.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommDownload.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSaves.cpp

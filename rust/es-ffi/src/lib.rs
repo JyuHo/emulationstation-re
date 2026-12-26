@@ -92,6 +92,7 @@ mod replace;
 mod romm;
 mod romm_lists;
 mod romm_media_cache;
+mod romm_page;
 mod romm_record;
 mod romm_saves;
 mod romm_sync;

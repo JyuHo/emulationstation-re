@@ -9,12 +9,11 @@
 // The rows with a value keep a function for the time the page closes: "save" writes the value and returns whether it has changed
 void GuiSettings::addValueRow(const EsSettingsRow& row, const SettingsPartLinks& links, const std::shared_ptr<GuiComponent>& component, const std::function<bool()>& save)
 {
-	const std::string description = settingsRowText(row.description);
-	const bool isChosen = !links.chosen.empty() && links.chosen == Utils::RustText::text(row.key);
-	if (description.empty())
-		addWithLabel(settingsRowText(row.label), component, isChosen);
-	else
-		addWithDescription(settingsRowText(row.label), description, component, isChosen);
+	const std::string key = Utils::RustText::text(row.key);
+	const auto about = links.about.find(key);
+	const std::string description = about == links.about.cend() ? settingsRowText(row.description) : about->second;
+	const bool isChosen = !links.chosen.empty() && links.chosen == key;
+	addWithDescription(settingsRowText(row.label), description, component, isChosen);
 
 	addSaveFunc([this, component, save, after = row.after, marks = row.marks]
 	    {
@@ -41,7 +40,7 @@ void GuiSettings::addSwitchRow(const EsSettingsRow& row, const SettingsPartLinks
 		return isOn != wasOn && value.write(isOn ? on : off);
 	};
 	addValueRow(row, links, component, save);
-	if (row.reopens)
+	if (row.reopens || row.isLive)
 		component->setOnChangedCallback(onMoved(row, links, save));
 }
 

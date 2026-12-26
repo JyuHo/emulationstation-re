@@ -9,6 +9,7 @@
 #include "SystemConf.h"
 #include "SystemData.h"
 #include "guis/SettingsRowParts.h"
+#include "guis/SettingsRowRomm.h"
 #include "renderers/Renderer.h"
 #include "utils/FileSystemUtil.h"
 
@@ -58,6 +59,11 @@ void followSettingsChange(EsRowAfter after)
 		break;
 	case EsRowAfter::SteamDeckGuns:
 		followGuns(&ApiSystem::replugControllers_steamdeckguns);
+		break;
+	case EsRowAfter::RommMedias:
+	case EsRowAfter::RommPlayTime:
+	case EsRowAfter::RommSaves:
+		followRommChange(after);
 		break;
 	default:
 		followSoundChange(after);

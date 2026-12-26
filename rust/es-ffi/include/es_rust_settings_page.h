@@ -36,6 +36,8 @@ extern "C"
 		Network,
 		System,
 		Scraper,
+		Romm,
+		RommMedia,
 	};
 	enum class EsSettingsNeedKind : uint8_t   // to show a row
 	{
@@ -62,6 +64,7 @@ extern "C"
 		Systems,     // one of these systems, when there is no file of the features
 		Media,       // the site of the scraper has it: "feature" is a ScraperMediaSource
 		Site,        // the scraper asks this one
+		Paired,      // the server of RomM accepted this device
 	};
 	struct EsSettingsNeed
 	{
@@ -106,6 +109,9 @@ extern "C"
 		Delays,
 		Wiimotes,
 		SteamDeckGuns,
+		RommMedias,
+		RommPlayTime,
+		RommSaves,
 	};
 	enum EsRowMarks : uint8_t   // what the page does when it closes, if the value has changed
 	{
@@ -162,6 +168,23 @@ extern "C"
 		BoxSource,
 		LogoSource,
 		IncludedScrapers,
+		RommAddress,
+		RommAccount,
+		RommTest,
+		RommPair,
+		RommCode,
+		RommUnpair,
+		RommLibraryState,
+		RommSync,
+		RommApply,
+		RommSystems,
+		RommCollections,
+		RommBios,
+		RommMedias,
+		RommSavesState,
+		RommSyncSaves,
+		RommLibraryMedias,
+		RommDownloadMedias,
 	};
 	enum class EsRowUnknown : uint8_t   // what a list shows when the value is none of its choices
 	{

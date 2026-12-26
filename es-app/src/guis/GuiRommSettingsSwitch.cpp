@@ -23,8 +23,12 @@ void GuiRommSettings::switchServer(const std::string& previousUrl)
 
 	RommSync::cancel();
 	RommConfig::clearCredentials(true);
-	close();
+	replaceWith([window, previousUrl]
+	    { removeLibrary(window, previousUrl); });
+}
 
+void GuiRommSettings::removeLibrary(Window* window, const std::string& previousUrl)
+{
 	window->pushGui(new GuiLoading<bool>(
 	    window, _("REMOVING THE PREVIOUS LIBRARY..."),
 	    [previousUrl](IGuiLoadingHandler*)

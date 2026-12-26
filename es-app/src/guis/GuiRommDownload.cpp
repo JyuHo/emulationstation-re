@@ -9,59 +9,31 @@
 #include "Log.h"
 #include "SystemData.h"
 #include "Window.h"
+#include "es_rust.h"
 #include "guis/GuiMsgBox.h"
 #include "renderers/Renderer.h"
-#include "utils/StringUtil.h"
+#include "utils/RustText.h"
 #include "views/ViewController.h"
 
 #include <algorithm>
-#include <cstdio>
 
-// Short first line ("DOWNLOADING FROM ROMM  45%"), then the game and the sizes.
-// "\r\n" makes BusyComponent use several lines (with "\n" alone it shows only one, truncated).
-static std::string progressText(const std::string& name, int percent, long long bytes, long long total);
-
-// The download box keeps one size (BusyComponent::setFixedTextWidth): long names are shortened so the
-// text stays on its two lines
-static std::string shortName(const std::string& name, size_t maxBytes = 40)
+namespace
 {
-	if (name.size() <= maxBytes)
-		return name;
+	// The box keeps one size (BusyComponent::setFixedTextWidth): long names are shortened so the text stays on its two lines
+	std::string shortName(const std::string& name)
+	{
+		std::string text;
+		es_romm_short_name(Utils::RustText::view(name), 40, &text, Utils::RustText::append);
+		return text;
+	}
 
-	size_t cut = maxBytes - 3;
-	while (cut > 0 && ((unsigned char)name[cut] & 0xC0) == 0x80)   // not in the middle of a UTF-8 character
-		cut--;
-
-	return name.substr(0, cut) + "...";
-}
-
-static void fixBoxSize(BusyComponent& busy)
-{
-	busy.setFixedTextWidth(Renderer::getScreenWidth() * 0.6f);
-}
-
-static std::string formatSize(long long bytes)
-{
-	char buf[32];
-	if (bytes >= 1024LL * 1024LL * 1024LL)
-		snprintf(buf, sizeof(buf), "%.2f GB", bytes / (1024.0 * 1024.0 * 1024.0));
-	else
-		snprintf(buf, sizeof(buf), "%.1f MB", bytes / (1024.0 * 1024.0));
-
-	return buf;
-}
-
-static std::string progressText(const std::string& name, int percent, long long bytes, long long total)
-{
-	std::string text = _("DOWNLOADING FROM ROMM") + "  " + std::to_string(percent < 0 ? 0 : percent) + "%\r\n" + name;
-
-	if (bytes > 0 && total > 0)
-		text += "  (" + formatSize(bytes) + " / " + formatSize(total) + ")";
-	else if (bytes > 0)
-		text += "  (" + formatSize(bytes) + ")";
-
-	return text;
-}
+	std::string progressText(const std::string& name, int percent, long long bytes, long long expected)
+	{
+		std::string text = _("DOWNLOADING FROM ROMM");
+		es_romm_progress(Utils::RustText::view(name), percent, std::max(bytes, 0LL), std::max(expected, 0LL), &text, Utils::RustText::append);
+		return text;
+	}
+}   // namespace
 
 void GuiRommDownload::downloadThenRun(Window* window, FileData* game, const std::function<void()>& onSuccess)
 {
@@ -84,7 +56,7 @@ GuiRommDownload::GuiRommDownload(Window* window, FileData* game, const std::func
 	mText = progressText(mName, 0, 0, mExpectedSize);
 	mBusyAnim.setText(mText);
 	mBusyAnim.setSize(mSize);
-	fixBoxSize(mBusyAnim);
+	mBusyAnim.setFixedTextWidth(Renderer::getScreenWidth() * 0.6f);
 
 	mThread = std::thread(&GuiRommDownload::threadDownload, this);
 }
@@ -104,10 +76,6 @@ void GuiRommDownload::threadDownload()
 
 	bool ok = Romm::downloadGame(mPath, [this](int percent, long long bytes)
 	    {
-		// The size RomM reported at sync time does not depend on the server sending Content-Length
-		if (mExpectedSize > 0)
-			percent = (int)std::min(100LL, bytes * 100 / mExpectedSize);
-
 		std::string text = progressText(mName, percent, bytes, mExpectedSize);
 
 		std::unique_lock<std::mutex> lock(mMutex);
