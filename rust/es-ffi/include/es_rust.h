@@ -10,6 +10,7 @@
 #include "es_rust_arguments.h"
 #include "es_rust_bars.h"
 #include "es_rust_carousel.h"
+#include "es_rust_choices.h"
 #include "es_rust_discs.h"
 #include "es_rust_extras.h"
 #include "es_rust_features.h"

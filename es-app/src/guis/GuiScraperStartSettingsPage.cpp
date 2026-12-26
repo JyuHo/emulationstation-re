@@ -6,6 +6,8 @@
 #include "components/OptionListComponent.h"
 #include "LocaleES.h"
 #include "Settings.h"
+#include "es_rust.h"
+#include "utils/RustTexts.h"
 #include "utils/StringUtil.h"
 
 #include <algorithm>
@@ -201,22 +203,12 @@ void GuiScraperStart::loadSettingsPage()
 	addWithLabel(_("INCLUDED SCRAPERS"), scraper_list);
 	addSaveFunc([scraper_list]
 	    {
-			Utils::String::stringVector scraperNames = scraper_list->getSelectedObjects();
-
+			const auto kept = scraper_list->getSelectedObjects();
+			const auto engines = Scraper::getScraperList();
+			const auto keptViews = Utils::RustText::views(kept);
+			const auto engineViews = Utils::RustText::views(engines);
 			std::string exclusion;
-			for (const auto& engine : Scraper::getScraperList())
-			{
-				if (std::find(scraperNames.cbegin(), scraperNames.cend(), engine) != scraperNames.cend())
-					continue;
-
-				if (exclusion.empty())
-					exclusion = engine;
-				else
-				{
-					exclusion += ';';
-					exclusion += engine;
-				}
-			}
+			es_choices_left_out({ engineViews.data(), engineViews.size() }, { keptViews.data(), keptViews.size() }, &exclusion, Utils::RustText::append);
 
 			Settings::getInstance()->setString("DisabledManualScrapers", exclusion); });
 }
