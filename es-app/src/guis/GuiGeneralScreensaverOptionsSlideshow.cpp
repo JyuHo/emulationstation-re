@@ -48,10 +48,8 @@ void GuiGeneralScreensaverOptions::addSlideShowScreensaverOptions(int selectItem
 		    {
 				if (Settings::getInstance()->setBool("ScreenSaverDateTime", datetime_screensaver->getState()))
 				{
-					Window* pw = mWindow;
-					delete this;
-					pw->pushGui(new GuiGeneralScreensaverOptions(pw, 6));
-				} });
+				    reopen(6);
+			    } });
 
 		if (showDateTime)
 		{
@@ -118,9 +116,7 @@ void GuiGeneralScreensaverOptions::addSlideShowScreensaverOptions(int selectItem
 	    {
 		if (Settings::getInstance()->setBool("SlideshowScreenSaverCustomImageSource", sss_custom_source->getState()))
 		{
-			Window* pw = mWindow;
-			delete this;
-			pw->pushGui(new GuiGeneralScreensaverOptions(pw, 3));
+			reopen(3);
 		} });
 
 	if (customSource)

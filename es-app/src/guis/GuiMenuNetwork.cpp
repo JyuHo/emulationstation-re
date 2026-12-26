@@ -120,8 +120,10 @@ void GuiMenuPages::openNetworkSettings(bool selectWifiEnable)
 			else
 				ApiSystem::getInstance()->disableWifi();
 
-			delete s;
-			openNetworkSettings(true);
+			// The state of the wifi is already written: the page must not do it a second time
+			s->setSave(false);
+			s->replaceWith([this]
+			    { openNetworkSettings(true); });
 		} });
 
 	mWindow->pushGui(s);

@@ -59,9 +59,7 @@ GuiGeneralScreensaverOptions::GuiGeneralScreensaverOptions(Window* window, int s
 		{
 			PowerSaver::updateTimeouts();
 
-			Window* pw = mWindow;
-			delete this;
-			pw->pushGui(new GuiGeneralScreensaverOptions(pw, 1));
+			reopen(1);
 		}
 	});
 
@@ -78,6 +76,13 @@ GuiGeneralScreensaverOptions::GuiGeneralScreensaverOptions(Window* window, int s
 		addVideoScreensaverOptions(selectItem);
 	else if (ssBehavior == "slideshow")
 		addSlideShowScreensaverOptions(selectItem);
+}
+
+// Some rows depend on another one: the page is made again when it changes
+void GuiGeneralScreensaverOptions::reopen(int selectItem)
+{
+	replaceWith([window = mWindow, selectItem]
+	    { window->pushGui(new GuiGeneralScreensaverOptions(window, selectItem)); });
 }
 
 std::shared_ptr<TextComponent> GuiGeneralScreensaverOptions::addEditableTextComponent(const std::string label, std::string value)

@@ -66,7 +66,17 @@ int GuiSettings::getTabIndex()
 
 GuiSettings::~GuiSettings()
 {
-	
+	mWindow->unregisterPostedFunctions(this);   // see replaceWith
+}
+
+void GuiSettings::replaceWith(const std::function<void()>& open)
+{
+	mWindow->unregisterPostedFunctions(this);
+	mWindow->postToUiThread([this, open]
+	    {
+		save();
+		delete this;
+		open(); }, this);
 }
 
 void GuiSettings::close()

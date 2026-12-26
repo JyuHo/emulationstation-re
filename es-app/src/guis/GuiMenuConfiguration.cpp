@@ -91,12 +91,12 @@ void GuiMenuPages::addConfigurationEmulatorChoice(ConfigurationContext& context)
 		if (!emulChoice->hasSelection())
 			emulChoice->selectFirstItem();
 
-		emulChoice->setSelectedChangedCallback([mWindow, title, systemConfiguration, systemData, fileData, configName, emulChoice](const std::string& s)
+		emulChoice->setSelectedChangedCallback([mWindow, title, systemConfiguration, systemData, fileData, configName](const std::string& selected)
 		    {
 			    std::string newEmul;
 			    std::string newCore;
 
-			    auto values = Utils::String::split(emulChoice->getSelected(), '/');
+			    auto values = Utils::String::split(selected, '/');
 			    if (values.size() > 0)
 				    newEmul = values[0];
 
@@ -114,8 +114,10 @@ void GuiMenuPages::addConfigurationEmulatorChoice(ConfigurationContext& context)
 				    SystemConf::getInstance()->set(configName + ".core", newCore);
 			    }
 
-			    popSpecificConfigurationGui(mWindow, title, configName, systemData, fileData);
-			    delete systemConfiguration; });
+			    // The other rows depend on the emulator, and are not written for the new one
+			    systemConfiguration->setSave(false);
+			    systemConfiguration->replaceWith([mWindow, title, configName, systemData, fileData]
+			        { popSpecificConfigurationGui(mWindow, title, configName, systemData, fileData); }); });
 
 		systemConfiguration->addWithLabel(_("Emulator"), emulChoice);
 	}
