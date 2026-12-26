@@ -2334,6 +2334,13 @@ msgid "EMULATIONSTATION IS UP TO DATE (VERSION %s)"
 msgstr ""
 
 #, c-format
+msgid "VERSION %s IS THE LATEST STABLE VERSION (YOU HAVE %s)"
+msgstr ""
+
+msgid "GO BACK TO THIS VERSION?"
+msgstr ""
+
+#, c-format
 msgid "VERSION %s IS AVAILABLE (YOU HAVE %s)"
 msgstr ""
 

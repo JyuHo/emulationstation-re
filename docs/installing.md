@@ -9,7 +9,7 @@ Each `vX.Y.Z` tag publishes a [release](https://github.com/JyuHo/emulationstatio
 | Debian trixie / Armbian | amd64 | OpenGL 3.3 | `emulationstation-re_<version>_amd64.deb` |
 | Debian trixie / Armbian | arm64 | OpenGL ES 3.x | `emulationstation-re_<version>_arm64.deb` |
 
-**Updates & downloads > Update channel** chooses the versions that ES offers: **Stable** for the latest *full* release, **Beta** for the newest version, pre-releases included.
+**Updates & downloads > Update channel** chooses the versions that ES offers: **Stable** for the latest *full* release, **Beta** for the newest version, pre-releases included. If you choose **Stable** while you have a pre-release that is newer than the latest full release, ES offers to go back to that release.
 
 ```bash
 sudo pacman -U emulationstation-re-<version>-1-x86_64.pkg.tar.zst   # Arch Linux / CachyOS

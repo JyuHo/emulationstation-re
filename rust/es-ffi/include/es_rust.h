@@ -1831,6 +1831,7 @@ extern "C"
 	bool es_release_read(EsText json, const EsReleaseReader* reader);
 	void es_release_newest(EsText json, void* out, EsAppend append);   // the tag of the newest version of the list of GitHub, if there is one
 	int32_t es_version_compare(EsText a, EsText b);   // less than 0 when a is before b
+	bool es_version_is_pre_release(EsText version);
 
 	// The challenges. The definitions stay valid until es_challenge_close; the other texts, only during the call
 	struct EsChallenge;

@@ -8,7 +8,8 @@
 #                           as root (ES runs it through pkexec): downloads that package from the
 #                           latest GitHub release, checks it against the release's SHA256SUMS and
 #                           installs it with pacman, apt or dnf. "beta" takes the newest version,
-#                           pre-releases included
+#                           pre-releases included. "stable" also goes back from a pre-release
+#                           to the latest release
 #
 # It takes no other argument, and pkexec clears the environment: the only thing it can install
 # is the package of the latest official release or pre-release.
@@ -102,10 +103,14 @@ install_latest() {
     actual=$(sha256sum "$work/$file" | cut -d' ' -f1)
     [ "$actual" = "$expected" ] || fail "$file does not match its checksum"
 
+    # From a pre-release back to the stable version. pacman and dnf accept an older package as it is
+    older=""
+    [ "$1" = beta ] || older=--allow-downgrades
+
     echo "Installing $file"
     case "$platform" in
         arch-*)   pacman -U --noconfirm "$work/$file" ;;
-        debian-*) DEBIAN_FRONTEND=noninteractive apt-get install -y "$work/$file" ;;
+        debian-*) DEBIAN_FRONTEND=noninteractive apt-get install -y $older "$work/$file" ;;
         fedora-*) dnf install -y "$work/$file" ;;
     esac
     echo "Done"

@@ -33,6 +33,7 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/updates/ReleaseList.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/updates/SelfUpdater.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/updates/UpdateChannel.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/UpdateOffer.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServices.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServicesInternal.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/EmulatorCatalog.h
@@ -261,6 +262,7 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuEntryPoints.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuQuit.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuUpdates.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/UpdateOffer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuDeveloper.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuDeveloperTools.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuDeveloperInput.cpp
