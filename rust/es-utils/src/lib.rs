@@ -31,6 +31,7 @@ pub mod component_state;
 pub mod config;
 pub mod crc32;
 pub mod decorations;
+pub mod details_motion;
 pub mod disc_files;
 pub mod disk;
 pub mod display;

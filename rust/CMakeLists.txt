@@ -1023,6 +1023,11 @@ if(ES_TESTS)
     target_compile_options(es-rust-game-details-parity-tests PRIVATE -ffp-contract=off)
     add_test(NAME es-rust-game-details-parity-tests COMMAND es-rust-game-details-parity-tests)
 
+    add_executable(es-rust-details-motion-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/details_motion_parity_tests.cpp)
+    target_include_directories(es-rust-details-motion-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+    target_link_libraries(es-rust-details-motion-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-details-motion-parity-tests COMMAND es-rust-details-motion-parity-tests)
+
     add_executable(es-rust-list-actions-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/list_actions_parity_tests.cpp)
     target_include_directories(es-rust-list-actions-parity-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)

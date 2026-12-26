@@ -52,9 +52,7 @@ void CarouselGameListView::updateInfoPanel()
 	
 	updateThemeExtrasBindings();
 
-	FileData* file = (mList.size() == 0 || mList.isScrolling()) ? NULL : getCursor();
-	bool isClearing = mList.size() == 0 && mList.getCursorIndex() == 0 && mList.getScrollingVelocity() == 0;
-	mDetails.updateControls(file, isClearing, mList.getCursorIndex() - mList.getLastCursor());
+	mDetails.follow(mList, getCursor());
 }
 
 void CarouselGameListView::onFileChanged(FileData* file, FileChangeType change)

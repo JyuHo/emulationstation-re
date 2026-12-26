@@ -18,38 +18,23 @@
 
 #include "components/VideoVlcComponent.h"
 
-bool DetailedContainer::hasActivationStoryboard(GuiComponent* comp, bool checkActivate, bool checkDeactivate)
-{
-	if (checkDeactivate && (comp->storyBoardExists("deactivate") || comp->storyBoardExists("deactivateNext") || comp->storyBoardExists("deactivatePrev")))
-		return true;
-
-	if (checkActivate && (comp->storyBoardExists("activate") || comp->storyBoardExists("activateNext") || comp->storyBoardExists("activatePrev")))
-		return true;
-
-	return false;
-}
+#include <algorithm>
+#include <iterator>
 
 bool DetailedContainer::anyComponentHasStoryBoardRunning()
 {
-
-	for (auto comp : getComponents())
-		if (comp->isAnimationPlaying(0) ||
-		    comp->isStoryBoardRunning("activate") ||
-		    comp->isStoryBoardRunning("activateNext") ||
-		    comp->isStoryBoardRunning("activatePrev") ||
-		    comp->isStoryBoardRunning("deactivate") ||
-		    comp->isStoryBoardRunning("deactivateNext") ||
-		    comp->isStoryBoardRunning("deactivatePrev"))
-			return true;
-
-	return false;
+	static const char* const NAMES[] = { "activate", "activateNext", "activatePrev", "deactivate", "deactivateNext", "deactivatePrev" };
+	const auto comps = getComponents();
+	return std::any_of(comps.cbegin(), comps.cend(), [](GuiComponent* comp)
+	    { return comp->isAnimationPlaying(0) || std::any_of(std::cbegin(NAMES), std::cend(NAMES), [comp](const char* name)
+		                                            { return comp->isStoryBoardRunning(name); }); });
 }
 
 bool DetailedContainer::anyComponentHasStoryBoard()
 {
-	for (auto comp : getComponents())
-		if (hasActivationStoryboard(comp))
-			return true;
-
-	return false;
+	const auto comps = getComponents();
+	return std::any_of(comps.cbegin(), comps.cend(), [](GuiComponent* comp)
+	    {
+		const EsStories stories = storiesOf(comp);
+		return es_details_has_activation(&stories); });
 }

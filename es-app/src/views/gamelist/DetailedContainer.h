@@ -5,6 +5,7 @@
 #include "components/ScrollableContainer.h"
 #include "views/gamelist/BasicGameListView.h"
 #include "views/gamelist/GameBadges.h"
+#include "es_rust_details_motion.h"
 
 class VideoComponent;
 class ComponentGrid;
@@ -82,7 +83,8 @@ class DetailedContainer
 
 	void disableComponent(GuiComponent* comp);
 
-	bool hasActivationStoryboard(GuiComponent* comp, bool checkActivate = true, bool checkDeactivate = false);
+	static EsStories storiesOf(GuiComponent* comp);
+	void fade(GuiComponent* comp, bool comes, int time);
 
 	bool anyComponentHasStoryBoard();
 	bool anyComponentHasStoryBoardRunning();
@@ -141,11 +143,20 @@ class DetailedContainerHost
 	void onThemeChanged(const std::shared_ptr<ThemeData>& theme);
 	Vector3f getLaunchTarget(Vector2f* size = nullptr);
 
+	// Shows the selected game of a list, or none while it moves fast
+	template <typename List>
+	void follow(List& list, FileData* selected)
+	{
+		const bool isClearing = list.size() == 0 && list.getCursorIndex() == 0 && list.getScrollingVelocity() == 0;
+		updateControls(list.isScrolling() ? nullptr : selected, isClearing, list.getCursorIndex() - list.getLastCursor());
+	}
 	void updateControls(FileData* file, bool isClearing, int moveBy = 0);
 	void refreshMedia(FileData* file, const std::string& changedFile);
 	void update(int deltaTime);
 
   private:
+	void replace(int moveBy);
+
 	FileData* mActiveFile;
 
 	ISimpleGameListView* mParent;

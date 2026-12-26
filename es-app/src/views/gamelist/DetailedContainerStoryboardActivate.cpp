@@ -21,54 +21,61 @@
 
 #include "components/VideoVlcComponent.h"
 
+namespace
+{
+	const char* nameOf(EsStory story)
+	{
+		switch (story)
+		{
+		case EsStory::Activate:
+			return "activate";
+		case EsStory::ActivateNext:
+			return "activateNext";
+		case EsStory::ActivatePrevious:
+			return "activatePrev";
+		case EsStory::Deactivate:
+			return "deactivate";
+		case EsStory::DeactivateNext:
+			return "deactivateNext";
+		case EsStory::DeactivatePrevious:
+			return "deactivatePrev";
+		case EsStory::Open:
+			return "open";
+		default:
+			return "";
+		}
+	}
+}   // namespace
+
+EsStories DetailedContainer::storiesOf(GuiComponent* comp)
+{
+	const auto has = [comp](EsStory story)
+	{ return comp->storyBoardExists(nameOf(story)); };
+	return {
+		.activate = has(EsStory::Activate),
+		.activateNext = has(EsStory::ActivateNext),
+		.activatePrevious = has(EsStory::ActivatePrevious),
+		.deactivate = has(EsStory::Deactivate),
+		.deactivateNext = has(EsStory::DeactivateNext),
+		.deactivatePrevious = has(EsStory::DeactivatePrevious),
+		.open = has(EsStory::Open),
+		.unnamed = has(EsStory::Unnamed),
+		.isUnnamedChosen = comp->hasStoryBoard("", true)
+	};
+}
+
 void DetailedContainer::handleStoryBoard(GuiComponent* comp, bool activate, int moveBy, bool recursive)
 {
-	if (moveBy > 0 && comp->storyBoardExists(activate ? "activateNext" : "deactivateNext"))
+	const EsStories stories = storiesOf(comp);
+	const EsStory story = es_details_story(&stories, activate, moveBy);
+	if (story != EsStory::None)
 	{
 		comp->deselectStoryboard(activate);
-		comp->selectStoryboard(activate ? "activateNext" : "deactivateNext");
+		comp->selectStoryboard(nameOf(story));
 
-		if (comp->isShowing())
-			comp->startStoryboard();
-	}
-	else if (moveBy < 0 && comp->storyBoardExists(activate ? "activatePrev" : "deactivatePrev"))
-	{
-		comp->deselectStoryboard(activate);
-		comp->selectStoryboard(activate ? "activatePrev" : "deactivatePrev");
-
-		if (comp->isShowing())
-			comp->startStoryboard();
-	}
-	else if (moveBy != 0 && comp->storyBoardExists(activate ? "activate" : "deactivate"))
-	{
-		comp->deselectStoryboard(activate);
-		comp->selectStoryboard(activate ? "activate" : "deactivate");
-
-		if (comp->isShowing())
-			comp->startStoryboard();
-	}
-	else if (activate && moveBy == 0 && comp->storyBoardExists("open"))
-	{
-		comp->deselectStoryboard();
-		comp->selectStoryboard("open");
-
-		if (comp->isShowing())
-			comp->startStoryboard();
-	}
-	else if (activate && moveBy == 0 && comp->storyBoardExists("") && !comp->hasStoryBoard("", true))
-	{
-		comp->deselectStoryboard();
-		comp->selectStoryboard();
-
-		if (comp->isShowing())
+		if (comp->isShowing() && story == EsStory::Unnamed)
 			comp->onShow();
-	}
-	else if (activate && moveBy == 0 && comp->storyBoardExists("activate"))
-	{
-		comp->deselectStoryboard(activate);
-		comp->selectStoryboard("activate");
-
-		if (comp->isShowing())
+		else if (comp->isShowing())
 			comp->startStoryboard();
 	}
 
