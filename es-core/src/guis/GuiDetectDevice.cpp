@@ -28,6 +28,7 @@ GuiDetectDevice::GuiDetectDevice(Window* window, bool firstRun, const std::funct
 	mHoldingConfig = NULL;
 	mHoldTime = 0;
 	mDoneCallback = doneCallback;
+	PowerSaver::pause();   // until it closes
 
 	addChild(&mBackground);
 	addChild(&mGrid);
@@ -88,10 +89,13 @@ void GuiDetectDevice::onSizeChanged()
 	mGrid.setRowHeight(3, mMsg2->getFont()->getHeight());
 }
 
+GuiDetectDevice::~GuiDetectDevice()
+{
+	PowerSaver::resume();
+}
+
 bool GuiDetectDevice::input(InputConfig* config, Input input)
 {
-	PowerSaver::pause();
-
 	if (input.device == DEVICE_MOUSE)
 		return true;
 
@@ -99,7 +103,6 @@ bool GuiDetectDevice::input(InputConfig* config, Input input)
 	    (input.device != DEVICE_KEYBOARD && config->isMappedTo("hotkey", input)))
 	{
 		// cancel configuring
-		PowerSaver::resume();
 		delete this;
 		return true;
 	}
@@ -133,7 +136,6 @@ void GuiDetectDevice::update(int deltaTime)
 		{
 			if (mDoneCallback)
 				mDoneCallback();
-			PowerSaver::resume();
 			delete this;   // delete GUI element
 		}
 		else
@@ -146,7 +148,6 @@ void GuiDetectDevice::update(int deltaTime)
 			{
 				// picked one!
 				mWindow->pushGui(new GuiInputConfig(mWindow, mHoldingConfig, true, mDoneCallback));
-				PowerSaver::resume();
 				delete this;
 			}
 		}

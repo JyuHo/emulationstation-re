@@ -62,6 +62,12 @@ GuiGameScraper::GuiGameScraper(Window* window, ScraperSearchParams params, std::
 	mSearch->search(params); // start the search
 }
 
+// The dialog can close in several ways: a result, the cancel button, or the back button
+GuiGameScraper::~GuiGameScraper()
+{
+	PowerSaver::resume();
+}
+
 void GuiGameScraper::BuildButtonGrid(bool allowEdit)
 {
 	if (mButtonGrid)
@@ -106,7 +112,6 @@ bool GuiGameScraper::input(InputConfig* config, Input input)
 		if (mSearch->input(config, input))
 			return true;
 
-		PowerSaver::resume();
 		delete this;
 		return true;
 	}
