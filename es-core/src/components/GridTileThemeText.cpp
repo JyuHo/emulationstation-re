@@ -28,13 +28,11 @@ void GridTileComponent::applyThemeTextAndBackground(const std::shared_ptr<ThemeD
 	{
 		mLabel.applyTheme(theme, view, element, properties);
 
-		mDefaultProperties.Label.applyTheme(elem);
-		mSelectedProperties.Label.applyTheme(elem);
+		applyThemeToLabel(elem, ES_TILE_DEFAULT);
+		applyThemeToLabel(elem, ES_TILE_SELECTED);
 
 		bool hasVisible = elem->has("visible");
-		mLabelMerged = elem->has("pos");
-		if (!mLabelMerged && elem->has("size"))
-			mLabelMerged = mDefaultProperties.Label.size.x() == 0;
+		mOptions->isLabelMerged = elem->has("pos") || (elem->has("size") && mOptions->looks[ES_TILE_DEFAULT].label.size[0] == 0);
 
 		// Apply theme to the <text name="gridtile:selected"> element
 		elem = theme->getElement(view, "gridtile_selected", "text");
@@ -45,9 +43,9 @@ void GridTileComponent::applyThemeTextAndBackground(const std::shared_ptr<ThemeD
 
 		if (elem)
 		{
-			mSelectedProperties.Label.applyTheme(elem);
+			applyThemeToLabel(elem, ES_TILE_SELECTED);
 			if (hasVisible && !elem->has("visible"))
-				mSelectedProperties.Label.Visible = mDefaultProperties.Label.Visible;
+				mOptions->looks[ES_TILE_SELECTED].label.isVisible = mOptions->looks[ES_TILE_DEFAULT].label.isVisible;
 		}
 	}
 
@@ -59,8 +57,8 @@ void GridTileComponent::applyThemeTextAndBackground(const std::shared_ptr<ThemeD
 	if (elem != nullptr)
 	{
 		mBackground.applyTheme(theme, view, element, properties);
-		mDefaultProperties.Background.applyTheme(elem);
-		mSelectedProperties.Background.applyTheme(elem);
+		mAssets[ES_TILE_DEFAULT].Background.applyTheme(elem);
+		mAssets[ES_TILE_SELECTED].Background.applyTheme(elem);
 	}
 
 	// Apply theme to the <ninepatch name="gridtile:selected"> element
@@ -69,17 +67,18 @@ void GridTileComponent::applyThemeTextAndBackground(const std::shared_ptr<ThemeD
 		elem = theme->getElement(view, "gridtile.background:selected", "ninepatch");
 
 	if (elem)
-		mSelectedProperties.Background.applyTheme(elem);
+		mAssets[ES_TILE_SELECTED].Background.applyTheme(elem);
 
-	mVideoPlayingProperties = mSelectedProperties;
+	// Once the video plays
+	mOptions->looks[ES_TILE_VIDEO] = mOptions->looks[ES_TILE_SELECTED];
+	mAssets[ES_TILE_VIDEO] = mAssets[ES_TILE_SELECTED];
 
-	if (!mVideoPlayingProperties.Label.applyTheme(theme->getElement(view, "gridtile:videoplaying", "text")))
-		if (!mVideoPlayingProperties.Label.applyTheme(theme->getElement(view, "gridtile.text:videoplaying", "text")))
-			mVideoPlayingProperties.Label = mSelectedProperties.Label;
+	if (!applyThemeToLabel(theme->getElement(view, "gridtile:videoplaying", "text"), ES_TILE_VIDEO))
+		applyThemeToLabel(theme->getElement(view, "gridtile.text:videoplaying", "text"), ES_TILE_VIDEO);
 
-	mVideoPlayingProperties.Image.applyTheme(theme->getElement(view, "gridtile.image:videoplaying", "image"));
-	mVideoPlayingProperties.Marquee.applyTheme(theme->getElement(view, "gridtile.marquee:videoplaying", "image"));
-	mVideoPlayingProperties.Favorite.applyTheme(theme->getElement(view, "gridtile.favorite:selected", "image"));
-	mVideoPlayingProperties.Cheevos.applyTheme(theme->getElement(view, "gridtile.cheevos:selected", "image"));
-	mVideoPlayingProperties.ImageOverlay.applyTheme(theme->getElement(view, "gridtile.overlay:videoplaying", "image"));
+	applyThemeToPicture(theme->getElement(view, "gridtile.image:videoplaying", "image"), ES_TILE_VIDEO, ES_TILE_PICTURE);
+	applyThemeToPicture(theme->getElement(view, "gridtile.marquee:videoplaying", "image"), ES_TILE_VIDEO, ES_TILE_MARQUEE);
+	applyThemeToPicture(theme->getElement(view, "gridtile.favorite:selected", "image"), ES_TILE_VIDEO, ES_TILE_FAVORITE);
+	applyThemeToPicture(theme->getElement(view, "gridtile.cheevos:selected", "image"), ES_TILE_VIDEO, ES_TILE_CHEEVOS);
+	applyThemeToPicture(theme->getElement(view, "gridtile.overlay:videoplaying", "image"), ES_TILE_VIDEO, ES_TILE_OVERLAY);
 }
