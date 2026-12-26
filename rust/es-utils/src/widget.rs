@@ -2,7 +2,7 @@
 
 use crate::component::{Area, Pair};
 use crate::component_state::State;
-use crate::geometry::Transform;
+use crate::geometry::{Rect, Transform};
 use crate::image_layout::Corner;
 use std::any::Any;
 use std::borrow::Cow;
@@ -104,6 +104,15 @@ pub trait Canvas {
     fn clip(&mut self, is_on: bool);
     /// Shows where the component is, and what it could fill, if this is asked in the settings.
     fn outline(&mut self, place: &Transform, area: Area, is_target: bool);
+    /// The width and the height of the text, then the height of a line. None if there is no text.
+    fn text_size(&mut self) -> Option<[f32; 3]>;
+    /// `scroll`: how far it has gone down, and the height of its place. Its ends are blurred.
+    fn text(&mut self, place: &Transform, scroll: Option<[i32; 2]>);
+    /// The text with a color at its top and at its bottom, from the last matrix.
+    fn text_reflection(&mut self, colors: [u32; 2]);
+    /// Keeps what follows in a part of the screen, until `pop_area`.
+    fn push_area(&mut self, area: Rect);
+    fn pop_area(&mut self);
 }
 
 /// Whether nothing of the component is seen. When something is turned, this is left to the graphics card.

@@ -1,126 +1,73 @@
 #include "components/TextComponent.h"
 
-#include "utils/StringUtil.h"
-#include "Log.h"
-#include "Settings.h"
-#include "LocaleES.h"
+#include "es_rust_label.h"
+#include "math/Misc.h"
+#include "ThemeData.h"
 
-#define AUTO_SCROLL_RESET_DELAY 6000
-#define AUTO_SCROLL_DELAY 6000   // ms to wait before we start to scroll
-#define AUTO_SCROLL_SPEED 150    // ms between scrolls
+using Property = ThemeData::ThemeElement::Property;
+using PropertyType = Property::PropertyType;
 
-ThemeData::ThemeElement::Property TextComponent::getProperty(const std::string name)
+// The themes write the size of a font as a part of the screen
+static float getFontScale()
 {
-	Vector2f scale = getParent() ? getParent()->getSize() : Vector2f((float)Renderer::getScreenWidth(), (float)Renderer::getScreenHeight());
+	return (float)Math::min(Renderer::getScreenHeight(), Renderer::getScreenWidth());
+}
 
+Property TextComponent::getProperty(const std::string name)   // NOLINT(performance-unnecessary-value-param)
+{
 	if (name == "size" || name == "maxSize" || name == "minSize")
-		return mSize / scale;
-	else if (name == "color")
-		return mColor;
-	else if (name == "backgroundColor")
-		return mBgColor;
-	else if (name == "glowColor")
-		return mGlowColor;
-	else if (name == "glowSize")
-		return mGlowSize;
-	else if (name == "glowOffset")
-		return mGlowOffset;
-	else if (name == "reflexion")
-		return mReflection;
-	else if (name == "lineSpacing")
-		return mLineSpacing;
-	else if (name == "text")
+		return mSize / (getParent() ? getParent()->getSize() : Vector2f((float)Renderer::getScreenWidth(), (float)Renderer::getScreenHeight()));
+	if (name == "text" || name == "value")
 		return mText;
-	else if (name == "fontPath")
+	if (name == "fontPath")
 		return mFont ? mFont->getPath() : std::string();
-	else if (name == "fontSize")
-		return mFont ? mFont->getSize() / ((float)Math::min(Renderer::getScreenHeight(), Renderer::getScreenWidth())) : 0.0f;
-	else if (name == "value")
-		return mText;
-	else if (name == "autoScroll")
-	{
-		if (getAutoScroll() == AutoScrollType::HORIZONTAL)
-			return "horizontal";
-		if (getAutoScroll() == AutoScrollType::VERTICAL)
-			return "vertical";
+	if (name == "fontSize")
+		return mFont ? mFont->getSize() / getFontScale() : 0.0f;
 
-		return std::string();
-	}
-	else if (name == "autoScrollDelay")
-		return (unsigned int)mAutoScrollDelay;
-	else if (name == "autoScrollSpeed")
-		return (unsigned int)mAutoScrollSpeed;
-	else if (name == "singleLineScroll")
-		return getAutoScroll() == AutoScrollType::HORIZONTAL;
+	return RustThemeComponent::getProperty(name);
+}
+
+bool TextComponent::setTextProperty(const std::string& name, const std::string& value)
+{
+	if (name == "fontPath")
+		setFont(value, 0);
 	else if (name == "multiLine")
-	{
-		if (getMultiLine() == MultiLineType::MULTILINE)
-			return "true";
-		if (getMultiLine() == MultiLineType::SINGLELINE)
-			return "false";
-
-		return std::string();
-	}
-
-	return GuiComponent::getProperty(name);
-}
-
-void TextComponent::setProperty(const std::string name, const ThemeData::ThemeElement::Property& value)
-{
-	if (value.type == ThemeData::ThemeElement::Property::PropertyType::Float && name == "fontSize")
-		setFont("", value.f * (float)Math::min(Renderer::getScreenHeight(), Renderer::getScreenWidth()));
-	if (value.type == ThemeData::ThemeElement::Property::PropertyType::String && name == "fontPath")
-		setFont(value.s, 0);
-	else if (value.type == ThemeData::ThemeElement::Property::PropertyType::String && name == "multiLine")
-	{
-		if (value.s == "true")
-			setMultiLine(MultiLineType::MULTILINE);
-		else if (value.s == "false")
-			setMultiLine(MultiLineType::SINGLELINE);
-		else
-			setMultiLine(MultiLineType::AUTO);
-	}
-	else if (value.type == ThemeData::ThemeElement::Property::PropertyType::String && name == "autoScroll")
-	{
-		if (value.s == "horizontal")
-			setAutoScroll(AutoScrollType::HORIZONTAL);
-		else if (value.s == "vertical")
-			setAutoScroll(AutoScrollType::VERTICAL);
-		else
-			setAutoScroll(AutoScrollType::NONE);
-	}
-	else if (value.type == ThemeData::ThemeElement::Property::PropertyType::Bool && name == "singleLineScroll")
-		setAutoScroll(value.b);
-	else if (value.type == ThemeData::ThemeElement::Property::PropertyType::Int && name == "color")
-		setColor(value.i);
-	else if (value.type == ThemeData::ThemeElement::Property::PropertyType::Int && name == "autoScrollDelay")
-		mAutoScrollDelay = value.i;
-	else if (value.type == ThemeData::ThemeElement::Property::PropertyType::Int && name == "autoScrollSpeed")
-		mAutoScrollSpeed = value.i;
-	else if (value.type == ThemeData::ThemeElement::Property::PropertyType::Int && name == "backgroundColor")
-	{
-		setBackgroundColor(value.i);
-		setRenderBackground(value.i != 0);
-	}
-	else if (value.type == ThemeData::ThemeElement::Property::PropertyType::Int && name == "glowColor")
-		setGlowColor(value.i);
-	else if (value.type == ThemeData::ThemeElement::Property::PropertyType::Float && name == "glowSize")
-		setGlowSize(value.f);
-	else if (value.type == ThemeData::ThemeElement::Property::PropertyType::Pair && name == "glowOffset")
-		setGlowOffset(value.v.x(), value.v.y());
-	else if (value.type == ThemeData::ThemeElement::Property::PropertyType::Pair && name == "reflexion")
-		mReflection = value.v;
-	else if (value.type == ThemeData::ThemeElement::Property::PropertyType::Float && name == "lineSpacing")
-		setLineSpacing(value.f);
-	else if (value.type == ThemeData::ThemeElement::Property::PropertyType::String && name == "text")
-		setText(value.s);
-	else if (value.type == ThemeData::ThemeElement::Property::PropertyType::String && name == "value")
-		setValue(value.s);
+		setMultiLine(value == "true" ? MultiLineType::MULTILINE : (value == "false" ? MultiLineType::SINGLELINE : MultiLineType::AUTO));
+	else if (name == "autoScroll")
+		setAutoScroll(value == "horizontal" ? AutoScrollType::HORIZONTAL : (value == "vertical" ? AutoScrollType::VERTICAL : AutoScrollType::NONE));
+	else if (name == "text")
+		setText(value);
+	else if (name == "value")
+		setValue(value);
 	else
-		GuiComponent::setProperty(name, value);
+		return false;
+
+	return true;
 }
 
-void TextComponent::onPaddingChanged()
+void TextComponent::setProperty(const std::string name, const Property& value)   // NOLINT(performance-unnecessary-value-param)
 {
-	onTextChanged();
+	if (value.type == PropertyType::String && setTextProperty(name, value.s))
+		return;
+
+	if (value.type == PropertyType::Float && name == "fontSize")
+		setFont("", value.f * getFontScale());
+	else if (value.type == PropertyType::Float && name == "lineSpacing")
+		setLineSpacing(value.f);
+	else if (value.type == PropertyType::Bool && name == "singleLineScroll")
+		setAutoScroll(value.b);
+	else if (value.type == PropertyType::Int && name == "color")
+		setColor(value.i);
+	else
+		RustThemeComponent::setProperty(name, value);
+}
+
+TextComponent::AutoScrollType TextComponent::getAutoScroll()
+{
+	return static_cast<AutoScrollType>(mOptions->scroll);
+}
+
+TextComponent::MultiLineType TextComponent::getMultiLine()
+{
+	return static_cast<MultiLineType>(mOptions->lines);
 }

@@ -44,10 +44,11 @@ extern "C"
 		bool (*bindTexture)(void* context);   // the one of the component
 		void (*strip)(void* context, const EsWidgetVertex* vertices, size_t count, bool withShader);
 		void (*changeBehind)(void* context, const float transform[16]);   // what is already drawn there
-		// Only for the pictures
+		// Only for the pictures and the texts
 		void (*picture)(void* context, const EsWidgetVertex vertices[4], const EsPictureLook* look);
 		void (*clip)(void* context, bool isOn);   // in the area that the component was given
 		void (*outline)(void* context, const float transform[16], const float area[4], bool isTarget);
+		const struct EsTextCanvas* text;   // es_rust_label.h
 	};
 	void es_widget_update(EsComponent* component, int32_t elapsed);   // in milliseconds
 	// Gives where it is on the screen. False if its children are not drawn

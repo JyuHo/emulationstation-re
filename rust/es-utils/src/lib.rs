@@ -72,6 +72,7 @@ pub mod json_view;
 pub mod json_write;
 pub mod keyboard;
 pub mod korean;
+pub mod label;
 pub mod language;
 pub mod led;
 pub mod led_brightness;

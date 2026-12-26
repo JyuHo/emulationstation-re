@@ -2,14 +2,16 @@
 
 // A renderer that writes down what a component written in Rust asks, to compare it with what the C++ class did.
 
+#include "es_rust_label.h"
 #include "es_rust_widget.h"
 
+#include <algorithm>
 #include <initializer_list>
 #include <vector>
 
 // 'm' for a matrix (only its move), 'r' for a rectangle, 'o' with round corners, 'b' with a border, 'v' for a strip,
 // 's' with a shader, 'c' for the children, 'p' to change what is behind, 'i' for a picture, '(' and ')' for its area,
-// 'a' and 't' for its outlines
+// 'a' and 't' for its outlines, 'x' for a text, 'y' for its reflection, '[' and ']' for a part of the screen
 struct Drawing
 {
 	char kind;
@@ -26,7 +28,10 @@ struct WidgetRecorder
 	bool isOnScreen = true;
 	bool hasShaders = true;
 	bool hasTexture = true;
+	float text[3] = {};   // its size, then the height of a line
+	bool hasText = false;
 	int bindings = 0;   // how many times its texture was asked
+	float matrix[16] = {};   // the last one
 	std::vector<Drawing> drawings;
 	float seen[2] = {};   // the last size whose place on the screen was asked
 
@@ -58,7 +63,10 @@ struct WidgetRecorder
 			return of(context).isOnScreen;
 		};
 		result.setMatrix = [](void* context, const float* matrix)
-		{ of(context).drawings.push_back({ 'm', { matrix[12], matrix[13] }, {} }); };
+		{
+			std::copy_n(matrix, 16, of(context).matrix);
+			of(context).drawings.push_back({ 'm', { matrix[12], matrix[13] }, {} });
+		};
 		result.rect = [](void* context, const float* area, uint32_t color)
 		{ add(context, 'r', area, {}, { color }); };
 		result.roundRect = [](void* context, const float* area, float radius, uint32_t color)
@@ -102,8 +110,28 @@ struct WidgetRecorder
 		{ of(context).drawings.push_back({ isOn ? '(' : ')', {}, {} }); };
 		result.outline = [](void* context, const float* transform, const float* area, bool isTarget)
 		{ of(context).drawings.push_back({ isTarget ? 't' : 'a', { transform[12], transform[13], area[0], area[1], area[2], area[3] }, {} }); };
+		result.text = &TEXT;
 		return result;
 	}
+
+	static constexpr EsTextCanvas TEXT = {
+		.size = [](void* context, float* out)
+		{
+			std::copy_n(of(context).text, 3, out);
+			return of(context).hasText; },
+		.draw = [](void* context, const float* transform, const int32_t* scroll)
+		{
+			Drawing drawing = { 'x', { transform, transform + 16 }, {} };
+			if (scroll != nullptr)
+				drawing.numbers.insert(drawing.numbers.end(), { static_cast<float>(scroll[0]), static_cast<float>(scroll[1]) });
+			of(context).drawings.push_back(std::move(drawing)); },
+		.reflection = [](void* context, const uint32_t* colors)
+		{ of(context).drawings.push_back({ 'y', { of(context).matrix, of(context).matrix + 16 }, { colors[0], colors[1] } }); },
+		.pushArea = [](void* context, EsRect area)
+		{ of(context).drawings.push_back({ '[', { static_cast<float>(area.x), static_cast<float>(area.y), static_cast<float>(area.width), static_cast<float>(area.height) }, {} }); },
+		.popArea = [](void* context)
+		{ of(context).drawings.push_back({ ']', {}, {} }); },
+	};
 
 	// As RustComponent::render, with a mark for the children
 	void render(EsComponent* component, float x, float y)

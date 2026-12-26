@@ -1,46 +1,42 @@
 #include "components/TextComponent.h"
 
-#include "utils/StringUtil.h"
-#include "Log.h"
-#include "Settings.h"
-#include "LocaleES.h"
+#include "es_rust_label.h"
 
-#define AUTO_SCROLL_RESET_DELAY 6000
-#define AUTO_SCROLL_DELAY 6000   // ms to wait before we start to scroll
-#define AUTO_SCROLL_SPEED 150    // ms between scrolls
+static int8_t sideOf(Alignment align)
+{
+	return align == ALIGN_LEFT ? -1 : (align == ALIGN_RIGHT ? 1 : 0);
+}
 
 TextComponent::TextComponent(Window* window)
-    : GuiComponent(window),
-      mFont(Font::get(FONT_SIZE_MEDIUM)), mBindingDefaults(false), mAutoCalcExtent(true, true), mColor(0x000000FF),
-      mBgColor(0), mRenderBackground(false), mUppercase(false), mHorizontalAlignment(ALIGN_LEFT),
-      mVerticalAlignment(ALIGN_CENTER), mLineSpacing(1.5f), mLetterSpacing(0.0f), mGlowColor(0), mGlowSize(2), mGlowOffset(Vector2f(0, 0)), mReflection(0.0f, 0.0f), mReflectOnBorders(false),
-      mTextLength(-1), mAutoScrollDelay(AUTO_SCROLL_DELAY), mAutoScrollSpeed(AUTO_SCROLL_SPEED), mBonusColor(0), mHasBonusColor(false),
-      mAutoScroll(AutoScrollType::NONE), mMultiline(MultiLineType::AUTO)
+    : RustThemeComponent(window),
+      mFont(Font::get(FONT_SIZE_MEDIUM)), mBindingDefaults(false), mAutoCalcExtent(true, true),
+      mOptions(es_label_init(state())), mBonusColor(0), mHasBonusColor(false)
 {
-	mMarqueeOffset = 0;
-	mMarqueeOffset2 = 0;
-	mMarqueeTime = 0;
 }
 
 TextComponent::TextComponent(Window* window, const std::string& text, const std::shared_ptr<Font>& font, unsigned int color, Alignment align,
     Vector3f pos, Vector2f size, unsigned int bgcolor)
-    : GuiComponent(window),
-      mFont(nullptr), mBindingDefaults(false), mAutoCalcExtent(true, true), mColor(0x000000FF),
-      mBgColor(0), mRenderBackground(false), mUppercase(false), mHorizontalAlignment(align),
-      mVerticalAlignment(ALIGN_CENTER), mLineSpacing(1.5f), mLetterSpacing(0.0f), mGlowColor(0), mGlowSize(2), mGlowOffset(Vector2f(0, 0)), mReflection(0.0f, 0.0f), mReflectOnBorders(false),
-      mTextLength(-1), mAutoScrollDelay(AUTO_SCROLL_DELAY), mAutoScrollSpeed(AUTO_SCROLL_SPEED), mBonusColor(0), mHasBonusColor(false),
-      mAutoScroll(AutoScrollType::NONE), mMultiline(MultiLineType::AUTO)
+    : RustThemeComponent(window),
+      mBindingDefaults(false), mAutoCalcExtent(true, true),
+      mOptions(es_label_init(state())), mBonusColor(0), mHasBonusColor(false)
 {
+	mOptions->horizontal = sideOf(align);
 	setFont(font);
 	setColor(color);
 	setBackgroundColor(bgcolor);
 	setText(text);
 	setPosition(pos);
 	setSize(size);
+}
 
-	mMarqueeOffset = 0;
-	mMarqueeOffset2 = 0;
-	mMarqueeTime = 0;
+void TextComponent::setHorizontalAlignment(Alignment align)
+{
+	const int8_t side = sideOf(align);
+	if (mOptions->horizontal == side)
+		return;
+
+	mOptions->horizontal = side;
+	onTextChanged();
 }
 
 void TextComponent::onSizeChanged()
@@ -50,9 +46,14 @@ void TextComponent::onSizeChanged()
 	onTextChanged();                                                          // rebuild the cache
 }
 
+void TextComponent::onPaddingChanged()
+{
+	onTextChanged();
+}
+
 void TextComponent::setFont(const std::shared_ptr<Font>& font)
 {
-	if (mFont == font)   // already set
+	if (mFont == font)
 		return;
 
 	mFont = font;
@@ -61,77 +62,27 @@ void TextComponent::setFont(const std::shared_ptr<Font>& font)
 
 void TextComponent::setFont(const std::string& path, int size)
 {
-	std::shared_ptr<Font> font;
-	int fontSize = size > 0 ? size : (mFont ? mFont->getSize() : FONT_SIZE_MEDIUM);                      // keep size
-	std::string fontPath = !path.empty() ? path : (mFont ? mFont->getPath() : Font::getDefaultPath());   // keep path
-
-	font = Font::get(fontSize, fontPath);   // cached font
-	if (mFont != font)
-	{
-		mFont = font;
-		onTextChanged();
-	}
-}
-
-//  Set the color of the font/text
-void TextComponent::setColor(unsigned int color)
-{
-	if (mColor == color)   // unchanged
-		return;
-
-	mColor = color;   // text color
-	onColorChanged();
-}
-
-void TextComponent::setBonusTextColor(unsigned int color)
-{
-	if (mBonusColor == color)   // unchanged
-		return;
-
-	mBonusColor = color;     // extra text color
-	mHasBonusColor = true;   // enable bonus color
-	onColorChanged();
-}
-
-//  Set the color of the background box
-void TextComponent::setBackgroundColor(unsigned int color)
-{
-	mBgColor = color;   // background box
-}
-
-void TextComponent::setRenderBackground(bool render)
-{
-	mRenderBackground = render;   // draw the box
-}
-
-//  Scale the opacity
-void TextComponent::onOpacityChanged()
-{
-	onColorChanged();
+	const int fontSize = size > 0 ? size : (mFont ? mFont->getSize() : FONT_SIZE_MEDIUM);                      // keep size
+	const std::string fontPath = !path.empty() ? path : (mFont ? mFont->getPath() : Font::getDefaultPath());   // keep path
+	setFont(Font::get(fontSize, fontPath));
 }
 
 void TextComponent::setText(const std::string& text)
 {
-	if (mText == text)   // unchanged
+	if (mText == text)
 		return;
 
-	mText = text;   // new value
-	mMarqueeOffset = 0;
-	mMarqueeOffset2 = 0;
-
-	if (mAutoScroll != AutoScrollType::NONE && !mText.empty())
-		mMarqueeTime = -mAutoScrollDelay + mAutoScrollSpeed;   // restart scroll
-	else
-		mMarqueeTime = 0;   // static text
-
+	mText = text;
+	es_label_restart(state(), !mText.empty());
 	onTextChanged();
 }
 
-void TextComponent::setUppercase(bool uppercase)
+void TextComponent::setValue(const std::string& value)
 {
-	if (mUppercase == uppercase)
-		return;
+	setText(value);
+}
 
-	mUppercase = uppercase;
-	onTextChanged();
+std::string TextComponent::getValue() const
+{
+	return mText;
 }

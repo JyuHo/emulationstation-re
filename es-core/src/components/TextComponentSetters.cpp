@@ -1,52 +1,35 @@
 #include "components/TextComponent.h"
 
-#include "utils/StringUtil.h"
-#include "Log.h"
-#include "Settings.h"
-#include "LocaleES.h"
+#include "es_rust_label.h"
 
-#define AUTO_SCROLL_RESET_DELAY 6000
-#define AUTO_SCROLL_DELAY 6000   // ms to wait before we start to scroll
-#define AUTO_SCROLL_SPEED 150    // ms between scrolls
-
-void TextComponent::setHorizontalAlignment(Alignment align)
+void TextComponent::setUppercase(bool uppercase)
 {
-	if (mHorizontalAlignment == align)
+	if (mOptions->isUppercase == uppercase)
 		return;
 
-	mHorizontalAlignment = align;
+	mOptions->isUppercase = uppercase;
 	onTextChanged();
 }
 
 void TextComponent::setVerticalAlignment(Alignment align)
 {
-	mVerticalAlignment = align;
+	mOptions->vertical = align == ALIGN_BOTTOM ? 1 : (align == ALIGN_CENTER ? 0 : -1);
 }
 
 void TextComponent::setLineSpacing(float spacing)
 {
-	if (mLineSpacing == spacing)
+	if (mOptions->lineSpacing == spacing)
 		return;
 
-	mLineSpacing = spacing;
+	mOptions->lineSpacing = spacing;
 	onTextChanged();
 }
 
 void TextComponent::setLetterSpacing(float spacing)
 {
-	if (mLetterSpacing == spacing)
+	if (mOptions->letterSpacing == spacing)
 		return;
 
-	mLetterSpacing = spacing;
+	mOptions->letterSpacing = spacing;
 	onTextChanged();
-}
-
-void TextComponent::setValue(const std::string& value)
-{
-	setText(value);
-}
-
-std::string TextComponent::getValue() const
-{
-	return mText;
 }

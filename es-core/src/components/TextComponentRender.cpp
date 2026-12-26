@@ -1,181 +1,91 @@
+// What Rust cannot do yet to draw a TextComponent: its font, and the calls to the renderer.
 #include "components/TextComponent.h"
-#include "es_rust.h"
 
-#include "utils/StringUtil.h"
-#include "Log.h"
+#include "components/RustCanvas.h"
+#include "es_rust_label.h"
 #include "Settings.h"
-#include "LocaleES.h"
+
+namespace
+{
+	TextComponent* textOf(void* component)
+	{
+		return static_cast<TextComponent*>(static_cast<RustComponent*>(component));
+	}
+}   // namespace
+
+const EsTextCanvas TextComponent::TEXT_CANVAS = {
+	.size = [](void* component, float* out)
+	{
+		TextComponent* text = textOf(component);
+		if (text->mTextCache == nullptr && text->mFont != nullptr && !text->mText.empty())
+		{
+			text->buildTextCache();
+			text->onColorChanged();
+		}
+		if (text->mTextCache == nullptr || text->mFont == nullptr)
+			return false;
+
+		const Vector2f& size = text->mTextCache->metrics.size;
+		out[0] = size.x();
+		out[1] = size.y();
+		out[2] = text->mFont->getHeight(text->mOptions->lineSpacing);
+		return true; },
+	.draw = [](void* component, const float* transform, const int32_t* scroll)
+	{ textOf(component)->drawText(transform, scroll); },
+	.reflection = [](void* component, const uint32_t* colors)
+	{
+		const TextComponent* text = textOf(component);
+		text->mFont->renderGradientTextCache(text->mTextCache.get(), Renderer::convertColor(colors[1]), Renderer::convertColor(colors[0])); },
+	.pushArea = [](void*, EsRect area)
+	{ Renderer::pushClipRect(area.x, area.y, area.width, area.height); },
+	.popArea = [](void*)
+	{ Renderer::popClipRect(); },
+};
 
 void TextComponent::render(const Transform4x4f& parentTrans)
 {
-	if (!mVisible || (mColor & 0xFFu) == 0)
+	mOptions->isExtra = mExtraType == ExtraType::EXTRACHILDREN;
+
+	EsWidgetCanvas canvas = rustCanvas(this);
+	canvas.text = &TEXT_CANVAS;
+	canvas.clip = [](void* component, bool isOn)
+	{ isOn ? textOf(component)->beginCustomClipRect() : textOf(component)->endCustomClipRect(); };
+	canvas.outline = [](void* component, const float* transform, const float* area, bool isTarget)
+	{ textOf(component)->drawOutline(transform, area, isTarget); };
+
+	Transform4x4f parent = parentTrans;
+	Transform4x4f place;
+	if (!es_widget_render(state(), &parent.r0().x(), &canvas, &place.r0().x()))
 		return;
 
-	Transform4x4f trans = parentTrans * getTransform();
+	renderChildren(place);
+	es_widget_render_over(state(), &place.r0().x(), &canvas);
+}
 
-	auto rect = Renderer::getScreenRect(trans, mSize);
-	if (mRotation == 0 && trans.r0().y() == 0 && !Renderer::isVisibleOnScreen(rect))
+void TextComponent::drawText(const float* transform, const int* scroll)
+{
+	Renderer::ShaderInfo shader;
+	if (scroll != nullptr)
+	{
+		shader.path = ":/shaders/vscrolleffect.glsl";
+		shader.parameters["s_offset"] = std::to_string((float)scroll[0]);
+		shader.parameters["s_height"] = std::to_string(scroll[1]);
+		shader.parameters["s_forcetop"] = "4";
+		shader.parameters["s_forcebottom"] = "4";
+	}
+	mTextCache->setCustomShader(scroll != nullptr ? &shader : nullptr);
+
+	Vector2f glowOffset(mOptions->glowOffset[0], mOptions->glowOffset[1]);
+	mFont->renderTextCacheEx(mTextCache.get(), rustTransform(transform), mOptions->glowSize, mOptions->glowColor, glowOffset, getOpacity());
+}
+
+// To find the mistakes of a theme: the box that the text is aligned in, then the text
+void TextComponent::drawOutline(const float* transform, const float* area, bool isTarget)
+{
+	if (!Settings::DebugText() && (isTarget || !Settings::DebugMouse() || !mIsMouseOver))
 		return;
 
-	if (mRenderBackground && mBgColor != 0)
-	{
-		Renderer::setMatrix(trans);
-
-		const unsigned int bgColor = es_color_fade_text(mBgColor, getOpacity());
-		Renderer::drawRect(0.0f, 0.0f, mSize.x(), mSize.y(), bgColor, bgColor);
-	}
-
-	if (mTextCache == nullptr && mFont != nullptr && !mText.empty())
-	{
-		buildTextCache();
-		onColorChanged();
-	}
-
-	if (mTextCache == nullptr || mFont == nullptr)
-	{
-		GuiComponent::renderChildren(trans);
-		return;
-	}
-
-	mTextCache->setCustomShader(nullptr);
-
-	bool popClipRect = false;
-
-	if (mRotation == 0 && trans.r0().y() == 0)
-	{
-		if (mExtraType == ExtraType::EXTRACHILDREN && mVerticalAlignment == Alignment::ALIGN_TOP && mMultiline == MultiLineType::MULTILINE && mAutoScroll == AutoScrollType::NONE)
-		{
-			// Clip multiline - non partial lines
-			rect.h = es_text_whole_lines(rect.h, mFont->getHeight(mLineSpacing));
-
-			Renderer::pushClipRect(rect);
-			popClipRect = true;
-		}
-		else if (mAutoScroll != AutoScrollType::NONE || mExtraType == ExtraType::EXTRACHILDREN)
-		{
-			if (mAutoScroll == AutoScrollType::VERTICAL)
-			{
-				Renderer::ShaderInfo shader;
-				shader.path = ":/shaders/vscrolleffect.glsl";
-				shader.parameters["s_offset"] = std::to_string((float)mMarqueeOffset);
-				shader.parameters["s_height"] = std::to_string(rect.h);
-				shader.parameters["s_forcetop"] = "4";
-				shader.parameters["s_forcebottom"] = "4";
-				mTextCache->setCustomShader(&shader);
-
-				// Clip multiline - non partial lines
-				/*
-				auto lineHeight = mFont->getHeight(mLineSpacing);
-				if (lineHeight > 0)
-				{
-				    auto nonPartialLines = (int)(rect.h / lineHeight);
-				    int decal = rect.h - (lineHeight * nonPartialLines);
-				    shader.parameters["s_forcebottom"] = std::to_string(Math::max(4, decal));
-				}*/
-			}
-
-			Renderer::pushClipRect(rect);
-			popClipRect = true;
-		}
-	}
-
-	beginCustomClipRect();
-
-	const Vector2f& textSize = mTextCache->metrics.size;
-
-	float yOff = 0;
-	switch (mVerticalAlignment)
-	{
-	case ALIGN_BOTTOM:
-		yOff = (getSize().y() - textSize.y() - mPadding.w());
-		break;
-	case ALIGN_CENTER:
-		yOff = (getSize().y() - textSize.y()) / 2.0f;
-		break;
-	default:
-		break;
-	}
-
-	Vector3f off(mPadding.x(), mPadding.y() + yOff, 0);
-
-	if (Settings::DebugText() || (Settings::DebugMouse() && mIsMouseOver))
-	{
-		// draw the "textbox" area, what we are aligned within
-		Renderer::setMatrix(trans);
-		Renderer::drawRect(0.0f, 0.0f, mSize.x(), mSize.y(), 0xFF000033, 0xFF000033);
-	}
-
-	Transform4x4f drawTrans = trans;
-
-	if (mMarqueeOffset != 0.0)
-	{
-		if (mAutoScroll == AutoScrollType::VERTICAL)
-			trans.translate(off - Vector3f(0, (float)mMarqueeOffset, 0));
-		else
-			trans.translate(off - Vector3f((float)mMarqueeOffset, 0, 0));
-	}
-	else
-		trans.translate(off);
-
-	// draw the text area, where the text actually is going
-	if (Settings::DebugText())
-	{
-		Renderer::setMatrix(trans);
-
-		switch (mHorizontalAlignment)
-		{
-		case ALIGN_LEFT:
-			Renderer::drawRect(0.0f, 0.0f, mTextCache->metrics.size.x(), mTextCache->metrics.size.y(), 0x00000033, 0x00000033);
-			break;
-		case ALIGN_CENTER:
-			Renderer::drawRect((mSize.x() - mTextCache->metrics.size.x()) / 2.0f, 0.0f, mTextCache->metrics.size.x(), mTextCache->metrics.size.y(), 0x00000033, 0x00000033);
-			break;
-		case ALIGN_RIGHT:
-			Renderer::drawRect(mSize.x() - mTextCache->metrics.size.x(), 0.0f, mTextCache->metrics.size.x(), mTextCache->metrics.size.y(), 0x00000033, 0x00000033);
-			break;
-		default:
-			break;
-		}
-	}
-
-	mFont->renderTextCacheEx(mTextCache.get(), trans, mGlowSize, mGlowColor, mGlowOffset, getOpacity());
-
-	// render currently selected item text again if
-	// marquee is scrolled far enough for it to repeat
-
-	if (mMarqueeOffset2 != 0.0 && mAutoScroll != AutoScrollType::VERTICAL)
-	{
-		trans = drawTrans;
-		trans.translate(off - Vector3f((float)mMarqueeOffset2, 0, 0));
-		mFont->renderTextCacheEx(mTextCache.get(), trans, mGlowSize, mGlowColor, mGlowOffset, getOpacity());
-	}
-
-	if (mReflection.x() != 0 || mReflection.y() != 0)
-	{
-		Transform4x4f mirror = trans;
-		mirror.translate(-off);
-		mirror.r1().y() = -mirror.r1().y();
-		mirror.r3().y() = mirror.r3().y() + off.y() + textSize.y();
-
-		if (mReflectOnBorders)
-			mirror.r3().y() = mirror.r3().y() + mSize.y();
-		else
-			mirror.r3().y() = mirror.r3().y() + textSize.y();
-
-		Renderer::setMatrix(mirror);
-
-		uint32_t colors[2];
-		es_image_reflection(mColor, es_image_opacity(getOpacity(), 255), &mReflection.x(), colors);
-		const unsigned int colorT = Renderer::convertColor(colors[0]);
-		const unsigned int colorB = Renderer::convertColor(colors[1]);
-
-		mFont->renderGradientTextCache(mTextCache.get(), colorB, colorT);
-	}
-
-	GuiComponent::renderChildren(drawTrans);
-
-	endCustomClipRect();
-
-	if (popClipRect)
-		Renderer::popClipRect();
+	Renderer::setMatrix(rustTransform(transform));
+	const unsigned int color = isTarget ? 0x00000033 : 0xFF000033;
+	Renderer::drawRect(area[0], area[1], area[2], area[3], color, color);
 }

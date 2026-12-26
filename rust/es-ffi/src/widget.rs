@@ -3,9 +3,19 @@
 use crate::component_tree::Node;
 use crate::text::Text;
 use es_utils::component::{Area, Pair};
-use es_utils::geometry::Transform;
+use es_utils::geometry::{Rect, Transform};
 use es_utils::widget::{Canvas, Look, Property, Vertex, Widget};
 use std::ffi::c_void;
+
+/// `EsTextCanvas` of `es_rust_label.h`: what only the texts draw.
+#[repr(C)]
+pub struct TextCanvas {
+    size: extern "C" fn(*mut c_void, &mut [f32; 3]) -> bool,
+    draw: extern "C" fn(*mut c_void, &Transform, Option<&[i32; 2]>),
+    reflection: extern "C" fn(*mut c_void, &[u32; 2]),
+    push_area: extern "C" fn(*mut c_void, Rect),
+    pop_area: extern "C" fn(*mut c_void),
+}
 
 /// `EsWidgetCanvas` of `es_rust_widget.h`: the renderer of C++.
 #[repr(C)]
@@ -21,10 +31,11 @@ pub struct CppCanvas {
     bind_texture: extern "C" fn(*mut c_void) -> bool,
     strip: extern "C" fn(*mut c_void, *const Vertex, usize, bool),
     change_behind: extern "C" fn(*mut c_void, &Transform),
-    // Only the pictures have these ones
+    // Only the pictures and the texts have these ones
     picture: Option<extern "C" fn(*mut c_void, &[Vertex; 4], &Look)>,
     clip: Option<extern "C" fn(*mut c_void, bool)>,
     outline: Option<extern "C" fn(*mut c_void, &Transform, &Area, bool)>,
+    text: Option<&'static TextCanvas>,
 }
 
 impl Canvas for &CppCanvas {
@@ -85,6 +96,35 @@ impl Canvas for &CppCanvas {
     fn outline(&mut self, place: &Transform, area: Area, is_target: bool) {
         if let Some(outline) = self.outline {
             outline(self.context, place, &area, is_target);
+        }
+    }
+
+    fn text_size(&mut self) -> Option<[f32; 3]> {
+        let mut size = [0.0; 3];
+        (self.text?.size)(self.context, &mut size).then_some(size)
+    }
+
+    fn text(&mut self, place: &Transform, scroll: Option<[i32; 2]>) {
+        if let Some(text) = self.text {
+            (text.draw)(self.context, place, scroll.as_ref());
+        }
+    }
+
+    fn text_reflection(&mut self, colors: [u32; 2]) {
+        if let Some(text) = self.text {
+            (text.reflection)(self.context, &colors);
+        }
+    }
+
+    fn push_area(&mut self, area: Rect) {
+        if let Some(text) = self.text {
+            (text.push_area)(self.context, area);
+        }
+    }
+
+    fn pop_area(&mut self) {
+        if let Some(text) = self.text {
+            (text.pop_area)(self.context);
         }
     }
 }
