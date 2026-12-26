@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "id": "es-re-mslugx",
+  "name": "Metal Slug X",
+  "description": "The best score with one credit, without a continue.",
+  "system": "arcade",
+  "core": "fbneo",
+  "games": ["mslugx"],
+  "options": {"fbneo-allow-patched-romsets": "disabled"},
+  "score": {"space": "ram", "address": "c46a", "length": 4, "format": "bcd", "swapped": true},
+  "playing": {"space": "ram", "address": "fdb6", "swapped": true, "value": 1},
+  "continued": {"space": "ram", "address": "e9e5", "swapped": true, "not": 0},
+  "requires": [{"space": "ram", "address": "fd88", "length": 4, "swapped": true, "value": 67043587}]
+}

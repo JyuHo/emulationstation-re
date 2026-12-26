@@ -40,7 +40,7 @@ GuiChallenge::GuiChallenge(Window* window, const std::shared_ptr<const Challenge
     : GuiSettings(window, challenge->name), mChallenge(challenge), mRanking(ranking)
 {
 	std::vector<std::string> lines;
-	for (const std::string& line : { news, challenge->description, GuiChallengeText::describe(*challenge) })
+	for (const std::string& line : { news, GuiChallengeText::rules(*challenge), GuiChallengeText::describe(*challenge) })
 		if (!line.empty())
 			lines.push_back(line);
 	setSubTitle(Utils::String::join(lines, "\n"));

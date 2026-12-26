@@ -42,6 +42,11 @@ std::string GuiChallengeText::systemName(const Challenge& challenge)
 	return system != nullptr ? system->getFullName() : challenge.system;
 }
 
+std::string GuiChallengeText::rules(const Challenge& challenge)
+{
+	return challenge.description.empty() ? "" : _(challenge.description.c_str());
+}
+
 std::string GuiChallengeText::describe(const Challenge& challenge)
 {
 	return systemName(challenge) + " - " + describePeriod(challenge);

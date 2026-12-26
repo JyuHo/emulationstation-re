@@ -105,6 +105,7 @@ class ChallengeSession
 	{
 		std::string started;
 		std::string continued;
+		std::string settings;   // for a definition that does not say what is wrong
 		std::string rank;   // before the number
 	};
 

@@ -15,9 +15,22 @@ wants more must check the runs by itself.
 ES reads the memory through the network commands of RetroArch, on a port chosen for each game. RetroArch cannot limit them to
 this computer: during a challenge, someone on your local network could send commands to the game.
 
+## The challenges of ES
+
+They are in `resources/challenges`:
+
+| Game | System | A run ends |
+| --- | --- | --- |
+| *Final Fight* | Arcade, FBNeo | With the last life: the challenge turns the continues off |
+| *Metal Slug X* | Arcade, FBNeo | On the continue screen. What is played after a continue does not count |
+| *Streets of Rage 2* | Mega Drive, Genesis Plus GX | On the continue screen. Only in NORMAL with 3 lives, as the game starts |
+
+They need the same files as VERSUS and CO-OP, that ES recognizes by their content: see [versus.md](versus.md).
+
 ## Add a challenge
 
-Put a `.json` file in the `challenges` folder of the data of ES. The menu shows the path when there is no challenge.
+Put a `.json` file in the `challenges` folder of the data of ES. The menu shows the path when there is no challenge. One with
+the `id` of a challenge of ES takes its place.
 
 ```json
 {
@@ -46,14 +59,14 @@ Put a `.json` file in the `challenges` folder of the data of ES. The menu shows 
 | `system` | The name of the system in ES |
 | `core` | The libretro core. The addresses are only right with it |
 | `games` | The names of the files, without extension. The first one found is played |
-| `md5` | Optional: the only versions of the game that can be played |
+| `md5` | Optional: the only versions of the game that can be played. Without it, a game that VERSUS or CO-OP know must have the same content as there |
 | `start`, `end` | Optional: the first and the last day, in UTC |
 | `options` | Optional: options of the core, as `"gambatte_gb_bootloader": "disabled"` |
 | `score` | Where the score is |
 | `playing` | True only while someone plays, not in the demo |
 | `finished` | Optional: true when the game is finished |
 | `continued` | Optional: true after a continue, for a game that keeps the score |
-| `requires` | Optional: a list of conditions with a `message`, checked 2 seconds after the start, as the difficulty |
+| `requires` | Optional: a list of conditions, each with an optional `message`, checked 2 seconds after the start, as the difficulty |
 | `gapSeconds` | Optional, 1 to 60, 1 by default: how long `playing` can be false in a run, for a game that clears it at each death |
 
 A place in the memory has:
@@ -65,10 +78,10 @@ A place in the memory has:
 | `length` | Bytes, 1 to 8, 1 by default |
 | `format` | `integer` (default), `bcd` (two digits in a byte) or `digits` (one digit in a byte) |
 | `endian` | `big` (default) or `little` |
-| `swapped` | `true` when the two bytes of each word are exchanged |
+| `swapped` | `true` when the core exchanges the two bytes of each word, as with a 68000. The address stays the one of the console |
 | `multiplier` | For a game that does not store the zeros at the end of the score |
 
-A condition also has `value`, or `values` for a list.
+A condition also has `value`, `values` for a list, or `not` for any other value.
 
 To find an address, start the game in RetroArch with `network_cmd_enable = "true"` and ask on UDP port 55355:
 `READ_CORE_MEMORY c0a0 3`, or `READ_CORE_RAM 0 3` for the `ram` space. An answer with `-1` means that the core does not give this memory: such a game cannot be

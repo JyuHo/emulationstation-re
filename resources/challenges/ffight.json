@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "id": "es-re-ffight",
+  "name": "Final Fight",
+  "description": "The best score with one credit, without a continue.",
+  "system": "arcade",
+  "core": "fbneo",
+  "games": ["ffight"],
+  "options": {
+    "fbneo-allow-patched-romsets": "disabled",
+    "fbneo-dipswitch-ffight-Allow_Continue": "Off"
+  },
+  "score": {"space": "ram", "address": "85ec", "length": 4, "format": "bcd", "swapped": true},
+  "playing": {"space": "ram", "address": "d47e", "swapped": true, "value": 1}
+}

@@ -16,7 +16,8 @@ bool ChallengePlay::start(const es::launcher::Launch* launch)
 	const int port = commandPort(launch);
 	if (port != 0)
 		mSession = std::make_unique<ChallengeSession>(mOptions.challenge, static_cast<uint16_t>(port), mOptions.challengeScores,
-		    ChallengeSession::Messages{ _("The challenge starts. Good luck!"), _("Continued: this game no longer counts"), _("Your rank:") });
+		    ChallengeSession::Messages{ _("The challenge starts. Good luck!"), _("Continued: this game no longer counts"),
+		        _("The difficulty or the lives were changed: this game does not count"), _("Your rank:") });
 
 	if (mSession != nullptr && mSession->isRunning())
 		return true;

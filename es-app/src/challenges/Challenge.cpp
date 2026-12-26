@@ -92,7 +92,7 @@ bool ChallengeHistory::markSent(const std::string& key) const
 ChallengeSession::ChallengeSession(std::shared_ptr<const Challenge> challenge, uint16_t port, const std::vector<int64_t>& scores, const Messages& messages)
     : mChallenge(std::move(challenge)),
       mWatch(es_challenge_watch(mChallenge->get(), port, { scores.data(), scores.size() }, RustText::view(messages.started),
-          RustText::view(messages.continued), RustText::view(messages.rank)))
+          RustText::view(messages.continued), RustText::view(messages.settings), RustText::view(messages.rank)))
 {
 }
 

@@ -1927,7 +1927,7 @@ extern "C"
 	// 0: can be played, 1: not started, 2: over. "days" is what is left, or -1
 	uint8_t es_challenge_period(const EsChallenge* challenge, int64_t* days);
 	uint16_t es_challenge_port();   // 0 when there is none
-	EsChallengeWatch* es_challenge_watch(const EsChallenge* challenge, uint16_t port, EsScores scores, EsText started, EsText continued, EsText rank);
+	EsChallengeWatch* es_challenge_watch(const EsChallenge* challenge, uint16_t port, EsScores scores, EsText started, EsText continued, EsText settings, EsText rank);
 	EsChallengeSession es_challenge_finish(EsChallengeWatch* watch, const EsChallenge* challenge, EsText history);
 	void es_challenge_abandon(EsChallengeWatch* watch);   // when the game did not start: nothing is written
 	void es_challenge_runs(EsText history, EsText id, void* out, EsAddChallengeRun add);

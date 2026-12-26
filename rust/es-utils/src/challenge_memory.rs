@@ -50,6 +50,8 @@ pub struct Cell {
 pub struct Condition {
     pub cell: Cell,
     pub values: Vec<i64>,
+    /// True for all the other values instead
+    pub except: bool,
 }
 
 impl Cell {
@@ -97,18 +99,30 @@ impl Cell {
                 .filter(|by| *by > 0)
                 .ok_or("the multiplier is not positive")?,
         };
-        if cell.swapped && cell.length % 2 != 0 {
-            return Err("the length of swapped bytes must be even");
-        }
         Ok(cell)
     }
 
-    /// The number that these bytes make. Bytes that are not digits give nothing: the game is changing them.
+    /// The first byte to ask for, and how many: whole words when their bytes are exchanged
+    pub fn span(&self) -> (u32, usize) {
+        if !self.swapped {
+            return (self.address, self.length);
+        }
+        let before = usize::from(self.address % 2 != 0);
+        (
+            self.address & !1,
+            (before + self.length).next_multiple_of(2),
+        )
+    }
+
+    /// The number that the bytes of the span make. Bytes that are not digits give nothing: the game is changing them.
     pub fn decode(&self, bytes: &[u8]) -> Option<i64> {
-        let mut bytes = bytes.get(..self.length)?.to_vec();
+        let (first, length) = self.span();
+        let mut bytes = bytes.get(..length)?.to_vec();
         if self.swapped {
             bytes.chunks_exact_mut(2).for_each(<[u8]>::reverse);
         }
+        bytes.drain(..usize::from(self.address != first));
+        bytes.truncate(self.length);
         if self.little {
             bytes.reverse();
         }
@@ -140,15 +154,24 @@ impl Condition {
             .filter_map(View::integer)
             .collect();
         values.extend(condition.get("value").integer::<i64>());
+        let except: Option<i64> = condition.get("not").integer();
+        if except.is_some() && !values.is_empty() {
+            return Err("there is a value and a \"not\"");
+        }
+        values.extend(except);
         if values.is_empty() {
             return Err("there is no value");
         }
         let cell = Cell::read(condition)?;
-        Ok(Condition { cell, values })
+        Ok(Condition {
+            cell,
+            values,
+            except: except.is_some(),
+        })
     }
 
     pub fn holds(&self, number: i64) -> bool {
-        self.values.contains(&number)
+        self.values.contains(&number) != self.except
     }
 }
 
@@ -215,7 +238,6 @@ mod tests {
             r#"{"address":"123456789"}"#,
             r#"{"address":"0","length":0}"#,
             r#"{"address":"0","length":9}"#,
-            r#"{"address":"0","length":3,"swapped":true}"#,
             r#"{"address":"0","format":"float"}"#,
             r#"{"address":"0","endian":"middle"}"#,
             r#"{"address":"0","multiplier":0}"#,
@@ -233,5 +255,38 @@ mod tests {
         let condition = read(r#"{"address":"1","values":[2,4]}"#).unwrap();
         assert!(condition.holds(4) && !condition.holds(3));
         assert!(read(r#"{"address":"1"}"#).is_err());
+        let other = read(r#"{"address":"1","not":0}"#).unwrap();
+        assert!(other.holds(4) && !other.holds(0));
+        assert!(read(r#"{"address":"1","not":0,"value":1}"#).is_err());
+    }
+
+    #[test]
+    fn bytes_of_exchanged_words() {
+        for (definition, span, bytes, number) in [
+            // Streets of Rage 2: three bytes from an even address
+            (
+                r#"{"address":"ef96","length":3,"format":"bcd","swapped":true}"#,
+                (0xef96, 4),
+                &[0x30, 0x02, 0xFF, 0x90][..],
+                23_090,
+            ),
+            // one byte, on each side of its word
+            (
+                r#"{"address":"fdb6","swapped":true}"#,
+                (0xfdb6, 2),
+                &[7, 1],
+                1,
+            ),
+            (
+                r#"{"address":"fdb7","swapped":true}"#,
+                (0xfdb6, 2),
+                &[7, 1],
+                7,
+            ),
+        ] {
+            let cell = cell(definition).unwrap();
+            assert_eq!(cell.span(), span);
+            assert_eq!(cell.decode(bytes), Some(number), "{definition}");
+        }
     }
 }

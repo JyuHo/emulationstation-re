@@ -1,13 +1,11 @@
 #include "challenges/Challenges.h"
 
-#include "ApiSystem.h"
-#include "FileData.h"
 #include "LocaleES.h"
 #include "Log.h"
 #include "Paths.h"
 #include "SystemConf.h"
-#include "SystemData.h"
 #include "challenges/ChallengeServer.h"
+#include "resources/ResourceManager.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
 #include "utils/md5.h"
@@ -46,6 +44,20 @@ namespace
 		for (const std::string& error : errors)
 			LOG(LogWarning) << "Challenges: " << path << ": " << error;
 		return challenges;
+	}
+
+	// One definition per .json file
+	void readFolder(const std::string& path, std::vector<std::shared_ptr<const Challenge>>& challenges)
+	{
+		if (!Utils::FileSystem::isDirectory(path))
+			return;
+
+		auto files = Utils::FileSystem::getDirContent(path);
+		files.sort();
+		for (const std::string& file : files)
+			if (Utils::String::toLower(Utils::FileSystem::getExtension(file)) == ".json")
+				for (auto& challenge : read(file, Utils::FileSystem::readAllText(file), false))
+					challenges.push_back(std::move(challenge));
 	}
 }   // namespace
 
@@ -86,17 +98,10 @@ Challenges::List Challenges::load()
 		list.challenges = std::move(challenges);
 	}
 
-	if (Utils::FileSystem::isDirectory(folder()))
-	{
-		auto files = Utils::FileSystem::getDirContent(folder());
-		files.sort();
-		for (const std::string& file : files)
-			if (Utils::String::toLower(Utils::FileSystem::getExtension(file)) == ".json")
-				for (auto& challenge : read(file, Utils::FileSystem::readAllText(file), false))
-					list.challenges.push_back(std::move(challenge));
-	}
+	readFolder(folder(), list.challenges);
+	readFolder(ResourceManager::getInstance()->getResourcePath(":/challenges"), list.challenges);
 
-	// The scores go to the server: its definition is the right one
+	// The scores go to the server: its definition is the right one. Then comes the one of the player
 	std::set<std::string> known;
 	std::erase_if(list.challenges, [&known](const auto& challenge)
 	    { return !known.insert(challenge->id).second; });
@@ -133,33 +138,4 @@ Challenges::Ranking Challenges::synchronize(const Challenge& challenge)
 	if (!sendError.empty())
 		ranking.error = sendError;
 	return ranking;
-}
-
-FileData* Challenges::findGame(const Challenge& challenge)
-{
-	SystemData* system = SystemData::getSystem(challenge.system);
-	if (system == nullptr || system->getRootFolder() == nullptr)
-		return nullptr;
-
-	const auto files = system->getRootFolder()->getFilesRecursive(GAME);
-	for (const std::string& name : challenge.games())   // the first name is the best one
-		for (FileData* file : files)
-			if (!file->isRemote() && Utils::String::compareIgnoreCase(Utils::FileSystem::getStem(file->getPath()), name) == 0)
-				return file;
-
-	return nullptr;
-}
-
-bool Challenges::isRightVersion(const Challenge& challenge, FileData* game)
-{
-	const auto hashes = challenge.hashes();
-	if (hashes.empty())
-		return true;
-
-	// the game, or the archive that has it
-	for (bool inArchive : { true, false })
-		if (std::ranges::find(hashes, Utils::String::toLower(ApiSystem::getInstance()->getMD5(game->getPath(), inArchive))) != hashes.cend())
-			return true;
-
-	return false;
 }

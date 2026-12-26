@@ -22,6 +22,8 @@ const QUIET: f64 = 3.0;
 pub struct Messages {
     pub started: Vec<u8>,
     pub continued: Vec<u8>,
+    /// For a requirement without a message
+    pub settings: Vec<u8>,
     /// Before the number of the rank
     pub rank: Vec<u8>,
 }
@@ -53,7 +55,7 @@ fn bytes_of(answer: &[u8], cell: &Cell) -> Option<Vec<u8>> {
     let address = u32::from_str_radix(words.next()?, 16).ok()?;
     let byte = |word| u8::from_str_radix(word, 16).ok();
     let bytes: Option<Vec<u8>> = words.map(byte).collect(); // `-1` and why, when it cannot be read
-    bytes.filter(|bytes| address == cell.address && bytes.len() == cell.length)
+    bytes.filter(|bytes| (address, bytes.len()) == cell.span())
 }
 
 /// The memory of the game that a `RetroArch` of this computer runs
@@ -74,12 +76,8 @@ impl Memory {
     }
 
     fn read(&mut self, cell: &Cell) -> Option<i64> {
-        let question = format!(
-            "{} {:x} {}",
-            cell.space.command(),
-            cell.address,
-            cell.length
-        );
+        let (address, length) = cell.span();
+        let question = format!("{} {address:x} {length}", cell.space.command());
         self.socket.send(question.as_bytes()).ok()?;
         let end = Instant::now() + PATIENCE;
         let mut answer = [0; 512];
@@ -214,7 +212,9 @@ fn follow(
             }
             Some(Event::Refused(Refusal::Continue)) => memory.say(&messages.continued),
             Some(Event::Refused(Refusal::Settings(index))) => {
-                memory.say(&rules.requires[index].message)
+                let message = &rules.requires[index].message;
+                let has_one = !message.is_empty();
+                memory.say(if has_one { message } else { &messages.settings });
             }
             Some(Event::Score(score)) => {
                 if let Some(rank) = ranking
