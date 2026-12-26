@@ -28,7 +28,7 @@ struct VersusOpponent
 	}
 };
 
-// The matchmaking of ES (server/ in the sources): it puts two players together and never sees the match. Every function
+// The matchmaking of ES: it puts two players together and never sees the match. Every function
 // waits for the answer, so none is for the thread of the interface. "error" is a text for the player.
 class VersusServer
 {

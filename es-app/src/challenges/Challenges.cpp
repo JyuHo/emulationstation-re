@@ -4,6 +4,7 @@
 #include "Log.h"
 #include "Paths.h"
 #include "SystemConf.h"
+#include "challenges/ChallengeRanking.h"
 #include "challenges/ChallengeServer.h"
 #include "resources/ResourceManager.h"
 #include "utils/FileSystemUtil.h"
@@ -37,17 +38,17 @@ namespace
 		return Paths::getCachePath() + "/challenges/" + md5(serverUrl()) + ".json";
 	}
 
-	std::vector<std::shared_ptr<const Challenge>> read(const std::string& path, const std::string& json, bool fromServer)
+	std::vector<std::shared_ptr<const Challenge>> read(const std::string& path, const std::string& json, Challenge::Source source)
 	{
 		std::vector<std::string> errors;
-		auto challenges = Challenge::read(json, fromServer, errors);
+		auto challenges = Challenge::read(json, source, errors);
 		for (const std::string& error : errors)
 			LOG(LogWarning) << "Challenges: " << path << ": " << error;
 		return challenges;
 	}
 
 	// One definition per .json file
-	void readFolder(const std::string& path, std::vector<std::shared_ptr<const Challenge>>& challenges)
+	void readFolder(const std::string& path, Challenge::Source source, std::vector<std::shared_ptr<const Challenge>>& challenges)
 	{
 		if (!Utils::FileSystem::isDirectory(path))
 			return;
@@ -56,7 +57,7 @@ namespace
 		files.sort();
 		for (const std::string& file : files)
 			if (Utils::String::toLower(Utils::FileSystem::getExtension(file)) == ".json")
-				for (auto& challenge : read(file, Utils::FileSystem::readAllText(file), false))
+				for (auto& challenge : read(file, Utils::FileSystem::readAllText(file), source))
 					challenges.push_back(std::move(challenge));
 	}
 }   // namespace
@@ -88,18 +89,18 @@ Challenges::List Challenges::load()
 
 		if (server().challenges(json, list.error))
 		{
-			challenges = read(serverUrl(), json, true);
+			challenges = read(serverUrl(), json, Challenge::Source::Server);
 			Utils::FileSystem::createDirectory(Utils::FileSystem::getParent(path));
 			Utils::FileSystem::writeAllText(path, json);
 		}
 		else if (Utils::FileSystem::exists(path))
-			challenges = read(path, Utils::FileSystem::readAllText(path), true);
+			challenges = read(path, Utils::FileSystem::readAllText(path), Challenge::Source::Server);
 
 		list.challenges = std::move(challenges);
 	}
 
-	readFolder(folder(), list.challenges);
-	readFolder(ResourceManager::getInstance()->getResourcePath(":/challenges"), list.challenges);
+	readFolder(folder(), Challenge::Source::Player, list.challenges);
+	readFolder(ResourceManager::getInstance()->getResourcePath(":/challenges"), Challenge::Source::Official, list.challenges);
 
 	// The scores go to the server: its definition is the right one. Then comes the one of the player
 	std::set<std::string> known;
@@ -119,23 +120,32 @@ Challenges::List Challenges::load()
 
 Challenges::Ranking Challenges::synchronize(const Challenge& challenge)
 {
-	Ranking ranking;
-	if (!challenge.fromServer || !hasServer())
-		return ranking;
+	if (!challenge.isRanked())
+		return {};
 
-	std::string sendError;
 	const auto runs = history().runs(challenge.id);
 	const auto best = std::ranges::find_if(runs, &ChallengeRun::counts);   // they are sorted
-	if (best != runs.cend() && !best->sent)
+	const bool isNew = best != runs.cend() && !best->sent;
+	bool isSent = false;
+	Ranking ranking;
+	if (challenge.source == Challenge::Source::Official)
 	{
-		if (playerName().empty())
+		ranking = ChallengeRanking::ask(challenge, runs);
+		isSent = isNew && ranking.own.place > 0 && ranking.own.score == best->score;
+	}
+	else
+	{
+		std::string sendError;
+		if (isNew && playerName().empty())
 			sendError = _("Choose a player name in the settings to send your scores");
-		else if (server().send(challenge.id, *best, sendError) && !history().markSent(best->key))
-			LOG(LogWarning) << "Challenges: cannot write " << history().path();
+		else if (isNew)
+			isSent = server().send(challenge.id, *best, sendError);
+		server().scores(challenge.id, ranking.scores, ranking.error);
+		if (!sendError.empty())
+			ranking.error = sendError;
 	}
 
-	server().scores(challenge.id, ranking.scores, ranking.error);
-	if (!sendError.empty())
-		ranking.error = sendError;
+	if (isSent && !history().markSent(best->key))
+		LOG(LogWarning) << "Challenges: cannot write " << history().path();
 	return ranking;
 }

@@ -11,7 +11,7 @@ void GuiOnlineChallenges::drawRows(OnlineCanvas& canvas) const
 	const OnlineArea area = { 750, 170, 1090, 500 };
 	const float left = area.x + 40;
 	canvas.card(area, OnlineColor::CARD);
-	canvas.text(mList.challenges[mCursor]->fromServer ? _("Ranking") : _("My scores"), { left, area.y + 24, 600, 60 }, { 42, OnlineColor::LIGHT, ALIGN_LEFT, true });
+	canvas.text(mDetails.isRanking ? _("Ranking") : _("My scores"), { left, area.y + 24, 600, 60 }, { 42, OnlineColor::LIGHT, ALIGN_LEFT, true });
 	if (mDetails.rows.empty())
 	{
 		canvas.text(mDetails.ranking.error.empty() ? _("Nothing yet") : mDetails.ranking.error, { left, area.y + 100, area.w - 80, 50 }, { 31, OnlineColor::GREY });

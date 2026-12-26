@@ -18,6 +18,7 @@ pub mod catalog;
 pub mod challenge;
 pub mod challenge_history;
 pub mod challenge_memory;
+pub mod challenge_ranking;
 pub mod challenge_run;
 pub mod challenge_watch;
 pub mod change;

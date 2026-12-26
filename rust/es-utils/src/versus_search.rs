@@ -1,4 +1,4 @@
-//! Looks for an opponent with the matchmaking server (`server/`): the ping of the player to each relay, what is asked, and
+//! Looks for an opponent with the matchmaking server: the ping of the player to each relay, what is asked, and
 //! what the server answers. The match itself is then the one of two friends, with the code that the server gives.
 
 use crate::json::Json;

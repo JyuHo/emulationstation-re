@@ -47,11 +47,14 @@ class GuiOnlineChallenges : public OnlinePage
 		std::vector<ChallengeRun> runs;
 		std::vector<Row> rows;
 		std::string rank;
+		bool isRanking = false;   // or the scores of the player only
 	};
 
 	void open(size_t index);
 	void read(const Challenges::Ranking& ranking);
 	void addRanking();
+	void addOfficialRanking();
+	void addServerRanking();
 	void addRuns();
 	void showScores();
 

@@ -124,7 +124,7 @@ void VersusSocket::wait(int other, int milliseconds) const
 	poll(ways.data(), ways.size(), milliseconds);
 }
 
-// The numbers of server/worker/src/relay.rs
+// The numbers of relay.rs, in the server
 std::string VersusSocket::explain(const std::string& reason)
 {
 	const int code = reason.size() < 2 ? 0 : static_cast<uint8_t>(reason[0]) * 256 + static_cast<uint8_t>(reason[1]);

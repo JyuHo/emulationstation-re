@@ -18,7 +18,7 @@ The pages are drawn by `es-app/src/online/OnlineCanvas` for 1920 x 1080, then fi
 * **The key**: 20 letters made at random by ES on the first use, kept in `es_settings.cfg`. The friend code is made from it. There is no
   e-mail and no password: who has the key is the player.
 
-The server knows a player from their first search with a profile. It then shows their avatar to the opponent.
+The server knows a player from their first search with a profile, or their first score in a [challenge](challenges.md). It then shows their avatar to the opponent.
 
 **PROFILE > MY KEY** shows the key, to write it down. **TYPE MY KEY** takes the one of another computer, **REPLACE MY KEY** is for a key that somebody else knows,
 and **DELETE MY PROFILE** removes
@@ -26,7 +26,7 @@ the player from the server, then from the computer.
 
 ## The ranking
 
-**VERSUS**, then the button Y: the best players of each game, and the place of the player. The rules are in [server/](../server/README.md#rules).
+**VERSUS**, then the button Y: the best players of each game, and the place of the player. The rules are on [the web page](https://es-re-versus.es-versus.workers.dev/#rules).
 
 While a match runs, ES tells the server what it sees in the memory of the game: a match that starts, a round that is won, a result
 (`es-app/src/versus/VersusNews`). After the game, a message says what changed.
@@ -42,6 +42,7 @@ as present as the other one: the first of the two who closes the game loses.
 | `players` | a player | friend code, sum of the token, name, avatar, colour, day of the last visit |
 | `ratings` | a player and a game | rating, deviation, volatility, won, lost, drawn, day of the last match |
 | `meetings` | two players who met today | both friend codes, day, how many matches |
+| `scores` | a player and a challenge | the best score, how long it took, whether the game was finished, a number that says who was first |
 | `retired` | a key that was replaced, for a year | old friend code, day |
 | `disputes` | two players who did not say the same result, for 30 days | both friend codes, day |
 
@@ -59,7 +60,7 @@ the list of games, the time spent, each match by itself. A player who does not c
    friend code changes, and the old key is worth nothing for a year. The thief could do the same first: nothing tells them apart.
 5. **A lost key** cannot be found again: without an e-mail, nothing proves who asks. The page of the key says so.
 
-Deleting the profile also removes the ratings. The opponents keep the result of their matches.
+Deleting the profile also removes the ratings and the scores. The opponents keep the result of their matches.
 
 ### Limits
 

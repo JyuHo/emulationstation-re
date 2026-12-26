@@ -134,6 +134,7 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiVersusSearch.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/Challenge.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengePlay.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengeRanking.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengeServer.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/Challenges.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiChallenge.h
@@ -597,6 +598,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineChallenges.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineChallengesData.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineChallengesDraw.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineChallengesRanking.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineChallengesScores.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineProfile.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineKey.cpp
@@ -648,6 +650,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/Challenge.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengeGames.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengePlay.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengeRanking.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengeServer.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengeServerRequest.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/Challenges.cpp

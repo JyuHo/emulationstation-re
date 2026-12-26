@@ -12,7 +12,7 @@
 
 void GuiChallenge::show(Window* window, const std::shared_ptr<const Challenge>& challenge, const std::string& news)
 {
-	if (!challenge->fromServer)
+	if (!challenge->isRanked())
 	{
 		window->pushGui(new GuiChallenge(window, challenge, {}, news));
 		return;
@@ -47,7 +47,7 @@ GuiChallenge::GuiChallenge(Window* window, const std::shared_ptr<const Challenge
 
 	addPlay();
 	addRuns();
-	if (challenge->fromServer)
+	if (challenge->isRanked())
 		addRanking();
 }
 

@@ -420,10 +420,10 @@ pub unsafe extern "C" fn es_versus_measure(relays: *mut VersusRelay, count: usiz
 /// Who looks for an opponent. A wrong key counts as none.
 #[repr(C)]
 pub struct VersusPlayer {
-    name: Text,
-    key: Text,
-    avatar: Text,
-    color: u8,
+    pub(crate) name: Text,
+    pub(crate) key: Text,
+    pub(crate) avatar: Text,
+    pub(crate) color: u8,
 }
 
 /// What to send to look for an opponent, or nothing when a file cannot be read

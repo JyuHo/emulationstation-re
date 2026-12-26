@@ -3,6 +3,7 @@
 #define ES_APP_CHALLENGES_CHALLENGES_H
 
 #include "challenges/Challenge.h"
+#include "es_rust.h"
 
 #include <memory>
 #include <string>
@@ -26,6 +27,7 @@ namespace Challenges
 	struct Ranking
 	{
 		std::vector<ChallengeScore> scores;
+		EsChallengeOwn own{};   // for the server of ES-ONLINE: the other ones do not tell
 		std::string error;
 	};
 
@@ -37,7 +39,7 @@ namespace Challenges
 	// Asks the server, when there is one. The last list it gave is used when it does not answer.
 	List load();
 
-	// Sends the best run that the server does not have, then gives its ranking. Empty without a server.
+	// Sends the best run that the server does not have, then gives its ranking. Empty for a file of the player.
 	Ranking synchronize(const Challenge& challenge);
 
 	// The game of the player, or null when they do not have it
