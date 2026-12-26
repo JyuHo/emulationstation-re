@@ -6,6 +6,7 @@
 // Only the .cpp files that call these functions include it, and never a header that many files include: each new
 // function would rebuild them all. Such a header declares the structures it needs, or includes one of the parts below.
 
+#include "es_rust_achievements.h"
 #include "es_rust_inputs.h"
 #include "es_rust_json.h"
 #include "es_rust_keyboard.h"

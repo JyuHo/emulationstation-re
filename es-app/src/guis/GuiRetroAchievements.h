@@ -2,6 +2,7 @@
 
 #include "GuiSettings.h"
 #include "RetroAchievements.h"
+#include "es_rust_achievements.h"
 
 class FileData;
 
@@ -33,9 +34,7 @@ public:
 	void setColor(unsigned int color) override;
 
 private:
-	int mValueSoftCore;
-	int mValueHardCore;
-	int mMax;
+  EsAchievementsWon mWon;
 
-	std::shared_ptr<TextComponent> mText;
+  std::shared_ptr<TextComponent> mText;
 };

@@ -892,6 +892,12 @@ if(ES_TESTS)
     add_test(NAME es-rust-keyboard-parity-tests
         COMMAND es-rust-keyboard-parity-tests ${CMAKE_SOURCE_DIR}/resources/kblayout.svg)
 
+    add_executable(es-rust-achievements-window-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/achievements_window_parity_tests.cpp)
+    target_include_directories(es-rust-achievements-window-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+    target_link_libraries(es-rust-achievements-window-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-achievements-window-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-achievements-window-parity-tests COMMAND es-rust-achievements-window-parity-tests)
+
     add_executable(es-rust-side-panel-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/side_panel_parity_tests.cpp)
     target_include_directories(es-rust-side-panel-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
     target_link_libraries(es-rust-side-panel-parity-tests PRIVATE es-rust)
