@@ -886,6 +886,12 @@ if(ES_TESTS)
     target_link_libraries(es-rust-shaders-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-shaders-parity-tests COMMAND es-rust-shaders-parity-tests)
 
+    add_executable(es-rust-keyboard-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/keyboard_parity_tests.cpp)
+    target_include_directories(es-rust-keyboard-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+    target_link_libraries(es-rust-keyboard-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-keyboard-parity-tests
+        COMMAND es-rust-keyboard-parity-tests ${CMAKE_SOURCE_DIR}/resources/kblayout.svg)
+
     add_executable(es-rust-side-panel-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/side_panel_parity_tests.cpp)
     target_include_directories(es-rust-side-panel-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
     target_link_libraries(es-rust-side-panel-parity-tests PRIVATE es-rust)

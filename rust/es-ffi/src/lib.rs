@@ -72,6 +72,7 @@ mod romm_media_cache;
 mod romm_record;
 mod romm_saves;
 mod romm_sync;
+mod screen_keyboard;
 mod screen_scraper;
 mod search;
 mod services;

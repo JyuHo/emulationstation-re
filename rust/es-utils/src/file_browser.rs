@@ -13,7 +13,6 @@ pub struct File<'a> {
 const IMAGES: u8 = 1;
 const MANUALS: u8 = 2;
 const VIDEOS: u8 = 4;
-const FOLDERS: u8 = 8;
 const FILES: u8 = 16;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -48,9 +47,9 @@ pub fn entries(files: &[File], types: u8, extensions: &[&[u8]]) -> Vec<(usize, K
     let folders = folders
         .into_iter()
         .map(|(place, file)| (place, folder(file.path)));
-    let others = others.into_iter().filter(|_| types != FOLDERS);
-    let others =
-        others.filter_map(|(place, file)| Some((place, kind(file.path, types, extensions)?)));
+    let others = others
+        .into_iter()
+        .filter_map(|(place, file)| Some((place, kind(file.path, types, extensions)?)));
     folders.chain(others).collect()
 }
 
@@ -72,6 +71,8 @@ fn kind(path: &[u8], types: u8, extensions: &[&[u8]]) -> Option<Kind> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const FOLDERS: u8 = 8;
 
     #[test]
     fn choice() {
