@@ -2,7 +2,6 @@
 #include "components/ImageComponent.h"
 #include "components/TextComponent.h"
 #include "ThemeData.h"
-#include "components/MenuScreen.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
 
@@ -12,6 +11,17 @@ void MenuComponent::setTitle(const std::string& title, const std::shared_ptr<Fon
 
 	if (font != nullptr)
 		mTitle->setFont(font);
+}
+
+// Shares the title between its text and its picture
+void MenuComponent::showTitlePicture(EsMenuPicture picture)
+{
+	const EsMenuHeader header = es_menu_header(rustMenu(), picture);
+	if (mTitleImage != nullptr)
+		mTitleImage->setMaxSize(header.picture[0], header.picture[1]);
+
+	mHeaderGrid->setColWidthPerc(0, header.columns[0]);
+	mHeaderGrid->setColWidthPerc(1, header.columns[1]);
 }
 
 // A title is either text with an optional subtitle, or an image that replaces
@@ -26,9 +36,7 @@ void MenuComponent::setTitleImage(const std::shared_ptr<ImageComponent>& titleIm
 			mTitleImage = nullptr;
 		}
 
-		mHeaderGrid->setColWidthPerc(0, 1);
-		mHeaderGrid->setColWidthPerc(1, 0);
-
+		showTitlePicture(ES_MENU_NO_PICTURE);
 		return;
 	}
 
@@ -37,10 +45,7 @@ void MenuComponent::setTitleImage(const std::shared_ptr<ImageComponent>& titleIm
 
 	if (replaceTitle)
 	{
-		mTitleImage->setMaxSize(mSize.x() * 0.85f, getTitleHeight());
-
-		mHeaderGrid->setColWidthPerc(0, 0);
-		mHeaderGrid->setColWidthPerc(1, 1);
+		showTitlePicture(ES_MENU_PICTURE_INSTEAD);
 		mHeaderGrid->setEntry(mTitleImage, Vector2i(0, 0), false, false, Vector2i(2, 2));
 
 		if (mTitle)
@@ -51,13 +56,7 @@ void MenuComponent::setTitleImage(const std::shared_ptr<ImageComponent>& titleIm
 	}
 	else
 	{
-		float width = es_menu_width(menuScreen());
-		float iw = getTitleHeight() / width;
-
-		mTitleImage->setMaxSize(1.3f * iw * mSize.x(), getTitleHeight());
-
-		mHeaderGrid->setColWidthPerc(0, 1 - iw);
-		mHeaderGrid->setColWidthPerc(1, iw);
+		showTitlePicture(ES_MENU_PICTURE_BESIDE);
 		mHeaderGrid->setEntry(mTitleImage, Vector2i(1, 0), false, false, Vector2i(1, 2));
 	}
 
@@ -98,18 +97,12 @@ void MenuComponent::setSubTitle(const std::string& text)
 	mSubtitle->setSize(Renderer::getScreenWidth() * 0.88f, 0);
 	mSubtitle->setLineSpacing(1.1);
 
-	mHeaderGrid->setRowHeightPerc(0, es_menu_title_part(menuScreen(), mTitle->getFont()->getLetterHeight(), mSubtitle->getSize().y()));
+	mHeaderGrid->setRowHeightPerc(0, es_menu_title_part(rustMenu()));
 
 	if (mTitleImage != nullptr)
 		setTitleImage(mTitleImage);
 
 	updateSize();
-}
-
-float MenuComponent::getTitleHeight() const
-{
-	const float subtitle = mSubtitle ? mSubtitle->getSize().y() : 0;
-	return es_menu_title(menuScreen(), mTitle->getFont()->getLetterHeight(), mSubtitle ? &subtitle : nullptr);
 }
 
 float MenuComponent::getHeaderGridHeight() const

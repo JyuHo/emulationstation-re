@@ -347,6 +347,7 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/MenuComponentRows.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/MenuComponentTitle.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/MenuComponentLayout.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/MenuComponentParts.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/MenuComponentButtons.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/QrCodeComponent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/NinePatchComponent.cpp

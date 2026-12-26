@@ -152,7 +152,7 @@ It needs SDL3 and SDL3_image with their headers, and an OpenGL driver. The CI do
 | Command line | what each argument changes: `parseArgs` (`arguments.rs`). The help stays in C++ | `--vsync`, `--video`, `--videoduration` and `--max-vram` crashed when nothing came after them. The value of an option was also read as an option, as in `--splash-image --debug` |
 | Drawing of the panel in a game | the shapes under and over its texts: `GuiControlCenter::render` (`side_panel_drawing.rs`) | None |
 | Extras of the systems | which pictures and texts fade when another system comes, and the part of the screen where they are drawn: `SystemView::renderExtras` (`system_extras.rs`) | None |
-| Size of the menus | the size of `MenuComponent`, of its title and of its buttons, and the icons that the theme does not have (`menu_layout.rs`) | None |
+| Size of the menus | the size of `MenuComponent`, of its title and of its buttons, and the icons that the theme does not have (`menu_layout.rs`), its tab and the rows around its list (`menu_widget.rs`). The components of a menu stay in C++ | None |
 | Files of the choices of the themes | writing and reading `themesettings/<theme>.cfg` (`theme_files.rs`) | None |
 | Options of the emulators | how each option of `es_features.cfg` is shown in the menus, what is written for it, and the value that it takes from the system (`feature_rows.rs`) | None |
 | Window of a message | the size of `GuiMsgBox`, its picture and the place of its buttons (`msg_box.rs`) | None |

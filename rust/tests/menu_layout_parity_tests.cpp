@@ -1,6 +1,7 @@
 // Compares the size of the menus in Rust with the C++ code it replaced: MenuComponentMetrics.h, MenuComponentLayout.cpp,
-// MenuComponentButtons.cpp and MenuComponentRows.cpp. Built with -DES_TESTS=ON, run with ctest.
+// MenuComponentTitle.cpp, MenuComponentButtons.cpp and MenuComponentRows.cpp. Built with -DES_TESTS=ON, run with ctest.
 
+#include "ComponentState.h"
 #include "es_rust.h"
 #include "utils/RustText.h"
 
@@ -49,38 +50,75 @@ namespace
 		return (float)std::min(screen.height, (int)(screen.width * 0.90f));
 	}
 
+	// setTitleImage and onSizeChanged
+	void checkPicture(EsMenuScreen screen, const ComponentState& menu, float title)
+	{
+		const float x = menu->place.position[0] = length(2000);
+		const float y = menu->place.position[1] = length(2000);
+		const float width = menu->place.size[0] = length(2000);
+
+		float middle[2];
+		es_menu_picture_place(menu.get(), &middle);
+		check(middle[0] == x + width / 2.0f && middle[1] == y + title / 2.0f, "place of the picture");
+
+		const EsMenuHeader none = es_menu_header(menu.get(), ES_MENU_NO_PICTURE);
+		check(none.columns[0] == 1 && none.columns[1] == 0, "title without picture");
+
+		const EsMenuHeader instead = es_menu_header(menu.get(), ES_MENU_PICTURE_INSTEAD);
+		check(instead.columns[0] == 0 && instead.columns[1] == 1 && instead.picture[0] == width * 0.85f && instead.picture[1] == title, "picture instead of the title");
+
+		const float iw = title / oldWidth(screen);
+		const EsMenuHeader beside = es_menu_header(menu.get(), ES_MENU_PICTURE_BESIDE);
+		check(beside.columns[0] == 1 - iw && beside.columns[1] == iw && beside.picture[0] == 1.3f * iw * width && beside.picture[1] == title, "picture beside the title");
+	}
+
+	void checkTabs(const ComponentState& menu)
+	{
+		int tab = 0;
+		check(es_menu_tab(menu.get()) == tab, "first tab");
+		for (int i = 0; i < 3; ++i)
+		{
+			const int next = below(3);
+			check(es_menu_set_tab(menu.get(), next) == (next != tab), "whether the tab changes");
+			tab = next;
+			check(es_menu_tab(menu.get()) == tab, "tab");
+		}
+	}
+
 	void checkMenu(EsMenuScreen screen)
 	{
-		const float letters = length(100);
-		const float subtitleHeight = length(100);
-		const float* subtitle = below(2) == 0 ? &subtitleHeight : nullptr;
-		const float title = oldTitle(screen, letters, subtitle);
-		check(es_menu_title(screen, letters, subtitle) == title, "title");
-		const float above = letters + screen.height * 0.05f;
-		check(es_menu_title_part(screen, letters, subtitleHeight) == above / oldTitle(screen, letters, &subtitleHeight), "part of the title");
-		check(es_menu_width(screen) == oldWidth(screen), "width");
+		const ComponentState menu;
+		es_menu_init(menu.get());
+		checkTabs(menu);
 
-		const float text = length(100);
-		const float noButtons = text + (screen.height * 0.0296296);
-		check(es_menu_no_buttons(screen, text) == noButtons, "no buttons");
+		EsMenuParts parts = { screen, length(100), length(100), length(100), length(200), length(100), below(2) == 0, below(3) == 0, below(3) != 0, below(20) == 0 };
+		es_menu_set_parts(menu.get(), &parts);
+
+		const float title = oldTitle(screen, parts.letters, parts.hasSubtitle ? &parts.subtitle : nullptr);
+		const float above = parts.letters + screen.height * 0.05f;
+		check(es_menu_title_part(menu.get()) == above / oldTitle(screen, parts.letters, &parts.subtitle), "part of the title");
+		checkPicture(screen, menu, title);
+
+		const float buttons = parts.hasButtons ? parts.buttons : parts.text + (screen.height * 0.0296296);
+		const EsMenuRows around = es_menu_rows(menu.get());
+		check(around.title == title && around.buttons == buttons && around.tabs == (parts.hasTabs ? parts.letters * 2 : 0.00001f), "rows around the list");
 
 		std::vector<float> rows(below(40));
 		for (float& row : rows)
 			row = length(120);
-		const bool hasTabs = below(3) == 0;
-		const float tabs = hasTabs ? length(100) : 0;
 		const float mostAsked = below(3) == 0 ? length(1500) : 0;
+		check(es_menu_set_most(menu.get(), mostAsked) == (mostAsked != 0) && !es_menu_set_most(menu.get(), mostAsked), "whether the height changes");
 
 		const float maxHeight = mostAsked <= 0 ? screen.height * 0.75f : mostAsked;
 		float total = 0;
 		for (const float row : rows)
 			total += row;
-		float height = title + total + noButtons + 2;
-		if (hasTabs)
-			height += tabs;
+		float height = title + total + buttons + 2;
+		if (parts.hasTabs)
+			height += parts.tabs;
 		if (height > maxHeight)
 		{
-			height = title + noButtons;
+			height = title + buttons;
 			size_t i = 0;
 			while (i < rows.size())
 			{
@@ -92,11 +130,13 @@ namespace
 				i++;
 			}
 		}
+		const float width = parts.isFullScreen ? (float)screen.width : oldWidth(screen);
+		if (parts.isFullScreen)
+			height = (float)screen.height;
 
-		const EsMenuAround around = { title, tabs, noButtons, mostAsked };
 		float size[2];
-		es_menu_size(screen, &around, { rows.data(), rows.size() }, &size);
-		check(size[0] == oldWidth(screen) && size[1] == height, "size");
+		es_menu_size(menu.get(), { rows.data(), rows.size() }, &size);
+		check(size[0] == width && size[1] == height, "size");
 	}
 
 	void checkButtons(EsMenuScreen screen)
