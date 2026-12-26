@@ -2,6 +2,7 @@
   "format": 1,
   "id": "es-re-smk-ghost-valley-1",
   "name": "Super Mario Kart, Ghost Valley 1",
+  "genre": "race",
   "description": "The best time on GHOST VALLEY 1, in TIME TRIAL.",
   "system": "snes",
   "core": "snes9x",

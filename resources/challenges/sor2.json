@@ -2,6 +2,7 @@
   "format": 1,
   "id": "es-re-sor2",
   "name": "Streets of Rage 2",
+  "genre": "action",
   "description": "The best score in NORMAL with 3 lives, without a continue.",
   "system": "megadrive",
   "core": "genesis_plus_gx",

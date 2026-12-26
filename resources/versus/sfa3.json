@@ -2,6 +2,7 @@
   "format": 1,
   "id": "sfa3",
   "name": "Street Fighter Alpha 3",
+  "genre": "fight",
   "system": "arcade",
   "core": "fbneo",
   "games": ["sfa3"],

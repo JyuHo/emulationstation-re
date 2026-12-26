@@ -2,6 +2,7 @@
   "format": 1,
   "id": "es-re-smk-bowser-castle-1",
   "name": "Super Mario Kart, Bowser Castle 1",
+  "genre": "race",
   "description": "The best time on BOWSER CASTLE 1, in TIME TRIAL.",
   "system": "snes",
   "core": "snes9x",

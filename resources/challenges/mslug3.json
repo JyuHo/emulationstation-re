@@ -2,6 +2,7 @@
   "format": 1,
   "id": "es-re-mslug3",
   "name": "Metal Slug 3",
+  "genre": "action",
   "description": "The best score with one credit, without a continue.",
   "system": "arcade",
   "core": "fbneo",

@@ -2,6 +2,7 @@
   "format": 1,
   "id": "cvs2",
   "name": "Capcom vs. SNK 2",
+  "genre": "fight",
   "system": "naomi",
   "emulator": "flycast",
   "core": "flycast",

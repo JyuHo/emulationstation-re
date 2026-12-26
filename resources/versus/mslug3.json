@@ -2,6 +2,7 @@
   "format": 1,
   "id": "mslug3",
   "name": "Metal Slug 3",
+  "genre": "action",
   "mode": "coop",
   "system": "arcade",
   "core": "fbneo",

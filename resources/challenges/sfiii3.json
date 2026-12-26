@@ -2,6 +2,7 @@
   "format": 1,
   "id": "es-re-sfiii3",
   "name": "Street Fighter III: 3rd Strike",
+  "genre": "fight",
   "description": "The best score with one credit, without a continue.",
   "system": "arcade",
   "core": "fbneo",

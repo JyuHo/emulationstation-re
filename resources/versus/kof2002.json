@@ -2,6 +2,7 @@
   "format": 1,
   "id": "kof2002",
   "name": "The King of Fighters 2002",
+  "genre": "fight",
   "system": "arcade",
   "core": "fbneo",
   "games": ["kof2002"],

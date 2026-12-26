@@ -2,6 +2,7 @@
   "format": 1,
   "id": "es-re-smk-donut-plains-1",
   "name": "Super Mario Kart, Donut Plains 1",
+  "genre": "race",
   "description": "The best time on DONUT PLAINS 1, in TIME TRIAL.",
   "system": "snes",
   "core": "snes9x",

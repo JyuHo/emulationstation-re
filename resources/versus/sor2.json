@@ -2,6 +2,7 @@
   "format": 1,
   "id": "sor2",
   "name": "Streets of Rage 2",
+  "genre": "action",
   "mode": "coop",
   "system": "megadrive",
   "core": "genesis_plus_gx",

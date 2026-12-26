@@ -2,6 +2,7 @@
   "format": 1,
   "id": "mvsc2",
   "name": "Marvel vs. Capcom 2",
+  "genre": "fight",
   "system": "naomi",
   "emulator": "flycast",
   "core": "flycast",
