@@ -299,3 +299,13 @@ pub unsafe extern "C" fn es_version_compare(a: Text, b: Text) -> i32 {
     // SAFETY: guaranteed by the caller
     unsafe { compare(a.get(), b.get()) as i32 }
 }
+
+/// `4.0.0-beta.1`
+///
+/// # Safety
+/// The text is valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_version_is_pre_release(version: Text) -> bool {
+    // SAFETY: guaranteed by the caller
+    release::is_pre_release(unsafe { version.get() })
+}

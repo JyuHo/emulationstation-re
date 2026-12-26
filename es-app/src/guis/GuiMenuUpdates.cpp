@@ -1,4 +1,5 @@
 #include "guis/GuiMenuInternal.h"
+#include "guis/UpdateOffer.h"
 
 // Application updates, downloads and the network availability check.
 //
@@ -11,7 +12,10 @@ void GuiMenuPages::openUpdatesSettings()
 
 	updateGui->addGroup(_("EMULATIONSTATION"));
 	auto channel = updateGui->addOptionList(_("UPDATE CHANNEL"), _("Stable only offers the releases. Beta also offers the pre-releases, to try the new features first."),
-	    { { _("STABLE"), "stable" }, { _("BETA"), "beta" } }, "UpdateChannel", true, nullptr);
+	    { { _("STABLE"), "stable" }, { _("BETA"), "beta" } }, "UpdateChannel", true, [window = mWindow]
+	    {
+		if (UpdateOffer::isBackPossible())
+			window->postToUiThread([window] { checkSelfUpdate(window); }); });
 	updateGui->addEntry(_("CHECK FOR UPDATES"), true, [this, channel]
 	    {
 		// the page only saves its settings when it closes
@@ -48,53 +52,29 @@ void GuiMenuPages::openUpdatesSettings()
 // Update EmulationStation itself: compare with the latest release, then install its package
 void GuiMenuPages::checkSelfUpdate(Window* window)
 {
-	struct Check
+	struct UpdateCheck
 	{
 		std::optional<selfupdate::Release> release;
 		std::string error;
 		std::string platform;
 	};
 
-	window->pushGui(new GuiLoading<Check>(window, _("CHECKING FOR UPDATES"), [](auto gui)
-	    {
-			Check check;
-			check.platform = SelfUpdater::platform();
-			check.release = SelfUpdater::fetchLatest(&check.error);
-			return check; }, [window](Check check)
-	    {
-			if (!check.release)
-			{
-				window->pushGui(new GuiMsgBox(window, _("CANNOT CHECK FOR UPDATES") + "\n" + check.error, _("OK"), nullptr, ICON_ERROR));
-				return;
-			}
-
-			auto current = ApiSystem::getInstance()->getVersion();
-			auto& release = *check.release;
-			if (selfupdate::compareVersions(release.version, current) <= 0)
-			{
-				window->pushGui(new GuiMsgBox(window, Utils::String::format(_("EMULATIONSTATION IS UP TO DATE (VERSION %s)").c_str(), current.c_str())));
-				return;
-			}
-
-			auto available = Utils::String::format(_("VERSION %s IS AVAILABLE (YOU HAVE %s)").c_str(), release.version.c_str(), current.c_str());
-
-			std::string why;
-			if (check.platform == "not-packaged")
-				why = _("EMULATIONSTATION WAS NOT INSTALLED FROM ITS PACKAGE: UPDATE IT THE WAY YOU INSTALLED IT.");
-			else if (check.platform.empty() || check.platform == "unsupported" || release.packages.count(check.platform) == 0)
-				why = _("THIS RELEASE HAS NO PACKAGE FOR THIS SYSTEM.");
-			else if (!SelfUpdater::canInstall(check.platform))
-				why = _("PKEXEC (POLKIT) IS NEEDED TO INSTALL UPDATES.");
-
-			if (!why.empty())
-			{
-				window->pushGui(new GuiMsgBox(window, available + "\n\n" + why + "\n" + release.url));
-				return;
-			}
-
-			window->pushGui(new GuiMsgBox(window, available + "\n\n" + _("INSTALL IT NOW?"),
-				_("INSTALL"), [window] { installSelfUpdate(window); },
-				_("CANCEL"), nullptr)); }));
+	const auto check = [](auto)
+	{
+		UpdateCheck result;
+		result.platform = SelfUpdater::platform();
+		result.release = SelfUpdater::fetchLatest(&result.error);
+		return result;
+	};
+	const auto show = [window](const UpdateCheck& result)
+	{
+		if (result.release)
+			UpdateOffer::show(window, *result.release, result.platform, [window]
+			    { installSelfUpdate(window); });
+		else
+			window->pushGui(new GuiMsgBox(window, _("CANNOT CHECK FOR UPDATES") + "\n" + result.error, _("OK"), nullptr, ICON_ERROR));
+	};
+	window->pushGui(new GuiLoading<UpdateCheck>(window, _("CHECKING FOR UPDATES"), check, show));
 }
 
 void GuiMenuPages::installSelfUpdate(Window* window)

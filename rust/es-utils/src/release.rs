@@ -196,6 +196,11 @@ pub fn compare(a: &[u8], b: &[u8]) -> Ordering {
     })
 }
 
+/// `4.0.0-beta.1`
+pub fn is_pre_release(version: &[u8]) -> bool {
+    matches!(split(version).1, Kind::Before(_))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -228,6 +233,16 @@ mod tests {
         }
         assert_eq!(compare(b"1.2", b"V1.2.0"), Ordering::Equal);
         assert_eq!(compare(b"1.2-rc02", b"1.2-rc2"), Ordering::Equal);
+    }
+
+    #[test]
+    fn pre_releases() {
+        for version in ["4.0.0-beta.1", "v4.0.0-alpha.3-5-gabcdef0", "1.2.0-rc1"] {
+            assert!(is_pre_release(version.as_bytes()), "{version}");
+        }
+        for version in ["4.0.0", "v3.3.2", "3.3.2-5-gabcdef0"] {
+            assert!(!is_pre_release(version.as_bytes()), "{version}");
+        }
     }
 
     #[test]

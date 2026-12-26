@@ -1,0 +1,60 @@
+#include "guis/UpdateOffer.h"
+
+#include "ApiSystem.h"
+#include "LocaleES.h"
+#include "Window.h"
+#include "guis/GuiMsgBox.h"
+#include "updates/SelfUpdater.h"
+#include "updates/UpdateChannel.h"
+#include "utils/RustText.h"
+#include "utils/StringUtil.h"
+
+#include "es_rust.h"
+
+namespace
+{
+	// Why ES cannot install the release by itself, empty if it can
+	std::string whyNot(const selfupdate::Release& release, const std::string& platform)
+	{
+		if (platform == "not-packaged")
+			return _("EMULATIONSTATION WAS NOT INSTALLED FROM ITS PACKAGE: UPDATE IT THE WAY YOU INSTALLED IT.");
+		if (platform.empty() || platform == "unsupported" || release.packages.count(platform) == 0)
+			return _("THIS RELEASE HAS NO PACKAGE FOR THIS SYSTEM.");
+		if (!SelfUpdater::canInstall(platform))
+			return _("PKEXEC (POLKIT) IS NEEDED TO INSTALL UPDATES.");
+		return "";
+	}
+
+	std::string withVersions(const std::string& text, const std::string& offered, const std::string& current)
+	{
+		return Utils::String::format(text.c_str(), offered.c_str(), current.c_str()) + "\n\n";
+	}
+}   // namespace
+
+bool UpdateOffer::isBackPossible()
+{
+	return selfupdate::channel() == "stable" && es_version_is_pre_release(Utils::RustText::view(ApiSystem::getInstance()->getVersion()));
+}
+
+void UpdateOffer::show(Window* window, const selfupdate::Release& release, const std::string& platform, const std::function<void()>& install)
+{
+	const auto current = ApiSystem::getInstance()->getVersion();
+	const bool isOlder = selfupdate::compareVersions(release.version, current) <= 0;
+	const bool isBack = isOlder && isBackPossible();
+	if (isOlder && !isBack)
+	{
+		window->pushGui(new GuiMsgBox(window, Utils::String::format(_("EMULATIONSTATION IS UP TO DATE (VERSION %s)").c_str(), current.c_str())));
+		return;
+	}
+
+	const auto available = withVersions(isBack ? _("VERSION %s IS THE LATEST STABLE VERSION (YOU HAVE %s)") : _("VERSION %s IS AVAILABLE (YOU HAVE %s)"), release.version, current);
+	const auto why = whyNot(release, platform);
+	if (!why.empty())
+	{
+		window->pushGui(new GuiMsgBox(window, available + why + "\n" + release.url));
+		return;
+	}
+
+	const auto question = isBack ? _("GO BACK TO THIS VERSION?") : _("INSTALL IT NOW?");
+	window->pushGui(new GuiMsgBox(window, available + question, _("INSTALL"), install, _("CANCEL"), nullptr));
+}
