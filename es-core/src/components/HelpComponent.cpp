@@ -328,9 +328,11 @@ bool HelpComponent::hitTest(int x, int y, Transform4x4f& parentTransform, std::v
 
 bool HelpComponent::onMouseClick(int button, bool pressed, int x, int y)
 {
-	if (button == 1 && pressed && mHotItem >= 0 && mHotItem < (int)mPrompts.size())
+	const int shown = mGrid ? mGrid->getGridSize().x() / 4 : 0;
+	if (button == 1 && pressed && mHotItem >= 0 && mHotItem < shown)
 	{
-		auto action = mPrompts[mHotItem].action;
+		// The first prompt is at the right in the languages that are read from right to left
+		auto action = mPrompts[EsLocale::isRTL() ? shown - 1 - mHotItem : mHotItem].action;
 		if (action != nullptr)
 			action();
 
