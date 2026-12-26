@@ -151,6 +151,7 @@ It needs SDL3 and SDL3_image with their headers, and an OpenGL driver. The CI do
 | Memory of the pictures | what a picture takes, which ones leave the memory first, what a picture is read from, the first page of a `.cbz` (`texture_memory.rs`, `TextureData`, `TextureDataManager`) | The memory of the first page of a `.cbz` was never given back |
 | Command line | what each argument changes: `parseArgs` (`arguments.rs`). The help stays in C++ | `--vsync`, `--video`, `--videoduration` and `--max-vram` crashed when nothing came after them. The value of an option was also read as an option, as in `--splash-image --debug` |
 | Drawing of the panel in a game | the shapes under and over its texts: `GuiControlCenter::render` (`side_panel_drawing.rs`) | None |
+| Extras of the systems | which pictures and texts fade when another system comes, and the part of the screen where they are drawn: `SystemView::renderExtras` (`system_extras.rs`) | None |
 | Files of the discs | the files named by a `.cue`, `.gdi`, `.ccd` or `.m3u`: `FileData::getContentFiles` (`disc_files.rs`) | A file saved with a mark at its start (BOM) lost its first disc |
 | Tiles of the grids | the place of the picture, the label and the background, the way from a tile to the selected one (`grid_tile.rs`) | None |
 | Logos of a carousel | which ones are seen, their place, their size, their rotation and their opacity (`carousel_logos.rs`) | None |

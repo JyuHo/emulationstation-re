@@ -916,6 +916,12 @@ if(ES_TESTS)
     target_compile_options(es-rust-arguments-parity-tests PRIVATE -ffp-contract=off)
     add_test(NAME es-rust-arguments-parity-tests COMMAND es-rust-arguments-parity-tests)
 
+    add_executable(es-rust-system-extras-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/system_extras_parity_tests.cpp)
+    target_include_directories(es-rust-system-extras-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src)
+    target_link_libraries(es-rust-system-extras-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-system-extras-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-system-extras-parity-tests COMMAND es-rust-system-extras-parity-tests)
+
     add_executable(es-rust-disc-files-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/disc_files_parity_tests.cpp)
     target_include_directories(es-rust-disc-files-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src)
     target_link_libraries(es-rust-disc-files-parity-tests PRIVATE es-rust)
