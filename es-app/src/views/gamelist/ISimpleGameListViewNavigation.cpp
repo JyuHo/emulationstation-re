@@ -75,10 +75,10 @@ void ISimpleGameListView::goBack()
 			Sound::getFromTheme(getTheme(), getName(), "back")->play();
 		}
 	}
-	else if (mPopupSelfReference)
+	else if (mPopup.list)
 	{
-		ViewController::get()->setActiveView(mPopupParentView);
-		mPopupParentView->updateHelpPrompts();
+		ViewController::get()->setActiveView(mPopup.parent);
+		mPopup.parent->updateHelpPrompts();
 		closePopupContext();
 	}
 	else

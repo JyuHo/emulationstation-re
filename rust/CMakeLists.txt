@@ -1014,6 +1014,12 @@ if(ES_TESTS)
     target_compile_options(es-rust-video-parity-tests PRIVATE -ffp-contract=off)
     add_test(NAME es-rust-video-parity-tests COMMAND es-rust-video-parity-tests)
 
+    add_executable(es-rust-list-actions-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/list_actions_parity_tests.cpp)
+    target_include_directories(es-rust-list-actions-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-list-actions-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-list-actions-parity-tests COMMAND es-rust-list-actions-parity-tests)
+
     add_executable(es-rust-letters-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/letters_parity_tests.cpp)
     target_include_directories(es-rust-letters-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
     target_link_libraries(es-rust-letters-parity-tests PRIVATE es-rust)

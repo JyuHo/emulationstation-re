@@ -67,6 +67,7 @@ mod launch;
 mod led;
 mod led_brightness;
 mod list;
+mod list_actions;
 mod lists;
 mod menu_choices;
 mod menu_layout;

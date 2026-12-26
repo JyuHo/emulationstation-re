@@ -3,13 +3,32 @@
 // system switching follow the quick navigation settings.
 #include "views/gamelist/ISimpleGameListView.h"
 
-#include "CollectionSystemManager.h"
 #include "Settings.h"
 #include "views/UIModeController.h"
-#include "views/ViewController.h"
+#include "SystemData.h"
 
 #include <string>
+#include <utility>
 #include "watchers/NetworkStateWatcher.h"
+
+namespace
+{
+	EsGameListKeys pressedKeys(InputConfig* config, Input input, const std::string& next, const std::string& previous)
+	{
+		const auto is = [&](const std::string& name)
+		{ return config->isMappedTo(name, input); };
+		return {
+			.isButton = is(BUTTON_OK) || is("x") || is("y") || is("select"),
+			.isReleased = input.value == 0,
+			.l3 = is("l3"),
+			.back = is(BUTTON_BACK),
+			.next = config->isMappedLike(next, input),
+			.previous = config->isMappedLike(previous, input),
+			.l2 = config->isMappedLike("l2", input),
+			.r2 = config->isMappedLike("r2", input)
+		};
+	}
+}   // namespace
 
 // A new IP address refreshes the {global.ip} bindings of the theme
 void ISimpleGameListView::OnWatcherChanged(IWatcher* component)
@@ -26,118 +45,48 @@ void ISimpleGameListView::update(const int deltaTime)
 
 	GuiComponent::update(deltaTime);
 
-	if (mOKButton.isLongPressed(deltaTime))
+	const std::pair<MultiStateInput*, EsGameListButton> buttons[] = {
+		{ &mOKButton, EsGameListButton::Ok },
+		{ &mSelectButton, EsGameListButton::Select },
+		{ &mYButton, EsGameListButton::Y },
+		{ &mXButton, EsGameListButton::X }
+	};
+	for (const auto& [button, name] : buttons)
 	{
-		if (Settings::getInstance()->getBool("GameOptionsAtNorth"))
-			showSelectedGameSaveSnapshots();
-		else
-			showSelectedGameOptions();
+		if (!button->isLongPressed(deltaTime))
+			continue;
 
+		const EsGameListState state = actionState();
+		run(es_game_list_held(&state, name));
 		return;
-	}
-
-	if (mSelectButton.isLongPressed(deltaTime))
-	{
-		toggleFavoritesFilter();
-		return;
-	}
-
-	if (mYButton.isLongPressed(deltaTime))
-	{
-		moveToRandomGame();
-		return;
-	}
-
-	if (mXButton.isLongPressed(deltaTime))
-	{
-		if (UIModeController::getInstance()->isUIModeKid() && cursorHasSaveStatesEnabled())
-		{
-			if (Settings::getInstance()->getBool("GameOptionsAtNorth"))
-				showSelectedGameOptions();
-			else
-				showSelectedGameSaveSnapshots();
-		}
-		else if (!UIModeController::getInstance()->isUIModeKid() && (mRoot->getSystem()->isGameSystem() || mRoot->getSystem()->isGroupSystem()))
-			CollectionSystemManager::get()->toggleGameInCollection(getCursor(), "Favorites");
 	}
 }
 
 bool ISimpleGameListView::input(InputConfig* config, Input input)
 {
-	if (mOKButton.isShortPressed(config, input))
-	{
-		launchSelectedGame();
+	const EsGameListState state = actionState();
+	const auto isPressed = [&](MultiStateInput& button, EsGameListButton name)
+	{ return button.isShortPressed(config, input) && run(es_game_list_pressed(&state, name)); };
+	if (isPressed(mOKButton, EsGameListButton::Ok) || isPressed(mYButton, EsGameListButton::Y) || isPressed(mXButton, EsGameListButton::X))
 		return true;
-	}
-
-	if (mYButton.isShortPressed(config, input))
-	{
-		showQuickSearch();
-		return true;
-	}
-
-	if (mXButton.isShortPressed(config, input))
-	{
-		if (Settings::getInstance()->getBool("GameOptionsAtNorth"))
-			showSelectedGameOptions();
-		else
-			showSelectedGameSaveSnapshots();
-
-		return true;
-	}
-
-	if (!UIModeController::getInstance()->isUIModeKid() && mSelectButton.isShortPressed(config, input))
-	{
-		showGamelistOptions();
-		return true;
-	}
-
-	if (config->isMappedTo(BUTTON_OK, input) || config->isMappedTo("x", input) || config->isMappedTo("y", input) || config->isMappedTo("select", input))
+	if (!state.isKid && isPressed(mSelectButton, EsGameListButton::Select))
 		return true;
 
-	if (input.value == 0)
-		return IGameListView::input(config, input);
+	const EsGameListKeys keys = pressedKeys(config, input, getQuickSystemSelectRightButton(), getQuickSystemSelectLeftButton());
+	return run(es_game_list_moved(&state, &keys)) || IGameListView::input(config, input);
+}
 
-	if (config->isMappedTo("l3", input))
-	{
-		showSelectedGameSaveSnapshots();
-		return true;
-	}
-
-	if (config->isMappedTo(BUTTON_BACK, input))
-	{
-		goBack();
-		return true;
-	}
-	else if ((Settings::getInstance()->getBool("QuickSystemSelect") && config->isMappedLike(getQuickSystemSelectRightButton(), input)) || (!Settings::getInstance()->getBool("QuickJumpLetter") && config->isMappedLike("r2", input)))
-	{
-		if (!mPopupSelfReference)
-		{
-			onFocusLost();
-			ViewController::get()->goToNextGameList();
-		}
-
-		return true;
-	}
-	else if ((Settings::getInstance()->getBool("QuickSystemSelect") && config->isMappedLike(getQuickSystemSelectLeftButton(), input)) || (!Settings::getInstance()->getBool("QuickJumpLetter") && config->isMappedLike("l2", input)))
-	{
-		if (!mPopupSelfReference)
-		{
-			onFocusLost();
-			ViewController::get()->goToPrevGameList();
-		}
-
-		return true;
-	}
-	else if (Settings::getInstance()->getBool("QuickJumpLetter") && config->isMappedLike("l2", input))
-	{
-		moveToPreviousLetter();
-		return true;
-	}
-	else if (Settings::getInstance()->getBool("QuickJumpLetter") && config->isMappedLike("r2", input))
-	{
-		moveToNextLetter();
-		return true;
-	}
-	return IGameListView::input(config, input);
+EsGameListState ISimpleGameListView::actionState()
+{
+	const auto settings = Settings::getInstance();
+	SystemData* system = mRoot->getSystem();
+	return {
+		.optionsAtNorth = settings->getBool("GameOptionsAtNorth"),
+		.quickSystem = settings->getBool("QuickSystemSelect"),
+		.quickLetter = settings->getBool("QuickJumpLetter"),
+		.isKid = UIModeController::getInstance()->isUIModeKid(),
+		.hasSaves = cursorHasSaveStatesEnabled(),
+		.isOfGames = system->isGameSystem() || system->isGroupSystem(),
+		.isPopup = mPopup.list != nullptr
+	};
 }
