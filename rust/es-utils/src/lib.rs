@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 
 pub mod achievements;
+pub mod achievements_window;
 pub mod animation;
 pub mod arcade;
 pub mod arcade_db;

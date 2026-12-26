@@ -15,8 +15,6 @@
 #include "views/ViewController.h"
 
 #define WINDOW_WIDTH (float)Math::min(Renderer::getScreenHeight() * 1.125f, Renderer::getScreenWidth() * 0.90f)
-#define IMAGESIZE (Renderer::getScreenHeight() * (48.0 / 720.0))
-#define IMAGESPACER (Renderer::getScreenHeight() * (10.0 / 720.0))
 
 void GuiGameAchievements::show(Window* window, int gameId)
 {
@@ -68,27 +66,20 @@ public:
 		setEntry(mText, Vector2i(2, 1), false, true);
 		setEntry(mSubstring, Vector2i(2, 2), false, true);
 
-		int height = Math::max(IMAGESIZE + IMAGESPACER, mText->getSize().y() + mSubstring->getSize().y());
+		const EsAchievementsRow place = es_achievements_row(Renderer::getScreenWidth(), Renderer::getScreenHeight(), mText->getSize().y(), mSubstring->getSize().y());
+		for (int line = 0; line < 4; ++line)
+			setRowHeightPerc(line, place.lines[line]);
 
-		float hTxt = mText->getSize().y() / height;
-		float hSub = mSubstring->getSize().y() / height;
-		float topPadding = Math::max(0.0f, (height - mText->getSize().y() - mSubstring->getSize().y()) / height / 2.0f);
+		setColWidthPerc(0, place.columns[0]);
+		setColWidthPerc(1, place.columns[1]);
 
-		setRowHeightPerc(0, topPadding);
-		setRowHeightPerc(1, hTxt);
-		setRowHeightPerc(2, hSub);
-		setRowHeightPerc(3, Math::max(0.0f, 1.0f - topPadding - hTxt - hSub));
-
-		setColWidthPerc(0, (height - IMAGESPACER) / WINDOW_WIDTH);
-		setColWidthPerc(1, IMAGESPACER / WINDOW_WIDTH);
-	
-		mImage->setMaxSize(height - IMAGESPACER, height - IMAGESPACER);
+		mImage->setMaxSize(place.picture, place.picture);
 		mImage->setImage(mGameInfo.getBadgeUrl());
 
 		if (mGameInfo.DateEarnedHardcore.empty() && mGameInfo.DateEarned.empty())
 			mImage->setOpacity(120);
 
-		setSize(0, height);
+		setSize(0, place.height);
 	}
 
 	void setColor(unsigned int color) override
@@ -171,11 +162,12 @@ GuiGameAchievements::GuiGameAchievements(Window* window, GameInfoAndUserProgress
 
 	if (ra.Achievements.size() > 0)
 	{
-		int percent = Math::round(ra.NumAwardedToUser * 100.0f / ra.Achievements.size());
+		const int total = static_cast<int>(ra.Achievements.size());
+		const int percent = es_achievements_percent({ ra.NumAwardedToUser, ra.NumAwardedToUserHardcore, total });
 
 		char trstring[256];
 		snprintf(trstring, 256, _("%d%% complete").c_str(), percent);
-		mProgress = std::make_shared<RetroAchievementProgress>(mWindow, ra.NumAwardedToUser, ra.NumAwardedToUserHardcore, ra.Achievements.size(), Utils::String::trim(trstring));
+		mProgress = std::make_shared<RetroAchievementProgress>(mWindow, ra.NumAwardedToUser, ra.NumAwardedToUserHardcore, total, Utils::String::trim(trstring));
 	}
 
 	for (auto game : ra.Achievements)
@@ -210,30 +202,26 @@ void GuiGameAchievements::render(const Transform4x4f& parentTrans)
 	{
 		auto theme = ThemeData::getMenuTheme();
 
-		float w = mMenu.getSize().x();
-		float x = w * 0.05f;
-		float y = mMenu.getHeaderGridHeight();
-		float lh = theme->TextSmall.font->sizeText("A8O", 1.1).y();
-		float dot = theme->TextSmall.font->getLetterHeight() * 0.6f;
+		const float y = mMenu.getHeaderGridHeight();
+		const auto& font = theme->TextSmall.font;
+		const float line = font->sizeText("A8O", 1.1).y();
+		const float labels = font->sizeText(mLabels->getText()).x();
+		const float values = font->sizeText(mValues->getText()).x();
+		const EsAchievementsPlaces places = es_achievements_summary({ mMenu.getSize().x(), line, font->getLetterHeight(), labels, values });
 
-		float labelsWidth = theme->TextSmall.font->sizeText(mLabels->getText()).x();
-		float valuesWidth = theme->TextSmall.font->sizeText(mValues->getText()).x();
-		float valuesRight = Math::max(w * 0.43f, x + dot * 4.0f + labelsWidth + valuesWidth);
-		float barLeft = Math::max(w * 0.48f, valuesRight + dot * 2.0f);
+		mLabels->setPosition(places.labelsX, y);
+		mLabels->setSize(labels, line * 3.0f);
 
-		mLabels->setPosition(x + dot * 2.0f, y);
-		mLabels->setSize(labelsWidth, lh * 3.0f);
+		mValues->setPosition(places.valuesX, y);
+		mValues->setSize(values, line * 3.0f);
 
-		mValues->setPosition(valuesRight - valuesWidth, y);
-		mValues->setSize(valuesWidth, lh * 3.0f);
-
-		mProgress->setPosition(barLeft, y + lh * 0.5f);
-		mProgress->setSize(w * 0.8f - barLeft, lh * 2.0f);
+		mProgress->setPosition(places.barX, y + places.barY);
+		mProgress->setSize(places.barWidth, line * 2.0f);
 
 		Transform4x4f trans = parentTrans * mMenu.getTransform();
 		Renderer::setMatrix(trans);
-		Renderer::drawRoundRect(x, y + (lh - dot) / 2.0f, dot, dot, dot / 2.0f, RETROACHIEVEMENTS_SOFTCORE_COLOR);
-		Renderer::drawRoundRect(x, y + lh + (lh - dot) / 2.0f, dot, dot, dot / 2.0f, RETROACHIEVEMENTS_HARDCORE_COLOR);
+		Renderer::drawRoundRect(places.dotsX, y + places.dotsY[0], places.dot, places.dot, places.dot / 2.0f, RETROACHIEVEMENTS_SOFTCORE_COLOR);
+		Renderer::drawRoundRect(places.dotsX, y + places.dotsY[1], places.dot, places.dot, places.dot / 2.0f, RETROACHIEVEMENTS_HARDCORE_COLOR);
 
 		mLabels->render(trans);
 		mValues->render(trans);
