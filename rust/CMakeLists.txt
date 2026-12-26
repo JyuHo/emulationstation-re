@@ -1089,6 +1089,20 @@ if(ES_TESTS)
     target_compile_options(es-rust-menu-strip-parity-tests PRIVATE -ffp-contract=off)
     add_test(NAME es-rust-menu-strip-parity-tests COMMAND es-rust-menu-strip-parity-tests)
 
+    add_executable(es-rust-text-list-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/text_list_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Transform4x4f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector2f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector3f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector4f.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-text-list-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-text-list-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-text-list-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-text-list-parity-tests COMMAND es-rust-text-list-parity-tests)
+
     add_executable(es-rust-system-view-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/system_view_parity_tests.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp

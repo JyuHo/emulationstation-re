@@ -2,7 +2,7 @@
 
 use crate::text::{sink, Append, Text};
 use es_utils::carousel::{self, Drag};
-use es_utils::list_scroll::{self, Ends, Rows, Scroll, Style};
+use es_utils::list_scroll::{self, Ends, Scroll, Style};
 use std::ffi::c_void;
 
 /// Starts to move, or stops with 0.
@@ -43,34 +43,6 @@ pub unsafe extern "C" fn es_list_letters(name: Text, out: *mut c_void, append: A
     // SAFETY: guaranteed by the caller
     let (name, mut out) = unsafe { (name.get(), sink(out, append)) };
     out(&list_scroll::first_letters(name));
-}
-
-/// Gives the first row to draw, and the one after the last.
-#[no_mangle]
-pub extern "C" fn es_list_range(
-    rows: &Rows,
-    camera: f32,
-    lines: i32,
-    more: i32,
-    out: &mut [i32; 2],
-) {
-    *out = rows.range(camera, lines, more);
-}
-
-/// Where the list is to have this row in the middle.
-#[no_mangle]
-pub extern "C" fn es_list_camera(rows: &Rows, cursor: i32) -> f32 {
-    rows.camera(cursor)
-}
-
-/// Moves a list with the mouse. False if it is entirely seen.
-#[no_mangle]
-pub extern "C" fn es_list_drag(camera: &mut f32, by: i32, total: f32, seen: f32) -> bool {
-    let place = list_scroll::dragged(*camera, by, total, seen);
-    if let Some(place) = place {
-        *camera = place;
-    }
-    place.is_some()
 }
 
 /// Where to go to be on an item by the shortest way.

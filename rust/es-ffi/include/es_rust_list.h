@@ -37,17 +37,6 @@ extern "C"
 	int32_t es_list_go(EsListScroll* scroll, int32_t cursor, int32_t by, int32_t count, EsListEnds ends);   // the row after a move
 	void es_list_letters(EsText name, void* out, EsAppend append);                                             // those to show over the list
 
-	// The rows of a list that have the same height
-	struct EsListRows
-	{
-		int32_t count;
-		float height;
-		float seen;   // the height of the list
-	};
-	void es_list_range(const EsListRows* rows, float camera, int32_t lines, int32_t more, int32_t out[2]);   // the first row to draw, and the one after the last
-	float es_list_camera(const EsListRows* rows, int32_t cursor);
-	bool es_list_drag(float* camera, int32_t by, float total, float seen);                                 // with the mouse. False if it is entirely seen
-
 	// Where a grid keeps the tile that is selected, as CenterSelection
 	enum EsGridCenter : uint8_t
 	{

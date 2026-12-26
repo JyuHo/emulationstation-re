@@ -20,7 +20,10 @@ void TextListComponent<T>::applyTheme(const std::shared_ptr<ThemeData>& theme, c
 		auto itemTemplate = std::find_if(elem->children.cbegin(), elem->children.cend(), [](const std::pair<std::string, ThemeData::ThemeElement> ss)
 		    { return ss.first == "itemTemplate"; });
 		if (itemTemplate != elem->children.cend())
+		{
 			mItemTemplate = itemTemplate->second;
+			mOptions->hasTemplates = !mItemTemplate.type.empty();
+		}
 	}
 
 	// Colors, alignment and layout are refreshed independently when the theme
@@ -61,8 +64,7 @@ void TextListComponent<T>::applyTheme(const std::shared_ptr<ThemeData>& theme, c
 	}
 
 	setFont(Font::getFromTheme(elem, properties, mFont));
-	const float selectorHeight = Math::max(mFont->getHeight(1.0), (float)mFont->getSize()) * mLineSpacing;
-	setSelectorHeight(selectorHeight);
+	setSelectorHeight(mOptions->letters * mOptions->lineSpacing);
 
 	if (properties & SOUND && elem->has("scrollSound"))
 		mScrollSound = elem->get<std::string>("scrollSound");
@@ -84,7 +86,7 @@ void TextListComponent<T>::applyTheme(const std::shared_ptr<ThemeData>& theme, c
 		}
 
 		if (elem->has("horizontalMargin"))
-			mHorizontalMargin = elem->get<float>("horizontalMargin") * (this->getParent() ? this->getParent()->getSize().x() : (float)Renderer::getScreenWidth());
+			mOptions->margin = elem->get<float>("horizontalMargin") * (this->getParent() ? this->getParent()->getSize().x() : (float)Renderer::getScreenWidth());
 	}
 
 	if (properties & FORCE_UPPERCASE && elem->has("forceUppercase"))
@@ -95,12 +97,12 @@ void TextListComponent<T>::applyTheme(const std::shared_ptr<ThemeData>& theme, c
 	{
 		if (elem->has("lines"))
 		{
-			mLineCount = (int)elem->get<float>("lines");
-			if (mLineCount > 0)
-				setSelectorHeight(mSize.y() / mLineCount);
+			mOptions->lines = (int)elem->get<float>("lines");
+			if (mOptions->lines > 0)
+				setSelectorHeight(mSize.y() / mOptions->lines);
 		}
 		else
-			mLineCount = -1;
+			mOptions->lines = -1;
 
 		if (elem->has("lineSpacing"))
 			setLineSpacing(elem->get<float>("lineSpacing"));
@@ -124,9 +126,9 @@ void TextListComponent<T>::applyTheme(const std::shared_ptr<ThemeData>& theme, c
 		std::string path = elem->get<std::string>("selectorImagePath");
 		bool tile = elem->has("selectorImageTile") && elem->get<bool>("selectorImageTile");
 		mSelectorImage.setImage(path, tile);
-		mSelectorImage.setSize(mSize.x(), mSelectorHeight);
-		mSelectorImage.setColorShift(mSelectorColor);
-		mSelectorImage.setColorShiftEnd(mSelectorColorEnd);
+		mSelectorImage.setSize(mSize.x(), mOptions->selectorHeight);
+		mSelectorImage.setColorShift(mOptions->selector);
+		mSelectorImage.setColorShiftEnd(mOptions->selectorEnd);
 	}
 	else
 	{
