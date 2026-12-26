@@ -159,7 +159,7 @@ It needs SDL3 and SDL3_image with their headers, and an OpenGL driver. The CI do
 | Size of the menus | the size of `MenuComponent`, of its title and of its buttons, and the icons that the theme does not have (`menu_layout.rs`), its tab and the rows around its list (`menu_widget.rs`). The components of a menu stay in C++ | None |
 | Files of the choices of the themes | writing and reading `themesettings/<theme>.cfg` (`theme_files.rs`) | None |
 | Options of the emulators | how each option of `es_features.cfg` is shown in the menus, what is written for it, and the value that it takes from the system (`feature_rows.rs`) | None |
-| Window of a message | the size of `GuiMsgBox`, its picture and the place of its buttons (`msg_box.rs`) | None |
+| Window of a message | the size of `GuiMsgBox`, its picture, the place of its buttons and the one that is pressed to go back (`msg_box.rs`) | None |
 | Games of the NetPlay lobby | finding the core and the game of the lobby on this computer (`netplay_games.rs`) | None |
 | Choices of the menus | the names of the sound devices, and the lists of what is turned off: scrapers, file extensions (`menu_choices.rs`) | A Bluetooth sound card without a description had an empty name |
 | State of the components | what `GuiComponent` keeps between two frames (`component_state.rs`): Rust owns it, and the C++ classes refer to its fields until they are gone | None |

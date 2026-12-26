@@ -1,8 +1,28 @@
 //! The window of a message.
 
+use crate::component_tree::Node;
+use crate::list::List;
 use crate::text::Text;
 use es_utils::menu_layout::Screen;
-use es_utils::msg_box::{self, Hints, Icon, Parts};
+use es_utils::msg_box::{self, Hints, Icon, MessageWindow, Parts, Press};
+
+/// Makes the window of a message of a component. `refuses`: for each button, whether it is "ok" or "no".
+///
+/// # Safety
+/// The list is valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_message_init(node: &mut Node, refuses: List<bool>) {
+    // SAFETY: guaranteed by the caller
+    let window = MessageWindow::new(unsafe { refuses.get() });
+    node.widget = Some(Box::new(window));
+}
+
+/// The number of the button that is pressed by this, or -1.
+#[no_mangle]
+pub extern "C" fn es_message_button(node: &mut Node, press: Press) -> i32 {
+    let button = node.widget::<MessageWindow>().0.button(press);
+    button.map_or(-1, |button| button as i32)
+}
 
 /// The picture of the message, or an empty text.
 #[no_mangle]

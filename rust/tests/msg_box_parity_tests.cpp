@@ -1,6 +1,7 @@
 // Compares the window of a message in Rust with the C++ code it replaced: GuiMsgBox.cpp.
 // Built with -DES_TESTS=ON, run with ctest.
 
+#include "ComponentState.h"
 #include "es_rust.h"
 #include "utils/RustText.h"
 
@@ -72,6 +73,31 @@ namespace
 			}
 	}
 
+	// which button the constructor of GuiMsgBox chose to go back, and when its input() pressed it
+	void checkButtons()
+	{
+		for (int count = 1; count <= 3; ++count)
+			for (int bits = 0; bits < 8 * 64; ++bits)
+			{
+				const bool refuses[3] = { (bits & 64) != 0, (bits & 128) != 0, (bits & 256) != 0 };
+				int back = 0;
+				if (count > 1)
+				{
+					while (back < count && !refuses[back])
+						++back;
+					back = std::min(back, count - 1);
+				}
+
+				const EsMessagePress press = { (bits & 1) != 0, (bits & 2) != 0, (bits & 4) != 0, (bits & 8) != 0, (bits & 16) != 0, (bits & 32) != 0 };
+				const bool isFirst = press.isKeyboard && !press.isConfigured && press.isDown && press.isPlainKey;
+				const bool closes = isFirst || ((press.isBack && press.isDown) || (press.isConfigured == false && press.isButton));
+
+				ComponentState window;
+				es_message_init(window.get(), { refuses, static_cast<size_t>(count) });
+				check(es_message_button(window.get(), press) == (closes ? back : -1), "button to go back");
+			}
+	}
+
 	void checkSizes()
 	{
 		const EsMenuScreen screen = below(2) == 0 ? EsMenuScreen{ 1920, 1080 } : EsMenuScreen{ 100 + below(3000), 100 + below(2000) };
@@ -123,6 +149,7 @@ namespace
 int main()
 {
 	checkPictures();
+	checkButtons();
 	for (int i = 0; i < 2000000; ++i)
 		checkSizes();
 

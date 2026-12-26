@@ -10,6 +10,7 @@
 #include "components/MenuComponent.h"
 #include "components/BusyComponent.h"
 #include "guis/GuiMsgBox.h"
+#include <atomic>
 #include <string>
 #include <thread>
 #include <mutex>
@@ -128,7 +129,8 @@ private:
 
     BusyComponent	mBusyAnim;
     std::thread*	mHandle;
-    bool			mRunning;
+	// The thread of the work ends it once "result" is there, and the one of the interface reads it
+	std::atomic<bool> mRunning;
 
 	std::mutex		mTextMutex;
 	std::string		mText;

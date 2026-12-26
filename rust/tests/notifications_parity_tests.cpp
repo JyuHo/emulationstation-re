@@ -3,8 +3,10 @@
 
 #include "reference/OldNotifications.h"
 
+#include "ComponentState.h"
 #include "es_rust.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <random>
 #include <string>
@@ -42,16 +44,47 @@ namespace
 		check(OldNotifications::duration(wanted, seconds) == es_message_duration(wanted, seconds), "duration " + std::to_string(wanted) + " " + std::to_string(seconds));
 	}
 
+	// the constructor of GuiInfoPopup
+	void popupWindow(EsComponent* popup, int duration)
+	{
+		const int32_t screen[2] = { 320 + below(3600), 240 + below(2000) };
+		const float measured[2] = { size(4000), size(600) };
+		float room[2] = { measured[0], measured[1] };
+		if (room[0] > screen[0] * 0.9f)
+			room[0] = screen[0] * 0.9f;
+		if (room[1] > screen[1] * 0.2f)
+			room[1] = screen[1] * 0.2f;
+		const float expected[2] = { room[0] + (int)(screen[0] * 0.03f), room[1] + (int)(screen[1] * 0.02f) };
+
+		float text[2] = { measured[0], measured[1] };
+		float window[2];
+		es_popup_init(popup, &screen, duration, &text, &window);
+		check(std::equal(text, text + 2, room) && std::equal(window, window + 2, expected), "size of a message");
+
+		popup->place.size[0] = window[0];
+		popup->place.size[1] = window[1];
+		for (const bool isRight : { false, true })
+		{
+			const float x = isRight ? screen[0] * 0.98f - window[0] : screen[0] * 0.5f - window[0] * 0.5f;
+			float place[2];
+			es_popup_place(popup, isRight, &place);
+			check(place[0] == x && place[1] == screen[1] * 0.02f, "place of a message");
+		}
+	}
+
 	void messages()
 	{
 		OldNotifications::InfoPopup old;
 		old.mDuration = below(2) == 0 ? below(1500) : 2000;
 		int time = 1 + below(100000);
 		const int start = time;
+		ComponentState popup;
+		popupWindow(popup.get(), old.mDuration);
 		for (int i = 0; i < 40 && old.mRunning; ++i)
 		{
 			old.update(time);
-			const EsNotificationLook now = es_message_look(time - start, old.mDuration);
+			es_popup_wait(popup.get(), time);
+			const EsNotificationLook now = es_popup_look(popup.get());
 			const bool isSame = old.mRunning == now.isRunning && old.mFadeOut == now.gone && (!old.mRunning || (old.mOpacity == now.opacity && old.mScale == now.opacity / 255.0f));
 			check(isSame, "message after " + std::to_string(time - start) + " of " + std::to_string(old.mDuration));
 			time += below(4) == 0 ? below(400) : below(40);

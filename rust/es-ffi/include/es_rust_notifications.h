@@ -4,6 +4,8 @@
 
 // The part of es_rust.h for the notifications of the window, see Window.h.
 
+#include "es_rust_component.h"
+
 #include <cstddef>
 #include <cstdint>
 
@@ -19,7 +21,11 @@ extern "C"
 
 	// The messages at the top of the screen
 	int32_t es_message_duration(int32_t wanted, int32_t seconds);   // in milliseconds. "seconds" is the setting of the user
-	EsNotificationLook es_message_look(int32_t elapsed, int32_t duration);
+	// The component of a message. "text": its size, that receives the room it gets. "window": receives the size around it
+	void es_popup_init(EsComponent* component, const int32_t (*screen)[2], int32_t duration, float (*text)[2], float (*window)[2]);
+	void es_popup_place(EsComponent* component, bool isInCorner, float (*place)[2]);
+	EsNotificationLook es_popup_wait(EsComponent* component, int32_t now);   // "now" in milliseconds
+	EsNotificationLook es_popup_look(EsComponent* component);
 
 	struct EsMessage
 	{
