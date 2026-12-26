@@ -140,6 +140,7 @@ pub unsafe extern "C" fn es_challenge_watch(
     scores: List<i64>,
     started: Text,
     continued: Text,
+    settings: Text,
     rank: Text,
 ) -> *mut Watch {
     // SAFETY: guaranteed by the caller
@@ -147,6 +148,7 @@ pub unsafe extern "C" fn es_challenge_watch(
         let messages = Messages {
             started: started.get().to_vec(),
             continued: continued.get().to_vec(),
+            settings: settings.get().to_vec(),
             rank: rank.get().to_vec(),
         };
         (scores.get().to_vec(), messages)

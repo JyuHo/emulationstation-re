@@ -35,7 +35,7 @@ void GuiOnlineChallenges::drawChallenge(OnlineCanvas& canvas, const Challenge& c
 
 	float top = art.y + art.h + 22;
 	top += canvas.paragraph(challenge.name, { left, top, width, 110 }, { 44, OnlineColor::LIGHT, ALIGN_LEFT, true }) + 6;
-	top += canvas.paragraph(challenge.description, { left, top, width, 80 }, { 29, OnlineColor::LIGHT }) + 6;
+	top += canvas.paragraph(GuiChallengeText::rules(challenge), { left, top, width, 80 }, { 29, OnlineColor::LIGHT }) + 6;
 	canvas.text(GuiChallengeText::describe(challenge), { left, top, width, 40 }, { 28, OnlineColor::GREY });
 
 	const bool canPlay = mDetails.isRunning && mDetails.game != nullptr;

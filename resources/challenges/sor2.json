@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "id": "es-re-sor2",
+  "name": "Streets of Rage 2",
+  "description": "The best score in NORMAL with 3 lives, without a continue.",
+  "system": "megadrive",
+  "core": "genesis_plus_gx",
+  "games": ["Streets of Rage 2"],
+  "score": {"space": "ram", "address": "ef96", "length": 3, "format": "bcd", "swapped": true},
+  "playing": {"space": "ram", "address": "efa5", "swapped": true, "value": 3},
+  "requires": [
+    {"space": "ram", "address": "fd05", "swapped": true, "value": 4},
+    {"space": "ram", "address": "fd07", "swapped": true, "value": 2}
+  ]
+}

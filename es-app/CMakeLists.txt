@@ -646,6 +646,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineOpponentQuestion.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiVersusSearch.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/Challenge.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengeGames.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengePlay.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengeServer.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengeServerRequest.cpp

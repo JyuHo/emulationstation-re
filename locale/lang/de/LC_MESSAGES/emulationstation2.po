@@ -4829,6 +4829,18 @@ msgstr[1] "%d Sekunden her"
 msgid "The challenge starts. Good luck!"
 msgstr "Die Challenge beginnt. Viel Glück!"
 
+#: es-app/src/challenges/ChallengePlay.cpp
+msgid "The difficulty or the lives were changed: this game does not count"
+msgstr "Schwierigkeit oder Leben wurden geändert: Dieses Spiel zählt nicht"
+
+#: resources/challenges/ffight.json
+msgid "The best score with one credit, without a continue."
+msgstr "Die beste Punktzahl mit einem Credit, ohne Continue."
+
+#: resources/challenges/sor2.json
+msgid "The best score in NORMAL with 3 lives, without a continue."
+msgstr "Die beste Punktzahl in NORMAL mit 3 Leben, ohne Continue."
+
 msgid "Continued: this game no longer counts"
 msgstr "Fortgesetzt: Dieses Spiel zählt nicht mehr"
 

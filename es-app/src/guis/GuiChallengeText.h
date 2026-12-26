@@ -15,6 +15,7 @@ class Window;
 namespace GuiChallengeText
 {
 	std::shared_ptr<TextComponent> makeText(Window* window, const std::string& text);
+	std::string rules(const Challenge& challenge);      // what to do, in the language of the player when it comes with ES
 	std::string describe(const Challenge& challenge);   // its system and its dates
 	std::string systemName(const Challenge& challenge);
 	std::optional<ChallengeRun> bestRun(const Challenge& challenge);

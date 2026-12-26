@@ -4255,6 +4255,18 @@ msgstr ""
 msgid "Choose a player name in the settings to send your scores"
 msgstr ""
 
+#: es-app/src/challenges/ChallengePlay.cpp
+msgid "The difficulty or the lives were changed: this game does not count"
+msgstr ""
+
+#: resources/challenges/ffight.json
+msgid "The best score with one credit, without a continue."
+msgstr ""
+
+#: resources/challenges/sor2.json
+msgid "The best score in NORMAL with 3 lives, without a continue."
+msgstr ""
+
 msgid "Continued: this game no longer counts"
 msgstr ""
 
