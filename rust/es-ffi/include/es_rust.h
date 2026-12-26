@@ -1296,6 +1296,26 @@ extern "C"
 	EsRect es_screen_in_margins(const EsScreen* screen, EsRect rect);
 	bool es_screen_shows(const EsScreen* screen, const float place[4], const EsRect* clip);   // clip can be null
 	void es_screen_from_window(const EsScreen* screen, int32_t* x, int32_t* y);
+	EsRect es_screen_viewport(const EsScreen* screen);                // its place in the window
+	EsRect es_screen_viewport_with_margins(const EsScreen* screen);   // even if it is turned
+	void es_screen_projection(const EsScreen* screen, float out[16]);
+
+	// The size of the window, from what the user chose: 0 for the others
+	struct EsDisplay
+	{
+		int32_t windowWidth;
+		int32_t windowHeight;
+		int32_t width;
+		int32_t height;
+		int32_t offsetX;
+		int32_t offsetY;
+		int32_t turns;
+		bool isWindowed;
+	};
+	bool es_display_is_maximized(const EsDisplay* chosen);
+	EsScreen es_display_first_size(const EsDisplay* chosen, int32_t width, int32_t height);   // those of the desktop
+	void es_display_go_to(const EsDisplay* chosen, EsRect monitor, EsScreen* screen, int32_t* x, int32_t* y);
+	void es_display_real_size(const EsDisplay* chosen, int32_t width, int32_t height, EsScreen* screen);   // not in a window
 	EsText es_screen_shape(int32_t width, int32_t height);   // as "16/9"
 	float es_screen_font_scale(float chosen, int32_t width, int32_t height);   // chosen: 0 if the user did not choose
 	void es_round_rect(const float place[4], float radius, void* out, void (*add)(void* out, float x, float y));
