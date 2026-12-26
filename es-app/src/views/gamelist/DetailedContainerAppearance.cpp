@@ -20,71 +20,67 @@
 
 void DetailedContainer::updateAppearance(bool state, bool isClearing, int moveBy, bool isDeactivating, bool mediaOnly)
 {
-	if (state && !isClearing && !mediaOnly)
-	{
+	const EsDetailsChange change = es_details_change(mState, state, isClearing, mediaOnly);
+	if (change.startsStories)
 		for (auto comp : getComponents())
 			handleStoryBoard(comp, true, moveBy);
-	}
 
 	// We're clearing / populating : don't setup fade animations
-	if (!state && isClearing)
+	if (change.clears)
 	{
 		resetThemedExtras();
-
 		for (auto comp : getComponents())
 		{
 			comp->cancelAnimation(0);
 			disableComponent(comp);
 		}
-
-		return;
 	}
 
-	if (state == mState)
+	if (!change.moves)
 		return;
 
 	mState = state;
-
-	bool fadeOut = !state;
-
-	std::vector<GuiComponent*> comps = getComponents();
-	for (auto comp : comps)
+	for (auto comp : getComponents())
 	{
-		if (fadeOut && isDeactivating && hasActivationStoryboard(comp, false, true))
+		const EsStories stories = storiesOf(comp);
+		switch (es_details_motion(&stories, state, isDeactivating))
 		{
+		case EsDetailsMotion::Story:
 			handleStoryBoard(comp, false, moveBy);
-		}
-		else if (fadeOut && isDeactivating && !hasActivationStoryboard(comp))
-		{
+			break;
+		case EsDetailsMotion::Hide:
 			comp->deselectStoryboard();
 			comp->setOpacity(0);
 			disableComponent(comp);
-		}
-		else
-		{
-			if (fadeOut)
-				comp->enableStoryboardProperty("opacity", false);
-			else
-				comp->deselectStoryboard(false);
-
-			comp->cancelAnimation(0);
-
-			unsigned char initialOpacity = fadeOut ? comp->getOpacity() : 255;
-
-			auto func = [comp, initialOpacity](float t)
-			{
-				comp->setOpacity((unsigned char)(Math::lerp(0.0f, 1.0f, t) * initialOpacity));   // 255
-			};
-
-			comp->setAnimation(new LambdaAnimation(func, fadeOut && isDeactivating ? 500 : 250), 0, [this, comp, fadeOut]
-			    {
-				    if (fadeOut)
-				    {
-					    comp->enableStoryboardProperty("opacity", true);
-					    comp->deselectStoryboard(true);
-					    comp->setOpacity(0);
-					    disableComponent(comp);
-				    } }, fadeOut);
+			break;
+		case EsDetailsMotion::Fade:
+			fade(comp, state, es_details_fade_time(state, isDeactivating));
+			break;
 		}
 	}
+}
+
+void DetailedContainer::fade(GuiComponent* comp, bool comes, int time)
+{
+	if (comes)
+		comp->deselectStoryboard(false);
+	else
+		comp->enableStoryboardProperty("opacity", false);
+
+	comp->cancelAnimation(0);
+
+	const unsigned char fullOpacity = comes ? 255 : comp->getOpacity();
+	const auto show = [comp, fullOpacity](float t)
+	{ comp->setOpacity((unsigned char)(Math::lerp(0.0f, 1.0f, t) * fullOpacity)); };
+	const auto hide = [this, comp, comes]
+	{
+		if (comes)
+			return;
+
+		comp->enableStoryboardProperty("opacity", true);
+		comp->deselectStoryboard(true);
+		comp->setOpacity(0);
+		disableComponent(comp);
+	};
+	comp->setAnimation(new LambdaAnimation(show, time), 0, hide, !comes);
 }

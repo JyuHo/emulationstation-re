@@ -12,6 +12,7 @@
 #include "es_rust_carousel.h"
 #include "es_rust_choices.h"
 #include "es_rust_component.h"
+#include "es_rust_details_motion.h"
 #include "es_rust_discs.h"
 #include "es_rust_features.h"
 #include "es_rust_game_details.h"

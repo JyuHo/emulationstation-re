@@ -27,6 +27,7 @@ mod component_tree;
 mod config;
 mod controls;
 mod decorations;
+mod details_motion;
 mod disc_files;
 mod disk;
 mod display;
