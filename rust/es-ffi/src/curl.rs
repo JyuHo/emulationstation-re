@@ -197,11 +197,12 @@ impl Easy {
         length
     }
 
+    #[allow(clippy::useless_conversion)] // c_long is an i32 on Windows
     pub fn response_code(&self) -> i64 {
         let mut code: c_long = 0;
         // SAFETY: this information is a long
         unsafe { curl_easy_getinfo(self.handle, RESPONSE_CODE, &raw mut code) };
-        code
+        i64::from(code)
     }
 }
 
