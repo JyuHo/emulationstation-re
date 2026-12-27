@@ -85,6 +85,7 @@ void DetailedContainer::createFolderGrid(Vector2f targetSize, std::vector<std::s
 
 			auto image = std::make_shared<ImageComponent>(mWindow);
 			image->setMaxSize(sz);
+			image->setOrigin(0.5f, 0.5f);   // in the middle of its cell: wide and high pictures do not fill it
 			image->setIsLinear(true);
 			image->setImage(thumbs[idx]);
 			image->setPadding(Vector4f(GRIDPADDING, GRIDPADDING, GRIDPADDING, GRIDPADDING));
