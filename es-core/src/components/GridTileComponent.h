@@ -101,7 +101,6 @@ class GridTileComponent : public RustComponent
 	// Made this a static function because the ImageGridComponent need to know the default tile max size
 	// to calculate the grid dimension before it instantiate the GridTileComponents
 	static Vector2f getDefaultTileSize();
-	Vector2f getSelectedTileSize() const;
 	Vector2f getLargestSize() const;
 	bool isSelected() const;
 
@@ -139,10 +138,6 @@ class GridTileComponent : public RustComponent
 
 	bool isMinSizeTile();
 	bool hasMarquee();
-	void setIsDefaultImage(bool value = true)
-	{
-		mOptions->isDefaultPicture = value;
-	}
 
 	void forceMarquee(const std::string& path);
 

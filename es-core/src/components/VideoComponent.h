@@ -116,8 +116,6 @@ public:
 	virtual void setMinSize(float width, float height) = 0;
 	inline void setMinSize(const Vector2f& size) { setMinSize(size.x(), size.y()); }
 
-	Vector2f getVideoSize() { return Vector2f(mVideoWidth, mVideoHeight); }
-
 	// the snapshot is shown until the video plays
 	static GuiComponent* getShownMedia(GuiComponent* media)
 	{
@@ -126,10 +124,6 @@ public:
 	}
 	bool isPlaying() {
 		return mFilm->playback.isPlaying;
-	}
-
-	bool isWaitingForVideoToStart() {
-		return mFilm->playback.isWaiting;
 	}
 
 	virtual void onVideoStarted();

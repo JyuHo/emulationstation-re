@@ -57,37 +57,6 @@ SystemData* SystemData::loadSystem(const std::string& systemName, bool fullMode)
 	return nullptr;
 }
 
-std::map<std::string, std::string> SystemData::getKnownSystemNames()
-{
-	std::map<std::string, std::string> ret;
-
-	std::string path = getConfigPath();
-	if (!Utils::FileSystem::exists(path))
-		return ret;
-
-	Utils::Xml::Document doc;
-	Utils::Xml::Node systemList = SystemConfigFile::read(doc, path);
-	if (!systemList)
-		return ret;
-
-	loadAdditionnalConfig(systemList);
-
-	for (const auto& system : systemList.children("system"))
-	{
-		std::string name = system.child("name").text();
-		if (name.empty())
-			continue;
-
-		std::string fullName = system.child("fullname").text();
-		if (fullName.empty())
-			continue;
-
-		ret[name] = fullName;
-	}
-
-	return ret;
-}
-
 namespace
 {
 	std::vector<std::string> strings(EsTexts texts)

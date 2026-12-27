@@ -13,11 +13,6 @@ void TextComponent::setColor(unsigned int color)
 	onColorChanged();
 }
 
-unsigned int TextComponent::getColor()
-{
-	return mOptions->color;
-}
-
 void TextComponent::setBonusTextColor(unsigned int color)
 {
 	if (mBonusColor == color)

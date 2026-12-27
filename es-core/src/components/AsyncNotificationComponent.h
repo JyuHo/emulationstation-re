@@ -29,7 +29,6 @@ public:
 	{
 		return mProgress;
 	}
-	Vector2f getFullSize() { return mFullSize; };
 
 	void close();
 	

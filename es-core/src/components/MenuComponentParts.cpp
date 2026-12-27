@@ -29,11 +29,6 @@ EsComponent* MenuComponent::rustMenu() const
 	return state();
 }
 
-float MenuComponent::getButtonGridHeight() const
-{
-	return es_menu_rows(rustMenu()).buttons;
-}
-
 float MenuComponent::getTitleHeight() const
 {
 	return es_menu_rows(rustMenu()).title;

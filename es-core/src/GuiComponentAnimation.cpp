@@ -120,24 +120,6 @@ bool GuiComponent::isAnimationPlaying(unsigned char slot) const
 	return mAnimationMap.find(slot) != mAnimationMap.cend();
 }
 
-bool GuiComponent::isAnimationReversed(unsigned char slot) const
-{
-	auto anim = mAnimationMap.find(slot);
-	if (anim != mAnimationMap.cend() && anim->second != nullptr)
-		return anim->second->isReversed();
-
-	return false;
-}
-
-int GuiComponent::getAnimationTime(unsigned char slot) const
-{
-	auto anim = mAnimationMap.find(slot);
-	if (anim != mAnimationMap.cend() && anim->second != nullptr)
-		return anim->second->getTime();
-
-	return 0;
-}
-
 void GuiComponent::animateTo(Vector2f from, Vector2f to, unsigned int flags, int delay)
 {
 	setScaleOrigin(Vector2f::Zero());

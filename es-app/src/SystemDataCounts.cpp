@@ -118,11 +118,6 @@ SystemData* SystemData::getPrev() const
 	return *it;
 }
 
-unsigned int SystemData::getGameCount() const
-{
-	return (unsigned int)mRootFolder->getFilesRecursive(GAME).size();
-}
-
 SystemData* SystemData::getRandomSystem()
 {
 	std::vector<SystemData*> visibleSystems;

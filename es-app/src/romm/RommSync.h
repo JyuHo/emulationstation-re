@@ -30,10 +30,6 @@ namespace Romm
 		static void cancel();
 
 		static std::string getStatus();
-		static bool hasPendingChanges()
-		{
-			return sPendingChanges;
-		}
 		static void clearPendingChanges()
 		{
 			sPendingChanges = false;

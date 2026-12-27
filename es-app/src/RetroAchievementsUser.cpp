@@ -38,25 +38,3 @@ UserSummary RetroAchievements::getUserSummary(const std::string& userName, int g
 
 	return ret;
 }
-
-UserRankAndScore RetroAchievements::getUserRankAndScore(const std::string& userName)
-{
-	auto usrName = userName;
-	if (usrName.empty())
-		usrName = SystemConf::getInstance()->get("global.retroachievements.username");
-
-	UserRankAndScore ret;
-
-	auto options = getHttpOptions();
-
-	HttpReq request(getApiUrl("API_GetUserRankAndScore", "u=" + HttpReq::urlEncode(usrName)), &options);
-	if (request.wait())
-	{
-		if (!RetroAchievementsData::parseRank(request.getContent(), ret))
-			throw std::domain_error("Error while parsing API GetUserRankAndScore response");
-	}
-	else
-		throw std::domain_error("Error while accessing API GetUserRankAndScore :\n" + request.getErrorMsg());
-
-	return ret;
-}

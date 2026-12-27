@@ -101,7 +101,6 @@ class InputManager
 	static InputManager* mInstance;
 	static std::string getTemporaryConfigPath();
 
-	void loadDefaultKBConfig();
 	void loadDefaultGunConfig();
 
 	std::map<std::string, int> mJoysticksInitialValues;

@@ -68,18 +68,6 @@ std::string SystemData::getLaunchCommand(const std::string& emulatorName, const 
 	return command.empty() ? getSystemEnvData()->mLaunchCommand : command;
 }
 
-std::vector<std::string> SystemData::getCoreNames(const std::string& emulatorName)
-{
-	std::vector<std::string> list;
-
-	for (auto& emulator : mEmulators)
-		if (emulatorName == emulator.name)
-			for (auto& core : emulator.cores)
-				list.push_back(core.name);
-
-	return list;
-}
-
 bool SystemData::hasEmulatorSelection()
 {
 	if (isCollection() || hasPlatformId(PlatformIds::PLATFORM_IGNORE))

@@ -65,8 +65,6 @@ public:
 	void setAutoScroll(AutoScrollType value);
 	void setAutoScroll(bool scroll);
 
-	unsigned int getColor();
-
 	std::string getOriginalThemeText() { return mSourceText; }
 
 	ThemeData::ThemeElement::Property getProperty(const std::string name) override;

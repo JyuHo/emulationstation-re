@@ -34,8 +34,6 @@ public:
 
 	static std::atomic<bool> paused;
 
-	std::mutex& Mutex() { return mLoaderLock; }
-
 private:	
 	void threadProc();
 
@@ -49,7 +47,6 @@ private:
 	std::atomic<bool>			mExit;
 
 };
-
 
 //
 // This class manages the loading and unloading of textures

@@ -82,13 +82,9 @@ public:
 	// Folder of the executable
 	static std::string& getEmulationStationPath() { return getInstance()->mEmulationStationPath; }
 
-	static std::string& getTimeZonesPath() { return getInstance()->mTimeZonesPath; }
-		
 	static std::string& getVersionInfoPath() { return getInstance()->mVersionInfoPath; }
 	static std::string& getUserManualPath() { return getInstance()->mUserManualPath; }
 
-	static std::string& getKodiPath() { return getInstance()->mKodiPath; }
-	
 	static std::string& getHomePath();
 	static void setHomePath(const std::string& _path);
 

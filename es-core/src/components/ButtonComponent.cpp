@@ -49,11 +49,6 @@ void ButtonComponent::onSizeChanged()
 	    Vector2f(-sz.x() * 2, -sz.y() * 2));
 }
 
-void ButtonComponent::setPressedFunc(std::function<void()> f)
-{
-	mPressedFunc = std::move(f);
-}
-
 bool ButtonComponent::input(InputConfig* config, Input input)
 {
 	if (config->isMappedTo(BUTTON_OK, input) && input.value != 0)

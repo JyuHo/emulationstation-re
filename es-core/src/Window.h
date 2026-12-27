@@ -129,17 +129,8 @@ class Window
 
 	void onThemeChanged(const std::shared_ptr<ThemeData>& theme);
 
-	std::shared_ptr<BatteryIndicatorComponent> getBatteryIndicator()
-	{
-		return mBatteryIndicator;
-	}
-
 	AsyncNotificationComponent* createAsyncNotificationComponent(bool actionLine = false);
 
-	bool isCalibratingGun()
-	{
-		return mCalibrationText != nullptr;
-	}
 	void setGunCalibrationState(bool isCalibrating);
 
 	// Mouse management

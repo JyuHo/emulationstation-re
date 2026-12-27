@@ -170,7 +170,6 @@ private:
 	int mMaxHeight;
 };
 
-
 // Meta data asset downloading stuff.
 class MDResolveHandle : public AsyncHandle
 {
@@ -182,10 +181,6 @@ public:
 
 	std::string getCurrentItem() {
 		return mCurrentItem;
-	}
-
-	std::string getCurrentSource() {
-		return mSource;
 	}
 
 	int getPercent() override {
@@ -260,9 +255,6 @@ public:
 	
 	static Scraper* getScraper(const std::string name = "");
 	static std::string getScraperName(Scraper* scraper);
-	
-	static int getScraperIndex(const std::string& name);
-	static std::string getScraperNameFromIndex(int index);
 
 	static std::vector<std::string> getScraperList();
 	static bool isValidConfiguredScraper();

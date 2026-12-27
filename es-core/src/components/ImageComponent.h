@@ -113,12 +113,10 @@ public:
 	std::string getImagePath() { return mPath; }
 	bool isTiled();
 
-	bool isLinear() { return mLinear; }
 	void setIsLinear(bool value) { mLinear = value; }
 
 	ThemeData::ThemeElement::Property getProperty(const std::string name) override;
 	void setProperty(const std::string name, const ThemeData::ThemeElement::Property& value) override;
-	void setTargetIsMax();
 	bool getTargetIsMax();
 
 	void setSaturation(float saturation);

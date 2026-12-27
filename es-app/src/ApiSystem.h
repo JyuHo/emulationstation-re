@@ -142,27 +142,14 @@ public:
 
     std::string getRootPassword();
 
+	std::pair<std::string, int> scrape(BusyComponent* ui);
 
-
-
-
-    std::pair<std::string, int> scrape(BusyComponent* ui);
-
-    virtual bool ping();
+	virtual bool ping();
 	virtual void setReadyFlag(bool ready = true);
 	virtual bool isReadyFlagSet();
 
-
-    virtual bool launchKodi(Window *window);
-    bool launchFileManager(Window *window);
-
-
-    // Gets a list of drives that are safe to unmount.
-    // Returns a vector of strings, each formatted as "DisplayName:MountPath"
-    std::vector<std::string> getEjectableDrives();
-
-    // Executes the eject command for a given mount path.
-    bool ejectDrive(const std::string& mountPath);
+	virtual bool launchKodi(Window* window);
+	bool launchFileManager(Window* window);
 
 	// Merges the specific drive mount path into the ROMs pool
     bool mergeDrive(const std::string& mountPath);
@@ -180,9 +167,6 @@ public:
 
 	virtual std::string getIpAddress();
 
-	// BlueTooth methods
-	virtual bool enableBluetooth();
-	virtual bool disableBluetooth();
 	virtual bool connectBluetoothDevice(const std::string& deviceName);
 	virtual bool disconnectBluetoothDevice(const std::string& deviceName);
 	virtual bool removeBluetoothDevice(const std::string& deviceName);
@@ -195,23 +179,13 @@ public:
 
 	virtual std::vector<std::string> getSystemInformations();
 
+	/* audio card */
+	bool setAudioOutputDevice(std::string device);
+	std::vector<std::string> getAvailableAudioOutputDevices();
+	bool setAudioOutputProfile(std::string profile);
+	std::vector<std::string> getAvailableAudioOutputProfiles();
 
-
-
-
-
-
-
-    /* audio card */
-    bool setAudioOutputDevice(std::string device);
-    std::vector<std::string> getAvailableAudioOutputDevices();
-    std::string getCurrentAudioOutputDevice();
-    bool setAudioOutputProfile(std::string profile);
-    std::vector<std::string> getAvailableAudioOutputProfiles();
-    std::string getCurrentAudioOutputProfile();
-
-    /* video output */
-    std::vector<std::string> getAvailableVideoOutputDevices();
+	/* video output */
 
 	// Themes
 	virtual std::vector<BatoceraTheme> getBatoceraThemesList();
@@ -227,12 +201,8 @@ public:
 	int getPdfPageCount(const std::string& fileName);
 	std::string extractPdfPage(const std::string& fileName, int page, int dpi) override;   // the picture of the page, empty if it cannot be read
 
-	virtual std::string getRunningArchitecture();
-	virtual std::string getRunningBoard();
-
 	std::pair<std::string, int> installBatoceraStorePackage(std::string name, const std::function<void(const std::string)>& func = nullptr);
 	std::pair<std::string, int> uninstallBatoceraStorePackage(std::string name, const std::function<void(const std::string)>& func = nullptr);
-
 
 	bool	getBrightness(std::vector<BrightnessDevice>& value);
 	void	setBrightness(BrightnessDevice value);
@@ -258,11 +228,8 @@ public:
 	std::vector<std::string> getWifiNetworks(bool scan = false);
 	std::string getConnectedWifiSsid();
 
-	bool downloadFile(const std::string url, const std::string fileName, const std::string label = "", const std::function<void(const std::string)>& func = nullptr);
-	
 	// Formating
 	int formatDisk(const std::string disk, const std::string format, const std::function<void(const std::string)>& func = nullptr);
-
 
 	virtual std::vector<std::string> getRetroachievementsSoundsList();
 	virtual std::vector<std::string> getVideoFilterList(const std::string& systemName, const std::string& emulator, const std::string& core);

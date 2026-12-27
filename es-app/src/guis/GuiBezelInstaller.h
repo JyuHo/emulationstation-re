@@ -10,8 +10,10 @@ class GuiBezelProjectEntry : public ComponentGrid
 public:
 	GuiBezelProjectEntry(Window* window, bezelproject::Entry& entry);
 
-	bool isInstallPending() { return mIsPending; }
-	bezelproject::Entry& getEntry() { return mEntry; }
+	bool isInstallPending()
+	{
+		return mIsPending;
+	}
 	virtual void setColor(unsigned int color);
 
 private:

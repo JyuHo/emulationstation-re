@@ -58,26 +58,9 @@ SaveStateConfigFile* SaveStateConfigFile::Instance()
 	return mInstance;
 }
 
-
 bool SaveStateConfigFile::isEnabled()
 {
 	return static_cast<bool>(Instance()->mLayouts);
-}
-
-bool SaveStateConfig::isDefaultConfig(SystemData* system)
-{
-	// The default state configuration has no emulator: it applies to the
-	// emulator the system normally uses.
-	if (emulator.empty())
-		return true;
-
-	auto defaultEmulator = system->getDefaultEmulator();
-	auto defaultCore = system->getDefaultCore();
-
-	if (core.empty())
-		return emulator == defaultEmulator;
-
-	return emulator == defaultEmulator && core == defaultCore;
 }
 
 bool SaveStateConfig::isActiveConfig(FileData* game)

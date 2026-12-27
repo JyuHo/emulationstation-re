@@ -102,12 +102,6 @@ std::set<std::string> RommCatalog::getSystemExtensions(const std::string& system
 	return it == sSystemExtensions.cend() ? std::set<std::string>() : it->second;
 }
 
-size_t RommCatalog::getInjectedCount()
-{
-	std::unique_lock<std::mutex> lock(sMutex);
-	return sRemoteGames.size();
-}
-
 bool RommCatalog::getRemoteGame(const std::string& path, RemoteGame& game)
 {
 	std::unique_lock<std::mutex> lock(sMutex);

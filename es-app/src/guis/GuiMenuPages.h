@@ -112,7 +112,6 @@ class GuiMenuPages
 	void openWifiNetworks(int cursorIndex = 0);
 	void openWifiNetwork(const std::string& slot, const std::function<void()>& onClose);
 	void openSystemInformations();
-	void openMultiScreensSettings();
 	void openDeveloperSettings();
 	void openMissingBiosSettings();
 	void exitKidMode();

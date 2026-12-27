@@ -133,14 +133,6 @@ Gun::~Gun()
 	}
 }
 
-Stabilizer* Gun::getStabilizer()
-{
-	if (m_pStabilizer == nullptr)
-		m_pStabilizer = new Stabilizer();
-
-	return m_pStabilizer;
-}
-
 bool Gun::isLastTickElapsed()
 {
 #ifdef HAVE_UDEV

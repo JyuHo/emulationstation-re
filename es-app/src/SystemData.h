@@ -163,8 +163,6 @@ class SystemData : public IKeyboardMapContainer, public IBindable
 	bool hasGamelist() const;
 	std::string getThemePath() const;
 
-	unsigned int getGameCount() const;
-
 	GameCountInfo* getGameCountInfo();
 	void updateDisplayedGameCount();
 
@@ -218,10 +216,6 @@ class SystemData : public IKeyboardMapContainer, public IBindable
 	void loadTheme();
 
 	FileFilterIndex* getIndex(bool createIndex);
-	void setIndex(FileFilterIndex* index)
-	{
-		mFilterIndex = index;
-	}
 
 	void deleteIndex();
 
@@ -303,7 +297,6 @@ class SystemData : public IKeyboardMapContainer, public IBindable
 	std::string getDefaultCore(const std::string& emulatorName = "");
 
 	std::string getLaunchCommand(const std::string& emulatorName, const std::string& coreName);
-	std::vector<std::string> getCoreNames(const std::string& emulatorName);
 
 	bool isCurrentFeatureSupported(EmulatorFeatures::Features feature);
 	bool isFeatureSupported(std::string emulatorName, std::string coreName, EmulatorFeatures::Features feature);
@@ -319,7 +312,6 @@ class SystemData : public IKeyboardMapContainer, public IBindable
 	}
 
 	static SystemData* loadSystem(const std::string& systemName, bool fullMode = true);
-	static std::map<std::string, std::string> getKnownSystemNames();
 
 	bool hasKeyboardMapping() override;
 	KeyMappingFile getKeyboardMapping() override;

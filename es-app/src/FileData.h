@@ -284,8 +284,10 @@ public:
 	inline bool isVirtualStorage() { return !mOwnsChildrens; }
 	inline bool isVirtualFolderDisplay() { return mIsDisplayableAsVirtualFolder && !mOwnsChildrens; }
 
-	void enableVirtualFolderDisplay(bool value) { mIsDisplayableAsVirtualFolder = value; };
-	bool isVirtualFolderDisplayEnabled() { return mIsDisplayableAsVirtualFolder; };
+	void enableVirtualFolderDisplay(bool value)
+	{
+		mIsDisplayableAsVirtualFolder = value;
+	};
 
 	FileData* FindByPath(const std::string& path);
 
@@ -315,7 +317,6 @@ public:
 
 private:
 	void getFilesRecursiveWithContext(std::vector<FileData*>& out, unsigned int typeMask, GetFileContext* filter, bool displayedOnly, SystemData* system, bool includeVirtualStorage) const;
-
 
 	std::vector<FileData*> mChildren;
 	bool	mOwnsChildrens;

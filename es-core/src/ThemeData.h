@@ -149,12 +149,9 @@ class ThemeData
 
 	static std::vector<GuiComponent*> makeExtras(const std::shared_ptr<ThemeData>& theme, const std::string& view, Window* window, bool forceLoad = false, ExtraImportType type = ExtraImportType::ALL_EXTRAS);
 
-	static const std::shared_ptr<ThemeData>& getDefault();
-
 	// Scans the theme directories and returns every theme set with its root path.
 	static std::map<std::string, ThemeSet> getThemeSets();
 	static std::string getThemeFromCurrentSet(const std::string& system);
-	static std::string getCurrentThemeRootPath();
 
 	bool hasSubsets()
 	{
