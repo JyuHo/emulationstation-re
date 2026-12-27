@@ -77,8 +77,10 @@ void GuiNetPlay::update(int deltaTime)
 
 	if (status != HttpReq::REQ_SUCCESS)
 	{
-		mWindow->pushGui(new GuiMsgBox(mWindow, _("FAILED") + std::string(" : ") + mLobbyRequest->getErrorMsg()));
+		const std::string error = mLobbyRequest->getErrorMsg();
 		mLobbyRequest.reset();
+		refreshList();   // those of the local network can still be played
+		mWindow->pushGui(new GuiMsgBox(mWindow, _("FAILED") + std::string(" : ") + error));
 		return;
 	}
 
@@ -94,6 +96,8 @@ void GuiNetPlay::update(int deltaTime)
 void GuiNetPlay::lanLobbyRequest()
 {
 	int port = Utils::String::toInteger(SystemConf::getInstance()->get("global.netplay.port"));
+	if (port <= 0)
+		port = 55435;   // of RetroArch
 
 	mLanLobbySocketTimeout = 0;
 

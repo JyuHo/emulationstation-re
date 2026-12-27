@@ -30,8 +30,8 @@
 
 #define WINDOW_WIDTH (float)Math::min(Renderer::getScreenHeight() * 1.125f, Renderer::getScreenWidth() * 0.90f)
 // The screen is a fullscreen menu with the lobby list and two buttons; a refresh keeps the same
-// object and fills the list again. The destructor only closes the discovery socket, since the
-// request and its thread are owned by the update loop.
+// object and fills the list again. The destructor waits for the thread that
+// reads the lobby, and closes the discovery socket.
 GuiNetPlay::GuiNetPlay(Window* window)
 	: GuiComponent(window), 
 	mLanLobbySocket(-1),
@@ -109,6 +109,14 @@ GuiNetPlay::GuiNetPlay(Window* window)
 
 GuiNetPlay::~GuiNetPlay()
 {
+	// the thread uses this page
+	mClosed = true;
+	if (mPopulateThread != nullptr)
+	{
+		mPopulateThread->join();
+		delete mPopulateThread;
+	}
+
 	if (mLanLobbySocket >= 0)
 	{
 

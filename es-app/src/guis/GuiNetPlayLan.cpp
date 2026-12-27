@@ -34,7 +34,7 @@ bool GuiNetPlay::populateFromLan()
 		if (ntohl(response.header) != DISCOVERY_RESPONSE_MAGIC)
 			continue;
 
-		LobbyAppEntry game;
+		LobbyAppEntry game = {};
 
 		game.isCrcValid = false;
 		game.core_name = response.core;
@@ -43,7 +43,8 @@ bool GuiNetPlay::populateFromLan()
 		snprintf(crcBuf, sizeof(crcBuf), "%08X", ntohl(response.content_crc));
 		game.game_crc = std::string(crcBuf);
 
-		FileData* file = getFileData(game.game_crc, true, game.core_name);
+		const bool isCrcKnown = game.game_crc != "00000000";
+		FileData* file = isCrcKnown ? getFileData(game.game_crc, true, game.core_name) : nullptr;
 		if (file == nullptr)
 		{
 			file = getFileData(response.content, false, game.core_name);
@@ -57,7 +58,7 @@ bool GuiNetPlay::populateFromLan()
 		if (file != nullptr)
 		{
 			std::string fileCRC = file->getMetadata(MetaDataId::Crc32);
-			if (game.game_crc == fileCRC)
+			if (isCrcKnown && game.game_crc == fileCRC)
 				game.isCrcValid = true;
 		}
 
@@ -65,8 +66,8 @@ bool GuiNetPlay::populateFromLan()
 		game.frontend = response.frontend;
 		game.ip = inet_ntoa(serverAddr.sin_addr);
 		game.country = "lan";
-		game.has_password = ntohl(response.has_password);
-		game.has_spectate_password = ntohl(response.has_password);
+		game.has_password = (ntohl(response.has_password) & 1) != 0;
+		game.has_spectate_password = (ntohl(response.has_password) & 2) != 0;
 		game.game_name = response.content;
 		game.retroarch_version = response.retroarch_version;
 		game.core_version = response.core_version;
@@ -76,11 +77,15 @@ bool GuiNetPlay::populateFromLan()
 
 		if (!std::any_of(mLanEntries.cbegin(), mLanEntries.cend(), [game](const LobbyAppEntry& entry)
 		        { return entry.country == "lan" && entry.ip == game.ip && entry.port == game.port && entry.username == game.username && entry.game_crc == game.game_crc; }))
+		{
 			mLanEntries.push_back(std::move(game));
+			changed = true;
+		}
 	}
 
-	if (changed)
-		populateList();
+	// else they are shown with those of the lobby
+	if (changed && mLobbyRequest == nullptr)
+		refreshList();
 
 	return true;
 }

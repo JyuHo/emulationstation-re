@@ -533,6 +533,7 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlayEntry.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlayEntry.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlayRequest.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlayRefresh.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlayList.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlayJson.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlayLan.cpp

@@ -7,6 +7,7 @@
 #include "LocaleES.h"
 #include "Settings.h"
 
+#include <algorithm>
 #include <memory>
 #include <string>
 #include <utility>
@@ -17,7 +18,8 @@ bool GuiNetPlay::populateList()
 
 	bool netPlayShowMissingGames = Settings::NetPlayShowMissingGames();
 
-	if (mLanEntries.size())
+	if (std::any_of(mLanEntries.cbegin(), mLanEntries.cend(), [](const LobbyAppEntry& game)
+	        { return game.fileData != nullptr; }))
 	{
 		mList->addGroup(_("LAN GAMES"), true);
 
@@ -36,6 +38,8 @@ bool GuiNetPlay::populateList()
 			mList->addRow(row);
 		}
 	}
+
+	mLanRows = mList->size();
 
 	for (auto& game : mLobbyEntries)
 	{

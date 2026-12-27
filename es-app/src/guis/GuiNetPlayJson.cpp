@@ -38,13 +38,16 @@ bool GuiNetPlay::populateFromJson(const std::string json)   // NOLINT(performanc
 	for (auto& item : items.GetArray())
 	{
 		const rapidjson::Value& fields = Utils::Json::member(item, "fields");
+		if (mClosed)
+			break;
+
 		if (!fields.IsObject())
 			continue;
 
 		// if (fields.HasMember("has_password") && fields["has_password"].IsBool() && fields["has_password"].GetBool())
 		//		continue;
 
-		LobbyAppEntry game;
+		LobbyAppEntry game = {};
 		game.isCrcValid = false;
 
 		if (fields.HasMember("host_method") && fields["host_method"].IsInt())
@@ -79,7 +82,7 @@ bool GuiNetPlay::populateFromJson(const std::string json)   // NOLINT(performanc
 		if (file != nullptr)
 		{
 			std::string fileCRC = file->getMetadata(MetaDataId::Crc32);
-			if (game.game_crc == fileCRC)
+			if (game.game_crc != "00000000" && game.game_crc == fileCRC)
 				game.isCrcValid = true;
 		}
 
