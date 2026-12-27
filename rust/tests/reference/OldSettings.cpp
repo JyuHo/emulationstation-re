@@ -1,18 +1,9 @@
-#include "Settings.h"
+// The first values of the settings, as the C++ code that es-utils/src/setting_values.rs replaced had them.
 
-#include "utils/Platform.h"
+#include "reference/OldSettings.h"
 
-#include <algorithm>
-
-// Populates every setting with its build-time default. The maps are cleared
-// first so a reload starts from a known state; command-line overrides are
-// applied by init() after this call.
-void Settings::setDefaults()
+old_settings::Settings::Settings(unsigned long long memory)
 {
-	mWasChanged = false;
-	mBoolMap.clear();
-	mIntMap.clear();
-
 	mBoolMap["BackgroundJoystickInput"] = false;
 	mBoolMap["CheckUpdatesAtStartup"] = true;
 	mBoolMap["ParseGamelistOnly"] = false;
@@ -21,8 +12,8 @@ void Settings::setDefaults()
 	mBoolMap["GroupCloneGames"] = false;
 	mBoolMap["ShowVersionSelectorOnLaunch"] = false;
 	mBoolMap["ShowVersionsIcon"] = true;
-	mBoolMap["IgnoreLeadingArticles"] = Settings::_IgnoreLeadingArticles;
-	mBoolMap["ShowFoldersFirst"] = Settings::_ShowFoldersFirst;
+	mBoolMap["IgnoreLeadingArticles"] = false;
+	mBoolMap["ShowFoldersFirst"] = true;
 	mBoolMap["DrawFramerate"] = false;
 	mBoolMap["RenderOnDemand"] = true;     // skip frames identical to the one on screen
 	mBoolMap["MenuBackdropBlur"] = true;   // frosted-glass background behind modal dialogs
@@ -48,12 +39,12 @@ void Settings::setDefaults()
 	mIntMap["MonitorID"] = -1;
 
 	mBoolMap["UseOSK"] = true;   // on screen keyboard
-	mBoolMap["DrawClock"] = Settings::_DrawClock;
-	mBoolMap["ClockMode12"] = Settings::_ClockMode12;
+	mBoolMap["DrawClock"] = true;
+	mBoolMap["ClockMode12"] = false;
 	mBoolMap["ShowControllerNotifications"] = true;
 	mBoolMap["ShowGunsNotifications"] = true;
-	mBoolMap["ShowControllerActivity"] = Settings::_ShowControllerActivity;
-	mBoolMap["ShowControllerBattery"] = Settings::_ShowControllerBattery;
+	mBoolMap["ShowControllerActivity"] = true;
+	mBoolMap["ShowControllerBattery"] = true;
 	mIntMap["SystemVolume"] = 95;
 	mBoolMap["Overscan"] = false;
 	mStringMap["Language"] = "";   // the one of the system
@@ -64,7 +55,7 @@ void Settings::setDefaults()
 	mStringMap["INPUT P5"] = "DEFAULT";
 	mStringMap["Overclock"] = "none";
 
-	mBoolMap["VSync"] = Settings::_VSync;
+	mBoolMap["VSync"] = true;
 	mStringMap["FolderViewMode"] = "never";
 	mStringMap["HiddenSystems"] = "";
 
@@ -89,7 +80,7 @@ void Settings::setDefaults()
 	mBoolMap["PackGamelists"] = false;
 	mBoolMap["BuildMultiDiskContentCache"] = false;
 
-	mBoolMap["ShowNetworkIndicator"] = Settings::_ShowNetworkIndicator;
+	mBoolMap["ShowNetworkIndicator"] = true;
 
 	mBoolMap["Debug"] = false;
 
@@ -104,7 +95,7 @@ void Settings::setDefaults()
 	mIntMap["ScraperMediaFilter"] = 1;
 	mIntMap["IndexDirectoryDepth"] = 0;   // 0 = unlimited
 
-	mIntMap["ScreenSaverTime"] = Settings::_ScreenSaverTime;
+	mIntMap["ScreenSaverTime"] = 5 * 60 * 1000;
 	mIntMap["FpsLimit"] = 0;
 	mIntMap["AntiAliasing"] = 0;
 	mIntMap["ScraperResizeWidth"] = 640;
@@ -112,7 +103,7 @@ void Settings::setDefaults()
 
 	// Dynamically scale MaxVRAM based on total system RAM
 	// getTotalSystemMemory returns bytes, divide by 1024^2 for MB
-	unsigned long long totalRamBytes = Utils::Platform::getTotalSystemMemory();
+	unsigned long long totalRamBytes = memory;
 	int totalRamMB = static_cast<int>(totalRamBytes / (1024ULL * 1024ULL));
 
 	// Fallback to 128MB VRAM if RAM detection fails (returns 0)
@@ -203,7 +194,7 @@ void Settings::setDefaults()
 	mBoolMap["VideoAudio"] = true;
 	mBoolMap["ScreenSaverVideoMute"] = false;
 	mBoolMap["VideoLowersMusic"] = true;
-	mBoolMap["VolumePopup"] = Settings::_VolumePopup;
+	mBoolMap["VolumePopup"] = true;
 	mBoolMap["RightStickVolume"] = true;
 
 	mIntMap["MusicVolume"] = 128;
@@ -245,7 +236,7 @@ void Settings::setDefaults()
 	mBoolMap["ThreadedLoading"] = true;
 	mBoolMap["AsyncImages"] = true;
 	mBoolMap["PreloadUI"] = false;
-	mBoolMap["PreloadMedias"] = Settings::_PreloadMedias;
+	mBoolMap["PreloadMedias"] = false;
 	mBoolMap["OptimizeVRAM"] = true;
 	mBoolMap["OptimizeVideo"] = true;
 
@@ -277,7 +268,7 @@ void Settings::setDefaults()
 	mStringMap["INPUT P8NAME"] = "DEFAULT";
 
 	// Audio settings
-	mBoolMap["audio.bgmusic"] = Settings::_BackgroundMusic;
+	mBoolMap["audio.bgmusic"] = true;
 	mBoolMap["audio.persystem"] = false;
 	mBoolMap["audio.display_titles"] = true;
 	mBoolMap["audio.thememusics"] = true;

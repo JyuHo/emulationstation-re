@@ -56,9 +56,7 @@ namespace
 		for (auto system : SystemData::sSystemVector)
 			system->setSystemViewMode("automatic", Vector2f(0, 0));
 
-		std::vector<std::string> settings;
-		for (const auto& setting : Settings::getInstance()->getStringMap())
-			settings.push_back(setting.first);
+		const auto settings = Settings::getInstance()->getTextNames();
 		std::vector<std::string> systems;
 		for (auto system : SystemData::sSystemVector)
 			systems.push_back(system->getName());

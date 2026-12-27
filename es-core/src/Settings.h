@@ -2,10 +2,10 @@
 #ifndef ES_CORE_SETTINGS_H
 #define ES_CORE_SETTINGS_H
 
-#include <map>
 #include <string>
 #include <vector>
 #include <set>
+#include "es_rust_settings.h"
 #include "utils/Delegate.h"
 
 // Non-cached settings macros
@@ -45,11 +45,11 @@ public:
 
 enum class SettingType
 {
-	Unknown,
-	String,
-	Int,
-	Float,
-	Bool	
+	Bool = ES_SETTING_BOOL,
+	Int = ES_SETTING_INT,
+	Float = ES_SETTING_FLOAT,
+	String = ES_SETTING_TEXT,
+	Unknown = ES_SETTING_NONE
 };
 
 //This is a singleton for storing settings.
@@ -58,13 +58,12 @@ class Settings
 public:
 	static Settings* getInstance();
 
-	void loadFile();
 	bool saveFile();
 
 	SettingType getSettingType(const std::string& name);
 	std::vector<std::string> getSettingsNames();
 
-	//You will get a warning if you try a get on a key that is not already present.
+	// Without a value: false, zero or an empty text
 	bool getBool(const std::string& name);
 	int getInt(const std::string& name);
 	float getFloat(const std::string& name);
@@ -75,7 +74,7 @@ public:
 	bool setFloat(const std::string& name, float value);
 	bool setString(const std::string& name, const std::string& value);
 
-	std::map<std::string, std::string>& getStringMap() { return mStringMap; }
+	std::vector<std::string> getTextNames();
 
 	// Cached settings using static fields. They must be implemented using IMPLEMENT_STATIC_xx_SETTING & updated with UPDATE_STATIC_xxx_SETTING
 	DECLARE_STATIC_BOOL_SETTING(DebugText)
@@ -135,24 +134,14 @@ private:
 
 	Settings();
 
-	//Clear everything and load default values.
-	void setDefaults();
+	EsSettings* mValues = nullptr;
 
-	std::map<std::string, bool> mBoolMap;
-	std::map<std::string, int> mIntMap;
-	std::map<std::string, float> mFloatMap;
-	std::map<std::string, std::string> mStringMap;
-
-	bool mWasChanged;
-
-	std::map<std::string, bool> mDefaultBoolMap;
-	std::map<std::string, int> mDefaultIntMap;
-	std::map<std::string, float> mDefaultFloatMap;
-	std::map<std::string, std::string> mDefaultStringMap;	
+	void loadFile();
+	bool set(const EsSetting& setting);
 
 	std::set<std::string> mHiddenSystems;
 
-	bool mLoaded;
+	bool mLoaded = false;   // the others are only told of what changes later
 	void updateCachedSetting(const std::string& name);
 };
 
