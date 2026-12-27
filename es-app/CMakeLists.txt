@@ -1384,6 +1384,7 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperResizeImage.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/HttpReq.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/Paths.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/PathsSystem.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsConfig.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsLookup.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemArchive.cpp
