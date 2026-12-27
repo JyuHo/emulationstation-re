@@ -53,10 +53,7 @@ class Genres
 	static bool genreExists(int id);
 	static bool genreExists(MetaDataList* file, int id);
 
-	static const std::vector<GameGenre*>& getGameGenres()
-	{
-		return mGameGenres;
-	}
+	static const std::vector<GameGenre*>& getGameGenres();
 
 	// By one of its names, in any language, or by a part of "genre / part". Null if it is unknown
 	static GameGenre* fromGenreName(const std::string& name);
@@ -64,10 +61,7 @@ class Genres
 	static GameGenre* getGameGenre(const std::string& id);
 
 	// For the functions of es_rust.h. Null if the file could not be read
-	static const EsGenres* names()
-	{
-		return mNames;
-	}
+	static const EsGenres* names();
 
 	static std::string genreStringFromIds(const std::vector<std::string>& ids, bool localized = true);
 

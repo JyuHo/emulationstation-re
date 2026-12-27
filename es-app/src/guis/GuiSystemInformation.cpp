@@ -6,15 +6,13 @@
 #include "ThemeData.h"
 #include "components/ComponentList.h"
 #include "components/TextComponent.h"
-#include "es_rust_views.h"
+#include "guis/SystemInformationRows.h"
 #include "renderers/Renderer.h"
 #include "resources/Font.h"
 #include "utils/FileSystemUtil.h"
-#include "utils/RustTexts.h"
 
 #include <memory>
-#include <utility>
-#include <vector>
+#include <string>
 
 namespace
 {
@@ -36,21 +34,6 @@ namespace
 		auto* system = ApiSystem::getInstance();
 		addValue(window, page, name, system->getFreeSpaceInfo(mountpoint), system->isAlmostFull(mountpoint));
 	}
-
-	void addSystem(Window* window, GuiSettings& page)
-	{
-		const auto lines = ApiSystem::getInstance()->getSystemInformations();
-		const auto views = Utils::RustText::views(lines);
-		std::vector<std::pair<std::string, std::string>> rows;
-		es_system_information({ views.data(), views.size() }, &rows, [](void* out, EsText name, EsText value)
-		    { static_cast<decltype(rows)*>(out)->emplace_back(Utils::RustText::text(name), Utils::RustText::text(value)); });
-		if (rows.empty())
-			return;
-
-		page.addGroup(_("SYSTEM"));
-		for (const auto& [name, value] : rows)
-			addValue(window, page, _(name.c_str()), value);
-	}
 }   // namespace
 
 GuiSystemInformation::GuiSystemInformation(Window* window)
@@ -63,7 +46,11 @@ GuiSystemInformation::GuiSystemInformation(Window* window)
 	for (const auto& disk : Utils::FileSystem::getDirContent("/media"))
 		addDisk(window, *this, _("DISK USAGE") + " " + disk, disk);
 
-	addSystem(window, *this);
+	const auto system = SystemInformationRows::read();
+	if (!system.empty())
+		addGroup(_("SYSTEM"));
+	for (const auto& [name, value] : system)
+		addValue(window, *this, _(name.c_str()), value);
 
 	addGroup(_("VIDEO DRIVER"));
 	for (const auto& [name, value] : Renderer::getDriverInformation())

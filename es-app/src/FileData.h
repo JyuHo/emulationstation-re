@@ -10,6 +10,7 @@
 #include <vector>
 #include <stack>
 #include "KeyboardMapping.h"
+#include "LaunchGameOptions.h"
 #include "SystemData.h"
 #include "SaveState.h"
 #include "BindingManager.h"
@@ -33,58 +34,11 @@ enum FileChangeType
 	FILE_SORTED
 };
 
-enum NetPlayMode
-{
-	DISABLED,
-	CLIENT,
-	SERVER,	
-	SPECTATOR
-};
-
-class Challenge;
-struct VersusMatch;
-
 struct GetFileContext
 {
 	bool showHiddenFiles;
 	bool filterKidGame;
 	std::set<std::string> hiddenExtensions;
-};
-
-struct LaunchGameOptions
-{
-	LaunchGameOptions()
-	{
-		netPlayMode = NetPlayMode::DISABLED;
-		port = 0;
-		saveStateInfo = nullptr;
-		isSaveStateInfoTemporary = false;
-		forceShowSaveState = false;
-		versionSelected = false;
-	}
-
-	int netPlayMode;
-	std::string ip;
-	int port;
-	std::string session;
-
-	std::string core;
-	std::string netplayClientPassword;
-
-	SaveState*	saveStateInfo;
-	bool isSaveStateInfoTemporary;
-	bool forceShowSaveState;
-	bool versionSelected;   // parent / clone group: the version to launch is already chosen
-
-	std::shared_ptr<const Challenge> challenge;   // played for its ranking: the emulator is locked
-	std::vector<int64_t> challengeScores;         // the scores to beat
-	std::shared_ptr<const VersusMatch> versus;    // a match against a friend: the emulator is locked too
-
-	// No save state, control center, nor RomM saves
-	bool isLocked() const
-	{
-		return challenge != nullptr || versus != nullptr;
-	}
 };
 
 class FolderData;

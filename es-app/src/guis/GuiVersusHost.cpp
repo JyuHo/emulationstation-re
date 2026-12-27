@@ -1,3 +1,5 @@
+// The page of the player who creates a match against a friend: it makes the code of the match, shows it, then
+// starts the game or waits for the friend.
 #include "es_rust.h"
 #include "guis/GuiVersus.h"
 
@@ -12,6 +14,8 @@
 
 void GuiVersusHost::show(Window* window, const std::shared_ptr<const Versus>& versus, FileData* game)
 {
+	// The prints of the game and of the emulator say whether both players have the same ones. To read the files can
+	// take a few seconds, so it is done behind a window that waits.
 	using Prints = std::optional<EsVersusPrints>;
 	window->pushGui(new GuiLoading<Prints>(window, _("PLEASE WAIT"), [versus, game](IGuiLoadingHandler*) -> Prints
 	    {
@@ -26,6 +30,7 @@ void GuiVersusHost::show(Window* window, const std::shared_ptr<const Versus>& ve
 			    GuiVersus::showError(window, VersusProgram::notInstalled(*versus));
 			    return;
 		    }
+		    // the name of the host has the prints: the other ES compares them with its own
 		    auto match = std::make_shared<VersusMatch>();
 		    match->versus = versus;
 		    match->nickname = VersusGames::hostName(*code, *prints);
@@ -38,6 +43,7 @@ GuiVersusHost::GuiVersusHost(Window* window, const std::shared_ptr<const VersusM
 {
 	setSubTitle(match->versus->name + "\n" + _("Give this code to your friend, then start the game."));
 
+	// Flycast only plays through the server
 	if (match->versus->isFlycast)
 	{
 		addWithDescription(_("START"), _("Player 1. The match goes through the server of ES-RE: nobody sees your IP address. The settings of the emulator are locked for both players."), nullptr, [this, match, game, code]
@@ -45,6 +51,7 @@ GuiVersusHost::GuiVersusHost(Window* window, const std::shared_ptr<const VersusM
 		return;
 	}
 
+	// RetroArch can also play straight between two computers of the same network
 	auto network = std::make_shared<OptionListComponent<bool>>(mWindow, _("WHERE IS YOUR FRIEND?"), false);
 	network->add(_("ON THE INTERNET"), true, true);
 	network->add(_("ON THE SAME NETWORK"), false, false);
