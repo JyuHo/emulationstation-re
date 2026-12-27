@@ -38,6 +38,8 @@ public:
 protected:
 	void centerWindow();
 	void loadGrid();
+	void reload();
+	bool hasFile() const;
 
 	std::shared_ptr<ImageGridComponent<SaveStateItem>> mGrid;
 	std::shared_ptr<ThemeData> mTheme;

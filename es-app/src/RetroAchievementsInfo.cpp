@@ -36,7 +36,7 @@ RetroAchievementInfo RetroAchievements::toRetroAchivementInfo(UserSummary& ret)
 
 	for (const auto& played : ret.RecentlyPlayed)
 	{
-		RetroAchievementGame rg;
+		RetroAchievementGame rg = {};
 		rg.id = played.GameID;
 
 		if (!played.ImageIcon.empty())
