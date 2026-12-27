@@ -4,9 +4,11 @@
 
 #include "HelpPrompt.h"
 #include "InputConfig.h"
+#include "PostedFunctions.h"
 #include "Settings.h"
 #include "math/Vector2f.h"
 #include "math/Vector2i.h"
+#include <atomic>
 #include <memory>
 #include <functional>
 
@@ -95,10 +97,7 @@ class Window
 
 	void normalizeNextUpdate();
 
-	inline bool isSleeping() const
-	{
-		return mSleeping;
-	}
+	bool isSleeping();   // a function that is posted wakes it
 	bool getAllowSleep();
 	void setAllowSleep(bool sleep);
 
@@ -165,20 +164,14 @@ class Window
   private:
 	std::vector<GuiComponent*> hitTest(int x, int y);
 
-	void processPostedFunctions();
 	void renderSindenBorders();
 
 	std::vector<AsyncNotificationComponent*> mAsyncNotificationComponent;
 	void updateAsyncNotifications(int deltaTime);
 	void renderAsyncNotifications(const Transform4x4f& trans);
 
-	struct PostedFunction
-	{
-		std::function<void()> func;
-		void* container;
-	};
-
-	std::vector<PostedFunction> mFunctions;
+	PostedFunctions mPosted;
+	std::atomic<bool> mHasPosted = false;
 
 	std::vector<GuiInfoPopup*> mNotificationPopups;
 	void updateNotificationPopups(int deltaTime);

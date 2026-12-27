@@ -53,7 +53,7 @@ void Window::update(int deltaTime)
 		}
 	}
 
-	processPostedFunctions();
+	TRYCATCH("processPostedFunction", mPosted.run())
 	processSongTitleNotifications();
 	processNotificationMessages();
 
