@@ -13,7 +13,6 @@
 #include "components/ImageGridComponent.h"
 #include "SystemData.h"
 
-// The list of the systems: a carousel, a grid or a list of texts. It has none when there is no game.
 class ControlWrapper
 {
 public:
@@ -84,30 +83,30 @@ public:
 	{ 
 		if (mText) return mText->size();
 		if (mGrid) return mGrid->size();
-		return mCarousel ? mCarousel->size() : 0;
+		return mCarousel->size();
 	}
 
 	// GuiComponent wrapped methods
-	std::vector<HelpPrompt> getHelpPrompts() { return mComp ? mComp->getHelpPrompts() : std::vector<HelpPrompt>(); }
-	float getZIndex() const { return mComp ? mComp->getZIndex() : 0.0f; }
-	bool input(InputConfig* config, Input input) { return mComp && mComp->input(config, input); }
-	void update(int deltaTime) { if (mComp) mComp->update(deltaTime); }
-	void render(const Transform4x4f& parentTrans) { if (mComp) mComp->render(parentTrans); }
-	void onShow() { if (mComp) mComp->onShow(); }
-	void onHide() { if (mComp) mComp->onHide(); }
-	bool onMouseClick(int button, bool pressed, int x, int y) { return mComp && mComp->onMouseClick(button, pressed, x, y); }
-	void onMouseMove(int x, int y) { if (mComp) mComp->onMouseMove(x, y); }
-	bool onMouseWheel(int delta) { return mComp && mComp->onMouseWheel(delta); }
-	bool hitTest(int x, int y, Transform4x4f& parentTransform, std::vector<GuiComponent*>* pResult) { return mComp && mComp->hitTest(x, y, parentTransform, pResult); }
-	void applyTheme(const std::shared_ptr<ThemeData>& theme, const std::string& view, const std::string& element, unsigned int properties) { if (mComp) mComp->applyTheme(theme, view, element, properties); }
-	bool finishAnimation(unsigned char slot) { return mComp && mComp->finishAnimation(slot); }
-	void setZIndex(float z) { if (mComp) mComp->setZIndex(z); }
-	void setDefaultZIndex(float z) { if (mComp) mComp->setDefaultZIndex(z); }
+	std::vector<HelpPrompt> getHelpPrompts() { return mComp->getHelpPrompts(); }
+	float getZIndex() const { return mComp->getZIndex(); }
+	bool input(InputConfig* config, Input input) { return mComp->input(config, input); }
+	void update(int deltaTime) { mComp->update(deltaTime); }
+	void render(const Transform4x4f& parentTrans) { mComp->render(parentTrans); }
+	void onShow() { mComp->onShow(); }
+	void onHide() { mComp->onHide(); }
+	bool onMouseClick(int button, bool pressed, int x, int y) { return mComp->onMouseClick(button, pressed, x, y); }
+	void onMouseMove(int x, int y) { mComp->onMouseMove(x, y); }
+	bool onMouseWheel(int delta) { return mComp->onMouseWheel(delta); }
+	bool hitTest(int x, int y, Transform4x4f& parentTransform, std::vector<GuiComponent*>* pResult) { return mComp->hitTest(x, y, parentTransform, pResult); }
+	void applyTheme(const std::shared_ptr<ThemeData>& theme, const std::string& view, const std::string& element, unsigned int properties) { mComp->applyTheme(theme, view, element, properties); }
+	bool finishAnimation(unsigned char slot) { return mComp->finishAnimation(slot); }
+	void setZIndex(float z) { return mComp->setZIndex(z); }
+	void setDefaultZIndex(float z) { return mComp->setDefaultZIndex(z); }
 
-	void setSize(float w, float h) { if (mComp) mComp->setSize(w, h); }
-	void setPosition(float x, float y, float z = 0.0f) { if (mComp) mComp->setPosition(x, y, z); }
-	Vector3f getPosition() const { return mComp ? mComp->getPosition() : Vector3f(); }
-	Vector2f getSize() const { return mComp ? mComp->getSize() : Vector2f(); }
+	void setSize(float w, float h) { mComp->setSize(w, h); }
+	void setPosition(float x, float y, float z = 0.0f) { mComp->setPosition(x, y, z); }
+	Vector3f getPosition() const { return mComp->getPosition(); }
+	Vector2f getSize() const { return mComp->getSize(); }
 
 	void clear()
 	{
@@ -121,7 +120,7 @@ public:
 	{
 		if (mText) return mText->getCursorIndex();
 		if (mGrid) return mGrid->getCursorIndex();
-		return mCarousel ? mCarousel->getCursorIndex() : -1;
+		return mCarousel->getCursorIndex();
 	}
 
 	void setCursor(SystemData* system)
@@ -135,7 +134,7 @@ public:
 	{
 		if (mText) return mText->getScrollingVelocity();
 		if (mGrid) return mGrid->getScrollingVelocity();
-		return mCarousel ? mCarousel->getScrollingVelocity() : 0;
+		return mCarousel->getScrollingVelocity();
 	}
 
 	void stopScrolling()
@@ -149,14 +148,14 @@ public:
 	{
 		if (mText) return mText->getSelected();
 		if (mGrid) return mGrid->getSelected();
-		return mCarousel ? dynamic_cast<SystemData*>(mCarousel->getActiveObject()) : nullptr;
+		return dynamic_cast<SystemData*>(mCarousel->getActiveObject());
 	}
 
 	void moveSelectionBy(int count)
 	{
 		if (mText) mText->moveSelectionBy(count);
 		else if (mGrid) mGrid->moveSelectionBy(count);
-		else if (mCarousel) mCarousel->moveSelectionBy(count);
+		else mCarousel->moveSelectionBy(count);
 	}
 
 	std::vector<SystemData*> getObjects()

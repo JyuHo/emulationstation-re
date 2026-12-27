@@ -75,6 +75,7 @@ foreach ($game in 'nes\Un été.nes', 'megadrive\Game.md') {
     New-Item -ItemType File -Force "$userHome\ROMs\$game" | Out-Null
 }
 Show-FirstScreen first-screen 20 { param($es) $null = $es.CloseMainWindow() }
-$logs = Get-ChildItem -Recurse $userHome -Filter 'es_log.txt'
-$logs | ForEach-Object { Get-Content $_ | Write-Host }
-if ($logs | Select-String -Quiet 'No systems found') { throw 'ES did not find the games' }
+# the log before it is the one of the message without games
+$log = Get-ChildItem -Recurse $userHome -Filter 'es_log.txt*' | Sort-Object LastWriteTime | Select-Object -Last 1
+Get-Content $log | Write-Host
+if (Select-String -Quiet 'No systems found' $log) { throw 'ES did not find the games' }

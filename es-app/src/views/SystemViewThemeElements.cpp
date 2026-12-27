@@ -34,6 +34,16 @@
 #include "guis/GuiRetroAchievements.h"
 #include "components/CarouselComponent.h"
 
+CarouselComponent* SystemView::newCarousel()
+{
+	auto carousel = new CarouselComponent(mWindow);
+	carousel->setDefaultBackground(0xFFFFFFD8, 0xFFFFFFD8, true);
+	carousel->setThemedContext("logo", "logoText", "systemcarousel", "carousel", CarouselType::HORIZONTAL, CarouselImageSource::IMAGE);
+	carousel->setCursorChangedCallback([this](CursorState state)
+	    { onCursorChanged(state); });
+	return carousel;
+}
+
 void SystemView::getViewElements(const std::shared_ptr<ThemeData>& theme)
 {
 	LOG(LogDebug) << "SystemView::getViewElements()";
@@ -73,15 +83,7 @@ void SystemView::getViewElements(const std::shared_ptr<ThemeData>& theme)
 		else
 		{
 			if (!mCarousel.isCarousel())
-			{
-				auto carouselNative = new CarouselComponent(mWindow);
-				carouselNative->setDefaultBackground(0xFFFFFFD8, 0xFFFFFFD8, true);
-				carouselNative->setThemedContext("logo", "logoText", "systemcarousel", "carousel", CarouselType::HORIZONTAL, CarouselImageSource::IMAGE);
-				carouselNative->setCursorChangedCallback([this](CursorState state)
-				    { onCursorChanged(state); });
-
-				mCarousel.attach(carouselNative);
-			}
+				mCarousel.attach(newCarousel());
 
 			getDefaultElements();
 

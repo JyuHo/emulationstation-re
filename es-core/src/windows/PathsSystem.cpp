@@ -26,7 +26,6 @@ namespace
 	}
 }   // namespace
 
-// The command may only have the name of ES, that Windows found by itself
 std::string PathsSystem::program(const std::string& command)
 {
 	std::array<wchar_t, 32768> file{};
@@ -35,7 +34,6 @@ std::string PathsSystem::program(const std::string& command)
 	return Utils::FileSystem::getGenericPath(Windows::toUtf8(file.data()));
 }
 
-// Released, ES has emulationstation.exe alone, data/ and libs/ (see packaging/windows/gather.sh)
 std::string PathsSystem::filesFolder(const std::string& programFolder)
 {
 	const std::string data = programFolder + "/data";
@@ -66,7 +64,6 @@ std::vector<std::string> PathsSystem::configFolders()
 	return { folder(L"PROGRAMDATA", "C:/ProgramData") + APP };
 }
 
-// Near the program, or in the tree "cmake --install" makes
 std::vector<std::string> PathsSystem::dataFolders()
 {
 	const std::string program = Utils::FileSystem::getParent(PathsSystem::program("."));

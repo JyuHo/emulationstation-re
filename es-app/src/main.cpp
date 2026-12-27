@@ -229,7 +229,7 @@ int main(int argc, char* argv[])
 
 	// tts
 	TextToSpeech::getInstance()->enable(Settings::getInstance()->getBool("TTS"), false);
-	
+
 	if (errorMsg.empty())
 	{
 		if (splashScreen)
