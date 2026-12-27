@@ -6,6 +6,7 @@
 
 #include "InputManager.h"
 #include "FileData.h"
+#include "GamePause.h"
 #include "LocaleES.h"
 #include "Log.h"
 #include "SaveStateRepository.h"
@@ -98,7 +99,8 @@ void ControlCenter::show()
 
 	// Wait for the compositor to activate the overlay before freezing the game. A stopped game
 	// can leave the focus chain without an active window, and KWin then restacks the game above
-	// the sidebar. Once ES has the focus, pausing the game keeps it from receiving menu inputs.
+	// the sidebar. Once ES has the focus, pausing the game keeps it from receiving menu inputs:
+	// the loop below does it, when the buttons that opened the panel are released.
 	bool focused = false;
 	for (int i = 0; i < 25 && !focused; ++i)
 	{
@@ -111,9 +113,6 @@ void ControlCenter::show()
 		}
 	}
 	LOG(LogInfo) << "ControlCenter: input focus " << (focused ? "yes" : "no");
-
-	if (mPauseGame)
-		mPauseGame(true);
 
 	// Prefer the system mixer of the desktop (PipeWire/PulseAudio) over ES's ALSA mixer: the
 	// game owns the audio device, and the ES mixer is closed while it runs.
@@ -153,14 +152,13 @@ void ControlCenter::show()
 	if (saveStatesAvailable)
 		buildSaveStates();
 
-	bool gamePaused = true;
-	auto setGamePaused = [this, &gamePaused](bool paused)
+	bool isPauseWanted = true;
+	GamePause pause;
+	auto followPause = [this, &isPauseWanted, &pause](int elapsed)
 	{
-		if (gamePaused == paused)
-			return;
-		gamePaused = paused;
-		if (mPauseGame)
-			mPauseGame(paused);
+		const GamePause::Order order = pause.follow(isPauseWanted, isAnyButtonHeld(), elapsed);
+		if (order != GamePause::Order::Nothing && mPauseGame)
+			mPauseGame(order == GamePause::Order::Stop);
 	};
 
 	GuiControlCenter* gui = nullptr;
@@ -186,10 +184,10 @@ void ControlCenter::show()
 	    },
 	    [this]
 	    { createSaveState(); },
-	    [&setGamePaused](bool waiting)
+	    [&isPauseWanted](bool waiting)
 	    {
 		    // The emulator must run to receive its own Hotkey + Y chord.
-		    setGamePaused(!waiting);
+		    isPauseWanted = !waiting;
 	    });
 
 	// The chord that opened the panel may still be in the event queue; the select release would
@@ -211,7 +209,7 @@ void ControlCenter::show()
 			SDL_Delay(1000);
 			buildSaveStates();
 			gui->finishSaveState(displaySaveStates(), saveStatesAvailable);
-			setGamePaused(true);
+			isPauseWanted = true;
 
 			// The save chord is also a normal Y press in the sidebar. Drop the events that were
 			// queued while it was waiting, then wait for the buttons to be released.
@@ -248,6 +246,7 @@ void ControlCenter::show()
 		const int now = SDL_GetTicks();
 		const int deltaTime = std::max(1, now - lastTime);
 		lastTime = now;
+		followPause(deltaTime);
 
 		mWindow->update(deltaTime);
 		mWindow->render();
