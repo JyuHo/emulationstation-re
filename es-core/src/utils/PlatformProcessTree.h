@@ -24,6 +24,10 @@ namespace Utils
 		// An empty match or launchId finds nothing.
 		void addMatchingProcesses(std::vector<pid_t>& tree, const std::string& match, const std::string& launchId);
 
+		// The game itself in tree: not the shells and pipes that wrap it, and an AppImage runtime
+		// only when nothing else is found.
+		std::vector<pid_t> gameProcesses(const std::vector<pid_t>& tree);
+
 		// Completes tree with addMatchingProcesses(), then sends signal to each of its processes
 		// and to the process group of root.
 		void signalGame(std::vector<pid_t>& tree, pid_t root, const std::string& match, const std::string& launchId, int signal);
