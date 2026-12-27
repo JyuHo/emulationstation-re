@@ -252,7 +252,7 @@ Rules for generators:
 * Write only in `launch.paths.configs.join("<emulator>")`, never in the player's own emulator
   configuration, and with `files::write`: a full disk must not empty a file.
 * Give an `Error` with a message the player can act on (which BIOS is missing, which package to install).
-* Spell the names of the options in full: `features/build_es_features.py` looks for them in the sources.
+* Spell the names of the options in full: `features/check_es_features.py` looks for them in the sources.
 
 Building and testing
 --------------------

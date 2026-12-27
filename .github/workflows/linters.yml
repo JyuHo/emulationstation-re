@@ -88,6 +88,9 @@ jobs:
             exit 1
           fi
 
+      - name: Check the options of the emulators
+        run: python3 features/check_es_features.py
+
   rust:
     name: rustfmt and clippy
     runs-on: ubuntu-24.04

@@ -138,7 +138,7 @@ const TUNING: &[(&str, Value)] = &[
     ("Product ID", Both("616")),
 ];
 
-/// The options of each player, in full: `build_es_features.py` looks for them
+/// The options of each player, in full: `check_es_features.py` looks for them
 const OPTIONS: [(&str, &str); 7] = [
     ("rpcs3_controller1", "rpcs3_rumble1"),
     ("rpcs3_controller2", "rpcs3_rumble2"),
