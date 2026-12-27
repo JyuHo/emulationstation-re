@@ -54,6 +54,7 @@ pub mod game_filters;
 pub mod game_id;
 pub mod game_name;
 pub mod game_order;
+pub mod game_pause;
 pub mod game_versions;
 pub mod game_views;
 pub mod gamelist;

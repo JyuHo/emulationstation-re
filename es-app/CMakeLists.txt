@@ -329,6 +329,7 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterMelonDS.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterMelonDSStates.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterShow.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterHeld.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterHide.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/PadToKey.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/PadToKeyActions.cpp

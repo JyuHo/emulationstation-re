@@ -99,6 +99,22 @@ extern "C"
 	void es_panel_fill_content(const EsPanel* panel, EsPanelContent* content);   // all but the sizes and the memory
 	void es_panel_follow_layout(EsPanel* panel, const EsPanelLayout* layout);
 	void es_panel_fill_state(const EsPanel* panel, EsPanelState* state);   // all but the colors and the memory
+
+	// The game under the panel stops once it has seen all the buttons released (es-utils/src/game_pause.rs)
+	enum class EsPauseOrder : uint8_t
+	{
+		Nothing,
+		Stop,
+		Resume,
+	};
+	struct EsGamePause   // C++ only keeps it
+	{
+		bool isStopped;
+		bool isFree;
+		int32_t released;
+		int32_t waited;
+	};
+	EsPauseOrder es_game_pause_follow(EsGamePause* pause, bool isWanted, bool isHeld, int32_t elapsed);   // in milliseconds
 }
 
 #endif   // ES_RUST_PANEL_STATE_H

@@ -2,6 +2,7 @@
 
 use crate::settings_page::Label;
 use crate::text::{Text, Texts};
+use es_utils::game_pause::{GamePause, Order};
 use es_utils::side_panel::{Content, Layout};
 use es_utils::side_panel_drawing::State;
 use es_utils::side_panel_state::{self as panel, Answer, Key, Options, Panel, Row, Save};
@@ -27,6 +28,17 @@ pub extern "C" fn es_panel_press(panel: &mut Panel, key: Key) -> Answer {
 #[no_mangle]
 pub extern "C" fn es_panel_set_saves(panel: &mut Panel, saves: i32, has_saves: bool) {
     panel.set_saves(saves, has_saves);
+}
+
+/// Says when the game under the panel stops. The times are in milliseconds.
+#[no_mangle]
+pub extern "C" fn es_game_pause_follow(
+    pause: &mut GamePause,
+    is_wanted: bool,
+    is_held: bool,
+    elapsed: i32,
+) -> Order {
+    pause.follow(is_wanted, is_held, elapsed)
 }
 
 /// The emulator made its save.
