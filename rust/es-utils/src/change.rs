@@ -23,6 +23,15 @@ fn kind(path: &[u8]) -> Option<FileType> {
         .map(|info| info.file_type())
 }
 
+/// The system does not put a file in the place of a folder, nor the opposite. Windows does not even replace an empty folder.
+fn must_leave(from: &[u8], to: &[u8]) -> bool {
+    let is_folder = |path| kind(path).map(|kind| kind.is_dir());
+    match (is_folder(from), is_folder(to)) {
+        (Some(from), Some(to)) => from != to || (cfg!(windows) && to),
+        _ => false,
+    }
+}
+
 impl Changer<'_> {
     fn forget(self, path: &[u8]) {
         if let Some(cache) = self.cache {
@@ -71,7 +80,7 @@ impl Changer<'_> {
         if kind(&path).is_some_and(|kind| kind.is_dir()) {
             return self.remove_folder(&path);
         }
-        self.remove_with(&path, |path| fs::remove_file(path))
+        self.remove_with(&path, os::remove_file)
     }
 
     /// Removes all it can of a folder. The links in it are removed, but never what they lead to.
@@ -117,13 +126,7 @@ impl Changer<'_> {
         }
         let rename = || fs::rename(to_path(&from), to_path(&to));
         let mut result = rename();
-        let other_kind = result.as_ref().is_err_and(|error| {
-            matches!(
-                error.kind(),
-                ErrorKind::IsADirectory | ErrorKind::NotADirectory
-            )
-        });
-        if overwrite && other_kind {
+        if overwrite && result.is_err() && must_leave(&from, &to) {
             result = self.remove(&to).and_then(|()| rename());
         }
         match self.cache {

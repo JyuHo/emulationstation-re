@@ -171,14 +171,11 @@ mod tests {
         fs::create_dir_all(folder.join("root/sub")).unwrap();
         let folder = os::canonicalize(folder).unwrap();
         os::symlink(&folder, folder.join("root/out")).unwrap();
-        let root = folder.join("root");
+        let root = os::path_bytes(&folder.join("root")).into_owned();
+        let name = std::str::from_utf8(&root).unwrap();
         let resolve = |path: &str, must_exist| {
-            let path = resolve(root.as_os_str().as_bytes(), path.as_bytes(), must_exist)?;
-            Some(
-                String::from_utf8(path)
-                    .unwrap()
-                    .replace(root.to_str().unwrap(), "R"),
-            )
+            let path = resolve(&root, path.as_bytes(), must_exist)?;
+            Some(String::from_utf8(path).unwrap().replace(name, "R"))
         };
         assert_eq!(resolve("", true).as_deref(), Some("R"));
         assert_eq!(resolve("./sub//new", false).as_deref(), Some("R/sub/new"));

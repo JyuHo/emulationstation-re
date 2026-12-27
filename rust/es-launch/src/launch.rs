@@ -347,7 +347,15 @@ pub mod tests {
             is_x86_64: true,
             is_arm64: false,
             system: System {
-                variable: |name| (name == "PATH").then(|| b"/none::/bin".to_vec()),
+                variable: |name| {
+                    (name == "PATH").then(|| {
+                        if cfg!(windows) {
+                            b"/none;;/bin".to_vec()
+                        } else {
+                            b"/none::/bin".to_vec()
+                        }
+                    })
+                },
                 is_executable: |path| path.starts_with("/bin"),
             },
         }

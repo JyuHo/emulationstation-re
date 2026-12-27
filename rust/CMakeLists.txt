@@ -611,6 +611,7 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommJson.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommUrl.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/Paths.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/PathsSystem.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonDocument.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValue.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValueEdit.cpp

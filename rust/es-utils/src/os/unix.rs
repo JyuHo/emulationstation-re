@@ -2,7 +2,7 @@
 
 use std::borrow::Cow;
 use std::fs::{self, DirBuilder, File, Metadata, OpenOptions, Permissions};
-use std::io;
+use std::io::{self, Read};
 use std::os::unix::fs::{fchown, DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt};
 use std::path::Path;
 
@@ -10,6 +10,16 @@ pub use std::fs::canonicalize;
 pub use std::os::fd::{AsRawFd, RawFd};
 pub use std::os::unix::ffi::{OsStrExt, OsStringExt};
 pub use std::os::unix::fs::{symlink, FileExt};
+
+/// Bytes that nobody can guess
+pub fn random(bytes: &mut [u8]) -> io::Result<()> {
+    File::open("/dev/urandom")?.read_exact(bytes)
+}
+
+/// Removes a file or a link
+pub fn remove_file(path: &Path) -> io::Result<()> {
+    fs::remove_file(path)
+}
 
 /// A whole path, as ES writes it
 pub fn path_bytes(path: &Path) -> Cow<'_, [u8]> {

@@ -1,12 +1,13 @@
 //! Windows
 
 use std::borrow::Cow;
-use std::ffi::{OsStr, OsString};
+use std::ffi::{c_void, OsStr, OsString};
 use std::fs::{self, File, Metadata, OpenOptions};
 use std::io::{self, ErrorKind};
 use std::os::windows::fs as windows;
 use std::os::windows::io::AsRawSocket;
 use std::path::{Path, PathBuf};
+use std::ptr::null_mut;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// A name in UTF-8, as the one of Unix
@@ -72,6 +73,34 @@ impl<T: AsRawSocket> AsRawFd for T {
     fn as_raw_fd(&self) -> RawFd {
         i32::try_from(self.as_raw_socket()).unwrap_or(-1)
     }
+}
+
+#[link(name = "bcrypt")]
+extern "system" {
+    fn BCryptGenRandom(algorithm: *mut c_void, bytes: *mut u8, length: u32, flags: u32) -> i32;
+}
+
+/// Bytes that nobody can guess
+#[allow(unsafe_code)]
+pub fn random(bytes: &mut [u8]) -> io::Result<()> {
+    const SYSTEM_PREFERRED: u32 = 2;
+    let length = u32::try_from(bytes.len()).map_err(io::Error::other)?;
+    // SAFETY: `bytes` has this length, and with this flag there is no algorithm to give
+    let status =
+        unsafe { BCryptGenRandom(null_mut(), bytes.as_mut_ptr(), length, SYSTEM_PREFERRED) };
+    if status < 0 {
+        return Err(io::Error::other("Windows gives no random bytes"));
+    }
+    Ok(())
+}
+
+/// Removes a file or a link. For Windows, a link to a folder is a folder.
+pub fn remove_file(path: &Path) -> io::Result<()> {
+    let kind = fs::symlink_metadata(path)?.file_type();
+    if windows::FileTypeExt::is_symlink_dir(&kind) {
+        return fs::remove_dir(path);
+    }
+    fs::remove_file(path)
 }
 
 /// A whole path, as ES writes it
@@ -142,8 +171,10 @@ pub fn create_folders(path: &Path) -> io::Result<()> {
 
 /// Windows only allows links to an administrator, or in its developer mode
 pub fn symlink(target: impl AsRef<Path>, link: impl AsRef<Path>) -> io::Result<()> {
-    let (target, link) = (target.as_ref(), link.as_ref());
-    let place = link.parent().unwrap_or(link).join(target);
+    // `Path` accepts `/`, but not the links
+    let target: PathBuf = target.as_ref().components().collect();
+    let link = link.as_ref();
+    let place = link.parent().unwrap_or(link).join(&target);
     if place.is_dir() {
         windows::symlink_dir(target, link)
     } else {

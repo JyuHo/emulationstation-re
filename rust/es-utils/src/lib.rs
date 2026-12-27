@@ -1,5 +1,6 @@
-//! Helpers of EmulationStation-RE. No C++ here, and no unsafe code: `es-ffi` does the bridging.
-#![forbid(unsafe_code)]
+//! Helpers of EmulationStation-RE. No C++ here, and no unsafe code but in `os`: `es-ffi` does the bridging.
+#![cfg_attr(unix, forbid(unsafe_code))]
+#![cfg_attr(windows, deny(unsafe_code))] // only `os::random` needs it
 
 pub mod achievements;
 pub mod achievements_window;

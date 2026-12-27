@@ -4,9 +4,9 @@
 
 use crate::crc32;
 use crate::md5::Md5;
+use crate::os;
 use crate::zip::Archive;
-use std::fs::File;
-use std::io::{self, Read};
+use std::io;
 use std::path::Path;
 
 /// The letters that look like a digit are not used, nor U
@@ -21,7 +21,7 @@ pub struct Code([u8; 2 * HALF]);
 /// Letters taken at random by the system
 pub(crate) fn random_letters<const N: usize>() -> io::Result<[u8; N]> {
     let mut bytes = [0; N];
-    File::open("/dev/urandom")?.read_exact(&mut bytes)?;
+    os::random(&mut bytes)?;
     Ok(to_letters(bytes))
 }
 
