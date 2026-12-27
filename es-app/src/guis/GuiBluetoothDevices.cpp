@@ -1,93 +1,94 @@
-#include "guis/GuiMsgBox.h"
-#include "Window.h"
-#include <string>
-#include "Log.h"
-#include "Settings.h"
+#include "guis/GuiBluetoothDevices.h"
+
 #include "ApiSystem.h"
 #include "LocaleES.h"
-#include "GuiBluetoothDevices.h"
-
-// Paired Bluetooth device list: reads the devices reported by ApiSystem, shows their connection
-// state and type, and opens the per-device options. The list is refreshed after an option closes
-// and can be cleared as a whole. Sockets and legacy entries are shown as removable entries even
-// when they are not paired controllers. Removal asks for confirmation and runs in the background;
-// the dialog then reloads itself.
-
-#include "guis/GuiTextEditPopup.h"
-#include "guis/GuiTextEditPopupKeyboard.h"
-#include "GuiLoading.h"
-#include "GuiBluetoothDeviceOptions.h"
+#include "Window.h"
+#include "guis/GuiBluetoothDeviceOptions.h"
+#include "guis/GuiLoading.h"
+#include "guis/GuiMsgBox.h"
+#include "system/SystemServices.h"
 
 GuiBluetoothDevices::GuiBluetoothDevices(Window* window)
-	: GuiComponent(window), mMenu(window, _("BLUETOOTH DEVICE LIST").c_str())
+    : MenuComponent(window, _("BLUETOOTH DEVICE LIST")), mHasDevices(false)
 {
-	mWaitingLoad = false;
-
-	addChild(&mMenu);
-
-	if (load())		
-		mMenu.addButton(_("REMOVE ALL"), "manual input", [&] { onRemoveAll(); });
-
-	mMenu.addButton(_("BACK"), "back", [&] { delete this; });
-
-	if (Renderer::ScreenSettings::fullScreenMenus())
-		mMenu.setPosition((Renderer::getScreenWidth() - mMenu.getSize().x()) / 2, (Renderer::getScreenHeight() - mMenu.getSize().y()) / 2);
-	else
-		mMenu.setPosition((Renderer::getScreenWidth() - mMenu.getSize().x()) / 2, Renderer::getScreenHeight() * 0.15f);
+	load();
+	addButtons();
+	center();
 }
 
-bool GuiBluetoothDevices::load()
+void GuiBluetoothDevices::addButtons()
 {
-	std::vector<std::string> ssids = ApiSystem::getInstance()->getPairedBluetoothDeviceList();
+	if (mHasDevices)
+		addButton(_("REMOVE ALL"), "manual input", [this]
+		    { removeAll(); });
+	addButton(_("BACK"), "back", [this]
+	    { delete this; });
+}
 
-	mMenu.clear();
-
-	if (ssids.size() == 0)
-		mMenu.addEntry(_("NO BLUETOOTH DEVICES FOUND"), false);
+void GuiBluetoothDevices::center()
+{
+	const float left = (Renderer::getScreenWidth() - getSize().x()) / 2;
+	if (Renderer::ScreenSettings::fullScreenMenus())
+		setPosition(left, (Renderer::getScreenHeight() - getSize().y()) / 2);
 	else
-    {
-		for (const auto& ssid : ssids)
-		{
-			if (ssid.empty())
-				continue;
-			
-			if (Utils::String::startsWith(ssid, "<device "))
-			{
-				auto id = Utils::String::extractString(ssid, "id=\"", "\"", false);
-				auto name = Utils::String::extractString(ssid, "name=\"", "\"", false);
-				auto type = Utils::String::extractString(ssid, "type=\"", "\"", false);
-				auto connected = Utils::String::extractString(ssid, "connected=\"", "\"", false);
+		setPosition(left, Renderer::getScreenHeight() * 0.15f);
+}
 
-				std::string icon = type.empty() ? "unknown" : type;
-				std::string status = (connected == "yes") ? _(" (Connected)") : "";
+void GuiBluetoothDevices::load()
+{
+	const auto devices = SystemServices::Bluetooth::pairedDevices();
+	mHasDevices = !devices.empty();
 
-				mMenu.addWithDescription(name + status, id, nullptr, [this, id, name, connected]() {
-					mWindow->pushGui(new GuiBluetoothDeviceOptions(mWindow, id, name, connected == "yes", [this]() { load(); }));
-				}, icon);
-			}
-			else
-				mMenu.addEntry(ssid, false, [this, ssid]() { GuiBluetoothDevices::onRemoveDevice(ssid, ""); });
-		}
+	clear();
+	if (devices.empty())
+		addEntry(_("NO BLUETOOTH DEVICES FOUND"), false);
+
+	for (const auto& device : devices)
+	{
+		const std::string name = device.connected ? device.name + _(" (Connected)") : device.name;
+		addWithDescription(
+		    name, device.address, nullptr, [this, device]
+		    { mWindow->pushGui(new GuiBluetoothDeviceOptions(mWindow, device.address, device.name, device.connected, [this]
+			      { reload(); })); },
+		    device.icon.empty() ? "unknown" : device.icon);
 	}
 
-	mMenu.updateSize();
+	updateSize();
+}
 
-	if (Renderer::ScreenSettings::fullScreenMenus())
-		mMenu.setPosition((Renderer::getScreenWidth() - mMenu.getSize().x()) / 2, (Renderer::getScreenHeight() - mMenu.getSize().y()) / 2);
-	
-	return ssids.size() > 0;
+void GuiBluetoothDevices::reload()
+{
+	load();
+	if (!mHasDevices)
+	{
+		// there is nothing left to remove
+		clearButtons();
+		addButtons();
+	}
+	center();
+}
+
+void GuiBluetoothDevices::removeAll()
+{
+	mWindow->pushGui(new GuiLoading<bool>(
+	    mWindow, _("PLEASE WAIT"), [](auto /*gui*/)
+	    { return ApiSystem::getInstance()->forgetBluetoothControllers(); },
+	    [this](bool isDone)
+	    {
+		    Window* window = mWindow;
+		    delete this;
+		    window->pushGui(new GuiMsgBox(window, isDone ? _("BLUETOOTH DEVICES HAVE BEEN DELETED.") : _("AN ERROR OCCURRED"), _("OK")));
+	    }));
 }
 
 bool GuiBluetoothDevices::input(InputConfig* config, Input input)
 {
-	if (GuiComponent::input(config, input))
+	if (MenuComponent::input(config, input))
 		return true;
 
 	if (input.value != 0 && config->isMappedTo(BUTTON_BACK, input))
 	{
-		if (!mWaitingLoad)
-			delete this;
-
+		delete this;
 		return true;
 	}
 
@@ -96,65 +97,9 @@ bool GuiBluetoothDevices::input(InputConfig* config, Input input)
 
 std::vector<HelpPrompt> GuiBluetoothDevices::getHelpPrompts()
 {
-	std::vector<HelpPrompt> prompts = mMenu.getHelpPrompts();
+	std::vector<HelpPrompt> prompts = MenuComponent::getHelpPrompts();
 	prompts.push_back(HelpPrompt(BUTTON_BACK, _("BACK")));
-	prompts.push_back(HelpPrompt(BUTTON_OK, _("REMOVE")));
+	if (mHasDevices)
+		prompts.push_back(HelpPrompt(BUTTON_OK, _("OPTIONS")));
 	return prompts;
-}
-
-void GuiBluetoothDevices::onRemoveAll()
-{
-	if (mWaitingLoad)
-		return;
-
-
-	mWindow->pushGui(new GuiLoading<bool>(mWindow, _("PLEASE WAIT"),
-		[this](auto gui)
-		{
-			mWaitingLoad = true;
-			return ApiSystem::getInstance()->forgetBluetoothControllers();
-		},
-		[this](bool ret)
-		{
-			mWaitingLoad = false;
-			mWindow->pushGui(new GuiMsgBox(mWindow, _("BLUETOOTH DEVICES HAVE BEEN DELETED."), _("OK")));
-			delete this;
-		}));	
-}
-
-void GuiBluetoothDevices::onRemoveDevice(const std::string& id, const std::string& name)
-{
-	if (mWaitingLoad)
-		return;
-
-	std::string deviceName = name;
-	std::string macAddress = id;
-
-	auto idx = macAddress.find(' ');
-	if (idx != std::string::npos)
-	{
-		deviceName = macAddress.substr(idx + 1);
-		macAddress = macAddress.substr(0, idx);
-	}
-
-	if (deviceName.empty())
-		deviceName = macAddress;
-
-	Window* window = mWindow;
-	window->pushGui(new GuiMsgBox(window, Utils::String::format(_("ARE YOU SURE YOU WANT TO REMOVE '%s' ?").c_str(), deviceName.c_str()),
-		_("YES"), [this, window, macAddress]
-		{ 			
-			window->pushGui(new GuiLoading<bool>(window, _("PLEASE WAIT"),
-				[this, macAddress](auto gui)
-				{
-					mWaitingLoad = true;
-					return ApiSystem::getInstance()->removeBluetoothDevice(macAddress);
-				},
-				[this](bool ret)
-				{
-					mWaitingLoad = false;
-					load();
-				}));
-		},
-		_("NO"), nullptr));
 }

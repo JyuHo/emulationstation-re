@@ -72,15 +72,12 @@ bool ApiSystem::connectWifi(const std::string& ssid)
 {
 	// The key saved with that network in the menu, if any
 	std::string key;
-	for (int i = 1; i <= 10; i++)
-	{
-		std::string slot = i == 1 ? "wifi" : "wifi" + std::to_string(i);
-		if (SystemConf::getInstance()->get(slot + ".ssid") == ssid)
+	for (const auto& name : SystemConf::getInstance()->getKeysStartingWith("wifi"))
+		if (Utils::String::endsWith(name, ".ssid") && SystemConf::getInstance()->get(name) == ssid)
 		{
-			key = SystemConf::getInstance()->get(slot + ".key");
+			key = SystemConf::getInstance()->get(name.substr(0, name.size() - 5) + ".key");
 			break;
 		}
-	}
 
 	return SystemServices::Wifi::connect(ssid, key);
 }

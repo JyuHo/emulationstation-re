@@ -146,7 +146,7 @@ namespace GuiMenuInternal
 
 	// wifi.ssid is the first network, wifiN.ssid the following ones.
 	std::vector<std::string> getOtherWifiSlots();
-	std::string getOtherWifiNetworksState();
+	std::string getWifiNetworksState();
 	std::vector<std::string> getWifiSlots();
 	std::string getFreeWifiSlot();
 	void compactWifiSlots();

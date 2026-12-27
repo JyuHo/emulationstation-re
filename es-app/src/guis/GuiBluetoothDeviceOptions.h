@@ -18,11 +18,12 @@ private:
     void onForgetDevice();
     void onConnectDevice();
     void onDisconnectDevice();
+	void onDone(bool isDone);
 
-    MenuComponent mMenu;
-    std::string mId;
-    std::string mName;
-    bool mIsConnected;
-    bool mWaitingLoad;
-    std::function<void()> mOnComplete; // Callback to be called after action
+	MenuComponent mMenu;
+	std::string mId;
+	std::string mName;
+	bool mIsConnected;
+	bool mWaitingLoad;
+	std::function<void()> mOnComplete;   // Callback to be called after action
 };
