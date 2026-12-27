@@ -26,6 +26,10 @@ $count = (Get-ChildItem $pictures).Count
 if ($count -eq 0) { Stop-WithLog 'No rendering page was written' }
 Write-Host "$count rendering pages"
 
+# two games that do nothing, to see the theme
+foreach ($game in 'nes\Un été.nes', 'megadrive\Game.md') {
+    New-Item -ItemType File -Force "$userHome\ROMs\$game" | Out-Null
+}
 $es = Start-Process screen-test\emulationstation.exe -ArgumentList $common -PassThru -RedirectStandardError errors.txt
 $null = $es.Handle
 Start-Sleep -Seconds 20
