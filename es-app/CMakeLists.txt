@@ -51,10 +51,7 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpServerThread.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpServerThreadInternal.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpApi.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpFileApi.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpFileApiInternal.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpFileAccess.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/services/httplib.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/services/WebAnswer.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievements.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsData.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsInternal.h
@@ -476,18 +473,13 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/KeyboardMappingUpdate.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/KeyboardMappingViews.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpServerThread.cpp	
-	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpServerThreadHome.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpServerThreadSystem.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpServerThreadGames.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpServerThreadActions.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpServerThreadGamelist.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpServerThreadResources.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpApi.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/services/WebAnswer.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpApiAchievements.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpFileApi.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpFileApiRead.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpFileApiWrite.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpFileAccess.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievements.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsData.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsGame.cpp
@@ -1166,10 +1158,10 @@ if(ES_TESTS)
 
     add_executable(es-app-http-file-access-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/http_file_access_tests.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpFileAccess.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/services/HttpFileAccess.cpp
         ${ES_STRINGUTIL_SOURCES})
     target_include_directories(es-app-http-file-access-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-app-http-file-access-tests PRIVATE es-rust)
     target_compile_options(es-app-http-file-access-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-http-file-access-tests COMMAND es-app-http-file-access-tests)
@@ -1352,7 +1344,7 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
         ${ES_STRINGUTIL_SOURCES})
     target_include_directories(es-core-http-request-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-core-http-request-tests PRIVATE es-rust SDL3::SDL3)
     add_test(NAME es-core-http-request-tests COMMAND es-core-http-request-tests)
 
@@ -1375,7 +1367,7 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
         ${ES_STRINGUTIL_SOURCES})
     target_include_directories(es-app-scraper-download-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-app-scraper-download-tests PRIVATE es-rust SDL3::SDL3 SDL3_image::SDL3_image)
     add_test(NAME es-app-scraper-download-tests COMMAND es-app-scraper-download-tests)
 
@@ -1397,7 +1389,7 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
         ${ES_STRINGUTIL_SOURCES})
     target_include_directories(es-app-romm-client-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-app-romm-client-tests PRIVATE es-rust SDL3::SDL3)
     add_test(NAME es-app-romm-client-tests COMMAND es-app-romm-client-tests)
 

@@ -26,6 +26,25 @@ pub fn encode(text: &[u8], mut out: impl FnMut(&[u8])) {
     }
 }
 
+/// The base64 of a text, for the password of a site.
+pub fn base64(text: &[u8]) -> String {
+    const DIGITS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut encoded = String::with_capacity(text.len().div_ceil(3) * 4);
+    for part in text.chunks(3) {
+        let byte = |index| part.get(index).copied().map_or(0, u32::from);
+        let bits = (byte(0) << 16) | (byte(1) << 8) | byte(2);
+        for index in 0..4 {
+            let digit = (bits >> (18 - 6 * index)) & 63;
+            encoded.push(if index > part.len() {
+                '='
+            } else {
+                char::from(DIGITS[digit as usize])
+            });
+        }
+    }
+    encoded
+}
+
 /// The headers of an answer. HTTP/2 writes their names in lower case, HTTP/1 as it likes.
 #[derive(Default)]
 pub struct Headers(BTreeMap<Vec<u8>, Vec<u8>>);
@@ -286,6 +305,19 @@ mod tests {
             transfer.status,
             String::from_utf8(transfer.error.clone()).unwrap(),
         )
+    }
+
+    #[test]
+    fn passwords() {
+        for (text, expected) in [
+            ("", ""),
+            ("a", "YQ=="),
+            ("ab", "YWI="),
+            ("user:pw", "dXNlcjpwdw=="),
+        ] {
+            assert_eq!(base64(text.as_bytes()), expected);
+        }
+        assert_eq!(base64(&[0xFB, 0xFF, 0xFE]), "+//+");
     }
 
     #[test]

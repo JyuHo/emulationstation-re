@@ -13,12 +13,12 @@ namespace HttpFileAccess
 	enum class Access
 	{
 		Granted,
-		NoPassword,      // request from the network while no password is set
-		MissingPassword, // request from the network without credentials
+		NoPassword,        // request from the network while no password is set
+		MissingPassword,   // request from the network without credentials
 		WrongPassword
 	};
 
 	// From this computer, only checks that the Host header is local, so that a web page cannot reach the API through
 	// DNS rebinding. From the network, needs the password as HTTP Basic auth (any user name).
 	Access check(const std::string& remoteAddr, const std::string& hostHeader, const std::string& authorizationHeader, const std::string& password);
-}
+}   // namespace HttpFileAccess

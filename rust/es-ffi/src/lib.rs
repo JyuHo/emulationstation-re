@@ -157,6 +157,7 @@ mod versus_tunnel;
 mod video;
 mod view_stage;
 mod viewers;
+mod web;
 mod widget;
 mod widgets;
 mod window;

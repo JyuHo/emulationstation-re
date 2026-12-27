@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang='fr'>
+<head>
+<title>EmulationStation services</title>
+<link rel="shortcut icon" href="favicon.png">
+</head>
+<body style='font-family: Open Sans, sans-serif;'>
+<p>EmulationStation services</p>
+<script type='text/javascript'>
+function quitES() {
+var xhr = new XMLHttpRequest();
+xhr.open('GET', '/quit');
+xhr.send(); }
+function reloadGamelists() {
+var xhr = new XMLHttpRequest();
+xhr.open('GET', '/reloadgames');
+xhr.send(); }
+function emuKill() {
+var xhr = new XMLHttpRequest();
+xhr.open('GET', '/emukill');
+xhr.send(); }
+</script>
+<img src='vid.jpg'/>
+<input type='button' value='Reload games' onClick='reloadGamelists()'/>
+<br/><input type='button' value='Quit' onClick='quitES()'/>
+<br/><input type='button' value='Kill emulator' onClick='emuKill()'/>
+</body>
+</html>
