@@ -53,11 +53,17 @@
 
 using namespace Utils::Platform;
 
-CollectionFileData::CollectionFileData(FileData* file, SystemData* system)
-    : FileData(file->getSourceFileData()->getType(), "", system)
+namespace
 {
-	mSourceFileData = file->getSourceFileData();
-	mParent = nullptr;
+	EsTreeEntry entryOf(FileData* game, FileData* source, const EsTreeId& id)
+	{
+		return { game, {}, &id, static_cast<uint8_t>(source->getType()), false, false };
+	}
+}   // namespace
+
+CollectionFileData::CollectionFileData(FileData* file, SystemData* system)
+    : FileData(entryOf(this, file->getSourceFileData(), file->getSourceFileData()->getNode()), system), mSourceFileData(file->getSourceFileData())
+{
 }
 
 SystemEnvironmentData* CollectionFileData::getSystemEnvData() const
@@ -65,23 +71,9 @@ SystemEnvironmentData* CollectionFileData::getSystemEnvData() const
 	return mSourceFileData->getSystemEnvData();
 }
 
-const std::string CollectionFileData::getPath() const
-{
-	return mSourceFileData->getPath();
-}
-
 std::string CollectionFileData::getSystemName() const
 {
 	return mSourceFileData->getSystem()->getName();
-}
-
-CollectionFileData::~CollectionFileData()
-{
-	// need to remove collection file data at the collection object destructor
-	if (mParent)
-		mParent->removeChild(this);
-
-	mParent = nullptr;
 }
 
 std::string CollectionFileData::getKey()

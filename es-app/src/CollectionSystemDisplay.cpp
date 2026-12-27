@@ -120,7 +120,7 @@ void CollectionSystemManager::addEnabledCollectionsToDisplayedSystems(std::map<s
 		// check if it has its own view
 		if (!groupableCollection || addToSystemVector)   // themeFolderExists(it->first) || !Settings::getInstance()->getBool("UseCustomCollectionsSystem"))
 		{
-			if (it->second.decl.displayIfEmpty || it->second.system->getRootFolder()->getChildren().size() > 0)
+			if (it->second.decl.displayIfEmpty || it->second.system->getRootFolder()->getChildCount() > 0)
 			{
 				// exists theme folder, or we chose not to bundle it under the custom-collections system
 				// so we need to create a view

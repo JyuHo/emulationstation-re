@@ -49,6 +49,7 @@ mod game_filters;
 mod game_id;
 mod game_name;
 mod game_order;
+mod game_tree;
 mod game_versions;
 mod game_views;
 mod gamelist;

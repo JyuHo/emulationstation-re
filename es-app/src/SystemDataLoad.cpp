@@ -137,7 +137,7 @@ void SystemData::removeMultiDiskContent(std::unordered_map<std::string, FileData
 	// Remove empty folders
 	for (auto folder = folders.crbegin(); folder != folders.crend(); ++folder)
 	{
-		if ((*folder)->getChildren().size())
+		if ((*folder)->getChildCount())
 			continue;
 
 		auto it = fileMap.find((*folder)->getPath());
@@ -278,7 +278,7 @@ void SystemData::populateFolder(FolderData* folder, std::unordered_map<std::stri
 			populateFolder(newFolder, fileMap, depth + 1, maxDepth);
 
 			// ignore folders that do not contain games
-			if (newFolder->getChildren().size() == 0)
+			if (newFolder->getChildCount() == 0)
 				delete newFolder;
 			else
 			{

@@ -103,8 +103,9 @@ void CollectionSystemManager::sortLastPlayed(SystemData* system)
 	FolderData* rootFolder = system->getRootFolder();
 	system->setSortId(FileSorts::LASTPLAYED_DESCENDING);
 
-	std::vector<FileData*>& childs = (std::vector<FileData*>&)rootFolder->getChildren();
-	FileSorts::sort(childs, system->getSortId(), {});
+	std::vector<FileData*> games = rootFolder->getChildren();
+	FileSorts::sort(games, system->getSortId(), {});
+	rootFolder->setChildrenOrder(games);
 }
 
 void CollectionSystemManager::trimCollectionCount(FolderData* rootFolder, int limit)
@@ -112,10 +113,10 @@ void CollectionSystemManager::trimCollectionCount(FolderData* rootFolder, int li
 	SystemData* curSys = rootFolder->getSystem();
 	std::shared_ptr<IGameListView> listView = ViewController::get()->getGameListView(curSys, false);
 
-	auto& childs = rootFolder->getChildren();
-	while ((int)childs.size() > limit)
+	const auto games = rootFolder->getChildren();
+	for (size_t count = games.size(); count > static_cast<size_t>(limit); --count)
 	{
-		CollectionFileData* gameToRemove = (CollectionFileData*)childs.back();
+		CollectionFileData* gameToRemove = (CollectionFileData*)games[count - 1];
 		if (listView != nullptr)
 			listView.get()->remove(gameToRemove);
 		else

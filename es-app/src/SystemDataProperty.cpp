@@ -63,7 +63,7 @@ BindableProperty SystemData::getProperty(const std::string& name)
 	if (name == "subSystems")
 	{
 		if (this == CollectionSystemManager::get()->getCustomCollectionsBundle())
-			return (int)getRootFolder()->getChildren().size();
+			return (int)getRootFolder()->getChildCount();
 
 		return Math::max(1, getGroupChildSystemNames(getName()).size());
 	}

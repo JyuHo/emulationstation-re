@@ -162,7 +162,7 @@ BindableProperty FileData::getProperty(const std::string& name)
 	if (name == "system")
 	{
 		auto sys = getSourceFileData()->getSystem();
-		if (mPath == ".." && sys->isGroupChildSystem())
+		if (getPath() == ".." && sys->isGroupChildSystem())
 		{
 			SystemData* group = sys->getParentGroupSystem();
 			if (group != nullptr)
@@ -356,7 +356,7 @@ IBindable* FileData::getBindableParent()
 		{
 			for (const auto& child : group->getRootFolder()->getChildren())
 			{
-				if (child->getType() == FOLDER && ((FolderData*)child)->getChildren().size() == 1)
+				if (child->getType() == FOLDER && ((FolderData*)child)->getChildCount() == 1)
 					if (((FolderData*)child)->getChildren()[0] == this)
 						return group;
 			}
@@ -365,7 +365,7 @@ IBindable* FileData::getBindableParent()
 
 	FolderData* parent = getParent();
 
-	if (mPath == "..")
+	if (getPath() == "..")
 	{
 		if (sys->isCollection())
 		{
