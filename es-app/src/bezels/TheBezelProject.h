@@ -37,4 +37,8 @@ namespace bezelproject
 	// <message, 0> when done, <message, 1> on failure (ApiSystem's script convention)
 	std::pair<std::string, int> install(const std::string& system, const Progress& progress = nullptr);
 	std::pair<std::string, int> remove(const std::string& system);
+
+	// Installed bezels are used, unless the player chose others. Once removed, the choice is automatic again.
+	// Only from the thread of the interface.
+	void chooseSet(const std::string& system, bool isInstalled);
 }

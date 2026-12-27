@@ -5,9 +5,6 @@
 #include "bezels/TheBezelProject.h"
 #include "ContentInstaller.h"
 
-template<typename T>
-class OptionListComponent;
-
 class GuiBezelProjectEntry : public ComponentGrid
 {
 public:
@@ -39,15 +36,17 @@ public:
 
 	void OnContentInstalled(int contentType, std::string contentName, bool success) override;
 private:
-	void processBezel(bezelproject::Entry name);
-	
-	void loadBezelsAsync();
-	void loadList();
+  void processBezel(const bezelproject::Entry& bezel);
+  void removeBezels(const std::string& system);
+  void setInstalled(const std::string& system, bool isInstalled);
 
-	void centerWindow();
+  void loadBezelsAsync();
+  void loadList();
 
-	int			  mReloadList;
-	MenuComponent mMenu;	
+  void centerWindow();
 
-	std::vector<bezelproject::Entry> mBezels;
+  int mReloadList;
+  MenuComponent mMenu;
+
+  std::vector<bezelproject::Entry> mBezels;
 };

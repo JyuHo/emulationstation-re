@@ -178,6 +178,8 @@ void ContentInstaller::threadUpdate()
 			{
 				success = true;
 				mWindow->displayNotificationMessage(ICONINDEX + data.second + " : " + _("BEZELS INSTALLED SUCCESSFULLY"));
+				mWindow->postToUiThread([system = data.second]
+				    { bezelproject::chooseSet(system, true); });
 			}
 			else
 			{
@@ -193,6 +195,8 @@ void ContentInstaller::threadUpdate()
 			{
 				success = true;
 				mWindow->displayNotificationMessage(ICONINDEX + data.second + " : " + _("BEZELS UNINSTALLED SUCCESSFULLY"));
+				mWindow->postToUiThread([system = data.second]
+				    { bezelproject::chooseSet(system, false); });
 			}
 			else
 			{
@@ -274,10 +278,14 @@ void ContentInstaller::threadUpdate()
 			}
 		}
 
+		// out of the queue before the pages look at it again
+		lock.lock();
+		mProcessingQueue.remove(data);
+		lock.unlock();
+
 		OnContentInstalled(data.first, data.second, success);
 
 		lock.lock();
-		mProcessingQueue.remove(data);
 	}
 
 	delete this;

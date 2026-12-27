@@ -62,6 +62,7 @@ mod igdb;
 mod image_layout;
 mod ini;
 mod inputs;
+mod installer_rows;
 mod json;
 mod key_editor;
 mod keyboard;

@@ -1,81 +1,29 @@
 #pragma once
+#ifndef ES_APP_GUIS_GUI_THEME_INSTALLER_H
+#define ES_APP_GUIS_GUI_THEME_INSTALLER_H
 
-#include <string>
-#include "GuiComponent.h"
-#include "components/MenuComponent.h"
-#include "components/ComponentGrid.h"
-#include "components/TextComponent.h"
-#include "components/ImageComponent.h"
 #include "ApiSystem.h"
-#include "ContentInstaller.h"
-#include "components/ComponentTab.h"
+#include "guis/GuiInstallerPage.h"
 
-template<typename T>
-class OptionListComponent;
-
-class GuiBatoceraThemeEntry : public ComponentGrid
+class GuiThemeInstaller : public GuiInstallerPage
 {
-public:
-	GuiBatoceraThemeEntry(Window* window, BatoceraTheme& entry);
-
-	bool isInstallPending() { return mIsPending; }
-	bool isCurrentTheme() { return mIsCurrentTheme; }
-
-	BatoceraTheme& getEntry() { return mEntry; }
-	void setColor(unsigned int color) override;
-
-	void update(int deltaTime) override;
-
-private:
-	std::shared_ptr<TextComponent>  mImage;
-	std::shared_ptr<TextComponent>  mText;
-	std::shared_ptr<TextComponent>  mSubstring;
-
-	std::shared_ptr<ImageComponent>  mPreviewImage;
-
-	BatoceraTheme mEntry;
-	bool mIsPending;
-	bool mIsCurrentTheme;
-};
-
-class GuiThemeInstaller : public GuiComponent, IContentInstalledNotify
-{
-public:
+  public:
 	GuiThemeInstaller(Window* window);
-	~GuiThemeInstaller() override;
 
-	bool input(InputConfig* config, Input input) override;
-	void update(int deltaTime) override;
+  protected:
+	void download() override;
+	void readInstalled() override;
+	std::vector<InstallerItem> getItems(int tab) override;
+	std::string getEmptyText() override;
+	void open(int tab, const InstallerItem& item) override;
+	bool isMine(int contentType) override;
+	void onInstalled(const std::string& name) override;
 
-	std::vector<HelpPrompt> getHelpPrompts() override;
-	void onSizeChanged() override;
-
-	void OnContentInstalled(int contentType, std::string contentName, bool success) override;
-
-private:
-	void loadThemesAsync();
-	void loadList();
-
-	void centerWindow();
-	void processTheme(BatoceraTheme theme, bool isCurrentTheme);
-
-	int				mReloadList;
-	int				mTabFilter;
-	//MenuComponent	mMenu;
-
-	NinePatchComponent				mBackground;
-	ComponentGrid					mGrid;
-
-	std::shared_ptr<TextComponent>	mTitle;
-	std::shared_ptr<TextComponent>	mSubtitle;
-
-	std::shared_ptr<ComponentList>	mList;
-
-	std::shared_ptr<ComponentGrid>	mHeaderGrid;
-	std::shared_ptr<ComponentGrid>	mButtonGrid;
-
-	std::shared_ptr<ComponentTab>	mTabs;
-
+  private:
+	const BatoceraTheme* find(const std::string& name) const;
+	void remove(const std::string& name);
 
 	std::vector<BatoceraTheme> mThemes;
 };
+
+#endif   // ES_APP_GUIS_GUI_THEME_INSTALLER_H

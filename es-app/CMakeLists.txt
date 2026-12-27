@@ -83,10 +83,14 @@ set(ES_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGamelistFilter.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiCollectionSystemsOptions.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiLoading.h # batocera
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiInstallerPage.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/InstallerChoices.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/InstallerRow.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/InstallerTexts.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiThemeInstaller.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiBezelInstaller.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiEmulatorCatalog.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiEmulatorCatalogInternal.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/EmulatorCatalogRows.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlay.h # batocera
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/NetPlayGame.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlaySettings.h
@@ -589,14 +593,13 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiCollectionSystemsOptionsCreation.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiCollectionSystemsOptionsOptions.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiCollectionSystemsOptionsSave.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiInstallerPage.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/InstallerChoices.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/InstallerRow.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiThemeInstaller.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiThemeInstallerActions.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiBatoceraThemeEntry.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiBezelInstaller.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiEmulatorCatalog.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiEmulatorCatalogList.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiEmulatorCatalogDialogs.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiEmulatorCatalogEntry.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlay.cpp # batocera
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlayEntry.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlayEntry.cpp
