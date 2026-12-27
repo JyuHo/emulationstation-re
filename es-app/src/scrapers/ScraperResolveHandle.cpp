@@ -95,7 +95,7 @@ MDResolveHandle::MDResolveHandle(const ScraperSearchResult& result, const Scrape
 			continue;
 		}
 
-		mFuncs.push_back(new ResolvePair(
+		mFuncs.push_back(std::make_unique<ResolvePair>(
 		    [this, url, resourcePath, resize]
 		    {
 			    return downloadImageAsync(url.second.url, resourcePath, resize);
@@ -136,7 +136,7 @@ void MDResolveHandle::update()
 		return;
 	}
 
-	ResolvePair* pPair = (*it);
+	ResolvePair* pPair = it->get();
 
 	if (pPair->handle->status() == ASYNC_IN_PROGRESS)
 		mPercent = pPair->handle->getPercent();
@@ -144,16 +144,13 @@ void MDResolveHandle::update()
 	if (pPair->handle->status() == ASYNC_ERROR)
 	{
 		setError(pPair->handle->getErrorCode(), pPair->handle->getStatusString());
-		for (auto fc : mFuncs)
-			delete fc;
-
+		mFuncs.clear();
 		return;
 	}
 	else if (pPair->handle->status() == ASYNC_DONE)
 	{
 		pPair->onFinished(pPair->handle.get());
 		mFuncs.erase(it);
-		delete pPair;
 
 		auto next = mFuncs.cbegin();
 		if (next != mFuncs.cend())
