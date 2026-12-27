@@ -26,8 +26,6 @@ bool TextureData::loadFromPdf(int pageIndex)
 	if (PdfHandler == nullptr)
 		return false;
 
-	bool retval = false;
-
 	Utils::StringListLock lock(mImageExtractorLock, mPath);
 
 	int dpi = 48;
@@ -39,17 +37,13 @@ bool TextureData::loadFromPdf(int pageIndex)
 			dpi = (int)Math::clamp(32, 300, mMaxSize.y() / 6);
 	}
 
-	auto files = PdfHandler->extractPdfImages(mPath, pageIndex, pageIndex, dpi);
-	if (files.size() > 0)
-	{
-		std::shared_ptr<ResourceManager>& rm = ResourceManager::getInstance();
-		const ResourceData& data = rm->getFileData(files[0]);
-		Utils::FileSystem::removeFile(files[0]);
+	const std::string file = PdfHandler->extractPdfPage(mPath, pageIndex, dpi);
+	if (file.empty())
+		return false;
 
-		initImageFromMemory((const unsigned char*)data.ptr.get(), data.length);
-	}
-
-	return retval;
+	const ResourceData data = ResourceManager::getInstance()->getFileData(file);
+	Utils::FileSystem::removeFile(file);
+	return initImageFromMemory(data.ptr.get(), data.length);
 }
 
 bool TextureData::loadFromCbz()

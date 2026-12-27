@@ -1,7 +1,7 @@
 //! The window that shows a picture, the comic books and the choice of a file.
 
 use crate::list::List;
-use crate::text::{Text, Texts};
+use crate::text::{sink, Append, Text, Texts};
 use es_utils::file_browser::{self, File, Kind};
 use es_utils::image_viewer::{self, Zoom};
 use es_utils::path;
@@ -41,6 +41,58 @@ pub unsafe extern "C" fn es_comic_pages(
     for page in image_viewer::pages(&unsafe { files.get() }) {
         // SAFETY: guaranteed by the caller
         unsafe { add(out, page) };
+    }
+}
+
+/// From the lines of `pdfinfo`.
+///
+/// # Safety
+/// The texts are valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_pdf_page_count(lines: Texts) -> usize {
+    // SAFETY: guaranteed by the caller
+    image_viewer::pdf_page_count(&unsafe { lines.get() })
+}
+
+/// Gives the arguments of `pdftoppm`, then the path of the picture that it makes.
+///
+/// # Safety
+/// The texts are valid, and `add` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_pdf_page(
+    pdf: Text,
+    folder: Text,
+    page: usize,
+    dpi: u32,
+    out: *mut c_void,
+    add: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let (pdf, folder, mut out) = unsafe { (pdf.get(), folder.get(), sink(out, add)) };
+    let (arguments, picture) = image_viewer::pdf_page(pdf, folder, page, dpi);
+    for text in arguments.iter().chain([&picture]) {
+        out(text);
+    }
+}
+
+/// The name and the value of each line of `batocera-info`.
+///
+/// # Safety
+/// The texts are valid, and `add` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_system_information(
+    lines: Texts,
+    out: *mut c_void,
+    add: unsafe extern "C" fn(out: *mut c_void, name: Text, value: Text),
+) {
+    // SAFETY: guaranteed by the caller
+    let lines = unsafe { lines.get() };
+    for (name, value) in lines
+        .into_iter()
+        .filter_map(es_utils::system_information::row)
+    {
+        // SAFETY: guaranteed by the caller
+        unsafe { add(out, Text::from(name), Text::from(value.as_slice())) };
     }
 }
 

@@ -133,13 +133,11 @@ public:
 
     virtual unsigned long getFreeSpaceGB(std::string mountpoint);
 
-    virtual std::string getFreeSpaceUserInfo();
-    virtual std::string getFreeSpaceSystemInfo();
-    std::string getFreeSpaceInfo(const std::string mountpoint);
+	std::string getFreeSpaceInfo(const std::string mountpoint);
 
-    bool isFreeSpaceLimit();
+	bool isAlmostFull(const std::string& mountpoint);
 
-    virtual std::string getVersion(bool extra = false);
+	virtual std::string getVersion(bool extra = false);
 	virtual std::string getApplicationName();
 
     std::string getRootPassword();
@@ -226,8 +224,8 @@ public:
 
 	virtual bool unzipFile(const std::string fileName, const std::string destFolder = "", const std::function<bool(const std::string)>& shouldExtract = nullptr);
 
-	int getPdfPageCount(const std::string& fileName) override;
-	std::vector<std::string> extractPdfImages(const std::string& fileName, int pageIndex = -1, int pageCount = 1, int quality = 0) override;
+	int getPdfPageCount(const std::string& fileName);
+	std::string extractPdfPage(const std::string& fileName, int page, int dpi) override;   // the picture of the page, empty if it cannot be read
 
 	virtual std::string getRunningArchitecture();
 	virtual std::string getRunningBoard();

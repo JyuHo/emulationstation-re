@@ -5,7 +5,7 @@ use crate::text::{sink, Append, Text, Texts};
 use es_utils::catalog::{is_safe_id, read_installed, write_installed, Build, Catalog, Installed};
 use es_utils::json::Json;
 use es_utils::json_view::View;
-use es_utils::release::{self, compare, Release};
+use es_utils::release::{self, compare, Offer, Release};
 use std::ffi::c_void;
 
 fn views(texts: &[&[u8]]) -> Vec<Text> {
@@ -300,12 +300,24 @@ pub unsafe extern "C" fn es_version_compare(a: Text, b: Text) -> i32 {
     unsafe { compare(a.get(), b.get()) as i32 }
 }
 
-/// `4.0.0-beta.1`
-///
 /// # Safety
 /// The text is valid.
 #[no_mangle]
-pub unsafe extern "C" fn es_version_is_pre_release(version: Text) -> bool {
+pub unsafe extern "C" fn es_update_can_go_back(is_stable_channel: bool, installed: Text) -> bool {
     // SAFETY: guaranteed by the caller
-    release::is_pre_release(unsafe { version.get() })
+    release::can_go_back(is_stable_channel, unsafe { installed.get() })
+}
+
+/// What to do with the latest version of the channel.
+///
+/// # Safety
+/// The texts are valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_update_offer(
+    latest: Text,
+    installed: Text,
+    is_stable_channel: bool,
+) -> Offer {
+    // SAFETY: guaranteed by the caller
+    unsafe { release::offer(latest.get(), installed.get(), is_stable_channel) }
 }
