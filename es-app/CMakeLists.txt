@@ -76,6 +76,7 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiHashStart.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGamelistFilter.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiCollectionSystemsOptions.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/CollectionsPageNames.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiLoading.h # batocera
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiThemeInstaller.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiBezelInstaller.h
@@ -124,6 +125,7 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControllersSettings.h # batocera
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControllersSettingsHotkeys.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControllersSettingsInternal.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/ChosenPads.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyboardtopads.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyMappingEditor.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyMappingEditorEntry.h
@@ -621,6 +623,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControllersSettingsHotkeys.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControllersSettingsKeyboardtopads.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControllersSettingsPlayers.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/ChosenPads.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControllersSettingsSetup.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControllersSettingsSinden.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControllersSettingsSteamDeck.cpp

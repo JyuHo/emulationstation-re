@@ -19,6 +19,12 @@ void GuiCollectionSystemsOptions::addSystemsToMenu()
 	autoOptionList = std::make_shared<OptionListComponent<std::string>>(mWindow, _("SELECT COLLECTIONS"), true);
 	autoOptionList->addGroup(_("AUTOMATIC COLLECTIONS"));
 
+	const auto addAutomatic = [this](const CollectionSystemData& collection)
+	{
+		autoOptionList->add(collection.decl.longName, collection.decl.name, collection.isEnabled, false);
+		mAutomaticNames.push_back(collection.decl.name);
+	};
+
 	bool hasGroup = false;
 	bool hasGenreGroup = false;
 
@@ -32,7 +38,7 @@ void GuiCollectionSystemsOptions::addSystemsToMenu()
 			continue;
 
 		if (it->second.decl.displayIfEmpty)
-			autoOptionList->add(it->second.decl.longName, it->second.decl.name, it->second.isEnabled);
+			addAutomatic(it->second);
 		else if (it->second.decl.isGenreCollection())   // Genre collections
 		{
 			if (!hasGenreGroup)
@@ -41,7 +47,7 @@ void GuiCollectionSystemsOptions::addSystemsToMenu()
 				hasGenreGroup = true;
 			}
 
-			autoOptionList->add(it->second.decl.longName, it->second.decl.name, it->second.isEnabled);
+			addAutomatic(it->second);
 		}
 		else if (it->second.decl.isArcadeSubSystem())   // Arcade collections
 		{
@@ -70,7 +76,7 @@ void GuiCollectionSystemsOptions::addSystemsToMenu()
 				hasGroup = true;
 			}
 
-			autoOptionList->add(it->second.decl.longName, it->second.decl.name, it->second.isEnabled);
+			addAutomatic(it->second);
 		}
 	}
 	addWithLabel(_("AUTOMATIC GAME COLLECTIONS"), autoOptionList);

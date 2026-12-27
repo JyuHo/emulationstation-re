@@ -7,6 +7,7 @@
 #include "Settings.h"
 #include "SystemData.h"
 #include "components/OptionListComponent.h"
+#include "guis/CollectionsPageNames.h"
 #include "utils/StringUtil.h"
 
 #include <algorithm>
@@ -46,28 +47,21 @@ void GuiCollectionSystemsOptions::addSystemsDisplayed()
 	addWithLabel(_("SYSTEMS DISPLAYED"), displayedSystems);
 	addSaveFunc([this, displayedSystems]
 	    {
-		std::string hiddenSystems;
-
 		std::vector<SystemData*> sys = displayedSystems->getSelectedObjects();
+		std::vector<std::string> names;
+		std::vector<std::string> hiddenSystems;
 
 		for (auto system : SystemData::sSystemVector)
 		{
-			if (system->isCollection()/* || system->isGroupChildSystem()*/)
+			if (system->isCollection() /* || system->isGroupChildSystem()*/)
 				continue;
 
+			names.push_back(system->getName());
 			if (std::find(sys.cbegin(), sys.cend(), system) == sys.cend())
-			{
-				if (hiddenSystems.empty())
-					hiddenSystems = system->getName();
-				else
-				{
-					hiddenSystems += ';';
-					hiddenSystems += system->getName();
-				}
-			}
+				hiddenSystems.push_back(system->getName());
 		}
 
-		if (Settings::getInstance()->setString("HiddenSystems", hiddenSystems))
+		if (saveCollectionsPageNames("HiddenSystems", ';', names, hiddenSystems))
 		{
 			Settings::getInstance()->saveFile();
 			setVariable("reloadSystems", true);
@@ -85,6 +79,7 @@ void GuiCollectionSystemsOptions::addGroupedSystems()
 	{
 		std::sort(groupNames.begin(), groupNames.end());
 
+		std::vector<std::string> listed;   // a group of one system may not be shown
 		auto ungroupedSystems = std::make_shared<OptionListComponent<std::string>>(mWindow, _("GROUPED SYSTEMS"), true);
 		for (auto groupName : groupNames)
 		{
@@ -122,15 +117,19 @@ void GuiCollectionSystemsOptions::addGroupedSystems()
 
 				SystemData* pSystem = SystemData::getSystem(systemName);
 				if (pSystem != nullptr)
-					ungroupedSystems->add(pSystem->getFullName(), systemName, isChecked);
+					ungroupedSystems->add(pSystem->getFullName(), systemName, isChecked, false);
 				else
-					ungroupedSystems->add(systemName, systemName, isChecked);
+					ungroupedSystems->add(systemName, systemName, isChecked, false);
+				listed.push_back(systemName);
 			}
 		}
 
+		if (listed.empty())
+			return;
+
 		addWithLabel(_("GROUPED SYSTEMS"), ungroupedSystems);
 
-		addSaveFunc([this, ungroupedSystems, groupNames]
+		addSaveFunc([this, ungroupedSystems, groupNames, listed]
 		    {
 			std::vector<std::string> checkedItems = ungroupedSystems->getSelectedObjects();
 
@@ -141,7 +140,7 @@ void GuiCollectionSystemsOptions::addGroupedSystems()
 
 				for (const auto& systemName : SystemData::getGroupChildSystemNames(groupName))
 				{
-					if (systemName == groupName)
+					if (std::find(listed.cbegin(), listed.cend(), systemName) == listed.cend())
 						continue;
 
 					bool unGrouped = std::find(checkedItems.cbegin(), checkedItems.cend(), systemName) == checkedItems.cend();

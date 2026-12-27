@@ -1,5 +1,6 @@
 #include "GuiControllersSettings.h"
 #include "GuiControllersSettingsInternal.h"
+#include "guis/ChosenPads.h"
 
 #include "InputManager.h"
 #include "Log.h"
@@ -7,20 +8,20 @@
 #include "components/OptionListComponent.h"
 #include "utils/StringUtil.h"
 
-#include <list>
+#include <algorithm>
+#include <string>
+#include <vector>
 
 std::vector<GuiControllersSettings::PlayerOption> GuiControllersSettings::setupPlayerAssignments()
 {
 	addGroup(controllers_group_label);
 
-	// Here we go; for each player
-	std::list<int> alreadyTaken = std::list<int>();
-
 	// clear the current loaded inputs
 	clearLoadedInput();
 
 	std::vector<PlayerOption> options;
-	const auto& configList = InputManager::getInstance()->getInputConfigs();
+	const auto configList = InputManager::getInstance()->getInputConfigs();
+	const auto chosenPads = findChosenPads(configList);
 
 	for (int player = 0; player < MAX_PLAYERS; player++)
 	{
@@ -39,24 +40,15 @@ std::vector<GuiControllersSettings::PlayerOption> GuiControllersSettings::setupP
 		std::string configuratedGuid = Settings::getInstance()->getString(confGuid);
 		std::string configuratedPath = Settings::getInstance()->getString(confPath);
 
-		bool found = false;
-
 		// For each available and configured input
 		for (const auto& config : configList)
 		{
 			std::string displayName = "#" + std::to_string(config->getDeviceIndex()) + " " + config->getDeviceName();
-			bool foundFromConfig = !configuratedPath.empty() ? config->getSortDevicePath() == configuratedPath : configuratedName == config->getDeviceName() && configuratedGuid == config->getDeviceGUIDString();
-
-			int deviceID = config->getDeviceId();
-
 			InputConfigInfo* newInputConfig = new InputConfigInfo(config->getDeviceName(), config->getDeviceGUIDString(), config->getSortDevicePath());
 			mLoadedInput.push_back(newInputConfig);
 
-			if (foundFromConfig && std::find(alreadyTaken.begin(), alreadyTaken.end(), deviceID) == alreadyTaken.end() && !found)
+			if (config == chosenPads[player])
 			{
-				found = true;
-				alreadyTaken.push_back(deviceID);
-
 				LOG(LogWarning) << "adding entry for player" << player << " (selected): " << config->getDeviceName() << "  " << config->getDeviceGUIDString() << "  " << config->getDevicePath();
 				inputOptionList->add(displayName, newInputConfig, true);
 			}
@@ -65,6 +57,13 @@ std::vector<GuiControllersSettings::PlayerOption> GuiControllersSettings::setupP
 				LOG(LogInfo) << "adding entry for player" << player << " (not selected): " << config->getDeviceName() << "  " << config->getDeviceGUIDString() << "  " << config->getDevicePath();
 				inputOptionList->add(displayName, newInputConfig, false);
 			}
+		}
+
+		// It stays the one of the player until another is chosen
+		if (chosenPads[player] == nullptr && !configuratedName.empty() && configuratedName != "DEFAULT")
+		{
+			mLoadedInput.push_back(new InputConfigInfo(configuratedName, configuratedGuid, configuratedPath));
+			inputOptionList->add(configuratedName + " (" + _("NOT CONNECTED") + ")", mLoadedInput.back(), true);
 		}
 
 		if (!inputOptionList->hasSelection())

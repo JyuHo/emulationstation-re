@@ -26,11 +26,12 @@ private:
   void addCollectionOptions();
   void addSaveHandlers();
 
-  void updateSettings(const std::string& newAutoSettings, const std::string& newCustomSettings);
+  void updateSettings(const std::string& newCustomSettings);
   void createCollection(const std::string& inName);
   void createFilterCollection(const std::string& inName, bool editFilters);
 
   std::shared_ptr<OptionListComponent<std::string>> autoOptionList;
+  std::vector<std::string> mAutomaticNames;   // all the ones of this list
   std::shared_ptr<OptionListComponent<std::string>> customOptionList;
 };
 
