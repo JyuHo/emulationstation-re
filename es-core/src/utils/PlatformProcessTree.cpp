@@ -8,9 +8,9 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
-#include <iterator>
 #include <map>
 #include <set>
+#include <sstream>
 
 #include "Log.h"
 
@@ -52,8 +52,10 @@ namespace Utils
 					if (pid == getpid())
 						continue;
 					std::ifstream in(procPath(pid, file), std::ios::binary);
-					const std::string content((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-					if (content.find(needle) != std::string::npos)
+					// not istreambuf_iterator: it throws when the process ends during the read
+					std::ostringstream content;
+					content << in.rdbuf();
+					if (content.str().find(needle) != std::string::npos)
 						result.push_back(pid);
 				}
 				return result;
@@ -142,6 +144,18 @@ namespace Utils
 			addMissing(tree, processesWith("environ", launchId.empty() ? "" : "ES_RE_LAUNCH_ID=" + launchId));
 		}
 
+		std::vector<pid_t> gameProcesses(const std::vector<pid_t>& tree)
+		{
+			std::vector<pid_t> game;
+			std::vector<pid_t> appImages;
+			for (pid_t process : tree)
+			{
+				if (!isPipeOrShell(process))
+					(isAppImageRuntime(process) ? appImages : game).push_back(process);
+			}
+			return game.empty() ? appImages : game;
+		}
+
 		void signalGame(std::vector<pid_t>& tree, pid_t root, const std::string& match, const std::string& launchId, int signal)
 		{
 			addMatchingProcesses(tree, match, launchId);
@@ -154,16 +168,7 @@ namespace Utils
 			std::vector<pid_t> tree = processTree(root);
 			addMatchingProcesses(tree, match, launchId);
 
-			std::vector<pid_t> game;
-			std::vector<pid_t> appImages;
-			for (pid_t process : tree)
-			{
-				if (!isPipeOrShell(process))
-					(isAppImageRuntime(process) ? appImages : game).push_back(process);
-			}
-			if (game.empty())
-				game = std::move(appImages);
-
+			const std::vector<pid_t> game = gameProcesses(tree);
 			addMissing(paused, game);
 			LOG(LogInfo) << "ControlCenter: pausing " << game.size() << " process(es)";
 			for (pid_t process : game)
