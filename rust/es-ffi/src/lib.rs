@@ -109,6 +109,7 @@ mod romm_record;
 mod romm_saves;
 mod romm_sync;
 mod scraper;
+mod scraper_requests;
 mod screen_keyboard;
 mod screen_scraper;
 mod scrollbar;

@@ -1,6 +1,7 @@
 #include "scrapers/Scraper.h"
 
 #include "Log.h"
+#include "es_rust_scraper.h"
 
 #include <SDL3/SDL_iostream.h>
 #include <SDL3/SDL_surface.h>
@@ -30,21 +31,7 @@ bool resizeImage(const std::string& path, int maxWidth, int maxHeight)
 		return false;
 	}
 
-	float width = (float)image->w;
-	float height = (float)image->h;
-
-	if (width == 0 || height == 0)
-	{
-		SDL_DestroySurface(image);
-		return true;
-	}
-
-	if (maxWidth == 0)
-		maxWidth = (int)((maxHeight / height) * width);
-	else if (maxHeight == 0)
-		maxHeight = (int)((maxWidth / width) * height);
-
-	if (width <= maxWidth && height <= maxHeight)
+	if (!es_scraper_smaller(image->w, image->h, &maxWidth, &maxHeight))
 	{
 		SDL_DestroySurface(image);
 		return true;
