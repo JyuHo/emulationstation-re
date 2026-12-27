@@ -80,11 +80,13 @@ jobs:
 
       - name: Say where it stopped
         if: ${{ failure() }}
+        env:
+          GALLIUM_DRIVER: llvmpipe
         run: |
           timeout 120 gdb -batch -ex 'set pagination off' -ex 'set breakpoint pending on' -ex 'break NtTerminateProcess' \
-            -ex run -ex 'info threads' -ex 'bt 40' -ex 'thread apply all bt 15' \
+            -ex run -ex 'bt 40' \
             --args screen-test/emulationstation.exe --home "$PWD/home é" --windowed --resolution 1280 720 \
-            --debug --render-demo-capture "$PWD/screenshots" 2>&1 | grep -v '^\[New Thread' | tail -200
+            --debug --render-demo-capture "$PWD/screenshots" 2>&1 | grep -v '^\[New Thread' | tail -60
 
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}

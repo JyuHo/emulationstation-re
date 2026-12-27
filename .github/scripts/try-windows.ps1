@@ -1,6 +1,7 @@
 # Starts ES on Windows without MSYS2: its help, its rendering pages, then its first screen. The pictures go to screenshots/.
 $ErrorActionPreference = 'Stop'
 $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+$env:GALLIUM_DRIVER = 'llvmpipe'   # Mesa would else use Direct3D 12, that stops with the card of GitHub
 $here = (Get-Location).Path
 $pictures = "$here\screenshots"
 $userHome = "$here\home é"   # as in the name of many users
