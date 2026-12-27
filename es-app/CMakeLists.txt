@@ -812,8 +812,7 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperHttpRequest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperResolveHandle.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperImageDownload.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperImageDownloadUpdate.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperMediaExtension.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperImageFinish.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperResizeImage.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperSaveAsPath.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperKeyFormat.cpp
@@ -1379,8 +1378,7 @@ if(ES_TESTS)
     add_executable(es-app-scraper-download-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/scraper_download_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperImageDownload.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperImageDownloadUpdate.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperMediaExtension.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperImageFinish.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperResizeImage.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/HttpReq.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/Paths.cpp
