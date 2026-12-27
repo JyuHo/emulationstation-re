@@ -33,17 +33,10 @@
 #include <thread>
 #include <stdio.h>
 #include <string.h>
-#include <sys/types.h>
 #include <algorithm>
 #include <fstream>
 #include <SDL3/SDL.h>
 
-#include <sys/statvfs.h>
-#include <ifaddrs.h>
-#include <netinet/in.h>
-#include <sys/stat.h>
-#include <fcntl.h>
-#include <arpa/inet.h>
 
 /*
 #include "ApiSystemScripts.h"

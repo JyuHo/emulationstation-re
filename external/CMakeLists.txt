@@ -13,3 +13,6 @@ add_subdirectory("audio_decoders")
 # Vendored code: its warnings are not ours to fix
 target_compile_options(id3v2lib PRIVATE -w)
 target_compile_options(libcheevos PRIVATE -w)
+if(WIN32)
+    target_compile_definitions(libcheevos PRIVATE HAVE_FSEEKO)   # else its libFLAC hides the one of MinGW
+endif()

@@ -32,22 +32,16 @@
 #include <stdlib.h>
 #include <sstream>
 #include <iostream>
+#include <filesystem>
 #include <fstream>
 #include <chrono>
 #include <thread>
 #include <stdio.h>
 #include <string.h>
-#include <sys/types.h>
 #include <algorithm>
 #include <fstream>
 #include <SDL3/SDL.h>
 
-#include <sys/statvfs.h>
-#include <ifaddrs.h>
-#include <netinet/in.h>
-#include <sys/stat.h>
-#include <fcntl.h>
-#include <arpa/inet.h>
 
 /*
 #include "ApiSystemScripts.h"
@@ -75,13 +69,9 @@ unsigned long ApiSystem::getFreeSpaceGB(std::string mountpoint)
 {
 	LOG(LogDebug) << "ApiSystem::getFreeSpaceGB";
 
-	int free = 0;
-
-	struct statvfs fiData;
-	if ((statvfs(mountpoint.c_str(), &fiData)) >= 0)
-		free = (fiData.f_bfree * fiData.f_bsize) / (1024 * 1024 * 1024);
-
-	return free;
+	std::error_code error;
+	const std::filesystem::space_info space = std::filesystem::space(mountpoint, error);
+	return error ? 0 : space.free / (1024 * 1024 * 1024);
 }
 
 std::string ApiSystem::getFreeSpaceInfo(const std::string mountpoint)
@@ -90,12 +80,13 @@ std::string ApiSystem::getFreeSpaceInfo(const std::string mountpoint)
 
 	std::ostringstream oss;
 
-	struct statvfs fiData;
-	if ((statvfs(mountpoint.c_str(), &fiData)) < 0)
+	std::error_code error;
+	const std::filesystem::space_info space = std::filesystem::space(mountpoint, error);
+	if (error)
 		return "";
 
-	unsigned long long total = (unsigned long long)fiData.f_blocks * (unsigned long long)(fiData.f_bsize);
-	unsigned long long free = (unsigned long long)fiData.f_bfree * (unsigned long long)(fiData.f_bsize);
+	unsigned long long total = space.capacity;
+	unsigned long long free = space.free;
 	unsigned long long used = total - free;
 	unsigned long percent = 0;
 

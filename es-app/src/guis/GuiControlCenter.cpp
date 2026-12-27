@@ -10,6 +10,8 @@
 #include "guis/SettingsRow.h"
 #include "utils/RustText.h"
 
+#include <span>
+
 namespace
 {
 	std::shared_ptr<TextComponent> makeText(GuiComponent* panel, Window* window, const std::string& text, const std::shared_ptr<Font>& font, unsigned int color, Alignment alignment = ALIGN_LEFT)

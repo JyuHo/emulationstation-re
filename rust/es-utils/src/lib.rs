@@ -122,6 +122,7 @@ pub mod pictures;
 mod pinyin;
 pub mod platform_services;
 pub mod platforms;
+pub mod program;
 pub mod quads;
 pub mod rating;
 pub mod rectangle;

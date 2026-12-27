@@ -329,6 +329,7 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterCapture.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterX11.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterProcess.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterFile.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterSaveStates.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterMelonDS.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterMelonDSStates.cpp
@@ -445,6 +446,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerEmulatorInstall.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerEmulatorUninstall.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerProcess.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerPrograms.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerState.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerUtils.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/bezels/BezelProjectList.cpp
@@ -454,6 +456,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/updates/Release.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/updates/ReleaseList.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/updates/SelfUpdater.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/updates/SelfUpdaterRelease.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/updates/UpdateChannel.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServices.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServicesAnswers.cpp
@@ -925,6 +928,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemInput.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemDrives.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemMisc.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemCommands.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ZaparooSupport.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/BuildInfo.cpp
 )
@@ -932,6 +936,11 @@ set(ES_SOURCES
 #-------------------------------------------------------------------------------
 # define target
 include_directories(${COMMON_INCLUDE_DIRS} ${CMAKE_CURRENT_SOURCE_DIR}/src)
+es_windows_sources(ES_SOURCES)
+if(WIN32)
+    enable_language(RC)
+    list(APPEND ES_SOURCES ${CMAKE_SOURCE_DIR}/packaging/windows/emulationstation.rc)
+endif()
 add_executable(emulationstation ${ES_SOURCES} ${ES_HEADERS})
 
 # Xlib's Window typedef clashes with ES's Window class, which the PCH brings in.
@@ -979,10 +988,18 @@ endif()
 # Keep the executable at the top of the build folder, next to the compiled translations
 # (locale/) and a link to the resources, so that it runs from there without installing.
 set_target_properties(emulationstation PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
+# (Windows only lets an administrator make links: they are copied there)
+if(WIN32)
+    set(ES_LINK_FOLDER copy_directory)
+    set(ES_LINK_FILE copy_if_different)
+else()
+    set(ES_LINK_FOLDER create_symlink)
+    set(ES_LINK_FILE create_symlink)
+endif()
 add_custom_command(TARGET emulationstation POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E create_symlink ${CMAKE_SOURCE_DIR}/resources ${CMAKE_BINARY_DIR}/resources
-    COMMAND ${CMAKE_COMMAND} -E create_symlink ${CMAKE_SOURCE_DIR}/features/es_features.cfg ${CMAKE_BINARY_DIR}/es_features.cfg
-    COMMAND ${CMAKE_COMMAND} -E create_symlink ${CMAKE_SOURCE_DIR}/controllers/es_input_batocera.cfg ${CMAKE_BINARY_DIR}/es_input_batocera.cfg
+    COMMAND ${CMAKE_COMMAND} -E ${ES_LINK_FOLDER} ${CMAKE_SOURCE_DIR}/resources ${CMAKE_BINARY_DIR}/resources
+    COMMAND ${CMAKE_COMMAND} -E ${ES_LINK_FILE} ${CMAKE_SOURCE_DIR}/features/es_features.cfg ${CMAKE_BINARY_DIR}/es_features.cfg
+    COMMAND ${CMAKE_COMMAND} -E ${ES_LINK_FILE} ${CMAKE_SOURCE_DIR}/controllers/es_input_batocera.cfg ${CMAKE_BINARY_DIR}/es_input_batocera.cfg
     VERBATIM)
 
 #-------------------------------------------------------------------------------
@@ -1294,6 +1311,7 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/tests/damaged_values_tests.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/Log.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/Paths.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/PathsSystem.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemArchive.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemCache.cpp

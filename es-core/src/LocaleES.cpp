@@ -6,6 +6,7 @@
 
 #include "SystemConf.h"
 #include "SystemLocale.h"
+#include "utils/Environment.h"
 
 std::string EsLocale::default_LANGUAGE = "";
 
@@ -14,10 +15,10 @@ std::string EsLocale::changeLocale(const std::string& locale) {
 
 	if (locale != "") {
 		// this var is looked by gettext in priority (and it is set on most environment, then change it to change the lang)
-		if (setenv("LANGUAGE", locale.c_str(), 1) != 0) { /* hum, ok */ }
+		Utils::setEnvironment("LANGUAGE", locale);
 	}
 	else {
-		if (setenv("LANGUAGE", default_LANGUAGE.c_str(), 1) != 0) { /* hum, ok */ }
+		Utils::setEnvironment("LANGUAGE", default_LANGUAGE);
 	}
 
 	clocale = setlocale(LC_CTYPE, "");

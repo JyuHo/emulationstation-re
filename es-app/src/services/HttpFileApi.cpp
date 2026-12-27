@@ -171,7 +171,7 @@ std::string percentEncode(const std::string& s)
 
 long long toUnixTime(const fs::file_time_type& time)
 {
-	auto sys = std::chrono::clock_cast<std::chrono::system_clock>(time);
+	auto sys = std::chrono::file_clock::to_sys(time);
 	return std::chrono::duration_cast<std::chrono::seconds>(sys.time_since_epoch()).count();
 }
 

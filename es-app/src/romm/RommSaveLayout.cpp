@@ -32,11 +32,7 @@ namespace Romm
 	// Utils::FileSystem reads text mode on Windows and drops a BOM
 	std::string readBinaryFile(const std::string& path)
 	{
-#if defined(_WIN32)
-		std::ifstream file(Utils::String::convertToWideString(path), std::ios::binary);
-#else
 		std::ifstream file(path, std::ios::binary);
-#endif
 		std::ostringstream data;
 		data << file.rdbuf();
 		return data.str();

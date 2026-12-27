@@ -8,10 +8,9 @@
 #include "FileData.h"
 #include "UinputKeyboard.h"
 #include "utils/FileSystemUtil.h"
+#include "InputCodes.h"
 
 #include <SDL3/SDL.h>
-
-#include <linux/input-event-codes.h>
 
 #include <string>
 

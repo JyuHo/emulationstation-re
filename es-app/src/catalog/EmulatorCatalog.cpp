@@ -6,8 +6,11 @@
 #include "utils/RustTexts.h"
 
 #include <list>
-#include <sys/utsname.h>
 #include <utility>
+
+#ifndef _WIN32
+#include <sys/utsname.h>
+#endif
 
 namespace catalog
 {
@@ -34,6 +37,13 @@ namespace catalog
 
 	std::string hostArchitecture()
 	{
+#ifdef _WIN32
+#ifdef __aarch64__
+		return "aarch64";
+#else
+		return "x86_64";
+#endif
+#else
 		struct utsname name;
 		if (uname(&name) != 0)
 			return "";
@@ -44,6 +54,7 @@ namespace catalog
 		if (arch == "amd64")
 			return "x86_64";
 		return arch;
+#endif
 	}
 
 	const Emulator* Catalog::findEmulator(const std::string& id) const

@@ -111,6 +111,11 @@ namespace Renderer
 			throw std::runtime_error(error);
 		}
 
+#ifdef _WIN32
+		if (!loadGlFunctions())
+			throw std::runtime_error("The graphics driver does not have OpenGL 3.3");
+#endif
+
 		int contextMajor = 0;
 		int contextMinor = 0;
 		int contextProfile = 0;

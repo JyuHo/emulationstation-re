@@ -2,12 +2,12 @@
 
 #include "LocaleES.h"
 #include "Log.h"
+#include "utils/Sockets.h"
 #include "versus/VersusServerAddress.h"
 
 #include <array>
 #include <cstdint>
 #include <curl/curl.h>
-#include <poll.h>
 #include <utility>
 
 namespace
@@ -54,7 +54,7 @@ bool VersusSocket::open(const std::string& path, const std::string& token, const
 	curl_easy_getinfo(curl, CURLINFO_ACTIVESOCKET, &socket);
 	if (result == CURLE_OK && status == 101 && socket != CURL_SOCKET_BAD)
 	{
-		mSocket = socket;
+		mSocket = static_cast<int>(socket);
 		return true;
 	}
 	if (!isCancelled)
@@ -77,8 +77,8 @@ bool VersusSocket::sendAs(const std::string& message, unsigned int kind)
 		done += sent;
 		if (result == CURLE_OK)
 			continue;
-		pollfd way = { mSocket, POLLOUT, 0 };
-		if (result != CURLE_AGAIN || poll(&way, 1, patience) <= 0)
+		pollfd way = Sockets::toWrite(mSocket);
+		if (result != CURLE_AGAIN || Sockets::wait(&way, 1, patience) <= 0)
 			return false;
 	} while (done < message.size());
 	return true;
@@ -120,8 +120,8 @@ VersusSocket::Message VersusSocket::receive()
 
 void VersusSocket::wait(int other, int milliseconds) const
 {
-	std::array<pollfd, 2> ways = { { { mSocket, POLLIN, 0 }, { other, POLLIN, 0 } } };
-	poll(ways.data(), ways.size(), milliseconds);
+	std::array<pollfd, 2> ways = { Sockets::toRead(mSocket), Sockets::toRead(other) };
+	Sockets::wait(ways.data(), ways.size(), milliseconds);
 }
 
 // The numbers of relay.rs, in the server
