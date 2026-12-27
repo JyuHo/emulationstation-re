@@ -13,7 +13,7 @@ std::string HttpReq::decodeBody(const std::string& content) const
 
 	for (const auto& header : mResponseHeaders)
 	{
-		if (Utils::String::toLower(header.first) != "content-encoding")
+		if (header.first != "content-encoding")
 			continue;
 
 		std::string inflated;

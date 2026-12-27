@@ -60,12 +60,10 @@ void HttpReq::performRequest(const std::string& url, HttpReqOptions* options)
 
 	if (options != nullptr && options->customHeaders.size() > 0)
 	{
-		struct curl_slist* hs = nullptr;
+		for (const auto& header : options->customHeaders)
+			mHeaders = curl_slist_append(mHeaders, header.c_str());
 
-		for (auto header : options->customHeaders)   // NOLINT
-			hs = curl_slist_append(hs, header.c_str());
-
-		curl_easy_setopt(mHandle, CURLOPT_HTTPHEADER, hs);
+		curl_easy_setopt(mHandle, CURLOPT_HTTPHEADER, mHeaders);
 	}
 
 	// set curl to handle redirects
@@ -180,8 +178,8 @@ void HttpReq::performRequest(const std::string& url, HttpReqOptions* options)
 			return;
 		}
 
+		// The file of before stays until the new one is whole
 		mPosition = 0;
-		Utils::FileSystem::removeFile(outputFilename);
 	}
 
 	// add the handle to our multi
