@@ -1,0 +1,3 @@
+# cpp-httplib and the tools of the tests of the web server keep their own style
+DisableFormat: true
+SortIncludes: Never

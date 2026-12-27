@@ -10,6 +10,8 @@
 #include "scrapers/ScraperKeys.h"
 
 #include "LocaleES.h"
+#include "es_rust_http.h"
+#include "utils/RustText.h"
 #include "utils/TimeUtil.h"
 #include "utils/StringUtil.h"
 
@@ -17,14 +19,6 @@
 #include <queue>
 #include <string>
 #include <vector>
-
-namespace httplib
-{
-	namespace detail
-	{
-		extern std::string base64_encode(const std::string& in);
-	}
-}   // namespace httplib
 
 bool HfsDBScraper::ensureToken()
 {
@@ -48,7 +42,8 @@ bool HfsDBScraper::ensureToken()
 	std::string user = login.substr(0, idx);
 	std::string pass = login.substr(idx + 1);
 
-	std::string basicAuth = httplib::detail::base64_encode(login);
+	std::string basicAuth;
+	es_http_base64(Utils::RustText::view(login), &basicAuth, Utils::RustText::append);
 
 	options.dataToPost = "&username=" + HttpReq::urlEncode(user) + "&password=" + HttpReq::urlEncode(pass);
 	options.customHeaders.push_back("Authorization: Basic " + basicAuth);

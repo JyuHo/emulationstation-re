@@ -108,7 +108,8 @@ namespace
 	void testDownloads(httplib::Server& server, Romm::RommClient& client, const fs::path& folder)
 	{
 		const std::string game(3 << 20, 'g');
-		server.Get("/content/a game.zip", [&](const httplib::Request&, httplib::Response& answer)
+		// Its own copy: it can still answer the download that is cancelled when this test is over
+		server.Get("/content/a game.zip", [game](const httplib::Request&, httplib::Response& answer)
 		    { answer.set_content(game, "application/zip"); });
 
 		long long last = 0;

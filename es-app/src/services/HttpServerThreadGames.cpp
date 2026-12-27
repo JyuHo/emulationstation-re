@@ -1,192 +1,98 @@
-// Game routes of the web server: the games of a system, the download and the import of a media,
+// Game pages of the web server: the games of a system, the download and the import of a media,
 // and one game as JSON or from a JSON body. A successful import asks the view to redraw the entry.
 #include "services/HttpServerThreadInternal.h"
 
 #include "FileData.h"
 #include "HttpApi.h"
 #include "SystemData.h"
-#include "resources/ResourceManager.h"
+#include "Window.h"
 #include "views/ViewController.h"
 
-#define base64_encode httpServerThreadGames_base64_encode
-#include "httplib.h"
-#undef base64_encode
-
-#include <string>
-
-// The media routes only accept a path metadata that points at a file the resource manager can read;
-// anything else is a 404, so a crafted media name cannot escape the game folder. An import is
-// announced to the view only once the file was written.
-void registerGameRoutes(httplib::Server* server, Window* window)
+namespace
 {
-	server->Get(R"(/systems/(/?.*)/games)", [](const httplib::Request& req, httplib::Response& res)
-	    {
-		if (!isAllowed(req, res))
-			return;
+	FileData* findGame(const WebRequest& request)
+	{
+		SystemData* system = SystemData::getSystem(request.system);
+		return system != nullptr ? HttpApi::findFileData(system, request.game) : nullptr;
+	}
 
-		std::string systemName = req.matches[1];
-		SystemData* system = SystemData::getSystem(systemName);
+	// Only the medias of a game: another field, or another name, gives nothing
+	bool isMedia(const FileData* game, const std::string& name)
+	{
+		return game != nullptr && game->getMetadata().getType(name) == MD_PATH;
+	}
+
+	// An import is announced to the view only once the file was written
+	void showChange(FileData* game, Window* window)
+	{
+		if (ViewController::hasInstance())
+			window->postToUiThread([game]()
+			    { ViewController::get()->onFileChanged(game, FileChangeType::FILE_METADATA_CHANGED); });
+	}
+
+	void giveGames(const WebRequest& request, WebAnswer& answer)
+	{
+		SystemData* system = SystemData::getSystem(request.system);
 		if (system != nullptr)
-		{
-			res.set_content(HttpApi::getSystemGames(system), "application/json");
-			return;
-		}
-		
-		res.set_content("404 system not found", "text/html");
-		res.status = 404; });
+			answer.json(HttpApi::getSystemGames(system));
+		else
+			answer.html(404, "404 system not found");
+	}
 
-	server->Get(R"(/systems/(/?.*)/games/(/?.*)/media/(/?.*))", [](const httplib::Request& req, httplib::Response& res)
-	    {
-		if (!isAllowed(req, res))
-			return;
+	void giveMedia(const WebRequest& request, WebAnswer& answer)
+	{
+		const FileData* game = findGame(request);
+		const std::string path = isMedia(game, request.media) ? game->getMetadata().get(request.media) : "";
+		if (path.empty())
+			answer.html(404, "404 media not found");
+		else
+			answer.file(path);   // a file that is no longer there gives an empty answer
+	}
+}   // namespace
 
-		std::string systemName = req.matches[1];
-		SystemData* system = SystemData::getSystem(systemName);
-		if (system != nullptr)
-		{
-			std::string gameId = req.matches[2];
-			auto game = HttpApi::findFileData(system, gameId);
-			if (game != nullptr)
-			{
-				std::string metadataName = req.matches[3];
+bool answerGamePage(const WebRequest& request, WebAnswer& answer, Window* window)
+{
+	switch (request.page)
+	{
+	case EsWebPage::Games:
+		giveGames(request, answer);
+		return true;
 
-				if (game->getMetadata().getType(metadataName) == MD_PATH)
-				{
-					std::string path = game->getMetadata().get(metadataName);
-					if (!path.empty())
-					{
-						auto data = ResourceManager::getInstance()->getFileData(path);
-						if (data.ptr)
-						{
-							res.set_content((char*)data.ptr.get(), data.length, HttpServerThread::getMimeType(path).c_str());
-							return;
-						}
+	case EsWebPage::Media:
+		giveMedia(request, answer);
+		return true;
 
-						return;
-					}
-				}
-			}
-		}
+	case EsWebPage::SaveMedia:
+	{
+		FileData* game = findGame(request);
+		if (isMedia(game, request.media) && HttpApi::ImportMedia(game, request.media, request.contentType, request.body))
+			showChange(game, window);
+		else
+			answer.html(404, "404 media not found");
+		return true;
+	}
 
-		res.set_content("404 media not found", "text/html");
-		res.status = 404; });
+	case EsWebPage::SaveGame:
+	{
+		FileData* game = findGame(request);
+		if (game != nullptr && HttpApi::ImportFromJson(game, request.body))
+			showChange(game, window);
+		else
+			answer.html(404, "404 game not found");
+		return true;
+	}
 
-	server->Post(R"(/systems/(/?.*)/games/(/?.*)/media/(/?.*))", [window](const httplib::Request& req, httplib::Response& res)
-	    {
-		if (!isAllowed(req, res))
-			return;
+	case EsWebPage::Game:
+	{
+		FileData* game = findGame(request);
+		if (game != nullptr)
+			answer.json(HttpApi::ToJson(game, request.wantsPaths));
+		else
+			answer.html(404, "404 game not found");
+		return true;
+	}
 
-		if (req.body.empty())
-		{
-			res.set_content("400 bad request - body is missing", "text/html");
-			res.status = 400;
-			return;
-		}
-
-		if (!req.has_header("Content-Type"))
-		{
-			res.set_content("400 missing content-type", "text/html");
-			res.status = 400;
-			return;
-		}
-
-		std::string contentType = req.get_header_value("Content-Type");
-		
-		std::string systemName = req.matches[1];
-		SystemData* system = SystemData::getSystem(systemName);
-		if (system != nullptr)
-		{
-			std::string gameId = req.matches[2];
-			auto game = HttpApi::findFileData(system, gameId);
-			if (game != nullptr)
-			{
-				std::string metadataName = req.matches[3];
-
-				if (game->getMetadata().getType(metadataName) == MD_PATH)
-				{
-					if (HttpApi::ImportMedia(game, metadataName, contentType, req.body))
-					{
-						if (ViewController::hasInstance())
-							window->postToUiThread([game]() { ViewController::get()->onFileChanged(game, FileChangeType::FILE_METADATA_CHANGED); });
-
-						return;
-					}
-				}
-			}
-		}
-
-		res.set_content("404 media not found", "text/html");
-		res.status = 404; });
-
-	server->Post(R"(/systems/(/?.*)/games/(/?.*))", [window](const httplib::Request& req, httplib::Response& res)
-	    {
-		if (!isAllowed(req, res))
-			return;
-
-		if (req.body.empty())
-		{
-			res.set_content("400 bad request - body is missing", "text/html");
-			res.status = 400;
-			return;
-		}
-
-		std::string systemName = req.matches[1];
-		SystemData* system = SystemData::getSystem(systemName);
-		if (system != nullptr)
-		{
-			std::string gameId = req.matches[2];
-			auto game = HttpApi::findFileData(system, gameId);
-			if (game != nullptr)
-			{
-				if (HttpApi::ImportFromJson(game, req.body))
-				{
-					if (ViewController::hasInstance())
-						window->postToUiThread([game]() { ViewController::get()->onFileChanged(game, FileChangeType::FILE_METADATA_CHANGED); });					
-
-					return;
-				}
-			}
-		}
-
-		res.set_content("404 game not found", "text/html");
-		res.status = 404; });
-
-	server->Get(R"(/systems/(/?.*)/games/(/?.*))", [](const httplib::Request& req, httplib::Response& res)
-	    {
-		if (!isAllowed(req, res))
-			return;
-
-		std::string systemName = req.matches[1];
-		SystemData* system = SystemData::getSystem(systemName);
-		if (system != nullptr)
-		{
-			std::string gameId = req.matches[2];
-			auto game = HttpApi::findFileData(system, gameId);
-			if (game != nullptr)
-			{
-				bool localpaths = req.has_param("localpaths") && req.get_param_value("localpaths") == "true";
-				res.set_content(HttpApi::ToJson(game, localpaths), "application/json");
-				return;
-			}
-		}
-
-		res.set_content("404 game not found", "text/html");
-		res.status = 404; });
-
-	server->Get(R"(/systems/(/?.*))", [](const httplib::Request& req, httplib::Response& res)
-	    {
-		if (!isAllowed(req, res))
-			return;
-
-		std::string systemName = req.matches[1];
-		SystemData* system = SystemData::getSystem(systemName);
-		if (system != nullptr)
-		{
-			bool localpaths = req.has_param("localpaths") && req.get_param_value("localpaths") == "true";
-			res.set_content(HttpApi::ToJson(system, localpaths), "application/json");
-			return;
-		}
-
-		res.set_content("404 not found", "text/html");
-		res.status = 404; });
+	default:
+		return false;
+	}
 }
