@@ -1,7 +1,7 @@
 // Compares the configuration of the system read and written in Rust with the C++ code of SystemConf it replaced
 // (reference/). Built with -DES_TESTS=ON, run with ctest.
 
-#include "es_rust.h"
+#include "es_rust_settings.h"
 #include "reference/SystemConf.h"
 #include "utils/RustText.h"
 
@@ -19,6 +19,8 @@
 
 namespace
 {
+	using Utils::RustText::view;
+
 	int failures = 0;
 
 	void check(bool condition, const char* expression, int line, const std::string& text)
@@ -74,12 +76,47 @@ namespace
 		return text;
 	}
 
-	Values read(const std::string& path, bool& success)
+	// The values that a key had without a line in the file
+	const Values FIRST = {
+		{ "kodi.enabled", "1" },
+		{ "kodi.atstartup", "0" },
+		{ "audio.bgmusic", "1" },
+		{ "wifi.enabled", "0" },
+		{ "system.hostname", "emulationstation" },
+		{ "global.retroachievements", "0" },
+		{ "global.retroachievements.hardcore", "0" },
+		{ "global.retroachievements.leaderboards", "0" },
+		{ "global.retroachievements.verbose", "0" },
+		{ "global.retroachievements.screenshot", "0" },
+		{ "global.retroachievements.username", "" },
+		{ "global.retroachievements.password", "" },
+		{ "global.netplay_public_announce", "1" },
+		{ "global.ai_service_enabled", "0" },
+	};
+
+	std::string get(const EsConfig* config, const std::string& key)
 	{
-		Values values;
-		success = es_config_read(Utils::RustText::view(path), &values, [](void* out, EsText key, EsText value)
-		    { (*static_cast<Values*>(out))[Utils::RustText::text(key)] = Utils::RustText::text(value); });
-		return values;
+		std::string value;
+		es_config_get(config, view(key), &value, Utils::RustText::append);
+		return value;
+	}
+
+	void compare(const EsConfig* config, const Values& values, const std::string& text)
+	{
+		for (const std::string start : { "", "a", "audio", "global.retro", "wifi", "none" })
+		{
+			std::vector<std::string> keys;
+			es_config_keys(config, view(start), &keys, Utils::RustText::addItem);
+			std::vector<std::string> oldKeys;
+			for (auto it = values.lower_bound(start); it != values.cend() && it->first.compare(0, start.size(), start) == 0; ++it)
+				oldKeys.push_back(it->first);
+			CHECK(keys == oldKeys, start + " of " + text);
+		}
+		for (const auto& [key, value] : values)
+			CHECK(get(config, key) == value, key + " of " + text);
+		for (const auto& [key, value] : FIRST)
+			if (values.count(key) == 0)
+				CHECK(get(config, key) == value, key + " of " + text);
 	}
 
 	void testFiles(const std::string& folder)
@@ -92,33 +129,41 @@ namespace
 			std::ofstream(path, std::ios::binary) << text;
 			std::ofstream(oldPath, std::ios::binary) << text;
 
-			bool success = false;
-			Values values = read(path, success);
-			Values oldValues;
-			CHECK(success && Reference::loadSystemConf(oldPath, oldValues), text);
-			CHECK(values == oldValues, text);
+			bool isRead = false;
+			EsConfig* config = es_config_open(view(path), &isRead);
+			Values values;
+			CHECK(isRead && Reference::loadSystemConf(oldPath, values), text);
+			compare(config, values, text);
 
 			std::set<std::string> changed;
-			for (size_t count = 1 + generator() % 4; count > 0; --count)
+			for (size_t count = generator() % 5; count > 0; --count)
 			{
 				const std::string key = randomKey();
-				values[key] = randomValue();
+				const std::string value = randomValue();
+				const bool isChanged = values.count(key) == 0 || values[key] != value;
+				CHECK(es_config_set(config, view(key), view(value)) == isChanged, text);
+				if (!isChanged)
+					continue;
+				values[key] = value;
 				changed.insert(key);
 			}
-			std::vector<EsConfigValue> changes;
-			for (const auto& key : changed)
-				changes.push_back({ Utils::RustText::view(key), Utils::RustText::view(values[key]) });
+			compare(config, values, text);
 
-			CHECK(es_config_save(Utils::RustText::view(path), changes.data(), changes.size()), text);
-			CHECK(Reference::saveSystemConf(oldPath, values, changed), text);
+			CHECK(es_config_save(config) == (changed.empty() ? ES_SETTINGS_UNCHANGED : ES_SETTINGS_SAVED), text);
+			if (!changed.empty())
+				CHECK(Reference::saveSystemConf(oldPath, values, changed), text);
 			CHECK(readFile(path) == readFile(oldPath), text);
+			CHECK(es_config_save(config) == ES_SETTINGS_UNCHANGED, text);
+			es_config_close(config);
 		}
 
 		struct stat info{};
 		CHECK(stat(path.c_str(), &info) == 0 && (info.st_mode & 0777) == 0600, path);
-		bool success = true;
-		CHECK(read(folder + "/none", success).empty() && !success, folder);
-		CHECK(!es_config_save(Utils::RustText::view(folder + "/none"), nullptr, 0), folder);
+		bool isRead = true;
+		EsConfig* none = es_config_open(view(folder + "/none"), &isRead);
+		compare(none, {}, folder);
+		CHECK(!isRead && es_config_set(none, view("a"), view("b")) && es_config_save(none) == ES_SETTINGS_FAILED, folder);
+		es_config_close(none);
 	}
 }   // namespace
 
