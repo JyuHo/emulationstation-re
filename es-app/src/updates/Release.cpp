@@ -1,7 +1,7 @@
 #include "updates/Release.h"
 
-// Rust reads the description of the release and compares the versions: rust/es-utils/src/release.rs. It only keeps the
-// packages that have a safe file name and a sha256 checksum.
+// Rust finds the release (rust/es-utils/src/downloads.rs), reads its description and compares the versions (release.rs). It
+// only keeps the packages that have a safe file name and a sha256 checksum.
 
 #include "es_rust.h"
 #include "utils/RustText.h"
@@ -41,11 +41,11 @@ namespace selfupdate
 		return es_version_compare(view(a), view(b));
 	}
 
-	std::optional<Release> parseRelease(const std::string& json, std::string* error)
+	std::optional<Release> findRelease(const EsWeb& web, const std::string& releases, bool isBeta, std::string* error)
 	{
 		Reading reading;
 		const EsReleaseReader reader{ &reading, setRelease, addPackage, setError };
-		if (es_release_read(view(json), &reader))
+		if (es_release_find(&web, view(releases), isBeta, &reader))
 			return reading.release;
 		if (error)
 			*error = reading.error;

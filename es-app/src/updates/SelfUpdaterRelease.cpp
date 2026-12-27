@@ -1,31 +1,13 @@
 #include "updates/SelfUpdater.h"
 
-#include "HttpReq.h"
-#include "Log.h"
+#include "services/WebRequests.h"
 #include "updates/UpdateChannel.h"
+
+#ifndef ES_RELEASES_URL
+#define ES_RELEASES_URL "https://github.com/JyuHo/emulationstation-re/releases"
+#endif
 
 std::optional<selfupdate::Release> SelfUpdater::fetchLatest(std::string* error)
 {
-	auto url = selfupdate::latestUrl(error);
-	if (url.empty())
-		return std::nullopt;
-
-	HttpReq request(url);
-	if (!request.wait())
-	{
-		LOG(LogError) << "Updates: cannot download " << url << ": " << request.getErrorMsg();
-		if (error)
-			*error = request.getErrorMsg();
-		return std::nullopt;
-	}
-
-	std::string why;
-	auto release = selfupdate::parseRelease(request.getContent(), &why);
-	if (!release)
-	{
-		LOG(LogError) << "Updates: " << url << " is not usable: " << why;
-		if (error)
-			*error = why;
-	}
-	return release;
+	return selfupdate::findRelease(webRequests(), ES_RELEASES_URL, selfupdate::channel() == "beta", error);
 }
