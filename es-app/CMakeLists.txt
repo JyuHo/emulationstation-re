@@ -348,6 +348,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileTag.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/FileSorts.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/main.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemStart.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MainInternal.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MainArgs.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MainArgsSystem.cpp
@@ -934,7 +935,8 @@ if(WIN32)
     enable_language(RC)
     list(APPEND ES_SOURCES ${CMAKE_SOURCE_DIR}/packaging/windows/emulationstation.rc)
 endif()
-add_executable(emulationstation ${ES_SOURCES} ${ES_HEADERS})
+# (WIN32: without a console window behind ES)
+add_executable(emulationstation WIN32 ${ES_SOURCES} ${ES_HEADERS})
 
 # Xlib's Window typedef clashes with ES's Window class, which the PCH brings in.
 set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/src/bezel/X11BezelOverlay.cpp

@@ -30,7 +30,7 @@ jobs:
           install: git
           pacboy: >-
             toolchain:p cmake:p ninja:p ccache:p rust:p sdl3:p sdl3-image:p curl:p freetype:p
-            harfbuzz:p fribidi:p vlc:p gettext-runtime:p gettext-tools:p
+            harfbuzz:p fribidi:p vlc:p gettext-runtime:p gettext-tools:p mesa:p
 
       # ccache's objects of the last build of this branch, else of its base
       - name: Restore the compiler cache
@@ -65,9 +65,23 @@ jobs:
           { ldd dist/emulationstation.exe; find dist/plugins -name '*.dll' -exec ldd {} \; ; } | awk '$3 ~ /^\/ucrt64\// { print $3 }' | sort -u | xargs -I{} cp {} dist/
           du -sh dist
 
+      # Windows has no graphics card here: Mesa draws with the processor. It is not in the artifact.
+      - name: Add a software renderer
+        run: |
+          cp -r dist screen-test
+          cp /ucrt64/bin/opengl32.dll screen-test/
+          ldd screen-test/opengl32.dll | awk '$3 ~ /^\/ucrt64\// { print $3 }' | sort -u | xargs -I{} cp {} screen-test/
+
       - name: Start it
-        shell: cmd
-        run: dist\emulationstation.exe --help
+        shell: pwsh
+        run: .github/scripts/try-windows.ps1
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: windows-screenshots
+          path: screenshots
+          if-no-files-found: warn
 
       - uses: actions/upload-artifact@v7
         with:

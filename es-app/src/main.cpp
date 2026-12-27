@@ -61,6 +61,7 @@
 #include "utils/ThreadPool.h"
 
 #include "MainInternal.h"
+#include "SystemStart.h"
 
 std::string gPlayVideo;
 int gPlayVideoDuration = 0;
@@ -70,8 +71,9 @@ bool enable_startup_game = true;
 
 int main(int argc, char* argv[])
 {
-	// Utils::MathExpr::performUnitTests();
+	SystemStart::prepare();
 
+	// Utils::MathExpr::performUnitTests();
 
 	// signal(SIGABRT, signalHandler);
 	signal(SIGFPE, signalHandler);

@@ -138,8 +138,9 @@ namespace Renderer
 		setupWindow();
 
 		SDL_WindowFlags windowFlags = (Settings::getInstance()->getBool("Windowed") ? 0 : (Settings::getInstance()->getBool("FullscreenBorderless") ? SDL_WINDOW_BORDERLESS : SDL_WINDOW_FULLSCREEN)) | getWindowFlags();
-#ifdef SDL_WINDOW_TRANSPARENT
+#if defined(SDL_WINDOW_TRANSPARENT) && !defined(_WIN32)
 		// Keep an alpha buffer available; it stays opaque unless the control center is shown.
+		// TODO: on Windows too, once it has a control center.
 		windowFlags |= SDL_WINDOW_TRANSPARENT;
 #endif
 

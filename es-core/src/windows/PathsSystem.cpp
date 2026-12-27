@@ -20,19 +20,20 @@ namespace
 		return value != nullptr && value[0] != 0 ? Utils::FileSystem::getGenericPath(Windows::toUtf8(value)) : fallback;
 	}
 
-	std::string programFolder()
-	{
-		std::array<wchar_t, 32768> file{};
-		if (GetModuleFileNameW(nullptr, file.data(), static_cast<DWORD>(file.size())) == 0)
-			return ".";
-		return Utils::FileSystem::getParent(Utils::FileSystem::getGenericPath(Windows::toUtf8(file.data())));
-	}
-
 	std::string localFolder(const std::string& home)
 	{
 		return folder(L"LOCALAPPDATA", home + "/AppData/Local") + APP;
 	}
 }   // namespace
+
+// The command may only have the name of ES, that Windows found by itself
+std::string PathsSystem::program(const std::string& command)
+{
+	std::array<wchar_t, 32768> file{};
+	if (GetModuleFileNameW(nullptr, file.data(), static_cast<DWORD>(file.size())) == 0)
+		return command;
+	return Utils::FileSystem::getGenericPath(Windows::toUtf8(file.data()));
+}
 
 std::string PathsSystem::home()
 {
@@ -61,7 +62,7 @@ std::vector<std::string> PathsSystem::configFolders()
 // Next to the program, or in the tree "cmake --install" makes
 std::vector<std::string> PathsSystem::dataFolders()
 {
-	const std::string program = programFolder();
+	const std::string program = Utils::FileSystem::getParent(PathsSystem::program("."));
 	return { program, Utils::FileSystem::getParent(program) + "/share" + APP };
 }
 

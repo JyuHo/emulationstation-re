@@ -1,0 +1,38 @@
+# Starts ES on Windows without MSYS2: its help, its rendering pages, then its first screen. The pictures go to screenshots/.
+$ErrorActionPreference = 'Stop'
+$env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+$here = (Get-Location).Path
+$pictures = "$here\screenshots"
+$userHome = "$here\home é"   # as in the name of many users
+New-Item -ItemType Directory -Force $pictures, $userHome | Out-Null
+
+function Stop-WithLog($message) {
+    Get-ChildItem -Recurse $userHome -Filter 'es_log.txt*' | ForEach-Object { Write-Host "== $_"; Get-Content $_ | Write-Host }
+    throw $message
+}
+
+$help = Start-Process dist\emulationstation.exe -ArgumentList '--help' -PassThru -Wait -RedirectStandardOutput help.txt
+Get-Content help.txt | Select-Object -First 5
+if ($help.ExitCode -ne 0 -or -not (Select-String -Quiet 'EmulationStation' help.txt)) { throw "--help: $($help.ExitCode)" }
+
+$common = "--home `"$userHome`" --windowed --resolution 1280 720"
+$pages = Start-Process screen-test\emulationstation.exe -ArgumentList "$common --render-demo-capture `"$pictures`"" -PassThru
+$null = $pages.Handle   # else its exit code is not kept
+if (-not $pages.WaitForExit(120000)) { $pages.Kill(); Stop-WithLog 'The rendering pages never end' }
+if ($pages.ExitCode -ne 0) { Stop-WithLog "The rendering pages: $($pages.ExitCode)" }
+$count = (Get-ChildItem $pictures).Count
+if ($count -eq 0) { Stop-WithLog 'No rendering page was written' }
+Write-Host "$count rendering pages"
+
+$es = Start-Process screen-test\emulationstation.exe -ArgumentList $common -PassThru
+$null = $es.Handle
+Start-Sleep -Seconds 20
+if ($es.HasExited) { Stop-WithLog "ES stopped by itself: $($es.ExitCode)" }
+Add-Type -AssemblyName System.Drawing, System.Windows.Forms
+$screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+$picture = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
+[System.Drawing.Graphics]::FromImage($picture).CopyFromScreen($screen.Location, [System.Drawing.Point]::Empty, $screen.Size)
+$picture.Save("$pictures\first-screen.png")
+$null = $es.CloseMainWindow()
+if (-not $es.WaitForExit(20000)) { $es.Kill(); Stop-WithLog 'ES does not close' }
+Get-ChildItem -Recurse $userHome -Filter 'es_log.txt' | ForEach-Object { Get-Content $_ | Write-Host }
