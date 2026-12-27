@@ -220,7 +220,7 @@ void ApiSystem::saveKeyboardtopads(Keyboardtopad ktp, const std::vector<Keyboard
 {
 	LOG(LogDebug) << "ApiSystem::saveKeyboardtopads";
 
-	std::string cmd = "keyboardToPads --set --config \"" + ktp.config + "\"";
+	std::string cmd = "keyboardToPads --set --config " + Utils::String::shellQuote(ktp.config);
 	std::string cmd_dev;
 
 	int njoys = 0;
@@ -263,20 +263,18 @@ void ApiSystem::saveKeyboardtopads(Keyboardtopad ktp, const std::vector<Keyboard
 			}
 			else
 			{
-				cmd_dev += " --device-name \"" + ktp_devices[d].name + "\"";
+				cmd_dev += " --device-name " + Utils::String::shellQuote(ktp_devices[d].name);
 			}
 			cmd_dev += " --device-type " + ktp_devices[d].type;
 
-			cmd_dev += " --set-values \"";
+			std::string values;
 			for (unsigned int k = 0; k < ktp_devices[d].keys.size(); k++)
 			{
 				if (k != 0)
-					// NOLINTNEXTLINE(performance-faster-string-find,performance-prefer-single-char-overloads)
-					cmd_dev += ",";
-				cmd_dev += ktp_devices[d].keys[k].value + "=" + ktp_devices[d].keys[k].name;
+					values += ',';
+				values += ktp_devices[d].keys[k].value + "=" + ktp_devices[d].keys[k].name;
 			}
-			// NOLINTNEXTLINE(performance-faster-string-find,performance-prefer-single-char-overloads)
-			cmd_dev += "\"";
+			cmd_dev += " --set-values " + Utils::String::shellQuote(values);
 
 			// printf("cmd: %s\n", (cmd + cmd_dev).c_str());
 			executeScript(cmd + cmd_dev);

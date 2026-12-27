@@ -108,8 +108,10 @@ void GuiKeyMappingEditor::addMouseMappingRow(int selectedIndex, bool last, const
 		    {
 			if (mMapping.setMouseMapping(mPlayer, name))
 			{
+				// The list is not filled at once: it closes this choice, which still has something to do
 				mDirty = true;
-				loadList(true);
+				mWindow->postToUiThread([this]
+				    { loadList(true); }, this);
 			} });
 	}
 	else

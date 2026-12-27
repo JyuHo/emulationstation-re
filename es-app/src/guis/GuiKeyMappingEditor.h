@@ -21,6 +21,7 @@ class GuiKeyMappingEditor : public GuiComponent
 {
   public:
 	GuiKeyMappingEditor(Window* window, IKeyboardMapContainer* mapping, bool editable);
+	~GuiKeyMappingEditor() override;
 
 	bool input(InputConfig* config, Input input) override;
 	void save();
