@@ -58,6 +58,7 @@ private:
 
 	void centerWindow();
 	void processTheme(BatoceraTheme theme, bool isCurrentTheme);
+	void removeTheme(const std::string& name);
 
 	int				mReloadList;
 	int				mTabFilter;

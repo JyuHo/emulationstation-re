@@ -83,6 +83,11 @@ GuiBatoceraThemeEntry::GuiBatoceraThemeEntry(Window* window, BatoceraTheme& entr
 	setColWidthPerc(3, 0.002f, false);
 	setColWidthPerc(4, refImageWidth, false);
 
+	// long details make the row taller
+	const float textWidth = 1.0f - 42.0f / windowWidth - 0.015f - 0.002f - refImageWidth;
+	mSubstring->setSize(windowWidth * textWidth * 0.9f, 0);
+	itemHeight = Math::max(itemHeight, mText->getSize().y() + mSubstring->getSize().y() + theme->TextSmall.font->getHeight() * 0.5f);
+
 	setRowHeightPerc(0, (itemHeight - mText->getSize().y() - mSubstring->getSize().y()) / itemHeight / 2.0f, false);
 	setRowHeightPerc(1, mText->getSize().y() / itemHeight, false);
 	setRowHeightPerc(2, mSubstring->getSize().y() / itemHeight, false);

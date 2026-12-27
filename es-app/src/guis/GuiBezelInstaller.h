@@ -40,7 +40,8 @@ public:
 	void OnContentInstalled(int contentType, std::string contentName, bool success) override;
 private:
 	void processBezel(bezelproject::Entry name);
-	
+
+	void setInstalled(const std::string& system, bool isInstalled);
 	void loadBezelsAsync();
 	void loadList();
 
