@@ -16,8 +16,9 @@ namespace PathsSystem
 		std::string state;
 	};
 
-	std::string program(const std::string& command);   // the file of ES, command: how it was started
-	std::string home();                                // empty if the system does not say
+	std::string program(const std::string& command);             // the file of ES, command: how it was started
+	std::string filesFolder(const std::string& programFolder);   // what ES brings, near its program
+	std::string home();                                          // empty if the system does not say
 	// isHomeChosen: with --home, all of them are in that folder
 	UserFolders userFolders(const std::string& home, bool isHomeChosen);
 	std::string runtimeFolder();

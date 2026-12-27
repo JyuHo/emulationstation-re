@@ -13,6 +13,14 @@ function Stop-WithLog($message) {
     throw $message
 }
 
+Add-Type -AssemblyName System.Drawing, System.Windows.Forms
+function Save-Screen($name) {
+    $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $picture = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
+    [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen($screen.Location, [System.Drawing.Point]::Empty, $screen.Size)
+    $picture.Save("$pictures\$name.png")
+}
+
 $help = Start-Process dist\emulationstation.exe -ArgumentList '--help' -PassThru -Wait -RedirectStandardOutput help.txt
 Get-Content help.txt | Select-Object -First 5
 if ($help.ExitCode -ne 0 -or -not (Select-String -Quiet 'EmulationStation' help.txt)) { throw "--help: $($help.ExitCode)" }
@@ -26,6 +34,14 @@ $count = (Get-ChildItem $pictures).Count
 if ($count -eq 0) { Stop-WithLog 'No rendering page was written' }
 Write-Host "$count rendering pages"
 
+# a video, with the few plugins of VLC that ES has
+$film = Start-Process screen-test\emulationstation.exe -ArgumentList "$common --video `"$here\film.mp4`"" -PassThru -RedirectStandardError errors.txt
+$null = $film.Handle
+Start-Sleep -Seconds 8
+if ($film.HasExited) { Stop-WithLog "The video stopped by itself: $($film.ExitCode)" }
+Save-Screen video
+if (-not $film.WaitForExit(30000)) { $film.Kill(); Stop-WithLog 'The video never ends' }
+
 # two games that do nothing, to see the theme
 foreach ($game in 'nes\Un été.nes', 'megadrive\Game.md') {
     New-Item -ItemType File -Force "$userHome\ROMs\$game" | Out-Null
@@ -34,11 +50,7 @@ $es = Start-Process screen-test\emulationstation.exe -ArgumentList $common -Pass
 $null = $es.Handle
 Start-Sleep -Seconds 20
 if ($es.HasExited) { Stop-WithLog "ES stopped by itself: $($es.ExitCode)" }
-Add-Type -AssemblyName System.Drawing, System.Windows.Forms
-$screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-$picture = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
-[System.Drawing.Graphics]::FromImage($picture).CopyFromScreen($screen.Location, [System.Drawing.Point]::Empty, $screen.Size)
-$picture.Save("$pictures\first-screen.png")
+Save-Screen first-screen
 $null = $es.CloseMainWindow()
 if (-not $es.WaitForExit(20000)) { $es.Kill(); Stop-WithLog 'ES does not close' }
 Get-ChildItem -Recurse $userHome -Filter 'es_log.txt' | ForEach-Object { Get-Content $_ | Write-Host }

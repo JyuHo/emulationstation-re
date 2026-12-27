@@ -237,5 +237,5 @@ void Paths::setExePath(const std::string& _path)
 	if (Utils::FileSystem::isRegularFile(path))
 		path = Utils::FileSystem::getParent(path);
 
-	exePath = Utils::FileSystem::getGenericPath(path);
+	exePath = PathsSystem::filesFolder(Utils::FileSystem::getGenericPath(path));
 }

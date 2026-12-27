@@ -35,6 +35,13 @@ std::string PathsSystem::program(const std::string& command)
 	return Utils::FileSystem::getGenericPath(Windows::toUtf8(file.data()));
 }
 
+// Released, ES has emulationstation.exe alone, data/ and libs/ (see packaging/windows/gather.sh)
+std::string PathsSystem::filesFolder(const std::string& programFolder)
+{
+	const std::string data = programFolder + "/data";
+	return Utils::FileSystem::isDirectory(data) ? data : programFolder;
+}
+
 std::string PathsSystem::home()
 {
 	return folder(L"USERPROFILE", "");
@@ -59,11 +66,11 @@ std::vector<std::string> PathsSystem::configFolders()
 	return { folder(L"PROGRAMDATA", "C:/ProgramData") + APP };
 }
 
-// Next to the program, or in the tree "cmake --install" makes
+// Near the program, or in the tree "cmake --install" makes
 std::vector<std::string> PathsSystem::dataFolders()
 {
 	const std::string program = Utils::FileSystem::getParent(PathsSystem::program("."));
-	return { program, Utils::FileSystem::getParent(program) + "/share" + APP };
+	return { filesFolder(program), Utils::FileSystem::getParent(program) + "/share" + APP };
 }
 
 std::vector<std::string> PathsSystem::videoFilterFolders()

@@ -44,7 +44,7 @@ jobs:
         run: |
           export CCACHE_DIR="$PWD/.ccache" CCACHE_MAXSIZE=300M
           # GCC never writes the same precompiled header twice here: with it, ccache finds nothing
-          cmake -B build -G Ninja -DCEC=OFF -DES_PCH=OFF
+          cmake -B build -G Ninja -DCEC=OFF -DES_PCH=OFF -DES_LIBS_FOLDER=ON
           ccache --zero-stats
           cmake --build build
           ccache --show-stats
@@ -59,13 +59,7 @@ jobs:
       # with the libraries of MSYS2 next to it, it must start without MSYS2
       - name: Gather the program
         run: |
-          mkdir -p dist
-          cp build/emulationstation.exe build/es-launcher/libes-launcher.dll dist/
-          cp -r build/resources build/locale themes config/*.cfg features/es_features.cfg controllers/es_input_batocera.cfg dist/
-          cp -r /ucrt64/lib/vlc/plugins dist/plugins
-          # the plugins of VLC need libraries too: FFmpeg...
-          { ldd dist/emulationstation.exe; find dist/plugins -name '*.dll' -exec ldd {} \; ; } | awk '$3 ~ /^\/ucrt64\// { print $3 }' | sort -u | xargs -I{} cp {} dist/
-          du -sh dist
+          packaging/windows/gather.sh build dist
 
       # Windows has no graphics card here: Mesa draws with the processor. It is not in the artifact.
       - name: Add a software renderer
@@ -73,6 +67,7 @@ jobs:
           cp -r dist screen-test
           cp /ucrt64/bin/opengl32.dll screen-test/
           ldd screen-test/opengl32.dll | awk '$3 ~ /^\/ucrt64\// { print $3 }' | sort -u | xargs -I{} cp {} screen-test/
+          ffmpeg -v error -f lavfi -i testsrc=size=640x480:rate=30 -f lavfi -i sine -t 20 -pix_fmt yuv420p film.mp4
 
       - name: Start it
         shell: pwsh

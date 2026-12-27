@@ -21,10 +21,10 @@ static void useConsole()
 	std::freopen("CONOUT$", "w", stderr);
 }
 
-// The plugins of VLC are next to ES
+// VLC cannot find its plugins by itself
 static void findVideoPlugins()
 {
-	const std::string plugins = Utils::FileSystem::getParent(PathsSystem::program(".")) + "/plugins";
+	const std::string plugins = Utils::FileSystem::getParent(PathsSystem::program(".")) + "/libs/vlc";
 	if (std::getenv("VLC_PLUGIN_PATH") == nullptr && Utils::FileSystem::isDirectory(plugins))
 		Utils::setEnvironment("VLC_PLUGIN_PATH", plugins);
 }

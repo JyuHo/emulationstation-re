@@ -1,4 +1,4 @@
 #include <winuser.h>
 
-CREATEPROCESS_MANIFEST_RESOURCE_ID RT_MANIFEST "emulationstation.manifest"
-1 ICON "emulationstation.ico"
+CREATEPROCESS_MANIFEST_RESOURCE_ID RT_MANIFEST "@ES_MANIFEST@"
+1 ICON "@CMAKE_SOURCE_DIR@/packaging/windows/emulationstation.ico"
