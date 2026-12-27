@@ -18,7 +18,6 @@
 #include "components/MultiLineMenuEntry.h"
 #include "GuiLoading.h"
 #include <cstring>
-#include "SystemConf.h"
 #include "guis/GuiMsgBox.h"
 
 #define WINDOW_WIDTH (float)Math::min(Renderer::getScreenHeight() * 1.125f, Renderer::getScreenWidth() * 0.90f)
@@ -42,24 +41,20 @@ GuiBezelInstaller::~GuiBezelInstaller()
 
 void GuiBezelInstaller::OnContentInstalled(int contentType, std::string contentName, bool success)
 {
-	if (contentType == ContentInstaller::CONTENT_BEZEL_INSTALL && success)
-	{
-		// When installed, select thebezelproject for this system unless the player
-		// already chose another set.
-		auto current = SystemConf::getInstance()->get(contentName + ".bezel");
-		if (current.empty() || current == "AUTO" || current == "auto")
-			SystemConf::getInstance()->set(contentName + ".bezel", "thebezelproject");
-	}
-	else if (contentType == ContentInstaller::CONTENT_BEZEL_UNINSTALL && success)
-	{
-		// When uninstalled, set "auto" as default decorations for the system, if it was thebezelproject before
-		auto current = SystemConf::getInstance()->get(contentName + ".bezel");
-		if (current == "thebezelproject")
-			SystemConf::getInstance()->set(contentName + ".bezel", "");
-	}
+	if (contentType != ContentInstaller::CONTENT_BEZEL_INSTALL && contentType != ContentInstaller::CONTENT_BEZEL_UNINSTALL)
+		return;
 
-	if (contentType == ContentInstaller::CONTENT_BEZEL_INSTALL || contentType == ContentInstaller::CONTENT_BEZEL_UNINSTALL)
-		mReloadList = 2;
+	if (success)
+		setInstalled(contentName, contentType == ContentInstaller::CONTENT_BEZEL_INSTALL);
+
+	mReloadList = 2;
+}
+
+void GuiBezelInstaller::setInstalled(const std::string& system, bool isInstalled)
+{
+	for (auto& bezel : mBezels)
+		if (bezel.system.name == system)
+			bezel.installed = isInstalled;
 }
 
 void GuiBezelInstaller::update(int deltaTime)
@@ -168,7 +163,11 @@ void GuiBezelInstaller::processBezel(bezelproject::Entry bezel)
 			auto updateStatus = bezelproject::remove(bezel.system.name);
 
 			if (updateStatus.second == 0)
+			{
+				bezelproject::chooseSet(bezel.system.name, false);
+				setInstalled(bezel.system.name, false);
 				mWindow->displayNotificationMessage(_U("\uF019 ") + bezel.system.name + " : " + _("BEZELS UNINSTALLED SUCCESSFULLY"));
+			}
 			else
 			{
 				std::string error = _("AN ERROR OCCURRED") + std::string(": ") + updateStatus.first;

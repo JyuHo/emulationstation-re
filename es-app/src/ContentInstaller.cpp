@@ -274,10 +274,16 @@ void ContentInstaller::threadUpdate()
 			}
 		}
 
-		OnContentInstalled(data.first, data.second, success);
-
+		// out of the queue before the pages look at it again
 		lock.lock();
 		mProcessingQueue.remove(data);
+		lock.unlock();
+
+		// the pages belong to the thread of the interface
+		mWindow->postToUiThread([type = data.first, name = data.second, success]
+		    { OnContentInstalled(type, name, success); });
+
+		lock.lock();
 	}
 
 	delete this;
@@ -286,6 +292,9 @@ void ContentInstaller::threadUpdate()
 
 void ContentInstaller::OnContentInstalled(int contentType, std::string contentName, bool success)
 {
+	if (success && (contentType == CONTENT_BEZEL_INSTALL || contentType == CONTENT_BEZEL_UNINSTALL))
+		bezelproject::chooseSet(contentName, contentType == CONTENT_BEZEL_INSTALL);
+
 	std::unique_lock<std::mutex> lock(mLock);
 
 	for (IContentInstalledNotify* n : mNotification)

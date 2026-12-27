@@ -12,6 +12,7 @@
 #include "LocaleES.h"
 #include "Log.h"
 #include "Paths.h"
+#include "SystemConf.h"
 #include "SystemData.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
@@ -242,5 +243,17 @@ namespace bezelproject
 		Utils::FileSystem::removeFile(systemBezelPath(name));
 
 		return { "", Utils::FileSystem::exists(games, false) ? 1 : 0 };
+	}
+
+	void chooseSet(const std::string& system, bool isInstalled)
+	{
+		const std::string setting = system + ".bezel";
+		const std::string current = SystemConf::getInstance()->get(setting);
+		const bool isAutomatic = current.empty() || current == "AUTO" || current == "auto";
+		if (isInstalled ? !isAutomatic : current != SET_NAME)
+			return;
+
+		SystemConf::getInstance()->set(setting, isInstalled ? SET_NAME : "");
+		SystemConf::getInstance()->saveSystemConf();
 	}
 }

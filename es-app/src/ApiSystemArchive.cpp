@@ -197,6 +197,7 @@ bool ApiSystem::unzipFile(const std::string fileName, const std::string destFold
 		Utils::Zip::ZipFile file;
 		if (file.load(fileName))
 		{
+			std::string lastFolder;
 			for (const auto& name : file.namelist())
 			{
 				if (!Utils::Zip::ZipFile::staysInFolder(name))
@@ -211,8 +212,15 @@ bool ApiSystem::unzipFile(const std::string fileName, const std::string destFold
 					continue;
 				}
 
-				if (shouldExtract != nullptr && !shouldExtract(Utils::FileSystem::combine(destFolder, name)))
+				const std::string target = Utils::FileSystem::combine(destFolder, name);
+				if (shouldExtract != nullptr && !shouldExtract(target))
 					continue;
+
+				// not all the archives have entries for their folders
+				const std::string folder = Utils::FileSystem::getParent(target);
+				if (folder != lastFolder)
+					Utils::FileSystem::createDirectory(folder);
+				lastFolder = folder;
 
 				file.extract(name, destFolder);
 			}

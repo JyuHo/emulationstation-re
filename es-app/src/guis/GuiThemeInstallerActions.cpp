@@ -6,12 +6,14 @@
 #include "Settings.h"
 #include "ThemeData.h"
 #include "Window.h"
+#include "guis/GuiLoading.h"
 #include "guis/GuiSettings.h"
 #include "utils/StringUtil.h"
 #include "utils/FileSystemUtil.h"
 #include "views/ViewController.h"
 
 #include <cstdio>
+#include <utility>
 
 // Actions of the themes page: a completed install refreshes the row states, and the popup of a
 // theme queues its install or uninstall depending on what is already on disk.
@@ -53,6 +55,21 @@ void GuiThemeInstaller::OnContentInstalled(int contentType, std::string contentN
 	}
 }
 
+// It reads the list of the themes again, so not in the thread of the interface
+void GuiThemeInstaller::removeTheme(const std::string& name)
+{
+	using Status = std::pair<std::string, int>;
+	mWindow->pushGui(new GuiLoading<Status>(
+	    mWindow, _("PLEASE WAIT"), [name](auto /*gui*/)
+	    { return ApiSystem::getInstance()->uninstallBatoceraTheme(name); },
+	    [this, name](Status status)
+	    {
+		    const std::string text = status.second == 0 ? name + " : " + _("THEME UNINSTALLED SUCCESSFULLY") : _("AN ERROR OCCURRED") + std::string(": ") + status.first;
+		    mWindow->displayNotificationMessage(_U("\uF019 ") + text);
+		    mReloadList = 2;
+	    }));
+}
+
 void GuiThemeInstaller::processTheme(BatoceraTheme theme, bool isCurrentTheme)   // NOLINT(performance-unnecessary-value-param)
 {
 	if (theme.name.empty())
@@ -79,18 +96,10 @@ void GuiThemeInstaller::processTheme(BatoceraTheme theme, bool isCurrentTheme)  
 		{
 			msgBox->addEntry(_U("\uF014 ") + _("REMOVE"), false, [this, msgBox, theme]
 			    {
-				auto updateStatus = ApiSystem::getInstance()->uninstallBatoceraTheme(theme.name);
-
-				if (updateStatus.second == 0)
-					mWindow->displayNotificationMessage(_U("\uF019 ") + theme.name + " : " + _("THEME UNINSTALLED SUCCESSFULLY"));
-				else
-				{
-					std::string error = _("AN ERROR OCCURRED") + std::string(": ") + updateStatus.first;
-					mWindow->displayNotificationMessage(_U("\uF019 ") + error);
-				}
-
-				mReloadList = 2;
-				msgBox->close(); });
+				const auto page = this;
+				const std::string name = theme.name;
+				msgBox->close();
+				page->removeTheme(name); });
 		}
 	}
 	else
