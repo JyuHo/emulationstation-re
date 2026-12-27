@@ -6,38 +6,14 @@
 // integrations can add request types without breaking older builds.
 #include "Window.h"
 
-#include "components/HelpComponent.h"
-#include "components/ImageComponent.h"
-#include "components/TextComponent.h"
-#include "resources/Font.h"
-#include "resources/TextureResource.h"
-#include "InputManager.h"
-#include "Log.h"
-#include "Scripting.h"
-#include <algorithm>
-#include <iomanip>
-#include "guis/GuiInfoPopup.h"
-#include "SystemConf.h"
 #include "LocaleES.h"
-#include "AudioManager.h"
-#include <SDL3/SDL_events.h>
-#include "ThemeData.h"
-#include <mutex>
-#include "components/AsyncNotificationComponent.h"
-#include "components/ControllerActivityComponent.h"
-#include "components/BatteryIndicatorComponent.h"
-#include "guis/GuiMsgBox.h"
-#include "components/VolumeInfoComponent.h"
-#include "Splash.h"
-#include "PowerSaver.h"
-#include "renderers/Renderer.h"
-#include "utils/FileSystemUtil.h"
-#include <ctime>
-#include <SDL3/SDL_timer.h>
-#include "Paths.h"
-#include <thread>
+#include "Log.h"
+#include "SystemConf.h"
 #include "../es-app/src/ApiSystem.h"
+#include "guis/GuiMsgBox.h"
 #include "utils/StringUtil.h"
+
+#include <thread>
 
 void Window::processStorageRequest(const std::string& line)
 {

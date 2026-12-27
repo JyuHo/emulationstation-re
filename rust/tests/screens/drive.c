@@ -3,6 +3,7 @@
 //
 // SCREENS_SCRIPT: steps separated by ";"   wait <frames>   key <name of SDL>   down <name>   up <name>   text <text>   shot <name>   quit
 // SCREENS_OUT: the folder of the pictures
+// SCREENS_SLEEP: if it is set, ES can wait and sleep (screensaver, power saver)
 
 #define _GNU_SOURCE
 #include <SDL3/SDL.h>
@@ -153,6 +154,55 @@ static void play(SDL_Window* window)
 	}
 	if (waiting > 0)
 		--waiting;
+}
+
+// With SCREENS_SLEEP the clock and the script go on while ES waits or sleeps: it draws nothing then
+static bool goesOn(void)
+{
+	static int isSet = -1;
+	if (isSet < 0)
+		isSet = getenv("SCREENS_SLEEP") != NULL;
+	return isSet == 1 && script != NULL && SDL_IsMainThread();
+}
+
+static void pass(int time)
+{
+	static int left;
+	atomic_fetch_add(&ticks, time);
+	usleep(200);
+	for (left += time; left >= FRAME_MS; left -= FRAME_MS)
+		play(SDL_GL_GetCurrentWindow());
+}
+
+bool SDL_WaitEventTimeout(SDL_Event* event, Sint32 timeout)
+{
+	if (!goesOn())
+	{
+		static bool (*wait)(SDL_Event*, Sint32);
+		if (wait == NULL)
+			wait = next("SDL_WaitEventTimeout");
+		return wait(event, timeout);
+	}
+	for (Sint32 passed = 0; !SDL_PollEvent(event); ++passed)
+	{
+		if (timeout >= 0 && passed >= timeout)
+			return false;
+		pass(1);
+	}
+	return true;
+}
+
+void SDL_Delay(Uint32 time)
+{
+	if (goesOn())
+	{
+		pass((int)time);
+		return;
+	}
+	static void (*delay)(Uint32);
+	if (delay == NULL)
+		delay = next("SDL_Delay");
+	delay(time);
 }
 
 bool SDL_GL_SwapWindow(SDL_Window* window)

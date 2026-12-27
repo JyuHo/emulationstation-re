@@ -1,39 +1,8 @@
 #include "Window.h"
 
-#include "components/HelpComponent.h"
-#include "components/ImageComponent.h"
-#include "components/TextComponent.h"
-#include "resources/Font.h"
-#include "resources/TextureResource.h"
-#include "InputManager.h"
-#include "Log.h"
-#include "Scripting.h"
-#include <algorithm>
-#include <iomanip>
-#include "guis/GuiInfoPopup.h"
-#include "SystemConf.h"
-#include "LocaleES.h"
-#include "AudioManager.h"
-#include <SDL3/SDL_events.h>
-#include "ThemeData.h"
-#include <mutex>
-#include "components/AsyncNotificationComponent.h"
-#include "components/ControllerActivityComponent.h"
-#include "components/BatteryIndicatorComponent.h"
-#include "guis/GuiMsgBox.h"
-#include "components/VolumeInfoComponent.h"
-#include "Splash.h"
 #include "es_rust_window.h"
+#include "components/HelpComponent.h"
 #include "utils/RustText.h"
-#include "PowerSaver.h"
-#include "renderers/Renderer.h"
-#include "utils/FileSystemUtil.h"
-#include <ctime>
-#include <SDL3/SDL_timer.h>
-#include "Paths.h"
-#include <thread>
-#include "../es-app/src/ApiSystem.h"
-#include "utils/StringUtil.h"
 
 // Builds the help bar prompt list, merging duplicate symbols and combining
 // the dpad directions into the compact representation used by the theme.
@@ -47,7 +16,7 @@ void Window::setHelpPrompts(const std::vector<HelpPrompt>& prompts, const HelpSt
 	mHelp->clearPrompts();
 	mHelp->setStyle(style);
 
-	mClockElapsed = -1;
+	mRest.clock = -1;
 
 	std::vector<EsHelpPrompt> list;
 	for (const auto& prompt : prompts)
