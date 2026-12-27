@@ -83,6 +83,7 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiHashStart.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGamelistFilter.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiCollectionSystemsOptions.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/CollectionsPageLists.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiLoading.h # batocera
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiInstallerPage.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/InstallerChoices.h
@@ -199,9 +200,6 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiImageViewerZoom.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiBios.h # batocera	
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControllersSettings.h # batocera
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControllersSettingsHotkeys.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControllersSettingsInternal.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyboardtopads.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyMappingEditor.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyMappingEditorEntry.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyMappingEditorMetrics.h
@@ -592,7 +590,6 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiCollectionSystemsOptionsDisplay.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiCollectionSystemsOptionsCollections.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiCollectionSystemsOptionsCreation.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiCollectionSystemsOptionsOptions.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiCollectionSystemsOptionsSave.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiInstallerPage.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/InstallerChoices.cpp
@@ -770,15 +767,8 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiVideoViewer.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiBios.cpp # batocera	
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControllersSettings.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControllersSettingsGlobalHotkeyDeclare.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControllersSettingsGlobalHotkeys.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControllersSettingsHotkeyDefinitions.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControllersSettingsHotkeys.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControllersSettingsKeyboardtopads.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControllersSettingsPlayers.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControllersSettingsSetup.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyboardtopads.cpp # batocera
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyboardtopadsPages.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyMappingEditor.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyMappingEditorActions.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyMappingEditorEntry.cpp
@@ -923,8 +913,6 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemBios.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemExternal.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemInput.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemHotkeys.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemKeyboard.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemDrives.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemMisc.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ZaparooSupport.cpp

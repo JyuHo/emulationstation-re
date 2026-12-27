@@ -31,27 +31,4 @@ struct OldKeyEditor
 	std::vector<Row> rows(bool isEditable);
 };
 
-struct KeyboardtopadKey
-{
-	std::string name;
-	std::string value;
-	bool operator==(const KeyboardtopadKey&) const = default;
-};
-
-struct KeyboardtopadDevice
-{
-	std::string name;
-	std::string type;
-	std::vector<KeyboardtopadKey> keys;
-};
-
-// The one that es-utils/src/keyboard_pads.rs replaced
-namespace KeyboardtopadKeys
-{
-	bool removeFromOtherDevices(std::vector<KeyboardtopadDevice>& devices, KeyboardtopadDevice* target,
-	    const std::string& key, const std::string& value, bool& needReload);
-	void remove(KeyboardtopadDevice* device, const std::string& value);
-	void assign(KeyboardtopadDevice* device, const std::string& key, const std::string& value);
-}   // namespace KeyboardtopadKeys
-
 #endif   // ES_REFERENCE_OLD_KEY_EDITOR_H

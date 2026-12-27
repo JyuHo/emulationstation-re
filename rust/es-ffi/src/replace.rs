@@ -1,5 +1,6 @@
 //! Replacing files, for the launcher.
 
+use crate::disk;
 use crate::text::Text;
 use es_utils::replace::{replace, Kind};
 use std::ffi::{c_int, OsStr};
@@ -15,7 +16,9 @@ pub unsafe extern "C" fn es_file_replace(path: Text, content: Text) -> c_int {
     const EIO: c_int = 5;
     // SAFETY: guaranteed by the caller
     let (path, content) = unsafe { (path.get(), content.get()) };
-    match replace(Path::new(OsStr::from_bytes(path)), content, Kind::Usual) {
+    let result = replace(Path::new(OsStr::from_bytes(path)), content, Kind::Usual);
+    disk::forget(path);
+    match result {
         Ok(()) => 0,
         Err(error) => error.raw_os_error().unwrap_or(EIO),
     }

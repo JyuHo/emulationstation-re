@@ -130,6 +130,19 @@ namespace
 		CHECK(!save(std::string(100000, 'x')) && read(file) == before && !isThere(root / "es_settings.cfg.tmp"));
 	}
 
+	// ES keeps what it knows of the disk: a file that was missing is there once it is written
+	void testKnownFiles(const fs::path& root)
+	{
+		const std::string xml = root / "known.xml", list = root / "known.cfg";
+		CHECK(Utils::FileSystem::getDirContent(root.native()).size() < 100);   // the folder is known too
+		CHECK(!Utils::FileSystem::exists(xml) && !Utils::FileSystem::exists(list));
+
+		Utils::Xml::Document document;
+		document.root().appendChild("filter");
+		CHECK(document.save(xml) && Utils::FileSystem::exists(xml));
+		CHECK(replaceFile(list, "one") && Utils::FileSystem::exists(list));
+	}
+
 	void testXml(const fs::path& root)
 	{
 		Utils::Xml::Document document;
@@ -168,6 +181,7 @@ int main()
 	fs::create_directories(root);
 	testReplace(root);
 	testSettings(root);
+	testKnownFiles(root);
 	testXml(root);
 	testCopies(root);
 	fs::remove_all(root);

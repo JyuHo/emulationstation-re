@@ -1,5 +1,4 @@
-// Save and close step of the collections page: the two collection lists are written back to their
-// settings, then the finalizer reloads the systems or the whole view depending on what changed.
+// What the page of the collections writes when it closes, and what is read again then.
 #include "guis/GuiCollectionSystemsOptions.h"
 
 #include "CollectionSystemManager.h"
@@ -7,59 +6,49 @@
 #include "Settings.h"
 #include "SystemData.h"
 #include "Window.h"
-#include "components/OptionListComponent.h"
-#include "utils/StringUtil.h"
+#include "guis/CollectionsPageLists.h"
 #include "views/ViewController.h"
 
-#include <string>
-
-void GuiCollectionSystemsOptions::addSaveHandlers()
+void GuiCollectionSystemsOptions::saveCollections()
 {
-	addSaveFunc([this]
-	    {
-		std::string newAutoSettings = Utils::String::vectorToCommaString(autoOptionList->getSelectedObjects());
-		std::string newCustomSettings = Utils::String::vectorToCommaString(customOptionList->getSelectedObjects());
+	const bool isAutomaticChanged = CollectionsPage::save("CollectionSystemsAuto", ',', mAutomaticNames, mAutomatic->getSelectedObjects());
+	const bool isCustomChanged = CollectionsPage::save("CollectionSystemsCustom", ',', mCustomNames, mCustom->getSelectedObjects());
+	if (isAutomaticChanged || isCustomChanged)
+		setVariable("reloadAll", true);
+}
 
-		bool dirty = Settings::getInstance()->setString("CollectionSystemsAuto", newAutoSettings);
-		dirty |= Settings::getInstance()->setString("CollectionSystemsCustom", newCustomSettings);
+// What must be read again once the page has written its settings
+void GuiCollectionSystemsOptions::reload()
+{
+	Window* window = mWindow;
+	if (getVariable("reloadSystems"))
+	{
+		window->renderSplashScreen(_("Loading..."));
 
-		if (dirty)
-			setVariable("reloadAll", true); });
+		ViewController::get()->goToStart();
+		delete ViewController::get();
+		ViewController::init(window);
+		CollectionSystemManager::deinit();
+		CollectionSystemManager::init(window);
+		SystemData::loadConfig(window);
 
-	onFinalize([this]
-	    {
-		if (getVariable("reloadSystems"))
+		while (GuiComponent* gui = window->peekGui())
 		{
-			Window* window = mWindow;
-			window->renderSplashScreen(_("Loading..."));
-
-			ViewController::get()->goToStart();
-			delete ViewController::get();
-			ViewController::init(window);
-			CollectionSystemManager::deinit();
-			CollectionSystemManager::init(window);
-			SystemData::loadConfig(window);
-
-			GuiComponent* gui;
-			while ((gui = window->peekGui()) != nullptr) 
-			{
-				window->removeGui(gui);
-				if (gui != this)
-					delete gui;
-			}
-			ViewController::get()->reloadAll(nullptr, false); // Avoid reloading themes a second time
-			window->closeSplashScreen();
-
-			window->pushGui(ViewController::get());
+			window->removeGui(gui);
+			if (gui != this)   // it deletes itself after this
+				delete gui;
 		}
-		else if (getVariable("reloadAll"))
-		{			
-			Settings::getInstance()->saveFile();
-
-			CollectionSystemManager::get()->loadEnabledListFromSettings();
-			CollectionSystemManager::get()->updateSystemsList();
-			ViewController::get()->goToStart();
-			ViewController::get()->reloadAll(mWindow);
-			mWindow->closeSplashScreen();
-		} });
+		ViewController::get()->reloadAll(nullptr, false);   // the themes were just read
+		window->closeSplashScreen();
+		window->pushGui(ViewController::get());
+	}
+	else if (getVariable("reloadAll"))
+	{
+		Settings::getInstance()->saveFile();
+		CollectionSystemManager::get()->loadEnabledListFromSettings();
+		CollectionSystemManager::get()->updateSystemsList();
+		ViewController::get()->goToStart();
+		ViewController::get()->reloadAll(window);
+		window->closeSplashScreen();
+	}
 }

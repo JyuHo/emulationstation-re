@@ -2,36 +2,40 @@
 #ifndef ES_APP_GUIS_GUI_COLLECTION_SYSTEM_OPTIONS_H
 #define ES_APP_GUIS_GUI_COLLECTION_SYSTEM_OPTIONS_H
 
-#include "components/MenuComponent.h"
 #include "GuiSettings.h"
 
-template<typename T>
-class OptionListComponent;
-class SwitchComponent;
-class SystemData;
+#include <memory>
+#include <string>
+#include <vector>
 
+template <typename T>
+class OptionListComponent;
+
+// The page of the collections: the systems and the collections to show, those to create, and how they are sorted. Rust
+// gives what is in the lists: rust/es-utils/src/collections_page.rs
 class GuiCollectionSystemsOptions : public GuiSettings
 {
-public:
-	GuiCollectionSystemsOptions(Window* window);
-	~GuiCollectionSystemsOptions() override;	
+  public:
+	explicit GuiCollectionSystemsOptions(Window* window);
 
-private:
-  // The page is built in the same order by initializeMenu; each step below has its own file.
-  void initializeMenu();
-  void addSystemsDisplayed();
-  void addSystemsToMenu();
-  void addGroupedSystems();
-  void addCollectionCreation();
-  void addStartSystem();
-  void addSaveHandlers();
+  private:
+	using Names = OptionListComponent<std::string>;
 
-  void updateSettings(const std::string& newAutoSettings, const std::string& newCustomSettings);
-  void createCollection(const std::string& inName);
-  void createFilterCollection(const std::string& inName, bool editFilters);
+	void addSystemsDisplayed();
+	void addAutomaticCollections();
+	void addCustomCollections();
+	void addGroupedSystems();
+	void addCollectionCreation();
+	void addStartSystem();
 
-  std::shared_ptr<OptionListComponent<std::string>> autoOptionList;
-  std::shared_ptr<OptionListComponent<std::string>> customOptionList;
+	void saveCollections();
+	void reload();
+
+	void openCreation(const std::string& title, bool isDynamic);
+	void create(const std::string& name, bool isDynamic, bool isTyped);
+
+	std::shared_ptr<Names> mAutomatic, mCustom;
+	std::vector<std::string> mAutomaticNames, mCustomNames;   // all the ones of these lists
 };
 
-#endif // ES_APP_GUIS_GUI_COLLECTION_SYSTEM_OPTIONS_H
+#endif   // ES_APP_GUIS_GUI_COLLECTION_SYSTEM_OPTIONS_H

@@ -1,96 +1,69 @@
-// Collection lists of the collections page: the automatic and custom collections, grouped by kind,
-// with the entry that enables each one. The save callback of the page reads both lists.
+// The lists of collections in the page of the collections.
 #include "guis/GuiCollectionSystemsOptions.h"
 
 #include "CollectionSystemManager.h"
 #include "FileData.h"
 #include "LocaleES.h"
-#include "Settings.h"
-#include "SystemData.h"
-#include "components/OptionListComponent.h"
+#include "guis/CollectionsPageLists.h"
+#include "guis/SettingsRow.h"
 
-#include <map>
-#include <string>
+#include <set>
 
-void GuiCollectionSystemsOptions::addSystemsToMenu()
+void GuiCollectionSystemsOptions::addAutomaticCollections()
 {
-	std::map<std::string, CollectionSystemData>& autoSystems = CollectionSystemManager::get()->getAutoCollectionSystems();
+	auto* manager = CollectionSystemManager::get();
+	std::set<std::string> arcadeSystems;   // the ones that have a game
+	for (const FileData* game : manager->getArcadeCollection()->getRootFolder()->getFilesRecursive(GAME))
+		arcadeSystems.insert(game->getMetadata(MetaDataId::ArcadeSystemName));
 
-	autoOptionList = std::make_shared<OptionListComponent<std::string>>(mWindow, _("SELECT COLLECTIONS"), true);
-	autoOptionList->addGroup(_("AUTOMATIC COLLECTIONS"));
-
-	bool hasGroup = false;
-	bool hasGenreGroup = false;
-
-	auto arcadeGames = CollectionSystemManager::get()->getArcadeCollection()->getRootFolder()->getFilesRecursive(GAME);
-
-	// add Auto Systems && preserve order
-	for (const auto& systemDecl : CollectionSystemManager::getSystemDecls())
+	std::vector<const CollectionSystemData*> collections;
+	std::vector<EsListedCollection> listed;
+	const auto& all = manager->getAutoCollectionSystems();
+	for (const auto& decl : CollectionSystemManager::getSystemDecls())
 	{
-		auto it = autoSystems.find(systemDecl.name);
-		if (it == autoSystems.cend())
+		const auto it = all.find(decl.name);
+		if (it == all.cend())
 			continue;
 
-		if (it->second.decl.displayIfEmpty)
-			autoOptionList->add(it->second.decl.longName, it->second.decl.name, it->second.isEnabled);
-		else if (it->second.decl.isGenreCollection())   // Genre collections
+		const CollectionSystemData& collection = it->second;
+		const bool hasGames = collection.isPopulated ? !collection.system->getRootFolder()->getChildren().empty() : arcadeSystems.contains(decl.themeFolder);
+		collections.push_back(&collection);
+		listed.push_back({ static_cast<int32_t>(collection.decl.type), collection.decl.displayIfEmpty, hasGames });
+	}
+
+	using Rows = std::vector<std::pair<size_t, std::string>>;
+	Rows rows;
+	es_collections_shown({ listed.data(), listed.size() }, &rows, [](void* out, size_t place, EsRowLabel group)
+	    { static_cast<Rows*>(out)->emplace_back(place, group.text.length > 0 ? settingsRowText(group) : ""); });
+
+	mAutomatic = std::make_shared<Names>(mWindow, _("SELECT COLLECTIONS"), true);
+	mAutomatic->addGroup(_("AUTOMATIC COLLECTIONS"));
+	for (const auto& [place, group] : rows)
+	{
+		if (!group.empty())
+			mAutomatic->addGroup(group);
+		const CollectionSystemData& collection = *collections[place];
+		mAutomatic->add(collection.decl.longName, collection.decl.name, collection.isEnabled, false);
+		mAutomaticNames.push_back(collection.decl.name);
+	}
+	addWithLabel(_("AUTOMATIC GAME COLLECTIONS"), mAutomatic);
+}
+
+void GuiCollectionSystemsOptions::addCustomCollections()
+{
+	const auto collections = CollectionSystemManager::get()->getCustomCollectionSystems();
+	mCustom = std::make_shared<Names>(mWindow, _("SELECT COLLECTIONS"), true);
+	for (const bool isDynamic : { false, true })
+	{
+		mCustom->addGroup(isDynamic ? _("DYNAMIC COLLECTIONS") : _("EDITABLE COLLECTIONS"));
+		for (const auto& [name, collection] : collections)
 		{
-			if (!hasGenreGroup)
-			{
-				autoOptionList->addGroup(_("PER GENRE"));
-				hasGenreGroup = true;
-			}
-
-			autoOptionList->add(it->second.decl.longName, it->second.decl.name, it->second.isEnabled);
-		}
-		else if (it->second.decl.isArcadeSubSystem())   // Arcade collections
-		{
-			bool hasGames = false;
-
-			if (it->second.isPopulated)
-				hasGames = it->second.system->getRootFolder()->getChildren().size() > 0;
-			else
-			{
-				for (auto file : arcadeGames)
-				{
-					if (file->getMetadata(MetaDataId::ArcadeSystemName) == systemDecl.themeFolder)
-					{
-						hasGames = true;
-						break;
-					}
-				}
-			}
-
-			if (!hasGames)
+			if ((collection.filteredIndex != nullptr) != isDynamic)
 				continue;
-
-			if (!hasGroup)
-			{
-				autoOptionList->addGroup(_("ARCADE SYSTEMS"));
-				hasGroup = true;
-			}
-
-			autoOptionList->add(it->second.decl.longName, it->second.decl.name, it->second.isEnabled);
+			mCustom->add(collection.decl.longName, collection.decl.name, collection.isEnabled, false);
+			mCustomNames.push_back(collection.decl.name);
 		}
 	}
-	addWithLabel(_("AUTOMATIC GAME COLLECTIONS"), autoOptionList);
-
-	std::map<std::string, CollectionSystemData> customSystems = CollectionSystemManager::get()->getCustomCollectionSystems();
-
-	customOptionList = std::make_shared<OptionListComponent<std::string>>(mWindow, _("SELECT COLLECTIONS"), true);
-
-	customOptionList->addGroup(_("EDITABLE COLLECTIONS"));
-
-	for (const auto& sys : customSystems)
-		if (sys.second.filteredIndex == nullptr)
-			customOptionList->add(sys.second.decl.longName, sys.second.decl.name, sys.second.isEnabled);
-
-	customOptionList->addGroup(_("DYNAMIC COLLECTIONS"));
-
-	for (const auto& sys : customSystems)
-		if (sys.second.filteredIndex != nullptr)
-			customOptionList->add(sys.second.decl.longName, sys.second.decl.name, sys.second.isEnabled);
-
-	if (customOptionList->size() > 0)
-		addWithLabel(_("CUSTOM GAME COLLECTIONS"), customOptionList);
+	if (mCustom->size() > 0)
+		addWithLabel(_("CUSTOM GAME COLLECTIONS"), mCustom);
 }

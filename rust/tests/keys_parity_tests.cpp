@@ -1,8 +1,6 @@
-// Compares the page that gives keys to the buttons of a pad, and the one of a keyboard seen as pads, with the C++ code
-// they replaced (reference/OldKeyEditor.cpp). Built with -DES_TESTS=ON, run with ctest.
+// Compares the page that gives keys to the buttons of a pad with the C++ code it replaced (reference/OldKeyEditor.cpp). Built with -DES_TESTS=ON, run with ctest.
 
 #include "KeyboardMappingViews.h"
-#include "es_rust_keyboard_pads.h"
 #include "reference/OldKeyEditor.h"
 #include "utils/RustText.h"
 
@@ -144,56 +142,6 @@ namespace
 		}
 	}
 
-	const std::vector<const char*> VALUES = { "btn:south", "btn:east", "btn:start", "abs:hat0y:-1", "btn:odd" };
-
-	void comparePads()
-	{
-		std::vector<KeyboardtopadDevice> devices(5);
-		std::string xml = "<keyboardtopad>";
-		for (size_t i = 0; i < 5; i++)
-		{
-			devices[i] = { "Pad " + std::to_string(i), i == 4 ? "hotkeys" : "joystick", {} };
-			xml += "<device name=\"" + devices[i].name + "\" type=\"" + devices[i].type + "\">";
-			if (below(2) == 0)
-			{
-				devices[i].keys.push_back({ "KEY_" + std::to_string(i), VALUES[below(5)] });
-				xml += "<key name=\"" + devices[i].keys[0].name + "\" value=\"" + devices[i].keys[0].value + "\"/>";
-			}
-			xml += "</device>";
-		}
-		const std::unique_ptr<EsPads, void (*)(EsPads*)> pads(es_pads_new(view(xml + "</keyboardtopad>")), es_pads_close);
-
-		for (int i = 0; i < 12; i++)
-		{
-			const size_t tab = below(5);
-			const std::string value = VALUES[below(5)];
-			const std::string key = below(5) == 0 ? "" : "KEY_" + std::to_string(below(8));
-			KeyboardtopadDevice* device = &devices[tab];
-
-			const auto before = std::find_if(device->keys.cbegin(), device->keys.cend(), [&value](const KeyboardtopadKey& one)
-			    { return one.value == value; });
-			const bool isSame = before != device->keys.cend() && before->name == key;
-			if (!isSame)
-				KeyboardtopadKeys::remove(device, value);   // it stayed with the new one
-
-			bool isMoved = false;
-			const bool isTaken = !key.empty() && KeyboardtopadKeys::removeFromOtherDevices(devices, device, key, value, isMoved);
-			if (!key.empty())
-				KeyboardtopadKeys::assign(device, key, value);
-
-			const EsPadsAssigned assigned = es_pads_assign(pads.get(), tab, view(value), view(key));
-			check(assigned.isTaken == isTaken && assigned.isMoved == isMoved, "assigned");
-			for (size_t at = 0; at < 5; at++)
-				for (const char* one : VALUES)
-				{
-					std::string expected;
-					for (const auto& found : devices[at].keys)
-						if (found.value == one)
-							expected = found.name;
-					check(text(es_pads_key(pads.get(), at, view(std::string(one)))) == expected, "key");
-				}
-		}
-	}
 }   // namespace
 
 int main()
@@ -201,7 +149,6 @@ int main()
 	for (int i = 0; i < 20000; i++)
 	{
 		compareEditor();
-		comparePads();
 	}
 	printf(failures == 0 ? "OK\n" : "%d FAILURES\n", failures);
 	return failures == 0 ? 0 : 1;

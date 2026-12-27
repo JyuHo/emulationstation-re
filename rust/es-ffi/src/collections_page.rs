@@ -1,0 +1,130 @@
+//! The page of the collections, and the entries of the guns in the one of the controllers.
+
+use crate::list::List;
+use crate::settings_page::Label;
+use crate::text::{sink, Append, Text, Texts};
+use es_utils::collections::Kind;
+use es_utils::collections_page::{self as page, Collection};
+use es_utils::settings_page::controllers::{self, Gun};
+use es_utils::settings_page::Part;
+use std::ffi::c_void;
+
+/// # Safety
+/// The text is valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_systems_are_by_maker(order: Text, has_makers: bool) -> bool {
+    // SAFETY: guaranteed by the caller
+    page::is_by_maker(unsafe { order.get() }, has_makers)
+}
+
+#[repr(C)]
+pub struct ListedCollection {
+    /// `CollectionSystemType`
+    kind: i32,
+    is_always_shown: bool,
+    has_games: bool,
+}
+
+type AddCollection = unsafe extern "C" fn(out: *mut c_void, place: usize, group: Label);
+
+/// Gives the automatic collections of the list, with the title of the group that each one starts, or an empty text.
+///
+/// # Safety
+/// The list is valid, and `add` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_collections_shown(
+    collections: List<ListedCollection>,
+    out: *mut c_void,
+    add: AddCollection,
+) {
+    // SAFETY: guaranteed by the caller
+    let collections = unsafe { collections.get() }.iter();
+    let collections: Vec<_> = collections
+        .map(|collection| Collection {
+            kind: Kind::from_number(collection.kind),
+            is_always_shown: collection.is_always_shown,
+            has_games: collection.has_games,
+        })
+        .collect();
+    for (place, group) in page::shown(&collections) {
+        let group = group.map_or_else(Label::empty, Label::from);
+        // SAFETY: guaranteed by the caller
+        unsafe { add(out, place, group) }
+    }
+}
+
+/// Gives the systems that can leave a group.
+///
+/// # Safety
+/// The texts are valid, and `add` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_grouped_systems(
+    group: Text,
+    is_system: bool,
+    systems: Texts,
+    hides_unique: bool,
+    out: *mut c_void,
+    add: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let (group, systems, mut out) = unsafe { (group.get(), systems.get(), sink(out, add)) };
+    for system in page::grouped(group, is_system, systems, hides_unique) {
+        out(system);
+    }
+}
+
+/// Gives a setting that is a list of names, once some of the `listed` ones are chosen. False if it stays the same.
+///
+/// # Safety
+/// The texts are valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_names_after(
+    setting: Text,
+    separator: u8,
+    listed: Texts,
+    chosen: Texts,
+    out: *mut c_void,
+    append: Append,
+) -> bool {
+    // SAFETY: guaranteed by the caller
+    let (setting, listed, chosen) = unsafe { (setting.get(), listed.get(), chosen.get()) };
+    let after = page::after(setting, separator, &listed, &chosen);
+    if let Some(after) = &after {
+        // SAFETY: guaranteed by the caller
+        unsafe { sink(out, append)(after) }
+    }
+    after.is_some()
+}
+
+#[repr(C)]
+pub struct PluggedGun {
+    name: Text,
+    has_border: bool,
+}
+
+type AddPage = unsafe extern "C" fn(out: *mut c_void, part: Part, label: Label);
+
+/// Gives the pages of the guns that can be used.
+///
+/// # Safety
+/// The lists and their texts are valid, and `add` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_gun_pages(
+    guns: List<PluggedGun>,
+    pads: Texts,
+    mice: Texts,
+    out: *mut c_void,
+    add: AddPage,
+) {
+    // SAFETY: guaranteed by the caller
+    let (guns, pads, mice) = unsafe { (guns.get(), pads.get(), mice.get()) };
+    let guns = guns.iter().map(|gun| Gun {
+        // SAFETY: guaranteed by the caller
+        name: unsafe { gun.name.get() },
+        has_border: gun.has_border,
+    });
+    for (part, label) in controllers::gun_pages(&guns.collect::<Vec<_>>(), &pads, &mice) {
+        // SAFETY: guaranteed by the caller
+        unsafe { add(out, part, label.into()) }
+    }
+}

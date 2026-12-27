@@ -50,14 +50,11 @@ pub struct PlayerPad {
 
 /// Writes in `players` the place in `pads` of the one of each player, or -1.
 ///
+type Give = fn(&[Pad], &[Choice]) -> Vec<Option<usize>>;
+
 /// # Safety
 /// The lists and their texts are valid, and `players` has a number for each choice.
-#[no_mangle]
-pub unsafe extern "C" fn es_inputs_assign(
-    pads: List<PlayerPad>,
-    choices: List<PlayerPad>,
-    players: *mut i32,
-) {
+unsafe fn give(pads: List<PlayerPad>, choices: List<PlayerPad>, players: *mut i32, give: Give) {
     // SAFETY: guaranteed by the caller
     let (pads, choices) = unsafe { (pads.get(), choices.get()) };
     let texts = |pad: &PlayerPad| {
@@ -83,9 +80,37 @@ pub unsafe extern "C" fn es_inputs_assign(
             Choice { path, name, guid }
         })
         .collect();
-    for (player, pad) in inputs::assign(&pads, &choices).into_iter().enumerate() {
+    for (player, pad) in give(&pads, &choices).into_iter().enumerate() {
         let pad = pad.and_then(|pad| i32::try_from(pad).ok()).unwrap_or(-1);
         // SAFETY: guaranteed by the caller: there is a number for each choice
         unsafe { players.add(player).write(pad) }
     }
+}
+
+/// The pad of each player, or -1.
+///
+/// # Safety
+/// The lists and their texts are valid, and `players` has a number for each choice.
+#[no_mangle]
+pub unsafe extern "C" fn es_inputs_assign(
+    pads: List<PlayerPad>,
+    choices: List<PlayerPad>,
+    players: *mut i32,
+) {
+    // SAFETY: guaranteed by the caller
+    unsafe { give(pads, choices, players, inputs::assign) }
+}
+
+/// The one that each player chose, or -1.
+///
+/// # Safety
+/// The lists and their texts are valid, and `players` has a number for each choice.
+#[no_mangle]
+pub unsafe extern "C" fn es_inputs_chosen(
+    pads: List<PlayerPad>,
+    choices: List<PlayerPad>,
+    players: *mut i32,
+) {
+    // SAFETY: guaranteed by the caller
+    unsafe { give(pads, choices, players, inputs::chosen) }
 }

@@ -1,35 +1,28 @@
-#include "GuiControllersSettings.h"
-#include "GuiControllersSettingsInternal.h"
+#include "guis/GuiControllersSettings.h"
+
+#include "LocaleES.h"
+#include "Window.h"
 
 std::string GuiControllersSettings::getControllersSettingsLabel()
 {
-	return controllers_settings_label;
+	return _("CONTROLLER & BLUETOOTH SETTINGS");
 }
 
-void GuiControllersSettings::openControllersSettings(Window* wnd, const std::string& chosen)
+void GuiControllersSettings::openControllersSettings(Window* window, const std::string& chosen)
 {
-	wnd->pushGui(new GuiControllersSettings(wnd, chosen));
+	window->pushGui(new GuiControllersSettings(window, chosen));
 }
 
-GuiControllersSettings::GuiControllersSettings(Window* wnd, const std::string& chosen)
-    : GuiSettings(wnd, controllers_settings_label.c_str())
+GuiControllersSettings::GuiControllersSettings(Window* window, const std::string& chosen)
+    : GuiSettings(window, getControllersSettingsLabel())
 {
-	// The constructor only schedules the three independent sections; each one
-	// adds its own group to the settings page.
-	setupMenuEntries();
-	setupDisplayOptions(chosen);
-	setupPlayerSave(setupPlayerAssignments());
-}
-
-void GuiControllersSettings::clearLoadedInput()
-{
-	for (int i = 0; i < (int)mLoadedInput.size(); i++)
-		delete mLoadedInput[i];
-
-	mLoadedInput.clear();
-}
-
-GuiControllersSettings::~GuiControllersSettings()
-{
-	clearLoadedInput();
+	addGroup(_("SETTINGS"));
+	addMapping();
+	addGuns();
+	addBluetooth();
+	addPart(EsSettingsPart::ControllersDisplay, { .reopen = [this, window](const std::string& key)
+	                                                { replaceWith([window, key]
+		                                                  { openControllersSettings(window, key); }); },
+	                                                .chosen = chosen });
+	addPlayers();
 }

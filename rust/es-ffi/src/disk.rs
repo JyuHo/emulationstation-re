@@ -8,6 +8,11 @@ use std::sync::LazyLock;
 
 static CACHE: LazyLock<Cache> = LazyLock::new(Cache::default);
 
+/// For the files that Rust writes: they exist from now on.
+pub(crate) fn forget(path: &[u8]) {
+    CACHE.forget(path);
+}
+
 #[repr(C)]
 pub struct DiskState {
     exists: bool,

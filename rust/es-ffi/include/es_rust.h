@@ -1249,6 +1249,7 @@ extern "C"
 	};
 
 	void es_inputs_assign(EsPlayerPads pads, EsPlayerPads choices, int32_t* players);   // the pad of each player, or -1
+	void es_inputs_chosen(EsPlayerPads pads, EsPlayerPads choices, int32_t* players);   // only if the player chose it
 
 	float es_component_appearing(float time);   // how far it is, between 0 and 1
 	void es_component_growing(const float from[2], const float to[2], const float size[2], float scale, float percent, float out[2]);

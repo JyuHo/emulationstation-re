@@ -167,34 +167,47 @@ pub struct Choice<'a> {
     pub guid: &'a [u8],
 }
 
+type Rule = fn(&Pad, &Choice) -> bool;
+
+/// What makes a pad the one that a player chose, the best rule first.
+const CHOSEN: [Rule; 3] = [
+    |pad, choice| !choice.path.is_empty() && pad.path == choice.path,
+    |pad, choice| (pad.name, pad.guid) == (choice.name, choice.guid),
+    |pad, choice| pad.name == choice.name,
+];
+
+/// The place in `pads` of the one that each player chose, if it is plugged in.
+pub fn chosen(pads: &[Pad], choices: &[Choice]) -> Vec<Option<usize>> {
+    give(pads, choices, &CHOSEN)
+}
+
 /// The place in `pads` of the one of each player: the one they chose, or else one that is free. If there are not enough
 /// of them, the last players leave theirs to the first ones.
 pub fn assign(pads: &[Pad], choices: &[Choice]) -> Vec<Option<usize>> {
-    let mut free: Vec<usize> = (0..pads.len()).collect();
-    free.sort_by_key(|&pad| (pads[pad].path, pads[pad].index));
-    let mut players = vec![None; choices.len()];
-
-    type Rule = fn(&Pad, &Choice) -> bool;
-    let rules: [Rule; 4] = [
-        |pad, choice| !choice.path.is_empty() && pad.path == choice.path,
-        |pad, choice| (pad.name, pad.guid) == (choice.name, choice.guid),
-        |pad, choice| pad.name == choice.name,
-        |_, _| true,
-    ];
-    for is_wanted in rules {
-        for (player, choice) in players.iter_mut().zip(choices) {
-            if player.is_none() {
-                let place = free.iter().position(|&pad| is_wanted(&pads[pad], choice));
-                *player = place.map(|place| free.remove(place));
-            }
-        }
-    }
+    let [path, model, name] = CHOSEN;
+    let mut players = give(pads, choices, &[path, model, name, |_, _| true]);
 
     for player in 0..players.len() {
         if players[player].is_none() {
             let last = players.iter().rposition(Option::is_some);
             if let Some(last) = last.filter(|&last| last > player) {
                 players.swap(player, last);
+            }
+        }
+    }
+    players
+}
+
+/// Gives a pad to the players, a rule after the other.
+fn give(pads: &[Pad], choices: &[Choice], rules: &[Rule]) -> Vec<Option<usize>> {
+    let mut free: Vec<usize> = (0..pads.len()).collect();
+    free.sort_by_key(|&pad| (pads[pad].path, pads[pad].index));
+    let mut players = vec![None; choices.len()];
+    for is_wanted in rules {
+        for (player, choice) in players.iter_mut().zip(choices) {
+            if player.is_none() {
+                let place = free.iter().position(|&pad| is_wanted(&pads[pad], choice));
+                *player = place.map(|place| free.remove(place));
             }
         }
     }
@@ -302,6 +315,10 @@ mod tests {
         assert_eq!(assign(&pads, &choices), [Some(0), Some(1), Some(2)]);
         let choices = [none, choice("", "Xbox", "1")];
         assert_eq!(assign(&pads, &choices), [Some(2), Some(0)]);
+        // Only the ones that were chosen: by the place, the model, or the name
+        let choices = [none, choice("/b", "Xbox", "1"), choice("/z", "Xbox", "1")];
+        assert_eq!(chosen(&pads, &choices), [None, Some(1), Some(0)]);
+        assert_eq!(chosen(&pads[1..2], &choices), [None, Some(0), None]);
         // The players 3 and 4 have the only pads
         let choices = [none, none, choice("/c", "", ""), choice("/b", "", "")];
         assert_eq!(assign(&pads[..2], &choices), [Some(1), Some(0), None, None]);

@@ -92,34 +92,6 @@ struct Service
   bool enabled;
 };
 
-struct Hotkey
-{
-  std::string button;
-  std::string action;
-  std::string default_action;
-};
-
-struct GlobalHotkey
-{
-  std::string device_fancy_name;
-  std::string device_config;
-  std::string key;
-  std::string action;
-};
-
-struct Keyboardtopad
-{
-  std::string name;
-  std::string config;
-  std::string device_path;
-};
-
-struct KeyboardtopadKey
-{
-  std::string name;
-  std::string value;
-};
-
 class ApiSystem : public IPdfHandler, public IExternalActivity
 {
 public:
@@ -314,23 +286,6 @@ public:
 
 	bool isPlaneMode() override;
 	bool isReadPlaneModeSupported() override;
-
-
-  	virtual std::vector<Hotkey> getJoysticksHotkeys();
-        virtual std::vector<std::string> getJoysticksHotkeysValues();
-        virtual void setJoysticksHotkeys(const std::vector<Hotkey>& hotkeys);
-
-      	virtual std::vector<GlobalHotkey> detectGlobalHotkeys();
-      	virtual std::vector<std::string> getGlobalHotkeysValues();
-    	virtual std::vector<GlobalHotkey> getGlobalHotkeys();
-      	virtual void removeGlobalHotkey(const std::string& config, const std::string& key);
-    	virtual void setGlobalHotkey(const std::string& config, const std::string& key, const std::string& action);
-
-      	virtual std::vector<Keyboardtopad> getKeyboardtopads();
-	    std::string getKeyboardtopadConfig(const std::string& config);   // the pads that the keyboard is seen as, in XML
-	    void runKeyboardtopadCommand(const std::string& command);
-	    virtual std::vector<KeyboardtopadKey> getKeyboardtopadKeyValues();
-	    virtual std::string detectEvKey(const std::string& device_path);
 
 	    virtual bool nfc_is_available();
 	    virtual bool nfc_write(const std::string& game);
