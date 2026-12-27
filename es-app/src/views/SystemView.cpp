@@ -65,6 +65,7 @@ SystemView::SystemView(Window* window)
 	mPressedPoint = Vector2i(-1, -1);
 
 	setSize((float)Renderer::getScreenWidth(), (float)Renderer::getScreenHeight());
+	mCarousel.attach(newCarousel());   // it stays when no system gives a theme: ES has no game
 	populate();
 	WatchersManager::RegisterNotify(this);
 }

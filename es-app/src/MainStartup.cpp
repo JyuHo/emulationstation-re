@@ -30,27 +30,23 @@ bool verifyHomeFolderExists()
 // The configuration load is the point where a missing or invalid es_systems.cfg is turned into a
 // message the UI can show; an empty system list is treated the same way, since ES would have
 // nothing to display. The stop watch keeps the load time in the debug log.
-bool loadSystemConfigFile(Window* window, const char** errorString)
+bool loadSystemConfigFile(Window* window, std::string& error)
 {
-	*errorString = nullptr;
-
 	StopWatch stopWatch("loadSystemConfigFile :", LogDebug);
 
 	if (!SystemData::loadConfig(window))
 	{
 		LOG(LogError) << "Error while parsing systems configuration file!";
-		*errorString = "IT LOOKS LIKE YOUR SYSTEMS CONFIGURATION FILE HAS NOT BEEN SET UP OR IS INVALID. YOU'LL NEED TO DO THIS BY HAND, UNFORTUNATELY.\n\n"
-		               "VISIT EMULATIONSTATION.ORG FOR MORE INFORMATION.";
+		const std::string log = Utils::FileSystem::getPreferredPath(Paths::getLogPath() + "/es_log.txt");
+		error = Utils::String::format(_("The list of the consoles cannot be read. The log says why:\n%s").c_str(), log.c_str());
 		return false;
 	}
 
-	if (SystemData::sSystemVector.size() == 0)
+	if (SystemData::sSystemVector.empty())
 	{
 		LOG(LogError) << "No systems found! Does at least one system have a game present? (check that extensions match!)\n(Also, make sure you've updated your es_systems.cfg for XML!)";
-		*errorString = "WE CAN'T FIND ANY SYSTEMS!\n"
-		               "CHECK THAT YOUR PATHS ARE CORRECT IN THE SYSTEMS CONFIGURATION FILE, "
-		               "AND YOUR GAME DIRECTORY HAS AT LEAST ONE GAME WITH THE CORRECT EXTENSION.\n\n"
-		               "VISIT EMULATIONSTATION.ORG FOR MORE INFORMATION.";
+		const std::string folder = Utils::FileSystem::getPreferredPath(Paths::getHomePath() + "/ROMs/nes");
+		error = Utils::String::format(_("No game was found.\nPut your games in the folder of their console, then start EmulationStation again.\n\nFor the NES:\n%s").c_str(), folder.c_str());
 		return false;
 	}
 

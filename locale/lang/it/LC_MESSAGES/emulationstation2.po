@@ -6074,3 +6074,9 @@ msgstr[1] "%d secondi fa"
 
 #~ msgid "UPDATE FAILED, THE SYSTEM WILL NOW REBOOT"
 #~ msgstr "AGGIORNAMENTO FALLITO, IL SISTEMA VERRÀ RIAVVIATO"
+
+msgid "The list of the consoles cannot be read. The log says why:\n%s"
+msgstr "Impossibile leggere l'elenco delle console. Il registro ne indica il motivo:\n%s"
+
+msgid "No game was found.\nPut your games in the folder of their console, then start EmulationStation again.\n\nFor the NES:\n%s"
+msgstr "Nessun gioco trovato.\nMetti i giochi nella cartella della loro console, poi riavvia EmulationStation.\n\nPer il NES:\n%s"

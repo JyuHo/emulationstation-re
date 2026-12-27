@@ -4841,3 +4841,9 @@ msgstr[1] "%d Sekunden her"
 
 #~ msgid "up/down"
 #~ msgstr "hinauf/hinunter"
+
+msgid "The list of the consoles cannot be read. The log says why:\n%s"
+msgstr "Die Liste der Konsolen kann nicht gelesen werden. Der Grund steht im Protokoll:\n%s"
+
+msgid "No game was found.\nPut your games in the folder of their console, then start EmulationStation again.\n\nFor the NES:\n%s"
+msgstr "Kein Spiel gefunden.\nLege deine Spiele in den Ordner ihrer Konsole und starte EmulationStation neu.\n\nFür das NES:\n%s"

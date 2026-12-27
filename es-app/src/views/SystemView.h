@@ -105,6 +105,7 @@ private:
 	void	 showNavigationBar(const std::string& title, const std::function<std::string(SystemData* system)>& selector);
 
 	void	 populate();
+	CarouselComponent* newCarousel();
 	void	 getViewElements(const std::shared_ptr<ThemeData>& theme);
 	void	 getDefaultElements(void);
 	void	 getCarouselFromTheme(const ThemeData::ThemeElement* elem);

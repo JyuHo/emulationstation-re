@@ -4970,3 +4970,9 @@ msgstr[1] "Il y a %d secondes"
 #~ msgstr ""
 #~ "HAUT/BAS SÉLECTIONNER   A CHARGER/CRÉER\n"
 #~ "Y SUPPRIMER   B RETOUR"
+
+msgid "The list of the consoles cannot be read. The log says why:\n%s"
+msgstr "La liste des consoles est illisible. Le journal dit pourquoi :\n%s"
+
+msgid "No game was found.\nPut your games in the folder of their console, then start EmulationStation again.\n\nFor the NES:\n%s"
+msgstr "Aucun jeu trouvé.\nPlacez vos jeux dans le dossier de leur console, puis relancez EmulationStation.\n\nPour la NES :\n%s"

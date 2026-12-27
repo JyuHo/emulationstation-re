@@ -53,7 +53,12 @@ bool InputManager::loadInputConfig(InputConfig* config)
 		return true;
 
 	// The mappings of Batocera, for the same pad
-	if (tryLoadBatoceraInputConfig(findSharedFile("es_input_batocera.cfg"), config))
+	// the keys of the arrows, Enter, Escape... until the player chooses others
+	const std::string defaults = findSharedFile("es_input_batocera.cfg");
+	if (config->getDeviceId() == DEVICE_KEYBOARD && tryLoadInputConfig(defaults, config, false))
+		return true;
+
+	if (tryLoadBatoceraInputConfig(defaults, config))
 		return true;
 
 	// Find user Approximative device

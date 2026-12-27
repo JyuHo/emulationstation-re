@@ -19,7 +19,7 @@ bool parseArgs(int argc, char* argv[]);
 bool parseDisplayArgs(int argc, char* argv[]);
 bool parseSystemArgs(int argc, char* argv[]);
 bool verifyHomeFolderExists();
-bool loadSystemConfigFile(Window* window, const char** errorString);
+bool loadSystemConfigFile(Window* window, std::string& error);
 int setLocale(char* argv1);
 void signalHandler(int signum);
 void onExit();

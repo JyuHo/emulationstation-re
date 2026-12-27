@@ -4841,3 +4841,9 @@ msgstr[1] "%d segundos atrás"
 #~ "UMA TECLA ESPECIAL PARA A TECLA DE ATALHO (HOTKEY), USE O BOTÃO SELECT. "
 #~ "PRESSIONE QUALQUER TECLA PARA IGNORAR TODOS OS BOTÕES / ANALÒGICOS QUE "
 #~ "NÃO POSSUA.PRESSIONE A SETA PARA BAIXO PARA CONFIRMAR QUANDO CONCLUÍDO."
+
+msgid "The list of the consoles cannot be read. The log says why:\n%s"
+msgstr "Não é possível ler a lista das consolas. O registo indica o motivo:\n%s"
+
+msgid "No game was found.\nPut your games in the folder of their console, then start EmulationStation again.\n\nFor the NES:\n%s"
+msgstr "Nenhum jogo encontrado.\nColoque os jogos na pasta da respetiva consola e reinicie o EmulationStation.\n\nPara a NES:\n%s"

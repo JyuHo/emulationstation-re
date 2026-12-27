@@ -57,7 +57,7 @@ bool ViewController::input(InputConfig* config, Input input)
 		return true;
 
 	// If we receive a button pressure for a non configured joystick, suggest the joystick configuration
-	if (!config->isConfigured() && (config->getDeviceId() == DEVICE_KEYBOARD || input.type == TYPE_BUTTON || input.type == TYPE_HAT))
+	if (!config->isConfigured() && input.value != 0 && (config->getDeviceId() == DEVICE_KEYBOARD || input.type == TYPE_BUTTON || input.type == TYPE_HAT))
 	{
 		mWindow->pushGui(new GuiDetectDevice(mWindow, false, nullptr));
 		return true;
