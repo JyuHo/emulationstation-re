@@ -88,6 +88,7 @@ private:
 	bool populateFromLan();
 
 	bool populateList();
+	void refreshList();
 
 	void launchGame(LobbyAppEntry entry);
 	void lanLobbyRequest();
@@ -118,4 +119,6 @@ private:
 
 	std::thread*					mPopulateThread;
 	std::atomic<bool>				mThreadFinished;
+	std::atomic<bool> mClosed{ false };
+	int mLanRows = 0;
 };
