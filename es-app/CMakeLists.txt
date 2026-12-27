@@ -473,6 +473,7 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMetaDataEdSave.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMetaDataEdSpecialRows.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMetaDataEdValueRows.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMetaDataEdValues.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameScraper.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptions.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsVersions.cpp

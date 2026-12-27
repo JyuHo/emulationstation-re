@@ -74,6 +74,10 @@ void MetaDataList::importScrappedMetadata(const MetaDataList& source)
 		if (mdd.id == MetaDataId::Favorite || mdd.id == MetaDataId::Hidden || mdd.id == MetaDataId::Emulator || mdd.id == MetaDataId::Core || mdd.id == MetaDataId::ParentGame)
 			continue;
 
+		// No scraper gives a sort name, and not all of them have these medias: the game keeps its own
+		if (mdd.id == MetaDataId::SortName || ((mdd.id == MetaDataId::Bezel || mdd.id == MetaDataId::Magazine) && source.get(mdd.id).empty()))
+			continue;
+
 		if (mdd.id == MetaDataId::Image && (source.get(mdd.id).empty() || (type & static_cast<unsigned int>(MetaDataImportType::Types::IMAGE)) != static_cast<unsigned int>(MetaDataImportType::Types::IMAGE)))
 			continue;
 

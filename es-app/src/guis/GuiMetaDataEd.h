@@ -42,6 +42,11 @@ class GuiMetaDataEd : public GuiComponent
 
 	bool isStatistic(const std::string& name);
 
+	// What the game would keep of the value of a row
+	std::string valueOf(const std::shared_ptr<GuiComponent>& editor) const;
+	bool isChanged(const std::string& key, const std::string& value) const;
+	void addScrapedGenres(const std::string& ids);
+
 	bool save();
 	void fetch();
 	void fetchDone(const ScraperSearchResult& result);

@@ -24,12 +24,15 @@ void GuiMetaDataEd::fetchDone(const ScraperSearchResult& result)
 		if (key == "rating" && result.mdl.getFloat(MetaDataId::Rating) < 0)
 			continue;
 
-		// Don't override medias when scrap result has nothing
-		if ((key == "image" || key == "thumbnail" || key == "marquee" || key == "fanart" || key == "titleshot" || key == "manual" || key == "map" || key == "video" || key == "magazine") && result.mdl.get(key).empty())
+		// No scraper knows all of these: the game keeps what it has
+		const std::string value = result.mdl.get(key);
+		const bool isOptional = mMetaData->getType(key) == MD_PATH || key == "sortname" || key == "lang" || key == "region";
+		if (isOptional && value.empty())
 			continue;
 
-		mEditors.at(i)->setValue(result.mdl.get(key));
+		mEditors.at(i)->setValue(value);
 	}
 
+	addScrapedGenres(result.mdl.get(MetaDataId::GenreIds));
 	mScrappedPk2 = result.p2k;
 }
