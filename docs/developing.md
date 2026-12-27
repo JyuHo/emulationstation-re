@@ -203,7 +203,7 @@ python3 features/build_es_features.py /tmp/batocera
 
 This also refreshes the translations of the options (`locale/features/<lang>.po`). Options
 of an emulator Batocera does not have go in `features/<emulator>.emulator.yml` (Eden,
-Fritchii).
+Fritchii, xbased).
 An `es_features.cfg` in `~/.config/emulationstation` replaces the installed one, and
 `es_features_*.cfg` files add to it.
 

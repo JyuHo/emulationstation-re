@@ -13,7 +13,7 @@
 #   - the emulators that es-launcher has a generator for,
 #   - the options that es-launcher reads: an option whose key does not appear in the sources of
 #     es-launcher would be shown in the menu and do nothing.
-# The emulators Batocera does not have (Eden) are described in the *.emulator.yml files of this folder.
+# The emulators Batocera does not have (Eden, Fritchii, xbased) are described in the *.emulator.yml files of this folder.
 #
 # Usage: features/build_es_features.py <batocera.linux checkout>
 # Requires ruamel.yaml (YAML 1.2, like Batocera: "On" and "yes" stay strings).
@@ -61,6 +61,7 @@ EMULATORS = {
     "pcsx2": "pcsx2",
     "ppsspp": "ppsspp",
     "rpcs3": "rpcs3",
+    "xbased": "xbased",
     "xemu": "xemu",
     "xenia-edge": "xenia-edge",
 }

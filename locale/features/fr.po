@@ -927,6 +927,9 @@ msgstr "SYNCHRO AUDIO"
 msgid "AUTO FRAMESKIP"
 msgstr "SAUT D'IMAGE AUTOMATIQUE"
 
+msgid "Adaptive"
+msgstr "Adaptative"
+
 msgid "Adaptive (Bottom Field First)"
 msgstr "Adaptatif (bas en premier)"
 
@@ -1077,6 +1080,9 @@ msgstr "Arcade MVS USA"
 msgid "Arcade Universe BIOS (Cheats)"
 msgstr "Arcade Universe BIOS (Cheats)"
 
+msgid "Arcade monitor"
+msgstr "Moniteur d'arcade"
+
 msgid "Argentina"
 msgstr "Argentine"
 
@@ -1097,6 +1103,12 @@ msgstr "Tel quel"
 
 msgid "As game specifies"
 msgstr "Tel que spécifié par le jeu"
+
+msgid "Asynchronous"
+msgstr "Asynchrone"
+
+msgid "Asynchronous compilation avoids stutters, but objects can be missing for a moment."
+msgstr "La compilation asynchrone évite les saccades, mais des objets peuvent manquer un instant."
 
 msgid "Atari Monitor"
 msgstr "Moniteur Atari"
@@ -1572,6 +1584,9 @@ msgstr "RECADREMENT SURBALAYAGE VERTICAL"
 msgid "CRT"
 msgstr "CRT"
 
+msgid "CRT FILTER"
+msgstr "FILTRE CRT"
+
 msgid "CURSOR MODE"
 msgstr "MODE DE CURSEUR"
 
@@ -1775,6 +1790,9 @@ msgstr "Classic Controller"
 
 msgid "Classic Controller Pro"
 msgstr "Classic Controller Pro"
+
+msgid "Classic TV"
+msgstr "Téléviseur classique"
 
 msgid "ColecoVision"
 msgstr "ColecoVision"
@@ -2024,6 +2042,9 @@ msgstr "Danemark"
 
 msgid "Destination address and port to forward packets to. Leave this empty if you want to enter it manually in the xemu.toml configuration file."
 msgstr "Adresse IP et port vers lesquels transférer les paquets. Laissez ce champ vide si vous souhaitez le saisir manuellement dans le fichier de configuration xemu.toml."
+
+msgid "Detailed"
+msgstr "Détaillé"
 
 msgid "Determine how the console's touch screen in emulated."
 msgstr "Défini comment l'écran tactile de la console est émulé."
@@ -2922,6 +2943,9 @@ msgstr "Hong Kong"
 msgid "Horizontal"
 msgstr "Horizontal"
 
+msgid "How the picture is enlarged to the size of the screen."
+msgstr "Façon d'agrandir l'image à la taille de l'écran."
+
 msgid "How the window space is distributed between the screens."
 msgstr "Définit la taille des écrans sur la fenêtre."
 
@@ -3044,6 +3068,12 @@ msgstr "L'insertion du CD pendant l'animation de démarrage empêche l'échec du
 
 msgid "Inserts CD during boot animation to prevent loading fail."
 msgstr "Insère le CD pendant l'animation de démarrage pour éviter l'échec du chargement."
+
+msgid "Insignia replaces Xbox Live. System Link and XLink Kai connect the consoles of a local network."
+msgstr "Insignia remplace le Xbox Live. System Link et XLink Kai relient les consoles d'un réseau local."
+
+msgid "Integer"
+msgstr "Multiples entiers"
 
 msgid "Interpreter (Slowest)"
 msgstr "Interpréteur (le plus lent)"
@@ -3404,6 +3434,12 @@ msgstr "Macao"
 
 msgid "Magnum FBX"
 msgstr "Magnum FBX"
+
+msgid "Make the picture look like the one of an old TV."
+msgstr "Donne à l'image l'aspect d'un ancien téléviseur."
+
+msgid "Make the textures sharper in the distance."
+msgstr "Rend les textures plus nettes au loin."
 
 msgid "Makes second fire button press up instead."
 msgstr "Fait en sorte que le deuxième bouton de tir appuie à la place."
@@ -3939,6 +3975,9 @@ msgstr "PAL 576x312px"
 msgid "PAL ASPECT"
 msgstr "ASPECT PAL"
 
+msgid "PAL GAMES AT 60HZ"
+msgstr "JEUX PAL EN 60 HZ"
+
 msgid "PAL TV"
 msgstr "Télé PAL"
 
@@ -4284,6 +4323,9 @@ msgstr "Relâché (le plus rapide)"
 msgid "Removes loading but can add possible glitches/crashes."
 msgstr "Supprime le chargement mais peut ajouter d'éventuels problèmes / plantages."
 
+msgid "Render the games at a higher resolution than the Xbox."
+msgstr "Affiche les jeux dans une résolution supérieure à celle de la Xbox."
+
 msgid "Replace meshed transparency by real transparency."
 msgstr "Remplacez la transparence maillée par une transparence réelle."
 
@@ -4353,6 +4395,9 @@ msgstr "Faire pivoter l'écran de 90 degrés. Destiné aux affichages rotatifs."
 msgid "Rotates the screens, to simulate holding the DS sideways."
 msgstr "Pivote les écrans, comme pour tenir la DS de côté."
 
+msgid "Run the European games at 60 Hz instead of 50 Hz."
+msgstr "Exécute les jeux européens à 60 Hz au lieu de 50 Hz."
+
 msgid "Runs \"skinning\" on the CPU instead of the GPU, means that draw calls from the game can more easily be combined, which often improves things."
 msgstr "Utilise le CPU et non le GPU pour l'habillage, afin que les appels du rendu dans le jeu soient plus combinés, pour souvent améliorer le tout."
 
@@ -4382,6 +4427,9 @@ msgstr "TRAMAGE À L'ÉCHELLE"
 
 msgid "SCALER MODE"
 msgstr "MODE DE FILTRAGE D'ÉCHELLE"
+
+msgid "SCALING FILTER"
+msgstr "FILTRE DE MISE À L'ÉCHELLE"
 
 msgid "SCALING MODE"
 msgstr "MODE DE MISE À L'ÉCHELLE"
@@ -4434,11 +4482,17 @@ msgstr "SENSIBILITÉ DU CAPTEUR (INCLINAISON)"
 msgid "SFX VOLUME"
 msgstr "VOLUME DES EFFETS"
 
+msgid "SHADER COMPILATION"
+msgstr "COMPILATION DES SHADERS"
+
 msgid "SHOW ACHIEVEMENT MESSAGES"
 msgstr "AFFICHER LES MESSAGES DE RÉUSSITE"
 
 msgid "SHOW BIOS BOOTLOGO"
 msgstr "MONTRER LE LOGO DE BOOT DU BIOS"
+
+msgid "SHOW FPS"
+msgstr "AFFICHER LES IMAGES PAR SECONDE"
 
 msgid "SHOW HOST CAMERA STATE"
 msgstr "AFFICHER L'ÉTAT DE LA CAMÉRA DE L'HÔTE"
@@ -4586,6 +4640,9 @@ msgstr "INVERSER LES JOYSTICKS"
 
 msgid "SYNC TO HOST REFRESH RATE"
 msgstr "SYNCHRO AVEC LE RAFRAÎCHISSEMENT DE L'HÔTE"
+
+msgid "SYSTEM LANGUAGE"
+msgstr "LANGUE DU SYSTÈME"
 
 msgid "SYSTEM MEMORY"
 msgstr "MÉMOIRE SYSTÈME"
@@ -4818,6 +4875,9 @@ msgstr "Textures lisses sur des objets 3D distants en fonction de l'angle."
 msgid "Smooth the TIA image instead of using nearest-neighbour scaling."
 msgstr "Lisser l'image TIA au lieu d'utiliser une mise à l'échelle au plus proche voisin."
 
+msgid "Smooth the jagged edges (FXAA)."
+msgstr "Adoucit les bords crénelés (FXAA)."
+
 msgid "Smooths out textures on 3D objects."
 msgstr "Lisse les textures sur les objets 3D."
 
@@ -4826,6 +4886,9 @@ msgstr "Lisse l'image au moment de l'affichage à l'écran. Cela corrige le posi
 
 msgid "Snow"
 msgstr "Neige"
+
+msgid "Soft scanlines"
+msgstr "Lignes de balayage douces"
 
 msgid "Software"
 msgstr "Logiciel"
@@ -5021,6 +5084,12 @@ msgstr "Suisse (allemande)"
 
 msgid "Synchronize the emulation with the display refresh rate."
 msgstr "Synchroniser l'émulation avec la fréquence de rafraîchissement de l'écran."
+
+msgid "Synchronize the frames with the screen refresh rate."
+msgstr "Synchronise les images avec la fréquence de rafraîchissement de l'écran."
+
+msgid "Synchronous"
+msgstr "Synchrone"
 
 msgid "Syria"
 msgstr "Syrie"

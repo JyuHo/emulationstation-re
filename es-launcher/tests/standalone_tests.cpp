@@ -270,7 +270,7 @@ static void testGamepad()
 
 static void testRegistry()
 {
-	for (const char* name : { "duckstation", "pcsx2", "ppsspp", "dolphin", "azahar", "cemu", "xemu", "xenia-edge" })
+	for (const char* name : { "duckstation", "pcsx2", "ppsspp", "dolphin", "azahar", "cemu", "xemu", "xbased", "xenia-edge" })
 		CHECK(Registry::instance().contains(name));
 }
 
@@ -767,6 +767,46 @@ static void testXemuDiskOnFullDisk()
 	Launch(ctx).prepare();
 	CHECK(readFile(saves / "xbox_hdd.qcow2") == image);
 	CHECK(!fs::exists(saves / "xbox_hdd.qcow2.tmp"));
+}
+
+static void testXbased()
+{
+	TempDir tmp;
+	PathOverride path(tmp.path / "bin");
+	const fs::path home = tmp.path / "emulators" / "xbased";
+	const fs::path config = home / "xbased" / "xbased.ini";
+	const fs::path disk = tmp.path / "saves" / "xbox" / "xbased";
+	LaunchContext ctx = makeContext(tmp.path, "xbased", "xbox", "/roms/xbox/Halo.iso");
+	CHECK(throwsLaunchError(ctx, ErrorCode::EmulatorMissing));
+
+	// a first game, without any file of the console
+	const std::string program = (tmp.path / "bin" / "xbased").string();
+	writeFile(program, "#!/bin/sh\n", true);
+	ctx.controllers = { makePad(1, 1), makePad(2, 0) };
+	Command cmd = Launch(ctx).prepare();
+	CHECK(cmd.closeOnHotkey == true);
+	CHECK((cmd.argv == std::vector<std::string>{ program, "/roms/xbox/Halo.iso", "fullscreen=1" }));
+	CHECK(cmd.env["XDG_DATA_HOME"] == home.string());
+	CHECK(cmd.env.contains("SDL_GAMECONTROLLERCONFIG"));
+	CHECK(fs::is_directory(disk));
+	const std::string pads = "pad.p1=pad2\npad.p2=pad1\npad.p3=auto\npad.p4=auto\n";
+	CHECK(readFile(config) == "hdd=" + disk.string() + "\n" + pads);
+
+	// what the player set in the menus of xbased stays, with the keys that are there several times
+	writeFile(config, "# mine\n\nmod=60 fps\nmod=Widescreen\nhdd=/old\n# pad.p1=keyboard\npad.p1 = keyboard\npad.p2=wheel1\npad.p3=pad3\nscale=3");
+	ctx.controllers = { makePad(1, 0) };
+	ctx.settings = Settings({}, { { "xbased_scale", "2" }, { "xbased_aspect", "16:9" }, { "xbased_vsync", "auto" }, { "xbased_language", "4" } }, {});
+	cmd = Launch(ctx).prepare();
+	CHECK((cmd.argv == std::vector<std::string>{ program, "/roms/xbox/Halo.iso", "fullscreen=1", "scale=2", "aspect=16:9", "lang=4" }));
+	CHECK(readFile(config) == "# mine\n\nmod=60 fps\nmod=Widescreen\nhdd=" + disk.string() + "\n# pad.p1=keyboard\npad.p1=pad1\npad.p2=wheel1\npad.p3=auto\nscale=3\npad.p4=auto\n");
+
+	// it only opens four pads
+	ctx.controllers = { makePad(1, 4) };
+	Launch(ctx).prepare();
+	CHECK(readFile(config).contains("\npad.p1=auto\n"));
+
+	ctx.architecture = Architecture::AArch64;
+	CHECK(Launch(ctx).prepare().argv.front() == program);
 }
 
 static void testXenia()
@@ -1770,6 +1810,7 @@ void tests::runStandaloneTests()
 	testDolphin();
 	testXemu();
 	testXemuDiskOnFullDisk();
+	testXbased();
 	testXenia();
 	testAzahar();
 	testCemu();

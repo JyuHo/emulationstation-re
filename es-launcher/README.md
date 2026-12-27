@@ -78,6 +78,7 @@ Generators
 | `azahar` | Azahar | Nintendo 3DS |
 | `cemu` | Cemu | Wii U, x86_64 only |
 | `xemu` | xemu | Xbox, x86_64 only; language, filtering, exclusive fullscreen, xemu menu bar and BIOS selection |
+| `xbased` | xbased | Xbox; needs no BIOS file and no hard disk image. The options of ES are arguments, that win over the settings of its own menus |
 | `xenia-edge` | Xenia Edge | Xbox 360, x86_64 only |
 | `rpcs3` | RPCS3 | PlayStation 3, x86_64 only |
 | `eden` | Eden | Nintendo Switch, x86_64 only |
@@ -140,6 +141,7 @@ leaves the others as the player set them in the emulator's menus.
 | Azahar | `azahar/azahar-emu/qt-config.ini` (`XDG_CONFIG_HOME` is `azahar/`) | `XDG_DATA_HOME` is `<saves>/3ds` |
 | Cemu | `cemu/Cemu/settings.xml`, `controllerProfiles/` | `XDG_DATA_HOME` is `<saves>/wiiu`, the Wii U storage `<saves>/wiiu/mlc01` |
 | xemu | `xemu/xemu.toml` (started with `-config_path`) | hard disk and EEPROM in `<saves>/xbox`; the EEPROM language is patched from the LANGUAGE option |
+| xbased | `xbased/xbased/xbased.ini` (`XDG_DATA_HOME` is `xbased/`): ES only writes the pads and the folder of the hard disk in it | the hard disk is the folder `<saves>/xbox/xbased`; save states in `xbased/xbased/states` |
 | Xenia Edge | `xenia-edge/Xenia/xenia-edge.config.toml` (`XDG_DATA_HOME` is `xenia-edge/`) | `<saves>/xbox360` |
 | RPCS3 | `rpcs3/rpcs3/config.yml`, `vfs.yml`, `input_configs/global/Default.yml` (`XDG_CONFIG_HOME` is `rpcs3/`) | the PS3 hard disk `dev_hdd0` is `<saves>/ps3/dev_hdd0` |
 | Eden | `eden/eden/qt-config.ini` (`XDG_CONFIG_HOME` is `eden/`) | `XDG_DATA_HOME` is `<saves>/switch`: NAND and SD card in `<saves>/switch/eden` |
@@ -180,7 +182,8 @@ leaves the others as the player set them in the emulator's menus.
   key of `mupen64plus.cfg`, and `vice.<section>.<resource>` any resource of VICE's `vicerc`.
   Eden has no batocera-launch generator: its options are `eden_backend`, `eden_resolution`,
   `eden_vsync`, `eden_ratio`, `eden_antialiasing`, `eden_scaling`, `eden_accuracy` (Eden's own
-  values) and `eden_docked`. Fritchii uses the same options under `fritchii_*`.
+  values) and `eden_docked`. Fritchii uses the same options under `fritchii_*`. Those of xbased are
+  `xbased_*`, with its own values.
 * Pads: the emulators read them through SDL. ES passes its own mapping of each pad in
   `SDL_GAMECONTROLLERCONFIG`, so the generators bind SDL's gamepad names and any pad works the way
   it was mapped in ES. A Flatpak gets this environment through `--env=` options.
@@ -198,7 +201,7 @@ leaves the others as the player set them in the emulator's menus.
 * Hotkeys: the same as RetroArch, bound in the emulator to player 1's hotkey held with the other
   button (Start quits, B opens the menu or pauses, Y/X save and load a state...), where the
   emulator has the action; Eden gets them as its controller shortcuts. Without a pad, the keyboard
-  keys of batocera-launch. Azahar, Cemu, xemu, Xenia, RPCS3, melonDS, Mupen64Plus, Ymir, Supermodel, Stella, DOSBox Staging, ScummVM, Hatari, Vita3K, shadPS4, Redream, Flycast, VICE and openMSX cannot bind actions to a pad, so
+  keys of batocera-launch. Azahar, Cemu, xemu, xbased, Xenia, RPCS3, melonDS, Mupen64Plus, Ymir, Supermodel, Stella, DOSBox Staging, ScummVM, Hatari, Vita3K, shadPS4, Redream, Flycast, VICE and openMSX cannot bind actions to a pad, so
   their command sets `closeOnHotkey`: while the game runs, ES watches the pads itself and closes
   the emulator when a player holds the hotkey and presses Start (SIGTERM to its process group,
   SIGKILL after 5 seconds). `exithotkey=0` turns this off. Their other hotkeys stay in the

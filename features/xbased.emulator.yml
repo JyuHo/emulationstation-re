@@ -1,0 +1,116 @@
+# Options of the xbased generator of es-launcher (rust/es-launch/src/xbased.rs).
+# Batocera has no xbased generator: the values are xbased's own (native/app/ui/config_doc.c).
+custom_features:
+  xbased_scale:
+    group: RENDERING
+    prompt: RENDERING RESOLUTION
+    description: Render the games at a higher resolution than the Xbox.
+    choices:
+      1x (480p): "1"
+      2x (960p): "2"
+      3x (1440p): "3"
+      4x (1920p): "4"
+      5x (2400p): "5"
+      6x (2880p): "6"
+      7x (3360p): "7"
+      8x (3840p): "8"
+  xbased_aspect:
+    group: RENDERING
+    prompt: GAME ASPECT RATIO
+    choices:
+      4:3: "4:3"
+      16:9: "16:9"
+      Stretch: stretch
+  xbased_vsync:
+    group: RENDERING
+    prompt: VSYNC
+    description: Synchronize the frames with the screen refresh rate.
+    choices:
+      "Off": "0"
+      "On": "1"
+      Adaptive: "2"
+  xbased_fxaa:
+    group: RENDERING
+    prompt: ANTI-ALIASING
+    description: Smooth the jagged edges (FXAA).
+    choices:
+      "Off": "0"
+      "On": "1"
+  xbased_anisotropic:
+    group: RENDERING
+    prompt: ANISOTROPIC FILTERING
+    description: Make the textures sharper in the distance.
+    choices:
+      "Off": "0"
+      2x: "2"
+      4x: "4"
+      8x: "8"
+      16x: "16"
+  xbased_upscale:
+    group: RENDERING
+    prompt: SCALING FILTER
+    description: How the picture is enlarged to the size of the screen.
+    choices:
+      Bilinear: bilinear
+      AMD FSR 1: fsr
+      Nearest: nearest
+      Integer: integer
+  xbased_crt:
+    group: RENDERING
+    prompt: CRT FILTER
+    description: Make the picture look like the one of an old TV.
+    choices:
+      "Off": "0"
+      Soft scanlines: "1"
+      Classic TV: "2"
+      Arcade monitor: "3"
+  xbased_shaders:
+    group: RENDERING
+    prompt: SHADER COMPILATION
+    description: Asynchronous compilation avoids stutters, but objects can be missing for a moment.
+    choices:
+      Hybrid: hybrid
+      Asynchronous: async
+      Synchronous: sync
+  xbased_audio:
+    group: SYSTEM
+    prompt: AUDIO OUTPUT
+    choices:
+      Stereo: stereo
+      "5.1": "5.1"
+  xbased_language:
+    group: SYSTEM
+    prompt: SYSTEM LANGUAGE
+    choices:
+      English: "1"
+      Japanese: "2"
+      German: "3"
+      French: "4"
+      Spanish: "5"
+      Italian: "6"
+      Korean: "7"
+      Chinese: "8"
+      Portuguese: "9"
+  xbased_pal60:
+    group: SYSTEM
+    prompt: PAL GAMES AT 60HZ
+    description: Run the European games at 60 Hz instead of 50 Hz.
+    choices:
+      "Off": "0"
+      "On": "1"
+  xbased_network:
+    group: SYSTEM
+    prompt: NETWORK
+    description: Insignia replaces Xbox Live. System Link and XLink Kai connect the consoles of a local network.
+    choices:
+      "Off": "off"
+      Insignia: nat
+      System Link: lan
+      XLink Kai: kai
+  xbased_showfps:
+    group: SYSTEM
+    prompt: SHOW FPS
+    choices:
+      "Off": "0"
+      "On": "1"
+      Detailed: "4"

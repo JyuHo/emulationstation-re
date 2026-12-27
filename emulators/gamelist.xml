@@ -61,6 +61,11 @@
     <desc>PlayStation 3 emulator. Opens its configuration interface without launching a ROM.</desc>
   </game>
   <game>
+    <path>./xbased.sh</path>
+    <name>xbased</name>
+    <desc>Xbox emulator. Opens its configuration interface without launching a ROM.</desc>
+  </game>
+  <game>
     <path>./xemu.sh</path>
     <name>xemu</name>
     <desc>Xbox emulator. Opens its configuration interface without launching a ROM.</desc>
