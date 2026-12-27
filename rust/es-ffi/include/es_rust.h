@@ -133,15 +133,6 @@ extern "C"
 	};
 	EsMedia es_path_media(EsText path);
 
-	// The configuration of the system: lines key=value
-	struct EsConfigValue
-	{
-		EsText key;
-		EsText value;
-	};
-	bool es_config_read(EsText file, void* out, void (*add)(void* out, EsText key, EsText value));
-	bool es_config_save(EsText file, const EsConfigValue* changes, size_t count);   // the file must exist
-
 	// Arguments of a web address
 	void es_uri_argument(EsText url, EsText key, void* out, EsAppend append);   // nothing if there is no such argument
 	void es_uri_set_argument(EsText url, EsText key, EsText value, void* out, EsAppend append);   // gives the new address
@@ -190,24 +181,6 @@ extern "C"
 	void es_genres_close(EsGenres* genres);
 	int32_t es_genres_find(const EsGenres* genres, EsText name);   // 0 if it is unknown
 	void es_genres_find_all(const EsGenres* genres, EsText names, void* out, EsAppend append);   // gives "1,2"
-
-	// The settings of ES. The file can only be read by its owner
-	enum EsSettingKind : uint8_t
-	{
-		ES_SETTING_BOOL,
-		ES_SETTING_INT,
-		ES_SETTING_FLOAT,
-		ES_SETTING_TEXT
-	};
-	struct EsSetting
-	{
-		EsText name;
-		EsText text;
-		double number;   // the value, but for a text
-		EsSettingKind kind;
-	};
-	bool es_settings_read(EsText file, void* out, void (*add)(void* out, const EsSetting* setting), void* error, EsAppend append);
-	bool es_settings_save(EsText file, const EsSetting* list, size_t count);
 
 	// The fields of a game, as gamelist.xml has them (MetaDataList). The numbers are MetaDataId and MetaDataType.
 	// The folder is the one of its system: null while the game has none
@@ -1474,22 +1447,6 @@ extern "C"
 	bool es_is_png(EsText file);
 	int32_t es_png_colors(EsText file, uint8_t table[256]);   // 1: to change with the table, 0: right as they are, -1: a table is not enough
 
-	// The lists of The Bezel Project. The texts are only valid during the call
-	struct EsBezelSystem
-	{
-		EsText name;
-		EsText repository;
-		EsText folder;
-		EsText bezel;
-	};
-
-	void es_bezel_systems(EsText list, void* out, void (*add)(void* out, const EsBezelSystem* system));
-	void es_bezel_index(EsText list, void* out, void (*add)(void* out, EsText md5, EsText file));
-	void es_bezel_key(EsText file, void* out, EsAppend append);
-	void es_bezel_escape(EsText name, void* out, EsAppend append);
-	void es_bezel_address(EsText repository, EsText folder, EsText file, void* out, EsAppend append);
-	bool es_bezel_is_ignored(EsText file);
-
 	// The BIOS files that miss, in the report of batocera-systems. The texts are only valid during the call
 	struct EsRommMissing
 	{
@@ -1881,8 +1838,6 @@ extern "C"
 		void (*setError)(void* out, EsText error);
 	};
 
-	bool es_release_read(EsText json, const EsReleaseReader* reader);
-	void es_release_newest(EsText json, void* out, EsAppend append);   // the tag of the newest version of the list of GitHub, if there is one
 	int32_t es_version_compare(EsText a, EsText b);   // less than 0 when a is before b
 	bool es_update_can_go_back(bool isStableChannel, EsText installed);   // a pre-release is installed
 	enum class EsUpdateOffer : uint8_t

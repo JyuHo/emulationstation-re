@@ -24,8 +24,8 @@
 #include "Sound.h"
 #include "utils/Platform.h"
 #include "utils/FileSystemUtil.h"
-#include "utils/JsonDocument.h"
-#include "utils/JsonLoose.h"
+#include "utils/RustText.h"
+#include "es_rust_downloads.h"
 #include "utils/StringUtil.h"
 #include "utils/ThreadPool.h"
 #include "RetroAchievements.h"
@@ -49,6 +49,9 @@
 /*
 #include "ApiSystemScripts.h"
 */
+
+using Utils::RustText::text;
+using Utils::RustText::view;
 
 std::string ApiSystem::getThemesUrl()
 {
@@ -94,40 +97,27 @@ std::vector<BatoceraTheme> ApiSystem::getBatoceraThemesList()
 {
 	LOG(LogDebug) << "ApiSystem::getBatoceraThemesList";
 
-	std::vector<BatoceraTheme> res;
+	const std::string url = getThemesUrl();
+	std::vector<BatoceraTheme> themes;
+	HttpReq request(url);
+	if (!request.wait())
+		return themes;
 
-	auto url = getThemesUrl();
-
-	HttpReq httpreq(url);
-	if (httpreq.wait())
+	const auto add = [](void* out, const EsThemeOfList* theme) noexcept
 	{
-		Utils::Json::Document doc;
-		if (!doc.parse(httpreq.getContent()))
-			return res;
-
-		for (const Utils::Json::Value& item : doc.root()["data"].children())
-		{
-			BatoceraTheme bt;
-			bt.name = Utils::Json::looseText(item["theme"]);
-			bt.url = Utils::Json::looseText(item["theme_url"]);
-			bt.author = Utils::Json::looseText(item["author"]);
-			bt.lastUpdate = Utils::Json::looseText(item["last_update"]);
-			bt.upToDate = Utils::Json::looseInt(item["up_to_date"]);
-			bt.size = Utils::Json::looseInt(item["size"]);
-			bt.isInstalled = isThemeInstalled(bt.name, bt.url);
-
-			// A path relative to the list, or a full URL
-			auto screenShot = Utils::Json::looseText(item["screenshot"]);
-			if (Utils::String::startsWith(screenShot, "https://") || Utils::String::startsWith(screenShot, "http://"))
-				bt.image = screenShot;
-			else if (!screenShot.empty())
-				bt.image = Utils::FileSystem::getParent(url) + "/" + screenShot;
-
-			res.push_back(bt);
-		}
-	}
-
-	return res;
+		static_cast<std::vector<BatoceraTheme>*>(out)->push_back({ .name = text(theme->name),
+		    .url = text(theme->address),
+		    .author = text(theme->author),
+		    .lastUpdate = text(theme->date),
+		    .upToDate = theme->upToDate,
+		    .size = theme->size,
+		    .image = text(theme->image),
+		    .isInstalled = false });
+	};
+	es_theme_list(view(request.getContent()), view(url), &themes, add);
+	for (auto& theme : themes)
+		theme.isInstalled = isThemeInstalled(theme.name, theme.url);
+	return themes;
 }
 
 // NOLINTNEXTLINE(performance-unnecessary-value-param)

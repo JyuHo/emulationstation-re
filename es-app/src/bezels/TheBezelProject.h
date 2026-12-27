@@ -8,11 +8,9 @@
 // es-launcher shows them as RetroArch overlays when the system's decoration set is
 // "thebezelproject".
 //
-// The lists (see BezelProjectList.h) are Batocera's, at updates.batocera.org. A copy of them in
+// The lists (see rust/es-utils/src/bezels.rs) are Batocera's, at updates.batocera.org. A copy of them in
 // ~/.config/emulationstation/thebezelproject/ (tbp_systems.txt, tbp_<system>.txt) is used
 // instead when it exists.
-
-#include "bezels/BezelProjectList.h"
 
 #include <functional>
 #include <string>
@@ -23,13 +21,12 @@ namespace bezelproject
 {
 	struct Entry
 	{
-		System system;
+		std::string name;         // of the system: snes
+		std::string repository;   // https://github.com/thebezelproject/bezelproject-SNES
 		bool installed = false;
 	};
 
 	using Progress = std::function<void(const std::string&)>;
-
-	std::string setPath();     // <decorations>/thebezelproject
 
 	// The systems of the list that ES has; empty with *error set when the list cannot be read
 	std::vector<Entry> list(std::string* error = nullptr);

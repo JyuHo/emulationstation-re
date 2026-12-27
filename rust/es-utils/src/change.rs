@@ -33,7 +33,7 @@ fn must_leave(from: &[u8], to: &[u8]) -> bool {
 }
 
 impl Changer<'_> {
-    fn forget(self, path: &[u8]) {
+    pub(crate) fn forget(self, path: &[u8]) {
         if let Some(cache) = self.cache {
             cache.forget(path);
         }

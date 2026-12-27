@@ -1,101 +1,151 @@
-//! The lists of The Bezel Project.
+//! The bezels of The Bezel Project.
 
-use crate::text::{sink, Append, Text};
-use es_utils::bezels;
+use crate::disk::changer;
+use crate::downloads::{Requests, WebData};
+use crate::settings_page::Label;
+use crate::text::{Text, Texts};
+use es_utils::bezel_project::{Failure, Folders, Games, Project};
 use std::ffi::c_void;
 
-/// A system of the list
 #[repr(C)]
-pub struct SystemData {
+pub struct BezelFolders {
+    own: Text,
+    cache: Text,
+    set: Text,
+    use_cache: bool,
+}
+
+/// Receives a text to translate, then one that is not. They are only valid during the call.
+#[repr(C)]
+pub struct Tell {
+    out: *mut c_void,
+    say: unsafe extern "C" fn(out: *mut c_void, label: Label, text: Text),
+}
+
+/// # Safety
+/// The texts of `folders` and the functions of `web` are valid during `'a`.
+unsafe fn project<'a>(requests: &'a mut Requests, folders: &BezelFolders) -> Project<'a> {
+    // SAFETY: guaranteed by the caller
+    let (own, cache, set) = unsafe { (folders.own.get(), folders.cache.get(), folders.set.get()) };
+    Project {
+        web: requests,
+        disk: changer(folders.use_cache),
+        folders: Folders { own, cache, set },
+    }
+}
+
+/// # Safety
+/// The function of `error` accepts its `out`, and copies the texts.
+unsafe fn explain(failure: &Failure, error: &Tell) {
+    // SAFETY: guaranteed by the caller
+    unsafe {
+        (error.say)(
+            error.out,
+            failure.label.into(),
+            failure.detail.as_slice().into(),
+        );
+    }
+}
+
+#[repr(C)]
+pub struct BezelSystem {
     name: Text,
     repository: Text,
-    folder: Text,
-    bezel: Text,
+    is_installed: bool,
 }
 
+/// Gives the systems that have bezels, among those that ES has. If there is no list, `error` tells why.
+///
 /// # Safety
-/// The text is valid, and `add` accepts `out`.
+/// The texts and the functions of `web` are valid, `add` accepts `out` and `error` is right.
 #[no_mangle]
-pub unsafe extern "C" fn es_bezel_systems(
-    list: Text,
+pub unsafe extern "C" fn es_bezels_list(
+    web: &WebData,
+    folders: &BezelFolders,
+    known: Texts,
     out: *mut c_void,
-    add: unsafe extern "C" fn(out: *mut c_void, system: &SystemData),
+    add: unsafe extern "C" fn(out: *mut c_void, system: &BezelSystem),
+    error: &Tell,
 ) {
+    let mut requests = Requests(web);
     // SAFETY: guaranteed by the caller
-    for system in bezels::systems(unsafe { list.get() }) {
-        let data = SystemData {
+    let (mut project, known) = unsafe { (project(&mut requests, folders), known.get()) };
+    let result = project.list(&known, |system, is_installed| {
+        let system = BezelSystem {
             name: system.name.into(),
             repository: system.repository.into(),
-            folder: system.folder.into(),
-            bezel: system.bezel.into(),
+            is_installed,
         };
-        // SAFETY: guaranteed by the caller; `add` copies the texts
-        unsafe { add(out, &data) }
-    }
-}
-
-/// # Safety
-/// The text is valid, and `add` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_bezel_index(
-    list: Text,
-    out: *mut c_void,
-    add: unsafe extern "C" fn(out: *mut c_void, md5: Text, file: Text),
-) {
-    // SAFETY: guaranteed by the caller
-    for bezel in bezels::index(unsafe { list.get() }) {
-        // SAFETY: guaranteed by the caller; `add` copies the texts
-        unsafe { add(out, bezel.md5.as_slice().into(), bezel.file.into()) }
-    }
-}
-
-/// Gives what the file of a game and its picture have in common.
-///
-/// # Safety
-/// The text is valid, and `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_bezel_key(file: Text, out: *mut c_void, append: Append) {
-    // SAFETY: guaranteed by the caller
-    unsafe { sink(out, append)(&bezels::key(file.get())) }
-}
-
-/// Gives a name for an address.
-///
-/// # Safety
-/// The text is valid, and `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_bezel_escape(name: Text, out: *mut c_void, append: Append) {
-    // SAFETY: guaranteed by the caller
-    unsafe { sink(out, append)(bezels::escape(name.get()).as_bytes()) }
-}
-
-/// Gives the address of a picture. An empty folder is for the one of the system: it gives nothing if ES cannot use it.
-///
-/// # Safety
-/// The texts are valid, and `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_bezel_address(
-    repository: Text,
-    folder: Text,
-    file: Text,
-    out: *mut c_void,
-    append: Append,
-) {
-    // SAFETY: guaranteed by the caller
-    let (repository, folder, file) = unsafe { (repository.get(), folder.get(), file.get()) };
-    let folder = Some(folder).filter(|folder| !folder.is_empty());
-    if folder.is_some() || bezels::is_picture(file) {
+        // SAFETY: guaranteed by the caller; it copies the texts
+        unsafe { add(out, &system) }
+    });
+    if let Err(failure) = result {
         // SAFETY: guaranteed by the caller
-        unsafe { sink(out, append)(&bezels::address(repository, folder, file)) }
+        unsafe { explain(&failure, error) }
     }
 }
 
-/// Whether a file in the folder of the games is not a game.
+#[repr(C)]
+pub struct BezelGames {
+    folder: Text,
+    extensions: Texts,
+}
+
+/// Installs the bezels of a system, and gives how many games have their own, or -1 when `error` tells why it failed.
+/// `games`: null if ES does not have the system. `report` receives what to show.
 ///
 /// # Safety
-/// The text is valid.
+/// The texts and the functions of `web` are valid, and so are `report` and `error`.
 #[no_mangle]
-pub unsafe extern "C" fn es_bezel_is_ignored(file: Text) -> bool {
+pub unsafe extern "C" fn es_bezels_install(
+    web: &WebData,
+    folders: &BezelFolders,
+    name: Text,
+    games: Option<&BezelGames>,
+    report: &Tell,
+    error: &Tell,
+) -> i32 {
+    let mut requests = Requests(web);
     // SAFETY: guaranteed by the caller
-    bezels::is_ignored(unsafe { file.get() })
+    let (mut project, name) = unsafe { (project(&mut requests, folders), name.get()) };
+    // SAFETY: guaranteed by the caller
+    let games = games.map(|games| unsafe {
+        Games {
+            folder: games.folder.get(),
+            extensions: games.extensions.get(),
+        }
+    });
+    let result = project.install(name, games.as_ref(), &mut |label, text| {
+        // SAFETY: guaranteed by the caller; it copies the texts
+        unsafe { (report.say)(report.out, label.into(), text.into()) }
+    });
+    match result {
+        Ok(count) => count.try_into().unwrap_or(i32::MAX),
+        Err(failure) => {
+            // SAFETY: guaranteed by the caller
+            unsafe { explain(&failure, error) }
+            -1
+        }
+    }
+}
+
+/// Removes the bezels of a system. False if some are left, or if `error` tells why it cannot.
+///
+/// # Safety
+/// The texts and the functions of `web` are valid, and `error` is right.
+#[no_mangle]
+pub unsafe extern "C" fn es_bezels_remove(
+    web: &WebData,
+    folders: &BezelFolders,
+    name: Text,
+    error: &Tell,
+) -> bool {
+    let mut requests = Requests(web);
+    // SAFETY: guaranteed by the caller
+    let (project, name) = unsafe { (project(&mut requests, folders), name.get()) };
+    project.remove(name).unwrap_or_else(|failure| {
+        // SAFETY: guaranteed by the caller
+        unsafe { explain(&failure, error) }
+        false
+    })
 }

@@ -28,12 +28,10 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/WifiSlots.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstaller.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerUtils.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/bezels/BezelProjectList.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/bezels/TheBezelProject.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/bezel/GameBezel.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/bezel/X11BezelOverlay.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/updates/Release.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/updates/ReleaseList.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/updates/SelfUpdater.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/updates/UpdateChannel.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/UpdateOffer.h
@@ -52,6 +50,7 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpServerThreadInternal.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpApi.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/WebAnswer.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/services/WebRequests.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievements.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsData.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsInternal.h
@@ -448,12 +447,10 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerPrograms.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerState.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerUtils.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/bezels/BezelProjectList.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/bezels/TheBezelProject.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/bezel/GameBezel.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/bezel/X11BezelOverlay.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/updates/Release.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/updates/ReleaseList.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/updates/SelfUpdater.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/updates/SelfUpdaterRelease.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/updates/UpdateChannel.cpp
@@ -484,6 +481,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpServerThreadGamelist.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpApi.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/WebAnswer.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/services/WebRequests.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpApiAchievements.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievements.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsData.cpp
@@ -1138,29 +1136,28 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/update_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/updates/Release.cpp)
     target_include_directories(es-app-update-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-app-update-tests PRIVATE es-rust)
     target_compile_options(es-app-update-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-update-tests COMMAND es-app-update-tests)
 
     add_executable(es-app-update-channel-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/update_channel_tests.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/updates/Release.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/updates/ReleaseList.cpp)
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/updates/Release.cpp)
     target_include_directories(es-app-update-channel-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-app-update-channel-tests PRIVATE es-rust)
     target_compile_options(es-app-update-channel-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-update-channel-tests COMMAND es-app-update-channel-tests)
 
-    add_executable(es-app-bezelproject-tests
-        ${CMAKE_CURRENT_SOURCE_DIR}/tests/bezelproject_tests.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/bezels/BezelProjectList.cpp)
-    target_include_directories(es-app-bezelproject-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
-    target_link_libraries(es-app-bezelproject-tests PRIVATE es-rust)
-    target_compile_options(es-app-bezelproject-tests PRIVATE -Wall -Wextra)
-    add_test(NAME es-app-bezelproject-tests COMMAND es-app-bezelproject-tests)
+    add_executable(es-app-update-search-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/update_search_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/updates/Release.cpp)
+    target_include_directories(es-app-update-search-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-app-update-search-tests PRIVATE es-rust)
+    target_compile_options(es-app-update-search-tests PRIVATE -Wall -Wextra)
+    add_test(NAME es-app-update-search-tests COMMAND es-app-update-search-tests)
 
     add_executable(es-app-system-services-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/system_services_tests.cpp
