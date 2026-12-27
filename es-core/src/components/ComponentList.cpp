@@ -8,8 +8,6 @@
 #include "components/OptionListComponent.h"
 #include "InputManager.h"
 
-#define TOTAL_HORIZONTAL_PADDING_PX 20
-
 ComponentList::ComponentList(Window* window) : IList<ComponentListRow, std::string>(window, LIST_SCROLL_STYLE_SLOW, LIST_NEVER_LOOP), mScrollbar(window)
 {
 	mHotRow = -1;
@@ -90,7 +88,7 @@ void ComponentList::addGroup(const std::string& label, bool forceVisible)
 		group->setRenderBackground(true);
 
 	group->setLineSpacing(theme->Group.lineSpacing);
-	group->setPadding(Vector4f(TOTAL_HORIZONTAL_PADDING_PX / 2, 0, TOTAL_HORIZONTAL_PADDING_PX / 2, 0));
+	group->setPadding(Vector4f(COMPONENT_LIST_ROW_PADDING / 2, 0, COMPONENT_LIST_ROW_PADDING / 2, 0));
 
 	row.addElement(group, true);
 	row.selectable = false;

@@ -33,7 +33,7 @@ namespace Renderer
 
 		const std::string shaders = glGetString(GL_SHADING_LANGUAGE_VERSION) ? (const char*)glGetString(GL_SHADING_LANGUAGE_VERSION) : "";
 		if (!shaders.empty())
-			info.push_back(std::pair<std::string, std::string>("SHADERS", shaders));
+			info.push_back(std::pair<std::string, std::string>("GLSL", shaders));
 
 		return info;
 	}

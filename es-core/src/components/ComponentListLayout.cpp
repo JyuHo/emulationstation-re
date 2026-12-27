@@ -1,7 +1,5 @@
 #include "components/ComponentList.h"
 
-#define TOTAL_HORIZONTAL_PADDING_PX 20
-
 float ComponentList::getRowHeight(const ComponentListRow& row) const
 {
 	int sz = row.elements.size();
@@ -44,7 +42,7 @@ void ComponentList::updateElementPosition(const ComponentListRow& row, float yOf
 	// assumes updateElementSize has already been called
 	float rowHeight = getRowHeight(row);
 
-	float x = row.selectable ? TOTAL_HORIZONTAL_PADDING_PX / 2 : 0;
+	float x = row.selectable ? COMPONENT_LIST_ROW_PADDING / 2 : 0;
 	for (unsigned int i = 0; i < row.elements.size(); i++)
 	{
 		const auto comp = row.elements.at(i).component;
@@ -57,7 +55,7 @@ void ComponentList::updateElementPosition(const ComponentListRow& row, float yOf
 
 void ComponentList::updateElementSize(const ComponentListRow& row)
 {
-	float width = mSize.x() - (row.selectable ? TOTAL_HORIZONTAL_PADDING_PX : 0);
+	float width = mSize.x() - (row.selectable ? COMPONENT_LIST_ROW_PADDING : 0);
 	std::vector<std::shared_ptr<GuiComponent>> resizeVec;
 
 	for (auto it = row.elements.cbegin(); it != row.elements.cend(); it++)
