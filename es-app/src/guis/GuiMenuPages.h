@@ -109,6 +109,7 @@ class GuiMenuPages
 	void openSystemSettings();
 	void openGamesSettings();
 	void openNetworkSettings(bool selectWifiEnable = false);
+	void enableWifi(GuiSettings* settings, bool isEnabled);
 	void openWifiNetworks(int cursorIndex = 0);
 	void openWifiNetwork(const std::string& slot, const std::function<void()>& onClose);
 	void openSystemInformations();

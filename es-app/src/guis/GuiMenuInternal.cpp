@@ -35,15 +35,6 @@ namespace GuiMenuInternal
 		return slots;
 	}
 
-	std::string getOtherWifiNetworksState()
-	{
-		std::string state;
-		for (auto& slot : getOtherWifiSlots())
-			state += slot + "=" + SystemConf::getInstance()->get(slot + ".ssid") + "/" + SystemConf::getInstance()->get(slot + ".key") + "\n";
-
-		return state;
-	}
-
 	// the primary wifi.ssid first, then wifi2, wifi3, ...
 	std::vector<std::string> getWifiSlots()
 	{
@@ -52,6 +43,15 @@ namespace GuiMenuInternal
 			slots.insert(slots.begin(), "wifi");
 
 		return slots;
+	}
+
+	std::string getWifiNetworksState()
+	{
+		std::string state;
+		for (auto& slot : getWifiSlots())
+			state += slot + "=" + SystemConf::getInstance()->get(slot + ".ssid") + "/" + SystemConf::getInstance()->get(slot + ".key") + "\n";
+
+		return state;
 	}
 
 	std::string getFreeWifiSlot()
