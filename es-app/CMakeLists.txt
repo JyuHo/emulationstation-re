@@ -1359,6 +1359,7 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/tests/http_request_tests.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/HttpReq.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/Paths.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/PathsSystem.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsConfig.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsLookup.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemArchive.cpp
