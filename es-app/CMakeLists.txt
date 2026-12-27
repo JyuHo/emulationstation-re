@@ -674,6 +674,7 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperResolveHandle.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperImageDownload.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperImageDownloadUpdate.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperMediaExtension.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperResizeImage.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperSaveAsPath.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperKeyFormat.cpp
@@ -1250,6 +1251,33 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src ${CURL_INCLUDE_DIR})
     target_link_libraries(es-core-http-request-tests PRIVATE SDL3::SDL3 ${CURL_LIBRARIES})
     add_test(NAME es-core-http-request-tests COMMAND es-core-http-request-tests)
+
+    add_executable(es-app-scraper-download-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/scraper_download_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperImageDownload.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperImageDownloadUpdate.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperMediaExtension.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperResizeImage.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/HttpReq.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/HttpReqDecode.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/HttpReqPerform.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/HttpReqUtils.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/Paths.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/PathsConfig.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/PathsLookup.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemArchive.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemCache.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemDirectory.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemPath.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemRelative.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemStat.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/ZipFile.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
+        ${ES_STRINGUTIL_SOURCES})
+    target_include_directories(es-app-scraper-download-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src ${CURL_INCLUDE_DIR})
+    target_link_libraries(es-app-scraper-download-tests PRIVATE SDL3::SDL3 SDL3_image::SDL3_image ${CURL_LIBRARIES})
+    add_test(NAME es-app-scraper-download-tests COMMAND es-app-scraper-download-tests)
 
     add_executable(es-core-full-disk-tests
         ${CMAKE_SOURCE_DIR}/es-core/tests/full_disk_tests.cpp

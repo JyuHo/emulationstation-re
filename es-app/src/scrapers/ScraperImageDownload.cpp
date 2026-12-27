@@ -20,14 +20,13 @@ ImageDownloadHandle::ImageDownloadHandle(const std::string& url, const std::stri
 	mOverQuotaRetryDelay = OVERQUOTA_RETRY_DELAY;
 	mOverQuotaRetryCount = OVERQUOTA_RETRY_COUNT;
 
-	HttpReqOptions options;
-	options.outputFilename = path;
+	mOptions.outputFilename = path;
 
 	if (url.find("screenscraper") != std::string::npos && url.find("/medias/") != std::string::npos)
 	{
 		auto splits = Utils::String::split(url, '/', true);
 		if (splits.size() > 1)
-			options.customHeaders.push_back("Referer: https://" + splits[1] + "/gameinfos.php?gameid=" + splits[splits.size() - 2] + "&action=onglet&zone=gameinfosmedias");
+			mOptions.customHeaders.push_back("Referer: https://" + splits[1] + "/gameinfos.php?gameid=" + splits[splits.size() - 2] + "&action=onglet&zone=gameinfosmedias");
 	}
 
 	if (url.find("screenscraper") != std::string::npos && (path.find(".jpg") != std::string::npos || path.find(".png") != std::string::npos) && url.find("media=map") == std::string::npos)
@@ -45,10 +44,10 @@ ImageDownloadHandle::ImageDownloadHandle(const std::string& url, const std::stri
 			uri.arguments.set("maxheight", std::to_string(maxHeight));
 		}
 
-		mRequest = new HttpReq(uri.toString(), &options);
+		mRequest = new HttpReq(uri.toString(), &mOptions);
 	}
 	else
-		mRequest = new HttpReq(url, &options);
+		mRequest = new HttpReq(url, &mOptions);
 }
 
 ImageDownloadHandle::~ImageDownloadHandle()
