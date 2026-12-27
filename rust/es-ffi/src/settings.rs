@@ -5,10 +5,11 @@ use es_utils::os::OsStrExt;
 use es_utils::setting_values::{self, Kind};
 use es_utils::settings::Value;
 use std::ffi::{c_void, OsStr};
+use std::io;
 use std::path::Path;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-fn to_path(path: &[u8]) -> &Path {
+pub(crate) fn to_path(path: &[u8]) -> &Path {
     Path::new(OsStr::from_bytes(path))
 }
 
@@ -95,17 +96,23 @@ pub enum Saved {
     Failed,
 }
 
+impl From<io::Result<bool>> for Saved {
+    fn from(result: io::Result<bool>) -> Self {
+        match result {
+            Ok(true) => Saved::Done,
+            Ok(false) => Saved::Unchanged,
+            Err(_) => Saved::Failed,
+        }
+    }
+}
+
 /// # Safety
 /// The path is valid.
 #[no_mangle]
 pub unsafe extern "C" fn es_settings_save(settings: &Settings, file: Text) -> Saved {
     // SAFETY: guaranteed by the caller
     let path = to_path(unsafe { file.get() });
-    match settings.lock().save(path) {
-        Ok(true) => Saved::Done,
-        Ok(false) => Saved::Unchanged,
-        Err(_) => Saved::Failed,
-    }
+    settings.lock().save(path).into()
 }
 
 /// Zero if it has no value of this kind.

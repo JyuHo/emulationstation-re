@@ -2,7 +2,8 @@
 #ifndef ES_RUST_SETTINGS_H
 #define ES_RUST_SETTINGS_H
 
-// The values of es_settings.cfg (es-utils/src/setting_values.rs). Any thread can use them.
+// The values of es_settings.cfg (es-utils/src/setting_values.rs) and of the configuration of the system (config.rs). Any thread
+// can use them.
 
 #include "es_rust_text.h"
 
@@ -46,6 +47,16 @@ extern "C"
 	bool es_settings_set(const EsSettings* settings, const EsSetting* setting);   // false if it had this value
 	EsSettingKind es_settings_kind(const EsSettings* settings, EsText name);
 	void es_settings_names(const EsSettings* settings, bool onlyTexts, void* out, EsAppend add);
+
+	// The configuration of the system: lines key=value, that other programs use too
+	struct EsConfig;
+
+	EsConfig* es_config_open(EsText file, bool* isRead);   // without values if the file cannot be read
+	void es_config_close(EsConfig* config);
+	void es_config_get(const EsConfig* config, EsText key, void* out, EsAppend append);
+	bool es_config_set(const EsConfig* config, EsText key, EsText value);   // false if it had this value
+	void es_config_keys(const EsConfig* config, EsText start, void* out, EsAppend add);   // those of the file, in order
+	EsSettingsSaved es_config_save(const EsConfig* config);   // the file must exist
 }
 
 #endif   // ES_RUST_SETTINGS_H

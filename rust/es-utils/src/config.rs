@@ -3,19 +3,37 @@
 
 use crate::os;
 use crate::replace::{replace, Kind};
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io;
-use std::path::Path;
+use std::ops::Bound;
+use std::path::{Path, PathBuf};
 
 /// Keys whose line is kept even when the value is the automatic one.
 const ALWAYS_WRITTEN: [&[u8]; 1] = [b"audio.device"];
+
+/// What a key is worth when the file does not have it
+const FIRST: [(&str, &str); 12] = [
+    ("audio.bgmusic", "1"),
+    ("global.ai_service_enabled", "0"),
+    ("global.netplay_public_announce", "1"),
+    ("global.retroachievements", "0"),
+    ("global.retroachievements.hardcore", "0"),
+    ("global.retroachievements.leaderboards", "0"),
+    ("global.retroachievements.screenshot", "0"),
+    ("global.retroachievements.verbose", "0"),
+    ("kodi.atstartup", "0"),
+    ("kodi.enabled", "1"),
+    ("system.hostname", "emulationstation"),
+    ("wifi.enabled", "0"),
+];
 
 fn is_off(line: &[u8]) -> bool {
     line.starts_with(b"#") || line.starts_with(b";")
 }
 
 /// The keys and their values, without the empty ones. The last value of a key is the right one.
-pub fn values(text: &[u8]) -> impl Iterator<Item = (&[u8], &[u8])> {
+fn values(text: &[u8]) -> impl Iterator<Item = (&[u8], &[u8])> {
     crate::files::lines(text).filter_map(|line| {
         let equals = line.iter().position(|byte| *byte == b'=')?;
         let (key, value) = (&line[..equals], &line[equals + 1..]);
@@ -33,7 +51,7 @@ fn has_key(line: &[u8], key: &[u8]) -> bool {
 }
 
 /// The text with new values. A key without a value, or with the automatic one, loses its line.
-pub fn with_changes(text: &[u8], changes: &[(&[u8], &[u8])]) -> Vec<u8> {
+fn with_changes(text: &[u8], changes: &[(&[u8], &[u8])]) -> Vec<u8> {
     let mut lines: Vec<Option<Vec<u8>>> = crate::files::lines(text)
         .map(|line| Some(line.to_vec()))
         .collect();
@@ -68,9 +86,75 @@ pub fn read(path: &Path) -> io::Result<Vec<u8>> {
 }
 
 /// Writes the new values in a file that exists.
-pub fn save(path: &Path, changes: &[(&[u8], &[u8])]) -> io::Result<()> {
+fn save(path: &Path, changes: &[(&[u8], &[u8])]) -> io::Result<()> {
     let text = with_changes(&read(path)?, changes);
     replace(path, &text, Kind::Private)
+}
+
+/// The values of the file, and those that ES changed since it was written
+pub struct Config {
+    path: PathBuf,
+    values: BTreeMap<Vec<u8>, Vec<u8>>,
+    changed: BTreeSet<Vec<u8>>,
+}
+
+impl Config {
+    /// Without values if the file cannot be read: it also gives why.
+    pub fn open(path: &Path) -> (Self, io::Result<()>) {
+        let text = read(path);
+        let mut config = Self {
+            path: path.into(),
+            values: BTreeMap::new(),
+            changed: BTreeSet::new(),
+        };
+        let result = text.map(|text| {
+            for (key, value) in values(&text) {
+                config.values.insert(key.into(), value.into());
+            }
+        });
+        (config, result)
+    }
+
+    /// Empty if nothing gives it a value.
+    pub fn get(&self, key: &[u8]) -> &[u8] {
+        if let Some(value) = self.values.get(key) {
+            return value;
+        }
+        let first = FIRST.iter().find(|(name, _)| name.as_bytes() == key);
+        first.map_or(b"", |(_, value)| value.as_bytes())
+    }
+
+    /// False if the file had this value.
+    pub fn set(&mut self, key: &[u8], value: &[u8]) -> bool {
+        if self.values.get(key).is_some_and(|old| old == value) {
+            return false;
+        }
+        self.values.insert(key.into(), value.into());
+        self.changed.insert(key.into());
+        true
+    }
+
+    /// The keys of the file, in order
+    pub fn keys<'a>(&'a self, start: &'a [u8]) -> impl Iterator<Item = &'a [u8]> {
+        let range = (Bound::Included(start), Bound::Unbounded);
+        let keys = self.values.range::<[u8], _>(range).map(|(key, _)| &**key);
+        keys.take_while(move |key| key.starts_with(start))
+    }
+
+    /// Writes what changed, and tells if there was something. After a failure, the next call tries again.
+    pub fn save(&mut self) -> io::Result<bool> {
+        if self.changed.is_empty() {
+            return Ok(false);
+        }
+        let changes: Vec<_> = self
+            .changed
+            .iter()
+            .map(|key| (&**key, &*self.values[key]))
+            .collect();
+        save(&self.path, &changes)?;
+        self.changed.clear();
+        Ok(true)
+    }
 }
 
 #[cfg(test)]
@@ -107,6 +191,32 @@ mod tests {
         );
         assert_eq!(change(b"", device, "auto"), "");
         assert_eq!(with_changes(TEXT, &[]), [TEXT, b"\n"].concat());
+    }
+
+    #[test]
+    fn a_change_is_written_once() {
+        let path = std::env::temp_dir().join(format!("es-config-{}.conf", std::process::id()));
+        fs::write(&path, "wifi.b=2\nwifi.a=1\nwig=3\n").unwrap();
+        let (mut config, result) = Config::open(&path);
+        result.unwrap();
+        assert!(config.keys(b"wifi").eq([b"wifi.a", b"wifi.b"]));
+        assert_eq!(config.keys(b"").count(), 3);
+        assert_eq!(
+            (config.get(b"kodi.enabled"), config.get(b"x")),
+            (&b"1"[..], &b""[..])
+        );
+        assert!(!config.set(b"wifi.a", b"1"));
+        assert!(!config.save().unwrap());
+        assert!(config.set(b"kodi.enabled", b"1"));
+        assert!(config.save().unwrap() && !config.save().unwrap());
+        assert!(fs::read(&path)
+            .unwrap()
+            .ends_with(b"wig=3\nkodi.enabled=1\n"));
+
+        assert!(config.set(b"wig", b"4"));
+        fs::remove_file(&path).unwrap();
+        assert!(config.save().is_err() && config.save().is_err());
+        assert!(Config::open(&path).1.is_err());
     }
 
     #[test]

@@ -133,15 +133,6 @@ extern "C"
 	};
 	EsMedia es_path_media(EsText path);
 
-	// The configuration of the system: lines key=value
-	struct EsConfigValue
-	{
-		EsText key;
-		EsText value;
-	};
-	bool es_config_read(EsText file, void* out, void (*add)(void* out, EsText key, EsText value));
-	bool es_config_save(EsText file, const EsConfigValue* changes, size_t count);   // the file must exist
-
 	// Arguments of a web address
 	void es_uri_argument(EsText url, EsText key, void* out, EsAppend append);   // nothing if there is no such argument
 	void es_uri_set_argument(EsText url, EsText key, EsText value, void* out, EsAppend append);   // gives the new address
