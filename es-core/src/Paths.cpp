@@ -203,9 +203,7 @@ std::string& Paths::getHomePath()
 	if (homePath.length())
 		return homePath;
 
-	char* envHome = getenv("HOME");
-	if (envHome)
-		homePath = Utils::FileSystem::getGenericPath(envHome);
+	homePath = Utils::FileSystem::getGenericPath(PathsSystem::home());
 
 	// no homepath found, fall back to current working directory
 	if (!homePath.length())

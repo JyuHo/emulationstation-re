@@ -10,6 +10,10 @@ New-Item -ItemType Directory -Force $pictures, $userHome | Out-Null
 function Stop-WithLog($message) {
     if (Test-Path errors.txt) { Get-Content errors.txt | Write-Host }
     Get-ChildItem -Recurse $userHome -Filter 'es_log.txt*' | ForEach-Object { Write-Host "== $_"; Get-Content $_ | Write-Host }
+    # where it crashed, as Windows noted it
+    Start-Sleep -Seconds 3
+    Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Id = 1000 } -MaxEvents 3 -ErrorAction SilentlyContinue |
+        ForEach-Object { Write-Host $_.Message }
     throw $message
 }
 
@@ -42,21 +46,35 @@ if ($film.HasExited) { Stop-WithLog "The video stopped by itself: $($film.ExitCo
 Save-Screen video
 if (-not $film.WaitForExit(30000)) { $film.Kill(); Stop-WithLog 'The video never ends' }
 
-function Show-FirstScreen($name, $seconds) {
-    $es = Start-Process screen-test\emulationstation.exe -ArgumentList $common -PassThru -RedirectStandardError errors.txt
+# Without --home, as players start it: ES must find the folder of the user by itself
+$env:USERPROFILE = $userHome
+$env:APPDATA = "$userHome\AppData\Roaming"
+$env:LOCALAPPDATA = "$userHome\AppData\Local"
+New-Item -ItemType Directory -Force $env:APPDATA, $env:LOCALAPPDATA | Out-Null
+
+function Show-FirstScreen($name, $seconds, $close) {
+    $es = Start-Process screen-test\emulationstation.exe -ArgumentList '--windowed --resolution 1280 720 --debug' -PassThru -RedirectStandardError errors.txt
     $null = $es.Handle
     Start-Sleep -Seconds $seconds
     if ($es.HasExited) { Stop-WithLog "ES stopped by itself: $($es.ExitCode)" }
     Save-Screen $name
-    $null = $es.CloseMainWindow()
-    if (-not $es.WaitForExit(20000)) { $es.Kill(); Stop-WithLog 'ES does not close' }
+    & $close $es
+    if (-not $es.WaitForExit(20000)) { $es.Kill(); Stop-WithLog "${name}: ES does not close" }
+    if ($es.ExitCode -ne 0) { Stop-WithLog "${name}: ES closed with $($es.ExitCode)" }
 }
 
-Show-FirstScreen no-game 8
+# the only button of this message is QUIT
+Show-FirstScreen no-game 8 {
+    param($es)
+    $null = (New-Object -ComObject WScript.Shell).AppActivate($es.Id)
+    [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+}
 
 # two games that do nothing, to see the theme
 foreach ($game in 'nes\Un été.nes', 'megadrive\Game.md') {
     New-Item -ItemType File -Force "$userHome\ROMs\$game" | Out-Null
 }
-Show-FirstScreen first-screen 20
-Get-ChildItem -Recurse $userHome -Filter 'es_log.txt' | ForEach-Object { Get-Content $_ | Write-Host }
+Show-FirstScreen first-screen 20 { param($es) $null = $es.CloseMainWindow() }
+$logs = Get-ChildItem -Recurse $userHome -Filter 'es_log.txt'
+$logs | ForEach-Object { Get-Content $_ | Write-Host }
+if ($logs | Select-String -Quiet 'No systems found') { throw 'ES did not find the games' }
