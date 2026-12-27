@@ -809,7 +809,7 @@ int FileFilterIndex::showFile(OldGame* game)
 		return textScore;
 
 	if (mTextFilter.empty() && !hasFilter)
-		return 0;
+		return 1;   // it was 0: a collection that is only limited to some systems was empty
 
 	return keepGoing ? 1 : 0;
 }
