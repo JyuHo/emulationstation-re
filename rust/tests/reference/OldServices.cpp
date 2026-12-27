@@ -60,23 +60,6 @@ namespace OldServices
 		{
 			return object[key].text();
 		}
-
-		std::string xmlEscape(const std::string& text)
-		{
-			std::string result;
-			for (char c : text)
-			{
-				switch (c)
-				{
-				case '"': result += "&quot;"; break;
-				case '<': result += "&lt;"; break;
-				case '>': result += "&gt;"; break;
-				case '&': result += "&amp;"; break;
-				default: result += c; break;
-				}
-			}
-			return result;
-		}
 	}   // namespace Detail
 
 	namespace Wifi
@@ -177,15 +160,6 @@ namespace OldServices
 			for (const auto& entry : listAddresses())
 				result.push_back(info(entry.first, entry.second));
 			return result;
-		}
-
-		std::string toXml(const Device& device, const std::string& status)
-		{
-			std::string xml = "<device id=\"" + Detail::xmlEscape(device.address) + "\" name=\"" + Detail::xmlEscape(device.name) +
-			    "\" type=\"" + Detail::xmlEscape(device.icon) + "\" connected=\"" + (device.connected ? "yes" : "no") + "\"";
-			if (!status.empty())
-				xml += " status=\"" + status + "\"";
-			return xml + " />";
 		}
 	}   // namespace Bluetooth
 

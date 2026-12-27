@@ -73,9 +73,8 @@ namespace
 		CHECK(devices.size() == old.size(), answers["devices"]);
 		for (size_t i = 0; i < devices.size() && i < old.size(); ++i)
 		{
-			const std::string status = pick({ "", "added", "removed" });
-			CHECK(devices[i].paired == old[i].paired, answer);
-			CHECK(SystemServices::Bluetooth::toXml(devices[i], status) == OldServices::Bluetooth::toXml(old[i], status), answer);
+			CHECK(devices[i].paired == old[i].paired && devices[i].connected == old[i].connected, answer);
+			CHECK(devices[i].address == old[i].address && devices[i].name == old[i].name && devices[i].icon == old[i].icon, answer);
 		}
 		return devices.size();
 	}

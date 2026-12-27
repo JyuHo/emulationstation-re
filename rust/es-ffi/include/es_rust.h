@@ -1011,7 +1011,6 @@ extern "C"
 	};
 
 	EsBluetoothDevice es_bluetooth_device(EsText text, EsText address, EsText name);   // points into the texts
-	void es_bluetooth_xml(const EsBluetoothDevice* device, EsText status, void* out, EsAppend append);
 
 	// The access to the file manager of the web API. es_http_access gives a HttpFileAccess::Access
 	bool es_http_resolve_path(EsText root, EsText relative, bool mustExist, void* out, EsAppend append);

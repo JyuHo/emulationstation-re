@@ -1,28 +1,28 @@
 #pragma once
+#ifndef ES_APP_GUIS_GUI_BLUETOOTH_DEVICES_H
+#define ES_APP_GUIS_GUI_BLUETOOTH_DEVICES_H
 
-#include "GuiComponent.h"
 #include "components/MenuComponent.h"
-#include "components/BusyComponent.h"
 
-#include <thread>
+#include <vector>
 
-class GuiBluetoothDevices : public GuiComponent
+// The paired devices. Each one opens its options, and they can all be removed at once
+class GuiBluetoothDevices : public MenuComponent
 {
-public:
-	GuiBluetoothDevices(Window* window);
+  public:
+	explicit GuiBluetoothDevices(Window* window);
+
 	bool input(InputConfig* config, Input input) override;
 	std::vector<HelpPrompt> getHelpPrompts() override;
 
-private:
-	bool	load();
-	void	onRemoveDevice(const std::string& id, const std::string& name = "");
-	void	onRemoveAll();
-	void	onConnectDevice(const std::string& id);
-	void	onDisconnectDevice(const std::string& id);
+  private:
+	void load();
+	void reload();
+	void addButtons();
+	void center();
+	void removeAll();
 
-	MenuComponent mMenu;
-
-	std::function<void(std::string)> mSaveFunction;
-
-	bool		mWaitingLoad;
+	bool mHasDevices;
 };
+
+#endif   // ES_APP_GUIS_GUI_BLUETOOTH_DEVICES_H

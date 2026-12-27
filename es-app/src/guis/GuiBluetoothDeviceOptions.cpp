@@ -1,129 +1,88 @@
-#include "GuiBluetoothDeviceOptions.h"
+#include "guis/GuiBluetoothDeviceOptions.h"
 
-#include <utility>
-
-// Per-device Bluetooth actions: connect, disconnect and forget a paired device. Each action asks
-// for confirmation, runs the bluetooth call through GuiLoading so the UI keeps repainting, and
-// then refreshes the device list through the completion callback.
-#include "guis/GuiMsgBox.h"
-#include "GuiLoading.h"
 #include "ApiSystem.h"
+#include "LocaleES.h"
+#include "Window.h"
+#include "guis/GuiLoading.h"
+#include "guis/GuiMsgBox.h"
+#include "utils/RustText.h"
+#include "utils/StringUtil.h"
 
-GuiBluetoothDeviceOptions::GuiBluetoothDeviceOptions(Window* window, const std::string& id, const std::string& name, bool isConnected, std::function<void()> onComplete)
-    : GuiComponent(window), mMenu(window, _("DEVICE OPTIONS").c_str()), mId(id), mName(name), mIsConnected(isConnected), mWaitingLoad(false), mOnComplete(std::move(onComplete))
+// The choices are in Rust: rust/es-utils/src/network_pages.rs
+GuiBluetoothDeviceOptions::GuiBluetoothDeviceOptions(Window* window, const SystemServices::Bluetooth::Device& device, const std::function<void()>& onComplete)
+    : MenuComponent(window, _("DEVICE OPTIONS")), mDevice(device), mOnComplete(onComplete)
 {
-    addChild(&mMenu);
+	setSubTitle(device.name);
 
-    mMenu.setSubTitle(name);
+	for (const auto& choice : es_device_choices(device.connected).choices)
+	{
+		const std::string button = Utils::RustText::text(choice.button.text);
+		addButton(_(button.c_str()), Utils::String::toLower(button), [this, choice]
+		    { ask(choice); });
+	}
+	addButton(_("BACK"), "back", [this]
+	    { delete this; });
 
-    if (mIsConnected)
-    {
-        mMenu.addButton(_("DISCONNECT"), "disconnect", [&] { onDisconnectDevice(); });
-    }
-    else
-    {
-        mMenu.addButton(_("CONNECT"), "connect", [&] { onConnectDevice(); });
-    }
-    mMenu.addButton(_("FORGET"), "forget", [&] { onForgetDevice(); });
-    mMenu.addButton(_("BACK"), "back", [&] { delete this; });
+	setCursorToButtons();   // there is nothing else
+	setPosition((Renderer::getScreenWidth() - getSize().x()) / 2, (Renderer::getScreenHeight() - getSize().y()) / 2);
+}
 
-    mMenu.setPosition((Renderer::getScreenWidth() - mMenu.getSize().x()) / 2, (Renderer::getScreenHeight() - mMenu.getSize().y()) / 2);
+void GuiBluetoothDeviceOptions::ask(const EsDeviceChoice& choice)
+{
+	const std::string question = Utils::RustText::text(choice.question.text);
+	mWindow->pushGui(new GuiMsgBox(
+	    mWindow, Utils::String::format(_(question.c_str()).c_str(), mDevice.name.c_str()), _("YES"), [this, action = choice.action]
+	    { run(action); },
+	    _("NO"), nullptr));
+}
+
+static bool act(EsDeviceAction action, const std::string& address)
+{
+	switch (action)
+	{
+	case EsDeviceAction::Connect:
+		return ApiSystem::getInstance()->connectBluetoothDevice(address);
+	case EsDeviceAction::Disconnect:
+		return ApiSystem::getInstance()->disconnectBluetoothDevice(address);
+	default:
+		return ApiSystem::getInstance()->removeBluetoothDevice(address);
+	}
+}
+
+void GuiBluetoothDeviceOptions::run(EsDeviceAction action)
+{
+	mWindow->pushGui(new GuiLoading<bool>(
+	    mWindow, _("PLEASE WAIT"), [action, address = mDevice.address](auto /*gui*/)
+	    { return act(action, address); },
+	    [this](bool isDone)
+	    {
+		    Window* window = mWindow;
+		    if (mOnComplete)
+			    mOnComplete();
+		    delete this;
+
+		    if (!isDone)
+			    window->pushGui(new GuiMsgBox(window, _("AN ERROR OCCURRED")));
+	    }));
 }
 
 bool GuiBluetoothDeviceOptions::input(InputConfig* config, Input input)
 {
-    if (GuiComponent::input(config, input))
-        return true;
+	if (MenuComponent::input(config, input))
+		return true;
 
-    if (input.value != 0 && config->isMappedTo(BUTTON_BACK, input))
-    {
-        if (!mWaitingLoad)
-            delete this;
+	if (input.value != 0 && config->isMappedTo(BUTTON_BACK, input))
+	{
+		delete this;
+		return true;
+	}
 
-        return true;
-    }
-
-    return false;
+	return false;
 }
 
 std::vector<HelpPrompt> GuiBluetoothDeviceOptions::getHelpPrompts()
 {
-    std::vector<HelpPrompt> prompts = mMenu.getHelpPrompts();
-    prompts.push_back(HelpPrompt(BUTTON_BACK, _("BACK")));
-    return prompts;
-}
-
-void GuiBluetoothDeviceOptions::onForgetDevice()
-{
-    if (mWaitingLoad)
-        return;
-
-    Window* window = mWindow;
-    window->pushGui(new GuiMsgBox(window, Utils::String::format(_("ARE YOU SURE YOU WANT TO FORGET '%s' ?").c_str(), mName.c_str()),
-        _("YES"), [this, window]
-        {             
-            window->pushGui(new GuiLoading<bool>(window, _("PLEASE WAIT"),
-                [this](auto gui)
-                {
-                    mWaitingLoad = true;
-                    return ApiSystem::getInstance()->removeBluetoothDevice(mId);
-                },
-                [this](bool ret)
-                {
-                    mWaitingLoad = false;
-                    if (mOnComplete) mOnComplete();
-                    delete this;
-                }));
-        },
-        _("NO"), nullptr));
-}
-
-void GuiBluetoothDeviceOptions::onConnectDevice()
-{
-    if (mWaitingLoad)
-        return;
-
-    Window* window = mWindow;
-    window->pushGui(new GuiMsgBox(window, Utils::String::format(_("ARE YOU SURE YOU WANT TO CONNECT TO '%s' ?").c_str(), mName.c_str()),
-        _("YES"), [this, window]
-        {             
-            window->pushGui(new GuiLoading<bool>(window, _("PLEASE WAIT"),
-                [this](auto gui)
-                {
-                    mWaitingLoad = true;
-                    return ApiSystem::getInstance()->connectBluetoothDevice(mId);
-                },
-                [this](bool ret)
-                {
-                    mWaitingLoad = false;
-                    if (mOnComplete) mOnComplete();
-                    delete this;
-                }));
-        },
-        _("NO"), nullptr));
-}
-
-void GuiBluetoothDeviceOptions::onDisconnectDevice()
-{
-    if (mWaitingLoad)
-        return;
-
-    Window* window = mWindow;
-    window->pushGui(new GuiMsgBox(window, Utils::String::format(_("ARE YOU SURE YOU WANT TO DISCONNECT '%s' ?").c_str(), mName.c_str()),
-        _("YES"), [this, window]
-        {             
-            window->pushGui(new GuiLoading<bool>(window, _("PLEASE WAIT"),
-                [this](auto gui)
-                {
-                    mWaitingLoad = true;
-                    return ApiSystem::getInstance()->disconnectBluetoothDevice(mId);
-                },
-                [this](bool ret)
-                {
-                    mWaitingLoad = false;
-                    if (mOnComplete) mOnComplete();
-                    delete this;
-                }));
-        },
-        _("NO"), nullptr));
+	std::vector<HelpPrompt> prompts = MenuComponent::getHelpPrompts();
+	prompts.push_back(HelpPrompt(BUTTON_BACK, _("BACK")));
+	return prompts;
 }

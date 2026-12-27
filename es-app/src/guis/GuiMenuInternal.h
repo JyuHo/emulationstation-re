@@ -16,7 +16,6 @@
 #include "guis/GuiBezelInstaller.h"
 #include "guis/GuiBios.h"
 #include "guis/GuiBluetoothDevices.h"
-#include "guis/GuiBluetoothPair.h"
 #include "guis/GuiCollectionSystemsOptions.h"
 #include "guis/GuiControllersSettings.h"
 #include "guis/GuiDetectDevice.h"
@@ -143,11 +142,6 @@ namespace GuiMenuInternal
 	bool isStandaloneBezelEmulator(const std::string& emulator);
 
 	// wifi.ssid is the first network, wifiN.ssid the following ones.
-	std::vector<std::string> getOtherWifiSlots();
-	std::string getOtherWifiNetworksState();
-	std::vector<std::string> getWifiSlots();
-	std::string getFreeWifiSlot();
-	void compactWifiSlots();
 	void useWifiNetwork(Window* window, const std::string& ssid, const std::function<void()>& onComplete = {});
 }   // namespace GuiMenuInternal
 

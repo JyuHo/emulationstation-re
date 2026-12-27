@@ -20,7 +20,6 @@ namespace OldServices
 	{
 		using SystemServices::Bluetooth::Device;
 		std::vector<Device> devices();
-		std::string toXml(const Device& device, const std::string& status = "");
 	}   // namespace Bluetooth
 
 	namespace TimeZone

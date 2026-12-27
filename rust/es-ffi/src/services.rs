@@ -102,28 +102,6 @@ pub unsafe extern "C" fn es_bluetooth_device(
     }
 }
 
-/// # Safety
-/// The device and the text are valid, and `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_bluetooth_xml(
-    device: &BluetoothDevice,
-    status: Text,
-    out: *mut c_void,
-    append: Append,
-) {
-    // SAFETY: guaranteed by the caller
-    unsafe {
-        let device = Device {
-            address: device.address.get(),
-            name: device.name.get(),
-            icon: device.icon.get(),
-            is_paired: device.paired,
-            is_connected: device.connected,
-        };
-        sink(out, append)(&device.xml(status.get()));
-    }
-}
-
 /// Returns false if the path leaves the folder.
 ///
 /// # Safety
