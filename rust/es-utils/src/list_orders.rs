@@ -31,22 +31,6 @@ pub fn save_states(states: &[SaveState]) -> Vec<usize> {
     order
 }
 
-/// A game of the NetPlay lobby.
-#[derive(Clone, Copy, Debug)]
-#[repr(C)]
-pub struct LobbyGame {
-    /// The file is the same as here
-    pub is_same_file: bool,
-    pub has_core: bool,
-}
-
-/// The places of the games: those that are the same file as here first, then those whose core is here.
-pub fn lobby(games: &[LobbyGame]) -> Vec<usize> {
-    let mut order: Vec<usize> = (0..games.len()).collect();
-    order.sort_by_key(|place| (!games[*place].is_same_file, !games[*place].has_core));
-    order
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -69,21 +53,5 @@ mod tests {
             state(2, false, 3, -1),
         ];
         assert_eq!(save_states(&states), [3, 2, 1, 0, 6, 4, 5]);
-    }
-
-    #[test]
-    fn games() {
-        let game = |is_same_file, has_core| LobbyGame {
-            is_same_file,
-            has_core,
-        };
-        let games = [
-            game(false, true),
-            game(true, false),
-            game(false, false),
-            game(true, true),
-            game(false, true),
-        ];
-        assert_eq!(lobby(&games), [3, 1, 0, 4, 2]);
     }
 }
