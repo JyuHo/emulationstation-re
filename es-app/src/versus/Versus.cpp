@@ -3,7 +3,6 @@
 
 #include "utils/RustText.h"
 
-#include <sstream>
 
 using namespace Utils;
 
@@ -71,24 +70,6 @@ std::optional<VersusRoom> VersusRoom::findNear(const VersusCode& code)
 	std::optional<VersusRoom> room;
 	es_versus_find_near(RustText::view(code.text), &room, setRoom);
 	return room;
-}
-
-std::string readVersusRelay(const std::string& answer)
-{
-	constexpr const char* letters = "abcdefghijklmnopqrstuvwxyz0123456789.-";
-	std::string address, port;
-	std::istringstream lines(answer);
-	for (std::string line; std::getline(lines, line);)
-	{
-		if (line.starts_with("tunnel_addr="))
-			address = line.substr(12);
-		else if (line.starts_with("tunnel_port="))
-			port = line.substr(12);
-	}
-	// it goes in a configuration file
-	const bool isRight = !address.empty() && address.find_first_not_of(letters) == std::string::npos &&
-	    !port.empty() && port.size() <= 5 && port.find_first_not_of("0123456789") == std::string::npos;
-	return isRight ? address + "|" + port : "";
 }
 
 bool VersusMatch::openBridge()

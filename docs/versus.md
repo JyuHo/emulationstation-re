@@ -209,7 +209,8 @@ game ──▶ ES ──WebSocket──▶ server ──WebSocket──▶ ES �
 * **What both games say.** ES puts what it receives in 30 ms in one message, because the server counts the messages. RetroArch speaks on a
   connection, where nothing can be lost (`versus_stream.rs`); Flycast sends packets, and asks for what is lost.
 * **Nothing else is open.** RetroArch does not announce the match, does not ask the router to open a port, and does not use its relays.
-* **The relays of RetroArch** still answer to ES before a quick match, only to measure how far both players are from each other.
+* **The relays of RetroArch** are only used before a quick match, to measure how far both players are from each other. ES knows their
+  addresses, and asks nothing to the lobby.
 * **The limit.** The free server carries a limited number of matches each day, then says so. ES never goes back to the public list.
   The local network does not depend on it.
 

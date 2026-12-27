@@ -22,9 +22,6 @@ struct VersusRoom
 	static std::optional<VersusRoom> findNear(const VersusCode& code);   // on the local network, takes one second
 };
 
-// Reads the answer of the lobby about a relay: "address|port", as RetroArch wants it, or nothing when it is wrong
-std::string readVersusRelay(const std::string& answer);
-
 class VersusTunnel;
 
 // What a launch needs for a match

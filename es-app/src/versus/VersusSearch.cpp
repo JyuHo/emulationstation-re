@@ -45,12 +45,10 @@ bool VersusSearch::find(const VersusProgress& progress, std::string& error)
 // How far each relay is, and what to ask to the server
 bool VersusSearch::measure(std::string& error)
 {
-	const auto places = VersusRelays::findAll(error);
-	const auto relays = VersusRelays::measure(places);
+	const auto relays = VersusRelays::measure();
 	if (relays.empty())
 	{
-		if (error.empty())
-			error = _("Your connection does not reach any relay, or is too slow for a match.");
+		error = _("Your connection does not reach any relay, or is too slow for a match.");
 		return false;
 	}
 	mRequest = VersusGames::searchRequest(*mVersus, mGame, relays);

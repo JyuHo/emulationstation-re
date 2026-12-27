@@ -60,17 +60,8 @@ static void testHostName()
 	CHECK(name == "Ken #7K3F0a2bfffe");
 }
 
-static void testRelay()
-{
-	CHECK(readVersusRelay("status=OK\ntunnel_addr=europe-west1.relay.retroarch.com\ntunnel_port=55435\n") == "europe-west1.relay.retroarch.com|55435");
-	CHECK(readVersusRelay("status=ERROR\n").empty());
-	CHECK(readVersusRelay("tunnel_addr=a\"b\ntunnel_port=55435\n").empty());
-	CHECK(readVersusRelay("tunnel_addr=a.org\ntunnel_port=x\n").empty());
-}
-
 int main()
 {
-	testRelay();
 	testDefinition();
 	testCode();
 	testHostName();
