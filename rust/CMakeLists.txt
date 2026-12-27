@@ -520,9 +520,7 @@ if(ES_TESTS)
 
     add_executable(es-rust-names-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/names_parity_tests.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/BezelProjectList.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/StateNames.cpp
-        ${CMAKE_SOURCE_DIR}/es-app/src/bezels/BezelProjectList.cpp
         ${ES_STRINGUTIL})
     target_include_directories(es-rust-names-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
         ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src)
@@ -631,6 +629,31 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-rust-romm-client-parity-tests PRIVATE es-rust SDL3::SDL3)
     add_test(NAME es-rust-romm-client-parity-tests COMMAND es-rust-romm-client-parity-tests)
+
+    add_executable(es-rust-bezel-project-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/bezel_project_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/BezelProjectList.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/Paths.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/PathsSystem.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/PathsConfig.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/PathsLookup.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemArchive.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemCache.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemDirectory.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemFileIO.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemHash.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemPath.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemRelative.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemStat.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtil.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtilDateTime.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/ZipFile.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-bezel-project-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/tests ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-bezel-project-parity-tests PRIVATE es-rust SDL3::SDL3)
+    add_test(NAME es-rust-bezel-project-parity-tests COMMAND es-rust-bezel-project-parity-tests)
 
     add_executable(es-rust-web-server-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/web_server_parity_tests.cpp

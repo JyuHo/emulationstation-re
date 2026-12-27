@@ -28,7 +28,6 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/WifiSlots.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstaller.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerUtils.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/bezels/BezelProjectList.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/bezels/TheBezelProject.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/bezel/GameBezel.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/bezel/X11BezelOverlay.h
@@ -447,7 +446,6 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerPrograms.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerState.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerUtils.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/bezels/BezelProjectList.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/bezels/TheBezelProject.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/bezel/GameBezel.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/bezel/X11BezelOverlay.cpp
@@ -1147,15 +1145,6 @@ if(ES_TESTS)
     target_link_libraries(es-app-update-search-tests PRIVATE es-rust)
     target_compile_options(es-app-update-search-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-update-search-tests COMMAND es-app-update-search-tests)
-
-    add_executable(es-app-bezelproject-tests
-        ${CMAKE_CURRENT_SOURCE_DIR}/tests/bezelproject_tests.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/bezels/BezelProjectList.cpp)
-    target_include_directories(es-app-bezelproject-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
-    target_link_libraries(es-app-bezelproject-tests PRIVATE es-rust)
-    target_compile_options(es-app-bezelproject-tests PRIVATE -Wall -Wextra)
-    add_test(NAME es-app-bezelproject-tests COMMAND es-app-bezelproject-tests)
 
     add_executable(es-app-system-services-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/system_services_tests.cpp

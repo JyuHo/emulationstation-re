@@ -1474,22 +1474,6 @@ extern "C"
 	bool es_is_png(EsText file);
 	int32_t es_png_colors(EsText file, uint8_t table[256]);   // 1: to change with the table, 0: right as they are, -1: a table is not enough
 
-	// The lists of The Bezel Project. The texts are only valid during the call
-	struct EsBezelSystem
-	{
-		EsText name;
-		EsText repository;
-		EsText folder;
-		EsText bezel;
-	};
-
-	void es_bezel_systems(EsText list, void* out, void (*add)(void* out, const EsBezelSystem* system));
-	void es_bezel_index(EsText list, void* out, void (*add)(void* out, EsText md5, EsText file));
-	void es_bezel_key(EsText file, void* out, EsAppend append);
-	void es_bezel_escape(EsText name, void* out, EsAppend append);
-	void es_bezel_address(EsText repository, EsText folder, EsText file, void* out, EsAppend append);
-	bool es_bezel_is_ignored(EsText file);
-
 	// The BIOS files that miss, in the report of batocera-systems. The texts are only valid during the call
 	struct EsRommMissing
 	{
