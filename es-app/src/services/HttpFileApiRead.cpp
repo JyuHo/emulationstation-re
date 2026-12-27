@@ -129,6 +129,10 @@ namespace HttpFileApi
 
 		res.set_header("X-Content-Type-Options", "nosniff");
 
+		// A provider without anything to give would cut the connection
+		if (size == 0)
+			return;
+
 		res.set_content_provider((size_t)size, [file](size_t offset, size_t length, httplib::DataSink& sink)
 		{
 			char buffer[64 * 1024];
