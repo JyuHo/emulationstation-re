@@ -158,16 +158,19 @@ public:
 	std::string getImageFileName() { return mSavePath; }
 
 private:
-	HttpReq* mRequest;
+  static std::string getExtension(const std::string& contentType);
 
-	int	mRetryCount;
-	int mOverQuotaPendingTime;
-	int mOverQuotaRetryDelay;
-	int mOverQuotaRetryCount;
+  HttpReq* mRequest;
+  HttpReqOptions mOptions;
 
-	std::string mSavePath;
-	int mMaxWidth;
-	int mMaxHeight;
+  int mRetryCount;
+  int mOverQuotaPendingTime;
+  int mOverQuotaRetryDelay;
+  int mOverQuotaRetryCount;
+
+  std::string mSavePath;
+  int mMaxWidth;
+  int mMaxHeight;
 };
 
 // Meta data asset downloading stuff.

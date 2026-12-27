@@ -79,7 +79,7 @@ const N64_NAMES: [&[u8]; 5] = [
     b"8BitDo 8BitDo 64 Bluetooth Controller",
 ];
 
-/// The options of the four players, in full: `build_es_features.py` looks for them
+/// The options of the four players, in full: `check_es_features.py` looks for them
 const LAYOUT: [&str; 4] = [
     "mupen64-controller1",
     "mupen64-controller2",
