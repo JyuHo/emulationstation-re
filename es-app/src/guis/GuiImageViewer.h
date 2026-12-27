@@ -1,52 +1,43 @@
 #pragma once
+#ifndef ES_APP_GUIS_GUI_IMAGE_VIEWER_H
+#define ES_APP_GUIS_GUI_IMAGE_VIEWER_H
 
 #include "GuiComponent.h"
 #include "Window.h"
 #include "components/ImageGridComponent.h"
+#include "guis/GuiVideoViewer.h"
+#include "guis/ViewerDocument.h"
 #include "utils/ThreadPool.h"
 
-class ThemeData;
-class VideoComponent;
+#include <memory>
+#include <string>
+#include <vector>
 
+// Shows pictures, or the pages of a document, one by one on the whole screen
 class GuiImageViewer : public GuiComponent
 {
-public:
-	static void showPdf(Window* window, const std::string imagePath);
-	static void showCbz(Window* window, const std::string imagePath);
-	static void showImage(Window* window, const std::string imagePath, bool zoomSingleFile = false);
-	static void showImages(Window* window, std::vector<std::string>& images);
+  public:
+	static bool isDocument(const std::string& path);                                               // a PDF or a comic book
+	static void showPdf(Window* window, const std::string& path);                                  // a comic book too
+	static void showImage(Window* window, const std::string& path, bool zoomSingleFile = false);   // or a document
+	static void showImages(Window* window, const std::vector<std::string>& images, const std::string& first = "");
 
-	GuiImageViewer(Window* window, bool linearSmooth = false);
 	~GuiImageViewer() override;
 
 	bool input(InputConfig* config, Input input) override;
 	std::vector<HelpPrompt> getHelpPrompts() override;
 
-	void add(const std::string imagePath);
-	void setCursor(const std::string imagePath);
+  private:
+	GuiImageViewer(Window* window, bool linearSmooth);
 
-protected:
-	void loadPdf(const std::string& imagePath);
-	void loadCbz(const std::string& imagePath);
-	void loadImages(std::vector<std::string>& images);
+	void addPages(const ViewerDocument& document, const std::string& firstPage);
+	void zoom();
 
-	ImageGridComponent<std::string> mGrid;
+	ImageGridComponent<std::string> mGrid;   // its objects are the numbers of the pages, from 1
 	std::shared_ptr<ThemeData> mTheme;
-	std::string mPdf;
-
-	Utils::ThreadPool* mPdfThreads;
+	ViewerDocument mDocument;
+	std::shared_ptr<bool> mAlive = std::make_shared<bool>(true);   // for the pages that come once the viewer is closed
+	std::unique_ptr<Utils::ThreadPool> mLoader;
 };
 
-class GuiVideoViewer : public GuiComponent
-{
-public:
-	static void playVideo(Window* window, const std::string videoPath);
-
-	GuiVideoViewer(Window* window, const std::string& path);
-	~GuiVideoViewer() override;
-
-	bool input(InputConfig* config, Input input) override;
-
-protected:
-	VideoComponent*		mVideo;
-};
+#endif   // ES_APP_GUIS_GUI_IMAGE_VIEWER_H

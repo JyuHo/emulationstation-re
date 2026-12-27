@@ -123,9 +123,9 @@ std::string ApiSystem::getFreeSpaceInfo(const std::string mountpoint)
 	return oss.str();
 }
 
-bool ApiSystem::isFreeSpaceLimit()
+bool ApiSystem::isAlmostFull(const std::string& mountpoint)
 {
-	return getFreeSpaceGB(Paths::getRootPath()) < 2;
+	return getFreeSpaceGB(mountpoint) < 2;
 }
 
 std::string ApiSystem::getVersion(bool extra)

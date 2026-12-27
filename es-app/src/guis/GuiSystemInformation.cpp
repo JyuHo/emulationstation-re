@@ -1,62 +1,56 @@
-#include "GuiSystemInformation.h"
-#include "SystemConf.h"
-#include "components/SwitchComponent.h"
-#include "ThemeData.h"
+#include "guis/GuiSystemInformation.h"
+
 #include "ApiSystem.h"
-#include "views/UIModeController.h"
+#include "LocaleES.h"
+#include "Paths.h"
+#include "ThemeData.h"
+#include "components/TextComponent.h"
+#include "renderers/Renderer.h"
+#include "resources/Font.h"
+#include "utils/FileSystemUtil.h"
 
+#include <memory>
+#include <string>
 
-GuiSystemInformation::GuiSystemInformation(Window* window) : GuiSettings(window, _("INFORMATION").c_str())
+namespace
 {
-	auto theme = ThemeData::getMenuTheme();
-	std::shared_ptr<Font> font = theme->Text.font;
-	unsigned int color = theme->Text.color;
-
-	bool warning = ApiSystem::getInstance()->isFreeSpaceLimit();
-
-	addGroup(_("INFORMATION"));
-
-	addWithLabel(_("VERSION"), std::make_shared<TextComponent>(window, ApiSystem::getInstance()->getVersion(), font, color));
-	addWithLabel(_("USER DISK USAGE"), std::make_shared<TextComponent>(window, ApiSystem::getInstance()->getFreeSpaceUserInfo(), font, warning ? 0xFF0000FF : color));
-	addWithLabel(_("SYSTEM DISK USAGE"), std::make_shared<TextComponent>(window, ApiSystem::getInstance()->getFreeSpaceSystemInfo(), font, color));
-
-		std::string path = "/media";
-		for (const auto & entry : Utils::FileSystem::getDirContent(path)) {
-			{
-				addWithLabel(_("DISK USAGE") + " " + entry, std::make_shared<TextComponent>(window, ApiSystem::getInstance()->getFreeSpaceInfo(entry), font, warning ? 0xFF0000FF : color));
-			}
-		}
-
-	std::vector<std::string> infos = ApiSystem::getInstance()->getSystemInformations();
-	if (infos.size() > 0)
+	void addValue(Window* window, GuiSettings& page, const std::string& name, const std::string& value, bool isWarning = false)
 	{
-		addGroup(_("SYSTEM"));
+		const auto theme = ThemeData::getMenuTheme();
+		const auto& font = theme->Text.font;
 
-		for (const auto& info : infos)
-		{
-			std::vector<std::string> tokens = Utils::String::split(info, ':');
-			if (tokens.size() >= 2)
-			{
-				// concatenat the ending words
-				std::string vname;
-				for (unsigned int i = 1; i < tokens.size(); i++)
-				{
-					if (i > 1)
-					{
-						if (tokens.at(0).find("NETWORK IP ADDRESS"))
-							vname += ':';
-						else
-							vname += ' ';
-					}
-					vname += tokens.at(i);
-				}
-
-				addWithLabel(_(tokens.at(0).c_str()), std::make_shared<TextComponent>(window, vname, font, color));
-			}
-		}
+		// A long value has its own lines, or it would cover the name
+		const float width = font->sizeText(name + "  " + value).x();
+		if (width > page.getMenu().getSize().x())
+			page.addWithDescription(name, value, nullptr);
+		else
+			page.addWithLabel(name, std::make_shared<TextComponent>(window, value, font, isWarning ? 0xFF0000FF : theme->Text.color));
 	}
 
+	void addDisk(Window* window, GuiSettings& page, const std::string& name, const std::string& mountpoint)
+	{
+		auto* system = ApiSystem::getInstance();
+		addValue(window, page, name, system->getFreeSpaceInfo(mountpoint), system->isAlmostFull(mountpoint));
+	}
+}   // namespace
+
+GuiSystemInformation::GuiSystemInformation(Window* window)
+    : GuiSettings(window, _("INFORMATION"))
+{
+	addGroup(_("INFORMATION"));
+	addValue(window, *this, _("VERSION"), ApiSystem::getInstance()->getVersion());
+	addDisk(window, *this, _("USER DISK USAGE"), Paths::getRootPath());
+	addDisk(window, *this, _("SYSTEM DISK USAGE"), "/");
+	for (const auto& disk : Utils::FileSystem::getDirContent("/media"))
+		addDisk(window, *this, _("DISK USAGE") + " " + disk, disk);
+
+	const auto system = ApiSystem::getInstance()->getSystemInformations();
+	if (!system.empty())
+		addGroup(_("SYSTEM"));
+	for (const auto& [name, value] : system)
+		addValue(window, *this, _(name.c_str()), value);
+
 	addGroup(_("VIDEO DRIVER"));
-	for (const auto& info : Renderer::getDriverInformation())
-		addWithLabel(_(info.first.c_str()), std::make_shared<TextComponent>(window, info.second, font, color));
+	for (const auto& [name, value] : Renderer::getDriverInformation())
+		addValue(window, *this, _(name.c_str()), value);
 }
