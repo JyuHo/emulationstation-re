@@ -1,7 +1,6 @@
 #include "guis/GuiMetaDataEd.h"
 
 #include "CollectionSystemManager.h"
-#include "components/OptionListComponent.h"
 #include "FileData.h"
 #include "FileFilterIndex.h"
 #include "Gamelist.h"
@@ -38,38 +37,16 @@ bool GuiMetaDataEd::save()
 		{
 			std::shared_ptr<GuiComponent> ed = mEditors.at(i);
 
-			auto val = ed->getValue();
-			auto key = ed->getTag();
-
-			if (isStatistic(key))
+			const std::string key = ed->getTag();
+			if (isStatistic(key) || key == "genre")
 				continue;
 
-			if (key == "genre")
+			std::string val = valueOf(ed);
+			if (!isChanged(key, val))
 				continue;
 
 			if (key == "genres")
-			{
-				std::shared_ptr<OptionListComponent<std::string>> list = std::static_pointer_cast<OptionListComponent<std::string>>(ed);
-				val = Utils::String::join(list->getSelectedObjects(), ",");
-
-				if (val != mMetaData->get(MetaDataId::GenreIds))
-					mMetaData->set("genre", Genres::genreStringFromIds(list->getSelectedObjects(), false));
-			}
-
-			if (key == "tags")
-			{
-				std::shared_ptr<OptionListComponent<std::string>> list = std::static_pointer_cast<OptionListComponent<std::string>>(ed);
-				val = Utils::String::join(list->getSelectedObjects(), ",");
-
-				if (val != mMetaData->get(MetaDataId::Tags))
-					mMetaData->set("tags", val);
-			}
-
-			if (key == "core" || key == "emulator")
-			{
-				std::shared_ptr<OptionListComponent<std::string>> list = std::static_pointer_cast<OptionListComponent<std::string>>(ed);
-				val = list->getSelected();
-			}
+				mMetaData->set("genre", Genres::genreStringFromIds(Utils::String::split(val, ',', true), false));
 
 			if (mMetaData->getType(key) == MD_PATH && !val.empty() && filesToCopy.find(val) != filesToCopy.cend())
 			{

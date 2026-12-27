@@ -37,7 +37,7 @@ bool GuiMetaDataEd::onMouseClick(int button, bool pressed, int x, int y)
 {
 	if (pressed && button == 1 && !mBackground.isMouseOver())
 	{
-		delete this;
+		close(false);
 		return true;
 	}
 
