@@ -522,12 +522,11 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMetaDataEdFetch.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMetaDataEdFrame.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMetaDataEdInput.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMetaDataEdPathRow.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMetaDataEdTextRow.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMetaDataEdLists.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMetaDataEdRows.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMetaDataEdSave.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMetaDataEdSpecialRows.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMetaDataEdValueRows.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMetaDataEdTexts.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMetaDataEdValues.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameScraper.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptions.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsVersions.cpp

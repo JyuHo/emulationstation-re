@@ -239,6 +239,27 @@ extern "C"
 	void es_metadata_set_scraped(EsMetadata* game, EsText scraper, int64_t time);
 	int64_t es_metadata_scraped(const EsMetadata* game, EsText scraper);   // 0 if it is not known
 
+	// The page that changes them (es-utils/src/metadata_editor.rs)
+	enum EsMetadataEditor : uint8_t
+	{
+		ES_EDITOR_LINE,
+		ES_EDITOR_PARAGRAPH,
+		ES_EDITOR_SWITCH,
+		ES_EDITOR_STARS,
+		ES_EDITOR_DATE,
+		ES_EDITOR_ELAPSED,
+		ES_EDITOR_TAGS,
+		ES_EDITOR_GENRES,
+		ES_EDITOR_PICTURE,
+		ES_EDITOR_VIDEO,
+		ES_EDITOR_DOCUMENT,   // or a picture
+		ES_EDITOR_PARENT      // another game of the system
+	};
+	void es_metadata_rows(bool isFolder, void* context, void (*add)(void* context, uint8_t id, EsMetadataEditor editor));
+	bool es_metadata_takes(size_t id, EsText found);   // if the page takes what a scraper found
+	void es_metadata_kept(size_t id, EsText shown, const EsMetadataHost* host, void* out, EsAppend append);   // of a value of the page
+	bool es_metadata_is_changed(size_t id, EsText stored, EsText shown, const EsMetadataHost* host);
+
 	// What ES changes in the lists of games (Gamelist*.cpp). The list is the element <gameList>
 	struct EsGamelistGame
 	{

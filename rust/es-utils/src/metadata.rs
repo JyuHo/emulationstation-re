@@ -557,7 +557,7 @@ impl Metadata {
                 continue;
             }
             let value = source.whole(id, source_folder, host);
-            if value.is_empty() && is_scraped_media(id) {
+            if value.is_empty() && field.kind == Kind::Path {
                 continue;
             }
             self.set(id, &value, folder, host.home());
@@ -597,22 +597,7 @@ fn can_import(id: Id) -> bool {
             | Id::Emulator
             | Id::Core
             | Id::ParentGame
-    )
-}
-
-/// The medias that a game keeps when the scraper has none.
-fn is_scraped_media(id: Id) -> bool {
-    matches!(
-        id,
-        Id::Image
-            | Id::Thumbnail
-            | Id::Marquee
-            | Id::Video
-            | Id::TitleShot
-            | Id::FanArt
-            | Id::BoxBack
-            | Id::Map
-            | Id::Manual
+            | Id::SortName
     )
 }
 

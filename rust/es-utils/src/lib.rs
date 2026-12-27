@@ -98,6 +98,7 @@ pub mod menu_strip;
 pub mod menu_strip_drawing;
 pub mod menu_widget;
 pub mod metadata;
+pub mod metadata_editor;
 pub mod missing_bios;
 pub mod msg_box;
 pub mod netplay_games;
