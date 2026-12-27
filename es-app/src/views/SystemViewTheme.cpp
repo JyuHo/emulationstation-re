@@ -41,7 +41,7 @@ void SystemView::reloadTheme(SystemData* system)
 	auto carousel = mCarousel.asCarousel();
 	if (carousel == nullptr)
 	{
-		mCarousel.attach(nullptr);
+		mCarousel.attach(newCarousel());
 
 		mViewNeedsReload = true;
 		populate();

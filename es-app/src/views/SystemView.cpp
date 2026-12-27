@@ -54,6 +54,7 @@ SystemView::SystemView(Window* window)
 	mSystemInfoCountOnly = false;
 
 	setSize((float)Renderer::getScreenWidth(), (float)Renderer::getScreenHeight());
+	mCarousel.attach(newCarousel());   // it stays when no system gives a theme: ES has no game
 	populate();
 	WatchersManager::RegisterNotify(this);
 }
