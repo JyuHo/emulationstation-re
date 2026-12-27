@@ -1,39 +1,11 @@
-// Read side of a loaded mapping: a combination compares by its set of triggers, and a target is
-// printed as the key name the UI shows, with the mouse buttons prefixed by "MOUSE".
+// What the menus show of a mapping: its keys, with the buttons of the mouse prefixed by "MOUSE", and the stick that moves
+// the mouse.
 #include "KeyboardMapping.h"
 
 #include "es_rust.h"
 #include "utils/RustTexts.h"
-#include "utils/StringUtil.h"
 
-#include <set>
-#include <string>
-#include <vector>
-
-bool KeyMappingFile::KeyMapping::triggerEquals(const std::string& names)
-{
-	std::set<std::string> test;
-
-	for (const auto& s : Utils::String::splitAny(names, " +"))
-		if (!Utils::String::trim(s).empty())
-			test.insert(Utils::String::trim(s));
-
-	if (test.size() == 0)
-		return false;
-
-	if (test.size() != triggers.size())
-		return false;
-
-	for (const auto& t : test)
-	{
-		if (triggers.find(t) == triggers.cend())
-			return false;
-	}
-
-	return true;
-}
-
-std::string KeyMappingFile::KeyMapping::toTargetString()
+std::string KeyMappingFile::KeyMapping::toTargetString() const
 {
 	const std::vector<EsText> names = Utils::RustText::views(targets);
 	std::string text;
@@ -41,46 +13,16 @@ std::string KeyMappingFile::KeyMapping::toTargetString()
 	return text;
 }
 
-KeyMappingFile::KeyMapping KeyMappingFile::getKeyMapping(int player, const std::string& trigger)
+KeyMappingFile::PlayerMapping KeyMappingFile::getPlayer(size_t player) const
 {
-	KeyMappingFile::KeyMapping empty;
-	if (trigger.empty())
-		return empty;
-
-	if (player >= (int)players.size())
-		return empty;
-
-	PlayerMapping& pm = players[player];
-
-	for (auto it = pm.mappings.begin(); it != pm.mappings.end(); ++it)
-		if (it->triggerEquals(trigger))
-			return (*it);
-
-	return empty;
+	return player < players.size() ? players[player] : PlayerMapping();
 }
 
-std::vector<KeyMappingFile::KeyMapping> KeyMappingFile::getPlayerMappings(int player)
+std::string KeyMappingFile::getMouseMapping(size_t player) const
 {
-	if (player >= (int)players.size())
-		return std::vector<KeyMappingFile::KeyMapping>();
-
-	PlayerMapping& pm = players[player];
-	return pm.mappings;
-}
-
-std::string KeyMappingFile::getMappingDescription(int player, const std::string& trigger)
-{
-	if (trigger.empty())
-		return "";
-
-	if (player >= (int)players.size())
-		return "";
-
-	PlayerMapping& pm = players[player];
-
-	for (auto it = pm.mappings.begin(); it != pm.mappings.end(); ++it)
-		if (it->triggerEquals(trigger))
-			return it->description;
+	for (const auto& mapping : getPlayer(player).mappings)
+		if (mapping.type == "mouse" && !mapping.triggers.empty())
+			return *mapping.triggers.begin();
 
 	return "";
 }

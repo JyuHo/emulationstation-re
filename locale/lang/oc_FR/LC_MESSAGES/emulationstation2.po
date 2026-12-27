@@ -4038,11 +4038,11 @@ msgstr ""
 
 msgctxt "joystick"
 msgid "START"
-msgstr ""
+msgstr "COMENÇAR"
 
 msgctxt "joystick"
 msgid "SELECT"
-msgstr ""
+msgstr "SELECCIONAR"
 
 msgctxt "joystick"
 msgid "D-PAD UP"

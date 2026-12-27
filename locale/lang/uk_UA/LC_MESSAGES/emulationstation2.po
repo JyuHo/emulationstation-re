@@ -4043,11 +4043,11 @@ msgstr ""
 
 msgctxt "joystick"
 msgid "START"
-msgstr ""
+msgstr "ПОЧАТИ"
 
 msgctxt "joystick"
 msgid "SELECT"
-msgstr ""
+msgstr "ВИБІР"
 
 msgctxt "joystick"
 msgid "D-PAD UP"
@@ -4123,7 +4123,7 @@ msgstr ""
 
 msgctxt "joystick"
 msgid "HOTKEY"
-msgstr ""
+msgstr "ГАРЯЧА КНОПКА"
 
 msgid "CONFIGURING"
 msgstr "НАЛАШТУВАННЯ"

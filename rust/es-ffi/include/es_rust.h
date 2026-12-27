@@ -934,6 +934,26 @@ extern "C"
 	void es_keyboard_write(EsKeyMappings mappings, void* out, EsAppend append);
 	void es_keyboard_describe(EsText kind, EsTexts targets, void* out, EsAppend append);
 
+	// The page that changes them (es-utils/src/key_editor.rs). The mappings are those of one player
+	struct EsKeyButton   // constants
+	{
+		EsText name;
+		EsText label;   // to translate with the context "joystick". Empty: InputConfig has the name and the picture
+		EsText picture;
+	};
+	struct EsKeyRow
+	{
+		EsText name;   // what the functions below wait for
+		const EsKeyButton* buttons;   // several for a combination
+		size_t count;
+		ptrdiff_t mapping;   // its place, or -1
+	};
+	void es_key_rows(EsKeyMappings mappings, bool isEditable, void* context, void (*add)(void* context, const EsKeyRow* row));
+	// They give all the mappings of the player after the change. False if nothing is different: nothing is given
+	bool es_key_set_keys(EsKeyMappings mappings, EsText name, EsTexts keys, void* out, EsAddKeyMapping add);   // without keys, the mapping goes
+	bool es_key_describe(EsKeyMappings mappings, EsText name, EsText description, void* out, EsAddKeyMapping add);
+	bool es_key_set_mouse(EsKeyMappings mappings, EsText stick, void* out, EsAddKeyMapping add);   // "joystick1", or nothing
+
 	// What the commands of the system answer
 	enum EsServiceList : int32_t
 	{

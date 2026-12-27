@@ -1,10 +1,16 @@
 #pragma once
 
-#include "KeyMappingEditorTypes.h"
 #include "components/ComponentGrid.h"
 #include "components/ImageComponent.h"
 #include "components/TextComponent.h"
 #include "KeyboardMapping.h"
+
+// The buttons of a row: their pictures, and their names
+struct KeyMappingEditorSigns
+{
+	std::vector<std::string> pictures;
+	std::string label;
+};
 
 // One mapping row: action icon(s), action label, current targets and an
 // optional description. The grid uses five columns for a single action and six
@@ -12,7 +18,7 @@
 class GuiKeyMappingEditorEntry : public ComponentGrid
 {
   public:
-	GuiKeyMappingEditorEntry(Window* window, const MappingInfo& trigger, const KeyMappingFile::KeyMapping& target);
+	GuiKeyMappingEditorEntry(Window* window, const KeyMappingEditorSigns& signs, const KeyMappingFile::KeyMapping& mapping);
 	void setColor(unsigned int color) override;
 
   private:
@@ -23,7 +29,4 @@ class GuiKeyMappingEditorEntry : public ComponentGrid
 	std::shared_ptr<TextComponent> mText;
 	std::shared_ptr<TextComponent> mTargetText;
 	std::shared_ptr<TextComponent> mDescription;
-
-	MappingInfo mMappingInfo;
-	KeyMappingFile::KeyMapping mTarget;
 };

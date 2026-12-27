@@ -4,8 +4,14 @@
 
 #include "GuiSettings.h"
 
+#include <memory>
+
+struct EsPads;
+struct EsPadsButton;
 struct Keyboardtopad;
 
+// A keyboard that is seen as pads: which key is which button of which player, a tab for each player and one for the
+// hotkeys. The rules are in Rust: rust/es-utils/src/keyboard_pads.rs
 class GuiKeyboardtopads : public GuiSettings
 {
   public:
@@ -13,22 +19,19 @@ class GuiKeyboardtopads : public GuiSettings
 	std::vector<HelpPrompt> getHelpPrompts() override;
 
   private:
-	void loadActivePage(const std::string& device_path);
-	void loadPlayerPage(int n, const std::string& device_path);
-	void loadHotkeysPage(const std::string& device_path);
+	void loadActivePage();
+	void loadPlayerPage();
+	void loadHotkeysPage();
+	void addButton(const EsPadsButton& button);
 
-	KeyboardtopadDevice* getJoystickDevice(int n);
-	KeyboardtopadDevice* getHotkeyDevice();
-	int countJoystickDevice(const std::string& type);
+	std::string keyOf(const std::string& value);
+	void askKey(const std::string& value, const std::shared_ptr<TextComponent>& shown);
+	void save();
 
-	std::string getNameForInput(KeyboardtopadDevice* device, const std::string& value);
-	void declareEvKey(Window* window, const std::string& device_path, const std::function<void(std::string)>& func);
-
-	void setDeviceValue(KeyboardtopadDevice* ktp, const std::string& key, const std::string& value, Window* window, const std::string& device_path);
-
-	Keyboardtopad m_ktp;
-	std::vector<KeyboardtopadDevice> m_devices;
-	bool m_need_save;
+	std::string mConfig;
+	std::string mDevicePath;
+	std::unique_ptr<EsPads, void (*)(EsPads*)> mPads;
+	bool mNeedsSave;
 };
 
 #endif   // ES_APP_GUIS_GUI_KEYBOARDTOPADS_H

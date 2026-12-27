@@ -120,13 +120,6 @@ struct KeyboardtopadKey
   std::string value;
 };
 
-struct KeyboardtopadDevice
-{
-  std::string name;
-  std::string type;
-  std::vector<KeyboardtopadKey> keys;
-};
-
 class ApiSystem : public IPdfHandler, public IExternalActivity
 {
 public:
@@ -338,35 +331,34 @@ public:
     	virtual void setGlobalHotkey(const std::string& config, const std::string& key, const std::string& action);
 
       	virtual std::vector<Keyboardtopad> getKeyboardtopads();
-      	virtual std::vector<KeyboardtopadDevice> getKeyboardtopadDevices(std::string config);
-      	virtual std::vector<KeyboardtopadKey> getKeyboardtopadKeyValues();
-      	virtual std::string detectEvKey(const std::string& device_path);
-      	virtual void saveKeyboardtopads(Keyboardtopad ktp, const std::vector<KeyboardtopadDevice>& ktp_devices);
+	    std::string getKeyboardtopadConfig(const std::string& config);   // the pads that the keyboard is seen as, in XML
+	    void runKeyboardtopadCommand(const std::string& command);
+	    virtual std::vector<KeyboardtopadKey> getKeyboardtopadKeyValues();
+	    virtual std::string detectEvKey(const std::string& device_path);
 
+	    virtual bool nfc_is_available();
+	    virtual bool nfc_write(const std::string& game);
 
-	virtual bool nfc_is_available();
-	virtual bool nfc_write(const std::string& game);
+	  protected:
+	    ApiSystem();
 
-protected:
-	ApiSystem();
+	    virtual bool executeScript(const std::string command);
+	    virtual std::pair<std::string, int> executeScript(const std::string command, const std::function<void(const std::string)>& func);
+	    virtual std::vector<std::string> executeEnumerationScript(const std::string command);
+	    // Same, but runs args[0] with its arguments directly, without a shell: for file paths
+	    std::vector<std::string> executeEnumerationCommand(const std::vector<std::string>& args);
+	    virtual bool downloadGitRepository(const std::string& url, const std::string& branch, const std::string& fileName, const std::string& label, const std::function<void(const std::string)>& func, int64_t defaultDownloadSize = 0);
+	    virtual std::string getGitRepositoryDefaultBranch(const std::string& url);
 
-	virtual bool executeScript(const std::string command);  
-	virtual std::pair<std::string, int> executeScript(const std::string command, const std::function<void(const std::string)>& func);
-	virtual std::vector<std::string> executeEnumerationScript(const std::string command);
-	// Same, but runs args[0] with its arguments directly, without a shell: for file paths
-	std::vector<std::string> executeEnumerationCommand(const std::vector<std::string>& args);
-	virtual bool downloadGitRepository(const std::string& url, const std::string& branch, const std::string& fileName, const std::string& label, const std::function<void(const std::string)>& func, int64_t defaultDownloadSize = 0);
-	virtual std::string getGitRepositoryDefaultBranch(const std::string& url);
-		
-	virtual std::string getThemesUrl();
+	    virtual std::string getThemesUrl();
 
-    static ApiSystem* instance;
+	    static ApiSystem* instance;
 
-    void launchExternalWindow_before(Window *window);
-    void launchExternalWindow_after(Window *window);
+	    void launchExternalWindow_before(Window* window);
+	    void launchExternalWindow_after(Window* window);
 
-private:
-	static LED_TYPE mSystemLedType;
+	  private:
+	    static LED_TYPE mSystemLedType;
 };
 
 #endif

@@ -547,6 +547,7 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-app/src/KeyboardMappingLoad.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/KeyboardMappingQuery.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/KeyboardMappingSave.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/KeyboardMappingViews.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/catalog/EmulatorCatalog.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/updates/Release.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/updates/ReleaseList.cpp
@@ -1000,6 +1001,18 @@ if(ES_TESTS)
     target_link_libraries(es-rust-small-windows-parity-tests PRIVATE es-rust)
     target_compile_options(es-rust-small-windows-parity-tests PRIVATE -ffp-contract=off)
     add_test(NAME es-rust-small-windows-parity-tests COMMAND es-rust-small-windows-parity-tests)
+
+    add_executable(es-rust-keys-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/keys_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldKeyEditor.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/KeyboardMappingQuery.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/KeyboardMappingUpdate.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/KeyboardMappingViews.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-keys-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-keys-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-keys-parity-tests COMMAND es-rust-keys-parity-tests)
 
     add_executable(es-rust-led-brightness-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/led_brightness_parity_tests.cpp)
     target_include_directories(es-rust-led-brightness-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src)

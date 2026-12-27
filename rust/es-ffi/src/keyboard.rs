@@ -17,7 +17,7 @@ pub struct MappingData {
     description: Text,
 }
 
-type AddMapping = unsafe extern "C" fn(out: *mut c_void, mapping: &MappingData);
+pub type AddMapping = unsafe extern "C" fn(out: *mut c_void, mapping: &MappingData);
 
 fn views(texts: &BTreeSet<Vec<u8>>) -> Vec<Text> {
     texts.iter().map(|text| text.as_slice().into()).collect()
@@ -25,7 +25,7 @@ fn views(texts: &BTreeSet<Vec<u8>>) -> Vec<Text> {
 
 /// # Safety
 /// The texts are valid.
-unsafe fn set(texts: &Texts) -> BTreeSet<Vec<u8>> {
+pub unsafe fn set(texts: &Texts) -> BTreeSet<Vec<u8>> {
     // SAFETY: guaranteed by the caller
     let texts = unsafe { texts.get() };
     texts.into_iter().map(<[u8]>::to_vec).collect()
@@ -33,7 +33,7 @@ unsafe fn set(texts: &Texts) -> BTreeSet<Vec<u8>> {
 
 /// # Safety
 /// `add` accepts `out`.
-unsafe fn give(players: &Players, out: *mut c_void, add: AddMapping) {
+pub unsafe fn give(players: &Players, out: *mut c_void, add: AddMapping) {
     for (player, mappings) in players.iter().enumerate() {
         for mapping in mappings {
             let (triggers, targets) = (views(&mapping.triggers), views(&mapping.targets));
@@ -49,6 +49,30 @@ unsafe fn give(players: &Players, out: *mut c_void, add: AddMapping) {
             unsafe { add(out, &data) }
         }
     }
+}
+
+/// # Safety
+/// The list and its texts are valid.
+pub unsafe fn read_all(mappings: &List<MappingData>) -> Players {
+    let mut players = Players::new();
+    // SAFETY: guaranteed by the caller
+    for data in unsafe { mappings.get() } {
+        // SAFETY: guaranteed by the caller
+        let mapping = unsafe {
+            Mapping {
+                triggers: set(&data.triggers),
+                kind: data.kind.get().to_vec(),
+                mode: data.mode.get().to_vec(),
+                targets: set(&data.targets),
+                description: data.description.get().to_vec(),
+            }
+        };
+        if players.len() <= data.player {
+            players.resize(data.player + 1, Vec::new());
+        }
+        players[data.player].push(mapping);
+    }
+    players
 }
 
 /// Gives what is in a `.keys` file. Returns how many players it has, or 0 if it is not JSON.
@@ -91,24 +115,8 @@ pub unsafe extern "C" fn es_keyboard_write(
     out: *mut c_void,
     append: Append,
 ) {
-    let mut players = Players::new();
     // SAFETY: guaranteed by the caller
-    for data in unsafe { mappings.get() } {
-        // SAFETY: guaranteed by the caller
-        let mapping = unsafe {
-            Mapping {
-                triggers: set(&data.triggers),
-                kind: data.kind.get().to_vec(),
-                mode: data.mode.get().to_vec(),
-                targets: set(&data.targets),
-                description: data.description.get().to_vec(),
-            }
-        };
-        if players.len() <= data.player {
-            players.resize(data.player + 1, Vec::new());
-        }
-        players[data.player].push(mapping);
-    }
+    let players = unsafe { read_all(&mappings) };
     // SAFETY: guaranteed by the caller
     unsafe { sink(out, append)(&keyboard::write(&players)) }
 }
