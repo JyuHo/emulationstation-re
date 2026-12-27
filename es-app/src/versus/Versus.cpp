@@ -3,7 +3,6 @@
 
 #include "utils/RustText.h"
 
-
 using namespace Utils;
 
 namespace
