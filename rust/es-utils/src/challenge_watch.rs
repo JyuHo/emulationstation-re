@@ -83,7 +83,11 @@ impl Memory {
         let mut answer = [0; 512];
         // an answer that came too late may be there before the right one
         while Instant::now() < end {
-            let length = self.socket.recv(&mut answer).ok()?;
+            let length = match self.socket.recv(&mut answer) {
+                // a program that ES started has just ended
+                Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+                received => received.ok()?,
+            };
             if let Some(bytes) = bytes_of(&answer[..length], cell) {
                 self.readable = true;
                 return cell.decode(&bytes);
@@ -336,7 +340,10 @@ mod tests {
         let (mut score, mut said) = (0u8, Vec::new());
         let mut question = [0; 512];
         while score < 40 {
-            let (length, from) = game.recv_from(&mut question).unwrap();
+            let (length, from) = match game.recv_from(&mut question) {
+                Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+                received => received.unwrap(),
+            };
             let question = std::str::from_utf8(&question[..length]).unwrap();
             let answer = match question.split(' ').nth(1) {
                 Some("c0a5") => "READ_CORE_MEMORY c0a5 01\n".into(),
