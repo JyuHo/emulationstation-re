@@ -20,7 +20,7 @@ using namespace Romm;
 // a pairing code created in the RomM web interface.
 void GuiRommSettings::pairDevice()
 {
-	RommConfig config = currentConfig();
+	const RommConfig config = RommConfig::load();
 	if (config.baseUrl().empty())
 	{
 		mWindow->pushGui(new GuiMsgBox(mWindow, _("ENTER THE SERVER ADDRESS FIRST.")));
@@ -62,7 +62,7 @@ void GuiRommSettings::pairDevice()
 // starts a library sync and reopens the settings page with the new account.
 void GuiRommSettings::enterPairingCode()
 {
-	RommConfig config = currentConfig();
+	const RommConfig config = RommConfig::load();
 	if (config.baseUrl().empty())
 	{
 		mWindow->pushGui(new GuiMsgBox(mWindow, _("ENTER THE SERVER ADDRESS FIRST.")));

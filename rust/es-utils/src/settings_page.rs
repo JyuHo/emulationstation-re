@@ -9,6 +9,7 @@ mod developer;
 mod emulation;
 mod games;
 mod interface;
+mod romm;
 mod scraper;
 mod screensaver;
 mod sound;
@@ -94,6 +95,8 @@ pub enum Need {
     Media(Media),
     /// The scraper asks this site.
     Site(&'static str),
+    /// The server of `RomM` accepted this device.
+    Paired,
 }
 
 /// What C++ does once a value has changed, before the marks of the row.
@@ -117,6 +120,10 @@ pub enum After {
     /// The guns are connected again.
     Wiimotes,
     SteamDeckGuns,
+    /// The medias of `RomM` are looked for again.
+    RommMedias,
+    RommPlayTime,
+    RommSaves,
 }
 
 /// What the page does when it closes, if a value has changed.
@@ -178,6 +185,23 @@ pub enum Action {
     BoxSource,
     LogoSource,
     IncludedScrapers,
+    RommAddress,
+    RommAccount,
+    RommTest,
+    RommPair,
+    RommCode,
+    RommUnpair,
+    RommLibraryState,
+    RommSync,
+    RommApply,
+    RommSystems,
+    RommCollections,
+    RommBios,
+    RommMedias,
+    RommSavesState,
+    RommSyncSaves,
+    RommLibraryMedias,
+    RommDownloadMedias,
 }
 
 /// What a list shows when the value is none of its choices.
@@ -374,10 +398,13 @@ pub enum Part {
     System,
     /// What the scraper asks the chosen site for.
     Scraper,
+    /// The server of the games.
+    Romm,
+    RommMedia,
 }
 
 impl Part {
-    pub const ALL: [Self; 26] = [
+    pub const ALL: [Self; 28] = [
         Self::Interface,
         Self::Bios,
         Self::Savestates,
@@ -404,6 +431,8 @@ impl Part {
         Self::Network,
         Self::System,
         Self::Scraper,
+        Self::Romm,
+        Self::RommMedia,
     ];
 
     /// `has`: whether what a row needs is there.
@@ -435,6 +464,8 @@ impl Part {
             Self::Network => computer::NETWORK,
             Self::System => computer::SYSTEM,
             Self::Scraper => scraper::ROWS,
+            Self::Romm => romm::ROWS,
+            Self::RommMedia => romm::MEDIA,
         };
         rows.iter()
             .filter(move |row| row.needs.iter().all(|need| has(*need)))

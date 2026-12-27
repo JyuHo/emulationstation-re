@@ -9,6 +9,7 @@
 #include "LocaleES.h"
 #include "ThemeData.h"
 #include "Window.h"
+#include "es_rust.h"
 #include "renderers/Renderer.h"
 
 #include <chrono>
@@ -105,59 +106,30 @@ void GuiRommPairing::threadPairing()
 		mPhase = Phase::WAITING;
 	}
 
-	auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(request.expiresIn);
-	int interval = request.interval;
-	int transientErrors = 0;
-
-	while (!mCancel && std::chrono::steady_clock::now() < deadline)
+	const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(request.expiresIn);
+	EsRommPace pace{ request.interval, 0 };
+	std::string error;
+	auto state = EsRommPairing::Waits;
+	while (state == EsRommPairing::Waits && std::chrono::steady_clock::now() < deadline)
 	{
-		for (int i = 0; i < interval * 10 && !mCancel; i++)
+		for (int i = 0; i < pace.interval * 10 && !mCancel; i++)
 			std::this_thread::sleep_for(std::chrono::milliseconds(100));
-
 		if (mCancel)
 			return;
 
-		std::string error;
-		Romm::PollState state = Romm::pollDevicePairing(mConfig, request.deviceCode, error, &mCancel);
-
-		switch (state)
-		{
-		case Romm::PollState::PENDING:
-			transientErrors = 0;
-			break;
-
-		case Romm::PollState::SLOW_DOWN:
-			interval += 5;
-			break;
-
-		case Romm::PollState::APPROVED:
-			setPhase(Phase::APPROVED);
+		error.clear();
+		const Romm::PollState answer = Romm::pollDevicePairing(mConfig, request.deviceCode, error, &mCancel);
+		if (mCancel && answer != Romm::PollState::APPROVED)
 			return;
-
-		case Romm::PollState::DENIED:
-			setPhase(Phase::FAILED, _("THE PAIRING REQUEST WAS DENIED"));
-			return;
-
-		case Romm::PollState::EXPIRED:
-			setPhase(Phase::FAILED, _("THE PAIRING CODE EXPIRED"));
-			return;
-
-		case Romm::PollState::FAILED:
-			if (mCancel)
-				return;
-
-			// Wi-Fi hiccups happen : give up only after several errors in a row
-			if (++transientErrors >= 3)
-			{
-				setPhase(Phase::FAILED, error);
-				return;
-			}
-			break;
-		}
+		state = es_romm_pairing_follow(&pace, static_cast<EsRommAnswer>(answer));
 	}
 
-	if (!mCancel)
-		setPhase(Phase::FAILED, _("THE PAIRING CODE EXPIRED"));
+	if (state == EsRommPairing::Paired)
+		setPhase(Phase::APPROVED);
+	else if (state == EsRommPairing::Denied)
+		setPhase(Phase::FAILED, _("THE PAIRING REQUEST WAS DENIED"));
+	else
+		setPhase(Phase::FAILED, state == EsRommPairing::Failed ? error : _("THE PAIRING CODE EXPIRED"));
 }
 
 void GuiRommPairing::update(int deltaTime)
