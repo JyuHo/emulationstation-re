@@ -18,6 +18,7 @@
 #include "es_rust_game_details.h"
 #include "es_rust_game_list.h"
 #include "es_rust_grid.h"
+#include "es_rust_http.h"
 #include "es_rust_inputs.h"
 #include "es_rust_json.h"
 #include "es_rust_keyboard.h"
