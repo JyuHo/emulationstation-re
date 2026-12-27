@@ -52,18 +52,18 @@ namespace Romm
 			return true;
 		}
 
-		bool uploadSave(RommClient& client, const SaveJob& job, const LocalRef& ref, long long sessionId)
+		UploadResult uploadSave(RommClient& client, const SaveJob& job, const LocalRef& ref, long long sessionId, bool overwrite)
 		{
 			std::string bytes;
 			if (ref.battery)
 			{
 				if (!RommSaveLayout::packSave(job.layout, job.unit, bytes))
-					return false;
+					return UploadResult::Failed;
 			}
 			else
 			{
 				if (!Utils::FileSystem::exists(ref.path, false))
-					return false;
+					return UploadResult::Failed;
 
 				bytes = Romm::readBinaryFile(ref.path);
 			}
@@ -78,6 +78,8 @@ namespace Romm
 				path += "&device_id=" + HttpReq::urlEncode(config.deviceId);
 			if (sessionId > 0)
 				path += "&session_id=" + std::to_string(sessionId);
+			if (overwrite)
+				path += "&overwrite=true";
 
 			MultipartBody body;
 			body.addFile("saveFile", ref.fileName, bytes);
@@ -88,11 +90,11 @@ namespace Romm
 			if (!res.ok())
 			{
 				LOG(LogWarning) << "RomM: save upload failed for " << job.path << " (" << ref.slot << "): " << errorDetail(res);
-				return false;
+				return res.status == 409 ? UploadResult::Refused : UploadResult::Failed;
 			}
 
 			LOG(LogInfo) << "RomM: save uploaded for " << job.path << " (" << ref.slot << ")";
-			return true;
+			return UploadResult::Done;
 		}
 
 		bool deleteLocal(const SaveJob& job, const std::vector<LocalRef>& refs, const std::string& slot, std::string& error)
