@@ -7,10 +7,10 @@
 use crate::files::split_name;
 use crate::gamepad::{self, Input};
 use es_utils::decorations::{Kind, Search};
+use es_utils::os::OsStrExt;
 use std::collections::BTreeMap;
 use std::ffi::OsStr;
 use std::io;
-use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 
 /// The options of the player: those of the game win over those of the system, that win over the global ones
@@ -347,7 +347,15 @@ pub mod tests {
             is_x86_64: true,
             is_arm64: false,
             system: System {
-                variable: |name| (name == "PATH").then(|| b"/none::/bin".to_vec()),
+                variable: |name| {
+                    (name == "PATH").then(|| {
+                        if cfg!(windows) {
+                            b"/none;;/bin".to_vec()
+                        } else {
+                            b"/none::/bin".to_vec()
+                        }
+                    })
+                },
                 is_executable: |path| path.starts_with("/bin"),
             },
         }

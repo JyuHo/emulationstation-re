@@ -14,7 +14,7 @@
 
 namespace es::launcher
 {
-	// The launch as Rust reads it. The texts point to the context, that must live longer: only the lists are made here.
+	// The launch as Rust reads it. The texts point to the context, that must live longer: only the lists and the paths are made here.
 	class LaunchView
 	{
 	  public:
@@ -28,6 +28,7 @@ namespace es::launcher
 		}
 
 	  private:
+		EsText text(const std::filesystem::path& path);
 		EsLaunchOptions options(const Settings::Layer& layer);
 		EsLockedGame locked(const LaunchContext& ctx);
 		EsTexts folders(const std::vector<std::filesystem::path>& paths);
@@ -36,6 +37,7 @@ namespace es::launcher
 		void addInstalled(const std::string& emulator, const std::vector<std::string>& arguments);
 
 		// lists: what they hold does not move when they grow
+		std::list<std::string> mPaths;
 		std::list<std::vector<EsLaunchOption>> mOptions;
 		std::list<std::vector<EsPadInput>> mInputs;
 		std::list<std::vector<EsText>> mTexts;

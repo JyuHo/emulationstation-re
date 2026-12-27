@@ -1,12 +1,12 @@
 #include "Paths.h"
 #include "Log.h"
+#include "PathsSystem.h"
 #include <iostream>
 #include <fstream>
 #include <map>
 #include <set>
 #include <algorithm>
 #include <sys/stat.h>
-#include <unistd.h>
 
 #include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
@@ -20,49 +20,8 @@ Paths* Paths::_instance = nullptr;
 // next to the executable while user data lives under $HOME. Relative paths in
 // the configuration file are resolved against the config directory first.
 #define SETTINGS_FILENAME "emulationstation.ini"
-#define APP_DIR "emulationstation"
 
 static bool homePathOverridden = false;
-
-// $VAR/emulationstation if VAR holds an absolute path, else ~/fallback/emulationstation
-static std::string getUserDirectory(const char* var, const char* fallback)
-{
-	if (!homePathOverridden)
-	{
-		const char* value = getenv(var);
-		if (value != nullptr && value[0] == '/')
-			return Utils::FileSystem::getGenericPath(value) + "/" APP_DIR;
-	}
-
-	return Paths::getHomePath() + "/" + fallback + "/" APP_DIR;
-}
-
-// Each absolute entry of the colon separated list $VAR (or fallback), with /emulationstation appended
-static void addSystemDirectories(std::vector<std::string>& list, const char* var, const char* fallback)
-{
-	const char* value = getenv(var);
-	std::string dirs = (value != nullptr && value[0] != 0) ? value : fallback;
-
-	for (const auto& dir : Utils::String::split(dirs, ':', true))
-	{
-		if (dir.empty() || dir[0] != '/')
-			continue;
-
-		std::string path = Utils::FileSystem::getGenericPath(dir) + "/" APP_DIR;
-		if (std::find(list.cbegin(), list.cend(), path) == list.cend())
-			list.push_back(path);
-	}
-}
-
-static std::string getRuntimeDirectory()
-{
-	const char* value = getenv("XDG_RUNTIME_DIR");
-	if (value != nullptr && value[0] == '/')
-		return Utils::FileSystem::getGenericPath(value) + "/" APP_DIR;
-
-	// No session runtime dir (started outside a login session): use a private folder in /tmp
-	return "/tmp/" APP_DIR "-" + std::to_string(getuid());
-}
 
 static std::string firstExistingDirectory(const std::vector<std::string>& roots, const std::string& name)
 {
@@ -78,17 +37,15 @@ static std::string firstExistingDirectory(const std::vector<std::string>& roots,
 
 Paths::Paths()
 {
-	mConfigPath = getUserDirectory("XDG_CONFIG_HOME", ".config");
-	mDataPath = getUserDirectory("XDG_DATA_HOME", ".local/share");
-	mCachePath = getUserDirectory("XDG_CACHE_HOME", ".cache");
-	mStatePath = getUserDirectory("XDG_STATE_HOME", ".local/state");
-	mRuntimePath = getRuntimeDirectory();
+	const PathsSystem::UserFolders user = PathsSystem::userFolders(getHomePath(), homePathOverridden);
+	mConfigPath = user.config;
+	mDataPath = user.data;
+	mCachePath = user.cache;
+	mStatePath = user.state;
+	mRuntimePath = PathsSystem::runtimeFolder();
 
-	addSystemDirectories(mSystemConfigPaths, "XDG_CONFIG_DIRS", "/etc/xdg");
-	addSystemDirectories(mSystemDataPaths, "XDG_DATA_DIRS", "/usr/local/share:/usr/share");
-#ifdef ES_INSTALL_DATADIR
-	addSystemDirectories(mSystemDataPaths, "", ES_INSTALL_DATADIR);
-#endif
+	mSystemConfigPaths = PathsSystem::configFolders();
+	mSystemDataPaths = PathsSystem::dataFolders();
 
 	mEmulationStationPath = getExePath();
 	mRootPath = getHomePath();
@@ -122,7 +79,7 @@ Paths::Paths()
 
 	// RetroArch's video filters: the player's own, then the ones the distribution's RetroArch ships
 	mUserVideoFiltersPath = mDataPath + "/videofilters";
-	for (const char* dir : { "/usr/lib/retroarch/filters/video", "/usr/lib/x86_64-linux-gnu/retroarch/filters/video", "/usr/lib/aarch64-linux-gnu/retroarch/filters/video" })
+	for (const auto& dir : PathsSystem::videoFilterFolders())
 	{
 		if (Utils::FileSystem::isDirectory(dir))
 		{

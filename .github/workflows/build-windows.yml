@@ -1,0 +1,79 @@
+# Builds ES for Windows with MSYS2 (GCC, as on Linux) and starts it once. It is not released yet.
+name: Windows x86_64
+
+on:
+  push:
+    branches: [windows]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Windows x86_64
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: git
+          pacboy: >-
+            toolchain:p cmake:p ninja:p ccache:p rust:p sdl3:p sdl3-image:p curl:p freetype:p
+            harfbuzz:p fribidi:p vlc:p gettext-runtime:p gettext-tools:p
+
+      # ccache's objects of the last build of this branch, else of its base
+      - name: Restore the compiler cache
+        uses: actions/cache/restore@v6
+        with:
+          path: .ccache
+          key: ccache-windows-${{ github.sha }}
+          restore-keys: ccache-windows-
+
+      - name: Build
+        run: |
+          export CCACHE_DIR="$PWD/.ccache" CCACHE_MAXSIZE=300M
+          cmake -B build -G Ninja -DCEC=OFF
+          cmake --build build
+          ccache --show-stats
+
+      - name: Save the compiler cache
+        if: ${{ !cancelled() }}
+        uses: actions/cache/save@v6
+        with:
+          path: .ccache
+          key: ccache-windows-${{ github.sha }}
+
+      # with the libraries of MSYS2 next to it, it must start without MSYS2
+      - name: Gather the program
+        run: |
+          mkdir -p dist
+          cp build/emulationstation.exe build/es-launcher/libes-launcher.dll dist/
+          cp -r build/resources build/locale themes config/*.cfg features/es_features.cfg controllers/es_input_batocera.cfg dist/
+          cp -r /ucrt64/lib/vlc/plugins dist/plugins
+          # the plugins of VLC need libraries too: FFmpeg...
+          { ldd dist/emulationstation.exe; find dist/plugins -name '*.dll' -exec ldd {} \; ; } | awk '$3 ~ /^\/ucrt64\// { print $3 }' | sort -u | xargs -I{} cp {} dist/
+          du -sh dist
+
+      - name: Start it
+        shell: cmd
+        run: dist\emulationstation.exe --help
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-x86_64
+          path: dist
+          if-no-files-found: error
+
+      - name: Test the Rust library
+        run: cargo test --quiet --locked --offline --workspace --no-fail-fast --manifest-path rust/Cargo.toml --target-dir build/rust-tests

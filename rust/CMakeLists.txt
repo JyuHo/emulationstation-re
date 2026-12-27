@@ -14,21 +14,37 @@ else()
     set(ES_CARGO_PROFILE release)
     set(ES_CARGO_OUTPUT release)
 endif()
+# for another system (-DES_CARGO_TARGET=x86_64-pc-windows-gnullvm), Cargo writes in a folder of its name
+set(ES_CARGO_TARGET "" CACHE STRING "Rust target (default: the one of the computer)")
+if(ES_CARGO_TARGET)
+    set(ES_CARGO_OUTPUT ${ES_CARGO_TARGET}/${ES_CARGO_OUTPUT})
+endif()
 set(ES_RUST_LIBRARY ${ES_CARGO_TARGET_DIR}/${ES_CARGO_OUTPUT}/libes_rust.a)
 
 set(ES_CARGO_ARGUMENTS --locked --offline
     --manifest-path ${CMAKE_CURRENT_SOURCE_DIR}/Cargo.toml --target-dir ${ES_CARGO_TARGET_DIR})
 
 add_custom_target(es-rust-build
-    COMMAND ${CARGO_EXECUTABLE} build --quiet --package es-ffi --profile ${ES_CARGO_PROFILE} ${ES_CARGO_ARGUMENTS}
+    COMMAND ${CARGO_EXECUTABLE} build --quiet --package es-ffi --profile ${ES_CARGO_PROFILE}
+        "$<$<BOOL:${ES_CARGO_TARGET}>:--target=${ES_CARGO_TARGET}>" ${ES_CARGO_ARGUMENTS}
+    COMMAND_EXPAND_LISTS
     BYPRODUCTS ${ES_RUST_LIBRARY}
     COMMENT "Building the Rust library"
     VERBATIM)
 
+# Imported, so that CMake puts what it needs after it: the linker of MinGW wants them in this order
+add_library(es-rust-library STATIC IMPORTED GLOBAL)
+set_target_properties(es-rust-library PROPERTIES IMPORTED_LOCATION ${ES_RUST_LIBRARY})
+target_link_libraries(es-rust-library INTERFACE ${CURL_LIBRARIES})
+if(WIN32)
+    # what the standard library of Rust uses
+    target_link_libraries(es-rust-library INTERFACE ws2_32 userenv ntdll bcrypt advapi32 synchronization)
+endif()
+
 add_library(es-rust INTERFACE)
 add_dependencies(es-rust es-rust-build)
 target_include_directories(es-rust INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/es-ffi/include)
-target_link_libraries(es-rust INTERFACE ${ES_RUST_LIBRARY} ${CURL_LIBRARIES})
+target_link_libraries(es-rust INTERFACE es-rust-library)
 
 if(ES_TESTS)
     # The old code of the parity tests is the last one to need it
@@ -255,6 +271,7 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/pad_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/EvdevLayout.cpp
         ${CMAKE_SOURCE_DIR}/es-launcher/src/EvdevLayout.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/EvdevLayoutRead.cpp
         ${CMAKE_SOURCE_DIR}/es-launcher/src/LaunchContext.cpp)
     target_include_directories(es-rust-pad-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
         ${CMAKE_SOURCE_DIR}/es-launcher/include ${CMAKE_SOURCE_DIR}/es-launcher/src)
@@ -329,6 +346,7 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/Vita3KGenerator.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/XemuGenerator.cpp
         ${CMAKE_SOURCE_DIR}/es-launcher/src/EvdevLayout.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/EvdevLayoutRead.cpp
         ${CMAKE_SOURCE_DIR}/es-launcher/src/Generator.cpp
         ${CMAKE_SOURCE_DIR}/es-launcher/src/LaunchContext.cpp
         ${CMAKE_SOURCE_DIR}/es-launcher/src/Launcher.cpp
@@ -544,6 +562,7 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldHttpReq.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/HttpReq.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/Paths.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/PathsSystem.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsConfig.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsLookup.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemArchive.cpp
@@ -567,6 +586,7 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-app/src/scrapers/ScraperImageDownload.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/scrapers/ScraperImageFinish.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/Paths.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/PathsSystem.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsConfig.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsLookup.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemArchive.cpp
@@ -591,6 +611,7 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommJson.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommUrl.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/Paths.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/PathsSystem.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonDocument.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValue.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValueEdit.cpp
@@ -616,6 +637,7 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldWebServer.cpp
         ${CMAKE_SOURCE_DIR}/es-app/tests/services/HttpFileAccess.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/Paths.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/PathsSystem.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsConfig.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsLookup.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemArchive.cpp

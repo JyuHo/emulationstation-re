@@ -1,9 +1,9 @@
 //! Finds the picture around a game. A set of decorations gives the picture of the game, then of its system, then its
 //! `default.png`, in the folders of Batocera or of The Bezel Project. Names are found whatever their case.
 
+use crate::os::OsStrExt;
 use std::ffi::OsStr;
 use std::fs;
-use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -181,12 +181,14 @@ mod tests {
             kind,
         };
         let name = |found: Option<PathBuf>| {
-            found.map(|path| path.strip_prefix(&root).unwrap().to_path_buf())
+            // on Windows, the name that was asked for is given, whatever the case of the file
+            let name = found?.strip_prefix(&root).unwrap().to_path_buf();
+            Some(PathBuf::from(name.to_str()?.to_lowercase()))
         };
         let found = search(Kind::Image, b"megadrive").find(b"", false);
-        assert_eq!(name(found), Some("TheBezelProject/a.png".into()));
+        assert_eq!(name(found), Some("thebezelproject/a.png".into()));
         let found = search(Kind::Overlay, b"megadrive").find(b"AUTO", true);
-        assert_eq!(name(found), Some("TheBezelProject/Genesis.cfg".into()));
+        assert_eq!(name(found), Some("thebezelproject/genesis.cfg".into()));
         let found = search(Kind::Overlay, b"nes").find(b"", false);
         assert_eq!(name(found), Some("default/default.png".into()));
         assert_eq!(search(Kind::Overlay, b"nes").find(b"None", true), None);

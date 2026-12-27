@@ -2,11 +2,11 @@
 //! given here are already in their root.
 
 use crate::http::encode;
+use crate::os::{self, path_bytes, OsStrExt};
 use crate::romm::escape;
 use std::ffi::OsStr;
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
-use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -63,12 +63,12 @@ pub fn list(root: &Root, folder: &[u8]) -> Result<Vec<u8>, Refusal> {
     if !folder.is_dir() {
         return Err((404, "Folder not found"));
     }
-    let real_root = fs::canonicalize(path(&root.path)).map_err(|_| UNREADABLE)?;
+    let real_root = os::canonicalize(path(&root.path)).map_err(|_| UNREADABLE)?;
     let relative = folder.strip_prefix(real_root).unwrap_or(Path::new(""));
 
     let mut json = Vec::new();
     add(&mut json, "{\"root\":\"", &root.id);
-    add(&mut json, "\",\"path\":\"", relative.as_os_str().as_bytes());
+    add(&mut json, "\",\"path\":\"", &path_bytes(relative));
     json.extend_from_slice(b"\",\"entries\":[");
     for (index, entry) in fs::read_dir(folder).map_err(|_| UNREADABLE)?.enumerate() {
         let entry = entry.map_err(|_| UNREADABLE)?;
@@ -116,7 +116,7 @@ pub fn disposition(file: &[u8]) -> Vec<u8> {
 
 /// Whether it is the folder of the root itself, that must stay.
 fn is_root(root: &Root, target: &Path) -> bool {
-    let real = |path: &Path| fs::canonicalize(path).ok();
+    let real = |path: &Path| os::canonicalize(path).ok();
     let root = real(path(&root.path));
     root.is_some() && root == real(target)
 }
@@ -195,7 +195,7 @@ pub fn delete(root: &Root, target: &[u8], with_content: bool) -> Result<(), Refu
     }
     let data = target.symlink_metadata().map_err(|_| (404, "Not found"))?;
     let deleted = if !data.is_dir() {
-        fs::remove_file(target)
+        os::remove_file(target)
     } else if with_content {
         fs::remove_dir_all(target)
     } else {
@@ -224,12 +224,12 @@ mod tests {
     fn files() {
         let folder = std::env::temp_dir().join(format!("es-web-files-{}", std::process::id()));
         fs::create_dir_all(&folder).unwrap();
-        let folder = fs::canonicalize(folder).unwrap();
-        let bytes = |name: &str| folder.join(name).as_os_str().as_bytes().to_vec();
+        let folder = os::canonicalize(folder).unwrap();
+        let bytes = |name: &str| path_bytes(&folder.join(name)).into_owned();
         let root = Root {
             id: b"bios".to_vec(),
             name: b"BIOS".to_vec(),
-            path: folder.as_os_str().as_bytes().to_vec(),
+            path: path_bytes(&folder).into_owned(),
         };
 
         assert_eq!(upload(&root, &bytes("a"), false, &mut &b"one"[..]), Ok(()));
@@ -244,15 +244,19 @@ mod tests {
             400
         );
 
+        // Windows has no `"` in its names
+        let quote = if cfg!(windows) { "'" } else { "\"" };
+        let moved = bytes(&format!("b/c {quote}d{quote}"));
         assert_eq!(create_folder(&bytes("b")), Ok(()));
         assert_eq!(create_folder(&bytes("b")).unwrap_err().0, 409);
-        assert_eq!(rename(&root, &bytes("a"), &bytes("b/c \"d\"")), Ok(()));
+        assert_eq!(rename(&root, &bytes("a"), &moved), Ok(()));
         assert_eq!(rename(&root, &bytes("a"), &bytes("e")).unwrap_err().0, 400);
         let json = String::from_utf8(list(&root, &bytes("b")).unwrap()).unwrap();
         let start = "{\"root\":\"bios\",\"path\":\"b\",\"entries\":[{\"name\":\"c \\\"d\\\"\",\"dir\":false,\"size\":3,";
-        assert!(json.starts_with(start), "{json}");
+        let start = start.replace("\\\"", if cfg!(windows) { "'" } else { "\\\"" });
+        assert!(json.starts_with(&start), "{json}");
         assert_eq!(list(&root, &bytes("a")).unwrap_err().0, 404);
-        assert_eq!(open(&bytes("b/c \"d\"")).unwrap().1, 3);
+        assert_eq!(open(&moved).unwrap().1, 3);
         assert_eq!(
             disposition(b"/x/a b"),
             b"attachment; filename*=UTF-8''a%20b"

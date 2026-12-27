@@ -2,8 +2,7 @@
 
 #include "Log.h"
 #include "UinputKeyboard.h"
-
-#include <linux/input-event-codes.h>
+#include "InputCodes.h"
 
 #include <cstdint>
 #include <cstring>

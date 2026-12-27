@@ -2,13 +2,13 @@
 //! manager. What needs the systems, the games or the screen is asked to the program, that is the `Host`.
 
 use crate::http_access::{self, Access};
+use crate::os::{path_bytes, OsStrExt};
 use crate::text::split_any;
 use crate::web_files::{self, Refusal, Root};
 use crate::web_server::{Answer, Content, Request, Site};
 use std::collections::BTreeSet;
 use std::ffi::OsStr;
 use std::io::Read;
-use std::os::unix::ffi::OsStrExt;
 use std::path::{Component, Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
@@ -102,7 +102,7 @@ fn parent(folder: &[u8]) -> Vec<u8> {
         }
     }
     parent.pop();
-    parent.as_os_str().as_bytes().to_vec()
+    path_bytes(&parent).into_owned()
 }
 
 impl Folders {
@@ -469,7 +469,7 @@ mod tests {
         }
 
         fn roots(&self) -> Folders {
-            let folder = |name: &str| self.folder.join(name).as_os_str().as_bytes().to_vec();
+            let folder = |name: &str| path_bytes(&self.folder.join(name)).into_owned();
             let system = |name: &str| (name.as_bytes().to_vec(), folder(name));
             Folders {
                 systems: ["nes", "snes", "missing"].map(system).to_vec(),

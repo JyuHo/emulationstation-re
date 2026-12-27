@@ -1,6 +1,5 @@
 #include "PadToKey.h"
-
-#include <linux/input-event-codes.h>
+#include "InputCodes.h"
 
 #include <string_view>
 #include <utility>

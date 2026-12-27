@@ -2,8 +2,8 @@
 
 use crate::text::{sink, Append, Text, Texts};
 use es_utils::decorations::{child, overlay, Kind, Search};
+use es_utils::os::{path_bytes, OsStrExt};
 use std::ffi::{c_void, OsStr};
-use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 
 fn path(text: &[u8]) -> &Path {
@@ -23,7 +23,7 @@ fn kind(is_image: bool) -> Kind {
 unsafe fn give(found: Option<PathBuf>, out: *mut c_void, append: Append) -> bool {
     // SAFETY: guaranteed by the caller
     let mut out = unsafe { sink(out, append) };
-    found.map(|path| out(path.as_os_str().as_bytes())).is_some()
+    found.map(|path| out(&path_bytes(&path))).is_some()
 }
 
 /// # Safety

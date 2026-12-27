@@ -85,6 +85,12 @@ LIST(APPEND CMAKE_MODULE_PATH
     ${CMAKE_CURRENT_SOURCE_DIR}/CMake/Packages
 )
 
+include(WindowsSources)
+if(WIN32)
+    # windows.h without its old parts, nor the min and max macros; localtime_r as on Linux
+    add_compile_definitions(WIN32_LEAN_AND_MEAN NOMINMAX _POSIX_THREAD_SAFE_FUNCTIONS=200112L)
+endif()
+
 # disable kodi menu
 if(DISABLE_KODI)
   MESSAGE("Kodi disabled")
@@ -319,8 +325,8 @@ endif()
 #define libraries and directories
 set(COMMON_LIBRARIES
     ${FREETYPE_LIBRARIES}
-    ${FRIBIDI_LIBRARIES}
-    ${HARFBUZZ_LIBRARIES}
+    ${FRIBIDI_LINK_LIBRARIES}
+    ${HARFBUZZ_LINK_LIBRARIES}
     SDL3::SDL3
     SDL3_image::SDL3_image
     audiodecoders
@@ -366,6 +372,10 @@ if(${CMAKE_SYSTEM_NAME} MATCHES "Linux")
     )
 endif()
 
+if(WIN32)
+    LIST(APPEND COMMON_LIBRARIES iphlpapi ws2_32)
+endif()
+
 if(GLES3)
     LIST(APPEND COMMON_LIBRARIES EGL ${OPENGLES3_LIBRARIES})
 else()
@@ -383,6 +393,9 @@ find_package(Intl)
 if(Intl_FOUND)
   message (STATUS "Native language support enabled.")
   add_definitions(-DHAVE_INTL)
+  if(Intl_LIBRARIES)   # not a part of the C library on Windows
+    LIST(APPEND COMMON_LIBRARIES ${Intl_LIBRARIES})
+  endif()
 else()
   message (STATUS "Native language support disabled.")
 endif()

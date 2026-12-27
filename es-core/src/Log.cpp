@@ -7,6 +7,7 @@
 
 #include <iostream>
 #include <mutex>
+#include <SDL3/SDL_thread.h>
 #include <SDL3/SDL_timer.h>
 #include <iomanip>
 #include <fstream>
@@ -215,7 +216,7 @@ static inline uint64_t getOsThreadId()
 #if defined(__linux__)
 	return static_cast<uint64_t>(::gettid());
 #else
-	return static_cast<uint64_t>(::pthread_self());
+	return SDL_GetCurrentThreadID();
 #endif
 }
 

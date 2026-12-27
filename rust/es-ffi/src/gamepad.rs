@@ -3,8 +3,8 @@
 use crate::list::List;
 use crate::text::{sink, Append, Text};
 use es_launch::gamepad::{self, Input, Kind};
+use es_utils::os::OsStringExt;
 use std::ffi::c_void;
-use std::os::unix::ffi::OsStringExt;
 
 /// `kind` is the number of `InputBinding::Type` in the launcher.
 #[repr(C)]

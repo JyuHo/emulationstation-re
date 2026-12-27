@@ -9,8 +9,8 @@ use crate::config::section;
 use crate::files::list;
 use crate::launch::{bytes, Error, Launch, Reason};
 use es_utils::ini::Ini;
+use es_utils::os::OsStrExt;
 use std::ffi::OsStr;
-use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 
 /// The best ones first

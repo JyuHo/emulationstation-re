@@ -10,9 +10,8 @@ use crate::files::{parent, write};
 use crate::gamepad::{guid_without_crc, Kind};
 use crate::launch::{bytes, path, Command, Error, Launch, Pad, CATALOG};
 use crate::program;
-use std::fs::{self, Permissions};
+use std::fs;
 use std::io;
-use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
 /// The names of ES and those of Redream, that has the layout of the Dreamcast
@@ -165,7 +164,7 @@ fn write_files(launch: &Launch, home: &Path, program: &Path, copy: &Path) -> io:
     fs::create_dir_all(home)?;
     if !is_same(program, copy) {
         fs::copy(program, copy)?;
-        fs::set_permissions(copy, Permissions::from_mode(0o755))?;
+        es_utils::os::make_executable(copy)?;
     }
     let file = &home.join("redream.cfg");
     let old = fs::read(file).unwrap_or_default();

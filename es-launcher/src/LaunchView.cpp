@@ -34,16 +34,22 @@ namespace es::launcher
 
 		const LaunchPaths& paths = ctx.paths;
 		const SaveState& state = ctx.saveState;
-		mLaunch = { view(ctx.emulator), view(ctx.core), view(ctx.game.system), view(ctx.game.rom.native()),
+		mLaunch = { view(ctx.emulator), view(ctx.core), view(ctx.game.system), text(ctx.game.rom),
 			options(ctx.settings.game()), options(ctx.settings.system()), options(ctx.settings.global()),
 			{ mPads.data(), mPads.size() },
-			view(paths.bios.native()), view(paths.saves.native()), view(paths.screenshots.native()),
-			view(paths.cache.native()), view(paths.emulatorConfigs.native()), folders(paths.decorations),
+			text(paths.bios), text(paths.saves), text(paths.screenshots),
+			text(paths.cache), text(paths.emulatorConfigs), folders(paths.decorations),
 			{ mInstalled.data(), mInstalled.size() }, ctx.screenWidth, ctx.screenHeight,
 			ctx.architecture == Architecture::X86_64, ctx.architecture == Architecture::AArch64,
-			state.slot.has_value(), state.slot.value_or(0), view(state.file.native()),
+			state.slot.has_value(), state.slot.value_or(0), text(state.file),
 			state.autoSave, ctx.currentSlot.has_value(), ctx.currentSlot.value_or(0),
-			view(paths.cores.native()), folders(paths.videoFilters), folders(paths.shaders), netplay(ctx), locked(ctx) };
+			text(paths.cores), folders(paths.videoFilters), folders(paths.shaders), netplay(ctx), locked(ctx) };
+	}
+
+	// Windows keeps its paths in UTF-16
+	EsText LaunchView::text(const std::filesystem::path& path)
+	{
+		return view(mPaths.emplace_back(path.string()));
 	}
 
 	EsLaunchOptions LaunchView::options(const Settings::Layer& layer)
@@ -66,7 +72,7 @@ namespace es::launcher
 	{
 		std::vector<EsText>& texts = mTexts.emplace_back();
 		for (const std::filesystem::path& path : paths)
-			texts.push_back(view(path.native()));
+			texts.push_back(text(path));
 		return { texts.data(), texts.size() };
 	}
 

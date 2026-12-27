@@ -277,6 +277,7 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/MultiStateInput.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/TextToSpeech.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/Paths.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/PathsSystem.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/PathsConfig.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/PathsLookup.cpp
 
@@ -512,6 +513,8 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/PlatformCommands.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/PlatformGameEnd.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/PlatformGameStop.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/PlatformPower.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/Sockets.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/PlatformProcess.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/PlatformProcessTree.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/MathExpr.cpp
@@ -550,6 +553,12 @@ LIST(APPEND CORE_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/RendererGL3St
 
 
 include_directories(${COMMON_INCLUDE_DIRS})
+if(WIN32)
+    list(APPEND CORE_SOURCES
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/WindowsText.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/renderers/GlFunctions.cpp)
+endif()
+es_windows_sources(CORE_SOURCES utils/PlatformGameEnd.cpp utils/PlatformGameStop.cpp utils/PlatformProcessTree.cpp)
 add_library(es-core STATIC ${CORE_SOURCES} ${CORE_HEADERS})
 # es-launcher: EvdevLayout, to read Batocera's es_input_batocera.cfg
 target_link_libraries(es-core ${COMMON_LIBRARIES} es-launcher es-rust)

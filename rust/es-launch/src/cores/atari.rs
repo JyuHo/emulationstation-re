@@ -10,8 +10,8 @@ use crate::cores::{set_all, Core, Value, USUAL};
 use crate::files::{parent, split_name};
 use crate::launch::{bytes, Launch};
 use crate::retroarch_config::Config;
+use es_utils::os::symlink;
 use std::fs;
-use std::os::unix::fs::symlink;
 use std::path::PathBuf;
 
 const STELLA: Core = Core {

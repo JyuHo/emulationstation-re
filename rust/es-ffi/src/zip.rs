@@ -2,10 +2,10 @@
 
 use crate::text::{sink, Append, Text};
 use es_utils::inflate::gunzip;
+use es_utils::os::OsStrExt;
 use es_utils::zip::Archive;
 use std::ffi::{c_void, OsStr};
 use std::io;
-use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 
 #[repr(C)]

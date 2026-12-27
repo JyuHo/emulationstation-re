@@ -1,9 +1,9 @@
 //! The settings of ES.
 
 use crate::text::{sink, Append, Text};
+use es_utils::os::OsStrExt;
 use es_utils::settings::{self, Value};
 use std::ffi::{c_void, OsStr};
-use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 
 #[derive(Clone, Copy)]

@@ -18,10 +18,11 @@
 #include <random>
 #include <sstream>
 #include <iomanip>
+#include <sys/stat.h>
 #include <unistd.h>
 
-#ifndef WIN32
-#include <sys/stat.h>
+#ifdef _WIN32
+	#include <winsock2.h>   // gethostname
 #endif
 
 namespace Romm

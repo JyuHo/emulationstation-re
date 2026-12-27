@@ -14,6 +14,7 @@
 #include "romm/RommSaves.h"
 #include "guis/GuiDetectDevice.h"
 #include "guis/GuiMsgBox.h"
+#include "utils/Environment.h"
 #include "utils/FileSystemUtil.h"
 #include "views/ViewController.h"
 #include "guis/GuiRenderDemo.h"
@@ -93,7 +94,7 @@ int main(int argc, char* argv[])
 		return 1;
 
 	// Launch commands refer to the home folder as ${ES_HOME} (the %HOME% tag): set it before any thread starts
-	setenv("ES_HOME", Paths::getHomePath().c_str(), 1);
+	Utils::setEnvironment("ES_HOME", Paths::getHomePath());
 
 	if (!gPlayVideo.empty())
 	{

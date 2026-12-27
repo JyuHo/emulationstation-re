@@ -1,5 +1,6 @@
 //! What exists on the disk, and a cache of it: ES looks for the images and the videos of thousands of games.
 
+use crate::os::{self, OsStrExt};
 use crate::path::{file_name, generic, parent};
 use std::borrow::Cow;
 use std::collections::HashMap;
@@ -7,8 +8,6 @@ use std::ffi::OsStr;
 use std::fs::{self, FileType};
 use std::hash::{BuildHasher, RandomState};
 use std::io;
-use std::os::unix::ffi::OsStrExt;
-use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 use std::sync::{PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
@@ -191,10 +190,7 @@ pub fn list(folder: &[u8], cache: Option<&Cache>) -> Vec<Item> {
 
 /// Whether a link found by [`walk`] leads to a folder that contains it.
 fn is_loop(link: &[u8]) -> bool {
-    let id = |path: &[u8]| {
-        let info = fs::metadata(to_path(path)).ok()?;
-        Some((info.dev(), info.ino()))
-    };
+    let id = |path: &[u8]| os::file_id(to_path(path));
     let target = id(link);
     let mut folder = parent(link);
     while !folder.is_empty() {
@@ -222,7 +218,7 @@ pub fn walk(folder: &[u8], hidden: bool, cache: Option<&Cache>, add: &mut dyn Fn
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::os::unix::fs::symlink;
+    use crate::os::symlink;
     use std::path::PathBuf;
     use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -232,8 +228,8 @@ mod tests {
         folder
     }
 
-    fn bytes(path: &Path) -> &[u8] {
-        path.as_os_str().as_bytes()
+    fn bytes(path: &Path) -> Vec<u8> {
+        os::path_bytes(path).into_owned()
     }
 
     #[test]
@@ -241,25 +237,26 @@ mod tests {
         let folder = folder("known");
         let (file, other) = (folder.join("file"), folder.join("other"));
         let cache = Cache::default();
-        assert!(!cache.state(bytes(&file)).exists);
+        assert!(!cache.state(&bytes(&file)).exists);
         fs::write(&file, "").unwrap();
-        assert!(!cache.state(bytes(&file)).exists);
-        assert!(state(bytes(&file)).is_file);
-        assert!(cache.refresh(bytes(&file)).is_file);
-        assert!(cache.state(bytes(&file)).is_file);
+        assert!(!cache.state(&bytes(&file)).exists);
+        assert!(state(&bytes(&file)).is_file);
+        assert!(cache.refresh(&bytes(&file)).is_file);
+        assert!(cache.state(&bytes(&file)).is_file);
 
         // a listed folder has no other file, until one of them changes
-        assert_eq!(list(bytes(&folder), Some(&cache)).len(), 1);
+        assert_eq!(list(&bytes(&folder), Some(&cache)).len(), 1);
         fs::write(&other, "").unwrap();
-        assert!(!cache.state(bytes(&other)).exists);
-        cache.forget(bytes(&other));
-        assert!(cache.state(bytes(&other)).exists);
+        assert!(!cache.state(&bytes(&other)).exists);
+        cache.forget(&bytes(&other));
+        assert!(cache.state(&bytes(&other)).exists);
         fs::remove_file(&other).unwrap();
-        assert!(cache.state(bytes(&other)).exists);
+        assert!(cache.state(&bytes(&other)).exists);
         cache.clear();
-        assert!(!cache.state(bytes(&other)).exists);
+        assert!(!cache.state(&bytes(&other)).exists);
 
-        assert!(cache.state(b"/bin/sh/").is_file && cache.state(b"/bin/sh").is_file);
+        let with_end = [&bytes(&file)[..], b"/"].concat();
+        assert!(cache.state(&with_end).is_file && state(&with_end).is_file);
         assert!(cache.state(b"/").is_folder && state(b"/").is_folder);
         assert!(!cache.state(b"").exists && !state(b"").exists);
         assert!(!list(b"/", Some(&cache)).is_empty() && list(b"", Some(&cache)).is_empty());
@@ -279,7 +276,7 @@ mod tests {
 
         let cache = Cache::default();
         let mut found = Vec::new();
-        walk(bytes(&folder), false, Some(&cache), &mut |item| {
+        walk(&bytes(&folder), false, Some(&cache), &mut |item| {
             let name = &item.path[bytes(&folder).len()..];
             found.push((String::from_utf8_lossy(name).into_owned(), item.is_folder));
         });
@@ -292,9 +289,9 @@ mod tests {
         };
         assert!(names(true).eq(folders) && names(false).eq(files));
 
-        let link = cache.state(bytes(&folder.join("link")));
+        let link = cache.state(&bytes(&folder.join("link")));
         assert!(link.is_folder && link.is_link);
-        assert!(cache.state(bytes(&folder.join("a/b/.hidden"))).is_file);
+        assert!(cache.state(&bytes(&folder.join("a/b/.hidden"))).is_file);
         assert!(is_hidden(b"/a/.b/") && !is_hidden(b"/.a/b"));
         fs::remove_dir_all(&folder).unwrap();
     }
@@ -313,13 +310,13 @@ mod tests {
             for _ in 0..3 {
                 scope.spawn(|| {
                     while !done.load(Ordering::Relaxed) {
-                        assert!(files.iter().all(|file| cache.state(bytes(file)).exists));
+                        assert!(files.iter().all(|file| cache.state(&bytes(file)).exists));
                     }
                 });
             }
             for _ in 0..100 {
                 cache.clear();
-                list(bytes(&folder), Some(&cache));
+                list(&bytes(&folder), Some(&cache));
             }
             done.store(true, Ordering::Relaxed);
         });

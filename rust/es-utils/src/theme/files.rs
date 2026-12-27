@@ -1,10 +1,10 @@
 //! The files of the themes. They are read once: all the systems include the same ones, from several threads.
 
 use crate::files::read_text;
+use crate::os::OsStrExt;
 use crate::xml_tree::Tree;
 use std::collections::BTreeMap;
 use std::ffi::OsStr;
-use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 

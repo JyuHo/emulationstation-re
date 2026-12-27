@@ -6,15 +6,18 @@
 //   USE_GLES  : OpenGL ES 3.x / GLSL ES 3.00 (Raspberry Pi 4 and later)
 //   otherwise : desktop OpenGL 3.3 core / GLSL 3.30 (x86_64)
 // Entry points come straight from the system libraries (libGLESv2 or glvnd's libOpenGL),
-// so no runtime loader is needed.
+// so no runtime loader is needed. Windows only has OpenGL 1.1 there: see windows/renderers/GlFunctions.h
 #if defined(USE_GLES)
 #include <GLES3/gl3.h>
 #else
-#ifndef GL_GLEXT_PROTOTYPES
+#if !defined(GL_GLEXT_PROTOTYPES) && !defined(_WIN32)
 #define GL_GLEXT_PROTOTYPES 1
 #endif
 #include <GL/gl.h>
 #include <GL/glext.h>
+#ifdef _WIN32
+#include "windows/renderers/GlFunctions.h"
+#endif
 #endif
 
 #define GL_CHECK_ERROR(Function) (Function, _GLCheckError(#Function))

@@ -70,6 +70,11 @@ extern "C"
 	void es_size_text(uint64_t size, size_t unit, void* out, EsAppend append);   // unit: 0 for KB, 1 for MB
 	uint32_t es_crc32(uint32_t crc, EsText data);
 
+	// Other programs, started without a shell. es_program_run waits for the end, gives the lines that are printed
+	// and returns the exit code, or -1
+	bool es_program_exists(EsText name);   // in $PATH
+	int32_t es_program_run(EsTexts arguments, bool hasErrors, void* out, EsAppend line);
+
 	// ZIP archives. es_zip_open gives null if the file is not one; es_zip_close accepts null
 	struct EsZip;
 	struct EsZipEntry
