@@ -24,7 +24,7 @@ void ImageDownloadHandle::update()
 
 			std::string url = mRequest->getUrl();
 			delete mRequest;
-			mRequest = new HttpReq(url, mSavePath);
+			mRequest = new HttpReq(url, &mOptions);
 		}
 
 		return;
@@ -82,22 +82,7 @@ void ImageDownloadHandle::update()
 		std::string contentType = mRequest->getResponseHeader("Content-Type");
 		if (!contentType.empty())
 		{
-			std::string trueExtension;
-			if (Utils::String::startsWith(contentType, "image/"))
-			{
-				trueExtension = "." + contentType.substr(6);
-				if (trueExtension == ".jpeg")
-					trueExtension = ".jpg";
-				else if (trueExtension == ".svg+xml")
-					trueExtension = ".svg";
-			}
-			else if (Utils::String::startsWith(contentType, "video/"))
-			{
-				trueExtension = "." + contentType.substr(6);
-				if (trueExtension == ".quicktime")
-					trueExtension = ".mov";
-			}
-
+			const std::string trueExtension = getExtension(contentType);
 			if (!trueExtension.empty() && trueExtension != ext)
 			{
 				auto newFileName = Utils::FileSystem::changeExtension(mSavePath, trueExtension);
