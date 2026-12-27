@@ -13,6 +13,7 @@
 
 #include "utils/FileSystemUtil.h"
 #include "utils/PlatformGameEnd.h"
+#include "utils/PlatformGameStop.h"
 #include "utils/PlatformProcessTree.h"
 #include "Log.h"
 #include "Paths.h"
@@ -107,8 +108,7 @@ namespace Utils
 
 		// Like system(), but the command runs in a process group of its own that is stopped when
 		// stopRequested() says so. The loop polls every 50 ms: it calls tick() and stopRequested()
-		// until the shell exits. A stop sends SIGTERM to the game (its process tree, the processes
-		// that escaped it, and the shell's group), then SIGKILL 5 seconds later if it still runs.
+		// until the shell exits. GameStop closes the game and gives it 5 seconds to save.
 		// With endWithGame, ES stops waiting a second after the game itself has exited.
 		// pauseProcess receives the control center's pause: see pauseGame() and resumeGame().
 		static int runStoppable(const std::string& cmd, const LaunchLogs& logs, const std::string& match, const std::string& launchId,
@@ -140,20 +140,8 @@ namespace Utils
 				};
 			}
 
-			bool stopping = false;
-			std::vector<pid_t> tree;
-			auto killAt = std::chrono::steady_clock::now();
+			GameStop stop(pid, match, launchId);
 			int status = 0;
-
-			// SIGTERM to the game now, SIGKILL 5 seconds later if it still runs
-			auto stop = [&](const char* reason)
-			{
-				LOG(LogInfo) << reason;
-				stopping = true;
-				tree = processTree(pid);
-				signalGame(tree, pid, match, launchId, SIGTERM);
-				killAt = std::chrono::steady_clock::now() + std::chrono::seconds(5);
-			};
 
 			while (true)
 			{
@@ -163,29 +151,27 @@ namespace Utils
 				if (done < 0 && errno != EINTR)
 					return 1;
 
-				if (!stopping && tick)
+				if (!stop.isRequested() && tick)
 					tick();
 
-				// the game is over, but processes it left keep the shell waiting: stop them
 				// the game is over, but processes it left keep the shell waiting on its output
-				if (!stopping && gameEnd.releaseShell(pid, std::chrono::seconds(1)))
+				if (!stop.isRequested() && gameEnd.releaseShell(pid, std::chrono::seconds(1)))
 					LOG(LogInfo) << "The game exited, not waiting for the processes it left";
-				else if (!stopping && stopRequested && stopRequested())
-					stop("Closing the emulator");
-				else if (stopping && std::chrono::steady_clock::now() >= killAt)
+				else if (stop.isRequested())
+					stop.follow();
+				else if (stopRequested && stopRequested())
 				{
-					signalGame(tree, pid, match, launchId, SIGKILL);
-					killAt += std::chrono::hours(1);
+					LOG(LogInfo) << "Closing the emulator";
+					stop.request();
 				}
 
 				usleep(50 * 1000);
 			}
 
 			// the emulator was closed on purpose: not an error for the player
-			if (stopping)
+			if (stop.isRequested())
 			{
-				// wrappers (AppRun, launcher scripts) can ignore SIGTERM and outlive the game
-				signalGame(tree, pid, match, "", SIGKILL);
+				stop.finish();
 				return 0;
 			}
 			if (gameEnd.releasedShell())
