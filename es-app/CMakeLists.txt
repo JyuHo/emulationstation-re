@@ -84,6 +84,7 @@ set(ES_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlay.h # batocera
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlaySettings.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRetroAchievements.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/AchievementPages.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRetroAchievementsSettings.h	
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettings.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettingsText.h
@@ -540,6 +541,7 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlayGame.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlaySettings.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRetroAchievements.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/AchievementPages.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRetroAchievementsSettings.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettings.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettingsConnection.cpp

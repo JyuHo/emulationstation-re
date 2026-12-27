@@ -3,8 +3,6 @@
 #include "GuiSettings.h"
 #include "RetroAchievements.h"
 
-class FileData;
-
 class GuiRetroAchievements : public GuiSettings 
 {
 public:
@@ -13,11 +11,8 @@ public:
 	bool input(InputConfig* config, Input input) override;
 	std::vector<HelpPrompt> getHelpPrompts() override;
 
-	static FileData* getFileData(const std::string& cheevosGameId);
-
 protected:
-	GuiRetroAchievements(Window *window, RetroAchievementInfo ra);    
-	void	centerWindow();
+  GuiRetroAchievements(Window* window, RetroAchievementInfo ra);
 };
 
 #define RETROACHIEVEMENTS_SOFTCORE_COLOR 0x0B71C1FF

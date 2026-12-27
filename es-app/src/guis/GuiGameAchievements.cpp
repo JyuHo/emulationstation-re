@@ -1,4 +1,5 @@
 #include "guis/GuiGameAchievements.h"
+#include "guis/AchievementPages.h"
 #include "guis/GuiSettings.h"
 #include "components/WebImageComponent.h"
 
@@ -15,6 +16,7 @@
 #include "views/ViewController.h"
 
 #define WINDOW_WIDTH (float)Math::min(Renderer::getScreenHeight() * 1.125f, Renderer::getScreenWidth() * 0.90f)
+
 #define IMAGESIZE (Renderer::getScreenHeight() * (48.0 / 720.0))
 #define IMAGESPACER (Renderer::getScreenHeight() * (10.0 / 720.0))
 
@@ -117,18 +119,12 @@ GuiGameAchievements::GuiGameAchievements(Window* window, GameInfoAndUserProgress
 
 	mMenu.clearButtons();
 
-	mFile = GuiRetroAchievements::getFileData(std::to_string(ra.ID));
+	mFile = AchievementPages::findGame(std::to_string(ra.ID));
 	if (mFile != nullptr)
 	{
 		auto file = mFile;
 		mMenu.addButton(_("LAUNCH"), _("LAUNCH"), [this, file]
-		{ 			
-			Window* window = mWindow;
-			while (window->peekGui() && window->peekGui() != ViewController::get())
-				delete window->peekGui();
-
-			ViewController::get()->launch(file);
-		});
+		    { AchievementPages::launch(mWindow, file); });
 	}
 
 	mMenu.addButton(_("BACK"), _("go back"), [this] { close(); });
@@ -188,18 +184,7 @@ GuiGameAchievements::GuiGameAchievements(Window* window, GameInfoAndUserProgress
 		addRow(row);
 	}
 
-	centerWindow();	
-}
-
-void GuiGameAchievements::centerWindow()
-{
-
-	if (Renderer::ScreenSettings::fullScreenMenus())
-		mMenu.setSize(Renderer::getScreenWidth(), Renderer::getScreenHeight());
-	else
-		mMenu.setSize(WINDOW_WIDTH, Renderer::getScreenHeight() * 0.901f);
-
-	mMenu.setPosition((Renderer::getScreenWidth() - mMenu.getSize().x()) / 2, (Renderer::getScreenHeight() - mMenu.getSize().y()) / 2);
+	AchievementPages::center(mMenu);
 }
 
 void GuiGameAchievements::render(const Transform4x4f& parentTrans)
@@ -246,17 +231,7 @@ bool GuiGameAchievements::input(InputConfig* config, Input input)
 	if (config->isMappedTo("x", input) && input.value != 0)
 	{
 		if (mFile != nullptr)
-		{
-			auto file = mFile;
-			if (file != nullptr)
-			{
-				Window* window = mWindow;
-				while (window->peekGui() && window->peekGui() != ViewController::get())
-					delete window->peekGui();
-
-				ViewController::get()->launch(file);
-			}
-		}
+			AchievementPages::launch(mWindow, mFile);
 
 		return true;
 	}

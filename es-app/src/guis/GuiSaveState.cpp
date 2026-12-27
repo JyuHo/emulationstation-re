@@ -261,7 +261,7 @@ bool GuiSaveState::input(InputConfig* config, Input input)
 
 	if (input.value != 0 && config->isMappedTo("y", input))
 	{
-		if (mGrid->size())
+		if (hasFile())
 		{
 			mWindow->pushGui(new GuiMsgBox(mWindow, _("ARE YOU SURE YOU WANT TO DELETE THIS ITEM?"), _("YES"), 
 				[this]
@@ -273,9 +273,7 @@ bool GuiSaveState::input(InputConfig* config, Input input)
 					toDelete.saveState->remove();
 
 					SaveStateRepository::renumberSlots(mGame, conf);
-					mRepository->refresh();
-
-					loadGrid();
+				    reload();
 				}, 
 				_("NO"), nullptr));
 		}
@@ -296,8 +294,7 @@ bool GuiSaveState::input(InputConfig* config, Input input)
 			{				
 				if (toCopy.saveState->copyToSlot(slot))
 				{
-					mRepository->refresh();
-					loadGrid();
+					reload();
 				}
 			}
 		}
@@ -308,21 +305,31 @@ bool GuiSaveState::input(InputConfig* config, Input input)
 	return GuiComponent::input(config, input);
 }
 
+// After a change of the files
+void GuiSaveState::reload()
+{
+	mRepository->refresh();
+	loadGrid();
+	updateHelpPrompts();
+}
+
+// The tiles that start a game have none
+bool GuiSaveState::hasFile() const
+{
+	return mGrid->size() > 0 && !mGrid->getSelected().saveState->fileName.empty();
+}
+
 std::vector<HelpPrompt> GuiSaveState::getHelpPrompts()
 {
 	std::vector<HelpPrompt> prompts;
 	prompts.push_back(HelpPrompt(BUTTON_BACK, _("BACK"), [&] { delete this; }));
 	prompts.push_back(HelpPrompt(BUTTON_OK, _("LAUNCH")));
 
-	if (mGrid->size())
+	if (hasFile())
 	{
-		const SaveStateItem& item = mGrid->getSelected();
-		if (!item.saveState->fileName.empty())
-		{
-			prompts.push_back(HelpPrompt("y", _("DELETE")));
-			prompts.push_back(HelpPrompt("x", _("COPY TO FREE SLOT")));
-		}
-	}	
+		prompts.push_back(HelpPrompt("y", _("DELETE")));
+		prompts.push_back(HelpPrompt("x", _("COPY TO FREE SLOT")));
+	}
 
 	return prompts;
 }
