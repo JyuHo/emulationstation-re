@@ -1226,6 +1226,31 @@ if(ES_TESTS)
     target_link_libraries(es-app-http-resources-tests PRIVATE SDL3::SDL3)
     add_test(NAME es-app-http-resources-tests COMMAND es-app-http-resources-tests)
 
+    add_executable(es-core-http-request-tests
+        ${CMAKE_SOURCE_DIR}/es-core/tests/http_request_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/HttpReq.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/HttpReqDecode.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/HttpReqPerform.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/HttpReqUtils.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/Paths.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/PathsConfig.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/PathsLookup.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemArchive.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemCache.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemDirectory.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemFileIO.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemPath.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemRelative.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemStat.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/ZipFile.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5_transform.cpp
+        ${ES_STRINGUTIL_SOURCES})
+    target_include_directories(es-core-http-request-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src ${CURL_INCLUDE_DIR})
+    target_link_libraries(es-core-http-request-tests PRIVATE SDL3::SDL3 ${CURL_LIBRARIES})
+    add_test(NAME es-core-http-request-tests COMMAND es-core-http-request-tests)
+
     add_executable(es-core-full-disk-tests
         ${CMAKE_SOURCE_DIR}/es-core/tests/full_disk_tests.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemArchive.cpp
