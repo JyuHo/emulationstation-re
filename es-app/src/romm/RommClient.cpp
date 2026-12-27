@@ -1,32 +1,37 @@
 #include "romm/RommClient.h"
 
-// RomM HTTP client: builds authenticated requests, posts JSON and multipart bodies, downloads
-// roms with a stall timeout and reports progress, and converts the server's JSON into plain
-// values. A cancel flag aborts a transfer without leaving a partial file behind. SSL
-// verification follows the base URL and the self-signed option; API responses are accepted
-// compressed, game downloads never are.
+// The client of a RomM server. A cancel flag aborts a transfer without leaving a partial file behind. The certificate is
+// checked, unless the user allowed a self-signed one. The answers are accepted compressed, the games never are. The
+// addresses, the forms and how long to wait are in Rust: rust/es-utils/src/romm_client.rs.
 
-#include <atomic>
-#include <ctime>
-#include "utils/FileSystemUtil.h"
 #include "romm/RommConfig.h"
-#include "romm/RommJson.h"
 #include "romm/RommUrl.h"
 
 #include "HttpReq.h"
 #include "Log.h"
-#include "utils/JsonDocument.h"
+#include "es_rust_romm_client.h"
+#include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 
+#include <algorithm>
 #include <chrono>
-#include <memory>
-#include <thread>
 #include <cstdio>
+#include <ctime>
+#include <thread>
+
+using Utils::RustText::append;
+using Utils::RustText::view;
 
 namespace Romm
 {
 	static const int API_TIMEOUT_SECONDS = 120;        // whole request
 	static const int DOWNLOAD_STALL_SECONDS = 60;      // no byte received for that long
+
+	static int64_t milliseconds()
+	{
+		return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+	}
 
 	RommClient::RommClient(const std::string& baseUrl, const std::string& token, bool allowSelfSigned)
 		: mBaseUrl(normalizeUrl(baseUrl)), mToken(token), mAllowSelfSigned(allowSelfSigned)
@@ -40,13 +45,9 @@ namespace Romm
 
 	std::string RommClient::url(const std::string& pathAndQuery) const
 	{
-		// RomM's download paths can hold spaces
-		std::string path = Utils::String::replace(pathAndQuery, " ", "%20");
-
-		if (path.empty() || path[0] != '/')
-			return mBaseUrl + "/" + path;
-
-		return mBaseUrl + path;
+		std::string address;
+		es_romm_address(view(mBaseUrl), view(pathAndQuery), &address, append);
+		return address;
 	}
 
 	HttpResult RommClient::get(const std::string& pathAndQuery, const std::atomic<bool>* cancel, int timeoutSeconds, bool quietErrors)
@@ -67,17 +68,12 @@ namespace Romm
 
 	void MultipartBody::addField(const std::string& name, const std::string& value, const std::string& contentType)
 	{
-		mBody += "--" + mBoundary + "\r\nContent-Disposition: form-data; name=\"" + name + "\"\r\nContent-Type: " + contentType + "\r\n\r\n" + value + "\r\n";
+		es_romm_form_field(view(mBoundary), view(name), view(value), view(contentType), &mBody, append);
 	}
 
 	void MultipartBody::addFile(const std::string& name, const std::string& fileName, const std::string& content)
 	{
-		std::string safeName = Utils::String::replace(Utils::String::replace(fileName, "\"", "_"), "\r", "");
-		safeName = Utils::String::replace(safeName, "\n", "");
-		mBody += "--" + mBoundary + "\r\nContent-Disposition: form-data; name=\"" + name + "\"; filename=\"" + safeName +
-			"\"\r\nContent-Type: application/octet-stream\r\n\r\n";
-		mBody += content;
-		mBody += "\r\n";
+		es_romm_form_file(view(mBoundary), view(name), view(fileName), view(content), &mBody, append);
 	}
 
 	std::string MultipartBody::finish()
@@ -136,50 +132,37 @@ namespace Romm
 		std::string fullUrl = url(pathAndQuery);
 		std::unique_ptr<HttpReq> req(new HttpReq(fullUrl, &options));
 
-		auto start = std::chrono::steady_clock::now();
-		auto lastActivity = start;
-		long long lastPosition = -1;
+		const bool hasPosition = progress != nullptr || stallTimeout;
+		EsRommWatch watch = es_romm_watch(milliseconds(), timeoutSeconds, stallTimeout);
 
 		while (req->status() == HttpReq::REQ_IN_PROGRESS)
 		{
-			if (cancel != nullptr && cancel->load())
+			result.cancelled = cancel != nullptr && cancel->load();
+			if (result.cancelled)
 			{
 				result.status = -1;
-				result.cancelled = true;
 				result.body = "cancelled";
-				return result; // deleting the request aborts the transfer and removes the temporary file
+				return result;   // deleting the request aborts the transfer and removes the temporary file
 			}
 
-			auto now = std::chrono::steady_clock::now();
-			bool moved = false;
-
-			if (progress != nullptr || stallTimeout)
+			const int64_t position = hasPosition ? req->getPosition() : -1;
+			switch (es_romm_look(&watch, milliseconds(), position))
 			{
-				long long position = (long long)req->getPosition();
-				if (position != lastPosition)
-				{
-					moved = true;
-					lastPosition = position;
-					lastActivity = now;
-
-					if (progress != nullptr)
-						progress(req->getPercent(), position < 0 ? 0 : position);
-				}
-			}
-
-			auto reference = stallTimeout ? lastActivity : start;
-			if (std::chrono::duration_cast<std::chrono::seconds>(now - reference).count() > timeoutSeconds)
-			{
+			case EsRommLook::TooLong:
 				LOG(LogWarning) << "RomM: request timed out " << fullUrl;
 				result.status = -1;
 				result.body = "timeout";
 				return result;
-			}
-
-			// Data only moves when status() runs, and over HTTPS one call reads a part of what is
-			// waiting: poll again at once while the transfer moves, pause only when it does not
-			if (!moved)
+			case EsRommLook::Moved:
+				// Data only moves when status() runs, and over HTTPS one call reads a part of what is waiting:
+				// asks again at once while the transfer moves
+				if (progress != nullptr)
+					progress(req->getPercent(), std::max<int64_t>(position, 0));
+				break;
+			case EsRommLook::Still:
 				std::this_thread::sleep_for(std::chrono::milliseconds(2));
+				break;
+			}
 		}
 
 		result.status = (int)req->status();
@@ -207,20 +190,8 @@ namespace Romm
 		if (result.cancelled)
 			return "cancelled";
 
-		Utils::Json::Document doc;
-		if (doc.parse(result.body))
-		{
-			const Utils::Json::Value detail = doc.root()["detail"];
-			if (detail.isText())
-				return Json::str(doc.root(), "detail");
-
-			if (detail.isArray() && detail.size() > 0 && detail.children()[0].isObject())
-				return Json::str(detail.children()[0], "msg");
-		}
-
-		if (result.body.empty())
-			return "HTTP " + std::to_string(result.status);
-
-		return result.body.substr(0, 200);
+		std::string error;
+		es_romm_error(result.status, view(result.body), &error, append);
+		return error;
 	}
 }

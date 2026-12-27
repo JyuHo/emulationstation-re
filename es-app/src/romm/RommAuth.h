@@ -8,9 +8,6 @@
 
 namespace Romm
 {
-	// Scopes requested at pairing time. ES-RE asks for read-only access for the catalog,
-	// metadata, covers and downloads; write scopes are added when a feature needs them.
-	extern const char* const PAIRING_SCOPES[];
 
 	struct ServerInfo
 	{
@@ -48,6 +45,6 @@ namespace Romm
 
 	// GET /api/users/me, fills config.username (best effort)
 	void refreshUsername(RommConfig& config, const std::atomic<bool>* cancel = nullptr);
-}
+}   // namespace Romm
 
 #endif
