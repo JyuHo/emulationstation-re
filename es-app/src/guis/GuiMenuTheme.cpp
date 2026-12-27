@@ -1,5 +1,8 @@
 #include "guis/GuiMenuInternal.h"
 
+#include "es_rust.h"
+#include "utils/RustText.h"
+
 // Theme configuration page: entry point and gamelist style selection.
 //
 // The theme must already be applied before its options can be edited. The page is built from a
@@ -85,7 +88,7 @@ void GuiMenuPages::createThemeGamelistOptions(ThemeConfigurationContext& context
 
 			for (auto it = mViews.cbegin(); it != mViews.cend(); ++it)
 			{
-				if (it->first == "basic" || it->first == "detailed" || it->first == "grid" || it->first == "video" || it->first == "gamecarousel")
+				if (es_theme_is_own_view(Utils::RustText::view(it->first)))
 					styles.push_back(std::pair<std::string, std::string>(it->first, _(it->first.c_str())));
 				else
 					styles.push_back(*it);

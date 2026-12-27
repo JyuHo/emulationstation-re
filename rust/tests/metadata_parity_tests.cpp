@@ -117,7 +117,7 @@ namespace
 			const auto id = static_cast<MetaDataId>(i);
 			text += std::to_string(i) + " " + game.get(id) + "|" + game.get(id, false) + "|" + std::to_string(game.getInt(id)) + "|" + std::to_string(game.getFloat(id)) + "\n";
 		}
-		for (const char* name : { "ScreenScraper", "TheGamesDB", "HfsDB", "ArcadeDB", "Steam", "" })
+		for (const char* name : { "ScreenScraper", "TheGamesDB", "HfsDB", "ArcadeDB", "IGDB", "Steam", "SteamGridDB", "Other", "" })
 			text += std::to_string(scraped(game, name)) + "\n";
 		for (int way = 0; way < 4; way++)
 			text += savedXml(game, way & 1, way == 3 ? "/roms" : "/roms/snes", way & 2);
@@ -179,7 +179,7 @@ namespace
 
 	void fill(Node node)
 	{
-		static const std::vector<std::string> scrapers = { "ScreenScraper", "TheGamesDB", "HfsDB", "ArcadeDB", "Steam", "" };
+		static const std::vector<std::string> scrapers = { "ScreenScraper", "TheGamesDB", "HfsDB", "ArcadeDB", "IGDB", "Steam", "SteamGridDB", "Other", "" };
 		for (size_t i = below(14); i > 0; i--)
 		{
 			const std::string name = key();

@@ -130,6 +130,7 @@ mod texture_memory;
 mod textures;
 mod theme;
 mod theme_files;
+mod theme_page;
 mod time;
 mod unicode;
 mod uri;
