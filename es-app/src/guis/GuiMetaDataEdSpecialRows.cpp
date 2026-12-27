@@ -105,7 +105,7 @@ void GuiMetaDataEd::addTagsRow(const MetaDataDecl& decl)
 	for (const auto& tag : FileTag::Values())
 	{
 		bool selected = std::find(selectedGenres.cbegin(), selectedGenres.cend(), tag.Name) != selectedGenres.cend();
-		olTags->add(tag.displayIcon + " " + tag.Name, tag.Name, selected);
+		olTags->add(tag.displayIcon + " " + _(tag.Name.c_str()), tag.Name, selected);
 	}
 
 	const auto& theme = ThemeData::getMenuTheme();
