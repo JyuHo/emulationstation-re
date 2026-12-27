@@ -1026,6 +1026,11 @@ if(ES_TESTS)
     target_link_libraries(es-rust-netplay-lobby-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-netplay-lobby-parity-tests COMMAND es-rust-netplay-lobby-parity-tests)
 
+    add_executable(es-rust-state-tiles-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/state_tiles_parity_tests.cpp)
+    target_include_directories(es-rust-state-tiles-parity-tests PRIVATE ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-state-tiles-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-state-tiles-parity-tests COMMAND es-rust-state-tiles-parity-tests)
+
     add_executable(es-rust-led-brightness-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/led_brightness_parity_tests.cpp)
     target_include_directories(es-rust-led-brightness-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src)
     target_link_libraries(es-rust-led-brightness-parity-tests PRIVATE es-rust)

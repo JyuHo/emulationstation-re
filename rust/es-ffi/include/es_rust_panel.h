@@ -70,22 +70,6 @@ extern "C"
 	EsMemory es_memory_of_cards();    // of the graphics card that has the most
 	EsMemory es_memory_of_nvidia();   // slow: it starts a program
 	void es_memory_text(const EsMemory* memory, void* out, EsAppend append);
-
-	// The places in the list, in their order (es-utils/src/list_orders.rs)
-	typedef void (*EsAddPlace)(void* out, size_t place);
-	struct EsSaveState
-	{
-		int64_t date;   // in seconds
-		int32_t slot;
-		int32_t emulator;     // 0 for the one that is used, then one number for each of the others
-		bool isIncremental;   // sorted by date, else by slot
-	};
-	struct EsSaveStates
-	{
-		const EsSaveState* items;
-		size_t count;
-	};
-	void es_save_states_order(EsSaveStates states, void* out, EsAddPlace add);
 }
 
 #endif   // ES_RUST_PANEL_H

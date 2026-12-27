@@ -2,6 +2,7 @@
 // played with their softcore/hardcore progress, box art, score line and completion bar.
 #include "guis/GuiMsgBox.h"
 #include "guis/GuiRetroAchievements.h"
+#include "guis/AchievementPages.h"
 #include "guis/GuiSettings.h"
 #include "components/WebImageComponent.h"
 #include "Window.h"
@@ -12,12 +13,9 @@
 #include "GuiGameAchievements.h"
 #include "SystemData.h"
 #include "FileData.h"
-#include "views/ViewController.h"
 
 #include <string>
 #include "LocaleES.h"
-
-#define WINDOW_WIDTH (float)Math::min(Renderer::getScreenHeight() * 1.125f, Renderer::getScreenWidth() * 0.90f)
 
 // The summary comes from the network, so it is fetched on the loading screen: a failure becomes a
 // message box, a success the list itself.
@@ -102,27 +100,27 @@ void RetroAchievementProgress::render(const Transform4x4f& parentTrans)
 class RetroAchievementEntry : public ComponentGrid
 {
 public:
-	RetroAchievementEntry(Window* window, RetroAchievementGame& ra) :
-		ComponentGrid(window, Vector2i(4, 4))
-	{
-		mSelected = false;
-		mGameInfo = ra;
-		mFileData = GuiRetroAchievements::getFileData(mGameInfo.id);
+  RetroAchievementEntry(Window* window, RetroAchievementGame& ra, FileData* file)
+	  : ComponentGrid(window, Vector2i(4, 4))
+  {
+	  mSelected = false;
+	  mGameInfo = ra;
+	  mFileData = file;
 
-		auto theme = ThemeData::getMenuTheme();
-		
-		std::map<std::string, std::string> sysMap;
-		sysMap["name"] = mFileData ? mFileData->getName() : mGameInfo.name;
-		sysMap["consoleName"] = mFileData ? mFileData->getSourceFileData()->getSystem()->getFullName() : mGameInfo.consoleName;		
-		sysMap["badge"] = mGameInfo.badge.empty() ? ":/cartridge.svg" : mGameInfo.badge;
-		sysMap["wonAchievementsSoftcore"] = std::to_string(mGameInfo.wonAchievementsSoftcore);
-		sysMap["wonAchievementsHardcore"] = std::to_string(mGameInfo.wonAchievementsHardcore);
-		sysMap["totalAchievements"] = std::to_string(mGameInfo.totalAchievements);
-		sysMap["activeOpacity"] = mFileData == nullptr ? "0.6" : "1";
-		sysMap["extraOpacity"] = mFileData == nullptr ? "0.3" : "0.7";
+	  auto theme = ThemeData::getMenuTheme();
 
-		auto templ = new CarouselItemTemplate("template", mWindow);
-		templ->loadFromString(R"=====(
+	  std::map<std::string, std::string> sysMap;
+	  sysMap["name"] = mFileData ? mFileData->getName() : mGameInfo.name;
+	  sysMap["consoleName"] = mFileData ? mFileData->getSourceFileData()->getSystem()->getFullName() : mGameInfo.consoleName;
+	  sysMap["badge"] = mGameInfo.badge.empty() ? ":/cartridge.svg" : mGameInfo.badge;
+	  sysMap["wonAchievementsSoftcore"] = std::to_string(mGameInfo.wonAchievementsSoftcore);
+	  sysMap["wonAchievementsHardcore"] = std::to_string(mGameInfo.wonAchievementsHardcore);
+	  sysMap["totalAchievements"] = std::to_string(mGameInfo.totalAchievements);
+	  sysMap["activeOpacity"] = mFileData == nullptr ? "0.6" : "1";
+	  sysMap["extraOpacity"] = mFileData == nullptr ? "0.3" : "0.7";
+
+	  auto templ = new CarouselItemTemplate("template", mWindow);
+	  templ->loadFromString(R"=====(
 			<stackpanel size="1">
 				<separator>8</separator>				
 				<text multiline="false" linespacing="1" verticalAlignment="center" size="0 1">
@@ -153,67 +151,67 @@ public:
 					</storyboard>
 				</text>
 			</stackpanel>
-			)=====", &sysMap);
-		
-		mItemTemplate = std::shared_ptr<CarouselItemTemplate>(templ);
-		mItemTemplate->updateBindings(nullptr);
+			)=====",
+		  &sysMap);
 
-		mImage = std::make_shared<WebImageComponent>(mWindow);
-		setEntry(mImage, Vector2i(0, 0), false, false, Vector2i(1, 4));
-		
-		std::string desc; // = mGameInfo.points + " points";
-		
-		if (mGameInfo.scoreHardcore != mGameInfo.scoreSoftcore || mGameInfo.scoreHardcore == 0)
-			desc = Utils::String::format(_("%d of %d softcore points").c_str(), mGameInfo.scoreSoftcore, mGameInfo.possibleScore);
+	  mItemTemplate = std::shared_ptr<CarouselItemTemplate>(templ);
+	  mItemTemplate->updateBindings(nullptr);
 
-		if (mGameInfo.scoreHardcore != 0)
-		{
-			if (!desc.empty())
-				desc = desc + " - ";
+	  mImage = std::make_shared<WebImageComponent>(mWindow);
+	  setEntry(mImage, Vector2i(0, 0), false, false, Vector2i(1, 4));
 
-			desc = desc + Utils::String::format(_("%d of %d hardcore points").c_str(), mGameInfo.scoreHardcore, mGameInfo.possibleScore);
-		}
+	  std::string desc;   // = mGameInfo.points + " points";
 
-		// "42 of 75 softcore points"
-		
-	//	desc = mFileData ? mFileData->getSourceFileData()->getSystem()->getFullName() : mGameInfo.consoleName;
+	  if (mGameInfo.scoreHardcore != mGameInfo.scoreSoftcore || mGameInfo.scoreHardcore == 0)
+		  desc = Utils::String::format(_("%d of %d softcore points").c_str(), mGameInfo.scoreSoftcore, mGameInfo.possibleScore);
 
-		mSubstring = std::make_shared<TextComponent>(mWindow, desc, theme->TextSmall.font, theme->Text.color);
-		mSubstring->setOpacity(192);
+	  if (mGameInfo.scoreHardcore != 0)
+	  {
+		  if (!desc.empty())
+			  desc = desc + " - ";
 
-		setEntry(mItemTemplate, Vector2i(2, 1), false, true); // mText
-		setEntry(mSubstring, Vector2i(2, 2), false, true);
+		  desc = desc + Utils::String::format(_("%d of %d hardcore points").c_str(), mGameInfo.scoreHardcore, mGameInfo.possibleScore);
+	  }
 
-		const int percent = es_achievements_percent({ mGameInfo.wonAchievementsSoftcore, mGameInfo.wonAchievementsHardcore, mGameInfo.totalAchievements });
+	  // "42 of 75 softcore points"
 
-		char trstring[256];
-		snprintf(trstring, 256, _("%d%% (%d of %d)").c_str(), percent, mGameInfo.wonAchievementsSoftcore, mGameInfo.totalAchievements);
-		mProgress = std::make_shared<RetroAchievementProgress>(mWindow, mGameInfo.wonAchievementsSoftcore, mGameInfo.wonAchievementsHardcore, mGameInfo.totalAchievements, Utils::String::trim(trstring));
+	  //	desc = mFileData ? mFileData->getSourceFileData()->getSystem()->getFullName() : mGameInfo.consoleName;
 
-		setEntry(mProgress, Vector2i(3, 0), false, true, Vector2i(1, 4));
+	  mSubstring = std::make_shared<TextComponent>(mWindow, desc, theme->TextSmall.font, theme->Text.color);
+	  mSubstring->setOpacity(192);
 
-		const EsAchievementsRow place = es_achievements_row(Renderer::getScreenWidth(), Renderer::getScreenHeight(), theme->Text.font->getHeight(), mSubstring->getSize().y());
-		for (int line = 0; line < 4; ++line)
-			setRowHeightPerc(line, place.lines[line]);
+	  setEntry(mItemTemplate, Vector2i(2, 1), false, true);   // mText
+	  setEntry(mSubstring, Vector2i(2, 2), false, true);
 
-		setColWidthPerc(0, place.columns[0]);
-		setColWidthPerc(1, place.columns[1]);
-		setColWidthPerc(3, 0.25f);
+	  const int percent = es_achievements_percent({ mGameInfo.wonAchievementsSoftcore, mGameInfo.wonAchievementsHardcore, mGameInfo.totalAchievements });
 
-		mImage->setMaxSize(place.picture, place.picture);
-		mImage->setImage(ra.badge.empty() ? ":/cartridge.svg" : ra.badge);
+	  char trstring[256];
+	  snprintf(trstring, 256, _("%d%% (%d of %d)").c_str(), percent, mGameInfo.wonAchievementsSoftcore, mGameInfo.totalAchievements);
+	  mProgress = std::make_shared<RetroAchievementProgress>(mWindow, mGameInfo.wonAchievementsSoftcore, mGameInfo.wonAchievementsHardcore, mGameInfo.totalAchievements, Utils::String::trim(trstring));
 
-		
-		if (mFileData == nullptr)
-		{
-			mImage->setColorShift(0x80808080);
-			mImage->setOpacity(120);
-			mSubstring->setOpacity(120);
-			mProgress->setOpacity(120);
-		}
+	  setEntry(mProgress, Vector2i(3, 0), false, true, Vector2i(1, 4));
 
-		setSize(0, place.height);
-	}
+	  const EsAchievementsRow place = es_achievements_row(Renderer::getScreenWidth(), Renderer::getScreenHeight(), theme->Text.font->getHeight(), mSubstring->getSize().y());
+	  for (int line = 0; line < 4; ++line)
+		  setRowHeightPerc(line, place.lines[line]);
+
+	  setColWidthPerc(0, place.columns[0]);
+	  setColWidthPerc(1, place.columns[1]);
+	  setColWidthPerc(3, 0.25f);
+
+	  mImage->setMaxSize(place.picture, place.picture);
+	  mImage->setImage(ra.badge.empty() ? ":/cartridge.svg" : ra.badge);
+
+	  if (mFileData == nullptr)
+	  {
+		  mImage->setColorShift(0x80808080);
+		  mImage->setOpacity(120);
+		  mSubstring->setOpacity(120);
+		  mProgress->setOpacity(120);
+	  }
+
+	  setSize(0, place.height);
+  }
 
 	void onFocusGained() override 
 	{ 
@@ -287,11 +285,13 @@ GuiRetroAchievements::GuiRetroAchievements(Window* window, RetroAchievementInfo 
 		setTitleImage(image);
 	}
 
+	const auto files = AchievementPages::findGames();
 	for (auto game : ra.games)
 	{
 		ComponentListRow row;
 
-		auto itstring = std::make_shared<RetroAchievementEntry>(mWindow, game);		
+		const auto file = files.find(game.id);
+		auto itstring = std::make_shared<RetroAchievementEntry>(mWindow, game, file == files.cend() ? nullptr : file->second);
 		if (!game.id.empty())
 		{			
 			int gameId = Utils::String::toInteger(game.id);
@@ -308,18 +308,7 @@ GuiRetroAchievements::GuiRetroAchievements(Window* window, RetroAchievementInfo 
 
 	mMenu.getList()->setCursorChangedCallback([&](const CursorState& state) { updateHelpPrompts(); });
 
-	centerWindow();
-}
-
-void GuiRetroAchievements::centerWindow()
-{
-
-	if (Renderer::ScreenSettings::fullScreenMenus())
-		mMenu.setSize(Renderer::getScreenWidth(), Renderer::getScreenHeight());
-	else
-		mMenu.setSize(WINDOW_WIDTH, Renderer::getScreenHeight() * 0.901f);
-
-	mMenu.setPosition((Renderer::getScreenWidth() - mMenu.getSize().x()) / 2, (Renderer::getScreenHeight() - mMenu.getSize().y()) / 2);
+	AchievementPages::center(mMenu);
 }
 
 bool GuiRetroAchievements::input(InputConfig* config, Input input)
@@ -328,15 +317,9 @@ bool GuiRetroAchievements::input(InputConfig* config, Input input)
 	{
 		if (mMenu.getList()->size() > 0 && !mMenu.getList()->getSelected().empty())
 		{
-			auto file = getFileData(mMenu.getList()->getSelected());
+			auto file = AchievementPages::findGame(mMenu.getList()->getSelected());
 			if (file != nullptr)
-			{
-				Window* window = mWindow;
-				while (window->peekGui() && window->peekGui() != ViewController::get())
-					delete window->peekGui();
-
-				ViewController::get()->launch(file);
-			}
+				AchievementPages::launch(mWindow, file);
 		}
 
 		return true;
@@ -355,19 +338,4 @@ std::vector<HelpPrompt> GuiRetroAchievements::getHelpPrompts()
 		prompts.push_back(HelpPrompt("x", _("LAUNCH")));
 
 	return prompts;
-}
-
-FileData* GuiRetroAchievements::getFileData(const std::string& cheevosGameId)
-{
-	for (auto sys : SystemData::sSystemVector)
-	{
-		if (!sys->isCheevosSupported())
-			continue;
-
-		for (auto file : sys->getRootFolder()->getFilesRecursive(GAME))
-			if (file->getMetadata(MetaDataId::CheevosId) == cheevosGameId)
-				return file;
-	}
-
-	return nullptr;
 }
