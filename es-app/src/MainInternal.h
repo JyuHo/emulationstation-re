@@ -18,7 +18,7 @@ extern bool enable_startup_game;
 bool parseArgs(int argc, char* argv[]);
 void printHelp();
 bool verifyHomeFolderExists();
-bool loadSystemConfigFile(Window* window, const char** errorString);
+bool loadSystemConfigFile(Window* window, std::string& error);
 int setLocale(char* argv1);
 void signalHandler(int signum);
 void onExit();

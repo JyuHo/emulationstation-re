@@ -42,15 +42,21 @@ if ($film.HasExited) { Stop-WithLog "The video stopped by itself: $($film.ExitCo
 Save-Screen video
 if (-not $film.WaitForExit(30000)) { $film.Kill(); Stop-WithLog 'The video never ends' }
 
+function Show-FirstScreen($name, $seconds) {
+    $es = Start-Process screen-test\emulationstation.exe -ArgumentList $common -PassThru -RedirectStandardError errors.txt
+    $null = $es.Handle
+    Start-Sleep -Seconds $seconds
+    if ($es.HasExited) { Stop-WithLog "ES stopped by itself: $($es.ExitCode)" }
+    Save-Screen $name
+    $null = $es.CloseMainWindow()
+    if (-not $es.WaitForExit(20000)) { $es.Kill(); Stop-WithLog 'ES does not close' }
+}
+
+Show-FirstScreen no-game 8
+
 # two games that do nothing, to see the theme
 foreach ($game in 'nes\Un été.nes', 'megadrive\Game.md') {
     New-Item -ItemType File -Force "$userHome\ROMs\$game" | Out-Null
 }
-$es = Start-Process screen-test\emulationstation.exe -ArgumentList $common -PassThru -RedirectStandardError errors.txt
-$null = $es.Handle
-Start-Sleep -Seconds 20
-if ($es.HasExited) { Stop-WithLog "ES stopped by itself: $($es.ExitCode)" }
-Save-Screen first-screen
-$null = $es.CloseMainWindow()
-if (-not $es.WaitForExit(20000)) { $es.Kill(); Stop-WithLog 'ES does not close' }
+Show-FirstScreen first-screen 20
 Get-ChildItem -Recurse $userHome -Filter 'es_log.txt' | ForEach-Object { Get-Content $_ | Write-Host }

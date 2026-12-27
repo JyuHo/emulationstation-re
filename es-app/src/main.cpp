@@ -182,17 +182,9 @@ int main(int argc, char* argv[])
 	
 	threadPool->waitAllExcept(vlcInit); // Wait for what's necessary for loadSystemConfigFile
 
-	const char* errorMsg = NULL;
-	if (!loadSystemConfigFile(splashScreen && splashScreenProgress ? &window : nullptr, &errorMsg))
+	std::string errorMsg;
+	if (!loadSystemConfigFile(splashScreen && splashScreenProgress ? &window : nullptr, errorMsg))
 	{
-		// something went terribly wrong
-		if (errorMsg == NULL)
-		{
-			LOG(LogError) << "Unknown error occured while parsing system config file.";
-			Renderer::deinit();
-			return 1;
-		}
-
 		// we can't handle es_systems.cfg file problems inside ES itself, so display the error message then quit
 		window.pushGui(new GuiMsgBox(&window, errorMsg, _("QUIT"), [] { Utils::Platform::quitES(); }));
 	}
@@ -238,7 +230,7 @@ int main(int argc, char* argv[])
 	// tts
 	TextToSpeech::getInstance()->enable(Settings::getInstance()->getBool("TTS"), false);
 	
-	if (errorMsg == NULL)
+	if (errorMsg.empty())
 	{
 		if (splashScreen)
 			window.renderSplashScreen(_("Loading theme"));
