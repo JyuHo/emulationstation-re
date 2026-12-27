@@ -25,6 +25,7 @@ set(CORE_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/LocaleES.h # batocera
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemConf.h # batocera	
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemLocale.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/PostedFunctions.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/PowerSaver.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/Settings.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/Sound.h
@@ -266,10 +267,12 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowNotifications.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowRender.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowSplash.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowRenderSinden.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowGuns.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowShade.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowHelp.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowScreensaver.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowThread.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/PostedFunctions.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowTheme.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowMouse.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowStorage.cpp

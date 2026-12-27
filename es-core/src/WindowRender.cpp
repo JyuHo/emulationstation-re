@@ -1,173 +1,71 @@
+// What the window draws, in its order.
 #include "Window.h"
 
+#include "Scripting.h"
+#include "ThemeData.h"
+#include "components/AsyncNotificationComponent.h"
+#include "components/BatteryIndicatorComponent.h"
+#include "components/ControllerActivityComponent.h"
 #include "components/HelpComponent.h"
 #include "components/ImageComponent.h"
 #include "components/TextComponent.h"
-#include "resources/Font.h"
-#include "resources/TextureResource.h"
-#include "InputManager.h"
-#include "Log.h"
-#include "Scripting.h"
-#include <algorithm>
-#include <iomanip>
-#include "guis/GuiInfoPopup.h"
-#include "SystemConf.h"
-#include "LocaleES.h"
-#include "AudioManager.h"
-#include <SDL3/SDL_events.h>
-#include "ThemeData.h"
-#include <mutex>
-#include "components/AsyncNotificationComponent.h"
-#include "components/ControllerActivityComponent.h"
-#include "components/BatteryIndicatorComponent.h"
-#include "guis/GuiMsgBox.h"
 #include "components/VolumeInfoComponent.h"
-#include "Splash.h"
-#include "PowerSaver.h"
+#include "guis/GuiInfoPopup.h"
+#include "guis/GuiMsgBox.h"
 #include "renderers/Renderer.h"
-#include "utils/FileSystemUtil.h"
-#include <ctime>
-#include <SDL3/SDL_timer.h>
-#include "Paths.h"
-#include <thread>
-#include "../es-app/src/ApiSystem.h"
-#include "utils/StringUtil.h"
+#include "resources/Font.h"
 
-// NOLINTNEXTLINE(bugprone-throwing-static-initialization): fixed color table
-static std::vector<unsigned int> _gunAimColors = { 0xFFFFFF00, 0xFFFF00FF, 0xFF00FFFF, 0xFF0000FF, 0xFFFF0000, 0xFF00FF00 };
+#include <algorithm>
+#include <iterator>
+#include <utility>
 
-// Main window render pass.
-//
-// Draws the background, the GUI tree, notifications, the Sinden borders and
-// the splash overlay in the order expected by the renderer, then swaps the
-// buffers unless a nested GUI requested otherwise.
+std::vector<EsPage> Window::pages() const
+{
+	std::vector<EsPage> pages;
+	std::ranges::transform(mGuiStack, std::back_inserter(pages), [](GuiComponent* gui)
+	    { return EsPage{ gui->isKindOf<GuiMsgBox>() || gui->getTag() == "popup", gui->getTag() == "GuiLoading" }; });
+	return pages;
+}
+
 void Window::render()
 {
-	Transform4x4f transform = Transform4x4f::Identity();
+	const Transform4x4f transform = Transform4x4f::Identity();
 
 	mRenderedHelpPrompts = false;
 
 	if (mRenderOnlyTop)
 	{
-		if (mGuiStack.empty())
-			return;
-
-		// Keep the control center visible under its own confirmation dialogs.
-		size_t first = mGuiStack.size() - 1;
-		if (mGuiStack.size() > 1 &&
-		    (mGuiStack.back()->isKindOf<GuiMsgBox>() || mGuiStack.back()->getTag() == "popup"))
-			first = mGuiStack.size() - 2;
-
-		for (size_t i = first; i < mGuiStack.size(); ++i)
+		const auto all = pages();
+		for (size_t i = es_window_first_over_game({ all.data(), all.size() }); i < mGuiStack.size(); ++i)
 			mGuiStack[i]->render(transform);
-
 		return;
 	}
 
-	// draw only bottom and top of GuiStack (if they are different)
-	if (mGuiStack.size())
-	{
-		auto& bottom = mGuiStack.front();
-		auto& top = mGuiStack.back();
+	renderPages();
+	renderGunBorders();
 
-		auto renderBackdropBlur = [](GuiComponent* topGui)
-		{
-			if (!Settings::getInstance()->getBool("MenuBackdropBlur"))
-				return;
+	// A page of a small screen covers what is around it
+	const bool hasSurroundings = mGuiStack.size() < 2 || !Renderer::ScreenSettings::fullScreenMenus();
+	if (hasSurroundings && !mRenderedHelpPrompts)
+		mHelp->render(transform);
 
-			if (!topGui->isKindOf<GuiMsgBox>() && topGui->getTag() != "popup")
-				return;
+	renderStatistics();
 
-			Renderer::postProcessShader(":/shaders/kawase_blur_5pass.glslp", 0, 0,
-			    Renderer::getScreenWidth(), Renderer::getScreenHeight(), {});
-
-			Renderer::setMatrix(Transform4x4f::Identity());
-			Renderer::drawRect(0, 0, Renderer::getScreenWidth(), Renderer::getScreenHeight(), 0x00000050);
-		};
-
-		auto menuBackground = ThemeData::getMenuTheme()->Background;
-
-		// Don't render bottom if we have a MenuBackgroundShaderTextureCache
-		if (mMenuBackgroundShaderTextureCache == (unsigned int)-1)
-			bottom->render(transform);
-
-		if (bottom != top)
-		{
-			if ((top->getTag() == "GuiLoading") && mGuiStack.size() > 2)
-			{
-				mBackgroundOverlay->render(transform);
-				renderMenuBackgroundShader();
-
-				auto& middle = mGuiStack.at(mGuiStack.size() - 2);
-				if (middle != bottom)
-					middle->render(transform);
-
-				renderBackdropBlur(top);
-				top->render(transform);
-			}
-			else
-			{
-				if ((top->isKindOf<GuiMsgBox>() || top->getTag() == "popup") && mGuiStack.size() > 2)
-				{
-					auto& middle = mGuiStack.at(mGuiStack.size() - 2);
-					if (middle != bottom)
-						middle->render(transform);
-				}
-
-				mBackgroundOverlay->render(transform);
-				renderMenuBackgroundShader();
-
-				renderBackdropBlur(top);
-				top->render(transform);
-			}
-		}
-		else
-			resetMenuBackgroundShader();
-	}
-	else
-		resetMenuBackgroundShader();
-
-	renderSindenBorders();
-
-	if (mGuiStack.size() < 2 || !Renderer::ScreenSettings::fullScreenMenus())
-		if (!mRenderedHelpPrompts)
-			mHelp->render(transform);
-
-	// FPS overlay
-	if (Settings::DrawFramerate() && mFrameDataText)
-	{
-		Renderer::setMatrix(transform);
-		Renderer::drawSolidRectangle(40.f, 45.f, mFrameDataText->metrics.size.x() + 10.f, mFrameDataText->metrics.size.y() + 10.f, 0x00000080, 0xFFFFFF30, 2.0f, 3.0f);
-
-		auto trans = transform;
-		trans.translate(1, 1);
-		Renderer::setMatrix(trans);
-
-		mFrameDataText->setColor(0x000000FF);
-		mDefaultFonts.at(1)->renderTextCache(mFrameDataText.get());
-		Renderer::setMatrix(transform);
-
-		mFrameDataText->setColor(0xFFFF40FF);
-		mDefaultFonts.at(1)->renderTextCache(mFrameDataText.get());
-	}
-
-	// clock
-	if (Settings::DrawClock() && mClock && (mGuiStack.size() < 2 || !Renderer::ScreenSettings::fullScreenMenus()))
+	if (Settings::DrawClock() && mClock && hasSurroundings)
 		mClock->render(transform);
 
 	if (Settings::ShowControllerActivity() && mControllerActivity != nullptr && (mGuiStack.size() < 2 || !Renderer::isSmallScreen()))
 		mControllerActivity->render(transform);
 
-	if (mBatteryIndicator != nullptr && (mGuiStack.size() < 2 || !Renderer::ScreenSettings::fullScreenMenus()))
+	if (mBatteryIndicator != nullptr && hasSurroundings)
 		mBatteryIndicator->render(transform);
 
 	Renderer::setMatrix(transform);
 
-	unsigned int screensaverTime = (unsigned int)Settings::ScreenSaverTime();
-	if (mTimeSinceLastInput >= screensaverTime && screensaverTime != 0)
+	const auto screensaverTime = static_cast<unsigned int>(Settings::ScreenSaverTime());
+	if (es_rest_is_long(&mRest, screensaverTime))
 		startScreenSaver();
 
-	// Render notifications
 	if (!mRenderScreenSaver)
 	{
 		for (auto popup : mNotificationPopups)
@@ -176,33 +74,19 @@ void Window::render()
 		renderAsyncNotifications(transform);
 	}
 
-	// Always call the screensaver render function regardless of whether the screensaver is active
-	// or not because it may perform a fade on transition
+	// Even if it is not there: it can fade out
 	renderScreenSaver();
 
 	if (!mRenderScreenSaver)
-	{
 		for (auto extra : mScreenExtras)
 			extra->render(transform);
-	}
 
 	if (mVolumeInfo && Settings::VolumePopup())
 		mVolumeInfo->render(transform);
 
-	if (mTimeSinceLastInput >= screensaverTime && screensaverTime != 0)
-	{
-		if (mAllowSleep && (!mScreenSaver || mScreenSaver->allowSleep()))
-		{
-			// go to sleep
-			if (mSleeping == false)
-			{
-				mSleeping = true;
-				onSleep();
-			}
-		}
-	}
+	if (es_rest_falls_asleep(&mRest, screensaverTime, !mScreenSaver || mScreenSaver->allowSleep()))
+		Scripting::fireEvent("sleep");
 
-	// Render calibration dark background & text
 	if (mCalibrationText)
 	{
 		Renderer::setMatrix(transform);
@@ -210,53 +94,68 @@ void Window::render()
 		mCalibrationText->render(transform);
 	}
 
-	// Render guns aims
-	auto guns = InputManager::getInstance()->getGuns();
-	if (!mRenderScreenSaver && guns.size() && Settings::DrawGunCrosshair())
+	renderGunAims();
+}
+
+// Only the first page and the last one, with the shade between them. A small page leaves the one below visible
+void Window::renderPages()
+{
+	const auto all = pages();
+	std::vector<std::pair<EsLayer, size_t>> layers;
+	es_window_layers({ all.data(), all.size() }, mMenuBackgroundShaderTextureCache != (unsigned int)-1, &layers, [](void* out, EsLayer layer, size_t page)
+	    { static_cast<decltype(layers)*>(out)->emplace_back(layer, page); });
+
+	const Transform4x4f transform = Transform4x4f::Identity();
+	for (const auto& [layer, page] : layers)
 	{
-		auto margin = Renderer::setScreenMargin(0, 0);
-		Renderer::setMatrix(Transform4x4f::Identity());
-
-		if (mGunAimTexture == nullptr)
-			mGunAimTexture = TextureResource::get(":/gun.png", false, false, true, false);
-
-		if (mGunAimTexture->bind())
+		switch (layer)
 		{
-			for (auto gun : guns)
-			{
-				if (gun->isMouse())
-				{
-					continue;
-				}
-
-				if (gun->isLastTickElapsed())
-					continue;
-
-				int pointerSize = (Renderer::isVerticalScreen() ? Renderer::getScreenWidth() : Renderer::getScreenHeight()) / 32;
-
-				Vector2f topLeft = { gun->x() - pointerSize, gun->y() - pointerSize };
-				Vector2f bottomRight = { gun->x() + pointerSize, gun->y() + pointerSize };
-
-				auto aimColor = guns.size() == 1 ? 0xFFFFFFFF : _gunAimColors[gun->index() % _gunAimColors.size()];
-
-				if (gun->isLButtonDown() || gun->isRButtonDown())
-				{
-					auto mixIndex = (gun->index() + 3) % _gunAimColors.size();
-					auto invertColor = _gunAimColors[mixIndex];
-
-					aimColor = Renderer::mixColors(aimColor, invertColor, 0.5);
-				}
-
-				Renderer::Vertex vertices[4];
-				vertices[0] = { { topLeft.x(), topLeft.y() }, { 0.0f, 0.0f }, aimColor };
-				vertices[1] = { { topLeft.x(), bottomRight.y() }, { 0.0f, 1.0f }, aimColor };
-				vertices[2] = { { bottomRight.x(), topLeft.y() }, { 1.0f, 0.0f }, aimColor };
-				vertices[3] = { { bottomRight.x(), bottomRight.y() }, { 1.0f, 1.0f }, aimColor };
-
-				Renderer::drawTriangleStrips(&vertices[0], 4);
-			}
+		case EsLayer::Page:
+			mGuiStack[page]->render(transform);
+			break;
+		case EsLayer::Shade:
+			mBackgroundOverlay->render(transform);
+			renderMenuBackgroundShader();
+			break;
+		case EsLayer::Blur:
+			renderBlur();
+			break;
+		case EsLayer::NoShade:
+			resetMenuBackgroundShader();
+			break;
 		}
-
-		Renderer::setScreenMargin(margin.x(), margin.y());
 	}
+}
+
+void Window::renderBlur()
+{
+	if (!Settings::getInstance()->getBool("MenuBackdropBlur"))
+		return;
+
+	const int width = Renderer::getScreenWidth(), height = Renderer::getScreenHeight();
+	Renderer::postProcessShader(":/shaders/kawase_blur_5pass.glslp", 0, 0, width, height, {});
+	Renderer::setMatrix(Transform4x4f::Identity());
+	Renderer::drawRect(0, 0, width, height, 0x00000050);
+}
+
+// The text of F9, with its shadow
+void Window::renderStatistics()
+{
+	if (!Settings::DrawFramerate() || !mFrameDataText)
+		return;
+
+	const Transform4x4f transform = Transform4x4f::Identity();
+	const auto& size = mFrameDataText->metrics.size;
+	Renderer::setMatrix(transform);
+	Renderer::drawSolidRectangle(40.f, 45.f, size.x() + 10.f, size.y() + 10.f, 0x00000080, 0xFFFFFF30, 2.0f, 3.0f);
+
+	auto shadow = transform;
+	shadow.translate(1, 1);
+	Renderer::setMatrix(shadow);
+	mFrameDataText->setColor(0x000000FF);
+	mDefaultFonts.at(1)->renderTextCache(mFrameDataText.get());
+
+	Renderer::setMatrix(transform);
+	mFrameDataText->setColor(0xFFFF40FF);
+	mDefaultFonts.at(1)->renderTextCache(mFrameDataText.get());
 }

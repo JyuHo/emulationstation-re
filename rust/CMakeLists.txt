@@ -1447,6 +1447,11 @@ if(ES_TESTS)
     target_link_libraries(es-rust-window-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-window-parity-tests COMMAND es-rust-window-parity-tests)
 
+    add_executable(es-rust-main-window-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/main_window_parity_tests.cpp)
+    target_include_directories(es-rust-main-window-parity-tests PRIVATE ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-main-window-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-main-window-parity-tests COMMAND es-rust-main-window-parity-tests)
+
     add_executable(es-rust-frame-probe-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/frame_probe_parity_tests.cpp)
     target_include_directories(es-rust-frame-probe-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
     target_link_libraries(es-rust-frame-probe-parity-tests PRIVATE es-rust)

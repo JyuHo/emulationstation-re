@@ -1322,6 +1322,12 @@ if(ES_TESTS)
     target_link_libraries(es-core-zip-tests PRIVATE es-rust)
     add_test(NAME es-core-zip-tests COMMAND es-core-zip-tests)
 
+    add_executable(es-core-posted-functions-tests
+        ${CMAKE_SOURCE_DIR}/es-core/tests/posted_functions_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/PostedFunctions.cpp)
+    target_include_directories(es-core-posted-functions-tests PRIVATE ${CMAKE_SOURCE_DIR}/es-core/src)
+    add_test(NAME es-core-posted-functions-tests COMMAND es-core-posted-functions-tests)
+
     add_executable(es-core-full-disk-tests
         ${CMAKE_SOURCE_DIR}/es-core/tests/full_disk_tests.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemArchive.cpp

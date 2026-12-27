@@ -18,6 +18,7 @@
 #include "ThreadedHasher.h"
 #include "watchers/WatchersManager.h"
 #include "Window.h"
+#include "es_rust_main_window.h"
 #include "romm/RommMediaCache.h"
 #include "romm/RommPlaySessions.h"
 #include "romm/RommSaves.h"
@@ -49,21 +50,11 @@ void runMainLoop(Window& window, SystemScreenSaver& screensaver)
 		int screenSaverTimeout = screensaver.getNextUpdateTimeout();
 		bool screenSaverWait = screenSaverTimeout > 0;
 
-		bool ps_standby =
-		    !screenSaverWait &&
-		    PowerSaver::getState() &&
-		    (int)SDL_GetTicks() - ps_time > PowerSaver::getMode();
+		const EsPowerSaver powerSaver = { PowerSaver::getMode(), PowerSaver::getTimeout() };
+		const EsWait wait = es_loop_wait(screenSaverTimeout, PowerSaver::getState() ? &powerSaver : nullptr, static_cast<int>(SDL_GetTicks()) - ps_time);
+		const bool ps_standby = wait.isStandby;
 
-		int eventResult;
-
-		if (screenSaverWait)
-			eventResult = SDL_WaitEventTimeout(&event, screenSaverTimeout);
-		else if (ps_standby)
-			eventResult = SDL_WaitEventTimeout(&event, PowerSaver::getTimeout());
-		else
-			eventResult = SDL_PollEvent(&event);
-
-		if (eventResult)
+		if (wait.time != 0 ? SDL_WaitEventTimeout(&event, wait.time) : SDL_PollEvent(&event))
 		{
 			// PowerSaver can push events to exit SDL_WaitEventTimeout immediatly
 			// Reset this event's state
@@ -165,19 +156,9 @@ void runMainLoop(Window& window, SystemScreenSaver& screensaver)
 			TRYCATCH("Window.render", window.render())
 		}
 
-		int fpsLimit = Settings::FpsLimit();
-		// A skipped frame has no swap to wait on vsync: pace it at 60 Hz instead of spinning
-		if (fpsLimit > 0 || !drawFrame)
-		{
-			int frameTime = fpsLimit > 0 ? (1000 + fpsLimit / 2) / fpsLimit : 16;
-			int processDuration = SDL_GetTicks() - curTime;
-			if (processDuration < frameTime)
-			{
-				int timeToWait = frameTime - processDuration;
-				if (timeToWait > 0 && timeToWait < 100)
-					SDL_Delay(timeToWait);
-			}
-		}
+		// A skipped frame has no swap to wait on vsync: it is paced instead of spinning
+		if (const int pause = es_loop_pause(Settings::FpsLimit(), drawFrame, static_cast<int>(SDL_GetTicks()) - curTime))
+			SDL_Delay(pause);
 
 		if (drawFrame)
 		{
