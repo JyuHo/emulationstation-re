@@ -23,8 +23,7 @@ public:
 
 	static std::shared_ptr<TextureResource> get(const std::string& path, bool tile = false, bool linear = false, bool forceLoad = false, bool dynamic = true, bool asReloadable = true, const MaxSizeInfo* maxSize = nullptr, const std::string& shareId = "");
 	static void cleanupTextureResourceCache();
-	
-	void initFromPixels(unsigned char* dataRGBA, size_t width, size_t height);
+
 	void updateFromExternalPixels(unsigned char* dataRGBA, size_t width, size_t height);
 	void initFromMemory(const char* file, size_t length);
 
@@ -38,7 +37,6 @@ public:
 
 	bool isLoaded() const;
 	bool isTiled() const;
-	void prioritize() const;
 	void setRequired(bool value) const;
 	bool isScalable() const;
 

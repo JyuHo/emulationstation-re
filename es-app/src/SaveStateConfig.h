@@ -44,7 +44,6 @@ class SaveStateConfig
 
 	bool equals(const std::shared_ptr<SaveStateConfig>& pOther);
 
-	bool isDefaultConfig(SystemData* system);
 	bool isActiveConfig(FileData* system);
 
 	std::string directory;   // with {{system}}, {{emulator}} and {{core}}: see getDirectory

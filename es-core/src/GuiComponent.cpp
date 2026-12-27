@@ -203,12 +203,6 @@ bool GuiComponent::applyStoryboard(const ThemeData::ThemeElement* elem, const st
 	return selectStoryboard(name);
 }
 
-void GuiComponent::stopStoryboard()
-{
-	if (mStoryboardAnimator)
-		mStoryboardAnimator->stop();
-}
-
 void GuiComponent::startStoryboard()
 {
 	if (mStoryboardAnimator)

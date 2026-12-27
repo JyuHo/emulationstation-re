@@ -82,11 +82,6 @@ class TextureData
 		return mTile;
 	}
 
-	unsigned char* getDataRGBA()
-	{
-		return mDataRGBA;
-	}
-
 	void setMaxSize(const MaxSizeInfo& maxSize);
 	bool isMaxSizeValid();
 

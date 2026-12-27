@@ -28,8 +28,10 @@ public:
 	float y();
 
 	bool isLButtonDown() { return mLButtonDown; }
-	bool isRButtonDown() { return mRButtonDown; }
-	bool isMButtonDown() { return mMButtonDown; }
+	bool isRButtonDown()
+	{
+		return mRButtonDown;
+	}
 
 	bool isStartButtonDown() { return mStartButtonDown; }
 	bool isSelectButtonDown() { return mSelectButtonDown; }
@@ -81,8 +83,6 @@ public:
 	std::string& name() { return mName; }
 	bool needBorders() { return mNeedBorders; }
 	bool isMouse() { return m_isMouse; }
-
-	Stabilizer* getStabilizer();
 
 	bool isLastTickElapsed();
 

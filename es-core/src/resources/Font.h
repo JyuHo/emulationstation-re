@@ -35,7 +35,6 @@ enum Alignment
 	ALIGN_BOTTOM = 4
 };
 
-
 //A TrueType Font renderer that uses FreeType and OpenGL.
 //The library is automatically initialized when it's needed.
 class Font : public IReloadable
@@ -225,7 +224,6 @@ public:
 	void setColor(unsigned int color);
 	void setColors(unsigned int color, unsigned int extraColor);
 
-	void setRenderingGlow(bool glow) { renderingGlow = glow; }
 	void setCustomShader(Renderer::ShaderInfo* shader) { if (shader == nullptr) customShader.path = ""; else customShader = *shader; }
 
 	friend Font;

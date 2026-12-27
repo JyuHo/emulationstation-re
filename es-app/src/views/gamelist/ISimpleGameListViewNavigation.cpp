@@ -42,18 +42,6 @@ void ISimpleGameListView::moveToFolder(FolderData* folder)
 		setCursor(cursor);
 }
 
-FolderData* ISimpleGameListView::getCurrentFolder()
-{
-	if (mCursorStack.size())
-	{
-		auto top = mCursorStack.top();
-		if (top->getType() == FOLDER)
-			return (FolderData*)top;
-	}
-
-	return nullptr;
-}
-
 // The cursor stack holds the folders that were entered. Leaving one pops the stack and shows the
 // parent folder list again; the playlists and collections have no parent system entry, so the
 // parent group system is used to fill the gap, and the theme's "back" sound confirms the move.

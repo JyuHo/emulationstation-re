@@ -124,21 +124,6 @@ void AudioManager::registerSound(std::shared_ptr<Sound>& sound)
 	sSoundVector.push_back(sound);
 }
 
-void AudioManager::unregisterSound(std::shared_ptr<Sound>& sound)
-{
-	getInstance();
-	for (unsigned int i = 0; i < sSoundVector.size(); i++)
-	{
-		if (sSoundVector.at(i) == sound)
-		{
-			sSoundVector[i]->stop();
-			sSoundVector.erase(sSoundVector.cbegin() + i);
-			return;
-		}
-	}
-	LOG(LogWarning) << "AudioManager Error - tried to unregister a sound that wasn't registered!";
-}
-
 void AudioManager::play()
 {
 	getInstance();

@@ -35,8 +35,10 @@ public:
 	void stop();
 
 	// Metadata assets will be resolved before calling the accept callback (e.g. result.mdl's "image" is automatically downloaded and properly set).
-	inline void setAcceptCallback(const std::function<void(const ScraperSearchResult&)>& acceptCallback) { mAcceptCallback = acceptCallback; }
-	inline void setSkipCallback(const std::function<void()>& skipCallback) { mSkipCallback = skipCallback; };
+	inline void setAcceptCallback(const std::function<void(const ScraperSearchResult&)>& acceptCallback)
+	{
+		mAcceptCallback = acceptCallback;
+	}
 	inline void setCancelCallback(const std::function<void()>& cancelCallback) { mCancelCallback = cancelCallback; }
 
 	inline void setSearchStartingCallback(const std::function<void()>& searchStartingCallback) { mSearchStartingCallback = searchStartingCallback; }

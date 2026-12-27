@@ -12,8 +12,6 @@ class ButtonComponent : public GuiComponent
 public:
 	ButtonComponent(Window* window, const std::string& text = "", const std::string& helpText = "", const std::function<void()>& func = nullptr, bool upperCase = true);
 
-	void setPressedFunc(std::function<void()> f);
-
 	void setEnabled(bool enable);
 
 	bool input(InputConfig* config, Input input) override;

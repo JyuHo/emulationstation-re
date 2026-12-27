@@ -178,38 +178,18 @@ class ImageGridComponent : public IList<ImageGridData, T>
 	// Empty = original insertion order. Theme: <sortBy>name</sortBy> and <sortDescending>true</sortDescending>
 	void setSortBy(const std::string& property, bool descending = false);
 
-	const std::string& getSortBy() const
-	{
-		return mSortBy;
-	}
-
 	// Groups always placed at the end, in the given order, regardless of how groups are sorted (e.g. {"collections"}).
 	// Case-insensitive comparison with the value of the groupBy property. To be called by the code that fills the grid.
 	void setGroupsAtEnd(const std::vector<std::string>& labels);
-
-	const std::vector<std::string>& getGroupsAtEnd() const
-	{
-		return mGroupsAtEnd;
-	}
 
 	// Groups always placed at the start, in the given order (e.g. {"favorites"}), before all the others.
 	// Case-insensitive comparison with the value of the groupBy property.
 	// Theme: <groupsAtStart>favorites;recent</groupsAtStart> and <groupsAtEnd>collections;other</groupsAtEnd>
 	void setGroupsAtStart(const std::vector<std::string>& labels);
 
-	const std::vector<std::string>& getGroupsAtStart() const
-	{
-		return mGroupsAtStart;
-	}
-
 	// Band mode (Netflix / Prime Video style): each group fits on a single row that scrolls horizontally,
 	// the bands scroll vertically. No effect if groups are not active. Theme: <groupBands>true</groupBands>
 	void setGroupBands(bool bands);
-
-	bool getGroupBands() const
-	{
-		return mOptions->hasBands;
-	}
 
   protected:
 	void onCursorChanged(const CursorState& state) override;

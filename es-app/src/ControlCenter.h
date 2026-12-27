@@ -73,7 +73,6 @@ class ControlCenter
 	void createSaveState();
 	void sendMelonDSState(int slot);
 	void sendMelonDSSave(int slot);
-	void captureMelonDSScreenshot(int slot);
 
 	struct SaveEntry
 	{

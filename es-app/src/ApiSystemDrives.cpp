@@ -45,17 +45,6 @@
 #include "ApiSystemScripts.h"
 */
 
-std::vector<std::string> ApiSystem::getEjectableDrives()
-{
-	return executeEnumerationScript("batocera-storage-manager list_ejectable");
-}
-
-bool ApiSystem::ejectDrive(const std::string& mountPath)
-{
-	std::string cmd = "batocera-storage-manager eject \"" + mountPath + "\"";
-	return executeScript(cmd);
-}
-
 bool ApiSystem::mergeDrive(const std::string& mountPath)
 {
 	std::string cmd = "batocera-storage-manager merge \"" + mountPath + "\"";

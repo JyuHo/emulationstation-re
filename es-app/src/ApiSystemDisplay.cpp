@@ -58,19 +58,9 @@ std::vector<std::string> ApiSystem::getVideoModes(const std::string output)
 	}
 }
 
-std::vector<std::string> ApiSystem::getAvailableVideoOutputDevices()
-{
-	return executeEnumerationScript("batocera-config lsoutputs");
-}
-
 std::vector<std::string> ApiSystem::getAvailableAudioOutputDevices()
 {
 	return SystemServices::Audio::outputs();
-}
-
-std::string ApiSystem::getCurrentAudioOutputDevice()
-{
-	return SystemServices::Audio::currentOutput();
 }
 
 // NOLINTNEXTLINE(performance-unnecessary-value-param)
@@ -84,11 +74,6 @@ bool ApiSystem::setAudioOutputDevice(std::string selected)
 std::vector<std::string> ApiSystem::getAvailableAudioOutputProfiles()
 {
 	return SystemServices::Audio::profiles();
-}
-
-std::string ApiSystem::getCurrentAudioOutputProfile()
-{
-	return SystemServices::Audio::currentProfile();
 }
 
 // NOLINTNEXTLINE(performance-unnecessary-value-param)

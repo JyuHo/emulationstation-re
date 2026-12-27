@@ -78,7 +78,6 @@ class VideoVlcComponent : public VideoComponent
 		mFilm->effect = effect;
 	}
 
-	bool getLinearSmooth() { return mLinearSmooth; }
 	void setLinearSmooth(bool value = true) { mLinearSmooth = value; }
 
 	void setRoundCorners(float value) override;

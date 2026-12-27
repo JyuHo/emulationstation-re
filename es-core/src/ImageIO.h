@@ -7,7 +7,6 @@
 #include "math/Vector2f.h"
 #include "math/Vector2i.h"
 
-
 class MaxSizeInfo
 {
 public:
@@ -25,8 +24,10 @@ public:
 	const float y() const { return mSize.y(); }
 	const Vector2f& size() const { return mSize; }
 
-	const bool externalZoom() const { return mExternalZoom; }
-	const bool isExternalZoomKnown() const { return mExternalZoomKnown; }
+	const bool externalZoom() const
+	{
+		return mExternalZoom;
+	}
 
 private:
 	MaxSizeInfo() : mSize(Vector2f(0, 0)), mExternalZoom(false), mExternalZoomKnown(false) { }

@@ -58,11 +58,6 @@ struct UserSummary
 {
 	std::string Username;
 
-	std::string getBadge()
-	{
-		return "https://retroachievements.org" + UserPic;
-	}
-
 	int RecentlyPlayedCount;
 	std::vector<RecentGame> RecentlyPlayed;
 	std::string MemberSince;

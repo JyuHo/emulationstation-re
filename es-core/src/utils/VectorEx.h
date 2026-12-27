@@ -67,7 +67,6 @@ namespace VectorHelper
 		return result;
 	}
 
-
 	template <typename StructType>
 	static std::vector<StructType> where(const std::vector<StructType>& instances, const std::function<bool(StructType)>& fieldChooser)
 	{
@@ -127,19 +126,6 @@ public:
 	VectorEx<T> where(const std::function<bool(T)>& fieldChooser) const { return VectorHelper::where(*this, fieldChooser); }
 	T* firstOrDefault(const std::function<bool(T)>& fieldChooser) const { return VectorHelper::firstOrDefault(*this, fieldChooser); }
 
-	template <typename FieldSelectorUnaryFn>
-	VectorEx<T> orderBy(const FieldSelectorUnaryFn& fieldChooser, bool ascending = true) const
-	{
-		VectorEx<T> ret(*this);
-
-		if (ascending)
-			std::sort(ret.begin(), ret.end(), [fieldChooser](T a, T b) { return fieldChooser(a) < fieldChooser(b); });
-		else
-			std::sort(ret.begin(), ret.end(), [fieldChooser](T a, T b) { return fieldChooser(b) < fieldChooser(a); });
-
-		return ret;
-	}
-	
 	template <typename FieldSelectorUnaryFn>
 	auto groupBy(const FieldSelectorUnaryFn& fieldChooser) const
 		->VectorEx<std::pair<decltype(fieldChooser(T())), VectorEx<T>>> // For C++ 11

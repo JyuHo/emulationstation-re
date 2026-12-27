@@ -69,8 +69,7 @@ public:
 	Vector2f		getOrigin() const; // origin as a percentage of this image (e.g. (0, 0) is top left, (0.5, 0.5) is the center)
 	void			setOrigin(float originX, float originY);
 	inline void		setOrigin(Vector2f origin) { setOrigin(origin.x(), origin.y()); }
-	
-	Vector2f		getRotationOrigin() const; // rotation origin as a percentage of this image (e.g. (0, 0) is top left, (0.5, 0.5) is the center)
+
 	void			setRotationOrigin(float originX, float originY);
 	inline void		setRotationOrigin(Vector2f origin) { setRotationOrigin(origin.x(), origin.y()); }
 
@@ -78,20 +77,19 @@ public:
 	virtual void	setSize(const Vector2f& size) { setSize(size.x(), size.y()); }
 	virtual void	setSize(float w, float h);
 
-	float			getRotation() const;
 	void			setRotation(float rotation);
-	inline void		setRotationDegrees(float rotation) { setRotation((float)ES_DEG_TO_RAD(rotation)); }
-	float			getRotationDegrees() const;
+	inline void setRotationDegrees(float rotation)
+	{
+		setRotation((float)ES_DEG_TO_RAD(rotation));
+	}
 
 	virtual Vector2f getRotationSize() const { return getSize(); };
 
 	float			getScale() const;
 	virtual void	setScale(float scale);
 
-	Vector2f		getScaleOrigin() const;
 	void			setScaleOrigin(const Vector2f& scaleOrigin);
 
-	Vector2f		getScreenOffset() const;
 	void			setScreenOffset(const Vector2f& screenOffset);
 
 	float			getZIndex() const;
@@ -112,7 +110,6 @@ public:
 	virtual std::string getValue() const;
 	virtual void	setValue(const std::string& value);
 
-	virtual Vector4f getPadding() { return mPadding; }
 	virtual void setPadding(const Vector4f padding);
 
 	virtual void	setColor(unsigned int color) {};
@@ -146,7 +143,6 @@ public:
 	void updateHelpPrompts();
 	virtual HelpStyle getHelpStyle();
 
-
 	virtual ThemeData::ThemeElement::Property getProperty(const std::string name);
 	virtual void	setProperty(const std::string name, const ThemeData::ThemeElement::Property& value);
 
@@ -157,9 +153,7 @@ public:
 	void			animateTo(Vector2f from, unsigned int flags = AnimateFlags::OPACITY | AnimateFlags::SCALE, int delay = 350) { animateTo(from, from, flags, delay); }
 
 	// hard-coded animations
-	bool			isAnimationPlaying(unsigned char slot) const;
-	bool			isAnimationReversed(unsigned char slot) const;
-	int				getAnimationTime(unsigned char slot) const;
+	bool isAnimationPlaying(unsigned char slot) const;
 	void			setAnimation(Animation* animation, int delay = 0, std::function<void()> finishedCallback = nullptr, bool reverse = false, unsigned char slot = 0);
 	bool			stopAnimation(unsigned char slot);
 	bool			cancelAnimation(unsigned char slot); // Like stopAnimation, but doesn't call finishedCallback - only removes the animation, leaving things in their current state.  Returns true if successful (an animation was in this slot).
@@ -174,8 +168,7 @@ public:
 	virtual bool	selectStoryboard(const std::string& name = "");
 	virtual void	deselectStoryboard(bool restoreinitialProperties = true);
 	virtual void	startStoryboard();
-	void			pauseStoryboard();
-	void			stopStoryboard();
+	void pauseStoryboard();
 	void			enableStoryboardProperty(const std::string& name, bool enable);
 	bool			currentStoryBoardHasProperty(const std::string& propertyName);
 	virtual bool	storyBoardExists(const std::string& name = "", const std::string& propertyName = "");
@@ -229,8 +222,6 @@ public:
 	Vector4f getClientRect() const;
 
 	void			setAmbientOpacity(unsigned char opacity);
-
-	std::map<std::string, ThemeStoryboard*>& getStoryBoards() { return mStoryBoards; };
 
 	void loadThemedChildren(const ThemeData::ThemeElement* elem);
 

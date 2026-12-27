@@ -28,12 +28,6 @@ namespace Renderer
 		extern Vector2i screenMargin;
 		extern int currentFrame;
 
-		inline void syncWindowGeometry(SDL_Window* window, int width, int height)
-		{
-			sdlWindow = window;
-			windowWidth = width;
-			windowHeight = height;
-		}
 	}   // namespace Internal
 }   // namespace Renderer
 

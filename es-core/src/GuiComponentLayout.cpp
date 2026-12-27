@@ -53,11 +53,6 @@ void GuiComponent::setOrigin(float x, float y)
 	onOriginChanged();
 }
 
-Vector2f GuiComponent::getRotationOrigin() const
-{
-	return mRotationOrigin;
-}
-
 void GuiComponent::setRotationOrigin(float x, float y)
 {
 	auto origin = Vector2f(x, y);
@@ -105,16 +100,6 @@ void GuiComponent::setPadding(const Vector4f padding)
 		recalcChildrenLayout();
 }
 
-float GuiComponent::getRotation() const
-{
-	return mRotation;
-}
-
-float GuiComponent::getRotationDegrees() const
-{
-	return ES_RAD_TO_DEG(mRotation);
-}
-
 void GuiComponent::setRotation(float rotation)
 {
 	if (rotation == mRotation)
@@ -138,11 +123,6 @@ void GuiComponent::setScale(float scale)
 	onScaleChanged();
 }
 
-Vector2f GuiComponent::getScaleOrigin() const
-{
-	return mScaleOrigin;
-}
-
 void GuiComponent::setScaleOrigin(const Vector2f& scaleOrigin)
 {
 	if (scaleOrigin == mScaleOrigin)
@@ -150,11 +130,6 @@ void GuiComponent::setScaleOrigin(const Vector2f& scaleOrigin)
 
 	mScaleOrigin = scaleOrigin;
 	onScaleOriginChanged();
-}
-
-Vector2f GuiComponent::getScreenOffset() const
-{
-	return mScreenOffset;
 }
 
 void GuiComponent::setScreenOffset(const Vector2f& screenOffset)

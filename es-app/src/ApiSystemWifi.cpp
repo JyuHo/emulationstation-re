@@ -87,16 +87,6 @@ std::string ApiSystem::getIpAddress()
 	return result;
 }
 
-bool ApiSystem::enableBluetooth()
-{
-	return SystemServices::Bluetooth::setPowered(true);
-}
-
-bool ApiSystem::disableBluetooth()
-{
-	return SystemServices::Bluetooth::setPowered(false);
-}
-
 bool ApiSystem::connectBluetoothDevice(const std::string& deviceName)
 {
 	return SystemServices::Bluetooth::connect(deviceName);

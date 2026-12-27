@@ -27,12 +27,6 @@ Vector2f GridTileComponent::getDefaultTileSize()
 	return screen * 0.22f;
 }
 
-Vector2f GridTileComponent::getSelectedTileSize() const
-{
-	const float* size = mOptions->looks[ES_TILE_DEFAULT].size;
-	return Vector2f(size[0], size[1]) * 1.2f;
-}
-
 bool GridTileComponent::isSelected() const
 {
 	return es_tile_is_selected(state());

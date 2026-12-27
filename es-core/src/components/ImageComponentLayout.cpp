@@ -24,11 +24,6 @@ void ImageComponent::setTarget(float width, float height)
 	mPicture->target[1] = height;
 }
 
-void ImageComponent::setTargetIsMax()
-{
-	mPicture->isMax = true;
-}
-
 bool ImageComponent::getTargetIsMax()
 {
 	return mPicture->isMax;
