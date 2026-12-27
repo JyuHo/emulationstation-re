@@ -67,10 +67,13 @@ void GuiCollectionSystemsOptions::addCollectionCreation()
 			const std::string& name = *it;
 			s->addEntry(Utils::String::toUpper(name), false, [name, this, dynamicCollection]
 			    {
+				// It deletes this page: the row must end its work before
+				mWindow->postToUiThread([name, this, dynamicCollection]
+				    {
 					if (dynamicCollection)
 						createFilterCollection(name, false);
 					else
-						createCollection(name); });
+						createCollection(name); }); });
 		}
 
 		mWindow->pushGui(s);
@@ -90,9 +93,8 @@ void GuiCollectionSystemsOptions::createCollection(const std::string& inName)
 	SystemData* newSys = CollectionSystemManager::get()->addNewCustomCollection(name);
 	customOptionList->add(name, name, true);
 
-	std::string outAuto = Utils::String::vectorToCommaString(autoOptionList->getSelectedObjects());
 	std::string outCustom = Utils::String::vectorToCommaString(customOptionList->getSelectedObjects());
-	updateSettings(outAuto, outCustom);
+	updateSettings(outCustom);
 
 	ViewController::get()->goToSystemView(newSys);
 

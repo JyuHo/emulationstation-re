@@ -8,6 +8,7 @@
 #include "SystemData.h"
 #include "Window.h"
 #include "components/OptionListComponent.h"
+#include "guis/CollectionsPageNames.h"
 #include "utils/StringUtil.h"
 #include "views/ViewController.h"
 
@@ -17,10 +18,9 @@ void GuiCollectionSystemsOptions::addSaveHandlers()
 {
 	addSaveFunc([this]
 	    {
-		std::string newAutoSettings = Utils::String::vectorToCommaString(autoOptionList->getSelectedObjects());
 		std::string newCustomSettings = Utils::String::vectorToCommaString(customOptionList->getSelectedObjects());
 
-		bool dirty = Settings::getInstance()->setString("CollectionSystemsAuto", newAutoSettings);
+		bool dirty = saveCollectionsPageNames("CollectionSystemsAuto", ',', mAutomaticNames, autoOptionList->getSelectedObjects());
 		dirty |= Settings::getInstance()->setString("CollectionSystemsCustom", newCustomSettings);
 
 		if (dirty)

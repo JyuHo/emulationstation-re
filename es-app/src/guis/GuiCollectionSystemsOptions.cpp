@@ -3,6 +3,7 @@
 
 #include "components/OptionListComponent.h"
 #include "components/SwitchComponent.h"
+#include "guis/CollectionsPageNames.h"
 #include "guis/GuiSettings.h"
 #include "guis/GuiTextEditPopupKeyboard.h"
 #include "guis/GuiTextEditPopup.h"
@@ -35,9 +36,9 @@ void GuiCollectionSystemsOptions::initializeMenu()
 GuiCollectionSystemsOptions::~GuiCollectionSystemsOptions()
 {
 }
-void GuiCollectionSystemsOptions::updateSettings(const std::string& newAutoSettings, const std::string& newCustomSettings)
+void GuiCollectionSystemsOptions::updateSettings(const std::string& newCustomSettings)
 {
-	bool dirty = Settings::getInstance()->setString("CollectionSystemsAuto", newAutoSettings);
+	bool dirty = saveCollectionsPageNames("CollectionSystemsAuto", ',', mAutomaticNames, autoOptionList->getSelectedObjects());
 	dirty |= Settings::getInstance()->setString("CollectionSystemsCustom", newCustomSettings);
 
 	if (dirty)
