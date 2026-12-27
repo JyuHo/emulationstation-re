@@ -182,7 +182,7 @@ namespace es::launcher::reference
 		const Settings& s = ctx.settings;
 		YamlFile yaml;
 
-		// The features are per controller; the keys are spelled out so build_es_features.py finds them.
+		// The features are per controller; the keys are spelled out so check_es_features.py finds them.
 		constexpr std::string_view controllerKeys[] = {
 			"rpcs3_controller1",
 			"rpcs3_controller2",
