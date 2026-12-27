@@ -64,8 +64,9 @@ int FileFilterIndex::showFile(FileData* game)
 	if (keepGoing && !mTextFilter.empty())
 		return textScore;
 
+	// a collection that is only limited to some systems: it has all their games
 	if (mTextFilter.empty() && !hasFilter)
-		return 0;
+		return 1;
 
 	return keepGoing ? 1 : 0;
 }
