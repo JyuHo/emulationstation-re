@@ -372,6 +372,8 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataTheme.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataEmulator.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataCounts.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataGroupFolders.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataGroupMembers.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataGroups.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataSettings.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataProperty.cpp

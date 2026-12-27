@@ -138,6 +138,7 @@ mod steam;
 mod strips;
 mod system_config;
 mod system_extras;
+mod system_groups;
 mod system_view;
 mod systems;
 mod tables;
