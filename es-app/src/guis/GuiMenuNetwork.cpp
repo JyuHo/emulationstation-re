@@ -1,9 +1,31 @@
+#include "WifiSlots.h"
 #include "guis/GuiMenuInternal.h"
+
+#include <memory>
+#include <thread>
 
 using namespace GuiMenuInternal;
 
 // Network settings: addresses, hostname and wifi enablement. Rust gives the order of the rows
 // (rust/es-utils/src/settings_page/computer.rs).
+
+// Without internet the answer takes some seconds: the page does not wait for it
+static void showInternetState(Window* window, GuiSettings* page, const std::weak_ptr<TextComponent>& status)
+{
+	std::thread([window, page, status]
+	    {
+		const bool isConnected = ApiSystem::getInstance()->ping();
+		window->postToUiThread([page, status, isConnected]
+		    {
+			// the text goes away with its page
+			const auto text = status.lock();
+			if (text == nullptr)
+				return;
+
+			text->setText(isConnected ? _("CONNECTED") : _("NOT CONNECTED"));
+			page->getMenu().updateSize(); }); })
+	    .detach();
+}
 
 void GuiMenuPages::openNetworkSettings(bool selectWifiEnable)
 {
@@ -28,8 +50,9 @@ void GuiMenuPages::addNetworkState(GuiSettings* s)
 	auto ip = std::make_shared<TextComponent>(mWindow, ApiSystem::getInstance()->getIpAddress(), font, color);
 	s->addWithLabel(_("IP ADDRESS"), ip);
 
-	auto status = std::make_shared<TextComponent>(mWindow, ApiSystem::getInstance()->ping() ? _("CONNECTED") : _("NOT CONNECTED"), font, color);
+	auto status = std::make_shared<TextComponent>(mWindow, "...", font, color);
 	s->addWithLabel(_("INTERNET STATUS"), status);
+	showInternetState(mWindow, s, status);
 }
 
 void GuiMenuPages::addNetworkHostName(GuiSettings* s)
@@ -52,77 +75,46 @@ void GuiMenuPages::addNetworkWifi(GuiSettings* s, bool selectWifiEnable)
 		return;
 
 	// NetworkManager owns the radio state; the setting only mirrors it
-	const bool baseWifiEnabled = SystemServices::Wifi::isEnabled();
-	Window* window = mWindow;
+	const bool isEnabled = SystemServices::Wifi::isEnabled();
+	auto enabled = std::make_shared<SwitchComponent>(mWindow);
+	enabled->setState(isEnabled);
+	s->addWithLabel(_("ENABLE WI-FI"), enabled, selectWifiEnable);
 
-	// Wifi enable
-	auto enable_wifi = std::make_shared<SwitchComponent>(mWindow);
-	enable_wifi->setState(baseWifiEnabled);
-	s->addWithLabel(_("ENABLE WI-FI"), enable_wifi, selectWifiEnable);
-
-	// window, title, settingstring,
-	const std::string baseSSID = SystemConf::getInstance()->get("wifi.ssid");
-	const std::string baseKEY = SystemConf::getInstance()->get("wifi.key");
-	const std::string baseOthers = getOtherWifiNetworksState();
-	const std::string baseCountry = SystemConf::getInstance()->get("wifi.country");
-
-	if (baseWifiEnabled)
+	if (isEnabled)
 		s->addSubMenu(_("WI-FI NETWORKS"), [this]
 		    { openWifiNetworks(); });
 
-	s->addSaveFunc([baseWifiEnabled, baseSSID, baseKEY,
-	                   baseOthers, baseCountry,
-	                   enable_wifi, window]
+	s->addSaveFunc([window = mWindow, isEnabled, networks = WifiSlots::state()]
 	    {
-		bool wifienabled = enable_wifi->getState();
+		SystemConf::getInstance()->setBool("wifi.enabled", isEnabled);
+		if (!isEnabled || networks == WifiSlots::state())
+			return;
 
-		SystemConf::getInstance()->setBool("wifi.enabled", wifienabled);
+		SystemConf::getInstance()->saveSystemConf();
+		window->pushGui(new GuiLoading<bool>(window, _("PLEASE WAIT"), [](auto /*gui*/)
+		    { return ApiSystem::getInstance()->configureWifi(); })); });
 
-		if (wifienabled)
-		{
-			std::string newSSID = SystemConf::getInstance()->get("wifi.ssid");
-			std::string newKey = SystemConf::getInstance()->get("wifi.key");
-			std::string newCountry = SystemConf::getInstance()->get("wifi.country");
-
-			const bool primaryChanged = baseSSID != newSSID || baseKEY != newKey;
-			const bool countryChanged = baseCountry != newCountry;
-
-			if (!baseWifiEnabled || countryChanged)
-			{
-				SystemConf::getInstance()->saveSystemConf();
-
-				if (ApiSystem::getInstance()->enableWifi(newSSID, newKey, newCountry))
-					window->pushGui(new GuiMsgBox(window, _("WI-FI ENABLED")));
-				else
-					window->pushGui(new GuiMsgBox(window, _("WI-FI CONFIGURATION ERROR")));
-			}
-			else if (primaryChanged || baseOthers != getOtherWifiNetworksState())
-			{
-				SystemConf::getInstance()->saveSystemConf();
-				ApiSystem::getInstance()->configureWifi();
-			}
-		}
-		else if (baseWifiEnabled)
-			ApiSystem::getInstance()->disableWifi(); });
-
-	enable_wifi->setOnChangedCallback([this, s, baseWifiEnabled, enable_wifi]()
+	enabled->setOnChangedCallback([this, s, isEnabled, enabled]
 	    {
-		bool wifienabled = enable_wifi->getState();
-		if (baseWifiEnabled != wifienabled)
-		{
-			SystemConf::getInstance()->setBool("wifi.enabled", wifienabled);
+		if (enabled->getState() != isEnabled)
+			enableWifi(s, !isEnabled); });
+}
 
-			if (wifienabled)
-			{
-				std::string country = SystemConf::getInstance()->get("wifi.country");
-				ApiSystem::getInstance()->enableWifi(SystemConf::getInstance()->get("wifi.ssid"), SystemConf::getInstance()->get("wifi.key"), country);
-			}
-			else
-				ApiSystem::getInstance()->disableWifi();
+// A connection can take a minute. The page is then made again, with or without the networks
+void GuiMenuPages::enableWifi(GuiSettings* s, bool isEnabled)
+{
+	auto* conf = SystemConf::getInstance();
+	conf->setBool("wifi.enabled", isEnabled);
+	const std::string ssid = conf->get("wifi.ssid");
+	const std::string key = conf->get("wifi.key");
+	const std::string country = conf->get("wifi.country");
 
-			// The state of the wifi is already written: the page must not do it a second time
-			s->setSave(false);
-			s->replaceWith([this]
-			    { openNetworkSettings(true); });
-		} });
+	// it is done here: the page must not do it a second time
+	s->setSave(false);
+	mWindow->pushGui(new GuiLoading<bool>(
+	    mWindow, _("PLEASE WAIT"), [isEnabled, ssid, key, country](auto /*gui*/)
+	    { return isEnabled ? ApiSystem::getInstance()->enableWifi(ssid, key, country) : ApiSystem::getInstance()->disableWifi(); },
+	    [this, s](bool /*isDone*/)
+	    { s->replaceWith([this]
+		      { openNetworkSettings(true); }); }));
 }

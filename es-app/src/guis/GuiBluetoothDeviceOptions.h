@@ -1,28 +1,30 @@
 #pragma once
+#ifndef ES_APP_GUIS_GUI_BLUETOOTH_DEVICE_OPTIONS_H
+#define ES_APP_GUIS_GUI_BLUETOOTH_DEVICE_OPTIONS_H
 
-#include "GuiComponent.h"
 #include "components/MenuComponent.h"
-#include "components/BusyComponent.h"
+#include "es_rust_network_pages.h"
+#include "system/SystemServices.h"
 
 #include <functional>
+#include <string>
 
-class GuiBluetoothDeviceOptions : public GuiComponent
+// Connects, disconnects or forgets a device: only buttons, each one asks first
+class GuiBluetoothDeviceOptions : public MenuComponent
 {
-public:
-    GuiBluetoothDeviceOptions(Window* window, const std::string& id, const std::string& name, bool isConnected, std::function<void()> onComplete);
+  public:
+	// "onComplete" once something was done, even if it failed
+	GuiBluetoothDeviceOptions(Window* window, const SystemServices::Bluetooth::Device& device, const std::function<void()>& onComplete);
 
-    bool input(InputConfig* config, Input input) override;
-    std::vector<HelpPrompt> getHelpPrompts() override;
+	bool input(InputConfig* config, Input input) override;
+	std::vector<HelpPrompt> getHelpPrompts() override;
 
-private:
-    void onForgetDevice();
-    void onConnectDevice();
-    void onDisconnectDevice();
+  private:
+	void ask(const EsDeviceChoice& choice);
+	void run(EsDeviceAction action);
 
-    MenuComponent mMenu;
-    std::string mId;
-    std::string mName;
-    bool mIsConnected;
-    bool mWaitingLoad;
-    std::function<void()> mOnComplete; // Callback to be called after action
+	SystemServices::Bluetooth::Device mDevice;
+	std::function<void()> mOnComplete;
 };
+
+#endif   // ES_APP_GUIS_GUI_BLUETOOTH_DEVICE_OPTIONS_H

@@ -46,16 +46,13 @@ namespace SystemServices
 		std::vector<Device> devices();
 		std::vector<Device> pairedDevices();
 
-		// <device id="..." name="..." type="..." connected="yes|no" /> as read by the Bluetooth menus
-		std::string toXml(const Device& device, const std::string& status = "");
-
 		bool pair(const std::string& address);
 		bool connect(const std::string& address);
 		bool disconnect(const std::string& address);
 		bool remove(const std::string& address);
 
-		// Discovers devices until `stop` is set, reporting each new one as XML (see toXml)
-		void scan(const std::function<void(const std::string&)>& onDevice, const std::atomic<bool>& stop);
+		// Discovers devices until `stop` is set, reporting each new one
+		void scan(const std::function<void(const Device&)>& onDevice, const std::atomic<bool>& stop);
 		// Scans for a while and pairs every input device (pads, keyboards...) it finds
 		bool pairInputDevices(const std::function<void(const std::string&)>& progress);
 	}

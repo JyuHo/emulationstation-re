@@ -101,39 +101,6 @@ impl<'a> Device<'a> {
         }
         device
     }
-
-    /// As the menus read it
-    pub fn xml(&self, status: &[u8]) -> Vec<u8> {
-        let mut xml = Vec::new();
-        let connected: &[u8] = if self.is_connected { b"yes" } else { b"no" };
-        let mut add = |name: &str, value: &[u8]| {
-            xml.extend([name.as_bytes(), b"=\"", value, b"\""].concat());
-        };
-        add("<device id", &escaped(self.address));
-        add(" name", &escaped(self.name));
-        add(" type", &escaped(self.icon));
-        add(" connected", connected);
-        if !status.is_empty() {
-            add(" status", status);
-        }
-        xml.extend(b" />");
-        xml
-    }
-}
-
-/// A text that can be in an attribute
-fn escaped(text: &[u8]) -> Vec<u8> {
-    let mut result = Vec::with_capacity(text.len());
-    for byte in text {
-        match byte {
-            b'"' => result.extend(b"&quot;"),
-            b'<' => result.extend(b"&lt;"),
-            b'>' => result.extend(b"&gt;"),
-            b'&' => result.extend(b"&amp;"),
-            _ => result.push(*byte),
-        }
-    }
-    result
 }
 
 fn first_filled<'a>(first: &'a [u8], second: &'a [u8]) -> &'a [u8] {
@@ -302,8 +269,11 @@ mod tests {
         let text = b"\tName: Pad\n\tAlias: \"My\" pad\n\tIcon: input-gaming\n\tPaired: yes\n\tConnected: no";
         let device = Device::read(text, b"A1", b"A1");
         assert!(device.is_paired);
-        let xml = br#"<device id="A1" name="&quot;My&quot; pad" type="input-gaming" connected="no" status="added" />"#;
-        assert_eq!(device.xml(b"added"), xml);
+        assert_eq!(
+            (device.name, device.icon),
+            (&b"\"My\" pad"[..], &b"input-gaming"[..])
+        );
+        assert!(!device.is_connected);
     }
 
     #[test]

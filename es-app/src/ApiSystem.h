@@ -213,18 +213,14 @@ public:
 	// BlueTooth methods
 	virtual bool enableBluetooth();
 	virtual bool disableBluetooth();
-	virtual void startBluetoothLiveDevices(const std::function<void(const std::string)>& func);
-	virtual void stopBluetoothLiveDevices();
-	virtual bool pairBluetoothDevice(const std::string& deviceName);
 	virtual bool connectBluetoothDevice(const std::string& deviceName);
 	virtual bool disconnectBluetoothDevice(const std::string& deviceName);
 	virtual bool removeBluetoothDevice(const std::string& deviceName);
 	virtual bool forgetBluetoothControllers();
-	virtual std::vector<std::string> getPairedBluetoothDeviceList();	
-    virtual bool scanNewBluetooth(const std::function<void(const std::string)>& func = nullptr); // Obsolete
+	virtual bool scanNewBluetooth(const std::function<void(const std::string)>& func = nullptr);   // Obsolete
 
-    std::vector<BiosSystem> getBiosInformations(const std::string system = "");
-    virtual std::vector<std::string> getVideoModes(const std::string output = "");
+	std::vector<BiosSystem> getBiosInformations(const std::string system = "");
+	virtual std::vector<std::string> getVideoModes(const std::string output = "");
 	std::vector<std::string> getCustomRunners();
 
 	virtual std::vector<std::string> getSystemInformations();

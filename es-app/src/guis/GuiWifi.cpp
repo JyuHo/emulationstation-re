@@ -1,117 +1,116 @@
-#include "guis/GuiMsgBox.h"
-#include "Window.h"
-#include <string>
-#include <utility>
-#include "Log.h"
-#include "Settings.h"
+#include "guis/GuiWifi.h"
+
 #include "ApiSystem.h"
 #include "LocaleES.h"
-#include "GuiWifi.h"
+#include "Settings.h"
+#include "WifiSlots.h"
+#include "Window.h"
+#include "guis/GuiLoading.h"
+#include "guis/GuiMsgBox.h"
 #include "guis/GuiTextEditPopup.h"
 #include "guis/GuiTextEditPopupKeyboard.h"
-#include "GuiLoading.h"
 
-// Wi-Fi network picker: lists the networks reported by ApiSystem, marks the connected one, and
-// lets the user refresh the scan, enter an SSID manually or pick a network. Selecting a network
-// hands the value to the save callback after checking that it is not already connected.
-
-GuiWifi::GuiWifi(Window* window, const std::string& title, std::string data, const std::function<void(std::string)>& onsave)
-    : GuiComponent(window), mMenu(window, title.c_str())
+GuiWifi::GuiWifi(Window* window, const std::string& title, const std::string& ssid, const std::function<void(std::string)>& onSave)
+    : MenuComponent(window, title), mTitle(title), mSsid(ssid), mOnSave(onSave)
 {
-	mTitle = title;
-	mInitialData = std::move(data);
-	mSaveFunction = onsave;
-	mWaitingLoad = false;
-
-	addChild(&mMenu);
-
-	std::vector<std::string> ssids = ApiSystem::getInstance()->getWifiNetworks();
+	// the ones that the system knows already. Searching takes some seconds
+	const auto ssids = ApiSystem::getInstance()->getWifiNetworks();
 	if (ssids.empty())
-		mWindow->postToUiThread([this]() { onRefresh(); });		
+		mWindow->postToUiThread([this]
+		    { search(); },
+		    this);
 	else
 		load(ssids);
 
-	mMenu.addButton(_("REFRESH"), "refresh", [&] { onRefresh(); });
-	mMenu.addButton(_("INPUT MANUALLY"), "manual input", [&] { onManualInput(); });
-	mMenu.addButton(_("BACK"), "back", [&] { delete this; });
+	addButton(_("REFRESH"), "refresh", [this]
+	    { search(); });
+	addButton(_("INPUT MANUALLY"), "manual input", [this]
+	    { type(); });
+	addButton(_("BACK"), "back", [this]
+	    { delete this; });
 
-	if (Renderer::ScreenSettings::fullScreenMenus())
-		mMenu.setPosition((Renderer::getScreenWidth() - mMenu.getSize().x()) / 2, (Renderer::getScreenHeight() - mMenu.getSize().y()) / 2);
-	else
-		mMenu.setPosition((Renderer::getScreenWidth() - mMenu.getSize().x()) / 2, Renderer::getScreenHeight() * 0.15f);
+	center();
+	if (!Renderer::ScreenSettings::fullScreenMenus())
+		setPosition(getPosition().x(), Renderer::getScreenHeight() * 0.15f);
 }
 
-void GuiWifi::load(std::vector<std::string> ssids)
+GuiWifi::~GuiWifi()
 {
-	const bool stayOnButtons = mMenu.isCursorToButtons();
+	mWindow->unregisterPostedFunctions(this);
+}
 
-	mMenu.clear();
+void GuiWifi::center()
+{
+	setPosition((Renderer::getScreenWidth() - getSize().x()) / 2, (Renderer::getScreenHeight() - getSize().y()) / 2);
+}
 
-	if (ssids.size() == 0)
-		mMenu.addEntry(_("NO WI-FI NETWORKS FOUND"), false, std::bind(&GuiWifi::onRefresh, this));
-	else
-	{
-		const std::string connectedSsid = ApiSystem::getInstance()->getConnectedWifiSsid();
+void GuiWifi::load(const std::vector<std::string>& ssids)
+{
+	const bool stayOnButtons = isCursorToButtons();
 
-		for (size_t i = 0; i < ssids.size(); i++)
-		{
-			const auto& ssid = ssids[i];
-			const std::string label = !connectedSsid.empty() && ssid == connectedSsid
-				? ssid + " (" + _("CONNECTED") + ")"
-				: ssid;
+	clear();
+	if (ssids.empty())
+		addEntry(_("NO WI-FI NETWORKS FOUND"), false, [this]
+		    { search(); });
 
-			mMenu.addEntry(label, false,
-				[this, ssid]() { GuiWifi::onSave(ssid); },
-				"", stayOnButtons && i == ssids.size() - 1);
-		}
-	}
+	const std::string connected = ssids.empty() ? "" : ApiSystem::getInstance()->getConnectedWifiSsid();
+	for (const auto& ssid : ssids)
+		addEntry(
+		    WifiSlots::labelOf(ssid, connected), false, [this, ssid]
+		    { save(ssid); },
+		    "", stayOnButtons && &ssid == &ssids.back());
 
-	mMenu.updateSize();
+	updateSize();
 
 	if (stayOnButtons)
-		mMenu.setCursorToButtons();
+		setCursorToButtons();
 	else
-		mMenu.setCursorToList();
+		setCursorToList();
 
 	if (Renderer::ScreenSettings::fullScreenMenus())
-		mMenu.setPosition((Renderer::getScreenWidth() - mMenu.getSize().x()) / 2, (Renderer::getScreenHeight() - mMenu.getSize().y()) / 2);
-
-	mWaitingLoad = false;
+		center();
 }
 
-void GuiWifi::onManualInput()
+void GuiWifi::type()
 {
+	const auto onTyped = [this](const std::string& ssid)
+	{ save(ssid); };
+
 	if (Settings::getInstance()->getBool("UseOSK"))
-		mWindow->pushGui(new GuiTextEditPopupKeyboard(mWindow, mTitle, mInitialData, [this](const std::string& value) { onSave(value); }, false));
+		mWindow->pushGui(new GuiTextEditPopupKeyboard(mWindow, mTitle, mSsid, onTyped, false));
 	else
-		mWindow->pushGui(new GuiTextEditPopup(mWindow, mTitle, mInitialData, [this](const std::string& value) { onSave(value); }, false));
+		mWindow->pushGui(new GuiTextEditPopup(mWindow, mTitle, mSsid, onTyped, false));
 }
 
-void GuiWifi::onSave(const std::string& value)
+void GuiWifi::save(const std::string& ssid)
 {
-	if (mWaitingLoad)
-		return;
-
-	if (!value.empty() && value == ApiSystem::getInstance()->getConnectedWifiSsid())
+	if (!ssid.empty() && ssid == ApiSystem::getInstance()->getConnectedWifiSsid())
 	{
 		mWindow->pushGui(new GuiMsgBox(mWindow, _("ALREADY CONNECTED")));
 		return;
 	}
 
-	mSaveFunction(value);
+	mOnSave(ssid);
 	delete this;
+}
+
+void GuiWifi::search()
+{
+	mWindow->pushGui(new GuiLoading<std::vector<std::string>>(
+	    mWindow, _("SEARCHING WI-FI NETWORKS"), [](auto /*gui*/)
+	    { return ApiSystem::getInstance()->getWifiNetworks(true); },
+	    [this](const std::vector<std::string>& ssids)
+	    { load(ssids); }));
 }
 
 bool GuiWifi::input(InputConfig* config, Input input)
 {
-	if (GuiComponent::input(config, input))
+	if (MenuComponent::input(config, input))
 		return true;
 
 	if (input.value != 0 && config->isMappedTo(BUTTON_BACK, input))
 	{
-		if (!mWaitingLoad)
-			delete this;
-
+		delete this;
 		return true;
 	}
 
@@ -120,23 +119,7 @@ bool GuiWifi::input(InputConfig* config, Input input)
 
 std::vector<HelpPrompt> GuiWifi::getHelpPrompts()
 {
-	std::vector<HelpPrompt> prompts = mMenu.getHelpPrompts();
+	std::vector<HelpPrompt> prompts = MenuComponent::getHelpPrompts();
 	prompts.push_back(HelpPrompt(BUTTON_BACK, _("BACK")));
 	return prompts;
-}
-
-void GuiWifi::onRefresh()
-{		
-
-	mWindow->pushGui(new GuiLoading<std::vector<std::string>>(mWindow, _("SEARCHING WI-FI NETWORKS"), 
-		[this](auto gui)
-		{
-			mWaitingLoad = true;
-			return ApiSystem::getInstance()->getWifiNetworks(true);
-		},
-		[this](std::vector<std::string> ssids)
-		{
-			mWaitingLoad = false;
-		    load(std::move(ssids));
-		}));	
 }

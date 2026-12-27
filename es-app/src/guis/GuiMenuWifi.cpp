@@ -1,3 +1,4 @@
+#include "WifiSlots.h"
 #include "guis/GuiMenuInternal.h"
 
 using namespace GuiMenuInternal;
@@ -7,7 +8,6 @@ using namespace GuiMenuInternal;
 // Rows are created in display order. Each save callback writes the value it owns, so a page
 // stays independent from the rest of the menu.
 
-// Provides a complete list of ISO 3166-1 alpha-2 country codes.
 void GuiMenuPages::openWifiSettings(Window* win, const std::string& title, const std::string& data, const std::function<void(std::string)>& onsave)
 {
 	win->pushGui(new GuiWifi(win, title, data, onsave));
@@ -25,23 +25,19 @@ void GuiMenuPages::openWifiNetworks(int cursorIndex)
 	};
 
 	const std::string connectedSsid = ApiSystem::getInstance()->getConnectedWifiSsid();
-	const auto slots = getWifiSlots();
+	const auto slots = WifiSlots::all();
 	const int selectedIndex = std::max(0, std::min(cursorIndex, static_cast<int>(slots.size())));
 
 	int index = 0;
 	for (const auto& slot : slots)
 	{
 		const std::string ssid = SystemConf::getInstance()->get(slot + ".ssid");
-		const std::string label = !connectedSsid.empty() && ssid == connectedSsid
-		    ? ssid + " (" + _("CONNECTED") + ")"
-		    : ssid;
-
-		s->getMenu().addEntry(label, true, [this, slot, reopen]
+		s->getMenu().addEntry(WifiSlots::labelOf(ssid, connectedSsid), true, [this, slot, reopen]
 		    { openWifiNetwork(slot, reopen); }, "", index++ == selectedIndex);
 	}
 
 	s->getMenu().addEntry(_("ADD A WI-FI NETWORK"), true, [this, reopen]
-	    { openWifiNetwork(getFreeWifiSlot(), reopen); }, "", index == selectedIndex);
+	    { openWifiNetwork(WifiSlots::firstFree(), reopen); }, "", index == selectedIndex);
 
 	mWindow->pushGui(s);
 }
@@ -78,7 +74,7 @@ void GuiMenuPages::openWifiNetwork(const std::string& slot, const std::function<
 		if (SystemConf::getInstance()->get(slot + ".ssid").empty())
 		{
 			SystemConf::getInstance()->set(slot + ".key", "");
-			compactWifiSlots();
+			WifiSlots::compact();
 		} });
 
 	// a new network is tried straight away, like the primary one

@@ -103,6 +103,7 @@ pub mod missing_bios;
 pub mod msg_box;
 pub mod netplay_games;
 pub mod netplay_lobby;
+pub mod network_pages;
 pub mod nintendo64;
 pub mod notifications;
 pub mod numbers;

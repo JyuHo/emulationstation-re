@@ -128,6 +128,7 @@ class GuiMenuPages
 	void addNetworkState(GuiSettings* settings);
 	void addNetworkHostName(GuiSettings* settings);
 	void addNetworkWifi(GuiSettings* settings, bool isChosen);
+	void enableWifi(GuiSettings* settings, bool isEnabled);
 
 	void addUpdateChannel(GuiSettings* settings);
 

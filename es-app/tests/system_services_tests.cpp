@@ -150,11 +150,11 @@ esac)");
 			CHECK(paired[0].address == "AA:BB:CC:DD:EE:01");
 			CHECK(paired[0].icon == "input-gaming");
 			CHECK(paired[0].connected);
-			CHECK(Bluetooth::toXml(paired[0]) == R"(<device id="AA:BB:CC:DD:EE:01" name="Xbox Wireless Controller" type="input-gaming" connected="yes" />)");
+			CHECK(paired[0].name == "Xbox Wireless Controller");
 		}
 
 		if (all.size() == 2)
-			CHECK(Bluetooth::toXml(all[1], "added") == R"(<device id="AA:BB:CC:DD:EE:02" name="JBL &quot;Speaker&quot;" type="audio-card" connected="no" status="added" />)");
+			CHECK(all[1].name == "JBL \"Speaker\"" && all[1].icon == "audio-card" && !all[1].connected);
 
 		clearCalls();
 		CHECK(Bluetooth::pair("AA:BB:CC:DD:EE:02"));
@@ -167,10 +167,11 @@ esac)");
 		std::atomic<bool> stop{ false };
 		std::thread stopper([&stop] { std::this_thread::sleep_for(std::chrono::milliseconds(500)); stop = true; });
 		clearCalls();
-		Bluetooth::scan([&found](const std::string& xml) { found.push_back(xml); }, stop);
+		Bluetooth::scan([&found](const Bluetooth::Device& device)
+		    { found.push_back(device.address); }, stop);
 		stopper.join();
 		CHECK(found.size() == 1);
-		CHECK(found.size() == 1 && found[0].find("AA:BB:CC:DD:EE:02") != std::string::npos);
+		CHECK(found.size() == 1 && found[0] == "AA:BB:CC:DD:EE:02");
 		CHECK(called("bluetoothctl scan off"));
 	}
 
