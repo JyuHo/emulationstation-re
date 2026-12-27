@@ -3,6 +3,7 @@
 
 #include "Genres.h"
 #include "LocaleES.h"
+#include "es_rust_filter_menu.h"
 
 std::string FileFilterIndex::getDisplayLabel(bool includeText) const
 {
@@ -11,7 +12,7 @@ std::string FileFilterIndex::getDisplayLabel(bool includeText) const
 	if (includeText && !text.empty())
 		filterInfo = _("SEARCH") + " : " + text;
 
-	for (const FilterDataDecl& decl : getFilterDataDecls())
+	for (const FilterDataDecl& decl : getFilterDataDecls(EsFilterMode::Full))
 	{
 		if (!isFilteredBy(decl.type))
 			continue;

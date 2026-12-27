@@ -56,7 +56,7 @@ void GuiMenuPages::openSoundSettings()
 		else if (action == EsRowAction::OnlyFavorites)
 			addOnlyFavorites(mWindow, s);
 		else
-			GuiFavoriteMusicSelector::openSelectFavoriteSongs(mWindow, false, true); } });
+			GuiFavoriteMusicSelector::open(mWindow); } });
 
 	mWindow->pushGui(s);
 }

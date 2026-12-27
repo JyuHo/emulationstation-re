@@ -1,7 +1,7 @@
 //! The choices of the menus.
 
 use crate::text::{sink, Append, Text, Texts};
-use es_utils::menu_choices;
+use es_utils::menu_choices::{self, Indexed};
 use std::ffi::c_void;
 
 /// A part of the line.
@@ -36,4 +36,26 @@ pub unsafe extern "C" fn es_choices_left_out(
     // SAFETY: guaranteed by the caller
     let (all, kept, mut out) = unsafe { (all.get(), kept.get(), sink(out, append)) };
     out(&menu_choices::left_out(&all, &kept));
+}
+
+#[repr(u8)]
+pub enum IndexRow {
+    Hidden,
+    Shown,
+    Checked,
+}
+
+/// A system in the page that indexes the games.
+#[no_mangle]
+pub extern "C" fn es_index_row(
+    system: Indexed,
+    for_netplay: bool,
+    for_achievements: bool,
+    is_any_open: bool,
+) -> IndexRow {
+    match menu_choices::index(system, for_netplay, for_achievements, is_any_open) {
+        None => IndexRow::Hidden,
+        Some(false) => IndexRow::Shown,
+        Some(true) => IndexRow::Checked,
+    }
 }

@@ -1,17 +1,17 @@
 #include "FavoriteMusicManager.h"
 #include "Paths.h"
-#include "LocaleES.h"
-#include "utils/FileSystemUtil.h"
 #include "Settings.h"
-#include "Window.h"
-#include "guis/GuiMsgBox.h"
+#include "es_rust_small_lists.h"
+#include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 
 #include <fstream>
 
-// Persists the user's favourite songs in a "path;display name" M3U next to the
-// music library. Writes are append-only for additions; removals rewrite or
-// delete the file. The manager disables the favourite-music option when the
-// last song is removed so playback does not start on an empty list.
+using Utils::RustText::text;
+using Utils::RustText::view;
+
+// The favorite songs of the user, in "favorites.m3u" next to the music: a line "path;name" for each one. Rust reads the
+// file and tells its new content (rust/es-utils/src/favorite_songs.rs).
 FavoriteMusicManager& FavoriteMusicManager::getInstance()
 {
 	static FavoriteMusicManager instance;
@@ -34,97 +34,39 @@ std::string FavoriteMusicManager::getFavoriteMusicPath()
 std::vector<std::pair<std::string, std::string>> FavoriteMusicManager::loadFavoriteSongs(const std::string& favoritesFile)
 {
 	std::vector<std::pair<std::string, std::string>> favorites;
-	std::list<std::string> lines = Utils::FileSystem::readAllLines(favoritesFile);
-	for (const auto& line : lines)
-	{
-		if (line.empty())
-			continue;
-		size_t pos = line.find(';');
-		if (pos != std::string::npos)
-		{
-			std::string path = line.substr(0, pos);
-			std::string name = line.substr(pos + 1);
-			favorites.emplace_back(path, name);
-		}
-	}
+	const std::string content = Utils::FileSystem::readAllText(favoritesFile);
+	es_favorite_songs(view(content), &favorites, [](void* out, EsText path, EsText name)
+	    { static_cast<decltype(favorites)*>(out)->emplace_back(text(path), text(name)); });
 	return favorites;
 }
 
-bool FavoriteMusicManager::saveSongToFavorites(const std::string& path, const std::string& name, Window* window)
+bool FavoriteMusicManager::saveSongToFavorites(const std::string& path, const std::string& name)
 {
-	std::string favoritesFile = getFavoriteMusicFilePath();
-	bool alreadyExists = false;
-	std::ifstream infile(favoritesFile);
-	std::string line;
-	while (std::getline(infile, line))
-	{
-		if (line == path + ";" + name)   // NOLINT
-		{
-			alreadyExists = true;
-			break;
-		}
-	}
-	infile.close();
-
-	if (alreadyExists)
-	{
-		return false;
-	}
-
-	std::ofstream ofs(favoritesFile, std::ios::app);
-	if (!ofs.is_open())
-	{
-		return false;
-	}
-
-	ofs << path << ";" << name << "\n";
-	ofs.close();
-
-	return true;
+	return change(path, name, true);
 }
 
-bool FavoriteMusicManager::removeSongFromFavorites(const std::string& path, const std::string& name, Window* window)
+// Without songs left, the music of the favorites is turned off
+bool FavoriteMusicManager::removeSongFromFavorites(const std::string& path, const std::string& name)
 {
-	std::string favoritesFile = getFavoriteMusicFilePath();
-	if (!Utils::FileSystem::exists(favoritesFile))
+	return change(path, name, false);
+}
+
+bool FavoriteMusicManager::change(const std::string& path, const std::string& name, bool isFavorite)
+{
+	const std::string file = getFavoriteMusicFilePath();
+	std::string content;
+	if (!es_favorite_songs_change(view(Utils::FileSystem::readAllText(file)), view(path), view(name), isFavorite, &content, Utils::RustText::append))
 		return false;
 
-	auto lines = Utils::FileSystem::readAllLines(favoritesFile);
-	bool found = false;
-	for (auto it = lines.begin(); it != lines.end(); ++it)
+	if (!content.empty())
 	{
-		if (*it == path + ";" + name)   // NOLINT
-		{
-			lines.erase(it);
-			found = true;
-			break;
-		}
+		std::ofstream stream(file, std::ios::trunc);
+		stream << content;
+		return stream.good();
 	}
 
-	if (!found)
-		return false;
-
-	if (lines.empty())
-	{
-		Utils::FileSystem::removeFile(favoritesFile);
-		if (Settings::getInstance()->getBool("audio.useFavoriteMusic"))
-		{
-			Settings::getInstance()->setBool("audio.useFavoriteMusic", false);
-			Settings::getInstance()->saveFile();
-		}
-	}
-	else
-	{
-		std::ofstream ofs(favoritesFile, std::ios::trunc);
-		if (!ofs.is_open())
-		{
-			return false;
-		}
-
-		for (auto& l : lines)
-			ofs << l << "\n";
-		ofs.close();
-	}
-
+	Utils::FileSystem::removeFile(file);
+	if (Settings::getInstance()->setBool("audio.useFavoriteMusic", false))
+		Settings::getInstance()->saveFile();
 	return true;
 }

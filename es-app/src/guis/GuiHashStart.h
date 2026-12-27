@@ -4,18 +4,13 @@
 #define ES_APP_GUIS_GUI_HASH_START_H
 
 #include "components/MenuComponent.h"
-#include "scrapers/Scraper.h"
 #include "ThreadedHasher.h"
 
-class FileData;
-template<typename T>
+template <typename T>
 class OptionListComponent;
-class SwitchComponent;
 class SystemData;
 
-//The starting point for a multi-game scrape.
-//Allows the user to set various parameters (to set filters, to set which systems to scrape, to enable manual mode).
-//Generates a list of "searches" that will be carried out by GuiScraperLog.
+// The page that chooses the games to index, for NetPlay or for the achievements
 class GuiHashStart : public GuiComponent
 {
 public:
@@ -30,11 +25,9 @@ private:
 
 	ThreadedHasher::HasherType mType;
 	std::shared_ptr< OptionListComponent<bool> > mFilters;
-	std::shared_ptr< OptionListComponent<SystemData*> > mSystems;
-	//std::shared_ptr<SwitchComponent> mApproveResults;
+	std::shared_ptr<OptionListComponent<SystemData*>> mSystems;
 
 	MenuComponent mMenu;
-	bool mOverwriteMedias;
 };
 
 #endif // ES_APP_GUIS_GUI_SCRAPER_START_H

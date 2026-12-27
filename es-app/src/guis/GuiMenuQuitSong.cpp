@@ -39,7 +39,7 @@ void GuiMenu::addSongEntries(Window* window, GuiSettings* s)
 		s->addWithDescription(_("REMOVE CURRENT SONG FROM THE FAVORITES PLAYLIST"), "", nullptr, [s, window, currentSongPath, fileNameWithoutExt]()
 		    {
 			Window* w = window;
-			if (FavoriteMusicManager::getInstance().removeSongFromFavorites(currentSongPath, fileNameWithoutExt, window))
+			if (FavoriteMusicManager::getInstance().removeSongFromFavorites(currentSongPath, fileNameWithoutExt))
 			{
 				AudioManager::getInstance()->playRandomMusic(true);
 				delete s;
@@ -51,7 +51,7 @@ void GuiMenu::addSongEntries(Window* window, GuiSettings* s)
 		s->addWithDescription(_("SAVE CURRENT SONG TO THE FAVORITES PLAYLIST"), "", nullptr, [s, window, currentSongPath, fileNameWithoutExt]()
 		    {
 			Window* w = window;
-			if (FavoriteMusicManager::getInstance().saveSongToFavorites(currentSongPath, fileNameWithoutExt, window))
+			if (FavoriteMusicManager::getInstance().saveSongToFavorites(currentSongPath, fileNameWithoutExt))
 			{
 				Settings::getInstance()->saveFile();
 				AudioManager::getInstance()->playRandomMusic(true);

@@ -14,6 +14,7 @@ class SystemData;
 // Of es_rust.h
 struct EsFilters;
 enum class EsGameTrait : uint8_t;
+enum class EsFilterMode : uint8_t;
 
 enum FilterIndexType
 {
@@ -75,7 +76,7 @@ class FileFilterIndex
 	std::vector<std::string> getFilterValues(FilterIndexType type) const;
 
 	// In the order of the menu
-	static std::vector<FilterDataDecl> getFilterDataDecls();
+	static std::vector<FilterDataDecl> getFilterDataDecls(EsFilterMode mode);
 
 	// 0 if the game is hidden. With a search by relevancy, the smallest is the best. A folder is shown if one of its
 	// games is

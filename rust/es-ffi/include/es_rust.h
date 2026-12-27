@@ -40,6 +40,7 @@
 #include "es_rust_tunnel.h"
 #include "es_rust_settings_page.h"
 #include "es_rust_romm_page.h"
+#include "es_rust_small_lists.h"
 #include "es_rust_scraper.h"
 #include "es_rust_theme_page.h"
 #include "es_rust_typing.h"

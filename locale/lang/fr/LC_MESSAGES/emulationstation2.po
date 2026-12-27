@@ -304,6 +304,12 @@ msgstr "LE,LA,LES,L’,UN,UNE,DE,DES,D’,AU,A,AUX,L',D'"
 msgid "FINISHED"
 msgstr "TERMINÉ"
 
+msgid "DROPPED"
+msgstr "ABANDONNÉ"
+
+msgid "ON HOLD"
+msgstr "EN PAUSE"
+
 msgid "SLOW"
 msgstr "LENT"
 
