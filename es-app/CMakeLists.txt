@@ -254,6 +254,8 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterMelonDS.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterMelonDSStates.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterShow.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/GamePause.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterHeld.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterHide.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/PadToKey.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/PadToKeyActions.cpp
@@ -1009,6 +1011,13 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/src)
     target_compile_options(es-app-keyboard-cursor-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-keyboard-cursor-tests COMMAND es-app-keyboard-cursor-tests)
+
+    add_executable(es-app-game-pause-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/game_pause_tests.cpp)
+    target_include_directories(es-app-game-pause-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_compile_options(es-app-game-pause-tests PRIVATE -Wall -Wextra)
+    add_test(NAME es-app-game-pause-tests COMMAND es-app-game-pause-tests)
 
     add_executable(es-app-savestate-selection-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/savestate_selection_tests.cpp
