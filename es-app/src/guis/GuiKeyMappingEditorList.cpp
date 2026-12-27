@@ -1,122 +1,137 @@
 #include "guis/GuiKeyMappingEditor.h"
 #include "guis/GuiKeyMappingEditorEntry.h"
+#include "InputConfig.h"
+#include "KeyboardMappingViews.h"
 #include "components/OptionListComponent.h"
 #include "guis/GuiKeyboardLayout.h"
 #include "LocaleES.h"
 #include "ThemeData.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 
+using Utils::RustText::text;
+
+// The rows come from Rust (rust/es-utils/src/key_editor.rs): the buttons, the combinations, then the mouse.
 void GuiKeyMappingEditor::loadList(bool restoreIndex)
 {
-	int selectedIndex = restoreIndex ? mList->getCursorIndex() : -1;
-	bool last = (selectedIndex == mList->size() - 1);
+	const int cursor = mList->getCursorIndex();
+	const bool isLast = cursor == mList->size() - 1;   // the mouse stays selected: it changes how many rows there are
 	mList->clear();
+	mDescriptions.clear();
 
-	int index = 0;
-	bool combinationsAdded = false;
-	std::string mouseMapping = mMapping.getMouseMapping(mPlayer);
+	struct Context
+	{
+		GuiKeyMappingEditor* page;
+		bool hasCombinations;
+	} context = { this, false };
 
-	addMappingRows(index, combinationsAdded, mouseMapping, selectedIndex);
-	addUnknownMappingRows(combinationsAdded, selectedIndex, last);
-	addMouseMappingRow(selectedIndex, last, mouseMapping);
+	KeyMappingViews mappings;
+	const auto player = mMapping.getPlayer(mPlayer);
+	mappings.add(0, player);
+	es_key_rows(mappings.get(), mEditable, &context, [](void* data, const EsKeyRow* row)
+	    {
+		auto* context = static_cast<Context*>(data);
+		context->page->addRow(*row, context->hasCombinations); });
+	addMouseRow();
 
+	if (restoreIndex)
+		mList->setCursorIndex(isLast ? mList->size() - 1 : std::min(cursor, mList->size() - 1));
 	centerWindow();
 }
 
-// Declared actions, including the hotkey combinations. The selected index and
-// the combination group are tracked by loadList() across the three passes.
-void GuiKeyMappingEditor::addMappingRows(int& index, bool& combinationsAdded, const std::string& mouseMapping, int selectedIndex)
+static KeyMappingEditorSigns signsOf(const EsKeyRow& row)
 {
-	for (const auto& mappingName : mMappingNames)
+	KeyMappingEditorSigns signs;
+	for (size_t i = 0; i < row.count; i++)
 	{
-		if (!mouseMapping.empty() && Utils::String::startsWith(mappingName.name, mouseMapping))
-			continue;
-
-		ComponentListRow row;
-
-		KeyMappingFile::KeyMapping km = mMapping.getKeyMapping(mPlayer, mappingName.name);
-		if (!mEditable && km.targets.size() == 0)
-			continue;
-
-		// Declared actions come first; the hotkey combinations get their own
-		// group as soon as the first one is reached.
-		if (!combinationsAdded && mappingName.name.find('+') != std::string::npos && mEditable)
-		{
-			mList->addGroup(_("COMBINATIONS"));
-			combinationsAdded = true;
-			index++;
-		}
-
-		auto accept = [this, mappingName](const std::set<std::string>& target)
-		{
-			if (mMapping.updateMapping(mPlayer, mappingName.name, target))
-			{
-				mDirty = true;
-				loadList(true);
-			}
-		};
-
-		auto grid = std::make_shared<GuiKeyMappingEditorEntry>(mWindow, mappingName, km);
-		row.addElement(grid, true);
-
-		if (mEditable)
-		{
-			row.makeAcceptInputHandler([this, km, accept]
-			    {
-				if (GuiKeyboardLayout::isEnabled())
-				{
-					std::set<std::string> tgs = km.targets;
-					mWindow->pushGui(new GuiKeyboardLayout(mWindow, accept, &tgs));
-				} });
-		}
-
-		mList->addRow(row, index == selectedIndex, false, km.targets.size() == 0 ? "" : mappingName.name);
-		index++;
+		const EsKeyButton& button = row.buttons[i];
+		const bool isMoving = button.label.length == 0;   // its place depends on the settings
+		const std::string label = isMoving ? InputConfig::buttonDisplayName(text(button.name)) : text(button.label);
+		signs.label += (i == 0 ? "" : " + ") + Utils::String::toUpper(pgettext("joystick", label.c_str()));
+		signs.pictures.push_back(isMoving ? InputConfig::buttonImage(text(button.name)) : text(button.picture));
 	}
+	return signs;
 }
 
-// The mouse cursor option is always last and is the only option row that does
-// not map a keyboard key.
-void GuiKeyMappingEditor::addMouseMappingRow(int selectedIndex, bool last, const std::string& mouseMapping)
+void GuiKeyMappingEditor::addRow(const EsKeyRow& row, bool& hasCombinations)
 {
-	if (!mEditable && mouseMapping.empty())
+	if (row.count > 1 && mEditable && !hasCombinations)
+	{
+		mList->addGroup(_("COMBINATIONS"));
+		hasCombinations = true;
+	}
+
+	KeyMappingFile::KeyMapping mapping;
+	if (row.mapping >= 0)
+		mapping = mMapping.getPlayer(mPlayer).mappings[row.mapping];
+
+	const std::string buttons = text(row.name);
+	mDescriptions[buttons] = mapping.description;
+	ComponentListRow line;
+	line.addElement(std::make_shared<GuiKeyMappingEditorEntry>(mWindow, signsOf(row), mapping), true);
+	if (mEditable)
+		line.makeAcceptInputHandler([this, buttons, keys = mapping.targets]
+		    { chooseKeys(buttons, keys); });
+
+	mList->addRow(line, false, false, mapping.targets.empty() ? "" : buttons);
+}
+
+void GuiKeyMappingEditor::chooseKeys(const std::string& buttons, const std::set<std::string>& keys)
+{
+	if (!GuiKeyboardLayout::isEnabled())
+		return;
+
+	std::set<std::string> current = keys;
+	const auto accept = [this, buttons](const std::set<std::string>& chosen)
+	{ follow(mMapping.setKeys(mPlayer, buttons, chosen)); };
+	mWindow->pushGui(new GuiKeyboardLayout(mWindow, accept, &current));
+}
+
+void GuiKeyMappingEditor::follow(bool isChanged)
+{
+	if (!isChanged)
+		return;
+
+	mDirty = true;
+	loadList(true);
+}
+
+// A choice when it can be changed, else a text, and only if a stick moves the mouse
+void GuiKeyMappingEditor::addMouseRow()
+{
+	const std::string stick = mMapping.getMouseMapping(mPlayer);
+	if (!mEditable && stick.empty())
 		return;
 
 	mList->addGroup(_("MOUSE CURSOR"));
 
-	// Editable mode offers a choice list; read-only mode shows the current
-	// selection as plain text.
-	ComponentListRow mouseRow;
 	const auto& theme = ThemeData::getMenuTheme();
-
-	auto text = std::make_shared<TextComponent>(mWindow, _("EMULATE MOUSE CURSOR"), theme->Text.font, theme->Text.color);
-	mouseRow.addElement(text, true);
+	ComponentListRow row;
+	row.addElement(std::make_shared<TextComponent>(mWindow, _("EMULATE MOUSE CURSOR"), theme->Text.font, theme->Text.color), true);
 
 	if (mEditable)
 	{
-		auto imageSource = std::make_shared<OptionListComponent<std::string>>(mWindow, _("EMULATE MOUSE CURSOR"));
-
-		imageSource->addRange({ { _("NO"), "" },
-		                          { _("LEFT ANALOG STICK"), "joystick1" },
-		                          { _("RIGHT ANALOG STICK"), "joystick2" } },
-		    mouseMapping);
-
-		mouseRow.addElement(imageSource, false);
-		mList->addRow(mouseRow, selectedIndex > 0 && last);
-
-		imageSource->setSelectedChangedCallback([this](const std::string& name)
+		auto choice = std::make_shared<OptionListComponent<std::string>>(mWindow, _("EMULATE MOUSE CURSOR"));
+		choice->addRange({ { _("NO"), "" },
+		                     { _("LEFT ANALOG STICK"), "joystick1" },
+		                     { _("RIGHT ANALOG STICK"), "joystick2" } },
+		    stick);
+		row.addElement(choice, false);
+		mList->addRow(row);
+		choice->setSelectedChangedCallback([this](const std::string& name)
 		    {
-			if (mMapping.setMouseMapping(mPlayer, name))
-			{
-				mDirty = true;
-				loadList(true);
-			} });
+			if (!mMapping.setMouseMapping(mPlayer, name))
+				return;
+
+			// The list is not filled at once: it closes this choice, which still has something to do
+			mDirty = true;
+			mWindow->postToUiThread([this]
+			    { loadList(true); }, this); });
+		return;
 	}
-	else
-	{
-		auto info = std::make_shared<TextComponent>(mWindow, mouseMapping == "joystick1" ? _("LEFT ANALOG STICK") : _("RIGHT ANALOG STICK"), theme->Text.font, theme->Text.color);
-		info->setPadding(Vector4f(0, 0, Renderer::getScreenWidth() * 0.01f, 0));
-		mouseRow.addElement(info, false);
-		mList->addRow(mouseRow, selectedIndex > 0 && last);
-	}
+
+	auto name = std::make_shared<TextComponent>(mWindow, stick == "joystick1" ? _("LEFT ANALOG STICK") : _("RIGHT ANALOG STICK"), theme->Text.font, theme->Text.color);
+	name->setPadding(Vector4f(0, 0, Renderer::getScreenWidth() * 0.01f, 0));
+	row.addElement(name, false);
+	mList->addRow(row);
 }

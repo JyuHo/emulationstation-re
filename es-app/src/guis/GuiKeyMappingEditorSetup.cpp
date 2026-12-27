@@ -83,13 +83,13 @@ void GuiKeyMappingEditor::setupUI()
 
 	mTabs->addTab(_("PLAYER 1"), "0", true);
 
-	if (mEditable || mMapping.getPlayerMappings(1).size() > 0)
+	if (mEditable || !mMapping.getPlayer(1).mappings.empty())
 		mTabs->addTab(_("PLAYER 2"), "1");
 
-	if (mEditable || mMapping.getPlayerMappings(2).size() > 0)
+	if (mEditable || !mMapping.getPlayer(2).mappings.empty())
 		mTabs->addTab(_("PLAYER 3"), "2");
 
-	if (mEditable || mMapping.getPlayerMappings(3).size() > 0)
+	if (mEditable || !mMapping.getPlayer(3).mappings.empty())
 		mTabs->addTab(_("PLAYER 4"), "3");
 
 	mTabs->setCursorChangedCallback([this](const CursorState&)

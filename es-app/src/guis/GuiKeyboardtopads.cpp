@@ -1,138 +1,93 @@
 #include "guis/GuiKeyboardtopads.h"
-#include "components/OptionListComponent.h"
+
+#include "ApiSystem.h"
+#include "LocaleES.h"
+#include "Window.h"
+#include "components/TextComponent.h"
+#include "es_rust_keyboard_pads.h"
 #include "guis/GuiLoading.h"
+#include "utils/RustText.h"
+
+using Utils::RustText::text;
+using Utils::RustText::view;
 
 GuiKeyboardtopads::GuiKeyboardtopads(Window* window, const Keyboardtopad& ktp)
-    : GuiSettings(window, _("KEYBOARDTOPADS"), true)
+    : GuiSettings(window, _("KEYBOARDTOPADS"), true), mConfig(ktp.config), mDevicePath(ktp.device_path),
+      mPads(es_pads_new(view(ApiSystem::getInstance()->getKeyboardtopadConfig(ktp.config))), es_pads_close), mNeedsSave(false)
 {
-	m_ktp = ktp;
-	m_devices = ApiSystem::getInstance()->getKeyboardtopadDevices(m_ktp.config);
-	m_need_save = false;
-
-	// force 4 devices minimum and 1 hotkey
-	int n_joystick = countJoystickDevice("joystick");
-	for (unsigned int i = n_joystick; i < 4; i++)
-	{
-		KeyboardtopadDevice dev;
-		dev.type = "joystick";
-		m_devices.push_back(dev);
-	}
-
-	int n_hotkey = countJoystickDevice("hotkeys");
-	if (n_hotkey == 0)
-	{
-		KeyboardtopadDevice dev;
-		dev.type = "hotkeys";
-		m_devices.push_back(dev);
-	}
-
 	addTab(_("PLAYER 1"));
 	addTab(_("PLAYER 2"));
 	addTab(_("PLAYER 3"));
 	addTab(_("PLAYER 4"));
 	addTab(_("HOTKEYS"));
-	setOnTabIndexChanged([this, ktp]
-	    { loadActivePage(ktp.device_path); });
+	setOnTabIndexChanged([this]
+	    { loadActivePage(); });
 
-	loadActivePage(m_ktp.device_path);
+	loadActivePage();
 
 	if (Renderer::ScreenSettings::fullScreenMenus())
 		mMenu.setPosition((Renderer::getScreenWidth() - mMenu.getSize().x()) / 2, (Renderer::getScreenHeight() - mMenu.getSize().y()) / 2);
 	else
 		mMenu.setPosition((mSize.x() - mMenu.getSize().x()) / 2, Renderer::getScreenHeight() * 0.15f);
 
-	onFinalize([this, window]
-	    {
-		if (this->m_need_save)
-		{
-			for (unsigned int d = 0; d < this->m_devices.size(); d++)
-			{
-				if (this->m_devices[d].type == "joystick" && this->m_devices[d].name == "" && this->m_devices[d].keys.size() > 0)
-					window->displayNotificationMessage(_U("\uF013  ") + _("KEYS DEFINED BUT JOYSTICK NOT NAMED"));
-
-				if (this->m_devices[d].type == "joystick" && this->m_devices[d].name != "" && this->m_devices[d].keys.size() == 0)
-					window->displayNotificationMessage(_U("\uF013  ") + _("JOYSTICK NAMED BUT NO KEYS DEFINED"));
-			}
-
-			ApiSystem::getInstance()->saveKeyboardtopads(this->m_ktp, this->m_devices);
-			window->displayNotificationMessage(_("UNPLUG AND REPLUG THE DEVICE TO APPLY"));
-		} });
+	onFinalize([this]
+	    { save(); });
 }
 
-void GuiKeyboardtopads::loadActivePage(const std::string& device_path)
+void GuiKeyboardtopads::save()
+{
+	if (!mNeedsSave)
+		return;
+
+	const EsPadsMissing missing = es_pads_missing(mPads.get());
+	for (size_t i = 0; i < missing.names; i++)
+		mWindow->displayNotificationMessage(_U("\uF013  ") + _("KEYS DEFINED BUT JOYSTICK NOT NAMED"));
+	for (size_t i = 0; i < missing.keys; i++)
+		mWindow->displayNotificationMessage(_U("\uF013  ") + _("JOYSTICK NAMED BUT NO KEYS DEFINED"));
+
+	es_pads_commands(mPads.get(), view(mConfig), nullptr, [](void*, const uint8_t* command, size_t length)
+	    { ApiSystem::getInstance()->runKeyboardtopadCommand(text({ command, length })); });
+	mWindow->displayNotificationMessage(_("UNPLUG AND REPLUG THE DEVICE TO APPLY"));
+}
+
+void GuiKeyboardtopads::loadActivePage()
 {
 	mMenu.clear();
 	mMenu.clearButtons();
 
-	switch (this->getTabIndex())
-	{
-	case 0:
-	case 1:
-	case 2:
-	case 3:
-		loadPlayerPage(this->getTabIndex() + 1, device_path);
-		break;
-	case 4:
-		loadHotkeysPage(device_path);
-		break;
-	}
+	if (static_cast<size_t>(getTabIndex()) == ES_PADS_HOTKEYS)
+		loadHotkeysPage();
+	else
+		loadPlayerPage();
 
 	mMenu.addButton(_("BACK"), _("go back"), [this]
 	    { close(); });
 }
 
-KeyboardtopadDevice* GuiKeyboardtopads::getJoystickDevice(int n)
+std::string GuiKeyboardtopads::keyOf(const std::string& value)
 {
-	int x = 0;
+	return text(es_pads_key(mPads.get(), getTabIndex(), view(value)));
+}
 
-	for (unsigned int i = 0; i < m_devices.size(); i++)
+// The key that is pressed goes to the row, and leaves the one it was on
+void GuiKeyboardtopads::askKey(const std::string& value, const std::shared_ptr<TextComponent>& shown)
+{
+	const auto detect = [path = mDevicePath](auto)
+	{ return ApiSystem::getInstance()->detectEvKey(path); };
+
+	const auto accept = [this, value, shown](const std::string& key)
 	{
-		if (m_devices[i].type == "joystick")
-		{
-			if (x == n)
-				return &(m_devices[i]);
-			x++;
-		}
-	}
+		mNeedsSave = true;
+		shown->setValue(key);
+		updateSize();
 
-	return nullptr;
-}
-
-KeyboardtopadDevice* GuiKeyboardtopads::getHotkeyDevice()
-{
-	for (unsigned int i = 0; i < m_devices.size(); i++)
-		if (m_devices[i].type == "hotkeys")
-			return &(m_devices[i]);
-
-	return nullptr;
-}
-
-int GuiKeyboardtopads::countJoystickDevice(const std::string& type)
-{
-	int n = 0;
-
-	for (unsigned int i = 0; i < m_devices.size(); i++)
-		if (m_devices[i].type == type)
-			n++;
-
-	return n;
-}
-
-void GuiKeyboardtopads::declareEvKey(Window* window, const std::string& device_path, const std::function<void(std::string)>& func)
-{
-	window->pushGui(new GuiLoading<std::string>(window, _("PRESS A KEY OR WAIT 4 SECONDS TO CLEAR"), [this, device_path, func](auto gui)
-	    {
-		m_need_save = true;
-		return ApiSystem::getInstance()->detectEvKey(device_path); }, func));
-}
-
-std::string GuiKeyboardtopads::getNameForInput(KeyboardtopadDevice* device, const std::string& value)
-{
-	for (unsigned int i = 0; i < device->keys.size(); i++)
-		if (device->keys[i].value == value)
-			return device->keys[i].name;
-
-	return "";
+		const EsPadsAssigned assigned = es_pads_assign(mPads.get(), getTabIndex(), view(value), view(key));
+		if (assigned.isTaken)
+			mWindow->displayNotificationMessage(_U("\uF013  ") + _("KEY ASSIGNED TWICE"), 1000);
+		if (assigned.isMoved)
+			loadActivePage();
+	};
+	mWindow->pushGui(new GuiLoading<std::string>(mWindow, _("PRESS A KEY OR WAIT 4 SECONDS TO CLEAR"), detect, accept));
 }
 
 std::vector<HelpPrompt> GuiKeyboardtopads::getHelpPrompts()

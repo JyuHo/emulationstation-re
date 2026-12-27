@@ -4039,11 +4039,11 @@ msgstr ""
 
 msgctxt "joystick"
 msgid "START"
-msgstr ""
+msgstr "התחלה"
 
 msgctxt "joystick"
 msgid "SELECT"
-msgstr ""
+msgstr "בחירה"
 
 msgctxt "joystick"
 msgid "D-PAD UP"

@@ -4062,11 +4062,11 @@ msgstr "LÄNSI"
 
 msgctxt "joystick"
 msgid "START"
-msgstr ""
+msgstr "KÄYNNISTÄ"
 
 msgctxt "joystick"
 msgid "SELECT"
-msgstr ""
+msgstr "VALITSE"
 
 msgctxt "joystick"
 msgid "D-PAD UP"
