@@ -22,8 +22,6 @@ public:
 protected:
 	GuiGameAchievements(Window *window, GameInfoAndUserProgress ra);
 
-	void	centerWindow();
-
 	FileData* mFile;
 	std::shared_ptr<RetroAchievementProgress> mProgress;
 	std::shared_ptr<TextComponent> mLabels;

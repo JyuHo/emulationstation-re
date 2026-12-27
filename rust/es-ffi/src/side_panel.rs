@@ -1,8 +1,6 @@
-//! The panel shown over a game, the memory it tells, and the order of two lists.
+//! The panel shown over a game, and the memory it tells.
 
-use crate::list::List;
 use crate::text::{sink, Append};
-use es_utils::list_orders::{self, SaveState};
 use es_utils::memory::{self, Usage};
 use es_utils::side_panel::{self, Content, Layout};
 use std::ffi::c_void;
@@ -34,19 +32,4 @@ pub extern "C" fn es_memory_of_nvidia() -> Usage {
 pub unsafe extern "C" fn es_memory_text(usage: &Usage, out: *mut c_void, append: Append) {
     // SAFETY: guaranteed by the caller
     unsafe { sink(out, append)(usage.text().as_bytes()) };
-}
-
-type Add = unsafe extern "C" fn(out: *mut c_void, place: usize);
-
-/// Gives the places of the states in the list, in their order.
-///
-/// # Safety
-/// The list is valid, and `add` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_save_states_order(states: List<SaveState>, out: *mut c_void, add: Add) {
-    // SAFETY: guaranteed by the caller
-    for place in list_orders::save_states(unsafe { states.get() }) {
-        // SAFETY: guaranteed by the caller
-        unsafe { add(out, place) };
-    }
 }

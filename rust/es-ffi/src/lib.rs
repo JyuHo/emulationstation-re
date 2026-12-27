@@ -119,6 +119,7 @@ mod song;
 mod sound;
 mod state_layouts;
 mod state_names;
+mod state_tiles;
 mod states;
 mod status_bars;
 mod steam;

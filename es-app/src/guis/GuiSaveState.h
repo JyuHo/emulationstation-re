@@ -9,6 +9,7 @@
 #include "components/ComponentGrid.h"
 #include "components/TextComponent.h"
 #include "SaveState.h"
+#include "es_rust_state_tiles.h"
 
 class ThemeData;
 class FileData;
@@ -38,6 +39,9 @@ public:
 protected:
 	void centerWindow();
 	void loadGrid();
+	void reload();
+	void addTile(SaveState* state, EsStateTileKind kind);
+	bool hasFile() const;
 
 	std::shared_ptr<ImageGridComponent<SaveStateItem>> mGrid;
 	std::shared_ptr<ThemeData> mTheme;

@@ -152,6 +152,7 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiServiceList.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/ServiceState.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRetroAchievements.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/AchievementPages.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRetroAchievementsSettings.h	
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettings.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettingsSwitches.h
@@ -693,6 +694,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiServiceList.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/ServiceState.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRetroAchievements.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/AchievementPages.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRetroAchievementsSettings.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettings.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettingsActions.cpp
@@ -785,6 +787,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyboardLayout.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameAchievements.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSaveState.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSaveStateTiles.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControlCenter.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControlCenterInput.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControlCenterLayout.cpp
