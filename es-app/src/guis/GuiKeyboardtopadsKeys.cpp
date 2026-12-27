@@ -9,11 +9,10 @@ void GuiKeyboardtopads::setDeviceValue(KeyboardtopadDevice* ktp, const std::stri
 	if (!key.empty() && KeyboardtopadKeys::removeFromOtherDevices(m_devices, ktp, key, value, needReload))
 		window->displayNotificationMessage(_U("\uF013  ") + _("KEY ASSIGNED TWICE"), 1000);
 
+	// The new key takes the place of the old one
+	KeyboardtopadKeys::remove(ktp, value);
 	if (key.empty())
-	{
-		KeyboardtopadKeys::remove(ktp, value);
 		return;
-	}
 
 	KeyboardtopadKeys::assign(ktp, key, value);
 	if (needReload)

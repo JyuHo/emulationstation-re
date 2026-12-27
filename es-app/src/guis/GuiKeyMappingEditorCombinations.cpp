@@ -4,36 +4,30 @@
 #include "guis/GuiKeyboardLayout.h"
 #include "LocaleES.h"
 
+#include <algorithm>
+
 MappingInfo GuiKeyMappingEditor::buildMappingInfo(const KeyMappingFile::KeyMapping& mapping) const
 {
-	// Resolve each trigger to its declared action so the row can show the same
-	// icons and labels as a regular mapping.
+	// The declared actions leave out the hotkey, which cannot be mapped on its own. It comes first in a combination.
+	static const MappingInfo hotkey = { "hotkey", "HOTKEY", ":/help/button_hotkey.svg" };
 	MappingInfo info;
+
+	const auto add = [&info](const MappingInfo& action)
+	{
+		(info.icon.empty() ? info.icon : info.combination) = action.icon;
+		info.dispName += (info.dispName.empty() ? "" : " + ") + action.dispName;
+		info.name += (info.name.empty() ? "" : " + ") + action.name;
+	};
+
+	if (mapping.triggers.count(hotkey.name) > 0)
+		add(hotkey);
 
 	for (const auto& trigger : mapping.triggers)
 	{
-		for (const auto& mappingName : mMappingNames)
-		{
-			if (mappingName.name != trigger)
-				continue;
-
-			if (info.icon.empty())
-				info.icon = mappingName.icon;
-			else
-				info.combination = mappingName.icon;
-
-			if (info.dispName.empty())
-				info.dispName = mappingName.dispName;
-			else
-				info.dispName = info.dispName + " + " + mappingName.dispName;
-
-			if (info.name.empty())
-				info.name = mappingName.name;
-			else
-				info.name = info.name + " + " + mappingName.name;
-
-			break;
-		}
+		const auto action = std::find_if(mMappingNames.cbegin(), mMappingNames.cend(), [&trigger](const MappingInfo& known)
+		    { return known.name == trigger; });
+		if (action != mMappingNames.cend())
+			add(*action);
 	}
 
 	return info;
@@ -89,6 +83,6 @@ void GuiKeyMappingEditor::addUnknownMappingRows(bool& combinationsAdded, int sel
 				} });
 		}
 
-		mList->addRow(row, selectedIndex > 0 && last);
+		mList->addRow(row, selectedIndex > 0 && last, false, info.name);
 	}
 }

@@ -6,6 +6,7 @@
 
 #include "utils/StringUtil.h"
 
+#include <algorithm>
 #include <set>
 #include <string>
 #include <vector>
@@ -95,36 +96,16 @@ void KeyMappingFile::clearAnalogJoysticksMappings(int player, const std::string&
 	if (player >= (int)players.size())
 		return;
 
-	PlayerMapping& pm = players[player];
-
-	for (auto it = pm.mappings.begin(); it != pm.mappings.end();)
+	// A combination goes too: without its stick, it would be for another button
+	auto& mappings = players[player].mappings;
+	const auto usesStick = [&trigger](const KeyMapping& mapping)
 	{
-		if (it->type == "key")
-		{
-			if (trigger == "joystick2")
-			{
-				it->triggers.erase("joystick2up");
-				it->triggers.erase("joystick2left");
-				it->triggers.erase("joystick2down");
-				it->triggers.erase("joystick2right");
-			}
-			else
-			{
-				it->triggers.erase("joystick1up");
-				it->triggers.erase("joystick1left");
-				it->triggers.erase("joystick1down");
-				it->triggers.erase("joystick1right");
-			}
-
-			if (it->triggers.size() == 0)
-			{
-				it = pm.mappings.erase(it);
-				continue;
-			}
-		}
-
-		it++;
-	}
+		bool uses = false;
+		for (const auto& name : mapping.triggers)
+			uses |= Utils::String::startsWith(name, trigger);
+		return uses && mapping.type == "key";
+	};
+	mappings.erase(std::remove_if(mappings.begin(), mappings.end(), usesStick), mappings.end());
 }
 
 bool KeyMappingFile::setMouseMapping(int player, const std::string& trigger)
