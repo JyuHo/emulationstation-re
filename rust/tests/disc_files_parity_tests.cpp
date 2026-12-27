@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <iterator>
 #include <random>
+#include <set>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -124,6 +125,30 @@ namespace
 		return files;
 	}
 
+	// The code that put the folder before them. The paths are absolute, as in ES
+	std::vector<std::string> oldPaths(const std::string& folder, const std::vector<std::string>& names, bool isPlaylist)
+	{
+		std::set<std::string> files;
+		for (const auto& name : names)
+		{
+			if (!isPlaylist)
+				files.insert(folder + name);
+			else if (es_path_is_absolute(Utils::RustText::view(name)))
+			{
+				std::string whole;
+				es_path_generic(Utils::RustText::view(name), &whole, Utils::RustText::append);
+				files.insert(whole);
+			}
+			else
+			{
+				std::string whole;
+				es_path_normalize(Utils::RustText::view(folder + name), &whole, Utils::RustText::append);
+				files.insert(whole);
+			}
+		}
+		return { files.begin(), files.end() };
+	}
+
 	std::string randomContents()
 	{
 		static const std::string pieces[] = { "FILE", "FILM", " ", " ", " ", "\"", "\"", "\n", "\n", "\r\n", "\t", "track01.bin", "a.raw", "BINARY",
@@ -149,7 +174,7 @@ int main()
 		std::vector<std::string> now;
 		es_disc_files(Utils::RustText::view(game), Utils::RustText::view(contents), &now, Utils::RustText::addItem);
 		const bool namesFiles = ext == ".m3u" || ext == ".cue" || ext == ".ccd" || ext == ".gdi";
-		if (now != oldNames(stem, ext, contents) || es_disc_names_files(Utils::RustText::view(ext)) != namesFiles)
+		if (now != oldPaths("/roms/psx/", oldNames(stem, ext, contents), ext == ".m3u") || es_disc_names_files(Utils::RustText::view(ext)) != namesFiles)
 			if (++failures <= 10)
 				printf("FAILED %s\n%s\n", game.c_str(), contents.c_str());
 	}

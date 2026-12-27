@@ -86,20 +86,9 @@ std::set<std::string> FileData::getContentFiles()
 	}
 	else if (hasContentFiles())
 	{
-		const std::string folder = Utils::FileSystem::getParent(path) + "/";
-		const bool isPlaylist = Utils::String::toLower(Utils::FileSystem::getExtension(path)) == ".m3u";
-
-		std::vector<std::string> names;
-		es_disc_files(Utils::RustText::view(path), Utils::RustText::view(Utils::FileSystem::readAllText(path)), &names, Utils::RustText::addItem);
-		for (const auto& name : names)
-		{
-			if (!isPlaylist)
-				files.insert(folder + name);
-			else if (Utils::FileSystem::isAbsolute(name))
-				files.insert(Utils::FileSystem::getGenericPath(name));
-			else if (name[0] != '/')
-				files.insert(Utils::FileSystem::getCanonicalPath(folder + name));
-		}
+		std::vector<std::string> paths;
+		es_disc_files(Utils::RustText::view(path), Utils::RustText::view(Utils::FileSystem::readAllText(path)), &paths, Utils::RustText::addItem);
+		files.insert(paths.cbegin(), paths.cend());
 	}
 
 	return files;
