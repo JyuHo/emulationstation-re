@@ -3,6 +3,7 @@
 #include "es_rust_downloads.h"
 #include "utils/RustText.h"
 
+#include <fstream>
 #include <map>
 #include <string>
 #include <vector>
@@ -49,8 +50,11 @@ class FakeWeb
 		web.asked.push_back(Utils::RustText::text(address) + " > " + Utils::RustText::text(file));
 		for (const EsMoved& moved : web.moves)
 			follow(follower, moved);
-		const bool isKnown = web.answers.count(Utils::RustText::text(address)) != 0;
-		if (!isKnown)
+		const auto answer = web.answers.find(Utils::RustText::text(address));
+		const bool isKnown = answer != web.answers.cend();
+		if (isKnown)
+			std::ofstream(Utils::RustText::text(file), std::ios::binary) << answer->second;
+		else
 			give(web.error, error, append);
 		return isKnown;
 	}

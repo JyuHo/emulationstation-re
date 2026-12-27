@@ -26,7 +26,7 @@ pub struct WebData {
 }
 
 /// Only made by functions whose caller guarantees that the functions accept `context`, and copy the texts.
-struct Requests<'a>(&'a WebData);
+pub(crate) struct Requests<'a>(pub &'a WebData);
 
 /// # Safety
 /// `follower` is a `&mut dyn FnMut(Moved)` that nothing else uses.

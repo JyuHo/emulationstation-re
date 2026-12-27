@@ -8,6 +8,7 @@ pub mod animation;
 pub mod arcade;
 pub mod arcade_db;
 pub mod arguments;
+pub mod bezel_project;
 pub mod bezels;
 pub mod bindings;
 mod blocks;
