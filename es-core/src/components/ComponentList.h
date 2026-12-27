@@ -70,6 +70,9 @@ struct ComponentListRow
 	}
 };
 
+// What a row loses on its two sides, together
+inline constexpr float COMPONENT_LIST_ROW_PADDING = 20.0f;
+
 class ComponentList : public IList<ComponentListRow, std::string>
 {
 public:
