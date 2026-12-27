@@ -5432,9 +5432,6 @@ msgid ""
 "then wait a few seconds."
 msgstr "Es gibt kein Match mit diesem Code. Ihr Freund muss das Spiel zuerst starten. Warten Sie dann einige Sekunden."
 
-msgid "The quality of your connection cannot be measured. Try again later, or play with a friend."
-msgstr "Die Qualität Ihrer Verbindung kann nicht gemessen werden. Versuchen Sie es später noch einmal oder spielen Sie mit einem Freund."
-
 msgid "The other player did not start the match. Search again."
 msgstr "Der andere Spieler hat das Match nicht gestartet. Suchen Sie erneut."
 
