@@ -6,10 +6,12 @@ use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::thread::{self, JoinHandle};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// Without anything to read or to write for that long, a connection is closed.
 const PATIENCE: Duration = Duration::from_secs(5);
+/// A connection that waits looks this often if the server stops: Windows does not wake it.
+const LOOK: Duration = Duration::from_millis(250);
 /// For one connection.
 const MOST_REQUESTS: usize = 100;
 const MOST_CONNECTIONS: usize = 32;
@@ -456,6 +458,30 @@ fn talk(input: &mut dyn BufRead, output: &mut dyn Write, address: IpAddr, site: 
     }
 }
 
+/// What a connection receives, until the server stops.
+struct Input<'a> {
+    stream: &'a TcpStream,
+    stops: &'a AtomicBool,
+}
+
+impl Read for Input<'_> {
+    fn read(&mut self, out: &mut [u8]) -> io::Result<usize> {
+        let start = Instant::now();
+        loop {
+            let read = self.stream.read(out);
+            let waits = read.as_ref().is_err_and(|error| {
+                matches!(
+                    error.kind(),
+                    io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut
+                )
+            });
+            if !waits || start.elapsed() >= PATIENCE || self.stops.load(Ordering::SeqCst) {
+                return read;
+            }
+        }
+    }
+}
+
 /// The open connections, to close them with the server.
 #[derive(Default)]
 struct Connections {
@@ -539,7 +565,7 @@ impl Drop for Server {
     }
 }
 
-fn listen(listener: &TcpListener, stops: &AtomicBool, site: &Arc<dyn Site>) {
+fn listen(listener: &TcpListener, stops: &Arc<AtomicBool>, site: &Arc<dyn Site>) {
     let connections = Arc::new(Connections::default());
     for id in 0.. {
         let connection = listener.accept();
@@ -551,7 +577,7 @@ fn listen(listener: &TcpListener, stops: &AtomicBool, site: &Arc<dyn Site>) {
             continue;
         };
         let prepare = || {
-            stream.set_read_timeout(Some(PATIENCE))?;
+            stream.set_read_timeout(Some(LOOK))?;
             stream.set_write_timeout(Some(PATIENCE))?;
             stream.set_nodelay(true)?;
             stream.try_clone()
@@ -559,11 +585,15 @@ fn listen(listener: &TcpListener, stops: &AtomicBool, site: &Arc<dyn Site>) {
         let Ok(copy) = prepare() else { continue };
         connections.add(id, copy);
         let (open, site) = (Arc::clone(&connections), Arc::clone(site));
+        let stops = Arc::clone(stops);
         let started = thread::Builder::new()
             .name("web page".into())
             .spawn(move || {
                 let mut output = &stream;
-                let mut input = BufReader::new(&stream);
+                let mut input = BufReader::new(Input {
+                    stream: &stream,
+                    stops: &stops,
+                });
                 talk(&mut input, &mut output, address.ip(), &*site);
                 open.remove(id);
             });
@@ -702,7 +732,7 @@ mod tests {
         let mut answer = String::new();
         stream.read_to_string(&mut answer).unwrap();
         assert_eq!(contents(&answer), ["GET /1 |"]);
-        let started = std::time::Instant::now();
+        let started = Instant::now();
         drop(server); // does not wait for the silent one
         assert!(started.elapsed() < Duration::from_secs(4));
     }
