@@ -204,6 +204,7 @@ It needs SDL3 and SDL3_image with their headers, and an OpenGL driver. The CI do
 | RomM: collections and BIOS files of the server | what the server tells of them, and the names of the collections in ES: shown, for a file, and free. The requests and the files of ES stay in C++ | None |
 | Lights of the handheld consoles | which light a console has, the color of the settings and the order of the colors for each light. The files and the scripts stay in C++ | A color in `batocera.conf` that is not one no longer closes ES: the default one is used |
 | Releases of ES | reading `latest.json` and comparing two versions | A version with a number too large could stop the program |
+| Downloads of the updates, the themes and the emulators | which release a channel offers, what GitHub tells of a repository, the list of the themes, the progress of a download (`downloads.rs`). C++ gives the requests (`WebRequests.cpp`) | The progress of a theme could go past 100 %, and its text was never translated |
 | Other files and answers in JSON | web API, emulator catalog, releases, keyboard files, NetPlay lobby, sound cards, discs of a game and pictures of the screensaver, read and written with `Utils::Json` | A file that is not as expected could stop the program. The web API gives the theme of a system once: it was there twice, and the second one was right |
 
 `format` (C's `printf`), `join` and the other one-line functions of `Utils::String` stay in C++ until their callers move:

@@ -1,6 +1,7 @@
 // Compares the reading of the emulator catalog, of the releases and of the keyboard files with the code they had on
 // rapidjson (reference/), on made-up files. Built with -DES_TESTS=ON, run with ctest.
 
+#include "FakeWeb.h"
 #include "Log.h"
 #include "catalog/EmulatorCatalog.h"
 #include "reference/OldCatalog.h"
@@ -8,7 +9,6 @@
 #include "reference/OldKeyboard.h"
 #include "reference/OldRelease.h"
 #include "updates/Release.h"
-#include "updates/ReleaseList.h"
 #include "utils/FileSystemUtil.h"
 
 #include <cstdio>
@@ -289,7 +289,9 @@ namespace
 		const std::string json = randomRelease();
 		std::string error;
 		std::string oldError;
-		const auto release = selfupdate::parseRelease(json, &error);
+		FakeWeb web;
+		web.answers["https://github.com/a/es/releases/latest/download/latest.json"] = json;
+		const auto release = selfupdate::findRelease(web.web(), "https://github.com/a/es/releases", false, &error);
 		counts.releases += release && !release->packages.empty() ? 1 : 0;
 		countStops(counts, [&]
 		    { CHECK(describeRelease(release) == describeRelease(old_selfupdate::parseRelease(json, &oldError)) && error == oldError, json); });
@@ -315,7 +317,11 @@ namespace
 		const std::string json = damaged(list(4, []
 		    { return oneIn(20) ? std::string("5") : object(field("name", text()) + field("tag_name", oneIn(20) ? text() : quoted((oneIn(8) ? "" : "v") + randomVersion()))); }));
 		const std::string old = old_selfupdate::newestTag(json);
-		CHECK(selfupdate::newestTag(json) == old, json);
+		FakeWeb web;
+		web.answers["https://api.github.com/repos/a/es/releases?per_page=100"] = json;
+		selfupdate::findRelease(web.web(), "https://github.com/a/es/releases", true);
+		const std::string asked = web.asked.size() < 2 ? "" : web.asked[1];
+		CHECK(asked == (old.empty() ? "" : "https://github.com/a/es/releases/download/" + old + "/latest.json"), json);
 		counts.lists += old.empty() ? 0 : 1;
 	}
 

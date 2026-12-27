@@ -666,13 +666,21 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-app/src/KeyboardMappingViews.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/catalog/EmulatorCatalog.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/updates/Release.cpp
-        ${CMAKE_SOURCE_DIR}/es-app/src/updates/ReleaseList.cpp
         ${ES_JSON}
         ${ES_STRINGUTIL})
-    target_include_directories(es-rust-files-json-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+    target_include_directories(es-rust-files-json-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-app/tests
         ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${RAPIDJSON_INCLUDE_DIRS})
     target_link_libraries(es-rust-files-json-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-files-json-parity-tests COMMAND es-rust-files-json-parity-tests)
+
+    add_executable(es-rust-downloads-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/downloads_parity_tests.cpp
+        ${ES_JSON}
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-downloads-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-downloads-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-downloads-parity-tests COMMAND es-rust-downloads-parity-tests)
 
     add_executable(es-rust-arcade-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/arcade_parity_tests.cpp

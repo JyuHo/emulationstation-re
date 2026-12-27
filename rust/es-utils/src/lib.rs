@@ -37,6 +37,7 @@ pub mod details_motion;
 pub mod disc_files;
 pub mod disk;
 pub mod display;
+pub mod downloads;
 pub mod emulator_choice;
 pub mod emulator_features;
 pub mod encoding;

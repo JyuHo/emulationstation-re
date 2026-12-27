@@ -33,6 +33,7 @@ mod details_motion;
 mod disc_files;
 mod disk;
 mod display;
+mod downloads;
 mod emulator_choice;
 mod emulator_features;
 mod expression;

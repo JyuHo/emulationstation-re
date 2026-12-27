@@ -1,8 +1,7 @@
-// Unit tests of the version that the update channels offer (updates/ReleaseList).
+// Unit tests of the order of the versions that the update channels offer (updates/Release).
 // Built with -DES_TESTS=ON, run with ctest.
 
 #include "updates/Release.h"
-#include "updates/ReleaseList.h"
 
 #include <cstdio>
 
@@ -32,22 +31,11 @@ namespace
 		CHECK(compareVersions("4.0.0-alpha.2-5-gabcdef0", "4.0.0-alpha.2") > 0);
 		CHECK(compareVersions("4.0.0-alpha.2-5-gabcdef0", "4.0.0-alpha.3") < 0);
 	}
-
-	void testNewest()
-	{
-		CHECK(newestTag(R"([ { "tag_name": "v3.2.9" }, { "tag_name": "v4.0.0-alpha.2" }, { "tag_name": "v4.0.0-alpha.10" } ])") == "v4.0.0-alpha.10");
-		CHECK(newestTag(R"([ { "tag_name": "v4.0.0-rc1" }, { "tag_name": "v4.0.0" }, { "tag_name": "v3.10.0" } ])") == "v4.0.0");
-		CHECK(newestTag(R"([ { "tag_name": "nightly" }, { "tag_name": "v9/../x" }, { "tag_name": 5 }, 5, { "tag_name": "v1.0" } ])") == "v1.0");
-		CHECK(newestTag("[]").empty());
-		CHECK(newestTag(R"({ "message": "API rate limit exceeded" })").empty());
-		CHECK(newestTag("not json").empty());
-	}
 }   // namespace
 
 int main()
 {
 	testVersions();
-	testNewest();
 
 	if (failures == 0)
 		std::printf("update channel tests passed\n");
