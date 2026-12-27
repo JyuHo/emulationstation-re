@@ -1,6 +1,8 @@
 //! What ES shows about the controllers, and the guns.
 
-use super::{choice, group, switch, tr, After, Choice, Kind, Label, Need, Row, Store, Unknown};
+use super::{
+    choice, group, switch, tr, After, Choice, Kind, Label, Need, Part, Row, Store, Unknown,
+};
 
 const ACTIVITY: &str = "ShowControllerActivity";
 
@@ -93,3 +95,65 @@ pub const STEAM_DECK_GUN: &[Row] = &[
     )
     .then(After::SteamDeckGuns),
 ];
+
+/// A light gun that is plugged in.
+#[derive(Clone, Copy, Debug)]
+pub struct Gun<'a> {
+    pub name: &'a [u8],
+    /// It looks for the border around the picture.
+    pub has_border: bool,
+}
+
+/// The pages of the guns that can be used, with the names of their entries. The remote of a Wii is a pad until it is
+/// used as a gun, and a Steam Deck has a mouse that can become one.
+pub fn gun_pages(guns: &[Gun], pads: &[&[u8]], mice: &[&[u8]]) -> Vec<(Part, Label)> {
+    let has = |name: &[u8]| guns.iter().any(|gun| gun.name == name);
+    let pages = [
+        (
+            guns.iter().any(|gun| gun.has_border),
+            Part::SindenGun,
+            tr("SINDEN GUN SETTINGS"),
+        ),
+        (
+            has(b"Wii Gun calibrated") || pads.contains(&&b"Nintendo Wii Remote"[..]),
+            Part::WiimoteGun,
+            tr("WIIMOTE GUN SETTINGS"),
+        ),
+        (
+            has(b"Steam Gun") || mice.contains(&&b"Steam Mouse"[..]),
+            Part::SteamDeckGun,
+            tr("STEAMDECK MOUSE/GUN SETTINGS"),
+        ),
+    ];
+    let pages = pages.into_iter().filter(|page| page.0);
+    pages.map(|(_, part, label)| (part, label)).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn guns() {
+        let parts = |guns: &[Gun], pads: &[&[u8]], mice: &[&[u8]]| {
+            let pages = gun_pages(guns, pads, mice).into_iter();
+            pages.map(|(part, _)| part).collect::<Vec<_>>()
+        };
+        let gun = |name, has_border| Gun { name, has_border };
+        assert!(parts(&[gun(b"Gun", false)], &[b"Xbox"], &[b"Mouse"]).is_empty());
+        let sinden = [gun(b"Wii Gun calibrated", true)];
+        assert_eq!(
+            parts(&sinden, &[], &[]),
+            [Part::SindenGun, Part::WiimoteGun]
+        );
+        assert_eq!(
+            parts(&[], &[b"Nintendo Wii Remote"], &[]),
+            [Part::WiimoteGun]
+        );
+        assert_eq!(
+            parts(&[gun(b"Steam Gun", false)], &[], &[]),
+            [Part::SteamDeckGun]
+        );
+        assert_eq!(parts(&[], &[], &[b"Steam Mouse"]), [Part::SteamDeckGun]);
+    }
+}

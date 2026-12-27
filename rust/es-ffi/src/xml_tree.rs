@@ -1,6 +1,7 @@
 //! XML documents that C++ can change. A node is a number, and 0 is the document itself, or no node as a result.
 //! The texts that a document gives are valid until it is changed.
 
+use crate::disk;
 use crate::text::{sink, Append, Text};
 use es_utils::replace::{replace, Kind};
 use es_utils::xml;
@@ -95,13 +96,15 @@ pub unsafe extern "C" fn es_xml_save(
 ) -> bool {
     // SAFETY: guaranteed by the caller
     let (path, indentation) = unsafe { (file.get(), indentation.get()) };
-    let path = Path::new(OsStr::from_bytes(path));
+    let file = Path::new(OsStr::from_bytes(path));
     let kind = if is_temporary {
         Kind::Temporary
     } else {
         Kind::Usual
     };
-    replace(path, &tree.to_xml(indentation), kind).is_ok()
+    let is_saved = replace(file, &tree.to_xml(indentation), kind).is_ok();
+    disk::forget(path);
+    is_saved
 }
 
 #[no_mangle]

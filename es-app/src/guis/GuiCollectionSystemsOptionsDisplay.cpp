@@ -1,157 +1,109 @@
-// Display options of the collections page: which systems are visible, and which systems of a group
-// are merged into it. Both lists write their setting from the save callbacks registered here.
+// The lists of systems in the page of the collections.
 #include "guis/GuiCollectionSystemsOptions.h"
 
-#include "CollectionSystemManager.h"
 #include "LocaleES.h"
-#include "Settings.h"
-#include "SystemData.h"
-#include "components/OptionListComponent.h"
+#include "guis/CollectionsPageLists.h"
 #include "utils/StringUtil.h"
 
 #include <algorithm>
-#include <string>
-#include <vector>
 
 void GuiCollectionSystemsOptions::addSystemsDisplayed()
 {
-	// SYSTEMS DISPLAYED
-	auto hiddenSystems = Utils::String::split(Settings::getInstance()->getString("HiddenSystems"), ';');
-	auto displayedSystems = std::make_shared<OptionListComponent<SystemData*>>(mWindow, _("SYSTEMS DISPLAYED"), true);
+	std::vector<SystemData*> systems;
+	std::ranges::copy_if(SystemData::sSystemVector, std::back_inserter(systems), [](SystemData* system)
+	    { return !system->isCollection(); });
 
-	if (SystemData::IsManufacturerSupported && (Settings::getInstance()->getString("SortSystems") == "manufacturer" || Settings::getInstance()->getString("SortSystems") == "subgroup"))
-	{
-		std::string man;
-		for (auto system : SystemData::sSystemVector)
-		{
-			if (system->isCollection() /* || system->isGroupChildSystem()*/)
-				continue;
+	const auto hidden = Utils::String::split(Settings::getInstance()->getString("HiddenSystems"), ';');
+	auto shown = std::make_shared<Names>(mWindow, _("SYSTEMS DISPLAYED"), true);
+	CollectionsPage::addSystems(*shown, systems, [&](SystemData* system)
+	    { shown->add(system->getFullName(), system->getName(), std::ranges::find(hidden, system->getName()) == hidden.cend(), false); });
+	addWithLabel(_("SYSTEMS DISPLAYED"), shown);
 
-			if (man != system->getSystemMetadata().manufacturer)
-			{
-				displayedSystems->addGroup(system->getSystemMetadata().manufacturer);
-				man = system->getSystemMetadata().manufacturer;
-			}
-
-			displayedSystems->add(system->getFullName(), system, std::find(hiddenSystems.cbegin(), hiddenSystems.cend(), system->getName()) == hiddenSystems.cend(), false);
-		}
-	}
-	else
-	{
-		for (auto system : SystemData::sSystemVector)
-			if (!system->isCollection() /* && !system->isGroupChildSystem()*/)
-				displayedSystems->add(system->getFullName(), system, std::find(hiddenSystems.cbegin(), hiddenSystems.cend(), system->getName()) == hiddenSystems.cend(), false);
-	}
-
-	addWithLabel(_("SYSTEMS DISPLAYED"), displayedSystems);
-	addSaveFunc([this, displayedSystems]
+	addSaveFunc([this, shown, systems]
 	    {
-		std::string hiddenSystems;
-
-		std::vector<SystemData*> sys = displayedSystems->getSelectedObjects();
-
-		for (auto system : SystemData::sSystemVector)
+		const auto chosen = shown->getSelectedObjects();
+		std::vector<std::string> names, hiddenNames;
+		for (SystemData* system : systems)
 		{
-			if (system->isCollection()/* || system->isGroupChildSystem()*/)
-				continue;
-
-			if (std::find(sys.cbegin(), sys.cend(), system) == sys.cend())
-			{
-				if (hiddenSystems.empty())
-					hiddenSystems = system->getName();
-				else
-				{
-					hiddenSystems += ';';
-					hiddenSystems += system->getName();
-				}
-			}
+			names.push_back(system->getName());
+			if (std::ranges::find(chosen, system->getName()) == chosen.cend())
+				hiddenNames.push_back(system->getName());
 		}
+		if (CollectionsPage::save("HiddenSystems", ';', names, hiddenNames))
+			setVariable("reloadSystems", true); });
+}
 
-		if (Settings::getInstance()->setString("HiddenSystems", hiddenSystems))
+// The systems that are shown in another one, and that can leave it
+void GuiCollectionSystemsOptions::addGroupedSystems()
+{
+	const auto isUngrouped = [](const std::string& system)
+	{ return Settings::getInstance()->getBool(system + ".ungroup"); };
+
+	const auto names = SystemData::getAllGroupNames();
+	std::vector<std::string> groups(names.cbegin(), names.cend()), listed;
+	std::ranges::sort(groups);
+
+	auto grouped = std::make_shared<Names>(mWindow, _("GROUPED SYSTEMS"), true);
+	for (const std::string& group : groups)
+	{
+		SystemData* parent = SystemData::getSystem(group);
+		const auto children = SystemData::getGroupChildSystemNames(group);
+		const auto texts = Utils::RustText::views(children);
+		std::vector<std::string> systems;
+		es_grouped_systems(Utils::RustText::view(group), parent != nullptr, { texts.data(), texts.size() }, Settings::HideUniqueGroups(), &systems, Utils::RustText::addItem);
+		if (systems.empty())
+			continue;
+
+		grouped->addGroup(Utils::String::toUpper(parent != nullptr ? parent->getFullName() : group));
+		for (const std::string& name : systems)
 		{
-			Settings::getInstance()->saveFile();
+			SystemData* system = SystemData::getSystem(name);
+			grouped->add(system != nullptr ? system->getFullName() : name, name, !isUngrouped(group) && !isUngrouped(name), false);
+			listed.push_back(name);
+		}
+	}
+	if (listed.empty())
+		return;
+
+	addWithLabel(_("GROUPED SYSTEMS"), grouped);
+	addSaveFunc([this, grouped, groups, listed, isUngrouped]
+	    {
+		// each system has its own setting
+		for (const std::string& group : groups)
+			if (isUngrouped(group) && std::ranges::find(listed, group) == listed.cend())
+				Settings::getInstance()->setBool(group + ".ungroup", false);
+
+		const auto chosen = grouped->getSelectedObjects();
+		for (const std::string& name : listed)
+		{
+			const bool isAlone = std::ranges::find(chosen, name) == chosen.cend();
+			if (isUngrouped(name) == isAlone)
+				continue;
+			Settings::getInstance()->setBool(name + ".ungroup", isAlone);
 			setVariable("reloadSystems", true);
 		} });
 }
 
-void GuiCollectionSystemsOptions::addGroupedSystems()
+// It only affects the next start
+void GuiCollectionSystemsOptions::addStartSystem()
 {
-	// GROUPED SYSTEMS
-	std::vector<std::string> groupNames;
-	for (const auto& systemName : SystemData::getAllGroupNames())
-		groupNames.push_back(systemName);
+	const std::string start = Settings::getInstance()->getString("StartupSystem");
+	auto list = std::make_shared<Names>(mWindow, _("START ON SYSTEM"), false);
+	list->add(_("NONE"), "", start.empty());
+	list->add(_("RESTORE LAST SELECTED"), "lastsystem", start == "lastsystem");
 
-	if (groupNames.size() > 0)
-	{
-		std::sort(groupNames.begin(), groupNames.end());
+	std::vector<SystemData*> systems;
+	std::ranges::copy_if(SystemData::sSystemVector, std::back_inserter(systems), [](SystemData* system)
+	    { return system->isVisible(); });
+	CollectionsPage::addSystems(*list, systems, [&](SystemData* system)
+	    { list->add(system->getName(), system->getName(), start == system->getName()); });
 
-		auto ungroupedSystems = std::make_shared<OptionListComponent<std::string>>(mWindow, _("GROUPED SYSTEMS"), true);
-		for (auto groupName : groupNames)
-		{
-			std::vector<std::string> systemNames;
-			for (const auto& systemName : SystemData::getGroupChildSystemNames(groupName))
-				systemNames.push_back(systemName);
+	if (!list->hasSelection())
+		list->selectFirstItem();
 
-			std::sort(systemNames.begin(), systemNames.end());
-
-			// Don't group if system count is only 1 ?
-			if (Settings::getInstance()->HideUniqueGroups())
-			{
-				int count = std::count_if(systemNames.cbegin(), systemNames.cend(), [&groupName](const std::string& name)
-				    { return name != groupName; });
-				if (count == 1)
-				{
-					auto groupSys = SystemData::getSystem(groupName);
-					if (groupSys == nullptr)
-						continue;
-				}
-			}
-
-			SystemData* pSystem = SystemData::getSystem(groupName);
-			if (pSystem != nullptr)
-				ungroupedSystems->addGroup(Utils::String::toUpper(pSystem->getFullName()));
-			else
-				ungroupedSystems->addGroup(Utils::String::toUpper(groupName));
-
-			for (const auto& systemName : systemNames)
-			{
-				if (systemName == groupName)
-					continue;
-
-				bool isChecked = !Settings::getInstance()->getBool(groupName + ".ungroup") && !Settings::getInstance()->getBool(systemName + ".ungroup");
-
-				SystemData* pSystem = SystemData::getSystem(systemName);
-				if (pSystem != nullptr)
-					ungroupedSystems->add(pSystem->getFullName(), systemName, isChecked);
-				else
-					ungroupedSystems->add(systemName, systemName, isChecked);
-			}
-		}
-
-		addWithLabel(_("GROUPED SYSTEMS"), ungroupedSystems);
-
-		addSaveFunc([this, ungroupedSystems, groupNames]
-		    {
-			std::vector<std::string> checkedItems = ungroupedSystems->getSelectedObjects();
-
-			for (const auto& groupName : groupNames)
-			{
-				if (std::find(checkedItems.cbegin(), checkedItems.cend(), groupName) == checkedItems.cend() && Settings::getInstance()->getBool(groupName + ".ungroup"))
-					Settings::getInstance()->setBool(groupName + ".ungroup", false);
-
-				for (const auto& systemName : SystemData::getGroupChildSystemNames(groupName))
-				{
-					if (systemName == groupName)
-						continue;
-
-					bool unGrouped = std::find(checkedItems.cbegin(), checkedItems.cend(), systemName) == checkedItems.cend();
-
-					if (Settings::getInstance()->getBool(systemName + ".ungroup") == unGrouped)
-						continue;
-
-					Settings::getInstance()->setBool(systemName + ".ungroup", unGrouped);
-					setVariable("reloadSystems", true);
-				}
-			} });
-	}
+	addWithLabel(_("START ON SYSTEM"), list);
+	addSaveFunc([list]
+	    {
+		Settings::getInstance()->setString("StartupSystem", list->getSelected());
+		Settings::getInstance()->setString("LastSystem", ""); });
 }

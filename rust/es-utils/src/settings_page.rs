@@ -4,7 +4,7 @@
 mod accounts;
 mod collections;
 mod computer;
-mod controllers;
+pub mod controllers;
 mod developer;
 mod emulation;
 mod games;
