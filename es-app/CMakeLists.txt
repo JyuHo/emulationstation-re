@@ -338,6 +338,7 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterHide.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/PadToKey.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/PadToKeyActions.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/PadToKeyEmit.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/PadToKeyInternal.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/PadToKeyKeyCodes.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/PadToKeyKeyboard.cpp
@@ -928,6 +929,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemDrives.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemMisc.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemCommands.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemPrograms.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ZaparooSupport.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/BuildInfo.cpp
 )

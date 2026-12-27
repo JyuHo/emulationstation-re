@@ -7,5 +7,3 @@ void PadToKey::closeKeyboard()
 {
 	mKeyRefs.clear();
 }
-
-void PadToKey::emit(int, int) {}

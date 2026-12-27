@@ -7,7 +7,3 @@ void PadToKey::closeMouse()
 {
 	mMouseRefs.clear();
 }
-
-void PadToKey::emitMouseButton(int, int) {}
-
-void PadToKey::emitMouseMove(int, int) {}

@@ -46,7 +46,6 @@
 #include <fstream>
 #include <SDL3/SDL.h>
 
-
 /*
 #include "ApiSystemScripts.h"
 */

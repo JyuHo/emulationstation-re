@@ -84,22 +84,3 @@ void PadToKey::closeKeyboard()
 	close(mKeyboard);
 	mKeyboard = -1;
 }
-
-void PadToKey::emit(int code, int value)
-{
-	if (mKeyboard < 0)
-		return;
-
-	input_event event;
-	std::memset(&event, 0, sizeof(event));
-	event.type = EV_KEY;
-	event.code = code;
-	event.value = value;
-	write(mKeyboard, &event, sizeof(event));
-
-	std::memset(&event, 0, sizeof(event));
-	event.type = EV_SYN;
-	event.code = SYN_REPORT;
-	event.value = 0;
-	write(mKeyboard, &event, sizeof(event));
-}
