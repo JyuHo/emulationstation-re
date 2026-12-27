@@ -8,6 +8,16 @@
 use crate::launch::{bytes, path, Command, Launch, System};
 use std::path::{Path, PathBuf};
 
+#[cfg(unix)]
+const PATH_SEPARATOR: u8 = b':';
+#[cfg(unix)]
+const EXTENSIONS: [&str; 1] = [""];
+
+#[cfg(windows)]
+const PATH_SEPARATOR: u8 = b';';
+#[cfg(windows)]
+const EXTENSIONS: [&str; 2] = ["", ".exe"];
+
 /// A program of `PATH`, or the file itself when the name is a path
 fn find(name: &[u8], system: &System) -> Option<PathBuf> {
     if name.is_empty() {
@@ -17,10 +27,15 @@ fn find(name: &[u8], system: &System) -> Option<PathBuf> {
         return (system.is_executable)(path(name)).then(|| path(name).into());
     }
     let folders = (system.variable)("PATH").unwrap_or_default();
-    let mut folders = folders.split(|c| *c == b':').filter(|f| !f.is_empty());
+    let mut folders = folders
+        .split(|c| *c == PATH_SEPARATOR)
+        .filter(|f| !f.is_empty());
     folders.find_map(|folder| {
-        let program = path(folder).join(path(name));
-        (system.is_executable)(&program).then_some(program)
+        let mut files = EXTENSIONS.iter().map(|end| {
+            let file = [folder, b"/", name, end.as_bytes()].concat();
+            path(&file).to_path_buf()
+        });
+        files.find(|file| (system.is_executable)(file))
     })
 }
 

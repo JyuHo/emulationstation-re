@@ -54,9 +54,6 @@ jobs:
           path: .ccache
           key: ccache-windows-${{ github.sha }}
 
-      - name: Test the Rust library
-        run: cargo test --quiet --locked --offline --workspace --manifest-path rust/Cargo.toml --target-dir build/rust-tests
-
       # with the libraries of MSYS2 next to it, it must start without MSYS2
       - name: Gather the program
         run: |
@@ -64,7 +61,9 @@ jobs:
           cp build/emulationstation.exe build/es-launcher/libes-launcher.dll dist/
           cp -r build/resources build/locale themes config/*.cfg features/es_features.cfg controllers/es_input_batocera.cfg dist/
           cp -r /ucrt64/lib/vlc/plugins dist/plugins
-          ldd dist/emulationstation.exe | awk '$3 ~ /^\/ucrt64\// { print $3 }' | sort -u | xargs -I{} cp {} dist/
+          # the plugins of VLC need libraries too: FFmpeg...
+          { ldd dist/emulationstation.exe; find dist/plugins -name '*.dll' -exec ldd {} \; ; } | awk '$3 ~ /^\/ucrt64\// { print $3 }' | sort -u | xargs -I{} cp {} dist/
+          du -sh dist
 
       - name: Start it
         shell: cmd
@@ -75,3 +74,6 @@ jobs:
           name: windows-x86_64
           path: dist
           if-no-files-found: error
+
+      - name: Test the Rust library
+        run: cargo test --quiet --locked --offline --workspace --no-fail-fast --manifest-path rust/Cargo.toml --target-dir build/rust-tests
