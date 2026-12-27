@@ -15,9 +15,6 @@
 
 #include <cstdlib>
 
-// Defined in Gamelist.cpp (not exposed in Gamelist.h)
-FileData* findOrCreateFile(SystemData* system, const std::string& path, FileType type, std::unordered_map<std::string, FileData*>& fileMap);
-
 namespace Romm
 {
 bool RommCatalog::sActive = false;
