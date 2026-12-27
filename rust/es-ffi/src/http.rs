@@ -376,3 +376,14 @@ pub unsafe extern "C" fn es_http_encode(text: Text, out: *mut c_void, append: Ap
     // SAFETY: guaranteed by the caller
     unsafe { http::encode(text.get(), sink(out, append)) }
 }
+
+/// The base64 of a text, for the password of a site.
+///
+/// # Safety
+/// The text is valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_http_base64(text: Text, out: *mut c_void, append: Append) {
+    // SAFETY: guaranteed by the caller
+    let (text, mut out) = unsafe { (text.get(), sink(out, append)) };
+    out(http::base64(text).as_bytes());
+}

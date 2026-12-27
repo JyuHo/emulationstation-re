@@ -36,6 +36,7 @@ extern "C"
 	void es_http_error(const EsHttpRequest* request, void* out, EsAppend append);
 	void es_http_header(const EsHttpRequest* request, EsText name, void* out, EsAppend append);
 	void es_http_encode(EsText text, void* out, EsAppend append);
+	void es_http_base64(EsText text, void* out, EsAppend append);
 }
 
 #endif   // ES_RUST_HTTP_H

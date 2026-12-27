@@ -1,30 +1,26 @@
 #pragma once
+#ifndef ES_APP_SERVICES_HTTP_SERVER_THREAD_H
+#define ES_APP_SERVICES_HTTP_SERVER_THREAD_H
 
-#include "Window.h"
-#include <thread>
+#include <memory>
 
-namespace httplib
-{
-	class Server;
-}
+class Window;
+struct EsWebServer;
 
+// The web server of ES, on the port 1234 until it is destroyed. The connections, the addresses, the access and the file
+// manager are in Rust (rust/es-utils/src/web_*.rs): here is what needs the systems, the games and the screen.
 class HttpServerThread
 {
 public:
-	HttpServerThread(Window * window);
-	virtual ~HttpServerThread();
-
-	static std::string getMimeType(const std::string &path);
+  explicit HttpServerThread(Window* window);
 
 private:
-	Window*			mWindow;
-	bool			mRunning;
-	bool			mFirstRun;
-	std::thread*	mThread;
+  struct Stop
+  {
+	  void operator()(EsWebServer* server) const;
+  };
 
-	httplib::Server* mHttpServer;
-
-	void run();
+  std::unique_ptr<EsWebServer, Stop> mServer;   // null if the port is taken
 };
 
-
+#endif   // ES_APP_SERVICES_HTTP_SERVER_THREAD_H

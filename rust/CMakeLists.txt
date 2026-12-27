@@ -542,7 +542,7 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/services_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldHttpFileAccess.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldServices.cpp
-        ${CMAKE_SOURCE_DIR}/es-app/src/services/HttpFileAccess.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/tests/services/HttpFileAccess.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/utils/WaylandUtil.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/system/SystemServicesAnswers.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/system/SystemServicesAudio.cpp
@@ -553,7 +553,7 @@ if(ES_TESTS)
         ${ES_JSON}
         ${ES_STRINGUTIL})
     target_include_directories(es-rust-services-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
-        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src)
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/es-app/tests)
     target_link_libraries(es-rust-services-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-services-parity-tests COMMAND es-rust-services-parity-tests)
 
@@ -575,7 +575,7 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
         ${ES_STRINGUTIL})
     target_include_directories(es-rust-http-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
-        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${CURL_INCLUDE_DIR})
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${CURL_INCLUDE_DIR} ${CMAKE_SOURCE_DIR}/es-app/tests)
     target_link_libraries(es-rust-http-parity-tests PRIVATE es-rust SDL3::SDL3)
     add_test(NAME es-rust-http-parity-tests COMMAND es-rust-http-parity-tests)
 
@@ -631,6 +631,28 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-rust-romm-client-parity-tests PRIVATE es-rust SDL3::SDL3)
     add_test(NAME es-rust-romm-client-parity-tests COMMAND es-rust-romm-client-parity-tests)
+
+    add_executable(es-rust-web-server-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/web_server_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldWebServer.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/tests/services/HttpFileAccess.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/Paths.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/PathsSystem.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/PathsConfig.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/PathsLookup.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemArchive.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemCache.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemDirectory.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemPath.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemRelative.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemStat.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/ZipFile.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-web-server-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-app/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-web-server-parity-tests PRIVATE es-rust SDL3::SDL3)
+    add_test(NAME es-rust-web-server-parity-tests COMMAND es-rust-web-server-parity-tests)
 
     add_executable(es-rust-files-json-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/files_json_parity_tests.cpp

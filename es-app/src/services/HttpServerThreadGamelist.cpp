@@ -1,173 +1,141 @@
-// Gamelist routes of the web server: a partial gamelist.xml adds or removes games, reloading the
+// Gamelist pages of the web server: a partial gamelist.xml adds or removes games, reloading the
 // system when it is not loaded yet and updating every collection that holds the removed games.
 #include "services/HttpServerThreadInternal.h"
 
 #include "FileData.h"
 #include "Gamelist.h"
 #include "SystemData.h"
+#include "Window.h"
 #include "guis/GuiMenu.h"
 #include "utils/FileSystemUtil.h"
 #include "views/ViewController.h"
 
-#define base64_encode httpServerThreadGamelist_base64_encode
-#include "httplib.h"
-#undef base64_encode
-
-#include <string>
+#include <memory>
 #include <unordered_map>
 #include <vector>
 
-void registerGamelistRoutes(httplib::Server* server, Window* window)
+namespace
 {
-	server->Post(R"(/addgames/(/?.*))", [window](const httplib::Request& req, httplib::Response& res)
-	    {
-		if (!isAllowed(req, res))
-			return;
+	using Files = std::unordered_map<std::string, FileData*>;
 
-		if (req.body.empty())
-		{
-			res.set_content("400 bad request - body is missing", "text/html");
-			res.status = 400;
-			return;
-		}
+	Files allFiles(SystemData* system)
+	{
+		Files files;
+		files[system->getRootFolder()->getPath()] = system->getRootFolder();
+		for (auto file : system->getRootFolder()->getFilesRecursive(GAME | FOLDER))
+			files[file->getPath()] = file;
+		return files;
+	}
 
-		std::string systemName = req.matches[1];
-
-		bool deleteSystem = false;
-
-		SystemData* system = SystemData::getSystem(systemName);		
+	void addGames(const WebRequest& request, WebAnswer& answer, Window* window)
+	{
+		std::unique_ptr<SystemData> loaded;   // a system without any game yet: only for the time of its gamelist
+		SystemData* system = SystemData::getSystem(request.system);
 		if (system == nullptr)
 		{
-			system = SystemData::loadSystem(systemName, false);
+			loaded.reset(SystemData::loadSystem(request.system, false));
+			system = loaded.get();
 			if (system == nullptr)
 			{
-				res.set_content("404 System not found", "text/html");
-				res.status = 404;
+				answer.html(404, "404 System not found");
 				return;
 			}
-
-			deleteSystem = true;
 		}
 
 		Utils::FileSystem::FileSystemCache::reset();
-			
-		std::unordered_map<std::string, FileData*> fileMap;
-		fileMap[system->getRootFolder()->getPath()] = system->getRootFolder();
-		for (auto file : system->getRootFolder()->getFilesRecursive(GAME | FOLDER))
-			fileMap[file->getPath()] = file;
 
-		auto fileList = loadGamelistFile(req.body, system, fileMap, SIZE_MAX, false);
-		if (fileList.size() == 0)
+		Files files = allFiles(system);
+		const auto added = loadGamelistFile(request.body, system, files, SIZE_MAX, false);
+		if (added.empty())
 		{
-			res.set_content("204 No game added / updated", "text/html");
-			res.status = 204;
-
-			if (deleteSystem)
-				delete system;
-
+			answer.html(204, "");
 			return;
 		}
-	
-		for (auto file : fileList)
+
+		for (auto file : added)
 			file->getMetadata().setDirty();
 
 		for (auto file : system->getRootFolder()->getFilesRecursive(GAME))
-			if (fileMap.find(file->getPath()) != fileMap.cend())
+			if (files.contains(file->getPath()))
 				file->getMetadata().setDirty();
 
 		updateGamelist(system);
 
-		if (deleteSystem)
-		{		
-			delete system;
-
-			res.set_content("201 Game added. System not updated", "text/html");
-			res.status = 201;
-
-			Window* w = window;
-			window->postToUiThread([w]() { GuiMenu::updateGameLists(w, false); });
-		}
-		else if (ViewController::hasInstance())
+		if (loaded != nullptr)
 		{
-			window->postToUiThread([system]()
-			{
-				ViewController::get()->onFileChanged(system->getRootFolder(), FILE_METADATA_CHANGED); // Update root folder			
-			});
-		}
-
-		res.set_content("OK", "text/html"); });
-
-	server->Post(R"(/removegames/(/?.*))", [window](const httplib::Request& req, httplib::Response& res)
-	    {
-		if (!isAllowed(req, res))
+			loaded.reset();
+			window->postToUiThread([window]()
+			    { GuiMenu::updateGameLists(window, false); });
+			answer.html(201, "OK");
 			return;
-
-		if (req.body.empty())
-		{
-			res.set_content("400 bad request - body is missing", "text/html");
-			res.status = 400;
-			return;
-		}
-
-		auto systemName = req.matches[1];
-
-		SystemData* system = SystemData::getSystem(systemName);
-		if (system == nullptr)
-		{
-			res.set_content("404 not found", "text/html");
-			res.status = 404;
-			return;
-		}
-
-		std::unordered_map<std::string, FileData*> fileMap;
-		fileMap[system->getRootFolder()->getPath()] = system->getRootFolder();
-		for (auto file : system->getRootFolder()->getFilesRecursive(GAME | FOLDER))
-			fileMap[file->getPath()] = file;
-
-		auto fileList = loadGamelistFile(req.body, system, fileMap, SIZE_MAX, false);
-		if (fileList.size() == 0)
-		{
-			res.set_content("204 No game removed", "text/html");
-			res.status = 204;
-			return;
-		}
-
-		std::vector<SystemData*> systems;
-		systems.push_back(system);
-
-		for (auto file : fileList)
-		{
-			removeFromGamelistRecovery(file);
-
-			auto filePath = file->getPath();
-			if (Utils::FileSystem::exists(filePath))
-				Utils::FileSystem::removeFile(filePath);
-
-			for (auto sys : SystemData::sSystemVector)
-			{
-				if (!sys->isCollection())
-					continue;
-
-				auto copy = sys->getRootFolder()->FindByPath(filePath);
-				if (copy != nullptr)
-				{
-					sys->getRootFolder()->removeFromVirtualFolders(file);
-					systems.push_back(sys);
-				}
-			}
-
-			system->getRootFolder()->removeFromVirtualFolders(file);
-			// delete file; intentionnal mem leak
 		}
 
 		if (ViewController::hasInstance())
+			window->postToUiThread([system]()
+			    { ViewController::get()->onFileChanged(system->getRootFolder(), FILE_METADATA_CHANGED); });
+		answer.html(200, "OK");
+	}
+
+	// Removes a game from its system and deletes its file. The collections that had it are added to `changed`.
+	void removeGame(FileData* file, SystemData* system, std::vector<SystemData*>& changed)
+	{
+		removeFromGamelistRecovery(file);
+
+		const auto path = file->getPath();
+		if (Utils::FileSystem::exists(path))
+			Utils::FileSystem::removeFile(path);
+
+		for (auto collection : SystemData::sSystemVector)
 		{
-			window->postToUiThread([systems]()
-			{
-				for (auto changedSystem : systems)
-					ViewController::get()->onFileChanged(changedSystem->getRootFolder(), FILE_REMOVED); // Update root folder			
-			});
+			if (!collection->isCollection() || collection->getRootFolder()->FindByPath(path) == nullptr)
+				continue;
+
+			collection->getRootFolder()->removeFromVirtualFolders(file);
+			changed.push_back(collection);
 		}
-		
-		res.set_content("OK", "text/html"); });
+
+		system->getRootFolder()->removeFromVirtualFolders(file);
+		// delete file; intentionnal mem leak
+	}
+
+	void removeGames(const WebRequest& request, WebAnswer& answer, Window* window)
+	{
+		SystemData* system = SystemData::getSystem(request.system);
+		if (system == nullptr)
+		{
+			answer.html(404, "404 not found");
+			return;
+		}
+
+		Files files = allFiles(system);
+		const auto removed = loadGamelistFile(request.body, system, files, SIZE_MAX, false);
+		if (removed.empty())
+		{
+			answer.html(204, "");
+			return;
+		}
+
+		std::vector<SystemData*> changed = { system };
+		for (auto file : removed)
+			removeGame(file, system, changed);
+
+		if (ViewController::hasInstance())
+			window->postToUiThread([changed]()
+			    {
+				for (auto changedSystem : changed)
+					ViewController::get()->onFileChanged(changedSystem->getRootFolder(), FILE_REMOVED); });
+		answer.html(200, "OK");
+	}
+}   // namespace
+
+bool answerGamelistPage(const WebRequest& request, WebAnswer& answer, Window* window)
+{
+	if (request.page == EsWebPage::AddGames)
+		addGames(request, answer, window);
+	else if (request.page == EsWebPage::RemoveGames)
+		removeGames(request, answer, window);
+	else
+		return false;
+
+	return true;
 }
