@@ -21,6 +21,7 @@ set(CORE_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/gettext.h # batocera
 	${CMAKE_CURRENT_SOURCE_DIR}/src/LocaleES.h # batocera
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemConf.h # batocera	
+	${CMAKE_CURRENT_SOURCE_DIR}/src/PostedFunctions.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/PowerSaver.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/Settings.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/Sound.h
@@ -265,6 +266,7 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowHelp.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowScreensaver.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowThread.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/PostedFunctions.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowTheme.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowMouse.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowStorage.cpp
