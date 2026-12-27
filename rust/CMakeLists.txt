@@ -583,6 +583,34 @@ if(ES_TESTS)
     target_link_libraries(es-rust-scraper-requests-parity-tests PRIVATE es-rust SDL3::SDL3)
     add_test(NAME es-rust-scraper-requests-parity-tests COMMAND es-rust-scraper-requests-parity-tests)
 
+    add_executable(es-rust-romm-client-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/romm_client_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldRommClient.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommAuth.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommClient.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommJson.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommUrl.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/Paths.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValue.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValueEdit.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/PathsConfig.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/PathsLookup.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemArchive.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemCache.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemDirectory.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemPath.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemRelative.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemStat.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/ZipFile.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
+        ${ES_STRINGUTIL})
+    # ApiKeys.h, that is generated
+    target_include_directories(es-rust-romm-client-parity-tests PRIVATE ${CMAKE_BINARY_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-romm-client-parity-tests PRIVATE es-rust SDL3::SDL3)
+    add_test(NAME es-rust-romm-client-parity-tests COMMAND es-rust-romm-client-parity-tests)
+
     add_executable(es-rust-files-json-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/files_json_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldCatalog.cpp

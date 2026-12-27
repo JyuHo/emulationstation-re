@@ -1379,6 +1379,28 @@ if(ES_TESTS)
     target_link_libraries(es-app-scraper-download-tests PRIVATE es-rust SDL3::SDL3 SDL3_image::SDL3_image)
     add_test(NAME es-app-scraper-download-tests COMMAND es-app-scraper-download-tests)
 
+    add_executable(es-app-romm-client-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/romm_client_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommClient.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommUrl.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/HttpReq.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/Paths.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/PathsConfig.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/PathsLookup.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemArchive.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemCache.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemDirectory.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemPath.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemRelative.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemStat.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/ZipFile.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
+        ${ES_STRINGUTIL_SOURCES})
+    target_include_directories(es-app-romm-client-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-app-romm-client-tests PRIVATE es-rust SDL3::SDL3)
+    add_test(NAME es-app-romm-client-tests COMMAND es-app-romm-client-tests)
+
     add_executable(es-core-full-disk-tests
         ${CMAKE_SOURCE_DIR}/es-core/tests/full_disk_tests.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemArchive.cpp
