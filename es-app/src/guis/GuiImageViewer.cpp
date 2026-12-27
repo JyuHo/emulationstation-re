@@ -1,74 +1,73 @@
-// Image viewer: the grid of images of one game, with the zoomable full screen view, and the
-// entry points that choose between a single image, a folder and a PDF or CBZ document. The PDF and
-// CBZ loading lives in GuiImageViewerDocuments.cpp, the zoom view in GuiImageViewerZoom.cpp.
+// The window that shows pictures. The documents are in ViewerDocument.cpp, and the zoom in GuiImageViewerZoom.cpp.
 #include "guis/GuiImageViewer.h"
-#include "guis/GuiImageViewerInternal.h"
-#include "guis/GuiImageViewerZoom.h"
 
-#include "ApiSystem.h"
-#include "GuiLoading.h"
 #include "LocaleES.h"
 #include "ThemeData.h"
+#include "guis/GuiImageViewerZoom.h"
+#include "guis/GuiLoading.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
 
-#include <string>
-#include <vector>
+#include <algorithm>
+#include <iterator>
+#include <map>
+#include <utility>
 
-bool g_isGuiImageViewerRunning = false;
-
-GuiImageViewer::GuiImageViewer(Window* window, bool linearSmooth) :
-	GuiComponent(window), mGrid(window), mPdfThreads(nullptr)
+namespace
 {
-	g_isGuiImageViewerRunning = true;
+	const char* const THEME = R"(
+		<theme defaultView="Tiles">
+			<formatVersion>7</formatVersion>
+			<view name = "grid">
+				<imagegrid name="gamegrid">
+					<margin>0 0</margin>
+					<padding>0 0</padding>
+					<pos>0 0</pos>
+					<size>1 1</size>
+					<scrollDirection>horizontal</scrollDirection>
+					<autoLayout>1 1</autoLayout>
+					<autoLayoutSelectedZoom>1</autoLayoutSelectedZoom>
+					<animateSelection>false</animateSelection>
+					<centerSelection>true</centerSelection>
+					<scrollLoop>true</scrollLoop>
+					<showVideoAtDelay>10</showVideoAtDelay>
+				</imagegrid>
+				<gridtile name="default">
+					<backgroundColor>FFFFFF00</backgroundColor>
+					<selectionMode>image</selectionMode>
+					<padding>4 4</padding>
+					<imageColor>FFFFFFFF</imageColor>
+				</gridtile>
+				<gridtile name="selected">
+					<backgroundColor>FFFFFF00</backgroundColor>
+				</gridtile>
+				<image name="gridtile.image">
+					<linearSmooth>%SMOOTH%</linearSmooth>
+				</image>
+			</view>
+		</theme>
+	)";
 
+	std::string extensionOf(const std::string& path)
+	{
+		return Utils::String::toLower(Utils::FileSystem::getExtension(path));
+	}
+}   // namespace
+
+GuiImageViewer::GuiImageViewer(Window* window, bool linearSmooth)
+    : GuiComponent(window), mGrid(window)
+{
 	setPosition(0, 0);
 	setSize(Renderer::getScreenWidth(), Renderer::getScreenHeight());
-		
+
 	mGrid.setPosition(0, 0);
 	mGrid.setSize(mSize);
 	mGrid.setDefaultZIndex(20);
 	addChild(&mGrid);
 
-	std::string xml =
-		"<theme defaultView=\"Tiles\">"
-		"<formatVersion>7</formatVersion>"
-		"<view name = \"grid\">"
-		"<imagegrid name=\"gamegrid\">"
-		"  <margin>0 0</margin>"
-		"  <padding>0 0</padding>"
-		"  <pos>0 0</pos>"
-		"  <size>1 1</size>"
-		"  <scrollDirection>horizontal</scrollDirection>"		
-		"  <autoLayout>1 1</autoLayout>"
-		"  <autoLayoutSelectedZoom>1</autoLayoutSelectedZoom>"
-		"  <animateSelection>false</animateSelection>"
-		"  <centerSelection>true</centerSelection>"
-		"  <scrollLoop>true</scrollLoop>"
-		"  <showVideoAtDelay>10</showVideoAtDelay>"
-		"</imagegrid>"
-		"<gridtile name=\"default\">"
-		"  <backgroundColor>FFFFFF00</backgroundColor>"		
-		"  <selectionMode>image</selectionMode>"
-		"  <padding>4 4</padding>"
-		"  <imageColor>FFFFFFFF</imageColor>"
-		"</gridtile>"
-		"<gridtile name=\"selected\">"
-		"  <backgroundColor>FFFFFF00</backgroundColor>"
-		"</gridtile>"
-		"<image name=\"gridtile.image\">"
-		"  <linearSmooth>true</linearSmooth>"
-		"</image>"
-		"</view>"
-		"</theme>";
-
-	if (!linearSmooth)
-		xml = Utils::String::replace(xml, "<linearSmooth>true</linearSmooth>", "<linearSmooth>false</linearSmooth>");
-
-	mTheme = std::shared_ptr<ThemeData>(new ThemeData());
-	std::map<std::string, std::string> emptyMap;
-	mTheme->loadFile("imageviewer", emptyMap, xml, false);
-
+	mTheme = std::make_shared<ThemeData>();
+	const std::string theme = Utils::String::replace(THEME, "%SMOOTH%", linearSmooth ? "true" : "false");
+	mTheme->loadFile("imageviewer", std::map<std::string, std::string>(), theme, false);
 	mGrid.applyTheme(mTheme, "grid", "gamegrid", 0);
 
 	animateTo(Vector2f(0, Renderer::getScreenHeight()), Vector2f(0, 0));
@@ -76,63 +75,23 @@ GuiImageViewer::GuiImageViewer(Window* window, bool linearSmooth) :
 
 GuiImageViewer::~GuiImageViewer()
 {
-	g_isGuiImageViewerRunning = false;
+	if (mLoader != nullptr)
+		mLoader->stop();
+	mLoader.reset();   // it waits for the page that is being made
 
-	if (mPdfThreads != nullptr)
-	{
-		mPdfThreads->stop();
-		delete mPdfThreads;
-	}
-
-	auto pdfFolder = Utils::FileSystem::getPdfTempPath();
-	Utils::FileSystem::deleteDirectoryFiles(pdfFolder, true);
+	Utils::FileSystem::deleteDirectoryFiles(Utils::FileSystem::getPdfTempPath(), true);
 }
 
 bool GuiImageViewer::input(InputConfig* config, Input input)
 {
 	if (input.value != 0 && config->isMappedTo(BUTTON_OK, input))
-	{		
-		std::string path = mGrid.getSelected();
-		if (!path.empty())
-		{			
-			if (!mPdf.empty())
-			{
-				if (Utils::String::toLower(Utils::FileSystem::getExtension(mPdf)) != ".pdf")
-				{
-					path = mGrid.getImage(path);
-					mWindow->pushGui(new ZoomableImageComponent(mWindow, path));
-				}
-				else
-				{
-					// path = mGrid.getImage(path);
-					int page = mGrid.getCursorIndex() + 1;
-
-					Window* window = mWindow;
-					window->pushGui(new GuiLoading<std::string>(window, _("Loading..."),
-						[this, path, page](auto gui)
-						{
-							auto files = ApiSystem::getInstance()->extractPdfImages(mPdf, page, 1, 300);
-							if (files.size() == 1)
-								return files[0];
-
-							return path;
-						},
-						[window](std::string file)
-						{
-							window->pushGui(new ZoomableImageComponent(window, file));
-						})
-					);
-				}
-			}
-			else
-				mWindow->pushGui(new ZoomableImageComponent(mWindow, path));
-		}
-
+	{
+		zoom();
 		return true;
 	}
 
 	if (input.value != 0 && config->isMappedTo(BUTTON_BACK, input))
-	{		
+	{
 		delete this;
 		return true;
 	}
@@ -142,94 +101,119 @@ bool GuiImageViewer::input(InputConfig* config, Input input)
 
 std::vector<HelpPrompt> GuiImageViewer::getHelpPrompts()
 {
-	std::vector<HelpPrompt> prompts;
-	prompts.push_back(HelpPrompt(BUTTON_BACK, _("CLOSE"), [&] { delete this; }));
-	
-	if (!mPdf.empty())
-		prompts.push_back(HelpPrompt(BUTTON_OK, _("ZOOM")));
-
-	return prompts;
+	return { HelpPrompt(BUTTON_BACK, _("CLOSE"), [this]
+		         { delete this; }),
+		HelpPrompt(BUTTON_OK, _("ZOOM")) };
 }
 
-void GuiImageViewer::add(const std::string imagePath)
+void GuiImageViewer::zoom()
 {
-	if (!Utils::FileSystem::exists(imagePath))
-		return;
-	/*
-	std::string img;
-	std::string vid;
-
-	if (Utils::FileSystem::isAudio(imagePath))
-	{
-		vid = imagePath;
-		img = imagePath;
-
-		if (ResourceManager::getInstance()->fileExists(":/mp3.jpg"))
-			img = ":/mp3.jpg";
-	}
-	else if (Utils::FileSystem::isVideo(imagePath))
-		vid = imagePath;
-	else
-		img = imagePath;
-	*/
-	mGrid.add("", imagePath, imagePath); // vid, "", false, false, false, false, 
-}
-
-void GuiImageViewer::setCursor(const std::string imagePath)
-{
-	mGrid.resetLastCursor();
-	mGrid.setCursor(imagePath);
-	mGrid.onShow();
-}
-
-void GuiImageViewer::showImage(Window* window, const std::string imagePath, bool zoomSingleFile)
-{
-	if (!Utils::FileSystem::exists(imagePath))
+	const std::string selected = mGrid.getSelected();
+	if (selected.empty())
 		return;
 
-	if (Utils::String::toLower(Utils::FileSystem::getExtension(imagePath)) == ".cbz")
+	const std::string shown = mGrid.getImage(selected);
+	if (mDocument.largePage == nullptr)
 	{
-		showCbz(window, imagePath);
+		mWindow->pushGui(new ZoomableImageComponent(mWindow, shown));
 		return;
 	}
 
-	if (Utils::String::toLower(Utils::FileSystem::getExtension(imagePath)) == ".pdf") 
+	const auto make = [largePage = mDocument.largePage, shown, place = mGrid.getCursorIndex()](auto*)
 	{
-		showPdf(window, imagePath);
-		return;
-	}
+		const std::string picture = largePage(place);
+		return picture.empty() ? shown : picture;
+	};
+	mWindow->pushGui(new GuiLoading<std::string>(mWindow, _("Loading..."), make, [window = mWindow](const std::string& picture)
+	    { window->pushGui(new ZoomableImageComponent(window, picture)); }));
+}
 
-	if (zoomSingleFile)
+void GuiImageViewer::showImage(Window* window, const std::string& path, bool zoomSingleFile)
+{
+	if (isDocument(path))
+		showPdf(window, path);
+	else if (!zoomSingleFile)
+		showImages(window, { path }, path);
+	else if (Utils::FileSystem::exists(path))
+		window->pushGui(new ZoomableImageComponent(window, path));
+}
+
+void GuiImageViewer::showImages(Window* window, const std::vector<std::string>& images, const std::string& first)
+{
+	std::vector<std::string> shown;
+	std::ranges::copy_if(images, std::back_inserter(shown), [](const std::string& path)
+	    { return Utils::FileSystem::exists(path); });
+	if (shown.empty())
+		return;
+
+	auto* viewer = new GuiImageViewer(window, false);
+	for (size_t place = 0; place < shown.size(); ++place)
+		viewer->mGrid.add("", shown[place], std::to_string(place + 1));
+
+	const auto found = std::ranges::find(shown, first);
+	if (found != shown.end())
 	{
-		window->pushGui(new ZoomableImageComponent(window, imagePath));
-		return;
+		viewer->mGrid.resetLastCursor();
+		viewer->mGrid.setCursor(std::to_string(found - shown.begin() + 1));
+		viewer->mGrid.onShow();
 	}
-
-	auto imgViewer = new GuiImageViewer(window, false);
-	imgViewer->add(imagePath);
-	imgViewer->setCursor(imagePath);
-	window->pushGui(imgViewer);
+	window->pushGui(viewer);
 }
 
-void GuiImageViewer::showPdf(Window* window, const std::string imagePath)
+bool GuiImageViewer::isDocument(const std::string& path)
 {
-	auto imgViewer = new GuiImageViewer(window, true);	
-
-	std::string ext = Utils::FileSystem::getExtension(imagePath);
-	if (ext == ".cbz")
-		imgViewer->loadCbz(imagePath);
-	else
-		imgViewer->loadPdf(imagePath);	
+	const std::string extension = extensionOf(path);
+	return extension == ".pdf" || extension == ".cbz";
 }
 
-void GuiImageViewer::showImages(Window* window, std::vector<std::string>& images)
+// The viewer opens with the first page. Without it there is nothing to show
+void GuiImageViewer::showPdf(Window* window, const std::string& path)
 {
-	auto imgViewer = new GuiImageViewer(window, false);
-	imgViewer->loadImages(images);
+	if (!Utils::FileSystem::exists(path))
+		return;
+
+	Utils::FileSystem::deleteDirectoryFiles(Utils::FileSystem::getPdfTempPath());
+
+	using Opened = std::pair<ViewerDocument, std::string>;
+	const auto open = [path, isComic = extensionOf(path) == ".cbz"](auto*)
+	{
+		Opened opened(ViewerDocument::open(path, isComic), "");
+		if (opened.first.pageCount > 0)
+			opened.second = opened.first.page(0);
+		return opened;
+	};
+	window->pushGui(new GuiLoading<Opened>(window, _("Loading..."), open, [window](const Opened& opened)
+	    {
+		if (opened.second.empty())
+			return;
+
+		auto* viewer = new GuiImageViewer(window, true);
+		viewer->addPages(opened.first, opened.second);
+		window->pushGui(viewer); }));
 }
 
-void GuiImageViewer::showCbz(Window* window, const std::string imagePath)
+// The other pages come when they are ready
+void GuiImageViewer::addPages(const ViewerDocument& document, const std::string& firstPage)
 {
-	auto imgViewer = new GuiImageViewer(window, true);
-	imgViewer->loadCbz(imagePath);
+	mDocument = document;
+	for (size_t place = 0; place < document.pageCount; ++place)
+		mGrid.add("", ":/blank.png", std::to_string(place + 1));
+	mGrid.setImage(firstPage, "1");
+
+	if (document.pageCount < 2)
+		return;
+
+	mLoader = std::make_unique<Utils::ThreadPool>("document pages", 1);
+	for (size_t place = 1; place < document.pageCount; ++place)
+		mLoader->queueWorkItem([this, window = mWindow, page = document.page, alive = std::weak_ptr<bool>(mAlive), place]
+		    {
+			const std::string picture = page(place);
+			if (picture.empty())
+				return;
+
+			window->postToUiThread([this, alive, place, picture]
+			    {
+				if (!alive.expired())
+					mGrid.setImage(picture, std::to_string(place + 1)); }); });
+	mLoader->start();
 }

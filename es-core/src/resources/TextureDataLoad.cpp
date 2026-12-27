@@ -38,7 +38,7 @@ bool TextureData::loadFromPdf(int pageIndex)
 			dpi = (int)Math::clamp(32, 300, mMaxSize.y() / 6);
 	}
 
-	auto files = PdfHandler->extractPdfImages(mPath, pageIndex, pageIndex, dpi);
+	auto files = PdfHandler->extractPdfImages(mPath, pageIndex, 1, dpi);
 	if (files.size() > 0)
 	{
 		std::shared_ptr<ResourceManager>& rm = ResourceManager::getInstance();

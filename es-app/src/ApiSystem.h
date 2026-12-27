@@ -172,9 +172,9 @@ public:
     virtual std::string getFreeSpaceSystemInfo();
     std::string getFreeSpaceInfo(const std::string mountpoint);
 
-    bool isFreeSpaceLimit();
+	bool isAlmostFull(const std::string& mountpoint);
 
-    virtual std::string getVersion(bool extra = false);
+	virtual std::string getVersion(bool extra = false);
 	virtual std::string getApplicationName();
 
     std::string getRootPassword();
@@ -234,25 +234,18 @@ public:
     virtual std::vector<std::string> getVideoModes(const std::string output = "");
 	std::vector<std::string> getCustomRunners();
 
-	virtual std::vector<std::string> getSystemInformations();
+	virtual std::vector<std::pair<std::string, std::string>> getSystemInformations();   // names and values
 
+	/* audio card */
+	bool setAudioOutputDevice(std::string device);
+	std::vector<std::string> getAvailableAudioOutputDevices();
+	std::string getCurrentAudioOutputDevice();
+	bool setAudioOutputProfile(std::string profile);
+	std::vector<std::string> getAvailableAudioOutputProfiles();
+	std::string getCurrentAudioOutputProfile();
 
-
-
-
-
-
-
-    /* audio card */
-    bool setAudioOutputDevice(std::string device);
-    std::vector<std::string> getAvailableAudioOutputDevices();
-    std::string getCurrentAudioOutputDevice();
-    bool setAudioOutputProfile(std::string profile);
-    std::vector<std::string> getAvailableAudioOutputProfiles();
-    std::string getCurrentAudioOutputProfile();
-
-    /* video output */
-    std::vector<std::string> getAvailableVideoOutputDevices();
+	/* video output */
+	std::vector<std::string> getAvailableVideoOutputDevices();
 
 	// Themes
 	virtual std::vector<BatoceraTheme> getBatoceraThemesList();

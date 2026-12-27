@@ -53,9 +53,20 @@ std::vector<std::string> ApiSystem::getCustomRunners()
 	return executeEnumerationScript("batocera-wine-runners");
 }
 
-std::vector<std::string> ApiSystem::getSystemInformations()
+std::vector<std::pair<std::string, std::string>> ApiSystem::getSystemInformations()
 {
-	return executeEnumerationScript("batocera-info --full");
+	std::vector<std::pair<std::string, std::string>> rows;
+	for (const auto& line : executeEnumerationScript("batocera-info --full"))
+	{
+		const auto separator = line.find(':');
+		if (separator == std::string::npos)
+			continue;
+
+		const std::string value = line.substr(separator + 1);
+		const bool isAddresses = Utils::String::startsWith(line, "NETWORK IP ADDRESS");   // they are apart
+		rows.emplace_back(line.substr(0, separator), isAddresses ? Utils::String::replace(value, ":", " ") : value);
+	}
+	return rows;
 }
 
 // NOLINTNEXTLINE(performance-unnecessary-value-param)
