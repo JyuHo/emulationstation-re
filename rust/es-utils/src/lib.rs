@@ -153,6 +153,7 @@ pub mod screen_scraper;
 pub mod scrollbar;
 pub mod search;
 pub mod services;
+pub mod setting_values;
 pub mod settings;
 pub mod settings_page;
 pub mod sha256;

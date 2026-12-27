@@ -118,16 +118,19 @@ namespace
 	{
 		const fs::path file = root / "es_settings.cfg";
 		const std::string name = "Name";
+		EsSettings* settings = es_settings_new(0);
 		const auto save = [&](const std::string& value)
 		{
 			const EsSetting setting{ Utils::RustText::view(name), Utils::RustText::view(value), 0.0, ES_SETTING_TEXT };
-			return es_settings_save(Utils::RustText::view(file.native()), &setting, 1);
+			es_settings_set(settings, &setting);
+			return es_settings_save(settings, Utils::RustText::view(file.native()));
 		};
 
-		CHECK(save("one") && rightsOf(file) == 0600);
+		CHECK(save("one") == ES_SETTINGS_SAVED && rightsOf(file) == 0600);
 		const std::string before = read(file);
 		const FullDisk full(1000);
-		CHECK(!save(std::string(100000, 'x')) && read(file) == before && !isThere(root / "es_settings.cfg.tmp"));
+		CHECK(save(std::string(100000, 'x')) == ES_SETTINGS_FAILED && read(file) == before && !isThere(root / "es_settings.cfg.tmp"));
+		es_settings_free(settings);
 	}
 
 	// ES keeps what it knows of the disk: a file that was missing is there once it is written

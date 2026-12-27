@@ -28,9 +28,9 @@ GuiGamelistOptions::~GuiGamelistOptions()
 
 	if (mSystem->getSystemViewMode() != (viewMode == "automatic" ? "" : viewMode))
 	{
-		for (const auto& sm : Settings::getInstance()->getStringMap())
-			if (Utils::String::startsWith(sm.first, "subset." + mSystem->getThemeFolder() + "."))
-				Settings::getInstance()->setString(sm.first, "");
+		for (const auto& name : Settings::getInstance()->getTextNames())
+			if (Utils::String::startsWith(name, "subset." + mSystem->getThemeFolder() + "."))
+				Settings::getInstance()->setString(name, "");
 	}
 
 	bool viewModeChanged = mSystem->setSystemViewMode(viewMode, mSystem->getGridSizeOverride());
