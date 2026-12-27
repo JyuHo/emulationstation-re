@@ -216,7 +216,7 @@ GameCountInfo* SystemData::getGameCountInfo()
 	return mGameCountInfo;
 	/*
 	if (this == CollectionSystemManager::get()->getCustomCollectionsBundle())
-	    mGameCount = mRootFolder->getChildren().size();
+	    mGameCount = mRootFolder->getChildCount();
 	else
 	    mGameCount = mRootFolder->getFilesRecursive(GAME, true).size();
 

@@ -163,7 +163,7 @@ SystemData* SystemData::loadSystem(const Utils::Xml::Node& system, bool fullMode
 	if (!fullMode)
 		return newSys;
 
-	if (!UIModeController::LoadEmptySystems() && newSys->getRootFolder()->getChildren().size() == 0)
+	if (!UIModeController::LoadEmptySystems() && newSys->getRootFolder()->getChildCount() == 0)
 	{
 		LOG(LogWarning) << "System \"" << md.name << "\" has no games! Ignoring it.";
 		delete newSys;

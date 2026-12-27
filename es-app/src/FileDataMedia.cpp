@@ -125,8 +125,8 @@ const std::string FileData::getThumbnailPath(bool fallbackWithImage)
 
 		if (thumbnail.empty() && getType() == GAME && getSourceFileData()->getSystem()->hasPlatformId(PlatformIds::IMAGEVIEWER))
 		{
-			if (getType() == FOLDER && ((FolderData*)this)->mChildren.size())
-				return ((FolderData*)this)->mChildren[0]->getThumbnailPath();
+			if (getType() == FOLDER && ((FolderData*)this)->getChildCount())
+				return ((FolderData*)this)->getChildren()[0]->getThumbnailPath();
 			else if (getType() == GAME)
 			{
 				thumbnail = getPath();
@@ -217,8 +217,8 @@ const std::string FileData::getVideoPath()
 
 	if (video.empty() && getSourceFileData()->getSystem()->hasPlatformId(PlatformIds::IMAGEVIEWER))
 	{
-		if (getType() == FOLDER && ((FolderData*)this)->mChildren.size())
-			return ((FolderData*)this)->mChildren[0]->getVideoPath();
+		if (getType() == FOLDER && ((FolderData*)this)->getChildCount())
+			return ((FolderData*)this)->getChildren()[0]->getVideoPath();
 		else if (getType() == GAME)
 		{
 			if (Utils::FileSystem::isVideo(getPath()))
@@ -286,8 +286,8 @@ const std::string FileData::getImagePath()
 
 		if (image.empty() && getSourceFileData()->getSystem()->hasPlatformId(PlatformIds::IMAGEVIEWER))
 		{
-			if (getType() == FOLDER && ((FolderData*)this)->mChildren.size())
-				return ((FolderData*)this)->mChildren[0]->getImagePath();
+			if (getType() == FOLDER && ((FolderData*)this)->getChildCount())
+				return ((FolderData*)this)->getChildren()[0]->getImagePath();
 			else if (getType() == GAME)
 			{
 				image = getPath();

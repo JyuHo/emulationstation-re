@@ -26,7 +26,7 @@ void GuiCollectionSystemsOptions::addAutomaticCollections()
 			continue;
 
 		const CollectionSystemData& collection = it->second;
-		const bool hasGames = collection.isPopulated ? !collection.system->getRootFolder()->getChildren().empty() : arcadeSystems.contains(decl.themeFolder);
+		const bool hasGames = collection.isPopulated ? collection.system->getRootFolder()->getChildCount() != 0 : arcadeSystems.contains(decl.themeFolder);
 		collections.push_back(&collection);
 		listed.push_back({ static_cast<int32_t>(collection.decl.type), collection.decl.displayIfEmpty, hasGames });
 	}

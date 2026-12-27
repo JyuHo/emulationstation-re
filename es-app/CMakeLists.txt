@@ -3,6 +3,7 @@ project("emulationstation")
 set(ES_HEADERS	
     ${CMAKE_CURRENT_SOURCE_DIR}/src/EmulationStation.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/FileData.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/GameTree.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GameLauncher.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GameLauncherFiles.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/LaunchGameOptions.h
