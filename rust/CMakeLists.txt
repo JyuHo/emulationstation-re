@@ -32,14 +32,19 @@ add_custom_target(es-rust-build
     COMMENT "Building the Rust library"
     VERBATIM)
 
+# Imported, so that CMake puts what it needs after it: the linker of MinGW wants them in this order
+add_library(es-rust-library STATIC IMPORTED GLOBAL)
+set_target_properties(es-rust-library PROPERTIES IMPORTED_LOCATION ${ES_RUST_LIBRARY})
+target_link_libraries(es-rust-library INTERFACE ${CURL_LIBRARIES})
+if(WIN32)
+    # what the standard library of Rust uses
+    target_link_libraries(es-rust-library INTERFACE ws2_32 userenv ntdll bcrypt advapi32 synchronization)
+endif()
+
 add_library(es-rust INTERFACE)
 add_dependencies(es-rust es-rust-build)
 target_include_directories(es-rust INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/es-ffi/include)
-target_link_libraries(es-rust INTERFACE ${ES_RUST_LIBRARY} ${CURL_LIBRARIES})
-if(WIN32)
-    # what the standard library of Rust uses
-    target_link_libraries(es-rust INTERFACE ws2_32 userenv ntdll bcrypt advapi32 synchronization)
-endif()
+target_link_libraries(es-rust INTERFACE es-rust-library)
 
 if(ES_TESTS)
     # The old code of the parity tests is the last one to need it
