@@ -4,6 +4,9 @@
 #include "LocaleES.h"
 
 #define fake_gettext_finished _("FINISHED")
+#define fake_gettext_inprogress _("IN PROGRESS")
+#define fake_gettext_dropped _("DROPPED")
+#define fake_gettext_onhold _("ON HOLD")
 #define fake_gettext_slow _("SLOW")
 #define fake_gettext_notworking _("NOT WORKING")
 #define fake_gettext_buggy _("BUGGY")

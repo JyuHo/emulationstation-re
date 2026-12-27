@@ -149,7 +149,8 @@ void GuiGamelistFilter::addFiltersToMenu()
 						label = "      " + Utils::String::trim(label.substr(split + 1));
 				}
 
-				optionList->add(label, key.second, mFilterIndex->isKeyBeingFilteredBy(key.second, type));
+				// Two genres can have a sub genre with the same name: both are shown
+				optionList->add(label, key.second, mFilterIndex->isKeyBeingFilteredBy(key.second, type), false);
 			}
 		}
 		else
@@ -182,7 +183,7 @@ void GuiGamelistFilter::addFiltersToMenu()
 					{
 						auto list = FileTag::getDisplayIcons(label);
 						if (list.size() == 1)
-							label = list[0] + " " + label;
+							label = list[0] + " " + _(label.c_str());
 					}
 
 					optionList->add(_(label.c_str()), key.first, mFilterIndex->isKeyBeingFilteredBy(key.first, type), false);
