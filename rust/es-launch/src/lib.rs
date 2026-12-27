@@ -52,6 +52,7 @@ mod stella;
 mod supermodel;
 mod vice;
 mod vita3k;
+mod xbased;
 mod xemu;
 mod xenia;
 mod ymir;
@@ -79,7 +80,7 @@ const fn emulator(name: &'static str, start: fn(&Launch) -> Result<Command, Erro
     }
 }
 
-const EMULATORS: [Emulator; 27] = [
+const EMULATORS: [Emulator; 28] = [
     emulator("azahar", azahar::start),
     emulator("cemu", cemu::start),
     emulator("dolphin", dolphin::start),
@@ -110,6 +111,7 @@ const EMULATORS: [Emulator; 27] = [
     emulator("supermodel", supermodel::start),
     emulator("vice", vice::start),
     emulator("vita3k", vita3k::start),
+    emulator("xbased", xbased::start),
     emulator("xenia-edge", xenia::start),
     emulator("ymir", ymir::start),
     Emulator {

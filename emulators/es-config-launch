@@ -79,6 +79,7 @@ if [ -z "$program" ]; then
         redream) program="$(find_binary redream || true)" ;;
         retroarch) program="$(find_binary retroarch || true)" ;;
         rpcs3) program="$(find_binary rpcs3 || true)" ;;
+        xbased) program="$(find_binary xbased || true)" ;;
         xemu) program="$(find_binary xemu || true)" ;;
         xenia-edge) program="$(find_binary xenia_edge xenia-edge || true)" ;;
     esac
@@ -164,6 +165,11 @@ case "$id" in
         set_env XDG_CONFIG_HOME "$config"
         set_env XDG_CACHE_HOME "$cache_root"
         set_env LC_ALL C
+        ;;
+    xbased)
+        # ES points XDG_DATA_HOME at the xbased config folder itself, and keeps the hard disk with the saves.
+        set_env XDG_DATA_HOME "$config"
+        cmd+=("hdd=$saves/xbox/xbased")
         ;;
     xemu)
         set_env XDG_CONFIG_HOME "$config"
