@@ -56,7 +56,15 @@ namespace Romm
 
 		std::string stateTarget(const SaveJob& job, const std::string& slot);
 		bool backupLocal(const SaveJob& job, const LocalRef& ref, std::string& error);
-		bool uploadSave(RommClient& client, const SaveJob& job, const LocalRef& ref, long long sessionId);
+
+		enum class UploadResult
+		{
+			Done,
+			Refused,   // the server got a newer save since the last synchronization of this device
+			Failed
+		};
+		// overwrite: the player keeps the local save, even if the server has a newer one
+		UploadResult uploadSave(RommClient& client, const SaveJob& job, const LocalRef& ref, long long sessionId, bool overwrite);
 		bool downloadSave(RommClient& client, const SaveJob& job, const std::vector<LocalRef>& refs,
 		    const std::string& slot, long long saveId, const std::string& fileName, long long sessionId, std::string& error);
 		bool deleteLocal(const SaveJob& job, const std::vector<LocalRef>& refs, const std::string& slot, std::string& error);

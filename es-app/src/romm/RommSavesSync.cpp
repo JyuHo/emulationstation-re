@@ -123,6 +123,19 @@ namespace Romm
 
 			std::string error;
 			bool ok = false;
+			const auto addConflict = [&]
+			{
+				LOG(LogInfo) << "RomM: save conflict for " << job.path << " (" << slot << ")";
+				if (conflict.empty())
+				{
+					conflict.gamePath = job.path;
+					conflict.gameName = job.name;
+					conflict.remoteDate = Json::str(op, "server_updated_at");
+					if (ref != nullptr)
+						conflict.localDate = ref->updatedAt;
+				}
+				conflict.count++;
+			};
 
 			switch (step)
 			{
@@ -134,16 +147,7 @@ namespace Romm
 				continue;
 
 			case ES_ROMM_CONFLICT:
-				LOG(LogInfo) << "RomM: save conflict for " << job.path << " (" << slot << ")";
-				if (conflict.empty())
-				{
-					conflict.gamePath = job.path;
-					conflict.gameName = job.name;
-					conflict.remoteDate = Json::str(op, "server_updated_at");
-					if (ref != nullptr)
-						conflict.localDate = ref->updatedAt;
-				}
-				conflict.count++;
+				addConflict();
 				continue;
 
 			case ES_ROMM_NO_PLACE:
@@ -151,8 +155,22 @@ namespace Romm
 				continue;
 
 			case ES_ROMM_UPLOAD:
-				ok = ref != nullptr && uploadSave(client, job, *ref, sessionId);
+			{
+				const UploadResult sent = ref == nullptr ? UploadResult::Failed : uploadSave(client, job, *ref, sessionId, policy == ConflictPolicy::KeepLocal);
+				ok = sent == UploadResult::Done;
+				if (sent != UploadResult::Refused || saveId <= 0)
+					break;
+
+				// The local save is newer, but it does not come from the one of the server: the player chooses
+				if (policy == ConflictPolicy::Skip)
+				{
+					addConflict();
+					continue;
+				}
+				if (policy == ConflictPolicy::UseServer)
+					ok = downloadSave(client, job, refs[jobIndex], slot, saveId, fileName, sessionId, error);
 				break;
+			}
 
 			case ES_ROMM_NOTHING_TO_UPLOAD:
 				error = _("NO LOCAL SAVE TO UPLOAD");
