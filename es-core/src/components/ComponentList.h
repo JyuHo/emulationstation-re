@@ -70,6 +70,9 @@ struct ComponentListRow
 	}
 };
 
+// What a row loses on its two sides, together
+inline constexpr float COMPONENT_LIST_ROW_PADDING = 20.0f;
+
 // The place of the rows, the mouse and what is drawn around them are written in Rust: rust/es-utils/src/menu_strip.rs
 class ComponentList : public IList<ComponentListRow, std::string>
 {

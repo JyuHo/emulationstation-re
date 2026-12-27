@@ -16,6 +16,7 @@ namespace ControlCenterDetail
 {
 	bool sameInput(const es::launcher::InputBinding& a, const es::launcher::InputBinding& b);
 	bool isPressed(SDL_Joystick* joystick, const es::launcher::InputBinding& input);
+	bool isAnyButtonHeld();   // on any pad that is open
 	SDL_JoystickID findJoystick(const es::launcher::Controller& pad, const SDL_JoystickID* ids, int count);
 
 	enum class AudioBackend

@@ -4,8 +4,6 @@
 
 #include <array>
 
-#define TOTAL_HORIZONTAL_PADDING_PX 20
-
 static std::vector<EsMenuItem> getMenuItems(const ComponentListRow& row)
 {
 	std::vector<EsMenuItem> items;
@@ -59,7 +57,7 @@ void ComponentList::updateElementPosition(const ComponentListRow& row, float yOf
 	// assumes updateElementSize has already been called
 	const auto items = getMenuItems(row);
 	std::vector<std::array<float, 2>> places(items.size());
-	es_menu_row_place({ items.data(), items.size() }, false, row.selectable ? TOTAL_HORIZONTAL_PADDING_PX / 2 : 0, yOffset, getRowHeight(row), reinterpret_cast<float(*)[2]>(places.data()));
+	es_menu_row_place({ items.data(), items.size() }, false, row.selectable ? COMPONENT_LIST_ROW_PADDING / 2 : 0, yOffset, getRowHeight(row), reinterpret_cast<float(*)[2]>(places.data()));
 
 	for (size_t i = 0; i < places.size(); i++)
 		row.elements[i].component->setPosition(places[i][0], places[i][1]);
@@ -69,7 +67,7 @@ void ComponentList::updateElementSize(const ComponentListRow& row)
 {
 	// what is left is for the components with resize_width set to true
 	const auto items = getMenuItems(row);
-	const float width = es_menu_row_share({ items.data(), items.size() }, false, mSize.x() - (row.selectable ? TOTAL_HORIZONTAL_PADDING_PX : 0));
+	const float width = es_menu_row_share({ items.data(), items.size() }, false, mSize.x() - (row.selectable ? COMPONENT_LIST_ROW_PADDING : 0));
 
 	for (const auto& element : row.elements)
 		if (element.resize_width)

@@ -303,12 +303,11 @@ impl Filters {
             return 1;
         }
         let mut active = FILTERS.iter().map(|filter| filter.0);
-        let has_filter = self.is_active.contains(&true);
         if !active.all(|filter| !self.is_active(filter) || self.passes(filter, game, genres)) {
             return 0;
         }
         match (self.text.is_empty(), self.by_relevance) {
-            (true, _) => i32::from(has_filter),
+            (true, _) => 1,
             (false, true) => relevance_score(game.name, &self.text),
             (false, false) => filter_score(game.name, &self.text, has_pinyin),
         }
@@ -648,6 +647,12 @@ mod tests {
 
         loaded.copy(&Filters::default());
         assert!(loaded.is_filtered() && loaded.text().is_empty());
+        // only limited to its systems: it has all their games
+        let (game, host) = (fields(&[]), TestHost(Vec::new()));
+        assert!(passes(&loaded, &game, &host));
+        loaded.choose_system(b"snes", false);
+        loaded.choose_system(b"nes", true);
+        assert!(!passes(&loaded, &game, &host));
         loaded.clear_systems();
         assert!(!loaded.is_filtered());
     }
