@@ -54,6 +54,7 @@ mod game_tree;
 mod game_versions;
 mod game_views;
 mod gamelist;
+mod gamelist_load;
 mod gamepad;
 mod games_db;
 mod genre;
