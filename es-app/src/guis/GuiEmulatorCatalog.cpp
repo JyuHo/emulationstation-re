@@ -1,19 +1,14 @@
 #include "guis/GuiEmulatorCatalog.h"
+#include "guis/EmulatorCatalogRows.h"
 
 #include "LocaleES.h"
 #include "Window.h"
 #include "catalog/CatalogInstaller.h"
-#include "components/ButtonComponent.h"
-#include "components/WebImageComponent.h"
 #include "guis/GuiLoading.h"
 #include "guis/GuiMsgBox.h"
-#include "guis/GuiSettings.h"
-#include "utils/FileSystemUtil.h"
-#include "utils/StringUtil.h"
-#include "views/ViewController.h"
+#include "guis/InstallerChoices.h"
 
-#define WINDOW_WIDTH (float)Math::min(Renderer::getScreenHeight() * 1.125f, Renderer::getScreenWidth() * 0.90f)
-#define ICON_DOWNLOAD _U(" ")
+#include <utility>
 
 using namespace catalog;
 
@@ -28,166 +23,70 @@ namespace
 }   // namespace
 
 GuiEmulatorCatalog::GuiEmulatorCatalog(Window* window)
-    : GuiComponent(window), mReload(RELOAD_CATALOG), mTab(TAB_STANDALONE), mBackground(window, ":/frame.png"), mGrid(window, Vector2i(1, 4))
+    : GuiInstallerPage(window, EsInstallKind::Program, _("EMULATOR CATALOG"), _("SELECT EMULATORS AND CORES TO INSTALL/REMOVE"), { _("STANDALONE EMULATORS"), _("RETROARCH CORES") })
 {
-	addChild(&mBackground);
-	addChild(&mGrid);
+}
 
-	auto theme = ThemeData::getMenuTheme();
-	mBackground.setImagePath(theme->Background.path);
-	mBackground.setEdgeColor(theme->Background.color);
-	mBackground.setCenterColor(theme->Background.centerColor);
-	mBackground.setCornerSize(theme->Background.cornerSize);
-	mBackground.setPostProcessShader(theme->Background.menuShader);
+bool GuiEmulatorCatalog::isMine(int contentType)
+{
+	return contentType >= ContentInstaller::CONTENT_EMULATOR_INSTALL && contentType <= ContentInstaller::CONTENT_CORE_UNINSTALL;
+}
 
-	mHeaderGrid = std::make_shared<ComponentGrid>(mWindow, Vector2i(1, 5));
-
-	mTitle = std::make_shared<TextComponent>(mWindow, _("EMULATOR CATALOG"), theme->Title.font, theme->Title.color, ALIGN_CENTER);
-	mSubtitle = std::make_shared<TextComponent>(mWindow, _("SELECT EMULATORS AND CORES TO INSTALL/REMOVE"), theme->TextSmall.font, theme->TextSmall.color, ALIGN_CENTER);
-	mHeaderGrid->setEntry(mTitle, Vector2i(0, 1), false, true);
-	mHeaderGrid->setEntry(mSubtitle, Vector2i(0, 3), false, true);
-	mGrid.setEntry(mHeaderGrid, Vector2i(0, 0), false, true);
-
-	mTabs = std::make_shared<ComponentTab>(mWindow);
-	mTabs->addTab(_("STANDALONE EMULATORS"));
-	mTabs->addTab(_("RETROARCH CORES"));
-	mTabs->setCursorChangedCallback([&](const CursorState& /*state*/)
+void GuiEmulatorCatalog::download()
+{
+	mWindow->pushGui(new GuiLoading<LoadResult>(
+	    mWindow, _("PLEASE WAIT"), [](auto /*gui*/)
 	    {
-		if (mTab != mTabs->getCursorIndex())
-		{
-			mTab = mTabs->getCursorIndex();
-			mReload = RELOAD_LIST;
-		} });
-	mGrid.setEntry(mTabs, Vector2i(0, 1), false, true, Vector2i(1, 1), GridFlags::BORDER_BOTTOM);
-
-	mList = std::make_shared<ComponentList>(mWindow);
-	mList->setUpdateType(ComponentListFlags::UpdateType::UPDATE_ALWAYS);
-	mGrid.setEntry(mList, Vector2i(0, 2), true, true);
-
-	std::vector<std::shared_ptr<ButtonComponent>> buttons;
-	buttons.push_back(std::make_shared<ButtonComponent>(mWindow, _("BACK"), _("BACK"), [this]
-	    { delete this; }));
-	mButtonGrid = makeButtonGrid(mWindow, buttons);
-	mGrid.setEntry(mButtonGrid, Vector2i(0, 3), true, false, Vector2i(1, 1), GridFlags::BORDER_TOP);
-
-	mGrid.setUnhandledInputCallback([this](InputConfig* config, Input input) -> bool
+		    LoadResult result;
+		    result.catalog = CatalogInstaller::fetchCatalog(&result.error);
+		    result.installed = CatalogInstaller::loadInstalled();
+		    return result; },
+	    [this](LoadResult result)
 	    {
-		if (config->isMappedLike("down", input)) { mGrid.setCursorTo(mList); mList->setCursorIndex(0); return true; }
-		if (config->isMappedLike("up", input)) { mList->setCursorIndex(mList->size() - 1); mGrid.moveCursor(Vector2i(0, 1)); return true; }
-		return false; });
-
-	centerWindow();
-
-	ContentInstaller::RegisterNotify(this);
+		    mCatalog = std::move(result.catalog);
+		    mInstalled = std::move(result.installed);
+		    mError = std::move(result.error);
+		    showItems();
+	    }));
 }
 
-GuiEmulatorCatalog::~GuiEmulatorCatalog()
+void GuiEmulatorCatalog::readInstalled()
 {
-	ContentInstaller::UnregisterNotify(this);
+	mInstalled = CatalogInstaller::loadInstalled();
 }
 
-void GuiEmulatorCatalog::onSizeChanged()
+std::string GuiEmulatorCatalog::getEmptyText()
 {
-	GuiComponent::onSizeChanged();
-
-	mBackground.fitTo(mSize, Vector3f::Zero(), Vector2f(-32, -32));
-	mGrid.setSize(mSize);
-
-	const float titleHeight = mTitle->getFont()->getLetterHeight();
-	const float subtitleHeight = mSubtitle->getFont()->getLetterHeight();
-	const float titleSubtitleSpacing = mSize.y() * 0.03f;
-
-	mGrid.setRowHeight(0, titleHeight + titleSubtitleSpacing + subtitleHeight + (Renderer::getScreenHeight() * 0.05f));
-	mGrid.setRowHeight(1, titleHeight * 2);
-	mGrid.setRowHeight(3, mButtonGrid->getSize().y());
-
-	mHeaderGrid->setRowHeight(1, titleHeight);
-	mHeaderGrid->setRowHeight(2, titleSubtitleSpacing);
-	mHeaderGrid->setRowHeight(3, subtitleHeight);
+	return mCatalog ? _("No items") : _("Cannot load the catalog") + std::string(": ") + mError;
 }
 
-void GuiEmulatorCatalog::centerWindow()
+void GuiEmulatorCatalog::say(const std::string& name, const std::string& text)
 {
-	if (Renderer::ScreenSettings::fullScreenMenus())
-		setSize(Renderer::getScreenWidth(), Renderer::getScreenHeight());
-	else
-		setSize(WINDOW_WIDTH, Renderer::getScreenHeight() * 0.875f);
-
-	setPosition((Renderer::getScreenWidth() - getSize().x()) / 2, (Renderer::getScreenHeight() - getSize().y()) / 2);
+	mWindow->pushGui(new GuiMsgBox(mWindow, name + "\n\n" + text, _("OK")));
 }
 
-void GuiEmulatorCatalog::OnContentInstalled(int contentType, std::string /*contentName*/, bool /*success*/)
+// Only offers what applies: nothing when the package manager owns the emulator, or when no build runs here
+void GuiEmulatorCatalog::openEmulator(const Emulator& emulator)
 {
-	if (contentType >= ContentInstaller::CONTENT_EMULATOR_INSTALL && contentType <= ContentInstaller::CONTENT_CORE_UNINSTALL)
-		mReload = RELOAD_INSTALLED;
+	const auto state = CatalogInstaller::state(emulator, mInstalled);
+	const auto* build = preferredBuild(emulator, CatalogInstaller::isFlatpakAvailable());
+
+	if (state == State::System)
+		return say(emulator.name, _("This emulator is installed by your distribution. Update or remove it with your package manager."));
+	if (build == nullptr && state == State::Available)
+		return say(emulator.name, _("On this machine, this emulator is only available as a Flatpak. Install Flatpak with your package manager first."));
+
+	const std::string subtitle = emulator.homepage.empty() ? GuiEmulatorCatalogDetail::ShownBuild(build).text() : emulator.homepage;
+	showInstallerChoices(mWindow, emulator.name, subtitle, GuiEmulatorCatalogDetail::shown(state), false, [this, id = emulator.id, name = emulator.name](EsInstallChoice choice)
+	    { enqueue(choice == EsInstallChoice::Remove ? ContentInstaller::CONTENT_EMULATOR_UNINSTALL : ContentInstaller::CONTENT_EMULATOR_INSTALL, id, name); });
 }
 
-void GuiEmulatorCatalog::update(int deltaTime)
+void GuiEmulatorCatalog::openCore(const Core& core)
 {
-	GuiComponent::update(deltaTime);
+	const auto state = CatalogInstaller::state(core, mInstalled);
+	if (state == State::System)
+		return say(core.name, _("This core is installed by your distribution. Update or remove it with your package manager."));
 
-	if (mReload == RELOAD_NONE)
-		return;
-
-	int reload = mReload;
-	mReload = RELOAD_NONE;
-
-	if (reload == RELOAD_CATALOG)
-		loadCatalogAsync();
-	else
-	{
-		if (reload == RELOAD_INSTALLED)
-			mInstalled = CatalogInstaller::loadInstalled();
-
-		loadList();
-	}
-}
-
-void GuiEmulatorCatalog::loadCatalogAsync()
-{
-	mWindow->pushGui(new GuiLoading<LoadResult>(mWindow, _("PLEASE WAIT"), [](auto /*gui*/)
-	    {
-			LoadResult result;
-			result.catalog = CatalogInstaller::fetchCatalog(&result.error);
-			result.installed = CatalogInstaller::loadInstalled();
-			return result; }, [this](LoadResult result)
-	    {
-			mCatalog = std::move(result.catalog);
-			mInstalled = std::move(result.installed);
-			mError = result.error;
-			loadList(); }));
-}
-
-bool GuiEmulatorCatalog::input(InputConfig* config, Input input)
-{
-	if (GuiComponent::input(config, input))
-		return true;
-
-	if (input.value != 0 && config->isMappedTo(BUTTON_BACK, input))
-	{
-		delete this;
-		return true;
-	}
-
-	if (config->isMappedTo("start", input) && input.value != 0)
-	{
-		Window* window = mWindow;
-		while (window->peekGui() && window->peekGui() != ViewController::get())
-			delete window->peekGui();
-
-		return true;
-	}
-
-	if (mTabs->input(config, input))
-		return true;
-
-	return false;
-}
-
-std::vector<HelpPrompt> GuiEmulatorCatalog::getHelpPrompts()
-{
-	std::vector<HelpPrompt> prompts = mList->getHelpPrompts();
-	prompts.push_back(HelpPrompt(BUTTON_BACK, _("BACK")));
-	prompts.push_back(HelpPrompt("start", _("CLOSE")));
-	return prompts;
+	showInstallerChoices(mWindow, core.name, core.id + "_libretro  " + core.version, GuiEmulatorCatalogDetail::shown(state), false, [this, id = core.id, name = core.name](EsInstallChoice choice)
+	    { enqueue(choice == EsInstallChoice::Remove ? ContentInstaller::CONTENT_CORE_UNINSTALL : ContentInstaller::CONTENT_CORE_INSTALL, id, name); });
 }

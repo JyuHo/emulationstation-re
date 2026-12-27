@@ -12,8 +12,11 @@
 #include "LocaleES.h"
 #include "Log.h"
 #include "Paths.h"
+#include "SystemConf.h"
 #include "SystemData.h"
+#include "es_rust_installer.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 
 #include <map>
@@ -242,5 +245,16 @@ namespace bezelproject
 		Utils::FileSystem::removeFile(systemBezelPath(name));
 
 		return { "", Utils::FileSystem::exists(games, false) ? 1 : 0 };
+	}
+
+	void chooseSet(const std::string& system, bool isInstalled)
+	{
+		const std::string setting = system + ".bezel";
+		std::string set;
+		if (!es_bezels_after(Utils::RustText::view(SystemConf::getInstance()->get(setting)), isInstalled, &set, Utils::RustText::append))
+			return;
+
+		SystemConf::getInstance()->set(setting, set);
+		SystemConf::getInstance()->saveSystemConf();
 	}
 }

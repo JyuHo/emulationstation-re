@@ -1,25 +1,24 @@
 #include "guis/GuiBezelInstaller.h"
 
 // The Bezel Project installer: asynchronously lists the bezel sets available for the installed
-// systems, shows whether each one is present or queued, and enqueues the install, update or
-// removal through ContentInstaller. The list is rebuilt when the queue reports completion, and
-// each entry renders the system's full name and repository. Installing selects thebezelproject
-// as the system's decoration set unless another one is configured; removing restores the
-// automatic choice.
+// systems, shows whether each one is present or queued, and enqueues the install or update
+// through ContentInstaller. The list is rebuilt when the queue reports completion, and each
+// entry renders the system's full name and repository. What the rows and the choices say is in
+// Rust: rust/es-utils/src/installer_rows.rs
 
 #include "bezels/TheBezelProject.h"
-#include "components/OptionListComponent.h"
-#include "guis/GuiSettings.h"
 #include "views/ViewController.h"
 #include "components/ComponentGrid.h"
 #include "SystemData.h"
 #include "LocaleES.h"
 #include "ContentInstaller.h"
-#include "components/MultiLineMenuEntry.h"
 #include "GuiLoading.h"
-#include <cstring>
-#include "SystemConf.h"
 #include "guis/GuiMsgBox.h"
+#include "guis/InstallerChoices.h"
+#include "guis/InstallerTexts.h"
+#include "utils/RustText.h"
+
+using Utils::RustText::view;
 
 #define WINDOW_WIDTH (float)Math::min(Renderer::getScreenHeight() * 1.125f, Renderer::getScreenWidth() * 0.90f)
 
@@ -38,28 +37,28 @@ GuiBezelInstaller::GuiBezelInstaller(Window* window)
 GuiBezelInstaller::~GuiBezelInstaller()
 {
 	ContentInstaller::UnregisterNotify(this);
+	mWindow->unregisterPostedFunctions(this);
 }
 
+// From the thread of the downloads
 void GuiBezelInstaller::OnContentInstalled(int contentType, std::string contentName, bool success)
 {
-	if (contentType == ContentInstaller::CONTENT_BEZEL_INSTALL && success)
-	{
-		// When installed, select thebezelproject for this system unless the player
-		// already chose another set.
-		auto current = SystemConf::getInstance()->get(contentName + ".bezel");
-		if (current.empty() || current == "AUTO" || current == "auto")
-			SystemConf::getInstance()->set(contentName + ".bezel", "thebezelproject");
-	}
-	else if (contentType == ContentInstaller::CONTENT_BEZEL_UNINSTALL && success)
-	{
-		// When uninstalled, set "auto" as default decorations for the system, if it was thebezelproject before
-		auto current = SystemConf::getInstance()->get(contentName + ".bezel");
-		if (current == "thebezelproject")
-			SystemConf::getInstance()->set(contentName + ".bezel", "");
-	}
+	if (contentType != ContentInstaller::CONTENT_BEZEL_INSTALL && contentType != ContentInstaller::CONTENT_BEZEL_UNINSTALL)
+		return;
 
-	if (contentType == ContentInstaller::CONTENT_BEZEL_INSTALL || contentType == ContentInstaller::CONTENT_BEZEL_UNINSTALL)
-		mReloadList = 2;
+	mWindow->postToUiThread([this, contentType, contentName, success]
+	    {
+		if (success)
+			setInstalled(contentName, contentType == ContentInstaller::CONTENT_BEZEL_INSTALL);
+		mReloadList = 2; },
+	    this);
+}
+
+void GuiBezelInstaller::setInstalled(const std::string& system, bool isInstalled)
+{
+	for (auto& bezel : mBezels)
+		if (bezel.system.name == system)
+			bezel.installed = isInstalled;
 }
 
 void GuiBezelInstaller::update(int deltaTime)
@@ -140,61 +139,34 @@ void GuiBezelInstaller::centerWindow()
 	mMenu.setPosition((Renderer::getScreenWidth() - mMenu.getSize().x()) / 2, (Renderer::getScreenHeight() - mMenu.getSize().y()) / 2);
 }
 
-void GuiBezelInstaller::processBezel(bezelproject::Entry bezel)
+void GuiBezelInstaller::processBezel(const bezelproject::Entry& bezel)
 {
-	if (bezel.system.name.empty())
+	const std::string name = bezel.system.name;
+	if (name.empty())
 		return;
 
-	GuiSettings* msgBox = new GuiSettings(mWindow, bezel.system.name);
-	msgBox->setSubTitle(bezel.system.repository);
-	msgBox->setTag("popup");
+	// nothing says that there are new bezels: they can always be updated
+	const auto state = bezel.installed ? EsInstallState::UpdateAvailable : EsInstallState::Available;
+	showInstallerChoices(mWindow, name, bezel.system.repository, state, false, [this, name](EsInstallChoice choice)
+	    {
+		if (choice == EsInstallChoice::Remove)
+			removeBezels(name);
+		else
+			enqueueInstall(mWindow, ContentInstaller::CONTENT_BEZEL_INSTALL, name, name);
+		mReloadList = 2; });
+}
 
-	if (bezel.installed)
+void GuiBezelInstaller::removeBezels(const std::string& system)
+{
+	const auto status = bezelproject::remove(system);
+	if (status.second == 0)
 	{
-		msgBox->addEntry(_U("\uF019 ") + _("UPDATE"), false, [this, msgBox, bezel]
-		{
-			char trstring[1024];
-			snprintf(trstring, 1024, _("'%s' ADDED TO DOWNLOAD QUEUE").c_str(), bezel.system.name.c_str());
-			mWindow->displayNotificationMessage(_U("\uF019 ") + std::string(trstring));
-
-			ContentInstaller::Enqueue(mWindow, ContentInstaller::CONTENT_BEZEL_INSTALL, bezel.system.name);
-			mReloadList = 2;
-
-			msgBox->close();
-		});
-
-		msgBox->addEntry(_U("\uF014 ") + _("REMOVE"), false, [this, msgBox, bezel]
-		{
-			auto updateStatus = bezelproject::remove(bezel.system.name);
-
-			if (updateStatus.second == 0)
-				mWindow->displayNotificationMessage(_U("\uF019 ") + bezel.system.name + " : " + _("BEZELS UNINSTALLED SUCCESSFULLY"));
-			else
-			{
-				std::string error = _("AN ERROR OCCURRED") + std::string(": ") + updateStatus.first;
-				mWindow->displayNotificationMessage(_U("\uF019 ") + error);
-			}
-
-			mReloadList = 2;
-			msgBox->close();
-		});
-	}
-	else
-	{
-		msgBox->addEntry(_U("\uF019 ") + _("INSTALL"), false, [this, msgBox, bezel]
-		{			
-			char trstring[1024];
-			snprintf(trstring, 1024, _("'%s' ADDED TO DOWNLOAD QUEUE").c_str(), bezel.system.name.c_str());
-			mWindow->displayNotificationMessage(_U("\uF019 ") + std::string(trstring));
-
-			ContentInstaller::Enqueue(mWindow, ContentInstaller::CONTENT_BEZEL_INSTALL, bezel.system.name);
-			mReloadList = 2;
-
-			msgBox->close();
-		});
+		bezelproject::chooseSet(system, false);
+		setInstalled(system, false);
 	}
 
-	mWindow->pushGui(msgBox);
+	const std::string text = status.second == 0 ? system + " : " + _("BEZELS UNINSTALLED SUCCESSFULLY") : _("AN ERROR OCCURRED") + std::string(": ") + status.first;
+	mWindow->displayNotificationMessage(_U("\uF019 ") + text);
 }
 
 bool GuiBezelInstaller::input(InputConfig* config, Input input)
@@ -214,6 +186,8 @@ bool GuiBezelInstaller::input(InputConfig* config, Input input)
 		Window* window = mWindow;
 		while (window->peekGui() && window->peekGui() != ViewController::get())
 			delete window->peekGui();
+
+		return true;
 	}
 	return false;
 }
@@ -237,8 +211,6 @@ GuiBezelProjectEntry::GuiBezelProjectEntry(Window* window, bezelproject::Entry& 
 
 	auto theme = ThemeData::getMenuTheme();
 
-	bool isInstalled = entry.installed;
-
 	mIsPending = 
 		ContentInstaller::IsInQueue(ContentInstaller::CONTENT_BEZEL_INSTALL, entry.system.name) || 
 		ContentInstaller::IsInQueue(ContentInstaller::CONTENT_BEZEL_UNINSTALL, entry.system.name);
@@ -248,7 +220,7 @@ GuiBezelProjectEntry::GuiBezelProjectEntry(Window* window, bezelproject::Entry& 
 	mImage->setHorizontalAlignment(Alignment::ALIGN_CENTER);
 	mImage->setVerticalAlignment(Alignment::ALIGN_TOP);
 	mImage->setFont(theme->Text.font);
-	mImage->setText(isInstalled ? _U("\uF058") : _U("\uF019"));
+	mImage->setText(Utils::RustText::text(es_installer_sign(entry.installed ? EsInstallState::Installed : EsInstallState::Available, mIsPending, false)));
 	mImage->setSize(theme->Text.font->getLetterHeight() * 1.5f, 0);
 
 	std::string name = entry.system.name;
@@ -261,14 +233,8 @@ GuiBezelProjectEntry::GuiBezelProjectEntry(Window* window, bezelproject::Entry& 
 	mText->setLineSpacing(1.5);
 	mText->setVerticalAlignment(ALIGN_TOP);
 
-	std::string details = _U("\uf0AC  ") + entry.system.repository;
-
-	if (mIsPending)
-	{
-		char trstring[1024];
-		snprintf(trstring, 1024, _("CURRENTLY IN DOWNLOAD QUEUE").c_str(), entry.system.name.c_str());
-		details = trstring;
-	}
+	std::string details;
+	es_bezel_details(view(entry.system.repository), mIsPending, &details, sayInstallerText);
 
 	mSubstring = std::make_shared<TextComponent>(mWindow, details, theme->TextSmall.font, theme->Text.color);
 	mSubstring->setOpacity(192);
@@ -289,7 +255,6 @@ GuiBezelProjectEntry::GuiBezelProjectEntry(Window* window, bezelproject::Entry& 
 
 	if (mIsPending)
 	{
-		mImage->setText(_U("\uF04B"));
 		mImage->setOpacity(120);
 		mText->setOpacity(150);
 		mSubstring->setOpacity(120);

@@ -73,6 +73,7 @@ pub mod image_viewer;
 pub mod inflate;
 pub mod ini;
 pub mod inputs;
+pub mod installer_rows;
 mod iso;
 pub mod json;
 pub mod json_view;

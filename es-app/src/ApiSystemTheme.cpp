@@ -179,7 +179,8 @@ std::pair<std::string, int> ApiSystem::installBatoceraTheme(std::string thname, 
 				// NOLINTNEXTLINE(performance-inefficient-string-concatenation)
 				folderName = extractionDirectory + "/" + themeFileName;
 
-			if (Utils::FileSystem::exists(folderName))
+			const bool isThere = Utils::FileSystem::exists(folderName);
+			if (isThere)
 			{
 				// NOLINTNEXTLINE(performance-inefficient-string-concatenation)
 				std::string finalfolderName = installFolder + "/" + themeFileName;
@@ -191,6 +192,9 @@ std::pair<std::string, int> ApiSystem::installBatoceraTheme(std::string thname, 
 
 			Utils::FileSystem::removeFile(zipFile);
 			Utils::FileSystem::deleteDirectoryFiles(extractionDirectory, true);
+
+			if (!isThere)
+				return { _("Cannot extract the archive"), 1 };
 
 			return std::pair<std::string, int>(std::string("OK"), 0);
 		}
