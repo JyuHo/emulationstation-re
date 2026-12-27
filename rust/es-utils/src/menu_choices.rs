@@ -33,9 +33,56 @@ pub fn left_out(all: &[&[u8]], kept: &[&[u8]]) -> Vec<u8> {
     names.join(&b';')
 }
 
+/// A system in the page that indexes the games.
+#[derive(Clone, Copy, Debug)]
+#[repr(C)]
+pub struct Indexed {
+    pub has_netplay: bool,
+    pub has_achievements: bool,
+    /// ES knows which machine it is.
+    pub has_platform: bool,
+    /// The user was in its list of games, or in the one of its group.
+    pub is_open: bool,
+}
+
+/// Whether a system is in the page, and if it is checked. The page is the one of NetPlay, of the achievements, or both.
+/// `is_any_open`: the user comes from the list of a system, that is then the only one checked.
+pub fn index(
+    system: Indexed,
+    for_netplay: bool,
+    for_achievements: bool,
+    is_any_open: bool,
+) -> Option<bool> {
+    let is_shown = for_netplay && system.has_netplay || for_achievements && system.has_achievements;
+    is_shown.then_some(system.has_platform && (system.is_open || !is_any_open))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_open_system_is_checked() {
+        let system = Indexed {
+            has_netplay: true,
+            has_achievements: false,
+            has_platform: true,
+            is_open: false,
+        };
+        assert_eq!(index(system, true, false, false), Some(true));
+        assert_eq!(index(system, true, true, true), Some(false));
+        assert_eq!(index(system, false, true, false), None);
+        let open = Indexed {
+            is_open: true,
+            ..system
+        };
+        assert_eq!(index(open, true, false, true), Some(true));
+        let unknown = Indexed {
+            has_platform: false,
+            ..open
+        };
+        assert_eq!(index(unknown, true, false, true), Some(false));
+    }
 
     #[test]
     fn sounds() {

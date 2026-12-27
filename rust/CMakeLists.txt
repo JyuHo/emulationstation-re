@@ -995,6 +995,12 @@ if(ES_TESTS)
     target_compile_options(es-rust-romm-page-parity-tests PRIVATE -ffp-contract=off)
     add_test(NAME es-rust-romm-page-parity-tests COMMAND es-rust-romm-page-parity-tests)
 
+    add_executable(es-rust-small-windows-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/small_windows_parity_tests.cpp)
+    target_include_directories(es-rust-small-windows-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src ${CMAKE_CURRENT_SOURCE_DIR}/../es-app/src)
+    target_link_libraries(es-rust-small-windows-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-small-windows-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-small-windows-parity-tests COMMAND es-rust-small-windows-parity-tests)
+
     add_executable(es-rust-led-brightness-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/led_brightness_parity_tests.cpp)
     target_include_directories(es-rust-led-brightness-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src)
     target_link_libraries(es-rust-led-brightness-parity-tests PRIVATE es-rust)

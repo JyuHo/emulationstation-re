@@ -14,6 +14,8 @@
 #include "utils/Platform.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
+#include "utils/RustTexts.h"
+#include "es_rust_small_lists.h"
 #include "utils/ThreadPool.h"
 #include "RetroAchievements.h"
 #include "utils/ZipFile.h"
@@ -48,55 +50,20 @@
 // NOLINTNEXTLINE(performance-unnecessary-value-param)
 std::vector<BiosSystem> ApiSystem::getBiosInformations(const std::string system)
 {
-	std::vector<BiosSystem> res;
-	BiosSystem current;
-	bool isCurrent = false;
-
-	std::string cmd = "batocera-systems";
+	std::string command = "batocera-systems";
 	if (!system.empty())
-		cmd += " --filter " + Utils::String::shellQuote(system);
+		command += " --filter " + Utils::String::shellQuote(system);
 
-	auto systems = executeEnumerationScript(cmd);
-	for (const auto& line : systems)
-	{
-		if (Utils::String::startsWith(line, "> "))
-		{
-			if (isCurrent)
-				res.push_back(current);
-
-			isCurrent = true;
-			current.name = std::string(std::string(line).substr(2));
-			current.bios.clear();
-		}
-		else
-		{
-			BiosFile biosFile;
-			std::vector<std::string> tokens = Utils::String::split(line, ' ');
-			if (tokens.size() >= 3)
-			{
-				biosFile.status = tokens.at(0);
-				biosFile.md5 = tokens.at(1);
-
-				// concatenat the ending words
-				std::string vname = "";
-				for (unsigned int i = 2; i < tokens.size(); i++)
-				{
-					if (i > 2)
-						// NOLINTNEXTLINE(performance-faster-string-find,performance-prefer-single-char-overloads)
-						vname += " ";
-					vname += tokens.at(i);
-				}
-				biosFile.path = vname;
-
-				current.bios.push_back(biosFile);
-			}
-		}
-	}
-
-	if (isCurrent)
-		res.push_back(current);
-
-	return res;
+	using Utils::RustText::text;
+	std::vector<BiosSystem> systems;
+	const auto lines = executeEnumerationScript(command);
+	const auto texts = Utils::RustText::views(lines);
+	es_missing_bios(
+	    { texts.data(), texts.size() }, &systems, [](void* systems, EsText name)
+	    { static_cast<std::vector<BiosSystem>*>(systems)->push_back({ text(name), {} }); },
+	    [](void* systems, const EsMissingBios* file)
+	    { static_cast<std::vector<BiosSystem>*>(systems)->back().bios.push_back({ text(file->status), text(file->md5), text(file->path) }); });
+	return systems;
 }
 
 std::string ApiSystem::getRootPassword()

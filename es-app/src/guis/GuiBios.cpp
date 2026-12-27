@@ -13,6 +13,8 @@
 #include "GuiLoading.h"
 #include "guis/GuiMsgBox.h"
 #include "SystemConf.h"
+#include "es_rust_small_lists.h"
+#include "utils/RustText.h"
 
 #include <cstring>
 
@@ -144,10 +146,9 @@ void GuiBios::loadList()
 		centerWindow();
 	}
 
+	const auto theme = ThemeData::getMenuTheme();
 	for (const auto& systemBiosData : mBios)
 	{
-		ComponentListRow row;
-
 		std::string name = Utils::String::proper(systemBiosData.name); // systemBiosData.name;
 
 		bool isKnownSystem = false;
@@ -168,8 +169,6 @@ void GuiBios::loadList()
 
 		for (const auto& biosFile : systemBiosData.bios)
 		{
-			auto theme = ThemeData::getMenuTheme();
-
 			ComponentListRow row;
 
 			auto icon = std::make_shared<TextComponent>(mWindow);
@@ -183,7 +182,8 @@ void GuiBios::loadList()
 			spacer->setSize(14, 0);
 			row.addElement(spacer, false);
 
-			std::string status = _(biosFile.status.c_str()) + std::string(biosFile.md5.empty() || biosFile.md5 == "-" ? "" : " - MD5: " + biosFile.md5);
+			std::string status = _(biosFile.status.c_str());
+			es_missing_bios_sum(Utils::RustText::view(biosFile.md5), &status, Utils::RustText::append);
 
 			auto line = std::make_shared<MultiLineMenuEntry>(mWindow, biosFile.path, status);
 			row.addElement(line, true);

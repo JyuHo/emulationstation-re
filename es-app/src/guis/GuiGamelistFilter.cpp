@@ -16,7 +16,11 @@
 #include "guis/GuiTextEditPopup.h"
 #include "guis/GuiTextEditPopupKeyboard.h"
 #include "Genres.h"
-#include "FileTag.h"
+#include "es_rust_filter_menu.h"
+#include "utils/RustTexts.h"
+
+using Utils::RustText::text;
+using Utils::RustText::view;
 
 GuiGamelistFilter::GuiGamelistFilter(Window* window, SystemData* system) : GuiComponent(window), mMenu(window, _("FILTER GAMELIST BY")), mSystem(system)
 {
@@ -33,8 +37,6 @@ GuiGamelistFilter::GuiGamelistFilter(Window* window, FileFilterIndex* filterInde
 void GuiGamelistFilter::initializeMenu()
 {
 	addChild(&mMenu);
-
-	ComponentListRow row;
 
 	if (mSystem != nullptr)
 		mMenu.addEntry(_("RESET ALL FILTERS"), false, std::bind(&GuiGamelistFilter::resetAllFilters, this));
@@ -108,80 +110,65 @@ void GuiGamelistFilter::addTextFilterToMenu()
 	mMenu.addRow(row);
 }
 
+static std::string valueName(FilterIndexType type, const std::string& key)
+{
+	const EsFilterValue value = es_filter_value(type, view(key));
+	const std::string name = _(text(value.name).c_str());
+	return value.sign.length == 0 ? name : text(value.sign) + " " + name;
+}
+
+namespace
+{
+	// The genres that the games of the list have, each one under its parent
+	struct GenreRows
+	{
+		OptionListComponent<std::string>& list;
+		const std::vector<std::string>& ids;
+		const FileFilterIndex& index;
+
+		static void add(void* context, size_t place, EsText name, bool isChild)
+		{
+			const auto* rows = static_cast<const GenreRows*>(context);
+			const std::string& id = rows->ids[place];
+			rows->list.add((isChild ? "      " : "") + text(name), id, rows->index.isKeyBeingFilteredBy(id, GENRE_FILTER), false);
+		}
+	};
+}   // namespace
+
+static void addGenres(OptionListComponent<std::string>& list, const std::vector<std::string>& ids, const FileFilterIndex& index)
+{
+	std::vector<std::string> names;
+	for (const auto& id : ids)
+		names.push_back(Genres::genreStringFromIds({ id }));
+
+	const auto texts = Utils::RustText::views(names);
+	GenreRows rows = { list, ids, index };
+	es_filter_genres({ texts.data(), texts.size() }, &rows, GenreRows::add);
+}
+
 void GuiGamelistFilter::addFiltersToMenu()
 {
-	std::vector<FilterDataDecl> decls = mFilterIndex->getFilterDataDecls();
-	
-	int skip = 0;
-	if (!UIModeController::getInstance()->isUIModeFull())
-		skip = 1;
+	EsFilterMode mode = EsFilterMode::Full;
 	if (UIModeController::getInstance()->isUIModeKid())
-		skip = 2;
+		mode = EsFilterMode::Kid;
+	else if (!UIModeController::getInstance()->isUIModeFull())
+		mode = EsFilterMode::Basic;
 
-	for (std::vector<FilterDataDecl>::const_iterator it = decls.cbegin(); it != decls.cend()-skip; ++it ) {
-
-		FilterIndexType type = (*it).type; // type of filter
-		const std::vector<std::string> allKeys = mFilterIndex->getKnownValues(type);   // all possible filters for this type
-		std::string menuLabel = (*it).menuLabel; // text to show in menu
-		std::shared_ptr< OptionListComponent<std::string> > optionList;
-		
-		// add filters (with first one selected)
-		ComponentListRow row;
-
-		optionList = std::make_shared< OptionListComponent<std::string> >(mWindow, menuLabel, true);
-
-		if (it->type == GENRE_FILTER)
-		{
-			std::map<std::string, std::string> keyValues;
-
-			for (const auto& key : allKeys)
-				keyValues[Genres::genreStringFromIds({ key })] = key;
-
-			for (const auto& key : keyValues)
-			{
-				auto label = key.first;
-
-				auto split = label.find('/');
-				if (split != std::string::npos)
-				{
-					auto parent = Utils::String::trim(label.substr(0, split));
-					if (keyValues.find(parent) != keyValues.cend())
-						label = "      " + Utils::String::trim(label.substr(split + 1));
-				}
-
-				optionList->add(label, key.second, mFilterIndex->isKeyBeingFilteredBy(key.second, type));
-			}
-		}
+	for (const auto& [type, label] : FileFilterIndex::getFilterDataDecls(mode))
+	{
+		const std::vector<std::string> values = mFilterIndex->getKnownValues(type);
+		auto list = std::make_shared<OptionListComponent<std::string>>(mWindow, label, true);
+		if (type == GENRE_FILTER)
+			addGenres(*list, values, *mFilterIndex);
 		else
 		{
-			for (const auto& key : allKeys)
-			{
-				if (key == "UNKNOWN")
-					optionList->add(_("Unknown"), key, mFilterIndex->isKeyBeingFilteredBy(key, type));
-				else if (key == "TRUE")
-					optionList->add(_("YES"), key, mFilterIndex->isKeyBeingFilteredBy(key, type));
-				else if (key == "FALSE")
-					optionList->add(_("NO"), key, mFilterIndex->isKeyBeingFilteredBy(key, type));
-				else
-				{
-					std::string label = key;
-
-					if (it->type == TAG_FILTER)
-					{
-						auto list = FileTag::getDisplayIcons(label);
-						if (list.size() == 1)
-							label = list[0] + " " + label;
-					}
-
-					optionList->add(_(label.c_str()), key, mFilterIndex->isKeyBeingFilteredBy(key, type), false);
-				}
-			}
+			for (const auto& key : values)
+				list->add(valueName(type, key), key, mFilterIndex->isKeyBeingFilteredBy(key, type), false);
 		}
 
-		if (!allKeys.empty())
-			mMenu.addWithLabel(menuLabel, optionList);
-
-		mFilterOptions[type] = optionList;
+		if (!values.empty())
+			mMenu.addWithLabel(label, list);
+		mFilterOptions[type] = list;
 	}
 }
 
@@ -217,8 +204,6 @@ void GuiGamelistFilter::addSystemFilterToMenu()
 			mSystemFilter->add(system->getFullName(), system, cf->isSystemSelected(system->getName()));
 
 	mMenu.addWithLabel(_("SYSTEMS"), mSystemFilter);
-
-
 }
 
 void GuiGamelistFilter::applyFilters()
@@ -230,8 +215,6 @@ void GuiGamelistFilter::applyFilters()
 
 	if (mSystemFilter != nullptr && collectionFilter != nullptr)
 	{
-		std::string hiddenSystems;
-
 		std::vector<SystemData*> sys = mSystemFilter->getSelectedObjects();
 
 		if (!mSystemFilter->hasSelection() || mSystemFilter->size() == (int)sys.size())

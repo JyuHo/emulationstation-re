@@ -15,6 +15,22 @@ extern "C"
 
 	void es_choices_left_out(EsTexts all, EsTexts kept, void* out, EsAppend append);   // those that are not kept, as "a;b"
 
+	// The page that indexes the games, for NetPlay, for the achievements, or both
+	struct EsIndexed
+	{
+		bool hasNetplay;
+		bool hasAchievements;
+		bool hasPlatform;
+		bool isOpen;   // the user was in its list of games
+	};
+	enum class EsIndexRow : uint8_t
+	{
+		Hidden,
+		Shown,
+		Checked,
+	};
+	EsIndexRow es_index_row(EsIndexed system, bool forNetplay, bool forAchievements, bool isAnyOpen);
+
 	void es_netplay_core(EsText name, void* out, EsAppend append);        // the name of the file of a core of the lobby
 	void es_netplay_game_name(EsText name, void* out, EsAppend append);   // without what changes from one computer to another
 	// "file": without its extension. "wanted": from es_netplay_game_name
