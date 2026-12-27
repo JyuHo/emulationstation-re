@@ -221,7 +221,7 @@ private:
 		std::function<std::unique_ptr<ImageDownloadHandle>()> func;
 	};
 
-	std::vector<ResolvePair*> mFuncs;
+	std::vector<std::unique_ptr<ResolvePair>> mFuncs;   // what is left is stopped with the handle
 	std::string mCurrentItem;
 	std::string mSource;
 	int mPercent;
