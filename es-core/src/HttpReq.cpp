@@ -53,6 +53,7 @@ HttpReq::~HttpReq()
 
 		curl_easy_cleanup(mHandle);
 	}
+	curl_slist_free_all(mHeaders);
 }
 
 HttpReq::Status HttpReq::status()
@@ -94,7 +95,7 @@ HttpReq::Status HttpReq::status()
 				}
 				else if (msg->data.result == CURLE_OK)
 				{
-					int http_status_code;
+					long http_status_code = 0;   // curl writes a long
 					curl_easy_getinfo(msg->easy_handle, CURLINFO_RESPONSE_CODE, &http_status_code);
 
 					if (http_status_code < 200 || http_status_code > 299)
@@ -220,7 +221,7 @@ std::string HttpReq::getErrorMsg()
 
 std::string HttpReq::getResponseHeader(const std::string& header)
 {
-	auto it = mResponseHeaders.find(header);
+	auto it = mResponseHeaders.find(Utils::String::toLower(header));
 	if (it != mResponseHeaders.cend())
 		return it->second;
 
@@ -231,12 +232,12 @@ size_t HttpReq::header_callback(char* buffer, size_t size, size_t nitems, void* 
 {
 	HttpReq* request = ((HttpReq*)userdata);
 
-	std::string data = Utils::String::trim(buffer);
+	std::string data = Utils::String::trim(std::string(buffer, size * nitems));
 	if (!data.empty() && !Utils::String::startsWith(data, "HTTP/"))
 	{
 		auto splitPost = data.find(':');
 		if (splitPost != std::string::npos)
-			request->mResponseHeaders[Utils::String::trim(data.substr(0, splitPost))] = Utils::String::trim(data.substr(splitPost + 1));
+			request->mResponseHeaders[Utils::String::toLower(Utils::String::trim(data.substr(0, splitPost)))] = Utils::String::trim(data.substr(splitPost + 1));
 		else
 			request->mResponseHeaders[data] = "";
 	}

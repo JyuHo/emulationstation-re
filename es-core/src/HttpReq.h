@@ -148,6 +148,7 @@ private:
   bool mQuietErrors = false;
 
   CURL* mHandle;
+  curl_slist* mHeaders = nullptr;   // sent with the request, read by curl until its end
 
   Status mStatus;
 
@@ -165,7 +166,7 @@ private:
   int mPercent;
   int64_t mPosition;
 
-  std::map<std::string, std::string> mResponseHeaders;
+  std::map<std::string, std::string> mResponseHeaders;   // names in lower case: HTTP/2 writes them that way
 };
 
 #endif // ES_CORE_HTTP_REQ_H
