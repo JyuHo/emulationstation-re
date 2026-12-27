@@ -526,6 +526,7 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldServices.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/services/HttpFileAccess.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/utils/WaylandUtil.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/system/SystemServicesAnswers.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/system/SystemServicesAudio.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/system/SystemServicesBluetooth.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/system/SystemServicesKeyboard.cpp

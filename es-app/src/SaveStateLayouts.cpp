@@ -53,3 +53,10 @@ Layouts SaveStateLayouts::builtIn(const std::string& emulator)
 	layouts.erase(layouts.begin());   // the one of RetroArch
 	return layouts;
 }
+
+bool SaveStateConfig::readFile(const std::string& filename, void* out, void (*set)(void* out, const EsState* state)) const
+{
+	const std::string none;
+	const EsStatePatterns patterns = { view(file), view(image), view(autosave ? autosave_file : none), view(autosave ? autosave_image : none), romGroup, slotGroup, extraGroup };
+	return es_state_read(&patterns, view(filename), out, set);
+}

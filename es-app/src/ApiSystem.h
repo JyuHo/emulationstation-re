@@ -252,29 +252,29 @@ public:
 	bool isPlaneMode() override;
 	bool isReadPlaneModeSupported() override;
 
-	    virtual bool nfc_is_available();
-	    virtual bool nfc_write(const std::string& game);
+	virtual bool nfc_is_available();
+	virtual bool nfc_write(const std::string& game);
 
-	  protected:
-	    ApiSystem();
+  protected:
+	ApiSystem();
 
-	    virtual bool executeScript(const std::string command);
-	    virtual std::pair<std::string, int> executeScript(const std::string command, const std::function<void(const std::string)>& func);
-	    virtual std::vector<std::string> executeEnumerationScript(const std::string command);
-	    // Same, but runs args[0] with its arguments directly, without a shell: for file paths
-	    std::vector<std::string> executeEnumerationCommand(const std::vector<std::string>& args);
-	    virtual bool downloadGitRepository(const std::string& url, const std::string& branch, const std::string& fileName, const std::string& label, const std::function<void(const std::string)>& func, int64_t defaultDownloadSize = 0);
-	    virtual std::string getGitRepositoryDefaultBranch(const std::string& url);
+	virtual bool executeScript(const std::string command);
+	virtual std::pair<std::string, int> executeScript(const std::string command, const std::function<void(const std::string)>& func);
+	virtual std::vector<std::string> executeEnumerationScript(const std::string command);
+	// Same, but runs args[0] with its arguments directly, without a shell: for file paths
+	std::vector<std::string> executeEnumerationCommand(const std::vector<std::string>& args);
+	virtual bool downloadGitRepository(const std::string& url, const std::string& branch, const std::string& fileName, const std::string& label, const std::function<void(const std::string)>& func, int64_t defaultDownloadSize = 0);
+	virtual std::string getGitRepositoryDefaultBranch(const std::string& url);
 
-	    virtual std::string getThemesUrl();
+	virtual std::string getThemesUrl();
 
-	    static ApiSystem* instance;
+	static ApiSystem* instance;
 
-	    void launchExternalWindow_before(Window* window);
-	    void launchExternalWindow_after(Window* window);
+	void launchExternalWindow_before(Window* window);
+	void launchExternalWindow_after(Window* window);
 
-	  private:
-	    static LED_TYPE mSystemLedType;
+  private:
+	static LED_TYPE mSystemLedType;
 };
 
 #endif

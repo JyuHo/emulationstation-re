@@ -28,8 +28,8 @@ class Versus
 	const std::string system;
 	const std::string core;
 	const std::string cartridge;   // the file of the game of a console, that ES knows by its content, or nothing
-	const bool isCoop;   // both players are on the same side: nobody wins
-	const bool isFlycast;   // and not a core of RetroArch
+	const bool isCoop;             // both players are on the same side: nobody wins
+	const bool isFlycast;          // and not a core of RetroArch
 
 	std::vector<std::string> games() const;   // names of files, without extension
 

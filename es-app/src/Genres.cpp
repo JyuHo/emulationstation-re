@@ -16,6 +16,16 @@ std::vector<GameGenre*> Genres::mGameGenres;
 std::map<int, GameGenre*> Genres::mGenres;
 EsGenres* Genres::mNames = nullptr;
 
+const std::vector<GameGenre*>& Genres::getGameGenres()
+{
+	return mGameGenres;
+}
+
+const EsGenres* Genres::names()
+{
+	return mNames;
+}
+
 void Genres::add(const EsGenre& genre)
 {
 	auto g = new GameGenre();

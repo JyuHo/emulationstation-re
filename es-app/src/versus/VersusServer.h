@@ -16,8 +16,8 @@ class HttpReq;
 struct VersusOpponent
 {
 	std::string name;
-	std::string code;    // of the match, as if a friend gave it
-	std::string relay;   // the name of the best one for both
+	std::string code;     // of the match, as if a friend gave it
+	std::string relay;    // the name of the best one for both
 	std::string avatar;   // see OnlineAvatar::file. Empty without a profile
 	uint16_t ping = 0;    // to expect, in milliseconds
 	bool isHost = false;

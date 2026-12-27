@@ -23,12 +23,6 @@ namespace GameLauncher
 	// save state made with another emulator, or by the core a netplay host asked for.
 	Selection selectEmulator(FileData* game, const LaunchGameOptions& options);
 
-	// The file of a libretro core, or nothing when it is not installed
-	std::string coreFile(const std::string& core);
-
-	// The file of the program that runs Flycast, or nothing
-	std::string flycastFile();
-
 	// A Launch for this game, or nullptr when es-launcher has no generator for the emulator.
 	// Must run before the window is deinitialized: it reads the controllers from SDL.
 	std::unique_ptr<es::launcher::Launch> create(FileData* game, const LaunchGameOptions& options);

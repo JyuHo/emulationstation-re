@@ -22,6 +22,7 @@ namespace GamesDB
 		Genres
 	};
 
+	// What checkGames says about an answer
 	enum class Answer
 	{
 		Right,
@@ -30,6 +31,7 @@ namespace GamesDB
 		NoCovers
 	};
 
+	// A game of an answer. Its texts are empty when the site does not know them
 	struct Game
 	{
 		int id = 0;

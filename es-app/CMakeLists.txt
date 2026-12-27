@@ -4,6 +4,8 @@ set(ES_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/EmulationStation.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/FileData.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GameLauncher.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/GameLauncherFiles.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/LaunchGameOptions.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/HotkeyExitWatcher.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/PadToKey.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileTag.h
@@ -193,6 +195,7 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommBios.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommBiosData.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSystemInformation.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/SystemInformationRows.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiBluetoothDevices.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiBluetoothDeviceOptions.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiWifi.h # batocera
@@ -317,6 +320,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataFolderChildren.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataCollection.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GameLauncher.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/GameLauncherFiles.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/HotkeyExitWatcher.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenter.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterInternal.h
@@ -452,6 +456,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/updates/SelfUpdater.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/updates/UpdateChannel.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServices.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServicesAnswers.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServicesWifi.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServicesBluetooth.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServicesTime.cpp
@@ -761,6 +766,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommBios.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommBiosData.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSystemInformation.cpp	
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/SystemInformationRows.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiBluetoothDevices.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiBluetoothDeviceOptions.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiWifi.cpp # batocera
@@ -1135,6 +1141,7 @@ if(ES_TESTS)
     add_executable(es-app-system-services-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/system_services_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServices.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServicesAnswers.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServicesWifi.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServicesBluetooth.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServicesTime.cpp

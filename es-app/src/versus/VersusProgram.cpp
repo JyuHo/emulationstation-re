@@ -1,6 +1,6 @@
 #include "versus/VersusProgram.h"
 
-#include "GameLauncher.h"
+#include "GameLauncherFiles.h"
 #include "LocaleES.h"
 
 std::string VersusProgram::find(const Versus& versus)

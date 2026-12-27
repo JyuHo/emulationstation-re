@@ -4,6 +4,7 @@
 #include "system/SystemServices.h"
 #include "system/SystemServicesInternal.h"
 
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 
 #include <algorithm>
