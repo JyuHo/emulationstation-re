@@ -1,13 +1,16 @@
-// Makes the groups of the same systems, looks for their neighbors and counts their games with the Rust code and with the C++
+// Checks and groups the same systems, looks for their neighbors and counts their games with the Rust code and with the C++
 // code that it replaced (reference/OldSystemGroups.h), then compares. Built with -DES_TESTS=ON, run with ctest.
 
+#include "es_rust_system_files.h"
 #include "es_rust_system_groups.h"
 #include "reference/OldSystemGroups.h"
 #include "utils/RustText.h"
 
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
 #include <random>
+#include <unistd.h>
 
 namespace
 {
@@ -111,19 +114,61 @@ namespace
 		    { return std::atoi(number.c_str()); });
 		return now.favorites == old.favoriteCount && now.hidden == old.hiddenCount && now.played == old.gamesPlayed && now.times == old.playCount && now.seconds == old.playTime && now.mostPlayed == old.mostPlayed && last == old.lastPlayedDate;
 	}
+
+	std::string generic(const std::string& path)
+	{
+		std::string out;
+		es_path_generic(view(path), &out, Utils::RustText::append);
+		return out;
+	}
+
+	std::string canonical(const std::string& path)
+	{
+		std::string out;
+		es_path_normalize(view(path), &out, Utils::RustText::append);
+		return out;
+	}
+
+	bool compareDescriptions(const std::string& home)
+	{
+		static const std::vector<std::string> pieces = { "~", "/", "/", "//", "\\", "..", ".", "there", "there", "none", "été" };
+		std::string written = below(3) == 0 ? home : below(2) ? "~" : "";
+		for (size_t count = below(6); count > 0; --count)
+			written += pick(pieces);
+		const std::string name = below(8) ? "nes" : "";
+		const std::string command = below(8) ? "play" : "";
+		const bool hasExtensions = below(8) != 0;
+		const bool needsFolder = below(3) != 0;
+
+		std::string folder;
+		const EsDescribedSystem system{ view(name), view(written), view(command), hasExtensions };
+		const EsSystemVerdict now = es_system_check(&system, view(home), needsFolder, below(2) == 0, &folder, Utils::RustText::append);
+
+		std::string path = written;
+		old_groups::checkSystem(name, path, command, hasExtensions, home, needsFolder, false, generic, canonical);
+		std::error_code error;
+		const bool exists = std::filesystem::exists(path, error);
+		path = written;
+		const int old = old_groups::checkSystem(name, path, command, hasExtensions, home, needsFolder, exists, generic, canonical);
+		return now == old && folder == path;
+	}
 }   // namespace
 
 int main()
 {
+	const std::filesystem::path home = std::filesystem::temp_directory_path() / ("es-system-groups-" + std::to_string(getpid()));
+	std::filesystem::create_directories(home / "there/there");
 	constexpr int ROUNDS = 100000;
 	int failures = 0;
 	for (int round = 0; round < ROUNDS; ++round)
 	{
 		const bool sameSystems = compareSystems();
 		const bool sameGames = compareGames();
-		if ((!sameSystems || !sameGames) && ++failures <= 10)
-			std::fprintf(stderr, "round %d: %s\n", round, sameSystems ? "the games are not counted in the same way" : "the systems are not the same");
+		const bool sameDescriptions = compareDescriptions(home.string());
+		if ((!sameSystems || !sameGames || !sameDescriptions) && ++failures <= 10)
+			std::fprintf(stderr, "round %d: groups %d, games %d, descriptions %d\n", round, sameSystems, sameGames, sameDescriptions);
 	}
+	std::filesystem::remove_all(home);
 	std::printf("%d lists of systems and of games compared, %d are different\n", ROUNDS, failures);
 	return failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
 }
