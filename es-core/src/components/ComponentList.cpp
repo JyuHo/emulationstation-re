@@ -9,8 +9,6 @@
 #include "InputManager.h"
 #include "es_rust.h"
 
-#define TOTAL_HORIZONTAL_PADDING_PX 20
-
 ComponentList::ComponentList(Window* window)
     : IList<ComponentListRow, std::string>(window, ES_LIST_SLOW, ES_LIST_STOP), mScrollbar(window)
 {
@@ -84,7 +82,7 @@ void ComponentList::addGroup(const std::string& label, bool forceVisible)
 		group->setRenderBackground(true);
 
 	group->setLineSpacing(theme->Group.lineSpacing);
-	group->setPadding(Vector4f(TOTAL_HORIZONTAL_PADDING_PX / 2, 0, TOTAL_HORIZONTAL_PADDING_PX / 2, 0));
+	group->setPadding(Vector4f(COMPONENT_LIST_ROW_PADDING / 2, 0, COMPONENT_LIST_ROW_PADDING / 2, 0));
 
 	row.addElement(group, true);
 	row.selectable = false;

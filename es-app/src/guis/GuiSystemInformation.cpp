@@ -4,6 +4,7 @@
 #include "LocaleES.h"
 #include "Paths.h"
 #include "ThemeData.h"
+#include "components/ComponentList.h"
 #include "components/TextComponent.h"
 #include "es_rust_views.h"
 #include "renderers/Renderer.h"
@@ -24,7 +25,7 @@ namespace
 
 		// A long value has its own lines, or it would cover the name
 		const float width = font->sizeText(name + "  " + value).x();
-		if (width > page.getMenu().getSize().x())
+		if (width > page.getMenu().getSize().x() - COMPONENT_LIST_ROW_PADDING)
 			page.addWithDescription(name, value, nullptr);
 		else
 			page.addWithLabel(name, std::make_shared<TextComponent>(window, value, font, isWarning ? 0xFF0000FF : theme->Text.color));

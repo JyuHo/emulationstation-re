@@ -126,7 +126,6 @@
 #define fake_gettext_glvendor _("VENDOR")
 #define fake_gettext_glvrenderer _("RENDERER")
 #define fake_gettext_glversion _("VERSION")
-#define fake_gettext_glslversion _("SHADERS")
 
 #define fake_gettext_disk_internal _("INTERNAL")
 #define fake_gettext_disk_external _("ANY EXTERNAL")
