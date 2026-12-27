@@ -78,6 +78,7 @@ mod lists;
 mod menu_choices;
 mod menu_layout;
 mod metadata;
+mod metadata_editor;
 mod missing_bios;
 mod msg_box;
 mod netplay_games;

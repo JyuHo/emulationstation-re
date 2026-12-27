@@ -582,6 +582,10 @@ void MetaDataList::importScrappedMetadata(const MetaDataList& source)
 		if (mdd.id == MetaDataId::Favorite || mdd.id == MetaDataId::Hidden || mdd.id == MetaDataId::Emulator || mdd.id == MetaDataId::Core || mdd.id == MetaDataId::ParentGame)
 			continue;
 
+		// Corrected with the page of the metadata: they were erased
+		if (mdd.id == MetaDataId::SortName || ((mdd.id == MetaDataId::Bezel || mdd.id == MetaDataId::Magazine) && source.get(mdd.id).empty()))
+			continue;
+
 		if (mdd.id == MetaDataId::Image && (source.get(mdd.id).empty() || (type & static_cast<unsigned int>(MetaDataImportType::Types::IMAGE)) != static_cast<unsigned int>(MetaDataImportType::Types::IMAGE)))
 			continue;
 
