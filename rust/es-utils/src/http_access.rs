@@ -1,10 +1,9 @@
 //! Who can use the file manager of the web API, and where it can go.
 
 use crate::case;
+use crate::os::{self, OsStrExt};
 use crate::text::{split_any, starts_with, trim};
 use std::ffi::OsStr;
-use std::fs;
-use std::os::unix::ffi::{OsStrExt, OsStringExt};
 use std::path::Path;
 
 /// The full path of a file of a folder. None if it leaves the folder, by `..` or by a link.
@@ -13,38 +12,40 @@ pub fn resolve(root: &[u8], relative: &[u8], must_exist: bool) -> Option<Vec<u8>
     if root.is_empty() || relative.contains(&0) {
         return None;
     }
-    let root = fs::canonicalize(OsStr::from_bytes(root)).ok()?;
+    let root = os::canonicalize(OsStr::from_bytes(root)).ok()?;
     let mut target = root.clone();
     let mut leaves = false;
     split_any(relative, b"/\\", true, |part| match part {
         b"." => {}
         b".." => leaves = true,
+        // another disk, or a stream hidden in a file
+        _ if cfg!(windows) && part.contains(&b':') => leaves = true,
         _ => target.push(OsStr::from_bytes(part)),
     });
     if leaves {
         return None;
     }
     if target == root {
-        return Some(root.into_os_string().into_vec());
+        return Some(os::path_bytes(&root).into_owned());
     }
 
     if target.symlink_metadata().is_ok() {
         // the real place must be in the folder, whatever the links
-        if let Ok(real) = fs::canonicalize(&target) {
+        if let Ok(real) = os::canonicalize(&target) {
             // the link itself, so that to delete it does not delete its target
             let is_inside = real.starts_with(&root);
-            return is_inside.then(|| target.into_os_string().into_vec());
+            return is_inside.then(|| os::path_bytes(&target).into_owned());
         }
         // a link to nothing: only its folder is checked, as for a new file
     }
     if must_exist {
         return None;
     }
-    let parent = fs::canonicalize(target.parent()?).ok()?;
+    let parent = os::canonicalize(target.parent()?).ok()?;
     let path = parent.join(Path::new(target.file_name()?));
     parent
         .starts_with(&root)
-        .then(|| path.into_os_string().into_vec())
+        .then(|| os::path_bytes(&path).into_owned())
 }
 
 /// `HttpFileAccess::Access`
@@ -137,6 +138,7 @@ pub fn check(address: &[u8], host: &[u8], authorization: &[u8], password: &[u8])
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
 
     #[test]
     fn access() {
@@ -167,8 +169,8 @@ mod tests {
     fn paths() {
         let folder = std::env::temp_dir().join(format!("es-http-access-{}", std::process::id()));
         fs::create_dir_all(folder.join("root/sub")).unwrap();
-        let folder = fs::canonicalize(folder).unwrap();
-        std::os::unix::fs::symlink(&folder, folder.join("root/out")).unwrap();
+        let folder = os::canonicalize(folder).unwrap();
+        os::symlink(&folder, folder.join("root/out")).unwrap();
         let root = folder.join("root");
         let resolve = |path: &str, must_exist| {
             let path = resolve(root.as_os_str().as_bytes(), path.as_bytes(), must_exist)?;

@@ -2,8 +2,8 @@
 
 use crate::text::Text;
 use es_utils::config;
+use es_utils::os::OsStrExt;
 use std::ffi::{c_void, OsStr};
-use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 
 #[repr(C)]

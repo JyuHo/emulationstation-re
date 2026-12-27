@@ -1,5 +1,6 @@
 //! What exists on the disk, and a cache of it: ES looks for the images and the videos of thousands of games.
 
+use crate::os::{self, OsStrExt};
 use crate::path::{file_name, generic, parent};
 use std::borrow::Cow;
 use std::collections::HashMap;
@@ -7,8 +8,6 @@ use std::ffi::OsStr;
 use std::fs::{self, FileType};
 use std::hash::{BuildHasher, RandomState};
 use std::io;
-use std::os::unix::ffi::OsStrExt;
-use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 use std::sync::{PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
@@ -191,10 +190,7 @@ pub fn list(folder: &[u8], cache: Option<&Cache>) -> Vec<Item> {
 
 /// Whether a link found by [`walk`] leads to a folder that contains it.
 fn is_loop(link: &[u8]) -> bool {
-    let id = |path: &[u8]| {
-        let info = fs::metadata(to_path(path)).ok()?;
-        Some((info.dev(), info.ino()))
-    };
+    let id = |path: &[u8]| os::file_id(to_path(path));
     let target = id(link);
     let mut folder = parent(link);
     while !folder.is_empty() {
@@ -222,7 +218,7 @@ pub fn walk(folder: &[u8], hidden: bool, cache: Option<&Cache>, add: &mut dyn Fn
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::os::unix::fs::symlink;
+    use crate::os::symlink;
     use std::path::PathBuf;
     use std::sync::atomic::{AtomicBool, Ordering};
 

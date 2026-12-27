@@ -4,11 +4,10 @@
 
 use crate::disk::{key, state, to_path, Cache};
 use crate::files;
+use crate::os;
 use crate::path::parent;
-use std::fs::{self, DirBuilder, FileType};
+use std::fs::{self, FileType};
 use std::io::{self, ErrorKind};
-use std::os::unix::ffi::OsStrExt;
-use std::os::unix::fs::DirBuilderExt;
 use std::path::Path;
 
 /// Changes the disk, and tells the cache if there is one.
@@ -46,10 +45,7 @@ impl Changer<'_> {
             missing.push(folder);
             folder = parent(folder);
         }
-        let result = DirBuilder::new()
-            .recursive(true)
-            .mode(0o755)
-            .create(to_path(&path));
+        let result = os::create_folders(to_path(&path));
         missing.into_iter().for_each(|folder| self.forget(folder));
         result
     }
@@ -88,7 +84,7 @@ impl Changer<'_> {
         let entries: Vec<_> = entries.flatten().collect();
         for entry in entries {
             let entry_path = entry.path();
-            let entry_path = entry_path.as_os_str().as_bytes();
+            let entry_path = &os::path_bytes(&entry_path);
             if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
                 self.empty_folder(entry_path);
             }
@@ -157,14 +153,14 @@ impl Changer<'_> {
 mod tests {
     use super::*;
     use crate::disk::list;
-    use std::os::unix::fs::symlink;
+    use crate::os::symlink;
 
     #[test]
     fn changes() {
         let base = std::env::temp_dir().join(format!("es-change-{}", std::process::id()));
         fs::create_dir_all(&base).unwrap();
-        let base = base.as_os_str().as_bytes();
-        let at = |name: &str| [base, b"/", name.as_bytes()].concat();
+        let base = &os::path_bytes(&base);
+        let at = |name: &str| [&base[..], b"/", name.as_bytes()].concat();
         let cache = Cache::default();
         let changer = Changer {
             cache: Some(&cache),

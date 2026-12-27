@@ -5,8 +5,8 @@
 //! The files around a game, for all the emulators.
 
 use crate::launch::{bytes, path};
+use es_utils::os::symlink;
 use es_utils::replace::{replace, Kind};
-use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 use std::{fs, io};
 

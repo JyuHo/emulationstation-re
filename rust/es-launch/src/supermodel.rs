@@ -11,7 +11,7 @@ use crate::files::{parent, split_name, write};
 use crate::launch::{bytes, path, Command, Error, Launch, Reason};
 use crate::program;
 use es_utils::ini::Ini;
-use std::os::unix::fs::symlink;
+use es_utils::os::symlink;
 use std::path::{Path, PathBuf};
 use std::{fs, io};
 

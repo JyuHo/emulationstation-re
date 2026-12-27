@@ -1,9 +1,9 @@
 //! Finds the picture around a game. A set of decorations gives the picture of the game, then of its system, then its
 //! `default.png`, in the folders of Batocera or of The Bezel Project. Names are found whatever their case.
 
+use crate::os::OsStrExt;
 use std::ffi::OsStr;
 use std::fs;
-use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Copy, PartialEq, Eq)]

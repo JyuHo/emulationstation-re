@@ -1,9 +1,9 @@
 //! The title of a music file: the one its tags give, or else its name.
 
+use crate::os::OsStrExt;
 use crate::{encoding, path, text};
 use std::fs::File;
 use std::io::{self, BufReader, Read, Seek, SeekFrom};
-use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 
 /// The title that ES shows, with the artist if it is known.

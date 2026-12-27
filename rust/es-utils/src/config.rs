@@ -1,17 +1,14 @@
 //! The configuration of the system: lines `key=value`, some of them turned off with a `#` or a `;`. Other
 //! programs read and write this file too, so what ES does not change stays as it is.
 
+use crate::os;
 use crate::replace::{replace, Kind};
 use std::fs;
 use std::io;
-use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
 /// Keys whose line is kept even when the value is the automatic one.
 const ALWAYS_WRITTEN: [&[u8]; 1] = [b"audio.device"];
-
-/// The file has passwords: only its owner can read it.
-const RIGHTS: u32 = 0o600;
 
 fn is_off(line: &[u8]) -> bool {
     line.starts_with(b"#") || line.starts_with(b";")
@@ -66,7 +63,7 @@ pub fn with_changes(text: &[u8], changes: &[(&[u8], &[u8])]) -> Vec<u8> {
 /// The content of the file, that nobody else can read any more.
 pub fn read(path: &Path) -> io::Result<Vec<u8>> {
     let text = fs::read(path)?;
-    let _ = fs::set_permissions(path, fs::Permissions::from_mode(RIGHTS));
+    let _ = os::make_private(path);
     Ok(text)
 }
 
@@ -120,13 +117,17 @@ mod tests {
         assert!(save(&file, &[]).is_err() && !file.exists());
         fs::write(&file, "a=1\n").unwrap();
         fs::write(folder.join("conf.tmp"), "old").unwrap();
-        std::os::unix::fs::symlink("conf", &link).unwrap();
+        os::symlink("conf", &link).unwrap();
 
         save(&link, &[(b"password", b"x")]).unwrap();
         assert_eq!(fs::read(&file).unwrap(), b"a=1\npassword=x\n");
         assert!(fs::symlink_metadata(&link).unwrap().is_symlink());
-        let rights = fs::metadata(&file).unwrap().permissions().mode();
-        assert_eq!(rights & 0o777, 0o600);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let rights = fs::metadata(&file).unwrap().permissions().mode();
+            assert_eq!(rights & 0o777, 0o600);
+        }
         assert_eq!(fs::read_dir(&folder).unwrap().count(), 2);
         fs::remove_dir_all(&folder).unwrap();
     }

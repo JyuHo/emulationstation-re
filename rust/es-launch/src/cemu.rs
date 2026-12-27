@@ -10,10 +10,10 @@ use crate::cemu_pads;
 use crate::files::{list, name, parent, split_name, write};
 use crate::launch::{bytes, Command, Error, Launch, CATALOG_OR_PACKAGE};
 use crate::program;
+use es_utils::os::symlink;
 use es_utils::replace::{replace, Kind};
 use es_utils::xml::to_utf8;
 use es_utils::xml_tree::Tree;
-use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 use std::{fs, io};
 

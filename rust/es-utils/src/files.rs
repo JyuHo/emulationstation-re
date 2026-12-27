@@ -1,9 +1,8 @@
 //! The content of files, and what the disk knows about them.
 
-use crate::crc32;
+use crate::{crc32, os};
 use std::fs::{self, File};
 use std::io::{self, Read};
-use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 
 /// `RetroArch` only looks at the start of a file, and so must ES to find the same CRC.
@@ -50,7 +49,7 @@ pub fn copy(from: &Path, to: &Path) -> io::Result<()> {
     if info.is_dir() {
         return Err(io::ErrorKind::InvalidInput.into());
     }
-    if fs::metadata(to).is_ok_and(|other| other.dev() == info.dev() && other.ino() == info.ino()) {
+    if os::file_id(to).is_some_and(|id| os::file_id(from) == Some(id)) {
         return Ok(());
     }
     io::copy(&mut source, &mut File::create(to)?).map(|_| ())
@@ -84,10 +83,11 @@ pub struct Info {
 
 pub fn info(path: &Path) -> io::Result<Info> {
     let info = fs::metadata(path)?;
+    let (changed, modified) = os::times(&info);
     Ok(Info {
         size: info.len(),
-        changed: info.ctime(),
-        modified: info.mtime(),
+        changed,
+        modified,
     })
 }
 

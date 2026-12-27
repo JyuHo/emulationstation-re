@@ -2,9 +2,9 @@
 
 use crate::bytes;
 use es_utils::md5::Md5;
+use es_utils::os::OsStrExt;
 use es_utils::sha256::Sha256;
 use std::ffi::OsStr;
-use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 
 #[no_mangle]

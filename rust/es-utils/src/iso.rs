@@ -1,9 +1,8 @@
 //! Reads the small files of a disc image that name the game. Only the needed sectors are read, never the whole image.
 
+use crate::os::{FileExt, OsStrExt};
 use std::fs::File;
 use std::io;
-use std::os::unix::ffi::OsStrExt;
-use std::os::unix::fs::FileExt;
 use std::path::Path;
 
 /// The data of a sector

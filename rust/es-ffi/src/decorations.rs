@@ -2,8 +2,8 @@
 
 use crate::text::{sink, Append, Text, Texts};
 use es_utils::decorations::{child, overlay, Kind, Search};
+use es_utils::os::OsStrExt;
 use std::ffi::{c_void, OsStr};
-use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 
 fn path(text: &[u8]) -> &Path {

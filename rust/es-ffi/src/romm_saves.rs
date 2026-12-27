@@ -2,11 +2,11 @@
 
 use crate::list::List;
 use crate::text::{sink, Append, Text, Texts};
+use es_utils::os::OsStrExt;
 use es_utils::romm_bios::{self, Firmware, Missing};
 use es_utils::romm_saves::{self, Save};
 use es_utils::romm_sessions::{self, Session};
 use std::ffi::{c_void, OsStr};
-use std::os::unix::ffi::OsStrExt;
 
 fn views<T: AsRef<[u8]>>(texts: &[T]) -> Vec<Text> {
     texts.iter().map(|text| text.as_ref().into()).collect()

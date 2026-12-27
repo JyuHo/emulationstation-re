@@ -1,6 +1,7 @@
 //! The files `es_systems*.cfg`: where the games of each system are, and how they start. The ones of the emulators that
 //! the player installs only have what they change.
 
+use crate::os::OsStrExt;
 use crate::replace::{replace, Kind};
 use crate::text::shell_quote;
 use crate::xml;
@@ -8,7 +9,6 @@ use crate::xml_tree::{child, children, elements, Tree, ROOT};
 use std::collections::HashSet;
 use std::ffi::OsStr;
 use std::fs;
-use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 
 /// It is in the files that ES makes. The others are the ones of the player: ES only changes its emulators there.
