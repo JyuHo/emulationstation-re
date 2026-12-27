@@ -43,7 +43,9 @@ jobs:
       - name: Build
         run: |
           export CCACHE_DIR="$PWD/.ccache" CCACHE_MAXSIZE=300M
-          cmake -B build -G Ninja -DCEC=OFF
+          # GCC never writes the same precompiled header twice here: with it, ccache finds nothing
+          cmake -B build -G Ninja -DCEC=OFF -DES_PCH=OFF
+          ccache --zero-stats
           cmake --build build
           ccache --show-stats
 
@@ -75,6 +77,14 @@ jobs:
       - name: Start it
         shell: pwsh
         run: .github/scripts/try-windows.ps1
+
+      - name: Say where it stopped
+        if: ${{ failure() }}
+        run: |
+          timeout 120 gdb -batch -ex 'set pagination off' -ex 'set breakpoint pending on' -ex 'break NtTerminateProcess' \
+            -ex run -ex 'info threads' -ex 'bt 40' -ex 'thread apply all bt 15' \
+            --args screen-test/emulationstation.exe --home "$PWD/home é" --windowed --resolution 1280 720 \
+            --debug --render-demo-capture "$PWD/screenshots" 2>&1 | grep -v '^\[New Thread' | tail -200
 
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}

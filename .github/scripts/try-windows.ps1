@@ -7,6 +7,7 @@ $userHome = "$here\home é"   # as in the name of many users
 New-Item -ItemType Directory -Force $pictures, $userHome | Out-Null
 
 function Stop-WithLog($message) {
+    if (Test-Path errors.txt) { Get-Content errors.txt | Write-Host }
     Get-ChildItem -Recurse $userHome -Filter 'es_log.txt*' | ForEach-Object { Write-Host "== $_"; Get-Content $_ | Write-Host }
     throw $message
 }
@@ -15,8 +16,8 @@ $help = Start-Process dist\emulationstation.exe -ArgumentList '--help' -PassThru
 Get-Content help.txt | Select-Object -First 5
 if ($help.ExitCode -ne 0 -or -not (Select-String -Quiet 'EmulationStation' help.txt)) { throw "--help: $($help.ExitCode)" }
 
-$common = "--home `"$userHome`" --windowed --resolution 1280 720"
-$pages = Start-Process screen-test\emulationstation.exe -ArgumentList "$common --render-demo-capture `"$pictures`"" -PassThru
+$common = "--home `"$userHome`" --windowed --resolution 1280 720 --debug"
+$pages = Start-Process screen-test\emulationstation.exe -ArgumentList "$common --render-demo-capture `"$pictures`"" -PassThru -RedirectStandardError errors.txt
 $null = $pages.Handle   # else its exit code is not kept
 if (-not $pages.WaitForExit(120000)) { $pages.Kill(); Stop-WithLog 'The rendering pages never end' }
 if ($pages.ExitCode -ne 0) { Stop-WithLog "The rendering pages: $($pages.ExitCode)" }
@@ -24,7 +25,7 @@ $count = (Get-ChildItem $pictures).Count
 if ($count -eq 0) { Stop-WithLog 'No rendering page was written' }
 Write-Host "$count rendering pages"
 
-$es = Start-Process screen-test\emulationstation.exe -ArgumentList $common -PassThru
+$es = Start-Process screen-test\emulationstation.exe -ArgumentList $common -PassThru -RedirectStandardError errors.txt
 $null = $es.Handle
 Start-Sleep -Seconds 20
 if ($es.HasExited) { Stop-WithLog "ES stopped by itself: $($es.ExitCode)" }
