@@ -6794,3 +6794,9 @@ msgstr "Non è il circuito giusto: questa gara non conta"
 
 msgid "Without save states, cheats or rewind."
 msgstr "Senza salvataggi di stato, trucchi o riavvolgimento."
+
+msgid "The list of the consoles cannot be read. The log says why:\n%s"
+msgstr "Impossibile leggere l'elenco delle console. Il registro ne indica il motivo:\n%s"
+
+msgid "No game was found.\nPut your games in the folder of their console, then start EmulationStation again.\n\nFor the NES:\n%s"
+msgstr "Nessun gioco trovato.\nMetti i giochi nella cartella della loro console, poi riavvia EmulationStation.\n\nPer il NES:\n%s"
