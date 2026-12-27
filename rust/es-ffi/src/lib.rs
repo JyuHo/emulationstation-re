@@ -107,6 +107,7 @@ mod settings_page;
 mod shaders;
 mod side_panel;
 mod side_panel_drawing;
+mod side_panel_state;
 mod song;
 mod sound;
 mod state_layouts;

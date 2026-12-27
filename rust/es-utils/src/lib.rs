@@ -140,6 +140,7 @@ pub mod sha256;
 pub mod shaders;
 pub mod side_panel;
 pub mod side_panel_drawing;
+pub mod side_panel_state;
 pub mod slider;
 pub mod song;
 pub mod sound;

@@ -164,33 +164,32 @@ void ControlCenter::show()
 	};
 
 	GuiControlCenter* gui = nullptr;
-	gui = new GuiControlCenter(
-	    mWindow, mGame != nullptr ? mGame->getName() : "", volume, volumeAvailable,
-	    displaySaveStates(), saveStatesAvailable, saveStatesCreatable, saveStatesViaHotkey,
-	    [backend, volumeControl, volumeAvailable](int value)
-	    {
-		    if (backend != AudioBackend::None)
-			    setSystemVolume(backend, value);
-		    else if (volumeAvailable)
-			    volumeControl->setVolume(value);
-	    },
-	    [this]
-	    { mQuitRequested = true; },
-	    [this](int index)
-	    { loadSaveState(index); },
-	    [this, &gui, saveStatesAvailable](int index)
-	    {
-		    deleteSaveState(index);
-		    if (gui != nullptr)
-			    gui->setSaveStates(displaySaveStates(), saveStatesAvailable);
-	    },
-	    [this]
-	    { createSaveState(); },
-	    [&setGamePaused](bool waiting)
-	    {
-		    // The emulator must run to receive its own Hotkey + Y chord.
-		    setGamePaused(!waiting);
-	    });
+	GuiControlCenter::Actions actions;
+	actions.volume = [backend, volumeControl, volumeAvailable](int value)
+	{
+		if (backend != AudioBackend::None)
+			setSystemVolume(backend, value);
+		else if (volumeAvailable)
+			volumeControl->setVolume(value);
+	};
+	actions.quit = [this]
+	{ mQuitRequested = true; };
+	actions.loadState = [this](int index)
+	{ loadSaveState(index); };
+	actions.deleteState = [this, &gui, saveStatesAvailable](int index)
+	{
+		deleteSaveState(index);
+		gui->setSaveStates(displaySaveStates(), saveStatesAvailable);
+	};
+	actions.createState = [this]
+	{ createSaveState(); };
+
+	// The emulator must run to receive its own Hotkey + Y chord.
+	actions.waitForSave = [&setGamePaused](bool waiting)
+	{ setGamePaused(!waiting); };
+
+	const EsPanelOptions options = { volumeAvailable, saveStatesAvailable, saveStatesCreatable, saveStatesViaHotkey };
+	gui = new GuiControlCenter(mWindow, mGame != nullptr ? mGame->getName() : "", options, volume, displaySaveStates(), actions);
 
 	// The chord that opened the panel may still be in the event queue; the select release would
 	// otherwise reach the new GUI and close it at once.
