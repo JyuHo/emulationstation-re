@@ -119,7 +119,7 @@ SystemData::SystemData(const SystemMetadata& meta, SystemEnvironmentData* envDat
 		int indexDepth = getIndexDirectoryDepth();
 		if (!Settings::ParseGamelistOnly())
 		{
-			populateFolder(mRootFolder, fileMap, 0, indexDepth);
+			scanGames(fileMap, indexDepth);
 
 			// RomM games not present on disk (no-op unless RomM is enabled and synchronized)
 			if (Romm::RommCatalog::isActive())

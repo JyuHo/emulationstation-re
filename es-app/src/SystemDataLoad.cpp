@@ -4,12 +4,15 @@
 #include "romm/RommCatalog.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/JsonDocument.h"
+#include "utils/RustText.h"
 #include "utils/ThreadPool.h"
 #include "CollectionSystemManager.h"
 #include "FileFilterIndex.h"
 #include "FileSorts.h"
 #include "Gamelist.h"
 #include "Log.h"
+#include "MameNames.h"
+#include "es_rust_game_scan.h"
 #include "utils/Platform.h"
 #include "Settings.h"
 #include "ThemeData.h"
@@ -169,126 +172,53 @@ int SystemData::getIndexDirectoryDepth()
 	return maxDepth > 0 ? maxDepth : 0;
 }
 
-void SystemData::populateFolder(FolderData* folder, std::unordered_map<std::string, FileData*>& fileMap, int depth, int maxDepth)
+namespace
 {
-	const std::string& folderPath = folder->getPath();
-
-	if (!Utils::FileSystem::isDirectory(folderPath))
-		return;
-	/*
-	// [Obsolete] make sure that this isn't a symlink to a thing we already have
-	// Deactivated because it's slow & useless : users should to be carefull not to make recursive simlinks
-	if (Utils::FileSystem::isSymlink(folderPath))
+	// What a scan gives to the tree of the games
+	struct Scan
 	{
-	    //if this symlink resolves to somewhere that's at the beginning of our path, it's gonna recurse
-	    if(folderPath.find(Utils::FileSystem::getCanonicalPath(folderPath)) == 0)
-	    {
-	        LOG(LogWarning) << "Skipping infinitely recursive symlink \"" << folderPath << "\"";
-	        return;
-	    }
-	}
-	*/
-	std::string filePath;
-	std::string extension;
-	bool isGame;
-	bool showHidden = Settings::ShowHiddenFiles();
-	bool preloadMedias = Settings::PreloadMedias();
+		SystemData* system;
+		std::unordered_map<std::string, FileData*>& fileMap;
+		std::vector<FileData*> found;   // the first one is the folder of the system
+	};
 
-	auto shv = Settings::getInstance()->getString(getName() + ".ShowHiddenFiles");
-	if (shv == "1")
-		showHidden = true;
-	else if (shv == "0")
-		showHidden = false;
-
-	Utils::FileSystem::fileList dirContent = Utils::FileSystem::getDirectoryFiles(folderPath);
-	for (const auto& fileInfo : dirContent)
+	bool isGame(void* context, EsText path, EsText extension) noexcept
 	{
-		filePath = fileInfo.path;
-
-		// skip hidden files and folders
-		if (!showHidden && fileInfo.hidden)
-			continue;
-
-		// this is a little complicated because we allow a list of extensions to be defined (delimited with a space)
-		// we first get the extension of the file itself:
-		extension = Utils::String::toLower(Utils::FileSystem::getExtension(filePath));
-
-		// fyi, folders *can* also match the extension and be added as games - this is mostly just to support higan
-		// see issue #75: https://github.com/Aloshi/EmulationStation/issues/75
-
-		isGame = false;
-		if (mEnvData->isValidExtension(extension))
-		{
-			FileData* newGame = new FileData(GAME, filePath, this);
-
-			// preventing new arcade assets to be added
-			if (!newGame->isArcadeAsset())
-			{
-				folder->addChild(newGame);
-				fileMap[filePath] = newGame;
-				isGame = true;
-			}
-		}
-
-		// add directories that also do not match an extension as folders
-		if (!isGame && fileInfo.directory)
-		{
-			std::string fn = Utils::String::toLower(Utils::FileSystem::getFileName(filePath));
-
-			// Never look in "artwork", reserved for mame roms artwork
-			if (fn == "artwork")
-				continue;
-
-			if (preloadMedias && (!mHidden || Settings::HiddenSystemsShowGames()))
-			{
-				// Recurse list files in medias folder, just to let OS build filesystem cache
-				if (fn == "media" || fn == "medias")
-				{
-					Utils::FileSystem::getDirContent(filePath, true);
-					continue;
-				}
-
-				// List files in folder, just to get OS build filesystem cache
-				if (fn == "manuals" || fn == "images" || fn == "videos" || Utils::String::startsWith(fn, "downloaded_"))
-				{
-					Utils::FileSystem::getDirectoryFiles(filePath);
-					continue;
-				}
-			}
-
-			static std::set<std::string> excludedFolders = { "media", "medias", "images", "manuals", "videos", "assets", "html_arrm", "bezels", "fonts", "logs", "screenshots" };
-
-			// Don't loose time looking in downloaded_images, downloaded_videos & media folders
-			if (fn[0] == '.' || excludedFolders.find(fn) != excludedFolders.cend() || Utils::String::startsWith(fn, "downloaded_"))
-				continue;
-
-			// Hardcoded optimisation : WiiU has so many files in content & meta directories
-			if (mMetadata.name == "wiiu" && (fn == "content" || fn == "meta"))
-				continue;
-
-			// Hardcoded optimisation : vpinball 'roms' subfolder must be excluded
-			if (mMetadata.name == "vpinball" && fn == "roms")
-				continue;
-
-			// Index subfolder depth limit (maxDepth = 2 -> roms/<system>/<game>/<subfolder>/ is scanned, nothing deeper)
-			if (maxDepth > 0 && depth >= maxDepth)
-				continue;
-
-			FolderData* newFolder = new FolderData(filePath, this);
-			populateFolder(newFolder, fileMap, depth + 1, maxDepth);
-
-			// ignore folders that do not contain games
-			if (newFolder->getChildCount() == 0)
-				delete newFolder;
-			else
-			{
-				const std::string& key = newFolder->getPath();
-				if (fileMap.find(key) == fileMap.end())
-				{
-					folder->addChild(newFolder);
-					fileMap[key] = newFolder;
-				}
-			}
-		}
+		SystemData* system = static_cast<Scan*>(context)->system;
+		return system->getSystemEnvData()->isValidExtension(RustText::text(extension)) && !system->isArcadeAsset(RustText::text(path));
 	}
+
+	void addFound(void* context, EsText path, size_t parent, bool isFolder) noexcept
+	{
+		Scan& scan = *static_cast<Scan*>(context);
+		const std::string file = RustText::text(path);
+		FileData* item = isFolder ? new FolderData(file, scan.system) : new FileData(GAME, file, scan.system);
+		static_cast<FolderData*>(scan.found[parent])->addChild(item);
+		scan.fileMap[file] = item;
+		scan.found.push_back(item);
+	}
+}   // namespace
+
+bool SystemData::isArcadeAsset(const std::string& path)
+{
+	return (hasPlatformId(PlatformIds::ARCADE) || hasPlatformId(PlatformIds::NEOGEO)) && MameNames::getInstance()->isBiosOrDevice(Utils::FileSystem::getStem(path));
+}
+
+void SystemData::scanGames(std::unordered_map<std::string, FileData*>& fileMap, int maxDepth)
+{
+	EsScanRules rules{};
+	rules.system = RustText::view(mMetadata.name);
+	rules.maxDepth = static_cast<size_t>(maxDepth);
+	rules.showsHidden = Settings::ShowHiddenFiles();
+	rules.readsMedias = Settings::PreloadMedias() && (!mHidden || Settings::HiddenSystemsShowGames());
+	rules.useCache = Settings::UseFileCache();
+
+	const auto showHidden = Settings::getInstance()->getString(getName() + ".ShowHiddenFiles");
+	if (showHidden == "1" || showHidden == "0")
+		rules.showsHidden = showHidden == "1";
+
+	Scan scan{ this, fileMap, { mRootFolder } };
+	const EsScanHost host{ &scan, isGame, addFound };
+	const std::string folder = mRootFolder->getPath();
+	es_game_scan(RustText::view(folder), &rules, &host);
 }

@@ -173,6 +173,7 @@ class SystemData : public IKeyboardMapContainer, public IBindable
 	static std::string getConfigPath();
 
 	int getIndexDirectoryDepth();
+	bool isArcadeAsset(const std::string& path);   // a BIOS or a device of an arcade machine: not a game
 
 	bool loadFeatures();
 
@@ -357,7 +358,7 @@ class SystemData : public IKeyboardMapContainer, public IBindable
 	std::shared_ptr<ThemeData> mTheme;
 
 	// maxDepth : maximum subdirectory depth to scan in the roms/<system> folder (0 = unlimited)
-	void populateFolder(FolderData* folder, std::unordered_map<std::string, FileData*>& fileMap, int depth = 0, int maxDepth = 0);
+	void scanGames(std::unordered_map<std::string, FileData*>& fileMap, int maxDepth);
 	void indexAllGameFilters(const FolderData* folder);
 	void setIsGameSystemStatus();
 	void removeMultiDiskContent(std::unordered_map<std::string, FileData*>& fileMap);

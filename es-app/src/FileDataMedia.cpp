@@ -310,13 +310,7 @@ const std::string FileData::getImagePath()
 
 bool FileData::isArcadeAsset()
 {
-	if (mSystem && (mSystem->hasPlatformId(PlatformIds::ARCADE) || mSystem->hasPlatformId(PlatformIds::NEOGEO)))
-	{
-		const std::string stem = Utils::FileSystem::getStem(getPath());
-		return MameNames::getInstance()->isBiosOrDevice(stem);
-	}
-
-	return false;
+	return mSystem && mSystem->isArcadeAsset(getPath());
 }
 
 bool FileData::isVerticalArcadeGame()
