@@ -1217,6 +1217,15 @@ if(ES_TESTS)
     target_include_directories(es-core-posted-functions-tests PRIVATE ${CMAKE_SOURCE_DIR}/es-core/src)
     add_test(NAME es-core-posted-functions-tests COMMAND es-core-posted-functions-tests)
 
+    add_executable(es-app-http-resources-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/http_resources_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpServerThreadResources.cpp
+        ${ES_STRINGUTIL_SOURCES})
+    target_include_directories(es-app-http-resources-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-app-http-resources-tests PRIVATE SDL3::SDL3)
+    add_test(NAME es-app-http-resources-tests COMMAND es-app-http-resources-tests)
+
     add_executable(es-core-full-disk-tests
         ${CMAKE_SOURCE_DIR}/es-core/tests/full_disk_tests.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemArchive.cpp
