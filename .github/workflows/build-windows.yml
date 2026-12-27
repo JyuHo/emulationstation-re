@@ -60,6 +60,7 @@ jobs:
       - name: Gather the program
         run: |
           packaging/windows/gather.sh build dist
+          test ! -e dist/libs/opengl32.dll   # with it, ES would not use the graphics card
 
       # Windows has no graphics card here: Mesa draws with the processor. It is not in the artifact.
       - name: Add a software renderer

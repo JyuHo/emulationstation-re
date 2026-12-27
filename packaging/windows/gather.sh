@@ -48,6 +48,8 @@ while [ ${#todo[@]} -gt 0 ]; do
     mapfile -t names < <(LC_ALL=C objdump -p "${todo[@]}" | awk '/DLL Name:/ { print $3 }' | tr -d '\r' | sort -fu)
     todo=()
     for name in "${names[@]}"; do
+        # The one of MSYS2 is Mesa, that draws with the processor: the graphics card has its own in Windows
+        [ "${name,,}" != opengl32.dll ] || continue
         # the others are in Windows
         if [ -e "$MINGW_PREFIX/bin/$name" ] && [ ! -e "$out/libs/$name" ]; then
             cp "$MINGW_PREFIX/bin/$name" "$out/libs/"
