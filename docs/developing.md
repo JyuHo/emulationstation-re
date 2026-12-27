@@ -192,18 +192,18 @@ of the code (MIT), and is built as a shared library, `libes-launcher.so`. See
 
 The options of the per system and per game settings come from `features/es_features.cfg`,
 installed in `<prefix>/share/emulationstation` and linked next to `build/emulationstation`.
-It is built from Batocera's emulator definitions and only keeps the emulators and options
-es-launcher handles. After adding an option to a generator, rebuild it from a batocera.linux
-checkout (`pip install ruamel.yaml`):
+The file is written by hand. It started as a copy of Batocera's options and no longer follows them:
+nothing rebuilds it, so what is added here stays.
 
-```bash
-git clone --depth 1 https://github.com/batocera-linux/batocera.linux.git /tmp/batocera
-python3 features/build_es_features.py /tmp/batocera
-```
+To add an option:
 
-This also refreshes the translations of the options (`locale/features/<lang>.po`). Options
-of an emulator Batocera does not have go in `features/<emulator>.emulator.yml` (Eden,
-Fritchii, xbased).
+1. read it in the generator of the emulator, with its name in full (`settings.text("xemu_language", …)`);
+2. describe it in `features/es_features.cfg`, under its emulator, or under one of its cores or systems;
+3. add the translations of its new texts to `locale/features/<lang>.po`, except those that
+   `locale/lang/<lang>/LC_MESSAGES/emulationstation2.po` already has: `msgfmt` refuses a text defined twice;
+4. run `python3 features/check_es_features.py`, that the CI also runs. It fails when the launcher does not read
+   an option of the menus, or when an option that it reads by its name is missing from them.
+
 An `es_features.cfg` in `~/.config/emulationstation` replaces the installed one, and
 `es_features_*.cfg` files add to it.
 

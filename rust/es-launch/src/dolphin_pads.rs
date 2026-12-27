@@ -84,7 +84,7 @@ pub fn devices(launch: &Launch) -> Vec<Device> {
     devices.collect()
 }
 
-/// An option of a player: `build_es_features.py` looks for its start
+/// An option of a player: `check_es_features.py` looks for its start
 fn option<'a>(launch: &Launch<'a>, start: &str, player: usize, usual: &'a str) -> &'a [u8] {
     launch.settings.text(&format!("{start}{player}"), usual)
 }
