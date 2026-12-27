@@ -1,8 +1,8 @@
-//! The pictures shown on the whole screen: their zoom and their moves, and the pages of the comic books.
+//! The pictures shown on the whole screen: their zoom and their moves, the pages of the PDF and of the comic books.
 
 use crate::animation::ease_out_cubic;
 use crate::case::lower;
-use crate::path::{extension, stays_in_folder};
+use crate::path::{extension, file_name, stays_in_folder};
 
 /// What is seen of a picture.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -74,6 +74,36 @@ pub fn pages(files: &[&[u8]]) -> Vec<usize> {
     pages
 }
 
+/// From the lines of `pdfinfo`, 0 if they do not tell it.
+pub fn pdf_page_count(lines: &[&[u8]]) -> usize {
+    let count = |line: &&[u8]| {
+        let value = line.strip_prefix(b"Pages:")?;
+        std::str::from_utf8(value).ok()?.trim().parse().ok()
+    };
+    lines.iter().find_map(count).unwrap_or(0)
+}
+
+/// The arguments of `pdftoppm`, that makes one picture of a page, and the path of this picture.
+pub fn pdf_page(pdf: &[u8], folder: &[u8], page: usize, dpi: u32) -> (Vec<Vec<u8>>, Vec<u8>) {
+    let name = format!("-{dpi}-{page:08}-pdf");
+    let target = [folder, b"/", file_name(pdf), name.as_bytes()].concat();
+    let page = page.to_string();
+    let options = [
+        "-jpeg",
+        "-r",
+        &dpi.to_string(),
+        "-cropbox",
+        "-singlefile",
+        "-f",
+        &page,
+        "-l",
+        &page,
+    ];
+    let mut arguments: Vec<_> = options.map(|option| option.as_bytes().to_vec()).into();
+    arguments.extend([pdf.to_vec(), target.clone()]);
+    (arguments, [&target, b".jpg".as_slice()].concat())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -115,6 +145,21 @@ mod tests {
         assert_eq!(zoom.origin, [0.6, 0.4]);
         zoom.drag([0.0, 50.0], [20, -10]);
         assert_eq!(zoom.origin, [0.6, 0.4]);
+    }
+
+    #[test]
+    fn pdf() {
+        let lines: [&[u8]; 3] = [b"Title: Pages: 3", b"Pages:          12", b"Pages: 4"];
+        assert_eq!(pdf_page_count(&lines), 12);
+        assert_eq!(pdf_page_count(&[b"Pages: many"]), 0);
+
+        let (arguments, picture) = pdf_page(b"/roms/a b.pdf", b"/tmp/pdf", 3, 125);
+        assert_eq!(picture, b"/tmp/pdf/a b.pdf-125-00000003-pdf.jpg");
+        assert_eq!(arguments[arguments.len() - 2], b"/roms/a b.pdf");
+        assert_eq!(
+            arguments.last().unwrap(),
+            b"/tmp/pdf/a b.pdf-125-00000003-pdf"
+        );
     }
 
     #[test]

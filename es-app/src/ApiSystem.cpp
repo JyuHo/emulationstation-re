@@ -84,16 +84,6 @@ unsigned long ApiSystem::getFreeSpaceGB(std::string mountpoint)
 	return free;
 }
 
-std::string ApiSystem::getFreeSpaceUserInfo()
-{
-	return getFreeSpaceInfo(Paths::getRootPath());
-}
-
-std::string ApiSystem::getFreeSpaceSystemInfo()
-{
-	return getFreeSpaceInfo("/");
-}
-
 std::string ApiSystem::getFreeSpaceInfo(const std::string mountpoint)
 {
 	LOG(LogDebug) << "ApiSystem::getFreeSpaceInfo";
@@ -120,9 +110,9 @@ std::string ApiSystem::getFreeSpaceInfo(const std::string mountpoint)
 	return oss.str();
 }
 
-bool ApiSystem::isFreeSpaceLimit()
+bool ApiSystem::isAlmostFull(const std::string& mountpoint)
 {
-	return getFreeSpaceGB(Paths::getRootPath()) < 2;
+	return getFreeSpaceGB(mountpoint) < 2;
 }
 
 std::string ApiSystem::getVersion(bool extra)

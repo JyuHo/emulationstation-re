@@ -60,9 +60,16 @@ extern "C"
 	void es_zoom_grow(EsZoom* zoom, float difference);
 	void es_zoom_drag(EsZoom* zoom, const float (*size)[2], int32_t x, int32_t y);   // by a number of pixels
 
+	size_t es_pdf_page_count(EsTexts lines);   // from the lines of pdfinfo
+	// Gives the arguments of pdftoppm for one page, then the path of the picture that it makes
+	void es_pdf_page(EsText pdf, EsText folder, size_t page, uint32_t dpi, void* out, EsAppend add);
+
 	// The pages of a comic book in their order, by their place in the files
 	void es_comic_pages(EsTexts files, void* out, void (*add)(void* out, size_t place));
 	bool es_path_stays_in_folder(EsText name);   // false if a name of an archive leads out of the folder it is extracted to
+
+	// The name and the value of each line of batocera-info (es-utils/src/system_information.rs)
+	void es_system_information(EsTexts lines, void* out, void (*add)(void* out, EsText name, EsText value));
 
 	// The window that lets the user choose a file (es-utils/src/file_browser.rs)
 	struct EsBrowserFile

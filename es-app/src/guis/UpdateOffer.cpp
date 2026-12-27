@@ -33,20 +33,20 @@ namespace
 
 bool UpdateOffer::isBackPossible()
 {
-	return selfupdate::channel() == "stable" && es_version_is_pre_release(Utils::RustText::view(ApiSystem::getInstance()->getVersion()));
+	return es_update_can_go_back(selfupdate::channel() == "stable", Utils::RustText::view(ApiSystem::getInstance()->getVersion()));
 }
 
 void UpdateOffer::show(Window* window, const selfupdate::Release& release, const std::string& platform, const std::function<void()>& install)
 {
 	const auto current = ApiSystem::getInstance()->getVersion();
-	const bool isOlder = selfupdate::compareVersions(release.version, current) <= 0;
-	const bool isBack = isOlder && isBackPossible();
-	if (isOlder && !isBack)
+	const auto offer = es_update_offer(Utils::RustText::view(release.version), Utils::RustText::view(current), selfupdate::channel() == "stable");
+	if (offer == EsUpdateOffer::UpToDate)
 	{
 		window->pushGui(new GuiMsgBox(window, Utils::String::format(_("EMULATIONSTATION IS UP TO DATE (VERSION %s)").c_str(), current.c_str())));
 		return;
 	}
 
+	const bool isBack = offer == EsUpdateOffer::Back;
 	const auto available = withVersions(isBack ? _("VERSION %s IS THE LATEST STABLE VERSION (YOU HAVE %s)") : _("VERSION %s IS AVAILABLE (YOU HAVE %s)"), release.version, current);
 	const auto why = whyNot(release, platform);
 	if (!why.empty())

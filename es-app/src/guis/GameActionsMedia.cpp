@@ -5,6 +5,7 @@
 
 #include "guis/GuiGameAchievements.h"
 #include "guis/GuiImageViewer.h"
+#include "guis/GuiVideoViewer.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
 

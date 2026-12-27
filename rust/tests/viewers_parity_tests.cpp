@@ -1,5 +1,5 @@
 // Compares the picture viewer and the choice of a file in Rust with the C++ code they replaced: GuiImageViewerZoom.cpp,
-// GuiImageViewerDocuments.cpp and GuiFileBrowser.cpp.
+// GuiImageViewerDocuments.cpp, ApiSystemPdf.cpp, GuiSystemInformation.cpp and GuiFileBrowser.cpp.
 // Built with -DES_TESTS=ON, run with ctest.
 
 #include "es_rust.h"
@@ -7,10 +7,12 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <iterator>
 #include <random>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace
@@ -132,6 +134,70 @@ namespace
 		    "pages of a comic book");
 	}
 
+	// Utils::String::split of the lines of the tools
+	std::vector<std::string> split(const std::string& text, bool removeEmpty)
+	{
+		std::vector<std::string> parts(1);
+		for (const char letter : text)
+		{
+			if (letter == ':')
+				parts.emplace_back();
+			else
+				parts.back() += letter;
+		}
+		if (removeEmpty)
+			std::erase(parts, "");
+		return parts;
+	}
+
+	std::string line()
+	{
+		static const char* PARTS[] = { "NETWORK IP ADDRESS", " 12", " ", ":", ":", "       3 ", "x", "CPU" };
+		std::string result;
+		for (int i = below(6); i > 0; --i)
+			result += PARTS[below(std::size(PARTS))];
+		return result;
+	}
+
+	void checkTools()
+	{
+		std::vector<std::string> lines;
+		for (int i = below(5); i > 0; --i)
+			lines.push_back(below(3) == 0 ? "Pages:" + std::string(below(9), ' ') + std::to_string(below(200)) : line());
+		const auto texts = views(lines);
+
+		// getPdfPageCount
+		int count = -1;
+		for (const auto& text : lines)
+		{
+			const auto parts = split(text, true);
+			if (parts.size() == 2 && parts[0] == "Pages" && count < 0)
+				count = std::atoi(parts[1].c_str());
+		}
+		check(es_pdf_page_count({ texts.data(), texts.size() }) == static_cast<size_t>(std::max(count, 0)), "number of pages of a PDF");
+
+		// GuiSystemInformation
+		using Rows = std::vector<std::pair<std::string, std::string>>;
+		Rows old, found;
+		for (const auto& text : lines)
+		{
+			const auto tokens = split(text, false);
+			if (tokens.size() < 2)
+				continue;
+			std::string vname;
+			for (size_t i = 1; i < tokens.size(); i++)
+			{
+				if (i > 1)
+					vname += tokens.at(0).find("NETWORK IP ADDRESS") ? ':' : ' ';
+				vname += tokens.at(i);
+			}
+			old.emplace_back(tokens.at(0), vname);
+		}
+		es_system_information({ texts.data(), texts.size() }, &found, [](void* out, EsText name, EsText value)
+		    { static_cast<Rows*>(out)->emplace_back(std::string(reinterpret_cast<const char*>(name.data), name.length), std::string(reinterpret_cast<const char*>(value.data), value.length)); });
+		check(old == found, "information on the computer");
+	}
+
 	struct Entry
 	{
 		size_t place;
@@ -206,6 +272,7 @@ int main()
 		checkZoom();
 		checkPages();
 		checkBrowser();
+		checkTools();
 	}
 
 	if (failures == 0)

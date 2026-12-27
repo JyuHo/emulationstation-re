@@ -19,8 +19,7 @@ class TextureResource;
 class IPdfHandler
 {
   public:
-	virtual int getPdfPageCount(const std::string& fileName) = 0;
-	virtual std::vector<std::string> extractPdfImages(const std::string& fileName, int pageIndex = -1, int pageCount = 1, int quality = 0) = 0;
+	virtual std::string extractPdfPage(const std::string& fileName, int page, int dpi) = 0;   // the picture of the page, empty if it cannot be read
 };
 
 // Decoded pixel buffer for one image, plus the GPU texture uploaded from it.

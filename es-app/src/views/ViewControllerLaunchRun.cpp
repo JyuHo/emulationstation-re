@@ -25,6 +25,7 @@
 #include "FileSorts.h"
 #include "CollectionSystemManager.h"
 #include "guis/GuiImageViewer.h"
+#include "guis/GuiVideoViewer.h"
 #include "guis/GuiRommDownload.h"
 #include "guis/GuiRommSaves.h"
 #include "guis/GuiRommBios.h"
@@ -91,27 +92,16 @@ void ViewController::launch(FileData* game, LaunchGameOptions options, Vector3f 
 
 	if (game->getSourceFileData()->getSystem()->hasPlatformId(PlatformIds::IMAGEVIEWER))
 	{
-		auto ext = Utils::String::toLower(Utils::FileSystem::getExtension(game->getPath()));
-
 		if (Utils::FileSystem::isVideo(game->getPath()))
 			GuiVideoViewer::playVideo(mWindow, game->getPath());
-		else if (ext == ".pdf")
+		else if (GuiImageViewer::isDocument(game->getPath()))
 			GuiImageViewer::showPdf(mWindow, game->getPath());
-		else if (ext == ".cbz")
-			GuiImageViewer::showCbz(mWindow, game->getPath());
-		else if (!Utils::FileSystem::isAudio(game->getPath()))
+		else if (!Utils::FileSystem::isAudio(game->getPath()) && Utils::FileSystem::exists(game->getImagePath()))
 		{
-			auto gameImage = game->getImagePath();
-			if (Utils::FileSystem::exists(gameImage))
-			{
-				auto imgViewer = new GuiImageViewer(mWindow);
-
-				for (auto sibling : game->getParent()->getChildrenListToDisplay())
-					imgViewer->add(sibling->getImagePath());
-
-				imgViewer->setCursor(gameImage);
-				mWindow->pushGui(imgViewer);
-			}
+			std::vector<std::string> images;
+			for (auto* sibling : game->getParent()->getChildrenListToDisplay())
+				images.push_back(sibling->getImagePath());
+			GuiImageViewer::showImages(mWindow, images, game->getImagePath());
 		}
 		return;
 	}

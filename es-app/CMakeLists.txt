@@ -196,7 +196,9 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiBluetoothDevices.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiBluetoothDeviceOptions.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiWifi.h # batocera
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiImageViewer.h # batocera
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiImageViewer.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiVideoViewer.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/ViewerDocument.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiImageViewerZoom.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiBios.h # batocera	
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControllersSettings.h # batocera
@@ -761,9 +763,9 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiBluetoothDevices.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiBluetoothDeviceOptions.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiWifi.cpp # batocera
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiImageViewer.cpp # batocera
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiImageViewer.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiImageViewerZoom.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiImageViewerDocuments.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/ViewerDocument.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiVideoViewer.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiBios.cpp # batocera	
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControllersSettings.cpp

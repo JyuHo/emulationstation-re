@@ -201,9 +201,42 @@ pub fn is_pre_release(version: &[u8]) -> bool {
     matches!(split(version).1, Kind::Before(_))
 }
 
+/// What to do with the latest version of the channel.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum Offer {
+    UpToDate,
+    Newer,
+    /// The stable channel is chosen with a pre-release installed: its latest version is older
+    Back,
+}
+
+pub fn can_go_back(is_stable_channel: bool, installed: &[u8]) -> bool {
+    is_stable_channel && is_pre_release(installed)
+}
+
+pub fn offer(latest: &[u8], installed: &[u8], is_stable_channel: bool) -> Offer {
+    if compare(latest, installed) == Ordering::Greater {
+        Offer::Newer
+    } else if can_go_back(is_stable_channel, installed) {
+        Offer::Back
+    } else {
+        Offer::UpToDate
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn offers() {
+        assert_eq!(offer(b"3.3.4", b"3.3.3", true), Offer::Newer);
+        assert_eq!(offer(b"3.3.3", b"3.3.3", true), Offer::UpToDate);
+        assert_eq!(offer(b"3.3.3", b"4.0.0-beta.1", true), Offer::Back);
+        assert_eq!(offer(b"3.3.3", b"4.0.0-beta.1", false), Offer::UpToDate);
+        assert_eq!(offer(b"4.0.0", b"4.0.0-beta.1", true), Offer::Newer);
+    }
 
     #[test]
     fn order_of_the_versions() {

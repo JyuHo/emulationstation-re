@@ -1,54 +1,39 @@
-// Video viewer of the media screens: one VLC component over the whole window, closed by the back or
-// validate key, and by the end of the video itself.
-#include "guis/GuiImageViewer.h"
+#include "guis/GuiVideoViewer.h"
 
-#include "components/VideoVlcComponent.h"
+#include "Window.h"
+#include "utils/FileSystemUtil.h"
 
-#include <string>
-
-#include "components/VideoVlcComponent.h"
-
-void GuiVideoViewer::playVideo(Window* window, const std::string videoPath)   // NOLINT(performance-unnecessary-value-param)
+void GuiVideoViewer::playVideo(Window* window, const std::string& path)
 {
-	if (!Utils::FileSystem::exists(videoPath))
-		return;
-
-	window->pushGui(new GuiVideoViewer(window, videoPath));
+	if (Utils::FileSystem::exists(path))
+		window->pushGui(new GuiVideoViewer(window, path));
 }
 
 GuiVideoViewer::GuiVideoViewer(Window* window, const std::string& path)
-    : GuiComponent(window)
+    : GuiComponent(window), mVideo(window)
 {
+	const Vector2f screen(Renderer::getScreenWidth(), Renderer::getScreenHeight());
 	setPosition(0, 0);
-	setSize(Renderer::getScreenWidth(), Renderer::getScreenHeight());
+	setSize(screen);
 
-	{
-		mVideo = new VideoVlcComponent(mWindow);
-
-		((VideoVlcComponent*)mVideo)->setLinearSmooth();
-		((VideoVlcComponent*)mVideo)->setEffect(ES_FILM_NO_EFFECT);
-	}
-
-	mVideo->setOrigin(0.5f, 0.5f);
-	mVideo->setPosition(Renderer::getScreenWidth() / 2.0f, Renderer::getScreenHeight() / 2.0f);
-	mVideo->setMaxSize(Renderer::getScreenWidth(), Renderer::getScreenHeight());
-
-	mVideo->setOnVideoEnded([&]()
-	    {		
-		mWindow->postToUiThread([&]() { delete this; });
+	mVideo.setLinearSmooth();
+	mVideo.setEffect(ES_FILM_NO_EFFECT);
+	mVideo.setOrigin(0.5f, 0.5f);
+	mVideo.setPosition(screen.x() / 2.0f, screen.y() / 2.0f);
+	mVideo.setMaxSize(screen.x(), screen.y());
+	mVideo.setOnVideoEnded([this]
+	    {
+		mWindow->postToUiThread([this, alive = std::weak_ptr<bool>(mAlive)]
+		    {
+			if (!alive.expired())
+				delete this; });
 		return false; });
+	addChild(&mVideo);
 
-	addChild(mVideo);
-
-	mVideo->setStartDelay(25);
-	mVideo->setVideo(path);
+	mVideo.setStartDelay(25);
+	mVideo.setVideo(path);
 
 	topWindow(true);
-}
-
-GuiVideoViewer::~GuiVideoViewer()
-{
-	delete mVideo;
 }
 
 bool GuiVideoViewer::input(InputConfig* config, Input input)
