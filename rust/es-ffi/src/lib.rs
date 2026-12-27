@@ -103,6 +103,7 @@ mod quads;
 mod rectangle;
 mod replace;
 mod romm;
+mod romm_client;
 mod romm_lists;
 mod romm_media_cache;
 mod romm_page;
