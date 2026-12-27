@@ -1374,6 +1374,16 @@ if(ES_TESTS)
     target_compile_options(es-core-game-end-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-core-game-end-tests COMMAND es-core-game-end-tests)
 
+    add_executable(es-core-game-stop-tests
+        ${CMAKE_SOURCE_DIR}/es-core/tests/game_stop_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/PlatformGameEnd.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/PlatformGameStop.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/PlatformProcessTree.cpp)
+    target_include_directories(es-core-game-stop-tests PRIVATE
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_compile_options(es-core-game-stop-tests PRIVATE -Wall -Wextra)
+    add_test(NAME es-core-game-stop-tests COMMAND es-core-game-stop-tests)
+
     add_executable(es-app-n64-state-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/n64_state_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfig.cpp

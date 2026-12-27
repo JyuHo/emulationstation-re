@@ -38,8 +38,8 @@ namespace Utils
 			std::string stderrFilename;
 			std::string stdoutFilename;
 
-			// Polled while the process runs (waitForExit only): when it returns true, the process
-			// and its children get SIGTERM, then SIGKILL 5 seconds later, and run() returns 0.
+			// Polled while the process runs (waitForExit only): when it returns true, the game
+			// gets SIGTERM, then SIGKILL 5 seconds later if it still runs, and run() returns 0.
 			std::function<bool()> stopRequested;
 
 			// Polled every 50 ms while the process runs, just before stopRequested. The control
