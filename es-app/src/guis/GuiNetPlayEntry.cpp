@@ -1,63 +1,55 @@
 // Row of the netplay lobby: the game image, the names, and the ROM, core and password markers.
-// The entry is copied from the lobby, so the row keeps its state while the list is rebuilt.
 #include "guis/GuiNetPlayEntry.h"
 
 #include "LocaleES.h"
 #include "FileData.h"
 #include "ThemeData.h"
+#include "guis/NetPlayGame.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 
 #include <string>
 
-NetPlayLobbyListEntry::NetPlayLobbyListEntry(Window* window, LobbyAppEntry& entry)
+static std::string detailsOf(const NetPlayGame& game)
+{
+	std::string details = std::string(_U("\uf11B  ")) + game.core + " (" + game.version + ")";
+	if (game.file == nullptr)
+		return details;
+
+	EsText sign{};
+	const EsRowLabel status = es_lobby_file(game.found, Utils::RustText::view(game.crc), &sign);
+	details += (game.found.isSameFile ? "  " : "   ") + Utils::RustText::text(sign) + "  " + _(Utils::RustText::text(status.text).c_str());
+	if (!game.found.hasCore)
+		details += std::string("   ") + _U("\uf071  ") + _("UNAVAILABLE CORE");
+	return details;
+}
+
+NetPlayLobbyListEntry::NetPlayLobbyListEntry(Window* window, const NetPlayGame& game)
     : ComponentGrid(window, Vector2i(4, 3))
 {
-	mEntry = entry;
-
 	const auto& theme = ThemeData::getMenuTheme();
 
 	mImage = std::make_shared<ImageComponent>(mWindow);
 	// mImage->setIsLinear(true);
 
-	std::string name = entry.fileData == nullptr ? entry.game_name : entry.fileData->getMetadata(MetaDataId::Name) + " [" + entry.fileData->getSystemName() + "]";
+	const std::string name = game.file == nullptr ? game.name : game.file->getMetadata(MetaDataId::Name) + " [" + game.file->getSystemName() + "]";
 
-	mText = std::make_shared<TextComponent>(mWindow, name.c_str(), theme->Text.font, theme->Text.color);
+	mText = std::make_shared<TextComponent>(mWindow, name, theme->Text.font, theme->Text.color);
 	mText->setLineSpacing(1.5);
 	mText->setVerticalAlignment(ALIGN_TOP);
 
-	std::string userInfo = _U("\uf007  ") + entry.username + _U("  \uf0AC  ") + entry.country + _U("  \uf108  ") + entry.frontend;   // _U("  \uf0E8  ") + entry.ip +
+	const std::string userInfo = std::string(_U("\uf007  ")) + game.user + _U("  \uf0AC  ") + game.country + _U("  \uf108  ") + game.frontend;
 
-	mSubstring = std::make_shared<TextComponent>(mWindow, userInfo.c_str(), theme->TextSmall.font, theme->Text.color);
+	mSubstring = std::make_shared<TextComponent>(mWindow, userInfo, theme->TextSmall.font, theme->Text.color);
 	mSubstring->setOpacity(192);
 
-	std::string subInfo = _U("\uf11B  ") + entry.core_name + " (" + entry.retroarch_version + ")";
-
-	if (entry.fileData != nullptr)
-	{
-		if (!entry.isCrcValid)
-		{
-			if (entry.game_crc == "00000000")
-				subInfo = subInfo + "   " + _U("\uf059  ") + _("UNKNOWN ROM VERSION");
-			else
-				subInfo = subInfo + "   " + _U("\uf05E  ") + _("DIFFERENT ROM");
-		}
-		else
-			subInfo = subInfo + "  " + _U("\uf058  ") + _("SAME ROM");
-	}
-
-	if (entry.fileData != nullptr && !entry.coreExists)
-		subInfo = subInfo + "   " + _U("\uf071  ") + _("UNAVAILABLE CORE");
-
-	mDetails = std::make_shared<TextComponent>(mWindow, subInfo.c_str(), theme->TextSmall.font, theme->Text.color);
+	mDetails = std::make_shared<TextComponent>(mWindow, detailsOf(game), theme->TextSmall.font, theme->Text.color);
 	mDetails->setOpacity(192);
 
-	if (entry.has_password || entry.has_spectate_password)
+	if (game.hasPassword || game.hasWatchPassword)
 	{
-		if (!entry.has_spectate_password)
-			mLockInfo = std::make_shared<TextComponent>(mWindow, std::string(_U("\uf06E")).c_str(), Font::get(FONT_SIZE_MEDIUM, FONT_PATH_REGULAR), theme->Text.color);
-		else
-			mLockInfo = std::make_shared<TextComponent>(mWindow, std::string(_U("\uf023")).c_str(), Font::get(FONT_SIZE_MEDIUM, FONT_PATH_REGULAR), theme->Text.color);
-
+		const std::string sign(game.hasWatchPassword ? _U("\uf023") : _U("\uf06E"));   // an eye: everybody can watch
+		mLockInfo = std::make_shared<TextComponent>(mWindow, sign, Font::get(FONT_SIZE_MEDIUM, FONT_PATH_REGULAR), theme->Text.color);
 		mLockInfo->setOpacity(192);
 		mLockInfo->setLineSpacing(1);
 	}
@@ -77,7 +69,7 @@ NetPlayLobbyListEntry::NetPlayLobbyListEntry(Window* window, LobbyAppEntry& entr
 	mImage->setMaxSize(imageColWidth, rowHeight);
 	mImage->setPadding(Vector4f(4.0f));
 
-	if (entry.fileData == nullptr)
+	if (game.file == nullptr)
 	{
 		mImage->setColorShift(0x80808080);
 		mImage->setOpacity(120);
@@ -96,18 +88,13 @@ NetPlayLobbyListEntry::NetPlayLobbyListEntry(Window* window, LobbyAppEntry& entr
 
 	setSize(Vector2f(0, rowHeight));
 
-	if (entry.fileData == nullptr || !Utils::FileSystem::exists(entry.fileData->getImagePath()))
+	if (game.file == nullptr || !Utils::FileSystem::exists(game.file->getImagePath()))
 		mImage->setImage(":/cartridge.svg");
 	else
 	{
 		mImage->setRoundCorners(0.08f);
-		mImage->setImage(entry.fileData->getImagePath());
+		mImage->setImage(game.file->getImagePath());
 	}
-}
-
-LobbyAppEntry& NetPlayLobbyListEntry::getEntry()
-{
-	return mEntry;
 }
 
 void NetPlayLobbyListEntry::setColor(unsigned int color)

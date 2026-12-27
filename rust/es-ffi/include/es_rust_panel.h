@@ -86,17 +86,6 @@ extern "C"
 		size_t count;
 	};
 	void es_save_states_order(EsSaveStates states, void* out, EsAddPlace add);
-	struct EsLobbyGame
-	{
-		bool isSameFile;   // as here
-		bool hasCore;
-	};
-	struct EsLobbyGames
-	{
-		const EsLobbyGame* items;
-		size_t count;
-	};
-	void es_lobby_order(EsLobbyGames games, void* out, EsAddPlace add);
 }
 
 #endif   // ES_RUST_PANEL_H

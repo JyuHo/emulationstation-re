@@ -82,6 +82,7 @@ mod metadata_editor;
 mod missing_bios;
 mod msg_box;
 mod netplay_games;
+mod netplay_lobby;
 mod notifications;
 mod numbers;
 mod online;

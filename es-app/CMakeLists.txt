@@ -88,6 +88,7 @@ set(ES_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiEmulatorCatalog.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiEmulatorCatalogInternal.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlay.h # batocera
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/NetPlayGame.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlaySettings.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/LaunchFollower.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/LaunchLock.h
@@ -600,9 +601,9 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlayEntry.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlayRequest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlayList.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlayJson.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlayLan.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlayGame.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlayLaunch.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/NetPlayGame.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlaySettings.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/LaunchFollower.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/LaunchLock.cpp
