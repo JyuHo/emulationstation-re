@@ -1,50 +1,38 @@
 #include "guis/GuiRommSettings.h"
-#include "romm/RommConfig.h"
 
-#include "components/SwitchComponent.h"
 #include "LocaleES.h"
-#include "SystemConf.h"
 #include "Window.h"
+#include "es_rust.h"
+#include "guis/SettingsRow.h"
+#include "romm/RommPlaySessions.h"
+#include "utils/RustText.h"
+#include "views/ViewController.h"
 
 using namespace Romm;
 
-GuiRommSettings::GuiRommSettings(Window* window) : GuiSettings(window, _("ROMM").c_str())
+GuiRommSettings::GuiRommSettings(Window* window)
+    : GuiSettings(window, _("ROMM"))
 {
-	RommConfig config = RommConfig::load();
-	mWasEnabled = config.enabled;
-	mNeedsMenuReload = false;
+	const RommConfig config = RommConfig::load();
+	const EsText scopes = Utils::RustText::view(config.scopes);
 
-	// Each section adds its own group, in the order the settings are presented.
-	setupIntegration();
-	setupServer();
-	setupAccount();
-	setupLibrary();
-	setupSettings();
-	setupFinalize();
-}
+	SettingsPartLinks links;
+	links.open = [this](EsRowAction action)
+	{ openRow(action); };
+	links.has = [isPaired = config.isPaired()](const EsSettingsNeed& need)
+	{ return need.kind == EsSettingsNeedKind::Paired && isPaired; };
+	links.about[CONF_PLAYSESSIONS] = settingsRowText(es_romm_about_play_time(scopes, RommPlaySessions::missingPermission()));
+	links.about[CONF_SYNCSAVES] = settingsRowText(es_romm_about_saves(scopes));
+	addPart(EsSettingsPart::Romm, links);
 
-void GuiRommSettings::open(Window* window)
-{
-	window->pushGui(new GuiRommSettings(window));
-}
-
-RommConfig GuiRommSettings::currentConfig()
-{
-	RommConfig config = RommConfig::load();
-
-	// Values being edited are not saved before the screen closes.
-	config.url = SystemConf::getInstance()->get(CONF_URL);
-	if (mEnabled != nullptr)
-		config.enabled = mEnabled->getState();
-	if (mInsecure != nullptr)
-		config.allowSelfSigned = mInsecure->getState();
-
-	return config;
+	addSaveFunc([this]
+	    {
+		if (getVariable("reloadGames"))
+			mWindow->postToUiThread([window = mWindow] { ViewController::reloadAllGames(window, false); }); });
 }
 
 void GuiRommSettings::reopen()
 {
-	Window* window = mWindow;
-	close();
-	window->pushGui(new GuiRommSettings(window));
+	replaceWith([window = mWindow]
+	    { window->pushGui(new GuiRommSettings(window)); });
 }

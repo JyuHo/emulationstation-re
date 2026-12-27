@@ -1,16 +1,19 @@
 #pragma once
 #ifndef ES_CORE_WINDOW_H
-#define ES_CORE_WInDOW_H
+#define ES_CORE_WINDOW_H
 
 #include "HelpPrompt.h"
 #include "InputConfig.h"
 #include "PostedFunctions.h"
 #include "Settings.h"
+#include "es_rust_main_window.h"
 #include "math/Vector2f.h"
 #include "math/Vector2i.h"
 #include <atomic>
-#include <memory>
 #include <functional>
+#include <memory>
+#include <string>
+#include <vector>
 
 class FileData;
 class Font;
@@ -98,8 +101,6 @@ class Window
 	void normalizeNextUpdate();
 
 	bool isSleeping();   // a function that is posted wakes it
-	bool getAllowSleep();
-	void setAllowSleep(bool sleep);
 
 	// Splash screen
 	std::string getCustomSplashScreenImage();
@@ -128,17 +129,8 @@ class Window
 
 	void onThemeChanged(const std::shared_ptr<ThemeData>& theme);
 
-	std::shared_ptr<BatteryIndicatorComponent> getBatteryIndicator()
-	{
-		return mBatteryIndicator;
-	}
-
 	AsyncNotificationComponent* createAsyncNotificationComponent(bool actionLine = false);
 
-	bool isCalibratingGun()
-	{
-		return mCalibrationText != nullptr;
-	}
 	void setGunCalibrationState(bool isCalibrating);
 
 	// Mouse management
@@ -164,7 +156,14 @@ class Window
   private:
 	std::vector<GuiComponent*> hitTest(int x, int y);
 
-	void renderSindenBorders();
+	std::vector<EsPage> pages() const;
+	void renderPages();
+	void renderBlur();
+	void renderStatistics();
+	void renderGunBorders();
+	void renderGunAims();
+	void updateStatistics(int deltaTime);
+	void updateClock(int deltaTime);
 
 	std::vector<AsyncNotificationComponent*> mAsyncNotificationComponent;
 	void updateAsyncNotifications(int deltaTime);
@@ -180,9 +179,6 @@ class Window
 	void processNotificationMessages();
 	void queueNotificationMessage(const std::string& message, int duration, bool corner);
 	void processSongTitleNotifications();
-
-	void onSleep();
-	void onWake();
 
 	HelpComponent* mHelp;
 	ImageComponent* mBackgroundOverlay;
@@ -203,31 +199,21 @@ class Window
 	std::vector<std::shared_ptr<Font>> mDefaultFonts;
 	std::shared_ptr<Splash> mSplash;
 
-	int mFrameTimeElapsed;
-	int mFrameCountElapsed;
-	int mAverageDeltaTime;
+	EsFrames mFrames = { 0, 0, 10 };
 
 	std::unique_ptr<TextCache> mFrameDataText;
 
-	int mClockElapsed;
+	EsRest mRest = { 0, 0, false, false };
 	std::shared_ptr<TextComponent> mClock;
 	std::shared_ptr<ControllerActivityComponent> mControllerActivity;
 	std::shared_ptr<VolumeInfoComponent> mVolumeInfo;
 	std::shared_ptr<BatteryIndicatorComponent> mBatteryIndicator;
-
-	bool mNormalizeNextUpdate;
-
-	bool mAllowSleep;
-	bool mSleeping;
-	unsigned int mTimeSinceLastInput;
 
 	bool mRenderedHelpPrompts;
 	bool mRenderOnlyTop = false;
 	bool mScreenshotRequested = false;
 
 	std::shared_ptr<TextComponent> mCalibrationText;
-
-	int mTransitionOffset;
 
 	std::shared_ptr<TextureResource> mGunAimTexture;
 	std::shared_ptr<TextureResource> mMouseCursorTexture;

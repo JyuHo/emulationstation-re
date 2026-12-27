@@ -237,8 +237,7 @@ namespace Renderer
 		{
 			GL3_CALL(glDeleteBuffers(1, &vertexBuffer));
 			vertexBuffer = 0;
-			streamRingCapacity = 0;
-			streamRingHead = 0;
+			streamRing = {};
 			lastStreamRange = StreamRange();
 			quadBatch = QuadBatch();
 			packedScratch.clear();

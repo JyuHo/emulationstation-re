@@ -23,6 +23,8 @@
 #include <hb-ft.h>
 #endif   // shaped cache
 
+#include "es_rust.h"
+#include "renderers/VertexRust.h"
 #include "resources/FontInternal.h"
 
 #ifdef HAVE_HARFBUZZ   // shaped cache
@@ -30,8 +32,7 @@
 TextCache* Font::buildShapedTextCache(const std::string& text, Vector2f offset, unsigned int color, float xLen, Alignment alignment, float lineSpacing, float letterSpacing)   // shaped cache
 {
 	const float lineHeight = getHeight(lineSpacing);
-	auto sampleGlyph = getGlyph('S');                                    // shaped cache
-	const float yTop = sampleGlyph ? sampleGlyph->bearing.y() : 35.0f;   // shaped cache
+	const float yTop = getTopOfLetters();
 	float y = offset[1] + (lineHeight + yTop) / 2.0f;
 
 	std::map<FontTexture*, std::vector<Renderer::Vertex>> vertMap;   // shaped cache
@@ -49,9 +50,7 @@ TextCache* Font::buildShapedTextCache(const std::string& text, Vector2f offset, 
 		while (cursor < line.length())
 		{
 			const unsigned int cp = Utils::String::chars2Unicode(line, cursor);
-			if ((cp >= 0x0600 && cp <= 0x06FF) || (cp >= 0x0750 && cp <= 0x077F) ||   // shaped cache
-			    (cp >= 0x08A0 && cp <= 0x08FF) || (cp >= 0xFB50 && cp <= 0xFDFF) ||
-			    (cp >= 0xFE70 && cp <= 0xFEFF))
+			if (es_code_is_arabic(cp))   // shaped cache
 			{
 				face = getFaceForChar(cp, &faceIndex);   // shaped cache
 				break;
@@ -83,24 +82,12 @@ TextCache* Font::buildShapedTextCache(const std::string& text, Vector2f offset, 
 						continue;
 
 					std::vector<Renderer::Vertex>& verts = vertMap[glyph->texture];
-					const size_t oldSize = verts.size();
-					verts.resize(oldSize + 6);
-					Renderer::Vertex* vertices = verts.data() + oldSize;
+					const float glyphX = x + shapedGlyph.xOffset + glyph->shape.bearing[0];
+					const float glyphY = y - shapedGlyph.yOffset - glyph->shape.bearing[1];
 
-					const float glyphX = x + shapedGlyph.xOffset + glyph->bearing.x();
-					const float glyphY = y - shapedGlyph.yOffset - glyph->bearing.y();
-
-					vertices[1] = { { glyphX, glyphY }, { glyph->texPos.x(), glyph->texPos.y() }, convertedColor };
-					vertices[2] = { { glyphX, glyphY + glyph->glyphSize.y() }, { glyph->texPos.x(), glyph->texPos.y() + glyph->texSize.y() }, convertedColor };
-					vertices[3] = { { glyphX + glyph->glyphSize.x(), glyphY }, { glyph->texPos.x() + glyph->texSize.x(), glyph->texPos.y() }, convertedColor };
-					vertices[4] = { { glyphX + glyph->glyphSize.x(), glyphY + glyph->glyphSize.y() }, { glyph->texPos.x() + glyph->texSize.x(), glyph->texPos.y() + glyph->texSize.y() }, convertedColor };
-
-					for (int i = 1; i < 5; ++i)
-						if (!Settings::getInstance()->getBool("TextSubpixel"))
-							vertices[i].pos.round();
-
-					vertices[0] = vertices[1];
-					vertices[5] = vertices[4];
+					EsVertex corners[6];
+					es_glyph_corners(&glyph->shape, glyphX, glyphY, convertedColor, !Settings::getInstance()->getBool("TextSubpixel"), &corners);
+					verts.insert(verts.end(), Renderer::fromRust(corners), Renderer::fromRust(corners) + 6);
 
 					x += shapedGlyph.xAdvance + letterSpacing;
 				}
@@ -115,17 +102,8 @@ TextCache* Font::buildShapedTextCache(const std::string& text, Vector2f offset, 
 	}
 
 	TextCache* cache = new TextCache();
-	cache->vertexLists.resize(vertMap.size());
 	cache->metrics = { measureShapedText(text, lineSpacing, letterSpacing) };
-
-	unsigned int i = 0;
-	for (auto it = vertMap.cbegin(); it != vertMap.cend(); it++)
-	{
-		TextCache::VertexList& vertList = cache->vertexLists.at(i);
-		vertList.textureIdPtr = &it->first->textureId;
-		vertList.verts = it->second;
-		i++;
-	}
+	cache->setLetters(vertMap);
 
 	clearFaceCache();
 	return cache;

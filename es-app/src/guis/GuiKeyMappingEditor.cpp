@@ -7,12 +7,11 @@ GuiKeyMappingEditor::GuiKeyMappingEditor(Window* window, IKeyboardMapContainer* 
 {
 	mEditable = editable && UIModeController::getInstance()->isUIModeFull();
 
-	initMappingNames();
 	setupUI();
 	loadList(false);   // centers the window too
 }
 
 GuiKeyMappingEditor::~GuiKeyMappingEditor()
 {
-	mWindow->unregisterPostedFunctions(this);   // see addMouseMappingRow
+	mWindow->unregisterPostedFunctions(this);   // see addMouseRow
 }

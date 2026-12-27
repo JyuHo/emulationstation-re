@@ -66,7 +66,6 @@ bool UIModeController::listen(InputConfig * config, Input input)
 		return false; // Already unlocked, or invalid input, nothing to do here.
 	}
 
-
 	if (!inputIsMatch(config, input))
 	{
 		mPassKeyCounter = 0; // current input is incorrect, reset counter
@@ -112,11 +111,6 @@ bool UIModeController::LoadEmptySystems()
 bool UIModeController::isUIModeFull()
 {
 	return (mCurrentUIMode == "Full" && !Settings::getInstance()->getBool("ForceKiosk") && !Settings::getInstance()->getBool("ForceKid"));
-}
-
-bool UIModeController::isUIModeBasic()
-{
-	return (mCurrentUIMode == "Basic" && !Settings::getInstance()->getBool("ForceKiosk") && !Settings::getInstance()->getBool("ForceKid"));
 }
 
 bool UIModeController::isUIModeKid()
@@ -168,7 +162,6 @@ std::string UIModeController::getFormattedPassKeyStr()
 	}
 	return out;
 }
-
 
 void UIModeController::logInput(InputConfig * config, Input input)
 {

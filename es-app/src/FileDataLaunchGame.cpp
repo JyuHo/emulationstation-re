@@ -1,4 +1,5 @@
 #include "FileData.h"
+#include "LaunchFollower.h"
 #include "FileDataInternal.h"
 #include "ControlCenter.h"
 #include "GameLauncher.h"
@@ -76,7 +77,7 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 	if (system == nullptr)
 		return false;
 
-	if (options.saveStateInfo == nullptr && SaveStateRepository::isEnabled(this))
+	if (options.saveStateInfo == nullptr && !options.isLocked() && SaveStateRepository::isEnabled(this))
 	{
 		if (getCurrentGameSetting("autosave") == "1")
 			options.saveStateInfo = system->getSaveStateRepository()->getGameAutoSave(this);
@@ -91,10 +92,12 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 
 	std::unique_ptr<es::launcher::Launch> launch = GameLauncher::create(this, options);
 
-	if (!prepareGameLaunch(this, window, options, launch, command, launchId, bezelOverlay, closeOnHotkey))
+	if (!prepareGameLaunch(this, window, options, launch, command, launchId, bezelOverlay, closeOnHotkey) || command.empty())
 		return false;
 
-	if (command.empty())
+	// Before the window is closed: a game whose score cannot be read must not start
+	const auto follower = LaunchFollower::create(window, options);
+	if (!follower->start(launch.get()))
 		return false;
 
 	AudioManager::getInstance()->deinit();
@@ -161,7 +164,7 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 	}
 
 	std::unique_ptr<ControlCenter> controlCenter;
-	if (launch != nullptr && Settings::getInstance()->getBool("ControlCenter"))
+	if (launch != nullptr && !options.isLocked() && Settings::getInstance()->getBool("ControlCenter"))
 	{
 		if (hideWindow)
 			LOG(LogWarning) << "ControlCenter: HideWindow is on, the window is gone while the game runs";
@@ -205,6 +208,8 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 		};
 
 	int exitCode = process.run();
+
+	follower->finish();
 	gameBezel.reset();
 	controlCenter.reset();
 	stateHotkey.reset();
@@ -278,7 +283,8 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 		saveToGamelistRecovery(gameToUpdate);
 
 		// Save files and save states changed during the session
-		Romm::RommSaves::afterGameAsync(gameToUpdate);
+		if (!options.isLocked())   // it has its own saves
+			Romm::RommSaves::afterGameAsync(gameToUpdate);
 	}
 
 	window->reactivateGui();
@@ -335,6 +341,8 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 
 	if (exitCode >= 200 && exitCode <= 300)
 		window->pushGui(new GuiMsgBox(window, _("AN ERROR OCCURRED") + ":\r\n" + getMessageFromExitCode(exitCode), _("OK"), nullptr, GuiMsgBoxIcon::ICON_ERROR));
+	else
+		follower->show();
 
 	return exitCode == 0;
 }

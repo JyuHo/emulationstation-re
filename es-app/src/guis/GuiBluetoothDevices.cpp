@@ -48,7 +48,7 @@ void GuiBluetoothDevices::load()
 		const std::string name = device.connected ? device.name + _(" (Connected)") : device.name;
 		addWithDescription(
 		    name, device.address, nullptr, [this, device]
-		    { mWindow->pushGui(new GuiBluetoothDeviceOptions(mWindow, device.address, device.name, device.connected, [this]
+		    { mWindow->pushGui(new GuiBluetoothDeviceOptions(mWindow, device, [this]
 			      { reload(); })); },
 		    device.icon.empty() ? "unknown" : device.icon);
 	}

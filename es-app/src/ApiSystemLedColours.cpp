@@ -3,6 +3,8 @@
 #include <atomic>
 #include "ApiSystem.h"
 #include "ApiSystemInternal.h"
+#include "LedColor.h"
+#include "es_rust_led.h"
 #include "Settings.h"
 #include "Log.h"
 #include "HttpReq.h"
@@ -34,9 +36,6 @@
 #include <algorithm>
 #include <fstream>
 #include <SDL3/SDL.h>
-#include <pugixml/src/pugixml.hpp>
-#include <rapidjson/rapidjson.h>
-#include <rapidjson/pointer.h>
 
 #include <sys/statvfs.h>
 #include <ifaddrs.h>
@@ -52,38 +51,22 @@
 void ApiSystem::getLEDColours(int& red, int& green, int& blue)
 {
 	std::string colourValue = SystemConf::getInstance()->get("led.colour");
-	if (colourValue.empty())
-		colourValue = "255 0 165";
+	LedColor color;
+	if (!color.read(colourValue) && !colourValue.empty())
+		LOG(LogWarning) << "ApiSystem::getLEDColours > led.colour is not a color: " << colourValue;
 
-	// A value that is not a color would close ES: the default one is used
-	std::stringstream ss(colourValue);
-	if (!(ss >> red >> green >> blue))
-	{
-		red = 255;
-		green = 0;
-		blue = 165;
-	}
+	red = color.values[0];
+	green = color.values[1];
+	blue = color.values[2];
 
 	LOG(LogInfo) << "ApiSystem::getLEDColours > LED colours are: " << red << " " << green << " " << blue;
 }
 
 // multi_intensity follows the channel order of multi_index, which is not always "red green blue"
 // (the Retroid Pocket 5 lists "blue green red")
-static std::string ledMultiIntensity(const std::string& ledPath, int red, int green, int blue)
+static std::string ledMultiIntensity(const std::string& ledPath, const LedColor& color)
 {
-	std::string content;
-	for (const auto& channel : Utils::String::split(Utils::String::trim(Utils::FileSystem::readAllText(ledPath + "/multi_index")), ' ', true))
-	{
-		int value = channel == "red" ? red : channel == "green" ? green
-		    : channel == "blue"                                 ? blue
-		                                                        : 0;
-		content += (content.empty() ? "" : " ") + std::to_string(value);
-	}
-
-	if (content.empty())
-		content = std::to_string(red) + " " + std::to_string(green) + " " + std::to_string(blue);
-
-	return content;
+	return color.toText(Utils::FileSystem::readAllText(ledPath + "/multi_index"));
 }
 
 void ApiSystem::setLEDColours(int red, int green, int blue)
@@ -116,6 +99,7 @@ void ApiSystem::setLEDColours(int red, int green, int blue)
 	if (blue > 255)
 		blue = 255;
 
+	const LedColor color{ { red, green, blue } };
 	if (mSystemLedType == LED_TYPE_UNIFIED)
 	{
 		if (LED_COLOUR_NAME.empty() || LED_COLOUR_NAME == "notfound")
@@ -123,10 +107,7 @@ void ApiSystem::setLEDColours(int red, int green, int blue)
 
 		if (LED_COLOUR_NAME == "cubexx" || LED_COLOUR_NAME == "rg_vita_pro" || LED_COLOUR_NAME == "legiongos" || LED_COLOUR_NAME == "legiongo" || LED_COLOUR_NAME == "rg55g1")
 		{
-			executeScript("batocera-led-handheld set_color_force_dec " +
-			    std::to_string(red) + " " +
-			    std::to_string(green) + " " +
-			    std::to_string(blue));
+			executeScript("batocera-led-handheld set_color_force_dec " + color.toText());
 		}
 		// Handle monochrome power state mappings (1 = ON, 0 = OFF)
 		else if (LED_COLOUR_NAME == "monochrome")
@@ -153,15 +134,14 @@ void ApiSystem::setLEDColours(int red, int green, int blue)
 					std::string intensityPath = ledPath + "/multi_intensity";
 					if (Utils::FileSystem::exists(intensityPath))
 					{
-						Utils::FileSystem::writeAllText(intensityPath, ledMultiIntensity(ledPath, red, green, blue));
+						Utils::FileSystem::writeAllText(intensityPath, ledMultiIntensity(ledPath, color));
 					}
 				}
 			}
 		}
 		else
 		{
-			std::string content = std::to_string(red) + " " + std::to_string(green) + " " + std::to_string(blue);
-			Utils::FileSystem::writeAllText(LED_COLOUR_NAME, content);
+			Utils::FileSystem::writeAllText(LED_COLOUR_NAME, color.toText());
 		}
 	}
 	else if (mSystemLedType == LED_TYPE_ADDRESSABLE)
@@ -183,25 +163,14 @@ void ApiSystem::setLEDColours(int red, int green, int blue)
 
 		// the raw channels have no group brightness, so apply it to the colour
 		std::string brightnessStr = SystemConf::getInstance()->get("led.brightness");
-		int brightness = brightnessStr.empty() ? 100 : Utils::String::toInteger(brightnessStr);
-		if (brightness < 0)
-			brightness = 0;
-		if (brightness > 100)
-			brightness = 100;
-
-		float factor = brightness / 100.0f;
-		// NOLINTNEXTLINE(bugprone-incorrect-roundings)
-		red = static_cast<int>(red * factor + 0.5f);
-		// NOLINTNEXTLINE(bugprone-incorrect-roundings)
-		green = static_cast<int>(green * factor + 0.5f);
-		// NOLINTNEXTLINE(bugprone-incorrect-roundings)
-		blue = static_cast<int>(blue * factor + 0.5f);
+		int32_t dimmed[3] = { red, green, blue };
+		es_led_dim(&dimmed, brightnessStr.empty() ? 100 : Utils::String::toInteger(brightnessStr));
 
 		for (const auto& file : r_files)
-			Utils::FileSystem::writeAllText(file, std::to_string(red));
+			Utils::FileSystem::writeAllText(file, std::to_string(dimmed[0]));
 		for (const auto& file : g_files)
-			Utils::FileSystem::writeAllText(file, std::to_string(green));
+			Utils::FileSystem::writeAllText(file, std::to_string(dimmed[1]));
 		for (const auto& file : b_files)
-			Utils::FileSystem::writeAllText(file, std::to_string(blue));
+			Utils::FileSystem::writeAllText(file, std::to_string(dimmed[2]));
 	}
 }

@@ -1,4 +1,5 @@
 #include "GuiComponent.h"
+#include "es_rust.h"
 
 #include "animations/Animation.h"
 #include "animations/AnimationController.h"
@@ -18,12 +19,8 @@
 bool GuiComponent::isLaunchTransitionRunning = false;
 
 GuiComponent::GuiComponent(Window* window)
-    : mWindow(window), mParent(nullptr), mPosition(Vector3f::Zero()), mOrigin(Vector2f::Zero()),
-      mRotationOrigin(0.5, 0.5), mSize(Vector2f::Zero()), mScaleOrigin(0.5f, 0.5f), mScreenOffset(0.0f), mSourceBounds(Vector4f::Zero()),
-      mShowing(false), mVisible(true), mTransformDirty(true), mChildZIndexDirty(false), mIsMouseOver(false), mClipChildren(false),
-      mOpacity(255), mPadding(Vector4f(0, 0, 0, 0)), mExtraType(ExtraType::BUILTIN), mMousePressed(false), mAmbientOpacity(255), mTransform(Transform4x4f::Identity()), mStoryboardAnimator(nullptr)
+    : mWindow(window), mExtraType(ExtraType::BUILTIN), mMousePressed(false), mStoryboardAnimator(nullptr)
 {
-	mClipRect = Vector4f();
 }
 
 GuiComponent::~GuiComponent()
@@ -38,8 +35,8 @@ GuiComponent::~GuiComponent()
 		mStoryboardAnimator = nullptr;
 	}
 
-	if (mParent)
-		mParent->removeChild(this);
+	if (getParent())
+		getParent()->removeChild(this);
 
 	for (int i = (int)getChildCount() - 1; i >= 0; i--)
 	{
@@ -65,11 +62,8 @@ GuiComponent::~GuiComponent()
 // default child-first behavior is still wanted.
 bool GuiComponent::input(InputConfig* config, Input input)
 {
-	for (auto it = mChildren.cbegin(), next_it = it; it != mChildren.cend(); it = next_it)
-	{
-		++next_it;
-		TRYCATCH("GuiComponent::input", if ((*it)->input(config, input)) return true)
-	}
+	for (auto child : mChildren)
+		TRYCATCH("GuiComponent::input", if (child->input(config, input)) return true)
 
 	return false;
 }
@@ -97,11 +91,8 @@ void GuiComponent::updateChildren(int deltaTime)
 		sortChildren();
 	}
 
-	for (auto it = mChildren.cbegin(), next_it = it; it != mChildren.cend(); it = next_it)
-	{
-		++next_it;
-		TRYCATCH("GuiComponent::updateChildren", (*it)->update(deltaTime))
-	}
+	for (auto child : mChildren)
+		TRYCATCH("GuiComponent::updateChildren", child->update(deltaTime))
 }
 
 void GuiComponent::update(int deltaTime)
@@ -154,8 +145,8 @@ std::string GuiComponent::getValue() const
 
 void GuiComponent::textInput(const char* text)
 {
-	for (auto iter = mChildren.cbegin(); iter != mChildren.cend(); iter++)
-		(*iter)->textInput(text);
+	for (auto child : mChildren)
+		child->textInput(text);
 }
 
 bool GuiComponent::storyBoardExists(const std::string& name, const std::string& propertyName)
@@ -212,12 +203,6 @@ bool GuiComponent::applyStoryboard(const ThemeData::ThemeElement* elem, const st
 	return selectStoryboard(name);
 }
 
-void GuiComponent::stopStoryboard()
-{
-	if (mStoryboardAnimator)
-		mStoryboardAnimator->stop();
-}
-
 void GuiComponent::startStoryboard()
 {
 	if (mStoryboardAnimator)
@@ -266,11 +251,7 @@ void GuiComponent::topWindow(bool isTop)
 
 bool GuiComponent::isChild(GuiComponent* cmp)
 {
-	for (auto i = mChildren.cbegin(); i != mChildren.cend(); i++)
-		if (*i == cmp)
-			return true;
-
-	return false;
+	return cmp != nullptr && es_component_has_child(mState.get(), cmp->mState.get());
 }
 
 void GuiComponent::onPositionChanged()
@@ -318,13 +299,25 @@ void GuiComponent::onPaddingChanged()
 	mTransformDirty = true;
 }
 
-Vector4f GuiComponent::getClientRect()
+Vector4f GuiComponent::getClientRect() const
 {
-	return Vector4f(
-	    mPadding.x(),
-	    mPadding.y(),
-	    getSize().x() - mPadding.x() - mPadding.z(),
-	    getSize().y() - mPadding.y() - mPadding.w());
+	const Vector2f size = getSize();
+	Vector4f inside;
+	es_component_room(mState.get(), &size.x(), &inside.x());
+	return inside;
+}
+
+bool GuiComponent::getLayout(Vector2f& position, Vector2f& size) const
+{
+	if (mExtraType != ExtraType::EXTRACHILDREN || !getParent())
+		return false;
+
+	const Vector4f parent = getParent()->getClientRect();
+	Vector4f place;
+	es_component_place_in(mState.get(), &parent.x(), &place.x());
+	position = place.xy();
+	size = place.zw();
+	return true;
 }
 
 void GuiComponent::recalcChildrenLayout()
@@ -335,12 +328,10 @@ void GuiComponent::recalcChildrenLayout()
 
 void GuiComponent::recalcLayout()
 {
-	if (mExtraType != ExtraType::EXTRACHILDREN || !getParent())
+	Vector2f newPos;
+	Vector2f newSize;
+	if (!getLayout(newPos, newSize))
 		return;
-
-	Vector4f clientRectangle = getParent()->getClientRect();
-	Vector2f newPos = mSourceBounds.xy() * clientRectangle.zw() + clientRectangle.xy();
-	Vector2f newSize = mSourceBounds.zw() * clientRectangle.zw();
 
 	if (mPosition.v2() != newPos)
 		setPosition(newPos.x(), newPos.y());

@@ -2,22 +2,13 @@
 #ifndef ES_APP_GUIS_GUI_GENERAL_SCREENSAVER_OPTIONS_H
 #define ES_APP_GUIS_GUI_GENERAL_SCREENSAVER_OPTIONS_H
 
-#include "GuiSettings.h"
-
-class TextComponent;
+#include "guis/GuiSettings.h"
 
 class GuiGeneralScreensaverOptions : public GuiSettings
 {
-public:
-	GuiGeneralScreensaverOptions(Window* window, int selectItem = -1);
-
-private:
-  void reopen(int selectItem);
-  void addVideoScreensaverOptions(int selectItem);
-  void addSlideShowScreensaverOptions(int selectItem);
-
-  std::shared_ptr<TextComponent> addEditableTextComponent(const std::string label, std::string value);
-  std::shared_ptr<TextComponent> addBrowsablePath(const std::string label, std::string value);
+  public:
+	// "chosen": the key of the row where the cursor is, or else the first one
+	GuiGeneralScreensaverOptions(Window* window, const std::string& chosen = "");
 };
 
-#endif // ES_APP_GUIS_GUI_GENERAL_SCREENSAVER_OPTIONS_H
+#endif   // ES_APP_GUIS_GUI_GENERAL_SCREENSAVER_OPTIONS_H

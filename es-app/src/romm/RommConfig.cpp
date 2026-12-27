@@ -2,17 +2,15 @@
 // rewrites some of its blocks with mixed tabs and spaces.
 // clang-format off
 #include "romm/RommConfig.h"
+#include "romm/RommJson.h"
 #include "romm/RommUrl.h"
 
 #include "SystemConf.h"
 #include "Paths.h"
 #include "Log.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/JsonDocument.h"
 #include "utils/StringUtil.h"
-
-#include <rapidjson/document.h>
-#include <rapidjson/stringbuffer.h>
-#include <rapidjson/prettywriter.h>
 
 #include <chrono>
 #include <cstdio>
@@ -28,14 +26,6 @@
 
 namespace Romm
 {
-	static std::string jsonString(const rapidjson::Value& obj, const char* key)
-	{
-		if (obj.IsObject() && obj.HasMember(key) && obj[key].IsString())
-			return obj[key].GetString();
-
-		return "";
-	}
-
 	void saveHiddenSystems(const std::set<std::string>& systems)
 	{
 		std::string value;
@@ -266,21 +256,20 @@ namespace Romm
 
 		std::string text = Utils::FileSystem::readAllText(path);
 
-		rapidjson::Document doc;
-		doc.Parse(text.c_str());
-		if (doc.HasParseError() || !doc.IsObject())
+		Utils::Json::Document doc;
+		if (!doc.parse(text) || !doc.root().isObject())
 		{
 			LOG(LogError) << "RomM: unable to parse " << path;
 			return cfg;
 		}
 
-		cfg.token = jsonString(doc, "token");
-		cfg.tokenExpiresAt = jsonString(doc, "token_expires_at");
-		cfg.username = jsonString(doc, "username");
-		cfg.deviceId = jsonString(doc, "device_id");
-		cfg.clientDeviceId = jsonString(doc, "client_device_identifier");
-		cfg.pairedUrl = jsonString(doc, "server");
-		cfg.scopes = jsonString(doc, "scopes");
+		cfg.token = Json::str(doc.root(), "token");
+		cfg.tokenExpiresAt = Json::str(doc.root(), "token_expires_at");
+		cfg.username = Json::str(doc.root(), "username");
+		cfg.deviceId = Json::str(doc.root(), "device_id");
+		cfg.clientDeviceId = Json::str(doc.root(), "client_device_identifier");
+		cfg.pairedUrl = Json::str(doc.root(), "server");
+		cfg.scopes = Json::str(doc.root(), "scopes");
 
 		return cfg;
 	}
@@ -289,18 +278,15 @@ namespace Romm
 	{
 		Utils::FileSystem::createDirectory(getConfigDirectory());
 
-		rapidjson::StringBuffer buffer;
-		rapidjson::PrettyWriter<rapidjson::StringBuffer> writer(buffer);
-
-		writer.StartObject();
-		writer.Key("server");                   writer.String(pairedUrl.c_str());
-		writer.Key("token");                    writer.String(token.c_str());
-		writer.Key("token_expires_at");         writer.String(tokenExpiresAt.c_str());
-		writer.Key("username");                 writer.String(username.c_str());
-		writer.Key("device_id");                writer.String(deviceId.c_str());
-		writer.Key("client_device_identifier"); writer.String(clientDeviceId.c_str());
-		writer.Key("scopes");                   writer.String(scopes.c_str());
-		writer.EndObject();
+		Utils::Json::Document doc;
+		const Utils::Json::Value root = doc.root();
+		root.getOrAdd("server").setText(pairedUrl);
+		root.getOrAdd("token").setText(token);
+		root.getOrAdd("token_expires_at").setText(tokenExpiresAt);
+		root.getOrAdd("username").setText(username);
+		root.getOrAdd("device_id").setText(deviceId);
+		root.getOrAdd("client_device_identifier").setText(clientDeviceId);
+		root.getOrAdd("scopes").setText(scopes);
 
 		std::string path = getCredentialsPath();
 
@@ -315,7 +301,7 @@ namespace Romm
 		}
 #endif
 
-		bool ok = writeFileAtomic(path, buffer.GetString());
+		bool ok = writeFileAtomic(path, doc.toString(4));
 
 #ifndef WIN32
 		if (ok)

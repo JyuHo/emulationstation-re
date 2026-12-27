@@ -2,38 +2,39 @@
 
 #include "CollectionSystemManager.h"
 #include "LocaleES.h"
+#include "SystemData.h"
+#include "views/gamelist/IGameListView.h"
 
-void GuiGamelistOptions::setupCollections(bool isInRelevancyMode)
+// The entry says which filters make the collection
+void GuiGamelistOptions::addCollectionFilters()
 {
-	if (isInRelevancyMode)
-		return;
+	const auto customCollections = CollectionSystemManager::get()->getCustomCollectionSystems();
+	const auto index = customCollections.at(getCustomCollectionName()).filteredIndex;
 
-	std::map<std::string, CollectionSystemData> customCollections = CollectionSystemManager::get()->getCustomCollectionSystems();
-	auto customCollection = customCollections.find(getCustomCollectionName());
+	std::string filterInfo;
+	if (index->isFiltered())
+		filterInfo = index->getDisplayLabel(true);
 
-	if (customCollection != customCollections.cend())
+	if (!filterInfo.empty())
+		mMenu.addWithDescription(_("EDIT DYNAMIC COLLECTION FILTERS"), filterInfo, nullptr, std::bind(&GuiGamelistOptions::editCollectionFilters, this));
+	else
+		mMenu.addEntry(_("EDIT DYNAMIC COLLECTION FILTERS"), false, std::bind(&GuiGamelistOptions::editCollectionFilters, this));
+}
+
+std::string GuiGamelistOptions::getCustomCollectionName()
+{
+	std::string editingSystem = mSystem->getName();
+
+	// need to check if we're editing the collections bundle, as we will want to edit the selected collection within
+	if (editingSystem == CollectionSystemManager::get()->getCustomCollectionsBundle()->getName())
 	{
-		if (customCollection->second.filteredIndex != nullptr)
-		{
-			mMenu.addGroup(_("DYNAMIC COLLECTION"));
+		FileData* file = getGamelist()->getCursor();
+		// do we have the cursor on a specific collection?
+		if (file->getType() == FOLDER)
+			return file->getName();
 
-			std::string filterInfo;
-			if (customCollection->second.filteredIndex->isFiltered())
-				filterInfo = customCollection->second.filteredIndex->getDisplayLabel(true);
-
-			if (!filterInfo.empty())
-				mMenu.addWithDescription(_("EDIT DYNAMIC COLLECTION FILTERS"), filterInfo, nullptr, std::bind(&GuiGamelistOptions::editCollectionFilters, this));
-			else
-				mMenu.addEntry(_("EDIT DYNAMIC COLLECTION FILTERS"), false, std::bind(&GuiGamelistOptions::editCollectionFilters, this));
-		}
-		else
-			mMenu.addGroup(_("CUSTOM COLLECTION"));
-
-		mMenu.addEntry(_("DELETE COLLECTION"), false, std::bind(&GuiGamelistOptions::deleteCollection, this));
+		return file->getSystem()->getName();
 	}
-	else if ((!mSystem->isCollection() || mSystem->getName() == "all") && mSystem->getIndex(false) != nullptr)
-	{
-		mMenu.addGroup(_("COLLECTION"));
-		mMenu.addEntry(_("CREATE NEW DYNAMIC COLLECTION"), false, std::bind(&GuiGamelistOptions::createNewCollectionFilter, this));
-	}
+
+	return editingSystem;
 }

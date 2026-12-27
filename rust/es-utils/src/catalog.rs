@@ -1,0 +1,314 @@
+//! The catalog of the emulators and of the cores that ES can install, and the list of those that it installed. What
+//! could leave its folder, or be installed without being checked, is left out.
+
+use crate::json::{Json, Value};
+use crate::json_view::View;
+
+const FORMAT: i64 = 1;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    AppImage,
+    Archive,
+    Flatpak,
+}
+
+pub struct Build<'a> {
+    pub kind: Kind,
+    pub url: &'a [u8],
+    pub version: &'a [u8],
+    pub sha256: &'a [u8],
+    pub size: u64,
+    /// For an archive: what finds the program in it
+    pub program: &'a [u8],
+    /// For a Flatpak: its identifier, and where it comes from
+    pub reference: &'a [u8],
+    pub remote: &'a [u8],
+}
+
+pub struct Emulator<'a> {
+    pub id: &'a [u8],
+    pub name: &'a [u8],
+    pub description: &'a [u8],
+    pub homepage: &'a [u8],
+    pub license: &'a [u8],
+    pub logo: Vec<u8>,
+    pub systems: Vec<&'a [u8]>,
+    /// The programs that the emulator has when the system installed it
+    pub binaries: Vec<&'a [u8]>,
+    /// For this computer, the best one first. Never empty.
+    pub builds: Vec<Build<'a>>,
+}
+
+pub struct Core<'a> {
+    pub id: &'a [u8],
+    pub name: &'a [u8],
+    pub description: &'a [u8],
+    pub systems: Vec<&'a [u8]>,
+    pub url: &'a [u8],
+    pub version: &'a [u8],
+}
+
+/// Sorted by name
+#[derive(Default)]
+pub struct Catalog<'a> {
+    pub emulators: Vec<Emulator<'a>>,
+    pub cores: Vec<Core<'a>>,
+    /// The archive of the files that describe the cores
+    pub core_info: &'a [u8],
+}
+
+/// Identifiers are used in paths and in commands
+pub fn is_safe_id(id: &[u8]) -> bool {
+    let is_safe = |byte: &u8| byte.is_ascii_alphanumeric() || b"_-.".contains(byte);
+    (1..=128).contains(&id.len()) && !b".-".contains(&id[0]) && id.iter().all(is_safe)
+}
+
+fn is_https(url: &[u8]) -> bool {
+    url.starts_with(b"https://")
+}
+
+fn texts(list: View<'_>) -> Vec<&[u8]> {
+    let texts = list.items().filter(|item| item.is_text());
+    texts.map(View::text).collect()
+}
+
+/// A logo can be next to the catalog
+fn full_address(url: &[u8], catalog: &[u8]) -> Vec<u8> {
+    let has = |part: &[u8]| url.windows(part.len()).any(|other| other == part);
+    if is_https(url) {
+        return url.to_vec();
+    }
+    let slash = catalog.iter().rposition(|&byte| byte == b'/');
+    match slash {
+        Some(slash) if !url.is_empty() && !has(b"://") && !has(b"..") => {
+            [&catalog[..=slash], url].concat()
+        }
+        _ => Vec::new(),
+    }
+}
+
+fn build(json: View<'_>) -> Option<Build<'_>> {
+    let text = |name| json.get(name).text();
+    let kind = match text("type") {
+        b"flatpak" => Kind::Flatpak,
+        b"appimage" => Kind::AppImage,
+        b"archive" => Kind::Archive,
+        _ => return None, // from a later version of ES
+    };
+    let mut build = Build {
+        kind,
+        url: b"",
+        version: b"",
+        sha256: b"",
+        size: 0,
+        program: b"",
+        reference: b"",
+        remote: b"",
+    };
+    if kind == Kind::Flatpak {
+        build.reference = text("ref");
+        build.remote = match text("remote") {
+            b"" => b"flathub",
+            remote => remote,
+        };
+        return (is_safe_id(build.reference) && is_safe_id(build.remote)).then_some(build);
+    }
+    build.url = text("url");
+    build.version = text("version");
+    build.sha256 = text("sha256");
+    build.size = json.get("size").integer().unwrap_or(0);
+    build.program = text("exec");
+    let is_complete = kind != Kind::Archive || !build.program.is_empty();
+    let can_be_checked = is_https(build.url) && build.sha256.len() == 64;
+    (is_complete && can_be_checked).then_some(build)
+}
+
+/// Whatever the case: `melonDS` is not after all the capitals
+fn sort_key(name: &[u8]) -> Vec<u8> {
+    name.to_ascii_lowercase()
+}
+
+fn emulator<'a>(json: View<'a>, architecture: &str, url: &[u8]) -> Emulator<'a> {
+    let text = |name| json.get(name).text();
+    let mut binaries = texts(json.get("binaries"));
+    binaries.retain(|name| is_safe_id(name));
+    let builds = json.get("builds").get(architecture).items();
+    Emulator {
+        id: text("id"),
+        name: text("name"),
+        description: text("description"),
+        homepage: text("homepage"),
+        license: text("license"),
+        logo: full_address(text("logo"), url),
+        systems: texts(json.get("systems")),
+        binaries,
+        builds: builds.filter_map(build).collect(),
+    }
+}
+
+fn core<'a>(json: View<'a>, architecture: &str) -> Core<'a> {
+    let text = |name| json.get(name).text();
+    let build = json.get("builds").get(architecture);
+    Core {
+        id: text("id"),
+        name: text("name"),
+        description: text("description"),
+        systems: texts(json.get("systems")),
+        url: build.get("url").text(),
+        version: build.get("version").text(),
+    }
+}
+
+impl<'a> Catalog<'a> {
+    /// What this computer can start, from the document if it can be read. `url` is the address of the catalog. The
+    /// error is a sentence for the player.
+    pub fn read(root: Option<View<'a>>, architecture: &str, url: &[u8]) -> Result<Self, String> {
+        let root = root.filter(|root| root.is_object());
+        let root = root.ok_or("not a JSON object")?;
+        match root.get("format").integer() {
+            None => return Err("no format".to_string()),
+            Some(FORMAT) => {}
+            Some(format) => return Err(format!("unsupported catalog format {format}")),
+        }
+        let has_name = |id: &[u8], name: &[u8]| is_safe_id(id) && !name.is_empty();
+        let mut catalog = Self::default();
+        for json in root.get("standalone").items() {
+            let new = emulator(json, architecture, url);
+            let is_known = catalog.emulators.iter().any(|other| other.id == new.id);
+            if has_name(new.id, new.name) && !is_known && !new.builds.is_empty() {
+                catalog.emulators.push(new);
+            }
+        }
+        let cores = root.get("cores");
+        catalog.core_info = Some(cores.get("info").text())
+            .filter(|url| is_https(url))
+            .unwrap_or_default();
+        for json in cores.get("items").items() {
+            let new = core(json, architecture);
+            let is_known = catalog.cores.iter().any(|other| other.id == new.id);
+            if has_name(new.id, new.name) && !is_known && is_https(new.url) {
+                catalog.cores.push(new);
+            }
+        }
+        catalog
+            .emulators
+            .sort_by_cached_key(|emulator| sort_key(emulator.name));
+        catalog.cores.sort_by_cached_key(|core| sort_key(core.name));
+        Ok(catalog)
+    }
+}
+
+/// An emulator or a core that ES installed
+#[derive(Debug, PartialEq, Eq)]
+pub struct Installed<'a> {
+    pub is_core: bool,
+    pub id: &'a [u8],
+    pub kind: &'a [u8],
+    pub version: &'a [u8],
+    /// Empty for a Flatpak
+    pub path: &'a [u8],
+    /// For a Flatpak
+    pub reference: &'a [u8],
+    /// The command that starts it, empty for a core
+    pub command: Vec<&'a [u8]>,
+}
+
+const LISTS: [(bool, &str); 2] = [(false, "emulators"), (true, "cores")];
+
+/// What is in `installed.json`. The last one with an identifier is the right one.
+pub fn read_installed(root: View<'_>) -> Vec<Installed<'_>> {
+    let mut found = Vec::new();
+    for (is_core, list) in LISTS {
+        let items = root.get(list).fields();
+        let items = items.filter(|item| item.is_object() && is_safe_id(item.name()));
+        found.extend(items.map(|item| Installed {
+            is_core,
+            id: item.name(),
+            kind: item.get("type").text(),
+            version: item.get("version").text(),
+            path: item.get("path").text(),
+            reference: item.get("ref").text(),
+            command: texts(item.get("command")),
+        }));
+    }
+    found
+}
+
+pub fn write_installed(items: &[Installed]) -> Vec<u8> {
+    let mut json = Json::new();
+    let format = json.get_or_add(0, b"format");
+    json.set(format, Value::Integer(FORMAT));
+    for (is_core, list) in LISTS {
+        let list = json.get_or_add(0, list.as_bytes());
+        json.set(list, Value::Object(Vec::new()));
+        for item in items.iter().filter(|item| item.is_core == is_core) {
+            let entry = json.get_or_add(list, item.id);
+            for (name, text, is_needed) in [
+                ("type", item.kind, true),
+                ("version", item.version, true),
+                ("path", item.path, false),
+                ("ref", item.reference, false),
+            ] {
+                if is_needed || !text.is_empty() {
+                    let field = json.get_or_add(entry, name.as_bytes());
+                    json.set(field, Value::Text(text.to_vec()));
+                }
+            }
+            for argument in &item.command {
+                let command = json.get_or_add(entry, b"command");
+                let argument_node = json.push(command);
+                json.set(argument_node, Value::Text(argument.to_vec()));
+            }
+        }
+    }
+    let mut text = json.to_text(0, Some(2));
+    text.push(b'\n');
+    text
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn identifiers_cannot_leave_their_folder() {
+        for id in ["mupen64plus_next", "org.DolphinEmu.dolphin-emu"] {
+            assert!(is_safe_id(id.as_bytes()), "{id}");
+        }
+        for id in ["", "..", "-rf", "a/b", "a b", "a;b", "é"] {
+            assert!(!is_safe_id(id.as_bytes()), "{id}");
+        }
+    }
+
+    #[test]
+    fn address_of_a_logo() {
+        let full = |url: &str| {
+            String::from_utf8(full_address(
+                url.as_bytes(),
+                b"https://a.org/x/catalog.json",
+            ))
+        };
+        assert_eq!(full("logos/a.png").unwrap(), "https://a.org/x/logos/a.png");
+        assert_eq!(full("https://b.org/a.png").unwrap(), "https://b.org/a.png");
+        assert_eq!(full("http://b.org/a.png").unwrap(), "");
+        assert_eq!(full("../a.png").unwrap(), "");
+        assert_eq!(full("").unwrap(), "");
+    }
+
+    #[test]
+    fn installed_items_are_read_as_they_were_written() {
+        let item = |is_core, id| Installed {
+            is_core,
+            id,
+            kind: b"flatpak",
+            version: b"",
+            path: b"",
+            reference: b"org.a",
+            command: vec![b"flatpak", b"run"],
+        };
+        let items = [item(false, b"dolphin"), item(true, b"snes9x")];
+        let json = Json::parse(&write_installed(&items)).unwrap();
+        assert_eq!(read_installed(View::root(&json)), items);
+    }
+}

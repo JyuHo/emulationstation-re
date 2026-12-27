@@ -9,7 +9,7 @@
 
 #include <map>
 #include <string>
-#include <queue>
+#include <queue>   // not used here, but many files get them from this one
 #include <stack>
 
 namespace Utils
@@ -56,19 +56,14 @@ namespace Utils
 		};
 
 		typedef std::map<std::string, Value> ValueMap;
-		typedef std::queue<Value*> ValuePtrQueue;
-		typedef std::stack<Value> ValueStack;
-		typedef std::map<std::string, int> IntMap;
 
-	public:
+	  public:
+		// The engine is in Rust (rust/es-utils/src/expression.rs). Throws std::domain_error if the expression is wrong.
 		static MathExpr::Value evaluate(const char* expr, ValueMap* vars = 0, bool asColor = false);
 		static void performUnitTests();
 
-	private:
-		MathExpr() { };
-
-		static ValuePtrQueue toRPN(const char* expr, ValueMap* vars, bool asColor = false);
-		static std::string	 evaluateMethods(const std::string& expr, ValueMap* vars);
+	  private:
+		MathExpr() {};
 	};
 }
 

@@ -14,7 +14,9 @@
 #include "Paths.h"
 #include "SystemConf.h"
 #include "SystemData.h"
+#include "es_rust_installer.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 
 #include <map>
@@ -248,12 +250,11 @@ namespace bezelproject
 	void chooseSet(const std::string& system, bool isInstalled)
 	{
 		const std::string setting = system + ".bezel";
-		const std::string current = SystemConf::getInstance()->get(setting);
-		const bool isAutomatic = current.empty() || current == "AUTO" || current == "auto";
-		if (isInstalled ? !isAutomatic : current != SET_NAME)
+		std::string set;
+		if (!es_bezels_after(Utils::RustText::view(SystemConf::getInstance()->get(setting)), isInstalled, &set, Utils::RustText::append))
 			return;
 
-		SystemConf::getInstance()->set(setting, isInstalled ? SET_NAME : "");
+		SystemConf::getInstance()->set(setting, set);
 		SystemConf::getInstance()->saveSystemConf();
 	}
 }

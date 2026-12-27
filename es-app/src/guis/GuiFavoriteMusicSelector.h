@@ -2,27 +2,12 @@
 #ifndef ES_APP_GUIS_GUI_FAVORITE_MUSIC_SELECTOR_H
 #define ES_APP_GUIS_GUI_FAVORITE_MUSIC_SELECTOR_H
 
-#include "GuiComponent.h"
-#include <vector>
-#include <memory>
-
 class Window;
-class SwitchComponent;
 
-class GuiFavoriteMusicSelector : public GuiComponent
+// The page where the user chooses the favorite songs, in the music of the user and of the computer
+namespace GuiFavoriteMusicSelector
 {
-public:
-    GuiFavoriteMusicSelector(Window* window);
-    ~GuiFavoriteMusicSelector() override;
+	void open(Window* window);
+}
 
-    static void openSelectFavoriteSongs(Window* window, bool browseMusicMode = false, bool animate = false);
-
-private:
-    void save();
-
-    std::vector<std::pair<std::string, std::string>> mFiles;
-    std::vector<std::shared_ptr<SwitchComponent>> mSwitches;
-
-};
-
-#endif 
+#endif

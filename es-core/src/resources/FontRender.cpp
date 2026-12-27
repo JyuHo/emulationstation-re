@@ -23,6 +23,7 @@
 #include <hb-ft.h>
 #endif
 
+#include "renderers/VertexRust.h"
 #include "resources/FontInternal.h"
 
 void Font::renderTextCacheEx(TextCache* cache, const Transform4x4f& parentTrans, unsigned int mGlowSize, unsigned int mGlowColor, Vector2f& mGlowOffset, unsigned char mOpacity)
@@ -140,42 +141,8 @@ void Font::renderGradientTextCache(TextCache* cache, unsigned int colorTop, unsi
 		if (*it->textureIdPtr == 0)
 			continue;
 
-		std::vector<Renderer::Vertex> vxs;
-		vxs.resize(it->verts.size());
-
-		float maxY = -1;
-
-		for (int i = 0; i < (int)it->verts.size(); i += 6)
-			if (maxY == -1 || maxY < it->verts[i + 2].pos.y())
-				maxY = it->verts[i + 2].pos.y();
-
-		for (int i = 0; i < (int)it->verts.size(); i += 6)
-		{
-			float topOffset = it->verts[i + 1].pos.y();
-			float bottomOffset = it->verts[i + 2].pos.y();
-
-			float topPercent = (maxY == 0 ? 1.0 : topOffset / maxY);
-			float bottomPercent = (maxY == 0 ? 1.0 : bottomOffset / maxY);
-
-			const unsigned int colorT = Renderer::mixColors(colorTop, colorBottom, topPercent);
-			const unsigned int colorB = Renderer::mixColors(colorTop, colorBottom, bottomPercent);
-
-			vxs[i + 1] = it->verts[i + 1];
-			vxs[i + 1].col = colorT;
-
-			vxs[i + 2] = it->verts[i + 2];
-			vxs[i + 2].col = colorB;
-
-			vxs[i + 3] = it->verts[i + 3];
-			vxs[i + 3].col = colorT;
-
-			vxs[i + 4] = it->verts[i + 4];
-			vxs[i + 4].col = colorB;
-
-			// make duplicates of first and last vertex so this can be rendered as a triangle strip
-			vxs[i + 0] = vxs[i + 1];
-			vxs[i + 5] = vxs[i + 4];
-		}
+		std::vector<Renderer::Vertex> vxs(it->verts.size());
+		es_glyphs_gradient(Renderer::toRust(it->verts.data(), it->verts.size()), colorTop, colorBottom, reinterpret_cast<EsVertex*>(vxs.data()));
 
 		Renderer::bindTexture(*it->textureIdPtr);
 		Renderer::drawTriangleStrips(&vxs[0], vxs.size());

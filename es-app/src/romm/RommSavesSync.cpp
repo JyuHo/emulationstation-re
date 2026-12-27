@@ -1,6 +1,7 @@
 // Negotiation of a save synchronization: the local slots are described to the server, its operations
 // are applied (upload, download, delete, or a conflict resolved by the policy), and the session is
 // closed with the counts. The operations run sequentially, so a failure does not cancel the others.
+#include "es_rust.h"
 #include "romm/RommSavesInternal.h"
 
 #include "Log.h"
@@ -9,22 +10,38 @@
 #include "romm/RommCatalog.h"
 #include "romm/RommClient.h"
 #include "romm/RommConfig.h"
+#include "romm/RommJson.h"
 #include "romm/RommSaveLayout.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/JsonDocument.h"
+#include "utils/RustTexts.h"
 #include "utils/StringUtil.h"
-
-#include <rapidjson/document.h>
 
 #include <algorithm>
 #include <map>
 #include <mutex>
-#include <set>
 #include <string>
 #include <vector>
 
 namespace Romm
 {
 	using namespace SaveDetail;
+
+	// The request that describes the local slots. The games and emulators without a save are there too
+	static std::string negotiationRequest(const std::string& deviceId, const std::vector<SaveJob>& jobs, const std::vector<std::vector<LocalRef>>& refs, const std::vector<int32_t>& romIds, const std::vector<std::string>& emulators)
+	{
+		using Utils::RustText::view;
+
+		std::vector<EsRommLocalSave> saves;
+		for (size_t i = 0; i < jobs.size(); i++)
+			for (const auto& ref : refs[i])
+				saves.push_back({ jobs[i].romId, view(ref.fileName), view(ref.slot), view(ref.emulator), view(ref.hash), view(ref.updatedAt), ref.size });
+
+		const std::vector<EsText> names = Utils::RustText::views(emulators);
+		std::string body;
+		es_romm_sync_request(view(deviceId), { saves.data(), saves.size() }, { romIds.data(), romIds.size() }, { names.data(), names.size() }, &body, Utils::RustText::append);
+		return body;
+	}
 
 	// The negotiation sends one description per local slot and receives the operations to apply. A
 	// conflict follows the policy: skip records the first conflict for the dialog, keep-local uploads
@@ -40,16 +57,16 @@ namespace Romm
 
 		std::map<int, const SaveJob*> byRom;
 		std::vector<std::vector<LocalRef>> refs(jobs.size());
-		std::set<int> romIds;
-		std::set<std::string> emulators;
+		std::vector<int32_t> romIds;
+		std::vector<std::string> emulators;
 
 		for (size_t i = 0; i < jobs.size(); i++)
 		{
 			const SaveJob& job = jobs[i];
 			byRom[job.romId] = &job;
-			romIds.insert(job.romId);
-			emulators.insert(job.layout.emulator);
-			emulators.insert(emulatorOf(job));
+			romIds.push_back(job.romId);
+			emulators.push_back(job.layout.emulator);
+			emulators.push_back(emulatorOf(job));
 
 			std::string error;
 			if (!makeRefs(job, refs[i], error))
@@ -59,52 +76,7 @@ namespace Romm
 			}
 		}
 
-		std::string body = "{\"device_id\":";
-		if (config.deviceId.empty())
-			body += "null";
-		else
-			body += "\"" + Json::escape(config.deviceId) + "\"";
-
-		body += ",\"saves\":[";
-		bool firstSave = true;
-		for (size_t i = 0; i < jobs.size(); i++)
-		{
-			for (auto& ref : refs[i])
-			{
-				if (!firstSave)
-					body += ',';
-				firstSave = false;
-
-				body += "{\"rom_id\":" + std::to_string(jobs[i].romId) +
-				    ",\"file_name\":\"" + Json::escape(ref.fileName) + "\"" +
-				    ",\"slot\":\"" + Json::escape(ref.slot) + "\"" +
-				    ",\"emulator\":\"" + Json::escape(ref.emulator) + "\"" +
-				    ",\"content_hash\":\"" + Json::escape(ref.hash) + "\"" +
-				    ",\"updated_at\":\"" + Json::escape(ref.updatedAt) + "\"" +
-				    ",\"file_size_bytes\":" + std::to_string(ref.size) + "}";
-			}
-		}
-		body += "],\"rom_ids\":[";
-
-		bool firstRom = true;
-		for (int id : romIds)
-		{
-			if (!firstRom)
-				body += ',';
-			firstRom = false;
-			body += std::to_string(id);
-		}
-		body += "],\"emulators\":[";
-
-		bool firstEmulator = true;
-		for (auto& emulator : emulators)
-		{
-			if (!firstEmulator)
-				body += ',';
-			firstEmulator = false;
-			body += "\"" + Json::escape(emulator) + "\"";
-		}
-		body += "],\"restore_unlisted\":true}";
+		const std::string body = negotiationRequest(config.deviceId, jobs, refs, romIds, emulators);
 
 		RommClient client(config);
 		HttpResult res = client.postJson("/api/sync/negotiate", body, &cancel);
@@ -114,26 +86,25 @@ namespace Romm
 			return false;
 		}
 
-		rapidjson::Document doc;
-		doc.Parse(res.body.c_str());
-		if (doc.HasParseError() || !doc.IsObject() || !doc.HasMember("operations") || !doc["operations"].IsArray())
+		Utils::Json::Document doc;
+		if (!doc.parse(res.body) || !doc.root()["operations"].isArray())
 		{
 			message = _("INVALID SERVER RESPONSE");
 			return false;
 		}
 
-		long long sessionId = Json::integer(doc, "session_id", 0);
+		long long sessionId = Json::integer(doc.root(), "session_id", 0);
 		int completed = 0;
 		int failed = 0;
 		bool statesChanged = false;
 
-		for (auto& op : doc["operations"].GetArray())
+		for (const Utils::Json::Value& op : doc.root()["operations"].children())
 		{
 			if (cancel)
 				break;
 
 			std::string action = Json::str(op, "action");
-			int romId = (int)Json::integer(op, "rom_id", 0);
+			int romId = Json::smallInteger(op, "rom_id", 0);
 			long long saveId = Json::integer(op, "save_id", 0);
 			std::string slot = Json::str(op, "slot");
 			std::string fileName = Json::str(op, "file_name");
@@ -147,69 +118,62 @@ namespace Romm
 			                               { return j.romId == romId; }) -
 			    jobs.cbegin());
 
-			if (action == "no_op")
-				continue;
-
-			if (slot.empty())
-			{
-				LOG(LogInfo) << "RomM: save " << saveId << " of " << job.path << " has no slot, left as an archive";
-				continue;
-			}
-
-			if (action == "conflict")
-			{
-				if (policy == ConflictPolicy::Skip)
-				{
-					LOG(LogInfo) << "RomM: save conflict for " << job.path << " (" << slot << ")";
-					if (conflict.empty())
-					{
-						conflict.gamePath = job.path;
-						conflict.gameName = job.name;
-						conflict.remoteDate = Json::str(op, "server_updated_at");
-						const LocalRef* ref = findRef(refs[jobIndex], slot);
-						if (ref != nullptr)
-							conflict.localDate = ref->updatedAt;
-					}
-					conflict.count++;
-					continue;
-				}
-
-				if (policy == ConflictPolicy::KeepLocal && findRef(refs[jobIndex], slot) == nullptr)
-					action = "download";   // nothing local to keep
-				else
-					action = policy == ConflictPolicy::UseServer ? "download" : "upload";
-			}
+			const LocalRef* ref = findRef(refs[jobIndex], slot);
+			const EsRommStep step = es_romm_sync_step(Utils::RustText::view(action), Utils::RustText::view(slot), static_cast<uint8_t>(policy), ref != nullptr, canPlace(job, slot));
 
 			std::string error;
 			bool ok = false;
 
-			if ((action == "download" || action == "delete") && !canPlace(job, slot))
+			switch (step)
 			{
+			case ES_ROMM_NOTHING:
+				continue;
+
+			case ES_ROMM_ARCHIVE:
+				LOG(LogInfo) << "RomM: save " << saveId << " of " << job.path << " has no slot, left as an archive";
+				continue;
+
+			case ES_ROMM_CONFLICT:
+				LOG(LogInfo) << "RomM: save conflict for " << job.path << " (" << slot << ")";
+				if (conflict.empty())
+				{
+					conflict.gamePath = job.path;
+					conflict.gameName = job.name;
+					conflict.remoteDate = Json::str(op, "server_updated_at");
+					if (ref != nullptr)
+						conflict.localDate = ref->updatedAt;
+				}
+				conflict.count++;
+				continue;
+
+			case ES_ROMM_NO_PLACE:
 				LOG(LogInfo) << "RomM: no local save location for " << job.path << " (" << slot << "), skipped";
 				continue;
-			}
 
-			if (action == "upload")
-			{
-				const LocalRef* ref = findRef(refs[jobIndex], slot);
-				if (ref != nullptr)
-					ok = uploadSave(client, job, *ref, sessionId);
-				else
-					error = _("NO LOCAL SAVE TO UPLOAD");
-			}
-			else if (action == "download")
-			{
+			case ES_ROMM_UPLOAD:
+				ok = ref != nullptr && uploadSave(client, job, *ref, sessionId);
+				break;
+
+			case ES_ROMM_NOTHING_TO_UPLOAD:
+				error = _("NO LOCAL SAVE TO UPLOAD");
+				break;
+
+			case ES_ROMM_DOWNLOAD:
 				ok = downloadSave(client, job, refs[jobIndex], slot, saveId, fileName, sessionId, error);
-			}
-			else if (action == "delete")
-			{
+				break;
+
+			case ES_ROMM_DELETE:
 				ok = deleteLocal(job, refs[jobIndex], slot, error);
+				break;
+
+			case ES_ROMM_UNKNOWN:
+				break;
 			}
 
 			if (ok)
 			{
 				completed++;
-				if (action != "upload" && Utils::String::startsWith(slot, STATE_SLOT))
+				if (step != ES_ROMM_UPLOAD && Utils::String::startsWith(slot, STATE_SLOT))
 					statesChanged = true;
 			}
 			else

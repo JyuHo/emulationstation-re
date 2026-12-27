@@ -18,37 +18,12 @@ template <typename T>
 void TextListComponent<T>::onSizeChanged()
 {
 	IList<TextListData, T>::onSizeChanged();
-	updateCameraOffset();
+	updateRows();
+	es_text_list_follow(state());
 }
 
 template <typename T>
-void TextListComponent<T>::updateCameraOffset()
+void TextListComponent<T>::updateRows()
 {
-	auto rowHeight = getRowHeight();
-	auto totalHeight = rowHeight * mEntries.size();
-
-	// move the camera to scroll
-	if (totalHeight > mSize.y() && mCursor < (int)mEntries.size())
-	{
-		mCameraOffset = (rowHeight * mCursor) + ((rowHeight - mSize.y()) / 2.0f);
-
-		if (mCameraOffset < 0)
-			mCameraOffset = 0;
-		else if (mCameraOffset + mSize.y() > totalHeight)
-			mCameraOffset = totalHeight - mSize.y();
-	}
-	else
-		mCameraOffset = 0;
-}
-
-template <typename T>
-float TextListComponent<T>::getRowHeight() const
-{
-	return mLineCount > 0 ? (mSize.y() / (float)mLineCount) : (Math::max(mFont->getHeight(1.0), (float)mFont->getSize()) * mLineSpacing);
-}
-
-template <typename T>
-float TextListComponent<T>::getTotalRowHeight() const
-{
-	return getRowHeight() * mEntries.size();
+	es_text_list_set_rows(state(), mEntries.size(), mCursor);
 }

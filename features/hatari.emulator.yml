@@ -1,4 +1,4 @@
-# Options of the Hatari generator of es-launcher (es-launcher/src/hatari/HatariGenerator.cpp).
+# Options of the Hatari generator of es-launcher (rust/es-launch/src/hatari.rs).
 # The other Hatari options come from Batocera's hatari.emulator.yml.
 custom_features:
   hatari_cpu_clock:

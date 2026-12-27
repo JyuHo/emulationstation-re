@@ -1,12 +1,12 @@
 #include "guis/ViewerDocument.h"
 
 #include "ApiSystem.h"
+#include "es_rust_views.h"
 #include "renderers/Renderer.h"
 #include "utils/FileSystemUtil.h"
-#include "utils/StringUtil.h"
+#include "utils/RustTexts.h"
 #include "utils/ZipFile.h"
 
-#include <algorithm>
 #include <vector>
 
 namespace
@@ -16,20 +16,9 @@ namespace
 		const auto page = [path](int dpi)
 		{
 			return [path, dpi](size_t place)
-			{
-				const auto files = ApiSystem::getInstance()->extractPdfImages(path, static_cast<int>(place) + 1, 1, dpi);
-				return files.empty() ? std::string() : files[0];
-			};
+			{ return ApiSystem::getInstance()->extractPdfPage(path, static_cast<int>(place) + 1, dpi); };
 		};
 		return { static_cast<size_t>(ApiSystem::getInstance()->getPdfPageCount(path)), page(Renderer::isSmallScreen() ? 96 : 125), page(300) };
-	}
-
-	bool isPage(const std::string& name)
-	{
-		const std::string extension = Utils::String::toLower(Utils::FileSystem::getExtension(name));
-		const bool isPicture = extension == ".jpg" || extension == ".jpeg" || extension == ".png" || extension == ".webp";
-		// macOS adds a folder __MACOSX, with files that have the names of the pages
-		return isPicture && !Utils::String::startsWith(name, "__") && Utils::Zip::ZipFile::staysInFolder(name);
 	}
 
 	// A comic book is a ZIP file of pictures
@@ -40,11 +29,13 @@ namespace
 		if (!file.load(path))
 			return pages;
 
-		for (const auto& name : file.namelist())
-			if (isPage(name))
-				pages.push_back(name);
-		std::sort(pages.begin(), pages.end(), [](const std::string& a, const std::string& b)
-		    { return Utils::String::toLower(a) < Utils::String::toLower(b); });
+		const auto names = file.namelist();
+		const auto views = Utils::RustText::views(names);
+		std::vector<size_t> places;
+		es_comic_pages({ views.data(), views.size() }, &places, [](void* out, size_t place)
+		    { static_cast<std::vector<size_t>*>(out)->push_back(place); });
+		for (const size_t place : places)
+			pages.push_back(names[place]);
 		return pages;
 	}
 

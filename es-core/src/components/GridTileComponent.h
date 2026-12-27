@@ -3,129 +3,15 @@
 #define ES_CORE_COMPONENTS_GRID_TILE_COMPONENT_H
 
 #include "NinePatchComponent.h"
+#include "RustComponent.h"
 #include "ImageComponent.h"
 #include "TextComponent.h"
 #include "ThemeData.h"
 #include "resources/TextureResource.h"
 #include "renderers/Renderer.h"
+#include "es_rust_tile.h"
 
 class VideoComponent;
-
-struct GridImageProperties
-{
-  public:
-	GridImageProperties()
-	{
-		Loaded = false;
-		Visible = false;
-
-		reflexion = Vector2f::Zero();
-		pos = Vector2f(0.5f, 0.5f);
-		size = Vector2f(1.0f, 1.0f);
-		origin = Vector2f(0.5f, 0.5f);
-		color = colorEnd = 0xFFFFFFFF;
-		sizeMode = "maxSize";
-		roundCorners = 0;
-	}
-
-	void mixProperties(GridImageProperties& def, GridImageProperties& sel, float percent);
-	bool applyTheme(const ThemeData::ThemeElement* elem);
-
-	void updateImageComponent(ImageComponent* image, Vector2f offsetPos, Vector2f parentSize, bool disableSize = false)
-	{
-		if (image == nullptr)
-			return;
-
-		image->setPosition(offsetPos.x() + pos.x() * parentSize.x(), offsetPos.y() + pos.y() * parentSize.y());
-
-		if (!disableSize && sizeMode == "size")
-			image->setSize(size.x() * parentSize.x(), size.y() * parentSize.y());
-		else if (sizeMode == "minSize")
-			image->setMinSize(size.x() * parentSize.x(), size.y() * parentSize.y());
-		else
-			image->setMaxSize(size.x() * parentSize.x(), size.y() * parentSize.y());
-
-		image->setOrigin(origin);
-		image->setColorShift(color);
-		image->setColorShiftEnd(colorEnd);
-		image->setMirroring(reflexion);
-		image->setRoundCorners(roundCorners);
-		image->setCustomShader(customShader);
-	}
-
-	bool Loaded;
-	bool Visible;
-
-	Vector2f pos;
-	Vector2f size;
-	Vector2f origin;
-	Vector2f reflexion;
-
-	unsigned int color;
-	unsigned int colorEnd;
-
-	std::string sizeMode;
-
-	Renderer::ShaderInfo customShader;
-
-	float roundCorners;
-};
-
-struct GridTextProperties
-{
-  public:
-	GridTextProperties()
-	{
-		Loaded = false;
-		Visible = false;
-
-		pos = Vector2f(-1, -1);
-		size = Vector2f(1.0f, 0.30f);
-		color = 0xFFFFFFFF;
-		backColor = 0;
-		fontSize = 0;
-		glowColor = 0;
-		glowSize = 0;
-		autoScroll = false;
-		padding = Vector4f::Zero();
-	}
-
-	void mixProperties(GridTextProperties& def, GridTextProperties& sel, float percent);
-	bool applyTheme(const ThemeData::ThemeElement* elem);
-
-	void updateTextComponent(TextComponent* text, Vector2f parentSize, bool disableSize = false)
-	{
-		if (text == nullptr)
-			return;
-
-		text->setPosition(pos.x() * parentSize.x(), pos.y() * parentSize.y());
-		text->setSize(size.x() * parentSize.x(), size.y() * parentSize.y());
-		//	text->setPadding(padding);
-		text->setColor(color);
-		text->setBackgroundColor(backColor);
-		text->setGlowColor(glowColor);
-		text->setGlowSize(glowSize);
-		text->setAutoScroll(autoScroll);
-		text->setFont(fontPath, fontSize * Math::min(Renderer::getScreenHeight(), Renderer::getScreenWidth()));
-	}
-
-	bool Loaded;
-	bool Visible;
-
-	Vector2f pos;
-	Vector2f size;
-
-	unsigned int color;
-	unsigned int backColor;
-
-	unsigned int glowColor;
-	float glowSize;
-
-	std::string fontPath;
-	float fontSize;
-	bool autoScroll;
-	Vector4f padding;
-};
 
 struct GridNinePatchProperties
 {
@@ -181,31 +67,23 @@ struct GridNinePatchProperties
 	std::shared_ptr<TextureResource> mTexture;
 };
 
-struct GridTileProperties
+// What a look of a tile has besides its numbers (EsTileLook)
+struct GridTileAssets
 {
-	Vector2f Size;
-	Vector4f Padding;
-	std::string SelectionMode;
-
 	GridNinePatchProperties Background;
-
-	GridTextProperties Label;
-	GridImageProperties Image;
-	GridImageProperties Marquee;
-	GridImageProperties Favorite;
-	GridImageProperties Cheevos;
-	GridImageProperties ImageOverlay;
+	std::string FontPath;
+	Renderer::ShaderInfo Shaders[ES_TILE_PICTURES];
 };
 
 // Grid tile used by ImageGridComponent.
 //
 // A tile owns its background nine-patch, label and main image, and can
 // optionally create a marquee, a video overlay, favorite/cheevos badges and
-// a custom image overlay. Theme values are parsed into GridTileProperties
-// objects so the default, selected and video-playing states can be swapped
-// without reparsing the theme. Geometry, rendering and selection logic are
-// implemented in the companion GridTile*.cpp files.
-class GridTileComponent : public GuiComponent
+// a custom image overlay. Theme values are parsed into a look for each state
+// (default, selected, video playing). Rust goes from one look to another and
+// places the parts: rust/es-utils/src/tile_widget.rs. Rendering, theme and
+// selection are implemented in the companion GridTile*.cpp files.
+class GridTileComponent : public RustComponent
 {
   public:
 	GridTileComponent(Window* window);
@@ -223,7 +101,7 @@ class GridTileComponent : public GuiComponent
 	// Made this a static function because the ImageGridComponent need to know the default tile max size
 	// to calculate the grid dimension before it instantiate the GridTileComponents
 	static Vector2f getDefaultTileSize();
-	Vector2f getSelectedTileSize() const;
+	Vector2f getLargestSize() const;
 	bool isSelected() const;
 
 	void resetImages();
@@ -260,10 +138,6 @@ class GridTileComponent : public GuiComponent
 
 	bool isMinSizeTile();
 	bool hasMarquee();
-	void setIsDefaultImage(bool value = true)
-	{
-		mIsDefaultImage = value;
-	}
 
 	void forceMarquee(const std::string& path);
 
@@ -277,7 +151,7 @@ class GridTileComponent : public GuiComponent
 	void updateBindings(IBindable* bindable) override;
 	bool hasItemTemplate()
 	{
-		return mHasItemTemplate;
+		return mOptions->hasTemplate;
 	}
 
   private:
@@ -286,56 +160,48 @@ class GridTileComponent : public GuiComponent
 	void handleStoryBoard(bool activate);
 	void resetProperties();
 	void createVideo();
-	void createMarquee();
-	void createFavorite();
-	void createCheevos();
-	void createImageOverlay();
+	ImageComponent* createPicture(EsTilePart part);   // or the one that is there
+	void removePicture(EsTilePart part);
 	void stopVideo();
 
+	// The state that Rust keeps, once it knows the video
+	EsComponent* rustTile();
+
 	void resize();
+	void applyLook(EsTilePart part, const EsTileCurrent& now);
+	void placePicture(const EsTileCurrent& now);
+	void placeLabel(const EsTileCurrent& now);
+	void placeVideo(const EsTileCurrent& now);
+	void placeBackground(const EsTileCurrent& now);
+	void renderPictures(const Transform4x4f& trans);
 
 	bool applyThemeItemTemplate(const std::shared_ptr<ThemeData>& theme, const std::string& view, const ThemeData::ThemeElement* grid);
 	void applyThemeVideo(const std::shared_ptr<ThemeData>& theme, const std::string& view);
 	void applyThemeImages(const std::shared_ptr<ThemeData>& theme, const std::string& view);
+	void applyThemeImage(const std::shared_ptr<ThemeData>& theme, const std::string& view, EsTilePart part, const std::string& name);
 	void applyThemeTextAndBackground(const std::shared_ptr<ThemeData>& theme, const std::string& view, const std::string& element, unsigned int properties);
-	static void applyThemeToProperties(const ThemeData::ThemeElement* elem, GridTileProperties& properties);
-
-	GridTileProperties& getCurrentProperties(bool mixValues = true);
+	void applyThemeToLook(const ThemeData::ThemeElement* elem, EsTileKind kind);
+	bool applyThemeToPicture(const ThemeData::ThemeElement* elem, EsTileKind kind, EsTilePart part);
+	bool applyThemeToLabel(const ThemeData::ThemeElement* elem, EsTileKind kind);
 
 	TextComponent mLabel;
 
-	// bool mLabelVisible;
-	bool mLabelMerged;
-
 	NinePatchComponent mBackground;
 
-	GridTileProperties mDefaultProperties;
-	GridTileProperties mSelectedProperties;
-	GridTileProperties mMixedProperties;
-	GridTileProperties mVideoPlayingProperties;
+	EsTileOptions* mOptions;   // the looks
+	GridTileAssets mAssets[ES_TILE_KINDS];
 
 	std::string mCurrentMarquee;
 	std::string mCurrentPath;
 	std::string mVideoPath;
 
 	void setSelectedZoom(float percent);
-
-	float mSelectedZoomPercent;
-	bool mSelected;
-
-	bool mIsDefaultImage;
-
-	Vector3f mAnimPosition;
+	void keepSelected(bool startsVideo);
 
 	VideoComponent* mVideo;
-	ImageComponent* mImage;
-	ImageComponent* mMarquee;
-	ImageComponent* mFavorite;
-	ImageComponent* mCheevos;
-	ImageComponent* mImageOverlay;
+	ImageComponent* mPictures[ES_TILE_PICTURES] = {};
 
 	bool mHasStandardMarquee;
-	bool mHasItemTemplate;
 
 	bool mImageLoaded;
 };

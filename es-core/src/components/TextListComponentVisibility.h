@@ -9,7 +9,7 @@ void TextListComponent<T>::setOpacity(unsigned char opacity)
 {
 	IList<TextListData, T>::setOpacity(opacity);
 
-	if (!mItemTemplate.type.empty())
+	if (mOptions->hasTemplates)
 	{
 		for (unsigned int i = 0; i < mEntries.size(); i++)
 		{
@@ -26,7 +26,7 @@ void TextListComponent<T>::onShow()
 {
 	IList<TextListData, T>::onShow();
 
-	if (!mItemTemplate.type.empty())
+	if (mOptions->hasTemplates)
 	{
 		for (unsigned int i = 0; i < mEntries.size(); i++)
 		{
@@ -36,9 +36,7 @@ void TextListComponent<T>::onShow()
 		}
 	}
 
-	mMarqueeOffset = 0;
-	mMarqueeOffset2 = 0;
-	mMarqueeTime = 0;
+	es_text_list_stop_text(state());
 
 	mScrollbar.onCursorChanged();
 }
@@ -48,7 +46,7 @@ void TextListComponent<T>::onHide()
 {
 	IList<TextListData, T>::onHide();
 
-	if (!mItemTemplate.type.empty())
+	if (mOptions->hasTemplates)
 	{
 		for (unsigned int i = 0; i < mEntries.size(); i++)
 		{

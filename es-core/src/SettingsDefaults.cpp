@@ -56,7 +56,7 @@ void Settings::setDefaults()
 	mBoolMap["ShowControllerBattery"] = Settings::_ShowControllerBattery;
 	mIntMap["SystemVolume"] = 95;
 	mBoolMap["Overscan"] = false;
-	mStringMap["Language"] = "en_US";
+	mStringMap["Language"] = "";   // the one of the system
 	mStringMap["INPUT P1"] = "DEFAULT";
 	mStringMap["INPUT P2"] = "DEFAULT";
 	mStringMap["INPUT P3"] = "DEFAULT";
@@ -172,6 +172,7 @@ void Settings::setDefaults()
 	mBoolMap["StopMusicOnScreenSaver"] = true;
 
 	mBoolMap["RetroachievementsMenuitem"] = true;
+	mBoolMap["OnlineMenuitem"] = true;
 	mIntMap["ScreenSaverSwapImageTimeout"] = 10000;
 	mBoolMap["SlideshowScreenSaverStretch"] = false;
 	mBoolMap["SlideshowScreenSaverCustomImageSource"] = false;

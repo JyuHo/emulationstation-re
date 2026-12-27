@@ -20,6 +20,7 @@
 
 #include "Settings.h"
 #include "ImageGridComponent.h"
+#include "components/RustCanvas.h"
 
 #define VIDEODELAY 100
 
@@ -40,10 +41,7 @@ void GridTileComponent::update(int deltaTime)
 
 void GridTileComponent::renderBackground(const Transform4x4f& parentTrans)
 {
-	if (mHasItemTemplate)
-		return;
-
-	if (!mVisible)
+	if (mOptions->hasTemplate || !mVisible)
 		return;
 
 	Transform4x4f trans = parentTrans * getTransform();
@@ -61,29 +59,28 @@ void GridTileComponent::renderContent(const Transform4x4f& parentTrans, bool ren
 	if (!mVisible)
 		return;
 
-	bool isMaxSizing = getCurrentProperties().Image.sizeMode == "maxSize";
+	const auto picture = mPictures[ES_TILE_PICTURE];
+	const bool isInside = es_tile_fit(rustTile()) == ES_TILE_INSIDE;
 
-	if (!mImageLoaded && mImage != nullptr && mImage->getTextureSize() != Vector2i::Zero())
+	if (!mImageLoaded && picture != nullptr && picture->getTextureSize() != Vector2i::Zero())
 	{
-		if (isMaxSizing)
+		if (isInside)
 		{
-			mImage->onPaddingChanged();
+			picture->onPaddingChanged();
 			resize();
 		}
 		mImageLoaded = true;
 	}
 
-	Transform4x4f trans = parentTrans * getTransform();
+	if (renderBackground && (mImageLoaded || !isInside))
+		mBackground.render(parentTrans * getTransform());
 
-	if (renderBackground && ((isMaxSizing && mImageLoaded) || !isMaxSizing))
-		mBackground.render(trans);
-
-	auto rect = Renderer::getScreenRect(trans, mSize);
-
-	if (mRotation == 0 && trans.r0().y() == 0 && !Renderer::isVisibleOnScreen(rect))
+	const EsWidgetCanvas canvas = rustCanvas(this);
+	Transform4x4f trans;
+	if (!es_widget_render(rustTile(), rustNumbers(parentTrans), &canvas, &trans.r0().x()))
 		return;
 
-	if (mHasItemTemplate)
+	if (mOptions->hasTemplate)
 	{
 		for (auto child : mChildren)
 			if (child->isVisible() && child->getExtraType() == ExtraType::EXTRACHILDREN)
@@ -92,53 +89,36 @@ void GridTileComponent::renderContent(const Transform4x4f& parentTrans, bool ren
 		return;
 	}
 
-	auto& currentProperties = getCurrentProperties(false);
+	renderPictures(trans);
+}
 
-	bool isMinSize = !mIsDefaultImage && currentProperties.Image.sizeMode == "minSize";
-	if (isMinSize)
-	{
-		float padding = currentProperties.Padding.x();
-		float topPadding = currentProperties.Padding.y();
-		float bottomPadding = topPadding;
+// The picture or the video, what is under it, then all that is over it
+void GridTileComponent::renderPictures(const Transform4x4f& trans)
+{
+	const auto picture = mPictures[ES_TILE_PICTURE];
+	const auto overlay = mPictures[ES_TILE_OVERLAY];
+	const auto isShown = [](ImageComponent* image)
+	{ return image != nullptr && image->hasImage() && image->isVisible(); };
 
-		if (currentProperties.Label.Visible && !mLabelMerged)
-			bottomPadding = std::max((int)topPadding, (int)(mSize.y() * currentProperties.Label.size.y()));
+	const float refZindex = picture != nullptr ? picture->getZIndex() : (mVideo != nullptr ? mVideo->getZIndex() : 10.0f);
 
-		Transform4x4f tx = trans;
-		tx.translate(padding, topPadding);
-
-		int x = (int)Math::round(tx.translation()[0]);
-		int y = (int)Math::round(tx.translation()[1]);
-		int w = (int)Math::round((mSize.x() - 2 * padding) * tx.r0().x());
-		int h = (int)Math::round((mSize.y() - topPadding - bottomPadding) * tx.r1().y());
-
-		Renderer::pushClipRect(x, y, w, h);
-	}
-
-	float refZindex = mImage != nullptr ? mImage->getZIndex() : mVideo != nullptr ? mVideo->getZIndex()
-	                                                                              : 10.0f;
-
-	bool overlayDrawn = false;
-	if (mImageOverlay != nullptr && mImageOverlay->hasImage() && mImageOverlay->isVisible() && mImage != nullptr && mImageOverlay->getZIndex() < refZindex)
-	{
-		mImageOverlay->render(trans);
-		overlayDrawn = true;
-	}
+	const bool isOverlayUnder = isShown(overlay) && picture != nullptr && overlay->getZIndex() < refZindex;
+	if (isOverlayUnder)
+		overlay->render(trans);
 
 	for (auto child : mChildren)
 		if (child->isVisible() && child->getExtraType() == ExtraType::EXTRACHILDREN && child->getZIndex() < refZindex)
 			child->render(trans);
 
-	if (mImage != nullptr)
-	{
-		if (!isMinSize || !mSelected || mVideo == nullptr || !(mVideo->isPlaying() && !mVideo->isFading()))
-			mImage->render(trans);
-	}
+	const bool isMinSize = !mOptions->isDefaultPicture && isMinSizeTile();
+	const bool isVideoOver = isSelected() && mVideo != nullptr && mVideo->isPlaying() && !mVideo->isFading();
+	if (picture != nullptr && !(isMinSize && isVideoOver))
+		picture->render(trans);
 
-	if (mSelected && !mVideoPath.empty() && mVideo != nullptr)
+	if (isSelected() && !mVideoPath.empty() && mVideo != nullptr)
 		mVideo->render(trans);
 
-	if (!mLabelMerged && isMinSize)
+	if (es_tile_end_picture(state(), false))
 		Renderer::popClipRect();
 
 	std::vector<GuiComponent*> zOrdered;
@@ -147,28 +127,23 @@ void GridTileComponent::renderContent(const Transform4x4f& parentTrans, bool ren
 		if (child->isVisible() && child->getExtraType() == ExtraType::EXTRACHILDREN && child->getZIndex() >= refZindex)
 			zOrdered.push_back(child);
 
-	if (mMarquee != nullptr && mMarquee->hasImage())
-		zOrdered.push_back(mMarquee);
+	const auto marquee = mPictures[ES_TILE_MARQUEE];
+	if (marquee != nullptr && marquee->hasImage())
+		zOrdered.push_back(marquee);
 	else
 		zOrdered.push_back(&mLabel);
 
-	if (mFavorite != nullptr && mFavorite->hasImage() && mFavorite->isVisible())
-		zOrdered.push_back(mFavorite);
+	for (const auto image : { mPictures[ES_TILE_FAVORITE], mPictures[ES_TILE_CHEEVOS], isOverlayUnder ? nullptr : overlay })
+		if (isShown(image))
+			zOrdered.push_back(image);
 
-	if (mCheevos != nullptr && mCheevos->hasImage() && mCheevos->isVisible())
-		zOrdered.push_back(mCheevos);
-
-	if (mImageOverlay != nullptr && mImageOverlay->hasImage() && mImageOverlay->isVisible() && !overlayDrawn)
-		zOrdered.push_back(mImageOverlay);
-
-	if (zOrdered.size() > 1)
-		std::stable_sort(zOrdered.begin(), zOrdered.end(), [](GuiComponent* a, GuiComponent* b)
-		    { return b->getZIndex() > a->getZIndex(); });
+	std::stable_sort(zOrdered.begin(), zOrdered.end(), [](GuiComponent* a, GuiComponent* b)
+	    { return b->getZIndex() > a->getZIndex(); });
 
 	for (auto comp : zOrdered)
 		comp->render(trans);
 
-	if (mLabelMerged && isMinSize)
+	if (es_tile_end_picture(state(), true))
 		Renderer::popClipRect();
 }
 

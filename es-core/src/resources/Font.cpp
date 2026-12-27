@@ -66,7 +66,7 @@ size_t Font::getMemoryUsage() const
 	size_t memUsage = 0;
 
 	for (auto tex : mTextures)
-		memUsage += (tex->textureId != 0 ? tex->textureSize.x() * tex->textureSize.y() * 4 : 0);   // atlas bytes
+		memUsage += (tex->textureId != 0 ? tex->atlas.width * tex->atlas.height * 4 : 0);   // atlas bytes
 
 	for (auto it = mFaceCache.cbegin(); it != mFaceCache.cend(); it++)
 		memUsage += it->second->data.length;   // face file bytes
@@ -191,9 +191,7 @@ std::shared_ptr<Font> Font::get(int size, const std::string& path, bool menuScal
 Font::FontTexture::FontTexture()
 {
 	textureId = 0;
-	textureSize = Vector2i::Zero();
-	writePos = Vector2i::Zero();
-	rowHeight = 0;
+	atlas = {};
 }
 
 Font::FontTexture::~FontTexture()

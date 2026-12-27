@@ -1,176 +1,138 @@
-// Creation of new collections from the collections page: an empty collection, a dynamic one with a
-// text filter, or one of the folders the current theme provides. Creation reloads the system lists.
+// The new collections: an editable one is a list of games, and a dynamic one is a filter.
 #include "guis/GuiCollectionSystemsOptions.h"
 
 #include "CollectionSystemManager.h"
-#include "FileData.h"
+#include "FileFilterIndex.h"
 #include "GuiGamelistFilter.h"
 #include "LocaleES.h"
 #include "Settings.h"
 #include "SystemData.h"
 #include "Window.h"
-#include "components/OptionListComponent.h"
-#include "guis/GuiSettings.h"
 #include "guis/GuiTextEditPopup.h"
 #include "guis/GuiTextEditPopupKeyboard.h"
 #include "utils/StringUtil.h"
 #include "views/ViewController.h"
 
-#include <map>
-#include <string>
+namespace
+{
+	// Adds a collection to the ones that are shown
+	void showCollection(const std::string& name)
+	{
+		const std::string shown = Settings::getInstance()->getString("CollectionSystemsCustom");
+		Settings::getInstance()->setString("CollectionSystemsCustom", shown.empty() ? name : shown + "," + name);
+		Settings::getInstance()->saveFile();
+		CollectionSystemManager::get()->loadEnabledListFromSettings();
+		CollectionSystemManager::get()->updateSystemsList();
+	}
+
+	void closePages(Window* window)
+	{
+		while (window->peekGui() != nullptr && window->peekGui() != ViewController::get())
+			delete window->peekGui();
+	}
+
+	void openCollection(Window* window, SystemData* collection, const std::string& name)
+	{
+		window->renderSplashScreen();
+		CollectionSystemManager::get()->reloadCollection(name, false);
+		ViewController::get()->goToGameList(collection, true);
+		window->closeSplashScreen();
+	}
+
+	// They close the pages, the one that asked for it too
+	void createEditable(Window* window, const std::string& name)
+	{
+		SystemData* collection = CollectionSystemManager::get()->addNewCustomCollection(name);
+		showCollection(name);
+		ViewController::get()->reloadAll();
+		ViewController::get()->goToStart();
+		ViewController::get()->goToSystemView(collection);
+		CollectionSystemManager::get()->saveCustomCollection(collection);   // its file exists even without games
+
+		closePages(window);
+		openCollection(window, collection, name);
+	}
+
+	// It searches for its name. If the user typed it, the page of the filter follows instead
+	void createDynamic(Window* window, const std::string& name, bool isTyped)
+	{
+		CollectionFilter filter;
+		if (!isTyped)
+			filter.setTextFilter(Utils::String::toUpper(name));
+		filter.create(name);
+
+		SystemData* collection = CollectionSystemManager::get()->addNewCustomCollection(name);
+		showCollection(name);
+		ViewController::get()->reloadAll(nullptr, false);
+		ViewController::get()->goToStart();
+
+		closePages(window);
+
+		const auto collections = CollectionSystemManager::get()->getCustomCollectionSystems();
+		const auto it = collections.find(name);
+		if (!isTyped || it == collections.cend() || it->second.filteredIndex == nullptr)
+		{
+			openCollection(window, collection, name);
+			return;
+		}
+
+		auto* page = new GuiGamelistFilter(window, it->second.filteredIndex);
+		page->onFinalize([window, collection, name]
+		    { openCollection(window, collection, name); });
+		window->pushGui(page);
+	}
+}   // namespace
 
 void GuiCollectionSystemsOptions::addCollectionCreation()
 {
 	addGroup(_("CREATE CUSTOM COLLECTION"));
-
-	auto unusedFolders = CollectionSystemManager::get()->getUnusedSystemsFromTheme();
-
-	auto createCustomCollection = [this, unusedFolders](const std::string& label, bool dynamicCollection)
+	for (const bool isDynamic : { false, true })
 	{
-		auto window = mWindow;
+		const std::string title = isDynamic ? _("CREATE NEW DYNAMIC COLLECTION") : _("CREATE NEW EDITABLE COLLECTION");
+		addEntry(title, true, [this, title, isDynamic]
+		    { openCreation(title, isDynamic); });
+	}
+}
 
-		auto finalCreateCollection = [this, dynamicCollection, window](const std::string& newVal)
-		{
-			window->postToUiThread([this, newVal, dynamicCollection]()
-			    {
-				if (dynamicCollection)
-					createFilterCollection(newVal, true);
-				else
-					createCollection(newVal); });
-		};
-
-		if (unusedFolders.size() == 0)
-		{
-			if (Settings::getInstance()->getBool("UseOSK"))
-				mWindow->pushGui(new GuiTextEditPopupKeyboard(mWindow, _("New Collection Name"), "", finalCreateCollection, false));
-			else
-				mWindow->pushGui(new GuiTextEditPopup(mWindow, _("New Collection Name"), "", finalCreateCollection, false));
-
-			return;
-		}
-
-		auto s = new GuiSettings(mWindow, label);
-
-		s->addGroup(_("CREATE CUSTOM COLLECTION"));
-		s->addEntry(_("ENTER NAME"), true, [window, finalCreateCollection]
-		    {
-				if (Settings::getInstance()->getBool("UseOSK"))
-					window->pushGui(new GuiTextEditPopupKeyboard(window, _("New Collection Name"), "", finalCreateCollection, false));
-				else
-					window->pushGui(new GuiTextEditPopup(window, _("New Collection Name"), "", finalCreateCollection, false)); });
-
-		s->addGroup(_("CREATE FROM THEME"));
-
-		// add Custom Systems
-		for (auto it = unusedFolders.cbegin(); it != unusedFolders.cend(); it++)
-		{
-			const std::string& name = *it;
-			s->addEntry(Utils::String::toUpper(name), false, [name, this, dynamicCollection]
-			    {
-				// It deletes this page: the row must end its work before
-				mWindow->postToUiThread([name, this, dynamicCollection]
-				    {
-					if (dynamicCollection)
-						createFilterCollection(name, false);
-					else
-						createCollection(name); }); });
-		}
-
-		mWindow->pushGui(s);
+// The name is typed, or it is the one of a collection that the theme knows
+void GuiCollectionSystemsOptions::openCreation(const std::string& title, bool isDynamic)
+{
+	const auto ask = [this, isDynamic]
+	{
+		const auto onName = [this, isDynamic](const std::string& name)
+		{ create(name, isDynamic, true); };
+		if (Settings::getInstance()->getBool("UseOSK"))
+			mWindow->pushGui(new GuiTextEditPopupKeyboard(mWindow, _("New Collection Name"), "", onName, false));
+		else
+			mWindow->pushGui(new GuiTextEditPopup(mWindow, _("New Collection Name"), "", onName, false));
 	};
 
-	addEntry(_("CREATE NEW EDITABLE COLLECTION").c_str(), true, [createCustomCollection]
-	    { createCustomCollection(_("CREATE NEW EDITABLE COLLECTION"), false); });
-	addEntry(_("CREATE NEW DYNAMIC COLLECTION").c_str(), true, [createCustomCollection]
-	    { createCustomCollection(_("CREATE NEW DYNAMIC COLLECTION"), true); });
-}
-
-// An editable collection is a list of games saved by the user: the manager reserves a unique name,
-// the collection becomes the current view, and the page closes so the game list is visible.
-void GuiCollectionSystemsOptions::createCollection(const std::string& inName)
-{
-	std::string name = CollectionSystemManager::get()->getValidNewCollectionName(inName);
-	SystemData* newSys = CollectionSystemManager::get()->addNewCustomCollection(name);
-	customOptionList->add(name, name, true);
-
-	std::string outCustom = Utils::String::vectorToCommaString(customOptionList->getSelectedObjects());
-	updateSettings(outCustom);
-
-	ViewController::get()->goToSystemView(newSys);
-
-	// Make sure the physical file is created
-	CollectionSystemManager::get()->saveCustomCollection(newSys);
-
-	Window* window = mWindow;
-	while (window->peekGui() && window->peekGui() != ViewController::get())
-		delete window->peekGui();
-
-	window->renderSplashScreen();
-
-	CollectionSystemManager::get()->reloadCollection(name, false);
-	ViewController::get()->goToGameList(newSys, true);
-
-	window->closeSplashScreen();
-}
-
-// A dynamic collection keeps a filter instead of a game list. When editFilters is false the text
-// filter is the upper-cased name; when it is true the filter page opens on the new collection.
-void GuiCollectionSystemsOptions::createFilterCollection(const std::string& inName, bool editFilters)
-{
-	std::string name = CollectionSystemManager::get()->getValidNewCollectionName(inName);
-	if (name.empty())
-		return;
-
-	CollectionFilter cf;
-
-	if (!editFilters)
-		cf.setTextFilter(Utils::String::toUpper(name));
-
-	cf.create(name);
-
-	SystemData* newSys = CollectionSystemManager::get()->addNewCustomCollection(name);
-
-	std::string setting = Settings::getInstance()->getString("CollectionSystemsCustom");
-	setting = setting.empty() ? name : setting + "," + name;
-	if (Settings::getInstance()->setString("CollectionSystemsCustom", setting))
-		Settings::getInstance()->saveFile();
-
-	CollectionSystemManager::get()->loadEnabledListFromSettings();
-	CollectionSystemManager::get()->updateSystemsList();
-	ViewController::get()->reloadAll(nullptr, false);
-	ViewController::get()->goToStart();
-
-	std::map<std::string, CollectionSystemData> customCollections = CollectionSystemManager::get()->getCustomCollectionSystems();
-	auto customCollection = customCollections.find(name);
-	if (customCollection == customCollections.cend())
-		return;
-
-	Window* window = mWindow;
-
-	GuiComponent* topGui = window->peekGui();
-	if (topGui != nullptr)
-		window->removeGui(topGui);
-
-	while (window->peekGui() && window->peekGui() != ViewController::get())
-		delete window->peekGui();
-
-	if (!editFilters)
+	const auto themed = CollectionSystemManager::get()->getUnusedSystemsFromTheme();
+	if (themed.empty())
 	{
-		CollectionSystemManager::get()->reloadCollection(name, false);
-		ViewController::get()->goToGameList(newSys, true);
+		ask();
 		return;
 	}
 
-	GuiGamelistFilter* ggf = new GuiGamelistFilter(window, customCollection->second.filteredIndex);
+	auto* page = new GuiSettings(mWindow, title);
+	page->addGroup(_("CREATE CUSTOM COLLECTION"));
+	page->addEntry(_("ENTER NAME"), true, ask);
+	page->addGroup(_("CREATE FROM THEME"));
+	for (const std::string& name : themed)
+		page->addEntry(Utils::String::toUpper(name), false, [this, name, isDynamic]
+		    { create(name, isDynamic, false); });
+	mWindow->pushGui(page);
+}
 
-	ggf->onFinalize([name, newSys, window]()
+// It closes the pages: the row that asks for it must end its work before
+void GuiCollectionSystemsOptions::create(const std::string& name, bool isDynamic, bool isTyped)
+{
+	mWindow->postToUiThread([this, name, isDynamic, isTyped]
 	    {
-		window->renderSplashScreen();
-
-		CollectionSystemManager::get()->reloadCollection(name, false);						
-		ViewController::get()->goToGameList(newSys, true);
-
-		window->closeSplashScreen(); });
-
-	window->pushGui(ggf);
+		saveCollections();
+		const std::string freeName = CollectionSystemManager::get()->getValidNewCollectionName(name);
+		if (isDynamic)
+			createDynamic(mWindow, freeName, isTyped);
+		else
+			createEditable(mWindow, freeName); }, this);
 }

@@ -2,12 +2,14 @@
 #ifndef ES_APP_ROMM_ROMM_MEDIA_CACHE_INTERNAL_H
 #define ES_APP_ROMM_ROMM_MEDIA_CACHE_INTERNAL_H
 
+#include "es_rust.h"
 #include "romm/RommMediaCache.h"
 
 #include <atomic>
 #include <condition_variable>
 #include <deque>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <thread>
 #include <vector>
@@ -17,13 +19,11 @@
 // applyFetched runs back on the UI thread to refresh the game that is on screen.
 namespace Romm
 {
-	constexpr unsigned long long MB = 1024ULL * 1024ULL;
-	constexpr unsigned long long GB = 1024ULL * MB;
+	// The media type that the lists show, or -1
+	int shownImage(const RommConfig& config);
 
-	// Ranking helpers shared by the planner and the sizer: a rough size before the first download of
-	// a media type, and the order that decides what stays when the cache is full.
-	unsigned long long defaultSize(Media type);
-	bool ranksAbove(const MediaItem& a, const MediaItem& b);
+	// The disk that holds the cache, or nothing if it is not known
+	std::optional<EsRommDisk> cacheDisk();
 
 	namespace detail
 	{

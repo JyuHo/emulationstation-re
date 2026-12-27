@@ -45,7 +45,6 @@ public:
 	}
 
 	static void RegisterComponent(IWatcher* instance);
-	static void UnregisterComponent(IWatcher* instance);
 
 	static void RegisterNotify(IWatcherNotify* instance);
 	static void UnregisterNotify(IWatcherNotify* instance);
@@ -87,7 +86,5 @@ private:
 	
 	std::thread*									mThread;
 
-	void run();	
+	void run();
 };
-
-

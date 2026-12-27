@@ -13,6 +13,7 @@
 #include <vector>
 
 class ThemeStoryboard;
+struct EsThemeValue;
 
 // One parsed theme element: a type, its properties and any nested children.
 // The union keeps the common property types compact; the type tag selects the
@@ -55,6 +56,7 @@ class ThemeElement
 			i = 0;
 			type = PropertyType::String;
 		};
+		explicit Property(const EsThemeValue& value);   // of type Unknown without a value
 		Property(const Vector2f& value)
 		{
 			v = value;

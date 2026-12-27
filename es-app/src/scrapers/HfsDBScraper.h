@@ -10,11 +10,6 @@
 #include "scrapers/Scraper.h"
 #include "utils/TimeUtil.h"
 
-namespace pugi
-{
-class xml_document;
-}
-
 class HfsDBScraper : public Scraper
 {
 public:

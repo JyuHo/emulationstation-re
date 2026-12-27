@@ -1,70 +1,54 @@
 #include "guis/GuiMenuInternal.h"
 
-// Latency, achievements, netplay and shared option lists.
-//
-// Rows are created in display order. Each save callback writes the value it owns, so a page
-// stays independent from the rest of the menu.
+// The option lists that the computer fills: the video modes, and the shaders and filters that are installed.
+// The global settings, the systems and the games share them; "configName" is the start of their keys.
 
 void GuiMenuPages::openLatencyReductionConfiguration(Window* mWindow, const std::string& configName)
 {
-	GuiSettings* guiLatency = new GuiSettings(mWindow, _("LATENCY REDUCTION").c_str());
-
-	// run-ahead
-	auto runahead_enabled = std::make_shared<OptionListComponent<std::string>>(mWindow, _("RUN-AHEAD FRAMES"));
-	runahead_enabled->addRange({ { _("AUTO"), "" }, { _("NONE"), "0" }, { "1", "1" }, { "2", "2" }, { "3", "3" }, { "4", "4" }, { "5", "5" }, { "6", "6" } }, SystemConf::getInstance()->get(configName + ".runahead"));
-	guiLatency->addWithDescription(_("RUN-AHEAD FRAMES"), _("High numbers can result in visible jitter."), runahead_enabled);
-	guiLatency->addSaveFunc([configName, runahead_enabled]
-	    { SystemConf::getInstance()->set(configName + ".runahead", runahead_enabled->getSelected()); });
-
-	// second instance
-	auto secondinstance = std::make_shared<OptionListComponent<std::string>>(mWindow, _("USE SECOND INSTANCE FOR RUN-AHEAD"));
-	secondinstance->addRange({ { _("AUTO"), "" }, { _("ON"), "1" }, { _("OFF"), "0" } }, SystemConf::getInstance()->get(configName + ".secondinstance"));
-	guiLatency->addWithDescription(_("USE SECOND INSTANCE FOR RUN-AHEAD"), _("Can prevent audio skips on button presses."), secondinstance);
-	guiLatency->addSaveFunc([configName, secondinstance]
-	    { SystemConf::getInstance()->set(configName + ".secondinstance", secondinstance->getSelected()); });
-
-	// auto frame delay
-	auto video_frame_delay_auto = std::make_shared<OptionListComponent<std::string>>(mWindow, _("AUTOMATIC FRAME DELAY"));
-	video_frame_delay_auto->addRange({ { _("AUTO"), "" }, { _("ON"), "1" }, { _("OFF"), "0" } }, SystemConf::getInstance()->get(configName + ".video_frame_delay_auto"));
-	guiLatency->addWithDescription(_("AUTO FRAME DELAY"), _("Automatically decrease frame delay temporarily to prevent frame drops. Can introduce stuttering."), video_frame_delay_auto);
-	guiLatency->addSaveFunc([configName, video_frame_delay_auto]
-	    { SystemConf::getInstance()->set(configName + ".video_frame_delay_auto", video_frame_delay_auto->getSelected()); });
-
-	// variable refresh rate (freesync, gsync, etc.)
-	auto vrr_runloop_enable = std::make_shared<OptionListComponent<std::string>>(mWindow, _("VARIABLE REFRESH RATE (G-SYNC, FREESYNC)"));
-	vrr_runloop_enable->addRange({ { _("AUTO"), "" }, { _("ON"), "1" }, { _("OFF"), "0" } }, SystemConf::getInstance()->get(configName + ".vrr_runloop_enable"));
-	guiLatency->addWithDescription(_("VARIABLE REFRESH RATE"), _("Don't deviate from core requested timing. G-Sync, FreeSync, HDMI 2.1 VRR."), vrr_runloop_enable);
-	guiLatency->addSaveFunc([configName, vrr_runloop_enable]
-	    { SystemConf::getInstance()->set(configName + ".vrr_runloop_enable", vrr_runloop_enable->getSelected()); });
-
-	mWindow->pushGui(guiLatency);
+	auto page = new GuiSettings(mWindow, _("LATENCY REDUCTION").c_str());
+	page->addPart(EsSettingsPart::Latency, { .prefix = configName });
+	mWindow->pushGui(page);
 }
 
-void GuiMenuPages::openRetroachievementsSettings()
+void GuiMenuPages::addVideoModeOption(Window* window, GuiSettings* page, const std::string& configName)
 {
-	mWindow->pushGui(new GuiRetroAchievementsSettings(mWindow));
+	auto modes = createVideoResolutionModeOptionList(window, configName);
+	page->addWithDescription(_("VIDEO MODE"), _("Sets the display's resolution. Does not affect the rendering resolution."), modes);
+	page->addSaveFunc([modes, configName]
+	    { SystemConf::getInstance()->set(configName + ".videomode", modes->getSelected()); });
 }
 
-void GuiMenuPages::openNetplaySettings()
+// "label": translated. "key": where the chosen name is kept. There is no row if nothing is installed
+void GuiMenuPages::addInstalledOption(Window* window, GuiSettings* page, const std::string& label, const std::string& key, const std::vector<std::string>& names)
 {
-	mWindow->pushGui(new GuiNetPlaySettings(mWindow));
+	if (names.empty())
+		return;
+
+	const std::string current = SystemConf::getInstance()->get(key);
+	auto choices = std::make_shared<OptionListComponent<std::string>>(window, label, false);
+	choices->add(_("AUTO"), "auto", current.empty() || current == "auto");
+	choices->add(_("NONE"), "none", current == "none");
+	for (const auto& name : names)
+		choices->add(_(Utils::String::toUpper(name).c_str()), name, current == name);
+	if (!choices->hasSelection())
+		choices->selectFirstItem();
+
+	page->addWithLabel(label, choices);
+	page->addSaveFunc([choices, key]
+	    { SystemConf::getInstance()->set(key, choices->getSelected()); });
 }
 
-std::shared_ptr<OptionListComponent<std::string>> GuiMenuPages::createRatioOptionList(Window* window, const std::string& configname)
+// The empty names are for all the systems
+void GuiMenuPages::addShaderOption(Window* window, GuiSettings* page, const std::string& configName, const std::string& system, const std::string& emulator, const std::string& core)
 {
-	auto ratio_choice = std::make_shared<OptionListComponent<std::string>>(window, _("GAME ASPECT RATIO"), false);
-	std::string currentRatio = SystemConf::getInstance()->get(configname + ".ratio");
-	if (currentRatio.empty())
-		currentRatio = std::string("auto");
+	if (ApiSystem::getInstance()->isScriptingSupported(ApiSystem::SHADERS))
+		addInstalledOption(window, page, _("SHADER SET"), configName + ".shaderset", ApiSystem::getInstance()->getShaderList(system, emulator, core));
+}
 
-	std::map<std::string, std::string>* ratioMap = LibretroRatio::getInstance()->getRatio();
-	for (auto ratio = ratioMap->begin(); ratio != ratioMap->end(); ratio++)
-		ratio_choice->add(_(ratio->first.c_str()), ratio->second, currentRatio == ratio->second);
-
-	if (!ratio_choice->hasSelection())
-		ratio_choice->selectFirstItem();
-
-	return ratio_choice;
+void GuiMenuPages::addVideoFilterOption(Window* window, GuiSettings* page, const std::string& configName, const std::string& system, const std::string& emulator, const std::string& core)
+{
+	if (ApiSystem::getInstance()->isScriptingSupported(ApiSystem::VIDEOFILTERS))
+		addInstalledOption(window, page, _("VIDEO FILTER"), configName + ".videofilters", ApiSystem::getInstance()->getVideoFilterList(system, emulator, core));
 }
 
 std::shared_ptr<OptionListComponent<std::string>> GuiMenuPages::createVideoResolutionModeOptionList(Window* window, const std::string& configname, const std::string& configoptname, const std::string& output)

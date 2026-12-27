@@ -10,10 +10,12 @@
 #include <ctime>
 #include "utils/FileSystemUtil.h"
 #include "romm/RommConfig.h"
+#include "romm/RommJson.h"
 #include "romm/RommUrl.h"
 
 #include "HttpReq.h"
 #include "Log.h"
+#include "utils/JsonDocument.h"
 #include "utils/StringUtil.h"
 
 #include <chrono>
@@ -205,133 +207,20 @@ namespace Romm
 		if (result.cancelled)
 			return "cancelled";
 
-		rapidjson::Document doc;
-		doc.Parse(result.body.c_str());
-		if (!doc.HasParseError() && doc.IsObject() && doc.HasMember("detail"))
+		Utils::Json::Document doc;
+		if (doc.parse(result.body))
 		{
-			if (doc["detail"].IsString())
-				return doc["detail"].GetString();
+			const Utils::Json::Value detail = doc.root()["detail"];
+			if (detail.isText())
+				return Json::str(doc.root(), "detail");
 
-			if (doc["detail"].IsArray() && doc["detail"].Size() > 0 && doc["detail"][0].IsObject())
-				return Json::str(doc["detail"][0], "msg");
+			if (detail.isArray() && detail.size() > 0 && detail.children()[0].isObject())
+				return Json::str(detail.children()[0], "msg");
 		}
 
 		if (result.body.empty())
 			return "HTTP " + std::to_string(result.status);
 
 		return result.body.substr(0, 200);
-	}
-
-	namespace Json
-	{
-		std::string str(const rapidjson::Value& obj, const char* key)
-		{
-			if (!obj.IsObject())
-				return "";
-
-			auto it = obj.FindMember(key);
-			if (it == obj.MemberEnd() || !it->value.IsString())
-				return "";
-
-			return it->value.GetString();
-		}
-
-		long long integer(const rapidjson::Value& obj, const char* key, long long def)
-		{
-			if (!obj.IsObject())
-				return def;
-
-			auto it = obj.FindMember(key);
-			if (it == obj.MemberEnd())
-				return def;
-
-			if (it->value.IsInt64())
-				return it->value.GetInt64();
-
-			if (it->value.IsUint64())
-				return (long long)it->value.GetUint64();
-
-			if (it->value.IsDouble())
-				return (long long)it->value.GetDouble();
-
-			return def;
-		}
-
-		double number(const rapidjson::Value& obj, const char* key, double def)
-		{
-			if (!obj.IsObject())
-				return def;
-
-			auto it = obj.FindMember(key);
-			if (it == obj.MemberEnd() || !it->value.IsNumber())
-				return def;
-
-			return it->value.GetDouble();
-		}
-
-		bool boolean(const rapidjson::Value& obj, const char* key, bool def)
-		{
-			if (!obj.IsObject())
-				return def;
-
-			auto it = obj.FindMember(key);
-			if (it == obj.MemberEnd() || !it->value.IsBool())
-				return def;
-
-			return it->value.GetBool();
-		}
-
-		std::string join(const rapidjson::Value& obj, const char* key, const std::string& separator)
-		{
-			if (!obj.IsObject())
-				return "";
-
-			auto it = obj.FindMember(key);
-			if (it == obj.MemberEnd() || !it->value.IsArray())
-				return "";
-
-			std::string ret;
-			for (auto& item : it->value.GetArray())
-			{
-				if (!item.IsString())
-					continue;
-
-				if (!ret.empty())
-					ret += separator;
-
-				ret += item.GetString();
-			}
-
-			return ret;
-		}
-
-		std::string escape(const std::string& s)
-		{
-			std::string ret;
-			ret.reserve(s.size() + 8);
-
-			for (unsigned char c : s)
-			{
-				switch (c)
-				{
-				case '"':  ret += "\\\""; break;
-				case '\\': ret += "\\\\"; break;
-				case '\n': ret += "\\n"; break;
-				case '\r': ret += "\\r"; break;
-				case '\t': ret += "\\t"; break;
-				default:
-					if (c < 0x20)
-					{
-						char buf[8];
-						snprintf(buf, sizeof(buf), "\\u%04x", c);
-						ret += buf;
-					}
-					else
-						ret += (char)c;
-				}
-			}
-
-			return ret;
-		}
 	}
 }

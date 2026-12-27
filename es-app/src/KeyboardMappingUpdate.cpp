@@ -1,196 +1,42 @@
-// Edit of a loaded mapping: a trigger combination is either added, replaced or removed, and the
-// mouse mapping of a player is exclusive with the analog joysticks, so setting one clears the
-// joystick directions that would fight with it.
-#include "KeyboardMapping.h"
-#include "KeyboardMappingInternal.h"
+// Changes the mappings of a player. The rules are in Rust: rust/es-utils/src/key_editor.rs.
+#include "KeyboardMappingViews.h"
 
-#include "utils/StringUtil.h"
+#include "utils/RustTexts.h"
 
-#include <algorithm>
-#include <set>
-#include <string>
-#include <vector>
+using Utils::RustText::view;
 
-std::string KeyMappingFile::joinStrings(const std::set<std::string>& items)
+// call: gives the mappings of the player after the change, and tells whether there is one
+template <typename Call>
+bool KeyMappingFile::change(size_t player, const Call& call)
 {
-	std::string data;
-
-	for (const auto& line : items)
-	{
-		if (!data.empty())
-			data += ", ";
-
-		data += "\"" + line + "\"";
-	}
-
-	return data;
-};
-
-// An empty target set removes the mapping; an unchanged target set reports no change, so the
-// settings page can skip saving the file.
-bool KeyMappingFile::updateMapping(int player, const std::string& trigger, const std::set<std::string>& targets)
-{
-	if (trigger.empty())
+	KeyMappingFile changed;
+	KeyMappingViews mappings;
+	const PlayerMapping current = getPlayer(player);
+	mappings.add(0, current);
+	if (!call(mappings.get(), &changed))
 		return false;
 
-	while (player >= (int)players.size())
-		players.push_back(PlayerMapping());
-
-	PlayerMapping& pm = players[player];
-
-	for (auto it = pm.mappings.begin(); it != pm.mappings.end(); ++it)
-	{
-		if (it->triggerEquals(trigger))
-		{
-			if (targets.empty())
-			{
-				pm.mappings.erase(it);
-				return true;
-			}
-
-			if (joinStrings(it->targets) != joinStrings(targets))
-			{
-				it->targets = targets;
-				return true;
-			}
-
-			return false;
-		}
-	}
-
-	if (targets.size() == 0)
-		return false;
-
-	std::set<std::string> triggers;
-
-	for (const auto& s : Utils::String::splitAny(trigger, " +"))
-		if (!Utils::String::trim(s).empty())
-			triggers.insert(Utils::String::trim(s));
-
-	if (triggers.size() == 0)
-		return false;
-
-	KeyMapping km;
-	km.triggers = std::move(triggers);
-	km.type = "key";
-	km.targets = targets;
-	pm.mappings.push_back(km);
+	if (players.size() <= player)
+		players.resize(player + 1);
+	players[player] = changed.getPlayer(0);
 	return true;
 }
 
-std::string KeyMappingFile::getMouseMapping(int player)
+bool KeyMappingFile::setKeys(size_t player, const std::string& buttons, const std::set<std::string>& keys)
 {
-	if (player >= (int)players.size())
-		return "";
-
-	PlayerMapping& pm = players[player];
-	for (auto it = pm.mappings.begin(); it != pm.mappings.end(); ++it)
-		if (it->type == "mouse" && it->triggers.size() > 0)
-			return *(it->triggers.begin());
-
-	return "";
+	const auto texts = Utils::RustText::views(keys);
+	return change(player, [&](EsKeyMappings mappings, void* out)
+	    { return es_key_set_keys(mappings, view(buttons), { texts.data(), texts.size() }, out, addKeyMapping); });
 }
 
-void KeyMappingFile::clearAnalogJoysticksMappings(int player, const std::string& trigger)
+bool KeyMappingFile::setDescription(size_t player, const std::string& buttons, const std::string& description)
 {
-	if (player >= (int)players.size())
-		return;
-
-	// A combination goes too: without its stick, it would be for another button
-	auto& mappings = players[player].mappings;
-	const auto usesStick = [&trigger](const KeyMapping& mapping)
-	{
-		bool uses = false;
-		for (const auto& name : mapping.triggers)
-			uses |= Utils::String::startsWith(name, trigger);
-		return uses && mapping.type == "key";
-	};
-	mappings.erase(std::remove_if(mappings.begin(), mappings.end(), usesStick), mappings.end());
+	return change(player, [&](EsKeyMappings mappings, void* out)
+	    { return es_key_describe(mappings, view(buttons), view(description), out, addKeyMapping); });
 }
 
-bool KeyMappingFile::setMouseMapping(int player, const std::string& trigger)
+bool KeyMappingFile::setMouseMapping(size_t player, const std::string& stick)
 {
-	while (player >= (int)players.size())
-		players.push_back(PlayerMapping());
-
-	PlayerMapping& pm = players[player];
-
-	for (auto it = pm.mappings.begin(); it != pm.mappings.end(); ++it)
-	{
-		if (it->type == "mouse")
-		{
-			if (trigger.empty())
-			{
-				pm.mappings.erase(it);
-				return true;
-			}
-
-			it->triggers.clear();
-			it->triggers.insert(trigger);
-			it->targets.clear();
-
-			clearAnalogJoysticksMappings(player, trigger);
-
-			return true;
-		}
-	}
-
-	if (trigger.empty())
-		return false;
-
-	KeyMapping km;
-	km.triggers.insert(trigger);
-	km.type = "mouse";
-	pm.mappings.push_back(km);
-
-	clearAnalogJoysticksMappings(player, trigger);
-
-	return true;
-}
-
-bool KeyMappingFile::removeMapping(int player, const std::string& trigger)
-{
-	if (trigger.empty())
-		return false;
-
-	if (player >= (int)players.size())
-		return false;
-
-	PlayerMapping& pm = players[player];
-
-	for (auto it = pm.mappings.begin(); it != pm.mappings.end(); ++it)
-	{
-		if (it->triggerEquals(trigger))
-		{
-			pm.mappings.erase(it);
-			return true;
-		}
-	}
-
-	return false;
-}
-
-bool KeyMappingFile::updateMappingDescription(int player, const std::string& trigger, const std::string& description)
-{
-	if (trigger.empty())
-		return false;
-
-	if (player >= (int)players.size())
-		return false;
-
-	PlayerMapping& pm = players[player];
-
-	for (auto it = pm.mappings.begin(); it != pm.mappings.end(); ++it)
-	{
-		if (it->triggerEquals(trigger))
-		{
-			if (it->description != description)
-			{
-				it->description = description;
-				return true;
-			}
-		}
-	}
-
-	return false;
+	return change(player, [&](EsKeyMappings mappings, void* out)
+	    { return es_key_set_mouse(mappings, view(stick), out, addKeyMapping); });
 }

@@ -65,7 +65,7 @@ void WebImageComponent::resize()
 	if (mBusyAnim != nullptr)
 	{
 		if (mSize.x() == 0)
-			mBusyAnim->setSize(mTargetSize);
+			mBusyAnim->setSize(getTargetSize());
 		else
 			mBusyAnim->setSize(mSize);
 	}

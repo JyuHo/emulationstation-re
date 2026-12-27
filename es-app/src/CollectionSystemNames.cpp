@@ -1,8 +1,10 @@
 #include "CollectionSystemManager.h"
 #include "CollectionSystemInternal.h"
 
+#include "es_rust.h"
 #include "guis/GuiInfoPopup.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "views/gamelist/IGameListView.h"
 #include "views/ViewController.h"
@@ -14,7 +16,6 @@
 #include "SystemData.h"
 #include "ThemeData.h"
 #include "LocaleES.h"
-#include <pugixml/src/pugixml.hpp>
 #include <fstream>
 #include "Gamelist.h"
 #include "views/gamelist/ISimpleGameListView.h"
@@ -23,61 +24,25 @@
 #include "Genres.h"
 #include "Paths.h"
 
-std::string CollectionSystemManager::getValidNewCollectionName(const std::string& inName, int index)
+std::string CollectionSystemManager::getValidNewCollectionName(const std::string& inName)
 {
-	std::string name = inName;
+	// The themes have a folder for each of them
+	std::vector<std::string> names = getSystemsFromConfig();
+	for (const auto& folders : { getCollectionThemeFolders(false), getCollectionThemeFolders(true), getUserCollectionThemeFolders() })
+		names.insert(names.cend(), folders.cbegin(), folders.cend());
+	for (const auto& decl : mCollectionSystemDeclsIndex)
+		names.push_back(decl.first);
 
-	if (index == 0)
-	{
-		size_t remove = std::string::npos;
+	std::vector<EsText> used;
+	used.reserve(names.size());
+	for (const std::string& name : names)
+		used.push_back(Utils::RustText::view(name));
 
-		// get valid name
-		while ((remove = name.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-[]() ")) != std::string::npos)
-		{
-			name.erase(remove, 1);
-		}
-	}
-	else
-	{
-		name += " (" + std::to_string(index) + ")";
-	}
-
-	if (name == "")
-	{
-		name = "New Collection";
-	}
-
+	std::string name;
+	es_collection_new_name(Utils::RustText::view(inName), { used.data(), used.size() }, &name, Utils::RustText::append);
 	if (name != inName)
-	{
 		LOG(LogInfo) << "Had to change name, from: " << inName << " to: " << name;
-	}
 
-	// get used systems in es_systems.cfg
-	std::vector<std::string> systemsInUse = getSystemsFromConfig();
-	// get folders assigned to custom collections
-	std::vector<std::string> autoSys = getCollectionThemeFolders(false);
-	// get folder assigned to custom collections
-	std::vector<std::string> customSys = getCollectionThemeFolders(true);
-	// get folders assigned to user collections
-	std::vector<std::string> userSys = getUserCollectionThemeFolders();
-	// add them all to the list of systems in use
-	systemsInUse.insert(systemsInUse.cend(), autoSys.cbegin(), autoSys.cend());
-	systemsInUse.insert(systemsInUse.cend(), customSys.cbegin(), customSys.cend());
-	systemsInUse.insert(systemsInUse.cend(), userSys.cbegin(), userSys.cend());
-	for (auto sysIt = systemsInUse.cbegin(); sysIt != systemsInUse.cend(); sysIt++)
-	{
-		if (*sysIt == name)
-		{
-			if (index > 0)
-			{
-				name = name.substr(0, name.size() - 3 - std::to_string(index).size());   // " (1)"
-			}
-			return getValidNewCollectionName(name, index + 1);
-		}
-	}
-	// if it matches one of the custom collections reserved names
-	if (mCollectionSystemDeclsIndex.find(name) != mCollectionSystemDeclsIndex.cend())
-		return getValidNewCollectionName(name, index + 1);
 	return name;
 }
 

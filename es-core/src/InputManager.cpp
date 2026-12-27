@@ -6,7 +6,7 @@
 #include "utils/Platform.h"
 #include "Scripting.h"
 #include "Window.h"
-#include <pugixml/src/pugixml.hpp>
+#include "utils/XmlDocument.h"
 #include <SDL3/SDL.h>
 #include <iostream>
 #include <assert.h>
@@ -104,41 +104,35 @@ void InputManager::doOnFinish()
 		return;
 
 	std::string path = getConfigPath();
-	pugi::xml_document doc;
+	if (!Utils::FileSystem::exists(path))
+		return;
 
-	if (Utils::FileSystem::exists(path))
+	Utils::Xml::Document doc;
+	std::string error;
+	if (!doc.read(path, error))
 	{
-		pugi::xml_parse_result result = doc.load_file(WINSTRINGW(path).c_str());
-		if (!result)
-		{
-			LOG(LogError) << "Error parsing input config: " << result.description();
-		}
-		else
-		{
-			pugi::xml_node root = doc.child("inputList");
-			if (root)
-			{
-				root = root.find_child_by_attribute("inputAction", "type", "onfinish");
-				if (root)
-				{
-					for (pugi::xml_node command = root.child("command"); command;
-					    command = command.next_sibling("command"))
-					{
-						std::string tocall = command.text().get();
+		LOG(LogError) << "Error parsing input config: " << error;
+		return;
+	}
 
-						LOG(LogInfo) << "	" << tocall;
-						std::cout << "==============================================\ninput config finish command:\n";
-						int exitCode = Utils::Platform::ProcessStartInfo(tocall).run();
-						std::cout << "==============================================\n";
+	for (const auto& action : doc.root().child("inputList").children("inputAction"))
+	{
+		if (action.attribute("type") != "onfinish")
+			continue;
 
-						if (exitCode != 0)
-						{
-							LOG(LogWarning) << "...launch terminated with nonzero exit code " << exitCode << "!";
-						}
-					}
-				}
-			}
+		for (const auto& command : action.children("command"))
+		{
+			std::string tocall = command.text();
+
+			LOG(LogInfo) << "	" << tocall;
+			std::cout << "==============================================\ninput config finish command:\n";
+			int exitCode = Utils::Platform::ProcessStartInfo(tocall).run();
+			std::cout << "==============================================\n";
+
+			if (exitCode != 0)
+				LOG(LogWarning) << "...launch terminated with nonzero exit code " << exitCode << "!";
 		}
+		return;   // only the first one
 	}
 }
 

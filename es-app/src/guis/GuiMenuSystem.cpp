@@ -10,59 +10,8 @@ void GuiMenuPages::openSystemSettings()
 	Window* window = mWindow;
 
 	auto s = new GuiSettings(mWindow, _("SYSTEM SETTINGS").c_str());
-	bool isFullUI = UIModeController::getInstance()->isUIModeFull();
-
-	s->addGroup(_("SYSTEM"));
-
-	// System informations
-	s->addEntry(_("INFORMATION"), true, [this]
-	    { openSystemInformations(); });
-
-	addSystemLanguageOptions(s);
-	addSystemKeyboardOptions(s);
-	addSystemTimezoneOptions(s);
-	addSystemPowerOptions(s);
-	addSystemUIModeOptions(s);
-	addSystemBrightnessOptions(s);
-	addSystemAudioOptions(s);
-
-	if (!ApiSystem::getInstance()->isScriptingSupported(ApiSystem::GAMESETTINGS))
-	{
-		// Retroachievements
-		if (ApiSystem::getInstance()->isScriptingSupported(ApiSystem::RETROACHIVEMENTS))
-			s->addEntry(_("RETROACHIEVEMENTS SETTINGS"), true, [this]
-			    { openRetroachievementsSettings(); });
-
-		if (SystemData::isNetplayActivated() && ApiSystem::getInstance()->isScriptingSupported(ApiSystem::NETPLAY))
-			s->addEntry(_("NETPLAY SETTINGS"), true, [this]
-			    { openNetplaySettings(); }, "iconNetplay");
-
-		if (ApiSystem::getInstance()->isScriptingSupported(ApiSystem::BIOSINFORMATION))
-		{
-			s->addEntry(_("MISSING BIOS CHECK"), true, [this]
-			    { openMissingBiosSettings(); });
-			s->addSwitch(_("CHECK BIOS FILES BEFORE RUNNING A GAME"), "CheckBiosesAtLaunch", true);
-		}
-	}
-
-	if (isFullUI)
-	{
-		s->addGroup(_("ROMM"));
-		s->addSwitch(_("ENABLE ROMM INTEGRATION"),
-		    _("Connect to a RomM server and use its library as a game source."),
-		    Romm::CONF_ENABLED, false, [s]
-		    { s->setVariable("reloadGuiMenu", true); });
-	}
-
-	if (isFullUI)
-	{
-		s->addGroup(_("ADVANCED"));
-	}
-
-	// Developer options
-	if (isFullUI)
-		s->addEntry(_("FRONTEND DEVELOPER OPTIONS"), true, [this]
-		    { openDeveloperSettings(); });
+	s->addPart(EsSettingsPart::System, { .open = [this, s](EsRowAction action)
+	                                       { addSystemRow(s, action); } });
 
 	auto pthis = this;
 	s->onFinalize([s, pthis, window]
@@ -83,6 +32,46 @@ void GuiMenuPages::openSystemSettings()
 		} });
 
 	mWindow->pushGui(s);
+}
+
+// The rows that Rust does not make, and the pages that the entries open
+void GuiMenuPages::addSystemRow(GuiSettings* s, EsRowAction action)
+{
+	switch (action)
+	{
+	case EsRowAction::Information:
+		openSystemInformations();
+		break;
+	case EsRowAction::Language:
+		addSystemLanguageOptions(s);
+		break;
+	case EsRowAction::Keyboard:
+		addSystemKeyboardOptions(s);
+		break;
+	case EsRowAction::TimeZone:
+		addSystemTimezoneOptions(s);
+		break;
+	case EsRowAction::PowerSaver:
+		addSystemPowerOptions(s);
+		break;
+	case EsRowAction::InterfaceMode:
+		addSystemUIModeOptions(s);
+		break;
+	case EsRowAction::Brightness:
+		addSystemBrightnessOptions(s);
+		break;
+	case EsRowAction::AudioOutput:
+		addSystemAudioOptions(s);
+		break;
+	case EsRowAction::MissingBios:
+		openMissingBiosSettings();
+		break;
+	case EsRowAction::Developer:
+		openDeveloperSettings();
+		break;
+	default:
+		break;
+	}
 }
 
 void GuiMenuPages::addSystemUIModeOptions(GuiSettings* s)

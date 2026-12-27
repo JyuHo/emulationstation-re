@@ -1,160 +1,129 @@
-// List of the emulator catalog: one row per emulator or core of the selected tab, with its state,
-// version, systems and queue marker. The helpers below format the details shared by those rows.
+// The rows of the emulator catalog: one for each emulator or core of the tab. What they say is in Rust:
+// rust/es-utils/src/installer_rows.rs
 #include "guis/GuiEmulatorCatalog.h"
-#include "guis/GuiEmulatorCatalogInternal.h"
+#include "guis/EmulatorCatalogRows.h"
 
-#include "LocaleES.h"
 #include "catalog/CatalogInstaller.h"
 #include "utils/FileSystemUtil.h"
+#include "guis/InstallerTexts.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 
-#include <string>
-#include <vector>
-
 using namespace catalog;
+using Utils::RustText::text;
+using Utils::RustText::view;
+
+enum CatalogTab
+{
+	TAB_STANDALONE,
+	TAB_CORES,
+};
 
 namespace GuiEmulatorCatalogDetail
 {
-	std::string buildText(const Build* build)
-	{
-		if (build == nullptr)
-			return _("Requires Flatpak");
-
-		if (build->type == BuildType::Flatpak)
-			return "Flatpak  " + build->ref;
-
-		std::string text = (build->type == BuildType::AppImage ? "AppImage" : _("Archive")) + std::string("  ") + build->version;
-		if (build->size > 0)
-			text += _U("    ") + Utils::FileSystem::megaBytesToString(build->size / (1024 * 1024));
-		return text;
-	}
-
-}   // namespace GuiEmulatorCatalogDetail
-
-using GuiEmulatorCatalogDetail::buildText;
-
-namespace
-{
-	std::string stateText(State state)
+	EsInstallState shown(State state)
 	{
 		switch (state)
 		{
 		case State::Installed:
-			return _("INSTALLED");
+			return EsInstallState::Installed;
 		case State::UpdateAvailable:
-			return _("UPDATE AVAILABLE");
+			return EsInstallState::UpdateAvailable;
 		case State::System:
-			return _("INSTALLED BY THE SYSTEM");
+			return EsInstallState::System;
 		default:
-			return _("NOT INSTALLED");
+			return EsInstallState::Available;
 		}
 	}
 
-	std::string systemsText(const std::vector<std::string>& systems)
+	static EsInstallBuildKind kindOf(BuildType type)
 	{
-		if (systems.empty())
-			return "";
-
-		return _U("  ") + Utils::String::join(systems, ", ");
+		switch (type)
+		{
+		case BuildType::AppImage:
+			return EsInstallBuildKind::AppImage;
+		case BuildType::Flatpak:
+			return EsInstallBuildKind::Flatpak;
+		default:
+			return EsInstallBuildKind::Archive;
+		}
 	}
 
-	bool isPending(int install, int uninstall, const std::string& id)
+	ShownBuild::ShownBuild(const Build* build)
+	    : mBuild({ EsInstallBuildKind::None, view(""), view("") })
 	{
-		return ContentInstaller::IsInQueue((ContentInstaller::ContentType)install, id) ||
-		    ContentInstaller::IsInQueue((ContentInstaller::ContentType)uninstall, id);
-	}
-}   // namespace
+		if (build == nullptr)
+			return;
 
-// The details of a row combine the state, the description, the preferred build and the systems; a
-// queued item only says so, since its version may change before the download starts.
-void GuiEmulatorCatalog::loadList()
+		if (build->size > 0)
+			mSize = Utils::FileSystem::megaBytesToString(build->size / (1024 * 1024));
+		mBuild = { kindOf(build->type), view(build->type == BuildType::Flatpak ? build->ref : build->version), view(mSize) };
+	}
+
+	std::string ShownBuild::text() const
+	{
+		std::string text;
+		es_build_text(&mBuild, &text, sayInstallerText);
+		return text;
+	}
+}   // namespace GuiEmulatorCatalogDetail
+
+static InstallerItem makeItem(const std::string& id, const std::string& name, const EsInstallProgram& program)
 {
-	int idx = mList->getCursorIndex();
-	mList->clear();
+	InstallerItem item;
+	item.id = id;
+	item.title = name;
+	item.isPending = program.isPending;
+	item.sign = text(es_installer_sign(program.state, program.isPending, false));
+	es_program_details(&program, &item.details, sayInstallerText);
+	return item;
+}
 
-	const auto& theme = ThemeData::getMenuTheme();
-	int count = 0;
+InstallerItem GuiEmulatorCatalog::itemOf(const Emulator& emulator) const
+{
+	const bool isPending = ContentInstaller::IsInQueue(ContentInstaller::CONTENT_EMULATOR_INSTALL, emulator.id) || ContentInstaller::IsInQueue(ContentInstaller::CONTENT_EMULATOR_UNINSTALL, emulator.id);
+	const GuiEmulatorCatalogDetail::ShownBuild build(preferredBuild(emulator, CatalogInstaller::isFlatpakAvailable()));
+	const std::string systems = Utils::String::join(emulator.systems, ", ");
+	const auto state = GuiEmulatorCatalogDetail::shown(CatalogInstaller::state(emulator, mInstalled));
 
-	auto addRow = [&](const std::shared_ptr<GuiEmulatorCatalogEntry>& entry, bool pending, const std::function<void()>& onAccept)
+	InstallerItem item = makeItem(emulator.id, emulator.name, { state, isPending, view(emulator.description), build.get(), view(""), view(systems) });
+	item.picture = emulator.logo;
+	return item;
+}
+
+InstallerItem GuiEmulatorCatalog::itemOf(const Core& core) const
+{
+	const bool isPending = ContentInstaller::IsInQueue(ContentInstaller::CONTENT_CORE_INSTALL, core.id) || ContentInstaller::IsInQueue(ContentInstaller::CONTENT_CORE_UNINSTALL, core.id);
+	const std::string systems = Utils::String::join(core.systems, ", ");
+	const auto state = GuiEmulatorCatalogDetail::shown(CatalogInstaller::state(core, mInstalled));
+	return makeItem(core.id, core.name, { state, isPending, view(""), nullptr, view(core.version), view(systems) });
+}
+
+std::vector<InstallerItem> GuiEmulatorCatalog::getItems(int tab)
+{
+	std::vector<InstallerItem> items;
+	if (!mCatalog)
+		return items;
+
+	if (tab == TAB_STANDALONE)
+		for (const auto& emulator : mCatalog->emulators)
+			items.push_back(itemOf(emulator));
+	else
+		for (const auto& core : mCatalog->cores)
+			items.push_back(itemOf(core));
+	return items;
+}
+
+void GuiEmulatorCatalog::open(int tab, const InstallerItem& item)
+{
+	if (!mCatalog)
+		return;
+
+	if (tab == TAB_STANDALONE)
 	{
-		ComponentListRow row;
-		row.addElement(entry, true);
-		if (!pending)
-			row.makeAcceptInputHandler(onAccept);
-
-		mList->addRow(row, count == idx);
-		count++;
-	};
-
-	if (mCatalog && mTab == TAB_STANDALONE)
-	{
-		bool flatpak = CatalogInstaller::isFlatpakAvailable();
-
-		for (auto& emu : mCatalog->emulators)
-		{
-			auto state = CatalogInstaller::state(emu, mInstalled);
-			bool pending = isPending(ContentInstaller::CONTENT_EMULATOR_INSTALL, ContentInstaller::CONTENT_EMULATOR_UNINSTALL, emu.id);
-
-			std::string details;
-			if (pending)
-				details = _("CURRENTLY IN DOWNLOAD QUEUE");
-			else
-			{
-				details = stateText(state);
-				if (!emu.description.empty())
-					details += "  " + emu.description;
-				details += "\r\n" + buildText(preferredBuild(emu, flatpak));
-				auto systems = systemsText(emu.systems);
-				if (!systems.empty())
-					details += "\r\n" + systems;
-			}
-
-			auto entry = std::make_shared<GuiEmulatorCatalogEntry>(mWindow, emu.name, details, emu.logo, state, pending);
-			std::string id = emu.id;
-			addRow(entry, pending, [this, id]
-			    {
-				if (mCatalog)
-					if (auto e = mCatalog->findEmulator(id))
-						showEmulator(*e); });
-		}
+		if (const auto* emulator = mCatalog->findEmulator(item.id))
+			openEmulator(*emulator);
 	}
-	else if (mCatalog && mTab == TAB_CORES)
-	{
-		for (auto& core : mCatalog->cores)
-		{
-			auto state = CatalogInstaller::state(core, mInstalled);
-			bool pending = isPending(ContentInstaller::CONTENT_CORE_INSTALL, ContentInstaller::CONTENT_CORE_UNINSTALL, core.id);
-
-			std::string details;
-			if (pending)
-				details = _("CURRENTLY IN DOWNLOAD QUEUE");
-			else
-			{
-				details = stateText(state) + _U("    ") + core.version;
-				auto systems = systemsText(core.systems);
-				if (!systems.empty())
-					details += "\r\n" + systems;
-			}
-
-			auto entry = std::make_shared<GuiEmulatorCatalogEntry>(mWindow, core.name, details, "", state, pending);
-			std::string id = core.id;
-			addRow(entry, pending, [this, id]
-			    {
-				if (mCatalog)
-					if (auto c = mCatalog->findCore(id))
-						showCore(*c); });
-		}
-	}
-
-	if (count == 0)
-	{
-		ComponentListRow row;
-		row.selectable = false;
-		auto text = std::make_shared<TextComponent>(mWindow, mCatalog ? _("No items") : _("Cannot load the catalog") + std::string(": ") + mError,
-		    theme->TextSmall.font, theme->Text.color, ALIGN_CENTER);
-		row.addElement(text, true);
-		mList->addRow(row, false, false);
-	}
-
-	centerWindow();
+	else if (const auto* core = mCatalog->findCore(item.id))
+		openCore(*core);
 }

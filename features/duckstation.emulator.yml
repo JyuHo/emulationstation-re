@@ -1,4 +1,4 @@
-# Options of the DuckStation generator of es-launcher (es-launcher/src/duckstation/DuckStationGenerator.cpp).
+# Options of the DuckStation generator of es-launcher (rust/es-launch/src/duckstation.rs).
 # The other DuckStation options come from Batocera's duckstation.emulator.yml.
 custom_features:
   duckstation_overclock:

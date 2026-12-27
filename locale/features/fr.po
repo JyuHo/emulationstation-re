@@ -2592,6 +2592,9 @@ msgstr "Pour les jeux compatibles Gyro (liés au stick analogique droit)"
 msgid "For emulators and controllers supporting force feedback."
 msgstr "Pour les émulateurs et manettes qui supportent le retour de force."
 
+msgid "For racing games: progressive brake and accelerator. Choose the same controls in the options of the game. L2 and R2 are off."
+msgstr "Pour les jeux de course : frein et accélérateur progressifs. Choisissez les mêmes commandes dans les options du jeu. L2 et R2 sont désactivés."
+
 msgid "For use with HD texture packs."
 msgstr "À utiliser avec les packs de textures HD."
 
@@ -3269,6 +3272,9 @@ msgstr "Lettonie"
 
 msgid "Lebanon"
 msgstr "Liban"
+
+msgid "Left stick, up and down"
+msgstr "Stick gauche, haut et bas"
 
 msgid "Left/Right"
 msgstr "Gauche/Droite"
@@ -4320,6 +4326,9 @@ msgstr "Rice"
 msgid "Right Stick"
 msgstr "Stick droit"
 
+msgid "Right stick, up and down"
+msgstr "Stick droit, haut et bas"
+
 msgid "Right/Left"
 msgstr "Droite/Gauche"
 
@@ -4905,6 +4914,9 @@ msgstr "Accélère le chargement des fichiers. Certains jeux ne fonctionnent pas
 msgid "Square Pixels"
 msgstr "Pixels carrés"
 
+msgid "Square and Cross"
+msgstr "Carré et Croix"
+
 msgid "Square pixel"
 msgstr "Pixel carré"
 
@@ -5285,6 +5297,9 @@ msgstr "UTILISER DES TRAMES PRÉEMPTIVES"
 
 msgid "USE SOFTWARE RENDERING"
 msgstr "UTILISER LE RENDU LOGICIEL"
+
+msgid "USE TRIGGERS TO BRAKE/ACCELERATE"
+msgstr "FREINER ET ACCÉLÉRER AVEC LES GÂCHETTES"
 
 msgid "Ukraine"
 msgstr "Ukraine"

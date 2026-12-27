@@ -6,7 +6,8 @@
 
 #include "es-launcher/EvdevLayout.h"
 
-#include <algorithm>
+#include "es_rust.h"
+
 #include <cstdlib>
 #include <cstring>
 
@@ -19,11 +20,6 @@ namespace es::launcher
 {
 	namespace
 	{
-		// RetroArch's udev driver stops at these counts; a pad with more buttons or axes
-		// would be truncated in the emulator, so the launcher builds the same short list.
-		constexpr int udevMaxButtons = 64;
-		constexpr int udevMaxAxes = 32;
-
 		// evdev reports capabilities as one bit per code in a byte array. The arrays are
 		// sized in unsigned longs, since the ioctl works on machine words and not bytes.
 		constexpr size_t longBits = sizeof(unsigned long) * 8;
@@ -37,38 +33,14 @@ namespace es::launcher
 			return (bits[bit / longBits] >> (bit % longBits)) & 1UL;
 		}
 
-		bool isHatAxis(int code)
+		EsCodes view(const std::vector<int>& codes)
 		{
-			return code >= ABS_HAT0X && code <= ABS_HAT3Y;
+			return { codes.data(), codes.size() };
 		}
 
-		const EvdevLayout::Abs* findAbs(const std::vector<EvdevLayout::Abs>& abs, int code)
+		void addList(void* out, const int32_t* codes, size_t count) noexcept
 		{
-			auto it = std::ranges::find(abs, code, &EvdevLayout::Abs::code);
-			return it == abs.end() ? nullptr : &*it;
-		}
-
-		// GuessIfAxesAreDigitalHat of SDL3. A hat pair is an axis pair whose range is
-		// exactly -1..1, unless the device has no calibration data for it; when the
-		// environment already asked for digital hats, every pair counts as one. SDL uses
-		// the same test, so the launcher must not disagree about which pairs became hats.
-		bool digitalHat(const EvdevLayout::Abs* x, const EvdevLayout::Abs* y, bool allDigital)
-		{
-			if (x == nullptr && y == nullptr)
-				return false;
-			if (allDigital)
-				return true;
-			if ((x == nullptr || (x->minimum == -1 && x->maximum == 1)) && (y == nullptr || (y->minimum == -1 && y->maximum == 1)))
-				return true;
-			auto noFilter = [](const EvdevLayout::Abs* a)
-			{ return a == nullptr || (!a->fuzz && !a->flat && !a->resolution); };
-			return noFilter(x) && noFilter(y);
-		}
-
-		int indexOf(const std::vector<int>& codes, int code)
-		{
-			auto it = std::ranges::find(codes, code);
-			return it == codes.end() ? -1 : static_cast<int>(it - codes.begin());
+			static_cast<std::vector<std::vector<int>>*>(out)->emplace_back(codes, codes + count);
 		}
 
 		// Translate a binding between the two enumerations by evdev code: a button and an
@@ -86,50 +58,25 @@ namespace es::launcher
 			switch (input.type)
 			{
 			case InputBinding::Type::Button:
-			{
-				if (input.id < 0 || input.id >= static_cast<int>(fromButtons.size()))
-					return std::nullopt;
-				int index = indexOf(toButtons, fromButtons[input.id]);
-				if (index < 0)
-					return std::nullopt;
-				result.id = index;
-				return result;
-			}
+				result.id = es_pad_convert(input.id, view(fromButtons), view(toButtons));
+				break;
 
 			case InputBinding::Type::Axis:
-			{
-				if (input.id < 0 || input.id >= static_cast<int>(fromAxes.size()))
-					return std::nullopt;
-				int index = indexOf(toAxes, fromAxes[input.id]);
-				if (index < 0)
-					return std::nullopt;
-				result.id = index;
-				return result;
-			}
+				result.id = es_pad_convert(input.id, view(fromAxes), view(toAxes));
+				break;
 
 			case InputBinding::Type::Hat:
 			{
-				if (toUdev)
-				{
-					if (input.id < 0 || input.id >= static_cast<int>(sdlHats.size()))
-						return std::nullopt;
-					result.id = sdlHats[input.id];
-				}
-				else
-				{
-					int index = indexOf(sdlHats, input.id);
-					if (index < 0)
-						return std::nullopt;
-					result.id = index;
-				}
-				return result;
+				const std::vector<int> udevHats{ 0, 1, 2, 3 };
+				result.id = toUdev ? es_pad_convert(input.id, view(sdlHats), view(udevHats)) : es_pad_convert(input.id, view(udevHats), view(sdlHats));
+				break;
 			}
 
 			case InputBinding::Type::Key:
 				return result;
 			}
 
-			return std::nullopt;
+			return result.id < 0 ? std::nullopt : std::optional(result);
 		}
 	}   // namespace
 
@@ -153,59 +100,17 @@ namespace es::launcher
 		EvdevLayout layout;
 		layout.mName = std::move(name);
 
-		std::ranges::sort(keys);
-		auto has = [&](int code)
-		{ return std::ranges::binary_search(keys, code); };
-
-		// SDL3
-		for (int code : keys)
-			if (code >= BTN_JOYSTICK && code < KEY_MAX)
-				layout.mSdlButtons.push_back(code);
-		for (int code : keys)
-			if (code >= 0 && code < BTN_JOYSTICK)
-				layout.mSdlButtons.push_back(code);
-
-		bool hatPair[4] = {};
-		for (int pair = 0; pair < 4; ++pair)
-		{
-			int x = ABS_HAT0X + pair * 2;
-			if (digitalHat(findAbs(abs, x), findAbs(abs, x + 1), digitalHats))
-			{
-				hatPair[pair] = true;
-				layout.mSdlHats.push_back(pair);
-			}
-		}
-
-		std::ranges::sort(abs, {}, &Abs::code);
+		std::vector<EsPadAxis> axes;
 		for (const Abs& a : abs)
-		{
-			if (a.code < 0 || a.code >= ABS_MAX)
-				continue;
-			if (isHatAxis(a.code) && hatPair[(a.code - ABS_HAT0X) / 2])
-				continue;
-			layout.mSdlAxes.push_back(a.code);
-		}
+			axes.push_back({ a.code, a.minimum, a.maximum, a.fuzz, a.flat, a.resolution });
 
-		// RetroArch udev
-		auto addUdev = [&](int from, int to)
-		{
-			for (int code = from; code < to && static_cast<int>(layout.mUdevButtons.size()) < udevMaxButtons; ++code)
-				if (has(code))
-					layout.mUdevButtons.push_back(code);
-		};
-		addUdev(KEY_UP, KEY_DOWN + 1);
-		addUdev(BTN_MISC, KEY_MAX);
-		addUdev(0, KEY_UP);
-		addUdev(KEY_DOWN + 1, BTN_MISC);
-
-		for (const Abs& a : abs)
-		{
-			if (a.code < 0 || a.code >= ABS_MISC || isHatAxis(a.code))
-				continue;
-			if (a.maximum > a.minimum && static_cast<int>(layout.mUdevAxes.size()) < udevMaxAxes)
-				layout.mUdevAxes.push_back(a.code);
-		}
-
+		std::vector<std::vector<int>> lists;
+		es_pad_layout(view(keys), { axes.data(), axes.size() }, digitalHats, &lists, addList);
+		layout.mSdlButtons = std::move(lists[0]);
+		layout.mUdevButtons = std::move(lists[1]);
+		layout.mSdlAxes = std::move(lists[2]);
+		layout.mUdevAxes = std::move(lists[3]);
+		layout.mSdlHats = std::move(lists[4]);
 		return layout;
 	}
 

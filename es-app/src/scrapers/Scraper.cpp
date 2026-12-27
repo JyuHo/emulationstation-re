@@ -34,23 +34,6 @@ std::string Scraper::getScraperName(Scraper* scraper)
 	return std::string();
 }
 
-int Scraper::getScraperIndex(const std::string& name)
-{
-	for (int i = 0; i < (int)scrapers.size(); i++)
-		if (name == scrapers[i].first)
-			return i;
-
-	return -1;
-}
-
-std::string Scraper::getScraperNameFromIndex(int index)
-{
-	if (index >= 0 && index < (int)scrapers.size())
-		return scrapers[index].first;
-
-	return std::string();
-}
-
 Scraper* Scraper::getScraper(const std::string name)   // NOLINT(performance-unnecessary-value-param): public signature
 {
 	auto scraper = name;

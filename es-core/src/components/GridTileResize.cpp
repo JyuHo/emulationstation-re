@@ -2,6 +2,7 @@
 
 #include "resources/TextureResource.h"
 #include "ThemeData.h"
+#include "es_rust_tile.h"
 
 #include <algorithm>
 
@@ -16,194 +17,156 @@
 
 #define VIDEODELAY 100
 
-void GridTileComponent::resize()
+// Takes a picture to its look. The logo keeps its shape
+void GridTileComponent::applyLook(EsTilePart part, const EsTileCurrent& now)
 {
-	if (mHasItemTemplate)
+	const auto image = mPictures[part];
+	const EsTilePictureLook& look = now.look.pictures[part];
+	if (image == nullptr || !look.isThere)
 		return;
 
-	auto& currentProperties = getCurrentProperties();
+	const EsTilePlaces& places = now.places;
+	const Vector2f size(look.size[0] * places.size[0], look.size[1] * places.size[1]);
+	image->setPosition(places.place[0] + look.place[0] * places.size[0], places.place[1] + look.place[1] * places.size[1]);
 
-	Vector2f& size = currentProperties.Size;
-	if (mSize != size)
-		setSize(size);
+	if (part != ES_TILE_MARQUEE && look.fit == ES_TILE_STRETCH)
+		image->setSize(size.x(), size.y());
+	else if (look.fit == ES_TILE_COVER)
+		image->setMinSize(size);
+	else
+		image->setMaxSize(size);
 
-	bool isDefaultImage = mIsDefaultImage;   // && (mCurrentPath == ":/folder.svg" || mCurrentPath == ":/cartridge.svg");
+	image->setOrigin(Vector2f(look.origin[0], look.origin[1]));
+	image->setColorShift(look.color);
+	image->setColorShiftEnd(look.colorEnd);
+	image->setMirroring(Vector2f(look.reflection[0], look.reflection[1]));
+	image->setRoundCorners(look.roundCorners);
+	image->setCustomShader(mAssets[now.shaders[part]].Shaders[part]);
+}
 
-	float height = (int)(size.y() * currentProperties.Label.size.y());
-	float labelHeight = height;
+void GridTileComponent::placePicture(const EsTileCurrent& now)
+{
+	const auto image = mPictures[ES_TILE_PICTURE];
+	const EsTilePictureLook& look = now.look.pictures[ES_TILE_PICTURE];
+	const Vector2f place(now.places.place[0], now.places.place[1]);
+	const Vector2f size(now.places.size[0], now.places.size[1]);
+	const bool isDefault = mOptions->isDefaultPicture;
 
-	if (!currentProperties.Label.Visible || mLabelMerged || currentProperties.Label.size.x() == 0)
-		height = 0;
-
-	float topPadding = currentProperties.Padding.y();
-	float bottomPadding = std::max(currentProperties.Padding.w(), height);
-
-	Vector2f imageOffset = Vector2f(currentProperties.Padding.x(), currentProperties.Padding.y());
-	Vector2f imageSize(size.x() - currentProperties.Padding.x() - currentProperties.Padding.z(), size.y() - topPadding - bottomPadding);
-
-	// Image
-	if (currentProperties.Image.Loaded)
+	if (look.isThere)
 	{
-		if (isDefaultImage)
-		{
-			imageOffset.x() += imageSize.x() * 0.05;
-			imageSize.x() *= 0.90;
-		}
+		applyLook(ES_TILE_PICTURE, now);
 
-		currentProperties.Image.updateImageComponent(mImage, imageOffset, imageSize, false);
-
-		if (mImage != nullptr && isDefaultImage)
-			mImage->setRoundCorners(0);
-
-		if (mImage != nullptr && currentProperties.Image.sizeMode != "maxSize" && isDefaultImage)
-			mImage->setMaxSize(imageSize.x(), imageSize.y());
+		if (isDefault)
+			image->setRoundCorners(0);
+		if (isDefault && look.fit != ES_TILE_INSIDE)
+			image->setMaxSize(size);
 	}
-	else if (mImage != nullptr)
+	else
 	{
 		// Retrocompatibility : imagegrid.image is not defined
-		mImage->setOrigin(0.5f, 0.5f);
-		mImage->setPosition(imageOffset.x() + imageSize.x() / 2.0f, imageOffset.y() + imageSize.y() / 2.0f);
-		mImage->setColorShift(currentProperties.Image.color);
-		mImage->setMirroring(currentProperties.Image.reflexion);
+		image->setOrigin(0.5f, 0.5f);
+		image->setPosition(place.x() + size.x() / 2.0f, place.y() + size.y() / 2.0f);
+		image->setColorShift(look.color);
+		image->setMirroring(Vector2f(look.reflection[0], look.reflection[1]));
 
-		if (currentProperties.Image.sizeMode == "minSize" && !isDefaultImage)
-			mImage->setMinSize(imageSize.x(), imageSize.y());
-		else if (currentProperties.Image.sizeMode == "size")
-			mImage->setSize(imageSize.x(), imageSize.x());
+		if (look.fit == ES_TILE_COVER && !isDefault)
+			image->setMinSize(size);
+		else if (look.fit == ES_TILE_STRETCH)
+			image->setSize(size.x(), size.x());
 		else
-			mImage->setMaxSize(imageSize.x(), imageSize.y());
-
-		//		imageOffset = Vector2f::Zero();
+			image->setMaxSize(size);
 	}
 
-	// Recompute final image size if necessary
-	if (mImage != nullptr && currentProperties.Image.sizeMode == "maxSize")
+	// The other parts follow the size that the picture has found, unless the overlay is under it
+	const auto overlay = mPictures[ES_TILE_OVERLAY];
+	const bool isOverlayUnder = overlay != nullptr && overlay->hasImage() && overlay->isVisible() && overlay->getZIndex() < image->getZIndex();
+	if (look.fit == ES_TILE_INSIDE && !isOverlayUnder)
 	{
-		// If the overlay zindex < image zindex, then keep dimensions
-		if (mImageOverlay != nullptr && mImageOverlay->hasImage() && mImageOverlay->isVisible() && mImageOverlay->getZIndex() < mImage->getZIndex())
-			;
-		else
-		{
-			auto origin = mImage->getOrigin();
-			auto pos = mImage->getPosition();
-			imageSize = mImage->getSize();
-			imageOffset = Vector2f(pos.x() - imageSize.x() * origin.x(), pos.y() - imageSize.y() * origin.y());
-		}
+		const Vector2f found = image->getSize();
+		const float area[4] = { image->getPosition().x() - found.x() * image->getOrigin().x(), image->getPosition().y() - found.y() * image->getOrigin().y(), found.x(), found.y() };
+		es_tile_set_picture(state(), area);
 	}
+}
 
-	// Text
-	mLabel.setVisible(!mLabel.getText().empty() && (currentProperties.Label.Visible || mIsDefaultImage));
+void GridTileComponent::placeLabel(const EsTileCurrent& now)
+{
+	const EsTileLabelLook& look = now.look.label;
+	mLabel.setVisible(!mLabel.getText().empty() && (look.isVisible || mOptions->isDefaultPicture));
 
-	if (currentProperties.Label.Visible)
-	{
-		auto szRef = mLabelMerged ? mSize - imageOffset : mSize;
+	const auto image = mPictures[ES_TILE_PICTURE];
+	const float picture[4] = { image->getPosition().x(), image->getPosition().y(), image->getSize().x(), image->getSize().y() };
+	float area[4];
+	if (!es_tile_label(state(), picture, area))
+		return;
 
-		currentProperties.Label.updateTextComponent(&mLabel, szRef);
+	mLabel.setPosition(area[0], area[1]);
+	mLabel.setSize(area[2], area[3]);
 
-		// Automatic layout for not merged labels
-		if (currentProperties.Label.pos.x() < 0)
-		{
-			if (currentProperties.Padding.x() == 0 && !mLabelMerged)
-			{
-				mLabel.setPosition(mImage->getPosition().x() - mImage->getSize().x() / 2, mImage->getSize().y());
-				mLabel.setSize(mImage->getSize().x(), labelHeight);
-			}
-			else
-			{
-				mLabel.setPosition(0, szRef.y() - labelHeight);
-				mLabel.setSize(size.x(), labelHeight);
-			}
-		}
-	}
-	else if (mIsDefaultImage)
+	if (!look.isVisible)
 	{
 		mLabel.setColor(0xFFFFFFFF);
 		mLabel.setGlowColor(0x00000010);
 		mLabel.setGlowSize(2);
 		mLabel.setOpacity(255);
-		mLabel.setPosition(mSize.x() * 0.1, mSize.y() * 0.2);
-		mLabel.setSize(mSize.x() - mSize.x() * 0.2, mSize.y() - mSize.y() * 0.3);
+		return;
 	}
 
-	// Other controls ( Favorite / Marquee / Overlay )
-	if (currentProperties.Favorite.Loaded)
-		currentProperties.Favorite.updateImageComponent(mFavorite, imageOffset, imageSize, false);
+	mLabel.setColor(look.color);
+	mLabel.setBackgroundColor(look.backColor);
+	mLabel.setGlowColor(look.glowColor);
+	mLabel.setGlowSize(look.glowSize);
+	mLabel.setAutoScroll(look.autoScroll);
+	mLabel.setFont(mAssets[now.kind].FontPath, look.fontSize * Math::min(Renderer::getScreenHeight(), Renderer::getScreenWidth()));
+}
 
-	if (currentProperties.Cheevos.Loaded)
-		currentProperties.Cheevos.updateImageComponent(mCheevos, imageOffset, imageSize, false);
+void GridTileComponent::placeVideo(const EsTileCurrent& now)
+{
+	if (mVideo == nullptr || !mVideo->isPlaying())
+		return;
 
-	if (currentProperties.Marquee.Loaded)
-		currentProperties.Marquee.updateImageComponent(mMarquee, imageOffset, imageSize, true);
+	float area[4];
+	es_tile_video(state(), area);
+	mVideo->setOrigin(0.5f, 0.5f);
+	mVideo->setPosition(area[0], area[1]);
 
-	if (currentProperties.ImageOverlay.Loaded)
-		currentProperties.ImageOverlay.updateImageComponent(mImageOverlay, imageOffset, imageSize, false);
-
-	// Video
-	if (mVideo != nullptr && mVideo->isPlaying())
-	{
-		if (currentProperties.Image.sizeMode != "size")
-		{
-			mVideo->setOrigin(0.5, 0.5);
-			mVideo->setPosition(imageOffset.x() + imageSize.x() / 2.0f, imageOffset.y() + imageSize.y() / 2.0f);
-			mVideo->setMinSize(imageSize.x(), imageSize.y());
-
-			if (mImage != nullptr)
-				mVideo->setRoundCorners(mImage->getRoundCorners());
-		}
-		else
-		{
-			mVideo->setOrigin(0.5f, 0.5f);
-			mVideo->setPosition(size.x() / 2.0f, (size.y() - height) / 2.0f);
-
-			if (currentProperties.Image.sizeMode == "size")
-				mVideo->setSize(imageSize.x(), size.y() - topPadding - bottomPadding);
-			else
-				mVideo->setMaxSize(imageSize.x(), size.y() - topPadding - bottomPadding);
-		}
-	}
-
-	// Background when SelectionMode == "image"
-	Vector3f bkPosition = Vector3f::Zero();
-	Vector2f bkSize = size;
-
-	if (mImage != nullptr && currentProperties.SelectionMode == "image" && mImage->getSize() != Vector2f(0, 0))
-	{
-		if (currentProperties.Image.sizeMode == "minSize")
-		{
-			if (!mLabelMerged && currentProperties.Label.Visible)
-				bkSize = Vector2f(size.x(), size.y() - bottomPadding + topPadding);
-		}
-		else
-		{
-			bkPosition = Vector3f(imageOffset.x() - mSelectedProperties.Padding.x(), imageOffset.y() - mSelectedProperties.Padding.y(), 0);
-			bkSize = Vector2f(imageSize.x() + 2 * mSelectedProperties.Padding.x(), imageSize.y() + 2 * mSelectedProperties.Padding.y());
-		}
-	}
-
-	// Background when animating
-	if (mSelectedZoomPercent != 1.0f && mAnimPosition.x() != 0 && mAnimPosition.y() != 0 && mSelected)
-	{
-		float x = mPosition.x() + bkPosition.x();
-		float y = mPosition.y() + bkPosition.y();
-
-		x = mAnimPosition.x() * (1.0 - mSelectedZoomPercent) + x * mSelectedZoomPercent;
-		y = mAnimPosition.y() * (1.0 - mSelectedZoomPercent) + y * mSelectedZoomPercent;
-
-		bkPosition = Vector3f(x - mPosition.x(), y - mPosition.y(), 0);
-	}
-
-	mBackground.setPosition(bkPosition);
-	mBackground.setSize(bkSize);
-
-	currentProperties.Background.updateNinePatchComponent(&mBackground);
-	/*
-	mBackground.setCornerSize(currentProperties.Background.cornerSize);
-	mBackground.setCenterColor(currentProperties.Background.centerColor);
-	mBackground.setEdgeColor(currentProperties.Background.edgeColor);
-	mBackground.setImagePath(currentProperties.Background.path);
-	*/
-	if (mSelected && mAnimPosition == Vector3f(0, 0, 0) && mSelectedZoomPercent != 1.0)
-		mBackground.setOpacity(mSelectedZoomPercent * 255);
+	if (now.look.pictures[ES_TILE_PICTURE].fit == ES_TILE_STRETCH)
+		mVideo->setSize(area[2], area[3]);
 	else
-		mBackground.setOpacity(255);
+	{
+		mVideo->setMinSize(area[2], area[3]);
+		mVideo->setRoundCorners(mPictures[ES_TILE_PICTURE]->getRoundCorners());
+	}
+}
+
+void GridTileComponent::placeBackground(const EsTileCurrent& now)
+{
+	const bool hasPicture = mPictures[ES_TILE_PICTURE]->getSize() != Vector2f(0, 0);
+	float area[4];
+	const uint8_t opacity = es_tile_background(state(), hasPicture, area);
+
+	mBackground.setPosition(area[0], area[1]);
+	mBackground.setSize(area[2], area[3]);
+	mAssets[now.kind].Background.updateNinePatchComponent(&mBackground);
+	mBackground.setOpacity(opacity);
+}
+
+void GridTileComponent::resize()
+{
+	if (mOptions->hasTemplate || mPictures[ES_TILE_PICTURE] == nullptr)
+		return;
+
+	EsTileCurrent now = *es_tile_update(rustTile());
+
+	const Vector2f size(now.look.size[0], now.look.size[1]);
+	if (mSize != size)
+		setSize(size);
+
+	placePicture(now);
+	now.places = *es_tile_places(state());
+
+	placeLabel(now);
+	for (const auto part : { ES_TILE_FAVORITE, ES_TILE_CHEEVOS, ES_TILE_MARQUEE, ES_TILE_OVERLAY })
+		applyLook(part, now);
+	placeVideo(now);
+	placeBackground(now);
 }

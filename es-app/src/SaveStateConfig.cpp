@@ -2,7 +2,6 @@
 
 SaveStateConfig::SaveStateConfig()
 {
-	enabled = true;
 	nofileextension = true;
 	gameKey = "rom";
 	firstslot = 0;

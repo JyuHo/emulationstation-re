@@ -9,35 +9,16 @@
 #include "Log.h"
 #include "BindingManager.h"
 
-#include <cmath>
-
-// buffer values for scrolling velocity (left, stopped, right)
-const int logoBuffersLeft[] = { -5, -2, -1 };
-const int logoBuffersRight[] = { 1, 2, 5 };
-
 int CarouselComponent::moveCursorFast(bool forward)
 {
-	int value = mCursor;
-	int count = forward ? 10 : -10;
-	int sz = mEntries.size();
-
-	if (count >= sz)
-		return value;
-
-	value += count;
-	if (value < 0)
-		value += sz;
-	if (value >= sz)
-		value -= sz;
-
-	return value;
+	return es_carousel_ten_further(mCursor, forward, mEntries.size());
 }
 
 bool CarouselComponent::input(InputConfig* config, Input input)
 {
 	if (input.value != 0)
 	{
-		switch (mType)
+		switch (getType())
 		{
 		case CarouselType::VERTICAL:
 		case CarouselType::VERTICAL_WHEEL:
@@ -114,7 +95,7 @@ std::vector<HelpPrompt> CarouselComponent::getHelpPrompts()
 {
 	std::vector<HelpPrompt> prompts;
 
-	if (mType == CarouselType::VERTICAL || mType == CarouselType::VERTICAL_WHEEL)
+	if (isVertical())
 		prompts.push_back(HelpPrompt("up/down", _("CHOOSE")));
 	else
 		prompts.push_back(HelpPrompt("left/right", _("CHOOSE")));
@@ -127,98 +108,59 @@ bool CarouselComponent::onMouseClick(int button, bool pressed, int x, int y)
 	if (button != 1)
 		return false;
 
+	updateItems();
 	if (pressed)
 	{
-		mPressedPoint = Vector2i(x, y);
-		mPressedCursor = mCursor;
+		es_carousel_press(state(), x, y);
 		mWindow->setMouseCapture(this);
 	}
 	else if (mWindow->hasMouseCapture(this))
 	{
 		mWindow->releaseMouseCapture();
 
-		mPressedPoint = Vector2i(-1, -1);
-
-		if (mCamOffset != mCursor)
+		if (es_carousel_is_away(state()))
 		{
 			mLastCursor = -1;
 			mLastCursorState = CursorState::CURSOR_STOPPED;
 			onCursorChanged(CursorState::CURSOR_STOPPED);
 		}
 
-		if (mPressedCursor == mCursor)
+		updateItems();
+		if (es_carousel_release(state()))
 			InputManager::getInstance()->sendMouseClick(mWindow, 1);
 	}
 
 	return true;
 }
 
-#define CAROUSEL_MOUSE_SPEED 100.0f
-
 void CarouselComponent::onMouseMove(int x, int y)
 {
-	if (mPressedPoint.x() != -1 && mPressedPoint.y() != -1 && mWindow->hasMouseCapture(this))
-	{
-		mPressedCursor = -1;
+	if (!mWindow->hasMouseCapture(this))
+		return;
 
-		if (isHorizontalCarousel())
-		{
-			float speed = CAROUSEL_MOUSE_SPEED;
-			if (mMaxLogoCount > 1)
-				speed = mSize.x() / mMaxLogoCount;
+	updateItems();
+	const int item = es_carousel_drag(state(), x, y);
+	if (item < 0)
+		return;
 
-			if (mType == CarouselType::HORIZONTAL_WHEEL)
-				speed *= 2;
+	// the logos stay where the mouse has put them
+	const float camera = es_carousel_camera(state());
 
-			mCamOffset += (mPressedPoint.x() - x) / speed;
-		}
-		else
-		{
-			float speed = CAROUSEL_MOUSE_SPEED;
-			if (mMaxLogoCount > 1)
-				speed = mSize.y() / mMaxLogoCount;
+	if (mLastCursor == item)
+		mLastCursor = -1;
 
-			if (mType == CarouselType::VERTICAL_WHEEL)
-				speed *= 2;
+	mCursor = item;
 
-			mCamOffset += (mPressedPoint.y() - y) / speed;
-		}
+	onCursorChanged(CursorState::CURSOR_STOPPED);
+	stopAllAnimations();
 
-		int itemCount = mEntries.size();
-
-		if (itemCount == 0)
-			return;
-
-		// A long move can go around a short carousel several times
-		mCamOffset = std::fmod(mCamOffset, (float)itemCount);
-		if (mCamOffset < 0)
-			mCamOffset += itemCount;
-
-		const int offset = (int)Math::round(mCamOffset) % itemCount;
-
-		if (mCursor != offset)
-		{
-			float camOffset = mCamOffset;
-
-			if (mLastCursor == offset)
-				mLastCursor = -1;
-
-			mCursor = offset;
-
-			onCursorChanged(CursorState::CURSOR_STOPPED);
-			stopAllAnimations();
-
-			mCursor = offset;
-			mCamOffset = camOffset;
-		}
-
-		mPressedPoint = Vector2i(x, y);
-	}
+	mCursor = item;
+	es_carousel_set_camera(state(), camera);
 }
 
 bool CarouselComponent::onMouseWheel(int delta)
 {
 	listInput(-delta);
-	mScrollVelocity = 0;
+	mScroll.velocity = 0;
 	return true;
 }

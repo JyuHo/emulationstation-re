@@ -1,44 +1,26 @@
 #include "guis/GuiGamelistOptions.h"
 
 #include "LocaleES.h"
-#include "Settings.h"
-#include "ThemeData.h"
 #include "views/gamelist/ISimpleGameListView.h"
 
-void GuiGamelistOptions::setupNavigation(bool isInRelevancyMode)
+// The entry says which filters are in use
+void GuiGamelistOptions::addFilters()
 {
-	if (isInRelevancyMode)
-		return;
+	std::string filterInfo;
 
-	mMenu.addGroup(_("NAVIGATION"));
+	auto idx = mSystem->getIndex(false);
+	if (idx != nullptr && idx->isFiltered())
+		filterInfo = idx->getDisplayLabel(false);
 
-	// Text and index filters share the same section; the second entry only gets
-	// a description when the index reports active filters.
-	if (!Settings::getInstance()->getBool("ForceDisableFilters"))
-	{
-		addTextFilterToMenu();
+	if (!filterInfo.empty())
+		mMenu.addWithDescription(_("OTHER FILTERS"), filterInfo, nullptr, std::bind(&GuiGamelistOptions::openGamelistFilter, this));
+	else
+		mMenu.addEntry(_("OTHER FILTERS"), true, std::bind(&GuiGamelistOptions::openGamelistFilter, this));
+}
 
-		std::string filterInfo;
-
-		auto idx = mSystem->getIndex(false);
-		if (idx != nullptr && idx->isFiltered())
-			filterInfo = idx->getDisplayLabel(false);
-
-		if (!filterInfo.empty())
-			mMenu.addWithDescription(_("OTHER FILTERS"), filterInfo, nullptr, std::bind(&GuiGamelistOptions::openGamelistFilter, this));
-		else
-			mMenu.addEntry(_("OTHER FILTERS"), true, std::bind(&GuiGamelistOptions::openGamelistFilter, this));
-	}
-
-	ISimpleGameListView* simpleView = dynamic_cast<ISimpleGameListView*>(getGamelist());
-	if (simpleView != nullptr)
-	{
-		mMenu.addEntry(_("SELECT RANDOM GAME"), false, [this, simpleView]
-		    {
-			simpleView->moveToRandomGame();
-			delete this; });
-	}
-
-	addJumpToLetterRow();
-	addSortRow();
+void GuiGamelistOptions::selectRandomGame()
+{
+	if (auto view = dynamic_cast<ISimpleGameListView*>(getGamelist()))
+		view->moveToRandomGame();
+	delete this;
 }

@@ -1,8 +1,11 @@
 #include "SystemData.h"
+#include "SystemConfigFile.h"
 
 #include "SystemConf.h"
+#include "es_rust.h"
 #include "romm/RommCatalog.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 #include "utils/ThreadPool.h"
 #include "CollectionSystemManager.h"
 #include "FileFilterIndex.h"
@@ -28,12 +31,8 @@
 #include "SystemRandomPlaylist.h"
 #include "ThemeData.h"
 
-#include <rapidjson/rapidjson.h>
-#include <rapidjson/document.h>
-#include <rapidjson/stringbuffer.h>
-#include <rapidjson/writer.h>
-
 using namespace Utils;
+using Utils::RustText::text;
 
 SystemData* SystemData::loadSystem(const std::string& systemName, bool fullMode)
 {
@@ -41,21 +40,16 @@ SystemData* SystemData::loadSystem(const std::string& systemName, bool fullMode)
 	if (!Utils::FileSystem::exists(path))
 		return nullptr;
 
-	pugi::xml_document doc;
-	pugi::xml_parse_result res = doc.load_file(WINSTRINGW(path).c_str());
-	if (!res)
-		return nullptr;
-
-	// actually read the file
-	pugi::xml_node systemList = doc.child("systemList");
+	Utils::Xml::Document doc;
+	Utils::Xml::Node systemList = SystemConfigFile::read(doc, path);
 	if (!systemList)
 		return nullptr;
 
 	loadAdditionnalConfig(systemList);
 
-	for (pugi::xml_node system = systemList.child("system"); system; system = system.next_sibling("system"))
+	for (const auto& system : systemList.children("system"))
 	{
-		std::string name = system.child("name").text().get();
+		std::string name = system.child("name").text();
 		if (Utils::String::compareIgnoreCase(name, systemName) == 0)
 			return loadSystem(system, fullMode);
 	}
@@ -63,111 +57,85 @@ SystemData* SystemData::loadSystem(const std::string& systemName, bool fullMode)
 	return nullptr;
 }
 
-std::map<std::string, std::string> SystemData::getKnownSystemNames()
+namespace
 {
-	std::map<std::string, std::string> ret;
-
-	std::string path = getConfigPath();
-	if (!Utils::FileSystem::exists(path))
-		return ret;
-
-	pugi::xml_document doc;
-	pugi::xml_parse_result res = doc.load_file(WINSTRINGW(path).c_str());
-	if (!res)
-		return ret;
-
-	// actually read the file
-	pugi::xml_node systemList = doc.child("systemList");
-	if (!systemList)
-		return ret;
-
-	loadAdditionnalConfig(systemList);
-
-	for (pugi::xml_node system = systemList.child("system"); system; system = system.next_sibling("system"))
+	std::vector<std::string> strings(EsTexts texts)
 	{
-		std::string name = system.child("name").text().get();
-		if (name.empty())
-			continue;
-
-		std::string fullName = system.child("fullname").text().get();
-		if (fullName.empty())
-			continue;
-
-		ret[name] = fullName;
+		std::vector<std::string> result;
+		for (size_t i = 0; i < texts.count; i++)
+			result.push_back(text(texts.items[i]));
+		return result;
 	}
 
-	return ret;
-}
-
-#define readList(x) Utils::String::splitAny(x, " \t\r\n,", true)
-
-SystemData* SystemData::loadSystem(pugi::xml_node system, bool fullMode)
-{
-	std::string path, cmd;   // , name, fullname, themeFolder;
-
-	path = system.child("path").text().get();
-
-	SystemMetadata md;
-	md.name = system.child("name").text().get();
-	md.fullName = system.child("fullname").text().get();
-	md.manufacturer = system.child("manufacturer").text().get();
-	md.releaseYear = Utils::String::toInteger(system.child("release").text().get());
-	md.hardwareType = system.child("hardware").text().get();
-	md.themeFolder = system.child("theme").text().as_string(md.name.c_str());
-
-	// convert extensions list from a string into a vector of strings
-	std::set<std::string> extensions;
-	for (const auto& ext : readList(system.child("extension").text().get()))
+	// What es_systems.cfg says of a system
+	struct SystemDescription
 	{
-		std::string extlow = Utils::String::toLower(ext);
-		if (extensions.find(extlow) == extensions.cend())
-			extensions.insert(extlow);
+		SystemMetadata metadata;
+		SystemEnvironmentData environment;
+	};
+
+	SystemDescription readDescription(const Utils::Xml::Node& node)
+	{
+		SystemDescription description;
+		es_system_read(node.document(), node.index(), &description, [](void* out, const EsSystem* system)
+		    {
+			auto& [metadata, environment] = *static_cast<SystemDescription*>(out);
+			metadata = { text(system->name), text(system->fullName), text(system->theme), text(system->manufacturer), system->year, text(system->hardware) };
+			environment.mStartPath = text(system->path);
+			environment.mLaunchCommand = text(system->command);
+			environment.mGroup = text(system->group);
+			for (const std::string& extension : strings(system->extensions))
+				environment.mSearchExtensions.insert(extension);
+			for (size_t i = 0; i < system->platforms.count; i++)
+				environment.mPlatformIds.insert(static_cast<PlatformIds::PlatformId>(system->platforms.items[i]));
+			for (const std::string& platform : strings(system->unknownPlatforms))
+				LOG(LogWarning) << "  Unknown platform \"" << platform << "\" for system \"" << metadata.name << "\""; });
+		return description;
 	}
 
-	cmd = system.child("command").text().get();
-
-	// platform id list
-	std::string platformList = system.child("platform").text().get();
-	std::vector<std::string> platformStrs = readList(platformList);
-	std::set<PlatformIds::PlatformId> platformIds;
-	for (auto it = platformStrs.cbegin(); it != platformStrs.cend(); it++)
+	std::vector<EmulatorData> readEmulators(const Utils::Xml::Node& node)
 	{
-		const char* str = it->c_str();
-
-		PlatformIds::PlatformId platformId = PlatformIds::getPlatformId(str);
-		if (platformId == PlatformIds::PLATFORM_IGNORE)
+		std::vector<EmulatorData> emulators;
+		const auto addEmulator = [](void* out, const EsSystemEmulator* emulator)
 		{
-			// when platform is ignore, do not allow other platforms
-			platformIds.clear();
-
-			if (md.name == "imageviewer")
-				platformIds.insert(PlatformIds::IMAGEVIEWER);
-			else
-				platformIds.insert(platformId);
-
-			break;
-		}
-
-		// if there appears to be an actual platform ID supplied but it didn't match the list, warn
-		if (platformId != PlatformIds::PLATFORM_UNKNOWN)
-			platformIds.insert(platformId);
-		else if (str != nullptr && str[0] != '\0' && platformId == PlatformIds::PLATFORM_UNKNOWN)
-			LOG(LogWarning) << "  Unknown platform for system \"" << md.name << "\" (platform \"" << str << "\" from list \"" << platformList << "\")";
+			EmulatorData& data = static_cast<std::vector<EmulatorData>*>(out)->emplace_back();
+			data.name = text(emulator->name);
+			data.customCommandLine = text(emulator->command);
+			data.incompatibleExtensions = strings(emulator->incompatibleExtensions);
+			data.features = EmulatorFeatures::Features::all;
+		};
+		const auto addCore = [](void* out, const EsSystemCore* core)
+		{
+			CoreData& data = static_cast<std::vector<EmulatorData>*>(out)->back().cores.emplace_back();
+			data.name = text(core->name);
+			data.customCommandLine = text(core->command);
+			data.incompatibleExtensions = strings(core->incompatibleExtensions);
+			data.netplay = core->hasNetplay;
+			data.isDefault = core->isDefault;
+			data.features = EmulatorFeatures::Features::all;
+		};
+		es_system_emulators(node.document(), node.index(), &emulators, addEmulator, addCore);
+		return emulators;
 	}
 
-	// convert path to generic directory seperators
-	path = Utils::FileSystem::getGenericPath(path);
-
-	// expand home symbol if the startpath contains ~
-	if (path[0] == '~')
+	// The home folder can be written ~
+	std::string expandPath(const std::string& written)
 	{
-		path.erase(0, 1);
-		path.insert(0, Paths::getHomePath());
-		path = Utils::FileSystem::getCanonicalPath(path);
+		std::string path = Utils::FileSystem::getGenericPath(written);
+		if (path.starts_with('~'))
+			path = Utils::FileSystem::getCanonicalPath(Paths::getHomePath() + path.substr(1));
+		return path;
 	}
+}   // namespace
+
+SystemData* SystemData::loadSystem(const Utils::Xml::Node& system, bool fullMode)
+{
+	auto [md, environment] = readDescription(system);
+	environment.mStartPath = expandPath(environment.mStartPath);
+	const std::string& path = environment.mStartPath;
 
 	// validate
-	if (fullMode && (md.name.empty() || path.empty() || extensions.empty() || cmd.empty()))
+	if (fullMode && (md.name.empty() || path.empty() || environment.mSearchExtensions.empty() || environment.mLaunchCommand.empty()))
 	{
 		LOG(LogError) << "System \"" << md.name << "\" is missing name, extension, or command!";
 		return nullptr;
@@ -188,76 +156,8 @@ SystemData* SystemData::loadSystem(pugi::xml_node system, bool fullMode)
 		}
 	}
 
-	// create the system runtime environment data
-	SystemEnvironmentData* envData = new SystemEnvironmentData;
-	envData->mStartPath = path;
-	envData->mSearchExtensions = extensions;
-	envData->mLaunchCommand = cmd;
-	envData->mPlatformIds = platformIds;
-	envData->mGroup = system.child("group").text().get();
-
-	// Emulators and cores
-	std::vector<EmulatorData> systemEmulators;
-
-	pugi::xml_node emulatorsNode = system.child("emulators");
-	if (emulatorsNode == nullptr)
-		emulatorsNode = system;
-
-	if (emulatorsNode != nullptr)
-	{
-		for (pugi::xml_node emuNode = emulatorsNode.child("emulator"); emuNode; emuNode = emuNode.next_sibling("emulator"))
-		{
-			EmulatorData emulatorData;
-			emulatorData.name = emuNode.attribute("name").value();
-			emulatorData.customCommandLine = emuNode.attribute("command").value();
-			emulatorData.features = EmulatorFeatures::Features::all;
-
-			if (emuNode.attribute("incompatible_extensions"))
-			{
-				for (const auto& ext : readList(emuNode.attribute("incompatible_extensions").value()))
-				{
-					std::string extlow = Utils::String::toLower(ext);
-					if (std::find(emulatorData.incompatibleExtensions.cbegin(), emulatorData.incompatibleExtensions.cend(), extlow) == emulatorData.incompatibleExtensions.cend())
-						emulatorData.incompatibleExtensions.push_back(extlow);
-				}
-			}
-
-			pugi::xml_node coresNode = emuNode.child("cores");
-			if (coresNode == nullptr)
-				coresNode = emuNode;
-
-			if (coresNode != nullptr)
-			{
-				for (pugi::xml_node coreNode = coresNode.child("core"); coreNode; coreNode = coreNode.next_sibling("core"))
-				{
-					CoreData core;
-					core.name = coreNode.attribute("name").as_string();
-					if (core.name.empty())
-						core.name = coreNode.text().as_string();
-					core.netplay = coreNode.attribute("netplay") && strcmp(coreNode.attribute("netplay").value(), "true") == 0;
-					core.isDefault = coreNode.attribute("default") && strcmp(coreNode.attribute("default").value(), "true") == 0;
-
-					if (coreNode.attribute("incompatible_extensions"))
-					{
-						for (const auto& ext : readList(coreNode.attribute("incompatible_extensions").value()))
-						{
-							std::string extlow = Utils::String::toLower(ext);
-							if (std::find(core.incompatibleExtensions.cbegin(), core.incompatibleExtensions.cend(), extlow) == core.incompatibleExtensions.cend())
-								core.incompatibleExtensions.push_back(extlow);
-						}
-					}
-
-					core.features = EmulatorFeatures::Features::all;
-					core.customCommandLine = coreNode.attribute("command").value();
-
-					emulatorData.cores.push_back(core);
-				}
-			}
-
-			systemEmulators.push_back(emulatorData);
-		}
-	}
-
+	std::vector<EmulatorData> systemEmulators = readEmulators(system);
+	SystemEnvironmentData* envData = new SystemEnvironmentData(environment);
 	SystemData* newSys = new SystemData(md, envData, &systemEmulators, false, false, fullMode, true);
 
 	if (!fullMode)

@@ -7,19 +7,13 @@
 #include "components/SliderComponent.h"
 #include "components/OptionListComponent.h"
 #include "InputManager.h"
+#include "es_rust.h"
 
-ComponentList::ComponentList(Window* window) : IList<ComponentListRow, std::string>(window, LIST_SCROLL_STYLE_SLOW, LIST_NEVER_LOOP), mScrollbar(window)
+ComponentList::ComponentList(Window* window)
+    : IList<ComponentListRow, std::string>(window, ES_LIST_SLOW, ES_LIST_STOP), mScrollbar(window)
 {
-	mHotRow = -1;
-	mPressedRow = -1;
-	mPressedPoint = Vector2i(-1, -1);
-	mIsDragging = false;
-
-	mSelectorBarOffset = 0;
-	mCameraOffset = 0;
-	mFocused = false;
+	es_strip_init(state(), false);
 	mOldCursor = -1;
-	mReadOnly = false;
 	mUpdateType = ComponentListFlags::UPDATE_WHEN_SELECTED;
 
 	mScrollbar.loadFromMenuTheme();
@@ -54,7 +48,7 @@ void ComponentList::addRow(const ComponentListRow& row, bool setCursorHere, bool
 		mCursor = (int)mEntries.size() - 1;
 		onCursorChanged(CURSOR_STOPPED);
 	}
-	else if (mFocused && mCursor == 0 && mEntries.size() == 1)
+	else if (es_strip_is_focused(state()) && mCursor == 0 && mEntries.size() == 1)
 		onCursorChanged(CURSOR_STOPPED);
 }
 
@@ -108,5 +102,12 @@ void ComponentList::onSizeChanged()
 		yOffset += getRowHeight(it->data);
 	}
 
-	updateCameraOffset();
+	updateRows();
+	es_strip_follow(state());
+}
+
+int ComponentList::onBeforeScroll(int cursor, int direction)
+{
+	updateRows();
+	return es_strip_selectable(state(), cursor, direction);
 }

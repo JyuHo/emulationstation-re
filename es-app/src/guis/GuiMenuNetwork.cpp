@@ -1,3 +1,4 @@
+#include "WifiSlots.h"
 #include "guis/GuiMenuInternal.h"
 
 #include <memory>
@@ -5,10 +6,8 @@
 
 using namespace GuiMenuInternal;
 
-// Network settings: addresses, hostname and wifi enablement.
-//
-// Rows are created in display order. Each save callback writes the value it owns, so a page
-// stays independent from the rest of the menu.
+// Network settings: addresses, hostname and wifi enablement. Rust gives the order of the rows
+// (rust/es-utils/src/settings_page/computer.rs).
 
 // Without internet the answer takes some seconds: the page does not wait for it
 static void showInternetState(Window* window, GuiSettings* page, const std::weak_ptr<TextComponent>& status)
@@ -30,16 +29,23 @@ static void showInternetState(Window* window, GuiSettings* page, const std::weak
 
 void GuiMenuPages::openNetworkSettings(bool selectWifiEnable)
 {
-	// NetworkManager owns the radio state; the setting only mirrors it
-	const bool hasWifi = ApiSystem::getInstance()->isScriptingSupported(ApiSystem::WIFI);
-	const bool isWifiEnabled = hasWifi && SystemServices::Wifi::isEnabled();
+	auto s = new GuiSettings(mWindow, _("NETWORK SETTINGS").c_str());
+	s->addPart(EsSettingsPart::Network, { .open = [this, s, selectWifiEnable](EsRowAction action)
+	                                        {
+		if (action == EsRowAction::NetworkState)
+			addNetworkState(s);
+		else if (action == EsRowAction::HostName)
+			addNetworkHostName(s);
+		else
+			addNetworkWifi(s, selectWifiEnable); } });
+	mWindow->pushGui(s);
+}
 
+void GuiMenuPages::addNetworkState(GuiSettings* s)
+{
 	const auto& theme = ThemeData::getMenuTheme();
 	std::shared_ptr<Font> font = theme->Text.font;
 	unsigned int color = theme->Text.color;
-
-	auto s = new GuiSettings(mWindow, _("NETWORK SETTINGS").c_str());
-	s->addGroup(_("INFORMATION"));
 
 	auto ip = std::make_shared<TextComponent>(mWindow, ApiSystem::getInstance()->getIpAddress(), font, color);
 	s->addWithLabel(_("IP ADDRESS"), ip);
@@ -47,17 +53,10 @@ void GuiMenuPages::openNetworkSettings(bool selectWifiEnable)
 	auto status = std::make_shared<TextComponent>(mWindow, "...", font, color);
 	s->addWithLabel(_("INTERNET STATUS"), status);
 	showInternetState(mWindow, s, status);
+}
 
-	// Network Indicator
-	auto networkIndicator = std::make_shared<SwitchComponent>(mWindow);
-	networkIndicator->setState(Settings::getInstance()->getBool("ShowNetworkIndicator"));
-	s->addWithLabel(_("SHOW NETWORK INDICATOR"), networkIndicator);
-	s->addSaveFunc([networkIndicator]
-	    { Settings::getInstance()->setBool("ShowNetworkIndicator", networkIndicator->getState()); });
-
-	s->addGroup(_("SETTINGS"));
-
-	// Hostname
+void GuiMenuPages::addNetworkHostName(GuiSettings* s)
+{
 	if (SystemServices::hasCommand("hostnamectl"))
 	{
 		const std::string baseHostname = SystemConf::getInstance()->get("system.hostname");
@@ -68,37 +67,37 @@ void GuiMenuPages::openNetworkSettings(bool selectWifiEnable)
 			if (!hostname.empty() && hostname != baseHostname)
 				SystemServices::run({ "hostnamectl", "set-hostname", hostname }); });
 	}
+}
 
-	if (!hasWifi)
-	{
-		mWindow->pushGui(s);
+void GuiMenuPages::addNetworkWifi(GuiSettings* s, bool selectWifiEnable)
+{
+	if (!ApiSystem::getInstance()->isScriptingSupported(ApiSystem::WIFI))
 		return;
-	}
 
+	// NetworkManager owns the radio state; the setting only mirrors it
+	const bool isEnabled = SystemServices::Wifi::isEnabled();
 	auto enabled = std::make_shared<SwitchComponent>(mWindow);
-	enabled->setState(isWifiEnabled);
+	enabled->setState(isEnabled);
 	s->addWithLabel(_("ENABLE WI-FI"), enabled, selectWifiEnable);
 
-	if (isWifiEnabled)
+	if (isEnabled)
 		s->addSubMenu(_("WI-FI NETWORKS"), [this]
 		    { openWifiNetworks(); });
 
-	s->addSaveFunc([window = mWindow, isWifiEnabled, networks = getWifiNetworksState()]
+	s->addSaveFunc([window = mWindow, isEnabled, networks = WifiSlots::state()]
 	    {
-		SystemConf::getInstance()->setBool("wifi.enabled", isWifiEnabled);
-		if (!isWifiEnabled || networks == getWifiNetworksState())
+		SystemConf::getInstance()->setBool("wifi.enabled", isEnabled);
+		if (!isEnabled || networks == WifiSlots::state())
 			return;
 
 		SystemConf::getInstance()->saveSystemConf();
 		window->pushGui(new GuiLoading<bool>(window, _("PLEASE WAIT"), [](auto /*gui*/)
 		    { return ApiSystem::getInstance()->configureWifi(); })); });
 
-	enabled->setOnChangedCallback([this, s, isWifiEnabled, enabled]
+	enabled->setOnChangedCallback([this, s, isEnabled, enabled]
 	    {
-		if (enabled->getState() != isWifiEnabled)
-			enableWifi(s, !isWifiEnabled); });
-
-	mWindow->pushGui(s);
+		if (enabled->getState() != isEnabled)
+			enableWifi(s, !isEnabled); });
 }
 
 // A connection can take a minute. The page is then made again, with or without the networks

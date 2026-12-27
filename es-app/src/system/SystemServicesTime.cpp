@@ -1,5 +1,6 @@
 // Time zone page of the services: timedatectl lists the zones and the current one, and setting a
 // zone needs the polkit authorization of the active local session.
+#include "es_rust.h"
 #include "system/SystemServices.h"
 #include "system/SystemServicesInternal.h"
 
@@ -20,14 +21,14 @@ namespace SystemServices
 			std::string out;
 			if (run({ "timedatectl", "list-timezones" }, &out) != 0)
 				return {};
-			return Detail::lines(out);
+			return Detail::list(ES_SERVICE_LINES, out);
 		}
 
 		std::string current()
 		{
 			std::string out;
 			if (run({ "timedatectl", "show", "--property=Timezone", "--value" }, &out) == 0)
-				return Detail::firstLine(out);
+				return Detail::value(ES_SERVICE_FIRST_LINE, out);
 			return "";
 		}
 

@@ -2,6 +2,8 @@
 
 #include "AudioManager.h"
 #include "Settings.h"
+#include "es_rust_window.h"
+#include "utils/RustText.h"
 #include <SDL3/SDL.h>
 #include "math/Misc.h"
 
@@ -49,23 +51,14 @@ int PowerSaver::getTimeout()
 	 return 40; // 1000;
 }
 
-void PowerSaver::loadWakeupTime()
-{
-	// TODO : Move this to Screensaver Class
-	std::string behaviour = Settings::getInstance()->getString("ScreenSaverBehavior");
-	if (behaviour == "random video")
-		mWakeupTimeout = Settings::getInstance()->getInt("ScreenSaverSwapVideoTimeout") - getMode();
-	else if (behaviour == "slideshow")
-		mWakeupTimeout = Settings::getInstance()->getInt("ScreenSaverSwapImageTimeout") - getMode();
-	else // Dim and Blank
-		mWakeupTimeout = -1;
-}
-
 void PowerSaver::updateTimeouts()
 {
-	mScreenSaverTimeout = (unsigned int) Settings::ScreenSaverTime();
-	mScreenSaverTimeout = mScreenSaverTimeout > 0 ? mScreenSaverTimeout - getMode() : -1;
-	loadWakeupTime();
+	auto settings = Settings::getInstance();
+	const std::string behavior = settings->getString("ScreenSaverBehavior");
+	const EsScreensaverTimes times = { Utils::RustText::view(behavior), Settings::ScreenSaverTime(), settings->getInt("ScreenSaverSwapVideoTimeout"), settings->getInt("ScreenSaverSwapImageTimeout") };
+	const EsPowerTimeouts timeouts = es_power_timeouts(getMode(), &times);
+	mScreenSaverTimeout = timeouts.start;
+	mWakeupTimeout = timeouts.next;
 }
 
 PowerSaver::mode PowerSaver::getMode()
@@ -75,17 +68,7 @@ PowerSaver::mode PowerSaver::getMode()
 
 void PowerSaver::updateMode()
 {
-	std::string mode = Settings::PowerSaverMode();
-
-	if (mode == "disabled") {
-		mMode = DISABLED;
-	} else if (mode == "instant") {
-		mMode = INSTANT;
-	} else if (mode == "enhanced") {
-		mMode = ENHANCED;
-	} else {
-		mMode = DEFAULT;
-	}
+	mMode = static_cast<mode>(es_power_mode(Utils::RustText::view(Settings::PowerSaverMode())));
 	updateTimeouts();
 }
 

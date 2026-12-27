@@ -9,22 +9,14 @@
 
 // NFC tags can be written either through Zaparoo or through the system NFC
 // service, depending on what is available on the device.
-void GuiGameOptions::setupZaparooSection(bool hasZaparoo)
+// The write itself runs in a loading screen; the dialogs report the result.
+void GuiGameOptions::writeTag()
 {
 	FileData* game = mGame;
+	const bool hasZaparoo = Zaparoo::isZaparooEnabled();
 
-	if (!hasZaparoo && !(ApiSystem::getInstance()->isScriptingSupported(ApiSystem::ScriptId::NFC) && ApiSystem::getInstance()->nfc_is_available()))
-		return;
-
-	if (hasZaparoo)
-		mMenu.addGroup("ZAPAROO");
-	else
-		mMenu.addGroup(_("NFC"));
-
-	// The write itself runs in a loading screen; the dialogs report the result.
-	mMenu.addEntry(_("WRITE AN NFC TAG FOR THIS GAME"), false, [this, game, hasZaparoo]
-	    { mWindow->pushGui(new GuiMsgBox(mWindow, Utils::String::format(_("IN ORDER TO WRITE THE LAUNCH COMMAND FOR\n'%s'\nPRESS THE WRITE BUTTON AND THEN PLACE AN NFC TAG ON THE WRITER").c_str(), game->getName().c_str()), _("WRITE"), [this, game, hasZaparoo]
-		      {
+	mWindow->pushGui(new GuiMsgBox(mWindow, Utils::String::format(_("IN ORDER TO WRITE THE LAUNCH COMMAND FOR\n'%s'\nPRESS THE WRITE BUTTON AND THEN PLACE AN NFC TAG ON THE WRITER").c_str(), game->getName().c_str()), _("WRITE"), [this, game, hasZaparoo]
+	    {
 				mWindow->pushGui(new GuiLoading<bool>(mWindow, _("PLACE A TAG ON THE WRITER..."),
 					[game, hasZaparoo](auto gui)
 					{
@@ -46,5 +38,5 @@ void GuiGameOptions::setupZaparooSection(bool hasZaparoo)
 								_("OK"), nullptr, ICON_INFORMATION));
 						}
 					}));
-				return; }, _("CANCEL"), nullptr)); });
+				return; }, _("CANCEL"), nullptr));
 }

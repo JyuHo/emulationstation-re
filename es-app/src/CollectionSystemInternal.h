@@ -4,13 +4,8 @@
 
 #define LAST_PLAYED_MAX 50
 
-class SystemData;
-bool systemByAlphaSort(SystemData* sys1, SystemData* sys2);
-bool systemByManufacurerSort(SystemData* sys1, SystemData* sys2);
-bool systemBySubgroupSort(SystemData* sys1, SystemData* sys2);
-bool systemByReleaseDate(SystemData* sys1, SystemData* sys2);
-bool systemByHardwareSort(SystemData* sys1, SystemData* sys2);
-bool systemByHardwareYearSort(SystemData* sys1, SystemData* sys2);
+// Puts the systems of the menu in the order of the settings, first without the automatic collections, then with them all
+void sortSystems(bool hasAllSystems);
 
 // Name of the bundle system that groups custom collections.
 extern std::string myCollectionsName;

@@ -16,8 +16,7 @@ void GuiMenuPages::addSystemLanguageOptions(GuiSettings* s)
 	auto language_choice = std::make_shared<OptionListComponent<std::string>>(window, _("LANGUAGE"), false);
 
 	std::string language = SystemConf::getInstance()->get("system.language");
-	if (language.empty())
-		language = "en_US";
+	language_choice->add(_("AUTOMATIC"), "", language.empty());
 
 	if (EsLocale::isRTL())
 	{
@@ -42,7 +41,7 @@ void GuiMenuPages::addSystemLanguageOptions(GuiSettings* s)
 	language_choice->add("FRANÇAIS", "fr_FR", language == "fr_FR" || language == "fr");
 	language_choice->add("GALEGO", "gl_ES", language == "gl_ES");
 	language_choice->add(Font::processRTLText("עברית"), "he_IL", language == "he_IL");
-	language_choice->add("HRVATSKI", "hu_HU", language == "hu_HU");
+	language_choice->add("MAGYAR", "hu_HU", language == "hu_HU");
 	language_choice->add("BAHASA INDONESIA", "id_ID", language == "id_ID");
 	language_choice->add("ITALIANO", "it_IT", language == "it_IT");
 	language_choice->add("日本語", "ja_JP", language == "ja_JP");

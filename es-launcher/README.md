@@ -6,6 +6,9 @@ It replaces, inside EmulationStation-RE, what Batocera does with its Python
 `batocera-launch` (formerly `configgen`): write the emulator's configuration (controllers,
 video, per-game options), then run it.
 
+This folder has the C++ interface that ES calls. The generators are in Rust, in
+[`rust/es-launch`](../rust/es-launch), under the same license; `RustGenerator` calls them.
+
 License
 -------
 
@@ -56,7 +59,7 @@ catch (const es::launcher::LaunchError& e)
 | --- | --- |
 | `LaunchContext` | The game, the chosen emulator and core, the player's options, the controllers, the paths |
 | `Settings` | Options looked up in the game, then system, then global layer; `auto` and empty mean "not set" |
-| `Generator` | One per emulator: `configure()` writes its configuration and returns a `Command`, `cleanup()` runs after it exits |
+| `Generator` | `configure()` writes the configuration of an emulator and returns a `Command`, `cleanup()` runs after it exits. `RustGenerator` does it for all of them |
 | `Registry` | Generators by emulator name, as in `<emulator name="...">` of `es_systems.cfg` |
 | `Command` | `argv`, extra environment variables and working directory of the emulator process |
 | `LaunchError` | Thrown when the game cannot start; carries the exit code ES already translates (200 to 205, 250) |
@@ -90,6 +93,7 @@ Generators
 | `vita3k` | Vita3K | PlayStation Vita: a file named with the title id in brackets (`Game [PCSG00004].zip`), installed by Vita3K the first time |
 | `shadps4` | shadPS4 | PlayStation 4, x86_64 only: the game folder (or a file in it) with its `eboot.bin`, or a `.zar` |
 | `redream` | Redream | Dreamcast, x86_64 only |
+| `flycast` | Flycast | Dreamcast, NAOMI and Atomiswave: started with the options of ES, that it does not keep. The archive of a NAOMI game on a disc needs its `.chd` in a folder of the same name |
 | `vice` | VICE | Commodore 64, 128, VIC-20, Plus/4, PET: the core is VICE's program (`x64sc`, `x128`, `xvic`, `xplus4`, `xpet`...), else the system's |
 | `openmsx` | openMSX | MSX, ColecoVision, Spectravideo: the machine follows the system, the media the extension (`.rom`, `.dsk`, `.cas`, `.ogv`, in a `.zip` too, or a `.openmsx` list of two) |
 
@@ -151,6 +155,7 @@ leaves the others as the player set them in the emulator's menus.
 | shadPS4 | `shadps4/shadPS4/config.json` (`XDG_DATA_HOME` is `shadps4/`) | `<saves>/ps4`; DLC in the `DLC` folder next to the games |
 | VICE | `vice/vicerc` (`-config`) and `vice/joymap.vjm` | in the disk images |
 | openMSX | `OPENMSX_HOME` is `openmsx/`; ES's startup script `openmsx/es-launch.tcl` (`-script`) | `openmsx/` |
+| Flycast | `flycast/flycast/emu.cfg` (`XDG_CONFIG_HOME` is `flycast/`) | `XDG_DATA_HOME` is `<saves>/dreamcast`: memory cards and states in `<saves>/dreamcast/flycast` |
 | Redream | `redream/redream.cfg`, next to the copy of the program it runs (`redream.key` goes there too) | `redream/` |
 
 * BIOS: DuckStation looks at the root of the BIOS folder, then `psx/` (scph1001.bin, scph5501.bin...);
@@ -193,7 +198,7 @@ leaves the others as the player set them in the emulator's menus.
 * Hotkeys: the same as RetroArch, bound in the emulator to player 1's hotkey held with the other
   button (Start quits, B opens the menu or pauses, Y/X save and load a state...), where the
   emulator has the action; Eden gets them as its controller shortcuts. Without a pad, the keyboard
-  keys of batocera-launch. Azahar, Cemu, xemu, Xenia, RPCS3, melonDS, Mupen64Plus, Ymir, Supermodel, Stella, DOSBox Staging, ScummVM, Hatari, Vita3K, shadPS4, Redream, VICE and openMSX cannot bind actions to a pad, so
+  keys of batocera-launch. Azahar, Cemu, xemu, Xenia, RPCS3, melonDS, Mupen64Plus, Ymir, Supermodel, Stella, DOSBox Staging, ScummVM, Hatari, Vita3K, shadPS4, Redream, Flycast, VICE and openMSX cannot bind actions to a pad, so
   their command sets `closeOnHotkey`: while the game runs, ES watches the pads itself and closes
   the emulator when a player holds the hotkey and presses Start (SIGTERM to its process group,
   SIGKILL after 5 seconds). `exithotkey=0` turns this off. Their other hotkeys stay in the
@@ -213,32 +218,38 @@ leaves the others as the player set them in the emulator's menus.
 Writing a generator
 -------------------
 
-```cpp
-#include <es-launcher/Generator.h>
-#include <es-launcher/LaunchError.h>
+In `rust/es-launch/src/fuse.rs`:
 
-class FuseGenerator : public es::launcher::Generator
-{
-public:
-    es::launcher::Command configure(const es::launcher::LaunchContext& ctx) override
-    {
-        auto configDir = ctx.paths.configFor("fuse");
-        // ... write configDir / "fuserc" from ctx.settings and ctx.controllers ...
-        return { { "fuse", "--full-screen", ctx.game.rom.string() } };
-    }
-};
+```rust
+use crate::files::{parent, write};
+use crate::launch::{bytes, Command, Error, Launch};
+use crate::program;
 
-ES_LAUNCHER_REGISTER_GENERATOR("fuse", FuseGenerator)
+pub fn start(launch: &Launch) -> Result<Command, Error> {
+    let folder = launch.paths.configs.join("fuse");
+    let shared = [&*folder, parent(launch.rom)];
+    let mut command = program::command(launch, "fuse", &["fuse"], &shared)
+        .ok_or_else(|| Error::missing("Fuse", "with your package manager (fuse)"))?;
+    // ... make the text from launch.settings and launch.pads ...
+    write(&folder.join("fuserc"), text)
+        .map_err(|error| Error::cannot_write("Fuse", &error))?;
+    command.add(["--full-screen"]);
+    command.add([bytes(launch.rom)]);
+    Ok(command)
+}
 ```
+
+Then add `mod fuse;` and `emulator("fuse", fuse::start)` to `rust/es-launch/src/lib.rs`.
 
 Rules for generators:
 
-* Never hard-code a path: everything comes from `ctx.paths`.
-* Find the emulator with `util::emulatorCommand(ctx, "<id>", "<binary>", { paths it reads or writes })`:
-  it returns what ES's emulator catalog installed (an AppImage, or `flatpak run` with access to
-  those paths), else the binary found in `PATH`. Append the emulator's arguments to it.
-* Write only in `ctx.paths.configFor("<emulator>")`, never in the player's own emulator configuration.
-* Throw `LaunchError` with a message the player can act on (which BIOS is missing, which package to install).
+* Never hard-code a path: everything comes from `launch.paths`.
+* Find the emulator with `program::command`: it returns what ES's emulator catalog installed (an
+  AppImage, or `flatpak run` with access to the `shared` paths), else the binary found in `PATH`.
+* Write only in `launch.paths.configs.join("<emulator>")`, never in the player's own emulator
+  configuration, and with `files::write`: a full disk must not empty a file.
+* Give an `Error` with a message the player can act on (which BIOS is missing, which package to install).
+* Spell the names of the options in full: `features/build_es_features.py` looks for them in the sources.
 
 Building and testing
 --------------------

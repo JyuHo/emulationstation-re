@@ -26,7 +26,7 @@ jobs:
       - name: Install build tools
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends git ca-certificates build-essential cmake \
+          apt-get install -y --no-install-recommends git ca-certificates build-essential cargo cmake \
             ninja-build libsdl3-dev libsdl3-image-dev libfreetype-dev libcurl4-openssl-dev \
             libx11-dev libxext-dev libwayland-dev libpng-dev \
             rapidjson-dev libvlc-dev libasound2-dev libgl-dev libudev-dev libfribidi-dev libharfbuzz-dev \

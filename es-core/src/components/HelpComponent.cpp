@@ -3,6 +3,9 @@
 #include "components/ComponentGrid.h"
 #include "components/ImageComponent.h"
 #include "components/TextComponent.h"
+#include "es_rust_bars.h"
+#include "es_rust_window.h"
+#include "utils/RustText.h"
 #include "resources/TextureResource.h"
 #include "utils/StringUtil.h"
 #include "Log.h"
@@ -10,35 +13,11 @@
 #include "InputConfig.h"
 #include "LocaleES.h"
 
-// space between [icon] and [text] (px)
-#define ICON_TEXT_SPACING Renderer::getScreenWidth() * 0.0042f
-
-// space between [text] and next [icon] (px)
-#define ENTRY_SPACING (ICON_TEXT_SPACING * 2.0f)
-
 // Bottom help bar. Prompts are laid out as [icon][text] groups in a grid so the
 // bar can be clipped and measured as one component. Themes may remap an icon,
-// otherwise the built-in SVG names below are used. Widths are percentages of
-// the measured bar so the grid does not need a second layout pass. The prompt
+// otherwise the built-in SVG names below are used. The prompt
 // order is reversed in right-to-left locales, and 4:3 screens drop the second
 // half of split labels ("A / B") to keep the bar readable.
-// NOLINTNEXTLINE
-static const std::map<std::string, std::string> ICON_PATH_MAP{
-	{ "up/down", ":/help/dpad_updown.svg" },
-	{ "left/right", ":/help/dpad_leftright.svg" },
-	{ "up/down/left/right", ":/help/dpad_all.svg" },
-	{ "a", ":/help/button_a.svg" },
-	{ "b", ":/help/button_b.svg" },
-	{ "x", ":/help/button_x.svg" },
-	{ "y", ":/help/button_y.svg" },
-	{ "l", ":/help/button_l.svg" },
-	{ "r", ":/help/button_r.svg" },
-	{ "lr", ":/help/button_lr.svg" },
-	{ "start", ":/help/button_start.svg" },
-	{ "select", ":/help/button_select.svg" },
-	{ "F1", ":/help/F1.svg" }
-};
-
 HelpComponent::HelpComponent(Window* window) : GuiComponent(window)
 {
 	mHotItem = -1;
@@ -83,23 +62,13 @@ void HelpComponent::updateGrid()
 
 	std::vector<std::pair<std::shared_ptr<ImageComponent>, std::shared_ptr<TextComponent>>> items;
 
-	int maxWidth = Renderer::getScreenWidth() - ENTRY_SPACING;
-
+	float clockWidth = 0;
 	if (Settings::DrawClock())
-	{
-		std::string clockBuf;
-		if (Settings::ClockMode12())
-			clockBuf = "__00:00_AM_";
-		else
-			clockBuf = "__00:00_";
-
-		auto size = mStyle.font->sizeText(clockBuf);
-		maxWidth = Renderer::getScreenWidth() - size.x();
-	}
+		clockWidth = mStyle.font->sizeText(Settings::ClockMode12() ? "__00:00_AM_" : "__00:00_").x();
 
 	bool is43screen = Renderer::getScreenProportion() < 1.4;
 
-	float width = 0;
+	std::vector<EsHelpWidths> widths;
 	const float height = Math::round(font->getLetterHeight() * 1.25f);
 	for (auto it = mPrompts.cbegin(); it != mPrompts.cend(); it++)
 	{
@@ -117,20 +86,10 @@ void HelpComponent::updateGrid()
 		if (is43screen)
 		{
 			// Remove splitted help for 4:3 screens
-			auto split = text.find('/');
-			if (split != std::string::npos)
-				text = text.substr(0, split);
-
-			split = text.find('(');
-			if (split != std::string::npos)
-				text = text.substr(0, split);
+			text = Utils::RustText::text(es_help_short(Utils::RustText::view(text)));
 		}
 
 		auto lbl = std::make_shared<TextComponent>(mWindow, text, font, mStyle.textColor, EsLocale::isRTL() ? Alignment::ALIGN_RIGHT : Alignment::ALIGN_LEFT);
-
-		width += icon->getSize().x() + lbl->getSize().x() + ICON_TEXT_SPACING + ENTRY_SPACING;
-		if (width >= maxWidth)
-			break;
 
 		if (mStyle.glowSize)
 		{
@@ -139,40 +98,24 @@ void HelpComponent::updateGrid()
 			lbl->setGlowOffset(mStyle.glowOffset.x(), mStyle.glowOffset.y());
 		}
 
+		widths.push_back({ icon->getSize().x(), lbl->getSize().x() });
 		items.push_back({ icon, lbl });
 	}
 
-	mGrid = std::make_shared<ComponentGrid>(mWindow, Vector2i(items.size() * 4, 1));
+	std::vector<EsHelpColumns> shown;
+	const float width = es_help_place({ widths.data(), widths.size() }, Renderer::getScreenWidth(), clockWidth, EsLocale::isRTL(), &shown, [](void* out, const EsHelpColumns* prompt)
+	    { static_cast<std::vector<EsHelpColumns>*>(out)->push_back(*prompt); });
+
+	mGrid = std::make_shared<ComponentGrid>(mWindow, Vector2i(static_cast<int>(shown.size()) * 4, 1));
 	mGrid->setSize(width, height);
-	for (unsigned int i = 0; i < items.size(); i++)
+	int column = 0;
+	for (const EsHelpColumns& prompt : shown)
 	{
-		int n = i;
-		if (EsLocale::isRTL())
-		{
-			n = items.size() - 1 - i;
-		}
-		auto item = items.at(n);
+		for (const float part : prompt.widths)
+			mGrid->setColWidthPerc(column++, part);
 
-		const int col = i * 4;
-
-		if (EsLocale::isRTL())
-		{
-			mGrid->setColWidthPerc(col, item.second->getSize().x() / width);
-			mGrid->setColWidthPerc(col + 1, ENTRY_SPACING / width);
-			mGrid->setColWidthPerc(col + 2, item.first->getSize().x() / width);
-			mGrid->setColWidthPerc(col + 3, ICON_TEXT_SPACING / width);
-			mGrid->setEntry(item.first, Vector2i(col + 2, 0), false, false);
-			mGrid->setEntry(item.second, Vector2i(col, 0), false, false);
-		}
-		else
-		{
-			mGrid->setColWidthPerc(col, item.first->getSize().x() / width);
-			mGrid->setColWidthPerc(col + 1, ICON_TEXT_SPACING / width);
-			mGrid->setColWidthPerc(col + 2, item.second->getSize().x() / width);
-			mGrid->setColWidthPerc(col + 3, ENTRY_SPACING / width);
-			mGrid->setEntry(item.first, Vector2i(col, 0), false, false);
-			mGrid->setEntry(item.second, Vector2i(col + 2, 0), false, false);
-		}
+		mGrid->setEntry(items[prompt.prompt].first, Vector2i(static_cast<int>(prompt.icon), 0), false, false);
+		mGrid->setEntry(items[prompt.prompt].second, Vector2i(static_cast<int>(prompt.text), 0), false, false);
 	}
 
 	mGrid->setPosition(Vector3f(mStyle.position.x(), mStyle.position.y(), 0.0f));
@@ -193,20 +136,20 @@ std::shared_ptr<TextureResource> HelpComponent::getIconTexture(const std::string
 		return tmp;
 	}
 
-	auto pathLookup = ICON_PATH_MAP.find(name);
-	if (pathLookup == ICON_PATH_MAP.cend())
+	const std::string path = Utils::RustText::text(es_help_picture(Utils::RustText::view(name)));
+	if (path.empty())
 	{
 		LOG(LogError) << "Unknown help icon \"" << name << "\"!";
 		return nullptr;
 	}
 
-	if (!ResourceManager::getInstance()->fileExists(pathLookup->second))
+	if (!ResourceManager::getInstance()->fileExists(path))
 	{
-		LOG(LogError) << "Help icon \"" << name << "\" - corresponding image file \"" << pathLookup->second << "\" misisng!";
+		LOG(LogError) << "Help icon \"" << name << "\" - corresponding image file \"" << path << "\" misisng!";
 		return nullptr;
 	}
 
-	std::shared_ptr<TextureResource> tex = TextureResource::get(pathLookup->second, false, false, true);
+	std::shared_ptr<TextureResource> tex = TextureResource::get(path, false, false, true);
 	mIconCache[name] = tex;
 	return tex;
 }
@@ -329,10 +272,10 @@ bool HelpComponent::hitTest(int x, int y, Transform4x4f& parentTransform, std::v
 bool HelpComponent::onMouseClick(int button, bool pressed, int x, int y)
 {
 	const int shown = mGrid ? mGrid->getGridSize().x() / 4 : 0;
-	if (button == 1 && pressed && mHotItem >= 0 && mHotItem < shown)
+	const ptrdiff_t prompt = mHotItem < 0 ? -1 : es_help_prompt_at(mHotItem, shown, EsLocale::isRTL());
+	if (button == 1 && pressed && prompt >= 0)
 	{
-		// The first prompt is at the right in the languages that are read from right to left
-		auto action = mPrompts[EsLocale::isRTL() ? shown - 1 - mHotItem : mHotItem].action;
+		auto action = mPrompts[prompt].action;
 		if (action != nullptr)
 			action();
 

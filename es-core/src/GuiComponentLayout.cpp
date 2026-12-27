@@ -1,4 +1,5 @@
 #include "GuiComponent.h"
+#include "es_rust.h"
 
 #include "animations/Animation.h"
 #include "animations/AnimationController.h"
@@ -52,11 +53,6 @@ void GuiComponent::setOrigin(float x, float y)
 	onOriginChanged();
 }
 
-Vector2f GuiComponent::getRotationOrigin() const
-{
-	return mRotationOrigin;
-}
-
 void GuiComponent::setRotationOrigin(float x, float y)
 {
 	auto origin = Vector2f(x, y);
@@ -104,16 +100,6 @@ void GuiComponent::setPadding(const Vector4f padding)
 		recalcChildrenLayout();
 }
 
-float GuiComponent::getRotation() const
-{
-	return mRotation;
-}
-
-float GuiComponent::getRotationDegrees() const
-{
-	return ES_RAD_TO_DEG(mRotation);
-}
-
 void GuiComponent::setRotation(float rotation)
 {
 	if (rotation == mRotation)
@@ -137,11 +123,6 @@ void GuiComponent::setScale(float scale)
 	onScaleChanged();
 }
 
-Vector2f GuiComponent::getScaleOrigin() const
-{
-	return mScaleOrigin;
-}
-
 void GuiComponent::setScaleOrigin(const Vector2f& scaleOrigin)
 {
 	if (scaleOrigin == mScaleOrigin)
@@ -149,11 +130,6 @@ void GuiComponent::setScaleOrigin(const Vector2f& scaleOrigin)
 
 	mScaleOrigin = scaleOrigin;
 	onScaleOriginChanged();
-}
-
-Vector2f GuiComponent::getScreenOffset() const
-{
-	return mScreenOffset;
 }
 
 void GuiComponent::setScreenOffset(const Vector2f& screenOffset)
@@ -172,13 +148,7 @@ float GuiComponent::getZIndex() const
 
 void GuiComponent::setZIndex(float z)
 {
-	if (mZIndex == z)
-		return;
-
-	mZIndex = z;
-
-	if (mParent != nullptr)
-		mParent->mChildZIndexDirty = true;
+	es_component_set_z_index(mState.get(), z);
 }
 
 float GuiComponent::getDefaultZIndex() const
@@ -209,10 +179,7 @@ Vector2f GuiComponent::getCenter() const
 // Children stuff.
 unsigned char GuiComponent::getOpacity() const
 {
-	if (mAmbientOpacity == 255)
-		return mOpacity;
-
-	return (unsigned char)(((int)mOpacity * (int)mAmbientOpacity) / 255);
+	return es_component_seen_opacity(mState.get());
 }
 
 void GuiComponent::setOpacity(unsigned char opacity)
@@ -246,46 +213,7 @@ const Transform4x4f& GuiComponent::getTransform()
 	if (!mTransformDirty)
 		return mTransform;
 
-	mTransformDirty = false;
-	mTransform = Transform4x4f::Identity();
-	mTransform.translate(mPosition);
-
-	if (!mScreenOffset.empty())
-		mTransform.translate(mScreenOffset.x(), mScreenOffset.y());
-
-	if (mScale != 1.0)
-	{
-		float xOff = mSize.x() * mScaleOrigin.x();
-		float yOff = mSize.y() * mScaleOrigin.y();
-
-		if (mScaleOrigin != Vector2f::Zero())
-			mTransform.translate(xOff, yOff);
-
-		mTransform.scale(mScale);
-
-		if (mScaleOrigin != Vector2f::Zero())
-			mTransform.translate(-xOff, -yOff);
-	}
-
-	if (mRotation != 0.0)
-	{
-		// Calculate offset as difference between origin and rotation origin
-		Vector2f rotationSize = getRotationSize();
-		float xOff = (mOrigin.x() - mRotationOrigin.x()) * rotationSize.x();
-		float yOff = (mOrigin.y() - mRotationOrigin.y()) * rotationSize.y();
-
-		// transform to offset point
-		if (xOff != 0.0 || yOff != 0.0)
-			mTransform.translate(xOff * -1, yOff * -1);
-
-		// apply rotation transform
-		mTransform.rotateZ(mRotation);
-
-		// Tranform back to original point
-		if (xOff != 0.0 || yOff != 0.0)
-			mTransform.translate(xOff, yOff);
-	}
-
-	mTransform.translate(mOrigin.x() * mSize.x() * -1, mOrigin.y() * mSize.y() * -1);
+	const Vector2f turned = getRotationSize();
+	es_component_update_transform(mState.get(), &turned.x());
 	return mTransform;
 }

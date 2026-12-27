@@ -1,127 +1,85 @@
-// Theme actions of the simple game list view: an action name from a theme element (back, options,
-// launch, search, video, manual, map, medias, cheevos...) is mapped to the matching menu action.
+// What the actions of the simple game list view do, whether they come from a button, the help bar or a theme.
+
 #include "views/gamelist/ISimpleGameListView.h"
 
-#include "FileData.h"
-#include "LocaleES.h"
-#include "guis/GuiGameAchievements.h"
-#include "guis/GuiImageViewer.h"
-#include "utils/FileSystemUtil.h"
-#include "utils/StringUtil.h"
-
-#include <string>
+#include "CollectionSystemManager.h"
+#include "utils/RustText.h"
+#include "views/ViewController.h"
+#include "views/gamelist/GameMedia.h"
 
 bool ISimpleGameListView::onAction(const std::string& action)
 {
-	if (action == "back")
-	{
-		goBack();
-		return true;
-	}
+	return run(es_game_list_named(Utils::RustText::view(action)));
+}
 
-	if (action == "options")
+bool ISimpleGameListView::run(EsGameListAction action)
+{
+	using enum EsGameListAction;
+	switch (action)
 	{
-		showGamelistOptions();
-		return true;
-	}
-
-	if (action == "gameoptions")
-	{
-		showSelectedGameOptions();
-		return true;
-	}
-
-	if (action == "launch")
-	{
+	case None:
+		return false;
+	case Launch:
 		launchSelectedGame();
 		return true;
-	}
-
-	if (action == "search")
-	{
+	case Search:
 		showQuickSearch();
 		return true;
-	}
-
-	if (action == "savestates")
-	{
+	case ListOptions:
+		showGamelistOptions();
+		return true;
+	case GameOptions:
+		showSelectedGameOptions();
+		return true;
+	case SaveStates:
 		showSelectedGameSaveSnapshots();
 		return true;
+	case Video:
+	case Manual:
+	case Map:
+	case Medias:
+	case Achievements:
+		GameMedia::show(mWindow, getCursor(), action);
+		return true;
+	default:
+		return runOnList(action);
 	}
+}
 
-	if (action == "favorite")
+// The actions that move or change the list
+bool ISimpleGameListView::runOnList(EsGameListAction action)
+{
+	using enum EsGameListAction;
+	switch (action)
 	{
+	case Back:
+		goBack();
+		break;
+	case FilterFavorites:
 		toggleFavoritesFilter();
-		return true;
-	}
-
-	if (action == "random")
-	{
+		break;
+	case Random:
 		moveToRandomGame();
-		return true;
+		break;
+	case Favorite:
+		CollectionSystemManager::get()->toggleGameInCollection(getCursor(), "Favorites");
+		break;
+	case NextSystem:
+		onFocusLost();
+		ViewController::get()->goToNextGameList();
+		break;
+	case PreviousSystem:
+		onFocusLost();
+		ViewController::get()->goToPrevGameList();
+		break;
+	case NextLetter:
+		moveToNextLetter();
+		break;
+	case PreviousLetter:
+		moveToPreviousLetter();
+		break;
+	default:
+		break;
 	}
-
-	if (action == "video")
-	{
-		FileData* game = getCursor();
-		if (game != nullptr)
-		{
-			auto path = game->getMetadata(MetaDataId::Video);
-			if (!path.empty())
-				GuiVideoViewer::playVideo(mWindow, path);
-		}
-		return true;
-	}
-
-	if (action == "manual")
-	{
-		FileData* game = getCursor();
-		if (game != nullptr)
-		{
-			auto path = game->getMetadata(MetaDataId::Manual);
-			if (!path.empty())
-				GuiImageViewer::showPdf(mWindow, path);
-		}
-		return true;
-	}
-
-	if (action == "map")
-	{
-		FileData* game = getCursor();
-		if (game != nullptr)
-		{
-			auto path = game->getMetadata(MetaDataId::Map);
-			if (!path.empty())
-				GuiImageViewer::showImage(mWindow, path, Utils::String::toLower(Utils::FileSystem::getExtension(path)) != ".pdf");
-		}
-		return true;
-	}
-
-	if (action == "medias")
-	{
-		FileData* game = getCursor();
-		if (game != nullptr)
-		{
-			auto imageList = game->getSourceFileData()->getFileMedias();
-			if (imageList.size())
-				GuiImageViewer::showImages(mWindow, imageList);
-		}
-
-		return true;
-	}
-
-	if (action == "cheevos")
-	{
-		FileData* game = getCursor();
-		if (game != nullptr)
-		{
-			auto path = Utils::String::toInteger(game->getMetadata(MetaDataId::CheevosId));
-			if (path != 0)
-				GuiGameAchievements::show(mWindow, path);
-		}
-
-		return true;
-	}
-
-	return false;
+	return true;
 }

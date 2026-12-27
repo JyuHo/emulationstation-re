@@ -1,4 +1,4 @@
-# Options of the Cemu generator of es-launcher (es-launcher/src/cemu/CemuGenerator.cpp).
+# Options of the Cemu generator of es-launcher (rust/es-launch/src/cemu.rs).
 # The other Cemu options come from Batocera's cemu.emulator.yml.
 custom_features:
   cemu_vk_barriers:

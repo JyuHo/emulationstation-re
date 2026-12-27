@@ -1,37 +1,15 @@
 #include "components/ImageComponent.h"
 
+#include "es_rust_picture.h"
 #include "resources/TextureResource.h"
-#include "Log.h"
-#include "Settings.h"
-#include "ThemeData.h"
 #include "LocaleES.h"
-#include "utils/FileSystemUtil.h"
-#include "playlists/AnimatedGifPlaylist.h"
-#include "playlists/M3uPlaylist.h"
-#include "utils/StringUtil.h"
 
 ImageComponent::ImageComponent(Window* window, bool forceLoad, bool dynamic)
-    : GuiComponent(window),
-      mTargetSize(0, 0), mFlipX(false), mFlipY(false), mTargetIsMax(false), mTargetIsMin(false), mColorShift(0xFFFFFFFF),
-      mColorShiftEnd(0xFFFFFFFF), mColorGradientHorizontal(true), mFadeOpacity(0), mFading(false),
-      mForceLoad(forceLoad), mDynamic(dynamic), mRotateByTargetSize(false), mTopLeftCrop(0.0f, 0.0f), mBottomRightCrop(1.0f, 1.0f),
-      mReflection(0.0f, 0.0f), mSharedTexture(true), mCustomShaderEnabled(true)
+    : RustThemeComponent(window),
+      mTextureLoaded(false), mLoadingTextureLoaded(false), mPicture(es_picture_init(state(), forceLoad)),
+      mDynamic(dynamic), mRotateByTargetSize(false), mSharedTexture(true), mLinear(false), mPlaylistTimer(0)
 {
-	mTextureLoaded = false;
-	mLoadingTextureLoaded = false;
-	mSaturation = 1.0f;
 	mScaleOrigin = Vector2f::Zero();
-	mCheckClipping = true;
-
-	mLinear = false;
-	mHorizontalAlignment = ALIGN_CENTER;
-	mVerticalAlignment = ALIGN_CENTER;
-	mReflectOnBorders = false;
-	mAllowFading = true;
-	mRoundCorners = 0.0f;
-
-	mPlaylistTimer = 0;
-	updateColors();
 }
 
 ImageComponent::~ImageComponent()
@@ -54,99 +32,45 @@ void ImageComponent::setRotateByTargetSize(bool rotate)
 	onRotationChanged();
 }
 
-void ImageComponent::cropLeft(float percent)
-{
-	if (percent < 0.0f)
-		percent = 0.0f;
-	else if (percent > 1.0f)
-		percent = 1.0f;
-	mTopLeftCrop.x() = percent;
-}
-
-void ImageComponent::cropTop(float percent)
-{
-	if (percent < 0.0f)
-		percent = 0.0f;
-	else if (percent > 1.0f)
-		percent = 1.0f;
-	mTopLeftCrop.y() = percent;
-}
-
-void ImageComponent::cropRight(float percent)
-{
-	if (percent < 0.0f)
-		percent = 0.0f;
-	else if (percent > 1.0f)
-		percent = 1.0f;
-	mBottomRightCrop.x() = 1.0f - percent;
-}
-
-void ImageComponent::cropBot(float percent)
-{
-	if (percent < 0.0f)
-		percent = 0.0f;
-	else if (percent > 1.0f)
-		percent = 1.0f;
-	mBottomRightCrop.y() = 1.0f - percent;
-}
-
-void ImageComponent::crop(float left, float top, float right, float bot)
-{
-	cropLeft(left);
-	cropTop(top);
-	cropRight(right);
-	cropBot(bot);
-}
-
-void ImageComponent::uncrop()
-{
-	crop(0, 0, 0, 0);
-}
-
 void ImageComponent::setFlipX(bool flip)
 {
-	if (mFlipX == flip)
+	if (mPicture->flipsX == flip)
 		return;
 
-	mFlipX = flip;
+	mPicture->flipsX = flip;
 	updateVertices();
 }
 
 void ImageComponent::setFlipY(bool flip)
 {
-	if (mFlipY == flip)
+	if (mPicture->flipsY == flip)
 		return;
 
-	mFlipY = flip;
+	mPicture->flipsY = flip;
 	updateVertices();
 }
 
 void ImageComponent::setColorShift(unsigned int color)
 {
-	if (mColorShift == color && mColorShiftEnd == color)
-		return;
-
-	mColorShift = color;
-	mColorShiftEnd = color;
-	updateColors();
+	mPicture->color = color;
+	setColorShiftEnd(color);
 }
 
 void ImageComponent::setColorShiftEnd(unsigned int color)
 {
-	if (mColorShiftEnd == color)
-		return;
-
-	mColorShiftEnd = color;
+	mPicture->colorEnd = color;
 	updateColors();
 }
 
 void ImageComponent::setColorGradientHorizontal(bool horizontal)
 {
-	if (mColorGradientHorizontal == horizontal)
-		return;
-
-	mColorGradientHorizontal = horizontal;
+	mPicture->isColorHorizontal = horizontal;
 	updateColors();
+}
+
+void ImageComponent::updateColors()
+{
+	es_picture_update_colors(state());
 }
 
 void ImageComponent::onOpacityChanged()
@@ -163,45 +87,69 @@ void ImageComponent::onPaddingChanged()
 
 std::vector<HelpPrompt> ImageComponent::getHelpPrompts()
 {
-	std::vector<HelpPrompt> ret;
-	ret.push_back(HelpPrompt(BUTTON_OK, _("SELECT")));
-	return ret;
+	return { HelpPrompt(BUTTON_OK, _("SELECT")) };
+}
+
+void ImageComponent::setAllowFading(bool fade)
+{
+	mPicture->fades = fade;
+}
+
+void ImageComponent::setMirroring(Vector2f mirror)
+{
+	mPicture->reflection[0] = mirror.x();
+	mPicture->reflection[1] = mirror.y();
+}
+
+void ImageComponent::setHorizontalAlignment(Alignment align)
+{
+	mPicture->horizontal = align == ALIGN_LEFT ? -1 : (align == ALIGN_RIGHT ? 1 : 0);
+}
+
+void ImageComponent::setVerticalAlignment(Alignment align)
+{
+	mPicture->vertical = align == ALIGN_TOP ? -1 : (align == ALIGN_BOTTOM ? 1 : 0);
+}
+
+float ImageComponent::getRoundCorners()
+{
+	return mPicture->roundCorners;
 }
 
 void ImageComponent::setRoundCorners(float value)
 {
-	if (mRoundCorners == value)
+	if (mPicture->roundCorners == value)
 		return;
 
-	mRoundCorners = value;
-	updateRoundCorners();
-}
-
-void ImageComponent::setCustomShader(const Renderer::ShaderInfo& customShader)
-{
-	Renderer::ShaderInfo sav = mCustomShader;
-	mCustomShader = customShader;
-
-	// Restore property values that were set by evaluator
-	if (sav.path == customShader.path)
-	{
-		for (const auto& param : customShader.parameters)
-		{
-			if (param.second.empty())
-			{
-				auto it = sav.parameters.find(param.first);
-				if (it != sav.parameters.cend() && !it->second.empty())
-				{
-					mCustomShader.parameters[it->first] = it->second;
-				}
-			}
-		}
-	}
-
+	mPicture->roundCorners = value;
 	updateRoundCorners();
 }
 
 void ImageComponent::setSaturation(float saturation)
 {
-	mSaturation = saturation;
+	mPicture->saturation = saturation;
+}
+
+void ImageComponent::setAlwaysDrawn()
+{
+	mPicture->isAlwaysDrawn = true;
+}
+
+void ImageComponent::setCustomShader(const Renderer::ShaderInfo& customShader)
+{
+	const Renderer::ShaderInfo previous = mCustomShader;
+	mCustomShader = customShader;
+
+	// Restore property values that were set by evaluator
+	if (previous.path == customShader.path)
+	{
+		for (auto& [name, value] : mCustomShader.parameters)
+		{
+			const auto it = previous.parameters.find(name);
+			if (value.empty() && it != previous.parameters.cend())
+				value = it->second;
+		}
+	}
+
+	updateRoundCorners();
 }

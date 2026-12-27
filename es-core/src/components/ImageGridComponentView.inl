@@ -63,82 +63,73 @@ void ImageGridComponent<T>::onScreenSaverDeactivate()
 			entry.data.tile->onScreenSaverDeactivate();
 }
 
+// Where a tile is, once the grid and its band have scrolled
+template <typename T>
+Transform4x4f ImageGridComponent<T>::getTileTransform(const Transform4x4f& trans, const std::shared_ptr<GridTileComponent>& tile)
+{
+	Transform4x4f result = trans;
+	result.translate(-getCameraOffset());
+	result.translate(-es_grid_band_scroll(state(), tile->getPosition().y()), 0.0f);
+	return result;
+}
+
+template <typename T>
+void ImageGridComponent<T>::renderDebug(const Transform4x4f& trans)
+{
+	Renderer::setMatrix(trans);
+	Renderer::drawRect(0.0f, 0.0f, mSize.x(), mSize.y(), 0xFF000033);
+
+	for (const auto& tile : mVisibleTiles)
+	{
+		Renderer::setMatrix(getTileTransform(trans, tile) * tile->getTransform());
+		Renderer::drawRect(0.0, 0.0, tile->getSize().x(), tile->getSize().y(), 0x00FF0033);
+	}
+}
+
 template <typename T>
 void ImageGridComponent<T>::render(const Transform4x4f& parentTrans)
 {
-	if (!mVisible)
+	const EsWidgetCanvas canvas = rustCanvas(this);
+	Transform4x4f trans;
+	if (!es_widget_render(rustGrid(), rustNumbers(parentTrans), &canvas, &trans.r0().x()))
 		return;
-
-	Transform4x4f trans = parentTrans * getTransform();
-	Transform4x4f tileTrans = trans;
-
-	auto rect = Renderer::getScreenRect(trans, mSize);
-	if (!Renderer::isVisibleOnScreen(rect))
-		return;
-
-	mScreenY = rect.y;
-	mScreenScaleY = mSize.y() > 0 ? (float)rect.h / mSize.y() : 1.0f;
 
 	if (Settings::DebugGrid())
-	{
-		Renderer::setMatrix(trans);
-		Renderer::drawRect(0.0f, 0.0f, mSize.x(), mSize.y(), 0xFF000033);
+		renderDebug(trans);
 
-		for (const auto& tile : mVisibleTiles)
-		{
-			auto tt = trans * tile->getTransform();
-			tt.translate(isVertical() ? 0 : -mCameraOffset, isVertical() ? -mCameraOffset : 0);
+	renderTiles(trans);
+	es_widget_render_over(state(), rustNumbers(trans), &canvas);
 
-			Renderer::setMatrix(tt);
-			Renderer::drawRect(0.0, 0.0, tile->getSize().x(), tile->getSize().y(), 0x00FF0033);
-		}
+	listRenderTitleOverlay(trans);
+	GuiComponent::renderChildren(trans);
 
-		Renderer::setMatrix(parentTrans);
-	}
+	if (mScrollbar.isEnabled() && !mOptions->isLoop)
+		renderScrollbar(parentTrans);
+}
 
-	bool splittedRendering = (mAnimateSelection && mAutoLayout.x() != 0);
-
-	Vector2i pos(rect.x, rect.y);
-	Vector2i size(rect.w, rect.h);
-
-	if (mAutoLayout == Vector2f::Zero() && mLastRowPartial)   // If the last row is partial in Retropie, extend clip to show the entire last row
-		size.y() = (mTileSize + mMargin).y() * (mGridDimension.y() - 2 * EXTRAITEMS);
-
-	Renderer::pushClipRect(pos, size);
-
-	tileTrans.translate(isVertical() ? 0 : -mCameraOffset, isVertical() ? -mCameraOffset : 0);
-
-	std::shared_ptr<GridTileComponent> selectedTile;
+template <typename T>
+void ImageGridComponent<T>::renderTiles(const Transform4x4f& trans)
+{
+	Transform4x4f gridTrans = trans;
+	gridTrans.translate(-getCameraOffset());
 
 	for (const auto& scrollLoopTile : mScrollLoopTiles)
-		scrollLoopTile.second->render(tileTrans);
+		scrollLoopTile.second->render(gridTrans);
 
 	// Group labels (styled by <text name="gridgroup">), under the tiles so that the zoomed selected tile passes over them
-	if (hasGroups())
+	std::vector<size_t> titles;
+	es_grid_titles(state(), &titles, [](void* out, size_t group)
+	    { static_cast<std::vector<size_t>*>(out)->push_back(group); });
+	for (const size_t group : titles)
 	{
-		for (auto& group : mGroups)
-		{
-			float groupTop = group.y + mPadding.y();
-			if (groupTop + mGroupHeaderHeight < mCameraOffset || groupTop > mCameraOffset + mSize.y())
-				continue;
+		if (mHeaders[group] == nullptr)
+			ensureGroupText(group);
 
-			if (group.header == nullptr)
-				ensureGroupText(group);
-
-			group.header->render(tileTrans);
-		}
+		mHeaders[group]->render(gridTrans);
 	}
 
-	// Band mode: each band has its own horizontal offset
-	const bool bands = hasBands();
-	auto tileTransFor = [&](const std::shared_ptr<GridTileComponent>& tile) -> Transform4x4f
-	{
-		Transform4x4f t = tileTrans;
-		if (bands)
-			t.translate(-getBandScrollX(tile), 0.0f);
-
-		return t;
-	};
+	const bool splittedRendering = mAnimateSelection && mOptions->layout[0] != 0;
+	std::shared_ptr<GridTileComponent> selectedTile;
 
 	for (const auto& tile : mVisibleTiles)
 	{
@@ -146,317 +137,34 @@ void ImageGridComponent<T>::render(const Transform4x4f& parentTrans)
 		{
 			selectedTile = tile;
 			if (splittedRendering && tile->shouldSplitRendering())
-				tile->renderBackground(tileTransFor(tile));
+				tile->renderBackground(getTileTransform(trans, tile));
 		}
 		else
-			tile->render(tileTransFor(tile));
+			tile->render(getTileTransform(trans, tile));
 	}
 
 	// Render the selected image content on top of the others
 	if (selectedTile != nullptr)
 	{
 		if (splittedRendering && selectedTile->shouldSplitRendering())
-			selectedTile->renderContent(tileTransFor(selectedTile));
+			selectedTile->renderContent(getTileTransform(trans, selectedTile));
 		else
-			selectedTile->render(tileTransFor(selectedTile));
-	}
-
-	Renderer::popClipRect();
-
-	listRenderTitleOverlay(trans);
-	GuiComponent::renderChildren(trans);
-
-	if (mScrollbar.isEnabled() && !mScrollLoop)
-	{
-		Vector3f pos = GuiComponent::getPosition();
-		Vector2f sz = GuiComponent::getSize();
-
-		if (isVertical())
-		{
-			pos.y() += mPadding.y();
-			sz.y() -= mPadding.y() + mPadding.w();
-		}
-		else
-		{
-			pos.x() += mPadding.x();
-			sz.x() -= mPadding.x() + mPadding.z();
-		}
-
-		auto scrollableSize = mTileSize + mMargin;
-
-		mScrollbar.setContainerBounds(pos, sz, isVertical());
-
-		float ss = isVertical() ? scrollableSize.y() : scrollableSize.x();
-		mScrollbar.setRange(0, mTotalHeight + ss, ss);
-		mScrollbar.setScrollPosition(mCameraOffset);
-		mScrollbar.render(parentTrans);
+			selectedTile->render(getTileTransform(trans, selectedTile));
 	}
 }
 
 template <typename T>
-void ImageGridComponent<T>::applyTheme(const std::shared_ptr<ThemeData>& theme, const std::string& view, const std::string& element, unsigned int properties)
+void ImageGridComponent<T>::renderScrollbar(const Transform4x4f& parentTrans)
 {
-	// Keep the theme pointer to apply it on the tiles later on
-	mTheme = nullptr;
+	const int along = mOptions->isVertical ? 1 : 0;
+	Vector3f pos = GuiComponent::getPosition();
+	Vector2f sz = GuiComponent::getSize();
+	pos[along] += mOptions->padding[along];
+	sz[along] -= mOptions->padding[along] + mOptions->padding[along + 2];
 
-	// Apply theme to GuiComponent but not size property, which will be applied at the end of this function
-	GuiComponent::applyTheme(theme, view, element, properties ^ ThemeFlags::SIZE);
-
-	Vector2f screen = Vector2f((float)Renderer::getScreenWidth(), (float)Renderer::getScreenHeight());
-
-	mScrollbar.fromTheme(theme, view, element, "imagegrid");
-
-	const ThemeData::ThemeElement* elem = theme->getElement(view, element, "imagegrid");
-	if (elem)
-	{
-		if (elem->has("margin"))
-		{
-			auto margin = elem->get<Vector2f>("margin");
-			if (abs(margin.x()) < 1 && abs(margin.y()) < 1)
-				mMargin = margin * screen;
-			else
-				mMargin = margin;   // Pixel size
-		}
-
-		if (elem->has("padding"))
-		{
-			auto padding = elem->get<Vector4f>("padding");
-			if (abs(padding.x()) < 1 && abs(padding.y()) < 1 && abs(padding.z()) < 1 && abs(padding.w()) < 1)
-				mPadding = padding * Vector4f(screen.x(), screen.y(), screen.x(), screen.y());
-			else
-				mPadding = padding;   // Pixel size
-		}
-
-		if (elem->has("autoLayout"))
-		{
-			mAutoLayout = elem->get<Vector2f>("autoLayout");
-
-			float screenProportion = (float)Renderer::getScreenWidth() / (float)Renderer::getScreenHeight();
-
-			if (properties & ThemeFlags::SIZE && elem->has("size"))
-			{
-				Vector2f scale = GuiComponent::getParent() ? GuiComponent::getParent()->getSize() : Vector2f((float)Renderer::getScreenWidth(), (float)Renderer::getScreenHeight());
-				auto size = elem->get<Vector2f>("size") * scale;
-				if (size.y() != 0)
-					screenProportion = size.x() / size.y();
-			}
-
-			float cellProportion = 1;
-			if (elem->has("cellProportion"))
-			{
-				cellProportion = elem->get<float>("cellProportion");
-				if (cellProportion == 0)
-					cellProportion = 1;
-			}
-
-			if (mAutoLayout.y() == 0)
-				mAutoLayout.y() = Math::round(mAutoLayout.x() / screenProportion * cellProportion);
-			else if (mAutoLayout.x() == 0)
-				mAutoLayout.x() = Math::round(mAutoLayout.y() * screenProportion / cellProportion);
-		}
-
-		if (elem->has("animateSelection"))
-			mAnimateSelection = elem->get<bool>("animateSelection");
-
-		if (elem->has("autoLayoutSelectedZoom"))
-			mAutoLayoutZoom = elem->get<float>("autoLayoutSelectedZoom");
-
-		if (elem->has("imageSource"))
-		{
-			auto direction = elem->get<std::string>("imageSource");
-			if (direction == "image")
-				mImageSource = IMAGE;
-			else if (direction == "marquee")
-				mImageSource = MARQUEE;
-			else if (direction == "marqueeortext")
-				mImageSource = MARQUEEORTEXT;
-			else if (direction == "fanart")
-				mImageSource = FANART;
-			else if (direction == "titleshot")
-				mImageSource = TITLESHOT;
-			else if (direction == "boxart")
-				mImageSource = BOXART;
-			else if (direction == "cartridge")
-				mImageSource = CARTRIDGE;
-			else if (direction == "boxback")
-				mImageSource = BOXBACK;
-			else if (direction == "mix")
-				mImageSource = MIX;
-			else
-				mImageSource = THUMBNAIL;
-		}
-		else
-			mImageSource = THUMBNAIL;
-
-		if (elem->has("scrollDirection"))
-		{
-			auto direction = elem->get<std::string>("scrollDirection");
-			if (direction == "horizontal")
-			{
-				mCenterSelection = CenterSelection::PARTIAL;
-				mScrollDirection = SCROLL_HORIZONTALLY;
-			}
-			else if (direction == "horizontalCenter")
-			{
-				mCenterSelection = CenterSelection::FULL;
-				mScrollDirection = SCROLL_HORIZONTALLY;
-			}
-			else if (direction == "verticalCenter")
-			{
-				mCenterSelection = CenterSelection::FULL;
-				mScrollDirection = SCROLL_VERTICALLY;
-			}
-			else
-			{
-				mCenterSelection = CenterSelection::NEVER;
-				mScrollDirection = SCROLL_VERTICALLY;
-			}
-		}
-
-		if (elem->has("showVideoAtDelay"))
-		{
-			mVideoDelay = elem->get<float>("showVideoAtDelay");
-			mAllowVideo = (mVideoDelay >= 0);
-		}
-		else
-			mAllowVideo = false;
-
-		if (elem->has("centerSelection"))
-		{
-			if (!(elem->get<std::string>("centerSelection").compare("true")))
-				mCenterSelection = CenterSelection::FULL;
-			else if (!(elem->get<std::string>("centerSelection").compare("partial")))
-				mCenterSelection = CenterSelection::PARTIAL;
-			else
-				mCenterSelection = CenterSelection::NEVER;
-		}
-
-		if (mCenterSelection != CenterSelection::NEVER && elem->has("scrollLoop"))
-			mScrollLoop = (elem->get<bool>("scrollLoop"));
-		else
-			mScrollLoop = false;
-
-		if (elem->has("gameImage"))
-		{
-			std::string path = elem->get<std::string>("gameImage");
-
-			if (!ResourceManager::getInstance()->fileExists(path))
-				LOG(LogWarning) << "Could not replace default game image, check path: " << path;
-			else
-			{
-				std::string oldDefaultGameTexture = mDefaultGameTexture;
-				mDefaultGameTexture = path;
-
-				// mEntries are already loaded at this point,
-				// so we need to update them with new game image texture
-				for (auto it = mEntries.begin(); it != mEntries.end(); it++)
-				{
-					if ((*it).data.texturePath == oldDefaultGameTexture)
-						(*it).data.texturePath = mDefaultGameTexture;
-				}
-			}
-		}
-
-		if (elem->has("folderImage"))
-		{
-			std::string path = elem->get<std::string>("folderImage");
-
-			if (!ResourceManager::getInstance()->fileExists(path))
-				LOG(LogWarning) << "Could not replace default folder image, check path: " << path;
-			else
-			{
-				std::string oldDefaultFolderTexture = mDefaultFolderTexture;
-				mDefaultFolderTexture = path;
-
-				// mEntries are already loaded at this point,
-				// so we need to update them with new folder image texture
-				for (auto it = mEntries.begin(); it != mEntries.end(); it++)
-				{
-					if ((*it).data.texturePath == oldDefaultFolderTexture)
-						(*it).data.texturePath = mDefaultFolderTexture;
-				}
-			}
-		}
-
-		if (elem->has("logoBackgroundImage"))
-		{
-			std::string path = elem->get<std::string>("logoBackgroundImage");
-
-			if (!ResourceManager::getInstance()->fileExists(path))
-				LOG(LogWarning) << "Could not replace default folder image, check path: " << path;
-			else
-			{
-				std::string oldDefaultFolderTexture = mDefaultLogoBackgroundTexture;
-				mDefaultLogoBackgroundTexture = path;
-
-				// mEntries are already loaded at this point,
-				// so we need to update them with new folder image texture
-				for (auto it = mEntries.begin(); it != mEntries.end(); it++)
-					if ((*it).data.texturePath == oldDefaultFolderTexture)
-						(*it).data.texturePath = mDefaultLogoBackgroundTexture;
-			}
-		}
-
-		if (elem->has("scrollSound"))
-			mScrollSound = elem->get<std::string>("scrollSound");
-
-		if (elem->has("groupBy"))
-			mGroupBy = elem->get<std::string>("groupBy");
-
-		mGroupTemplate = ImageGridGroupTemplate::find(elem);
-		mGroups.clear();   // headers made with the previous theme
-
-		if (elem->has("groupHeight"))
-		{
-			float height = elem->get<float>("groupHeight");
-			mGroupHeaderHeight = (abs(height) < 1) ? height * screen.y() : height;   // same convention as margin
-		}
-
-		if (elem->has("groupSpacing"))
-		{
-			float spacing = elem->get<float>("groupSpacing");
-			mGroupSpacing = (abs(spacing) < 1) ? spacing * screen.y() : spacing;
-		}
-
-		if (elem->has("groupBands"))
-			mGroupBands = elem->get<bool>("groupBands");
-
-		if (elem->has("sortDescending"))
-			mSortDescending = elem->get<bool>("sortDescending");
-
-		if (elem->has("groupsAtStart"))
-			mGroupsAtStart = Utils::String::split(elem->get<std::string>("groupsAtStart"), ';', true);
-
-		if (elem->has("groupsAtEnd"))
-			mGroupsAtEnd = Utils::String::split(elem->get<std::string>("groupsAtEnd"), ';', true);
-
-		if (elem->has("sortBy"))
-			mSortBy = elem->get<std::string>("sortBy");
-
-		mLayoutDirty = true;
-	}
-
-	// We still need to manually get the grid tile size here,
-	// so we can recalculate the new grid dimension, and THEN (re)build the tiles
-	elem = theme->getElement(view, "default", "gridtile");
-
-	mTileSize = elem && elem->has("size") ? elem->get<Vector2f>("size") * screen : GridTileComponent::getDefaultTileSize();
-
-	// Apply size property, will trigger a call to onSizeChanged() which will build the tiles
-	GuiComponent::applyTheme(theme, view, element, ThemeFlags::SIZE | ThemeFlags::Z_INDEX);
-
-	// Keep the theme pointer to apply it on the tiles later on
-	mTheme = theme;
-
-	// Trigger the call manually if the theme have no "imagegrid" element
-	resetGrid();
-
-	if (mEntries.size())
-	{
-		for (auto& entry : mEntries)
-		{
-			if (entry.data.tile != nullptr && entry.data.tile->isVisible())
-				mVisibleTiles.push_back(entry.data.tile);
-		}
-	}
+	const float step = mOptions->tile[along] + mOptions->margin[along];
+	mScrollbar.setContainerBounds(pos, sz, mOptions->isVertical);
+	mScrollbar.setRange(0, es_grid_length(state()) + step, step);
+	mScrollbar.setScrollPosition(es_grid_camera(state()));
+	mScrollbar.render(parentTrans);
 }

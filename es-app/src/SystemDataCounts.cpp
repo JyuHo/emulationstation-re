@@ -28,11 +28,6 @@
 #include "SystemRandomPlaylist.h"
 #include "ThemeData.h"
 
-#include <rapidjson/rapidjson.h>
-#include <rapidjson/document.h>
-#include <rapidjson/stringbuffer.h>
-#include <rapidjson/writer.h>
-
 using namespace Utils;
 
 bool SystemData::hasDirtySystems()
@@ -121,11 +116,6 @@ SystemData* SystemData::getPrev() const
 	// as we are starting in a valid gamelistview, this will always succeed, even if we have to come full circle.
 
 	return *it;
-}
-
-unsigned int SystemData::getGameCount() const
-{
-	return (unsigned int)mRootFolder->getFilesRecursive(GAME).size();
 }
 
 SystemData* SystemData::getRandomSystem()

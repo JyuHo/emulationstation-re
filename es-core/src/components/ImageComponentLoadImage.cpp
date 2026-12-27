@@ -9,6 +9,7 @@
 //
 #include "components/ImageComponent.h"
 
+#include "es_rust_picture.h"
 #include "resources/TextureResource.h"
 #include "Log.h"
 #include "Settings.h"
@@ -34,7 +35,7 @@ void ImageComponent::setImage(const std::string& path, bool tile, const MaxSizeI
 			if (ImageIO::getMultiBitmapInformation(canonicalPath, totalFrames, frameTime) && totalFrames > 0)
 			{
 				mPath = "";
-				mForceLoad = true;   // Disable async for animated gifs
+				mPicture->isLoadedFirst = true;   // Disable async for animated gifs
 
 				setAllowFading(false);
 				setPlaylist(std::make_shared<AnimatedGifPlaylist>(canonicalPath, totalFrames, frameTime));
@@ -92,7 +93,7 @@ void ImageComponent::setImage(const std::string& path, bool tile, const MaxSizeI
 		if (mDefaultPath.empty() || !ResourceManager::getInstance()->fileExists(mDefaultPath))
 			mTexture.reset();
 		else
-			mTexture = TextureResource::get(mDefaultPath, tile, mLinear, mForceLoad, mDynamic, true, maxSize.empty() ? pDefaultMaxSize : &maxSize, shareId);
+			mTexture = TextureResource::get(mDefaultPath, tile, mLinear, mPicture->isLoadedFirst, mDynamic, true, maxSize.empty() ? pDefaultMaxSize : &maxSize, shareId);
 	}
 	else
 	{
@@ -100,12 +101,12 @@ void ImageComponent::setImage(const std::string& path, bool tile, const MaxSizeI
 			mTexture = mPlaylistCache[mPath];
 		else
 		{
-			std::shared_ptr<TextureResource> texture = TextureResource::get(mPath, tile, mLinear, mForceLoad, mDynamic, true, maxSize.empty() ? pDefaultMaxSize : &maxSize, shareId);
+			std::shared_ptr<TextureResource> texture = TextureResource::get(mPath, tile, mLinear, mPicture->isLoadedFirst, mDynamic, true, maxSize.empty() ? pDefaultMaxSize : &maxSize, shareId);
 
 			if (mPlaylist != nullptr)
 				mPlaylistCache[mPath] = texture;
 
-			if (mShowing && !mForceLoad && mDynamic && !mAllowFading && texture != nullptr && !texture->isLoaded())
+			if (mShowing && !mPicture->isLoadedFirst && mDynamic && !mPicture->fades && texture != nullptr && !texture->isLoaded())
 			{
 				mLoadingTexture = std::move(texture);
 				mLoadingTexture->reload();
@@ -130,6 +131,6 @@ void ImageComponent::setImage(const std::string& path, bool tile, const MaxSizeI
 
 	mTextureLoaded = mTexture != nullptr && mTexture->isLoaded();
 
-	if (mLoadingTexture == nullptr && !mTargetSize.empty())
+	if (mLoadingTexture == nullptr && !getTargetSize().empty())
 		resize();
 }

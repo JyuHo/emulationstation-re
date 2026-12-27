@@ -69,13 +69,17 @@ void onExit()
 int setLocale(char* argv1)
 {
 	// A build run from its build folder has its compiled translations next to the executable
+	const std::string language = SystemConf::getInstance()->get("system.language");
+	EsLocale::language();   // read before init() changes the environment
 	std::string localDir = Paths::getExePath() + "/locale";
 	if (Utils::FileSystem::isDirectory(localDir))
-		EsLocale::init("", localDir);
+		EsLocale::init(language, localDir);
 	else
-		EsLocale::init("", ES_INSTALL_LOCALEDIR);
+		EsLocale::init(language, ES_INSTALL_LOCALEDIR);
 
-	setlocale(LC_TIME, "");
+	// The names of the days and months, when the system has this language
+	if (language.empty() || setlocale(LC_TIME, (language + ".UTF-8").c_str()) == nullptr)
+		setlocale(LC_TIME, "");
 
 	return 0;
 }

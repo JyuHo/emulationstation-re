@@ -6,11 +6,8 @@
 // Reloads are coalesced through the window's reload callback so a theme
 // change does not rebuild the same lists several times in one frame.
 #include "views/ViewController.h"
+#include "ThemeFileCache.h"
 
-#include "animations/Animation.h"
-#include "animations/LambdaAnimation.h"
-#include "animations/LaunchAnimation.h"
-#include "animations/MoveCameraAnimation.h"
 #include "guis/GuiMenu.h"
 #include "views/gamelist/DetailedGameListView.h"
 #include "views/gamelist/IGameListView.h"

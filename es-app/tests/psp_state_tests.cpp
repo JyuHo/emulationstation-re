@@ -2,7 +2,7 @@
 // Built with -DES_TESTS=ON, run with ctest.
 
 #include "GameIdentity.h"
-#include "SaveStateConfigFile.h"
+#include "SaveStateLayouts.h"
 
 #include <algorithm>
 #include <chrono>
@@ -157,18 +157,6 @@ namespace
 		std::filesystem::path mPath;
 	};
 
-	std::string sfoString(const std::vector<unsigned char>& sfo)
-	{
-		return std::string(sfo.begin(), sfo.end());
-	}
-
-	void testParamSfo()
-	{
-		CHECK(GameIdentity::parsePspParamSfo(sfoString(paramSfo("ULUS10041", "1.00"))) == "ULUS10041_1.00");
-		CHECK(GameIdentity::parsePspParamSfo(sfoString(paramSfo("NPUH10001", "2.00"))) == "NPUH10001_2.00");
-		CHECK(GameIdentity::parsePspParamSfo("not a SFO").empty());
-	}
-
 	void testPspIso(TempDir& temp)
 	{
 		writeFile(temp.path("game.iso"), pspIso(paramSfo("ULUS10041", "1.00")));
@@ -177,7 +165,7 @@ namespace
 
 	void testPspPatterns()
 	{
-		auto ppsspp = SaveStateConfig::Psp();
+		auto ppsspp = SaveStateLayouts::builtIn("ppsspp").at(0);
 		std::string rom;
 		int slot = -1;
 
@@ -196,7 +184,6 @@ int main()
 {
 	TempDir temp;
 
-	testParamSfo();
 	testPspIso(temp);
 	testPspPatterns();
 

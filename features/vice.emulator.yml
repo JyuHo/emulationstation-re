@@ -1,4 +1,4 @@
-# Options of the VICE generator of es-launcher (es-launcher/src/vice/ViceGenerator.cpp).
+# Options of the VICE generator of es-launcher (rust/es-launch/src/vice.rs).
 # The other VICE options come from Batocera's vice.emulator.yml.
 custom_features:
   vice_sid_model:

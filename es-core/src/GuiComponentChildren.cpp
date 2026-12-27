@@ -17,46 +17,24 @@
 
 void GuiComponent::addChild(GuiComponent* cmp)
 {
-	mChildren.push_back(cmp);
-
-	if (cmp->getParent())
-		cmp->getParent()->removeChild(cmp);
-
-	cmp->setParent(this);
-	cmp->mShowing = mShowing;
+	es_component_add_child(mState.get(), cmp->mState.get());
+	cmp->setAmbientOpacity(getOpacity());
 }
 
 void GuiComponent::removeChild(GuiComponent* cmp)
 {
-	if (!cmp->getParent())
-		return;
-
-	if (cmp->getParent() != this)
-	{
+	if (!es_component_remove_child(mState.get(), cmp->mState.get()))
 		LOG(LogError) << "Tried to remove child from incorrect parent!";
-	}
-
-	cmp->setParent(nullptr);
-
-	for (auto i = mChildren.cbegin(); i != mChildren.cend(); i++)
-	{
-		if (*i == cmp)
-		{
-			mChildren.erase(i);
-			return;
-		}
-	}
 }
 
 void GuiComponent::clearChildren()
 {
-	mChildren.clear();
+	es_component_clear_children(mState.get());
 }
 
 void GuiComponent::sortChildren()
 {
-	std::stable_sort(mChildren.begin(), mChildren.end(), [](GuiComponent* a, GuiComponent* b)
-	    { return b->getZIndex() > a->getZIndex(); });
+	es_component_sort_children(mState.get());
 }
 
 unsigned int GuiComponent::getChildCount() const
@@ -71,19 +49,15 @@ GuiComponent* GuiComponent::getChild(unsigned int i) const
 
 void GuiComponent::setParent(GuiComponent* parent)
 {
-	mParent = parent;
+	es_component_set_parent(mState.get(), parent != nullptr ? parent->mState.get() : nullptr);
 
-	if (mParent != nullptr)
-	{
-		mShowing = mParent->mShowing;
-
-		setAmbientOpacity(mParent->getOpacity());
-	}
+	if (parent != nullptr)
+		setAmbientOpacity(parent->getOpacity());
 }
 
 GuiComponent* GuiComponent::getParent() const
 {
-	return mParent;
+	return mState->parent != nullptr ? static_cast<GuiComponent*>(mState->parent->owner) : nullptr;
 }
 
 void GuiComponent::loadThemedChildren(const ThemeData::ThemeElement* elem)

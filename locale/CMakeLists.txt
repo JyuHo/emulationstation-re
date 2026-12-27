@@ -34,7 +34,8 @@ add_custom_target(i18n ALL DEPENDS ${ES_MO_FILES} COMMENT "Compiling translation
 if(XGETTEXT_EXECUTABLE AND MSGMERGE_EXECUTABLE)
 	file(GLOB_RECURSE ES_I18N_SOURCES
 		${CMAKE_SOURCE_DIR}/es-app/src/*.cpp ${CMAKE_SOURCE_DIR}/es-app/src/*.h
-		${CMAKE_SOURCE_DIR}/es-core/src/*.cpp ${CMAKE_SOURCE_DIR}/es-core/src/*.h)
+		${CMAKE_SOURCE_DIR}/es-core/src/*.cpp ${CMAKE_SOURCE_DIR}/es-core/src/*.h
+		${CMAKE_SOURCE_DIR}/rust/es-utils/src/settings_page/*.rs ${CMAKE_SOURCE_DIR}/rust/es-utils/src/option_menus/*.rs ${CMAKE_SOURCE_DIR}/rust/es-utils/src/scraper.rs ${CMAKE_SOURCE_DIR}/rust/es-utils/src/side_panel_state.rs ${CMAKE_SOURCE_DIR}/rust/es-utils/src/collections_page.rs ${CMAKE_SOURCE_DIR}/rust/es-utils/src/filter_menu.rs ${CMAKE_SOURCE_DIR}/rust/es-utils/src/netplay_lobby.rs ${CMAKE_SOURCE_DIR}/rust/es-utils/src/network_pages.rs ${CMAKE_SOURCE_DIR}/rust/es-utils/src/installer_rows.rs ${CMAKE_SOURCE_DIR}/rust/es-utils/src/romm_medias.rs ${CMAKE_SOURCE_DIR}/rust/es-utils/src/romm_page.rs ${CMAKE_SOURCE_DIR}/rust/es-utils/src/theme_page.rs)   # Rust needs gettext 0.24
 
 	set(ES_MERGE_COMMANDS)
 	foreach(ES_PO_DIR ${ES_PO_DIRS})
@@ -42,7 +43,7 @@ if(XGETTEXT_EXECUTABLE AND MSGMERGE_EXECUTABLE)
 	endforeach()
 
 	add_custom_target(i18n-update
-		COMMAND ${XGETTEXT_EXECUTABLE} --add-comments=TRANSLATION --no-location --keyword=_ -o ${ES_POT} ${ES_I18N_SOURCES}
+		COMMAND ${XGETTEXT_EXECUTABLE} --add-comments=TRANSLATION --no-location --keyword=_ --keyword=tr -o ${ES_POT} ${ES_I18N_SOURCES}
 		COMMAND sed -i "/^\"POT-Creation-Date:/d" ${ES_POT}
 		${ES_MERGE_COMMANDS}
 		WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}

@@ -2,6 +2,7 @@
 
 #include <mutex>
 #include "GuiComponent.h"
+#include "es_rust_notifications.h"
 
 class ComponentGrid;
 class NinePatchComponent;
@@ -17,14 +18,14 @@ public:
 	void render(const Transform4x4f& parentTrans) override;
 	void update(int deltaTime) override;
 
-	void reset() { mVolume = -1; }
+	void reset()
+	{
+		mVolume.level = -1;
+	}
 
 private:
 	NinePatchComponent* mFrame;
 	TextComponent*		mLabel;
 
-	int mVolume;
-
-	int mCheckTime;
-	int mDisplayTime;
+	EsVolume mVolume = { -1, 0, -1 };
 };

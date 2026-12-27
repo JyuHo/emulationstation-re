@@ -1,16 +1,16 @@
+#include "es_rust.h"
 #include "utils/Uri.h"
 #include "scrapers/ScreenScraper.h"
-#include "scrapers/ScreenScraperPlatformMap.h"
 #include "scrapers/ScraperKeys.h"
 
 #include "utils/TimeUtil.h"
 #include "utils/StringUtil.h"
+#include "utils/RustText.h"
 #include "FileData.h"
 #include "Log.h"
 #include "PlatformId.h"
 #include "Settings.h"
 #include "SystemData.h"
-#include <pugixml/src/pugixml.hpp>
 #include "SystemConf.h"
 #include "LangParser.h"
 #include "ApiSystem.h"
@@ -56,13 +56,7 @@ const std::set<Scraper::ScraperMediaSource>& ScreenScraperScraper::getSupportedM
 
 bool ScreenScraperScraper::isSupportedPlatform(SystemData* system)
 {
-	auto& platforms = system->getPlatformIds();
-
-	for (auto platform : platforms)
-		if (screenScraperPlatformMap().find(platform) != screenScraperPlatformMap().cend())
-			return true;
-
-	return false;
+	return PlatformIds::isAnyPlatformKnown(PlatformIds::Service::ScreenScraper, system->getPlatformIds());
 }
 
 void ScreenScraperScraper::generateRequests(const ScraperSearchParams& params,
@@ -138,9 +132,9 @@ void ScreenScraperScraper::generateRequests(const ScraperSearchParams& params,
 	// Get the IDs of each platform from the ScreenScraper list
 	for (auto platformIt = platforms.cbegin(); platformIt != platforms.cend(); platformIt++)
 	{
-		auto mapIt = screenScraperPlatformMap().find(*platformIt);
-		if (mapIt != screenScraperPlatformMap().cend())
-			p_ids.push_back(mapIt->second);
+		const std::string number = getPlatformNumbers(PlatformIds::Service::ScreenScraper, *platformIt);
+		if (!number.empty())
+			p_ids.push_back((unsigned short)Utils::String::toInteger(number));
 		else
 		{
 			LOG(LogWarning) << "ScreenScraper: no support for platform " << getPlatformName(*platformIt);
@@ -181,17 +175,9 @@ int ScreenScraperScraper::getThreadCount(std::string& result)
 
 	auto content = httpreq.getContent();
 
-	pugi::xml_document doc;
-	pugi::xml_parse_result parseResult = doc.load_string(content.c_str());
-	if (parseResult)
-	{
-		auto userInfo = ScreenScraperRequest::processUserInfo(doc);
-
-		// userInfo.maxRequestsPerMin / userInfo.maxthreads;
-
-		if (userInfo.maxthreads > 0)
-			return userInfo.maxthreads;
-	}
+	const int threads = es_screen_scraper_threads(Utils::RustText::view(content));
+	if (threads > 0)
+		return threads;
 
 	return 1;
 }

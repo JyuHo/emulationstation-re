@@ -1,115 +1,104 @@
-#include "GuiControllersSettings.h"
-#include "GuiControllersSettingsInternal.h"
-#include "guis/ChosenPads.h"
+// The pad of each player, in the page of the controllers.
+#include "guis/GuiControllersSettings.h"
 
 #include "InputManager.h"
-#include "Log.h"
+#include "LocaleES.h"
 #include "Settings.h"
 #include "components/OptionListComponent.h"
+#include "es_rust.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 
-#include <algorithm>
-#include <string>
+#include <array>
 #include <vector>
 
-std::vector<GuiControllersSettings::PlayerOption> GuiControllersSettings::setupPlayerAssignments()
+namespace
 {
-	addGroup(controllers_group_label);
-
-	// clear the current loaded inputs
-	clearLoadedInput();
-
-	std::vector<PlayerOption> options;
-	const auto configList = InputManager::getInstance()->getInputConfigs();
-	const auto chosenPads = findChosenPads(configList);
-
-	for (int player = 0; player < MAX_PLAYERS; player++)
+	struct Pad
 	{
-		std::string confName = Utils::String::format("INPUT P%iNAME", player + 1);
-		std::string confGuid = Utils::String::format("INPUT P%iGUID", player + 1);
-		std::string confPath = Utils::String::format("INPUT P%iPATH", player + 1);
+		std::string path, name, guid;
 
-		std::string label = Utils::String::format(gettext_playerid.c_str(), player + 1);
-
-		auto inputOptionList = std::make_shared<OptionListComponent<InputConfigInfo*>>(mWindow, label, false);
-		inputOptionList->add(_("default"), nullptr, false);
-		options.push_back(inputOptionList);
-
-		// Checking if a setting has been saved, else setting to default
-		std::string configuratedName = Settings::getInstance()->getString(confName);
-		std::string configuratedGuid = Settings::getInstance()->getString(confGuid);
-		std::string configuratedPath = Settings::getInstance()->getString(confPath);
-
-		// For each available and configured input
-		for (const auto& config : configList)
+		EsPlayerPad view() const
 		{
-			std::string displayName = "#" + std::to_string(config->getDeviceIndex()) + " " + config->getDeviceName();
-			InputConfigInfo* newInputConfig = new InputConfigInfo(config->getDeviceName(), config->getDeviceGUIDString(), config->getSortDevicePath());
-			mLoadedInput.push_back(newInputConfig);
-
-			if (config == chosenPads[player])
-			{
-				LOG(LogWarning) << "adding entry for player" << player << " (selected): " << config->getDeviceName() << "  " << config->getDeviceGUIDString() << "  " << config->getDevicePath();
-				inputOptionList->add(displayName, newInputConfig, true);
-			}
-			else
-			{
-				LOG(LogInfo) << "adding entry for player" << player << " (not selected): " << config->getDeviceName() << "  " << config->getDeviceGUIDString() << "  " << config->getDevicePath();
-				inputOptionList->add(displayName, newInputConfig, false);
-			}
+			return { Utils::RustText::view(path), Utils::RustText::view(name), Utils::RustText::view(guid), 0 };
 		}
+	};
 
-		// It stays the one of the player until another is chosen
-		if (chosenPads[player] == nullptr && !configuratedName.empty() && configuratedName != "DEFAULT")
-		{
-			mLoadedInput.push_back(new InputConfigInfo(configuratedName, configuratedGuid, configuratedPath));
-			inputOptionList->add(configuratedName + " (" + _("NOT CONNECTED") + ")", mLoadedInput.back(), true);
-		}
-
-		if (!inputOptionList->hasSelection())
-			inputOptionList->selectFirstItem();
-
-		// Populate controllers list
-		addWithLabel(label, inputOptionList);
+	std::string settingOf(int player, const char* field)
+	{
+		return "INPUT P" + std::to_string(player + 1) + field;
 	}
 
-	return options;
-}
+	Pad chosenPad(int player)
+	{
+		auto* settings = Settings::getInstance();
+		return { settings->getString(settingOf(player, "PATH")), settings->getString(settingOf(player, "NAME")), settings->getString(settingOf(player, "GUID")) };
+	}
 
-void GuiControllersSettings::setupPlayerSave(const std::vector<PlayerOption>& options)
-{
-	addSaveFunc([options]
-	    {
-		bool changed = false;
+	void choosePad(int player, const Pad& pad)
+	{
+		auto* settings = Settings::getInstance();
+		settings->setString(settingOf(player, "PATH"), pad.path);
+		settings->setString(settingOf(player, "NAME"), pad.name);
+		settings->setString(settingOf(player, "GUID"), pad.guid);
+	}
 
-		for (int player = 0; player < MAX_PLAYERS; player++)
+	const Pad NO_PAD = { "", "DEFAULT", "" };
+	constexpr int IS_DEFAULT = 0, IS_MISSING = -1;   // or the place of the pad, from 1
+
+	// The place of the pad that each player chose, or -1: the same as the ones a game gets
+	std::array<int32_t, MAX_PLAYERS> placesOf(const std::vector<Pad>& pads)
+	{
+		std::array<Pad, MAX_PLAYERS> chosen;
+		std::array<EsPlayerPad, MAX_PLAYERS> choices;
+		for (int player = 0; player < MAX_PLAYERS; ++player)
 		{
-			std::string confName = Utils::String::format("INPUT P%iNAME", player + 1);
-			std::string confGuid = Utils::String::format("INPUT P%iGUID", player + 1);
-			std::string confPath = Utils::String::format("INPUT P%iPATH", player + 1);
-
-			const auto& input = options.at(player);
-
-			InputConfigInfo* selected = input->getSelected();
-			if (selected == nullptr)
-			{
-				changed |= Settings::getInstance()->setString(confName, "DEFAULT");
-				changed |= Settings::getInstance()->setString(confGuid, "");
-				changed |= Settings::getInstance()->setString(confPath, "");
-			}
-			else if (input->changed())
-			{
-				LOG(LogInfo) << "Found the selected controller : " << input->getSelectedName() << ", " << selected->guid << ", " << selected->path;
-
-				changed |= Settings::getInstance()->setString(confName, selected->name);
-				changed |= Settings::getInstance()->setString(confGuid, selected->guid);
-				changed |= Settings::getInstance()->setString(confPath, selected->path);
-			}
+			chosen[player] = chosenPad(player);
+			choices[player] = chosen[player].view();
 		}
+		std::vector<EsPlayerPad> plugged;
+		for (const Pad& pad : pads)
+			plugged.push_back(pad.view());
 
-		if (changed)
-			Settings::getInstance()->saveFile();
+		std::array<int32_t, MAX_PLAYERS> places;
+		es_inputs_chosen({ plugged.data(), plugged.size() }, { choices.data(), choices.size() }, places.data());
+		return places;
+	}
+}   // namespace
 
-		// this is dependant of this configuration, thus update it
+void GuiControllersSettings::addPlayers()
+{
+	std::vector<Pad> pads;
+	std::vector<std::string> labels;
+	for (InputConfig* config : InputManager::getInstance()->getInputConfigs())
+	{
+		pads.push_back({ config->getSortDevicePath(), config->getDeviceName(), config->getDeviceGUIDString() });
+		labels.push_back("#" + std::to_string(config->getDeviceIndex()) + " " + config->getDeviceName());
+	}
+	const auto places = placesOf(pads);
+
+	addGroup(_("PLAYER ASSIGNMENTS"));
+	std::vector<std::shared_ptr<OptionListComponent<int>>> lists;
+	for (int player = 0; player < MAX_PLAYERS; ++player)
+	{
+		const std::string label = Utils::String::format(_("P%i'S CONTROLLER").c_str(), player + 1);
+		const std::string chosen = chosenPad(player).name;
+		const bool isMissing = places[player] < 0 && !chosen.empty() && chosen != NO_PAD.name;
+
+		auto list = std::make_shared<OptionListComponent<int>>(mWindow, label, false);
+		list->add(_("default"), IS_DEFAULT, places[player] < 0 && !isMissing);
+		for (int place = 0; place < static_cast<int>(pads.size()); ++place)
+			list->add(labels[place], place + 1, place == places[player]);
+		if (isMissing)   // it stays the one of the player until another is chosen
+			list->add(chosen + " (" + _("NOT CONNECTED") + ")", IS_MISSING, true);
+		addWithLabel(label, list);
+		lists.push_back(list);
+	}
+
+	addSaveFunc([pads, lists]
+	    {
+		for (int player = 0; player < MAX_PLAYERS; ++player)
+			if (lists[player]->changed() && lists[player]->getSelected() != IS_MISSING)
+				choosePad(player, lists[player]->getSelected() == IS_DEFAULT ? NO_PAD : pads[lists[player]->getSelected() - 1]);
 		InputManager::getInstance()->computeLastKnownPlayersDeviceIndexes(); });
 }

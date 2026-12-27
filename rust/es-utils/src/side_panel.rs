@@ -1,0 +1,192 @@
+//! The panel shown at the left of a game that runs: the place of what it has.
+
+/// Which part of the panel is shown: `Page` of `GuiControlCenter.h`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[repr(u8)]
+pub enum Page {
+    #[default]
+    Main,
+    SaveStates,
+    Shortcuts,
+}
+
+/// What the panel shows, and the heights of its fonts.
+#[derive(Clone, Copy, Debug, Default)]
+#[repr(C)]
+pub struct Content {
+    pub screen: [f32; 2],
+    pub title_font: f32,
+    pub game_font: f32,
+    pub hint_font: f32,
+    pub row_font: f32,
+    pub memory_font: f32,
+    pub save_font: f32,
+    pub shortcut_font: f32,
+    pub hint_lines: i32,
+    /// Of the page, 1 at least
+    pub rows: i32,
+    pub shortcuts: i32,
+    /// The first shortcut that is seen
+    pub first_shortcut: i32,
+    pub page: Page,
+    pub has_game: bool,
+    pub has_ram: bool,
+    pub has_vram: bool,
+}
+
+/// All in pixels, from the top left of the screen.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[repr(C)]
+pub struct Layout {
+    pub width: f32,
+    pub padding: f32,
+    pub title_height: f32,
+    pub game_height: f32,
+    pub hint_height: f32,
+    /// With their margins
+    pub header_height: f32,
+    pub footer_height: f32,
+    pub rows_y: f32,
+    pub row_height: f32,
+    /// Of the texts of the main page
+    pub text_height: f32,
+    pub thumb: [f32; 2],
+    /// Beside the thumbnail
+    pub save_x: f32,
+    pub save_width: f32,
+    pub save_height: f32,
+    pub shortcut_height: f32,
+    pub shortcut_label_height: f32,
+    /// The side of a button, then the space between two of them
+    pub icon: f32,
+    pub icon_gap: f32,
+    pub first_shortcut: i32,
+    pub seen_shortcuts: i32,
+    pub memory_y: f32,
+    pub memory_height: f32,
+    pub vram_y: f32,
+}
+
+/// The height of the bar under the memory.
+const MEMORY_BAR: f32 = 3.0;
+
+pub fn layout(content: &Content) -> Layout {
+    let [screen_width, height] = content.screen;
+    let mut out = Layout {
+        padding: (height * 0.03).clamp(12.0, 32.0),
+        width: (screen_width * 0.30).clamp(300.0, 440.0),
+        title_height: content.title_font * 1.35,
+        game_height: content.game_font * 1.30,
+        hint_height: content.hint_font * (content.hint_lines as f32 * 1.15 + 0.2),
+        memory_height: content.memory_font * 1.2,
+        ..Layout::default()
+    };
+    let padding = out.padding;
+    let game_height = if content.has_game {
+        out.game_height
+    } else {
+        0.0
+    };
+    out.header_height = padding + out.title_height + game_height + padding * 0.55;
+    out.footer_height = padding * 0.55 + out.hint_height + padding * 0.75;
+
+    // The memory is just above the footer. It has its place before the rows, else the last one would be over it on
+    // the small screens
+    let memory_step = out.memory_height + MEMORY_BAR + (padding * 0.18).max(2.0);
+    let memory_rows = i32::from(content.has_ram) + i32::from(content.has_vram);
+    out.memory_y = height - out.footer_height - padding * 0.15 - memory_rows as f32 * memory_step;
+    out.vram_y = out.memory_y + if content.has_ram { memory_step } else { 0.0 };
+
+    out.rows_y = out.header_height + padding * 0.20;
+    let bottom = if content.page == Page::Main {
+        out.memory_y - padding * 0.60
+    } else {
+        height - out.footer_height - padding * 0.20
+    };
+    let available = (bottom - out.rows_y).max(1.0);
+    let text_width = out.width - 2.0 * padding;
+    if content.page == Page::Shortcuts {
+        place_shortcuts(&mut out, content, available);
+        return out;
+    }
+
+    out.row_height = (content.row_font * 2.2).min((available / content.rows as f32).max(1.0));
+    out.text_height = (out.row_height * 0.6).min(content.row_font * 1.5);
+    if content.page == Page::SaveStates {
+        // A wider thumbnail would leave too little room for the date
+        let height = (out.row_height * 0.70).min(58.0);
+        let width = (height * 16.0 / 9.0).min(text_width * 0.34);
+        out.thumb = [width, width * 9.0 / 16.0];
+        let gap = (padding * 0.3).max(8.0);
+        out.save_x = padding + width + gap;
+        out.save_width = (text_width - width - gap).max(1.0);
+        out.save_height = (out.row_height * 0.78).min(content.save_font * 2.2);
+    }
+    out
+}
+
+fn place_shortcuts(out: &mut Layout, content: &Content, available: f32) {
+    let count = content.shortcuts.max(1);
+    let smallest = (content.row_font * 1.20).max(26.0);
+    out.seen_shortcuts = ((available / smallest) as i32).clamp(1, count);
+    out.shortcut_height = (available / out.seen_shortcuts as f32).min(52.0);
+    out.icon = (out.shortcut_height * 0.62).min(28.0);
+    out.icon_gap = (out.icon * 0.28).max(5.0);
+    out.shortcut_label_height = (out.shortcut_height * 0.7).min(content.shortcut_font * 1.4);
+    let last = (content.shortcuts - out.seen_shortcuts).max(0);
+    out.first_shortcut = content.first_shortcut.clamp(0, last);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const CONTENT: Content = Content {
+        screen: [1920.0, 1080.0],
+        title_font: 40.0,
+        game_font: 30.0,
+        hint_font: 20.0,
+        row_font: 30.0,
+        memory_font: 20.0,
+        save_font: 20.0,
+        shortcut_font: 20.0,
+        hint_lines: 3,
+        rows: 5,
+        shortcuts: 30,
+        first_shortcut: 100,
+        page: Page::Main,
+        has_game: true,
+        has_ram: true,
+        has_vram: true,
+    };
+
+    #[test]
+    fn main_page() {
+        let large = layout(&CONTENT);
+        assert_eq!(large.width, 440.0);
+        assert_eq!(large.row_height, 66.0);
+        // On a small screen the last row stays above the memory
+        let small = layout(&Content {
+            screen: [640.0, 480.0],
+            ..CONTENT
+        });
+        assert_eq!(small.width, 300.0);
+        assert!(small.rows_y + 5.0 * small.row_height <= small.memory_y);
+        assert!(small.vram_y > small.memory_y);
+    }
+
+    #[test]
+    fn other_pages() {
+        let saves = layout(&Content {
+            page: Page::SaveStates,
+            ..CONTENT
+        });
+        assert!(saves.thumb[0] > saves.thumb[1]);
+        assert!(saves.save_x + saves.save_width <= saves.width);
+        let shortcuts = layout(&Content {
+            page: Page::Shortcuts,
+            ..CONTENT
+        });
+        assert_eq!(shortcuts.first_shortcut, 30 - shortcuts.seen_shortcuts);
+    }
+}

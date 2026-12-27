@@ -7,9 +7,7 @@ class SystemData;
 
 class LangInfo
 {
-public:
-	LangInfo() { mHardRegion = false; }
-
+  public:
 	static LangInfo parse(const std::string& rom, SystemData* system);
 	static std::string getFlag(const std::string& lang, const std::string& region);
 
@@ -17,11 +15,8 @@ public:
 	std::unordered_set<std::string> languages;
 
 	std::string getLanguageString();
-	bool empty() { return region.empty() && languages.size() == 0; }
-
-private:
-	void extractLang(const std::string& val);
-
-	bool mHardRegion;
+	bool empty()
+	{
+		return region.empty() && languages.size() == 0;
+	}
 };
-

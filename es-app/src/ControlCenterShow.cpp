@@ -6,13 +6,13 @@
 
 #include "InputManager.h"
 #include "FileData.h"
-#include "GamePause.h"
 #include "LocaleES.h"
 #include "Log.h"
 #include "SaveStateRepository.h"
 #include "Settings.h"
 #include "VolumeControl.h"
 #include "Window.h"
+#include "es_rust_panel_state.h"
 #include "guis/GuiControlCenter.h"
 #include "renderers/Renderer.h"
 #include "utils/FileSystemUtil.h"
@@ -153,42 +153,41 @@ void ControlCenter::show()
 		buildSaveStates();
 
 	bool isPauseWanted = true;
-	GamePause pause;
+	EsGamePause pause = {};
 	auto followPause = [this, &isPauseWanted, &pause](int elapsed)
 	{
-		const GamePause::Order order = pause.follow(isPauseWanted, isAnyButtonHeld(), elapsed);
-		if (order != GamePause::Order::Nothing && mPauseGame)
-			mPauseGame(order == GamePause::Order::Stop);
+		const EsPauseOrder order = es_game_pause_follow(&pause, isPauseWanted, isAnyButtonHeld(), elapsed);
+		if (order != EsPauseOrder::Nothing && mPauseGame)
+			mPauseGame(order == EsPauseOrder::Stop);
 	};
 
 	GuiControlCenter* gui = nullptr;
-	gui = new GuiControlCenter(
-	    mWindow, mGame != nullptr ? mGame->getName() : "", volume, volumeAvailable,
-	    displaySaveStates(), saveStatesAvailable, saveStatesCreatable, saveStatesViaHotkey,
-	    [backend, volumeControl, volumeAvailable](int value)
-	    {
-		    if (backend != AudioBackend::None)
-			    setSystemVolume(backend, value);
-		    else if (volumeAvailable)
-			    volumeControl->setVolume(value);
-	    },
-	    [this]
-	    { mQuitRequested = true; },
-	    [this](int index)
-	    { loadSaveState(index); },
-	    [this, &gui, saveStatesAvailable](int index)
-	    {
-		    deleteSaveState(index);
-		    if (gui != nullptr)
-			    gui->setSaveStates(displaySaveStates(), saveStatesAvailable);
-	    },
-	    [this]
-	    { createSaveState(); },
-	    [&isPauseWanted](bool waiting)
-	    {
-		    // The emulator must run to receive its own Hotkey + Y chord.
-		    isPauseWanted = !waiting;
-	    });
+	GuiControlCenter::Actions actions;
+	actions.volume = [backend, volumeControl, volumeAvailable](int value)
+	{
+		if (backend != AudioBackend::None)
+			setSystemVolume(backend, value);
+		else if (volumeAvailable)
+			volumeControl->setVolume(value);
+	};
+	actions.quit = [this]
+	{ mQuitRequested = true; };
+	actions.loadState = [this](int index)
+	{ loadSaveState(index); };
+	actions.deleteState = [this, &gui, saveStatesAvailable](int index)
+	{
+		deleteSaveState(index);
+		gui->setSaveStates(displaySaveStates(), saveStatesAvailable);
+	};
+	actions.createState = [this]
+	{ createSaveState(); };
+
+	// The emulator must run to receive its own Hotkey + Y chord.
+	actions.waitForSave = [&isPauseWanted](bool waiting)
+	{ isPauseWanted = !waiting; };
+
+	const EsPanelOptions options = { volumeAvailable, saveStatesAvailable, saveStatesCreatable, saveStatesViaHotkey };
+	gui = new GuiControlCenter(mWindow, mGame != nullptr ? mGame->getName() : "", options, volume, displaySaveStates(), actions);
 
 	// The chord that opened the panel may still be in the event queue; the select release would
 	// otherwise reach the new GUI and close it at once.

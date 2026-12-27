@@ -64,45 +64,9 @@ namespace Renderer
 		if (_vertices == nullptr || _numVertices == 0)
 			return;
 
-		if (worldViewIs2D)
-		{
-			bool batchable = true;
-			QuadBatchShader batchShader = QuadBatchShader::NO_TEXTURE;
-			if (boundTexture != 0)
-			{
-				// Mirrors the shader selection of the unbatched path below.
-				if (boundTextureInfo == nullptr)
-					batchable = false;
-				else if (isAlphaTexture(boundTextureInfo->type))
-				{
-					// Alpha atlases (fonts) have a fast built-in shader, but a
-					// custom shader (outline, shadow...) must take precedence.
-					batchShader = QuadBatchShader::ALPHA_TEXTURE;
-					batchable = _vertices->customShader == nullptr;
-				}
-				else
-				{
-					batchShader = QuadBatchShader::COLOR_TEXTURE;
-					batchable = _vertices->customShader == nullptr && _vertices->saturation == 1.0f && _vertices->cornerRadius == 0.0f;
-				}
-			}
-
-			// verticesChanged is irrelevant here: _vertices still holds the data.
-			if (batchable)
-			{
-				if (_numVertices == 4)
-				{
-					queueQuads(_vertices, 1, 4, 0, _srcBlendFactor, _dstBlendFactor, batchShader);
-					return;
-				}
-
-				if (isDegenerateQuadStrip(_vertices, _numVertices))
-				{
-					queueQuads(_vertices, _numVertices / 6, 6, 1, _srcBlendFactor, _dstBlendFactor, batchShader);
-					return;
-				}
-			}
-		}
+		// verticesChanged is irrelevant here: _vertices still holds the data.
+		if (worldViewIs2D && queueStrip(_vertices, _numVertices, _srcBlendFactor, _dstBlendFactor))
+			return;
 
 		flushQuadBatch();
 
@@ -151,22 +115,10 @@ namespace Renderer
 						shader->setTextureSize(boundTextureInfo->size);
 					}
 
-					if (_numVertices > 0)
-					{
-						Vector2f vec = _vertices[_numVertices - 1].pos;
-						if (_numVertices == 4)
-						{
-							vec.x() -= _vertices[0].pos.x();
-							vec.y() -= _vertices[0].pos.y();
-						}
-
-						// Inverted rendering
-						if (_vertices[_numVertices - 1].tex.y() == 1 && _vertices[0].tex.y() == 0)
-							vec.y() = -vec.y();
-
-						shader->setOutputSize(vec);
-						shader->setOutputOffset(_vertices[0].pos);
-					}
+					float size[2];
+					es_corners_size(toRust(_vertices, _numVertices), &size);
+					shader->setOutputSize(Vector2f(size[0], size[1]));
+					shader->setOutputOffset(_vertices[0].pos);
 
 					if (hasCustomShader)
 						shader->setCustomUniformsParameters(_vertices->customShader->parameters);

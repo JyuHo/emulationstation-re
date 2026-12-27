@@ -39,9 +39,10 @@
 #include "guis/GuiGameAchievements.h"
 #include "watchers/NetworkStateWatcher.h"
 
-ISimpleGameListView::ISimpleGameListView(Window* window, FolderData* root, bool temporary) : IGameListView(window, root),
-	mLastParentFolderData(nullptr), mHeaderText(window), mHeaderImage(window), mBackground(window), mFolderPath(window), mOnExitPopup(nullptr),
-	mOKButton("OK"), mXButton("x"), mYButton("y"), mSelectButton("select")
+ISimpleGameListView::ISimpleGameListView(Window* window, FolderData* root, bool temporary)
+    : IGameListView(window, root),
+      mLastParentFolderData(nullptr), mHeaderText(window), mHeaderImage(window), mBackground(window), mFolderPath(window),
+      mOKButton("OK"), mXButton("x"), mYButton("y"), mSelectButton("select")
 {
 	mExtraMode = ThemeData::ExtraImportType::ALL_EXTRAS;
 

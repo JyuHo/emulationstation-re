@@ -18,6 +18,7 @@
 #include "Paths.h"
 #include "math/Vector4f.h"
 #include "ImageIOStb.h"
+#include "es_rust.h"
 
 const MaxSizeInfo MaxSizeInfo::Empty;
 
@@ -119,30 +120,16 @@ unsigned char* ImageIO::loadFromMemoryRGBA32(const unsigned char * data, const s
 	if (baseSize != nullptr)
 		*baseSize = Vector2i(width, height);
 
-	size_t outWidth = width;
-	size_t outHeight = height;
+	const Vector2i decodedSize = getDecodedSize(Vector2i(width, height), maxSize, Vector2i(Renderer::getScreenWidth(), Renderer::getScreenHeight()));
+	const size_t outWidth = decodedSize.x();
+	const size_t outHeight = decodedSize.y();
 
-	size_t maxX = maxSize == nullptr ? 0 : (size_t) Math::round(maxSize->x());
-	size_t maxY = maxSize == nullptr ? 0 : (size_t) Math::round(maxSize->y());
-
-	if (maxSize != nullptr && maxX > 0 && maxY > 0 && (width > maxX || height > maxY))
+	if (outWidth != width || outHeight != height)
 	{
-		Vector2i sz = adjustPictureSize(Vector2i(width, height), Vector2i(maxX, maxY), maxSize->externalZoom());
+		LOG(LogDebug) << "ImageIO : rescaling image from " << width << "x" << height << " to " << outWidth << "x" << outHeight;
 
-		if (Renderer::getScreenWidth() > 0 && Renderer::getScreenHeight() > 0 &&
-		    (sz.x() > Renderer::getScreenWidth() || sz.y() > Renderer::getScreenHeight()))
-			sz = adjustPictureSize(sz, Vector2i(Renderer::getScreenWidth(), Renderer::getScreenHeight()), false);
-
-		// only ever shrinks: a bigger size here would be the screen limit of an extern zoom
-		if (sz.x() > 0 && sz.y() > 0 && (size_t)sz.x() <= width && (size_t)sz.y() <= height && (sz.x() != (int)width || sz.y() != (int)height))
-		{
-			LOG(LogDebug) << "ImageIO : rescaling image from " << width << "x" << height << " to " << sz.x() << "x" << sz.y();
-			outWidth = sz.x();
-			outHeight = sz.y();
-
-			if (packedSize != nullptr)
-				*packedSize = Vector2i(outWidth, outHeight);
-		}
+		if (packedSize != nullptr)
+			*packedSize = decodedSize;
 	}
 
 	unsigned char* result = new unsigned char[outWidth * outHeight * 4];
@@ -171,17 +158,7 @@ unsigned char* ImageIO::loadFromMemoryRGBA32(const unsigned char * data, const s
 
 void ImageIO::flipPixelsVert(unsigned char* imagePx, const size_t& width, const size_t& height)
 {
-	unsigned int temp;
-	unsigned int* arr = (unsigned int*)imagePx;
-	for(size_t y = 0; y < height / 2; y++)
-	{
-		for(size_t x = 0; x < width; x++)
-		{
-			temp = arr[x + (y * width)];
-			arr[x + (y * width)] = arr[x + (height * width) - ((y + 1) * width)];
-			arr[x + (height * width) - ((y + 1) * width)] = temp;
-		}
-	}
+	es_picture_flip(imagePx, width, height);
 }
 
 bool ImageIO::getMultiBitmapInformation(const std::string& path, int& totalFrames, int& frameTime)

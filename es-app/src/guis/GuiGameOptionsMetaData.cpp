@@ -8,7 +8,6 @@
 #include "guis/GuiMsgBox.h"
 #include "scrapers/Scraper.h"
 #include "scrapers/ThreadedScraper.h"
-#include "utils/FileSystemUtil.h"
 #include "views/ViewController.h"
 #include "views/gamelist/IGameListView.h"
 
@@ -54,8 +53,7 @@ void GuiGameOptions::openMetaDataEd()
 		{ GuiGameOptions::deleteGame(sourceFile); };
 	}
 
-	mWindow->pushGui(new GuiMetaDataEd(mWindow, &file->getMetadata(), file->getMetadata().getMDD(), p, Utils::FileSystem::getFileName(file->getPath()),
-	    std::bind(&ViewController::onFileChanged, ViewController::get(), file, FILE_METADATA_CHANGED), deleteBtnFunc, file));
+	mWindow->pushGui(new GuiMetaDataEd(mWindow, &file->getMetadata(), p, std::bind(&ViewController::onFileChanged, ViewController::get(), file, FILE_METADATA_CHANGED), deleteBtnFunc));
 
 	close();
 }

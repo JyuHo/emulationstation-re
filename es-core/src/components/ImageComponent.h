@@ -4,11 +4,13 @@
 
 #include "renderers/Renderer.h"
 #include "math/Vector2i.h"
-#include "GuiComponent.h"
+#include "components/RustPicture.h"
+#include "components/RustThemeComponent.h"
 #include "ImageIO.h"
 #include "resources/Font.h"
 
 class TextureResource;
+struct EsPictureOptions;
 class MaxSizeInfo;
 
 class IPlaylist
@@ -20,7 +22,9 @@ public:
 	virtual bool getRotateOnShow() { return false; }
 };
 
-class ImageComponent : public GuiComponent
+// A picture, for the classes that are still in C++. Its place, its colors and its drawing are written in Rust:
+// rust/es-utils/src/picture.rs. The loading of its texture is here
+class ImageComponent : public RustThemeComponent
 {
 public:
 	ImageComponent(Window* window, bool forceLoad = false, bool dynamic = true);
@@ -61,15 +65,6 @@ public:
 
 	Vector2f getRotationSize() const override;
 
-	// Applied AFTER image positioning and sizing
-	// cropTop(0.2) will crop 20% of the top of the image.
-	void cropLeft(float percent);
-	void cropTop(float percent);
-	void cropRight(float percent);
-	void cropBot(float percent);
-	void crop(float left, float top, float right, float bot);
-	void uncrop();
-
 	// Multiply all pixels in the image by this color when rendering.
 	void setColorShift(unsigned int color);
 	void setColorShiftEnd(unsigned int color);
@@ -96,16 +91,16 @@ public:
 
 	std::vector<HelpPrompt> getHelpPrompts() override;
 
-	void setAllowFading(bool fade) { mAllowFading = fade; };
-	void setMirroring(Vector2f mirror) { mReflection = mirror; };
+	void setAllowFading(bool fade);
+	void setMirroring(Vector2f mirror);
 
 	std::shared_ptr<TextureResource> getTexture() { return mTexture; };
 
 	const MaxSizeInfo getMaxSizeInfo();
-	void setHorizontalAlignment(Alignment align) { mHorizontalAlignment = align; }
-	void setVerticalAlignment(Alignment align) { mVerticalAlignment = align; }
+	void setHorizontalAlignment(Alignment align);
+	void setVerticalAlignment(Alignment align);
 
-	float getRoundCorners() { return mRoundCorners; }
+	float getRoundCorners();
 	void setRoundCorners(float value);
 
 	void onShow() override;
@@ -118,88 +113,60 @@ public:
 	std::string getImagePath() { return mPath; }
 	bool isTiled();
 
-	bool isLinear() { return mLinear; }
 	void setIsLinear(bool value) { mLinear = value; }
 
 	ThemeData::ThemeElement::Property getProperty(const std::string name) override;
 	void setProperty(const std::string name, const ThemeData::ThemeElement::Property& value) override;
-	void setTargetIsMax() { mTargetIsMax = true; }
-	bool getTargetIsMax() { return mTargetIsMax; }
+	bool getTargetIsMax();
 
 	void setSaturation(float saturation);
 	void setCustomShader(const Renderer::ShaderInfo& customShader);
 
-	Vector2f& getTargetSize() { return mTargetSize; }
+	Vector2f getTargetSize() const;
+	void setAlwaysDrawn();   // even if it is out of the screen
 
-protected:
+	bool bindTexture() override;
+
+  protected:
 	std::shared_ptr<TextureResource> mTexture;
 	bool mTextureLoaded;
 
 	std::shared_ptr<TextureResource> mLoadingTexture;
 	bool mLoadingTextureLoaded;
-	
-	Vector2f mTargetSize;
 
 	void	recalcLayout() override;
 
 private:
-	bool mFlipX, mFlipY, mTargetIsMax, mTargetIsMin;
+  Vector2f getThemeScale();
+  bool setSizeProperty(const std::string& name, const ThemeData::ThemeElement::Property& value);
+  bool setPathProperty(const std::string& name, const ThemeData::ThemeElement::Property& value);
+  void setTarget(float width, float height);
+  void resizeTo(float width, float height, bool isMax, bool isMin);
+  void updateVertices();
+  void updateColors();
+  void updateRoundCorners();
+  bool watchTextureLoading();
+  void drawOutline(const float* transform, const float* area, bool isTarget);
 
-	// Calculates the correct mSize from our resizing information (set by setResize/setMaxSize).
-	// Used internally whenever the resizing parameters or texture change.
+  EsPictureOptions* mPicture;   // in Rust, as long as this is there
 
-	Renderer::Vertex mVertices[4];
+  std::string mDefaultPath;
+  std::string mPath;
 
-	void updateVertices();
-	void updateColors();
-	void updateRoundCorners();
-	bool watchTextureLoading();
+  bool mDynamic;
+  bool mRotateByTargetSize;
+  bool mSharedTexture;
+  bool mLinear;
 
-	void fadeIn(bool textureLoaded);
+  Renderer::ShaderInfo mCustomShader;
+  RustPicture mDrawing;
 
-	unsigned int mColorShift;
-	unsigned int mColorShiftEnd;
-	bool mColorGradientHorizontal;
-
-	std::string mDefaultPath;
-
-	unsigned char			mFadeOpacity;
-	bool					mFading;
-	bool					mForceLoad;
-	bool					mDynamic;
-	bool					mRotateByTargetSize;
-
-	Vector2f mTopLeftCrop;
-	Vector2f mBottomRightCrop;
-
-	Vector2f mReflection;
-	bool     mReflectOnBorders;
-	bool	 mSharedTexture;
-	bool mAllowFading;
-
-	std::string mPath;
-
-	Alignment mHorizontalAlignment;
-	Alignment mVerticalAlignment;
-
-	float mRoundCorners;
-	float mSaturation;
-
-	Renderer::ShaderInfo mCustomShader;
-	bool				 mCustomShaderEnabled;
-	
-	std::shared_ptr<IPlaylist> mPlaylist;
-	std::map<std::string, std::shared_ptr<TextureResource>> mPlaylistCache;
-
-	float mPlaylistTimer;
-
-	bool mLinear;	
-
-	std::vector<Renderer::Vertex>	mRoundCornerStencil;
+  std::shared_ptr<IPlaylist> mPlaylist;
+  std::map<std::string, std::shared_ptr<TextureResource>> mPlaylistCache;
+  float mPlaylistTimer;
 
 protected:
-	virtual void resize();
-	bool mCheckClipping;
+  virtual void resize();
 };
 
 #endif // ES_CORE_COMPONENTS_IMAGE_COMPONENT_H

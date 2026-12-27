@@ -21,7 +21,7 @@
 
 void VideoVlcComponent::startVideo()
 {
-	if (mIsPlaying || !mVLC)
+	if (mFilm->playback.isPlaying || !mVLC)
 		return;
 
 	if (!Settings::getInstance()->getBool("VideoPreviews"))

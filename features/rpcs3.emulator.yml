@@ -1,4 +1,4 @@
-# Options of the RPCS3 generator of es-launcher (es-launcher/src/rpcs3/Rpcs3Generator.cpp).
+# Options of the RPCS3 generator of es-launcher (rust/es-launch/src/rpcs3.rs).
 # The other RPCS3 options come from Batocera's rpcs3.emulator.yml.
 custom_features:
   rpcs3_controller1:

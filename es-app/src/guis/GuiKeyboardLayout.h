@@ -2,6 +2,7 @@
 
 #include "GuiComponent.h"
 #include "components/ImageComponent.h"
+#include "es_rust_keyboard.h"
 #include <set>
 
 class GuiKeyboardLayout : public GuiComponent
@@ -16,18 +17,17 @@ public:
 	std::vector<HelpPrompt> getHelpPrompts() override;
 
 private:
-	void selectKey(const std::string& keyName);
+  void paint();
 
-	bool		   mImageToggle;
-	std::string    mKeyboardSvg;
-	ImageComponent mKeyboard;
+  bool mImageToggle;
+  std::string mKeyboardSvg;
+  ImageComponent mKeyboard;
 
-	std::set<std::string>    mActiveKeys;	
+  std::set<std::string> mActiveKeys;
 
-	std::set<std::string>    mSelectedKeys;
+  std::set<std::string> mSelectedKeys;
 
-	int			   mX;
-	int			   mY;
+  EsKeyPlace mPlace;
 
-	std::function<void(const std::set<std::string>&)> mOkCallback;
+  std::function<void(const std::set<std::string>&)> mOkCallback;
 };

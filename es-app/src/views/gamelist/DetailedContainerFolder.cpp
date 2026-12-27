@@ -17,6 +17,10 @@
 #include "BindingManager.h"
 
 #include "components/VideoVlcComponent.h"
+#include "utils/RustTexts.h"
+#include "views/gamelist/GamePictures.h"
+
+#include <algorithm>
 
 GuiComponent* findGameMedia(GuiComponent* comp);
 
@@ -113,111 +117,13 @@ void DetailedContainer::updateFolderViewAmbiantProperties()
 
 void DetailedContainer::updateDetailsForFolder(FolderData* folder)
 {
-	auto games = folder->getChildrenListToDisplay();
-	if (games.size() == 0)
+	const auto games = folder->getChildrenListToDisplay();
+	if (games.empty())
 		return;
 
-	auto desc = folder->getMetadata(MetaDataId::Desc);
-	if (desc.empty())
-	{
-		std::vector<std::string> gamesList;
-
-		for (auto child : games)
-		{
-			gamesList.push_back("- " + child->getName());
-			if (gamesList.size() == 6)
-				break;
-		}
-
-		desc = "\n" + Utils::String::join(gamesList, "\n");
-
-		int count = games.size();
-
-		char trstring[2048];
-		snprintf(trstring, 2048, ngettext("This folder contains %i game, including: %s", "This folder contains %i games, including: %s", count), count, desc.c_str());
-
-		mDescription.setText(trstring);
-	}
-
-	FileData* firstGameWithImage = nullptr;
-
-	std::vector<std::string> thumbs;
-	for (auto child : games)
-	{
-		if (!child->getThumbnailPath().empty())
-			thumbs.push_back(child->getThumbnailPath());
-
-		if (firstGameWithImage == nullptr && !child->getImagePath().empty())
-			firstGameWithImage = child;
-	}
-
-	if (firstGameWithImage != nullptr)
-	{
-		std::string imagePath = firstGameWithImage->getImagePath().empty() ? firstGameWithImage->getThumbnailPath() : firstGameWithImage->getImagePath();
-
-		if (mVideo != nullptr && mVideo->showSnapshots())
-		{
-			mVideo->setImage(":/blank.png");
-			mVideo->setVideo("");
-
-			createFolderGrid(mVideo->getTargetSize(), thumbs);
-			if (mFolderView)
-				mVideo->addChild(mFolderView);
-			else
-			{
-				std::string snapShot = imagePath;
-
-				auto src = mVideo->getSnapshotSource();
-
-				if (src == TITLESHOT && Utils::FileSystem::exists(firstGameWithImage->getMetadata(MetaDataId::TitleShot)))
-					snapShot = firstGameWithImage->getMetadata(MetaDataId::TitleShot);
-				else if (src == BOXART && Utils::FileSystem::exists(firstGameWithImage->getMetadata(MetaDataId::BoxArt)))
-					snapShot = firstGameWithImage->getMetadata(MetaDataId::BoxArt);
-				else if (src == MARQUEE && !firstGameWithImage->getMarqueePath().empty())
-					snapShot = firstGameWithImage->getMarqueePath();
-				else if ((src == THUMBNAIL || src == BOXART) && !firstGameWithImage->getThumbnailPath().empty())
-					snapShot = firstGameWithImage->getThumbnailPath();
-				else if ((src == IMAGE || src == TITLESHOT) && !firstGameWithImage->getImagePath().empty())
-					snapShot = firstGameWithImage->getImagePath();
-				else if (src == FANART && Utils::FileSystem::exists(firstGameWithImage->getMetadata(MetaDataId::FanArt)))
-					snapShot = firstGameWithImage->getMetadata(MetaDataId::FanArt);
-				else if (src == CARTRIDGE && Utils::FileSystem::exists(firstGameWithImage->getMetadata(MetaDataId::Cartridge)))
-					snapShot = firstGameWithImage->getMetadata(MetaDataId::Cartridge);
-				else if (src == MIX && Utils::FileSystem::exists(firstGameWithImage->getMetadata(MetaDataId::Mix)))
-					snapShot = firstGameWithImage->getMetadata(MetaDataId::Mix);
-
-				mVideo->setImage(snapShot);
-			}
-		}
-
-		if (mThumbnail != nullptr)
-		{
-			if (mViewType == DetailedContainerType::VideoView && mImage != nullptr && !mImage->hasImage())
-				mImage->setImage(firstGameWithImage->getImagePath(), false, mImage->getMaxSizeInfo());
-
-			if (!mThumbnail->hasImage())
-				mThumbnail->setImage(firstGameWithImage->getThumbnailPath(), false, mThumbnail->getMaxSizeInfo());
-		}
-
-		if (mImage != nullptr && !mImage->hasImage())
-		{
-			if (mVideo == nullptr || !mVideo->showSnapshots())
-			{
-				mImage->setImage(":/blank.png");
-
-				createFolderGrid(mImage->getSize(), thumbs);
-				if (mFolderView)
-					mImage->addChild(mFolderView);
-			}
-			else
-			{
-				if (mViewType == DetailedContainerType::VideoView && mThumbnail == nullptr)
-					mImage->setImage(firstGameWithImage->getThumbnailPath(), false, mImage->getMaxSizeInfo());
-				else if (mViewType != DetailedContainerType::VideoView)
-					mImage->setImage(imagePath, false, mImage->getMaxSizeInfo());
-			}
-		}
-	}
+	if (folder->getMetadata(MetaDataId::Desc).empty())
+		showFolderDescription(games);
+	showFolderPictures(games);
 
 	mReleaseDate.setValue(folder->getMetadata(MetaDataId::ReleaseDate));
 	mDeveloper.setValue(folder->getMetadata(MetaDataId::Developer));
@@ -226,4 +132,66 @@ void DetailedContainer::updateDetailsForFolder(FolderData* folder)
 	mLastPlayed.setValue("");
 	mPlayCount.setValue("");
 	mGameTime.setValue("");
+}
+
+void DetailedContainer::showFolderDescription(const std::vector<FileData*>& games)
+{
+	std::vector<std::string> names;
+	for (FileData* game : games)
+		names.push_back(game->getName());
+	const auto views = Utils::RustText::views(names);
+
+	std::string list;
+	es_folder_games({ views.data(), views.size() }, &list, Utils::RustText::append);
+
+	const int count = games.size();
+	char text[2048];
+	snprintf(text, sizeof(text), ngettext("This folder contains %i game, including: %s", "This folder contains %i games, including: %s", count), count, list.c_str());
+	mDescription.setText(text);
+}
+
+// The pictures of the first game that has one, where the folder has none. The main place shows several games
+void DetailedContainer::showFolderPictures(const std::vector<FileData*>& games)
+{
+	const auto first = std::find_if(games.cbegin(), games.cend(), [](FileData* game)
+	    { return !game->getImagePath().empty(); });
+	if (first == games.cend())
+		return;
+
+	FileData* game = *first;
+	std::vector<std::string> thumbs;
+	for (FileData* child : games)
+		if (!child->getThumbnailPath().empty())
+			thumbs.push_back(child->getThumbnailPath());
+
+	const bool usesVideo = mVideo != nullptr && mVideo->showSnapshots();
+	if (usesVideo)
+	{
+		mVideo->setImage(":/blank.png");
+		mVideo->setVideo("");
+
+		createFolderGrid(mVideo->getTargetSize(), thumbs);
+		if (mFolderView)
+			mVideo->addChild(mFolderView);
+		else
+			mVideo->setImage(GamePictures::beforeVideo(game, mVideo->getSnapshotSource()));
+	}
+
+	if (mThumbnail != nullptr && !mThumbnail->hasImage())
+		mThumbnail->setImage(game->getThumbnailPath(), false, mThumbnail->getMaxSizeInfo());
+
+	if (mImage == nullptr || mImage->hasImage())
+		return;
+
+	const bool isBesideThumbnail = mViewType == DetailedContainerType::VideoView && mThumbnail != nullptr;
+	if (usesVideo || isBesideThumbnail)
+		mImage->setImage(mainPicture(game), false, mImage->getMaxSizeInfo());
+
+	if (!usesVideo && !mImage->hasImage())
+	{
+		mImage->setImage(":/blank.png");
+		createFolderGrid(mImage->getSize(), thumbs);
+		if (mFolderView)
+			mImage->addChild(mFolderView);
+	}
 }

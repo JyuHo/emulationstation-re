@@ -58,7 +58,7 @@ void DetailedContainerHost::update(int deltaTime)
 
 		dc->updateFolderViewAmbiantProperties();
 
-		if (!dc->anyComponentHasStoryBoardRunning() || index > 4)
+		if (es_details_is_over(dc->anyComponentHasStoryBoardRunning(), index - 1))
 		{
 			it = mContainers.erase(it);
 
@@ -86,42 +86,38 @@ Vector3f DetailedContainerHost::getLaunchTarget(Vector2f* size)
 
 void DetailedContainerHost::updateControls(FileData* file, bool isClearing, int moveBy)
 {
-	if (!mContainer->anyComponentHasStoryBoard() || file == nullptr || isClearing || moveBy == 0)
-	{
-		if (file != nullptr && !isClearing)
-			file->setSelectedGame();
-
-		mActiveFile = file;
-		mContainer->updateControls(file, isClearing, moveBy);
-		return;
-	}
-
-	if (mActiveFile == file)
-		return;
-
-	if (file == nullptr || isClearing)
-	{
-		mContainer->updateControls(nullptr, isClearing, moveBy, true);
-		return;
-	}
-
+	const bool isSame = mActiveFile == file;
 	mActiveFile = file;
-	mActiveFile->setSelectedGame();
-	bool clear = isClearing;
-	int by = moveBy;
+	if (file != nullptr)
+		file->setSelectedGame();
 
-	mWindow->postToUiThread([this, clear, by]()
-	    { 		
+	switch (es_details_select(mContainer->anyComponentHasStoryBoard(), file != nullptr, moveBy, isSame))
+	{
+	case EsDetailsSelected::Update:
+		mContainer->updateControls(file, isClearing, moveBy);
+		break;
+	case EsDetailsSelected::Keep:
+		break;
+	case EsDetailsSelected::Replace:
+		replace(moveBy);
+		break;
+	}
+}
+
+void DetailedContainerHost::replace(int moveBy)
+{
+	mWindow->postToUiThread([this, moveBy]()
+	    {
 		auto oldContainer = mContainer;
 
 		mContainers.push_back(mContainer);
 		mContainer = new DetailedContainer(mParent, mList, mWindow, mViewType);
-	
+
 		if (mTheme != nullptr)
 			mContainer->onThemeChanged(mTheme);
 
-		mContainer->updateControls(mActiveFile, clear, by);
-		oldContainer->updateControls(nullptr, clear, by, true);
+		mContainer->updateControls(mActiveFile, false, moveBy);
+		oldContainer->updateControls(nullptr, false, moveBy, true);
 
 		for (auto cp : mContainer->getComponents())
 			cp->onShow(); }, this);

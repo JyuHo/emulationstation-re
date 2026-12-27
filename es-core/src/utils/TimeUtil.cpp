@@ -1,5 +1,5 @@
 #include "utils/TimeUtil.h"
-#include "utils/StringUtil.h"
+#include "utils/RustText.h"
 #include "LocaleES.h"
 #include "Settings.h"
 
@@ -39,52 +39,6 @@ namespace Utils
 
 		namespace
 		{
-			// Appends value as exactly count decimal digits, zero-padded on the left.
-			void appendDigits(std::string& out, int value, int count)
-			{
-				std::string digits(count, '0');
-				for (int i = count - 1; i >= 0; --i, value /= 10)
-					digits[i] = (char)('0' + value % 10);
-				out += digits;
-			}
-
-			// Appends the field of one strftime specifier (%Y %y %m %d %H %I %M %S %p); others print nothing.
-			void appendField(std::string& out, const tm& t, char spec)
-			{
-				switch (spec)
-				{
-				case 'Y':
-					appendDigits(out, t.tm_year + 1900, 4);
-					break;
-				case 'y':
-					appendDigits(out, (t.tm_year + 1900) % 100, 2);
-					break;
-				case 'm':
-					appendDigits(out, t.tm_mon + 1, 2);
-					break;
-				case 'd':
-					appendDigits(out, t.tm_mday, 2);
-					break;
-				case 'H':
-					appendDigits(out, t.tm_hour, 2);
-					break;
-				case 'I':
-					appendDigits(out, (t.tm_hour + 11) % 12 + 1, 2);
-					break;
-				case 'M':
-					appendDigits(out, t.tm_min, 2);
-					break;
-				case 'S':
-					appendDigits(out, t.tm_sec, 2);
-					break;
-				case 'p':
-					out += t.tm_hour < 12 ? "AM" : "PM";
-					break;
-				default:
-					break;
-				}
-			}
-
 			// Formats one count with a translated printf format such as "%d h".
 			std::string formatCount(const char* format, long count)
 			{
@@ -101,22 +55,14 @@ namespace Utils
 			}
 		}   // namespace
 
-		// A small strftime() for the specifiers appendField() knows, in local time. Every number
+		// A small strftime() for %Y %y %m %d %H %I %M %S %p, in local time. Every number
 		// is zero-padded and AM/PM stays in English, whatever the C locale says; an unknown
 		// specifier prints nothing and a lone '%' at the end of the format is dropped.
 		std::string timeToString(const time_t& _time, const std::string& _format)
 		{
-			const tm timeStruct = *localtime(&_time);
+			const tm t = *localtime(&_time);
 			std::string out;
-
-			for (size_t i = 0; i < _format.size(); ++i)
-			{
-				if (_format[i] != '%')
-					out += _format[i];
-				else if (++i < _format.size())
-					appendField(out, timeStruct, _format[i]);
-			}
-
+			es_date_format({ t.tm_year, t.tm_mon, t.tm_mday, t.tm_hour, t.tm_min, t.tm_sec }, RustText::view(_format), &out, RustText::append);
 			return out;
 		}
 
@@ -129,19 +75,17 @@ namespace Utils
 			if (seconds == 0)
 				return _("never");
 
+			if (asTime)
+			{
+				std::string clock;
+				es_duration_clock(seconds, &clock, RustText::append);
+				return clock;
+			}
+
 			const long d = seconds / 86400;
 			long h = (seconds / 3600) % 24;
 			const long m = (seconds / 60) % 60;
 			const long s = seconds % 60;
-
-			if (asTime)
-			{
-				if (d > 0)
-					return Utils::String::format("%02d %02d:%02d:%02d", (int)d, (int)h, (int)m, (int)s);
-				if (h > 0)
-					return Utils::String::format("%02d:%02d:%02d", (int)h, (int)m, (int)s);
-				return Utils::String::format("%02d:%02d", (int)m, (int)s);
-			}
 
 			// Days are shown from two on; a single day is folded into the hours ("26 h").
 			std::string text = d > 1 ? formatCount("%d d", d) : "";
@@ -178,26 +122,13 @@ namespace Utils
 
 		int daysInMonth(const int _year, const int _month)
 		{
-			tm timeStruct{};   // tm_mday 0: mktime() turns it into the last day of the month before tm_mon
-			timeStruct.tm_mon = _month;
-			timeStruct.tm_year = _year - 1900;
-			timeStruct.tm_isdst = -1;
-			mktime(&timeStruct);
-
-			return timeStruct.tm_mday;
-
-		}   // daysInMonth
+			return es_days_in_month(_year, _month);
+		}
 
 		int daysInYear(const int _year)
 		{
-			tm timeStruct{};   // January 0 of the next year: mktime() turns it into December 31st of _year
-			timeStruct.tm_year = _year - 1900 + 1;
-			timeStruct.tm_isdst = -1;
-			mktime(&timeStruct);
-
-			return timeStruct.tm_yday + 1;
-
-		}   // daysInYear
+			return es_days_in_year(_year);
+		}
 
 	}   // namespace Time
 

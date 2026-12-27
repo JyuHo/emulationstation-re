@@ -36,5 +36,8 @@ Resources
 Open Sans font
 	http://www.google.com/fonts/specimen/Open+Sans
 
+Chakra Petch font (`resources/ChakraPetch-Bold.ttf`, SIL Open Font License 1.1)
+	https://github.com/m4rc1e/Chakra-Petch
+
 Batocera emulator options and controller mappings (`features/es_features.cfg`, `controllers/es_input_batocera.cfg`, LGPL-3.0-or-later)
 	https://github.com/batocera-linux/batocera.linux

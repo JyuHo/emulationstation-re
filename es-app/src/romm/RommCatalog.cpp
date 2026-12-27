@@ -13,7 +13,6 @@
 #include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
 
-#include <pugixml.hpp>
 #include <cstdlib>
 
 // Defined in Gamelist.cpp (not exposed in Gamelist.h)
@@ -101,12 +100,6 @@ std::set<std::string> RommCatalog::getSystemExtensions(const std::string& system
 
 	auto it = sSystemExtensions.find(systemName);
 	return it == sSystemExtensions.cend() ? std::set<std::string>() : it->second;
-}
-
-size_t RommCatalog::getInjectedCount()
-{
-	std::unique_lock<std::mutex> lock(sMutex);
-	return sRemoteGames.size();
 }
 
 bool RommCatalog::getRemoteGame(const std::string& path, RemoteGame& game)

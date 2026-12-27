@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "id": "es-re-mslug3",
+  "name": "Metal Slug 3",
+  "genre": "action",
+  "description": "The best score with one credit, without a continue.",
+  "system": "arcade",
+  "core": "fbneo",
+  "games": ["mslug3"],
+  "options": {"fbneo-allow-patched-romsets": "disabled", "fbneo-diagnostic-input": "None"},
+  "score": {"space": "ram", "address": "ed18", "length": 4, "format": "bcd", "swapped": true},
+  "playing": {"space": "ram", "address": "fdb6", "swapped": true, "value": 1},
+  "continued": {"space": "ram", "address": "ec0b", "swapped": true, "not": 0},
+  "requires": [{"space": "ram", "address": "fd88", "length": 4, "swapped": true, "value": 67043587}]
+}

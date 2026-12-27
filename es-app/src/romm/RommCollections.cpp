@@ -5,10 +5,11 @@
 #include "Paths.h"
 #include "Settings.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/XmlDocument.h"
 #include "utils/StringUtil.h"
 
-#include <pugixml.hpp>
 #include <algorithm>
+#include <set>
 
 namespace Romm
 {
@@ -19,48 +20,35 @@ namespace Romm
 
 	bool writeCollectionsSnapshot(const std::string& path, const std::vector<RommCollection>& collections)
 	{
-		pugi::xml_document doc;
-		pugi::xml_node root = doc.append_child("rommCollections");
-		root.append_attribute("version").set_value(1);
+		Utils::Xml::Document doc;
+		Utils::Xml::Node root = doc.root().appendChild("rommCollections");
+		root.addAttribute("version", "1");
 
 		for (auto& c : collections)
 		{
-			pugi::xml_node node = root.append_child("collection");
-			node.append_attribute("key").set_value(c.key.c_str());
-			node.append_attribute("smart").set_value(c.smart);
+			Utils::Xml::Node node = root.appendChild("collection");
+			node.addAttribute("key", c.key);
+			node.addAttribute("smart", c.smart ? "true" : "false");
 			if (c.favorite)
-				node.append_attribute("favorite").set_value(true);
+				node.addAttribute("favorite", "true");
 
 			if (!c.mine)
-				node.append_attribute("mine").set_value(false);
+				node.addAttribute("mine", "false");
 
 			if (!c.owner.empty())
-				node.append_attribute("owner").set_value(c.owner.c_str());
-			node.append_attribute("name").set_value(c.name.c_str());
-			node.append_attribute("updated").set_value(c.updatedAt.c_str());
+				node.addAttribute("owner", c.owner);
+			node.addAttribute("name", c.name);
+			node.addAttribute("updated", c.updatedAt);
 
 			for (auto& g : c.games)
 			{
-				pugi::xml_node game = node.append_child("game");
-				game.append_attribute("system").set_value(g.first.c_str());
-				game.append_attribute("file").set_value(g.second.c_str());
+				Utils::Xml::Node game = node.appendChild("game");
+				game.addAttribute("system", g.first);
+				game.addAttribute("file", g.second);
 			}
 		}
 
-		std::string tmp = path + ".tmp";
-		if (!doc.save_file(tmp.c_str(), "\t", pugi::format_default, pugi::encoding_utf8))
-		{
-			Utils::FileSystem::removeFile(tmp);
-			return false;
-		}
-
-		if (!Utils::FileSystem::renameFile(tmp, path, true))
-		{
-			Utils::FileSystem::removeFile(tmp);
-			return false;
-		}
-
-		return true;
+		return doc.save(path, true);
 	}
 
 	bool readCollectionsSnapshot(const std::string& path, std::vector<RommCollection>& collections)
@@ -68,60 +56,33 @@ namespace Romm
 		if (!Utils::FileSystem::exists(path, false))
 			return false;
 
-		pugi::xml_document doc;
-		if (!doc.load_file(path.c_str()))
+		Utils::Xml::Document doc;
+		std::string error;
+		if (!doc.read(path, error))
 		{
 			LOG(LogError) << "RomM: unable to parse " << path;
 			return false;
 		}
 
-		for (pugi::xml_node node = doc.child("rommCollections").child("collection"); node; node = node.next_sibling("collection"))
+		for (const auto& node : doc.root().child("rommCollections").children("collection"))
 		{
 			RommCollection c;
-			c.key = node.attribute("key").as_string();
-			c.smart = node.attribute("smart").as_bool();
-			c.favorite = node.attribute("favorite").as_bool();
-			c.mine = node.attribute("mine").as_bool(true);
-			c.owner = node.attribute("owner").as_string();
-			c.name = node.attribute("name").as_string();
-			c.updatedAt = node.attribute("updated").as_string();
+			c.key = node.attribute("key");
+			c.smart = node.booleanAttribute("smart");
+			c.favorite = node.booleanAttribute("favorite");
+			c.mine = !node.hasAttribute("mine") || node.booleanAttribute("mine");
+			c.owner = node.attribute("owner");
+			c.name = node.attribute("name");
+			c.updatedAt = node.attribute("updated");
 
-			for (pugi::xml_node game = node.child("game"); game; game = game.next_sibling("game"))
-				c.games.push_back(std::make_pair(std::string(game.attribute("system").as_string()), std::string(game.attribute("file").as_string())));
+			for (const auto& game : node.children("game"))
+				c.games.push_back(std::make_pair(game.attribute("system"), game.attribute("file")));
 
 			if (!c.key.empty())
 				collections.push_back(c);
 		}
 
 		return true;
-	}
-
-	std::string collectionDisplayName(const RommCollection& collection)
-	{
-		if (collection.mine)
-			return collection.name;
-
-		return collection.name + " (" + (collection.owner.empty() ? std::string("shared") : collection.owner) + ")";
-	}
-
-	std::string sanitizeCollectionName(const std::string& name)
-	{
-		static const std::string forbidden = "/\\:*?\"<>|,";   // file name, and the comma separated setting
-
-		std::string ret;
-		for (unsigned char c : name)
-		{
-			if (c < 0x20 || forbidden.find((char)c) != std::string::npos)
-				ret += '-';
-			else
-				ret += (char)c;
-		}
-
-		ret = Utils::String::trim(ret);
-		while (!ret.empty() && ret[0] == '.')
-			ret = ret.substr(1);
-
-		return ret;
 	}
 
 	static std::string collectionsFolder()
@@ -177,20 +138,11 @@ namespace Romm
 				if (config.collections.find(c.key) == config.collections.cend())
 					continue;
 
-				std::string base = sanitizeCollectionName(collectionDisplayName(c));
-				if (base.empty())
-					base = "RomM";
-
 				// Never take the name of a collection made by the user (or of another RomM collection)
-				std::string esName = base;
-				for (int n = 1;; n++)
-				{
-					bool usedByUser = owned.find(esName) == owned.cend() && Utils::FileSystem::exists(collectionFile(esName), false);
-					if (!usedByUser && desired.find(esName) == desired.cend())
-						break;
-
-					esName = base + (n == 1 ? " (RomM)" : " (RomM " + std::to_string(n) + ")");
-				}
+				const std::string esName = freeCollectionName(c, [&owned, &desired](const std::string& name)
+				    {
+					    const bool usedByUser = owned.find(name) == owned.cend() && Utils::FileSystem::exists(collectionFile(name), false);
+					    return usedByUser || desired.find(name) != desired.cend(); });
 
 				std::string content;
 				for (auto& g : c.games)

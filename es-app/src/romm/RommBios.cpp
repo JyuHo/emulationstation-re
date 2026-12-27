@@ -17,9 +17,9 @@
 #include "Settings.h"
 #include "SystemData.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/XmlDocument.h"
 #include "utils/StringUtil.h"
 
-#include <pugixml.hpp>
 #include <cstdio>
 #include <cstring>
 #include <mutex>
@@ -33,35 +33,22 @@ namespace Romm
 
 	bool writeFirmwareSnapshot(const std::string& path, const std::vector<FirmwareRecord>& firmware)
 	{
-		pugi::xml_document doc;
-		pugi::xml_node root = doc.append_child("rommFirmware");
-		root.append_attribute("version").set_value(1);
+		Utils::Xml::Document doc;
+		Utils::Xml::Node root = doc.root().appendChild("rommFirmware");
+		root.addAttribute("version", "1");
 
 		for (auto& f : firmware)
 		{
-			pugi::xml_node node = root.append_child("firmware");
-			node.append_attribute("id").set_value(f.id);
-			node.append_attribute("platform").set_value(f.platformId);
-			node.append_attribute("system").set_value(f.system.c_str());
-			node.append_attribute("file").set_value(f.fileName.c_str());
-			node.append_attribute("md5").set_value(f.md5.c_str());
-			node.append_attribute("size").set_value(std::to_string(f.size).c_str());
+			Utils::Xml::Node node = root.appendChild("firmware");
+			node.addAttribute("id", std::to_string(f.id));
+			node.addAttribute("platform", std::to_string(f.platformId));
+			node.addAttribute("system", f.system);
+			node.addAttribute("file", f.fileName);
+			node.addAttribute("md5", f.md5);
+			node.addAttribute("size", std::to_string(f.size));
 		}
 
-		std::string tmp = path + ".tmp";
-		if (!doc.save_file(tmp.c_str(), "\t", pugi::format_default, pugi::encoding_utf8))
-		{
-			Utils::FileSystem::removeFile(tmp);
-			return false;
-		}
-
-		if (!Utils::FileSystem::renameFile(tmp, path, true))
-		{
-			Utils::FileSystem::removeFile(tmp);
-			return false;
-		}
-
-		return true;
+		return doc.save(path, true);
 	}
 
 	bool readFirmwareSnapshot(const std::string& path, std::vector<FirmwareRecord>& firmware)
@@ -69,19 +56,20 @@ namespace Romm
 		if (!Utils::FileSystem::exists(path, false))
 			return false;
 
-		pugi::xml_document doc;
-		if (!doc.load_file(path.c_str()))
+		Utils::Xml::Document doc;
+		std::string error;
+		if (!doc.read(path, error))
 			return false;
 
-		for (pugi::xml_node node = doc.child("rommFirmware").child("firmware"); node; node = node.next_sibling("firmware"))
+		for (const auto& node : doc.root().child("rommFirmware").children("firmware"))
 		{
 			FirmwareRecord f;
-			f.id = node.attribute("id").as_int();
-			f.platformId = node.attribute("platform").as_int();
-			f.system = node.attribute("system").as_string();
-			f.fileName = node.attribute("file").as_string();
-			f.md5 = node.attribute("md5").as_string();
-			f.size = node.attribute("size").as_llong();
+			f.id = node.integerAttribute("id");
+			f.platformId = node.integerAttribute("platform");
+			f.system = node.attribute("system");
+			f.fileName = node.attribute("file");
+			f.md5 = node.attribute("md5");
+			f.size = node.longAttribute("size");
 
 			if (f.id > 0 && !f.fileName.empty())
 				firmware.push_back(f);

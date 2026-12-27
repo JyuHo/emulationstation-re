@@ -9,6 +9,7 @@
 
 namespace SteamGridDB
 {
+	// Rust knows them by their numbers: es_rust.h
 	enum class Kind
 	{
 		Box,

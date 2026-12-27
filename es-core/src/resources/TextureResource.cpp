@@ -21,25 +21,6 @@ void TextureResource::updateFromExternalPixels(unsigned char* dataRGBA, size_t w
 	mTextureData->updateFromExternalRGBA(dataRGBA, width, height);
 }
 
-void TextureResource::initFromPixels(unsigned char* dataRGBA, size_t width, size_t height)
-{
-	// This is only valid if we have a local texture data object
-	if (mTextureData == nullptr)
-		return;
-
-	mTextureData->releaseVRAM();
-
-	// FCA optimisation, if streamed image size is already the same, don't free/reallocate memory (which is slow), just copy bytes
-	if (mTextureData->getDataRGBA() != nullptr && getSize().x() == (int)width && getSize().y() == (int)height)
-	{
-		memcpy(mTextureData->getDataRGBA(), dataRGBA, width * height * 4);
-		return;
-	}
-
-	mTextureData->releaseRAM();
-	mTextureData->initFromRGBA(dataRGBA, width, height);
-}
-
 void TextureResource::initFromMemory(const char* data, size_t length)
 {
 	// This is only valid if we have a local texture data object
@@ -61,12 +42,6 @@ bool TextureResource::isScalable() const
 {
 	auto data = mTextureData ? mTextureData : sTextureDataManager.get(this, TextureLoadMode::NOLOAD);
 	return data ? data->isScalable() : false;
-}
-
-void TextureResource::prioritize() const
-{
-	if (mTextureData == nullptr)
-		sTextureDataManager.get(this, TextureLoadMode::MOVETOTOPONLY);
 }
 
 void TextureResource::setRequired(bool value) const

@@ -1,4 +1,4 @@
-# Options of the PCSX2 generator of es-launcher (es-launcher/src/pcsx2/Pcsx2Generator.cpp).
+# Options of the PCSX2 generator of es-launcher (rust/es-launch/src/pcsx2.rs).
 # The other PCSX2 options come from Batocera's pcsx2.emulator.yml.
 cores:
   pcsx2:
@@ -16,3 +16,12 @@ cores:
           lottes crt: "5"
           4xrgss: "6"
           nxagss: "7"
+      # the option and its values are those of RetroBat
+      pcsx2_triggersdriving:
+        submenu: CONTROLLERS
+        prompt: USE TRIGGERS TO BRAKE/ACCELERATE
+        description: "For racing games: progressive brake and accelerator. Choose the same controls in the options of the game. L2 and R2 are off."
+        choices:
+          Square and Cross: square_cross
+          Right stick, up and down: righty
+          Left stick, up and down: lefty

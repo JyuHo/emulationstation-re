@@ -6,9 +6,11 @@
 #include "SaveStateRepository.h"
 #include "Settings.h"
 #include "SystemData.h"
+#include "es_rust.h"
 #include "utils/StringUtil.h"
 #include "views/gamelist/GameNameFormatter.h"
 #include <algorithm>
+#include <memory>
 #include <unordered_map>
 
 void GameVersions::invalidate()
@@ -16,21 +18,9 @@ void GameVersions::invalidate()
 	FolderData::invalidateParentChildIndex();
 }
 
-// The version a listing shows for a group, or nullptr when the group stays hidden there
-static FileData* shownVersion(FileData* parent, const std::vector<FileData*>& listed, bool isCollection)
+static uintptr_t numberOf(const FileData* game)
 {
-	auto isListed = [&listed](FileData* version)
-	{ return std::find(listed.cbegin(), listed.cend(), version) != listed.cend(); };
-
-	FileData* defaultVersion = parent->getDefaultVersion()->getSourceFileData();
-
-	// In a game system, versions listed away from their parent (another folder) stay hidden: the parent's folder shows the group
-	if (isListed(defaultVersion) && (isCollection || isListed(parent)))
-		return defaultVersion;
-	if (isListed(parent))
-		return parent;
-
-	return isCollection ? listed.front() : nullptr;
+	return reinterpret_cast<uintptr_t>(game);
 }
 
 std::unordered_set<FileData*> GameVersions::hiddenVersions(const std::vector<FileData*>& items, bool isCollection)
@@ -40,8 +30,9 @@ std::unordered_set<FileData*> GameVersions::hiddenVersions(const std::vector<Fil
 		return hidden;
 
 	// Groups are resolved on the games' own systems, so that collections group them too
-	std::vector<FileData*> parents;
-	std::unordered_map<FileData*, std::vector<FileData*>> listedVersions;
+	std::vector<FileData*> versions;
+	std::vector<EsListedVersion> listed;
+	std::unordered_map<FileData*, FileData*> defaults;   // of each parent
 	for (auto item : items)
 	{
 		FileData* source = item->getType() == GAME ? item->getSourceFileData() : nullptr;
@@ -49,20 +40,19 @@ std::unordered_set<FileData*> GameVersions::hiddenVersions(const std::vector<Fil
 		if (parent == nullptr || (parent == source && source->getChildGames().empty()))
 			continue;
 
-		auto& listed = listedVersions[parent];
-		if (listed.empty())
-			parents.push_back(parent);
-		listed.push_back(source);
+		auto [group, isNew] = defaults.try_emplace(parent, nullptr);
+		if (isNew)
+			group->second = parent->getDefaultVersion()->getSourceFileData();
+
+		versions.push_back(source);
+		listed.push_back({ numberOf(source), numberOf(parent), numberOf(group->second) });
 	}
 
-	for (auto parent : parents)
-	{
-		const auto& listed = listedVersions[parent];
-		FileData* shown = shownVersion(parent, listed, isCollection);
-		for (auto version : listed)
-			if (version != shown)
-				hidden.insert(version);
-	}
+	const auto areHidden = std::make_unique<bool[]>(listed.size());
+	es_versions_hidden({ listed.data(), listed.size() }, isCollection, areHidden.get());
+	for (size_t i = 0; i < versions.size(); i++)
+		if (areHidden[i])
+			hidden.insert(versions[i]);
 
 	return hidden;
 }

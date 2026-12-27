@@ -25,37 +25,42 @@ void GuiMenu::popGameConfigurationGui(Window* mWindow, FileData* fileData)
 	    fileData);
 }
 
-void GuiMenuPages::popSpecificConfigurationGui(Window* mWindow, const std::string& title, const std::string& configName, SystemData* systemData, FileData* fileData, bool selectCoreLine)
+// The context lives as long as the entries of the page: they open other pages later.
+// Rust describes the rows: rust/es-utils/src/settings_page/emulation.rs. The rows that need more than a list are in
+// GuiMenuConfigurationRows.cpp
+void GuiMenuPages::popSpecificConfigurationGui(Window* mWindow, const std::string& title, const std::string& configName, SystemData* systemData, FileData* fileData)
 {
-	ConfigurationContext context;
-	context.window = mWindow;
-	context.gui = new GuiSettings(mWindow, title.c_str());
-	context.title = title;
-	context.configName = configName;
-	context.systemData = systemData;
-	context.fileData = fileData;
+	auto context = std::make_shared<ConfigurationContext>();
+	context->window = mWindow;
+	context->gui = new GuiSettings(mWindow, title.c_str());
+	context->title = title;
+	context->configName = configName;
+	context->systemData = systemData;
+	context->fileData = fileData;
 
 	if (fileData != nullptr)
-		context.gui->setSubTitle(systemData->getFullName());
+		context->gui->setSubTitle(systemData->getFullName());
 
-	context.currentEmulator = fileData != nullptr ? fileData->getEmulator(false) : systemData->getEmulator(false);
-	context.currentCore = fileData != nullptr ? fileData->getCore(false) : systemData->getCore(false);
-	context.customFeatures = systemData->getCustomFeatures(context.currentEmulator, context.currentCore);
+	context->currentEmulator = fileData != nullptr ? fileData->getEmulator(false) : systemData->getEmulator(false);
+	context->currentCore = fileData != nullptr ? fileData->getCore(false) : systemData->getCore(false);
+	context->customFeatures = systemData->getCustomFeatures(context->currentEmulator, context->currentCore);
 
 	// Shader presets, video filters and decorations (overlays) are RetroArch's
-	context.launchedEmulator = context.currentEmulator.empty() ? systemData->getEmulator(true) : context.currentEmulator;
-	context.isRetroArch = GuiMenuInternal::isRetroArchEmulator(context.launchedEmulator);
+	context->launchedEmulator = context->currentEmulator.empty() ? systemData->getEmulator(true) : context->currentEmulator;
+	context->isRetroArch = GuiMenuInternal::isRetroArchEmulator(context->launchedEmulator);
 
-	addConfigurationEmulatorChoice(context);
-	addConfigurationVideoOptions(context);
-	addConfigurationShaderOptions(context);
-	addConfigurationPlatformOptions(context);
-	addConfigurationGameOptions(context);
-
-	mWindow->pushGui(context.gui);
+	context->gui->addPart(EsSettingsPart::Configuration, { .open = [context](EsRowAction action)
+	                                                         { addConfigurationRow(*context, action); },
+	                                                         .prefix = configName,
+	                                                         .has = [context](const EsSettingsNeed& need)
+	                                                         { return hasConfigurationNeed(*context, need); } });
+	mWindow->pushGui(context->gui);
 }
 
-void GuiMenuPages::addConfigurationEmulatorChoice(ConfigurationContext& context)
+// The emulators of the system with their cores, as "emulator/core": an empty value is the default one of the system.
+// The choice is written at once, because the other rows depend on it, and the page is made again. A game keeps its choice
+// in its own data; a system keeps it in the configuration
+void GuiMenuPages::addConfigurationEmulatorChoice(const ConfigurationContext& context)
 {
 	Window* mWindow = context.window;
 	GuiSettings* systemConfiguration = context.gui;
@@ -120,57 +125,5 @@ void GuiMenuPages::addConfigurationEmulatorChoice(ConfigurationContext& context)
 			        { popSpecificConfigurationGui(mWindow, title, configName, systemData, fileData); }); });
 
 		systemConfiguration->addWithLabel(_("Emulator"), emulChoice);
-	}
-}
-
-void GuiMenuPages::addConfigurationGameOptions(ConfigurationContext& context)
-{
-	Window* mWindow = context.window;
-	GuiSettings* systemConfiguration = context.gui;
-	const std::string& configName = context.configName;
-	SystemData* systemData = context.systemData;
-	FileData* fileData = context.fileData;
-	const std::string& currentEmulator = context.currentEmulator;
-	const std::string& currentCore = context.currentCore;
-	const CustomFeatures& customFeatures = context.customFeatures;
-
-	// Load per-game / per-emulator / per-system custom features
-	addFeatures(customFeatures, mWindow, systemConfiguration, configName, systemData->getName(), currentEmulator.empty() ? systemData->getEmulator(true) : currentEmulator, currentCore.empty() ? systemData->getCore(true) : currentCore, _("SETTINGS"), true);
-
-	// automatic controller configuration
-	if (systemData->isFeatureSupported(currentEmulator, currentCore, EmulatorFeatures::autocontrollers))
-	{
-		auto autoControllers = std::make_shared<OptionListComponent<std::string>>(mWindow, _("AUTOCONFIGURE CONTROLLERS"));
-		autoControllers->addRange({ { _("AUTO"), "" }, { _("ON"), "0" }, { _("OFF"), "1" } }, SystemConf::getInstance()->get(configName + ".disableautocontrollers"));
-		systemConfiguration->addWithLabel(_("AUTOCONFIGURE CONTROLLERS"), autoControllers);
-		systemConfiguration->addSaveFunc([configName, autoControllers]
-		    { SystemConf::getInstance()->set(configName + ".disableautocontrollers", autoControllers->getSelected()); });
-	}
-
-	if (fileData == nullptr && systemData->isCurrentFeatureSupported(EmulatorFeatures::Features::padTokeyboard))
-	{
-		if (systemData->hasKeyboardMapping())
-			systemConfiguration->addEntry(_("EDIT PADTOKEY PROFILE"), true, [mWindow, systemData]
-			    { GuiMenu::editKeyboardMappings(mWindow, systemData, true); });
-		else
-			systemConfiguration->addEntry(_("CREATE PADTOKEY PROFILE"), true, [mWindow, systemData]
-			    { GuiMenu::editKeyboardMappings(mWindow, systemData, true); });
-	}
-
-	// Set as boot game
-	if (fileData != nullptr)
-	{
-		std::string gamePath = fileData->getFullPath();
-
-		auto bootgame = std::make_shared<SwitchComponent>(mWindow);
-		bootgame->setState(SystemConf::getInstance()->get("global.bootgame.path") == gamePath);
-		systemConfiguration->addWithLabel(_("LAUNCH THIS GAME AT STARTUP"), bootgame);
-		systemConfiguration->addSaveFunc([bootgame, fileData, gamePath]
-		    {
-			if (bootgame->changed())
-			{
-				SystemConf::getInstance()->set("global.bootgame.path", bootgame->getState() ? gamePath : "");
-				SystemConf::getInstance()->set("global.bootgame.cmd", bootgame->getState() ? fileData->getlaunchCommand(false) : "");
-			} });
 	}
 }

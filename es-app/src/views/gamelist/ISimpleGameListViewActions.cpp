@@ -88,52 +88,40 @@ void ISimpleGameListView::showSelectedGameSaveSnapshots()
 void ISimpleGameListView::launchSelectedGame()
 {
 	// Don't launch game if transition is still running
-	if (ViewController::get()->isAnimationPlaying(0))
+	if (ViewController::get()->isInTransition())
 		return;
 
 	FileData* cursor = getCursor();
 
-	if (mCursorStack.size() && (cursor->getType() == PLACEHOLDER || cursor->getType() == FOLDER) && cursor->getPath() == "..")
+	const bool isFolder = cursor->getType() == FOLDER;
+	if (mCursorStack.size() && (cursor->getType() == PLACEHOLDER || isFolder) && cursor->getPath() == "..")
+		goBack();
+	else if (cursor->getType() == GAME)
+		launchSelectedVersion(cursor);
+	else if (isFolder)
+		moveToFolder((FolderData*)cursor);
+}
+
+// Parent / clone group: ViewController::launch shows the version list when asked to, else its default version is launched
+void ISimpleGameListView::launchSelectedVersion(FileData* cursor)
+{
+	const bool selectVersion = cursor->hasVersions() && cursor->askVersionAtLaunch();
+	FileData* game = selectVersion ? cursor : cursor->getDefaultVersion();
+	if (selectVersion || !ViewController::askSaveStateAtLaunch(game))
 	{
-		auto top = mCursorStack.top();
-		mCursorStack.pop();
-
-		FolderData* folder = top->getParent();
-		if (folder == nullptr)
-			folder = getCursor()->getSystem()->getParentGroupSystem()->getRootFolder();
-
-		populateList(folder->getChildrenListToDisplay());
-		setCursor(top);
-		Sound::getFromTheme(getTheme(), getName(), "back")->play();
+		Sound::getFromTheme(getTheme(), getName(), "launch")->play();
+		launch(game);
+		return;
 	}
-	else
-	{
-		if (cursor->getType() == GAME)
-		{
-			// Parent / clone group: ViewController::launch shows the version list when asked to, else its default version is launched
-			bool selectVersion = cursor->hasVersions() && cursor->askVersionAtLaunch();
-			FileData* game = selectVersion ? cursor : cursor->getDefaultVersion();
 
-			if (!selectVersion && ViewController::askSaveStateAtLaunch(game))
-			{
-				mWindow->pushGui(new GuiSaveState(mWindow, game, [this, game](SaveState* state)
-				    {
-					Sound::getFromTheme(getTheme(), getName(), "launch")->play();
+	mWindow->pushGui(new GuiSaveState(mWindow, game, [this, game](SaveState* state)
+	    {
+		Sound::getFromTheme(getTheme(), getName(), "launch")->play();
 
-					LaunchGameOptions options;
-					options.saveStateInfo = state;
-					options.versionSelected = true;
-					ViewController::get()->launch(game, options); }));
-			}
-			else
-			{
-				Sound::getFromTheme(getTheme(), getName(), "launch")->play();
-				launch(game);
-			}
-		}
-		else if (cursor->getType() == FOLDER)
-			moveToFolder((FolderData*)cursor);
-	}
+		LaunchGameOptions options;
+		options.saveStateInfo = state;
+		options.versionSelected = true;
+		ViewController::get()->launch(game, options); }));
 }
 
 void ISimpleGameListView::showQuickSearch()

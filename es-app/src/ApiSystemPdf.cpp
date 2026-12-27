@@ -20,8 +20,12 @@
 #include "Paths.h"
 #include "utils/VectorEx.h"
 #include "LocaleES.h"
+#include "es_rust.h"
+#include "utils/RustTexts.h"
 
+#include <filesystem>
 #include <stdlib.h>
+#include <system_error>
 #include <sstream>
 #include <iostream>
 #include <fstream>
@@ -33,9 +37,6 @@
 #include <algorithm>
 #include <fstream>
 #include <SDL3/SDL.h>
-#include <pugixml/src/pugixml.hpp>
-#include <rapidjson/rapidjson.h>
-#include <rapidjson/pointer.h>
 
 #include <sys/statvfs.h>
 #include <ifaddrs.h>
@@ -49,27 +50,6 @@
 */
 
 // NOLINTNEXTLINE(performance-unnecessary-value-param)
-bool ApiSystem::downloadFile(const std::string url, const std::string fileName, const std::string label, const std::function<void(const std::string)>& func)
-{
-	if (func != nullptr)
-		func("Downloading " + label);
-
-	HttpReq httpreq(url, fileName);
-	while (httpreq.status() == HttpReq::REQ_IN_PROGRESS)
-	{
-		if (func != nullptr)
-			func(std::string("Downloading " + label + " >>> " + std::to_string(httpreq.getPercent()) + " %"));
-
-		std::this_thread::sleep_for(std::chrono::milliseconds(20));
-	}
-
-	if (httpreq.status() != HttpReq::REQ_SUCCESS)
-		return false;
-
-	return true;
-}
-
-// NOLINTNEXTLINE(performance-unnecessary-value-param)
 int ApiSystem::formatDisk(const std::string disk, const std::string format, const std::function<void(const std::string)>& func)
 {
 	return executeScript("batocera-format format " + Utils::String::shellQuote(disk) + " " + Utils::String::shellQuote(format), func).second;
@@ -77,108 +57,19 @@ int ApiSystem::formatDisk(const std::string disk, const std::string format, cons
 
 int ApiSystem::getPdfPageCount(const std::string& fileName)
 {
-	auto lines = executeEnumerationCommand({ "pdfinfo", fileName });
-	for (const auto& line : lines)
-	{
-		auto splits = Utils::String::split(line, ':', true);
-		if (splits.size() == 2 && splits[0] == "Pages")
-			// NOLINTNEXTLINE(bugprone-unchecked-string-to-number-conversion)
-			return atoi(Utils::String::trim(splits[1]).c_str());
-	}
-
-	return 0;
+	const auto lines = executeEnumerationCommand({ "pdfinfo", fileName });
+	const auto views = Utils::RustText::views(lines);
+	return static_cast<int>(es_pdf_page_count({ views.data(), views.size() }));
 }
 
-std::vector<std::string> ApiSystem::extractPdfImages(const std::string& fileName, int pageIndex, int pageCount, int quality)
+std::string ApiSystem::extractPdfPage(const std::string& fileName, int page, int dpi)
 {
-	auto pdfFolder = Utils::FileSystem::getPdfTempPath();
-
-	std::vector<std::string> ret;
-
-	if (pageIndex < 0)
-	{
-		Utils::FileSystem::deleteDirectoryFiles(pdfFolder);
-
-		int hardWareCoreCount = std::thread::hardware_concurrency();
-		if (hardWareCoreCount > 1)
-		{
-			int lastTime = SDL_GetTicks();
-
-			int numberOfPagesToProcess = 1;
-			if (hardWareCoreCount < 8)
-				numberOfPagesToProcess = 2;
-
-			int pc = getPdfPageCount(fileName);
-			if (pc > 0)
-			{
-				Utils::ThreadPool pool("extractPdfImages", 1);
-
-				for (int i = 0; i < pc; i += numberOfPagesToProcess)
-					pool.queueWorkItem([this, fileName, i, numberOfPagesToProcess]
-					    { extractPdfImages(fileName, i + 1, numberOfPagesToProcess); });
-
-				pool.wait();
-
-				int time = SDL_GetTicks() - lastTime;
-				// NOLINTNEXTLINE(bugprone-unused-local-non-trivial-variable)
-				std::string timeText = std::to_string(time) + "ms";
-
-				for (const auto& file : Utils::FileSystem::getDirContent(pdfFolder, false))
-				{
-					auto ext = Utils::String::toLower(Utils::FileSystem::getExtension(file));
-					if (ext != ".jpg" && ext != ".png" && ext != ".ppm")
-						continue;
-
-					ret.push_back(file);
-				}
-
-				std::sort(ret.begin(), ret.end());
-			}
-
-			return ret;
-		}
-	}
-
-	int lastTime = SDL_GetTicks();
-
-	std::string squality = Renderer::isSmallScreen() ? "96" : "125";
-	if (quality > 0)
-		squality = std::to_string(quality);   // "300";
-
-	std::string prefix = "extract";
-	if (pageIndex >= 0)
-	{
-		char buffer[12];
-		sprintf(buffer, "%08d", (uint32_t)pageIndex);
-
-		if (pageIndex < 0)
-			prefix = "page-" + squality + "-" + std::string(buffer) + "-pdf";   // page
-		else
-			prefix = Utils::FileSystem::getFileName(fileName) + "-" + squality + "-" + std::string(buffer) + "-pdf";   // page
-	}
-
-	std::vector<std::string> args = { "pdftoppm", "-jpeg", "-r", squality, "-cropbox" };
-	if (pageIndex >= 0)
-		args.insert(args.end(), { "-f", std::to_string(pageIndex), "-l", std::to_string(pageIndex + pageCount - 1) });
-	args.insert(args.end(), { fileName, pdfFolder + "/" + prefix });
+	std::vector<std::string> args = { "pdftoppm" };
+	es_pdf_page(Utils::RustText::view(fileName), Utils::RustText::view(Utils::FileSystem::getPdfTempPath()), page, dpi, &args, Utils::RustText::addItem);
+	const std::string picture = args.back();
+	args.pop_back();
 	executeEnumerationCommand(args);
 
-	int time = SDL_GetTicks() - lastTime;
-	// NOLINTNEXTLINE(bugprone-unused-local-non-trivial-variable)
-	std::string text = std::to_string(time);
-
-	for (const auto& file : Utils::FileSystem::getDirContent(pdfFolder, false))
-	{
-		auto ext = Utils::String::toLower(Utils::FileSystem::getExtension(file));
-		if (ext != ".jpg" && ext != ".png" && ext != ".ppm")
-			continue;
-
-		if (pageIndex >= 0 && !Utils::String::startsWith(Utils::FileSystem::getFileName(file), prefix))
-			continue;
-
-		ret.push_back(file);
-	}
-
-	std::sort(ret.begin(), ret.end());
-	return ret;
+	std::error_code error;
+	return std::filesystem::exists(picture, error) ? picture : "";
 }

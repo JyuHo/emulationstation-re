@@ -10,7 +10,9 @@ name: Code quality
 on:
   pull_request:
   push:
-    branches: [master]  # checks the lines each push changes, and keeps the README badge up to date
+    # checks the lines each push changes, and keeps the README badge up to date; on rust, it also
+    # leaves a recent compiler cache to the pull requests (see build-debian-amd64.yml)
+    branches: [master, rust]
   workflow_dispatch:
 
 permissions:
@@ -23,12 +25,16 @@ jobs:
   clang-tidy:
     name: no-PCH build and clang-tidy
     runs-on: ubuntu-24.04
-    container: debian:trixie
+    container:
+      image: debian:trixie
+      # the tests write many small files and wait for the disk each time: /tmp is in memory. Some of
+      # them are scripts to run, which docker refuses without "exec"
+      options: --tmpfs /tmp:exec
     steps:
       - name: Install the tools
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends git ca-certificates build-essential cmake \
+          apt-get install -y --no-install-recommends git ca-certificates build-essential cargo cmake \
             ninja-build python3 clang-tidy ccache libsdl3-dev libsdl3-image-dev libfreetype-dev \
             libcurl4-openssl-dev rapidjson-dev libvlc-dev libasound2-dev libgl-dev \
             libudev-dev libfribidi-dev libharfbuzz-dev libcec-dev zlib1g-dev gettext \
@@ -40,7 +46,7 @@ jobs:
           submodules: recursive
           fetch-depth: 0
 
-      # ccache's objects of the last build of this branch, else of master
+      # ccache's objects of the last build of this branch, else of its base or master
       - name: Restore the compiler cache
         uses: actions/cache/restore@v6
         with:
@@ -74,7 +80,7 @@ jobs:
           key: ccache-quality-${{ github.sha }}
 
       - name: Run the tests
-        run: ctest --test-dir build --output-on-failure
+        run: ctest --test-dir build --output-on-failure --parallel "$(nproc)"
 
       - name: Run clang-tidy on the changed lines
         env:

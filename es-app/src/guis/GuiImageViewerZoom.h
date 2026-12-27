@@ -2,6 +2,7 @@
 #ifndef ES_APP_GUIS_GUI_IMAGE_VIEWER_ZOOM_H
 #define ES_APP_GUIS_GUI_IMAGE_VIEWER_ZOOM_H
 
+#include "es_rust_views.h"
 #include "components/ImageComponent.h"
 
 #include <string>
@@ -27,6 +28,10 @@ class ZoomableImageComponent : public ImageComponent
 
   private:
 	void runAnimation();
+
+	EsZoom getZoom() const;
+	void setZoom(const EsZoom& zoom);
+	void zoom(float difference);
 
 	Vector2i mPressedPoint;
 	Vector2f mMoving;

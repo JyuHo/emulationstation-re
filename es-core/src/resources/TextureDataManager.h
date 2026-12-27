@@ -34,8 +34,6 @@ public:
 
 	static std::atomic<bool> paused;
 
-	std::mutex& Mutex() { return mLoaderLock; }
-
 private:	
 	void threadProc();
 
@@ -49,7 +47,6 @@ private:
 	std::atomic<bool>			mExit;
 
 };
-
 
 //
 // This class manages the loading and unloading of textures
@@ -96,6 +93,9 @@ public:
 private:
 
 	std::shared_ptr<TextureData> getBlankTexture();
+
+	// Goes back to this size, without the textures not used for long
+	void release(MemoryUsageType type, size_t limit);
 
 	std::chrono::steady_clock::time_point mLastCleanup;
 	std::recursive_mutex	mMutex;

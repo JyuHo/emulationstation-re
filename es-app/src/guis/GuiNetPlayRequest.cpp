@@ -1,21 +1,18 @@
-// Lobby requests of the netplay screen: the HTTP list of the Libretro lobby and the UDP discovery
-// of the local network. The JSON list is parsed in a thread so that a large lobby does not block
-// the UI, and the LAN answers are collected during the first 20 seconds.
+// The games of the lobby of RetroArch. They are read in a thread: looking for the files of all of them takes time.
 #include "guis/GuiNetPlay.h"
 
 #include "HttpReq.h"
 #include "LocaleES.h"
+#include "Log.h"
+#include "Settings.h"
 #include "SystemConf.h"
 #include "Window.h"
 #include "guis/GuiMsgBox.h"
-#include "utils/StringUtil.h"
+#include "utils/RustText.h"
 
-#include <arpa/inet.h>
-#include <fcntl.h>
-#include <cstring>
-#include <string>
-#include <thread>
-#include <unistd.h>
+#include <utility>
+
+static constexpr int LAN_TIME = 20000;
 
 void GuiNetPlay::startRequest()
 {
@@ -23,104 +20,84 @@ void GuiNetPlay::startRequest()
 		return;
 
 	mList->clear();
-	mLobbyEntries.clear();
-	mLanEntries.clear();
+	mGames.clear();
+	mShown.clear();
+	askLan();
 
-	lanLobbyRequest();
+	std::string lobby = SystemConf::getInstance()->get("global.netplay.lobby");
+	if (lobby.empty())
+		lobby = "https://lobby.libretro.com/list/";
 
-	std::string netPlayLobby = SystemConf::getInstance()->get("global.netplay.lobby");
-	if (netPlayLobby.empty())
-		netPlayLobby = "https://lobby.libretro.com/list/";
+	mLobbyRequest = std::make_unique<HttpReq>(lobby);
+}
 
-	mLobbyRequest = std::unique_ptr<HttpReq>(new HttpReq(netPlayLobby));
+void GuiNetPlay::readLobby(const std::string& json)
+{
+	const bool isList = es_lobby_read(Utils::RustText::view(json), Settings::NetPlayShowOnlyRelayServerGames(), this, [](void* context, const EsLobbyGame* game)
+	    {
+		auto* page = static_cast<GuiNetPlay*>(context);
+		if (!page->mIsClosed)
+			page->mLobbyGames.emplace_back(*game, false); });
+	if (!isList)
+		LOG(LogError) << "GuiNetPlay - the lobby did not give a list";
+
+	mIsRead = true;
+}
+
+void GuiNetPlay::waitForReading()
+{
+	if (mReading.joinable())
+		mReading.join();
 }
 
 void GuiNetPlay::update(int deltaTime)
 {
 	GuiComponent::update(deltaTime);
 
-	if (mLanLobbySocketTimeout < 20000 && mPopulateThread == nullptr)   // allow receiving answers from the LAN for 20 seconds
+	if (mLanTime < LAN_TIME && !mReading.joinable())
 	{
-		mLanLobbySocketTimeout += deltaTime;
-		populateFromLan();
+		mLanTime += deltaTime;
+		readLan();
 	}
 
-	if (mPopulateThread != nullptr)
+	if (mLobbyRequest != nullptr)
 	{
 		mBusyAnim.update(deltaTime);
-
-		if (mThreadFinished)
-		{
-			populateList();
-
-			if (mList->size() != 0)
-				mList->setCursorIndex(0, true);
-
-			mLobbyRequest.reset();
-
-			mPopulateThread->join();
-			delete mPopulateThread;
-			mPopulateThread = nullptr;
-		}
-		return;
-	}
-
-	if (!mLobbyRequest)
-		return;
-
-	auto status = mLobbyRequest->status();
-	if (status == HttpReq::REQ_IN_PROGRESS)
-	{
-		mBusyAnim.update(deltaTime);
-		return;
-	}
-
-	if (status != HttpReq::REQ_SUCCESS)
-	{
-		const std::string error = mLobbyRequest->getErrorMsg();
-		mLobbyRequest.reset();
-		refreshList();   // those of the local network can still be played
-		mWindow->pushGui(new GuiMsgBox(mWindow, _("FAILED") + std::string(" : ") + error));
-		return;
-	}
-
-	if (status == HttpReq::REQ_SUCCESS && mPopulateThread == nullptr)
-	{
-		auto content = mLobbyRequest->getContent();
-		mThreadFinished = false;
-		mPopulateThread = new std::thread([&, content]()
-		    { populateFromJson(content); });
+		updateRequest();
 	}
 }
 
-void GuiNetPlay::lanLobbyRequest()
+void GuiNetPlay::updateRequest()
 {
-	int port = Utils::String::toInteger(SystemConf::getInstance()->get("global.netplay.port"));
-	if (port <= 0)
-		port = 55435;   // of RetroArch
-
-	mLanLobbySocketTimeout = 0;
-
-	if (mLanLobbySocket < 0)
+	if (mReading.joinable())
 	{
-		mLanLobbySocket = socket(AF_INET, SOCK_DGRAM, 0);
-		if (mLanLobbySocket < 0)
+		if (!mIsRead)
 			return;
 
-		int broadcastEnable = 1;
-		setsockopt(mLanLobbySocket, SOL_SOCKET, SO_BROADCAST, &broadcastEnable, sizeof(broadcastEnable));
-
-		int flags = fcntl(mLanLobbySocket, F_GETFL, 0);
-		fcntl(mLanLobbySocket, F_SETFL, flags | O_NONBLOCK);   // NOLINT(bugprone-signed-bitwise)
+		waitForReading();
+		for (auto& game : mLobbyGames)
+			mGames.push_back(std::move(game));
+		mLobbyGames.clear();
+		mLobbyRequest.reset();
+		showGames();
+		return;
 	}
 
-	uint32_t query_magic = htonl(DISCOVERY_QUERY_MAGIC);
+	const auto status = mLobbyRequest->status();
+	if (status == HttpReq::REQ_IN_PROGRESS)
+		return;
 
-	struct sockaddr_in broadcastAddr;
-	memset(&broadcastAddr, 0, sizeof(broadcastAddr));
-	broadcastAddr.sin_family = AF_INET;
-	broadcastAddr.sin_port = htons(port);
-	broadcastAddr.sin_addr.s_addr = htonl(INADDR_BROADCAST);
+	if (status == HttpReq::REQ_SUCCESS)
+	{
+		mIsRead = false;
+		mReading = std::thread([this, json = mLobbyRequest->getContent()]
+		    { readLobby(json); });
+		return;
+	}
 
-	sendto(mLanLobbySocket, &query_magic, sizeof(query_magic), 0, (struct sockaddr*)&broadcastAddr, sizeof(broadcastAddr));
+	// Those of the local network can still be played
+	const std::string error = mLobbyRequest->getErrorMsg();
+	mLobbyRequest.reset();
+	showGames();
+	mWindow->pushGui(new GuiMsgBox(mWindow, _("FAILED") + std::string(" : ") + error));
 }

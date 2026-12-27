@@ -1,0 +1,1507 @@
+# The Rust part of ES: one static library, built by Cargo, that the C++ code links as es-rust.
+# Cargo decides by itself what to rebuild, so it runs at every build. It never uses the network.
+
+find_program(CARGO_EXECUTABLE cargo)
+if(NOT CARGO_EXECUTABLE)
+    message(FATAL_ERROR "cargo not found: ES needs Rust 1.85 or newer")
+endif()
+
+set(ES_CARGO_TARGET_DIR ${CMAKE_CURRENT_BINARY_DIR}/target)
+if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+    set(ES_CARGO_PROFILE dev)
+    set(ES_CARGO_OUTPUT debug)
+else()
+    set(ES_CARGO_PROFILE release)
+    set(ES_CARGO_OUTPUT release)
+endif()
+set(ES_RUST_LIBRARY ${ES_CARGO_TARGET_DIR}/${ES_CARGO_OUTPUT}/libes_rust.a)
+
+set(ES_CARGO_ARGUMENTS --locked --offline
+    --manifest-path ${CMAKE_CURRENT_SOURCE_DIR}/Cargo.toml --target-dir ${ES_CARGO_TARGET_DIR})
+
+add_custom_target(es-rust-build
+    COMMAND ${CARGO_EXECUTABLE} build --quiet --package es-ffi --profile ${ES_CARGO_PROFILE} ${ES_CARGO_ARGUMENTS}
+    BYPRODUCTS ${ES_RUST_LIBRARY}
+    COMMENT "Building the Rust library"
+    VERBATIM)
+
+add_library(es-rust INTERFACE)
+add_dependencies(es-rust es-rust-build)
+target_include_directories(es-rust INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/es-ffi/include)
+target_link_libraries(es-rust INTERFACE ${ES_RUST_LIBRARY})
+
+if(ES_TESTS)
+    # The old code of the parity tests is the last one to need it
+    find_package(RapidJSON REQUIRED)
+
+    add_test(NAME es-rust-unit-tests
+        COMMAND ${CARGO_EXECUTABLE} test --quiet --workspace ${ES_CARGO_ARGUMENTS})
+
+    # the new code against the C++ code it replaced
+    add_executable(es-rust-hash-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/hash_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/md5.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/md5_transform.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/Sha256.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/Sha256.cpp)
+    target_include_directories(es-rust-hash-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-hash-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-hash-parity-tests COMMAND es-rust-hash-parity-tests)
+
+    file(GLOB ES_REFERENCE_TEXT ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/StringUtil*.cpp)
+    file(GLOB ES_STRINGUTIL ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtil*.cpp)
+    foreach(ES_PARITY_TEST text compare unicode)
+        set(ES_PARITY_TARGET es-rust-${ES_PARITY_TEST}-parity-tests)
+        add_executable(${ES_PARITY_TARGET}
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests/${ES_PARITY_TEST}_parity_tests.cpp
+            ${ES_REFERENCE_TEXT} ${ES_STRINGUTIL})
+        target_include_directories(${ES_PARITY_TARGET} PRIVATE
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+        target_link_libraries(${ES_PARITY_TARGET} PRIVATE es-rust)
+        add_test(NAME ${ES_PARITY_TARGET} COMMAND ${ES_PARITY_TARGET})
+    endforeach()
+
+    add_executable(es-rust-time-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/time_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/TimeUtil.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/TimeUtilDateTime.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtil.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtilDateTime.cpp
+        ${ES_REFERENCE_TEXT} ${ES_STRINGUTIL})
+    target_include_directories(es-rust-time-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-time-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-time-parity-tests COMMAND es-rust-time-parity-tests)
+
+    add_executable(es-rust-path-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/path_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/FileSystemPath.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemPath.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemRelative.cpp
+        ${ES_REFERENCE_TEXT} ${ES_STRINGUTIL})
+    target_include_directories(es-rust-path-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-path-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-path-parity-tests COMMAND es-rust-path-parity-tests)
+
+    file(GLOB ES_REFERENCE_EXPRESSION ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/MathExpr*.cpp)
+    add_executable(es-rust-expression-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/expression_parity_tests.cpp
+        ${ES_REFERENCE_EXPRESSION}
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/HtmlColor.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemPath.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/HtmlColor.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/MathExpr.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/MathExprMethods.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtil.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtilDateTime.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-expression-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-expression-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-expression-parity-tests COMMAND es-rust-expression-parity-tests)
+
+    add_executable(es-rust-bindings-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/bindings_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldBindings.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/BindingObjects.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemPath.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/HtmlColor.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/MathExpr.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/MathExprMethods.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtil.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtilDateTime.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-bindings-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-bindings-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-bindings-parity-tests COMMAND es-rust-bindings-parity-tests)
+
+    file(GLOB ES_FILE_SYSTEM ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystem*.cpp)
+    add_executable(es-rust-file-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/file_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/FileSystemFiles.cpp
+        ${ES_FILE_SYSTEM}
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtil.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtilDateTime.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
+        ${ES_REFERENCE_TEXT} ${ES_STRINGUTIL})
+    target_include_directories(es-rust-file-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-file-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-file-parity-tests COMMAND es-rust-file-parity-tests)
+
+    add_executable(es-rust-zip-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/zip_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/ZipFile.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-zip-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-zip-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-zip-parity-tests COMMAND es-rust-zip-parity-tests)
+
+    add_executable(es-rust-disk-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/disk_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/FileSystemDisk.cpp
+        ${ES_FILE_SYSTEM}
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtil.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtilDateTime.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-disk-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-disk-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-disk-parity-tests COMMAND es-rust-disk-parity-tests)
+    add_test(NAME es-rust-disk-without-cache-parity-tests COMMAND es-rust-disk-parity-tests)
+    set_tests_properties(es-rust-disk-without-cache-parity-tests PROPERTIES ENVIRONMENT ES_TEST_NO_CACHE=1)
+
+    add_executable(es-rust-change-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/change_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/FileSystemChange.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/FileSystemDisk.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/FileSystemFiles.cpp
+        ${ES_FILE_SYSTEM}
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtil.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtilDateTime.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
+        ${ES_REFERENCE_TEXT} ${ES_STRINGUTIL})
+    target_include_directories(es-rust-change-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-change-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-change-parity-tests COMMAND es-rust-change-parity-tests)
+    add_test(NAME es-rust-change-without-cache-parity-tests COMMAND es-rust-change-parity-tests)
+    set_tests_properties(es-rust-change-without-cache-parity-tests PROPERTIES ENVIRONMENT ES_TEST_NO_CACHE=1)
+
+    add_executable(es-rust-config-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/config_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/SystemConf.cpp)
+    target_include_directories(es-rust-config-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-config-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-config-parity-tests COMMAND es-rust-config-parity-tests)
+
+    add_executable(es-rust-uri-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/uri_parity_tests.cpp)
+    target_include_directories(es-rust-uri-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-uri-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-uri-parity-tests COMMAND es-rust-uri-parity-tests)
+
+    add_executable(es-rust-ini-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/ini_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/IniFile.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/tests/util/Files.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/tests/util/IniFile.cpp)
+    target_include_directories(es-rust-ini-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-launcher/include ${CMAKE_SOURCE_DIR}/es-launcher/src ${CMAKE_SOURCE_DIR}/es-launcher/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-ini-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-ini-parity-tests COMMAND es-rust-ini-parity-tests)
+
+    add_executable(es-rust-yaml-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/yaml_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/YamlFile.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/YamlParser.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/YamlSerializer.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/tests/util/Files.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/tests/util/YamlFile.cpp)
+    target_include_directories(es-rust-yaml-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-launcher/include ${CMAKE_SOURCE_DIR}/es-launcher/src ${CMAKE_SOURCE_DIR}/es-launcher/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-yaml-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-yaml-parity-tests COMMAND es-rust-yaml-parity-tests)
+
+    add_executable(es-rust-decorations-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/decorations_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/DecorationFiles.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/Decorations.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/LaunchContext.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/Settings.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/tests/util/DecorationFiles.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/tests/util/Decorations.cpp)
+    target_include_directories(es-rust-decorations-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-launcher/include ${CMAKE_SOURCE_DIR}/es-launcher/src ${CMAKE_SOURCE_DIR}/es-launcher/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-decorations-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-decorations-parity-tests COMMAND es-rust-decorations-parity-tests)
+
+    add_executable(es-rust-game-id-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/game_id_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/GameIdentity.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/IsoImage.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/N3dsRom.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/N64Rom.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/N64Identity.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/MupenDatabase.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/GameIdentity.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/N64Identity.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp)
+    target_include_directories(es-rust-game-id-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-game-id-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-game-id-parity-tests COMMAND es-rust-game-id-parity-tests)
+
+    add_executable(es-rust-xbox-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/xbox_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/XemuEeprom.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/tests/xemu/XemuEeprom.cpp)
+    target_include_directories(es-rust-xbox-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-launcher/src ${CMAKE_SOURCE_DIR}/es-launcher/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-xbox-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-xbox-parity-tests COMMAND es-rust-xbox-parity-tests)
+
+    add_executable(es-rust-pad-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/pad_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/EvdevLayout.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/EvdevLayout.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/LaunchContext.cpp)
+    target_include_directories(es-rust-pad-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-launcher/include ${CMAKE_SOURCE_DIR}/es-launcher/src)
+    target_link_libraries(es-rust-pad-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-pad-parity-tests COMMAND es-rust-pad-parity-tests)
+
+    add_executable(es-rust-gamepad-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/gamepad_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldGamepad.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/LaunchContext.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/tests/util/Gamepad.cpp)
+    target_include_directories(es-rust-gamepad-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-launcher/include ${CMAKE_SOURCE_DIR}/es-launcher/src ${CMAKE_SOURCE_DIR}/es-launcher/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-gamepad-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-gamepad-parity-tests COMMAND es-rust-gamepad-parity-tests)
+
+    add_executable(es-rust-launch-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/launch_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/DosboxStagingGenerator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/MelonDSGenerator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/AzaharGenerator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/DuckStationBios.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/DuckStationControllers.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/DuckStationGenerator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/DuckStationVideo.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/Pcsx2Controllers.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/Pcsx2Generator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/PpssppGenerator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/SupermodelGenerator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/YmirGenerator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/CemuGenerator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/DolphinControllers.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/DolphinGenerator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/DolphinProfiles.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/DolphinShaders.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/DolphinWiimotes.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/EdenGenerator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/FritchiiGenerator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/Rpcs3Generator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/Rpcs3Input.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/HatariGenerator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/Mupen64PlusGenerator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/Mupen64PlusInput.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OpenMSXGenerator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RedreamGenerator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/ViceGenerator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/XeniaGenerator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/ConfigFile.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/Cores.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/CoresArcade.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/CoresAtari.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/CoresDreamcast.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/CoresHome.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/CoresMegaDrive.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/CoresN64.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/CoresNec.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/CoresNesSnes.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/CoresNintendo.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/CoresSaturn.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/CoresSony.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/CoresVice.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RetroArchBezelCutout.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RetroArchChallenge.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RetroArchControllers.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RetroArchGenerator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RetroArchMatch.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RetroArchSession.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RetroArchVideo.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/ScummVMGenerator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/ShadPS4Generator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/StellaGenerator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/Vita3KGenerator.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/XemuGenerator.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/EvdevLayout.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/Generator.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/LaunchContext.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/Launcher.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/LaunchView.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/RustGenerator.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/src/Settings.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/tests/util/DecorationFiles.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/tests/util/Decorations.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/tests/util/EmulatorCommand.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/tests/util/Files.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/tests/util/Gamepad.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/tests/util/IniFile.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/tests/util/YamlFile.cpp
+        ${CMAKE_SOURCE_DIR}/es-launcher/tests/xemu/XemuEeprom.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValue.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValueEdit.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlNode.cpp)
+    target_include_directories(es-rust-launch-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-launcher/include ${CMAKE_SOURCE_DIR}/es-launcher/src ${CMAKE_SOURCE_DIR}/es-launcher/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-launch-parity-tests PRIVATE es-rust)
+    # in parts, that can run at the same time
+    add_test(NAME es-rust-launch-parity-tests-1
+        COMMAND es-rust-launch-parity-tests stella dosbox_staging scummvm melonds openmsx)
+    add_test(NAME es-rust-launch-parity-tests-2
+        COMMAND es-rust-launch-parity-tests shadps4 vita3k xemu hatari)
+    add_test(NAME es-rust-launch-parity-tests-3
+        COMMAND es-rust-launch-parity-tests redream xenia-edge mupen64plus vice)
+    add_test(NAME es-rust-launch-parity-tests-4
+        COMMAND es-rust-launch-parity-tests ymir supermodel azahar)
+    add_test(NAME es-rust-launch-parity-tests-5
+        COMMAND es-rust-launch-parity-tests ppsspp pcsx2 duckstation)
+    add_test(NAME es-rust-launch-parity-tests-6
+        COMMAND es-rust-launch-parity-tests cemu eden fritchii)
+    add_test(NAME es-rust-launch-parity-tests-7
+        COMMAND es-rust-launch-parity-tests rpcs3 dolphin)
+    add_test(NAME es-rust-launch-parity-tests-8
+        COMMAND es-rust-launch-parity-tests retroarch)
+    add_test(NAME es-rust-launch-parity-tests-9
+        COMMAND es-rust-launch-parity-tests libretro)
+
+    add_executable(es-rust-json-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/json_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValue.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValueEdit.cpp)
+    target_include_directories(es-rust-json-parity-tests PRIVATE
+        ${CMAKE_SOURCE_DIR}/es-core/src ${RAPIDJSON_INCLUDE_DIRS})
+    target_link_libraries(es-rust-json-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-json-parity-tests COMMAND es-rust-json-parity-tests)
+
+    add_executable(es-rust-steam-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/steam_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/SteamGridDBData.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/SteamGridDBImages.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/SteamStoreData.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/SteamStoreGenres.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/SteamStoreMedia.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/SteamStoreSearch.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/SteamTitle.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/scrapers/SteamGridDBData.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/scrapers/SteamStoreData.cpp)
+    target_include_directories(es-rust-steam-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${RAPIDJSON_INCLUDE_DIRS})
+    target_link_libraries(es-rust-steam-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-steam-parity-tests COMMAND es-rust-steam-parity-tests)
+
+    add_executable(es-rust-games-db-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/games_db_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/GamesDB.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/scrapers/GamesDBData.cpp)
+    target_include_directories(es-rust-games-db-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${RAPIDJSON_INCLUDE_DIRS})
+    target_link_libraries(es-rust-games-db-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-games-db-parity-tests COMMAND es-rust-games-db-parity-tests)
+
+    add_executable(es-rust-hfs-db-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/hfs_db_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/HfsDB.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/scrapers/HfsDBData.cpp)
+    target_include_directories(es-rust-hfs-db-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${RAPIDJSON_INCLUDE_DIRS})
+    target_link_libraries(es-rust-hfs-db-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-hfs-db-parity-tests COMMAND es-rust-hfs-db-parity-tests)
+
+    add_executable(es-rust-arcade-db-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/arcade_db_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/ArcadeDB.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/scrapers/ArcadeDBData.cpp)
+    target_include_directories(es-rust-arcade-db-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${RAPIDJSON_INCLUDE_DIRS})
+    target_link_libraries(es-rust-arcade-db-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-arcade-db-parity-tests COMMAND es-rust-arcade-db-parity-tests)
+
+    add_executable(es-rust-igdb-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/igdb_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/IGDB.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/scrapers/IGDBData.cpp)
+    target_include_directories(es-rust-igdb-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${RAPIDJSON_INCLUDE_DIRS})
+    target_link_libraries(es-rust-igdb-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-igdb-parity-tests COMMAND es-rust-igdb-parity-tests)
+
+    add_executable(es-rust-achievements-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/achievements_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/Achievements.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/RetroAchievementsData.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValue.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValueEdit.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtilNumbers.cpp)
+    target_include_directories(es-rust-achievements-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${RAPIDJSON_INCLUDE_DIRS})
+    target_link_libraries(es-rust-achievements-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-achievements-parity-tests COMMAND es-rust-achievements-parity-tests)
+
+    # The rules of Batocera (PS3, Switch) are built whatever the target
+    add_executable(es-rust-romm-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/romm_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RommJson.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RommPackages.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RommParts.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RommPlatforms.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RommPlatformsData.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RommRecord.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RommText.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommJson.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommPlatforms.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommSyncData.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommSyncRecord.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommUrl.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemPath.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValue.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValueEdit.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-romm-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${RAPIDJSON_INCLUDE_DIRS})
+    target_compile_definitions(es-rust-romm-parity-tests PRIVATE BATOCERA)
+    target_link_libraries(es-rust-romm-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-romm-parity-tests COMMAND es-rust-romm-parity-tests)
+
+    add_executable(es-rust-romm-lists-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/romm_lists_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommCollectionsData.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommFirmwareList.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommJson.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemPath.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValue.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValueEdit.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-romm-lists-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-romm-lists-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-romm-lists-parity-tests COMMAND es-rust-romm-lists-parity-tests)
+
+    add_executable(es-rust-romm-saves-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/romm_saves_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RommBiosData.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/RommSaves.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommBiosData.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/ZipFile.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-romm-saves-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-romm-saves-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-romm-saves-parity-tests COMMAND es-rust-romm-saves-parity-tests)
+
+    add_executable(es-rust-names-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/names_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/BezelProjectList.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/StateNames.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/bezels/BezelProjectList.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-names-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-names-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-names-parity-tests COMMAND es-rust-names-parity-tests)
+
+    add_executable(es-rust-search-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/search_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/Search.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-search-parity-tests PRIVATE ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-search-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-search-parity-tests COMMAND es-rust-search-parity-tests)
+
+    file(GLOB ES_JSON ${CMAKE_SOURCE_DIR}/es-core/src/utils/Json*.cpp)
+    add_executable(es-rust-services-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/services_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldHttpFileAccess.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldServices.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/services/HttpFileAccess.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/utils/WaylandUtil.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/system/SystemServicesAnswers.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/system/SystemServicesAudio.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/system/SystemServicesBluetooth.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/system/SystemServicesKeyboard.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/system/SystemServicesTime.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/system/SystemServicesWifi.cpp
+        ${ES_JSON}
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-services-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-services-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-services-parity-tests COMMAND es-rust-services-parity-tests)
+
+    add_executable(es-rust-files-json-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/files_json_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldCatalog.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldKeyboard.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldRelease.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldKeys.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/KeyboardMappingLoad.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/KeyboardMappingQuery.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/KeyboardMappingSave.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/KeyboardMappingViews.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/catalog/EmulatorCatalog.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/updates/Release.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/updates/ReleaseList.cpp
+        ${ES_JSON}
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-files-json-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${RAPIDJSON_INCLUDE_DIRS})
+    target_link_libraries(es-rust-files-json-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-files-json-parity-tests COMMAND es-rust-files-json-parity-tests)
+
+    add_executable(es-rust-arcade-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/arcade_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/MameNames.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-arcade-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    target_link_libraries(es-rust-arcade-parity-tests PRIVATE es-rust pugixml)
+    add_test(NAME es-rust-arcade-parity-tests
+        COMMAND es-rust-arcade-parity-tests ${CMAKE_SOURCE_DIR}/resources)
+
+    add_executable(es-rust-song-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/song_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/SongTitle.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-song-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    target_link_libraries(es-rust-song-parity-tests PRIVATE es-rust id3v2lib)
+    add_test(NAME es-rust-song-parity-tests COMMAND es-rust-song-parity-tests)
+
+    add_executable(es-rust-language-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/language_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/LangParser.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-language-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-language-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-language-parity-tests COMMAND es-rust-language-parity-tests)
+
+    add_executable(es-rust-screen-scraper-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/screen_scraper_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/Genres.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/ScreenScraper.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlNode.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-screen-scraper-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    target_link_libraries(es-rust-screen-scraper-parity-tests PRIVATE es-rust pugixml)
+    add_test(NAME es-rust-screen-scraper-parity-tests COMMAND es-rust-screen-scraper-parity-tests)
+
+    add_executable(es-rust-genre-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/genre_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/Genres.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-genre-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    target_link_libraries(es-rust-genre-parity-tests PRIVATE es-rust pugixml)
+    add_test(NAME es-rust-genre-parity-tests
+        COMMAND es-rust-genre-parity-tests ${CMAKE_SOURCE_DIR}/resources/genres.xml)
+
+    add_executable(es-rust-settings-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/settings_parity_tests.cpp)
+    target_include_directories(es-rust-settings-parity-tests PRIVATE
+        ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    target_link_libraries(es-rust-settings-parity-tests PRIVATE es-rust pugixml)
+    add_test(NAME es-rust-settings-parity-tests COMMAND es-rust-settings-parity-tests)
+
+    add_executable(es-rust-xml-tree-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/xml_tree_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlNode.cpp)
+    target_include_directories(es-rust-xml-tree-parity-tests PRIVATE
+        ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    target_link_libraries(es-rust-xml-tree-parity-tests PRIVATE es-rust pugixml)
+    add_test(NAME es-rust-xml-tree-parity-tests COMMAND es-rust-xml-tree-parity-tests)
+
+    add_executable(es-rust-input-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/input_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/InputConfigFile.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlNode.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-input-parity-tests PRIVATE
+        ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    target_link_libraries(es-rust-input-parity-tests PRIVATE es-rust pugixml)
+    add_test(NAME es-rust-input-parity-tests COMMAND es-rust-input-parity-tests)
+
+    add_executable(es-rust-emulator-features-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/emulator_features_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldCustomFeatures.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/CustomFeatures.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/CustomFeaturesFiles.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/CustomFeaturesLoader.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/CustomFeaturesResult.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/EmulatorFeatures.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlNode.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-emulator-features-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-emulator-features-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-emulator-features-parity-tests
+        COMMAND es-rust-emulator-features-parity-tests ${CMAKE_SOURCE_DIR}/features/es_features.cfg)
+
+    add_executable(es-rust-state-layouts-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/state_layouts_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldSaveStates.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/SaveStateConfig.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/SaveStateLayouts.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlNode.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-state-layouts-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-state-layouts-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-state-layouts-parity-tests COMMAND es-rust-state-layouts-parity-tests)
+
+    add_executable(es-rust-platforms-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/platforms_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldPlatforms.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/PlatformId.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-platforms-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    target_link_libraries(es-rust-platforms-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-platforms-parity-tests COMMAND es-rust-platforms-parity-tests)
+
+    add_executable(es-rust-romm-media-cache-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/romm_media_cache_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldMediaCache.cpp)
+    target_include_directories(es-rust-romm-media-cache-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-romm-media-cache-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-romm-media-cache-parity-tests COMMAND es-rust-romm-media-cache-parity-tests)
+
+    add_executable(es-rust-system-config-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/system_config_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/CatalogSystemConfig.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/catalog/CatalogSystemConfig.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlNode.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-system-config-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-system-config-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-system-config-parity-tests COMMAND es-rust-system-config-parity-tests)
+
+    add_executable(es-rust-systems-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/systems_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/SystemConfigFile.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/SystemConfigMerge.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlNode.cpp)
+    target_include_directories(es-rust-systems-parity-tests PRIVATE
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    target_link_libraries(es-rust-systems-parity-tests PRIVATE es-rust pugixml)
+    add_test(NAME es-rust-systems-parity-tests COMMAND es-rust-systems-parity-tests)
+    add_executable(es-rust-metadata-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/metadata_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldMetaData.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/MetaData.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/MetaDataImport.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/MetaDataTables.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/MetaDataXml.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtil.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtilDateTime.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlNode.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
+        ${ES_FILE_SYSTEM} ${ES_STRINGUTIL})
+    target_include_directories(es-rust-metadata-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    target_link_libraries(es-rust-metadata-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-metadata-parity-tests COMMAND es-rust-metadata-parity-tests)
+
+    add_executable(es-rust-game-name-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/game_name_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/MetaData.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/MetaDataImport.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/MetaDataTables.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/MetaDataXml.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtil.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtilDateTime.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlNode.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
+        ${ES_FILE_SYSTEM} ${ES_STRINGUTIL})
+    target_include_directories(es-rust-game-name-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    target_link_libraries(es-rust-game-name-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-game-name-parity-tests COMMAND es-rust-game-name-parity-tests)
+
+    add_executable(es-rust-game-order-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/game_order_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/MetaData.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/MetaDataImport.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/MetaDataTables.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/MetaDataXml.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtil.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtilDateTime.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlNode.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
+        ${ES_FILE_SYSTEM} ${ES_STRINGUTIL})
+    target_include_directories(es-rust-game-order-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    target_link_libraries(es-rust-game-order-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-game-order-parity-tests COMMAND es-rust-game-order-parity-tests)
+
+    add_executable(es-rust-game-views-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/game_views_parity_tests.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-game-views-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    target_link_libraries(es-rust-game-views-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-game-views-parity-tests COMMAND es-rust-game-views-parity-tests)
+
+    add_executable(es-rust-game-filters-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/game_filters_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldFilters.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/MetaData.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/MetaDataImport.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/MetaDataTables.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/MetaDataXml.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtil.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtilDateTime.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlNode.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
+        ${ES_FILE_SYSTEM} ${ES_STRINGUTIL})
+    target_include_directories(es-rust-game-filters-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    target_compile_definitions(es-rust-game-filters-parity-tests PRIVATE
+        ES_GENRES_FILE="${CMAKE_SOURCE_DIR}/resources/genres.xml")
+    target_link_libraries(es-rust-game-filters-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-game-filters-parity-tests COMMAND es-rust-game-filters-parity-tests)
+
+    add_executable(es-rust-collections-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/collections_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldFilters.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/MetaData.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/MetaDataImport.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/MetaDataTables.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/MetaDataXml.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtil.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtilDateTime.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlNode.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
+        ${ES_FILE_SYSTEM} ${ES_STRINGUTIL})
+    target_include_directories(es-rust-collections-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    target_compile_definitions(es-rust-collections-parity-tests PRIVATE
+        ES_GENRES_FILE="${CMAKE_SOURCE_DIR}/resources/genres.xml")
+    target_link_libraries(es-rust-collections-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-collections-parity-tests COMMAND es-rust-collections-parity-tests)
+
+    add_executable(es-rust-game-versions-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/game_versions_parity_tests.cpp)
+    target_include_directories(es-rust-game-versions-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-game-versions-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-game-versions-parity-tests COMMAND es-rust-game-versions-parity-tests)
+
+    add_executable(es-rust-system-list-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/system_list_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlNode.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-system-list-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    target_link_libraries(es-rust-system-list-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-system-list-parity-tests COMMAND es-rust-system-list-parity-tests
+        ${CMAKE_SOURCE_DIR}/config/es_systems.cfg ${CMAKE_SOURCE_DIR}/config/es_systems_emulators.cfg
+        ${CMAKE_SOURCE_DIR}/config/es_systems_ports.cfg)
+
+    add_executable(es-rust-states-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/states_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/SaveStateConfig.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/SaveStateConfigMatch.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/SaveStateLayouts.cpp)
+    target_include_directories(es-rust-states-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-states-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-states-parity-tests COMMAND es-rust-states-parity-tests)
+
+    add_executable(es-rust-gamelist-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/gamelist_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/MetaData.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/MetaDataImport.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/MetaDataTables.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/MetaDataXml.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtil.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtilDateTime.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlNode.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
+        ${ES_FILE_SYSTEM} ${ES_STRINGUTIL})
+    target_include_directories(es-rust-gamelist-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    target_link_libraries(es-rust-gamelist-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-gamelist-parity-tests COMMAND es-rust-gamelist-parity-tests)
+
+    add_executable(es-rust-text-layout-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/text_layout_parity_tests.cpp ${ES_STRINGUTIL})
+    target_include_directories(es-rust-text-layout-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-text-layout-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-text-layout-parity-tests COMMAND es-rust-text-layout-parity-tests)
+
+    add_executable(es-rust-pictures-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/pictures_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp)
+    target_include_directories(es-rust-pictures-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-pictures-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-pictures-parity-tests COMMAND es-rust-pictures-parity-tests)
+
+    add_executable(es-rust-emulator-choice-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/emulator_choice_parity_tests.cpp)
+    target_include_directories(es-rust-emulator-choice-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-emulator-choice-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-emulator-choice-parity-tests COMMAND es-rust-emulator-choice-parity-tests)
+
+    add_executable(es-rust-textures-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/textures_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp)
+    target_include_directories(es-rust-textures-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-textures-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-textures-parity-tests COMMAND es-rust-textures-parity-tests)
+
+    add_executable(es-rust-shaders-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/shaders_parity_tests.cpp)
+    target_include_directories(es-rust-shaders-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+    target_link_libraries(es-rust-shaders-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-shaders-parity-tests COMMAND es-rust-shaders-parity-tests)
+
+    add_executable(es-rust-keyboard-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/keyboard_parity_tests.cpp)
+    target_include_directories(es-rust-keyboard-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+    target_link_libraries(es-rust-keyboard-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-keyboard-parity-tests
+        COMMAND es-rust-keyboard-parity-tests ${CMAKE_SOURCE_DIR}/resources/kblayout.svg)
+
+    add_executable(es-rust-achievements-window-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/achievements_window_parity_tests.cpp)
+    target_include_directories(es-rust-achievements-window-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+    target_link_libraries(es-rust-achievements-window-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-achievements-window-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-achievements-window-parity-tests COMMAND es-rust-achievements-window-parity-tests)
+
+    add_executable(es-rust-status-bars-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/status_bars_parity_tests.cpp)
+    target_include_directories(es-rust-status-bars-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+    target_link_libraries(es-rust-status-bars-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-status-bars-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-status-bars-parity-tests COMMAND es-rust-status-bars-parity-tests)
+
+    add_executable(es-rust-carousel-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/carousel_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-carousel-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-carousel-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-carousel-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-carousel-parity-tests COMMAND es-rust-carousel-parity-tests)
+
+    add_executable(es-rust-arguments-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/arguments_parity_tests.cpp)
+    target_include_directories(es-rust-arguments-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src)
+    target_link_libraries(es-rust-arguments-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-arguments-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-arguments-parity-tests COMMAND es-rust-arguments-parity-tests)
+
+    add_executable(es-rust-system-extras-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/system_extras_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Transform4x4f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector2f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector3f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector4f.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-system-extras-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src)
+    target_link_libraries(es-rust-system-extras-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-system-extras-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-system-extras-parity-tests COMMAND es-rust-system-extras-parity-tests)
+
+    add_executable(es-rust-menu-layout-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/menu_layout_parity_tests.cpp)
+    target_include_directories(es-rust-menu-layout-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src)
+    target_link_libraries(es-rust-menu-layout-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-menu-layout-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-menu-layout-parity-tests COMMAND es-rust-menu-layout-parity-tests)
+
+    add_executable(es-rust-theme-files-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/theme_files_parity_tests.cpp)
+    target_include_directories(es-rust-theme-files-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src)
+    target_link_libraries(es-rust-theme-files-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-theme-files-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-theme-files-parity-tests COMMAND es-rust-theme-files-parity-tests)
+
+    add_executable(es-rust-feature-rows-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/feature_rows_parity_tests.cpp)
+    target_include_directories(es-rust-feature-rows-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src)
+    target_link_libraries(es-rust-feature-rows-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-feature-rows-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-feature-rows-parity-tests COMMAND es-rust-feature-rows-parity-tests)
+
+    add_executable(es-rust-msg-box-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/msg_box_parity_tests.cpp)
+    target_include_directories(es-rust-msg-box-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src)
+    target_link_libraries(es-rust-msg-box-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-msg-box-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-msg-box-parity-tests COMMAND es-rust-msg-box-parity-tests)
+
+    add_executable(es-rust-typing-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/typing_parity_tests.cpp)
+    target_include_directories(es-rust-typing-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src)
+    target_link_libraries(es-rust-typing-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-typing-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-typing-parity-tests COMMAND es-rust-typing-parity-tests)
+
+    add_executable(es-rust-text-field-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/text_field_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Transform4x4f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector2f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector2i.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector3f.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-text-field-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src)
+    target_link_libraries(es-rust-text-field-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-text-field-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-text-field-parity-tests COMMAND es-rust-text-field-parity-tests)
+
+    add_executable(es-rust-menu-choices-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/menu_choices_parity_tests.cpp)
+    target_include_directories(es-rust-menu-choices-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src)
+    target_link_libraries(es-rust-menu-choices-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-menu-choices-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-menu-choices-parity-tests COMMAND es-rust-menu-choices-parity-tests)
+
+    add_executable(es-rust-scraper-page-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/scraper_page_parity_tests.cpp)
+    target_include_directories(es-rust-scraper-page-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src ${CMAKE_CURRENT_SOURCE_DIR}/../es-app/src)
+    target_link_libraries(es-rust-scraper-page-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-scraper-page-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-scraper-page-parity-tests COMMAND es-rust-scraper-page-parity-tests)
+
+    add_executable(es-rust-romm-page-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/romm_page_parity_tests.cpp)
+    target_include_directories(es-rust-romm-page-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src ${CMAKE_CURRENT_SOURCE_DIR}/../es-app/src)
+    target_link_libraries(es-rust-romm-page-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-romm-page-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-romm-page-parity-tests COMMAND es-rust-romm-page-parity-tests)
+
+    add_executable(es-rust-small-windows-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/small_windows_parity_tests.cpp)
+    target_include_directories(es-rust-small-windows-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src ${CMAKE_CURRENT_SOURCE_DIR}/../es-app/src)
+    target_link_libraries(es-rust-small-windows-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-small-windows-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-small-windows-parity-tests COMMAND es-rust-small-windows-parity-tests)
+
+    add_executable(es-rust-keys-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/keys_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldKeyEditor.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/KeyboardMappingQuery.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/KeyboardMappingUpdate.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/KeyboardMappingViews.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-keys-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-keys-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-keys-parity-tests COMMAND es-rust-keys-parity-tests)
+
+    add_executable(es-rust-netplay-lobby-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/netplay_lobby_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldNetplayLobby.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValue.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValueEdit.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-netplay-lobby-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-netplay-lobby-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-netplay-lobby-parity-tests COMMAND es-rust-netplay-lobby-parity-tests)
+
+    add_executable(es-rust-installer-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/installer_parity_tests.cpp)
+    target_include_directories(es-rust-installer-parity-tests PRIVATE ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-installer-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-installer-parity-tests COMMAND es-rust-installer-parity-tests)
+
+    add_executable(es-rust-collections-page-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/collections_page_parity_tests.cpp)
+    target_include_directories(es-rust-collections-page-parity-tests PRIVATE ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-collections-page-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-collections-page-parity-tests COMMAND es-rust-collections-page-parity-tests)
+
+    add_executable(es-rust-state-tiles-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/state_tiles_parity_tests.cpp)
+    target_include_directories(es-rust-state-tiles-parity-tests PRIVATE ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-state-tiles-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-state-tiles-parity-tests COMMAND es-rust-state-tiles-parity-tests)
+
+    add_executable(es-rust-led-brightness-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/led_brightness_parity_tests.cpp)
+    target_include_directories(es-rust-led-brightness-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src)
+    target_link_libraries(es-rust-led-brightness-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-led-brightness-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-led-brightness-parity-tests COMMAND es-rust-led-brightness-parity-tests)
+
+    add_executable(es-rust-disc-files-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/disc_files_parity_tests.cpp)
+    target_include_directories(es-rust-disc-files-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src)
+    target_link_libraries(es-rust-disc-files-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-disc-files-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-disc-files-parity-tests COMMAND es-rust-disc-files-parity-tests)
+
+    add_executable(es-rust-grid-tile-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/grid_tile_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Transform4x4f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector2f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector3f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector4f.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-grid-tile-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-grid-tile-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-grid-tile-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-grid-tile-parity-tests COMMAND es-rust-grid-tile-parity-tests)
+
+    add_executable(es-rust-panel-drawing-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/panel_drawing_parity_tests.cpp)
+    target_include_directories(es-rust-panel-drawing-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+    target_link_libraries(es-rust-panel-drawing-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-panel-drawing-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-panel-drawing-parity-tests COMMAND es-rust-panel-drawing-parity-tests)
+
+    add_executable(es-rust-side-panel-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/side_panel_parity_tests.cpp)
+    target_include_directories(es-rust-side-panel-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+    target_link_libraries(es-rust-side-panel-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-side-panel-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-side-panel-parity-tests COMMAND es-rust-side-panel-parity-tests)
+
+    add_executable(es-rust-viewers-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/viewers_parity_tests.cpp)
+    target_include_directories(es-rust-viewers-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+    target_link_libraries(es-rust-viewers-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-viewers-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-viewers-parity-tests COMMAND es-rust-viewers-parity-tests)
+
+    add_executable(es-rust-video-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/video_parity_tests.cpp)
+    target_include_directories(es-rust-video-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+    target_link_libraries(es-rust-video-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-video-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-video-parity-tests COMMAND es-rust-video-parity-tests)
+
+    add_executable(es-rust-game-details-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/game_details_parity_tests.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-game-details-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-game-details-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-game-details-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-game-details-parity-tests COMMAND es-rust-game-details-parity-tests)
+
+    add_executable(es-rust-details-motion-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/details_motion_parity_tests.cpp)
+    target_include_directories(es-rust-details-motion-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+    target_link_libraries(es-rust-details-motion-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-details-motion-parity-tests COMMAND es-rust-details-motion-parity-tests)
+
+    add_executable(es-rust-list-actions-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/list_actions_parity_tests.cpp)
+    target_include_directories(es-rust-list-actions-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-list-actions-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-list-actions-parity-tests COMMAND es-rust-list-actions-parity-tests)
+
+    add_executable(es-rust-letters-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/letters_parity_tests.cpp)
+    target_include_directories(es-rust-letters-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+    target_link_libraries(es-rust-letters-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-letters-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-letters-parity-tests COMMAND es-rust-letters-parity-tests)
+
+    add_executable(es-rust-quads-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/quads_parity_tests.cpp)
+    target_include_directories(es-rust-quads-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+    target_link_libraries(es-rust-quads-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-quads-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-quads-parity-tests COMMAND es-rust-quads-parity-tests)
+
+    add_executable(es-rust-texture-memory-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/texture_memory_parity_tests.cpp)
+    target_include_directories(es-rust-texture-memory-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+    target_link_libraries(es-rust-texture-memory-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-texture-memory-parity-tests COMMAND es-rust-texture-memory-parity-tests)
+
+    add_executable(es-rust-animation-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/animation_parity_tests.cpp)
+    target_include_directories(es-rust-animation-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+    target_link_libraries(es-rust-animation-parity-tests PRIVATE es-rust)
+    # The same decimals on ARM, where GCC would join a product and a sum
+    target_compile_options(es-rust-animation-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-animation-parity-tests COMMAND es-rust-animation-parity-tests)
+
+    add_executable(es-rust-display-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/display_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Transform4x4f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector2f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector3f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector4f.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-display-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-display-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-display-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-display-parity-tests COMMAND es-rust-display-parity-tests)
+
+    add_executable(es-rust-geometry-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/geometry_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Transform4x4f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector2f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector3f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector4f.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-geometry-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-geometry-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-geometry-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-geometry-parity-tests COMMAND es-rust-geometry-parity-tests)
+
+    add_executable(es-rust-text-box-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/text_box_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Transform4x4f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector2f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector3f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector4f.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-text-box-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-text-box-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-text-box-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-text-box-parity-tests COMMAND es-rust-text-box-parity-tests)
+
+    add_executable(es-rust-menus-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/menus_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Transform4x4f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector2f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector3f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector4f.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-menus-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-menus-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-menus-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-menus-parity-tests COMMAND es-rust-menus-parity-tests)
+
+    add_executable(es-rust-menu-strip-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/menu_strip_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Transform4x4f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector2f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector3f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector4f.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-menu-strip-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-menu-strip-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-menu-strip-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-menu-strip-parity-tests COMMAND es-rust-menu-strip-parity-tests)
+
+    add_executable(es-rust-text-list-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/text_list_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Transform4x4f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector2f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector3f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector4f.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-text-list-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-text-list-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-text-list-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-text-list-parity-tests COMMAND es-rust-text-list-parity-tests)
+
+    add_executable(es-rust-view-stage-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/view_stage_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/animations/AnimationController.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Transform4x4f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector2f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector3f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector4f.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-view-stage-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-view-stage-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-view-stage-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-view-stage-parity-tests COMMAND es-rust-view-stage-parity-tests)
+
+    add_executable(es-rust-system-view-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/system_view_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/animations/AnimationController.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Transform4x4f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector2f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector3f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector4f.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-system-view-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-system-view-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-system-view-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-system-view-parity-tests COMMAND es-rust-system-view-parity-tests)
+
+    add_executable(es-rust-grid-groups-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/grid_groups_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Transform4x4f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector2f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector3f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector4f.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-grid-groups-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-grid-groups-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-grid-groups-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-grid-groups-parity-tests COMMAND es-rust-grid-groups-parity-tests)
+
+    add_executable(es-rust-grid-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/grid_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Transform4x4f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector2f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector3f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector4f.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-grid-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-grid-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-grid-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-grid-parity-tests COMMAND es-rust-grid-parity-tests)
+
+    add_executable(es-rust-lists-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/lists_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Transform4x4f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector2f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector3f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector4f.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-lists-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-lists-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-lists-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-lists-parity-tests COMMAND es-rust-lists-parity-tests)
+
+    add_executable(es-rust-controls-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/controls_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Transform4x4f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector2f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector3f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector4f.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-controls-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-controls-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-controls-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-controls-parity-tests COMMAND es-rust-controls-parity-tests)
+
+    add_executable(es-rust-widgets-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/widgets_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Transform4x4f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector2f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector3f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector4f.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-widgets-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-widgets-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-widgets-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-widgets-parity-tests COMMAND es-rust-widgets-parity-tests)
+
+    add_executable(es-rust-scrollbar-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/scrollbar_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Transform4x4f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector2f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector3f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector4f.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-scrollbar-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-scrollbar-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-scrollbar-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-scrollbar-parity-tests COMMAND es-rust-scrollbar-parity-tests)
+
+    add_executable(es-rust-rectangle-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/rectangle_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Transform4x4f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector2f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector3f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector4f.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-rectangle-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-rectangle-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-rectangle-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-rectangle-parity-tests COMMAND es-rust-rectangle-parity-tests)
+
+    add_executable(es-rust-frame-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/frame_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Transform4x4f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector2f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector3f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector4f.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-frame-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-frame-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-frame-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-frame-parity-tests COMMAND es-rust-frame-parity-tests)
+
+    add_executable(es-rust-picture-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/picture_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Transform4x4f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector2f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector3f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector4f.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-picture-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-picture-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-picture-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-picture-parity-tests COMMAND es-rust-picture-parity-tests)
+
+    add_executable(es-rust-label-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/label_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Transform4x4f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector2f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector3f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector4f.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-label-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-label-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-label-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-label-parity-tests COMMAND es-rust-label-parity-tests)
+
+    add_executable(es-rust-film-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/film_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Transform4x4f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector2f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector3f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector4f.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-film-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-film-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-film-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-film-parity-tests COMMAND es-rust-film-parity-tests)
+
+    add_executable(es-rust-component-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/component_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Transform4x4f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector2f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector3f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector4f.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-component-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-component-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-component-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-component-parity-tests COMMAND es-rust-component-parity-tests)
+
+    add_executable(es-rust-component-tree-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/component_tree_parity_tests.cpp)
+    target_include_directories(es-rust-component-tree-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-component-tree-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-component-tree-parity-tests COMMAND es-rust-component-tree-parity-tests)
+
+    add_executable(es-rust-inputs-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/inputs_parity_tests.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-inputs-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-inputs-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-inputs-parity-tests COMMAND es-rust-inputs-parity-tests)
+
+    add_executable(es-rust-notifications-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/notifications_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp)
+    target_include_directories(es-rust-notifications-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-notifications-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-notifications-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-notifications-parity-tests COMMAND es-rust-notifications-parity-tests)
+
+    add_executable(es-rust-window-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/window_parity_tests.cpp)
+    target_include_directories(es-rust-window-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-window-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-window-parity-tests COMMAND es-rust-window-parity-tests)
+
+    add_executable(es-rust-main-window-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/main_window_parity_tests.cpp)
+    target_include_directories(es-rust-main-window-parity-tests PRIVATE ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-main-window-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-main-window-parity-tests COMMAND es-rust-main-window-parity-tests)
+
+    add_executable(es-rust-frame-probe-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/frame_probe_parity_tests.cpp)
+    target_include_directories(es-rust-frame-probe-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+    target_link_libraries(es-rust-frame-probe-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-frame-probe-parity-tests COMMAND es-rust-frame-probe-parity-tests)
+
+    add_executable(es-rust-sound-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/sound_parity_tests.cpp)
+    target_include_directories(es-rust-sound-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+    target_link_libraries(es-rust-sound-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-sound-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-sound-parity-tests COMMAND es-rust-sound-parity-tests)
+
+    add_executable(es-rust-led-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/led_parity_tests.cpp)
+    target_include_directories(es-rust-led-parity-tests PRIVATE
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-led-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-led-parity-tests COMMAND es-rust-led-parity-tests)
+
+    add_executable(es-rust-romm-sync-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/romm_sync_parity_tests.cpp)
+    target_include_directories(es-rust-romm-sync-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-romm-sync-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-romm-sync-parity-tests COMMAND es-rust-romm-sync-parity-tests)
+
+    add_executable(es-rust-theme-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/theme_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldThemeData.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldThemeElement.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldThemeParse.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldThemeStoryboard.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/ThemeDataLoad.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/ThemeDataSubset.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/ThemeElement.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/ThemeHost.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/ThemeTree.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/anim/ThemeStoryboard.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector2f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector4f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/HtmlColor.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/MathExpr.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/MathExprMethods.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtil.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtilDateTime.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlNode.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
+        ${ES_FILE_SYSTEM} ${ES_STRINGUTIL})
+    target_include_directories(es-rust-theme-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    target_link_libraries(es-rust-theme-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-theme-parity-tests COMMAND es-rust-theme-parity-tests)
+endif()

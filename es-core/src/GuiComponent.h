@@ -11,6 +11,8 @@
 #include "ThemeData.h"
 #include <memory>
 #include "anim/ThemeStoryboard.h"
+#include "ComponentChildren.h"
+#include "ComponentState.h"
 
 class Animation;
 class AnimationController;
@@ -67,8 +69,7 @@ public:
 	Vector2f		getOrigin() const; // origin as a percentage of this image (e.g. (0, 0) is top left, (0.5, 0.5) is the center)
 	void			setOrigin(float originX, float originY);
 	inline void		setOrigin(Vector2f origin) { setOrigin(origin.x(), origin.y()); }
-	
-	Vector2f		getRotationOrigin() const; // rotation origin as a percentage of this image (e.g. (0, 0) is top left, (0.5, 0.5) is the center)
+
 	void			setRotationOrigin(float originX, float originY);
 	inline void		setRotationOrigin(Vector2f origin) { setRotationOrigin(origin.x(), origin.y()); }
 
@@ -76,20 +77,19 @@ public:
 	virtual void	setSize(const Vector2f& size) { setSize(size.x(), size.y()); }
 	virtual void	setSize(float w, float h);
 
-	float			getRotation() const;
 	void			setRotation(float rotation);
-	inline void		setRotationDegrees(float rotation) { setRotation((float)ES_DEG_TO_RAD(rotation)); }
-	float			getRotationDegrees() const;
+	inline void setRotationDegrees(float rotation)
+	{
+		setRotation((float)ES_DEG_TO_RAD(rotation));
+	}
 
 	virtual Vector2f getRotationSize() const { return getSize(); };
 
 	float			getScale() const;
 	virtual void	setScale(float scale);
 
-	Vector2f		getScaleOrigin() const;
 	void			setScaleOrigin(const Vector2f& scaleOrigin);
 
-	Vector2f		getScreenOffset() const;
 	void			setScreenOffset(const Vector2f& screenOffset);
 
 	float			getZIndex() const;
@@ -110,7 +110,6 @@ public:
 	virtual std::string getValue() const;
 	virtual void	setValue(const std::string& value);
 
-	virtual Vector4f getPadding() { return mPadding; }
 	virtual void setPadding(const Vector4f padding);
 
 	virtual void	setColor(unsigned int color) {};
@@ -133,8 +132,7 @@ public:
 	void			clearChildren();
 	void			sortChildren();
 	unsigned int	getChildCount() const;
-	GuiComponent*	getChild(unsigned int i) const;
-	std::vector<GuiComponent*>& getChildren() { return mChildren; }
+	GuiComponent* getChild(unsigned int i) const;
 	bool			isChild(GuiComponent* cmp);
 
 	// Theming
@@ -144,7 +142,6 @@ public:
 	virtual std::vector<HelpPrompt> getHelpPrompts() { return std::vector<HelpPrompt>(); };
 	void updateHelpPrompts();
 	virtual HelpStyle getHelpStyle();
-
 
 	virtual ThemeData::ThemeElement::Property getProperty(const std::string name);
 	virtual void	setProperty(const std::string name, const ThemeData::ThemeElement::Property& value);
@@ -156,9 +153,7 @@ public:
 	void			animateTo(Vector2f from, unsigned int flags = AnimateFlags::OPACITY | AnimateFlags::SCALE, int delay = 350) { animateTo(from, from, flags, delay); }
 
 	// hard-coded animations
-	bool			isAnimationPlaying(unsigned char slot) const;
-	bool			isAnimationReversed(unsigned char slot) const;
-	int				getAnimationTime(unsigned char slot) const;
+	bool isAnimationPlaying(unsigned char slot) const;
 	void			setAnimation(Animation* animation, int delay = 0, std::function<void()> finishedCallback = nullptr, bool reverse = false, unsigned char slot = 0);
 	bool			stopAnimation(unsigned char slot);
 	bool			cancelAnimation(unsigned char slot); // Like stopAnimation, but doesn't call finishedCallback - only removes the animation, leaving things in their current state.  Returns true if successful (an animation was in this slot).
@@ -173,8 +168,7 @@ public:
 	virtual bool	selectStoryboard(const std::string& name = "");
 	virtual void	deselectStoryboard(bool restoreinitialProperties = true);
 	virtual void	startStoryboard();
-	void			pauseStoryboard();
-	void			stopStoryboard();
+	void pauseStoryboard();
 	void			enableStoryboardProperty(const std::string& name, bool enable);
 	bool			currentStoryBoardHasProperty(const std::string& propertyName);
 	virtual bool	storyBoardExists(const std::string& name = "", const std::string& propertyName = "");
@@ -225,11 +219,9 @@ public:
 	virtual void	updateBindings(IBindable* bindable);
 	std::vector<GuiComponent*> enumerateExtraChildrens();
 
-	Vector4f		getClientRect();
+	Vector4f getClientRect() const;
 
 	void			setAmbientOpacity(unsigned char opacity);
-
-	std::map<std::string, ThemeStoryboard*>& getStoryBoards() { return mStoryBoards; };
 
 	void loadThemedChildren(const ThemeData::ThemeElement* elem);
 
@@ -241,41 +233,48 @@ public:
 	void			updateSelf(int deltaTime); // updates animations
 	void			updateChildren(int deltaTime); // updates animations
 
+	EsComponentSpace getSpace() const;   // what the properties of the themes are parts of
+	void apply(const EsComponentChange& change);
+	// Where the parent puts this one: false if it does not
+	bool getLayout(Vector2f& position, Vector2f& size) const;
 	virtual void	recalcChildrenLayout();
 	virtual void	recalcLayout();
 
 	Window* mWindow;
 
-	GuiComponent* mParent;
-	std::vector<GuiComponent*> mChildren;
+  private:
+	ComponentState mState{ this };   // the fields below are in it
 
-	Vector3f mPosition;
-	Vector2f mOrigin;
-	Vector2f mRotationOrigin;
-	Vector2f mSize;
-	Vector2f mScaleOrigin;
-	Vector2f mScreenOffset;
+  protected:
+	EsComponent* state() const
+	{
+		return mState.get();
+	}
 
-	Vector4f mSourceBounds;
+	const ComponentChildren mChildren{ mState.get() };
+
+	Vector3f& mPosition = mState.at<Vector3f>(mState->place.position);
+	Vector2f& mOrigin = mState.at<Vector2f>(mState->place.origin);
+	Vector2f& mRotationOrigin = mState.at<Vector2f>(mState->place.rotationOrigin);
+	Vector2f& mSize = mState.at<Vector2f>(mState->place.size);
+	Vector2f& mScaleOrigin = mState.at<Vector2f>(mState->place.scaleOrigin);
+	Vector2f& mScreenOffset = mState.at<Vector2f>(mState->place.screenOffset);
+	Vector4f& mPadding = mState.at<Vector4f>(mState->place.padding);
+	float& mRotation = mState->place.rotation;
+	float& mScale = mState->place.scale;
+	float& mZIndex = mState->place.zIndex;
+	unsigned char& mOpacity = mState->place.opacity;
+	bool& mVisible = mState->place.isVisible;
+
+	Vector4f& mSourceBounds = mState.at<Vector4f>(mState->bounds);
+	float& mDefaultZIndex = mState->defaultZIndex;
+	bool& mShowing = mState->isShowing;
+	bool& mTransformDirty = mState->isMoved;
+	bool& mChildZIndexDirty = mState->isToSort;
+	bool& mIsMouseOver = mState->isUnderMouse;
+	bool& mClipChildren = mState->clipsChildren;
 
 	std::string mStoryBoardSound;
-
-	float mRotation = 0.0;
-	float mScale = 1.0;
-	float mDefaultZIndex = 0;
-	float mZIndex = 0;
-
-	bool mShowing;
-	bool mVisible;
-	bool mTransformDirty;
-	bool mChildZIndexDirty;
-	bool mIsMouseOver;
-
-	bool mClipChildren;
-
-	unsigned char mOpacity;
-
-	Vector4f	mPadding;
 
 	std::map<std::string, std::string> mBindingExpressions;
 	ExtraType mExtraType;
@@ -287,13 +286,12 @@ public:
 private:
 	std::string		mTag;
 	std::string		mClickAction;
-	bool			mMousePressed;
-	
+	bool mMousePressed;
 
-	unsigned char	mAmbientOpacity; // Don't access this directly! Use setAmbientOpacity()!
+	unsigned char& mAmbientOpacity = mState->ambientOpacity;   // Don't access this directly! Use setAmbientOpacity()!
 
-	Transform4x4f   mTransform; // Don't access this directly! Use getTransform()!
-	Vector4f		mClipRect;
+	Transform4x4f& mTransform = mState.at<Transform4x4f>(mState->transform);   // Don't access this directly! Use getTransform()!
+	Vector4f& mClipRect = mState.at<Vector4f>(mState->place.clip);
 
 	std::map<unsigned char, AnimationController*> mAnimationMap;
 

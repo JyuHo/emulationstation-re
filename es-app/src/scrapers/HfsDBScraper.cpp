@@ -10,7 +10,6 @@
 #include "scrapers/ScraperKeys.h"
 
 #include "LocaleES.h"
-#include "utils/JsonMember.h"
 #include "utils/TimeUtil.h"
 #include "utils/StringUtil.h"
 
@@ -18,8 +17,6 @@
 #include <queue>
 #include <string>
 #include <vector>
-
-using namespace rapidjson;
 
 namespace httplib
 {
@@ -59,15 +56,8 @@ bool HfsDBScraper::ensureToken()
 	HttpReq request("https://db.hfsplay.fr/api/v1/auth/token", &options);
 	if (request.wait())
 	{
-		Document doc;
-		auto json = request.getContent();
-		doc.Parse(json.c_str());
-
-		if (!doc.HasParseError() && Utils::Json::member(doc, "token").IsString())
-		{
-			mToken = Utils::Json::text(doc, "token");
-			return true;
-		}
+		mToken = HfsDB::parseToken(request.getContent());
+		return !mToken.empty();
 	}
 
 	return false;
@@ -134,12 +124,8 @@ void HfsDBScraper::generateRequests(const ScraperSearchParams& params, std::queu
 			{
 				for (auto platform : platforms)
 				{
-					auto it = HfsDBDetail::platformIds().find(platform);
-					if (it != HfsDBDetail::platformIds().cend())
-					{
-						for (auto plaformId : Utils::String::split(it->second, ',', true))
-							urls.push_back(path + "games?search=" + HttpReq::urlEncode(cleanName) + "&system=" + HttpReq::urlEncode(Utils::String::trim(plaformId)) + "&limit=25");
-					}
+					for (auto plaformId : Utils::String::split(PlatformIds::getPlatformNumbers(PlatformIds::Service::HfsDB, platform), ',', true))
+						urls.push_back(path + "games?search=" + HttpReq::urlEncode(cleanName) + "&system=" + HttpReq::urlEncode(Utils::String::trim(plaformId)) + "&limit=25");
 				}
 			}
 		}

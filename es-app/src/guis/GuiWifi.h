@@ -1,31 +1,33 @@
 #pragma once
+#ifndef ES_APP_GUIS_GUI_WIFI_H
+#define ES_APP_GUIS_GUI_WIFI_H
 
-#include "GuiComponent.h"
 #include "components/MenuComponent.h"
-#include "components/BusyComponent.h"
 
-#include <thread>
+#include <functional>
+#include <string>
+#include <vector>
 
-class GuiWifi : public GuiComponent
+// Gives the name of a Wi-Fi network: one that was found, or one that is typed
+class GuiWifi : public MenuComponent
 {
-public:
-  GuiWifi(Window* window, const std::string& title, std::string data, const std::function<void(std::string)>& onsave);
-  bool input(InputConfig* config, Input input) override;
-  std::vector<HelpPrompt> getHelpPrompts() override;
+  public:
+	GuiWifi(Window* window, const std::string& title, const std::string& ssid, const std::function<void(std::string)>& onSave);
+	~GuiWifi() override;
 
-private:
-	void	load(std::vector<std::string> ssids);
+	bool input(InputConfig* config, Input input) override;
+	std::vector<HelpPrompt> getHelpPrompts() override;
 
-	void	onSave(const std::string& value);
-	void	onManualInput();
-	void	onRefresh();
-
-	MenuComponent mMenu;
+  private:
+	void load(const std::vector<std::string>& ssids);
+	void center();
+	void search();
+	void type();
+	void save(const std::string& ssid);
 
 	std::string mTitle;
-	std::string mInitialData;
-
-	std::function<void(std::string)> mSaveFunction;
-
-	bool		mWaitingLoad;
+	std::string mSsid;
+	std::function<void(std::string)> mOnSave;
 };
+
+#endif   // ES_APP_GUIS_GUI_WIFI_H

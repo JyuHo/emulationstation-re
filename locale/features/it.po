@@ -2412,6 +2412,9 @@ msgstr "Per giochi abilitati al Gyro (associato alla manopola analogica destra)"
 msgid "For emulators and controllers supporting force feedback."
 msgstr "Per emulatori e controller che supportano force feedback."
 
+msgid "For racing games: progressive brake and accelerator. Choose the same controls in the options of the game. L2 and R2 are off."
+msgstr "Per i giochi di corse: freno e acceleratore progressivi. Scegli gli stessi comandi nelle opzioni del gioco. L2 e R2 sono disattivati."
+
 msgid "For use with HD texture packs."
 msgstr "Da usare con pacchetti texture HD."
 
@@ -3080,6 +3083,9 @@ msgstr "Latvia"
 
 msgid "Lebanon"
 msgstr "Libano"
+
+msgid "Left stick, up and down"
+msgstr "Levetta sinistra, su e giù"
 
 msgid "Left/Right"
 msgstr "Sinistra/Destra"
@@ -4104,6 +4110,9 @@ msgstr "Rice"
 msgid "Right Stick"
 msgstr "Manopola destra"
 
+msgid "Right stick, up and down"
+msgstr "Levetta destra, su e giù"
+
 msgid "Right/Left"
 msgstr "Destra/Sinistra"
 
@@ -4620,6 +4629,9 @@ msgstr "Velocizza il caricamento file. Alcuni giochi non partono con questa opzi
 msgid "Square Pixels"
 msgstr "Pixels Quadrati"
 
+msgid "Square and Cross"
+msgstr "Quadrato e Croce"
+
 msgid "Square pixel"
 msgstr "Pixel quadrati"
 
@@ -4982,6 +4994,9 @@ msgstr "USA FRAMES PRE-EMPTIVE"
 
 msgid "USE SOFTWARE RENDERING"
 msgstr "USA RENDERING SOFTWARE"
+
+msgid "USE TRIGGERS TO BRAKE/ACCELERATE"
+msgstr "FRENARE E ACCELERARE CON I GRILLETTI"
 
 msgid "Ukraine"
 msgstr "Ucraina"

@@ -1,32 +1,27 @@
 #pragma once
 
 #include "SaveStateConfig.h"
+#include "utils/XmlDocument.h"
 
 #include <memory>
-#include <string>
 #include <vector>
 
 class SystemData;
 
-namespace pugi
-{
-	class xml_node;
-}
-
+// es_savestates.cfg, that says where the emulators write their saved states
 class SaveStateConfigFile
 {
   public:
+	// Whether the user has this file: if not, ES only knows some emulators
 	static bool isEnabled();
 	static std::vector<std::shared_ptr<SaveStateConfig>> getSaveStateConfigs(SystemData* system);
 
   private:
 	SaveStateConfigFile();
-	std::shared_ptr<SaveStateConfig> getSaveStateConfig(const std::string& emulator);
-	static std::shared_ptr<SaveStateConfig> readEmulator(const pugi::xml_node& node);
 
 	static SaveStateConfigFile* Instance();
 
   private:
-	bool mSaveStateConfigMode;
-	std::map<std::string, std::shared_ptr<SaveStateConfig>> mSaveStateConfigs;
+	Utils::Xml::Document mDocument;
+	Utils::Xml::Node mLayouts;   // <savestates>
 };

@@ -6,6 +6,7 @@
 #include "ThemeData.h"
 #include "components/ComponentList.h"
 #include "components/TextComponent.h"
+#include "guis/SystemInformationRows.h"
 #include "renderers/Renderer.h"
 #include "resources/Font.h"
 #include "utils/FileSystemUtil.h"
@@ -45,7 +46,7 @@ GuiSystemInformation::GuiSystemInformation(Window* window)
 	for (const auto& disk : Utils::FileSystem::getDirContent("/media"))
 		addDisk(window, *this, _("DISK USAGE") + " " + disk, disk);
 
-	const auto system = ApiSystem::getInstance()->getSystemInformations();
+	const auto system = SystemInformationRows::read();
 	if (!system.empty())
 		addGroup(_("SYSTEM"));
 	for (const auto& [name, value] : system)

@@ -1,5 +1,19 @@
 #include "components/ComponentList.h"
 
+#include "es_rust.h"
+
+#include <array>
+
+static std::vector<EsMenuItem> getMenuItems(const ComponentListRow& row)
+{
+	std::vector<EsMenuItem> items;
+	items.reserve(row.elements.size());
+	for (const auto& element : row.elements)
+		items.push_back({ { element.component->getSize().x(), element.component->getSize().y() }, element.resize_width });
+
+	return items;
+}
+
 float ComponentList::getRowHeight(const ComponentListRow& row) const
 {
 	int sz = row.elements.size();
@@ -21,13 +35,14 @@ float ComponentList::getRowHeight(const ComponentListRow& row) const
 	return height;
 }
 
-float ComponentList::getTotalRowHeight() const
+void ComponentList::updateRows()
 {
-	float height = 0;
-	for (auto it = mEntries.cbegin(); it != mEntries.cend(); it++)
-		height += getRowHeight(it->data);
+	std::vector<EsStripRow> rows;
+	rows.reserve(mEntries.size());
+	for (const auto& entry : mEntries)
+		rows.push_back({ getRowHeight(entry.data), entry.data.selectable, entry.data.group });
 
-	return height;
+	es_strip_set_rows(state(), { rows.data(), rows.size() }, mCursor);
 }
 
 void ComponentList::updateElementPosition(const ComponentListRow& row, float yOffset)
@@ -40,36 +55,21 @@ void ComponentList::updateElementPosition(const ComponentListRow& row, float yOf
 	}
 
 	// assumes updateElementSize has already been called
-	float rowHeight = getRowHeight(row);
+	const auto items = getMenuItems(row);
+	std::vector<std::array<float, 2>> places(items.size());
+	es_menu_row_place({ items.data(), items.size() }, false, row.selectable ? COMPONENT_LIST_ROW_PADDING / 2 : 0, yOffset, getRowHeight(row), reinterpret_cast<float(*)[2]>(places.data()));
 
-	float x = row.selectable ? COMPONENT_LIST_ROW_PADDING / 2 : 0;
-	for (unsigned int i = 0; i < row.elements.size(); i++)
-	{
-		const auto comp = row.elements.at(i).component;
-
-		// center vertically
-		comp->setPosition(x, (rowHeight - comp->getSize().y()) / 2 + yOffset);
-		x += comp->getSize().x();
-	}
+	for (size_t i = 0; i < places.size(); i++)
+		row.elements[i].component->setPosition(places[i][0], places[i][1]);
 }
 
 void ComponentList::updateElementSize(const ComponentListRow& row)
 {
-	float width = mSize.x() - (row.selectable ? COMPONENT_LIST_ROW_PADDING : 0);
-	std::vector<std::shared_ptr<GuiComponent>> resizeVec;
+	// what is left is for the components with resize_width set to true
+	const auto items = getMenuItems(row);
+	const float width = es_menu_row_share({ items.data(), items.size() }, false, mSize.x() - (row.selectable ? COMPONENT_LIST_ROW_PADDING : 0));
 
-	for (auto it = row.elements.cbegin(); it != row.elements.cend(); it++)
-	{
-		if (it->resize_width)
-			resizeVec.push_back(it->component);
-		else
-			width -= it->component->getSize().x();
-	}
-
-	// redistribute the "unused" width equally among the components with resize_width set to true
-	width = width / resizeVec.size();
-	for (auto it = resizeVec.cbegin(); it != resizeVec.cend(); it++)
-	{
-		(*it)->setSize(width, (*it)->getSize().y());
-	}
+	for (const auto& element : row.elements)
+		if (element.resize_width)
+			element.component->setSize(width, element.component->getSize().y());
 }

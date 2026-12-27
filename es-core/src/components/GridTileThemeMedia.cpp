@@ -37,104 +37,42 @@ void GridTileComponent::applyThemeVideo(const std::shared_ptr<ThemeData>& theme,
 	}
 }
 
+// A picture that only some themes have
+void GridTileComponent::applyThemeImage(const std::shared_ptr<ThemeData>& theme, const std::string& view, EsTilePart part, const std::string& name)
+{
+	const auto elem = theme->getElement(view, name, "image");
+	if (elem == nullptr)
+	{
+		removePicture(part);
+		return;
+	}
+
+	const bool isMarquee = part == ES_TILE_MARQUEE;
+	createPicture(part)->applyTheme(theme, view, name, isMarquee ? ThemeFlags::ALL ^ (ThemeFlags::PATH) : ThemeFlags::ALL);
+
+	if (!isMarquee)
+		mOptions->looks[ES_TILE_DEFAULT].pictures[part].fit = ES_TILE_STRETCH;
+	applyThemeToPicture(elem, ES_TILE_DEFAULT, part);
+
+	mOptions->looks[ES_TILE_SELECTED].pictures[part] = mOptions->looks[ES_TILE_DEFAULT].pictures[part];
+	mAssets[ES_TILE_SELECTED].Shaders[part] = mAssets[ES_TILE_DEFAULT].Shaders[part];
+	applyThemeToPicture(theme->getElement(view, name + ":selected", "image"), ES_TILE_SELECTED, part);
+}
+
 void GridTileComponent::applyThemeImages(const std::shared_ptr<ThemeData>& theme, const std::string& view)
 {
-	const ThemeData::ThemeElement* elem = nullptr;
-	elem = theme->getElement(view, "gridtile.image", "image");
-	if (elem)
+	if (const auto elem = theme->getElement(view, "gridtile.image", "image"))
 	{
-		mImage->applyTheme(theme, view, "gridtile.image", ThemeFlags::ALL ^ (ThemeFlags::PATH));
+		mPictures[ES_TILE_PICTURE]->applyTheme(theme, view, "gridtile.image", ThemeFlags::ALL ^ (ThemeFlags::PATH));
 
-		mDefaultProperties.Image.applyTheme(elem);
-		mSelectedProperties.Image.applyTheme(elem);
+		applyThemeToPicture(elem, ES_TILE_DEFAULT, ES_TILE_PICTURE);
+		applyThemeToPicture(elem, ES_TILE_SELECTED, ES_TILE_PICTURE);
 	}
+	applyThemeToPicture(theme->getElement(view, "gridtile.image:selected", "image"), ES_TILE_SELECTED, ES_TILE_PICTURE);
 
-	elem = theme->getElement(view, "gridtile.image:selected", "image");
-	if (elem)
-		mSelectedProperties.Image.applyTheme(elem);
-
-	elem = theme->getElement(view, "gridtile.marquee", "image");
-	if (elem)
-	{
-		mHasStandardMarquee = true;
-		createMarquee();
-		mMarquee->applyTheme(theme, view, "gridtile.marquee", ThemeFlags::ALL ^ (ThemeFlags::PATH));
-
-		mDefaultProperties.Marquee.applyTheme(elem);
-		mSelectedProperties.Marquee = mDefaultProperties.Marquee;
-
-		elem = theme->getElement(view, "gridtile.marquee:selected", "image");
-		if (elem)
-			mSelectedProperties.Marquee.applyTheme(elem);
-	}
-	else if (mMarquee != nullptr)
-	{
-		mHasStandardMarquee = false;
-		removeChild(mMarquee);
-		delete mMarquee;
-		mMarquee = nullptr;
-	}
-
-	elem = theme->getElement(view, "gridtile.favorite", "image");
-	if (elem)
-	{
-		createFavorite();
-		mFavorite->applyTheme(theme, view, "gridtile.favorite", ThemeFlags::ALL);
-
-		mDefaultProperties.Favorite.sizeMode = "size";
-		mDefaultProperties.Favorite.applyTheme(elem);
-		mSelectedProperties.Favorite = mDefaultProperties.Favorite;
-
-		elem = theme->getElement(view, "gridtile.favorite:selected", "image");
-		if (elem)
-			mSelectedProperties.Favorite.applyTheme(elem);
-	}
-	else if (mFavorite != nullptr)
-	{
-		removeChild(mFavorite);
-		delete mFavorite;
-		mFavorite = nullptr;
-	}
-
-	elem = theme->getElement(view, "gridtile.cheevos", "image");
-	if (elem)
-	{
-		createCheevos();
-		mCheevos->applyTheme(theme, view, "gridtile.cheevos", ThemeFlags::ALL);
-
-		mDefaultProperties.Cheevos.sizeMode = "size";
-		mDefaultProperties.Cheevos.applyTheme(elem);
-		mSelectedProperties.Cheevos = mDefaultProperties.Cheevos;
-
-		elem = theme->getElement(view, "gridtile.cheevos:selected", "image");
-		if (elem)
-			mSelectedProperties.Cheevos.applyTheme(elem);
-	}
-	else if (mCheevos != nullptr)
-	{
-		removeChild(mCheevos);
-		delete mCheevos;
-		mCheevos = nullptr;
-	}
-
-	elem = theme->getElement(view, "gridtile.overlay", "image");
-	if (elem)
-	{
-		createImageOverlay();
-		mImageOverlay->applyTheme(theme, view, "gridtile.overlay", ThemeFlags::ALL);
-
-		mDefaultProperties.ImageOverlay.sizeMode = "size";
-		mDefaultProperties.ImageOverlay.applyTheme(elem);
-		mSelectedProperties.ImageOverlay = mDefaultProperties.ImageOverlay;
-
-		elem = theme->getElement(view, "gridtile.overlay:selected", "image");
-		if (elem)
-			mSelectedProperties.ImageOverlay.applyTheme(elem);
-	}
-	else if (mImageOverlay != nullptr)
-	{
-		removeChild(mImageOverlay);
-		delete mImageOverlay;
-		mImageOverlay = nullptr;
-	}
+	mHasStandardMarquee = theme->getElement(view, "gridtile.marquee", "image") != nullptr;
+	applyThemeImage(theme, view, ES_TILE_MARQUEE, "gridtile.marquee");
+	applyThemeImage(theme, view, ES_TILE_FAVORITE, "gridtile.favorite");
+	applyThemeImage(theme, view, ES_TILE_CHEEVOS, "gridtile.cheevos");
+	applyThemeImage(theme, view, ES_TILE_OVERLAY, "gridtile.overlay");
 }

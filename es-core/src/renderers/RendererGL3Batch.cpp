@@ -2,6 +2,7 @@
 
 #include "Log.h"
 
+#include <algorithm>
 #include <cstring>
 #include <limits>
 #include <vector>
@@ -15,20 +16,16 @@ namespace Renderer
 		const size_t MAX_BATCH_QUADS = 1024;
 		const size_t MAX_BATCH_VERTICES = MAX_BATCH_QUADS * 4;
 
-		void packVertex(GpuVertex& packed, const Vertex& vertex)
+		static_assert(sizeof(GpuVertex) == sizeof(EsCorner) && offsetof(GpuVertex, col) == offsetof(EsCorner, color));
+
+		EsCorner* toRust(GpuVertex* corners)
 		{
-			packed.x = vertex.pos.x();
-			packed.y = vertex.pos.y();
-			packed.u = vertex.tex.x();
-			packed.v = vertex.tex.y();
-			packed.col = vertex.col;
+			return reinterpret_cast<EsCorner*>(corners);
 		}
 
-		void orphanStreamRing(const size_t capacity)
+		void orphanStreamRing()
 		{
-			GL3_CALL(glBufferData(GL_ARRAY_BUFFER, capacity * sizeof(GpuVertex), nullptr, GL_STREAM_DRAW));
-			streamRingCapacity = capacity;
-			streamRingHead = 0;
+			GL3_CALL(glBufferData(GL_ARRAY_BUFFER, streamRing.capacity * sizeof(GpuVertex), nullptr, GL_STREAM_DRAW));
 			++streamBufferGeneration;
 			++performanceCounters.streamOrphans;
 		}
@@ -49,19 +46,10 @@ namespace Renderer
 
 			GL3_CALL(glBindBuffer(GL_ARRAY_BUFFER, vertexBuffer));
 
-			size_t first = (streamRingHead + 3) & ~static_cast<size_t>(3);
-			if (vertexCount > STREAM_RING_VERTICES)
-			{
-				// Oversized one-off: dedicated storage, marked full so the next upload
-				// restores the regular ring.
-				orphanStreamRing(vertexCount);
-				first = 0;
-			}
-			else if (streamRingCapacity < STREAM_RING_VERTICES || first + vertexCount > streamRingCapacity)
-			{
-				orphanStreamRing(STREAM_RING_VERTICES);
-				first = 0;
-			}
+			bool isNew = false;
+			const size_t first = es_stream_reserve(&streamRing, vertexCount, &isNew);
+			if (isNew)
+				orphanStreamRing();
 
 			const GLintptr offset = static_cast<GLintptr>(first * sizeof(GpuVertex));
 			const GLsizeiptr size = static_cast<GLsizeiptr>(vertexCount * sizeof(GpuVertex));
@@ -92,8 +80,6 @@ namespace Renderer
 				GL3_CALL(glBufferSubData(GL_ARRAY_BUFFER, offset, size, packedScratch.data()));
 			}
 
-			streamRingHead = first + vertexCount;
-
 			range.first = static_cast<GLint>(first);
 			range.vertexCount = static_cast<GLsizei>(vertexCount);
 			range.generation = streamBufferGeneration;
@@ -105,18 +91,7 @@ namespace Renderer
 		{
 			// One entry per ring quad slot; batches offset into this buffer.
 			std::vector<GLushort> indices(STREAM_RING_QUADS * 6);
-			for (size_t quad = 0; quad < STREAM_RING_QUADS; ++quad)
-			{
-				const GLushort base = static_cast<GLushort>(quad * 4);
-				GLushort* out = &indices[quad * 6];
-
-				out[0] = base + 0;
-				out[1] = base + 1;
-				out[2] = base + 2;
-				out[3] = base + 2;
-				out[4] = base + 1;
-				out[5] = base + 3;
-			}
+			es_quads_indices(static_cast<uint16_t>(STREAM_RING_QUADS), indices.data());
 
 			GL3_CALL(glGenBuffers(1, &quadIndexBuffer));
 			if (quadIndexBuffer == 0)
@@ -149,9 +124,7 @@ namespace Renderer
 			return StreamRange();
 
 		const StreamRange range = streamVertices(vertexCount, [vertices, vertexCount](GpuVertex* out)
-		    {
-			for (size_t i = 0; i < vertexCount; ++i)
-				packVertex(out[i], vertices[i]); });
+		    { es_corners_pack(toRust(vertices, vertexCount), toRust(out)); });
 
 		if (range.valid && updateLastRange)
 			lastStreamRange = range;
@@ -165,8 +138,7 @@ namespace Renderer
 		GL3_CALL(glBindBuffer(GL_ARRAY_BUFFER, vertexBuffer));
 
 		streamBufferGeneration = 1;
-		streamRingCapacity = 0;
-		streamRingHead = 0;
+		streamRing = {};
 		streamRingMapSupported = true;
 		lastStreamRange = StreamRange();
 		quadBatch = QuadBatch();
@@ -185,9 +157,9 @@ namespace Renderer
 			return;
 
 		ShaderProgram* program = &shaderProgramColorNoTexture;
-		if (quadBatch.shader == QuadBatchShader::COLOR_TEXTURE)
+		if (quadBatch.kind == EsQuadTexture::Color)
 			program = &shaderProgramColorTextureFast;
-		else if (quadBatch.shader == QuadBatchShader::ALPHA_TEXTURE)
+		else if (quadBatch.kind == EsQuadTexture::Alpha)
 			program = &shaderProgramAlpha;
 
 		// Vertices are already in world space.
@@ -214,17 +186,7 @@ namespace Renderer
 		else
 		{
 			const StreamRange range = streamVertices(quadCount * 6, [batched, quadCount](GpuVertex* out)
-			    {
-				for (size_t quad = 0; quad < quadCount; ++quad, out += 6)
-				{
-					const GpuVertex* src = batched + quad * 4;
-					out[0] = src[0];
-					out[1] = src[1];
-					out[2] = src[2];
-					out[3] = src[2];
-					out[4] = src[1];
-					out[5] = src[3];
-				} });
+			    { es_quads_triangles({ reinterpret_cast<const EsCorner*>(batched), quadCount * 4 }, toRust(out)); });
 
 			drawStreamRange(GL_TRIANGLES, range, quadBatch.sourceBlend, quadBatch.destinationBlend);
 		}
@@ -237,68 +199,49 @@ namespace Renderer
 		quadBatch.active = false;
 	}
 
-	// Queues quadCount quads read from vertices[quad * stride + offset .. + 3].
-	void queueQuads(const Vertex* vertices, const size_t quadCount, const size_t stride, const size_t offset,
-	    const Blend::Factor source, const Blend::Factor destination, const QuadBatchShader shader)
+	static EsQuadTexture boundTextureKind()
 	{
-		if (quadBatch.active && (quadBatch.texture != boundTexture || quadBatch.sourceBlend != source || quadBatch.destinationBlend != destination || quadBatch.shader != shader))
+		if (boundTexture == 0)
+			return EsQuadTexture::None;
+		if (boundTextureInfo == nullptr)
+			return EsQuadTexture::Missing;
+		return isAlphaTexture(boundTextureInfo->type) ? EsQuadTexture::Alpha : EsQuadTexture::Color;
+	}
+
+	bool queueStrip(const Vertex* vertices, const size_t vertexCount, const Blend::Factor source, const Blend::Factor destination)
+	{
+		const EsQuadTexture kind = boundTextureKind();
+		EsQuads quads = es_quads_waiting(toRust(vertices, vertexCount), kind);
+		if (quads.count == 0)
+			return false;
+
+		if (quadBatch.active && (quadBatch.texture != boundTexture || quadBatch.sourceBlend != source || quadBatch.destinationBlend != destination || quadBatch.kind != kind))
 			flushQuadBatch();
 
-		const float* m = reinterpret_cast<const float*>(&worldViewMatrix);
-		const float m0 = m[0], m1 = m[1], m4 = m[4], m5 = m[5], m12 = m[12], m13 = m[13];
+		performanceCounters.submittedQuads += quads.count;
 
-		for (size_t quad = 0; quad < quadCount; ++quad)
+		// As many as the batch can take each time
+		for (size_t left = quads.count; left > 0; left -= quads.count)
 		{
-			if (!quadBatch.active)
-			{
-				quadBatch.texture = boundTexture;
-				quadBatch.sourceBlend = source;
-				quadBatch.destinationBlend = destination;
-				quadBatch.shader = shader;
-				quadBatch.active = true;
-			}
+			quadBatch.texture = boundTexture;
+			quadBatch.sourceBlend = source;
+			quadBatch.destinationBlend = destination;
+			quadBatch.kind = kind;
+			quadBatch.active = true;
 
 			const size_t base = quadBatch.vertices.size();
-			quadBatch.vertices.resize(base + 4);
-			GpuVertex* out = &quadBatch.vertices[base];
-			const Vertex* src = vertices + quad * stride + offset;
-
-			for (size_t i = 0; i < 4; ++i)
-			{
-				const float x = src[i].pos.x();
-				const float y = src[i].pos.y();
-				out[i].x = m0 * x + m4 * y + m12;
-				out[i].y = m1 * x + m5 * y + m13;
-				out[i].u = src[i].tex.x();
-				out[i].v = src[i].tex.y();
-				out[i].col = src[i].col;
-			}
+			quads.count = std::min(left, (MAX_BATCH_VERTICES - base) / 4);
+			quadBatch.vertices.resize(base + quads.count * 4);
+			es_quads_put(reinterpret_cast<const float*>(&worldViewMatrix), toRust(vertices, quads.count * quads.step), quads, toRust(&quadBatch.vertices[base]));
+			vertices += quads.count * quads.step;
 
 			if (quadBatch.vertices.size() >= MAX_BATCH_VERTICES)
 				flushQuadBatch();
 		}
 
-		performanceCounters.submittedQuads += quadCount;
-
 		// The caller's most recent strip now lives in the batch, so the
 		// verticesChanged == false reuse path must not replay an older upload.
 		lastStreamRange.valid = false;
-	}
-
-	// Text and nine-patches submit quads as one strip joined by degenerate
-	// vertices: [v1, v1, v2, v3, v4, v4] per quad. Those strips rasterize exactly
-	// like independent quads (v1, v2, v3, v4).
-	bool isDegenerateQuadStrip(const Vertex* vertices, const size_t vertexCount)
-	{
-		if (vertexCount == 0 || vertexCount % 6 != 0)
-			return false;
-
-		for (size_t i = 0; i < vertexCount; i += 6)
-		{
-			if (!(vertices[i].pos == vertices[i + 1].pos) || !(vertices[i + 4].pos == vertices[i + 5].pos))
-				return false;
-		}
-
 		return true;
 	}
 }   // namespace Renderer

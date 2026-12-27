@@ -170,7 +170,6 @@ private:
 	int mMaxHeight;
 };
 
-
 // Meta data asset downloading stuff.
 class MDResolveHandle : public AsyncHandle
 {
@@ -182,10 +181,6 @@ public:
 
 	std::string getCurrentItem() {
 		return mCurrentItem;
-	}
-
-	std::string getCurrentSource() {
-		return mSource;
 	}
 
 	int getPercent() override {
@@ -260,9 +255,6 @@ public:
 	
 	static Scraper* getScraper(const std::string name = "");
 	static std::string getScraperName(Scraper* scraper);
-	
-	static int getScraperIndex(const std::string& name);
-	static std::string getScraperNameFromIndex(int index);
 
 	static std::vector<std::string> getScraperList();
 	static bool isValidConfiguredScraper();
@@ -284,8 +276,9 @@ public:
 	}
 
 	bool isMediaSupported(const ScraperMediaSource& md);
+	uint32_t getMediaSet();   // 1 << ScraperMediaSource, for Rust
 
-protected:
+  protected:
 	virtual void generateRequests(const ScraperSearchParams& params,
 		std::queue<std::unique_ptr<ScraperRequest>>& requests,
 		std::vector<ScraperSearchResult>& results) = 0;

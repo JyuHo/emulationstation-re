@@ -1,68 +1,34 @@
-// Human-readable summary of the active filters, used by the gamelist header.
+// The summary of the active filters, in the header of the list.
 #include "FileFilterIndex.h"
-#include "romm/RommCatalog.h"
 
-#include "utils/StringUtil.h"
-#include "views/UIModeController.h"
-#include "FileData.h"
-#include "Log.h"
-#include "Settings.h"
-#include "LocaleES.h"
-
-#include <pugixml/src/pugixml.hpp>
-
-#include "SystemData.h"
-#include "FileData.h"
-#include "CollectionSystemManager.h"
 #include "Genres.h"
-#include "SystemConf.h"
-#include "FileTag.h"
+#include "LocaleES.h"
+#include "es_rust_filter_menu.h"
 
-#define UNKNOWN_LABEL "UNKNOWN"
-#define INCLUDE_UNKNOWN false;
-
-std::string FileFilterIndex::getDisplayLabel(bool includeText)
+std::string FileFilterIndex::getDisplayLabel(bool includeText) const
 {
 	std::string filterInfo;
+	const std::string text = getTextFilter();
+	if (includeText && !text.empty())
+		filterInfo = _("SEARCH") + " : " + text;
 
-	if (includeText && !mTextFilter.empty())
-		filterInfo = _("SEARCH") + " : " + mTextFilter;
-
-	for (const auto& decl : getFilterDataDecls())
+	for (const FilterDataDecl& decl : getFilterDataDecls(EsFilterMode::Full))
 	{
-		auto items = getFilter(decl.type);
-		if (items != nullptr && items->size())
+		if (!isFilteredBy(decl.type))
+			continue;
+
+		std::string items;
+		for (const std::string& item : getFilterValues(decl.type))
 		{
-			std::string itemsString;
-			for (const auto& item : (*items))
-			{
-				if (item.empty())
-					continue;
+			if (item.empty())
+				continue;
 
-				if (!itemsString.empty())
-					itemsString += ", ";
-
-				if (decl.type == GENRE_FILTER)
-				{
-					auto genre = Genres::getGameGenre(item);
-					if (genre != nullptr)
-					{
-						itemsString += genre->getLocalizedName();
-						continue;
-					}
-				}
-
-				itemsString += item;
-			}
-
-			if (!itemsString.empty())
-			{
-				if (!filterInfo.empty())
-					filterInfo += ", ";
-
-				filterInfo += decl.menuLabel + " : " + itemsString;
-			}
+			GameGenre* genre = decl.type == GENRE_FILTER ? Genres::getGameGenre(item) : nullptr;
+			items += (items.empty() ? "" : ", ") + (genre != nullptr ? genre->getLocalizedName() : item);
 		}
+
+		if (!items.empty())
+			filterInfo += (filterInfo.empty() ? "" : ", ") + decl.menuLabel + " : " + items;
 	}
 
 	return filterInfo;

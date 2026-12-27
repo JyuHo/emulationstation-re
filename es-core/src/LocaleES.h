@@ -22,6 +22,10 @@ public:
 	static std::string init(std::string locale, std::string path);
 	static std::string changeLocale(const std::string& locale);
 
+	// The language of the texts ("fr_FR"): the one of the settings, else the one of the system.
+	// It stays the same until ES starts again, like the texts.
+	static const std::string& language();
+
 	static const bool isRTL();
 private:
 	static std::string default_LANGUAGE;

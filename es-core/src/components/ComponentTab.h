@@ -4,6 +4,7 @@
 
 #include "IList.h"
 #include "LocaleES.h"
+#include "es_rust_strip.h"
 
 struct ComponentTabElement
 {
@@ -28,6 +29,7 @@ struct ComponentTabItem
 	}
 };
 
+// The place of the tabs, the mouse and what is drawn around them are written in Rust: rust/es-utils/src/menu_strip.rs
 class ComponentTab : public IList<ComponentTabItem, std::string>
 {
 public:
@@ -47,10 +49,10 @@ public:
 	void onFocusLost() override;
 
 	bool moveCursor(int amt);
-	inline int getCursorId() const { return mCursor; }
-	
-	float getTotalTabWidth() const;
-	inline float getTabWidth(int row) const { return getTabWidth(mEntries.at(row).data); }
+	inline int getCursorId() const
+	{
+		return mCursor;
+	}
 
 	inline void setCursorChangedCallback(const std::function<void(CursorState state)>& callback) { mCursorChangedCallback = callback; };
 	inline const std::function<void(CursorState state)>& getCursorChangedCallback() const { return mCursorChangedCallback; };
@@ -62,21 +64,13 @@ protected:
 	void onCursorChanged(const CursorState& state) override;
 
 private:
-	bool mFocused;
+  void updateTabs();   // tells them to Rust
+  void updateElementPosition(const ComponentTabItem& row);
+  void updateElementSize(const ComponentTabItem& row);
 
-	void updateCameraOffset();
-	void updateElementPosition(const ComponentTabItem& row);
-	void updateElementSize(const ComponentTabItem& row);
-	
-	float getTabWidth(const ComponentTabItem& row) const;
+  float getTabWidth(const ComponentTabItem& row) const;
 
-	float mSelectorBarOffset;
-	float mCameraOffset;
-
-	int		  mHotTab;
-	int		  mPressedTab;
-
-	std::function<void(CursorState state)> mCursorChangedCallback;
+  std::function<void(CursorState state)> mCursorChangedCallback;
 };
 
 #endif // ES_CORE_COMPONENTS_COMPONENT_LIST_H

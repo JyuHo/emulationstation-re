@@ -12,7 +12,7 @@ class OptionListComponent;
 class SwitchComponent;
 class SystemData;
 
-typedef std::function<bool(FileData*)> FilterFunc;
+enum class EsScraperList : uint8_t;
 
 //The starting point for a multi-game scrape.
 //Allows the user to set various parameters (to set filters, to set which systems to scrape, to enable manual mode).
@@ -34,15 +34,16 @@ private:
 
 	void loadScrapPage();
 	void loadSettingsPage();
-	void loadAccountsPage();
 
-	std::queue<ScraperSearchParams> getSearches(std::vector<SystemData*> systems, FilterFunc mediaSelector, FilterFunc dateSelector, IGuiLoadingHandler* handler = nullptr);
+	std::shared_ptr<OptionListComponent<size_t>> addFilter(EsScraperList list, const std::string& label, int kept);
+	std::shared_ptr<OptionListComponent<std::string>> addSourceRow(EsScraperList list, uint32_t medias, const std::string& label, const std::string& setting);
+	void addIncludedScrapers();
 
-	std::shared_ptr<OptionListComponent<FilterFunc>> mDateFilters;
-	std::shared_ptr<OptionListComponent<FilterFunc>> mFilters;
+	std::queue<ScraperSearchParams> getSearches(const std::vector<SystemData*>& systems, IGuiLoadingHandler* handler);
+
+	std::shared_ptr<OptionListComponent<size_t>> mDateFilters;
+	std::shared_ptr<OptionListComponent<size_t>> mFilters;
 	std::shared_ptr<OptionListComponent<SystemData*>> mSystems;
-
-	bool mOverwriteMedias;
 };
 
 #endif // ES_APP_GUIS_GUI_SCRAPER_START_H

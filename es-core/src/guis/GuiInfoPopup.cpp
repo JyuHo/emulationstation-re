@@ -6,20 +6,15 @@
 #include <SDL3/SDL_timer.h>
 #include "TextToSpeech.h"
 
-// Short-lived toast shown at the top of the screen. The text is measured before
-// layout so the frame can be capped to the screen and the popup can fade in and
+// The text is measured before the layout, so that the frame can be capped to the screen and the popup can fade in and
 // out without reflowing the message.
 // NOLINTNEXTLINE
 GuiInfoPopup::GuiInfoPopup(Window* window, std::string message, int duration, Align align)
-    : GuiComponent(window), mAlign(align), mMessage(message), mDuration(duration), mRunning(true), mFadeOut(0)
+    : RustComponent(window), mAlign(align), mMessage(message)
 {
 	auto theme = ThemeData::getMenuTheme();
 
 	TextToSpeech::getInstance()->say(message, true);
-
-	mFrame = new NinePatchComponent(window);
-	float maxWidth = Renderer::getScreenWidth() * 0.9f;
-	float maxHeight = Renderer::getScreenHeight() * 0.2f;
 
 	std::shared_ptr<TextComponent> s = std::make_shared<TextComponent>(mWindow,
 	    "",
@@ -30,33 +25,20 @@ GuiInfoPopup::GuiInfoPopup(Window* window, std::string message, int duration, Al
 	// we do this to force the text container to resize and return an actual expected popup size
 	s->setSize(0, 0);
 	s->setText(message);
-	mSize = s->getSize();
 
-	// confirm the size isn't larger than the screen width, otherwise cap it
-	if (mSize.x() > maxWidth)
-	{
-		s->setSize(maxWidth, mSize[1]);
-		mSize[0] = maxWidth;
-	}
-	if (mSize.y() > maxHeight)
-	{
-		s->setSize(mSize[0], maxHeight);
-		mSize[1] = maxHeight;
-	}
+	const int32_t screen[2] = { Renderer::getScreenWidth(), Renderer::getScreenHeight() };
+	float text[2] = { s->getSize().x(), s->getSize().y() };
+	float box[2];
+	es_popup_init(state(), &screen, duration, &text, &box);
+	mSize = Vector2f(box[0], box[1]);
+	if (text[0] != s->getSize().x() || text[1] != s->getSize().y())
+		s->setSize(text[0], text[1]);
 
-	// add a padding to the box
-	int paddingX = (int)(Renderer::getScreenWidth() * 0.03f);
-	int paddingY = (int)(Renderer::getScreenHeight() * 0.02f);
-	mSize[0] = mSize.x() + paddingX;
-	mSize[1] = mSize.y() + paddingY;
+	float place[2];
+	es_popup_place(state(), align == Align::RIGHT, &place);
+	setPosition(place[0], place[1], 0);
 
-	float posX = align == Align::RIGHT
-	    ? Renderer::getScreenWidth() * 0.98f - mSize.x()
-	    : Renderer::getScreenWidth() * 0.5f - mSize.x() * 0.5f;
-	float posY = Renderer::getScreenHeight() * 0.02f;
-
-	setPosition(posX, posY, 0);
-
+	mFrame = new NinePatchComponent(window);
 	mFrame->setImagePath(theme->Background.path);
 	mFrame->setEdgeColor(theme->Background.color);
 	mFrame->setCenterColor(theme->Background.centerColor);
@@ -64,9 +46,6 @@ GuiInfoPopup::GuiInfoPopup(Window* window, std::string message, int duration, Al
 	mFrame->setPostProcessShader(theme->Background.menuShader, false);
 	mFrame->fitTo(mSize, Vector3f::Zero(), Vector2f(-32, -32));
 	addChild(mFrame);
-
-	// we only init the actual time when we first start to render
-	mStartTime = 0;
 
 	mGrid = new ComponentGrid(window, Vector2i(1, 3));
 	mGrid->setSize(mSize);
@@ -76,48 +55,18 @@ GuiInfoPopup::GuiInfoPopup(Window* window, std::string message, int duration, Al
 
 void GuiInfoPopup::render(const Transform4x4f& /*parentTrans*/)
 {
-	if (!mRunning)
-		return;
-
-	// we use identity as we want to render on a specific window position, not on the view
-	Transform4x4f trans = getTransform() * Transform4x4f::Identity();
-
-	Renderer::setMatrix(trans);
-	renderChildren(trans);
+	// it has its place on the window, not on the view
+	RustComponent::render(Transform4x4f::Identity());
 }
 
 void GuiInfoPopup::update(int deltaTime)
 {
-	GuiComponent::update(deltaTime);
+	RustComponent::update(deltaTime);
 
-	int curTime = SDL_GetTicks();
-
-	// we only init the actual time when we first start to render
-	if (mStartTime == 0)
-		mStartTime = curTime;
-	else if (curTime - mStartTime > mDuration || curTime < mStartTime)
-	{
-		// If we're past the popup duration, no need to render or if SDL reset : Stop
-		mRunning = false;
-		mFadeOut = 1.0;
+	const EsNotificationLook now = es_popup_wait(state(), (int)SDL_GetTicks());
+	if (!now.isRunning)
 		return;
-	}
 
-#define FADE_DURATION 250
-
-	// compute fade in effect
-	int alpha = 255;
-
-	if (curTime - mStartTime <= FADE_DURATION)
-		alpha = ((curTime - mStartTime) * 255 / FADE_DURATION);
-	else if (curTime - mStartTime >= mDuration - FADE_DURATION)
-	{
-		alpha = ((-(curTime - mStartTime - mDuration) * 255) / FADE_DURATION);
-		mFadeOut = (float)(255 - alpha) / 255.0;
-	}
-
-	alpha = (int)(Math::easeOutCubic(alpha / 255.0f) * 255.0f);
-
-	setOpacity((unsigned char)alpha);
-	setScale(alpha / 255.0f);
+	setOpacity(now.opacity);
+	setScale(now.opacity / 255.0f);
 }

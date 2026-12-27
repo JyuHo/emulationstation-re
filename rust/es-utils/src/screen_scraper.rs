@@ -1,0 +1,510 @@
+//! The answers of `ScreenScraper`.
+
+use crate::case;
+use crate::genre::Genres;
+use crate::numbers::integer;
+use crate::text::{extract, replace, split, trim};
+use crate::uri::Uri;
+use crate::xml::{Document, Node};
+use std::collections::BTreeSet;
+
+/// The genre of the games that are not for children, in `genres.xml`
+const ADULT: i32 = 413;
+
+/// The languages whose games are the ones of Europe
+const EUROPEAN: [&[u8]; 14] = [
+    b"fr", b"es", b"ca", b"el", b"hu", b"it", b"sv", b"uk", b"gr", b"no", b"sw", b"nl", b"de",
+    b"pl",
+];
+
+/// What the player wants, and what the name of the file says
+#[derive(Default)]
+pub struct Search<'a> {
+    /// Separated by `,`
+    pub file_languages: &'a [u8],
+    pub file_region: &'a [u8],
+    /// The language of ES: `fr_FR`
+    pub locale: &'a [u8],
+    /// The region that the player chose for the medias, or nothing
+    pub region: &'a [u8],
+    /// The medias to find, with their names in the settings
+    pub sources: Vec<&'a [u8]>,
+    /// Asks for smaller pictures
+    pub is_fast: bool,
+    pub genres: Option<&'a Genres>,
+}
+
+#[derive(Debug, Default, PartialEq)]
+pub struct Media {
+    /// Its place in `Search::sources`
+    pub source: usize,
+    pub url: Vec<u8>,
+    /// With its dot, or empty
+    pub extension: Vec<u8>,
+}
+
+#[derive(Debug, Default, PartialEq)]
+pub struct Game {
+    pub id: Vec<u8>,
+    pub name: Vec<u8>,
+    pub description: Vec<u8>,
+    pub genre: Vec<u8>,
+    /// Separated by `,`. Empty if they are unknown
+    pub genre_ids: String,
+    pub is_for_adults: bool,
+    pub family: Vec<u8>,
+    /// `YYYY-MM-DD` or `YYYY`
+    pub release_date: Vec<u8>,
+    pub developer: Vec<u8>,
+    pub publisher: Vec<u8>,
+    pub players: Vec<u8>,
+    pub system: Option<i32>,
+    /// Up to 20
+    pub note: Option<i32>,
+    /// The keys for the buttons of a pad, as a `.p2k` file
+    pub keys: Vec<u8>,
+    pub medias: Vec<Media>,
+}
+
+#[derive(Debug, PartialEq)]
+pub enum Problem {
+    /// The game is not known
+    Unreadable(String),
+    /// The same request will work later.
+    TooManyRequests,
+}
+
+/// Where a game comes from, to choose its texts and its pictures
+struct Origin {
+    language: Vec<u8>,
+    region: Vec<u8>,
+    /// Of the file: a language or a region
+    file: Vec<u8>,
+}
+
+impl Origin {
+    fn new(search: &Search) -> Self {
+        let mut region = search.file_region.to_vec();
+        let mut language = search.locale.to_vec();
+        if language.is_empty() {
+            language = b"en".to_vec();
+        }
+        let divider = language.iter().position(|byte| *byte == b'_');
+        if region.is_empty() {
+            region = b"us".to_vec();
+        }
+        if let Some(divider) = divider {
+            let country = case::lower(&language[divider + 1..]);
+            language = case::lower(&language[..divider]);
+            if search.file_region.is_empty() {
+                let is_mexican = language == b"es" && country == b"mx";
+                let is_european = EUROPEAN.contains(&&language[..]) && !is_mexican;
+                region = if is_european { b"eu".to_vec() } else { country };
+            }
+        }
+
+        let mut languages = Vec::new();
+        split(search.file_languages, b',', true, |name| {
+            languages.push(name.to_vec());
+        });
+        let file = match &languages[..] {
+            _ if languages.contains(&language) => language.clone(),
+            [only] => only.clone(),
+            _ => region.clone(),
+        };
+        Origin {
+            language,
+            region,
+            file,
+        }
+    }
+}
+
+fn attribute<'d>(node: Node<'d>, name: &str) -> &'d [u8] {
+    node.attribute(name.as_bytes()).unwrap_or_default()
+}
+
+fn child_text<'d>(node: Node<'d>, name: &str) -> &'d [u8] {
+    let child = node.element(name.as_bytes());
+    child.map(Node::text).unwrap_or_default()
+}
+
+/// The children `name` of the child `parent`
+fn list<'d>(node: Node<'d>, parent: &str, name: &'static str) -> Vec<Node<'d>> {
+    let parent = node.element(parent.as_bytes()).into_iter();
+    parent
+        .flat_map(|parent| parent.elements(name.as_bytes()))
+        .collect()
+}
+
+/// The first node with one of these values. The first values are better.
+fn best<'d>(nodes: &[Node<'d>], name: &str, values: &[&[u8]]) -> Option<Node<'d>> {
+    let find = |value: &&[u8]| {
+        let mut nodes = nodes.iter();
+        nodes.find(|node| attribute(**node, name) == *value)
+    };
+    values.iter().find_map(find).copied()
+}
+
+fn best_text(nodes: &[Node], name: &str, values: &[&[u8]]) -> Vec<u8> {
+    best(nodes, name, values).map_or(Vec::new(), |node| node.text().to_vec())
+}
+
+fn replaced(text: &[u8], what: &str, with: &str) -> Vec<u8> {
+    let mut result = Vec::with_capacity(text.len());
+    replace(text, what.as_bytes(), with.as_bytes(), |piece| {
+        result.extend(piece);
+    });
+    result
+}
+
+/// The marks of HTML that stay in the descriptions
+fn decoded(text: &[u8]) -> Vec<u8> {
+    let marks = [
+        ("&amp;", "&"),
+        ("&apos;", "'"),
+        ("&lt;", "<"),
+        ("&gt;", ">"),
+        ("&quot;", "\""),
+        ("&nbsp;", " "),
+        ("&#39;", "'"),
+    ];
+    marks.iter().fold(text.to_vec(), |text, (mark, letter)| {
+        replaced(&text, mark, letter)
+    })
+}
+
+/// A genre has a main part and a detail.
+fn genre(nodes: &[Node], language: &[u8]) -> Vec<u8> {
+    let part = |is_main: &[u8]| {
+        let named = |language: &[u8]| {
+            let is_right = move |node: &&Node| {
+                attribute(**node, "principale") == is_main
+                    && attribute(**node, "langue") == language
+            };
+            nodes
+                .iter()
+                .filter(is_right)
+                .map(|node| node.text())
+                .collect::<Vec<_>>()
+        };
+        let own = named(language).pop().unwrap_or_default();
+        let mut english = named(b"en").into_iter();
+        match own {
+            b"" if language != b"en" => english.find(|text| !text.is_empty()).unwrap_or_default(),
+            _ => own,
+        }
+    };
+    let slash = |text: &[u8]| text.iter().position(|byte| *byte == b'/');
+    let (mut main, detail) = (part(b"1"), part(b"0"));
+    if let Some(end) = slash(main) {
+        main = trim(&main[..end]);
+    }
+    if main.is_empty() || slash(detail).is_some() {
+        detail.to_vec()
+    } else if detail.is_empty() {
+        main.to_vec()
+    } else {
+        [main, b" / ", detail].concat()
+    }
+}
+
+/// The genres that ES knows. One that contains another of the game is left out.
+fn genre_ids(nodes: &[Node], genres: &Genres) -> BTreeSet<i32> {
+    let mut ids = BTreeSet::new();
+    let english = nodes
+        .iter()
+        .filter(|node| attribute(**node, "langue") == b"en");
+    for id in english.filter_map(|node| genres.find(node.text())) {
+        let parent = |id: i32| genres.get(id).map_or(0, |genre| genre.parent_id);
+        ids.remove(&parent(id));
+        if !ids.iter().any(|other| parent(*other) == id) {
+            ids.insert(id);
+        }
+    }
+    ids
+}
+
+/// The main family in the language of the player, else in English, else the first one
+fn family(nodes: &[Node], language: &[u8]) -> Vec<u8> {
+    let main = |language: &[u8]| {
+        let mut nodes = nodes.iter();
+        let node = nodes.find(|node| {
+            attribute(**node, "principale") == b"1" && attribute(**node, "langue") == language
+        });
+        node.map(|node| node.text())
+    };
+    let first = nodes.first().map(|node| node.text());
+    let mut names = [main(language), main(b"en"), first].into_iter().flatten();
+    names
+        .find(|name| !name.is_empty())
+        .unwrap_or_default()
+        .to_vec()
+}
+
+/// The names of a media of the settings in the answer. The first ones are better.
+fn media_names<'a>(source: &'a [u8]) -> Vec<&'a [u8]> {
+    let names: &[&'a [u8]] = match source {
+        b"ss" => &[b"ss", b"sstitle"],
+        b"sstitle" => &[b"sstitle", b"ss"],
+        b"mixrbv1" | b"mixrbv" => &[b"mixrbv1", b"mixrbv2"],
+        b"mixrbv2" => &[b"mixrbv2", b"mixrbv1"],
+        b"box-2D" => &[b"box-2D", b"box-3D"],
+        b"box-3D" => &[b"box-3D", b"box-2D"],
+        b"wheel" => &[
+            b"wheel",
+            b"wheel-hd",
+            b"wheel-steel",
+            b"wheel-carbon",
+            b"screenmarqueesmall",
+            b"screenmarquee",
+        ],
+        b"wheel-hd" => &[
+            b"wheel-hd",
+            b"wheel",
+            b"wheel-steel",
+            b"wheel-carbon",
+            b"screenmarqueesmall",
+            b"screenmarquee",
+        ],
+        b"marquee" => &[
+            b"screenmarqueesmall",
+            b"screenmarquee",
+            b"wheel",
+            b"wheel-hd",
+            b"wheel-steel",
+            b"wheel-carbon",
+        ],
+        b"video" => &[b"video-normalized", b"video"],
+        _ => return vec![source],
+    };
+    names.to_vec()
+}
+
+/// The address of a smaller picture, that comes faster. None for a manual or a map.
+fn fast_url(url: &[u8]) -> Option<Vec<u8>> {
+    let uri = Uri::new(url);
+    let argument = |name: &str| {
+        uri.argument(name.as_bytes())
+            .filter(|value| !value.is_empty())
+    };
+    let (game, system) = (argument("jeuid")?, argument("systemeid")?);
+    let media = argument("media")?;
+
+    // "ss(us)" is a picture of the American game
+    let mut places = Vec::new();
+    extract(media, b"(", b")", true, |place| places.push(place.to_vec()));
+    let place = places.first().map(Vec::as_slice).unwrap_or_default();
+    let region = place
+        .get(1..place.len().saturating_sub(1))
+        .unwrap_or_default();
+    let mut name = Vec::new();
+    replace(media, place, b"", |piece| name.extend(piece));
+    let media = name;
+    let site: &[u8] = b"https://www.screenscraper.fr/";
+    match &media[..] {
+        b"video" | b"video-normalized" => {
+            Some([site, b"medias/", system, b"/", game, b"/", &media, b".mp4"].concat())
+        }
+        b"manuel" | b"map" => None,
+        _ => Some(
+            [
+                site,
+                b"image.php?gameid=",
+                game,
+                b"&media=",
+                &media,
+                b"&hd=0&region=",
+                region,
+                b"&num=&version=&maxwidth=1920&maxheight=1080",
+            ]
+            .concat(),
+        ),
+    }
+}
+
+fn media_url(url: &[u8], is_fast: bool) -> Vec<u8> {
+    let fast = is_fast.then(|| fast_url(url)).flatten();
+    fast.unwrap_or_else(|| {
+        let url = replaced(url, " ", "%20");
+        replaced(
+            &url,
+            "#screenscraperserveur#",
+            "https://www.screenscraper.fr/",
+        )
+    })
+}
+
+fn medias(nodes: &[Node], origin: &Origin, search: &Search) -> Vec<Media> {
+    // the choice of the player is for the medias only
+    let places = match search.region {
+        b"" => [&origin.file[..], &origin.region],
+        region => [region, &origin.file],
+    };
+    let others: [&[u8]; 7] = [b"wor", b"us", b"eu", b"jp", b"ss", b"cus", b""];
+    let regions = [&places[..], &others].concat();
+    let find = |name: &[u8]| {
+        let is_right = |node: &Node| node.attribute(b"type") == Some(name);
+        let nodes: Vec<_> = nodes.iter().copied().filter(is_right).collect();
+        best(&nodes, "region", &regions)
+    };
+    let media = |(source, name): (usize, &&[u8])| {
+        let node = media_names(name).into_iter().find_map(find)?;
+        let format = node.attribute(b"format");
+        Some(Media {
+            source,
+            url: media_url(node.text(), search.is_fast),
+            extension: format.map_or(Vec::new(), |format| [b".", format].concat()),
+        })
+    };
+    let sources = search.sources.iter().enumerate();
+    sources.filter_map(media).collect()
+}
+
+fn to_integer(text: &[u8]) -> i32 {
+    integer(text, i32::MIN.into(), i32::MAX.into()) as i32
+}
+
+fn read_game(node: Node, origin: &Origin, search: &Search) -> Game {
+    let (language, region) = (&origin.language[..], &origin.region[..]);
+    // the Japanese name is only for who reads it
+    let file = if region == b"jp" && language != b"jp" {
+        region
+    } else {
+        &origin.file
+    };
+    let regions: [&[u8]; 7] = [file, region, b"wor", b"us", b"ss", b"eu", b"jp"];
+    let genres = list(node, "genres", "genre");
+    let ids = search.genres.map(|known| genre_ids(&genres, known));
+    let ids = ids.unwrap_or_default();
+    let mut id_names: Vec<_> = ids.iter().map(i32::to_string).collect();
+    id_names.sort();
+    let system = node.element(b"systeme");
+    let system = system.and_then(|system| system.attribute(b"id"));
+    let company = |name| replaced(child_text(node, name), "&nbsp;", " ");
+    let descriptions = list(node, "synopsis", "synopsis");
+    Game {
+        id: attribute(node, "id").to_vec(),
+        name: best_text(&list(node, "noms", "nom"), "region", &regions),
+        description: decoded(&best_text(
+            &descriptions,
+            "langue",
+            &[language, b"en", b"wor"],
+        )),
+        genre: genre(&genres, language),
+        genre_ids: id_names.join(","),
+        is_for_adults: ids.contains(&ADULT),
+        family: family(&list(node, "familles", "famille"), language),
+        release_date: best_text(&list(node, "dates", "date"), "region", &regions[1..]),
+        developer: company("developpeur"),
+        publisher: company("editeur"),
+        players: child_text(node, "joueurs").to_vec(),
+        system: system.map(to_integer),
+        note: node.element(b"note").map(|note| to_integer(note.text())),
+        keys: child_text(node, "sp2kcfg").to_vec(),
+        medias: medias(&list(node, "medias", "media"), origin, search),
+    }
+}
+
+/// The games of an answer
+pub fn games(xml: &[u8], search: &Search) -> Result<Vec<Game>, Problem> {
+    let document = Document::parse(xml).map_err(|error| {
+        let limit = b"maximum threads per minute reached";
+        let mut parts = xml.windows(limit.len());
+        if parts.any(|part| part.eq_ignore_ascii_case(limit)) {
+            Problem::TooManyRequests
+        } else {
+            Problem::Unreadable(error.to_string())
+        }
+    })?;
+    let origin = Origin::new(search);
+    let Some(data) = document.root().element(b"Data") else {
+        return Ok(Vec::new());
+    };
+    let games = data.element(b"jeux").unwrap_or(data);
+    let games = games.elements(b"jeu");
+    Ok(games.map(|game| read_game(game, &origin, search)).collect())
+}
+
+/// How many requests the player can make at the same time. 0 if it is not known
+pub fn thread_count(xml: &[u8]) -> i32 {
+    let Ok(document) = Document::parse(xml) else {
+        return 0;
+    };
+    let user = document.root().element(b"Data");
+    let user = user.and_then(|data| data.element(b"ssuser"));
+    user.map_or(0, |user| to_integer(child_text(user, "maxthreads")))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const XML: &[u8] = br##"<Data><ssuser><maxthreads>4</maxthreads></ssuser><jeux><jeu id="12">
+        <noms><nom region="us">Game</nom><nom region="eu">Jeu</nom></noms>
+        <synopsis><synopsis langue="en">A &amp;quot;game&amp;quot;</synopsis></synopsis>
+        <genres><genre principale="1" langue="en">Action</genre><genre principale="0" langue="en">Race</genre>
+            <genre principale="1" langue="fr">Action / Autre</genre></genres>
+        <familles><famille principale="0" langue="en">First</famille></familles>
+        <dates><date region="us">1990</date></dates><note>15</note><systeme id="75">Arcade</systeme>
+        <medias><media type="box-3D" region="us" format="png">#screenscraperserveur#a b</media>
+            <media type="video" region="eu">https://x/?jeuid=1&amp;systemeid=2&amp;media=video(eu)</media></medias>
+        </jeu></jeux></Data>"##;
+
+    #[test]
+    fn game() {
+        let search = Search {
+            locale: b"fr_FR",
+            sources: vec![b"box-2D", b"video", b"wheel"],
+            is_fast: true,
+            ..Search::default()
+        };
+        let games = games(XML, &search).unwrap();
+        let game = &games[0];
+        assert_eq!((&game.id[..], &game.name[..]), (&b"12"[..], &b"Jeu"[..]));
+        assert_eq!(game.description, b"A \"game\"");
+        assert_eq!(game.genre, b"Action / Race");
+        assert_eq!(game.family, b"First");
+        assert_eq!(game.release_date, b"1990");
+        assert_eq!((game.note, game.system), (Some(15), Some(75)));
+        assert_eq!(game.medias.len(), 2);
+        assert_eq!(game.medias[0].url, b"https://www.screenscraper.fr/a%20b");
+        assert_eq!(game.medias[0].extension, b".png");
+        assert_eq!(game.medias[1].source, 1);
+        assert_eq!(
+            game.medias[1].url,
+            b"https://www.screenscraper.fr/medias/2/1/video.mp4"
+        );
+    }
+
+    #[test]
+    fn origin() {
+        let find = |locale: &str, file_region: &str, file_languages: &str| {
+            let origin = Origin::new(&Search {
+                locale: locale.as_bytes(),
+                file_region: file_region.as_bytes(),
+                file_languages: file_languages.as_bytes(),
+                ..Search::default()
+            });
+            let parts = [origin.language, origin.region, origin.file];
+            String::from_utf8(parts.join(&b' ')).unwrap()
+        };
+        assert_eq!(find("", "", ""), "en us us");
+        assert_eq!(find("fr_FR", "", "fr,en"), "fr eu fr");
+        assert_eq!(find("es_MX", "", ""), "es mx mx");
+        assert_eq!(find("pt_BR", "jp", "jp"), "pt jp jp");
+    }
+
+    #[test]
+    fn other_answers() {
+        let search = Search::default();
+        let busy = games(b"The Maximum threads per minute reached", &search);
+        assert_eq!(busy, Err(Problem::TooManyRequests));
+        assert!(matches!(
+            games(b"Erreur", &search),
+            Err(Problem::Unreadable(_))
+        ));
+        assert_eq!(games(b"<Data/>", &search), Ok(Vec::new()));
+        assert_eq!((thread_count(XML), thread_count(b"")), (4, 0));
+    }
+}

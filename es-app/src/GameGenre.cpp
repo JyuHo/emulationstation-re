@@ -2,7 +2,7 @@
 // to English when the translation is empty.
 #include "Genres.h"
 
-#include "SystemConf.h"
+#include "LocaleES.h"
 #include "utils/StringUtil.h"
 
 #include <string>
@@ -13,7 +13,7 @@ std::string& GameGenre::getLocalizedName()
 
 	if (locale < 0)
 	{
-		std::string lang = SystemConf::getInstance()->get("system.language");
+		std::string lang = EsLocale::language();
 
 		auto shortNameDivider = lang.find('_');
 		if (shortNameDivider != std::string::npos)

@@ -1,62 +1,22 @@
-// Rendering for ImageComponent.
-//
-// render() draws the cached vertices with the current opacity, color shift,
-// reflection and round-corner shader. updateColors() and updateRoundCorners()
-// translate the component state into renderer colors and shader parameters;
-// they are called whenever the texture vertices are rebuilt.
-//
+// What Rust cannot do yet to draw an ImageComponent: the textures, and the calls to the renderer.
 #include "components/ImageComponent.h"
 
+#include "components/RustCanvas.h"
+#include "es_rust_picture.h"
 #include "resources/TextureResource.h"
-#include "Log.h"
 #include "Settings.h"
-#include "ThemeData.h"
-#include "LocaleES.h"
-#include "utils/FileSystemUtil.h"
-#include "playlists/AnimatedGifPlaylist.h"
-#include "playlists/M3uPlaylist.h"
-#include "utils/StringUtil.h"
 
-void ImageComponent::updateColors()
-{
-	float opacity = (getOpacity() * (mFading ? mFadeOpacity / 255.0 : 1.0)) / 255.0;
-
-	const unsigned int color = Renderer::convertColor((mColorShift & 0xFFFFFF00u) | (unsigned char)((mColorShift & 0xFFu) * opacity));
-	const unsigned int colorEnd = Renderer::convertColor((mColorShiftEnd & 0xFFFFFF00u) | (unsigned char)((mColorShiftEnd & 0xFFu) * opacity));
-
-	mVertices[0].col = color;
-	mVertices[1].col = mColorGradientHorizontal ? colorEnd : color;
-	mVertices[2].col = mColorGradientHorizontal ? color : colorEnd;
-	mVertices[3].col = colorEnd;
-}
+#include <algorithm>
 
 void ImageComponent::updateRoundCorners()
 {
-	if (mRoundCorners <= 0 || Renderer::shaderSupportsCornerSize(mCustomShader.path))
-	{
-		mRoundCornerStencil.clear();
-		return;
-	}
+	es_picture_update_cut(state(), mPicture->roundCorners > 0 && Renderer::shaderSupportsCornerSize(mCustomShader.path));
+}
 
-	float x = 0;
-	float y = 0;
-	float size_x = mSize.x();
-	float size_y = mSize.y();
-
-	if (mTargetIsMin)
-	{
-		auto targetSize = mTargetSize - mPadding.xy() - mPadding.zw();
-
-		Vector2f targetSizePos = (targetSize - mSize) * mOrigin * -1;
-
-		x = targetSizePos.x();
-		y = targetSizePos.y();
-		size_x = targetSize.x();
-		size_y = targetSize.y();
-	}
-
-	float radius = mRoundCorners < 1 ? Math::max(size_x, size_y) * mRoundCorners : mRoundCorners;
-	mRoundCornerStencil = Renderer::createRoundRect(x, y, size_x, size_y, radius);
+// A blank texture is there until the one of the picture is loaded
+bool ImageComponent::bindTexture()
+{
+	return mTexture != nullptr && mTexture->bind();
 }
 
 void ImageComponent::render(const Transform4x4f& parentTrans)
@@ -71,133 +31,42 @@ void ImageComponent::render(const Transform4x4f& parentTrans)
 		mTexture->bind();
 		return;
 	}
+	mPicture->hasTexture = mTexture != nullptr;
 
-	Transform4x4f trans = parentTrans * getTransform();
-
-	// Don't use soft clip if rotation applied : let renderer do the work
-	if (mCheckClipping && mRotation == 0 && trans.r0().y() == 0)
+	EsWidgetCanvas canvas = rustCanvas(this);
+	canvas.picture = [](void* component, const EsWidgetVertex* vertices, const EsPictureLook* look)
 	{
-		auto rect = Renderer::getScreenRect(trans, mSize);
-		if (!Renderer::isVisibleOnScreen(rect))
-			return;
-	}
-
-	if (mColorShift == 0)
+		auto* image = static_cast<ImageComponent*>(static_cast<RustComponent*>(component));
+		image->mDrawing.draw(vertices, *look, image->mCustomShader);
+	};
+	canvas.outline = [](void* component, const float* transform, const float* area, bool isTarget)
+	{ static_cast<ImageComponent*>(static_cast<RustComponent*>(component))->drawOutline(transform, area, isTarget); };
+	canvas.clip = [](void* component, bool isOn)
 	{
-		GuiComponent::renderChildren(trans);
+		auto* image = static_cast<ImageComponent*>(static_cast<RustComponent*>(component));
+		isOn ? image->beginCustomClipRect() : image->endCustomClipRect();
+	};
+
+	getTransform();   // up to date: it can turn around its target
+	Transform4x4f parent = parentTrans;
+	Transform4x4f place;
+	if (!es_widget_render(state(), &parent.r0().x(), &canvas, &place.r0().x()))
 		return;
-	}
 
-	if (Settings::DebugMouse() && mIsMouseOver)
-	{
-		Renderer::setMatrix(trans);
-		Renderer::drawRect(0.0f, 0.0f, mSize.x(), mSize.y(), 0xFF000033, 0xFF000033);
-	}
-	else if (Settings::DebugImage() || (Settings::DebugMouse() && mIsMouseOver))
-	{
-		Renderer::setMatrix(trans);
-		Renderer::drawRect(0.0f, 0.0f, mSize.x(), mSize.y(), 0x00000033, 0x00000033);
-	}
+	renderChildren(place);
+	es_widget_render_over(state(), &place.r0().x(), &canvas);
+}
 
-	if (mTexture && getOpacity() > 0)
-	{
-		Vector2f targetSizePos = (mTargetSize - mSize) * mOrigin * -1;
+// To find the mistakes of a theme
+void ImageComponent::drawOutline(const float* transform, const float* area, bool isTarget)
+{
+	const bool isPointed = Settings::DebugMouse() && mIsMouseOver;
+	if (!Settings::DebugImage() && (isTarget || !isPointed))
+		return;
 
-		if (Settings::DebugImage())
-			Renderer::drawRect(targetSizePos.x(), targetSizePos.y(), mTargetSize.x(), mTargetSize.y(), 0xFF000033, 0xFF000033);
-
-		// actually draw the image
-		// The bind() function returns false if the texture is not currently loaded. A blank
-		// texture is bound in this case but we want to handle a fade so it doesn't just 'jump' in
-		// when it finally loads
-		if (!mTexture->bind())
-		{
-			fadeIn(false);
-			return;
-		}
-
-		beginCustomClipRect();
-
-		// Align left
-		if (mVerticalAlignment == ALIGN_TOP)
-			trans.translate(0, targetSizePos.y());
-		else if (mVerticalAlignment == ALIGN_BOTTOM)
-			trans.translate(targetSizePos.x(), targetSizePos.y() + mTargetSize.y() - mSize.y());
-
-		if (mHorizontalAlignment == ALIGN_LEFT)
-			trans.translate(targetSizePos.x(), 0);
-		else if (mHorizontalAlignment == ALIGN_RIGHT)
-			trans.translate(targetSizePos.x() + mTargetSize.x() - mSize.x(), targetSizePos.y());
-
-		Renderer::setMatrix(trans);
-
-		fadeIn(true);
-
-		mVertices->saturation = mSaturation;
-		mVertices->customShader = !mCustomShaderEnabled || mCustomShader.path.empty() ? nullptr : &mCustomShader;
-
-		if (mRoundCorners > 0 && mRoundCornerStencil.size() > 0)
-		{
-			Renderer::setStencil(mRoundCornerStencil.data(), mRoundCornerStencil.size());
-			Renderer::drawTriangleStrips(&mVertices[0], 4);
-			Renderer::disableStencil();
-		}
-		else
-		{
-			mVertices->cornerRadius = mRoundCorners < 1 ? Math::max(mSize.x(), mSize.y()) * mRoundCorners : mRoundCorners;
-			Renderer::drawTriangleStrips(&mVertices[0], 4);
-		}
-
-		if (mReflection.x() != 0 || mReflection.y() != 0)
-		{
-			float baseOpacity = (getOpacity() * (mFading ? mFadeOpacity / 255.0 : 1.0)) / 255.0;
-
-			float alpha = baseOpacity * ((mColorShift & 0x000000ffu)) / 255.0;
-			float alpha2 = baseOpacity * alpha * mReflection.y();
-
-			alpha *= mReflection.x();
-
-			const unsigned int colorT = Renderer::convertColor((mColorShift & 0xffffff00) + (unsigned char)(255.0 * alpha));
-			const unsigned int colorB = Renderer::convertColor((mColorShift & 0xffffff00) + (unsigned char)(255.0 * alpha2));
-
-			int h = mVertices[1].pos.y() - mVertices[0].pos.y();
-
-			if (mReflectOnBorders)
-				h = mTargetSize.y();
-
-			Renderer::Vertex mirrorVertices[4];
-
-			mirrorVertices[0] = {
-				{ mVertices[0].pos.x(), mVertices[0].pos.y() + h },
-				{ mVertices[0].tex.x(), mVertices[1].tex.y() },
-				colorT
-			};
-
-			mirrorVertices[1] = {
-				{ mVertices[1].pos.x(), mVertices[1].pos.y() + h },
-				{ mVertices[1].tex.x(), mVertices[0].tex.y() },
-				colorB
-			};
-
-			mirrorVertices[2] = {
-				{ mVertices[2].pos.x(), mVertices[2].pos.y() + h },
-				{ mVertices[2].tex.x(), mVertices[3].tex.y() },
-				colorT
-			};
-
-			mirrorVertices[3] = {
-				{ mVertices[3].pos.x(), mVertices[3].pos.y() + h },
-				{ mVertices[3].tex.x(), mVertices[2].tex.y() },
-				colorB
-			};
-
-			Renderer::drawTriangleStrips(&mirrorVertices[0], 4);
-		}
-
-		GuiComponent::renderChildren(trans);
-
-		endCustomClipRect();
-	}
-	else
-		GuiComponent::renderChildren(trans);
+	Transform4x4f place;
+	std::copy_n(transform, 16, &place.r0().x());
+	Renderer::setMatrix(place);
+	const unsigned int color = isTarget || isPointed ? 0xFF000033 : 0x00000033;
+	Renderer::drawRect(area[0], area[1], area[2], area[3], color, color);
 }

@@ -1,8 +1,10 @@
 // Bluetooth page of the services: bluetoothctl lists and describes the devices, pairs them with the
 // no-input agent (pads and keyboards), and scans in the background until the caller stops it.
+#include "es_rust.h"
 #include "system/SystemServices.h"
 #include "system/SystemServicesInternal.h"
 
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 
 #include <algorithm>
@@ -13,6 +15,9 @@
 #include <string>
 #include <thread>
 #include <vector>
+
+using Utils::RustText::text;
+using Utils::RustText::view;
 
 namespace SystemServices
 {
@@ -27,50 +32,20 @@ namespace SystemServices
 				if (run({ "bluetoothctl", "devices" }, &out) != 0)
 					return result;
 
-				// "Device AA:BB:CC:DD:EE:FF Name with spaces"
-				for (const auto& line : Detail::lines(out))
-				{
-					if (!Utils::String::startsWith(line, "Device "))
-						continue;
-
-					auto rest = line.substr(7);
-					auto space = rest.find(' ');
-					auto address = rest.substr(0, space);
-					auto name = space == std::string::npos ? address : rest.substr(space + 1);
-					result.push_back({ address, name });
-				}
+				const std::vector<std::string> texts = Detail::list(ES_SERVICE_BLUETOOTH_DEVICES, out);
+				for (size_t i = 0; i + 1 < texts.size(); i += 2)
+					result.push_back({ texts[i], texts[i + 1] });
 				return result;
 			}
 
 			Device info(const std::string& address, const std::string& fallbackName)
 			{
-				Device device;
-				device.address = address;
-				device.name = fallbackName;
-
 				std::string out;
 				if (run({ "bluetoothctl", "info", address }, &out) != 0)
-					return device;
+					out.clear();
 
-				for (auto line : Detail::lines(out))
-				{
-					line = Utils::String::trim(line);
-					auto colon = line.find(": ");
-					if (colon == std::string::npos)
-						continue;
-
-					auto key = line.substr(0, colon);
-					auto value = line.substr(colon + 2);
-					if (key == "Alias" || (key == "Name" && device.name == address))
-						device.name = value;
-					else if (key == "Icon")
-						device.icon = value;
-					else if (key == "Paired")
-						device.paired = value == "yes";
-					else if (key == "Connected")
-						device.connected = value == "yes";
-				}
-				return device;
+				const EsBluetoothDevice device = es_bluetooth_device(view(out), view(address), view(fallbackName));
+				return { text(device.address), text(device.name), text(device.icon), device.paired, device.connected };
 			}
 
 			bool isInputDevice(const Device& device)
@@ -106,15 +81,6 @@ namespace SystemServices
 			return all;
 		}
 
-		std::string toXml(const Device& device, const std::string& status)
-		{
-			std::string xml = "<device id=\"" + Detail::xmlEscape(device.address) + "\" name=\"" + Detail::xmlEscape(device.name) +
-			    "\" type=\"" + Detail::xmlEscape(device.icon) + "\" connected=\"" + (device.connected ? "yes" : "no") + "\"";
-			if (!status.empty())
-				xml += " status=\"" + status + "\"";
-			return xml + " />";
-		}
-
 		bool pair(const std::string& address)
 		{
 			// Pads and keyboards pair without a PIN; NoInputNoOutput accepts "just works" pairing
@@ -140,7 +106,7 @@ namespace SystemServices
 			return run({ "bluetoothctl", "remove", address }) == 0;
 		}
 
-		void scan(const std::function<void(const std::string&)>& onDevice, const std::atomic<bool>& stop)
+		void scan(const std::function<void(const Device&)>& onDevice, const std::atomic<bool>& stop)
 		{
 			setPowered(true);
 
@@ -164,7 +130,7 @@ namespace SystemServices
 
 					seen.insert(device.address);
 					if (onDevice)
-						onDevice(toXml(device));
+						onDevice(device);
 				}
 
 				for (int i = 0; i < 20 && !stop; ++i)
@@ -190,10 +156,8 @@ namespace SystemServices
 					std::this_thread::sleep_for(std::chrono::milliseconds(100));
 				stop = true; });
 
-			scan([&found, &progress](const std::string& xml)
+			scan([&found, &progress](const Device& device)
 			    {
-				auto address = Utils::String::extractString(xml, "id=\"", "\"", false);
-				auto device = info(address, address);
 				if (isInputDevice(device))
 				{
 					found.push_back(device);

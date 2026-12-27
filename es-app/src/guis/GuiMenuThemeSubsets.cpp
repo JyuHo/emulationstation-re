@@ -1,5 +1,8 @@
 #include "guis/GuiMenuInternal.h"
 
+#include "es_rust.h"
+#include "utils/RustText.h"
+
 // Theme subset rows (colors, icons, menus and views).
 //
 // A subset becomes an option list whose entries are the values declared by the theme. Values
@@ -36,28 +39,12 @@ void GuiMenuPages::addThemeSubsetOptions(ThemeConfigurationContext& context)
 	bool hasApplyToGroup = false;
 	for (const std::string& subset : subsetNames)   // theme->getSubSetNames(viewName)
 	{
-		std::string settingName = "subset." + subset;
+		const EsText choice = Utils::RustText::view(subset);
+		std::string settingName;
+		es_theme_setting(choice, &settingName, Utils::RustText::append);
 		std::string perSystemSettingName;
 		if (!systemTheme.empty())
-		{
-			perSystemSettingName = "subset.";
-			perSystemSettingName += systemTheme;
-			perSystemSettingName += '.';
-			perSystemSettingName += subset;
-		}
-
-		if (subset == "colorset")
-			settingName = "ThemeColorSet";
-		else if (subset == "iconset")
-			settingName = "ThemeIconSet";
-		else if (subset == "menu")
-			settingName = "ThemeMenu";
-		else if (subset == "systemview")
-			settingName = "ThemeSystemView";
-		else if (subset == "gamelistview")
-			settingName = "ThemeGamelistView";
-		else if (subset == "region")
-			settingName = "ThemeRegionName";
+			es_theme_system_setting(Utils::RustText::view(systemTheme), choice, &perSystemSettingName, Utils::RustText::append);
 
 		auto themeColorSets = ThemeData::getSubSet(themeSubSets, subset);
 

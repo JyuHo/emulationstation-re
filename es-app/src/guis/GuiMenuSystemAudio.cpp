@@ -1,9 +1,28 @@
 #include "guis/GuiMenuInternal.h"
 
+#include "es_rust.h"
+#include "utils/RustTexts.h"
+
 // Audio output device and profile selection.
 //
 // Rows are created in display order. Each save callback writes the value it owns, so a page
 // stays independent from the rest of the menu.
+
+static void fillSoundList(OptionListComponent<std::string>* list, const std::vector<std::string>& available, const std::string& selected)
+{
+	bool found = false;
+	for (const auto& line : available)
+	{
+		const std::string id = Utils::RustText::text(es_sound_id(Utils::RustText::view(line)));
+		std::string name;
+		es_sound_name(Utils::RustText::view(line), &name, Utils::RustText::append);
+		list->add(name, id, selected == id);
+		found = found || selected == id;
+	}
+
+	if (!found)
+		list->add(selected, selected, true);
+}
 
 void GuiMenuPages::addSystemAudioOptions(GuiSettings* s)
 {
@@ -18,34 +37,7 @@ void GuiMenuPages::addSystemAudioOptions(GuiSettings* s)
 				selectedAudio = "auto";
 
 			auto fillAudio = [selectedAudio](OptionListComponent<std::string>* list, const std::vector<std::string>& availableAudio)
-			{
-				bool afound = false;
-				for (auto it = availableAudio.begin(); it != availableAudio.end(); it++)
-				{
-					std::vector<std::string> tokens = Utils::String::split(*it, '\t');
-
-					if (selectedAudio == tokens.at(0))
-						afound = true;
-
-					if (tokens.size() >= 2)
-					{
-						// concatenat the ending words
-						std::string vname = "";
-						for (unsigned int i = 1; i < tokens.size(); i++)
-						{
-							if (i > 2)
-								vname += ' ';
-							vname += tokens.at(i);
-						}
-						list->add(vname, tokens.at(0), selectedAudio == tokens.at(0));
-					}
-					else
-						list->add((*it), (*it), selectedAudio == tokens.at(0));
-				}
-
-				if (!afound)
-					list->add(selectedAudio, selectedAudio, true);
-			};
+			{ fillSoundList(list, availableAudio, selectedAudio); };
 
 			fillAudio(optionsAudio.get(), {});
 			optionsAudio->populateAsync<std::vector<std::string>>([]
@@ -72,48 +64,7 @@ void GuiMenuPages::addSystemAudioOptions(GuiSettings* s)
 				selectedAudioProfile = "auto";
 
 			auto fillAudioProfiles = [selectedAudioProfile](OptionListComponent<std::string>* list, const std::vector<std::string>& availableAudioProfiles)
-			{
-				bool afound = false;
-				for (auto it = availableAudioProfiles.begin(); it != availableAudioProfiles.end(); it++)
-				{
-					std::vector<std::string> tokens = Utils::String::split(*it, '\t');
-
-					if (selectedAudioProfile == tokens.at(0))
-						afound = true;
-
-					std::string vname = "";
-					if (tokens.size() >= 2)
-					{
-						// Check if the profile contains "bluez_card" and remove it from the display name
-						if (tokens.at(1).find("bluez_card") != std::string::npos)
-						{
-							// Skip the "bluez_card" token and use the remaining tokens for the display name
-							for (unsigned int i = 2; i < tokens.size(); i++)
-							{
-								if (i > 2)
-									vname += ' ';
-								vname += tokens.at(i);
-							}
-						}
-						else
-						{
-							// Normal concatenation for other profiles
-							for (unsigned int i = 1; i < tokens.size(); i++)
-							{
-								if (i > 1)
-									vname += ' ';
-								vname += tokens.at(i);
-							}
-						}
-						list->add(vname, tokens.at(0), selectedAudioProfile == tokens.at(0));
-					}
-					else
-						list->add((*it), (*it), selectedAudioProfile == tokens.at(0));
-				}
-
-				if (afound == false)
-					list->add(selectedAudioProfile, selectedAudioProfile, true);
-			};
+			{ fillSoundList(list, availableAudioProfiles, selectedAudioProfile); };
 
 			fillAudioProfiles(optionsAudioProfile.get(), {});
 			optionsAudioProfile->populateAsync<std::vector<std::string>>([]

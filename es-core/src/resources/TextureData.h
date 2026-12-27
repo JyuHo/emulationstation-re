@@ -19,8 +19,7 @@ class TextureResource;
 class IPdfHandler
 {
   public:
-	virtual int getPdfPageCount(const std::string& fileName) = 0;
-	virtual std::vector<std::string> extractPdfImages(const std::string& fileName, int pageIndex = -1, int pageCount = 1, int quality = 0) = 0;
+	virtual std::string extractPdfPage(const std::string& fileName, int page, int dpi) = 0;   // the picture of the page, empty if it cannot be read
 };
 
 // Decoded pixel buffer for one image, plus the GPU texture uploaded from it.
@@ -83,11 +82,6 @@ class TextureData
 		return mTile;
 	}
 
-	unsigned char* getDataRGBA()
-	{
-		return mDataRGBA;
-	}
-
 	void setMaxSize(const MaxSizeInfo& maxSize);
 	bool isMaxSizeValid();
 
@@ -133,6 +127,8 @@ class TextureData
 	}
 
   private:
+	bool needsMipmaps() const;   // it takes them with it on the card
+
 	bool mRequired;
 
 	mutable std::mutex mMutex;

@@ -1,5 +1,6 @@
 #include "renderers/Renderer.h"
 #include "renderers/RendererInternal.h"
+#include "renderers/RendererRust.h"
 
 #include "renderers/Renderer_GL3.h"
 #include "math/Transform4x4f.h"
@@ -75,6 +76,25 @@ namespace Renderer
 
 	}   // setIcon
 
+	static EsDisplay chosenDisplay()
+	{
+		Settings* settings = Settings::getInstance();
+		return { settings->getInt("WindowWidth"), settings->getInt("WindowHeight"), settings->getInt("ScreenWidth"), settings->getInt("ScreenHeight"),
+			settings->getInt("ScreenOffsetX"), settings->getInt("ScreenOffsetY"), settings->getInt("ScreenRotate"), settings->getBool("Windowed") };
+	}
+
+	// All but the margins, that are kept
+	static void setGeometry(const EsScreen& screen)
+	{
+		windowWidth = screen.window_width;
+		windowHeight = screen.window_height;
+		screenWidth = screen.width;
+		screenHeight = screen.height;
+		screenOffsetX = screen.offset_x;
+		screenOffsetY = screen.offset_y;
+		screenRotate = screen.turns;
+	}
+
 	static bool createWindow()
 	{
 		LOG(LogInfo) << "Creating window...";
@@ -95,20 +115,8 @@ namespace Renderer
 				dispMode = *desktopMode;
 		}
 
-		windowWidth = Settings::getInstance()->getInt("WindowWidth") ? Settings::getInstance()->getInt("WindowWidth") : dispMode.w;
-		windowHeight = Settings::getInstance()->getInt("WindowHeight") ? Settings::getInstance()->getInt("WindowHeight") : dispMode.h;
-		screenWidth = Settings::getInstance()->getInt("ScreenWidth") ? Settings::getInstance()->getInt("ScreenWidth") : windowWidth;
-		screenHeight = Settings::getInstance()->getInt("ScreenHeight") ? Settings::getInstance()->getInt("ScreenHeight") : windowHeight;
-		screenOffsetX = Settings::getInstance()->getInt("ScreenOffsetX") ? Settings::getInstance()->getInt("ScreenOffsetX") : 0;
-		screenOffsetY = Settings::getInstance()->getInt("ScreenOffsetY") ? Settings::getInstance()->getInt("ScreenOffsetY") : 0;
-		screenRotate = Settings::getInstance()->getInt("ScreenRotate") ? Settings::getInstance()->getInt("ScreenRotate") : 0;
-
-		if (screenRotate == 1 || screenRotate == 3)
-		{
-			int tmp = screenWidth;
-			screenWidth = screenHeight;
-			screenHeight = tmp;
-		}
+		const EsDisplay chosen = chosenDisplay();
+		EsScreen screen = es_display_first_size(&chosen, dispMode.w, dispMode.h);
 
 		int monitorId = Settings::getInstance()->getInt("MonitorID");
 		if (monitorId >= 0 && sdlWindowPosition == Vector2i(SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED))
@@ -118,36 +126,15 @@ namespace Renderer
 			SDL_Rect rc;
 			if (displayIds != nullptr && displays > monitorId && SDL_GetDisplayBounds(displayIds[monitorId], &rc))
 			{
-
-				sdlWindowPosition = Vector2i(rc.x, rc.y);
-
-				if (!Settings::getInstance()->getBool("Windowed") && !Settings::getInstance()->getBool("WindowWidth"))
-				{
-					windowWidth = screenWidth = rc.w;
-					windowHeight = screenHeight = rc.h;
-
-					if (screenRotate == 1 || screenRotate == 3)
-					{
-						int tmp = screenWidth;
-						screenWidth = screenHeight;
-						screenHeight = tmp;
-					}
-				}
-
-				if (Settings::getInstance()->getBool("Windowed") && (Settings::getInstance()->getInt("WindowWidth") || Settings::getInstance()->getInt("ScreenWidth")))
-				{
-					if (windowWidth != rc.w || windowHeight != rc.h)
-					{
-						sdlWindowPosition = Vector2i(
-						    rc.x + (rc.w - windowWidth) / 2,
-						    rc.y + (rc.h - windowHeight) / 2);
-					}
-				}
+				int x, y;
+				es_display_go_to(&chosen, { rc.x, rc.y, rc.w, rc.h }, &screen, &x, &y);
+				sdlWindowPosition = Vector2i(x, y);
 			}
 
 			SDL_free(displayIds);
 		}
 
+		setGeometry(screen);
 		setupWindow();
 
 		SDL_WindowFlags windowFlags = (Settings::getInstance()->getBool("Windowed") ? 0 : (Settings::getInstance()->getBool("FullscreenBorderless") ? SDL_WINDOW_BORDERLESS : SDL_WINDOW_FULLSCREEN)) | getWindowFlags();
@@ -160,7 +147,7 @@ namespace Renderer
 		{
 			windowFlags |= SDL_WINDOW_RESIZABLE;
 
-			if (Settings::getInstance()->getInt("WindowWidth") == 0 && Settings::getInstance()->getInt("ScreenWidth") == 0)
+			if (es_display_is_maximized(&chosen))
 			{
 				windowWidth = 1280;
 				windowHeight = 720;
@@ -208,14 +195,9 @@ namespace Renderer
 			{
 				LOG(LogInfo) << "Fullscreen drawable is " << pixelWidth << "x" << pixelHeight << " (requested " << windowWidth << "x" << windowHeight << ")";
 
-				windowWidth = pixelWidth;
-				windowHeight = pixelHeight;
-
-				if (!Settings::getInstance()->getInt("ScreenWidth") && !Settings::getInstance()->getInt("ScreenHeight"))
-				{
-					screenWidth = (screenRotate == 1 || screenRotate == 3) ? pixelHeight : pixelWidth;
-					screenHeight = (screenRotate == 1 || screenRotate == 3) ? pixelWidth : pixelHeight;
-				}
+				screen = screenGeometry();
+				es_display_real_size(&chosen, pixelWidth, pixelHeight, &screen);
+				setGeometry(screen);
 			}
 		}
 
@@ -295,63 +277,11 @@ namespace Renderer
 
 	void updateProjection()
 	{
+		const EsScreen screen = screenGeometry();
 		Transform4x4f projection = Transform4x4f::Identity();
-		Rect viewport;
+		es_screen_projection(&screen, reinterpret_cast<float*>(&projection));
 
-		switch (screenRotate)   // NOLINT
-		{
-		case 0:
-		{
-			viewport.x = screenOffsetX + screenMargin.x();
-			viewport.y = screenOffsetY + screenMargin.y();
-			viewport.w = screenWidth - 2 * screenMargin.x();
-			viewport.h = screenHeight - 2 * screenMargin.y();
-
-			projection.orthoProjection(0, screenWidth, screenHeight, 0, -1.0, 1.0);
-		}
-		break;
-
-		case 1:
-		{
-			viewport.x = windowWidth - screenOffsetY - screenHeight;
-			viewport.y = screenOffsetX;
-			viewport.w = screenHeight;
-			viewport.h = screenWidth;
-
-			projection.orthoProjection(0, screenHeight, screenWidth, 0, -1.0, 1.0);
-			projection.rotate((float)ES_DEG_TO_RAD(90), { 0, 0, 1 });
-			projection.translate({ 0, screenHeight * -1.0f, 0 });
-		}
-		break;
-
-		case 2:
-		{
-			viewport.x = windowWidth - screenOffsetX - screenWidth;
-			viewport.y = windowHeight - screenOffsetY - screenHeight;
-			viewport.w = screenWidth;
-			viewport.h = screenHeight;
-
-			projection.orthoProjection(0, screenWidth, screenHeight, 0, -1.0, 1.0);
-			projection.rotate((float)ES_DEG_TO_RAD(180), { 0, 0, 1 });
-			projection.translate({ screenWidth * -1.0f, screenHeight * -1.0f, 0 });
-		}
-		break;
-
-		case 3:
-		{
-			viewport.x = screenOffsetY;
-			viewport.y = windowHeight - screenOffsetX - screenWidth;
-			viewport.w = screenHeight;
-			viewport.h = screenWidth;
-
-			projection.orthoProjection(0, screenHeight, screenWidth, 0, -1.0, 1.0);
-			projection.rotate((float)ES_DEG_TO_RAD(270), { 0, 0, 1 });
-			projection.translate({ screenWidth * -1.0f, 0, 0 });
-		}
-		break;
-		}
-
-		setViewport(viewport);
+		setViewport(fromRust(es_screen_viewport(&screen)));
 		setProjection(projection);
 	}
 
@@ -364,13 +294,8 @@ namespace Renderer
 
 		screenMargin = Vector2i(marginX, marginY);
 
-		Rect viewport;
-		viewport.x = screenOffsetX + screenMargin.x();
-		viewport.y = screenOffsetY + screenMargin.y();
-		viewport.w = screenWidth - 2 * screenMargin.x();
-		viewport.h = screenHeight - 2 * screenMargin.y();
-
-		setViewport(viewport);
+		const EsScreen screen = screenGeometry();
+		setViewport(fromRust(es_screen_viewport_with_margins(&screen)));
 		return oldMargin;
 	}
 

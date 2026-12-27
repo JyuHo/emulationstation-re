@@ -1,13 +1,8 @@
 #include "components/TextComponent.h"
 
-#include "utils/StringUtil.h"
+#include "es_rust_label.h"
 #include "Log.h"
-#include "Settings.h"
-#include "LocaleES.h"
-
-#define AUTO_SCROLL_RESET_DELAY 6000
-#define AUTO_SCROLL_DELAY 6000   // ms to wait before we start to scroll
-#define AUTO_SCROLL_SPEED 150    // ms between scrolls
+#include "ThemeData.h"
 
 void TextComponent::applyTheme(const std::shared_ptr<ThemeData>& theme, const std::string& view, const std::string& element, unsigned int properties)
 {
@@ -78,69 +73,24 @@ void TextComponent::applyTheme(const std::shared_ptr<ThemeData>& theme, const st
 		if (elem->has("color"))
 			setColor(elem->get<unsigned int>("color"));
 
-		if (elem->has("backgroundColor"))
-		{
-			setBackgroundColor(elem->get<unsigned int>("backgroundColor"));
-			setRenderBackground(true);
-		}
-		else
-			setRenderBackground(false);
+		setRenderBackground(false);
+		setGlowColor(0);
+		mOptions->reflection[0] = mOptions->reflection[1] = 0.0f;
+		mOptions->reflectsOnFrame = false;
+		setFromTheme(*elem, { "backgroundColor", "glowColor", "glowSize", "glowOffset", "reflexion", "reflexionOnFrame" });
 
 		if (elem->has("extraTextColor"))
 			setBonusTextColor(elem->get<unsigned int>("extraTextColor"));
 
-		if (elem->has("glowColor"))
-			mGlowColor = elem->get<unsigned int>("glowColor");
-		else
-			mGlowColor = 0;
-
-		if (elem->has("glowSize"))
-			mGlowSize = (int)elem->get<float>("glowSize");
-
-		if (elem->has("glowOffset"))
-			mGlowOffset = elem->get<Vector2f>("glowOffset");
-
-		if (elem->has("reflexion"))
-			mReflection = elem->get<Vector2f>("reflexion");
-		else
-			mReflection = Vector2f::Zero();
-
-		if (elem->has("reflexionOnFrame"))
-			mReflectOnBorders = elem->get<bool>("reflexionOnFrame");
-		else
-			mReflectOnBorders = false;
-
 		if (elem->has("multiLine"))
-		{
-			auto multiLine = elem->get<std::string>("multiLine");
-			if (multiLine == "true")
-				setMultiLine(MultiLineType::MULTILINE);
-			else if (multiLine == "false")
-				setMultiLine(MultiLineType::SINGLELINE);
-			else
-				setMultiLine(MultiLineType::AUTO);
-		}
+			setTextProperty("multiLine", elem->get<std::string>("multiLine"));
 
-		if (elem->has("autoScrollDelay"))
-			mAutoScrollDelay = (int)Math::clamp(0, 1000000, elem->get<float>("autoScrollDelay"));
-
-		if (elem->has("autoScrollSpeed"))
-			mAutoScrollSpeed = (int)Math::clamp(10, 1000000, elem->get<float>("autoScrollSpeed"));
+		setFromTheme(*elem, { "autoScrollDelay", "autoScrollSpeed" });
 
 		if (elem->has("singleLineScroll"))
 			setAutoScroll(elem->get<bool>("singleLineScroll"));
-		else if (elem->has("autoScroll"))
-		{
-			auto autoScroll = elem->get<std::string>("autoScroll");
-			if (autoScroll == "horizontal")
-				setAutoScroll(AutoScrollType::HORIZONTAL);
-			else if (autoScroll == "vertical")
-				setAutoScroll(AutoScrollType::VERTICAL);
-			else
-				setAutoScroll(AutoScrollType::NONE);
-		}
 		else
-			setAutoScroll(AutoScrollType::NONE);
+			setTextProperty("autoScroll", elem->has("autoScroll") ? elem->get<std::string>("autoScroll") : "");
 	}
 
 	setFont(Font::getFromTheme(elem, properties, mFont));

@@ -9,14 +9,14 @@
 #include "Sound.h"
 #include <memory>
 #include "components/ScrollbarComponent.h"
+#include "components/RustCanvas.h"
+#include "es_rust_text_list.h"
 #include "Settings.h"
 #include "Window.h"
 #include "InputManager.h"
 #include "utils/Delegate.h"
 #include "CarouselComponent.h"
 #include "BindingManager.h"
-
-#define HOLD_TIME 1000
 
 class TextCache;
 
@@ -33,6 +33,7 @@ struct is_textlist_bindable : std::is_base_of<IBindable, std::remove_pointer_t<T
 };
 
 // A graphical list. Supports multiple colors for rows and scrolling.
+// The place of the rows, the mouse and how the texts are drawn are written in Rust: rust/es-utils/src/text_list.rs
 template <typename T>
 class TextListComponent : public IList<TextListData, T>
 {
@@ -45,7 +46,8 @@ class TextListComponent : public IList<TextListData, T>
 	using IList<TextListData, T>::mSize;                    // component size
 	using IList<TextListData, T>::mCursor;                  // selected row
 	using IList<TextListData, T>::mIsMouseOver;             // hover state
-	using IList<TextListData, T>::mScrollVelocity;          // scroll speed
+	using IList<TextListData, T>::mScroll;                  // scroll speed
+	using IList<TextListData, T>::state;                    // what Rust keeps
 	using IList<TextListData, T>::mWindow;                  // parent window
 	using typename IList<TextListData, T>::Entry;
 
@@ -117,49 +119,35 @@ class TextListComponent : public IList<TextListData, T>
 	void onCursorChanged(const CursorState& state) override;
 
   private:
-	void updateCameraOffset();
-	// rows the camera shows, with two extra template rows on either side
-	void getRowRange(float rowHeight, int& first, int& end) const;
-	float getRowHeight() const;
-	float getTotalRowHeight() const;
+	void updateRows();   // tells them to Rust
+	void updateMarquee(int deltaTime);
+	void renderScrollbar(const Transform4x4f& parentTrans, int first);
+
+	// Item templates
+	void hideTemplate(Entry& entry);
+	void createTemplate(Entry& entry, bool selected);
+	void renderTemplate(Entry& entry, int row, const Transform4x4f& trans);
+	void startTemplateStoryboard(int row, const std::string& name);
+
+	// Text rows
+	void renderRow(Entry& entry, int row, const Transform4x4f& trans);
+	void renderSelector(int row, const Transform4x4f& trans);
 
 	ThemeData::ThemeElement mItemTemplate;
-
-	int mMarqueeOffset;
-	int mMarqueeOffset2;
-	int mMarqueeTime;
-
-	int mLineCount;
 
 	int mLastCursor;
 	CursorState mLastCursorState;
 
-	Alignment mAlignment;
-	float mHorizontalMargin;
-
 	std::function<void(CursorState state)> mCursorChangedCallback;
 
 	// Appearance and layout loaded from the theme.
+	EsTextListOptions* mOptions;
 	std::shared_ptr<Font> mFont;
 	bool mUppercase;
 	std::string mMarqueeText;
 	float mMarqueeTextLength = 0.0f;
-	float mLineSpacing;
-	float mSelectorHeight;
-	float mSelectorOffsetY;
-	unsigned int mSelectorColor;
-	unsigned int mSelectorColorEnd;
-	bool mSelectorColorGradientHorizontal = true;
-	unsigned int mSelectedColor;
-
-	unsigned int mBonusColor;
-	bool mHasBonusColor = false;
-	unsigned int mBonusSelectedColor;
-	bool mHasBonusSelectedColor = false;
-
 	std::string mScrollSound;
 	static const unsigned int COLOR_ID_COUNT = 2;
-	unsigned int mColors[COLOR_ID_COUNT];
 
 	unsigned int mGlowColor;
 	unsigned int mGlowSize;
@@ -168,12 +156,6 @@ class TextListComponent : public IList<TextListData, T>
 	ImageComponent mSelectorImage;
 
 	ScrollbarComponent mScrollbar;
-	float mCameraOffset;
-
-	int mHotRow;
-	int mPressedRow;
-	Vector2i mPressedPoint;
-	int mTimeHoldingButton;
 
 	// Handle pointer types derived from IBindable
 	template <typename U = T>
@@ -197,7 +179,7 @@ class TextListComponent : public IList<TextListData, T>
 #include "components/TextListComponentRender.h"
 #include "components/TextListComponentInput.h"
 #include "components/TextListComponentItems.h"
-#include "components/TextListComponentRange.h"
+#include "components/TextListComponentTemplate.h"
 #include "components/TextListComponentCursor.h"
 #include "components/TextListComponentTheme.h"
 #include "components/TextListComponentMouse.h"

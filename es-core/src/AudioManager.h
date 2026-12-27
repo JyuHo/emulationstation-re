@@ -43,8 +43,7 @@ public:
 	void init();
 	void deinit();
 
-	void registerSound(std::shared_ptr<Sound> & sound);
-	void unregisterSound(std::shared_ptr<Sound> & sound);
+	void registerSound(std::shared_ptr<Sound>& sound);
 
 	void play();
 	std::string getCurrentSongPath() const;

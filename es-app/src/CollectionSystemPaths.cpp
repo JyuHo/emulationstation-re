@@ -14,7 +14,6 @@
 #include "SystemData.h"
 #include "ThemeData.h"
 #include "LocaleES.h"
-#include <pugixml/src/pugixml.hpp>
 #include <fstream>
 #include "Gamelist.h"
 #include "views/gamelist/ISimpleGameListView.h"
@@ -45,13 +44,4 @@ bool CollectionSystemManager::isCustomCollection(const std::string& collectionNa
 		return false;
 
 	return data->second.decl.isCustom;
-}
-
-bool CollectionSystemManager::isDynamicCollection(const std::string& collectionName)
-{
-	auto data = mCustomCollectionSystemsData.find(collectionName);
-	if (data == mCustomCollectionSystemsData.cend())
-		return false;
-
-	return data->second.decl.isCustom && data->second.filteredIndex != nullptr;
 }

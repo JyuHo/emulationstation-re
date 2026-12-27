@@ -4,11 +4,6 @@
 
 #include "scrapers/Scraper.h"
 
-namespace pugi
-{
-class xml_document;
-}
-
 class ArcadeDBScraper : public Scraper
 {
 public:

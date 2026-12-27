@@ -92,41 +92,6 @@ struct Service
   bool enabled;
 };
 
-struct Hotkey
-{
-  std::string button;
-  std::string action;
-  std::string default_action;
-};
-
-struct GlobalHotkey
-{
-  std::string device_fancy_name;
-  std::string device_config;
-  std::string key;
-  std::string action;
-};
-
-struct Keyboardtopad
-{
-  std::string name;
-  std::string config;
-  std::string device_path;
-};
-
-struct KeyboardtopadKey
-{
-  std::string name;
-  std::string value;
-};
-
-struct KeyboardtopadDevice
-{
-  std::string name;
-  std::string type;
-  std::vector<KeyboardtopadKey> keys;
-};
-
 class ApiSystem : public IPdfHandler, public IExternalActivity
 {
 public:
@@ -168,9 +133,7 @@ public:
 
     virtual unsigned long getFreeSpaceGB(std::string mountpoint);
 
-    virtual std::string getFreeSpaceUserInfo();
-    virtual std::string getFreeSpaceSystemInfo();
-    std::string getFreeSpaceInfo(const std::string mountpoint);
+	std::string getFreeSpaceInfo(const std::string mountpoint);
 
 	bool isAlmostFull(const std::string& mountpoint);
 
@@ -179,27 +142,14 @@ public:
 
     std::string getRootPassword();
 
+	std::pair<std::string, int> scrape(BusyComponent* ui);
 
-
-
-
-    std::pair<std::string, int> scrape(BusyComponent* ui);
-
-    virtual bool ping();
+	virtual bool ping();
 	virtual void setReadyFlag(bool ready = true);
 	virtual bool isReadyFlagSet();
 
-
-    virtual bool launchKodi(Window *window);
-    bool launchFileManager(Window *window);
-
-
-    // Gets a list of drives that are safe to unmount.
-    // Returns a vector of strings, each formatted as "DisplayName:MountPath"
-    std::vector<std::string> getEjectableDrives();
-
-    // Executes the eject command for a given mount path.
-    bool ejectDrive(const std::string& mountPath);
+	virtual bool launchKodi(Window* window);
+	bool launchFileManager(Window* window);
 
 	// Merges the specific drive mount path into the ROMs pool
     bool mergeDrive(const std::string& mountPath);
@@ -217,35 +167,25 @@ public:
 
 	virtual std::string getIpAddress();
 
-	// BlueTooth methods
-	virtual bool enableBluetooth();
-	virtual bool disableBluetooth();
-	virtual void startBluetoothLiveDevices(const std::function<void(const std::string)>& func);
-	virtual void stopBluetoothLiveDevices();
-	virtual bool pairBluetoothDevice(const std::string& deviceName);
 	virtual bool connectBluetoothDevice(const std::string& deviceName);
 	virtual bool disconnectBluetoothDevice(const std::string& deviceName);
 	virtual bool removeBluetoothDevice(const std::string& deviceName);
 	virtual bool forgetBluetoothControllers();
-	virtual std::vector<std::string> getPairedBluetoothDeviceList();	
-    virtual bool scanNewBluetooth(const std::function<void(const std::string)>& func = nullptr); // Obsolete
+	virtual bool scanNewBluetooth(const std::function<void(const std::string)>& func = nullptr);   // Obsolete
 
-    std::vector<BiosSystem> getBiosInformations(const std::string system = "");
-    virtual std::vector<std::string> getVideoModes(const std::string output = "");
+	std::vector<BiosSystem> getBiosInformations(const std::string system = "");
+	virtual std::vector<std::string> getVideoModes(const std::string output = "");
 	std::vector<std::string> getCustomRunners();
 
-	virtual std::vector<std::pair<std::string, std::string>> getSystemInformations();   // names and values
+	virtual std::vector<std::string> getSystemInformations();
 
 	/* audio card */
 	bool setAudioOutputDevice(std::string device);
 	std::vector<std::string> getAvailableAudioOutputDevices();
-	std::string getCurrentAudioOutputDevice();
 	bool setAudioOutputProfile(std::string profile);
 	std::vector<std::string> getAvailableAudioOutputProfiles();
-	std::string getCurrentAudioOutputProfile();
 
 	/* video output */
-	std::vector<std::string> getAvailableVideoOutputDevices();
 
 	// Themes
 	virtual std::vector<BatoceraTheme> getBatoceraThemesList();
@@ -258,15 +198,11 @@ public:
 
 	virtual bool unzipFile(const std::string fileName, const std::string destFolder = "", const std::function<bool(const std::string)>& shouldExtract = nullptr);
 
-	int getPdfPageCount(const std::string& fileName) override;
-	std::vector<std::string> extractPdfImages(const std::string& fileName, int pageIndex = -1, int pageCount = 1, int quality = 0) override;
-
-	virtual std::string getRunningArchitecture();
-	virtual std::string getRunningBoard();
+	int getPdfPageCount(const std::string& fileName);
+	std::string extractPdfPage(const std::string& fileName, int page, int dpi) override;   // the picture of the page, empty if it cannot be read
 
 	std::pair<std::string, int> installBatoceraStorePackage(std::string name, const std::function<void(const std::string)>& func = nullptr);
 	std::pair<std::string, int> uninstallBatoceraStorePackage(std::string name, const std::function<void(const std::string)>& func = nullptr);
-
 
 	bool	getBrightness(std::vector<BrightnessDevice>& value);
 	void	setBrightness(BrightnessDevice value);
@@ -292,11 +228,8 @@ public:
 	std::vector<std::string> getWifiNetworks(bool scan = false);
 	std::string getConnectedWifiSsid();
 
-	bool downloadFile(const std::string url, const std::string fileName, const std::string label = "", const std::function<void(const std::string)>& func = nullptr);
-	
 	// Formating
 	int formatDisk(const std::string disk, const std::string format, const std::function<void(const std::string)>& func = nullptr);
-
 
 	virtual std::vector<std::string> getRetroachievementsSoundsList();
 	virtual std::vector<std::string> getVideoFilterList(const std::string& systemName, const std::string& emulator, const std::string& core);
@@ -319,46 +252,28 @@ public:
 	bool isPlaneMode() override;
 	bool isReadPlaneModeSupported() override;
 
-
-  	virtual std::vector<Hotkey> getJoysticksHotkeys();
-        virtual std::vector<std::string> getJoysticksHotkeysValues();
-        virtual void setJoysticksHotkeys(const std::vector<Hotkey>& hotkeys);
-
-      	virtual std::vector<GlobalHotkey> detectGlobalHotkeys();
-      	virtual std::vector<std::string> getGlobalHotkeysValues();
-    	virtual std::vector<GlobalHotkey> getGlobalHotkeys();
-      	virtual void removeGlobalHotkey(const std::string& config, const std::string& key);
-    	virtual void setGlobalHotkey(const std::string& config, const std::string& key, const std::string& action);
-
-      	virtual std::vector<Keyboardtopad> getKeyboardtopads();
-      	virtual std::vector<KeyboardtopadDevice> getKeyboardtopadDevices(std::string config);
-      	virtual std::vector<KeyboardtopadKey> getKeyboardtopadKeyValues();
-      	virtual std::string detectEvKey(const std::string& device_path);
-      	virtual void saveKeyboardtopads(Keyboardtopad ktp, const std::vector<KeyboardtopadDevice>& ktp_devices);
-
-
 	virtual bool nfc_is_available();
 	virtual bool nfc_write(const std::string& game);
 
-protected:
+  protected:
 	ApiSystem();
 
-	virtual bool executeScript(const std::string command);  
+	virtual bool executeScript(const std::string command);
 	virtual std::pair<std::string, int> executeScript(const std::string command, const std::function<void(const std::string)>& func);
 	virtual std::vector<std::string> executeEnumerationScript(const std::string command);
 	// Same, but runs args[0] with its arguments directly, without a shell: for file paths
 	std::vector<std::string> executeEnumerationCommand(const std::vector<std::string>& args);
 	virtual bool downloadGitRepository(const std::string& url, const std::string& branch, const std::string& fileName, const std::string& label, const std::function<void(const std::string)>& func, int64_t defaultDownloadSize = 0);
 	virtual std::string getGitRepositoryDefaultBranch(const std::string& url);
-		
+
 	virtual std::string getThemesUrl();
 
-    static ApiSystem* instance;
+	static ApiSystem* instance;
 
-    void launchExternalWindow_before(Window *window);
-    void launchExternalWindow_after(Window *window);
+	void launchExternalWindow_before(Window* window);
+	void launchExternalWindow_after(Window* window);
 
-private:
+  private:
 	static LED_TYPE mSystemLedType;
 };
 

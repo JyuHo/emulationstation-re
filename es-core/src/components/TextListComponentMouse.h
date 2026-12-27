@@ -2,140 +2,104 @@
 
 #include "components/TextListComponent.h"
 
+namespace TextListMouse
+{
+	struct Pointer
+	{
+		int x;
+		int y;
+		const Transform4x4f& trans;
+	};
+
+	inline bool isUnder(void* context, const float* area)
+	{
+		const Pointer& pointer = *static_cast<const Pointer*>(context);
+		Transform4x4f trans = pointer.trans;
+		trans.translate(area[0], area[1]);
+		return Renderer::getScreenRect(trans, Vector2f(area[2], area[3]), true).contains(pointer.x, pointer.y);
+	}
+}   // namespace TextListMouse
+
 template <typename T>
-// Hit testing resolves the row under the pointer and remembers the mouse
-// capture state used by dragging.
+// Hit testing resolves the row under the pointer.
 bool TextListComponent<T>::hitTest(int x, int y, Transform4x4f& parentTransform, std::vector<GuiComponent*>* pResult)
 {
 	Transform4x4f trans = parentTransform * getTransform();
 
-	bool ret = false;
-
-	mHotRow = -1;
+	es_text_list_point(state(), nullptr, nullptr);
 
 	auto rect = Renderer::getScreenRect(trans, getSize(), true);
-	if (x != -1 && y != -1 && rect.contains(x, y))
-	{
-		ret = true;
+	if (x == -1 || y == -1 || !rect.contains(x, y))
+		return false;
 
-		Transform4x4f ti = trans;
-		ti.translate(0, -mCameraOffset);
+	TextListMouse::Pointer pointer = { x, y, trans };
+	updateRows();
+	es_text_list_point(state(), &pointer, TextListMouse::isUnder);
 
-		float ry = 0;
-		float rowHeight = getRowHeight();
-		Vector2f itemSize(getSize().x(), rowHeight);
+	if (pResult != nullptr)
+		pResult->push_back(this);
 
-		for (unsigned int i = 0; i < mEntries.size(); i++)
-		{
+	trans.translate(0, -es_text_list_camera(state()));
 
-			if (ry - mCameraOffset + rowHeight >= 0)
-			{
-				rect = Renderer::getScreenRect(ti, itemSize, true);
-				if (rect.contains(x, y))
-				{
-					mHotRow = i;
-					break;
-				}
-			}
+	for (int i = 0; i < (int)getChildCount(); i++)
+		getChild(i)->hitTest(x, y, trans, pResult);
 
-			ti.translate(0, rowHeight);
-			ry += rowHeight;
-			if (ry - mCameraOffset > mSize.y())
-				break;
-		}
-
-		if (pResult != nullptr)
-			pResult->push_back(this);
-
-		trans.translate(0, -mCameraOffset);
-
-		for (int i = 0; i < (int)getChildCount(); i++)
-			ret |= getChild(i)->hitTest(x, y, trans, pResult);
-	}
-
-	return ret;
+	return true;
 }
 
 template <typename T>
 // A left click selects a row or starts a drag; releasing without dragging
-// activates the row through the regular input path.
+// activates the row that was already selected through the regular input path.
 bool TextListComponent<T>::onMouseClick(int button, bool pressed, int x, int y)
 {
-	if (button == 1)
+	if (button != 1)
+		return false;
+
+	updateRows();
+	if (pressed)
 	{
-		mTimeHoldingButton = -1;
-
-		if (pressed)
+		const int row = es_text_list_press(state(), y);
+		if (row >= 0)
 		{
-			if (mHotRow == mCursor)
-				mPressedRow = mHotRow;
-			else
-				mPressedRow = -1;
-
-			if (mHotRow >= 0)
-			{
-				float camOffset = mCameraOffset;
-				mCursor = mHotRow;
-				onCursorChanged(CURSOR_STOPPED);
-				mCameraOffset = camOffset;
-
-				mTimeHoldingButton = 0;
-			}
-
-			mPressedPoint = Vector2i(x, y);
-			mWindow->setMouseCapture(this);
-		}
-		else if (mWindow->hasMouseCapture(this))
-		{
-			mWindow->releaseMouseCapture();
-
-			auto row = mPressedRow;
-			mPressedRow = -1;
-			mPressedPoint = Vector2i(-1, -1);
-			mTimeHoldingButton = -1;
-
-			if (row == mHotRow && mCursor == row)
-				InputManager::getInstance()->sendMouseClick(mWindow, 1);
+			// the rows stay where they are
+			const float camera = es_text_list_camera(state());
+			mCursor = row;
+			onCursorChanged(CURSOR_STOPPED);
+			es_text_list_set_camera(state(), camera);
 		}
 
-		return true;
+		mWindow->setMouseCapture(this);
 	}
+	else if (mWindow->hasMouseCapture(this))
+	{
+		mWindow->releaseMouseCapture();
 
-	return false;
+		if (es_text_list_release(state()))
+			InputManager::getInstance()->sendMouseClick(mWindow, 1);
+	}
+	else
+		es_text_list_stop_press(state());
+
+	return true;
 }
 
 template <typename T>
 // Dragging scrolls the list by the vertical distance since the last event.
 void TextListComponent<T>::onMouseMove(int x, int y)
 {
-	if (mPressedPoint.x() != -1 && mPressedPoint.y() != -1 && mWindow->hasMouseCapture(this))
-	{
-		mTimeHoldingButton = -1;
-		mHotRow = -1;
+	if (!mWindow->hasMouseCapture(this))
+		return;
 
-		float yOffset = getRowHeight() * mEntries.size();
-		yOffset -= getSize().y();
-		if (yOffset <= 0)
-			return;
-
-		mCameraOffset += mPressedPoint.y() - y;
-
-		if (mCameraOffset < 0)
-			mCameraOffset = 0;
-
-		if (mCameraOffset > yOffset)
-			mCameraOffset = yOffset;
-
-		mPressedPoint = Vector2i(x, y);
-	}
+	updateRows();
+	es_text_list_drag(state(), y);
 }
 
 template <typename T>
 bool TextListComponent<T>::onMouseWheel(int delta)
 {
 	listInput(-delta);
-	mScrollVelocity = 0;
-	mTimeHoldingButton = -1;
-	mHotRow = -1;
+	mScroll.velocity = 0;
+	es_text_list_stop_press(state());
+	es_text_list_point(state(), nullptr, nullptr);
 	return true;
 }

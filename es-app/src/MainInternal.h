@@ -16,8 +16,7 @@ extern bool enable_startup_game;
 
 // Startup steps and modes, kept out of main() so that each file has one responsibility.
 bool parseArgs(int argc, char* argv[]);
-bool parseDisplayArgs(int argc, char* argv[]);
-bool parseSystemArgs(int argc, char* argv[]);
+void printHelp();
 bool verifyHomeFolderExists();
 bool loadSystemConfigFile(Window* window, const char** errorString);
 int setLocale(char* argv1);

@@ -5,16 +5,15 @@
 #include "bezels/TheBezelProject.h"
 #include "ContentInstaller.h"
 
-template<typename T>
-class OptionListComponent;
-
 class GuiBezelProjectEntry : public ComponentGrid
 {
 public:
 	GuiBezelProjectEntry(Window* window, bezelproject::Entry& entry);
 
-	bool isInstallPending() { return mIsPending; }
-	bezelproject::Entry& getEntry() { return mEntry; }
+	bool isInstallPending()
+	{
+		return mIsPending;
+	}
 	virtual void setColor(unsigned int color);
 
 private:
@@ -39,16 +38,17 @@ public:
 
 	void OnContentInstalled(int contentType, std::string contentName, bool success) override;
 private:
-	void processBezel(bezelproject::Entry name);
+  void processBezel(const bezelproject::Entry& bezel);
+  void removeBezels(const std::string& system);
+  void setInstalled(const std::string& system, bool isInstalled);
 
-	void setInstalled(const std::string& system, bool isInstalled);
-	void loadBezelsAsync();
-	void loadList();
+  void loadBezelsAsync();
+  void loadList();
 
-	void centerWindow();
+  void centerWindow();
 
-	int			  mReloadList;
-	MenuComponent mMenu;	
+  int mReloadList;
+  MenuComponent mMenu;
 
-	std::vector<bezelproject::Entry> mBezels;
+  std::vector<bezelproject::Entry> mBezels;
 };

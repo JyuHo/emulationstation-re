@@ -12,17 +12,9 @@
 #define PADDING_PX			(Renderer::getScreenWidth()*0.006)
 #define PADDING_BAR			(Renderer::isSmallScreen() ? Renderer::getScreenWidth()*0.02 : Renderer::getScreenWidth()*0.006)
 
-#define VISIBLE_TIME		2650
-#define FADE_TIME			250
-#define CHECKVOLUMEDELAY	40
-
 VolumeInfoComponent::VolumeInfoComponent(Window* window, bool actionLine)
 	: GuiComponent(window)
 {
-	mDisplayTime = -1;
-	mVolume = -1;
-	mCheckTime = 0;
-
 	auto theme = ThemeData::getMenuTheme();	
 
 	auto font = theme->TextSmall.font;
@@ -72,64 +64,40 @@ void VolumeInfoComponent::update(int deltaTime)
 
 	if (!Settings::VolumePopup())
 	{
-		mDisplayTime = -1;
+		mVolume.shown = -1;
 		return;
 	}
 
-	if (mDisplayTime >= 0)
+	if (es_volume_wait(&mVolume, deltaTime) && isVisible())
 	{
-		mDisplayTime += deltaTime;
-		if (mDisplayTime > VISIBLE_TIME + FADE_TIME)
-		{
-			mDisplayTime = -1;
-
-			if (isVisible())
-			{
-				setVisible(false);
-				PowerSaver::resume();
-			}
-		}
+		setVisible(false);
+		PowerSaver::resume();
 	}
 
-	mCheckTime += deltaTime;
-	if (mCheckTime < CHECKVOLUMEDELAY)
+	if (!es_volume_is_check_time(&mVolume, deltaTime))
 		return;
 
-	mCheckTime = 0;
+	const int volume = VolumeControl::getInstance()->getVolume();
+	if (volume == mVolume.level)
+		return;
 
-	int volume = VolumeControl::getInstance()->getVolume();
-	if (volume != mVolume)
+	mLabel->setText(volume == 0 ? "X" : std::to_string(volume) + "%");
+
+	if (es_volume_set(&mVolume, volume) && !isVisible())
 	{
-		bool firstTime = (mVolume < 0);
-
-		mVolume = volume;
-
-		if (mVolume == 0)
-			mLabel->setText("X");
-		else
-			mLabel->setText(std::to_string(mVolume) + "%");
-
-		if (!firstTime)
-		{
-			mDisplayTime = 0;
-
-			if (!isVisible())
-			{
-				setVisible(true);
-				PowerSaver::pause();
-			}
-		}
+		setVisible(true);
+		PowerSaver::pause();
 	}
 }
 
 void VolumeInfoComponent::render(const Transform4x4f& parentTrans)
 {
-	if (!mVisible || mDisplayTime < 0)
+	if (!mVisible || mVolume.shown < 0)
 		return;
 
 	auto theme = ThemeData::getMenuTheme();
 
-	int opacity = 255 - Math::max(0, (mDisplayTime - VISIBLE_TIME) * 255 / FADE_TIME);
+	int opacity = es_volume_opacity(&mVolume);
 	setOpacity(opacity);
 	setScale(opacity / 255.0f);
 
@@ -145,6 +113,6 @@ void VolumeInfoComponent::render(const Transform4x4f& parentTrans)
 	
 	Renderer::drawRect(x, y, w, h, (theme->Text.color & 0xFFFFFF00) | (opacity / 2));
 
-	float px = (h*mVolume) / 100;
+	float px = (h * mVolume.level) / 100;
 	Renderer::drawRect(x, y + h - px, w, px, (theme->TextSmall.color & 0xFFFFFF00) | opacity);
 }

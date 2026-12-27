@@ -2,107 +2,88 @@
 
 #include "CollectionSystemManager.h"
 #include "FileData.h"
-#include "FileFilterIndex.h"
 #include "Gamelist.h"
 #include "Genres.h"
 #include "LocaleES.h"
+#include "MetaDataInternal.h"
 #include "SystemData.h"
 #include "Window.h"
 #include "guis/GuiMsgBox.h"
 #include "scrapers/Scraper.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 
-#include <set>
-
-bool GuiMetaDataEd::isStatistic(const std::string& name)
+// As the game keeps it
+static std::string kept(MetaDataId id, const std::string& shown)
 {
-	for (const auto& in : mMetaDataDecl)
-		if (in.key == name && in.isStatistic)
-			return true;
-
-	return false;
+	const EsMetadataHost host = MetaDataDetail::host();
+	std::string kept;
+	es_metadata_kept(id, Utils::RustText::view(shown), &host, &kept, Utils::RustText::append);
+	return kept;
 }
 
-bool GuiMetaDataEd::save()
+void GuiMetaDataEd::save(const std::function<void()>& done)
 {
-	std::set<std::string> externalFilesToCopy;
-
-	auto performSave = [this](std::set<std::string> filesToCopy)
+	const std::string root = mMetaData->getRelativeRootPath();
+	std::set<std::string> outside;
+	for (const Row& row : mRows)
 	{
-		// remove game from index
-		mScraperParams.system->removeFromIndex(mScraperParams.game);
-
-		for (unsigned int i = 0; i < mEditors.size(); i++)
-		{
-			std::shared_ptr<GuiComponent> ed = mEditors.at(i);
-
-			const std::string key = ed->getTag();
-			if (isStatistic(key) || key == "genre")
-				continue;
-
-			std::string val = valueOf(ed);
-			if (!isChanged(key, val))
-				continue;
-
-			if (key == "genres")
-				mMetaData->set("genre", Genres::genreStringFromIds(Utils::String::split(val, ',', true), false));
-
-			if (mMetaData->getType(key) == MD_PATH && !val.empty() && filesToCopy.find(val) != filesToCopy.cend())
-			{
-				auto rootPath = mMetaData->getRelativeRootPath();
-				auto sourceFile = Utils::FileSystem::resolveRelativePath(val, rootPath, true);
-
-				auto destFile = Scraper::getSaveAsPath(mScraperParams.game, mMetaData->getId(key), Utils::FileSystem::getExtension(sourceFile));
-
-				if (Utils::FileSystem::copyFile(sourceFile, destFile))
-					val = destFile;
-			}
-
-			mMetaData->set(key, val);
-		}
-
-		// enter game in index
-		mScraperParams.system->addToIndex(mScraperParams.game);
-		mScraperParams.game->importP2k(mScrappedPk2);
-
-		if (mSavedCallback)
-			mSavedCallback();
-
-		saveToGamelistRecovery(mScraperParams.game);
-
-		// update respective Collection Entries
-		CollectionSystemManager::get()->refreshCollectionSystems(mScraperParams.game);
-	};
-
-	for (unsigned int i = 0; i < mEditors.size(); i++)
-	{
-		std::shared_ptr<GuiComponent> ed = mEditors.at(i);
-		auto key = ed->getTag();
-		if (isStatistic(key))
+		const std::string value = mMetaData->getType(row.id) == MD_PATH ? kept(row.id, row.value()) : "";
+		if (value.empty())
 			continue;
 
-		auto val = ed->getValue();
-		if (mMetaData->getType(key) == MD_PATH && !val.empty())
-		{
-			auto root = mMetaData->getRelativeRootPath();
-			auto abs = Utils::FileSystem::resolveRelativePath(val, root, true);
-
-			auto cur = mMetaData->get(key, true);
-			if (abs != cur && !Utils::String::startsWith(abs, root))
-				externalFilesToCopy.insert(val);
-		}
+		const std::string path = Utils::FileSystem::resolveRelativePath(value, root, true);
+		if (path != mMetaData->get(row.id) && !Utils::String::startsWith(path, root))
+			outside.insert(value);
 	}
 
-	if (externalFilesToCopy.size())
+	const auto keepAndLeave = [this, done](const std::set<std::string>& filesToCopy)
 	{
-		mWindow->pushGui(new GuiMsgBox(mWindow, _("SOME FILES YOU LINKED ARE LOCATED OUTSIDE THE GAMELIST PATH.\nDO YOU WANT TO USE A COPY OF THESE FILES RELATIVE TO THE GAMELIST ?"), _("YES"), [this, performSave, externalFilesToCopy]
-		    { performSave(externalFilesToCopy); delete this; }, _("NO"), [this, performSave]
-		    { performSave(std::set<std::string>()); delete this; }, _("CANCEL"), nullptr, ICON_QUESTION));
-
-		return false;
+		keep(filesToCopy);
+		done();
+	};
+	if (outside.empty())
+	{
+		keepAndLeave({});
+		return;
 	}
 
-	performSave(externalFilesToCopy);
-	return true;
+	mWindow->pushGui(new GuiMsgBox(mWindow, _("SOME FILES YOU LINKED ARE LOCATED OUTSIDE THE GAMELIST PATH.\nDO YOU WANT TO USE A COPY OF THESE FILES RELATIVE TO THE GAMELIST ?"), _("YES"), [keepAndLeave, outside]
+	    { keepAndLeave(outside); }, _("NO"), [keepAndLeave]
+	    { keepAndLeave({}); }, _("CANCEL"), nullptr, ICON_QUESTION));
+}
+
+// The path itself if it cannot be copied
+static std::string copyOf(FileData* game, MetaDataId id, const std::string& path, const std::string& root)
+{
+	const std::string source = Utils::FileSystem::resolveRelativePath(path, root, true);
+	const std::string copy = Scraper::getSaveAsPath(game, id, Utils::FileSystem::getExtension(source));
+	return Utils::FileSystem::copyFile(source, copy) ? copy : path;
+}
+
+void GuiMetaDataEd::keep(const std::set<std::string>& filesToCopy)
+{
+	mScraperParams.system->removeFromIndex(mScraperParams.game);
+
+	for (const Row& row : mRows)
+	{
+		if (!isChanged(row))
+			continue;
+
+		const std::string value = kept(row.id, row.value());
+		const bool isCopied = mMetaData->getType(row.id) == MD_PATH && filesToCopy.count(value) > 0;
+		if (row.id == MetaDataId::GenreIds)
+			mMetaData->set(MetaDataId::Genre, Genres::genreStringFromIds(Utils::String::split(value, ',', true), false));
+		mMetaData->set(row.id, isCopied ? copyOf(mScraperParams.game, row.id, value, mMetaData->getRelativeRootPath()) : value);
+	}
+
+	mScraperParams.system->addToIndex(mScraperParams.game);
+	mScraperParams.game->importP2k(mScrappedPk2);
+
+	if (mSavedCallback)
+		mSavedCallback();
+
+	saveToGamelistRecovery(mScraperParams.game);
+	CollectionSystemManager::get()->refreshCollectionSystems(mScraperParams.game);
 }

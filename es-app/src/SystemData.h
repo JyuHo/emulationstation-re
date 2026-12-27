@@ -9,7 +9,7 @@
 #include <vector>
 #include <map>
 #include <set>
-#include <pugixml/src/pugixml.hpp>
+#include "utils/XmlNode.h"
 #include <unordered_map>
 #include <unordered_set>
 #include "FileFilterIndex.h"
@@ -163,8 +163,6 @@ class SystemData : public IKeyboardMapContainer, public IBindable
 	bool hasGamelist() const;
 	std::string getThemePath() const;
 
-	unsigned int getGameCount() const;
-
 	GameCountInfo* getGameCountInfo();
 	void updateDisplayedGameCount();
 
@@ -218,10 +216,6 @@ class SystemData : public IKeyboardMapContainer, public IBindable
 	void loadTheme();
 
 	FileFilterIndex* getIndex(bool createIndex);
-	void setIndex(FileFilterIndex* index)
-	{
-		mFilterIndex = index;
-	}
 
 	void deleteIndex();
 
@@ -255,7 +249,7 @@ class SystemData : public IKeyboardMapContainer, public IBindable
 			mFilterIndex->setUIModeFilters();
 	}
 
-	std::vector<EmulatorData> getEmulators()
+	const std::vector<EmulatorData>& getEmulators() const
 	{
 		return mEmulators;
 	}
@@ -303,7 +297,6 @@ class SystemData : public IKeyboardMapContainer, public IBindable
 	std::string getDefaultCore(const std::string& emulatorName = "");
 
 	std::string getLaunchCommand(const std::string& emulatorName, const std::string& coreName);
-	std::vector<std::string> getCoreNames(const std::string& emulatorName);
 
 	bool isCurrentFeatureSupported(EmulatorFeatures::Features feature);
 	bool isFeatureSupported(std::string emulatorName, std::string coreName, EmulatorFeatures::Features feature);
@@ -319,7 +312,6 @@ class SystemData : public IKeyboardMapContainer, public IBindable
 	}
 
 	static SystemData* loadSystem(const std::string& systemName, bool fullMode = true);
-	static std::map<std::string, std::string> getKnownSystemNames();
 
 	bool hasKeyboardMapping() override;
 	KeyMappingFile getKeyboardMapping() override;
@@ -370,8 +362,8 @@ class SystemData : public IKeyboardMapContainer, public IBindable
 	void setIsGameSystemStatus();
 	void removeMultiDiskContent(std::unordered_map<std::string, FileData*>& fileMap);
 
-	static SystemData* loadSystem(pugi::xml_node system, bool fullMode = true);
-	static void loadAdditionnalConfig(pugi::xml_node& srcSystems);
+	static SystemData* loadSystem(const Utils::Xml::Node& system, bool fullMode = true);
+	static void loadAdditionnalConfig(Utils::Xml::Node& srcSystems);
 
 	FileFilterIndex* mFilterIndex;
 

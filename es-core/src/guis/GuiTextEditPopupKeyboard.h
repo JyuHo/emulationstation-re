@@ -1,55 +1,36 @@
-#include "GuiComponent.h"
-
 #include "components/NinePatchComponent.h"
 #include "components/ButtonComponent.h"
 #include "components/ComponentGrid.h"
+#include "components/RustComponent.h"
 #include "components/TextEditComponent.h"
 #include "components/TextComponent.h"
+#include "es_rust_typing.h"
 
 #include <functional>
 #include <string>
 #include <vector>
 
-class GuiTextEditPopupKeyboard : public GuiComponent
+// A window to type a text with a keyboard on the screen. Rust has the keys and what they do:
+// rust/es-utils/src/text_keyboard.rs
+class GuiTextEditPopupKeyboard : public RustComponent
 {
   public:
 	GuiTextEditPopupKeyboard(Window* window, const std::string& title, const std::string& initValue,
 	    const std::function<void(const std::string&)>& okCallback, bool multiLine, const std::string& acceptBtnText = "OK");
 
 	bool input(InputConfig* config, Input input) override;
-	// void update(int deltatime) override;
 	void onSizeChanged() override;
 	std::vector<HelpPrompt> getHelpPrompts() override;
 
   private:
-	class KeyboardButton
-	{
-	  public:
-		std::shared_ptr<ButtonComponent> button;
-		const std::string key;
-		const std::string shiftedKey;
-		const std::string altedKey;
-		const std::string altedShiftedKey;
-		KeyboardButton(const std::shared_ptr<ButtonComponent> b, const std::string& k, const std::string& sk, const std::string& ak, const std::string& ask) : button(b), key(k), shiftedKey(sk), altedKey(ak), altedShiftedKey(ask) {};
-	};
-
-	std::shared_ptr<ButtonComponent> makeButton(const std::string& key, const std::string& shiftedKey, const std::string& altedKey, const std::string& altedShiftedKey);
-	std::vector<KeyboardButton> keyboardButtons;
-
 	void setupLayout(const std::string& title, const std::string& initValue);
 	void buildKeyboard();
-	void buildKeyboardRow(const std::vector<std::vector<const char*>>& layout, unsigned int group);
-	std::shared_ptr<ButtonComponent> createKeyboardButton(const std::string& key, const std::string& shiftedKey, const std::string& altedKey, const std::string& altedShiftedKey);
-	void normalizeKeyLabels(std::string& key, std::string& shiftedKey, std::string& altedKey, std::string& altedShiftedKey);
 	void finishLayout();
 
-	std::shared_ptr<ButtonComponent> mShiftButton;
-	std::shared_ptr<ButtonComponent> mAltButton;
-
-	void toggleKeyState(bool& state, std::shared_ptr<ButtonComponent>& button);
-	void updateKeyboardButtons();
+	std::shared_ptr<ButtonComponent> makeButton(size_t index, const EsTypingKey& key);
+	void pressKey(size_t index);
+	void updateKeys();   // once shift or alt has changed
 	void shiftKeys();
-	void altKeys();
 
 	NinePatchComponent mBackground;
 	ComponentGrid mGrid;
@@ -57,10 +38,9 @@ class GuiTextEditPopupKeyboard : public GuiComponent
 	std::shared_ptr<TextComponent> mTitle;
 	std::shared_ptr<TextEditComponent> mText;
 	std::shared_ptr<ComponentGrid> mKeyboardGrid;
+	std::vector<std::shared_ptr<ButtonComponent>> mKeys;
 
 	std::function<void(const std::string&)> mOkCallback;
 
 	bool mMultiLine;
-	bool mShift = false;
-	bool mAlt = false;
 };

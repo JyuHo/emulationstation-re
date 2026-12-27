@@ -8,9 +8,9 @@
 #include <string>
 #include <vector>
 #include <map>
-#include <pugixml/src/pugixml.hpp>
 
 #include "utils/VectorEx.h"
+#include "utils/XmlNode.h"
 
 struct CustomFeatureChoice
 {
@@ -18,6 +18,7 @@ struct CustomFeatureChoice
 	std::string value;
 };
 
+// An option of the menus, for the games of an emulator
 struct CustomFeature
 {
 	CustomFeature()
@@ -46,6 +47,7 @@ struct CustomFeature
 
 struct EmulatorData;
 
+// The options of the files es_features*.cfg, that are read in Rust (rust/es-utils/src/emulator_features.rs)
 class CustomFeatures : public VectorEx<CustomFeature>
 {
   public:
@@ -53,7 +55,9 @@ class CustomFeatures : public VectorEx<CustomFeature>
 
 	static bool FeaturesLoaded;
 
+	// The ones that the emulators refer to
 	static CustomFeatures SharedFeatures;
+	// The ones for all the games
 	static CustomFeatures GlobalFeatures;
 
 	static std::map<std::string, EmulatorData> EmulatorFeatures;
@@ -65,30 +69,14 @@ class CustomFeatures : public VectorEx<CustomFeature>
 	bool hasGlobalFeature(const std::string& name) const;
 
   private:
-	static CustomFeatures loadCustomFeatures(pugi::xml_node node);
-	static bool loadSharedFeature(pugi::xml_node featureNode, CustomFeature& feature);
-	static bool loadFeatureNode(pugi::xml_node featureNode, CustomFeature& feature);
-
-	static void loadAdditionnalFeatures(pugi::xml_node& srcSystems);
-	static void loadAdditionalFeaturesFile(pugi::xml_node& srcSystems, const std::string& path);
-	static void mergeSharedFeatures(pugi::xml_node& srcSystems, pugi::xml_node systemList);
-	static void mergeGlobalFeatures(pugi::xml_node& srcSystems, pugi::xml_node systemList);
-
-	static void importXmlElements(pugi::xml_node& from, const std::string& elementName, pugi::xml_node& to, const std::string& remplacementKey = "");
-
-	static void loadEmulator(pugi::xml_node emulator);
-	static void loadEmulatorFeatures(EmulatorData& emul, pugi::xml_node emulator);
-	static void loadEmulatorCores(EmulatorData& emul, pugi::xml_node emulator);
-	static void loadCore(EmulatorData& emul, pugi::xml_node coreNode, const std::string& coreName);
-	static void loadCoreSystems(EmulatorData& emul, pugi::xml_node coreNode, const std::string& coreName);
-	static void loadCoreSystem(EmulatorData& emul, pugi::xml_node systemNode, const std::string& coreName, const std::string& systemName);
-	static void loadEmulatorSystems(EmulatorData& emul, pugi::xml_node emulator);
-	static void loadEmulatorSystem(EmulatorData& emul, pugi::xml_node systemNode, const std::string& systemName);
+	static void loadAdditionnalFeatures(Utils::Xml::Node& srcSystems);
+	static void loadAdditionalFeaturesFile(Utils::Xml::Node& srcSystems, const std::string& path);
 };
 
 class EmulatorFeatures
 {
   public:
+	// The same numbers as in rust/es-utils/src/emulator_features.rs
 	enum Features
 	{
 		none = 0,
@@ -115,13 +103,12 @@ class EmulatorFeatures
 
 		all = 0x0FFFFFFF
 	};
-
-	static Features parseFeatures(const std::string& features);
 };
 
 EmulatorFeatures::Features operator|(EmulatorFeatures::Features a, EmulatorFeatures::Features b);
 EmulatorFeatures::Features operator&(EmulatorFeatures::Features a, EmulatorFeatures::Features b);
 
+// What an emulator or a core has for the games of one system only
 struct SystemFeature
 {
 	SystemFeature()

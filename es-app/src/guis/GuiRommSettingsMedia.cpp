@@ -1,110 +1,69 @@
 #include "guis/GuiRommSettings.h"
+#include "guis/GuiRommSettingsSwitches.h"
 
-#include "components/OptionListComponent.h"
-#include "components/SwitchComponent.h"
 #include "LocaleES.h"
 #include "SystemConf.h"
-#include "views/ViewController.h"
 #include "Window.h"
-
-#include "romm/RommConfig.h"
-#include "romm/RommMedia.h"
+#include "es_rust.h"
+#include "guis/SettingsRowRomm.h"
 #include "romm/RommMediaCache.h"
-#include "romm/RommSync.h"
-
-#include <cstdio>
+#include "utils/RustText.h"
+#include "views/ViewController.h"
 
 using namespace Romm;
 
 namespace
 {
-	std::string cacheSizeText(unsigned long long bytes)
+	// The medias of the library, or the ones that come with a downloaded game
+	void openMediaSwitches(Window* window, bool isLibrary)
 	{
-		char buf[32];
-		if (bytes >= 1024ULL * 1024ULL * 1024ULL)
-			snprintf(buf, sizeof(buf), "%.1f GB", bytes / (1024.0 * 1024.0 * 1024.0));
-		else
-			snprintf(buf, sizeof(buf), "%.0f MB", bytes / (1024.0 * 1024.0));
+		const RommConfig config = RommConfig::load();
+		const std::string prefix = isLibrary ? CONF_SYNC_PREFIX : CONF_WITHROM_PREFIX;
 
-		return buf;
+		std::vector<RommSwitches::Item> items;
+		RommSwitches::States before;
+		for (const auto& media : allMedia())
+		{
+			if (media.imageOnly)
+				continue;
+			const bool isOn = isLibrary ? config.syncs(media.type) : config.withRom(media.type);
+			items.push_back({ prefix + media.key, _(media.label.c_str()), "", isOn });
+			before.emplace_back(prefix + media.key, isOn);
+		}
+
+		RommSwitches::open(window, isLibrary ? _("SYNC FROM LIBRARY") : _("DOWNLOAD ALONG WITH ROM"), items, [isLibrary, before](const RommSwitches::States& states)
+		    {
+			// Written even when off, so the legacy keys and the default cover no longer apply
+			for (const auto& [setting, isOn] : states)
+				SystemConf::getInstance()->set(setting, isOn ? "1" : "0");
+			if (isLibrary && states != before)
+				followRommChange(EsRowAfter::RommMedias); });
+	}
+
+	std::string cacheText()
+	{
+		const RommConfig config = RommConfig::load();
+		const unsigned long long used = mediaCacheUsage(config.baseUrl());
+		std::string text = _("USED") + ": ";
+		es_romm_cache_use(used, mediaCacheLimit(config, used), &text, Utils::RustText::append);
+		return text;
 	}
 }   // namespace
 
 void GuiRommSettings::openMedia()
 {
 	Window* window = mWindow;
-	RommConfig config = RommConfig::load();
+	auto page = new GuiSettings(window, _("MEDIA"));
 
-	auto gui = new GuiSettings(window, _("MEDIA").c_str());
+	SettingsPartLinks links;
+	links.open = [window](EsRowAction action)
+	{ openMediaSwitches(window, action == EsRowAction::RommLibraryMedias); };
+	links.about[CONF_CACHE_SIZE] = cacheText();
+	page->addPart(EsSettingsPart::RommMedia, links);
 
-	gui->addEntry(_("SYNC FROM LIBRARY"), true, [this]
-	    { openMediaSelection(true); });
-	gui->addEntry(_("DOWNLOAD ALONG WITH ROM"), true, [this]
-	    { openMediaSelection(false); });
-
-	auto imageList = std::make_shared<OptionListComponent<std::string>>(window, _("IMAGE SHOWN"), false);
-	imageList->add(_("AUTOMATIC"), IMAGE_AUTOMATIC, config.image == IMAGE_AUTOMATIC);
-
-	bool found = config.image == IMAGE_AUTOMATIC;
-	for (const auto& m : allMedia())
-	{
-		if (!m.canBeImage)
-			continue;
-
-		imageList->add(_(m.label), m.key, config.image == m.key);
-		found = found || config.image == m.key;
-	}
-
-	if (!found)
-		imageList->selectFirstItem();
-
-	gui->addWithDescription(_("IMAGE SHOWN"),
-	    _("Automatic: the cover, else the large cover, a screenshot, the title screen..."), imageList);
-
-	std::string beforeImage = config.image;
-	gui->addSaveFunc([window, imageList, beforeImage]
+	page->addSaveFunc([window, page]
 	    {
-		std::string image = imageList->getSelected();
-		if (image == beforeImage)
-			return;
-
-		SystemConf::getInstance()->set(CONF_IMAGE, image);
-		SystemConf::getInstance()->saveSystemConf();
-
-		if (RommConfig::load().isUsable())
-			RommSync::requestSync(false);
-
-		window->postToUiThread([window] { ViewController::reloadAllGames(window, false); }); });
-
-	unsigned long long usage = mediaCacheUsage(config.baseUrl());
-	unsigned long long limit = mediaCacheLimit(config, usage);
-	std::string used = _("USED") + ": " + cacheSizeText(usage) +
-	    (limit == ~0ULL ? std::string() : " / " + cacheSizeText(limit));
-
-	auto sizeList = std::make_shared<OptionListComponent<std::string>>(window, _("MEDIA CACHE SIZE"), false);
-	sizeList->add(_("AUTOMATIC"), "auto", config.cacheSize == "auto");
-	for (auto gb : { 1, 2, 5, 10, 20, 50 })
-		sizeList->add(std::to_string(gb) + " GB", std::to_string(gb * 1024), config.cacheSize == std::to_string(gb * 1024));
-	sizeList->add(_("UNLIMITED"), "unlimited", config.cacheSize == "unlimited");
-
-	if (!sizeList->hasSelection())
-		sizeList->selectFirstItem();
-
-	gui->addWithDescription(_("MEDIA CACHE SIZE"), used, sizeList);
-
-	std::string beforeSize = config.cacheSize;
-	gui->addSaveFunc([sizeList, beforeSize]
-	    {
-		    std::string size = sizeList->getSelected();
-		    if (size == beforeSize)
-			    return;
-
-		    SystemConf::getInstance()->set(CONF_CACHE_SIZE, size);
-		    SystemConf::getInstance()->saveSystemConf();
-
-		    if (RommConfig::load().isUsable())
-			    RommSync::requestSync(false);   // applies the new size
-	    });
-
-	window->pushGui(gui);
+		if (page->getVariable("reloadGames"))
+			window->postToUiThread([window] { ViewController::reloadAllGames(window, false); }); });
+	window->pushGui(page);
 }

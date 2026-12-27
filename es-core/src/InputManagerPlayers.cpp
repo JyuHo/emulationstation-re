@@ -6,7 +6,6 @@
 #include "utils/Platform.h"
 #include "Scripting.h"
 #include "Window.h"
-#include <pugixml/src/pugixml.hpp>
 #include <SDL3/SDL.h>
 #include <iostream>
 #include <assert.h>

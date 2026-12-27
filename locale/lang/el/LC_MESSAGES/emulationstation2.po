@@ -4063,11 +4063,11 @@ msgstr "ΔΥΤΙΚΑ"
 
 msgctxt "joystick"
 msgid "START"
-msgstr ""
+msgstr "ΕΚΚΙΝΗΣΗ"
 
 msgctxt "joystick"
 msgid "SELECT"
-msgstr ""
+msgstr "ΕΠΙΛΟΓΗ"
 
 msgctxt "joystick"
 msgid "D-PAD UP"

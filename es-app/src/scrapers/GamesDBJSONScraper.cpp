@@ -3,7 +3,6 @@
 #ifdef GAMESDB_APIKEY
 
 #include "scrapers/GamesDBJSONContext.h"
-#include "scrapers/GamesDBPlatformMap.h"
 
 #include "HttpReq.h"
 #include "Log.h"
@@ -27,13 +26,7 @@ const std::set<Scraper::ScraperMediaSource>& TheGamesDBScraper::getSupportedMedi
 
 bool TheGamesDBScraper::isSupportedPlatform(SystemData* system)
 {
-	auto& platforms = system->getPlatformIds();
-
-	for (auto platform : platforms)
-		if (gamesDBPlatformMap().find(platform) != gamesDBPlatformMap().cend())
-			return true;
-
-	return false;
+	return PlatformIds::isAnyPlatformKnown(PlatformIds::Service::GamesDB, system->getPlatformIds());
 }
 
 void TheGamesDBScraper::generateRequests(const ScraperSearchParams& params,
@@ -82,13 +75,13 @@ void TheGamesDBScraper::generateRequests(const ScraperSearchParams& params,
 			platformQueryParam += "&filter%5Bplatform%5D=";
 			for (auto platformIt = platforms.cbegin(); platformIt != platforms.cend(); platformIt++)
 			{
-				auto mapIt = gamesDBPlatformMap().find(*platformIt);
-				if (mapIt != gamesDBPlatformMap().cend())
+				const std::string numbers = getPlatformNumbers(PlatformIds::Service::GamesDB, *platformIt);
+				if (!numbers.empty())
 				{
 					if (!first)
 						platformQueryParam += ",";
 
-					platformQueryParam += HttpReq::urlEncode(mapIt->second);
+					platformQueryParam += HttpReq::urlEncode(numbers);
 					first = false;
 				}
 				else

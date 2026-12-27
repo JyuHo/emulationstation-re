@@ -178,6 +178,8 @@ void ContentInstaller::threadUpdate()
 			{
 				success = true;
 				mWindow->displayNotificationMessage(ICONINDEX + data.second + " : " + _("BEZELS INSTALLED SUCCESSFULLY"));
+				mWindow->postToUiThread([system = data.second]
+				    { bezelproject::chooseSet(system, true); });
 			}
 			else
 			{
@@ -193,6 +195,8 @@ void ContentInstaller::threadUpdate()
 			{
 				success = true;
 				mWindow->displayNotificationMessage(ICONINDEX + data.second + " : " + _("BEZELS UNINSTALLED SUCCESSFULLY"));
+				mWindow->postToUiThread([system = data.second]
+				    { bezelproject::chooseSet(system, false); });
 			}
 			else
 			{
@@ -279,9 +283,7 @@ void ContentInstaller::threadUpdate()
 		mProcessingQueue.remove(data);
 		lock.unlock();
 
-		// the pages belong to the thread of the interface
-		mWindow->postToUiThread([type = data.first, name = data.second, success]
-		    { OnContentInstalled(type, name, success); });
+		OnContentInstalled(data.first, data.second, success);
 
 		lock.lock();
 	}
@@ -292,9 +294,6 @@ void ContentInstaller::threadUpdate()
 
 void ContentInstaller::OnContentInstalled(int contentType, std::string contentName, bool success)
 {
-	if (success && (contentType == CONTENT_BEZEL_INSTALL || contentType == CONTENT_BEZEL_UNINSTALL))
-		bezelproject::chooseSet(contentName, contentType == CONTENT_BEZEL_INSTALL);
-
 	std::unique_lock<std::mutex> lock(mLock);
 
 	for (IContentInstalledNotify* n : mNotification)

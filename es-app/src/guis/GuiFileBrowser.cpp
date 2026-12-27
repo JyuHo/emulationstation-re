@@ -18,8 +18,14 @@
 #include "GuiLoading.h"
 #include "guis/GuiMsgBox.h"
 #include <cstring>
+#include <set>
+#include <utility>
+#include <vector>
 #include "SystemConf.h"
 #include "Paths.h"
+#include "es_rust_views.h"
+#include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 
 #define WINDOW_WIDTH (float)Math::max((int)Renderer::getScreenHeight(), (int)(Renderer::getScreenWidth() * 0.65f))
 
@@ -28,6 +34,33 @@
 #define IMAGE_ICON		_U("\uF03E ")
 #define VIDEO_ICON		_U("\uF03D ")
 #define DOCUMENT_ICON	_U("\uF02D ")
+
+// What can be chosen in the folder, in the order of the list. chosen: the extensions of the other files, all if it is empty
+static std::vector<std::pair<Utils::FileSystem::FileInfo, EsBrowserKind>> listFiles(const std::string& folder, GuiFileBrowser::FileTypes types, const std::set<std::string>& chosen)
+{
+	struct Lists
+	{
+		std::vector<Utils::FileSystem::FileInfo> files;
+		std::vector<std::pair<Utils::FileSystem::FileInfo, EsBrowserKind>> shown;
+	};
+
+	const auto content = Utils::FileSystem::getDirectoryFiles(folder);
+	Lists lists = { { content.cbegin(), content.cend() }, {} };
+
+	std::vector<EsBrowserFile> files;
+	for (const auto& file : lists.files)
+		files.push_back({ Utils::RustText::view(file.path), file.directory, file.hidden });
+
+	std::vector<EsText> extensions;
+	for (const auto& extension : chosen)
+		extensions.push_back(Utils::RustText::view(extension));
+
+	es_browser_entries({ files.data(), files.size() }, static_cast<uint8_t>(types), { extensions.data(), extensions.size() }, &lists, [](void* out, size_t place, EsBrowserKind kind)
+	    {
+			auto* lists = static_cast<Lists*>(out);
+			lists->shown.emplace_back(lists->files[place], kind); });
+	return lists.shown;
+}
 
 GuiFileBrowser::GuiFileBrowser(Window* window, const std::string& startPath, const std::string& selectedFile, FileTypes types, const std::function<void(const std::string&)>& okCallback, const std::string& title, const std::set<std::string>& extensions)
     : GuiComponent(window), mMenu(window, title.empty() ? _("FILE BROWSER") : title)
@@ -70,8 +103,6 @@ void GuiFileBrowser::navigateTo(const std::string& path)
 	mMenu.clear();
 	mMenu.setSubTitle(mCurrentPath);
 
-	auto files = Utils::FileSystem::getDirectoryFiles(mCurrentPath);
-
 	if (mCurrentPath != "\\" && mCurrentPath != "/" && !mCurrentPath.empty())
 	{
 		mMenu.addEntry(FOLDER_ICON + std::string(".."), false, [this]()
@@ -79,66 +110,20 @@ void GuiFileBrowser::navigateTo(const std::string& path)
 			navigateTo(Utils::FileSystem::getParent(mCurrentPath));
 		});
 	}
-	files.sort([](const Utils::FileSystem::FileInfo& file1, const Utils::FileSystem::FileInfo& file2) {
-	    auto name1 = Utils::FileSystem::getFileName(file1.path);
-	    auto name2 = Utils::FileSystem::getFileName(file2.path);
-	    return Utils::String::compareIgnoreCase(name1, name2) < 0;
-	});
-	for (const auto& file : files)
+
+	for (const auto& [file, kind] : listFiles(mCurrentPath, mTypes, mExtensions))
 	{
-		if (!file.directory || file.hidden)
-			continue;
+		static const std::string ICONS[] = { DRIVE_ICON, FOLDER_ICON, IMAGE_ICON, VIDEO_ICON, DOCUMENT_ICON };
+		const std::string name = Utils::FileSystem::getFileName(file.path);
+		const bool isSelected = mSelectedFile == file.path && (!file.directory || mTypes == FileTypes::DIRECTORY);
 
-		std::string icon = FOLDER_ICON;
-		if (Utils::String::endsWith(file.path, ":"))
-			icon = DRIVE_ICON;
+		std::function<void()> open = [this, path = file.path]()
+		{ onOk(path); };
+		if (file.directory)
+			open = [this, name]()
+			{ navigateTo(Utils::FileSystem::combine(mCurrentPath, name)); };
 
-		bool isSelected = false;
-
-		if (mTypes == FileTypes::DIRECTORY)
-			isSelected = (mSelectedFile == file.path);
-
-		mMenu.addEntry(icon + Utils::FileSystem::getFileName(file.path), false, [this, file]()
-		{
-			navigateTo(Utils::FileSystem::combine(mCurrentPath, Utils::FileSystem::getFileName(file.path)));
-		}, "", isSelected, false, file.path, false);
-	}
-
-	if (mTypes != FileTypes::DIRECTORY)
-	{
-		for (const auto& file : files)
-		{
-			if (file.directory || file.hidden)
-				continue;
-
-			std::string ext = Utils::FileSystem::getExtension(file.path);
-
-			std::string icon;
-
-			if ((mTypes & FileTypes::IMAGES) == FileTypes::IMAGES)
-				if (ext == ".jpg" || ext == ".png" || ext == ".gif" || ext == ".svg")
-					icon = IMAGE_ICON;
-
-			if ((mTypes & FileTypes::MANUALS) == FileTypes::MANUALS)
-				if (ext == ".pdf" || ext == ".cbz")
-					icon = DOCUMENT_ICON;
-
-			if ((mTypes & FileTypes::VIDEO) == FileTypes::VIDEO)
-				if (ext == ".mp4" || ext == ".avi" || ext == ".mkv" || ext == ".webm")
-					icon = VIDEO_ICON;
-
-			if ((mTypes & FileTypes::FILES) == FileTypes::FILES && (mExtensions.empty() || mExtensions.count(ext)))
-				icon = DOCUMENT_ICON;
-
-			if (icon.empty())
-				continue;
-
-			bool isSelected = (mSelectedFile == file.path);
-
-			mMenu.addEntry(icon + Utils::FileSystem::getFileName(file.path), false, 
-				[this, file]() { onOk(file.path); }, 
-				"", isSelected, false, file.path, false);
-		}
+		mMenu.addEntry(ICONS[kind] + name, false, open, "", isSelected, false, file.path, false);
 	}
 
 	centerWindow();	

@@ -1,0 +1,31 @@
+# Options of the Flycast generator of es-launcher (rust/es-launch/src/flycast.rs).
+custom_features:
+  flycast_renderer:
+    prompt: GRAPHICS BACKEND
+    description: Choose how the graphics are drawn. Accurate is slower, and draws the transparent surfaces in the right order.
+    choices:
+      OpenGL: opengl
+      OpenGL (accurate): opengl_accurate
+      Vulkan: vulkan
+      Vulkan (accurate): vulkan_accurate
+  flycast_resolution:
+    prompt: RENDERING RESOLUTION
+    description: Enhancement. Increase the rendering resolution. Makes 3D objects clearer.
+    choices:
+      1x (640x480): 1x
+      2x (1280x960): 2x
+      3x (1920x1440): 3x
+      4x (2560x1920): 4x
+      6x (3840x2880): 6x
+  flycast_widescreen:
+    prompt: WIDESCREEN
+    description: Show more of the 3D scene on a wide screen. Some games have wrong borders.
+    choices:
+      'Off': "false"
+      On: "true"
+  flycast_vsync:
+    prompt: VSYNC
+    description: Synchronize the emulation with the display refresh rate.
+    choices:
+      'Off': "false"
+      On: "true"

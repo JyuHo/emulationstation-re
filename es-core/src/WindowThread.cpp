@@ -19,10 +19,7 @@ void Window::postToUiThread(const std::function<void()>& func, void* data)
 
 bool Window::isSleeping()
 {
-	if (mHasPosted.exchange(false) && (mSleeping || !PowerSaver::getState()))
-	{
-		mSleeping = false;
-		mTimeSinceLastInput = 0;
-	}
-	return mSleeping;
+	if (mHasPosted.exchange(false) && (mRest.isSleeping || !PowerSaver::getState()))
+		es_rest_wakes(&mRest);
+	return mRest.isSleeping;
 }

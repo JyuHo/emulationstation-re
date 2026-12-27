@@ -5,9 +5,11 @@
 #include "components/ComponentGrid.h"
 #include "components/ComponentList.h"
 #include "components/NinePatchComponent.h"
+#include "components/RustComponent.h"
 #include "components/TextComponent.h"
 #include "utils/StringUtil.h"
 #include "components/ComponentTab.h"
+#include "es_rust_menu.h"
 
 class ButtonComponent;
 class ImageComponent;
@@ -20,7 +22,9 @@ std::shared_ptr<ImageComponent> makeArrow(Window* window);
 #define TITLE_WITHSUB_VERT_PADDING (Renderer::getScreenHeight() * 0.05f)
 #define SUBTITLE_VERT_PADDING (Renderer::getScreenHeight() * 0.019f)
 
-class MenuComponent : public GuiComponent
+// The base of the menus: a title, tabs, rows and buttons. Rust keeps its tab and gives the size of its parts:
+// rust/es-utils/src/menu_widget.rs.
+class MenuComponent : public RustComponent
 {
   public:
 	MenuComponent(Window* window,
@@ -109,15 +113,11 @@ class MenuComponent : public GuiComponent
 
 	float getHeaderGridHeight() const;
 	float getTitleHeight() const;
-	float getButtonGridHeight() const;
 
 	void setMaxHeight(float maxHeight)
 	{
-		if (mMaxHeight == maxHeight)
-			return;
-
-		mMaxHeight = maxHeight;
-		updateSize();
+		if (es_menu_set_most(state(), maxHeight))
+			updateSize();
 	}
 
 	virtual void updateSize();
@@ -137,7 +137,7 @@ class MenuComponent : public GuiComponent
 	};
 	int getTabIndex()
 	{
-		return mTabIndex;
+		return es_menu_tab(state());
 	}
 
 	bool input(InputConfig* config, Input input) override;
@@ -150,7 +150,9 @@ class MenuComponent : public GuiComponent
 	};
 
   private:
+	EsComponent* rustMenu() const;   // the state that Rust keeps, once it knows the parts
 	void updateGrid();
+	void showTitlePicture(EsMenuPicture picture);
 
 	NinePatchComponent mBackground;
 	ComponentGrid mGrid;
@@ -162,10 +164,8 @@ class MenuComponent : public GuiComponent
 	std::shared_ptr<ComponentList> mList;
 	std::shared_ptr<GuiComponent> mButtonGrid;
 	std::shared_ptr<ComponentTab> mTabs;
-	int mTabIndex;
 	std::vector<std::shared_ptr<ButtonComponent>> mButtons;
 
-	float mMaxHeight;
 	std::function<void()> mOnTabIndexChanged;
 };
 

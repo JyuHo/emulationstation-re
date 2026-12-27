@@ -3,6 +3,7 @@
 #include "ThreadedHasher.h"
 #include "components/OptionListComponent.h"
 #include "components/SwitchComponent.h"
+#include "utils/XmlDocument.h"
 #include "GuiHashStart.h"
 #include <unordered_map>
 
@@ -12,49 +13,36 @@
 
 static std::vector<std::pair<std::string, std::string>> communityRelayServers;
 
+// The games are indexed at once when NetPlay is switched on
+static void addNetplayState(Window* window, GuiSettings* page)
+{
+	auto enableNetplay = std::make_shared<SwitchComponent>(window, SystemConf::getInstance()->getBool("global.netplay"));
+	page->addWithLabel(_("ENABLE NETPLAY"), enableNetplay);
+	page->addSaveFunc([window, enableNetplay]
+	    {
+		const bool isOn = enableNetplay->getState();
+		if (SystemConf::getInstance()->setBool("global.netplay", isOn) && isOn && !ThreadedHasher::isRunning())
+			ThreadedHasher::start(window, ThreadedHasher::HASH_NETPLAY_CRC, false, true); });
+}
+
 GuiNetPlaySettings::GuiNetPlaySettings(Window* window, int selectItem) : GuiSettings(window, _("NETPLAY SETTINGS").c_str())
 {
 	std::string port = SystemConf::getInstance()->get("global.netplay.port");
 	if (port.empty())
 		SystemConf::getInstance()->set("global.netplay.port", "55435");
 
-	addGroup(_("SETTINGS"));
-
-	auto enableNetplay = std::make_shared<SwitchComponent>(mWindow);
-	enableNetplay->setState(SystemConf::getInstance()->getBool("global.netplay"));
-	addWithLabel(_("ENABLE NETPLAY"), enableNetplay);
-	addInputTextConfigRow(_("NICKNAME"), "global.netplay.nickname", false);
-
-	addGroup(_("OPTIONS"));
-
-	addInputTextConfigRow(_("PORT"), "global.netplay.port", false);
-
-	addRelayServerOptions(selectItem);
-
-	addSwitch(_("AUTOMATICALLY CREATE LOBBY"), _("Automatically creates a Netplay lobby when starting a game."), "NetPlayAutomaticallyCreateLobby", true, nullptr);
-	addSwitch(_("SHOW RELAY SERVER GAMES ONLY"), _("Relay server games have a higher chance of successful entry."), "NetPlayShowOnlyRelayServerGames", true, nullptr);
-	addSwitch(_("SHOW UNAVAILABLE GAMES"), _("Show rooms for games not present on this machine."), "NetPlayShowMissingGames", true, nullptr);
-
-	addGroup(_("GAME INDEXES"));
-
-	addSwitch(_("INDEX NEW GAMES AT STARTUP"), "NetPlayCheckIndexesAtStart", true);
-	addEntry(_("INDEX GAMES"), true, [this]
-	{
-		if (ThreadedHasher::checkCloseIfRunning(mWindow))
-			mWindow->pushGui(new GuiHashStart(mWindow, ThreadedHasher::HASH_NETPLAY_CRC));
-	});
-
-	Window* wnd = mWindow;
-	addSaveFunc([wnd, enableNetplay]
-	{
-		if (SystemConf::getInstance()->setBool("global.netplay", enableNetplay->getState()))
-		{
-			if (!ThreadedHasher::isRunning() && enableNetplay->getState())
-			{
-				ThreadedHasher::start(wnd, ThreadedHasher::HASH_NETPLAY_CRC, false, true);
-			}
-		}
-	});
+	addPart(EsSettingsPart::Netplay, { .open = [this, selectItem](EsRowAction action)
+	                                     {
+		if (action == EsRowAction::AccountState)
+			addNetplayState(mWindow, this);
+		else if (action == EsRowAction::AccountName)
+			addInputTextConfigRow(_("NICKNAME"), "global.netplay.nickname", false);
+		else if (action == EsRowAction::NetplayPort)
+			addInputTextConfigRow(_("PORT"), "global.netplay.port", false);
+		else if (action == EsRowAction::RelayServer)
+			addRelayServerOptions(selectItem);
+		else if (ThreadedHasher::checkCloseIfRunning(mWindow))
+			mWindow->pushGui(new GuiHashStart(mWindow, ThreadedHasher::HASH_NETPLAY_CRC)); } });
 }
 
 void GuiNetPlaySettings::loadCommunityRelayServers()
@@ -67,35 +55,35 @@ void GuiNetPlaySettings::loadCommunityRelayServers()
 
 	LOG(LogInfo) << "Parsing XML file \"" << xmlpath << "\"...";
 
-	pugi::xml_document doc;
-	pugi::xml_parse_result result = doc.load_file(WINSTRINGW(xmlpath).c_str());
-
-	if (!result)
+	Utils::Xml::Document doc;
+	std::string error;
+	const bool isRead = doc.read(xmlpath, error);
+	if (!isRead)
 	{
-		LOG(LogError) << "Error parsing XML file \"" << xmlpath << "\"!\n	" << result.description();
+		LOG(LogError) << "Error parsing XML file \"" << xmlpath << "\"!\n	" << error;
 		return;
 	}
 
-	pugi::xml_node root = doc.child("community_relay_servers");
+	Utils::Xml::Node root = doc.root().child("community_relay_servers");
 	if (!root)
 	{
 		LOG(LogError) << "Could not find <community_relay_servers> node in \"" << xmlpath << "\"!";
 		return;
 	}
 
-	for (pugi::xml_node server = root.child("server"); server; server = server.next_sibling("server"))
+	for (const auto& server : root.children("server"))
 	{
-		if (!server.attribute("id"))
+		if (!server.hasAttribute("id"))
 			continue;
 
-		std::string id = server.attribute("id").as_string();
+		std::string id = server.attribute("id");
 		if (id.empty())
 			continue;
 
-		if (!server.attribute("address"))
+		if (!server.hasAttribute("address"))
 			continue;
 
-		std::string address = server.attribute("address").as_string();
+		std::string address = server.attribute("address");
 		if (address.empty())
 			continue;
 

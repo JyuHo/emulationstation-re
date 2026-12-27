@@ -17,12 +17,6 @@
 #include <string>
 #include "LocaleES.h"
 
-#define WINDOW_WIDTH (float)Math::min(Renderer::getScreenHeight() * 1.125f, Renderer::getScreenWidth() * 0.90f)
-
-#define IMAGESIZE (Renderer::getScreenHeight() * (48.0 / 720.0))
-#define IMAGESPACER (Renderer::getScreenHeight() * (10.0 / 720.0))
-#define PROGRESSHEIGHT (Renderer::getScreenHeight() * 0.008f)
-
 // The summary comes from the network, so it is fetched on the loading screen: a failure becomes a
 // message box, a success the list itself.
 void GuiRetroAchievements::show(Window* window)
@@ -46,8 +40,9 @@ void GuiRetroAchievements::show(Window* window)
 
 // Completion bar shared by the rows: the softcore part is drawn under the hardcore one, so a game
 // finished in both modes shows the hardcore colour over the whole width.
-RetroAchievementProgress::RetroAchievementProgress(Window* window, int valueSoftcore, int valueHardcore, int max, const std::string& label) : GuiComponent(window), 
-	mValueSoftCore(valueSoftcore), mValueHardCore(valueHardcore), mMax(max)
+RetroAchievementProgress::RetroAchievementProgress(Window* window, int valueSoftcore, int valueHardcore, int max, const std::string& label)
+    : GuiComponent(window),
+      mWon({ valueSoftcore, valueHardcore, max })
 { 
 	auto theme = ThemeData::getMenuTheme();
 
@@ -60,12 +55,9 @@ void RetroAchievementProgress::onSizeChanged()
 {
 	GuiComponent::onSizeChanged();
 
-	float padding = mSize.x() * 0.1f;
-		
-	float y = (mSize.y() + PROGRESSHEIGHT) / 2.0f;
-		
-	mText->setPosition(padding, y);
-	mText->setSize(mSize.x() - 2.0f * padding, mText->getFont()->getLetterHeight());
+	const EsAchievementsBar bar = es_achievements_bar(mSize.x(), mSize.y(), Renderer::getScreenHeight(), mWon);
+	mText->setPosition(bar.textX, bar.textY);
+	mText->setSize(bar.textWidth, mText->getFont()->getLetterHeight());
 }
 
 void RetroAchievementProgress::setColor(unsigned int color)
@@ -83,31 +75,16 @@ void RetroAchievementProgress::render(const Transform4x4f& parentTrans)
 	auto rect = Renderer::getScreenRect(trans, mSize);
 	if (!Renderer::isVisibleOnScreen(rect))
 		return;
-		
-	int padding = mSize.x() * 0.1f;
-	int w = mSize.x() - 2.0 * padding;
 
-	float height = PROGRESSHEIGHT;
-	float y = mSize.y() / 2.0f - 1.5f * height;
+	const EsAchievementsBar bar = es_achievements_bar(mSize.x(), mSize.y(), Renderer::getScreenHeight(), mWon);
 
 	Renderer::setMatrix(trans);
 
-	Renderer::drawRect(padding, y, w, height, 0xFFFFFF28, 0xFFFFFF28);
-
-	if (mMax > 0)
-	{
-		if (mValueSoftCore > 0 && mValueSoftCore > mValueHardCore)
-		{
-			int cur = (w * mValueSoftCore) / mMax;
-			Renderer::drawRect(padding, y, cur, height, RETROACHIEVEMENTS_SOFTCORE_COLOR);
-		}
-
-		if (mValueHardCore > 0)
-		{
-			int cur = (w * mValueHardCore) / mMax;
-			Renderer::drawRect(padding, y, cur, height, RETROACHIEVEMENTS_HARDCORE_COLOR);
-		}
-	}
+	Renderer::drawRect(bar.x, bar.y, bar.width, bar.height, 0xFFFFFF28, 0xFFFFFF28);
+	if (bar.softcore > 0)
+		Renderer::drawRect(bar.x, bar.y, bar.softcore, bar.height, RETROACHIEVEMENTS_SOFTCORE_COLOR);
+	if (bar.hardcore > 0)
+		Renderer::drawRect(bar.x, bar.y, bar.hardcore, bar.height, RETROACHIEVEMENTS_HARDCORE_COLOR);
 
 	mText->render(trans);
 }	
@@ -206,7 +183,7 @@ public:
 	  setEntry(mItemTemplate, Vector2i(2, 1), false, true);   // mText
 	  setEntry(mSubstring, Vector2i(2, 2), false, true);
 
-	  int percent = mGameInfo.totalAchievements == 0 ? 0 : Math::round(mGameInfo.wonAchievementsSoftcore * 100.0f / mGameInfo.totalAchievements);
+	  const int percent = es_achievements_percent({ mGameInfo.wonAchievementsSoftcore, mGameInfo.wonAchievementsHardcore, mGameInfo.totalAchievements });
 
 	  char trstring[256];
 	  snprintf(trstring, 256, _("%d%% (%d of %d)").c_str(), percent, mGameInfo.wonAchievementsSoftcore, mGameInfo.totalAchievements);
@@ -214,23 +191,15 @@ public:
 
 	  setEntry(mProgress, Vector2i(3, 0), false, true, Vector2i(1, 4));
 
-	  float textHeight = theme->Text.font->getHeight();
-	  int height = Math::max(IMAGESIZE + IMAGESPACER, textHeight + mSubstring->getSize().y());
+	  const EsAchievementsRow place = es_achievements_row(Renderer::getScreenWidth(), Renderer::getScreenHeight(), theme->Text.font->getHeight(), mSubstring->getSize().y());
+	  for (int line = 0; line < 4; ++line)
+		  setRowHeightPerc(line, place.lines[line]);
 
-	  float hTxt = textHeight / height;
-	  float hSub = mSubstring->getSize().y() / height;
-	  float topPadding = Math::max(0.0f, (height - textHeight - mSubstring->getSize().y()) / height / 2.0f);
-
-	  setRowHeightPerc(0, topPadding);
-	  setRowHeightPerc(1, hTxt);
-	  setRowHeightPerc(2, hSub);
-	  setRowHeightPerc(3, Math::max(0.0f, 1.0f - topPadding - hTxt - hSub));
-
-	  setColWidthPerc(0, (height - IMAGESPACER) / WINDOW_WIDTH);
-	  setColWidthPerc(1, IMAGESPACER / WINDOW_WIDTH);
+	  setColWidthPerc(0, place.columns[0]);
+	  setColWidthPerc(1, place.columns[1]);
 	  setColWidthPerc(3, 0.25f);
 
-	  mImage->setMaxSize(height - IMAGESPACER, height - IMAGESPACER);
+	  mImage->setMaxSize(place.picture, place.picture);
 	  mImage->setImage(ra.badge.empty() ? ":/cartridge.svg" : ra.badge);
 
 	  if (mFileData == nullptr)
@@ -241,7 +210,7 @@ public:
 		  mProgress->setOpacity(120);
 	  }
 
-	  setSize(0, height);
+	  setSize(0, place.height);
   }
 
 	void onFocusGained() override 
@@ -320,8 +289,8 @@ GuiRetroAchievements::GuiRetroAchievements(Window* window, RetroAchievementInfo 
 	for (auto game : ra.games)
 	{
 		ComponentListRow row;
-		const auto file = files.find(game.id);
 
+		const auto file = files.find(game.id);
 		auto itstring = std::make_shared<RetroAchievementEntry>(mWindow, game, file == files.cend() ? nullptr : file->second);
 		if (!game.id.empty())
 		{			

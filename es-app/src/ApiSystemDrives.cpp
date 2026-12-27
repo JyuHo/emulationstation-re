@@ -33,9 +33,6 @@
 #include <algorithm>
 #include <fstream>
 #include <SDL3/SDL.h>
-#include <pugixml/src/pugixml.hpp>
-#include <rapidjson/rapidjson.h>
-#include <rapidjson/pointer.h>
 
 #include <sys/statvfs.h>
 #include <ifaddrs.h>
@@ -47,17 +44,6 @@
 /*
 #include "ApiSystemScripts.h"
 */
-
-std::vector<std::string> ApiSystem::getEjectableDrives()
-{
-	return executeEnumerationScript("batocera-storage-manager list_ejectable");
-}
-
-bool ApiSystem::ejectDrive(const std::string& mountPath)
-{
-	std::string cmd = "batocera-storage-manager eject \"" + mountPath + "\"";
-	return executeScript(cmd);
-}
 
 bool ApiSystem::mergeDrive(const std::string& mountPath)
 {

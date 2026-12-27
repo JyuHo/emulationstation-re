@@ -1,239 +1,143 @@
 #include "guis/GuiThemeInstaller.h"
 
+#include "LocaleES.h"
+#include "Settings.h"
+#include "Window.h"
+#include "guis/GuiLoading.h"
+#include "guis/InstallerChoices.h"
+#include "guis/InstallerTexts.h"
+#include "utils/RustText.h"
+#include "utils/StringUtil.h"
+#include "views/ViewController.h"
+
+#include <algorithm>
 #include <utility>
 
-#include "ApiSystem.h"
-#include "components/OptionListComponent.h"
-#include "guis/GuiSettings.h"
-#include "views/ViewController.h"
-#include "utils/StringUtil.h"
-#include "components/ComponentGrid.h"
-#include "components/MultiLineMenuEntry.h"
-#include "LocaleES.h"
-#include "ContentInstaller.h"
-#include "GuiLoading.h"
-#include "components/WebImageComponent.h"
-#include "components/ButtonComponent.h"
+using Utils::RustText::view;
 
-#define WINDOW_WIDTH (float)Math::min(Renderer::getScreenHeight() * 1.125f, Renderer::getScreenWidth() * 0.90f)
+enum ThemeTab
+{
+	TAB_ALL,
+	TAB_INSTALLED,
+	TAB_AVAILABLE,
+};
 
 GuiThemeInstaller::GuiThemeInstaller(Window* window)
-	: GuiComponent(window), mReloadList(1), mTabFilter(0), mBackground(window, ":/frame.png"), mGrid(window, Vector2i(1, 4))
+    : GuiInstallerPage(window, EsInstallKind::Theme, _("THEMES DOWNLOADER"), _("SELECT THEMES TO INSTALL/REMOVE"), { _("All"), _("Installed"), _("Available") })
 {
-	addChild(&mBackground);
-	addChild(&mGrid);
-
-	// Form background
-	auto theme = ThemeData::getMenuTheme();
-	mBackground.setImagePath(theme->Background.path);
-	mBackground.setEdgeColor(theme->Background.color);
-	mBackground.setCenterColor(theme->Background.centerColor);
-	mBackground.setCornerSize(theme->Background.cornerSize);
-	mBackground.setPostProcessShader(theme->Background.menuShader);
-
-	// Title
-	mHeaderGrid = std::make_shared<ComponentGrid>(mWindow, Vector2i(1, 5));
-
-	mTitle = std::make_shared<TextComponent>(mWindow, _("THEMES DOWNLOADER"), theme->Title.font, theme->Title.color, ALIGN_CENTER);
-	mSubtitle = std::make_shared<TextComponent>(mWindow, _("SELECT THEMES TO INSTALL/REMOVE"), theme->TextSmall.font, theme->TextSmall.color, ALIGN_CENTER);
-	mHeaderGrid->setEntry(mTitle, Vector2i(0, 1), false, true);
-	mHeaderGrid->setEntry(mSubtitle, Vector2i(0, 3), false, true);
-
-	mGrid.setEntry(mHeaderGrid, Vector2i(0, 0), false, true);
-
-	// Tabs
-	mTabs = std::make_shared<ComponentTab>(mWindow);
-	mTabs->addTab(_("All"));
-	mTabs->addTab(_("Installed"));
-	mTabs->addTab(_("Available"));
-
-	mTabs->setCursorChangedCallback([&](const CursorState& /*state*/)
-	{
-		if (mTabFilter != mTabs->getCursorIndex())
-		{
-			mTabFilter = mTabs->getCursorIndex();
-			mReloadList = 3;
-		}
-	});
-
-	mGrid.setEntry(mTabs, Vector2i(0, 1), false, true, Vector2i(1, 1), GridFlags::BORDER_BOTTOM);
-
-	// Entries
-	mList = std::make_shared<ComponentList>(mWindow);
-	mList->setUpdateType(ComponentListFlags::UpdateType::UPDATE_ALWAYS);
-
-	mGrid.setEntry(mList, Vector2i(0, 2), true, true);
-
-	// Buttons
-	std::vector<std::shared_ptr<ButtonComponent>> buttons;
-	buttons.push_back(std::make_shared<ButtonComponent>(mWindow, _("BACK"), _("BACK"), [this] { delete this; }));
-
-	mButtonGrid = makeButtonGrid(mWindow, buttons);
-	mGrid.setEntry(mButtonGrid, Vector2i(0, 3), true, false, Vector2i(1, 1), GridFlags::BORDER_TOP);
-
-	mGrid.setUnhandledInputCallback([this](InputConfig* config, Input input) -> bool
-	{
-		if (config->isMappedLike("down", input)) { mGrid.setCursorTo(mList); mList->setCursorIndex(0); return true; }
-		if (config->isMappedLike("up", input)) { mList->setCursorIndex(mList->size() - 1); mGrid.moveCursor(Vector2i(0, 1)); return true; }
-		return false;
-	});
-
-	centerWindow();
-
-	ContentInstaller::RegisterNotify(this);
 }
 
-void GuiThemeInstaller::onSizeChanged()
+void GuiThemeInstaller::download()
 {
-	GuiComponent::onSizeChanged();
-
-	mBackground.fitTo(mSize, Vector3f::Zero(), Vector2f(-32, -32));
-
-	mGrid.setSize(mSize);
-
-	const float titleHeight = mTitle->getFont()->getLetterHeight();
-	const float subtitleHeight = mSubtitle->getFont()->getLetterHeight();
-	const float titleSubtitleSpacing = mSize.y() * 0.03f;
-
-	mGrid.setRowHeight(0, titleHeight + titleSubtitleSpacing + subtitleHeight + (Renderer::getScreenHeight()*0.05f));
-
-	if (mTabs->size() == 0)
-		mGrid.setRowHeight(1, 0.00001f);
-	else
-		mGrid.setRowHeight(1, titleHeight * 2);
-
-	mGrid.setRowHeight(3, mButtonGrid->getSize().y());
-
-	mHeaderGrid->setRowHeight(1, titleHeight);
-	mHeaderGrid->setRowHeight(2, titleSubtitleSpacing);
-	mHeaderGrid->setRowHeight(3, subtitleHeight);
-}
-
-GuiThemeInstaller::~GuiThemeInstaller()
-{
-	ContentInstaller::UnregisterNotify(this);
-}
-
-void GuiThemeInstaller::update(int deltaTime)
-{
-	GuiComponent::update(deltaTime);
-
-	if (mReloadList != 0)
-	{
-		bool silent = (mReloadList == 2 || mReloadList == 3);
-		bool updateInstalledState = (mReloadList == 2);
-
-		mReloadList = 0;
-
-		if (silent)
-		{
-			if (updateInstalledState)
-			{
-				for (auto it = mThemes.begin(); it != mThemes.end(); it++)
-					it->isInstalled = ApiSystem::getInstance()->isThemeInstalled(it->name, it->url);
-			}
-
-			loadList();
-		}
-		else
-			loadThemesAsync();
-	}
-}
-
-void GuiThemeInstaller::loadList()
-{
-	int idx = mList->getCursorIndex();
-	mList->clear();
-
-	int i = 0;
-	for (auto theme : mThemes)
-	{
-		if (mTabFilter == 1 && !theme.isInstalled)
-			continue;
-
-		if (mTabFilter == 2 && theme.isInstalled)
-			continue;
-
-		ComponentListRow row;
-
-		auto grid = std::make_shared<GuiBatoceraThemeEntry>(mWindow, theme);
-		row.addElement(grid, true);
-
-		if (!grid->isInstallPending())
-		{
-			bool current = grid->isCurrentTheme();
-			row.makeAcceptInputHandler([this, theme, current] { processTheme(theme, current); });
-		}
-
-		mList->addRow(row, i == idx);
-		i++;
-	}
-	
-	if (i == 0)
-	{
-		auto theme = ThemeData::getMenuTheme();
-		ComponentListRow row;
-		row.selectable = false;
-		auto text = std::make_shared<TextComponent>(mWindow, _("No items"), theme->TextSmall.font, theme->Text.color, ALIGN_CENTER);
-		row.addElement(text, true);
-		mList->addRow(row, false, false);
-	}
-
-	centerWindow();
-	mReloadList = 0;
-}
-
-void GuiThemeInstaller::loadThemesAsync()
-{
-
-	mWindow->pushGui(new GuiLoading<std::vector<BatoceraTheme>>(mWindow, _("PLEASE WAIT"), [](auto gui)
-	    { return ApiSystem::getInstance()->getBatoceraThemesList(); }, [this](std::vector<BatoceraTheme> themes)
+	mWindow->pushGui(new GuiLoading<std::vector<BatoceraTheme>>(
+	    mWindow, _("PLEASE WAIT"), [](auto /*gui*/)
+	    { return ApiSystem::getInstance()->getBatoceraThemesList(); },
+	    [this](std::vector<BatoceraTheme> themes)
 	    {
-			mThemes = std::move(themes);
-			loadList(); }));
+		    mThemes = std::move(themes);
+		    showItems();
+	    }));
 }
 
-void GuiThemeInstaller::centerWindow()
+void GuiThemeInstaller::readInstalled()
 {
-	if (Renderer::ScreenSettings::fullScreenMenus())
-		setSize(Renderer::getScreenWidth(), Renderer::getScreenHeight());
-	else
-		setSize(WINDOW_WIDTH, Renderer::getScreenHeight() * 0.875f);
-
-	setPosition((Renderer::getScreenWidth() - getSize().x()) / 2, (Renderer::getScreenHeight() - getSize().y()) / 2);
+	for (auto& theme : mThemes)
+		theme.isInstalled = ApiSystem::getInstance()->isThemeInstalled(theme.name, theme.url);
 }
 
-bool GuiThemeInstaller::input(InputConfig* config, Input input)
+static bool isCurrent(const BatoceraTheme& theme)
 {
-	if(GuiComponent::input(config, input))
-		return true;
-	
-	if(input.value != 0 && config->isMappedTo(BUTTON_BACK, input))
-	{
-		delete this;
-		return true;
-	}
-
-	if(config->isMappedTo("start", input) && input.value != 0)
-	{
-		// close everything
-		Window* window = mWindow;
-		while(window->peekGui() && window->peekGui() != ViewController::get())
-			delete window->peekGui();
-
-		return true;
-	}
-
-	if (mTabs->input(config, input))
-		return true;
-
-	return false;
+	return es_is_current_theme(view(Settings::getInstance()->getString("ThemeSet")), view(theme.name), view(theme.url));
 }
 
-std::vector<HelpPrompt> GuiThemeInstaller::getHelpPrompts()
+static InstallerItem itemOf(const BatoceraTheme& theme)
 {
-	std::vector<HelpPrompt> prompts = mList->getHelpPrompts();
-	prompts.push_back(HelpPrompt(BUTTON_BACK, _("BACK")));
-	prompts.push_back(HelpPrompt("start", _("CLOSE")));
-	return prompts;
+	InstallerItem item;
+	item.id = theme.name;
+	item.title = Utils::String::replace(theme.name, "_", " ");
+	item.picture = theme.image;
+	item.isPending = ContentInstaller::IsInQueue(ContentInstaller::CONTENT_THEME_INSTALL, theme.name) || ContentInstaller::IsInQueue(ContentInstaller::CONTENT_THEME_UNINSTALL, theme.name);
+
+	const EsInstallTheme details = { view(theme.author), view(theme.lastUpdate), view(theme.url), theme.size, theme.upToDate, isCurrent(theme), item.isPending };
+	es_theme_details(&details, &item.details, sayInstallerText);
+	item.sign = Utils::RustText::text(es_installer_sign(theme.isInstalled ? EsInstallState::Installed : EsInstallState::Available, item.isPending, details.isCurrent));
+	return item;
+}
+
+std::vector<InstallerItem> GuiThemeInstaller::getItems(int tab)
+{
+	std::vector<InstallerItem> items;
+	for (const auto& theme : mThemes)
+		if (tab == TAB_ALL || theme.isInstalled == (tab == TAB_INSTALLED))
+			items.push_back(itemOf(theme));
+
+	return items;
+}
+
+std::string GuiThemeInstaller::getEmptyText()
+{
+	return _("No items");
+}
+
+const BatoceraTheme* GuiThemeInstaller::find(const std::string& name) const
+{
+	const auto theme = std::find_if(mThemes.cbegin(), mThemes.cend(), [&name](const BatoceraTheme& theme)
+	    { return theme.name == name; });
+	return theme == mThemes.cend() ? nullptr : &*theme;
+}
+
+void GuiThemeInstaller::open(int /*tab*/, const InstallerItem& item)
+{
+	const auto* theme = find(item.id);
+	if (theme == nullptr || theme->name.empty())
+		return;
+
+	// nothing says that a theme has something new: it can always be updated
+	const auto state = theme->isInstalled ? EsInstallState::UpdateAvailable : EsInstallState::Available;
+	showInstallerChoices(mWindow, theme->name, theme->url, state, isCurrent(*theme), [this, name = theme->name](EsInstallChoice choice)
+	    {
+		if (choice == EsInstallChoice::Remove)
+			remove(name);
+		else
+			enqueue(ContentInstaller::CONTENT_THEME_INSTALL, name, name); });
+}
+
+void GuiThemeInstaller::remove(const std::string& name)
+{
+	// it reads the list of the themes again
+	using Status = std::pair<std::string, int>;
+	mWindow->pushGui(new GuiLoading<Status>(
+	    mWindow, _("PLEASE WAIT"), [name](auto /*gui*/)
+	    { return ApiSystem::getInstance()->uninstallBatoceraTheme(name); },
+	    [this, name](Status status)
+	    {
+		    const std::string text = status.second == 0 ? name + " : " + _("THEME UNINSTALLED SUCCESSFULLY") : _("AN ERROR OCCURRED") + std::string(": ") + status.first;
+		    mWindow->displayNotificationMessage(_U("\uF019 ") + text);
+		    refresh();
+	    }));
+}
+
+bool GuiThemeInstaller::isMine(int contentType)
+{
+	return contentType == ContentInstaller::CONTENT_THEME_INSTALL || contentType == ContentInstaller::CONTENT_THEME_UNINSTALL;
+}
+
+// The theme that is used changed: everything is made again, and this page goes away
+void GuiThemeInstaller::onInstalled(const std::string& name)
+{
+	const auto* theme = find(name);
+	if (theme == nullptr || !isCurrent(*theme))
+		return;
+
+	Window* window = mWindow;
+	window->postToUiThread([window]
+	    {
+		auto viewController = ViewController::get();
+		while (GuiComponent* gui = window->peekGui())
+		{
+			window->removeGui(gui);
+			if (gui != viewController)
+				delete gui;
+		}
+		viewController->reloadAllGames(window); });
 }

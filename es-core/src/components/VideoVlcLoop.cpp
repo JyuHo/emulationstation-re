@@ -21,7 +21,7 @@
 
 void VideoVlcComponent::handleLooping()
 {
-	if (mIsPlaying && mMediaPlayer && mMedia && !mIsParsing)
+	if (mFilm->playback.isPlaying && mMediaPlayer && mMedia && !mIsParsing)
 	{
 		libvlc_state_t state = libvlc_media_player_get_state(mMediaPlayer);
 		if (state == libvlc_Ended)
@@ -33,7 +33,7 @@ void VideoVlcComponent::handleLooping()
 				{
 					stopVideo();
 
-					mFadeIn = 0.0;
+					mFilm->playback.fade = 0.0;
 					mPlayingVideoPath = "";
 					mVideoPath = "";
 					return;
@@ -124,11 +124,12 @@ void VideoVlcComponent::onMediaParsed()
 		// Avoid videos bigger than resolution
 		Vector2f maxSize(Renderer::getScreenWidth(), Renderer::getScreenHeight());
 
-		if (!mTargetSize.empty() && (mTargetSize.x() < maxSize.x() || mTargetSize.y() < maxSize.y()))
-			maxSize = mTargetSize;
+		Vector2f target = getTargetSize();
+		if (!target.empty() && (target.x() < maxSize.x() || target.y() < maxSize.y()))
+			maxSize = target;
 
 		// If video is bigger than videoVlcDisplay, ask VLC for a smaller image
-		auto sz = ImageIO::adjustPictureSize(Vector2i(mVideoWidth, mVideoHeight), Vector2i(maxSize.x(), maxSize.y()), mTargetIsMin);
+		auto sz = ImageIO::adjustPictureSize(Vector2i(mVideoWidth, mVideoHeight), Vector2i(maxSize.x(), maxSize.y()), mFilm->isMin);
 		if (sz.x() < (int)mVideoWidth || sz.y() < (int)mVideoHeight)
 		{
 			mVideoWidth = sz.x();

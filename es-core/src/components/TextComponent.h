@@ -2,18 +2,19 @@
 #ifndef ES_CORE_COMPONENTS_TEXT_COMPONENT_H
 #define ES_CORE_COMPONENTS_TEXT_COMPONENT_H
 
+#include "components/RustThemeComponent.h"
 #include "resources/Font.h"
-#include "GuiComponent.h"
 
-class ThemeData;
+struct EsTextOptions;
+struct EsTextCanvas;
 
-
-// Used to display text.
+// Used to display text, for the classes that are still in C++. How it moves and how it is drawn are written in Rust:
+// rust/es-utils/src/label.rs. Its font is here.
 // TextComponent::setSize(x, y) works a little differently than most components:
 //  * (0, 0)                     - will automatically calculate a size that fits the text on one line (expand horizontally)
 //  * (x != 0, 0)                - wrap text so that it does not reach beyond x. Will automatically calculate a vertical size (expand vertically).
 //  * (x != 0, y <= fontHeight)  - will truncate text so it fits within this box.
-class TextComponent : public GuiComponent
+class TextComponent : public RustThemeComponent
 {
 public:
 	TextComponent(Window* window);
@@ -49,9 +50,9 @@ public:
 
 	void applyTheme(const std::shared_ptr<ThemeData>& theme, const std::string& view, const std::string& element, unsigned int properties) override;
 
-	void setGlowColor(unsigned int color) { mGlowColor = color; };
-	void setGlowSize(unsigned int size) { mGlowSize = size; };
-	void setGlowOffset(float x, float y) { mGlowOffset = Vector2f(x,y); };
+	void setGlowColor(unsigned int color);
+	void setGlowSize(unsigned int size);
+	void setGlowOffset(float x, float y);
 
 	enum AutoScrollType : unsigned int
 	{
@@ -60,11 +61,9 @@ public:
 		VERTICAL = 2
 	};
 
-	AutoScrollType getAutoScroll() { return mAutoScroll; }
+	AutoScrollType getAutoScroll();
 	void setAutoScroll(AutoScrollType value);
 	void setAutoScroll(bool scroll);
-
-	unsigned int getColor() { return mColor; }
 
 	std::string getOriginalThemeText() { return mSourceText; }
 
@@ -80,7 +79,7 @@ public:
 		SINGLELINE = 2
 	};
 
-	MultiLineType getMultiLine() { return mMultiline; }
+	MultiLineType getMultiLine();
 	void setMultiLine(MultiLineType value);
 
 	bool getBindingDefaults() { return mBindingDefaults; }
@@ -99,43 +98,18 @@ protected:
 
 	Vector2i mAutoCalcExtent;
 
-private:	
+  private:
 	void onColorChanged();
+	std::string getShownText() const;
+	bool setTextProperty(const std::string& name, const std::string& value);
+	void drawText(const float* transform, const int* scroll);
+	void drawOutline(const float* transform, const float* area, bool isTarget);
+	static const EsTextCanvas TEXT_CANVAS;
 
-	unsigned int mColor;
-	unsigned int mBgColor;
-
-	bool mRenderBackground;
-	
-	bool mUppercase;
-	
+	EsTextOptions* mOptions;   // in Rust, as long as this is there
 	std::shared_ptr<TextCache> mTextCache;
-	Alignment mHorizontalAlignment;
-	Alignment mVerticalAlignment;
-	float mLineSpacing;
-	float mLetterSpacing;
-
-	unsigned int mGlowColor;
-	unsigned int mGlowSize;
-	Vector2f	 mGlowOffset;
-	
-	Vector2f	mReflection;
-	bool		mReflectOnBorders;
-
-	int mMarqueeOffset;
-	int mMarqueeOffset2;
-	int mMarqueeTime;
-
-	int mTextLength;
-
-	int mAutoScrollDelay;
-	int mAutoScrollSpeed;
-
 	unsigned int mBonusColor;
 	bool mHasBonusColor;
-
-	AutoScrollType mAutoScroll;
-	MultiLineType  mMultiline;
 };
 
 #endif // ES_CORE_COMPONENTS_TEXT_COMPONENT_H

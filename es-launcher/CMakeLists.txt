@@ -5,7 +5,8 @@
 # EmulationStation-RE (MIT), because its generators are adapted from batocera-launch.
 # It is built as a shared library so that ES only links to it dynamically.
 #
-# It depends on nothing from es-core or es-app: ES fills a LaunchContext and calls it.
+# The emulators are in Rust (rust/es-launch): the C++ code is the interface that ES calls with a
+# LaunchContext. It takes nothing from es-app.
 # It can also be built on its own: cmake -S es-launcher -B build-launcher
 
 cmake_minimum_required(VERSION 3.25)
@@ -18,8 +19,7 @@ if(NOT DEFINED PROJECT_NAME)
     include(GNUInstallDirs)
     set(ES_LAUNCHER_STANDALONE ON)
     list(APPEND CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/../CMake/Packages)
-    # shadPS4's settings are JSON: RapidJSON, header-only, which ES uses too
-    find_package(RapidJSON REQUIRED)
+    add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../rust rust)
 endif()
 
 option(ES_LAUNCHER_TESTS "Build the es-launcher tests" ${ES_LAUNCHER_STANDALONE})
@@ -32,78 +32,16 @@ add_library(es-launcher-objects OBJECT
     src/Generator.cpp
     src/LaunchContext.cpp
     src/Launcher.cpp
+    src/FindCore.cpp
+    src/LaunchView.cpp
+    src/RustGenerator.cpp
     src/Settings.cpp
-    src/util/DecorationFiles.cpp
-    src/util/Decorations.cpp
-    src/util/EmulatorCommand.cpp
-    src/util/Files.cpp
-    src/util/Gamepad.cpp
-    src/util/IniFile.cpp
-    src/util/YamlFile.cpp
-    src/util/YamlParser.cpp
-    src/util/YamlSerializer.cpp
-    src/retroarch/ConfigFile.cpp
-    src/retroarch/Cores.cpp
-    src/retroarch/CoresArcade.cpp
-    src/retroarch/CoresAtari.cpp
-    src/retroarch/CoresDreamcast.cpp
-    src/retroarch/CoresHome.cpp
-    src/retroarch/CoresMegaDrive.cpp
-    src/retroarch/CoresN64.cpp
-    src/retroarch/CoresNec.cpp
-    src/retroarch/CoresNesSnes.cpp
-    src/retroarch/CoresNintendo.cpp
-    src/retroarch/CoresSaturn.cpp
-    src/retroarch/CoresSony.cpp
-    src/retroarch/CoresVice.cpp
-    src/retroarch/RetroArchBezelCutout.cpp
-    src/retroarch/RetroArchControllers.cpp
-    src/retroarch/RetroArchSession.cpp
-    src/retroarch/RetroArchVideo.cpp
-    src/retroarch/RetroArchGenerator.cpp
-    src/duckstation/DuckStationBios.cpp
-    src/duckstation/DuckStationControllers.cpp
-    src/duckstation/DuckStationGenerator.cpp
-    src/duckstation/DuckStationVideo.cpp
-    src/dolphin/DolphinControllers.cpp
-    src/dolphin/DolphinGenerator.cpp
-    src/dolphin/DolphinShaders.cpp
-    src/dolphin/DolphinProfiles.cpp
-    src/dolphin/DolphinWiimotes.cpp
-    src/pcsx2/Pcsx2Controllers.cpp
-    src/pcsx2/Pcsx2Generator.cpp
-    src/ppsspp/PpssppGenerator.cpp
-    src/azahar/AzaharGenerator.cpp
-    src/cemu/CemuGenerator.cpp
-    src/xemu/XemuGenerator.cpp
-    src/xemu/XemuDisk.cpp
-    src/xemu/XemuEeprom.cpp
-    src/xenia/XeniaGenerator.cpp
-    src/rpcs3/Rpcs3Generator.cpp
-    src/rpcs3/Rpcs3Input.cpp
-    src/eden/EdenGenerator.cpp
-    src/fritchii/FritchiiGenerator.cpp
-    src/melonds/MelonDSGenerator.cpp
-    src/mupen64plus/Mupen64PlusGenerator.cpp
-    src/mupen64plus/Mupen64PlusInput.cpp
-    src/dosbox/DosboxStagingGenerator.cpp
-    src/scummvm/ScummVMGenerator.cpp
-    src/stella/StellaGenerator.cpp
-    src/supermodel/SupermodelGenerator.cpp
-    src/ymir/YmirGenerator.cpp
-    src/vita3k/Vita3KGenerator.cpp
-    src/shadps4/ShadPS4Generator.cpp
-    src/redream/RedreamGenerator.cpp
-    src/hatari/HatariGenerator.cpp
-    src/vice/ViceGenerator.cpp
-    src/openmsx/OpenMSXGenerator.cpp
-    # Cemu's settings are XML: the copy of pugixml ES ships, built in with hidden symbols
-    ${CMAKE_CURRENT_SOURCE_DIR}/../external/pugixml/src/pugixml.cpp
 )
+target_link_libraries(es-launcher-objects PRIVATE es-rust)
 
 target_include_directories(es-launcher-objects
     PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include
-    PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/../external/pugixml/src ${RAPIDJSON_INCLUDE_DIRS}
+    PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src
 )
 target_compile_definitions(es-launcher-objects PRIVATE ES_LAUNCHER_BUILDING)
 target_compile_options(es-launcher-objects PRIVATE -Wall -Wextra)
@@ -114,6 +52,9 @@ set_target_properties(es-launcher-objects PROPERTIES
 )
 
 add_library(es-launcher SHARED $<TARGET_OBJECTS:es-launcher-objects>)
+# ES has its own copy of the Rust library: the one in here must not be seen from outside
+target_link_libraries(es-launcher PRIVATE es-rust)
+target_link_options(es-launcher PRIVATE -Wl,--exclude-libs,ALL)
 target_include_directories(es-launcher PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 set_target_properties(es-launcher PROPERTIES
     VERSION 0.1.0
@@ -129,17 +70,29 @@ if(ES_LAUNCHER_TESTS)
     # even those no test function refers to
     add_executable(es-launcher-tests
         tests/launcher_tests.cpp
+        tests/RetroArchFile.cpp
+        tests/RetroArchRun.cpp
         tests/retroarch_tests.cpp
         tests/standalone_tests.cpp
         tests/main.cpp
+        # to read what the launcher writes
+        tests/util/EmulatorCommand.cpp
+        tests/util/Files.cpp
+        tests/util/Gamepad.cpp
+        tests/util/IniFile.cpp
+        tests/util/YamlFile.cpp
+        tests/xemu/XemuEeprom.cpp
         $<TARGET_OBJECTS:es-launcher-objects>
+        # another reader checks the XML files
+        ${CMAKE_CURRENT_SOURCE_DIR}/../external/pugixml/src/pugixml.cpp
     )
+    target_link_libraries(es-launcher-tests PRIVATE es-rust)
     target_include_directories(es-launcher-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/include
         ${CMAKE_CURRENT_SOURCE_DIR}/src
         ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src
         ${CMAKE_CURRENT_SOURCE_DIR}/../external/pugixml/src
-        ${RAPIDJSON_INCLUDE_DIRS}
     )
     target_compile_options(es-launcher-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-launcher-tests COMMAND es-launcher-tests)

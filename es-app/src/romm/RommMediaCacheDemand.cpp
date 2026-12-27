@@ -37,8 +37,7 @@ namespace Romm
 		state.baseUrl = config.isUsable() ? config.baseUrl() : "";
 		state.types.clear();
 
-		Media image;
-		state.image = config.imageMedia(image) ? (int)mediaIndex(image) : -1;
+		state.image = shownImage(config);
 
 		for (auto& m : allMedia())
 			if (config.fetchesFromLibrary(m.type))

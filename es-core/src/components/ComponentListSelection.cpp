@@ -14,16 +14,11 @@ void ComponentList::onCursorChanged(const CursorState& state)
 {
 	mScrollbar.onCursorChanged();
 
-	// update the selector bar position
-	// in the future this might be animated
-	mSelectorBarOffset = 0;
-	for (int i = 0; i < mCursor; i++)
-		mSelectorBarOffset += getRowHeight(mEntries.at(i).data);
-
-	updateCameraOffset();
+	updateRows();
+	es_strip_select(this->state());
 
 	// this is terribly inefficient but we don't know what we came from so...
-	if (mFocused && mCursor >= 0 && mCursor < size())
+	if (es_strip_is_focused(this->state()) && mCursor >= 0 && mCursor < size())
 	{
 		for (auto it = mEntries.cbegin(); it != mEntries.cend(); it++)
 			for (const auto& elt : it->data.elements)
@@ -45,7 +40,7 @@ void ComponentList::onCursorChanged(const CursorState& state)
 
 void ComponentList::saySelectedLine()
 {
-	if (mReadOnly)
+	if (es_strip_is_read_only(state()))
 		return;
 
 	int n = 0;
@@ -92,30 +87,4 @@ void ComponentList::saySelectedLine()
 			n++;
 		}
 	}
-}
-
-void ComponentList::updateCameraOffset()
-{
-	// move the camera to scroll
-	const float totalHeight = getTotalRowHeight();
-	if (totalHeight > mSize.y() && mCursor < (int)mEntries.size())
-	{
-		float target = mSelectorBarOffset + getRowHeight(mEntries.at(mCursor).data) / 2 - (mSize.y() / 2);
-
-		// clamp it
-		mCameraOffset = 0;
-		unsigned int i = 0;
-		while (mCameraOffset < target && i < mEntries.size())
-		{
-			mCameraOffset += getRowHeight(mEntries.at(i).data);
-			i++;
-		}
-
-		if (mCameraOffset < 0)
-			mCameraOffset = 0;
-		else if (mCameraOffset + mSize.y() > totalHeight)
-			mCameraOffset = totalHeight - mSize.y();
-	}
-	else
-		mCameraOffset = 0;
 }

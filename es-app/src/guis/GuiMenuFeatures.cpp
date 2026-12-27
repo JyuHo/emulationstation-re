@@ -1,5 +1,8 @@
 #include "guis/GuiMenuInternal.h"
 
+#include "es_rust.h"
+#include "utils/RustText.h"
+
 // Custom feature rows: dispatch and inheritance of their values.
 //
 // Rows are created in display order. Each save callback writes the value it owns, so a page
@@ -7,11 +10,12 @@
 
 void GuiMenuPages::addFeatureItem(Window* window, GuiSettings* settings, const CustomFeature& feat, const std::string& configName, const std::string& system, const std::string& emulator, const std::string& core)
 {
-	if (feat.preset == "hidden")
+	const EsFeatureControl control = es_feature_control(Utils::RustText::view(feat.preset));
+	if (control == EsFeatureControl::Hidden)
 		return;
 
 	// The decoration preset is RetroArch's, or the experimental external overlay for PCSX2, Dolphin and DuckStation.
-	if ((feat.preset == "decorations" || feat.preset == "bezel") && configName != "global" &&
+	if (control == EsFeatureControl::Decorations && configName != "global" &&
 	    !GuiMenuInternal::isRetroArchEmulator(emulator) && !(GuiMenuInternal::isStandaloneBezelEmulator(emulator) && GameBezel::isEnabled()))
 		return;
 
@@ -25,8 +29,7 @@ void GuiMenuPages::addFeatureItem(Window* window, GuiSettings* settings, const C
 
 	std::string storageName = getFeatureStorageName(configName, feat.value);
 
-	if (feat.preset == "input" || feat.preset == "password" || feat.preset == "image" || feat.preset == "video" ||
-	    feat.preset == "folder" || feat.preset == "document" || feat.preset == "files")
+	if (control >= EsFeatureControl::Text && control <= EsFeatureControl::File)
 	{
 		addFeatureTextField(context, feat, storageName);
 		return;
@@ -35,15 +38,13 @@ void GuiMenuPages::addFeatureItem(Window* window, GuiSettings* settings, const C
 	std::string storedValue = SystemConf::getInstance()->get(storageName);
 	std::string inheritedValue = getInheritedFeatureValue(storageName, storedValue);
 
-	if (feat.preset == "switch" || feat.preset == "switch_default_off" || feat.preset == "switchauto" ||
-	    feat.preset == "switchon" || feat.preset == "switch_default_on" || feat.preset == "switchoff" ||
-	    feat.preset == "switch_default_off_reverse_value")
+	if (control >= EsFeatureControl::Switch && control <= EsFeatureControl::SwitchReversed)
 	{
 		addFeatureSwitchField(context, feat, storageName, storedValue);
 		return;
 	}
 
-	if (feat.preset == "slider" || feat.preset == "sliderauto")
+	if (control == EsFeatureControl::Slider || control == EsFeatureControl::SliderAuto)
 	{
 		addFeatureSliderField(context, feat, storageName, storedValue);
 		return;
@@ -54,54 +55,19 @@ void GuiMenuPages::addFeatureItem(Window* window, GuiSettings* settings, const C
 
 std::string GuiMenuPages::getFeatureStorageName(const std::string& configName, const std::string& value)
 {
-	std::string storageName = configName + "." + value;
-
-	if (configName == "global" && Utils::String::startsWith(value, configName + "."))
-		storageName = value;
-
+	std::string storageName;
+	es_feature_setting(Utils::RustText::view(configName), Utils::RustText::view(value), &storageName, Utils::RustText::append);
 	return storageName;
 }
 
 std::string GuiMenuPages::getInheritedFeatureValue(const std::string& storageName, const std::string& storedValue)
 {
+	const auto get = [](EsText name, void* out, EsAppend append)
+	{
+		const std::string value = SystemConf::getInstance()->get(Utils::RustText::text(name));
+		append(out, Utils::RustText::view(value).data, value.size());
+	};
 	std::string inheritedValue;
-
-	if (Utils::String::startsWith(storageName, "global."))
-		return inheritedValue;
-
-	std::string systemSetting = storageName;
-
-	bool querySystemSetting = false;
-
-	// Look if we are using a "per-game" setting, then compute the system setting name
-	auto gameInfoStart = storageName.find("[\"");
-	if (gameInfoStart != std::string::npos)
-	{
-		auto gameInfoEnd = storageName.find("\"]");
-		if (gameInfoEnd != std::string::npos)
-		{
-			systemSetting = storageName.substr(0, gameInfoStart) + storageName.substr(gameInfoEnd + 2);
-			querySystemSetting = true;
-		}
-	}
-
-	// First find the global option
-	auto dotPos = systemSetting.find('.');
-	if (dotPos != std::string::npos)
-	{
-		std::string globalSetting = "global." + systemSetting.substr(dotPos + 1);
-		std::string globalStoredValue = SystemConf::getInstance()->get(globalSetting);
-		if (!globalStoredValue.empty() && globalStoredValue != "auto" && globalStoredValue != storedValue)
-			inheritedValue = globalStoredValue;
-	}
-
-	// Then take the system option
-	if (querySystemSetting)
-	{
-		std::string systemStoredValue = SystemConf::getInstance()->get(systemSetting);
-		if (!systemStoredValue.empty() && systemStoredValue != "auto" && systemStoredValue != storedValue)
-			inheritedValue = systemStoredValue;
-	}
-
+	es_feature_inherited(Utils::RustText::view(storageName), Utils::RustText::view(storedValue), get, &inheritedValue, Utils::RustText::append);
 	return inheritedValue;
 }

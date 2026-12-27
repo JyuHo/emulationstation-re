@@ -2,6 +2,8 @@
 #include "ShaderInternal.h"
 #include "Log.h"
 #include "resources/ResourceManager.h"
+#include "utils/RustText.h"
+#include "es_rust_render.h"
 
 #include <cstring>
 
@@ -9,15 +11,10 @@ namespace Renderer
 {
 	static std::string appendVersionAndType(const std::string& shaderCode, const std::string& customDefines, const std::string& defaultVersion)
 	{
-		auto pos = shaderCode.find("#version");
-		if (pos != std::string::npos)
-		{
-			auto next = shaderCode.find('\n', pos);
-			if (next != std::string::npos && next + 1 < shaderCode.length())
-				return shaderCode.substr(0, next + 1) + customDefines + "\n" + shaderCode.substr(next + 1);
-		}
-
-		return defaultVersion + customDefines + "\n" + shaderCode;
+		using Utils::RustText::view;
+		std::string code;
+		es_shader_code(view(shaderCode), view(customDefines), view(defaultVersion), &code, Utils::RustText::append);
+		return code;
 	}
 
 	bool ShaderProgram::loadFromFile(const std::string& path)

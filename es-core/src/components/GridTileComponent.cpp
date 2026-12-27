@@ -22,31 +22,19 @@
 
 #define VIDEODELAY 100
 
-GridTileComponent::GridTileComponent(Window* window) : GuiComponent(window), mLabel(window), mBackground(window), mVideo(nullptr), mHasItemTemplate(false)
+GridTileComponent::GridTileComponent(Window* window)
+    : RustComponent(window), mLabel(window), mBackground(window), mOptions(es_tile_init(state())), mVideo(nullptr)
 {
 	mHasStandardMarquee = false;
-	mSelectedZoomPercent = 1.0f;
-	mAnimPosition = Vector3f(0, 0);
-	mVideo = nullptr;
-	mMarquee = nullptr;
-	mFavorite = nullptr;
-	mCheevos = nullptr;
-	mImageOverlay = nullptr;
-	mIsDefaultImage = false;
 	mImageLoaded = false;
 
-	mLabelMerged = false;
-
 	resetProperties();
-
-	mImage = new ImageComponent(mWindow);
-	mImage->setOrigin(0.5f, 0.5f);
 
 	mLabel.setFont(Font::get(FONT_SIZE_SMALL));
 	mLabel.setDefaultZIndex(10);
 
 	addChild(&mBackground);
-	addChild(&(*mImage));
+	createPicture(ES_TILE_PICTURE);
 	addChild(&mLabel);
 
 	setSelected(false);
@@ -55,69 +43,49 @@ GridTileComponent::GridTileComponent(Window* window) : GuiComponent(window), mLa
 
 void GridTileComponent::resetProperties()
 {
-	mDefaultProperties.Size = getDefaultTileSize();
-	mDefaultProperties.Padding = Vector4f(16.0f, 16.0f, 16.0f, 16.0f);
+	const Vector2f size = getDefaultTileSize();
+	es_tile_reset(state(), &size.x());
 
-	mSelectedProperties.Size = getSelectedTileSize();
-	mSelectedProperties.Padding = mDefaultProperties.Padding;
+	for (auto& assets : mAssets)
+		assets = GridTileAssets();
 
-	mDefaultProperties.Label = mSelectedProperties.Label = GridTextProperties();
-	mDefaultProperties.Image = mSelectedProperties.Image = GridImageProperties();
-	mDefaultProperties.Marquee = mSelectedProperties.Marquee = GridImageProperties();
-	mDefaultProperties.Favorite = mSelectedProperties.Favorite = GridImageProperties();
-	mDefaultProperties.Cheevos = mSelectedProperties.Cheevos = GridImageProperties();
-	mDefaultProperties.Background = mSelectedProperties.Background = GridNinePatchProperties();
-
-	mDefaultProperties.Background.centerColor = mDefaultProperties.Background.edgeColor = 0xAAAAEEFF;
-	mDefaultProperties.Image.color = mDefaultProperties.Image.colorEnd = 0xFFFFFFDD;
-
-	mVideoPlayingProperties = mSelectedProperties;
+	mAssets[ES_TILE_DEFAULT].Background.centerColor = mAssets[ES_TILE_DEFAULT].Background.edgeColor = 0xAAAAEEFF;
 }
 
 void GridTileComponent::forceSize(Vector2f size, float selectedZoom)
 {
 	mSize = size;
-	mDefaultProperties.Size = size;
-	mSelectedProperties.Size = size * selectedZoom;
-	mVideoPlayingProperties.Size = mSelectedProperties.Size;
+
+	const Vector2f selected = size * selectedZoom;
+	std::copy_n(&size.x(), 2, mOptions->looks[ES_TILE_DEFAULT].size);
+	std::copy_n(&selected.x(), 2, mOptions->looks[ES_TILE_SELECTED].size);
+	std::copy_n(&selected.x(), 2, mOptions->looks[ES_TILE_VIDEO].size);
 }
 
 GridTileComponent::~GridTileComponent()
 {
-	if (mImage != nullptr)
-		delete mImage;
+	for (auto& picture : mPictures)
+	{
+		delete picture;
+		picture = nullptr;
+	}
 
-	if (mImageOverlay != nullptr)
-		delete mImageOverlay;
-
-	if (mFavorite != nullptr)
-		delete mFavorite;
-
-	if (mCheevos != nullptr)
-		delete mCheevos;
-
-	if (mMarquee != nullptr)
-		delete mMarquee;
-
-	if (mVideo != nullptr)
-		delete mVideo;
-
-	mFavorite = nullptr;
-	mCheevos = nullptr;
-	mMarquee = nullptr;
-	mImage = nullptr;
+	delete mVideo;
 	mVideo = nullptr;
-	mImageOverlay = nullptr;
+}
+
+EsComponent* GridTileComponent::rustTile()
+{
+	const bool isPlaying = mVideo != nullptr && mVideo->isPlaying();
+	const EsTileVideo video = { mVideo != nullptr, isPlaying, isPlaying && mVideo->isFading(), isPlaying ? mVideo->getFade() : 0.0f, ALLOWANIMATIONS };
+	es_tile_watch(state(), &video);
+	return state();
 }
 
 std::shared_ptr<TextureResource> GridTileComponent::getTexture(bool marquee)
 {
-	if (marquee && mMarquee != nullptr)
-		return mMarquee->getTexture();
-	else if (!marquee && mImage != nullptr)
-		return mImage->getTexture();
-
-	return nullptr;
+	const auto picture = mPictures[marquee ? ES_TILE_MARQUEE : ES_TILE_PICTURE];
+	return picture != nullptr ? picture->getTexture() : nullptr;
 }
 
 Vector3f GridTileComponent::getLaunchTarget()
@@ -181,5 +149,5 @@ bool GridTileComponent::hasFavoriteMedia()
 			if (xp.second == "{game:favorite}")
 				return true;
 
-	return mFavorite != nullptr;
+	return mPictures[ES_TILE_FAVORITE] != nullptr;
 }

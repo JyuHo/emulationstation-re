@@ -2,8 +2,9 @@
 #ifndef ES_APP_PLATFORM_ID_H
 #define ES_APP_PLATFORM_ID_H
 
+#include <set>
 #include <string>
-#include <map>
+#include <vector>
 
 namespace PlatformIds
 {
@@ -190,7 +191,27 @@ namespace PlatformIds
 	PlatformId		getPlatformId(const char* str);
 	std::string		getPlatformName(PlatformId id);
 
-	extern std::map<unsigned short, std::pair<std::string, std::string>> ArcadeSystems;
+	// The scrapers that ask for the platform. The tables are in Rust: rust/es-utils/src/platform_services.rs
+	enum class Service
+	{
+		IGDB,
+		HfsDB,
+		GamesDB,
+		ScreenScraper
+	};
+
+	// Commas separate the numbers of a platform that has several ones. Empty if the service does not know it.
+	std::string getPlatformNumbers(Service service, PlatformId id);
+	bool isAnyPlatformKnown(Service service, const std::set<PlatformId>& ids);
+
+	struct ArcadeSystem
+	{
+		unsigned short number;   // at ScreenScraper
+		std::string shortName;
+		std::string name;
+	};
+
+	const std::vector<ArcadeSystem>& getArcadeSystems();
 }
 
 #endif // ES_APP_PLATFORM_ID_H

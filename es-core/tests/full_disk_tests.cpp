@@ -3,8 +3,10 @@
 
 #include "Paths.h"
 #include "Settings.h"
+#include "es_rust.h"
 #include "utils/FileSystemUtil.h"
-#include "utils/XmlFile.h"
+#include "utils/RustText.h"
+#include "utils/XmlDocument.h"
 
 #include <csignal>
 #include <cstdio>
@@ -85,70 +87,91 @@ namespace
 		return stat(path.c_str(), &info) == 0 ? info.st_mode & 0777U : 0U;
 	}
 
+	bool replaceFile(const fs::path& path, const std::string& text)
+	{
+		return es_file_replace(Utils::RustText::view(path.native()), Utils::RustText::view(text)) == 0;
+	}
+
 	void testReplace(const fs::path& root)
 	{
-		using Utils::FileSystem::FileKind;
-		using Utils::FileSystem::replaceFile;
-		const fs::path file = root / "settings.cfg";
-		const fs::path link = root / "settings-link.cfg";
+		const fs::path file = root / "collection.cfg";
+		const fs::path link = root / "collection-link.cfg";
 		const std::string large(100000, 'x');
 
-		CHECK(replaceFile(file.string(), "one") && read(file) == "one");
+		CHECK(replaceFile(file, "one") && read(file) == "one");
 		fs::permissions(file, fs::perms(0640));
 		fs::create_symlink(file, link);
-		write(root / "settings.cfg.tmp", "left by a crash");
-		CHECK(replaceFile(link.string(), "two") && read(file) == "two");
-		CHECK(fs::is_symlink(link) && rightsOf(file) == 0640 && !isThere(root / "settings.cfg.tmp"));
-		CHECK(!replaceFile((root / "none/settings.cfg").string(), "one"));
+		write(root / "collection.cfg.tmp", "left by a crash");
+		CHECK(replaceFile(link, "two") && read(file) == "two");
+		CHECK(fs::is_symlink(link) && rightsOf(file) == 0640 && !isThere(root / "collection.cfg.tmp"));
+		CHECK(!replaceFile(root / "none/collection.cfg", "one"));
 
-		for (const FileKind kind : { FileKind::Usual, FileKind::Private, FileKind::Temporary })
 		{
 			const FullDisk full(1000);
-			CHECK(!replaceFile(file.string(), large, kind));
-			CHECK(read(file) == "two" && !isThere(root / "settings.cfg.tmp"));
+			CHECK(!replaceFile(file, large));
+			CHECK(read(file) == "two" && !isThere(root / "collection.cfg.tmp"));
 		}
+		CHECK(replaceFile(file, large) && read(file) == large);
+	}
 
-		CHECK(replaceFile(file.string(), large, FileKind::Private) && read(file) == large && rightsOf(file) == 0600);
+	void testSettings(const fs::path& root)
+	{
+		const fs::path file = root / "es_settings.cfg";
+		const std::string name = "Name";
+		const auto save = [&](const std::string& value)
+		{
+			const EsSetting setting{ Utils::RustText::view(name), Utils::RustText::view(value), 0.0, ES_SETTING_TEXT };
+			return es_settings_save(Utils::RustText::view(file.native()), &setting, 1);
+		};
+
+		CHECK(save("one") && rightsOf(file) == 0600);
+		const std::string before = read(file);
+		const FullDisk full(1000);
+		CHECK(!save(std::string(100000, 'x')) && read(file) == before && !isThere(root / "es_settings.cfg.tmp"));
+	}
+
+	// ES keeps what it knows of the disk: a file that was missing is there once it is written
+	void testKnownFiles(const fs::path& root)
+	{
+		const std::string xml = root / "known.xml", list = root / "known.cfg";
+		CHECK(Utils::FileSystem::getDirContent(root.native()).size() < 100);   // the folder is known too
+		CHECK(!Utils::FileSystem::exists(xml) && !Utils::FileSystem::exists(list));
+
+		Utils::Xml::Document document;
+		document.root().appendChild("filter");
+		CHECK(document.save(xml) && Utils::FileSystem::exists(xml));
+		CHECK(replaceFile(list, "one") && Utils::FileSystem::exists(list));
 	}
 
 	void testXml(const fs::path& root)
 	{
-		pugi::xml_document document;
+		Utils::Xml::Document document;
 		for (int i = 0; i < 1000; ++i)
-			document.append_child("game").append_child("path").text().set("./a & b.zip");
+			document.root().appendChild("game").addAttribute("path", "./a & b.zip");
 
-		const fs::path usual = root / "usual.xml";
-		const fs::path safe = root / "safe.xml";
-		CHECK(document.save_file(usual.c_str()));
-		CHECK(Utils::FileSystem::replaceXml(safe.string(), document) && read(safe) == read(usual));
-
-		const std::string before = read(safe);
-		const FullDisk full(1000);
-		document.append_child("game");
-		CHECK(!Utils::FileSystem::replaceXml(safe.string(), document) && read(safe) == before);
+		const fs::path file = root / "gamelist-full.xml";
+		write(file, "old");
+		for (const bool isTemporary : { false, true })
+		{
+			const FullDisk full(1000);
+			CHECK(!document.save(file.string(), isTemporary) && read(file) == "old");
+		}
+		CHECK(document.save(file.string()) && read(file).size() > 1000);
 	}
 
 	void testCopies(const fs::path& root)
 	{
 		const fs::path file = root / "gamelist.xml";
-		const fs::path copy = root / "gamelist.xml.damaged";
+		const fs::path copy = root / "copy.xml";
 		const std::string large(100000, 'x');
 
-		write(file, "");
-		CHECK(Utils::FileSystem::keepDamagedFile(file.string()) && !isThere(copy));   // nothing to lose
 		write(file, large);
-		CHECK(Utils::FileSystem::keepDamagedFile(file.string()) && read(copy) == large && read(file) == large);
-
-		// what was kept before stays if there is no room for another copy
-		write(file, large + "y");
 		{
 			const FullDisk full(1000);
-			CHECK(!Utils::FileSystem::copyFile(file.string(), (root / "copy.xml").string()));
-			CHECK(!Utils::FileSystem::keepDamagedFile(file.string()));
+			CHECK(!Utils::FileSystem::copyFile(file.string(), copy.string()));
 		}
-		CHECK(read(copy) == large && read(file) == large + "y");
-		CHECK(!Utils::FileSystem::keepDamagedFile((root / "none").string()));
-		CHECK(Utils::FileSystem::copyFile(file.string(), (root / "copy.xml").string()) && read(root / "copy.xml") == large + "y");
+		CHECK(read(file) == large);
+		CHECK(Utils::FileSystem::copyFile(file.string(), copy.string()) && read(copy) == large);
 	}
 }   // namespace
 
@@ -157,6 +180,8 @@ int main()
 	const fs::path root = fs::temp_directory_path() / ("es-full-disk-tests-" + std::to_string(getpid()));
 	fs::create_directories(root);
 	testReplace(root);
+	testSettings(root);
+	testKnownFiles(root);
 	testXml(root);
 	testCopies(root);
 	fs::remove_all(root);

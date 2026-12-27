@@ -1,21 +1,12 @@
 #include "guis/GuiMenuInternal.h"
 
-// Frontend music and navigation sound settings.
-//
-// Volume rows are only shown when the platform exposes a mixer. Music switches update the audio
-// manager immediately, not just on close, and the favorite playlist switch falls back to off
-// when the saved file no longer exists.
-
-void GuiMenuPages::openSoundSettings()
+// Frontend music and navigation sound settings. Rust describes the rows (rust/es-utils/src/settings_page/sound.rs),
+// except these two.
+namespace
 {
-	auto s = new GuiSettings(mWindow, _("SOUND SETTINGS").c_str());
-
-	if (VolumeControl::getInstance()->isAvailable())
+	void addSystemVolume(Window* window, GuiSettings* s)
 	{
-		s->addGroup(_("VOLUME"));
-
-		// volume
-		auto volume = std::make_shared<SliderComponent>(mWindow, 0.f, 100.f, 1.f, "%");
+		auto volume = std::make_shared<SliderComponent>(window, 0.f, 100.f, 1.f, "%");
 		volume->setValue((float)VolumeControl::getInstance()->getVolume());
 		volume->setOnValueChanged([](const float& newVal)
 		    { VolumeControl::getInstance()->setVolume((int)Math::round(newVal)); });
@@ -24,82 +15,48 @@ void GuiMenuPages::openSoundSettings()
 		    {
 			VolumeControl::getInstance()->setVolume((int)Math::round(volume->getValue()));
 			SystemConf::getInstance()->set("audio.volume", std::to_string((int)round(volume->getValue()))); });
-
-		// Music Volume
-		auto musicVolume = std::make_shared<SliderComponent>(mWindow, 0.f, 100.f, 1.f, "%");
-		musicVolume->setValue(Settings::getInstance()->getInt("MusicVolume"));
-		musicVolume->setOnValueChanged([](const float& newVal)
-		    { Settings::getInstance()->setInt("MusicVolume", (int)round(newVal)); });
-		s->addWithLabel(_("MUSIC VOLUME"), musicVolume);
-
-		s->addSwitch(_("SHOW OVERLAY WHEN VOLUME CHANGES"), "VolumePopup", true);
 	}
 
-	s->addGroup(_("MUSIC"));
-
-	s->addSwitch(_("FRONTEND MUSIC"), "audio.bgmusic", true, []
-	    {
-		if (Settings::getInstance()->getBool("audio.bgmusic"))
-			AudioManager::getInstance()->playRandomMusic();
-		else
-			AudioManager::getInstance()->stopMusic(); });
-
-	s->addSwitch(_("DISPLAY SONG TITLES"), "audio.display_titles", true);
-
-	// how long to display the song titles?
-	auto titles_time = std::make_shared<SliderComponent>(mWindow, 2.f, 120.f, 2.f, "s");
-	titles_time->setValue(Settings::getInstance()->getInt("audio.display_titles_time"));
-	s->addWithLabel(_("SONG TITLE DISPLAY DURATION"), titles_time);
-	s->addSaveFunc([titles_time]
-	    { Settings::getInstance()->setInt("audio.display_titles_time", (int)Math::round(titles_time->getValue())); });
-
-	s->addSwitch(_("ONLY PLAY SYSTEM-SPECIFIC MUSIC FOLDER"), "audio.persystem", true, []
-	    { AudioManager::getInstance()->changePlaylist(ViewController::get()->getState().getSystem()->getTheme(), true); });
-	s->addSwitch(_("PLAY SYSTEM-SPECIFIC MUSIC"), "audio.thememusics", true, []
-	    { AudioManager::getInstance()->changePlaylist(ViewController::get()->getState().getSystem()->getTheme(), true); });
-	s->addSwitch(_("LOWER MUSIC WHEN PLAYING VIDEO"), "VideoLowersMusic", true);
-
-	auto favoriteSwitch = std::make_shared<SwitchComponent>(mWindow);
-	std::string favoritesFile = FavoriteMusicManager::getFavoriteMusicFilePath();
-	bool hasFavorites = false;
-	if (Utils::FileSystem::exists(favoritesFile))
+	// Falls back to off when the file of the favorites has no song any more
+	void addOnlyFavorites(Window* window, GuiSettings* s)
 	{
-		auto favorites = FavoriteMusicManager::loadFavoriteSongs(favoritesFile);
-		hasFavorites = !favorites.empty();
-	}
-	bool shouldUseFavorites = Settings::getInstance()->getBool("audio.useFavoriteMusic") && hasFavorites;
-	if (Settings::getInstance()->getBool("audio.useFavoriteMusic") && !hasFavorites)
-	{
-		Settings::getInstance()->setBool("audio.useFavoriteMusic", false);
-		Settings::getInstance()->saveFile();
-	}
-	favoriteSwitch->setState(shouldUseFavorites);
-	s->addWithDescription(_("PLAY ONLY SONGS FROM YOUR FAVORITES PLAYLIST"), "", favoriteSwitch, nullptr);
-	s->addSaveFunc([favoriteSwitch, hasFavorites]()
-	    {
-        bool useFavorite = favoriteSwitch->getState();
-        if (useFavorite && !hasFavorites)
-        {
-            useFavorite = false;
-        }
-        Settings::getInstance()->setBool("audio.useFavoriteMusic", useFavorite);
-        Settings::getInstance()->saveFile();
-        AudioManager::getInstance()->playRandomMusic(useFavorite); });
-
-	s->addEntry(_("SELECTION OF FAVORITE SONGS"), true, [this]
-	    { GuiFavoriteMusicSelector::openSelectFavoriteSongs(mWindow, false, true); });
-
-	s->addGroup(_("SOUNDS"));
-
-	s->addSwitch(_("ENABLE NAVIGATION SOUNDS"), "EnableSounds", true, []
-	    {
-		if (Settings::getInstance()->getBool("EnableSounds") && PowerSaver::getMode() == PowerSaver::INSTANT)
+		auto favoriteSwitch = std::make_shared<SwitchComponent>(window);
+		std::string favoritesFile = FavoriteMusicManager::getFavoriteMusicFilePath();
+		bool hasFavorites = false;
+		if (Utils::FileSystem::exists(favoritesFile))
 		{
-			Settings::getInstance()->setPowerSaverMode("default");
-			PowerSaver::init();
-		} });
+			auto favorites = FavoriteMusicManager::loadFavoriteSongs(favoritesFile);
+			hasFavorites = !favorites.empty();
+		}
+		bool shouldUseFavorites = Settings::getInstance()->getBool("audio.useFavoriteMusic") && hasFavorites;
+		if (Settings::getInstance()->getBool("audio.useFavoriteMusic") && !hasFavorites)
+		{
+			Settings::getInstance()->setBool("audio.useFavoriteMusic", false);
+			Settings::getInstance()->saveFile();
+		}
+		favoriteSwitch->setState(shouldUseFavorites);
+		s->addWithDescription(_("PLAY ONLY SONGS FROM YOUR FAVORITES PLAYLIST"), "", favoriteSwitch, nullptr);
+		s->addSaveFunc([favoriteSwitch, hasFavorites]()
+		    {
+	        const bool useFavorite = favoriteSwitch->getState() && hasFavorites;
+	        Settings::getInstance()->setBool("audio.useFavoriteMusic", useFavorite);
+	        Settings::getInstance()->saveFile();
+	        AudioManager::getInstance()->playRandomMusic(useFavorite); });
+	}
+}   // namespace
 
-	s->addSwitch(_("ENABLE VIDEO PREVIEW AUDIO"), "VideoAudio", true);
+void GuiMenuPages::openSoundSettings()
+{
+	auto s = new GuiSettings(mWindow, _("SOUND SETTINGS").c_str());
+
+	s->addPart(EsSettingsPart::Sound, { .open = [this, s](EsRowAction action)
+	                                      {
+		if (action == EsRowAction::SystemVolume)
+			addSystemVolume(mWindow, s);
+		else if (action == EsRowAction::OnlyFavorites)
+			addOnlyFavorites(mWindow, s);
+		else
+			GuiFavoriteMusicSelector::open(mWindow); } });
 
 	mWindow->pushGui(s);
 }

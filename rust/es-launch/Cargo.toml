@@ -1,0 +1,14 @@
+[package]
+name = "es-launch"
+description = "The launcher of games of EmulationStation-RE"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "LGPL-3.0-or-later" # as es-launcher; the texts are in es-launcher/COPYING and COPYING.LESSER
+publish.workspace = true
+
+[dependencies]
+es-utils = { path = "../es-utils" }
+
+[lints]
+workspace = true

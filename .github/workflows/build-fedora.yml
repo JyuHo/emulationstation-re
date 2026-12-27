@@ -4,7 +4,9 @@ name: Fedora x86_64
 
 on:
   push:
-    branches: [master]
+    # master keeps the README badge up to date. A pull request can only read the caches of its own
+    # branch, of its base and of master: rust is built too, so that its pull requests find a recent one
+    branches: [master, rust]
   pull_request:
   workflow_dispatch:
   workflow_call:
@@ -31,7 +33,11 @@ jobs:
     # Pinned on purpose: a package built on a Fedora needs that Fedora's glibc or newer (the v2.1.0
     # RPM, built on `latest`, needed glibc 2.43, which Fedora 43 does not have). Use the oldest Fedora the package should
     # install on, and move it up when that release reaches its end of life.
-    container: fedora:44
+    container:
+      image: fedora:44
+      # the tests write many small files and wait for the disk each time: /tmp is in memory. Some of
+      # them are scripts to run, which docker refuses without "exec"
+      options: --tmpfs /tmp:exec
     defaults:
       run:
         shell: bash
@@ -40,7 +46,7 @@ jobs:
         run: |
           # libvlc is not in Fedora's own repositories: its headers come from RPM Fusion
           dnf install -y "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm"
-          dnf install -y git gcc-c++ cmake ninja-build rpm-build file gettext ccache python3 \
+          dnf install -y git gcc-c++ cargo cmake ninja-build rpm-build file gettext ccache python3 \
             SDL3-devel SDL3_image-devel freetype-devel libcurl-devel rapidjson-devel vlc-devel \
             alsa-lib-devel libglvnd-devel mesa-libEGL-devel systemd-devel fribidi-devel harfbuzz-devel \
             libcec-devel zlib-devel libX11-devel libXext-devel wayland-devel libpng-devel
@@ -50,7 +56,7 @@ jobs:
           submodules: recursive
           fetch-depth: 0
 
-      # ccache's objects of the last build of this branch, else of master (see "Save the compiler cache")
+      # ccache's objects of the last build of this branch, else of its base or master (see "Save the compiler cache")
       - name: Restore the compiler cache
         uses: actions/cache/restore@v6
         with:
@@ -69,7 +75,7 @@ jobs:
             -DGL=ON -DES_TESTS=ON ${ES_VERSION:+-DES_VERSION="$ES_VERSION"}
           cmake --build build
           ccache --show-stats
-          if [ -f build/CTestTestfile.cmake ]; then ctest --test-dir build --output-on-failure; fi
+          if [ -f build/CTestTestfile.cmake ]; then ctest --test-dir build --output-on-failure --parallel "$(nproc)"; fi
 
           cd build
           # RPM versions cannot contain '-': 1.3.0-beta1 becomes 1.3.0~beta1 (sorts before 1.3.0)

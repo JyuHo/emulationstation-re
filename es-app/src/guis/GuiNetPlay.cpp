@@ -20,9 +20,6 @@
 #include "guis/GuiTextEditPopup.h"
 #include "guis/GuiTextEditPopupKeyboard.h"
 
-#include <rapidjson/rapidjson.h>
-#include <rapidjson/pointer.h>
-
 #include "animations/LambdaAnimation.h"
 
 #include <arpa/inet.h>
@@ -30,18 +27,17 @@
 
 #define WINDOW_WIDTH (float)Math::min(Renderer::getScreenHeight() * 1.125f, Renderer::getScreenWidth() * 0.90f)
 // The screen is a fullscreen menu with the lobby list and two buttons; a refresh keeps the same
-// object and fills the list again. The destructor waits for the thread that
-// reads the lobby, and closes the discovery socket.
+// object and fills the list again.
 GuiNetPlay::GuiNetPlay(Window* window)
-	: GuiComponent(window), 
-	mLanLobbySocket(-1),
-	mLanLobbySocketTimeout(0),
-	mBackground(window, ":/frame.png"),
-	mGrid(window, Vector2i(1, 3)),
-	mList(nullptr),
-	mBusyAnim(window),
-	mPopulateThread(nullptr),
-	mThreadFinished(false)
+    : GuiComponent(window),
+      mLanSocket(-1),
+      mLanTime(0),
+      mBackground(window, ":/frame.png"),
+      mGrid(window, Vector2i(1, 3)),
+      mList(nullptr),
+      mBusyAnim(window),
+      mIsRead(false),
+      mIsClosed(false)
 {	
 	addChild(&mBackground);
 	addChild(&mGrid);
@@ -92,7 +88,6 @@ GuiNetPlay::GuiNetPlay(Window* window)
 		return false;
 	});
 
-
 	// Position & Size
 	if (Renderer::ScreenSettings::fullScreenMenus())
 		setSize(Renderer::getScreenWidth(), Renderer::getScreenHeight());
@@ -109,21 +104,11 @@ GuiNetPlay::GuiNetPlay(Window* window)
 
 GuiNetPlay::~GuiNetPlay()
 {
-	// the thread uses this page
-	mClosed = true;
-	if (mPopulateThread != nullptr)
-	{
-		mPopulateThread->join();
-		delete mPopulateThread;
-	}
+	mIsClosed = true;
+	waitForReading();
 
-	if (mLanLobbySocket >= 0)
-	{
-
-		close(mLanLobbySocket);
-
-		mLanLobbySocket = -1;
-	}
+	if (mLanSocket >= 0)
+		::close(mLanSocket);
 }
 
 void GuiNetPlay::onSizeChanged()
@@ -179,7 +164,6 @@ bool GuiNetPlay::hitTest(int x, int y, Transform4x4f& parentTransform, std::vect
 	GuiComponent::hitTest(x, y, parentTransform, pResult);
 	return true;
 }
-
 
 bool GuiNetPlay::onMouseClick(int button, bool pressed, int x, int y)
 {

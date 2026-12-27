@@ -1,94 +1,46 @@
-// Population of the netplay list: the LAN games first, then the lobby games whose core is
-// available, and the unavailable ones when the setting asks for them. The cursor is reset after a
-// refresh, and an empty list still gets a row so that the screen is not blank.
 #include "guis/GuiNetPlay.h"
-#include "guis/GuiNetPlayEntry.h"
 
 #include "LocaleES.h"
 #include "Settings.h"
+#include "guis/GuiNetPlayEntry.h"
+#include "utils/RustText.h"
 
 #include <algorithm>
-#include <memory>
-#include <string>
-#include <utility>
+#include <limits>
 
-bool GuiNetPlay::populateList()
+static constexpr size_t GROUP = std::numeric_limits<size_t>::max();
+
+void GuiNetPlay::showGame(const NetPlayGame& game)
 {
-	bool groupAvailable = false;
+	ComponentListRow row;
+	row.addElement(std::make_shared<NetPlayLobbyListEntry>(mWindow, game), true);
+	if (game.file != nullptr)
+		row.makeAcceptInputHandler([this, game]
+		    { launchGame(game); });
+	mList->addRow(row);
+}
 
-	bool netPlayShowMissingGames = Settings::NetPlayShowMissingGames();
+// Also when a computer of the local network answers after the others: the cursor stays on its game
+void GuiNetPlay::showGames()
+{
+	const size_t cursor = mList->getCursorIndex();
+	const size_t selected = cursor < mShown.size() ? mShown[cursor] : GROUP;
+	mShown.clear();
+	mList->clear();
 
-	if (std::any_of(mLanEntries.cbegin(), mLanEntries.cend(), [](const LobbyAppEntry& game)
-	        { return game.fileData != nullptr; }))
-	{
-		mList->addGroup(_("LAN GAMES"), true);
+	std::vector<EsLobbyFound> found;
+	for (const auto& game : mGames)
+		found.push_back(game.found);
 
-		for (auto game : mLanEntries)
-		{
-			if (game.fileData == nullptr)
-				continue;
-
-			ComponentListRow row;
-			row.addElement(std::make_shared<NetPlayLobbyListEntry>(mWindow, game), true);
-
-			if (game.fileData != nullptr)
-				row.makeAcceptInputHandler([this, game]
-				    { launchGame(game); });
-
-			mList->addRow(row);
-		}
-	}
-
-	mLanRows = mList->size();
-
-	for (auto& game : mLobbyEntries)
-	{
-		if (game.fileData == nullptr)
-			continue;
-
-		if (!netPlayShowMissingGames && !game.coreExists)
-			continue;
-
-		if (!groupAvailable)
-		{
-			if (netPlayShowMissingGames)
-				mList->addGroup(_("AVAILABLE GAMES"), true);
-			else
-				mList->addGroup(_("ONLINE GAMES"), true);
-
-			groupAvailable = true;
-		}
-
-		ComponentListRow row;
-		row.addElement(std::make_shared<NetPlayLobbyListEntry>(mWindow, game), true);
-
-		if (game.fileData != nullptr)
-			row.makeAcceptInputHandler([this, game]
-			    { launchGame(game); });
-
-		mList->addRow(row);
-	}
-
-	if (netPlayShowMissingGames)
-	{
-		bool groupUnavailable = false;
-
-		for (auto& game : mLobbyEntries)
-		{
-			if (game.fileData != nullptr)
-				continue;
-
-			if (!groupUnavailable)
-			{
-				mList->addGroup(_("UNAVAILABLE GAMES"), true);
-				groupUnavailable = true;
-			}
-
-			ComponentListRow row;
-			row.addElement(std::make_shared<NetPlayLobbyListEntry>(mWindow, game), true);
-			mList->addRow(row);
-		}
-	}
+	es_lobby_rows({ found.data(), found.size() }, Settings::NetPlayShowMissingGames(), this, [](void* context, EsRowLabel group, size_t place)
+	    {
+		auto* page = static_cast<GuiNetPlay*>(context);
+		const bool isGroup = group.text.length > 0;
+		page->mShown.push_back(isGroup ? GROUP : place);
+		if (isGroup)
+			page->mList->addGroup(_(Utils::RustText::text(group.text).c_str()), true);
+		else
+			page->showGame(page->mGames[place]); });
 
 	if (mList->size() == 0)
 	{
@@ -101,5 +53,6 @@ bool GuiNetPlay::populateList()
 		mGrid.moveCursor(Vector2i(0, 1));
 	}
 
-	return true;
+	const auto row = std::find(mShown.cbegin(), mShown.cend(), selected);
+	mList->setCursorIndex(selected == GROUP || row == mShown.cend() ? 0 : static_cast<int>(row - mShown.cbegin()), true);
 }

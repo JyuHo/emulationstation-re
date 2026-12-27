@@ -2,8 +2,9 @@
 // recovery folder, reads them on the next start, and removes them once the real gamelist holds the
 // data. updateGamelist merges the dirty files back into gamelist.xml.
 #include "Gamelist.h"
-#include "GamelistChanges.h"
+#include "GamelistGames.h"
 #include "GamelistInternal.h"
+#include "GamelistWrite.h"
 
 #include "FileData.h"
 #include "FileFilterIndex.h"
@@ -12,11 +13,10 @@
 #include "Paths.h"
 #include "Settings.h"
 #include "SystemData.h"
+#include "es_rust.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
-#include "utils/XmlFile.h"
-
-#include <pugixml/src/pugixml.hpp>
 
 #include <algorithm>
 #include <map>
@@ -80,56 +80,13 @@ bool hasDirtyFile(SystemData* system)
 	return false;
 }
 
-std::vector<FileData*> getChangedFiles(SystemData* system)
+std::vector<FileData*> changedFiles(SystemData* system)
 {
-	std::vector<FileData*> changedFiles;
-	for (auto file : system->getRootFolder()->getFilesRecursive(GAME | FOLDER, false, nullptr, false))
+	std::vector<FileData*> changed;
+	for (FileData* file : system->getRootFolder()->getFilesRecursive(GAME | FOLDER, false, nullptr, false))
 		if (file->getSystem() == system && file->getMetadata().wasChanged())
-			changedFiles.push_back(file);
-
-	return changedFiles;
-}
-
-int updateChangedFiles(pugi::xml_node& root, SystemData* system, const std::vector<FileData*>& changedFiles)
-{
-	int numUpdated = 0;
-
-	std::map<std::string, pugi::xml_node> xmlMap;
-
-	for (pugi::xml_node fileNode : root.children())
-	{
-		pugi::xml_node path = fileNode.child("path");
-		if (path)
-		{
-			std::string nodePath = Utils::FileSystem::getCanonicalPath(Utils::FileSystem::resolveRelativePath(path.text().get(), system->getStartPath(), true));
-			xmlMap[nodePath] = fileNode;
-		}
-	}
-
-	// iterate through all files, checking if they're already in the XML
-	for (auto file : changedFiles)
-	{
-		bool removed = false;
-
-		// check if the file already exists in the XML
-		// if it does, remove it before adding
-		auto xmf = xmlMap.find(Utils::FileSystem::getCanonicalPath(file->getPath()));
-		if (xmf != xmlMap.cend())
-		{
-			removed = true;
-			root.remove_child(xmf->second);
-		}
-
-		const char* tag = (file->getType() == GAME) ? "game" : "folder";
-
-		// it was either removed or never existed to begin with; either way, we can add it now
-		if (addFileDataNode(root, file, tag, system))
-			++numUpdated;   // Only if really added
-		else if (removed)
-			++numUpdated;   // Only if really removed
-	}
-
-	return numUpdated;
+			changed.push_back(file);
+	return changed;
 }
 
 // The real gamelist is read back, the nodes of the dirty files are removed and rewritten from their
@@ -155,7 +112,7 @@ void updateGamelist(SystemData* system)
 		return;
 	}
 
-	const std::vector<FileData*> dirtyFiles = getChangedFiles(system);
+	const std::vector<FileData*> dirtyFiles = changedFiles(system);
 
 	if (dirtyFiles.size() == 0)
 	{
@@ -163,51 +120,37 @@ void updateGamelist(SystemData* system)
 		return;
 	}
 
-	pugi::xml_document doc;
-	pugi::xml_node root;
+	Utils::Xml::Document doc;
+	Utils::Xml::Node root;
 	std::string xmlReadPath = system->getGamelistPath(false);
 
 	if (Utils::FileSystem::exists(xmlReadPath))
 	{
 		// parse an existing file first
-		pugi::xml_parse_result result = doc.load_file(WINSTRINGW(xmlReadPath).c_str());
-		if (!result)
-			LOG(LogError) << "Error parsing XML file \"" << xmlReadPath << "\"!\n	" << result.description();
+		std::string error;
+		if (!doc.read(xmlReadPath, error))
+			LOG(LogError) << "Error parsing XML file \"" << xmlReadPath << "\"!\n	" << error;
 
-		bool complete = result;
-		root = doc.child("gameList");
+		root = doc.root().child("gameList");
 		if (!root)
-		{
 			LOG(LogError) << "Could not find <gameList> node in gamelist \"" << xmlReadPath << "\"!";
-			root = doc.append_child("gameList");
-			complete = false;
-		}
 
 		// what could not be read is about to be lost
-		if (!complete && !Utils::FileSystem::keepDamagedFile(xmlReadPath))
-		{
-			LOG(LogError) << "Unable to keep a copy of the damaged gamelist \"" << xmlReadPath << "\": it is left as it is";
+		if ((!error.empty() || !root) && !keepDamagedGamelist(xmlReadPath))
 			return;
-		}
 	}
-	else   // set up an empty gamelist to append to
-		root = doc.append_child("gameList");
 
-	const int numUpdated = updateChangedFiles(root, system, dirtyFiles);
+	if (!root)   // an empty gamelist to append to
+		root = doc.root().appendChild("gameList");
+
+	const EsGamelistHost host = gamelistHost();
+	const size_t numUpdated = es_gamelist_update(root.document(), root.index(), GamelistGames(dirtyFiles).get(), Utils::RustText::view(system->getStartPath()), &host);
 
 	// Now write the file
 	if (numUpdated > 0)
 	{
-		// make sure the folders leading up to this path exist (or the write will fail)
-		std::string xmlWritePath(system->getGamelistPath(true));
-		Utils::FileSystem::createDirectory(Utils::FileSystem::getParent(xmlWritePath));
-
 		LOG(LogInfo) << "Added/Updated " << numUpdated << " entities in '" << xmlReadPath << "'";
-
-		if (!Utils::FileSystem::replaceXml(xmlWritePath, doc))
-			LOG(LogError) << "Error saving gamelist.xml to \"" << xmlWritePath << "\" (for system " << system->getName() << ")!";
-		else
-			clearTemporaryGamelistRecovery(system);
+		writeGamelist(system, doc);
 	}
 	else
 		clearTemporaryGamelistRecovery(system);

@@ -3,9 +3,7 @@
 #define ES_APP_GUIS_GUI_IMAGE_VIEWER_H
 
 #include "GuiComponent.h"
-#include "Window.h"
 #include "components/ImageGridComponent.h"
-#include "guis/GuiVideoViewer.h"
 #include "guis/ViewerDocument.h"
 #include "utils/ThreadPool.h"
 

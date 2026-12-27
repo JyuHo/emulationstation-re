@@ -1,100 +1,75 @@
-#include "GuiControllersSettings.h"
-#include "GuiControllersSettingsInternal.h"
+// What the page of the controllers opens: their buttons, the guns and Bluetooth.
+#include "guis/GuiControllersSettings.h"
 
 #include "ApiSystem.h"
+#include "GunManager.h"
 #include "InputManager.h"
-#include "Settings.h"
-#include "SystemConf.h"
-#include "components/SwitchComponent.h"
+#include "LocaleES.h"
+#include "ThreadedBluetooth.h"
+#include "Window.h"
+#include "es_rust_collections_page.h"
 #include "guis/GuiBluetoothDevices.h"
 #include "guis/GuiDetectDevice.h"
 #include "guis/GuiMsgBox.h"
-#include "LocaleES.h"
-#include "ThreadedBluetooth.h"
+#include "guis/SettingsRow.h"
+#include "utils/RustTexts.h"
 
-void GuiControllersSettings::setupMenuEntries()
+#include <utility>
+#include <vector>
+
+void GuiControllersSettings::addMapping()
 {
-	Window* window = mWindow;
-
-	addGroup(_("SETTINGS"));
-
-	// CONTROLLER CONFIGURATION
-	addEntry(_("CONTROLLER MAPPING"), false, [window, this]
+	// the pads of the players change with the new buttons: the page is made again, without what it had
+	const auto detect = [this, window = mWindow]
+	{
+		window->pushGui(new GuiDetectDevice(window, false, [this, window]
+		    {
+			setSave(false);
+			delete this;
+			openControllersSettings(window); }));
+	};
+	addEntry(_("CONTROLLER MAPPING"), false, [window = mWindow, detect]
 	    { window->pushGui(new GuiMsgBox(window, _("YOU ARE GOING TO MAP A CONTROLLER. MAP BASED ON THE BUTTON'S POSITION, "
 		                                          "NOT ITS PHYSICAL LABEL. IF YOU DO NOT HAVE A SPECIAL BUTTON FOR HOTKEY, "
 		                                          "USE THE SELECT BUTTON. SKIP ALL BUTTONS/STICKS YOU DO NOT HAVE BY "
 		                                          "HOLDING ANY BUTTON. PRESS THE SOUTH BUTTON TO CONFIRM WHEN DONE."),
-		      _("OK"), [window, this]
-		      { window->pushGui(new GuiDetectDevice(window, false, [window, this]
-			        { Window* parent = window; setSave(false); delete this; openControllersSettings(parent); })); }, _("CANCEL"), nullptr, GuiMsgBoxIcon::ICON_INFORMATION)); });
-
-	bool sindenguns_menu = false;
-	bool wiiguns_menu = false;
-	bool steamdeckguns_menu = false;
-
-	for (const auto& gun : InputManager::getInstance()->getGuns())
-	{
-		sindenguns_menu |= gun->needBorders();
-		wiiguns_menu |= gun->name() == "Wii Gun calibrated";
-		steamdeckguns_menu |= gun->name() == "Steam Gun";
-	}
-
-	for (const auto& joy : InputManager::getInstance()->getInputConfigs())
-		wiiguns_menu |= joy->getDeviceName() == "Nintendo Wii Remote";
-
-	for (const auto& mouse : InputManager::getInstance()->getMice())   // the Steam Mouse can be converted to a Steam Gun via options
-		steamdeckguns_menu |= mouse == "Steam Mouse";
-
-	if (sindenguns_menu)
-		addEntry(_("SINDEN GUN SETTINGS"), true, [this]
-		    { openControllersSpecificSettings_sindengun(); });
-
-	if (wiiguns_menu)
-		addEntry(_("WIIMOTE GUN SETTINGS"), true, [this]
-		    { openControllersSpecificSettings_wiigun(); });
-
-	if (steamdeckguns_menu)
-		addEntry(_("STEAMDECK MOUSE/GUN SETTINGS"), true, [this]
-		    { openControllersSpecificSettings_steamdeckgun(); });
-
-	if (ApiSystem::getInstance()->isScriptingSupported(ApiSystem::BLUETOOTH))
-	{
-		addGroup(_("BLUETOOTH"));
-
-		// PAIR A BLUETOOTH CONTROLLER
-		addEntry(_("PAIR BLUETOOTH PADS AUTOMATICALLY"), false, [window]
-		    { ThreadedBluetooth::start(window); });
-
-		// FORGET BLUETOOTH CONTROLLERS OR BT AUDIO DEVICES
-		addEntry(_("BLUETOOTH DEVICE LIST"), false, [window]
-		    { window->pushGui(new GuiBluetoothDevices(window)); });
-	}
+		      _("OK"), detect, _("CANCEL"), nullptr, GuiMsgBoxIcon::ICON_INFORMATION)); });
 }
 
-void GuiControllersSettings::setupDisplayOptions(int autoSel)
+// The pages of the guns that can be used
+void GuiControllersSettings::addGuns()
 {
-	Window* window = mWindow;
+	auto* inputs = InputManager::getInstance();
+	std::vector<std::string> names, pads;
+	for (Gun* gun : inputs->getGuns())
+		names.push_back(gun->name());
+	for (InputConfig* pad : inputs->getInputConfigs())
+		pads.push_back(pad->getDeviceName());
+	const std::vector<std::string> mice = inputs->getMice();
 
-	addGroup(_("DISPLAY OPTIONS"));
+	std::vector<EsPluggedGun> guns;
+	for (size_t i = 0; i < names.size(); ++i)
+		guns.push_back({ Utils::RustText::view(names[i]), inputs->getGuns()[i]->needBorders() });
+	const auto padNames = Utils::RustText::views(pads), mouseNames = Utils::RustText::views(mice);
 
-	// CONTROLLER NOTIFICATION
-	addSwitch(_("SHOW CONTROLLER NOTIFICATIONS"), "ShowControllerNotifications", true);
-
-	// CONTROLLER ACTIVITY
-	auto activity = std::make_shared<SwitchComponent>(mWindow);
-	activity->setState(Settings::getInstance()->getBool("ShowControllerActivity"));
-	addWithLabel(_("SHOW CONTROLLER ACTIVITY"), activity, autoSel == 1);
-	activity->setOnChangedCallback([this, window, activity]
+	es_gun_pages({ guns.data(), guns.size() }, { padNames.data(), padNames.size() }, { mouseNames.data(), mouseNames.size() }, this, [](void* out, EsSettingsPart part, EsRowLabel label)
 	    {
-		if (Settings::getInstance()->setBool("ShowControllerActivity", activity->getState()))
-		{
-			replaceWith([window]
-			    { openControllersSettings(window, 1); });
-		} });
+		auto* page = static_cast<GuiControllersSettings*>(out);
+		page->addEntry(settingsRowText(label), true, [window = page->mWindow, part]
+		    {
+			auto* gun = new GuiSettings(window, getControllersSettingsLabel());
+			gun->addPart(part);
+			window->pushGui(gun); }); });
+}
 
-	if (Settings::getInstance()->getBool("ShowControllerActivity"))
-		addSwitch(_("SHOW CONTROLLER BATTERY LEVEL"), "ShowControllerBattery", true);
+void GuiControllersSettings::addBluetooth()
+{
+	if (!ApiSystem::getInstance()->isScriptingSupported(ApiSystem::BLUETOOTH))
+		return;
 
-	addSwitch(_("SHOW GUN NOTIFICATIONS"), "ShowGunsNotifications", true);
-	addSwitch(_("DRAW GUN CROSSHAIR"), "DrawGunCrosshair", true);
+	addGroup(_("BLUETOOTH"));
+	addEntry(_("PAIR BLUETOOTH PADS AUTOMATICALLY"), false, [window = mWindow]
+	    { ThreadedBluetooth::start(window); });
+	addEntry(_("BLUETOOTH DEVICE LIST"), false, [window = mWindow]
+	    { window->pushGui(new GuiBluetoothDevices(window)); });
 }

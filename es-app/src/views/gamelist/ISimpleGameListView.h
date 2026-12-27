@@ -5,10 +5,12 @@
 #include "components/ImageComponent.h"
 #include "components/TextComponent.h"
 #include "views/gamelist/IGameListView.h"
+#include "views/gamelist/ListPopup.h"
 #include <stack>
 #include <set>
 #include "MultiStateInput.h"
 #include "watchers/WatchersManager.h"
+#include "es_rust_game_list.h"
 
 #include <atomic>
 
@@ -41,8 +43,7 @@ public:
 	std::vector<std::string> getEntriesLetters() override;
 	// virtual std::vector<FileData*> getFileDataEntries() = 0;
 
-	void	moveToFolder(FolderData* folder);
-	FolderData*		getCurrentFolder();
+	void moveToFolder(FolderData* folder);
 
 	void repopulate() override;
 
@@ -84,14 +85,18 @@ protected:
 	
 	bool cursorHasSaveStatesEnabled();
 
+	// Rust chooses what a button, a theme or the help bar does (rust/es-utils/src/list_actions.rs)
+	EsGameListState actionState();
+	bool run(EsGameListAction action);   // false when it is not for this list
+	bool runOnList(EsGameListAction action);
+	void launchSelectedVersion(FileData* cursor);
+
 	TextComponent mHeaderText;
 	ImageComponent mHeaderImage;
 	ImageComponent mBackground;
 	TextComponent mFolderPath;
 
-	std::shared_ptr<IGameListView> mPopupSelfReference;
-	std::shared_ptr<GuiComponent>  mPopupParentView;	
-	std::function<void()> mOnExitPopup;
+	ListPopup mPopup;
 
 	std::vector<GuiComponent*> mThemeExtras;
 	std::atomic<bool> mNetworkBindingsDirty{ false };   // set by the watcher thread

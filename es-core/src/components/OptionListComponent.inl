@@ -671,8 +671,8 @@ class OptionListComponent : public GuiComponent
 			mText.setSize(0, mText.getSize().y());
 			setSize(mText.getSize().x() + mLeftArrow.getSize().x() + mRightArrow.getSize().x() + 24, mText.getSize().y());
 			onSizeChanged();
-			if (mParent)   // hack since theres no "on child size changed" callback atm...
-				mParent->onSizeChanged();
+			if (this->getParent())   // hack since theres no "on child size changed" callback atm...
+				this->getParent()->onSizeChanged();
 		}
 		else if (mMultiSelect)
 		{
@@ -686,8 +686,8 @@ class OptionListComponent : public GuiComponent
 			setSize(mText.getSize().x() + mRightArrow.getSize().x() + 24, mText.getSize().y());
 			onSizeChanged();
 
-			if (mParent)   // hack since theres no "on child size changed" callback atm...
-				mParent->onSizeChanged();
+			if (this->getParent())   // hack since theres no "on child size changed" callback atm...
+				this->getParent()->onSizeChanged();
 		}
 		else
 		{
@@ -700,8 +700,8 @@ class OptionListComponent : public GuiComponent
 					mText.setSize(0, mText.getSize().y());
 					setSize(mText.getSize().x() + mLeftArrow.getSize().x() + mRightArrow.getSize().x() + 24, mText.getSize().y());
 					onSizeChanged();
-					if (mParent)   // hack since theres no "on child size changed" callback atm...
-						mParent->onSizeChanged();
+					if (this->getParent())   // hack since theres no "on child size changed" callback atm...
+						this->getParent()->onSizeChanged();
 					break;
 				}
 			}

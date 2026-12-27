@@ -4,54 +4,40 @@
 #include "InputConfig.h"
 #include "Settings.h"
 #include "renderers/Renderer.h"
+#include "es_rust_window.h"
 
 bool Window::keyboardShortcut(InputConfig* config, Input input)
 {
 	if (config->getDeviceId() != DEVICE_KEYBOARD)
 		return false;
 
-	// Alt+Enter toggles fullscreen: the key never reaches the GUI, where it would be the OK button
-	if (input.id == SDLK_RETURN && (SDL_GetModState() & SDL_KMOD_ALT))
+	// Alt+Enter, F9 and the Ctrl debug views. The other keys go to the GUI
+	const SDL_Keymod modifiers = SDL_GetModState();
+	switch (es_window_shortcut(input.id, input.value != 0, modifiers & SDL_KMOD_ALT, modifiers & SDL_KMOD_LCTRL))
 	{
-		if (input.value)
-			Renderer::toggleFullScreen();
-
-		return true;
-	}
-
-	if (!input.value)
+	case ES_SHORTCUT_NONE:
 		return false;
-
-	if (input.id == SDLK_F9)
-	{
+	case ES_SHORTCUT_DONE:
+		break;
+	case ES_SHORTCUT_FULL_SCREEN:
+		Renderer::toggleFullScreen();
+		break;
+	case ES_SHORTCUT_FRAME_RATE:
 		Settings::setDrawFramerate(!Settings::DrawFramerate());
-		return true;
+		break;
+	case ES_SHORTCUT_GRID:
+		Settings::setDebugGrid(!Settings::DebugGrid());
+		break;
+	case ES_SHORTCUT_TEXT:
+		Settings::setDebugText(!Settings::DebugText());
+		break;
+	case ES_SHORTCUT_IMAGE:
+		Settings::setDebugImage(!Settings::DebugImage());
+		break;
+	case ES_SHORTCUT_MOUSE:
+		Settings::setDebugMouse(!Settings::DebugMouse());
+		break;
 	}
 
-	if (!(SDL_GetModState() & SDL_KMOD_LCTRL))
-		return false;
-
-	// Ctrl+G: debug grid, Ctrl+T: text debug view, Ctrl+I: image debug view, Ctrl+M: mouse debug
-	static const struct
-	{
-		int key;
-		bool (*get)();
-		bool (*set)(bool);
-	} DEBUG_VIEWS[] = {
-		{ SDLK_G, Settings::DebugGrid, Settings::setDebugGrid },
-		{ SDLK_T, Settings::DebugText, Settings::setDebugText },
-		{ SDLK_I, Settings::DebugImage, Settings::setDebugImage },
-		{ SDLK_M, Settings::DebugMouse, Settings::setDebugMouse },
-	};
-
-	for (auto& view : DEBUG_VIEWS)
-	{
-		if (input.id == view.key)
-		{
-			view.set(!view.get());
-			return true;
-		}
-	}
-
-	return false;
+	return true;
 }

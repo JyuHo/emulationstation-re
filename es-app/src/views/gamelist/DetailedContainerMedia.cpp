@@ -20,87 +20,62 @@
 #include "BindingManager.h"
 
 #include "components/VideoVlcComponent.h"
+#include "views/gamelist/GamePictures.h"
 
 void DetailedContainer::updateMedia(FileData* file)
 {
-	std::string imagePath = file->getImagePath().empty() ? file->getThumbnailPath() : file->getImagePath();
-
 	if (mVideo != nullptr)
 	{
 		if (!mVideo->setVideo(file->getVideoPath()))
 			mVideo->setDefaultVideo();
 
-		std::string snapShot = imagePath;
-
-		auto src = mVideo->getSnapshotSource();
-
-		if (src == TITLESHOT && Utils::FileSystem::exists(file->getMetadata(MetaDataId::TitleShot)))
-			snapShot = file->getMetadata(MetaDataId::TitleShot);
-		else if (src == BOXART && Utils::FileSystem::exists(file->getMetadata(MetaDataId::BoxArt)))
-			snapShot = file->getMetadata(MetaDataId::BoxArt);
-		else if (src == MARQUEE && !file->getMarqueePath().empty())
-			snapShot = file->getMarqueePath();
-		else if ((src == THUMBNAIL || src == BOXART) && !file->getThumbnailPath().empty())
-			snapShot = file->getThumbnailPath();
-		else if ((src == IMAGE || src == TITLESHOT) && !file->getImagePath().empty())
-			snapShot = file->getImagePath();
-		else if (src == FANART && Utils::FileSystem::exists(file->getMetadata(MetaDataId::FanArt)))
-			snapShot = file->getMetadata(MetaDataId::FanArt);
-		else if (src == CARTRIDGE && Utils::FileSystem::exists(file->getMetadata(MetaDataId::Cartridge)))
-			snapShot = file->getMetadata(MetaDataId::Cartridge);
-		else if (src == MIX && Utils::FileSystem::exists(file->getMetadata(MetaDataId::Mix)))
-			snapShot = file->getMetadata(MetaDataId::Mix);
-
+		const std::string snapShot = GamePictures::beforeVideo(file, mVideo->getSnapshotSource());
 		mVideo->setImage(snapShot, false, mVideo->getMaxSizeInfo());
 	}
 
 	if (mThumbnail != nullptr)
-	{
-		if (mViewType == DetailedContainerType::VideoView && mImage != nullptr)
-			mImage->setImage(file->getImagePath(), false, mImage->getMaxSizeInfo());
-
 		mThumbnail->setImage(file->getThumbnailPath(), false, mThumbnail->getMaxSizeInfo());
-	}
 
 	if (mImage != nullptr)
+		mImage->setImage(mainPicture(file), false, mImage->getMaxSizeInfo());
+
+	for (const auto& picture : mPictures)
 	{
-		if (mViewType == DetailedContainerType::VideoView && mThumbnail == nullptr)
-			mImage->setImage(file->getThumbnailPath(), false, mImage->getMaxSizeInfo());
-		else if (mViewType != DetailedContainerType::VideoView)
-			mImage->setImage(imagePath, false, mImage->getMaxSizeInfo());
-	}
+		if (picture.component == nullptr)
+			continue;
 
-	for (auto& md : mdImages)
+		const std::string path = picture.find(file);
+		if (path.empty())
+			picture.component->setImage("");
+		else
+			picture.component->setImage(path, false, picture.component->getMaxSizeInfo());
+	}
+}
+
+std::string DetailedContainer::mainPicture(FileData* file) const
+{
+	const EsGameMainPicture kind = es_game_main_picture(mViewType == DetailedContainerType::VideoView, mThumbnail != nullptr);
+	const std::string image = kind == EsGameMainPicture::Thumbnail ? "" : file->getImagePath();
+	return image.empty() && kind != EsGameMainPicture::Image ? file->getThumbnailPath() : image;
+}
+
+std::vector<GamePicture> GamePicture::all()
+{
+	std::vector<GamePicture> pictures;
+	GamePicture picture = {};
+	while (es_game_picture(pictures.size(), &picture.kind))
+		pictures.push_back(picture);
+	return pictures;
+}
+
+std::string GamePicture::find(FileData* game) const
+{
+	for (size_t i = 0; i < kind.count; i++)
 	{
-		if (md.component != nullptr)
-		{
-			std::string image;
-
-			for (auto& id : md.metaDataIds)
-			{
-				if (id == MetaDataId::Marquee)
-				{
-					if (Utils::FileSystem::exists(file->getMarqueePath()))
-					{
-						image = file->getMarqueePath();
-						break;
-					}
-
-					continue;
-				}
-
-				std::string path = file->getMetadata(id);
-				if (Utils::FileSystem::exists(path))
-				{
-					image = path;
-					break;
-				}
-			}
-
-			if (!image.empty())
-				md.component->setImage(image, false, md.component->getMaxSizeInfo());
-			else
-				md.component->setImage("");
-		}
+		const auto id = static_cast<MetaDataId>(kind.ids[i]);
+		const std::string path = id == MetaDataId::Marquee ? game->getMarqueePath() : game->getMetadata(id);
+		if (Utils::FileSystem::exists(path))
+			return path;
 	}
+	return "";
 }

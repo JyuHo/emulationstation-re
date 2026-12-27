@@ -3,29 +3,24 @@
 #include "components/MultiLineMenuEntry.h"
 #include "TextToSpeech.h"
 
-#include "components/MenuComponentMetrics.h"
-
 MenuComponent::MenuComponent(Window* window,
     const std::string& title, const std::shared_ptr<Font>& titleFont,
     const std::string& subTitle, bool tabbedUI)
-    : GuiComponent(window),
-      mBackground(window), mGrid(window, Vector2i(1, 4)), mTabIndex(0)
+    : RustComponent(window),
+      mBackground(window), mGrid(window, Vector2i(1, 4))
 {
+	es_menu_init(state());
+
 	if (tabbedUI)
 	{
 		// Tabs
 		mTabs = std::make_shared<ComponentTab>(mWindow);
-		mTabs->setCursorChangedCallback([&](const CursorState& /*state*/)
+		mTabs->setCursorChangedCallback([this](const CursorState& /*cursor*/)
 		    {
-				int idx = mTabs->getCursorIndex();
-				if (mTabIndex != idx)
-				{
-					mTabIndex = idx;
-					OnTabChanged(idx);					
-				} });
+			const int index = mTabs->getCursorIndex();
+			if (es_menu_set_tab(state(), index))
+				OnTabChanged(index); });
 	}
-
-	mMaxHeight = 0;
 
 	auto theme = ThemeData::getMenuTheme();
 
@@ -109,10 +104,7 @@ bool MenuComponent::input(InputConfig* config, Input input)
 		// continue processing if the HAT value was reset to 0
 	}
 
-	if (GuiComponent::input(config, input))
-		return true;
-
-	return false;
+	return GuiComponent::input(config, input);
 }
 
 void MenuComponent::addTab(const std::string& label, const std::string& value, bool setCursorHere)

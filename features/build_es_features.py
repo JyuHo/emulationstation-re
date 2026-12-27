@@ -30,11 +30,11 @@ import ruamel.yaml
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
-LAUNCHER_SOURCES = REPO / "es-launcher" / "src"
+LAUNCHER_SOURCES = (REPO / "es-launcher" / "src", REPO / "rust" / "es-launch" / "src")
 OUTPUT = HERE / "es_features.cfg"
 PO_OUTPUT = REPO / "locale" / "features"
 
-# es-launcher generators (ES_LAUNCHER_REGISTER_GENERATOR) -> names in es_features.cfg.
+# es-launcher generators (EMULATORS in rust/es-launch/src/lib.rs) -> names in es_features.cfg.
 # "retroarch" is an alias of the libretro generator.
 EMULATORS = {
     "libretro": "libretro, retroarch",
@@ -43,6 +43,7 @@ EMULATORS = {
     "dolphin": "dolphin",
     "duckstation": "duckstation",
     "eden": "eden",
+    "flycast": "flycast",
     "fritchii": "fritchii",
     "melonds": "melonds",
     "mupen64plus": "mupen64plus",
@@ -64,7 +65,7 @@ EMULATORS = {
     "xenia-edge": "xenia-edge",
 }
 
-# Other names es-launcher gives a core (es-launcher/src/retroarch/Cores.cpp): the core name of
+# Other names es-launcher gives a core (rust/es-launch/src/cores): the core name of
 # es_systems.cfg is also the name of its library, so systems may use these instead of Batocera's.
 CORE_ALIASES = {
     "libretro": {
@@ -116,6 +117,11 @@ EXTRA_FEATURES = {
 # generated file instead of showing a menu entry that the generator ignores.
 UNSUPPORTED_SHARED_FEATURES = {}
 
+# The same for the features of Batocera: its Flycast is given the account of RetroAchievements, not ours.
+UNSUPPORTED_FEATURES = {
+    "flycast": {"cheevos"},
+}
+
 yaml = ruamel.yaml.YAML(typ="safe", pure=True)
 
 
@@ -130,8 +136,8 @@ def load_yaml(path: Path) -> dict:
 
 def launcher_keys() -> tuple[set[str], list[str]]:
     literals: set[str] = set()
-    for source in LAUNCHER_SOURCES.rglob("*"):
-        if source.suffix in (".cpp", ".h"):
+    for folder in LAUNCHER_SOURCES:
+        for source in (path for path in folder.rglob("*") if path.suffix in (".cpp", ".h", ".rs")):
             literals.update(re.findall(r'"([A-Za-z0-9_.\-\[\]]+)"', source.read_text(encoding="utf-8")))
 
     # "retroarch." passes any key to retroarch.cfg, "deadzone_" is followed by the player number...
@@ -523,6 +529,8 @@ def main() -> None:
             continue
         info = filter_info(registry[emulator], supported, shared_keys)
         remove_shared_features(info, UNSUPPORTED_SHARED_FEATURES.get(emulator, set()))
+        if emulator in UNSUPPORTED_FEATURES:
+            info["features"] = [f for f in info["features"] or [] if f not in UNSUPPORTED_FEATURES[emulator]]
         cores = {}
         for name, core in info["cores"].items():
             cores[name] = core

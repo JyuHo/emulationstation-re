@@ -105,27 +105,6 @@ void GuiMenuPages::openSystemInformations()
 	mWindow->pushGui(new GuiSystemInformation(mWindow));
 }
 
-void GuiMenuPages::openMultiScreensSettings()
-{
-	auto s = new GuiSettings(mWindow, _("MULTISCREENS").c_str());
-	Window* window = mWindow;
-
-	s->onFinalize([s]
-	    {
-	  if (s->getVariable("exitreboot") && Settings::getInstance()->getBool("ExitOnRebootRequired"))
-	    {
-	      Utils::Platform::quitES(Utils::Platform::QuitMode::QUIT);
-	      return;
-	    } });
-
-	window->pushGui(s);
-}
-
-void GuiMenu::openQuitMenu()
-{
-	GuiMenu::openQuitMenu_static(mWindow);
-}
-
 void GuiMenu::editKeyboardMappings(Window* window, IKeyboardMapContainer* mapping, bool editable)
 {
 	window->pushGui(new GuiKeyMappingEditor(window, mapping, editable));

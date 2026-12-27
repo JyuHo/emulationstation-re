@@ -2,6 +2,7 @@
 #ifndef ES_CORE_COMPONENTS_VIDEO_VLC_COMPONENT_H
 #define ES_CORE_COMPONENTS_VIDEO_VLC_COMPONENT_H
 
+#include <atomic>
 #include "VideoComponent.h"
 #include "ThemeData.h"
 #include "renderers/Renderer.h"
@@ -17,7 +18,6 @@ struct VideoContext
 	{
 		surfaces[0] = nullptr;
 		surfaces[1] = nullptr;
-		component = nullptr;		
 		hasFrame[0] = false;
 		hasFrame[1] = false;
 		surfaceId = 0;
@@ -40,33 +40,12 @@ struct VideoContext
 	std::mutex			mutexes[2];
 	bool				hasFrame[2];
 
-	VideoComponent*		component;	
+	std::atomic<bool> isShown{ false };   // its first picture is there
 };
-
-
-namespace VideoVlcFlags
-{
-	enum VideoVlcEffect
-	{
-		NONE,
-		BUMP,
-		SIZE,
-		SLIDERIGHT
-	};
-}
 
 class VideoVlcComponent : public VideoComponent
 {
-	// Structure that groups together the configuration of the video component
-	struct Configuration
-	{
-		unsigned						startDelay;
-		bool							showSnapshotNoVideo;
-		bool							showSnapshotDelay;
-		std::string						defaultVideoPath;
-	};
-
-public:
+  public:
 	static void init();
 
 	VideoVlcComponent(Window* window);
@@ -87,32 +66,32 @@ public:
 	void setMinSize(float width, float height) override;
 
 	void applyTheme(const std::shared_ptr<ThemeData>& theme, const std::string& view, const std::string& element, unsigned int properties) override;
-	void update(int deltaTime) override;	
-
-	void	setColorShift(unsigned int color);
+	void update(int deltaTime) override;
 
 	void onShow() override;
 
 	ThemeData::ThemeElement::Property getProperty(const std::string name) override;
 	void setProperty(const std::string name, const ThemeData::ThemeElement::Property& value) override;
 
-	void setEffect(VideoVlcFlags::VideoVlcEffect effect) { mEffect = effect; }
+	void setEffect(EsFilmEffect effect)
+	{
+		mFilm->effect = effect;
+	}
 
-	bool getLinearSmooth() { return mLinearSmooth; }
 	void setLinearSmooth(bool value = true) { mLinearSmooth = value; }
-
-	void setSaturation(float saturation);
 
 	void setRoundCorners(float value) override;
 	void onSizeChanged() override;
 	void onPaddingChanged() override;
 	
 	Vector2f getSize() const override;
+	bool bindTexture() override;
 
-private:
+  private:
 	// Calculates the correct mSize from our resizing information (set by setResize/setMaxSize).
 	// Used internally whenever the resizing parameters or texture change.
 	void resize();
+	void setTarget(float width, float height, bool isMax, bool isMin);
 	// Start the video Immediately
 	void startVideo() override;
 	// Stop the video
@@ -132,9 +111,7 @@ private:
 	void onMediaParsed();
 	bool mIsParsing;
 
-private:
-	void crop(float left, float top, float right, float bot);
-
+  private:
 	static libvlc_instance_t*		mVLC;
 	libvlc_media_t*					mMedia;
 	libvlc_media_player_t*			mMediaPlayer;
@@ -145,26 +122,18 @@ private:
 	std::string					    mSubtitleTmpFile;
 	Renderer::ShaderInfo			mCustomShader;
 
-	VideoVlcFlags::VideoVlcEffect	mEffect;
-
-	unsigned int					mColorShift;
 	int								mElapsed;
 
 	int								mCurrentLoop;
 	int								mLoops;
 
-	bool							mLinearSmooth;
-	float							mSaturation;
+	bool mLinearSmooth;
 
 	void updateVertices();
-	void updateColors();
 	void updateRoundCorners();
-	
-	Renderer::Vertex				mVertices[4];
-	std::vector<Renderer::Vertex>	mRoundCornerStencil;
+	void updateTexture();   // with the next picture of VLC, if it is there
 
-	Vector2f mTopLeftCrop;
-	Vector2f mBottomRightCrop;
+	RustPicture mDrawing;
 };
 
 #endif // ES_CORE_COMPONENTS_VIDEO_VLC_COMPONENT_H

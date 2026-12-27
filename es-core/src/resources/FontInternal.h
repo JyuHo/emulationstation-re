@@ -2,6 +2,7 @@
 
 #include "math/Vector2i.h"
 
+#include <cstdint>
 #include <map>
 #include <string>
 
@@ -12,7 +13,8 @@ constexpr int GLYPH_PADDING = 6;
 // Characters replaced by a bundled fallback font when the main font lacks them.
 extern std::map<unsigned int, std::string> substituableChars;
 
-inline bool isWhiteSpace(unsigned int c)
+// Whether the theme draws a picture for this letter. For es_rust.h, that does not use the font.
+inline bool isSubstituable(void* /*font*/, uint32_t letter)
 {
-	return c == ' ' || c == '\n' || c == '\t' || c == '\v' || c == '\f' || c == '\r';
+	return substituableChars.find(letter) != substituableChars.cend();
 }

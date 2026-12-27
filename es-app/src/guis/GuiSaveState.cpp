@@ -2,10 +2,7 @@
 
 // Save state manager: shows the existing states of the selected game as a grid, with the auto
 // save, the incremental saves and the numbered slots. The player can launch a state, delete it or
-// copy it to the next free slot; the grid is rebuilt after each change. The dialog also offers a
-// fresh game and a new auto save when the emulator supports them. States are sorted with the
-// active emulator first, then by creation date for incremental saves and by slot otherwise. The
-// layout is built from a small inline theme so it follows the menu colours without requiring a
+// copy it to the next free slot; the grid is rebuilt after each change. The layout is built from a small inline theme so it follows the menu colours without requiring a
 // dedicated theme file.
 
 #include "SystemData.h"
@@ -13,22 +10,77 @@
 #include "utils/StringUtil.h"
 #include "ApiSystem.h"
 #include "HelpStyle.h"
-#include "SystemConf.h"
 #include "guis/GuiMsgBox.h"
 #include "SaveStateRepository.h"
-#include "SortOrders.h"
 
-#include <algorithm>
-#include <utility>
-#include <vector>
+#include <memory>
 
 #define WINDOW_HEIGHT Renderer::getScreenHeight() * 0.40f
 
 static int slots = 6; // 5;
 
-GuiSaveState::GuiSaveState(Window* window, FileData* game, const std::function<void(SaveState* state)>& callback) :
-	GuiComponent(window), mGrid(nullptr), mTitle(nullptr),
-	mBackground(window, ":/frame.png"), mLayout(window, Vector2i(3, 5))
+static std::string themeOfTheGrid()
+{
+	const auto theme = ThemeData::getMenuTheme();
+	float cellProportion = 1.77;
+	float screenProportion = (float)Renderer::getScreenWidth() / (float)Renderer::getScreenHeight();
+
+	float sh = (float)Math::min(Renderer::getScreenHeight(), Renderer::getScreenWidth());
+	sh = (float)theme->TextSmall.font->getSize() / sh;
+
+	return "<theme defaultView=\"Tiles\">"
+	       "<formatVersion>7</formatVersion>"
+	       "<view name = \"grid\">"
+	       "<imagegrid name=\"gamegrid\">"
+	       "  <margin>0.01 0.02</margin>"
+	       "  <padding>0 0</padding>"
+	       "  <scrollDirection>horizontal</scrollDirection>"
+	       "  <autoLayout>" +
+	    std::to_string(slots * screenProportion / cellProportion) + " 1</autoLayout>"
+	                                                                "  <autoLayoutSelectedZoom>1</autoLayoutSelectedZoom>"
+	                                                                "  <animateSelection>false</animateSelection>"
+	                                                                "  <centerSelection>false</centerSelection>"
+	                                                                "</imagegrid>"
+	                                                                "<gridtile name=\"default\">"
+	                                                                "  <backgroundColor>FFFFFF00</backgroundColor>"
+	                                                                "  <padding>8 8</padding>"
+	                                                                "  <imageColor>FFFFFFFF</imageColor>"
+	                                                                "</gridtile>"
+	                                                                "<gridtile name=\"selected\">"
+	                                                                "  <backgroundColor>" +
+	    Utils::String::toHexString(theme->Text.selectorColor) + "</backgroundColor>"
+	                                                            "</gridtile>"
+	                                                            "<text name=\"gridtile\">"
+	                                                            "  <color>" +
+	    Utils::String::toHexString(theme->Text.color) + "</color>"
+	                                                    "  <backgroundColor>00000000</backgroundColor>"
+	                                                    "  <fontPath>" +
+	    theme->Text.font->getPath() + "</fontPath>"
+	                                  "  <fontSize>" +
+	    std::to_string(sh) + "</fontSize>"
+	                         "  <alignment>center</alignment>"
+	                         "  <singleLineScroll>false</singleLineScroll>"
+	                         "  <size>1 0.30</size>"
+	                         "</text>"
+	                         "<text name=\"gridtile:selected\">"
+	                         "  <color>" +
+	    Utils::String::toHexString(theme->Text.selectedColor) + "</color>"
+	                                                            "</text>"
+	                                                            "<image name=\"gridtile.image\">"
+	                                                            "  <linearSmooth>true</linearSmooth>"
+	                                                            "  <color>D0D0D0D0</color>"
+	                                                            "  <roundCorners>0.02</roundCorners>"
+	                                                            "</image>"
+	                                                            "<image name=\"gridtile.image:selected\">"
+	                                                            "  <color>FFFFFFFF</color>"
+	                                                            "</image>"
+	                                                            "</view>"
+	                                                            "</theme>";
+}
+
+GuiSaveState::GuiSaveState(Window* window, FileData* game, const std::function<void(SaveState* state)>& callback)
+    : GuiComponent(window), mGrid(nullptr), mTitle(nullptr),
+      mBackground(window, ":/frame.png"), mLayout(window, Vector2i(3, 5))
 {
 	mGame = game;
 	mRepository = game->getSourceFileData()->getSystem()->getSaveStateRepository();
@@ -36,7 +88,7 @@ GuiSaveState::GuiSaveState(Window* window, FileData* game, const std::function<v
 
 	// Form background
 	auto theme = ThemeData::getMenuTheme();
-	mBackground.setImagePath(theme->Background.path); // ":/frame.png"
+	mBackground.setImagePath(theme->Background.path);   // ":/frame.png"
 	mBackground.setEdgeColor(theme->Background.color);
 	mBackground.setCenterColor(theme->Background.centerColor);
 	mBackground.setCornerSize(theme->Background.cornerSize);
@@ -50,60 +102,10 @@ GuiSaveState::GuiSaveState(Window* window, FileData* game, const std::function<v
 
 	addChild(&mBackground);
 	addChild(&mLayout);
-	
-	float cellProportion = 1.77;
-	float screenProportion = (float)Renderer::getScreenWidth() / (float)Renderer::getScreenHeight();
-
-	float sh = (float)Math::min(Renderer::getScreenHeight(), Renderer::getScreenWidth());
-	sh = (float) theme->TextSmall.font->getSize() / sh;
-
-	std::string xml =
-		"<theme defaultView=\"Tiles\">"
-		"<formatVersion>7</formatVersion>"
-		"<view name = \"grid\">"
-		"<imagegrid name=\"gamegrid\">"
-		"  <margin>0.01 0.02</margin>"
-		"  <padding>0 0</padding>"
-		"  <scrollDirection>horizontal</scrollDirection>"
-		"  <autoLayout>" + std::to_string(slots * screenProportion / cellProportion) +" 1</autoLayout>"
-		"  <autoLayoutSelectedZoom>1</autoLayoutSelectedZoom>"
-		"  <animateSelection>false</animateSelection>"
-		"  <centerSelection>false</centerSelection>"		
-		"</imagegrid>"		
-		"<gridtile name=\"default\">"
-		"  <backgroundColor>FFFFFF00</backgroundColor>"
-		"  <padding>8 8</padding>"
-		"  <imageColor>FFFFFFFF</imageColor>"
-		"</gridtile>"		
-		"<gridtile name=\"selected\">"
-		"  <backgroundColor>" + Utils::String::toHexString(theme->Text.selectorColor) + "</backgroundColor>"
-		"</gridtile>"
-		"<text name=\"gridtile\">"
-		"  <color>" + Utils::String::toHexString(theme->Text.color) + "</color>"
-		"  <backgroundColor>00000000</backgroundColor>"
-		"  <fontPath>" + theme->Text.font->getPath() +"</fontPath>"
-		"  <fontSize>" + std::to_string(sh) + "</fontSize>"
-		"  <alignment>center</alignment>"
-		"  <singleLineScroll>false</singleLineScroll>"
-		"  <size>1 0.30</size>"
-		"</text>"
-		"<text name=\"gridtile:selected\">"
-		"  <color>" + Utils::String::toHexString(theme->Text.selectedColor) + "</color>"
-		"</text>"
-		"<image name=\"gridtile.image\">"
-		"  <linearSmooth>true</linearSmooth>"		
-		"  <color>D0D0D0D0</color>"
-		"  <roundCorners>0.02</roundCorners>"		
-		"</image>"
-		"<image name=\"gridtile.image:selected\">"
-		"  <color>FFFFFFFF</color>"
-		"</image>"
-		"</view>"
-		"</theme>";
 
 	mTheme = std::shared_ptr<ThemeData>(new ThemeData());
 	std::map<std::string, std::string> emptyMap;
-	mTheme->loadFile("imageviewer", emptyMap, xml, false);
+	mTheme->loadFile("imageviewer", emptyMap, themeOfTheGrid(), false);
 
 	//mGrid->setSize(Renderer::getScreenWidth(), Renderer::getScreenHeight());
 	mGrid->applyTheme(mTheme, "grid", "gamegrid", 0);
@@ -111,85 +113,6 @@ GuiSaveState::GuiSaveState(Window* window, FileData* game, const std::function<v
 
 	loadGrid();
 	centerWindow();
-}
-
-void GuiSaveState::loadGrid()
-{
-	mGrid->clear();
-	mGrid->onSizeChanged(); // To Rebuild tiles
-
-	bool supportsIncrementalSaveStates = SystemConf::getIncrementalSaveStates();
-	bool incrementalSaveStates = supportsIncrementalSaveStates && mRepository->supportsIncrementalSaveStates();
-
-	auto states = mRepository->getSaveStates(mGame);
-
-	// The emulator that is used first, then the others
-	std::vector<std::shared_ptr<SaveStateConfig>> otherConfigs;
-	auto getOrder = [&](const SaveState* state)
-	{
-		SaveStateOrder order = { 0, incrementalSaveStates, state->creationDate.getTime(), state->slot };
-		if (state->config == nullptr)
-			return order;
-
-		if (supportsIncrementalSaveStates)
-			order.isIncremental = state->config->incremental;
-
-		if (!state->config->isActiveConfig(mGame))
-		{
-			auto it = std::find_if(otherConfigs.begin(), otherConfigs.end(), [&](const auto& config)
-			    { return config->equals(state->config); });
-			order.emulator = 1 + (int)(it - otherConfigs.begin());
-			if (it == otherConfigs.end())
-				otherConfigs.push_back(state->config);
-		}
-		return order;
-	};
-
-	states.erase(std::remove(states.begin(), states.end(), nullptr), states.end());
-	std::vector<std::pair<SaveStateOrder, SaveState*>> sorted;
-	for (auto state : states)
-		sorted.emplace_back(getOrder(state), state);
-	std::stable_sort(sorted.begin(), sorted.end(), [](const auto& a, const auto& b)
-	    { return a.first < b.first; });
-	std::transform(sorted.begin(), sorted.end(), states.begin(), [](const auto& item)
-	    { return item.second; });
-
-	mGrid->add(_("START NEW GAME"), ":/freeslot.svg", SaveStateItem(mRepository->getDefaultNewGameSaveState()));
-
-	if (mRepository->supportsAutoSave() && mGame->getCurrentGameSetting("autosave") == "1")
-	{
-		auto autoSave = std::find_if(states.cbegin(), states.cend(), [](SaveState* x) { return x->slot == -1; });
-		if (autoSave == states.cend())
-			mGrid->add(_("START NEW AUTO SAVE"), ":/freeslot.svg", SaveStateItem(mRepository->getDefaultAutoSaveSaveState()));
-	}
-
-	for (auto item : states)
-	{
-		std::string coreinfo;
-		
-		if (item->config != nullptr && !item->config->emulator.empty() && !item->config->isActiveConfig(mGame))
-		{
-			if (item->config->core.empty() || item->config->emulator == item->config->core)
-				coreinfo = std::string("\r\n") + item->config->emulator;
-			else
-				coreinfo = std::string("\r\n") + item->config->emulator + ": " + item->config->core;
-		}
-
-		std::string image = item->getScreenShot();
-		if (image.empty() && mGame != nullptr)
-			image = mGame->getImagePath();
-
-		bool incremental = incrementalSaveStates;
-		if (item->config != nullptr)
-			incremental = item->config->incremental;
-
-		if (item->slot == -1)
-			mGrid->add(_("AUTO SAVE") + std::string("\r\n") + item->creationDate.toLocalTimeString() + coreinfo, image, SaveStateItem(item));
-		else if (supportsIncrementalSaveStates && incremental)
-			mGrid->add(item->creationDate.toLocalTimeString() + coreinfo, image, SaveStateItem(item));
-		else
-			mGrid->add(_("SLOT") + std::string(" ") + std::to_string(item->slot) + std::string("\r\n") + item->creationDate.toLocalTimeString() + coreinfo, image, SaveStateItem(item));
-	}
 }
 
 void GuiSaveState::onSizeChanged()

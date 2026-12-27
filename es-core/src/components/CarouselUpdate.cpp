@@ -4,34 +4,15 @@
 #include "CarouselComponent.h"
 #include "math/Misc.h"
 
-// buffer values for scrolling velocity (left, stopped, right)
-const int logoBuffersLeft[] = { -5, -2, -1 };
-const int logoBuffersRight[] = { 1, 2, 5 };
-
 void CarouselComponent::startLogoStoryboard(GuiComponent& logo)
 {
 	logo.startStoryboard();
 	mLogoStoryboardsRunning = true;
 }
 
-void CarouselComponent::getLogoRange(int& first, int& last)
+void CarouselComponent::updateItems()
 {
-	int center = (int)(mCamOffset);
-	int logoCount = Math::min(mMaxLogoCount, (int)mEntries.size());
-
-	// Adding texture loading buffers depending on scrolling speed and status
-	int bufferIndex = Math::max(0, Math::min(2, getScrollingVelocity() + 1));
-	int bufferLeft = logoBuffersLeft[bufferIndex];
-	int bufferRight = logoBuffersRight[bufferIndex];
-
-	if (logoCount == 1 && mCamOffset == 0)
-	{
-		bufferLeft = 0;
-		bufferRight = 0;
-	}
-
-	first = center - logoCount / 2 + bufferLeft;
-	last = center + logoCount / 2 + bufferRight;
+	es_carousel_set_items(state(), static_cast<int32_t>(mEntries.size()), mCursor, getScrollingVelocity());
 }
 
 // Logos outside the camera only finish their storyboards
@@ -57,12 +38,10 @@ void CarouselComponent::update(int deltaTime)
 	const int count = (int)mEntries.size();
 	if (count > 0)
 	{
-		int first, last;
-		getLogoRange(first, last);
-
-		// a short carousel can render the same logo more than once
-		const int visible = Math::min(count, last - first + 1);
-		const int start = ((first % count) + count) % count;
+		int32_t seen[2];
+		updateItems();
+		es_carousel_seen(state(), seen);
+		const auto [start, visible] = seen;
 		bool cursorUpdated = false;
 		for (int i = 0, index = start; i < visible; i++, index = (index + 1) % count)
 		{

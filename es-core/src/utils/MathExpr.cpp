@@ -6,23 +6,10 @@
 // Licence: MIT
 
 #include <cstdlib>
-#include <iostream>
-#include <sstream>
 #include <stdexcept>
-#include <math.h>
-#include <stdio.h>
-#include <set>
-#include <functional>
-#include <algorithm>
 
-#include "MathExpr.h"
-#include "StringUtil.h"
-#include "FileSystemUtil.h"
-#include "TimeUtil.h"
-#include "math/Misc.h"
-#include "LocaleES.h"
-#include "utils/HtmlColor.h"
-#include "Settings.h"
+#include "utils/FileSystemUtil.h"
+#include "utils/MathExprInternal.h"
 
 namespace Utils
 {
@@ -34,9 +21,6 @@ namespace Utils
 	{
 		return value.size() > 1 && value[0] == '"' && value[value.size() - 1] == '"' ? value.substr(1, value.size() - 2) : value;
 	}
-
-	typedef std::vector<std::string> Args;
-	typedef std::tuple<std::string, int> MethodSignature;   // Name, then argument count
 
 	std::string firstFile(const Args& args)
 	{
@@ -67,40 +51,11 @@ namespace Utils
 		if (isString())
 			return string;
 
-		if (number == (double)(long long)number)   // a color is larger than an int
-			string = std::to_string((long long)number);
-		else
-		{
-			string = std::to_string(number);
-		}
-
+		// A color is larger than an int
+		string = number == (double)(long long)number ? std::to_string((long long)number) : std::to_string(number);
 		type |= STRING;
 
 		return string;
-	}
-
-	int iscolor(char const* _String, char** _EndPtr)
-	{
-		static std::set<char> xplimiter = { '\0', ' ', (char)160, '&', '|', '>', '<', '=', '!', '+', '-', '*', '^', '!', '/', '?', ':', '{', '}', '(', ')', '$', '.', '\'', '\"' };
-
-		int endDelimiter = 0;
-		while (true)
-		{
-			if (xplimiter.find(_String[endDelimiter]) != xplimiter.cend())
-				break;
-
-			endDelimiter++;
-		}
-
-		if (endDelimiter == 0)
-			return false;
-
-		*_EndPtr = (char*)(_String + endDelimiter);
-		const char* colorEndPos = strstr(_String, *_EndPtr);
-		if (colorEndPos == nullptr)
-			return false;
-
-		return Utils::HtmlColor::isHtmlColor(colorEndPos);
 	}
 
 	static void assert_throw(bool test)

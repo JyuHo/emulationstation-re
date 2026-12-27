@@ -1,62 +1,56 @@
 #include "guis/GuiHashStart.h"
 
 #include "components/OptionListComponent.h"
-#include "components/SwitchComponent.h"
-#include "guis/GuiMsgBox.h"
 #include "views/ViewController.h"
-#include "FileData.h"
 #include "SystemData.h"
-#include "scrapers/ThreadedScraper.h"
 #include "LocaleES.h"
-#include "GuiLoading.h"
+#include "es_rust_choices.h"
 
-GuiHashStart::GuiHashStart(Window* window, ThreadedHasher::HasherType type) : GuiComponent(window),
-  mMenu(window, _("INDEX GAMES").c_str())
+// The system whose games are shown, or those of its group
+static std::unordered_set<std::string> openSystems()
 {
-	mOverwriteMedias = true;
-	mType = type;
+	const auto& state = ViewController::get()->getState();
+	auto* system = state.viewing == ViewController::GAME_LIST ? state.getSystem() : nullptr;
+	if (system == nullptr)
+		return {};
 
+	const std::string name = system->getName();
+	if (!system->isGroupSystem())
+		return { name };
+
+	const auto children = system->getGroupChildSystemNames(name);
+	return { children.cbegin(), children.cend() };
+}
+
+GuiHashStart::GuiHashStart(Window* window, ThreadedHasher::HasherType type)
+    : GuiComponent(window), mType(type), mMenu(window, _("INDEX GAMES"))
+{
 	addChild(&mMenu);
 
-
-	// add filters (with first one selected)
-	mFilters = std::make_shared< OptionListComponent<bool> >(mWindow, _("GAMES TO INDEX"), false);
+	mFilters = std::make_shared<OptionListComponent<bool>>(mWindow, _("GAMES TO INDEX"), false);
 	mFilters->add(_("ALL"), true, false);
 	mFilters->add(_("ONLY MISSING"), false, true);
-
 	mMenu.addWithLabel(_("GAMES TO INDEX"), mFilters);
-	
-	std::unordered_set<std::string> checkedSystems;	
 
-	if (ViewController::get()->getState().viewing == ViewController::GAME_LIST)
+	const auto open = openSystems();
+	const bool forNetplay = (type & ThreadedHasher::HASH_NETPLAY_CRC) != 0;
+	const bool forAchievements = (type & ThreadedHasher::HASH_CHEEVOS_MD5) != 0;
+
+	mSystems = std::make_shared<OptionListComponent<SystemData*>>(mWindow, _("SYSTEMS INCLUDED"), true);
+	for (auto* system : SystemData::sSystemVector)
 	{
-		auto system = ViewController::get()->getState().getSystem();
-		if (system != nullptr)
-		{
-			std::string systemName = system->getName();
-
-			if (system->isGroupSystem())
-			{
-				for (const auto& child : system->getGroupChildSystemNames(systemName))
-					checkedSystems.insert(child);
-			}
-			else
-				checkedSystems.insert(systemName);
-		}
-	}
-
-	mSystems = std::make_shared< OptionListComponent<SystemData*> >(mWindow, _("SYSTEMS INCLUDED"), true);
-	for (auto sys : SystemData::sSystemVector)
-	{
-		if (!sys->isGameSystem())
+		if (!system->isGameSystem())
 			continue;
 
-		bool takeNetplay = ((type & ThreadedHasher::HASH_NETPLAY_CRC) == ThreadedHasher::HASH_NETPLAY_CRC) && sys->isNetplaySupported();
-		bool takeCheevos = ((type & ThreadedHasher::HASH_CHEEVOS_MD5) == ThreadedHasher::HASH_CHEEVOS_MD5) && sys->isCheevosSupported();
-		if (!takeNetplay && !takeCheevos)
-			continue;
-		
-		mSystems->add(sys->getFullName(), sys, checkedSystems.size() == 0 ? !sys->getPlatformIds().empty() : checkedSystems.find(sys->getName()) != checkedSystems.cend() && !sys->getPlatformIds().empty());
+		const EsIndexed indexed = {
+			.hasNetplay = forNetplay && system->isNetplaySupported(),
+			.hasAchievements = forAchievements && system->isCheevosSupported(),
+			.hasPlatform = !system->getPlatformIds().empty(),
+			.isOpen = open.contains(system->getName()),
+		};
+		const EsIndexRow row = es_index_row(indexed, forNetplay, forAchievements, !open.empty());
+		if (row != EsIndexRow::Hidden)
+			mSystems->add(system->getFullName(), system, row == EsIndexRow::Checked);
 	}
 
 	mMenu.addWithLabel(_("SYSTEMS INCLUDED"), mSystems);
@@ -103,7 +97,6 @@ bool GuiHashStart::input(InputConfig* config, Input input)
 		while (window->peekGui() && window->peekGui() != ViewController::get())
 			delete window->peekGui();
 	}
-
 
 	return false;
 }

@@ -9,7 +9,6 @@
 
 #include <cstdio>
 #include <string>
-#include <vector>
 
 // What the tested code needs from the rest of ES
 bool Settings::_ClockMode12 = false;
@@ -23,16 +22,6 @@ std::string& Paths::getHomePath()
 bool Utils::FileSystem::exists(const std::string&, bool)
 {
 	return false;
-}
-
-bool Utils::FileSystem::isAbsolute(const std::string& _path)
-{
-	return !_path.empty() && _path[0] == '/';
-}
-
-std::vector<std::string> Utils::FileSystem::getPathList(const std::string& _path)
-{
-	return Utils::String::split(_path, '/', true);
 }
 
 namespace

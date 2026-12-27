@@ -2,6 +2,7 @@
 
 #include "GuiSettings.h"
 #include "RetroAchievements.h"
+#include "es_rust_achievements.h"
 
 class GuiRetroAchievements : public GuiSettings 
 {
@@ -11,8 +12,8 @@ public:
 	bool input(InputConfig* config, Input input) override;
 	std::vector<HelpPrompt> getHelpPrompts() override;
 
-protected:
-  GuiRetroAchievements(Window* window, RetroAchievementInfo ra);
+  protected:
+	GuiRetroAchievements(Window* window, RetroAchievementInfo ra);
 };
 
 #define RETROACHIEVEMENTS_SOFTCORE_COLOR 0x0B71C1FF
@@ -28,9 +29,7 @@ public:
 	void setColor(unsigned int color) override;
 
 private:
-	int mValueSoftCore;
-	int mValueHardCore;
-	int mMax;
+  EsAchievementsWon mWon;
 
-	std::shared_ptr<TextComponent> mText;
+  std::shared_ptr<TextComponent> mText;
 };

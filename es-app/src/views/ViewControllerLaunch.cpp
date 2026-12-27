@@ -7,10 +7,6 @@
 
 #include <utility>
 
-#include "animations/Animation.h"
-#include "animations/LambdaAnimation.h"
-#include "animations/LaunchAnimation.h"
-#include "animations/MoveCameraAnimation.h"
 #include "guis/GuiMenu.h"
 #include "views/gamelist/DetailedGameListView.h"
 #include "views/gamelist/IGameListView.h"
@@ -133,9 +129,6 @@ std::shared_future<bool> ViewController::checkMissingBiosAsync(FileData* game)
 
 void ViewController::promptMissingBios(FileData* game, const LaunchGameOptions& options, Vector3f center, Vector2f targetSize)
 {
-	// Reset local coordinates before retrying the launch.
-	center -= mCurrentView->getPosition();
-
 	mWindow->pushGui(new GuiMsgBox(mWindow, _("WARNING: THE SYSTEM HAS MISSING BIOS FILE(S) AND THE GAME MAY NOT WORK CORRECTLY.\nDO YOU WANT TO LAUNCH IT ANYWAY?"), _("YES"), [this, game, options, center, targetSize]
 	    { launch(game, options, center, targetSize, false); }, _("NO"), nullptr, ICON_ERROR));
 }

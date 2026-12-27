@@ -42,27 +42,16 @@
 SystemView::SystemView(Window* window)
     : GuiComponent(window),
       mSystemInfo(window, _("SYSTEM INFO"), Font::get(FONT_SIZE_SMALL), 0x33333300, ALIGN_CENTER),
-      mViewNeedsReload(true), mYButton("y")
+      mStage(es_systems_new(), es_systems_free), mViewNeedsReload(true), mYButton("y")
 {
 	mExtraTransitionSpeed = 500.0f;
 	mExtraTransitionHorizontal = false;
 
-	mCamOffset = 0;
-	mExtrasCamOffset = 0;
-	mExtrasFadeOpacity = 0.0f;
-	mExtrasFadeMove = 0.0f;
 	mScreensaverActive = false;
 	mDisable = false;
-	mLastCursor = 0;
-	mExtrasFadeOldCursor = -1;
 
 	mSystemInfoDelay = 2000;
 	mSystemInfoCountOnly = false;
-
-	mLockCamOffsetChanges = false;
-	mLockExtraChanges = false;
-	mPressedCursor = -1;
-	mPressedPoint = Vector2i(-1, -1);
 
 	setSize((float)Renderer::getScreenWidth(), (float)Renderer::getScreenHeight());
 	populate();
@@ -157,18 +146,15 @@ void SystemView::populate()
 
 void SystemView::goToSystem(SystemData* system, bool animate)
 {
-	mLastCursor = -1;
+	es_systems_forget(mStage.get());
 	mCarousel.setCursor(system);
 
-	if (mLastCursor == -1)
+	if (es_systems_is_forgotten(mStage.get()))
 		onCursorChanged(CURSOR_STOPPED);
 
 	if (!animate)
 	{
-		finishAnimation(0);
-		finishAnimation(1);
-		finishAnimation(2);
-
+		showStage(es_systems_finish(mStage.get()));
 		mCarousel.finishAnimation(0);
 	}
 }

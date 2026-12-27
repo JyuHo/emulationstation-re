@@ -10,6 +10,7 @@
 #include <vector>
 #include <stack>
 #include "KeyboardMapping.h"
+#include "LaunchGameOptions.h"
 #include "SystemData.h"
 #include "SaveState.h"
 #include "BindingManager.h"
@@ -33,45 +34,11 @@ enum FileChangeType
 	FILE_SORTED
 };
 
-enum NetPlayMode
-{
-	DISABLED,
-	CLIENT,
-	SERVER,	
-	SPECTATOR
-};
-
 struct GetFileContext
 {
 	bool showHiddenFiles;
 	bool filterKidGame;
 	std::set<std::string> hiddenExtensions;
-};
-
-struct LaunchGameOptions
-{
-	LaunchGameOptions()
-	{
-		netPlayMode = NetPlayMode::DISABLED;
-		port = 0;
-		saveStateInfo = nullptr;
-		isSaveStateInfoTemporary = false;
-		forceShowSaveState = false;
-		versionSelected = false;
-	}
-
-	int netPlayMode;
-	std::string ip;
-	int port;
-	std::string session;
-
-	std::string core;
-	std::string netplayClientPassword;
-
-	SaveState*	saveStateInfo;
-	bool isSaveStateInfoTemporary;
-	bool forceShowSaveState;
-	bool versionSelected;   // parent / clone group: the version to launch is already chosen
 };
 
 class FolderData;
@@ -89,7 +56,7 @@ public:
 	// center uses it before requesting the emulator to quit.
 	void requestRestartAtState(SaveState* state);
 
-	virtual const std::string& getName();
+	virtual std::string getName();
 
 	inline FileType getType() const { return mType; }
 
@@ -242,7 +209,7 @@ class CollectionFileData : public FileData
 public:
 	CollectionFileData(FileData* file, SystemData* system);
 	~CollectionFileData() override;
-	const std::string& getName() override;	
+	std::string getName() override;
 	FileData* getSourceFileData() override;
 	std::string getKey() override;
 	const std::string getPath() const override;
@@ -271,8 +238,10 @@ public:
 	inline bool isVirtualStorage() { return !mOwnsChildrens; }
 	inline bool isVirtualFolderDisplay() { return mIsDisplayableAsVirtualFolder && !mOwnsChildrens; }
 
-	void enableVirtualFolderDisplay(bool value) { mIsDisplayableAsVirtualFolder = value; };
-	bool isVirtualFolderDisplayEnabled() { return mIsDisplayableAsVirtualFolder; };
+	void enableVirtualFolderDisplay(bool value)
+	{
+		mIsDisplayableAsVirtualFolder = value;
+	};
 
 	FileData* FindByPath(const std::string& path);
 
@@ -302,7 +271,6 @@ public:
 
 private:
 	void getFilesRecursiveWithContext(std::vector<FileData*>& out, unsigned int typeMask, GetFileContext* filter, bool displayedOnly, SystemData* system, bool includeVirtualStorage) const;
-
 
 	std::vector<FileData*> mChildren;
 	bool	mOwnsChildrens;

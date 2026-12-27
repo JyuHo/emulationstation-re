@@ -1,4 +1,4 @@
-# Options of the xemu generator of es-launcher (es-launcher/src/xemu/XemuGenerator.cpp).
+# Options of the xemu generator of es-launcher (rust/es-launch/src/xemu.rs).
 # The other xemu options come from Batocera's xemu.emulator.yml.
 custom_features:
   xemu_language:

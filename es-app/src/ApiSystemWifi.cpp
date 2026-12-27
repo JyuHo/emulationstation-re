@@ -10,6 +10,7 @@
 #include "InputManager.h"
 #include "EmulationStation.h"
 #include "SystemConf.h"
+#include "WifiSlots.h"
 #include "Sound.h"
 #include "utils/Platform.h"
 #include "utils/FileSystemUtil.h"
@@ -33,9 +34,6 @@
 #include <algorithm>
 #include <fstream>
 #include <SDL3/SDL.h>
-#include <pugixml/src/pugixml.hpp>
-#include <rapidjson/rapidjson.h>
-#include <rapidjson/pointer.h>
 
 #include <sys/statvfs.h>
 #include <ifaddrs.h>
@@ -70,16 +68,7 @@ bool ApiSystem::configureWifi()
 
 bool ApiSystem::connectWifi(const std::string& ssid)
 {
-	// The key saved with that network in the menu, if any
-	std::string key;
-	for (const auto& name : SystemConf::getInstance()->getKeysStartingWith("wifi"))
-		if (Utils::String::endsWith(name, ".ssid") && SystemConf::getInstance()->get(name) == ssid)
-		{
-			key = SystemConf::getInstance()->get(name.substr(0, name.size() - 5) + ".key");
-			break;
-		}
-
-	return SystemServices::Wifi::connect(ssid, key);
+	return SystemServices::Wifi::connect(ssid, WifiSlots::keyOf(ssid));
 }
 
 bool ApiSystem::disableWifi()
@@ -96,35 +85,6 @@ std::string ApiSystem::getIpAddress()
 		return "NOT CONNECTED";
 
 	return result;
-}
-
-bool ApiSystem::enableBluetooth()
-{
-	return SystemServices::Bluetooth::setPowered(true);
-}
-
-bool ApiSystem::disableBluetooth()
-{
-	return SystemServices::Bluetooth::setPowered(false);
-}
-
-static std::atomic<bool> sStopBluetoothScan{ false };
-
-void ApiSystem::startBluetoothLiveDevices(const std::function<void(const std::string)>& func)
-{
-	sStopBluetoothScan = false;
-	SystemServices::Bluetooth::scan([func](const std::string& xml)
-	    { if (func) func(xml); }, sStopBluetoothScan);
-}
-
-void ApiSystem::stopBluetoothLiveDevices()
-{
-	sStopBluetoothScan = true;
-}
-
-bool ApiSystem::pairBluetoothDevice(const std::string& deviceName)
-{
-	return SystemServices::Bluetooth::pair(deviceName);
 }
 
 bool ApiSystem::connectBluetoothDevice(const std::string& deviceName)
@@ -146,14 +106,6 @@ bool ApiSystem::scanNewBluetooth(const std::function<void(const std::string)>& f
 {
 	return SystemServices::Bluetooth::pairInputDevices([func](const std::string& info)
 	    { if (func) func(info); });
-}
-
-std::vector<std::string> ApiSystem::getPairedBluetoothDeviceList()
-{
-	std::vector<std::string> result;
-	for (const auto& device : SystemServices::Bluetooth::pairedDevices())
-		result.push_back(SystemServices::Bluetooth::toXml(device));
-	return result;
 }
 
 bool ApiSystem::forgetBluetoothControllers()

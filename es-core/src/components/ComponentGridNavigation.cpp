@@ -12,7 +12,7 @@ using namespace GridFlags;
 // the entry's focus state in sync.
 bool ComponentGrid::input(InputConfig* config, Input input)
 {
-	const GridEntry* cursorEntry = getCellAt(mCursor);
+	const GridEntry* cursorEntry = getCellAt(getCursor());
 	if (cursorEntry && cursorEntry->component->input(config, input))
 		return true;
 
@@ -38,100 +38,65 @@ bool ComponentGrid::input(InputConfig* config, Input input)
 
 void ComponentGrid::resetCursor()
 {
-	if (!mCells.size())
-		return;
-
-	for (auto it = mCells.cbegin(); it != mCells.cend(); it++)
-	{
-		if (it->canFocus)
-		{
-			Vector2i origCursor = mCursor;
-			mCursor = it->pos;
-			onCursorMoved(origCursor, mCursor);
-			break;
-		}
-	}
+	int32_t place[2];
+	if (es_table_next(state(), nullptr, place))
+		setCursorTo(Vector2i(place[0], place[1]));
 }
 
 Vector2i ComponentGrid::getCursor()
 {
-	return mCursor;
+	int32_t cursor[2];
+	es_table_cursor(state(), cursor);
+	return Vector2i(cursor[0], cursor[1]);
 }
 
 bool ComponentGrid::moveCursor(Vector2i dir)
 {
 	assert(dir.x() || dir.y());
 
-	const Vector2i origCursor = mCursor;
+	const int32_t by[] = { dir.x(), dir.y() };
+	int32_t place[2];
+	if (!es_table_next(state(), by, place))
+		return false;
 
-	const GridEntry* currentCursorEntry = getCellAt(mCursor);
-
-	Vector2i searchAxis(dir.x() == 0, dir.y() == 0);
-
-	while (mCursor.x() >= 0 && mCursor.y() >= 0 && mCursor.x() < mGridSize.x() && mCursor.y() < mGridSize.y())
-	{
-		mCursor = mCursor + dir;
-
-		Vector2i curDirPos = mCursor;
-
-		const GridEntry* cursorEntry;
-		// spread out on search axis+
-		while (mCursor.x() < mGridSize.x() && mCursor.y() < mGridSize.y() && mCursor.x() >= 0 && mCursor.y() >= 0)
-		{
-			cursorEntry = getCellAt(mCursor);
-			if (cursorEntry && cursorEntry->canFocus && cursorEntry != currentCursorEntry)
-			{
-				onCursorMoved(origCursor, mCursor);
-				return true;
-			}
-
-			mCursor += dir;
-		}
-		mCursor = curDirPos;
-	}
-
-	// failed to find another focusable element in this direction
-	mCursor = origCursor;
-	return false;
+	setCursorTo(Vector2i(place[0], place[1]));
+	return true;
 }
 
 void ComponentGrid::setCursorTo(Vector2i pos)
 {
 	assert(pos.x() >= 0 && pos.x() < mGridSize.x() && pos.y() >= 0 && pos.y() < mGridSize.y());
 
-	const Vector2i origCursor = mCursor;
-	mCursor = pos;
+	const Vector2i origCursor = getCursor();
+	const int32_t place[] = { pos.x(), pos.y() };
+	es_table_set_cursor(state(), place);
 
 	onCursorMoved(origCursor, pos);
 }
 
 void ComponentGrid::onFocusLost()
 {
-	const GridEntry* cursorEntry = getCellAt(mCursor);
+	const GridEntry* cursorEntry = getCellAt(getCursor());
 	if (cursorEntry)
 		cursorEntry->component->onFocusLost();
 }
 
 void ComponentGrid::onFocusGained()
 {
-	const GridEntry* cursorEntry = getCellAt(mCursor);
+	const GridEntry* cursorEntry = getCellAt(getCursor());
 	if (cursorEntry)
 		cursorEntry->component->onFocusGained();
 }
 
 bool ComponentGrid::cursorValid()
 {
-	const GridEntry* e = getCellAt(mCursor);
-	return (e != NULL && e->canFocus);   // NOLINT
+	return es_table_is_on_cell(state());
 }
 
 void ComponentGrid::update(int deltaTime)
 {
 	// update ALL THE THINGS
-	const GridEntry* cursorEntry = getCellAt(mCursor);
-	for (auto it = mCells.cbegin(); it != mCells.cend(); it++)
-	{
-		if (it->updateType == UPDATE_ALWAYS || (it->updateType == UPDATE_WHEN_SELECTED && cursorEntry == &(*it)))
-			it->component->update(deltaTime);
-	}
+	for (size_t i = 0; i < mCells.size(); i++)
+		if (es_table_is_updated(state(), i))
+			mCells[i].component->update(deltaTime);
 }

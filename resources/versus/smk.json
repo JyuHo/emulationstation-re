@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "id": "smk",
+  "name": "Super Mario Kart",
+  "genre": "race",
+  "system": "snes",
+  "core": "snes9x",
+  "games": ["Super Mario Kart"],
+  "cartridge": {"name": "Super Mario Kart (Europe).sfc", "size": 524288, "crc": "56410e5e"},
+  "wins": [{"space": "ram", "address": "1f30"}, {"space": "ram", "address": "1f32"}],
+  "target": 2,
+  "streak": true,
+  "humans": [{"space": "ram", "address": "2c", "value": 2}, {"space": "ram", "address": "2c", "value": 2}],
+  "starts": [
+    {"space": "ram", "address": "36", "value": 2},
+    {"space": "ram", "address": "101", "length": 4, "not": 0}
+  ]
+}

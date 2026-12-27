@@ -5,7 +5,6 @@
 #include <atomic>
 #include <functional>
 #include <string>
-#include <rapidjson/document.h>
 
 namespace Romm
 {
@@ -66,17 +65,6 @@ namespace Romm
 		std::string mBoundary;
 		std::string mBody;
 	};
-
-	// rapidjson helpers tolerant to missing keys and nulls
-	namespace Json
-	{
-		std::string str(const rapidjson::Value& obj, const char* key);
-		long long integer(const rapidjson::Value& obj, const char* key, long long def = 0);
-		double number(const rapidjson::Value& obj, const char* key, double def = 0);
-		bool boolean(const rapidjson::Value& obj, const char* key, bool def = false);
-		std::string join(const rapidjson::Value& obj, const char* key, const std::string& separator = ", ");
-		std::string escape(const std::string& s);
-	}
 
 	// Extracts {"detail": "..."} from a FastAPI error body (or returns the body itself)
 	std::string errorDetail(const HttpResult& result);

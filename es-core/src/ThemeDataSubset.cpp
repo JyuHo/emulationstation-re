@@ -1,43 +1,36 @@
 #include "ThemeData.h"
 
-#include "components/ImageComponent.h"
-#include "components/TextComponent.h"
-#include "components/NinePatchComponent.h"
-#include "components/VideoVlcComponent.h"
-#include "components/PostProcessShaderComponent.h"
-#include "components/StackPanelComponent.h"
-#include "components/ClockComponent.h"
-#include "components/NetworkIconComponent.h"
-#include "components/BatteryIconComponent.h"
-#include "components/BatteryTextComponent.h"
-#include "components/WebImageComponent.h"
-#include "components/RatingComponent.h"
-#include "components/RectangleComponent.h"
+#include "ThemeTree.h"
 
-#include "utils/FileSystemUtil.h"
-#include "utils/StringUtil.h"
-#include "utils/Platform.h"
-#include "Log.h"
-#include "Settings.h"
-#include "SystemConf.h"
 #include <algorithm>
-#include "LocaleES.h"
-#include "anim/ThemeStoryboard.h"
-#include "Paths.h"
-#include "utils/HtmlColor.h"
-#include "utils/VectorEx.h"
-#include <unordered_set>
+#include <utility>
+
+bool ThemeData::hasView(const std::string& view) const
+{
+	return getView(view) != nullptr;
+}
+
+ThemeData::ThemeView* ThemeData::getView(const std::string& view) const
+{
+	std::lock_guard<std::mutex> lock(mViewsMutex);
+
+	auto it = mViews.find(view);
+	if (it != mViews.cend())
+		return &it->second;
+
+	ThemeView made;
+	if (!ThemeTree::readView(mTheme.get(), view, made))
+		return nullptr;
+
+	return &mViews.emplace(view, std::move(made)).first->second;
+}
 
 std::vector<std::pair<std::string, std::string>> ThemeData::getViewsOfTheme()
 {
 	std::vector<std::pair<std::string, std::string>> ret;
-	for (auto it = mViews.cbegin(); it != mViews.cend(); ++it)
-	{
-		if (it->first == "menu" || it->first == "system" || it->first == "screen" || it->first == "splash")
-			continue;
-
-		ret.emplace_back(it->first, it->second.displayName.empty() ? it->first : it->second.displayName);
-	}
+	for (auto& [name, displayName] : ThemeTree::readViewNames(mTheme.get()))
+		if (name != "menu" && name != "system" && name != "screen" && name != "splash")
+			ret.emplace_back(name, displayName.empty() ? name : displayName);
 
 	return ret;
 }

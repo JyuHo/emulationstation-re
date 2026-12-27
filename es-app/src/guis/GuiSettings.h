@@ -3,6 +3,7 @@
 #define ES_APP_GUIS_GUI_SETTINGS_H
 
 #include "components/MenuComponent.h"
+#include "guis/SettingsPartLinks.h"
 #include "guis/GuiFileBrowser.h"
 
 // Generic settings screen: wraps a MenuComponent with a list of rows, tabs and a save phase.
@@ -97,6 +98,8 @@ public:
 	std::shared_ptr<OptionListComponent<std::string>> addOptionList(const std::string& title, const std::vector<std::pair<std::string, std::string>>& values, const std::string& settingsID, bool storeInSettings, const std::function<void()>& onChanged = nullptr) { return addOptionList(title, "", values, settingsID, storeInSettings, onChanged); }
 	std::shared_ptr<OptionListComponent<std::string>> addOptionList(const std::string& title, const std::string& description, const std::vector<std::pair<std::string, std::string>>& values, const std::string& settingsID, bool storeInSettings, const std::function<void()>& onChanged);
 
+	void addPart(EsSettingsPart part, const SettingsPartLinks& links = {});   // rows that are described in Rust
+
 	void addSubMenu(const std::string& label, const std::function<void()>& func);
 
     inline void setSave(bool sav) { mDoSave = sav; };
@@ -140,15 +143,24 @@ protected:
 
 	MenuComponent mMenu;
 
-private:
+  private:
+	void addPartRow(const EsSettingsRow& row, const SettingsPartLinks& links);
+	void addSwitchRow(const EsSettingsRow& row, const SettingsPartLinks& links);
+	void addChoiceRow(const EsSettingsRow& row, const SettingsPartLinks& links);
+	void addSliderRow(const EsSettingsRow& row, const SettingsPartLinks& links);
+	void addTextRow(const EsSettingsRow& row);
+	void addValueRow(const EsSettingsRow& row, const SettingsPartLinks& links, const std::shared_ptr<GuiComponent>& component, const std::function<bool()>& save);
+	std::function<void()> onMoved(const EsSettingsRow& row, const SettingsPartLinks& links, const std::function<bool()>& save);
+	void onValueChanged(EsRowAfter after, uint8_t marks);
+
 	bool mDoSave = true;
 
-	std::vector< std::function<void()> > mSaveFuncs;
+	std::vector<std::function<void()>> mSaveFuncs;
 	std::function<void()> mOnFinalizeFunc;
 
 	std::map<std::string, bool> mVariableMap;
 
-	std::string		mCloseButton;
+	std::string mCloseButton;
 };
 
 #endif // ES_APP_GUIS_GUI_SETTINGS_H

@@ -4,7 +4,7 @@
 
 #include "components/ComponentGrid.h"
 #include "components/NinePatchComponent.h"
-#include "GuiComponent.h"
+#include "components/RustComponent.h"
 
 class ButtonComponent;
 class TextComponent;
@@ -19,8 +19,9 @@ enum GuiMsgBoxIcon
 	ICON_ERROR
 };
 
-
-class GuiMsgBox : public GuiComponent
+// The window of a message. Rust says which button is pressed to go back, and gives the size of its parts:
+// rust/es-utils/src/msg_box.rs
+class GuiMsgBox : public RustComponent
 {
 public:
 	GuiMsgBox(Window* window, const std::string& text, 
@@ -55,7 +56,6 @@ private:
 	std::shared_ptr<TextComponent> mMsg;
 	std::vector< std::shared_ptr<ButtonComponent> > mButtons;
 	std::shared_ptr<ComponentGrid> mButtonGrid;
-	std::function<void()> mAcceleratorFunc;
 };
 
 #endif // ES_CORE_GUIS_GUI_MSG_BOX_H

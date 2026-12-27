@@ -1,38 +1,55 @@
 #include "components/TextComponent.h"
 
+#include "es_rust_label.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
-#include "Log.h"
-#include "Settings.h"
 #include "LocaleES.h"
 
-#define AUTO_SCROLL_RESET_DELAY 6000
-#define AUTO_SCROLL_DELAY 6000   // ms to wait before we start to scroll
-#define AUTO_SCROLL_SPEED 150    // ms between scrolls
+namespace
+{
+	struct Measure
+	{
+		Font& font;
+		float lineSpacing;
+		float letterSpacing;
+	};
+
+	float getWidth(void* measure, EsText text)
+	{
+		const auto* with = static_cast<const Measure*>(measure);
+		return with->font.sizeText(Utils::RustText::text(text), with->lineSpacing, with->letterSpacing).x();
+	}
+}   // namespace
+
+std::string TextComponent::getShownText() const
+{
+	return mOptions->isUppercase ? Utils::String::toUpper(mText) : mText;
+}
 
 void TextComponent::onTextChanged()
 {
-	mTextLength = -1;
+	es_label_forget_length(state());
 	mTextCache = nullptr;
 
 	if (mAutoCalcExtent.x())
 	{
-		auto text = mUppercase ? Utils::String::toUpper(mText) : mText;
-		if (mMultiline == MultiLineType::SINGLELINE)
+		auto text = getShownText();
+		if (getMultiLine() == MultiLineType::SINGLELINE)
 		{
 			size_t newline = text.find('\n');
 			if (newline != std::string::npos)
 				text = text.substr(0, newline);   // single line of text - stop at the first newline since it'll mess everything up
 		}
 
-		mSize = mFont->sizeText(text, mLineSpacing, mLetterSpacing);
+		mSize = mFont->sizeText(text, mOptions->lineSpacing, mOptions->letterSpacing);
 		mSize[0] += mPadding.x() + mPadding.z();
 	}
 	else if (mAutoCalcExtent.y())
 	{
-		if (mMultiline == MultiLineType::SINGLELINE)
+		if (getMultiLine() == MultiLineType::SINGLELINE)
 			mSize[1] = mFont->getHeight() + mPadding.y() + mPadding.w();
 		else
-			mSize[1] = mFont->sizeWrappedText(mUppercase ? Utils::String::toUpper(mText) : mText, getSize().x(), mLineSpacing, mLetterSpacing).y() + mPadding.y() + mPadding.w();
+			mSize[1] = mFont->sizeWrappedText(getShownText(), getSize().x(), mOptions->lineSpacing, mOptions->letterSpacing).y() + mPadding.y() + mPadding.w();
 	}
 }
 
@@ -45,75 +62,27 @@ void TextComponent::buildTextCache()
 	}
 
 	int sx = mSize.x() - mPadding.x() - mPadding.z();
-	int sy = mSize.y() - mPadding.y() - mPadding.w();
 
-	std::string text = mUppercase ? Utils::String::toUpper(mText) : mText;
+	std::string text = getShownText();
 
 	std::shared_ptr<Font> f = mFont;
+	Alignment align = mOptions->horizontal < 0 ? ALIGN_LEFT : (mOptions->horizontal > 0 ? ALIGN_RIGHT : ALIGN_CENTER);
 
-	bool isMultiline = mMultiline == MultiLineType::MULTILINE;
-	if (mMultiline == MultiLineType::AUTO)
-		isMultiline = (mAutoScroll != AutoScrollType::HORIZONTAL) && (mSize.y() == 0 || sy > mFont->getHeight(mLineSpacing) * 1.8f);
+	const int sy = mSize.y() - mPadding.y() - mPadding.w();
+	const bool isMultiline = es_text_has_lines(mOptions->lines, getAutoScroll() == AutoScrollType::HORIZONTAL, mSize.y(), sy, mFont->getHeight(mOptions->lineSpacing));
+	const unsigned int color = es_color_fade_text(mOptions->color, getOpacity());
 
-	bool addAbbrev = false;
 	if (!isMultiline)
 	{
-		size_t newline = text.find('\n');
-		if (newline != std::string::npos)
-			text = text.substr(0, newline);   // single line of text - stop at the first newline since it'll mess everything up
+		Measure measure = { *f, mOptions->lineSpacing, mOptions->letterSpacing };
+		std::string line;
+		const bool isLong = es_text_one_line(Utils::RustText::view(text), sx, getAutoScroll() == AutoScrollType::NONE, &measure, getWidth, &line, Utils::RustText::append);
 
-		addAbbrev = newline != std::string::npos;
-	}
+		if (isLong && getAutoScroll() == AutoScrollType::HORIZONTAL)
+			align = EsLocale::isRTL() ? ALIGN_RIGHT : ALIGN_LEFT;
 
-	auto color = (mColor & 0xFFFFFF00u) | (unsigned char)((mColor & 0xFFu) * (getOpacity() / 255.0));
-
-	Vector2f size = f->sizeText(text, mLineSpacing, mLetterSpacing);
-	if (!isMultiline)
-	{
-		auto align = mHorizontalAlignment;
-
-		if (sx && text.size() && (size.x() > (sx + 1) || addAbbrev) && (mAutoScroll == AutoScrollType::NONE))
-		{
-			// abbreviate text
-			const std::string abbrev = "...";
-			Vector2f abbrevSize = f->sizeText(abbrev, mLineSpacing, mLetterSpacing);
-
-			std::string textCopy = text;
-
-			size_t cursor = 0;
-			while (cursor < textCopy.size())
-			{
-				auto newCursor = Utils::String::nextCursor(textCopy, cursor);
-				if (cursor == newCursor)
-					continue;
-
-				cursor = newCursor;
-
-				std::string testText = textCopy.substr(0, cursor);
-				size = f->sizeText(testText, mLineSpacing, mLetterSpacing);
-
-				if (size.x() + abbrevSize.x() > sx)
-					break;
-
-				text = testText;
-			}
-
-			text.append(abbrev);
-		}
-		else if (sx && text.size() && size.x() > (sx + 1) && mAutoScroll == AutoScrollType::HORIZONTAL)
-		{
-			if (EsLocale::isRTL())
-			{
-				align = ALIGN_RIGHT;
-			}
-			else
-			{
-				align = ALIGN_LEFT;
-			}
-		}
-
-		mTextCache = std::shared_ptr<TextCache>(f->buildTextCache(text, Vector2f(0, 0), color, sx, align, mLineSpacing, mLetterSpacing));
+		mTextCache = std::shared_ptr<TextCache>(f->buildTextCache(line, Vector2f(0, 0), color, sx, align, mOptions->lineSpacing, mOptions->letterSpacing));
 	}
 	else
-		mTextCache = std::shared_ptr<TextCache>(f->buildTextCache(f->wrapText(text, sx, mLetterSpacing), Vector2f(0, 0), color, sx, mHorizontalAlignment, mLineSpacing, mLetterSpacing));
+		mTextCache = std::shared_ptr<TextCache>(f->buildTextCache(f->wrapText(text, sx, mOptions->letterSpacing), Vector2f(0, 0), color, sx, align, mOptions->lineSpacing, mOptions->letterSpacing));
 }

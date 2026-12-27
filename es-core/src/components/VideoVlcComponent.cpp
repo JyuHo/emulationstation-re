@@ -53,27 +53,23 @@ void videoVlcDisplay(void* data, void* id)
 		return;
 
 	struct VideoContext* c = (struct VideoContext*)data;
-	if (c->component != nullptr && !c->component->isPlaying() && c->component->isWaitingForVideoToStart())   // first frame
-		c->component->onVideoStarted();
+	c->isShown = true;
 }
 
 VideoVlcComponent::VideoVlcComponent(Window* window)
     : VideoComponent(window),
       mMedia(nullptr), mMediaPlayer(nullptr),
-      mContext(nullptr), mTopLeftCrop(0.0f, 0.0f), mBottomRightCrop(1.0f, 1.0f)
+      mContext(nullptr)
 {
 	mIsParsing = false;         // media metadata not parsed yet
-	mSaturation = 1.0f;         // neutral saturation
 	mElapsed = 0;               // playback timer
-	mColorShift = 0xFFFFFFFF;   // no tint
 	mLinearSmooth = false;      // nearest filtering
 
 	mLoops = -1;
 	mCurrentLoop = 0;
 
 	// Get an empty texture for rendering the video
-	mTexture = nullptr;                              // texture is created when the video starts
-	mEffect = VideoVlcFlags::VideoVlcEffect::BUMP;   // default transition
+	mTexture = nullptr;   // texture is created when the video starts
 
 	// Make sure VLC has been initialised
 	init();   // create the VLC instance
@@ -83,8 +79,6 @@ void videoVlcReleaseAsync(VideoContext* ctx, libvlc_media_player_t* p_mi)
 {
 	if (p_mi == nullptr)   // nothing to release
 		return;
-
-	ctx->component = nullptr;   // stop frame callbacks
 
 	std::thread([p_mi, ctx]()
 	    {			

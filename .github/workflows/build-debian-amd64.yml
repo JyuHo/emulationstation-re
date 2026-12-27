@@ -4,7 +4,9 @@ name: Debian trixie amd64
 
 on:
   push:
-    branches: [master]  # keeps the README badge up to date
+    # master keeps the README badge up to date. A pull request can only read the caches of its own
+    # branch, of its base and of master: rust is built too, so that its pull requests find a recent one
+    branches: [master, rust]
   pull_request:
   workflow_dispatch:
 

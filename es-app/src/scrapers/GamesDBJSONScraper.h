@@ -9,11 +9,6 @@
 
 #include "scrapers/Scraper.h"
 
-namespace pugi
-{
-class xml_document;
-}
-
 class TheGamesDBScraper : public Scraper
 {
 public:
@@ -39,6 +34,8 @@ class TheGamesDBJSONRequest : public ScraperHttpRequest
 	    : ScraperHttpRequest(resultsWrite, url, nullptr, isManualScrape), mRequestQueue(nullptr)
 	{
 	}
+
+	void update() override;
 
   protected:
 	void preProcess(const std::string& response) override;

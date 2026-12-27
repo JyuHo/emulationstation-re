@@ -1,10 +1,11 @@
 project("emulationstation")
 
-
 set(ES_HEADERS	
     ${CMAKE_CURRENT_SOURCE_DIR}/src/EmulationStation.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/FileData.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GameLauncher.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/GameLauncherFiles.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/LaunchGameOptions.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/HotkeyExitWatcher.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/PadToKey.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileTag.h
@@ -12,8 +13,11 @@ set(ES_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MetaData.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MetaDataInternal.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/PlatformId.h    
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemConfigFile.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemConfigMerge.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemData.h    
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Gamelist.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/EmulatorChoices.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GameVersions.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/Genres.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndex.h
@@ -21,6 +25,7 @@ set(ES_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemManager.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/NetworkThread.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ContentInstaller.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/WifiSlots.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstaller.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerUtils.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/bezels/BezelProjectList.h
@@ -31,19 +36,18 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/updates/ReleaseList.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/updates/SelfUpdater.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/updates/UpdateChannel.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/updates/VersionSuffix.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/UpdateOffer.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServices.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServicesInternal.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/EmulatorCatalog.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogSystemConfig.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogSystemConfigInternal.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ThreadedScraper.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ThreadedHasher.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ThreadedBluetooth.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemRandomPlaylist.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/LangParser.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/LedColor.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/KeyboardMapping.h	
-	${CMAKE_CURRENT_SOURCE_DIR}/src/KeyboardMappingInternal.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpServerThread.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpServerThreadInternal.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpApi.h
@@ -52,12 +56,16 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpFileAccess.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/httplib.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievements.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsData.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsInternal.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsGameModel.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsModel.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveState.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/SortOrders.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateRepository.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigFile.h    
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigFile.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateLayouts.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeatures.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesResult.h
 
     # GuiComponents    
     ${CMAKE_CURRENT_SOURCE_DIR}/src/components/ScraperSearchComponent.h    
@@ -65,6 +73,7 @@ set(ES_HEADERS
     # Guis    
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMetaDataEd.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameScraper.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GameActions.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptions.h    
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGamelistOptions.h    
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGeneralScreensaverOptions.h 
@@ -76,18 +85,86 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiHashStart.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGamelistFilter.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiCollectionSystemsOptions.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/CollectionsPageNames.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/CollectionsPageLists.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiLoading.h # batocera
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiInstallerPage.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/InstallerChoices.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/InstallerRow.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/InstallerTexts.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiThemeInstaller.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiBezelInstaller.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiEmulatorCatalog.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiEmulatorCatalogInternal.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/EmulatorCatalogRows.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlay.h # batocera
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/NetPlayGame.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlaySettings.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/LaunchFollower.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/LaunchLock.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineAvatar.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineCanvas.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineColor.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineFilter.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineKeyboard.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineKey.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineNextKey.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlinePage.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineProfile.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnline.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineChallenges.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineProfile.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineRanking.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineKey.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineVersus.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/Versus.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusMatch.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusMeeting.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusAgreement.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusSocket.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusTunnel.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusTunnelGame.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusJoin.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusReferee.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusServerAddress.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusMailbox.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusProgram.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusNews.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusPlayers.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusOffer.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusPresence.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusProgress.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusQuickMatch.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusRanking.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusRelays.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusSearch.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusServer.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusWait.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusCartridges.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusFiles.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusGames.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusHttp.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusPlay.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiVersus.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineOpponent.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiVersusSearch.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/Challenge.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengePlay.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengeRanking.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengeServer.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/Challenges.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiChallenge.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiChallengeText.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiChallengesSettings.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineServices.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineSettings.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiScraperAccounts.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiServiceList.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/ServiceState.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRetroAchievements.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/AchievementPages.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRetroAchievementsSettings.h	
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettings.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettingsSwitches.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/SettingsRowRomm.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettingsText.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommPairing.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommDownload.h
@@ -96,6 +173,7 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommConfig.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommUrl.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommClient.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommJson.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommAuth.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMedia.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommPlatforms.h
@@ -107,6 +185,8 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSyncInternal.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommDownloader.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCollections.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCollectionsData.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommFirmwareList.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommPlaySessions.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSaveLayout.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSaveLayoutInternal.h
@@ -115,8 +195,8 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommBios.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommBiosData.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSystemInformation.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/SystemInformationRows.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiBluetoothDevices.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiBluetoothPair.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiBluetoothDeviceOptions.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiWifi.h # batocera
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiImageViewer.h
@@ -125,14 +205,9 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiImageViewerZoom.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiBios.h # batocera	
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControllersSettings.h # batocera
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControllersSettingsHotkeys.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControllersSettingsInternal.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/ChosenPads.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyboardtopads.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyMappingEditor.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyMappingEditorEntry.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyMappingEditorMetrics.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/KeyMappingEditorTypes.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyboardLayout.h	
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameAchievements.h		
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSaveState.h
@@ -143,15 +218,17 @@ set(ES_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/Scraper.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperKeyFormat.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperKeys.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBData.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBResult.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBJSONScraper.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBJSONScraperResources.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBJSONContext.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBJSONHelpers.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBGameProcessorInternal.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBPlatformMap.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ArcadeDBData.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ArcadeDBJSONScraper.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/HfsDBData.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/HfsDBScraper.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/HfsDBInternal.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/IGDBData.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/IGDBScraper.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamRequest.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamScraper.h
@@ -160,10 +237,7 @@ set(ES_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamGridDBData.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamGridDBScraper.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamStoreData.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamStoreInternal.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScreenScraper.h    
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScreenScraperInternal.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScreenScraperPlatformMap.h
 
     # Views
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/BasicGameListView.h
@@ -171,21 +245,24 @@ set(ES_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/DetailedGameListView.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/IGameListView.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/ISimpleGameListView.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/ListPopup.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/GridGameListView.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/VideoGameListView.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/DetailedContainer.h	
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/GameNameFormatter.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/GameMedia.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/GameBadges.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/GameFacts.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/GamePictures.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemView.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/views/StartingGame.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemViewDrawnExtras.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/ViewController.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/UIModeController.h
 
-    # Animations
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/animations/LaunchAnimation.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/animations/MoveCameraAnimation.h
-
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystem.h # batocera
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystem.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemXml.h # batocera
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ZaparooSupport.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/LibretroRatio.h # batocera
 )
 
 set(ES_SOURCES
@@ -194,10 +271,13 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuInternal.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuEntryPoints.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuQuit.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuQuitSong.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuRows.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuFacts.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuUpdates.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/UpdateOffer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuDeveloper.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuDeveloperTools.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuDeveloperInput.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuSystem.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuSystemRegion.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuSystemMisc.cpp
@@ -218,9 +298,7 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuThemeFiles.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuDecorations.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuConfiguration.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuConfigurationVideo.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuConfigurationPlatform.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuConfigurationColorization.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuConfigurationRows.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuConfigurationOptions.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuNetwork.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuWifi.cpp
@@ -242,6 +320,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataFolderChildren.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataCollection.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GameLauncher.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/GameLauncherFiles.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/HotkeyExitWatcher.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenter.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterInternal.h
@@ -254,7 +333,6 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterMelonDS.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterMelonDSStates.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterShow.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/GamePause.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterHeld.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterHide.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/PadToKey.cpp
@@ -282,6 +360,8 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MetaDataXml.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MetaDataImport.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/PlatformId.cpp    
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemConfigFile.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemConfigMerge.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemData.cpp    
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataInternal.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataLoad.cpp
@@ -300,33 +380,30 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataSort.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Gamelist.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GameVersions.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/GamelistChanges.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/GamelistGames.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GamelistInternal.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/GamelistWrite.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GamelistLoad.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GamelistRemoteMedia.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GamelistRemoteMedia.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GamelistNode.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/GamelistWrite.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GamelistRecovery.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GamelistMaintenance.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GamelistCleanup.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/GamelistMedia.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/Genres.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/GenresInternal.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/GenresNames.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/GenresQuery.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/GenresConvert.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/GameGenre.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndex.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndexDecls.inc
+	${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndexDecls.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndexDisplay.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndexFilters.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndexImport.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndexKeys.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndexText.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndexShow.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndexShowText.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndexShowFilters.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndexManage.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndexShow.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndexText.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/FileFilterIndexTraits.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionFilter.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionFilterCreate.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionFilterLoad.cpp
@@ -354,11 +431,13 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemNames.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemPaths.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemRefresh.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemSave.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemReload.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemToggle.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemView.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/NetworkThread.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ContentInstaller.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/WifiSlots.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstaller.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerArchive.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerCoreInstall.cpp
@@ -376,8 +455,8 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/updates/ReleaseList.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/updates/SelfUpdater.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/updates/UpdateChannel.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/updates/VersionSuffix.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServices.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServicesAnswers.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServicesWifi.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServicesBluetooth.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServicesTime.cpp
@@ -386,18 +465,16 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServicesAudio.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/EmulatorCatalog.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogSystemConfig.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogSystemConfigXml.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogSystemConfigWrite.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ThreadedScraper.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ThreadedHasher.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ThreadedBluetooth.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemRandomPlaylist.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/LangParser.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/KeyboardMapping.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/KeyboardMappingLoad.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/KeyboardMappingSave.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/KeyboardMappingQuery.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/KeyboardMappingUpdate.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/KeyboardMappingViews.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpServerThread.cpp	
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpServerThreadHome.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpServerThreadSystem.cpp
@@ -412,6 +489,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpFileApiWrite.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpFileAccess.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievements.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsData.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsGame.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsRunningGame.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsUser.cpp
@@ -426,38 +504,21 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateRepositorySlots.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateRepositoryDefaults.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateSelection.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateSlots.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfig.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigs.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigRegex.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateLayouts.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigMatch.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigTokens.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigsStandalone.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigsN64.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigsN3ds.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/N64Identity.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/N64Rom.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/N3dsRom.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/MupenDatabase.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/GameIdentity.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/UinputKeyboard.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/StateHotkey.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/IsoImage.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigFile.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigXml.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigXmlEmulator.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigRegistry.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateGameKey.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeatures.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeature.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeatureFactory.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeatureParser.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesCores.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesEmulators.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesFiles.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesImport.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesLoader.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesSystems.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesResult.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/EmulatorFeatures.cpp
 
     # GuiComponents    
@@ -474,12 +535,10 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMetaDataEdFetch.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMetaDataEdFrame.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMetaDataEdInput.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMetaDataEdPathRow.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMetaDataEdTextRow.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMetaDataEdLists.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMetaDataEdRows.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMetaDataEdSave.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMetaDataEdSpecialRows.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMetaDataEdValueRows.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMetaDataEdTexts.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMetaDataEdValues.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameScraper.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptions.cpp
@@ -487,15 +546,16 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsCollections.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsCollectionDialog.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsDelete.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsGame.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GameActionsLaunch.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsGameActions.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsHeader.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsInput.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsMedia.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GameActionsMedia.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsAchievements.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsMetaData.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsOptions.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsOptionsAdvanced.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GameActionsEdit.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsFacts.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsRows.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsSize.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameOptionsZaparoo.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGamelistOptions.cpp    
@@ -508,17 +568,29 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGamelistOptionsFilter.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGamelistOptionsInput.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGamelistOptionsJump.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGamelistOptionsMetaData.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGamelistOptionsNavigation.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGamelistOptionsView.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGamelistOptionsFacts.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGamelistOptionsRows.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGeneralScreensaverOptions.cpp    
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGeneralScreensaverOptionsVideo.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGeneralScreensaverOptionsSlideshow.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSettings.cpp    
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSettingsPart.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSettingsPartChange.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSettingsPartChoices.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSettingsPartRows.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSettingsPartText.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSettingsRows.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/SettingsRow.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/SettingsRowAfter.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/SettingsRowNeed.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/SettingsRowRomm.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/SettingsRowScript.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/SettingsRowSound.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/SettingsRowValue.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSettingsTextRows.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiScraperStart.cpp		
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiScraperStartScrapePage.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiScraperStartSearches.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiScraperStartSettingsPage.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiHashStart.cpp	
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGamelistFilter.cpp
@@ -526,40 +598,123 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiCollectionSystemsOptionsDisplay.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiCollectionSystemsOptionsCollections.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiCollectionSystemsOptionsCreation.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiCollectionSystemsOptionsOptions.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiCollectionSystemsOptionsSave.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiInstallerPage.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/InstallerChoices.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/InstallerRow.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiThemeInstaller.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiThemeInstallerActions.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiBatoceraThemeEntry.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiBezelInstaller.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiEmulatorCatalog.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiEmulatorCatalogList.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiEmulatorCatalogDialogs.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiEmulatorCatalogEntry.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlay.cpp # batocera
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlayEntry.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlayEntry.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlayRequest.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlayRefresh.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlayList.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlayJson.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlayLan.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlayGame.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlayLaunch.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/NetPlayGame.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlaySettings.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/LaunchFollower.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/LaunchLock.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineAvatar.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineCanvas.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineCanvasPicture.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineCanvasText.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineFilter.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineKeyboard.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineKey.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineNextKey.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlinePage.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlinePageFilter.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineProfile.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnline.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlinePanels.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineDraw.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineChallenges.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineChallengesFilter.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineChallengesData.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineChallengesDraw.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineChallengesRanking.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineChallengesScores.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineProfile.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineKey.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineKeyDraw.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineKeyReplace.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineProfileDraw.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineProfileMove.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineRankingDraw.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineRanking.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineVersus.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineVersusFilter.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineVersusActions.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineVersusRanking.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineVersusDraw.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/Versus.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusCartridges.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusFiles.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusFilesText.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusGames.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusHttp.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusMeeting.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusAgreement.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusSocket.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusTunnel.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusTunnelGame.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusJoin.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusReferee.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusServerAddress.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusMailbox.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusProgram.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusNews.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusPlayers.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusOffer.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusPresence.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusProgress.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusQuickMatch.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusRanking.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusRelays.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusSearch.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusServer.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusWait.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/versus/VersusPlay.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiVersus.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiVersusHost.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiVersusJoin.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineOpponent.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineOpponentDraw.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineOpponentQuestion.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiVersusSearch.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/Challenge.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengeGames.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengePlay.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengeRanking.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengeServer.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/ChallengeServerRequest.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/Challenges.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiChallenge.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiChallengeScores.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiChallengeText.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiChallengesSettings.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineButtons.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineServices.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineSettings.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiScraperAccounts.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiServiceList.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/ServiceState.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRetroAchievements.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/AchievementPages.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRetroAchievementsSettings.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettings.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettingsActions.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettingsConnection.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettingsLibrary.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettingsMedia.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettingsMediaSelection.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettingsRows.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettingsSwitches.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettingsPairing.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettingsSetup.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettingsServer.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettingsSwitch.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettingsSetupAccount.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSettingsSetupLibrary.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommPairing.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommDownload.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiRommSaves.cpp
@@ -567,17 +722,16 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommConfig.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommUrl.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommClient.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommJson.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommAuth.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMedia.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommPlatforms.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommPlatformsData.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCatalog.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCatalogPrepare.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCatalogSnapshot.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCatalogInject.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommWork.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMediaCache.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMediaCacheRank.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMediaCacheViewed.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMediaCachePlan.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommMediaCacheDemand.cpp
@@ -587,8 +741,6 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSyncData.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSyncFetch.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSyncMedia.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSyncParts.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSyncPackages.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSyncRecord.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSyncSnapshot.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSyncStoredMedia.cpp
@@ -598,10 +750,13 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommDownloaderBatocera.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommDownloaderGame.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCollections.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCollectionsData.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommFirmwareList.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommPlaySessions.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSaveLayout.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSaveLayoutLocal.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSaveLayoutZip.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSaveLayoutPlace.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSaves.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSavesRefs.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSavesUpload.cpp
@@ -611,51 +766,33 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommBios.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommBiosData.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSystemInformation.cpp	
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/SystemInformationRows.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiBluetoothDevices.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiBluetoothPair.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiBluetoothDeviceOptions.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiWifi.cpp # batocera
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiImageViewer.cpp # batocera
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiImageViewer.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiImageViewerZoom.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/ViewerDocument.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiVideoViewer.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiBios.cpp # batocera	
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControllersSettings.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControllersSettingsGlobalHotkeyDeclare.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControllersSettingsGlobalHotkeys.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControllersSettingsHotkeyDefinitions.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControllersSettingsHotkeys.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControllersSettingsKeyboardtopads.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControllersSettingsPlayers.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/ChosenPads.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControllersSettingsSetup.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControllersSettingsSinden.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControllersSettingsSteamDeck.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControllersSettingsWii.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyboardtopads.cpp # batocera
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyboardtopadsPages.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyboardtopadsKeys.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyboardtopadsKeyStore.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyMappingEditor.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyMappingEditorActions.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyMappingEditorCombinations.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyMappingEditorEntry.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyMappingEditorEntryLayout.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyMappingEditorInput.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyMappingEditorLayout.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyMappingEditorList.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyMappingEditorNames.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyMappingEditorSetup.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiKeyboardLayout.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiGameAchievements.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSaveState.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiSaveStateTiles.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControlCenter.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControlCenterActions.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControlCenterSaveActions.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControlCenterInput.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControlCenterLayout.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControlCenterRefresh.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControlCenterRefreshStats.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControlCenterRender.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControlCenterSystemInfo.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiControlCenterSystemInfo.h
@@ -667,7 +804,6 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/Scraper.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperRegistry.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperHasMedia.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperMissingMedia.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperMediaSupported.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperSearchHandle.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperHttpRequest.cpp
@@ -678,47 +814,33 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperSaveAsPath.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperKeyFormat.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperKeys.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBData.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBResult.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBJSONScraper.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBJSONScraperResources.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBJSONContext.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBJSONRefusal.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBJSONRequest.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBGameImages.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBGameMedia.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBGameMetadata.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBGameProcessor.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBJsonHelpers.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBMediaHelpers.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBPlatformMap.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/GamesDBTextHelpers.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ArcadeDBData.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ArcadeDBJSONScraper.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/HfsDBData.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/HfsDBScraper.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/HfsDBPlatforms.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/HfsDBMedia.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/HfsDBGame.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/HfsDBRequest.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/IGDBData.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/IGDBScraper.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamRequest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamScraper.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamScraperCommon.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamGridDBArtwork.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamGridDBData.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamGridDBImages.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamGridDBScraper.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamStoreData.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamStoreGenres.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamStoreMedia.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamStoreSearch.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamTitle.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScreenScraper.cpp	
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScreenScraperScraper.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScreenScraperRequest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScreenScraperGame.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScreenScraperGenres.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScreenScraperFamilies.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScreenScraperMedia.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScreenScraperConfig.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScreenScraperPlatformMap.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScreenScraperXml.cpp
 
     # Views
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/BasicGameListView.cpp
@@ -731,13 +853,16 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/ISimpleGameListViewActions.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/ISimpleGameListViewLetters.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/ISimpleGameListViewOnAction.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/GameMedia.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/ISimpleGameListViewHelp.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/ISimpleGameListViewPrompts.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/ISimpleGameListViewPlaceholder.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/GridGameListView.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/VideoGameListView.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/DetailedContainer.cpp	
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/DetailedContainerDestructor.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/DetailedContainerComponents.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/DetailedContainerLabels.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/DetailedContainerTheme.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/DetailedContainerFolder.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/DetailedContainerControls.cpp
@@ -751,6 +876,9 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/DetailedContainerStoryboardDisable.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/DetailedContainerHost.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/GameNameFormatter.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/GameBadges.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/GameFacts.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/GamePictures.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemView.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemViewTheme.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemViewThemeElements.cpp
@@ -760,7 +888,8 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemViewVisible.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemViewCursorMove.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemViewRender.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemViewRenderExtras.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemViewScene.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemViewDrawnExtras.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemViewExtras.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/SystemViewHelp.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/ViewController.cpp
@@ -771,10 +900,12 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/ViewControllerLists.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/ViewControllerListsCreate.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/ViewControllerInput.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/views/ViewControllerStage.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/views/ViewControllerReload.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/UIModeController.cpp
 
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystem.cpp # batocera
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystem.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemXml.cpp # batocera
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemInternal.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemScripts.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemWifi.cpp
@@ -791,15 +922,11 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemBios.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemExternal.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemInput.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemHotkeys.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemKeyboard.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemDrives.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemMisc.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ZaparooSupport.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/LibretroRatio.cpp # batocera
     ${CMAKE_CURRENT_SOURCE_DIR}/src/BuildInfo.cpp
 )
-
 
 #-------------------------------------------------------------------------------
 # define target
@@ -860,10 +987,10 @@ add_custom_command(TARGET emulationstation POST_BUILD
 #-------------------------------------------------------------------------------
 # unit tests: cmake -DES_TESTS=ON, then ctest
 
-option(ES_TESTS "Build the unit tests of es-app" OFF)
 if(ES_TESTS)
     enable_testing()
 
+    file(GLOB ES_JSON_SOURCES ${CMAKE_SOURCE_DIR}/es-core/src/utils/Json*.cpp)
     set(ES_STRINGUTIL_SOURCES
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtil.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtilBasics.cpp
@@ -872,8 +999,6 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtilFormat.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtilHtml.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtilKorean.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtilKoreanData.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtilKoreanInput.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtilMisc.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtilNumbers.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtilFloats.cpp
@@ -885,16 +1010,68 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/catalog_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/EmulatorCatalog.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogSystemConfig.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogSystemConfigXml.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogSystemConfigWrite.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlNode.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/Sha256.cpp
         ${ES_STRINGUTIL_SOURCES})
     target_include_directories(es-app-catalog-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src
-        ${CMAKE_SOURCE_DIR}/external ${RAPIDJSON_INCLUDE_DIRS})
-    target_link_libraries(es-app-catalog-tests PRIVATE pugixml)
+        ${CMAKE_SOURCE_DIR}/external)
+    target_link_libraries(es-app-catalog-tests PRIVATE pugixml es-rust)
     target_compile_options(es-app-catalog-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-catalog-tests COMMAND es-app-catalog-tests)
+
+    add_executable(es-app-challenge-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/challenge_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/Challenge.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineFilter.cpp)
+    target_include_directories(es-app-challenge-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-app-challenge-tests PRIVATE es-rust)
+    target_compile_options(es-app-challenge-tests PRIVATE -Wall -Wextra)
+    add_test(NAME es-app-challenge-tests COMMAND es-app-challenge-tests)
+
+    add_executable(es-app-versus-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/versus_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/versus/Versus.cpp)
+    target_include_directories(es-app-versus-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-app-versus-tests PRIVATE es-rust)
+    target_compile_options(es-app-versus-tests PRIVATE -Wall -Wextra)
+    add_test(NAME es-app-versus-tests COMMAND es-app-versus-tests)
+
+    add_executable(es-app-versus-files-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/versus_files_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/versus/Versus.cpp)
+    target_include_directories(es-app-versus-files-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-app-versus-files-tests PRIVATE es-rust)
+    target_compile_options(es-app-versus-files-tests PRIVATE -Wall -Wextra)
+    add_test(NAME es-app-versus-files-tests COMMAND es-app-versus-files-tests)
+
+    add_executable(es-app-versus-cartridge-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/versus_cartridge_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/versus/Versus.cpp)
+    target_include_directories(es-app-versus-cartridge-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-app-versus-cartridge-tests PRIVATE es-rust)
+    target_compile_options(es-app-versus-cartridge-tests PRIVATE -Wall -Wextra)
+    add_test(NAME es-app-versus-cartridge-tests COMMAND es-app-versus-cartridge-tests)
+
+    add_executable(es-app-custom-features-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/custom_features_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeatures.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesFiles.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesLoader.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/CustomFeaturesResult.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/EmulatorFeatures.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlNode.cpp
+        ${ES_STRINGUTIL_SOURCES})
+    target_include_directories(es-app-custom-features-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-app-custom-features-tests PRIVATE es-rust)
+    add_test(NAME es-app-custom-features-tests COMMAND es-app-custom-features-tests)
 
     add_executable(es-app-scraper-key-format-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/scraper_key_format_tests.cpp
@@ -905,79 +1082,77 @@ if(ES_TESTS)
 
     add_executable(es-app-steam-store-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/steam_store_tests.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamStoreData.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamStoreGenres.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamStoreMedia.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamStoreSearch.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamTitle.cpp)
-    target_include_directories(es-app-steam-store-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${RAPIDJSON_INCLUDE_DIRS})
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamStoreData.cpp)
+    target_include_directories(es-app-steam-store-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-app-steam-store-tests PRIVATE es-rust)
     target_compile_options(es-app-steam-store-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-steam-store-tests COMMAND es-app-steam-store-tests)
 
     add_executable(es-app-steamgriddb-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/steamgriddb_tests.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamGridDBData.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamGridDBImages.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamTitle.cpp)
-    target_include_directories(es-app-steamgriddb-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${RAPIDJSON_INCLUDE_DIRS})
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/SteamGridDBData.cpp)
+    target_include_directories(es-app-steamgriddb-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-app-steamgriddb-tests PRIVATE es-rust)
     target_compile_options(es-app-steamgriddb-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-steamgriddb-tests COMMAND es-app-steamgriddb-tests)
-
-    add_executable(es-app-json-member-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/json_member_tests.cpp)
-    target_include_directories(es-app-json-member-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${RAPIDJSON_INCLUDE_DIRS})
-    target_compile_options(es-app-json-member-tests PRIVATE -Wall -Wextra)
-    add_test(NAME es-app-json-member-tests COMMAND es-app-json-member-tests)
 
     add_executable(es-app-romm-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/romm_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommBiosData.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommPlatforms.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommPlatformsData.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommUrl.cpp
         ${ES_STRINGUTIL_SOURCES})
     target_include_directories(es-app-romm-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-app-romm-tests PRIVATE es-rust)
     target_compile_options(es-app-romm-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-romm-tests COMMAND es-app-romm-tests)
 
     add_executable(es-app-update-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/update_tests.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/updates/Release.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/updates/VersionSuffix.cpp)
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/updates/Release.cpp)
     target_include_directories(es-app-update-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src ${RAPIDJSON_INCLUDE_DIRS})
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-app-update-tests PRIVATE es-rust)
     target_compile_options(es-app-update-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-update-tests COMMAND es-app-update-tests)
 
     add_executable(es-app-update-channel-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/update_channel_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/updates/Release.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/updates/ReleaseList.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/updates/VersionSuffix.cpp)
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/updates/ReleaseList.cpp)
     target_include_directories(es-app-update-channel-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src ${RAPIDJSON_INCLUDE_DIRS})
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-app-update-channel-tests PRIVATE es-rust)
     target_compile_options(es-app-update-channel-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-update-channel-tests COMMAND es-app-update-channel-tests)
 
     add_executable(es-app-bezelproject-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/bezelproject_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/bezels/BezelProjectList.cpp)
-    target_include_directories(es-app-bezelproject-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_include_directories(es-app-bezelproject-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-app-bezelproject-tests PRIVATE es-rust)
     target_compile_options(es-app-bezelproject-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-bezelproject-tests COMMAND es-app-bezelproject-tests)
 
     add_executable(es-app-system-services-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/system_services_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServices.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServicesAnswers.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServicesWifi.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServicesBluetooth.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServicesTime.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServicesKeyboard.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServicesAudio.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/utils/WaylandUtil.cpp
+        ${ES_JSON_SOURCES}
         ${ES_STRINGUTIL_SOURCES})
     target_include_directories(es-app-system-services-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src ${RAPIDJSON_INCLUDE_DIRS})
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-app-system-services-tests PRIVATE es-rust)
     target_compile_options(es-app-system-services-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-system-services-tests COMMAND es-app-system-services-tests)
 
@@ -995,29 +1170,9 @@ if(ES_TESTS)
         ${ES_STRINGUTIL_SOURCES})
     target_include_directories(es-app-http-file-access-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-app-http-file-access-tests PRIVATE es-rust)
     target_compile_options(es-app-http-file-access-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-http-file-access-tests COMMAND es-app-http-file-access-tests)
-
-    add_executable(es-app-sort-orders-tests
-        ${CMAKE_CURRENT_SOURCE_DIR}/tests/sort_orders_tests.cpp)
-    target_include_directories(es-app-sort-orders-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src)
-    target_compile_options(es-app-sort-orders-tests PRIVATE -Wall -Wextra)
-    add_test(NAME es-app-sort-orders-tests COMMAND es-app-sort-orders-tests)
-
-    add_executable(es-app-keyboard-cursor-tests
-        ${CMAKE_CURRENT_SOURCE_DIR}/tests/keyboard_cursor_tests.cpp)
-    target_include_directories(es-app-keyboard-cursor-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src)
-    target_compile_options(es-app-keyboard-cursor-tests PRIVATE -Wall -Wextra)
-    add_test(NAME es-app-keyboard-cursor-tests COMMAND es-app-keyboard-cursor-tests)
-
-    add_executable(es-app-game-pause-tests
-        ${CMAKE_CURRENT_SOURCE_DIR}/tests/game_pause_tests.cpp)
-    target_include_directories(es-app-game-pause-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src)
-    target_compile_options(es-app-game-pause-tests PRIVATE -Wall -Wextra)
-    add_test(NAME es-app-game-pause-tests COMMAND es-app-game-pause-tests)
 
     add_executable(es-app-savestate-selection-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/savestate_selection_tests.cpp
@@ -1025,59 +1180,43 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfig.cpp)
     target_include_directories(es-app-savestate-selection-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_link_libraries(es-app-savestate-selection-tests PRIVATE es-rust)
     target_compile_options(es-app-savestate-selection-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-savestate-selection-tests COMMAND es-app-savestate-selection-tests)
-
-    add_executable(es-app-savestate-slots-tests
-        ${CMAKE_CURRENT_SOURCE_DIR}/tests/savestate_slots_tests.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateSlots.cpp)
-    target_include_directories(es-app-savestate-slots-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src)
-    target_compile_options(es-app-savestate-slots-tests PRIVATE -Wall -Wextra)
-    add_test(NAME es-app-savestate-slots-tests COMMAND es-app-savestate-slots-tests)
 
     add_executable(es-app-state-indexing-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/state_indexing_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfig.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigs.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigRegex.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateLayouts.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigMatch.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigTokens.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigsStandalone.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/GameIdentity.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/IsoImage.cpp)
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/GameIdentity.cpp)
     target_include_directories(es-app-state-indexing-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src)
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-app-state-indexing-tests PRIVATE es-rust)
     target_compile_options(es-app-state-indexing-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-state-indexing-tests COMMAND es-app-state-indexing-tests)
 
     add_executable(es-app-duckstation-state-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/duckstation_state_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfig.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigs.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigRegex.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateLayouts.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigMatch.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigTokens.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigsStandalone.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/GameIdentity.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/IsoImage.cpp)
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/GameIdentity.cpp)
     target_include_directories(es-app-duckstation-state-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src)
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-app-duckstation-state-tests PRIVATE es-rust)
     target_compile_options(es-app-duckstation-state-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-duckstation-state-tests COMMAND es-app-duckstation-state-tests)
 
     add_executable(es-app-psp-state-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/psp_state_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfig.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigs.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigRegex.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateLayouts.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigMatch.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigTokens.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigsStandalone.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/GameIdentity.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/IsoImage.cpp)
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/GameIdentity.cpp)
     target_include_directories(es-app-psp-state-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src)
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-app-psp-state-tests PRIVATE es-rust)
     target_compile_options(es-app-psp-state-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-psp-state-tests COMMAND es-app-psp-state-tests)
 
@@ -1089,7 +1228,7 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/src/ImageIOSize.cpp)
     target_include_directories(es-core-image-tests PRIVATE
         ${CMAKE_SOURCE_DIR}/es-core/src)
-    target_link_libraries(es-core-image-tests PRIVATE SDL3::SDL3 SDL3_image::SDL3_image)
+    target_link_libraries(es-core-image-tests PRIVATE es-rust SDL3::SDL3 SDL3_image::SDL3_image)
     add_test(NAME es-core-image-tests COMMAND es-core-image-tests)
 
     add_executable(es-core-math-tests
@@ -1106,30 +1245,14 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/src)
     add_test(NAME es-core-math-clamp-tests COMMAND es-core-math-clamp-tests)
 
-    add_executable(es-core-sdl-axis-tests
-        ${CMAKE_SOURCE_DIR}/es-core/tests/sdl_axis_tests.cpp
-        ${ES_STRINGUTIL_SOURCES})
-    target_include_directories(es-core-sdl-axis-tests PRIVATE
-        ${CMAKE_SOURCE_DIR}/es-core/src)
-    target_compile_options(es-core-sdl-axis-tests PRIVATE -Wall -Wextra)
-    add_test(NAME es-core-sdl-axis-tests COMMAND es-core-sdl-axis-tests)
-
     add_executable(es-core-shell-escape-tests
         ${CMAKE_SOURCE_DIR}/es-core/tests/shell_escape_tests.cpp
         ${ES_STRINGUTIL_SOURCES})
     target_include_directories(es-core-shell-escape-tests PRIVATE
         ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-core-shell-escape-tests PRIVATE es-rust)
     target_compile_options(es-core-shell-escape-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-core-shell-escape-tests COMMAND es-core-shell-escape-tests)
-
-    add_executable(es-core-text-typing-tests
-        ${CMAKE_SOURCE_DIR}/es-core/tests/text_typing_tests.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TextTyping.cpp
-        ${ES_STRINGUTIL_SOURCES})
-    target_include_directories(es-core-text-typing-tests PRIVATE
-        ${CMAKE_SOURCE_DIR}/es-core/src)
-    target_compile_options(es-core-text-typing-tests PRIVATE -Wall -Wextra)
-    add_test(NAME es-core-text-typing-tests COMMAND es-core-text-typing-tests)
 
     add_executable(es-core-unicode-tests
         ${CMAKE_SOURCE_DIR}/es-core/tests/unicode_tests.cpp
@@ -1137,6 +1260,7 @@ if(ES_TESTS)
     target_include_directories(es-core-unicode-tests PRIVATE
         ${CMAKE_SOURCE_DIR}/es-core/src)
     target_compile_options(es-core-unicode-tests PRIVATE -Wall -Wextra)
+    target_link_libraries(es-core-unicode-tests PRIVATE es-rust)
     add_test(NAME es-core-unicode-tests COMMAND es-core-unicode-tests)
 
     add_executable(es-core-date-and-path-tests
@@ -1148,12 +1272,12 @@ if(ES_TESTS)
         ${ES_STRINGUTIL_SOURCES})
     target_include_directories(es-core-date-and-path-tests PRIVATE
         ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-core-date-and-path-tests PRIVATE es-rust)
     add_test(NAME es-core-date-and-path-tests COMMAND es-core-date-and-path-tests)
 
     add_executable(es-core-replace-and-delete-tests
         ${CMAKE_SOURCE_DIR}/es-core/tests/replace_and_delete_tests.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemArchive.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemDelete.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemCache.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemDirectory.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemPath.cpp
@@ -1162,6 +1286,7 @@ if(ES_TESTS)
         ${ES_STRINGUTIL_SOURCES})
     target_include_directories(es-core-replace-and-delete-tests PRIVATE
         ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    target_link_libraries(es-core-replace-and-delete-tests PRIVATE es-rust)
     add_test(NAME es-core-replace-and-delete-tests COMMAND es-core-replace-and-delete-tests)
 
     add_executable(es-core-damaged-values-tests
@@ -1171,7 +1296,6 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemArchive.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemCache.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemDelete.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemDirectory.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemFileIO.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemFormat.cpp
@@ -1180,20 +1304,15 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemStat.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/HtmlColor.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/MathExpr.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/MathExprEvaluate.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/MathExprExtract.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/MathExprMethods.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/MathExprParse.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/MathExprRPN.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtil.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtilDateTime.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/ZipFile.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5_transform.cpp
         ${ES_STRINGUTIL_SOURCES})
     target_include_directories(es-core-damaged-values-tests PRIVATE
         ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
-    target_link_libraries(es-core-damaged-values-tests PRIVATE SDL3::SDL3)
+    target_link_libraries(es-core-damaged-values-tests PRIVATE SDL3::SDL3 es-rust)
     add_test(NAME es-core-damaged-values-tests COMMAND es-core-damaged-values-tests)
 
     add_executable(es-core-zip-tests
@@ -1205,10 +1324,10 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemStat.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/ZipFile.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5_transform.cpp
         ${ES_STRINGUTIL_SOURCES})
     target_include_directories(es-core-zip-tests PRIVATE
         ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    target_link_libraries(es-core-zip-tests PRIVATE es-rust)
     add_test(NAME es-core-zip-tests COMMAND es-core-zip-tests)
 
     add_executable(es-core-posted-functions-tests
@@ -1220,25 +1339,25 @@ if(ES_TESTS)
     add_executable(es-core-full-disk-tests
         ${CMAKE_SOURCE_DIR}/es-core/tests/full_disk_tests.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemArchive.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemDelete.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemCache.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemDirectory.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemPath.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemRelative.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemReplace.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemStat.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlNode.cpp
         ${ES_STRINGUTIL_SOURCES})
     target_include_directories(es-core-full-disk-tests PRIVATE
         ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
-    target_link_libraries(es-core-full-disk-tests PRIVATE pugixml)
+    target_link_libraries(es-core-full-disk-tests PRIVATE es-rust)
     add_test(NAME es-core-full-disk-tests COMMAND es-core-full-disk-tests)
 
     add_executable(es-app-romm-save-files-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/romm_save_files_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSaveLayoutZip.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSaveLayoutPlace.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemArchive.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemCache.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemDelete.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemDirectory.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemFileIO.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemPath.cpp
@@ -1248,10 +1367,10 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtilDateTime.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/ZipFile.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5_transform.cpp
         ${ES_STRINGUTIL_SOURCES})
     target_include_directories(es-app-romm-save-files-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    target_link_libraries(es-app-romm-save-files-tests PRIVATE es-rust)
     add_test(NAME es-app-romm-save-files-tests COMMAND es-app-romm-save-files-tests)
 
     add_executable(es-core-game-end-tests
@@ -1275,40 +1394,24 @@ if(ES_TESTS)
     add_executable(es-app-n64-state-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/n64_state_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfig.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigs.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigRegex.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateLayouts.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigMatch.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigTokens.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigsN64.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/N64Identity.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/N64Rom.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/MupenDatabase.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5_transform.cpp)
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/N64Identity.cpp)
     target_include_directories(es-app-n64-state-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src)
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-app-n64-state-tests PRIVATE es-rust)
     target_compile_options(es-app-n64-state-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-n64-state-tests COMMAND es-app-n64-state-tests)
-
-    add_executable(es-app-mupen-database-tests
-        ${CMAKE_CURRENT_SOURCE_DIR}/tests/mupen_database_tests.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/MupenDatabase.cpp)
-    target_include_directories(es-app-mupen-database-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
-    target_compile_options(es-app-mupen-database-tests PRIVATE -Wall -Wextra)
-    add_test(NAME es-app-mupen-database-tests COMMAND es-app-mupen-database-tests)
 
     add_executable(es-app-n3ds-state-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/n3ds_state_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfig.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigs.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigRegex.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateLayouts.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigMatch.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigTokens.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateConfigsN3ds.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/N3dsRom.cpp)
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/GameIdentity.cpp)
     target_include_directories(es-app-n3ds-state-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src)
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-app-n3ds-state-tests PRIVATE es-rust)
     target_compile_options(es-app-n3ds-state-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-n3ds-state-tests COMMAND es-app-n3ds-state-tests)
 
@@ -1322,8 +1425,6 @@ if(ES_TESTS)
     target_compile_options(es-app-state-hotkey-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-state-hotkey-tests COMMAND es-app-state-hotkey-tests)
 endif()
-
-
 
 #-------------------------------------------------------------------------------
 # set up CPack install stuff so `make install` does something useful
@@ -1400,6 +1501,8 @@ set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_SOURCE_DIR}/LICENSE.md")
 set(CPACK_STRIP_FILES ON)
 
 set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
+# 1.2.0-beta1 becomes 1.2.0~beta1: for Debian, "-" is after 1.2.0 and "~" before it
+string(REGEX REPLACE "^([0-9.]+)-([A-Za-z])" "\\1~\\2" CPACK_DEBIAN_PACKAGE_VERSION "${ES_VERSION_RESOLVED}")
 set(CPACK_DEBIAN_PACKAGE_SECTION "games")
 set(CPACK_DEBIAN_PACKAGE_PRIORITY "optional")
 set(CPACK_DEBIAN_PACKAGE_HOMEPAGE "https://github.com/JyuHo/emulationstation-re")

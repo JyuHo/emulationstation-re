@@ -5,6 +5,7 @@
 
 
 #include "SystemConf.h"
+#include "SystemLocale.h"
 
 std::string EsLocale::default_LANGUAGE = "";
 
@@ -20,7 +21,7 @@ std::string EsLocale::changeLocale(const std::string& locale) {
 	}
 
 	clocale = setlocale(LC_CTYPE, "");
-	clocale = setlocale(LC_MESSAGES, "");
+	clocale = SystemLocale::messagesFor(language());
 
 	if (clocale == NULL) {
 		return "";
@@ -65,9 +66,15 @@ std::string EsLocale::init(std::string locale, std::string path) {
 	return "";
 }
 
+const std::string& EsLocale::language()
+{
+	static const std::string chosen = SystemConf::getInstance()->get("system.language");
+	static const std::string current = chosen.empty() ? SystemLocale::language() : chosen;
+	return current;
+}
+
 const bool EsLocale::isRTL()
 {
-	std::string language = SystemConf::getInstance()->get("system.language");
-	return language.find("ar") == 0 || language.find("he") == 0;
+	return language().find("ar") == 0 || language().find("he") == 0;
 }
 

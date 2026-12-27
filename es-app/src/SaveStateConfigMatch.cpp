@@ -1,50 +1,46 @@
 #include "SaveStateConfigFile.h"
 
-#include <cstdlib>
-#include <regex>
+#include "es_rust.h"
+#include "utils/RustText.h"
+
 #include <string>
 
-bool SaveStateConfig::matchSlotFile(const std::string& filename, std::string& romName, int& slot, std::string* extra)
+using Utils::RustText::text;
+
+namespace
 {
-	if (file.empty())
+	struct Name
+	{
+		std::string rom;
+		std::string extra;
+		int slot = 0;
+	};
+
+	void keepName(void* out, const EsState* state)
+	{
+		*static_cast<Name*>(out) = { text(state->game), text(state->extra), state->slot };
+	}
+}   // namespace
+
+bool SaveStateConfig::matchSlotFile(const std::string& filename, std::string& romName, int& slot, std::string* extra) const
+{
+	Name name;
+	if (!readFile(filename, &name, keepName) || name.slot < 0)
 		return false;
 
-	std::cmatch matches;
-	if (!std::regex_match(filename.c_str(), matches, slotFileRegEx))
-		return false;
-
-	if (matches.size() - 1 < (size_t)romGroup)
-		return false;
-
-	romName = matches[romGroup];
-
-	if (matches.size() - 1 < (size_t)slotGroup)
-		return false;
-
-	slot = matches[slotGroup].str().empty() ? 0 : static_cast<int>(std::strtol(matches[slotGroup].str().c_str(), nullptr, 10));
-
+	romName = name.rom;
+	slot = name.slot;
 	if (extra != nullptr)
-		extra->clear();
-	if (extra != nullptr && extraGroup > 0 && matches.size() - 1 >= (size_t)extraGroup)
-		*extra = matches[extraGroup];
-
-	return !romName.empty();
+		*extra = name.extra;
+	return true;
 }
 
-bool SaveStateConfig::matchAutoFile(const std::string& filename, std::string& romName)
+bool SaveStateConfig::matchAutoFile(const std::string& filename, std::string& romName) const
 {
-	if (!autosave || autosave_file.empty())
+	Name name;
+	if (!readFile(filename, &name, keepName) || name.slot >= 0)
 		return false;
 
-	std::cmatch matches;
-	if (std::regex_match(filename.c_str(), matches, autoFileRegEx))
-	{
-		if (matches.size() - 1 < 1)
-			return false;
-
-		romName = matches[1];
-		return !romName.empty();
-	}
-
-	return false;
+	romName = name.rom;
+	return true;
 }

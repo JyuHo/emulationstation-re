@@ -1,9 +1,12 @@
 #include "CollectionSystemManager.h"    // collection config
 #include "CollectionSystemInternal.h"   // collection config
 
+#include "es_rust.h"
 #include "guis/GuiInfoPopup.h"
 #include "utils/FileSystemUtil.h"   // collection config
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
+#include "utils/XmlDocument.h"
 #include "views/gamelist/IGameListView.h"
 #include "views/ViewController.h"
 #include "FileData.h"
@@ -14,7 +17,6 @@
 #include "SystemData.h"   // collection config
 #include "ThemeData.h"    // collection config
 #include "LocaleES.h"
-#include <pugixml/src/pugixml.hpp>
 #include <fstream>
 #include "Gamelist.h"
 #include "views/gamelist/ISimpleGameListView.h"
@@ -33,28 +35,15 @@ std::vector<std::string> CollectionSystemManager::getSystemsFromConfig()   // co
 		return systems;   // collection config
 	}
 
-	pugi::xml_document doc;
-	pugi::xml_parse_result res = doc.load_file(WINSTRINGW(path).c_str());   // collection config
+	Utils::Xml::Document doc;
+	std::string error;
+	if (!doc.read(path, error))
+		return systems;
 
-	if (!res)   // collection config
-	{
-		return systems;   // collection config
-	}
+	// the theme folders
+	for (const auto& system : doc.root().child("systemList").children("system"))
+		systems.push_back(system.child("theme").text());
 
-	// actually read the file
-	pugi::xml_node systemList = doc.child("systemList");   // collection config
-
-	if (!systemList)   // collection config
-	{
-		return systems;   // collection config
-	}
-
-	for (pugi::xml_node system = systemList.child("system"); system; system = system.next_sibling("system"))   // collection config
-	{
-		// theme folder
-		std::string themeFolder = system.child("theme").text().get();   // collection config
-		systems.push_back(themeFolder);                                 // collection config
-	}
 	std::sort(systems.begin(), systems.end());   // collection config
 	return systems;                              // collection config
 }
@@ -160,17 +149,9 @@ std::vector<std::string> CollectionSystemManager::getCollectionsFromConfigFolder
 				// it's a file
 				std::string filename = Utils::FileSystem::getFileName(*it);
 
-				// need to confirm filename matches config format
-				if (filename != "custom-.cfg" && Utils::String::startsWith(filename, "custom-") && Utils::String::endsWith(filename, ".cfg"))
-				{
-					filename = filename.substr(7, filename.size() - 11);
-					systems.push_back(filename);
-				}
-				else if (Utils::FileSystem::getExtension(filename) == ".xcc")
-				{
-					filename = Utils::FileSystem::getStem(filename);
-					systems.push_back(filename);
-				}
+				const std::string name = Utils::RustText::text(es_collection_name_of_file(Utils::RustText::view(filename)));
+				if (!name.empty())
+					systems.push_back(name);
 				else
 					LOG(LogInfo) << "Found non-collection config file in collections folder: " << filename;
 			}

@@ -33,9 +33,6 @@
 #include <algorithm>
 #include <fstream>
 #include <SDL3/SDL.h>
-#include <pugixml/src/pugixml.hpp>
-#include <rapidjson/rapidjson.h>
-#include <rapidjson/pointer.h>
 
 #include <sys/statvfs.h>
 #include <ifaddrs.h>
@@ -53,20 +50,9 @@ std::vector<std::string> ApiSystem::getCustomRunners()
 	return executeEnumerationScript("batocera-wine-runners");
 }
 
-std::vector<std::pair<std::string, std::string>> ApiSystem::getSystemInformations()
+std::vector<std::string> ApiSystem::getSystemInformations()
 {
-	std::vector<std::pair<std::string, std::string>> rows;
-	for (const auto& line : executeEnumerationScript("batocera-info --full"))
-	{
-		const auto separator = line.find(':');
-		if (separator == std::string::npos)
-			continue;
-
-		const std::string value = line.substr(separator + 1);
-		const bool isAddresses = Utils::String::startsWith(line, "NETWORK IP ADDRESS");   // they are apart
-		rows.emplace_back(line.substr(0, separator), isAddresses ? Utils::String::replace(value, ":", " ") : value);
-	}
-	return rows;
+	return executeEnumerationScript("batocera-info --full");
 }
 
 // NOLINTNEXTLINE(performance-unnecessary-value-param)
@@ -162,24 +148,6 @@ std::string ApiSystem::getCurrentTimezone()
 bool ApiSystem::setTimezone(std::string tz)
 {
 	return SystemServices::TimeZone::set(tz);
-}
-
-std::string ApiSystem::getRunningArchitecture()
-{
-	auto res = executeEnumerationScript("uname -m");
-	if (res.size() > 0)
-		return res[0];
-
-	return "";
-}
-
-std::string ApiSystem::getRunningBoard()
-{
-	auto res = executeEnumerationScript("cat /boot/boot/batocera.board");
-	if (res.size() > 0)
-		return res[0];
-
-	return "";
 }
 
 std::string ApiSystem::getHostsName()

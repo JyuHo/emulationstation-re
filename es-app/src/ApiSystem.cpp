@@ -41,9 +41,6 @@
 #include <algorithm>
 #include <fstream>
 #include <SDL3/SDL.h>
-#include <pugixml/src/pugixml.hpp>
-#include <rapidjson/rapidjson.h>
-#include <rapidjson/pointer.h>
 
 #include <sys/statvfs.h>
 #include <ifaddrs.h>
@@ -85,16 +82,6 @@ unsigned long ApiSystem::getFreeSpaceGB(std::string mountpoint)
 		free = (fiData.f_bfree * fiData.f_bsize) / (1024 * 1024 * 1024);
 
 	return free;
-}
-
-std::string ApiSystem::getFreeSpaceUserInfo()
-{
-	return getFreeSpaceInfo(Paths::getRootPath());
-}
-
-std::string ApiSystem::getFreeSpaceSystemInfo()
-{
-	return getFreeSpaceInfo("/");
 }
 
 std::string ApiSystem::getFreeSpaceInfo(const std::string mountpoint)

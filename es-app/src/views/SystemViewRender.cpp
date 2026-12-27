@@ -1,76 +1,61 @@
 #include "views/SystemView.h"
 
-#include "animations/LambdaAnimation.h"
-#include "guis/GuiMsgBox.h"
-#include "views/UIModeController.h"
-#include "views/ViewController.h"
-#include "Log.h"
-#include "Scripting.h"
-#include "Settings.h"
-#include "SystemData.h"
-#include "Window.h"
-#include "LocaleES.h"
-#include "ApiSystem.h"
-#include "SystemConf.h"
-#include "guis/GuiMenu.h"
-#include "AudioManager.h"
-#include "Log.h"
-#include "components/VideoComponent.h"
-#include "components/VideoVlcComponent.h"
-#include "guis/GuiNetPlay.h"
-#include "SystemRandomPlaylist.h"
-#include "playlists/M3uPlaylist.h"
-#include "CollectionSystemManager.h"
-#include "resources/TextureDataManager.h"
-#include "guis/GuiTextEditPopup.h"
-#include "guis/GuiTextEditPopupKeyboard.h"
-#include "TextToSpeech.h"
-#include "BindingManager.h"
-#include "guis/GuiRetroAchievements.h"
-#include "components/CarouselComponent.h"
+#include "components/RustCanvas.h"
+#include "renderers/Renderer.h"
+
+// Drawing of the view of the systems, in the order given by SystemViewScene.cpp.
 
 void SystemView::render(const Transform4x4f& parentTrans)
 {
-	if (mEntries.size() == 0 || !mVisible)
-		return;   // nothing to render
-
-	Transform4x4f trans = getTransform() * parentTrans;
-
-	auto rect = Renderer::getScreenRect(trans, mSize);
-	if (!Renderer::isVisibleOnScreen(rect))
+	if (mEntries.empty() || !mVisible)
 		return;
 
-	auto carouselZindex = mCarousel.getZIndex();
-	auto systemInfoZIndex = mSystemInfo.getZIndex();
-	auto minMax = std::minmax(carouselZindex, systemInfoZIndex);
+	const Transform4x4f trans = getTransform() * parentTrans;
+	if (!Renderer::isVisibleOnScreen(Renderer::getScreenRect(trans, mSize)))
+		return;
 
-	renderExtras(trans, INT16_MIN, minMax.first);
-
-	for (auto sb : mStaticBackgrounds)
-		sb->render(trans);
-
-	if (mCarousel.getZIndex() > mSystemInfo.getZIndex())
-		renderInfoBar(trans);
-	else
-		renderCarousel(trans);
-
-	renderExtras(trans, minMax.first, minMax.second);
-
-	if (mCarousel.getZIndex() > mSystemInfo.getZIndex())
-		renderCarousel(trans);
-	else
-		renderInfoBar(trans);
-
-	renderExtras(trans, minMax.second, INT16_MAX);
+	for (const EsSystemsStep& step : steps(trans))
+		renderStep(step, trans);
 }
 
-void SystemView::renderCarousel(const Transform4x4f& trans)
+void SystemView::renderStep(const EsSystemsStep& step, const Transform4x4f& trans)
 {
-	mCarousel.render(trans);
+	switch (step.kind)
+	{
+	case EsSystemsStepKind::Clip:
+		Renderer::pushClipRect(step.area[0], step.area[1], step.area[2], step.area[3]);
+		break;
+	case EsSystemsStepKind::EndOfClip:
+		Renderer::popClipRect();
+		break;
+	case EsSystemsStepKind::Extra:
+		renderExtra(step);
+		break;
+	case EsSystemsStepKind::Backgrounds:
+		for (auto background : mStaticBackgrounds)
+			background->render(trans);
+		break;
+	case EsSystemsStepKind::Carousel:
+		mCarousel.render(trans);
+		break;
+	case EsSystemsStepKind::Information:
+		Renderer::setMatrix(trans);
+		mSystemInfo.render(trans);
+		break;
+	}
 }
 
-void SystemView::renderInfoBar(const Transform4x4f& trans)
+void SystemView::renderExtra(const EsSystemsStep& step)
 {
-	Renderer::setMatrix(trans);
-	mSystemInfo.render(trans);
+	GuiComponent* extra = mEntries[step.system].backgroundExtras[step.extra];
+	if (step.opacity == 1.0f)
+	{
+		extra->render(rustTransform(step.place));
+		return;
+	}
+
+	const auto opacity = extra->getOpacity();
+	extra->setOpacity(step.opacity * opacity);
+	extra->render(rustTransform(step.place));
+	extra->setOpacity(opacity);
 }

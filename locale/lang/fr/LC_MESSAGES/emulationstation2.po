@@ -203,7 +203,7 @@ msgid "SPINNER"
 msgstr "SPINNER"
 
 msgid "DOWNLOADED"
-msgstr ""
+msgstr "TÉLÉCHARGÉ"
 
 msgid "HAVING MEDIAS"
 msgstr "AYANT DES MÉDIAS"
@@ -303,9 +303,6 @@ msgstr "LE,LA,LES,L’,UN,UNE,DE,DES,D’,AU,A,AUX,L',D'"
 
 msgid "FINISHED"
 msgstr "TERMINÉ"
-
-msgid "IN PROGRESS"
-msgstr "EN COURS"
 
 msgid "DROPPED"
 msgstr "ABANDONNÉ"
@@ -649,26 +646,26 @@ msgid "NO GAMES FIT THAT CRITERIA."
 msgstr "AUCUN JEU NE CORRESPOND."
 
 msgid "The Bezel Project's systems list is empty"
-msgstr ""
+msgstr "La liste des systèmes de The Bezel Project est vide"
 
 msgid "The Bezel Project has no bezels for this system"
-msgstr ""
+msgstr "The Bezel Project n'a pas de bezels pour ce système"
 
 msgid "Unknown system"
-msgstr ""
+msgstr "Système inconnu"
 
 msgid "Downloading the list of bezels"
-msgstr ""
+msgstr "Téléchargement de la liste des bezels"
 
 msgid "Too many downloads failed"
-msgstr ""
+msgstr "Trop de téléchargements ont échoué"
 
 msgid "None of your games has a bezel"
-msgstr ""
+msgstr "Aucun de vos jeux n'a de bezel"
 
 #, c-format
 msgid "%d games with their own bezel"
-msgstr ""
+msgstr "%d jeux avec leur propre bezel"
 
 msgid "Cannot download the catalog"
 msgstr "Impossible de télécharger le catalogue"
@@ -767,7 +764,7 @@ msgid "PLEASE WAIT"
 msgstr "VEUILLEZ PATIENTER"
 
 msgid "THE BEZEL PROJECT HAS NO BEZELS FOR YOUR SYSTEMS"
-msgstr ""
+msgstr "THE BEZEL PROJECT N'A PAS DE BEZELS POUR VOS SYSTÈMES"
 
 msgid "UPDATE"
 msgstr "METTRE À JOUR"
@@ -1016,10 +1013,10 @@ msgid "SHORTCUTS"
 msgstr "RACCOURCIS"
 
 msgid "RAM"
-msgstr ""
+msgstr "RAM"
 
 msgid "VRAM"
-msgstr ""
+msgstr "VRAM"
 
 msgid "RESUME"
 msgstr "REPRENDRE"
@@ -1082,7 +1079,7 @@ msgid "DELETE"
 msgstr "SUPPRIMER"
 
 msgid "NAVIGATE"
-msgstr ""
+msgstr "NAVIGUER"
 
 msgid "CONTROLLER SETTINGS"
 msgstr "PARAMÈTRES DES MANETTES"
@@ -1521,10 +1518,10 @@ msgid "FIND SIMILAR GAMES..."
 msgstr "TROUVER LES JEUX SIMILAIRES…"
 
 msgid "DOWNLOAD FROM ROMM"
-msgstr ""
+msgstr "TÉLÉCHARGER DEPUIS ROMM"
 
 msgid "GAME DOWNLOADED"
-msgstr ""
+msgstr "JEU TÉLÉCHARGÉ"
 
 msgid "DELETE ITEM"
 msgstr "SUPPRIMER L’ÉLÉMENT"
@@ -2097,34 +2094,34 @@ msgid "VSYNC"
 msgstr "SYNCHRONISATION VERTICALE"
 
 msgid "RENDER ON DEMAND"
-msgstr ""
+msgstr "AFFICHAGE À LA DEMANDE"
 
 msgid "Skip frames that are identical to the frame already on screen."
-msgstr ""
+msgstr "Ne pas redessiner les images identiques à celle déjà à l'écran."
 
 msgid "BLUR MENU BACKGROUND"
-msgstr ""
+msgstr "FLOUTER L'ARRIÈRE-PLAN DES MENUS"
 
 msgid "Apply a frosted-glass blur behind modal dialogs."
-msgstr ""
+msgstr "Applique un effet de verre dépoli derrière les fenêtres de dialogue."
 
 msgid "SUBPIXEL TEXT"
-msgstr ""
+msgstr "TEXTE SUBPIXEL"
 
 msgid "Use fractional glyph positions for smoother text motion (experimental)."
-msgstr ""
+msgstr "Place les lettres au sous-pixel près, pour un défilement du texte plus fluide (expérimental)."
 
 msgid "VIDEO PREVIEWS"
-msgstr ""
+msgstr "APERÇUS VIDÉO"
 
 msgid "Play game videos in the gamelist and system views."
-msgstr ""
+msgstr "Lit les vidéos des jeux dans les listes de jeux et la vue des systèmes."
 
 msgid "ECO MODE"
-msgstr ""
+msgstr "MODE ÉCO"
 
 msgid "Stop video previews and cap the interface at 30 fps."
-msgstr ""
+msgstr "Arrête les aperçus vidéo et limite l'interface à 30 images par seconde."
 
 msgid "ANTI-ALIASING (MSAA)"
 msgstr "ANTICRÉNELAGE (MSAA)"
@@ -2392,6 +2389,13 @@ msgid "EMULATIONSTATION IS UP TO DATE (VERSION %s)"
 msgstr "EMULATIONSTATION EST À JOUR (VERSION %s)"
 
 #, c-format
+msgid "VERSION %s IS THE LATEST STABLE VERSION (YOU HAVE %s)"
+msgstr "LA VERSION %s EST LA DERNIÈRE VERSION STABLE (VOUS AVEZ LA %s)"
+
+msgid "GO BACK TO THIS VERSION?"
+msgstr "REVENIR À CETTE VERSION ?"
+
+#, c-format
 msgid "VERSION %s IS AVAILABLE (YOU HAVE %s)"
 msgstr "LA VERSION %s EST DISPONIBLE (VOUS AVEZ LA %s)"
 
@@ -2520,7 +2524,7 @@ msgid "ENABLE ROMM INTEGRATION"
 msgstr "ACTIVER L'INTÉGRATION ROMM"
 
 msgid "Connect to a RomM server and use its library as a game source."
-msgstr ""
+msgstr "Se connecter à un serveur RomM et utiliser sa bibliothèque comme source de jeux."
 
 msgid "ADVANCED"
 msgstr "AVANCÉ"
@@ -3159,7 +3163,7 @@ msgid "PASSWORD"
 msgstr "MOT DE PASSE"
 
 msgid "WEB API KEY"
-msgstr ""
+msgstr "CLÉ D'API WEB"
 
 msgid "Disable loading states, rewind and cheats for more points."
 msgstr ""
@@ -3671,19 +3675,19 @@ msgid "SCREENSCRAPER"
 msgstr "SCREENSCRAPER"
 
 msgid "DEVELOPER ID"
-msgstr ""
+msgstr "IDENTIFIANT DÉVELOPPEUR"
 
 msgid "DEVELOPER PASSWORD"
-msgstr ""
+msgstr "MOT DE PASSE DÉVELOPPEUR"
 
 msgid "HFSDB"
-msgstr ""
+msgstr "HFSDB"
 
 msgid "THEGAMESDB"
-msgstr ""
+msgstr "THEGAMESDB"
 
 msgid "API KEY"
-msgstr ""
+msgstr "CLÉ D'API"
 
 msgid "IGDB"
 msgstr "IGDB"
@@ -3865,6 +3869,9 @@ msgstr "MÉDIAS ROMM TÉLÉCHARGÉS"
 msgid "INVALID CREDENTIALS"
 msgstr "IDENTIFIANTS INVALIDES"
 
+msgid "API KEY REFUSED"
+msgstr "CLÉ D'API REFUSÉE"
+
 msgid "SCRAPING"
 msgstr "SCRAPE"
 
@@ -4008,10 +4015,10 @@ msgid "SCREEN READER DISABLED"
 msgstr "LECTEUR D’ÉCRAN DÉSACTIVÉ"
 
 msgid "SCREENSHOT SAVED"
-msgstr ""
+msgstr "CAPTURE D'ÉCRAN ENREGISTRÉE"
 
 msgid "SCREENSHOT FAILED"
-msgstr ""
+msgstr "ÉCHEC DE LA CAPTURE D'ÉCRAN"
 
 msgid ""
 "CALIBRATING GUN\n"
@@ -4351,6 +4358,133 @@ msgid "%d second ago"
 msgid_plural "%d seconds ago"
 msgstr[0] "Il y a %d seconde"
 msgstr[1] "Il y a %d secondes"
+
+#, c-format
+msgid "%i day left"
+msgid_plural "%i days left"
+msgstr[0] "%i jour restant"
+msgstr[1] "%i jours restants"
+
+#, c-format
+msgid "Starts in %i day"
+msgid_plural "Starts in %i days"
+msgstr[0] "Commence dans %i jour"
+msgstr[1] "Commence dans %i jours"
+
+msgid "ACCESS KEY"
+msgstr "CLÉ D'ACCÈS"
+
+msgid "CHALLENGES"
+msgstr "CHALLENGES"
+
+msgid "CHALLENGES SETTINGS"
+msgstr "PARAMÈTRES DES CHALLENGES"
+
+msgid "Choose a player name in the settings to send your scores"
+msgstr "Choisissez un nom de joueur dans les paramètres pour envoyer vos scores"
+
+#: es-app/src/challenges/ChallengePlay.cpp
+msgid "The difficulty or the lives were changed: this game does not count"
+msgstr "La difficulté ou les vies ont été changées : cette partie ne compte pas"
+
+#: resources/challenges/ffight.json
+msgid "The best score with one credit, without a continue."
+msgstr "Le meilleur score avec un seul crédit, sans continuer."
+
+#: resources/challenges/sor2.json
+msgid "The best score in NORMAL with 3 lives, without a continue."
+msgstr "Le meilleur score en NORMAL avec 3 vies, sans continuer."
+
+msgid "Continued: this game no longer counts"
+msgstr "Partie continuée : elle ne compte plus"
+
+msgid "Does not count: continued"
+msgstr "Ne compte pas : partie continuée"
+
+msgid "Does not count: wrong settings"
+msgstr "Ne compte pas : mauvais réglages"
+
+msgid "Game finished"
+msgstr "Jeu terminé"
+
+msgid "IN PROGRESS"
+msgstr "EN COURS"
+
+msgid "Last day"
+msgstr "Dernier jour"
+
+msgid "MY SCORES"
+msgstr "MES SCORES"
+
+msgid "NONE YET"
+msgstr "AUCUN POUR L'INSTANT"
+
+msgid "No end date"
+msgstr "Sans date de fin"
+
+msgid "No score this time."
+msgstr "Pas de score cette fois."
+
+msgid "OVER"
+msgstr "TERMINÉS"
+
+msgid "One credit, without save states, cheats or rewind."
+msgstr "Un seul crédit, sans sauvegardes instantanées, triche ni rembobinage."
+
+msgid "Over"
+msgstr "Terminé"
+
+msgid "PLAY"
+msgstr "JOUER"
+
+msgid "PLAYER NAME"
+msgstr "NOM DE JOUEUR"
+
+msgid "RANKING"
+msgstr "CLASSEMENT"
+
+msgid "Sent"
+msgstr "Envoyé"
+
+msgid "THE CHALLENGE CANNOT START."
+msgstr "LE CHALLENGE NE PEUT PAS DÉMARRER."
+
+msgid "The address of the server must start with https:// or http://"
+msgstr "L'adresse du serveur doit commencer par https:// ou http://"
+
+msgid "The challenge starts. Good luck!"
+msgstr "Le challenge commence. Bonne chance !"
+
+msgid "The ranking of the server cannot be read"
+msgstr "Le classement du serveur est illisible"
+
+msgid "The score could not be read: the core does not give the memory of this game."
+msgstr "Le score n'a pas pu être lu : le core ne donne pas la mémoire de ce jeu."
+
+msgid "The server does not answer"
+msgstr "Le serveur ne répond pas"
+
+msgid "There is no challenge. Put definitions in this folder, or choose a server in the game settings:"
+msgstr "Il n'y a aucun challenge. Mettez des définitions dans ce dossier, ou choisissez un serveur dans les paramètres des jeux :"
+
+msgid "This game does not count: it was continued, or its settings were not the right ones."
+msgstr "Cette partie ne compte pas : elle a été continuée, ou ses réglages n'étaient pas les bons."
+
+msgid "YOU DO NOT HAVE THIS GAME"
+msgstr "VOUS N'AVEZ PAS CE JEU"
+
+msgid "YOUR VERSION OF THIS GAME IS NOT THE ONE OF THE CHALLENGE."
+msgstr "VOTRE VERSION DE CE JEU N'EST PAS CELLE DU CHALLENGE."
+
+msgid "Your rank:"
+msgstr "Votre rang :"
+
+msgid "Your score could not be saved: check the free space."
+msgstr "Votre score n'a pas pu être enregistré : vérifiez l'espace libre."
+
+#, c-format
+msgid "Your score: %s"
+msgstr "Votre score : %s"
 
 #~ msgid "REALLY UPDATE?"
 #~ msgstr "CONFIRMER LA MISE À JOUR ?"
@@ -4970,3 +5104,550 @@ msgstr[1] "Il y a %d secondes"
 #~ msgstr ""
 #~ "HAUT/BAS SÉLECTIONNER   A CHARGER/CRÉER\n"
 #~ "Y SUPPRIMER   B RETOUR"
+
+msgid "VERSUS"
+msgstr "VERSUS"
+
+msgid "JOIN WITH A CODE"
+msgstr "REJOINDRE AVEC UN CODE"
+
+msgid "CODE OF YOUR FRIEND"
+msgstr "CODE DE VOTRE AMI"
+
+msgid "No match was played until its end."
+msgstr "Aucun match n'a été joué jusqu'au bout."
+
+msgid "YOU WIN!"
+msgstr "VOUS GAGNEZ !"
+
+msgid "YOU LOSE"
+msgstr "VOUS PERDEZ"
+
+msgid "DRAW"
+msgstr "MATCH NUL"
+
+#, c-format
+msgid "Matches won: %i"
+msgstr "Matchs gagnés : %i"
+
+#, c-format
+msgid "Matches lost: %i"
+msgstr "Matchs perdus : %i"
+
+#, c-format
+msgid "Draws: %i"
+msgstr "Matchs nuls : %i"
+
+msgid "THIS CORE IS NOT INSTALLED:"
+msgstr "CE CORE N'EST PAS INSTALLÉ :"
+
+msgid "Give this code to your friend, then start the game."
+msgstr "Donnez ce code à votre ami, puis lancez le jeu."
+
+msgid "WHERE IS YOUR FRIEND?"
+msgstr "OÙ EST VOTRE AMI ?"
+
+msgid "ON THE INTERNET"
+msgstr "SUR INTERNET"
+
+msgid "ON THE SAME NETWORK"
+msgstr "SUR LE MÊME RÉSEAU"
+
+msgid "Player 1. The settings of the emulator are locked for both players."
+msgstr "Joueur 1. Les réglages de l'émulateur sont verrouillés pour les deux joueurs."
+
+msgid "On the internet, the match goes through the server of ES-RE: nobody sees your IP address."
+msgstr "Sur internet, le match passe par le serveur d'ES-RE : personne ne voit votre adresse IP."
+
+msgid "This version of ES does not know the game of this match:"
+msgstr "Cette version d'ES ne connaît pas le jeu de cette partie :"
+
+msgid "You do not have the same version of the core as your friend. Update it on both computers:"
+msgstr "Vous n'avez pas la même version du core que votre ami. Mettez-le à jour sur les deux ordinateurs :"
+
+msgid "This is not a code. It has 8 letters or digits, like 7K3F-9QMT."
+msgstr "Ce n'est pas un code. Il a 8 lettres ou chiffres, comme 7K3F-9QMT."
+
+msgid "LOOKING FOR THE MATCH"
+msgstr "RECHERCHE DE LA PARTIE"
+
+msgid "The match starts. Good luck!"
+msgstr "Le match commence. Bonne chance !"
+
+msgid "You win this match!"
+msgstr "Vous gagnez ce match !"
+
+msgid "You lose this match"
+msgstr "Vous perdez ce match"
+
+msgid "This match is a draw"
+msgstr "Match nul"
+
+msgid "THE MATCH CANNOT START."
+msgstr "LA PARTIE NE PEUT PAS COMMENCER."
+
+msgid "There is no match with this code. Your friend must start the game first, then wait a few seconds."
+msgstr "Aucune partie avec ce code. Votre ami doit d'abord lancer le jeu, puis attendre quelques secondes."
+
+msgid "The quality of your connection cannot be measured. Try again later, or play with a friend."
+msgstr "La qualité de votre connexion ne peut pas être mesurée. Réessayez plus tard, ou jouez avec un ami."
+
+msgid "QUICK MATCH"
+msgstr "PARTIE RAPIDE"
+
+msgid "PLAY WITH A FRIEND"
+msgstr "JOUER AVEC UN AMI"
+
+msgid "CHECKING YOUR CONNECTION"
+msgstr "VÉRIFICATION DE VOTRE CONNEXION"
+
+msgid "LOOKING FOR A PLAYER"
+msgstr "RECHERCHE D'UN JOUEUR"
+
+msgid "PLAYER FOUND:"
+msgstr "JOUEUR TROUVÉ :"
+
+msgid "The other player did not start the match. Search again."
+msgstr "L'autre joueur n'a pas lancé la partie. Relancez une recherche."
+
+msgid "Your connection does not reach any relay, or is too slow for a match."
+msgstr "Votre connexion n'atteint aucun relais, ou elle est trop lente pour jouer."
+
+msgid "The server refuses this address for 24 hours: it received too many requests."
+msgstr "Le serveur refuse cette adresse pendant 24 heures : il a reçu trop de requêtes."
+
+msgid "Too many searches. Wait a minute, then try again."
+msgstr "Trop de recherches. Attendez une minute, puis réessayez."
+
+msgid "STOP WAITING"
+msgstr "NE PLUS ATTENDRE"
+
+msgid "ES looks for a player in the background."
+msgstr "ES cherche un joueur en arrière-plan."
+
+msgid "WAIT IN THE BACKGROUND"
+msgstr "ATTENDRE EN ARRIÈRE-PLAN"
+
+msgid "ES tells you when there is a player."
+msgstr "ES vous prévient quand il y a un joueur."
+
+msgid "REFUSE"
+msgstr "REFUSER"
+
+#, c-format
+msgid "WAITING FOR %s"
+msgstr "EN ATTENTE DE %s"
+
+msgid "The other player did not accept. ES looks for another one."
+msgstr "L'autre joueur n'a pas accepté. ES en cherche un autre."
+
+msgid "You did not answer: the search has stopped."
+msgstr "Vous n'avez pas répondu : la recherche est arrêtée."
+
+msgid "Nobody for an hour: the search has stopped."
+msgstr "Personne depuis une heure : la recherche est arrêtée."
+
+msgid "One against one, fights and races"
+msgstr "Un contre un, combat et course"
+
+msgid "CO-OP"
+msgstr "CO-OP"
+
+msgid "Two players, on the same side"
+msgstr "À deux, dans la même équipe"
+
+msgid "NEW TEAMMATE"
+msgstr "NOUVEAU COÉQUIPIER"
+
+msgid "One credit, the best score"
+msgstr "Un crédit, le meilleur score"
+
+msgid "PROFILE"
+msgstr "PROFIL"
+
+msgid "Your name and your avatar"
+msgstr "Votre pseudo et votre avatar"
+
+msgid "NINJA"
+msgstr "NINJA"
+
+msgid "BOXER"
+msgstr "BOXEUR"
+
+msgid "KARATEKA"
+msgstr "KARATÉKA"
+
+msgid "PUNK"
+msgstr "PUNK"
+
+msgid "PIRATE"
+msgstr "PIRATE"
+
+msgid "MONK"
+msgstr "MOINE"
+
+msgid "WRESTLER"
+msgstr "CATCHEUR"
+
+msgid "ROBOT"
+msgstr "ROBOT"
+
+msgid "ALIEN"
+msgstr "ALIEN"
+
+msgid "SKELETON"
+msgstr "SQUELETTE"
+
+msgid "CAT"
+msgstr "CHAT"
+
+msgid "KNIGHT"
+msgstr "CHEVALIER"
+
+msgid "YOUR NAME"
+msgstr "VOTRE PSEUDO"
+
+msgid "CHOOSE A NAME FIRST: 3 TO 12 LETTERS OR DIGITS."
+msgstr "CHOISISSEZ D'ABORD UN PSEUDO : 3 À 12 LETTRES OU CHIFFRES."
+
+msgid "CHANGE THE NAME"
+msgstr "CHANGER LE PSEUDO"
+
+msgid "CREATE YOUR PROFILE"
+msgstr "CRÉEZ VOTRE PROFIL"
+
+msgid "Nickname"
+msgstr "Pseudo"
+
+msgid "3 to 12 letters or digits"
+msgstr "3 à 12 lettres ou chiffres"
+
+msgid "Friend code"
+msgstr "Code ami"
+
+msgid "MY KEY"
+msgstr "MA CLÉ"
+
+msgid "YOUR KEY"
+msgstr "VOTRE CLÉ"
+
+msgid "TYPE MY KEY"
+msgstr "SAISIR MA CLÉ"
+
+msgid "You already have a profile on another computer"
+msgstr "Vous avez déjà un profil sur un autre ordinateur"
+
+msgid "DELETE MY PROFILE"
+msgstr "SUPPRIMER MON PROFIL"
+
+msgid "From the server and from this computer"
+msgstr "Du serveur et de cet ordinateur"
+
+msgid "Write it down and keep it secret: who has this key plays in your place."
+msgstr "Notez-la et gardez-la secrète : qui a cette clé joue à votre place."
+
+msgid "It gives you back your friend code on another computer, or after a new installation."
+msgstr "Elle vous rend votre code ami sur un autre ordinateur, ou après une réinstallation."
+
+msgid "Nobody can find it again for you: there is no e-mail and no password."
+msgstr "Personne ne peut la retrouver pour vous : il n'y a ni e-mail ni mot de passe."
+
+msgid "This is not a key. It has 20 letters or digits."
+msgstr "Ce n'est pas une clé. Elle a 20 lettres ou chiffres."
+
+msgid "The key shown on this page will be replaced. Without a copy of it, its profile is lost. Continue?"
+msgstr "La clé affichée sur cette page va être remplacée. Sans copie de cette clé, son profil est perdu. Continuer ?"
+
+msgid "Your name, your avatar, your friend code and your key will be deleted. This cannot be undone. Continue?"
+msgstr "Votre pseudo, votre avatar, votre code ami et votre clé vont être supprimés. C'est définitif. Continuer ?"
+
+msgid "Background"
+msgstr "Fond"
+
+msgid "A player with a good connection to you"
+msgstr "Un joueur avec une bonne connexion"
+
+msgid "Gives you a code to share"
+msgstr "Vous donne un code à partager"
+
+msgid "Your friend gave you one"
+msgstr "Votre ami vous en a donné un"
+
+msgid "Your friend's file of this game is not the same as yours, which is right."
+msgstr "Le fichier de votre ami n'est pas le même que le vôtre, qui est le bon."
+
+msgid "The match may stop working. Join anyway?"
+msgstr "La partie risque de ne pas fonctionner. Rejoindre quand même ?"
+
+msgid "Your file is damaged"
+msgstr "Votre fichier est abîmé"
+
+msgid "Your version is different"
+msgstr "Votre version est différente"
+
+#, c-format
+msgid "%s is missing"
+msgstr "Il manque %s"
+
+#, c-format
+msgid "This game needs the file %s. Your copy can have another name. Put it with the games of this console, then update the list of the games."
+msgstr "Il faut le fichier %s pour ce jeu. Votre copie peut avoir un autre nom. Mettez-la avec les jeux de cette console, puis actualisez la liste des jeux."
+
+#, c-format
+msgid "%s is another version of the game. Both players need this one: %s"
+msgstr "%s est une autre version du jeu. Les deux joueurs ont besoin de celle-ci : %s"
+
+#, c-format
+msgid "This game needs the file %s. Put your copy with your arcade games, then update the list of the games."
+msgstr "Ce jeu a besoin du fichier %s. Mettez votre copie avec vos jeux d'arcade, puis mettez à jour la liste des jeux."
+
+#, c-format
+msgid "%s cannot be opened. Copy it again."
+msgstr "%s ne s'ouvre pas. Copiez-le à nouveau."
+
+#, c-format
+msgid "%s is not the version that the core %s needs. It does not have:"
+msgstr "%s n'est pas la version dont le cœur %s a besoin. Il y manque :"
+
+#, c-format
+msgid "This game also needs the right %s. Put it in the same folder as %s."
+msgstr "Ce jeu a aussi besoin du bon %s. Mettez-le dans le même dossier que %s."
+
+msgid "WHAT IS MISSING?"
+msgstr "QUE MANQUE-T-IL ?"
+
+msgid "What to do to play this game"
+msgstr "Ce qu'il faut faire pour jouer à ce jeu"
+
+msgid "OTHER GAMES"
+msgstr "AUTRES JEUX"
+
+#, c-format
+msgid "%i points"
+msgstr "%i points"
+
+#, c-format
+msgid "%i won, %i lost"
+msgstr "%i gagnés, %i perdus"
+
+#, c-format
+msgid "PLACE %i"
+msgstr "PLACE %i"
+
+msgid "Nobody has a place yet: ten matches are needed."
+msgstr "Personne n'est encore classé : il faut dix matchs."
+
+msgid "You did not play this game for the ranking yet."
+msgstr "Vous n'avez pas encore joué à ce jeu pour le classement."
+
+msgid "Only quick matches count, between two players who have a profile and do not share the same connection. Leaving after a round loses the match."
+msgstr "Seules les parties rapides comptent, entre deux joueurs qui ont un profil et ne partagent pas la même connexion. Quitter après une manche fait perdre le match."
+
+#, c-format
+msgid "%i match before a place"
+msgid_plural "%i matches before a place"
+msgstr[0] "%i match avant d'être classé"
+msgstr[1] "%i matchs avant d'être classé"
+
+msgid "You do not have this game"
+msgstr "Vous n'avez pas ce jeu"
+
+msgid "Nobody is waiting"
+msgstr "Personne en attente"
+
+msgid "ALL THE SCORES"
+msgstr "TOUS LES SCORES"
+
+msgid "OTHER CHALLENGES"
+msgstr "AUTRES CHALLENGES"
+
+msgid "ALL KINDS"
+msgstr "TOUS"
+
+msgid "FIGHTING"
+msgstr "COMBAT"
+
+msgid "RACING"
+msgstr "COURSE"
+
+msgid "ACTION"
+msgstr "ACTION"
+
+msgid "KIND OF GAME"
+msgstr "TYPE DE JEU"
+
+msgid "Ranking"
+msgstr "Classement"
+
+msgid "Nothing yet"
+msgstr "Rien pour l'instant"
+
+msgid "My scores"
+msgstr "Mes scores"
+
+msgid "My best score"
+msgstr "Mon meilleur score"
+
+msgid "My rank"
+msgstr "Mon rang"
+
+msgid "My games"
+msgstr "Mes parties"
+
+msgid "very good connection"
+msgstr "très bonne connexion"
+
+msgid "good connection"
+msgstr "bonne connexion"
+
+msgid "average connection"
+msgstr "connexion moyenne"
+
+msgid "NEW CHALLENGER"
+msgstr "NOUVEL ADVERSAIRE"
+
+msgid "SHOW ES-ONLINE IN MAIN MENU"
+msgstr "AFFICHER ES-ONLINE DANS LE MENU PRINCIPAL"
+
+#, c-format
+msgid "%i player is waiting"
+msgid_plural "%i players are waiting"
+msgstr[0] "%i joueur en attente"
+msgstr[1] "%i joueurs en attente"
+
+#, c-format
+msgid "%i second to answer"
+msgid_plural "%i seconds to answer"
+msgstr[0] "%i seconde pour répondre"
+msgstr[1] "%i secondes pour répondre"
+
+msgid "GROUP GAME CLONES/VERSIONS"
+msgstr "REGROUPER LES CLONES/VERSIONS D'UN JEU"
+
+msgid "Show single entry for games with clones / multiple versions"
+msgstr "Afficher une seule entrée pour les jeux qui ont des clones ou plusieurs versions"
+
+msgid "ASK WHICH VERSION TO LAUNCH"
+msgstr "DEMANDER QUELLE VERSION LANCER"
+
+msgid ""
+"Show the list of versions when launching a grouped game. When off, the "
+"default version chosen in the game options is launched."
+msgstr "Affiche la liste des versions au lancement d'un jeu regroupé. Si désactivé, la version par défaut choisie dans les options du jeu est lancée."
+
+msgid "DEFAULT VERSION"
+msgstr "VERSION PAR DÉFAUT"
+
+msgid "SHOW MULTIPLE VERSIONS ICON"
+msgstr "AFFICHER L'ICÔNE DES VERSIONS MULTIPLES"
+
+msgid "STEAMGRIDDB"
+msgstr "STEAMGRIDDB"
+
+msgid "Parent game"
+msgstr "Jeu parent"
+
+msgid "enter path to parent game"
+msgstr "entrez le chemin du jeu parent"
+
+msgid "Default version"
+msgstr "Version par défaut"
+
+msgid "version launched for this game"
+msgstr "version lancée pour ce jeu"
+
+msgid "Requests limit exceeded"
+msgstr "Limite de requêtes dépassée"
+
+msgid "SELECT VERSION"
+msgstr "CHOISIR LA VERSION"
+
+msgid "ACCOUNTS & SERVICES"
+msgstr "COMPTES ET SERVICES"
+
+msgid "SCRAPER ACCOUNTS"
+msgstr "COMPTES DES SCRAPEURS"
+
+#, c-format
+msgid "%i ACCOUNT OF %i"
+msgid_plural "%i ACCOUNTS OF %i"
+msgstr[0] "%i COMPTE SUR %i"
+msgstr[1] "%i COMPTES SUR %i"
+
+msgid "REPLACE MY KEY"
+msgstr "REMPLACER MA CLÉ"
+
+msgid "Somebody else may know it"
+msgstr "Quelqu'un d'autre la connaît peut-être"
+
+msgid "You keep your ranking, with a new key and a new friend code. The old key will not work anymore. Continue?"
+msgstr "Vous gardez votre classement, avec une nouvelle clé et un nouveau code ami. L'ancienne clé ne marchera plus. Continuer ?"
+
+msgid "Here is your new key. Write it down, and type it on your other computers."
+msgstr "Voici votre nouvelle clé. Notez-la, et saisissez-la sur vos autres ordinateurs."
+
+msgid "The server cannot carry more matches today. Try again tomorrow."
+msgstr "Le serveur ne peut plus relayer de matchs aujourd'hui. Réessayez demain."
+
+msgid "This match already has two players."
+msgstr "Ce match a déjà deux joueurs."
+
+msgid "Nobody came. Start the match again."
+msgstr "Personne n'est venu. Relancez le match."
+
+msgid "The connection with the server was lost."
+msgstr "La connexion avec le serveur a été perdue."
+
+msgid "You do not have the same version of Flycast as the other player. Update it on both computers."
+msgstr "Vous n'avez pas la même version de Flycast que l'autre joueur. Mettez-la à jour sur les deux ordinateurs."
+
+msgid "THIS EMULATOR IS NOT INSTALLED:"
+msgstr "CET ÉMULATEUR N'EST PAS INSTALLÉ :"
+
+msgid "CONNECTING THE PLAYERS"
+msgstr "CONNEXION DES JOUEURS"
+
+msgid "WAITING FOR YOUR FRIEND"
+msgstr "VOTRE AMI EST ATTENDU"
+
+msgid "Player 1. The match goes through the server of ES-RE: nobody sees your IP address. The settings of the emulator are locked for both players."
+msgstr "Joueur 1. Le match passe par le serveur d'ES-RE : personne ne voit votre adresse IP. Les réglages de l'émulateur sont verrouillés pour les deux joueurs."
+
+msgid "The best time on MUTE CITY I, in PRACTICE."
+msgstr "Le meilleur temps sur MUTE CITY I, en PRACTICE."
+
+msgid "The best time on BIG BLUE, in PRACTICE."
+msgstr "Le meilleur temps sur BIG BLUE, en PRACTICE."
+
+msgid "The best time on WHITE LAND I, in PRACTICE."
+msgstr "Le meilleur temps sur WHITE LAND I, en PRACTICE."
+
+msgid "The best time on PORT TOWN II, in PRACTICE."
+msgstr "Le meilleur temps sur PORT TOWN II, en PRACTICE."
+
+msgid "The best time on MARIO CIRCUIT 1, in TIME TRIAL."
+msgstr "Le meilleur temps sur MARIO CIRCUIT 1, en TIME TRIAL."
+
+msgid "The best time on DONUT PLAINS 1, in TIME TRIAL."
+msgstr "Le meilleur temps sur DONUT PLAINS 1, en TIME TRIAL."
+
+msgid "The best time on GHOST VALLEY 1, in TIME TRIAL."
+msgstr "Le meilleur temps sur GHOST VALLEY 1, en TIME TRIAL."
+
+msgid "The best time on BOWSER CASTLE 1, in TIME TRIAL."
+msgstr "Le meilleur temps sur BOWSER CASTLE 1, en TIME TRIAL."
+
+msgid "My best time"
+msgstr "Mon meilleur temps"
+
+msgid "Your time: %s"
+msgstr "Votre temps : %s"
+
+msgid "No time: only a finished race counts."
+msgstr "Pas de temps : seule une course terminée compte."
+
+msgid "Not the right course: this race does not count"
+msgstr "Ce n'est pas le bon circuit : cette course ne compte pas"
+
+msgid "Without save states, cheats or rewind."
+msgstr "Sans sauvegardes instantanées, triche ni rembobinage."

@@ -1,4 +1,5 @@
 #include "SwitchComponent.h"
+#include "es_rust.h"
 
 #include "resources/Font.h"
 #include "LocaleES.h"
@@ -49,62 +50,24 @@ void SwitchComponent::updateAutoImage()
 
 bool SwitchComponent::input(InputConfig* config, Input input)
 {
-	if (config->isMappedTo(BUTTON_OK, input) && input.value)
-	{
-		if (mHasAuto)
-		{
-			if (mAutoState)
-			{
-				mAutoState = false;
-				mState = true;
-			}
-			else if (mState)
-			{
-				mState = false;
-			}
-			else
-			{
-				mAutoState = true;
-			}
-			updateAutoImage();
-		}
-		else
-		{
-			mState = !mState;
-		}
-		onStateChanged();
-		sayState();
-		return true;
-	}
+	if (!input.value)
+		return false;
 
-	if (config->isMappedLike("left", input) && input.value && (mState || (mHasAuto && mAutoState)))
-	{
-		if (mHasAuto && !mAutoState)
-		{
-			mAutoState = true;
-		}
-		else
-		{
-			mAutoState = false;
-			mState = false;
-		}
-		updateAutoImage();
-		onStateChanged();
-		sayState();
-		return true;
-	}
+	EsPress press;
+	if (config->isMappedTo(BUTTON_OK, input))
+		press = ES_PRESS_OK;
+	else if (config->isMappedLike("left", input))
+		press = ES_PRESS_LEFT;
+	else if (config->isMappedLike("right", input))
+		press = ES_PRESS_RIGHT;
+	else
+		return false;
 
-	if (config->isMappedLike("right", input) && input.value && (!mState || (mHasAuto && mAutoState)))
+	EsSwitch now = { mState, mHasAuto, mAutoState };
+	if (es_switch_press(&now, press))
 	{
-		if (mHasAuto && !mAutoState)
-		{
-			mAutoState = true;
-		}
-		else
-		{
-			mAutoState = false;
-			mState = true;
-		}
+		mState = now.isOn;
+		mAutoState = now.isAuto;
 		updateAutoImage();
 		onStateChanged();
 		sayState();

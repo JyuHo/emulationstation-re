@@ -2,6 +2,7 @@
 
 #include "FileFilterIndex.h"
 #include "LocaleES.h"
+#include "views/UIModeController.h"
 #include "views/ViewController.h"
 #include "views/gamelist/IGameListView.h"
 #include "renderers/Renderer.h"
@@ -20,7 +21,7 @@ std::vector<std::string> GuiGamelistOptions::gridSizes{
 
 GuiGamelistOptions::GuiGamelistOptions(Window* window, IGameListView* gamelist, SystemData* system, bool showGridFeatures)
     : GuiComponent(window),
-      mMenu(window, _("VIEW OPTIONS")), mSystem(system), fromPlaceholder(false), mFiltersChanged(false), mReloadAll(false), mGamelist(nullptr)
+      mMenu(window, _("VIEW OPTIONS")), mSystem(system), fromPlaceholder(false), mFiltersChanged(false), mGamelist(nullptr)
 {
 	auto idx = system->getIndex(false);
 
@@ -28,20 +29,19 @@ GuiGamelistOptions::GuiGamelistOptions(Window* window, IGameListView* gamelist, 
 	if (isInRelevancyMode)
 		mGamelist = gamelist;
 
-	mGridSize = nullptr;
-
 	addChild(&mMenu);
 
 	mMenu.addButton(_("BACK"), _("go back"), [this]
 	    { delete this; });
 
 	// check it's not a placeholder folder - if it is, only show "Filter Options"
-	FileData* file = getGamelist()->getCursor();
-	fromPlaceholder = file->isPlaceHolder();
+	mCursor = getGamelist()->getCursor();
+	fromPlaceholder = mCursor->isPlaceHolder();
 
-	setupNavigation(isInRelevancyMode);
-	setupCollections(isInRelevancyMode);
-	setupView(isInRelevancyMode, file);
+	setupViewStyles();
+	addEntries();
+	if (UIModeController::getInstance()->isUIModeFull())
+		fromPlaceholder = !isRealGame();   // the sort is not kept
 
 	mMenu.setMaxHeight(Renderer::getScreenHeight() * 0.85f);
 

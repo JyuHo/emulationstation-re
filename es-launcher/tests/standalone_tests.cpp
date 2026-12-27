@@ -4,36 +4,12 @@
 
 #include "Check.h"
 #include "Helpers.h"
-#include "dolphin/DolphinGenerator.h"
-#include "duckstation/DuckStationGenerator.h"
 #include "es-launcher/Launcher.h"
-#include "pcsx2/Pcsx2Generator.h"
-#include "ppsspp/PpssppGenerator.h"
 #include "util/EmulatorCommand.h"
 #include "util/Gamepad.h"
 #include "util/Files.h"
 #include "util/IniFile.h"
-#include "azahar/AzaharGenerator.h"
-#include "cemu/CemuGenerator.h"
 #include "xemu/XemuEeprom.h"
-#include "xemu/XemuGenerator.h"
-#include "xenia/XeniaGenerator.h"
-#include "rpcs3/Rpcs3Generator.h"
-#include "eden/EdenGenerator.h"
-#include "fritchii/FritchiiGenerator.h"
-#include "melonds/MelonDSGenerator.h"
-#include "mupen64plus/Mupen64PlusGenerator.h"
-#include "dosbox/DosboxStagingGenerator.h"
-#include "scummvm/ScummVMGenerator.h"
-#include "stella/StellaGenerator.h"
-#include "supermodel/SupermodelGenerator.h"
-#include "ymir/YmirGenerator.h"
-#include "vita3k/Vita3KGenerator.h"
-#include "shadps4/ShadPS4Generator.h"
-#include "redream/RedreamGenerator.h"
-#include "hatari/HatariGenerator.h"
-#include "openmsx/OpenMSXGenerator.h"
-#include "vice/ViceGenerator.h"
 #include "util/YamlFile.h"
 
 #include <pugixml.hpp>
@@ -45,6 +21,7 @@
 #include <cstdlib>
 #include <iterator>
 #include <string>
+#include <sys/resource.h>
 
 using namespace tests;
 using es::launcher::util::IniFile;
@@ -102,17 +79,46 @@ namespace
 	}
 }   // namespace
 
-// The old file must survive when the disk is full
-static void testWriteFileOnFullDisk()
+namespace
+{
+	// Stops the writing of the files after one byte, as a full disk does
+	class FullDisk
+	{
+	  public:
+		FullDisk()
+		{
+			getrlimit(RLIMIT_FSIZE, &mOld);
+			mHandler = std::signal(SIGXFSZ, SIG_IGN);
+			const rlimit limit{ 1, mOld.rlim_max };
+			setrlimit(RLIMIT_FSIZE, &limit);
+		}
+
+		~FullDisk()
+		{
+			setrlimit(RLIMIT_FSIZE, &mOld);
+			std::signal(SIGXFSZ, mHandler);
+		}
+
+	  private:
+		rlimit mOld{};
+		void (*mHandler)(int);
+	};
+}   // namespace
+
+static void testWriteFile()
 {
 	TempDir tmp;
-	const fs::path file = tmp.path / "a.ini";
-	util::writeFileAtomically(file, "good");
-	fs::create_symlink("/dev/full", tmp.path / "a.ini.tmp");
+	const fs::path file = tmp.path / "new" / "a.ini";
+	util::writeFileAtomically(file, "one");
+	fs::create_symlink(file, tmp.path / "link");
+	util::writeFileAtomically(tmp.path / "link", "good");
+	CHECK(readFile(file) == "good");
+	CHECK(fs::is_symlink(tmp.path / "link"));
 
 	bool failed = false;
 	try
 	{
+		const FullDisk full;
 		util::writeFileAtomically(file, "new");
 	}
 	catch (const fs::filesystem_error&)
@@ -121,7 +127,7 @@ static void testWriteFileOnFullDisk()
 	}
 	CHECK(failed);
 	CHECK(readFile(file) == "good");
-	CHECK(!fs::is_symlink(tmp.path / "a.ini.tmp"));
+	CHECK(!fs::exists(tmp.path / "new" / "a.ini.tmp"));
 }
 
 // The EEPROM holds the key of the Xbox hard disk: it must survive when the disk is full
@@ -131,11 +137,12 @@ static void testXemuEepromOnFullDisk()
 	const fs::path eeprom = tmp.path / "eeprom.bin";
 	const std::string content(256, 'x');
 	writeFile(eeprom, content);
-	fs::create_symlink("/dev/full", tmp.path / "eeprom.bin.tmp");
-
-	CHECK(!xemu::patchEepromLanguage(eeprom, "fr"));
+	{
+		const FullDisk full;
+		CHECK(!xemu::patchEepromLanguage(eeprom, "fr"));
+	}
 	CHECK(readFile(eeprom) == content);
-	CHECK(!fs::is_symlink(tmp.path / "eeprom.bin.tmp"));
+	CHECK(!fs::exists(tmp.path / "eeprom.bin.tmp"));
 	CHECK(xemu::patchEepromLanguage(eeprom, "fr"));
 	CHECK(readFile(eeprom).size() == 256);
 }
@@ -400,6 +407,20 @@ static void testPcsx2()
 	CHECK(!ini.get("Hotkeys", "Rewind"));
 	CHECK(ini.get("EmuCore", "EnableFastBoot") == "true");
 	CHECK(cmd.bezelOverlay.empty());
+
+	// the triggers brake and accelerate, and the buttons still work; the next game gets L2 and R2 back
+	const fs::path file = tmp.path / "emulators" / "pcsx2" / "PCSX2" / "inis" / "PCSX2.ini";
+	CHECK(ini.get("Pad1", "L2") == "SDL-0/+LeftTrigger");
+	ctx.settings = Settings({}, { { "pcsx2_triggersdriving", "square_cross" } }, {});
+	Launch(ctx).prepare();
+	const std::string text = readFile(file);
+	CHECK(text.find("Cross = SDL-0/FaceSouth\n") != std::string::npos);
+	CHECK(text.find("Cross = SDL-0/+RightTrigger\n") != std::string::npos);
+	CHECK(text.find("\nL2 = ") == std::string::npos);
+	ctx.settings = Settings({}, {}, {});
+	Launch(ctx).prepare();
+	CHECK(readFile(file).find("Cross = SDL-0/+RightTrigger") == std::string::npos);
+	CHECK(IniFile::load(file).get("Pad1", "L2") == "SDL-0/+LeftTrigger");
 
 	// without a pad, the keyboard chords follow Batocera
 	ctx.controllers.clear();
@@ -1057,8 +1078,6 @@ static void testEden()
 	ini = IniFile::load(tmp.path / "emulators" / "eden" / "eden" / "qt-config.ini");
 	CHECK(ini.get("UI", "Shortcuts\\Main%20Window\\Exit%20Eden\\Controller_KeySeq") == "Minus+Plus");
 	CHECK(ini.get("Controls", "player_0_button_home") == "\"\"");
-
-	CHECK(es::launcher::eden::EdenGenerator::edenGuid("0300ABCD5E0400008E02000010010000") == "030000005e0400008e02000010010000");
 }
 
 static void testFritchii()
@@ -1116,8 +1135,6 @@ static void testFritchii()
 	ini = IniFile::load(tmp.path / "emulators" / "fritchii" / "fritchii" / "qt-config.ini");
 	CHECK(ini.get("UI", "Shortcuts\\Main%20Window\\Exit%20Eglantine\\Controller_KeySeq") == "Minus+Plus");
 	CHECK(ini.get("Controls", "player_0_button_home") == "\"\"");
-
-	CHECK(es::launcher::fritchii::FritchiiGenerator::fritchiiGuid("0300ABCD5E0400008E02000010010000") == "030000005e0400008e02000010010000");
 }
 
 static void testMelonDS()
@@ -1194,10 +1211,11 @@ static void testMupen64Plus()
 
 	// the N64 layout, chosen in the options
 	ctx.settings = Settings({ { "mupen64-controller1", "n64" } }, {}, {});
-	auto n64 = mupen64plus::Mupen64PlusGenerator::padBindings(ctx, ctx.controllers.front());
-	CHECK(n64["B Button"] == "button(0)");    // ES a
-	CHECK(n64["Z Trig"] == "button(6)");      // ES select
-	CHECK(n64["C Button D"] == "axis(2+)");   // ES l2
+	Launch(ctx).prepare();
+	ini = IniFile::load(tmp.path / "emulators" / "mupen64plus" / "mupen64plus.cfg");
+	CHECK(ini.get("Input-SDL-Control1", "B Button") == "\"button(0)\"");    // ES a
+	CHECK(ini.get("Input-SDL-Control1", "Z Trig") == "\"button(6)\"");      // ES select
+	CHECK(ini.get("Input-SDL-Control1", "C Button D") == "\"axis(2+)\"");   // ES l2
 
 	// without a video plugin, Mupen64Plus's default one
 	ctx.core.clear();
@@ -1207,10 +1225,6 @@ static void testMupen64Plus()
 
 static void testYmir()
 {
-	CHECK(ymir::YmirGenerator::aspectRatio("1.7777777") == "16:9");
-	CHECK(ymir::YmirGenerator::aspectRatio("") == "4:3");
-	CHECK(ymir::YmirGenerator::aspectRatio("nonsense") == "4:3");
-
 	TempDir tmp;
 	PathOverride path(tmp.path / "bin");
 	writeFile(tmp.path / "bin" / "ymir", "#!/bin/sh\n", true);
@@ -1287,7 +1301,7 @@ static void testSupermodel()
 
 	// ARM boards render at scale 1 unless told otherwise
 	ctx.architecture = Architecture::AArch64;
-	auto args = supermodel::SupermodelGenerator::arguments(ctx);
+	auto args = Launch(ctx).prepare().argv;
 	CHECK(std::ranges::find(args, "-render-scale=1") != args.end());
 }
 
@@ -1358,8 +1372,7 @@ static void testDosboxStaging()
 	fs::path bare = tmp.path / "roms" / "dos" / "Keen.pc";
 	fs::create_directories(bare);
 	ctx.game.rom = bare;
-	auto args = dosbox::DosboxStagingGenerator::arguments(ctx);
-	CHECK(args.back() == "c:");
+	CHECK(Launch(ctx).prepare().argv.back() == "c:");
 }
 
 static void testScummVM()
@@ -1396,9 +1409,9 @@ static void testScummVM()
 
 	// a game id written in the file, then one ScummVM cannot take
 	writeFile(rom, "  SCUMM:Monkey\n");
-	CHECK(scummvm::ScummVMGenerator::arguments(ctx).back() == "scumm:monkey");
+	CHECK(Launch(ctx).prepare().argv.back() == "scumm:monkey");
 	writeFile(rom, "not a game id");
-	CHECK(scummvm::ScummVMGenerator::arguments(ctx).back() == "--auto-detect");
+	CHECK(Launch(ctx).prepare().argv.back() == "--auto-detect");
 }
 
 static void testVita3K()
@@ -1428,7 +1441,6 @@ static void testVita3K()
 	cmd = Launch(ctx).prepare();
 	CHECK(cmd.argv[cmd.argv.size() - 2] == "-r");
 	CHECK(cmd.argv.back() == "PCSG00004");
-	CHECK(vita3k::Vita3KGenerator::titleId("Game") == "");
 }
 
 static void testShadPS4()
@@ -1457,8 +1469,11 @@ static void testShadPS4()
 	CHECK(json.find("\"path\": \"" + (tmp.path / "roms" / "ps4").string() + "\"") != std::string::npos);
 
 	// a file inside the game folder, a .zar
-	CHECK(shadps4::ShadPS4Generator::gameFile(game / "Bloodborne.ps4") == game / "eboot.bin");
-	CHECK(shadps4::ShadPS4Generator::gameFile("/roms/ps4/Game.ZAR") == "/roms/ps4/Game.ZAR");
+	ctx.game.rom = game / "Bloodborne.ps4";
+	CHECK(Launch(ctx).prepare().argv[2] == (game / "eboot.bin").string());
+	ctx.game.rom = tmp.path / "roms" / "ps4" / "Game.ZAR";
+	writeFile(ctx.game.rom, "");
+	CHECK(Launch(ctx).prepare().argv[2] == ctx.game.rom.string());
 
 	ctx.architecture = Architecture::AArch64;
 	CHECK(refused(ctx));
@@ -1491,12 +1506,66 @@ static void testRedream()
 	CHECK(cfg.find("profile0=") != std::string::npos);
 	CHECK(cfg.find("profile1=") == std::string::npos);
 
-	std::string profile = redream::RedreamGenerator::padProfile(makePad(1, 0), 0);
+	std::string profile = cfg.substr(cfg.find("profile0="));
+	profile.resize(profile.find('\n'));
 	CHECK(profile.find(",b:joy0,") != std::string::npos);   // ES "a" is the Dreamcast B
 	CHECK(profile.find(",rtrig:+axis5,") != std::string::npos);
 	CHECK(profile.find(",dpad_left:hat2,") != std::string::npos);
 	CHECK(profile.find(",ljoy_up:-axis1,") != std::string::npos);
 	CHECK(profile.ends_with(",exit:f10"));
+}
+
+static void testFlycastMatch()
+{
+	TempDir tmp;
+	PathOverride path(tmp.path / "bin");
+	writeFile(tmp.path / "bin" / "flycast", "#!/bin/sh\n", true);
+
+	LaunchContext ctx = makeContext(tmp.path, "flycast", "naomi", "/roms/naomi/mvsc2.zip");
+	ctx.settings = Settings({}, { { "flycast_resolution", "2x" } }, {});
+	Netplay game;
+	game.mode = Netplay::Mode::Client;
+	game.host = "127.0.0.1";
+	game.port = 40123;
+	ctx.netplay = game;
+	const fs::path saves = ctx.paths.cache / "versus" / "saves";
+	writeFile(saves / "flycast" / "mvsc2.zip.nvmem", "the last match");
+	const Command cmd = Launch(ctx).prepare();
+	for (const char* option : { "network:GGPO=yes", "network:GGPODelay=0", "network:ActAsServer=no", "network:server=127.0.0.1:40123",
+	         "network:EnableUPnP=no", "config:LuaFileName=es-versus.lua", "config:rend.Resolution=960" })
+		CHECK(contains(cmd.argv, option));
+	CHECK(cmd.argv.back() == "/roms/naomi/mvsc2.zip");
+	CHECK(cmd.env.at("XDG_DATA_HOME") == saves.string());
+	CHECK(cmd.env.at("ES_VERSUS_FOLDER") == saves.parent_path().string());
+	CHECK(fs::is_directory(saves) && !fs::exists(saves / "flycast" / "mvsc2.zip.nvmem"));   // both players start with the same saves
+	CHECK(fs::exists(fs::path(cmd.env.at("XDG_CONFIG_HOME")) / "flycast" / "es-versus.lua"));
+
+	ctx.netplay->mode = Netplay::Mode::Host;
+	CHECK(contains(Launch(ctx).prepare().argv, "network:ActAsServer=yes"));
+	ctx.netplay.reset();
+	CHECK(!contains(Launch(ctx).prepare().argv, "network:GGPO=yes"));
+}
+
+static void testFlycast()
+{
+	TempDir tmp;
+	PathOverride path(tmp.path / "bin");
+	writeFile(tmp.path / "bin" / "flycast", "#!/bin/sh\n", true);
+
+	LaunchContext ctx = makeContext(tmp.path, "flycast", "naomi", "/roms/naomi/mvsc2.zip");
+	ctx.controllers = { makePad(1, 1), makePad(2, 0) };
+	ctx.settings = Settings({}, { { "flycast_resolution", "2x" } }, {});
+	const Command cmd = Launch(ctx).prepare();
+	CHECK(contains(cmd.argv, "window:fullscreen=yes"));
+	CHECK(contains(cmd.argv, "config:rend.Resolution=960"));
+	CHECK(contains(cmd.argv, "input:maple_sdl_joystick_1=0"));   // the first player has the second pad
+	CHECK(contains(cmd.argv, "input:maple_sdl_joystick_0=1"));
+	CHECK(contains(cmd.argv, "input:device2=0"));
+	CHECK(cmd.argv.back() == "/roms/naomi/mvsc2.zip");
+	CHECK(cmd.env.at("XDG_DATA_HOME").ends_with("/dreamcast"));
+	CHECK(fs::is_directory(cmd.env.at("XDG_DATA_HOME")));
+	CHECK(fs::is_directory(cmd.env.at("XDG_CONFIG_HOME")));
+	CHECK(cmd.closeOnHotkey);
 }
 
 static void testHatari()
@@ -1545,9 +1614,6 @@ static void testHatari()
 	CHECK(ini.get("Joystick1", "nJoyId") == "0");
 	CHECK(ini.get("Joystick1", "nJoyBut1Index") == "3");   // ES "y"
 	CHECK(ini.get("Log", "bConfirmQuit") == "FALSE");
-
-	CHECK((hatari::HatariGenerator::model("falcon_404") == std::pair<std::string, std::string>("falcon", "404")));
-	CHECK((hatari::HatariGenerator::model("falcon_999") == std::pair<std::string, std::string>("st", "auto")));
 
 	ctx.game.rom = "/roms/atarist/Disk.hd";
 	ctx.settings = Settings({}, { { "hatari_drive", "ACSI" } }, {});
@@ -1614,7 +1680,8 @@ static void testVice()
 	CHECK(!IniFile::load(vicerc).get("VIC20", "JoyDevice2"));
 
 	ctx.core = "x128";
-	CHECK(vice::ViceGenerator::machine(ctx) == "x128");
+	writeFile(tmp.path / "bin" / "x128", "#!/bin/sh\n", true);
+	CHECK(Launch(ctx).prepare().argv[0] == (tmp.path / "bin" / "x128").string());
 
 	// the Flatpak runs the machine as one of its commands
 	ctx.core.clear();
@@ -1662,9 +1729,9 @@ static void testOpenMSX()
 	// a disk as the hard disk, a cassette, a laserdisc in a zip, two disks
 	ctx.settings = Settings({}, { { "openmsx_disk", "hda" } }, {});
 	ctx.game.rom = "/roms/msx2/Game.DSK";
-	CHECK(openmsx::OpenMSXGenerator::mediaArguments(ctx)[2] == "-hda");
+	CHECK(Launch(ctx).prepare().argv[3] == "-hda");
 	ctx.game.rom = "/roms/msx2/Game.cas";
-	CHECK(openmsx::OpenMSXGenerator::mediaArguments(ctx)[2] == "-cassetteplayer");
+	CHECK(Launch(ctx).prepare().argv[3] == "-cassetteplayer");
 
 	// a zip written by hand: one stored file, "Astron Belt.ogv"
 	std::string name = "Astron Belt.ogv";
@@ -1677,23 +1744,22 @@ static void testOpenMSX()
 	std::string end = std::string("PK\x05\x06", 4) + std::string(4, '\0') + u16(1) + u16(1) + u32(uint32_t(central.size())) + u32(uint32_t(local.size())) + u16(0);
 	fs::path zip = tmp.path / "roms" / "Astron.zip";
 	writeFile(zip, local + central + end);
-	CHECK(openmsx::OpenMSXGenerator::zipMediaExtension(zip) == ".ogv");
 	ctx.game.rom = zip;
-	auto args = openmsx::OpenMSXGenerator::mediaArguments(ctx);
-	CHECK(args[1] == "Pioneer_PX-7");
-	CHECK(args[2] == "-laserdisc");
+	auto args = Launch(ctx).prepare().argv;
+	CHECK(args[2] == "Pioneer_PX-7");
+	CHECK(args[3] == "-laserdisc");
 
 	fs::path list = tmp.path / "roms" / "Game.openmsx";
 	writeFile(list, "Disk1.dsk\nDisk2.dsk\n");
 	ctx.game.rom = list;
-	args = openmsx::OpenMSXGenerator::mediaArguments(ctx);
-	CHECK(args[2] == "-diska");
-	CHECK(args[5] == (tmp.path / "roms" / "Disk2.dsk").string());
+	args = Launch(ctx).prepare().argv;
+	CHECK(args[3] == "-diska");
+	CHECK(args[6] == (tmp.path / "roms" / "Disk2.dsk").string());
 }
 
 void tests::runStandaloneTests()
 {
-	testWriteFileOnFullDisk();
+	testWriteFile();
 	testXemuEepromOnFullDisk();
 	testIniFile();
 	testGamepad();
@@ -1722,6 +1788,8 @@ void tests::runStandaloneTests()
 	testVita3K();
 	testShadPS4();
 	testRedream();
+	testFlycast();
+	testFlycastMatch();
 	testHatari();
 	testVice();
 	testOpenMSX();

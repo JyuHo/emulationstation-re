@@ -2334,6 +2334,13 @@ msgid "EMULATIONSTATION IS UP TO DATE (VERSION %s)"
 msgstr ""
 
 #, c-format
+msgid "VERSION %s IS THE LATEST STABLE VERSION (YOU HAVE %s)"
+msgstr ""
+
+msgid "GO BACK TO THIS VERSION?"
+msgstr ""
+
+#, c-format
 msgid "VERSION %s IS AVAILABLE (YOU HAVE %s)"
 msgstr ""
 
@@ -3770,6 +3777,9 @@ msgstr ""
 msgid "INVALID CREDENTIALS"
 msgstr ""
 
+msgid "API KEY REFUSED"
+msgstr ""
+
 msgid "SCRAPING"
 msgstr ""
 
@@ -4244,3 +4254,677 @@ msgid "%d second ago"
 msgid_plural "%d seconds ago"
 msgstr[0] ""
 msgstr[1] ""
+
+#, c-format
+msgid "%i day left"
+msgid_plural "%i days left"
+msgstr[0] ""
+msgstr[1] ""
+
+#, c-format
+msgid "Starts in %i day"
+msgid_plural "Starts in %i days"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "ACCESS KEY"
+msgstr ""
+
+msgid "CHALLENGES"
+msgstr ""
+
+msgid "CHALLENGES SETTINGS"
+msgstr ""
+
+msgid "Choose a player name in the settings to send your scores"
+msgstr ""
+
+#: es-app/src/challenges/ChallengePlay.cpp
+msgid "The difficulty or the lives were changed: this game does not count"
+msgstr ""
+
+#: resources/challenges/ffight.json
+msgid "The best score with one credit, without a continue."
+msgstr ""
+
+#: resources/challenges/sor2.json
+msgid "The best score in NORMAL with 3 lives, without a continue."
+msgstr ""
+
+msgid "Continued: this game no longer counts"
+msgstr ""
+
+msgid "Does not count: continued"
+msgstr ""
+
+msgid "Does not count: wrong settings"
+msgstr ""
+
+msgid "Game finished"
+msgstr ""
+
+msgid "IN PROGRESS"
+msgstr ""
+
+msgid "Last day"
+msgstr ""
+
+msgid "MY SCORES"
+msgstr ""
+
+msgid "NONE YET"
+msgstr ""
+
+msgid "No end date"
+msgstr ""
+
+msgid "No score this time."
+msgstr ""
+
+msgid "OVER"
+msgstr ""
+
+msgid "One credit, without save states, cheats or rewind."
+msgstr ""
+
+msgid "Over"
+msgstr ""
+
+msgid "PLAY"
+msgstr ""
+
+msgid "PLAYER NAME"
+msgstr ""
+
+msgid "RANKING"
+msgstr ""
+
+msgid "Sent"
+msgstr ""
+
+msgid "THE CHALLENGE CANNOT START."
+msgstr ""
+
+msgid "The address of the server must start with https:// or http://"
+msgstr ""
+
+msgid "The challenge starts. Good luck!"
+msgstr ""
+
+msgid "The ranking of the server cannot be read"
+msgstr ""
+
+msgid "The score could not be read: the core does not give the memory of this game."
+msgstr ""
+
+msgid "The server does not answer"
+msgstr ""
+
+msgid "There is no challenge. Put definitions in this folder, or choose a server in the game settings:"
+msgstr ""
+
+msgid "This game does not count: it was continued, or its settings were not the right ones."
+msgstr ""
+
+msgid "YOU DO NOT HAVE THIS GAME"
+msgstr ""
+
+msgid "YOUR VERSION OF THIS GAME IS NOT THE ONE OF THE CHALLENGE."
+msgstr ""
+
+msgid "Your rank:"
+msgstr ""
+
+msgid "Your score could not be saved: check the free space."
+msgstr ""
+
+#, c-format
+msgid "Your score: %s"
+msgstr ""
+
+msgid "VERSUS"
+msgstr ""
+
+msgid "JOIN WITH A CODE"
+msgstr ""
+
+msgid "CODE OF YOUR FRIEND"
+msgstr ""
+
+msgid "No match was played until its end."
+msgstr ""
+
+msgid "YOU WIN!"
+msgstr ""
+
+msgid "YOU LOSE"
+msgstr ""
+
+msgid "DRAW"
+msgstr ""
+
+#, c-format
+msgid "Matches won: %i"
+msgstr ""
+
+#, c-format
+msgid "Matches lost: %i"
+msgstr ""
+
+#, c-format
+msgid "Draws: %i"
+msgstr ""
+
+msgid "THIS CORE IS NOT INSTALLED:"
+msgstr ""
+
+msgid "Give this code to your friend, then start the game."
+msgstr ""
+
+msgid "WHERE IS YOUR FRIEND?"
+msgstr ""
+
+msgid "ON THE INTERNET"
+msgstr ""
+
+msgid "ON THE SAME NETWORK"
+msgstr ""
+
+msgid "Player 1. The settings of the emulator are locked for both players."
+msgstr ""
+
+msgid "On the internet, the match goes through the server of ES-RE: nobody sees your IP address."
+msgstr ""
+
+msgid "This version of ES does not know the game of this match:"
+msgstr ""
+
+msgid "You do not have the same version of the core as your friend. Update it on both computers:"
+msgstr ""
+
+msgid "This is not a code. It has 8 letters or digits, like 7K3F-9QMT."
+msgstr ""
+
+msgid "LOOKING FOR THE MATCH"
+msgstr ""
+
+msgid "The match starts. Good luck!"
+msgstr ""
+
+msgid "You win this match!"
+msgstr ""
+
+msgid "You lose this match"
+msgstr ""
+
+msgid "This match is a draw"
+msgstr ""
+
+msgid "THE MATCH CANNOT START."
+msgstr ""
+
+msgid "There is no match with this code. Your friend must start the game first, then wait a few seconds."
+msgstr ""
+
+msgid "The quality of your connection cannot be measured. Try again later, or play with a friend."
+msgstr ""
+
+msgid "QUICK MATCH"
+msgstr ""
+
+msgid "PLAY WITH A FRIEND"
+msgstr ""
+
+msgid "CHECKING YOUR CONNECTION"
+msgstr ""
+
+msgid "LOOKING FOR A PLAYER"
+msgstr ""
+
+msgid "PLAYER FOUND:"
+msgstr ""
+
+msgid "The other player did not start the match. Search again."
+msgstr ""
+
+msgid "Your connection does not reach any relay, or is too slow for a match."
+msgstr ""
+
+msgid "The server refuses this address for 24 hours: it received too many requests."
+msgstr ""
+
+msgid "Too many searches. Wait a minute, then try again."
+msgstr ""
+
+msgid "STOP WAITING"
+msgstr ""
+
+msgid "ES looks for a player in the background."
+msgstr ""
+
+msgid "WAIT IN THE BACKGROUND"
+msgstr ""
+
+msgid "ES tells you when there is a player."
+msgstr ""
+
+msgid "REFUSE"
+msgstr ""
+
+#, c-format
+msgid "WAITING FOR %s"
+msgstr ""
+
+msgid "The other player did not accept. ES looks for another one."
+msgstr ""
+
+msgid "You did not answer: the search has stopped."
+msgstr ""
+
+msgid "Nobody for an hour: the search has stopped."
+msgstr ""
+
+msgid "One against one, fights and races"
+msgstr ""
+
+msgid "CO-OP"
+msgstr ""
+
+msgid "Two players, on the same side"
+msgstr ""
+
+msgid "NEW TEAMMATE"
+msgstr ""
+
+msgid "One credit, the best score"
+msgstr ""
+
+msgid "PROFILE"
+msgstr ""
+
+msgid "Your name and your avatar"
+msgstr ""
+
+msgid "NINJA"
+msgstr ""
+
+msgid "BOXER"
+msgstr ""
+
+msgid "KARATEKA"
+msgstr ""
+
+msgid "PUNK"
+msgstr ""
+
+msgid "PIRATE"
+msgstr ""
+
+msgid "MONK"
+msgstr ""
+
+msgid "WRESTLER"
+msgstr ""
+
+msgid "ROBOT"
+msgstr ""
+
+msgid "ALIEN"
+msgstr ""
+
+msgid "SKELETON"
+msgstr ""
+
+msgid "CAT"
+msgstr ""
+
+msgid "KNIGHT"
+msgstr ""
+
+msgid "YOUR NAME"
+msgstr ""
+
+msgid "CHOOSE A NAME FIRST: 3 TO 12 LETTERS OR DIGITS."
+msgstr ""
+
+msgid "CHANGE THE NAME"
+msgstr ""
+
+msgid "CREATE YOUR PROFILE"
+msgstr ""
+
+msgid "Nickname"
+msgstr ""
+
+msgid "3 to 12 letters or digits"
+msgstr ""
+
+msgid "Friend code"
+msgstr ""
+
+msgid "MY KEY"
+msgstr ""
+
+msgid "YOUR KEY"
+msgstr ""
+
+msgid "TYPE MY KEY"
+msgstr ""
+
+msgid "You already have a profile on another computer"
+msgstr ""
+
+msgid "DELETE MY PROFILE"
+msgstr ""
+
+msgid "From the server and from this computer"
+msgstr ""
+
+msgid "Write it down and keep it secret: who has this key plays in your place."
+msgstr ""
+
+msgid "It gives you back your friend code on another computer, or after a new installation."
+msgstr ""
+
+msgid "Nobody can find it again for you: there is no e-mail and no password."
+msgstr ""
+
+msgid "This is not a key. It has 20 letters or digits."
+msgstr ""
+
+msgid "The key shown on this page will be replaced. Without a copy of it, its profile is lost. Continue?"
+msgstr ""
+
+msgid "Your name, your avatar, your friend code and your key will be deleted. This cannot be undone. Continue?"
+msgstr ""
+
+msgid "Background"
+msgstr ""
+
+msgid "A player with a good connection to you"
+msgstr ""
+
+msgid "Gives you a code to share"
+msgstr ""
+
+msgid "Your friend gave you one"
+msgstr ""
+
+msgid "Your friend's file of this game is not the same as yours, which is right."
+msgstr ""
+
+msgid "The match may stop working. Join anyway?"
+msgstr ""
+
+msgid "Your file is damaged"
+msgstr ""
+
+msgid "Your version is different"
+msgstr ""
+
+#, c-format
+msgid "%s is missing"
+msgstr ""
+
+#, c-format
+msgid "This game needs the file %s. Your copy can have another name. Put it with the games of this console, then update the list of the games."
+msgstr ""
+
+#, c-format
+msgid "%s is another version of the game. Both players need this one: %s"
+msgstr ""
+
+#, c-format
+msgid "This game needs the file %s. Put your copy with your arcade games, then update the list of the games."
+msgstr ""
+
+#, c-format
+msgid "%s cannot be opened. Copy it again."
+msgstr ""
+
+#, c-format
+msgid "%s is not the version that the core %s needs. It does not have:"
+msgstr ""
+
+#, c-format
+msgid "This game also needs the right %s. Put it in the same folder as %s."
+msgstr ""
+
+msgid "WHAT IS MISSING?"
+msgstr ""
+
+msgid "What to do to play this game"
+msgstr ""
+
+msgid "OTHER GAMES"
+msgstr ""
+
+#, c-format
+msgid "%i points"
+msgstr ""
+
+#, c-format
+msgid "%i won, %i lost"
+msgstr ""
+
+#, c-format
+msgid "PLACE %i"
+msgstr ""
+
+msgid "Nobody has a place yet: ten matches are needed."
+msgstr ""
+
+msgid "You did not play this game for the ranking yet."
+msgstr ""
+
+msgid "Only quick matches count, between two players who have a profile and do not share the same connection. Leaving after a round loses the match."
+msgstr ""
+
+#, c-format
+msgid "%i match before a place"
+msgid_plural "%i matches before a place"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "You do not have this game"
+msgstr ""
+
+msgid "Nobody is waiting"
+msgstr ""
+
+msgid "ALL THE SCORES"
+msgstr ""
+
+msgid "OTHER CHALLENGES"
+msgstr ""
+
+msgid "ALL KINDS"
+msgstr ""
+
+msgid "FIGHTING"
+msgstr ""
+
+msgid "RACING"
+msgstr ""
+
+msgid "ACTION"
+msgstr ""
+
+msgid "KIND OF GAME"
+msgstr ""
+
+msgid "Ranking"
+msgstr ""
+
+msgid "Nothing yet"
+msgstr ""
+
+msgid "My scores"
+msgstr ""
+
+msgid "My best score"
+msgstr ""
+
+msgid "My rank"
+msgstr ""
+
+msgid "My games"
+msgstr ""
+
+msgid "very good connection"
+msgstr ""
+
+msgid "good connection"
+msgstr ""
+
+msgid "average connection"
+msgstr ""
+
+msgid "NEW CHALLENGER"
+msgstr ""
+
+msgid "SHOW ES-ONLINE IN MAIN MENU"
+msgstr ""
+
+#, c-format
+msgid "%i player is waiting"
+msgid_plural "%i players are waiting"
+msgstr[0] ""
+msgstr[1] ""
+
+#, c-format
+msgid "%i second to answer"
+msgid_plural "%i seconds to answer"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "GROUP GAME CLONES/VERSIONS"
+msgstr ""
+
+msgid "Show single entry for games with clones / multiple versions"
+msgstr ""
+
+msgid "ASK WHICH VERSION TO LAUNCH"
+msgstr ""
+
+msgid ""
+"Show the list of versions when launching a grouped game. When off, the "
+"default version chosen in the game options is launched."
+msgstr ""
+
+msgid "DEFAULT VERSION"
+msgstr ""
+
+msgid "SHOW MULTIPLE VERSIONS ICON"
+msgstr ""
+
+msgid "STEAMGRIDDB"
+msgstr ""
+
+msgid "Parent game"
+msgstr ""
+
+msgid "enter path to parent game"
+msgstr ""
+
+msgid "Default version"
+msgstr ""
+
+msgid "version launched for this game"
+msgstr ""
+
+msgid "Requests limit exceeded"
+msgstr ""
+
+msgid "SELECT VERSION"
+msgstr ""
+
+msgid "ACCOUNTS & SERVICES"
+msgstr ""
+
+msgid "SCRAPER ACCOUNTS"
+msgstr ""
+
+#, c-format
+msgid "%i ACCOUNT OF %i"
+msgid_plural "%i ACCOUNTS OF %i"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "REPLACE MY KEY"
+msgstr ""
+
+msgid "Somebody else may know it"
+msgstr ""
+
+msgid "You keep your ranking, with a new key and a new friend code. The old key will not work anymore. Continue?"
+msgstr ""
+
+msgid "Here is your new key. Write it down, and type it on your other computers."
+msgstr ""
+
+msgid "The server cannot carry more matches today. Try again tomorrow."
+msgstr ""
+
+msgid "This match already has two players."
+msgstr ""
+
+msgid "Nobody came. Start the match again."
+msgstr ""
+
+msgid "The connection with the server was lost."
+msgstr ""
+
+msgid "You do not have the same version of Flycast as the other player. Update it on both computers."
+msgstr ""
+
+msgid "THIS EMULATOR IS NOT INSTALLED:"
+msgstr ""
+
+msgid "CONNECTING THE PLAYERS"
+msgstr ""
+
+msgid "WAITING FOR YOUR FRIEND"
+msgstr ""
+
+msgid "Player 1. The match goes through the server of ES-RE: nobody sees your IP address. The settings of the emulator are locked for both players."
+msgstr ""
+
+msgid "The best time on MUTE CITY I, in PRACTICE."
+msgstr ""
+
+msgid "The best time on BIG BLUE, in PRACTICE."
+msgstr ""
+
+msgid "The best time on WHITE LAND I, in PRACTICE."
+msgstr ""
+
+msgid "The best time on PORT TOWN II, in PRACTICE."
+msgstr ""
+
+msgid "The best time on MARIO CIRCUIT 1, in TIME TRIAL."
+msgstr ""
+
+msgid "The best time on DONUT PLAINS 1, in TIME TRIAL."
+msgstr ""
+
+msgid "The best time on GHOST VALLEY 1, in TIME TRIAL."
+msgstr ""
+
+msgid "The best time on BOWSER CASTLE 1, in TIME TRIAL."
+msgstr ""
+
+msgid "My best time"
+msgstr ""
+
+msgid "Your time: %s"
+msgstr ""
+
+msgid "No time: only a finished race counts."
+msgstr ""
+
+msgid "Not the right course: this race does not count"
+msgstr ""
+
+msgid "Without save states, cheats or rewind."
+msgstr ""

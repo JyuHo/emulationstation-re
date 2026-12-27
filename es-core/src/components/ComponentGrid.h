@@ -4,7 +4,8 @@
 
 #include "math/Vector2i.h"
 #include "renderers/Renderer.h"
-#include "GuiComponent.h"
+#include "components/RustComponent.h"
+#include "es_rust_table.h"
 
 namespace GridFlags
 {
@@ -32,11 +33,12 @@ namespace GridFlags
 // the size they compute. Widths and heights are stored either as pixels or as a
 // fraction of the available space; separators are generated from the border
 // flags when the layout changes.
-class ComponentGrid : public GuiComponent
+//
+// Where the cells are, the cursor and the lines are written in Rust: rust/es-utils/src/table_widget.rs
+class ComponentGrid : public RustComponent
 {
   public:
 	ComponentGrid(Window* window, const Vector2i& gridDimensions);
-	~ComponentGrid() override;
 
 	bool removeEntry(const std::shared_ptr<GuiComponent>& comp);
 
@@ -46,7 +48,6 @@ class ComponentGrid : public GuiComponent
 	void textInput(const char* text) override;
 	bool input(InputConfig* config, Input input) override;
 	void update(int deltaTime) override;
-	void render(const Transform4x4f& parentTrans) override;
 	void onSizeChanged() override;
 
 	void resetCursor();
@@ -69,7 +70,7 @@ class ComponentGrid : public GuiComponent
 
 	inline std::shared_ptr<GuiComponent> getSelectedComponent()
 	{
-		const GridEntry* e = getCellAt(mCursor);
+		const GridEntry* e = getCellAt(getCursor());
 		if (e)
 			return e->component;
 		else
@@ -100,66 +101,25 @@ class ComponentGrid : public GuiComponent
 	class GridEntry
 	{
 	  public:
-		Vector2i pos;
-		Vector2i dim;
 		std::shared_ptr<GuiComponent> component;
-		bool canFocus;
 		bool resize;
-		GridFlags::UpdateType updateType;
-		unsigned int border;
-
-		GridEntry(const Vector2i& p = Vector2i::Zero(), const Vector2i& d = Vector2i::Zero(),
-		    const std::shared_ptr<GuiComponent>& cmp = nullptr, bool f = false, bool r = true,
-		    GridFlags::UpdateType u = GridFlags::UPDATE_ALWAYS, unsigned int b = GridFlags::BORDER_NONE)
-		    : pos(p), dim(d), component(cmp), canFocus(f), resize(r), updateType(u), border(b) {};
-
-		operator bool() const
-		{
-			return component != NULL;
-		}
 	};
-
-	class GridSizeInfo
-	{
-	  public:
-		GridSizeInfo()
-		{
-			value = 0.f;
-			absolute = false;
-		}
-
-		float value;
-		bool absolute;
-
-		float compute(const float& size)
-		{
-			return absolute ? value : value * size;
-		}
-	};
-
-	std::vector<GridSizeInfo*> mRowHeights;
-	std::vector<GridSizeInfo*> mColWidths;
-
-	std::vector<Renderer::Vertex> mLines;
 
 	unsigned int mSeparatorColor;
 
 	// Update position & size
-	void updateCellComponent(const GridEntry& cell);
+	void updateCellComponent(size_t cell);
+	void setLength(EsTableSide side, int index, const EsLength& length, bool update);
+	Vector2i getCellStart(size_t cell);
 	void updateSeparators();
 
-	const GridEntry* getCellAt(int x, int y) const;
-	inline const GridEntry* getCellAt(const Vector2i& pos) const
-	{
-		return getCellAt(pos.x(), pos.y());
-	}
+	const GridEntry* getCellAt(const Vector2i& pos);
 
 	Vector2i mGridSize;
 
-	std::vector<GridEntry> mCells;
+	std::vector<GridEntry> mCells;   // in the order of Rust
 
 	void onCursorMoved(Vector2i from, Vector2i to);
-	Vector2i mCursor;
 
 	std::function<bool(InputConfig* config, Input input)> mUnhandledInputCallback;
 };

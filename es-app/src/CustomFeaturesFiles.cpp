@@ -1,10 +1,12 @@
 #include "CustomFeatures.h"
+#include "es_rust.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
+#include "utils/XmlDocument.h"
 #include "Log.h"
 #include "Paths.h"
 
-void CustomFeatures::loadAdditionnalFeatures(pugi::xml_node& srcSystems)
+void CustomFeatures::loadAdditionnalFeatures(Utils::Xml::Node& srcSystems)
 {
 	std::vector<std::string> rootPaths = { Paths::getConfigPath(), Paths::getEmulationStationPath() };
 	rootPaths.insert(rootPaths.end(), Paths::getSystemConfigPaths().cbegin(), Paths::getSystemConfigPaths().cend());
@@ -18,61 +20,25 @@ void CustomFeatures::loadAdditionnalFeatures(pugi::xml_node& srcSystems)
 			loadAdditionalFeaturesFile(srcSystems, customPath);
 }
 
-void CustomFeatures::loadAdditionalFeaturesFile(pugi::xml_node& srcSystems, const std::string& path)
+void CustomFeatures::loadAdditionalFeaturesFile(Utils::Xml::Node& srcSystems, const std::string& path)
 {
 	if (Utils::FileSystem::getExtension(path) != ".cfg" || !Utils::String::startsWith(Utils::FileSystem::getFileName(path), "es_features_"))
 		return;
 
-	pugi::xml_document doc;
-	pugi::xml_parse_result res = doc.load_file(WINSTRINGW(path).c_str());
-	if (!res)
+	Utils::Xml::Document doc;
+	std::string error;
+	if (!doc.read(path, error))
 	{
 		LOG(LogError) << "Could not parse " << Utils::FileSystem::getFileName(path) << " file!";
 		return;
 	}
 
-	pugi::xml_node systemList = doc.child("features");
+	Utils::Xml::Node systemList = doc.root().child("features");
 	if (!systemList)
 	{
 		LOG(LogError) << Utils::FileSystem::getFileName(path) << " is missing the <features> tag !";
 		return;
 	}
 
-	mergeSharedFeatures(srcSystems, systemList);
-	mergeGlobalFeatures(srcSystems, systemList);
-
-	// import emulators
-	importXmlElements(systemList, "emulator", srcSystems);
-}
-
-void CustomFeatures::mergeSharedFeatures(pugi::xml_node& srcSystems, pugi::xml_node systemList)
-{
-	pugi::xml_node sharedFeaturesToAdd = systemList.child("sharedFeatures");
-	if (!sharedFeaturesToAdd)
-		return;
-
-	pugi::xml_node sharedFeatures = srcSystems.child("sharedFeatures");
-	if (sharedFeatures)
-		importXmlElements(sharedFeaturesToAdd, "feature", sharedFeatures, "value");
-	else
-		srcSystems.append_copy(sharedFeaturesToAdd);
-}
-
-void CustomFeatures::mergeGlobalFeatures(pugi::xml_node& srcSystems, pugi::xml_node systemList)
-{
-	// Global features can reference shared features; both element names are
-	// merged so an override file can replace either form.
-	pugi::xml_node globalFeaturesToAdd = systemList.child("globalFeatures");
-	if (!globalFeaturesToAdd)
-		return;
-
-	pugi::xml_node globalFeatures = srcSystems.child("globalFeatures");
-	if (!globalFeatures)
-	{
-		srcSystems.append_copy(globalFeaturesToAdd);
-		return;
-	}
-
-	importXmlElements(globalFeaturesToAdd, "sharedFeature", globalFeatures, "value");
-	importXmlElements(globalFeaturesToAdd, "feature", globalFeatures, "value");
+	es_features_merge(srcSystems.document(), srcSystems.index(), systemList.document(), systemList.index());
 }

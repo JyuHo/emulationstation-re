@@ -1,37 +1,15 @@
 #include "Window.h"
 
-#include "components/HelpComponent.h"
-#include "components/ImageComponent.h"
-#include "components/TextComponent.h"
-#include "resources/Font.h"
-#include "resources/TextureResource.h"
-#include "InputManager.h"
-#include "Log.h"
-#include "Scripting.h"
-#include <algorithm>
-#include <iomanip>
-#include "guis/GuiInfoPopup.h"
-#include "SystemConf.h"
-#include "LocaleES.h"
 #include "AudioManager.h"
-#include <SDL3/SDL_events.h>
-#include "ThemeData.h"
-#include <mutex>
-#include "components/AsyncNotificationComponent.h"
-#include "components/ControllerActivityComponent.h"
-#include "components/BatteryIndicatorComponent.h"
-#include "guis/GuiMsgBox.h"
-#include "components/VolumeInfoComponent.h"
-#include "Splash.h"
+#include "LocaleES.h"
+#include "Log.h"
 #include "PowerSaver.h"
+#include "es_rust_notifications.h"
+#include "components/AsyncNotificationComponent.h"
+#include "guis/GuiInfoPopup.h"
 #include "renderers/Renderer.h"
-#include "utils/FileSystemUtil.h"
-#include <ctime>
-#include <SDL3/SDL_timer.h>
-#include "Paths.h"
-#include <thread>
-#include "../es-app/src/ApiSystem.h"
-#include "utils/StringUtil.h"
+
+#include <mutex>
 
 std::mutex mNotificationMessagesLock;
 
@@ -49,14 +27,7 @@ void Window::queueNotificationMessage(const std::string& message, int duration, 
 {
 	std::unique_lock<std::mutex> lock(mNotificationMessagesLock);
 
-	if (duration <= 0)
-	{
-		duration = Settings::getInstance()->getInt("audio.display_titles_time");
-		if (duration <= 2 || duration > 120)
-			duration = 10;
-
-		duration *= 1000;
-	}
+	duration = es_message_duration(duration, Settings::getInstance()->getInt("audio.display_titles_time"));
 
 	NotificationMessage msg;
 	msg.first = message;
@@ -106,7 +77,7 @@ void Window::updateNotificationPopups(int deltaTime)
 	{
 		mNotificationPopups[i]->update(deltaTime);
 
-		if (!mNotificationPopups[i]->isRunning())
+		if (!mNotificationPopups[i]->look().isRunning)
 		{
 			delete mNotificationPopups[i];
 
@@ -116,7 +87,7 @@ void Window::updateNotificationPopups(int deltaTime)
 
 			changed = true;
 		}
-		else if (mNotificationPopups[i]->getFadeOut() != 0)
+		else if (mNotificationPopups[i]->look().gone != 0)
 			changed = true;
 	}
 
@@ -131,30 +102,15 @@ void Window::updateNotificationPopups(int deltaTime)
 
 void Window::layoutNotificationPopups()
 {
-	float top = Renderer::getScreenHeight() * 0.02f;
-	int paddingY = (int)top;
-
-	// the centered popups and the corner ones are two separate stacks
-	float centerY = top;
-	float cornerY = top;
-
+	std::vector<EsMessage> messages;
 	for (auto popup : mNotificationPopups)
-	{
-		float& posY = popup->getAlign() == GuiInfoPopup::Align::RIGHT ? cornerY : centerY;
+		messages.push_back({ popup->getSize().y(), popup->look().gone, popup->getAlign() == GuiInfoPopup::Align::RIGHT });
 
-		float fadingOut = popup->getFadeOut();
-		if (fadingOut != 0)
-		{
-			// cubic ease in
-			fadingOut = fadingOut - 1;
-			fadingOut = Math::lerp(0, 1, fadingOut * fadingOut * fadingOut + 1);
+	std::vector<float> places(messages.size());
+	es_message_places(Renderer::getScreenHeight() * 0.02f, { messages.data(), messages.size() }, places.data());
 
-			posY -= (popup->getSize().y() + paddingY) * fadingOut;
-		}
-
-		popup->setPosition(popup->getPosition().x(), posY, 0);
-		posY += popup->getSize().y() + paddingY;
-	}
+	for (size_t i = 0; i < places.size(); i++)
+		mNotificationPopups[i]->setPosition(mNotificationPopups[i]->getPosition().x(), places[i], 0);
 }
 
 void Window::processSongTitleNotifications()
@@ -206,50 +162,26 @@ void Window::renderAsyncNotifications(const Transform4x4f& trans)
 {
 	std::unique_lock<std::mutex> lock(mNotificationMessagesLock);
 
-#define PADDING_H (Renderer::getScreenWidth() * 0.01)
-
-	float posY = Renderer::getScreenHeight() * 0.02f;
-
-	bool first = true;
+	std::vector<EsProgressBox> boxes;
 	for (auto child : mAsyncNotificationComponent)
+		boxes.push_back({ { child->getSize().x(), child->getSize().y() }, child->progress().look.gone, child->progress().isClosing });
+
+	const int32_t screen[2] = { Renderer::getScreenWidth(), Renderer::getScreenHeight() };
+	const int32_t corner[2] = { (int)trans.translation()[0], (int)trans.translation()[1] };
+	std::vector<EsProgressPlace> places(boxes.size());
+	es_progress_places(screen, corner, { boxes.data(), boxes.size() }, places.data());
+
+	for (size_t i = 0; i < places.size(); i++)
 	{
-		float posX = Renderer::getScreenWidth() * 0.99f - child->getSize().x();
+		const auto& [position, clip, hasClip] = places[i];
+		if (hasClip)
+			Renderer::pushClipRect(Vector2i(clip[0], clip[1]), Vector2i(clip[2], clip[3]));
 
-		float offset = child->getSize().y() + PADDING_H;
+		mAsyncNotificationComponent[i]->setPosition(position[0], position[1], 0);
+		mAsyncNotificationComponent[i]->render(trans);
 
-		float fadingOut = child->getFading();
-		if (fadingOut != 0)
-		{
-			// cubic ease in
-			fadingOut = fadingOut - 1;
-			fadingOut = Math::lerp(0, 1, fadingOut * fadingOut * fadingOut + 1);
-
-			if (child->isClosing())
-			{
-				child->setPosition(posX, posY - (offset * fadingOut), 0);
-				offset = offset - (offset * fadingOut);
-
-				auto sz = child->getSize();
-				Renderer::pushClipRect(Vector2i(
-				                           (int)trans.translation()[0] + posX - PADDING_H,
-				                           (int)trans.translation()[1] + (first ? 0 : posY)),
-				    Vector2i(
-				        (int)sz.x() + 2 * PADDING_H,
-				        (int)sz.y() + (first ? posY : 0)));
-			}
-			else
-				child->setPosition(posX + (child->getSize().x() * (1.0 - fadingOut)), posY, 0);
-		}
-		else
-			child->setPosition(posX, posY, 0);
-
-		child->render(trans);
-
-		if (fadingOut != 0 && child->isClosing())
+		if (hasClip)
 			Renderer::popClipRect();
-
-		posY += offset;
-		first = false;
 	}
 }
 
@@ -263,7 +195,7 @@ void Window::updateAsyncNotifications(int deltaTime)
 	{
 		mAsyncNotificationComponent[i]->update(deltaTime);
 
-		if (!mAsyncNotificationComponent[i]->isRunning())
+		if (!mAsyncNotificationComponent[i]->progress().look.isRunning)
 		{
 			delete mAsyncNotificationComponent[i];
 

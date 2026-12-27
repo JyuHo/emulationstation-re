@@ -14,52 +14,21 @@
 #include "InputConfig.h"
 
 #include "Log.h"
-#include <pugixml/src/pugixml.hpp>
 #include "Settings.h"
+#include "es_rust.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
+#include "utils/XmlNode.h"
 
 #ifdef HAVE_UDEV
 #include <libudev.h>
 #include "utils/FileSystemUtil.h"
 #endif
 
+using Utils::RustText::text;
+using Utils::RustText::view;
 
-//some util functions
-std::string inputTypeToString(InputType type)
-{
-	switch(type)
-	{
-	case TYPE_AXIS:
-		return "axis";
-	case TYPE_BUTTON:
-		return "button";
-	case TYPE_HAT:
-		return "hat";
-	case TYPE_KEY:
-		return "key";
-	case TYPE_CEC_BUTTON:
-		return "cec-button";
-	default:
-		return "error";
-	}
-}
-
-InputType stringToInputType(const std::string& type)
-{
-	if(type == "axis")
-		return TYPE_AXIS;
-	if(type == "button")
-		return TYPE_BUTTON;
-	if(type == "hat")
-		return TYPE_HAT;
-	if(type == "key")
-		return TYPE_KEY;
-	if(type == "cec-button")
-		return TYPE_CEC_BUTTON;
-	return TYPE_COUNT;
-}
-
-
+// some util functions
 std::string toLower(std::string str)
 {
 	for(unsigned int i = 0; i < str.length(); i++)
@@ -213,6 +182,14 @@ bool InputConfig::getInputByName(const std::string& name, Input* result)
 	return false;
 }
 
+// Whether "used" is the input "mapped"
+static bool isSameInput(const Input& mapped, const Input& used)
+{
+	const EsInput first = { mapped.type, mapped.id, mapped.value };
+	const EsInput second = { used.type, used.id, used.value };
+	return mapped.configured && es_input_is(&first, &second);
+}
+
 bool InputConfig::isMappedTo(const std::string& name, Input input, bool reversedAxis)
 {
 	Input comp;
@@ -222,81 +199,40 @@ bool InputConfig::isMappedTo(const std::string& name, Input input, bool reversed
 	if (reversedAxis)
 		comp.value *= -1;
 
-	if (comp.configured && comp.type == input.type && comp.id == input.id)
-	{
-		if (comp.type == TYPE_HAT)
-			return (input.value == 0 || input.value & comp.value);
-
-		if (comp.type == TYPE_AXIS)
-			return input.value == 0 || comp.value == input.value;
-
-		return true;		
-	}
-
-	return false;
+	return isSameInput(comp, input);
 }
 
 bool InputConfig::isMappedLike(const std::string& name, Input input)
 {
-	if (name == "left")
-		return isMappedTo("left", input) || isMappedTo("joystick1left", input);
+	if (isMappedTo(name, input))
+		return true;
 
-	if (name == "right")
-		return isMappedTo("right", input) || isMappedTo("joystick1left", input, true);
-
-	if (name == "up")
-		return isMappedTo("up", input) || isMappedTo("joystick1up", input);
-
-	if (name == "down")
-		return isMappedTo("down", input) || isMappedTo("joystick1up", input, true);
-
-	return isMappedTo(name, input);
+	// The left stick does the same as the directions of the pad
+	bool isReversed = false;
+	const EsText stick = es_input_stick(view(name), &isReversed);
+	return stick.length > 0 && isMappedTo(text(stick), input, isReversed);
 }
 
 std::vector<std::string> InputConfig::getMappedTo(Input input)
 {
 	std::vector<std::string> maps;
 
-	typedef std::map<std::string, Input>::const_iterator it_type;
-	for (it_type iterator = mNameMap.cbegin(); iterator != mNameMap.cend(); iterator++)
-	{
-		Input chk = iterator->second;
-
-		if (!chk.configured)
-			continue;
-
-		if (chk.device == input.device && chk.type == input.type && chk.id == input.id)
-		{
-			if (chk.type == TYPE_HAT)
-			{
-				if (input.value == 0 || input.value & chk.value)
-					maps.push_back(iterator->first);
-
-				continue;
-			}
-
-			if (input.type == TYPE_AXIS)
-			{
-				if (input.value == 0 || chk.value == input.value)
-					maps.push_back(iterator->first);
-			}
-			else
-				maps.push_back(iterator->first);
-		}
-	}
+	for (const auto& [name, mapped] : mNameMap)
+		if (mapped.device == input.device && isSameInput(mapped, input))
+			maps.push_back(name);
 
 	return maps;
 }
 
-void InputConfig::loadFromXML(pugi::xml_node& node)
+void InputConfig::loadFromXML(const Utils::Xml::Node& node)
 {
 	clear();
 
-	for(pugi::xml_node input = node.child("input"); input; input = input.next_sibling("input"))
+	for (const auto& input : node.children("input"))
 	{
-		std::string name = input.attribute("name").as_string();
-		std::string type = input.attribute("type").as_string();
-		InputType typeEnum = stringToInputType(type);
+		std::string name = input.attribute("name");
+		std::string type = input.attribute("type");
+		InputType typeEnum = static_cast<InputType>(es_input_kind_number(view(type)));
 
 		if(typeEnum == TYPE_COUNT)
 		{
@@ -304,8 +240,8 @@ void InputConfig::loadFromXML(pugi::xml_node& node)
 			continue;
 		}
 
-		int id = input.attribute("id").as_int();
-		int value = input.attribute("value").as_int();
+		int id = input.integerAttribute("id");
+		int value = input.integerAttribute("value");
 
 		if(value == 0)
 			LOG(LogWarning) << "WARNING: InputConfig value is 0 for " << type << " " << id << "!\n";
@@ -314,27 +250,27 @@ void InputConfig::loadFromXML(pugi::xml_node& node)
 	}
 }
 
-void InputConfig::writeToXML(pugi::xml_node& parent)
+void InputConfig::writeToXML(Utils::Xml::Node& parent)
 {
-	pugi::xml_node cfg = parent.append_child("inputConfig");
+	Utils::Xml::Node cfg = parent.appendChild("inputConfig");
 
 	if(mDeviceId == DEVICE_KEYBOARD)
 	{
-		cfg.append_attribute("type") = "keyboard";
-		cfg.append_attribute("deviceName") = "Keyboard";
+		cfg.addAttribute("type", "keyboard");
+		cfg.addAttribute("deviceName", "Keyboard");
 	}
 	else if(mDeviceId == DEVICE_CEC)
 	{
-		cfg.append_attribute("type") = "cec";
-		cfg.append_attribute("deviceName") = "CEC";
+		cfg.addAttribute("type", "cec");
+		cfg.addAttribute("deviceName", "CEC");
 	}
 	else
 	{
-		cfg.append_attribute("type") = "joystick";
-		cfg.append_attribute("deviceName") = mDeviceName.c_str();
+		cfg.addAttribute("type", "joystick");
+		cfg.addAttribute("deviceName", mDeviceName);
 	}
 
-	cfg.append_attribute("deviceGUID") = mDeviceGUID.c_str();
+	cfg.addAttribute("deviceGUID", mDeviceGUID);
 
 	typedef std::map<std::string, Input>::const_iterator it_type;
 	for(it_type iterator = mNameMap.cbegin(); iterator != mNameMap.cend(); iterator++)
@@ -342,11 +278,11 @@ void InputConfig::writeToXML(pugi::xml_node& parent)
 		if(!iterator->second.configured)
 			continue;
 
-		pugi::xml_node input = cfg.append_child("input");
-		input.append_attribute("name") = iterator->first.c_str();
-		input.append_attribute("type") = inputTypeToString(iterator->second.type).c_str();
-		input.append_attribute("id").set_value(iterator->second.id);
-		input.append_attribute("value").set_value(iterator->second.value);
+		Utils::Xml::Node input = cfg.appendChild("input");
+		input.addAttribute("name", iterator->first);
+		input.addAttribute("type", text(es_input_kind_name(iterator->second.type)));
+		input.addAttribute("id", std::to_string(iterator->second.id));
+		input.addAttribute("value", std::to_string(iterator->second.value));
 	}
 }
 
@@ -356,54 +292,31 @@ static char BBUTTON[2] = "b";
 char* BUTTON_OK = ABUTTON;
 char* BUTTON_BACK = BBUTTON;
 
-std::string InputConfig::buttonLabel(const std::string& button)
+// What a button is called in the help, in the menus or on its picture
+static std::string buttonSign(const std::string& button, EsButtonSign sign)
 {
 #ifdef INVERTEDINPUTCONFIG
-	if (!Settings::getInstance()->getBool("InvertButtons"))
-	{
-		if (button == "a")
-			return "b";
-		else if (button == "b")
-			return "a";
-	}
+	const bool isASouth = !Settings::getInstance()->getBool("InvertButtons");
+#else
+	const bool isASouth = false;
 #endif
 
-	return button;
+	return text(es_button_sign(view(button), sign, isASouth));
+}
+
+std::string InputConfig::buttonLabel(const std::string& button)
+{
+	return buttonSign(button, ES_BUTTON_LABEL);
 }
 
 std::string InputConfig::buttonDisplayName(const std::string& button)
 {
-#ifdef INVERTEDINPUTCONFIG
-	if (!Settings::getInstance()->getBool("InvertButtons"))
-	{
-		return button == "a" ? "SOUTH" : button == "b" ? "EAST" : button;
-	}
-#endif
-
-	return button == "a" ? "EAST" : button == "b" ? "SOUTH" : button;
+	return buttonSign(button, ES_BUTTON_PLACE);
 }
 
 std::string InputConfig::buttonImage(const std::string& button)
 {
-#ifdef INVERTEDINPUTCONFIG
-	if (!Settings::getInstance()->getBool("InvertButtons"))
-	{
-		if (button == "a")
-			return ":/help/buttons_south.svg";		
-		if (button == "b")
-			return ":/help/buttons_east.svg";
-	}
-#endif
-	if (button == "a")
-		return ":/help/buttons_east.svg";
-	if (button == "b")
-		return ":/help/buttons_south.svg";
-	if (button == "x")
-		return ":/help/buttons_north.svg";
-	if (button == "y")
-		return ":/help/buttons_west.svg";
-	
-	return button;
+	return buttonSign(button, ES_BUTTON_PICTURE);
 }
 
 void InputConfig::AssignActionButtons()

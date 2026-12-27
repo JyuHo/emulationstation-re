@@ -5,7 +5,8 @@
 #include "Settings.h"
 #include "Log.h"
 #include "utils/Platform.h"
-#include <algorithm>
+#include "es_rust.h"
+#include <vector>
 #include <SDL3/SDL.h>
 
 TextureDataManager::TextureDataManager()
@@ -122,14 +123,28 @@ size_t TextureDataManager::getTotalMemoryUsage(MemoryUsageType type)
 	return total;
 }
 
-bool compareTextures(const std::shared_ptr<TextureData>& first, const std::shared_ptr<TextureData>& second)
+void TextureDataManager::release(MemoryUsageType type, size_t limit)
 {
-	bool isResource = first->getPath().rfind(":/") == 0;
-	bool secondIsResource = second->getPath().rfind(":/") == 0;
-	if (isResource && !secondIsResource)
-		return true;
+	// From the last one that was used
+	const std::vector<std::shared_ptr<TextureData>> textures(mTextures.cbegin(), mTextures.cend());
+	std::vector<size_t> sizes;
+	for (const auto& tex : textures)
+		sizes.push_back(tex->isReloadable() && !tex->isRequired() && tex->isLoaded() ? tex->getMemoryUsage(type) : 0);
 
-	return (second->isRequired() && !first->isRequired());
+	std::vector<size_t> released;
+	es_textures_to_release({ sizes.data(), sizes.size() }, TextureResource::getTotalMemoryUsage(type), limit, &released, [](void* out, size_t index)
+	    { static_cast<std::vector<size_t>*>(out)->push_back(index); });
+
+	for (size_t index : released)
+	{
+		const auto& tex = textures.at(index);
+		LOG(LogDebug) << "Cleanup memory\tReleased : " << tex->getPath() << ", " << tex->getSize().x() << "x" << tex->getSize().y();
+
+		if (type != MemoryUsageType::RAM)
+			tex->releaseVRAM();
+
+		tex->releaseRAM();
+	}
 }
 
 void TextureDataManager::cleanupVRAM()
@@ -142,61 +157,11 @@ void TextureDataManager::cleanupVRAM()
 
 	std::unique_lock<std::recursive_mutex> lock(mMutex);
 
-	size_t maxVRAM = (size_t)Settings::getInstance()->getInt("MaxVRAM") * 1024 * 1024;
-	size_t size = TextureResource::getTotalMemoryUsage(MemoryUsageType::Allocated);
-
-	if (size < maxVRAM)
-		return;
-
-	// Perform cleanup on textures
-	for (auto it = mTextures.crbegin(); it != mTextures.crend(); ++it)
-	{
-		auto tex = *it;
-		if (!tex->isReloadable() || tex->isRequired() || !tex->isLoaded())
-			continue;
-
-		auto textureSize = tex->getMemoryUsage(MemoryUsageType::Allocated);   // pass == 0 ? MemoryUsageType::RAM : MemoryUsageType::VRAM);
-		if (textureSize == 0)
-			continue;
-
-		LOG(LogDebug) << "Cleanup VRAM\tReleased : " << tex->getPath().c_str() << ", " << std::to_string(tex->getSize().x()) << "x" << std::to_string(tex->getSize().y());
-
-		tex->releaseVRAM();
-		tex->releaseRAM();
-
-		size -= textureSize;
-		if (size <= maxVRAM)
-			break;
-	}
+	release(MemoryUsageType::Allocated, (size_t)Settings::getInstance()->getInt("MaxVRAM") * 1024 * 1024);
 
 	// On x86 platforms, perform cleanup on textures stored in RAM, limit to 250Mb
 	if (sizeof(void*) == 4)
-	{
-		size_t maxRAM = 250 * 1024 * 1024;
-		size = TextureResource::getTotalMemoryUsage(MemoryUsageType::RAM);
-
-		if (size > maxRAM)
-		{
-			for (auto it = mTextures.crbegin(); it != mTextures.crend(); ++it)
-			{
-				auto tex = *it;
-				if (!tex->isReloadable() || tex->isRequired() || !tex->isLoaded())
-					continue;
-
-				auto textureSize = tex->getMemoryUsage(MemoryUsageType::RAM);
-				if (textureSize == 0)
-					continue;
-
-				LOG(LogDebug) << "Cleanup RAM\tReleased : " << tex->getPath().c_str() << ", " << std::to_string(tex->getSize().x()) << "x" << std::to_string(tex->getSize().y());
-
-				tex->releaseRAM();
-
-				size -= textureSize;
-				if (size <= maxRAM)
-					break;
-			}
-		}
-	}
+		release(MemoryUsageType::RAM, (size_t)250 * 1024 * 1024);
 }
 
 void TextureDataManager::load(const std::shared_ptr<TextureData>& tex, bool block)

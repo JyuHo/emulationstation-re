@@ -8,6 +8,8 @@
 #include "GuiComponent.h"
 
 class IGameListView;
+struct EsMenuEntry;
+enum class EsMenuAction : uint8_t;
 class SystemData;
 
 class GuiGameOptions : public GuiComponent
@@ -20,8 +22,6 @@ class GuiGameOptions : public GuiComponent
 	std::vector<HelpPrompt> getHelpPrompts() override;
 	HelpStyle getHelpStyle() override;
 
-	static std::vector<std::string> gridSizes;
-
 	void close();
 
 	bool hitTest(int x, int y, Transform4x4f& parentTransform, std::vector<GuiComponent*>* pResult = nullptr) override;
@@ -30,16 +30,21 @@ class GuiGameOptions : public GuiComponent
   private:
 	void setupHeader();
 	void setupVersionsSection();
-	void setupMediaSection();
-	void setupAchievementsEntry(bool hasCheevos);
-	void setupGameSection(bool isImageViewer);
-	void setupGameActions(bool isImageViewer);
-	void setupZaparooSection(bool hasZaparoo);
-	void setupCollectionsSection(bool isCustomCollection);
-	void addToCustomCollectionDialog(FileData* game);
-	void setupOptionsSection(bool isImageViewer, bool isCustomCollection);
-	void setupAdvancedOptions();
 	void setupSize();
+
+	// What is true of the game, and the entries that Rust gives for it
+	uint32_t facts() const;
+	void addEntries();
+	void addMenuEntry(const EsMenuEntry& entry);
+	void follow(EsMenuAction action);
+
+	// The rows made here, and the entries that need the menu
+	void addAchievements();
+	void addCollections();
+	void addToCustomCollectionDialog(FileData* game);
+	void download();
+	void askToDelete();
+	void writeTag();
 
 	static void deleteGame(FileData* file);
 

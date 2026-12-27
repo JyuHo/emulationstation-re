@@ -26,18 +26,10 @@ void VideoVlcComponent::applyTheme(const std::shared_ptr<ThemeData>& theme, cons
 	if (!elem)
 		return;   // defaults apply
 
-	if (elem && elem->has("effect"))
+	if (elem->has("effect"))
 	{
-		if (!(elem->get<std::string>("effect").compare("slideRight")))
-			mEffect = VideoVlcFlags::VideoVlcEffect::SLIDERIGHT;   // slide
-		else if (!(elem->get<std::string>("effect").compare("size")))
-			mEffect = VideoVlcFlags::VideoVlcEffect::SIZE;   // zoom
-		else if (!(elem->get<std::string>("effect").compare("bump")))
-			mEffect = VideoVlcFlags::VideoVlcEffect::BUMP;   // bump
-		else
-			mEffect = VideoVlcFlags::VideoVlcEffect::NONE;
-
-		mConfig.scaleSnapshot = (mEffect != VideoVlcFlags::VideoVlcEffect::NONE);   // snapshot scale
+		setFromTheme(*elem, { "effect" });
+		mConfig.scaleSnapshot = mFilm->effect != ES_FILM_NO_EFFECT;
 	}
 
 	if (elem && elem->has("roundCorners"))
@@ -45,14 +37,13 @@ void VideoVlcComponent::applyTheme(const std::shared_ptr<ThemeData>& theme, cons
 
 	if (properties & COLOR)
 	{
-		if (elem && elem->has("color"))   // tint
-			setColorShift(elem->get<unsigned int>("color"));
+		setFromTheme(*elem, { "color" });
 
 		if (elem->has("linearSmooth"))
 			mLinearSmooth = elem->get<bool>("linearSmooth");   // texture filtering
 
 		if (elem->has("saturation"))
-			setSaturation(Math::clamp(elem->get<float>("saturation"), 0.0f, 1.0f));   // 0..1
+			mFilm->saturation = Math::clamp(elem->get<float>("saturation"), 0.0f, 1.0f);   // 0..1
 
 		if (ThemeData::parseCustomShader(elem, &mCustomShader))
 			updateRoundCorners();   // shader changed

@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "id": "es-re-smk-donut-plains-1",
+  "name": "Super Mario Kart, Donut Plains 1",
+  "genre": "race",
+  "description": "The best time on DONUT PLAINS 1, in TIME TRIAL.",
+  "system": "snes",
+  "core": "snes9x",
+  "games": ["Super Mario Kart (Europe)", "Super Mario Kart"],
+  "md5": ["f9fe266e91632e68b558d6b43393eaba"],
+  "goal": "time",
+  "score": {"space": "ram", "address": "1d14", "length": 3, "format": "time", "endian": "little"},
+  "playing": [
+    {"space": "ram", "address": "36", "value": 2},
+    {"space": "ram", "address": "1f20", "values": [0, 1]}
+  ],
+  "finished": {"space": "ram", "address": "10c1", "value": 133},
+  "requires": [
+    {"space": "ram", "address": "2c", "value": 4},
+    {"space": "ram", "address": "124", "value": 19}
+  ]
+}

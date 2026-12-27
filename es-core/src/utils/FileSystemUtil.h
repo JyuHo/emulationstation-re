@@ -27,8 +27,7 @@ namespace Utils
 		std::string getExtension       (const std::string& _path, bool withPoint = true);
 		std::string resolveRelativePath(const std::string& _path, const std::string& _relativeTo, const bool _allowHome);
 		std::string createRelativePath (const std::string& _path, const std::string& _relativeTo, const bool _allowHome);
-		std::string removeCommonPath   (const std::string& _path, const std::string& _common, bool& _contains);
-		std::string resolveSymlink     (const std::string& _path);
+		std::string removeCommonPath(const std::string& _path, const std::string& _common, bool& _contains);
 		bool        removeFile         (const std::string& _path);
 		bool        createDirectory    (const std::string& _path);
 		bool        removeDirectory    (const std::string& _path);
@@ -66,20 +65,7 @@ namespace Utils
 		std::vector<char> readAllBytes(const std::string& fileName);
 
 		void		writeAllText(const std::string& fileName, const std::string& text);
-		bool		copyFile(const std::string& src, const std::string& dst);
-
-		enum class FileKind
-		{
-			Usual,       // it keeps its owner and its rights
-			Private,     // it has passwords: only its owner can read it
-			Temporary,   // as Usual, for a file written often, that can be lost if the power goes off
-		};
-
-		// Writes a file that must not be lost: the old one stays whole if the new one cannot be written
-		bool replaceFile(const std::string& path, const std::string& text, FileKind kind = FileKind::Usual);
-		// Copies a file that could not be read to its end to "<path>.damaged". False if it cannot be copied: it must not be replaced then
-		bool keepDamagedFile(const std::string& path);
-
+		bool copyFile(const std::string& src, const std::string& dst);
 		void		deleteDirectoryFiles(const std::string& path, bool deleteDirectory = false);
 		bool		renameFile(const std::string& src, const std::string& dst, bool overWrite = true);
 

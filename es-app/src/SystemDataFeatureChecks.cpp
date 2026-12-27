@@ -1,6 +1,8 @@
 #include "SystemData.h"
 
+#include "EmulatorChoices.h"
 #include "SystemConf.h"
+#include "es_rust.h"
 #include "romm/RommCatalog.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/ThreadPool.h"
@@ -28,12 +30,8 @@
 #include "SystemRandomPlaylist.h"
 #include "ThemeData.h"
 
-#include <rapidjson/rapidjson.h>
-#include <rapidjson/document.h>
-#include <rapidjson/stringbuffer.h>
-#include <rapidjson/writer.h>
-
 using namespace Utils;
+using Utils::RustText::view;
 
 bool SystemData::isCurrentFeatureSupported(EmulatorFeatures::Features feature)
 {
@@ -96,29 +94,17 @@ bool SystemData::isFeatureSupported(std::string emulatorName, std::string coreNa
 	if (coreName.empty() || coreName == "auto")
 		coreName = getCore();
 
-	for (const auto& emulator : mEmulators)
-	{
-		if (emulator.name == emulatorName)
-		{
-			for (auto& core : emulator.cores)
-				if (coreName == core.name)
-					if ((core.features & feature) == feature)
-						return true;
-
-			return (emulator.features & feature) == feature;
-		}
-	}
-
-	return !CustomFeatures::FeaturesLoaded;
+	const EmulatorChoices choices(mEmulators);
+	const int supported = es_emulator_supports(choices.get(), view(emulatorName), view(coreName), static_cast<uint32_t>(feature));
+	return supported < 0 ? !CustomFeatures::FeaturesLoaded : supported == 1;
 }
 
 // Load custom additionnal config from es_systems_*.cfg files
 bool SystemData::isNetplaySupported()
 {
-	for (const auto& emul : mEmulators)
-		for (const auto& core : emul.cores)
-			if (core.netplay)
-				return true;
+	const EmulatorChoices choices(mEmulators);
+	if (es_any_core_has_netplay(choices.get()))
+		return true;
 
 	if (!isGameSystem())
 		return false;
@@ -131,25 +117,9 @@ bool SystemData::isNetplaySupported()
 
 std::string SystemData::getCompatibleCoreNames(EmulatorFeatures::Features feature)
 {
+	const EmulatorChoices choices(mEmulators);
 	std::string ret;
-
-	for (const auto& emul : mEmulators)
-	{
-		if ((emul.features & feature) == feature)
-			ret += ret.empty() ? emul.name : ", " + emul.name;
-		else
-		{
-			for (const auto& core : emul.cores)
-			{
-				if ((core.features & feature) == feature)
-				{
-					std::string name = emul.name == core.name ? core.name : emul.name + "/" + core.name;
-					ret += ret.empty() ? name : ", " + name;
-				}
-			}
-		}
-	}
-
+	es_emulators_with(choices.get(), static_cast<uint32_t>(feature), &ret, Utils::RustText::append);
 	return ret;
 }
 
@@ -198,17 +168,8 @@ bool SystemData::isCheevosSupported()
 			return mIsCheevosSupported != 0;
 		}
 
-		for (const auto& emul : mEmulators)
-		{
-			for (const auto& core : emul.cores)
-			{
-				if ((core.features & EmulatorFeatures::cheevos) == EmulatorFeatures::cheevos)
-				{
-					mIsCheevosSupported = 1;
-					return true;
-				}
-			}
-		}
+		const EmulatorChoices choices(mEmulators);
+		mIsCheevosSupported = es_any_core_supports(choices.get(), static_cast<uint32_t>(EmulatorFeatures::cheevos)) ? 1 : 0;
 	}
 
 	return mIsCheevosSupported != 0;

@@ -7,8 +7,10 @@
 #include "renderers/Renderer.h"
 #include "resources/ResourceManager.h"
 #include "ThemeData.h"
+#include "es_rust_render.h"
 #include <ft2build.h>
 #include FT_FREETYPE_H
+#include <memory>
 #include <vector>
 #include <unordered_map>
 #include <utility>
@@ -32,7 +34,6 @@ enum Alignment
 	ALIGN_TOP = 3,
 	ALIGN_BOTTOM = 4
 };
-
 
 //A TrueType Font renderer that uses FreeType and OpenGL.
 //The library is automatically initialized when it's needed.
@@ -62,7 +63,7 @@ public:
 
 	void renderGradientTextCache(TextCache* cache, unsigned int colorTop, unsigned int colorBottom, bool horz = false);
 
-	std::string wrapText(std::string text, float xLen, float letterSpacing = 0.0f);                                                                  // Inserts newlines into text to make it wrap properly.
+	std::string wrapText(const std::string& text, float xLen, float letterSpacing = 0.0f);                                                           // Inserts newlines into text to make it wrap properly.
 	Vector2f sizeWrappedText(const std::string& text, float xLen, float lineSpacing = 1.5f, float letterSpacing = 0.0f);                             // Returns the expected size of a string after wrapping is applied.
 	Vector2f getWrappedTextCursorOffset(const std::string& text, float xLen, size_t cursor, float lineSpacing = 1.5f, float letterSpacing = 0.0f);   // Returns the position of of the cursor after moving "cursor" characters.
 
@@ -94,14 +95,10 @@ public:
 	{
 	public:
 		unsigned int textureId;
-		Vector2i textureSize;
-
-		Vector2i writePos;
-		int rowHeight;
+		EsAtlas atlas;
 
 		FontTexture();
 		~FontTexture();
-		bool findEmpty(const Vector2i& size, Vector2i& cursor_out);
 
 		// you must call initTexture() after creating a FontTexture to get a textureId
 		void initTexture(); // initializes the OpenGL texture according to this FontTexture's settings, updating textureId
@@ -131,14 +128,9 @@ public:
 	struct Glyph
 	{
 		FontTexture* texture;
-		
-		Vector2f texPos;
-		Vector2f texSize; // in texels!
+		EsGlyph shape;
 
-		Vector2f advance;
-		Vector2f bearing;
-
-		Vector2i cursor;
+		Vector2i cursor;   // in the texture
 		Vector2i glyphSize;
 
 		int faceIndex = -1;
@@ -154,6 +146,7 @@ public:
 		float yOffset = 0.0f;
 	};
 
+	std::unique_ptr<Glyph> createGlyph(FT_GlyphSlot slot, int faceIndex);   // null if it is larger than a texture
 	Glyph* getGlyphForIndex(int faceIndex, unsigned int glyphIndex);
 	bool shapeLine(const std::string& line, FT_Face face, std::vector<ShapedGlyph>& out);
 	bool needsShaping(const std::string& text) const;
@@ -161,10 +154,12 @@ public:
 	TextCache* buildShapedTextCache(const std::string& text, Vector2f offset, unsigned int color, float xLen, Alignment alignment, float lineSpacing, float letterSpacing);
 
 	Glyph* mGlyphCacheArray[255]; // used to cache 255 first chars
-	std::unordered_map<unsigned int, Glyph*> mGlyphMap;
-	std::map<std::pair<int, unsigned int>, Glyph*> mGlyphIndexMap;
+	std::unordered_map<unsigned int, std::unique_ptr<Glyph>> mGlyphMap;
+	std::map<std::pair<int, unsigned int>, std::unique_ptr<Glyph>> mGlyphIndexMap;
 
 	Glyph* getGlyph(unsigned int id);
+	float getTopOfLetters();   // above the line they are written on
+	EsFont layoutFont(float lineSpacing, float letterSpacing);
 
 	int mMaxGlyphHeight;
 	
@@ -172,8 +167,6 @@ public:
 	const std::string mPath;
 	bool mLoaded;
 	float mAlphabetWidth;
-
-	float getNewlineStartOffset(const std::string& text, const unsigned int& charStart, const float& xLen, const Alignment& alignment, float letterSpacing = 0.0f);
 
 	friend TextCache;
 };
@@ -208,6 +201,15 @@ protected:
 
 	Renderer::ShaderInfo customShader;
 
+	// The letters of each texture, that is any type with a textureId
+	template <typename Lists>
+	void setLetters(const Lists& lists)
+	{
+		vertexLists.clear();
+		for (const auto& [texture, vertices] : lists)
+			vertexLists.push_back({ vertices, &texture->textureId });
+	}
+
 public:
 	TextCache()
 	{
@@ -222,7 +224,6 @@ public:
 	void setColor(unsigned int color);
 	void setColors(unsigned int color, unsigned int extraColor);
 
-	void setRenderingGlow(bool glow) { renderingGlow = glow; }
 	void setCustomShader(Renderer::ShaderInfo* shader) { if (shader == nullptr) customShader.path = ""; else customShader = *shader; }
 
 	friend Font;

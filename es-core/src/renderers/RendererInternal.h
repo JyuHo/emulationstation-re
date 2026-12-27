@@ -12,7 +12,7 @@
 namespace Renderer
 {
 	// Internal geometry helpers shared by the window, screen and clip units.
-	Rect screenToviewport(const Rect& rect);
+	Rect screenToviewport(const Rect& rect);   // the same place if the screen has no margins
 	void updateProjection();
 
 	namespace Internal
@@ -28,12 +28,6 @@ namespace Renderer
 		extern Vector2i screenMargin;
 		extern int currentFrame;
 
-		inline void syncWindowGeometry(SDL_Window* window, int width, int height)
-		{
-			sdlWindow = window;
-			windowWidth = width;
-			windowHeight = height;
-		}
 	}   // namespace Internal
 }   // namespace Renderer
 

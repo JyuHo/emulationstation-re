@@ -44,10 +44,9 @@ namespace Renderer
 	StreamRange lastStreamRange;
 	uint64_t streamBufferGeneration = 1;
 
-	// Append-only streaming ring state. The capacity and head are reset whenever
-	// the backing storage is orphaned or recreated.
-	size_t streamRingCapacity = 0;
-	size_t streamRingHead = 0;
+	// Append-only streaming ring state, reset whenever the backing storage is
+	// orphaned or recreated.
+	EsStream streamRing = { 0, 0 };
 	bool streamRingMapSupported = true;
 
 	// Reused across every upload so the hot path never touches the allocator.

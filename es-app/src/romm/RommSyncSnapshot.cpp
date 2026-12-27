@@ -5,21 +5,22 @@
 #include "romm/RommClient.h"
 #include "romm/RommCollections.h"
 #include "romm/RommConfig.h"
+#include "romm/RommFirmwareList.h"
 #include "romm/RommPlaySessions.h"
 #include "romm/RommSync.h"
 
 #include "LocaleES.h"
 #include "Log.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/JsonDocument.h"
 #include "utils/StringUtil.h"
-
-#include <rapidjson/document.h>
 
 #include <algorithm>
 #include <map>
 #include <set>
 #include <string>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 namespace Romm
@@ -82,7 +83,7 @@ namespace Romm
 
 		// 7. Collections (regular and smart), resolved to ES system + file name
 		{
-			std::unordered_map<int, std::pair<std::string, std::string>> romFiles;
+			CollectionGames romFiles;
 			for (auto& r : records)
 				romFiles[r.first] = std::make_pair(r.second.system, r.second.fileName);
 
@@ -95,10 +96,9 @@ namespace Romm
 				HttpResult me = client.get("/api/users/me", &sCancel);
 				if (me.ok())
 				{
-					rapidjson::Document doc;
-					doc.Parse(me.body.c_str());
-					if (!doc.HasParseError() && doc.IsObject())
-						myUserId = Json::integer(doc, "id", -1);
+					Utils::Json::Document doc;
+					doc.parse(me.body);
+					myUserId = Json::integer(doc.root(), "id", -1);
 				}
 			}
 
@@ -117,47 +117,14 @@ namespace Romm
 					break;
 				}
 
-				rapidjson::Document doc;
-				doc.Parse(res.body.c_str());
-				if (doc.HasParseError() || !doc.IsArray())
+				Utils::Json::Document doc;
+				if (!doc.parse(res.body) || !doc.root().isArray())
 				{
 					collectionsOk = false;
 					break;
 				}
 
-				for (auto& item : doc.GetArray())
-				{
-					long long id = Json::integer(item, "id", 0);
-					if (id <= 0)
-						continue;
-
-					RommCollection c;
-					c.key = std::string(smart ? "s" : "c") + std::to_string(id);
-					c.smart = smart;
-					c.name = Json::str(item, "name");
-					c.updatedAt = Json::str(item, "updated_at");
-					c.favorite = !smart && myUserId >= 0 && Json::boolean(item, "is_favorite", false) && Json::integer(item, "user_id", -2) == myUserId;
-					c.owner = Json::str(item, "owner_username");
-					// Unknown user id (/api/users/me failed): label nothing rather than everything
-					c.mine = myUserId < 0 || Json::integer(item, "user_id", myUserId) == myUserId;
-
-					auto ids = item.FindMember("rom_ids");
-					if (ids != item.MemberEnd() && ids->value.IsArray())
-					{
-						for (auto& v : ids->value.GetArray())
-						{
-							if (!v.IsInt())
-								continue;
-
-							auto game = romFiles.find(v.GetInt());
-							if (game != romFiles.cend())   // only games ES can show
-								c.games.push_back(game->second);
-						}
-					}
-
-					std::sort(c.games.begin(), c.games.end());
-					collections.push_back(c);
-				}
+				readCollections(doc.root(), smart, myUserId, romFiles, collections);
 			}
 
 			if (collectionsOk && !sCancel)
@@ -191,31 +158,10 @@ namespace Romm
 			HttpResult fw = client.get("/api/firmware", &sCancel);
 			if (fw.ok())
 			{
-				rapidjson::Document doc;
-				doc.Parse(fw.body.c_str());
-				if (!doc.HasParseError() && doc.IsArray())
+				Utils::Json::Document doc;
+				if (doc.parse(fw.body) && doc.root().isArray())
 				{
-					std::vector<FirmwareRecord> firmware;
-					for (auto& item : doc.GetArray())
-					{
-						if (Json::boolean(item, "missing_from_fs", false))
-							continue;
-
-						FirmwareRecord f;
-						f.id = (int)Json::integer(item, "id", 0);
-						f.platformId = (int)Json::integer(item, "platform_id", 0);
-						f.fileName = Utils::FileSystem::getFileName(Json::str(item, "file_name"));
-						f.md5 = Utils::String::toLower(Json::str(item, "md5_hash"));
-						f.size = Json::integer(item, "file_size_bytes", 0);
-
-						auto sys = mapping.find(f.platformId);
-						if (sys != mapping.cend())
-							f.system = sys->second;
-
-						if (f.id > 0 && !f.fileName.empty())
-							firmware.push_back(f);
-					}
-
+					const std::vector<FirmwareRecord> firmware = readFirmware(doc.root(), mapping);
 					writeFirmwareSnapshot(getFirmwareSnapshotPath(baseUrl), firmware);
 					LOG(LogInfo) << "RomM: " << firmware.size() << " firmware files on the server";
 				}

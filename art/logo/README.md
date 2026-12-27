@@ -9,7 +9,7 @@ fine, accent ambré et lettrage monochrome.
 | `resources/splash.svg` (icône 720×720) | `splash.py` | `python3 splash.py` |
 | `docs/es-re-banner.png` (2400×600, bannière du README) | `banner.py` → `banner.svg` | `python3 banner.py && rsvg-convert -o ../../docs/es-re-banner.png banner.svg` |
 
-- Les lettres « ES-RE » (E, S, R, e, tiret, deux-points) sont dessinées à la main dans
+- Les lettres « ES-RE » (E, S, R, O, N, L, I, e, tiret, deux-points) sont dessinées à la main dans
   `letters.py` : ce sont des polygones, aucune police n'est nécessaire.
 - Le sous-titre « EMULATIONSTATION-RE » est en Ubuntu Condensed, la police des titres
   du thème, déjà livrée dans `resources/ubuntu_condensed.ttf`. `textpath.py` la convertit

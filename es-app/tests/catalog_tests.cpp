@@ -5,6 +5,7 @@
 #include "catalog/EmulatorCatalog.h"
 #include "utils/Sha256.h"
 
+#include <pugixml/src/pugixml.hpp>
 #include <algorithm>
 #include <cstdio>
 #include <filesystem>
@@ -207,140 +208,6 @@ namespace
 		CHECK(!isSafeId("a;b"));
 	}
 
-	void testSystemDefinitions()
-	{
-		auto psx = findSystemDefinition("psx");
-		CHECK(psx != nullptr);
-		if (!psx)
-			return;
-
-		CHECK(std::string(psx->fullName) == "Sony PlayStation");
-		CHECK(std::string(psx->platform) == "psx");
-		CHECK(std::string(psx->extensions).find(".cue") != std::string::npos);
-
-		auto gamecube = findSystemDefinition("gamecube");
-		CHECK(gamecube != nullptr);
-		if (!gamecube)
-			return;
-
-		CHECK(std::string(gamecube->platform) == "gc");
-		CHECK(std::string(gamecube->theme) == "gc");
-
-		auto msx = findSystemDefinition("msx2+");
-		CHECK(msx != nullptr);
-		if (!msx)
-			return;
-
-		CHECK(std::string(msx->platform) == "msx2+");
-
-		auto switch2 = findSystemDefinition("switch2");
-		CHECK(switch2 != nullptr);
-		if (!switch2)
-			return;
-
-		CHECK(std::string(switch2->fullName) == "Nintendo Switch 2");
-		CHECK(std::string(switch2->platform) == "switch");
-		CHECK(std::string(switch2->theme) == "switch2");
-		CHECK(std::string(switch2->extensions).find(".nup") != std::string::npos);
-		CHECK(std::string(switch2->extensions).find(".nsp") != std::string::npos);
-
-		CHECK(findSystemDefinition("not-a-system") == nullptr);
-	}
-
-	void testCatalogSystemsHaveDefinitions()
-	{
-		// Every system of the standalone emulators in es-re-catalog.
-		const char* systems[] = {
-			"psx", "ps2", "ps3", "psp", "psvita", "ps4",
-			"nds", "3ds", "gamecube", "wii", "wiiu", "switch", "switch2",
-			"xbox", "xbox360", "dreamcast", "naomi", "atomiswave",
-			"dos", "scummvm", "atarist",
-			"c64", "c128", "c20", "cplus4", "pet",
-			"msx1", "msx2", "msx2+", "msxturbor", "colecovision", "spectravideo",
-		};
-
-		for (const char* system : systems)
-			CHECK(findSystemDefinition(system) != nullptr);
-	}
-
-	void testSystemNames()
-	{
-		CHECK(isSafeSystemName("psx"));
-		CHECK(isSafeSystemName("3ds"));
-		CHECK(isSafeSystemName("xenia-edge"));
-		CHECK(isSafeSystemName("msx2+"));
-
-		CHECK(!isSafeSystemName(""));
-		CHECK(!isSafeSystemName("."));
-		CHECK(!isSafeSystemName(".."));
-		CHECK(!isSafeSystemName("../evil"));
-		CHECK(!isSafeSystemName("a/b"));
-		CHECK(!isSafeSystemName("a b"));
-
-		CHECK(systemConfigFileName("psx") == "es_systems_psx.cfg");
-	}
-
-	void testEmulatorCommand()
-	{
-		InstalledItem appimage;
-		appimage.command = { "/home/me/Emulation Station/duckstation.AppImage" };
-		CHECK(buildEmulatorCommand(appimage) == "'/home/me/Emulation Station/duckstation.AppImage' %ROM%");
-
-		InstalledItem flatpak;
-		flatpak.command = { "flatpak", "run", "org.duckstation.DuckStation" };
-		CHECK(buildEmulatorCommand(flatpak) == "'flatpak' 'run' 'org.duckstation.DuckStation' %ROM%");
-
-		InstalledItem empty;
-		CHECK(buildEmulatorCommand(empty).empty());
-	}
-
-	void testAppendSystem()
-	{
-		pugi::xml_document base;
-		auto baseList = base.append_child("systemList");
-		auto baseSystem = baseList.append_child("system");
-		baseSystem.append_child("name").text().set("psx");
-		baseSystem.append_child("fullname").text().set("Sony PlayStation");
-		baseSystem.append_child("path").text().set("~/ROMs/psx");
-		baseSystem.append_child("extension").text().set(".cue .chd");
-		baseSystem.append_child("command").text().set("retroarch -L %CORE% %ROM%");
-		baseSystem.append_child("platform").text().set("psx");
-		auto emulators = baseSystem.append_child("emulators");
-		auto libretro = emulators.append_child("emulator");
-		libretro.append_attribute("name").set_value("libretro");
-
-		pugi::xml_document out;
-		auto outList = out.append_child("systemList");
-		auto generated = appendSystem(outList, "psx", findSystemDefinition("psx"), baseSystem, "duckstation", "'/x/duckstation' %ROM%", false);
-
-		CHECK(std::string(generated.child("name").text().get()) == "psx");
-		CHECK(!generated.child("path")); // the base entry keeps its path, extensions...
-		CHECK(!generated.child("fullname"));
-
-		auto generatedEmulators = generated.child("emulators");
-		CHECK(std::string(generatedEmulators.child("emulator").attribute("name").value()) == "libretro");
-		auto duckstation = generatedEmulators.child("emulator").next_sibling("emulator");
-		CHECK(std::string(duckstation.attribute("name").value()) == "duckstation");
-		CHECK(duckstation.attribute("catalog").as_bool());
-		CHECK(std::string(duckstation.attribute("command").value()) == "'/x/duckstation' %ROM%");
-
-		// Adding the same emulator again reuses its entry
-		addEmulator(generated, "duckstation", "'/x/duckstation' %ROM%");
-		int count = 0;
-		for (auto emulator = generatedEmulators.child("emulator"); emulator; emulator = emulator.next_sibling("emulator"))
-			++count;
-		CHECK(count == 2);
-
-		// A system that is in no config gets a complete entry from the definition
-		pugi::xml_document full;
-		auto fullList = full.append_child("systemList");
-		auto gamecube = appendSystem(fullList, "gamecube", findSystemDefinition("gamecube"), {}, "dolphin", "'/x/dolphin' %ROM%", true);
-		CHECK(std::string(gamecube.child("fullname").text().get()) == "Nintendo GameCube");
-		CHECK(std::string(gamecube.child("path").text().get()) == "~/ROMs/gamecube");
-		CHECK(std::string(gamecube.child("platform").text().get()) == "gc");
-		CHECK(std::string(gamecube.child("emulators").child("emulator").attribute("name").value()) == "dolphin");
-	}
-
 	void testWriteSystemConfigs()
 	{
 		const std::string dir = tempDir();
@@ -511,11 +378,6 @@ int main()
 	testStates();
 	testInstalledRoundTrip();
 	testIds();
-	testSystemDefinitions();
-	testCatalogSystemsHaveDefinitions();
-	testSystemNames();
-	testEmulatorCommand();
-	testAppendSystem();
 	testWriteSystemConfigs();
 
 	if (failures == 0)

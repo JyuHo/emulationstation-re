@@ -63,7 +63,7 @@ ThemeData::ThemeMenu::ThemeMenu(ThemeData* theme)
 	}
 
 	// switch auto
-	std::string language = SystemConf::getInstance()->get("system.language");
+	std::string language = EsLocale::language();
 	std::string auto_lang = ":/auto_" + language + ".svg";
 	if (ResourceManager::getInstance()->fileExists(auto_lang))
 		Icons.onoffauto = auto_lang;

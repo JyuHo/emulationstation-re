@@ -38,22 +38,22 @@
 // helpers keep the legacy element names working for older themes.
 std::string ThemeData::getCustomViewBaseType(const std::string& view)
 {
-	auto viewIt = mViews.find(view);
-	if (viewIt != mViews.cend())
-		return viewIt->second.baseType;
+	const ThemeView* themeView = getView(view);
+	if (themeView != nullptr)
+		return themeView->baseType;
 
 	return "";
 }
 
 std::string ThemeData::getViewDisplayName(const std::string& view)
 {
-	auto viewIt = mViews.find(view);
-	if (viewIt != mViews.cend())
+	const ThemeView* themeView = getView(view);
+	if (themeView != nullptr)
 	{
-		if (viewIt->second.displayName.empty())
+		if (themeView->displayName.empty())
 			return _(view.c_str());
 
-		return viewIt->second.displayName;
+		return themeView->displayName;
 	}
 
 	return view;
@@ -61,36 +61,21 @@ std::string ThemeData::getViewDisplayName(const std::string& view)
 
 bool ThemeData::isCustomView(const std::string& view)
 {
-	auto viewIt = mViews.find(view);
-	if (viewIt != mViews.cend())
-		return viewIt->second.isCustomView;
+	const ThemeView* themeView = getView(view);
+	if (themeView != nullptr)
+		return themeView->isCustomView;
 
 	return false;
 }
 
-bool ThemeData::hasView(const std::string& view)
-{
-	auto viewIt = mViews.find(view);
-	return (viewIt != mViews.cend());
-}
-
-ThemeData::ThemeView* ThemeData::getView(const std::string& view)
-{
-	auto viewIt = mViews.find(view);
-	if (viewIt == mViews.cend())
-		return nullptr;
-
-	return &viewIt->second;
-}
-
 const ThemeData::ThemeElement* ThemeData::getElement(const std::string& view, const std::string& element, const std::string& expectedType) const
 {
-	auto viewIt = mViews.find(view);
-	if (viewIt == mViews.cend())
+	const ThemeView* themeView = getView(view);
+	if (themeView == nullptr)
 		return nullptr;   // not found
 
-	auto elemIt = viewIt->second.elements.find(element);
-	if (elemIt == viewIt->second.elements.cend())
+	auto elemIt = themeView->elements.find(element);
+	if (elemIt == themeView->elements.cend())
 		return nullptr;
 
 	if (elemIt->second.type != expectedType && !expectedType.empty())
@@ -107,10 +92,10 @@ const std::vector<std::string> ThemeData::getElementNames(const std::string& vie
 {
 	std::vector<std::string> ret;
 
-	auto viewIt = mViews.find(view);
-	if (viewIt != mViews.cend())
+	const ThemeView* themeView = getView(view);
+	if (themeView != nullptr)
 	{
-		for (auto& element : viewIt->second.elements)
+		for (auto& element : themeView->elements)
 			if (element.second.type == expectedType)
 				ret.push_back(element.first);
 	}
@@ -164,13 +149,13 @@ std::vector<GuiComponent*> ThemeData::makeExtras(const std::shared_ptr<ThemeData
 {
 	std::vector<GuiComponent*> comps;
 
-	auto viewIt = theme->mViews.find(view);
-	if (viewIt == theme->mViews.cend())
+	const ThemeView* themeView = theme->getView(view);
+	if (themeView == nullptr)
 		return comps;
 
-	for (auto it = viewIt->second.orderedKeys.cbegin(); it != viewIt->second.orderedKeys.cend(); it++)
+	for (auto it = themeView->orderedKeys.cbegin(); it != themeView->orderedKeys.cend(); it++)
 	{
-		ThemeElement& elem = viewIt->second.elements.at(*it);
+		const ThemeElement& elem = themeView->elements.at(*it);
 		if (elem.extra)
 		{
 			if (type != ExtraImportType::ALL_EXTRAS)

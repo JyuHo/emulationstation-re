@@ -30,48 +30,36 @@ bool GuiKeyMappingEditor::input(InputConfig* config, Input input)
 		return true;
 	}
 
-	if (mList->size() > 0 && !mList->getSelected().empty())
+	const std::string buttons = mList->size() > 0 ? mList->getSelected() : "";
+	if (!buttons.empty() && input.value != 0 && config->isMappedTo("y", input))
 	{
-		std::string mappingName = mList->getSelected();
-		std::string mappingDescription = mMapping.getMappingDescription(mPlayer, mappingName);
+		editDescription(buttons);
+		return true;
+	}
 
-		if (config->isMappedTo("y", input) && input.value != 0)
-		{
-			auto updateVal = [this, mappingName](const std::string& newVal)
-			{
-				if (mMapping.updateMappingDescription(mPlayer, mappingName, newVal))
-				{
-					mDirty = true;
-					loadList(true);
-				}
-			};
-
-			if (Settings::getInstance()->getBool("UseOSK"))
-				mWindow->pushGui(new GuiTextEditPopupKeyboard(mWindow, _("EDIT DESCRIPTION"), mappingDescription, updateVal, false));
-			else
-				mWindow->pushGui(new GuiTextEditPopup(mWindow, _("EDIT DESCRIPTION"), mappingDescription, updateVal, false));
-
-			return true;
-		}
-
-		if (config->isMappedTo("x", input) && input.value != 0)
-		{
-			mWindow->pushGui(new GuiMsgBox(mWindow, _("ARE YOU SURE YOU WANT TO DELETE THIS ITEM?"), _("YES"), [this, mappingName]
-			    {
-				if (mMapping.removeMapping(mPlayer, mappingName))
-				{
-					mDirty = true;
-					loadList(true);
-				} }, _("NO"), nullptr));
-
-			return true;
-		}
+	if (!buttons.empty() && input.value != 0 && config->isMappedTo("x", input))
+	{
+		mWindow->pushGui(new GuiMsgBox(mWindow, _("ARE YOU SURE YOU WANT TO DELETE THIS ITEM?"), _("YES"), [this, buttons]
+		    { follow(mMapping.setKeys(mPlayer, buttons, {})); }, _("NO"), nullptr));
+		return true;
 	}
 
 	if (mTabs->input(config, input))
 		return true;
 
 	return false;
+}
+
+void GuiKeyMappingEditor::editDescription(const std::string& buttons)
+{
+	const auto accept = [this, buttons](const std::string& text)
+	{ follow(mMapping.setDescription(mPlayer, buttons, text)); };
+
+	const std::string current = mDescriptions[buttons];
+	if (Settings::getInstance()->getBool("UseOSK"))
+		mWindow->pushGui(new GuiTextEditPopupKeyboard(mWindow, _("EDIT DESCRIPTION"), current, accept, false));
+	else
+		mWindow->pushGui(new GuiTextEditPopup(mWindow, _("EDIT DESCRIPTION"), current, accept, false));
 }
 
 std::vector<HelpPrompt> GuiKeyMappingEditor::getHelpPrompts()

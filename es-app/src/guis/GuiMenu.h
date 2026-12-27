@@ -9,6 +9,8 @@
 #include <SystemData.h>
 #include "KeyboardMapping.h"
 
+enum class EsMenuAction : uint8_t;
+
 // Main menu entry point. The settings pages themselves live in GuiMenuPages and are split by
 // area across the GuiMenu*.cpp files; this class keeps the menu rows and the version footer.
 class GuiMenu : public GuiComponent, private GuiMenuPages
@@ -32,8 +34,11 @@ class GuiMenu : public GuiComponent, private GuiMenuPages
 	using GuiMenuPages::mWindow;
 
 	void addEntry(const std::string& name, bool add_arrow, const std::function<void()>& func, const std::string& iconName = "");
+	static uint32_t facts();
+	void addEntries();
+	void follow(EsMenuAction action);
 	void addVersionInfo();
-	void openQuitMenu();
+	static void addSongEntries(Window* window, GuiSettings* page);
 
 	MenuComponent mMenu;
 	std::shared_ptr<TextComponent> mVersion;

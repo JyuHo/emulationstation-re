@@ -3,7 +3,6 @@
 #include "components/SwitchComponent.h"
 #include "guis/GuiMsgBox.h"
 #include "views/ViewController.h"
-#include "FileData.h"
 #include "SystemData.h"
 #include "scrapers/ThreadedScraper.h"
 #include "LocaleES.h"
@@ -15,7 +14,6 @@ GuiScraperStart::GuiScraperStart(Window* window)
 {
 	addTab(_("SCRAPE"));
 	addTab(_("OPTIONS"));
-	addTab(_("ACCOUNTS"));
 	setOnTabIndexChanged([&] { loadActivePage(); });
 
 	loadActivePage();
@@ -44,35 +42,9 @@ void GuiScraperStart::loadActivePage()
 	case 1:
 		loadSettingsPage();
 		break;
-	case 2:
-		loadAccountsPage();
-		break;
 	}
 
 	mMenu.addButton(_("BACK"), _("go back"), [this] { close(); });
-}
-
-void GuiScraperStart::loadAccountsPage() 
-{
-	addGroup(_("SCREENSCRAPER"));
-	addInputTextConfigRow(_("USERNAME"), "ScreenScraperUser", false, true);
-	addInputTextConfigRow(_("PASSWORD"), "ScreenScraperPass", true, true);
-	addInputTextConfigRow(_("DEVELOPER ID"), "ScreenScraperDevID", false, true);
-	addInputTextConfigRow(_("DEVELOPER PASSWORD"), "ScreenScraperDevPassword", true, true);
-
-	addGroup(_("HFSDB"));
-	addInputTextConfigRow(_("USERNAME"), "HfsDBUser", false, true);
-	addInputTextConfigRow(_("PASSWORD"), "HfsDBPassword", true, true);
-
-	addGroup(_("THEGAMESDB"));
-	addInputTextConfigRow(_("API KEY"), "GamesDBAPIKey", true, true);
-
-	addGroup(_("IGDB"));
-	addInputTextConfigRow(_("CLIENT ID"), "IGDBClientID", false, true);
-	addInputTextConfigRow(_("CLIENT SECRET"), "IGDBSecret", true, true);
-
-	addGroup(_("STEAMGRIDDB"));
-	addInputTextConfigRow(_("API KEY"), "SteamGridDBAPIKey", true, true);
 }
 
 void GuiScraperStart::pressedStart()
@@ -107,57 +79,16 @@ void GuiScraperStart::start()
 		return;
 	}
 
-	mWindow->pushGui(new GuiLoading<std::queue<ScraperSearchParams>>(mWindow, _("PLEASE WAIT"),
-		[this](IGuiLoadingHandler* gui)
-		{
-			return getSearches(mSystems->getSelectedObjects(), mFilters->getSelected(), mDateFilters->getSelected(), gui);
-		},
-		[this](std::queue<ScraperSearchParams> searches)
-		{
+	mWindow->pushGui(new GuiLoading<std::queue<ScraperSearchParams>>(mWindow, _("PLEASE WAIT"), [this](IGuiLoadingHandler* gui)
+	    { return getSearches(mSystems->getSelectedObjects(), gui); }, [this](std::queue<ScraperSearchParams> searches)
+	    {
 			if (searches.empty())
 				mWindow->pushGui(new GuiMsgBox(mWindow, _("NO GAMES FIT THAT CRITERIA.")));
 			else
 			{
 				ThreadedScraper::start(mWindow, searches);
 				close();
-			}
-		}));
-}
-
-std::queue<ScraperSearchParams> GuiScraperStart::getSearches(std::vector<SystemData*> systems, FilterFunc mediaSelector, FilterFunc dateSelector, IGuiLoadingHandler* handler)
-{
-	std::queue<ScraperSearchParams> queue;
-
-	int pos = 1;
-	for (auto system : systems)
-	{		
-		if (systems.size() > 0 && handler != nullptr)
-		{
-			int percent = (pos * 100) / systems.size();
-			handler->setText(_("PLEASE WAIT") + " " + std::to_string(percent) + "%");
-		}
-
-		auto games = system->getRootFolder()->getFilesRecursive(GAME);
-		for(auto game : games)
-		{
-			if (game->isRemote())   // RomM game not downloaded yet: RomM already provides its metadata
-				continue;
-
-			if (dateSelector(game) && mediaSelector(game))
-			{
-				ScraperSearchParams search;
-				search.game = game;
-				search.system = system;
-				search.overWriteMedias = mOverwriteMedias;
-
-				queue.push(search);
-			}
-		}
-
-		pos++;
-	}
-
-	return queue;
+			} }));
 }
 
 bool GuiScraperStart::input(InputConfig* config, Input input)

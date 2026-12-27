@@ -7,124 +7,103 @@
 //
 #include "components/ImageComponent.h"
 
-#include "resources/TextureResource.h"
-#include "Log.h"
-#include "Settings.h"
-#include "ThemeData.h"
-#include "LocaleES.h"
+#include "es_rust_picture.h"
 #include "utils/FileSystemUtil.h"
-#include "playlists/AnimatedGifPlaylist.h"
-#include "playlists/M3uPlaylist.h"
 #include "utils/StringUtil.h"
+#include "ThemeData.h"
 
-ThemeData::ThemeElement::Property ImageComponent::getProperty(const std::string name)
+using Property = ThemeData::ThemeElement::Property;
+using PropertyType = Property::PropertyType;
+
+static const std::string SHADER = "shader.";
+
+Property ImageComponent::getProperty(const std::string name)   // NOLINT(performance-unnecessary-value-param)
 {
-	Vector2f scale = getParent() ? getParent()->getSize() : Vector2f((float)Renderer::getScreenWidth(), (float)Renderer::getScreenHeight());
-
 	if (name == "size" || name == "maxSize" || name == "minSize")
-		return mSize / scale;
-	else if (name == "color")
-		return mColorShift;
-	else if (name == "colorEnd")
-		return mColorShiftEnd;
-	else if (name == "reflexion")
-		return mReflection;
-	else if (name == "roundCorners")
-		return mRoundCorners;
-	else if (name == "path")
+		return mSize / getThemeScale();
+	if (name == "path")
 		return mPath;
-	else if (name == "default")
+	if (name == "default")
 		return mDefaultPath;
-	else if (name == "saturation")
-		return mSaturation;
-	else if (name == "autoFade")
-		return mAllowFading;
-	else if (name == "shader.enabled")
-		return mCustomShaderEnabled;
-	else if (Utils::String::startsWith(name, "shader."))
-	{
-		auto prop = name.substr(7);
+	if (!Utils::String::startsWith(name, SHADER) || name == "shader.enabled")
+		return RustThemeComponent::getProperty(name);
 
-		auto it = mCustomShader.parameters.find(prop);
-		if (it != mCustomShader.parameters.cend())
-			return Utils::String::toFloat(it->second);
-
-		return 0.0f;
-	}
-
-	return GuiComponent::getProperty(name);
+	const auto it = mCustomShader.parameters.find(name.substr(SHADER.size()));
+	return it != mCustomShader.parameters.cend() ? Utils::String::toFloat(it->second) : 0.0f;
 }
 
-void ImageComponent::setProperty(const std::string name, const ThemeData::ThemeElement::Property& value)
+// The themes write the sizes as parts of the parent
+Vector2f ImageComponent::getThemeScale()
 {
-	Vector2f scale = getParent() ? getParent()->getSize() : Vector2f((float)Renderer::getScreenWidth(), (float)Renderer::getScreenHeight());
+	return getParent() ? getParent()->getSize() : Vector2f((float)Renderer::getScreenWidth(), (float)Renderer::getScreenHeight());
+}
 
-	if (value.type == ThemeData::ThemeElement::Property::PropertyType::Float && name == "w")
+bool ImageComponent::setSizeProperty(const std::string& name, const Property& value)
+{
+	const Vector2f scale = getThemeScale();
+	const Vector2f target = getTargetSize();
+
+	if (value.type == PropertyType::Float && name == "w")
 	{
 		mSourceBounds.z() = value.f;
-		mTargetSize = Vector2f(value.f * scale.x(), mTargetSize.y());
-		resize();
+		setTarget(value.f * scale.x(), target.y());
 	}
-	else if (value.type == ThemeData::ThemeElement::Property::PropertyType::Float && name == "h")
+	else if (value.type == PropertyType::Float && name == "h")
 	{
 		mSourceBounds.w() = value.f;
-		mTargetSize = Vector2f(mTargetSize.x(), value.f * scale.y());
-		resize();
+		setTarget(target.x(), value.f * scale.y());
 	}
-	else if (value.type == ThemeData::ThemeElement::Property::PropertyType::Pair && (name == "maxSize" || name == "minSize"))
+	else if (value.type == PropertyType::Pair && (name == "maxSize" || name == "minSize"))
 	{
 		mSourceBounds.zw() = value.v;
-		mTargetSize = Vector2f(value.v.x() * scale.x(), value.v.y() * scale.y());
-		resize();
-	}
-	else if (value.type == ThemeData::ThemeElement::Property::PropertyType::Int && name == "color")
-	{
-		if (mColorShift == mColorShiftEnd)
-			setColorShift(value.i);
-		else
-		{
-			mColorShift = value.i;
-			updateColors();
-		}
-	}
-	else if (value.type == ThemeData::ThemeElement::Property::PropertyType::Bool && name == "autoFade")
-		setAllowFading(value.b);
-	else if (value.type == ThemeData::ThemeElement::Property::PropertyType::Int && name == "colorEnd")
-		setColorShiftEnd(value.i);
-	else if (value.type == ThemeData::ThemeElement::Property::PropertyType::Pair && name == "reflexion")
-		mReflection = value.v;
-	else if (value.type == ThemeData::ThemeElement::Property::PropertyType::Float && name == "roundCorners")
-		setRoundCorners(value.f);
-	else if (value.type == ThemeData::ThemeElement::Property::PropertyType::String && name == "default")
-	{
-		if (mDefaultPath != value.s && !value.s.empty() && Utils::FileSystem::exists(value.s) && mPath.empty())
-		{
-			setDefaultImage(value.s);
-			setImage("");
-		}
-		else
-			mDefaultPath = value.s;
-	}
-	else if (value.type == ThemeData::ThemeElement::Property::PropertyType::String && name == "path")
-		setImage(value.s);   // , false, getMaxSizeInfo()
-	else if (value.type == ThemeData::ThemeElement::Property::PropertyType::Float && name == "saturation")
-		setSaturation(value.f);
-	else if (value.type == ThemeData::ThemeElement::Property::PropertyType::Bool && name == "shader.enabled")
-		mCustomShaderEnabled = (bool)(int)value.b;
-	else if (value.type == ThemeData::ThemeElement::Property::PropertyType::Float && Utils::String::startsWith(name, "shader."))
-	{
-		auto prop = name.substr(7);
-
-		if (prop == "enabled")
-			mCustomShaderEnabled = (bool)(int)value.f;
-		else
-		{
-			auto it = mCustomShader.parameters.find(prop);
-			if (it != mCustomShader.parameters.cend())
-				it->second = std::to_string(value.f);
-			// mCustomShader.parameters[prop] = std::to_string(value.f);
-		}
+		setTarget(value.v.x() * scale.x(), value.v.y() * scale.y());
 	}
 	else
-		GuiComponent::setProperty(name, value);
+		return false;
+
+	resize();
+	return true;
+}
+
+bool ImageComponent::setPathProperty(const std::string& name, const Property& value)
+{
+	if (value.type != PropertyType::String || (name != "default" && name != "path"))
+		return false;
+
+	if (name == "path")
+	{
+		setImage(value.s);
+		return true;
+	}
+
+	const bool isShown = mDefaultPath != value.s && !value.s.empty() && Utils::FileSystem::exists(value.s) && mPath.empty();
+	setDefaultImage(value.s);
+	if (isShown)
+		setImage("");
+	return true;
+}
+
+void ImageComponent::setProperty(const std::string name, const Property& value)   // NOLINT(performance-unnecessary-value-param)
+{
+	if (setSizeProperty(name, value) || setPathProperty(name, value))
+		return;
+
+	if (value.type != PropertyType::Float || (name != "roundCorners" && !Utils::String::startsWith(name, SHADER)))
+	{
+		RustThemeComponent::setProperty(name, value);
+		if (name == "color" || name == "colorEnd")
+			updateColors();
+		return;
+	}
+
+	if (name == "roundCorners")
+		setRoundCorners(value.f);
+	else if (name == "shader.enabled")
+		mPicture->hasShader = (int)value.f != 0;
+	else
+	{
+		const auto it = mCustomShader.parameters.find(name.substr(SHADER.size()));
+		if (it != mCustomShader.parameters.cend())
+			it->second = std::to_string(value.f);
+	}
 }

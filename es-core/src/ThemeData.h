@@ -8,24 +8,15 @@
 #include <deque>
 #include <map>
 #include <set>
-#include <unordered_map>
 #include <memory>
 #include <mutex>
 #include <sstream>
 #include <vector>
-#include <pugixml/src/pugixml.hpp>
 #include "utils/MathExpr.h"
 #include "renderers/Renderer.h"
-#include "ThemeVariables.h"
 #include "ThemeException.h"
 #include "ThemeElement.h"
 #include "ThemeDataElements.h"
-#include "ThemeFileCache.h"
-
-namespace pugi
-{
-	class xml_node;
-}
 
 template <typename T>
 class TextListComponent;
@@ -38,6 +29,7 @@ class TextComponent;
 class Window;
 class Font;
 class ThemeStoryboard;
+struct EsTheme;
 
 namespace ThemeFlags
 {
@@ -71,6 +63,7 @@ namespace ThemeFlags
 class ThemeData
 {
 	friend class GuiComponent;
+	friend class ThemeTree;
 
   public:
 	class ThemeMenu
@@ -121,10 +114,6 @@ class ThemeData
 		std::string extraTransitionDirection;
 		float extraTransitionSpeed;
 
-		std::vector<std::string> baseTypes;
-
-		bool isOfType(const std::string type);
-
 		std::string displayName;
 
 		bool isCustomView;
@@ -138,19 +127,9 @@ class ThemeData
 	// fromFile is false the XML text is taken from the theme cache instead.
 	void loadFile(const std::string& system, const std::map<std::string, std::string>& sysDataMap, const std::string& path, bool fromFile = true);
 
-	enum ElementPropertyType
-	{
-		NORMALIZED_RECT,
-		NORMALIZED_PAIR,
-		PATH,
-		STRING,
-		COLOR,
-		FLOAT,
-		BOOLEAN
-	};
-
-	bool hasView(const std::string& view);
-	ThemeView* getView(const std::string& view);
+	bool hasView(const std::string& view) const;
+	// Null if there is no such view
+	ThemeView* getView(const std::string& view) const;
 
 	bool isCustomView(const std::string& view);
 	std::string getCustomViewBaseType(const std::string& view);
@@ -170,12 +149,9 @@ class ThemeData
 
 	static std::vector<GuiComponent*> makeExtras(const std::shared_ptr<ThemeData>& theme, const std::string& view, Window* window, bool forceLoad = false, ExtraImportType type = ExtraImportType::ALL_EXTRAS);
 
-	static const std::shared_ptr<ThemeData>& getDefault();
-
 	// Scans the theme directories and returns every theme set with its root path.
 	static std::map<std::string, ThemeSet> getThemeSets();
 	static std::string getThemeFromCurrentSet(const std::string& system);
-	static std::string getCurrentThemeRootPath();
 
 	bool hasSubsets()
 	{
@@ -202,28 +178,14 @@ class ThemeData
 		return mDefaultTheme;
 	}
 
-	std::string getSystemThemeFolder()
-	{
-		return mSystemThemeFolder;
-	}
+	std::string getSystemThemeFolder() const;
 
 	std::vector<std::pair<std::string, std::string>> getViewsOfTheme();
-	std::string getDefaultView()
-	{
-		return mDefaultView;
-	};
-	std::string getDefaultTransition()
-	{
-		return mDefaultTransition;
-	};
+	std::string getDefaultView() const;
+	std::string getDefaultTransition() const;
 
-	std::string getVariable(std::string name)
-	{
-		if (mVariables.find(name) != mVariables.cend())
-			return mVariables[name];
-
-		return "";
-	}
+	// Empty if there is no such variable
+	std::string getVariable(const std::string& name) const;
 
 	std::string getViewDisplayName(const std::string& view);
 
@@ -235,180 +197,24 @@ class ThemeData
 	static bool parseCustomShader(const ThemeData::ThemeElement* elem, Renderer::ShaderInfo* pShader, const std::string& type = "shader");
 
   private:
-	static std::map<std::string, std::map<std::string, ElementPropertyType>> sElementMap;
-	static std::set<std::string> sSupportedItemTemplate;
-	static std::set<std::string> sSupportedFeatures;
-	static std::set<std::string> sSupportedViews;
-	static std::map<std::string, std::string> sBaseClasses;
-
-	std::deque<std::string> mPaths;
-	float mVersion;
-
-	std::string mDefaultView;
-	std::string mDefaultTransition;
-
-	void parseTheme(const pugi::xml_node& root);
-
-	void parseFeature(const pugi::xml_node& node);
-	void parseInclude(const pugi::xml_node& node);
-	void parseVariable(const pugi::xml_node& node);
-	void parseVariables(const pugi::xml_node& root);
-	void parseViews(const pugi::xml_node& themeRoot);
-	void parseCustomView(const pugi::xml_node& node, const pugi::xml_node& root);
-	void parseViewElement(const pugi::xml_node& node);
-	void parseView(const pugi::xml_node& viewNode, ThemeView& view, bool overwriteElements = true);
-	void parseElement(const pugi::xml_node& elementNode, const std::map<std::string, ElementPropertyType>& typeMap, ThemeElement& element, ThemeView& view, bool overwrite = true);
-	bool parseRegion(const pugi::xml_node& node);
-	bool parseSubset(const pugi::xml_node& node);
-	bool isFirstSubset(const pugi::xml_node& node);
-	bool parseLanguage(const pugi::xml_node& node);
-	bool parseFilterAttributes(const pugi::xml_node& node);
-	void parseSubsetElement(const pugi::xml_node& root);
-	void parseSubsetsDefaults(const pugi::xml_node& root);
-
-	void processElement(const pugi::xml_node& root, ThemeElement& element, const std::string& name, const std::string& value, ElementPropertyType type);
-
-	void parseCustomViewBaseClass(const pugi::xml_node& root, ThemeView& view, const std::string& baseClass);
-	bool findPropertyFromBaseClass(const std::string& typeName, const std::string& propertyName, ElementPropertyType& type);
-
 	static GuiComponent* createExtraComponent(Window* window, const ThemeElement& elem, bool forceLoad = false);
 	static void applySelfTheme(GuiComponent* comp, const ThemeElement& elem);
 
-	std::string resolveSystemVariable(const std::string& systemThemeFolder, const std::string& path);
-	std::string resolvePlaceholders(const char* in);
-
-	std::string mColorset;
-	std::string mIconset;
-	std::string mMenu;
-	std::string mSystemview;
-	std::string mGamelistview;
-	std::string mSystemThemeFolder;
-	std::string mLanguage;
-	std::string mLangAndRegion;
-	std::string mRegion;
-
-	ThemeVariables mVariables;
-
-	template <typename Key, typename Value>
-	class UnsortedViewMap   //: public std::vector<std::pair<std::string, ThemeView>>
+	struct CloseTheme
 	{
-	  private:
-		std::vector<std::pair<Key, Value>> items;
-		std::unordered_map<Key, size_t> index_map;
-
-	  public:
-		UnsortedViewMap() = default;
-		UnsortedViewMap(std::initializer_list<std::pair<Key, Value>> initList)
-		{
-			items.reserve(initList.size());
-			for (const auto& pair : initList)
-				insert(pair.first, pair.second);
-		}
-
-		void clear()
-		{
-			items.clear();
-			index_map.clear();
-		}
-
-		size_t size() const
-		{
-			return items.size();
-		}
-		bool empty() const
-		{
-			return items.empty();
-		}
-
-		std::pair<typename std::vector<std::pair<Key, Value>>::iterator, bool> insert(const std::pair<Key, Value>& pair)
-		{
-			return insert(pair.first, pair.second);
-		}
-
-		std::pair<typename std::vector<std::pair<Key, Value>>::iterator, bool> insert(const Key& key, const Value& value)
-		{
-			auto it = index_map.find(key);
-			if (it != index_map.end())
-				return { items.begin() + it->second, false };
-
-			index_map[key] = items.size();
-			items.emplace_back(key, value);
-			return { items.end() - 1, true };
-		}
-
-		auto begin()
-		{
-			return items.begin();
-		}
-		auto end()
-		{
-			return items.end();
-		}
-		auto begin() const
-		{
-			return items.cbegin();
-		}
-		auto end() const
-		{
-			return items.cend();
-		}
-		auto cbegin() const
-		{
-			return items.cbegin();
-		}
-		auto cend() const
-		{
-			return items.cend();
-		}
-
-		typename std::vector<std::pair<Key, Value>>::iterator find(const Key& key)
-		{
-			auto it = index_map.find(key);
-			if (it == index_map.end())
-				return items.end();
-
-			return items.begin() + it->second;
-		}
-
-		typename std::vector<std::pair<Key, Value>>::const_iterator find(const Key& key) const
-		{
-			auto it = index_map.find(key);
-			if (it == index_map.end())
-				return items.end();
-
-			return items.begin() + it->second;
-		}
-
-		void erase(const Key& key)
-		{
-			auto it = index_map.find(key);
-			if (it == index_map.end())
-				return;
-
-			size_t idx = it->second;
-
-			if (idx != items.size() - 1)
-			{
-				std::swap(items[idx], items.back());
-				index_map[items[idx].first] = idx;
-			}
-
-			items.pop_back();
-			index_map.erase(it);
-		}
+		void operator()(EsTheme* theme) const;
 	};
+	std::unique_ptr<EsTheme, CloseTheme> mTheme;   // what Rust read. mViews and mSubsets are made from it
+	void update();                                 // they are not right any more
 
-	UnsortedViewMap<std::string, ThemeView> mViews;
+	// Made when they are first needed: most systems only show two or three of the views of their theme
+	mutable std::map<std::string, ThemeView> mViews;
+	mutable std::mutex mViewsMutex;
 
 	std::vector<Subset> mSubsets;
-	std::map<std::string, std::string> mSubsetDefault;
 
 	static std::shared_ptr<ThemeData::ThemeMenu> mMenuTheme;
 	static ThemeData* mDefaultTheme;
-
-	bool mPerGameOverrideTmp;
-
-	Utils::MathExpr::ValueMap mEvaluatorVariables;
 };
 
 #endif   // ES_CORE_THEME_DATA_H

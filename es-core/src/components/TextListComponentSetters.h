@@ -11,7 +11,7 @@ std::string TextListComponent<T>::getThemeTypeName()
 template <typename T>
 void TextListComponent<T>::setAlignment(Alignment align)
 {
-	mAlignment = align;   // horizontal alignment
+	mOptions->alignment = static_cast<int8_t>(static_cast<int>(align) - static_cast<int>(ALIGN_CENTER));   // horizontal alignment
 }
 
 template <typename T>
@@ -24,6 +24,7 @@ template <typename T>
 void TextListComponent<T>::setFont(const std::shared_ptr<Font>& font)
 {
 	mFont = font;   // new text font
+	mOptions->letters = Math::max(mFont->getHeight(1.0), (float)mFont->getSize());
 	mMarqueeText.clear();
 	for (auto it = mEntries.begin(); it != mEntries.end(); it++)
 		it->data.textCache.reset();   // metrics changed
@@ -41,63 +42,63 @@ void TextListComponent<T>::setUppercase(bool uppercase)
 template <typename T>
 void TextListComponent<T>::setSelectorHeight(float selectorScale)
 {
-	mSelectorHeight = selectorScale;   // selector geometry
+	mOptions->selectorHeight = selectorScale;   // selector geometry
 }
 
 template <typename T>
 void TextListComponent<T>::setSelectorOffsetY(float selectorOffsetY)
 {
-	mSelectorOffsetY = selectorOffsetY;   // vertical nudge
+	mOptions->selectorTop = selectorOffsetY;   // vertical nudge
 }
 
 template <typename T>
 void TextListComponent<T>::setSelectorColor(unsigned int color)
 {
-	mSelectorColor = color;   // gradient start
+	mOptions->selector = color;   // gradient start
 }
 
 template <typename T>
 void TextListComponent<T>::setSelectorColorEnd(unsigned int color)
 {
-	mSelectorColorEnd = color;   // gradient end
+	mOptions->selectorEnd = color;   // gradient end
 }
 
 template <typename T>
 void TextListComponent<T>::setSelectorColorGradientHorizontal(bool horizontal)
 {
-	mSelectorColorGradientHorizontal = horizontal;   // gradient direction
+	mOptions->isHorizontal = horizontal;   // gradient direction
 }
 
 template <typename T>
 void TextListComponent<T>::setSelectedColor(unsigned int color)
 {
-	mSelectedColor = color;   // selected text
+	mOptions->selected = color;   // selected text
 }
 
 template <typename T>
 void TextListComponent<T>::setColor(unsigned int id, unsigned int color)
 {
-	mColors[id] = color;   // row palette
+	mOptions->colors[id] = color;   // row palette
 }
 
 template <typename T>
 void TextListComponent<T>::setLineSpacing(float lineSpacing)
 {
-	mLineSpacing = lineSpacing;   // row height factor
+	mOptions->lineSpacing = lineSpacing;   // row height factor
 }
 
 template <typename T>
 void TextListComponent<T>::setBonusTextColor(unsigned int color)
 {
-	mBonusColor = color;   // extra text
-	mHasBonusColor = true;
+	mOptions->extra = color;   // extra text
+	mOptions->hasExtra = true;
 }
 
 template <typename T>
 void TextListComponent<T>::setBonusSelectedTextColor(unsigned int color)
 {
-	mBonusSelectedColor = color;   // selected extra text
-	mHasBonusSelectedColor = true;
+	mOptions->extraSelected = color;   // selected extra text
+	mOptions->hasExtraSelected = true;
 }
 
 template <typename T>

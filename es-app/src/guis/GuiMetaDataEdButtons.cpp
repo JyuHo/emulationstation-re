@@ -13,9 +13,9 @@ void GuiMetaDataEd::setupButtons()
 {
 	std::vector<std::shared_ptr<ButtonComponent>> buttons;
 
-	// Save closes the editor only when the save did not open a confirmation box.
 	buttons.push_back(std::make_shared<ButtonComponent>(mWindow, _("SAVE"), _("SAVE"), [this]
-	    { if (save()) { delete this; } }));
+	    { save([this]
+		      { delete this; }); }));
 
 	// Scraping is meaningless on the ignore platform.
 	if (!mScraperParams.system->hasPlatformId(PlatformIds::PLATFORM_IGNORE))

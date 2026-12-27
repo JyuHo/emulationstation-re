@@ -1,10 +1,10 @@
 #pragma once
 
+#include <map>
 #include <string>
 #include <vector>
 
 #include "GuiComponent.h"
-#include "KeyMappingEditorTypes.h"
 #include "KeyboardMapping.h"
 #include "components/ComponentGrid.h"
 #include "components/ComponentList.h"
@@ -14,6 +14,7 @@
 
 template <typename T>
 class OptionListComponent;
+struct EsKeyRow;
 
 // Editor for the pad-to-keyboard mapping. One tab per player holds the list of
 // actions; each row edits the targets, the description or deletes the mapping.
@@ -32,17 +33,15 @@ class GuiKeyMappingEditor : public GuiComponent
 	void onSizeChanged() override;
 
   private:
-	void initMappingNames();
 	void setupUI();
 	void updateHelpPrompts();
 	void loadList(bool restoreIndex = true);
 
-	// loadList() is split into three passes: declared actions, unknown
-	// multi-trigger combinations and the mouse cursor option.
-	void addMappingRows(int& index, bool& combinationsAdded, const std::string& mouseMapping, int selectedIndex);
-	void addUnknownMappingRows(bool& combinationsAdded, int selectedIndex, bool last);
-	void addMouseMappingRow(int selectedIndex, bool last, const std::string& mouseMapping);
-	MappingInfo buildMappingInfo(const KeyMappingFile::KeyMapping& mapping) const;
+	void addRow(const EsKeyRow& row, bool& hasCombinations);
+	void addMouseRow();
+	void chooseKeys(const std::string& buttons, const std::set<std::string>& keys);
+	void editDescription(const std::string& buttons);
+	void follow(bool isChanged);   // of the mappings
 
 	void centerWindow();
 
@@ -60,11 +59,10 @@ class GuiKeyMappingEditor : public GuiComponent
 	std::shared_ptr<ComponentTab> mTabs;
 
 	KeyMappingFile mMapping;
+	std::map<std::string, std::string> mDescriptions;   // of the rows that have a key
 
-	int mPlayer;
+	size_t mPlayer;
 	bool mDirty;
-
-	std::vector<MappingInfo> mMappingNames;
 
 	bool mEditable;
 };

@@ -1,5 +1,8 @@
 #include "guis/GuiMenuInternal.h"
 
+#include "es_rust.h"
+#include "utils/RustText.h"
+
 // Custom feature rows backed by an option list.
 //
 // The choices come from the feature definition, or from the running system for shaders, video
@@ -19,7 +22,8 @@ void GuiMenuPages::addFeatureChoiceField(const FeatureContext& context, const Cu
 
 	auto item = std::make_shared<OptionListComponent<std::string>>(window, pgettext("game_options", feat.name.c_str()));
 
-	if (feat.preset == "shaders" || feat.preset == "shaderset")
+	const EsFeatureControl control = es_feature_control(Utils::RustText::view(feat.preset));
+	if (control == EsFeatureControl::Shaders)
 	{
 		item->add(_("AUTO"), "auto", storedValue.empty() || storedValue == "auto");
 
@@ -32,7 +36,7 @@ void GuiMenuPages::addFeatureChoiceField(const FeatureContext& context, const Cu
 				item->add(pgettext("game_options", Utils::String::toUpper(shader).c_str()), shader, storedValue == shader);
 		}
 	}
-	else if (feat.preset == "videofilters")
+	else if (control == EsFeatureControl::VideoFilters)
 	{
 		item->add(_("AUTO"), "auto", storedValue.empty() || storedValue == "auto");
 
@@ -45,7 +49,7 @@ void GuiMenuPages::addFeatureChoiceField(const FeatureContext& context, const Cu
 				item->add(pgettext("game_options", Utils::String::toUpper(videofilter).c_str()), videofilter, storedValue == videofilter);
 		}
 	}
-	else if (feat.preset == "decorations" || feat.preset == "bezel")
+	else if (control == EsFeatureControl::Decorations)
 	{
 		item->add(_("AUTO"), "auto", storedValue.empty() || storedValue == "auto");
 
@@ -60,7 +64,7 @@ void GuiMenuPages::addFeatureChoiceField(const FeatureContext& context, const Cu
 				item->add(set.name, set.name, storedValue == set.name);
 		}
 	}
-	else if (feat.preset == "videomodes" || feat.preset == "videomode")
+	else if (control == EsFeatureControl::VideoModes)
 	{
 		auto fillModes = [storedValue](OptionListComponent<std::string>* list, const std::vector<std::string>& modes)
 		{
@@ -68,20 +72,13 @@ void GuiMenuPages::addFeatureChoiceField(const FeatureContext& context, const Cu
 
 			for (const auto& videoMode : modes)
 			{
-				std::vector<std::string> tokens = Utils::String::split(videoMode, ':');
-				if (tokens.size() == 0)
+				EsText id;
+				EsText name;
+				if (!es_feature_video_mode(Utils::RustText::view(videoMode), &id, &name))
 					continue;
 
-				std::string vname;
-				for (unsigned int i = 1; i < tokens.size(); i++)
-				{
-					if (i > 1)
-						vname += ':';
-
-					vname += tokens.at(i);
-				}
-
-				list->add(_(vname.c_str()), tokens.at(0), storedValue == tokens.at(0));
+				const std::string value = Utils::RustText::text(id);
+				list->add(_(Utils::RustText::text(name).c_str()), value, storedValue == value);
 			}
 		};
 
@@ -95,7 +92,7 @@ void GuiMenuPages::addFeatureChoiceField(const FeatureContext& context, const Cu
 		item->populateAsync<std::vector<std::string>>([]
 		    { return ApiSystem::getInstance()->getVideoModes(); }, fillModes);
 	}
-	else if (feat.preset == "runners")
+	else if (control == EsFeatureControl::Runners)
 	{
 		item->add(_("AUTO"), "auto", storedValue.empty() || storedValue == "auto");
 

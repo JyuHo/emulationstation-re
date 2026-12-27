@@ -1,13 +1,6 @@
 #include "components/TextComponent.h"
 
-#include "utils/StringUtil.h"
-#include "Log.h"
-#include "Settings.h"
-#include "LocaleES.h"
-
-#define AUTO_SCROLL_RESET_DELAY 6000
-#define AUTO_SCROLL_DELAY 6000   // ms to wait before we start to scroll
-#define AUTO_SCROLL_SPEED 150    // ms between scrolls
+#include "es_rust_label.h"
 
 void TextComponent::setAutoScroll(bool scroll)
 {
@@ -16,24 +9,25 @@ void TextComponent::setAutoScroll(bool scroll)
 
 void TextComponent::setAutoScroll(AutoScrollType value)
 {
-	if (mAutoScroll == value)
+	if (getAutoScroll() == value)
 		return;
 
-	mAutoScroll = value;
-
-	if (mAutoScroll != AutoScrollType::NONE && !mText.empty())
-		mMarqueeTime = -mAutoScrollDelay + mAutoScrollSpeed;
-	else
-		mMarqueeTime = 0;
-
+	mOptions->scroll = static_cast<EsTextScroll>(value);
+	es_label_wait(state(), !mText.empty());
 	onSizeChanged();
+}
+
+void TextComponent::onShow()
+{
+	GuiComponent::onShow();
+	es_label_restart(state(), !mText.empty());
 }
 
 void TextComponent::setMultiLine(MultiLineType value)
 {
-	if (mMultiline == value)
+	if (getMultiLine() == value)
 		return;
 
-	mMultiline = value;
+	mOptions->lines = static_cast<uint8_t>(value);
 	onTextChanged();
 }

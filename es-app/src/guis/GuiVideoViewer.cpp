@@ -17,7 +17,7 @@ GuiVideoViewer::GuiVideoViewer(Window* window, const std::string& path)
 	setSize(screen);
 
 	mVideo.setLinearSmooth();
-	mVideo.setEffect(VideoVlcFlags::NONE);
+	mVideo.setEffect(ES_FILM_NO_EFFECT);
 	mVideo.setOrigin(0.5f, 0.5f);
 	mVideo.setPosition(screen.x() / 2.0f, screen.y() / 2.0f);
 	mVideo.setMaxSize(screen.x(), screen.y());

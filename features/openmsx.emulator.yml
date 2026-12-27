@@ -1,4 +1,4 @@
-# Options of the openMSX generator of es-launcher (es-launcher/src/openmsx/OpenMSXGenerator.cpp).
+# Options of the openMSX generator of es-launcher (rust/es-launch/src/openmsx.rs).
 # The other openMSX options come from Batocera's openmsx.emulator.yml.
 custom_features:
   openmsx_machine:

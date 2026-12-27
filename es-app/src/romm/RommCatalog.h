@@ -12,10 +12,13 @@
 #include <unordered_set>
 #include <vector>
 
-namespace pugi
+namespace Utils
 {
-class xml_node;
-}
+	namespace Xml
+	{
+		class Node;
+	}
+}   // namespace Utils
 class SystemData;
 class FileData;
 
@@ -88,7 +91,7 @@ class RommCatalog
   public:
 	// SystemData::loadConfig, single threaded, before any system is built.
 	// Reads the configuration and indexes the snapshot. Does nothing when RomM is disabled.
-	static void prepare(pugi::xml_node& systemList);
+	static void prepare(const Utils::Xml::Node& systemList);
 
 	static bool isActive()
 	{
@@ -114,8 +117,6 @@ class RommCatalog
 
 	// Every system defined in es_systems (loaded or not), for the platform mapping
 	static std::set<std::string> getDefinedSystems();
-
-	static size_t getInjectedCount();
 
 	// Rom folder of a system (normalized like SystemData), "" if unknown
 	static std::string getSystemPath(const std::string& systemName);

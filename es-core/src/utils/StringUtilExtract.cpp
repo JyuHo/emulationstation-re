@@ -1,6 +1,6 @@
 #include "utils/StringUtil.h"
 
-#include <algorithm>
+#include "utils/RustText.h"
 
 namespace Utils
 {
@@ -18,28 +18,7 @@ namespace Utils
 		std::vector<std::string> extractStrings(const std::string& _string, const std::string& startDelimiter, const std::string& endDelimiter, bool keepDelimiter)
 		{
 			std::vector<std::string> ret;
-
-			if (!startDelimiter.empty() && !endDelimiter.empty())
-			{
-				size_t pos = 0;
-				while (pos != std::string::npos)
-				{
-					pos = _string.find(startDelimiter, pos);
-					if (pos == std::string::npos)
-						break;
-
-					auto end = _string.find(endDelimiter, pos + startDelimiter.size());
-					if (end == std::string::npos)
-						break;
-
-					std::string value = keepDelimiter ? _string.substr(pos, end - pos + endDelimiter.length()) : _string.substr(pos + startDelimiter.size(), end - (pos + startDelimiter.size()));
-					if (!value.empty())
-						ret.push_back(value);
-
-					pos = end + endDelimiter.size();
-				}
-			}
-
+			es_text_extract(RustText::view(_string), RustText::view(startDelimiter), RustText::view(endDelimiter), keepDelimiter, &ret, RustText::addItem);
 			return ret;
 		}
 	}   // namespace String

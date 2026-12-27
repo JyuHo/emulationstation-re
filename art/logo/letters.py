@@ -20,7 +20,12 @@ def COLON():
     s=T*1.05
     sq=lambda y:[(6,y),(6+s,y),(6+s,y+s),(6,y+s)]
     return [sq(H*0.32),sq(H-s)]
-GLYPHS={'E':(E,W),'S':(S,W),'R':(R,W+6),'-':(DASH,66),'e':(e,W),':':(COLON,6+T*1.05+6)}
+def O():
+    return [[(C,0),(W-C,0),(W,C),(W,H-C),(W-C,H),(C,H),(0,H-C),(0,C)],[(T,T),(W-T,T),(W-T,H-T),(T,H-T)]]
+def N(): return [[(0,0),(30,0),(W-T,72),(W-T,0),(W,0),(W,H),(W-30,H),(T,48),(T,H),(0,H)]]
+def L(): return [[(0,0),(T,0),(T,H-T),(W-T-8,H-T),(W-8,H),(C,H),(0,H-C)]]
+def I(): return [[(0,0),(T,0),(T,H),(0,H)]]
+GLYPHS={'E':(E,W),'S':(S,W),'R':(R,W+6),'-':(DASH,66),'e':(e,W),':':(COLON,6+T*1.05+6),'O':(O,W),'N':(N,W),'L':(L,W-8),'I':(I,T)}
 def word(txt, x, y, size, gap=16, skew=0.0, anchor='middle'):
     """Renvoie (d, largeur) ; size = hauteur des capitales en px, y = ligne de base."""
     k=size/H

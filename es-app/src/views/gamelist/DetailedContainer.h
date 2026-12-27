@@ -4,6 +4,8 @@
 #include "components/RatingComponent.h"
 #include "components/ScrollableContainer.h"
 #include "views/gamelist/BasicGameListView.h"
+#include "views/gamelist/GameBadges.h"
+#include "es_rust_details_motion.h"
 
 class VideoComponent;
 class ComponentGrid;
@@ -17,22 +19,6 @@ struct MdComponent
 
 	std::string labelid;
 	TextComponent* label;
-};
-
-struct MdImage
-{
-	MdImage(const std::string id, std::vector<MetaDataId> metaids)
-	{
-		this->id = id;
-		metaDataIds = metaids;
-		component = nullptr;
-	}
-
-	std::string id;
-
-	std::vector<MetaDataId> metaDataIds;
-
-	ImageComponent* component;
 };
 
 class DetailedContainer
@@ -88,12 +74,17 @@ class DetailedContainer
 		return mParent->isChild(cmp);
 	}
 
+	std::string mainPicture(FileData* file) const;
 	void updateDetailsForFolder(FolderData* folder);
+	void showFolderDescription(const std::vector<FileData*>& games);
+	void showFolderPictures(const std::vector<FileData*>& games);
+	std::string findGameExtras(FileData* file);
 	void updateFolderViewAmbiantProperties();
 
 	void disableComponent(GuiComponent* comp);
 
-	bool hasActivationStoryboard(GuiComponent* comp, bool checkActivate = true, bool checkDeactivate = false);
+	static EsStories storiesOf(GuiComponent* comp);
+	void fade(GuiComponent* comp, bool comes, int time);
 
 	bool anyComponentHasStoryBoard();
 	bool anyComponentHasStoryBoardRunning();
@@ -123,49 +114,14 @@ class DetailedContainer
 
 	ImageComponent* mFlag;
 
-	ImageComponent* mHidden;
-	ImageComponent* mNotHidden;
-
-	ImageComponent* mFavorite;
-	ImageComponent* mNotFavorite;
-
-	ImageComponent* mKidGame;
-	ImageComponent* mNotKidGame;
-
-	ImageComponent* mCheevos;
-	ImageComponent* mNotCheevos;
-
-	ImageComponent* mNetplay;
-	ImageComponent* mNotNetplay;
-
-	ImageComponent* mManual;
-	ImageComponent* mNoManual;
-
-	ImageComponent* mMap;
-	ImageComponent* mNoMap;
-
-	ImageComponent* mSaveState;
-	ImageComponent* mNoSaveState;
-
-	ImageComponent* mGunGame;
-	ImageComponent* mNotGunGame;
-
-	ImageComponent* mWheelGame;
-	ImageComponent* mNotWheelGame;
-
-	ImageComponent* mTrackballGame;
-	ImageComponent* mNotTrackballGame;
-
-	ImageComponent* mSpinnerGame;
-	ImageComponent* mNotSpinnerGame;
-
 	TextComponent mLblRating, mLblReleaseDate, mLblDeveloper, mLblPublisher, mLblGenre, mLblPlayers, mLblLastPlayed, mLblPlayCount, mLblGameTime, mLblFavorite;
 	TextComponent mDeveloper, mPublisher, mGenre, mPlayers, mPlayCount, mName, mGameTime, mTextFavorite;
 
 	RatingComponent mRating;
 	DateTimeComponent mReleaseDate, mLastPlayed;
 
-	std::vector<MdImage> mdImages;
+	std::vector<GamePicture> mPictures;
+	std::vector<GameBadge> mBadges;
 
 	std::vector<GuiComponent*> mThemeExtras;
 
@@ -187,11 +143,20 @@ class DetailedContainerHost
 	void onThemeChanged(const std::shared_ptr<ThemeData>& theme);
 	Vector3f getLaunchTarget(Vector2f* size = nullptr);
 
+	// Shows the selected game of a list, or none while it moves fast
+	template <typename List>
+	void follow(List& list, FileData* selected)
+	{
+		const bool isClearing = list.size() == 0 && list.getCursorIndex() == 0 && list.getScrollingVelocity() == 0;
+		updateControls(list.isScrolling() ? nullptr : selected, isClearing, list.getCursorIndex() - list.getLastCursor());
+	}
 	void updateControls(FileData* file, bool isClearing, int moveBy = 0);
 	void refreshMedia(FileData* file, const std::string& changedFile);
 	void update(int deltaTime);
 
   private:
+	void replace(int moveBy);
+
 	FileData* mActiveFile;
 
 	ISimpleGameListView* mParent;

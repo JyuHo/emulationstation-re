@@ -2,7 +2,7 @@
 // Built with -DES_TESTS=ON, run with ctest.
 
 #include "GameIdentity.h"
-#include "SaveStateConfigFile.h"
+#include "SaveStateLayouts.h"
 
 #include <chrono>
 #include <cstdio>
@@ -91,13 +91,6 @@ namespace
 		CHECK(GameIdentity::dolphinGameId(temp.path("game.gcz").string()).empty());
 	}
 
-	void testPs2Cnf()
-	{
-		CHECK(GameIdentity::parsePs2Serial("BOOT2 = cdrom0:\\SLUS_214.23;1\r\n") == "SLUS-21423");
-		CHECK(GameIdentity::parsePs2Serial("BOOT2=cdrom0:\\SLES_500.78;1\n") == "SLES-50078");
-		CHECK(GameIdentity::parsePs2Serial("VER=1.00\n").empty());
-	}
-
 	std::vector<unsigned char> ps2Iso(unsigned int rootSize)
 	{
 		const size_t sectorCount = 19;
@@ -143,7 +136,7 @@ namespace
 
 	void testStatePatterns()
 	{
-		auto pcsx2 = SaveStateConfig::Pcsx2();
+		auto pcsx2 = SaveStateLayouts::builtIn("pcsx2").at(0);
 		std::string rom;
 		int slot = -1;
 
@@ -152,7 +145,7 @@ namespace
 		CHECK(slot == 0);
 		CHECK(!pcsx2->matchSlotFile("SLUS-21423 (7EA439F5).00.p2s.backup", rom, slot));
 
-		auto dolphin = SaveStateConfig::Dolphin();
+		auto dolphin = SaveStateLayouts::builtIn("dolphin").at(0);
 		CHECK(dolphin->matchSlotFile("GALE01.s01", rom, slot));
 		CHECK(rom == "GALE01");
 		CHECK(slot == 1);
@@ -166,7 +159,6 @@ int main()
 	TempDir temp;
 
 	testDolphinIds(temp);
-	testPs2Cnf();
 	testPs2Iso(temp);
 	testStatePatterns();
 

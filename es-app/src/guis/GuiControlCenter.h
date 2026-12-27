@@ -2,7 +2,9 @@
 
 #include "ControlCenterSaveState.h"
 #include "GuiComponent.h"
+#include "es_rust_panel_state.h"
 
+#include <array>
 #include <functional>
 #include <memory>
 #include <string>
@@ -12,15 +14,22 @@ class ImageComponent;
 class TextComponent;
 
 // The side panel shown over a running game by ControlCenter: volume, save states, quit and
-// resume. It is drawn on the transparent ES window, so the game stays visible behind it.
+// resume. It is drawn on the transparent ES window, so the game stays visible behind it. What
+// the buttons do is decided in Rust (rust/es-utils/src/side_panel_state.rs).
 class GuiControlCenter : public GuiComponent
 {
   public:
-	GuiControlCenter(Window* window, const std::string& game, int volume, bool volumeAvailable,
-	    const std::vector<ControlCenterSaveState>& saveStates, bool saveStatesAvailable, bool saveStatesCreatable,
-	    bool saveStatesViaHotkey, const std::function<void(int)>& onVolume, const std::function<void()>& onQuit,
-	    const std::function<void(int)>& onLoadState, const std::function<void(int)>& onDeleteState,
-	    const std::function<void()>& onCreateState, const std::function<void(bool)>& onAwaitSave);
+	struct Actions
+	{
+		std::function<void(int)> volume;
+		std::function<void()> quit;
+		std::function<void(int)> loadState;
+		std::function<void(int)> deleteState;
+		std::function<void()> createState;
+		std::function<void(bool)> waitForSave;
+	};
+
+	GuiControlCenter(Window* window, const std::string& game, const EsPanelOptions& options, int volume, const std::vector<ControlCenterSaveState>& saveStates, const Actions& actions);
 	~GuiControlCenter() override = default;
 
 	bool input(InputConfig* config, Input input) override;
@@ -37,7 +46,7 @@ class GuiControlCenter : public GuiComponent
 
 	bool isAwaitingSave() const
 	{
-		return mAwaitingSave;
+		return mPanel.isWaiting;
 	}
 
 	void close()
@@ -50,146 +59,64 @@ class GuiControlCenter : public GuiComponent
 	}
 
   private:
-	enum class Row
-	{
-		Volume,
-		SaveStates,
-		Shortcuts,
-		Quit,
-		Resume
-	};
+	using Text = std::shared_ptr<TextComponent>;
+	using Image = std::shared_ptr<ImageComponent>;
 
-	enum class Page
+	struct MainRow
 	{
-		Main,
-		SaveStates,
-		Shortcuts
+		Text label;
+		Text value;         // on the right, or null
+		float labelShare;   // of the width
+		unsigned int valueColor;
 	};
-
+	struct SaveRow
+	{
+		Text text;
+		Image thumbnail;
+	};
 	struct Shortcut
 	{
-		std::string label;
-		std::vector<std::string> icons;
+		Text label;
+		std::vector<Image> buttons;
+	};
+	struct Memory
+	{
+		Text label;
+		Text value;
+		EsMemory usage = {};
 	};
 
-	static constexpr int VisibleSaveRows = 6;
+	void addRows();
+	void addShortcuts();
+	void addMemory(Memory& memory, const std::string& label);
 
-	int mainRowCount() const
-	{
-		return static_cast<int>(mMainRows.size());
-	}
-	bool canCreateState() const
-	{
-		return mSaveStatesCreatable || mSaveStatesViaHotkey;
-	}
-	int saveItemCount() const
-	{
-		return static_cast<int>(mSaveStates.size()) + (canCreateState() ? 1 : 0);
-	}
-	Row mainRowAt(int index) const
-	{
-		return mMainRows[index];
-	}
-	int visibleSaveRows() const;
-	int hintLineCount() const;
-	int shortcutCount() const
-	{
-		return static_cast<int>(mShortcuts.size());
-	}
-	void moveMain(int delta);
-	void moveSave(int delta);
-	void moveShortcuts(int delta);
-	void adjust(int delta);
-	void activate();
-	void openSavePage();
-	void openShortcutsPage();
-	void backToMain();
-	void loadSelectedState();
-	void cancelAwaitingSave();
-	void relayout();
+	void act(const EsPanelAnswer& answer);
+	void readMemory();
+
 	void refresh();
-	void refreshSaveRows();
-	void refreshStats();
+	void refreshLayout();
+	void refreshHeader();
+	void refreshMainRow(EsPanelRow row);
+	void refreshSaveRow(int seen);
+	void refreshShortcut(int index);
+	void refreshMemory(const Memory& memory, float y);
 
-	std::shared_ptr<TextComponent> mTitle;
-	std::shared_ptr<TextComponent> mGame;
-	std::shared_ptr<TextComponent> mVolumeLabel;
-	std::shared_ptr<TextComponent> mVolumeValue;
-	std::shared_ptr<TextComponent> mSaveStatesLabel;
-	std::shared_ptr<TextComponent> mSaveStatesCount;
-	std::shared_ptr<TextComponent> mShortcutsLabel;
-	std::shared_ptr<TextComponent> mRamLabel;
-	std::shared_ptr<TextComponent> mRamValue;
-	std::shared_ptr<TextComponent> mVramLabel;
-	std::shared_ptr<TextComponent> mVramValue;
-	std::shared_ptr<TextComponent> mQuit;
-	std::shared_ptr<TextComponent> mResume;
-	std::shared_ptr<TextComponent> mHint;
-	std::shared_ptr<TextComponent> mEmptyStates;
-	std::vector<std::shared_ptr<TextComponent>> mSaveRows;
-	std::vector<std::shared_ptr<ImageComponent>> mSaveThumbs;
-
-	std::vector<Shortcut> mShortcuts;
-	std::vector<std::shared_ptr<TextComponent>> mShortcutLabels;
-	std::vector<std::vector<std::shared_ptr<ImageComponent>>> mShortcutIcons;
-
+	EsPanel mPanel;
+	EsPanelLayout mLayout = {};
+	Actions mActions;
 	std::vector<ControlCenterSaveState> mSaveStates;
-	std::vector<Row> mMainRows;
 
-	std::function<void(int)> mOnVolume;
-	std::function<void()> mOnQuit;
-	std::function<void(int)> mOnLoadState;
-	std::function<void(int)> mOnDeleteState;
-	std::function<void()> mOnCreateState;
-	std::function<void(bool)> mOnAwaitSave;
+	Text mTitle;
+	Text mGame;
+	Text mHint;
+	Text mEmptyStates;
+	std::array<MainRow, 5> mMainRows;   // by EsPanelRow
+	std::array<SaveRow, ES_PANEL_SEEN_SAVES> mSaveRows;
+	std::vector<Shortcut> mShortcuts;
+	Memory mRam;
+	Memory mVram;
 
-	int mVolume;
-	int mRestoreVolume = 50;
-	bool mVolumeAvailable;
-	bool mSaveStatesAvailable;
-	bool mSaveStatesCreatable;
-	bool mSaveStatesViaHotkey;
-	bool mAwaitingSave = false;
+	int mStatsElapsed = 0;
 	bool mHotkeyDown = false;
 	bool mClosed = false;
-	bool mConfirmDelete = false;
-
-	Page mPage = Page::Main;
-	int mMainSelected = 0;
-	int mSaveSelected = 0;
-	int mSaveOffset = 0;
-	int mShortcutOffset = 0;
-	int mVisibleShortcutRows = 0;
-	int mStatsElapsed = 0;
-	int mRamPercent = 0;
-	int mVramPercent = 0;
-	bool mRamAvailable = false;
-	bool mVramAvailable = false;
-
-	float mPanelX = 0;
-	float mPanelY = 0;
-	float mPanelW = 0;
-	float mPanelH = 0;
-	float mPad = 0;
-	float mHeaderH = 0;
-	float mRowsY = 0;
-	float mRowH = 0;
-	float mFooterH = 0;
-	float mThumbW = 0;
-	float mThumbH = 0;
-	float mShortcutRowH = 0;
-	float mShortcutIconH = 0;
-	float mStatH = 0;
-	float mStatsTop = 0;
-	float mRamBarY = 0;
-	float mVramBarY = 0;
-	float mStatBarW = 0;
-
-	unsigned int mTextColor = 0xFFFFFFFF;
-	unsigned int mDimColor = 0x999999FF;
-	unsigned int mTitleColor = 0xFFFFFFFF;
-	unsigned int mHintColor = 0xFFFFFFB0;
-	unsigned int mWarningColor = 0xFF5A5AFF;
-	unsigned int mSelectedColor = 0xFFFFFFFF;
-	unsigned int mSelectorColor = 0xFFFFFF30;
 };

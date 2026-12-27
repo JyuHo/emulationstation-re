@@ -15,34 +15,15 @@
 #include "Log.h"
 #include "BindingManager.h"
 
-// buffer values for scrolling velocity (left, stopped, right)
-const int logoBuffersLeft[] = { -5, -2, -1 };
-const int logoBuffersRight[] = { 1, 2, 5 };
-
 void CarouselComponent::ensureLogos()
 {
-	if (mEntries.size() == 0)
-		return;
+	std::vector<int32_t> items;
+	updateItems();
+	es_carousel_prepared(state(), &items, [](void* out, int32_t item)
+	    { static_cast<std::vector<int32_t>*>(out)->push_back(item); });
 
-	int center = mCursor;
-	int logoCount = Math::min(mMaxLogoCount, (int)mEntries.size());
-	int bufferLeft = logoBuffersLeft[0];
-	int bufferRight = logoBuffersRight[0];
-
-	if (logoCount == 1)
-	{
-		bufferLeft = 0;
-		bufferRight = 0;
-	}
-
-	for (int i = center - logoCount / 2 + bufferLeft; i <= center + logoCount / 2 + bufferRight; i++)
-	{
-		int index = i % (int)mEntries.size();
-		if (index < 0)
-			index += (int)mEntries.size();
-
-		ensureLogo(mEntries.at(index));
-	}
+	for (const int32_t item : items)
+		ensureLogo(mEntries.at(item));
 }
 
 //  Render system carousel
@@ -61,7 +42,7 @@ void CarouselComponent::ensureLogo(IList<CarouselComponentData, IBindable*>::Ent
 		{
 			CarouselItemTemplate* templ = new CarouselItemTemplate(entry.name, mWindow);
 			templ->setScaleOrigin(0.0f);
-			templ->setSize(mLogoSize * mLogoScale);
+			templ->setSize(getLogoSize() * mOptions->scale);
 			templ->loadTemplatedChildren(&itemTemplate->second);
 
 			entry.data.logo = std::shared_ptr<GuiComponent>(templ);
@@ -110,15 +91,15 @@ void CarouselComponent::ensureLogo(IList<CarouselComponentData, IBindable*>::Ent
 		if (mImageSource != CarouselImageSource::TEXT && !marqueePath.empty() && Utils::FileSystem::exists(marqueePath))
 		{
 			ImageComponent* logo = new ImageComponent(mWindow, false, true);
-			logo->setMaxSize(mLogoSize * mLogoScale);
+			logo->setMaxSize(getLogoSize() * mOptions->scale);
 
 			if (mImageSource == CarouselImageSource::IMAGE)   // If it's of type image, it's probably the systemview
 				logo->setIsLinear(true);
 
 			logo->applyTheme(mTheme, mThemeViewName, mThemeLogoName, ThemeFlags::COLOR | ThemeFlags::ALIGNMENT | ThemeFlags::VISIBLE);   //  ThemeFlags::PATH |
-			logo->setImage(marqueePath, false, MaxSizeInfo(mLogoSize * mLogoScale), false);
+			logo->setImage(marqueePath, false, MaxSizeInfo(getLogoSize() * mOptions->scale), false);
 
-			if (mImageSource == CarouselImageSource::IMAGE && mSize.x() != mLogoSize.x() && mSize.y() != mLogoSize.y())
+			if (mImageSource == CarouselImageSource::IMAGE && mSize.x() != mOptions->logo[0] && mSize.y() != mOptions->logo[1])
 				logo->setRotateByTargetSize(true);
 
 			entry.data.logo = std::shared_ptr<GuiComponent>(logo);
@@ -127,10 +108,10 @@ void CarouselComponent::ensureLogo(IList<CarouselComponentData, IBindable*>::Ent
 		{
 			TextComponent* text = new TextComponent(mWindow, entry.name, Renderer::isSmallScreen() ? Font::get(FONT_SIZE_MEDIUM) : Font::get(FONT_SIZE_LARGE), 0x000000FF, ALIGN_CENTER);
 			text->setScaleOrigin(0.0f);
-			text->setSize(mLogoSize * mLogoScale);
+			text->setSize(getLogoSize() * mOptions->scale);
 			text->applyTheme(mTheme, mThemeViewName, mThemeLogoTextName, ThemeFlags::FONT_PATH | ThemeFlags::FONT_SIZE | ThemeFlags::COLOR | ThemeFlags::FORCE_UPPERCASE | ThemeFlags::LINE_SPACING | ThemeFlags::TEXT);
 
-			if (mType == CarouselType::VERTICAL || mType == CarouselType::VERTICAL_WHEEL)
+			if (isVertical())
 			{
 				text->setHorizontalAlignment(mLogoAlignment);
 				text->setVerticalAlignment(ALIGN_CENTER);
@@ -147,7 +128,7 @@ void CarouselComponent::ensureLogo(IList<CarouselComponentData, IBindable*>::Ent
 
 	entry.data.logo->updateBindings(entry.object);
 
-	if (mType == CarouselType::VERTICAL || mType == CarouselType::VERTICAL_WHEEL)
+	if (isVertical())
 	{
 		if (mLogoAlignment == ALIGN_LEFT)
 			entry.data.logo->setOrigin(0, 0.5);
@@ -166,7 +147,7 @@ void CarouselComponent::ensureLogo(IList<CarouselComponentData, IBindable*>::Ent
 			entry.data.logo->setOrigin(0.5, 0.5);
 	}
 
-	Vector2f denormalized = mLogoSize * entry.data.logo->getOrigin();
+	Vector2f denormalized = getLogoSize() * entry.data.logo->getOrigin();
 	entry.data.logo->setPosition(denormalized.x(), denormalized.y(), 0.0);
 
 	mAnyLogoHasScaleStoryboard = entry.data.logo->storyBoardExists("deactivate", "scale") ||

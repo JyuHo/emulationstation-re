@@ -2,7 +2,6 @@
 #include "SystemData.h"
 #include "FileData.h"
 #include "utils/StringUtil.h"
-#include <regex>
 #include "Log.h"
 
 #include <time.h>
