@@ -1339,9 +1339,6 @@ if(ES_TESTS)
     add_executable(es-core-http-request-tests
         ${CMAKE_SOURCE_DIR}/es-core/tests/http_request_tests.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/HttpReq.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/HttpReqDecode.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/HttpReqPerform.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/HttpReqUtils.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/Paths.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsConfig.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsLookup.cpp
@@ -1355,8 +1352,8 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
         ${ES_STRINGUTIL_SOURCES})
     target_include_directories(es-core-http-request-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src ${CURL_INCLUDE_DIR})
-    target_link_libraries(es-core-http-request-tests PRIVATE es-rust SDL3::SDL3 ${CURL_LIBRARIES})
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-core-http-request-tests PRIVATE es-rust SDL3::SDL3)
     add_test(NAME es-core-http-request-tests COMMAND es-core-http-request-tests)
 
     add_executable(es-core-full-disk-tests

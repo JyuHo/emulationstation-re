@@ -112,7 +112,7 @@ pub unsafe extern "C" fn es_disk_walk(
     disk::walk(unsafe { folder.get() }, hidden, cache, &mut add);
 }
 
-fn changer(use_cache: bool) -> Changer<'static> {
+pub(crate) fn changer(use_cache: bool) -> Changer<'static> {
     Changer {
         cache: use_cache.then(|| &*CACHE),
     }

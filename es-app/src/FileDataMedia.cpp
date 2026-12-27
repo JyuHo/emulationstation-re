@@ -42,6 +42,7 @@
 #include <algorithm>
 #include <chrono>
 #include <filesystem>
+#include <fstream>
 #include <mutex>
 #include "LangParser.h"
 #include "resources/ResourceManager.h"

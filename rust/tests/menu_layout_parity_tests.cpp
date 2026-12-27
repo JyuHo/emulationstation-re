@@ -166,7 +166,8 @@ namespace
 			buttonWidth = std::max(buttonWidth, width);
 		const float each = buttonHeight + down / 2;
 		const float columnWidth = buttonWidth + across;
-		const float columnHeight = each * (float)widths.size() + down / 2;
+		const float buttonsHeight = each * (float)widths.size();
+		const float columnHeight = buttonsHeight + down / 2;
 		const EsMenuButtons column = es_menu_button_column(screen, { widths.data(), widths.size() }, buttonHeight);
 		check(column.width == buttonWidth && column.size[0] == columnWidth && column.size[1] == columnHeight, "column of buttons");
 	}

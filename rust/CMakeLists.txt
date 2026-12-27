@@ -28,7 +28,7 @@ add_custom_target(es-rust-build
 add_library(es-rust INTERFACE)
 add_dependencies(es-rust es-rust-build)
 target_include_directories(es-rust INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/es-ffi/include)
-target_link_libraries(es-rust INTERFACE ${ES_RUST_LIBRARY})
+target_link_libraries(es-rust INTERFACE ${ES_RUST_LIBRARY} ${CURL_LIBRARIES})
 
 if(ES_TESTS)
     # The old code of the parity tests is the last one to need it
@@ -538,6 +538,27 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-rust-services-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-services-parity-tests COMMAND es-rust-services-parity-tests)
+
+    add_executable(es-rust-http-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/http_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldHttpReq.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/HttpReq.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/Paths.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/PathsConfig.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/PathsLookup.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemArchive.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemCache.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemDirectory.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemPath.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemRelative.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemStat.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/ZipFile.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-http-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src ${CURL_INCLUDE_DIR})
+    target_link_libraries(es-rust-http-parity-tests PRIVATE es-rust SDL3::SDL3)
+    add_test(NAME es-rust-http-parity-tests COMMAND es-rust-http-parity-tests)
 
     add_executable(es-rust-files-json-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/files_json_parity_tests.cpp
