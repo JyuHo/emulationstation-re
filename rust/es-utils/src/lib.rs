@@ -154,6 +154,7 @@ pub mod rating;
 pub mod rectangle;
 pub mod release;
 pub mod replace;
+pub mod rom_folders;
 pub mod romm;
 pub mod romm_bios;
 pub mod romm_client;

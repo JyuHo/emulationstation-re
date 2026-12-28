@@ -115,4 +115,11 @@ if (-not (Select-String -Quiet 'WindowsLayout: RomsFolder follows the usual fold
 if ((Test-Path screen-test\ROMs) -or (Test-Path screen-test\decorations) -or (Test-Path screen-test\cores) -or (Test-Path screen-test\emulators\a) -or -not (Test-Path screen-test\library\roms\nes\Old.nes) -or -not (Test-Path screen-test\media\decorations\mine\readme.txt) -or -not (Test-Path screen-test\library\saves\old.srm) -or -not (Test-Path screen-test\emulators\standalone\a\a.exe) -or -not (Test-Path screen-test\emulators\cores\core.so)) { throw 'The former folders were not moved' }
 if (((Get-Content screen-test\saves\snes\same.srm -Raw).Trim() -ne 'former') -or ((Get-Content screen-test\library\saves\snes\same.srm -Raw).Trim() -ne 'current')) { throw 'A conflicting file was overwritten' }
 if (-not (Select-String -Quiet 'WindowsLayout: saves -> library/saves' $log)) { throw 'The conflicting file was not logged' }
+
+# Every system folder of rom_folders.txt is created in the games folder
+$romFolders = @(Get-Content -LiteralPath 'screen-test\runtime\data\rom_folders.txt' | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') } | Select-Object -Unique)
+if ($romFolders.Count -eq 0) { throw 'rom_folders.txt is missing or empty in runtime\data' }
+$missingFolders = @($romFolders | Where-Object { -not (Test-Path -LiteralPath "screen-test\library\roms\$_" -PathType Container) })
+if ($missingFolders.Count -gt 0) { throw "System folders missing in library\roms: $($missingFolders -join ', ')" }
+Write-Host "$($romFolders.Count) system folders created in library\roms"
 Get-ChildItem -Directory screen-test | ForEach-Object { Write-Host "folder $($_.Name)" }
