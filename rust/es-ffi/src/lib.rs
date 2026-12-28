@@ -47,6 +47,7 @@ mod frame_probe;
 mod frame_widget;
 mod game_details;
 mod game_filters;
+mod game_hashes;
 mod game_id;
 mod game_medias;
 mod game_name;

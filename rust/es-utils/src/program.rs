@@ -101,6 +101,36 @@ pub fn run(
     child.wait().ok()?.code()
 }
 
+/// Runs a program and gives what it writes, piece by piece, without its errors. Returns its exit code, or
+/// nothing when it could not be started or was killed.
+pub fn read(
+    program: &Path,
+    arguments: &[&std::ffi::OsStr],
+    mut on_piece: impl FnMut(&[u8]),
+) -> Option<i32> {
+    let mut command = Command::new(program);
+    command
+        .args(arguments)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null());
+    hide_window(&mut command);
+    let mut child = command.spawn().ok()?;
+    let mut output = child.stdout.take()?;
+    let mut buffer = vec![0; 64 * 1024];
+    let is_whole = loop {
+        match output.read(&mut buffer) {
+            Ok(0) => break true,
+            Ok(length) => on_piece(&buffer[..length]),
+            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => {}
+            Err(_) => break false,
+        }
+    };
+    drop(output);
+    let code = child.wait().ok()?.code()?;
+    is_whole.then_some(code)
+}
+
 #[cfg(all(test, unix))]
 mod tests {
     use super::*;
@@ -130,5 +160,12 @@ mod tests {
         );
         assert_eq!(shell(script, false).1.len(), 3);
         assert_eq!(run(Path::new("no-such-program"), &[], false, |_| ()), None);
+
+        let mut output = Vec::new();
+        let arguments =
+            ["-c", "printf 'a\\n\\n\\0b'; echo error >&2; exit 2"].map(std::ffi::OsStr::new);
+        let code = read(Path::new("sh"), &arguments, |piece| output.extend(piece));
+        assert_eq!((code, &output[..]), (Some(2), &b"a\n\n\0b"[..]));
+        assert_eq!(read(Path::new("no-such-program"), &[], |_| ()), None);
     }
 }

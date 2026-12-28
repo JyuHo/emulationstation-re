@@ -2,6 +2,8 @@
 #include "system/SystemServices.h"
 #include <atomic>
 #include "ApiSystem.h"
+#include "es_rust_game_hashes.h"
+#include "utils/RustText.h"
 #include "Settings.h"
 #include "Log.h"
 #include "HttpReq.h"
@@ -37,138 +39,29 @@
 #include "ApiSystemScripts.h"
 */
 
-// NOLINTNEXTLINE(performance-unnecessary-value-param)
-// Hash helpers accept plain files and zip entries, so the scrapers can verify
-// a ROM without extracting the whole archive first.
+// The hash of a game, or of the only file of its archive with `fromZipContents` (rust/es-utils/src/game_hashes.rs)
 // NOLINTNEXTLINE(performance-unnecessary-value-param)
 std::string ApiSystem::getMD5(const std::string fileName, bool fromZipContents)
 {
 	LOG(LogDebug) << "getMD5 >> " << fileName;
 
-	// 7za x -so test.7z | md5sum
-	std::string ext = Utils::String::toLower(Utils::FileSystem::getExtension(fileName));
-	if (ext == ".zip" && fromZipContents)
-	{
-		Utils::Zip::ZipFile file;
-		if (file.load(fileName))
-		{
-			std::string romName;
+	std::string md5;
+	es_game_md5(Utils::RustText::view(fileName), fromZipContents, &md5, Utils::RustText::append);
 
-			for (const auto& name : file.namelist())
-			{
-				if (Utils::FileSystem::getExtension(name) != ".txt" && !Utils::String::endsWith(name, "/"))
-				{
-					if (!romName.empty())
-					{
-						romName = "";
-						break;
-					}
-
-					romName = name;
-				}
-			}
-
-			if (!romName.empty())
-				return file.getFileMd5(romName);
-		}
-	}
-
-	if (fromZipContents && ext == ".7z")
-	{
-		auto cmd = getSevenZipCommand() + " x -so " + Utils::String::shellQuote(fileName) + " | md5sum";
-		auto ret = executeEnumerationScript(cmd);
-		if (ret.size() == 1 && ret.cbegin()->length() >= 32)
-			return ret.cbegin()->substr(0, 32);
-	}
-
-	std::string contentFile = fileName;
-	std::string ret;
-	std::string tmpZipDirectory;
-
-	if (fromZipContents && ext == ".7z")
-	{
-		tmpZipDirectory = Utils::FileSystem::combine(Utils::FileSystem::getTempPath(), Utils::FileSystem::getStem(fileName));
-		Utils::FileSystem::deleteDirectoryFiles(tmpZipDirectory);
-
-		if (unzipFile(fileName, tmpZipDirectory))
-		{
-			auto fileList = Utils::FileSystem::getDirContent(tmpZipDirectory, true);
-
-			std::vector<std::string> res;
-			// NOLINTNEXTLINE(performance-unnecessary-value-param)
-			std::copy_if(fileList.cbegin(), fileList.cend(), std::back_inserter(res), [](const std::string file)
-			    { return Utils::FileSystem::getExtension(file) != ".txt"; });
-
-			if (res.size() == 1)
-				contentFile = *res.cbegin();
-		}
-
-		// if there's no file or many files ? get md5 of archive
-	}
-
-	ret = Utils::FileSystem::getFileMd5(contentFile);
-
-	if (!tmpZipDirectory.empty())
-		Utils::FileSystem::deleteDirectoryFiles(tmpZipDirectory, true);
-
-	LOG(LogDebug) << "getMD5 << " << ret;
-
-	return ret;
+	LOG(LogDebug) << "getMD5 << " << md5;
+	return md5;
 }
 
 // NOLINTNEXTLINE(performance-unnecessary-value-param)
-std::string ApiSystem::getCRC32(std::string fileName, bool fromZipContents)
+std::string ApiSystem::getCRC32(const std::string fileName, bool fromZipContents)
 {
 	LOG(LogDebug) << "getCRC32 >> " << fileName;
 
-	std::string ext = Utils::String::toLower(Utils::FileSystem::getExtension(fileName));
+	std::string crc;
+	es_game_crc32(Utils::RustText::view(fileName), fromZipContents, &crc, Utils::RustText::append);
 
-	if (ext == ".7z" && fromZipContents)
-	{
-		LOG(LogDebug) << "getCRC32 is using 7z";
-
-		std::string fn = Utils::FileSystem::getFileName(fileName);
-		auto cmd = getSevenZipCommand() + " l -slt " + Utils::String::shellQuote(fileName);
-		auto lines = executeEnumerationScript(cmd);
-		for (std::string all : lines)
-		{
-			size_t idx = all.find("CRC = ");
-			if (idx != std::string::npos)
-				return all.substr(idx + 6);
-			else if (all.find(fn) == (all.size() - fn.size()) && all.length() > 8 && all[9] == ' ')
-				return all.substr(0, 8);
-		}
-	}
-	else if (ext == ".zip" && fromZipContents)
-	{
-		LOG(LogDebug) << "getCRC32 is using ZipFile";
-
-		Utils::Zip::ZipFile file;
-		if (file.load(fileName))
-		{
-			std::string romName;
-
-			for (const auto& name : file.namelist())
-			{
-				if (Utils::FileSystem::getExtension(name) != ".txt" && !Utils::String::endsWith(name, "/"))
-				{
-					if (!romName.empty())
-					{
-						romName = "";
-						break;
-					}
-
-					romName = name;
-				}
-			}
-
-			if (!romName.empty())
-				return file.getFileCrc(romName);
-		}
-	}
-
-	LOG(LogDebug) << "getCRC32 is using fileBuffer";
-	return Utils::FileSystem::getFileCrc32(fileName);
+	LOG(LogDebug) << "getCRC32 << " << crc;
+	return crc;
 }
 
 // NOLINTNEXTLINE(performance-unnecessary-value-param)
@@ -224,7 +117,9 @@ bool ApiSystem::unzipFile(const std::string fileName, const std::string destFold
 
 	LOG(LogDebug) << "unzipFile is using 7z";
 
-	std::string cmd = getSevenZipCommand() + " x " + Utils::String::shellQuote(Utils::FileSystem::getPreferredPath(fileName)) + " -y -o" + Utils::String::shellQuote(Utils::FileSystem::getPreferredPath(destFolder));
+	std::string cmd;
+	es_seven_zip(&cmd, Utils::RustText::append);
+	cmd += " x " + Utils::String::shellQuote(Utils::FileSystem::getPreferredPath(fileName)) + " -y -o" + Utils::String::shellQuote(Utils::FileSystem::getPreferredPath(destFolder));
 	bool ret = executeScript(cmd);
 	LOG(LogDebug) << "unzipFile <<";
 	return ret;

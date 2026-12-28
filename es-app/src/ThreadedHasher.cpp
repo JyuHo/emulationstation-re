@@ -1,4 +1,6 @@
 #include "ThreadedHasher.h"
+#include "es_rust_game_hashes.h"
+#include "utils/RustText.h"
 #include "Window.h"
 #include "FileData.h"
 #include "components/AsyncNotificationComponent.h"
@@ -212,7 +214,7 @@ void ThreadedHasher::start(Window* window, HasherType type, bool forceAllGames, 
 				continue;
 
 			bool netPlay = takeNetplay && (forceAllGames || file->getMetadata(MetaDataId::Crc32).empty());
-			bool cheevos = takeCheevos && (forceAllGames || file->getMetadata(MetaDataId::CheevosHash).empty());
+			bool cheevos = takeCheevos && (forceAllGames || !es_is_known_md5(Utils::RustText::view(file->getMetadata(MetaDataId::CheevosHash))));
 
 			if (cheevos)
 			{

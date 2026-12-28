@@ -1,4 +1,6 @@
 #include "FileData.h"
+#include "es_rust_game_hashes.h"
+#include "utils/RustText.h"
 #include "ControlCenter.h"
 #include "GameLauncher.h"
 #include "HotkeyExitWatcher.h"
@@ -87,7 +89,7 @@ void FileData::checkMd5(bool force)
 		return;
 	}
 
-	if (!force && !getMetadata(MetaDataId::Md5).empty())
+	if (!force && es_is_known_md5(Utils::RustText::view(getMetadata(MetaDataId::Md5))))
 		return;
 
 	if (isRemote())   // nothing on disk to hash yet
@@ -113,7 +115,7 @@ void FileData::checkCheevosHash(bool force)
 		return;
 	}
 
-	if (!force && !getMetadata(MetaDataId::CheevosHash).empty())
+	if (!force && es_is_known_md5(Utils::RustText::view(getMetadata(MetaDataId::CheevosHash))))
 		return;
 
 	if (isRemote())   // nothing on disk to hash yet
