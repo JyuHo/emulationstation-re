@@ -52,6 +52,7 @@ pub struct Functions {
 
     screen: unsafe extern "C" fn() -> Size,
     saves_memory: unsafe extern "C" fn() -> bool,
+    reads_later: unsafe extern "C" fn() -> bool,
     max_memory: unsafe extern "C" fn() -> usize,
     home: unsafe extern "C" fn(out: *mut c_void, append: Append),
     cache: unsafe extern "C" fn(out: *mut c_void, append: Append),
@@ -270,6 +271,7 @@ struct Key {
 /// All the pictures of ES.
 #[derive(Clone)]
 pub struct Store {
+    functions: Functions,
     all: Arc<texture_store::Store<Functions>>,
     shared: Rc<Shared<Key, Shown>>,
 }
@@ -345,6 +347,29 @@ impl Library for Store {
             is_shared: true,
         })
     }
+
+    fn picture(&self, path: &[u8], is_smooth: bool, limit: Option<Limit>) -> Shown {
+        // SAFETY: guaranteed by the caller of `es_textures_open`
+        let is_read_later = unsafe { (self.functions.reads_later)() };
+        self.share(&Asked {
+            path,
+            group: b"",
+            options: Options {
+                is_repeated: false,
+                is_smooth,
+                // The files of ES do not leave the memory
+                is_kept: path.starts_with(b":"),
+                is_read_later,
+            },
+            limit,
+            is_shared: true,
+        })
+    }
+
+    fn screen(&self) -> es_utils::component::Pair {
+        let (width, height) = Host::screen(&self.functions);
+        [width as f32, height as f32]
+    }
 }
 
 /// # Safety
@@ -353,6 +378,7 @@ impl Library for Store {
 #[no_mangle]
 pub unsafe extern "C" fn es_textures_open(functions: &Functions) -> *mut Store {
     Box::into_raw(Box::new(Store {
+        functions: *functions,
         all: texture_store::Store::new(*functions),
         shared: Rc::default(),
     }))

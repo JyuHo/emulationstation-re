@@ -1,83 +1,61 @@
+// The buttons and the mouse of a SliderComponent.
 #include "components/SliderComponent.h"
-#include "es_rust.h"
 
-#include "resources/Font.h"
-#include "LocaleES.h"
+#include "es_rust_controls.h"
+#include "renderers/Renderer.h"
+#include "InputConfig.h"
 #include "Window.h"
-#include "utils/HtmlColor.h"
-
-#define MOVE_REPEAT_DELAY 500
-#define MOVE_REPEAT_RATE 40
 
 bool SliderComponent::input(InputConfig* config, Input input)
 {
 	const bool isRight = config->isMappedLike("right", input);
-	if (isRight || config->isMappedLike("left", input))
+	if (!isRight && !config->isMappedLike("left", input))
+		return GuiComponent::input(config, input);
+
+	es_slider_release(state());
+	bool isChanged = false;
+	if (input.value && es_slider_press(state(), isRight, &isChanged))
 	{
-		mMoveRate = 0;
-		mMoveAccumulator = -MOVE_REPEAT_DELAY;
-
-		// Nothing is on the left of AUTO
-		if (input.value && (isRight || !mIsAutoMode || !getAuto()))
-		{
-			const EsSlider slider = getSlider();
-			setValue(es_slider_moved(&slider, isRight, false));
-			mMoveRate = isRight ? mSingleIncrement : -mSingleIncrement;
-			sayValue();
-		}
-
-		return input.value;
+		if (isChanged)
+			onValueChanged();
+		sayValue();
 	}
-
-	return GuiComponent::input(config, input);
+	return input.value;
 }
 
 bool SliderComponent::hitTest(int x, int y, Transform4x4f& parentTransform, std::vector<GuiComponent*>* pResult)
 {
-	auto ret = false;   // GuiComponent::hitTest(x, y, parentTransform, pResult);
+	Transform4x4f place = getTransform() * parentTransform;
+	mScreenX = place.translation().x();
 
-	auto trans = getTransform() * parentTransform;
-
-	mScreenX = trans.translation().x();
-
-	if (mKnob.hitTest(x, y, trans, pResult))
+	float knob[4];
+	mIsKnobHot = false;
+	if (isVisible() && es_slider_knob(state(), knob))
 	{
-		if (pResult)
-			pResult->push_back(this);
-
-		mIsKnobHot = true;
+		place.translate(Vector3f(knob[0], knob[1], 0));
+		mIsKnobHot = x != -1 && y != -1 && Renderer::getScreenRect(place, Vector2f(knob[2], knob[3]), true).contains(x, y);
 	}
 
-	return ret || mIsKnobHot;
+	if (mIsKnobHot && pResult != nullptr)
+		pResult->push_back(this);
+	return mIsKnobHot;
 }
 
-bool SliderComponent::onMouseClick(int button, bool pressed, int x, int y)
+bool SliderComponent::onMouseClick(int button, bool pressed, int /*x*/, int /*y*/)
 {
-	if (button == 1)
-	{
-		if (pressed)
-		{
-			if (mIsKnobHot)
-				mWindow->setMouseCapture(this);
-		}
-		else if (mWindow->hasMouseCapture(this))
-			mWindow->releaseMouseCapture();
+	if (button != 1)
+		return false;
 
-		return mWindow->hasMouseCapture(this);
-	}
+	if (!pressed && mWindow->hasMouseCapture(this))
+		mWindow->releaseMouseCapture();
+	else if (pressed && mIsKnobHot)
+		mWindow->setMouseCapture(this);
 
-	return false;
+	return mWindow->hasMouseCapture(this);
 }
 
-void SliderComponent::onMouseMove(int x, int y)
+void SliderComponent::onMouseMove(int x, int /*y*/)
 {
-	if (!mWindow->hasMouseCapture(this))
-		return;
-
-	float lineLength = mSize.x() - mKnob.getSize().x() - (mValueCache ? mValueCache->metrics.size.x() + 4 : 0);
-	if (lineLength == 0)
-		return;
-
-	const EsSlider slider = getSlider();
-	setValue(es_slider_at(&slider, x - mScreenX, lineLength));
+	if (mWindow->hasMouseCapture(this) && es_slider_drag(state(), x - mScreenX))
+		onValueChanged();
 }

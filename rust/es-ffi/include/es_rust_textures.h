@@ -46,6 +46,7 @@ extern "C"
 
 		EsPixels (*screen)();
 		bool (*savesMemory)();
+		bool (*readsLater)();   // the pictures of the themes are read by a thread
 		size_t (*maxMemory)();   // in bytes
 		void (*home)(void* out, EsAppend append);
 		void (*cache)(void* out, EsAppend append);

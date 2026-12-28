@@ -2,53 +2,44 @@
 #ifndef ES_CORE_COMPONENTS_SWITCH_COMPONENT_H
 #define ES_CORE_COMPONENTS_SWITCH_COMPONENT_H
 
-#include "components/ImageComponent.h"
-#include "GuiComponent.h"
+#include "components/RustComponent.h"
 
-// A very simple "on/off" switch.
-// Should hopefully be switched to use images instead of text in the future.
-class SwitchComponent : public GuiComponent
+#include <functional>
+
+// A choice between yes, no, and sometimes "auto". It is written in Rust: rust/es-utils/src/switch_widget.rs
+class SwitchComponent : public RustComponent
 {
-public:
-	SwitchComponent(Window* window, bool state = false, bool hasAuto = false, bool autoState = false);
+  public:
+	explicit SwitchComponent(Window* window, bool state = false, bool hasAuto = false, bool autoState = false);
 
 	bool input(InputConfig* config, Input input) override;
-	void render(const Transform4x4f& parentTrans) override;
 	void onSizeChanged() override;
-	void onOpacityChanged() override;
 
 	bool getState() const;
 	void setState(bool state);
 	std::string getValue() const override;
-	void setValue(const std::string& statestring) override;
-	bool changed();
+	void setValue(const std::string& value) override;
+	bool changed() const;
 
 	bool hasAuto() const;
 	void setHasAuto(bool hasAuto);
 	bool getAutoState() const;
-	void setAutoState(bool bAuto);
+	void setAutoState(bool isAuto);
 
 	std::vector<HelpPrompt> getHelpPrompts() override;
 
 	void setColor(unsigned int color) override;
 
-	inline void setOnChangedCallback(const std::function<void()>& callback) {
+	void setOnChangedCallback(const std::function<void()>& callback)
+	{
 		mOnChangedCallback = callback;
 	}
 
-private:
-	void onStateChanged();
-	void sayState();
-	void updateAutoImage();
+  private:
+	void onStateChanged() const;
+	void sayState() const;
 
-	ImageComponent mImage;
-	bool mState;
-	bool mInitialState;
-	bool mHasAuto;
-	bool mAutoState;
-	bool mInitialAutoState;
-
-	std::function<void()> mOnChangedCallback; 
+	std::function<void()> mOnChangedCallback;
 };
 
-#endif // ES_CORE_COMPONENTS_SWITCH_COMPONENT_H
+#endif   // ES_CORE_COMPONENTS_SWITCH_COMPONENT_H

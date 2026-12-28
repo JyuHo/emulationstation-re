@@ -65,6 +65,10 @@ class Font
 	void reload();
 
 	bool isSame(const Font& other) const;
+	const EsFont* rust() const   // for the components that are written in Rust
+	{
+		return mFont;
+	}
 	int getSize() const;
 	inline const std::string& getPath() const { return mPath; }
 
