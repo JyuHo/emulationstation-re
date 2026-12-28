@@ -183,10 +183,6 @@ class SystemData : public IKeyboardMapContainer, public IBindable
 	{
 		return std::find(sSystemVector.cbegin(), sSystemVector.cend(), this);
 	};
-	inline std::vector<SystemData*>::const_reverse_iterator getRevIterator() const
-	{
-		return std::find(sSystemVector.crbegin(), sSystemVector.crend(), this);
-	};
 	inline bool isCollection()
 	{
 		return mIsCollectionSystem;
@@ -342,7 +338,9 @@ class SystemData : public IKeyboardMapContainer, public IBindable
 
   private:
 	std::string getKeyboardMappingFilePath();
+	SystemData* getNeighbor(bool isAfter) const;
 	static void createGroupedSystems();
+	static SystemData* createGroup(const std::string& name, const SystemData* firstChild);
 
 	size_t mGameListHash;
 

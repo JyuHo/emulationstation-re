@@ -530,6 +530,12 @@ if(ES_TESTS)
     target_link_libraries(es-rust-game-tree-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-game-tree-parity-tests COMMAND es-rust-game-tree-parity-tests)
 
+    add_executable(es-rust-system-groups-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/system_groups_parity_tests.cpp)
+    target_include_directories(es-rust-system-groups-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-system-groups-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-system-groups-parity-tests COMMAND es-rust-system-groups-parity-tests)
+
     add_executable(es-rust-names-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/names_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/StateNames.cpp
