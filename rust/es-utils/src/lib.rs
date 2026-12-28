@@ -134,6 +134,7 @@ pub mod numbers;
 pub mod online;
 pub mod option_menus;
 pub mod os;
+pub mod overlay_pixels;
 pub mod pad;
 pub mod pad_config;
 pub mod pad_files;

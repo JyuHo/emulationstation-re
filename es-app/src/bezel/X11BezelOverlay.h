@@ -8,20 +8,20 @@
 
 // A borderless, input-transparent window that draws a decoration PNG over a full-screen
 // standalone emulator. X11 only, including Xwayland; create() returns null elsewhere.
-class X11BezelOverlay
+class BezelOverlay
 {
   public:
-	static std::unique_ptr<X11BezelOverlay> create(const std::filesystem::path& image);
-	~X11BezelOverlay();
+	static std::unique_ptr<BezelOverlay> create(const std::filesystem::path& image);
+	~BezelOverlay();
 
-	X11BezelOverlay(const X11BezelOverlay&) = delete;
-	X11BezelOverlay& operator=(const X11BezelOverlay&) = delete;
+	BezelOverlay(const BezelOverlay&) = delete;
+	BezelOverlay& operator=(const BezelOverlay&) = delete;
 
 	void setVisible(bool visible);
 
   private:
 	struct Impl;
-	explicit X11BezelOverlay(std::unique_ptr<Impl> impl);
+	explicit BezelOverlay(std::unique_ptr<Impl> impl);
 
 	std::unique_ptr<Impl> mImpl;
 };

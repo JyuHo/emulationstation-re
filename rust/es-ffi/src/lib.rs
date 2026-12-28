@@ -109,6 +109,7 @@ mod notifications;
 mod numbers;
 mod online;
 mod option_menus;
+mod overlay_pixels;
 mod pad;
 mod pad_config;
 mod pad_files;

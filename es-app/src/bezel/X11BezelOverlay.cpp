@@ -31,7 +31,7 @@ namespace
 	{
 		sX11Error = true;
 		if (display == sErrorDisplay)
-			LOG(LogWarning) << "X11BezelOverlay: X error " << static_cast<int>(event->error_code)
+			LOG(LogWarning) << "BezelOverlay: X error " << static_cast<int>(event->error_code)
 			                << " (request " << static_cast<int>(event->request_code) << ")";
 		return 0;
 	}
@@ -57,7 +57,7 @@ namespace
 }   // namespace
 #endif
 
-struct X11BezelOverlay::Impl
+struct BezelOverlay::Impl
 {
 #ifdef ES_HAVE_X11
 	Display* display = nullptr;
@@ -67,7 +67,7 @@ struct X11BezelOverlay::Impl
 };
 
 #ifdef ES_HAVE_X11
-std::unique_ptr<X11BezelOverlay> X11BezelOverlay::create(const std::filesystem::path& image)
+std::unique_ptr<BezelOverlay> BezelOverlay::create(const std::filesystem::path& image)
 {
 	if (::getenv("DISPLAY") == nullptr)
 		return nullptr;
@@ -75,7 +75,7 @@ std::unique_ptr<X11BezelOverlay> X11BezelOverlay::create(const std::filesystem::
 	std::vector<char> bytes = Utils::FileSystem::readAllBytes(image.string());
 	if (bytes.empty())
 	{
-		LOG(LogWarning) << "X11BezelOverlay: cannot read " << image;
+		LOG(LogWarning) << "BezelOverlay: cannot read " << image;
 		return nullptr;
 	}
 
@@ -85,7 +85,7 @@ std::unique_ptr<X11BezelOverlay> X11BezelOverlay::create(const std::filesystem::
 	    reinterpret_cast<const unsigned char*>(bytes.data()), bytes.size(), imageWidth, imageHeight);
 	if (rgba == nullptr || imageWidth == 0 || imageHeight == 0)
 	{
-		LOG(LogWarning) << "X11BezelOverlay: cannot decode " << image;
+		LOG(LogWarning) << "BezelOverlay: cannot decode " << image;
 		delete[] rgba;
 		return nullptr;
 	}
@@ -94,7 +94,7 @@ std::unique_ptr<X11BezelOverlay> X11BezelOverlay::create(const std::filesystem::
 	Display* display = XOpenDisplay(nullptr);
 	if (display == nullptr)
 	{
-		LOG(LogWarning) << "X11BezelOverlay: no X11 display";
+		LOG(LogWarning) << "BezelOverlay: no X11 display";
 		return nullptr;
 	}
 
@@ -105,7 +105,7 @@ std::unique_ptr<X11BezelOverlay> X11BezelOverlay::create(const std::filesystem::
 	const Atom compositor = XInternAtom(display, "_NET_WM_CM_S0", False);
 	if (XGetSelectionOwner(display, compositor) == None)
 	{
-		LOG(LogWarning) << "X11BezelOverlay: no compositing manager";
+		LOG(LogWarning) << "BezelOverlay: no compositing manager";
 		XSetErrorHandler(previousHandler);
 		XCloseDisplay(display);
 		return nullptr;
@@ -114,7 +114,7 @@ std::unique_ptr<X11BezelOverlay> X11BezelOverlay::create(const std::filesystem::
 	XVisualInfo visualInfo;
 	if (!XMatchVisualInfo(display, DefaultScreen(display), 32, TrueColor, &visualInfo))
 	{
-		LOG(LogWarning) << "X11BezelOverlay: no 32-bit ARGB visual";
+		LOG(LogWarning) << "BezelOverlay: no 32-bit ARGB visual";
 		XSetErrorHandler(previousHandler);
 		XCloseDisplay(display);
 		return nullptr;
@@ -124,7 +124,7 @@ std::unique_ptr<X11BezelOverlay> X11BezelOverlay::create(const std::filesystem::
 	int errorBase = 0;
 	if (!XShapeQueryExtension(display, &eventBase, &errorBase))
 	{
-		LOG(LogWarning) << "X11BezelOverlay: the X server has no shape extension";
+		LOG(LogWarning) << "BezelOverlay: the X server has no shape extension";
 		XSetErrorHandler(previousHandler);
 		XCloseDisplay(display);
 		return nullptr;
@@ -163,7 +163,7 @@ std::unique_ptr<X11BezelOverlay> X11BezelOverlay::create(const std::filesystem::
 	XImage* ximage = XCreateImage(display, visualInfo.visual, 32, ZPixmap, 0, nullptr, width, height, 32, 0);
 	if (ximage == nullptr)
 	{
-		LOG(LogWarning) << "X11BezelOverlay: cannot create the X image";
+		LOG(LogWarning) << "BezelOverlay: cannot create the X image";
 		XDestroyWindow(display, window);
 		XSetErrorHandler(previousHandler);
 		XCloseDisplay(display);
@@ -173,7 +173,7 @@ std::unique_ptr<X11BezelOverlay> X11BezelOverlay::create(const std::filesystem::
 	ximage->data = static_cast<char*>(std::calloc(static_cast<std::size_t>(ximage->bytes_per_line), height));
 	if (ximage->data == nullptr)
 	{
-		LOG(LogWarning) << "X11BezelOverlay: out of memory";
+		LOG(LogWarning) << "BezelOverlay: out of memory";
 		XDestroyImage(ximage);
 		XDestroyWindow(display, window);
 		XSetErrorHandler(previousHandler);
@@ -211,23 +211,23 @@ std::unique_ptr<X11BezelOverlay> X11BezelOverlay::create(const std::filesystem::
 	impl->window = window;
 	impl->visible = true;
 
-	LOG(LogInfo) << "X11BezelOverlay: " << image << " over " << width << "x" << height;
-	return std::unique_ptr<X11BezelOverlay>(new X11BezelOverlay(std::move(impl)));
+	LOG(LogInfo) << "BezelOverlay: " << image << " over " << width << "x" << height;
+	return std::unique_ptr<BezelOverlay>(new BezelOverlay(std::move(impl)));
 }
 #else
-std::unique_ptr<X11BezelOverlay> X11BezelOverlay::create(const std::filesystem::path& image)
+std::unique_ptr<BezelOverlay> BezelOverlay::create(const std::filesystem::path& image)
 {
-	LOG(LogWarning) << "X11BezelOverlay: built without X11 support, not drawing " << image;
+	LOG(LogWarning) << "BezelOverlay: built without X11 support, not drawing " << image;
 	return nullptr;
 }
 #endif
 
-X11BezelOverlay::X11BezelOverlay(std::unique_ptr<Impl> impl)
+BezelOverlay::BezelOverlay(std::unique_ptr<Impl> impl)
     : mImpl(std::move(impl))
 {
 }
 
-X11BezelOverlay::~X11BezelOverlay()
+BezelOverlay::~BezelOverlay()
 {
 #ifdef ES_HAVE_X11
 	if (mImpl != nullptr && mImpl->display != nullptr)
@@ -239,7 +239,7 @@ X11BezelOverlay::~X11BezelOverlay()
 #endif
 }
 
-void X11BezelOverlay::setVisible(bool visible)
+void BezelOverlay::setVisible(bool visible)
 {
 #ifdef ES_HAVE_X11
 	if (mImpl == nullptr || mImpl->display == nullptr || mImpl->visible == visible)
