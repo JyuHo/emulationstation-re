@@ -89,7 +89,7 @@ impl Widget for Frame {
 
     fn render(&mut self, state: &State, place: &mut Transform, canvas: &mut dyn Canvas) -> bool {
         let Some(texture) = self.texture else {
-            canvas.bind_texture(); // it is loaded for the next times
+            canvas.bind_texture(0); // it is loaded for the next times
             return false;
         };
         if is_out(state, place, canvas) {
@@ -109,7 +109,7 @@ impl Widget for Frame {
             } else {
                 canvas.rect(area, color);
             }
-        } else if canvas.bind_texture() {
+        } else if canvas.bind_texture(0) {
             canvas.set_matrix(place);
             canvas.strip(&self.vertices(state, texture), false);
         }

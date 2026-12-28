@@ -35,7 +35,7 @@ void NinePatchComponent::render(const Transform4x4f& parentTrans)
 	RustComponent::render(parentTrans);
 }
 
-bool NinePatchComponent::bindTexture()
+bool NinePatchComponent::bindTexture(int /*number*/)
 {
 	return mTexture != nullptr && mTexture->bind();
 }

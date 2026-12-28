@@ -39,6 +39,15 @@ impl Blend {
         source: 4,
         destination: 5,
     };
+    /// Takes the color away from what is there.
+    pub const ERASE: Self = Self {
+        source: 0,
+        destination: 3,
+    };
+    pub const ADD: Self = Self {
+        source: Self::ONE,
+        destination: Self::ONE,
+    };
     const ONE: u32 = 1;
 
     /// None when the colors only replace those that are there.

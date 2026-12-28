@@ -15,6 +15,7 @@ mod arcade_db;
 mod arguments;
 mod bezels;
 mod bindings;
+mod canvas;
 mod carousel_logos;
 mod catalog;
 mod challenge;

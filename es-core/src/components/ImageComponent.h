@@ -125,7 +125,11 @@ public:
 	Vector2f getTargetSize() const;
 	void setAlwaysDrawn();   // even if it is out of the screen
 
-	bool bindTexture() override;
+	bool bindTexture(int number) override;
+	const Renderer::ShaderInfo& getShader() const override
+	{
+		return mCustomShader;
+	}
 
   protected:
 	std::shared_ptr<TextureResource> mTexture;

@@ -1,24 +1,19 @@
 #include "components/RustCanvas.h"
 
-#include "math/Transform4x4f.h"
-#include "renderers/Renderer.h"
+#include "components/RustComponent.h"
+#include "renderers/RendererInternal.h"
+#include "Settings.h"
 
 namespace
 {
-	void screen(void*, float* out)
+	// To find the mistakes of a theme
+	void outline(void*, const float* transform, const float* area, bool)
 	{
-		out[0] = static_cast<float>(Renderer::getScreenWidth());
-		out[1] = static_cast<float>(Renderer::getScreenHeight());
-	}
+		if (!Settings::DebugImage())
+			return;
 
-	bool shows(void*, const float* transform, const float* size)
-	{
-		return Renderer::isVisibleOnScreen(Renderer::getScreenRect(rustTransform(transform), Vector2f(size[0], size[1])));
-	}
-
-	void setMatrix(void*, const float* matrix)
-	{
-		Renderer::setMatrix(rustTransform(matrix));
+		Renderer::setMatrix(rustTransform(transform));
+		Renderer::drawRect(area[0], area[1], area[2], area[3], 0xFFFF0033);
 	}
 }   // namespace
 
@@ -26,11 +21,9 @@ EsWidgetCanvas rustCanvas(RustComponent* component)
 {
 	EsWidgetCanvas canvas = {};
 	canvas.context = component;
-	canvas.screen = screen;
-	canvas.shows = shows;
-	canvas.setMatrix = setMatrix;
-	addAreas(canvas);
-	addShapes(canvas);
-	addTextures(canvas);
+	canvas.gl = Renderer::Internal::drawing();
+	canvas.place = &Renderer::Internal::screen;
+	addOwner(canvas);
+	canvas.outline = outline;
 	return canvas;
 }

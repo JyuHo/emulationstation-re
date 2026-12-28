@@ -16,7 +16,7 @@ class RectangleComponent : public RustThemeComponent
 	std::string getThemeTypeName() override { return "rectangle"; }
 
 	void applyTheme(const std::shared_ptr<ThemeData>& theme, const std::string& view, const std::string& element, unsigned int properties) override;
-	bool bindTexture() override;
+	bool bindTexture(int number) override;
 
   private:
 	std::shared_ptr<TextureResource> mWhiteTexture;

@@ -6,6 +6,7 @@
 #include "math/Vector2i.h"
 #include "renderers/RendererInternal.h"
 #include "renderers/RendererRust.h"
+#include "renderers/ShaderRust.h"
 #include "renderers/VertexRust.h"
 #include "utils/RustText.h"
 
@@ -22,15 +23,6 @@ namespace Renderer
 
 	namespace
 	{
-		std::vector<EsGlParameter> toRust(const std::map<std::string, std::string>& parameters)
-		{
-			std::vector<EsGlParameter> list;
-			list.reserve(parameters.size());
-			for (const auto& [name, value] : parameters)
-				list.push_back({ view(name), view(value) });
-			return list;
-		}
-
 		EsGlTextureKind toRust(const Texture::Type type)
 		{
 			return type == Texture::ALPHA ? EsGlTextureKind::Alpha : EsGlTextureKind::Color;

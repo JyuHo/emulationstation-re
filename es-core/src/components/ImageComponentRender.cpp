@@ -2,7 +2,6 @@
 #include "components/ImageComponent.h"
 
 #include "components/RustCanvas.h"
-#include "components/RustPicture.h"
 #include "es_rust_picture.h"
 #include "resources/TextureResource.h"
 #include "Settings.h"
@@ -15,7 +14,7 @@ void ImageComponent::updateRoundCorners()
 }
 
 // A blank texture is there until the one of the picture is loaded
-bool ImageComponent::bindTexture()
+bool ImageComponent::bindTexture(int /*number*/)
 {
 	return mTexture != nullptr && mTexture->bind();
 }
@@ -35,11 +34,6 @@ void ImageComponent::render(const Transform4x4f& parentTrans)
 	mPicture->hasTexture = mTexture != nullptr;
 
 	EsWidgetCanvas canvas = rustCanvas(this);
-	canvas.picture = [](void* component, const EsWidgetVertex* vertices, const EsPictureLook* look)
-	{
-		auto* image = static_cast<ImageComponent*>(static_cast<RustComponent*>(component));
-		drawRustPicture(vertices, *look, image->mCustomShader);
-	};
 	canvas.outline = [](void* component, const float* transform, const float* area, bool isTarget)
 	{ static_cast<ImageComponent*>(static_cast<RustComponent*>(component))->drawOutline(transform, area, isTarget); };
 	canvas.clip = [](void* component, bool isOn)
