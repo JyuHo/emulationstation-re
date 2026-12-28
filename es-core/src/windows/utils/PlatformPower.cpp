@@ -43,7 +43,8 @@ namespace Utils
 				return;
 			}
 			// Windows only lets a new program take the keyboard if the previous one allows it
-			AllowSetForegroundWindow(process.dwProcessId);
+			if (!AllowSetForegroundWindow(process.dwProcessId))
+				LOG(LogDebug) << "EmulationStation: the new one cannot take the keyboard: " << GetLastError();
 			CloseHandle(process.hThread);
 			CloseHandle(process.hProcess);
 		}
