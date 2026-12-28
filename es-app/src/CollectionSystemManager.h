@@ -2,10 +2,13 @@
 #ifndef ES_APP_COLLECTION_SYSTEM_MANAGER_H
 #define ES_APP_COLLECTION_SYSTEM_MANAGER_H
 
+#include <cstdint>
 #include <map>
 #include <string>
 #include <vector>
 #include <unordered_map>
+
+enum EsCollectionPlace : uint8_t;
 
 class FileData;
 class FolderData;
@@ -146,6 +149,7 @@ class CollectionSystemManager
 	void sortLastPlayed(SystemData* system);
 
 	bool themeFolderExists(const std::string& folder);
+	EsCollectionPlace placeOf(const std::string& name, CollectionSystemData& collection);
 
 	bool includeFileInAutoCollections(FileData* file);
 

@@ -990,6 +990,12 @@ if(ES_TESTS)
     target_link_libraries(es-rust-game-filters-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-game-filters-parity-tests COMMAND es-rust-game-filters-parity-tests)
 
+    add_executable(es-rust-collection-systems-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/collection_systems_parity_tests.cpp)
+    target_include_directories(es-rust-collection-systems-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-collection-systems-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-collection-systems-parity-tests COMMAND es-rust-collection-systems-parity-tests)
+
     add_executable(es-rust-collections-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/collections_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldFilters.cpp

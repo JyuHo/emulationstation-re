@@ -3,7 +3,9 @@
 
 #include "guis/GuiInfoPopup.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
+#include "es_rust_collection_systems.h"
 #include "views/gamelist/IGameListView.h"
 #include "views/ViewController.h"
 #include "FileData.h"
@@ -21,6 +23,8 @@
 #include "utils/ThreadPool.h"
 #include "Genres.h"
 #include "Paths.h"
+
+using Utils::RustText::view;
 
 void CollectionSystemManager::refreshCollectionSystems(FileData* file)
 {
@@ -48,39 +52,33 @@ void CollectionSystemManager::updateCollectionSystem(FileData* file, const Colle
 	FolderData* rootFolder = curSys->getRootFolder();
 	std::string name = curSys->getName();
 
-	auto view = ViewController::get()->getGameListView(curSys, false);
+	auto listView = ViewController::get()->getGameListView(curSys, false);
 
-	if (collectionEntry != nullptr)
+	const std::string played = file->getMetadata(MetaDataId::PlayCount);
+	switch (es_collection_follow(view(name), collectionEntry != nullptr, file->getFavorite(), view(played), includeFileInAutoCollections(file)))
 	{
-		// remove from index, so we can re-index metadata after refreshing
+	case ES_COLLECTION_UPDATE:
+		// remove from index, so we can re-index the new metadata
 		curSys->removeFromIndex(collectionEntry);
-
-		// found and we are removing
-		if (name == "favorites" && !file->getFavorite())
-		{
-			if (view != nullptr)
-				view.get()->remove(collectionEntry);
-			else
-				delete collectionEntry;
-
-			collectionEntry = nullptr;
-		}
+		curSys->addToIndex(collectionEntry);
+		break;
+	case ES_COLLECTION_REMOVE:
+		curSys->removeFromIndex(collectionEntry);
+		if (listView != nullptr)
+			listView->remove(collectionEntry);
 		else
-		{
-			// re-index with new metadata
-			curSys->addToIndex(collectionEntry);
-		}
-	}
-	else
+			delete collectionEntry;
+		collectionEntry = nullptr;
+		break;
+	case ES_COLLECTION_ADD:
 	{
-		// we didn't find it here - we need to check if we should add it
-		if ((name == "recent" && file->getMetadata(MetaDataId::PlayCount) > "0" && includeFileInAutoCollections(file)) ||
-		    (name == "favorites" && file->getFavorite()))
-		{
-			auto newGame = new CollectionFileData(file, curSys);
-			rootFolder->addChild(newGame);
-			curSys->addToIndex(newGame);
-		}
+		auto newGame = new CollectionFileData(file, curSys);
+		rootFolder->addChild(newGame);
+		curSys->addToIndex(newGame);
+		break;
+	}
+	case ES_COLLECTION_SAME:
+		break;
 	}
 
 	curSys->updateDisplayedGameCount();
@@ -91,8 +89,8 @@ void CollectionSystemManager::updateCollectionSystem(FileData* file, const Colle
 		trimCollectionCount(rootFolder, LAST_PLAYED_MAX);
 	}
 
-	if (view != nullptr)
-		view->onFileChanged(rootFolder, name == "recent" || collectionEntry == nullptr ? FILE_METADATA_CHANGED : FILE_SORTED);
+	if (listView != nullptr)
+		listView->onFileChanged(rootFolder, name == "recent" || collectionEntry == nullptr ? FILE_METADATA_CHANGED : FILE_SORTED);
 }
 
 void CollectionSystemManager::sortLastPlayed(SystemData* system)

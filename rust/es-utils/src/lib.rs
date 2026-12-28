@@ -25,6 +25,7 @@ pub mod challenge_ranking;
 pub mod challenge_run;
 pub mod challenge_watch;
 pub mod change;
+pub mod collection_systems;
 pub mod collections;
 pub mod collections_page;
 pub mod color;
