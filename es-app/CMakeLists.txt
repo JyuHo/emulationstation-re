@@ -938,6 +938,12 @@ set(ES_SOURCES
 include_directories(${COMMON_INCLUDE_DIRS} ${CMAKE_CURRENT_SOURCE_DIR}/src)
 es_windows_sources(ES_SOURCES)
 if(WIN32)
+    # LayeredWindow.cpp takes its place
+    list(REMOVE_ITEM ES_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/bezel/X11BezelOverlay.cpp)
+    list(APPEND ES_SOURCES
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/bezel/BezelPicture.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/bezel/GameBezelTick.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/bezel/LayeredWindow.cpp)
     enable_language(RC)
     # Windows then looks for the libraries in libs/, that packaging/windows/gather.sh fills
     option(ES_LIBS_FOLDER "Windows: the libraries are in libs/, not next to ES" OFF)

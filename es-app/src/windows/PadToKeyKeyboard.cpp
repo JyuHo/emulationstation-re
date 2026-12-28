@@ -1,6 +1,12 @@
-// TODO: the keys of the .keys files, once the games can be started on Windows
+// Windows takes the keys without a virtual keyboard: 0 says that they can be sent.
 #include "PadToKey.h"
 
-void PadToKey::openKeyboard(const std::vector<int>&) {}
+void PadToKey::openKeyboard(const std::vector<int>&)
+{
+	mKeyboard = 0;
+}
 
-void PadToKey::closeKeyboard() {}
+void PadToKey::closeKeyboard()
+{
+	mKeyboard = -1;
+}

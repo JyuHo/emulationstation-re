@@ -108,7 +108,7 @@ void GameBezel::fallBackToX11()
 
 	if (const char* display = std::getenv("DISPLAY"); display != nullptr && *display != '\0')
 	{
-		mOverlay = X11BezelOverlay::create(mImage);
+		mOverlay = BezelOverlay::create(mImage);
 		if (mOverlay != nullptr)
 		{
 			mBackend = Backend::X11;

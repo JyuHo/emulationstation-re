@@ -526,6 +526,7 @@ if(WIN32)
     list(APPEND CORE_SOURCES
         ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/PortableFolder.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/utils/PlatformRun.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/VolumeControlEndpoint.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/WindowsText.cpp)
 endif()
 es_windows_sources(CORE_SOURCES utils/PlatformGameEnd.cpp utils/PlatformGameStop.cpp utils/PlatformProcessTree.cpp)

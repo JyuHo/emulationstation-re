@@ -373,7 +373,7 @@ if(${CMAKE_SYSTEM_NAME} MATCHES "Linux")
 endif()
 
 if(WIN32)
-    LIST(APPEND COMMON_LIBRARIES iphlpapi ws2_32)
+    LIST(APPEND COMMON_LIBRARIES gdi32 iphlpapi ole32 user32 ws2_32)
 endif()
 
 # SDL finds the functions of OpenGL: this is for the packages, that then ask for the library

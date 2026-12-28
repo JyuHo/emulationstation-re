@@ -17,7 +17,9 @@ index, without that term (code_index()): a change of comments alone is never a f
 
 The findings are:
 - a drop of REGRESSION points or more of the code index;
-- a new file below POOR, or a new production file below B (MINIMUM);
+- a new file below POOR, or a new production file below B (MINIMUM). A production .cpp file of
+  STUB_LINES lines of code or less is an empty twin that waits for its code: once it has grown,
+  it is judged as a new file, because any code lowers its index;
 - a file that falls below POOR, or a production file below B, when its code index dropped by
   CODE_TOLERANCE or more. When only its comments moved it there, it is a notice instead.
 
@@ -56,6 +58,8 @@ REGRESSION = 3.0
 # (four comment lines in a 120-line file: about 0.5). Below this drop, the code did not get worse.
 CODE_TOLERANCE = 1.0
 IMPROVEMENT = 3.0
+# "loc" of multimetric: the functions without code of a file that is not written yet
+STUB_LINES = 12
 MODERATE = 65.0
 
 # Letter grades shown next to the MI: A is the easiest to maintain, F the hardest.
@@ -208,6 +212,21 @@ def summary(text: str) -> None:
             out.write(text + "\n")
 
 
+def was_stub(path: str, previous: dict, new: dict) -> bool:
+    is_code = path.endswith(".cpp") and not is_test_path(path)
+    return is_code and previous["loc"] <= STUB_LINES and previous["loc"] < new["loc"]
+
+
+def judge_new(path: str, new: dict, production: bool, kind: str, findings: list) -> str:
+    """Adds the finding of a file without a former measure to compare with; returns its note."""
+    if new["maintainability_index"] < POOR:
+        findings.append((path, f"{kind} with MI {label(new)} ({grade(new)}, below {POOR:.0f})"))
+    elif production and new["maintainability_index"] < MINIMUM:
+        findings.append((path, f"{kind} with MI {label(new)} ({grade(new)}, below B)"))
+        return f"{kind}, below B"
+    return kind
+
+
 def judge_change(path: str, previous: dict, new: dict, production: bool, findings: list, notices: list) -> str:
     """Adds the findings or notices of a file measured on both sides; returns its note."""
     index, before = new["maintainability_index"], previous["maintainability_index"]
@@ -254,12 +273,9 @@ def check_changes(base: str) -> int:
         if new is None:
             note = "not measured"
         elif previous is None:
-            note = "new file"
-            if new["maintainability_index"] < POOR:
-                findings.append((path, f"new file with MI {label(new)} ({grade(new)}, below {POOR:.0f})"))
-            elif production and new["maintainability_index"] < MINIMUM:
-                note = "new file, below B"
-                findings.append((path, f"new file with MI {label(new)} ({grade(new)}, below B)"))
+            note = judge_new(path, new, production, "new file", findings)
+        elif was_stub(path, previous, new):
+            note = judge_new(path, new, production, "stub filled", findings)
         else:
             note = judge_change(path, previous, new, production, findings, notices)
 

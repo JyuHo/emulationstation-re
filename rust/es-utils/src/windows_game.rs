@@ -13,10 +13,11 @@ use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::ptr::{null, null_mut};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 type Handle = *mut c_void;
-type OnWindow = extern "system" fn(window: Handle, processes: *const c_void) -> i32;
+type OnWindow = extern "system" fn(window: Handle, search: *mut c_void) -> i32;
 
 #[link(name = "kernel32")]
 extern "system" {
@@ -32,16 +33,22 @@ extern "system" {
     ) -> i32;
     fn OpenProcess(access: u32, inherit: i32, id: u32) -> Handle;
     fn WaitForSingleObject(object: Handle, milliseconds: u32) -> u32;
+    fn GetCurrentThreadId() -> u32;
 }
 
 #[link(name = "user32")]
 extern "system" {
-    fn EnumWindows(on_window: OnWindow, data: *const c_void) -> i32;
+    fn EnumWindows(on_window: OnWindow, data: *mut c_void) -> i32;
     fn GetWindowThreadProcessId(window: Handle, process: *mut u32) -> u32;
     fn GetWindow(window: Handle, which: u32) -> Handle;
     fn IsWindowVisible(window: Handle) -> i32;
     fn PostMessageW(window: Handle, message: u32, first: usize, second: isize) -> i32;
     fn AllowSetForegroundWindow(process: u32) -> i32;
+    fn GetForegroundWindow() -> Handle;
+    fn SetForegroundWindow(window: Handle) -> i32;
+    fn AttachThreadInput(id_attach: u32, id_attach_to: u32, attach: i32) -> i32;
+    fn IsIconic(window: Handle) -> i32;
+    fn ShowWindow(window: Handle, command: i32) -> i32;
 }
 
 #[link(name = "ntdll")]
@@ -110,6 +117,20 @@ fn output(file: &Path) -> Stdio {
     file.flatten().map_or_else(Stdio::null, Stdio::from)
 }
 
+/// ES runs one game at a time
+static IS_IN_FRONT: AtomicBool = AtomicBool::new(false);
+
+/// Whether the player is in the game, and not in ES nor in another program
+pub fn is_in_front() -> bool {
+    IS_IN_FRONT.load(Ordering::Relaxed)
+}
+
+impl Drop for Game {
+    fn drop(&mut self) {
+        IS_IN_FRONT.store(false, Ordering::Relaxed);
+    }
+}
+
 pub struct Game {
     job: OwnedHandle,
     process: Child,
@@ -118,6 +139,8 @@ pub struct Game {
     /// When what is left of it is killed. None until ES closes it
     end: Option<Instant>,
     is_paused: bool,
+    /// Its window has been in front: after that, ES can be there on purpose
+    was_in_front: bool,
 }
 
 impl Game {
@@ -161,6 +184,7 @@ impl Game {
             waits_for_all,
             end: None,
             is_paused: false,
+            was_in_front: false,
         };
         let process = game.process.as_raw_handle();
         // SAFETY: the two handles live as long as the game
@@ -206,6 +230,7 @@ impl Game {
         // SAFETY: the process lives as long as the game
         unsafe { WaitForSingleObject(self.process.as_raw_handle(), milliseconds) };
         let has_ended = !matches!(self.process.try_wait(), Ok(None));
+        self.look_in_front(has_ended);
         if let Some(end) = self.end {
             if self.processes().is_empty() {
                 return true;
@@ -228,13 +253,35 @@ impl Game {
         has_ended
     }
 
+    /// Windows leaves the window of the game behind ES when the player has pressed a key since the start
+    fn look_in_front(&mut self, has_ended: bool) {
+        // SAFETY: Windows gives a window, or null that has no process
+        let foreground = unsafe { GetForegroundWindow() };
+        let front = unsafe { process_of(foreground) };
+        let processes = self.processes();
+        IS_IN_FRONT.store(processes.contains(&front), Ordering::Relaxed);
+        let main = main_windows(processes);
+        self.was_in_front |= !foreground.is_null() && main.contains(&foreground);
+        if self.was_in_front || has_ended {
+            return;
+        }
+        let own = std::process::id();
+        // ES gives the focus to the game while its window is shown; with HideWindow it has no window any more
+        let es_is_visible = !main_windows(vec![own]).is_empty();
+        if front == own || !es_is_visible {
+            bring_to_front(&main, foreground);
+        }
+    }
+
     /// Asks the game to close, as the player does with the cross of its window. What is left after five seconds is killed.
     pub fn close(&mut self) {
+        const CLOSE: u32 = 0x10;
         self.pause(false); // it could not answer
         self.end = Some(Instant::now() + TIME_TO_CLOSE);
-        let processes = self.processes();
-        // SAFETY: `close_window` only reads the list, that lives until the end of the call
-        unsafe { EnumWindows(close_window, (&raw const processes).cast()) };
+        for window in main_windows(self.processes()) {
+            // SAFETY: if the window is closed in between, the call fails
+            unsafe { PostMessageW(window, CLOSE, 0, 0) };
+        }
     }
 
     /// Stops all its programs where they are, or lets them go on
@@ -267,17 +314,82 @@ impl Game {
     }
 }
 
-/// Closes the main windows of these processes. The other ones are closed with them.
-extern "system" fn close_window(window: Handle, processes: *const c_void) -> i32 {
+struct Search {
+    processes: Vec<u32>,
+    found: Vec<Handle>,
+}
+
+/// Those of these processes that the player sees, the one in front first. The other ones belong to them.
+fn main_windows(processes: Vec<u32>) -> Vec<Handle> {
+    let mut search = Search {
+        processes,
+        found: Vec::new(),
+    };
+    // SAFETY: `add_window` only uses the search during the call
+    unsafe { EnumWindows(add_window, (&raw mut search).cast()) };
+    search.found
+}
+
+/// 0 without a window
+unsafe fn process_of(window: Handle) -> u32 {
+    let mut process = 0;
+    // SAFETY: the caller has this window from Windows. If it is closed in between, the call fails.
+    unsafe { GetWindowThreadProcessId(window, &mut process) };
+    process
+}
+
+/// Raises the first of these windows that accepts it, restoring it first if it is minimized
+fn raise_windows(windows: &[Handle]) -> bool {
+    const SW_RESTORE: i32 = 9;
+    for &window in windows {
+        // SAFETY: if the window is closed in between, the calls fail
+        let raised = unsafe {
+            if IsIconic(window) != 0 {
+                ShowWindow(window, SW_RESTORE);
+            }
+            SetForegroundWindow(window) != 0
+        };
+        if raised {
+            return true;
+        }
+    }
+    false
+}
+
+/// Raises a window of the game. Windows refuses a change of the foreground window from a program in the background,
+/// so the thread of the foreground window is joined for a second try, only when the direct one failed.
+fn bring_to_front(windows: &[Handle], foreground: Handle) {
+    if windows.is_empty() || raise_windows(windows) {
+        return;
+    }
+    // SAFETY: the id of the calling thread, needed by AttachThreadInput
+    let own = unsafe { GetCurrentThreadId() };
+    // SAFETY: a window that Windows gave us has a thread; 0 without one
+    let front_thread = if foreground.is_null() {
+        0
+    } else {
+        unsafe { GetWindowThreadProcessId(foreground, null_mut()) }
+    };
+    if front_thread == 0 || front_thread == own {
+        return;
+    }
+    // SAFETY: both are thread ids; joining fails without changing anything
+    if unsafe { AttachThreadInput(own, front_thread, 1) } == 0 {
+        return;
+    }
+    raise_windows(windows);
+    // SAFETY: the same two thread ids as above
+    unsafe { AttachThreadInput(own, front_thread, 0) };
+}
+
+extern "system" fn add_window(window: Handle, search: *mut c_void) -> i32 {
     const OWNER: u32 = 4;
-    const CLOSE: u32 = 0x10;
-    // SAFETY: `close` gives its list, and Windows gives a window. If it is closed in between, the calls fail.
+    // SAFETY: `main_windows` gives its search, and Windows gives a window. If it is closed in between, the calls fail.
     unsafe {
-        let mut process = 0;
-        GetWindowThreadProcessId(window, &mut process);
+        let search = &mut *search.cast::<Search>();
         let is_main = IsWindowVisible(window) != 0 && GetWindow(window, OWNER).is_null();
-        if is_main && (*processes.cast::<Vec<u32>>()).contains(&process) {
-            PostMessageW(window, CLOSE, 0, 0);
+        if is_main && search.processes.contains(&process_of(window)) {
+            search.found.push(window);
         }
     }
     1 // the next one

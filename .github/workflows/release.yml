@@ -1,7 +1,7 @@
-# On a v* tag, builds the Arch, Debian and Fedora packages and publishes them as a GitHub release (with
-# SHA256SUMS and latest.json), which is where ES finds its updates. Pull requests and pushes to
-# master are built by build-arch.yml, build-fedora.yml, build-debian-amd64.yml and
-# build-debian-arm64.yml.
+# On a v* tag, builds the Arch, Debian, Fedora and Windows packages and publishes them as a GitHub
+# release (with SHA256SUMS and latest.json), which is where ES finds its updates. Pull requests and
+# pushes to master are built by build-arch.yml, build-fedora.yml, build-debian-amd64.yml,
+# build-debian-arm64.yml and build-windows.yml.
 name: release
 
 on:
@@ -36,10 +36,14 @@ jobs:
       runner: ubuntu-24.04-arm
       graphics: -DGLES3=ON
 
+  windows:
+    uses: ./.github/workflows/build-windows.yml
+    secrets: inherit
+
   release:
     name: Publish the release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [arch, fedora, debian-amd64, debian-arm64]
+    needs: [arch, fedora, debian-amd64, debian-arm64, windows]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -60,7 +64,7 @@ jobs:
           for file in *~*; do
             if [ -e "$file" ]; then mv -- "$file" "$(printf '%s' "$file" | tr '~' '.')"; fi
           done
-          sha256sum -- *.pkg.tar.zst *.deb *.rpm > SHA256SUMS
+          sha256sum -- *.pkg.tar.zst *.deb *.rpm *.exe > SHA256SUMS
           cat SHA256SUMS
           python3 - <<'PY'
           import datetime, json, os, re
@@ -74,6 +78,8 @@ jobs:
               key = f"debian-{m.group(1)}" if m else key
               m = re.fullmatch(r"emulationstation-re-.+\.(x86_64|aarch64)\.rpm", name)
               key = f"fedora-{m.group(1)}" if m else key
+              m = re.fullmatch(r"EmulationStation-RE-.+-setup\.exe", name)
+              key = "windows-x86_64" if m else key
               if key:
                   packages[key] = {"file": name, "sha256": sha, "size": os.path.getsize(name)}
           latest = {
