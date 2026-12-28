@@ -17,6 +17,7 @@
 namespace fs = std::filesystem;
 
 // What the tested code needs from the rest of ES
+bool Settings::_ClockMode12 = false;
 bool Settings::_UseFileCache = true;
 LogLevel Log::mReportingLevel = LogError;
 bool Log::mEnabled = false;

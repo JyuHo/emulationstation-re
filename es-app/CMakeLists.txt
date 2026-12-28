@@ -1246,6 +1246,8 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/ZipFile.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5_transform.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtil.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtilDateTime.cpp
         ${ES_STRINGUTIL_SOURCES})
     target_include_directories(es-core-http-request-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src ${CURL_INCLUDE_DIR})
@@ -1273,6 +1275,10 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemStat.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/ZipFile.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemFileIO.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtil.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/TimeUtilDateTime.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5_transform.cpp
         ${ES_STRINGUTIL_SOURCES})
     target_include_directories(es-app-scraper-download-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src ${CURL_INCLUDE_DIR})
