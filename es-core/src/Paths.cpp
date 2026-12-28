@@ -13,6 +13,29 @@
 
 Paths* Paths::_instance = nullptr;
 
+// The folders that the Windows portable layout separates from data (media, emulators, cores) and the
+// usual folder of the games (library/roms instead of ~/ROMs); the other layouts keep them under data
+// or the home directory (see PathsSystem::userFolders and the constructor below).
+const std::string& Paths::getMediaPath()
+{
+	return getInstance()->mMediaPath;
+}
+
+const std::string& Paths::getEmulatorsPath()
+{
+	return getInstance()->mEmulatorsPath;
+}
+
+const std::string& Paths::getCoresPath()
+{
+	return getInstance()->mCoresPath;
+}
+
+const std::string& Paths::getDefaultRomsPath()
+{
+	return getInstance()->mDefaultRomsPath;
+}
+
 // Resolves the Batocera directory layout: install, config, ROM and state roots,
 // with per-user overrides read by loadCustomConfiguration() (PathsConfig.cpp)
 // and file lookups in PathsLookup.cpp. Directory candidates are tried in
@@ -43,6 +66,10 @@ Paths::Paths()
 	mCachePath = user.cache;
 	mStatePath = user.state;
 	mRuntimePath = PathsSystem::runtimeFolder(user.state);
+	mMediaPath = user.media.empty() ? user.data : user.media;
+	mEmulatorsPath = user.emulators.empty() ? user.data + "/emulators" : user.emulators;
+	mCoresPath = user.cores.empty() ? user.data + "/cores" : user.cores;
+	mDefaultRomsPath = user.games.empty() ? getHomePath() + "/ROMs" : user.games;
 
 	mSystemConfigPaths = PathsSystem::configFolders();
 	mSystemDataPaths = PathsSystem::dataFolders();
@@ -51,22 +78,22 @@ Paths::Paths()
 	mRootPath = getHomePath();
 
 	mLogPath = mStatePath;
-	mUserThemesPath = mDataPath + "/themes";
+	mUserThemesPath = mMediaPath + "/themes";
 	mThemesPath = firstExistingDirectory(mSystemDataPaths, "themes");
-	mUserMusicPath = mDataPath + "/music";
+	mUserMusicPath = mMediaPath + "/music";
 	mMusicPath = firstExistingDirectory(mSystemDataPaths, "music");
 	mKeyboardMappingsPath = mConfigPath + "/padtokey";
 	mUserKeyboardMappingsPath = mConfigPath + "/padtokey";
 	mBiosPath = mDataPath + "/bios";
 	mScreenShotsPath = mDataPath + "/screenshots";
 	mSaveStatesPath = mDataPath + "/saves";
-	mUserRetroachivementSounds = mDataPath + "/sounds/retroachievements";
-	mUserManualPath = mDataPath + "/notice.pdf";
+	mUserRetroachivementSounds = mMediaPath + "/sounds/retroachievements";
+	mUserManualPath = mMediaPath + "/notice.pdf";
 
 	// RetroArch shader presets of the player (system ones: "system.shaders" in the paths file)
-	mUserShadersPath = mDataPath + "/shaders";
+	mUserShadersPath = mMediaPath + "/shaders";
 	// Decoration sets (RetroArch overlays, The Bezel Project...), one folder per set
-	mUserDecorationsPath = mDataPath + "/decorations";
+	mUserDecorationsPath = mMediaPath + "/decorations";
 	mDecorationsPath = firstExistingDirectory(mSystemDataPaths, "decorations");
 	if (mDecorationsPath.empty())
 		mDecorationsPath = firstExistingDirectory(mSystemDataPaths, "resources/decorations");   // installed resources tree
@@ -78,7 +105,7 @@ Paths::Paths()
 	}
 
 	// RetroArch's video filters: the player's own, then the ones the distribution's RetroArch ships
-	mUserVideoFiltersPath = mDataPath + "/videofilters";
+	mUserVideoFiltersPath = mMediaPath + "/videofilters";
 	for (const auto& dir : PathsSystem::videoFilterFolders())
 	{
 		if (Utils::FileSystem::isDirectory(dir))
@@ -88,7 +115,10 @@ Paths::Paths()
 		}
 	}
 
-	loadCustomConfiguration(false);   // Try to detect alternate paths ( Decorations, Shaders... ) without loading overrides
+	// The Windows portable layout has its own folders; the flat folders of the former layout are migrated separately.
+	const bool isPortableLayout = mDataPath == getHomePath() + "/library" && mMediaPath == getHomePath() + "/media";
+	if (!isPortableLayout)
+		loadCustomConfiguration(false);   // Try to detect alternate paths ( Decorations, Shaders... ) without loading overrides
 	loadCustomConfiguration(true);    // Load paths overrides from emulationstation.ini file
 }
 
@@ -145,7 +175,7 @@ void Paths::installDefaultGames(const std::string& romsFolder)
 
 std::string Paths::getRomsPath()
 {
-	return getChosenRomsPath().empty() ? getHomePath() + "/ROMs" : getChosenRomsPath();
+	return getChosenRomsPath().empty() ? getDefaultRomsPath() : getChosenRomsPath();
 }
 
 bool Paths::isAbsent(const std::string& path)
@@ -188,8 +218,8 @@ bool Paths::createUserDirectories()
 		getUserRetroachivementSounds(),
 		getDataPath() + "/gamelists",
 		getDataPath() + "/collections",
-		getDataPath() + "/emulators",
-		getDataPath() + "/cores",
+		getEmulatorsPath(),
+		getCoresPath(),
 		getConfigPath() + "/emulators",
 		getRomsPath(),
 	};

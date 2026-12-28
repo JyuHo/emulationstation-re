@@ -88,7 +88,7 @@ silently and starts ES-RE again. [More about installing and updating](docs/insta
 
 1. **Start EmulationStation** from the applications menu (or the desktop / Start menu shortcut on Windows), and hold a button of your controller to set it up.
 2. **Install your emulators** from the **Emulator catalog** menu, or with your distribution on Linux.
-3. **Put your games** in `~/ROMs/<system>` on Linux, for example `~/ROMs/snes`; on Windows, `C:\ES-RE\ROMs\<system>` (or the folder chosen at installation or in **FOLDERS**). A system shows up when its folder has a game.
+3. **Put your games** in `~/ROMs/<system>` on Linux, for example `~/ROMs/snes`; on Windows, `C:\ES-RE\library\roms\<system>` (or the folder chosen at installation or in **FOLDERS**). A system shows up when its folder has a game.
 4. **Restart ES-RE**, then open **SCRAPER** in the main menu to get the pictures and the texts.
 
 ES-RE comes without any game or BIOS: use your own copies.

@@ -11,17 +11,25 @@
 //   runtime  $XDG_RUNTIME_DIR/emulationstation                    flag files, files shared with launched games
 // Read-only system files are looked up in $XDG_CONFIG_DIRS and $XDG_DATA_DIRS, then in the install prefix.
 // With --home, the user directories are built from that folder and the XDG_*_HOME variables are ignored.
+// On Windows, the portable install (writable program folder) groups its user files in config, library,
+// emulators, media and runtime next to emulationstation.exe; the user-folder fallback keeps the XDG-like
+// layout above under %APPDATA% and %LOCALAPPDATA%.
 class Paths
 {
 public:
 	Paths();
 
-	// User directories (created at startup)
+	// User directories (created at startup). On Windows portable, data is the library folder (games, saves, BIOS,
+	// screenshots, gamelists, collections) while media, emulators and cores have their own folders.
 	static const std::string& getConfigPath() { return getInstance()->mConfigPath; }
 	static const std::string& getDataPath() { return getInstance()->mDataPath; }
 	static const std::string& getCachePath() { return getInstance()->mCachePath; }
 	static const std::string& getStatePath() { return getInstance()->mStatePath; }
 	static const std::string& getRuntimePath() { return getInstance()->mRuntimePath; }
+	static const std::string& getMediaPath();
+	static const std::string& getEmulatorsPath();
+	static const std::string& getCoresPath();
+	static const std::string& getDefaultRomsPath();
 
 	// Read-only system directories, most important first: $XDG_CONFIG_DIRS, then $XDG_DATA_DIRS and the install prefix
 	static const std::vector<std::string>& getSystemConfigPaths() { return getInstance()->mSystemConfigPaths; }
@@ -30,7 +38,7 @@ public:
 	// Creates the user directories. Returns false if one of them cannot be created.
 	static bool createUserDirectories();
 
-	// The games: ~/ROMs, unless the player chose another folder
+	// The games: ~/ROMs (library/roms on Windows portable), unless the player chose another folder
 	static std::string getRomsPath();
 	static std::string& getChosenRomsPath()
 	{
@@ -127,6 +135,10 @@ private:
 	std::string mCachePath;
 	std::string mStatePath;
 	std::string mRuntimePath;
+	std::string mMediaPath;
+	std::string mEmulatorsPath;
+	std::string mCoresPath;
+	std::string mDefaultRomsPath;
 	std::vector<std::string> mSystemConfigPaths;
 	std::vector<std::string> mSystemDataPaths;
 

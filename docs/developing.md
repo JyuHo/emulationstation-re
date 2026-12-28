@@ -94,13 +94,14 @@ cmake --build build
 
 `-DCEC=OFF` leaves out HDMI-CEC, which Windows does not use. `-DES_PCH=OFF` is needed for ccache:
 GCC does not reuse a precompiled header from one run to the next on Windows. `-DES_LIBS_FOLDER=ON`
-makes ES load its libraries from `libs\` next to the program, as the release does.
+makes ES load its libraries from the `runtime\` folder next to the program, as the release does.
 
 `packaging/windows/gather.sh build dist` builds the folder that needs no MSYS2: it copies
-`emulationstation.exe` and `data/` (resources, locale, themes, default configurations) to `dist/`,
-collects the DLLs of ES, `es-launcher`, `bsdtar` and VLC from MSYS2 UCRT64 into `dist/libs/`
-(skipping `opengl32.dll`, which in MSYS2 is Mesa's software renderer; Windows has the graphics card's
-own), and writes `dist/libs/libs.manifest` listing those DLLs so that Windows loads them from `libs/`.
+`emulationstation.exe` to `dist/` and fills `dist/runtime/`: the resources, locale, default theme and
+default configurations in `runtime/data/`; the DLLs of ES, `es-launcher` and VLC in `runtime/` with
+`runtime/runtime.manifest` listing them so that Windows loads them from there; the VLC plugins in
+`runtime/libs/vlc/`; and `bsdtar.exe` with its DLLs in `runtime/libs/`. It skips `opengl32.dll` (in
+MSYS2 it is Mesa's software renderer; Windows has the graphics card's own).
 
 To check a gathered build the way the CI does, run `.github/scripts/try-windows.ps1` from PowerShell
 in the repository root. It starts `screen-test\emulationstation.exe` (a copy of `dist\`; on a machine

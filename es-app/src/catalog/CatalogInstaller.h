@@ -2,10 +2,13 @@
 
 // Downloads and installs what the emulator catalog offers, without root:
 //
-//   AppImage and archive emulators  $XDG_DATA_HOME/emulationstation/emulators/<id>/
+//   AppImage and archive emulators  Paths::getEmulatorsPath()/<id>/
 //   Flatpak emulators               flatpak install --user
-//   libretro cores and .info files  $XDG_DATA_HOME/emulationstation/cores/
-//   what ES installed               $XDG_DATA_HOME/emulationstation/emulators/installed.json
+//   libretro cores and .info files  Paths::getCoresPath()/
+//   what ES installed               Paths::getEmulatorsPath()/installed.json
+//
+// On Linux these are $XDG_DATA_HOME/emulationstation/{emulators,cores}; on Windows portable they are
+// emulators\standalone and emulators\cores next to emulationstation.exe.
 //
 // installed.json is also how es-launcher finds what the catalog installed.
 // Install and uninstall calls are made from the ContentInstaller thread, one at a time.

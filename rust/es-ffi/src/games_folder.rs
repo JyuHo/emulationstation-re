@@ -10,6 +10,7 @@ use std::ffi::c_void;
 pub struct GamePlaces {
     home: Text,
     chosen: Text,
+    usual: Text,
 }
 
 impl GamePlaces {
@@ -17,8 +18,13 @@ impl GamePlaces {
     /// The texts are valid.
     pub unsafe fn get(&self) -> Places<'_> {
         // SAFETY: guaranteed by the caller
-        let (home, chosen) = unsafe { (self.home.get(), self.chosen.get()) };
-        Places { home, chosen }
+        let (home, chosen, usual) =
+            unsafe { (self.home.get(), self.chosen.get(), self.usual.get()) };
+        Places {
+            home,
+            chosen,
+            usual,
+        }
     }
 }
 

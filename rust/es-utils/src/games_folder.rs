@@ -9,6 +9,8 @@ pub struct Places<'a> {
     pub home: &'a [u8],
     /// The folder that the player chose in the place of `ROMs`, or an empty text
     pub chosen: &'a [u8],
+    /// The usual folder of the games (`home/ROMs`, or `home/library/roms` on Windows portable)
+    pub usual: &'a [u8],
 }
 
 /// What follows the folder: empty for the folder itself, else it starts with `/`
@@ -33,15 +35,21 @@ impl Places<'_> {
             |start: &[u8], rest: &[u8]| normalize(&generic(&[start, rest].concat())).into_owned();
         match inside(rest, b"/ROMs") {
             Some(games) if !self.chosen.is_empty() => whole(self.chosen, games),
+            Some(games) if !self.usual.is_empty() => whole(self.usual, games),
             _ => whole(self.home, rest),
         }
     }
 
-    /// The path of a game of a collection, if it is in the chosen folder
+    /// The path of a game of a collection, if it is in the chosen or in the usual folder
     pub fn game(&self, written: &[u8]) -> Option<Vec<u8>> {
         let rest = written.strip_prefix(b"~").or(written.strip_prefix(b"."))?;
-        let game = inside(rest, b"/ROMs").filter(|_| !self.chosen.is_empty())?;
-        Some([self.chosen, game].concat())
+        let game = inside(rest, b"/ROMs")?;
+        let folder = if self.chosen.is_empty() {
+            self.usual
+        } else {
+            self.chosen
+        };
+        (!folder.is_empty()).then(|| [folder, game].concat())
     }
 
     /// What a collection writes for a game, if the choice of the folder changes it
@@ -79,10 +87,17 @@ mod tests {
     const DEFAULT: Places = Places {
         home: b"/home/me",
         chosen: b"",
+        usual: b"/home/me/ROMs",
     };
     const CHOSEN: Places = Places {
         home: b"/home/me",
         chosen: b"/disk/games",
+        usual: b"/home/me/ROMs",
+    };
+    const PORTABLE: Places = Places {
+        home: b"/app",
+        chosen: b"",
+        usual: b"/app/library/roms",
     };
 
     #[test]
@@ -99,6 +114,8 @@ mod tests {
             assert_eq!(DEFAULT.folder(written.as_bytes()), default.as_bytes());
             assert_eq!(CHOSEN.folder(written.as_bytes()), chosen.as_bytes());
         }
+        assert_eq!(PORTABLE.folder(b"~/ROMs/nes"), b"/app/library/roms/nes");
+        assert_eq!(PORTABLE.folder(b"~/ROMs2/nes"), b"/app/ROMs2/nes");
         assert!(CHOSEN.is_chosen(b"/disk/games/nes") && !CHOSEN.is_chosen(b"/disk/games2"));
         assert!(!DEFAULT.is_chosen(b"/home/me/ROMs/nes"));
     }
@@ -112,7 +129,14 @@ mod tests {
         assert_eq!(CHOSEN.written(own).unwrap(), own);
         for written in ["./ROMs/nes/a.nes", "~/ROMs/nes/a.nes"] {
             assert_eq!(CHOSEN.game(written.as_bytes()).unwrap(), game);
-            assert_eq!(DEFAULT.game(written.as_bytes()), None);
+            assert_eq!(
+                DEFAULT.game(written.as_bytes()).unwrap(),
+                b"/home/me/ROMs/nes/a.nes"
+            );
+            assert_eq!(
+                PORTABLE.game(written.as_bytes()).unwrap(),
+                b"/app/library/roms/nes/a.nes"
+            );
         }
         assert_eq!(CHOSEN.game(b"/ROMs/nes/a.nes"), None);
         assert_eq!(CHOSEN.game(b"./other/a.nes"), None);

@@ -14,6 +14,9 @@
 #include "utils/FileSystemUtil.h"
 #include "utils/Platform.h"
 #include "utils/StringUtil.h"
+#if defined(_WIN32)
+#include "windows/WindowsLayout.h"
+#endif
 
 #include <csignal>
 #include <iostream>
@@ -25,6 +28,9 @@ bool verifyHomeFolderExists()
 	if (!Utils::FileSystem::exists(Paths::getConfigPath()) && Utils::FileSystem::isDirectory(legacyDir))
 		std::cerr << "Found " << legacyDir << ", which is no longer read. Move its content to " << Paths::getConfigPath() << " (settings) and " << Paths::getDataPath() << " (themes, music, gamelists, collections).\n";
 
+#if defined(_WIN32)
+	WindowsLayout::migrate();
+#endif
 	ChosenFolders::use();
 	return Paths::createUserDirectories();
 }

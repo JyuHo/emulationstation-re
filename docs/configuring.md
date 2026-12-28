@@ -75,12 +75,25 @@ move the settings and `es_*.cfg` files to `~/.config/emulationstation`, and the
 ### On Windows
 
 When the folder of `emulationstation.exe` is writable (the installer's layout in `C:\ES-RE`),
-EmulationStation is portable and keeps everything there: the program (`emulationstation.exe`, `data\`,
-`libs\`), the settings and input in `config\es_settings.cfg` and `config\es_input.cfg`, the cache in
-`config\cache`, the log in `config\es_log.txt`, the runtime files in `config\run`, the games in
-`ROMs\<system>`, saves in `saves\`, screenshots in `screenshots\`, BIOS files in `bios\`, emulators and
-cores in `emulators\` and `cores\`, themes in `themes\`, and the folders of music, gamelists,
-collections, shaders, decorations and video filters next to them.
+EmulationStation is portable and keeps everything there, in five folders:
+
+| Folder | Contents |
+| --- | --- |
+| `config\` | Settings and input (`es_settings.cfg`, `es_input.cfg`), cache in `config\cache`, log in `config\es_log.txt`, runtime files in `config\run`, `emulators` and `padtokey` |
+| `library\` | Games in `roms\<system>`, BIOS files in `bios\`, saves in `saves\`, screenshots in `screenshots\`, gamelists in `gamelists\`, collections in `collections\` |
+| `emulators\` | Standalone emulators in `standalone\` (with `installed.json`), libretro cores in `cores\` |
+| `media\` | Themes in `themes\`, decoration sets in `decorations\`, shaders in `shaders\`, video filters in `videofilters\`, music in `music\`, sounds in `sounds\` |
+| `runtime\` | The program's own files: `data\` (`es_systems.cfg`, resources, locale, default theme), the DLLs and `runtime.manifest`, `libs\` (VLC plugins in `libs\vlc`, `bsdtar.exe`) |
+
+Only `emulationstation.exe` and the uninstaller files are at the root of the folder.
+
+On the first start after an update to this layout, EmulationStation moves the folders of the former flat
+layout (`ROMs\`, `bios\`, `saves\`, `screenshots\`, `gamelists\`, `collections\`, `emulators\`,
+`cores\`, `themes\`, `decorations\`, `shaders\`, `videofilters\`, `music\`, `sounds\`) into these
+folders. A file that already exists at the destination is never overwritten: it stays as it is, the
+other file stays in its former folder, and `es_log.txt` says what was moved and what was kept. Empty
+former folders are removed. A folder chosen in the settings that pointed to a former default (`ROMs\`,
+`bios\`, `saves\`, `screenshots\`) follows the usual folder again.
 
 When that folder is not writable (for example `C:\Program Files`), ES falls back to the folders of the
 user: settings in `%APPDATA%\emulationstation`, data in `%LOCALAPPDATA%\emulationstation\data`, cache in
@@ -96,7 +109,8 @@ screenshots, for example to another disk. The **Reset** button of the folder lis
 
 * EmulationStation does not move your files, and uses the new folder once it is started again.
 * Only `es_settings.cfg` changes (`RomsFolder`, `BiosFolder`, `SavesFolder`, `ScreenshotsFolder`). In
-  `es_systems*.cfg`, `~/ROMs` is the chosen folder of the games; the whole paths that you wrote stay as they are.
+  `es_systems*.cfg`, `~/ROMs` is the chosen folder of the games (on Windows portable, `library\roms` when no
+  folder is chosen); the whole paths that you wrote stay as they are.
   The `gamelist.xml` files stay with the games, and the collections follow the folder.
 * If a chosen folder is absent, or if the one of the games is empty, EmulationStation says so when it starts: its
   disk may be disconnected. It never makes an empty folder in its place, and keeps the games of the collections.

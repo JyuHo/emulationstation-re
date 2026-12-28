@@ -13,6 +13,7 @@ extern "C"
 	{
 		EsText home;
 		EsText chosen;   // in the place of ROMs, or an empty text
+		EsText usual;    // the usual folder of the games (home/ROMs, or library/roms on Windows portable)
 	};
 	// Gives the path of a folder of es_systems.cfg
 	void es_games_folder(const EsGamePlaces* places, EsText written, void* out, EsAppend append);

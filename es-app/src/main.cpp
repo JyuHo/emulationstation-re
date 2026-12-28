@@ -61,6 +61,9 @@
 
 #include "MainInternal.h"
 #include "SystemStart.h"
+#if defined(_WIN32)
+#include "windows/WindowsLayout.h"
+#endif
 
 std::string gPlayVideo;
 int gPlayVideoDuration = 0;
@@ -107,6 +110,9 @@ int main(int argc, char* argv[])
 	Log::init();	
 
 	LOG(LogInfo) << "EmulationStation - v" << PROGRAM_VERSION_STRING << ", built " << PROGRAM_BUILT_STRING;
+#if defined(_WIN32)
+	WindowsLayout::logMigration();
+#endif
 
 	//always close the log on exit
 	atexit(&onExit);

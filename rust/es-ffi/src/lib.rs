@@ -186,6 +186,7 @@ mod window;
 mod windows_game;
 #[cfg(windows)]
 mod windows_input;
+mod windows_layout;
 mod xbox;
 mod xml;
 mod xml_tree;

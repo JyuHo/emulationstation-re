@@ -11,13 +11,17 @@ namespace PathsSystem
 	struct UserFolders
 	{
 		std::string config;
-		std::string data;
+		std::string data;   // user data; on Windows portable, the library folder (games, saves, BIOS, screenshots...)
 		std::string cache;
 		std::string state;
+		std::string media;       // themes, music, shaders, decorations... (the data folder on Linux and the Windows fallback)
+		std::string emulators;   // installed standalone emulators (data/emulators on Linux, emulators/standalone on Windows portable)
+		std::string cores;       // libretro cores (data/cores on Linux, emulators/cores on Windows portable)
+		std::string games;       // the default folder of the games (home/ROMs, or library/roms on Windows portable)
 	};
 
 	std::string program(const std::string& command);             // the file of ES, command: how it was started
-	std::string filesFolder(const std::string& programFolder);   // what ES brings: near its program, or in data/ on Windows
+	std::string filesFolder(const std::string& programFolder);   // what ES brings: near its program, or in runtime/data/ on Windows
 	std::string home();                                          // empty if the system does not say
 	// isHomeChosen: with --home, all of them are in that folder
 	UserFolders userFolders(const std::string& home, bool isHomeChosen);
