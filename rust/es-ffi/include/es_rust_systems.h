@@ -75,7 +75,7 @@ extern "C"
 	EsSystemsUpdate es_systems_finish(EsSystemStage* stage);   // at once at the end of the move
 
 	size_t es_systems_visible(const EsSystemStage* stage, int32_t cursor, int32_t count, int32_t out[4]);   // the systems whose extras can be seen
-	void es_systems_neighbours(int32_t cursor, int32_t count, int32_t out[5], bool isNext[5]);              // the closest ones last
+	void es_systems_neighbours(int32_t cursor, int32_t count, int32_t out[5]);              // the closest ones last
 	size_t es_systems_to_group(EsTexts groups, size_t cursor, bool isForward);                              // groups: the one of each system
 
 	struct EsExtra

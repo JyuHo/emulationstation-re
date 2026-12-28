@@ -26,7 +26,6 @@
 #include "SystemRandomPlaylist.h"
 #include "playlists/M3uPlaylist.h"
 #include "CollectionSystemManager.h"
-#include "resources/TextureDataManager.h"
 #include "guis/GuiTextEditPopup.h"
 #include "guis/GuiTextEditPopupKeyboard.h"
 #include "TextToSpeech.h"
@@ -53,7 +52,7 @@ void SystemView::setExtraRequired(SystemViewData& data, bool required)
 		    { x->setRequired(required); });
 }
 
-void SystemView::ensureTexture(GuiComponent* extra, TextureLoadMode mode)
+void SystemView::ensureTexture(GuiComponent* extra)
 {
 	if (extra == nullptr)
 		return;
@@ -65,7 +64,7 @@ void SystemView::ensureTexture(GuiComponent* extra, TextureLoadMode mode)
 		if (tex == nullptr || tex->isLoaded())
 			return;
 
-		tex->reload(mode);
+		tex->reload();
 	}
 
 	for (auto child : extra->enumerateExtraChildrens())
@@ -77,7 +76,7 @@ void SystemView::ensureTexture(GuiComponent* extra, TextureLoadMode mode)
 			if (tex == nullptr)
 				return;
 
-			tex->reload(mode);
+			tex->reload();
 		}
 	}
 }
@@ -86,25 +85,23 @@ void SystemView::preloadExtraNeighbours(int cursor)
 {
 	// Make sure near textures are in at top position & will be released last if VRAM is required
 	int32_t systems[5];
-	bool isNext[5];
-	es_systems_neighbours(cursor, (int)mEntries.size(), systems, isNext);
+	es_systems_neighbours(cursor, (int)mEntries.size(), systems);
 
 	for (int i = 0; i < 5; i++)
 	{
 		const int index = systems[i];
-		const TextureLoadMode loadMode = isNext[i] ? TextureLoadMode::STANDARD : TextureLoadMode::LOADNOMOVETOTOP;
 
 		auto carousel = mCarousel.asCarousel();
 		if (carousel)
 		{
 			auto logo = carousel->getLogo(index);
 			if (logo)
-				ensureTexture(logo.get(), loadMode);
+				ensureTexture(logo.get());
 		}
 
 		SystemViewData& entry = mEntries.at(index);
 		for (auto extra : entry.backgroundExtras)
-			ensureTexture(extra, loadMode);
+			ensureTexture(extra);
 	}
 }
 
@@ -133,7 +130,7 @@ void SystemView::activateExtras(int cursor, bool activate)
 
 		if (show && activate)
 		{
-			ensureTexture(extra, TextureLoadMode::STANDARD);
+			ensureTexture(extra);
 			extra->onShow();
 		}
 		else

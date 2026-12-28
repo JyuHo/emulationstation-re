@@ -2,71 +2,77 @@
 #ifndef ES_CORE_RESOURCES_TEXTURE_RESOURCE_H
 #define ES_CORE_RESOURCES_TEXTURE_RESOURCE_H
 
+#include "ImageIO.h"
 #include "math/Vector2i.h"
 #include "math/Vector2f.h"
 #include "resources/ResourceManager.h"
-#include "resources/TextureDataManager.h"
-#include "resources/TextureData.h"
-#include <set>
+
+#include <map>
+#include <memory>
 #include <string>
 #include <tuple>
 
-// An OpenGL texture.
-// Automatically recreates the texture with renderer deinit/reinit.
+struct EsTexture;
+
+enum class MemoryUsageType
+{
+	Allocated,
+	VRAM,
+	RAM,
+	Estimated
+};
+
+// A picture that components show (es-utils/src/texture_store): threads read it when it is shown, and it leaves the
+// memory when there are too many. Created again after the renderer.
 class TextureResource : public IReloadable
 {
-public:
+  public:
+	// dynamic: it can leave the memory. allowAsync: it can be read later, by a thread
 	TextureResource(const std::string& path, bool tile, bool linear, bool dynamic, bool allowAsync, const MaxSizeInfo* maxSize = nullptr);
+	~TextureResource();
+	TextureResource(const TextureResource&) = delete;
+	TextureResource& operator=(const TextureResource&) = delete;
 
-public:
-	static void cancelAsync(std::shared_ptr<TextureResource> texture);
-
+	// Components that show the same picture share it, unless their shareId is different
 	static std::shared_ptr<TextureResource> get(const std::string& path, bool tile = false, bool linear = false, bool forceLoad = false, bool dynamic = true, bool asReloadable = true, const MaxSizeInfo* maxSize = nullptr, const std::string& shareId = "");
 	static void cleanupTextureResourceCache();
 
-	void updateFromExternalPixels(unsigned char* dataRGBA, size_t width, size_t height);
-	void initFromMemory(const char* file, size_t length);
+	static void cancelAsync(const std::shared_ptr<TextureResource>& texture);
 
-	// For scalable source images in textures we want to set the resolution to rasterize at
+	// The pixels of a video, valid until the next ones
+	void updateFromExternalPixels(unsigned char* dataRGBA, size_t width, size_t height);
+	void initFromMemory(const char* data, size_t length);
+
+	// The size it is shown in. It is read again if it is too small
 	void rasterizeAt(size_t width, size_t height);
 
+	// The size it is kept in, then the one in its file. 0 until it is read
 	const Vector2i getSize() const;
 	const Vector2f getPhysicalSize() const;
 
-	virtual ~TextureResource();
-
 	bool isLoaded() const;
 	bool isTiled() const;
-	void setRequired(bool value) const;
 	bool isScalable() const;
+	void setRequired(bool value) const;   // it does not leave the memory
 
 	bool bind();
 
-	static size_t getTotalMemoryUsage(MemoryUsageType type = MemoryUsageType::Allocated); // returns an approximation of memory used by textures
-	size_t getMemoryUsage(MemoryUsageType type = MemoryUsageType::Allocated);
-
 	bool unload() override;
-	void reload() override { reload(TextureLoadMode::STANDARD); }
+	void reload() override;
 
-	void reload(TextureLoadMode mode);
-
+	static size_t getTotalMemoryUsage(MemoryUsageType type = MemoryUsageType::Allocated);   // in bytes
+	static void cleanupVRAM();
 	static void clearQueue();
 	static int getQueueSize();
+	static void pauseLoading(bool paused);
 
-	static void cleanupVRAM();
+  private:
+	void showIn(const MaxSizeInfo& maxSize) const;
 
-private:
-	// mTextureData is used for textures that are not loaded from a file - these ones
-	// are permanently allocated and cannot be loaded and unloaded based on resources
-	std::shared_ptr<TextureData>		mTextureData;
-
-	// The texture data manager manages loading and unloading of filesystem based textures
-	static TextureDataManager		sTextureDataManager;
-	bool							mForceLoad;
+	EsTexture* mTexture;
 
 	typedef std::tuple<std::string, bool, bool, std::string> TextureKeyType;
-	static std::map< TextureKeyType, std::weak_ptr<TextureResource> > sTextureMap; // map of textures, used to prevent duplicate textures
-	static std::set<TextureResource*> 	sNonDynamicTextureResources;
+	static std::map<TextureKeyType, std::weak_ptr<TextureResource>> sTextureMap;
 };
 
 #endif // ES_CORE_RESOURCES_TEXTURE_RESOURCE_H

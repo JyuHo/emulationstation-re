@@ -9,7 +9,7 @@
 #include "SystemData.h"
 #include "es_rust_game_medias.h"
 #include "resources/ResourceManager.h"
-#include "resources/TextureData.h"
+#include "resources/PdfHandler.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/RustText.h"
 
@@ -28,7 +28,7 @@ namespace
 	std::string viewedFile(const std::string& path, bool isThumbnail)
 	{
 		static const char* const PICTURES[] = { "", ":/pdf.jpg", ":/mp3.jpg" };
-		const EsViewed viewed = es_game_viewed(Utils::RustText::view(path), TextureData::PdfHandler != nullptr);
+		const EsViewed viewed = es_game_viewed(Utils::RustText::view(path), IPdfHandler::instance != nullptr);
 		if (viewed == ES_VIEWED_ITSELF || (viewed == ES_VIEWED_SONG && isThumbnail) || !ResourceManager::getInstance()->fileExists(PICTURES[viewed]))
 			return path;
 		return PICTURES[viewed];

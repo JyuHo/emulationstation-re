@@ -1093,14 +1093,6 @@ if(ES_TESTS)
     target_link_libraries(es-rust-emulator-choice-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-emulator-choice-parity-tests COMMAND es-rust-emulator-choice-parity-tests)
 
-    add_executable(es-rust-textures-parity-tests
-        ${CMAKE_CURRENT_SOURCE_DIR}/tests/textures_parity_tests.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp)
-    target_include_directories(es-rust-textures-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
-        ${CMAKE_SOURCE_DIR}/es-core/src)
-    target_link_libraries(es-rust-textures-parity-tests PRIVATE es-rust)
-    add_test(NAME es-rust-textures-parity-tests COMMAND es-rust-textures-parity-tests)
-
     add_executable(es-rust-keyboard-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/keyboard_parity_tests.cpp)
     target_include_directories(es-rust-keyboard-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
     target_link_libraries(es-rust-keyboard-parity-tests PRIVATE es-rust)
@@ -1358,10 +1350,14 @@ if(ES_TESTS)
     target_compile_options(es-rust-gl-parity-tests PRIVATE -ffp-contract=off)
     add_test(NAME es-rust-gl-parity-tests COMMAND es-rust-gl-parity-tests)
 
-    add_executable(es-rust-texture-memory-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/texture_memory_parity_tests.cpp)
-    target_include_directories(es-rust-texture-memory-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
-    target_link_libraries(es-rust-texture-memory-parity-tests PRIVATE es-rust)
-    add_test(NAME es-rust-texture-memory-parity-tests COMMAND es-rust-texture-memory-parity-tests)
+    # The real nanosvg, but not the rest of ES
+    add_executable(es-rust-texture-store-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/texture_store_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp)
+    target_include_directories(es-rust-texture-store-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    target_link_libraries(es-rust-texture-store-parity-tests PRIVATE es-rust nanosvg)
+    add_test(NAME es-rust-texture-store-parity-tests COMMAND es-rust-texture-store-parity-tests)
 
     add_executable(es-rust-animation-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/animation_parity_tests.cpp)

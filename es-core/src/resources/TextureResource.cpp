@@ -1,161 +1,133 @@
 #include "resources/TextureResource.h"
 
-#include "utils/FileSystemUtil.h"
-#include "resources/TextureData.h"
-#include <cstring>
 #include "Settings.h"
-#include "PowerSaver.h"
-#include "Log.h"
-#include "renderers/Renderer.h"
+#include "resources/TextureHost.h"
+#include "utils/RustText.h"
 
-// Per-texture accessors. A TextureResource either owns its TextureData (images
-// that cannot be dynamically reloaded) or asks the shared manager for it; every
-// accessor below follows that split before touching pixels or GPU state. This
-// keeps lazy-loaded textures lazy even when a caller only queries their size.
+namespace
+{
+	// All the pictures. Its threads stop at the end of ES
+	struct Textures
+	{
+		EsTextures* const all = TextureHost::open();
+
+		~Textures()
+		{
+			es_textures_close(all);
+		}
+	};
+
+	const Textures TEXTURES;   // NOLINT
+}
+
+TextureResource::TextureResource(const std::string& path, bool tile, bool linear, bool dynamic, bool allowAsync, const MaxSizeInfo* maxSize)
+{
+	const bool isReadLater = allowAsync && Settings::getInstance()->getBool("AsyncImages");
+	const EsPictureLimit limit = maxSize != nullptr ? EsPictureLimit{ maxSize->x(), maxSize->y(), maxSize->externalZoom() } : EsPictureLimit{};
+	mTexture = es_texture_open(TEXTURES.all, Utils::RustText::view(path), { tile, linear, !dynamic, isReadLater }, maxSize != nullptr ? &limit : nullptr);
+}
+
+TextureResource::~TextureResource()
+{
+	es_texture_close(mTexture);
+}
+
 void TextureResource::updateFromExternalPixels(unsigned char* dataRGBA, size_t width, size_t height)
 {
-	// This is only valid if we have a local texture data object
-	if (mTextureData == nullptr)
-		return;
-
-	mTextureData->updateFromExternalRGBA(dataRGBA, width, height);
+	es_texture_show(mTexture, dataRGBA, { static_cast<int32_t>(width), static_cast<int32_t>(height) });
 }
 
 void TextureResource::initFromMemory(const char* data, size_t length)
 {
-	// This is only valid if we have a local texture data object
-	if (mTextureData == nullptr)
-		return;
-
-	mTextureData->releaseVRAM();
-	mTextureData->releaseRAM();
-	mTextureData->initImageFromMemory((const unsigned char*)data, length);
+	es_texture_replace(mTexture, { reinterpret_cast<const uint8_t*>(data), length });
 }
 
-bool TextureResource::isTiled() const
-{
-	auto data = mTextureData ? mTextureData : sTextureDataManager.get(this, TextureLoadMode::NOLOAD);
-	return data ? data->tiled() : false;
-}
-
-bool TextureResource::isScalable() const
-{
-	auto data = mTextureData ? mTextureData : sTextureDataManager.get(this, TextureLoadMode::NOLOAD);
-	return data ? data->isScalable() : false;
-}
-
-void TextureResource::setRequired(bool value) const
-{
-	if (mTextureData != nullptr)
-		return;
-
-	auto data = sTextureDataManager.get(this, TextureLoadMode::NOLOAD);
-	if (data != nullptr)
-		data->setRequired(value);
-}
-
-bool TextureResource::bind()
-{
-	if (mTextureData != nullptr)
-	{
-		mTextureData->uploadAndBind();
-		return true;
-	}
-
-	return sTextureDataManager.bind(this);
-}
-
-void TextureResource::cancelAsync(std::shared_ptr<TextureResource> texture)
+void TextureResource::cancelAsync(const std::shared_ptr<TextureResource>& texture)
 {
 	if (texture != nullptr)
-		sTextureDataManager.cancelAsync(texture.get());
+		es_texture_cancel(texture->mTexture);
 }
 
-// For scalable source images in textures we want to set the resolution to rasterize at
 void TextureResource::rasterizeAt(size_t width, size_t height)
 {
 	// The sizes are unsigned: a negative theme size is mirrored by Math::rasterSize() before the
 	// conversion, where a direct cast of a negative float would be undefined.
-	auto data = mTextureData ? mTextureData : sTextureDataManager.get(this, TextureLoadMode::NOLOAD);
-	if (data != nullptr)
-		data->rasterizeAt((float)width, (float)height);
-}
-
-bool TextureResource::isLoaded() const
-{
-	if (mTextureData != nullptr)
-		return mTextureData->isLoaded();
-
-	auto data = sTextureDataManager.get(this, TextureLoadMode::NOLOAD);
-	if (data != nullptr)
-		return data->isLoaded();
-
-	return true;
-}
-
-size_t TextureResource::getTotalMemoryUsage(MemoryUsageType type)
-{
-	size_t total = 0;
-
-	// Count up all textures that manage their own texture data
-	for (auto tex : sNonDynamicTextureResources)
-		total += tex->mTextureData->getMemoryUsage(type);
-
-	// Now get the committed memory from the manager
-	total += sTextureDataManager.getTotalMemoryUsage(type);
-
-	return total;
-}
-
-size_t TextureResource::getMemoryUsage(MemoryUsageType type)
-{
-	auto data = mTextureData ? mTextureData : sTextureDataManager.get(this, TextureLoadMode::NOLOAD);
-	return data != nullptr ? data->getMemoryUsage(type) : 0;
-}
-
-bool TextureResource::unload()
-{
-	// TextureData waits for a decode in progress, under its own load lock
-	auto data = mTextureData ? mTextureData : sTextureDataManager.get(this, TextureLoadMode::NOLOAD);
-	return data && data->unload();
-}
-
-void TextureResource::reload(TextureLoadMode mode)
-{
-	// For dynamically loaded textures the texture manager will load them on demand.
-	// For manually loaded textures we have to reload them here
-	if (mTextureData)
-	{
-		if (!mTextureData->isLoaded())
-			mTextureData->load();
-	}
-	else
-		sTextureDataManager.get(this, mode);
-}
-
-void TextureResource::clearQueue()
-{
-	sTextureDataManager.clearQueue();
-}
-
-int TextureResource::getQueueSize()
-{
-	return sTextureDataManager.getQueueSize();
+	es_texture_grow(mTexture, { static_cast<float>(width), static_cast<float>(height) });
 }
 
 const Vector2i TextureResource::getSize() const
 {
-	auto data = mTextureData ? mTextureData : sTextureDataManager.get(this, TextureLoadMode::NOLOAD);
-	return data && data->isLoaded() ? data->getSize() : Vector2i::Zero();   //	mSize;
+	const EsPixels size = es_texture_size(mTexture);
+	return Vector2i(size.width, size.height);
 }
 
 const Vector2f TextureResource::getPhysicalSize() const
 {
-	auto data = mTextureData ? mTextureData : sTextureDataManager.get(this, TextureLoadMode::NOLOAD);
-	return data && data->isLoaded() ? data->getPhysicalSize() : Vector2f::Zero();   // mPhysicalSize;
+	const EsArea size = es_texture_own_size(mTexture);
+	return Vector2f(size.width, size.height);
+}
+
+bool TextureResource::isLoaded() const
+{
+	return es_texture_is_loaded(mTexture);
+}
+
+bool TextureResource::isTiled() const
+{
+	return es_texture_is_repeated(mTexture);
+}
+
+bool TextureResource::isScalable() const
+{
+	return es_texture_is_drawing(mTexture);
+}
+
+void TextureResource::setRequired(bool value) const
+{
+	es_texture_set_required(mTexture, value);
+}
+
+bool TextureResource::bind()
+{
+	return es_texture_bind(mTexture);
+}
+
+bool TextureResource::unload()
+{
+	return es_texture_unload(mTexture);
+}
+
+void TextureResource::reload()
+{
+	es_texture_ask(mTexture);
+}
+
+size_t TextureResource::getTotalMemoryUsage(MemoryUsageType type)
+{
+	return es_textures_memory(TEXTURES.all, static_cast<uint8_t>(type));
 }
 
 void TextureResource::cleanupVRAM()
 {
-	sTextureDataManager.cleanupVRAM();
+	es_textures_clean_up(TEXTURES.all);
+}
+
+void TextureResource::clearQueue()
+{
+	es_textures_clear_queue(TEXTURES.all);
+}
+
+int TextureResource::getQueueSize()
+{
+	return static_cast<int>(es_textures_queue_length(TEXTURES.all));
+}
+
+void TextureResource::pauseLoading(bool paused)
+{
+	es_textures_pause(TEXTURES.all, paused);
+}
+
+void TextureResource::showIn(const MaxSizeInfo& maxSize) const
+{
+	es_texture_show_in(mTexture, { maxSize.x(), maxSize.y(), maxSize.externalZoom() });
 }

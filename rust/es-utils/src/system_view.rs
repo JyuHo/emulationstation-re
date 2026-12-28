@@ -121,9 +121,9 @@ pub fn visible(extras: f32, cursor: i32, fading: i32, count: i32) -> Vec<i32> {
     systems
 }
 
-/// The systems around this one, the closest ones last, and whether they are next to it.
-pub fn neighbours(cursor: i32, count: i32) -> [(i32, bool); 5] {
-    [-2, 2, -1, 1, 0].map(|by: i32| ((cursor + by).rem_euclid(count), by.abs() <= 1))
+/// The systems around this one, the closest ones last.
+pub fn neighbours(cursor: i32, count: i32) -> [i32; 5] {
+    [-2, 2, -1, 1, 0].map(|by: i32| (cursor + by).rem_euclid(count))
 }
 
 /// The first system of the next group, or of the one before. `groups` has the one of each system.
@@ -246,10 +246,7 @@ mod tests {
             (visible(3.2, 0, 2, 4), visible(-1.0, 3, -1, 4)),
             (vec![3, 0, 2], vec![3, 0])
         );
-        assert_eq!(
-            neighbours(0, 4),
-            [(2, false), (2, false), (3, true), (1, true), (0, true)]
-        );
+        assert_eq!(neighbours(0, 4), [2, 2, 3, 1, 0]);
     }
 
     #[test]
