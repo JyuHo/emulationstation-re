@@ -28,6 +28,9 @@
 #include "Paths.h"
 #include "utils/VectorEx.h"
 #include "LocaleES.h"
+#if defined(_WIN32)
+#include "windows/ApiSystemWindows.h"
+#endif
 
 #include <stdlib.h>
 #include <sstream>
@@ -166,6 +169,9 @@ std::string ApiSystem::getApplicationName()
 // BusyComponent* ui
 bool ApiSystem::ping()
 {
+#if defined(_WIN32)
+	return windowsPing();
+#else
 	// Google DNS
 	if (!executeScript("ping -c 1 -W 2 -t 255 8.8.8.8"))
 	{
@@ -178,4 +184,5 @@ bool ApiSystem::ping()
 	}
 
 	return true;
+#endif
 }

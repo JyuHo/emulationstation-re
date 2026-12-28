@@ -20,6 +20,9 @@
 #include "Paths.h"
 #include "utils/VectorEx.h"
 #include "LocaleES.h"
+#if defined(_WIN32)
+#include "windows/ApiSystemWindows.h"
+#endif
 
 #include <stdlib.h>
 #include <sstream>
@@ -44,7 +47,11 @@ std::vector<std::string> ApiSystem::getCustomRunners()
 
 std::vector<std::string> ApiSystem::getSystemInformations()
 {
+#if defined(_WIN32)
+	return windowsSystemInformations();
+#else
 	return executeEnumerationScript("batocera-info --full");
+#endif
 }
 
 // NOLINTNEXTLINE(performance-unnecessary-value-param)

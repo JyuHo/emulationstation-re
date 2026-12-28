@@ -941,6 +941,10 @@ if(WIN32)
     # LayeredWindow.cpp takes its place
     list(REMOVE_ITEM ES_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/bezel/X11BezelOverlay.cpp)
     list(APPEND ES_SOURCES
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/ApiSystemWindows.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/RegistryValue.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/SystemInformationGraphics.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/SystemInformationValues.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/bezel/BezelPicture.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/bezel/GameBezelTick.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/bezel/LayeredWindow.cpp
