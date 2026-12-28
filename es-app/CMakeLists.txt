@@ -14,6 +14,7 @@ set(ES_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MetaData.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MetaDataInternal.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/PlatformId.h    
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemConfigAdditions.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemConfigFile.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemConfigMerge.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemData.h    
@@ -360,6 +361,7 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MetaDataXml.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MetaDataImport.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/PlatformId.cpp    
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemConfigAdditions.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemConfigFile.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemConfigMerge.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemData.cpp    

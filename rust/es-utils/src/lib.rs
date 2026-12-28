@@ -178,6 +178,7 @@ pub mod steam_game;
 pub mod steam_grid;
 pub mod system_config;
 pub mod system_extras;
+pub mod system_files;
 pub mod system_groups;
 pub mod system_information;
 pub mod system_stage;

@@ -1,35 +1,18 @@
+// Makes the system that es_systems.cfg describes, with its emulators.
 #include "SystemData.h"
-#include "SystemConfigFile.h"
 
-#include "SystemConf.h"
 #include "es_rust.h"
+#include "es_rust_system_files.h"
+#include "FileData.h"
+#include "Log.h"
+#include "Paths.h"
 #include "romm/RommCatalog.h"
+#include "Settings.h"
+#include "SystemConfigFile.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/RustText.h"
-#include "utils/ThreadPool.h"
-#include "CollectionSystemManager.h"
-#include "FileFilterIndex.h"
-#include "FileSorts.h"
-#include "Gamelist.h"
-#include "Log.h"
-#include "utils/Platform.h"
-#include "Settings.h"
-#include "ThemeData.h"
-#include "views/UIModeController.h"
-#include <fstream>
-#include "Window.h"
-#include "LocaleES.h"
 #include "utils/StringUtil.h"
-#include "utils/Randomizer.h"
-#include "views/ViewController.h"
-#include "ThreadedHasher.h"
-#include <unordered_set>
-#include <algorithm>
-#include <functional>
-#include "SaveStateRepository.h"
-#include "Paths.h"
-#include "SystemRandomPlaylist.h"
-#include "ThemeData.h"
+#include "views/UIModeController.h"
 
 using namespace Utils;
 using Utils::RustText::text;
@@ -118,43 +101,47 @@ namespace
 		return emulators;
 	}
 
-	// The home folder can be written ~
-	std::string expandPath(const std::string& written)
+	// Gives the whole path of the folder of the games. False, with an error in the log, if the system cannot be shown.
+	// Without fullMode, only its description is wanted: nothing is asked of it, and no folder is made
+	bool prepareSystem(const SystemMetadata& metadata, SystemEnvironmentData& environment, bool fullMode)
 	{
-		std::string path = Utils::FileSystem::getGenericPath(written);
-		if (path.starts_with('~'))
-			path = Utils::FileSystem::getCanonicalPath(Paths::getHomePath() + path.substr(1));
-		return path;
+		const std::string written = environment.mStartPath;
+		const EsDescribedSystem system{ Utils::RustText::view(metadata.name), Utils::RustText::view(written), Utils::RustText::view(environment.mLaunchCommand), !environment.mSearchExtensions.empty() };
+		const bool needsFolder = !UIModeController::LoadEmptySystems() && !Romm::RommCatalog::hasGamesFor(metadata.name);
+		std::string& path = environment.mStartPath;
+		path.clear();
+		const EsSystemVerdict verdict = es_system_check(&system, Utils::RustText::view(Paths::getHomePath()), needsFolder, Settings::UseFileCache(), &path, Utils::RustText::append);
+		switch (fullMode ? verdict : ES_SYSTEM_LOAD)
+		{
+		case ES_SYSTEM_LOAD:
+			return true;
+		case ES_SYSTEM_INCOMPLETE:
+			LOG(LogError) << "System \"" << metadata.name << "\" is missing name, extension, or command!";
+			return false;
+		case ES_SYSTEM_MAKE_FOLDER:
+			// A new install ships a default es_systems.cfg whose ROM folders do not
+			// exist yet: create them under the home directory. Paths outside home
+			// (a mounted drive, for example) keep the error, so a missing mount is
+			// not silently replaced with an empty local folder.
+			if (Utils::FileSystem::createDirectory(path))
+			{
+				LOG(LogInfo) << "Created system folder \"" << path << "\"";
+				return true;
+			}
+			break;
+		case ES_SYSTEM_NO_FOLDER:
+			break;
+		}
+		LOG(LogError) << "System \"" << metadata.name << "\" path does not exist !";
+		return false;
 	}
 }   // namespace
 
 SystemData* SystemData::loadSystem(const Utils::Xml::Node& system, bool fullMode)
 {
 	auto [md, environment] = readDescription(system);
-	environment.mStartPath = expandPath(environment.mStartPath);
-	const std::string& path = environment.mStartPath;
-
-	// validate
-	if (fullMode && (md.name.empty() || path.empty() || environment.mSearchExtensions.empty() || environment.mLaunchCommand.empty()))
-	{
-		LOG(LogError) << "System \"" << md.name << "\" is missing name, extension, or command!";
+	if (!prepareSystem(md, environment, fullMode))
 		return nullptr;
-	}
-
-	if (fullMode && !UIModeController::LoadEmptySystems() && !Utils::FileSystem::exists(path) && !Romm::RommCatalog::hasGamesFor(md.name))
-	{
-		// A new install ships a default es_systems.cfg whose ROM folders do not
-		// exist yet: create them under the home directory. Paths outside home
-		// (a mounted drive, for example) keep the error, so a missing mount is
-		// not silently replaced with an empty local folder.
-		if (Utils::String::startsWith(path, Paths::getHomePath() + "/") && Utils::FileSystem::createDirectory(path))
-			LOG(LogInfo) << "Created system folder \"" << path << "\"";
-		else
-		{
-			LOG(LogError) << "System \"" << md.name << "\" path does not exist !";
-			return nullptr;
-		}
-	}
 
 	std::vector<EmulatorData> systemEmulators = readEmulators(system);
 	SystemEnvironmentData* envData = new SystemEnvironmentData(environment);

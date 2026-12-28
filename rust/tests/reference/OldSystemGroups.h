@@ -3,7 +3,7 @@
 #define ES_REFERENCE_OLD_SYSTEM_GROUPS_H
 
 // The C++ code of SystemData that es-utils/src/system_groups.rs replaced: createGroupedSystems, getAllGroupNames, getNext,
-// getPrev and getGameCountInfo. The systems and the games are simple structures, and the groups are only written down.
+// getPrev, getGameCountInfo and loadSystem. The systems and the games are simple structures, and the groups are only written down.
 
 #include <algorithm>
 #include <cstdint>
@@ -130,6 +130,23 @@ namespace old_groups
 				it = systems.crbegin();
 		} while (!it->isVisible);
 		return static_cast<ptrdiff_t>(systems.size()) - 1 - (it - systems.crbegin());
+	}
+
+	// What loadSystem did before it made the system: 0 to load it, 1 to make its folder, 2 without a name, folder, extension or
+	// command, 3 without its folder
+	template<typename Generic, typename Canonical>
+	int checkSystem(const std::string& name, std::string& path, const std::string& command, bool hasExtensions, const std::string& home, bool needsFolder, bool exists, Generic generic, Canonical canonical)
+	{
+		path = generic(path);
+		if (!path.empty() && path[0] == '~')
+			path = canonical(home + path.substr(1));
+
+		if (name.empty() || path.empty() || !hasExtensions || command.empty())
+			return 2;
+
+		if (needsFolder && !exists)
+			return path.compare(0, home.size() + 1, home + "/") == 0 ? 1 : 3;
+		return 0;
 	}
 
 	struct Game
