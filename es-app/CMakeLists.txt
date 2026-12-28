@@ -1615,7 +1615,7 @@ set(CPACK_DEBIAN_PACKAGE_DEPENDS "vlc-plugin-base")
 # The same for RPM Fusion: vlc-plugin-ffmpeg holds the decoder and pulls the base plugins.
 set(CPACK_RPM_PACKAGE_REQUIRES "vlc-plugin-ffmpeg")
 set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS_PRIVATE_DIRS "${CMAKE_BINARY_DIR}/es-launcher") # libes-launcher.so ships in the package
-set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "fonts-droid-fallback, curl, pkexec") # curl and pkexec: updates from the menu
+set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "fonts-droid-fallback, curl, pkexec, 7zip") # curl and pkexec: updates from the menu. 7zip: games in .7z archives
 set(CPACK_DEBIAN_PACKAGE_CONFLICTS "emulationstation")
 
 set(CPACK_GENERATOR "DEB")
