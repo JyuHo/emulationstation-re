@@ -2,70 +2,62 @@
 #ifndef ES_CORE_COMPONENTS_BUTTON_COMPONENT_H
 #define ES_CORE_COMPONENTS_BUTTON_COMPONENT_H
 
-#include "components/NinePatchComponent.h"
-#include "GuiComponent.h"
+#include "components/RustComponent.h"
 
-class TextCache;
+#include <functional>
 
-class ButtonComponent : public GuiComponent
+// A frame with a text, for the pads and the mouse. It is written in Rust: rust/es-utils/src/button_widget.rs
+class ButtonComponent : public RustComponent
 {
-public:
-	ButtonComponent(Window* window, const std::string& text = "", const std::string& helpText = "", const std::function<void()>& func = nullptr, bool upperCase = true);
+  public:
+	explicit ButtonComponent(Window* window, const std::string& text = "", const std::string& helpText = "", const std::function<void()>& func = nullptr, bool upperCase = true);
 
-	void setEnabled(bool enable);
+	void setEnabled(bool isEnabled);
 
 	bool input(InputConfig* config, Input input) override;
-	void render(const Transform4x4f& parentTrans) override;
 
 	void setText(const std::string& text, const std::string& helpText, bool upperCase = true);
 
-	inline const std::string& getText() const { return mText; };
-	inline const std::function<void()>& getPressedFunc() const { return mPressedFunc; };
+	const std::string& getText() const
+	{
+		return mText;
+	}
+	const std::function<void()>& getPressedFunc() const
+	{
+		return mPressedFunc;
+	}
 
 	void onSizeChanged() override;
+	void onPaddingChanged() override;
 	void onFocusGained() override;
 	void onFocusLost() override;
-	void onOpacityChanged() override;
-        
-	void setColorShift(unsigned int color) { mModdedColor = color; mNewColor = true; updateImage(); }
-	void removeColorShift() { mNewColor = false; updateImage(); }
+
+	// Instead of the color of the theme
+	void setColorShift(unsigned int color);
+	void removeColorShift();
 
 	std::vector<HelpPrompt> getHelpPrompts() override;
 
-	void setRenderNonFocusedBackground(bool value) { mRenderNonFocusedBackground = value; }
+	// false: it only has a frame when it is selected
+	void setRenderNonFocusedBackground(bool hasFrame);
 
-	void onPaddingChanged() override;
-
-	bool hasFocus() { return mFocused; }
+	bool hasFocus() const
+	{
+		return mFocused;
+	}
 
 	bool onMouseClick(int button, bool pressed, int x, int y) override;
 
-private:
-	std::shared_ptr<Font> mFont;
+  private:
+	void press() const;
+	void setMousePressed(bool isPressed);
+
 	std::function<void()> mPressedFunc;
-
-	bool mFocused;
-	bool mEnabled;
-	bool mNewColor = false; 
-	unsigned int mModdedColor; 
-	unsigned int mTextColorFocused;
-	unsigned int mTextColorUnfocused;
-	
-	unsigned int getCurTextColor() const;
-	unsigned int getCurBackColor()  const;
-
-	void updateImage();
-
 	std::string mText;
 	std::string mHelpText;
-	std::unique_ptr<TextCache> mTextCache;
-	NinePatchComponent mBox;
-
-	unsigned int mColor;
-	unsigned int mColorFocused;
-
-	bool mRenderNonFocusedBackground;
-	bool mMousePressed;
+	bool mFocused = false;
+	bool mEnabled = true;
+	bool mMousePressed = false;
 };
 
-#endif // ES_CORE_COMPONENTS_BUTTON_COMPONENT_H
+#endif   // ES_CORE_COMPONENTS_BUTTON_COMPONENT_H

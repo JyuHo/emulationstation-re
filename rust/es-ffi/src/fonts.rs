@@ -1,6 +1,7 @@
 //! The fonts and the texts on the screen. FreeType, HarfBuzz and FriBidi stay in C++.
 
 use crate::text::{append_to_vec, sink, Append, Text};
+use es_utils::component::Pair;
 use es_utils::fonts::api::{Drawn, Face, Host, Joined, Look};
 use es_utils::fonts::{self, Glow, TextStyle};
 use es_utils::frame_probe::Vertex;
@@ -8,8 +9,10 @@ use es_utils::geometry::Transform;
 use es_utils::shared::{Resource, Shared};
 use es_utils::text_drawing::{from_right, Alignment};
 use es_utils::text_layout::Size;
+use es_utils::written::{self, Pen, Written};
 use std::cell::{RefCell, RefMut};
 use std::ffi::c_void;
+use std::ptr::null;
 use std::rc::Rc;
 
 /// `EsFontLetter`: valid until the next call with the same font.
@@ -327,7 +330,36 @@ impl Resource for OpenFont {
     }
 }
 
+/// The height of a line of the components, from the one of the letters.
+const LINE: f32 = 1.5;
+
+impl written::Font for OpenFont {
+    fn size(&self, text: &[u8]) -> Pair {
+        let size = self.0.borrow_mut().text_size(text, LINE, 0.0);
+        [size.width, size.height]
+    }
+
+    fn write(&self, text: &[u8], place: Pair, color: u32) -> Box<dyn Written> {
+        let style = TextStyle {
+            place,
+            width: 0.0,
+            alignment: Alignment::Left,
+            line: LINE,
+            letters: 0.0,
+            color,
+        };
+        Box::new(DrawnText(self.0.borrow_mut().write(text, &style)))
+    }
+}
+
 pub struct Font(Rc<OpenFont>);
+
+impl Font {
+    /// For a component that is written in Rust.
+    pub fn pen(&self) -> Pen {
+        Rc::<OpenFont>::clone(&self.0)
+    }
+}
 
 impl Font {
     fn get(&self) -> RefMut<'_, fonts::Font<Functions>> {
@@ -337,6 +369,20 @@ impl Font {
 
 /// A text that is written, to draw many times.
 pub struct DrawnText(fonts::DrawnText<Functions>);
+
+impl Written for DrawnText {
+    fn size(&self) -> Pair {
+        [self.0.size.width, self.0.size.height]
+    }
+
+    fn set_color(&mut self, color: u32) {
+        self.0.set_color(color, None);
+    }
+
+    fn draw(&mut self) {
+        self.0.draw(null(), true);
+    }
+}
 
 #[repr(C)]
 pub struct SizeData {

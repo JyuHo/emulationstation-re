@@ -61,6 +61,11 @@ namespace
 		return Settings::getInstance()->getBool("OptimizeVRAM");
 	}
 
+	bool readsLater() noexcept
+	{
+		return Settings::getInstance()->getBool("AsyncImages");
+	}
+
 	size_t maxMemory() noexcept
 	{
 		return static_cast<size_t>(Settings::getInstance()->getInt("MaxVRAM")) * 1024 * 1024;
@@ -90,6 +95,6 @@ namespace
 EsTextures* TextureHost::open()
 {
 	const EsTextureFunctions functions = { create, update, bind, destroy, decode, free, draw, readsDocuments, documentPage,
-		saveVideoPicture, screen, savesMemory, maxMemory, home, cache, resourcePath, writeLog };
+		saveVideoPicture, screen, savesMemory, readsLater, maxMemory, home, cache, resourcePath, writeLog };
 	return es_textures_open(&functions);
 }
