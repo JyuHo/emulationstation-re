@@ -7,8 +7,8 @@ fine, accent ambré et lettrage monochrome.
 | --- | --- | --- |
 | `resources/logo.png` (1920×1080, splash de démarrage) | `logo.py` → `logo.svg` | `python3 logo.py && rsvg-convert -o ../../resources/logo.png logo.svg` |
 | `resources/splash.svg` (icône 720×720) | `splash.py` | `python3 splash.py` |
-| `resources/window_icon_256.png` (icône de fenêtre et favicon 256×256) | `resources/splash.svg` | `rsvg-convert -w 256 -h 256 -o ../../resources/window_icon_256.png ../../resources/splash.svg` |
-| `packaging/windows/emulationstation.ico` (icône Windows 16, 24, 32, 48, 64, 256) | `resources/splash.svg` | rendus `rsvg-convert` aux six tailles puis assemblage en ICO |
+| `resources/window_icon_256.png` (icône de fenêtre et favicon 256×256) | `icon.py` → `icon.svg` | `python3 icon.py && rsvg-convert -w 256 -h 256 -o ../../resources/window_icon_256.png icon.svg` |
+| `packaging/windows/emulationstation.ico` (icône Windows 16, 24, 32, 48, 64, 256) | `icon.py` → `icon.svg` | `rsvg-convert` de `icon.svg` aux six tailles (16, 24, 32, 48, 64, 256) puis assemblage en ICO |
 | `docs/es-re-banner.png` (2400×600, bannière du README) | `banner.py` → `banner.svg` | `python3 banner.py && rsvg-convert -o ../../docs/es-re-banner.png banner.svg` |
 
 - Les lettres « ES-RE » (E, S, R, O, N, L, I, e, tiret, deux-points) sont dessinées à la main dans
