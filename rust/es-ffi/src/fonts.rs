@@ -339,6 +339,10 @@ impl written::Font for OpenFont {
         [size.width, size.height]
     }
 
+    fn letter_height(&self) -> f32 {
+        self.0.borrow_mut().letter_height()
+    }
+
     fn write(&self, text: &[u8], place: Pair, color: u32) -> Box<dyn Written> {
         let style = TextStyle {
             place,
@@ -347,6 +351,18 @@ impl written::Font for OpenFont {
             line: LINE,
             letters: 0.0,
             color,
+        };
+        Box::new(DrawnText(self.0.borrow_mut().write(text, &style)))
+    }
+
+    fn write_styled(&self, text: &[u8], fit: &written::Style) -> Box<dyn Written> {
+        let style = TextStyle {
+            place: fit.place,
+            width: fit.width,
+            alignment: fit.alignment,
+            line: fit.line,
+            letters: 0.0,
+            color: fit.color,
         };
         Box::new(DrawnText(self.0.borrow_mut().write(text, &style)))
     }
@@ -381,6 +397,10 @@ impl Written for DrawnText {
 
     fn draw(&mut self) {
         self.0.draw(null(), true);
+    }
+
+    fn draw_at(&mut self, place: &Transform, glow: &Glow) {
+        self.0.draw_at(place, glow, null());
     }
 }
 

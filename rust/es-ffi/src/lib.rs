@@ -74,6 +74,7 @@ mod grid;
 mod grid_order;
 mod grid_tile;
 mod hashes;
+mod help;
 mod hfs_db;
 mod http;
 mod igdb;

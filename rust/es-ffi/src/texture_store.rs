@@ -366,6 +366,22 @@ impl Library for Store {
         })
     }
 
+    fn picture_now(&self, path: &[u8], is_smooth: bool, limit: Option<Limit>) -> Shown {
+        self.share(&Asked {
+            path,
+            group: b"",
+            options: Options {
+                is_repeated: false,
+                is_smooth,
+                // The files of ES do not leave the memory
+                is_kept: path.starts_with(b":"),
+                is_read_later: false,
+            },
+            limit,
+            is_shared: true,
+        })
+    }
+
     fn screen(&self) -> es_utils::component::Pair {
         let (width, height) = Host::screen(&self.functions);
         [width as f32, height as f32]
