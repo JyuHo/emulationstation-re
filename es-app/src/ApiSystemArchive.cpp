@@ -2,6 +2,7 @@
 #include "system/SystemServices.h"
 #include <atomic>
 #include "ApiSystem.h"
+#include "SevenZip.h"
 #include "Settings.h"
 #include "Log.h"
 #include "HttpReq.h"
@@ -53,7 +54,6 @@ std::string ApiSystem::getMD5(const std::string fileName, bool fromZipContents)
 {
 	LOG(LogDebug) << "getMD5 >> " << fileName;
 
-	// 7za x -so test.7z | md5sum
 	std::string ext = Utils::String::toLower(Utils::FileSystem::getExtension(fileName));
 	if (ext == ".zip" && fromZipContents)
 	{
@@ -83,10 +83,9 @@ std::string ApiSystem::getMD5(const std::string fileName, bool fromZipContents)
 
 	if (fromZipContents && ext == ".7z")
 	{
-		auto cmd = getSevenZipCommand() + " x -so " + Utils::String::shellQuote(fileName) + " | md5sum";
-		auto ret = executeEnumerationScript(cmd);
-		if (ret.size() == 1 && ret.cbegin()->length() >= 32)
-			return ret.cbegin()->substr(0, 32);
+		const std::string md5 = SevenZip::md5(fileName);
+		if (!md5.empty())
+			return md5;
 	}
 
 	std::string contentFile = fileName;
@@ -135,17 +134,9 @@ std::string ApiSystem::getCRC32(std::string fileName, bool fromZipContents)
 	{
 		LOG(LogDebug) << "getCRC32 is using 7z";
 
-		std::string fn = Utils::FileSystem::getFileName(fileName);
-		auto cmd = getSevenZipCommand() + " l -slt " + Utils::String::shellQuote(fileName);
-		auto lines = executeEnumerationScript(cmd);
-		for (std::string all : lines)
-		{
-			size_t idx = all.find("CRC = ");
-			if (idx != std::string::npos)
-				return all.substr(idx + 6);
-			else if (all.find(fn) == (all.size() - fn.size()) && all.length() > 8 && all[9] == ' ')
-				return all.substr(0, 8);
-		}
+		const std::string crc = SevenZip::crc32(fileName);
+		if (!crc.empty())
+			return crc;
 	}
 	else if (ext == ".zip" && fromZipContents)
 	{
@@ -232,7 +223,7 @@ bool ApiSystem::unzipFile(const std::string fileName, const std::string destFold
 
 	LOG(LogDebug) << "unzipFile is using 7z";
 
-	std::string cmd = getSevenZipCommand() + " x " + Utils::String::shellQuote(Utils::FileSystem::getPreferredPath(fileName)) + " -y -o" + Utils::String::shellQuote(Utils::FileSystem::getPreferredPath(destFolder));
+	std::string cmd = SevenZip::command() + " x " + Utils::String::shellQuote(Utils::FileSystem::getPreferredPath(fileName)) + " -y -o" + Utils::String::shellQuote(Utils::FileSystem::getPreferredPath(destFolder));
 	bool ret = executeScript(cmd);
 	LOG(LogDebug) << "unzipFile <<";
 	return ret;

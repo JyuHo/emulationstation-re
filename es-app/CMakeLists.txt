@@ -261,6 +261,7 @@ set(ES_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/UIModeController.h
 
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystem.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/SevenZip.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemXml.h # batocera
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ZaparooSupport.h
 )
@@ -918,6 +919,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemTheme.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemPackages.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemArchive.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SevenZip.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemPdf.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemInfo.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemBios.cpp
@@ -1316,6 +1318,16 @@ if(ES_TESTS)
     target_link_libraries(es-core-damaged-values-tests PRIVATE SDL3::SDL3 es-rust)
     add_test(NAME es-core-damaged-values-tests COMMAND es-core-damaged-values-tests)
 
+    add_executable(es-app-seven-zip-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/seven_zip_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/SevenZip.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
+        ${ES_STRINGUTIL_SOURCES})
+    target_include_directories(es-app-seven-zip-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-app-seven-zip-tests PRIVATE es-rust)
+    add_test(NAME es-app-seven-zip-tests COMMAND es-app-seven-zip-tests)
+
     add_executable(es-core-zip-tests
         ${CMAKE_SOURCE_DIR}/es-core/tests/zip_tests.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemCache.cpp
@@ -1573,7 +1585,7 @@ set(CPACK_DEBIAN_PACKAGE_DEPENDS "vlc-plugin-base")
 # The same for RPM Fusion: vlc-plugin-ffmpeg holds the decoder and pulls the base plugins.
 set(CPACK_RPM_PACKAGE_REQUIRES "vlc-plugin-ffmpeg")
 set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS_PRIVATE_DIRS "${CMAKE_BINARY_DIR}/es-launcher") # libes-launcher.so ships in the package
-set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "fonts-droid-fallback, curl, pkexec") # curl and pkexec: updates from the menu
+set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "fonts-droid-fallback, curl, pkexec, 7zip") # curl and pkexec: updates from the menu. 7zip: games in .7z archives
 set(CPACK_DEBIAN_PACKAGE_CONFLICTS "emulationstation")
 
 set(CPACK_GENERATOR "DEB")

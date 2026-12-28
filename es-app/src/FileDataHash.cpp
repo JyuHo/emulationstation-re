@@ -1,4 +1,5 @@
 #include "FileData.h"
+#include "SevenZip.h"
 #include "ControlCenter.h"
 #include "GameLauncher.h"
 #include "HotkeyExitWatcher.h"
@@ -87,7 +88,7 @@ void FileData::checkMd5(bool force)
 		return;
 	}
 
-	if (!force && !getMetadata(MetaDataId::Md5).empty())
+	if (!force && SevenZip::isKnownHash(getMetadata(MetaDataId::Md5)))
 		return;
 
 	if (isRemote())   // nothing on disk to hash yet
@@ -113,7 +114,7 @@ void FileData::checkCheevosHash(bool force)
 		return;
 	}
 
-	if (!force && !getMetadata(MetaDataId::CheevosHash).empty())
+	if (!force && SevenZip::isKnownHash(getMetadata(MetaDataId::CheevosHash)))
 		return;
 
 	if (isRemote())   // nothing on disk to hash yet
