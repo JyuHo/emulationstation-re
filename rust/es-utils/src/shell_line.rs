@@ -62,7 +62,7 @@ impl<F: Fn(&[u8]) -> Option<Vec<u8>>> Reader<'_, F> {
     /// Nothing when the last quote is missing
     fn quotes(&mut self, quote: u8, word: &mut Vec<u8>) -> Option<()> {
         // "\\computer\folder": a shell would remove one of the two first ones
-        if quote == b'"' && word.is_empty() && is_on_network(self.text) {
+        if quote == b'"' && is_on_network(self.text) {
             word.extend(&self.text[..2]);
             self.text = &self.text[2..];
         }
@@ -192,6 +192,7 @@ mod tests {
     fn a_path_of_the_network_stays_whole() {
         for (line, word) in [
             (r#""\\nas\my games\a.exe""#, r"\\nas\my games\a.exe"),
+            (r#"--rom="\\nas\a.nes""#, r"--rom=\\nas\a.nes"),
             (r#""a\\b""#, r"a\b"),
             (r#""\\""#, r"\"),
         ] {

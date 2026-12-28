@@ -38,7 +38,10 @@ pub fn parent(file: &Path) -> &Path {
         return Path::new("");
     };
     let end = text[..end].iter().rposition(|c| !is_separator(*c));
-    path(&text[..end.map_or(1, |end| end + 1)])
+    let length = end.map_or(1, |end| end + 1);
+    // "C:" alone is another folder than "C:/"
+    let is_disk = cfg!(windows) && text[..length].ends_with(b":");
+    path(&text[..length + usize::from(is_disk)])
 }
 
 /// What is after the last "/", as `filename` of C++
@@ -130,6 +133,7 @@ mod tests {
         if cfg!(windows) {
             let file = Path::new(r"C:/a\b.c\d.e");
             assert_eq!(bytes(parent(file)), br"C:/a\b.c");
+            assert_eq!(bytes(parent(Path::new("E:/a.nes"))), b"E:/");
             assert_eq!(split_name(file), (&b"d"[..], &b".e"[..]));
             assert_eq!(Path::new("C:/a").at("D:/b"), Path::new("D:/b"));
         }
