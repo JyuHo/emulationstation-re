@@ -13,7 +13,8 @@
 #include <algorithm>
 #include <mutex>
 #include "utils/StringUtil.h"
-#include "utils/XmlDocument.h"
+#include "InputConfigLoad.h"
+#include "InputConfigSave.h"
 #include "LocaleES.h"
 #include "Paths.h"
 #include <es-launcher/EvdevLayout.h>
@@ -43,29 +44,29 @@ bool InputManager::loadInputConfig(InputConfig* config)
 	std::string path = getConfigPath();
 
 	// Find exact device
-	if (tryLoadInputConfig(path, config, false))
+	if (InputConfigLoad::read(path, *config, false))
 		return true;
 
 	// Find system exact device
 	std::string sharedPath = findSharedFile("es_input.cfg");
-	if (!sharedPath.empty() && tryLoadInputConfig(sharedPath, config, false))
+	if (!sharedPath.empty() && InputConfigLoad::read(sharedPath, *config, false))
 		return true;
 
 	// The mappings of Batocera, for the same pad
 	// the keys of the arrows, Enter, Escape... until the player chooses others
 	const std::string defaults = findSharedFile("es_input_batocera.cfg");
-	if (config->getDeviceId() == DEVICE_KEYBOARD && tryLoadInputConfig(defaults, config, false))
+	if (config->getDeviceId() == DEVICE_KEYBOARD && InputConfigLoad::read(defaults, *config, false))
 		return true;
 
 	if (tryLoadBatoceraInputConfig(defaults, config))
 		return true;
 
 	// Find user Approximative device
-	if (tryLoadInputConfig(path, config, true))
+	if (InputConfigLoad::read(path, *config, true))
 		return true;
 
 	// Find system Approximative device
-	if (!sharedPath.empty() && tryLoadInputConfig(sharedPath, config, true))
+	if (!sharedPath.empty() && InputConfigLoad::read(sharedPath, *config, true))
 		return true;
 
 	return false;
@@ -92,45 +93,9 @@ void InputManager::writeDeviceConfig(InputConfig* config)
 {
 	assert(initialized());
 
-	std::string path = getConfigPath();
-
-	Utils::Xml::Document doc;
-	if (Utils::FileSystem::exists(path))
-	{
-		// merge files
-		std::string error;
-		if (!doc.read(path, error))
-		{
-			LOG(LogError) << "Error parsing input config: " << error;
-
-			// the devices after the error are about to be lost
-			Utils::FileSystem::copyFile(path, path + ".damaged");
-		}
-	}
-
-	Utils::Xml::Node root = doc.root().child("inputList");
-	if (!root)
-		root = doc.root().appendChild("inputList");
-
-	// delete the old entry if it exists
-	for (auto& item : root.children("inputConfig"))
-	{
-		if (item.attribute("deviceGUID") == config->getDeviceGUIDString() && item.attribute("deviceName") == config->getDeviceName())
-		{
-			item.remove();
-			break;
-		}
-	}
-
-	config->writeToXML(root);
-	if (!doc.save(path))
-		LOG(LogError) << "Unable to save " << path;
-
+	InputConfigSave::save(getConfigPath(), *config);
 	/* create a es_last_input.cfg so that people can easily share their config */
-	Utils::Xml::Document lastdoc;
-	Utils::Xml::Node lastroot = lastdoc.root().appendChild("inputList");
-	config->writeToXML(lastroot);
-	lastdoc.save(getTemporaryConfigPath(), true);
+	InputConfigSave::write(getTemporaryConfigPath(), { config });
 
 	Scripting::fireEvent("config-changed");
 	Scripting::fireEvent("controls-changed");

@@ -13,10 +13,9 @@
 #include "Settings.h"
 #include <algorithm>
 #include <mutex>
-#include "InputConfigFile.h"
+#include "InputConfigLoad.h"
 #include "utils/RustText.h"
 #include "utils/StringUtil.h"
-#include "utils/XmlDocument.h"
 #include "LocaleES.h"
 #include "Paths.h"
 #include <es-launcher/EvdevLayout.h>
@@ -38,40 +37,6 @@
 #define GUN_GUID_STRING "-4"
 
 #include "InputManagerInternal.h"
-
-// Tries the device configurations in priority order: exact GUID+name, GUID,
-// then name, with an optional approximate pass. The first match wins.
-bool InputManager::tryLoadInputConfig(const std::string& path, InputConfig* config, bool allowApproximate)
-{
-	if (!Utils::FileSystem::exists(path))
-		return false;
-
-	Utils::Xml::Document doc;
-	std::string error;
-	if (!doc.read(path, error))
-	{
-		LOG(LogError) << "Error parsing input config: " << error;
-		return false;
-	}
-
-	const std::string guid = config->getDeviceGUIDString();
-	const std::string name = config->getDeviceName();
-	const Utils::Xml::Node root = doc.root().child("inputList");
-
-	Utils::Xml::Node configNode = InputConfigFile::find(root, guid, name);
-	if (!configNode && allowApproximate)
-	{
-		configNode = InputConfigFile::findApproximate(root, guid, name);
-		if (configNode)
-			LOG(LogInfo) << "Approximative device found using guid=" << configNode.attribute("deviceGUID") << " name=" << configNode.attribute("deviceName");
-	}
-
-	if (!configNode)
-		return false;
-
-	config->loadFromXML(configNode);
-	return true;
-}
 
 bool InputManager::loadFromSdlMapping(InputConfig* config, const std::string& mapping)
 {
@@ -144,48 +109,5 @@ bool InputManager::tryLoadBatoceraInputConfig(const std::string& path, InputConf
 	if (!layout)
 		return false;
 
-	Utils::Xml::Document doc;
-	std::string error;
-	if (!doc.read(path, error))
-		return false;
-
-	const Utils::Xml::Node configNode = InputConfigFile::findBatocera(doc.root().child("inputList"), config->getDeviceGUIDString(), layout->name());
-	if (!configNode)
-		return false;
-
-	// Batocera's ids are RetroArch udev numbers: back to SDL's
-	Utils::Xml::Document converted;
-	Utils::Xml::Node node = converted.root().appendChild("inputConfig");
-	for (const auto& input : configNode.children("input"))
-	{
-		std::string type = input.attribute("type");
-		es::launcher::InputBinding binding;
-		if (type == "button")
-			binding.type = es::launcher::InputBinding::Type::Button;
-		else if (type == "axis")
-			binding.type = es::launcher::InputBinding::Type::Axis;
-		else if (type == "hat")
-			binding.type = es::launcher::InputBinding::Type::Hat;
-		else
-			continue;
-		binding.id = input.integerAttribute("id");
-		binding.value = input.integerAttribute("value");
-
-		auto sdl = layout->udevToSdl(binding);
-		if (!sdl)
-			continue;
-
-		Utils::Xml::Node copy = node.appendChild("input");
-		copy.addAttribute("name", input.attribute("name"));
-		copy.addAttribute("type", type);
-		copy.addAttribute("id", std::to_string(sdl->id));
-		copy.addAttribute("value", std::to_string(sdl->value));
-	}
-
-	if (!node.child("input"))
-		return false;
-
-	LOG(LogInfo) << "Using Batocera's mapping of " << configNode.attribute("deviceName") << " (" << configNode.attribute("deviceGUID") << ") for " << config->getDeviceName();
-	config->loadFromXML(node);
-	return true;
+	return InputConfigLoad::readBatocera(path, *config, *layout);
 }

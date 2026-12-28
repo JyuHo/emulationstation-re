@@ -120,7 +120,6 @@ class InputManager
 	bool loadInputConfig(InputConfig* config);   // returns true if successfully loaded, false if not (or didn't exist)
 	bool loadFromSdlMapping(InputConfig* config, const std::string& mapping);
 
-	bool tryLoadInputConfig(const std::string& path, InputConfig* config, bool allowApproximate = true);
 	// Batocera's mappings (es_input_batocera.cfg): their GUIDs have no name CRC, their names are
 	// the evdev names and they number the controls as RetroArch's udev driver (EvdevLayout)
 	bool tryLoadBatoceraInputConfig(const std::string& path, InputConfig* config);

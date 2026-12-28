@@ -6,7 +6,9 @@
 #include "utils/Platform.h"
 #include "Scripting.h"
 #include "Window.h"
-#include "utils/XmlDocument.h"
+#include "InputConfigSave.h"
+#include "es_rust_pad_files.h"
+#include "utils/RustText.h"
 #include <SDL3/SDL.h>
 #include <iostream>
 #include <assert.h>
@@ -59,33 +61,25 @@ int InputManager::getNumConfiguredDevices()
 std::string InputManager::configureEmulators()
 {
 	std::map<int, InputConfig*> playerJoysticks = computePlayersConfigs();
-	std::stringstream command;
+	std::string command;
+	std::vector<InputConfig*> configs;   // the launcher reads them instead of searching every es_input.cfg
 
 	for (int player = 0; player < MAX_PLAYERS; player++)
 	{
-		InputConfig* playerInputConfig = playerJoysticks[player];
-		if (playerInputConfig != nullptr)
-		{
-			command << "-p" << player + 1 << "index " << playerInputConfig->getDeviceIndex();
-			command << " -p" << player + 1 << "guid " << playerInputConfig->getDeviceGUIDString();
-			command << " -p" << player + 1 << "name \"" << playerInputConfig->getDeviceName() << "\"";
-			command << " -p" << player + 1 << "nbbuttons " << playerInputConfig->getDeviceNbButtons();
-			command << " -p" << player + 1 << "nbhats " << playerInputConfig->getDeviceNbHats();
-			command << " -p" << player + 1 << "nbaxes " << playerInputConfig->getDeviceNbAxes();
-			command << " ";
-		}
+		InputConfig* config = playerJoysticks[player];
+		if (config == nullptr)
+			continue;
+
+		using Utils::RustText::view;
+		const EsPadDevice device = { config->getDeviceIndex(), config->getDeviceNbButtons(), config->getDeviceNbHats(), config->getDeviceNbAxes() };
+		es_pad_arguments(player + 1, view(config->getDeviceGUIDString()), view(config->getDeviceName()), device, &command, Utils::RustText::append);
+		configs.push_back(config);
 	}
 
-	// the launcher reads the configs resolved here instead of searching every es_input.cfg
-	Utils::Xml::Document doc;
-	Utils::Xml::Node root = doc.root().appendChild("inputList");
-	for (int player = 0; player < MAX_PLAYERS; player++)
-		if (playerJoysticks[player] != nullptr)
-			playerJoysticks[player]->writeToXML(root);
-	doc.save(Paths::getRuntimePath() + "/es_input_players.cfg", true);
+	InputConfigSave::write(Paths::getRuntimePath() + "/es_input_players.cfg", configs);
 
-	LOG(LogInfo) << "Configure emulators command : " << command.str().c_str();
-	return command.str();
+	LOG(LogInfo) << "Configure emulators command : " << command;
+	return command;
 }
 
 void InputManager::updateBatteryLevel(int id, const std::string& device, const std::string& devicePath, int level)
