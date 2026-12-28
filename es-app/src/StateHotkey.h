@@ -20,12 +20,9 @@ class StateHotkey
 	void poll();
 
   private:
-	bool bumpStateTime();
-
 	bool mEnabled = false;
 	bool mSent = false;
 	int mSlot = -1;
-	std::string mFileName;
 	std::chrono::steady_clock::time_point mStart;
 };
 

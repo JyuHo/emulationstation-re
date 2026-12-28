@@ -12,10 +12,11 @@
 #include "Settings.h"
 #include "VolumeControl.h"
 #include "Window.h"
+#include "es_rust_control_center.h"
 #include "es_rust_panel_state.h"
 #include "guis/GuiControlCenter.h"
 #include "renderers/Renderer.h"
-#include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 
 #include <SDL3/SDL.h>
 
@@ -116,14 +117,14 @@ void ControlCenter::show()
 
 	// Prefer the system mixer of the desktop (PipeWire/PulseAudio) over ES's ALSA mixer: the
 	// game owns the audio device, and the ES mixer is closed while it runs.
-	const AudioBackend backend = detectAudioBackend();
+	const EsMixer mixer = es_mixer_find();
 	auto volumeControl = VolumeControl::getInstance();
-	mUsingVolumeControl = backend == AudioBackend::None;
+	mUsingVolumeControl = mixer == ES_MIXER_NONE;
 	if (mUsingVolumeControl)
 		volumeControl->init();
 
-	const bool volumeAvailable = backend != AudioBackend::None || volumeControl->isAvailable();
-	const int volume = backend != AudioBackend::None ? systemVolume(backend) : volumeControl->getVolume();
+	const bool volumeAvailable = mixer != ES_MIXER_NONE || volumeControl->isAvailable();
+	const int volume = mixer != ES_MIXER_NONE ? es_mixer_volume(mixer) : volumeControl->getVolume();
 	if (!volumeAvailable)
 		LOG(LogWarning) << "ControlCenter: the audio mixer is not available";
 
@@ -136,14 +137,8 @@ void ControlCenter::show()
 		if (source != nullptr)
 		{
 			const std::string emulator = source->getEmulator();
-			saveStatesViaHotkey = emulator == "libretro" || emulator == "retroarch" || emulator == "dolphin" ||
-			    emulator == "duckstation" || emulator == "pcsx2" || emulator == "ppsspp";
-			if (saveStatesViaHotkey)
-			{
-				saveStatesViaHotkey = std::any_of(mPads.cbegin(), mPads.cend(),
-				    [](const Pad& pad)
-				    { return pad.saveState.id >= 0; });
-			}
+			saveStatesViaHotkey = es_emulator_saves_with_hotkey(Utils::RustText::view(emulator)) && std::ranges::any_of(mPads, [](const Pad& pad)
+			                                                                                            { return pad.saveState.id >= 0; });
 			saveStatesAvailable = emulator == "melonds" || saveStatesViaHotkey || SaveStateRepository::isEnabled(source);
 			saveStatesCreatable = emulator == "melonds";
 		}
@@ -163,10 +158,10 @@ void ControlCenter::show()
 
 	GuiControlCenter* gui = nullptr;
 	GuiControlCenter::Actions actions;
-	actions.volume = [backend, volumeControl, volumeAvailable](int value)
+	actions.volume = [mixer, volumeControl, volumeAvailable](int value)
 	{
-		if (backend != AudioBackend::None)
-			setSystemVolume(backend, value);
+		if (mixer != ES_MIXER_NONE)
+			es_mixer_set_volume(mixer, value);
 		else if (volumeAvailable)
 			volumeControl->setVolume(value);
 	};

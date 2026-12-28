@@ -9,24 +9,12 @@
 #include <string>
 #include <vector>
 
-// Helpers of the control center, split by responsibility: the buttons that are held, the desktop audio mixer and
+// Helpers of the control center, split by responsibility: the buttons that are held, the X11 windows and
 // the screen capture used for melonDS thumbnails. The panel logic itself stays in ControlCenter.cpp
 // and its show/hide/save-state files.
 namespace ControlCenterDetail
 {
 	bool isAnyButtonHeld();   // on any pad that is open
-
-	enum class AudioBackend
-	{
-		None,
-		Wpctl,
-		Pactl,
-		Amixer
-	};
-
-	AudioBackend detectAudioBackend();
-	int systemVolume(AudioBackend backend);
-	void setSystemVolume(AudioBackend backend, int volume);
 
 	// Unmaps or maps the X11 window behind an SDL window, for the compositors that keep a hidden
 	// Xwayland window mapped.
@@ -40,12 +28,6 @@ namespace ControlCenterDetail
 	unsigned long x11ActiveWindow();
 	void x11Activate(unsigned long window);
 	void x11SetKeepAbove(unsigned long window, bool above);
-
-	// Process helpers of the screen capture: an executable in $PATH, a file that appears within a
-	// delay, and a program started without a shell.
-	bool commandExists(const char* command);
-	bool waitForFile(const std::string& path, int milliseconds);
-	bool runProcess(const std::vector<std::string>& args);
 
 	// Captures the screen (game in front) to path, or returns false when no tool works.
 	bool captureScreen(const std::string& path);
