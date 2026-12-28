@@ -4,8 +4,6 @@
 
 #include "components/RustThemeComponent.h"
 
-class TextureResource;
-
 // The stars of a game, for the classes that are still in C++. They are written in Rust: rust/es-utils/src/rating.rs
 // A side of its size that is 0 follows the other one.
 class RatingComponent : public RustThemeComponent
@@ -22,12 +20,8 @@ class RatingComponent : public RustThemeComponent
 	void onSizeChanged() override;
 
 	void applyTheme(const std::shared_ptr<ThemeData>& theme, const std::string& view, const std::string& element, unsigned int properties) override;
-	bool bindTexture(int number) override;
 
 	std::vector<HelpPrompt> getHelpPrompts() override;
-
-  private:
-	std::shared_ptr<TextureResource> mTextures[2];   // the stars that are filled, then the other ones
 };
 
 #endif   // ES_APP_COMPONENTS_RATING_COMPONENT_H

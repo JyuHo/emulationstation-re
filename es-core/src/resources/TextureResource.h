@@ -10,6 +10,7 @@
 #include <string>
 
 struct EsTexture;
+struct EsTextures;
 
 enum class MemoryUsageType
 {
@@ -34,8 +35,13 @@ class TextureResource
 	static std::shared_ptr<TextureResource> get(const std::string& path, bool tile = false, bool linear = false, bool forceLoad = false, bool dynamic = true, bool asReloadable = true, const MaxSizeInfo* maxSize = nullptr, const std::string& shareId = "");
 	static void cleanupTextureResourceCache();
 
-	// It is not shown any more: it is not read if it still waits, unless another component shows it
-	static void cancelAsync(const std::shared_ptr<TextureResource>& texture);
+	// For the components that are written in Rust
+	static const EsTextures* all();
+	static std::shared_ptr<TextureResource> of(EsTexture* texture);   // that they gave. null: null
+	static const EsTexture* handle(const std::shared_ptr<TextureResource>& texture)
+	{
+		return texture != nullptr ? texture->mTexture : nullptr;
+	}
 
 	// The pixels of a video, valid until the next ones
 	void updateFromExternalPixels(unsigned char* dataRGBA, size_t width, size_t height);

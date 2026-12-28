@@ -10,6 +10,7 @@ mod read;
 use crate::path::{media, Media};
 use crate::pictures::{Limit, Pair};
 use crate::shared::Resource;
+use crate::shown;
 use crate::texture_memory::{to_release, Memory};
 use api::{Host, Level, Pixels};
 use one_at_a_time::OneAtATime;
@@ -230,9 +231,9 @@ impl<H: Host> Store<H> {
     }
 }
 
-impl<H: Host> Texture<H> {
+impl<H: Host> shown::Texture for Texture<H> {
     /// It is shown soon: it is read if it is not in memory, and stays there longer than the others.
-    pub fn ask(&self) {
+    fn ask(&self) {
         if self.is_kept {
             if !self.picture.is_loaded() {
                 self.picture.load();
@@ -246,7 +247,7 @@ impl<H: Host> Texture<H> {
     }
 
     /// The next drawing uses it, or nothing if it is not read yet. Returns whether it is there.
-    pub fn bind(&self) -> bool {
+    fn bind(&self) -> bool {
         if self.is_kept {
             self.picture.bind();
             return true;
@@ -260,12 +261,12 @@ impl<H: Host> Texture<H> {
     }
 
     /// It is not shown any more: it is not read if it still waits.
-    pub fn cancel(&self) {
+    fn cancel(&self) {
         self.store.queue.remove(&self.picture);
     }
 
     /// It is also shown in this size: it is read again now if it is too small.
-    pub fn show_in(&self, limit: Limit) {
+    fn show_in(&self, limit: Limit) {
         if !self.store.shared.host.saves_memory() || (limit.size.0 <= 1.0 && limit.size.1 <= 1.0) {
             return;
         }
@@ -276,26 +277,26 @@ impl<H: Host> Texture<H> {
         }
     }
 
-    pub fn grow(&self, asked: Pair<f32>) {
+    fn grow(&self, asked: Pair<f32>) {
         self.picture.grow(asked);
     }
 
     /// Shows the content of a file. Only for a picture without a path, or that is kept.
-    pub fn replace(&self, file: &[u8]) {
+    fn replace(&self, file: &[u8]) {
         if self.is_kept {
             self.picture.replace(file);
         }
     }
 
     /// Shows the pixels of a video. As above.
-    pub fn show(&self, pixels: Pixels, size: Pair<i32>) {
+    fn show(&self, pixels: Pixels, size: Pair<i32>) {
         if self.is_kept {
             self.picture.show(pixels, size);
         }
     }
 
     /// The size it is kept in, then the one of its file, or 0 if it is not read yet.
-    pub fn sizes(&self) -> (Pair<i32>, Pair<f32>) {
+    fn sizes(&self) -> (Pair<i32>, Pair<f32>) {
         if self.picture.is_loaded() {
             self.picture.sizes()
         } else {
@@ -303,25 +304,21 @@ impl<H: Host> Texture<H> {
         }
     }
 
-    pub fn is_loaded(&self) -> bool {
+    fn is_loaded(&self) -> bool {
         self.picture.is_loaded()
     }
 
-    pub fn is_repeated(&self) -> bool {
+    fn is_repeated(&self) -> bool {
         self.picture.is_repeated()
     }
 
-    pub fn is_drawing(&self) -> bool {
+    fn is_drawing(&self) -> bool {
         self.picture.is_drawing()
     }
 
     /// Not for the pictures that are kept.
-    pub fn set_required(&self, is_required: bool) {
+    fn set_required(&self, is_required: bool) {
         self.picture.set_required(is_required);
-    }
-
-    pub fn memory(&self, memory: Memory) -> usize {
-        self.picture.memory(memory)
     }
 }
 
@@ -331,7 +328,7 @@ impl<H: Host> Resource for Texture<H> {
     }
 
     fn reload(&self) {
-        self.ask();
+        shown::Texture::ask(self);
     }
 }
 

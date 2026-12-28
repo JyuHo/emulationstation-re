@@ -35,6 +35,11 @@ std::shared_ptr<TextureResource> TextureResource::get(const std::string& path, b
 	return std::make_shared<TextureResource>(es_texture_share(TEXTURES.all, view(file), view(shareId), { tile, linear, isKept, isReadLater }, maxSize != nullptr ? &limit : nullptr, asReloadable));
 }
 
+const EsTextures* TextureResource::all()
+{
+	return TEXTURES.all;
+}
+
 void TextureResource::unloadAll()
 {
 	es_textures_unload_all(TEXTURES.all);

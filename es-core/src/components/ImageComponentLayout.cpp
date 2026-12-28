@@ -5,12 +5,12 @@
 #include "components/ImageComponent.h"
 
 #include "es_rust_picture.h"
-#include "math/Misc.h"
 #include "resources/TextureResource.h"
 
 Vector2i ImageComponent::getTextureSize() const
 {
-	return mTexture ? mTexture->getSize() : Vector2i::Zero();
+	const auto texture = getTexture();
+	return texture != nullptr ? texture->getSize() : Vector2i::Zero();
 }
 
 Vector2f ImageComponent::getTargetSize() const
@@ -38,7 +38,7 @@ Vector2f ImageComponent::getSize() const
 
 void ImageComponent::setSize(float w, float h)
 {
-	if (!mTexture)
+	if (!hasImage())
 	{
 		GuiComponent::setSize(w, h);
 		return;
@@ -93,27 +93,15 @@ void ImageComponent::resizeTo(float width, float height, bool isMax, bool isMin)
 
 void ImageComponent::resize()
 {
-	if (!mTexture || mTexture->getSize() == Vector2i::Zero())
-		return;
-
-	const Vector2f textureSize = mTexture->getPhysicalSize();
-	if (textureSize == Vector2f::Zero())
-		return;
-
-	const float size[2] = { textureSize.x(), textureSize.y() };
-	es_picture_resize(state(), size, mTexture->isTiled());
-	mTexture->rasterizeAt(Math::rasterSize(mSize.x()), Math::rasterSize(mSize.y()));
-	onSizeChanged();
+	if (es_picture_resize(state()))
+		onSizeChanged();
 }
 
 void ImageComponent::updateVertices()
 {
-	const Vector2i pixels = getTextureSize();
-	if (pixels == Vector2i::Zero())
+	if (!es_picture_update_corners(state()))
 		return;
 
-	const float size[2] = { static_cast<float>(pixels.x()), static_cast<float>(pixels.y()) };
-	es_picture_update_corners(state(), size, mTexture->isTiled(), mTexture->isScalable());
 	updateColors();
 	updateRoundCorners();
 }

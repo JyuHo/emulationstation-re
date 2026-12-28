@@ -7,7 +7,7 @@
 class TextureResource;
 
 // The frame of a window or a button, whose corners keep their size, for the classes that are still in C++. It is
-// written in Rust: rust/es-utils/src/frame_widget.rs. Its picture and what a shader does behind it are here
+// written in Rust: rust/es-utils/src/frame_widget.rs. What a shader does behind it is here
 class NinePatchComponent : public RustThemeComponent
 {
   public:
@@ -43,12 +43,8 @@ class NinePatchComponent : public RustThemeComponent
 	void onShow() override;
 	void onHide() override;
 
-	bool bindTexture(int number) override;
 	void changeBehind(const Transform4x4f& place) override;
-	std::shared_ptr<TextureResource> getTexture()
-	{
-		return mTexture;
-	}
+	std::shared_ptr<TextureResource> getTexture() const;
 
   private:
 	static constexpr unsigned int NO_TEXTURE = static_cast<unsigned int>(-1);
@@ -57,8 +53,6 @@ class NinePatchComponent : public RustThemeComponent
 	void forgetBehind();   // what the shader made is not right any more
 
 	std::string mPath;
-	std::shared_ptr<TextureResource> mTexture;
-	bool mTextureLoaded = false;
 	Vector2f mPreviousSize;
 
 	Renderer::ShaderInfo mBehindShader;

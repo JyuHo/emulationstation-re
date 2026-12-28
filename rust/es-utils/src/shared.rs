@@ -19,7 +19,8 @@ pub trait Handle: Clone {
     fn downgrade(&self) -> Self::Weak;
     fn upgrade(weak: &Self::Weak) -> Option<Self>;
     fn is_same(&self, other: &Self) -> bool;
-    fn resource(&self) -> &dyn Resource;
+    fn unload(&self) -> bool;
+    fn reload(&self);
 }
 
 impl<T: Resource> Handle for Rc<T> {
@@ -37,12 +38,16 @@ impl<T: Resource> Handle for Rc<T> {
         Rc::ptr_eq(self, other)
     }
 
-    fn resource(&self) -> &dyn Resource {
-        &**self
+    fn unload(&self) -> bool {
+        (**self).unload()
+    }
+
+    fn reload(&self) {
+        (**self).reload();
     }
 }
 
-impl<T: Resource> Handle for Arc<T> {
+impl<T: Resource + ?Sized> Handle for Arc<T> {
     type Weak = sync::Weak<T>;
 
     fn downgrade(&self) -> Self::Weak {
@@ -57,8 +62,12 @@ impl<T: Resource> Handle for Arc<T> {
         Arc::ptr_eq(self, other)
     }
 
-    fn resource(&self) -> &dyn Resource {
-        &**self
+    fn unload(&self) -> bool {
+        (**self).unload()
+    }
+
+    fn reload(&self) {
+        (**self).reload();
     }
 }
 
@@ -128,12 +137,12 @@ impl<K: Ord, H: Handle> Shared<K, H> {
         }
     }
 
-    fn each(&self, mut act: impl FnMut(&dyn Resource, &mut Entry<H::Weak>)) {
+    fn each(&self, mut act: impl FnMut(&H, &mut Entry<H::Weak>)) {
         self.all.borrow_mut().retain_mut(|entry| {
             let Some(resource) = H::upgrade(&entry.resource) else {
                 return false;
             };
-            act(resource.resource(), entry);
+            act(&resource, entry);
             true
         });
     }

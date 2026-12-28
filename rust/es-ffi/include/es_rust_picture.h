@@ -30,13 +30,23 @@ extern "C"
 		bool isLoadedFirst;     // it is always loaded before it is drawn
 		bool hasShader;
 		bool isAlwaysDrawn;   // even out of the screen
-		bool hasTexture;
 	};
 
 	// Makes a picture of a component. The options are valid as long as the component is
 	EsPictureOptions* es_picture_init(EsComponent* component, bool isLoadedFirst);
-	void es_picture_resize(EsComponent* picture, const float texture[2], bool isTiled);
-	void es_picture_update_corners(EsComponent* picture, const float texture[2], bool isTiled, bool isDrawing);
+	// Its picture. Before another one is asked, es_picture_leave: what is not read yet is not needed any more
+	void es_picture_leave(EsComponent* picture);
+	bool es_picture_show(EsComponent* picture, const EsTexture* texture, bool waits);   // waits: the old one stays until it is loaded. True if that is already done
+	void es_picture_replace(EsComponent* picture, const EsTexture* texture);            // now
+	bool es_picture_arrive(EsComponent* picture);                                       // at each frame. True once it is loaded: call what finds its size, its corners and its colors
+	bool es_picture_is_waiting(EsComponent* picture);
+	void es_picture_appear(EsComponent* picture);
+	void es_picture_disappear(EsComponent* picture, bool wasShowing);
+	EsTexture* es_picture_texture(EsComponent* picture);   // to close. null: it has none
+	bool es_picture_has_texture(EsComponent* picture);
+	// False if its picture is not loaded yet
+	bool es_picture_resize(EsComponent* picture);
+	bool es_picture_update_corners(EsComponent* picture);
 	void es_picture_update_colors(EsComponent* picture);
 	void es_picture_update_cut(EsComponent* picture, bool isInShader);   // its round corners. Whether its shader makes them
 	void es_picture_shown_size(EsComponent* picture, float out[2]);

@@ -23,7 +23,7 @@ public:
 };
 
 // A picture, for the classes that are still in C++. Its place, its colors and its drawing are written in Rust:
-// rust/es-utils/src/picture.rs. The loading of its texture is here
+// rust/es-utils/src/picture.rs. What it asks to load is here
 class ImageComponent : public RustThemeComponent
 {
 public:
@@ -83,7 +83,8 @@ public:
 	void	 setSize(float w, float h) override;
 	void	 setSize(const Vector2f& size) override { setSize(size.x(), size.y()); }
 
-	bool hasImage();
+	bool hasImage() const;
+	bool isImageShown() const;   // it is loaded, and nothing replaces it
 
 	void render(const Transform4x4f& parentTrans) override;
 
@@ -94,7 +95,7 @@ public:
 	void setAllowFading(bool fade);
 	void setMirroring(Vector2f mirror);
 
-	std::shared_ptr<TextureResource> getTexture() { return mTexture; };
+	std::shared_ptr<TextureResource> getTexture() const;   // null if it has none
 
 	const MaxSizeInfo getMaxSizeInfo();
 	void setHorizontalAlignment(Alignment align);
@@ -111,7 +112,7 @@ public:
 	void setPlaylist(std::shared_ptr<IPlaylist> playList);
 
 	std::string getImagePath() { return mPath; }
-	bool isTiled();
+	bool isTiled() const;
 
 	void setIsLinear(bool value) { mLinear = value; }
 
@@ -125,19 +126,12 @@ public:
 	Vector2f getTargetSize() const;
 	void setAlwaysDrawn();   // even if it is out of the screen
 
-	bool bindTexture(int number) override;
 	const Renderer::ShaderInfo& getShader() const override
 	{
 		return mCustomShader;
 	}
 
   protected:
-	std::shared_ptr<TextureResource> mTexture;
-	bool mTextureLoaded;
-
-	std::shared_ptr<TextureResource> mLoadingTexture;
-	bool mLoadingTextureLoaded;
-
 	void	recalcLayout() override;
 
 private:
@@ -149,7 +143,8 @@ private:
   void updateVertices();
   void updateColors();
   void updateRoundCorners();
-  bool watchTextureLoading();
+  void watchTextureLoading();
+  void updateLayout();   // once its picture is loaded
   void drawOutline(const float* transform, const float* area, bool isTarget);
 
   EsPictureOptions* mPicture;   // in Rust, as long as this is there

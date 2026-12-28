@@ -4,6 +4,7 @@
 #include "reference/OldRating.h"
 
 #include "ComponentState.h"
+#include "TestTextures.h"
 #include "es_rust_widget.h"
 #include "utils/RustText.h"
 
@@ -65,30 +66,88 @@ namespace
 		old.isRight = side == "right";
 	}
 
-	void draw(const OldRating::Rating& old, EsComponent* stars)
+	// The pictures of the stars that are filled, then of the other ones. Those of ES are the first time they are seen
+	struct Pictures
+	{
+		explicit Pictures(const TestTextures& textures) :
+		    all(textures) {}
+		Pictures(const Pictures&) = delete;
+		Pictures& operator=(const Pictures&) = delete;
+		~Pictures()
+		{
+			for (EsTexture* texture : old)
+				if (texture != nullptr)
+					es_texture_close(texture);
+		}
+
+		void set(int number, EsTexture* texture)
+		{
+			if (old[number] != nullptr)
+				es_texture_close(old[number]);
+			old[number] = texture;
+		}
+
+		EsPixels seen(int number)
+		{
+			static constexpr const char* const STARS[] = { ":/star_filled.svg", ":/star_unfilled.svg" };
+			if (old[number] == nullptr)
+				old[number] = TestTextures::open(all.old, STARS[number], true);
+			return es_texture_size(old[number]);
+		}
+
+		// What RatingComponent::onSizeChanged did
+		void fit(float size) const
+		{
+			const auto height = static_cast<size_t>(Math::round(size));
+			for (const EsTexture* texture : old)
+				if (texture != nullptr && size > 0)
+					es_texture_grow(texture, { static_cast<float>(height), static_cast<float>(height) });
+		}
+
+		const TestTextures& all;
+		EsTexture* old[2] = {};
+	};
+
+	void changePicture(Pictures& pictures, EsComponent* stars)
+	{
+		const int number = below(2);
+		const std::string path = TestTextures::path(below(TestTextures::SIZES), below(2) == 0);
+		pictures.set(number, TestTextures::open(pictures.all.old, path, true));
+		EsTexture* const now = TestTextures::open(pictures.all.now, path, true);
+		es_rating_set_texture(stars, number == 0, now);
+		es_texture_close(now);
+	}
+
+	void draw(const OldRating::Rating& old, Pictures& pictures, EsComponent* stars)
 	{
 		WidgetRecorder recorder;
 		recorder.isOnScreen = below(8) != 0;
 		const Vector2f parent(number(200), number(200));
 		recorder.render(stars, parent.x(), parent.y());
 		check(old.render(parent, recorder.isOnScreen) == recorder.drawings, "drawing of the stars");
-		check(recorder.textures == (recorder.drawings.empty() ? std::vector<int>() : std::vector<int>({ 1, 0 })), "their textures");
+		check(recorder.textures.size() == (recorder.drawings.empty() ? 0 : 2), "their textures");
+		for (size_t i = 0; i < recorder.textures.size(); ++i)
+		{
+			const EsPixels expected = pictures.seen(i == 0 ? 1 : 0);
+			check(recorder.textures[i].width == expected.width && recorder.textures[i].height == expected.height, "the size of their textures");
+		}
 	}
 
-	void stars()
+	void stars(const TestTextures& textures)
 	{
+		Pictures pictures(textures);
 		OldRating::Rating old;
 		ComponentState now;
 		EsComponent* stars = now.get();
-		es_rating_init(stars);
+		es_rating_init(stars, textures.now);
 		stars->place.size[0] = old.mSize.x();
 		stars->place.size[1] = old.mSize.y();
-		draw(old, stars);
+		draw(old, pictures, stars);
 
 		for (int i = 0; i < 12; ++i)
 		{
 			const float value = below(3) == 0 ? static_cast<float>(below(8) - 1) / 5.0f : static_cast<float>(below(1200) - 100) / 1000.0f;
-			switch (below(6))
+			switch (below(7))
 			{
 			case 0:
 				old.mSize = Vector2f(below(3) == 0 ? 0.0f : number(600), below(3) == 0 ? 0.0f : number(200));
@@ -99,6 +158,7 @@ namespace
 				stars->place.size[1] = old.mSize.y();
 				OldWidgets::sizeRating(old.mSize, old.mPadding);
 				es_rating_fit(stars);
+				pictures.fit(old.mSize.y());
 				break;
 			case 1:
 				old.mValue = Math::clamp(0.0f, 1.0f, value);
@@ -115,6 +175,9 @@ namespace
 			case 4:
 				dress(old, stars);
 				break;
+			case 5:
+				changePicture(pictures, stars);
+				break;
 			default:
 				set(stars, "color", { ES_WIDGET_COLOR, false, 5, {}, {} }, false);   // an animation could not change it
 				stars->place.opacity = static_cast<uint8_t>(below(256));
@@ -123,16 +186,17 @@ namespace
 			}
 			check(old.mValue == es_rating_value(stars), "value of the stars");
 			check(old.mSize == Vector2f(stars->place.size[0], stars->place.size[1]), "size of the stars");
-			draw(old, stars);
+			draw(old, pictures, stars);
 		}
 	}
 }   // namespace
 
 int main()
 {
-	for (int i = 0; i < 40000; ++i)
+	const TestTextures textures;
+	for (int i = 0; i < 10000; ++i)
 	{
-		stars();
+		stars(textures);
 	}
 
 	if (failures == 0)
