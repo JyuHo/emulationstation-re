@@ -42,6 +42,11 @@ melonDS and ES states. The shortcuts page reflects the standard chords written b
 generators (Hotkey + Start quits, Hotkey + Y saves, Hotkey + X loads, Hotkey + L1 takes a
 screenshot, ...); emulators without those shortcuts ignore them.
 
+When the memory is known, the sidebar also shows the RAM used by the computer and the VRAM of the
+graphics card. On Windows the RAM comes from the system itself (`GlobalMemoryStatusEx`) and the
+VRAM from `nvidia-smi` when an NVIDIA driver provides it, as on Linux; an unknown value simply
+hides its line.
+
 ## Pad to keyboard profiles
 
 Some emulators only accept keyboard shortcuts for pause, save states, fast-forward or quit.
