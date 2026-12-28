@@ -1,8 +1,9 @@
-// The folders of Windows: the settings are in AppData/Roaming, the rest in AppData/Local, and what
-// ES brings is next to emulationstation.exe.
+// The folders of Windows: everything is with emulationstation.exe, as in C:/ES-RE, and can be moved with
+// it. If ES cannot write there, as in C:/Program Files, it uses the folders of the user.
 #include "PathsSystem.h"
 
 #include "utils/FileSystemUtil.h"
+#include "windows/PortableFolder.h"
 #include "windows/WindowsText.h"
 
 #include <windows.h>
@@ -42,7 +43,7 @@ std::string PathsSystem::filesFolder(const std::string& programFolder)
 
 std::string PathsSystem::home()
 {
-	return folder(L"USERPROFILE", "");
+	return Windows::portableFolder().empty() ? folder(L"USERPROFILE", "") : Windows::portableFolder();
 }
 
 PathsSystem::UserFolders PathsSystem::userFolders(const std::string& home, bool isHomeChosen)
@@ -50,13 +51,16 @@ PathsSystem::UserFolders PathsSystem::userFolders(const std::string& home, bool 
 	if (isHomeChosen)
 		return { home + APP + "/config", home + APP + "/data", home + APP + "/cache", home + APP + "/state" };
 
+	if (const std::string& own = Windows::portableFolder(); !own.empty())
+		return { own + "/config", own, own + "/config/cache", own + "/config" };
+
 	const std::string local = localFolder(home);
 	return { folder(L"APPDATA", home + "/AppData/Roaming") + APP, local + "/data", local + "/cache", local + "/state" };
 }
 
 std::string PathsSystem::runtimeFolder()
 {
-	return localFolder(home()) + "/run";
+	return Windows::portableFolder().empty() ? localFolder(home()) + "/run" : Windows::portableFolder() + "/config/run";
 }
 
 std::vector<std::string> PathsSystem::configFolders()

@@ -7,9 +7,11 @@ $pictures = "$here\screenshots"
 $userHome = "$here\home é"   # as in the name of many users
 New-Item -ItemType Directory -Force $pictures, $userHome | Out-Null
 
+function Find-Logs { Get-ChildItem -Recurse $userHome, screen-test -Filter 'es_log.txt*' }
+
 function Stop-WithLog($message) {
     if (Test-Path errors.txt) { Get-Content errors.txt | Write-Host }
-    Get-ChildItem -Recurse $userHome -Filter 'es_log.txt*' | ForEach-Object { Write-Host "== $_"; Get-Content $_ | Write-Host }
+    Find-Logs | ForEach-Object { Write-Host "== $_"; Get-Content $_ | Write-Host }
     # where it crashed, as Windows noted it
     Start-Sleep -Seconds 3
     Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Id = 1000 } -MaxEvents 3 -ErrorAction SilentlyContinue |
@@ -46,7 +48,7 @@ if ($film.HasExited) { Stop-WithLog "The video stopped by itself: $($film.ExitCo
 Save-Screen video
 if (-not $film.WaitForExit(30000)) { $film.Kill(); Stop-WithLog 'The video never ends' }
 
-# Without --home, as players start it: ES must find the folder of the user by itself
+# Without --home, as players start it: ES must find its folders by itself
 $env:USERPROFILE = $userHome
 $env:APPDATA = "$userHome\AppData\Roaming"
 $env:LOCALAPPDATA = "$userHome\AppData\Local"
@@ -64,25 +66,31 @@ function Show-FirstScreen($name, $seconds, $splash, $close) {
     if ($es.ExitCode -ne 0) { Stop-WithLog "${name}: ES closed with $($es.ExitCode)" }
 }
 
-# the only button of this message is QUIT
+# In a folder where it cannot write, as Program Files, ES uses the folders of the user.
+# The only button of its message is QUIT.
+icacls screen-test /deny '*S-1-1-0:(WD,AD)' | Out-Null
+if ($LASTEXITCODE -ne 0) { throw 'The folder cannot be protected' }
 Show-FirstScreen no-game 8 splash.webp {
     param($es)
     $null = (New-Object -ComObject WScript.Shell).AppActivate($es.Id)
     [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
 }
+icacls screen-test /remove:d '*S-1-1-0' | Out-Null
+if (-not (Get-ChildItem -Recurse $env:LOCALAPPDATA -Filter es_log.txt)) { Stop-WithLog 'ES did not use the folders of the user' }
+if (Test-Path screen-test\config) { throw 'ES wrote in a protected folder' }
 
-# two games that do nothing, to see the theme
+# Else everything is with the program. Two games that do nothing, to see the theme.
 foreach ($game in 'nes\Un été.nes', 'megadrive\Game.md') {
-    New-Item -ItemType File -Force "$userHome\ROMs\$game" | Out-Null
+    New-Item -ItemType File -Force "screen-test\ROMs\$game" | Out-Null
 }
 Show-FirstScreen first-screen 20 splash.avif { param($es) $null = $es.CloseMainWindow() }
-$logs = Get-ChildItem -Recurse $userHome -Filter 'es_log.txt*'
+$logs = Find-Logs
 foreach ($splash in 'splash.webp', 'splash.avif') {
     if (-not ($logs | Select-String -Quiet "TextureData::load .*$splash")) { throw "$splash was not shown" }
 }
 $unread = $logs | Select-String 'Failed to load image'
 if ($unread) { throw "A picture cannot be read: $($unread[0].Line)" }
-# the log before it is the one of the message without games
-$log = $logs | Sort-Object LastWriteTime | Select-Object -Last 1
+$log = 'screen-test\config\es_log.txt'
 Get-Content $log | Write-Host
 if (Select-String -Quiet 'No systems found' $log) { throw 'ES did not find the games' }
+Get-ChildItem -Directory screen-test | ForEach-Object { Write-Host "folder $($_.Name)" }

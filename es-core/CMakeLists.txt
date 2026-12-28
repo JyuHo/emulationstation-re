@@ -554,6 +554,7 @@ LIST(APPEND CORE_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/RendererGL3St
 include_directories(${COMMON_INCLUDE_DIRS})
 if(WIN32)
     list(APPEND CORE_SOURCES
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/PortableFolder.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/WindowsText.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/renderers/GlFunctions.cpp)
 endif()
