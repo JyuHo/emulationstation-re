@@ -546,6 +546,12 @@ if(ES_TESTS)
     target_link_libraries(es-rust-game-medias-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-game-medias-parity-tests COMMAND es-rust-game-medias-parity-tests)
 
+    add_executable(es-rust-pad-to-key-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/pad_to_key_parity_tests.cpp)
+    target_include_directories(es-rust-pad-to-key-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-pad-to-key-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-pad-to-key-parity-tests COMMAND es-rust-pad-to-key-parity-tests)
+
     add_executable(es-rust-game-properties-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/game_properties_parity_tests.cpp)
     target_include_directories(es-rust-game-properties-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
         ${CMAKE_SOURCE_DIR}/es-core/src)

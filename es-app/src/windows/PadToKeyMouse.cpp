@@ -3,7 +3,4 @@
 
 void PadToKey::openMouse() {}
 
-void PadToKey::closeMouse()
-{
-	mMouseRefs.clear();
-}
+void PadToKey::closeMouse() {}

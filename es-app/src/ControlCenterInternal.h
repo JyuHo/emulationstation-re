@@ -9,15 +9,12 @@
 #include <string>
 #include <vector>
 
-// Helpers of the control center, split by responsibility: pad reading, the desktop audio mixer and
+// Helpers of the control center, split by responsibility: the buttons that are held, the desktop audio mixer and
 // the screen capture used for melonDS thumbnails. The panel logic itself stays in ControlCenter.cpp
 // and its show/hide/save-state files.
 namespace ControlCenterDetail
 {
-	bool sameInput(const es::launcher::InputBinding& a, const es::launcher::InputBinding& b);
-	bool isPressed(SDL_Joystick* joystick, const es::launcher::InputBinding& input);
 	bool isAnyButtonHeld();   // on any pad that is open
-	SDL_JoystickID findJoystick(const es::launcher::Controller& pad, const SDL_JoystickID* ids, int count);
 
 	enum class AudioBackend
 	{

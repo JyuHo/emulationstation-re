@@ -9,10 +9,10 @@ use std::ffi::c_void;
 /// `kind` is the number of `InputBinding::Type` in the launcher.
 #[repr(C)]
 pub struct PadInput {
-    name: Text,
-    kind: i32,
-    id: i32,
-    value: i32,
+    pub name: Text,
+    pub kind: i32,
+    pub id: i32,
+    pub value: i32,
 }
 
 /// # Safety

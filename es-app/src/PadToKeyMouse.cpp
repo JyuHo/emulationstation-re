@@ -13,24 +13,9 @@
 #include <cstdio>
 #include <cstring>
 
-// Creates the virtual mouse only when the profile uses a mouse stick or a
-// BTN_* target.
+// Creates the virtual mouse, for a profile with a mouse stick or a BTN_* target.
 void PadToKey::openMouse()
 {
-	bool needed = false;
-	for (const Pad& pad : mPads)
-	{
-		if (pad.mouse.valid)
-			needed = true;
-
-		for (const Action& action : pad.actions)
-			if (!action.mouseButtons.empty())
-				needed = true;
-	}
-
-	if (!needed)
-		return;
-
 	mMouse = open("/dev/uinput", O_WRONLY | O_NONBLOCK);
 	if (mMouse < 0)
 	{
@@ -74,18 +59,11 @@ void PadToKey::openMouse()
 	usleep(100000);
 }
 
-// Releases held buttons before removing the virtual mouse.
+// The buttons were released before: see stop().
 void PadToKey::closeMouse()
 {
 	if (mMouse < 0)
 		return;
-
-	for (const auto& [code, ref] : mMouseRefs)
-	{
-		if (ref > 0)
-			emitMouseButton(code, 0);
-	}
-	mMouseRefs.clear();
 
 	ioctl(mMouse, UI_DEV_DESTROY);
 	close(mMouse);

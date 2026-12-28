@@ -1,77 +1,51 @@
 #include "PadToKey.h"
-#include "PadToKeyInternal.h"
+
+#include "GamePads.h"
+#include "KeyboardMappingViews.h"
+#include "Log.h"
+#include "utils/RustText.h"
+
+#include <SDL3/SDL.h>
 
 #include <algorithm>
-#include <utility>
 
-void PadToKey::buildPad(const KeyMappingFile::PlayerMapping& playerMapping, const es::launcher::Controller& controller, Pad& pad)
+using es::launcher::Controller;
+
+// Resolves each profile player against the controllers ES passed to the
+// emulator, then matches them to the currently connected SDL joysticks.
+void PadToKey::openPads(const KeyMappingFile& mapping, const std::vector<Controller>& controllers)
 {
-	for (const KeyMappingFile::KeyMapping& map : playerMapping.mappings)
+	int count = 0;
+	SDL_JoystickID* ids = SDL_GetJoysticks(&count);
+
+	for (size_t player = 0; player < mapping.players.size(); ++player)
 	{
-		if (map.type == "mouse")
+		if (mapping.players[player].mappings.empty())
+			continue;
+
+		const auto controller = std::ranges::find(controllers, static_cast<int>(player) + 1, &Controller::player);
+		if (controller == controllers.cend())
+			continue;
+
+		const SDL_JoystickID id = GamePads::find(*controller, ids, count, true);
+		SDL_Joystick* joystick = id != 0 ? SDL_OpenJoystick(id) : nullptr;
+		if (joystick == nullptr)
 		{
-			// One analog stick moves the mouse cursor; the profile stores "joystick1" or
-			// "joystick2" as the trigger.
-			for (const std::string& trigger : map.triggers)
-			{
-				if (trigger != "joystick1" && trigger != "joystick2")
-					continue;
-
-				const es::launcher::InputBinding* left = controller.find(trigger + "left");
-				const es::launcher::InputBinding* up = controller.find(trigger + "up");
-				if (left == nullptr || up == nullptr ||
-				    left->type != es::launcher::InputBinding::Type::Axis || up->type != es::launcher::InputBinding::Type::Axis)
-					continue;
-
-				pad.mouse.axisX = left->id;
-				pad.mouse.axisY = up->id;
-				pad.mouse.signX = left->value < 0 ? 1 : -1;
-				pad.mouse.signY = up->value < 0 ? 1 : -1;
-				pad.mouse.valid = true;
-			}
+			LOG(LogWarning) << "PadToKey: cannot open the joystick of player " << (player + 1);
 			continue;
 		}
 
-		if (!map.type.empty() && map.type != "key")
-			continue;   // exec mappings need a different backend
+		KeyMappingViews mappings;
+		mappings.add(0, mapping.players[player]);
+		std::vector<EsPadInput> inputs;
+		for (const auto& [name, input] : controller->inputs)
+			inputs.push_back({ Utils::RustText::view(name), static_cast<int32_t>(input.type), input.id, input.value });
 
-		if (map.mode == "sequence")
-			continue;   // waiting for a sequence is not useful for a held chord
-
-		Action action;
-		action.mode = map.mode;
-
-		bool valid = true;
-		for (const std::string& trigger : map.triggers)
-		{
-			Binding binding;
-			if (!PadToKeyDetail::resolveTrigger(controller, trigger, binding.input) || binding.input.type == es::launcher::InputBinding::Type::Key)
-			{
-				valid = false;
-				break;
-			}
-			binding.valid = true;
-			action.triggers.push_back(binding);
-		}
-
-		if (!valid || action.triggers.empty())
-			continue;
-
-		for (const std::string& target : map.targets)
-		{
-			int code = keyCode(target);
-			if (code == 0)
-				continue;
-
-			std::vector<int>& list = target.rfind("BTN_", 0) == 0 ? action.mouseButtons : action.keys;
-			if (std::find(list.begin(), list.end(), code) == list.end())
-				list.push_back(code);
-		}
-
-		if (action.keys.empty() && action.mouseButtons.empty())
-			continue;
-
-		PadToKeyDetail::sortTargets(action.keys);
-		pad.actions.push_back(std::move(action));
+		if (es_pad_keys_add(mKeys.get(), mappings.get(), { inputs.data(), inputs.size() }))
+			mPads.push_back(joystick);
+		else
+			SDL_CloseJoystick(joystick);
 	}
+
+	SDL_free(ids);
 }
