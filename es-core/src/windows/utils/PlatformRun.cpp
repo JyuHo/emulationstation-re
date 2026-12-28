@@ -19,59 +19,66 @@ namespace Utils
 {
 	namespace Platform
 	{
-		int ProcessStartInfo::run() const
+		using GamePointer = std::unique_ptr<EsGame, decltype(&es_game_free)>;
+
+		static std::string logFile(const std::string& name)
 		{
-			if (command.empty())
-				return 1;
+			return Log::enabled() ? Utils::FileSystem::combine(Paths::getLogPath(), name) : "";
+		}
 
-			if (window != nullptr)
-				window->renderSplashScreen();
-
-			std::string output;
-			std::string errors;
-			if (Log::enabled())
-			{
-				output = Utils::FileSystem::combine(Paths::getLogPath(), stdoutFilename);
-				errors = Utils::FileSystem::combine(Paths::getLogPath(), stderrFilename);
-			}
-
+		static GamePointer start(const ProcessStartInfo& process)
+		{
+			const std::string output = logFile(process.stdoutFilename);
+			const std::string errors = logFile(process.stderrFilename);
 			std::string reason;
-			const std::unique_ptr<EsGame, decltype(&es_game_free)> game(
-			    es_game_start(view(command), view(output), view(errors), !endWithGame, &reason, RustText::append), es_game_free);
+			GamePointer game(es_game_start(view(process.command), view(output), view(errors), !process.endWithGame, &reason, RustText::append), es_game_free);
 			if (game == nullptr)
-			{
-				LOG(LogError) << "Cannot start " << command << ": " << reason;
-				return 1;
-			}
-			if (!waitForExit)
-				return 0;
+				LOG(LogError) << "Cannot start " << process.command << ": " << reason;
+			return game;
+		}
 
-			pauseProcess = [&game](bool paused)
-			{
-				es_game_pause(game.get(), paused);
-			};
-
-			bool isClosed = false;
-			while (!es_game_wait(game.get(), 50))
+		// Until the game is over. False when ES closed it
+		static bool follow(const ProcessStartInfo& process, EsGame* game)
+		{
+			while (!es_game_wait(game, 50))
 			{
 				// Windows would say that ES does not answer, and the game waits for ES when it changes the screen
 				SDL_PumpEvents();
 
-				if (isClosed)
-					continue;
-				if (tick)
-					tick();
-				if (stopRequested && stopRequested())
+				if (process.tick)
+					process.tick();
+				if (process.stopRequested && process.stopRequested())
 				{
 					LOG(LogInfo) << "Closing the emulator";
-					es_game_close(game.get());
-					isClosed = true;
+					es_game_close(game);
+					while (!es_game_wait(game, 50))
+						SDL_PumpEvents();
+					return false;
 				}
 			}
+			return true;
+		}
+
+		int ProcessStartInfo::run() const
+		{
+			if (command.empty())
+				return 1;
+			if (window != nullptr)
+				window->renderSplashScreen();
+
+			const GamePointer game = start(*this);
+			if (game == nullptr)
+				return 1;
+			if (!waitForExit)
+				return 0;
+
+			pauseProcess = [&game](bool paused)
+			{ es_game_pause(game.get(), paused); };
+			const bool endedByItself = follow(*this, game.get());
 			pauseProcess = nullptr;
 
 			// closed on purpose: not an error for the player
-			return isClosed ? 0 : es_game_code(game.get());
+			return endedByItself ? es_game_code(game.get()) : 0;
 		}
 	}   // namespace Platform
 }   // namespace Utils
