@@ -180,6 +180,7 @@ pub mod settings_page;
 pub mod sha256;
 pub mod shaders;
 pub mod shared;
+pub mod shown;
 pub mod side_panel;
 pub mod side_panel_drawing;
 pub mod side_panel_state;

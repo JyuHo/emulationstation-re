@@ -49,24 +49,12 @@ void ImageComponent::onShow()
 
 	GuiComponent::onShow();
 
-	if (mTexture != nullptr)
-	{
-		mTexture->reload();
-		mTexture->setRequired(true);
-	}
+	es_picture_appear(state());
 }
 
 void ImageComponent::onHide()
 {
-	if (mTexture)
-		mTexture->setRequired(false);
-
-	if (mShowing)
-	{
-		TextureResource::cancelAsync(mLoadingTexture);
-		TextureResource::cancelAsync(mTexture);
-	}
-
+	es_picture_disappear(state(), mShowing);
 	GuiComponent::onHide();
 }
 
@@ -94,7 +82,8 @@ void ImageComponent::update(int deltaTime)
 	}
 }
 
-bool ImageComponent::isTiled()
+bool ImageComponent::isTiled() const
 {
-	return mTexture != nullptr && mTexture->isTiled();
+	const auto texture = getTexture();
+	return texture != nullptr && texture->isTiled();
 }

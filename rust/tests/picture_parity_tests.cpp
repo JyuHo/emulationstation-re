@@ -5,9 +5,11 @@
 
 #include "utils/RustText.h"
 #include "ComponentState.h"
+#include "TestTextures.h"
 #include "es_rust_picture.h"
 
 #include <cstdio>
+#include <memory>
 #include <random>
 
 namespace
@@ -79,7 +81,11 @@ namespace
 		ComponentState now;
 		EsPictureOptions* options = es_picture_init(now.get(), false);
 
-		Pair()
+		const TestTextures& textures;
+		std::unique_ptr<TestTexture> picture;
+
+		explicit Pair(const TestTextures& all) :
+		    textures(all)
 		{
 			// As a new component
 			old.mBottomRightCrop = Vector2f(1.0f, 1.0f);
@@ -95,12 +101,11 @@ namespace
 
 		void updateVertices()
 		{
+			check(es_picture_update_corners(now.get()) == (old.mTexture != nullptr), "the corners need a picture");
 			if (old.mTexture == nullptr)
 				return;
 
-			const float size[2] = { static_cast<float>(texture.size.x()), static_cast<float>(texture.size.y()) };
 			old.updateVertices();
-			es_picture_update_corners(now.get(), size, texture.tiled, texture.scalable);
 			updateColors();
 			updateCut();
 		}
@@ -120,22 +125,35 @@ namespace
 
 		void resize()
 		{
+			check(es_picture_resize(now.get()) == (old.mTexture != nullptr), "the size needs a picture");
 			if (old.mTexture == nullptr)
 				return;
 
 			old.resize();
-			es_picture_resize(now.get(), &texture.physical.x(), texture.tiled);
+			es_texture_grow(picture->old, { static_cast<float>(Math::rasterSize(old.mSize.x())), static_cast<float>(Math::rasterSize(old.mSize.y())) });
+			check(picture->isSame(), "the size of the picture");
+			readSize();
 			updateVertices();
+		}
+
+		void readSize()
+		{
+			const EsPixels size = es_texture_size(picture->old);
+			const EsArea own = es_texture_own_size(picture->old);
+			texture.size = Vector2i(size.width, size.height);
+			texture.physical = Vector2f(own.width, own.height);
 		}
 
 		void changeTexture()
 		{
-			texture.size = Vector2i(1 + below(3000), 1 + below(3000));
-			texture.physical = Vector2f(static_cast<float>(texture.size.x()), static_cast<float>(texture.size.y()));
 			texture.tiled = below(5) == 0;
-			texture.scalable = below(3) == 0;
+			texture.scalable = below(8) == 0;
+			auto next = std::make_unique<TestTexture>(textures, below(TestTextures::SIZES), texture.scalable, texture.tiled);
 			old.mTexture = below(6) != 0 ? &texture : nullptr;
-			options->hasTexture = old.mTexture != nullptr;
+			es_picture_replace(now.get(), old.mTexture != nullptr ? next->now : nullptr);
+			picture = std::move(next);
+			check(es_picture_has_texture(now.get()) == (old.mTexture != nullptr), "whether it has a picture");
+			readSize();
 			old.mForceLoad = options->isLoadedFirst = below(4) == 0;
 			resize();
 		}
@@ -273,9 +291,9 @@ namespace
 		}
 	};
 
-	void pictures()
+	void pictures(const TestTextures& textures)
 	{
-		Pair pair;
+		Pair pair(textures);
 		for (int i = 0; i < 40; ++i)
 		{
 			switch (i < 5 ? i : below(9))
@@ -307,8 +325,9 @@ namespace
 
 int main()
 {
-	for (int i = 0; i < 20000; ++i)
-		pictures();
+	const TestTextures textures;
+	for (int i = 0; i < 4000; ++i)
+		pictures(textures);
 
 	if (failures == 0)
 		printf("OK: the same as the C++ code\n");

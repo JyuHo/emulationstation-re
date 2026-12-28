@@ -8,6 +8,11 @@ TextureResource::TextureResource(EsTexture* texture)
 {
 }
 
+std::shared_ptr<TextureResource> TextureResource::of(EsTexture* texture)
+{
+	return texture != nullptr ? std::make_shared<TextureResource>(texture) : nullptr;
+}
+
 TextureResource::~TextureResource()
 {
 	es_texture_close(mTexture);
@@ -21,12 +26,6 @@ void TextureResource::updateFromExternalPixels(unsigned char* dataRGBA, size_t w
 void TextureResource::initFromMemory(const char* data, size_t length)
 {
 	es_texture_replace(mTexture, { reinterpret_cast<const uint8_t*>(data), length });
-}
-
-void TextureResource::cancelAsync(const std::shared_ptr<TextureResource>& texture)
-{
-	if (texture != nullptr && texture.use_count() == 1 && !es_texture_is_shared(texture->mTexture) && !texture->isLoaded())
-		es_texture_cancel(texture->mTexture);
 }
 
 void TextureResource::rasterizeAt(size_t width, size_t height)

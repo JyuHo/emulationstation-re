@@ -1,98 +1,53 @@
-// Texture loading for ImageComponent.
-//
-// Images can come from a path (including animated GIF/APNG and m3u
-// playlists), from an encoded memory buffer, or from an already resolved
-// texture resource. Loading may be asynchronous, so this file also tracks
-// the pending texture, watches for its completion and fades it in. The
-// playlist and visibility hooks live here because they drive which texture
-// is requested next.
-//
+// What an ImageComponent shows: a picture in memory, or one that is already open. The files are in
+// ImageComponentLoadImage.cpp. Rust keeps the texture, and the next one while it is read by a thread.
 #include "components/ImageComponent.h"
 
 #include "es_rust_picture.h"
 #include "resources/TextureResource.h"
-#include "Log.h"
-#include "Settings.h"
-#include "ThemeData.h"
-#include "LocaleES.h"
-#include "utils/FileSystemUtil.h"
-#include "playlists/AnimatedGifPlaylist.h"
-#include "playlists/M3uPlaylist.h"
-#include "utils/StringUtil.h"
 
 void ImageComponent::setImage(const char* path, size_t length, bool tile)
 {
 	mPath = "";
-	if (mTexture != nullptr)
-		mTexture->setRequired(false);
-
-	mTexture.reset();
-
+	std::shared_ptr<TextureResource> texture;
 	if (path != nullptr)
 	{
-		mTexture = TextureResource::get("", tile);
-		mTexture->initFromMemory(path, length);
+		texture = TextureResource::get("", tile);
+		texture->initFromMemory(path, length);
 	}
-
-	mTextureLoaded = mTexture != nullptr && mTexture->isLoaded();
-
-	resize();
+	setImage(texture);
 }
 
 void ImageComponent::setImage(const std::shared_ptr<TextureResource>& texture)
 {
-	if (mTexture != nullptr)
-		mTexture->setRequired(false);
-
-	mTexture = texture;
-	mTextureLoaded = mTexture != nullptr && mTexture->isLoaded();
-
-	if (isShowing() && mTexture != nullptr)
-		mTexture->setRequired(true);
-
+	es_picture_replace(state(), TextureResource::handle(texture));
 	resize();
 }
 
-bool ImageComponent::watchTextureLoading()
+void ImageComponent::updateLayout()
 {
-	if (!mLoadingTextureLoaded && mLoadingTexture && mLoadingTexture->isLoaded())
-	{
-		if (mTexture != nullptr)
-			mTexture->setRequired(false);
-
-		mTexture = mLoadingTexture;
-		mTexture->setRequired(isShowing());
-		mLoadingTexture.reset();
-
-		resize();
-		updateVertices();
-		updateColors();
-
-		mLoadingTextureLoaded = true;
-		mTextureLoaded = true;
-		return true;
-	}
-
-	if (mTexture == nullptr)
-		return false;
-
-	if (!mTextureLoaded && mTexture->getSize() != Vector2i::Zero())
-	{
-		mTexture->setRequired(isShowing());
-
-		resize();
-		updateVertices();
-		updateColors();
-
-		mTextureLoaded = true;
-
-		return true;
-	}
-
-	return false;
+	resize();
+	updateVertices();
+	updateColors();
 }
 
-bool ImageComponent::hasImage()
+void ImageComponent::watchTextureLoading()
 {
-	return (bool)mTexture;
+	if (es_picture_arrive(state()))
+		updateLayout();
+}
+
+bool ImageComponent::hasImage() const
+{
+	return es_picture_has_texture(state());
+}
+
+bool ImageComponent::isImageShown() const
+{
+	const auto texture = getTexture();
+	return texture != nullptr && !es_picture_is_waiting(state()) && texture->bind();
+}
+
+std::shared_ptr<TextureResource> ImageComponent::getTexture() const
+{
+	return TextureResource::of(es_picture_texture(state()));
 }

@@ -4,8 +4,10 @@ use crate::component::{Area, Pair, Place};
 use crate::component_state::State;
 use crate::geometry::Transform;
 use crate::image_layout::{fade, Corner};
+use crate::shown::{Library, Shown};
 use crate::widget::{is_out, Canvas, Property, Vertex, Widget};
 use std::any::Any;
+use std::rc::Rc;
 
 pub const STARS: f32 = 5.0;
 
@@ -61,27 +63,48 @@ pub fn corners(size: Pair, padding: Area, value: f32, is_right: bool) -> [Corner
     out
 }
 
-/// The stars that are filled, over the other ones: their textures are the numbers 0 and 1.
+/// The pictures of ES, if the theme has none: the stars that are filled, then the other ones.
+const PATHS: [&[u8]; 2] = [b":/star_filled.svg", b":/star_unfilled.svg"];
+
+/// The stars that are filled, over the other ones.
 pub struct Rating {
     /// From 0 to 1.
     value: f32,
     color: u32,
     unfilled_color: u32,
     is_right: bool,
+    library: Rc<dyn Library>,
+    textures: [Option<Shown>; 2],
 }
 
-impl Default for Rating {
-    fn default() -> Self {
+impl Rating {
+    pub fn new(library: Rc<dyn Library>) -> Self {
         Self {
             value: 0.5,
             color: 0xFFFF_FFFF,
             unfilled_color: 0xFFFF_FFFF,
             is_right: false,
+            library,
+            textures: [None, None],
         }
     }
-}
 
-impl Rating {
+    /// `is_filled`: for the stars that are filled, or for the other ones.
+    pub fn set_texture(&mut self, is_filled: bool, texture: Shown) {
+        self.textures[usize::from(!is_filled)] = Some(texture);
+    }
+
+    /// Gives the side that is 0.
+    pub fn fit(&self, place: &mut Place) {
+        place.size = size(place.size, place.padding);
+        let height = place.size[1];
+        for texture in self.textures.iter().flatten().filter(|_| height > 0.0) {
+            // In whole pixels
+            let side = (f64::from(height) + 0.5) as i32 as f32;
+            texture.grow((side, side));
+        }
+    }
+
     pub fn value(&self) -> f32 {
         self.value
     }
@@ -114,8 +137,10 @@ impl Widget for Rating {
         let corners = corners(size, padding, self.value, self.is_right);
         let opacity = (f64::from(state.seen_opacity()) / 255.0) as f32;
         let (filled, all) = corners.split_at(4);
-        for (texture, corners, color) in [(1, all, self.unfilled_color), (0, filled, self.color)] {
-            if canvas.bind_texture(texture) {
+        for (number, corners, color) in [(1, all, self.unfilled_color), (0, filled, self.color)] {
+            // They are only read when they are seen
+            let open = || self.library.resource(PATHS[number], true, true);
+            if canvas.bind(self.textures[number].get_or_insert_with(open)) {
                 let color = fade(color, opacity);
                 let vertices = [0, 1, 2, 3].map(|i| Vertex {
                     corner: corners[i],
@@ -158,6 +183,7 @@ impl Widget for Rating {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::shown::fake::library;
 
     #[test]
     fn stars() {
@@ -178,7 +204,7 @@ mod tests {
 
     #[test]
     fn a_star_more() {
-        let mut stars = Rating::default();
+        let mut stars = Rating::new(library());
         stars.press();
         assert_eq!(stars.value(), 0.7);
         assert!(stars.set_property(b"value", &Property::Number(1.5)));

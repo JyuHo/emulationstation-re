@@ -5,6 +5,7 @@
 
 #include "utils/RustText.h"
 #include "ComponentState.h"
+#include "TestTextures.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -117,17 +118,61 @@ namespace
 		now->isMoved = true;
 	}
 
-	void changePicture(OldFrame::Frame& old, EsComponent* now)
+	// One of a theme can be read later: until then, the size of the last one is kept
+	struct Picture
 	{
-		old.mIsDefaultPicture = below(2) == 0;
-		es_frame_set_picture(now, old.mIsDefaultPicture);
-		old.mHasTexture = below(6) != 0;
-		old.mTexture = Vector2f(static_cast<float>(1 + below(300)), static_cast<float>(1 + below(300)));
-		es_frame_set_texture(now, old.mHasTexture ? &old.mTexture.x() : nullptr);
-	}
+		explicit Picture(const TestTextures& textures) :
+		    all(textures) {}
+		Picture(const Picture&) = delete;
+		Picture& operator=(const Picture&) = delete;
+		~Picture()
+		{
+			if (texture != nullptr)
+				es_texture_close(texture);
+		}
 
-	void frames()
+		void change(OldFrame::Frame& old, EsComponent* now)
+		{
+			if (texture != nullptr)
+				es_texture_close(texture);
+			texture = TestTextures::open(all.now, TestTextures::path(below(TestTextures::SIZES), false), false);
+			isRead = below(4) != 0;
+			if (!isRead)
+				es_texture_unload(texture);
+			old.mIsDefaultPicture = below(2) == 0;
+			check(es_frame_set_picture(now, texture, old.mIsDefaultPicture) == isRead, "whether the picture is there");
+			if (isRead)
+				know(old);
+		}
+
+		void read(OldFrame::Frame& old, EsComponent* now)
+		{
+			const bool isNew = texture != nullptr && !isRead && below(2) == 0;
+			if (isNew)
+			{
+				es_texture_ask(texture);
+				isRead = true;
+				know(old);
+			}
+			check(es_frame_arrive(now) == isNew, "the arrival of the picture");
+			check(es_frame_has_size(now) == old.mHasTexture, "the size of the picture");
+		}
+
+		void know(OldFrame::Frame& old) const
+		{
+			const EsPixels size = es_texture_size(texture);
+			old.mHasTexture = true;
+			old.mTexture = Vector2f(static_cast<float>(size.width), static_cast<float>(size.height));
+		}
+
+		const TestTextures& all;
+		EsTexture* texture = nullptr;
+		bool isRead = false;
+	};
+
+	void frames(const TestTextures& textures)
 	{
+		Picture picture(textures);
 		OldFrame::Frame old = {};
 		old.mEdgeColor = generator();
 		old.mCenterColor = generator();
@@ -138,7 +183,7 @@ namespace
 			switch (i < 4 ? i : below(6))
 			{
 			case 0:
-				changePicture(old, now.get());
+				picture.change(old, now.get());
 				break;
 			case 1:
 				changePlace(old, now.get());
@@ -157,6 +202,7 @@ namespace
 			}
 			}
 
+			picture.read(old, now.get());
 			uint32_t colors[2];
 			es_frame_colors(now.get(), colors);
 			check(colors[0] == old.mEdgeColor && colors[1] == old.mCenterColor, "colors");
@@ -172,7 +218,7 @@ namespace
 			recorder.render(now.get(), parent.x(), parent.y());
 			check(old.render(parent, recorder) == recorder.drawings, "drawing of a frame");
 			// A picture that is not there yet is asked again, so that it is loaded
-			check(old.mHasTexture || recorder.bindings == (old.mVisible ? 1 : 0), "loading of the picture");
+			check(old.mHasTexture || recorder.bindings == (old.mVisible && picture.texture != nullptr ? 1 : 0), "loading of the picture");
 			checkProperties(old, now.get());
 		}
 	}
@@ -180,8 +226,9 @@ namespace
 
 int main()
 {
+	const TestTextures textures;
 	for (int i = 0; i < 20000; ++i)
-		frames();
+		frames(textures);
 
 	if (failures == 0)
 		printf("OK: the same as the C++ code\n");

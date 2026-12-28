@@ -5,6 +5,7 @@ use crate::component::Pair;
 use crate::component_state::State;
 use crate::geometry::Transform;
 use crate::image_layout::{fade, radius, video_opacity, Corner, Image};
+use crate::shown::Shown;
 use crate::video::{effect_scale, Effect, Playback};
 use crate::widget::{Canvas, Look, Property, RoundArea, Vertex, Widget};
 use std::any::Any;
@@ -33,6 +34,7 @@ pub struct Options {
 
 pub struct Film {
     pub options: Options,
+    pub texture: Option<Shown>,
     crop_start: Pair,
     crop_end: Pair,
     corners: [Corner; 4],
@@ -55,6 +57,7 @@ impl Film {
                 has_effect: false,
                 has_own_opacity: false,
             },
+            texture: None,
             crop_start: [0.0; 2],
             crop_end: [1.0; 2],
             corners: [Corner::default(); 4],
@@ -157,7 +160,7 @@ impl Default for Film {
 
 impl Widget for Film {
     fn render(&mut self, state: &State, place: &mut Transform, canvas: &mut dyn Canvas) -> bool {
-        if !canvas.bind_texture(0) {
+        if !self.texture.as_ref().is_some_and(|t| canvas.bind(t)) {
             return false;
         }
         let color = self.color(state);
