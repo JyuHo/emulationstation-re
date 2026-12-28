@@ -146,6 +146,7 @@ private:
   void updateColors();
   void updateRoundCorners();
   bool watchTextureLoading();
+  void forgetLoadingTexture();
   void drawOutline(const float* transform, const float* area, bool isTarget);
 
   EsPictureOptions* mPicture;   // in Rust, as long as this is there

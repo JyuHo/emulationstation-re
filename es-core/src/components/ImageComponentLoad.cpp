@@ -23,6 +23,7 @@
 void ImageComponent::setImage(const char* path, size_t length, bool tile)
 {
 	mPath = "";
+	forgetLoadingTexture();
 	if (mTexture != nullptr)
 		mTexture->setRequired(false);
 
@@ -39,8 +40,16 @@ void ImageComponent::setImage(const char* path, size_t length, bool tile)
 	resize();
 }
 
+// It would replace the new picture once it is read
+void ImageComponent::forgetLoadingTexture()
+{
+	TextureResource::cancelAsync(mLoadingTexture);
+	mLoadingTexture.reset();
+}
+
 void ImageComponent::setImage(const std::shared_ptr<TextureResource>& texture)
 {
+	forgetLoadingTexture();
 	if (mTexture != nullptr)
 		mTexture->setRequired(false);
 
