@@ -9,7 +9,7 @@
 //! The storage of the console, with the installed games and their saves, is in the saves of ES.
 
 use crate::config::section;
-use crate::files::{parent, split_name, write};
+use crate::files::{link_folder, parent, split_name, write};
 use crate::launch::{bytes, path, Command, Error, Launch, CATALOG};
 use crate::program;
 use es_utils::ini::Ini;
@@ -123,6 +123,10 @@ pub fn start(launch: &Launch) -> Result<Command, Error> {
         .ok_or_else(|| Error::missing("Vita3K", CATALOG))?;
     let settings = &program::settings_folder(&command, home.clone(), "portable");
     let file = &settings.join("config.yml");
+    if cfg!(windows) {
+        // beside its program, Vita3K does not read "pref-path"
+        link_folder(&settings.join("fs"), storage);
+    }
     write_files(launch, settings, storage, file)
         .map_err(|error| Error::cannot_write("Vita3K", &error))?;
 

@@ -140,7 +140,9 @@ fn write_files(launch: &Launch, edition: &Edition, home: &Path, data: &Path) -> 
     if cfg!(windows) {
         // where `XDG_DATA_HOME` puts them on Linux
         for (key, name) in [("nand_directory", "nand"), ("sdmc_directory", "sdmc")] {
-            set_qt(&mut ini, "Data%20Storage", key, bytes(&data.join(name)));
+            let folder = data.join(name);
+            fs::create_dir_all(&folder)?; // Eden only takes those that exist
+            set_qt(&mut ini, "Data%20Storage", key, bytes(&folder));
         }
     }
     fs::create_dir_all(data)?;

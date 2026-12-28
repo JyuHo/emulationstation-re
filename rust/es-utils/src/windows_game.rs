@@ -52,6 +52,7 @@ extern "system" {
 
 /// What a game has to save before it is killed
 const TIME_TO_CLOSE: Duration = Duration::from_secs(5);
+const TIME_TO_DIE: Duration = Duration::from_secs(2);
 /// How many programs of a game are followed
 const MOST_PROCESSES: usize = 512;
 
@@ -163,17 +164,21 @@ impl Game {
         };
         let process = game.process.as_raw_handle();
         // SAFETY: the two handles live as long as the game
-        let is_running = unsafe {
+        let result = unsafe {
             AllowSetForegroundWindow(ANY_PROCESS); // ES has the focus: it gives it to the game
-            AssignProcessToJobObject(game.job.as_raw_handle(), process) != 0
-                && NtResumeProcess(process) >= 0
+            if AssignProcessToJobObject(game.job.as_raw_handle(), process) == 0 {
+                Err(io::Error::last_os_error())
+            } else {
+                match NtResumeProcess(process) {
+                    0.. => Ok(()),
+                    status => Err(io::Error::other(format!("it does not start ({status:#x})"))),
+                }
+            }
         };
-        if !is_running {
-            let error = io::Error::last_os_error();
+        if result.is_err() {
             let _ = game.process.kill();
-            return Err(error);
         }
-        Ok(game)
+        result.map(|()| game)
     }
 
     fn processes(&self) -> Vec<u32> {
@@ -213,7 +218,8 @@ impl Game {
             if has_ended {
                 std::thread::sleep(Duration::from_millis(milliseconds.into()));
             }
-            return is_late;
+            // Windows ends them a little later: ES takes the screen back once they are gone
+            return is_late && Instant::now() >= end + TIME_TO_DIE;
         }
         if has_ended && self.waits_for_all && !self.processes().is_empty() {
             std::thread::sleep(Duration::from_millis(milliseconds.into()));

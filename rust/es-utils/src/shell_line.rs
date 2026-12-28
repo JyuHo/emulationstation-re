@@ -61,6 +61,11 @@ impl<F: Fn(&[u8]) -> Option<Vec<u8>>> Reader<'_, F> {
 
     /// Nothing when the last quote is missing
     fn quotes(&mut self, quote: u8, word: &mut Vec<u8>) -> Option<()> {
+        // "\\computer\folder": a shell would remove one of the two first ones
+        if quote == b'"' && word.is_empty() && is_on_network(self.text) {
+            word.extend(&self.text[..2]);
+            self.text = &self.text[2..];
+        }
         loop {
             match self.next()? {
                 byte if byte == quote => return Some(()),
@@ -127,6 +132,10 @@ impl<F: Fn(&[u8]) -> Option<Vec<u8>>> Reader<'_, F> {
     }
 }
 
+fn is_on_network(path: &[u8]) -> bool {
+    matches!(path, [b'\\', b'\\', first, ..] if first.is_ascii_alphanumeric())
+}
+
 /// The name of the variable and its value, for `NAME=value`
 fn assignment(word: &[u8], first_quote: usize) -> Option<(Vec<u8>, Vec<u8>)> {
     let end = word.iter().position(|byte| *byte == b'=')?;
@@ -177,6 +186,18 @@ mod tests {
         parse(line, |name| {
             (name == b"ES_HOME").then(|| b"C:/ES RE".to_vec())
         })
+    }
+
+    #[test]
+    fn a_path_of_the_network_stays_whole() {
+        for (line, word) in [
+            (r#""\\nas\my games\a.exe""#, r"\\nas\my games\a.exe"),
+            (r#""a\\b""#, r"a\b"),
+            (r#""\\""#, r"\"),
+        ] {
+            let steps = read(line.as_bytes()).unwrap().steps;
+            assert_eq!(steps[0].words, [word.as_bytes()], "{line}");
+        }
     }
 
     fn words(line: &str) -> Vec<String> {

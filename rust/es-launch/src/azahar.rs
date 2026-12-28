@@ -229,12 +229,15 @@ fn configure(launch: &Launch, ini: &mut Ini) {
 }
 
 /// The memories of the console, where `XDG_DATA_HOME` puts them on Linux
-fn set_storage(ini: &mut Ini, folder: &Path) {
+fn set_storage(ini: &mut Ini, folder: &Path) -> io::Result<()> {
     let section = "Data%20Storage";
     set_qt_on(ini, section, "use_custom_storage", true);
     for (key, name) in [("nand_directory", "nand/"), ("sdmc_directory", "sdmc/")] {
-        set_qt(ini, section, key, bytes(&folder.join(name)));
+        let folder = folder.join(name);
+        fs::create_dir_all(&folder)?; // Azahar only takes those that exist
+        set_qt(ini, section, key, bytes(&folder));
     }
+    Ok(())
 }
 
 fn write_files(launch: &Launch, settings: &Path, saves: &Path) -> io::Result<()> {
@@ -242,7 +245,7 @@ fn write_files(launch: &Launch, settings: &Path, saves: &Path) -> io::Result<()>
     let mut ini = load(file);
     configure(launch, &mut ini);
     if cfg!(windows) {
-        set_storage(&mut ini, &saves.join("azahar-emu"));
+        set_storage(&mut ini, &saves.join("azahar-emu"))?;
     }
     fs::create_dir_all(saves)?;
     fs::create_dir_all(launch.paths.screenshots)?;

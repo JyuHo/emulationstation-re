@@ -69,9 +69,14 @@ fn is_same(a: &Path, b: &Path) -> bool {
     a.components().eq(b.components())
 }
 
-/// The same thing for a file. Windows often refuses the links: the file is then copied.
+/// The same thing for a file. Windows often refuses the links: the file is then copied, again when it has changed.
 pub fn link_file(link: &Path, target: &Path) {
-    if link.symlink_metadata().is_err() && os::symlink(target, link).is_err() {
+    let is_there = link.symlink_metadata().is_ok();
+    let is_old = || {
+        let changed = |file: &Path| file.metadata()?.modified();
+        matches!((changed(link), changed(target)), (Ok(link), Ok(target)) if link < target)
+    };
+    if is_there && cfg!(windows) && is_old() || !is_there && os::symlink(target, link).is_err() {
         let _ = fs::copy(target, link);
     }
 }
