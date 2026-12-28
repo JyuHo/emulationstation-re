@@ -451,7 +451,7 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/FontTheme.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/ResourceManager.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/TextureResource.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/TextureResourceCache.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/TextureStore.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/TextureDrawing.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/TextureHost.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/TextureRead.cpp

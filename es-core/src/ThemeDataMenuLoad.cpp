@@ -30,6 +30,7 @@
 #include "Paths.h"
 #include "utils/HtmlColor.h"
 #include "utils/VectorEx.h"
+#include "resources/ResourceManager.h"
 #include <unordered_set>
 
 // Applies the menu background, text, grid, switch, slider and button

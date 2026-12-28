@@ -5,8 +5,10 @@ use es_utils::fonts::api::{Drawn, Face, Host, Joined, Look};
 use es_utils::fonts::{self, Glow, TextStyle};
 use es_utils::frame_probe::Vertex;
 use es_utils::geometry::Transform;
+use es_utils::shared::{Resource, Shared};
 use es_utils::text_drawing::{from_right, Alignment};
 use es_utils::text_layout::Size;
+use std::cell::{RefCell, RefMut};
 use std::ffi::c_void;
 use std::rc::Rc;
 
@@ -306,9 +308,32 @@ impl Host for Functions {
 }
 
 /// What all the fonts share.
-pub struct Library(Rc<fonts::Library<Functions>>);
+pub struct Library {
+    all: Rc<fonts::Library<Functions>>,
+    /// By their file and their size
+    shared: Shared<(Vec<u8>, i32), Rc<OpenFont>>,
+}
 
-pub struct Font(fonts::Font<Functions>);
+/// A font that components share.
+pub struct OpenFont(RefCell<fonts::Font<Functions>>);
+
+impl Resource for OpenFont {
+    fn unload(&self) -> bool {
+        self.0.borrow_mut().unload()
+    }
+
+    fn reload(&self) {
+        self.0.borrow_mut().reload();
+    }
+}
+
+pub struct Font(Rc<OpenFont>);
+
+impl Font {
+    fn get(&self) -> RefMut<'_, fonts::Font<Functions>> {
+        self.0 .0.borrow_mut()
+    }
+}
 
 /// A text that is written, to draw many times.
 pub struct DrawnText(fonts::DrawnText<Functions>);
@@ -334,13 +359,16 @@ impl From<Size> for SizeData {
 /// The functions can be called at any time, in the thread that uses the fonts, and do not use the fonts.
 #[no_mangle]
 pub unsafe extern "C" fn es_fonts_open(functions: &Functions) -> *mut Library {
-    Box::into_raw(Box::new(Library(fonts::Library::new(*functions))))
+    Box::into_raw(Box::new(Library {
+        all: fonts::Library::new(*functions),
+        shared: Shared::default(),
+    }))
 }
 
 /// Looks for the pictures that the theme draws instead of some letters.
 #[no_mangle]
 pub extern "C" fn es_fonts_find_pictures(library: &Library) {
-    library.0.find_pictures();
+    library.all.find_pictures();
 }
 
 /// # Safety
@@ -348,8 +376,68 @@ pub extern "C" fn es_fonts_find_pictures(library: &Library) {
 #[no_mangle]
 pub unsafe extern "C" fn es_font_open(library: &Library, path: Text, size: i32) -> *mut Font {
     // SAFETY: guaranteed by the caller
-    let font = fonts::Font::new(&library.0, unsafe { path.get() }, size);
-    Box::into_raw(Box::new(Font(font)))
+    Box::into_raw(Box::new(open(library, unsafe { path.get() }, size)))
+}
+
+fn open(library: &Library, path: &[u8], size: i32) -> Font {
+    let font = fonts::Font::new(&library.all, path, size);
+    Font(Rc::new(OpenFont(RefCell::new(font))))
+}
+
+/// The one that is already open in this file and this size, or a new one. `drawn`: the size of its letters.
+///
+/// # Safety
+/// The path is valid. The result is closed with `es_font_close`.
+#[no_mangle]
+pub unsafe extern "C" fn es_font_share(
+    library: &Library,
+    path: Text,
+    size: i32,
+    drawn: i32,
+) -> *mut Font {
+    // SAFETY: guaranteed by the caller
+    let path = unsafe { path.get() };
+    let key = (path.to_vec(), size);
+    let font = library.shared.find(&key).map_or_else(
+        || {
+            let font = open(library, path, drawn);
+            library.shared.share(key, &font.0);
+            font
+        },
+        Font,
+    );
+    Box::into_raw(Box::new(font))
+}
+
+#[no_mangle]
+pub extern "C" fn es_font_is_same(font: &Font, other: &Font) -> bool {
+    Rc::ptr_eq(&font.0, &other.0)
+}
+
+/// The graphics card is for another program, or its context is made again.
+#[no_mangle]
+pub extern "C" fn es_fonts_unload_all(library: &Library) {
+    library.shared.unload_all();
+}
+
+/// Those that `es_fonts_unload_all` took away.
+#[no_mangle]
+pub extern "C" fn es_fonts_reload_all(library: &Library) {
+    library.shared.reload_all();
+}
+
+/// It does not leave the graphics card the next time that the others do.
+#[no_mangle]
+pub extern "C" fn es_fonts_keep_once(library: &Library, font: &Font) {
+    library.shared.keep_once(&font.0);
+}
+
+/// The bytes of all the fonts on the graphics card.
+#[no_mangle]
+pub extern "C" fn es_fonts_memory(library: &Library) -> usize {
+    library.shared.clean_up();
+    let fonts = library.shared.all_shared();
+    fonts.iter().map(|font| font.0.borrow().memory()).sum()
 }
 
 /// # Safety
@@ -361,49 +449,49 @@ pub unsafe extern "C" fn es_font_close(font: *mut Font) {
 }
 
 #[no_mangle]
-pub extern "C" fn es_font_unload(font: &mut Font) -> bool {
-    font.0.unload()
+pub extern "C" fn es_font_unload(font: &Font) -> bool {
+    font.get().unload()
 }
 
 #[no_mangle]
-pub extern "C" fn es_font_reload(font: &mut Font) {
-    font.0.reload();
+pub extern "C" fn es_font_reload(font: &Font) {
+    font.get().reload();
 }
 
 #[no_mangle]
 pub extern "C" fn es_font_memory(font: &Font) -> usize {
-    font.0.memory()
+    font.get().memory()
 }
 
 #[no_mangle]
 pub extern "C" fn es_font_line(font: &Font, spacing: f32) -> f32 {
-    font.0.line(spacing)
+    font.get().line(spacing)
 }
 
 #[no_mangle]
-pub extern "C" fn es_font_letter_height(font: &mut Font) -> f32 {
-    font.0.letter_height()
+pub extern "C" fn es_font_letter_height(font: &Font) -> f32 {
+    font.get().letter_height()
 }
 
 /// # Safety
 /// The text is valid.
 #[no_mangle]
 pub unsafe extern "C" fn es_font_text_size(
-    font: &mut Font,
+    font: &Font,
     text: Text,
     line: f32,
     letters: f32,
 ) -> SizeData {
     // SAFETY: guaranteed by the caller
     let text = unsafe { text.get() };
-    font.0.text_size(text, line, letters).into()
+    font.get().text_size(text, line, letters).into()
 }
 
 /// # Safety
 /// The text is valid, and `append` accepts `out`.
 #[no_mangle]
 pub unsafe extern "C" fn es_font_wrap(
-    font: &mut Font,
+    font: &Font,
     text: Text,
     width: f32,
     letters: f32,
@@ -412,14 +500,14 @@ pub unsafe extern "C" fn es_font_wrap(
 ) {
     // SAFETY: guaranteed by the caller
     let (text, mut out) = unsafe { (text.get(), sink(out, append)) };
-    out(&font.0.wrap(text, width, letters));
+    out(&font.get().wrap(text, width, letters));
 }
 
 /// # Safety
 /// The text is valid.
 #[no_mangle]
 pub unsafe extern "C" fn es_font_cursor_place(
-    font: &mut Font,
+    font: &Font,
     text: Text,
     cursor: usize,
     width: f32,
@@ -428,7 +516,9 @@ pub unsafe extern "C" fn es_font_cursor_place(
 ) -> SizeData {
     // SAFETY: guaranteed by the caller
     let text = unsafe { text.get() };
-    let place = font.0.cursor_place(text, cursor, width, (line, letters));
+    let place = font
+        .get()
+        .cursor_place(text, cursor, width, (line, letters));
     place.into()
 }
 
@@ -447,7 +537,7 @@ pub struct StyleData {
 /// The text is valid. The result is closed with `es_drawn_text_close`.
 #[no_mangle]
 pub unsafe extern "C" fn es_font_write(
-    font: &mut Font,
+    font: &Font,
     text: Text,
     style: &StyleData,
 ) -> *mut DrawnText {
@@ -460,7 +550,7 @@ pub unsafe extern "C" fn es_font_write(
         color: style.color,
     };
     // SAFETY: guaranteed by the caller
-    let drawn = font.0.write(unsafe { text.get() }, &style);
+    let drawn = font.get().write(unsafe { text.get() }, &style);
     Box::into_raw(Box::new(DrawnText(drawn)))
 }
 

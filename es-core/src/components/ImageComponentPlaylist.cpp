@@ -63,19 +63,8 @@ void ImageComponent::onHide()
 
 	if (mShowing)
 	{
-		if (mLoadingTexture)
-		{
-			int count = mLoadingTexture.use_count();
-			if (count == 1 && !mLoadingTexture->isLoaded())
-				TextureResource::cancelAsync(mLoadingTexture);
-		}
-
-		if (mTexture)
-		{
-			int count = mTexture.use_count();
-			if (count == 1 && !mTexture->isLoaded())
-				TextureResource::cancelAsync(mTexture);
-		}
+		TextureResource::cancelAsync(mLoadingTexture);
+		TextureResource::cancelAsync(mTexture);
 	}
 
 	GuiComponent::onHide();

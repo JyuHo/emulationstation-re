@@ -5,7 +5,6 @@
 #include "math/Vector2f.h"
 #include "math/Vector2i.h"
 #include "renderers/Renderer.h"
-#include "resources/ResourceManager.h"
 #include "ThemeData.h"
 #include <memory>
 #include <vector>
@@ -32,7 +31,7 @@ enum Alignment
 };
 
 // A font in one size. Its letters are drawn by FreeType when a text needs them, see es-utils/src/fonts.
-class Font : public IReloadable
+class Font
 {
   public:
 	static std::shared_ptr<Font> get(int size, const std::string& path = getDefaultPath(), bool menuScaling = false);
@@ -59,9 +58,13 @@ class Font : public IReloadable
 	float getHeight(float lineSpacing = 1.5f) const;
 	float getLetterHeight();
 
-	bool unload() override;
-	void reload() override;
+	// When the renderer closes and opens again. keepOnce: this one stays there the next time
+	static void unloadAll();
+	static void reloadAll();
+	void keepOnce() const;
+	void reload();
 
+	bool isSame(const Font& other) const;
 	int getSize() const;
 	inline const std::string& getPath() const { return mPath; }
 
@@ -69,13 +72,12 @@ class Font : public IReloadable
 
 	static std::shared_ptr<Font> getFromTheme(const ThemeData::ThemeElement* elem, unsigned int properties, const std::shared_ptr<Font>& orig, bool menu = false);
 
-	size_t getMemoryUsage() const; // returns an approximation of VRAM used by this font's texture (in bytes)
 	static size_t getTotalMemoryUsage(); // returns an approximation of total VRAM used by font textures (in bytes)
 
 	static std::string processRTLText(const std::string& text);
 
   private:
-	Font(int size, const std::string& path);
+	Font(int size, int drawn, const std::string& path);   // drawn: the size of the letters
 
 	const int mSize;
 	const std::string mPath;

@@ -6,6 +6,7 @@
 #include "es_rust_bars.h"
 #include "es_rust_window.h"
 #include "utils/RustText.h"
+#include "resources/ResourceManager.h"
 #include "resources/TextureResource.h"
 #include "utils/StringUtil.h"
 #include "Log.h"

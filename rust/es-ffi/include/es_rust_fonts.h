@@ -70,7 +70,13 @@ extern "C"
 
 	struct EsFont;
 	EsFont* es_font_open(const EsFonts* fonts, EsText path, int32_t size);
+	EsFont* es_font_share(const EsFonts* fonts, EsText path, int32_t size, int32_t drawn);   // the one that is already open, or a new one. drawn: the size of its letters
 	void es_font_close(EsFont* font);
+	bool es_font_is_same(const EsFont* font, const EsFont* other);
+	void es_fonts_unload_all(const EsFonts* fonts);   // the graphics card is for another program, or its context is made again
+	void es_fonts_reload_all(const EsFonts* fonts);   // those that were loaded then
+	void es_fonts_keep_once(const EsFonts* fonts, const EsFont* font);   // it stays there the next time
+	size_t es_fonts_memory(const EsFonts* fonts);   // in bytes
 	bool es_font_unload(EsFont* font);   // whether it was loaded
 	void es_font_reload(EsFont* font);
 	size_t es_font_memory(const EsFont* font);

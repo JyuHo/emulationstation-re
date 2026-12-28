@@ -6,15 +6,10 @@
 #include "utils/FileSystemUtil.h"
 #include "utils/RustText.h"
 
-#include <map>
-#include <utility>
-
 using Utils::RustText::view;
 
 namespace
 {
-	std::map<std::pair<std::string, int>, std::weak_ptr<Font>> openFonts;
-
 	Vector2f toVector(const EsTextSize& size)
 	{
 		return Vector2f(size.width, size.height);
@@ -27,20 +22,12 @@ std::shared_ptr<Font> Font::get(int size, const std::string& path, bool menuScal
 	const float scale = menuScaling ? Renderer::ScreenSettings::menuFontScale() : Renderer::ScreenSettings::fontScale();
 	const auto scaledSize = static_cast<int>(static_cast<float>(size) * scale);
 
-	std::weak_ptr<Font>& known = openFonts[{ file.empty() ? getDefaultPath() : file, scaledSize }];
-	std::shared_ptr<Font> font = known.lock();
-	if (font == nullptr)
-	{
-		const int asked = scale > 0.0f ? scaledSize : size;
-		font = std::shared_ptr<Font>(new Font(asked == 0 ? 2 : asked, file.empty() ? getDefaultPath() : file));
-		known = font;
-		ResourceManager::getInstance()->addReloadable(font);
-	}
-	return font;
+	const int asked = scale > 0.0f ? scaledSize : size;
+	return std::shared_ptr<Font>(new Font(scaledSize, asked == 0 ? 2 : asked, file.empty() ? getDefaultPath() : file));
 }
 
-Font::Font(int size, const std::string& path)
-    : mSize(size), mPath(path), mFont(es_font_open(FontHost::fonts(), view(path), size))
+Font::Font(int size, int drawn, const std::string& path)
+    : mSize(drawn), mPath(path), mFont(es_font_share(FontHost::fonts(), view(path), size, drawn))
 {
 }
 
@@ -49,9 +36,14 @@ Font::~Font()
 	es_font_close(mFont);
 }
 
-bool Font::unload()
+void Font::unloadAll()
 {
-	return es_font_unload(mFont);
+	es_fonts_unload_all(FontHost::fonts());
+}
+
+void Font::reloadAll()
+{
+	es_fonts_reload_all(FontHost::fonts());
 }
 
 void Font::reload()
@@ -59,20 +51,19 @@ void Font::reload()
 	es_font_reload(mFont);
 }
 
-size_t Font::getMemoryUsage() const
+void Font::keepOnce() const
 {
-	return es_font_memory(mFont);
+	es_fonts_keep_once(FontHost::fonts(), mFont);
+}
+
+bool Font::isSame(const Font& other) const
+{
+	return es_font_is_same(mFont, other.mFont);
 }
 
 size_t Font::getTotalMemoryUsage()
 {
-	std::erase_if(openFonts, [](const auto& font)
-	    { return font.second.expired(); });
-
-	size_t total = 0;
-	for (const auto& [key, font] : openFonts)
-		total += font.lock()->getMemoryUsage();
-	return total;
+	return es_fonts_memory(FontHost::fonts());
 }
 
 int Font::getSize() const

@@ -4,6 +4,7 @@
 #include "IExternalActivity.h"
 
 #include "watchers/NetworkStateWatcher.h"
+#include "resources/ResourceManager.h"
 
 // Small status icon mirroring the machine network state. The component listens
 // to NetworkStateWatcher and only repaints when the watcher reports a change,

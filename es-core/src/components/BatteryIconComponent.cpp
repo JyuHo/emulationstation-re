@@ -8,6 +8,7 @@
 #include "es_rust_window.h"
 #include "utils/RustText.h"
 #include "watchers/BatteryLevelWatcher.h"
+#include "resources/ResourceManager.h"
 
 BatteryIconComponent::BatteryIconComponent(Window* window) : ImageComponent(window), mDirty(true)
 {	

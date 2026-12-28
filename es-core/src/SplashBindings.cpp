@@ -32,26 +32,32 @@ void Splash::setupBindings(const std::shared_ptr<ThemeData>& theme, Window* wind
 
 	if (!fullScreenBackGround)
 	{
-		auto removeReloadable = [](GuiComponent* p)
+		// They stay on the graphics card when ES comes back from a game
+		const auto keep = [](const auto& resource)
+		{
+			if (resource != nullptr)
+				resource->keepOnce();
+		};
+		const auto keepOnce = [&keep](GuiComponent* p)
 		{
 			if (p->isKindOf<TextComponent>())
-				ResourceManager::getInstance()->removeReloadable(((TextComponent*)p)->getFont());
+				keep(((TextComponent*)p)->getFont());
 
 			if (p->isKindOf<ImageComponent>())
-				ResourceManager::getInstance()->removeReloadable(((ImageComponent*)p)->getTexture());
+				keep(((ImageComponent*)p)->getTexture());
 
 			if (p->isKindOf<NinePatchComponent>())
-				ResourceManager::getInstance()->removeReloadable(((NinePatchComponent*)p)->getTexture());
+				keep(((NinePatchComponent*)p)->getTexture());
 		};
 
-		removeReloadable(&mText);
-		removeReloadable(&mBackground);
+		keepOnce(&mText);
+		keepOnce(&mBackground);
 
 		for (auto extra : mExtras)
 		{
-			removeReloadable(extra);
+			keepOnce(extra);
 			for (auto im : extra->enumerateExtraChildrens())
-				removeReloadable(im);
+				keepOnce(im);
 		}
 	}
 

@@ -2,6 +2,7 @@
 
 #include "GuiComponent.h"
 #include "utils/StringUtil.h"
+#include "resources/ResourceManager.h"
 
 bool ThemeData::parseCustomShader(const ThemeData::ThemeElement* elem, Renderer::ShaderInfo* pShader, const std::string& type)
 {

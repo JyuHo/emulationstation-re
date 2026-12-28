@@ -5,6 +5,7 @@
 #include "components/SwitchComponent.h"
 #include "utils/XmlDocument.h"
 #include "GuiHashStart.h"
+#include "resources/ResourceManager.h"
 #include <unordered_map>
 
 #define fake_gettext_paris _("PARIS")

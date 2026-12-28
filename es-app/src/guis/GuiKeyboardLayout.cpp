@@ -9,6 +9,7 @@
 #include "utils/FileSystemUtil.h"
 #include "utils/RustText.h"
 #include "LocaleES.h"
+#include "resources/ResourceManager.h"
 
 #include <algorithm>
 #include <iterator>

@@ -63,8 +63,13 @@ extern "C"
 	size_t es_textures_queue_length(const EsTextures* textures);
 	void es_textures_pause(const EsTextures* textures, bool isPaused);
 
+	void es_textures_forget_closed(const EsTextures* textures);
+
 	// One of them
 	struct EsTexture;
+	void es_textures_unload_all(const EsTextures* textures);   // the graphics card is for another program, or its context is made again
+	void es_textures_reload_all(const EsTextures* textures);   // those that were loaded then
+	void es_textures_keep_once(const EsTextures* textures, const EsTexture* texture);   // it stays there the next time
 	struct EsTextureOptions
 	{
 		bool isRepeated;
@@ -72,10 +77,14 @@ extern "C"
 		bool isKept;   // it stays in memory
 		bool isReadLater;   // by a thread, when it is shown
 	};
+	// The one that another component shows, if there is one: limit is then also for it. Otherwise it is open, and with
+	// isShared the next ones find it. group: components of different groups do not share it
+	EsTexture* es_texture_share(const EsTextures* textures, EsText path, EsText group, EsTextureOptions options, const EsPictureLimit* limit, bool isShared);
 	EsTexture* es_texture_open(const EsTextures* textures, EsText path, EsTextureOptions options, const EsPictureLimit* limit);   // no path: the pixels are given
 	void es_texture_close(EsTexture* texture);
 	void es_texture_ask(const EsTexture* texture);   // it is shown soon
 	bool es_texture_bind(const EsTexture* texture);   // whether it is there
+	bool es_texture_is_shared(const EsTexture* texture);   // whether another component shows it
 	void es_texture_cancel(const EsTexture* texture);
 	void es_texture_show_in(const EsTexture* texture, EsPictureLimit limit);   // also in this size
 	void es_texture_grow(const EsTexture* texture, EsArea asked);
