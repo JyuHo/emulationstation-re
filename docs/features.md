@@ -29,7 +29,7 @@ are reduced or absent.
 
 ## The default theme
 
-es-re-mono ships with 47 Monochrome console logos, a charcoal and amber palette, and matching logo and splash artwork.
+es-re-mono ships with 188 monochrome system, arcade and collection logos, a charcoal and amber palette, and matching logo and splash artwork.
 
 | Systems | Games |
 | --- | --- |
