@@ -1,18 +1,18 @@
 #include "Renderer_GL3.h"
 
-#include "RendererGL3Internal.h"
 #include "Log.h"
+#include "Settings.h"
+
+#include <SDL3/SDL.h>
 
 #include <stdexcept>
 #include <string>
-#include <vector>
 
+// The window and its context. What is drawn in it is in RendererGL3Rust.cpp.
 namespace Renderer
 {
-	GL3Renderer::GL3Renderer()
-	    : mFrameBuffer(-1)
-	{
-	}
+	// The one of the renderer, until destroyContext()
+	static SDL_GLContext sdlContext = nullptr;
 
 	unsigned int GL3Renderer::getWindowFlags()
 	{
@@ -111,11 +111,6 @@ namespace Renderer
 			throw std::runtime_error(error);
 		}
 
-#ifdef _WIN32
-		if (!loadGlFunctions())
-			throw std::runtime_error("The graphics driver does not have OpenGL 3.3");
-#endif
-
 		int contextMajor = 0;
 		int contextMinor = 0;
 		int contextProfile = 0;
@@ -135,137 +130,42 @@ namespace Renderer
 			throw std::runtime_error(error);
 		}
 
-		detectGLCapabilities();
-
-		const std::string vendor = glGetString(GL_VENDOR) ? (const char*)glGetString(GL_VENDOR) : "";
-		const std::string renderer = glGetString(GL_RENDERER) ? (const char*)glGetString(GL_RENDERER) : "";
-		const std::string version = glGetString(GL_VERSION) ? (const char*)glGetString(GL_VERSION) : "";
-		const std::string shaders = glGetString(GL_SHADING_LANGUAGE_VERSION) ? (const char*)glGetString(GL_SHADING_LANGUAGE_VERSION) : "";
-		std::string extensions;
-		GLint extensionCount = 0;
-		glGetIntegerv(GL_NUM_EXTENSIONS, &extensionCount);
-		for (GLint i = 0; i < extensionCount; ++i)
-		{
-			const GLubyte* extension = glGetStringi(GL_EXTENSIONS, i);
-			if (extension != nullptr)
-			{
-				if (!extensions.empty())
-					extensions += ' ';
-				extensions += reinterpret_cast<const char*>(extension);
-			}
-		}
-
-		LOG(LogInfo) << "GL vendor:   " << vendor;
-		LOG(LogInfo) << "GL renderer: " << renderer;
-		LOG(LogInfo) << "GL version:  " << version;
-		LOG(LogInfo) << "GL shading:  " << shaders;
-		LOG(LogInfo) << "GL exts:     " << extensions;
-
-		setupDefaultShaders();
-		setupVertexBuffer();
-		setupPixelUploadBuffers();
-		resetStateCaches();
-
-		GL3_CALL(glClearColor(0.0f, 0.0f, 0.0f, 1.0f));
-		GL3_CALL(glClearStencil(0));
-
-		GL3_CALL(glActiveTexture(GL_TEXTURE0));
-
-		GL3_CALL(glPixelStorei(GL_PACK_ALIGNMENT, 1));
-		GL3_CALL(glPixelStorei(GL_UNPACK_ALIGNMENT, 1));
+		openDrawing();
 
 	}   // createContext
 
 	//////////////////////////////////////////////////////////////////////////
 
-	void GL3Renderer::resetCache()
-	{
-		flushQuadBatch();
-		useProgram(nullptr);
-		bindTexture(0);
-		resetStateCaches();
-
-		resetCustomShaders();
-
-		if (mShaderTexture != 0)
-		{
-			destroyTexture(mShaderTexture);
-			mShaderTexture = 0;
-		}
-
-		if (mShaderTexture2 != 0)
-		{
-			destroyTexture(mShaderTexture2);
-			mShaderTexture2 = 0;
-		}
-
-		if (mShaderFrameBuffer2 != 0)
-		{
-			GL3_CALL(glDeleteFramebuffers(1, &mShaderFrameBuffer2));
-			mShaderFrameBuffer2 = 0;
-		}
-
-		if (mFrameBuffer != (unsigned int)-1)
-		{
-			GL3_CALL(glDeleteFramebuffers(1, &mFrameBuffer));
-			mFrameBuffer = -1;
-		}
-	}
-
 	void GL3Renderer::destroyContext()
 	{
-		flushQuadBatch();
-		LOG(LogInfo) << "GLES3 performance counters: queued quads=" << performanceCounters.submittedQuads
-		             << ", batch draws=" << performanceCounters.batchFlushes
-		             << " (single-quad=" << performanceCounters.singleQuadFlushes
-		             << ", indexed=" << performanceCounters.indexedFlushes << ")"
-		             << ", stream orphans=" << performanceCounters.streamOrphans
-		             << ", quads per draw=" << (performanceCounters.batchFlushes > 0 ? (double)performanceCounters.submittedQuads / (double)performanceCounters.batchFlushes : 0.0)
-		             << ", PBO uploads=" << performanceCounters.pboUploads
-		             << ", direct large-upload fallbacks=" << performanceCounters.pboFallbacks;
-		resetCache();
-
-		shaderProgramColorTexture.deleteProgram();
-		shaderProgramColorTextureFast.deleteProgram();
-		shaderProgramColorNoTexture.deleteProgram();
-		shaderProgramAlpha.deleteProgram();
-
-		destroyPixelUploadBuffers();
-
-		if (quadIndexBuffer != 0)
-		{
-			GL3_CALL(glDeleteBuffers(1, &quadIndexBuffer));
-			quadIndexBuffer = 0;
-		}
-
-		if (vertexBuffer != 0)
-		{
-			GL3_CALL(glDeleteBuffers(1, &vertexBuffer));
-			vertexBuffer = 0;
-			streamRing = {};
-			lastStreamRange = StreamRange();
-			quadBatch = QuadBatch();
-			packedScratch.clear();
-			packedScratch.shrink_to_fit();
-		}
-
-		if (!_textures.empty())
-		{
-			std::vector<GLuint> textureNames;
-			textureNames.reserve(_textures.size());
-			for (auto& texture : _textures)
-			{
-				textureNames.push_back(texture.first);
-				delete texture.second;
-			}
-			GL3_CALL(glDeleteTextures(static_cast<GLsizei>(textureNames.size()), textureNames.data()));
-			_textures.clear();
-		}
-		boundTexture = 0;
-		boundTextureInfo = nullptr;
-
+		closeDrawing();
 		SDL_GL_DestroyContext(sdlContext);
 		sdlContext = nullptr;
 
 	}   // destroyContext
+
+	//////////////////////////////////////////////////////////////////////////
+
+	void GL3Renderer::setSwapInterval()
+	{
+		// vsync
+		if (Settings::getInstance()->getBool("VSync"))
+		{
+			// Normal vsync, or late swap tearing (-1) if it does not work
+			if (!SDL_GL_SetSwapInterval(1) && !SDL_GL_SetSwapInterval(-1))
+				LOG(LogWarning) << "Tried to enable vsync, but failed! (" << SDL_GetError() << ")";
+		}
+		else
+			SDL_GL_SetSwapInterval(0);
+
+	}   // setSwapInterval
+
+	//////////////////////////////////////////////////////////////////////////
+
+	void GL3Renderer::swapBuffers()
+	{
+		endFrame();
+		SDL_GL_SwapWindow(getSDLWindow());
+		startFrame();
+	}   // swapBuffers
 }   // namespace Renderer

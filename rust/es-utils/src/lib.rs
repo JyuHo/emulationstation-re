@@ -76,6 +76,7 @@ pub mod games_db;
 pub mod games_folder;
 pub mod genre;
 pub mod geometry;
+pub mod gl;
 pub mod glyphs;
 pub mod grid;
 pub mod grid_groups;

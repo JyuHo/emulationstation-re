@@ -115,17 +115,6 @@ namespace Renderer
 
 	}; // Vertex
 
-	// Compact GPU-only representation. CPU-side Vertex also carries shader metadata
-	// that must never consume streaming-buffer bandwidth.
-	struct GpuVertex
-	{
-		float x;
-		float y;
-		float u;
-		float v;
-		unsigned int col;
-	};
-
 	class IRenderer
 	{
 	public:

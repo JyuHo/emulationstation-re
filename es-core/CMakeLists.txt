@@ -444,13 +444,6 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/RendererClip.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/RendererScreen.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/RendererWindow.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/Shader.cpp	
-	${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/ShaderInternal.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/ShaderProgram.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/ShaderCompiler.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/ShaderReflection.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/ShaderSetters.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/ShaderCustomUniforms.cpp
 
 	# Resources
 	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/Font.cpp
@@ -541,16 +534,9 @@ LIST(APPEND CORE_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/Renderer_GL3.
 LIST(APPEND CORE_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/RendererInternal.h)
 LIST(APPEND CORE_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/RendererRust.h)
 LIST(APPEND CORE_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/VertexRust.h)
-LIST(APPEND CORE_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/RendererGL3Internal.h)
 LIST(APPEND CORE_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/Renderer_GL3.cpp)
-LIST(APPEND CORE_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/RendererGL3Shared.cpp)
-LIST(APPEND CORE_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/RendererGL3Textures.cpp)
-LIST(APPEND CORE_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/RendererGL3Batch.cpp)
-LIST(APPEND CORE_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/RendererGL3Draw.cpp)
-LIST(APPEND CORE_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/RendererGL3State.cpp)
-LIST(APPEND CORE_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/RendererGL3ShaderCache.cpp)
-LIST(APPEND CORE_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/RendererGL3DefaultShaders.cpp)
-LIST(APPEND CORE_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/RendererGL3PostProcess.cpp)
+LIST(APPEND CORE_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/RendererGL3Host.cpp)
+LIST(APPEND CORE_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/RendererGL3Rust.cpp)
 LIST(APPEND CORE_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/RendererGL3Stats.cpp)
 
 
@@ -558,8 +544,7 @@ include_directories(${COMMON_INCLUDE_DIRS})
 if(WIN32)
     list(APPEND CORE_SOURCES
         ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/PortableFolder.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/WindowsText.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/renderers/GlFunctions.cpp)
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/WindowsText.cpp)
 endif()
 es_windows_sources(CORE_SOURCES utils/PlatformGameEnd.cpp utils/PlatformGameStop.cpp utils/PlatformProcessTree.cpp)
 add_library(es-core STATIC ${CORE_SOURCES} ${CORE_HEADERS})

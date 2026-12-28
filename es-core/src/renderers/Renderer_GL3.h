@@ -2,24 +2,22 @@
 #ifndef ES_CORE_RENDERER_GL3_H
 #define ES_CORE_RENDERER_GL3_H
 
-#define RENDERER_GL3
+#include "Renderer.h"
 
 #include <map>
-#include <cstring>
+#include <string>
+#include <utility>
+#include <vector>
 
-#include "Renderer.h"
+struct EsGl;
 
 namespace Renderer
 {
-	// OpenGL 3 renderer: owns the window/context, the texture table and the
-	// frame buffer used for screen captures. Texture uploads go through
-	// createTextureInternal() so mipmapped and plain textures share the same
-	// format and filtering setup.
+	// OpenGL 3 renderer: owns the context of the window, and gives what the
+	// components draw to Rust (es-utils/src/gl), that calls the driver.
 	class GL3Renderer : public IRenderer
 	{
 	  public:
-		GL3Renderer();
-
 		std::string getDriverName() override;
 		std::vector<std::pair<std::string, std::string>> getDriverInformation() override;
 
@@ -68,8 +66,13 @@ namespace Renderer
 		bool saveScreenShot(const std::string& path) override;
 
 	  private:
-		unsigned int createTextureInternal(const Texture::Type _type, const bool _linear, const bool _repeat, const unsigned int _width, const unsigned int _height, void* _data, const bool _mipmapped);
-		unsigned int mFrameBuffer;
+		// Between the creation of the context and its end
+		void openDrawing();
+		void closeDrawing();
+		void endFrame();
+		void startFrame();
+
+		EsGl* mGl = nullptr;   // the textures, the shaders, what waits to be drawn...
 	};
 }   // namespace Renderer
 

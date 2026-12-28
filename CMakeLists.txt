@@ -376,6 +376,7 @@ if(WIN32)
     LIST(APPEND COMMON_LIBRARIES iphlpapi ws2_32)
 endif()
 
+# SDL finds the functions of OpenGL: this is for the packages, that then ask for the library
 if(GLES3)
     LIST(APPEND COMMON_LIBRARIES EGL ${OPENGLES3_LIBRARIES})
 else()

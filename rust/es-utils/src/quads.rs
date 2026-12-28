@@ -24,6 +24,16 @@ impl From<&Vertex> for Corner {
 /// The two triangles of a rectangle, among its four corners.
 pub const TRIANGLES: [u16; 6] = [0, 1, 2, 2, 1, 3];
 
+/// The corners of the triangles of the rectangles, for the cards that cannot use the indices.
+pub fn write_triangles(corners: &[Corner], out: &mut [Corner]) {
+    let triangles = corners
+        .chunks_exact(4)
+        .flat_map(|quad| TRIANGLES.map(|corner| quad[usize::from(corner)]));
+    for (corner, out) in triangles.zip(out) {
+        *out = corner;
+    }
+}
+
 /// What the rectangles are filled with.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
