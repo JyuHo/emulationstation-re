@@ -3,6 +3,7 @@
 // the save-state list and the melonDS shortcuts.
 #include "ControlCenter.h"
 #include "ControlCenterInternal.h"
+#include "GamePads.h"
 
 #include "Log.h"
 #include "Settings.h"
@@ -39,12 +40,12 @@ ControlCenter::ControlCenter(Window* window, FileData* game, const std::vector<C
 		const InputBinding* hotkey = pad.find("hotkey");
 		const InputBinding* action = pad.find(actionName);
 		const InputBinding* saveState = pad.find("y");
-		if (hotkey == nullptr || action == nullptr || sameInput(*hotkey, *action))
+		if (hotkey == nullptr || action == nullptr || GamePads::isSame(*hotkey, *action))
 			continue;
 		if (hotkey->type == InputBinding::Type::Key || action->type == InputBinding::Type::Key)
 			continue;
 
-		SDL_JoystickID id = ids != nullptr ? findJoystick(pad, ids, count) : 0;
+		SDL_JoystickID id = GamePads::find(pad, ids, count);
 		SDL_Joystick* joystick = id != 0 ? SDL_OpenJoystick(id) : nullptr;
 		if (joystick == nullptr)
 			continue;
@@ -79,7 +80,7 @@ bool ControlCenter::hotkeyPressed()
 
 	bool pressed = false;
 	for (const Pad& pad : mPads)
-		pressed = pressed || (isPressed(pad.joystick, pad.hotkey) && isPressed(pad.joystick, pad.action));
+		pressed = pressed || (GamePads::isPressed(pad.joystick, pad.hotkey) && GamePads::isPressed(pad.joystick, pad.action));
 
 	return pressed;
 }
@@ -93,7 +94,7 @@ bool ControlCenter::saveStatePressed()
 
 	bool pressed = false;
 	for (const Pad& pad : mPads)
-		pressed = pressed || (pad.saveState.id >= 0 && isPressed(pad.joystick, pad.hotkey) && isPressed(pad.joystick, pad.saveState));
+		pressed = pressed || (pad.saveState.id >= 0 && GamePads::isPressed(pad.joystick, pad.hotkey) && GamePads::isPressed(pad.joystick, pad.saveState));
 
 	return pressed;
 }
