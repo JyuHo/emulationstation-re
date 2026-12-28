@@ -367,8 +367,41 @@ fn remove_from_file(id: &[u8], file: &Path) -> Result<(), String> {
     write(&tree, file)
 }
 
-/// Removes an emulator from the files of a folder.
-pub fn uninstall(id: &[u8], config: &[u8]) -> Result<(), String> {
+/// Gives its new command to an emulator that ES added to a file, after its folder was moved.
+fn follow_in_file(id: &[u8], command: &[u8], file: &Path) -> Result<(), String> {
+    if !contains(&fs::read(file).unwrap_or_default(), "catalog=\"true\"") {
+        return Ok(());
+    }
+    let mut tree = read(file).ok_or_else(|| format!("cannot parse {}", file.display()))?;
+    let list = system_list(&tree, file)?;
+    let mut is_changed = false;
+    for system in children(&tree, Some(list), "system") {
+        let is_moved = |emulator: &u32| {
+            let old = tree.attribute(*emulator, b"command");
+            has_name(&tree, *emulator, id)
+                && is_from_catalog(&tree, *emulator)
+                && old.is_some_and(|old| old != command)
+        };
+        let Some(emulator) = emulators(&tree, system).into_iter().find(is_moved) else {
+            continue;
+        };
+        // a system that ES made for this emulator starts with the same command
+        let old = tree.attribute(emulator, b"command");
+        let usual = child(&tree, system, "command").filter(|tag| Some(tree.text(*tag)) == old);
+        tree.set_attribute(emulator, b"command", command);
+        if let Some(tag) = usual {
+            tree.set_text(tag, command);
+        }
+        is_changed = true;
+    }
+    if is_changed {
+        write(&tree, file)?;
+    }
+    Ok(())
+}
+
+/// Changes each additional file of a folder.
+fn change_all(config: &[u8], change: impl Fn(&Path) -> Result<(), String>) -> Result<(), String> {
     let config = path(config);
     let Ok(entries) = fs::read_dir(config) else {
         return Ok(());
@@ -376,10 +409,21 @@ pub fn uninstall(id: &[u8], config: &[u8]) -> Result<(), String> {
     for entry in entries {
         let entry = entry.map_err(|_| format!("cannot read {}", config.display()))?;
         if is_additional(&entry.path()) {
-            remove_from_file(id, &entry.path())?;
+            change(&entry.path())?;
         }
     }
     Ok(())
+}
+
+/// Removes an emulator from the files of a folder.
+pub fn uninstall(id: &[u8], config: &[u8]) -> Result<(), String> {
+    change_all(config, |file| remove_from_file(id, file))
+}
+
+/// Gives its new command to an installed emulator, after its folder was moved.
+pub fn follow(id: &[u8], command: &[&[u8]], config: &[u8]) -> Result<(), String> {
+    let command = command_line(command);
+    change_all(config, |file| follow_in_file(id, &command, file))
 }
 
 #[cfg(test)]
@@ -465,6 +509,19 @@ mod tests {
         assert!(read("es_systems_gamecube.cfg").contains("<path>~/ROMs/gamecube</path>"));
         assert!(folder.join("home/ROMs/gamecube").is_dir());
         assert_eq!(fs::read_dir(&config).unwrap().count(), 2);
+
+        // the folder of ES was moved, and the player added an emulator of their own
+        let own = r#"<emulator name="duckstation" command="'/x' %ROM%"/>"#;
+        let own = format!("<systemList><system><name>psx</name><emulators>{own}</emulators></system><!-- catalog=\"true\" --></systemList>");
+        fs::write(config.join("es_systems_own.cfg"), &own).unwrap();
+        follow(b"other", &[b"/y"], paths.config).unwrap();
+        assert_eq!(read("es_systems_psx.cfg"), known);
+        follow(b"duckstation", &[b"/y z"], paths.config).unwrap();
+        assert_eq!(read("es_systems_psx.cfg"), known.replace("/x", "/y z"));
+        let made = read("es_systems_gamecube.cfg");
+        assert!(made.contains("<command>'/y z' %ROM%</command>") && !made.contains("/x"));
+        assert_eq!(read("es_systems_own.cfg"), own);
+        fs::remove_file(config.join("es_systems_own.cfg")).unwrap();
 
         uninstall(b"other", paths.config).unwrap();
         assert_eq!(fs::read_dir(&config).unwrap().count(), 2);

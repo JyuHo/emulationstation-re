@@ -355,6 +355,7 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MainArgs.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MainArgsSystem.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MainFolders.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/MainNoGames.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MainStartup.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MainVideo.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MainLoop.cpp
@@ -476,6 +477,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServicesAudio.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/EmulatorCatalog.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/InstalledFolder.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerMoved.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogSystemConfig.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ThreadedScraper.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ThreadedHasher.cpp

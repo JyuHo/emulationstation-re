@@ -42,6 +42,8 @@ namespace Utils
 				LOG(LogError) << "EmulationStation: restart failed: " << GetLastError();
 				return;
 			}
+			// Windows only lets a new program take the keyboard if the previous one allows it
+			AllowSetForegroundWindow(process.dwProcessId);
 			CloseHandle(process.hThread);
 			CloseHandle(process.hProcess);
 		}

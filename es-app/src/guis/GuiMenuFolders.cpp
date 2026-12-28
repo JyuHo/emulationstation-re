@@ -37,7 +37,7 @@ namespace
 	}
 }   // namespace
 
-void GuiMenuPages::openFolderSettings()
+void GuiMenuPages::openFolderSettings(const std::function<void()>& onClose)
 {
 	Window* window = mWindow;
 	auto s = new GuiSettings(window, _("FOLDERS").c_str());
@@ -52,5 +52,6 @@ void GuiMenuPages::openFolderSettings()
 		    { window->pushGui(new GuiFileBrowser(window, folder.path, folder.path, GuiFileBrowser::DIRECTORY, [window, folder](const std::string& path)
 			      { choose(window, folder, path); }, folder.label)); });
 
+	s->onFinalize(onClose);
 	window->pushGui(s);
 }

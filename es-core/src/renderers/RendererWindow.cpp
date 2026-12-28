@@ -261,6 +261,7 @@ namespace Renderer
 		if (SDL_GetWindowFlags(sdlWindow) & SDL_WINDOW_MINIMIZED)
 			SDL_RestoreWindow(sdlWindow);
 
+		SDL_SetHint(SDL_HINT_FORCE_RAISEWINDOW, "1");   // Windows can only blink the button of the taskbar without it
 		SDL_RaiseWindow(sdlWindow);
 
 		if (Settings::getInstance()->getBool("Windowed"))

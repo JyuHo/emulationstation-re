@@ -13,7 +13,6 @@
 #include "romm/RommPlaySessions.h"
 #include "romm/RommSaves.h"
 #include "guis/GuiDetectDevice.h"
-#include "guis/GuiMsgBox.h"
 #include "utils/Environment.h"
 #include "utils/FileSystemUtil.h"
 #include "views/ViewController.h"
@@ -184,10 +183,7 @@ int main(int argc, char* argv[])
 
 	std::string errorMsg;
 	if (!loadSystemConfigFile(splashScreen && splashScreenProgress ? &window : nullptr, errorMsg))
-	{
-		// we can't handle es_systems.cfg file problems inside ES itself, so display the error message then quit
-		window.pushGui(new GuiMsgBox(&window, errorMsg, _("QUIT"), [] { Utils::Platform::quitES(); }));
-	}
+		showNoGames(&window, errorMsg);
 	askAbsentFolders(window);
 
 	// MameNames parses ~53k arcade entries. Only libraries with an arcade or Neo Geo

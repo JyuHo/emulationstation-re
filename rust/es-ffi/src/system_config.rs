@@ -74,6 +74,25 @@ pub unsafe extern "C" fn es_systems_uninstall(
     }
 }
 
+/// Gives its new command to an installed emulator, after its folder was moved. If it fails, `append` receives why.
+///
+/// # Safety
+/// The texts are valid, and `append` accepts `error`.
+#[no_mangle]
+pub unsafe extern "C" fn es_systems_follow(
+    id: Text,
+    command: Texts,
+    config: Text,
+    error: *mut c_void,
+    append: Append,
+) -> bool {
+    // SAFETY: guaranteed by the caller
+    unsafe {
+        let result = system_config::follow(id.get(), &command.get(), config.get());
+        report(result, error, append)
+    }
+}
+
 /// # Safety
 /// `append` accepts `error`.
 unsafe fn report(result: Result<(), String>, error: *mut c_void, append: Append) -> bool {
