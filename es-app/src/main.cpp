@@ -238,7 +238,9 @@ int main(int argc, char* argv[])
 		ViewController::get()->goToStart(true);
 	}
 
-	threadPool->wait();
+	// the first time, Windows checks VLC for a long while: the window still has to answer
+	threadPool->wait([]
+	    { SDL_PumpEvents(); }, 5);
 	delete threadPool;
 
 	window.closeSplashScreen();

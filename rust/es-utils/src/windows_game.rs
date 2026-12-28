@@ -16,7 +16,7 @@ use std::ptr::{null, null_mut};
 use std::time::{Duration, Instant};
 
 type Handle = *mut c_void;
-type OnWindow = extern "system" fn(window: Handle, processes: *const c_void) -> i32;
+type OnWindow = extern "system" fn(window: Handle, search: *mut c_void) -> i32;
 
 #[link(name = "kernel32")]
 extern "system" {
@@ -36,12 +36,14 @@ extern "system" {
 
 #[link(name = "user32")]
 extern "system" {
-    fn EnumWindows(on_window: OnWindow, data: *const c_void) -> i32;
+    fn EnumWindows(on_window: OnWindow, data: *mut c_void) -> i32;
     fn GetWindowThreadProcessId(window: Handle, process: *mut u32) -> u32;
     fn GetWindow(window: Handle, which: u32) -> Handle;
     fn IsWindowVisible(window: Handle) -> i32;
     fn PostMessageW(window: Handle, message: u32, first: usize, second: isize) -> i32;
     fn AllowSetForegroundWindow(process: u32) -> i32;
+    fn GetForegroundWindow() -> Handle;
+    fn SetForegroundWindow(window: Handle) -> i32;
 }
 
 #[link(name = "ntdll")]
@@ -118,6 +120,8 @@ pub struct Game {
     /// When what is left of it is killed. None until ES closes it
     end: Option<Instant>,
     is_paused: bool,
+    /// Its window has been in front: after that, ES can be there on purpose
+    was_in_front: bool,
 }
 
 impl Game {
@@ -161,6 +165,7 @@ impl Game {
             waits_for_all,
             end: None,
             is_paused: false,
+            was_in_front: false,
         };
         let process = game.process.as_raw_handle();
         // SAFETY: the two handles live as long as the game
@@ -206,6 +211,9 @@ impl Game {
         // SAFETY: the process lives as long as the game
         unsafe { WaitForSingleObject(self.process.as_raw_handle(), milliseconds) };
         let has_ended = !matches!(self.process.try_wait(), Ok(None));
+        if !self.was_in_front && !has_ended {
+            self.bring_to_front();
+        }
         if let Some(end) = self.end {
             if self.processes().is_empty() {
                 return true;
@@ -228,13 +236,30 @@ impl Game {
         has_ended
     }
 
+    /// Windows leaves the window of the game behind ES when the player has pressed a key since the start
+    fn bring_to_front(&mut self) {
+        // SAFETY: Windows gives a window, or null that has no process
+        let front = unsafe { process_of(GetForegroundWindow()) };
+        let processes = self.processes();
+        if processes.contains(&front) {
+            self.was_in_front = true;
+        } else if front == std::process::id() {
+            if let Some(window) = main_windows(processes).first() {
+                // SAFETY: if the window is closed in between, the call fails
+                unsafe { SetForegroundWindow(*window) };
+            }
+        }
+    }
+
     /// Asks the game to close, as the player does with the cross of its window. What is left after five seconds is killed.
     pub fn close(&mut self) {
+        const CLOSE: u32 = 0x10;
         self.pause(false); // it could not answer
         self.end = Some(Instant::now() + TIME_TO_CLOSE);
-        let processes = self.processes();
-        // SAFETY: `close_window` only reads the list, that lives until the end of the call
-        unsafe { EnumWindows(close_window, (&raw const processes).cast()) };
+        for window in main_windows(self.processes()) {
+            // SAFETY: if the window is closed in between, the call fails
+            unsafe { PostMessageW(window, CLOSE, 0, 0) };
+        }
     }
 
     /// Stops all its programs where they are, or lets them go on
@@ -267,17 +292,38 @@ impl Game {
     }
 }
 
-/// Closes the main windows of these processes. The other ones are closed with them.
-extern "system" fn close_window(window: Handle, processes: *const c_void) -> i32 {
+struct Search {
+    processes: Vec<u32>,
+    found: Vec<Handle>,
+}
+
+/// Those of these processes that the player sees, the one in front first. The other ones belong to them.
+fn main_windows(processes: Vec<u32>) -> Vec<Handle> {
+    let mut search = Search {
+        processes,
+        found: Vec::new(),
+    };
+    // SAFETY: `add_window` only uses the search during the call
+    unsafe { EnumWindows(add_window, (&raw mut search).cast()) };
+    search.found
+}
+
+/// 0 without a window
+unsafe fn process_of(window: Handle) -> u32 {
+    let mut process = 0;
+    // SAFETY: the caller has this window from Windows. If it is closed in between, the call fails.
+    unsafe { GetWindowThreadProcessId(window, &mut process) };
+    process
+}
+
+extern "system" fn add_window(window: Handle, search: *mut c_void) -> i32 {
     const OWNER: u32 = 4;
-    const CLOSE: u32 = 0x10;
-    // SAFETY: `close` gives its list, and Windows gives a window. If it is closed in between, the calls fail.
+    // SAFETY: `main_windows` gives its search, and Windows gives a window. If it is closed in between, the calls fail.
     unsafe {
-        let mut process = 0;
-        GetWindowThreadProcessId(window, &mut process);
+        let search = &mut *search.cast::<Search>();
         let is_main = IsWindowVisible(window) != 0 && GetWindow(window, OWNER).is_null();
-        if is_main && (*processes.cast::<Vec<u32>>()).contains(&process) {
-            PostMessageW(window, CLOSE, 0, 0);
+        if is_main && search.processes.contains(&process_of(window)) {
+            search.found.push(window);
         }
     }
     1 // the next one
