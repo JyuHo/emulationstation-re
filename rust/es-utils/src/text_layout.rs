@@ -84,9 +84,11 @@ pub fn tab_stops(
             }
             column += 1;
             width = 0.0;
+        } else if matches!(letter, 0 | RETURN) {
+            // They are not drawn
         } else if font.is_picture(letter) {
             width += spacing.line;
-        } else if let Some(advance) = font.advance(letter).filter(|_| letter != RETURN) {
+        } else if let Some(advance) = font.advance(letter) {
             width += advance + spacing.letters;
         }
     }
@@ -288,5 +290,6 @@ mod tests {
         // Each column starts after the widest one before it
         assert_eq!(stops("abcd\ta\tb\na\tabc\tb"), [149.0, 187.0]);
         assert_eq!(stops("\u{f000}\u{ffff}\t"), [125.0]);
+        assert_eq!(stops("ab\0\tc"), [127.0]);
     }
 }

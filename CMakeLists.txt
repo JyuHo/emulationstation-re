@@ -154,7 +154,7 @@ else()
 endif()
 
 # FriBidi is only used to reorder right-to-left scripts (Arabic, Hebrew) at render time.
-# It is optional on purpose: when it is missing, Font.cpp falls back on tryFastBidi(), which
+# It is optional on purpose: when it is missing, FontOrder.cpp uses es_text_from_right(), which
 # is what every build used before RTL support was added. pkg-config is a Unix mechanism and
 # the Windows dependency package does not ship FriBidi, so this must never be REQUIRED.
 find_package(PkgConfig QUIET)

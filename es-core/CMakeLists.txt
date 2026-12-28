@@ -148,6 +148,8 @@ set(CORE_HEADERS
 
 	# Resources
 	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/Font.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/FontHost.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/FontLibrary.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/ResourceManager.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/TextureResource.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/PdfHandler.h
@@ -446,17 +448,10 @@ set(CORE_SOURCES
 
 	# Resources
 	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/Font.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/FontBidi.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/FontFaces.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/FontGlyph.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/FontInternal.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/FontMetrics.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/FontRender.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/FontShapedCache.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/FontShaping.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/FontHost.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/FontLibrary.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/FontOrder.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/FontTextCache.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/FontTextCacheSimple.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/FontTexture.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/FontTheme.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/ResourceManager.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/TextureResource.cpp
