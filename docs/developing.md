@@ -74,6 +74,52 @@ in a loop, so that **Restart** in the Quit menu starts it again.
 `cmake --install build` puts the binary in `<prefix>/bin` and the resources in
 `<prefix>/share/emulationstation`.
 
+## Building on Windows
+
+Windows builds use MSYS2 UCRT64 (GCC, as on Linux). In a UCRT64 shell, install the packages of the
+[Windows workflow](../.github/workflows/build-windows.yml):
+
+```bash
+pacman -S --needed git
+pacboy -S --needed toolchain:p cmake:p ninja:p ccache:p rust:p sdl3:p sdl3-image:p curl:p \
+  freetype:p harfbuzz:p fribidi:p vlc:p gettext-runtime:p gettext-tools:p libarchive:p mesa:p
+```
+
+Then configure and build in the repository (with its submodule) from the same shell:
+
+```bash
+cmake -B build -G Ninja -DCEC=OFF -DES_PCH=OFF -DES_LIBS_FOLDER=ON
+cmake --build build
+```
+
+`-DCEC=OFF` leaves out HDMI-CEC, which Windows does not use. `-DES_PCH=OFF` is needed for ccache:
+GCC does not reuse a precompiled header from one run to the next on Windows. `-DES_LIBS_FOLDER=ON`
+makes ES load its libraries from `libs\` next to the program, as the release does.
+
+`packaging/windows/gather.sh build dist` builds the folder that needs no MSYS2: it copies
+`emulationstation.exe` and `data/` (resources, locale, themes, default configurations) to `dist/`,
+collects the DLLs of ES, `es-launcher`, `bsdtar` and VLC from MSYS2 UCRT64 into `dist/libs/`
+(skipping `opengl32.dll`, which in MSYS2 is Mesa's software renderer; Windows has the graphics card's
+own), and writes `dist/libs/libs.manifest` listing those DLLs so that Windows loads them from `libs/`.
+
+To check a gathered build the way the CI does, run `.github/scripts/try-windows.ps1` from PowerShell
+in the repository root. It starts `screen-test\emulationstation.exe` (a copy of `dist\`; on a machine
+without a graphics card, add Mesa's `opengl32.dll` and its DLLs there, as the workflow does), checks
+`--help`, the rendering pages, a video and the first screens, and needs `film.mp4`, `splash.webp` and
+`splash.avif` in the repository root. The workflow creates those files with ffmpeg and puts the
+software renderer in place.
+
+The installer (`packaging/windows/installer.iss`) needs [Inno Setup 6.3 or
+newer](https://jrsoftware.org/isdl.php). To build it and try it silently (installation, update,
+uninstallation), from PowerShell in the repository root:
+
+```powershell
+& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=0.0.0-dev "/DProgram=$PWD\dist" "/O$PWD\installer" packaging\windows\installer.iss
+.github\scripts\try-installer.ps1 (Get-ChildItem installer\*.exe).FullName
+```
+
+The workflow uploads the result as the `windows-installer` artifact and tries it the same way.
+
 ## CMake options
 
 | Option | Default | What it does |

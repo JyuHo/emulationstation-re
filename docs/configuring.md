@@ -72,6 +72,23 @@ The old `~/.emulationstation` folder is no longer read. To keep an existing setu
 move the settings and `es_*.cfg` files to `~/.config/emulationstation`, and the
 `themes`, `music`, `gamelists` and `collections` folders to `~/.local/share/emulationstation`.
 
+### On Windows
+
+When the folder of `emulationstation.exe` is writable (the installer's layout in `C:\ES-RE`),
+EmulationStation is portable and keeps everything there: the program (`emulationstation.exe`, `data\`,
+`libs\`), the settings and input in `config\es_settings.cfg` and `config\es_input.cfg`, the cache in
+`config\cache`, the log in `config\es_log.txt`, the runtime files in `config\run`, the games in
+`ROMs\<system>`, saves in `saves\`, screenshots in `screenshots\`, BIOS files in `bios\`, emulators and
+cores in `emulators\` and `cores\`, themes in `themes\`, and the folders of music, gamelists,
+collections, shaders, decorations and video filters next to them.
+
+When that folder is not writable (for example `C:\Program Files`), ES falls back to the folders of the
+user: settings in `%APPDATA%\emulationstation`, data in `%LOCALAPPDATA%\emulationstation\data`, cache in
+`%LOCALAPPDATA%\emulationstation\cache`, and logs and runtime files in
+`%LOCALAPPDATA%\emulationstation\state` (runtime files in `state\run`); the default games folder is then
+`%USERPROFILE%\ROMs`. `--home <folder>` keeps the same layout under that folder instead:
+`<folder>\emulationstation\{config,data,cache,state}` and `<folder>\ROMs`.
+
 ### Choosing the folders
 
 **System settings > Folders** changes the folder of the games, the BIOS files, the saves and the
