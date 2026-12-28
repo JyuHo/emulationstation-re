@@ -27,6 +27,7 @@ mod component;
 mod component_state;
 mod component_tree;
 mod config;
+mod control_center;
 mod controls;
 mod curl;
 mod decorations;

@@ -9,10 +9,12 @@
 #include "UinputKeyboard.h"
 #include "utils/FileSystemUtil.h"
 #include "InputCodes.h"
+#include "es_rust_control_center.h"
 
 #include <SDL3/SDL.h>
 
 #include <string>
+#include <vector>
 
 using namespace ControlCenterDetail;
 
@@ -25,22 +27,16 @@ void ControlCenter::createSaveState()
 	if (source == nullptr || source->getEmulator() != "melonds")
 		return;   // the other emulators have no portable save-state shortcut
 
-	bool used[9] = {};
+	std::vector<int32_t> used;
 	for (const SaveEntry& entry : mSaveEntries)
-		if (entry.melonDS && entry.display.slot >= 1 && entry.display.slot <= 8)
-			used[entry.display.slot] = true;
+		if (entry.melonDS)
+			used.push_back(entry.display.slot);
 
-	for (int slot = 1; slot <= 8; ++slot)
-	{
-		if (used[slot])
-			continue;
-
-		mPendingSaveSlot = slot;
-		LOG(LogInfo) << "ControlCenter: saving melonDS state slot " << slot;
-		return;
-	}
-
-	LOG(LogWarning) << "ControlCenter: all melonDS save-state slots are used";
+	mPendingSaveSlot = es_melonds_free_slot(used.data(), used.size());
+	if (mPendingSaveSlot > 0)
+		LOG(LogInfo) << "ControlCenter: saving melonDS state slot " << mPendingSaveSlot;
+	else
+		LOG(LogWarning) << "ControlCenter: all melonDS save-state slots are used";
 }
 
 void ControlCenter::sendMelonDSSave(int slot)

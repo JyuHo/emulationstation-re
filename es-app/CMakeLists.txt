@@ -325,11 +325,8 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/HotkeyExitWatcher.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenter.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterInternal.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterAudio.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterCapture.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterX11.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterProcess.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterFile.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterSaveStates.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterMelonDS.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterMelonDSStates.cpp
@@ -1524,6 +1521,7 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/src/UinputKeyboard.cpp)
     target_include_directories(es-app-state-hotkey-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-app-state-hotkey-tests PRIVATE es-rust)
     target_compile_options(es-app-state-hotkey-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-state-hotkey-tests COMMAND es-app-state-hotkey-tests)
 endif()

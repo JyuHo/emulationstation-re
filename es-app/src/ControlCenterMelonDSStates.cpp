@@ -7,23 +7,28 @@
 #include "FileData.h"
 #include "LocaleES.h"
 #include "Paths.h"
+#include "es_rust_control_center.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 
 #include <string>
+
+using Utils::RustText::append;
+using Utils::RustText::view;
 
 // The file of slot 1 to 8 for the running game, or "" without a game or a system
 std::string ControlCenter::melonDSStatePath(int slot) const
 {
-	if (mGame == nullptr || slot < 1 || slot > 8)
+	if (mGame == nullptr)
 		return "";
 
 	FileData* source = mGame->getSourceFileData();
 	if (source == nullptr || source->getSystem() == nullptr)
 		return "";
 
-	const std::string directory = Utils::FileSystem::combine(Paths::getSavesPath(), source->getSystem()->getName());
-	const std::string stem = Utils::FileSystem::getStem(source->getPath());
-	return Utils::FileSystem::combine(directory, stem + ".ml" + std::to_string(slot));
+	std::string file;
+	es_melonds_state(view(Paths::getSavesPath()), view(source->getSystem()->getName()), view(source->getPath()), slot, &file, append);
+	return file;
 }
 
 // One panel row per slot file that exists, in slot order
