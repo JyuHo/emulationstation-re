@@ -14,7 +14,9 @@ use crate::cores::{self, Core};
 use crate::files::{name, parent, write};
 use crate::launch::{bytes, path, Command, Error, Launch, Reason, CATALOG_OR_PACKAGE};
 use crate::retroarch_config::Config;
-use crate::{program, retroarch_challenge, retroarch_pads, retroarch_session, retroarch_video};
+use crate::{
+    program, retroarch_challenge, retroarch_pads, retroarch_session, retroarch_video, sdl_mapping,
+};
 use std::env::consts::DLL_SUFFIX;
 use std::fs;
 use std::io;
@@ -50,7 +52,7 @@ pub fn find_core(
     library: &[u8],
 ) -> Option<PathBuf> {
     let chosen = variable("ES_LIBRETRO_CORES_DIR").unwrap_or_default();
-    let chosen = chosen.split(|c| *c == b':').map(path);
+    let chosen = chosen.split(|c| *c == program::PATH_SEPARATOR).map(path);
     let config = variable("XDG_CONFIG_HOME").filter(|folder| folder.starts_with(b"/"));
     let config = config.map(|folder| path(&folder).into());
     let config = config.or_else(|| Some(path(&variable("HOME")?).join(".config")));
@@ -189,6 +191,10 @@ pub fn start(launch: &Launch) -> Result<Command, Error> {
     write_files(launch, core, parent(&file), [&config, &options])
         .map_err(|error| Error::cannot_write("RetroArch", &error))?;
 
+    let lines = sdl_mapping::lines(&launch.pads);
+    if cfg!(windows) && !lines.is_empty() {
+        command.set_variable("SDL_GAMECONTROLLERCONFIG", &lines);
+    }
     command.add([b"-L", bytes(&file), b"--config", bytes(&config)]);
     let mut added = own_files(launch, folder);
     if let Some(challenge) = &launch.challenge {

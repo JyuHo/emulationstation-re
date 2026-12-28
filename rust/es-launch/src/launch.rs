@@ -74,6 +74,8 @@ pub struct Pad<'a> {
     pub inputs: Vec<Input<'a>>,
     /// The same ones as the driver "udev" numbers them, for `RetroArch`. None when it is not known.
     pub udev: Option<Vec<Input<'a>>>,
+    /// What SDL knows of the pad, as in `SDL_GAMECONTROLLERCONFIG`. Empty when it does not know it
+    pub mapping: &'a [u8],
 }
 
 impl<'a> Pad<'a> {
@@ -251,9 +253,17 @@ impl Command {
         let variables = gamepad::environment(launch.system.variable);
         self.environment
             .extend(variables.map(|(name, value)| (name.into(), value.into())));
-        let pads = launch.pads.iter().filter(|pad| !pad.guid.is_empty());
+        let is_known = |guid| cfg!(windows) && gamepad::is_known_by_sdl(guid);
+        let pads = launch.pads.iter();
+        let pads = pads.filter(|pad| !pad.guid.is_empty() && !is_known(pad.guid));
         let lines: Vec<_> = pads
-            .map(|pad| gamepad::sdl_line(pad.guid, pad.name, &pad.inputs))
+            .map(|pad| {
+                let guid = match cfg!(windows) {
+                    true => gamepad::guid_without_crc(pad.guid),
+                    false => pad.guid.to_vec(),
+                };
+                gamepad::sdl_line(&guid, pad.name, &pad.inputs)
+            })
             .collect();
         self.environment
             .insert(b"SDL_GAMECONTROLLERCONFIG".into(), lines.join(&b'\n'));

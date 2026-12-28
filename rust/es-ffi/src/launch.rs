@@ -34,6 +34,7 @@ pub struct Controller {
     inputs: List<PadInput>,
     has_udev: bool,
     udev: List<PadInput>,
+    mapping: Text,
 }
 
 #[repr(C)]
@@ -200,6 +201,7 @@ unsafe fn read<'a>(data: &LaunchData) -> Launch<'a> {
             device: pad.device.get(),
             inputs: inputs(&pad.inputs),
             udev: pad.has_udev.then(|| inputs(&pad.udev)),
+            mapping: pad.mapping.get(),
         });
         let installed = data.installed.get().iter();
         Launch {

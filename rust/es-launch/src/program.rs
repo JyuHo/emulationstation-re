@@ -9,12 +9,12 @@ use crate::launch::{bytes, path, Command, Launch, System};
 use std::path::{Path, PathBuf};
 
 #[cfg(unix)]
-const PATH_SEPARATOR: u8 = b':';
+pub const PATH_SEPARATOR: u8 = b':';
 #[cfg(unix)]
 const EXTENSIONS: [&str; 1] = [""];
 
 #[cfg(windows)]
-const PATH_SEPARATOR: u8 = b';';
+pub const PATH_SEPARATOR: u8 = b';';
 #[cfg(windows)]
 const EXTENSIONS: [&str; 2] = ["", ".exe"];
 

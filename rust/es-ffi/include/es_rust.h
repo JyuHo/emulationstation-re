@@ -543,6 +543,7 @@ extern "C"
 		EsPadInputs inputs;
 		bool hasUdev;
 		EsPadInputs udev;   // the same ones, as the driver "udev" numbers them
+		EsText mapping;   // what SDL knows of the pad, or an empty text
 	};
 
 	struct EsLaunchPads

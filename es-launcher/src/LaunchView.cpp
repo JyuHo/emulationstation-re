@@ -88,7 +88,7 @@ namespace es::launcher
 	{
 		const auto layout = hasUdev ? EvdevLayout::read(pad.devicePath) : std::nullopt;
 		const EsPadInputs udev = layout ? inputs(mUdevPads.emplace_back(layout->sdlToUdev(pad))) : EsPadInputs{};
-		mPads.push_back({ pad.player, pad.deviceIndex, view(pad.guid), view(pad.name), view(pad.devicePath), inputs(pad), layout.has_value(), udev });
+		mPads.push_back({ pad.player, pad.deviceIndex, view(pad.guid), view(pad.name), view(pad.devicePath), inputs(pad), layout.has_value(), udev, view(pad.mapping) });
 	}
 
 	void LaunchView::addInstalled(const std::string& emulator, const std::vector<std::string>& arguments)

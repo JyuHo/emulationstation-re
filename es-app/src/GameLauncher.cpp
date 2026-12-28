@@ -2,6 +2,7 @@
 
 #include "FileData.h"
 #include "GameLauncherFiles.h"
+#include "GamePads.h"
 #include "InputConfig.h"
 #include "InputManager.h"
 #include "LaunchLock.h"
@@ -72,6 +73,7 @@ namespace GameLauncher
 			pad.guid = config->getDeviceGUIDString();
 			pad.name = config->getDeviceName();
 			pad.devicePath = config->getDevicePath();
+			pad.mapping = GamePads::mapping(config->getDeviceId());
 			pad.buttonCount = config->getDeviceNbButtons();
 			pad.hatCount = config->getDeviceNbHats();
 			pad.axisCount = config->getDeviceNbAxes();

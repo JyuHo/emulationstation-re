@@ -180,6 +180,8 @@ mod web_games;
 mod widget;
 mod widgets;
 mod window;
+#[cfg(windows)]
+mod windows_game;
 mod xbox;
 mod xml;
 mod xml_tree;

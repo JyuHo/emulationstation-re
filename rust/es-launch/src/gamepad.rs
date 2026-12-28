@@ -193,13 +193,16 @@ fn binding(input: &Input, name: &str) -> Option<String> {
     }
 }
 
+/// The one of the lines that SDL reads: it skips those of the other systems
+const PLATFORM: &str = if cfg!(windows) { "Windows" } else { "Linux" };
+
 /// The line of a pad in `SDL_GAMECONTROLLERCONFIG`
 pub fn sdl_line(guid: &[u8], name: &[u8], inputs: &[Input]) -> Vec<u8> {
     let mut line = guid.to_vec();
     line.push(b',');
     // a comma would end the name
     line.extend(name.iter().map(|&c| if c == b',' { b'.' } else { c }));
-    line.extend(b",platform:Linux,");
+    line.extend(format!(",platform:{PLATFORM},").as_bytes());
 
     // A button that is there twice confuses SDL: the hotkey is "guide" only when it is alone
     let is_shared = hotkey(inputs) != Control::Guide;
@@ -224,16 +227,24 @@ pub fn guid_without_crc(guid: &[u8]) -> Vec<u8> {
     guid
 }
 
+/// SDL reads this pad with a driver of its own, not through DirectInput: all its versions know where its buttons are, but
+/// they do not number them in the same way. The driver has its letter in the GUID. Only for Windows.
+pub fn is_known_by_sdl(guid: &[u8]) -> bool {
+    guid.get(28..30).is_some_and(|driver| driver != b"00")
+}
+
 /// The variables to give to an emulator, so that its SDL reads the pads through evdev as ES does. `get` gives a
-/// variable of the environment of ES: those that the player set are kept.
+/// variable of the environment of ES: those that the player set are kept. Nothing for Windows, that has no evdev.
 pub fn environment(
     get: impl Fn(&str) -> Option<Vec<u8>>,
 ) -> impl Iterator<Item = (&'static str, &'static str)> {
+    let mut variables = Vec::new();
+    if cfg!(windows) {
+        return variables.into_iter();
+    }
     let text = |name| get(name).unwrap_or_default();
     let hidapi = text(HIDAPI).to_ascii_lowercase();
     let is_off = matches!(&hidapi[..], b"" | b"0" | b"false");
-
-    let mut variables = Vec::new();
     if is_off {
         variables.push((HIDAPI, "0"));
         let families = HIDAPI_FAMILIES.iter();
@@ -264,6 +275,11 @@ mod tests {
         }
     }
 
+    fn line(guid: &[u8], name: &[u8], inputs: &[Input]) -> String {
+        let line = String::from_utf8(sdl_line(guid, name, inputs)).unwrap();
+        line.replace(PLATFORM, "Linux")
+    }
+
     #[test]
     fn a_shared_hotkey_is_written_once() {
         let mut inputs = vec![
@@ -273,14 +289,14 @@ mod tests {
         ];
         assert_eq!(hotkey(&inputs), Control::Back);
         assert_eq!(
-            sdl_line(b"03", b"Pad, two", &inputs),
-            b"03,Pad. two,platform:Linux,b:b1,back:b6,"
+            line(b"03", b"Pad, two", &inputs),
+            "03,Pad. two,platform:Linux,b:b1,back:b6,"
         );
         inputs[2].id = 7;
         assert_eq!(hotkey(&inputs), Control::Guide);
         assert_eq!(
-            sdl_line(b"03", b"", &inputs),
-            b"03,,platform:Linux,b:b1,back:b7,guide:b6,"
+            line(b"03", b"", &inputs),
+            "03,,platform:Linux,b:b1,back:b7,guide:b6,"
         );
     }
 
@@ -295,8 +311,8 @@ mod tests {
             input("b", Kind::Key, 30, 1),
         ];
         assert_eq!(
-            sdl_line(b"g", b"n", &inputs),
-            b"g,n,platform:Linux,lefttrigger:a2~,dpup:-a7,dpdown:h0.4,lefty:a1~,leftx:a0,"
+            line(b"g", b"n", &inputs),
+            "g,n,platform:Linux,lefttrigger:a2~,dpup:-a7,dpdown:h0.4,lefty:a1~,leftx:a0,"
         );
     }
 
@@ -307,6 +323,7 @@ mod tests {
         assert_eq!(guid_without_crc(b"0300ABCD"), b"0300abcd");
     }
 
+    #[cfg(unix)]
     #[test]
     fn what_the_player_set_is_kept() {
         assert_eq!(environment(|_| None).count(), 27);
