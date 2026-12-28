@@ -73,3 +73,8 @@ pub unsafe extern "C" fn es_game_free(game: *mut Game) {
     // SAFETY: guaranteed by the caller
     drop(unsafe { Box::from_raw(game) });
 }
+
+#[no_mangle]
+pub extern "C" fn es_game_is_in_front() -> bool {
+    es_utils::windows_game::is_in_front()
+}

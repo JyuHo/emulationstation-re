@@ -5,6 +5,7 @@
 
 #include "LayeredWindow.h"
 #include "Log.h"
+#include "es_rust_windows_game.h"
 
 #include <cstdlib>
 #include <cstring>
@@ -24,7 +25,7 @@ void GameBezel::tick()
 	if (!mTried)
 	{
 		// the screen of the decoration is the one of the game
-		if (std::chrono::steady_clock::now() - mStart < std::chrono::milliseconds(750) || !BezelOverlay::isGameInFront())
+		if (std::chrono::steady_clock::now() - mStart < std::chrono::milliseconds(750) || !es_game_is_in_front())
 			return;
 		mTried = true;
 		mOverlay = BezelOverlay::create(mImage);

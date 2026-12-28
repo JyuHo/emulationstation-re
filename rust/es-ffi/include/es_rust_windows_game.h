@@ -18,6 +18,7 @@ extern "C"
 	void es_game_close(EsGame* game);   // killed five seconds later if it is still there
 	void es_game_pause(EsGame* game, bool isPaused);
 	int32_t es_game_code(EsGame* game);
+	bool es_game_is_in_front();   // the player is in the running game, not in ES nor in another program
 	void es_game_free(EsGame* game);   // what still runs goes on
 }
 

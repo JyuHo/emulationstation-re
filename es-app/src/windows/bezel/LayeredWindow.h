@@ -18,9 +18,6 @@ class BezelOverlay
 	BezelOverlay(const BezelOverlay&) = delete;
 	BezelOverlay& operator=(const BezelOverlay&) = delete;
 
-	// False while the window of ES is still the one in front
-	static bool isGameInFront();
-
 	void setVisible(bool visible);
 	void follow();   // above the game, and hidden while the player is in another program
 

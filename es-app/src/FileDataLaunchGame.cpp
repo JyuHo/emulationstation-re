@@ -188,13 +188,13 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 	{
 		process.stopRequested = [&exitWatcher, &padToKey, &controlCenter]
 		{
-			if (controlCenter != nullptr && controlCenter->quitRequested())
-				return true;
-
 			if (padToKey != nullptr)
 				padToKey->poll();
 
-			return exitWatcher != nullptr && exitWatcher->exitRequested();
+			const bool isClosing = (controlCenter != nullptr && controlCenter->quitRequested()) || (exitWatcher != nullptr && exitWatcher->exitRequested());
+			if (isClosing && padToKey != nullptr)
+				padToKey->stop();   // the next window would get the keys that are still down
+			return isClosing;
 		};
 	}
 

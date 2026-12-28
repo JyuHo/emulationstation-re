@@ -13,6 +13,7 @@ use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::ptr::{null, null_mut};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 type Handle = *mut c_void;
@@ -110,6 +111,20 @@ fn command(step: &Step, folder: &[u8]) -> Command {
 fn output(file: &Path) -> Stdio {
     let file = (!file.as_os_str().is_empty()).then(|| File::create(file).ok());
     file.flatten().map_or_else(Stdio::null, Stdio::from)
+}
+
+/// ES runs one game at a time
+static IS_IN_FRONT: AtomicBool = AtomicBool::new(false);
+
+/// Whether the player is in the game, and not in ES nor in another program
+pub fn is_in_front() -> bool {
+    IS_IN_FRONT.load(Ordering::Relaxed)
+}
+
+impl Drop for Game {
+    fn drop(&mut self) {
+        IS_IN_FRONT.store(false, Ordering::Relaxed);
+    }
 }
 
 pub struct Game {
@@ -211,9 +226,7 @@ impl Game {
         // SAFETY: the process lives as long as the game
         unsafe { WaitForSingleObject(self.process.as_raw_handle(), milliseconds) };
         let has_ended = !matches!(self.process.try_wait(), Ok(None));
-        if !self.was_in_front && !has_ended {
-            self.bring_to_front();
-        }
+        self.look_in_front(has_ended);
         if let Some(end) = self.end {
             if self.processes().is_empty() {
                 return true;
@@ -237,13 +250,14 @@ impl Game {
     }
 
     /// Windows leaves the window of the game behind ES when the player has pressed a key since the start
-    fn bring_to_front(&mut self) {
+    fn look_in_front(&mut self, has_ended: bool) {
         // SAFETY: Windows gives a window, or null that has no process
         let front = unsafe { process_of(GetForegroundWindow()) };
         let processes = self.processes();
-        if processes.contains(&front) {
-            self.was_in_front = true;
-        } else if front == std::process::id() {
+        let is_in_front = processes.contains(&front);
+        IS_IN_FRONT.store(is_in_front, Ordering::Relaxed);
+        self.was_in_front |= is_in_front;
+        if !self.was_in_front && !has_ended && front == std::process::id() {
             if let Some(window) = main_windows(processes).first() {
                 // SAFETY: if the window is closed in between, the call fails
                 unsafe { SetForegroundWindow(*window) };

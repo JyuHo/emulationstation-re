@@ -4,6 +4,7 @@
 #include "LayeredWindow.h"
 
 #include "Log.h"
+#include "es_rust_windows_game.h"
 
 #include <windows.h>
 
@@ -36,13 +37,6 @@ namespace
 		}
 		area = info.rcMonitor;
 		return true;
-	}
-
-	DWORD processInFront()
-	{
-		DWORD process = 0;
-		GetWindowThreadProcessId(GetForegroundWindow(), &process);
-		return process;
 	}
 
 	bool registerWindowClass(HINSTANCE instance)
@@ -117,15 +111,8 @@ std::unique_ptr<BezelOverlay> BezelOverlay::create(const std::filesystem::path& 
 
 	auto impl = std::make_unique<Impl>();
 	impl->window = window.release();
-	impl->game = processInFront();
 	LOG(LogInfo) << "LayeredWindow: " << image << " over " << width << "x" << height;
 	return std::unique_ptr<BezelOverlay>(new BezelOverlay(std::move(impl)));
-}
-
-bool BezelOverlay::isGameInFront()
-{
-	const DWORD process = processInFront();
-	return process != 0 && process != GetCurrentProcessId();
 }
 
 void BezelOverlay::setVisible(bool visible)
@@ -136,11 +123,7 @@ void BezelOverlay::setVisible(bool visible)
 
 void BezelOverlay::follow()
 {
-	const DWORD process = processInFront();
-	if (process == 0)
-		return;   // between two windows
-
-	if (mImpl->visible && process == mImpl->game)
+	if (mImpl->visible && es_game_is_in_front())
 		SetWindowPos(mImpl->window, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_SHOWWINDOW);
 	else
 		ShowWindow(mImpl->window, SW_HIDE);

@@ -15,6 +15,7 @@ namespace
 	ComPtr<IMMDeviceEnumerator> enumerator;
 	ComPtr<IAudioEndpointVolume> endpoint;
 	DWORD lastCheck = 0;
+	int lastVolume = 0;   // for when the output is not there
 	bool comReady = false;
 	bool comInitialized = false;
 	// Reopens the default endpoint so a changed or missing output is followed.
@@ -99,7 +100,7 @@ void VolumeControl::deinit()
 int VolumeControl::getVolume() const
 {
 	if (!refreshEndpoint(false, false))
-		return internalVolume;
+		return lastVolume;
 	float value = 0.0f;
 	const HRESULT result = endpoint->GetMasterVolumeLevelScalar(&value);
 	if (FAILED(result))
@@ -107,16 +108,18 @@ int VolumeControl::getVolume() const
 		LOG(LogWarning) << "VolumeControl: cannot read the master volume: " << result;
 		endpoint.Reset();
 		lastCheck = 0;
-		return internalVolume;
+		return lastVolume;
 	}
 	const int volume = value <= 0.0f ? 0 : value >= 1.0f ? 100
 	                                                     : static_cast<int>(value * 100.0f + 0.5f);
-	return std::clamp(volume, 0, 100);
+	lastVolume = std::clamp(volume, 0, 100);
+	return lastVolume;
 }
 
 void VolumeControl::setVolume(int volume)
 {
 	internalVolume = std::clamp(volume, 0, 100);
+	lastVolume = internalVolume;
 	if (!refreshEndpoint(false, false))
 		return;
 	const HRESULT result = endpoint->SetMasterVolumeLevelScalar(static_cast<float>(internalVolume) / 100.0f, nullptr);
