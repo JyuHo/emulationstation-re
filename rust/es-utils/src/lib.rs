@@ -194,6 +194,7 @@ pub mod status_bars;
 pub mod steam;
 pub mod steam_game;
 pub mod steam_grid;
+pub mod story_player;
 pub mod system_config;
 pub mod system_extras;
 pub mod system_files;

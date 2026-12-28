@@ -4,6 +4,7 @@
 #define ES_RUST_TESTS_OLD_THEME_DATA_H
 
 #include "OldShaders.h"
+#include "OldStoryboard.h"
 #include "ThemeData.h"
 #include "utils/XmlNode.h"
 
@@ -15,7 +16,31 @@
 #include <unordered_map>
 #include <vector>
 
-class ThemeAnimation;
+// ThemeElement, when its storyboards were in C++
+class OldThemeElement
+{
+  public:
+	using Property = ThemeElement::Property;
+
+	OldThemeElement() = default;
+	OldThemeElement(const OldThemeElement& src)
+	    : extra(src.extra), type(src.type), children(src.children), properties(src.properties)
+	{
+		for (const auto& sb : src.mStoryBoards)
+			mStoryBoards[sb.first] = new ThemeStoryboard(*sb.second);
+	}
+	~OldThemeElement()
+	{
+		for (const auto& sb : mStoryBoards)
+			delete sb.second;
+	}
+
+	int extra = 0;
+	std::string type;
+	std::map<std::string, ThemeStoryboard*> mStoryBoards;
+	std::vector<std::pair<std::string, OldThemeElement>> children;
+	std::unordered_map<std::string, Property> properties;
+};
 
 // Vector4f::parseString
 inline Vector4f parseVector4f(const std::string& text)
@@ -51,7 +76,7 @@ OldThemeException& operator<<(OldThemeException& e, T appendMsg)
 class OldThemeData
 {
   public:
-	using ThemeElement = ::ThemeElement;
+	using ThemeElement = OldThemeElement;
 
 	class ThemeView
 	{

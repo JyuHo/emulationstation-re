@@ -27,11 +27,12 @@
 #include "SystemConf.h"
 #include <algorithm>
 #include "LocaleES.h"
-#include "anim/ThemeStoryboard.h"
 #include "Paths.h"
 #include "utils/HtmlColor.h"
 #include "utils/VectorEx.h"
 #include <unordered_set>
+#include "es_rust_storyboards.h"
+#include "utils/RustText.h"
 
 // Custom views inherit from a standard view (basic, detailed, grid, video or
 // carousel); the base type controls which components are created. The lookup
@@ -145,6 +146,11 @@ GuiComponent* ThemeData::createExtraComponent(Window* window, const ThemeElement
 	return comp;
 }
 
+static bool hasStoryboard(const ThemeElement& element, const std::string& event)
+{
+	return es_storyboards_have(element.storyboards.get(), Utils::RustText::view(event), {});
+}
+
 std::vector<GuiComponent*> ThemeData::makeExtras(const std::shared_ptr<ThemeData>& theme, const std::string& view, Window* window, bool forceLoad, ExtraImportType type)
 {
 	std::vector<GuiComponent*> comps;
@@ -162,7 +168,7 @@ std::vector<GuiComponent*> ThemeData::makeExtras(const std::shared_ptr<ThemeData
 			{
 				bool take = false;
 
-				bool hasActivationStoryBoard = elem.mStoryBoards.size() > 0 && (elem.mStoryBoards.find("activate") != elem.mStoryBoards.cend() || elem.mStoryBoards.find("activateNext") != elem.mStoryBoards.cend() || elem.mStoryBoards.find("activatePrev") != elem.mStoryBoards.cend());
+				const bool hasActivationStoryBoard = hasStoryboard(elem, "activate") || hasStoryboard(elem, "activateNext") || hasStoryboard(elem, "activatePrev");
 
 				if ((type & ExtraImportType::WITH_ACTIVATESTORYBOARD) == ExtraImportType::WITH_ACTIVATESTORYBOARD && hasActivationStoryBoard)
 					take = true;
