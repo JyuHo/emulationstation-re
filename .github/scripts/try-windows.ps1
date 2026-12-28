@@ -52,8 +52,9 @@ $env:APPDATA = "$userHome\AppData\Roaming"
 $env:LOCALAPPDATA = "$userHome\AppData\Local"
 New-Item -ItemType Directory -Force $env:APPDATA, $env:LOCALAPPDATA | Out-Null
 
-function Show-FirstScreen($name, $seconds, $close) {
-    $es = Start-Process screen-test\emulationstation.exe -ArgumentList '--windowed --resolution 1280 720 --debug' -PassThru -RedirectStandardError errors.txt
+# $splash: a picture of a format whose library is only loaded when it is needed
+function Show-FirstScreen($name, $seconds, $splash, $close) {
+    $es = Start-Process screen-test\emulationstation.exe -ArgumentList "--windowed --resolution 1280 720 --debug --splash-image `"$here\$splash`"" -PassThru -RedirectStandardError errors.txt
     $null = $es.Handle
     Start-Sleep -Seconds $seconds
     if ($es.HasExited) { Stop-WithLog "ES stopped by itself: $($es.ExitCode)" }
@@ -64,7 +65,7 @@ function Show-FirstScreen($name, $seconds, $close) {
 }
 
 # the only button of this message is QUIT
-Show-FirstScreen no-game 8 {
+Show-FirstScreen no-game 8 splash.webp {
     param($es)
     $null = (New-Object -ComObject WScript.Shell).AppActivate($es.Id)
     [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
@@ -74,8 +75,14 @@ Show-FirstScreen no-game 8 {
 foreach ($game in 'nes\Un été.nes', 'megadrive\Game.md') {
     New-Item -ItemType File -Force "$userHome\ROMs\$game" | Out-Null
 }
-Show-FirstScreen first-screen 20 { param($es) $null = $es.CloseMainWindow() }
+Show-FirstScreen first-screen 20 splash.avif { param($es) $null = $es.CloseMainWindow() }
+$logs = Get-ChildItem -Recurse $userHome -Filter 'es_log.txt*'
+foreach ($splash in 'splash.webp', 'splash.avif') {
+    if (-not ($logs | Select-String -Quiet "TextureData::load .*$splash")) { throw "$splash was not shown" }
+}
+$unread = $logs | Select-String 'Failed to load image'
+if ($unread) { throw "A picture cannot be read: $($unread[0].Line)" }
 # the log before it is the one of the message without games
-$log = Get-ChildItem -Recurse $userHome -Filter 'es_log.txt*' | Sort-Object LastWriteTime | Select-Object -Last 1
+$log = $logs | Sort-Object LastWriteTime | Select-Object -Last 1
 Get-Content $log | Write-Host
 if (Select-String -Quiet 'No systems found' $log) { throw 'ES did not find the games' }

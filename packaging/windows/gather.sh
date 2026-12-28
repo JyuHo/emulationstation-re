@@ -43,10 +43,13 @@ for file in "${files[@]}"; do
 done
 
 # the libraries that ES and VLC use, and those that they use
+mapfile -t on_demand < <(grep -aoE 'lib[A-Za-z0-9_.+-]+\.dll' "$MINGW_PREFIX/bin/SDL3_image.dll" | sort -u)
 todo=("$out/emulationstation.exe" "$out/libs/libes-launcher.dll" "${files[@]}")
 while [ ${#todo[@]} -gt 0 ]; do
     mapfile -t names < <(LC_ALL=C objdump -p "${todo[@]}" | awk '/DLL Name:/ { print $3 }' | tr -d '\r' | sort -fu)
     todo=()
+    # SDL_image only looks for the libraries of WebP and AVIF when it meets such a picture
+    names+=("${on_demand[@]}")
     for name in "${names[@]}"; do
         # The one of MSYS2 is Mesa, that draws with the processor: the graphics card has its own in Windows
         [ "${name,,}" != opengl32.dll ] || continue

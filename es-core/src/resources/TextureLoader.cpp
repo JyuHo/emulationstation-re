@@ -59,7 +59,8 @@ void TextureLoader::threadProc()
 
 				try
 				{
-					textureData->load();
+					if (!textureData->load())
+						textureData->delayNextTry();
 				}
 				catch (...)
 				{
@@ -81,8 +82,8 @@ void TextureLoader::load(std::shared_ptr<TextureData> textureData)   // NOLINT
 {
 	std::unique_lock<std::mutex> lock(mLoaderLock);
 
-	// Make sure it's not already loaded
-	if (textureData->isLoaded())
+	// Make sure it's not already loaded, nor impossible to read
+	if (textureData->isLoaded() || textureData->isDelayed())
 		return;
 
 	// If is is currently loading, don't add again

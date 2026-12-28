@@ -69,6 +69,7 @@ jobs:
           cp /ucrt64/bin/opengl32.dll screen-test/
           ldd screen-test/opengl32.dll | awk '$3 ~ /^\/ucrt64\// { print $3 }' | sort -u | xargs -I{} cp {} screen-test/
           ffmpeg -v error -f lavfi -i testsrc=size=640x480:rate=30 -f lavfi -i sine -t 20 -pix_fmt yuv420p film.mp4
+          for picture in splash.webp splash.avif; do ffmpeg -v error -f lavfi -i testsrc=size=640x360 -frames:v 1 $picture; done
 
       - name: Start it
         shell: pwsh
