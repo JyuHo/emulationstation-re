@@ -68,7 +68,8 @@ std::string InputManager::configureEmulators()
 		{
 			command << "-p" << player + 1 << "index " << playerInputConfig->getDeviceIndex();
 			command << " -p" << player + 1 << "guid " << playerInputConfig->getDeviceGUIDString();
-			command << " -p" << player + 1 << "name \"" << playerInputConfig->getDeviceName() << "\"";
+			// the name comes from the pad: none of its characters may reach the shell
+			command << " -p" << player + 1 << "name " << Utils::String::shellQuote(playerInputConfig->getDeviceName());
 			command << " -p" << player + 1 << "nbbuttons " << playerInputConfig->getDeviceNbButtons();
 			command << " -p" << player + 1 << "nbhats " << playerInputConfig->getDeviceNbHats();
 			command << " -p" << player + 1 << "nbaxes " << playerInputConfig->getDeviceNbAxes();
