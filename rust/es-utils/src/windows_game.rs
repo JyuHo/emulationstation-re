@@ -33,6 +33,7 @@ extern "system" {
     ) -> i32;
     fn OpenProcess(access: u32, inherit: i32, id: u32) -> Handle;
     fn WaitForSingleObject(object: Handle, milliseconds: u32) -> u32;
+    fn GetCurrentThreadId() -> u32;
 }
 
 #[link(name = "user32")]
@@ -45,6 +46,9 @@ extern "system" {
     fn AllowSetForegroundWindow(process: u32) -> i32;
     fn GetForegroundWindow() -> Handle;
     fn SetForegroundWindow(window: Handle) -> i32;
+    fn AttachThreadInput(id_attach: u32, id_attach_to: u32, attach: i32) -> i32;
+    fn IsIconic(window: Handle) -> i32;
+    fn ShowWindow(window: Handle, command: i32) -> i32;
 }
 
 #[link(name = "ntdll")]
@@ -252,16 +256,20 @@ impl Game {
     /// Windows leaves the window of the game behind ES when the player has pressed a key since the start
     fn look_in_front(&mut self, has_ended: bool) {
         // SAFETY: Windows gives a window, or null that has no process
-        let front = unsafe { process_of(GetForegroundWindow()) };
+        let foreground = unsafe { GetForegroundWindow() };
+        let front = unsafe { process_of(foreground) };
         let processes = self.processes();
-        let is_in_front = processes.contains(&front);
-        IS_IN_FRONT.store(is_in_front, Ordering::Relaxed);
-        self.was_in_front |= is_in_front;
-        if !self.was_in_front && !has_ended && front == std::process::id() {
-            if let Some(window) = main_windows(processes).first() {
-                // SAFETY: if the window is closed in between, the call fails
-                unsafe { SetForegroundWindow(*window) };
-            }
+        IS_IN_FRONT.store(processes.contains(&front), Ordering::Relaxed);
+        let main = main_windows(processes);
+        self.was_in_front |= !foreground.is_null() && main.contains(&foreground);
+        if self.was_in_front || has_ended {
+            return;
+        }
+        let own = std::process::id();
+        // ES gives the focus to the game while its window is shown; with HideWindow it has no window any more
+        let es_is_visible = !main_windows(vec![own]).is_empty();
+        if front == own || !es_is_visible {
+            bring_to_front(&main, foreground);
         }
     }
 
@@ -328,6 +336,40 @@ unsafe fn process_of(window: Handle) -> u32 {
     // SAFETY: the caller has this window from Windows. If it is closed in between, the call fails.
     unsafe { GetWindowThreadProcessId(window, &mut process) };
     process
+}
+
+/// Raises one of these windows, restoring it first if it is minimized. Windows refuses a change of the foreground
+/// window from a program in the background, so the thread of the foreground window is joined for the call.
+fn bring_to_front(windows: &[Handle], foreground: Handle) {
+    const SW_RESTORE: i32 = 9;
+    // SAFETY: the id of the calling thread, needed by AttachThreadInput
+    let own = unsafe { GetCurrentThreadId() };
+    // SAFETY: a window that Windows gave us has a thread; 0 without one
+    let front_thread = if foreground.is_null() {
+        0
+    } else {
+        unsafe { GetWindowThreadProcessId(foreground, null_mut()) }
+    };
+    // SAFETY: both are thread ids; joining fails without changing anything
+    let joined = front_thread != 0
+        && front_thread != own
+        && unsafe { AttachThreadInput(own, front_thread, 1) } != 0;
+    for &window in windows {
+        // SAFETY: if the window is closed in between, the calls fail
+        let raised = unsafe {
+            if IsIconic(window) != 0 {
+                ShowWindow(window, SW_RESTORE);
+            }
+            SetForegroundWindow(window) != 0
+        };
+        if raised {
+            break;
+        }
+    }
+    if joined {
+        // SAFETY: the same two thread ids as above
+        unsafe { AttachThreadInput(own, front_thread, 0) };
+    }
 }
 
 extern "system" fn add_window(window: Handle, search: *mut c_void) -> i32 {
