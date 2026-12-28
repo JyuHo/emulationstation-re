@@ -95,8 +95,9 @@ An update keeps the settings and the saves that an emulator has in its own folde
 an emulator, EmulationStation asks whether to keep them.
 
 On Windows, every emulator is portable: no installer, no administrator rights, nothing in the registry.
-Each one has its folder in `emulators`, with its settings. Some need Microsoft Visual C++:
-EmulationStation offers to install it when it is missing, and Windows asks for your permission.
+Each one has its folder in `emulators`, with its settings. Some need Microsoft Visual C++: the installer of
+EmulationStation offers it at installation, and EmulationStation offers it again when an emulator needs it
+and it is missing; Windows asks for your permission.
 
 When a standalone emulator is installed, ES adds it to the system entries it supports and writes
 an `es_systems_<system>.cfg` file when a system needs one (the existing path, extensions and

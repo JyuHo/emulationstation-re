@@ -401,6 +401,9 @@ begin
     exit;
   if (Trimmed[2] <> ':') or (Trimmed[3] <> '\') then
     exit;
+  { A parent segment could point to a protected folder: never follow one }
+  if Pos('\..\', '\' + Trimmed + '\') > 0 then
+    exit;
   if IsSameOrInside(ExpandConstant('{win}'), Folder) then
     exit;
   if IsSameOrInside(ExpandConstant('{sys}'), Folder) then

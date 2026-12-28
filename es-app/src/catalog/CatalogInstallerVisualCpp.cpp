@@ -1,4 +1,4 @@
-// Until the installer of ES does it: many emulators need the libraries of Microsoft Visual C++
+// When the Windows installer could not install it: many emulators need the libraries of Microsoft Visual C++
 #include "catalog/CatalogInstaller.h"
 #include "catalog/CatalogInstallerUtils.h"
 

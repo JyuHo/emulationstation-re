@@ -943,7 +943,9 @@ if(WIN32)
     list(APPEND ES_SOURCES
         ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/bezel/BezelPicture.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/bezel/GameBezelTick.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/bezel/LayeredWindow.cpp)
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/bezel/LayeredWindow.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/updates/SelfUpdateInstall.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/updates/UpdateInstallerHelper.cpp)
     enable_language(RC)
     # Windows then looks for the libraries in libs/, that packaging/windows/gather.sh fills
     option(ES_LIBS_FOLDER "Windows: the libraries are in libs/, not next to ES" OFF)
@@ -1581,8 +1583,9 @@ install(FILES ${CMAKE_SOURCE_DIR}/emulators/gamelist.xml
     DESTINATION ${CMAKE_INSTALL_DATADIR}/emulationstation/emulators)
 
 # Updates from the menu: es-re-update installs the latest release, pkexec runs it as root
-# without a password for the active local session (polkit policy)
-set(ES_RELEASES_URL "https://github.com/JyuHo/emulationstation-re/releases")
+# without a password for the active local session (polkit policy). ES_RELEASES_URL can be changed
+# with -DES_RELEASES_URL=... (for example a local server that serves latest.json and the packages).
+set(ES_RELEASES_URL "https://github.com/JyuHo/emulationstation-re/releases" CACHE STRING "Where the releases of EmulationStation-RE are published")
 set(ES_UPDATE_HELPER "${CMAKE_INSTALL_FULL_LIBEXECDIR}/emulationstation-re/es-re-update")
 configure_file(${CMAKE_SOURCE_DIR}/packaging/update/es-re-update.in
     ${CMAKE_CURRENT_BINARY_DIR}/es-re-update @ONLY)

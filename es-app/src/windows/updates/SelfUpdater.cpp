@@ -1,5 +1,6 @@
-// TODO: the updates of Windows, with its installer
+// The updates of ES on Windows: windows/updates/SelfUpdateInstall.cpp does the work.
 #include "updates/SelfUpdater.h"
+#include "windows/updates/SelfUpdateInstall.h"
 
 std::string SelfUpdater::helperPath()
 {
@@ -8,15 +9,15 @@ std::string SelfUpdater::helperPath()
 
 std::string SelfUpdater::platform()
 {
-	return "";
+	return updatePlatform();
 }
 
-bool SelfUpdater::canInstall(const std::string&)
+bool SelfUpdater::canInstall(const std::string& platform)
 {
-	return false;
+	return updateCanInstall(platform);
 }
 
-SelfUpdater::Result SelfUpdater::install(const Progress&)
+SelfUpdater::Result SelfUpdater::install(const Progress& progress)
 {
-	return Result("", -1);
+	return installUpdate(progress);
 }
