@@ -222,10 +222,12 @@ pub fn start(launch: &Launch) -> Result<Command, Error> {
     ];
     let mut command = program::command(launch, "pcsx2", &["pcsx2-qt", "pcsx2"], &shared)
         .ok_or_else(|| Error::missing("PCSX2", CATALOG_OR_PACKAGE))?;
-    let file = home.join("PCSX2/inis/PCSX2.ini");
+    let data = program::settings_folder(&command, home.join("PCSX2"), "");
+    let file = data.join("inis/PCSX2.ini");
     let mut ini = load(&file);
     configure(launch, &mut ini)?;
-    write_files(launch, &file, &ini).map_err(|error| Error::cannot_write("PCSX2", &error))?;
+    let written = write_files(launch, &file, &ini).and_then(|()| program::make_portable(&data));
+    written.map_err(|error| Error::cannot_write("PCSX2", &error))?;
 
     command.add(["-nogui", "-fullscreen"]);
     if !launch.state.file.as_os_str().is_empty() {

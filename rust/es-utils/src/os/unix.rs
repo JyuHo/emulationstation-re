@@ -21,6 +21,10 @@ pub fn remove_file(path: &Path) -> io::Result<()> {
     fs::remove_file(path)
 }
 
+pub fn link_folder(target: &Path, link: &Path) -> io::Result<()> {
+    symlink(target, link)
+}
+
 /// A whole path, as ES writes it
 pub fn path_bytes(path: &Path) -> Cow<'_, [u8]> {
     path.as_os_str().as_bytes().into()

@@ -92,7 +92,8 @@ pub fn start(launch: &Launch) -> Result<Command, Error> {
     let shared = [home, disk, parent(launch.rom)];
     let mut command = program::command(launch, "xbased", &["xbased"], &shared)
         .ok_or_else(|| Error::missing("xbased", CATALOG))?;
-    write_files(launch, disk, &home.join("xbased").join("xbased.ini"))
+    let settings = program::settings_folder(&command, home.join("xbased"), "");
+    write_files(launch, disk, &settings.join("xbased.ini"))
         .map_err(|error| Error::cannot_write("xbased", &error))?;
 
     command.add([bytes(launch.rom), b"fullscreen=1"]);

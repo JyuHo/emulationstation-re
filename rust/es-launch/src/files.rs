@@ -5,7 +5,7 @@
 //! The files around a game, for all the emulators.
 
 use crate::launch::{bytes, path};
-use es_utils::os::symlink;
+use es_utils::os;
 use es_utils::replace::{replace, Kind};
 use std::path::{Path, PathBuf};
 use std::{fs, io};
@@ -54,10 +54,25 @@ pub fn list(folder: &Path) -> impl Iterator<Item = PathBuf> {
 /// Makes a folder that is a link, unless there is already something there: a folder of the player stays. The game can
 /// start without it.
 pub fn link_folder(link: &Path, target: &Path) {
+    // the folder of ES can be on a disk whose letter has changed
+    if cfg!(windows) && fs::read_link(link).is_ok_and(|old| !is_same(&old, target)) {
+        let _ = os::remove_file(link);
+    }
     if link.symlink_metadata().is_err() {
         let _ = fs::create_dir_all(target);
         let _ = fs::create_dir_all(parent(link));
-        let _ = symlink(target, link);
+        let _ = os::link_folder(target, link);
+    }
+}
+
+fn is_same(a: &Path, b: &Path) -> bool {
+    a.components().eq(b.components())
+}
+
+/// The same thing for a file. Windows often refuses the links: the file is then copied.
+pub fn link_file(link: &Path, target: &Path) {
+    if link.symlink_metadata().is_err() && os::symlink(target, link).is_err() {
+        let _ = fs::copy(target, link);
     }
 }
 

@@ -121,8 +121,9 @@ pub fn start(launch: &Launch) -> Result<Command, Error> {
     let shared = [home, storage, parent(launch.rom)];
     let mut command = program::command(launch, "vita3k", &["Vita3K", "vita3k"], &shared)
         .ok_or_else(|| Error::missing("Vita3K", CATALOG))?;
-    let file = &home.join("config.yml");
-    write_files(launch, home, storage, file)
+    let settings = &program::settings_folder(&command, home.clone(), "portable");
+    let file = &settings.join("config.yml");
+    write_files(launch, settings, storage, file)
         .map_err(|error| Error::cannot_write("Vita3K", &error))?;
 
     // "-w" and "-f": it keeps this file as it is, and asks nothing

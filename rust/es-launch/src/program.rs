@@ -5,8 +5,10 @@
 //! Finds the program of an emulator. A Flatpak runs apart from the system: it only sees the folders and the
 //! variables that its command gives.
 
+use crate::files::parent;
 use crate::launch::{bytes, path, Command, Launch, System};
 use std::path::{Path, PathBuf};
+use std::{fs, io};
 
 #[cfg(unix)]
 pub const PATH_SEPARATOR: u8 = b':';
@@ -122,6 +124,34 @@ pub fn command(launch: &Launch, id: &str, names: &[&str], shared: &[&Path]) -> O
     })
 }
 
+/// Where the emulator reads its settings. `usual` is in the folder that ES gives with `XDG_CONFIG_HOME`: the emulators do
+/// not read it on Windows, where each one has its own folder, `beside` its program or the one of the program.
+pub fn settings_folder(command: &Command, usual: PathBuf, beside: &str) -> PathBuf {
+    if cfg!(windows) {
+        folder_beside(path(&command.arguments[0]), beside)
+    } else {
+        usual
+    }
+}
+
+fn folder_beside(program: &Path, name: &str) -> PathBuf {
+    let folder = parent(program);
+    if name.is_empty() {
+        folder.into()
+    } else {
+        folder.join(name)
+    }
+}
+
+/// Some emulators only look beside their program when this file is there
+pub fn make_portable(folder: &Path) -> io::Result<()> {
+    let file = folder.join("portable.txt");
+    if cfg!(windows) && !file.exists() {
+        fs::write(file, "")?;
+    }
+    Ok(())
+}
+
 /// Gives its variables to a Flatpak, before the name of the application. To call when they are all there.
 pub fn forward_environment(command: &mut Command) {
     let variables = command.environment.iter();
@@ -156,6 +186,17 @@ mod tests {
             ("a/.", "a/"),
         ] {
             assert_eq!(normal(Path::new(path)), expected.as_bytes(), "{path}");
+        }
+    }
+
+    #[test]
+    fn the_settings_are_beside_the_program() {
+        let program = Path::new("C:/ES-RE/emulators/a/a.exe");
+        for (name, folder) in [
+            ("", "C:/ES-RE/emulators/a"),
+            ("user", "C:/ES-RE/emulators/a/user"),
+        ] {
+            assert_eq!(bytes(&folder_beside(program, name)), folder.as_bytes());
         }
     }
 

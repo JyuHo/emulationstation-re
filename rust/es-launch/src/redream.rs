@@ -10,6 +10,7 @@ use crate::files::{parent, write};
 use crate::gamepad::{guid_without_crc, Kind};
 use crate::launch::{bytes, path, Command, Error, Launch, Pad, CATALOG};
 use crate::program;
+use std::env::consts::EXE_SUFFIX;
 use std::fs;
 use std::io;
 use std::path::Path;
@@ -178,7 +179,7 @@ pub fn start(launch: &Launch) -> Result<Command, Error> {
     let mut command = found.ok_or_else(|| Error::missing("Redream", CATALOG))?;
 
     let home = &launch.paths.configs.join("redream");
-    let copy = &home.join("redream");
+    let copy = &home.join(["redream", EXE_SUFFIX].concat());
     write_files(launch, home, path(&command.arguments[0]), copy)
         .map_err(|error| Error::cannot_write("Redream", &error))?;
 

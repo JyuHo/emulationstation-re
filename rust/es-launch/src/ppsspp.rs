@@ -225,15 +225,17 @@ fn configure_controls(launch: &Launch, ini: &mut Ini) {
     }
 }
 
-fn write_files(launch: &Launch, home: &Path, saves: &Path) -> io::Result<()> {
-    let stick = home.join("ppsspp/PSP");
+fn write_files(launch: &Launch, card: &Path, saves: &Path) -> io::Result<()> {
+    let stick = card.join("PSP");
     let system = stick.join("SYSTEM");
     let mut ini = load(&system.join("ppsspp.ini"));
     configure(launch, &mut ini);
-    let mut controls = load(&system.join("controls.ini"));
-    configure_controls(launch, &mut controls);
     write(&system.join("ppsspp.ini"), &ini.to_text())?;
-    write(&system.join("controls.ini"), &controls.to_text())?;
+    if !cfg!(windows) {
+        let mut controls = load(&system.join("controls.ini"));
+        configure_controls(launch, &mut controls);
+        write(&system.join("controls.ini"), &controls.to_text())?;
+    }
 
     let token = launch.settings.get("retroachievements.token");
     if let Some(token) = token.filter(|_| launch.settings.is_on("retroachievements", false)) {
@@ -258,12 +260,15 @@ pub fn start(launch: &Launch) -> Result<Command, Error> {
     let names = ["PPSSPPSDL", "ppsspp", "PPSSPPQt"];
     let mut command = program::command(launch, "ppsspp", &names, &shared)
         .ok_or_else(|| Error::missing("PPSSPP", CATALOG_OR_PACKAGE))?;
-    write_files(launch, home, saves).map_err(|error| Error::cannot_write("PPSSPP", &error))?;
+    let card = program::settings_folder(&command, home.join("ppsspp"), "memstick");
+    write_files(launch, &card, saves).map_err(|error| Error::cannot_write("PPSSPP", &error))?;
 
     command.add([bytes(launch.rom), b"--fullscreen"]);
     if !launch.state.file.as_os_str().is_empty() {
         command.add_joined(&[b"--state=", bytes(launch.state.file)]);
     }
     command.set_variable("XDG_CONFIG_HOME", bytes(home));
+    // there, it does not read the pads with SDL: it keeps its own controls, that have no hotkeys
+    command.is_closed_by_hotkey = cfg!(windows);
     Ok(command)
 }

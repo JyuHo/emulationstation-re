@@ -283,7 +283,9 @@ pub fn start(launch: &Launch) -> Result<Command, Error> {
     let names = ["duckstation-qt", "duckstation"];
     let mut command = program::command(launch, "duckstation", &names, &shared)
         .ok_or_else(|| Error::missing("DuckStation", CATALOG_OR_PACKAGE))?;
-    let file = home.join("duckstation/settings.ini");
+    // this file is enough for DuckStation to keep everything there
+    let file = program::settings_folder(&command, home.join("duckstation"), "");
+    let file = file.join("settings.ini");
     let mut ini = load(&file);
     configure(launch, &mut ini)?;
     let game = write_files(launch, home, &file, &ini)

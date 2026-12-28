@@ -167,7 +167,8 @@ pub fn start(launch: &Launch) -> Result<Command, Error> {
     let shared = [home, saves, launch.paths.bios, parent(launch.rom)];
     let mut command = program::command(launch, "melonds", &["melonDS", "melonds"], &shared)
         .ok_or_else(|| Error::missing("melonDS", CATALOG_OR_PACKAGE))?;
-    write_files(launch, saves, &home.join("melonDS/melonDS.toml"))
+    let settings = program::settings_folder(&command, home.join("melonDS"), "portable");
+    write_files(launch, saves, &settings.join("melonDS.toml"))
         .map_err(|error| Error::cannot_write("melonDS", &error))?;
 
     command.add([b"-f", bytes(launch.rom)]);

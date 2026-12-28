@@ -7,10 +7,9 @@
 //! the saves of ES. The keys of the games stay with the BIOS.
 
 use crate::cemu_pads;
-use crate::files::{list, name, parent, split_name, write};
+use crate::files::{link_file, list, name, parent, split_name, write};
 use crate::launch::{bytes, Command, Error, Launch, CATALOG_OR_PACKAGE};
 use crate::program;
-use es_utils::os::symlink;
 use es_utils::replace::{replace, Kind};
 use es_utils::xml::to_utf8;
 use es_utils::xml_tree::Tree;
@@ -149,8 +148,8 @@ fn find_program(folder: &Path) -> Option<PathBuf> {
     })
 }
 
-fn write_files(launch: &Launch, home: &Path, saves: &Path) -> io::Result<()> {
-    let config = home.join("Cemu");
+fn write_files(launch: &Launch, config: &Path, data: &Path) -> io::Result<()> {
+    let saves = &launch.paths.saves.join("wiiu");
     let file = config.join("settings.xml");
     let text = fs::read(&file).unwrap_or_default();
     // of a damaged file, only what is before the error is kept
@@ -170,15 +169,11 @@ fn write_files(launch: &Launch, home: &Path, saves: &Path) -> io::Result<()> {
         }
     }
 
-    let data = saves.join("Cemu");
-    fs::create_dir_all(&data)?;
-    let link = data.join("keys.txt");
+    fs::create_dir_all(data)?;
     let bios = launch.paths.bios;
     let keys = [bios.join("cemu/keys.txt"), bios.join("keys.txt")];
     if let Some(keys) = keys.iter().find(|file| file.is_file()) {
-        if link.symlink_metadata().is_err() {
-            let _ = symlink(keys, link); // only some games need them
-        }
+        link_file(&data.join("keys.txt"), keys); // only some games need them
     }
     Ok(())
 }
@@ -191,7 +186,9 @@ pub fn start(launch: &Launch) -> Result<Command, Error> {
     let shared = [home, saves, paths.bios, paths.cache, parent(launch.rom)];
     let mut command = program::command(launch, "cemu", &["cemu", "Cemu"], &shared)
         .ok_or_else(|| Error::missing("Cemu", CATALOG_OR_PACKAGE))?;
-    write_files(launch, home, saves).map_err(|error| Error::cannot_write("Cemu", &error))?;
+    let config = program::settings_folder(&command, home.join("Cemu"), "portable");
+    let data = program::settings_folder(&command, saves.join("Cemu"), "portable");
+    write_files(launch, &config, &data).map_err(|error| Error::cannot_write("Cemu", &error))?;
 
     let found = find_program(launch.rom);
     let game = found.as_deref().unwrap_or(launch.rom);
