@@ -1259,6 +1259,12 @@ if(ES_TESTS)
         add_test(NAME es-rust-control-center-parity-tests COMMAND es-rust-control-center-parity-tests)
     endif()
 
+    add_executable(es-rust-launch-command-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/launch_command_parity_tests.cpp)
+    target_include_directories(es-rust-launch-command-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-launch-command-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-launch-command-parity-tests COMMAND es-rust-launch-command-parity-tests)
+
     add_executable(es-rust-collections-page-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/collections_page_parity_tests.cpp)
     target_include_directories(es-rust-collections-page-parity-tests PRIVATE ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-rust-collections-page-parity-tests PRIVATE es-rust)

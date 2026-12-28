@@ -84,6 +84,7 @@ mod korean;
 mod label;
 mod language;
 mod launch;
+mod launch_command;
 mod led;
 mod led_brightness;
 mod list;
