@@ -1203,6 +1203,7 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/seven_zip_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/SevenZip.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5_transform.cpp
         ${ES_STRINGUTIL_SOURCES})
     target_include_directories(es-app-seven-zip-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
