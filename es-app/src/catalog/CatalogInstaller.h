@@ -50,13 +50,19 @@ public:
 	static catalog::State state(const catalog::Core& core, const catalog::Installed& installed);
 
 	static Result installEmulator(const std::string& id, const Progress& progress = nullptr);
-	static Result uninstallEmulator(const std::string& id, const Progress& progress = nullptr);
+	// Some keep their settings, and even their saves, in their own folder
+	static bool hasOwnFiles(const std::string& id);
+	static Result uninstallEmulator(const std::string& id, bool keepsOwnFiles, const Progress& progress = nullptr);
+	// Windows: the installed emulator needs Microsoft Visual C++, that this computer does not have
+	static bool lacksVisualCpp(const std::string& id);
+	static Result installVisualCpp(const Progress& progress = nullptr);
 	static Result installCore(const std::string& id, const Progress& progress = nullptr);
 	static Result uninstallCore(const std::string& id, const Progress& progress = nullptr);
 
 private:
 	static std::optional<catalog::Catalog> currentCatalog(std::string* error);
 	static bool saveInstalled(const catalog::Installed& installed);
+	static std::string installFiles(const catalog::Emulator& emulator, const catalog::Build& build, const Progress& progress, catalog::InstalledItem& item);
 	static bool download(const std::string& url, const std::string& file, const std::string& label, const Progress& progress);
 
 	static std::mutex mLock; // guards installed.json and the cached catalog

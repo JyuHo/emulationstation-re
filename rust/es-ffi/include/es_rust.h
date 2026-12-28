@@ -637,6 +637,7 @@ extern "C"
 	// The file of the program that runs Flycast; "installed" is the command of the catalog
 	void es_find_flycast(EsTexts installed, void* out, EsAppend append);
 	void es_find_core(EsText core, EsText cores, void* out, EsAppend append);
+	void es_core_library(EsText core, void* out, EsAppend append);   // the name of its file
 
 	void es_launch_emulators(void* out, EsAppend append);   // the names of those that Rust can start
 	// Writes the configuration of the emulator, then gives its command. 0, or the number of an ErrorCode
@@ -1747,6 +1748,7 @@ extern "C"
 		EsText sha256;
 		uint64_t size;
 		EsText program;   // of an archive
+		EsText portableMark;
 		EsText reference;   // of a Flatpak
 		EsText remote;
 	};
@@ -1812,6 +1814,14 @@ extern "C"
 
 	void es_installed_read(EsText json, void* out, void (*add)(void* out, const EsInstalledItem* item));
 	void es_installed_write(EsInstalledItems items, void* out, EsAppend append);
+
+	// The folder of an emulator. "mark": what makes it keep its settings there, empty if nothing does.
+	bool es_emulator_folder_prepare(EsText folder, EsText mark);   // what was just extracted
+	// The settings of the emulator are kept. "isKnown": it is in the list of what ES installed
+	bool es_emulator_folder_replace(EsText folder, EsText prepared, bool isKnown);
+	bool es_emulator_folder_has_own_files(EsText folder);   // settings or saves
+	bool es_emulator_folder_uninstall(EsText folder, bool keepsOwn);
+	bool es_emulator_lacks_visual_cpp(EsText program);
 
 	// The last release of ES
 	struct EsRelease

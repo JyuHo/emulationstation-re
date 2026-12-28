@@ -275,6 +275,14 @@ pub unsafe extern "C" fn es_find_core(core: Text, cores: Text, out: *mut c_void,
     }
 }
 
+/// # Safety
+/// The text is valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_core_library(core: Text, out: *mut c_void, append: Append) {
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(&retroarch::library(core.get())) }
+}
+
 /// Gives the name of each emulator that Rust can start.
 ///
 /// # Safety

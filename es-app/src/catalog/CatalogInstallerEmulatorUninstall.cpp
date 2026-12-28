@@ -4,15 +4,18 @@
 #include "LocaleES.h"
 #include "Log.h"
 #include "Paths.h"
-#include "utils/FileSystemUtil.h"
+#include "es_rust.h"
+#include "utils/RustText.h"
 
-#include <filesystem>
-
-namespace fs = std::filesystem;
 using namespace catalog;
 using namespace CatalogInstallerUtils;
 
-CatalogInstaller::Result CatalogInstaller::uninstallEmulator(const std::string& id, const Progress& progress)
+bool CatalogInstaller::hasOwnFiles(const std::string& id)
+{
+	return isSafeId(id) && es_emulator_folder_has_own_files(Utils::RustText::view(emulatorsPath() + "/" + id));
+}
+
+CatalogInstaller::Result CatalogInstaller::uninstallEmulator(const std::string& id, bool keepsOwnFiles, const Progress& progress)
 {
 	if (!isSafeId(id))
 		return failed("bad id");
@@ -35,11 +38,9 @@ CatalogInstaller::Result CatalogInstaller::uninstallEmulator(const std::string& 
 	else
 	{
 		// Only ever delete inside the emulators directory
-		fs::path dir = fs::path(emulatorsPath()) / id;
-		std::error_code ec;
-		fs::remove_all(dir, ec);
-		if (ec)
-			return failed(_("Cannot remove") + " " + dir.string());
+		const std::string dir = emulatorsPath() + "/" + id;
+		if (!es_emulator_folder_uninstall(Utils::RustText::view(dir), keepsOwnFiles))
+			return failed(_("Cannot remove") + " " + dir);
 	}
 
 	installed.emulators.erase(id);

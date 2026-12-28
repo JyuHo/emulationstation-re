@@ -27,6 +27,7 @@ plugins=(
 mkdir -p "$out/data" "$out/libs/vlc"
 cp "$build/emulationstation.exe" "$out/"
 cp "$build/es-launcher/libes-launcher.dll" "$out/libs/"
+cp "$MINGW_PREFIX/bin/bsdtar.exe" "$out/libs/"   # extracts the emulators: the tar of Windows 10 does not read .7z
 cp -r "$build/resources" "$build/locale" "$source/themes" "$source"/config/*.cfg \
     "$source/features/es_features.cfg" "$source/controllers/es_input_batocera.cfg" "$out/data/"
 
@@ -44,7 +45,7 @@ done
 
 # the libraries that ES and VLC use, and those that they use
 mapfile -t on_demand < <(grep -aoE 'lib[A-Za-z0-9_.+-]+\.dll' "$MINGW_PREFIX/bin/SDL3_image.dll" | sort -u)
-todo=("$out/emulationstation.exe" "$out/libs/libes-launcher.dll" "${files[@]}")
+todo=("$out/emulationstation.exe" "$out"/libs/{libes-launcher.dll,bsdtar.exe} "${files[@]}")
 while [ ${#todo[@]} -gt 0 ]; do
     mapfile -t names < <(LC_ALL=C objdump -p "${todo[@]}" | awk '/DLL Name:/ { print $3 }' | tr -d '\r' | sort -fu)
     todo=()

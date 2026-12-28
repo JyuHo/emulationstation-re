@@ -27,6 +27,7 @@ namespace catalog
 		std::string sha256;   // appimage, archive
 		uint64_t    size = 0; // appimage, archive, in bytes
 		std::string exec;     // archive: regex of the program inside it
+		std::string portableMark;   // archive: the file or the folder that keeps the settings with the program
 		std::string ref;      // flatpak: application id
 		std::string remote;   // flatpak: remote name, flathub by default
 	};
@@ -86,6 +87,7 @@ namespace catalog
 
 		static Installed parse(const std::string& json); // empty on any error
 		std::string toJson() const;
+		void moveTo(const std::string& folder);   // of the emulators: the one of ES can have been moved
 	};
 
 	enum class State
@@ -107,6 +109,6 @@ namespace catalog
 	// Ids and refs end up in paths and command lines: only these characters are accepted
 	bool isSafeId(const std::string& id);
 
-	// Machine architecture, as uname -m reports it (x86_64, aarch64...)
+	// Machine architecture, as uname -m reports it (x86_64, aarch64...), or "windows-x86_64"
 	std::string hostArchitecture();
 }

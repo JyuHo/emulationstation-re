@@ -21,6 +21,7 @@ pub struct BuildData {
     sha256: Text,
     size: u64,
     program: Text,
+    portable_mark: Text,
     reference: Text,
     remote: Text,
 }
@@ -34,6 +35,7 @@ impl From<&Build<'_>> for BuildData {
             sha256: build.sha256.into(),
             size: build.size,
             program: build.program.into(),
+            portable_mark: build.portable_mark.into(),
             reference: build.reference.into(),
             remote: build.remote.into(),
         }
