@@ -86,7 +86,7 @@ jobs:
             -D CPACK_RPM_FILE_NAME=RPM-DEFAULT \
             -D CPACK_RPM_PACKAGE_LICENSE=MIT \
             -D CPACK_RPM_PACKAGE_URL=https://github.com/JyuHo/emulationstation-re \
-            -D CPACK_RPM_PACKAGE_SUGGESTS="polkit, curl" \
+            -D CPACK_RPM_PACKAGE_SUGGESTS="polkit, curl, 7zip" \
             -D CPACK_RPM_PACKAGE_CONFLICTS=emulationstation
 
       # Not on a tag: those builds compile the API keys in, and they must not end up in a cache
