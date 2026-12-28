@@ -389,7 +389,7 @@ begin
 end;
 
 { Never deletes a drive, Windows, the folders of the user or the folder of ES, even if it was chosen for the games.
-  Inno Setup has no {userprofile} constant: GetEnv reads USERPROFILE. }
+  Inno Setup has no userprofile constant: GetEnv reads USERPROFILE. }
 function SafeDataFolder(const Folder: String): Boolean;
 var
   Trimmed, Profile: String;
