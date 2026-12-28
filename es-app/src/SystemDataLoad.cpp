@@ -3,7 +3,6 @@
 #include "SystemConf.h"
 #include "romm/RommCatalog.h"
 #include "utils/FileSystemUtil.h"
-#include "utils/JsonDocument.h"
 #include "utils/RustText.h"
 #include "utils/ThreadPool.h"
 #include "CollectionSystemManager.h"
@@ -12,6 +11,7 @@
 #include "Gamelist.h"
 #include "Log.h"
 #include "MameNames.h"
+#include "es_rust_discs.h"
 #include "es_rust_game_scan.h"
 #include "utils/Platform.h"
 #include "Settings.h"
@@ -48,81 +48,25 @@ void SystemData::removeMultiDiskContent(std::unordered_map<std::string, FileData
 	StopWatch stopWatch("RemoveMultiDiskContent - " + getName() + " :", LogDebug);
 
 	std::vector<std::string> files;
-
-	std::vector<FolderData*> folders;
-
-	std::stack<FolderData*> stack;
-	stack.push(mRootFolder);
-
-	while (stack.size())
+	std::vector<FileData*> folders;
+	const std::string root = mRootFolder->getPath();
+	for (FileData* item : mRootFolder->getFilesRecursive(GAME | FOLDER))
 	{
-		FolderData* current = stack.top();
-		stack.pop();
-
-		bool loadFromJson = !Settings::BuildMultiDiskContentCache();
-
-		auto relativeTo = mRootFolder->getPath();
-
-		for (const auto& it : current->getChildren())
+		if (item->getType() == FOLDER)
+			folders.push_back(item);
+		// RomM games not on the device: no file to read, their discs already hidden by the catalog
+		else if (!item->isRemote() && item->hasContentFiles())
 		{
-			// RomM games not on the device: no file to read, their discs already hidden by the catalog
-			if (it->getType() == GAME && !it->isRemote() && it->hasContentFiles())
+			const std::string path = item->getPath();
+			const std::string known = item->getMetadata().get("multidisk");
+			const std::string used = Settings::BuildMultiDiskContentCache() ? "" : known;
+			const EsDiscGame game{ RustText::view(path), RustText::view(root), RustText::view(Paths::getHomePath()), RustText::view(used), Settings::UseFileCache() };
+
+			std::string memory;
+			if (es_discs_look(&game, &files, RustText::addItem, &memory, RustText::append) && memory != known)
 			{
-				std::string stamp = "mtime:" + std::to_string((long long)Utils::FileSystem::getFileModificationDate(it->getPath()).getTime());
-
-				bool fromCache = false;
-
-				std::string json = loadFromJson ? it->getMetadata().get("multidisk") : "";
-				if (!json.empty())
-				{
-					Utils::Json::Document doc;
-					doc.parse(json);
-
-					const std::vector<Utils::Json::Value> values = doc.root().children();
-					if (doc.root().isArray() && !values.empty() && values.front().isText() && stamp == values.front().text())
-					{
-						fromCache = true;
-
-						for (const Utils::Json::Value& v : values)
-						{
-							if (v.isText())
-							{
-								std::string file = v.text();
-								if (Utils::String::startsWith(file, "mtime:") || Utils::String::endsWith(file, "/"))
-									continue;
-
-								file = Utils::FileSystem::getAbsolutePath(file, relativeTo);
-								files.push_back(file);
-							}
-						}
-					}
-				}
-				if (!fromCache)
-				{
-					Utils::Json::Document doc;
-					doc.root().setArray();
-					doc.root().append().setText(stamp);
-
-					for (const auto& ct : it->getContentFiles())
-					{
-						auto relativePath = Utils::FileSystem::createRelativePath(ct, relativeTo, true);
-						doc.root().append().setText(relativePath);
-
-						files.push_back(ct);
-					}
-
-					std::string multidisk = doc.toString();
-					if (it->getMetadata().get("multidisk") != multidisk)
-					{
-						it->getMetadata().set("multidisk", multidisk);
-						it->getMetadata().setDirty();
-					}
-				}
-			}
-			else if (it->getType() == FOLDER)
-			{
-				folders.push_back((FolderData*)it);
-				stack.push((FolderData*)it);
+				item->getMetadata().set("multidisk", memory);
+				item->getMetadata().setDirty();
 			}
 		}
 	}
@@ -140,7 +84,7 @@ void SystemData::removeMultiDiskContent(std::unordered_map<std::string, FileData
 	// Remove empty folders
 	for (auto folder = folders.crbegin(); folder != folders.crend(); ++folder)
 	{
-		if ((*folder)->getChildCount())
+		if (static_cast<FolderData*>(*folder)->getChildCount())
 			continue;
 
 		auto it = fileMap.find((*folder)->getPath());
