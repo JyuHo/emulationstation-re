@@ -95,6 +95,14 @@ namespace Renderer
 		screenRotate = screen.turns;
 	}
 
+	static void raiseWindow()
+	{
+		// Windows can only blink the button of the taskbar without this hint, which would restore a maximized window
+		const bool isMaximized = (SDL_GetWindowFlags(sdlWindow) & SDL_WINDOW_MAXIMIZED) != 0;
+		SDL_SetHint(SDL_HINT_FORCE_RAISEWINDOW, isMaximized ? "0" : "1");
+		SDL_RaiseWindow(sdlWindow);
+	}
+
 	static bool createWindow()
 	{
 		LOG(LogInfo) << "Creating window...";
@@ -188,6 +196,11 @@ namespace Renderer
 		// from the real drawable so the very first frame is already fullscreen.
 		SDL_SyncWindow(sdlWindow);
 
+#ifdef _WIN32
+		// When ES starts again, the desktop took the keyboard in between
+		raiseWindow();
+#endif
+
 		if (!Settings::getInstance()->getBool("Windowed"))
 		{
 			int pixelWidth = 0, pixelHeight = 0;
@@ -261,8 +274,7 @@ namespace Renderer
 		if (SDL_GetWindowFlags(sdlWindow) & SDL_WINDOW_MINIMIZED)
 			SDL_RestoreWindow(sdlWindow);
 
-		SDL_SetHint(SDL_HINT_FORCE_RAISEWINDOW, "1");   // Windows can only blink the button of the taskbar without it
-		SDL_RaiseWindow(sdlWindow);
+		raiseWindow();
 
 		if (Settings::getInstance()->getBool("Windowed"))
 		{
