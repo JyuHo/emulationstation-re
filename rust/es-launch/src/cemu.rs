@@ -7,7 +7,7 @@
 //! the saves of ES. The keys of the games stay with the BIOS.
 
 use crate::cemu_pads;
-use crate::files::{link_file, list, name, parent, split_name, write};
+use crate::files::{link_file, list, name, parent, split_name, write, At};
 use crate::launch::{bytes, Command, Error, Launch, CATALOG_OR_PACKAGE};
 use crate::program;
 use es_utils::replace::{replace, Kind};
@@ -61,7 +61,7 @@ fn language(launch: &Launch) -> &'static str {
 fn configure(launch: &Launch, saves: &Path, tree: &mut Tree) {
     let settings = &launch.settings;
     let content = child(tree, ROOT, "content");
-    set(tree, content, "mlc_path", bytes(&saves.join("mlc01")));
+    set(tree, content, "mlc_path", bytes(&saves.at("mlc01")));
     set(tree, content, "check_update", "false");
     set(tree, content, "gp_download", "true"); // no window to welcome the player
     set(tree, content, "logflag", "0");
@@ -149,19 +149,19 @@ fn find_program(folder: &Path) -> Option<PathBuf> {
 }
 
 fn write_files(launch: &Launch, config: &Path, data: &Path) -> io::Result<()> {
-    let saves = &launch.paths.saves.join("wiiu");
-    let file = config.join("settings.xml");
+    let saves = &launch.paths.saves.at("wiiu");
+    let file = config.at("settings.xml");
     let text = fs::read(&file).unwrap_or_default();
     // of a damaged file, only what is before the error is kept
     let (mut tree, _) = Tree::parse(to_utf8(&text).into_owned(), false);
     configure(launch, saves, &mut tree);
 
-    let profiles = config.join("controllerProfiles");
-    fs::create_dir_all(saves.join("mlc01"))?;
+    let profiles = config.at("controllerProfiles");
+    fs::create_dir_all(saves.at("mlc01"))?;
     fs::create_dir_all(&profiles)?;
     write(&file, &tree.to_xml(b"  "))?;
     for player in 0..8 {
-        let file = profiles.join(format!("controller{player}.xml"));
+        let file = profiles.at(format!("controller{player}.xml"));
         let _ = fs::remove_file(&file);
         if let Some(pad) = launch.pads.get(player) {
             let profile = cemu_pads::profile(launch, pad, player == 0);
@@ -171,9 +171,9 @@ fn write_files(launch: &Launch, config: &Path, data: &Path) -> io::Result<()> {
 
     fs::create_dir_all(data)?;
     let bios = launch.paths.bios;
-    let keys = [bios.join("cemu/keys.txt"), bios.join("keys.txt")];
+    let keys = [bios.at("cemu/keys.txt"), bios.at("keys.txt")];
     if let Some(keys) = keys.iter().find(|file| file.is_file()) {
-        link_file(&data.join("keys.txt"), keys); // only some games need them
+        link_file(&data.at("keys.txt"), keys); // only some games need them
     }
     Ok(())
 }
@@ -181,13 +181,13 @@ fn write_files(launch: &Launch, config: &Path, data: &Path) -> io::Result<()> {
 pub fn start(launch: &Launch) -> Result<Command, Error> {
     launch.needs_x86_64("Cemu")?;
     let paths = &launch.paths;
-    let home = &paths.configs.join("cemu");
-    let saves = &paths.saves.join("wiiu");
+    let home = &paths.configs.at("cemu");
+    let saves = &paths.saves.at("wiiu");
     let shared = [home, saves, paths.bios, paths.cache, parent(launch.rom)];
     let mut command = program::command(launch, "cemu", &["cemu", "Cemu"], &shared)
         .ok_or_else(|| Error::missing("Cemu", CATALOG_OR_PACKAGE))?;
-    let config = program::settings_folder(&command, home.join("Cemu"), "portable");
-    let data = program::settings_folder(&command, saves.join("Cemu"), "portable");
+    let config = program::settings_folder(&command, home.at("Cemu"), "portable");
+    let data = program::settings_folder(&command, saves.at("Cemu"), "portable");
     write_files(launch, &config, &data).map_err(|error| Error::cannot_write("Cemu", &error))?;
 
     let found = find_program(launch.rom);

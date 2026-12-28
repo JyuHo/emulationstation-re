@@ -8,7 +8,7 @@
 
 use crate::config::Value::{self, Capital, Chosen, Fixed};
 use crate::config::{load, section, set_keys};
-use crate::files::{link_folder, parent, write};
+use crate::files::{link_folder, parent, write, At};
 use crate::gamepad::{hotkey, Control, HOTKEYS};
 use crate::launch::{bytes, Command, Error, Launch, CATALOG_OR_PACKAGE};
 use crate::program;
@@ -226,41 +226,41 @@ fn configure_controls(launch: &Launch, ini: &mut Ini) {
 }
 
 fn write_files(launch: &Launch, card: &Path, saves: &Path) -> io::Result<()> {
-    let stick = card.join("PSP");
-    let system = stick.join("SYSTEM");
-    let mut ini = load(&system.join("ppsspp.ini"));
+    let stick = card.at("PSP");
+    let system = stick.at("SYSTEM");
+    let mut ini = load(&system.at("ppsspp.ini"));
     configure(launch, &mut ini);
-    write(&system.join("ppsspp.ini"), &ini.to_text())?;
+    write(&system.at("ppsspp.ini"), &ini.to_text())?;
     if !cfg!(windows) {
-        let mut controls = load(&system.join("controls.ini"));
+        let mut controls = load(&system.at("controls.ini"));
         configure_controls(launch, &mut controls);
-        write(&system.join("controls.ini"), &controls.to_text())?;
+        write(&system.at("controls.ini"), &controls.to_text())?;
     }
 
     let token = launch.settings.get("retroachievements.token");
     if let Some(token) = token.filter(|_| launch.settings.is_on("retroachievements", false)) {
-        write(&system.join("ppsspp_retroachievements.dat"), token)?;
+        write(&system.at("ppsspp_retroachievements.dat"), token)?;
     }
 
     for (name, target) in [
-        ("SAVEDATA", &*saves.join("SAVEDATA")),
-        ("PPSSPP_STATE", &saves.join("PPSSPP_STATE")),
+        ("SAVEDATA", &*saves.at("SAVEDATA")),
+        ("PPSSPP_STATE", &saves.at("PPSSPP_STATE")),
         ("SCREENSHOT", launch.paths.screenshots),
     ] {
-        link_folder(&stick.join(name), target);
+        link_folder(&stick.at(name), target);
     }
     Ok(())
 }
 
 pub fn start(launch: &Launch) -> Result<Command, Error> {
     let paths = &launch.paths;
-    let home = &paths.configs.join("ppsspp");
-    let saves = &paths.saves.join("psp");
+    let home = &paths.configs.at("ppsspp");
+    let saves = &paths.saves.at("psp");
     let shared = [home, saves, paths.screenshots, parent(launch.rom)];
     let names = ["PPSSPPSDL", "ppsspp", "PPSSPPQt"];
     let mut command = program::command(launch, "ppsspp", &names, &shared)
         .ok_or_else(|| Error::missing("PPSSPP", CATALOG_OR_PACKAGE))?;
-    let card = program::settings_folder(&command, home.join("ppsspp"), "memstick");
+    let card = program::settings_folder(&command, home.at("ppsspp"), "memstick");
     write_files(launch, &card, saves).map_err(|error| Error::cannot_write("PPSSPP", &error))?;
 
     command.add([bytes(launch.rom), b"--fullscreen"]);

@@ -10,19 +10,40 @@ use es_utils::replace::{replace, Kind};
 use std::path::{Path, PathBuf};
 use std::{fs, io};
 
+/// `join`, with the "/" of ES on all the systems: in the settings of some emulators, the "\" of Windows is something else
+pub trait At {
+    fn at(&self, name: impl AsRef<Path>) -> PathBuf;
+}
+
+impl At for Path {
+    fn at(&self, name: impl AsRef<Path>) -> PathBuf {
+        let (folder, name) = (bytes(self), name.as_ref());
+        if folder.is_empty() || name.is_absolute() {
+            return name.into();
+        }
+        let between: &[u8] = if folder.ends_with(b"/") { b"" } else { b"/" };
+        path(&[folder, between, bytes(name)].concat()).into()
+    }
+}
+
+/// ES writes "/", but a path can come from Windows
+fn is_separator(byte: u8) -> bool {
+    byte == b'/' || (cfg!(windows) && byte == b'\\')
+}
+
 /// The folder of a path, as `parent_path` of C++: what is before the last "/". That of "/roms/a/" is "/roms/a".
 pub fn parent(file: &Path) -> &Path {
     let text = bytes(file);
-    let Some(end) = text.iter().rposition(|c| *c == b'/') else {
+    let Some(end) = text.iter().rposition(|c| is_separator(*c)) else {
         return Path::new("");
     };
-    let end = text[..end].iter().rposition(|c| *c != b'/');
+    let end = text[..end].iter().rposition(|c| !is_separator(*c));
     path(&text[..end.map_or(1, |end| end + 1)])
 }
 
 /// What is after the last "/", as `filename` of C++
 pub fn name(file: &Path) -> &[u8] {
-    let mut names = bytes(file).rsplit(|c| *c == b'/');
+    let mut names = bytes(file).rsplit(|c| is_separator(*c));
     names.next().unwrap_or_default()
 }
 
@@ -46,9 +67,10 @@ pub fn game_folder(rom: &Path) -> &Path {
 }
 
 /// What is in a folder, in the order of the disk. Nothing when it cannot be read.
-pub fn list(folder: &Path) -> impl Iterator<Item = PathBuf> {
+pub fn list(folder: &Path) -> impl Iterator<Item = PathBuf> + '_ {
     let entries = fs::read_dir(folder).into_iter().flatten();
-    entries.map_while(Result::ok).map(|entry| entry.path())
+    let entries = entries.map_while(Result::ok);
+    entries.map(move |entry| folder.at(entry.file_name()))
 }
 
 /// Makes a folder that is a link, unless there is already something there: a folder of the player stays. The game can
@@ -93,6 +115,25 @@ pub fn write(file: &Path, text: &[u8]) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_paths_have_the_separator_of_es() {
+        for (folder, name, whole) in [
+            ("C:/ES RE/saves", "nes/a.srm", "C:/ES RE/saves/nes/a.srm"),
+            ("/a/", "b", "/a/b"),
+            ("", "b", "b"),
+            ("/a", "", "/a/"),
+        ] {
+            let path = Path::new(folder).at(name);
+            assert_eq!(path.to_str(), Some(whole));
+        }
+        if cfg!(windows) {
+            let file = Path::new(r"C:/a\b.c\d.e");
+            assert_eq!(bytes(parent(file)), br"C:/a\b.c");
+            assert_eq!(split_name(file), (&b"d"[..], &b".e"[..]));
+            assert_eq!(Path::new("C:/a").at("D:/b"), Path::new("D:/b"));
+        }
+    }
 
     #[test]
     fn the_folder_is_before_the_last_slash() {

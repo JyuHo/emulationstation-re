@@ -7,7 +7,7 @@
 //! that is plugged. The keys of its own keyboard layout stay.
 
 use crate::config::{load, section};
-use crate::files::{parent, write};
+use crate::files::{parent, write, At};
 use crate::launch::{bytes, Command, Error, Launch, Pad};
 use crate::program;
 use es_utils::ini::Ini;
@@ -270,12 +270,12 @@ fn configure(launch: &Launch, home: &Path, saves: &Path, ini: &mut Ini) {
         .set_on("EnableDiscordPresence", false)
         .set_on("PauseWhenUnfocused", false);
     section(ini, "General.PathOverrides")
-        .set_text("BackupMemory", bytes(&saves.join("backup")))
-        .set_text("CDBlockROMImages", folder(&roms.join("cdb")))
-        .set_text("Dumps", bytes(&saves.join("dumps")))
-        .set_text("ExportedBackups", bytes(&saves.join("backup/exported")))
+        .set_text("BackupMemory", bytes(&saves.at("backup")))
+        .set_text("CDBlockROMImages", folder(&roms.at("cdb")))
+        .set_text("Dumps", bytes(&saves.at("dumps")))
+        .set_text("ExportedBackups", bytes(&saves.at("backup/exported")))
         .set_text("IPLROMImages", bytes(launch.paths.bios))
-        .set_text("PersistentState", folder(&home.join("state")))
+        .set_text("PersistentState", folder(&home.at("state")))
         .set_text("ROMCartImages", bytes(roms))
         .set_text("SaveStates", bytes(saves))
         .set_text("Screenshots", bytes(&screenshots(launch)));
@@ -327,18 +327,18 @@ fn configure(launch: &Launch, home: &Path, saves: &Path, ini: &mut Ini) {
 }
 
 fn screenshots(launch: &Launch) -> PathBuf {
-    launch.paths.screenshots.join("ymir")
+    launch.paths.screenshots.at("ymir")
 }
 
 fn write_files(launch: &Launch, home: &Path, saves: &Path) -> io::Result<()> {
-    let file = &home.join("Ymir.toml");
+    let file = &home.at("Ymir.toml");
     let mut ini = load(file);
     configure(launch, home, saves, &mut ini);
     for folder in [
-        saves.join("backup/exported"),
-        saves.join("dumps"),
+        saves.at("backup/exported"),
+        saves.at("dumps"),
         screenshots(launch),
-        home.join("state"),
+        home.at("state"),
     ] {
         fs::create_dir_all(folder)?;
     }
@@ -347,8 +347,8 @@ fn write_files(launch: &Launch, home: &Path, saves: &Path) -> io::Result<()> {
 
 pub fn start(launch: &Launch) -> Result<Command, Error> {
     let paths = &launch.paths;
-    let home = &paths.configs.join("ymir");
-    let saves = &paths.saves.join("saturn/ymir");
+    let home = &paths.configs.at("ymir");
+    let saves = &paths.saves.at("saturn/ymir");
     let shared = [
         home,
         saves,

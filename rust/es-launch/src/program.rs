@@ -5,7 +5,7 @@
 //! Finds the program of an emulator. A Flatpak runs apart from the system: it only sees the folders and the
 //! variables that its command gives.
 
-use crate::files::parent;
+use crate::files::{parent, At};
 use crate::launch::{bytes, path, Command, Launch, System};
 use std::path::{Path, PathBuf};
 use std::{fs, io};
@@ -50,10 +50,10 @@ pub fn file(installed: &[&[u8]], name: &str, system: &System) -> Option<PathBuf>
     }
     let application = installed[2..].iter().find(|word| !word.starts_with(b"-"))?;
     let home = (system.variable)("HOME").unwrap_or_default();
-    let folders = [path(&home).join(".local/share"), "/var/lib".into()];
+    let folders = [path(&home).at(".local/share"), "/var/lib".into()];
     let files = folders.iter().map(|folder| {
-        let application = folder.join("flatpak/app").join(path(application));
-        application.join("current/active/files/bin").join(name)
+        let application = folder.at("flatpak/app").at(path(application));
+        application.at("current/active/files/bin").at(name)
     });
     files.into_iter().find(|file| (system.is_executable)(file))
 }
@@ -139,13 +139,13 @@ fn folder_beside(program: &Path, name: &str) -> PathBuf {
     if name.is_empty() {
         folder.into()
     } else {
-        folder.join(name)
+        folder.at(name)
     }
 }
 
 /// Some emulators only look beside their program when this file is there
 pub fn make_portable(folder: &Path) -> io::Result<()> {
-    let file = folder.join("portable.txt");
+    let file = folder.at("portable.txt");
     if cfg!(windows) && !file.exists() {
         fs::write(file, "")?;
     }

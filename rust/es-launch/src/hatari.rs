@@ -8,7 +8,7 @@
 //! other ones are floppies.
 
 use crate::config::section;
-use crate::files::{parent, split_name, write};
+use crate::files::{parent, split_name, write, At};
 use crate::gamepad::Kind;
 use crate::launch::{bytes, path, Command, Error, Launch, Reason};
 use crate::program;
@@ -93,7 +93,7 @@ fn find_tos(
         languages
             .map(move |language| [start.as_bytes(), version.as_bytes(), language, b".img"].concat())
     });
-    names.find_map(|name| Some(bios.join(path(&name))).filter(|file| file.exists()))
+    names.find_map(|name| Some(bios.at(path(&name))).filter(|file| file.exists()))
 }
 
 fn configure(launch: &Launch, ini: &mut Ini) {
@@ -136,7 +136,7 @@ fn configure(launch: &Launch, ini: &mut Ini) {
 pub fn start(launch: &Launch) -> Result<Command, Error> {
     let settings = &launch.settings;
     let bios = launch.paths.bios;
-    let home = &launch.paths.configs.join("hatari");
+    let home = &launch.paths.configs.at("hatari");
     let shared = [home, bios, parent(launch.rom)];
     let mut command = program::command(launch, "hatari", &["hatari"], &shared)
         .ok_or_else(|| Error::missing("Hatari", "with your package manager (hatari)"))?;
@@ -154,7 +154,7 @@ pub fn start(launch: &Launch) -> Result<Command, Error> {
         Error::new(Reason::Other, message.concat())
     })?;
 
-    let file = &home.join("hatari.cfg");
+    let file = &home.at("hatari.cfg");
     let mut ini = Ini::parse(&fs::read(file).unwrap_or_default());
     configure(launch, &mut ini);
     write(file, &ini.to_text()).map_err(|error| Error::cannot_write("Hatari", &error))?;
@@ -179,7 +179,7 @@ pub fn start(launch: &Launch) -> Result<Command, Error> {
         }
         b".gemdos" => {
             // it wants a floppy too
-            let blank = &home.join("blank.st");
+            let blank = &home.at("blank.st");
             if !blank.exists() {
                 let _ = File::create(blank);
             }

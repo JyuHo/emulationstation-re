@@ -6,7 +6,7 @@
 //! Redream, for the Dreamcast. It reads its files next to its program: ES copies the program in the folder of its
 //! configuration, where the player can put the `redream.key` of the premium version.
 
-use crate::files::{parent, write};
+use crate::files::{parent, write, At};
 use crate::gamepad::{guid_without_crc, Kind};
 use crate::launch::{bytes, path, Command, Error, Launch, Pad, CATALOG};
 use crate::program;
@@ -167,7 +167,7 @@ fn write_files(launch: &Launch, home: &Path, program: &Path, copy: &Path) -> io:
         fs::copy(program, copy)?;
         es_utils::os::make_executable(copy)?;
     }
-    let file = &home.join("redream.cfg");
+    let file = &home.at("redream.cfg");
     let old = fs::read(file).unwrap_or_default();
     write(file, &configuration(launch, &old))
 }
@@ -178,8 +178,8 @@ pub fn start(launch: &Launch) -> Result<Command, Error> {
     let found = found.filter(|command| command.arguments.len() == 1);
     let mut command = found.ok_or_else(|| Error::missing("Redream", CATALOG))?;
 
-    let home = &launch.paths.configs.join("redream");
-    let copy = &home.join(["redream", EXE_SUFFIX].concat());
+    let home = &launch.paths.configs.at("redream");
+    let copy = &home.at(["redream", EXE_SUFFIX].concat());
     write_files(launch, home, path(&command.arguments[0]), copy)
         .map_err(|error| Error::cannot_write("Redream", &error))?;
 

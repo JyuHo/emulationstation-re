@@ -8,7 +8,7 @@
 
 use crate::config::Value::{self, Chosen, Fixed, Switch};
 use crate::config::{load, set_qt, set_qt_on};
-use crate::files::{parent, write};
+use crate::files::{parent, write, At};
 use crate::gamepad::Kind;
 use crate::launch::{bytes, Command, Error, Launch, Pad, CATALOG_OR_PACKAGE};
 use crate::program;
@@ -233,7 +233,7 @@ fn set_storage(ini: &mut Ini, folder: &Path) -> io::Result<()> {
     let section = "Data%20Storage";
     set_qt_on(ini, section, "use_custom_storage", true);
     for (key, name) in [("nand_directory", "nand/"), ("sdmc_directory", "sdmc/")] {
-        let folder = folder.join(name);
+        let folder = folder.at(name);
         fs::create_dir_all(&folder)?; // Azahar only takes those that exist
         set_qt(ini, section, key, bytes(&folder));
     }
@@ -241,11 +241,11 @@ fn set_storage(ini: &mut Ini, folder: &Path) -> io::Result<()> {
 }
 
 fn write_files(launch: &Launch, settings: &Path, saves: &Path) -> io::Result<()> {
-    let file = &settings.join("qt-config.ini");
+    let file = &settings.at("qt-config.ini");
     let mut ini = load(file);
     configure(launch, &mut ini);
     if cfg!(windows) {
-        set_storage(&mut ini, &saves.join("azahar-emu"))?;
+        set_storage(&mut ini, &saves.at("azahar-emu"))?;
     }
     fs::create_dir_all(saves)?;
     fs::create_dir_all(launch.paths.screenshots)?;
@@ -254,8 +254,8 @@ fn write_files(launch: &Launch, settings: &Path, saves: &Path) -> io::Result<()>
 
 pub fn start(launch: &Launch) -> Result<Command, Error> {
     let paths = &launch.paths;
-    let home = &paths.configs.join("azahar");
-    let saves = &paths.saves.join("3ds");
+    let home = &paths.configs.at("azahar");
+    let saves = &paths.saves.at("3ds");
     let shared = [
         home,
         saves,
@@ -265,7 +265,7 @@ pub fn start(launch: &Launch) -> Result<Command, Error> {
     ];
     let mut command = program::command(launch, "azahar", &["azahar", "azahar-qt"], &shared)
         .ok_or_else(|| Error::missing("Azahar", CATALOG_OR_PACKAGE))?;
-    let settings = program::settings_folder(&command, home.join("azahar-emu"), "user/config");
+    let settings = program::settings_folder(&command, home.at("azahar-emu"), "user/config");
     write_files(launch, &settings, saves).map_err(|error| Error::cannot_write("Azahar", &error))?;
 
     command.add([bytes(launch.rom)]);

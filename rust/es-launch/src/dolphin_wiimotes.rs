@@ -10,6 +10,7 @@ use crate::dolphin_pads::{
     devices, name, set_rumble, set_stick, DIRECTIONS, LEFT_STICK, RIGHT_STICK,
 };
 use crate::dolphin_profiles;
+use crate::files::At;
 use crate::gamepad::Control;
 use crate::launch::Launch;
 use es_utils::ini::Ini;
@@ -120,7 +121,7 @@ pub fn configure(launch: &Launch, user: &Path, ini: &mut Ini) {
     let is_emulated = is_emulated(launch);
     let mode = launch.settings.text("controller_mode", "");
     let has_profiles = mode.is_empty() && launch.settings.is_on("use_pad_profiles", false);
-    let profiles = user.join("Profiles/Wiimote");
+    let profiles = user.at("Profiles/Wiimote");
     let devices = devices(launch);
     for player in 0..4 {
         let remote = format!("Wiimote{}", player + 1);

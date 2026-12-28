@@ -7,7 +7,7 @@
 //! An option `mupen64plus.<section>.<key>` of ES sets any key of the configuration.
 
 use crate::config::{section, set_keys};
-use crate::files::{parent, write};
+use crate::files::{parent, write, At};
 use crate::launch::{bytes, Command, Error, Launch, Reason};
 use crate::mupen64plus_pads;
 use crate::program;
@@ -73,7 +73,7 @@ fn configure(launch: &Launch, home: &Path, saves: &Path, ini: &mut Ini) {
     configure_video(launch, ini);
 
     let has_disk = launch.system_name == b"n64dd";
-    let rom = launch.paths.bios.join("64DD_IPL.bin");
+    let rom = launch.paths.bios.at("64DD_IPL.bin");
     section(ini, "64DD")
         .set("IPL-ROM", if has_disk { bytes(&rom) } else { b"" })
         .set("Disk", "");
@@ -154,7 +154,7 @@ fn configure_video(launch: &Launch, ini: &mut Ini) {
 }
 
 fn write_files(launch: &Launch, home: &Path, saves: &Path) -> io::Result<()> {
-    let file = &home.join("mupen64plus.cfg");
+    let file = &home.at("mupen64plus.cfg");
     let mut ini = Ini::parse(&fs::read(file).unwrap_or_default());
     configure(launch, home, saves, &mut ini);
     fs::create_dir_all(saves)?;
@@ -164,8 +164,8 @@ fn write_files(launch: &Launch, home: &Path, saves: &Path) -> io::Result<()> {
 
 pub fn start(launch: &Launch) -> Result<Command, Error> {
     let paths = &launch.paths;
-    let home = &paths.configs.join("mupen64plus");
-    let saves = &paths.saves.join("n64");
+    let home = &paths.configs.at("mupen64plus");
+    let saves = &paths.saves.at("n64");
     let shared = [
         home,
         saves,

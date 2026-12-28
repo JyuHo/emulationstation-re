@@ -6,7 +6,7 @@
 //! The picture and the sound of `RetroArch`: the driver, the shape, the shader and the decoration.
 
 use crate::cores::Core;
-use crate::files::{parent, split_name, write};
+use crate::files::{parent, split_name, write, At};
 use crate::launch::{bytes, Launch};
 use crate::retroarch::find_file;
 use crate::retroarch_config::{Config, Cutout};
@@ -162,7 +162,7 @@ fn overlay_file(launch: &Launch, decoration: &Path) -> Option<PathBuf> {
     if split_name(decoration).1 == b".cfg" {
         return Some(decoration.into());
     }
-    let file = launch.paths.configs.join("retroarch/decoration.cfg");
+    let file = launch.paths.configs.at("retroarch/decoration.cfg");
     let text = [
         b"overlays = 1\noverlay0_overlay = \"",
         bytes(decoration),

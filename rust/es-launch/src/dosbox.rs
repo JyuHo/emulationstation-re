@@ -9,7 +9,7 @@
 //! The scripts of the game can read `WORKDIR`, `RESDIR` (the folder of `DOSBox` in the configurations of ES, for what
 //! the games share), `RESCONF` (its `dosbox-staging.conf`), `GAMECFG`, `GAMECONF` and `GAMEBAT`, as with Batocera.
 
-use crate::files::{game_folder, list, name};
+use crate::files::{game_folder, list, name, At};
 use crate::launch::{bytes, Command, Error, Launch};
 use crate::program;
 use std::path::{Path, PathBuf};
@@ -32,7 +32,7 @@ fn add_set(command: &mut Command, variable: &str, value: &[u8]) {
 
 pub fn start(launch: &Launch) -> Result<Command, Error> {
     let game = game_folder(launch.rom);
-    let resources = &launch.paths.configs.join("dosbox");
+    let resources = &launch.paths.configs.at("dosbox");
     let names = ["dosbox-staging", "dosbox"];
     let mut command = program::command(launch, "dosbox_staging", &names, &[resources, game])
         .ok_or_else(|| {
