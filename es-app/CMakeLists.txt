@@ -1611,6 +1611,12 @@ set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
 # libvlc5 brings no plugin: vlc-plugin-base holds the MP4 demuxer and the H.264 decoder of the
 # video previews. shlibdeps appends the libraries ES links to.
 set(CPACK_DEBIAN_PACKAGE_DEPENDS "vlc-plugin-base")
+# SDL loads the graphics library when ES starts, so shlibdeps does not see it
+if(GLES3)
+    string(APPEND CPACK_DEBIAN_PACKAGE_DEPENDS ", libegl1, libgles2")
+else()
+    string(APPEND CPACK_DEBIAN_PACKAGE_DEPENDS ", libegl1, libgl1, libopengl0")
+endif()
 # The same for RPM Fusion: vlc-plugin-ffmpeg holds the decoder and pulls the base plugins.
 set(CPACK_RPM_PACKAGE_REQUIRES "vlc-plugin-ffmpeg")
 set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS_PRIVATE_DIRS "${CMAKE_BINARY_DIR}/es-launcher") # libes-launcher.so ships in the package
