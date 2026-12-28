@@ -154,6 +154,7 @@ private:
 	void updateColors();
 	void updateRoundCorners();
 	bool watchTextureLoading();
+	void forgetLoadingTexture();
 
 	void fadeIn(bool textureLoaded);
 
