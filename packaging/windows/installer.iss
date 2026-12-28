@@ -388,10 +388,11 @@ begin
   Result := (Inner = Outer) or (Copy(Inner, 1, Length(Outer) + 1) = Outer + '\');
 end;
 
-{ Never deletes a drive, Windows or the folder of ES, even if it was chosen for the games }
+{ Never deletes a drive, Windows, the folders of the user or the folder of ES, even if it was chosen for the games.
+  Inno Setup has no {userprofile} constant: GetEnv reads USERPROFILE. }
 function SafeDataFolder(const Folder: String): Boolean;
 var
-  Trimmed: String;
+  Trimmed, Profile: String;
 begin
   Result := False;
   Trimmed := RemoveBackslashUnlessRoot(Folder);
@@ -406,9 +407,28 @@ begin
     exit;
   if IsSameOrInside(ExpandConstant('{pf}'), Folder) then
     exit;
-  if IsSameOrInside(ExpandConstant('{userprofile}'), Folder) then
+  if IsSameOrInside(ExpandConstant('{pf32}'), Folder) then
+    exit;
+  if IsSameOrInside(ExpandConstant('{commonpf}'), Folder) then
+    exit;
+  if IsSameOrInside(ExpandConstant('{commonpf32}'), Folder) then
+    exit;
+  if IsSameOrInside(ExpandConstant('{commonappdata}'), Folder) then
+    exit;
+  if IsSameOrInside(ExpandConstant('{userappdata}'), Folder) then
+    exit;
+  if IsSameOrInside(ExpandConstant('{localappdata}'), Folder) then
+    exit;
+  if IsSameOrInside(ExpandConstant('{userdocs}'), Folder) then
+    exit;
+  if IsSameOrInside(ExpandConstant('{userdesktop}'), Folder) then
+    exit;
+  if IsSameOrInside(ExpandConstant('{commondesktop}'), Folder) then
     exit;
   if IsSameOrInside(ExpandConstant('{app}'), Folder) then
+    exit;
+  Profile := GetEnv('USERPROFILE');
+  if (Profile <> '') and IsSameOrInside(Profile, Folder) then
     exit;
   Result := True;
 end;
