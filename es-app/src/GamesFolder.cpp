@@ -9,7 +9,7 @@ using Utils::RustText::view;
 
 EsGamePlaces GamesFolder::places()
 {
-	return { view(Paths::getHomePath()), view(Paths::getChosenRomsPath()) };
+	return { view(Paths::getHomePath()), view(Paths::getChosenRomsPath()), view(Paths::getDefaultRomsPath()) };
 }
 
 std::string GamesFolder::ofSystem(const std::string& written)

@@ -26,7 +26,7 @@ static void useConsole()
 // VLC cannot find its plugins by itself
 static void findVideoPlugins()
 {
-	const std::string plugins = Utils::FileSystem::getParent(PathsSystem::program(".")) + "/libs/vlc";
+	const std::string plugins = Utils::FileSystem::getParent(PathsSystem::program(".")) + "/runtime/libs/vlc";
 	if (std::getenv("VLC_PLUGIN_PATH") == nullptr && Utils::FileSystem::isDirectory(plugins))
 		Utils::setEnvironment("VLC_PLUGIN_PATH", plugins);
 }

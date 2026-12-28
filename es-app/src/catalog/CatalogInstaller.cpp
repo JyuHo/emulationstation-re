@@ -29,11 +29,11 @@ std::string CatalogInstaller::catalogUrl()
 
 std::string CatalogInstaller::emulatorsPath()
 {
-	return Paths::getDataPath() + "/emulators";
+	return Paths::getEmulatorsPath();
 }
 std::string CatalogInstaller::coresPath()
 {
-	return Paths::getDataPath() + "/cores";
+	return Paths::getCoresPath();
 }
 std::string CatalogInstaller::installedPath()
 {

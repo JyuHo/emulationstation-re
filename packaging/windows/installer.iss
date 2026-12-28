@@ -100,8 +100,10 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"
 Name: "visualcpp"; Description: "{cm:VisualCpp}"; Check: LacksVisualCpp
 
 [InstallDelete]
-; the libraries of the last version, that the new one may not have
+; the files of the last version, that the new one may not have; the old flat folders are replaced by runtime\
+Type: filesandordirs; Name: "{app}\runtime"
 Type: filesandordirs; Name: "{app}\libs"
+Type: filesandordirs; Name: "{app}\data"
 
 [Files]
 Source: "{#Program}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -137,10 +139,10 @@ end;
 function FolderName(Index: Integer): String;
 begin
   case Index of
-    0: Result := 'ROMs';
-    1: Result := 'bios';
+    0: Result := 'library\roms';
+    1: Result := 'library\bios';
   else
-    Result := 'saves';
+    Result := 'library\saves';
   end;
 end;
 
@@ -430,6 +432,9 @@ begin
     exit;
   if IsSameOrInside(ExpandConstant('{app}'), Folder) then
     exit;
+  { runtime\ is the program's folder, never the data of the user }
+  if IsSameOrInside(Folder, ExpandConstant('{app}\runtime')) then
+    exit;
   Profile := GetEnv('USERPROFILE');
   if (Profile <> '') and IsSameOrInside(Profile, Folder) then
     exit;
@@ -500,8 +505,8 @@ var
 begin
   if CurUninstallStep <> usPostUninstall then
     exit;
-  Games := AppFolders('ROMs|bios|saves|screenshots|gamelists|collections') + ChosenGameFolders(SettingsText);
-  AskToDelete('RemoveSettings', AppFolders('emulators|cores|config|themes|music|sounds|shaders|decorations|videofilters'));
+  Games := AppFolders('library') + ChosenGameFolders(SettingsText);
+  AskToDelete('RemoveSettings', AppFolders('config|emulators|media'));
   AskToDelete('RemoveGames', Games);
   RemoveDir(ExpandConstant('{app}'));
 end;

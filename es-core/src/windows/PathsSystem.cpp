@@ -1,5 +1,6 @@
-// The folders of Windows: everything is with emulationstation.exe, as in C:/ES-RE, and can be moved with
-// it. If ES cannot write there, as in C:/Program Files, it uses the folders of the user.
+// The folders of Windows: when the folder of emulationstation.exe is writable, as in C:/ES-RE, ES is portable and
+// keeps everything there: config, library (games, saves, BIOS...), emulators, media and runtime. If ES cannot write
+// there, as in C:/Program Files, it uses the folders of the user.
 #include "PathsSystem.h"
 
 #include "utils/FileSystemUtil.h"
@@ -20,6 +21,12 @@ namespace
 		const wchar_t* value = _wgetenv(var);
 		return value != nullptr && value[0] != 0 ? Utils::FileSystem::getGenericPath(Windows::toUtf8(value)) : fallback;
 	}
+
+	// The folders of the user when the portable layout does not apply: media, emulators and cores are in data
+	PathsSystem::UserFolders userDataFolders(const std::string& config, const std::string& data, const std::string& cache, const std::string& state, const std::string& games)
+	{
+		return { config, data, cache, state, data, data + "/emulators", data + "/cores", games };
+	}
 }   // namespace
 
 std::string PathsSystem::program(const std::string& command)
@@ -32,7 +39,7 @@ std::string PathsSystem::program(const std::string& command)
 
 std::string PathsSystem::filesFolder(const std::string& programFolder)
 {
-	const std::string data = programFolder + "/data";
+	const std::string data = programFolder + "/runtime/data";
 	return Utils::FileSystem::isDirectory(data) ? data : programFolder;
 }
 
@@ -44,13 +51,14 @@ std::string PathsSystem::home()
 PathsSystem::UserFolders PathsSystem::userFolders(const std::string& home, bool isHomeChosen)
 {
 	if (isHomeChosen)
-		return { home + APP + "/config", home + APP + "/data", home + APP + "/cache", home + APP + "/state" };
+		return userDataFolders(home + APP + "/config", home + APP + "/data", home + APP + "/cache", home + APP + "/state", home + "/ROMs");
 
 	if (const std::string& own = Windows::portableFolder(); !own.empty())
-		return { own + "/config", own, own + "/config/cache", own + "/config" };
+		return { own + "/config", own + "/library", own + "/config/cache", own + "/config",
+			own + "/media", own + "/emulators/standalone", own + "/emulators/cores", own + "/library/roms" };
 
 	const std::string local = folder(L"LOCALAPPDATA", home + "/AppData/Local") + APP;
-	return { folder(L"APPDATA", home + "/AppData/Roaming") + APP, local + "/data", local + "/cache", local + "/state" };
+	return userDataFolders(folder(L"APPDATA", home + "/AppData/Roaming") + APP, local + "/data", local + "/cache", local + "/state", home + "/ROMs");
 }
 
 std::string PathsSystem::runtimeFolder(const std::string& state)

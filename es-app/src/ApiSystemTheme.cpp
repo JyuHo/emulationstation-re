@@ -136,7 +136,7 @@ std::pair<std::string, int> ApiSystem::installBatoceraTheme(std::string thname, 
 		if (installFolder.empty())
 			installFolder = Paths::getThemesPath();
 		if (installFolder.empty())
-			installFolder = Paths::getDataPath() + "/themes";
+			installFolder = Paths::getMediaPath() + "/themes";
 
 		std::string themeFileName = Utils::FileSystem::getFileName(theme.url);
 		std::string extractionDirectory = installFolder + "/.tmp";
@@ -200,7 +200,7 @@ std::pair<std::string, int> ApiSystem::uninstallBatoceraTheme(std::string thname
 		if (installFolder.empty())
 			installFolder = Paths::getThemesPath();
 		if (installFolder.empty())
-			installFolder = Paths::getDataPath() + "/themes";
+			installFolder = Paths::getMediaPath() + "/themes";
 
 		std::string themeFileName = Utils::FileSystem::getFileName(theme.url);
 

@@ -253,6 +253,7 @@ pub mod window;
 #[cfg(windows)]
 pub mod windows_game;
 pub mod windows_input;
+pub mod windows_layout;
 pub mod written;
 pub mod xbox;
 pub mod xml;

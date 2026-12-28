@@ -61,10 +61,16 @@ std::string PathsSystem::home()
 
 PathsSystem::UserFolders PathsSystem::userFolders(const std::string& home, bool isHomeChosen)
 {
-	return { userFolder("XDG_CONFIG_HOME", home, ".config", isHomeChosen),
-		userFolder("XDG_DATA_HOME", home, ".local/share", isHomeChosen),
-		userFolder("XDG_CACHE_HOME", home, ".cache", isHomeChosen),
-		userFolder("XDG_STATE_HOME", home, ".local/state", isHomeChosen) };
+	UserFolders folders;
+	folders.config = userFolder("XDG_CONFIG_HOME", home, ".config", isHomeChosen);
+	folders.data = userFolder("XDG_DATA_HOME", home, ".local/share", isHomeChosen);
+	folders.cache = userFolder("XDG_CACHE_HOME", home, ".cache", isHomeChosen);
+	folders.state = userFolder("XDG_STATE_HOME", home, ".local/state", isHomeChosen);
+	folders.media = folders.data;
+	folders.emulators = folders.data + "/emulators";
+	folders.cores = folders.data + "/cores";
+	folders.games = home + "/ROMs";
+	return folders;
 }
 
 std::string PathsSystem::runtimeFolder(const std::string& /*state*/)

@@ -943,6 +943,7 @@ if(WIN32)
     list(APPEND ES_SOURCES
         ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/ApiSystemWindows.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/RegistryValue.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/WindowsLayout.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/SystemInformationGraphics.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/SystemInformationValues.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/bezel/BezelPicture.cpp
@@ -951,11 +952,11 @@ if(WIN32)
         ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/updates/SelfUpdateInstall.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/updates/UpdateInstallerHelper.cpp)
     enable_language(RC)
-    # Windows then looks for the libraries in libs/, that packaging/windows/gather.sh fills
-    option(ES_LIBS_FOLDER "Windows: the libraries are in libs/, not next to ES" OFF)
+    # Windows then looks for the libraries in runtime/, where packaging/windows/gather.sh puts them with runtime.manifest
+    option(ES_LIBS_FOLDER "Windows: the libraries are in runtime/, not next to ES" OFF)
     if(ES_LIBS_FOLDER)
         set(ES_LIBS_DEPENDENCY "  <dependency><dependentAssembly>
-    <assemblyIdentity type=\"win32\" name=\"libs\" version=\"1.0.0.0\"/>
+    <assemblyIdentity type=\"win32\" name=\"runtime\" version=\"1.0.0.0\"/>
   </dependentAssembly></dependency>\n")
     endif()
     set(ES_MANIFEST ${CMAKE_CURRENT_BINARY_DIR}/emulationstation.manifest)

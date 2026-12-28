@@ -33,8 +33,8 @@ if ($help.ExitCode -ne 0 -or -not (Select-String -Quiet 'EmulationStation' help.
 
 # The archives of the emulators, as .7z, in a folder with an accent. Only with the libraries that ES has.
 New-Item -ItemType Directory -Force "$userHome\out" | Out-Null
-& screen-test\libs\bsdtar.exe --format 7zip -cf "$userHome\test.7z" help.txt
-& screen-test\libs\bsdtar.exe -xf "$userHome\test.7z" -C "$userHome\out"
+& screen-test\runtime\libs\bsdtar.exe --format 7zip -cf "$userHome\test.7z" help.txt
+& screen-test\runtime\libs\bsdtar.exe -xf "$userHome\test.7z" -C "$userHome\out"
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path "$userHome\out\help.txt")) { throw 'An archive cannot be extracted' }
 
 $common = "--home `"$userHome`" --windowed --resolution 1280 720 --debug"
@@ -87,8 +87,19 @@ if (Test-Path screen-test\config) { throw 'ES wrote in a protected folder' }
 
 # Else everything is with the program. Two games that do nothing, to see the theme.
 foreach ($game in 'nes\Un été.nes', 'megadrive\Game.md') {
-    New-Item -ItemType File -Force "screen-test\ROMs\$game" | Out-Null
+    New-Item -ItemType File -Force "screen-test\library\roms\$game" | Out-Null
 }
+
+# The folders of the former flat layout are moved at startup, and a conflicting file keeps both copies.
+# The chosen games folder points to the former ROMs folder: it must follow the new one.
+New-Item -ItemType Directory -Force screen-test\ROMs\nes, screen-test\saves\snes, screen-test\library\saves\snes, screen-test\decorations\mine, screen-test\emulators\a, screen-test\cores | Out-Null
+New-Item -ItemType File -Force screen-test\ROMs\nes\Old.nes | Out-Null
+Set-Content screen-test\saves\old.srm, screen-test\saves\snes\same.srm, screen-test\decorations\mine\readme.txt, screen-test\emulators\a\a.exe, screen-test\cores\core.so 'former'
+Set-Content screen-test\library\saves\snes\same.srm 'current'
+$testRoot = (Resolve-Path screen-test).Path.Replace('\', '/')
+New-Item -ItemType Directory -Force screen-test\config | Out-Null
+[IO.File]::WriteAllText("$testRoot/config/es_settings.cfg", '<config><string name="RomsFolder" value="' + $testRoot + '/ROMs" /></config>')
+
 Show-FirstScreen first-screen 20 splash.avif { param($es) $null = $es.CloseMainWindow() }
 $logs = Find-Logs
 foreach ($splash in 'splash.webp', 'splash.avif') {
@@ -99,4 +110,9 @@ if ($unread) { throw "A picture cannot be read: $($unread[0].Line)" }
 $log = 'screen-test\config\es_log.txt'
 Get-Content $log | Write-Host
 if (Select-String -Quiet 'No systems found' $log) { throw 'ES did not find the games' }
+if (Select-String -Quiet 'RomsFolder' 'screen-test\config\es_settings.cfg') { throw 'The former default games folder was not cleared' }
+if (-not (Select-String -Quiet 'WindowsLayout: RomsFolder follows the usual folder again' $log)) { throw 'The migration of the settings was not logged' }
+if ((Test-Path screen-test\ROMs) -or (Test-Path screen-test\decorations) -or (Test-Path screen-test\cores) -or (Test-Path screen-test\emulators\a) -or -not (Test-Path screen-test\library\roms\nes\Old.nes) -or -not (Test-Path screen-test\media\decorations\mine\readme.txt) -or -not (Test-Path screen-test\library\saves\old.srm) -or -not (Test-Path screen-test\emulators\standalone\a\a.exe) -or -not (Test-Path screen-test\emulators\cores\core.so)) { throw 'The former folders were not moved' }
+if (((Get-Content screen-test\saves\snes\same.srm -Raw).Trim() -ne 'former') -or ((Get-Content screen-test\library\saves\snes\same.srm -Raw).Trim() -ne 'current')) { throw 'A conflicting file was overwritten' }
+if (-not (Select-String -Quiet 'WindowsLayout: saves -> library/saves' $log)) { throw 'The conflicting file was not logged' }
 Get-ChildItem -Directory screen-test | ForEach-Object { Write-Host "folder $($_.Name)" }

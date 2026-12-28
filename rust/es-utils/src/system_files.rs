@@ -117,6 +117,7 @@ mod tests {
             let places = Places {
                 home: b"/home/me",
                 chosen: b"/home/me/disk",
+                usual: b"/home/me/ROMs",
             };
             check(system, &places, needs_folder, |_| exists, || false)
         };
@@ -129,5 +130,22 @@ mod tests {
         }
         system.command = b"";
         assert_eq!(verdict(&system, true, true), Verdict::Incomplete);
+
+        let portable = Places {
+            home: b"/app",
+            chosen: b"",
+            usual: b"/app/library/roms",
+        };
+        system.folder = b"/app/library/roms/nes";
+        system.command = b"play";
+        assert_eq!(
+            check(&system, &portable, true, |_| false, || false),
+            Verdict::MakeFolder
+        );
+        system.folder = b"/other/roms/nes";
+        assert_eq!(
+            check(&system, &portable, true, |_| false, || false),
+            Verdict::NoFolder
+        );
     }
 }
