@@ -1250,13 +1250,19 @@ if(ES_TESTS)
     target_link_libraries(es-rust-installer-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-installer-parity-tests COMMAND es-rust-installer-parity-tests)
 
-    # The tools of the desktop are those of Linux
+    # The tools of the desktop and /proc are those of Linux
     if(NOT WIN32)
         add_executable(es-rust-control-center-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/control_center_parity_tests.cpp)
         target_include_directories(es-rust-control-center-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
             ${CMAKE_SOURCE_DIR}/es-core/src)
         target_link_libraries(es-rust-control-center-parity-tests PRIVATE es-rust)
         add_test(NAME es-rust-control-center-parity-tests COMMAND es-rust-control-center-parity-tests)
+
+        add_executable(es-rust-game-processes-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/game_processes_parity_tests.cpp)
+        target_include_directories(es-rust-game-processes-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+            ${CMAKE_SOURCE_DIR}/es-core/src)
+        target_link_libraries(es-rust-game-processes-parity-tests PRIVATE es-rust)
+        add_test(NAME es-rust-game-processes-parity-tests COMMAND es-rust-game-processes-parity-tests)
     endif()
 
     add_executable(es-rust-launch-command-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/launch_command_parity_tests.cpp)

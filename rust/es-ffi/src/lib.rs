@@ -54,6 +54,7 @@ mod game_id;
 mod game_medias;
 mod game_name;
 mod game_order;
+mod game_processes;
 mod game_properties;
 mod game_scan;
 mod game_tree;
