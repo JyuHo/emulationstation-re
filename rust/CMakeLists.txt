@@ -161,6 +161,16 @@ if(ES_TESTS)
     target_link_libraries(es-rust-zip-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-zip-parity-tests COMMAND es-rust-zip-parity-tests)
 
+    add_executable(es-rust-game-hashes-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/game_hashes_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/ZipFile.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-game-hashes-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-game-hashes-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-game-hashes-parity-tests COMMAND es-rust-game-hashes-parity-tests)
+
     add_executable(es-rust-disk-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/disk_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/FileSystemDisk.cpp
