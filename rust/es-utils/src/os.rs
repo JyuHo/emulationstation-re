@@ -49,6 +49,12 @@ mod tests {
         assert!(modified > 1_700_000_000 && changed >= modified);
         assert!(!Path::new(OsStr::from_bytes(b"\xFF")).exists());
         drop(opened);
+        // the link goes away without what it shows
+        let link = folder.join("link");
+        link_folder(&folder.join("é"), &link).unwrap();
+        fs::write(link.join("seen"), "").unwrap();
+        remove_file(&link).unwrap();
+        assert!(link.symlink_metadata().is_err() && folder.join("é/seen").is_file());
         fs::remove_dir_all(&folder).unwrap();
     }
 }

@@ -6,7 +6,7 @@
 //! The BIOS of `DuckStation`, one for each region of the console.
 
 use crate::config::section;
-use crate::files::list;
+use crate::files::{list, At};
 use crate::launch::{bytes, Error, Launch, Reason};
 use es_utils::ini::Ini;
 use es_utils::os::OsStrExt;
@@ -76,7 +76,7 @@ fn find(folder: &Path) -> Option<[Option<Vec<u8>>; 3]> {
 pub fn configure(launch: &Launch, ini: &mut Ini) -> Result<(), Error> {
     let settings = &launch.settings;
     let usual = launch.paths.bios;
-    let folders = [usual, &usual.join("psx")];
+    let folders = [usual, &usual.at("psx")];
     let mut found = folders
         .iter()
         .filter_map(|folder| Some((folder, find(folder)?)));

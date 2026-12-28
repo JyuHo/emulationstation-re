@@ -36,6 +36,14 @@ namespace GamePads
 		return found >= 0 ? ids[found] : 0;
 	}
 
+	std::string mapping(SDL_JoystickID id)
+	{
+		char* found = SDL_IsGamepad(id) ? SDL_GetGamepadMappingForID(id) : nullptr;
+		const std::string text = found != nullptr ? found : "";
+		SDL_free(found);
+		return text;
+	}
+
 	int state(SDL_Joystick* joystick, int kind, int id)
 	{
 		switch (static_cast<InputBinding::Type>(kind))

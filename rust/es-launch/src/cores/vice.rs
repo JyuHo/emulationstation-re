@@ -7,6 +7,7 @@
 
 use crate::cores::Value::{Auto, Chosen, Fixed, Same};
 use crate::cores::{enabled, set_all, Core, Value, USUAL};
+use crate::files::At;
 use crate::launch::Launch;
 use crate::retroarch_config::Config;
 
@@ -17,9 +18,9 @@ fn set_fast_disks(launch: &Launch, config: &mut Config, computer: &[&str]) {
         "JiffyDOS_1571_repl310654.bin",
         "JiffyDOS_1581.bin",
     ];
-    let folder = launch.paths.bios.join("vice");
+    let folder = launch.paths.bios.at("vice");
     let mut files = drives.iter().chain(computer);
-    let is_complete = files.all(|file| folder.join(file).exists());
+    let is_complete = files.all(|file| folder.at(file).exists());
     config.set("vice_jiffydos", enabled(is_complete));
 }
 

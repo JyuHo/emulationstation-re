@@ -1,7 +1,5 @@
 #include "utils/Platform.h"
 
-#include "Log.h"
-
 namespace Utils
 {
 	namespace Platform
@@ -19,13 +17,6 @@ namespace Utils
 		    : ProcessStartInfo()
 		{
 			command = cmd;
-		}
-
-		// TODO: the games cannot be started on Windows yet
-		int ProcessStartInfo::run() const
-		{
-			LOG(LogError) << "Not on Windows yet: " << command;
-			return 1;
 		}
 	}   // namespace Platform
 }   // namespace Utils

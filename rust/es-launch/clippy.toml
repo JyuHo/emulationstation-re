@@ -1,0 +1,3 @@
+disallowed-methods = [
+    { path = "std::path::Path::join", reason = "it writes the separator of Windows: use `At::at`" },
+]

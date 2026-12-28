@@ -5,7 +5,7 @@
 
 //! `ScummVM`. A game is a folder, with a `.scummvm` file that has the identifier of the game, or its name.
 
-use crate::files::{game_folder, list, split_name, write};
+use crate::files::{game_folder, list, split_name, write, At};
 use crate::launch::{bytes, Command, Error, Launch};
 use crate::program;
 use es_utils::ini::Ini;
@@ -62,14 +62,14 @@ fn configure(file: &Path, folders: [&Path; 2]) -> io::Result<()> {
 pub fn start(launch: &Launch) -> Result<Command, Error> {
     let game = game_folder(launch.rom);
     let paths = &launch.paths;
-    let home = &paths.configs.join("scummvm");
-    let saves = &paths.saves.join("scummvm");
-    let extra = &paths.bios.join("scummvm").join("extra");
+    let home = &paths.configs.at("scummvm");
+    let saves = &paths.saves.at("scummvm");
+    let extra = &paths.bios.at("scummvm").at("extra");
     let shared = [home, saves, extra, paths.screenshots, game];
     let mut command = program::command(launch, "scummvm", &["scummvm"], &shared)
         .ok_or_else(|| Error::missing("ScummVM", "with your package manager (scummvm)"))?;
 
-    let configuration = &home.join("scummvm.ini");
+    let configuration = &home.at("scummvm.ini");
     configure(configuration, [extra, saves])
         .map_err(|error| Error::cannot_write("ScummVM", &error))?;
 
@@ -109,7 +109,7 @@ pub fn start(launch: &Launch) -> Result<Command, Error> {
 
     let first = launch.pads.iter().find(|pad| pad.player == 1);
     let joystick = first.map_or(0, |pad| pad.index.max(0));
-    command.add_joined(&[b"--logfile=", bytes(&home.join("scummvm.log"))]);
+    command.add_joined(&[b"--logfile=", bytes(&home.at("scummvm.log"))]);
     command.add([format!("--joystick={joystick}")]);
     command.add_joined(&[b"--screenshotspath=", bytes(paths.screenshots)]);
     command.add_joined(&[b"--extrapath=", bytes(extra)]);

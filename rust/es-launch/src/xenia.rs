@@ -8,7 +8,7 @@
 //! A `.xbox360` file is a list: its first line is the path of the game, from the folder of the list.
 
 use crate::config::section;
-use crate::files::{name, parent, split_name, write};
+use crate::files::{name, parent, split_name, write, At};
 use crate::launch::{bytes, path, Command, Error, Launch, Reason, CATALOG};
 use crate::program;
 use es_utils::ini::Ini;
@@ -23,13 +23,15 @@ enum Kind {
     Text(&'static str, &'static str),
     Switch(&'static str, bool),
     Folder(fn(&Launch) -> PathBuf),
+    /// The folder where Xenia finds this file
+    Data,
     /// From the rate of the console: "50hz", "60hz" or "uncapped"
     Rate(fn(&[u8]) -> bool),
     /// True when the vertical synchronization is off
     WithoutSync,
 }
 
-use Kind::{Fixed, Folder, Plain, Rate, Switch, Text, WithoutSync};
+use Kind::{Data, Fixed, Folder, Plain, Rate, Switch, Text, WithoutSync};
 
 /// Each section with its keys
 const SETTINGS: &[(&str, &[(&str, Kind)])] = &[
@@ -175,7 +177,7 @@ const SETTINGS: &[(&str, &[(&str, Kind)])] = &[
     (
         "Storage",
         &[
-            ("storage_root", Folder(data)),
+            ("storage_root", Data),
             ("content_root", Folder(saves)),
             ("cache_root", Folder(cache)),
             ("mount_scratch", Fixed("true")),
@@ -201,16 +203,12 @@ const SETTINGS: &[(&str, &[(&str, Kind)])] = &[
     ),
 ];
 
-fn data(launch: &Launch) -> PathBuf {
-    launch.paths.configs.join("xenia-edge").join("Xenia")
-}
-
 fn saves(launch: &Launch) -> PathBuf {
-    launch.paths.saves.join("xbox360")
+    launch.paths.saves.at("xbox360")
 }
 
 fn cache(launch: &Launch) -> PathBuf {
-    launch.paths.cache.join("xenia-edge")
+    launch.paths.cache.at("xenia-edge")
 }
 
 /// The game that a list gives
@@ -226,7 +224,7 @@ fn game(rom: &Path) -> Result<PathBuf, Error> {
     while let [b'/' | b' ', rest @ ..] = line {
         line = rest;
     }
-    let game = parent(rom).join(path(line));
+    let game = parent(rom).at(path(line));
     if line.is_empty() || !game.exists() {
         let message = [
             b"The game named in ",
@@ -240,7 +238,7 @@ fn game(rom: &Path) -> Result<PathBuf, Error> {
     Ok(game)
 }
 
-fn configure(launch: &Launch, ini: &mut Ini) {
+fn configure(launch: &Launch, data: &Path, ini: &mut Ini) {
     let settings = &launch.settings;
     let rate = settings.text("xenia_edge_guest_refresh_rate", "60hz");
     for (name, keys) in SETTINGS {
@@ -251,6 +249,7 @@ fn configure(launch: &Launch, ini: &mut Ini) {
                 Plain(name, usual) => section.set(key, settings.text(name, usual)),
                 Text(name, usual) => section.set_text(key, settings.text(name, usual)),
                 Switch(name, usual) => section.set_on(key, settings.is_on(name, *usual)),
+                Data => section.set_text(key, bytes(data)),
                 Folder(folder) => section.set_text(key, bytes(&folder(launch))),
                 Rate(is_on) => section.set_on(key, is_on(rate)),
                 WithoutSync => section.set_on(key, !settings.is_on("xenia_edge_vsync", true)),
@@ -259,26 +258,27 @@ fn configure(launch: &Launch, ini: &mut Ini) {
     }
 }
 
-fn write_files(launch: &Launch) -> io::Result<()> {
-    let data = data(launch);
-    let file = &data.join("xenia-edge.config.toml");
+fn write_files(launch: &Launch, data: &Path) -> io::Result<()> {
+    let file = &data.at("xenia-edge.config.toml");
     let mut ini = Ini::parse(&fs::read(file).unwrap_or_default());
-    configure(launch, &mut ini);
-    for folder in [saves(launch), cache(launch), data.join("patches")] {
+    configure(launch, data, &mut ini);
+    for folder in [saves(launch), cache(launch), data.at("patches")] {
         fs::create_dir_all(folder)?;
     }
-    write(file, &ini.to_text())
+    write(file, &ini.to_text())?;
+    program::make_portable(data)
 }
 
 pub fn start(launch: &Launch) -> Result<Command, Error> {
     launch.needs_x86_64("Xenia")?;
     let game = game(launch.rom)?;
-    let home = &launch.paths.configs.join("xenia-edge");
+    let home = &launch.paths.configs.at("xenia-edge");
     let shared = [home, &saves(launch), launch.paths.cache, parent(launch.rom)];
     let names = ["xenia_edge", "xenia-edge"];
     let mut command = program::command(launch, "xenia-edge", &names, &shared)
         .ok_or_else(|| Error::missing("Xenia Edge", CATALOG))?;
-    write_files(launch).map_err(|error| Error::cannot_write("Xenia", &error))?;
+    let data = program::settings_folder(&command, home.at("Xenia"), "");
+    write_files(launch, &data).map_err(|error| Error::cannot_write("Xenia", &error))?;
 
     command.add([bytes(&game)]);
     command.set_variable("XDG_DATA_HOME", bytes(home));

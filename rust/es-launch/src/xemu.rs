@@ -10,7 +10,7 @@
 //! for the next one.
 
 use crate::config::section;
-use crate::files::{parent, write};
+use crate::files::{parent, write, At};
 use crate::launch::{bytes, path, Command, Error, Launch, Reason, CATALOG_OR_PACKAGE};
 use crate::program;
 use es_utils::ini::Ini;
@@ -56,10 +56,10 @@ fn configure(launch: &Launch, saves: &Path, ini: &mut Ini) {
         .set_text("screenshot_dir", bytes(launch.paths.screenshots));
     section(ini, "sys").set_text("mem_limit", settings.text("xemu_memory", "64"));
     section(ini, "sys.files")
-        .set_text("bootrom_path", bytes(&bios.join(BOOT_ROM)))
-        .set_text("flashrom_path", bytes(&bios.join(flash_rom(launch))))
-        .set_text("hdd_path", bytes(&saves.join(HARD_DISK)))
-        .set_text("eeprom_path", bytes(&saves.join(EEPROM)))
+        .set_text("bootrom_path", bytes(&bios.at(BOOT_ROM)))
+        .set_text("flashrom_path", bytes(&bios.at(flash_rom(launch))))
+        .set_text("hdd_path", bytes(&saves.at(HARD_DISK)))
+        .set_text("eeprom_path", bytes(&saves.at(EEPROM)))
         .set_text("dvd_path", bytes(launch.rom));
     section(ini, "audio").set_on("use_dsp", on("xemu_use_dsp", false));
 
@@ -117,7 +117,7 @@ fn write_files(launch: &Launch, saves: &Path, file: &Path) -> io::Result<()> {
 
 /// Sets the language that the player chose. Without a file, or for an unknown language, nothing changes.
 fn set_language(launch: &Launch) {
-    let file = launch.paths.saves.join("xbox").join(EEPROM);
+    let file = launch.paths.saves.at("xbox").at(EEPROM);
     let _ = xbox::set_language(&file, launch.settings.text("xemu_language", "auto"));
 }
 
@@ -130,7 +130,7 @@ pub fn start(launch: &Launch) -> Result<Command, Error> {
     launch.needs_x86_64("xemu")?;
     let bios = launch.paths.bios;
     for file in [Path::new(BOOT_ROM), flash_rom(launch)] {
-        if !bios.join(file).is_file() {
+        if !bios.at(file).is_file() {
             return Err(missing_file(&[
                 b"The Xbox BIOS file ",
                 bytes(file),
@@ -141,14 +141,14 @@ pub fn start(launch: &Launch) -> Result<Command, Error> {
         }
     }
 
-    let home = &launch.paths.configs.join("xemu");
-    let saves = &launch.paths.saves.join("xbox");
+    let home = &launch.paths.configs.at("xemu");
+    let saves = &launch.paths.saves.at("xbox");
     let screenshots = launch.paths.screenshots;
     let shared = [home, saves, bios, screenshots, parent(launch.rom)];
     let mut command = program::command(launch, "xemu", &["xemu"], &shared)
         .ok_or_else(|| Error::missing("xemu", CATALOG_OR_PACKAGE))?;
 
-    let (blank, disk) = (&bios.join(HARD_DISK), &saves.join(HARD_DISK));
+    let (blank, disk) = (&bios.at(HARD_DISK), &saves.at(HARD_DISK));
     if !disk.is_file() {
         if !blank.is_file() {
             return Err(missing_file(&[
@@ -166,7 +166,7 @@ pub fn start(launch: &Launch) -> Result<Command, Error> {
         })?;
     }
     set_language(launch);
-    let file = &home.join("xemu.toml");
+    let file = &home.at("xemu.toml");
     write_files(launch, saves, file).map_err(|error| Error::cannot_write("xemu", &error))?;
 
     command.add([b"-config_path", bytes(file)]);

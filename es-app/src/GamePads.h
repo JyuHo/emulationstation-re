@@ -14,6 +14,9 @@ namespace GamePads
 	// one of this kind when they changed places.
 	SDL_JoystickID find(const es::launcher::Controller& pad, const SDL_JoystickID* ids, int count, bool inAnyPlace = false);
 
+	// What SDL knows of the pad, as in SDL_GAMECONTROLLERCONFIG. Empty when it does not know it
+	std::string mapping(SDL_JoystickID id);
+
 	// `kind` is the one of InputBinding::Type
 	int state(SDL_Joystick* joystick, int kind, int id);
 	bool isPressed(SDL_Joystick* joystick, const es::launcher::InputBinding& input);

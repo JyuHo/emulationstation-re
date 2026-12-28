@@ -1,6 +1,6 @@
-//! Helpers of EmulationStation-RE. No C++ here, and no unsafe code but in `os`: `es-ffi` does the bridging.
+//! Helpers of EmulationStation-RE. No C++ here, and no unsafe code but for Windows: `es-ffi` does the bridging.
 #![cfg_attr(unix, forbid(unsafe_code))]
-#![cfg_attr(windows, deny(unsafe_code))] // only `os::random` needs it
+#![cfg_attr(windows, deny(unsafe_code))] // only `os::random` and `windows_game` need it
 
 pub mod achievements;
 pub mod achievements_window;
@@ -180,6 +180,7 @@ pub mod settings_page;
 pub mod sha256;
 pub mod shaders;
 pub mod shared;
+pub mod shell_line;
 pub mod shown;
 pub mod side_panel;
 pub mod side_panel_drawing;
@@ -244,6 +245,8 @@ pub mod web_server;
 pub mod web_site;
 pub mod widget;
 pub mod window;
+#[cfg(windows)]
+pub mod windows_game;
 pub mod xbox;
 pub mod xml;
 pub mod xml_tree;

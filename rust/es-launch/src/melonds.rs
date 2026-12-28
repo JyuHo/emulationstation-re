@@ -7,7 +7,7 @@
 //! buttons of the first pad are given one by one.
 
 use crate::config::section;
-use crate::files::{parent, write};
+use crate::files::{parent, write, At};
 use crate::gamepad::{Input, Kind};
 use crate::launch::{bytes, Command, Error, Launch, CATALOG_OR_PACKAGE};
 use crate::program;
@@ -45,9 +45,9 @@ fn number(input: &Input) -> Option<i32> {
 
 fn configure(launch: &Launch, saves: &Path, ini: &mut Ini) {
     let settings = &launch.settings;
-    let bios = |file: &str| launch.paths.bios.join(file);
+    let bios = |file: &str| launch.paths.bios.at(file);
     let has_bios = BIOS.iter().all(|file| bios(file).is_file());
-    let saves_file = |name: &str| saves.join(name);
+    let saves_file = |name: &str| saves.at(name);
 
     section(ini, "")
         .set("MouseHide", "false")
@@ -157,17 +157,18 @@ fn configure_pad(launch: &Launch, ini: &mut Ini) {
 fn write_files(launch: &Launch, saves: &Path, file: &Path) -> io::Result<()> {
     let mut ini = Ini::parse(&fs::read(file).unwrap_or_default());
     configure(launch, saves, &mut ini);
-    fs::create_dir_all(saves.join("cheats"))?;
+    fs::create_dir_all(saves.at("cheats"))?;
     write(file, &ini.to_text())
 }
 
 pub fn start(launch: &Launch) -> Result<Command, Error> {
-    let home = &launch.paths.configs.join("melonds");
-    let saves = &launch.paths.saves.join("nds");
+    let home = &launch.paths.configs.at("melonds");
+    let saves = &launch.paths.saves.at("nds");
     let shared = [home, saves, launch.paths.bios, parent(launch.rom)];
     let mut command = program::command(launch, "melonds", &["melonDS", "melonds"], &shared)
         .ok_or_else(|| Error::missing("melonDS", CATALOG_OR_PACKAGE))?;
-    write_files(launch, saves, &home.join("melonDS/melonDS.toml"))
+    let settings = program::settings_folder(&command, home.at("melonDS"), "portable");
+    write_files(launch, saves, &settings.at("melonDS.toml"))
         .map_err(|error| Error::cannot_write("melonDS", &error))?;
 
     command.add([b"-f", bytes(launch.rom)]);

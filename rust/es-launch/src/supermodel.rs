@@ -7,7 +7,7 @@
 //! `Games.xml`, the list of the games that comes with it. Its keys of the keyboard stay next to the pads.
 
 use crate::config::{load, section};
-use crate::files::{parent, split_name, write};
+use crate::files::{parent, split_name, write, At};
 use crate::launch::{bytes, path, Command, Error, Launch, Reason};
 use crate::program;
 use es_utils::ini::Ini;
@@ -172,18 +172,18 @@ fn add_options(launch: &Launch, home: &Path, command: &mut Command) {
     if width > 0 && height > 0 {
         command.add([format!("-res={width},{height}")]);
     }
-    command.add_joined(&[b"-log-output=", bytes(&home.join("Supermodel.log"))]);
+    command.add_joined(&[b"-log-output=", bytes(&home.at("Supermodel.log"))]);
     command.add([bytes(launch.rom)]);
 }
 
 fn configure(launch: &Launch, home: &Path, saves: &Path, ini: &mut Ini) {
     let settings = &launch.settings;
     section(ini, "Global")
-        .set("AnalysisPath", bytes(&home.join("Analysis")))
-        .set("NVRAMPath", bytes(&saves.join("NVRAM")))
-        .set("SavesPath", bytes(&saves.join("Saves")))
+        .set("AnalysisPath", bytes(&home.at("Analysis")))
+        .set("NVRAMPath", bytes(&saves.at("NVRAM")))
+        .set("SavesPath", bytes(&saves.at("Saves")))
         .set("ScreenshotsPath", bytes(&screenshots(launch)))
-        .set("AssetsPath", bytes(&home.join("Assets")))
+        .set("AssetsPath", bytes(&home.at("Assets")))
         .set("LogPath", bytes(home))
         // with the mapping that ES gives, all the pads are the same
         .set("InputSystem", "sdlgamepad");
@@ -220,7 +220,7 @@ fn configure(launch: &Launch, home: &Path, saves: &Path, ini: &mut Ini) {
 }
 
 fn screenshots(launch: &Launch) -> PathBuf {
-    launch.paths.screenshots.join("supermodel")
+    launch.paths.screenshots.at("supermodel")
 }
 
 /// Whether the first file is more recent. True when the second one is not there.
@@ -231,18 +231,16 @@ fn is_newer(file: &Path, other: &Path) -> bool {
 
 /// The files that come with Supermodel. A full disk leaves the old ones.
 fn copy_files(program: &Path, config: &Path) -> io::Result<()> {
-    let near = program
-        .is_absolute()
-        .then(|| parent(program).join("Config"));
+    let near = program.is_absolute().then(|| parent(program).at("Config"));
     let mut shares = near.into_iter().chain(SHARES.map(PathBuf::from));
-    let Some(share) = shares.find(|share| share.join("Games.xml").is_file()) else {
+    let Some(share) = shares.find(|share| share.at("Games.xml").is_file()) else {
         return Ok(());
     };
-    let (games, settings) = (share.join("Games.xml"), share.join("Supermodel.ini"));
-    if is_newer(&games, &config.join("Games.xml")) {
-        write(&config.join("Games.xml"), &fs::read(games)?)?;
+    let (games, settings) = (share.at("Games.xml"), share.at("Supermodel.ini"));
+    if is_newer(&games, &config.at("Games.xml")) {
+        write(&config.at("Games.xml"), &fs::read(games)?)?;
     }
-    let own = config.join("Supermodel.ini");
+    let own = config.at("Supermodel.ini");
     if settings.is_file() && !own.exists() {
         write(&own, &fs::read(settings)?)?;
     }
@@ -250,15 +248,15 @@ fn copy_files(program: &Path, config: &Path) -> io::Result<()> {
 }
 
 fn prepare(launch: &Launch, home: &Path, saves: &Path, program: &Path) -> io::Result<()> {
-    let config = &home.join("Config");
+    let config = &home.at("Config");
     fs::create_dir_all(config)?;
-    fs::create_dir_all(home.join("Analysis"))?;
+    fs::create_dir_all(home.at("Analysis"))?;
     fs::create_dir_all(screenshots(launch))?;
     // for the versions that do not read the paths of the saves in the settings
     for name in ["NVRAM", "Saves"] {
-        fs::create_dir_all(saves.join(name))?;
-        if home.join(name).symlink_metadata().is_err() {
-            symlink(saves.join(name), home.join(name))?;
+        fs::create_dir_all(saves.at(name))?;
+        if home.at(name).symlink_metadata().is_err() {
+            symlink(saves.at(name), home.at(name))?;
         }
     }
     copy_files(program, config)
@@ -266,8 +264,8 @@ fn prepare(launch: &Launch, home: &Path, saves: &Path, program: &Path) -> io::Re
 
 pub fn start(launch: &Launch) -> Result<Command, Error> {
     let paths = &launch.paths;
-    let home = &paths.configs.join("supermodel");
-    let saves = &paths.saves.join("model3");
+    let home = &paths.configs.at("supermodel");
+    let saves = &paths.saves.at("model3");
     let shared = [home, saves, paths.screenshots, parent(launch.rom)];
     let names = ["supermodel", "Supermodel"];
     let mut command = program::command(launch, "supermodel", &names, &shared)
@@ -276,8 +274,8 @@ pub fn start(launch: &Launch) -> Result<Command, Error> {
     let cannot_write = |error| Error::cannot_write("Supermodel", &error);
     let program = path(&command.arguments[0]);
     prepare(launch, home, saves, program).map_err(cannot_write)?;
-    let config = home.join("Config");
-    if !config.join("Games.xml").exists() {
+    let config = home.at("Config");
+    if !config.at("Games.xml").exists() {
         let message = [
             b"Supermodel's Games.xml was not found: copy it to ",
             bytes(&config),
@@ -285,7 +283,7 @@ pub fn start(launch: &Launch) -> Result<Command, Error> {
         ];
         return Err(Error::new(Reason::InvalidConfiguration, message.concat()));
     }
-    let file = config.join("Supermodel.ini");
+    let file = config.at("Supermodel.ini");
     let mut ini = load(&file);
     configure(launch, home, saves, &mut ini);
     write(&file, &ini.to_text()).map_err(cannot_write)?;

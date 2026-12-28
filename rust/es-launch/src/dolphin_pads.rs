@@ -7,6 +7,7 @@
 
 use crate::config::{section, Section};
 use crate::dolphin_profiles;
+use crate::files::At;
 use crate::gamepad::{hotkey, Control, HOTKEYS};
 use crate::launch::Launch;
 use es_utils::ini::Ini;
@@ -91,7 +92,7 @@ fn option<'a>(launch: &Launch<'a>, start: &str, player: usize, usual: &'a str) -
 
 pub fn configure(launch: &Launch, user: &Path, ini: &mut Ini) {
     let has_profiles = launch.settings.is_on("use_pad_profiles", false);
-    let profiles = user.join("Profiles/GCPad");
+    let profiles = user.at("Profiles/GCPad");
     for player in 1..=4 {
         ini.remove_section(format!("GCPad{player}").as_bytes());
     }

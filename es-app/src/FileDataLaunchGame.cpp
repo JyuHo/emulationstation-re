@@ -210,6 +210,8 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 		};
 
 	int exitCode = process.run();
+	// the player would only see ES come back
+	const bool hasFailedAtOnce = launch && exitCode != 0 && time(nullptr) - tstart < 5;
 
 	follower->finish();
 	gameBezel.reset();
@@ -332,6 +334,8 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 
 	if (exitCode >= 200 && exitCode <= 300)
 		window->pushGui(new GuiMsgBox(window, _("AN ERROR OCCURRED") + ":\r\n" + getMessageFromExitCode(exitCode), _("OK"), nullptr, GuiMsgBoxIcon::ICON_ERROR));
+	else if (hasFailedAtOnce)
+		window->pushGui(new GuiMsgBox(window, getMessageFromExitCode(200), _("OK"), nullptr, GuiMsgBoxIcon::ICON_ERROR));
 	else
 		follower->show();
 

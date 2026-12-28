@@ -140,7 +140,6 @@ int main(int argc, char* argv[])
 
 	// Threaded initializations
 	auto threadPool = new Utils::ThreadPool("main()", -3);
-	auto vlcInit = threadPool->queueWorkItem([] { VideoVlcComponent::init(); });
 	threadPool->queueWorkItem([] { ApiSystem::getInstance()->getIpAddress(); });
 	threadPool->queueWorkItem([]
 	    { MetaDataList::initMetadata(); });
@@ -158,6 +157,10 @@ int main(int argc, char* argv[])
 		LOG(LogError) << "Window failed to initialize!";
 		return 1;
 	}
+
+	// after the window: Windows loads one library at a time, and VLC has hundreds of them
+	auto vlcInit = threadPool->queueWorkItem([]
+	    { VideoVlcComponent::init(); });
 
 	Renderer::setWindowResizable(false);
 

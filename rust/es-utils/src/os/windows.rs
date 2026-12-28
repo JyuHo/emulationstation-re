@@ -182,6 +182,28 @@ pub fn symlink(target: impl AsRef<Path>, link: impl AsRef<Path>) -> io::Result<(
     }
 }
 
+/// A junction where a link is refused: it needs no right, but both folders are on the disks of this computer
+#[allow(clippy::suspicious_command_arg_space)] // `cmd` does not read its arguments as the other programs
+pub fn link_folder(target: &Path, link: &Path) -> io::Result<()> {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+    let names = [link, target].map(|path| path.components().collect::<PathBuf>());
+    let [name, place] = names.each_ref().map(|path| path.display());
+    if windows::symlink_dir(&names[1], &names[0]).is_ok() {
+        return Ok(());
+    }
+    let mut command = std::process::Command::new("cmd");
+    command.raw_arg(format!("/d /c mklink /j \"{name}\" \"{place}\""));
+    let output = command.creation_flags(CREATE_NO_WINDOW).output()?;
+    if output.status.success() {
+        return Ok(());
+    }
+    Err(io::Error::other(
+        String::from_utf8_lossy(&output.stderr).trim().to_string(),
+    ))
+}
+
 /// On Windows, the end of the name is enough
 pub fn make_executable(_program: &Path) -> io::Result<()> {
     Ok(())

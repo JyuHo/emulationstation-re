@@ -5,7 +5,7 @@
 
 //! The effects that ES adds to Dolphin.
 
-use crate::files::write;
+use crate::files::{write, At};
 use std::io;
 use std::path::Path;
 
@@ -61,5 +61,5 @@ pub fn write_file(user: &Path, name: &[u8]) -> io::Result<()> {
         b"es-crt" => ("es-crt.glsl", TELEVISION),
         _ => return Ok(()),
     };
-    write(&user.join("Shaders").join(file), code.as_bytes())
+    write(&user.at("Shaders").at(file), code.as_bytes())
 }

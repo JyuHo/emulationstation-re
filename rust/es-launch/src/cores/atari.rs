@@ -7,7 +7,7 @@
 
 use crate::cores::Value::{Chosen, Fixed, IfChosen, Made, Same};
 use crate::cores::{set_all, Core, Value, USUAL};
-use crate::files::{parent, split_name};
+use crate::files::{parent, split_name, At};
 use crate::launch::{bytes, Launch};
 use crate::retroarch_config::Config;
 use es_utils::os::symlink;
@@ -71,7 +71,7 @@ fn hard_disk(launch: &Launch) -> Option<Vec<u8>> {
 
 /// `RetroArch` only lets the core open the hard disks of its folder, in the BIOS: a link gives it the game
 fn set_hard_disk(launch: &Launch, config: &mut Config) {
-    let link = launch.paths.bios.join("hatarib/hdd");
+    let link = launch.paths.bios.at("hatarib/hdd");
     if fs::remove_file(&link).is_err() {
         let _ = fs::remove_dir(&link);
     }
