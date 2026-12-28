@@ -1,6 +1,7 @@
 //! The catalog of the emulators and of the cores that ES can install, and the list of those that it installed. What
 //! could leave its folder, or be installed without being checked, is left out.
 
+use crate::emulator_folder::is_portable_mark;
 use crate::json::{Json, Value};
 use crate::json_view::View;
 
@@ -21,6 +22,8 @@ pub struct Build<'a> {
     pub size: u64,
     /// For an archive: what finds the program in it
     pub program: &'a [u8],
+    /// What makes it keep its settings in its folder: a file, or a folder if it ends with `/`. Empty if nothing does.
+    pub portable_mark: &'a [u8],
     /// For a Flatpak: its identifier, and where it comes from
     pub reference: &'a [u8],
     pub remote: &'a [u8],
@@ -103,6 +106,7 @@ fn build(json: View<'_>) -> Option<Build<'_>> {
         sha256: b"",
         size: 0,
         program: b"",
+        portable_mark: b"",
         reference: b"",
         remote: b"",
     };
@@ -119,6 +123,9 @@ fn build(json: View<'_>) -> Option<Build<'_>> {
     build.sha256 = text("sha256");
     build.size = json.get("size").integer().unwrap_or(0);
     build.program = text("exec");
+    build.portable_mark = Some(text("portable"))
+        .filter(|mark| is_portable_mark(mark))
+        .unwrap_or_default();
     let is_complete = kind != Kind::Archive || !build.program.is_empty();
     let can_be_checked = is_https(build.url) && build.sha256.len() == 64;
     (is_complete && can_be_checked).then_some(build)

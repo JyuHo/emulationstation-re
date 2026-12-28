@@ -90,7 +90,9 @@ std::optional<Catalog> CatalogInstaller::currentCatalog(std::string* error)
 Installed CatalogInstaller::loadInstalled()
 {
 	std::lock_guard<std::mutex> lock(mLock);
-	return Installed::parse(Utils::FileSystem::readAllText(installedPath()));
+	Installed installed = Installed::parse(Utils::FileSystem::readAllText(installedPath()));
+	installed.moveTo(emulatorsPath());
+	return installed;
 }
 
 bool CatalogInstaller::saveInstalled(const Installed& installed)

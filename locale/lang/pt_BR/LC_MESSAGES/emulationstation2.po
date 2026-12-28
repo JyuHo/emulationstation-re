@@ -5606,3 +5606,21 @@ msgstr "Não foi possível ler a lista de consoles. O log mostra o motivo:\n%s"
 
 msgid "No game was found.\nPut your games in the folder of their console, then start EmulationStation again.\n\nFor the NES:\n%s"
 msgstr "Nenhum jogo encontrado.\nColoque seus jogos na pasta do console correspondente e reinicie o EmulationStation.\n\nPara o NES:\n%s"
+
+msgid "KEEP"
+msgstr "MANTER"
+
+msgid "DELETE ALL"
+msgstr "EXCLUIR TUDO"
+
+msgid "This emulator keeps settings, and maybe saves, in its folder. Keep them for the next time you install it?"
+msgstr "Este emulador guarda configurações, e talvez jogos salvos, na pasta dele. Mantê-los para a próxima instalação?"
+
+msgid "This emulator needs Microsoft Visual C++, which this computer does not have. Install it now?\nWindows will ask for your permission, once for all the emulators."
+msgstr "Este emulador precisa do Microsoft Visual C++, que não existe neste computador. Instalar agora?\nO Windows pedirá sua autorização, uma só vez para todos os emuladores."
+
+msgid "LATER"
+msgstr "MAIS TARDE"
+
+msgid "Microsoft Visual C++ was not installed"
+msgstr "O Microsoft Visual C++ não foi instalado"

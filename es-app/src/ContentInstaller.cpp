@@ -241,7 +241,7 @@ void ContentInstaller::threadUpdate()
 			}
 		}
 
-		else if (data.first >= ContentType::CONTENT_EMULATOR_INSTALL && data.first <= ContentType::CONTENT_CORE_UNINSTALL)
+		else if (data.first >= ContentType::CONTENT_EMULATOR_INSTALL && data.first <= ContentType::CONTENT_VISUAL_CPP_INSTALL)
 		{
 			auto progress = [this](const std::string info) { updateNotificationComponentContent(info); };
 
@@ -253,8 +253,13 @@ void ContentInstaller::threadUpdate()
 				done = _("EMULATOR INSTALLED SUCCESSFULLY");
 				break;
 			case ContentType::CONTENT_EMULATOR_UNINSTALL:
-				updateStatus = CatalogInstaller::uninstallEmulator(data.second, progress);
+			case ContentType::CONTENT_EMULATOR_ERASE:
+				updateStatus = CatalogInstaller::uninstallEmulator(data.second, data.first == ContentType::CONTENT_EMULATOR_UNINSTALL, progress);
 				done = _("EMULATOR REMOVED SUCCESSFULLY");
+				break;
+			case ContentType::CONTENT_VISUAL_CPP_INSTALL:
+				updateStatus = CatalogInstaller::installVisualCpp(progress);
+				done = _("PACKAGE INSTALLED SUCCESSFULLY");
 				break;
 			case ContentType::CONTENT_CORE_INSTALL:
 				updateStatus = CatalogInstaller::installCore(data.second, progress);
@@ -270,6 +275,9 @@ void ContentInstaller::threadUpdate()
 			{
 				success = true;
 				mWindow->displayNotificationMessage(ICONINDEX + data.second + " : " + done);
+				if (data.first == ContentType::CONTENT_EMULATOR_INSTALL && CatalogInstaller::lacksVisualCpp(data.second))
+					mWindow->postToUiThread([window = mWindow]
+					    { offerVisualCpp(window); });
 			}
 			else
 			{

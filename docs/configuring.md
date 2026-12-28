@@ -79,6 +79,13 @@ and libretro cores from the catalog published by [es-re-catalog](https://github.
 it downloads its `catalog.json` and checks every file against the sha256 listed there. Set
 `global.catalog.url` to use another catalog. The format is documented in the es-re-catalog README.
 
+An update keeps the settings and the saves that an emulator has in its own folder. When you remove such
+an emulator, EmulationStation asks whether to keep them.
+
+On Windows, every emulator is portable: no installer, no administrator rights, nothing in the registry.
+Each one has its folder in `emulators`, with its settings. Some need Microsoft Visual C++:
+EmulationStation offers to install it when it is missing, and Windows asks for your permission.
+
 When a standalone emulator is installed, ES adds it to the system entries it supports and writes
 an `es_systems_<system>.cfg` file when a system needs one (the existing path, extensions and
 RetroArch cores stay available). The files are read at the next start: restart EmulationStation

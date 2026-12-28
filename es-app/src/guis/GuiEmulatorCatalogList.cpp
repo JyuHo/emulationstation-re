@@ -81,7 +81,8 @@ static InstallerItem makeItem(const std::string& id, const std::string& name, co
 
 InstallerItem GuiEmulatorCatalog::itemOf(const Emulator& emulator) const
 {
-	const bool isPending = ContentInstaller::IsInQueue(ContentInstaller::CONTENT_EMULATOR_INSTALL, emulator.id) || ContentInstaller::IsInQueue(ContentInstaller::CONTENT_EMULATOR_UNINSTALL, emulator.id);
+	const bool isPending = ContentInstaller::IsInQueue(ContentInstaller::CONTENT_EMULATOR_INSTALL, emulator.id) || ContentInstaller::IsInQueue(ContentInstaller::CONTENT_EMULATOR_UNINSTALL, emulator.id) ||
+	    ContentInstaller::IsInQueue(ContentInstaller::CONTENT_EMULATOR_ERASE, emulator.id);
 	const GuiEmulatorCatalogDetail::ShownBuild build(preferredBuild(emulator, CatalogInstaller::isFlatpakAvailable()));
 	const std::string systems = Utils::String::join(emulator.systems, ", ");
 	const auto state = GuiEmulatorCatalogDetail::shown(CatalogInstaller::state(emulator, mInstalled));

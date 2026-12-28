@@ -29,6 +29,7 @@ class GuiEmulatorCatalog : public GuiInstallerPage
 	InstallerItem itemOf(const catalog::Emulator& emulator) const;
 	InstallerItem itemOf(const catalog::Core& core) const;
 	void openEmulator(const catalog::Emulator& emulator);
+	void removeEmulator(const std::string& id, const std::string& name);
 	void openCore(const catalog::Core& core);
 	void say(const std::string& name, const std::string& text);
 

@@ -30,7 +30,7 @@ jobs:
           install: git
           pacboy: >-
             toolchain:p cmake:p ninja:p ccache:p rust:p sdl3:p sdl3-image:p curl:p freetype:p
-            harfbuzz:p fribidi:p vlc:p gettext-runtime:p gettext-tools:p mesa:p
+            harfbuzz:p fribidi:p vlc:p gettext-runtime:p gettext-tools:p libarchive:p mesa:p
 
       # ccache's objects of the last build of this branch, else of its base
       - name: Restore the compiler cache

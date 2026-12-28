@@ -17,7 +17,7 @@ public:
 
 class ContentInstaller
 {
-public:
+  public:
 	enum ContentType : int
 	{
 		CONTENT_THEME_INSTALL = 0,
@@ -30,13 +30,16 @@ public:
 		CONTENT_EMULATOR_UNINSTALL = 7,
 		CONTENT_CORE_INSTALL = 8,
 		CONTENT_CORE_UNINSTALL = 9,
+		CONTENT_EMULATOR_ERASE = 10,   // with its settings and its saves
+		CONTENT_VISUAL_CPP_INSTALL = 11,
 	};
 
 	static void Enqueue(Window* window, ContentType type, const std::string contentName);
 	static bool IsInQueue(ContentType type, const std::string contentName);
 	static bool isRunning() { return mInstance != nullptr; }
+	static void offerVisualCpp(Window* window);
 
-private: // Methods
+  private:   // Methods
 	ContentInstaller(Window* window);
 	~ContentInstaller();
 

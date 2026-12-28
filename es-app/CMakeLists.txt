@@ -441,6 +441,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemView.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/NetworkThread.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ContentInstaller.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ContentInstallerVisualCpp.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/WifiSlots.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstaller.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerArchive.cpp
@@ -449,6 +450,9 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerEmulatorInstall.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerEmulatorUninstall.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerProcess.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerCoreFile.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerTar.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerVisualCpp.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerPrograms.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerState.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerUtils.cpp
@@ -468,6 +472,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/WaylandUtil.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServicesAudio.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/EmulatorCatalog.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/InstalledFolder.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogSystemConfig.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ThreadedScraper.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ThreadedHasher.cpp
@@ -606,6 +611,7 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiBezelInstaller.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiEmulatorCatalog.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiEmulatorCatalogList.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiEmulatorCatalogOpen.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlay.cpp # batocera
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlayEntry.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlayEntry.cpp
@@ -1036,6 +1042,7 @@ if(ES_TESTS)
     add_executable(es-app-catalog-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/catalog_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/EmulatorCatalog.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/InstalledFolder.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogSystemConfig.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlNode.cpp

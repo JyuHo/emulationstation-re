@@ -15,6 +15,7 @@ use crate::files::{name, parent, write};
 use crate::launch::{bytes, path, Command, Error, Launch, Reason, CATALOG_OR_PACKAGE};
 use crate::retroarch_config::Config;
 use crate::{program, retroarch_challenge, retroarch_pads, retroarch_session, retroarch_video};
+use std::env::consts::DLL_SUFFIX;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -38,7 +39,7 @@ pub fn find_file(name: &[u8], folders: &[&Path]) -> Option<PathBuf> {
 pub fn library(core: &[u8]) -> Vec<u8> {
     let dash = |c: &u8| if *c == b'-' { b'_' } else { *c };
     let name: Vec<u8> = core.iter().map(dash).collect();
-    [&name, &b"_libretro.so"[..]].concat()
+    [&name, &b"_libretro"[..], DLL_SUFFIX.as_bytes()].concat()
 }
 
 /// The library of the core: in the folders of `ES_LIBRETRO_CORES_DIR`, then in those of ES, of the player and of the

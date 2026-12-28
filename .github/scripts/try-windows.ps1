@@ -31,6 +31,12 @@ $help = Start-Process dist\emulationstation.exe -ArgumentList '--help' -PassThru
 Get-Content help.txt | Select-Object -First 5
 if ($help.ExitCode -ne 0 -or -not (Select-String -Quiet 'EmulationStation' help.txt)) { throw "--help: $($help.ExitCode)" }
 
+# The archives of the emulators, as .7z, in a folder with an accent. Only with the libraries that ES has.
+New-Item -ItemType Directory -Force "$userHome\out" | Out-Null
+& screen-test\libs\bsdtar.exe --format 7zip -cf "$userHome\test.7z" help.txt
+& screen-test\libs\bsdtar.exe -xf "$userHome\test.7z" -C "$userHome\out"
+if ($LASTEXITCODE -ne 0 -or -not (Test-Path "$userHome\out\help.txt")) { throw 'An archive cannot be extracted' }
+
 $common = "--home `"$userHome`" --windowed --resolution 1280 720 --debug"
 $pages = Start-Process screen-test\emulationstation.exe -ArgumentList "$common --render-demo-capture `"$pictures`"" -PassThru -RedirectStandardError errors.txt
 $null = $pages.Handle   # else its exit code is not kept

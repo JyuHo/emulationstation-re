@@ -44,8 +44,8 @@ namespace CatalogInstallerUtils
 		if (Utils::String::toLower(Utils::FileSystem::getExtension(archive)) == ".zip")
 			return extractZip(archive, destination);
 
-		// tar.gz, tar.xz, tar.zst...: GNU tar and bsdtar both guess the compression
+		// tar.gz, tar.xz, tar.zst, 7z...: tar guesses what it is
 		fs::create_directories(destination);
-		return run({ "tar", "-xf", archive, "-C", destination, "--no-same-owner" }) == 0;
+		return run({ tarProgram(), "-xf", archive, "-C", destination, "--no-same-owner" }) == 0;
 	}
 }   // namespace CatalogInstallerUtils

@@ -38,11 +38,7 @@ namespace catalog
 	std::string hostArchitecture()
 	{
 #ifdef _WIN32
-#ifdef __aarch64__
-		return "aarch64";
-#else
-		return "x86_64";
-#endif
+		return "windows-x86_64";   // it also runs on ARM
 #else
 		struct utsname name;
 		if (uname(&name) != 0)
@@ -90,7 +86,7 @@ namespace catalog
 			{
 				const EsBuild& build = item->builds.items[i];
 				emulator.builds.push_back({ static_cast<BuildType>(build.kind), text(build.url), text(build.version),
-				    text(build.sha256), build.size, text(build.program), text(build.reference), text(build.remote) });
+				    text(build.sha256), build.size, text(build.program), text(build.portableMark), text(build.reference), text(build.remote) });
 			}
 			static_cast<Reading*>(out)->catalog.emulators.push_back(std::move(emulator));
 		}

@@ -21,7 +21,7 @@ CatalogInstaller::Result CatalogInstaller::uninstallCore(const std::string& id, 
 	report(progress, _("Removing") + " " + id);
 
 	std::error_code ec;
-	fs::remove(coresPath() + "/" + id + "_libretro.so", ec);
+	fs::remove(coresPath() + "/" + coreFile(id), ec);
 	if (ec)
 		return failed(_("Cannot remove the core"));
 

@@ -41,6 +41,7 @@ pub mod display;
 pub mod downloads;
 pub mod emulator_choice;
 pub mod emulator_features;
+pub mod emulator_folder;
 pub mod encoding;
 pub mod expression;
 pub mod favorite_songs;
