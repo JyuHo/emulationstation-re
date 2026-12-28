@@ -212,8 +212,9 @@ An `es_features.cfg` in `~/.config/emulationstation` replaces the installed one,
 The version comes from the tag (`git describe` for other builds, or `-DES_VERSION=<version>`).
 To make the packages yourself: `ES_VERSION=<version> makepkg -s` in `packaging/arch`, or configure
 with `-DCMAKE_INSTALL_PREFIX=/usr`, build, and run `cpack` in the build folder for the `.deb` (`cpack -G RPM` makes the Fedora package; its workflow also replaces `-` by `~` in the version).
-The package workflows run on every pull request and every push to `master` or `rust`; each one has a badge at
-the top of [Code quality](code-quality.md). The release workflow runs when a `vX.Y.Z` tag is pushed and publishes the
+The Linux package workflows run on every pull request and every push to `master` or `rust`, the Windows one
+on every pull request and every push to `windows`; each one has a badge at the top of
+[Code quality](code-quality.md). The release workflow runs when a `vX.Y.Z` tag is pushed and publishes the
 result as a GitHub release.
 
 | Workflow | Trigger | Artifact | Checks |
@@ -222,4 +223,9 @@ result as a GitHub release.
 | [Fedora x86_64](../.github/workflows/build-fedora.yml) | pull request, `master`, `v*` tag | `.rpm` | package build and check |
 | [Debian trixie amd64](../.github/workflows/build-debian-amd64.yml) | pull request, `master`, `v*` tag | `_amd64.deb` | package build, check and unit tests |
 | [Debian trixie arm64](../.github/workflows/build-debian-arm64.yml) | pull request, `master`, `v*` tag | `_arm64.deb` | package build and check |
-| [release](../.github/workflows/release.yml) | `v*` tag | GitHub release with `SHA256SUMS` and `latest.json` | reruns the four builds with the API keys |
+| [Windows x86_64](../.github/workflows/build-windows.yml) | pull request, `windows`, `v*` tag | `EmulationStation-RE-<version>-setup.exe` | build, start and installer try |
+| [release](../.github/workflows/release.yml) | `v*` tag | GitHub release with `SHA256SUMS` and `latest.json` | reruns the five builds with the API keys |
+
+To try the update menu against a local server, configure with `-DES_RELEASES_URL=http://host:port/...`: the
+stable channel reads `latest/download/latest.json` and its files, the beta channel reads
+`download/<tag>/latest.json` and its files.
