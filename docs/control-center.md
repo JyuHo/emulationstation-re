@@ -22,15 +22,17 @@ the running game; for the other emulators, ES restarts the game on the selected 
 
 Creating a state works in two ways. melonDS is automatic: the panel sends Shift+F1-F8 and gets a
 screenshot of the game as its thumbnail, captured before the shortcut with grim, spectacle,
-ffmpeg, ImageMagick or scrot, whichever is available. **RetroArch/libretro, Dolphin, DuckStation,
+ffmpeg, ImageMagick or scrot, whichever is available (on Windows ES captures the game itself).
+**RetroArch/libretro, Dolphin, DuckStation,
 PCSX2 and PPSSPP** use their own save shortcut: **CREATE NEW STATE** shows a prompt, lets the game
 run, and waits for the player to press **Hotkey + Y**; the panel then refreshes the list. This is
 the same chord as the shortcuts page (Hotkey + X loads, Hotkey + up/down changes the slot).
 Existing melonDS states without a screenshot show an empty thumbnail; ES states use their own
 screenshot.
 
-The sidebar is drawn on ES's own transparent window above the game; it uses the system mixer
-(`wpctl`, `pactl` or `amixer`) when one is available, and ES's ALSA mixer otherwise.
+The sidebar is drawn on ES's own transparent window above the game; on Linux it uses the system
+mixer (`wpctl`, `pactl` or `amixer`) when one is available, and ES's ALSA mixer otherwise; on
+Windows it changes the master volume of Windows.
 **HideWindow** must be off (the default), because the sidebar needs the ES window and renderer
 to stay alive. `ControlCenter=false` in `es_settings.cfg` disables it, and
 `ControlCenterHotkey=select` changes the button held with Hotkey (for example
@@ -53,7 +55,7 @@ Some emulators only accept keyboard shortcuts for pause, save states, fast-forwa
 The per system and per game options of an emulator that declares the `padtokeyboard` feature
 have **CREATE PADTOKEY PROFILE** and **EDIT PADTOKEY PROFILE**. A profile maps pad buttons,
 including chords such as hotkey + start, to Linux key names; ES-RE injects them on a uinput
-virtual keyboard while the emulator runs.
+virtual keyboard on Linux, and sends them with `SendInput` on Windows, while the emulator runs.
 
 Profiles are JSON `.keys` files: next to the game (`<game>.keys`), or for a whole system in
 `~/.config/emulationstation/padtokey/<system>.keys`. The editor's **EMULATE MOUSE CURSOR** row
@@ -79,6 +81,6 @@ from the target keyboard as `BTN_LEFT`, `BTN_MIDDLE` and `BTN_RIGHT`. Example fo
 The right stick moves the cursor with a 20% dead zone and a quadratic acceleration curve. The
 tool reads the pad without grabbing it, so the buttons still reach the emulator; it is meant for
 shortcuts and simple pointer control, not for replacing the pad entirely. Full remapping would
-need a virtual gamepad. It needs write access to `/dev/uinput`, which most desktop distributions
-grant to the logged-in user with a udev `uaccess` rule. If the profile does nothing, check the ES
-log for `PadToKey: cannot open /dev/uinput`.
+need a virtual gamepad. On Linux, it needs write access to `/dev/uinput`, which most desktop
+distributions grant to the logged-in user with a udev `uaccess` rule. If the profile does nothing,
+check the ES log for `PadToKey: cannot open /dev/uinput`.

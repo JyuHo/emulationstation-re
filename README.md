@@ -3,7 +3,7 @@
 ![EmulationStation-RE](docs/es-re-banner.png)
 
 **Your game library on the big screen, with a controller in your hands.**<br>
-A fast and modern front-end for emulators, for Linux PCs and the Raspberry Pi.
+A fast and modern front-end for emulators, for Linux PCs, Windows PCs and the Raspberry Pi.
 
 [![Latest release](https://img.shields.io/github/v/release/JyuHo/emulationstation-re?color=f2b84b)](https://github.com/JyuHo/emulationstation-re/releases/latest)
 [![Code quality](https://github.com/JyuHo/emulationstation-re/actions/workflows/quality.yml/badge.svg?branch=master)](docs/code-quality.md)
@@ -73,16 +73,22 @@ Download the package of your system from the [latest release](https://github.com
 | **Fedora 44+** | `sudo dnf install ./emulationstation-re-<version>-1.x86_64.rpm` |
 | **Debian trixie** (PC) | `sudo apt install ./emulationstation-re_<version>_amd64.deb` |
 | **Debian trixie, Armbian** (Raspberry Pi 4 and later) | `sudo apt install ./emulationstation-re_<version>_arm64.deb` |
+| **Windows 10/11** (x86_64) | Run `EmulationStation-RE-<version>-setup.exe` |
 
 On Fedora, enable [RPM Fusion Free](https://rpmfusion.org/Configuration) first: ES-RE needs libvlc.
 
-Next versions install from **Updates & downloads > Check for updates**. [More about the packages](docs/installing.md)
+On Windows, the installer needs no administrator rights: it installs everything in `C:\ES-RE` (or the
+folder you choose), creates desktop and Start menu shortcuts, and offers Microsoft Visual C++ when it is
+missing, as some emulators need it.
+
+Next versions install from **Updates & downloads > Check for updates**; on Windows it runs the new setup
+silently and starts ES-RE again. [More about installing and updating](docs/installing.md)
 
 ## First start
 
-1. **Start EmulationStation** from the applications menu, and hold a button of your controller to set it up.
-2. **Install your emulators** from the **Emulator catalog** menu, or with your distribution.
-3. **Put your games** in `~/ROMs/<system>`, for example `~/ROMs/snes`. A system shows up when its folder has a game.
+1. **Start EmulationStation** from the applications menu (or the desktop / Start menu shortcut on Windows), and hold a button of your controller to set it up.
+2. **Install your emulators** from the **Emulator catalog** menu, or with your distribution on Linux.
+3. **Put your games** in `~/ROMs/<system>` on Linux, for example `~/ROMs/snes`; on Windows, `C:\ES-RE\ROMs\<system>` (or the folder chosen at installation or in **FOLDERS**). A system shows up when its folder has a game.
 4. **Restart ES-RE**, then open **SCRAPER** in the main menu to get the pictures and the texts.
 
 ES-RE comes without any game or BIOS: use your own copies.
