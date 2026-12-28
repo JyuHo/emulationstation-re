@@ -1091,7 +1091,7 @@ extern "C"
 	{
 		EsText config;   // the folder where ES writes
 		EsText mainFile;
-		EsText home;   // empty if new systems must not have a folder
+		EsText games;   // the folder of the games. Empty if new systems must not have one
 		EsTexts roots;   // the folders that can have es_systems_*.cfg files
 	};
 

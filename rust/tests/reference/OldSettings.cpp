@@ -267,6 +267,10 @@ old_settings::Settings::Settings(unsigned long long memory)
 	mStringMap["INPUT P7NAME"] = "DEFAULT";
 	mStringMap["INPUT P8NAME"] = "DEFAULT";
 
+	// The settings that came after the old code
+	for (const char* folder : { "BiosFolder", "RomsFolder", "SavesFolder", "ScreenshotsFolder" })
+		mStringMap[folder] = "";
+
 	// Audio settings
 	mBoolMap["audio.bgmusic"] = true;
 	mBoolMap["audio.persystem"] = false;

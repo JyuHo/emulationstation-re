@@ -50,7 +50,7 @@ namespace CatalogInstallerUtils
 		catalog::SystemConfigPaths paths;
 		paths.configDir = Paths::getConfigPath();
 		paths.baseConfigPath = SystemData::getConfigPath();
-		paths.homePath = Paths::getHomePath();
+		paths.gamesPath = Paths::isAbsent(Paths::getRomsPath()) ? "" : Paths::getRomsPath();
 		paths.roots = { Paths::getConfigPath(), Paths::getEmulationStationPath() };
 		paths.roots.insert(paths.roots.end(), Paths::getSystemConfigPaths().cbegin(), Paths::getSystemConfigPaths().cend());
 		paths.roots.insert(paths.roots.end(), Paths::getSystemDataPaths().cbegin(), Paths::getSystemDataPaths().cend());

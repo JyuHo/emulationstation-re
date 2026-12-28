@@ -93,12 +93,12 @@ Paths::Paths()
 }
 
 // The distribution can ship default ROM entries in <datadir>/emulationstation/<folder>
-// (port scripts, emulator shortcuts). Copy them to ~/ROMs/<folder> on the first start,
+// (port scripts, emulator shortcuts). Copy them to the folder of the games on the first start,
 // when the folder does not exist yet: a user who removes an entry later does not get it
 // back on every launch.
-static void installDefaultRoms(const std::string& folder, const std::string& kind)
+static void installDefaultRoms(const std::string& romsFolder, const std::string& folder, const std::string& kind)
 {
-	const std::string destinationRoot = Utils::FileSystem::combine(Paths::getHomePath() + "/ROMs", folder);
+	const std::string destinationRoot = Utils::FileSystem::combine(romsFolder, folder);
 	if (Utils::FileSystem::isDirectory(destinationRoot))
 		return;
 
@@ -135,6 +135,22 @@ static void installDefaultRoms(const std::string& folder, const std::string& kin
 			chmod(destination.c_str(), name.ends_with(".xml") ? 0644 : 0755);
 		}
 	}
+}
+
+void Paths::installDefaultGames(const std::string& romsFolder)
+{
+	installDefaultRoms(romsFolder, "ports", "port");
+	installDefaultRoms(romsFolder, "emulators", "emulator shortcut");
+}
+
+std::string Paths::getRomsPath()
+{
+	return getChosenRomsPath().empty() ? getHomePath() + "/ROMs" : getChosenRomsPath();
+}
+
+bool Paths::isAbsent(const std::string& path)
+{
+	return std::ranges::find(getAbsentFolders(), path) != getAbsentFolders().cend();
 }
 
 bool Paths::createUserDirectories()
@@ -175,12 +191,12 @@ bool Paths::createUserDirectories()
 		getDataPath() + "/emulators",
 		getDataPath() + "/cores",
 		getConfigPath() + "/emulators",
-		getHomePath() + "/ROMs",
+		getRomsPath(),
 	};
 
 	for (const auto& dir : optional)
 	{
-		if (dir.empty() || Utils::FileSystem::isDirectory(dir))
+		if (dir.empty() || isAbsent(dir) || Utils::FileSystem::isDirectory(dir))
 			continue;
 
 		Utils::FileSystem::createDirectory(dir);
@@ -188,8 +204,8 @@ bool Paths::createUserDirectories()
 			std::cerr << "Could not create directory \"" << dir << "\"\n";
 	}
 
-	installDefaultRoms("ports", "port");
-	installDefaultRoms("emulators", "emulator shortcut");
+	if (!isAbsent(getRomsPath()))
+		installDefaultGames(getRomsPath());
 
 	// The runtime dir holds flag files and must stay private (XDG spec: mode 0700)
 	chmod(getRuntimePath().c_str(), S_IRWXU);

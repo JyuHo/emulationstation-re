@@ -457,8 +457,8 @@ namespace OldCatalog
 			if (newFile)
 				out.root().prependComment(generatedConfigMarker() + ". Remove this file to customize it.");
 
-			if (!hasSystem && definition && !paths.homePath.empty())
-				fs::create_directories(fs::path(paths.homePath) / "ROMs" / system, ec);
+			if (!hasSystem && definition && !paths.gamesPath.empty())
+				fs::create_directories(fs::path(paths.gamesPath) / system, ec);
 
 			if (!saveSystemConfig(out, path))
 				return fail(error, "cannot write " + path);

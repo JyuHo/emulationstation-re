@@ -5672,3 +5672,27 @@ msgstr "PLUS TARD"
 
 msgid "Microsoft Visual C++ was not installed"
 msgstr "Microsoft Visual C++ n'a pas été installé"
+
+msgid "FOLDERS"
+msgstr "EMPLACEMENTS"
+
+msgid "SAVES"
+msgstr "SAUVEGARDES"
+
+msgid "SCREENSHOTS"
+msgstr "CAPTURES D'ÉCRAN"
+
+msgid "EmulationStation does not move your files: do it yourself if you need them there.\nIt uses the new folder once it is started again. Restart it now?"
+msgstr "EmulationStation ne déplace pas vos fichiers : faites-le vous-même si vous en avez besoin là-bas.\nLe nouveau dossier servira au prochain démarrage. Redémarrer EmulationStation maintenant ?"
+
+msgid "A folder that you chose is absent or empty. Is its disk connected?"
+msgstr "Un dossier que vous avez choisi est absent ou vide. Son disque est-il branché ?"
+
+msgid "TRY AGAIN"
+msgstr "RÉESSAYER"
+
+msgid "USUAL FOLDER"
+msgstr "DOSSIER HABITUEL"
+
+msgid "CONTINUE"
+msgstr "CONTINUER"

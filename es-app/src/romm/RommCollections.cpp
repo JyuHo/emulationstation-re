@@ -2,6 +2,7 @@
 #include "romm/RommConfig.h"
 
 #include "Log.h"
+#include "GamesFolder.h"
 #include "Paths.h"
 #include "Settings.h"
 #include "utils/FileSystemUtil.h"
@@ -158,7 +159,7 @@ namespace Romm
 						continue;
 
 					// Same format as ES writes it (CollectionSystemManager::saveCustomCollection)
-					content += Utils::FileSystem::createRelativePath(path, Paths::getRootPath(), true) + "\n";
+					content += GamesFolder::lineOfGame(path) + "\n";
 				}
 
 				desired[esName] = content;

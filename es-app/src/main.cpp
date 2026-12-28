@@ -188,6 +188,7 @@ int main(int argc, char* argv[])
 		// we can't handle es_systems.cfg file problems inside ES itself, so display the error message then quit
 		window.pushGui(new GuiMsgBox(&window, errorMsg, _("QUIT"), [] { Utils::Platform::quitES(); }));
 	}
+	askAbsentFolders(window);
 
 	// MameNames parses ~53k arcade entries. Only libraries with an arcade or Neo Geo
 	// system need them during startup; other systems let getInstance() initialise it

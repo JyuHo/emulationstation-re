@@ -4949,3 +4949,27 @@ msgstr ""
 
 msgid "Microsoft Visual C++ was not installed"
 msgstr ""
+
+msgid "FOLDERS"
+msgstr ""
+
+msgid "SAVES"
+msgstr ""
+
+msgid "SCREENSHOTS"
+msgstr ""
+
+msgid "EmulationStation does not move your files: do it yourself if you need them there.\nIt uses the new folder once it is started again. Restart it now?"
+msgstr ""
+
+msgid "A folder that you chose is absent or empty. Is its disk connected?"
+msgstr ""
+
+msgid "TRY AGAIN"
+msgstr ""
+
+msgid "USUAL FOLDER"
+msgstr ""
+
+msgid "CONTINUE"
+msgstr ""

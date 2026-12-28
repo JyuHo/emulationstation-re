@@ -1,7 +1,8 @@
 //! The files that describe the systems and their options, and what is needed to show a system.
 
 use crate::disk::{self, Cache};
-use crate::path::{file_name, generic, normalize};
+use crate::games_folder::Places;
+use crate::path::file_name;
 use std::collections::HashSet;
 
 /// The files that add to the main one: `es_systems_*.cfg` for the prefix `es_systems_`. A folder is only read once.
@@ -16,15 +17,6 @@ pub fn additions(folders: &[&[u8]], prefix: &[u8], cache: Option<&Cache>) -> Vec
             name.starts_with(prefix) && name.ends_with(b".cfg")
         })
         .collect()
-}
-
-/// The folder of the games, where `~` is the home folder.
-pub fn games_folder(written: &[u8], home: &[u8]) -> Vec<u8> {
-    let path = generic(written);
-    match path.strip_prefix(b"~") {
-        Some(rest) => normalize(&generic(&[home, rest].concat())).into_owned(),
-        None => path.into_owned(),
-    }
 }
 
 /// What `es_systems.cfg` has to say of a system.
@@ -43,16 +35,18 @@ pub enum Verdict {
     MakeFolder,
     /// It has no name, extension, folder or command.
     Incomplete,
-    /// Its folder is not there, and is not in the home folder: a drive can be missing.
+    /// Its folder is not there, and is not where ES can make it: a disk can be missing.
     NoFolder,
 }
 
-/// `needs_folder`: whether a system without games is left out, and has none on a server.
+/// `needs_folder`: whether a system without games is left out, and has none on a server. `is_ready`: whether the chosen
+/// folder of the games has something. It can be the empty place of a disk that is missing.
 pub fn check(
     system: &Described,
-    home: &[u8],
+    places: &Places,
     needs_folder: bool,
     exists: impl FnOnce(&[u8]) -> bool,
+    is_ready: impl FnOnce() -> bool,
 ) -> Verdict {
     let texts = [system.name, system.folder, system.command];
     if !system.has_extensions || texts.iter().any(|text| text.is_empty()) {
@@ -61,8 +55,13 @@ pub fn check(
     if !needs_folder || exists(system.folder) {
         return Verdict::Load;
     }
-    let inside = system.folder.strip_prefix(home);
-    if inside.is_some_and(|rest| rest.starts_with(b"/")) {
+    let can_make = if places.is_chosen(system.folder) {
+        is_ready()
+    } else {
+        let inside = system.folder.strip_prefix(places.home);
+        inside.is_some_and(|rest| rest.starts_with(b"/"))
+    };
+    if can_make {
         Verdict::MakeFolder
     } else {
         Verdict::NoFolder
@@ -72,6 +71,7 @@ pub fn check(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::path::generic;
     use std::fs;
 
     #[test]
@@ -106,20 +106,6 @@ mod tests {
     }
 
     #[test]
-    fn folders_of_games() {
-        for (written, folder) in [
-            ("~/ROMs//nes/", "/home/me/ROMs/nes"),
-            ("~\\ROMs\\nes", "/home/me/ROMs/nes"),
-            ("~/a/../b", "/home/me/b"),
-            ("/a/../b", "/a/../b"),
-            ("", ""),
-        ] {
-            let found = games_folder(written.as_bytes(), b"/home/me");
-            assert_eq!(found, folder.as_bytes(), "{written}");
-        }
-    }
-
-    #[test]
     fn systems_to_load() {
         let mut system = Described {
             name: b"nes",
@@ -128,13 +114,19 @@ mod tests {
             has_extensions: true,
         };
         let verdict = |system: &Described, needs_folder, exists| {
-            check(system, b"/home/me", needs_folder, |_| exists)
+            let places = Places {
+                home: b"/home/me",
+                chosen: b"/home/me/disk",
+            };
+            check(system, &places, needs_folder, |_| exists, || false)
         };
         assert_eq!(verdict(&system, true, true), Verdict::Load);
         assert_eq!(verdict(&system, false, false), Verdict::Load);
         assert_eq!(verdict(&system, true, false), Verdict::MakeFolder);
-        system.folder = b"/home/meta/nes";
-        assert_eq!(verdict(&system, true, false), Verdict::NoFolder);
+        for folder in [&b"/home/meta/nes"[..], b"/home/me/disk/nes"] {
+            system.folder = folder;
+            assert_eq!(verdict(&system, true, false), Verdict::NoFolder);
+        }
         system.command = b"";
         assert_eq!(verdict(&system, true, true), Verdict::Incomplete);
     }

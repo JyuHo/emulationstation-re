@@ -1,9 +1,10 @@
 //! The files that describe the systems and their options, and what is needed to show a system.
 
 use crate::disk::cache;
+use crate::games_folder::GamePlaces;
 use crate::text::{sink, Append, Text, Texts};
 use es_utils::disk;
-use es_utils::system_files::{additions, check, games_folder, Described, Verdict};
+use es_utils::system_files::{additions, check, Described, Verdict};
 use std::ffi::c_void;
 
 /// Gives the files of these folders that add to the main one.
@@ -43,22 +44,22 @@ pub struct DescribedSystem {
 #[no_mangle]
 pub unsafe extern "C" fn es_system_check(
     system: &DescribedSystem,
-    home: Text,
+    places: &GamePlaces,
     needs_folder: bool,
     use_cache: bool,
     folder: *mut c_void,
     append: Append,
 ) -> Verdict {
     // SAFETY: guaranteed by the caller
-    let (name, written, command, home) = unsafe {
+    let (name, written, command, places) = unsafe {
         (
             system.name.get(),
             system.folder.get(),
             system.command.get(),
-            home.get(),
+            places.get(),
         )
     };
-    let games = games_folder(written, home);
+    let games = places.folder(written);
     // SAFETY: guaranteed by the caller
     let mut give_folder = unsafe { sink(folder, append) };
     give_folder(&games);
@@ -68,11 +69,14 @@ pub unsafe extern "C" fn es_system_check(
         command,
         has_extensions: system.has_extensions,
     };
-    check(&described, home, needs_folder, |path| {
+    let exists = |path: &[u8]| {
         if use_cache {
             cache().state(path).exists
         } else {
             disk::state(path).exists
         }
+    };
+    check(&described, &places, needs_folder, exists, || {
+        disk::has_something(places.chosen)
     })
 }

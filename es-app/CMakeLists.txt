@@ -276,6 +276,7 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/UpdateOffer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuDeveloper.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuDeveloperTools.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuFolders.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuSystem.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuSystemRegion.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuSystemMisc.cpp
@@ -353,6 +354,7 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MainInternal.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MainArgs.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MainArgsSystem.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/MainFolders.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MainStartup.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MainVideo.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MainLoop.cpp
@@ -434,6 +436,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemMetadata.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemNames.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemPaths.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/GamesFolder.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemRefresh.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemSave.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemReload.cpp

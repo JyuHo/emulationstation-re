@@ -5585,3 +5585,27 @@ msgstr "MAIS TARDE"
 
 msgid "Microsoft Visual C++ was not installed"
 msgstr "O Microsoft Visual C++ não foi instalado"
+
+msgid "FOLDERS"
+msgstr "LOCALIZAÇÕES"
+
+msgid "SAVES"
+msgstr "JOGOS GRAVADOS"
+
+msgid "SCREENSHOTS"
+msgstr "CAPTURAS DE ECRÃ"
+
+msgid "EmulationStation does not move your files: do it yourself if you need them there.\nIt uses the new folder once it is started again. Restart it now?"
+msgstr "O EmulationStation não move os seus ficheiros: faça-o se precisar deles lá.\nA nova pasta será usada no próximo arranque. Reiniciar o EmulationStation agora?"
+
+msgid "A folder that you chose is absent or empty. Is its disk connected?"
+msgstr "Uma pasta que escolheu está ausente ou vazia. O disco dela está ligado?"
+
+msgid "TRY AGAIN"
+msgstr "TENTAR NOVAMENTE"
+
+msgid "USUAL FOLDER"
+msgstr "PASTA HABITUAL"
+
+msgid "CONTINUE"
+msgstr "CONTINUAR"

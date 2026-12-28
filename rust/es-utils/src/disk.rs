@@ -156,6 +156,12 @@ pub fn state(path: &[u8]) -> State {
     State::of(&key(path))
 }
 
+/// Whether the folder is there and is not empty: the place of a disk stays when it is taken away.
+pub fn has_something(folder: &[u8]) -> bool {
+    let place = key(folder);
+    !place.is_empty() && fs::read_dir(to_path(&place)).is_ok_and(|mut files| files.next().is_some())
+}
+
 /// What is in a folder, in the order of the disk. Empty if the folder cannot be read.
 pub fn list(folder: &[u8], cache: Option<&Cache>) -> Vec<Item> {
     if folder.is_empty() {
