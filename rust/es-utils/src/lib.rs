@@ -85,6 +85,7 @@ pub mod grid_groups;
 pub mod grid_order;
 pub mod grid_tile;
 pub mod grid_widget;
+pub mod help_widget;
 pub mod hfs_db;
 pub mod http;
 pub mod http_access;

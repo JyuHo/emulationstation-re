@@ -54,6 +54,15 @@ impl Image {
 
     /// Nothing is shown if the path is empty.
     pub fn show(&mut self, path: &[u8]) {
+        self.show_with(path, false);
+    }
+
+    /// As `show`, reading the picture before this returns.
+    pub fn show_loaded(&mut self, path: &[u8]) {
+        self.show_with(path, true);
+    }
+
+    fn show_with(&mut self, path: &[u8], is_now: bool) {
         if !path.is_empty() && self.path == path {
             return;
         }
@@ -62,7 +71,11 @@ impl Image {
         widget.held.leave();
         let texture = (!path.is_empty()).then(|| {
             let limit = widget.loaded_size(state, self.library.screen());
-            self.library.picture(path, false, limit)
+            if is_now {
+                self.library.picture_now(path, false, limit)
+            } else {
+                self.library.picture(path, false, limit)
+            }
         });
         widget.held.show(state, texture, false);
         if widget.options.target != [0.0; 2] {
@@ -122,10 +135,22 @@ impl Image {
 
     /// The middle of the picture is at this place.
     pub fn set_middle(&mut self, [x, y]: Pair) {
+        self.set_origin([0.5; 2]);
         let state = &mut self.part.state;
-        state.place.origin = [0.5; 2];
         state.place.position = [x, y, 0.0];
         self.arrange();
+    }
+
+    /// The corner of the picture is at this place.
+    pub fn set_corner(&mut self, [x, y]: Pair) {
+        self.set_origin([0.0; 2]);
+        let state = &mut self.part.state;
+        state.place.position = [x, y, 0.0];
+        self.arrange();
+    }
+
+    fn set_origin(&mut self, origin: Pair) {
+        self.part.state.place.origin = origin;
     }
 
     pub fn set_flipped(&mut self, is_flipped: bool) {

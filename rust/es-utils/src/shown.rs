@@ -41,6 +41,10 @@ pub trait Library {
     fn resource(&self, path: &[u8], is_repeated: bool, is_smooth: bool) -> Shown;
     /// Any other one. A thread reads it, if the settings ask it. `limit`: the size it is shown in, if it is known.
     fn picture(&self, path: &[u8], is_smooth: bool, limit: Option<pictures::Limit>) -> Shown;
+    /// Any other one, read before this returns.
+    fn picture_now(&self, path: &[u8], is_smooth: bool, limit: Option<pictures::Limit>) -> Shown {
+        self.picture(path, is_smooth, limit)
+    }
     /// The size of the screen, in pixels.
     fn screen(&self) -> Pair;
 }

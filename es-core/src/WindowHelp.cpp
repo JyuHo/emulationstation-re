@@ -6,13 +6,8 @@
 
 // Builds the help bar prompt list, merging duplicate symbols and combining
 // the dpad directions into the compact representation used by the theme.
-// The previous grid is kept until the new one is ready to avoid flicker.
 void Window::setHelpPrompts(const std::vector<HelpPrompt>& prompts, const HelpStyle& style)
 {
-	// Keep a temporary reference to the previous grid.
-	// It avoids unloading/reloading images if they are the same, and avoids flickerings
-	auto oldGrid = mHelp->getGrid();
-
 	mHelp->clearPrompts();
 	mHelp->setStyle(style);
 

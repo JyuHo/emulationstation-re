@@ -2,42 +2,35 @@
 #ifndef ES_CORE_COMPONENTS_HELP_COMPONENT_H
 #define ES_CORE_COMPONENTS_HELP_COMPONENT_H
 
-#include "GuiComponent.h"
+#include "components/RustComponent.h"
 #include "HelpStyle.h"
 
-class ComponentGrid;
-class ImageComponent;
-class TextureResource;
-
-class HelpComponent : public GuiComponent
+// The help bar at the bottom of the screen. It is written in Rust: rust/es-utils/src/help_widget.rs
+class HelpComponent : public RustComponent
 {
-public:
-	HelpComponent(Window* window);
+  public:
+	explicit HelpComponent(Window* window);
 
 	void clearPrompts();
 	void setPrompts(const std::vector<HelpPrompt>& prompts);
 
 	void render(const Transform4x4f& parent) override;
-	void setOpacity(unsigned char opacity) override;
 
 	void setStyle(const HelpStyle& style);
-
-	std::shared_ptr<ComponentGrid> getGrid() { return mGrid; };
 
 	bool hitTest(int x, int y, Transform4x4f& parentTransform, std::vector<GuiComponent*>* pResult = nullptr) override;
 	bool onMouseClick(int button, bool pressed, int x, int y) override;
 
-private:
-	std::shared_ptr<TextureResource> getIconTexture(const std::string& name);
-	std::map< std::string, std::shared_ptr<TextureResource> > mIconCache;
-
-	std::shared_ptr<ComponentGrid> mGrid;
+  private:
+	std::string getIconPath(const std::string& name) const;
 	void updateGrid();
 
 	std::vector<HelpPrompt> mPrompts;
 	HelpStyle mStyle;
 
-	int mHotItem;
+	int mHotItem = -1;
+	int mShown = 0;
+	bool mActive = false;
 };
 
-#endif // ES_CORE_COMPONENTS_HELP_COMPONENT_H
+#endif   // ES_CORE_COMPONENTS_HELP_COMPONENT_H
