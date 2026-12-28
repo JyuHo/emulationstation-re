@@ -3,6 +3,8 @@
 // Genre, sort name, players range and the bindable property map used by
 // themes and storyboards.
 #include "FileData.h"
+#include "es_rust_game_properties.h"
+#include "utils/RustText.h"
 #include "FileDataInternal.h"
 #include "ControlCenter.h"
 #include "GameLauncher.h"
@@ -105,26 +107,11 @@ BindableProperty FileData::getProperty(const std::string& name)
 	if (it != sFileProperties.cend())
 		return it->second(this);
 
-	if (name == "nameShort")
+	if (name == "nameShort" || name == "nameExtra")
 	{
-		auto name = getName();
-
-		for (int i = 0; i < (int)name.size(); i++)
-			if (name[i] == '(' || name[i] == '[')
-				return name.substr(0, i);
-
-		return name;
-	}
-
-	if (name == "nameExtra")
-	{
-		auto name = getName();
-
-		for (int i = 0; i < (int)name.size(); i++)
-			if (name[i] == '(' || name[i] == '[')
-				return name.substr(i);
-
-		return "";
+		const std::string gameName = getName();
+		const size_t place = es_game_extra_place(Utils::RustText::view(gameName));
+		return name == "nameShort" ? gameName.substr(0, place) : gameName.substr(place);
 	}
 
 	if (name == "collection")
@@ -222,7 +209,7 @@ BindableProperty FileData::getProperty(const std::string& name)
 	{
 #define RATINGSTAR _U("\uF005")
 
-		int stars = (int)Math::round(Math::clamp(0.0f, 1.0f, Utils::String::toFloat(getMetadata(MetaDataId::Rating))) * 5.0);
+		const int stars = es_game_stars(Utils::RustText::view(getMetadata(MetaDataId::Rating)));
 
 		std::string str;
 		for (int i = 0; i < stars; i++)
@@ -242,16 +229,12 @@ BindableProperty FileData::getProperty(const std::string& name)
 
 	if (name == "playerCount" || name == "playercount")
 	{
-		std::string value = getMetadata().get("players");
-		auto split = value.rfind('+');
-		if (split != std::string::npos)
-			return value.substr(0, split);
+		std::string part;
+		const int count = es_game_players(Utils::RustText::view(getMetadata(MetaDataId::Players)), &part, Utils::RustText::append);
+		if (count == 0)
+			return part;
 
-		split = value.rfind('-');
-		if (split != std::string::npos)
-			return value.substr(split + 1);
-
-		return (int)Math::clamp(1, 9, Utils::String::toInteger(value));
+		return count;
 	}
 
 	if (name == "hasManual" || name == "hasmanual")
