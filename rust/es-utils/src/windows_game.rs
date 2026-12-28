@@ -338,22 +338,9 @@ unsafe fn process_of(window: Handle) -> u32 {
     process
 }
 
-/// Raises one of these windows, restoring it first if it is minimized. Windows refuses a change of the foreground
-/// window from a program in the background, so the thread of the foreground window is joined for the call.
-fn bring_to_front(windows: &[Handle], foreground: Handle) {
+/// Raises the first of these windows that accepts it, restoring it first if it is minimized
+fn raise_windows(windows: &[Handle]) -> bool {
     const SW_RESTORE: i32 = 9;
-    // SAFETY: the id of the calling thread, needed by AttachThreadInput
-    let own = unsafe { GetCurrentThreadId() };
-    // SAFETY: a window that Windows gave us has a thread; 0 without one
-    let front_thread = if foreground.is_null() {
-        0
-    } else {
-        unsafe { GetWindowThreadProcessId(foreground, null_mut()) }
-    };
-    // SAFETY: both are thread ids; joining fails without changing anything
-    let joined = front_thread != 0
-        && front_thread != own
-        && unsafe { AttachThreadInput(own, front_thread, 1) } != 0;
     for &window in windows {
         // SAFETY: if the window is closed in between, the calls fail
         let raised = unsafe {
@@ -363,13 +350,36 @@ fn bring_to_front(windows: &[Handle], foreground: Handle) {
             SetForegroundWindow(window) != 0
         };
         if raised {
-            break;
+            return true;
         }
     }
-    if joined {
-        // SAFETY: the same two thread ids as above
-        unsafe { AttachThreadInput(own, front_thread, 0) };
+    false
+}
+
+/// Raises a window of the game. Windows refuses a change of the foreground window from a program in the background,
+/// so the thread of the foreground window is joined for a second try, only when the direct one failed.
+fn bring_to_front(windows: &[Handle], foreground: Handle) {
+    if windows.is_empty() || raise_windows(windows) {
+        return;
     }
+    // SAFETY: the id of the calling thread, needed by AttachThreadInput
+    let own = unsafe { GetCurrentThreadId() };
+    // SAFETY: a window that Windows gave us has a thread; 0 without one
+    let front_thread = if foreground.is_null() {
+        0
+    } else {
+        unsafe { GetWindowThreadProcessId(foreground, null_mut()) }
+    };
+    if front_thread == 0 || front_thread == own {
+        return;
+    }
+    // SAFETY: both are thread ids; joining fails without changing anything
+    if unsafe { AttachThreadInput(own, front_thread, 1) } == 0 {
+        return;
+    }
+    raise_windows(windows);
+    // SAFETY: the same two thread ids as above
+    unsafe { AttachThreadInput(own, front_thread, 0) };
 }
 
 extern "system" fn add_window(window: Handle, search: *mut c_void) -> i32 {

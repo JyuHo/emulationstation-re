@@ -272,7 +272,7 @@ function NextButtonClick(CurPageID: Integer): Boolean;
 begin
   if CurPageID = wpSelectDir then
     UseFolderOfES
-  else if (CurPageID = wpReady) and LacksVisualCpp and WizardIsTaskSelected('visualcpp') and not IsVisualCppReady then
+  else if (CurPageID = wpReady) and not WizardSilent() and LacksVisualCpp and WizardIsTaskSelected('visualcpp') and not IsVisualCppReady then
     DownloadVisualCpp;
   Result := True;
 end;
@@ -373,6 +373,9 @@ begin
     exit;
   Result := XmlUnescape(Copy(Value, 1, Place - 1));
   StringChangeEx(Result, '/', '\', True);
+  { The menu EMPLACEMENTS writes the folders under the home of ES, as ~/Games }
+  if Copy(Result, 1, 1) = '~' then
+    Result := ExpandConstant('{app}') + Copy(Result, 2, MaxInt);
   Result := RemoveBackslashUnlessRoot(Result);
 end;
 
@@ -392,9 +395,10 @@ var
 begin
   Result := False;
   Trimmed := RemoveBackslashUnlessRoot(Folder);
-  if Trimmed = '' then
+  { Only an absolute path on a local drive: never a drive root, UNC share or device }
+  if Length(Trimmed) < 4 then
     exit;
-  if (Length(Trimmed) <= 3) and (Pos(':', Trimmed) > 0) then
+  if (Trimmed[2] <> ':') or (Trimmed[3] <> '\') then
     exit;
   if IsSameOrInside(ExpandConstant('{win}'), Folder) then
     exit;
@@ -422,6 +426,9 @@ begin
   if SafeDataFolder(Folder) then
     Result := Result + Folder + '|';
   Folder := SettingFolder(Content, 'SavesFolder');
+  if SafeDataFolder(Folder) then
+    Result := Result + Folder + '|';
+  Folder := SettingFolder(Content, 'ScreenshotsFolder');
   if SafeDataFolder(Folder) then
     Result := Result + Folder + '|';
 end;
