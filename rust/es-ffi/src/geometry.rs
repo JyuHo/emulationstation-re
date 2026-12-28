@@ -2,7 +2,6 @@
 
 use crate::text::Text;
 use es_utils::geometry::{self, Rect, Screen, Transform, Vector};
-use std::ffi::c_void;
 
 /// `other`, then `transform`.
 #[no_mangle]
@@ -62,28 +61,8 @@ pub extern "C" fn es_rect_of_component(transform: &Transform, width: f32, height
 }
 
 #[no_mangle]
-pub extern "C" fn es_rect_overlaps(rect: &Rect, other: &Rect) -> bool {
-    rect.overlaps(other)
-}
-
-#[no_mangle]
-pub extern "C" fn es_screen_clip(screen: &Screen, rect: Rect, parent: Option<&Rect>) -> Rect {
-    screen.clip(rect, parent.copied())
-}
-
-#[no_mangle]
 pub extern "C" fn es_screen_in_margins(screen: &Screen, rect: Rect) -> Rect {
-    if screen.has_margins() {
-        screen.in_margins(rect)
-    } else {
-        rect
-    }
-}
-
-/// `place`: x, y, width, height.
-#[no_mangle]
-pub extern "C" fn es_screen_shows(screen: &Screen, place: &[f32; 4], clip: Option<&Rect>) -> bool {
-    screen.shows(*place, clip.copied())
+    screen.leave_margins(rect)
 }
 
 #[no_mangle]
@@ -100,21 +79,4 @@ pub extern "C" fn es_screen_shape(width: i32, height: i32) -> Text {
 #[no_mangle]
 pub extern "C" fn es_screen_font_scale(chosen: f32, width: i32, height: i32) -> f32 {
     geometry::font_scale(Some(chosen), width, height)
-}
-
-/// Gives the points of a rectangle with round corners. `place`: x, y, width, height.
-///
-/// # Safety
-/// `add` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_round_rect(
-    place: &[f32; 4],
-    radius: f32,
-    out: *mut c_void,
-    add: unsafe extern "C" fn(out: *mut c_void, x: f32, y: f32),
-) {
-    geometry::round_rect(*place, radius, |x, y| {
-        // SAFETY: guaranteed by the caller
-        unsafe { add(out, x, y) }
-    });
 }

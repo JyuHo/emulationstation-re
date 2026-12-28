@@ -20,11 +20,6 @@ namespace
 	{
 		Renderer::setMatrix(rustTransform(matrix));
 	}
-
-	bool hasShaders(void*)
-	{
-		return Renderer::supportShaders();
-	}
 }   // namespace
 
 EsWidgetCanvas rustCanvas(RustComponent* component)
@@ -34,7 +29,6 @@ EsWidgetCanvas rustCanvas(RustComponent* component)
 	canvas.screen = screen;
 	canvas.shows = shows;
 	canvas.setMatrix = setMatrix;
-	canvas.hasShaders = hasShaders;
 	addAreas(canvas);
 	addShapes(canvas);
 	addTextures(canvas);

@@ -334,11 +334,6 @@ inline Transform4x4f& Transform4x4f::round()
 		int h;
 	};
 
-	struct Vertex
-	{
-		Vector2f pos;
-	};
-
 	inline int windowWidth;
 	inline int windowHeight;
 	inline int screenWidth;
@@ -559,44 +554,4 @@ inline Transform4x4f& Transform4x4f::round()
 		return 1.0f;
 	}
 
-#define ROUNDING_PIECES 8.0f
-
-	inline void addRoundCorner(float x, float y, double sa, double arc, float r, float pieces, std::vector<Vertex>& vertex)
-	{
-		// centre of the arc, for clockwise sense
-		float cent_x = x + r * Math::cosf(sa + ES_PI / 2.0f);
-		float cent_y = y + r * Math::sinf(sa + ES_PI / 2.0f);
-
-		// build up piecemeal including end of the arc
-		int n = ceil(pieces * arc / ES_PI * 2.0f);
-
-		float step = arc / (float)n;
-
-		Vertex vx;
-
-		for (int i = 0; i <= n; i++)
-		{
-			float ang = (float)(sa + (double)step * i);
-
-			// compute the next point
-			float next_x = cent_x + r * Math::sinf(ang);
-			float next_y = cent_y - r * Math::cosf(ang);
-
-			vx.pos[0] = next_x;
-			vx.pos[1] = next_y;
-			vertex.push_back(vx);
-		}
-	}
-
-	inline std::vector<Vertex> createRoundRect(float x, float y, float width, float height, float radius)
-	{
-		float pieces = Math::min(3.0f, Math::max(radius / 3.0f, ROUNDING_PIECES));
-
-		std::vector<Vertex> vertex;
-		addRoundCorner(x, y + radius, 3.0f * ES_PI / 2.0f, ES_PI / 2.0f, radius, pieces, vertex);
-		addRoundCorner(x + width - radius, y, 0.0, ES_PI / 2.0f, radius, pieces, vertex);
-		addRoundCorner(x + width, y + height - radius, ES_PI / 2.0f, ES_PI / 2.0f, radius, pieces, vertex);
-		addRoundCorner(x + radius, y + height, ES_PI, ES_PI / 2.0f, radius, pieces, vertex);
-		return vertex;
-	}
 }   // namespace OldGeometry

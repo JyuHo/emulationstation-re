@@ -132,8 +132,6 @@ class VideoVlcComponent : public VideoComponent
 	void updateVertices();
 	void updateRoundCorners();
 	void updateTexture();   // with the next picture of VLC, if it is there
-
-	RustPicture mDrawing;
 };
 
 #endif // ES_CORE_COMPONENTS_VIDEO_VLC_COMPONENT_H

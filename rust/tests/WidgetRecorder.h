@@ -27,7 +27,6 @@ struct WidgetRecorder
 	int width = 1280;
 	int height = 720;
 	bool isOnScreen = true;
-	bool hasShaders = true;
 	bool hasTexture = true;
 	float text[3] = {};   // its size, then the height of a line
 	bool hasText = false;
@@ -72,8 +71,6 @@ struct WidgetRecorder
 		{ add(context, 'r', area, {}, { color }); };
 		result.roundRect = [](void* context, const float* area, float radius, uint32_t color)
 		{ add(context, 'o', area, { radius }, { color }); };
-		result.hasShaders = [](void* context)
-		{ return of(context).hasShaders; };
 		result.borderedRect = [](void* context, const float* area, const uint32_t* colors, float border, float radius)
 		{ add(context, 'b', area, { border, radius }, { colors[0], colors[1] }); };
 		result.bindTexture = [](void* context)

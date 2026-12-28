@@ -1,6 +1,7 @@
 #include "components/VideoVlcComponent.h"
 #include "components/VideoVlcInternal.h"
 #include "components/RustCanvas.h"
+#include "components/RustPicture.h"
 
 #include "AudioManager.h"
 #include "ImageIO.h"
@@ -65,7 +66,7 @@ void VideoVlcComponent::render(const Transform4x4f& parentTrans)
 
 	EsWidgetCanvas canvas = rustCanvas(this);
 	canvas.picture = [](void* component, const EsWidgetVertex* vertices, const EsPictureLook* look)
-	{ video(component)->mDrawing.draw(vertices, *look, video(component)->mCustomShader); };
+	{ drawRustPicture(vertices, *look, video(component)->mCustomShader); };
 	canvas.clip = [](void* component, bool isOn)
 	{ isOn ? video(component)->beginCustomClipRect() : video(component)->endCustomClipRect(); };
 

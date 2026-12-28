@@ -1,435 +1,189 @@
 #include "renderers/Renderer.h"
-#include "renderers/RendererInternal.h"
 
-#include "Renderer_GL3.h"
-
+#include "Log.h"
+#include "es_rust_gl.h"
 #include "math/Transform4x4f.h"
 #include "math/Vector2i.h"
-#include "resources/ResourceManager.h"
-#include "ImageIO.h"
-#include "Log.h"
-#include "Settings.h"
-#include "utils/StringUtil.h"
+#include "renderers/RendererInternal.h"
+#include "renderers/RendererRust.h"
+#include "renderers/VertexRust.h"
+#include "utils/RustText.h"
 
-#include "RendererRust.h"
-#include "VertexRust.h"
-#include <SDL3/SDL.h>
-#include <algorithm>
-#include <atomic>
-#include <cstddef>
-#include <cstdint>
-#include <stack>
+#include <string>
+#include <vector>
 
+using Utils::RustText::view;
+
+// What the components draw, for es-utils/src/gl. While a frame is only gone through (beginFrameProbe), nothing of it
+// reaches the graphics card.
 namespace Renderer
 {
-	int Internal::currentFrame = 0;
+	using namespace Internal;
 
-	static Rect viewPort;   // NOLINT
-
-	//////////////////////////////////////////////////////////////////////////
-	// Render on demand
-	//
-	// While probing, the drawing entry points below do not reach the GPU: they only fold
-	// their arguments into a fingerprint of the frame. When the fingerprint matches the last
-	// presented frame, the screen already shows it and the frame is skipped.
-	// Anything the fingerprint cannot see (texture contents, framebuffer post-processing,
-	// shaders that animate on their own, another code path presenting a frame) makes the
-	// frame dirty instead.
-
-	static EsFrameProbe probe = { 0, 0, -1, false, false };
-	static std::atomic<bool> frameInvalidated{ true };
-
-	enum class ProbeOp : uint32_t
+	namespace
 	{
-		BindTexture = 1,
-		Lines,
-		Strips,
-		Fan,
-		Rectangle,
-		Projection,
-		Matrix,
-		Viewport,
-		Scissor,
-		Stencil,
-		NoStencil
-	};
-
-	static inline void hashOp(ProbeOp op, uint64_t arg0 = 0, uint64_t arg1 = 0)
-	{
-		es_probe_step(&probe, static_cast<uint32_t>(op), arg0, arg1);
-	}
-
-	static void hashVertices(const Vertex* vertices, const unsigned int count)
-	{
-		es_probe_vertices(&probe, toRust(vertices, count));
-
-		// A custom shader gets the frame counter as a uniform: it can change every frame.
-		if (vertices != nullptr && std::any_of(vertices, vertices + count, [](const Vertex& v)
-		                               { return v.customShader != nullptr && !v.customShader->path.empty(); }))
-			probe.isNew = true;
-	}
-
-	static void hashMatrix(const Transform4x4f& matrix)
-	{
-		es_probe_numbers(&probe, { reinterpret_cast<const float*>(&matrix), 16 });
-	}
-
-	void invalidateFrame()
-	{
-		frameInvalidated = true;
-	}
-
-	bool beginFrameProbe()
-	{
-		return es_probe_begin(&probe, frameInvalidated.exchange(false), getCurrentFrame());
-	}
-
-	bool endFrameProbe()
-	{
-		// Textures uploaded while probing (a new video frame...) only show up here
-		return es_probe_end(&probe, frameInvalidated.exchange(false));
-	}
-
-	void markFramePresented()
-	{
-		probe.shownFrame = getCurrentFrame();
-	}
-
-	void drawRect(const float _x, const float _y, const float _w, const float _h, const unsigned int _color, const Blend::Factor _srcBlendFactor, const Blend::Factor _dstBlendFactor)
-	{
-		drawRect(_x, _y, _w, _h, _color, _color, true, _srcBlendFactor, _dstBlendFactor);
-	}   // drawRect
-
-	void drawRect(const float _x, const float _y, const float _w, const float _h, const unsigned int _color, const unsigned int _colorEnd, bool horizontalGradient, const Blend::Factor _srcBlendFactor, const Blend::Factor _dstBlendFactor)
-	{
-		const unsigned int color = convertColor(_color);
-		const unsigned int colorEnd = convertColor(_colorEnd);
-		Vertex vertices[4];
-
-		vertices[0] = { { _x, _y }, { 0.0f, 0.0f }, color };
-		vertices[1] = { { _x, _y + _h }, { 0.0f, 0.0f }, horizontalGradient ? colorEnd : color };
-		vertices[2] = { { _x + _w, _y }, { 0.0f, 0.0f }, horizontalGradient ? color : colorEnd };
-		vertices[3] = { { _x + _w, _y + _h }, { 0.0f, 0.0f }, colorEnd };
-
-		// round vertices
-		// for(int i = 0; i < 4; ++i)
-		//	vertices[i].pos.round();
-
-		bindTexture(0);
-		drawTriangleStrips(vertices, 4, _srcBlendFactor, _dstBlendFactor);
-
-	}   // drawRect
-
-	std::vector<std::string> getRendererNames()
-	{
-		std::vector<std::string> ret;
-
+		std::vector<EsGlParameter> toRust(const std::map<std::string, std::string>& parameters)
 		{
-			GL3Renderer rd;
-			ret.push_back(rd.getDriverName());
+			std::vector<EsGlParameter> list;
+			list.reserve(parameters.size());
+			for (const auto& [name, value] : parameters)
+				list.push_back({ view(name), view(value) });
+			return list;
 		}
 
-		return ret;
-	}
-
-	IRenderer* getRendererFromName(const std::string& name)
-	{
-		if (name.empty())
-			return nullptr;
-
+		EsGlTextureKind toRust(const Texture::Type type)
 		{
-			GL3Renderer rd;
-			if (rd.getDriverName() == name)
-				return new GL3Renderer();
+			return type == Texture::ALPHA ? EsGlTextureKind::Alpha : EsGlTextureKind::Color;
 		}
-
-		return nullptr;
-	}
-
-	static IRenderer* createRenderer()
-	{
-		IRenderer* instance = getRendererFromName(Settings::getInstance()->getString("Renderer"));
-		if (instance == nullptr)
-		{
-			instance = new GL3Renderer();
-		}
-
-		return instance;
-	}
-
-	static IRenderer* _instance = nullptr;
-
-	static inline IRenderer* Instance()
-	{
-		if (_instance == nullptr)
-			_instance = createRenderer();
-
-		return _instance;
-	}
-
-	//////////////////////////////////////////////////////////////////////////
-	std::string getDriverName()
-	{
-		return Instance()->getDriverName();
-	}
-
-	std::vector<std::pair<std::string, std::string>> getDriverInformation()
-	{
-		return Instance()->getDriverInformation();
-	}
-
-	unsigned int getWindowFlags()
-	{
-		return Instance()->getWindowFlags();
-	}
-
-	void setupWindow()
-	{
-		return Instance()->setupWindow();
-	}
-
-	void createContext()
-	{
-		Instance()->createContext();
-	}
+	}   // namespace
 
 	void resetCache()
 	{
-		Instance()->resetCache();
+		es_gl_reset(drawing());
 	}
 
-	void destroyContext()
-	{
-		Instance()->destroyContext();
-	}
+	//////////////////////////////////////////////////////////////////////////
 
 	unsigned int createTexture(const Texture::Type _type, const bool _linear, const bool _repeat, const unsigned int _width, const unsigned int _height, void* _data)
 	{
-		frameInvalidated = true;
-		return Instance()->createTexture(_type, _linear, _repeat, _width, _height, _data);
+		return es_gl_texture_create(drawing(), { toRust(_type), _linear, _repeat, false, { _width, _height } }, _data);
 	}
 
 	unsigned int createMipmappedTexture(const Texture::Type _type, const bool _linear, const bool _repeat, const unsigned int _width, const unsigned int _height, void* _data)
 	{
-		frameInvalidated = true;
-		return Instance()->createMipmappedTexture(_type, _linear, _repeat, _width, _height, _data);
+		return es_gl_texture_create(drawing(), { toRust(_type), _linear, _repeat, true, { _width, _height } }, _data);
 	}
 
 	void destroyTexture(const unsigned int _texture)
 	{
-		frameInvalidated = true;
-		Instance()->destroyTexture(_texture);
+		es_gl_texture_destroy(drawing(), _texture);
 	}
 
 	void updateTexture(const unsigned int _texture, const Texture::Type _type, const unsigned int _x, const unsigned _y, const unsigned int _width, const unsigned int _height, void* _data)
 	{
-		frameInvalidated = true;
-		Instance()->updateTexture(_texture, _type, _x, _y, _width, _height, _data);
+		const uint32_t place[4] = { _x, _y, _width, _height };
+		es_gl_texture_update(drawing(), _texture, toRust(_type), place, _data);
 	}
 
 	void bindTexture(const unsigned int _texture)
 	{
-		if (probe.isProbing)
-		{
-			hashOp(ProbeOp::BindTexture, _texture);
-			return;
-		}
-
-		Instance()->bindTexture(_texture);
+		es_gl_texture_bind(drawing(), _texture);
 	}
 
-	void drawLines(const Vertex* _vertices, const unsigned int _numVertices, const Blend::Factor _srcBlendFactor, const Blend::Factor _dstBlendFactor)
-	{
-		if (probe.isProbing)
-		{
-			hashOp(ProbeOp::Lines, _srcBlendFactor, _dstBlendFactor);
-			hashVertices(_vertices, _numVertices);
-			return;
-		}
-
-		Instance()->drawLines(_vertices, _numVertices, _srcBlendFactor, _dstBlendFactor);
-	}
-
-	void drawTriangleStrips(const Vertex* _vertices, const unsigned int _numVertices, const Blend::Factor _srcBlendFactor, const Blend::Factor _dstBlendFactor, bool verticesChanged)
-	{
-		if (probe.isProbing)
-		{
-			hashOp(ProbeOp::Strips, _srcBlendFactor, _dstBlendFactor);
-			hashVertices(_vertices, _numVertices);
-			return;
-		}
-
-		Instance()->drawTriangleStrips(_vertices, _numVertices, _srcBlendFactor, _dstBlendFactor, verticesChanged);
-	}
-
-	void drawSolidRectangle(const float _x, const float _y, const float _w, const float _h, const unsigned int _fillColor, const unsigned int _borderColor, float borderWidth, float cornerRadius)
-	{
-		if (probe.isProbing)
-		{
-			hashOp(ProbeOp::Rectangle, _fillColor, _borderColor);
-			const float place[] = { _x, _y, _w, _h, borderWidth, cornerRadius };
-			es_probe_numbers(&probe, { place, 6 });
-			return;
-		}
-
-		Instance()->drawSolidRectangle(_x, _y, _w, _h, _fillColor, _borderColor, borderWidth, cornerRadius);
-	}
-
-	void drawTriangleFan(const Vertex* _vertices, const unsigned int _numVertices, const Blend::Factor _srcBlendFactor, const Blend::Factor _dstBlendFactor)
-	{
-		if (probe.isProbing)
-		{
-			hashOp(ProbeOp::Fan, _srcBlendFactor, _dstBlendFactor);
-			hashVertices(_vertices, _numVertices);
-			return;
-		}
-
-		Instance()->drawTriangleFan(_vertices, _numVertices, _srcBlendFactor, _dstBlendFactor);
-	}
-
-	bool shaderSupportsCornerSize(const std::string& shader)
-	{
-		return Instance()->shaderSupportsCornerSize(shader);
-	}
-
-	bool supportShaders()
-	{
-		return Instance()->supportShaders();
-	}
-
-	void setProjection(const Transform4x4f& _projection)
-	{
-		if (probe.isProbing)
-		{
-			hashOp(ProbeOp::Projection);
-			hashMatrix(_projection);
-			return;
-		}
-
-		Instance()->setProjection(_projection);
-	}
+	//////////////////////////////////////////////////////////////////////////
 
 	void setMatrix(const Transform4x4f& _matrix)
 	{
-		if (probe.isProbing)
-		{
-			hashOp(ProbeOp::Matrix);
-			hashMatrix(_matrix);
-			return;
-		}
-
-		Instance()->setMatrix(_matrix);
+		es_gl_set_matrix(drawing(), reinterpret_cast<const float*>(&_matrix));
 	}
 
-	void blurBehind(const float _x, const float _y, const float _w, const float _h, const float blurSize)
+	void pushClipRect(const Vector2i& _pos, const Vector2i& _size)
 	{
-		if (probe.isProbing)
-		{
-			probe.isNew = true;
-			return;
-		}
-
-		std::map<std::string, std::string> map;
-		map["blur"] = std::to_string(blurSize);
-		Instance()->postProcessShader(":/shaders/blur.glsl", _x, _y, _w, _h, map);
+		pushClipRect(_pos.x(), _pos.y(), _size.x(), _size.y());
 	}
 
-	void postProcessShader(const std::string& path, const float _x, const float _y, const float _w, const float _h, const std::map<std::string, std::string>& parameters, unsigned int* data)
+	void pushClipRect(Rect rect)
 	{
-		if (probe.isProbing)
-		{
-			probe.isNew = true;
-			return;
-		}
-
-		Instance()->postProcessShader(path, _x, _y, _w, _h, parameters, data);
+		es_gl_push_clip(drawing(), toRust(rect), &screen);
 	}
 
-	Rect& getViewport()
+	void pushClipRect(int x, int y, int w, int h)
 	{
-		return viewPort;
+		pushClipRect(Rect(x, y, w, h));
 	}
 
-	void setViewport(const Rect& _viewport)
+	void popClipRect()
 	{
-		viewPort = _viewport;
-		if (probe.isProbing)
-		{
-			hashOp(ProbeOp::Viewport, (uint64_t(uint32_t(_viewport.x)) << 32) | uint32_t(_viewport.y), (uint64_t(uint32_t(_viewport.w)) << 32) | uint32_t(_viewport.h));
-			return;
-		}
-
-		Instance()->setViewport(_viewport);
+		if (!es_gl_pop_clip(drawing(), &screen))
+			LOG(LogError) << "Tried to popClipRect while the stack was empty!";
 	}
 
-	void setScissor(const Rect& _scissor)
+	bool isVisibleOnScreen(float x, float y, float w, float h)
 	{
-		if (probe.isProbing)
-		{
-			hashOp(ProbeOp::Scissor, (uint64_t(uint32_t(_scissor.x)) << 32) | uint32_t(_scissor.y), (uint64_t(uint32_t(_scissor.w)) << 32) | uint32_t(_scissor.h));
-			return;
-		}
-
-		Instance()->setScissor(_scissor);
+		const float place[4] = { x, y, w, h };
+		return es_gl_shows(drawing(), place, &screen);
 	}
 
-	void setStencil(const Vertex* _vertices, const unsigned int _numVertices)
+	void enableRoundCornerStencil(float x, float y, float width, float height, float radius)
 	{
-		if (probe.isProbing)
-		{
-			hashOp(ProbeOp::Stencil);
-			hashVertices(_vertices, _numVertices);
-			return;
-		}
-
-		Instance()->setStencil(_vertices, _numVertices);
+		const float place[4] = { x, y, width, height };
+		es_gl_cut_round(drawing(), place, radius);
 	}
 
 	void disableStencil()
 	{
-		if (probe.isProbing)
+		es_gl_disable_stencil(drawing());
+	}
+
+	//////////////////////////////////////////////////////////////////////////
+
+	void drawRect(const float _x, const float _y, const float _w, const float _h, const unsigned int _color, const Blend::Factor _srcBlendFactor, const Blend::Factor _dstBlendFactor)
+	{
+		drawRect(_x, _y, _w, _h, _color, _color, true, _srcBlendFactor, _dstBlendFactor);
+	}
+
+	void drawRect(const float _x, const float _y, const float _w, const float _h, const unsigned int _color, const unsigned int _colorEnd, bool horizontalGradient, const Blend::Factor _srcBlendFactor, const Blend::Factor _dstBlendFactor)
+	{
+		const float place[4] = { _x, _y, _w, _h };
+		const uint32_t colors[2] = { _color, _colorEnd };
+		es_gl_draw_plain(drawing(), place, colors, horizontalGradient, { _srcBlendFactor, _dstBlendFactor });
+	}
+
+	void drawRoundRect(float x, float y, float width, float height, float radius, unsigned int color, const Blend::Factor _srcBlendFactor, const Blend::Factor _dstBlendFactor)
+	{
+		const float place[4] = { x, y, width, height };
+		es_gl_draw_round(drawing(), place, radius, color, { _srcBlendFactor, _dstBlendFactor });
+	}
+
+	void drawSolidRectangle(const float _x, const float _y, const float _w, const float _h, const unsigned int _fillColor, const unsigned int _borderColor, float borderWidth, float cornerRadius)
+	{
+		const float place[4] = { _x, _y, _w, _h };
+		const uint32_t colors[2] = { _fillColor, _borderColor };
+		es_gl_draw_rectangle(drawing(), place, colors, borderWidth, cornerRadius);
+	}
+
+	void drawLines(const Vertex* _vertices, const unsigned int _numVertices, const Blend::Factor _srcBlendFactor, const Blend::Factor _dstBlendFactor)
+	{
+		es_gl_draw_lines(drawing(), toRust(_vertices, _numVertices), { _srcBlendFactor, _dstBlendFactor });
+	}
+
+	void drawTriangleFan(const Vertex* _vertices, const unsigned int _numVertices, const Blend::Factor _srcBlendFactor, const Blend::Factor _dstBlendFactor)
+	{
+		es_gl_draw_fan(drawing(), toRust(_vertices, _numVertices), { _srcBlendFactor, _dstBlendFactor });
+	}
+
+	void drawTriangleStrips(const Vertex* _vertices, const unsigned int _numVertices, const Blend::Factor _srcBlendFactor, const Blend::Factor _dstBlendFactor, bool verticesChanged)
+	{
+		const EsVertices vertices = toRust(_vertices, _numVertices);
+		const EsGlBlend blend = { _srcBlendFactor, _dstBlendFactor };
+		const ShaderInfo* custom = vertices.count > 0 ? _vertices->customShader : nullptr;
+		if (custom == nullptr || custom->path.empty())
 		{
-			hashOp(ProbeOp::NoStencil);
+			es_gl_draw_strip(drawing(), vertices, blend, verticesChanged, nullptr);
 			return;
 		}
 
-		Instance()->disableStencil();
+		const std::vector<EsGlParameter> parameters = toRust(custom->parameters);
+		const EsGlShader shader = { view(custom->path), { parameters.data(), parameters.size() } };
+		es_gl_draw_strip(drawing(), vertices, blend, verticesChanged, &shader);
 	}
 
-	void setSwapInterval()
+	void postProcessShader(const std::string& path, const float _x, const float _y, const float _w, const float _h, const std::map<std::string, std::string>& parameters, unsigned int* data)
 	{
-		Instance()->setSwapInterval();
+		const std::vector<EsGlParameter> list = toRust(parameters);
+		const float place[4] = { _x, _y, _w, _h };
+		const uint32_t texture = es_gl_apply_effect(drawing(), view(path), place, { list.data(), list.size() }, data != nullptr);
+		if (texture != 0)
+			*data = texture;
 	}
 
-	void swapBuffers()
+	bool shaderSupportsCornerSize(const std::string& shader)
 	{
-		Internal::currentFrame++;
-		Instance()->swapBuffers();
+		return es_gl_shader_knows_corners(drawing(), view(shader));
 	}
 
-	void resetRenderStats()
+	unsigned int mixColors(unsigned int first, unsigned int second, float percent)
 	{
-		Instance()->resetRenderStats();
+		return es_color_mix(first, second, percent);
 	}
-
-	RenderStats getRenderStats()
-	{
-		return Instance()->getRenderStats();
-	}
-
-	bool saveScreenShot(const std::string& path)
-	{
-		return Instance()->saveScreenShot(path);
-	}
-
-	bool isFrameProbeActive()
-	{
-		return probe.isProbing;
-	}
-
-	size_t getTotalMemUsage()
-	{
-		return Instance()->getTotalMemUsage();
-	}
-
 }   // namespace Renderer

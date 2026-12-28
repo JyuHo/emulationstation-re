@@ -2,7 +2,7 @@
 #ifndef ES_RUST_GL_H
 #define ES_RUST_GL_H
 
-// The part of es_rust.h for the drawing with OpenGL, see renderers/Renderer_GL3.h.
+// The part of es_rust.h for the drawing with OpenGL, see renderers/Renderer.cpp.
 
 #include "es_rust.h"
 #include "es_rust_render.h"
@@ -33,11 +33,18 @@ extern "C"
 		void (*resolve)(EsText path, EsText folder, void* out, EsAppend append);
 	};
 
-	// A context, that has to be the current one of the thread each time. Nothing is done when it is null
+	// What is drawn, always from the same thread, and the context of the window. Nothing is drawn without it
 	struct EsGl;
-	EsGl* es_gl_open(const EsGlFunctions* functions, const void* (*find)(const char* name), bool isEs);   // null: the driver is too old
-	void es_gl_close(EsGl* gl);                                                                           // before the context is destroyed
-	void es_gl_reset(EsGl* gl);                                                                           // forgets what the themes brought
+	EsGl* es_gl_new();
+	bool es_gl_open(EsGl* gl, const EsGlFunctions* functions, const void* (*find)(const char* name), bool isEs);   // false: the driver is too old
+	void es_gl_close(EsGl* gl);                                                                                    // before the context is destroyed
+	void es_gl_reset(EsGl* gl);                                                                                    // forgets what the themes brought
+
+	// A frame that the screen already shows is not drawn: it is first gone through without the graphics card
+	bool es_gl_probe_begin(EsGl* gl, bool hasChanged, int32_t frame);   // whether it is useful. frame: the number of the last one
+	bool es_gl_probe_end(EsGl* gl, bool hasChanged);                    // whether the frame has to be drawn
+	bool es_gl_is_probing(EsGl* gl);
+	void es_gl_probe_shown(EsGl* gl, int32_t frame);   // of the main loop
 
 	enum class EsGlTextureKind : int32_t
 	{
@@ -56,13 +63,14 @@ extern "C"
 	void es_gl_texture_destroy(EsGl* gl, uint32_t texture);
 	void es_gl_texture_update(EsGl* gl, uint32_t texture, EsGlTextureKind kind, const uint32_t place[4], const void* pixels);
 	void es_gl_texture_bind(EsGl* gl, uint32_t texture);   // 0: only colors
-	size_t es_gl_texture_memory(EsGl* gl);                 // of all of them, in bytes
 
-	void es_gl_set_projection(EsGl* gl, const float matrix[16]);
+	void es_gl_fit(EsGl* gl, const EsScreen* screen);           // the screen has another size, or another place in the window
+	void es_gl_fit_margins(EsGl* gl, const EsScreen* screen);   // only its margins changed
 	void es_gl_set_matrix(EsGl* gl, const float matrix[16]);
-	void es_gl_set_viewport(EsGl* gl, EsRect place);   // from the top left of the window
-	void es_gl_set_scissor(EsGl* gl, EsRect place);    // empty: the whole window
-	void es_gl_set_stencil(EsGl* gl, EsVertices shape);
+	void es_gl_push_clip(EsGl* gl, EsRect part, const EsScreen* screen);         // the part of the screen that is drawn, in the one before
+	bool es_gl_pop_clip(EsGl* gl, const EsScreen* screen);                       // false: there was none
+	bool es_gl_shows(EsGl* gl, const float place[4], const EsScreen* screen);   // whether a part of it can be drawn
+	void es_gl_cut_round(EsGl* gl, const float place[4], float radius);         // what is drawn next is in this shape
 	void es_gl_disable_stencil(EsGl* gl);
 
 	// As Renderer::Blend::Factor
@@ -91,6 +99,8 @@ extern "C"
 	void es_gl_draw_strip(EsGl* gl, EsVertices vertices, EsGlBlend blend, bool hasChanged, const EsGlShader* shader);   // hasChanged: since the last strip
 	void es_gl_draw_fan(EsGl* gl, EsVertices vertices, EsGlBlend blend);
 	void es_gl_draw_rectangle(EsGl* gl, const float place[4], const uint32_t colors[2], float border, float radius);   // colors: inside, border
+	void es_gl_draw_plain(EsGl* gl, const float place[4], const uint32_t colors[2], bool fromTop, EsGlBlend blend);   // colors: the first, the last
+	void es_gl_draw_round(EsGl* gl, const float place[4], float radius, uint32_t color, EsGlBlend blend);
 	uint32_t es_gl_apply_effect(EsGl* gl, EsText path, const float place[4], EsGlParameters parameters, bool isKept);   // isKept: gives a texture, or 0
 	bool es_gl_shader_knows_corners(EsGl* gl, EsText path);
 

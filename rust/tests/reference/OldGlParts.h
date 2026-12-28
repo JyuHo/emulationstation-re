@@ -24,6 +24,7 @@
 #include <utility>
 #include <vector>
 
+#include "OldRoundRect.h"
 #include "OldShaders.h"
 
 struct EsCorner
@@ -290,34 +291,36 @@ namespace Utils
 	}   // namespace FileSystem
 }   // namespace Utils
 
-class Vector2f
+class GlVector2f
 {
   public:
-	Vector2f()
+	GlVector2f()
 	    : mX(0), mY(0) {}
-	Vector2f(const float x, const float y)
+	GlVector2f(const float x, const float y)
 	    : mX(x), mY(y) {}
-	bool operator==(const Vector2f& other) const { return mX == other.mX && mY == other.mY; }
+	bool operator==(const GlVector2f& other) const { return mX == other.mX && mY == other.mY; }
 	float x() const { return mX; }
 	float y() const { return mY; }
-	static Vector2f Zero() { return { 0, 0 }; }
+	static GlVector2f Zero() { return { 0, 0 }; }
 	void round()
 	{
 		mX = (float)(int)(mX + 0.5f);
 		mY = (float)(int)(mY + 0.5f);
 	}
-	static Vector2f parseString(const std::string& _input)
+	static GlVector2f parseString(const std::string& _input)
 	{
 		using Utils::String::toFloat;
 		size_t divider = _input.find(' ');
 		if (divider != std::string::npos)
-			return Vector2f(toFloat(_input.substr(0, divider)), toFloat(_input.substr(divider)));
-		return Vector2f(toFloat(_input), toFloat(_input));
+			return GlVector2f(toFloat(_input.substr(0, divider)), toFloat(_input.substr(divider)));
+		return GlVector2f(toFloat(_input), toFloat(_input));
 	}
 
   private:
 	float mX, mY;
 };
+
+using Vector2f = GlVector2f;   // not the one of ES: the other references use it
 
 struct Transform4x4f
 {
@@ -376,15 +379,15 @@ namespace Renderer
 	};
 	struct Vertex
 	{
-		Vector2f pos;
-		Vector2f tex;
+		GlVector2f pos;
+		GlVector2f tex;
 		unsigned int col = 0;
 		float saturation = 1.0f;
 		float cornerRadius = 0.0f;
 		ShaderInfo* customShader = nullptr;
 
 		Vertex() {}
-		Vertex(const Vector2f& pos, const Vector2f& tex, unsigned int col)
+		Vertex(const GlVector2f& pos, const GlVector2f& tex, unsigned int col)
 		    : pos(pos), tex(tex), col(col) {}
 	};
 	struct GpuVertex
@@ -408,16 +411,9 @@ namespace Renderer
 	void drawRect(float x, float y, float w, float h, unsigned int color);
 	inline std::vector<Vertex> createRoundRect(float x, float y, float width, float height, float radius, unsigned int color)
 	{
-		struct Points
-		{
-			unsigned int color;
-			std::vector<Vertex> vertices;
-		} points = { convertColor(color), {} };
-		const float place[4] = { x, y, width, height };
-		es_round_rect(place, radius, &points, [](void* out, float px, float py)
-		    {
-			auto* list = static_cast<Points*>(out);
-			list->vertices.emplace_back(Vector2f(px, py), Vector2f::Zero(), list->color); });
-		return points.vertices;
+		std::vector<Vertex> vertices;
+		for (const auto& [px, py] : OldRoundRect::points(x, y, width, height, radius))
+			vertices.emplace_back(GlVector2f(px, py), GlVector2f::Zero(), convertColor(color));
+		return vertices;
 	}
 }   // namespace Renderer

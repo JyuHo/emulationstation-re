@@ -2,6 +2,7 @@
 #include "components/ImageComponent.h"
 
 #include "components/RustCanvas.h"
+#include "components/RustPicture.h"
 #include "es_rust_picture.h"
 #include "resources/TextureResource.h"
 #include "Settings.h"
@@ -37,7 +38,7 @@ void ImageComponent::render(const Transform4x4f& parentTrans)
 	canvas.picture = [](void* component, const EsWidgetVertex* vertices, const EsPictureLook* look)
 	{
 		auto* image = static_cast<ImageComponent*>(static_cast<RustComponent*>(component));
-		image->mDrawing.draw(vertices, *look, image->mCustomShader);
+		drawRustPicture(vertices, *look, image->mCustomShader);
 	};
 	canvas.outline = [](void* component, const float* transform, const float* area, bool isTarget)
 	{ static_cast<ImageComponent*>(static_cast<RustComponent*>(component))->drawOutline(transform, area, isTarget); };

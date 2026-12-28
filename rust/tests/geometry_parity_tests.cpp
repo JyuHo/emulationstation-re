@@ -127,25 +127,12 @@ namespace
 		screenMargin = Vector2i(1 + below(50), 1 + below(50));
 		const EsScreen screen = { windowWidth, windowHeight, screenWidth, screenHeight, screenOffsetX, screenOffsetY, screenMargin.x(), screenMargin.y(), screenRotate };
 
-		clipStack = {};
-		nativeClipStack = {};
-		for (int count = below(4); count > 0; --count)
-		{
-			const Rect part = rect();
-			const EsRect parent = clipStack.empty() ? EsRect() : EsRect{ clipStack.top().x, clipStack.top().y, clipStack.top().w, clipStack.top().h };
-			const EsRect now = es_screen_clip(&screen, { part.x, part.y, part.w, part.h }, clipStack.empty() ? nullptr : &parent);
-			const Rect old = OldGeometry::clip(part.x, part.y, part.w, part.h);
-			check(old, now, "clip");
-			check(screenToviewport(old), es_screen_in_margins(&screen, now), "margins");
-			clipStack.push(old);
-			nativeClipStack.push(part);
-		}
-
-		const Rect place = rect();
-		const float decimals = static_cast<float>(below(4)) / 4.0f;
-		const float numbers[4] = { static_cast<float>(place.x) + decimals, static_cast<float>(place.y) + decimals, static_cast<float>(place.w) - decimals, static_cast<float>(place.h) - decimals };
-		const EsRect clip = nativeClipStack.empty() ? EsRect() : EsRect{ nativeClipStack.top().x, nativeClipStack.top().y, nativeClipStack.top().w, nativeClipStack.top().h };
-		check(isVisibleOnScreen(numbers[0], numbers[1], numbers[2], numbers[3]) == es_screen_shows(&screen, numbers, nativeClipStack.empty() ? nullptr : &clip), "visible");
+		const Rect part = rect();
+		const bool hasMargins = below(4) != 0;
+		EsScreen inMargins = screen;
+		if (!hasMargins)
+			inMargins.margin_y = 0;
+		check(hasMargins ? screenToviewport(part) : part, es_screen_in_margins(&inMargins, { part.x, part.y, part.w, part.h }), "margins");
 
 		int x = below(2000);
 		int y = below(2000);
@@ -161,18 +148,6 @@ namespace
 		check(fontScale(chosen) == es_screen_font_scale(chosen, screenWidth, screenHeight), "font scale");
 	}
 
-	void roundRects()
-	{
-		const float place[4] = { number(), number(), std::fabs(number()), std::fabs(number()) };
-		const float radius = static_cast<float>(below(900)) / 10.0f;
-		std::vector<float> now;
-		es_round_rect(place, radius, &now, [](void* out, float x, float y)
-		    { static_cast<std::vector<float>*>(out)->insert(static_cast<std::vector<float>*>(out)->end(), { x, y }); });
-		std::vector<float> old;
-		for (auto& vertex : OldGeometry::createRoundRect(place[0], place[1], place[2], place[3], radius))
-			old.insert(old.end(), { vertex.pos.x(), vertex.pos.y() });
-		check(old == now, "round rectangle " + std::to_string(old.size()) + " " + std::to_string(now.size()));
-	}
 }   // namespace
 
 int main()
@@ -181,7 +156,6 @@ int main()
 	{
 		transforms();
 		screens();
-		roundRects();
 	}
 
 	if (failures == 0)

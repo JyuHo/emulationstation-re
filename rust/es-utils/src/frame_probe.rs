@@ -18,14 +18,13 @@ pub struct Vertex {
 }
 
 /// What the renderer knows of the frames.
-#[derive(Clone, Copy, Debug)]
-#[repr(C)]
+#[derive(Debug, Default)]
 pub struct FrameProbe {
     /// The fingerprint of the frame that is gone through, and the one of the last frame
     current: u64,
     shown: u64,
-    /// The number of the last frame of the main loop
-    shown_frame: i32,
+    /// The number of the last frame of the main loop, if there was one
+    shown_frame: Option<i32>,
     is_probing: bool,
     is_new: bool,
 }
@@ -40,7 +39,7 @@ impl FrameProbe {
     /// not `shown_frame` if something else was drawn, such as the splash screen.
     pub fn begin(&mut self, has_changed: bool, frame: i32) -> bool {
         self.current = SEED;
-        self.is_new = has_changed || frame != self.shown_frame;
+        self.is_new = has_changed || self.shown_frame != Some(frame);
         self.is_probing = !self.is_new;
         self.is_probing
     }
@@ -51,6 +50,20 @@ impl FrameProbe {
         let is_new = has_changed || self.is_new || self.current != self.shown;
         self.shown = self.current;
         is_new
+    }
+
+    pub fn is_probing(&self) -> bool {
+        self.is_probing
+    }
+
+    /// The window shows this frame.
+    pub fn show(&mut self, frame: i32) {
+        self.shown_frame = Some(frame);
+    }
+
+    /// The frame has to be drawn, whatever its fingerprint is.
+    pub fn ask_for_new(&mut self) {
+        self.is_new = true;
     }
 
     fn word(&mut self, value: u64) {
@@ -85,13 +98,9 @@ mod tests {
     use super::*;
 
     fn probe() -> FrameProbe {
-        FrameProbe {
-            current: 0,
-            shown: 0,
-            shown_frame: 7,
-            is_probing: false,
-            is_new: false,
-        }
+        let mut probe = FrameProbe::default();
+        probe.show(7);
+        probe
     }
 
     fn draw(probe: &mut FrameProbe, x: f32) -> bool {
@@ -120,6 +129,7 @@ mod tests {
     fn new_frames() {
         let mut probe = probe();
         assert!(!probe.begin(true, 7) && !probe.begin(false, 8));
+        assert!(!FrameProbe::default().begin(false, 0));
         assert!(probe.begin(false, 7) && probe.end(true));
     }
 }

@@ -1352,6 +1352,16 @@ if(ES_TESTS)
     target_compile_options(es-rust-gl-parity-tests PRIVATE -ffp-contract=off)
     add_test(NAME es-rust-gl-parity-tests COMMAND es-rust-gl-parity-tests)
 
+    add_executable(es-rust-frames-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/frames_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldFrames.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp)
+    target_include_directories(es-rust-frames-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-frames-parity-tests PRIVATE es-rust SDL3::Headers)
+    target_compile_options(es-rust-frames-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-frames-parity-tests COMMAND es-rust-frames-parity-tests)
+
     # The real nanosvg, but not the rest of ES
     add_executable(es-rust-texture-store-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/texture_store_parity_tests.cpp
@@ -1684,11 +1694,6 @@ if(ES_TESTS)
     target_include_directories(es-rust-main-window-parity-tests PRIVATE ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-rust-main-window-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-main-window-parity-tests COMMAND es-rust-main-window-parity-tests)
-
-    add_executable(es-rust-frame-probe-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/frame_probe_parity_tests.cpp)
-    target_include_directories(es-rust-frame-probe-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
-    target_link_libraries(es-rust-frame-probe-parity-tests PRIVATE es-rust)
-    add_test(NAME es-rust-frame-probe-parity-tests COMMAND es-rust-frame-probe-parity-tests)
 
     add_executable(es-rust-sound-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/sound_parity_tests.cpp)
     target_include_directories(es-rust-sound-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)

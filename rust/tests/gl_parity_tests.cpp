@@ -1,166 +1,11 @@
 // Compares the drawing in Rust with the C++ code it replaced (reference/): the same things are drawn on two fake cards
 // (gl_card.h), that tell what each drawing would show. Built with -DES_TESTS=ON, run with ctest.
 
-#include "gl_card.h"
-#include "reference/OldGl.h"
-
-#include <cstdio>
-#include <filesystem>
-#include <fstream>
-#include <iterator>
-#include <random>
-
-namespace fs = std::filesystem;
-
-namespace Es
-{
-	std::vector<std::string> log;
-	EsGlScreen screen;
-	fs::path folder;
-
-	std::string resourcePath(const std::string& path)
-	{
-		return path.compare(0, 2, ":/") == 0 ? (folder / path.substr(2)).string() : path;
-	}
-	std::string readFile(const std::string& path)
-	{
-		std::ifstream file(path, std::ios::binary);
-		return { std::istreambuf_iterator<char>(file), {} };
-	}
-	bool readResource(const std::string& path, std::string& content)
-	{
-		if (!fs::is_regular_file(resourcePath(path)))
-			return false;
-		content = readFile(resourcePath(path));
-		return true;
-	}
-	std::string resolve(const std::string& path, const std::string& folder)
-	{
-		return path.compare(0, 2, "./") == 0 ? folder + path.substr(1) : path;
-	}
-}   // namespace Es
-
-namespace Renderer
-{
-	bool transparentWindow = false;
-}
+#include "gl_world.h"
 
 namespace
 {
-	int failures = 0;
-	std::mt19937 generator(20261228);   // always the same data, so a failure can be reproduced
-
-	int below(int limit)
-	{
-		return static_cast<int>(generator() % static_cast<unsigned int>(limit));
-	}
-
-	bool once(int in) { return below(in) == 0; }
-
-	template <typename List>
-	auto& any(List& list) { return list[below(static_cast<int>(std::size(list)))]; }
-
-	using Renderer::GL3Renderer;
-	using Renderer::Rect;
-	using Renderer::Vertex;
-	using Utils::RustText::text;
-	using Utils::RustText::view;
-
-	GL3Renderer* old = nullptr;
-	EsGl* now = nullptr;
-	Card oldCard, newCard;
-
-	void append(void* out, const uint8_t* data, size_t length) { static_cast<std::string*>(out)->append(reinterpret_cast<const char*>(data), length); }
-
-	const EsGlFunctions FUNCTIONS = {
-		[](EsGlLevel level, EsText line)
-		{ Es::log.push_back(std::to_string(static_cast<int>(level)) + ' ' + text(line)); },
-		[](EsGlScreen* screen)
-		{ *screen = Es::screen; },
-		[](EsText path, void* out, EsAppend add)
-		{
-			std::string content;
-			const bool isThere = Es::readResource(text(path), content);
-			add(out, view(content).data, content.size());
-			return isThere;
-		},
-		[](EsText path, void* out, EsAppend add)
-		{
-			const std::string full = Es::resourcePath(text(path));
-			add(out, view(full).data, full.size());
-		},
-		[](EsText path, EsText folder, void* out, EsAppend add)
-		{
-			const std::string full = Es::resolve(text(path), text(folder));
-			add(out, view(full).data, full.size());
-		}
-	};
-
-	std::vector<std::string> takeLog()
-	{
-		std::vector<std::string> lines = std::exchange(Es::log, {});
-		// The number of rectangles for each drawing is not written the same way
-		std::erase_if(lines, [](const std::string& line)
-		    { return line.find("performance counters") != std::string::npos; });
-		return lines;
-	}
-
-	void show(const char* title, const std::vector<std::string>& a, const std::vector<std::string>& b)
-	{
-		for (size_t i = 0; i < std::max(a.size(), b.size()); ++i)
-		{
-			const std::string first = i < a.size() ? a[i] : "(nothing)";
-			const std::string second = i < b.size() ? b[i] : "(nothing)";
-			if (first != second)
-			{
-				printf("  %s %zu\n    C++  %s\n    Rust %s\n", title, i, first.substr(0, 1500).c_str(), second.substr(0, 1500).c_str());
-				return;
-			}
-		}
-	}
-
-	size_t drawings = 0, troubles = 0;
-
-	// Does the same thing with both
-	template <typename Old, typename New>
-	auto both(const std::string& what, Old doOld, New doNew)
-	{
-		card = &oldCard;
-		const auto before = doOld();
-		const auto oldLog = takeLog();
-		card = &newCard;
-		const auto after = doNew();
-		const auto newLog = takeLog();
-		const bool isSame = before == after && oldLog == newLog && oldCard.events == newCard.events;
-		if (!isSame && ++failures <= 5)
-		{
-			printf("FAILED %s (seed %u)%s\n", what.c_str(), oldCard.seed, before == after ? "" : ": another result");
-			show("log", oldLog, newLog);
-			show("event", oldCard.events, newCard.events);
-			if (what == "end")
-				printf("  left by C++  %s\n  left by Rust %s\n", oldCard.left().c_str(), newCard.left().c_str());
-		}
-		for (const std::string& event : newCard.events)
-		{
-			drawings += event.compare(0, 5, "draw ") == 0;
-			if (event.compare(0, 4, "BAD ") == 0 && ++failures <= 5)
-				printf("FAILED %s: %s\n", what.c_str(), event.c_str());
-		}
-		troubles += newLog.size();
-		oldCard.events.clear();
-		newCard.events.clear();
-		return after;
-	}
-
-	template <typename Old, typename New>
-	void run(const std::string& what, Old doOld, New doNew)
-	{
-		both(
-		    what, [&]
-		    { doOld(); return 0; },
-		    [&]
-		    { doNew(); return 0; });
-	}
+	using namespace GlWorld;
 
 	const char* const SHADERS[] = { ":/shaders/plain.glsl", ":/shaders/retro.glsl", ":/shaders/version.glsl", ":/shaders/old.glsl", ":/shaders/oldfragment.glsl", ":/shaders/broken.glsl", ":/shaders/half.glsl", ":/shaders/brokenversion.glsl", ":/shaders/unlinked.glsl", ":/shaders/warning.glsl", ":/shaders/blur.glsl", ":/missing.glsl" };
 	const char* const PRESETS[] = { ":/shaders/two.glslp", ":/shaders/three.GLSLP", ":/shaders/four.glslp", ":/shaders/one.glslp", ":/shaders/empty.glslp" };
@@ -378,6 +223,8 @@ namespace
 		const EsVertices list = Renderer::toRust(vertices.data(), vertices.size());
 		const auto source = factor(), destination = factor();
 		const auto count = static_cast<unsigned int>(vertices.size());
+		const float place[4] = { number(1000), number(1000), number(500), number(500) };
+		const float radius = once(2) ? 0.0f : number(30);
 		switch (below(5))
 		{
 		case 0:
@@ -397,9 +244,11 @@ namespace
 		case 2:
 			run(
 			    "stencil", [&]
-			    { old->setStencil(vertices.data(), count); },
+			    {
+				const auto shape = Renderer::createRoundRect(place[0], place[1], place[2], place[3], radius, 0xFFFFFFFF);
+				old->setStencil(shape.data(), static_cast<unsigned int>(shape.size())); },
 			    [&]
-			    { es_gl_set_stencil(now, list); });
+			    { es_gl_cut_round(now, place, radius); });
 			break;
 		case 3:
 			run(
@@ -410,9 +259,8 @@ namespace
 			break;
 		default:
 		{
-			const float place[4] = { number(1000), number(1000), number(500), number(500) };
 			const uint32_t colors[2] = { once(4) ? 0 : static_cast<uint32_t>(generator()) << below(9), once(3) ? 0 : static_cast<uint32_t>(generator()) << below(9) };
-			const float border = once(3) ? 0.0f : number(10), radius = once(2) ? 0.0f : number(30);
+			const float border = once(3) ? 0.0f : number(10);
 			run(
 			    "rectangle", [&]
 			    { old->drawSolidRectangle(place[0], place[1], place[2], place[3], colors[0], colors[1], border, radius); },
@@ -445,6 +293,8 @@ namespace
 			textures.push_back(result);
 	}
 
+	bool isCut = false;   // only a part of the window is drawn
+
 	void changePlace()
 	{
 		Transform4x4f matrix = Transform4x4f::Identity();
@@ -456,31 +306,45 @@ namespace
 		if (once(12))
 			matrix.numbers[any(DEEP)] = number(4);
 
-		const EsRect place = once(4) ? EsRect{ 0, 0, 0, 0 } : EsRect{ below(4) * 100, below(4) * 100, 100 + below(3) * 50, 100 + below(3) * 50 };
+		const EsRect place = { below(4) * 100, below(4) * 100, 100 + below(3) * 50, 100 + below(3) * 50 };
 		const Rect rect(place.x, place.y, place.width, place.height);
+		// The other places of the screen are in frames_parity_tests.cpp
+		const EsScreen whole = { place.width, Es::screen.windowHeight, place.width, place.height, 0, 0, 0, 0, 0 };
+		const EsScreen part = { place.width, Es::screen.windowHeight, place.width, place.height, place.x, place.y, 0, 0, 0 };
 		switch (below(8))
 		{
 		case 0:
-			run(
-			    "projection", [&]
-			    { old->setProjection(matrix); },
-			    [&]
-			    { es_gl_set_projection(now, matrix.numbers); });
-			break;
 		case 1:
 			run(
-			    "viewport", [&]
-			    { old->setViewport(rect); },
+			    "place of the screen", [&]
+			    {
+				Transform4x4f projection = Transform4x4f::Identity();
+				const float limits[6] = { 0, static_cast<float>(rect.w), static_cast<float>(rect.h), 0, -1.0f, 1.0f };
+				es_transform_project(projection.numbers, limits);
+				old->setViewport(rect);
+				old->setProjection(projection); },
 			    [&]
-			    { es_gl_set_viewport(now, place); });
+			    { es_gl_fit(now, &part); });
 			break;
 		case 2:
 		case 3:
-			run(
-			    "scissor", [&]
-			    { old->setScissor(rect); },
-			    [&]
-			    { es_gl_set_scissor(now, place); });
+			if (isCut)
+			{
+				run(
+				    "whole window", []
+				    { old->setScissor(Rect()); },
+				    [&]
+				    { es_gl_pop_clip(now, &whole); });
+			}
+			isCut = !isCut || once(2);
+			if (isCut)
+			{
+				run(
+				    "part of the window", [&]
+				    { old->setScissor(rect); },
+				    [&]
+				    { es_gl_push_clip(now, place, &whole); });
+			}
 			break;
 		default:
 			run(
@@ -491,17 +355,19 @@ namespace
 		}
 	}
 
+	const EsScreen NO_SCREEN = {};
+
 	std::vector<uint64_t> oldCounters()
 	{
 		const auto stats = old->getRenderStats();
-		return { stats.quads, stats.draws, stats.singleQuadDraws, stats.indexedDraws, stats.pboUploads, old->getTotalMemUsage(), Renderer::performanceCounters.pboFallbacks, Renderer::performanceCounters.streamOrphans, Renderer::performanceCounters.batchFlushes };
+		return { stats.quads, stats.draws, stats.singleQuadDraws, stats.indexedDraws, stats.pboUploads, Renderer::performanceCounters.pboFallbacks, Renderer::performanceCounters.streamOrphans, Renderer::performanceCounters.batchFlushes };
 	}
 
 	std::vector<uint64_t> newCounters()
 	{
 		EsGlCounters c;
 		es_gl_counters(now, &c);
-		return { c.quads, c.draws, c.singleQuads, c.indexedBatches, c.pixelBuffers, es_gl_texture_memory(now), c.directPixels, c.newMemories, c.batches };
+		return { c.quads, c.draws, c.singleQuads, c.indexedBatches, c.pixelBuffers, c.directPixels, c.newMemories, c.batches };
 	}
 
 	void endFrame()
@@ -623,6 +489,9 @@ namespace
 		Es::screen = { 1080, 1280, 720, 0, below(1000) };
 		textures.clear();
 		strip = {};
+		if (isCut)
+			es_gl_pop_clip(now, &NO_SCREEN);
+		isCut = false;
 
 		GL3Renderer renderer;
 		old = &renderer;
@@ -633,7 +502,7 @@ namespace
 			old->setMatrix(Transform4x4f::Identity());
 			old->setProjection(Transform4x4f::Identity()); },
 		    []
-		    { now = es_gl_open(&FUNCTIONS, findCardFunction, false); });
+		    { es_gl_open(now, &FUNCTIONS, findCardFunction, false); });
 		both(
 		    "information", []
 		    { return old->getDriverInformation(); },
@@ -650,17 +519,7 @@ namespace
 		    []
 		    {
 			es_gl_close(now);
-			now = nullptr;
 			return card->left(); });
-	}
-
-	void check(bool isRight, const char* what)
-	{
-		if (!isRight)
-		{
-			++failures;
-			printf("FAILED %s\n", what);
-		}
 	}
 
 	// What the C++ code did not have
@@ -669,28 +528,21 @@ namespace
 		card = &newCard;
 		newCard = {};
 		newCard.missing = { "glUseProgram", "glDrawArrays" };
-		now = es_gl_open(&FUNCTIONS, findCardFunction, false);
+		const bool isOpen = es_gl_open(now, &FUNCTIONS, findCardFunction, false);
 		const std::vector<std::string> lines = takeLog();
-		check(now == nullptr && lines.size() == 2 && lines[0] == "0 OpenGL: the graphics driver has no glUseProgram", "a driver that is too old");
+		check(!isOpen && lines.size() == 2 && lines[0] == "0 OpenGL: the graphics driver has no glUseProgram", "a driver that is too old");
 
-		es_gl_texture_destroy(nullptr, 3);
-		es_gl_texture_bind(nullptr, 3);
-		es_gl_close(nullptr);
-		check(es_gl_texture_memory(nullptr) == 0 && newCard.events.empty(), "no context");
+		// As the textures that are given back when the program ends
+		const uint32_t colors[2] = { 1, 2 };
+		const float place[4] = { 0, 0, 10, 10 };
+		es_gl_texture_destroy(now, 3);
+		es_gl_texture_bind(now, 3);
+		es_gl_draw_rectangle(now, place, colors, 1, 0);
+		es_gl_close(now);
+		const EsGlTexture texture = { EsGlTextureKind::Color, false, false, false, { 1, 1 } };
+		check(es_gl_texture_create(now, texture, nullptr) == 0 && newCard.events.empty(), "no context");
 	}
 }   // namespace
-
-void Renderer::drawRect(float x, float y, float w, float h, unsigned int color)
-{
-	Vertex vertices[4];
-	const unsigned int converted = convertColor(color);
-	vertices[0] = { { x, y }, { 0.0f, 0.0f }, converted };
-	vertices[1] = { { x, y + h }, { 0.0f, 0.0f }, converted };
-	vertices[2] = { { x + w, y }, { 0.0f, 0.0f }, converted };
-	vertices[3] = { { x + w, y + h }, { 0.0f, 0.0f }, converted };
-	old->bindTexture(0);
-	old->drawTriangleStrips(vertices, 4);
-}
 
 int main()
 {

@@ -4,7 +4,7 @@
 
 #include "renderers/Renderer.h"
 #include "math/Vector2i.h"
-#include "components/RustPicture.h"
+#include "renderers/Renderer.h"
 #include "components/RustThemeComponent.h"
 #include "ImageIO.h"
 #include "resources/Font.h"
@@ -159,7 +159,6 @@ private:
   bool mLinear;
 
   Renderer::ShaderInfo mCustomShader;
-  RustPicture mDrawing;
 
   std::shared_ptr<IPlaylist> mPlaylist;
   std::map<std::string, std::shared_ptr<TextureResource>> mPlaylistCache;
