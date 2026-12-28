@@ -9,6 +9,7 @@ mod read;
 
 use crate::path::{media, Media};
 use crate::pictures::{Limit, Pair};
+use crate::shared::Resource;
 use crate::texture_memory::{to_release, Memory};
 use api::{Host, Level, Pixels};
 use one_at_a_time::OneAtATime;
@@ -293,10 +294,6 @@ impl<H: Host> Texture<H> {
         }
     }
 
-    pub fn unload(&self) -> bool {
-        self.picture.unload()
-    }
-
     /// The size it is kept in, then the one of its file, or 0 if it is not read yet.
     pub fn sizes(&self) -> (Pair<i32>, Pair<f32>) {
         if self.picture.is_loaded() {
@@ -325,6 +322,16 @@ impl<H: Host> Texture<H> {
 
     pub fn memory(&self, memory: Memory) -> usize {
         self.picture.memory(memory)
+    }
+}
+
+impl<H: Host> Resource for Texture<H> {
+    fn unload(&self) -> bool {
+        self.picture.unload()
+    }
+
+    fn reload(&self) {
+        self.ask();
     }
 }
 

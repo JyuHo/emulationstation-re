@@ -10,6 +10,7 @@
 #include "components/ImageComponent.h"
 
 #include "es_rust_picture.h"
+#include "resources/ResourceManager.h"
 #include "resources/TextureResource.h"
 #include "Log.h"
 #include "Settings.h"
@@ -59,11 +60,8 @@ void ImageComponent::setImage(const std::string& path, bool tile, const MaxSizeI
 		mTexture->setRequired(false);
 
 	// If the previous image is in the async queue, remove it
-	if (mLoadingTexture && mLoadingTexture.use_count() == 1 && !mLoadingTexture->isLoaded())
-		TextureResource::cancelAsync(mLoadingTexture);
-
-	if (mTexture && mTexture.use_count() == 1 && !mTexture->isLoaded())
-		TextureResource::cancelAsync(mTexture);
+	TextureResource::cancelAsync(mLoadingTexture);
+	TextureResource::cancelAsync(mTexture);
 
 	mLoadingTexture.reset();
 

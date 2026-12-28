@@ -1,6 +1,7 @@
 #include "Splash.h"
 #include "ThemeData.h"
 #include "Window.h"
+#include "resources/ResourceManager.h"
 #include "resources/TextureResource.h"
 #include "components/NinePatchComponent.h"
 #include <algorithm>
@@ -131,7 +132,7 @@ Splash::Splash(Window* window, const std::string image, bool fullScreenBackGroun
 		mBackground.setImage(mTexture);
 
 		if (!fullScreenBackGround)
-			ResourceManager::getInstance()->removeReloadable(mTexture);
+			mTexture->keepOnce();
 	}
 
 	if (theme->getElement("splash", "label", "text"))

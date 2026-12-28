@@ -3,6 +3,7 @@
 use crate::pictures::{Area, LimitData, Pixels as Size};
 use crate::text::{append_to_vec, Append, Text};
 use es_utils::pictures::{flip, Limit, Pair};
+use es_utils::shared::{Resource, Shared};
 use es_utils::texture_memory::Memory;
 use es_utils::texture_store::api::{Decoded, Folders, Host, Level, New, Pixels};
 use es_utils::texture_store::{self, Options};
@@ -255,18 +256,35 @@ impl Host for Functions {
     }
 }
 
-/// All the pictures of ES.
-pub struct Store(Arc<texture_store::Store<Functions>>);
+type Shown = Arc<texture_store::Texture<Functions>>;
 
-/// A picture that a component shows.
-pub struct Texture(texture_store::Texture<Functions>);
+/// What makes two pictures different, besides their file.
+#[derive(PartialEq, Eq, PartialOrd, Ord)]
+struct Key {
+    path: Vec<u8>,
+    is_repeated: bool,
+    is_smooth: bool,
+    group: Vec<u8>,
+}
+
+/// All the pictures of ES.
+pub struct Store {
+    all: Arc<texture_store::Store<Functions>>,
+    shared: Shared<Key, Shown>,
+}
+
+/// A picture that a component shows. Other ones can have the same.
+pub struct Texture(Shown);
 
 /// # Safety
 /// `functions` can be called until `es_textures_close`: the first four in the thread that uses the pictures, the others
 /// in any thread.
 #[no_mangle]
 pub unsafe extern "C" fn es_textures_open(functions: &Functions) -> *mut Store {
-    Box::into_raw(Box::new(Store(texture_store::Store::new(*functions))))
+    Box::into_raw(Box::new(Store {
+        all: texture_store::Store::new(*functions),
+        shared: Shared::default(),
+    }))
 }
 
 /// Waits for the threads. The pictures that still exist can be closed after.
@@ -276,32 +294,56 @@ pub unsafe extern "C" fn es_textures_open(functions: &Functions) -> *mut Store {
 #[no_mangle]
 pub unsafe extern "C" fn es_textures_close(store: *mut Store) {
     // SAFETY: guaranteed by the caller
-    unsafe { Box::from_raw(store) }.0.close();
+    unsafe { Box::from_raw(store) }.all.close();
 }
 
 #[no_mangle]
 pub extern "C" fn es_textures_memory(store: &Store, memory: Memory) -> usize {
-    store.0.memory(memory)
+    store.all.memory(memory)
 }
 
 #[no_mangle]
 pub extern "C" fn es_textures_clean_up(store: &Store) {
-    store.0.clean_up();
+    store.all.clean_up();
+}
+
+/// Forgets those that are closed.
+#[no_mangle]
+pub extern "C" fn es_textures_forget_closed(store: &Store) {
+    store.shared.clean_up();
+}
+
+/// The graphics card is for another program, or its context is made again.
+#[no_mangle]
+pub extern "C" fn es_textures_unload_all(store: &Store) {
+    store.shared.unload_all();
+}
+
+/// Those that `es_textures_unload_all` took away.
+#[no_mangle]
+pub extern "C" fn es_textures_reload_all(store: &Store) {
+    store.shared.reload_all();
+}
+
+/// It does not leave the graphics card the next time that the others do.
+#[no_mangle]
+pub extern "C" fn es_textures_keep_once(store: &Store, texture: &Texture) {
+    store.shared.keep_once(&texture.0);
 }
 
 #[no_mangle]
 pub extern "C" fn es_textures_clear_queue(store: &Store) {
-    store.0.clear_queue();
+    store.all.clear_queue();
 }
 
 #[no_mangle]
 pub extern "C" fn es_textures_queue_length(store: &Store) -> usize {
-    store.0.queue_length()
+    store.all.queue_length()
 }
 
 #[no_mangle]
 pub extern "C" fn es_textures_pause(store: &Store, is_paused: bool) {
-    store.0.pause(is_paused);
+    store.all.pause(is_paused);
 }
 
 /// `EsTextureOptions`.
@@ -313,6 +355,21 @@ pub struct OptionsData {
     is_read_later: bool,
 }
 
+impl OptionsData {
+    fn get(&self) -> Options {
+        Options {
+            is_repeated: self.is_repeated,
+            is_smooth: self.is_smooth,
+            is_kept: self.is_kept,
+            is_read_later: self.is_read_later,
+        }
+    }
+}
+
+fn give(texture: Shown) -> *mut Texture {
+    Box::into_raw(Box::new(Texture(texture)))
+}
+
 /// # Safety
 /// The text is valid. The result is closed with `es_texture_close`.
 #[no_mangle]
@@ -322,16 +379,54 @@ pub unsafe extern "C" fn es_texture_open(
     options: OptionsData,
     limit: Option<&LimitData>,
 ) -> *mut Texture {
-    let options = Options {
-        is_repeated: options.is_repeated,
-        is_smooth: options.is_smooth,
-        is_kept: options.is_kept,
-        is_read_later: options.is_read_later,
-    };
     let limit = limit.map(|limit| limit.get());
     // SAFETY: guaranteed by the caller
-    let texture = store.0.open(unsafe { path.get() }, options, limit);
-    Box::into_raw(Box::new(Texture(texture)))
+    let path = unsafe { path.get() };
+    give(Arc::new(store.all.open(path, options.get(), limit)))
+}
+
+/// The one that another component shows, if there is one: `limit` is then also for it. Otherwise it is open, and with
+/// `is_shared` the next ones find it. `group`: components of different groups do not share it.
+///
+/// # Safety
+/// The texts are valid. The result is closed with `es_texture_close`.
+#[no_mangle]
+pub unsafe extern "C" fn es_texture_share(
+    store: &Store,
+    path: Text,
+    group: Text,
+    options: OptionsData,
+    limit: Option<&LimitData>,
+    is_shared: bool,
+) -> *mut Texture {
+    let options = options.get();
+    let limit = limit.map(|limit| limit.get());
+    // SAFETY: guaranteed by the caller
+    let (path, group) = unsafe { (path.get(), group.get()) };
+    if path.is_empty() {
+        // Its pixels are given later
+        let texture = Arc::new(store.all.open(path, options, None));
+        store.shared.follow(&texture);
+        return give(texture);
+    }
+
+    let key = Key {
+        path: path.to_vec(),
+        is_repeated: options.is_repeated,
+        is_smooth: options.is_smooth,
+        group: group.to_vec(),
+    };
+    if let Some(texture) = store.shared.find(&key) {
+        if let Some(limit) = limit {
+            texture.show_in(limit);
+        }
+        return give(texture);
+    }
+    let texture = Arc::new(store.all.open(path, options, limit));
+    if is_shared {
+        store.shared.share(key, &texture);
+    }
+    give(texture)
 }
 
 /// # Safety
@@ -350,6 +445,12 @@ pub extern "C" fn es_texture_ask(texture: &Texture) {
 #[no_mangle]
 pub extern "C" fn es_texture_bind(texture: &Texture) -> bool {
     texture.0.bind()
+}
+
+/// Whether another component shows it.
+#[no_mangle]
+pub extern "C" fn es_texture_is_shared(texture: &Texture) -> bool {
+    Arc::strong_count(&texture.0) > 1
 }
 
 #[no_mangle]

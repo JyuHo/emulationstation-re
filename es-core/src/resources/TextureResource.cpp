@@ -1,30 +1,11 @@
 #include "resources/TextureResource.h"
 
-#include "Settings.h"
-#include "resources/TextureHost.h"
+#include "es_rust_textures.h"
 #include "utils/RustText.h"
 
-namespace
+TextureResource::TextureResource(EsTexture* texture)
+    : mTexture(texture)
 {
-	// All the pictures. Its threads stop at the end of ES
-	struct Textures
-	{
-		EsTextures* const all = TextureHost::open();
-
-		~Textures()
-		{
-			es_textures_close(all);
-		}
-	};
-
-	const Textures TEXTURES;   // NOLINT
-}
-
-TextureResource::TextureResource(const std::string& path, bool tile, bool linear, bool dynamic, bool allowAsync, const MaxSizeInfo* maxSize)
-{
-	const bool isReadLater = allowAsync && Settings::getInstance()->getBool("AsyncImages");
-	const EsPictureLimit limit = maxSize != nullptr ? EsPictureLimit{ maxSize->x(), maxSize->y(), maxSize->externalZoom() } : EsPictureLimit{};
-	mTexture = es_texture_open(TEXTURES.all, Utils::RustText::view(path), { tile, linear, !dynamic, isReadLater }, maxSize != nullptr ? &limit : nullptr);
 }
 
 TextureResource::~TextureResource()
@@ -44,7 +25,7 @@ void TextureResource::initFromMemory(const char* data, size_t length)
 
 void TextureResource::cancelAsync(const std::shared_ptr<TextureResource>& texture)
 {
-	if (texture != nullptr)
+	if (texture != nullptr && texture.use_count() == 1 && !es_texture_is_shared(texture->mTexture) && !texture->isLoaded())
 		es_texture_cancel(texture->mTexture);
 }
 
@@ -92,42 +73,7 @@ bool TextureResource::bind()
 	return es_texture_bind(mTexture);
 }
 
-bool TextureResource::unload()
-{
-	return es_texture_unload(mTexture);
-}
-
-void TextureResource::reload()
+void TextureResource::reload() const
 {
 	es_texture_ask(mTexture);
-}
-
-size_t TextureResource::getTotalMemoryUsage(MemoryUsageType type)
-{
-	return es_textures_memory(TEXTURES.all, static_cast<uint8_t>(type));
-}
-
-void TextureResource::cleanupVRAM()
-{
-	es_textures_clean_up(TEXTURES.all);
-}
-
-void TextureResource::clearQueue()
-{
-	es_textures_clear_queue(TEXTURES.all);
-}
-
-int TextureResource::getQueueSize()
-{
-	return static_cast<int>(es_textures_queue_length(TEXTURES.all));
-}
-
-void TextureResource::pauseLoading(bool paused)
-{
-	es_textures_pause(TEXTURES.all, paused);
-}
-
-void TextureResource::showIn(const MaxSizeInfo& maxSize) const
-{
-	es_texture_show_in(mTexture, { maxSize.x(), maxSize.y(), maxSize.externalZoom() });
 }

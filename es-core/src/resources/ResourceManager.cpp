@@ -7,6 +7,8 @@
 #include "Log.h"
 #include "Settings.h"
 #include "Paths.h"
+#include "resources/Font.h"
+#include "resources/TextureResource.h"
 #include "utils/ConcurrentVector.h"
 #include <unordered_map>
 #include <utility>
@@ -170,74 +172,12 @@ bool ResourceManager::fileExists(const std::string& path) const
 
 void ResourceManager::unloadAll()
 {
-	auto iter = mReloadables.cbegin();
-	while(iter != mReloadables.cend())
-	{
-		std::shared_ptr<ReloadableInfo> info = *iter;
-
-		if (!info->data.expired())
-		{
-			if (!info->locked)
-				info->reload = info->data.lock()->unload();
-			else
-				info->locked = false;
-
-			iter++;
-		}
-		else
-			iter = mReloadables.erase(iter);	
-	}
+	TextureResource::unloadAll();
+	Font::unloadAll();
 }
 
 void ResourceManager::reloadAll()
 {
-	auto iter = mReloadables.cbegin();
-	while(iter != mReloadables.cend())
-	{
-		std::shared_ptr<ReloadableInfo> info = *iter;
-
-		if(!info->data.expired())
-		{
-			if (info->reload)
-			{
-				info->data.lock()->reload();
-				info->reload = false;
-			}
-
-			iter++;
-		}
-		else
-			iter = mReloadables.erase(iter);		
-	}
-}
-
-void ResourceManager::addReloadable(std::weak_ptr<IReloadable> reloadable)
-{
-	std::shared_ptr<ReloadableInfo> info = std::make_shared<ReloadableInfo>();
-	info->data = std::move(reloadable);
-	info->reload = false;
-	info->locked = false;
-	mReloadables.push_back(info);
-}
-
-void ResourceManager::removeReloadable(const std::weak_ptr<IReloadable>& reloadable)
-{
-	auto iter = mReloadables.cbegin();
-	while (iter != mReloadables.cend())
-	{
-		std::shared_ptr<ReloadableInfo> info = *iter;
-
-		if (!info->data.expired())
-		{
-			if (info->data.lock() == reloadable.lock())
-			{
-				info->locked = true;
-				break;
-			}
-
-			iter++;
-		}
-		else
-			iter = mReloadables.erase(iter);
-	}
+	TextureResource::reloadAll();
+	Font::reloadAll();
 }

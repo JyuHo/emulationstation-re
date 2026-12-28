@@ -1371,6 +1371,12 @@ if(ES_TESTS)
     target_link_libraries(es-rust-texture-store-parity-tests PRIVATE es-rust nanosvg)
     add_test(NAME es-rust-texture-store-parity-tests COMMAND es-rust-texture-store-parity-tests)
 
+    add_executable(es-rust-shared-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/shared_parity_tests.cpp)
+    target_include_directories(es-rust-shared-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-shared-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-shared-parity-tests COMMAND es-rust-shared-parity-tests)
+
     add_executable(es-rust-animation-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/animation_parity_tests.cpp)
     target_include_directories(es-rust-animation-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
