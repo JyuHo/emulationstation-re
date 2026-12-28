@@ -30,7 +30,8 @@ therefore judged on the code part of the index, without that term (the **Δ code
 or removing comments never fails a pull request. The check is strict: a pull request fails when
 the code of a changed file drops 3 points or more, when it adds a production file below B (70),
 or when a changed production file is below B because its code dropped by 1 point or more. A file
-moved below B by its comments alone gets a notice, not a failure. Third-party files and data
+moved below B by its comments alone gets a notice, not a failure. A `.cpp` file of 12 lines of
+code or less, without its code yet, is judged as a new file once it has grown. Third-party files and data
 tables are left out. To run it locally:
 
 ```bash
