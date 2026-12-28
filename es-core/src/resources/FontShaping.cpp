@@ -41,10 +41,6 @@ bool Font::shapeLine(const std::string& line, FT_Face face, std::vector<ShapedGl
 	if (line.empty() || face == nullptr || face->size == nullptr)   // shaping step
 		return false;                                               // shaping step
 
-	const float unitsPerEm = face->units_per_EM > 0 ? (float)face->units_per_EM : 1.0f;   // shaping step
-	const float ppemX = (float)face->size->metrics.x_ppem;                                // shaping step
-	const float ppemY = (float)face->size->metrics.y_ppem;                                // shaping step
-
 	hb_font_t* font = hb_ft_font_create_referenced(face);   // shaping step
 	if (font == nullptr)                                    // shaping step
 		return false;                                       // shaping step
@@ -60,14 +56,18 @@ bool Font::shapeLine(const std::string& line, FT_Face face, std::vector<ShapedGl
 	hb_glyph_info_t* info = hb_buffer_get_glyph_infos(buffer, &count);
 	hb_glyph_position_t* positions = hb_buffer_get_glyph_positions(buffer, &count);
 
+	// HarfBuzz already gives them at the size of the face, in 64ths of a pixel
+	const auto pixels = [](hb_position_t value)
+	{ return static_cast<float>(value) / 64.0f; };
+
 	for (unsigned int i = 0; i < count; i++)
 	{
 		ShapedGlyph glyph;
 		glyph.glyphIndex = info[i].codepoint;
-		glyph.xAdvance = positions[i].x_advance * ppemX / unitsPerEm;
-		glyph.yAdvance = positions[i].y_advance * ppemY / unitsPerEm;
-		glyph.xOffset = positions[i].x_offset * ppemX / unitsPerEm;
-		glyph.yOffset = positions[i].y_offset * ppemY / unitsPerEm;
+		glyph.xAdvance = pixels(positions[i].x_advance);
+		glyph.yAdvance = pixels(positions[i].y_advance);
+		glyph.xOffset = pixels(positions[i].x_offset);
+		glyph.yOffset = pixels(positions[i].y_offset);
 		out.push_back(glyph);
 	}
 
