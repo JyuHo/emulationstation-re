@@ -52,6 +52,7 @@ pub mod file_browser;
 pub mod files;
 pub mod film;
 pub mod filter_menu;
+pub mod fonts;
 pub mod frame;
 pub mod frame_probe;
 pub mod frame_widget;

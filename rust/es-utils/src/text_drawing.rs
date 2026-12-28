@@ -8,7 +8,7 @@ use crate::text_layout::{tab_stops, Font, Spacing};
 use crate::unicode::code_at;
 
 /// Where the text is drawn. It asks its font for the letters, and receives them once they have their place.
-pub trait Canvas {
+pub trait Canvas: Font {
     /// A letter, and the space to add before it. `follows`: the last letter is just before it, and can come closer.
     fn glyph(&mut self, letter: u32, follows: bool) -> Option<(Glyph, f32)>;
 
@@ -117,13 +117,13 @@ impl Brackets {
     }
 }
 
-pub fn draw(text: &[u8], style: &Style, font: &mut impl Font, canvas: &mut impl Canvas) {
+pub fn draw(text: &[u8], style: &Style, canvas: &mut impl Canvas) {
     let letters = style.spacing.letters;
     let mut x = style.line_start(text, 0, canvas);
     let mut y = style.place[1] + (style.spacing.line + style.top) / 2.0;
 
     let stops = if style.alignment == Alignment::Left && text.contains(&b'\t') {
-        tab_stops(text, x, style.column_gap, style.spacing, font)
+        tab_stops(text, x, style.column_gap, style.spacing, canvas)
     } else {
         Vec::new()
     };
@@ -219,9 +219,7 @@ mod tests {
         pictures: Vec<Rect>,
     }
 
-    struct TenPixels;
-
-    impl Font for TenPixels {
+    impl Font for Page {
         fn advance(&mut self, _: u32) -> Option<f32> {
             Some(10.0)
         }
@@ -273,7 +271,7 @@ mod tests {
             },
         };
         let mut page = Page::default();
-        draw(text.as_bytes(), &style, &mut TenPixels, &mut page);
+        draw(text.as_bytes(), &style, &mut page);
         page
     }
 

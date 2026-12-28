@@ -1071,13 +1071,6 @@ if(ES_TESTS)
     target_link_libraries(es-rust-gamelist-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-gamelist-parity-tests COMMAND es-rust-gamelist-parity-tests)
 
-    add_executable(es-rust-text-layout-parity-tests
-        ${CMAKE_CURRENT_SOURCE_DIR}/tests/text_layout_parity_tests.cpp ${ES_STRINGUTIL})
-    target_include_directories(es-rust-text-layout-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
-        ${CMAKE_SOURCE_DIR}/es-core/src)
-    target_link_libraries(es-rust-text-layout-parity-tests PRIVATE es-rust)
-    add_test(NAME es-rust-text-layout-parity-tests COMMAND es-rust-text-layout-parity-tests)
-
     add_executable(es-rust-pictures-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/pictures_parity_tests.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp)
@@ -1337,11 +1330,20 @@ if(ES_TESTS)
     target_link_libraries(es-rust-list-actions-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-list-actions-parity-tests COMMAND es-rust-list-actions-parity-tests)
 
-    add_executable(es-rust-letters-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/letters_parity_tests.cpp)
-    target_include_directories(es-rust-letters-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
-    target_link_libraries(es-rust-letters-parity-tests PRIVATE es-rust)
-    target_compile_options(es-rust-letters-parity-tests PRIVATE -ffp-contract=off)
-    add_test(NAME es-rust-letters-parity-tests COMMAND es-rust-letters-parity-tests)
+    # The fonts, with the libraries that read them
+    file(GLOB ES_MATH ${CMAKE_SOURCE_DIR}/es-core/src/math/*.cpp)
+    add_executable(es-rust-fonts-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/fonts_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/resources/FontLibrary.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/resources/FontOrder.cpp
+        ${ES_MATH} ${ES_STRINGUTIL})
+    target_include_directories(es-rust-fonts-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src ${FRIBIDI_INCLUDE_DIRS} ${HARFBUZZ_INCLUDE_DIRS})
+    target_compile_definitions(es-rust-fonts-parity-tests PRIVATE ES_RESOURCES="${CMAKE_SOURCE_DIR}/resources")
+    target_link_libraries(es-rust-fonts-parity-tests PRIVATE es-rust Freetype::Freetype
+        ${FRIBIDI_LINK_LIBRARIES} ${HARFBUZZ_LINK_LIBRARIES})
+    target_compile_options(es-rust-fonts-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-fonts-parity-tests COMMAND es-rust-fonts-parity-tests)
 
     # gl_card.h has functions with the names of OpenGL: no library that uses the real ones here
     add_executable(es-rust-gl-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/gl_parity_tests.cpp)
