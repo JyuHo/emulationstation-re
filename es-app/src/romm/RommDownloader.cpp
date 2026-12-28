@@ -25,6 +25,7 @@
 #include "views/gamelist/IGameListView.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
+#include "utils/ZipFile.h"
 #include <vector>
 
 namespace Romm
@@ -173,7 +174,7 @@ namespace Romm
 				for (auto line : Utils::String::split(Utils::FileSystem::readAllText(ownFile), '\n'))
 				{
 					line = Utils::String::trim(Utils::String::replace(line, "\\", "/"));
-					if (!line.empty() && line[0] != '#' && line.find("..") == std::string::npos && line[0] != '/')
+					if (!line.empty() && line[0] != '#' && Utils::Zip::ZipFile::staysInFolder(line) && line[0] != '/')
 						entries.push_back(prefix + line);
 				}
 

@@ -19,7 +19,7 @@ namespace CatalogInstallerUtils
 		for (auto& name : zip.namelist())
 		{
 			// Refuse entries that would land outside the destination
-			if (name.empty() || name[0] == '/' || name.find("..") != std::string::npos)
+			if (name.empty() || name[0] == '/' || !Utils::Zip::ZipFile::staysInFolder(name))
 				continue;
 
 			if (Utils::String::endsWith(name, "/"))

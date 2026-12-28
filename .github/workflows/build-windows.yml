@@ -30,7 +30,7 @@ jobs:
           install: git
           pacboy: >-
             toolchain:p cmake:p ninja:p ccache:p rust:p sdl3:p sdl3-image:p curl:p freetype:p
-            harfbuzz:p fribidi:p vlc:p gettext-runtime:p gettext-tools:p
+            harfbuzz:p fribidi:p vlc:p gettext-runtime:p gettext-tools:p mesa:p
 
       # ccache's objects of the last build of this branch, else of its base
       - name: Restore the compiler cache
@@ -43,7 +43,9 @@ jobs:
       - name: Build
         run: |
           export CCACHE_DIR="$PWD/.ccache" CCACHE_MAXSIZE=300M
-          cmake -B build -G Ninja -DCEC=OFF
+          # GCC never writes the same precompiled header twice here: with it, ccache finds nothing
+          cmake -B build -G Ninja -DCEC=OFF -DES_PCH=OFF -DES_LIBS_FOLDER=ON
+          ccache --zero-stats
           cmake --build build
           ccache --show-stats
 
@@ -57,17 +59,38 @@ jobs:
       # with the libraries of MSYS2 next to it, it must start without MSYS2
       - name: Gather the program
         run: |
-          mkdir -p dist
-          cp build/emulationstation.exe build/es-launcher/libes-launcher.dll dist/
-          cp -r build/resources build/locale themes config/*.cfg features/es_features.cfg controllers/es_input_batocera.cfg dist/
-          cp -r /ucrt64/lib/vlc/plugins dist/plugins
-          # the plugins of VLC need libraries too: FFmpeg...
-          { ldd dist/emulationstation.exe; find dist/plugins -name '*.dll' -exec ldd {} \; ; } | awk '$3 ~ /^\/ucrt64\// { print $3 }' | sort -u | xargs -I{} cp {} dist/
-          du -sh dist
+          packaging/windows/gather.sh build dist
+          test ! -e dist/libs/opengl32.dll   # with it, ES would not use the graphics card
+
+      # Windows has no graphics card here: Mesa draws with the processor. It is not in the artifact.
+      - name: Add a software renderer
+        run: |
+          cp -r dist screen-test
+          cp /ucrt64/bin/opengl32.dll screen-test/
+          ldd screen-test/opengl32.dll | awk '$3 ~ /^\/ucrt64\// { print $3 }' | sort -u | xargs -I{} cp {} screen-test/
+          ffmpeg -v error -f lavfi -i testsrc=size=640x480:rate=30 -f lavfi -i sine -t 20 -pix_fmt yuv420p film.mp4
+          for picture in splash.webp splash.avif; do ffmpeg -v error -f lavfi -i testsrc=size=640x360 -frames:v 1 $picture; done
 
       - name: Start it
-        shell: cmd
-        run: dist\emulationstation.exe --help
+        shell: pwsh
+        run: .github/scripts/try-windows.ps1
+
+      - name: Say where it stopped
+        if: ${{ failure() }}
+        env:
+          GALLIUM_DRIVER: llvmpipe
+        run: |
+          timeout 120 gdb -batch -ex 'set pagination off' -ex 'set breakpoint pending on' -ex 'break NtTerminateProcess' \
+            -ex run -ex 'bt 40' \
+            --args screen-test/emulationstation.exe --home "$PWD/home é" --windowed --resolution 1280 720 \
+            --debug --render-demo-capture "$PWD/screenshots" 2>&1 | grep -v '^\[New Thread' | tail -60
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: windows-screenshots
+          path: screenshots
+          if-no-files-found: warn
 
       - uses: actions/upload-artifact@v7
         with:

@@ -348,6 +348,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileTag.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/FileSorts.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/main.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemStart.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MainInternal.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MainArgs.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MainArgsSystem.cpp
@@ -933,9 +934,21 @@ include_directories(${COMMON_INCLUDE_DIRS} ${CMAKE_CURRENT_SOURCE_DIR}/src)
 es_windows_sources(ES_SOURCES)
 if(WIN32)
     enable_language(RC)
-    list(APPEND ES_SOURCES ${CMAKE_SOURCE_DIR}/packaging/windows/emulationstation.rc)
+    # Windows then looks for the libraries in libs/, that packaging/windows/gather.sh fills
+    option(ES_LIBS_FOLDER "Windows: the libraries are in libs/, not next to ES" OFF)
+    if(ES_LIBS_FOLDER)
+        set(ES_LIBS_DEPENDENCY "  <dependency><dependentAssembly>
+    <assemblyIdentity type=\"win32\" name=\"libs\" version=\"1.0.0.0\"/>
+  </dependentAssembly></dependency>\n")
+    endif()
+    set(ES_MANIFEST ${CMAKE_CURRENT_BINARY_DIR}/emulationstation.manifest)
+    configure_file(${CMAKE_SOURCE_DIR}/packaging/windows/emulationstation.manifest ${ES_MANIFEST} @ONLY)
+    configure_file(${CMAKE_SOURCE_DIR}/packaging/windows/emulationstation.rc emulationstation.rc @ONLY)
+    set_property(SOURCE ${CMAKE_CURRENT_BINARY_DIR}/emulationstation.rc PROPERTY OBJECT_DEPENDS ${ES_MANIFEST})
+    list(APPEND ES_SOURCES ${CMAKE_CURRENT_BINARY_DIR}/emulationstation.rc)
 endif()
-add_executable(emulationstation ${ES_SOURCES} ${ES_HEADERS})
+# (WIN32: without a console window behind ES)
+add_executable(emulationstation WIN32 ${ES_SOURCES} ${ES_HEADERS})
 
 # Xlib's Window typedef clashes with ES's Window class, which the PCH brings in.
 set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/src/bezel/X11BezelOverlay.cpp

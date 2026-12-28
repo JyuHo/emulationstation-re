@@ -70,7 +70,10 @@ void InputManager::rebuildAllJoysticks(bool deinit)
 	// driver sees them that way, and through evdev SDL2 and SDL3 give a pad the same GUID and the
 	// same button and axis numbers, so the mappings made in ES work in every emulator (es-launcher
 	// starts them with SDL_JOYSTICK_HIDAPI=0 too). The SDL_JOYSTICK_HIDAPI variable overrides it.
+	// Windows has no evdev: there, SDL knows the pads better.
+#ifdef __linux__
 	SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI, "0");
+#endif
 	// Every hat is a hat, as in RetroArch: SDL would otherwise guess, and could make a d-pad two axes
 	SDL_SetHint(SDL_HINT_JOYSTICK_LINUX_DIGITAL_HATS, "1");
 	SDL_InitSubSystem(SDL_INIT_JOYSTICK);

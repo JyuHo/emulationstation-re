@@ -1,7 +1,7 @@
 //! What exists on the disk, and a cache of it: ES looks for the images and the videos of thousands of games.
 
 use crate::os::{self, OsStrExt};
-use crate::path::{file_name, generic, parent};
+use crate::path::{file_name, generic, is_drive, parent};
 use std::borrow::Cow;
 use std::collections::HashMap;
 use std::ffi::OsStr;
@@ -62,11 +62,14 @@ pub struct Cache {
     hasher: RandomState,
 }
 
-/// The generic path, but the root keeps its `/`.
+/// The generic path, but the root keeps its `/`, and so does the one of a disk of Windows.
 pub(crate) fn key(path: &[u8]) -> Cow<'_, [u8]> {
     let key = generic(path);
     if key.is_empty() && !path.is_empty() {
         return Cow::Borrowed(b"/");
+    }
+    if is_drive(&key) {
+        return Cow::Owned([&key, &b"/"[..]].concat());
     }
     key
 }
@@ -100,12 +103,14 @@ impl Cache {
                 return *state;
             }
             // the folder of a relative path is not the root, though both are empty
-            if (key.starts_with(b"/") || !parent(&key).is_empty()) && states.contains_key(&list) {
+            let has_folder = key.starts_with(b"/") || !parent(&key).is_empty();
+            if has_folder && !key.ends_with(b"/") && states.contains_key(&list) {
                 return State::default();
             }
         }
         // the disk can be slow: other threads must not wait for it
         let end = path.iter().rposition(|byte| *byte != b'/');
+        let end = end.filter(|_| !key.ends_with(b"/"));
         let state = State::of(end.map_or(&key, |end| &path[..=end]));
         *self.write().entry(hash).or_insert(state)
     }
@@ -190,7 +195,7 @@ pub fn list(folder: &[u8], cache: Option<&Cache>) -> Vec<Item> {
 
 /// Whether a link found by [`walk`] leads to a folder that contains it.
 fn is_loop(link: &[u8]) -> bool {
-    let id = |path: &[u8]| os::file_id(to_path(path));
+    let id = |path: &[u8]| os::file_id(to_path(&key(path)));
     let target = id(link);
     let mut folder = parent(link);
     while !folder.is_empty() {

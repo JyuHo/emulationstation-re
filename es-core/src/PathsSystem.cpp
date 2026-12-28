@@ -43,6 +43,16 @@ namespace
 	}
 }   // namespace
 
+std::string PathsSystem::program(const std::string& command)
+{
+	return command;
+}
+
+std::string PathsSystem::filesFolder(const std::string& programFolder)
+{
+	return programFolder;
+}
+
 std::string PathsSystem::home()
 {
 	const char* value = getenv("HOME");

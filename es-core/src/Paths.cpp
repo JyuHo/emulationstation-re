@@ -203,9 +203,7 @@ std::string& Paths::getHomePath()
 	if (homePath.length())
 		return homePath;
 
-	char* envHome = getenv("HOME");
-	if (envHome)
-		homePath = Utils::FileSystem::getGenericPath(envHome);
+	homePath = Utils::FileSystem::getGenericPath(PathsSystem::home());
 
 	// no homepath found, fall back to current working directory
 	if (!homePath.length())
@@ -237,5 +235,5 @@ void Paths::setExePath(const std::string& _path)
 	if (Utils::FileSystem::isRegularFile(path))
 		path = Utils::FileSystem::getParent(path);
 
-	exePath = Utils::FileSystem::getGenericPath(path);
+	exePath = PathsSystem::filesFolder(Utils::FileSystem::getGenericPath(path));
 }

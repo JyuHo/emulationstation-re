@@ -59,6 +59,7 @@ pub enum Number {
     VerifyHost = 81,
     BufferSize = 98,
     ConnectTimeout = 156,
+    TlsOptions = 216,
 }
 
 #[derive(Clone, Copy)]
@@ -127,10 +128,16 @@ impl Easy {
     pub fn new() -> Option<Self> {
         // SAFETY: nothing is asked
         let handle = unsafe { curl_easy_init() };
-        (!handle.is_null()).then_some(Self {
+        let easy = (!handle.is_null()).then_some(Self {
             handle,
             headers: ptr::null_mut(),
-        })
+        })?;
+        if cfg!(windows) {
+            // the certificates of Windows: curl brings none
+            const NATIVE_CA: c_long = 1 << 4;
+            let _ = easy.set(Number::TlsOptions, NATIVE_CA);
+        }
+        Some(easy)
     }
 
     /// Only to know which request it is.

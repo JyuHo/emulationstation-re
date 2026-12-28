@@ -35,6 +35,9 @@ bool VersusSocket::open(const std::string& path, const std::string& token, const
 		mHeaders.reset(curl_slist_append(nullptr, ("x-versus-token: " + token).c_str()));
 	const std::string url = VersusServerAddress::socket() + path;
 	curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
+#ifdef _WIN32
+	curl_easy_setopt(curl, CURLOPT_SSL_OPTIONS, static_cast<long>(CURLSSLOPT_NATIVE_CA));   // the certificates of Windows
+#endif
 	curl_easy_setopt(curl, CURLOPT_CONNECT_ONLY, 2L);   // up to the answer of the server
 	curl_easy_setopt(curl, CURLOPT_HTTPHEADER, mHeaders.get());
 	curl_easy_setopt(curl, CURLOPT_USERAGENT, "EmulationStation-RE");

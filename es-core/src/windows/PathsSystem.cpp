@@ -20,19 +20,25 @@ namespace
 		return value != nullptr && value[0] != 0 ? Utils::FileSystem::getGenericPath(Windows::toUtf8(value)) : fallback;
 	}
 
-	std::string programFolder()
-	{
-		std::array<wchar_t, 32768> file{};
-		if (GetModuleFileNameW(nullptr, file.data(), static_cast<DWORD>(file.size())) == 0)
-			return ".";
-		return Utils::FileSystem::getParent(Utils::FileSystem::getGenericPath(Windows::toUtf8(file.data())));
-	}
-
 	std::string localFolder(const std::string& home)
 	{
 		return folder(L"LOCALAPPDATA", home + "/AppData/Local") + APP;
 	}
 }   // namespace
+
+std::string PathsSystem::program(const std::string& command)
+{
+	std::array<wchar_t, 32768> file{};
+	if (GetModuleFileNameW(nullptr, file.data(), static_cast<DWORD>(file.size())) == 0)
+		return command;
+	return Utils::FileSystem::getGenericPath(Windows::toUtf8(file.data()));
+}
+
+std::string PathsSystem::filesFolder(const std::string& programFolder)
+{
+	const std::string data = programFolder + "/data";
+	return Utils::FileSystem::isDirectory(data) ? data : programFolder;
+}
 
 std::string PathsSystem::home()
 {
@@ -58,11 +64,10 @@ std::vector<std::string> PathsSystem::configFolders()
 	return { folder(L"PROGRAMDATA", "C:/ProgramData") + APP };
 }
 
-// Next to the program, or in the tree "cmake --install" makes
 std::vector<std::string> PathsSystem::dataFolders()
 {
-	const std::string program = programFolder();
-	return { program, Utils::FileSystem::getParent(program) + "/share" + APP };
+	const std::string program = Utils::FileSystem::getParent(PathsSystem::program("."));
+	return { filesFolder(program), Utils::FileSystem::getParent(program) + "/share" + APP };
 }
 
 std::vector<std::string> PathsSystem::videoFilterFolders()

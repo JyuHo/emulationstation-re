@@ -2,6 +2,8 @@
 #ifndef ES_CORE_RESOURCES_TEXTURE_DATA_H
 #define ES_CORE_RESOURCES_TEXTURE_DATA_H
 
+#include <atomic>
+#include <chrono>
 #include <mutex>
 #include <string>
 #include <vector>
@@ -48,6 +50,17 @@ class TextureData
 	bool loadFromVideo();
 
 	bool isLoaded();
+
+	// A picture that cannot be read is asked again at every frame: it is only tried again after a while
+	void delayNextTry()
+	{
+		mNextTry = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+	}
+	bool isDelayed() const
+	{
+		return std::chrono::steady_clock::now() < mNextTry.load();
+	}
+
 	// Releases RAM and VRAM once a decode in progress is over: false if nothing was loaded
 	bool unload();
 
@@ -152,6 +165,7 @@ class TextureData
 	Vector2f mScalableMinimumSize;
 
 	bool mIsExternalDataRGBA;
+	std::atomic<std::chrono::steady_clock::time_point> mNextTry{};
 };
 
 #endif   // ES_CORE_RESOURCES_TEXTURE_DATA_H
