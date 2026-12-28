@@ -64,6 +64,7 @@ pub mod game_name;
 pub mod game_order;
 pub mod game_pads;
 pub mod game_pause;
+pub mod game_processes;
 pub mod game_properties;
 pub mod game_scan;
 pub mod game_tree;

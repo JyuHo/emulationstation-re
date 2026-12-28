@@ -1487,6 +1487,7 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/PlatformProcessTree.cpp)
     target_include_directories(es-core-game-stop-tests PRIVATE
         ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-core-game-stop-tests PRIVATE es-rust)
     target_compile_options(es-core-game-stop-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-core-game-stop-tests COMMAND es-core-game-stop-tests)
 
