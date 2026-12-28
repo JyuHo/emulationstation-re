@@ -177,8 +177,6 @@ public:
 
 	void setSelectedGame();
 
-	std::pair<int, int> parsePlayersRange();
-
 	// IBindable
 	BindableProperty getProperty(const std::string& name) override;
 	std::string getBindableTypeName()  override { return "game"; }
@@ -192,8 +190,8 @@ private:
 	std::string getMessageFromExitCode(int exitCode);
 	MetaDataList mMetadata;
 
-protected:	
-	std::string  findLocalArt(const std::string& type = "", std::vector<std::string> exts = { ".png", ".jpg" });
+  protected:
+	std::string findLocalArt(const std::string& type = "");
 
 	static FileData* mRunningGame;
 
