@@ -1729,7 +1729,7 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/src/ThemeElement.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/ThemeHost.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/ThemeTree.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/anim/ThemeStoryboard.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/anim/Storyboards.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector2f.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector4f.cpp

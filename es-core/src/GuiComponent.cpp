@@ -9,17 +9,17 @@
 #include "Window.h"
 #include <algorithm>
 #include "animations/LambdaAnimation.h"
-#include "anim/StoryboardAnimator.h"
 #include "components/ScrollableContainer.h"
 #include "math/Vector2i.h"
 #include "Sound.h"
 #include "utils/StringUtil.h"
 #include "BindingManager.h"
+#include "es_rust_storyboards.h"
 
 bool GuiComponent::isLaunchTransitionRunning = false;
 
 GuiComponent::GuiComponent(Window* window)
-    : mWindow(window), mExtraType(ExtraType::BUILTIN), mMousePressed(false), mStoryboardAnimator(nullptr)
+    : mWindow(window), mExtraType(ExtraType::BUILTIN), mMousePressed(false)
 {
 }
 
@@ -29,11 +29,7 @@ GuiComponent::~GuiComponent()
 
 	cancelAllAnimations();
 
-	if (mStoryboardAnimator != nullptr)
-	{
-		delete mStoryboardAnimator;
-		mStoryboardAnimator = nullptr;
-	}
+	mStoryPlayer.reset();
 
 	if (getParent())
 		getParent()->removeChild(this);
@@ -79,8 +75,8 @@ void GuiComponent::updateSelf(int deltaTime)
 		}
 	}
 
-	if (mStoryboardAnimator != nullptr)
-		mStoryboardAnimator->update(deltaTime);
+	if (mStoryPlayer)
+		es_story_player_update(mStoryPlayer.get(), deltaTime);
 }
 
 void GuiComponent::updateChildren(int deltaTime)
@@ -149,72 +145,11 @@ void GuiComponent::textInput(const char* text)
 		child->textInput(text);
 }
 
-bool GuiComponent::storyBoardExists(const std::string& name, const std::string& propertyName)
-{
-	if (mStoryBoards.size() > 0)
-	{
-		auto it = mStoryBoards.find(name);
-		if (it == mStoryBoards.cend())
-			return false;
-
-		if (propertyName.empty())
-			return true;
-
-		for (auto animation : it->second->animations)
-			if (animation->propertyName == propertyName)
-				return true;
-	}
-
-	return false;
-}
-
-bool GuiComponent::selectStoryboard(const std::string& name)
-{
-	if (mStoryboardAnimator != nullptr && mStoryboardAnimator->getName() == name)
-		return true;
-
-	auto sb = mStoryBoards.find(name);
-	if (sb != mStoryBoards.cend())
-	{
-		if (mStoryboardAnimator != nullptr)
-		{
-			mStoryboardAnimator->reset();
-			delete mStoryboardAnimator;
-			mStoryboardAnimator = nullptr;
-		}
-
-		mStoryboardAnimator = new StoryboardAnimator(this, sb->second);
-		return true;
-	}
-
-	return false;
-}
-
-bool GuiComponent::applyStoryboard(const ThemeData::ThemeElement* elem, const std::string name)   // NOLINT(performance-unnecessary-value-param)
-{
-	if (mStoryboardAnimator != nullptr)
-	{
-		mStoryboardAnimator->reset();
-		delete mStoryboardAnimator;
-		mStoryboardAnimator = nullptr;
-	}
-
-	mStoryBoards = elem->mStoryBoards;
-	return selectStoryboard(name);
-}
-
-void GuiComponent::startStoryboard()
-{
-	if (mStoryboardAnimator)
-		mStoryboardAnimator->reset();
-}
-
 void GuiComponent::onShow()
 {
 	mShowing = true;
 
-	if (mStoryboardAnimator != nullptr)
-		mStoryboardAnimator->reset();
+	startStoryPlayer();
 
 	for (auto child : mChildren)
 		child->onShow();
@@ -224,8 +159,7 @@ void GuiComponent::onHide()
 {
 	mShowing = false;
 
-	if (mStoryboardAnimator != nullptr)
-		mStoryboardAnimator->pause();
+	pauseStoryboard();
 
 	for (auto child : mChildren)
 		child->onHide();

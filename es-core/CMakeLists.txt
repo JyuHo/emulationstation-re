@@ -55,9 +55,7 @@ set(CORE_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/playlists/M3uPlaylist.h
 
 	# Theme animations
-	${CMAKE_CURRENT_SOURCE_DIR}/src/anim/ThemeAnimation.h	
-	${CMAKE_CURRENT_SOURCE_DIR}/src/anim/ThemeStoryboard.h	
-	${CMAKE_CURRENT_SOURCE_DIR}/src/anim/StoryboardAnimator.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/anim/StoryPlayer.h
 	
 	# GuiComponents
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/AnimatedImageComponent.h
@@ -209,6 +207,7 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/GuiComponentAnimation.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/GuiComponentChildren.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/GuiComponentLayout.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/GuiComponentBindings.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/GuiComponentStoryboard.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/GuiComponentTheme.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/GuiComponentHelp.cpp
@@ -288,9 +287,8 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/animations/AnimationController.cpp	
 	
 	# Theme animations
-	${CMAKE_CURRENT_SOURCE_DIR}/src/anim/ThemeStoryboard.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/anim/StoryboardAnimator.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/anim/StoryboardPending.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/anim/Storyboards.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/anim/StoryPlayer.cpp
 	
 	# Playlists
 	${CMAKE_CURRENT_SOURCE_DIR}/src/playlists/AnimatedGifPlaylist.cpp

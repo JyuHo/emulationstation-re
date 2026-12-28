@@ -1,8 +1,9 @@
 //! The themes. ES gives what they need, and receives the views when they are read.
 
 use crate::list::List;
+use crate::storyboards::EsStoryboards;
 use crate::text::{append_to_vec, sink, Append, Text, Texts};
-use es_utils::theme::storyboard::{self, Storyboard};
+use es_utils::story_player::Property;
 use es_utils::theme::value::Value;
 use es_utils::theme::{self, files, Device, Level, Reader, Theme};
 use std::borrow::Cow;
@@ -99,6 +100,8 @@ pub struct EsThemeValue {
     kind: ValueKind,
     is_true: bool,
     color: u32,
+    number: f64,
+    /// Of a pair or an area.
     numbers: [f32; 4],
     text: Text,
 }
@@ -109,6 +112,7 @@ impl From<Option<&Value>> for EsThemeValue {
             kind: ValueKind::None,
             is_true: false,
             color: 0,
+            number: 0.0,
             numbers: [0.0; 4],
             text: b""[..].into(),
         };
@@ -123,7 +127,7 @@ impl From<Option<&Value>> for EsThemeValue {
                 ValueKind::Color
             }
             Some(Value::Float(number)) => {
-                result.numbers[0] = *number;
+                result.number = f64::from(*number);
                 ValueKind::Float
             }
             Some(Value::Bool(is_true)) => {
@@ -143,47 +147,55 @@ impl From<Option<&Value>> for EsThemeValue {
     }
 }
 
-const SOUND: u8 = 7;
-
-#[repr(C)]
-pub struct Animation {
-    kind: u8,
-    easing: u8,
-    auto_reverse: bool,
-    enabled: bool,
-    begin: i32,
-    duration: i32,
-    repeat: i32,
-    property: Text,
-    enabled_if: Text,
-    from: EsThemeValue,
-    to: EsThemeValue,
-}
-
-impl From<&storyboard::Animation> for Animation {
-    fn from(animation: &storyboard::Animation) -> Self {
-        Animation {
-            kind: animation.kind.map_or(SOUND, |kind| kind as u8),
-            easing: animation.easing as u8,
-            auto_reverse: animation.auto_reverse,
-            enabled: animation.enabled,
-            begin: animation.begin,
-            duration: animation.duration,
-            repeat: animation.repeat,
-            property: animation.property[..].into(),
-            enabled_if: animation.enabled_if[..].into(),
-            from: animation.from.as_ref().into(),
-            to: animation.to.as_ref().into(),
-        }
+impl From<&Property> for EsThemeValue {
+    fn from(value: &Property) -> Self {
+        let mut result = EsThemeValue::from(None);
+        result.kind = match value {
+            Property::Text(text) => {
+                result.text = text[..].into();
+                ValueKind::Text
+            }
+            Property::Color(color) => {
+                result.color = *color;
+                ValueKind::Color
+            }
+            Property::Number(number) => {
+                result.number = *number;
+                ValueKind::Float
+            }
+            Property::Bool(is_true) => {
+                result.is_true = *is_true;
+                ValueKind::Bool
+            }
+            Property::Pair(pair) => {
+                result.numbers[..2].copy_from_slice(pair);
+                ValueKind::Pair
+            }
+            Property::Area(area) => {
+                result.numbers = *area;
+                ValueKind::Rect
+            }
+        };
+        result
     }
 }
 
-#[repr(C)]
-pub struct EsStoryboard {
-    event: Text,
-    repeat: i32,
-    repeat_at: i32,
-    animations: List<Animation>,
+impl EsThemeValue {
+    /// # Safety
+    /// The text is valid.
+    pub unsafe fn property(&self) -> Option<Property> {
+        let [x, y, ..] = self.numbers;
+        Some(match self.kind {
+            ValueKind::None => return None,
+            // SAFETY: guaranteed by the caller
+            ValueKind::Text => Property::Text(unsafe { self.text.get() }.into()),
+            ValueKind::Color => Property::Color(self.color),
+            ValueKind::Float => Property::Number(self.number),
+            ValueKind::Bool => Property::Bool(self.is_true),
+            ValueKind::Pair => Property::Pair([x, y]),
+            ValueKind::Rect => Property::Area(self.numbers),
+        })
+    }
 }
 
 #[repr(C)]
@@ -205,7 +217,8 @@ pub struct Visitor {
     view: unsafe extern "C" fn(*mut c_void, *const View),
     open: unsafe extern "C" fn(*mut c_void, name: Text, kind: Text, extra: i32),
     property: unsafe extern "C" fn(*mut c_void, name: Text, value: *const EsThemeValue),
-    storyboard: unsafe extern "C" fn(*mut c_void, *const EsStoryboard),
+    /// It has to free them.
+    storyboards: unsafe extern "C" fn(*mut c_void, *mut EsStoryboards),
     close: unsafe extern "C" fn(*mut c_void),
 }
 
@@ -223,26 +236,15 @@ impl Visitor {
                 (self.property)(self.context, name.into(), &Some(value).into());
             }
         }
-        for storyboard in element.storyboards.values() {
-            self.storyboard(storyboard);
+        if !element.storyboards.is_empty() {
+            // SAFETY: the element is open
+            unsafe { (self.storyboards)(self.context, EsStoryboards::give(&element.storyboards)) }
         }
         for (name, child) in &element.children {
             self.element(name, child);
         }
         // SAFETY: the element is open
         unsafe { (self.close)(self.context) }
-    }
-
-    fn storyboard(&self, storyboard: &Storyboard) {
-        let animations: Vec<Animation> = storyboard.animations.iter().map(Into::into).collect();
-        let storyboard = EsStoryboard {
-            event: storyboard.event[..].into(),
-            repeat: storyboard.repeat,
-            repeat_at: storyboard.repeat_at,
-            animations: animations[..].into(),
-        };
-        // SAFETY: C++ copies the animations before it returns
-        unsafe { (self.storyboard)(self.context, &storyboard) }
     }
 
     fn view(&self, name: &[u8], view: &theme::View) {

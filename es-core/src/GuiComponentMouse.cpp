@@ -13,7 +13,6 @@
 #include "Window.h"
 #include <algorithm>
 #include "animations/LambdaAnimation.h"
-#include "anim/StoryboardAnimator.h"
 #include "components/ScrollableContainer.h"
 #include "math/Vector2i.h"
 #include "Sound.h"

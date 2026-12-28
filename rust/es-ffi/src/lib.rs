@@ -147,6 +147,7 @@ mod state_tiles;
 mod states;
 mod status_bars;
 mod steam;
+mod storyboards;
 mod strips;
 mod system_config;
 mod system_extras;

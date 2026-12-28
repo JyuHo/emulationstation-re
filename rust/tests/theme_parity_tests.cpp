@@ -1,5 +1,5 @@
 // Compares the themes read in Rust, through ThemeData, with the C++ code they replaced (reference/): each view,
-// element, property, storyboard, variable and choice, and the log. Built with -DES_TESTS=ON, run with ctest.
+// element, property, variable and choice, what the storyboards do, and the log. Built with -DES_TESTS=ON, run with ctest.
 //
 // The themes are made up. With the files of real themes as arguments, it reads them for many systems and settings.
 
@@ -12,7 +12,7 @@
 #include "SystemConf.h"
 #include "ThemeData.h"
 #include "ThemeFileCache.h"
-#include "anim/ThemeStoryboard.h"
+#include "StoryPlay.h"
 #include "renderers/Renderer.h"
 #include "resources/ResourceManager.h"
 #include "utils/FileSystemUtil.h"
@@ -25,7 +25,6 @@
 #include <random>
 #include <set>
 #include <string>
-#include <typeinfo>
 #include <unistd.h>
 #include <vector>
 
@@ -153,11 +152,6 @@ int Renderer::getScreenHeight()
 	return isVertical ? 1500 : 500;
 }
 
-unsigned int Renderer::mixColors(unsigned int first, unsigned int, float)
-{
-	return first;
-}
-
 LogLevel Log::mReportingLevel = LogDebug;
 bool Log::mEnabled = true;
 Log::Log(LogLevel level) : mLevel(level) {}
@@ -226,20 +220,55 @@ namespace
 		return "none";
 	}
 
-	std::string describe(const ThemeStoryboard& storyboard)
+	std::set<std::string> events;   // of all the storyboards that the C++ code has read
+
+	// What a component receives from the storyboard, when `{game:kid}` and the others are false, then true
+	template <typename Play>
+	std::string describeStoryboard(const std::string& event, const Play& play)
 	{
-		std::string text = storyboard.eventName + ", " + std::to_string(storyboard.repeat) + " at " + std::to_string(storyboard.repeatAt) + "\n";
-		for (const ThemeAnimation* animation : storyboard.animations)
-		{
-			++animations;
-			text += std::string("    ") + typeid(*animation).name() + " " + animation->propertyName + " " + std::to_string(animation->begin) + "+" + std::to_string(animation->duration) + " x" + std::to_string(animation->repeat) + " mode " + std::to_string(animation->easingMode);
-			text += std::string(animation->autoReverse ? " reverse" : "") + (animation->enabled ? "" : " disabled") + " if " + animation->enabledExpression;
-			text += ": " + describe(animation->from) + " -> " + describe(animation->to) + "\n";
-		}
-		return text;
+		std::string out = "  @" + event + ":\n";
+		for (bool isTrue : { false, true })
+			out += "    " + play(static_cast<unsigned int>(event.size()) + (isTrue ? 100 : 0), StoryPlay::makeBinder(isTrue)) + "\n";
+		return out;
 	}
 
-	void describe(const std::string& name, const ThemeElement& element, const std::string& indentation, std::string& out)
+	std::string describeStoryboards(const OldThemeElement& element)
+	{
+		std::string out;
+		for (const auto& [event, storyboard] : element.mStoryBoards)
+		{
+			events.insert(event);
+			animations += storyboard->animations.size();
+			ThemeStoryboard copy(*storyboard);
+			out += describeStoryboard(event, [&copy](unsigned int seed, const EsBinder& binder)
+			    {
+				for (ThemeAnimation* animation : copy.animations)
+					if (!animation->enabledExpression.empty())
+						animation->enabled = es_binding_is_enabled(&binder, StoryPlay::view(animation->enabledExpression));
+				StoryPlay::Component component;
+				StoryPlay::OldPlayer player(copy, component);
+				return StoryPlay::play(player, component, seed); });
+		}
+		return out;
+	}
+
+	std::string describeStoryboards(const ThemeElement& element)
+	{
+		std::string out;
+		const Storyboards copy = copyStoryboards(element.storyboards);
+		for (const std::string& event : events)
+			if (es_storyboards_have(copy.get(), StoryPlay::view(event), {}))
+				out += describeStoryboard(event, [&copy, &event](unsigned int seed, const EsBinder& binder)
+				    {
+					es_storyboards_bind(copy.get(), &binder);
+					StoryPlay::Component component;
+					StoryPlay::NewPlayer player(copy.get(), event, component);
+					return StoryPlay::play(player, component, seed); });
+		return out;
+	}
+
+	template <typename Element>
+	void describe(const std::string& name, const Element& element, const std::string& indentation, std::string& out)
 	{
 		++elements;
 		out += indentation + name + " (" + element.type + ", " + std::to_string(element.extra) + ")\n";
@@ -247,8 +276,7 @@ namespace
 		properties += sorted.size();
 		for (const auto& [key, property] : sorted)
 			out += indentation + "  " + key + " = " + describe(property) + "\n";
-		for (const auto& [event, storyboard] : element.mStoryBoards)
-			out += indentation + "  @" + event + ": " + describe(*storyboard);
+		out += describeStoryboards(element);
 		for (const auto& [key, child] : element.children)
 			describe(key, child, indentation + "    ", out);
 	}
@@ -381,7 +409,9 @@ namespace
 		std::vector<std::string> variables;
 		for (const auto& [name, value] : old.mVariables)
 			variables.push_back(name);
-		compare(describe(theme, variables), describe(old, variables), what);
+		// The C++ code first: it gives the events
+		const std::string expected = describe(old, variables);
+		compare(describe(theme, variables), expected, what);
 
 		if (load.gameFile.empty() || !error.empty())
 			return;
@@ -392,7 +422,8 @@ namespace
 		const bool result = copy->appendFile(load.gameFile, true);
 		compare(takeLog(), gameLog, what + ", log of the game");
 		compare(result ? "true" : "false", oldResult ? "true" : "false", what + ", file of the game");
-		compare(describe(*copy, variables), describe(*oldCopy, variables), what + ", game");
+		const std::string expectedGame = describe(*oldCopy, variables);
+		compare(describe(*copy, variables), expectedGame, what + ", game");
 	}
 
 	const std::vector<std::string> SYSTEMS{ "snes", "megadrive", "amiga", "msx", "auto-favorites", "prboom", "all", "" };
@@ -471,7 +502,7 @@ namespace
 
 	std::string storyboard()
 	{
-		std::string xml = "<storyboard event=\"" + pick({ "", "open", "${flag}", "activate" }) + "\"" + (chance(40) ? " repeat=\"" + pick({ "forever", "infinite", "none", "3", "" }) + "\"" : "") + (chance(20) ? pick({ " repeatAt=\"10\"", " repeatat=\"${size}\"" }) : "") + ">";
+		std::string xml = "<storyboard event=\"" + pick({ "", "open", "${flag}", "activate" }) + "\"" + (chance(40) ? " repeat=\"" + pick({ "forever", "infinite", "none", "3", "" }) + "\"" : "") + (chance(20) ? pick({ " repeatAt=\"10\"", " repeatAt=\"-5\"", " repeatat=\"${size}\"" }) : "") + ">";
 		for (size_t i = generator() % 4; i > 0; --i)
 		{
 			xml += "<animation property=\"" + (chance(85) ? pick(PROPERTIES) : pick({ "", "shader.speed" })) + "\"";
@@ -656,7 +687,7 @@ int main(int argc, char** argv)
 	else
 		testMadeUpThemes(argc > 1 ? std::atoi(argv[1]) : 1500);
 
-	std::printf("%zu themes (%zu that cannot be used), %zu elements, %zu properties, %zu animations. C++ %.2f s, Rust %.2f s\n", themes, errors, elements / 2, properties / 2, animations / 2, oldTime, newTime);
+	std::printf("%zu themes (%zu that cannot be used), %zu elements, %zu properties, %zu animations. C++ %.2f s, Rust %.2f s\n", themes, errors, elements / 2, properties / 2, animations, oldTime, newTime);
 	if (failures != 0)
 	{
 		std::fprintf(stderr, "%d failures\n", failures);
