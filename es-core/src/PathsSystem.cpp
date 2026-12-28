@@ -67,7 +67,7 @@ PathsSystem::UserFolders PathsSystem::userFolders(const std::string& home, bool 
 		userFolder("XDG_STATE_HOME", home, ".local/state", isHomeChosen) };
 }
 
-std::string PathsSystem::runtimeFolder()
+std::string PathsSystem::runtimeFolder(const std::string& /*state*/)
 {
 	const char* value = getenv("XDG_RUNTIME_DIR");
 	if (value != nullptr && value[0] == '/')
