@@ -101,6 +101,7 @@ pub mod keyboard;
 pub mod korean;
 pub mod label;
 pub mod language;
+pub mod launch_command;
 pub mod led;
 pub mod led_brightness;
 pub mod letters;
