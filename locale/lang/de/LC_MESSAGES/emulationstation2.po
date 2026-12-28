@@ -5585,3 +5585,27 @@ msgstr "SPÄTER"
 
 msgid "Microsoft Visual C++ was not installed"
 msgstr "Microsoft Visual C++ wurde nicht installiert"
+
+msgid "FOLDERS"
+msgstr "SPEICHERORTE"
+
+msgid "SAVES"
+msgstr "SPIELSTÄNDE"
+
+msgid "SCREENSHOTS"
+msgstr "BILDSCHIRMFOTOS"
+
+msgid "EmulationStation does not move your files: do it yourself if you need them there.\nIt uses the new folder once it is started again. Restart it now?"
+msgstr "EmulationStation verschiebt deine Dateien nicht: Mach es selbst, wenn du sie dort brauchst.\nDer neue Ordner gilt ab dem nächsten Start. EmulationStation jetzt neu starten?"
+
+msgid "A folder that you chose is absent or empty. Is its disk connected?"
+msgstr "Ein von dir gewählter Ordner fehlt oder ist leer. Ist sein Laufwerk angeschlossen?"
+
+msgid "TRY AGAIN"
+msgstr "ERNEUT VERSUCHEN"
+
+msgid "USUAL FOLDER"
+msgstr "ÜBLICHER ORDNER"
+
+msgid "CONTINUE"
+msgstr "WEITER"

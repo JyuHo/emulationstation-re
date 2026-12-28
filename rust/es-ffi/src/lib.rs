@@ -61,6 +61,7 @@ mod gamelist;
 mod gamelist_load;
 mod gamepad;
 mod games_db;
+mod games_folder;
 mod genre;
 mod geometry;
 mod grid;

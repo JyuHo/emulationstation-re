@@ -173,6 +173,7 @@ pub enum Action {
     HostName,
     Wifi,
     Information,
+    Folders,
     Language,
     Keyboard,
     TimeZone,

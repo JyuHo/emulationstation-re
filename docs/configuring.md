@@ -72,6 +72,18 @@ The old `~/.emulationstation` folder is no longer read. To keep an existing setu
 move the settings and `es_*.cfg` files to `~/.config/emulationstation`, and the
 `themes`, `music`, `gamelists` and `collections` folders to `~/.local/share/emulationstation`.
 
+### Choosing the folders
+
+**System settings > Folders** changes the folder of the games, the BIOS files, the saves and the
+screenshots, for example to another disk. The **Reset** button of the folder list goes back to the usual one.
+
+* EmulationStation does not move your files, and uses the new folder once it is started again.
+* Only `es_settings.cfg` changes (`RomsFolder`, `BiosFolder`, `SavesFolder`, `ScreenshotsFolder`). In
+  `es_systems*.cfg`, `~/ROMs` is the chosen folder of the games; the whole paths that you wrote stay as they are.
+  The `gamelist.xml` files stay with the games, and the collections follow the folder.
+* If a chosen folder is absent, or if the one of the games is empty, EmulationStation says so when it starts: its
+  disk may be disconnected. It never makes an empty folder in its place, and keeps the games of the collections.
+
 ## Emulator catalog
 
 The **Emulator catalog** menu installs standalone emulators (AppImages, archives or Flathub apps)

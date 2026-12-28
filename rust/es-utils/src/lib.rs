@@ -69,6 +69,7 @@ pub mod game_views;
 pub mod gamelist;
 pub mod gamelist_load;
 pub mod games_db;
+pub mod games_folder;
 pub mod genre;
 pub mod geometry;
 pub mod glyphs;

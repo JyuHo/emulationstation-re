@@ -254,7 +254,7 @@ namespace
 		SystemConfigPaths paths;
 		paths.configDir = dir;
 		paths.baseConfigPath = base;
-		paths.homePath = dir + "/home";
+		paths.gamesPath = dir + "/home/ROMs";
 		paths.roots = { dir };
 
 		std::string error;

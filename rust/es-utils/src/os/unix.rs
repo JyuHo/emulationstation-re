@@ -67,3 +67,8 @@ pub fn create_folders(path: &Path) -> io::Result<()> {
 pub fn make_executable(program: &Path) -> io::Result<()> {
     fs::set_permissions(program, Permissions::from_mode(0o755))
 }
+
+/// The disks that have their own root
+pub fn drives() -> impl Iterator<Item = Vec<u8>> {
+    std::iter::empty()
+}

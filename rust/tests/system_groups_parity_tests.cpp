@@ -142,7 +142,8 @@ namespace
 
 		std::string folder;
 		const EsDescribedSystem system{ view(name), view(written), view(command), hasExtensions };
-		const EsSystemVerdict now = es_system_check(&system, view(home), needsFolder, below(2) == 0, &folder, Utils::RustText::append);
+		const EsGamePlaces places{ view(home), {} };
+		const EsSystemVerdict now = es_system_check(&system, &places, needsFolder, below(2) == 0, &folder, Utils::RustText::append);
 
 		std::string path = written;
 		old_groups::checkSystem(name, path, command, hasExtensions, home, needsFolder, false, generic, canonical);

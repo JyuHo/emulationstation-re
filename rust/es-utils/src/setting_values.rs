@@ -202,6 +202,7 @@ const TEXTS: &[(&str, &str)] = &[
 /// Texts that are empty at first
 const EMPTY: &[&str] = &[
     "AlternateSplashScreen",
+    "BiosFolder",
     "CheevosWebAPIKey",
     "CollectionSystemsCustom",
     "DefaultGridSize",
@@ -212,10 +213,13 @@ const EMPTY: &[&str] = &[
     "IGDBClientID",
     "IGDBSecret",
     "Language",
+    "RomsFolder",
+    "SavesFolder",
     "ScreenScraperDevID",
     "ScreenScraperDevPassword",
     "ScreenScraperPass",
     "ScreenScraperUser",
+    "ScreenshotsFolder",
     "ShowTags",
     "SteamGridDBAPIKey",
     "ThemeColorSet",

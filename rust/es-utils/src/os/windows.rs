@@ -186,3 +186,11 @@ pub fn symlink(target: impl AsRef<Path>, link: impl AsRef<Path>) -> io::Result<(
 pub fn make_executable(_program: &Path) -> io::Result<()> {
     Ok(())
 }
+
+/// The disks that have their own root, as `C:`
+pub fn drives() -> impl Iterator<Item = Vec<u8>> {
+    let drives = (b'A'..=b'Z').map(|letter| char::from(letter).to_string() + ":");
+    drives
+        .filter(|drive| Path::new(&format!("{drive}/")).exists())
+        .map(String::into_bytes)
+}

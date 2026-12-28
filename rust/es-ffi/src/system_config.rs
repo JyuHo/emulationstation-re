@@ -20,7 +20,7 @@ pub extern "C" fn es_systems_merge(
 pub struct PathsData {
     config: Text,
     main_file: Text,
-    home: Text,
+    games: Text,
     roots: Texts,
 }
 
@@ -47,7 +47,7 @@ pub unsafe extern "C" fn es_systems_install(
         let paths = Paths {
             config: paths.config.get(),
             main_file: paths.main_file.get(),
-            home: paths.home.get(),
+            games: paths.games.get(),
             roots: paths.roots.get(),
         };
         (emulator, paths)

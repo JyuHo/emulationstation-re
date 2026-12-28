@@ -30,6 +30,22 @@ public:
 	// Creates the user directories. Returns false if one of them cannot be created.
 	static bool createUserDirectories();
 
+	// The games: ~/ROMs, unless the player chose another folder
+	static std::string getRomsPath();
+	static std::string& getChosenRomsPath()
+	{
+		return getInstance()->mChosenRomsPath;
+	}
+	// A new folder gets the ports and the shortcuts of the distribution
+	static void installDefaultGames(const std::string& romsFolder);
+
+	// Those of ChosenFolders.h that are absent: ES never creates them, their disk can be missing
+	static std::vector<std::string>& getAbsentFolders()
+	{
+		return getInstance()->mAbsentFolders;
+	}
+	static bool isAbsent(const std::string& path);
+
 	// Finds a file in the config dir, the executable dir, then the system config and data dirs. Empty if not found.
 	static std::string findSystemFile(const std::string& fileName);
 
@@ -114,6 +130,8 @@ private:
 	std::vector<std::string> mSystemConfigPaths;
 	std::vector<std::string> mSystemDataPaths;
 
+	std::string mChosenRomsPath;
+	std::vector<std::string> mAbsentFolders;
 	std::string mRootPath;
 	std::string mSystemConfFilePath;
 	std::string mLogPath;

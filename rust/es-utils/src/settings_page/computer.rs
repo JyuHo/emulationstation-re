@@ -28,6 +28,8 @@ const NO_GAME_PAGE: &[Need] = &[Need::NoGameSettingsScript, Need::BiosScript];
 pub const SYSTEM: &[Row] = &[
     group(tr("SYSTEM")),
     entry(tr("INFORMATION"), Action::Information),
+    // Where the games, the saves... are
+    entry(tr("FOLDERS"), Action::Folders).needs(&[Need::FullInterface]),
     own(Action::Language),
     own(Action::Keyboard),
     own(Action::TimeZone),

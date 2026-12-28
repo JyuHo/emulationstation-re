@@ -22,6 +22,7 @@
 #include "PlatformId.h"
 #include "utils/ThreadPool.h"
 #include "Genres.h"
+#include "GamesFolder.h"
 #include "Paths.h"
 
 void CollectionSystemManager::initCustomCollectionSystems()
@@ -168,15 +169,12 @@ void CollectionSystemManager::populateCustomCollection(CollectionSystemData* sys
 		pMap = &map;
 	}
 
-	std::string relativeTo = Paths::getRootPath();
-
 	// iterate list of files in config file
 	std::vector<std::string> gameKeys;
 	es_collection_games(Utils::RustText::view(Utils::FileSystem::readAllText(path)), &gameKeys, Utils::RustText::addItem);
 	for (std::string& gameKey : gameKeys)
 	{
-		// if item is portable relative to homepath
-		gameKey = Utils::FileSystem::resolveRelativePath(gameKey, relativeTo, true);
+		gameKey = GamesFolder::gameOfLine(gameKey);
 
 		std::unordered_map<std::string, FileData*>::const_iterator it = pMap->find(gameKey);
 		if (it != pMap->cend())

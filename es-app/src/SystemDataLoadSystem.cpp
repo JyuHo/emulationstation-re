@@ -5,6 +5,7 @@
 #include "es_rust_system_files.h"
 #include "FileData.h"
 #include "Log.h"
+#include "GamesFolder.h"
 #include "Paths.h"
 #include "romm/RommCatalog.h"
 #include "Settings.h"
@@ -110,7 +111,8 @@ namespace
 		const bool needsFolder = !UIModeController::LoadEmptySystems() && !Romm::RommCatalog::hasGamesFor(metadata.name);
 		std::string& path = environment.mStartPath;
 		path.clear();
-		const EsSystemVerdict verdict = es_system_check(&system, Utils::RustText::view(Paths::getHomePath()), needsFolder, Settings::UseFileCache(), &path, Utils::RustText::append);
+		const EsGamePlaces places = GamesFolder::places();
+		const EsSystemVerdict verdict = es_system_check(&system, &places, needsFolder, Settings::UseFileCache(), &path, Utils::RustText::append);
 		switch (fullMode ? verdict : ES_SYSTEM_LOAD)
 		{
 		case ES_SYSTEM_LOAD:
@@ -120,9 +122,9 @@ namespace
 			return false;
 		case ES_SYSTEM_MAKE_FOLDER:
 			// A new install ships a default es_systems.cfg whose ROM folders do not
-			// exist yet: create them under the home directory. Paths outside home
-			// (a mounted drive, for example) keep the error, so a missing mount is
-			// not silently replaced with an empty local folder.
+			// exist yet: create them under the home directory, or in the folder that
+			// the player chose. Other paths (a mounted drive, for example) keep the
+			// error, so a missing mount is not silently replaced with an empty folder.
 			if (Utils::FileSystem::createDirectory(path))
 			{
 				LOG(LogInfo) << "Created system folder \"" << path << "\"";

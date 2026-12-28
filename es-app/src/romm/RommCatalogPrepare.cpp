@@ -3,6 +3,7 @@
 // snapshot are read here as well, so the rest of the catalog works from memory.
 #include "romm/RommCatalog.h"
 
+#include "GamesFolder.h"
 #include "Paths.h"
 #include "Log.h"
 #include "romm/RommCollections.h"
@@ -57,14 +58,7 @@ namespace Romm
 				sSystemFullNames[name] = fullName.empty() ? name : fullName;
 
 				// Normalized exactly like SystemData::loadSystem, so collection lines match the games' paths
-				std::string path = Utils::FileSystem::getGenericPath(system.child("path").text());
-				if (!path.empty() && path[0] == '~')
-				{
-					path.erase(0, 1);
-					path.insert(0, Paths::getHomePath());
-					path = Utils::FileSystem::getCanonicalPath(path);
-				}
-
+				const std::string path = GamesFolder::ofSystem(system.child("path").text());
 				if (!path.empty())
 					systemPaths[name] = path;
 

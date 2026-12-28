@@ -277,6 +277,7 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/TextToSpeech.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/Paths.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/PathsSystem.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ChosenFolders.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/PathsConfig.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/PathsLookup.cpp
 
