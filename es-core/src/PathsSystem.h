@@ -21,7 +21,8 @@ namespace PathsSystem
 	std::string home();                                          // empty if the system does not say
 	// isHomeChosen: with --home, all of them are in that folder
 	UserFolders userFolders(const std::string& home, bool isHomeChosen);
-	std::string runtimeFolder();
+	// For the files of this session. Windows has no folder for them: it is in the state folder.
+	std::string runtimeFolder(const std::string& state);
 
 	// Most important first
 	std::vector<std::string> configFolders();

@@ -42,7 +42,7 @@ Paths::Paths()
 	mDataPath = user.data;
 	mCachePath = user.cache;
 	mStatePath = user.state;
-	mRuntimePath = PathsSystem::runtimeFolder();
+	mRuntimePath = PathsSystem::runtimeFolder(user.state);
 
 	mSystemConfigPaths = PathsSystem::configFolders();
 	mSystemDataPaths = PathsSystem::dataFolders();

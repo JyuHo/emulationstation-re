@@ -20,11 +20,6 @@ namespace
 		const wchar_t* value = _wgetenv(var);
 		return value != nullptr && value[0] != 0 ? Utils::FileSystem::getGenericPath(Windows::toUtf8(value)) : fallback;
 	}
-
-	std::string localFolder(const std::string& home)
-	{
-		return folder(L"LOCALAPPDATA", home + "/AppData/Local") + APP;
-	}
 }   // namespace
 
 std::string PathsSystem::program(const std::string& command)
@@ -54,13 +49,13 @@ PathsSystem::UserFolders PathsSystem::userFolders(const std::string& home, bool 
 	if (const std::string& own = Windows::portableFolder(); !own.empty())
 		return { own + "/config", own, own + "/config/cache", own + "/config" };
 
-	const std::string local = localFolder(home);
+	const std::string local = folder(L"LOCALAPPDATA", home + "/AppData/Local") + APP;
 	return { folder(L"APPDATA", home + "/AppData/Roaming") + APP, local + "/data", local + "/cache", local + "/state" };
 }
 
-std::string PathsSystem::runtimeFolder()
+std::string PathsSystem::runtimeFolder(const std::string& state)
 {
-	return Windows::portableFolder().empty() ? localFolder(home()) + "/run" : Windows::portableFolder() + "/config/run";
+	return state + "/run";
 }
 
 std::vector<std::string> PathsSystem::configFolders()
