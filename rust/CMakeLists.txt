@@ -827,16 +827,15 @@ if(ES_TESTS)
     target_link_libraries(es-rust-xml-tree-parity-tests PRIVATE es-rust pugixml)
     add_test(NAME es-rust-xml-tree-parity-tests COMMAND es-rust-xml-tree-parity-tests)
 
-    add_executable(es-rust-input-parity-tests
-        ${CMAKE_CURRENT_SOURCE_DIR}/tests/input_parity_tests.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/InputConfigFile.cpp
+    add_executable(es-rust-pad-files-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/pad_files_parity_tests.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlNode.cpp
         ${ES_STRINGUTIL})
-    target_include_directories(es-rust-input-parity-tests PRIVATE
-        ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
-    target_link_libraries(es-rust-input-parity-tests PRIVATE es-rust pugixml)
-    add_test(NAME es-rust-input-parity-tests COMMAND es-rust-input-parity-tests)
+    target_include_directories(es-rust-pad-files-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    target_link_libraries(es-rust-pad-files-parity-tests PRIVATE es-rust pugixml)
+    add_test(NAME es-rust-pad-files-parity-tests COMMAND es-rust-pad-files-parity-tests)
 
     add_executable(es-rust-emulator-features-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/emulator_features_parity_tests.cpp

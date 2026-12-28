@@ -90,7 +90,9 @@ namespace
 	{
 		fs::create_directories(file.parent_path());
 		std::ofstream(file, std::ios::binary) << content;
-		fs::last_write_time(file, fs::file_time_type::clock::now() - std::chrono::hours(48) * content.size());
+		// The same time for the files of both, that are not written in the same second
+		static const auto start = fs::file_time_type::clock::now();
+		fs::last_write_time(file, start - std::chrono::hours(48) * content.size());
 	}
 
 	void makeFiles(const fs::path& root)

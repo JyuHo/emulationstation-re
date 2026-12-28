@@ -216,6 +216,7 @@ It needs SDL3 and SDL3_image with their headers, and an OpenGL driver. The CI do
 | Frames that do not change | the fingerprint of a frame, that tells whether the screen already shows it (`frame_probe.rs`, `Renderer.cpp`) | None |
 | Mix of the sounds | the fades and the volume of the music, the voices and the limit of `Mixer`. The decoders and SDL stay in C++ | None |
 | Background music | the volume, that goes down while a video plays, the songs of the folders, and the next one (`music.rs`). SDL and the mixer stay in C++ | None |
+| Files of the pads | what the buttons are for in `es_input.cfg`, the one of Batocera, and the one that gives the pads of the players to the launcher, with its arguments (`pad_files.rs`) | A quote or a backtick in the name of a pad broke the command of the games. A file that cannot be read is no longer replaced |
 | RomM: synchronization of the saves | the request that describes the saves of the device, and what to do of each answer of the server. The transfers stay in C++ | None |
 | RomM: collections and BIOS files of the server | what the server tells of them, and the names of the collections in ES: shown, for a file, and free. The requests and the files of ES stay in C++ | None |
 | Lights of the handheld consoles | which light a console has, the color of the settings and the order of the colors for each light. The files and the scripts stay in C++ | A color in `batocera.conf` that is not one no longer closes ES: the default one is used |

@@ -134,6 +134,7 @@ pub mod option_menus;
 pub mod os;
 pub mod pad;
 pub mod pad_config;
+pub mod pad_files;
 pub mod pad_to_key;
 pub mod panel_states;
 pub mod path;

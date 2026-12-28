@@ -8,29 +8,13 @@
 
 extern "C"
 {
-	// The kinds of inputs in the files, as InputType
-	EsText es_input_kind_name(int32_t kind);   // "error" if there is none
-	size_t es_input_kind_number(EsText name);
-
-	// A configuration of es_input.cfg
-	struct EsPadConfig
-	{
-		EsText kind;
-		EsText guid;
-		EsText name;
-	};
-	struct EsPadConfigs
-	{
-		const EsPadConfig* items;
-		size_t count;
-	};
+	// How to look for the configuration of a pad, see es_pad_file_read
 	enum EsPadSearch : uint8_t
 	{
 		ES_PAD_EXACT,         // the same name and GUID, or the same GUID without the checksum of SDL
 		ES_PAD_APPROXIMATE,   // the same GUID, or else the same name
 		ES_PAD_BATOCERA       // the same GUID without checksum, with the same name if possible
 	};
-	size_t es_pad_config_find(EsPadConfigs configs, EsText guid, EsText name, EsPadSearch search);   // configs.count if there is none
 
 	EsText es_input_stick(EsText direction, bool* isReversed);   // the direction of the left stick that does the same, or an empty text
 

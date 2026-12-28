@@ -18,7 +18,6 @@
 #include "es_rust.h"
 #include "utils/RustText.h"
 #include "utils/StringUtil.h"
-#include "utils/XmlNode.h"
 
 #ifdef HAVE_UDEV
 #include <libudev.h>
@@ -222,68 +221,6 @@ std::vector<std::string> InputConfig::getMappedTo(Input input)
 			maps.push_back(name);
 
 	return maps;
-}
-
-void InputConfig::loadFromXML(const Utils::Xml::Node& node)
-{
-	clear();
-
-	for (const auto& input : node.children("input"))
-	{
-		std::string name = input.attribute("name");
-		std::string type = input.attribute("type");
-		InputType typeEnum = static_cast<InputType>(es_input_kind_number(view(type)));
-
-		if(typeEnum == TYPE_COUNT)
-		{
-			LOG(LogError) << "InputConfig load error - input of type \"" << type << "\" is invalid! Skipping input \"" << name << "\".\n";
-			continue;
-		}
-
-		int id = input.integerAttribute("id");
-		int value = input.integerAttribute("value");
-
-		if(value == 0)
-			LOG(LogWarning) << "WARNING: InputConfig value is 0 for " << type << " " << id << "!\n";
-
-		mNameMap[toLower(name)] = Input(mDeviceId, typeEnum, id, value, true);
-	}
-}
-
-void InputConfig::writeToXML(Utils::Xml::Node& parent)
-{
-	Utils::Xml::Node cfg = parent.appendChild("inputConfig");
-
-	if(mDeviceId == DEVICE_KEYBOARD)
-	{
-		cfg.addAttribute("type", "keyboard");
-		cfg.addAttribute("deviceName", "Keyboard");
-	}
-	else if(mDeviceId == DEVICE_CEC)
-	{
-		cfg.addAttribute("type", "cec");
-		cfg.addAttribute("deviceName", "CEC");
-	}
-	else
-	{
-		cfg.addAttribute("type", "joystick");
-		cfg.addAttribute("deviceName", mDeviceName);
-	}
-
-	cfg.addAttribute("deviceGUID", mDeviceGUID);
-
-	typedef std::map<std::string, Input>::const_iterator it_type;
-	for(it_type iterator = mNameMap.cbegin(); iterator != mNameMap.cend(); iterator++)
-	{
-		if(!iterator->second.configured)
-			continue;
-
-		Utils::Xml::Node input = cfg.appendChild("input");
-		input.addAttribute("name", iterator->first);
-		input.addAttribute("type", text(es_input_kind_name(iterator->second.type)));
-		input.addAttribute("id", std::to_string(iterator->second.id));
-		input.addAttribute("value", std::to_string(iterator->second.value));
-	}
 }
 
 static char ABUTTON[2] = "a";

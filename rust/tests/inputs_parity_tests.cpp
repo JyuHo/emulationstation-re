@@ -150,10 +150,6 @@ namespace
 		bool isReversed = true;
 		const std::string stick = text(es_input_stick(view(name), &isReversed));
 		check(OldInputs::stick(name) == std::make_pair(stick, isReversed), "stick for " + name);
-
-		const int kind = below(9) - 2;
-		check(OldInputs::stringToInputType(name) == static_cast<int>(es_input_kind_number(view(name))), "number of " + name);
-		check(OldInputs::inputTypeToString(static_cast<OldInputs::InputType>(kind)) == text(es_input_kind_name(kind)), "name of " + std::to_string(kind));
 	}
 
 	void presses()
