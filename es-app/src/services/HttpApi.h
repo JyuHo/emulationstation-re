@@ -28,7 +28,6 @@ public:
 	
 
 private:
-	static std::string getFileDataId(FileData* game);
-	static void getFileDataJson(const Utils::Json::Value& json, FileData* game, bool localpaths = false);
-	static void getSystemDataJson(const Utils::Json::Value& json, SystemData* sys, bool localpaths = false);
+  static std::string getFileDataId(FileData* game);
+  static void getSystemDataJson(const Utils::Json::Value& json, SystemData* sys, bool localpaths = false);
 };

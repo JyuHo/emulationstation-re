@@ -546,6 +546,12 @@ if(ES_TESTS)
     target_link_libraries(es-rust-game-medias-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-game-medias-parity-tests COMMAND es-rust-game-medias-parity-tests)
 
+    add_executable(es-rust-game-properties-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/game_properties_parity_tests.cpp)
+    target_include_directories(es-rust-game-properties-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-game-properties-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-game-properties-parity-tests COMMAND es-rust-game-properties-parity-tests)
+
     add_executable(es-rust-system-groups-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/system_groups_parity_tests.cpp)
     target_include_directories(es-rust-system-groups-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
         ${CMAKE_SOURCE_DIR}/es-core/src)
@@ -710,6 +716,15 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-app/tests ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-rust-web-server-parity-tests PRIVATE es-rust SDL3::SDL3)
     add_test(NAME es-rust-web-server-parity-tests COMMAND es-rust-web-server-parity-tests)
+
+    add_executable(es-rust-web-games-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/web_games_parity_tests.cpp
+        ${ES_JSON}
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-web-games-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests
+        ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-web-games-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-web-games-parity-tests COMMAND es-rust-web-games-parity-tests)
 
     add_executable(es-rust-files-json-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/files_json_parity_tests.cpp
