@@ -87,7 +87,7 @@ protected:
 
 private:
 	void	 loadExtras(SystemData* system);
-	void	 ensureTexture(GuiComponent* extra, TextureLoadMode mode = TextureLoadMode::LOADNOMOVETOTOP);
+	void ensureTexture(GuiComponent* extra);
 
 	void	 updateExtraTextBinding();
 	void	 showQuickSearch();

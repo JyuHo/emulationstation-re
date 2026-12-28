@@ -81,18 +81,6 @@ namespace
 		if (kept.x() <= 0 || kept.y() <= 0)
 			kept = picture;
 		check("kept size", kept, es_picture_kept_size(pixels, limit, { screen.x(), screen.y() }));
-
-		// A drawing has a size: ES checks it before
-		const Vector2f own(area.x() + 0.5f, area.y() + 0.5f);
-		Vector2f asked = below(2) == 0 ? Vector2f(0, 0) : Vector2f(static_cast<float>(length()) + decimals(), static_cast<float>(length()) + decimals());
-		const EsArea askedArea = { asked.x(), asked.y() };
-		const bool isLimited = below(4) != 0 && !maxSize.empty();
-		const MaxSizeInfo& drawingLimit = isLimited ? maxSize : MaxSizeInfo::Empty;
-		const Vector2f size = OldPictures::svgSourceSize(own.x(), own.y(), asked, drawingLimit);
-		const EsArea newSize = es_drawing_size({ own.x(), own.y() }, asked.empty() ? nullptr : &askedArea, isLimited ? &limit : nullptr);
-		check("drawing", size, newSize);
-		check("pixels of a drawing", OldPictures::svgRasterSize(own.x(), own.y(), size, drawingLimit, screen),
-		    es_drawing_pixels({ own.x(), own.y() }, newSize, isLimited ? &limit : nullptr, { screen.x(), screen.y() }));
 	}
 
 	void number(std::string& out, uint32_t value)

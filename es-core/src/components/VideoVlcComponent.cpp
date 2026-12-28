@@ -10,6 +10,7 @@
 #include <vlc/libvlc_version.h>
 #include <SDL3/SDL_mutex.h>
 #include <cmath>
+#include <thread>
 #include "SystemConf.h"
 #include "ThemeData.h"
 #include <SDL3/SDL_timer.h>

@@ -211,6 +211,7 @@ pub mod text_keyboard;
 pub mod text_layout;
 pub mod text_list;
 pub mod texture_memory;
+pub mod texture_store;
 pub mod textures;
 pub mod theme;
 pub mod theme_files;

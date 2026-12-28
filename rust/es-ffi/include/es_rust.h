@@ -1306,7 +1306,7 @@ extern "C"
 	float es_screen_font_scale(float chosen, int32_t width, int32_t height);   // chosen: 0 if the user did not choose
 	void es_round_rect(const float place[4], float radius, void* out, void (*add)(void* out, float x, float y));
 
-	// The size of the pictures and of the drawings (SVG), with the shape of what they show
+	// The size of the pictures, with the shape of what they show
 	struct EsPixels
 	{
 		int32_t width;
@@ -1329,53 +1329,6 @@ extern "C"
 	EsArea es_picture_fit(EsArea size, EsPictureLimit limit);
 	EsPixels es_picture_fit_pixels(EsPixels size, EsPixels limit, bool covers);
 	EsPixels es_picture_kept_size(EsPixels size, EsPictureLimit limit, EsPixels screen);   // never larger than the picture and the screen
-	EsArea es_drawing_size(EsArea own, const EsArea* asked, const EsPictureLimit* limit);   // null: nothing was asked, no limit
-	EsPixels es_drawing_pixels(EsArea own, EsArea size, const EsPictureLimit* limit, EsPixels screen);
-
-	// The pictures on the screen. own: the size in the file, zero until it is read
-	size_t es_texture_bytes(EsPixels size, bool has_smaller_copies);
-	bool es_texture_takes_limit(EsArea own, EsPictureLimit limit, EsPictureLimit new_limit);   // only a larger one
-	bool es_texture_has_enough_pixels(EsPixels size, EsArea own, EsPictureLimit limit);
-	bool es_texture_uses_limit(EsPictureLimit limit, EsPixels screen);
-	// Whether it is to be read again to be shown in the size asked: the next size or the limit is then changed
-	bool es_texture_grow_drawing(EsArea size, EsArea asked, EsArea* next);
-	bool es_texture_grow_picture(EsPixels size, EsArea own, EsArea asked, EsPixels screen, EsPictureLimit* limit);
-
-	// Their memory. is_kept: read from a file and shown smooth, once
-	bool es_texture_needs_smaller_copies(EsText path, EsPixels size, bool is_kept);
-	struct EsTextureMemory
-	{
-		EsPixels size;
-		bool hasPixels;
-		bool isOnCard;
-		bool hasSmallerCopies;
-		bool needsSmallerCopies;
-	};
-	size_t es_texture_memory(EsTextureMemory picture, uint8_t type);   // MemoryUsageType
-	struct EsSizes
-	{
-		const size_t* items;   // from the last picture shown, 0 for the ones that have to stay
-		size_t count;
-	};
-	void es_textures_to_release(EsSizes sizes, size_t total, size_t limit, void* out, void (*add)(void* out, size_t index));
-
-	// What they are read from
-	enum class EsTextureKind : uint8_t
-	{
-		Picture,
-		Drawing,
-		Comic,
-		Document,
-		Video
-	};
-	struct EsTextureSource
-	{
-		EsTextureKind kind;
-		size_t length;   // of the path, without the number of the picture in the file
-		int32_t index;   // -1: all the file
-	};
-	EsTextureSource es_texture_source(EsText path);
-	int32_t es_comic_cover(EsTexts names);   // the first page, -1 if there is none
 
 	// Pixels of 4 bytes
 	void es_picture_flip(uint8_t* pixels, size_t width, size_t height);

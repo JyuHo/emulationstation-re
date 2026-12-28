@@ -29,7 +29,6 @@
 #include "SystemRandomPlaylist.h"
 #include "playlists/M3uPlaylist.h"
 #include "CollectionSystemManager.h"
-#include "resources/TextureDataManager.h"
 #include "guis/GuiTextEditPopup.h"
 #include "guis/GuiTextEditPopupKeyboard.h"
 #include "TextToSpeech.h"

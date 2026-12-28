@@ -51,7 +51,7 @@
 #include "RetroAchievements.h"
 #include "TextToSpeech.h"
 #include "Paths.h"
-#include "resources/TextureData.h"
+#include "resources/PdfHandler.h"
 #include "Scripting.h"
 #include "watchers/WatchersManager.h"
 #include "HttpReq.h"
@@ -177,8 +177,8 @@ int main(int argc, char* argv[])
 	InputConfig::AssignActionButtons();
 
 	if (ApiSystem::getInstance()->isScriptingSupported(ApiSystem::PDFEXTRACTION))
-		TextureData::PdfHandler = ApiSystem::getInstance();
-	
+		IPdfHandler::instance = ApiSystem::getInstance();
+
 	threadPool->waitAllExcept(vlcInit); // Wait for what's necessary for loadSystemConfigFile
 
 	std::string errorMsg;

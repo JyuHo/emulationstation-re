@@ -30,7 +30,6 @@
 #include "SystemRandomPlaylist.h"
 #include "playlists/M3uPlaylist.h"
 #include "CollectionSystemManager.h"
-#include "resources/TextureDataManager.h"
 #include "guis/GuiTextEditPopup.h"
 #include "guis/GuiTextEditPopupKeyboard.h"
 #include "TextToSpeech.h"
@@ -89,7 +88,7 @@ void SystemView::clearEntries()
 
 void SystemView::populate()
 {
-	TextureLoader::paused = true;
+	TextureResource::pauseLoading(true);
 
 	clearEntries();
 
@@ -112,12 +111,12 @@ void SystemView::populate()
 			{
 				auto logo = carousel->getLogo(mCarousel.size() - 1);
 				if (logo)
-					ensureTexture(logo.get(), TextureLoadMode::STANDARD);
+					ensureTexture(logo.get());
 			}
 		}
 	}
 
-	TextureLoader::paused = false;
+	TextureResource::pauseLoading(false);
 
 	if (mEntries.size() == 0)
 	{

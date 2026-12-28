@@ -11,7 +11,7 @@
 #include <map>
 #include "Window.h"
 #include "components/BusyComponent.h"
-#include "resources/TextureData.h"
+#include "resources/PdfHandler.h"
 #include "components/IExternalActivity.h"
 
 struct BiosFile 

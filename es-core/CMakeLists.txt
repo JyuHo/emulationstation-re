@@ -150,13 +150,12 @@ set(CORE_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/Font.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/ResourceManager.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/TextureResource.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/TextureData.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/TextureDataManager.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/PdfHandler.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/TextureHost.h
 
 	# Utils
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/FileSystemUtil.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringUtil.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringListLock.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/TimeUtil.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/ThreadPool.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/Platform.h
@@ -462,13 +461,10 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/ResourceManager.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/TextureResource.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/TextureResourceCache.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/TextureData.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/TextureDataSize.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/TextureDataImage.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/TextureDataLoad.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/TextureDataVideo.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/TextureDataManager.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/TextureLoader.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/TextureDrawing.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/TextureHost.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/TextureRead.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/TextureVideo.cpp
 
 	# Utils
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/FileSystemUtil.cpp
@@ -495,7 +491,6 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringUtilCursor.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringUtilUnicodeTables.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringUtilInternal.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/StringListLock.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/TimeUtil.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/JsonDocument.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/JsonValue.cpp
