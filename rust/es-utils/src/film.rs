@@ -157,7 +157,7 @@ impl Default for Film {
 
 impl Widget for Film {
     fn render(&mut self, state: &State, place: &mut Transform, canvas: &mut dyn Canvas) -> bool {
-        if !canvas.bind_texture() {
+        if !canvas.bind_texture(0) {
             return false;
         }
         let color = self.color(state);

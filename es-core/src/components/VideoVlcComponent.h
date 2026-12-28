@@ -85,7 +85,11 @@ class VideoVlcComponent : public VideoComponent
 	void onPaddingChanged() override;
 	
 	Vector2f getSize() const override;
-	bool bindTexture() override;
+	bool bindTexture(int number) override;
+	const Renderer::ShaderInfo& getShader() const override
+	{
+		return mCustomShader;
+	}
 
   private:
 	// Calculates the correct mSize from our resizing information (set by setResize/setMaxSize).

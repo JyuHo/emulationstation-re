@@ -1,7 +1,11 @@
 //! The stars of a game.
 
-use crate::component::{Area, Pair};
-use crate::image_layout::Corner;
+use crate::component::{Area, Pair, Place};
+use crate::component_state::State;
+use crate::geometry::Transform;
+use crate::image_layout::{fade, Corner};
+use crate::widget::{is_out, Canvas, Property, Vertex, Widget};
+use std::any::Any;
 
 pub const STARS: f32 = 5.0;
 
@@ -57,13 +61,97 @@ pub fn corners(size: Pair, padding: Area, value: f32, is_right: bool) -> [Corner
     out
 }
 
-/// A star more, or none after the last one.
-pub fn next(value: f32) -> f32 {
-    let next = value + 1.0 / STARS;
-    if next > 1.0 {
-        0.0
-    } else {
-        next
+/// The stars that are filled, over the other ones: their textures are the numbers 0 and 1.
+pub struct Rating {
+    /// From 0 to 1.
+    value: f32,
+    color: u32,
+    unfilled_color: u32,
+    is_right: bool,
+}
+
+impl Default for Rating {
+    fn default() -> Self {
+        Self {
+            value: 0.5,
+            color: 0xFFFF_FFFF,
+            unfilled_color: 0xFFFF_FFFF,
+            is_right: false,
+        }
+    }
+}
+
+impl Rating {
+    pub fn value(&self) -> f32 {
+        self.value
+    }
+
+    pub fn set_value(&mut self, value: f32) {
+        self.value = value.clamp(0.0, 1.0);
+    }
+
+    /// A star more, or none after the last one.
+    pub fn press(&mut self) {
+        let next = self.value + 1.0 / STARS;
+        self.value = if next > 1.0 { 0.0 } else { next };
+    }
+
+    /// When the theme does not give a color to the stars that are not filled.
+    pub fn use_one_color(&mut self) {
+        self.unfilled_color = self.color;
+    }
+}
+
+impl Widget for Rating {
+    fn render(&mut self, state: &State, place: &mut Transform, canvas: &mut dyn Canvas) -> bool {
+        if is_out(state, place, canvas) {
+            return false;
+        }
+        canvas.set_matrix(place);
+        let Place { size, padding, .. } = state.place;
+        canvas.outline(place, [0.0, 0.0, size[0], size[1]], false);
+
+        let corners = corners(size, padding, self.value, self.is_right);
+        let opacity = (f64::from(state.seen_opacity()) / 255.0) as f32;
+        let (filled, all) = corners.split_at(4);
+        for (texture, corners, color) in [(1, all, self.unfilled_color), (0, filled, self.color)] {
+            if canvas.bind_texture(texture) {
+                let color = fade(color, opacity);
+                let vertices = [0, 1, 2, 3].map(|i| Vertex {
+                    corner: corners[i],
+                    color,
+                });
+                canvas.strip(&vertices, false);
+            }
+        }
+        true
+    }
+
+    fn property(&self, name: &[u8]) -> Option<Property<'_>> {
+        (name == b"value").then_some(Property::Number(self.value))
+    }
+
+    fn set_property(&mut self, name: &[u8], value: &Property) -> bool {
+        match (name, value) {
+            (b"value", Property::Number(value)) => self.set_value(*value),
+            _ => return false,
+        }
+        true
+    }
+
+    fn set_from_theme(&mut self, name: &[u8], value: &Property) {
+        match (name, value) {
+            (b"color", Property::Color(color)) => self.color = *color,
+            (b"unfilledColor", Property::Color(color)) => self.unfilled_color = *color,
+            (b"horizontalAlignment", Property::Text(side)) => self.is_right = **side == *b"right",
+            _ => {
+                self.set_property(name, value);
+            }
+        }
+    }
+
+    fn as_any(&mut self) -> &mut dyn Any {
+        self
     }
 }
 
@@ -86,6 +174,17 @@ mod tests {
             (right[0].place, right[3].place),
             ([100.0, 0.0], [150.0, 20.0])
         );
-        assert_eq!((next(0.5), next(1.0)), (0.7, 0.0));
+    }
+
+    #[test]
+    fn a_star_more() {
+        let mut stars = Rating::default();
+        stars.press();
+        assert_eq!(stars.value(), 0.7);
+        assert!(stars.set_property(b"value", &Property::Number(1.5)));
+        assert_eq!(stars.property(b"value"), Some(Property::Number(1.0)));
+        stars.press();
+        assert_eq!(stars.value(), 0.0);
+        assert!(!stars.set_property(b"color", &Property::Color(1)));
     }
 }

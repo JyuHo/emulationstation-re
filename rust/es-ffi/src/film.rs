@@ -1,7 +1,7 @@
 //! The picture of the videos.
 
+use crate::canvas::CppCanvas;
 use crate::component_tree::Node;
-use crate::widget::CppCanvas;
 use es_utils::component::Pair;
 use es_utils::film::{Film, Options};
 use es_utils::geometry::Transform;

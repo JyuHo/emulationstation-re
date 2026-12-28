@@ -251,7 +251,7 @@ impl Widget for Picture {
         let start = |i: usize| -((target[i] - state.place.size[i]) * origin[i]);
         canvas.outline(place, [start(0), start(1), target[0], target[1]], true);
 
-        if !canvas.bind_texture() {
+        if !canvas.bind_texture(0) {
             self.appear(state, false);
             return false;
         }

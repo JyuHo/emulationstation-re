@@ -31,6 +31,7 @@ struct WidgetRecorder
 	float text[3] = {};   // its size, then the height of a line
 	bool hasText = false;
 	int bindings = 0;   // how many times its texture was asked
+	std::vector<int> textures;   // their numbers
 	float matrix[16] = {};   // the last one
 	std::vector<Drawing> drawings;
 	float seen[2] = {};   // the last size whose place on the screen was asked
@@ -40,45 +41,63 @@ struct WidgetRecorder
 		return *static_cast<WidgetRecorder*>(context);
 	}
 
-	static void add(void* context, char kind, const float* area, std::initializer_list<float> more, std::vector<unsigned int> colors)
+	static WidgetRecorder& of(const EsWidgetCanvas* canvas)
+	{
+		return of(canvas->context);
+	}
+
+	static void add(const EsWidgetCanvas* canvas, char kind, const float* area, std::initializer_list<float> more, std::vector<unsigned int> colors)
 	{
 		Drawing drawing = { kind, { area, area + 4 }, std::move(colors) };
 		drawing.numbers.insert(drawing.numbers.end(), more);
-		of(context).drawings.push_back(std::move(drawing));
+		of(canvas).drawings.push_back(std::move(drawing));
 	}
 
 	EsWidgetCanvas canvas()
 	{
 		EsWidgetCanvas result = {};
 		result.context = this;
-		result.screen = [](void* context, float* out)
-		{
-			out[0] = static_cast<float>(of(context).width);
-			out[1] = static_cast<float>(of(context).height);
-		};
-		result.shows = [](void* context, const float*, const float* size)
-		{
-			of(context).seen[0] = size[0];
-			of(context).seen[1] = size[1];
-			return of(context).isOnScreen;
-		};
-		result.setMatrix = [](void* context, const float* matrix)
-		{
-			std::copy_n(matrix, 16, of(context).matrix);
-			of(context).drawings.push_back({ 'm', { matrix[12], matrix[13] }, {} });
-		};
-		result.rect = [](void* context, const float* area, uint32_t color)
-		{ add(context, 'r', area, {}, { color }); };
-		result.roundRect = [](void* context, const float* area, float radius, uint32_t color)
-		{ add(context, 'o', area, { radius }, { color }); };
-		result.borderedRect = [](void* context, const float* area, const uint32_t* colors, float border, float radius)
-		{ add(context, 'b', area, { border, radius }, { colors[0], colors[1] }); };
-		result.bindTexture = [](void* context)
+		result.drawing = &DRAWING;
+		result.bindTexture = [](void* context, int32_t number)
 		{
 			++of(context).bindings;
+			of(context).textures.push_back(number);
 			return of(context).hasTexture;
 		};
-		result.strip = [](void* context, const EsWidgetVertex* vertices, size_t count, bool withShader)
+		result.changeBehind = [](void* context, const float* transform)
+		{ of(context).drawings.push_back({ 'p', { transform[12], transform[13] }, {} }); };
+		result.clip = [](void* context, bool isOn)
+		{ of(context).drawings.push_back({ isOn ? '(' : ')', {}, {} }); };
+		result.outline = [](void* context, const float* transform, const float* area, bool isTarget)
+		{ of(context).drawings.push_back({ isTarget ? 't' : 'a', { transform[12], transform[13], area[0], area[1], area[2], area[3] }, {} }); };
+		result.text = &TEXT;
+		return result;
+	}
+
+	static constexpr EsWidgetDrawing DRAWING = {
+		.screen = [](const EsWidgetCanvas* canvas, float* out)
+		{
+			out[0] = static_cast<float>(of(canvas).width);
+			out[1] = static_cast<float>(of(canvas).height);
+		},
+		.shows = [](const EsWidgetCanvas* canvas, const float*, const float* size)
+		{
+			of(canvas).seen[0] = size[0];
+			of(canvas).seen[1] = size[1];
+			return of(canvas).isOnScreen;
+		},
+		.setMatrix = [](const EsWidgetCanvas* canvas, const float* matrix)
+		{
+			std::copy_n(matrix, 16, of(canvas).matrix);
+			of(canvas).drawings.push_back({ 'm', { matrix[12], matrix[13] }, {} });
+		},
+		.rect = [](const EsWidgetCanvas* canvas, const float* area, uint32_t color)
+		{ add(canvas, 'r', area, {}, { color }); },
+		.roundRect = [](const EsWidgetCanvas* canvas, const float* area, float radius, uint32_t color)
+		{ add(canvas, 'o', area, { radius }, { color }); },
+		.borderedRect = [](const EsWidgetCanvas* canvas, const float* area, const uint32_t* colors, float border, float radius)
+		{ add(canvas, 'b', area, { border, radius }, { colors[0], colors[1] }); },
+		.strip = [](const EsWidgetCanvas* canvas, const EsWidgetVertex* vertices, size_t count, bool withShader)
 		{
 			Drawing drawing = { withShader ? 's' : 'v', {}, {} };
 			for (size_t i = 0; i < count; ++i)
@@ -87,22 +106,16 @@ struct WidgetRecorder
 				drawing.numbers.insert(drawing.numbers.end(), { vertex.place[0], vertex.place[1], vertex.texture[0], vertex.texture[1] });
 				drawing.colors.push_back(vertex.color);
 			}
-			of(context).drawings.push_back(std::move(drawing));
-		};
-		result.lines = [](void* context, const float (*lines)[4], size_t count, uint32_t color)
+			of(canvas).drawings.push_back(std::move(drawing));
+		},
+		.lines = [](const EsWidgetCanvas* canvas, const float (*lines)[4], size_t count, uint32_t color)
 		{
 			for (size_t i = 0; i < count; ++i)
-				add(context, 'l', lines[i], {}, { color });
-		};
-		result.gradient = [](void* context, const float* area, const uint32_t* colors, bool isHorizontal, EsBlend blend)
-		{ add(context, 'g', area, { static_cast<float>(isHorizontal), static_cast<float>(blend) }, { colors[0], colors[1] }); };
-		result.pushArea = [](void* context, EsRect area)
-		{ of(context).drawings.push_back({ '[', { static_cast<float>(area.x), static_cast<float>(area.y), static_cast<float>(area.width), static_cast<float>(area.height) }, {} }); };
-		result.popArea = [](void* context)
-		{ of(context).drawings.push_back({ ']', {}, {} }); };
-		result.changeBehind = [](void* context, const float* transform)
-		{ of(context).drawings.push_back({ 'p', { transform[12], transform[13] }, {} }); };
-		result.picture = [](void* context, const EsWidgetVertex* vertices, const EsPictureLook* look)
+				add(canvas, 'l', lines[i], {}, { color });
+		},
+		.gradient = [](const EsWidgetCanvas* canvas, const float* area, const uint32_t* colors, bool isHorizontal, EsBlend blend)
+		{ add(canvas, 'g', area, { static_cast<float>(isHorizontal), static_cast<float>(blend) }, { colors[0], colors[1] }); },
+		.picture = [](const EsWidgetCanvas* canvas, const EsWidgetVertex* vertices, const EsPictureLook* look)
 		{
 			std::vector<unsigned int> colors = { static_cast<unsigned int>(look->isCut), static_cast<unsigned int>(look->hasShader) };
 			std::vector<float> numbers = { look->saturation, look->radius };
@@ -113,15 +126,13 @@ struct WidgetRecorder
 				numbers.insert(numbers.end(), { vertices[i].place[0], vertices[i].place[1], vertices[i].texture[0], vertices[i].texture[1] });
 				colors.push_back(vertices[i].color);
 			}
-			of(context).drawings.push_back({ 'i', std::move(numbers), std::move(colors) });
-		};
-		result.clip = [](void* context, bool isOn)
-		{ of(context).drawings.push_back({ isOn ? '(' : ')', {}, {} }); };
-		result.outline = [](void* context, const float* transform, const float* area, bool isTarget)
-		{ of(context).drawings.push_back({ isTarget ? 't' : 'a', { transform[12], transform[13], area[0], area[1], area[2], area[3] }, {} }); };
-		result.text = &TEXT;
-		return result;
-	}
+			of(canvas).drawings.push_back({ 'i', std::move(numbers), std::move(colors) });
+		},
+		.pushArea = [](const EsWidgetCanvas* canvas, EsRect area)
+		{ of(canvas).drawings.push_back({ '[', { static_cast<float>(area.x), static_cast<float>(area.y), static_cast<float>(area.width), static_cast<float>(area.height) }, {} }); },
+		.popArea = [](const EsWidgetCanvas* canvas)
+		{ of(canvas).drawings.push_back({ ']', {}, {} }); },
+	};
 
 	static constexpr EsTextCanvas TEXT = {
 		.size = [](void* context, float* out)

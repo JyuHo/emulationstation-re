@@ -43,7 +43,7 @@ class NinePatchComponent : public RustThemeComponent
 	void onShow() override;
 	void onHide() override;
 
-	bool bindTexture() override;
+	bool bindTexture(int number) override;
 	void changeBehind(const Transform4x4f& place) override;
 	std::shared_ptr<TextureResource> getTexture()
 	{

@@ -107,7 +107,6 @@ set(CORE_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/MultiLineMenuEntry.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/RustCanvas.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/RustComponent.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/components/RustPicture.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/RustThemeComponent.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ScrollbarComponent.h	
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ComponentTab.h
@@ -393,11 +392,8 @@ set(CORE_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/components/VideoVlcControls.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/VolumeInfoComponent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/RustCanvas.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/components/RustCanvasAreas.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/components/RustCanvasShapes.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/components/RustCanvasTexture.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/RustCanvasOwner.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/RustComponent.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/components/RustPicture.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/RustThemeComponent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ScrollbarComponent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/MultiLineMenuEntry.cpp
@@ -522,6 +518,7 @@ set(CORE_SOURCES
 
 LIST(APPEND CORE_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/RendererInternal.h)
 LIST(APPEND CORE_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/RendererRust.h)
+LIST(APPEND CORE_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/ShaderRust.h)
 LIST(APPEND CORE_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/VertexRust.h)
 
 

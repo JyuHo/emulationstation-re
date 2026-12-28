@@ -106,8 +106,8 @@ pub trait Canvas {
     fn round_rect(&mut self, area: Area, radius: f32, color: u32);
     /// With a border inside. A color that is 0 is not drawn.
     fn bordered_rect(&mut self, area: Area, colors: [u32; 2], border: f32, radius: f32);
-    /// Takes the texture of the component for what follows. False if there is none.
-    fn bind_texture(&mut self) -> bool;
+    /// Takes a texture of the component for what follows, from the number 0. False if there is none.
+    fn bind_texture(&mut self, number: i32) -> bool;
     fn strip(&mut self, vertices: &[Vertex], with_shader: bool);
     /// From the first two numbers of each one to the last two, without a texture.
     fn lines(&mut self, lines: &[Area], color: u32);

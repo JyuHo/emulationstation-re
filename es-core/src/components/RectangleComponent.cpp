@@ -10,7 +10,7 @@ RectangleComponent::RectangleComponent(Window* window)
 	setShader(":/shaders/border.glsl");
 }
 
-bool RectangleComponent::bindTexture()
+bool RectangleComponent::bindTexture(int /*number*/)
 {
 	if (mWhiteTexture == nullptr)
 		mWhiteTexture = TextureResource::get(":/white.png");

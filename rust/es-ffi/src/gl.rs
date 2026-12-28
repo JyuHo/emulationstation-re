@@ -66,7 +66,7 @@ impl Host for Functions {
 }
 
 /// What is drawn, and the context where it is.
-pub struct Context(Frames<Driver, Functions>);
+pub struct Context(pub(crate) Frames<Driver, Functions>);
 
 type Gl<'a> = &'a mut Context;
 
@@ -95,6 +95,18 @@ unsafe fn read<'a>(parameters: &List<Parameter>) -> Parameters<'a> {
 pub struct Custom {
     path: Text,
     parameters: List<Parameter>,
+}
+
+/// # Safety
+/// The texts are valid during `'a`.
+pub(crate) unsafe fn read_shader<'a>(shader: &Custom) -> Shader<'a> {
+    // SAFETY: guaranteed by the caller
+    unsafe {
+        Shader {
+            path: shader.path.get(),
+            parameters: read(&shader.parameters),
+        }
+    }
 }
 
 /// Without a window yet. It is never given back: the last textures are when the program ends.
@@ -277,12 +289,7 @@ pub unsafe extern "C" fn es_gl_draw_strip(
     shader: Option<&Custom>,
 ) {
     // SAFETY: guaranteed by the caller
-    let shader = shader.map(|shader| unsafe {
-        Shader {
-            path: shader.path.get(),
-            parameters: read(&shader.parameters),
-        }
-    });
+    let shader = shader.map(|shader| unsafe { read_shader(shader) });
     // SAFETY: guaranteed by the caller
     let vertices = unsafe { vertices.get() };
     gl.0.draw_strip(vertices, blend, has_changed, shader.as_ref());

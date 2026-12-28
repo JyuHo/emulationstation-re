@@ -1333,10 +1333,6 @@ extern "C"
 	};
 	uint32_t es_color_fade(uint32_t color, float opacity);
 	uint32_t es_color_fade_text(uint32_t color, uint8_t opacity);   // with more decimals, as the texts do
-	// The stars of a game
-	void es_rating_size(float size[2], const float padding[4]);   // gives the side that is 0
-	void es_rating_corners(const float size[2], const float padding[4], float value, bool isRight, EsImageCorner out[8]);   // those that are filled, then the others
-	float es_rating_next(float value);
 	// A slider of the menus. Before min, the value can be left to the emulator
 	struct EsSlider
 	{

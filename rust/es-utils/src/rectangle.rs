@@ -125,7 +125,7 @@ impl Widget for Rectangle {
             return true;
         }
         if self.needs_shader() {
-            if canvas.bind_texture() {
+            if canvas.bind_texture(0) {
                 canvas.strip(&self.vertices(state.place.size), true);
             }
         } else if self.color != 0 {
