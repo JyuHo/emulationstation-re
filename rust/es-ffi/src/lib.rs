@@ -98,6 +98,7 @@ mod metadata;
 mod metadata_editor;
 mod missing_bios;
 mod msg_box;
+mod music;
 mod netplay_games;
 mod netplay_lobby;
 mod network_pages;

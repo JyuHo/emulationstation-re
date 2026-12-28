@@ -122,6 +122,7 @@ pub mod metadata;
 pub mod metadata_editor;
 pub mod missing_bios;
 pub mod msg_box;
+pub mod music;
 pub mod netplay_games;
 pub mod netplay_lobby;
 pub mod network_pages;

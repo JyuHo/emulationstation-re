@@ -6,12 +6,12 @@
 #include <memory>
 #include <vector>
 #include "audio/AudioMixer.h"
-#include <string> 
-#include <iostream> 
-#include <deque>
+#include <string>
+#include <iostream>
 #include <math.h>
 
 class Sound;
+struct EsMusic;
 class ThemeData;
 
 class AudioManager
@@ -21,17 +21,15 @@ private:
 
 	static std::vector<std::shared_ptr<Sound>> sSoundVector;
 	static AudioManager* sInstance;
-	
-	bool mCurrentMusic; // a song is loaded in the mixer
-	void getMusicIn(const std::string &path, std::vector<std::string>& all_matching_files); 
+
+	bool mCurrentMusic;   // a song is loaded in the mixer
 	void playMusic(const std::string& path);
 	static void musicEnd_callback();	
 
 	std::string mSystemName;			// Per system music folder
 	std::string mCurrentSong;			// Song name displayed in pop-ups
 	std::string mCurrentThemeMusicDirectory;
-	std::string mCurrentMusicPath;                  //  Stores the full path of the currently playing song
-	std::deque<std::string> mLastPlayed;            // Stores recently played songs
+	std::string mCurrentMusicPath;   //  Stores the full path of the currently playing song
 
 	bool		mInitialized;
 	std::string	mPlayingSystemThemeSong;
@@ -76,10 +74,17 @@ public:
 private:
 	void playSong(const std::string& song);
 	void setSongName(const std::string& song);
-	void addLastPlayed(const std::string& newSong, int totalMusic);
-	bool songWasPlayedRecently(const std::string& song);
+	bool findSongs();
+	bool playFavorite(bool continueIfPlaying);
+	void songStarted(const std::string& song, size_t count);
 
 	bool mSongNameChanged;
+
+	struct FreeMusic
+	{
+		void operator()(EsMusic* music) const;
+	};
+	std::unique_ptr<EsMusic, FreeMusic> mSongs;   // to choose from, and the last ones played
 };
 
 #endif // ES_CORE_AUDIO_MANAGER_H

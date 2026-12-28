@@ -1703,6 +1703,11 @@ if(ES_TESTS)
     target_compile_options(es-rust-sound-parity-tests PRIVATE -ffp-contract=off)
     add_test(NAME es-rust-sound-parity-tests COMMAND es-rust-sound-parity-tests)
 
+    add_executable(es-rust-music-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/music_parity_tests.cpp)
+    target_include_directories(es-rust-music-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-music-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-music-parity-tests COMMAND es-rust-music-parity-tests)
+
     add_executable(es-rust-led-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/led_parity_tests.cpp)
     target_include_directories(es-rust-led-parity-tests PRIVATE
         ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src)
