@@ -1,6 +1,12 @@
-// TODO: the mouse of the .keys files, once the games can be started on Windows
+// Windows takes the moves without a virtual mouse: 0 says that they can be sent.
 #include "PadToKey.h"
 
-void PadToKey::openMouse() {}
+void PadToKey::openMouse()
+{
+	mMouse = 0;
+}
 
-void PadToKey::closeMouse() {}
+void PadToKey::closeMouse()
+{
+	mMouse = -1;
+}

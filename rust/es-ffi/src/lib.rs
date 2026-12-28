@@ -182,6 +182,8 @@ mod widgets;
 mod window;
 #[cfg(windows)]
 mod windows_game;
+#[cfg(windows)]
+mod windows_input;
 mod xbox;
 mod xml;
 mod xml_tree;
