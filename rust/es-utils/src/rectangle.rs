@@ -124,7 +124,7 @@ impl Widget for Rectangle {
         if !is_seen(self.color) && !self.has_border() {
             return true;
         }
-        if self.needs_shader() && canvas.has_shaders() {
+        if self.needs_shader() {
             if canvas.bind_texture() {
                 canvas.strip(&self.vertices(state.place.size), true);
             }
@@ -136,7 +136,7 @@ impl Widget for Rectangle {
 
     fn render_over(&mut self, state: &State, place: &Transform, canvas: &mut dyn Canvas) {
         let is_drawn = is_seen(self.color) || self.has_border();
-        let is_plain = is_drawn && !(self.needs_shader() && canvas.has_shaders());
+        let is_plain = is_drawn && !self.needs_shader();
         if is_plain && self.border.size != 0.0 && self.border.color != 0 {
             self.draw_plain(state, place, canvas, [0, self.border.color]);
         }

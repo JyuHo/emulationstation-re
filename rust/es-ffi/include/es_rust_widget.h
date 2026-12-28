@@ -47,7 +47,6 @@ extern "C"
 		void (*setMatrix)(void* context, const float matrix[16]);
 		void (*rect)(void* context, const float area[4], uint32_t color);
 		void (*roundRect)(void* context, const float area[4], float radius, uint32_t color);
-		bool (*hasShaders)(void* context);
 		void (*borderedRect)(void* context, const float area[4], const uint32_t colors[2], float border, float radius);   // the inside, then the border
 		bool (*bindTexture)(void* context);   // the one of the component
 		void (*strip)(void* context, const EsWidgetVertex* vertices, size_t count, bool withShader);

@@ -1,4 +1,4 @@
-#include "Renderer_GL3.h"
+#include "renderers/RendererInternal.h"
 
 #include "Log.h"
 #include "es_rust_gl.h"
@@ -7,8 +7,6 @@
 #include "utils/RustText.h"
 
 #include <SDL3/SDL_video.h>
-
-#include <stdexcept>
 
 using Utils::RustText::text;
 using Utils::RustText::view;
@@ -38,7 +36,7 @@ namespace Renderer
 
 		void giveScreen(EsGlScreen* screen) noexcept
 		{
-			*screen = { getWindowHeight(), getScreenWidth(), getScreenHeight(), getScreenRotate(), getCurrentFrame() };
+			*screen = { Internal::screen.window_height, Internal::screen.width, Internal::screen.height, Internal::screen.turns, Internal::currentFrame };
 		}
 
 		bool readResource(EsText path, void* out, EsAppend append) noexcept
@@ -68,17 +66,15 @@ namespace Renderer
 		}
 	}   // namespace
 
-	void GL3Renderer::openDrawing()
+	EsGl* Internal::drawing()
 	{
-		const EsGlFunctions functions = { writeLog, giveScreen, readResource, givePath, resolvePath };
-		mGl = es_gl_open(&functions, findFunction, IS_ES);
-		if (mGl == nullptr)
-			throw std::runtime_error("The graphics driver does not have " + getDriverName());
+		static EsGl* const gl = es_gl_new();
+		return gl;
 	}
 
-	void GL3Renderer::closeDrawing()
+	bool Internal::openDrawing()
 	{
-		es_gl_close(mGl);
-		mGl = nullptr;
+		const EsGlFunctions functions = { writeLog, giveScreen, readResource, givePath, resolvePath };
+		return es_gl_open(drawing(), &functions, findFunction, IS_ES);
 	}
 }   // namespace Renderer

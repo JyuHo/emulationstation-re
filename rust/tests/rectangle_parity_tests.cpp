@@ -135,7 +135,6 @@ namespace
 
 			WidgetRecorder recorder;
 			recorder.isOnScreen = below(8) != 0;
-			recorder.hasShaders = below(3) != 0;
 			recorder.hasTexture = below(8) != 0;
 			const Vector2f parent(static_cast<float>(below(200)), static_cast<float>(below(200)));
 			recorder.render(now.get(), parent.x(), parent.y());

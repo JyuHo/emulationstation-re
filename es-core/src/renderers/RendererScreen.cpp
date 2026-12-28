@@ -1,4 +1,5 @@
 #include "es_rust.h"
+#include "es_rust_gl.h"
 #include "renderers/Renderer.h"
 #include "renderers/RendererInternal.h"
 #include "renderers/RendererRust.h"
@@ -8,8 +9,10 @@
 #include "Settings.h"
 #include "utils/RustText.h"
 #include "utils/StringUtil.h"
+#include "math/Vector2i.h"
 
 #include <string>
+#include <utility>
 
 namespace Renderer
 {
@@ -20,17 +23,6 @@ namespace Renderer
 	// found in Rust, from the values that RendererWindow.cpp gives. The settings of the user for the small
 	// screens and the size of the texts are read here.
 
-	EsScreen screenGeometry()
-	{
-		return { windowWidth, windowHeight, screenWidth, screenHeight, screenOffsetX, screenOffsetY, screenMargin.x(), screenMargin.y(), screenRotate };
-	}
-
-	Rect screenToviewport(const Rect& rect)
-	{
-		const EsScreen screen = screenGeometry();
-		return fromRust(es_screen_in_margins(&screen, toRust(rect)));
-	}
-
 	Rect getScreenRect(const Transform4x4f& transform, const Vector3f& size, bool viewPort)
 	{
 		return getScreenRect(transform, Vector2f(size.x(), size.y()), viewPort);
@@ -39,12 +31,11 @@ namespace Renderer
 	Rect getScreenRect(const Transform4x4f& transform, const Vector2f& size, bool viewPort)
 	{
 		const Rect rect = fromRust(es_rect_of_component(&transform.r0().x(), size.x(), size.y()));
-		return viewPort ? screenToviewport(rect) : rect;
+		return viewPort ? fromRust(es_screen_in_margins(&screen, toRust(rect))) : rect;
 	}
 
 	Vector2i physicalScreenToRotatedScreen(int x, int y)
 	{
-		const EsScreen screen = screenGeometry();
 		es_screen_from_window(&screen, &x, &y);
 		return Vector2i(x, y);
 	}
@@ -53,57 +44,41 @@ namespace Renderer
 	{
 		return sdlWindow;
 	}
-	int getWindowWidth()
-	{
-		return windowWidth;
-	}
-	int getWindowHeight()
-	{
-		return windowHeight;
-	}
 	int getScreenWidth()
 	{
-		return screenWidth;
+		return screen.width;
 	}
 	int getScreenHeight()
 	{
-		return screenHeight;
-	}
-	int getScreenOffsetX()
-	{
-		return screenOffsetX;
-	}
-	int getScreenOffsetY()
-	{
-		return screenOffsetY;
+		return screen.height;
 	}
 	int getScreenRotate()
 	{
-		return screenRotate;
+		return screen.turns;
 	}
 	bool isVerticalScreen()
 	{
-		return screenHeight > screenWidth;
+		return screen.height > screen.width;
 	}
 
 	float getScreenProportion()
 	{
-		if (screenHeight == 0)
+		if (screen.height == 0)
 			return 1.0;
 
-		return (float)screenWidth / (float)screenHeight;
+		return (float)screen.width / (float)screen.height;
 	}
 
 	// The closest shape that the themes know, as "16/9"
 	std::string getAspectRatio()
 	{
-		return Utils::RustText::text(es_screen_shape(screenWidth, screenHeight));
+		return Utils::RustText::text(es_screen_shape(screen.width, screen.height));
 	}
 
 	bool isSmallScreen()
 	{
 		return ScreenSettings::isSmallScreen();
-		// return screenWidth <= 480 || screenHeight <= 480;
+		// return screen.width <= 480 || screen.height <= 480;
 	};
 
 	bool ScreenSettings::isSmallScreen()
@@ -112,7 +87,7 @@ namespace Renderer
 		if (!menus.empty())
 			return menus == "true";
 
-		return screenWidth <= 480 || screenHeight <= 480;
+		return screen.width <= 480 || screen.height <= 480;
 	}
 
 	bool ScreenSettings::fullScreenMenus()
@@ -127,12 +102,12 @@ namespace Renderer
 
 	float ScreenSettings::menuFontScale()
 	{
-		return es_screen_font_scale(Utils::String::toFloat(Settings::getInstance()->getString("MenuFontScale")), screenWidth, screenHeight);
+		return es_screen_font_scale(Utils::String::toFloat(Settings::getInstance()->getString("MenuFontScale")), screen.width, screen.height);
 	}
 
 	float ScreenSettings::fontScale()
 	{
-		return es_screen_font_scale(Utils::String::toFloat(Settings::getInstance()->getString("FontScale")), screenWidth, screenHeight);
+		return es_screen_font_scale(Utils::String::toFloat(Settings::getInstance()->getString("FontScale")), screen.width, screen.height);
 	}
 
 	void setWindowResizable(bool resizable)
@@ -153,11 +128,11 @@ namespace Renderer
 
 	bool onScreenSizeChanged(int width, int height)
 	{
-		if (windowWidth == width && windowHeight == height)
+		if (screen.window_width == width && screen.window_height == height)
 			return false;
 
-		windowWidth = width;
-		windowHeight = height;
+		screen.window_width = width;
+		screen.window_height = height;
 
 		// Geometry explicitly requested on the command line (--screensize / --screenoffset)
 		// is only read in createWindow(). Re-apply it here so that a window size change
@@ -165,20 +140,18 @@ namespace Renderer
 		int userScreenWidth = Settings::getInstance()->getInt("ScreenWidth");
 		int userScreenHeight = Settings::getInstance()->getInt("ScreenHeight");
 
-		screenWidth = userScreenWidth ? userScreenWidth : width;
-		screenHeight = userScreenHeight ? userScreenHeight : height;
-		screenOffsetX = Settings::getInstance()->getInt("ScreenOffsetX");
-		screenOffsetY = Settings::getInstance()->getInt("ScreenOffsetY");
+		screen.width = userScreenWidth ? userScreenWidth : width;
+		screen.height = userScreenHeight ? userScreenHeight : height;
+		screen.offset_x = Settings::getInstance()->getInt("ScreenOffsetX");
+		screen.offset_y = Settings::getInstance()->getInt("ScreenOffsetY");
 
-		if (screenRotate == 1 || screenRotate == 3)
+		if (screen.turns == 1 || screen.turns == 3)
 		{
-			int tmp = screenWidth;
-			screenWidth = screenHeight;
-			screenHeight = tmp;
+			std::swap(screen.width, screen.height);
 		}
 
 		resetCache();
-		updateProjection();
+		es_gl_fit(drawing(), &screen);
 		swapBuffers();
 		return true;
 	}

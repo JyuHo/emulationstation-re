@@ -6,6 +6,7 @@ mod default_shaders;
 mod draw;
 mod effects;
 mod files;
+mod frames;
 mod pixels;
 mod program;
 mod state;
@@ -13,6 +14,7 @@ mod stream;
 mod textures;
 
 pub use draw::Shader;
+pub use frames::Frames;
 pub use program::Parameters;
 pub use state::Blend;
 pub use textures::{Kind, New};

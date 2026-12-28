@@ -99,7 +99,6 @@ pub trait Canvas {
     fn screen(&self) -> Pair;
     /// Whether a part of what is at this place is on the screen, and not cut.
     fn shows(&self, place: &Transform, size: Pair) -> bool;
-    fn has_shaders(&self) -> bool;
     /// Changes what is already drawn behind the component, if its theme asks for it (a blur, for instance).
     fn change_behind(&mut self, place: &Transform);
     fn set_matrix(&mut self, matrix: &Transform);

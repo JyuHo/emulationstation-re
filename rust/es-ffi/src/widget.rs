@@ -24,7 +24,6 @@ pub struct CppCanvas {
     set_matrix: extern "C" fn(*mut c_void, &Transform),
     rect: extern "C" fn(*mut c_void, &Area, u32),
     round_rect: extern "C" fn(*mut c_void, &Area, f32, u32),
-    has_shaders: extern "C" fn(*mut c_void) -> bool,
     bordered_rect: extern "C" fn(*mut c_void, &Area, &[u32; 2], f32, f32),
     bind_texture: extern "C" fn(*mut c_void) -> bool,
     strip: extern "C" fn(*mut c_void, *const Vertex, usize, bool),
@@ -65,10 +64,6 @@ impl Canvas for &CppCanvas {
 
     fn round_rect(&mut self, area: Area, radius: f32, color: u32) {
         (self.round_rect)(self.context, &area, radius, color);
-    }
-
-    fn has_shaders(&self) -> bool {
-        (self.has_shaders)(self.context)
     }
 
     fn bordered_rect(&mut self, area: Area, colors: [u32; 2], border: f32, radius: f32) {

@@ -442,8 +442,10 @@ set(CORE_SOURCES
 
 	# Renderer
 	${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/Renderer.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/RendererClip.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/RendererContext.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/RendererHost.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/RendererScreen.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/RendererStats.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/RendererWindow.cpp
 
 	# Resources
@@ -520,14 +522,9 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/watchers/NetworkStateWatcher.cpp
 )
 
-LIST(APPEND CORE_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/Renderer_GL3.h)
 LIST(APPEND CORE_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/RendererInternal.h)
 LIST(APPEND CORE_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/RendererRust.h)
 LIST(APPEND CORE_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/VertexRust.h)
-LIST(APPEND CORE_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/Renderer_GL3.cpp)
-LIST(APPEND CORE_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/RendererGL3Host.cpp)
-LIST(APPEND CORE_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/RendererGL3Rust.cpp)
-LIST(APPEND CORE_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/renderers/RendererGL3Stats.cpp)
 
 
 include_directories(${COMMON_INCLUDE_DIRS})

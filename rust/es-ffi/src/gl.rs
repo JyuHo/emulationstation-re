@@ -1,4 +1,4 @@
-//! The drawing with OpenGL. Without a context, nothing is done.
+//! The drawing with OpenGL. Without a context, or for a frame that the screen already shows, nothing is drawn.
 
 use crate::gl_driver::{Driver, Find};
 use crate::list::List;
@@ -6,9 +6,10 @@ use crate::settings::to_path;
 use crate::text::{append_to_vec, sink, Append, Text};
 use es_utils::files::read_text;
 use es_utils::frame_probe::Vertex;
-use es_utils::geometry::Transform;
-use es_utils::gl::api::{Host, Level, Place, Screen};
-use es_utils::gl::{Blend, Counters, Kind, New, Parameters, Renderer, Shader};
+use es_utils::geometry::Screen as Geometry;
+use es_utils::geometry::{Rect, Transform};
+use es_utils::gl::api::{Host, Level, Screen};
+use es_utils::gl::{Blend, Counters, Frames, Kind, New, Parameters, Renderer, Shader};
 use std::ffi::c_void;
 
 /// What the drawing asks of C++. These functions do not draw.
@@ -64,10 +65,10 @@ impl Host for Functions {
     }
 }
 
-/// A context, and what is in it.
-pub struct Context(Renderer<Driver, Functions>);
+/// What is drawn, and the context where it is.
+pub struct Context(Frames<Driver, Functions>);
 
-type Gl<'a> = Option<&'a mut Context>;
+type Gl<'a> = &'a mut Context;
 
 /// A value that a theme gives to a shader.
 #[repr(C)]
@@ -96,49 +97,75 @@ pub struct Custom {
     parameters: List<Parameter>,
 }
 
-/// Starts to draw in a context that was just made. Returns null if the driver is too old.
+/// Without a window yet. It is never given back: the last textures are when the program ends.
+#[no_mangle]
+pub extern "C" fn es_gl_new() -> *mut Context {
+    Box::into_raw(Box::new(Context(Frames::default())))
+}
+
+/// Starts to draw in a context that was just made. Returns false if the driver is too old.
 ///
 /// # Safety
-/// The context is the current one until `es_gl_close`, in this thread, that is the only one to use the result.
+/// The context is the current one until `es_gl_close`, in this thread, that is the only one to use `gl`.
 /// `find` gives the functions of OpenGL. Those of `functions` can be called at any time and do not use the drawing.
 #[no_mangle]
 pub unsafe extern "C" fn es_gl_open(
+    gl: Gl,
     functions: &Functions,
     find: Find,
     is_es: bool,
-) -> *mut Context {
+) -> bool {
     // SAFETY: guaranteed by the caller
     match unsafe { Driver::new(find) } {
         Ok(driver) => {
-            let renderer = Renderer::new(driver, *functions, is_es);
-            Box::into_raw(Box::new(Context(renderer)))
+            gl.0.open(Renderer::new(driver, *functions, is_es));
+            true
         }
         Err(missing) => {
             for name in missing {
                 let text = b"OpenGL: the graphics driver has no ";
                 functions.log(Level::Error, &[text, name.to_bytes()].concat());
             }
-            std::ptr::null_mut()
+            false
         }
     }
 }
 
-/// # Safety
-/// `gl` comes from `es_gl_open`, and it is not used after. Its context still exists.
+/// Before the context is destroyed.
 #[no_mangle]
-pub unsafe extern "C" fn es_gl_close(gl: *mut Context) {
-    if !gl.is_null() {
-        // SAFETY: guaranteed by the caller
-        unsafe { Box::from_raw(gl) }.0.close();
-    }
+pub extern "C" fn es_gl_close(gl: Gl) {
+    gl.0.close();
 }
 
 /// Forgets what the themes brought.
 #[no_mangle]
 pub extern "C" fn es_gl_reset(gl: Gl) {
-    if let Some(gl) = gl {
-        gl.0.reset();
+    if let Some(gl) = gl.0.gl() {
+        gl.reset();
     }
+}
+
+/// Starts to go through a frame without drawing it. Returns whether it is useful. `frame`: the number of the last one.
+#[no_mangle]
+pub extern "C" fn es_gl_probe_begin(gl: Gl, has_changed: bool, frame: i32) -> bool {
+    gl.0.begin(has_changed, frame)
+}
+
+/// Returns whether the frame has to be drawn.
+#[no_mangle]
+pub extern "C" fn es_gl_probe_end(gl: Gl, has_changed: bool) -> bool {
+    gl.0.end(has_changed)
+}
+
+#[no_mangle]
+pub extern "C" fn es_gl_is_probing(gl: Gl) -> bool {
+    gl.0.is_probing()
+}
+
+/// The window shows this frame of the main loop.
+#[no_mangle]
+pub extern "C" fn es_gl_probe_shown(gl: Gl, frame: i32) {
+    gl.0.show(frame);
 }
 
 /// How many bytes `pixels` has for this size, or none if it is null.
@@ -164,14 +191,12 @@ unsafe fn pixels<'a>(pixels: *const u8, kind: Kind, [width, height]: [u32; 2]) -
 pub unsafe extern "C" fn es_gl_texture_create(gl: Gl, new: New, data: *const u8) -> u32 {
     // SAFETY: guaranteed by the caller
     let pixels = unsafe { pixels(data, new.kind, new.size) };
-    gl.map_or(0, |gl| gl.0.create_texture(new, pixels))
+    gl.0.create_texture(new, pixels)
 }
 
 #[no_mangle]
 pub extern "C" fn es_gl_texture_destroy(gl: Gl, texture: u32) {
-    if let Some(gl) = gl {
-        gl.0.destroy_texture(texture);
-    }
+    gl.0.destroy_texture(texture);
 }
 
 /// `place`: x, y, width and height.
@@ -188,62 +213,55 @@ pub unsafe extern "C" fn es_gl_texture_update(
 ) {
     // SAFETY: guaranteed by the caller
     let pixels = unsafe { pixels(data, kind, [place[2], place[3]]) };
-    if let Some(gl) = gl {
-        gl.0.update_texture(texture, kind, *place, pixels);
-    }
+    gl.0.update_texture(texture, kind, *place, pixels);
 }
 
 #[no_mangle]
 pub extern "C" fn es_gl_texture_bind(gl: Gl, texture: u32) {
-    if let Some(gl) = gl {
-        gl.0.bind(texture);
-    }
+    gl.0.bind(texture);
 }
 
-/// In bytes, for all the textures.
+/// The screen has another size, or another place in the window.
 #[no_mangle]
-pub extern "C" fn es_gl_texture_memory(gl: Gl) -> usize {
-    gl.map_or(0, |gl| gl.0.memory())
+pub extern "C" fn es_gl_fit(gl: Gl, screen: &Geometry) {
+    gl.0.fit(screen);
 }
 
+/// Only the margins of the screen changed.
 #[no_mangle]
-pub extern "C" fn es_gl_set_projection(gl: Gl, projection: &Transform) {
-    if let Some(gl) = gl {
-        gl.0.set_projection(projection);
-    }
+pub extern "C" fn es_gl_fit_margins(gl: Gl, screen: &Geometry) {
+    gl.0.fit_margins(screen);
 }
 
 #[no_mangle]
 pub extern "C" fn es_gl_set_matrix(gl: Gl, matrix: &Transform) {
-    if let Some(gl) = gl {
-        gl.0.set_matrix(matrix);
-    }
+    gl.0.set_matrix(matrix);
 }
 
-/// From the top left of the window.
+/// Only this part of the screen is drawn from now on, in the one that already was.
 #[no_mangle]
-pub extern "C" fn es_gl_set_viewport(gl: Gl, place: Place) {
-    if let Some(gl) = gl {
-        gl.0.set_viewport(place);
-    }
+pub extern "C" fn es_gl_push_clip(gl: Gl, part: Rect, screen: &Geometry) {
+    gl.0.push_clip(part, screen);
 }
 
-/// An empty place is the whole window.
+/// Back to the part before. Returns false if there was none.
 #[no_mangle]
-pub extern "C" fn es_gl_set_scissor(gl: Gl, place: Place) {
-    if let Some(gl) = gl {
-        gl.0.set_scissor(place);
-    }
+pub extern "C" fn es_gl_pop_clip(gl: Gl, screen: &Geometry) -> bool {
+    gl.0.pop_clip(screen)
+}
+
+/// Whether a part of this place can be drawn: x, y, width and height.
+#[no_mangle]
+pub extern "C" fn es_gl_shows(gl: Gl, place: &[f32; 4], screen: &Geometry) -> bool {
+    gl.0.is_visible(*place, screen)
 }
 
 /// # Safety
 /// The list is valid.
 #[no_mangle]
 pub unsafe extern "C" fn es_gl_draw_lines(gl: Gl, vertices: List<Vertex>, blend: Blend) {
-    if let Some(gl) = gl {
-        // SAFETY: guaranteed by the caller
-        gl.0.draw_lines(unsafe { vertices.get() }, blend);
-    }
+    // SAFETY: guaranteed by the caller
+    gl.0.draw_lines(unsafe { vertices.get() }, blend);
 }
 
 /// `has_changed`: it is not the strip that was drawn just before. `shader` is null for those of ES.
@@ -258,9 +276,6 @@ pub unsafe extern "C" fn es_gl_draw_strip(
     has_changed: bool,
     shader: Option<&Custom>,
 ) {
-    let Some(gl) = gl else {
-        return;
-    };
     // SAFETY: guaranteed by the caller
     let shader = shader.map(|shader| unsafe {
         Shader {
@@ -277,10 +292,8 @@ pub unsafe extern "C" fn es_gl_draw_strip(
 /// The list is valid.
 #[no_mangle]
 pub unsafe extern "C" fn es_gl_draw_fan(gl: Gl, vertices: List<Vertex>, blend: Blend) {
-    if let Some(gl) = gl {
-        // SAFETY: guaranteed by the caller
-        gl.0.draw_fan(unsafe { vertices.get() }, blend);
-    }
+    // SAFETY: guaranteed by the caller
+    gl.0.draw_fan(unsafe { vertices.get() }, blend);
 }
 
 /// `colors`: of the inside, then of the border.
@@ -292,28 +305,42 @@ pub extern "C" fn es_gl_draw_rectangle(
     border: f32,
     radius: f32,
 ) {
-    if let Some(gl) = gl {
-        gl.0.draw_rectangle(*place, *colors, border, radius);
-    }
+    gl.0.draw_rectangle(*place, *colors, border, radius);
 }
 
-/// What is drawn next is cut by this shape.
-///
-/// # Safety
-/// The list is valid.
+/// `colors`: the first and the last, from the top or from the left.
 #[no_mangle]
-pub unsafe extern "C" fn es_gl_set_stencil(gl: Gl, vertices: List<Vertex>) {
-    if let Some(gl) = gl {
-        // SAFETY: guaranteed by the caller
-        gl.0.set_stencil(unsafe { vertices.get() });
-    }
+pub extern "C" fn es_gl_draw_plain(
+    gl: Gl,
+    place: &[f32; 4],
+    colors: &[u32; 2],
+    from_top: bool,
+    blend: Blend,
+) {
+    gl.0.draw_plain(*place, *colors, from_top, blend);
+}
+
+/// With round corners.
+#[no_mangle]
+pub extern "C" fn es_gl_draw_round(
+    gl: Gl,
+    place: &[f32; 4],
+    radius: f32,
+    color: u32,
+    blend: Blend,
+) {
+    gl.0.draw_round(*place, radius, color, blend);
+}
+
+/// What is drawn next is cut by a rectangle with round corners.
+#[no_mangle]
+pub extern "C" fn es_gl_cut_round(gl: Gl, place: &[f32; 4], radius: f32) {
+    gl.0.cut_round(*place, radius);
 }
 
 #[no_mangle]
 pub extern "C" fn es_gl_disable_stencil(gl: Gl) {
-    if let Some(gl) = gl {
-        gl.0.disable_stencil();
-    }
+    gl.0.disable_stencil();
 }
 
 /// Changes a part of the screen. With `is_kept`, returns a new texture with the result instead, or 0.
@@ -328,9 +355,6 @@ pub unsafe extern "C" fn es_gl_apply_effect(
     parameters: List<Parameter>,
     is_kept: bool,
 ) -> u32 {
-    let Some(gl) = gl else {
-        return 0;
-    };
     // SAFETY: guaranteed by the caller
     let (path, parameters) = unsafe { (path.get(), read(&parameters)) };
     gl.0.apply_effect(path, *place, &parameters, is_kept)
@@ -343,33 +367,34 @@ pub unsafe extern "C" fn es_gl_apply_effect(
 #[no_mangle]
 pub unsafe extern "C" fn es_gl_shader_knows_corners(gl: Gl, path: Text) -> bool {
     // SAFETY: guaranteed by the caller
-    gl.is_some_and(|gl| gl.0.knows_corners(unsafe { path.get() }))
+    let path = unsafe { path.get() };
+    gl.0.gl().is_some_and(|gl| gl.knows_corners(path))
 }
 
 /// Before the window shows what was drawn.
 #[no_mangle]
 pub extern "C" fn es_gl_end_frame(gl: Gl) {
-    if let Some(gl) = gl {
-        gl.0.end_frame();
+    if let Some(gl) = gl.0.gl() {
+        gl.end_frame();
     }
 }
 
 #[no_mangle]
 pub extern "C" fn es_gl_start_frame(gl: Gl, is_transparent: bool) {
-    if let Some(gl) = gl {
-        gl.0.start_frame(is_transparent);
+    if let Some(gl) = gl.0.gl() {
+        gl.start_frame(is_transparent);
     }
 }
 
 #[no_mangle]
 pub extern "C" fn es_gl_counters(gl: Gl, counters: &mut Counters) {
-    *counters = gl.map_or_else(Counters::default, |gl| gl.0.counters());
+    *counters = gl.0.gl().map_or_else(Counters::default, |gl| gl.counters());
 }
 
 #[no_mangle]
 pub extern "C" fn es_gl_reset_counters(gl: Gl) {
-    if let Some(gl) = gl {
-        gl.0.reset_counters();
+    if let Some(gl) = gl.0.gl() {
+        gl.reset_counters();
     }
 }
 
@@ -385,9 +410,9 @@ pub unsafe extern "C" fn es_gl_picture(
     out: *mut c_void,
     append: Append,
 ) {
-    if let Some(gl) = gl {
+    if let Some(gl) = gl.0.gl() {
         // SAFETY: guaranteed by the caller
-        unsafe { sink(out, append)(&gl.0.picture(width, height)) };
+        unsafe { sink(out, append)(&gl.picture(width, height)) };
     }
 }
 
@@ -401,7 +426,7 @@ pub unsafe extern "C" fn es_gl_information(
     out: *mut c_void,
     add: unsafe extern "C" fn(out: *mut c_void, name: Text, value: Text),
 ) {
-    for (name, value) in gl.map_or_else(Vec::new, |gl| gl.0.information()) {
+    for (name, value) in gl.0.gl().map_or_else(Vec::new, |gl| gl.information()) {
         // SAFETY: guaranteed by the caller
         unsafe { add(out, name.as_bytes().into(), value.as_slice().into()) };
     }

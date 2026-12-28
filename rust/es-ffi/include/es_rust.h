@@ -1277,14 +1277,8 @@ extern "C"
 	};
 
 	EsRect es_rect_of_component(const float transform[16], float width, float height);
-	bool es_rect_overlaps(const EsRect* rect, const EsRect* other);
-	EsRect es_screen_clip(const EsScreen* screen, EsRect rect, const EsRect* parent);   // parent can be null
 	EsRect es_screen_in_margins(const EsScreen* screen, EsRect rect);
-	bool es_screen_shows(const EsScreen* screen, const float place[4], const EsRect* clip);   // clip can be null
 	void es_screen_from_window(const EsScreen* screen, int32_t* x, int32_t* y);
-	EsRect es_screen_viewport(const EsScreen* screen);                // its place in the window
-	EsRect es_screen_viewport_with_margins(const EsScreen* screen);   // even if it is turned
-	void es_screen_projection(const EsScreen* screen, float out[16]);
 
 	// The size of the window, from what the user chose: 0 for the others
 	struct EsDisplay
@@ -1304,7 +1298,6 @@ extern "C"
 	void es_display_real_size(const EsDisplay* chosen, int32_t width, int32_t height, EsScreen* screen);   // not in a window
 	EsText es_screen_shape(int32_t width, int32_t height);   // as "16/9"
 	float es_screen_font_scale(float chosen, int32_t width, int32_t height);   // chosen: 0 if the user did not choose
-	void es_round_rect(const float place[4], float radius, void* out, void (*add)(void* out, float x, float y));
 
 	// The size of the pictures, with the shape of what they show
 	struct EsPixels

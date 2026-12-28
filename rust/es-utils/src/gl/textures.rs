@@ -43,7 +43,6 @@ pub struct Info {
     kind: Kind,
     /// The texture, then the smaller ones made from it
     levels: u32,
-    memory: usize,
 }
 
 /// A texture that does not exist yet.
@@ -132,16 +131,7 @@ impl<G: Gl, H: Host> Renderer<G, H> {
             return 0;
         }
 
-        let level = |level: u32| size.map(|size| (size >> level).max(1));
-        let memory = (0..levels)
-            .map(|index| area(level(index)) * kind.bytes())
-            .sum();
-        let info = Info {
-            size,
-            kind,
-            levels,
-            memory,
-        };
+        let info = Info { size, kind, levels };
         self.textures.insert(texture, info);
         self.bound_info = Some(info);
         texture
@@ -228,10 +218,5 @@ impl<G: Gl, H: Host> Renderer<G, H> {
             Some(info) if info.kind == Kind::Alpha => Texture::Alpha,
             Some(_) => Texture::Color,
         }
-    }
-
-    /// In bytes, for all the textures.
-    pub fn memory(&self) -> usize {
-        self.textures.values().map(|info| info.memory).sum()
     }
 }

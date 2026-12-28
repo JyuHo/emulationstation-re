@@ -14,7 +14,7 @@ pub struct Shader<'a> {
     pub parameters: Parameters<'a>,
 }
 
-fn vertex(x: f32, y: f32, color: u32) -> Vertex {
+pub(super) fn vertex(x: f32, y: f32, color: u32) -> Vertex {
     Vertex {
         place: [x, y, 0.0, 0.0],
         color,
@@ -25,7 +25,7 @@ fn vertex(x: f32, y: f32, color: u32) -> Vertex {
 }
 
 /// `color` is as in the themes: OpenGL reads its bytes from the other side.
-fn round(place: [f32; 4], radius: f32, color: u32) -> Vec<Vertex> {
+pub(super) fn round(place: [f32; 4], radius: f32, color: u32) -> Vec<Vertex> {
     let mut vertices = Vec::new();
     round_rect(place, radius, |x, y| {
         vertices.push(vertex(x, y, color.swap_bytes()));

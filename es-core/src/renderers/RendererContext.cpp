@@ -1,26 +1,21 @@
-#include "Renderer_GL3.h"
+#include "renderers/RendererInternal.h"
 
 #include "Log.h"
 #include "Settings.h"
+#include "es_rust_gl.h"
 
 #include <SDL3/SDL.h>
 
 #include <stdexcept>
 #include <string>
 
-// The window and its context. What is drawn in it is in RendererGL3Rust.cpp.
+// The OpenGL context of the window. What is drawn in it is in Renderer.cpp.
 namespace Renderer
 {
-	// The one of the renderer, until destroyContext()
+	using namespace Internal;
+
+	// Until destroyContext()
 	static SDL_GLContext sdlContext = nullptr;
-
-	unsigned int GL3Renderer::getWindowFlags()
-	{
-		return SDL_WINDOW_OPENGL;
-
-	}   // getWindowFlags
-
-	//////////////////////////////////////////////////////////////////////////
 
 #if defined(USE_GLES)
 	namespace
@@ -37,7 +32,7 @@ namespace Renderer
 	}   // namespace
 #endif
 
-	void GL3Renderer::setupWindow()
+	void Internal::setupWindow()
 	{
 #if defined(USE_GLES)
 		// createContext() walks back down the ladder if the driver refuses this.
@@ -63,7 +58,7 @@ namespace Renderer
 	}   // setupWindow
 
 	//////////////////////////////////////////////////////////////////////////
-	std::string GL3Renderer::getDriverName()
+	std::string getDriverName()
 	{
 #if defined(USE_GLES)
 		return "OPENGL ES 3.0";
@@ -75,9 +70,9 @@ namespace Renderer
 	// The context owns every GL object the renderer creates. createContext() may
 	// downgrade the ES context; destroyContext() releases the caches before the
 	// context itself so no GL call happens after SDL_GL_DestroyContext.
-	void GL3Renderer::createContext()
+	void Internal::createContext()
 	{
-		sdlContext = SDL_GL_CreateContext(getSDLWindow());
+		sdlContext = SDL_GL_CreateContext(sdlWindow);
 
 #if defined(USE_GLES)
 		// setupWindow() asked for the top of the ladder; walk down until one is accepted.
@@ -91,7 +86,7 @@ namespace Renderer
 			SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, ES_CONTEXT_LADDER[i].minor);
 			SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
 
-			sdlContext = SDL_GL_CreateContext(getSDLWindow());
+			sdlContext = SDL_GL_CreateContext(sdlWindow);
 		}
 #endif
 
@@ -102,7 +97,7 @@ namespace Renderer
 			throw std::runtime_error(error);
 		}
 
-		if (!SDL_GL_MakeCurrent(getSDLWindow(), sdlContext))
+		if (!SDL_GL_MakeCurrent(sdlWindow, sdlContext))
 		{
 			const std::string error = "Unable to activate " + getDriverName() + " context: " + SDL_GetError();
 			LOG(LogError) << error;
@@ -130,15 +125,16 @@ namespace Renderer
 			throw std::runtime_error(error);
 		}
 
-		openDrawing();
+		if (!openDrawing())
+			throw std::runtime_error("The graphics driver does not have " + getDriverName());
 
 	}   // createContext
 
 	//////////////////////////////////////////////////////////////////////////
 
-	void GL3Renderer::destroyContext()
+	void Internal::destroyContext()
 	{
-		closeDrawing();
+		es_gl_close(drawing());
 		SDL_GL_DestroyContext(sdlContext);
 		sdlContext = nullptr;
 
@@ -146,7 +142,7 @@ namespace Renderer
 
 	//////////////////////////////////////////////////////////////////////////
 
-	void GL3Renderer::setSwapInterval()
+	void setSwapInterval()
 	{
 		// vsync
 		if (Settings::getInstance()->getBool("VSync"))
@@ -162,10 +158,11 @@ namespace Renderer
 
 	//////////////////////////////////////////////////////////////////////////
 
-	void GL3Renderer::swapBuffers()
+	void swapBuffers()
 	{
-		endFrame();
-		SDL_GL_SwapWindow(getSDLWindow());
-		startFrame();
+		++currentFrame;
+		es_gl_end_frame(drawing());
+		SDL_GL_SwapWindow(sdlWindow);
+		es_gl_start_frame(drawing(), isTransparentWindow());
 	}   // swapBuffers
 }   // namespace Renderer
