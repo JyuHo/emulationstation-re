@@ -42,7 +42,9 @@ GuiSystemInformation::GuiSystemInformation(Window* window)
 	addGroup(_("INFORMATION"));
 	addValue(window, *this, _("VERSION"), ApiSystem::getInstance()->getVersion());
 	addDisk(window, *this, _("USER DISK USAGE"), Paths::getRootPath());
+#if !defined(_WIN32)
 	addDisk(window, *this, _("SYSTEM DISK USAGE"), "/");
+#endif
 	for (const auto& disk : Utils::FileSystem::getDirContent("/media"))
 		addDisk(window, *this, _("DISK USAGE") + " " + disk, disk);
 
