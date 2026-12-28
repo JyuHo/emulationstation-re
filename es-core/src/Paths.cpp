@@ -1,6 +1,7 @@
 #include "Paths.h"
 #include "Log.h"
 #include "PathsSystem.h"
+#include "es_rust_rom_folders.h"
 #include <iostream>
 #include <fstream>
 #include <map>
@@ -9,6 +10,7 @@
 #include <sys/stat.h>
 
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 
 Paths* Paths::_instance = nullptr;
@@ -167,10 +169,25 @@ static void installDefaultRoms(const std::string& romsFolder, const std::string&
 	}
 }
 
+// Creates the standard folders of the systems listed in rom_folders.txt (Batocera and RetroBat names) under
+// the folder of the games. Existing files and folders are never touched; a failure is only a warning.
+static void installRomFolders(const std::string& romsFolder)
+{
+	const std::string list = Paths::findSystemFile("rom_folders.txt");
+	if (list.empty())
+		return;
+
+	std::vector<std::string> failed;
+	es_rom_folders_create(Utils::RustText::view(romsFolder), Utils::RustText::view(list), &failed, Utils::RustText::addItem);
+	for (const std::string& path : failed)
+		std::cerr << "Could not create system folder \"" << path << "\"\n";
+}
+
 void Paths::installDefaultGames(const std::string& romsFolder)
 {
 	installDefaultRoms(romsFolder, "ports", "port");
 	installDefaultRoms(romsFolder, "emulators", "emulator shortcut");
+	installRomFolders(romsFolder);
 }
 
 std::string Paths::getRomsPath()

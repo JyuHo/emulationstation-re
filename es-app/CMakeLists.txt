@@ -1025,6 +1025,7 @@ add_custom_command(TARGET emulationstation POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E ${ES_LINK_FOLDER} ${CMAKE_SOURCE_DIR}/resources ${CMAKE_BINARY_DIR}/resources
     COMMAND ${CMAKE_COMMAND} -E ${ES_LINK_FILE} ${CMAKE_SOURCE_DIR}/features/es_features.cfg ${CMAKE_BINARY_DIR}/es_features.cfg
     COMMAND ${CMAKE_COMMAND} -E ${ES_LINK_FILE} ${CMAKE_SOURCE_DIR}/controllers/es_input_batocera.cfg ${CMAKE_BINARY_DIR}/es_input_batocera.cfg
+    COMMAND ${CMAKE_COMMAND} -E ${ES_LINK_FILE} ${CMAKE_SOURCE_DIR}/config/rom_folders.txt ${CMAKE_BINARY_DIR}/rom_folders.txt
     VERBATIM)
 
 #-------------------------------------------------------------------------------
@@ -1336,6 +1337,7 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/tests/damaged_values_tests.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/Log.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/Paths.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/PathsLookup.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsSystem.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemArchive.cpp
@@ -1574,6 +1576,9 @@ install(FILES ${CMAKE_SOURCE_DIR}/config/es_systems_ports.cfg
     DESTINATION ${CMAKE_INSTALL_DATADIR}/emulationstation)
 # Emulators is also an extra config, merged even with an es_systems_custom.cfg base.
 install(FILES ${CMAKE_SOURCE_DIR}/config/es_systems_emulators.cfg
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/emulationstation)
+# Standard system folders created in the folder of the games (Paths::installDefaultGames).
+install(FILES ${CMAKE_SOURCE_DIR}/config/rom_folders.txt
     DESTINATION ${CMAKE_INSTALL_DATADIR}/emulationstation)
 # Default port scripts, copied to ~/ROMs/ports on first start (OpenRA...).
 install(DIRECTORY ${CMAKE_SOURCE_DIR}/ports/

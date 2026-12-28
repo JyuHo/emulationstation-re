@@ -122,6 +122,7 @@ mod platforms;
 mod program;
 mod rectangle;
 mod replace;
+mod rom_folders;
 mod romm;
 mod romm_client;
 mod romm_lists;

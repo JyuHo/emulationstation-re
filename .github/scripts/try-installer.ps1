@@ -26,7 +26,7 @@ Assert-True ($chosen.Count -eq 1 -and $chosen[0].name -eq 'RomsFolder') 'only th
 Assert-True ($chosen[0].value -eq $roms.Replace('\', '/')) 'the folder of the games is the chosen one'
 Assert-True (Test-Path "$roms\EmulationStation-RE.txt") 'a note in the games folder tells where to put the games'
 Assert-True (Test-Path "$([Environment]::GetFolderPath('Desktop'))\EmulationStation-RE.lnk") 'the shortcut is on the desktop'
-Assert-True ((Test-Path "$app\runtime\emulationstation.exe") -eq $false -and (Test-Path "$app\runtime\runtime.manifest") -and (Test-Path "$app\runtime\data\es_systems.cfg") -and (Test-Path "$app\runtime\libs\bsdtar.exe")) 'the runtime folder holds the libraries, the data and bsdtar'
+Assert-True ((Test-Path "$app\runtime\emulationstation.exe") -eq $false -and (Test-Path "$app\runtime\runtime.manifest") -and (Test-Path "$app\runtime\data\es_systems.cfg") -and (Test-Path "$app\runtime\data\rom_folders.txt") -and (Test-Path "$app\runtime\libs\bsdtar.exe")) 'the runtime folder holds the libraries, the data and bsdtar'
 Invoke-Quietly "$app\emulationstation.exe" '--help'
 
 # an update keeps what the user has and removes the old program folders

@@ -33,7 +33,8 @@ cp "$build/emulationstation.exe" "$out/"
 cp "$build/es-launcher/libes-launcher.dll" "$runtime/"
 cp "$MINGW_PREFIX/bin/bsdtar.exe" "$libs/"   # extracts the emulators: the tar of Windows 10 does not read .7z
 cp -r "$build/resources" "$build/locale" "$source/themes" "$source"/config/*.cfg \
-    "$source/features/es_features.cfg" "$source/controllers/es_input_batocera.cfg" "$runtime/data/"
+    "$source/config/rom_folders.txt" "$source/features/es_features.cfg" \
+    "$source/controllers/es_input_batocera.cfg" "$runtime/data/"
 
 files=("$vlc"/{packetizer,video_chroma}/*.dll)
 for plugin in "${plugins[@]}"; do
