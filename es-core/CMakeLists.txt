@@ -357,7 +357,6 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ScrollableContainer.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/SliderComponent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/SliderComponentInput.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/components/SliderComponentRender.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/RatingComponent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/RectangleComponent.cpp		
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/SwitchComponent.cpp

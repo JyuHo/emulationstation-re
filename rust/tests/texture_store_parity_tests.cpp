@@ -54,6 +54,7 @@ namespace
 			[](EsText video, EsText to) { return saveVideoPicture(newReads, text(video), text(to)); },
 			[]() { return world.screen; },
 			[]() { return world.savesMemory; },
+			[]() { return true; },
 			[]() { return (size_t)world.maxMemory * 1024 * 1024; },
 			[](void* out, EsAppend append) { give(out, append, home); },
 			[](void* out, EsAppend append) { give(out, append, home + "/new"); },

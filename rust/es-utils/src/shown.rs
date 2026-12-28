@@ -39,6 +39,10 @@ pub type Shown = Arc<dyn Texture>;
 pub trait Library {
     /// One of the pictures of ES, that starts with `:/`.
     fn resource(&self, path: &[u8], is_repeated: bool, is_smooth: bool) -> Shown;
+    /// Any other one. A thread reads it, if the settings ask it. `limit`: the size it is shown in, if it is known.
+    fn picture(&self, path: &[u8], is_smooth: bool, limit: Option<pictures::Limit>) -> Shown;
+    /// The size of the screen, in pixels.
+    fn screen(&self) -> Pair;
 }
 
 /// A size of a component in whole pixels, for a drawing. The themes can give negative ones, that are mirrored.
@@ -295,6 +299,19 @@ pub(crate) mod fake {
     impl Library for Files {
         fn resource(&self, _path: &[u8], _is_repeated: bool, _is_smooth: bool) -> Shown {
             Fake::new(true)
+        }
+
+        fn picture(
+            &self,
+            _path: &[u8],
+            _is_smooth: bool,
+            _limit: Option<pictures::Limit>,
+        ) -> Shown {
+            Fake::new(true)
+        }
+
+        fn screen(&self) -> Pair {
+            [1280.0, 720.0]
         }
     }
 

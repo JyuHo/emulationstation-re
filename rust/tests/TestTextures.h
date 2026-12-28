@@ -29,6 +29,8 @@ public:
 		write("/star_filled.svg", { 10, 10 });
 		write("/star_unfilled.svg", { 20, 10 });
 		write("/white.png", { 4, 4 });
+		write("/frame.png", { 48, 48 });
+		write("/button_filled.png", { 40, 40 });
 	}
 	TestTextures(const TestTextures&) = delete;
 	TestTextures& operator=(const TestTextures&) = delete;
@@ -101,6 +103,8 @@ private:
 			{ return EsPixels{ 1280, 720 }; },
 			[]()
 			{ return true; },
+			[]()
+			{ return false; },
 			[]()
 			{ return static_cast<size_t>(1) << 40; },
 			[](void*, EsAppend) {},

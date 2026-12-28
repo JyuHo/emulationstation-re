@@ -1334,34 +1334,6 @@ extern "C"
 	};
 	uint32_t es_color_fade(uint32_t color, float opacity);
 	uint32_t es_color_fade_text(uint32_t color, uint8_t opacity);   // with more decimals, as the texts do
-	// A slider of the menus. Before min, the value can be left to the emulator
-	struct EsSlider
-	{
-		float min;
-		float max;
-		float step;
-		float value;
-		bool hasAuto;
-	};
-	bool es_slider_is_auto(const EsSlider* slider);
-	bool es_slider_set(EsSlider* slider, float value);   // takes the nearest value there is. False if it is the same one
-	float es_slider_moved(const EsSlider* slider, bool isRight, bool isRepeated);   // the value after a step
-	float es_slider_at(const EsSlider* slider, int32_t place, float length);   // the value at a place of the line
-	float es_slider_place(const EsSlider* slider, float length);
-	void es_slider_text(const EsSlider* slider, float value, EsText suffix, void* out, EsAppend append);
-	enum EsPress : uint8_t
-	{
-		ES_PRESS_OK,
-		ES_PRESS_LEFT,
-		ES_PRESS_RIGHT
-	};
-	struct EsSwitch
-	{
-		bool isOn;
-		bool hasAuto;
-		bool isAuto;
-	};
-	bool es_switch_press(EsSwitch* state, EsPress press);   // false if it is already at the end
 	// Components one after another, in a line or in a column
 	struct EsStack
 	{

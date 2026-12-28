@@ -96,6 +96,7 @@ mod list_actions;
 mod lists;
 mod main_window;
 mod menu_choices;
+mod menu_controls;
 mod menu_layout;
 mod metadata;
 mod metadata_editor;

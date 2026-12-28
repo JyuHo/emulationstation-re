@@ -114,6 +114,7 @@ namespace
 			[](EsText, EsText) { return false; },
 			[]() { return EsPixels{ 640, 480 }; },
 			[]() { return true; },
+			[]() { return true; },
 			[]() { return static_cast<size_t>(1) << 30; },
 			nothing,
 			nothing,

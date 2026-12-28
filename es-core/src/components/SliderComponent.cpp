@@ -1,182 +1,90 @@
 #include "components/SliderComponent.h"
-#include "es_rust.h"
 
+#include "es_rust_controls.h"
 #include "resources/Font.h"
-#include "LocaleES.h"
-#include "Window.h"
-#include "utils/HtmlColor.h"
+#include "resources/ResourceManager.h"
+#include "resources/TextureResource.h"
+#include "utils/FileSystemUtil.h"
 #include "utils/RustText.h"
+#include "InputConfig.h"
+#include "LocaleES.h"
 #include "TextToSpeech.h"
-
-#define MOVE_REPEAT_DELAY 500
-#define MOVE_REPEAT_RATE 40
+#include "ThemeData.h"
 
 SliderComponent::SliderComponent(Window* window, float min, float max, float increment, const std::string& suffix, bool isAuto)
-    : GuiComponent(window),
-      mMin(min),
-      mMax(max),
-      mValue(isAuto ? min - increment : (max + min) / 2),
-      mSingleIncrement(increment),
-      mMoveRate(0),
-      mMoveAccumulator(0),
-      mKnob(window),
-      mSuffix(suffix),
-      mIsAutoMode(isAuto)
+    : RustComponent(window), mSuffix(suffix)
 {
 	assert((min - max) != 0);
 
-	auto menuTheme = ThemeData::getMenuTheme();
-	mColor = menuTheme->Text.color;
+	const auto theme = ThemeData::getMenuTheme();
+	std::string knob = Utils::FileSystem::getCanonicalPath(theme->Icons.knob);
+	if (!ResourceManager::getInstance()->fileExists(knob))
+		knob.clear();
 
-	mScreenX = -1;
-	mIsKnobHot = false;
+	const EsSlider slider = { min, max, increment, (max + min) / 2, isAuto };
+	es_slider_init(state(), TextureResource::all(), &slider, Utils::RustText::view(suffix), Utils::RustText::view(knob), theme->Text.color);
 
-	// some sane default value
-	mValue = (max + min) / 2;
-
-	mKnob.setOrigin(0.5f, 0.5f);
-	mKnob.setImage(ThemeData::getMenuTheme()->Icons.knob);
-	mKnob.setColorShift(mColor);
-
-	if (Renderer::isSmallScreen())
-		setSize(Renderer::getScreenWidth() * 0.25f, menuTheme->Text.font->getLetterHeight());
-	else
-		setSize(Renderer::getScreenWidth() * 0.15f, menuTheme->Text.font->getLetterHeight());
+	const float width = Renderer::isSmallScreen() ? 0.25f : 0.15f;
+	setSize(Renderer::getScreenWidth() * width, theme->Text.font->getLetterHeight());
 }
 
-EsSlider SliderComponent::getSlider() const
+void SliderComponent::setAuto(bool isAuto)
 {
-	return { mMin, mMax, mSingleIncrement, mValue, mIsAutoMode };
-}
-
-void SliderComponent::setAuto(bool autoMode)
-{
-	// AUTO is one step below the minimum
-	if (autoMode)
-		mValue = mMin - mSingleIncrement;
-	else if (getAuto())
-		mValue = mMin;
-
-	onValueChanged();
+	es_slider_set_auto(state(), isAuto);
 }
 
 bool SliderComponent::getAuto() const
 {
-	return mValue == (mMin - mSingleIncrement);
-}
-
-void SliderComponent::onOpacityChanged()
-{
-	mKnob.setOpacity(getOpacity());
-
-	if (mValueCache)
-		mValueCache->setColor(getCurColor());
-}
-
-unsigned int SliderComponent::getCurColor() const
-{
-	return Utils::HtmlColor::applyColorOpacity(mColor, getOpacity());
+	return es_slider_is_auto(state());
 }
 
 void SliderComponent::setColor(unsigned int color)
 {
-	mColor = color;
-	mKnob.setColorShift(mColor);
-	onValueChanged();
+	es_slider_set_color(state(), color);
 }
 
 void SliderComponent::update(int deltaTime)
 {
-	if (mMoveRate != 0)
-	{
-		mMoveAccumulator += deltaTime;
-		while (mMoveAccumulator >= MOVE_REPEAT_RATE)
-		{
-			const EsSlider slider = getSlider();
-			setValue(es_slider_moved(&slider, mMoveRate > 0, true));
+	for (int elapsed = deltaTime; es_slider_elapse(state(), elapsed); elapsed = 0)
+		onValueChanged();
 
-			mMoveAccumulator -= MOVE_REPEAT_RATE;
-		}
-	}
-
-	GuiComponent::update(deltaTime);
+	RustComponent::update(deltaTime);
 }
 
 void SliderComponent::setValue(float value)
 {
-	EsSlider slider = getSlider();
-	if (!es_slider_set(&slider, value))
-		return;
-
-	mValue = slider.value;
-	onValueChanged();
-
-	if (mValueChanged)
-		mValueChanged(mValue);
+	if (es_slider_set(state(), value))
+		onValueChanged();
 }
 
 float SliderComponent::getValue()
 {
-	return mValue;
+	return es_slider_value(state());
 }
 
-std::string SliderComponent::getText(float value) const
+void SliderComponent::onValueChanged()
 {
-	const EsSlider slider = getSlider();
+	if (mValueChanged)
+		mValueChanged(getValue());
+}
+
+void SliderComponent::sayValue() const
+{
 	std::string text;
-	es_slider_text(&slider, value, Utils::RustText::view(mSuffix), &text, Utils::RustText::append);
-	return text;
-}
-
-void SliderComponent::sayValue()
-{
-	if (mIsAutoMode && getAuto())
-	{
-		TextToSpeech::getInstance()->say(_("AUTO"));
-		return;
-	}
-
-	TextToSpeech::getInstance()->say(getText(mValue));
+	if (getAuto())
+		text = _("AUTO");
+	else
+		es_slider_text(state(), &text, Utils::RustText::append);
+	TextToSpeech::getInstance()->say(text);
 }
 
 void SliderComponent::onSizeChanged()
 {
 	GuiComponent::onSizeChanged();
-	mFont = Font::get((int)(mSize.y()), FONT_PATH_LIGHT);
-	onValueChanged();
-}
-
-void SliderComponent::onValueChanged()
-{
-	if (mFont)
-	{
-		const std::string val = mIsAutoMode && getAuto() ? "Auto" : getText(mValue);
-		const std::string max = getText(mMax);
-
-		Vector2f textSize = mFont->sizeText(max);
-		mValueCache = std::shared_ptr<TextCache>(mFont->buildTextCache(val, mSize.x() - textSize.x(), (mSize.y() - textSize.y()) / 2, getCurColor()));
-		mValueCache->metrics.size[0] = textSize.x();   // fudge the width
-	}
-
-	mKnob.setResize(0, mSize.y() * 0.7f);
-	float lineLength = mSize.x() - mKnob.getSize().x() - (mValueCache ? mValueCache->metrics.size.x() + 4 : 0);
-
-	if (mIsAutoMode && getAuto())
-	{
-		mKnob.setOpacity(0.0f);
-		mKnob.setPosition(-mKnob.getSize().x(), mSize.y() / 2);
-	}
-	else
-	{
-		const EsSlider slider = getSlider();
-		mKnob.setOpacity(getOpacity());
-		mKnob.setPosition(es_slider_place(&slider, lineLength), mSize.y() / 2);
-	}
+	es_slider_fit(state(), Font::get(static_cast<int>(mSize.y()), FONT_PATH_LIGHT)->rust());
 }
 
 std::vector<HelpPrompt> SliderComponent::getHelpPrompts()
 {
-	std::vector<HelpPrompt> prompts;
-	prompts.push_back(HelpPrompt("left/right", _("CHANGE")));
-	return prompts;
+	return { HelpPrompt("left/right", _("CHANGE")) };
 }
