@@ -10,6 +10,7 @@
 #include "Settings.h"
 #include "SystemConf.h"
 #include "SystemData.h"
+#include "catalog/CatalogInstaller.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/Platform.h"
 #include "utils/StringUtil.h"
@@ -35,6 +36,7 @@ bool verifyHomeFolderExists()
 bool loadSystemConfigFile(Window* window, std::string& error)
 {
 	StopWatch stopWatch("loadSystemConfigFile :", LogDebug);
+	CatalogInstaller::followMovedFolder();
 
 	if (!SystemData::loadConfig(window))
 	{

@@ -27,6 +27,10 @@ void GuiEmulatorCatalog::openEmulator(const Emulator& emulator)
 			    removeEmulator(id, name);
 		    else
 			    enqueue(ContentInstaller::CONTENT_EMULATOR_INSTALL, id, name); });
+
+	// The player chose LATER, or refused: it cannot start
+	if (CatalogInstaller::lacksVisualCpp(emulator.id))
+		ContentInstaller::offerVisualCpp(mWindow);
 }
 
 // Asks first when the emulator wrote files of its own in its folder: they can be the saves of the player

@@ -41,6 +41,8 @@ public:
 	static std::optional<catalog::Catalog> fetchCatalog(std::string* error = nullptr);
 
 	static catalog::Installed loadInstalled();
+	// When the folder of ES was moved, before ES reads es_systems_*.cfg: they have the paths of the emulators
+	static void followMovedFolder();
 
 	static bool isFlatpakAvailable();
 	static bool isFoundOnSystem(const catalog::Emulator& emulator); // in PATH, or a Flatpak installed outside ES
