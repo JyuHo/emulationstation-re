@@ -56,12 +56,70 @@ impl Usage {
             _ => Self::default(),
         }
     }
+
+    /// From the total and available bytes of the physical memory that Windows gives.
+    pub fn of_windows(total: u64, available: u64) -> Self {
+        Self::new(total.saturating_sub(available) as f64, total as f64)
+    }
+}
+
+#[cfg(windows)]
+mod windows {
+    #![allow(unsafe_code)]
+
+    use super::Usage;
+    use std::mem::size_of;
+
+    // MEMORYSTATUSEX in winbase.h
+    #[repr(C)]
+    #[allow(dead_code)]
+    struct MemoryStatusEx {
+        length: u32,
+        memory_load: u32,
+        total_phys: u64,
+        avail_phys: u64,
+        total_page_file: u64,
+        avail_page_file: u64,
+        total_virtual: u64,
+        avail_virtual: u64,
+        avail_extended_virtual: u64,
+    }
+
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GlobalMemoryStatusEx(buffer: *mut MemoryStatusEx) -> i32;
+    }
+
+    pub fn machine() -> Usage {
+        let mut status = MemoryStatusEx {
+            length: size_of::<MemoryStatusEx>() as u32,
+            memory_load: 0,
+            total_phys: 0,
+            avail_phys: 0,
+            total_page_file: 0,
+            avail_page_file: 0,
+            total_virtual: 0,
+            avail_virtual: 0,
+            avail_extended_virtual: 0,
+        };
+        // SAFETY: the buffer has the size and layout of MEMORYSTATUSEX, and Windows only writes it
+        if unsafe { GlobalMemoryStatusEx(&mut status) } == 0 {
+            return Usage::default();
+        }
+        Usage::of_windows(status.total_phys, status.avail_phys)
+    }
 }
 
 fn first_number(text: &str) -> Option<f64> {
     text.split_whitespace().next()?.parse().ok()
 }
 
+#[cfg(windows)]
+pub fn read_machine() -> Usage {
+    windows::machine()
+}
+
+#[cfg(not(windows))]
 pub fn read_machine() -> Usage {
     Usage::of_machine(&std::fs::read_to_string("/proc/meminfo").unwrap_or_default())
 }
@@ -82,14 +140,26 @@ pub fn read_cards(folder: &Path) -> Usage {
 
 /// The driver of NVIDIA does not write it in a file. This starts a program: it is slow.
 pub fn read_nvidia() -> Usage {
-    let output = Command::new("nvidia-smi")
+    let program = if cfg!(windows) {
+        "nvidia-smi.exe"
+    } else {
+        "nvidia-smi"
+    };
+    let mut command = Command::new(program);
+    command
         .args([
             "--query-gpu=memory.total,memory.used",
             "--format=csv,noheader,nounits",
         ])
         .stdin(Stdio::null())
-        .stderr(Stdio::null())
-        .output();
+        .stderr(Stdio::null());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        command.creation_flags(CREATE_NO_WINDOW);
+    }
+    let output = command.output();
     output.map_or_else(
         |_| Usage::default(),
         |output| Usage::of_nvidia(&String::from_utf8_lossy(&output.stdout)),
@@ -111,6 +181,16 @@ mod tests {
             75
         );
         assert_eq!(Usage::of_machine(""), Usage::default());
+
+        const GIGABYTE: u64 = 1024 * 1024 * 1024;
+        let windows = Usage::of_windows(5 * GIGABYTE, 4 * GIGABYTE);
+        assert_eq!(
+            (windows.total, windows.used, windows.percent),
+            (5.0, 1.0, 20)
+        );
+        assert_eq!(windows.text(), "1.0/5.0 GB  20%");
+        assert_eq!(Usage::of_windows(0, 0), Usage::default());
+        assert_eq!(Usage::of_windows(GIGABYTE, 2 * GIGABYTE).percent, 0);
     }
 
     #[test]
