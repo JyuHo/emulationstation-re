@@ -1,13 +1,16 @@
 //! What the components that are written in Rust draw on: the screen, or what the parity tests write down.
 
 use crate::gl::{read_shader, Context, Custom};
+use crate::texture_store::Texture;
 use es_utils::component::{Area, Pair};
 use es_utils::frame_probe;
 use es_utils::geometry::{Rect, Screen, Transform};
 use es_utils::gl;
+use es_utils::shown::Shown;
 use es_utils::widget::{Blend, Canvas, Look, Vertex};
 use std::ffi::c_void;
 use std::ptr::{null, NonNull};
+use std::sync::Arc;
 
 /// `EsTextCanvas` of `es_rust_label.h`: what only the texts draw.
 #[repr(C)]
@@ -23,7 +26,6 @@ pub struct CppCanvas {
     context: *mut c_void,
     gl: *mut Context,
     screen: *const Screen,
-    bind_texture: extern "C" fn(*mut c_void, i32) -> bool,
     /// Calls the function once, with the shader of the component if it has one.
     shader: extern "C" fn(*mut c_void, *mut c_void, extern "C" fn(*mut c_void, Option<&Custom>)),
     change_behind: extern "C" fn(*mut c_void, &Transform),
@@ -38,6 +40,7 @@ pub struct CppCanvas {
 /// `EsWidgetDrawing` of `es_rust_widget.h`.
 #[repr(C)]
 pub struct Drawing {
+    bind: extern "C" fn(&CppCanvas, &Texture) -> bool,
     screen: extern "C" fn(&CppCanvas, &mut Pair),
     shows: extern "C" fn(&CppCanvas, &Transform, &Pair) -> bool,
     set_matrix: extern "C" fn(&CppCanvas, &Transform),
@@ -54,6 +57,7 @@ pub struct Drawing {
 
 /// The drawing on the screen, with OpenGL.
 static ON_SCREEN: Drawing = Drawing {
+    bind,
     screen,
     shows,
     set_matrix,
@@ -132,6 +136,10 @@ fn vertex([x, y]: Pair, [u, v]: Pair, color: u32) -> frame_probe::Vertex {
 
 fn corner(vertex_: &Vertex) -> frame_probe::Vertex {
     vertex(vertex_.corner.place, vertex_.corner.texture, vertex_.color)
+}
+
+extern "C" fn bind(_canvas: &CppCanvas, texture: &Texture) -> bool {
+    texture.0.bind()
 }
 
 extern "C" fn screen(canvas: &CppCanvas, out: &mut Pair) {
@@ -259,8 +267,8 @@ impl Canvas for &CppCanvas {
         (self.drawing().bordered_rect)(self, &area, &colors, border, radius);
     }
 
-    fn bind_texture(&mut self, number: i32) -> bool {
-        (self.bind_texture)(self.context, number)
+    fn bind(&mut self, texture: &Shown) -> bool {
+        (self.drawing().bind)(self, &Texture(Arc::clone(texture)))
     }
 
     fn strip(&mut self, vertices: &[Vertex], with_shader: bool) {

@@ -56,14 +56,7 @@ void ImageComponent::setImage(const std::string& path, bool tile, const MaxSizeI
 
 	mPath = canonicalPath;
 
-	if (mTexture != nullptr)
-		mTexture->setRequired(false);
-
-	// If the previous image is in the async queue, remove it
-	TextureResource::cancelAsync(mLoadingTexture);
-	TextureResource::cancelAsync(mTexture);
-
-	mLoadingTexture.reset();
+	es_picture_leave(state());
 
 	MaxSizeInfo defMaxSize = MaxSizeInfo::Empty;
 	MaxSizeInfo* pDefaultMaxSize = nullptr;
@@ -86,49 +79,28 @@ void ImageComponent::setImage(const std::string& path, bool tile, const MaxSizeI
 		}
 	}
 
+	const MaxSizeInfo* limit = maxSize.empty() ? pDefaultMaxSize : &maxSize;
+	std::shared_ptr<TextureResource> texture;
+	bool canWait = false;
 	if (mPath.empty() || (checkFileExists && !ResourceManager::getInstance()->fileExists(mPath)))
 	{
-		if (mDefaultPath.empty() || !ResourceManager::getInstance()->fileExists(mDefaultPath))
-			mTexture.reset();
-		else
-			mTexture = TextureResource::get(mDefaultPath, tile, mLinear, mPicture->isLoadedFirst, mDynamic, true, maxSize.empty() ? pDefaultMaxSize : &maxSize, shareId);
+		if (!mDefaultPath.empty() && ResourceManager::getInstance()->fileExists(mDefaultPath))
+			texture = TextureResource::get(mDefaultPath, tile, mLinear, mPicture->isLoadedFirst, mDynamic, true, limit, shareId);
 	}
+	else if (mPlaylist != nullptr && mPlaylistCache.contains(mPath))
+		texture = mPlaylistCache[mPath];
 	else
 	{
-		if (mPlaylist != nullptr && mPlaylistCache.find(mPath) != mPlaylistCache.cend())
-			mTexture = mPlaylistCache[mPath];
-		else
-		{
-			std::shared_ptr<TextureResource> texture = TextureResource::get(mPath, tile, mLinear, mPicture->isLoadedFirst, mDynamic, true, maxSize.empty() ? pDefaultMaxSize : &maxSize, shareId);
+		texture = TextureResource::get(mPath, tile, mLinear, mPicture->isLoadedFirst, mDynamic, true, limit, shareId);
+		if (mPlaylist != nullptr)
+			mPlaylistCache[mPath] = texture;
 
-			if (mPlaylist != nullptr)
-				mPlaylistCache[mPath] = texture;
-
-			if (mShowing && !mPicture->isLoadedFirst && mDynamic && !mPicture->fades && texture != nullptr && !texture->isLoaded())
-			{
-				mLoadingTexture = std::move(texture);
-				mLoadingTexture->reload();
-			}
-			else
-				mTexture = std::move(texture);
-		}
+		canWait = !mPicture->isLoadedFirst && mDynamic && !mPicture->fades;
 	}
 
-	if (mShowing && mTexture != nullptr)
-	{
-		mTexture->reload();
-		mTexture->setRequired(true);
-	}
+	if (es_picture_show(state(), TextureResource::handle(texture), canWait))
+		updateLayout();
 
-	// The new texture may have loaded meanwhile (a small file, a loader thread faster than this
-	// function): use it now. Marking it loaded without using it left the previous image shown for
-	// good, as watchTextureLoading only takes a texture still marked as loading.
-	mLoadingTextureLoaded = false;
-	if (mLoadingTexture != nullptr && mLoadingTexture->isLoaded())
-		watchTextureLoading();
-
-	mTextureLoaded = mTexture != nullptr && mTexture->isLoaded();
-
-	if (mLoadingTexture == nullptr && !getTargetSize().empty())
+	if (!es_picture_is_waiting(state()) && !getTargetSize().empty())
 		resize();
 }

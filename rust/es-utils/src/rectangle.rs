@@ -4,8 +4,10 @@ use crate::component_state::State;
 use crate::expression::fixed;
 use crate::geometry::Transform;
 use crate::image_layout::Corner;
+use crate::shown::{Library, Shown};
 use crate::widget::{is_out, Canvas, Property, Vertex, Widget};
 use std::any::Any;
+use std::rc::Rc;
 
 pub struct Rectangle {
     color: u32,
@@ -17,6 +19,9 @@ pub struct Rectangle {
     border: Line,
     inner_shadow: Line,
     outer_shadow: Line,
+    library: Rc<dyn Library>,
+    /// What its shader draws on, once it is needed
+    white: Option<Shown>,
 }
 
 /// Below 1, the size is a part of the height.
@@ -39,8 +44,8 @@ fn is_seen(color: u32) -> bool {
     color & 0xFF != 0
 }
 
-impl Default for Rectangle {
-    fn default() -> Self {
+impl Rectangle {
+    pub fn new(library: Rc<dyn Library>) -> Self {
         let line = |size| Line { size, color: 0 };
         Self {
             color: 0,
@@ -51,11 +56,11 @@ impl Default for Rectangle {
             border: line(1.0),
             inner_shadow: line(0.0),
             outer_shadow: line(0.0),
+            library,
+            white: None,
         }
     }
-}
 
-impl Rectangle {
     fn has_border(&self) -> bool {
         self.border.size > 0.0 && is_seen(self.border.color)
     }
@@ -125,7 +130,9 @@ impl Widget for Rectangle {
             return true;
         }
         if self.needs_shader() {
-            if canvas.bind_texture(0) {
+            let library = &self.library;
+            let open = || library.resource(b":/white.png", false, false);
+            if canvas.bind(self.white.get_or_insert_with(open)) {
                 canvas.strip(&self.vertices(state.place.size), true);
             }
         } else if self.color != 0 {
@@ -206,10 +213,11 @@ impl Widget for Rectangle {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::shown::fake::library;
 
     #[test]
     fn a_gradient() {
-        let mut rectangle = Rectangle::default();
+        let mut rectangle = Rectangle::new(library());
         rectangle.set_property(b"color", &Property::Color(1));
         rectangle.set_property(b"colorEnd", &Property::Color(2));
         let colors = |rectangle: &Rectangle| rectangle.vertices([10.0, 20.0]).map(|v| v.color);
@@ -222,7 +230,7 @@ mod tests {
 
     #[test]
     fn a_property_needs_its_kind() {
-        let mut rectangle = Rectangle::default();
+        let mut rectangle = Rectangle::new(library());
         assert!(!rectangle.set_property(b"borderSize", &Property::Color(3)));
         assert!(!rectangle.set_property(b"pos", &Property::Number(3.0)));
         assert!(rectangle.set_property(b"borderSize", &Property::Number(3.0)));

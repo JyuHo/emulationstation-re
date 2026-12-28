@@ -3,6 +3,7 @@
 // A renderer that writes down what a component written in Rust asks, to compare it with what the C++ class did.
 
 #include "es_rust_label.h"
+#include "es_rust_textures.h"
 #include "es_rust_widget.h"
 
 #include <algorithm>
@@ -31,7 +32,7 @@ struct WidgetRecorder
 	float text[3] = {};   // its size, then the height of a line
 	bool hasText = false;
 	int bindings = 0;   // how many times its texture was asked
-	std::vector<int> textures;   // their numbers
+	std::vector<EsPixels> textures;   // the size of those that were asked
 	float matrix[16] = {};   // the last one
 	std::vector<Drawing> drawings;
 	float seen[2] = {};   // the last size whose place on the screen was asked
@@ -58,12 +59,6 @@ struct WidgetRecorder
 		EsWidgetCanvas result = {};
 		result.context = this;
 		result.drawing = &DRAWING;
-		result.bindTexture = [](void* context, int32_t number)
-		{
-			++of(context).bindings;
-			of(context).textures.push_back(number);
-			return of(context).hasTexture;
-		};
 		result.changeBehind = [](void* context, const float* transform)
 		{ of(context).drawings.push_back({ 'p', { transform[12], transform[13] }, {} }); };
 		result.clip = [](void* context, bool isOn)
@@ -75,6 +70,12 @@ struct WidgetRecorder
 	}
 
 	static constexpr EsWidgetDrawing DRAWING = {
+		.bind = [](const EsWidgetCanvas* canvas, const EsTexture* texture)
+		{
+			++of(canvas).bindings;
+			of(canvas).textures.push_back(es_texture_size(texture));
+			return of(canvas).hasTexture;
+		},
 		.screen = [](const EsWidgetCanvas* canvas, float* out)
 		{
 			out[0] = static_cast<float>(of(canvas).width);

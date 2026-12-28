@@ -3,11 +3,13 @@
 use crate::pictures::{Area, LimitData, Pixels as Size};
 use crate::text::{append_to_vec, Append, Text};
 use es_utils::pictures::{flip, Limit, Pair};
-use es_utils::shared::{Resource, Shared};
+use es_utils::shared::Shared;
+use es_utils::shown::{Library, Shown};
 use es_utils::texture_memory::Memory;
 use es_utils::texture_store::api::{Decoded, Folders, Host, Level, New, Pixels};
 use es_utils::texture_store::{self, Options};
 use std::ffi::c_void;
+use std::rc::Rc;
 use std::sync::Arc;
 
 /// A picture that C++ read. `pixels` is null if it could not.
@@ -256,8 +258,6 @@ impl Host for Functions {
     }
 }
 
-type Shown = Arc<texture_store::Texture<Functions>>;
-
 /// What makes two pictures different, besides their file.
 #[derive(PartialEq, Eq, PartialOrd, Ord)]
 struct Key {
@@ -268,13 +268,84 @@ struct Key {
 }
 
 /// All the pictures of ES.
+#[derive(Clone)]
 pub struct Store {
     all: Arc<texture_store::Store<Functions>>,
-    shared: Shared<Key, Shown>,
+    shared: Rc<Shared<Key, Shown>>,
 }
 
 /// A picture that a component shows. Other ones can have the same.
-pub struct Texture(Shown);
+pub struct Texture(pub Shown);
+
+/// The picture of a component, for C++. Null if it has none.
+pub fn give(texture: Option<&Shown>) -> *mut Texture {
+    let texture = texture.map(|texture| Box::new(Texture(Arc::clone(texture))));
+    texture.map_or(std::ptr::null_mut(), Box::into_raw)
+}
+
+pub fn shown(texture: Option<&Texture>) -> Option<Shown> {
+    texture.map(|texture| Arc::clone(&texture.0))
+}
+
+/// What is asked for a picture.
+struct Asked<'a> {
+    path: &'a [u8],
+    group: &'a [u8],
+    options: Options,
+    limit: Option<Limit>,
+    is_shared: bool,
+}
+
+impl Store {
+    fn open(&self, asked: &Asked, limit: Option<Limit>) -> Shown {
+        Arc::new(self.all.open(asked.path, asked.options, limit))
+    }
+
+    /// The one that another component shows, if there is one, or a new one.
+    fn share(&self, asked: &Asked) -> Shown {
+        if asked.path.is_empty() {
+            // Its pixels are given later
+            let texture = self.open(asked, None);
+            self.shared.follow(&texture);
+            return texture;
+        }
+
+        let key = Key {
+            path: asked.path.to_vec(),
+            is_repeated: asked.options.is_repeated,
+            is_smooth: asked.options.is_smooth,
+            group: asked.group.to_vec(),
+        };
+        if let Some(texture) = self.shared.find(&key) {
+            if let Some(limit) = asked.limit {
+                texture.show_in(limit);
+            }
+            return texture;
+        }
+        let texture = self.open(asked, asked.limit);
+        if asked.is_shared {
+            self.shared.share(key, &texture);
+        }
+        texture
+    }
+}
+
+impl Library for Store {
+    fn resource(&self, path: &[u8], is_repeated: bool, is_smooth: bool) -> Shown {
+        self.share(&Asked {
+            path,
+            group: b"",
+            options: Options {
+                is_repeated,
+                is_smooth,
+                is_kept: true,
+                is_read_later: false,
+            },
+            limit: None,
+            is_shared: true,
+        })
+    }
+}
 
 /// # Safety
 /// `functions` can be called until `es_textures_close`: the first four in the thread that uses the pictures, the others
@@ -283,7 +354,7 @@ pub struct Texture(Shown);
 pub unsafe extern "C" fn es_textures_open(functions: &Functions) -> *mut Store {
     Box::into_raw(Box::new(Store {
         all: texture_store::Store::new(*functions),
-        shared: Shared::default(),
+        shared: Rc::default(),
     }))
 }
 
@@ -366,10 +437,6 @@ impl OptionsData {
     }
 }
 
-fn give(texture: Shown) -> *mut Texture {
-    Box::into_raw(Box::new(Texture(texture)))
-}
-
 /// # Safety
 /// The text is valid. The result is closed with `es_texture_close`.
 #[no_mangle]
@@ -382,7 +449,8 @@ pub unsafe extern "C" fn es_texture_open(
     let limit = limit.map(|limit| limit.get());
     // SAFETY: guaranteed by the caller
     let path = unsafe { path.get() };
-    give(Arc::new(store.all.open(path, options.get(), limit)))
+    let texture: Shown = Arc::new(store.all.open(path, options.get(), limit));
+    give(Some(&texture))
 }
 
 /// The one that another component shows, if there is one: `limit` is then also for it. Otherwise it is open, and with
@@ -399,34 +467,15 @@ pub unsafe extern "C" fn es_texture_share(
     limit: Option<&LimitData>,
     is_shared: bool,
 ) -> *mut Texture {
-    let options = options.get();
-    let limit = limit.map(|limit| limit.get());
     // SAFETY: guaranteed by the caller
     let (path, group) = unsafe { (path.get(), group.get()) };
-    if path.is_empty() {
-        // Its pixels are given later
-        let texture = Arc::new(store.all.open(path, options, None));
-        store.shared.follow(&texture);
-        return give(texture);
-    }
-
-    let key = Key {
-        path: path.to_vec(),
-        is_repeated: options.is_repeated,
-        is_smooth: options.is_smooth,
-        group: group.to_vec(),
-    };
-    if let Some(texture) = store.shared.find(&key) {
-        if let Some(limit) = limit {
-            texture.show_in(limit);
-        }
-        return give(texture);
-    }
-    let texture = Arc::new(store.all.open(path, options, limit));
-    if is_shared {
-        store.shared.share(key, &texture);
-    }
-    give(texture)
+    give(Some(&store.share(&Asked {
+        path,
+        group,
+        options: options.get(),
+        limit: limit.map(|limit| limit.get()),
+        is_shared,
+    })))
 }
 
 /// # Safety

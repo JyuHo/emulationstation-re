@@ -6,6 +6,7 @@ use crate::component_state::State;
 use crate::frame::{nine_parts, pulse};
 use crate::geometry::Transform;
 use crate::image_layout::fade;
+use crate::shown::{Held, Shown};
 use crate::widget::{is_out, Canvas, Property, Vertex, Widget};
 use std::any::Any;
 
@@ -16,8 +17,9 @@ pub struct Frame {
     pub corner: Pair,
     /// Whether the picture is the one of ES, not of a theme.
     pub has_default_picture: bool,
-    /// The size of the picture, once it is loaded.
-    pub texture: Option<Pair>,
+    pub held: Held,
+    /// The size of the picture. The one of the last picture stays until the next one is loaded.
+    texture: Option<Pair>,
     /// The color it goes to, in `duration` milliseconds, then comes back from. It stays the same if this is 0.
     pub other: u32,
     pub duration: f32,
@@ -31,11 +33,44 @@ impl Frame {
             center,
             corner: [16.0; 2],
             has_default_picture: false,
+            held: Held::default(),
             texture: None,
             other: 0xFFFF_FFFF,
             duration: 0.0,
             time: 0.0,
         }
+    }
+
+    fn read_size(&mut self) {
+        let size = self.held.texture().map(|texture| texture.sizes().0);
+        let size = size.filter(|&(width, height)| width > 0 && height > 0);
+        self.texture = size.map(|(width, height)| [width as f32, height as f32]);
+    }
+
+    /// False if it is not loaded yet.
+    pub fn set_picture(&mut self, state: &State, texture: Shown, is_default: bool) -> bool {
+        self.has_default_picture = is_default;
+        self.held.replace(state, Some(texture));
+        // Not asked again to the texture: a thread can load it meanwhile, and `arrive` would never say it
+        let is_known = self.held.is_known();
+        if is_known {
+            self.read_size();
+        }
+        is_known
+    }
+
+    /// To call at each frame. True once its picture is loaded.
+    pub fn arrive(&mut self, state: &State) -> bool {
+        let has_arrived = self.held.arrive(state);
+        if has_arrived {
+            self.read_size();
+        }
+        has_arrived
+    }
+
+    /// False if its picture is empty.
+    pub fn has_size(&self) -> bool {
+        self.texture.is_some()
     }
 
     pub fn is_animated(&self) -> bool {
@@ -89,7 +124,7 @@ impl Widget for Frame {
 
     fn render(&mut self, state: &State, place: &mut Transform, canvas: &mut dyn Canvas) -> bool {
         let Some(texture) = self.texture else {
-            canvas.bind_texture(0); // it is loaded for the next times
+            self.held.bind(canvas); // it is loaded for the next times
             return false;
         };
         if is_out(state, place, canvas) {
@@ -109,7 +144,7 @@ impl Widget for Frame {
             } else {
                 canvas.rect(area, color);
             }
-        } else if canvas.bind_texture(0) {
+        } else if self.held.bind(canvas) {
             canvas.set_matrix(place);
             canvas.strip(&self.vertices(state, texture), false);
         }
@@ -153,6 +188,7 @@ impl Widget for Frame {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::shown::fake::Fake;
 
     #[test]
     fn around_a_text() {
@@ -175,5 +211,15 @@ mod tests {
         assert_eq!(frame.shown(frame.center, &state), 0xFFFF_FFFF);
         frame.update(&mut state, 100);
         assert_eq!(frame.time, 0.0);
+    }
+
+    #[test]
+    fn loaded_by_a_thread_at_the_same_time() {
+        let mut frame = Frame::new(0, 0);
+        let state = State::default();
+        let picture = Fake::new(false);
+        picture.seen().is_late = true;
+        assert!(!frame.set_picture(&state, picture, false) && !frame.has_size());
+        assert!(frame.arrive(&state) && frame.has_size());
     }
 }

@@ -6,17 +6,13 @@
 
 ImageComponent::ImageComponent(Window* window, bool forceLoad, bool dynamic)
     : RustThemeComponent(window),
-      mTextureLoaded(false), mLoadingTextureLoaded(false), mPicture(es_picture_init(state(), forceLoad)),
+      mPicture(es_picture_init(state(), forceLoad)),
       mDynamic(dynamic), mRotateByTargetSize(false), mSharedTexture(true), mLinear(false), mPlaylistTimer(0)
 {
 	mScaleOrigin = Vector2f::Zero();
 }
 
-ImageComponent::~ImageComponent()
-{
-	if (mTexture != nullptr)
-		mTexture->setRequired(false);
-}
+ImageComponent::~ImageComponent() = default;
 
 void ImageComponent::setDefaultImage(const std::string& path)
 {

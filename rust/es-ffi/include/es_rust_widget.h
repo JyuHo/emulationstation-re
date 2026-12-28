@@ -37,6 +37,8 @@ extern "C"
 		ES_BLEND_ADD
 	};
 	struct EsGl;
+	struct EsTexture;    // es_rust_textures.h
+	struct EsTextures;
 	struct EsGlShader;
 	struct EsRect;
 	struct EsScreen;
@@ -48,7 +50,6 @@ extern "C"
 		void* context;   // given back to its functions
 		EsGl* gl;
 		const EsScreen* place;                                 // the one of ES in the window
-		bool (*bindTexture)(void* context, int32_t number);   // one of the component, from 0
 		// Calls use once, with the shader of the component, or null
 		void (*shader)(void* context, void* out, void (*use)(void* out, const EsGlShader* shader));
 		void (*changeBehind)(void* context, const float transform[16]);   // what is already drawn there
@@ -63,6 +64,7 @@ extern "C"
 	// matrix: x, y, width and height
 	struct EsWidgetDrawing
 	{
+		bool (*bind)(const EsWidgetCanvas* canvas, const EsTexture* texture);   // for what follows. False if it is not read yet
 		void (*screen)(const EsWidgetCanvas* canvas, float out[2]);
 		bool (*shows)(const EsWidgetCanvas* canvas, const float transform[16], const float size[2]);
 		void (*setMatrix)(const EsWidgetCanvas* canvas, const float matrix[16]);
@@ -110,8 +112,11 @@ extern "C"
 	void es_frame_set_edge(EsComponent* frame, uint32_t color);
 	void es_frame_set_center(EsComponent* frame, uint32_t color);
 	void es_frame_set_corner(EsComponent* frame, const float size[2]);   // in pixels, or a part of the frame up to 1 without a picture of the theme
-	void es_frame_set_picture(EsComponent* frame, bool isDefault);
-	void es_frame_set_texture(EsComponent* frame, const float size[2]);   // the size of its picture. null: there is none
+	bool es_frame_set_picture(EsComponent* frame, const EsTexture* texture, bool isDefault);   // isDefault: the one of ES. False if it is not loaded yet
+	bool es_frame_arrive(EsComponent* frame);                                                   // at each frame. True once its picture is loaded
+	bool es_frame_has_size(EsComponent* frame);                                                 // false if its picture is empty
+	void es_frame_set_required(EsComponent* frame, bool isRequired);                            // its picture stays in memory
+	EsTexture* es_frame_texture(EsComponent* frame);                                            // to close
 	void es_frame_animate(EsComponent* frame, uint32_t color);            // the color it goes to and comes back from
 	void es_frame_set_time(EsComponent* frame, float time);               // in milliseconds for each way. 0: always the same color
 	bool es_frame_is_animated(EsComponent* frame);
@@ -120,10 +125,11 @@ extern "C"
 	// The place and the size of the frame around something
 	void es_frame_around(EsComponent* frame, const float size[2], const float position[2], const float more[2], float out[4]);
 
-	void es_rectangle_init(EsComponent* component);   // makes a rectangle of a theme of it (es-utils/src/rectangle.rs)
+	void es_rectangle_init(EsComponent* component, const EsTextures* textures);   // makes a rectangle of a theme of it (es-utils/src/rectangle.rs)
 
-	// The stars of a game (es-utils/src/rating.rs): their textures are the numbers 0, filled, and 1
-	void es_rating_init(EsComponent* component);   // makes stars of it
+	// The stars of a game (es-utils/src/rating.rs)
+	void es_rating_init(EsComponent* component, const EsTextures* textures);                  // makes stars of it
+	void es_rating_set_texture(EsComponent* stars, bool isFilled, const EsTexture* texture);   // without them, those of ES are shown
 	void es_rating_fit(EsComponent* stars);        // gives the side that is 0
 	float es_rating_value(EsComponent* stars);     // from 0 to 1
 	void es_rating_set_value(EsComponent* stars, float value);

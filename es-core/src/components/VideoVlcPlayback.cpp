@@ -58,7 +58,7 @@ void VideoVlcComponent::startVideo()
 	if (hasStoryBoard("", true) && mConfig.startDelay > 0)
 		startStoryboard();
 
-	mTexture = nullptr;
+	setTexture(nullptr);
 	mCurrentLoop = 0;
 	mIsParsing = false;
 	mPlayingVideoPath = mVideoPath;

@@ -1,4 +1,4 @@
-// What a component that is written in Rust still has in C++: its textures, its shader and what it changes behind it
+// What a component that is written in Rust still has in C++: its shader and what it changes behind it
 #include "components/RustCanvas.h"
 
 #include "components/RustThemeComponent.h"
@@ -20,16 +20,10 @@ const float* rustNumbers(const Transform4x4f& transform)
 
 namespace
 {
-	// Only the components with properties of the themes have textures and shaders. null for the other ones
+	// Only the components with properties of the themes have shaders. null for the other ones
 	RustThemeComponent* themed(void* component)
 	{
 		return dynamic_cast<RustThemeComponent*>(static_cast<RustComponent*>(component));
-	}
-
-	bool bindTexture(void* component, int32_t number)
-	{
-		RustThemeComponent* owner = themed(component);
-		return owner != nullptr && owner->bindTexture(number);
 	}
 
 	void giveShader(void* component, void* out, void (*use)(void* out, const EsGlShader* shader))
@@ -55,7 +49,6 @@ namespace
 
 void addOwner(EsWidgetCanvas& canvas)
 {
-	canvas.bindTexture = bindTexture;
 	canvas.shader = giveShader;
 	canvas.changeBehind = changeBehind;
 }

@@ -28,9 +28,10 @@ namespace
 	}
 }   // namespace
 
-bool VideoVlcComponent::bindTexture(int /*number*/)
+void VideoVlcComponent::setTexture(const std::shared_ptr<TextureResource>& texture)
 {
-	return mTexture != nullptr && mTexture->bind();
+	mTexture = texture;
+	es_film_set_texture(state(), TextureResource::handle(texture));
 }
 
 void VideoVlcComponent::updateTexture()
@@ -41,7 +42,7 @@ void VideoVlcComponent::updateTexture()
 
 	if (mTexture == nullptr)
 	{
-		mTexture = TextureResource::get("", false, mLinearSmooth);
+		setTexture(TextureResource::get("", false, mLinearSmooth));
 		resize();
 	}
 

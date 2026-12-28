@@ -1,7 +1,6 @@
 #include "components/RatingComponent.h"
 
 #include "es_rust_widget.h"
-#include "math/Misc.h"
 #include "resources/TextureResource.h"
 #include "utils/StringUtil.h"
 #include "InputConfig.h"
@@ -11,7 +10,7 @@
 RatingComponent::RatingComponent(Window* window)
     : RustThemeComponent(window)
 {
-	es_rating_init(state());
+	es_rating_init(state(), TextureResource::all());
 	mSize = Vector2f(320, 64);
 }
 
@@ -32,22 +31,6 @@ void RatingComponent::onSizeChanged()
 {
 	GuiComponent::onSizeChanged();
 	es_rating_fit(state());
-
-	const auto height = static_cast<size_t>(Math::round(mSize.y()));
-	for (const auto& texture : mTextures)
-		if (texture != nullptr && mSize.y() > 0)
-			texture->rasterizeAt(height, height);
-}
-
-// The pictures of ES are only read when they are seen, if the theme has none
-bool RatingComponent::bindTexture(int number)
-{
-	static constexpr const char* const STARS[] = { ":/star_filled.svg", ":/star_unfilled.svg" };
-	auto& texture = mTextures[number];
-	if (texture == nullptr)
-		texture = TextureResource::get(STARS[number], true, true);
-
-	return texture != nullptr && texture->bind();
 }
 
 bool RatingComponent::input(InputConfig* config, Input input)
@@ -75,7 +58,8 @@ void RatingComponent::applyTheme(const std::shared_ptr<ThemeData>& theme, const 
 			if (!elem->has(PATHS[i]))
 				continue;
 
-			mTextures[i] = TextureResource::get(elem->get<std::string>(PATHS[i]), true, true);
+			const auto texture = TextureResource::get(elem->get<std::string>(PATHS[i]), true, true);
+			es_rating_set_texture(state(), i == 0, TextureResource::handle(texture));
 			isChanged = true;
 		}
 	}
