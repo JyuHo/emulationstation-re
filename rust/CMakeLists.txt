@@ -1626,6 +1626,14 @@ if(ES_TESTS)
     target_compile_options(es-rust-qr-code-parity-tests PRIVATE -ffp-contract=off)
     add_test(NAME es-rust-qr-code-parity-tests COMMAND es-rust-qr-code-parity-tests)
 
+    add_executable(es-rust-status-icons-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/status_icons_parity_tests.cpp)
+    target_include_directories(es-rust-status-icons-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-status-icons-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-status-icons-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-status-icons-parity-tests COMMAND es-rust-status-icons-parity-tests)
+
     add_executable(es-rust-widgets-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/widgets_parity_tests.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp

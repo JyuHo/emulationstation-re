@@ -3,32 +3,30 @@
 #ifndef ES_CORE_COMPONENTS_NETWORK_COMPONENT_H
 #define ES_CORE_COMPONENTS_NETWORK_COMPONENT_H
 
-#include "GuiComponent.h"
 #include "components/ImageComponent.h"
 #include "watchers/WatchersManager.h"
 
 class Window;
+struct EsNetworkIcon;
 
 class NetworkIconComponent : public ImageComponent, IWatcherNotify
 {
-public:
+  public:
 	NetworkIconComponent(Window* window);
 	~NetworkIconComponent() override;
 
-	std::string getThemeTypeName() override { return "networkIcon"; }
+	std::string getThemeTypeName() override
+	{
+		return "networkIcon";
+	}
 
 	void update(int deltaTime) override;
 	void applyTheme(const std::shared_ptr<ThemeData>& theme, const std::string& view, const std::string& element, unsigned int properties) override;
 
 	void OnWatcherChanged(IWatcher* component) override;
-	
-private:
-	bool mConnected;
-	bool mPlaneMode;
-	bool mDirty;
-	
-	std::string mNetworkIcon;
-	std::string mPlanemodeIcon;
+
+  private:
+	EsNetworkIcon* mState;
 };
 
-#endif // ES_CORE_COMPONENTS_NETWORK_COMPONENT_H
+#endif   // ES_CORE_COMPONENTS_NETWORK_COMPONENT_H
