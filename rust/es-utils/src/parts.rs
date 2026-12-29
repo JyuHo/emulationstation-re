@@ -241,6 +241,13 @@ impl Border {
         self.part.state.is_moved = true;
     }
 
+    /// Around something at `position`, with `more` pixels in all.
+    pub fn fit_inside(&mut self, size: Pair, position: Pair, more: Pair) {
+        let origin = self.part.state.place.origin;
+        let area = self.part.widget.around(size, position, more, origin);
+        self.fit(area);
+    }
+
     pub fn render(&mut self, parent: &Transform, opacity: u8, canvas: &mut dyn Canvas) {
         let Part { widget, state } = &mut self.part;
         state.place.opacity = opacity;

@@ -108,6 +108,7 @@ mod music;
 mod netplay_games;
 mod netplay_lobby;
 mod network_pages;
+mod notification_widgets;
 mod notifications;
 mod numbers;
 mod online;

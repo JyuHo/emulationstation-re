@@ -1,25 +1,26 @@
 #pragma once
 
 #include <mutex>
-#include "GuiComponent.h"
+#include "components/RustThemeComponent.h"
+#include "components/FrameBehind.h"
 #include "es_rust_notifications.h"
 
-class ComponentGrid;
-class NinePatchComponent;
-class TextComponent;
 class Window;
 
-class AsyncNotificationComponent : public GuiComponent
+// The box of a download or a scrape, at the top right of the screen. It is written in Rust:
+// rust/es-utils/src/async_notification_widget.rs
+class AsyncNotificationComponent : public RustThemeComponent
 {
 	friend class Window;
 
-protected:
+  protected:
 	AsyncNotificationComponent(Window* window, bool actionLine = true);
 	~AsyncNotificationComponent() override;
 
-public:
+  public:
 	void update(int deltaTime) override;
 	void render(const Transform4x4f& parentTrans) override;
+	void changeBehind(const Transform4x4f& place, const Vector2f& size) override;
 
 	void updateTitle(const std::string& text);
 	void updateText(const std::string& text, const std::string& action = "");
@@ -31,24 +32,18 @@ public:
 	}
 
 	void close();
-	
-private:
-	std::shared_ptr<TextComponent> mTitle;
-	std::shared_ptr<TextComponent> mGameName;
-	std::shared_ptr<TextComponent> mAction;
 
+  private:
 	std::string mNextGameName;
 	std::string mNextTitle;
 	std::string mNextAction;
 
-	ComponentGrid* mGrid;
-	NinePatchComponent* mFrame;
-
-	std::mutex					mMutex;
+	std::mutex mMutex;
 
 	int mPercent;
 
 	EsProgress mProgress = { 0, 0, false, { true, 0, 0.0f } };
 
-	Vector2f			mFullSize;
+	Vector2f mBackgroundCorner;
+	FrameBehind mBehind;
 };
