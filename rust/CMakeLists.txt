@@ -1597,6 +1597,20 @@ if(ES_TESTS)
     target_compile_options(es-rust-busy-parity-tests PRIVATE -ffp-contract=off)
     add_test(NAME es-rust-busy-parity-tests COMMAND es-rust-busy-parity-tests)
 
+    add_executable(es-rust-notification-boxes-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/notification_boxes_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Transform4x4f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector2f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector3f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector4f.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-notification-boxes-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-notification-boxes-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-notification-boxes-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-notification-boxes-parity-tests COMMAND es-rust-notification-boxes-parity-tests)
+
     add_executable(es-rust-widgets-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/widgets_parity_tests.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp

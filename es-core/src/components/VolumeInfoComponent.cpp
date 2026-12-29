@@ -1,66 +1,51 @@
 #include "VolumeInfoComponent.h"
+
+#include "es_rust_notification_widgets.h"
 #include "ThemeData.h"
 #include "PowerSaver.h"
-#include "components/ComponentGrid.h"
-#include "components/NinePatchComponent.h"
-#include "components/TextComponent.h"
-#include "LocaleES.h"
 #include "Settings.h"
 #include "VolumeControl.h"
-#include "Window.h"
-
-#define PADDING_PX			(Renderer::getScreenWidth()*0.006)
-#define PADDING_BAR			(Renderer::isSmallScreen() ? Renderer::getScreenWidth()*0.02 : Renderer::getScreenWidth()*0.006)
+#include "renderers/Renderer.h"
+#include "resources/Font.h"
+#include "resources/TextureResource.h"
+#include "utils/RustText.h"
 
 VolumeInfoComponent::VolumeInfoComponent(Window* window, bool actionLine)
-	: GuiComponent(window)
+    : RustThemeComponent(window)
 {
-	auto theme = ThemeData::getMenuTheme();	
+	auto theme = ThemeData::getMenuTheme();
+	const bool isSmall = Renderer::isSmallScreen();
+	auto font = isSmall ? theme->Text.font : theme->TextSmall.font;
 
-	auto font = theme->TextSmall.font;
-	if (Renderer::isSmallScreen())
-		font = theme->Text.font;
+	mBackgroundCorner = theme->Background.cornerSize;
+	mBehind.set(theme->Background.menuShader, false);
 
-	Vector2f fullSize(
-		2 * PADDING_PX + font->sizeText("100%").x(),
-		2 * PADDING_PX + Renderer::getScreenHeight() * 0.20f);
-	
-	fullSize.y() = fullSize.x() * 2.5f;
+	const EsVolumeInfoLook look = {
+		Utils::RustText::view(theme->Background.path),
+		theme->Background.color,
+		theme->Background.centerColor,
+		{ theme->Background.cornerSize.x(), theme->Background.cornerSize.y() },
+		theme->Text.color,
+		theme->TextSmall.color,
+		isSmall,
+	};
+	float size[2];
+	es_volume_info_init(state(), TextureResource::all(), font->rust(), &look, size);
 
-	setSize(fullSize);
+	setSize(size[0], size[1]);
 
-	mFrame = new NinePatchComponent(window);
-	mFrame->setImagePath(theme->Background.path);
-	mFrame->setEdgeColor(theme->Background.color);
-	mFrame->setCenterColor(theme->Background.centerColor);
-	mFrame->setCornerSize(theme->Background.cornerSize);
-	mFrame->setPostProcessShader(theme->Background.menuShader, false);
-	mFrame->fitTo(mSize, Vector3f::Zero(), Vector2f(-32, -32));
-	addChild(mFrame);
-
-	mLabel = new TextComponent(mWindow, "", font, theme->Text.color, ALIGN_CENTER);
-	
-	int h = font->sizeText("100%").y() + PADDING_PX;
-	mLabel->setPosition(0, fullSize.y() - h);
-	mLabel->setSize(fullSize.x(), h);
-	addChild(mLabel);
-
-	// FCA TopLeft
-	float posX = Renderer::getScreenWidth() * 0.02f;
-	float posY = Renderer::getScreenHeight() * 0.04f;
-
-	setPosition(posX, posY, 0);
+	// Top left
+	setPosition(Renderer::getScreenWidth() * 0.02f, Renderer::getScreenHeight() * 0.04f, 0);
 }
 
 VolumeInfoComponent::~VolumeInfoComponent()
 {
-	delete mLabel;
-	delete mFrame;
+	mBehind.forget();
 }
 
 void VolumeInfoComponent::update(int deltaTime)
 {
-	GuiComponent::update(deltaTime);
+	RustComponent::update(deltaTime);
 
 	if (!Settings::VolumePopup())
 	{
@@ -81,7 +66,7 @@ void VolumeInfoComponent::update(int deltaTime)
 	if (volume == mVolume.level)
 		return;
 
-	mLabel->setText(volume == 0 ? "X" : std::to_string(volume) + "%");
+	es_volume_info_set_level(state(), volume);
 
 	if (es_volume_set(&mVolume, volume) && !isVisible())
 	{
@@ -95,24 +80,14 @@ void VolumeInfoComponent::render(const Transform4x4f& parentTrans)
 	if (!mVisible || mVolume.shown < 0)
 		return;
 
-	auto theme = ThemeData::getMenuTheme();
-
-	int opacity = es_volume_opacity(&mVolume);
+	const int opacity = es_volume_opacity(&mVolume);
 	setOpacity(opacity);
 	setScale(opacity / 255.0f);
 
-	GuiComponent::render(parentTrans);
+	RustComponent::render(parentTrans);
+}
 
-	Transform4x4f trans = parentTrans * getTransform();
-	Renderer::setMatrix(trans);
-
-	float x = PADDING_PX + PADDING_BAR;
-	float y = PADDING_PX * 2;
-	float w = getSize().x() - 2 * PADDING_PX - 2 * PADDING_BAR;
-	float h = getSize().y() - mLabel->getSize().y() - PADDING_PX - PADDING_PX;
-	
-	Renderer::drawRect(x, y, w, h, (theme->Text.color & 0xFFFFFF00) | (opacity / 2));
-
-	float px = (h * mVolume.level) / 100;
-	Renderer::drawRect(x, y + h - px, w, px, (theme->TextSmall.color & 0xFFFFFF00) | opacity);
+void VolumeInfoComponent::changeBehind(const Transform4x4f& place, const Vector2f& size)
+{
+	mBehind.change(place, size, mBackgroundCorner, getOpacity(), false);
 }

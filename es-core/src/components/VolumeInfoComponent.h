@@ -1,31 +1,32 @@
 #pragma once
 
 #include <mutex>
-#include "GuiComponent.h"
+#include "components/RustThemeComponent.h"
+#include "components/FrameBehind.h"
 #include "es_rust_notifications.h"
 
-class ComponentGrid;
-class NinePatchComponent;
-class TextComponent;
 class Window;
 
-class VolumeInfoComponent : public GuiComponent
+// The box of the volume, at the top left of the screen. It is written in Rust:
+// rust/es-utils/src/volume_info_widget.rs
+class VolumeInfoComponent : public RustThemeComponent
 {
-public:
+  public:
 	VolumeInfoComponent(Window* window, bool actionLine = true);
 	~VolumeInfoComponent() override;
 
 	void render(const Transform4x4f& parentTrans) override;
 	void update(int deltaTime) override;
+	void changeBehind(const Transform4x4f& place, const Vector2f& size) override;
 
 	void reset()
 	{
 		mVolume.level = -1;
 	}
 
-private:
-	NinePatchComponent* mFrame;
-	TextComponent*		mLabel;
-
+  private:
 	EsVolume mVolume = { -1, 0, -1 };
+
+	Vector2f mBackgroundCorner;
+	FrameBehind mBehind;
 };
