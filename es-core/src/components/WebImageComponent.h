@@ -24,14 +24,14 @@ public:
 protected:
 	void resize() override;
 
-private:
-	HttpReq*	mRequest = nullptr;
+  private:
+	HttpReq* mRequest = nullptr;
 
 	MaxSizeInfo mMaxSize;
 
 	std::function<void()> mOnLoaded;
 
-	BusyComponent*		  mBusyAnim;
+	BusyComponent* mBusyAnim;
 
 	EsWebImage* mState;
 };
