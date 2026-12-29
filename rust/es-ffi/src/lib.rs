@@ -121,6 +121,7 @@ mod notification_widgets;
 mod notifications;
 mod numbers;
 mod online;
+mod online_versus;
 mod option_list;
 mod option_menus;
 mod overlay_pixels;

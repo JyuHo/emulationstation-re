@@ -111,6 +111,7 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineProfile.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnline.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineChallenges.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/OnlineChallengeRows.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineProfile.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineRanking.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineKey.h

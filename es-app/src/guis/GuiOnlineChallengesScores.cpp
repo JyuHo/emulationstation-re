@@ -1,8 +1,11 @@
 #include "guis/GuiOnlineChallenges.h"
 
 #include "LocaleES.h"
+#include "es_rust_online_versus.h"
 
 #include <algorithm>
+#include <cstdint>
+#include <vector>
 
 // How the right side of the page of a challenge looks: the best scores, then what the player did
 void GuiOnlineChallenges::drawRows(OnlineCanvas& canvas) const
@@ -19,12 +22,16 @@ void GuiOnlineChallenges::drawRows(OnlineCanvas& canvas) const
 	}
 
 	// the player is always there: on the last line when they are further
-	const auto player = std::ranges::find_if(mDetails.rows, &Row::isPlayer);
-	const auto place = static_cast<size_t>(player - mDetails.rows.cbegin());
-	for (size_t i = 0; i < std::min(most, mDetails.rows.size()); i++)
+	std::vector<uint8_t> isPlayer;
+	isPlayer.reserve(mDetails.rows.size());
+	for (const Row& row : mDetails.rows)
+		isPlayer.push_back(row.isPlayer ? 1 : 0);
+	std::vector<size_t> visible;
+	es_online_challenge_visible(isPlayer.data(), isPlayer.size(), &visible, [](void* out, size_t row)
+	    { static_cast<std::vector<size_t>*>(out)->push_back(row); });
+	for (size_t i = 0; i < std::min(most, visible.size()); i++)
 	{
-		const bool isLast = i == most - 1 && place < mDetails.rows.size() && place > i;
-		const Row& row = isLast ? *player : mDetails.rows[i];
+		const Row& row = mDetails.rows[visible[i]];
 		const OnlineArea line = { left, area.y + 96 + static_cast<float>(i) * 64, area.w - 80, 58 };
 		if (row.isPlayer)
 			canvas.fill(line, OnlineColor::AMBER);
@@ -40,7 +47,7 @@ void GuiOnlineChallenges::drawResults(OnlineCanvas& canvas) const
 	const OnlineArea area = { 750, 694, 1090, 220 };
 	canvas.card(area, OnlineColor::CARD);
 	// they are sorted: the ones that do not count are the last
-	const bool hasScore = !mDetails.runs.empty() && mDetails.runs.front().counts();
+	const bool hasScore = es_online_challenge_has_score(mDetails.runs.size(), !mDetails.runs.empty() && mDetails.runs.front().counts());
 	const Challenge& challenge = *mList.challenges[mCursor];
 	const std::vector<std::pair<std::string, std::string>> results = {
 		{ challenge.isTimed ? _("My best time") : _("My best score"), hasScore ? challenge.show(mDetails.runs.front().score) : "-" },

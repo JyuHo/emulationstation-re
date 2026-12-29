@@ -1,5 +1,7 @@
 #include "guis/GuiOnlineChallenges.h"
 
+#include "es_rust_online_versus.h"
+
 #include <algorithm>
 
 // The challenges of the chosen genre
@@ -14,10 +16,9 @@ std::vector<std::string> GuiOnlineChallenges::genres(const std::vector<std::shar
 void GuiOnlineChallenges::move(int x, int y)
 {
 	const auto shown = mFilter.shown();
-	const auto count = static_cast<int>(shown.size());
-	const auto place = static_cast<int>(std::ranges::find(shown, mCursor) - shown.cbegin());
-	if (count > 1)
-		open(shown[static_cast<size_t>((place + x + y + count) % count)]);
+	const int64_t next = es_online_challenges_move(mCursor, x, y, shown.data(), shown.size());
+	if (next >= 0)
+		open(static_cast<size_t>(next));
 }
 
 // The challenge stays the same when it is of this genre

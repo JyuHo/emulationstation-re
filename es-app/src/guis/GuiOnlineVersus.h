@@ -50,7 +50,6 @@ class GuiOnlineVersus : public OnlinePage
 	static std::vector<std::string> genres(const std::vector<Game>& games);
 	std::vector<Action> actions() const;
 	void openRanking() const;
-	void addSearches(std::vector<Action>& list, const Game& game) const;
 	void drawGame(OnlineCanvas& canvas, size_t index, const OnlineArea& area);
 	void drawDetails(OnlineCanvas& canvas);
 	std::string stateText(const Game& game) const;

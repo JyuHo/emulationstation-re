@@ -1,6 +1,7 @@
 #include "guis/GuiOnlineOpponent.h"
 
 #include "Window.h"
+#include "es_rust_online_versus.h"
 #include "versus/VersusQuickMatch.h"
 
 #include <algorithm>
@@ -31,20 +32,19 @@ void GuiOnlineOpponent::show(Window* window, const std::shared_ptr<VersusSearch>
 void GuiOnlineOpponent::update(int deltaTime)
 {
 	OnlinePage::update(deltaTime);
-	mTime = std::min(mTime + deltaTime, PATIENCE);
+	mTime = es_online_opponent_time(mTime, deltaTime);
 	if (*mAnswer == VersusReply::Late)
 		delete this;
 }
 
 void GuiOnlineOpponent::move(int x, int y)
 {
-	if (x != 0)
-		mWillPlay = x < 0;
+	mWillPlay = es_online_opponent_will_play(mWillPlay, x);
 }
 
 void GuiOnlineOpponent::choose()
 {
-	if (mWillPlay)
+	if (es_online_opponent_accepts(mWillPlay))
 		accept();
 	else
 		back();

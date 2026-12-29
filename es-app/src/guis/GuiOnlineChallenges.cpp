@@ -2,6 +2,7 @@
 
 #include "LocaleES.h"
 #include "Window.h"
+#include "es_rust_online_versus.h"
 #include "guis/GuiChallenge.h"
 #include "guis/GuiLoading.h"
 
@@ -30,7 +31,7 @@ void GuiOnlineChallenges::open(size_t index)
 	const auto& challenge = mList.challenges[index];
 	const auto known = mRankings.find(index);
 	read(known != mRankings.end() ? known->second : Challenges::Ranking());
-	if (!challenge->isRanked() || known != mRankings.end())
+	if (!es_online_challenge_should_sync(challenge->isRanked(), known != mRankings.end()))
 		return;
 
 	// once this page is shown, the first time

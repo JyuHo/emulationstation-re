@@ -245,6 +245,7 @@ It needs SDL3 and SDL3_image with their headers, and an OpenGL driver. The CI do
 | Releases of ES | reading `latest.json` and comparing two versions | A version with a number too large could stop the program |
 | Downloads of the updates, the themes and the emulators | which release a channel offers, what GitHub tells of a repository, the list of the themes, the progress of a download (`downloads.rs`). C++ gives the requests (`WebRequests.cpp`) | The progress of a theme could go past 100 %, and its text was never translated |
 | Other files and answers in JSON | web API, emulator catalog, releases, keyboard files, NetPlay lobby, sound cards, discs of a game and pictures of the screensaver, read and written with `Utils::Json` | A file that is not as expected could stop the program. The web API gives the theme of a system once: it was there twice, and the second one was right |
+| Pages of Versus, the opponent, the ranking and the challenges | the order and actions of the games, the cursor, the texts of an opponent, its timer and connection, the moves and warnings of the ranking, the rows of the runs and rankings of a challenge and the visible rows, and the score of a match (`online_versus.rs`) | A page with no game keeps its cursor safe when it is moved |
 
 `format` (C's `printf`), `join` and the other one-line functions of `Utils::String` stay in C++ until their callers move:
 calling Rust for them would only add work. The time zone (`localtime`, `mktime`) and the translated texts of
