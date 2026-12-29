@@ -250,6 +250,7 @@ pub mod theme_files;
 pub mod theme_page;
 pub mod tile_widget;
 pub mod time;
+pub mod ui_mode;
 pub mod unicode;
 pub mod uri;
 pub mod versus;

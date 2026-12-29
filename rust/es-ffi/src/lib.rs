@@ -188,6 +188,7 @@ mod theme;
 mod theme_files;
 mod theme_page;
 mod time;
+mod ui_mode;
 mod unicode;
 mod uri;
 mod versus;
