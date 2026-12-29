@@ -1739,6 +1739,20 @@ extern "C"
 	bool es_emulator_folder_uninstall(EsText folder, bool keepsOwn);
 	bool es_emulator_lacks_visual_cpp(EsText program);
 
+	// The shortcut in the games folder that opens an installed emulator with the settings of ES
+	struct EsEmulatorShortcutPlaces
+	{
+		EsText games;    // Paths::getRomsPath()
+		EsText configs;  // Paths::getConfigPath() + "/emulators"
+		EsText saves;
+		EsText cache;
+		EsText bios;
+	};
+
+	// If they fail, "append" receives why
+	bool es_emulator_shortcut_install(EsText id, EsText name, EsTexts command, const EsEmulatorShortcutPlaces* places, void* error, EsAppend append);
+	bool es_emulator_shortcut_remove(EsText id, EsText games, void* error, EsAppend append);
+
 	// The last release of ES
 	struct EsRelease
 	{

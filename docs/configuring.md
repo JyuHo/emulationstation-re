@@ -140,9 +140,12 @@ only shows what Windows exposes, so these pages are reduced or absent.
 
 When a standalone emulator is installed, ES adds it to the system entries it supports and writes
 an `es_systems_<system>.cfg` file when a system needs one (the existing path, extensions and
-RetroArch cores stay available). The files are read at the next start: restart EmulationStation
-to see the systems. Removing the emulator removes it from these files; a file created only for
-the emulator is deleted.
+RetroArch cores stay available). It also writes a shortcut in the `emulators` folder of the games
+(a `.sh` script on Linux, a `.cmd` script on Windows): choosing it in the **Emulators** system opens
+the emulator without a game, with the settings and saves of ES, to configure it. Removing the
+emulator removes it from the system files and deletes its shortcut; a file created only for
+the emulator is deleted. The files are read at the next start: restart EmulationStation
+to see the systems.
 
 ## Ports
 

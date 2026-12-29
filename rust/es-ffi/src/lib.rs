@@ -45,6 +45,7 @@ mod downloads;
 mod emulator_choice;
 mod emulator_features;
 mod emulator_folder;
+mod emulator_shortcut;
 mod expression;
 mod favorite_songs;
 mod feature_rows;
