@@ -258,6 +258,7 @@ pub mod view_stage;
 pub mod volume_info_widget;
 pub mod web_files;
 pub mod web_games;
+pub mod web_image;
 pub mod web_server;
 pub mod web_site;
 pub mod widget;

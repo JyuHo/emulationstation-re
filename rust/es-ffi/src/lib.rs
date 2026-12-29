@@ -187,6 +187,7 @@ mod view_stage;
 mod viewers;
 mod web;
 mod web_games;
+mod web_image;
 mod widget;
 mod widgets;
 mod window;
