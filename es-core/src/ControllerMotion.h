@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 
+class Window;
 struct MotionSource;
 
 // The motion sensors of the pads: live readings, calibration, and the tilt that the menus can follow.
@@ -20,7 +21,7 @@ class ControllerMotion : public IJoystickChangedEvent
 
 	void init();
 	void deinit();
-	void update();
+	void update(Window* window, int deltaTime);
 	void onJoystickChanged() override;
 
 	std::vector<MotionPad> getPads() const;
@@ -46,6 +47,7 @@ class ControllerMotion : public IJoystickChangedEvent
 	void closeSources();
 	void finishCalibration(MotionSource& source);
 	void cancelCollector();
+	void updateTilt(Window* window, int deltaTime);
 
 	struct Private;
 	std::unique_ptr<Private> mPrivate;
