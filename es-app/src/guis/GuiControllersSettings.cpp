@@ -18,6 +18,7 @@ GuiControllersSettings::GuiControllersSettings(Window* window, const std::string
 {
 	addGroup(_("SETTINGS"));
 	addMapping();
+	addGyro();
 	addGuns();
 	addBluetooth();
 	addPart(EsSettingsPart::ControllersDisplay, { .reopen = [this, window](const std::string& key)

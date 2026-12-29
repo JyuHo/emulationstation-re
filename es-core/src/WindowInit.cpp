@@ -1,5 +1,6 @@
 #include "Window.h"
 
+#include "ControllerMotion.h"
 #include "InputManager.h"
 #include "Log.h"
 #include "components/BatteryIndicatorComponent.h"
@@ -98,7 +99,10 @@ void Window::deinit(bool deinitRenderer)
 		(*i)->onHide();
 
 	if (deinitRenderer)
+	{
+		ControllerMotion::getInstance()->deinit();
 		InputManager::getInstance()->deinit();
+	}
 
 	TextureResource::clearQueue();
 	ResourceManager::getInstance()->unloadAll();

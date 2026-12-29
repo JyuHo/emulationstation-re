@@ -134,6 +134,7 @@ pub mod menu_widget;
 pub mod metadata;
 pub mod metadata_editor;
 pub mod missing_bios;
+pub mod motion;
 pub mod msg_box;
 pub mod multi_line_entry;
 pub mod music;

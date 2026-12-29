@@ -268,6 +268,11 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowGuns.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowShade.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowHelp.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ControllerMotion.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ControllerMotion.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ControllerMotionTypes.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ControllerMotionInternal.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ControllerMotionSources.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowScreensaver.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowThread.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/PostedFunctions.cpp
