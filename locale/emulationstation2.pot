@@ -5027,3 +5027,24 @@ msgstr ""
 
 msgid "RIGHT %+.1f  DOWN %+.1f"
 msgstr ""
+
+msgid "MOTION CONTROLS"
+msgstr ""
+
+msgid "TILT NAVIGATION"
+msgstr ""
+
+msgid "TILT NAVIGATION SENSITIVITY"
+msgstr ""
+
+msgid "TILT NAVIGATION SPEED"
+msgstr ""
+
+msgid "LOW"
+msgstr ""
+
+msgid "HIGH"
+msgstr ""
+
+msgid "FAST"
+msgstr ""

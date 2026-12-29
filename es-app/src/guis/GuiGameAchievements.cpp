@@ -13,26 +13,36 @@
 
 #include "components/MultiLineMenuEntry.h"
 #include "GuiGameAchievements.h"
+#include "es_rust_achievements_page.h"
+#include "utils/RustText.h"
 #include "views/ViewController.h"
+
+#include <vector>
+
+using Utils::RustText::append;
+using Utils::RustText::view;
+
+namespace
+{
+	void appendAchievementsText(void* out, EsRowLabel piece)
+	{
+		const std::string words = Utils::RustText::text(piece.text);
+		static_cast<std::string*>(out)->append(piece.isTranslated ? _(words.c_str()) : words);
+	}
+}   // namespace
 
 void GuiGameAchievements::show(Window* window, int gameId)
 {
-	window->pushGui(new GuiLoading<GameInfoAndUserProgress>(window, _("PLEASE WAIT"),
-		[ gameId](auto gui)
-	{
-		return RetroAchievements::getGameInfoAndUserProgress(gameId);
-	},
-		[window](GameInfoAndUserProgress ra)
-	{
+	window->pushGui(new GuiLoading<GameInfoAndUserProgress>(window, _("PLEASE WAIT"), [gameId](auto gui)
+	    { return RetroAchievements::getGameInfoAndUserProgress(gameId); }, [window](const GameInfoAndUserProgress& ra)
+	    {
 		if (ra.ID == 0 && !ra.Title.empty())
 			window->pushGui(new GuiMsgBox(window, _("AN ERROR OCCURRED") + "\r\n" + ra.Title, _("OK")));
 		else if (ra.ID == 0)
 			window->pushGui(new GuiMsgBox(window, _("AN ERROR OCCURRED"), _("OK")));
 		else
-			window->pushGui(new GuiGameAchievements(window, ra));
-	}));
+			window->pushGui(new GuiGameAchievements(window, ra)); }));
 }
-
 
 class GameAchievementEntry : public ComponentGrid
 {
@@ -47,14 +57,9 @@ public:
 		mImage = std::make_shared<WebImageComponent>(mWindow);
 
 		setEntry(mImage, Vector2i(0, 0), false, false, Vector2i(1, 4));
-				
-		std::string desc = mGameInfo.Description;
-		desc += _U(" - ") + _("Points") + ": " + mGameInfo.Points;
 
-		if (!mGameInfo.DateEarnedHardcore.empty())
-			desc += _U("  \uf091  ") + _("Unlocked on") + ": " + mGameInfo.DateEarnedHardcore + _U(" - ") + _("HARDCORE MODE");
-		else if (!mGameInfo.DateEarned.empty())
-			desc += _U("  \uf091  ") + _("Unlocked on") + ": " + mGameInfo.DateEarned;			
+		std::string desc;
+		es_ra_achievement_text(view(mGameInfo.Description), view(mGameInfo.Points), view(mGameInfo.DateEarned), view(mGameInfo.DateEarnedHardcore), &desc, appendAchievementsText);
 
 		mText = std::make_shared<TextComponent>(mWindow, mGameInfo.Title, theme->Text.font, theme->Text.color);
 		mText->setVerticalAlignment(ALIGN_TOP);
@@ -75,7 +80,7 @@ public:
 		mImage->setMaxSize(place.picture, place.picture);
 		mImage->setImage(mGameInfo.getBadgeUrl());
 
-		if (mGameInfo.DateEarnedHardcore.empty() && mGameInfo.DateEarned.empty())
+		if (!es_ra_is_unlocked(view(mGameInfo.DateEarned), view(mGameInfo.DateEarnedHardcore)))
 			mImage->setOpacity(120);
 
 		setSize(0, place.height);
@@ -96,9 +101,8 @@ private:
 	Achievement mGameInfo;
 };
 
-
-GuiGameAchievements::GuiGameAchievements(Window* window, GameInfoAndUserProgress ra) : 
-	GuiSettings(window, "", "", nullptr)
+GuiGameAchievements::GuiGameAchievements(Window* window, const GameInfoAndUserProgress& ra)
+    : GuiSettings(window, "", "", nullptr)
 {
 	// Required for WebImageComponent
 	setUpdateType(ComponentListFlags::UPDATE_ALWAYS);
@@ -117,16 +121,11 @@ GuiGameAchievements::GuiGameAchievements(Window* window, GameInfoAndUserProgress
 
 	mMenu.addButton(_("BACK"), _("go back"), [this] { close(); });
 
-	int totalPoints = 0;
-	int userPoints = 0;
-
+	std::vector<EsRaGamePoints> points;
+	points.reserve(ra.Achievements.size());
 	for (const auto& game : ra.Achievements)
-	{
-		if (!game.DateEarned.empty() || !game.DateEarnedHardcore.empty())
-			userPoints += Utils::String::toInteger(game.Points);
-
-		totalPoints += Utils::String::toInteger(game.Points);
-	}
+		points.push_back({ view(game.Points), es_ra_is_unlocked(view(game.DateEarned), view(game.DateEarnedHardcore)) });
+	const EsRaPointsSum sum = es_ra_points_sum(points.data(), points.size());
 
 	if (ra.Achievements.size() == 0)
 		setSubTitle(_("THIS GAME HAS NO ACHIEVEMENTS YET"));
@@ -134,14 +133,14 @@ GuiGameAchievements::GuiGameAchievements(Window* window, GameInfoAndUserProgress
 	{
 		auto theme = ThemeData::getMenuTheme();
 
-		auto labels = _("Achievements (softcore)") + "\n" + _("Achievements (hardcore)") + "\n" + _("Points");
+		std::string labels;
+		es_ra_game_labels(&labels, appendAchievementsText);
 		mLabels = std::make_shared<TextComponent>(mWindow, labels, theme->TextSmall.font, theme->TextSmall.color, ALIGN_LEFT);
 		mLabels->setVerticalAlignment(ALIGN_TOP);
 		mLabels->setLineSpacing(1.1);
 
-		auto values = std::to_string(ra.NumAwardedToUser) + "/" + std::to_string(ra.NumAchievements);
-		values += "\n" + std::to_string(ra.NumAwardedToUserHardcore) + "/" + std::to_string(ra.NumAchievements);
-		values += "\n" + std::to_string(userPoints) + "/" + std::to_string(totalPoints);
+		std::string values;
+		es_ra_game_values(ra.NumAwardedToUser, ra.NumAwardedToUserHardcore, ra.NumAchievements, sum.user, sum.total, &values, append);
 		mValues = std::make_shared<TextComponent>(mWindow, values, theme->TextSmall.font, theme->TextSmall.color, ALIGN_RIGHT);
 		mValues->setVerticalAlignment(ALIGN_TOP);
 		mValues->setLineSpacing(1.1);

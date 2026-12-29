@@ -3,6 +3,7 @@
 #![cfg_attr(windows, deny(unsafe_code))] // only `os::random`, `windows_game` and `windows_input` need it
 
 pub mod achievements;
+pub mod achievements_page;
 pub mod achievements_window;
 pub mod activity_widget;
 pub mod animated_image;

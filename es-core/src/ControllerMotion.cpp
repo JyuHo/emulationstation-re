@@ -1,7 +1,7 @@
 // The motion sensors of the pads: their sources, their calibration, and the values shown by the menus.
 #include "ControllerMotion.h"
 
-#include "ControllerMotionInternal.h"
+#include "ControllerMotionPrivate.h"
 #include "InputConfig.h"
 #include "Log.h"
 #include "Paths.h"
@@ -111,15 +111,6 @@ namespace
 	}
 }   // namespace
 
-struct ControllerMotion::Private
-{
-	std::vector<MotionSource> sources;
-	bool initialized = false;
-	bool navigationSuspended = false;
-	EsMotionCollector* collector = nullptr;
-	MotionCalibrationStatus status{};
-};
-
 ControllerMotion* ControllerMotion::sInstance = nullptr;
 
 ControllerMotion* ControllerMotion::getInstance()
@@ -130,11 +121,19 @@ ControllerMotion* ControllerMotion::getInstance()
 }
 
 ControllerMotion::ControllerMotion()
-    : mPrivate(std::make_unique<Private>()) {}
+    : mPrivate(std::make_unique<Private>())
+{
+	mPrivate->navigator = es_tilt_navigator_new();
+}
 
 ControllerMotion::~ControllerMotion()
 {
 	deinit();
+	if (mPrivate->navigator != nullptr)
+	{
+		es_tilt_navigator_free(mPrivate->navigator);
+		mPrivate->navigator = nullptr;
+	}
 }
 
 std::string ControllerMotion::configPath()
@@ -159,6 +158,7 @@ void ControllerMotion::deinit()
 
 	InputManager::joystickChanged -= this;
 	cancelCalibration();
+	es_tilt_navigator_reset(mPrivate->navigator);
 	closeSources();
 	mPrivate->initialized = false;
 }
@@ -261,7 +261,7 @@ void ControllerMotion::finishCalibration(MotionSource& source)
 	LOG(LogInfo) << "ControllerMotion: calibrated " << source.name;
 }
 
-void ControllerMotion::update()
+void ControllerMotion::update(Window* window, int deltaTime)
 {
 	if (!mPrivate->initialized)
 		return;
@@ -279,6 +279,8 @@ void ControllerMotion::update()
 		else
 			mPrivate->status.samples = es_motion_collector_count(mPrivate->collector);
 	}
+
+	updateTilt(window, deltaTime);
 }
 
 std::vector<MotionPad> ControllerMotion::getPads() const

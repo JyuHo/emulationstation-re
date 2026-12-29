@@ -121,6 +121,10 @@ class Window
 
 	void startScreenSaver();
 	bool cancelScreenSaver();
+	bool isScreenSaverActive() const
+	{
+		return mScreenSaver != nullptr && mScreenSaver->isScreenSaverActive();
+	}
 	void renderScreenSaver();
 
 	void postToUiThread(const std::function<void()>& func, void* data = nullptr);
