@@ -1,6 +1,7 @@
 //! The pages of Versus, of an opponent who asks to play, of the ranking and of the challenges.
 
 use crate::settings_page::{tr, Label};
+use std::cmp::Ordering;
 
 /// The names of the actions of the page of the games.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -553,12 +554,10 @@ pub fn versus_score(won: u32, lost: u32, drawn: u32) -> ScoreInfo {
             show_draws: false,
         };
     }
-    let outcome = if won > lost {
-        ScoreOutcome::Win
-    } else if won < lost {
-        ScoreOutcome::Lose
-    } else {
-        ScoreOutcome::Draw
+    let outcome = match won.cmp(&lost) {
+        Ordering::Greater => ScoreOutcome::Win,
+        Ordering::Less => ScoreOutcome::Lose,
+        Ordering::Equal => ScoreOutcome::Draw,
     };
     ScoreInfo {
         outcome,
