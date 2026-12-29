@@ -1679,6 +1679,21 @@ if(ES_TESTS)
     target_link_libraries(es-rust-multi-line-entry-parity-tests PRIVATE es-rust)
     target_compile_options(es-rust-multi-line-entry-parity-tests PRIVATE -ffp-contract=off)
     add_test(NAME es-rust-multi-line-entry-parity-tests COMMAND es-rust-multi-line-entry-parity-tests)
+    add_executable(es-rust-detect-device-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/detect_device_parity_tests.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-detect-device-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-detect-device-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-detect-device-parity-tests COMMAND es-rust-detect-device-parity-tests)
+
+    add_executable(es-rust-input-config-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/input_config_parity_tests.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-input-config-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-input-config-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-input-config-parity-tests COMMAND es-rust-input-config-parity-tests)
 
     add_executable(es-rust-status-icons-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/status_icons_parity_tests.cpp)

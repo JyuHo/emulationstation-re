@@ -7,10 +7,11 @@
 #include "GuiComponent.h"
 
 class TextComponent;
+struct EsDetectDevice;
 
 class GuiDetectDevice : public GuiComponent
 {
-public:
+  public:
 	GuiDetectDevice(Window* window, bool firstRun, const std::function<void()>& doneCallback);
 	~GuiDetectDevice() override;
 
@@ -18,10 +19,8 @@ public:
 	void update(int deltaTime) override;
 	void onSizeChanged() override;
 
-private:
-	bool mFirstRun;
-	InputConfig* mHoldingConfig;
-	int mHoldTime;
+  private:
+	EsDetectDevice* mState;
 
 	NinePatchComponent mBackground;
 	ComponentGrid mGrid;
@@ -35,4 +34,4 @@ private:
 	std::function<void()> mDoneCallback;
 };
 
-#endif // ES_CORE_GUIS_GUI_DETECT_DEVICE_H
+#endif   // ES_CORE_GUIS_GUI_DETECT_DEVICE_H
