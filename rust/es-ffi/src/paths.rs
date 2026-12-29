@@ -32,7 +32,7 @@ pub struct PathsHost {
     entry_is_directory: unsafe extern "C" fn(*mut c_void, Text) -> bool,
     rename: unsafe extern "C" fn(*mut c_void, Text, Text) -> bool,
     create_folder_all: unsafe extern "C" fn(*mut c_void, Text) -> bool,
-    stderr: unsafe extern "C" fn(*mut c_void, Text),
+    write_stderr: unsafe extern "C" fn(*mut c_void, Text),
     windows_paths: bool,
 }
 
@@ -259,7 +259,7 @@ impl Host for Adapter<'_> {
     fn stderr(&self, text: &[u8]) {
         let host = self.host;
         // SAFETY: the text is valid during the call
-        unsafe { (host.stderr)(host.context, text.into()) };
+        unsafe { (host.write_stderr)(host.context, text.into()) };
     }
 }
 

@@ -329,7 +329,7 @@ namespace
 		{ return host.rename(from, to); };
 		callbacks.createFolderAll = [&host](const std::string& path)
 		{ return host.createFolderAll(path); };
-		callbacks.stderr = [&host](const std::string& text)
+		callbacks.writeStderr = [&host](const std::string& text)
 		{ host.stderr(text); };
 		return callbacks;
 	}
@@ -507,7 +507,7 @@ namespace
 		callbacks.entryIsDirectory = cbEntryIsDirectory;
 		callbacks.rename = cbRename;
 		callbacks.createFolderAll = cbCreateFolderAll;
-		callbacks.stderr = cbStderr;
+		callbacks.writeStderr = cbStderr;
 		callbacks.windowsPaths = host.windows;
 		return callbacks;
 	}

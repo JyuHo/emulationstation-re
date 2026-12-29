@@ -85,7 +85,7 @@ struct EsPathsHost
 	bool (*entryIsDirectory)(void* context, EsText path);
 	bool (*rename)(void* context, EsText from, EsText to);
 	bool (*createFolderAll)(void* context, EsText path);
-	void (*stderr)(void* context, EsText text);
+	void (*writeStderr)(void* context, EsText text);
 
 	bool windowsPaths;   // paths can start by C: or //computer
 };
