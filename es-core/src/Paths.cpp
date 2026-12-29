@@ -15,6 +15,36 @@
 
 Paths* Paths::_instance = nullptr;
 
+std::string& Paths::getChosenRomsPath()
+{
+	return getInstance()->mChosenRomsPath;
+}
+
+std::vector<std::string>& Paths::getAbsentFolders()
+{
+	return getInstance()->mAbsentFolders;
+}
+
+std::string& Paths::getRootPath()
+{
+	return getInstance()->mRootPath;
+}
+
+std::string& Paths::getSystemConfFilePath()
+{
+	return getInstance()->mSystemConfFilePath;
+}
+
+std::string& Paths::getLogPath()
+{
+	return getInstance()->mLogPath;
+}
+
+std::string& Paths::getScreenShotPath()
+{
+	return getInstance()->mScreenShotsPath;
+}
+
 // The folders that the Windows portable layout separates from data (media, emulators, cores) and the
 // usual folder of the games (library/roms instead of ~/ROMs); the other layouts keep them under data
 // or the home directory (see PathsSystem::userFolders and the constructor below).
@@ -183,6 +213,7 @@ static void installRomFolders(const std::string& romsFolder)
 		std::cerr << "Could not create system folder \"" << path << "\"\n";
 }
 
+// A new folder gets the ports and the shortcuts of the distribution
 void Paths::installDefaultGames(const std::string& romsFolder)
 {
 	installDefaultRoms(romsFolder, "ports", "port");
@@ -190,11 +221,13 @@ void Paths::installDefaultGames(const std::string& romsFolder)
 	installRomFolders(romsFolder);
 }
 
+// The games: ~/ROMs (library/roms on Windows portable), unless the player chose another folder
 std::string Paths::getRomsPath()
 {
 	return getChosenRomsPath().empty() ? getDefaultRomsPath() : getChosenRomsPath();
 }
 
+// Those of ChosenFolders.h that are absent: ES never creates them, their disk can be missing
 bool Paths::isAbsent(const std::string& path)
 {
 	return std::ranges::find(getAbsentFolders(), path) != getAbsentFolders().cend();

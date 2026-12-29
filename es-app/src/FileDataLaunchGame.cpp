@@ -2,6 +2,7 @@
 #include "LaunchFollower.h"
 #include "FileDataInternal.h"
 #include "ControlCenter.h"
+#include "GameLaunchInput.h"
 #include "GameLauncher.h"
 #include "HotkeyExitWatcher.h"
 #include "romm/RommMediaCache.h"
@@ -187,27 +188,12 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 	if (closeOnHotkey || padToKey != nullptr || controlCenter != nullptr || gameBezel != nullptr || stateHotkey != nullptr)
 	{
 		process.stopRequested = [&exitWatcher, &padToKey, &controlCenter]
-		{
-			if (padToKey != nullptr)
-				padToKey->poll();
-
-			const bool isClosing = (controlCenter != nullptr && controlCenter->quitRequested()) || (exitWatcher != nullptr && exitWatcher->exitRequested());
-			if (isClosing && padToKey != nullptr)
-				padToKey->stop();   // the next window would get the keys that are still down
-			return isClosing;
-		};
+		{ return GameLaunch::isStopping(controlCenter.get(), exitWatcher.get(), padToKey.get()); };
 	}
 
 	if (controlCenter != nullptr || gameBezel != nullptr || stateHotkey != nullptr)
 		process.tick = [&controlCenter, &gameBezel, &stateHotkey]
-		{
-			if (controlCenter != nullptr)
-				controlCenter->poll();
-			if (gameBezel != nullptr)
-				gameBezel->tick();
-			if (stateHotkey != nullptr)
-				stateHotkey->poll();
-		};
+		{ GameLaunch::tick(controlCenter.get(), gameBezel.get(), stateHotkey.get()); };
 
 	int exitCode = process.run();
 	// the player would only see ES come back

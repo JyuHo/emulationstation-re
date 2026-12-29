@@ -13,6 +13,7 @@ namespace FontLibrary
 {
 	// Fills what the fonts ask to FreeType and HarfBuzz
 	void addTo(EsFontFunctions& functions);
+	void addJoin(EsFontFunctions& functions);
 
 	std::string orderFromRight(const std::string& text);
 }   // namespace FontLibrary

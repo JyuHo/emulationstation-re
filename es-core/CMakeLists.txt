@@ -446,6 +446,7 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/Font.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/FontHost.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/FontLibrary.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/FontJoin.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/FontOrder.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/FontTextCache.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/resources/FontTheme.cpp

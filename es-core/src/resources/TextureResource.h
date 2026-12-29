@@ -38,10 +38,7 @@ class TextureResource
 	// For the components that are written in Rust
 	static const EsTextures* all();
 	static std::shared_ptr<TextureResource> of(EsTexture* texture);   // that they gave. null: null
-	static const EsTexture* handle(const std::shared_ptr<TextureResource>& texture)
-	{
-		return texture != nullptr ? texture->mTexture : nullptr;
-	}
+	static const EsTexture* handle(const std::shared_ptr<TextureResource>& texture);
 
 	// The pixels of a video, valid until the next ones
 	void updateFromExternalPixels(unsigned char* dataRGBA, size_t width, size_t height);

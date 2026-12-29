@@ -5,6 +5,7 @@ set(ES_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/FileData.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GameTree.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GameLauncher.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/GameLaunchInput.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GameLauncherFiles.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/LaunchGameOptions.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GamePads.h
@@ -320,6 +321,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataFolderChildren.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataCollection.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GameLauncher.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/GameLaunchInput.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GameLauncherFiles.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GamePads.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/HotkeyExitWatcher.cpp

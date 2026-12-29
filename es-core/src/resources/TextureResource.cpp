@@ -18,6 +18,11 @@ TextureResource::~TextureResource()
 	es_texture_close(mTexture);
 }
 
+const EsTexture* TextureResource::handle(const std::shared_ptr<TextureResource>& texture)
+{
+	return texture != nullptr ? texture->mTexture : nullptr;
+}
+
 void TextureResource::updateFromExternalPixels(unsigned char* dataRGBA, size_t width, size_t height)
 {
 	es_texture_show(mTexture, dataRGBA, { static_cast<int32_t>(width), static_cast<int32_t>(height) });

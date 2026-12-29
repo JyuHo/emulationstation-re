@@ -109,18 +109,18 @@ bool CatalogInstaller::saveInstalled(const Installed& installed)
 	return !ec;
 }
 
-bool CatalogInstaller::download(const std::string& url, const std::string& file, const std::string& label, const Progress& progress)
+bool CatalogInstallerUtils::download(const std::string& url, const std::string& file, const std::string& label, const CatalogInstaller::Progress& progress)
 {
 	Utils::FileSystem::createDirectory(Utils::FileSystem::getParent(file));
 	Utils::FileSystem::removeFile(file);
 
 	const std::string text = _("Downloading") + " " + label;
 	const auto show = [](void* out, const uint8_t* data, size_t length) noexcept
-	{ report(*static_cast<const Progress*>(out), std::string(reinterpret_cast<const char*>(data), length)); };
+	{ report(*static_cast<const CatalogInstaller::Progress*>(out), std::string(reinterpret_cast<const char*>(data), length)); };
 	const EsWeb web = webRequests();
 	const EsDownload what = { view(url), view(file), view(text), 0 };
 	std::string error;
-	if (es_download(&web, &what, const_cast<Progress*>(&progress), show, &error, append))
+	if (es_download(&web, &what, const_cast<CatalogInstaller::Progress*>(&progress), show, &error, append))
 		return true;
 
 	LOG(LogError) << "Catalog: cannot download " << url << ": " << error;

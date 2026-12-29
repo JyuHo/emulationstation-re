@@ -20,7 +20,7 @@ void printHelp();
 bool verifyHomeFolderExists();
 bool loadSystemConfigFile(Window* window, std::string& error);
 void showNoGames(Window* window, const std::string& message);   // the player quits, or chooses the folders
-void askAbsentFolders(Window& window);   // of the settings, whose disk can be missing
+void askAbsentFolders(Window& window);                          // of the settings, whose disk can be missing
 int setLocale(char* argv1);
 void signalHandler(int signum);
 void onExit();

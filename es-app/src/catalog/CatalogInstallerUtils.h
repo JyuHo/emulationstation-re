@@ -8,14 +8,14 @@
 #include <string>
 #include <vector>
 
-// Helpers shared by the catalog installer implementation files. They are kept
-// out of the public header because they only describe how a download, an
-// archive or a catalog entry is handled internally.
+// Helpers shared by the catalog installer implementation files, kept out of the public header because they
+// only describe how a download, an archive or a catalog entry is handled internally.
 namespace CatalogInstallerUtils
 {
 	CatalogInstaller::Result ok(const std::string& message = "OK");
 	CatalogInstaller::Result failed(const std::string& message);
 	void report(const CatalogInstaller::Progress& progress, const std::string& text);
+	bool download(const std::string& url, const std::string& file, const std::string& label, const CatalogInstaller::Progress& progress);
 
 	const char* defaultCatalogUrl();
 	const char* flathubRepo();

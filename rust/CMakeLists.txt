@@ -1335,6 +1335,7 @@ if(ES_TESTS)
     add_executable(es-rust-fonts-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/fonts_parity_tests.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/resources/FontLibrary.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/resources/FontJoin.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/resources/FontOrder.cpp
         ${ES_MATH} ${ES_STRINGUTIL})
     target_include_directories(es-rust-fonts-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests

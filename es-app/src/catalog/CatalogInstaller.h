@@ -67,8 +67,6 @@ public:
 private:
 	static std::optional<catalog::Catalog> currentCatalog(std::string* error);
 	static bool saveInstalled(const catalog::Installed& installed);
-	static std::string installFiles(const catalog::Emulator& emulator, const catalog::Build& build, const Progress& progress, catalog::InstalledItem& item);
-	static bool download(const std::string& url, const std::string& file, const std::string& label, const Progress& progress);
 
 	static std::mutex mLock; // guards installed.json and the cached catalog
 	static std::optional<catalog::Catalog> mCatalog;

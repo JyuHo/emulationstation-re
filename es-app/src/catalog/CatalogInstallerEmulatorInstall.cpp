@@ -85,46 +85,46 @@ namespace
 			return _("The archive does not contain the emulator");
 		return makeExecutable(program) ? "" : _("Cannot install the emulator");
 	}
-}   // namespace
 
-std::string CatalogInstaller::installFiles(const Emulator& emulator, const Build& build, const Progress& progress, InstalledItem& item)
-{
-	const std::string& id = emulator.id;
-	const std::string file = downloadsPath() + "/" + id + "-" + fileNameOf(build.url);
-	if (!download(build.url, file, emulator.name, progress))
-		return _("Download failed");
-
-	report(progress, _("Checking") + " " + emulator.name);
-	if (Utils::Sha256::ofFile(file) != Utils::String::toLower(build.sha256))
+	std::string installFiles(const Emulator& emulator, const Build& build, const CatalogInstaller::Progress& progress, InstalledItem& item)
 	{
-		Utils::FileSystem::removeFile(file);
-		return _("The downloaded file is corrupted");
-	}
+		const std::string& id = emulator.id;
+		const std::string file = downloadsPath() + "/" + id + "-" + fileNameOf(build.url);
+		if (!download(build.url, file, emulator.name, progress))
+			return _("Download failed");
 
-	// Install next to the current version, then swap, so a failure leaves it untouched
-	const fs::path target = fs::path(emulatorsPath()) / id;
-	const fs::path staging = fs::path(emulatorsPath()) / (id + ".new");
-	std::error_code ec;
-	fs::remove_all(staging, ec);
-	fs::create_directories(staging, ec);
+		report(progress, _("Checking") + " " + emulator.name);
+		if (Utils::Sha256::ofFile(file) != Utils::String::toLower(build.sha256))
+		{
+			Utils::FileSystem::removeFile(file);
+			return _("The downloaded file is corrupted");
+		}
 
-	report(progress, _("Extracting") + " " + emulator.name);
-	fs::path program;
-	std::string error = prepare(build, file, staging, id, program);
-	const fs::path relativeProgram = fs::relative(program, staging, ec);
-	const bool isKnown = loadInstalled().emulators.count(id) > 0;
-	if (error.empty() && !es_emulator_folder_replace(view(target.string()), view(staging.string()), isKnown))
-		error = _("Cannot install the emulator");
-	if (!error.empty())
-	{
+		// Install next to the current version, then swap, so a failure leaves it untouched
+		const fs::path target = fs::path(CatalogInstaller::emulatorsPath()) / id;
+		const fs::path staging = fs::path(CatalogInstaller::emulatorsPath()) / (id + ".new");
+		std::error_code ec;
 		fs::remove_all(staging, ec);
-		return error;
-	}
+		fs::create_directories(staging, ec);
 
-	item.path = target.generic_string();
-	item.command = { (target / relativeProgram).generic_string() };
-	return "";
-}
+		report(progress, _("Extracting") + " " + emulator.name);
+		fs::path program;
+		std::string error = prepare(build, file, staging, id, program);
+		const fs::path relativeProgram = fs::relative(program, staging, ec);
+		const bool isKnown = CatalogInstaller::loadInstalled().emulators.count(id) > 0;
+		if (error.empty() && !es_emulator_folder_replace(view(target.string()), view(staging.string()), isKnown))
+			error = _("Cannot install the emulator");
+		if (!error.empty())
+		{
+			fs::remove_all(staging, ec);
+			return error;
+		}
+
+		item.path = target.generic_string();
+		item.command = { (target / relativeProgram).generic_string() };
+		return "";
+	}
+}   // namespace
 
 CatalogInstaller::Result CatalogInstaller::installEmulator(const std::string& id, const Progress& progress)
 {

@@ -11,16 +11,12 @@
 //   runtime  $XDG_RUNTIME_DIR/emulationstation                    flag files, files shared with launched games
 // Read-only system files are looked up in $XDG_CONFIG_DIRS and $XDG_DATA_DIRS, then in the install prefix.
 // With --home, the user directories are built from that folder and the XDG_*_HOME variables are ignored.
-// On Windows, the portable install (writable program folder) groups its user files in config, library,
-// emulators, media and runtime next to emulationstation.exe; the user-folder fallback keeps the XDG-like
-// layout above under %APPDATA% and %LOCALAPPDATA%.
 class Paths
 {
 public:
 	Paths();
 
-	// User directories (created at startup). On Windows portable, data is the library folder (games, saves, BIOS,
-	// screenshots, gamelists, collections) while media, emulators and cores have their own folders.
+	// User directories (created at startup). On Windows portable, data is the library folder and media, emulators and cores have their own.
 	static const std::string& getConfigPath() { return getInstance()->mConfigPath; }
 	static const std::string& getDataPath() { return getInstance()->mDataPath; }
 	static const std::string& getCachePath() { return getInstance()->mCachePath; }
@@ -38,37 +34,28 @@ public:
 	// Creates the user directories. Returns false if one of them cannot be created.
 	static bool createUserDirectories();
 
-	// The games: ~/ROMs (library/roms on Windows portable), unless the player chose another folder
 	static std::string getRomsPath();
-	static std::string& getChosenRomsPath()
-	{
-		return getInstance()->mChosenRomsPath;
-	}
-	// A new folder gets the ports and the shortcuts of the distribution
+	static std::string& getChosenRomsPath();
 	static void installDefaultGames(const std::string& romsFolder);
 
-	// Those of ChosenFolders.h that are absent: ES never creates them, their disk can be missing
-	static std::vector<std::string>& getAbsentFolders()
-	{
-		return getInstance()->mAbsentFolders;
-	}
+	static std::vector<std::string>& getAbsentFolders();
 	static bool isAbsent(const std::string& path);
 
 	// Finds a file in the config dir, the executable dir, then the system config and data dirs. Empty if not found.
 	static std::string findSystemFile(const std::string& fileName);
 
 	// Root storage
-	static std::string& getRootPath() { return getInstance()->mRootPath; }
+	static std::string& getRootPath();
 
 	// config storage
-	static std::string& getSystemConfFilePath() { return getInstance()->mSystemConfFilePath; }
-	
+	static std::string& getSystemConfFilePath();
+
 	// Logs
-	static std::string& getLogPath() { return getInstance()->mLogPath; }
+	static std::string& getLogPath();
 
 	// Screenshots
-	static std::string& getScreenShotPath() { return getInstance()->mScreenShotsPath; } 
-																		
+	static std::string& getScreenShotPath();
+
 	// BIOS files for the emulators
 	static std::string& getBiosPath() { return getInstance()->mBiosPath; }
 
