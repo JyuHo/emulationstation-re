@@ -34,6 +34,7 @@
 #include "es_rust_option_menus.h"
 #include "es_rust_panel_drawing.h"
 #include "es_rust_render.h"
+#include "es_rust_render_demo.h"
 #include "es_rust_strip.h"
 #include "es_rust_systems.h"
 #include "es_rust_table.h"

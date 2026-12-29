@@ -138,6 +138,7 @@ mod post_process_shader;
 mod program;
 mod qr;
 mod rectangle;
+mod render_demo;
 mod replace;
 mod resource_manager;
 mod rom_folders;

@@ -2,8 +2,8 @@
 
 // Rendering demo screen: lays out text, shapes, glass effects and statistic panels on four pages
 // so the renderer and font pipeline can be checked on a device without a theme. The pages can be
-// captured to disk for comparison, and the key handling in the header switches pages. Every
-// component is rebuilt on size changes so the demo follows the current screen resolution.
+// captured to disk for comparison, and the timing and layout are in Rust (rust/es-utils/src/render_demo.rs).
+// Every component is rebuilt on size changes so the demo follows the current screen resolution.
 
 #include "Window.h"
 #include "components/RectangleComponent.h"
@@ -13,216 +13,131 @@
 #include "Settings.h"
 #include "Paths.h"
 #include "Log.h"
+#include "es_rust_render_demo.h"
 #include "utils/FileSystemUtil.h"
-#include "utils/StringUtil.h"
+#include "utils/RustText.h"
 
 #include <SDL3/SDL_events.h>
 
-#include <algorithm>
-#include <sstream>
-
-namespace
-{
-	const char* PAGE_NAMES[] = { "text", "shapes", "glass", "stats" };
-
-	const char* yesNo(bool value)
-	{
-		return value ? "on" : "off";
-	}
-}   // namespace
+using Utils::RustText::append;
+using Utils::RustText::text;
+using Utils::RustText::view;
 
 GuiRenderDemo::GuiRenderDemo(Window* window, const std::string& captureDir)
-    : GuiComponent(window), mWindow(window), mCaptureDir(captureDir)
+    : GuiComponent(window), mWindow(window), mCaptureDir(captureDir), mState(es_render_demo_new(!captureDir.empty()))
 {
 	if (!mCaptureDir.empty() && !Utils::FileSystem::createDirectory(mCaptureDir))
 		LOG(LogWarning) << "RenderDemo: could not create " << mCaptureDir;
 
 	buildComponents();
 	relayout();
-	setPage(0);
+	updateStats();
 	Renderer::invalidateFrame();
+}
+
+GuiRenderDemo::~GuiRenderDemo()
+{
+	es_render_demo_free(mState);
 }
 
 void GuiRenderDemo::buildComponents()
 {
-	const float w = (float)Renderer::getScreenWidth();
-	const float h = (float)Renderer::getScreenHeight();
-
-	const int titleSize = (int)Math::max(28.0f, h * 0.058f);
-	const int bigSize = (int)Math::max(24.0f, h * 0.070f);
-	const int bodySize = (int)Math::max(16.0f, h * 0.034f);
-	const int smallSize = (int)Math::max(13.0f, h * 0.024f);
-
-	auto addText = [this](int page, const std::string& text, float x, float y, float width, float height,
-	                   int size, unsigned int color)
+	struct Builder
 	{
-		auto* component = new TextComponent(mWindow);
-		component->setFont(Font::get(size));
-		component->setText(text);
-		component->setColor(color);
-		component->setHorizontalAlignment(ALIGN_LEFT);
-		component->setVerticalAlignment(ALIGN_TOP);
-		addChild(component);
-		mTexts.push_back({ page, component, Vector2f(x, y), Vector2f(width, height) });
-		return component;
+		GuiRenderDemo* page;
+		float height;
 	};
+	Builder builder = { this, (float)Renderer::getScreenHeight() };
 
-	auto addRect = [this](int page, float x, float y, float width, float height)
-	{
-		auto* component = new RectangleComponent(mWindow);
-		addChild(component);
-		mRects.push_back({ page, component, Vector2f(x, y), Vector2f(width, height) });
-		return component;
-	};
+	es_render_demo_texts(&builder, [](void* out, const EsRenderDemoText* def)
+	    {
+		    auto* builder = static_cast<Builder*>(out);
+		    auto* page = builder->page;
+		    auto* component = new TextComponent(page->mWindow);
+		    component->setFont(Font::get(es_render_demo_font_size(def->font, builder->height)));
+		    component->setText(text(def->text));
+		    component->setColor(def->color);
+		    component->setHorizontalAlignment(ALIGN_LEFT);
+		    component->setVerticalAlignment(ALIGN_TOP);
+		    if (def->glowSize > 0)
+		    {
+			    component->setGlowColor(def->glowColor);
+			    component->setGlowSize(def->glowSize);
+		    }
+		    if (def->hasGlowOffset)
+			    component->setGlowOffset(def->glowOffsetX, def->glowOffsetY);
+		    if (def->letterSpacing > 0.0f)
+			    component->setLetterSpacing(def->letterSpacing);
+		    if (def->autoScrollVertical)
+			    component->setAutoScroll(TextComponent::AutoScrollType::VERTICAL);
+		    page->addChild(component);
+		    page->mTexts.push_back({ def->page, component, Vector2f(def->x, def->y), Vector2f(def->width, def->height) });
+		    if (def->isStats)
+			    page->mStatsText = component; });
 
-	auto setInt = [](RectangleComponent* rect, const char* name, unsigned int value)
-	{
-		rect->setProperty(name, ThemeData::ThemeElement::Property(value));
-	};
-	auto setFloat = [](RectangleComponent* rect, const char* name, float value)
-	{
-		rect->setProperty(name, ThemeData::ThemeElement::Property(value));
-	};
-	auto setString = [](RectangleComponent* rect, const char* name, const std::string& value)
-	{
-		rect->setProperty(name, ThemeData::ThemeElement::Property(value));
-	};
-
-	// ---------------------------------------------------------------- page 0
-	addText(0, "TEXT RENDERING", 0.06f, 0.08f, 0.86f, 0.0f, titleSize, 0xFFFFFFFF);
-	addText(0, "Single-pass outline, shadow, letter spacing and shaped Arabic.", 0.06f, 0.15f, 0.86f, 0.0f, bodySize, 0xA0A6B8FF);
-
-	auto* outline = addText(0, "OUTLINE / GLOW", 0.08f, 0.27f, 0.86f, 0.0f, bigSize, 0xFFFFFFFF);
-	outline->setGlowColor(0x8B5CF6FF);
-	outline->setGlowSize(5);
-
-	auto* shadow = addText(0, "OFFSET SHADOW", 0.08f, 0.39f, 0.86f, 0.0f, bigSize, 0xFFFFFFFF);
-	shadow->setGlowColor(0x7C3AEDFF);
-	shadow->setGlowSize(3);
-	shadow->setGlowOffset(20, 20);
-
-	auto* spaced = addText(0, "LETTER SPACING", 0.08f, 0.51f, 0.86f, 0.0f, bigSize * 0.75f, 0xFFFFFFFF);
-	spaced->setLetterSpacing(5.0f);
-
-	addText(0, "ARABIC / HARFBUZZ SHAPING", 0.08f, 0.64f, 0.86f, 0.0f, smallSize, 0x8B5CF6FF);
-	auto* arabic = addText(0, "مرحبا بكم في عالم الألعاب", 0.08f, 0.69f, 0.86f, 0.0f, bigSize, 0xFFFFFFFF);
-	arabic->setGlowColor(0x22D3EEFF);
-	arabic->setGlowSize(2);
-	addText(0, "The Arabic line is shaped by HarfBuzz, not just reordered by FriBidi.", 0.08f, 0.80f, 0.86f, 0.0f, smallSize, 0xA0A6B8FF);
-
-	// Detailed descriptions use the vertical auto-scroll shader. It must keep
-	// the white text colour instead of sampling the R8 glyph atlas as RGBA.
-	auto* autoScroll = addText(0, "Vertical auto-scroll uses the R8 glyph atlas and must stay white, not red.", 0.08f, 0.87f, 0.55f, 0.08f, smallSize, 0xFFFFFFFF);
-	autoScroll->setAutoScroll(TextComponent::AutoScrollType::VERTICAL);
-
-	// ---------------------------------------------------------------- page 1
-	addText(1, "SHAPES & EFFECTS", 0.06f, 0.08f, 0.86f, 0.0f, titleSize, 0xFFFFFFFF);
-	addText(1, "Rounded rectangles with gradients and inner/outer shadows.", 0.06f, 0.15f, 0.86f, 0.0f, bodySize, 0xA0A6B8FF);
-
-	auto* gradient = addRect(1, 0.07f, 0.26f, 0.41f, 0.34f);
-	setInt(gradient, "color", 0x5B2EFFE6);
-	setInt(gradient, "colorEnd", 0x00C2FFE6);
-	setString(gradient, "gradientType", "horizontal");
-	setFloat(gradient, "roundCorners", 22.0f);
-	setFloat(gradient, "borderSize", 1.0f);
-	setInt(gradient, "borderColor", 0xFFFFFF40);
-	setFloat(gradient, "outerShadowSize", 14.0f);
-	setInt(gradient, "outerShadowColor", 0x00000090);
-	addText(1, "GRADIENT + OUTER SHADOW", 0.10f, 0.31f, 0.35f, 0.0f, bodySize, 0xFFFFFFFF);
-
-	auto* inner = addRect(1, 0.54f, 0.26f, 0.39f, 0.34f);
-	setInt(inner, "color", 0xFFFFFF12);
-	setFloat(inner, "roundCorners", 22.0f);
-	setFloat(inner, "borderSize", 1.0f);
-	setInt(inner, "borderColor", 0xFFFFFF50);
-	setFloat(inner, "innerShadowSize", 16.0f);
-	setInt(inner, "innerShadowColor", 0x000000C0);
-	setFloat(inner, "outerShadowSize", 8.0f);
-	setInt(inner, "outerShadowColor", 0x00000060);
-	addText(1, "INNER SHADOW + BORDER", 0.57f, 0.31f, 0.33f, 0.0f, bodySize, 0xFFFFFFFF);
-
-	addText(1, "These effects reuse border.glsl and need no extra image assets.", 0.07f, 0.68f, 0.86f, 0.0f, smallSize, 0xA0A6B8FF);
-
-	// ---------------------------------------------------------------- page 2
-	addText(2, "FROSTED GLASS", 0.06f, 0.08f, 0.86f, 0.0f, titleSize, 0xFFFFFFFF);
-	addText(2, "The live screen behind this panel is blurred with a 5-pass Kawase filter.", 0.06f, 0.15f, 0.60f, 0.0f, bodySize, 0xE0E4F0FF);
-
-	auto* glass = addRect(2, 0.12f, 0.34f, 0.55f, 0.38f);
-	setInt(glass, "color", 0xFFFFFF10);
-	setFloat(glass, "roundCorners", 24.0f);
-	setFloat(glass, "borderSize", 1.0f);
-	setInt(glass, "borderColor", 0xFFFFFF60);
-	setFloat(glass, "innerShadowSize", 10.0f);
-	setInt(glass, "innerShadowColor", 0x00000040);
-
-	addText(2, "CONTROL CENTER STYLE", 0.16f, 0.40f, 0.48f, 0.0f, bigSize * 0.65f, 0xFFFFFFFF);
-	addText(2, "Blur is computed from the current framebuffer and cached by the\non-demand renderer when the overlay is static.", 0.16f, 0.47f, 0.48f, 0.16f, bodySize, 0xC8CEDCFF);
-
-	// ---------------------------------------------------------------- page 3
-	addText(3, "RENDER STATS", 0.06f, 0.08f, 0.86f, 0.0f, titleSize, 0xFFFFFFFF);
-	addText(3, "Live counters from the GL3/GLES3 renderer.", 0.06f, 0.15f, 0.86f, 0.0f, bodySize, 0xA0A6B8FF);
-	mStatsText = addText(3, "", 0.07f, 0.24f, 0.86f, 0.50f, bodySize, 0xE0E4F0FF);
-	addText(3, "F12 saves a PNG in the screenshots directory.", 0.07f, 0.86f, 0.86f, 0.0f, smallSize, 0x8B5CF6FF);
-
-	// header/footer accents shared by every page
-	for (int page = 0; page < PAGE_COUNT; page++)
-	{
-		std::string label = std::string("RENDER LAB  •  ") + std::to_string(page + 1) + "/" + std::to_string(PAGE_COUNT);
-		addText(page, label, 0.04f, 0.035f, 0.86f, 0.0f, smallSize, 0x8B5CF6FF);
-	}
-
-	updateStats();
-	(void)w;
+	es_render_demo_rects(&builder, [](void* out, const EsRenderDemoRect* def)
+	    {
+		    auto* page = static_cast<Builder*>(out)->page;
+		    auto* component = new RectangleComponent(page->mWindow);
+		    for (size_t i = 0; i < def->propertyCount; ++i)
+		    {
+			    const EsRenderDemoProperty& prop = def->properties[i];
+			    const std::string name = text(prop.name);
+			    switch (prop.kind)
+			    {
+			    case EsRenderDemoPropertyKind::Int:
+				    component->setProperty(name, ThemeData::ThemeElement::Property(prop.integer));
+				    break;
+			    case EsRenderDemoPropertyKind::Float:
+				    component->setProperty(name, ThemeData::ThemeElement::Property(prop.number));
+				    break;
+			    case EsRenderDemoPropertyKind::Text:
+				    component->setProperty(name, ThemeData::ThemeElement::Property(text(prop.text)));
+				    break;
+			    }
+		    }
+		    page->addChild(component);
+		    page->mRects.push_back({ def->page, component, Vector2f(def->x, def->y), Vector2f(def->width, def->height) }); });
 }
 
 void GuiRenderDemo::updateStats()
 {
 	const Renderer::RenderStats stats = Renderer::getRenderStats();
-
-	std::ostringstream ss;
-	ss << "Draw calls: " << stats.draws << "     Quads: " << stats.quads
-	   << "     Single-quad: " << stats.singleQuadDraws << "     Indexed: " << stats.indexedDraws
-	   << "\nPBO uploads: " << stats.pboUploads
-	   << "\n\nRender on demand: " << yesNo(Settings::getInstance()->getBool("RenderOnDemand"))
-	   << "     Video previews: " << yesNo(Settings::getInstance()->getBool("VideoPreviews"))
-	   << "\nBackdrop blur: " << yesNo(Settings::getInstance()->getBool("MenuBackdropBlur"))
-	   << "     Eco mode: " << yesNo(Settings::getInstance()->getBool("EcoMode"))
-	   << "\n\nRenderer: " << Renderer::getDriverName()
-	   << "\nScreenshots: " << Paths::getScreenShotPath();
+	const EsRenderDemoStats input = {
+		stats.quads, stats.draws, stats.singleQuadDraws, stats.indexedDraws, stats.pboUploads,
+		Settings::getInstance()->getBool("RenderOnDemand"),
+		Settings::getInstance()->getBool("VideoPreviews"),
+		Settings::getInstance()->getBool("MenuBackdropBlur"),
+		Settings::getInstance()->getBool("EcoMode")
+	};
+	const std::string driver = Renderer::getDriverName();
+	const std::string screenshots = Paths::getScreenShotPath();
+	std::string text;
+	es_render_demo_stats_text(&input, view(driver), view(screenshots), &text, append);
 
 	if (mStatsText != nullptr)
-		mStatsText->setText(ss.str());
+		mStatsText->setText(text);
 }
 
 void GuiRenderDemo::relayout()
 {
-	const float w = (float)Renderer::getScreenWidth();
-	const float h = (float)Renderer::getScreenHeight();
+	const float width = (float)Renderer::getScreenWidth();
+	const float height = (float)Renderer::getScreenHeight();
+	const int page = es_render_demo_page(mState);
 
 	for (auto& entry : mTexts)
 	{
-		entry.text->setPosition(entry.pos.x() * w, entry.pos.y() * h);
-		entry.text->setSize(entry.size.x() * w, entry.size.y() * h);
-		entry.text->setVisible(entry.page == mPage);
+		entry.text->setPosition(entry.pos.x() * width, entry.pos.y() * height);
+		entry.text->setSize(entry.size.x() * width, entry.size.y() * height);
+		entry.text->setVisible(entry.page == page);
 	}
 
 	for (auto& entry : mRects)
 	{
-		entry.rect->setPosition(entry.pos.x() * w, entry.pos.y() * h);
-		entry.rect->setSize(entry.size.x() * w, entry.size.y() * h);
-		entry.rect->setVisible(entry.page == mPage);
+		entry.rect->setPosition(entry.pos.x() * width, entry.pos.y() * height);
+		entry.rect->setSize(entry.size.x() * width, entry.size.y() * height);
+		entry.rect->setVisible(entry.page == page);
 	}
-}
-
-void GuiRenderDemo::setPage(int page)
-{
-	mPage = Math::clamp(0, PAGE_COUNT - 1, page);
-	mSettled = 0.0f;
-	mCaptured = false;
-	mCapturePending = false;
-	relayout();
-	updateStats();
-	Renderer::invalidateFrame();
 }
 
 void GuiRenderDemo::onSizeChanged()
@@ -235,34 +150,16 @@ void GuiRenderDemo::update(int deltaTime)
 {
 	GuiComponent::update(deltaTime);
 
-	mStatsElapsed += deltaTime;
-	if (mPage == 3 && mStatsElapsed > 250.0f)
-	{
-		mStatsElapsed = 0.0f;
+	const EsRenderDemoUpdate action = es_render_demo_update(mState, deltaTime);
+	if (action.pageChanged)
+		relayout();
+	if (action.statsChanged)
 		updateStats();
-	}
-
-	mSettled += deltaTime;
-
-	if (mCaptureDir.empty())
+	if (action.quit)
 	{
-		if (mSettled > 9000.0f)
-			setPage((mPage + 1) % PAGE_COUNT);
-	}
-	else if (!mCaptured && !mCapturePending && mSettled > 700.0f)
-	{
-		mCapturePending = true;
-	}
-	else if (mCaptured && mSettled > 450.0f)
-	{
-		if (mPage + 1 < PAGE_COUNT)
-			setPage(mPage + 1);
-		else
-		{
-			SDL_Event quit;
-			quit.type = SDL_EVENT_QUIT;
-			SDL_PushEvent(&quit);
-		}
+		SDL_Event quit;
+		quit.type = SDL_EVENT_QUIT;
+		SDL_PushEvent(&quit);
 	}
 
 	Renderer::invalidateFrame();
@@ -275,8 +172,9 @@ void GuiRenderDemo::render(const Transform4x4f& parentTrans)
 
 	const int width = Renderer::getScreenWidth();
 	const int height = Renderer::getScreenHeight();
+	const int page = es_render_demo_page(mState);
 
-	if (mPage == 2)
+	if (page == 2)
 	{
 		// Paint a colourful abstract backdrop, then blur it. This makes the
 		// effect visible even when the theme behind the demo is dark or has
@@ -306,10 +204,10 @@ void GuiRenderDemo::render(const Transform4x4f& parentTrans)
 
 	GuiComponent::renderChildren(trans);
 
-	if (mCapturePending && !Renderer::isFrameProbeActive())
+	if (es_render_demo_capture_pending(mState) && !Renderer::isFrameProbeActive())
 	{
-		const char* pageName = (mPage >= 0 && mPage < PAGE_COUNT) ? PAGE_NAMES[mPage] : "unknown";
-		const std::string name = std::string("page-") + std::to_string(mPage + 1) + "-" + pageName + ".png";
+		std::string name;
+		es_render_demo_capture_name(page, &name, append);
 		const std::string path = Utils::FileSystem::combine(mCaptureDir, name);
 
 		if (Renderer::saveScreenShot(path))
@@ -317,8 +215,6 @@ void GuiRenderDemo::render(const Transform4x4f& parentTrans)
 		else
 			LOG(LogError) << "RenderDemo: could not write " << path;
 
-		mCapturePending = false;
-		mCaptured = true;
-		mSettled = 0.0f;
+		es_render_demo_captured(mState);
 	}
 }
