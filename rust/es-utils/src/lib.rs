@@ -40,6 +40,7 @@ pub mod component;
 pub mod component_state;
 pub mod config;
 pub mod crc32;
+pub mod date_time;
 pub mod decorations;
 pub mod desktop_sound;
 pub mod details_motion;

@@ -1657,6 +1657,14 @@ if(ES_TESTS)
     target_link_libraries(es-rust-post-process-shader-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-post-process-shader-parity-tests COMMAND es-rust-post-process-shader-parity-tests)
 
+    add_executable(es-rust-date-time-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/date_time_parity_tests.cpp)
+    target_include_directories(es-rust-date-time-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-date-time-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-date-time-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-date-time-parity-tests COMMAND es-rust-date-time-parity-tests)
+
     add_executable(es-rust-status-icons-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/status_icons_parity_tests.cpp)
     target_include_directories(es-rust-status-icons-parity-tests PRIVATE

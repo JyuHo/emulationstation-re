@@ -6,6 +6,7 @@
 #include "TextComponent.h"
 
 class ThemeData;
+struct EsDateTimeComponent;
 
 // Used to display date times.
 class DateTimeComponent : public TextComponent
@@ -14,6 +15,7 @@ public:
 	DateTimeComponent(Window* window);
 	DateTimeComponent(Window* window, const std::string& text, const std::shared_ptr<Font>& font, unsigned int color = 0x000000FF, Alignment align = ALIGN_LEFT,
 		Vector3f pos = Vector3f::Zero(), Vector2f size = Vector2f::Zero(), unsigned int bgcolor = 0x00000000);
+	~DateTimeComponent() override;
 
 	std::string getThemeTypeName() override { return "datetime"; }
 
@@ -30,12 +32,8 @@ public:
 protected:
 	void onTextChanged() override;
 
-private:
-	std::string getDisplayString() const;
-
-	Utils::Time::DateTime mTime;
-	std::string mFormat;
-	bool mDisplayRelative;
+  private:
+	EsDateTimeComponent* mState;
 };
 
 #endif // ES_CORE_COMPONENTS_DATE_TIME_COMPONENT_H
