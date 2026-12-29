@@ -10,11 +10,15 @@
 #include "ThemeData.h"
 #include "Window.h"
 #include "es_rust.h"
+#include "guis/RommPageText.h"
 #include "renderers/Renderer.h"
+#include "utils/RustText.h"
 
 #include <chrono>
 #include <memory>
 #include <vector>
+
+using Utils::RustText::view;
 
 GuiRommPairing::GuiRommPairing(Window* window, const Romm::RommConfig& config, const std::function<void(bool)>& onClose)
 	: GuiComponent(window), mBackground(window, ":/frame.png"), mGrid(window, Vector2i(1, 4)),
@@ -126,10 +130,12 @@ void GuiRommPairing::threadPairing()
 
 	if (state == EsRommPairing::Paired)
 		setPhase(Phase::APPROVED);
-	else if (state == EsRommPairing::Denied)
-		setPhase(Phase::FAILED, _("THE PAIRING REQUEST WAS DENIED"));
 	else
-		setPhase(Phase::FAILED, state == EsRommPairing::Failed ? error : _("THE PAIRING CODE EXPIRED"));
+	{
+		std::string message;
+		es_romm_pairing_failure(state, view(error), &message, appendRommText);
+		setPhase(Phase::FAILED, message);
+	}
 }
 
 void GuiRommPairing::update(int deltaTime)
@@ -154,11 +160,13 @@ void GuiRommPairing::update(int deltaTime)
 	{
 	case Phase::WAITING:
 		// RomM's pairing page takes the code from the link only: the one the QR code holds
-		mQrCode->setText(verificationUrl);
-		mMessage->setText(
-			_("SCAN THE CODE WITH YOUR PHONE, OR OPEN") + "\n" + verificationUrl + "\n" +
-			_("WAITING FOR APPROVAL..."));
-		break;
+		{
+			mQrCode->setText(verificationUrl);
+			std::string message;
+			es_romm_pairing_waiting(view(verificationUrl), &message, appendRommText);
+			mMessage->setText(message);
+			break;
+		}
 
 	case Phase::APPROVED:
 	{
@@ -174,9 +182,13 @@ void GuiRommPairing::update(int deltaTime)
 	}
 
 	case Phase::FAILED:
+	{
 		mQrCode->setText("");
-		mMessage->setText(_("PAIRING FAILED") + "\n" + error);
+		std::string message;
+		es_romm_pairing_failed(view(error), &message, appendRommText);
+		mMessage->setText(message);
 		break;
+	}
 
 	default:
 		break;

@@ -184,6 +184,7 @@ pub mod romm_media_cache;
 pub mod romm_medias;
 pub mod romm_packages;
 pub mod romm_page;
+pub mod romm_pages;
 pub mod romm_platforms;
 mod romm_platforms_data;
 pub mod romm_record;
