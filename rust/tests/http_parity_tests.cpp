@@ -225,7 +225,7 @@ namespace
 	void testFailures(const std::string& site, const fs::path& folder)
 	{
 		HttpReqOptions options;
-		for (const char* url : { "", "http://", "nothing://here", "http://127.0.0.1:1/x", "http://not a host/", "file:///etc/hostname/none" })
+		for (const char* url : { "", "https://", "nothing://here", "http://127.0.0.1:1/x", "https://not a host/", "file:///etc/hostname/none" })
 			CHECK(compare(url, options, folder).status == HttpReq::REQ_IO_ERROR, url);
 
 		answer = { 200, std::string(300000, 'x'), {} };
