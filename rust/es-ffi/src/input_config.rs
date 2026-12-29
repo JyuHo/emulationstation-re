@@ -319,7 +319,7 @@ struct Parts<'a> {
 
 /// # Safety
 /// The pointers of `callbacks` are valid for the time of the call.
-unsafe fn parts<'a>(callbacks: &'a Callbacks) -> Parts<'a> {
+unsafe fn parts(callbacks: &Callbacks) -> Parts<'_> {
     // SAFETY: guaranteed by the caller
     let host = unsafe { &*callbacks.host };
     // SAFETY: guaranteed by the caller
