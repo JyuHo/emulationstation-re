@@ -6,25 +6,28 @@
 #include "HttpReq.h"
 #include "Log.h"
 #include "SystemConf.h"
+#include "es_rust.h"
 #include "scrapers/ScraperKeys.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 
 #include <string>
 
-std::string GameInfoAndUserProgress::getImageUrl(const std::string& image)
-{
-	if (image.empty())
-		return "http://i.retroachievements.org" + ImageIcon;
+using Utils::RustText::append;
+using Utils::RustText::view;
 
-	return "http://i.retroachievements.org" + image;
+std::string GameInfoAndUserProgress::getImageUrl(const std::string& image) const
+{
+	std::string url;
+	es_ra_image_url(view(image), view(ImageIcon), &url, append);
+	return url;
 }
 
 std::string Achievement::getBadgeUrl()
 {
-	if (!DateEarned.empty() || !DateEarnedHardcore.empty())
-		return "http://i.retroachievements.org/Badge/" + BadgeName + ".png";
-
-	return "http://i.retroachievements.org/Badge/" + BadgeName + "_lock.png";
+	std::string url;
+	es_ra_badge_url(view(BadgeName), es_ra_is_unlocked(view(DateEarned), view(DateEarnedHardcore)), &url, append);
+	return url;
 }
 
 // The API returns the achievements as an object keyed by id: every field is copied, the earned ones

@@ -13,29 +13,47 @@
 #include "GuiGameAchievements.h"
 #include "SystemData.h"
 #include "FileData.h"
+#include "es_rust_achievements_page.h"
+#include "utils/RustText.h"
 
 #include <string>
 #include "LocaleES.h"
+
+using Utils::RustText::append;
+using Utils::RustText::text;
+using Utils::RustText::view;
+
+namespace
+{
+	void appendAchievementsText(void* out, EsRowLabel piece)
+	{
+		const std::string words = text(piece.text);
+		static_cast<std::string*>(out)->append(piece.isTranslated ? _(words.c_str()) : words);
+	}
+
+	std::string overviewTitle(const std::string& username)
+	{
+		std::string title;
+		es_ra_summary_title(view(username), &title, appendAchievementsText);
+		return title;
+	}
+}   // namespace
 
 // The summary comes from the network, so it is fetched on the loading screen: a failure becomes a
 // message box, a success the list itself.
 void GuiRetroAchievements::show(Window* window)
 {
-	window->pushGui(new GuiLoading<RetroAchievementInfo>(window, _("PLEASE WAIT"), 
-		[](auto gui)
-		{
+	window->pushGui(new GuiLoading<RetroAchievementInfo>(window, _("PLEASE WAIT"), [](auto gui)
+	    {
 			auto summary = RetroAchievements::getUserSummary();
-			return RetroAchievements::toRetroAchivementInfo(summary);
-		}, 
-		[window](RetroAchievementInfo ra)
-		{
+			return RetroAchievements::toRetroAchivementInfo(summary); }, [window](const RetroAchievementInfo& ra)
+	    {
 			if (ra.username.empty() && !ra.error.empty())
 				window->pushGui(new GuiMsgBox(window, _("AN ERROR OCCURRED") + "\r\n" + ra.error, _("OK")));
 			else if (ra.username.empty())
 				window->pushGui(new GuiMsgBox(window, _("AN ERROR OCCURRED"), _("OK")));
 			else
-				window->pushGui(new GuiRetroAchievements(window, ra));
-		}));
+				window->pushGui(new GuiRetroAchievements(window, ra)); }));
 }
 
 // Completion bar shared by the rows: the softcore part is drawn under the hardcore one, so a game
@@ -109,15 +127,17 @@ public:
 
 	  auto theme = ThemeData::getMenuTheme();
 
+	  const EsRaEntryLook look = es_ra_entry_look(mFileData != nullptr, view(mGameInfo.badge));
+
 	  std::map<std::string, std::string> sysMap;
 	  sysMap["name"] = mFileData ? mFileData->getName() : mGameInfo.name;
 	  sysMap["consoleName"] = mFileData ? mFileData->getSourceFileData()->getSystem()->getFullName() : mGameInfo.consoleName;
-	  sysMap["badge"] = mGameInfo.badge.empty() ? ":/cartridge.svg" : mGameInfo.badge;
+	  sysMap["badge"] = text(look.badge);
 	  sysMap["wonAchievementsSoftcore"] = std::to_string(mGameInfo.wonAchievementsSoftcore);
 	  sysMap["wonAchievementsHardcore"] = std::to_string(mGameInfo.wonAchievementsHardcore);
 	  sysMap["totalAchievements"] = std::to_string(mGameInfo.totalAchievements);
-	  sysMap["activeOpacity"] = mFileData == nullptr ? "0.6" : "1";
-	  sysMap["extraOpacity"] = mFileData == nullptr ? "0.3" : "0.7";
+	  sysMap["activeOpacity"] = text(look.activeOpacity);
+	  sysMap["extraOpacity"] = text(look.extraOpacity);
 
 	  auto templ = new CarouselItemTemplate("template", mWindow);
 	  templ->loadFromString(R"=====(
@@ -160,17 +180,15 @@ public:
 	  mImage = std::make_shared<WebImageComponent>(mWindow);
 	  setEntry(mImage, Vector2i(0, 0), false, false, Vector2i(1, 4));
 
-	  std::string desc;   // = mGameInfo.points + " points";
-
-	  if (mGameInfo.scoreHardcore != mGameInfo.scoreSoftcore || mGameInfo.scoreHardcore == 0)
-		  desc = Utils::String::format(_("%d of %d softcore points").c_str(), mGameInfo.scoreSoftcore, mGameInfo.possibleScore);
-
-	  if (mGameInfo.scoreHardcore != 0)
+	  const EsRaEntryPoints points = es_ra_entry_points(mGameInfo.scoreSoftcore, mGameInfo.scoreHardcore, mGameInfo.possibleScore);
+	  std::string desc;
+	  if (points.hasSoftcore)
+		  desc = Utils::String::format(_("%d of %d softcore points").c_str(), points.softcore, points.softcorePossible);
+	  if (points.hasHardcore)
 	  {
 		  if (!desc.empty())
-			  desc = desc + " - ";
-
-		  desc = desc + Utils::String::format(_("%d of %d hardcore points").c_str(), mGameInfo.scoreHardcore, mGameInfo.possibleScore);
+			  desc += " - ";
+		  desc += Utils::String::format(_("%d of %d hardcore points").c_str(), points.hardcore, points.hardcorePossible);
 	  }
 
 	  // "42 of 75 softcore points"
@@ -200,9 +218,9 @@ public:
 	  setColWidthPerc(3, 0.25f);
 
 	  mImage->setMaxSize(place.picture, place.picture);
-	  mImage->setImage(ra.badge.empty() ? ":/cartridge.svg" : ra.badge);
+	  mImage->setImage(text(look.badge));
 
-	  if (mFileData == nullptr)
+	  if (look.isDimmed)
 	  {
 		  mImage->setColorShift(0x80808080);
 		  mImage->setOpacity(120);
@@ -259,8 +277,8 @@ private:
 
 // The subtitle repeats the point totals under the title, the games become rows of the settings
 // list, and the "x" action of a row opens its achievements.
-GuiRetroAchievements::GuiRetroAchievements(Window* window, RetroAchievementInfo ra) : 
-	GuiSettings(window, _("RETROACHIEVEMENTS") + " - " + ra.username, "", nullptr)
+GuiRetroAchievements::GuiRetroAchievements(Window* window, const RetroAchievementInfo& ra)
+    : GuiSettings(window, overviewTitle(ra.username), "", nullptr)
 {
 	// Required for WebImageComponent
 	setUpdateType(ComponentListFlags::UPDATE_ALWAYS);
@@ -271,11 +289,8 @@ GuiRetroAchievements::GuiRetroAchievements(Window* window, RetroAchievementInfo 
 		return;
 	}
 
-	auto txt = _("Softcore points") + ":\t" + ra.softpoints; 
-	txt += "\r\n" + _("Points (hardcore)") + ":\t" + ra.points;
-	if (!ra.rank.empty())
-		txt += "\r\n" + _("Rank") + ":\t" + ra.rank;
-
+	std::string txt;
+	es_ra_summary_subtitle(view(ra.softpoints), view(ra.points), view(ra.rank), &txt, appendAchievementsText);
 	setSubTitle(txt);
 
 	if (!ra.userpic.empty())

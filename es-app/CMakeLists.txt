@@ -504,6 +504,8 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsRunningGame.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsUser.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsInfo.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsInfoOutput.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsInfoRust.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsHashTable.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsHashLibrary.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsAccount.cpp
