@@ -253,7 +253,10 @@ pub unsafe extern "C" fn es_romm_switches_with_state(
     // SAFETY: guaranteed by the caller
     let states: Vec<(&[u8], bool)> = states
         .iter()
-        .map(|state| (unsafe { state.key.get() }, state.is_on))
+        .map(|state| {
+            // SAFETY: guaranteed by the caller
+            (unsafe { state.key.get() }, state.is_on)
+        })
         .collect();
     for key in page::switches_with_state(&keys, &states, wanted) {
         // SAFETY: guaranteed by the caller
