@@ -1,6 +1,7 @@
 #include "guis/GuiInputConfig.h"
 
 #include "components/ComponentList.h"
+#include "components/ImageComponent.h"
 #include "components/TextComponent.h"
 #include "InputManager.h"
 #include "Log.h"
@@ -11,9 +12,7 @@
 #include "LocaleES.h"
 
 // Builds the scrollable list of inputs to configure and wires each row's input
-// handler. The handler distinguishes "select row" from "capture input" and keeps
-// alternate axis events so a trigger reported as a button and an axis is mapped
-// consistently. Row labels are refreshed through the mappers in the main file.
+// handler. The capture rules live in Rust: rust/es-utils/src/input_config.rs
 void GuiInputConfig::setupInputList()
 {
 	auto theme = ThemeData::getMenuTheme();   // NOLINT
@@ -40,84 +39,12 @@ void GuiInputConfig::setupInputList()
 		row.addElement(text, true);
 
 		auto mapping = std::make_shared<TextComponent>(mWindow, _("-NOT DEFINED-"), theme->Text.font, theme->TextSmall.color, ALIGN_RIGHT);
-		setNotDefined(mapping);   // overrides text and color set above
 		row.addElement(mapping, true);
 		mMappings.push_back(mapping);
 
-		row.input_handler = [this, i, mapping](InputConfig* config, Input input) -> bool
+		row.input_handler = [this, i](InputConfig* config, Input input) -> bool
 		{
-			// ignore input not from our target device
-			if (config != mTargetConfig)
-				return false;
-
-			// if we're not configuring, start configuring when A is pressed
-			if (!mConfiguringRow)
-			{
-				if (config->isMappedTo(BUTTON_OK, input) && input.value)
-				{
-					mList->stopScrolling();
-					mConfiguringRow = true;
-					setPress(mapping);
-					return true;
-				}
-
-				// we're not configuring and they didn't press A to start, so ignore this
-				return false;
-			}
-
-			if (mHoldingInput)
-				mAllInputs.push_back(input);
-
-			// filter for input quirks specific to Sony DualShock 3
-			if (filterTrigger(input, config))
-				return false;
-
-			// we are configuring, the button is unpressed or the axis is relaxed
-			if (input.value != 0)
-			{
-				// input down
-				// if we're already holding something, ignore this, otherwise plan to map this input
-				if (mHoldingInput)
-					return true;
-
-				mHoldingInput = true;
-				mHeldInput = input;
-				mHeldTime = 0;
-				mHeldInputId = i;
-
-				mAllInputs.clear();
-				mAllInputs.push_back(input);
-
-				return true;
-			}
-			else
-			{
-				// input up
-				// make sure we were holding something and we let go of what we were previously holding
-				if (!mHoldingInput || mHeldInput.device != input.device || mHeldInput.id != input.id || mHeldInput.type != input.type)
-					return true;
-
-				mHoldingInput = false;
-
-				if (mHeldInput.type == InputType::TYPE_BUTTON)
-				{
-					auto altAxis = mAllInputs.where([&](auto x)
-					    { return x.device == mHeldInput.device && x.type == InputType::TYPE_AXIS; });
-					if (altAxis.size() >= 2)
-					{
-						auto groups = altAxis.groupBy([](auto x)
-						    { return x.id; });
-						if (groups.size() == 1)
-							mHeldInput = altAxis[0];
-					}
-				}
-
-				if (assign(mHeldInput, i))
-					rowDone();   // if successful, move cursor/stop configuring - if not, we'll just try again
-
-				mAllInputs.clear();
-				return true;
-			}
+			return handleRowInput(i, config, input);
 		};
 
 		mList->addRow(row);

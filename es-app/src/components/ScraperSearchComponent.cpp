@@ -10,6 +10,7 @@
 #include "components/TextComponent.h"
 #include "components/WebImageComponent.h"
 #include "LocaleES.h"
+#include "es_rust_scraper_search.h"
 #include "resources/Font.h"
 #include "utils/StringUtil.h"
 
@@ -18,7 +19,7 @@
 ScraperSearchComponent::ScraperSearchComponent(Window* window) : GuiComponent(window),
 	mGrid(window, Vector2i(5, 5)), mBusyAnim(window)
 {
-	mInfoPaneCursor = -1;
+	mState = es_scraper_search_new();
 
 	auto theme = ThemeData::getMenuTheme();
 	auto font = theme->TextSmall.font; // this gets replaced in onSizeChanged() so its just a placeholder
@@ -28,8 +29,6 @@ ScraperSearchComponent::ScraperSearchComponent(Window* window) : GuiComponent(wi
 	mBusyAnim.setText(_("Searching"));
 
 	addChild(&mGrid);
-
-	mBlockAccept = false;
 
 	// left spacer (empty component, needed for borders)
 	mGrid.setEntry(std::make_shared<GuiComponent>(mWindow), Vector2i(1, 0), false, false, Vector2i(1, 6), GridFlags::BORDER_TOP);
@@ -85,7 +84,8 @@ ScraperSearchComponent::ScraperSearchComponent(Window* window) : GuiComponent(wi
 	mGrid.setEntry(mMD_Grid, Vector2i(EsLocale::isRTL() ? 2 : 3, 1), false, false);
 
 	mResultList = std::make_shared<ComponentList>(mWindow);
-	mResultList->setCursorChangedCallback([this](CursorState state) { if (!mBlockAccept && state == CURSOR_STOPPED) updateInfoPane(); });
+	mResultList->setCursorChangedCallback([this](CursorState state)
+	    { if (!es_scraper_search_is_blocked(mState) && state == CURSOR_STOPPED) updateInfoPane(); });
 
 	updateViewStyle();
 }
@@ -94,6 +94,8 @@ ScraperSearchComponent::~ScraperSearchComponent()
 {
 	for (auto scrapper : mScrapEngines)
 		delete scrapper;
+
+	es_scraper_search_free(mState);
 }
 
 void ScraperSearchComponent::onSizeChanged()
@@ -189,22 +191,17 @@ void ScraperSearchComponent::updateViewStyle()
 
 bool ScraperSearchComponent::input(InputConfig* config, Input input)
 {
-	if (config->isMappedTo(BUTTON_BACK, input) && input.value != 0)
+	const bool isBackDown = config->isMappedTo(BUTTON_BACK, input) && input.value != 0;
+	if (es_scraper_search_input(mState, isBackDown, false) == EsScraperSearchInputAction::StopAndDone)
 	{
-		if (mBlockAccept && !mMDResolveHandle)
-		{
-			stop();
-			onSearchDone();
-
-			return true;
-		}
+		stop();
+		onSearchDone();
+		return true;
 	}
 
-	if (config->isMappedTo(BUTTON_OK, input) && input.value != 0)
-	{
-		if (mBlockAccept)
-			return true;
-	}
+	const bool isOkDown = config->isMappedTo(BUTTON_OK, input) && input.value != 0;
+	if (es_scraper_search_input(mState, isBackDown, isOkDown) == EsScraperSearchInputAction::Consume)
+		return true;
 
 	return GuiComponent::input(config, input);
 }
@@ -215,7 +212,7 @@ void ScraperSearchComponent::render(const Transform4x4f& parentTrans)
 
 	renderChildren(trans);
 
-	if (mBlockAccept)
+	if (es_scraper_search_is_blocked(mState))
 	{
 		Renderer::setMatrix(trans);
 		Renderer::drawRect(0.0f, 0.0f, mSize.x(), mSize.y(), 0x00000011, 0x00000011);

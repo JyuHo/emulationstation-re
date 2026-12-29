@@ -6,18 +6,24 @@
 #include "components/ScraperSearchComponent.h"
 
 #include "components/ComponentList.h"
-#include "components/DateTimeEditComponent.h"
-#include "components/ImageComponent.h"
-#include "components/RatingComponent.h"
 #include "components/TextComponent.h"
-#include "components/WebImageComponent.h"
-
+#include "es_rust_scraper_search.h"
 #include "LocaleES.h"
 #include "Settings.h"
+#include "utils/RustText.h"
+#include "utils/RustTexts.h"
 
-#include <algorithm>
 #include <exception>
 #include <string>
+
+namespace
+{
+	void appendLabel(std::string& text, EsRowLabel piece)
+	{
+		const std::string value = Utils::RustText::text(piece.text);
+		text += piece.isTranslated ? _(value.c_str()) : value;
+	}
+}   // namespace
 
 ScraperAsyncRequestsBuilder::ScraperAsyncRequestsBuilder(Scraper* scraper, ScraperSearch* ss)
 {
@@ -82,9 +88,8 @@ void ScraperSearchComponent::search(const ScraperSearchParams& params)
 		pair.second->setVisible(false);
 	}
 
-	mInfoPaneCursor = -1;
 	mInitialSearch = params;
-	mBlockAccept = true;
+	es_scraper_search_begin(mState);
 
 	for (auto scrapper : mScrapEngines)
 		delete scrapper;
@@ -95,77 +100,63 @@ void ScraperSearchComponent::search(const ScraperSearchParams& params)
 	mMDResolveHandle.reset();
 	updateInfoPane();
 
-	auto excludedScrapers = Utils::String::split(Settings::getInstance()->getString("DisabledManualScrapers"), ';');
-
-	for (const auto& scraperName : Scraper::getScraperList())
+	const std::vector<std::string> registry = Scraper::getScraperList();
+	const std::vector<EsText> registryViews = Utils::RustText::views(registry);
+	std::vector<uint8_t> supported;
+	supported.reserve(registry.size());
+	for (const std::string& scraperName : registry)
 	{
-		auto scraper = Scraper::getScraper(scraperName);
-		if (scraper == nullptr || !scraper->isSupportedPlatform(params.system))
-			continue;
-
-		if (std::find(excludedScrapers.cbegin(), excludedScrapers.cend(), scraperName) != excludedScrapers.cend())
-			continue;
-
-		ScraperSearch* ss = new ScraperSearch();
-		ss->name = scraperName;
-		ss->params = params;
-		ss->params.isManualScrape = true;
-		if (params.nameOverride.empty())
-			ss->searchHandle = std::make_unique<ScraperAsyncRequestsBuilder>(scraper, ss);
-		else
-			ss->searchHandle = scraper->search(ss->params);
-
-		mScrapEngines.push_back(ss);
+		Scraper* scraper = Scraper::getScraper(scraperName);
+		supported.push_back(scraper != nullptr && scraper->isSupportedPlatform(params.system) ? 1 : 0);
 	}
 
-	if (mScrapEngines.size() == 0)
+	const std::string excluded = Settings::getInstance()->getString("DisabledManualScrapers");
+	const std::string configured = Settings::getInstance()->getString("Scraper");
+	Scraper* configuredScraper = Scraper::getScraper(configured);
+
+	struct StartContext
 	{
-		std::string scraperName = Settings::getInstance()->getString("Scraper");
-		auto scraper = Scraper::getScraper(scraperName);
+		ScraperSearchComponent* component;
+	};
+	StartContext context = { this };
+	const EsScraperSearchSources sources = { { registryViews.data(), registryViews.size() },
+		supported.data(), Utils::RustText::view(excluded), Utils::RustText::view(configured),
+		configuredScraper != nullptr,
+		configuredScraper != nullptr && configuredScraper->isSupportedPlatform(params.system),
+		Utils::RustText::view(params.nameOverride), params.isManualScrape };
 
+	es_scraper_search_choose(mState, &sources, &context, [](void* context, const EsScraperSearchStart* start)
+	    {
+		ScraperSearchComponent* self = static_cast<StartContext*>(context)->component;
+		const std::string name = Utils::RustText::text(start->name);
+		Scraper* scraper = Scraper::getScraper(name);
 		ScraperSearch* ss = new ScraperSearch();
-		ss->name = scraperName;
-		ss->params = params;
+		ss->name = name;
+		ss->params = self->mInitialSearch;
 		ss->params.isManualScrape = true;
-
-		if (params.nameOverride.empty() && scraper != nullptr && scraper->isSupportedPlatform(params.system))
-			ss->searchHandle = std::make_unique<ScraperAsyncRequestsBuilder>(scraper, ss);
-		else
-			ss->searchHandle = Scraper::getScraper(ss->name)->search(params);
-
-		mScrapEngines.push_back(ss);
-	}
+		if (scraper != nullptr)
+		{
+			if (start->kind == EsScraperSearchStartKind::AsyncBuilder)
+				ss->searchHandle = std::make_unique<ScraperAsyncRequestsBuilder>(scraper, ss);
+			else
+			{
+				ScraperSearchParams query = ss->params;
+				query.isManualScrape = start->queryIsManualScrape;
+				ss->searchHandle = scraper->search(query);
+			}
+		}
+		self->mScrapEngines.push_back(ss);
+		return ss->searchHandle != nullptr; });
 
 	updateBusyAnim();
 }
 
 void ScraperSearchComponent::updateBusyAnim()
 {
-#define CHECKED _U("\uF046 ")
-#define UNCHECKED _U("\uF096 ")
-#define FAILED _U("\uF071 ")
-
-	std::string engineNames;
-	for (auto engine : mScrapEngines)
-	{
-		if (!engineNames.empty())
-			engineNames += "\r\n";
-
-		if (engine->searchHandle != nullptr)
-			engineNames += UNCHECKED + engine->name;
-		else
-		{
-			if (engine->error.empty())
-				engineNames += CHECKED + engine->name;
-			else
-			{
-				engineNames += FAILED + engine->name;
-				engineNames += " : " + engine->error;
-			}
-		}
-	}
-
-	mBusyAnim.setText(_("Searching") + "\r\n" + engineNames);
+	std::string text;
+	es_scraper_search_busy_text(mState, &text, [](void* context, EsRowLabel piece)
+	    { appendLabel(*static_cast<std::string*>(context), piece); });
+	mBusyAnim.setText(text);
 }
 
 void ScraperSearchComponent::stop()
@@ -174,5 +165,5 @@ void ScraperSearchComponent::stop()
 		engine->searchHandle.reset();
 
 	mMDResolveHandle.reset();
-	mBlockAccept = false;
+	es_scraper_search_stop(mState);
 }

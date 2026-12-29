@@ -4,10 +4,13 @@
 
 #include "GuiComponent.h"
 
+struct EsScrollable;
+
 class ScrollableContainer : public GuiComponent
 {
 public:
 	ScrollableContainer(Window* window);
+	~ScrollableContainer() override;
 
 	void setAutoScroll(bool autoScroll);
 	void reset();
@@ -16,15 +19,7 @@ public:
 	void render(const Transform4x4f& parentTrans) override;
 
 private:
-	Vector2f getContentSize();
-
-	Vector2f mScrollPos;
-	Vector2f mScrollDir;
-	int mAutoScrollDelay; // ms to wait before starting to autoscroll
-	int mAutoScrollSpeed; // ms to wait before scrolling down by mScrollDir
-	int mAutoScrollAccumulator;
-	bool mAtEnd;
-	int mAutoScrollResetAccumulator;
+  EsScrollable* mState;
 };
 
 #endif // ES_CORE_COMPONENTS_SCROLLABLE_CONTAINER_H

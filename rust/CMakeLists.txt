@@ -1664,6 +1664,48 @@ if(ES_TESTS)
     target_link_libraries(es-rust-date-time-parity-tests PRIVATE es-rust)
     target_compile_options(es-rust-date-time-parity-tests PRIVATE -ffp-contract=off)
     add_test(NAME es-rust-date-time-parity-tests COMMAND es-rust-date-time-parity-tests)
+    add_executable(es-rust-scrollable-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/scrollable_parity_tests.cpp)
+    target_include_directories(es-rust-scrollable-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+    target_link_libraries(es-rust-scrollable-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-scrollable-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-scrollable-parity-tests COMMAND es-rust-scrollable-parity-tests)
+
+    add_executable(es-rust-multi-line-entry-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/multi_line_entry_parity_tests.cpp)
+    target_include_directories(es-rust-multi-line-entry-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-multi-line-entry-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-multi-line-entry-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-multi-line-entry-parity-tests COMMAND es-rust-multi-line-entry-parity-tests)
+    add_executable(es-rust-detect-device-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/detect_device_parity_tests.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-detect-device-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-detect-device-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-detect-device-parity-tests COMMAND es-rust-detect-device-parity-tests)
+
+    add_executable(es-rust-input-config-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/input_config_parity_tests.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-input-config-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-input-config-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-input-config-parity-tests COMMAND es-rust-input-config-parity-tests)
+    add_executable(es-rust-option-list-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/option_list_parity_tests.cpp)
+    target_include_directories(es-rust-option-list-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-option-list-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-option-list-parity-tests COMMAND es-rust-option-list-parity-tests)
+    add_executable(es-rust-scraper-search-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/scraper_search_parity_tests.cpp)
+    target_include_directories(es-rust-scraper-search-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-scraper-search-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-scraper-search-parity-tests COMMAND es-rust-scraper-search-parity-tests)
 
     add_executable(es-rust-status-icons-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/status_icons_parity_tests.cpp)

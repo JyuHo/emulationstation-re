@@ -24,6 +24,8 @@ public:
 	std::string error;
 };
 
+struct EsScraperSearch;
+
 class ScraperSearchComponent : public GuiComponent
 {
 public:
@@ -106,9 +108,14 @@ private:
 	ScraperSearchParams mInitialSearch;
 	std::vector<ScraperSearch*> mScrapEngines;
 
-	int	 mInfoPaneCursor;
-	bool mBlockAccept;
+	EsScraperSearch* mState;
+	friend struct ScraperSearchUpdateHost;
+};
 
+struct ScraperSearchUpdateHost
+{
+	static void returnResult(ScraperSearchComponent& self, ScraperSearchResult result);
+	static void update(ScraperSearchComponent& self, int deltaTime);
 };
 
 #endif // ES_APP_COMPONENTS_SCRAPER_SEARCH_COMPONENT_H
