@@ -24,8 +24,12 @@ The packages also install a desktop entry and icon, so ES-RE appears in the appl
 
 On Windows, run `EmulationStation-RE-<version>-setup.exe`. It installs everything in `C:\ES-RE` without
 administrator rights; the installer lets you choose another folder and the folders of the games, BIOS and
-saves. Emulators, games and settings stay in that folder. The installer also offers Microsoft Visual C++ when
-it is missing.
+saves. Emulators, games and settings stay in that folder. A checked task also offers the dependencies that many
+emulators need: Microsoft DirectX End-User Runtime (June 2010) and the Microsoft Visual C++ 2010, 2012, 2013
+and 2015-2022 redistributables for x86 and x64. Only missing packages are downloaded, their Microsoft signature
+is checked, and they are installed silently after a single permission request. Unticking that task, or a failed
+download or installation, does not stop EmulationStation from being installed; EmulationStation can still offer
+Visual C++ again for emulators that need it.
 
 When ES was installed from one of these packages, **Updates & downloads > Check for updates**
 compares it with the latest release of the chosen channel (its `latest.json`) and installs the new package:

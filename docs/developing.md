@@ -119,7 +119,11 @@ uninstallation), from PowerShell in the repository root:
 .github\scripts\try-installer.ps1 (Get-ChildItem installer\*.exe).FullName
 ```
 
-The workflow uploads the result as the `windows-installer` artifact and tries it the same way.
+The workflow uploads the result as the `windows-installer` artifact and tries it the same way. The test passes
+`/TASKS=desktopicon`, so the dependencies task is not selected: it checks in `setup.log` that the installer
+detects DirectX and each Visual C++ runtime, and that uninstalling leaves the system runtimes untouched.
+`packaging/windows/install-dependencies.ps1` is the single elevated helper that installs the packages that
+were downloaded and verified by `installer.iss`.
 
 ## CMake options
 
