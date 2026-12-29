@@ -1664,6 +1664,21 @@ if(ES_TESTS)
     target_link_libraries(es-rust-date-time-parity-tests PRIVATE es-rust)
     target_compile_options(es-rust-date-time-parity-tests PRIVATE -ffp-contract=off)
     add_test(NAME es-rust-date-time-parity-tests COMMAND es-rust-date-time-parity-tests)
+    add_executable(es-rust-scrollable-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/scrollable_parity_tests.cpp)
+    target_include_directories(es-rust-scrollable-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+    target_link_libraries(es-rust-scrollable-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-scrollable-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-scrollable-parity-tests COMMAND es-rust-scrollable-parity-tests)
+
+    add_executable(es-rust-multi-line-entry-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/multi_line_entry_parity_tests.cpp)
+    target_include_directories(es-rust-multi-line-entry-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-multi-line-entry-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-multi-line-entry-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-multi-line-entry-parity-tests COMMAND es-rust-multi-line-entry-parity-tests)
 
     add_executable(es-rust-status-icons-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/status_icons_parity_tests.cpp)

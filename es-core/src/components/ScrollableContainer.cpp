@@ -1,15 +1,19 @@
 #include "components/ScrollableContainer.h"
 
+#include "es_rust_scrollable.h"
 #include "math/Vector2i.h"
 #include "renderers/Renderer.h"
 
-#define AUTO_SCROLL_RESET_DELAY 6000 // ms to reset to top after we reach the bottom
-#define AUTO_SCROLL_DELAY 6000 // ms to wait before we start to scroll
-#define AUTO_SCROLL_SPEED 150 // ms between scrolls
+#include <vector>
 
-ScrollableContainer::ScrollableContainer(Window* window) : GuiComponent(window), 
-	mScrollPos(0, 0), mScrollDir(0, 0), mAutoScrollDelay(0), mAutoScrollSpeed(0), mAutoScrollAccumulator(0), mAtEnd(false), mAutoScrollResetAccumulator(0)
+ScrollableContainer::ScrollableContainer(Window* window)
+    : GuiComponent(window), mState(es_scrollable_new())
 {
+}
+
+ScrollableContainer::~ScrollableContainer()
+{
+	es_scrollable_free(mState);
 }
 
 void ScrollableContainer::render(const Transform4x4f& parentTrans)
@@ -25,7 +29,9 @@ void ScrollableContainer::render(const Transform4x4f& parentTrans)
 
 	Renderer::pushClipRect(rect);
 
-	trans.translate(-Vector3f(mScrollPos.x(), mScrollPos.y(), 0));
+	float scroll[2];
+	es_scrollable_position(mState, scroll);
+	trans.translate(-Vector3f(scroll[0], scroll[1], 0));
 	Renderer::setMatrix(trans);
 
 	GuiComponent::renderChildren(trans);
@@ -35,87 +41,28 @@ void ScrollableContainer::render(const Transform4x4f& parentTrans)
 
 void ScrollableContainer::setAutoScroll(bool autoScroll)
 {
-	if(autoScroll)
-	{
-		mScrollDir = Vector2f(0, 1);
-		mAutoScrollDelay = AUTO_SCROLL_DELAY;
-		mAutoScrollSpeed = AUTO_SCROLL_SPEED;
-		reset();
-	}else{
-		mScrollDir = Vector2f(0, 0);
-		mAutoScrollDelay = 0;
-		mAutoScrollSpeed = 0;
-		mAutoScrollAccumulator = 0;
-	}
+	es_scrollable_set_auto_scroll(mState, autoScroll);
 }
 
 void ScrollableContainer::update(int deltaTime)
 {
-	if(mAutoScrollSpeed != 0)
+	std::vector<EsScrollableChild> list;
+	list.reserve(mChildren.size());
+	for (size_t i = 0; i < mChildren.size(); i++)
 	{
-		mAutoScrollAccumulator += deltaTime;
-
-		//scale speed by our width! more text per line = slower scrolling
-		while(mAutoScrollAccumulator >= mAutoScrollSpeed)
-		{
-			mScrollPos += mScrollDir;
-			mAutoScrollAccumulator -= mAutoScrollSpeed;
-		}
+		const Vector3f position = mChildren.at(i)->getPosition();
+		const Vector2f size = mChildren.at(i)->getSize();
+		list.push_back({ { position.x(), position.y() }, { size.x(), size.y() } });
 	}
 
-	//clip scrolling within bounds
-	if(mScrollPos.x() < 0)
-		mScrollPos[0] = 0;
-	if(mScrollPos.y() < 0)
-		mScrollPos[1] = 0;
-
-	const Vector2f contentSize = getContentSize();
-	if(mScrollPos.x() + getSize().x() > contentSize.x())
-	{
-		mScrollPos[0] = contentSize.x() - getSize().x();
-		mAtEnd = true;
-	}
-
-	if(contentSize.y() < getSize().y())
-	{
-		mScrollPos[1] = 0;
-	}else if(mScrollPos.y() + getSize().y() > contentSize.y())
-	{
-		mScrollPos[1] = contentSize.y() - getSize().y();
-		mAtEnd = true;
-	}
-
-	if(mAtEnd)
-	{
-		mAutoScrollResetAccumulator += deltaTime;
-		if(mAutoScrollResetAccumulator >= AUTO_SCROLL_RESET_DELAY)
-			reset();
-	}
+	const float size[2] = { mSize.x(), mSize.y() };
+	const EsScrollableChildren children = { list.data(), list.size() };
+	es_scrollable_update(mState, deltaTime, size, children);
 
 	GuiComponent::update(deltaTime);
 }
 
-//this should probably return a box to allow for when controls don't start at 0,0
-Vector2f ScrollableContainer::getContentSize()
-{
-	Vector2f max(0, 0);
-	for(unsigned int i = 0; i < mChildren.size(); i++)
-	{
-		Vector2f pos(mChildren.at(i)->getPosition()[0], mChildren.at(i)->getPosition()[1]);
-		Vector2f bottomRight = mChildren.at(i)->getSize() + pos;
-		if(bottomRight.x() > max.x())
-			max.x() = bottomRight.x();
-		if(bottomRight.y() > max.y())
-			max.y() = bottomRight.y();
-	}
-
-	return max;
-}
-
 void ScrollableContainer::reset()
 {
-	mScrollPos = Vector2f(0, 0);
-	mAutoScrollResetAccumulator = 0;
-	mAutoScrollAccumulator = -mAutoScrollDelay + mAutoScrollSpeed;
-	mAtEnd = false;
+	es_scrollable_reset(mState);
 }
