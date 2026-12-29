@@ -7,9 +7,6 @@
 #include "utils/RustText.h"
 #include "utils/StringUtil.h"
 
-#include <algorithm>
-#include <array>
-
 using Utils::RustText::append;
 using Utils::RustText::view;
 
@@ -18,8 +15,6 @@ namespace
 	const char* const CONF_NAME = "global.online.name";
 	const char* const CONF_AVATAR = "global.online.avatar";
 	const char* const CONF_COLOR = "global.online.color";
-
-	constexpr std::array COLORS = { 0x4F74EEFFU, 0xE23B43FFU, 0x1FA89AFFU, 0xF2B84BFFU, 0x8A4FD0FFU, 0x5C6275FFU };
 }   // namespace
 
 std::optional<OnlineProfile> OnlineProfile::load()
@@ -30,8 +25,7 @@ std::optional<OnlineProfile> OnlineProfile::load()
 		return std::nullopt;
 
 	profile.avatar = OnlineAvatar::find(SystemConf::getInstance()->get(CONF_AVATAR));
-	const int color = Utils::String::toInteger(SystemConf::getInstance()->get(CONF_COLOR));
-	profile.color = static_cast<size_t>(std::clamp(color, 0, static_cast<int>(COLORS.size()) - 1));
+	profile.color = es_online_profile_color(Utils::String::toInteger(SystemConf::getInstance()->get(CONF_COLOR)));
 	profile.friendCode = OnlineKey::friendCode(OnlineKey::own());
 	return profile;
 }
@@ -67,12 +61,12 @@ std::string OnlineProfile::avatarFile() const
 
 unsigned int OnlineProfile::background() const
 {
-	return COLORS.at(color);
+	return es_online_profile_background(color);
 }
 
 size_t OnlineProfile::colorCount()
 {
-	return COLORS.size();
+	return es_online_profile_color_count();
 }
 
 std::string OnlineProfile::cleanName(const std::string& typed)

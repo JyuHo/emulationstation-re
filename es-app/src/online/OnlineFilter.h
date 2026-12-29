@@ -6,28 +6,26 @@
 #include <string>
 #include <vector>
 
+struct EsOnlineFilter;
+
 // Shows the games of one genre only, or all of them
 class OnlineFilter
 {
   public:
 	// The genre of each game of the page
 	explicit OnlineFilter(std::vector<std::string> games);
+	~OnlineFilter();
+
+	OnlineFilter(const OnlineFilter&) = delete;
+	OnlineFilter& operator=(const OnlineFilter&) = delete;
 
 	// The first one is "", for all the games. Then those that a game has
-	const std::vector<std::string>& genres() const
-	{
-		return mGenres;
-	}
-	size_t chosen() const
-	{
-		return mChosen;
-	}
+	size_t genreCount() const;
+	std::string genre(size_t index) const;
+	size_t chosen() const;
 
 	// With a single genre there is nothing to choose
-	bool isUseful() const
-	{
-		return mGenres.size() > 2;
-	}
+	bool isUseful() const;
 
 	void choose(size_t genre);
 	size_t next(int step) const;   // after the last one comes the first one
@@ -36,9 +34,7 @@ class OnlineFilter
 	std::vector<size_t> shown() const;
 
   private:
-	std::vector<std::string> mGames;
-	std::vector<std::string> mGenres;
-	size_t mChosen = 0;
+	EsOnlineFilter* mState;
 };
 
 #endif   // ES_APP_ONLINE_ONLINE_FILTER_H

@@ -36,8 +36,6 @@ class GuiOnlineProfile : public OnlinePage
 	void drawCard(OnlineCanvas& canvas);
 	void drawAvatars(OnlineCanvas& canvas);
 	void drawColors(OnlineCanvas& canvas);
-	void moveInAvatars(int x, int y);
-	void moveInColors(int x, int y);
 	void typeName();
 	void openKey();
 	void save();

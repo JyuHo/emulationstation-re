@@ -2,33 +2,17 @@
 
 #include "LocaleES.h"
 #include "Window.h"
+#include "es_rust_online_pages.h"
 #include "guis/GuiLoading.h"
 #include "guis/GuiMsgBox.h"
+#include "guis/SettingsRow.h"
 #include "online/OnlineKey.h"
 #include "online/OnlineKeyboard.h"
+#include "utils/RustText.h"
 #include "versus/VersusServer.h"
 #include "versus/VersusWait.h"
 
-#include <algorithm>
-
-GuiOnlineKey::GuiOnlineKey(Window* window, const std::function<void()>& changed)
-    : OnlinePage(window), mChanged(changed), mKey(OnlineKey::own())
-{
-	mActions.push_back({ _("TYPE MY KEY"), _("You already have a profile on another computer"), [this]
-	    { typeKey(); } });
-	if (!OnlineProfile::load())
-		return;
-	mActions.push_back({ _("REPLACE MY KEY"), _("Somebody else may know it"), [this]
-	    { askToReplace(); } });
-	mActions.push_back({ _("DELETE MY PROFILE"), _("From the server and from this computer"), [this]
-	    { askToDelete(); } });
-}
-
-void GuiOnlineKey::move(int x, int y)
-{
-	const int last = static_cast<int>(mActions.size()) - 1;
-	mCursor = static_cast<size_t>(std::clamp(static_cast<int>(mCursor) + y, 0, last));
-}
+using Utils::RustText::view;
 
 void GuiOnlineKey::choose()
 {
@@ -44,9 +28,10 @@ void GuiOnlineKey::typeKey()
 void GuiOnlineKey::useKey(const std::string& typed)
 {
 	const std::string key = OnlineKey::clean(typed);
-	if (key.empty())
+	const EsOnlineKeyUse decision = es_online_key_use(view(key), view(mKey), OnlineProfile::load().has_value());
+	if (decision == EsOnlineKeyUse::Invalid)
 	{
-		mWindow->pushGui(new GuiMsgBox(mWindow, _("This is not a key. It has 20 letters or digits."), _("OK")));
+		mWindow->pushGui(new GuiMsgBox(mWindow, settingsRowText(es_online_message(EsOnlineMessage::InvalidKey)), _("OK")));
 		return;
 	}
 	const auto use = [this, key]
@@ -55,16 +40,16 @@ void GuiOnlineKey::useKey(const std::string& typed)
 		OnlineKey::change(key);
 		leave();
 	};
-	if (key == mKey || !OnlineProfile::load())   // nothing to lose
+	if (decision == EsOnlineKeyUse::Use)   // nothing to lose
 		use();
 	else
-		mWindow->pushGui(new GuiMsgBox(mWindow, _("The key shown on this page will be replaced. Without a copy of it, its profile is lost. Continue?"), _("YES"), use, _("NO"), nullptr, GuiMsgBoxIcon::ICON_WARNING));
+		mWindow->pushGui(new GuiMsgBox(mWindow, settingsRowText(es_online_message(EsOnlineMessage::ConfirmUseKey)), _("YES"), use, _("NO"), nullptr, GuiMsgBoxIcon::ICON_WARNING));
 }
 
 void GuiOnlineKey::askToDelete()
 {
 	mWindow->pushGui(new GuiMsgBox(
-	    mWindow, _("Your name, your avatar, your friend code and your key will be deleted. This cannot be undone. Continue?"), _("NO"), nullptr, _("YES"), [this]
+	    mWindow, settingsRowText(es_online_message(EsOnlineMessage::ConfirmDeleteProfile)), _("NO"), nullptr, _("YES"), [this]
 	    { deleteProfile(); }, GuiMsgBoxIcon::ICON_WARNING));
 }
 

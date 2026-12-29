@@ -2,34 +2,34 @@
 
 #include "LocaleES.h"
 #include "Window.h"
-#include "guis/GuiMsgBox.h"
+#include "es_rust_online_pages.h"
 #include "guis/GuiOnlineKey.h"
 #include "online/OnlineAvatar.h"
-#include "online/OnlineKeyboard.h"
 
 GuiOnlineProfile::GuiOnlineProfile(Window* window, const std::function<void()>& saved)
     : OnlinePage(window), mIsNew(!OnlineProfile::load()), mSaved(saved), mAvatars(OnlineAvatar::labels()),
-      mDraft(OnlineProfile::load().value_or(OnlineProfile::create())), mPlace(mDraft.name.empty() ? Place::Name : Place::Avatars)
+      mDraft(OnlineProfile::load().value_or(OnlineProfile::create())),
+      mPlace(static_cast<Place>(static_cast<int>(es_online_profile_initial_place(mDraft.name.empty()))))
 {
 }
 
 void GuiOnlineProfile::choose()
 {
-	switch (mPlace)
+	switch (es_online_profile_choose(static_cast<EsOnlineProfilePlace>(static_cast<int>(mPlace))))
 	{
-	case Place::Name:
+	case EsOnlineProfileChoice::TypeName:
 		typeName();
 		break;
-	case Place::Key:
+	case EsOnlineProfileChoice::OpenKey:
 		openKey();
 		break;
-	case Place::Avatars:
+	case EsOnlineProfileChoice::Colors:
 		mPlace = Place::Colors;
 		break;
-	case Place::Colors:
+	case EsOnlineProfileChoice::SavePlace:
 		mPlace = Place::Save;
 		break;
-	case Place::Save:
+	case EsOnlineProfileChoice::Save:
 		save();
 		break;
 	}
@@ -43,17 +43,6 @@ bool GuiOnlineProfile::press(InputConfig* config, Input input)
 	return true;
 }
 
-void GuiOnlineProfile::typeName()
-{
-	const auto typed = [this](const std::string& text)
-	{
-		mDraft.name = OnlineProfile::cleanName(text);
-		if (!mDraft.name.empty())
-			mPlace = Place::Avatars;
-	};
-	OnlineKeyboard::ask(mWindow, _("YOUR NAME"), mDraft.name, typed);
-}
-
 // With another key, the friend code changes. Without a profile anymore, the page has nothing to show.
 void GuiOnlineProfile::openKey()
 {
@@ -65,20 +54,6 @@ void GuiOnlineProfile::openKey()
 		    const auto saved = mSaved;
 		    delete this;
 		    saved(); }));
-}
-
-void GuiOnlineProfile::save()
-{
-	if (mDraft.name.empty())
-	{
-		mPlace = Place::Name;
-		mWindow->pushGui(new GuiMsgBox(mWindow, _("CHOOSE A NAME FIRST: 3 TO 12 LETTERS OR DIGITS."), _("OK")));
-		return;
-	}
-	mDraft.save();
-	const auto saved = mSaved;
-	delete this;
-	saved();
 }
 
 std::vector<HelpPrompt> GuiOnlineProfile::getHelpPrompts()

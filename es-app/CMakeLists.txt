@@ -639,6 +639,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineCanvasPicture.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineCanvasText.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineFilter.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineFilterSelection.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineKeyboard.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineKey.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineNextKey.cpp
@@ -646,7 +647,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlinePageFilter.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineProfile.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnline.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlinePanels.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlinePanelList.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineDraw.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineChallenges.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineChallengesFilter.cpp
@@ -655,7 +656,9 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineChallengesRanking.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineChallengesScores.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineProfile.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineProfileActions.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineKey.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineKeyActions.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineKeyDraw.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineKeyReplace.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineProfileDraw.cpp
@@ -1085,7 +1088,8 @@ if(ES_TESTS)
     add_executable(es-app-challenge-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/challenge_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/Challenge.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineFilter.cpp)
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineFilter.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineFilterSelection.cpp)
     target_include_directories(es-app-challenge-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-app-challenge-tests PRIVATE es-rust)
