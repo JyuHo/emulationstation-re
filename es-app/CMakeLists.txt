@@ -1088,7 +1088,8 @@ if(ES_TESTS)
     add_executable(es-app-challenge-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/challenge_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/challenges/Challenge.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineFilter.cpp)
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineFilter.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineFilterSelection.cpp)
     target_include_directories(es-app-challenge-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-app-challenge-tests PRIVATE es-rust)
