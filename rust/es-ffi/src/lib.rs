@@ -9,6 +9,7 @@
 
 mod achievements;
 mod achievements_window;
+mod activity;
 mod animation;
 mod arcade;
 mod arcade_db;
