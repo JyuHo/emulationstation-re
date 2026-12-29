@@ -1611,6 +1611,21 @@ if(ES_TESTS)
     target_compile_options(es-rust-notification-boxes-parity-tests PRIVATE -ffp-contract=off)
     add_test(NAME es-rust-notification-boxes-parity-tests COMMAND es-rust-notification-boxes-parity-tests)
 
+    add_executable(es-rust-qr-code-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/qr_code_parity_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/qrcodegen.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Transform4x4f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector2f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector3f.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/math/Vector4f.cpp
+        ${ES_STRINGUTIL})
+    target_include_directories(es-rust-qr-code-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-qr-code-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-qr-code-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-qr-code-parity-tests COMMAND es-rust-qr-code-parity-tests)
+
     add_executable(es-rust-widgets-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/widgets_parity_tests.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp

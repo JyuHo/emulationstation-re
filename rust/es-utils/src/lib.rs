@@ -153,6 +153,8 @@ mod pinyin;
 pub mod platform_services;
 pub mod platforms;
 pub mod program;
+pub mod qr_code;
+pub mod qr_code_widget;
 pub mod quads;
 pub mod rating;
 pub mod rectangle;
