@@ -7,7 +7,6 @@
 #include "es_rust.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/RustText.h"
-#include "utils/RustTexts.h"
 #include "utils/Sha256.h"
 #include "utils/StringUtil.h"
 
@@ -165,16 +164,7 @@ CatalogInstaller::Result CatalogInstaller::installEmulator(const std::string& id
 	if (!saveInstalled(installed))
 		return failed(_("Cannot write") + " " + installedPath());
 
-	const std::string shortcutGames = Paths::getRomsPath();
-	const std::string shortcutConfigs = Paths::getConfigPath() + "/emulators";
-	const std::string shortcutSaves = Paths::getSavesPath();
-	const std::string shortcutCache = Paths::getCachePath();
-	const std::string shortcutBios = Paths::getBiosPath();
-	const EsEmulatorShortcutPlaces shortcutPlaces{ view(shortcutGames), view(shortcutConfigs), view(shortcutSaves), view(shortcutCache), view(shortcutBios) };
-	const std::vector<EsText> shortcutCommand = Utils::RustText::views(item.command);
-	std::string shortcutError;
-	if (!es_emulator_shortcut_install(view(emulator->id), view(emulator->name), { shortcutCommand.data(), shortcutCommand.size() }, &shortcutPlaces, &shortcutError, Utils::RustText::append))
-		LOG(LogWarning) << "Catalog: " << emulator->name << " is installed, but its shortcut could not be written: " << shortcutError;
+	writeEmulatorShortcut(*emulator, item);
 
 	std::string configError;
 	if (!writeSystemConfigs(*emulator, item, systemConfigPaths(), &configError))

@@ -34,4 +34,5 @@ namespace CatalogInstallerUtils
 
 	std::string fileNameOf(const std::string& url);
 	catalog::SystemConfigPaths systemConfigPaths();
+	void writeEmulatorShortcut(const catalog::Emulator& emulator, const catalog::InstalledItem& item);
 }   // namespace CatalogInstallerUtils
