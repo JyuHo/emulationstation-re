@@ -3,7 +3,10 @@
 use crate::bytes;
 use crate::settings::to_path;
 use crate::text::Text;
-use es_utils::motion::{self, Calibration, Collector, CollectorResult, Sample, SensorKind, Tilt};
+use es_utils::motion::{
+    self, Calibration, Collector, CollectorResult, Sample, SensorKind, Tilt, TiltEvents,
+    TiltNavigator,
+};
 
 #[no_mangle]
 pub extern "C" fn es_motion_sensor_kind(vendor: u16, product: u16) -> SensorKind {
@@ -52,6 +55,53 @@ pub extern "C" fn es_motion_tilt(
     };
     *out = tilt;
     true
+}
+
+#[no_mangle]
+pub extern "C" fn es_tilt_navigator_new() -> *mut TiltNavigator {
+    Box::into_raw(Box::new(TiltNavigator::new()))
+}
+
+/// # Safety
+/// `navigator` comes from `es_tilt_navigator_new`, and is not used after this.
+#[no_mangle]
+pub unsafe extern "C" fn es_tilt_navigator_free(navigator: *mut TiltNavigator) {
+    if !navigator.is_null() {
+        // SAFETY: guaranteed by the caller
+        drop(unsafe { Box::from_raw(navigator) });
+    }
+}
+
+/// One step of the tilt navigation: the directions to release and press, 0 when there is none.
+///
+/// # Safety
+/// `navigator` comes from `es_tilt_navigator_new`, and the texts are valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_tilt_navigator_update(
+    navigator: &mut TiltNavigator,
+    delta: i32,
+    has_tilt: bool,
+    right: f32,
+    down: f32,
+    sensitivity: Text,
+    speed: Text,
+    enabled: bool,
+) -> TiltEvents {
+    // SAFETY: guaranteed by the caller
+    let (sensitivity, speed) = unsafe { (sensitivity.get(), speed.get()) };
+    let tilt = has_tilt.then_some(Tilt { right, down });
+    navigator.update(
+        delta,
+        tilt,
+        motion::tilt_settings(sensitivity, speed),
+        enabled,
+    )
+}
+
+/// Forgets the direction that was held, and gives it so that it can be released.
+#[no_mangle]
+pub extern "C" fn es_tilt_navigator_reset(navigator: &mut TiltNavigator) -> i32 {
+    navigator.reset()
 }
 
 #[no_mangle]

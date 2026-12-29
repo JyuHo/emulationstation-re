@@ -97,7 +97,11 @@ InstallerItem GuiEmulatorCatalog::itemOf(const Core& core) const
 	const bool isPending = ContentInstaller::IsInQueue(ContentInstaller::CONTENT_CORE_INSTALL, core.id) || ContentInstaller::IsInQueue(ContentInstaller::CONTENT_CORE_UNINSTALL, core.id);
 	const std::string systems = Utils::String::join(core.systems, ", ");
 	const auto state = GuiEmulatorCatalogDetail::shown(CatalogInstaller::state(core, mInstalled));
-	return makeItem(core.id, core.name, { state, isPending, view(""), nullptr, view(core.version), view(systems) });
+	InstallerItem item = makeItem(core.id, core.name, { state, isPending, view(""), nullptr, view(core.version), view(systems) });
+	// Every core runs in RetroArch: they all show its logo
+	if (const Emulator* retroarch = mCatalog ? mCatalog->findEmulator("retroarch") : nullptr)
+		item.picture = retroarch->logo;
+	return item;
 }
 
 std::vector<InstallerItem> GuiEmulatorCatalog::getItems(int tab)

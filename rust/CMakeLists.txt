@@ -1103,10 +1103,14 @@ if(ES_TESTS)
     target_compile_options(es-rust-achievements-window-parity-tests PRIVATE -ffp-contract=off)
     add_test(NAME es-rust-achievements-window-parity-tests COMMAND es-rust-achievements-window-parity-tests)
 
-    add_executable(es-rust-render-demo-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/render_demo_parity_tests.cpp)
-    target_include_directories(es-rust-render-demo-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
-    target_link_libraries(es-rust-render-demo-parity-tests PRIVATE es-rust)
-    add_test(NAME es-rust-render-demo-parity-tests COMMAND es-rust-render-demo-parity-tests)
+    add_executable(es-rust-achievements-page-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/achievements_page_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtilNumbers.cpp)
+    target_include_directories(es-rust-achievements-page-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-achievements-page-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-achievements-page-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-achievements-page-parity-tests COMMAND es-rust-achievements-page-parity-tests)
 
     add_executable(es-rust-status-bars-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/status_bars_parity_tests.cpp)
     target_include_directories(es-rust-status-bars-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
@@ -1123,6 +1127,11 @@ if(ES_TESTS)
     target_link_libraries(es-rust-carousel-parity-tests PRIVATE es-rust)
     target_compile_options(es-rust-carousel-parity-tests PRIVATE -ffp-contract=off)
     add_test(NAME es-rust-carousel-parity-tests COMMAND es-rust-carousel-parity-tests)
+
+    add_executable(es-rust-render-demo-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/render_demo_parity_tests.cpp)
+    target_include_directories(es-rust-render-demo-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-render-demo-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-render-demo-parity-tests COMMAND es-rust-render-demo-parity-tests)
 
     add_executable(es-rust-arguments-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/arguments_parity_tests.cpp)
     target_include_directories(es-rust-arguments-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src)
