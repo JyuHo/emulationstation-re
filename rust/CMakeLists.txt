@@ -1700,6 +1700,12 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-rust-option-list-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-option-list-parity-tests COMMAND es-rust-option-list-parity-tests)
+    add_executable(es-rust-scraper-search-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/scraper_search_parity_tests.cpp)
+    target_include_directories(es-rust-scraper-search-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-scraper-search-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-scraper-search-parity-tests COMMAND es-rust-scraper-search-parity-tests)
 
     add_executable(es-rust-status-icons-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/status_icons_parity_tests.cpp)

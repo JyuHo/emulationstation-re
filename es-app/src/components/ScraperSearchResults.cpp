@@ -9,16 +9,45 @@
 #include "components/RatingComponent.h"
 #include "components/TextComponent.h"
 #include "components/WebImageComponent.h"
+#include "es_rust_scraper_search.h"
 #include "guis/GuiMsgBox.h"
-#include "Log.h"
 #include "LocaleES.h"
+#include "Log.h"
+#include "utils/RustText.h"
+#include "utils/RustTexts.h"
 #include "Window.h"
-#include "Settings.h"
-#include "utils/StringUtil.h"
 
-#include <algorithm>
 #include <string>
 #include <vector>
+
+namespace
+{
+	std::string translated(EsRowLabel label)
+	{
+		const std::string text = Utils::RustText::text(label.text);
+		return label.isTranslated ? std::string(_(text.c_str())) : text;
+	}
+
+	void appendLabel(std::string& text, EsRowLabel piece)
+	{
+		text += translated(piece);
+	}
+
+	struct InfoValues
+	{
+		bool hasResult = false;
+		bool ratingVisible = false;
+		std::string name;
+		std::string desc;
+		std::string thumbnail;
+		std::string rating;
+		std::string releaseDate;
+		std::string developer;
+		std::string publisher;
+		std::string genre;
+		std::string players;
+	};
+}   // namespace
 
 void ScraperSearchComponent::onSearchDone(bool isReallyFinished)
 {
@@ -29,88 +58,57 @@ void ScraperSearchComponent::onSearchDone(bool isReallyFinished)
 	auto font = theme->Text.font;
 	unsigned int color = theme->Text.color;
 
-	bool hasResults = false;
+	const std::vector<std::string> registry = Scraper::getScraperList();
+	const std::vector<EsText> registryViews = Utils::RustText::views(registry);
 
-	for (auto engine : mScrapEngines)
-		hasResults |= (engine->results.size() > 0);
-
-	if (isReallyFinished && !hasResults)
+	struct DoneContext
 	{
-		// Check if the scraper used is still valid
-		if (!Scraper::isValidConfiguredScraper())
+		ScraperSearchComponent* component;
+		std::shared_ptr<Font> font;
+		unsigned int color;
+	};
+	DoneContext context = { this, font, color };
+	const bool resetCursor = es_scraper_search_plan_done(mState, isReallyFinished, Scraper::isValidConfiguredScraper(),
+	    { registryViews.data(), registryViews.size() }, &context, [](void* context, const EsScraperSearchDoneItem* item)
+	    {
+		DoneContext* done = static_cast<DoneContext*>(context);
+		ScraperSearchComponent* self = done->component;
+		const std::string text = Utils::RustText::text(item->text.text);
+		switch (item->kind)
 		{
-			mWindow->pushGui(new GuiMsgBox(mWindow, Utils::String::toUpper("Configured scraper is no longer available.\nPlease change the scraping source in the settings."),
-			    "FINISH", mSkipCallback));
-		}
-		else
+		case EsScraperSearchDoneKind::InvalidConfigured:
+			self->mWindow->pushGui(new GuiMsgBox(self->mWindow, text, "FINISH", self->mSkipCallback));
+			break;
+		case EsScraperSearchDoneKind::SkipRow:
 		{
 			ComponentListRow row;
-			row.addElement(std::make_shared<TextComponent>(mWindow, _("NO GAMES FOUND - SKIP"), font, color), true);
-
-			if (mSkipCallback)
-				row.makeAcceptInputHandler(mSkipCallback);
-
-			mResultList->addRow(row);
-			mGrid.resetCursor();
+			row.addElement(std::make_shared<TextComponent>(self->mWindow, translated(item->text), done->font, done->color), true);
+			if (self->mSkipCallback)
+				row.makeAcceptInputHandler(self->mSkipCallback);
+			self->mResultList->addRow(row);
+			break;
 		}
-	}
-	else
-	{
-		int i = 0;
-		for (const auto& scraperName : Scraper::getScraperList())
+		case EsScraperSearchDoneKind::Group:
+			self->mResultList->addGroup(text);
+			break;
+		case EsScraperSearchDoneKind::Row:
 		{
-			auto pEngine = std::find_if(mScrapEngines.cbegin(), mScrapEngines.cend(), [scraperName](ScraperSearch* ss)
-			    { return ss->name == scraperName; });
-			if (pEngine == mScrapEngines.cend())
-				continue;
-
-			auto engine = *pEngine;
-			if (engine->results.empty())
-				continue;
-
-			if (mScrapEngines.size() > 0)
-				mResultList->addGroup(Utils::String::toUpper(engine->name));
-
 			ComponentListRow row;
-			for (auto result : engine->results)
-			{
-				std::string icons;
-
-				if (result.urls.find(MetaDataId::Image) != result.urls.cend())
-					icons = _U(" \uF03E");
-
-				if (result.urls.find(MetaDataId::Video) != result.urls.cend())
-					icons += _U(" \uF03D");
-
-				if (result.urls.find(MetaDataId::Marquee) != result.urls.cend())
-					icons += _U(" \uF031");   // 09
-
-				if (result.urls.find(MetaDataId::Manual) != result.urls.cend())
-					icons += _U(" \uF02D");
-
-				if (result.urls.find(MetaDataId::Map) != result.urls.cend())
-					icons += _U(" \uF0AC");
-
-				if (result.urls.find(MetaDataId::Bezel) != result.urls.cend())
-					icons += _U(" \uF07E");
-
-				row.elements.clear();
-				row.addElement(std::make_shared<TextComponent>(mWindow, result.mdl.get(MetaDataId::Name) + " " + icons, font, color), true);
-				row.makeAcceptInputHandler([this, result]
-				    { returnResult(result); });
-
-				mResultList->addRow(row, false, true, std::to_string(i));
-
-				i++;
-			}
+			row.elements.clear();
+			row.addElement(std::make_shared<TextComponent>(self->mWindow, text, done->font, done->color), true);
+			ScraperSearchResult result = self->mScrapEngines[item->engine]->results[item->result];
+			row.makeAcceptInputHandler([self, result] { self->returnResult(result); });
+			self->mResultList->addRow(row, false, true, Utils::RustText::text(item->userData));
+			break;
 		}
+		} });
 
+	if (resetCursor)
 		mGrid.resetCursor();
-	}
 
 	if (isReallyFinished)
 	{
-		mBlockAccept = false;
+		es_scraper_search_finish_done(mState);
 		updateInfoPane();
 
 		if (mSearchDoneCallback)
@@ -122,7 +120,11 @@ void ScraperSearchComponent::onSearchError(const std::string& error)
 {
 	LOG(LogInfo) << "ScraperSearchComponent search error: " << error;
 
-	mWindow->pushGui(new GuiMsgBox(mWindow, _("AN ERROR OCCURRED") + ":\n" + Utils::String::toUpper(error),
+	std::string message;
+	es_scraper_search_error_text(Utils::RustText::view(error), &message, [](void* context, EsRowLabel piece)
+	    { appendLabel(*static_cast<std::string*>(context), piece); });
+
+	mWindow->pushGui(new GuiMsgBox(mWindow, message,
 	    _("RETRY"), std::bind(&ScraperSearchComponent::search, this, mInitialSearch),
 	    _("SKIP"), mSkipCallback,
 	    _("CANCEL"), mCancelCallback, ICON_ERROR));
@@ -130,63 +132,50 @@ void ScraperSearchComponent::onSearchError(const std::string& error)
 
 int ScraperSearchComponent::getSelectedIndex()
 {
-	if (!std::any_of(mScrapEngines.cbegin(), mScrapEngines.cend(), [](ScraperSearch* x)
-	        { return x->results.size() > 0; }))
-		return -1;
-
-	if (mGrid.getSelectedComponent() != mResultList)
-		return -1;
-
-	return Utils::String::toInteger(mResultList->getSelectedUserData());
+	const bool isListSelected = mGrid.getSelectedComponent() == mResultList;
+	const std::string userData = mResultList->getSelectedUserData();
+	return es_scraper_search_selected_index(mState, isListSelected, Utils::RustText::view(userData));
 }
 
 void ScraperSearchComponent::updateInfoPane()
 {
-	if (mResultList && mResultList->getCursorIndex() == mInfoPaneCursor)
+	InfoValues values;
+	const bool updated = es_scraper_search_update_info_pane(mState, mResultList->getCursorIndex(),
+	    mGrid.getSelectedComponent() == mResultList, Utils::RustText::view(mResultList->getSelectedUserData()),
+	    &values, [](void* context, const EsScraperSearchInfoPane* pane)
+	    {
+		InfoValues& values = *static_cast<InfoValues*>(context);
+		values.hasResult = pane->hasResult;
+		values.ratingVisible = pane->ratingVisible;
+		values.name = Utils::RustText::text(pane->name);
+		values.desc = Utils::RustText::text(pane->desc);
+		values.thumbnail = Utils::RustText::text(pane->thumbnail);
+		values.rating = Utils::RustText::text(pane->rating);
+		values.releaseDate = Utils::RustText::text(pane->releaseDate);
+		values.developer = Utils::RustText::text(pane->developer);
+		values.publisher = Utils::RustText::text(pane->publisher);
+		values.genre = Utils::RustText::text(pane->genre);
+		values.players = Utils::RustText::text(pane->players); });
+	if (!updated)
 		return;
 
-	mInfoPaneCursor = mResultList->getCursorIndex();
-
-	int i = getSelectedIndex();
-
-	std::vector<std::pair<std::string, ScraperSearchResult>> allResults;
-
-	for (auto engine : mScrapEngines)
-		for (const auto& result : engine->results)
-			allResults.push_back(std::pair<std::string, ScraperSearchResult>(engine->name, result));
-
-	if (i != -1 && (int)allResults.size() > i)
+	if (values.hasResult)
 	{
-		ScraperSearchResult& res = allResults.at(i).second;
-		mResultName->setText(res.mdl.get(MetaDataId::Name));
-		mResultDesc->setText(res.mdl.get(MetaDataId::Desc));
+		mResultName->setText(values.name);
+		mResultDesc->setText(values.desc);
 
 		mResultThumbnail->setImage("");
-
-		// Don't ask for thumbs in automatic mode to boost scraping -> mResultThumbnail is assigned after downloading first image
-		auto url = res.urls.find(MetaDataId::Thumbnail);
-		if (url == res.urls.cend() || url->second.url.empty())
-			url = res.urls.find(MetaDataId::Image);
-
-		if (url != res.urls.cend() && !url->second.url.empty())
-		{
-			if (allResults.at(i).first == "ScreenScraper")
-				mResultThumbnail->setImage(url->second.url + "&maxheight=250");
-			else
-				mResultThumbnail->setImage(url->second.url);
-		}
-		else
-			mResultThumbnail->setImage("");
+		mResultThumbnail->setImage(values.thumbnail);
 
 		// metadata
-		mMD_Rating->setVisible(res.mdl.getFloat(MetaDataId::Rating) >= 0);
-		mMD_Rating->setValue(Utils::String::toUpper(res.mdl.get(MetaDataId::Rating)));
+		mMD_Rating->setVisible(values.ratingVisible);
+		mMD_Rating->setValue(values.rating);
 
-		mMD_ReleaseDate->setValue(Utils::String::toUpper(res.mdl.get(MetaDataId::ReleaseDate)));
-		mMD_Developer->setText(res.mdl.get(MetaDataId::Developer));
-		mMD_Publisher->setText(res.mdl.get(MetaDataId::Publisher));
-		mMD_Genre->setText(res.mdl.get(MetaDataId::Genre));
-		mMD_Players->setText(res.mdl.get(MetaDataId::Players));
+		mMD_ReleaseDate->setValue(values.releaseDate);
+		mMD_Developer->setText(values.developer);
+		mMD_Publisher->setText(values.publisher);
+		mMD_Genre->setText(values.genre);
+		mMD_Players->setText(values.players);
 
 		for (const auto& pair : mMD_Pairs)
 		{

@@ -531,6 +531,7 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/components/ScraperSearchAsync.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/components/ScraperSearchResults.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/components/ScraperSearchUpdate.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/components/ScraperSearchUpdateHost.cpp
 
     # Guis    
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMetaDataEd.cpp
