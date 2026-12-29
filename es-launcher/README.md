@@ -257,6 +257,11 @@ Rules for generators:
 Building and testing
 --------------------
 
+The shared library has its own version, printed by CMake as `es-launcher version`. Its patch number is
+the number of commits that touched `es-launcher/` or `rust/es-launch/`, so it changes when the
+launcher does; `-DES_LAUNCHER_VERSION=<version>` chooses another one. `SOVERSION` is the interface
+version and only changes with the interface.
+
 es-launcher is built with the rest of ES. To build it alone and run its tests:
 
 ```bash
