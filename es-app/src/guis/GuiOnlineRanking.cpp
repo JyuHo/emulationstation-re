@@ -1,6 +1,7 @@
 #include "guis/GuiOnlineRanking.h"
 
 #include "LocaleES.h"
+#include "es_rust_online_versus.h"
 
 #include <utility>
 
@@ -24,15 +25,14 @@ void GuiOnlineRanking::update(int deltaTime)
 
 void GuiOnlineRanking::move(int x, int y)
 {
-	if (x != 0 && mGames.size() > 1)
+	const EsOnlineRankingMove moved = es_online_ranking_move(mGame, mFirst, x, y, mGames.size(), mRanking->players().size());
+	if (moved.changedGame)
 	{
-		mGame = (mGame + (x > 0 ? 1 : mGames.size() - 1)) % mGames.size();
+		mGame = moved.game;
 		ask();
 	}
-	else if (y > 0 && mFirst + 1 < mRanking->players().size())
-		mFirst++;
-	else if (y < 0 && mFirst > 0)
-		mFirst--;
+	else
+		mFirst = moved.first;
 }
 
 std::vector<HelpPrompt> GuiOnlineRanking::getHelpPrompts()

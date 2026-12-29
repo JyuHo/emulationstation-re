@@ -3,6 +3,9 @@
 #include "FileData.h"
 #include "LocaleES.h"
 #include "SystemData.h"
+#include "es_rust_online_versus.h"
+#include "guis/SettingsRow.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 
 // How the page of the games looks
@@ -18,24 +21,28 @@ namespace
 	// What the player who does not have the game must look for
 	std::string fileName(const Versus& versus)
 	{
-		return versus.cartridge.empty() ? versus.games().front() + ".zip" : versus.cartridge;
+		const std::string first = versus.games().front();
+		std::string name;
+		es_online_versus_file_name(Utils::RustText::view(versus.cartridge), Utils::RustText::view(first), &name, Utils::RustText::append);
+		return name;
 	}
 }   // namespace
 
 std::string GuiOnlineVersus::stateText(const Game& game) const
 {
-	if (!game.files.isRight())
+	const EsOnlineVersusState state = es_online_versus_state(game.files.isRight(), mPlayers.waiting(*game.versus));
+	if (state.kind == EsOnlineVersusStateKind::Files)
 		return game.files.summary();
-	const int count = mPlayers.waiting(*game.versus);
-	return count > 0 ? Utils::String::format(ngettext("%i player is waiting", "%i players are waiting", count), count) : _("Nobody is waiting");
+	if (state.kind == EsOnlineVersusStateKind::Waiting)
+		return Utils::String::format(ngettext("%i player is waiting", "%i players are waiting", state.count), state.count);
+	return settingsRowText(es_online_versus_nobody());
 }
 
 void GuiOnlineVersus::draw(OnlineCanvas& canvas)
 {
 	drawHeader(canvas, mIsCoop ? _("CO-OP") : _("VERSUS"));
 	drawFilter(canvas, mFilter);
-	const size_t row = mGame / COLUMNS;
-	const size_t first = row >= ROWS ? (row - ROWS + 1) * COLUMNS : 0;
+	const size_t first = es_online_versus_first(mGame);
 	for (size_t i = first; i < std::min(mGames.size(), first + ROWS * COLUMNS); i++)
 	{
 		const auto column = static_cast<float>((i - first) % COLUMNS);

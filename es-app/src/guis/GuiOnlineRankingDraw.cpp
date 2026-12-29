@@ -2,6 +2,8 @@
 #include "guis/GuiOnlineRanking.h"
 
 #include "LocaleES.h"
+#include "es_rust_online_versus.h"
+#include "guis/SettingsRow.h"
 #include "online/OnlineAvatar.h"
 #include "utils/StringUtil.h"
 
@@ -17,7 +19,8 @@ namespace
 
 	std::string results(const EsVersusRecord& record)
 	{
-		return Utils::String::format(_("%i won, %i lost").c_str(), record.won, record.lost);
+		const std::string pattern = settingsRowText(es_online_ranking_format(EsOnlineRankingFormat::Results));
+		return Utils::String::format(pattern.c_str(), record.won, record.lost);
 	}
 
 	void drawLine(OnlineCanvas& canvas, const OnlineArea& area, size_t place, const VersusRanking::Player& player, bool isOwn)
@@ -28,7 +31,7 @@ namespace
 		canvas.text(std::to_string(place), { area.x + 16, area.y, 80, area.h }, { 34, color, ALIGN_CENTER, true });
 
 		OnlineProfile shown;
-		shown.color = std::min(player.color, OnlineProfile::colorCount() - 1);
+		shown.color = es_online_ranking_color(player.color, OnlineProfile::colorCount());
 		const OnlineArea picture = { area.x + 112, area.y + 7, area.h - 14, area.h - 14 };
 		canvas.fill(picture, shown.background());
 		if (const std::string file = OnlineAvatar::file(player.avatar); !file.empty())
@@ -52,13 +55,11 @@ void GuiOnlineRanking::drawPlayers(OnlineCanvas& canvas) const
 	const auto& players = mRanking->players();
 	if (players.empty())
 	{
-		std::string text = _("Nobody has a place yet: ten matches are needed.");
-		if (mRanking->state() != VersusRanking::State::Ready)
-			text = mRanking->state() == VersusRanking::State::Asking ? _("PLEASE WAIT") : _("The server does not answer");
-		canvas.paragraph(text, { 80, TOP + 280, WIDTH, 160 }, { 34, OnlineColor::GREY, ALIGN_CENTER });
+		const auto state = static_cast<EsOnlineRankingState>(static_cast<int>(mRanking->state()));
+		canvas.paragraph(settingsRowText(es_online_ranking_empty(state)), { 80, TOP + 280, WIDTH, 160 }, { 34, OnlineColor::GREY, ALIGN_CENTER });
 		return;
 	}
-	const size_t first = std::min(mFirst, players.size() > LINES ? players.size() - LINES : 0);
+	const size_t first = es_online_ranking_first(players.size(), mFirst);
 	for (size_t i = first; i < std::min(players.size(), first + LINES); i++)
 		drawLine(canvas, { 80, TOP + static_cast<float>(i - first) * (LINE + 10), WIDTH, LINE }, i + 1, players[i], i + 1 == mRanking->own().place);
 }
@@ -73,17 +74,29 @@ void GuiOnlineRanking::drawOwn(OnlineCanvas& canvas) const
 	top += canvas.paragraph(mGames[mGame]->name, { left, top, width, 120 }, { 46, OnlineColor::LIGHT, ALIGN_LEFT, true }) + 30;
 
 	const EsVersusOwnRank& own = mRanking->own();
-	if (own.known)
+	const auto state = static_cast<EsOnlineRankingState>(static_cast<int>(mRanking->state()));
+	const EsOnlineRankingOwn ownState = es_online_ranking_own(own.known, state);
+	if (ownState == EsOnlineRankingOwn::Known)
 	{
-		const std::string place = own.place > 0 ? Utils::String::format(_("PLACE %i").c_str(), own.place)
-		                                        : Utils::String::format(ngettext("%i match before a place", "%i matches before a place", own.missing), own.missing);
+		std::string place;
+		if (own.place > 0)
+		{
+			const std::string pattern = settingsRowText(es_online_ranking_format(EsOnlineRankingFormat::Place));
+			place = Utils::String::format(pattern.c_str(), own.place);
+		}
+		else
+		{
+			const auto format = own.missing == 1 ? EsOnlineRankingFormat::MatchBeforeOne : EsOnlineRankingFormat::MatchBeforeMany;
+			const std::string pattern = settingsRowText(es_online_ranking_format(format));
+			place = Utils::String::format(pattern.c_str(), own.missing);
+		}
 		canvas.text(place, { left, top, width, 60 }, { 40, OnlineColor::AMBER, ALIGN_LEFT, true });
-		canvas.text(Utils::String::format(_("%i points").c_str(), own.record.rating), { left, top + 66, width, 50 }, { 34, OnlineColor::LIGHT });
+		const std::string pointsPattern = settingsRowText(es_online_ranking_format(EsOnlineRankingFormat::Points));
+		canvas.text(Utils::String::format(pointsPattern.c_str(), own.record.rating), { left, top + 66, width, 50 }, { 34, OnlineColor::LIGHT });
 		canvas.text(results(own.record), { left, top + 116, width, 46 }, { 30, OnlineColor::GREY });
 	}
-	else if (mRanking->state() == VersusRanking::State::Ready)
-		canvas.paragraph(_("You did not play this game for the ranking yet."), { left, top, width, 120 }, { 32, OnlineColor::GREY });
+	else if (ownState == EsOnlineRankingOwn::Unplayed)
+		canvas.paragraph(settingsRowText(es_online_ranking_unplayed()), { left, top, width, 120 }, { 32, OnlineColor::GREY });
 
-	canvas.paragraph(_("Only quick matches count, between two players who have a profile and do not share the same connection. Leaving after a round loses the match."),
-	    { left, area.y + area.h - 300, width, 270 }, { 28, OnlineColor::GREY });
+	canvas.paragraph(settingsRowText(es_online_ranking_rules()), { left, area.y + area.h - 300, width, 270 }, { 28, OnlineColor::GREY });
 }

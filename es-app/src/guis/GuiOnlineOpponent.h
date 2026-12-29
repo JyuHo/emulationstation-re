@@ -23,8 +23,6 @@ class GuiOnlineOpponent : public OnlinePage
 	void back() override;
 
   private:
-	static constexpr int PATIENCE = 25000;   // as in VersusOffer.cpp
-
 	GuiOnlineOpponent(Window* window, const std::shared_ptr<VersusSearch>& search, const std::shared_ptr<VersusAnswer>& answer);
 
 	void drawSides(OnlineCanvas& canvas) const;

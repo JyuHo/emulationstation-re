@@ -1,8 +1,10 @@
 #include "LocaleES.h"
 #include "Window.h"
+#include "es_rust_online_versus.h"
 #include "guis/GuiMsgBox.h"
 #include "guis/GuiOnlineVersus.h"
 #include "guis/GuiVersus.h"
+#include "guis/SettingsRow.h"
 #include "online/OnlineKeyboard.h"
 #include "versus/VersusQuickMatch.h"
 #include "versus/VersusWait.h"
@@ -22,36 +24,41 @@ namespace
 std::vector<GuiOnlineVersus::Action> GuiOnlineVersus::actions() const
 {
 	std::vector<Action> list;
-	Window* window = mWindow;
-	if (!mGames.empty())
+	struct Context
 	{
-		const Game& game = mGames[mGame];
-		if (game.files.isRight())
-			addSearches(list, game);
-		else
-			list.push_back({ _("WHAT IS MISSING?"), _("What to do to play this game"), [window, text = game.files.advice()]
-			    { window->pushGui(new GuiMsgBox(window, text, _("OK"), nullptr, GuiMsgBoxIcon::ICON_INFORMATION)); } });
-		// a friend can have the same version
-		if (game.files.isRight() || game.files.isDifferent())
-			list.push_back({ _("PLAY WITH A FRIEND"), _("Gives you a code to share"), [window, game]
-			    { GuiVersusHost::show(window, game.versus, game.file); } });
-	}
-	list.push_back({ _("JOIN WITH A CODE"), _("Your friend gave you one"), [window]
-	    { askCode(window); } });
-	return list;
-}
-
-void GuiOnlineVersus::addSearches(std::vector<Action>& list, const Game& game) const
-{
-	Window* window = mWindow;
-	list.push_back({ _("QUICK MATCH"), _("A player with a good connection to you"), [window, game]
-	    { VersusQuickMatch::start(window, game.versus, game.file); } });
-	if (VersusWait::isRunning(*game.versus))
-		list.push_back({ _("STOP WAITING"), _("ES looks for a player in the background."), []
-		    { VersusWait::cancel(); } });
-	else
-		list.push_back({ _("WAIT IN THE BACKGROUND"), _("ES tells you when there is a player."), [window, game]
+		Window* window;
+		const Game* game;
+		std::vector<Action>* list;
+	};
+	Context context = { mWindow, mGames.empty() ? nullptr : &mGames[mGame], &list };
+	const Game* game = context.game;
+	es_online_versus_actions(game != nullptr, game && game->files.isRight(), game && game->files.isDifferent(), game && VersusWait::isRunning(*game->versus), &context, [](void* out, const EsOnlineVersusAction* action)
+	    {
+		    auto& context = *static_cast<Context*>(out);
+		    const std::string name = settingsRowText(action->name), details = settingsRowText(action->details);
+		    const Game* game = context.game;
+		    Window* window = context.window;
+		    auto add = [&](auto run) { context.list->push_back({ name, details, run }); };
+		    switch (action->kind)
 		    {
-			    VersusWait::start(window, game.versus, game.file);
-			    window->displayNotificationMessage(_("ES looks for a player in the background.")); } });
+		    case EsOnlineVersusActionKind::WhatIsMissing:
+			    add([window, text = game ? game->files.advice() : std::string()] { window->pushGui(new GuiMsgBox(window, text, _("OK"), nullptr, GuiMsgBoxIcon::ICON_INFORMATION)); });
+			    break;
+		    case EsOnlineVersusActionKind::QuickMatch:
+			    add([window, game = *game] { VersusQuickMatch::start(window, game.versus, game.file); });
+			    break;
+		    case EsOnlineVersusActionKind::StopWaiting:
+			    add([] { VersusWait::cancel(); });
+			    break;
+		    case EsOnlineVersusActionKind::WaitInBackground:
+			    add([window, game = *game] { VersusWait::start(window, game.versus, game.file); window->displayNotificationMessage(_("ES looks for a player in the background.")); });
+			    break;
+		    case EsOnlineVersusActionKind::PlayWithFriend:
+			    add([window, game = *game] { GuiVersusHost::show(window, game.versus, game.file); });
+			    break;
+		    case EsOnlineVersusActionKind::JoinWithCode:
+			    add([window] { askCode(window); });
+			    break;
+		    } });
+	return list;
 }

@@ -31,6 +31,7 @@
 #include "es_rust_netplay_page.h"
 #include "es_rust_notifications.h"
 #include "es_rust_online_pages.h"
+#include "es_rust_online_versus.h"
 #include "es_rust_panel.h"
 #include "es_rust_option_menus.h"
 #include "es_rust_panel_drawing.h"

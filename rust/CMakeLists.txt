@@ -1117,6 +1117,11 @@ if(ES_TESTS)
     target_link_libraries(es-rust-online-pages-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-online-pages-parity-tests COMMAND es-rust-online-pages-parity-tests)
 
+    add_executable(es-rust-online-versus-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/online_versus_parity_tests.cpp)
+    target_include_directories(es-rust-online-versus-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-online-versus-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-online-versus-parity-tests COMMAND es-rust-online-versus-parity-tests)
+
     add_executable(es-rust-status-bars-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/status_bars_parity_tests.cpp)
     target_include_directories(es-rust-status-bars-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
     target_link_libraries(es-rust-status-bars-parity-tests PRIVATE es-rust)
