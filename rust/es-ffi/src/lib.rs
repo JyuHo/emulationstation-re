@@ -22,6 +22,7 @@ mod carousel_logos;
 mod catalog;
 mod challenge;
 mod challenge_ranking;
+mod clock;
 mod collection_systems;
 mod collections;
 mod collections_page;
