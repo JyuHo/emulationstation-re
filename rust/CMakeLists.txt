@@ -1912,4 +1912,11 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
     target_link_libraries(es-rust-theme-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-theme-parity-tests COMMAND es-rust-theme-parity-tests)
+
+    add_executable(es-rust-resource-manager-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/resource_manager_parity_tests.cpp)
+    target_include_directories(es-rust-resource-manager-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-resource-manager-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-resource-manager-parity-tests COMMAND es-rust-resource-manager-parity-tests)
 endif()

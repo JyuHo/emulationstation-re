@@ -134,6 +134,7 @@ mod program;
 mod qr;
 mod rectangle;
 mod replace;
+mod resource_manager;
 mod rom_folders;
 mod romm;
 mod romm_client;

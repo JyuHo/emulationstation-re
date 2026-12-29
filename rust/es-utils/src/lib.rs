@@ -168,6 +168,7 @@ pub mod rating;
 pub mod rectangle;
 pub mod release;
 pub mod replace;
+pub mod resource_manager;
 pub mod rom_folders;
 pub mod romm;
 pub mod romm_bios;
