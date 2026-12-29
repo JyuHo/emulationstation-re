@@ -4,6 +4,7 @@
 
 pub mod achievements;
 pub mod achievements_window;
+pub mod activity_widget;
 pub mod animated_image;
 pub mod animation;
 pub mod arcade;

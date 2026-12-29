@@ -5,6 +5,7 @@
 #include "ThemeData.h"
 #include "InputManager.h"
 #include "Settings.h"
+#include "es_rust_activity.h"
 #include "es_rust_window.h"
 #include "utils/RustText.h"
 #include "utils/Platform.h"
@@ -18,16 +19,18 @@
 #define PLAYER_PAD_TIME_MS 150
 
 // Status strip state: controller pads, network/airplane mode and battery text.
-// Rendering lives in ControllerActivityComponentRender.cpp and theme parsing in
+// The items are gathered in ControllerActivityComponentRender.cpp and drawn in
+// Rust (es-utils/src/activity_widget.rs); theme parsing lives in
 // ControllerActivityComponentTheme.cpp. Watchers push battery and network
 // changes; update() only rebuilds the battery label when the percentage or
-// charging state actually changes, which keeps the text cache stable during
-// normal frames. Pads that disappear keep their last state for a short timeout
-// so the strip does not flicker when a controller reconnects. The theme parser
-// may override every icon and color; the defaults only cover missing values.
+// charging state actually changes. Pads that disappear keep their last state
+// for a short timeout so the strip does not flicker when a controller
+// reconnects. The theme parser may override every icon and color; the defaults
+// only cover missing values.
 ControllerActivityComponent::ControllerActivityComponent(Window* window)
-    : GuiComponent(window), mNetworkConnected(false), mPlanemodeEnabled(false), mBatteryInfoChanged(false)
+    : RustComponent(window), mNetworkConnected(false), mPlanemodeEnabled(false), mBatteryInfoChanged(false)
 {
+	es_activity_init(state());
 	WatchersManager::getInstance()->RegisterNotify(this);
 	init();
 }
@@ -57,7 +60,6 @@ void ControllerActivityComponent::OnWatcherChanged(IWatcher* component)
 void ControllerActivityComponent::init()
 {
 	mBatteryFont = nullptr;
-	mBatteryText.cache = nullptr;
 
 	mView = CONTROLLERS;
 
@@ -109,22 +111,14 @@ void ControllerActivityComponent::onPositionChanged()
 {
 	GuiComponent::onPositionChanged();
 
-	mBatteryText.cache = nullptr;
 	mBatteryFont = nullptr;
-
-	for (int idx = 0; idx < MAX_PLAYERS; idx++)
-		mPads[idx].batteryText.cache = nullptr;
 }
 
 void ControllerActivityComponent::onSizeChanged()
 {
 	GuiComponent::onSizeChanged();
 
-	mBatteryText.cache = nullptr;
 	mBatteryFont = nullptr;
-
-	for (int idx = 0; idx < MAX_PLAYERS; idx++)
-		mPads[idx].batteryText.cache = nullptr;
 
 	if (mSize.y() > 0 && mPadTexture)
 	{
@@ -169,7 +163,7 @@ bool ControllerActivityComponent::input(InputConfig* config, Input input)
 
 void ControllerActivityComponent::update(int deltaTime)
 {
-	GuiComponent::update(deltaTime);
+	RustComponent::update(deltaTime);
 
 	if (mBatteryInfoChanged)
 		updateBatteryInfo();
@@ -207,10 +201,7 @@ void ControllerActivityComponent::updateBatteryInfo()
 		return;
 
 	if (mBatteryInfo.level != info.level)
-	{
 		mBatteryFont = nullptr;
-		mBatteryText.cache = nullptr;
-	}
 
 	if (mBatteryInfo.hasBattery != info.hasBattery || mBatteryInfo.isCharging != info.isCharging)
 	{
