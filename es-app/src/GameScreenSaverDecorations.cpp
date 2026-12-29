@@ -1,39 +1,52 @@
 // Decorations of a screensaver game: the bezel of the selected decoration set (with its .info
-// viewport), the marquee, and the game and system labels shown at the bottom.
+// viewport), the marquee, and the game and system labels shown at the bottom. The selection of the
+// set, the viewport calculation and the label layout are in rust/es-utils/src/screensaver/view.rs.
 #include "SystemScreenSaver.h"
 #include "SystemScreenSaverInternal.h"
 
 #include "FileData.h"
-#include "Log.h"
-#include "PowerSaver.h"
-#include "Scripting.h"
-#include "Settings.h"
-#include "SystemData.h"
-#include "views/ViewController.h"
+#include "ScreenSaverHost.h"
 #include "components/ImageComponent.h"
 #include "components/TextComponent.h"
-#include "components/VideoVlcComponent.h"
-#include "math/Vector2i.h"
-#include "utils/FileSystemUtil.h"
-#include "utils/JsonDocument.h"
-#include "utils/JsonLoose.h"
-#include "utils/Randomizer.h"
-#include "views/gamelist/IGameListView.h"
-
-#include <algorithm>
-#include <string>
-#include <unordered_set>
-#include <vector>
-
-#include "resources/Font.h"
-#include "ImageIO.h"
-#include "SystemConf.h"
-#include "ThemeData.h"
-#include "guis/GuiMenu.h"
+#include "es_rust_screensaver.h"
 #include "renderers/Renderer.h"
-#include "utils/StringUtil.h"
+#include "resources/Font.h"
+#include "utils/RustText.h"
 
-#include <cstdio>
+#include <string>
+
+namespace
+{
+	EsSaverScreen currentScreen()
+	{
+		return { Renderer::getScreenWidth(), Renderer::getScreenHeight(), Renderer::getScreenProportion(), Renderer::isVerticalScreen() };
+	}
+
+	std::string gameSaverText(const EsGameSaver* state, void (*getter)(const EsGameSaver*, void*, EsAppend))
+	{
+		std::string out;
+		getter(state, &out, Utils::RustText::append);
+		return out;
+	}
+
+	TextComponent* makeLabel(Window* window, const EsSaverLabelPlan& plan, const std::string& fontPath, const std::string& text)
+	{
+		TextComponent* label = new TextComponent(window);
+		label->setPosition(plan.x, plan.y);
+		label->setSize(plan.width, plan.height);
+		label->setHorizontalAlignment(plan.horizontal == 0 ? ALIGN_LEFT : ALIGN_CENTER);
+		label->setVerticalAlignment(ALIGN_CENTER);
+		label->setColor(plan.color);
+		label->setGlowColor(plan.glowColor);
+		label->setGlowSize(plan.glowSize);
+		if (plan.useFontObject)
+			label->setFont(Font::get(plan.fontSize, fontPath));
+		else
+			label->setFont(fontPath, plan.fontSize);
+		label->setText(text);
+		return label;
+	}
+}   // namespace
 
 // The decoration set is a themed bezel: "systems" prefers the bezel the system is configured with,
 // then the default set, then the unglazed one, and its .info file gives the viewport inside the
@@ -65,146 +78,33 @@ void GameScreenSaverBase::setGame(FileData* game)
 		mDecoration = nullptr;
 	}
 
-	if (game == nullptr)
-		return;
+	EsSaverGamePlan plan = {};
+	es_game_saver_set_game(mState, screenSaverHost(), reinterpret_cast<uint64_t>(game), currentScreen(), &plan);
+	mViewport = Renderer::Rect(plan.viewportX, plan.viewportY, plan.viewportWidth, plan.viewportHeight);
 
-	mViewport = Renderer::Rect(0, 0, Renderer::getScreenWidth(), Renderer::getScreenHeight());
-
-	std::string decos = Settings::getInstance()->getString("ScreenSaverDecorations");
-
-	if (decos != "none")
+	if (plan.hasDecoration)
 	{
-		auto sets = GuiMenu::getDecorationsSets(game->getSystem());
-		int setId = Randomizer::random(sets.size());   // (int)(((float)rand() / float(RAND_MAX)) * (float)sets.size());
-
-		if (decos == "systems")
-		{
-			std::string bezel = SystemConf::getInstance()->get("global.bezel");
-
-			bool found = false;
-
-			if (bezel != "default" && Utils::String::startsWith(bezel, "default"))
-			{
-				for (int i = 0; i < (int)sets.size(); i++)
-				{
-					if (sets[i].name == bezel && Utils::FileSystem::exists(sets[i].path + "/systems") && !sets[i].imageUrl.empty())
-					{
-						found = true;
-						setId = i;
-						break;
-					}
-				}
-			}
-
-			if (!found)
-			{
-				for (int i = 0; i < (int)sets.size(); i++)
-				{
-					if (sets[i].name == "default")
-					{
-						found = true;
-						setId = i;
-						break;
-					}
-				}
-			}
-
-			if (!found)
-			{
-				for (int i = 0; i < (int)sets.size(); i++)
-				{
-					if (sets[i].name == "default_unglazed")
-					{
-						setId = i;
-						break;
-					}
-				}
-			}
-		}
-
-		if (setId >= 0 && setId < (int)sets.size() && Utils::FileSystem::exists(sets[setId].imageUrl))
-		{
-			std::string infoFile = Utils::String::replace(sets[setId].imageUrl, ".png", ".info");
-			if (Utils::FileSystem::exists(infoFile))
-			{
-				Utils::Json::Document doc;
-				doc.parse(Utils::FileSystem::readAllText(infoFile));
-
-				const Utils::Json::Value info = doc.root();
-				const char* const fields[] = { "top", "left", "bottom", "right", "width", "height" };
-				const bool isComplete = std::all_of(std::begin(fields), std::end(fields), [&info](const char* field)
-				    { return info[field].isInteger(); });
-
-				const int width = Utils::Json::smallInteger(info["width"]);
-				const int height = Utils::Json::smallInteger(info["height"]);
-				if (isComplete && width > 0 && height > 0)
-				{
-					Vector2i sz = ImageIO::adjustPictureSize(Vector2i(width, height), Vector2i(Renderer::getScreenWidth(), Renderer::getScreenHeight()));
-
-					float px = (float)sz.x() / (float)width;
-					float py = (float)sz.y() / (float)height;
-
-					float dx = (Renderer::getScreenWidth() - sz.x()) / 2.0;
-					float dy = (Renderer::getScreenHeight() - sz.y()) / 2.0;
-
-					const int top = Utils::Json::smallInteger(info["top"]);
-					const int left = Utils::Json::smallInteger(info["left"]);
-					const int bottom = Utils::Json::smallInteger(info["bottom"]);
-					const int right = Utils::Json::smallInteger(info["right"]);
-
-					mViewport = Renderer::Rect(dx + left * px, dy + top * py, (width - right - left) * px, (height - bottom - top) * py);
-				}
-			}
-
-			if (!Renderer::isVerticalScreen())
-			{
-				mDecoration = new ImageComponent(mWindow, true);
-				mDecoration->setImage(sets[setId].imageUrl);
-				mDecoration->setOrigin(0.5f, 0.5f);
-				mDecoration->setPosition(Renderer::getScreenWidth() / 2.0f, (float)Renderer::getScreenHeight() / 2.0f);
-				mDecoration->setMaxSize((float)Renderer::getScreenWidth() * Renderer::getScreenProportion(), (float)Renderer::getScreenHeight());
-			}
-		}
+		mDecoration = new ImageComponent(mWindow, true);
+		mDecoration->setImage(gameSaverText(mState, es_game_saver_decoration_path));
+		mDecoration->setOrigin(0.5f, 0.5f);
+		mDecoration->setPosition(plan.decorationX, plan.decorationY);
+		mDecoration->setMaxSize(plan.decorationMaxWidth, plan.decorationMaxHeight);
 	}
 
-	if (!Settings::getInstance()->getBool("SlideshowScreenSaverGameName"))
-		return;
+	const std::string fontPath = gameSaverText(mState, es_game_saver_font_path);
 
-	if (Settings::getInstance()->getBool("ScreenSaverMarquee") && Utils::FileSystem::exists(game->getMarqueePath()))
+	if (plan.hasMarquee)
 	{
 		mMarquee = new ImageComponent(mWindow, true);
-		mMarquee->setImage(game->getMarqueePath());
+		mMarquee->setImage(gameSaverText(mState, es_game_saver_marquee_path));
 		mMarquee->setOrigin(0.5f, 0.5f);
-		mMarquee->setPosition(mViewport.x + mViewport.w * 0.50f, mViewport.y + mViewport.h * 0.16f);
-		mMarquee->setMaxSize((float)mViewport.w * 0.40f, (float)mViewport.h * 0.22f);
+		mMarquee->setPosition(plan.marqueeX, plan.marqueeY);
+		mMarquee->setMaxSize(plan.marqueeMaxWidth, plan.marqueeMaxHeight);
 	}
 
-	auto ph = ThemeData::getMenuTheme()->Text.font->getPath();
-	auto sz = mViewport.h / 16.f;
-	auto font = Font::get(sz, ph);
+	if (plan.gameLabel.present)
+		mLabelGame = makeLabel(mWindow, plan.gameLabel, fontPath, gameSaverText(mState, es_game_saver_game_text));
 
-	int h = mViewport.h / 4.0f;
-	int fh = font->getLetterHeight();
-
-	mLabelGame = new TextComponent(mWindow);
-	mLabelGame->setPosition(mViewport.x, mViewport.y + mViewport.h - h - fh / 2);
-	mLabelGame->setSize(mViewport.w, h - fh / 2);
-	mLabelGame->setHorizontalAlignment(ALIGN_CENTER);
-	mLabelGame->setVerticalAlignment(ALIGN_CENTER);
-	mLabelGame->setColor(0xFFFFFFFF);
-	mLabelGame->setGlowColor(0x00000040);
-	mLabelGame->setGlowSize(3);
-	mLabelGame->setFont(font);
-	mLabelGame->setText(game->getName());
-
-	mLabelSystem = new TextComponent(mWindow);
-	mLabelSystem->setPosition(mViewport.x, mViewport.y + mViewport.h - h + fh / 2);
-	mLabelSystem->setSize(mViewport.w, h + fh / 2);
-	mLabelSystem->setHorizontalAlignment(ALIGN_CENTER);
-	mLabelSystem->setVerticalAlignment(ALIGN_CENTER);
-	mLabelSystem->setColor(0xD0D0D0FF);
-	mLabelSystem->setGlowColor(0x00000060);
-	mLabelSystem->setGlowSize(2);
-	mLabelSystem->setFont(ph, sz * 0.66);
-	mLabelSystem->setText(game->getSystem()->getFullName());
+	if (plan.systemLabel.present)
+		mLabelSystem = makeLabel(mWindow, plan.systemLabel, fontPath, gameSaverText(mState, es_game_saver_system_text));
 }

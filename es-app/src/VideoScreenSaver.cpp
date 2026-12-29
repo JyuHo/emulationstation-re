@@ -1,39 +1,24 @@
 // Video screensaver: one video played over the black background, with the game labels fading in at
-// the start and out before the video ends, and the next video requested when it ends.
+// the start and out before the video ends, and the next video requested when it ends. The fade and
+// the subtitles are in rust/es-utils/src/screensaver/view.rs.
 #include "SystemScreenSaver.h"
 #include "SystemScreenSaverInternal.h"
 
-#include "FileData.h"
-#include "Log.h"
-#include "PowerSaver.h"
-#include "Scripting.h"
-#include "Settings.h"
-#include "SystemData.h"
-#include "views/ViewController.h"
+#include "ScreenSaverHost.h"
 #include "components/ImageComponent.h"
 #include "components/TextComponent.h"
 #include "components/VideoVlcComponent.h"
-#include "math/Vector2i.h"
-#include "utils/FileSystemUtil.h"
-#include "utils/Randomizer.h"
-#include "views/gamelist/IGameListView.h"
-
-#include <algorithm>
-#include <string>
-#include <unordered_set>
-#include <vector>
-
+#include "es_rust_screensaver.h"
 #include "renderers/Renderer.h"
+#include "utils/RustText.h"
 
-#define SUBTITLE_DURATION 4000
-#define SUBTITLE_FADE 150
+#include <string>
+
 VideoScreenSaver::VideoScreenSaver(Window* window, SystemScreenSaver* systemScreenSaver)
     : GameScreenSaverBase(window)
 {
 	mSystemScreenSaver = systemScreenSaver;
 	mVideo = nullptr;
-	mTime = 0;
-	mFade = 1.0;
 }
 
 VideoScreenSaver::~VideoScreenSaver()
@@ -44,6 +29,9 @@ VideoScreenSaver::~VideoScreenSaver()
 
 void VideoScreenSaver::setVideo(const std::string path)   // NOLINT(performance-unnecessary-value-param)
 {
+	EsSaverMediaPlan plan = {};
+	es_game_saver_video_set(mState, screenSaverHost(), &plan);
+
 	if (mVideo == nullptr)
 	{
 		mVideo = new VideoVlcComponent(mWindow);
@@ -52,12 +40,12 @@ void VideoScreenSaver::setVideo(const std::string path)   // NOLINT(performance-
 		mVideo->topWindow(true);
 		mVideo->setOrigin(0.5f, 0.5f);
 
-		mVideo->setPosition(mViewport.x + mViewport.w / 2.0f, mViewport.y + mViewport.h / 2.0f);
+		mVideo->setPosition(plan.x, plan.y);
 
-		if (Settings::getInstance()->getBool("StretchVideoOnScreenSaver"))
-			mVideo->setMinSize((float)mViewport.w, (float)mViewport.h);
+		if (plan.stretch)
+			mVideo->setMinSize(plan.width, plan.height);
 		else
-			mVideo->setMaxSize((float)mViewport.w, (float)mViewport.h);
+			mVideo->setMaxSize(plan.width, plan.height);
 
 		mVideo->setVideo(path);
 		mVideo->setScreensaverMode(true);
@@ -65,107 +53,89 @@ void VideoScreenSaver::setVideo(const std::string path)   // NOLINT(performance-
 
 		if (mSystemScreenSaver != nullptr)
 		{
-			mVideo->setOnVideoEnded([&]()
-			    { 				
-				auto ss = mSystemScreenSaver;
+			mVideo->setOnVideoEnded([this]()
+			    {
+				SystemScreenSaver* ss = mSystemScreenSaver;
 				mWindow->postToUiThread([ss]() { ss->nextVideo(); });
 				return false; });
 		}
 	}
 
-	mFade = 1.0;
-	mTime = 0;
 	mVideo->setVideo(path);
 }
-
-#define SUBTITLE_DURATION 4000
-#define SUBTITLE_FADE 150
 
 // The video is drawn inside the viewport; the game labels only appear for the "start & end" game
 // info setting, where mFade rises at the start and falls before the video ends. The decoration,
 // date and time stay visible for the whole video.
 void VideoScreenSaver::render(const Transform4x4f& transform)
 {
+	EsSaverGameRender plan = {};
+	es_game_saver_video_render(mState, screenSaverHost(), &plan);
+
 	if (mVideo)
 	{
-		mVideo->setOpacity(mOpacity);
+		mVideo->setOpacity(es_game_saver_opacity(mState));
 
-		Renderer::pushClipRect(Vector2i(mViewport.x, mViewport.y), Vector2i(mViewport.w, mViewport.h));
+		Renderer::pushClipRect(Vector2i(plan.viewportX, plan.viewportY), Vector2i(plan.viewportWidth, plan.viewportHeight));
 		mVideo->render(transform);
 		Renderer::popClipRect();
 	}
 
-	if (Settings::getInstance()->getString("ScreenSaverGameInfo") != "never")
+	if (plan.showMarquee && mMarquee)
 	{
-		if (mMarquee && mFade != 0)
-		{
-			mMarquee->setOpacity(mOpacity * mFade);
-			mMarquee->render(transform);
-		}
-		else if (mLabelGame && mFade != 0)
-		{
-			mLabelGame->setOpacity(mOpacity * mFade);
-			mLabelGame->render(transform);
-		}
-
-		if (mDecoration == nullptr || Settings::getInstance()->getString("ScreenSaverDecorations") != "systems")
-			if (mLabelSystem && mFade != 0)
-			{
-				mLabelSystem->setOpacity(mOpacity * mFade);
-				mLabelSystem->render(transform);
-			}
+		mMarquee->setOpacity(plan.marqueeOpacity);
+		mMarquee->render(transform);
+	}
+	else if (plan.showGameLabel && mLabelGame)
+	{
+		mLabelGame->setOpacity(plan.gameLabelOpacity);
+		mLabelGame->render(transform);
 	}
 
-	if (mDecoration)
+	if (plan.showSystemLabel && mLabelSystem)
 	{
-		mDecoration->setOpacity(mOpacity);
+		mLabelSystem->setOpacity(plan.systemLabelOpacity);
+		mLabelSystem->render(transform);
+	}
+
+	if (plan.showDecoration && mDecoration)
+	{
+		mDecoration->setOpacity(plan.decorationOpacity);
 		mDecoration->render(transform);
 	}
 
-	if (mLabelDate)
+	if (plan.showDate && mLabelDate)
 	{
-		mLabelDate->setOpacity(255);
+		mLabelDate->setOpacity(plan.dateOpacity);
 		mLabelDate->render(transform);
 	}
 
-	if (mLabelTime)
+	if (plan.showTime && mLabelTime)
 	{
-		mLabelTime->setOpacity(255);
+		mLabelTime->setOpacity(plan.timeOpacity);
 		mLabelTime->render(transform);
 	}
 
-	if (Settings::DebugImage())
-		Renderer::drawRect(mViewport.x, mViewport.y, mViewport.w, mViewport.h, 0xFFFF0090, 0xFFFF0090);
+	if (plan.debugRect)
+		Renderer::drawRect(plan.viewportX, plan.viewportY, plan.viewportWidth, plan.viewportHeight, plan.debugColor, plan.debugColor);
 }
 
 void VideoScreenSaver::update(int deltaTime)
 {
-	GameScreenSaverBase::update(deltaTime);
+	GuiComponent::update(deltaTime);
+
+	std::string date;
+	std::string time;
+	const bool hasVideo = mVideo != nullptr;
+	if (es_game_saver_video_update(mState, deltaTime, hasVideo, screenSaverHost(), &date, Utils::RustText::append, &time, Utils::RustText::append))
+	{
+		if (mLabelDate)
+			mLabelDate->setText(date);
+
+		if (mLabelTime)
+			mLabelTime->setText(time);
+	}
 
 	if (mVideo)
-	{
-		if (Settings::getInstance()->getString("ScreenSaverGameInfo") == "start & end")
-		{
-			int duration = SUBTITLE_DURATION;
-			int end = Settings::getInstance()->getInt("ScreenSaverSwapVideoTimeout") - duration;
-
-			if (mTime >= duration - SUBTITLE_FADE && mTime < duration)
-			{
-				mFade -= (float)deltaTime / SUBTITLE_FADE;
-				if (mFade < 0)
-					mFade = 0;
-			}
-			else if (mTime >= end - SUBTITLE_FADE && mTime < end)
-			{
-				mFade += (float)deltaTime / SUBTITLE_FADE;
-				if (mFade > 1)
-					mFade = 1;
-			}
-			else if (mTime > duration && mTime < end - SUBTITLE_FADE)
-				mFade = 0;
-		}
-
-		mTime += deltaTime;
 		mVideo->update(deltaTime);
-	}
 }
