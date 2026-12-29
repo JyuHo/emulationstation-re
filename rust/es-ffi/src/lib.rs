@@ -34,6 +34,7 @@ mod config;
 mod control_center;
 mod controls;
 mod curl;
+mod date_time;
 mod decorations;
 mod details_motion;
 mod disc_files;

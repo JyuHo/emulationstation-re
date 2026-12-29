@@ -1,64 +1,73 @@
 #include "components/DateTimeComponent.h"
 
-#include "utils/StringUtil.h"
 #include "Log.h"
-#include "Settings.h"
-#include "LocaleES.h"
+#include "es_rust_date_time.h"
+#include "utils/RustText.h"
+
+EsDateTimeOps dateTimeOperations(Font* font);
+
+namespace
+{
+	const EsDateTimeOps& componentOperations()
+	{
+		static const EsDateTimeOps ops = dateTimeOperations(nullptr);
+		return ops;
+	}
+}   // namespace
 
 // Text component that renders a timestamp either with a strftime-style format
 // or as elapsed time ("5 minutes ago"). An unset timestamp renders the
 // translated "Unknown" label instead of the epoch.
-DateTimeComponent::DateTimeComponent(Window* window) : TextComponent(window), mDisplayRelative(false)
+DateTimeComponent::DateTimeComponent(Window* window)
+    : TextComponent(window), mState(es_date_time_component_new(&componentOperations()))
 {
-	setFormat(Utils::Time::getSystemDateFormat());
+	onTextChanged();
 }
 
 DateTimeComponent::DateTimeComponent(Window* window, const std::string& text, const std::shared_ptr<Font>& font, unsigned int color, Alignment align,
     Vector3f pos, Vector2f size, unsigned int bgcolor)
-    : TextComponent(window, text, font, color, align, pos, size, bgcolor), mDisplayRelative(false)
+    : TextComponent(window, text, font, color, align, pos, size, bgcolor), mState(es_date_time_component_new(&componentOperations()))
 {
-	setFormat(Utils::Time::getSystemDateFormat());
+	onTextChanged();
+}
+
+DateTimeComponent::~DateTimeComponent()
+{
+	es_date_time_component_free(mState);
 }
 
 void DateTimeComponent::setValue(const std::string& val)
 {
-	mTime = val;
+	es_date_time_component_set_value(mState, Utils::RustText::view(val), &componentOperations());
 	onTextChanged();
 }
 
 std::string DateTimeComponent::getValue() const
 {
-	return mTime;
+	std::string value;
+	es_date_time_component_value(mState, &value, Utils::RustText::append);
+	return value;
 }
 
 void DateTimeComponent::setFormat(const std::string& format)
 {
-	mFormat = format;
+	es_date_time_component_set_format(mState, Utils::RustText::view(format));
 	onTextChanged();
 }
 
 void DateTimeComponent::setDisplayRelative(bool displayRelative)
 {
-	mDisplayRelative = displayRelative;
+	es_date_time_component_set_display_relative(mState, displayRelative);
 	onTextChanged();
 }
 
 void DateTimeComponent::onTextChanged()
 {
-	mText = getDisplayString();
+	std::string text;
+	es_date_time_component_text(mState, &componentOperations(), &text, Utils::RustText::append);
+	mText = text;
 
 	TextComponent::onTextChanged();
-}
-
-std::string DateTimeComponent::getDisplayString() const
-{
-	if (mDisplayRelative)
-		return Utils::Time::getElapsedSinceString(mTime.getTime());
-
-	if (mTime.getTime() == 0)
-		return _("Unknown");
-
-	return Utils::Time::timeToString(mTime.getTime(), mFormat);
 }
 
 void DateTimeComponent::render(const Transform4x4f& parentTrans)
