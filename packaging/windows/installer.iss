@@ -46,10 +46,11 @@ en.Roms=Games (ROMs):
 en.Bios=BIOS:
 en.Saves=Saves:
 en.RomsFile=Put your games here, in the folder of their console.
-en.VisualCpp=Install Microsoft Visual C++, that many emulators need (Windows will ask for your permission)
-en.VisualCppFailed=Microsoft Visual C++ could not be downloaded. The installation goes on without it: EmulationStation will offer it again with the emulators that need it.
-en.VisualCppRefused=Microsoft Visual C++ could not be installed (authorization refused). Some emulators may not start until it is installed.
-en.VisualCppInstallFailed=Microsoft Visual C++ could not be installed (code %1). Some emulators may not start until it is installed.
+en.Dependencies=Install the dependencies (DirectX and Microsoft Visual C++)
+en.DependenciesDownloading=Microsoft DirectX and Visual C++ will be downloaded from Microsoft.
+en.DependenciesFailed=Some dependencies could not be downloaded: %1. The installation goes on without them: EmulationStation will offer Microsoft Visual C++ again with the emulators that need it.
+en.DependenciesRefused=The dependencies could not be installed (authorization refused). Some emulators may not start until they are installed.
+en.DependenciesInstallFailed=Some dependencies could not be installed: %1. Some emulators may not start until they are installed.
 en.RemoveSettings=Do you also want to delete your settings, the emulators and the themes?
 en.RemoveGames=Do you also want to delete YOUR GAMES, BIOS, SAVES and screenshots in the EmulationStation folders, including those that you chose? They cannot be recovered.
 
@@ -60,10 +61,11 @@ fr.Roms=Jeux (ROMs) :
 fr.Bios=BIOS :
 fr.Saves=Sauvegardes :
 fr.RomsFile=Mettez vos jeux ici, dans le dossier de leur console.
-fr.VisualCpp=Installer Microsoft Visual C++, nécessaire à beaucoup d'émulateurs (Windows demandera votre accord)
-fr.VisualCppFailed=Microsoft Visual C++ n'a pas pu être téléchargé. L'installation continue sans lui : EmulationStation le proposera de nouveau avec les émulateurs qui en ont besoin.
-fr.VisualCppRefused=Microsoft Visual C++ n'a pas pu être installé (autorisation refusée). Certains émulateurs peuvent ne pas démarrer tant qu'il n'est pas installé.
-fr.VisualCppInstallFailed=Microsoft Visual C++ n'a pas pu être installé (code %1). Certains émulateurs peuvent ne pas démarrer tant qu'il n'est pas installé.
+fr.Dependencies=Installer les dépendances (DirectX et Microsoft Visual C++)
+fr.DependenciesDownloading=Microsoft DirectX et Visual C++ vont être téléchargés depuis Microsoft.
+fr.DependenciesFailed=Certaines dépendances n'ont pas pu être téléchargées : %1. L'installation continue sans elles : EmulationStation proposera de nouveau Microsoft Visual C++ avec les émulateurs qui en ont besoin.
+fr.DependenciesRefused=Les dépendances n'ont pas pu être installées (autorisation refusée). Certains émulateurs peuvent ne pas démarrer tant qu'elles ne sont pas installées.
+fr.DependenciesInstallFailed=Certaines dépendances n'ont pas pu être installées : %1. Certains émulateurs peuvent ne pas démarrer tant qu'elles ne sont pas installées.
 fr.RemoveSettings=Voulez-vous aussi supprimer vos réglages, les émulateurs et les thèmes ?
 fr.RemoveGames=Voulez-vous aussi supprimer VOS JEUX, BIOS, SAUVEGARDES et captures d'écran dans les dossiers d'EmulationStation, y compris ceux que vous avez choisis ? Ils ne pourront pas être récupérés.
 
@@ -74,10 +76,11 @@ de.Roms=Spiele (ROMs):
 de.Bios=BIOS:
 de.Saves=Spielstände:
 de.RomsFile=Legen Sie Ihre Spiele hier ab, im Ordner ihrer Konsole.
-de.VisualCpp=Microsoft Visual C++ installieren, das viele Emulatoren benötigen (Windows bittet um Ihre Zustimmung)
-de.VisualCppFailed=Microsoft Visual C++ konnte nicht heruntergeladen werden. Die Installation wird ohne es fortgesetzt: EmulationStation bietet es bei den Emulatoren, die es benötigen, erneut an.
-de.VisualCppRefused=Microsoft Visual C++ konnte nicht installiert werden (Berechtigung verweigert). Einige Emulatoren starten möglicherweise erst, wenn es installiert ist.
-de.VisualCppInstallFailed=Microsoft Visual C++ konnte nicht installiert werden (Code %1). Einige Emulatoren starten möglicherweise erst, wenn es installiert ist.
+de.Dependencies=Abhängigkeiten installieren (DirectX und Microsoft Visual C++)
+de.DependenciesDownloading=Microsoft DirectX und Visual C++ werden von Microsoft heruntergeladen.
+de.DependenciesFailed=Einige Abhängigkeiten konnten nicht heruntergeladen werden: %1. Die Installation wird ohne sie fortgesetzt: EmulationStation bietet Microsoft Visual C++ bei den Emulatoren, die es benötigen, erneut an.
+de.DependenciesRefused=Die Abhängigkeiten konnten nicht installiert werden (Berechtigung verweigert). Einige Emulatoren starten möglicherweise erst, wenn sie installiert sind.
+de.DependenciesInstallFailed=Einige Abhängigkeiten konnten nicht installiert werden: %1. Einige Emulatoren starten möglicherweise erst, wenn sie installiert sind.
 de.RemoveSettings=Möchten Sie auch Ihre Einstellungen, die Emulatoren und die Themes löschen?
 de.RemoveGames=Möchten Sie auch IHRE SPIELE, BIOS, SPIELSTÄNDE und Bildschirmfotos in den EmulationStation-Ordnern löschen, einschließlich der von Ihnen gewählten? Sie können nicht wiederhergestellt werden.
 
@@ -88,16 +91,17 @@ es.Roms=Juegos (ROMs):
 es.Bios=BIOS:
 es.Saves=Partidas guardadas:
 es.RomsFile=Ponga sus juegos aquí, en la carpeta de su consola.
-es.VisualCpp=Instalar Microsoft Visual C++, que muchos emuladores necesitan (Windows le pedirá permiso)
-es.VisualCppFailed=No se pudo descargar Microsoft Visual C++. La instalación continúa sin él: EmulationStation lo ofrecerá de nuevo con los emuladores que lo necesitan.
-es.VisualCppRefused=No se pudo instalar Microsoft Visual C++ (permiso denegado). Algunos emuladores podrían no iniciarse hasta que se instale.
-es.VisualCppInstallFailed=No se pudo instalar Microsoft Visual C++ (código %1). Algunos emuladores podrían no iniciarse hasta que se instale.
+es.Dependencies=Instalar las dependencias (DirectX y Microsoft Visual C++)
+es.DependenciesDownloading=Microsoft DirectX y Visual C++ se descargarán de Microsoft.
+es.DependenciesFailed=No se pudieron descargar algunas dependencias: %1. La instalación continúa sin ellas: EmulationStation ofrecerá de nuevo Microsoft Visual C++ con los emuladores que lo necesitan.
+es.DependenciesRefused=No se pudieron instalar las dependencias (permiso denegado). Algunos emuladores podrían no iniciarse hasta que se instalen.
+es.DependenciesInstallFailed=No se pudieron instalar algunas dependencias: %1. Algunos emuladores podrían no iniciarse hasta que se instalen.
 es.RemoveSettings=¿Quiere eliminar también sus ajustes, los emuladores y los temas?
 es.RemoveGames=¿Quiere eliminar también SUS JUEGOS, BIOS, PARTIDAS GUARDADAS y capturas de pantalla en las carpetas de EmulationStation, incluidas las que eligió? No se podrán recuperar.
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"
-Name: "visualcpp"; Description: "{cm:VisualCpp}"; Check: LacksVisualCpp
+Name: "dependencies"; Description: "{cm:Dependencies}"; Check: NeedsDependencies
 
 [InstallDelete]
 ; the files of the last version, that the new one may not have; the old flat folders are replaced by runtime\
@@ -106,6 +110,7 @@ Type: filesandordirs; Name: "{app}\libs"
 Type: filesandordirs; Name: "{app}\data"
 
 [Files]
+Source: "install-dependencies.ps1"; Flags: dontcopy noencryption
 Source: "{#Program}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\..\LICENSE.md"; DestDir: "{app}"; Flags: ignoreversion
 
@@ -118,21 +123,157 @@ Filename: "{app}\{#Program_}"; Description: "{cm:LaunchProgram,{#Name}}"; Workin
 
 [Code]
 const
-  VisualCppUrl = 'https://aka.ms/vs/17/release/vc_redist.x64.exe';
-  VisualCppFile = 'vc_redist.x64.exe';
+  DependencyCount = 9;
+  DependencyScript = 'install-dependencies.ps1';
 
 var
   FoldersPage: TInputDirWizardPage;
   DownloadPage: TDownloadWizardPage;
   LastFolder: String;
-  IsVisualCppReady: Boolean;
-  InstallVisualCppWanted: Boolean;
-  RestartAfterVisualCpp: Boolean;
+  DependenciesDownloaded: Boolean;
+  RestartAfterDependencies: Boolean;
 
-{ As lacks_visual_cpp in rust/es-utils/src/emulator_folder.rs }
-function LacksVisualCpp: Boolean;
+{ The dependencies that many emulators need. Visual C++ 2015-2022 uses the same vcruntime140.dll and
+  msvcp140.dll as lacks_visual_cpp in rust/es-utils/src/emulator_folder.rs; here both x86 and x64 are covered,
+  with the older Visual C++ runtimes and DirectX (June 2010), whose D3DX and XAudio2_7 libraries Windows 10/11 lack. }
+function DependencyId(Index: Integer): String;
 begin
-  Result := not (FileExists(ExpandConstant('{sys}\vcruntime140.dll')) and FileExists(ExpandConstant('{sys}\msvcp140.dll')));
+  case Index of
+    0: Result := 'directx';
+    1: Result := 'vc2010-x64';
+    2: Result := 'vc2010-x86';
+    3: Result := 'vc2012-x64';
+    4: Result := 'vc2012-x86';
+    5: Result := 'vc2013-x64';
+    6: Result := 'vc2013-x86';
+    7: Result := 'vc2022-x64';
+    8: Result := 'vc2022-x86';
+  else
+    Result := '';
+  end;
+end;
+
+function DependencyLabel(Index: Integer): String;
+begin
+  case Index of
+    0: Result := 'DirectX';
+    1: Result := 'Microsoft Visual C++ 2010 x64';
+    2: Result := 'Microsoft Visual C++ 2010 x86';
+    3: Result := 'Microsoft Visual C++ 2012 x64';
+    4: Result := 'Microsoft Visual C++ 2012 x86';
+    5: Result := 'Microsoft Visual C++ 2013 x64';
+    6: Result := 'Microsoft Visual C++ 2013 x86';
+    7: Result := 'Microsoft Visual C++ 2015-2022 x64';
+    8: Result := 'Microsoft Visual C++ 2015-2022 x86';
+  else
+    Result := '';
+  end;
+end;
+
+function DependencyUrl(Index: Integer): String;
+begin
+  case Index of
+    0: Result := 'https://download.microsoft.com/download/8/4/A/84A35BF1-DAFE-4AE8-82AF-AD2AE20B6B14/directx_Jun2010_redist.exe';
+    1: Result := 'https://download.microsoft.com/download/1/6/5/165255E7-1014-4D0A-B094-B6A430A6BFFC/vcredist_x64.exe';
+    2: Result := 'https://download.microsoft.com/download/1/6/5/165255E7-1014-4D0A-B094-B6A430A6BFFC/vcredist_x86.exe';
+    3: Result := 'https://download.microsoft.com/download/1/6/B/16B06F60-3B20-4FF2-B699-5E9B7962F9AE/VSU_4/vcredist_x64.exe';
+    4: Result := 'https://download.microsoft.com/download/1/6/B/16B06F60-3B20-4FF2-B699-5E9B7962F9AE/VSU_4/vcredist_x86.exe';
+    5: Result := 'https://download.microsoft.com/download/2/E/6/2E61CFA4-993B-4DD4-91DA-3737CD5CD6E3/vcredist_x64.exe';
+    6: Result := 'https://download.microsoft.com/download/2/E/6/2E61CFA4-993B-4DD4-91DA-3737CD5CD6E3/vcredist_x86.exe';
+    7: Result := 'https://aka.ms/vs/17/release/vc_redist.x64.exe';
+    8: Result := 'https://aka.ms/vs/17/release/vc_redist.x86.exe';
+  else
+    Result := '';
+  end;
+end;
+
+function DependencyFile(Index: Integer): String;
+begin
+  case Index of
+    0: Result := 'directx_Jun2010_redist.exe';
+    1: Result := 'vcredist_2010_x64.exe';
+    2: Result := 'vcredist_2010_x86.exe';
+    3: Result := 'vcredist_2012_x64.exe';
+    4: Result := 'vcredist_2012_x86.exe';
+    5: Result := 'vcredist_2013_x64.exe';
+    6: Result := 'vcredist_2013_x86.exe';
+    7: Result := 'vc_redist.x64.exe';
+    8: Result := 'vc_redist.x86.exe';
+  else
+    Result := '';
+  end;
+end;
+
+function DependencyArguments(Index: Integer): String;
+begin
+  case Index of
+    1, 2: Result := '/q /norestart';
+    3, 4, 5, 6, 7, 8: Result := '/install /quiet /norestart';
+  else
+    Result := '';
+  end;
+end;
+
+function DependencyPath(Index: Integer): String;
+begin
+  Result := AddBackslash(ExpandConstant('{tmp}')) + DependencyFile(Index);
+end;
+
+function DependencyLabelById(const Id: String): String;
+var
+  Index: Integer;
+begin
+  for Index := 0 to DependencyCount - 1 do
+    if DependencyId(Index) = Id then
+    begin
+      Result := DependencyLabel(Index);
+      exit;
+    end;
+  Result := Id;
+end;
+
+procedure AddFailure(var Failures: String; const Name: String);
+begin
+  if Failures <> '' then
+    Failures := Failures + ', ';
+  Failures := Failures + Name;
+end;
+
+function HasLibraries(const Folder, First, Second: String): Boolean;
+begin
+  Result := FileExists(AddBackslash(Folder) + First) and FileExists(AddBackslash(Folder) + Second);
+end;
+
+function DependencyInstalled(Index: Integer): Boolean;
+var
+  SysDir, Wow64: String;
+begin
+  SysDir := ExpandConstant('{sys}');
+  Wow64 := ExpandConstant('{syswow64}');
+  case Index of
+    0: Result := FileExists(AddBackslash(SysDir) + 'd3dx9_43.dll') and FileExists(AddBackslash(SysDir) + 'XAudio2_7.dll') and
+      FileExists(AddBackslash(Wow64) + 'd3dx9_43.dll') and FileExists(AddBackslash(Wow64) + 'XAudio2_7.dll');
+    1: Result := HasLibraries(SysDir, 'msvcr100.dll', 'msvcp100.dll');
+    2: Result := HasLibraries(Wow64, 'msvcr100.dll', 'msvcp100.dll');
+    3: Result := HasLibraries(SysDir, 'msvcr110.dll', 'msvcp110.dll');
+    4: Result := HasLibraries(Wow64, 'msvcr110.dll', 'msvcp110.dll');
+    5: Result := HasLibraries(SysDir, 'msvcr120.dll', 'msvcp120.dll');
+    6: Result := HasLibraries(Wow64, 'msvcr120.dll', 'msvcp120.dll');
+    7: Result := HasLibraries(SysDir, 'vcruntime140.dll', 'msvcp140.dll');
+    8: Result := HasLibraries(Wow64, 'vcruntime140.dll', 'msvcp140.dll');
+  else
+    Result := False;
+  end;
+end;
+
+function NeedsDependencies: Boolean;
+var
+  Index: Integer;
+begin
+  Result := False;
+  for Index := 0 to DependencyCount - 1 do
+    if not DependencyInstalled(Index) then
+      Result := True;
 end;
 
 { The folders and the settings that ES uses for them: es-core/src/ChosenFolders.cpp }
@@ -188,7 +329,7 @@ begin
   FoldersPage.Values[2] := ExpandConstant('{param:SAVES}');
   LastFolder := WizardDirValue;
   UseFolderOfES;
-  DownloadPage := CreateDownloadPage('Microsoft Visual C++', VisualCppUrl, nil);
+  DownloadPage := CreateDownloadPage(CustomMessage('Dependencies'), CustomMessage('DependenciesDownloading'), nil);
 end;
 
 { An update keeps the settings: the folders are then changed in ES }
@@ -210,78 +351,257 @@ begin
     '', SW_HIDE, ewWaitUntilTerminated, Code) and (Code = 0);
 end;
 
-{ In a window, with the progress page of the wizard }
-procedure DownloadVisualCpp;
+function DownloadDependency(Index: Integer): Boolean;
 begin
-  DownloadPage.Clear;
-  DownloadPage.Add(VisualCppUrl, VisualCppFile, '');
-  DownloadPage.Show;
+  Result := False;
   try
-    try
-      DownloadPage.Download;
-      IsVisualCppReady := IsFromMicrosoft(ExpandConstant('{tmp}\') + VisualCppFile);
-    except
-      Log('Visual C++: ' + GetExceptionMessage);
-    end;
-  finally
-    DownloadPage.Hide;
+    DownloadTemporaryFile(DependencyUrl(Index), DependencyFile(Index), '', nil);
+    Result := True;
+  except
+    Log('Dependency ' + DependencyId(Index) + ': ' + GetExceptionMessage);
   end;
-  if not IsVisualCppReady then
-    SuppressibleMsgBox(CustomMessage('VisualCppFailed'), mbInformation, MB_OK, IDOK);
+end;
+
+{ In a window, with the progress page of the wizard }
+procedure DownloadDependencies;
+var
+  Index: Integer;
+  Failures: String;
+  Any: Boolean;
+begin
+  if DependenciesDownloaded then
+    exit;
+  DependenciesDownloaded := True;
+  DownloadPage.Clear;
+  Any := False;
+  for Index := 0 to DependencyCount - 1 do
+    if (not DependencyInstalled(Index)) and (not FileExists(DependencyPath(Index))) then
+    begin
+      DownloadPage.Add(DependencyUrl(Index), DependencyFile(Index), '');
+      Any := True;
+    end;
+  if Any then
+  begin
+    DownloadPage.Show;
+    try
+      try
+        DownloadPage.Download;
+      except
+        Log('Dependencies: ' + GetExceptionMessage);
+      end;
+    finally
+      DownloadPage.Hide;
+    end;
+  end;
+  Failures := '';
+  for Index := 0 to DependencyCount - 1 do
+    if not DependencyInstalled(Index) then
+    begin
+      if FileExists(DependencyPath(Index)) and not IsFromMicrosoft(DependencyPath(Index)) then
+      begin
+        Log('Dependency ' + DependencyId(Index) + ': the file is not signed by Microsoft');
+        DeleteFile(DependencyPath(Index));
+      end;
+      if not FileExists(DependencyPath(Index)) then
+      begin
+        Log('Dependency ' + DependencyId(Index) + ': download failed');
+        AddFailure(Failures, DependencyLabel(Index));
+      end;
+    end;
+  if Failures <> '' then
+    SuppressibleMsgBox(FmtMessage(CustomMessage('DependenciesFailed'), [Failures]), mbInformation, MB_OK, IDOK);
 end;
 
 { Without a window: the wizard pages are not shown }
-procedure DownloadVisualCppSilently;
+procedure DownloadDependenciesSilently;
+var
+  Index: Integer;
+  Failures: String;
 begin
-  try
-    DownloadTemporaryFile(VisualCppUrl, VisualCppFile, '', nil);
-    IsVisualCppReady := IsFromMicrosoft(ExpandConstant('{tmp}\') + VisualCppFile);
-  except
-    Log('Visual C++: ' + GetExceptionMessage);
-  end;
-  if not IsVisualCppReady then
-    SuppressibleMsgBox(CustomMessage('VisualCppFailed'), mbInformation, MB_OK, IDOK);
+  Failures := '';
+  for Index := 0 to DependencyCount - 1 do
+    if not DependencyInstalled(Index) then
+    begin
+      if not FileExists(DependencyPath(Index)) then
+        DownloadDependency(Index);
+      if FileExists(DependencyPath(Index)) and not IsFromMicrosoft(DependencyPath(Index)) then
+      begin
+        Log('Dependency ' + DependencyId(Index) + ': the file is not signed by Microsoft');
+        DeleteFile(DependencyPath(Index));
+      end;
+      if not FileExists(DependencyPath(Index)) then
+      begin
+        Log('Dependency ' + DependencyId(Index) + ': download failed');
+        AddFailure(Failures, DependencyLabel(Index));
+      end;
+    end;
+  if Failures <> '' then
+    SuppressibleMsgBox(FmtMessage(CustomMessage('DependenciesFailed'), [Failures]), mbInformation, MB_OK, IDOK);
 end;
 
-{ The installer of Visual C++ asks for the rights of the administrator, and answers with its codes }
-procedure InstallVisualCpp;
+function ResultCodeFor(const Lines: TArrayOfString; const Id: String; var Found: Boolean): Integer;
 var
-  Installer: String;
-  ResultCode: Integer;
+  Index, Place: Integer;
+  Line: String;
 begin
-  Installer := ExpandConstant('{tmp}\') + VisualCppFile;
-  if not FileExists(Installer) then
+  Result := -1;
+  Found := False;
+  for Index := 0 to GetArrayLength(Lines) - 1 do
+  begin
+    Line := Lines[Index];
+    Place := Pos('|', Line);
+    if (Place > 0) and (Copy(Line, 1, Place - 1) = Id) then
+    begin
+      Found := True;
+      Result := StrToIntDef(Copy(Line, Place + 1, MaxInt), -1);
+      exit;
+    end;
+  end;
+end;
+
+procedure CleanupDependencies;
+var
+  Index: Integer;
+begin
+  for Index := 0 to DependencyCount - 1 do
+    DeleteFile(DependencyPath(Index));
+  DelTree(AddBackslash(ExpandConstant('{tmp}')) + 'directx', True, True, True);
+end;
+
+{ All the missing packages are installed by one elevated PowerShell helper, so Windows shows a single prompt. }
+procedure InstallDependencies;
+var
+  Index, Count, HelperCode, Code, Place: Integer;
+  Lines, ResultLines: TArrayOfString;
+  Manifest, ResultFile, ScriptPath, Params, Failures, Arguments, Extract, Id: String;
+  Found, ScriptReady: Boolean;
+begin
+  if (not WizardIsTaskSelected('dependencies')) or (not NeedsDependencies) then
     exit;
-  if not ShellExec('runas', Installer, '/install /passive /norestart', '', SW_SHOWNORMAL, ewWaitUntilTerminated, ResultCode) then
-    SuppressibleMsgBox(CustomMessage('VisualCppRefused'), mbError, MB_OK, IDOK)
-  else if ResultCode = 3010 then
-    RestartAfterVisualCpp := True
-  else if (ResultCode <> 0) and (ResultCode <> 1638) then
-    SuppressibleMsgBox(FmtMessage(CustomMessage('VisualCppInstallFailed'), [IntToStr(ResultCode)]), mbError, MB_OK, IDOK);
-  DeleteFile(Installer);
+  Count := 0;
+  SetArrayLength(Lines, 0);
+  for Index := 0 to DependencyCount - 1 do
+    if (not DependencyInstalled(Index)) and FileExists(DependencyPath(Index)) then
+    begin
+      SetArrayLength(Lines, Count + 1);
+      Arguments := DependencyArguments(Index);
+      Extract := '';
+      if Index = 0 then
+        Extract := AddBackslash(ExpandConstant('{tmp}')) + 'directx';
+      Lines[Count] := DependencyId(Index) + #9 + DependencyPath(Index) + #9 + Arguments + #9 + Extract;
+      Inc(Count);
+    end;
+  if Count = 0 then
+    exit;
+
+  ScriptPath := AddBackslash(ExpandConstant('{tmp}')) + DependencyScript;
+  ScriptReady := True;
+  try
+    ExtractTemporaryFile(DependencyScript);
+  except
+    Log('Dependencies: ' + GetExceptionMessage);
+    ScriptReady := False;
+  end;
+  if not ScriptReady then
+  begin
+    Failures := '';
+    for Index := 0 to Count - 1 do
+    begin
+      Place := Pos(#9, Lines[Index]);
+      AddFailure(Failures, DependencyLabelById(Copy(Lines[Index], 1, Place - 1)) + ' (-1)');
+    end;
+    SuppressibleMsgBox(FmtMessage(CustomMessage('DependenciesInstallFailed'), [Failures]), mbError, MB_OK, IDOK);
+    exit;
+  end;
+
+  Manifest := AddBackslash(ExpandConstant('{tmp}')) + 'dependencies.txt';
+  ResultFile := AddBackslash(ExpandConstant('{tmp}')) + 'dependencies-result.txt';
+  DeleteFile(ResultFile);
+  if not SaveStringsToUTF8File(Manifest, Lines, False) then
+  begin
+    Log('Dependencies: cannot write the manifest');
+    Failures := '';
+    for Index := 0 to Count - 1 do
+    begin
+      Place := Pos(#9, Lines[Index]);
+      AddFailure(Failures, DependencyLabelById(Copy(Lines[Index], 1, Place - 1)) + ' (-1)');
+    end;
+    SuppressibleMsgBox(FmtMessage(CustomMessage('DependenciesInstallFailed'), [Failures]), mbError, MB_OK, IDOK);
+    exit;
+  end;
+
+  Params := '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + ScriptPath + '" -Manifest "' + Manifest + '" -Result "' + ResultFile + '"';
+  Log('Dependencies: installing ' + IntToStr(Count) + ' package(s)');
+  for Index := 0 to Count - 1 do
+  begin
+    Place := Pos(#9, Lines[Index]);
+    Log('Dependencies: install ' + Copy(Lines[Index], 1, Place - 1));
+  end;
+  if not ShellExec('runas', ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'), Params, '', SW_HIDE, ewWaitUntilTerminated, HelperCode) then
+  begin
+    Log('Dependencies: elevation refused');
+    SuppressibleMsgBox(CustomMessage('DependenciesRefused'), mbError, MB_OK, IDOK);
+    exit;
+  end;
+  Log('Dependencies: helper exit=' + IntToStr(HelperCode));
+
+  if not LoadStringsFromFile(ResultFile, ResultLines) then
+    SetArrayLength(ResultLines, 0);
+  Failures := '';
+  for Index := 0 to Count - 1 do
+  begin
+    Place := Pos(#9, Lines[Index]);
+    Id := Copy(Lines[Index], 1, Place - 1);
+    Code := ResultCodeFor(ResultLines, Id, Found);
+    if not Found then
+      Code := -1;
+    Log('Dependency ' + Id + ': result=' + IntToStr(Code));
+    if Code = 3010 then
+      RestartAfterDependencies := True
+    else if (Code <> 0) and (Code <> 1638) then
+      AddFailure(Failures, DependencyLabelById(Id) + ' (' + IntToStr(Code) + ')');
+  end;
+  if Failures <> '' then
+    SuppressibleMsgBox(FmtMessage(CustomMessage('DependenciesInstallFailed'), [Failures]), mbError, MB_OK, IDOK);
+  CleanupDependencies;
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Index: Integer;
+  State: String;
 begin
   Result := '';
   NeedsRestart := False;
-  InstallVisualCppWanted := LacksVisualCpp and WizardIsTaskSelected('visualcpp');
-  if InstallVisualCppWanted and not IsVisualCppReady and WizardSilent() then
-    DownloadVisualCppSilently;
+  RestartAfterDependencies := False;
+  if WizardIsTaskSelected('dependencies') then
+    Log('Dependencies: task=selected')
+  else
+    Log('Dependencies: task=not selected');
+  for Index := 0 to DependencyCount - 1 do
+  begin
+    if DependencyInstalled(Index) then
+      State := 'installed'
+    else
+      State := 'missing';
+    Log('Dependency ' + DependencyId(Index) + ': ' + State);
+  end;
+  if WizardIsTaskSelected('dependencies') and WizardSilent() then
+    DownloadDependenciesSilently;
 end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;
 begin
   if CurPageID = wpSelectDir then
     UseFolderOfES
-  else if (CurPageID = wpReady) and not WizardSilent() and LacksVisualCpp and WizardIsTaskSelected('visualcpp') and not IsVisualCppReady then
-    DownloadVisualCpp;
+  else if (CurPageID = wpReady) and not WizardSilent() and WizardIsTaskSelected('dependencies') and NeedsDependencies then
+    DownloadDependencies;
   Result := True;
 end;
 
 function NeedRestart(): Boolean;
 begin
-  Result := RestartAfterVisualCpp;
+  Result := RestartAfterDependencies;
 end;
 
 function XmlText(const Text: String): String;
@@ -328,8 +648,7 @@ begin
     exit;
   if not FileExists(SettingsFile) then
     WriteFolders;
-  if InstallVisualCppWanted and IsVisualCppReady then
-    InstallVisualCpp;
+  InstallDependencies;
 end;
 
 function XmlUnescape(const Text: String): String;
