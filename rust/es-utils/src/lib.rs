@@ -154,6 +154,7 @@ pub mod pad_to_key;
 pub mod panel_states;
 pub mod parts;
 pub mod path;
+pub mod paths;
 pub mod picture;
 pub mod pictures;
 mod pinyin;
