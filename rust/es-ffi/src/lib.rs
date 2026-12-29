@@ -123,6 +123,7 @@ mod picture;
 mod pictures;
 mod platforms;
 mod program;
+mod qr;
 mod rectangle;
 mod replace;
 mod rom_folders;

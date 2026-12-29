@@ -181,7 +181,6 @@ set(CORE_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/HtmlColor.h
 	${CMAKE_SOURCE_DIR}/external/stb/stb_image.h
 	${CMAKE_SOURCE_DIR}/external/stb/stb_image_resize2.h
-	${CMAKE_SOURCE_DIR}/external/qrcodegen/qrcodegen.hpp
 
 	# Watchers
 	${CMAKE_CURRENT_SOURCE_DIR}/src/watchers/WatchersManager.h
@@ -509,7 +508,6 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/Sha256.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/Randomizer.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/HtmlColor.cpp
-	${CMAKE_SOURCE_DIR}/external/qrcodegen/qrcodegen.cpp
 
 	# Watchers
 	${CMAKE_CURRENT_SOURCE_DIR}/src/watchers/WatchersManager.cpp

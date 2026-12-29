@@ -29,7 +29,7 @@
 #include <cstring>
 #include <sstream>
 #include <utility>
-#include "qrcodegen/qrcodegen.hpp"
+#include "reference/qrcodegen.hpp"
 
 using std::int8_t;
 using std::uint8_t;
