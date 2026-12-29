@@ -24,6 +24,29 @@ endif()
 
 option(ES_LAUNCHER_TESTS "Build the es-launcher tests" ${ES_LAUNCHER_STANDALONE})
 
+# es-launcher has its own version, that changes when its code changes: the patch is the number of commits
+# that touched es-launcher/ or rust/es-launch/ (the one that created it is 0). A release can pass
+# -DES_LAUNCHER_VERSION=<version> as for ES_VERSION. SOVERSION is the interface version and only changes with it.
+set(ES_LAUNCHER_VERSION "" CACHE STRING "es-launcher version (default: 0.1.<commits touching it>)")
+if(NOT ES_LAUNCHER_VERSION)
+    set(ES_LAUNCHER_VERSION "0.1.0")
+    find_package(Git QUIET)
+    if(GIT_FOUND)
+        execute_process(
+            COMMAND ${GIT_EXECUTABLE} rev-list --count HEAD -- es-launcher rust/es-launch
+            WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/.."
+            OUTPUT_VARIABLE ES_LAUNCHER_COMMITS
+            OUTPUT_STRIP_TRAILING_WHITESPACE
+            ERROR_QUIET
+        )
+        if(ES_LAUNCHER_COMMITS MATCHES "^[0-9]+$" AND ES_LAUNCHER_COMMITS GREATER 1)
+            math(EXPR ES_LAUNCHER_PATCH "${ES_LAUNCHER_COMMITS} - 1")
+            set(ES_LAUNCHER_VERSION "0.1.${ES_LAUNCHER_PATCH}")
+        endif()
+    endif()
+endif()
+message("-- es-launcher version: ${ES_LAUNCHER_VERSION}")
+
 # The sources are compiled once, into an object library that both the shared library and the
 # tests use, so that the tests can reach the internal classes the library does not export.
 set(ES_LAUNCHER_SOURCES
@@ -64,7 +87,7 @@ if(NOT WIN32)
 endif()
 target_include_directories(es-launcher PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 set_target_properties(es-launcher PROPERTIES
-    VERSION 0.1.0
+    VERSION ${ES_LAUNCHER_VERSION}
     SOVERSION 0
 )
 

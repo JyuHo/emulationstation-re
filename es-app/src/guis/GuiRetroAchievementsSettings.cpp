@@ -6,8 +6,15 @@
 #include "RetroAchievements.h"
 
 #include "guis/GuiMsgBox.h"
+#include "guis/SettingsRow.h"
 #include "components/SwitchComponent.h"
 #include "components/OptionListComponent.h"
+#include "es_rust_achievements_page.h"
+#include "utils/RustText.h"
+#include "utils/RustTexts.h"
+
+using Utils::RustText::text;
+using Utils::RustText::view;
 
 namespace
 {
@@ -23,12 +30,14 @@ namespace
 
 		page->addSaveFunc([retroachievementsEnabled, retroachievements_enabled, username, password, window]
 		    {
-			bool newState = retroachievements_enabled->getState();
+			const bool newEnabled = retroachievements_enabled->getState();
 			std::string newUsername = SystemConf::getInstance()->get("global.retroachievements.username");
 			std::string newPassword = SystemConf::getInstance()->get("global.retroachievements.password");
 			std::string token = SystemConf::getInstance()->get("global.retroachievements.token");
+			bool newState = newEnabled;
 
-			if (newState && (!retroachievementsEnabled || username != newUsername || password != newPassword || token.empty()))
+			const EsRaAccountSave save = es_ra_account_save(retroachievementsEnabled, newEnabled, view(username), view(password), view(newUsername), view(newPassword), view(token));
+			if (save == EsRaAccountSave::TestAccount)
 			{
 				std::string tokenOrError;
 				if (RetroAchievements::testAccount(newUsername, newPassword, tokenOrError))
@@ -44,7 +53,7 @@ namespace
 					newState = false;
 				}
 			}
-			else if (!newState)
+			else if (save == EsRaAccountSave::ClearToken)
 				SystemConf::getInstance()->set("global.retroachievements.token", "");
 
 			if (SystemConf::getInstance()->setBool("global.retroachievements", newState))
@@ -55,23 +64,20 @@ namespace
 	void addUnlockSound(Window* window, GuiSettings* page)
 	{
 		auto installedRSounds = ApiSystem::getInstance()->getRetroachievementsSoundsList();
-		if (installedRSounds.size() > 0)
-		{
-			std::string currentSound = SystemConf::getInstance()->get("global.retroachievements.sound");
+		if (installedRSounds.empty())
+			return;
 
-			auto rsounds_choices = std::make_shared<OptionListComponent<std::string>>(window, _("RETROACHIEVEMENTS UNLOCK SOUND"), false);
-			rsounds_choices->add(_("none"), "none", currentSound.empty() || currentSound == "none");
+		const std::string currentSound = SystemConf::getInstance()->get("global.retroachievements.sound");
+		auto rsounds_choices = std::make_shared<OptionListComponent<std::string>>(window, _("RETROACHIEVEMENTS UNLOCK SOUND"), false);
+		const auto installed = Utils::RustText::views(installedRSounds);
+		es_ra_sounds({ installed.data(), installed.size() }, view(currentSound), rsounds_choices.get(), [](void* out, const EsRaSound* sound)
+		    {
+				auto* choices = static_cast<OptionListComponent<std::string>*>(out);
+				choices->add(settingsRowText(sound->label), text(sound->value), sound->selected); });
 
-			for (const auto& snd : installedRSounds)
-				rsounds_choices->add(_(Utils::String::toUpper(snd).c_str()), snd, currentSound == snd);
-
-			if (!rsounds_choices->hasSelection())
-				rsounds_choices->selectFirstItem();
-
-			page->addWithLabel(_("UNLOCK SOUND"), rsounds_choices);
-			page->addSaveFunc([rsounds_choices]
-			    { SystemConf::getInstance()->set("global.retroachievements.sound", rsounds_choices->getSelected()); });
-		}
+		page->addWithLabel(_("UNLOCK SOUND"), rsounds_choices);
+		page->addSaveFunc([rsounds_choices]
+		    { SystemConf::getInstance()->set("global.retroachievements.sound", rsounds_choices->getSelected()); });
 	}
 
 	void addOwnRow(Window* window, GuiSettings* page, EsRowAction action)

@@ -20,10 +20,10 @@ public:
 	std::vector<HelpPrompt> getHelpPrompts() override;
 
 protected:
-	GuiGameAchievements(Window *window, GameInfoAndUserProgress ra);
+  GuiGameAchievements(Window* window, const GameInfoAndUserProgress& ra);
 
-	FileData* mFile;
-	std::shared_ptr<RetroAchievementProgress> mProgress;
-	std::shared_ptr<TextComponent> mLabels;
-	std::shared_ptr<TextComponent> mValues;
+  FileData* mFile;
+  std::shared_ptr<RetroAchievementProgress> mProgress;
+  std::shared_ptr<TextComponent> mLabels;
+  std::shared_ptr<TextComponent> mValues;
 };

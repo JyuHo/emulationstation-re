@@ -50,11 +50,24 @@ extern "C"
 
 	struct EsMotionCollector;
 
+	struct EsTiltEvents
+	{
+		int32_t release;
+		int32_t press;
+	};
+
+	struct EsTiltNavigator;
+
 	EsMotionSensorKind es_motion_sensor_kind(uint16_t vendor, uint16_t product);
 	bool es_motion_parse_report(uint16_t vendor, uint16_t product, const uint8_t* data, size_t length, EsMotionSample* out);
 	bool es_motion_calibration_valid(const EsMotionCalibration* calibration);
 	void es_motion_apply(const EsMotionCalibration* calibration, const EsMotionSample* sample, EsMotionSample* out);
 	bool es_motion_tilt(const EsMotionCalibration* calibration, const EsMotionSample* sample, EsMotionTilt* out);
+
+	EsTiltNavigator* es_tilt_navigator_new(void);
+	void es_tilt_navigator_free(EsTiltNavigator* navigator);
+	EsTiltEvents es_tilt_navigator_update(EsTiltNavigator* navigator, int32_t deltaTime, bool hasTilt, float right, float down, EsText sensitivity, EsText speed, bool enabled);
+	int32_t es_tilt_navigator_reset(EsTiltNavigator* navigator);
 
 	EsMotionCollector* es_motion_collector_new(int32_t target);
 	void es_motion_collector_free(EsMotionCollector* collector);
