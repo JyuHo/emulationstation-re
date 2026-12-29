@@ -6,13 +6,25 @@
 #include "LocaleES.h"
 #include "Log.h"
 #include "Window.h"
+#include "es_rust_romm_pages.h"
 #include "guis/GuiLoading.h"
 #include "guis/GuiMsgBox.h"
+#include "guis/RommPageText.h"
+#include "utils/RustText.h"
 
 #include <memory>
 
+using Utils::RustText::view;
+
 namespace
 {
+	std::string saveErrorText(const std::string& message)
+	{
+		std::string text;
+		es_romm_save_error(view(message), &text, appendRommText);
+		return text;
+	}
+
 	struct CheckResult
 	{
 		Romm::SaveCheck check = Romm::SaveCheck::Ready;
@@ -39,27 +51,18 @@ namespace
 		    {
 				if (!ok)
 				{
-					window->pushGui(new GuiMsgBox(window, _("THE SAVES COULD NOT BE SYNCHRONIZED."),
-						_("PLAY WITH THE LOCAL SAVE"), [window, game, onReady] { resume(game, onReady); },
-						_("CANCEL"), nullptr, ICON_WARNING));
-					return;
-				}
+				    window->pushGui(new GuiMsgBox(window, saveErrorText(""), _("PLAY WITH THE LOCAL SAVE"), [window, game, onReady]
+				        { resume(game, onReady); }, _("CANCEL"), nullptr, ICON_WARNING));
+				    return;
+			    }
 
-				resume(game, onReady); }));
+			    resume(game, onReady); }));
 	}
 
 	void ask(Window* window, FileData* game, const CheckResult& result, const std::function<void()>& onReady)
 	{
-		std::string text = _("SAVE CONFLICT") + "\n" + game->getName();
-		if (result.conflict.count > 1)
-			text += "\n" + std::to_string(result.conflict.count) + " " + _("SAVE SLOTS");
-		else
-			text += "\n" + _("THIS GAME WAS SAVED ON ANOTHER DEVICE.");
-
-		if (!result.conflict.remoteDate.empty())
-			text += "\n" + _("CLOUD") + ": " + result.conflict.remoteDate;
-		if (!result.conflict.localDate.empty())
-			text += "\n" + _("THIS DEVICE") + ": " + result.conflict.localDate;
+		std::string text;
+		es_romm_save_conflict(view(game->getName()), result.conflict.count, view(result.conflict.remoteDate), view(result.conflict.localDate), &text, appendRommText);
 
 		window->pushGui(new GuiMsgBox(window, text, _("USE CLOUD SAVE"), [window, game, onReady]
 		    { resolve(window, game, true, onReady); }, _("KEEP THIS DEVICE"), [window, game, onReady]
@@ -93,10 +96,8 @@ void GuiRommSaves::checkThenRun(Window* window, FileData* game, const std::funct
 
 			case Romm::SaveCheck::Failed:
 			default:
-				window->pushGui(new GuiMsgBox(window,
-					result.message.empty() ? _("THE SAVES COULD NOT BE SYNCHRONIZED.") : result.message,
-					_("PLAY WITH THE LOCAL SAVE"), [window, game, onReady] { resume(game, onReady); },
-					_("CANCEL"), nullptr, ICON_WARNING));
-				break;
-			} }));
+			    window->pushGui(new GuiMsgBox(window, saveErrorText(result.message), _("PLAY WITH THE LOCAL SAVE"), [window, game, onReady]
+			        { resume(game, onReady); }, _("CANCEL"), nullptr, ICON_WARNING));
+			    break;
+		    } }));
 }

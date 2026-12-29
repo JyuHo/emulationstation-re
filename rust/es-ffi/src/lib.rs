@@ -144,6 +144,7 @@ mod romm_client;
 mod romm_lists;
 mod romm_media_cache;
 mod romm_page;
+mod romm_pages;
 mod romm_record;
 mod romm_saves;
 mod romm_sync;

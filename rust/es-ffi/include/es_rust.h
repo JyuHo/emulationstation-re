@@ -43,6 +43,7 @@
 #include "es_rust_settings_page.h"
 #include "es_rust_romm_client.h"
 #include "es_rust_romm_page.h"
+#include "es_rust_romm_pages.h"
 #include "es_rust_small_lists.h"
 #include "es_rust_scraper.h"
 #include "es_rust_scraper_search.h"

@@ -6,15 +6,20 @@
 #include "guis/GuiRommPairing.h"
 #include "guis/GuiTextEditPopup.h"
 #include "guis/GuiTextEditPopupKeyboard.h"
+#include "guis/RommPageText.h"
 #include "LocaleES.h"
 #include "Settings.h"
 #include "Window.h"
+#include "es_rust_romm_pages.h"
+#include "utils/RustText.h"
 
 #include "romm/RommAuth.h"
 #include "romm/RommConfig.h"
 #include "romm/RommSync.h"
 
 using namespace Romm;
+
+using Utils::RustText::view;
 
 // Prefer the server's device pairing endpoint. Servers without it fall back to
 // a pairing code created in the RomM web interface.
@@ -81,14 +86,16 @@ void GuiRommSettings::enterPairingCode()
 		    {
 				if (!error.empty())
 				{
-					window->pushGui(new GuiMsgBox(window, _("PAIRING FAILED") + "\n" + error,
-						_("OK"), nullptr, ICON_ERROR));
-					return;
-				}
+				    std::string message;
+				    es_romm_pairing_failed(view(error), &message, appendRommText);
+				    window->pushGui(new GuiMsgBox(window, message,
+				        _("OK"), nullptr, ICON_ERROR));
+				    return;
+			    }
 
-				window->displayNotificationMessage(_("PAIRED WITH ROMM"));
-				RommSync::requestSync(true);
-				reopen(); }));
+			    window->displayNotificationMessage(_("PAIRED WITH ROMM"));
+			    RommSync::requestSync(true);
+			    reopen(); }));
 	};
 
 	if (Settings::getInstance()->getBool("UseOSK"))

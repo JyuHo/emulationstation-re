@@ -5,6 +5,7 @@
 #include "SystemConf.h"
 #include "Window.h"
 #include "es_rust.h"
+#include "es_rust_romm_pages.h"
 #include "guis/SettingsRowRomm.h"
 #include "romm/RommMediaCache.h"
 #include "utils/RustText.h"
@@ -36,7 +37,7 @@ namespace
 			// Written even when off, so the legacy keys and the default cover no longer apply
 			for (const auto& [setting, isOn] : states)
 				SystemConf::getInstance()->set(setting, isOn ? "1" : "0");
-			if (isLibrary && states != before)
+			if (es_romm_media_should_follow(isLibrary, states != before))
 				followRommChange(EsRowAfter::RommMedias); });
 	}
 

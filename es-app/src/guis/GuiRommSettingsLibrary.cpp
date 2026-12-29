@@ -9,6 +9,7 @@
 #include "es_rust.h"
 #include "guis/GuiMsgBox.h"
 #include "guis/GuiRommBios.h"
+#include "guis/RommPageText.h"
 #include "romm/RommBios.h"
 #include "romm/RommCatalog.h"
 #include "romm/RommCollections.h"
@@ -24,7 +25,9 @@ namespace
 {
 	std::string gamesText(size_t count)
 	{
-		return std::to_string(count) + " " + _("GAMES");
+		std::string text;
+		es_romm_games_text(count, &text, appendRommText);
+		return text;
 	}
 
 	// The synced library stores one snapshot XML per system
@@ -55,8 +58,9 @@ namespace
 		std::vector<RommSwitches::Item> items;
 		for (const auto& collection : collections)
 		{
-			const std::string kind = collection.smart ? " - " + _("SMART COLLECTION") : "";
-			items.push_back({ collection.key, collectionDisplayName(collection), gamesText(collection.games.size()) + kind, config.collections.contains(collection.key) });
+			std::string description;
+			es_romm_switch_description(collection.games.size(), collection.smart, &description, appendRommText);
+			items.push_back({ collection.key, collectionDisplayName(collection), description, config.collections.contains(collection.key) });
 		}
 		RommSwitches::sort(items);
 		return items;

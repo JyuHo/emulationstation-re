@@ -3,13 +3,18 @@
 
 #include "guis/GuiLoading.h"
 #include "guis/GuiMsgBox.h"
+#include "guis/RommPageText.h"
 #include "LocaleES.h"
 #include "Window.h"
+#include "es_rust_romm_pages.h"
+#include "utils/RustText.h"
 
 #include "romm/RommAuth.h"
 #include "romm/RommConfig.h"
 
 using namespace Romm;
+
+using Utils::RustText::view;
 
 // Probe the configured server without pairing. The result reports the version
 // and whether the server can pair this device directly.
@@ -28,22 +33,12 @@ void GuiRommSettings::testConnection()
 	window->pushGui(new GuiLoading<ServerInfo>(window, _("CONTACTING THE SERVER..."), [config](IGuiLoadingHandler*)
 	    { return probeServer(config.baseUrl(), config.allowSelfSigned); }, [window](const ServerInfo& info)
 	    {
+			std::string message;
+			es_romm_connection_text(info.reachable, view(info.version), info.supportsDevicePairing, view(info.error), &message, appendRommText);
 			if (!info.reachable)
-			{
-				window->pushGui(new GuiMsgBox(window, _("UNABLE TO REACH THE ROMM SERVER") + "\n" + info.error,
-					_("OK"), nullptr, ICON_ERROR));
-				return;
-			}
-
-			std::string message = _("ROMM SERVER REACHABLE") + "\n" +
-				_("VERSION") + ": " + (info.version.empty() ? _("UNKNOWN") : info.version);
-
-			message += '\n';
-			message += info.supportsDevicePairing
-				? _("DEVICE PAIRING IS AVAILABLE")
-				: _("USE A PAIRING CODE CREATED IN THE ROMM WEB INTERFACE");
-
-			window->pushGui(new GuiMsgBox(window, message)); }));
+				window->pushGui(new GuiMsgBox(window, message, _("OK"), nullptr, ICON_ERROR));
+			else
+				window->pushGui(new GuiMsgBox(window, message)); }));
 }
 
 void GuiRommSettings::unpair()
