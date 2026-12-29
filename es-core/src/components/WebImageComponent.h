@@ -4,6 +4,7 @@
 #include "BusyComponent.h"
 
 class HttpReq;
+struct EsWebImage;
 
 class WebImageComponent : public ImageComponent
 {
@@ -26,15 +27,11 @@ protected:
 private:
 	HttpReq*	mRequest = nullptr;
 	
-	std::string mUrlToLoad;
-	std::string mLocalFile;
-
 	MaxSizeInfo mMaxSize;
 	
-	double		mKeepInCacheDuration;
-
-	bool				  mWaitLoaded;
 	std::function<void()> mOnLoaded;
 
 	BusyComponent*		  mBusyAnim;
+
+	EsWebImage* mState;
 };
