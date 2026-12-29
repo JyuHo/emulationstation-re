@@ -112,6 +112,24 @@ impl Image {
         self.fit();
     }
 
+    /// The largest size it can take, keeping the shape of the picture.
+    pub fn set_max_size(&mut self, size: Pair) {
+        let Part { widget, state } = &mut self.part;
+        if state.place.size[0] != 0.0
+            && state.place.size[1] != 0.0
+            && widget.options.is_max
+            && !widget.options.is_min
+            && widget.options.target == size
+        {
+            return;
+        }
+        widget.options.is_max = true;
+        widget.options.is_min = false;
+        widget.options.target = size;
+        state.place.size = size;
+        self.fit();
+    }
+
     /// Exactly this size.
     pub fn set_size(&mut self, size: Pair) {
         let Part { widget, state } = &mut self.part;
@@ -197,11 +215,20 @@ impl Border {
     }
 
     pub fn show(&mut self, path: &[u8], color: u32) {
+        self.configure(path, color, color, false);
+    }
+
+    /// Shows the path with its colors. `is_now`: the picture is read before this returns.
+    pub fn configure(&mut self, path: &[u8], edge: u32, center: u32, is_now: bool) {
         let Part { widget, state } = &mut self.part;
-        (widget.edge, widget.center) = (color, color);
+        (widget.edge, widget.center) = (edge, center);
         if self.path != path {
             self.path = path.to_vec();
-            let texture = self.library.picture(path, true, None);
+            let texture = if is_now {
+                self.library.picture_now(path, true, None)
+            } else {
+                self.library.picture(path, true, None)
+            };
             widget.set_picture(state, texture, path == b":/frame.png");
         }
     }

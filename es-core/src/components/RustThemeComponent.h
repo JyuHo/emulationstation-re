@@ -18,7 +18,7 @@ class RustThemeComponent : public RustComponent
 	void setProperty(const std::string name, const ThemeData::ThemeElement::Property& value) override;
 
 	// For what it draws with a shader, if it has one
-	virtual void changeBehind(const Transform4x4f& /*place*/) {}
+	virtual void changeBehind(const Transform4x4f& /*place*/, const Vector2f& /*size*/) {}
 	virtual const Renderer::ShaderInfo& getShader() const
 	{
 		return mShader;

@@ -59,7 +59,7 @@ struct WidgetRecorder
 		EsWidgetCanvas result = {};
 		result.context = this;
 		result.drawing = &DRAWING;
-		result.changeBehind = [](void* context, const float* transform)
+		result.changeBehind = [](void* context, const float* transform, const float*)
 		{ of(context).drawings.push_back({ 'p', { transform[12], transform[13] }, {} }); };
 		result.clip = [](void* context, bool isOn)
 		{ of(context).drawings.push_back({ isOn ? '(' : ')', {}, {} }); };

@@ -130,7 +130,7 @@ impl Widget for Frame {
         if is_out(state, place, canvas) {
             return false;
         }
-        canvas.change_behind(place);
+        canvas.change_behind(place, state.place.size);
 
         let [width, height] = state.place.size;
         let [corner, other_corner] = self.corner;

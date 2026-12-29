@@ -4,6 +4,7 @@
 
 pub mod achievements;
 pub mod achievements_window;
+pub mod animated_image;
 pub mod animation;
 pub mod arcade;
 pub mod arcade_db;
@@ -12,6 +13,7 @@ pub mod bezel_project;
 pub mod bezels;
 pub mod bindings;
 mod blocks;
+pub mod busy_widget;
 pub mod button_widget;
 pub mod carousel;
 pub mod carousel_logos;

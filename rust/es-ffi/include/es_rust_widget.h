@@ -52,7 +52,7 @@ extern "C"
 		const EsScreen* place;                                 // the one of ES in the window
 		// Calls use once, with the shader of the component, or null
 		void (*shader)(void* context, void* out, void (*use)(void* out, const EsGlShader* shader));
-		void (*changeBehind)(void* context, const float transform[16]);   // what is already drawn there
+		void (*changeBehind)(void* context, const float transform[16], const float size[2]);   // what is already drawn there
 		void (*outline)(void* context, const float transform[16], const float area[4], bool isTarget);
 		// Only for the pictures and the texts
 		void (*clip)(void* context, bool isOn);   // in the area that the component was given

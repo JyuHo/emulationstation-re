@@ -101,7 +101,7 @@ pub trait Canvas {
     /// Whether a part of what is at this place is on the screen, and not cut.
     fn shows(&self, place: &Transform, size: Pair) -> bool;
     /// Changes what is already drawn behind the component, if its theme asks for it (a blur, for instance).
-    fn change_behind(&mut self, place: &Transform);
+    fn change_behind(&mut self, place: &Transform, size: Pair);
     fn set_matrix(&mut self, matrix: &Transform);
     fn rect(&mut self, area: Area, color: u32);
     fn round_rect(&mut self, area: Area, radius: f32, color: u32);
