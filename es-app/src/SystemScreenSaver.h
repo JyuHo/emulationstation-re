@@ -6,10 +6,17 @@
 #include "GuiComponent.h"
 #include "renderers/Renderer.h"
 
+#include <memory>
+#include <string>
+
 class ImageComponent;
 class Sound;
 class VideoComponent;
 class TextComponent;
+
+struct EsSaver;
+struct EsGameSaver;
+struct EsSaverStart;
 
 class GameScreenSaverBase : public GuiComponent
 {
@@ -35,8 +42,7 @@ protected:
 
 	Renderer::Rect		mViewport;
 
-	int 				mDateTimeUpdateAccumulator;
-	time_t				mDateTimeLastUpdate;
+	EsGameSaver* mState;
 };
 
 class ImageScreenSaver : public GameScreenSaverBase
@@ -68,10 +74,7 @@ public:
 
 private:
 	VideoComponent*		mVideo;
-	SystemScreenSaver*  mSystemScreenSaver;
-
-	int mTime;
-	float mFade;
+	SystemScreenSaver* mSystemScreenSaver;
 };
 
 // Screensaver implementation for main window
@@ -92,43 +95,18 @@ public:
 
 	FileData* getCurrentGame() override;
 	void launchGame() override;
-	inline void resetCounts() override { mGamesWithVideosLoaded = false; mGamesWithImagesLoaded = false; mGamesWithImages.clear(); mGamesWithVideos.clear(); };
+	void resetCounts() override;
 
-private:
-	unsigned long countGameListNodes(bool video = false);
+  private:
+	void applyStart(const EsSaverStart& start, const std::string& path);
+	void dropMedia(bool fadingFromImage);
 
-	std::string pickRandomGameMedia(bool video = false);
-	std::string pickRandomCustomImage(bool video = false);
-	
-	std::string	selectGameMedia(FileData* game, bool video = false);
-	
-	enum STATE {
-		STATE_INACTIVE,
-		STATE_FADE_OUT_WINDOW,
-		STATE_FADE_IN_VIDEO,
-		STATE_SCREENSAVER_ACTIVE
-	};
-
-private:
 	std::shared_ptr<VideoScreenSaver>		mVideoScreensaver;
 	std::shared_ptr<ImageScreenSaver>		mFadingImageScreensaver;
 	std::shared_ptr<ImageScreenSaver>		mImageScreensaver;
 
-	std::vector<FileData*> mGamesWithImages;
-	std::vector<FileData*> mGamesWithVideos;
-
-	bool			mGamesWithVideosLoaded;
-	bool			mGamesWithImagesLoaded;
 	Window*			mWindow;
-	STATE			mState;
-	float			mOpacity;
-	int				mTimer;
-	FileData*		mCurrentGame;
-	std::string		mGameName;
-	std::string		mSystemName;
-	int 			mVideoChangeTime;
-	bool			mLoadingNext;
-
+	EsSaver* mState;
 };
 
 #endif // ES_APP_SYSTEM_SCREEN_SAVER_H

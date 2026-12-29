@@ -409,6 +409,10 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionFilterCreate.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionFilterLoad.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionFilterSave.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/ScreenSaverHost.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/ScreenSaverHostFiles.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/ScreenSaverHostGames.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/ScreenSaverHostActions.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemScreenSaver.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemScreenSaverInternal.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemScreenSaverStart.cpp

@@ -1938,4 +1938,15 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-rust-ui-mode-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-ui-mode-parity-tests COMMAND es-rust-ui-mode-parity-tests)
+
+    add_executable(es-rust-screensaver-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/screensaver_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValue.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValueEdit.cpp)
+    target_include_directories(es-rust-screensaver-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-screensaver-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-screensaver-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-screensaver-parity-tests COMMAND es-rust-screensaver-parity-tests)
 endif()
