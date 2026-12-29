@@ -116,6 +116,7 @@ mod multi_line_entry;
 mod music;
 mod netplay_games;
 mod netplay_lobby;
+mod netplay_page;
 mod network_pages;
 mod notification_widgets;
 mod notifications;
