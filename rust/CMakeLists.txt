@@ -1635,6 +1635,13 @@ if(ES_TESTS)
     target_compile_options(es-rust-activity-parity-tests PRIVATE -ffp-contract=off)
     add_test(NAME es-rust-activity-parity-tests COMMAND es-rust-activity-parity-tests)
 
+    add_executable(es-rust-clock-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/clock_parity_tests.cpp)
+    target_include_directories(es-rust-clock-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-clock-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-clock-parity-tests COMMAND es-rust-clock-parity-tests)
+
     add_executable(es-rust-status-icons-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/status_icons_parity_tests.cpp)
     target_include_directories(es-rust-status-icons-parity-tests PRIVATE
