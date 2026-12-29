@@ -329,7 +329,7 @@ namespace
 		{ return host.rename(from, to); };
 		callbacks.createFolderAll = [&host](const std::string& path)
 		{ return host.createFolderAll(path); };
-		callbacks.writeStderr = [&host](const std::string& text)
+		callbacks.stderr = [&host](const std::string& text)
 		{ host.stderr(text); };
 		return callbacks;
 	}
