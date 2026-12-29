@@ -6,22 +6,36 @@
 #include "ThemeData.h"
 #include "Window.h"
 #include "components/TextComponent.h"
+#include "es_rust_romm_pages.h"
 #include "guis/GuiMsgBox.h"
 #include "guis/GuiRommSettingsText.h"
+#include "guis/RommPageText.h"
 #include "romm/RommSaves.h"
 #include "romm/RommSync.h"
 #include "romm/RommUrl.h"
+#include "utils/RustText.h"
 #include "views/ViewController.h"
 
 using namespace Romm;
+
+using Utils::RustText::view;
 
 namespace
 {
 	std::string syncText(const std::string& state)
 	{
-		return state.empty() ? _("NOT SYNCHRONIZED") : state;
+		std::string text;
+		es_romm_sync_text(view(state), &text, appendRommText);
+		return text;
 	}
 }   // namespace
+
+std::string rommAccountText(const RommConfig& config)
+{
+	std::string text;
+	es_romm_account_text(config.isPaired(), view(config.username), &text, appendRommText);
+	return text;
+}
 
 std::shared_ptr<TextComponent> GuiRommSettings::addState(const std::string& label, const std::string& state)
 {

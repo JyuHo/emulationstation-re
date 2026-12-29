@@ -7,6 +7,7 @@
 #include "LocaleES.h"
 #include "Settings.h"
 #include "SystemConf.h"
+#include "es_rust_romm_pages.h"
 #include "utils/StringUtil.h"
 #include "Window.h"
 
@@ -23,7 +24,7 @@ void GuiRommSettings::editServerAddress(const std::string& title, const std::str
 	auto onEdited = [this, window, save](const std::string& newValue)
 	{
 		RommConfig config = RommConfig::load();
-		if (!config.isPaired() || normalizeUrl(newValue) == config.pairedUrl)
+		if (!es_romm_server_change_needs_confirm(config.isPaired(), normalizeUrl(newValue) == config.pairedUrl))
 		{
 			save(newValue);
 			return;

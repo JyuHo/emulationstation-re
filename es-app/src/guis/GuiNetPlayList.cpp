@@ -2,6 +2,7 @@
 
 #include "LocaleES.h"
 #include "Settings.h"
+#include "es_rust_netplay_page.h"
 #include "guis/GuiNetPlayEntry.h"
 #include "utils/RustText.h"
 
@@ -53,6 +54,5 @@ void GuiNetPlay::showGames()
 		mGrid.moveCursor(Vector2i(0, 1));
 	}
 
-	const auto row = std::find(mShown.cbegin(), mShown.cend(), selected);
-	mList->setCursorIndex(selected == GROUP || row == mShown.cend() ? 0 : static_cast<int>(row - mShown.cbegin()), true);
+	mList->setCursorIndex(static_cast<int>(es_netplay_cursor_after(mShown.data(), mShown.size(), selected)), true);
 }

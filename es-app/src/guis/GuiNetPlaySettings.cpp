@@ -3,10 +3,16 @@
 #include "ThreadedHasher.h"
 #include "components/OptionListComponent.h"
 #include "components/SwitchComponent.h"
-#include "utils/XmlDocument.h"
+#include "es_rust_netplay_page.h"
+#include "guis/SettingsRow.h"
+#include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 #include "GuiHashStart.h"
 #include "resources/ResourceManager.h"
 #include <unordered_map>
+
+using Utils::RustText::text;
+using Utils::RustText::view;
 
 #define fake_gettext_paris _("PARIS")
 #define fake_gettext_osaka _("OSAKA")
@@ -46,6 +52,18 @@ GuiNetPlaySettings::GuiNetPlaySettings(Window* window, int selectItem) : GuiSett
 			mWindow->pushGui(new GuiHashStart(mWindow, ThreadedHasher::HASH_NETPLAY_CRC)); } });
 }
 
+namespace
+{
+	std::vector<EsNetplayRelayServer> relayServerViews(const std::vector<std::pair<std::string, std::string>>& servers)
+	{
+		std::vector<EsNetplayRelayServer> views;
+		views.reserve(servers.size());
+		for (const auto& [id, address] : servers)
+			views.push_back({ view(id), view(address) });
+		return views;
+	}
+}   // namespace
+
 void GuiNetPlaySettings::loadCommunityRelayServers()
 {
 	communityRelayServers.clear();
@@ -56,41 +74,12 @@ void GuiNetPlaySettings::loadCommunityRelayServers()
 
 	LOG(LogInfo) << "Parsing XML file \"" << xmlpath << "\"...";
 
-	Utils::Xml::Document doc;
-	std::string error;
-	const bool isRead = doc.read(xmlpath, error);
-	if (!isRead)
-	{
-		LOG(LogError) << "Error parsing XML file \"" << xmlpath << "\"!\n	" << error;
-		return;
-	}
-
-	Utils::Xml::Node root = doc.root().child("community_relay_servers");
-	if (!root)
-	{
-		LOG(LogError) << "Could not find <community_relay_servers> node in \"" << xmlpath << "\"!";
-		return;
-	}
-
-	for (const auto& server : root.children("server"))
-	{
-		if (!server.hasAttribute("id"))
-			continue;
-
-		std::string id = server.attribute("id");
-		if (id.empty())
-			continue;
-
-		if (!server.hasAttribute("address"))
-			continue;
-
-		std::string address = server.attribute("address");
-		if (address.empty())
-			continue;
-
-		communityRelayServers.emplace_back(id, address);
-		LOG(LogInfo) << "Loaded community relay server: id=\"" << id << "\", address=\"" << address << "\"";
-	}
+	const std::string xml = Utils::FileSystem::readAllText(xmlpath);
+	es_netplay_relay_servers(view(xml), &communityRelayServers, [](void* out, EsText id, EsText address)
+	    {
+		    auto* servers = static_cast<std::vector<std::pair<std::string, std::string>>*>(out);
+		    servers->emplace_back(text(id), text(address));
+		    LOG(LogInfo) << "Loaded community relay server: id=\"" << servers->back().first << "\", address=\"" << servers->back().second << "\""; });
 }
 
 void GuiNetPlaySettings::addRelayServerOptions(int selectItem)
@@ -99,77 +88,29 @@ void GuiNetPlaySettings::addRelayServerOptions(int selectItem)
 		loadCommunityRelayServers();
 
 	const std::string customRelayServerAddress = SystemConf::getInstance()->get("global.netplay.customserver");
-	std::string selectedRelayServer = SystemConf::getInstance()->get("global.netplay.relay");
-	if (selectedRelayServer == "custom")
-	{
-		for (const auto& kv : communityRelayServers)
-		{
-			if (kv.second != customRelayServerAddress)
-				continue;
-
-			selectedRelayServer = kv.first;
-			break;
-		}
-	}
+	const std::string selectedRelayServer = SystemConf::getInstance()->get("global.netplay.relay");
+	const auto servers = relayServerViews(communityRelayServers);
 
 	auto relayServer = std::make_shared<OptionListComponent<std::string>>(mWindow, _("USE RELAY SERVER"), false);
-	relayServer->add(_("NONE"), "", selectedRelayServer.empty());
-
-	// Official RetroArch relay servers
-	relayServer->add(_("NEW YORK"), "nyc", selectedRelayServer == "nyc");
-	relayServer->add(_("MADRID"), "madrid", selectedRelayServer == "madrid");
-	relayServer->add(_("MONTREAL"), "montreal", selectedRelayServer == "montreal");
-	relayServer->add(_("SAO PAULO"), "saopaulo", selectedRelayServer == "saopaulo");
-
-	// User Community relay servers
-	for (auto& kv : communityRelayServers)
-	{
-		std::string serverName = kv.first;
-		std::string upperName = Utils::String::toUpper(serverName.c_str());
-		relayServer->add(_(upperName.c_str()), serverName, selectedRelayServer == serverName);
-	}
-
-	// Custom relay server
-	relayServer->add(_("CUSTOM"), "custom", selectedRelayServer == "custom");
-
-	if (!relayServer->hasSelection())
-		relayServer->selectFirstItem();
+	const bool showsCustom = es_netplay_relay_menu(view(selectedRelayServer), servers.data(), servers.size(), view(customRelayServerAddress), relayServer.get(), [](void* out, const EsNetplayRelayChoice* choice)
+	    {
+		    auto* list = static_cast<OptionListComponent<std::string>*>(out);
+		    list->add(settingsRowText(choice->label), text(choice->value), choice->selected); });
 
 	addWithLabel(_("USE RELAY SERVER"), relayServer, selectItem == 1);
 
 	relayServer->setSelectedChangedCallback([this](const std::string& newRelayServer)
-	{
-		std::string originalCustomServerAddress = SystemConf::getInstance()->get("global.netplay.customserver");
-		std::string backupCustomServerAddress = SystemConf::getInstance()->get("global.netplay.customserver.backup");
+	    {
+		const std::string originalCustomServerAddress = SystemConf::getInstance()->get("global.netplay.customserver");
+		const std::string backupCustomServerAddress = SystemConf::getInstance()->get("global.netplay.customserver.backup");
+		const auto servers = relayServerViews(communityRelayServers);
 
-		auto it = std::find_if(communityRelayServers.begin(), communityRelayServers.end(), [&](const auto& kv) { return kv.first == newRelayServer; });
-		if (it != communityRelayServers.end())
-		{
-			SystemConf::getInstance()->set("global.netplay.relay", "custom");
-			SystemConf::getInstance()->set("global.netplay.customserver", it->second);
-
-			bool foundOriginal = std::any_of(communityRelayServers.begin(), communityRelayServers.end(), [&](const auto& kv) { return kv.second == originalCustomServerAddress; });
-			if (!foundOriginal)
-				SystemConf::getInstance()->set("global.netplay.customserver.backup", originalCustomServerAddress);
-		}
-		else if (newRelayServer == "custom")
-		{
-			SystemConf::getInstance()->set("global.netplay.relay", newRelayServer);
-
-			if (!backupCustomServerAddress.empty())
-				SystemConf::getInstance()->set("global.netplay.customserver", backupCustomServerAddress);
-			else if (std::any_of(communityRelayServers.begin(), communityRelayServers.end(), [&](const auto& kv) { return kv.second == originalCustomServerAddress; }))
-				SystemConf::getInstance()->set("global.netplay.customserver", "");
-		}
-		else
-		{
-			SystemConf::getInstance()->set("global.netplay.relay", newRelayServer);
-		}
+		es_netplay_relay_change(view(newRelayServer), view(originalCustomServerAddress), view(backupCustomServerAddress), servers.data(), servers.size(), nullptr, [](void*, EsText key, EsText value)
+		    { SystemConf::getInstance()->set(text(key), text(value)); });
 
 		replaceWith([window = mWindow]
-		    { window->pushGui(new GuiNetPlaySettings(window, 1)); });
-	});
+		    { window->pushGui(new GuiNetPlaySettings(window, 1)); }); });
 
-	if (selectedRelayServer == "custom" && std::find_if(communityRelayServers.begin(), communityRelayServers.end(), [&](const auto& kv) { return kv.second == customRelayServerAddress; }) == communityRelayServers.end())
+	if (showsCustom)
 		addInputTextConfigRow(_("CUSTOM RELAY SERVER"), "global.netplay.customserver", false);
 }

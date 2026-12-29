@@ -1,32 +1,26 @@
 #include "LocaleES.h"
+#include "es_rust_online_pages.h"
+#include "guis/SettingsRow.h"
 #include "online/OnlineFilter.h"
 #include "online/OnlinePage.h"
+#include "utils/RustText.h"
 
 // The genres, at the top of the pages that have a filter
 namespace
 {
 	constexpr float WIDTH = 190;
-
-	std::string nameOf(const std::string& genre)
-	{
-		if (genre == "fight")
-			return _("FIGHTING");
-		if (genre == "race")
-			return _("RACING");
-		return genre == "action" ? _("ACTION") : _("ALL KINDS");
-	}
 }   // namespace
 
 void OnlinePage::drawFilter(OnlineCanvas& canvas, const OnlineFilter& filter)
 {
 	if (!filter.isUseful())
 		return;
-	const auto& genres = filter.genres();
-	for (size_t i = 0; i < genres.size(); i++)
+	for (size_t i = 0; i < filter.genreCount(); i++)
 	{
 		const OnlineArea area = { 520 + static_cast<float>(i) * WIDTH, 48, WIDTH, 64 };
 		const bool isChosen = i == filter.chosen();
-		canvas.text(nameOf(genres[i]), { area.x + 12, area.y, area.w - 24, area.h - 6 }, { 32, isChosen ? OnlineColor::AMBER : OnlineColor::GREY, ALIGN_CENTER, true });
+		const std::string genre = filter.genre(i);
+		canvas.text(settingsRowText(es_online_genre_name(Utils::RustText::view(genre))), { area.x + 12, area.y, area.w - 24, area.h - 6 }, { 32, isChosen ? OnlineColor::AMBER : OnlineColor::GREY, ALIGN_CENTER, true });
 		if (isChosen)
 			canvas.fill({ area.x + 12, area.y + area.h - 5, area.w - 24, 5 }, OnlineColor::AMBER);
 		onClick(area, [this, i]

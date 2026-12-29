@@ -2,9 +2,6 @@
 
 #include "components/SwitchComponent.h"
 #include "guis/GuiSettings.h"
-#include "utils/StringUtil.h"
-
-#include <algorithm>
 
 void RommSwitches::open(Window* window, const std::string& title, const std::vector<Item>& items, const std::function<void(const States&)>& onClose)
 {
@@ -24,20 +21,4 @@ void RommSwitches::open(Window* window, const std::string& title, const std::vec
 			states.emplace_back(key, component->getState());
 		onClose(states); });
 	window->pushGui(page);
-}
-
-void RommSwitches::sort(std::vector<Item>& items)
-{
-	std::ranges::sort(items, {}, [](const Item& item)
-	    { return Utils::String::toLower(item.label); });
-}
-
-std::set<std::string> RommSwitches::withState(std::set<std::string> keys, const States& states, bool state)
-{
-	for (const auto& [key, isOn] : states)
-		if (isOn == state)
-			keys.insert(key);
-		else
-			keys.erase(key);
-	return keys;
 }
