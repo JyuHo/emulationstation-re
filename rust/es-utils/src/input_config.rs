@@ -505,11 +505,12 @@ impl Dialog {
         mut move_next: impl FnMut() -> Option<usize>,
     ) -> UpdateResult {
         let mut result = UpdateResult::default();
-        if !(self.configuring_row && self.holding_input)
-            || !self
+        if !(self.configuring_row
+            && self.holding_input
+            && self
                 .rows
                 .get(self.held_input_id)
-                .is_some_and(|row| row.skippable)
+                .is_some_and(|row| row.skippable))
         {
             return result;
         }

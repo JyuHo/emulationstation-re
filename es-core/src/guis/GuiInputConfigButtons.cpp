@@ -27,21 +27,20 @@ void GuiInputConfig::setupButtons(const std::function<void()>& okCallback)
 	buttons.push_back(std::make_shared<ButtonComponent>(mWindow, _("OK"), "ok", [this, okFunction]
 	    { 
 		// check if the hotkey enable button is set. if not prompt the user to use select or nothing.
-		if (!hasHotkey()) {
-			mWindow->pushGui(new GuiMsgBox(mWindow,
-				_("NO HOTKEY BUTTON HAS BEEN ASSIGNED. THIS IS REQUIRED FOR EXITING GAMES WITH A CONTROLLER. DO YOU WANT TO USE THE SELECT BUTTON AS YOUR HOTKEY?"),  
-				_("SET SELECT AS HOTKEY"), [this, okFunction] { 
+		if (!hasHotkey())
+		{
+			mWindow->pushGui(new GuiMsgBox(mWindow, _("NO HOTKEY BUTTON HAS BEEN ASSIGNED. THIS IS REQUIRED FOR EXITING GAMES WITH A CONTROLLER. DO YOU WANT TO USE THE SELECT BUTTON AS YOUR HOTKEY?"), _("SET SELECT AS HOTKEY"), [this, okFunction]
+			    { 
 					setSelectAsHotkey();
-					okFunction();
-					},
-				_("DO NOT ASSIGN HOTKEY"), [this, okFunction] { 
+					okFunction(); }, _("DO NOT ASSIGN HOTKEY"), [this, okFunction]
+			    { 
 					// for a disabled hotkey enable button, set to a key with id 0,
 					// so the input configuration script can be backwards compatible.
 					disableHotkey();
-					okFunction();
-				}
-			));
-		} else {
+					okFunction(); }));
+		}
+		else
+		{
 			okFunction();
 		} }));
 
