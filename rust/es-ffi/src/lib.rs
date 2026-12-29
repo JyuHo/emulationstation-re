@@ -124,6 +124,7 @@ mod path;
 mod picture;
 mod pictures;
 mod platforms;
+mod post_process_shader;
 mod program;
 mod qr;
 mod rectangle;

@@ -1,36 +1,74 @@
 #include "components/PostProcessShaderComponent.h"
+
+#include "Settings.h"
 #include "Window.h"
+#include "es_rust_post_process_shader.h"
 #include "renderers/Renderer.h"
+#include "utils/RustText.h"
+
+#include <map>
+#include <string>
+#include <vector>
+
+using Property = ThemeData::ThemeElement::Property;
+
+namespace
+{
+	EsPostProcessShaderProperty toRust(const std::string& name, const Property& value)
+	{
+		return { Utils::RustText::view(name), value.type == Property::PropertyType::String, Utils::RustText::view(value.s) };
+	}
+
+	void addParameter(void* out, EsText name, EsText value)
+	{
+		(*static_cast<std::map<std::string, std::string>*>(out))[Utils::RustText::text(name)] = Utils::RustText::text(value);
+	}
+}   // namespace
 
 // Applies a screen shader to everything rendered below this component. When a
 // clip rect is active and no launch transition is running, the shader output is
 // captured into a texture so the clipped children can be composited in place.
-PostProcessShaderComponent::PostProcessShaderComponent(Window* window) : GuiComponent(window)
+PostProcessShaderComponent::PostProcessShaderComponent(Window* window)
+    : GuiComponent(window), mState(es_post_process_shader_new())
 {
+}
+
+PostProcessShaderComponent::~PostProcessShaderComponent()
+{
+	es_post_process_shader_free(mState);
 }
 
 void PostProcessShaderComponent::render(const Transform4x4f& parentTrans)
 {
-	if (!mVisible || mShaderPath.empty())
+	if (!es_post_process_shader_should_render(mState, mVisible))
 		return;
 
 	Transform4x4f trans = parentTrans * getTransform();
 
 	auto rect = Renderer::getScreenRect(trans, mSize);
-	if (!Renderer::isVisibleOnScreen(rect))
+	const bool isOnScreen = Renderer::isVisibleOnScreen(rect);
+	const Vector4f clip = getClipRect();
+	const float clipRect[4] = { clip.x(), clip.y(), clip.z(), clip.w() };
+	const EsPostProcessShaderPlan plan = es_post_process_shader_plan(mState, isOnScreen, clipRect, GuiComponent::isLaunchTransitionRunning, Settings::DebugImage());
+	if (plan.action == ES_POST_PROCESS_SHADER_SKIP)
 		return;
 
-	if (Settings::DebugImage())
+	if (plan.drawDebug)
 	{
 		Renderer::setMatrix(trans);
 		Renderer::drawRect(0.0f, 0.0f, mSize.x(), mSize.y(), 0xFF00FF50, 0xFF00FF50);
 	}
 
-	if (!getClipRect().empty() && !GuiComponent::isLaunchTransitionRunning)
+	std::string shaderPath;
+	es_post_process_shader_path(mState, &shaderPath, Utils::RustText::append);
+	std::map<std::string, std::string> parameters;
+	es_post_process_shader_parameters(mState, &parameters, addParameter);
+
+	if (plan.action == ES_POST_PROCESS_SHADER_CAPTURE)
 	{
 		unsigned int textureId = (unsigned int)-1;
-		Renderer::postProcessShader(mShaderPath, rect.x, rect.y, rect.w, rect.h, mParameters, &textureId);
-		if (textureId != (unsigned int)-1)
+		Renderer::postProcessShader(shaderPath, rect.x, rect.y, rect.w, rect.h, parameters, &textureId);
+		if (es_post_process_shader_has_texture(textureId))
 		{
 			Renderer::Vertex vertices[4];
 			vertices[0] = { { (float)rect.x, (float)rect.y }, { 0.0f, 1.0f }, 0xFFFFFFFF };
@@ -56,7 +94,7 @@ void PostProcessShaderComponent::render(const Transform4x4f& parentTrans)
 		}
 	}
 	else
-		Renderer::postProcessShader(mShaderPath, rect.x, rect.y, rect.w, rect.h, mParameters);
+		Renderer::postProcessShader(shaderPath, rect.x, rect.y, rect.w, rect.h, parameters);
 }
 
 void PostProcessShaderComponent::applyTheme(const std::shared_ptr<ThemeData>& theme, const std::string& view, const std::string& element, unsigned int properties)
@@ -67,43 +105,24 @@ void PostProcessShaderComponent::applyTheme(const std::shared_ptr<ThemeData>& th
 	if (elem == nullptr)
 		return;
 
-	if (elem->has("path"))
-		mShaderPath = elem->get<std::string>("path");
-
-	// Every other string property is forwarded to the shader as a uniform;
-	// layout and visibility keys stay properties of the component itself.
+	std::vector<EsPostProcessShaderProperty> list;
+	list.reserve(elem->properties.size());
 	for (const auto& prop : elem->properties)
-	{
-		if (prop.first == "pos" || prop.first == "path" || prop.first == "size" || prop.first == "zIndex" || prop.first == "visible")
-			continue;
+		list.push_back(toRust(prop.first, prop.second));
 
-		if (prop.second.type != ThemeData::ThemeElement::Property::PropertyType::String)
-			continue;
-
-		mParameters[prop.first] = prop.second.s;
-	}
+	es_post_process_shader_apply_theme(mState, list.data(), list.size());
 }
 
 ThemeData::ThemeElement::Property PostProcessShaderComponent::getProperty(const std::string name)
 {
-	if (name == "path")
-		return mShaderPath;
-	else if (name != "pos" && name != "size" && name != "zIndex" && name != "visible")
-	{
-		auto it = mParameters.find(name);
-		if (it != mParameters.cend())
-			return it->second;
-	}
-
+	std::string value;
+	if (es_post_process_shader_get_property(mState, Utils::RustText::view(name), &value, Utils::RustText::append))
+		return Property(value);
 	return GuiComponent::getProperty(name);
 }
 
 void PostProcessShaderComponent::setProperty(const std::string name, const ThemeData::ThemeElement::Property& value)
 {
-	if (name == "path" && value.type == ThemeData::ThemeElement::Property::PropertyType::String)
-		mShaderPath = value.s;
-	else if (name != "pos" && name != "size" && name != "zIndex" && name != "visible" && value.type == ThemeData::ThemeElement::Property::PropertyType::String)
-		mParameters[name] = value.s;
-	else
+	if (!es_post_process_shader_set_property(mState, Utils::RustText::view(name), value.type == Property::PropertyType::String, Utils::RustText::view(value.s)))
 		GuiComponent::setProperty(name, value);
 }
