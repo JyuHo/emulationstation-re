@@ -1103,6 +1103,12 @@ if(ES_TESTS)
     target_compile_options(es-rust-achievements-window-parity-tests PRIVATE -ffp-contract=off)
     add_test(NAME es-rust-achievements-window-parity-tests COMMAND es-rust-achievements-window-parity-tests)
 
+    add_executable(es-rust-netplay-page-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/netplay_page_parity_tests.cpp)
+    target_include_directories(es-rust-netplay-page-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    target_link_libraries(es-rust-netplay-page-parity-tests PRIVATE es-rust pugixml)
+    add_test(NAME es-rust-netplay-page-parity-tests COMMAND es-rust-netplay-page-parity-tests)
+
     add_executable(es-rust-status-bars-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/status_bars_parity_tests.cpp)
     target_include_directories(es-rust-status-bars-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
     target_link_libraries(es-rust-status-bars-parity-tests PRIVATE es-rust)

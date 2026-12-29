@@ -139,6 +139,7 @@ pub mod multi_line_entry;
 pub mod music;
 pub mod netplay_games;
 pub mod netplay_lobby;
+pub mod netplay_page;
 pub mod network_pages;
 pub mod nintendo64;
 pub mod notifications;
