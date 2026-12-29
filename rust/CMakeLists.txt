@@ -1650,6 +1650,13 @@ if(ES_TESTS)
     target_compile_options(es-rust-web-image-parity-tests PRIVATE -ffp-contract=off)
     add_test(NAME es-rust-web-image-parity-tests COMMAND es-rust-web-image-parity-tests)
 
+    add_executable(es-rust-post-process-shader-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/post_process_shader_parity_tests.cpp)
+    target_include_directories(es-rust-post-process-shader-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-post-process-shader-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-post-process-shader-parity-tests COMMAND es-rust-post-process-shader-parity-tests)
+
     add_executable(es-rust-status-icons-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/status_icons_parity_tests.cpp)
     target_include_directories(es-rust-status-icons-parity-tests PRIVATE

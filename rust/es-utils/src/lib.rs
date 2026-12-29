@@ -154,6 +154,7 @@ pub mod pictures;
 mod pinyin;
 pub mod platform_services;
 pub mod platforms;
+pub mod post_process_shader;
 pub mod program;
 pub mod qr_code;
 pub mod qr_code_widget;
