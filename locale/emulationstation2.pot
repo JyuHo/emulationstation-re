@@ -4931,3 +4931,45 @@ msgstr ""
 
 msgid "No game was found.\nPut your games in the folder of their console, then start EmulationStation again.\n\nFor the NES:\n%s"
 msgstr ""
+
+msgid "KEEP"
+msgstr ""
+
+msgid "DELETE ALL"
+msgstr ""
+
+msgid "This emulator keeps settings, and maybe saves, in its folder. Keep them for the next time you install it?"
+msgstr ""
+
+msgid "This emulator needs Microsoft Visual C++, which this computer does not have. Install it now?\nWindows will ask for your permission, once for all the emulators."
+msgstr ""
+
+msgid "LATER"
+msgstr ""
+
+msgid "Microsoft Visual C++ was not installed"
+msgstr ""
+
+msgid "FOLDERS"
+msgstr ""
+
+msgid "SAVES"
+msgstr ""
+
+msgid "SCREENSHOTS"
+msgstr ""
+
+msgid "EmulationStation does not move your files: do it yourself if you need them there.\nIt uses the new folder once it is started again. Restart it now?"
+msgstr ""
+
+msgid "A folder that you chose is absent or empty. Is its disk connected?"
+msgstr ""
+
+msgid "TRY AGAIN"
+msgstr ""
+
+msgid "USUAL FOLDER"
+msgstr ""
+
+msgid "CONTINUE"
+msgstr ""

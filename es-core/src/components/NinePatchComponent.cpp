@@ -15,29 +15,22 @@ NinePatchComponent::NinePatchComponent(Window* window, const std::string& path, 
 NinePatchComponent::~NinePatchComponent()
 {
 	forgetBehind();
-
-	if (mTexture != nullptr)
-		mTexture->setRequired(false);
 }
 
 void NinePatchComponent::render(const Transform4x4f& parentTrans)
 {
-	if (!mVisible || mTexture == nullptr)
+	if (!mVisible)
 		return;
 
-	if (!mTextureLoaded && mTexture->isLoaded())
-	{
-		mTextureLoaded = true;
-		mTexture->setRequired(isShowing());
+	if (es_frame_arrive(state()))
 		updateTexture();
-	}
 
 	RustComponent::render(parentTrans);
 }
 
-bool NinePatchComponent::bindTexture()
+std::shared_ptr<TextureResource> NinePatchComponent::getTexture() const
 {
-	return mTexture != nullptr && mTexture->bind();
+	return TextureResource::of(es_frame_texture(state()));
 }
 
 void NinePatchComponent::setImagePath(const std::string& path, bool asyncLoading)
@@ -46,35 +39,16 @@ void NinePatchComponent::setImagePath(const std::string& path, bool asyncLoading
 		return;
 
 	mPath = path;
-	es_frame_set_picture(state(), mPath == ":/frame.png");
-
-	if (mTexture != nullptr)
-		mTexture->setRequired(false);
-
-	const auto previous = mTexture;   // it is not unloaded before the new one is there
-	mTexture = TextureResource::get(mPath, false, true, !asyncLoading);
-	mTextureLoaded = mTexture != nullptr && mTexture->isLoaded();
-
-	if (isShowing() && mTexture != nullptr)
-		mTexture->setRequired(true);
-
-	updateTexture();
+	const auto texture = TextureResource::get(mPath, false, true, !asyncLoading);
+	if (es_frame_set_picture(state(), TextureResource::handle(texture), mPath == ":/frame.png"))
+		updateTexture();
 }
 
-// Until the new picture is loaded, the size of the old one is kept
 void NinePatchComponent::updateTexture()
 {
-	if (mTexture == nullptr || !mTexture->isLoaded())
-		return;
-
 	forgetBehind();
-	const Vector2i pixels = mTexture->getSize();
-	const float size[2] = { static_cast<float>(pixels.x()), static_cast<float>(pixels.y()) };
-	const bool isEmpty = pixels.x() <= 0 || pixels.y() <= 0;
-	if (isEmpty)
+	if (!es_frame_has_size(state()))
 		LOG(LogWarning) << "NinePatchComponent missing texture!";
-
-	es_frame_set_texture(state(), isEmpty ? nullptr : size);
 }
 
 void NinePatchComponent::fitTo(const Vector2f& size, const Vector3f& position, const Vector2f& padding)
@@ -162,8 +136,7 @@ void NinePatchComponent::onShow()
 {
 	GuiComponent::onShow();
 
-	if (mTexture != nullptr)
-		mTexture->setRequired(true);
+	es_frame_set_required(state(), true);
 }
 
 void NinePatchComponent::onHide()
@@ -173,6 +146,5 @@ void NinePatchComponent::onHide()
 	// It is not a resource that is loaded again after a restart of the renderer
 	forgetBehind();
 
-	if (mTexture != nullptr)
-		mTexture->setRequired(false);
+	es_frame_set_required(state(), false);
 }

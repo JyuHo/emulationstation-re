@@ -7,7 +7,7 @@
 //! time. Its settings keep what the player changed for the keys that ES does not have.
 
 use crate::config::{load, section};
-use crate::files::{parent, split_name, write};
+use crate::files::{parent, split_name, write, At};
 use crate::launch::{bytes, path, Command, Error, Launch, Reason, Settings, CATALOG_OR_PACKAGE};
 use crate::program;
 use crate::rpcs3_pads;
@@ -350,20 +350,20 @@ fn game(launch: &Launch, disk: &Path) -> Result<PathBuf, Error> {
             let message = [b"No PS3 game id found in ", name, b"."];
             Error::new(Reason::BadArguments, message.concat())
         })?;
-        let folder = disk.join("game").join(path(&number.to_ascii_uppercase()));
-        return Ok(folder.join("USRDIR/EBOOT.BIN"));
+        let folder = disk.at("game").at(path(&number.to_ascii_uppercase()));
+        return Ok(folder.at("USRDIR/EBOOT.BIN"));
     }
     if extension == b".iso" || !rom.is_dir() {
         return Ok(rom.into());
     }
-    Ok(rom.join("PS3_GAME/USRDIR/EBOOT.BIN"))
+    Ok(rom.at("PS3_GAME/USRDIR/EBOOT.BIN"))
 }
 
 fn write_files(launch: &Launch, config: &Path, disk: &Path) -> io::Result<()> {
-    let file = config.join("config.yml");
+    let file = config.at("config.yml");
     let mut yaml = Yaml::parse(&fs::read(&file).unwrap_or_default());
     configure(launch, &mut yaml);
-    let interface = config.join("GuiConfigs/CurrentSettings.ini");
+    let interface = config.at("GuiConfigs/CurrentSettings.ini");
     let mut ini = load(&interface);
     section(&mut ini, "main_window")
         .set_on("confirmationBoxExitGame", false)
@@ -372,8 +372,8 @@ fn write_files(launch: &Launch, config: &Path, disk: &Path) -> io::Result<()> {
 
     fs::create_dir_all(disk)?;
     write(&file, &yaml.to_text())?;
-    write(&config.join("vfs.yml"), &folders(disk).to_text())?;
-    let pads = config.join("input_configs/global/Default.yml");
+    write(&config.at("vfs.yml"), &folders(disk).to_text())?;
+    let pads = config.at("input_configs/global/Default.yml");
     write(&pads, &rpcs3_pads::configure(launch).to_text())?;
     write(&interface, &ini.to_text())
 }
@@ -381,10 +381,10 @@ fn write_files(launch: &Launch, config: &Path, disk: &Path) -> io::Result<()> {
 pub fn start(launch: &Launch) -> Result<Command, Error> {
     launch.needs_x86_64("RPCS3")?;
     let paths = &launch.paths;
-    let home = &paths.configs.join("rpcs3");
-    let config = &home.join("rpcs3");
-    let saves = &paths.saves.join("ps3");
-    let disk = &saves.join("dev_hdd0");
+    let home = &paths.configs.at("rpcs3");
+    let config = &home.at("rpcs3");
+    let saves = &paths.saves.at("ps3");
+    let disk = &saves.at("dev_hdd0");
     let game = game(launch, disk)?;
     if !game.exists() {
         let message = [
@@ -395,9 +395,9 @@ pub fn start(launch: &Launch) -> Result<Command, Error> {
         return Err(Error::new(Reason::BadArguments, message.concat()));
     }
 
-    let is_installed = config.join("dev_flash/vsh/etc/version.txt").is_file();
-    let folders = [paths.bios, &paths.bios.join("ps3")];
-    let mut updates = folders.iter().map(|folder| folder.join("PS3UPDAT.PUP"));
+    let is_installed = config.at("dev_flash/vsh/etc/version.txt").is_file();
+    let folders = [paths.bios, &paths.bios.at("ps3")];
+    let mut updates = folders.iter().map(|folder| folder.at("PS3UPDAT.PUP"));
     let update = updates.find(|file| file.is_file());
     if !is_installed && update.is_none() {
         let message = "PS3 firmware missing: copy PS3UPDAT.PUP into the BIOS folder.";

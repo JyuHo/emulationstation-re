@@ -117,7 +117,7 @@ pub struct EsBinder {
 impl EsBinder {
     /// # Safety
     /// The objects are valid during `'a`.
-    unsafe fn get<'a>(&self) -> Binder<'a, EsObjects> {
+    pub unsafe fn get<'a>(&self) -> Binder<'a, EsObjects> {
         Binder {
             // SAFETY: guaranteed by the caller
             objects: unsafe { &*self.objects },

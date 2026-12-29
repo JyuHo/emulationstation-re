@@ -10,6 +10,8 @@ use crate::cores::{Buttons, Core};
 use crate::gamepad::{Input, Kind};
 use crate::launch::{Launch, Pad};
 use crate::retroarch_config::Config;
+use crate::sdl_mapping;
+use std::borrow::Cow;
 
 /// What the hotkey of the first player does with another input
 const HOTKEYS: [(&str, &str); 13] = [
@@ -96,9 +98,24 @@ fn bind(config: &mut Config, key: &str, input: Option<&Input>) {
     }
 }
 
-fn inputs<'a, 'b>(pad: &'b Pad<'a>, is_udev: bool) -> &'b [Input<'a>] {
-    let udev = pad.udev.as_ref().filter(|_| is_udev);
-    udev.unwrap_or(&pad.inputs)
+/// The numbers of the driver
+fn inputs<'a, 'b>(pad: &'b Pad<'a>, driver: &[u8]) -> Cow<'b, [Input<'a>]> {
+    match (driver, &pad.udev) {
+        (b"udev", Some(udev)) => udev.into(),
+        (b"sdl2", _) if !pad.mapping.is_empty() => {
+            sdl_mapping::controls(pad.mapping, &pad.inputs).into()
+        }
+        _ => Cow::Borrowed(&pad.inputs),
+    }
+}
+
+/// The one that ES gives the numbers of: Windows has no "udev", and the names of its other drivers have other numbers
+fn driver<'a>(launch: &Launch<'a>) -> &'a [u8] {
+    if cfg!(windows) {
+        b"sdl2"
+    } else {
+        launch.settings.text("input_joypad_driver", "udev")
+    }
 }
 
 pub fn configure(launch: &Launch, core: &Core, config: &mut Config) {
@@ -118,16 +135,15 @@ pub fn configure(launch: &Launch, core: &Core, config: &mut Config) {
         }
     }
 
-    let driver = settings.text("input_joypad_driver", "udev");
+    let driver = driver(launch);
     config.set("input_joypad_driver", driver);
     config.set("input_max_users", "16");
     config.set_on("input_autodetect_enable", false); // ES already knows them
-    let is_udev = driver == b"udev";
     for pad in &launch.pads {
-        set_pad(launch, core, config, pad, inputs(pad, is_udev));
+        set_pad(launch, core, config, pad, &inputs(pad, driver));
     }
     if let Some(pad) = launch.pads.first() {
-        set_hotkeys(config, inputs(pad, is_udev));
+        set_hotkeys(config, &inputs(pad, driver));
     }
     for player in 1..=4 {
         if let Some(device) = (core.device)(launch, player) {

@@ -3,7 +3,9 @@
 
 #include "guis/GuiInfoPopup.h"              // collection display
 #include "utils/FileSystemUtil.h"           // display list
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"               // collection display
+#include "es_rust_collection_systems.h"
 #include "views/gamelist/IGameListView.h"   // collection display
 #include "views/ViewController.h"           // collection display
 #include "FileData.h"                       // collection display
@@ -47,6 +49,26 @@ void CollectionSystemManager::removeCollectionsFromDisplayedSystems()   // displ
 	mCustomCollectionsBundle->resetIndex();   // display list
 	// remove view so it's re-created as needed
 	ViewController::get()->removeGameListView(mCustomCollectionsBundle);   // display list
+}
+
+static bool hasThemeLogo(const SystemData* system)
+{
+	const auto theme = system->getTheme();
+	if (theme == nullptr)
+		return true;   // then nothing says that it has none
+
+	const ThemeData::ThemeElement* logo = theme->getElement("system", "logo", "image");
+	return logo != nullptr && logo->has("path") && theme->getSystemThemeFolder() != "default";
+}
+
+// Beside the systems, or in the one that has all the collections
+EsCollectionPlace CollectionSystemManager::placeOf(const std::string& name, CollectionSystemData& collection)
+{
+	const std::string grouping = Settings::getInstance()->getString("UseCustomCollectionsSystemEx");
+	const bool isPart = collection.decl.isGenreCollection() || collection.decl.isArcadeSubSystem();
+	const EsShownCollection shown = { collection.decl.isCustom, isPart, themeFolderExists(name), hasThemeLogo(collection.system),
+		collection.decl.displayIfEmpty, collection.system->getRootFolder()->getChildCount() == 0, Utils::RustText::view(grouping) };
+	return es_collection_place(&shown);
 }
 
 void CollectionSystemManager::addEnabledCollectionsToDisplayedSystems(std::map<std::string, CollectionSystemData>* colSystemData, std::unordered_map<std::string, FileData*>* pMap)   // display list
@@ -100,42 +122,18 @@ void CollectionSystemManager::addEnabledCollectionsToDisplayedSystems(std::map<s
 				populateAutoCollection(&(it->second));
 		}
 
-		bool groupableCollection = it->second.decl.isCustom;
-
-		// For Genre & Arcade auto-collections without theme Folder : Check if system logo exist. If not : allow CustomCollections Bundle
-		if (!it->second.decl.isCustom && !themeFolderExists(it->first) && (it->second.decl.isGenreCollection() || it->second.decl.isArcadeSubSystem()))
+		switch (placeOf(it->first, it->second))
 		{
-			if (it->second.system != nullptr && it->second.system->getTheme() != nullptr)
-			{
-				auto theme = it->second.system->getTheme();
-				const ThemeData::ThemeElement* logoElem = theme->getElement("system", "logo", "image");
-				if (logoElem == nullptr || !logoElem->has("path") || theme->getSystemThemeFolder() == "default")
-					groupableCollection = true;
-			}
-		}
-
-		auto useCustomCollectionsSystemEx = Settings::getInstance()->getString("UseCustomCollectionsSystemEx");
-		bool addToSystemVector = useCustomCollectionsSystemEx == "false" || (useCustomCollectionsSystemEx != "true" && themeFolderExists(it->first));
-
-		// check if it has its own view
-		if (!groupableCollection || addToSystemVector)   // themeFolderExists(it->first) || !Settings::getInstance()->getBool("UseCustomCollectionsSystem"))
-		{
-			if (it->second.decl.displayIfEmpty || it->second.system->getRootFolder()->getChildren().size() > 0)
-			{
-				// exists theme folder, or we chose not to bundle it under the custom-collections system
-				// so we need to create a view
-				if (it->second.isEnabled)
-					SystemData::sSystemVector.push_back(it->second.system);
-			}
-		}
-		else
-		{
-			FileData* newSysRootFolder = it->second.system->getRootFolder();
-			mCustomCollectionsBundle->getRootFolder()->addChild(newSysRootFolder);
-
-			auto idx = it->second.system->getIndex(false);
-			if (idx != nullptr)
-				mCustomCollectionsBundle->getIndex(true)->importIndex(idx);
+		case ES_COLLECTION_ALONE:
+			SystemData::sSystemVector.push_back(it->second.system);
+			break;
+		case ES_COLLECTION_TOGETHER:
+			mCustomCollectionsBundle->getRootFolder()->addChild(it->second.system->getRootFolder());
+			if (auto* index = it->second.system->getIndex(false))
+				mCustomCollectionsBundle->getIndex(true)->importIndex(index);
+			break;
+		case ES_COLLECTION_NOWHERE:
+			break;
 		}
 	}
 }

@@ -53,7 +53,7 @@ void TextComponent::onPaddingChanged()
 
 void TextComponent::setFont(const std::shared_ptr<Font>& font)
 {
-	if (mFont == font)
+	if (mFont == font || (mFont != nullptr && font != nullptr && mFont->isSame(*font)))
 		return;
 
 	mFont = font;

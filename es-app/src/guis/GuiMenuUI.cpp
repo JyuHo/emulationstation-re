@@ -61,9 +61,9 @@ void GuiMenuPages::openUISettings()
 				Settings::getInstance()->setString("GamelistViewStyle", "");
 				Settings::getInstance()->setString("DefaultGridSize", "");
 
-				for (const auto& sm : Settings::getInstance()->getStringMap())
-					if (Utils::String::startsWith(sm.first, "subset."))
-						Settings::getInstance()->setString(sm.first, "");
+				for (const auto& name : Settings::getInstance()->getTextNames())
+					if (Utils::String::startsWith(name, "subset."))
+						Settings::getInstance()->setString(name, "");
 
 				for (auto sysIt = SystemData::sSystemVector.cbegin(); sysIt != SystemData::sSystemVector.cend(); sysIt++)
 					(*sysIt)->setSystemViewMode("automatic", Vector2f(0,0));

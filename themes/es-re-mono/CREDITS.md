@@ -1,9 +1,12 @@
 # es-re-mono theme credits
 
-## Console and platform logos
+## Console, platform and playlist logos
 
-The SVG logos in `art/logos/` come from **Monochrome (Retro) Gaming Logos** by
-[HVR88](https://github.com/HVR88/Monochrome-Gaming-Logos).
+Most SVG logos in `art/logos/` come from **Monochrome (Retro) Gaming Logos** by
+[HVR88](https://github.com/HVR88/Monochrome-Gaming-Logos): systems, arcade
+platforms, playlist logos (`favorites`, `2player`, `4player`, `lightgun`,
+`spinner`, `trackball`, `ports`, ...) and publisher marks used for the arcade
+collections.
 
 They are used with attribution, as requested by the collection's author. The
 collection mixes original designs with recreations of third-party marks; those
@@ -11,6 +14,13 @@ marks remain the property of their owners. Some logos may not be suitable for
 commercial use. See the collection's README for the full usage disclaimer:
 
 - https://github.com/HVR88/Monochrome-Gaming-Logos
+
+The other automatic collection wordmarks (`auto-*`), the `custom-collections`
+logo, the `emulators` logo and the wordmark logos of the systems or arcade
+boards that are not in the HVR88 collection (`advision`, `apfm1000`, `cave3rd`,
+`chihiro`, `hikaru`, `namco...`, `switch2`, etc.) were drawn for
+EmulationStation-RE in the same monochrome style. Some logos are aliases under
+a system folder name (`gamecube`, `jaguar`, `megacd`, `wswan`, ...).
 
 If a system has no logo here, EmulationStation falls back to its name.
 

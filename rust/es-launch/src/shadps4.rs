@@ -6,7 +6,7 @@
 //! shadPS4, for the `PlayStation` 4. A game is its dumped folder, started by its `eboot.bin`, or a `.zar` archive.
 //! The settings are in `shadPS4/config.json`, in a folder that ES gives as `XDG_DATA_HOME`.
 
-use crate::files::{parent, split_name, write};
+use crate::files::{parent, split_name, write, At};
 use crate::launch::{bytes, Command, Error, Launch, Reason, CATALOG};
 use crate::program;
 use es_utils::json::{Json, Value};
@@ -18,9 +18,9 @@ fn game_file(rom: &Path) -> PathBuf {
     if split_name(rom).1.eq_ignore_ascii_case(b".zar") {
         rom.into()
     } else if rom.is_dir() {
-        rom.join("eboot.bin")
+        rom.at("eboot.bin")
     } else {
-        parent(rom).join("eboot.bin")
+        parent(rom).at("eboot.bin")
     }
 }
 
@@ -57,7 +57,7 @@ fn settings(launch: &Launch, saves: &Path, games: &Path, text: &[u8]) -> Vec<u8>
     let mut group = Group(&mut json, general);
     group.set("discord_rpc_enabled", Value::Bool(false));
     group.set_path("home_dir", saves);
-    group.set_path("addon_install_dir", &games.join("DLC"));
+    group.set_path("addon_install_dir", &games.at("DLC"));
     group.set("install_dirs", Value::Array(Vec::new()));
     group.set("show_fps_counter", on("shadps4_show_fps", false));
     group.set("neo_mode", on("shadps4_neo_mode", false));
@@ -104,18 +104,18 @@ fn settings(launch: &Launch, saves: &Path, games: &Path, text: &[u8]) -> Vec<u8>
 }
 
 fn configure(launch: &Launch, home: &Path, saves: &Path, games: &Path) -> io::Result<()> {
-    let home = home.join("shadPS4");
+    let home = home.at("shadPS4");
     fs::create_dir_all(saves)?;
-    fs::create_dir_all(home.join("input_config"))?; // it hangs without this folder
-    let file = home.join("config.json");
+    fs::create_dir_all(home.at("input_config"))?; // it hangs without this folder
+    let file = home.at("config.json");
     let text = fs::read(&file).unwrap_or_default();
     write(&file, &settings(launch, saves, games, &text))
 }
 
 pub fn start(launch: &Launch) -> Result<Command, Error> {
     launch.needs_x86_64("shadPS4")?;
-    let home = &launch.paths.configs.join("shadps4");
-    let saves = &launch.paths.saves.join("ps4");
+    let home = &launch.paths.configs.at("shadps4");
+    let saves = &launch.paths.saves.at("ps4");
     let game = &game_file(launch.rom);
     let games = games_folder(game, launch.rom);
     if !game.exists() {

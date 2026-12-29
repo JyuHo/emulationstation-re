@@ -1,18 +1,14 @@
 #include "renderers/Renderer.h"
 #include "renderers/RendererInternal.h"
-#include "renderers/RendererRust.h"
 
-#include "renderers/Renderer_GL3.h"
-#include "math/Transform4x4f.h"
+#include "es_rust_gl.h"
 #include "math/Vector2i.h"
 #include "resources/ResourceManager.h"
 #include "ImageIO.h"
 #include "Log.h"
 #include "Settings.h"
-#include "utils/StringUtil.h"
 
 #include <SDL3/SDL.h>
-#include <stack>
 
 namespace Renderer
 {
@@ -22,14 +18,8 @@ namespace Renderer
 	// creates the SDL window and GL context, applies rotation/offsets and restores
 	// the window after a game. Screen geometry getters live in RendererScreen.cpp.
 	SDL_Window* Internal::sdlWindow = nullptr;
-	int Internal::windowWidth = 0;
-	int Internal::windowHeight = 0;
-	int Internal::screenWidth = 0;
-	int Internal::screenHeight = 0;
-	int Internal::screenOffsetX = 0;
-	int Internal::screenOffsetY = 0;
-	int Internal::screenRotate = 0;
-	Vector2i Internal::screenMargin;   // NOLINT
+	EsScreen Internal::screen = {};
+	int Internal::currentFrame = 0;
 
 	static bool initialCursorState = 1;
 	static Vector2i sdlWindowPosition = Vector2i(SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED);   // NOLINT
@@ -44,11 +34,6 @@ namespace Renderer
 	bool isTransparentWindow()
 	{
 		return transparentWindow;
-	}
-
-	int getCurrentFrame()
-	{
-		return currentFrame;
 	}
 
 	static void setIcon()
@@ -83,16 +68,12 @@ namespace Renderer
 			settings->getInt("ScreenOffsetX"), settings->getInt("ScreenOffsetY"), settings->getInt("ScreenRotate"), settings->getBool("Windowed") };
 	}
 
-	// All but the margins, that are kept
-	static void setGeometry(const EsScreen& screen)
+	static void raiseWindow()
 	{
-		windowWidth = screen.window_width;
-		windowHeight = screen.window_height;
-		screenWidth = screen.width;
-		screenHeight = screen.height;
-		screenOffsetX = screen.offset_x;
-		screenOffsetY = screen.offset_y;
-		screenRotate = screen.turns;
+		// Windows can only blink the button of the taskbar without this hint, which would restore a maximized window
+		const bool isMaximized = (SDL_GetWindowFlags(sdlWindow) & SDL_WINDOW_MAXIMIZED) != 0;
+		SDL_SetHint(SDL_HINT_FORCE_RAISEWINDOW, isMaximized ? "0" : "1");
+		SDL_RaiseWindow(sdlWindow);
 	}
 
 	static bool createWindow()
@@ -109,14 +90,17 @@ namespace Renderer
 
 		initialCursorState = SDL_CursorVisible();
 		SDL_HideCursor();
-		if (windowWidth == 0)
+		if (screen.window_width == 0)
 		{
 			if (const SDL_DisplayMode* desktopMode = SDL_GetDesktopDisplayMode(SDL_GetPrimaryDisplay()))
 				dispMode = *desktopMode;
 		}
 
 		const EsDisplay chosen = chosenDisplay();
-		EsScreen screen = es_display_first_size(&chosen, dispMode.w, dispMode.h);
+		const EsScreen before = screen;
+		screen = es_display_first_size(&chosen, dispMode.w, dispMode.h);
+		screen.margin_x = before.margin_x;
+		screen.margin_y = before.margin_y;
 
 		int monitorId = Settings::getInstance()->getInt("MonitorID");
 		if (monitorId >= 0 && sdlWindowPosition == Vector2i(SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED))
@@ -134,11 +118,10 @@ namespace Renderer
 			SDL_free(displayIds);
 		}
 
-		setGeometry(screen);
 		setupWindow();
 
-		SDL_WindowFlags windowFlags = (Settings::getInstance()->getBool("Windowed") ? 0 : (Settings::getInstance()->getBool("FullscreenBorderless") ? SDL_WINDOW_BORDERLESS : SDL_WINDOW_FULLSCREEN)) | getWindowFlags();
-#ifdef SDL_WINDOW_TRANSPARENT
+		SDL_WindowFlags windowFlags = (Settings::getInstance()->getBool("Windowed") ? 0 : (Settings::getInstance()->getBool("FullscreenBorderless") ? SDL_WINDOW_BORDERLESS : SDL_WINDOW_FULLSCREEN)) | SDL_WINDOW_OPENGL;
+#if defined(SDL_WINDOW_TRANSPARENT)
 		// Keep an alpha buffer available; it stays opaque unless the control center is shown.
 		windowFlags |= SDL_WINDOW_TRANSPARENT;
 #endif
@@ -149,8 +132,8 @@ namespace Renderer
 
 			if (es_display_is_maximized(&chosen))
 			{
-				windowWidth = 1280;
-				windowHeight = 720;
+				screen.window_width = 1280;
+				screen.window_height = 720;
 				windowFlags |= SDL_WINDOW_MAXIMIZED;
 			}
 		}
@@ -165,8 +148,8 @@ namespace Renderer
 		SDL_SetStringProperty(windowProps, SDL_PROP_WINDOW_CREATE_TITLE_STRING, "EmulationStation");
 		SDL_SetNumberProperty(windowProps, SDL_PROP_WINDOW_CREATE_X_NUMBER, windowPosition.x());
 		SDL_SetNumberProperty(windowProps, SDL_PROP_WINDOW_CREATE_Y_NUMBER, windowPosition.y());
-		SDL_SetNumberProperty(windowProps, SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER, windowWidth);
-		SDL_SetNumberProperty(windowProps, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, windowHeight);
+		SDL_SetNumberProperty(windowProps, SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER, screen.window_width);
+		SDL_SetNumberProperty(windowProps, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, screen.window_height);
 		SDL_SetNumberProperty(windowProps, SDL_PROP_WINDOW_CREATE_FLAGS_NUMBER, windowFlags);
 		sdlWindow = SDL_CreateWindowWithProperties(windowProps);
 		SDL_DestroyProperties(windowProps);
@@ -187,17 +170,20 @@ namespace Renderer
 		// from the real drawable so the very first frame is already fullscreen.
 		SDL_SyncWindow(sdlWindow);
 
+#ifdef _WIN32
+		// When ES starts again, the desktop took the keyboard in between
+		raiseWindow();
+#endif
+
 		if (!Settings::getInstance()->getBool("Windowed"))
 		{
 			int pixelWidth = 0, pixelHeight = 0;
 			if (SDL_GetWindowSizeInPixels(sdlWindow, &pixelWidth, &pixelHeight) && pixelWidth > 0 && pixelHeight > 0 &&
-			    (pixelWidth != windowWidth || pixelHeight != windowHeight))
+			    (pixelWidth != screen.window_width || pixelHeight != screen.window_height))
 			{
-				LOG(LogInfo) << "Fullscreen drawable is " << pixelWidth << "x" << pixelHeight << " (requested " << windowWidth << "x" << windowHeight << ")";
+				LOG(LogInfo) << "Fullscreen drawable is " << pixelWidth << "x" << pixelHeight << " (requested " << screen.window_width << "x" << screen.window_height << ")";
 
-				screen = screenGeometry();
 				es_display_real_size(&chosen, pixelWidth, pixelHeight, &screen);
-				setGeometry(screen);
 			}
 		}
 
@@ -210,8 +196,8 @@ namespace Renderer
 			int width, height;
 			SDL_GetWindowSize(sdlWindow, &width, &height);
 
-			windowWidth = screenWidth = width;
-			windowHeight = screenHeight = height;
+			screen.window_width = screen.width = width;
+			screen.window_height = screen.height = height;
 		}
 
 		createContext();
@@ -260,7 +246,7 @@ namespace Renderer
 		if (SDL_GetWindowFlags(sdlWindow) & SDL_WINDOW_MINIMIZED)
 			SDL_RestoreWindow(sdlWindow);
 
-		SDL_RaiseWindow(sdlWindow);
+		raiseWindow();
 
 		if (Settings::getInstance()->getBool("Windowed"))
 		{
@@ -275,28 +261,16 @@ namespace Renderer
 		}
 	}
 
-	void updateProjection()
-	{
-		const EsScreen screen = screenGeometry();
-		Transform4x4f projection = Transform4x4f::Identity();
-		es_screen_projection(&screen, reinterpret_cast<float*>(&projection));
-
-		setViewport(fromRust(es_screen_viewport(&screen)));
-		setProjection(projection);
-	}
-
 	Vector2i setScreenMargin(int marginX, int marginY)
 	{
-		auto oldMargin = screenMargin;
-
-		if (screenMargin.x() == marginX && screenMargin.y() == marginY)
-			return oldMargin;
-
-		screenMargin = Vector2i(marginX, marginY);
-
-		const EsScreen screen = screenGeometry();
-		setViewport(fromRust(es_screen_viewport_with_margins(&screen)));
-		return oldMargin;
+		const Vector2i before(screen.margin_x, screen.margin_y);
+		if (before.x() != marginX || before.y() != marginY)
+		{
+			screen.margin_x = marginX;
+			screen.margin_y = marginY;
+			es_gl_fit_margins(drawing(), &screen);
+		}
+		return before;
 	}
 
 	bool init()
@@ -304,7 +278,7 @@ namespace Renderer
 		if (!createWindow())
 			return false;
 
-		updateProjection();
+		es_gl_fit(drawing(), &screen);
 		swapBuffers();
 		return true;
 	}

@@ -16,7 +16,7 @@ std::string SaveStateConfig::getDirectory(SystemData* system)
 	path = Utils::String::replace(path, "{{emulator}}", emulator);
 	path = Utils::String::replace(path, "{{core}}", core.empty() ? emulator : core);
 
-	if (!Utils::String::startsWith(path, "/"))
+	if (!Utils::FileSystem::isAbsolute(path))
 		path = Utils::FileSystem::combine(Paths::getSavesPath(), path);
 
 	return path;

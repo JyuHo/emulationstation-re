@@ -1,6 +1,5 @@
 #include "ThemeTree.h"
 
-#include "anim/ThemeStoryboard.h"
 #include "es_rust_theme.h"
 #include "utils/RustTexts.h"
 
@@ -23,7 +22,7 @@ namespace
 bool ThemeTree::readView(const EsTheme* theme, const std::string& name, ThemeView& view)
 {
 	ThemeTree tree(view);
-	const EsThemeVisitor visitor{ &tree, setView, openElement, addProperty, addStoryboard, closeElement };
+	const EsThemeVisitor visitor{ &tree, setView, openElement, addProperty, setStoryboards, closeElement };
 	return es_theme_visit(theme, Utils::RustText::view(name), &visitor);
 }
 
@@ -72,9 +71,9 @@ void ThemeTree::addProperty(void* tree, EsText name, const EsThemeValue* value) 
 	static_cast<ThemeTree*>(tree)->mElements.back()->properties.emplace(text(name), ThemeElement::Property(*value));
 }
 
-void ThemeTree::addStoryboard(void* tree, const EsThemeStoryboard* storyboard) noexcept
+void ThemeTree::setStoryboards(void* tree, EsStoryboards* storyboards) noexcept
 {
-	static_cast<ThemeTree*>(tree)->mElements.back()->mStoryBoards[text(storyboard->event)] = new ThemeStoryboard(*storyboard);
+	static_cast<ThemeTree*>(tree)->mElements.back()->storyboards = takeStoryboards(storyboards);
 }
 
 void ThemeTree::closeElement(void* tree) noexcept

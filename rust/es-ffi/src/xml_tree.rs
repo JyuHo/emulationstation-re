@@ -3,11 +3,11 @@
 
 use crate::disk;
 use crate::text::{sink, Append, Text};
+use es_utils::os::OsStrExt;
 use es_utils::replace::{replace, Kind};
 use es_utils::xml;
 use es_utils::xml_tree::Tree;
 use std::ffi::{c_void, OsStr};
-use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 
 #[no_mangle]

@@ -7,7 +7,7 @@
 
 use crate::cores::Value::{Auto, Chosen, Fixed, Made, Same, Switch};
 use crate::cores::{set_all, Core, Value, USUAL};
-use crate::files::split_name;
+use crate::files::{split_name, At};
 use crate::launch::{bytes, path, Launch};
 use crate::retroarch_config::Config;
 use std::path::PathBuf;
@@ -78,8 +78,8 @@ fn dos_game(launch: &Launch) -> PathBuf {
     if launch.system_name != b"dos" || !matches!(extension, b".dos" | b".pc") {
         return rom.into();
     }
-    let named = rom.join(path(&[name, b".bat"].concat()));
-    let usual = rom.join("dosbox.bat");
+    let named = rom.at(path(&[name, b".bat"].concat()));
+    let usual = rom.at("dosbox.bat");
     if named.exists() {
         // the core cannot start a file with a space
         let has_space = name.contains(&b' ');
@@ -151,7 +151,7 @@ const PUAE: Core = Core {
     options: set_puae,
     config: |launch, config| {
         // the "Kickstart" files
-        let folder = launch.paths.bios.join("amiga");
+        let folder = launch.paths.bios.at("amiga");
         config.set("system_directory", [bytes(&folder), b"/"].concat());
         // the core only reads the directional pad: the stick is also one
         config.set("input_player1_analog_dpad_mode", "3");

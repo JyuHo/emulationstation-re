@@ -3,7 +3,7 @@
 **~/.config/emulationstation/es_systems.cfg:**
 The package installs a default system list in `/usr/share/emulationstation/es_systems.cfg`, so EmulationStation has a working configuration out of the box. Copy it to `~/.config/emulationstation/es_systems.cfg` to customize it; the user copy takes precedence. See the "Writing an es_systems.cfg" section for more information.
 
-On first start, EmulationStation creates its user folders (`~/.config/emulationstation`, `~/.local/share/emulationstation/...`, `~/.cache/emulationstation`, `~/.local/state/emulationstation`) and the default ROM folder `~/ROMs`. Put each system's games in `~/ROMs/<system>`: a system is shown only when its folder contains at least one game with a matching extension.
+On first start, EmulationStation creates its user folders (`~/.config/emulationstation`, `~/.local/share/emulationstation/...`, `~/.cache/emulationstation`, `~/.local/state/emulationstation`) and the default ROM folder `~/ROMs`. At every start it also creates the standard system folders named like Batocera and RetroBat (`nes`, `snes`, `megacd`, `steam`, `windows`, ...) that are missing in the games folder; the list is in `config/rom_folders.txt` (installed in `/usr/share/emulationstation/rom_folders.txt`). Existing files and folders are never overwritten or removed, and a folder that cannot be created is reported without stopping EmulationStation. Put each system's games in `~/ROMs/<system>`: a system is shown only when its folder contains at least one game with a matching extension.
 
 **Keep in mind you'll have to set up your emulators separately from EmulationStation!**
 
@@ -57,7 +57,7 @@ Each `XDG_*` variable falls back to the default shown in brackets.
 | --- | --- |
 | Settings, input, `es_systems.cfg`, `es_features.cfg`, scripts, theme settings, `padtokey` | `$XDG_CONFIG_HOME/emulationstation` (`~/.config`) |
 | Themes, music, gamelists, collections, resources overrides | `$XDG_DATA_HOME/emulationstation` (`~/.local/share`) |
-| ROMs of the shipped system list | `~/ROMs/<system>` (the `~/ROMs` folder is created on first start) |
+| ROMs of the shipped system list | `~/ROMs/<system>` (the `~/ROMs` folder and the standard system folders of `config/rom_folders.txt` are created automatically) |
 | RetroArch shader presets (`shaders/`), video filters (`videofilters/`), decoration sets (`decorations/<set>/`, such as The Bezel Project's overlays) | `$XDG_DATA_HOME/emulationstation` |
 | Downloads, video thumbnails, temporary files | `$XDG_CACHE_HOME/emulationstation` (`~/.cache`) |
 | Logs (`es_log.txt`), last used input | `$XDG_STATE_HOME/emulationstation` (`~/.local/state`) |
@@ -72,12 +72,71 @@ The old `~/.emulationstation` folder is no longer read. To keep an existing setu
 move the settings and `es_*.cfg` files to `~/.config/emulationstation`, and the
 `themes`, `music`, `gamelists` and `collections` folders to `~/.local/share/emulationstation`.
 
+### On Windows
+
+When the folder of `emulationstation.exe` is writable (the installer's layout in `C:\ES-RE`),
+EmulationStation is portable and keeps everything there, in five folders:
+
+| Folder | Contents |
+| --- | --- |
+| `config\` | Settings and input (`es_settings.cfg`, `es_input.cfg`), cache in `config\cache`, log in `config\es_log.txt`, runtime files in `config\run`, `emulators` and `padtokey` |
+| `library\` | Games in `roms\<system>`, BIOS files in `bios\`, saves in `saves\`, screenshots in `screenshots\`, gamelists in `gamelists\`, collections in `collections\` |
+| `emulators\` | Standalone emulators in `standalone\` (with `installed.json`), libretro cores in `cores\` |
+| `media\` | Themes in `themes\`, decoration sets in `decorations\`, shaders in `shaders\`, video filters in `videofilters\`, music in `music\`, sounds in `sounds\` |
+| `runtime\` | The program's own files: `data\` (`es_systems.cfg`, resources, locale, default theme), the DLLs and `runtime.manifest`, `libs\` (VLC plugins in `libs\vlc`, `bsdtar.exe`) |
+
+Only `emulationstation.exe` and the uninstaller files are at the root of the folder.
+
+At startup (and when a new games folder is chosen), EmulationStation creates the missing standard system
+folders named like Batocera and RetroBat in `library\roms`, or in the chosen folder. The list is
+`runtime\data\rom_folders.txt` (built from `config/rom_folders.txt`). Existing files and folders are left
+untouched; a folder that cannot be created is reported without stopping EmulationStation.
+
+On the first start after an update to this layout, EmulationStation moves the folders of the former flat
+layout (`ROMs\`, `bios\`, `saves\`, `screenshots\`, `gamelists\`, `collections\`, `emulators\`,
+`cores\`, `themes\`, `decorations\`, `shaders\`, `videofilters\`, `music\`, `sounds\`) into these
+folders. A file that already exists at the destination is never overwritten: it stays as it is, the
+other file stays in its former folder, and `es_log.txt` says what was moved and what was kept. Empty
+former folders are removed. A folder chosen in the settings that pointed to a former default (`ROMs\`,
+`bios\`, `saves\`, `screenshots\`) follows the usual folder again.
+
+When that folder is not writable (for example `C:\Program Files`), ES falls back to the folders of the
+user: settings in `%APPDATA%\emulationstation`, data in `%LOCALAPPDATA%\emulationstation\data`, cache in
+`%LOCALAPPDATA%\emulationstation\cache`, and logs and runtime files in
+`%LOCALAPPDATA%\emulationstation\state` (runtime files in `state\run`); the default games folder is then
+`%USERPROFILE%\ROMs`. `--home <folder>` keeps the same layout under that folder instead:
+`<folder>\emulationstation\{config,data,cache,state}` and `<folder>\ROMs`.
+
+### Choosing the folders
+
+**System settings > Folders** changes the folder of the games, the BIOS files, the saves and the
+screenshots, for example to another disk. The **Reset** button of the folder list goes back to the usual one.
+
+* EmulationStation does not move your files, and uses the new folder once it is started again. The
+  standard system folders of `config/rom_folders.txt` are created in a new games folder.
+* Only `es_settings.cfg` changes (`RomsFolder`, `BiosFolder`, `SavesFolder`, `ScreenshotsFolder`). In
+  `es_systems*.cfg`, `~/ROMs` is the chosen folder of the games (on Windows portable, `library\roms` when no
+  folder is chosen); the whole paths that you wrote stay as they are.
+  The `gamelist.xml` files stay with the games, and the collections follow the folder.
+* If a chosen folder is absent, or if the one of the games is empty, EmulationStation says so when it starts: its
+  disk may be disconnected. It never makes an empty folder in its place, and keeps the games of the collections.
+
 ## Emulator catalog
 
 The **Emulator catalog** menu installs standalone emulators (AppImages, archives or Flathub apps)
 and libretro cores from the catalog published by [es-re-catalog](https://github.com/JyuHo/es-re-catalog):
 it downloads its `catalog.json` and checks every file against the sha256 listed there. Set
 `global.catalog.url` to use another catalog. The format is documented in the es-re-catalog README.
+
+An update keeps the settings and the saves that an emulator has in its own folder. When you remove such
+an emulator, EmulationStation asks whether to keep them.
+
+On Windows, every emulator is portable: no installer, no administrator rights, nothing in the registry.
+Each one has its folder in `emulators`, with its settings. Some need Microsoft Visual C++: the installer of
+EmulationStation offers it at installation, and EmulationStation offers it again when an emulator needs it
+and it is missing; Windows asks for your permission. On Windows, several system settings belong to Windows
+itself (Wi-Fi, Bluetooth, time zone, keyboard layout and audio output): EmulationStation only shows what
+Windows exposes, so these pages are reduced or absent.
 
 When a standalone emulator is installed, ES adds it to the system entries it supports and writes
 an `es_systems_<system>.cfg` file when a system needs one (the existing path, extensions and

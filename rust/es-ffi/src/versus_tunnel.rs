@@ -3,6 +3,7 @@
 use crate::text::{sink, Append, Text};
 use crate::versus::{path, FilePrints};
 use es_utils::online::Key;
+use es_utils::os::AsRawFd;
 use es_utils::versus::Versus;
 use es_utils::versus_room::{Code, Prints};
 use es_utils::versus_stream::Stream;
@@ -10,7 +11,6 @@ use es_utils::versus_tunnel::{room, Hello, Tunnel};
 use es_utils::versus_watch::{Messages, Watch};
 use std::ffi::c_void;
 use std::io;
-use std::os::fd::AsRawFd;
 use std::time::Instant;
 
 /// How the game speaks

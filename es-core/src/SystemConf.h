@@ -1,10 +1,9 @@
 #ifndef EMULATIONSTATION_ALL_SYSTEMCONF_H
 #define EMULATIONSTATION_ALL_SYSTEMCONF_H
 
+#include "es_rust_settings.h"
 
 #include <string>
-#include <map>
-#include <set>
 #include <vector>
 
 class SystemConf 
@@ -15,10 +14,9 @@ public:
 	static bool getIncrementalSaveStates();
 	static bool getIncrementalSaveStatesUseCurrentSlot();
 
-    bool loadSystemConf();
-    bool saveSystemConf();
+	bool saveSystemConf();
 
-    std::string get(const std::string &name);
+	std::string get(const std::string& name);
 	std::vector<std::string> getKeysStartingWith(const std::string &prefix);
     bool set(const std::string &name, const std::string &value);
 
@@ -29,10 +27,7 @@ private:
 	SystemConf();
 	static SystemConf* sInstance;
 
-	std::map<std::string, std::string> confMap;
-	std::set<std::string> changedConf;
-
-	std::string mSystemConfFile;
+	EsConfig* mConfig = nullptr;   // null: the values are in es_settings.cfg
 };
 
 

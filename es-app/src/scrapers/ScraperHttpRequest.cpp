@@ -2,136 +2,83 @@
 
 #include "LocaleES.h"
 #include "Log.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 
 #include <SDL3/SDL_timer.h>
 
-#define OVERQUOTA_RETRY_DELAY 15000
-#define OVERQUOTA_RETRY_COUNT 5
+// When a site is asked again is decided in Rust: rust/es-utils/src/scraper_requests.rs.
 
-// ScraperHttpRequest
 ScraperHttpRequest::ScraperHttpRequest(std::vector<ScraperSearchResult>& resultsWrite, const std::string& url, HttpReqOptions* options, bool isManualScrape)
-    : ScraperRequest(resultsWrite), mIsManualScrape(isManualScrape)
+    : ScraperRequest(resultsWrite), mTries(es_scraper_tries(isManualScrape ? EsScraperAsked::OneGame : EsScraperAsked::Games)), mUrl(url)
 {
-	setStatus(ASYNC_IN_PROGRESS);
-
 	if (options != nullptr)
 		mOptions = *options;
 
-	mRequest = new HttpReq(url, &mOptions);
-	mUrl = url;
-	mRetryCount = 0;
-	mOverQuotaPendingTime = 0;
-	mOverQuotaRetryDelay = OVERQUOTA_RETRY_DELAY;
-	mOverQuotaRetryCount = OVERQUOTA_RETRY_COUNT;
+	send(url);
 }
 
-ScraperHttpRequest::~ScraperHttpRequest()
+void ScraperHttpRequest::send(const std::string& url)
 {
-	delete mRequest;
+	mRequest = std::make_unique<HttpReq>(url, &mOptions);
 }
 
 std::string ScraperHttpRequest::getDependencyResponse(const std::string& id) const
 {
 	auto it = mResponses.find(id);
-	if (it == mResponses.cend())
-		return "";
-
-	return it->second;
+	return it == mResponses.cend() ? "" : it->second;
 }
 
 void ScraperHttpRequest::update()
 {
-	if (mOverQuotaPendingTime > 0)
+	const EsScraperStep first = es_scraper_wait(&mTries, SDL_GetTicks());
+	if (first == EsScraperStep::AskAgain)
 	{
-		int lastTime = SDL_GetTicks();
-		if (lastTime - mOverQuotaPendingTime > mOverQuotaRetryDelay)
-		{
-			mOverQuotaPendingTime = 0;
-
-			LOG(LogDebug) << "REQ_429_TOOMANYREQUESTS : Retrying";
-
-			std::string url = mRequest->getUrl();
-			delete mRequest;
-			mRequest = new HttpReq(url, &mOptions);
-		}
-
-		return;
+		LOG(LogDebug) << "REQ_429_TOOMANYREQUESTS : Retrying";
+		send(mRequest->getUrl());
 	}
-
-	HttpReq::Status status = mRequest->status();
-
-	// not ready yet
-	if (status == HttpReq::REQ_IN_PROGRESS)
+	if (first != EsScraperStep::Look)
 		return;
 
-	if (status == HttpReq::REQ_SUCCESS)
+	const HttpReq::Status status = mRequest->status();
+	const std::string retryAfter = mRequest->getResponseHeader("Retry-After");
+	switch (es_scraper_next(&mTries, SDL_GetTicks(), isNotFound(status) ? HttpReq::REQ_404_NOTFOUND : status, Utils::RustText::view(retryAfter)))
 	{
-		std::string body = mRequest->getContent();
-		mResponses[mDependencyId] = body;
-
-		if (mDependencyId.empty())
-			preProcess(body);
-
-		if (!mDependencyQueue.empty())
-		{
-			auto item = mDependencyQueue.front();
-			mDependencyQueue.pop();
-
-			mDependencyId = item.first;
-			std::string url = item.second;
-			delete mRequest;
-			mRequest = new HttpReq(url, &mOptions);
-			return;
-		}
-
-		setStatus(ASYNC_DONE);   // if process() has an error, status will be changed to ASYNC_ERROR
-		process(mResponses[""], mResults);
-		return;
-	}
-
-	if (status == HttpReq::REQ_429_TOOMANYREQUESTS)
-	{
-		mRetryCount++;
-		if (mRetryCount >= mOverQuotaRetryCount)
-		{
-			setStatus(ASYNC_DONE);   // Ignore error
-			return;
-		}
-
-		auto retryDelay = mRequest->getResponseHeader("Retry-After");
-		if (!retryDelay.empty())
-			mOverQuotaRetryDelay = Utils::String::toInteger(retryDelay) * 1000;
-
-		// a manual scrape does not wait more than 2 seconds: it shows the error
-		if (!retryOn249() && mOverQuotaRetryDelay > 2000)
-		{
-			setError(429, _("Requests limit exceeded"));
-			return;
-		}
-
-		setStatus(ASYNC_IN_PROGRESS);
-
-		mOverQuotaPendingTime = SDL_GetTicks();
-		LOG(LogDebug) << "REQ_429_TOOMANYREQUESTS : Retrying in " << mOverQuotaRetryDelay << " seconds";
-		return;
-	}
-
-	// Ignored errors
-	if (isNotFound(status) || status == HttpReq::REQ_IO_ERROR)
-	{
+	case EsScraperStep::Read:
+		read();
+		break;
+	case EsScraperStep::Leave:
 		setStatus(ASYNC_DONE);
-		return;
-	}
-
-	// Blocking errors
-	if (status != HttpReq::REQ_SUCCESS)
-	{
+		break;
+	case EsScraperStep::TooMany:
+		setError(429, _("Requests limit exceeded"));
+		break;
+	case EsScraperStep::Fail:
 		setError(status, Utils::String::removeHtmlTags(mRequest->getErrorMsg()));
+		break;
+	default:
+		break;
+	}
+}
+
+// An answer can need other ones, that are asked one after the other. The first one is read at the end
+void ScraperHttpRequest::read()
+{
+	const std::string body = mRequest->getContent();
+	mResponses[mDependencyId] = body;
+
+	if (mDependencyId.empty())
+		preProcess(body);
+
+	if (!mDependencyQueue.empty())
+	{
+		const auto [id, url] = mDependencyQueue.front();
+		mDependencyQueue.pop();
+		mDependencyId = id;
+		send(url);
 		return;
 	}
 
-	// everything else is some sort of error
-	LOG(LogError) << "ScraperHttpRequest network error (status: " << status << ") - " << mRequest->getErrorMsg();
-	setError(Utils::String::removeHtmlTags(mRequest->getErrorMsg()));
+	setStatus(ASYNC_DONE);   // if process() has an error, status will be changed to ASYNC_ERROR
+	process(mResponses[""], mResults);
 }

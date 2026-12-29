@@ -10,6 +10,7 @@
 #include "ThemeData.h"
 #include "renderers/Renderer.h"
 #include "resources/TextureResource.h"
+#include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
 
 #include <SDL3/SDL_mutex.h>
@@ -35,7 +36,7 @@ void VideoVlcComponent::startVideo()
 
 	StopWatch stopWatch("[VideoVlcComponent] startVideo", LogDebug);
 
-	std::string path = mVideoPath;
+	const std::string path = Utils::FileSystem::getPreferredPath(mVideoPath);
 
 	if (mVLC == nullptr)
 	{
@@ -57,7 +58,7 @@ void VideoVlcComponent::startVideo()
 	if (hasStoryBoard("", true) && mConfig.startDelay > 0)
 		startStoryboard();
 
-	mTexture = nullptr;
+	setTexture(nullptr);
 	mCurrentLoop = 0;
 	mIsParsing = false;
 	mPlayingVideoPath = mVideoPath;

@@ -7,10 +7,10 @@
 use crate::files::split_name;
 use crate::gamepad::{self, Input};
 use es_utils::decorations::{Kind, Search};
+use es_utils::os::OsStrExt;
 use std::collections::BTreeMap;
 use std::ffi::OsStr;
 use std::io;
-use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 
 /// The options of the player: those of the game win over those of the system, that win over the global ones
@@ -74,6 +74,8 @@ pub struct Pad<'a> {
     pub inputs: Vec<Input<'a>>,
     /// The same ones as the driver "udev" numbers them, for `RetroArch`. None when it is not known.
     pub udev: Option<Vec<Input<'a>>>,
+    /// What SDL knows of the pad, as in `SDL_GAMECONTROLLERCONFIG`. Empty when it does not know it
+    pub mapping: &'a [u8],
 }
 
 impl<'a> Pad<'a> {
@@ -251,9 +253,17 @@ impl Command {
         let variables = gamepad::environment(launch.system.variable);
         self.environment
             .extend(variables.map(|(name, value)| (name.into(), value.into())));
-        let pads = launch.pads.iter().filter(|pad| !pad.guid.is_empty());
+        let is_known = |guid| cfg!(windows) && gamepad::is_known_by_sdl(guid);
+        let pads = launch.pads.iter();
+        let pads = pads.filter(|pad| !pad.guid.is_empty() && !is_known(pad.guid));
         let lines: Vec<_> = pads
-            .map(|pad| gamepad::sdl_line(pad.guid, pad.name, &pad.inputs))
+            .map(|pad| {
+                let guid = match cfg!(windows) {
+                    true => gamepad::guid_without_crc(pad.guid),
+                    false => pad.guid.to_vec(),
+                };
+                gamepad::sdl_line(&guid, pad.name, &pad.inputs)
+            })
             .collect();
         self.environment
             .insert(b"SDL_GAMECONTROLLERCONFIG".into(), lines.join(&b'\n'));
@@ -347,7 +357,15 @@ pub mod tests {
             is_x86_64: true,
             is_arm64: false,
             system: System {
-                variable: |name| (name == "PATH").then(|| b"/none::/bin".to_vec()),
+                variable: |name| {
+                    (name == "PATH").then(|| {
+                        if cfg!(windows) {
+                            b"/none;;/bin".to_vec()
+                        } else {
+                            b"/none::/bin".to_vec()
+                        }
+                    })
+                },
                 is_executable: |path| path.starts_with("/bin"),
             },
         }

@@ -14,7 +14,7 @@ namespace catalog
 	{
 		std::string configDir;                // where es_systems_<system>.cfg is written
 		std::string baseConfigPath;           // SystemData::getConfigPath()
-		std::string homePath;                 // Paths::getHomePath(), for ~/ROMs/<system>
+		std::string gamesPath;                // for the folders of the new systems. Empty: none is made
 		std::vector<std::string> roots;       // config, exe, system config and data dirs
 	};
 

@@ -25,12 +25,12 @@ CatalogInstaller::Result CatalogInstaller::installCore(const std::string& id, co
 	if (core == nullptr)
 		return failed(_("Not in the catalog for this machine"));
 
-	// The catalog contains one zip per core; only the .so it names is kept.
-	auto zip = downloadsPath() + "/" + id + "_libretro.so.zip";
+	// The catalog contains one zip per core; only the library it names is kept.
+	const std::string file = coreFile(id);
+	auto zip = downloadsPath() + "/" + file + ".zip";
 	if (!download(core->url, zip, core->name, progress))
 		return failed(_("Download failed"));
 
-	auto file = id + "_libretro.so";
 	auto staging = downloadsPath() + "/" + id + ".core";
 	std::error_code ec;
 	fs::remove_all(staging, ec);

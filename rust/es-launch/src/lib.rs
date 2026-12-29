@@ -45,6 +45,7 @@ mod retroarch_video;
 mod rpcs3;
 mod rpcs3_pads;
 mod scummvm;
+mod sdl_mapping;
 mod sdl_pads;
 mod shadps4;
 mod sony;

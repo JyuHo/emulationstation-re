@@ -2,6 +2,7 @@
 
 use crate::text::{sink, Append, Text};
 use es_utils::online::Key;
+use es_utils::os::OsStrExt;
 use es_utils::versus::{Emulator, Versus};
 use es_utils::versus_bridge::Bridge;
 use es_utils::versus_files::Problem;
@@ -10,7 +11,6 @@ use es_utils::versus_room::{host_name, Code, Prints, Room};
 use es_utils::versus_search::{self, Player, Relay, State};
 use es_utils::versus_watch::{Messages, Score, Watch};
 use std::ffi::{c_void, OsStr};
-use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 
 /// Gives null when it is wrong, and `append` receives why. C++ closes it with `es_versus_close`.

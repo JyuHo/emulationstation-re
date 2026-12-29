@@ -5,6 +5,7 @@
 #include "romm/RommConfig.h"
 
 #include "FileData.h"
+#include "Gamelist.h"
 #include "Genres.h"
 #include "Log.h"
 #include "SystemData.h"
@@ -14,9 +15,6 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
-
-// Defined in Gamelist.cpp (not exposed in Gamelist.h)
-FileData* findOrCreateFile(SystemData* system, const std::string& path, FileType type, std::unordered_map<std::string, FileData*>& fileMap);
 
 namespace Romm
 {
@@ -139,16 +137,9 @@ namespace Romm
 			if (afterGamelist && Utils::FileSystem::exists(path, false))
 				continue;
 
-			FileData* game = findOrCreateFile(system, path, GAME, fileMap);
+			FileData* game = findOrCreateGame(system, path, fileMap);
 			if (game == nullptr)
-				continue;   // unknown extension for this system, or outside its folder
-
-			if (game->getParent() == nullptr)
-			{
-				// Arcade asset (bios, device...) : findOrCreateFile did not attach it to the tree
-				delete game;
-				continue;
-			}
+				continue;   // unknown extension for this system, outside its folder, or arcade asset
 
 			game->setRemote(true);
 

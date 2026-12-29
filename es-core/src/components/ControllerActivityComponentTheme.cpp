@@ -1,5 +1,6 @@
 #include "components/ControllerActivityComponent.h"
 
+#include "resources/ResourceManager.h"
 #include "resources/TextureResource.h"
 #include "utils/StringUtil.h"
 #include "ThemeData.h"

@@ -85,6 +85,11 @@ pub fn seen_opacity(own: u8, parent: u8) -> u8 {
     (u32::from(own) * u32::from(parent) / 255) as u8
 }
 
+/// A color with a part of its opacity.
+pub fn seen_color(color: u32, opacity: u8) -> u32 {
+    (color & 0xFFFF_FF00) | u32::from(seen_opacity(color as u8, opacity))
+}
+
 /// The middle of a component that grows from the middle of its place: where its corner is.
 pub fn while_growing(corner: Pair, size: Pair, scale: f32) -> Pair {
     both(|i| corner[i] + size[i] / 2.0 - size[i] / 2.0 * scale)

@@ -1,6 +1,7 @@
 // Unit tests of the release model of ES's updates (updates/Release).
 // Built with -DES_TESTS=ON, run with ctest.
 
+#include "FakeWeb.h"
 #include "updates/Release.h"
 
 #include <cstdio>
@@ -22,6 +23,13 @@ namespace
 	}
 
 	#define CHECK(x) check((x), #x, __FILE__, __LINE__)
+
+	std::optional<Release> parseRelease(const std::string& json, std::string* error = nullptr)
+	{
+		FakeWeb web;
+		web.answers["https://github.com/a/es/releases/latest/download/latest.json"] = json;
+		return findRelease(web.web(), "https://github.com/a/es/releases", false, error);
+	}
 
 	const std::string SHA(64, 'a');
 

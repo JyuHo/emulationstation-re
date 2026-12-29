@@ -7,9 +7,15 @@ use es_launch::launch::{
     bytes, path, Challenge, Launch, Mode, Netplay, Pad, Paths, Settings, State, System,
 };
 use es_launch::{flycast, retroarch};
+#[cfg(windows)]
+use es_utils::os::is_executable;
+#[cfg(unix)]
+use es_utils::os::OsStrExt;
+use es_utils::os::OsStringExt;
 use std::collections::BTreeMap;
-use std::ffi::{c_char, c_int, c_void, CString};
-use std::os::unix::ffi::{OsStrExt, OsStringExt};
+use std::ffi::c_void;
+#[cfg(unix)]
+use std::ffi::{c_char, c_int, CString};
 use std::path::Path;
 
 #[repr(C)]
@@ -28,6 +34,7 @@ pub struct Controller {
     inputs: List<PadInput>,
     has_udev: bool,
     udev: List<PadInput>,
+    mapping: Text,
 }
 
 #[repr(C)]
@@ -111,6 +118,7 @@ pub enum Part {
 /// Receives a part of the command, only valid during the call.
 type AddPart = unsafe extern "C" fn(out: *mut c_void, part: Part, text: Text, value: Text);
 
+#[cfg(unix)]
 extern "C" {
     fn access(path: *const c_char, mode: c_int) -> c_int;
 }
@@ -119,6 +127,7 @@ fn variable(name: &str) -> Option<Vec<u8>> {
     std::env::var_os(name).map(OsStringExt::into_vec)
 }
 
+#[cfg(unix)]
 fn is_executable(path: &Path) -> bool {
     const X_OK: c_int = 1;
     let name = CString::new(path.as_os_str().as_bytes());
@@ -192,6 +201,7 @@ unsafe fn read<'a>(data: &LaunchData) -> Launch<'a> {
             device: pad.device.get(),
             inputs: inputs(&pad.inputs),
             udev: pad.has_udev.then(|| inputs(&pad.udev)),
+            mapping: pad.mapping.get(),
         });
         let installed = data.installed.get().iter();
         Launch {
@@ -265,6 +275,14 @@ pub unsafe extern "C" fn es_find_core(core: Text, cores: Text, out: *mut c_void,
     if let Some(file) = retroarch::find_core(variable, path(cores), &retroarch::library(core)) {
         out(bytes(&file));
     }
+}
+
+/// # Safety
+/// The text is valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_core_library(core: Text, out: *mut c_void, append: Append) {
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(&retroarch::library(core.get())) }
 }
 
 /// Gives the name of each emulator that Rust can start.

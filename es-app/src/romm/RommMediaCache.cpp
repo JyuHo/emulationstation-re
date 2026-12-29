@@ -9,17 +9,9 @@
 #include "utils/FileSystemUtil.h"
 #include "utils/RustText.h"
 
+#include <filesystem>
 #include <optional>
 #include <string>
-
-#ifdef WIN32
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <windows.h>
-#else
-#include <sys/statvfs.h>
-#endif
 
 using Utils::RustText::view;
 
@@ -31,23 +23,14 @@ namespace Romm
 
 	bool diskSpace(const std::string& path, unsigned long long& total, unsigned long long& available)
 	{
-#ifdef WIN32
-	ULARGE_INTEGER freeToCaller, totalBytes, freeBytes;
-	if (!GetDiskFreeSpaceExA(path.c_str(), &freeToCaller, &totalBytes, &freeBytes))
-		return false;
+		std::error_code error;
+		const std::filesystem::space_info space = std::filesystem::space(path, error);
+		if (error)
+			return false;
 
-	total = totalBytes.QuadPart;
-	available = freeToCaller.QuadPart;
-	return true;
-#else
-	struct statvfs st;
-	if (statvfs(path.c_str(), &st) != 0)
-		return false;
-
-	total = (unsigned long long)st.f_blocks * st.f_frsize;
-	available = (unsigned long long)st.f_bavail * st.f_frsize;
-	return true;
-#endif
+		total = space.capacity;
+		available = space.available;
+		return true;
 	}
 
 unsigned long long mediaCacheUsage(const std::string& baseUrl)

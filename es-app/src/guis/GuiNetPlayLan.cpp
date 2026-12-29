@@ -3,13 +3,11 @@
 
 #include "SystemConf.h"
 #include "utils/RustText.h"
+#include "utils/Sockets.h"
 #include "utils/StringUtil.h"
 
 #include <algorithm>
-#include <arpa/inet.h>
 #include <array>
-#include <fcntl.h>
-#include <sys/socket.h>
 
 // from RetroArch network/netplay
 static constexpr uint32_t DISCOVERY_QUERY_MAGIC = 0x52414E51;   // RANQ
@@ -21,12 +19,9 @@ void GuiNetPlay::askLan()
 
 	if (mLanSocket < 0)
 	{
-		mLanSocket = socket(AF_INET, SOCK_DGRAM | SOCK_NONBLOCK, 0);
+		mLanSocket = Sockets::openBroadcast();
 		if (mLanSocket < 0)
 			return;
-
-		const int isBroadcast = 1;
-		setsockopt(mLanSocket, SOL_SOCKET, SO_BROADCAST, &isBroadcast, sizeof(isBroadcast));
 	}
 
 	const int port = Utils::String::toInteger(SystemConf::getInstance()->get("global.netplay.port"));
@@ -36,7 +31,7 @@ void GuiNetPlay::askLan()
 	everyone.sin_addr.s_addr = htonl(INADDR_BROADCAST);
 
 	const uint32_t question = htonl(DISCOVERY_QUERY_MAGIC);
-	sendto(mLanSocket, &question, sizeof(question), 0, reinterpret_cast<sockaddr*>(&everyone), sizeof(everyone));
+	sendto(mLanSocket, reinterpret_cast<const char*>(&question), sizeof(question), 0, reinterpret_cast<sockaddr*>(&everyone), sizeof(everyone));
 }
 
 static bool isSame(const NetPlayGame& a, const NetPlayGame& b)
@@ -55,7 +50,7 @@ void GuiNetPlay::readLan()
 	while (true)
 	{
 		socklen_t length = sizeof(sender);
-		const ssize_t received = recvfrom(mLanSocket, packet.data(), packet.size(), 0, reinterpret_cast<sockaddr*>(&sender), &length);
+		const ssize_t received = recvfrom(mLanSocket, reinterpret_cast<char*>(packet.data()), packet.size(), 0, reinterpret_cast<sockaddr*>(&sender), &length);
 		if (received < 0)
 			break;
 

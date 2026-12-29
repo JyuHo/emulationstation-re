@@ -5,6 +5,7 @@
 #include "MainInternal.h"
 
 #include "Paths.h"
+#include "PathsSystem.h"
 #include "Settings.h"
 #include "es_rust_arguments.h"
 #include "utils/RustText.h"
@@ -52,7 +53,7 @@ static void applyArgument(void*, const EsArgument* argument)
 // before any window or settings file is created.
 bool parseArgs(int argc, char* argv[])
 {
-	Paths::setExePath(argv[0]);
+	Paths::setExePath(PathsSystem::program(argv[0]));
 
 	std::vector<EsText> arguments;
 	for (int i = 1; i < argc; i++)

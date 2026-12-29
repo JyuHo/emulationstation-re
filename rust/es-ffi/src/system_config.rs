@@ -20,7 +20,7 @@ pub extern "C" fn es_systems_merge(
 pub struct PathsData {
     config: Text,
     main_file: Text,
-    home: Text,
+    games: Text,
     roots: Texts,
 }
 
@@ -47,7 +47,7 @@ pub unsafe extern "C" fn es_systems_install(
         let paths = Paths {
             config: paths.config.get(),
             main_file: paths.main_file.get(),
-            home: paths.home.get(),
+            games: paths.games.get(),
             roots: paths.roots.get(),
         };
         (emulator, paths)
@@ -70,6 +70,25 @@ pub unsafe extern "C" fn es_systems_uninstall(
     // SAFETY: guaranteed by the caller
     unsafe {
         let result = system_config::uninstall(id.get(), config.get());
+        report(result, error, append)
+    }
+}
+
+/// Gives its new command to an installed emulator, after its folder was moved. If it fails, `append` receives why.
+///
+/// # Safety
+/// The texts are valid, and `append` accepts `error`.
+#[no_mangle]
+pub unsafe extern "C" fn es_systems_follow(
+    id: Text,
+    command: Texts,
+    config: Text,
+    error: *mut c_void,
+    append: Append,
+) -> bool {
+    // SAFETY: guaranteed by the caller
+    unsafe {
+        let result = system_config::follow(id.get(), &command.get(), config.get());
         report(result, error, append)
     }
 }

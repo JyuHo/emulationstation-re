@@ -19,6 +19,7 @@
 #include "utils/FileSystemUtil.h"
 #include "utils/XmlDocument.h"
 #include "utils/StringUtil.h"
+#include "utils/ZipFile.h"
 
 #include <cstdio>
 #include <cstring>
@@ -164,7 +165,7 @@ namespace Romm
 		else if (Utils::String::startsWith(relative, "bios/"))
 			relative = relative.substr(5);
 
-		if (relative.empty() || relative[0] == '/' || relative.find("..") != std::string::npos)
+		if (relative.empty() || relative[0] == '/' || !Utils::Zip::ZipFile::staysInFolder(relative))
 			return "";
 
 		return Utils::FileSystem::getGenericPath(Paths::getBiosPath() + "/" + relative);

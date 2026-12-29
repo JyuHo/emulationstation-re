@@ -2,11 +2,11 @@
 
 use crate::crc32;
 use crate::inflate::{damaged, inflate};
+use crate::os::FileExt;
 use std::cell::OnceCell;
 use std::collections::HashMap;
 use std::fs::File;
 use std::io::{self, Read, Write};
-use std::os::unix::fs::FileExt;
 use std::path::Path;
 
 const DIRECTORY_END: u32 = 0x0605_4b50;

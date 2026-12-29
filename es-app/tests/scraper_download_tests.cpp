@@ -53,7 +53,7 @@ namespace
 		while (handle.status() == ASYNC_IN_PROGRESS)
 			std::this_thread::sleep_for(std::chrono::milliseconds(1));
 		CHECK(handle.status() == ASYNC_DONE);
-		CHECK(fs::exists(handle.getImageFileName()));
+		check(__LINE__, fs::exists(handle.getImageFileName()), handle.getImageFileName());
 		return fs::path(handle.getImageFileName()).filename().string();
 	}
 

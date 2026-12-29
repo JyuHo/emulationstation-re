@@ -83,9 +83,12 @@ class VideoVlcComponent : public VideoComponent
 	void setRoundCorners(float value) override;
 	void onSizeChanged() override;
 	void onPaddingChanged() override;
-	
+
 	Vector2f getSize() const override;
-	bool bindTexture() override;
+	const Renderer::ShaderInfo& getShader() const override
+	{
+		return mCustomShader;
+	}
 
   private:
 	// Calculates the correct mSize from our resizing information (set by setResize/setMaxSize).
@@ -132,8 +135,7 @@ class VideoVlcComponent : public VideoComponent
 	void updateVertices();
 	void updateRoundCorners();
 	void updateTexture();   // with the next picture of VLC, if it is there
-
-	RustPicture mDrawing;
+	void setTexture(const std::shared_ptr<TextureResource>& texture);
 };
 
 #endif // ES_CORE_COMPONENTS_VIDEO_VLC_COMPONENT_H

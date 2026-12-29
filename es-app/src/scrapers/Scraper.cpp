@@ -18,7 +18,6 @@
 #include <SDL3/SDL_timer.h>
 #include "HfsDBScraper.h"
 #include "IGDBScraper.h"
-#include "utils/Uri.h"
 
 #define OVERQUOTA_RETRY_DELAY 15000
 #define OVERQUOTA_RETRY_COUNT 5

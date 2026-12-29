@@ -25,11 +25,7 @@ namespace Romm
 	{
 		time_t now = time(nullptr);
 		struct tm tmv;
-#ifdef WIN32
-		localtime_s(&tmv, &now);
-#else
 		localtime_r(&now, &tmv);
-#endif
 		char buf[32];
 		strftime(buf, sizeof(buf), "%Y-%m-%d %H:%M", &tmv);
 		return buf;

@@ -14,7 +14,7 @@ namespace catalog
 		const std::vector<EsText> systems = views(emulator.systems);
 		const std::vector<EsText> command = views(item.command);
 		const std::vector<EsText> roots = views(paths.roots);
-		const EsSystemPaths places = { view(paths.configDir), view(paths.baseConfigPath), view(paths.homePath), { roots.data(), roots.size() } };
+		const EsSystemPaths places = { view(paths.configDir), view(paths.baseConfigPath), view(paths.gamesPath), { roots.data(), roots.size() } };
 
 		std::string message;
 		const bool isWritten = es_systems_install(view(emulator.id), { systems.data(), systems.size() }, { command.data(), command.size() }, &places, &message, append);

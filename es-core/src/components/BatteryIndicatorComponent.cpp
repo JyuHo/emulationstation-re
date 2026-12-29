@@ -10,6 +10,7 @@
 
 #include "components/BatteryIndicatorComponent.h"
 
+#include "resources/ResourceManager.h"
 #include "resources/TextureResource.h"
 #include "ThemeData.h"
 #include "InputManager.h"

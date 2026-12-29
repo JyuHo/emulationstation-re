@@ -4,12 +4,14 @@ use crate::case::lower;
 use crate::romm_platforms_data::PLATFORMS;
 
 /// What the list of Grout does not have
-const MORE: [(&str, &[&str]); 9] = [
+const MORE: [(&str, &[&str]); 10] = [
     // an add-on of Batocera
     ("switch", &["switch"]),
     ("nintendo-switch", &["switch"]),
     ("atari-jaguar-cd", &["jaguarcd"]),
     ("atarijaguarcd", &["jaguarcd"]),
+    // Batocera and ES-RE name the system megacd; Grout maps RomM's segacd to segacd
+    ("segacd", &["megacd"]),
     // The arcade platforms of RomM (rommapp/romm#5273) that do not have the name of a system of Batocera. The others
     // do: naomi, atomiswave, model3...
     ("mame-advmame", &["mame"]),
@@ -67,6 +69,8 @@ mod tests {
         assert_eq!(find("arcade", "Naomi", "", "mame naomi"), "naomi");
         assert_eq!(find("arcade", "roms", "", "fbneo mame"), "mame");
         assert_eq!(find("STV", "", "", "mame"), "mame");
+        assert_eq!(find("segacd", "segacd", "", "megacd"), "megacd");
+        assert_eq!(find("segacd", "segacd", "", "segacd megacd"), "segacd");
         assert_eq!(find("", "", "", ""), "");
     }
 }

@@ -23,6 +23,8 @@ namespace CatalogInstallerUtils
 	std::string downloadsPath();
 	int run(const std::vector<std::string>& argv, const std::function<void(const std::string&)>& onLine = nullptr);
 	bool findInPath(const std::string& binary);
+	std::string tarProgram();                      // that reads .7z too on Windows
+	std::string coreFile(const std::string& id);   // the name of its library
 	std::string userFlatpakPath();
 	bool isFlatpakInstalled(const std::string& ref);
 	bool makeExecutable(const std::filesystem::path& file);

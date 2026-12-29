@@ -4,6 +4,7 @@ use crate::component::{Area, Pair};
 use crate::component_state::State;
 use crate::geometry::{Rect, Transform};
 use crate::image_layout::Corner;
+use crate::shown::Shown;
 use std::any::Any;
 use std::borrow::Cow;
 
@@ -99,16 +100,15 @@ pub trait Canvas {
     fn screen(&self) -> Pair;
     /// Whether a part of what is at this place is on the screen, and not cut.
     fn shows(&self, place: &Transform, size: Pair) -> bool;
-    fn has_shaders(&self) -> bool;
     /// Changes what is already drawn behind the component, if its theme asks for it (a blur, for instance).
-    fn change_behind(&mut self, place: &Transform);
+    fn change_behind(&mut self, place: &Transform, size: Pair);
     fn set_matrix(&mut self, matrix: &Transform);
     fn rect(&mut self, area: Area, color: u32);
     fn round_rect(&mut self, area: Area, radius: f32, color: u32);
     /// With a border inside. A color that is 0 is not drawn.
     fn bordered_rect(&mut self, area: Area, colors: [u32; 2], border: f32, radius: f32);
-    /// Takes the texture of the component for what follows. False if there is none.
-    fn bind_texture(&mut self) -> bool;
+    /// Takes this picture for what follows. False if it is not read yet: it is asked.
+    fn bind(&mut self, texture: &Shown) -> bool;
     fn strip(&mut self, vertices: &[Vertex], with_shader: bool);
     /// From the first two numbers of each one to the last two, without a texture.
     fn lines(&mut self, lines: &[Area], color: u32);

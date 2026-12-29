@@ -9,6 +9,7 @@
 #include "components/VolumeInfoComponent.h"
 #include "renderers/Renderer.h"
 #include "resources/Font.h"
+#include "resources/ResourceManager.h"
 #include "resources/TextureResource.h"
 #include "utils/FileSystemUtil.h"
 

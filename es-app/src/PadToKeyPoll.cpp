@@ -1,4 +1,7 @@
+// Reads the pads, and gives to the virtual devices what they press.
 #include "PadToKey.h"
+
+#include "GamePads.h"
 
 #include <SDL3/SDL.h>
 
@@ -8,15 +11,8 @@ void PadToKey::poll()
 		return;
 
 	SDL_UpdateJoysticks();
-
-	for (Pad& pad : mPads)
-	{
-		if (pad.mouse.valid)
-			moveMouse(pad);
-
-		for (Action& action : pad.actions)
-			setAction(action, actionPressed(pad.joystick, action));
-	}
+	es_pad_keys_poll(mKeys.get(), this, [](void* self, size_t pad, int32_t kind, int32_t id) noexcept
+	    { return static_cast<int32_t>(GamePads::state(static_cast<PadToKey*>(self)->mPads[pad], kind, id)); }, sendEvent);
 }
 
 void PadToKey::stop()
@@ -27,17 +23,9 @@ void PadToKey::stop()
 	mStopped = true;
 	mEnabled = false;
 
-	for (Pad& pad : mPads)
-	{
-		for (Action& action : pad.actions)
-			setAction(action, false);
-
-		if (pad.joystick != nullptr)
-		{
-			SDL_CloseJoystick(pad.joystick);
-			pad.joystick = nullptr;
-		}
-	}
+	es_pad_keys_stop(mKeys.get(), this, sendEvent);
+	for (SDL_Joystick* joystick : mPads)
+		SDL_CloseJoystick(joystick);
 
 	mPads.clear();
 	closeKeyboard();

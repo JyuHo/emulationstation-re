@@ -1,8 +1,8 @@
 //! The rows and the tabs of the menus.
 
+use crate::canvas::CppCanvas;
 use crate::component_tree::Node;
 use crate::list::List;
-use crate::widget::CppCanvas;
 use es_utils::component::Area;
 use es_utils::geometry::Transform;
 use es_utils::menu_row::Row;

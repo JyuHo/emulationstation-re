@@ -26,7 +26,6 @@
 #include "SystemRandomPlaylist.h"
 #include "playlists/M3uPlaylist.h"
 #include "CollectionSystemManager.h"
-#include "resources/TextureDataManager.h"
 #include "guis/GuiTextEditPopup.h"
 #include "guis/GuiTextEditPopupKeyboard.h"
 #include "TextToSpeech.h"
@@ -138,7 +137,7 @@ std::string SystemView::informationText()
 	};
 	if (system == CollectionSystemManager::get()->getCustomCollectionsBundle())
 	{
-		const int collectionCount = system->getRootFolder()->getChildren().size();
+		const int collectionCount = system->getRootFolder()->getChildCount();
 		return countOf(ngettext("%i COLLECTION", "%i COLLECTIONS", collectionCount), collectionCount);
 	}
 	if (system->hasPlatformId(PlatformIds::PLATFORM_IGNORE) && !system->isCollection())

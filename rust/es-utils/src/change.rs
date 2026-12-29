@@ -4,11 +4,10 @@
 
 use crate::disk::{key, state, to_path, Cache};
 use crate::files;
+use crate::os;
 use crate::path::parent;
-use std::fs::{self, DirBuilder, FileType};
+use std::fs::{self, FileType};
 use std::io::{self, ErrorKind};
-use std::os::unix::ffi::OsStrExt;
-use std::os::unix::fs::DirBuilderExt;
 use std::path::Path;
 
 /// Changes the disk, and tells the cache if there is one.
@@ -24,8 +23,17 @@ fn kind(path: &[u8]) -> Option<FileType> {
         .map(|info| info.file_type())
 }
 
+/// The system does not put a file in the place of a folder, nor the opposite. Windows does not even replace an empty folder.
+fn must_leave(from: &[u8], to: &[u8]) -> bool {
+    let is_folder = |path| kind(path).map(|kind| kind.is_dir());
+    match (is_folder(from), is_folder(to)) {
+        (Some(from), Some(to)) => from != to || (cfg!(windows) && to),
+        _ => false,
+    }
+}
+
 impl Changer<'_> {
-    fn forget(self, path: &[u8]) {
+    pub(crate) fn forget(self, path: &[u8]) {
         if let Some(cache) = self.cache {
             cache.forget(path);
         }
@@ -46,10 +54,7 @@ impl Changer<'_> {
             missing.push(folder);
             folder = parent(folder);
         }
-        let result = DirBuilder::new()
-            .recursive(true)
-            .mode(0o755)
-            .create(to_path(&path));
+        let result = os::create_folders(to_path(&path));
         missing.into_iter().for_each(|folder| self.forget(folder));
         result
     }
@@ -75,7 +80,7 @@ impl Changer<'_> {
         if kind(&path).is_some_and(|kind| kind.is_dir()) {
             return self.remove_folder(&path);
         }
-        self.remove_with(&path, |path| fs::remove_file(path))
+        self.remove_with(&path, os::remove_file)
     }
 
     /// Removes all it can of a folder. The links in it are removed, but never what they lead to.
@@ -88,7 +93,7 @@ impl Changer<'_> {
         let entries: Vec<_> = entries.flatten().collect();
         for entry in entries {
             let entry_path = entry.path();
-            let entry_path = entry_path.as_os_str().as_bytes();
+            let entry_path = &os::path_bytes(&entry_path);
             if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
                 self.empty_folder(entry_path);
             }
@@ -121,13 +126,7 @@ impl Changer<'_> {
         }
         let rename = || fs::rename(to_path(&from), to_path(&to));
         let mut result = rename();
-        let other_kind = result.as_ref().is_err_and(|error| {
-            matches!(
-                error.kind(),
-                ErrorKind::IsADirectory | ErrorKind::NotADirectory
-            )
-        });
-        if overwrite && other_kind {
+        if overwrite && result.is_err() && must_leave(&from, &to) {
             result = self.remove(&to).and_then(|()| rename());
         }
         match self.cache {
@@ -157,14 +156,14 @@ impl Changer<'_> {
 mod tests {
     use super::*;
     use crate::disk::list;
-    use std::os::unix::fs::symlink;
+    use crate::os::symlink;
 
     #[test]
     fn changes() {
         let base = std::env::temp_dir().join(format!("es-change-{}", std::process::id()));
         fs::create_dir_all(&base).unwrap();
-        let base = base.as_os_str().as_bytes();
-        let at = |name: &str| [base, b"/", name.as_bytes()].concat();
+        let base = &os::path_bytes(&base);
+        let at = |name: &str| [&base[..], b"/", name.as_bytes()].concat();
         let cache = Cache::default();
         let changer = Changer {
             cache: Some(&cache),

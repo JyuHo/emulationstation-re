@@ -1,119 +1,77 @@
 #include "resources/Font.h"
 
-#include "LocaleES.h"
-#include "es_rust.h"
-#include "renderers/Renderer.h"
-#include "renderers/VertexRust.h"
-#include "resources/FontInternal.h"
-#include "resources/ResourceManager.h"
-#include "resources/TextureResource.h"
+#include "Log.h"
+#include "es_rust_fonts.h"
+#include "math/Transform4x4f.h"
+#include "components/RustCanvas.h"
 #include "utils/RustText.h"
 
-#include <map>
-
-TextCache* Font::buildTextCache(const std::string& _text, Vector2f offset, unsigned int color, float xLen, Alignment alignment, float lineSpacing, float letterSpacing)
+TextCache* Font::buildTextCache(const std::string& text, float offsetX, float offsetY, unsigned int color, float letterSpacing)
 {
-#ifdef HAVE_HARFBUZZ
-	if (needsShaping(_text))
-		return buildShapedTextCache(_text, offset, color, xLen, alignment, lineSpacing, letterSpacing);
-#endif
+	return buildTextCache(text, Vector2f(offsetX, offsetY), color, 0.0f, ALIGN_LEFT, 1.5f, letterSpacing);
+}
 
-	const std::string text = EsLocale::isRTL() ? processRTLText(_text) : _text;
+TextCache* Font::buildTextCache(const std::string& text, Vector2f offset, unsigned int color, float xLen, Alignment alignment, float lineSpacing, float letterSpacing)
+{
+	const EsTextStyle style = { { offset.x(), offset.y() }, xLen, lineSpacing, letterSpacing, color, static_cast<uint8_t>(alignment) };
+	return new TextCache(es_font_write(mFont, Utils::RustText::view(text), &style));
+}
 
-	// What the Rust code asks, and the letters that it gives back (es-utils/src/text_drawing.rs)
-	struct Drawing
-	{
-		Font* font;
-		float letterSpacing;
-		unsigned int pictureColor;
+void Font::renderTextCache(TextCache* cache, bool verticesChanged)
+{
+	if (cache != nullptr)
+		es_drawn_text_draw(cache->mText, cache->shader(), verticesChanged);
+	else
+		LOG(LogError) << "Attempted to draw nullptr TextCache!";
+}
 
-		FT_Face lastFace;
-		FT_UInt lastIndex;
-		FontTexture* texture;   // of the last letter
-		std::map<FontTexture*, std::vector<Renderer::Vertex>> letters;
+void Font::renderTextCacheEx(TextCache* cache, const Transform4x4f& parentTrans, unsigned int mGlowSize, unsigned int mGlowColor, Vector2f& mGlowOffset, unsigned char mOpacity)
+{
+	const EsTextGlow glow = { mGlowSize, mGlowColor, { mGlowOffset.x(), mGlowOffset.y() }, mOpacity };
+	using Matrix = float[16];
+	const auto* matrix = reinterpret_cast<const Matrix*>(rustNumbers(parentTrans));
+	es_drawn_text_draw_at(cache->mText, matrix, &glow, cache->shader());
+}
 
-		std::shared_ptr<TextureResource> picture;
-		std::vector<TextImageSubstitute> pictures;
-	};
+void Font::renderGradientTextCache(TextCache* cache, unsigned int colorTop, unsigned int colorBottom, bool /*horz*/)
+{
+	if (cache != nullptr)
+		es_drawn_text_draw_gradient(cache->mText, colorTop, colorBottom);
+	else
+		LOG(LogError) << "Attempted to draw nullptr TextCache!";
+}
 
-	Drawing drawing = { this, letterSpacing, Renderer::convertColor(0xFFFFFF00u | (color & 0xFFu)), nullptr, 0, nullptr, {}, nullptr, {} };
+TextCache::TextCache(EsDrawnText* text)
+    : mText(text)
+{
+	const EsTextSize size = es_drawn_text_size(text);
+	metrics.size = Vector2f(size.width, size.height);
+}
 
-	auto askGlyph = [](void* canvas, uint32_t letter, bool follows, EsGlyph* shape, float* kerning)
-	{
-		auto* drawing = static_cast<Drawing*>(canvas);
-		const Glyph* glyph = drawing->font->getGlyph(letter);
-		if (glyph == nullptr)
-			return false;
+TextCache::~TextCache()
+{
+	es_drawn_text_close(mText);
+}
 
-		*shape = glyph->shape;
-		*kerning = 0.0f;
-		drawing->texture = glyph->texture;
+void TextCache::setColor(unsigned int color)
+{
+	es_drawn_text_set_color(mText, color, nullptr);
+}
 
-		FT_Face face = drawing->font->getFaceForChar(letter);
-		const FT_UInt index = face != nullptr ? FT_Get_Char_Index(face, letter) : 0;
-		FT_Vector delta;
-		if (follows && face != nullptr && drawing->lastFace == face && drawing->lastIndex != 0 && index != 0 &&
-		    FT_Get_Kerning(face, drawing->lastIndex, index, FT_KERNING_DEFAULT, &delta) == 0)
-			*kerning = delta.x / 64.0f;
+void TextCache::setColors(unsigned int color, unsigned int extraColor)
+{
+	es_drawn_text_set_color(mText, color, &extraColor);
+}
 
-		drawing->lastFace = face;
-		drawing->lastIndex = index;
-		return true;
-	};
+void TextCache::setCustomShader(Renderer::ShaderInfo* shader)
+{
+	if (shader != nullptr)
+		mShader = *shader;
+	else
+		mShader.path.clear();
+}
 
-	using Size = float[2];
-	auto askPicture = [](void* canvas, uint32_t letter, Size* size)
-	{
-		auto it = substituableChars.find(letter);
-		if (it == substituableChars.cend() || !ResourceManager::getInstance()->fileExists(it->second))
-			return false;
-
-		auto* drawing = static_cast<Drawing*>(canvas);
-		drawing->picture = TextureResource::get(it->second, true, true, true, false, true);
-		if (drawing->picture == nullptr)
-			return false;
-
-		const auto pictureSize = drawing->picture->getPhysicalSize();
-		(*size)[0] = pictureSize.x();
-		(*size)[1] = pictureSize.y();
-		return true;
-	};
-
-	auto lineWidth = [](void* canvas, EsText line)
-	{
-		const auto* drawing = static_cast<Drawing*>(canvas);
-		return drawing->font->sizeText(Utils::RustText::text(line), 1.5f, drawing->letterSpacing).x();
-	};
-
-	auto addLetter = [](void* canvas, const EsVertex(*corners)[6])
-	{
-		auto* drawing = static_cast<Drawing*>(canvas);
-		auto& vertices = drawing->letters[drawing->texture];
-		vertices.insert(vertices.end(), Renderer::fromRust(*corners), Renderer::fromRust(*corners) + 6);
-	};
-
-	auto addPicture = [](void* canvas, EsRect area)
-	{
-		auto* drawing = static_cast<Drawing*>(canvas);
-		const auto left = static_cast<float>(area.x);
-		const auto top = static_cast<float>(area.y);
-		const float right = left + static_cast<float>(area.width);
-		const float bottom = top + static_cast<float>(area.height);
-		const unsigned int color = drawing->pictureColor;
-		drawing->pictures.push_back({ { { { left, bottom }, { 0.0f, 0.0f }, color }, { { left, top }, { 0.0f, 1.0f }, color }, { { right, bottom }, { 1.0f, 0.0f }, color }, { { right, top }, { 1.0f, 1.0f }, color } }, drawing->picture });
-	};
-
-	const EsTextStyle style = { { offset.x(), offset.y() }, xLen, getTopOfLetters(), Renderer::getScreenWidth() * 0.01f, Renderer::convertColor(color), static_cast<uint8_t>(alignment) };
-	const EsFont font = layoutFont(lineSpacing, letterSpacing);
-	const EsCanvas canvas = { &drawing, askGlyph, askPicture, lineWidth, addLetter, addPicture };
-	es_text_draw(Utils::RustText::view(text), &style, &font, &canvas);
-
-	TextCache* cache = new TextCache();
-	cache->metrics = { sizeText(text, lineSpacing, letterSpacing) };
-	cache->imageSubstitutes = drawing.pictures;
-	cache->setLetters(drawing.letters);
-
-	clearFaceCache();
-
-	return cache;
+const Renderer::ShaderInfo* TextCache::shader() const
+{
+	return mShader.path.empty() ? nullptr : &mShader;
 }

@@ -11,8 +11,10 @@
 #include "PadToKey.h"
 #include "StateHotkey.h"
 #include "bezel/GameBezel.h"
+#include "es_rust_launch_command.h"
 
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "utils/TimeUtil.h"
 #include "AudioManager.h"
@@ -49,11 +51,11 @@
 #include "LocaleES.h"
 #include "guis/GuiMsgBox.h"
 #include "Paths.h"
-#include "resources/TextureData.h"
 #include "views/gamelist/GameNameFormatter.h"
 #include "watchers/WatchersManager.h"
 
 using namespace Utils::Platform;
+using Utils::RustText::view;
 
 bool prepareGameLaunch(FileData* file, Window* window, LaunchGameOptions& options, std::unique_ptr<es::launcher::Launch>& launch, std::string& command, std::string& launchId,
     std::filesystem::path& bezelOverlay, bool& closeOnHotkey);
@@ -186,13 +188,13 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 	{
 		process.stopRequested = [&exitWatcher, &padToKey, &controlCenter]
 		{
-			if (controlCenter != nullptr && controlCenter->quitRequested())
-				return true;
-
 			if (padToKey != nullptr)
 				padToKey->poll();
 
-			return exitWatcher != nullptr && exitWatcher->exitRequested();
+			const bool isClosing = (controlCenter != nullptr && controlCenter->quitRequested()) || (exitWatcher != nullptr && exitWatcher->exitRequested());
+			if (isClosing && padToKey != nullptr)
+				padToKey->stop();   // the next window would get the keys that are still down
+			return isClosing;
 		};
 	}
 
@@ -208,6 +210,8 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 		};
 
 	int exitCode = process.run();
+	// the player would only see ES come back
+	const bool hasFailedAtOnce = launch && exitCode != 0 && time(nullptr) - tstart < 5;
 
 	follower->finish();
 	gameBezel.reset();
@@ -261,17 +265,16 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 	// update number of times the game has been launched
 	if (exitCode == 0)
 	{
-		int timesPlayed = gameToUpdate->getMetadata().getInt(MetaDataId::PlayCount) + 1;
-		gameToUpdate->setMetadata(MetaDataId::PlayCount, std::to_string(static_cast<long long>(timesPlayed)));
-
 		// How long have you played that game? (more than 10 seconds, otherwise
 		// you might have experienced a loading problem)
-		time_t tend = time(nullptr);
-		long elapsedSeconds = difftime(tend, tstart);
-		long gameTime = gameToUpdate->getMetadata().getInt(MetaDataId::GameTime) + elapsedSeconds;
-		if (elapsedSeconds >= 10)
+		const time_t tend = time(nullptr);
+		const std::string times = gameToUpdate->getMetadata(MetaDataId::PlayCount);
+		const std::string seconds = gameToUpdate->getMetadata(MetaDataId::GameTime);
+		int64_t gameTime = 0;
+		gameToUpdate->setMetadata(MetaDataId::PlayCount, std::to_string(es_game_played(view(times), view(seconds), tend - tstart, &gameTime)));
+		if (gameTime >= 0)
 		{
-			gameToUpdate->setMetadata(MetaDataId::GameTime, std::to_string(static_cast<long>(gameTime)));
+			gameToUpdate->setMetadata(MetaDataId::GameTime, std::to_string(gameTime));
 
 			// Same session sent to RomM (when "SYNC PLAY TIME" is on and it is a RomM game)
 			Romm::RommPlaySessions::record(gameToUpdate->getPath(), tstart, tend);
@@ -306,23 +309,13 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 	if (exitCode == 0 && restartSlot != -99)
 	{
 		auto states = getSourceFileData()->getSystem()->getSaveStateRepository()->getSaveStates(this);
-		auto find = [&states](const std::function<bool(SaveState*)>& match) -> SaveState*
-		{
-			for (SaveState* state : states)
-				if (match(state))
-					return state;
-			return nullptr;
-		};
+		std::vector<EsChosenState> found;
+		for (const SaveState* state : states)
+			found.push_back({ view(state->fileName), static_cast<time_t>(state->creationDate), state->slot });
 
-		SaveState* restart = find([restartTime](SaveState* state)
-		    { return static_cast<time_t>(state->creationDate) == restartTime; });
-		if (restart == nullptr)
-			restart = find([&restartFile](SaveState* state)
-			    { return state->fileName == restartFile; });
-		if (restart == nullptr)
-			restart = find([restartSlot](SaveState* state)
-			    { return state->slot == restartSlot; });
-
+		const EsChosenState chosen = { view(restartFile), restartTime, restartSlot };
+		const int64_t place = es_state_find_again({ found.data(), found.size() }, &chosen);
+		SaveState* restart = place >= 0 ? states[place] : nullptr;
 		if (restart != nullptr)
 		{
 			LaunchGameOptions restartOptions;
@@ -341,6 +334,8 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 
 	if (exitCode >= 200 && exitCode <= 300)
 		window->pushGui(new GuiMsgBox(window, _("AN ERROR OCCURRED") + ":\r\n" + getMessageFromExitCode(exitCode), _("OK"), nullptr, GuiMsgBoxIcon::ICON_ERROR));
+	else if (hasFailedAtOnce)
+		window->pushGui(new GuiMsgBox(window, getMessageFromExitCode(200), _("OK"), nullptr, GuiMsgBoxIcon::ICON_ERROR));
 	else
 		follower->show();
 

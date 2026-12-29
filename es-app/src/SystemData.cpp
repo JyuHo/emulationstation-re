@@ -119,7 +119,7 @@ SystemData::SystemData(const SystemMetadata& meta, SystemEnvironmentData* envDat
 		int indexDepth = getIndexDirectoryDepth();
 		if (!Settings::ParseGamelistOnly())
 		{
-			populateFolder(mRootFolder, fileMap, 0, indexDepth);
+			scanGames(fileMap, indexDepth);
 
 			// RomM games not present on disk (no-op unless RomM is enabled and synchronized)
 			if (Romm::RommCatalog::isActive())
@@ -128,7 +128,7 @@ SystemData::SystemData(const SystemMetadata& meta, SystemEnvironmentData* envDat
 			if (!UIModeController::LoadEmptySystems())
 			{
 				// With a depth limit, games may only be known from gamelist.xml : check after parsing it
-				if (mRootFolder->getChildren().size() == 0 && indexDepth == 0)
+				if (mRootFolder->getChildCount() == 0 && indexDepth == 0)
 					return;
 
 				if (mHidden && !Settings::HiddenSystemsShowGames())
@@ -148,7 +148,7 @@ SystemData::SystemData(const SystemMetadata& meta, SystemEnvironmentData* envDat
 		if (Settings::ParseGamelistOnly() && Romm::RommCatalog::isActive())
 			Romm::RommCatalog::inject(this, fileMap, true);
 
-		if (indexDepth > 0 && !Settings::ParseGamelistOnly() && !UIModeController::LoadEmptySystems() && mRootFolder->getChildren().size() == 0)
+		if (indexDepth > 0 && !Settings::ParseGamelistOnly() && !UIModeController::LoadEmptySystems() && mRootFolder->getChildCount() == 0)
 			return;
 
 		if (Settings::RemoveMultiDiskContent() || Settings::BuildMultiDiskContentCache())
@@ -163,7 +163,7 @@ SystemData::SystemData(const SystemMetadata& meta, SystemEnvironmentData* envDat
 
 	mRootFolder->getMetadata().resetChangedFlag();
 
-	if (withTheme && (!loadThemeOnlyIfElements || UIModeController::LoadEmptySystems() || mRootFolder->mChildren.size() > 0))
+	if (withTheme && (!loadThemeOnlyIfElements || UIModeController::LoadEmptySystems() || mRootFolder->getChildCount() > 0))
 	{
 		loadTheme();
 

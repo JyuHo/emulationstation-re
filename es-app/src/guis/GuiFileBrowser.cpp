@@ -23,6 +23,7 @@
 #include <vector>
 #include "SystemConf.h"
 #include "Paths.h"
+#include "es_rust_games_folder.h"
 #include "es_rust_views.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/RustText.h"
@@ -46,6 +47,11 @@ static std::vector<std::pair<Utils::FileSystem::FileInfo, EsBrowserKind>> listFi
 
 	const auto content = Utils::FileSystem::getDirectoryFiles(folder);
 	Lists lists = { { content.cbegin(), content.cend() }, {} };
+	std::vector<std::string> drives;
+	if (folder.empty())   // above the root of a disk
+		es_drives(&drives, Utils::RustText::addItem);
+	for (const std::string& drive : drives)
+		lists.files.push_back({ drive, false, true });
 
 	std::vector<EsBrowserFile> files;
 	for (const auto& file : lists.files)
@@ -120,8 +126,8 @@ void GuiFileBrowser::navigateTo(const std::string& path)
 		std::function<void()> open = [this, path = file.path]()
 		{ onOk(path); };
 		if (file.directory)
-			open = [this, name]()
-			{ navigateTo(Utils::FileSystem::combine(mCurrentPath, name)); };
+			open = [this, path = file.path]()
+			{ navigateTo(path); };
 
 		mMenu.addEntry(ICONS[kind] + name, false, open, "", isSelected, false, file.path, false);
 	}

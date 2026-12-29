@@ -3,9 +3,11 @@ project("emulationstation")
 set(ES_HEADERS	
     ${CMAKE_CURRENT_SOURCE_DIR}/src/EmulationStation.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/FileData.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/GameTree.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GameLauncher.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GameLauncherFiles.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/LaunchGameOptions.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/GamePads.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/HotkeyExitWatcher.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/PadToKey.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileTag.h
@@ -13,6 +15,7 @@ set(ES_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MetaData.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MetaDataInternal.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/PlatformId.h    
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemConfigAdditions.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemConfigFile.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemConfigMerge.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemData.h    
@@ -28,12 +31,10 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/WifiSlots.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstaller.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerUtils.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/bezels/BezelProjectList.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/bezels/TheBezelProject.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/bezel/GameBezel.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/bezel/X11BezelOverlay.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/updates/Release.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/updates/ReleaseList.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/updates/SelfUpdater.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/updates/UpdateChannel.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/UpdateOffer.h
@@ -51,10 +52,8 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpServerThread.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpServerThreadInternal.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpApi.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpFileApi.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpFileApiInternal.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpFileAccess.h
-	${CMAKE_CURRENT_SOURCE_DIR}/src/services/httplib.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/services/WebAnswer.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/services/WebRequests.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievements.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsData.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsInternal.h
@@ -261,7 +260,6 @@ set(ES_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/UIModeController.h
 
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystem.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/SevenZip.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemXml.h # batocera
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ZaparooSupport.h
 )
@@ -279,6 +277,7 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/UpdateOffer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuDeveloper.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuDeveloperTools.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuFolders.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuSystem.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuSystemRegion.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiMenuSystemMisc.cpp
@@ -322,14 +321,12 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileDataCollection.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GameLauncher.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/GameLauncherFiles.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/GamePads.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/HotkeyExitWatcher.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenter.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterInternal.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterPads.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterAudio.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterCapture.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterX11.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterProcess.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterSaveStates.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterMelonDS.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterMelonDSStates.cpp
@@ -337,22 +334,20 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterHeld.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ControlCenterHide.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/PadToKey.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/PadToKeyActions.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/PadToKeyInternal.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/PadToKeyKeyCodes.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/PadToKeyEmit.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/PadToKeyKeyboard.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/PadToKeyKeyEvents.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/PadToKeyMouse.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/PadToKeyMouseEvents.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/PadToKeyPads.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/PadToKeyPoll.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/PadToKeyTriggers.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/FileTag.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/FileSorts.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/main.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemStart.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MainInternal.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MainArgs.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MainArgsSystem.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/MainFolders.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/MainNoGames.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MainStartup.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MainVideo.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MainLoop.cpp
@@ -361,6 +356,7 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MetaDataXml.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/MetaDataImport.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/PlatformId.cpp    
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemConfigAdditions.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemConfigFile.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemConfigMerge.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/SystemData.cpp    
@@ -374,6 +370,8 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataTheme.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataEmulator.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataCounts.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataGroupFolders.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataGroupMembers.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataGroups.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataSettings.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SystemDataProperty.cpp
@@ -431,6 +429,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemMetadata.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemNames.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemPaths.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/GamesFolder.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemRefresh.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemSave.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemReload.cpp
@@ -438,6 +437,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/CollectionSystemView.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/NetworkThread.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ContentInstaller.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ContentInstallerVisualCpp.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/WifiSlots.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstaller.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerArchive.cpp
@@ -446,15 +446,18 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerEmulatorInstall.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerEmulatorUninstall.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerProcess.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerCoreFile.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerTar.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerVisualCpp.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerPrograms.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerState.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerUtils.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/bezels/BezelProjectList.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/bezels/TheBezelProject.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/bezel/GameBezel.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/bezel/X11BezelOverlay.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/updates/Release.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/updates/ReleaseList.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/updates/SelfUpdater.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/updates/SelfUpdaterRelease.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/updates/UpdateChannel.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServices.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServicesAnswers.cpp
@@ -465,6 +468,8 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/utils/WaylandUtil.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/system/SystemServicesAudio.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/EmulatorCatalog.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/InstalledFolder.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogInstallerMoved.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogSystemConfig.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ThreadedScraper.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ThreadedHasher.cpp
@@ -477,18 +482,14 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/KeyboardMappingUpdate.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/KeyboardMappingViews.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpServerThread.cpp	
-	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpServerThreadHome.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpServerThreadSystem.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpServerThreadGames.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpServerThreadActions.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpServerThreadGamelist.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpServerThreadResources.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpApi.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/services/WebAnswer.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/services/WebRequests.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpApiAchievements.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpFileApi.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpFileApiRead.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpFileApiWrite.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpFileAccess.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievements.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsData.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsGame.cpp
@@ -607,6 +608,7 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiBezelInstaller.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiEmulatorCatalog.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiEmulatorCatalogList.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiEmulatorCatalogOpen.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlay.cpp # batocera
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlayEntry.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiNetPlayEntry.cpp
@@ -810,8 +812,7 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperHttpRequest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperResolveHandle.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperImageDownload.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperImageDownloadUpdate.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperMediaExtension.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperImageFinish.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperResizeImage.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperSaveAsPath.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperKeyFormat.cpp
@@ -919,7 +920,6 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemTheme.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemPackages.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemArchive.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/SevenZip.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemPdf.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemInfo.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemBios.cpp
@@ -927,6 +927,8 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemInput.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemDrives.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemMisc.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemCommands.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemPrograms.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ZaparooSupport.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/BuildInfo.cpp
 )
@@ -934,7 +936,37 @@ set(ES_SOURCES
 #-------------------------------------------------------------------------------
 # define target
 include_directories(${COMMON_INCLUDE_DIRS} ${CMAKE_CURRENT_SOURCE_DIR}/src)
-add_executable(emulationstation ${ES_SOURCES} ${ES_HEADERS})
+es_windows_sources(ES_SOURCES)
+if(WIN32)
+    # LayeredWindow.cpp takes its place
+    list(REMOVE_ITEM ES_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/bezel/X11BezelOverlay.cpp)
+    list(APPEND ES_SOURCES
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/ApiSystemWindows.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/RegistryValue.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/WindowsLayout.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/SystemInformationGraphics.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/SystemInformationValues.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/bezel/BezelPicture.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/bezel/GameBezelTick.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/bezel/LayeredWindow.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/updates/SelfUpdateInstall.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/windows/updates/UpdateInstallerHelper.cpp)
+    enable_language(RC)
+    # Windows then looks for the libraries in runtime/, where packaging/windows/gather.sh puts them with runtime.manifest
+    option(ES_LIBS_FOLDER "Windows: the libraries are in runtime/, not next to ES" OFF)
+    if(ES_LIBS_FOLDER)
+        set(ES_LIBS_DEPENDENCY "  <dependency><dependentAssembly>
+    <assemblyIdentity type=\"win32\" name=\"runtime\" version=\"1.0.0.0\"/>
+  </dependentAssembly></dependency>\n")
+    endif()
+    set(ES_MANIFEST ${CMAKE_CURRENT_BINARY_DIR}/emulationstation.manifest)
+    configure_file(${CMAKE_SOURCE_DIR}/packaging/windows/emulationstation.manifest ${ES_MANIFEST} @ONLY)
+    configure_file(${CMAKE_SOURCE_DIR}/packaging/windows/emulationstation.rc emulationstation.rc @ONLY)
+    set_property(SOURCE ${CMAKE_CURRENT_BINARY_DIR}/emulationstation.rc PROPERTY OBJECT_DEPENDS ${ES_MANIFEST})
+    list(APPEND ES_SOURCES ${CMAKE_CURRENT_BINARY_DIR}/emulationstation.rc)
+endif()
+# (WIN32: without a console window behind ES)
+add_executable(emulationstation WIN32 ${ES_SOURCES} ${ES_HEADERS})
 
 # Xlib's Window typedef clashes with ES's Window class, which the PCH brings in.
 set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/src/bezel/X11BezelOverlay.cpp
@@ -981,10 +1013,19 @@ endif()
 # Keep the executable at the top of the build folder, next to the compiled translations
 # (locale/) and a link to the resources, so that it runs from there without installing.
 set_target_properties(emulationstation PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
+# (Windows only lets an administrator make links: they are copied there)
+if(WIN32)
+    set(ES_LINK_FOLDER copy_directory)
+    set(ES_LINK_FILE copy_if_different)
+else()
+    set(ES_LINK_FOLDER create_symlink)
+    set(ES_LINK_FILE create_symlink)
+endif()
 add_custom_command(TARGET emulationstation POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E create_symlink ${CMAKE_SOURCE_DIR}/resources ${CMAKE_BINARY_DIR}/resources
-    COMMAND ${CMAKE_COMMAND} -E create_symlink ${CMAKE_SOURCE_DIR}/features/es_features.cfg ${CMAKE_BINARY_DIR}/es_features.cfg
-    COMMAND ${CMAKE_COMMAND} -E create_symlink ${CMAKE_SOURCE_DIR}/controllers/es_input_batocera.cfg ${CMAKE_BINARY_DIR}/es_input_batocera.cfg
+    COMMAND ${CMAKE_COMMAND} -E ${ES_LINK_FOLDER} ${CMAKE_SOURCE_DIR}/resources ${CMAKE_BINARY_DIR}/resources
+    COMMAND ${CMAKE_COMMAND} -E ${ES_LINK_FILE} ${CMAKE_SOURCE_DIR}/features/es_features.cfg ${CMAKE_BINARY_DIR}/es_features.cfg
+    COMMAND ${CMAKE_COMMAND} -E ${ES_LINK_FILE} ${CMAKE_SOURCE_DIR}/controllers/es_input_batocera.cfg ${CMAKE_BINARY_DIR}/es_input_batocera.cfg
+    COMMAND ${CMAKE_COMMAND} -E ${ES_LINK_FILE} ${CMAKE_SOURCE_DIR}/config/rom_folders.txt ${CMAKE_BINARY_DIR}/rom_folders.txt
     VERBATIM)
 
 #-------------------------------------------------------------------------------
@@ -1012,6 +1053,7 @@ if(ES_TESTS)
     add_executable(es-app-catalog-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/catalog_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/EmulatorCatalog.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/InstalledFolder.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/catalog/CatalogSystemConfig.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlDocument.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/XmlNode.cpp
@@ -1117,29 +1159,28 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/update_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/updates/Release.cpp)
     target_include_directories(es-app-update-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-app-update-tests PRIVATE es-rust)
     target_compile_options(es-app-update-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-update-tests COMMAND es-app-update-tests)
 
     add_executable(es-app-update-channel-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/update_channel_tests.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/updates/Release.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/updates/ReleaseList.cpp)
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/updates/Release.cpp)
     target_include_directories(es-app-update-channel-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-app-update-channel-tests PRIVATE es-rust)
     target_compile_options(es-app-update-channel-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-update-channel-tests COMMAND es-app-update-channel-tests)
 
-    add_executable(es-app-bezelproject-tests
-        ${CMAKE_CURRENT_SOURCE_DIR}/tests/bezelproject_tests.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/bezels/BezelProjectList.cpp)
-    target_include_directories(es-app-bezelproject-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
-    target_link_libraries(es-app-bezelproject-tests PRIVATE es-rust)
-    target_compile_options(es-app-bezelproject-tests PRIVATE -Wall -Wextra)
-    add_test(NAME es-app-bezelproject-tests COMMAND es-app-bezelproject-tests)
+    add_executable(es-app-update-search-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/update_search_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/updates/Release.cpp)
+    target_include_directories(es-app-update-search-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-app-update-search-tests PRIVATE es-rust)
+    target_compile_options(es-app-update-search-tests PRIVATE -Wall -Wextra)
+    add_test(NAME es-app-update-search-tests COMMAND es-app-update-search-tests)
 
     add_executable(es-app-system-services-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/system_services_tests.cpp
@@ -1169,10 +1210,10 @@ if(ES_TESTS)
 
     add_executable(es-app-http-file-access-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/http_file_access_tests.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpFileAccess.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/services/HttpFileAccess.cpp
         ${ES_STRINGUTIL_SOURCES})
     target_include_directories(es-app-http-file-access-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-app-http-file-access-tests PRIVATE es-rust)
     target_compile_options(es-app-http-file-access-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-http-file-access-tests COMMAND es-app-http-file-access-tests)
@@ -1296,6 +1337,8 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/tests/damaged_values_tests.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/Log.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/Paths.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/PathsLookup.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/PathsSystem.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemArchive.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemCache.cpp
@@ -1317,16 +1360,6 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
     target_link_libraries(es-core-damaged-values-tests PRIVATE SDL3::SDL3 es-rust)
     add_test(NAME es-core-damaged-values-tests COMMAND es-core-damaged-values-tests)
-
-    add_executable(es-app-seven-zip-tests
-        ${CMAKE_CURRENT_SOURCE_DIR}/tests/seven_zip_tests.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/SevenZip.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
-        ${ES_STRINGUTIL_SOURCES})
-    target_include_directories(es-app-seven-zip-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
-    target_link_libraries(es-app-seven-zip-tests PRIVATE es-rust)
-    add_test(NAME es-app-seven-zip-tests COMMAND es-app-seven-zip-tests)
 
     add_executable(es-core-zip-tests
         ${CMAKE_SOURCE_DIR}/es-core/tests/zip_tests.cpp
@@ -1352,10 +1385,8 @@ if(ES_TESTS)
     add_executable(es-core-http-request-tests
         ${CMAKE_SOURCE_DIR}/es-core/tests/http_request_tests.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/HttpReq.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/HttpReqDecode.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/HttpReqPerform.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/HttpReqUtils.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/Paths.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/PathsSystem.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsConfig.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsLookup.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemArchive.cpp
@@ -1368,21 +1399,18 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
         ${ES_STRINGUTIL_SOURCES})
     target_include_directories(es-core-http-request-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src ${CURL_INCLUDE_DIR})
-    target_link_libraries(es-core-http-request-tests PRIVATE es-rust SDL3::SDL3 ${CURL_LIBRARIES})
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-core-http-request-tests PRIVATE es-rust SDL3::SDL3)
     add_test(NAME es-core-http-request-tests COMMAND es-core-http-request-tests)
 
     add_executable(es-app-scraper-download-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/scraper_download_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperImageDownload.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperImageDownloadUpdate.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperMediaExtension.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperImageFinish.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperResizeImage.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/HttpReq.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/HttpReqDecode.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/HttpReqPerform.cpp
-        ${CMAKE_SOURCE_DIR}/es-core/src/HttpReqUtils.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/Paths.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/PathsSystem.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsConfig.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsLookup.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemArchive.cpp
@@ -1395,18 +1423,32 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
         ${ES_STRINGUTIL_SOURCES})
     target_include_directories(es-app-scraper-download-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src ${CURL_INCLUDE_DIR})
-    target_link_libraries(es-app-scraper-download-tests PRIVATE es-rust SDL3::SDL3 SDL3_image::SDL3_image ${CURL_LIBRARIES})
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-app-scraper-download-tests PRIVATE es-rust SDL3::SDL3 SDL3_image::SDL3_image)
     add_test(NAME es-app-scraper-download-tests COMMAND es-app-scraper-download-tests)
 
-    add_executable(es-app-http-resources-tests
-        ${CMAKE_CURRENT_SOURCE_DIR}/tests/http_resources_tests.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpServerThreadResources.cpp
+    add_executable(es-app-romm-client-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/romm_client_tests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommClient.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommUrl.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/HttpReq.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/Paths.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/PathsSystem.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/PathsConfig.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/PathsLookup.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemArchive.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemCache.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemDirectory.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemPath.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemRelative.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/FileSystemStat.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/ZipFile.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/md5.cpp
         ${ES_STRINGUTIL_SOURCES})
-    target_include_directories(es-app-http-resources-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
-    target_link_libraries(es-app-http-resources-tests PRIVATE es-rust SDL3::SDL3)
-    add_test(NAME es-app-http-resources-tests COMMAND es-app-http-resources-tests)
+    target_include_directories(es-app-romm-client-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-app-romm-client-tests PRIVATE es-rust SDL3::SDL3)
+    add_test(NAME es-app-romm-client-tests COMMAND es-app-romm-client-tests)
 
     add_executable(es-core-full-disk-tests
         ${CMAKE_SOURCE_DIR}/es-core/tests/full_disk_tests.cpp
@@ -1460,6 +1502,7 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/PlatformProcessTree.cpp)
     target_include_directories(es-core-game-stop-tests PRIVATE
         ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-core-game-stop-tests PRIVATE es-rust)
     target_compile_options(es-core-game-stop-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-core-game-stop-tests COMMAND es-core-game-stop-tests)
 
@@ -1494,6 +1537,7 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/src/UinputKeyboard.cpp)
     target_include_directories(es-app-state-hotkey-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-app-state-hotkey-tests PRIVATE es-rust)
     target_compile_options(es-app-state-hotkey-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-state-hotkey-tests COMMAND es-app-state-hotkey-tests)
 endif()
@@ -1533,6 +1577,9 @@ install(FILES ${CMAKE_SOURCE_DIR}/config/es_systems_ports.cfg
 # Emulators is also an extra config, merged even with an es_systems_custom.cfg base.
 install(FILES ${CMAKE_SOURCE_DIR}/config/es_systems_emulators.cfg
     DESTINATION ${CMAKE_INSTALL_DATADIR}/emulationstation)
+# Standard system folders created in the folder of the games (Paths::installDefaultGames).
+install(FILES ${CMAKE_SOURCE_DIR}/config/rom_folders.txt
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/emulationstation)
 # Default port scripts, copied to ~/ROMs/ports on first start (OpenRA...).
 install(DIRECTORY ${CMAKE_SOURCE_DIR}/ports/
     DESTINATION ${CMAKE_INSTALL_DATADIR}/emulationstation/ports
@@ -1546,8 +1593,9 @@ install(FILES ${CMAKE_SOURCE_DIR}/emulators/gamelist.xml
     DESTINATION ${CMAKE_INSTALL_DATADIR}/emulationstation/emulators)
 
 # Updates from the menu: es-re-update installs the latest release, pkexec runs it as root
-# without a password for the active local session (polkit policy)
-set(ES_RELEASES_URL "https://github.com/JyuHo/emulationstation-re/releases")
+# without a password for the active local session (polkit policy). ES_RELEASES_URL can be changed
+# with -DES_RELEASES_URL=... (for example a local server that serves latest.json and the packages).
+set(ES_RELEASES_URL "https://github.com/JyuHo/emulationstation-re/releases" CACHE STRING "Where the releases of EmulationStation-RE are published")
 set(ES_UPDATE_HELPER "${CMAKE_INSTALL_FULL_LIBEXECDIR}/emulationstation-re/es-re-update")
 configure_file(${CMAKE_SOURCE_DIR}/packaging/update/es-re-update.in
     ${CMAKE_CURRENT_BINARY_DIR}/es-re-update @ONLY)
@@ -1582,6 +1630,12 @@ set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
 # libvlc5 brings no plugin: vlc-plugin-base holds the MP4 demuxer and the H.264 decoder of the
 # video previews. shlibdeps appends the libraries ES links to.
 set(CPACK_DEBIAN_PACKAGE_DEPENDS "vlc-plugin-base")
+# SDL loads the graphics library when ES starts, so shlibdeps does not see it
+if(GLES3)
+    string(APPEND CPACK_DEBIAN_PACKAGE_DEPENDS ", libegl1, libgles2")
+else()
+    string(APPEND CPACK_DEBIAN_PACKAGE_DEPENDS ", libegl1, libgl1, libopengl0")
+endif()
 # The same for RPM Fusion: vlc-plugin-ffmpeg holds the decoder and pulls the base plugins.
 set(CPACK_RPM_PACKAGE_REQUIRES "vlc-plugin-ffmpeg")
 set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS_PRIVATE_DIRS "${CMAKE_BINARY_DIR}/es-launcher") # libes-launcher.so ships in the package

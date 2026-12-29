@@ -31,7 +31,7 @@ void ISimpleGameListView::onFileChanged(FileData* /*file*/, FileChangeType /*cha
 
 void ISimpleGameListView::moveToFolder(FolderData* folder)
 {
-	if (folder == nullptr || folder->getChildren().size() == 0)
+	if (folder == nullptr || folder->getChildCount() == 0)
 		return;
 
 	mCursorStack.push(folder);

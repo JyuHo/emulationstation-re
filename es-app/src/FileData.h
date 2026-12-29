@@ -14,6 +14,7 @@
 #include "SystemData.h"
 #include "SaveState.h"
 #include "BindingManager.h"
+#include "es_rust_game_tree.h"
 
 class Window;
 struct SystemEnvironmentData;
@@ -32,13 +33,6 @@ enum FileChangeType
 	FILE_METADATA_CHANGED,
 	FILE_REMOVED,
 	FILE_SORTED
-};
-
-struct GetFileContext
-{
-	bool showHiddenFiles;
-	bool filterKidGame;
-	std::set<std::string> hiddenExtensions;
 };
 
 class FolderData;
@@ -60,12 +54,16 @@ public:
 
 	inline FileType getType() const { return mType; }
 
-	inline FolderData* getParent() const { return mParent; }
-	inline void setParent(FolderData* parent) { mParent = parent; }
+	// Where it is in the tree of the games: rust/es-utils/src/game_tree.rs
+	const EsTreeId& getNode() const
+	{
+		return mNode;
+	}
+	FolderData* getParent() const;
 
 	inline SystemData* getSystem() const { return mSystem; }
 
-	virtual const std::string getPath() const;
+	std::string getPath() const;
 	const std::string getBreadCrumbPath();
 
 	virtual SystemEnvironmentData* getSystemEnvData() const;
@@ -109,10 +107,13 @@ public:
 	};
 
 	// RomM game listed but not downloaded yet (follows the source game for collection entries).
-	bool isRemote();
-	inline void setRemote(bool remote)
+	bool isRemote() const
 	{
-		mRemote = remote;
+		return es_tree_is_remote(mNode);
+	}
+	void setRemote(bool remote)
+	{
+		es_tree_set_remote(mNode, remote);
 	}
 
 	virtual std::string getKey();
@@ -176,8 +177,6 @@ public:
 
 	void setSelectedGame();
 
-	std::pair<int, int> parsePlayersRange();
-
 	// IBindable
 	BindableProperty getProperty(const std::string& name) override;
 	std::string getBindableTypeName()  override { return "game"; }
@@ -191,15 +190,17 @@ private:
 	std::string getMessageFromExitCode(int exitCode);
 	MetaDataList mMetadata;
 
-protected:	
-	std::string  findLocalArt(const std::string& type = "", std::vector<std::string> exts = { ".png", ".jpg" });
+  protected:
+	std::string findLocalArt(const std::string& type = "");
 
 	static FileData* mRunningGame;
 
-	FolderData* mParent;
-	std::string mPath;
-	FileType mType;
-	bool mRemote;   // fits in the padding before mSystem : no size change
+	FileData(const EsTreeEntry& entry, SystemData* system);
+
+	std::string getOwnPath() const;   // empty if it has none
+
+	const EsTreeId mNode;
+	const FileType mType;
 	SystemData* mSystem;
 	std::string* mDisplayName;
 };
@@ -207,17 +208,17 @@ protected:
 class CollectionFileData : public FileData
 {
 public:
-	CollectionFileData(FileData* file, SystemData* system);
-	~CollectionFileData() override;
-	std::string getName() override;
-	FileData* getSourceFileData() override;
-	std::string getKey() override;
-	const std::string getPath() const override;
+  CollectionFileData(FileData* file, SystemData* system);
+  std::string getName() override;
+  FileData* getSourceFileData() override;
+  std::string getKey() override;
+  std::string getSystemName() const override;
+  SystemEnvironmentData* getSystemEnvData() const override;
 
-	std::string getSystemName() const override;
-	SystemEnvironmentData* getSystemEnvData() const override;
-
-	const MetaDataList& getMetadata() const override { return mSourceFileData->getMetadata(); }
+  const MetaDataList& getMetadata() const override
+  {
+	  return mSourceFileData->getMetadata();
+  }
 	MetaDataList& getMetadata() override { return mSourceFileData->getMetadata(); }
 	std::string& getDisplayName() override { return mSourceFileData->getDisplayName(); }
 
@@ -243,9 +244,14 @@ public:
 		mIsDisplayableAsVirtualFolder = value;
 	};
 
-	FileData* FindByPath(const std::string& path);
+	FileData* FindByPath(const std::string& path) const;
 
-	inline const std::vector<FileData*>& getChildren() const { return mChildren; }
+	std::vector<FileData*> getChildren() const;
+	size_t getChildCount() const
+	{
+		return es_tree_count(mNode);
+	}
+	void setChildrenOrder(const std::vector<FileData*>& order);
 	const std::vector<FileData*> getChildrenListToDisplay();
 	std::shared_ptr<std::vector<FileData*>> findChildrenListToDisplayAtCursor(FileData* toFind, std::stack<FileData*>& stack);
 
@@ -253,8 +259,7 @@ public:
 	std::vector<FileData*> getFlatGameList(bool displayedOnly, SystemData* system) const;
 
 	void addChild(FileData* file, bool assignParent = true); // Error if mType != FOLDER
-	void removeChild(FileData* file); //Error if mType != FOLDER
-	void bulkRemoveChildren(std::vector<FileData*>& mChildren, const std::unordered_set<FileData*>& filesToRemove); //Error if mType != FOLDER
+	void removeChild(FileData* file);                        // Error if mType != FOLDER
 
 	void createChildrenByFilenameMap(std::unordered_map<std::string, FileData*>& map);
 
@@ -270,14 +275,11 @@ public:
 	void removeFromVirtualFolders(FileData* game);
 
 private:
-	void getFilesRecursiveWithContext(std::vector<FileData*>& out, unsigned int typeMask, GetFileContext* filter, bool displayedOnly, SystemData* system, bool includeVirtualStorage) const;
+  const bool mOwnsChildrens;
+  bool mIsDisplayableAsVirtualFolder = false;
 
-	std::vector<FileData*> mChildren;
-	bool	mOwnsChildrens;
-	bool	mIsDisplayableAsVirtualFolder;
-
-	ParentChildIndex* getParentChildIndex();
-	std::shared_ptr<ParentChildIndex> mParentChildIndex;
+  ParentChildIndex* getParentChildIndex();
+  std::shared_ptr<ParentChildIndex> mParentChildIndex;
 };
 
 #endif // ES_APP_FILE_DATA_H

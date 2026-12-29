@@ -8,7 +8,7 @@
 
 use crate::config::Value::{self, Capital, Chosen, Fixed};
 use crate::config::{load, section};
-use crate::files::{link_folder, parent, write};
+use crate::files::{link_folder, parent, write, At};
 use crate::launch::{bytes, Command, Error, Launch, Reason, Settings, CATALOG_OR_PACKAGE};
 use crate::{dolphin_pads, dolphin_shaders, dolphin_wiimotes, program};
 use es_utils::ini::Ini;
@@ -128,7 +128,7 @@ fn configure(launch: &Launch, user: &Path, is_wii: bool, ini: &mut Ini) {
 
     // the animation of the console needs its program
     let mut regions = ["USA", "EUR", "JAP"].iter();
-    let has_ipl = regions.any(|region| user.join("GC").join(region).join("IPL.bin").is_file());
+    let has_ipl = regions.any(|region| user.at("GC").at(region).at("IPL.bin").is_file());
     let has_animation = is_on("dolphin_SkipIPL") && has_ipl;
     let is_emulated = dolphin_wiimotes::is_emulated(launch);
     let backend = if is_vulkan(settings) { "Vulkan" } else { "OGL" };
@@ -231,11 +231,11 @@ fn achievements(settings: &Settings) -> Ini {
 }
 
 fn write_files(launch: &Launch, user: &Path, is_wii: bool) -> io::Result<()> {
-    let config = user.join("Config");
+    let config = user.at("Config");
     let change = |name: &str, change: &dyn Fn(&mut Ini)| {
-        let mut ini = load(&config.join(name));
+        let mut ini = load(&config.at(name));
         change(&mut ini);
-        write(&config.join(name), &ini.to_text())
+        write(&config.at(name), &ini.to_text())
     };
     change("Dolphin.ini", &|ini| configure(launch, user, is_wii, ini))?;
     change("GFX.ini", &|ini| configure_video(launch, ini))?;
@@ -246,18 +246,18 @@ fn write_files(launch: &Launch, user: &Path, is_wii: bool) -> io::Result<()> {
         change("WiimoteNew.ini", &remotes)?;
     }
     let hotkeys = dolphin_pads::hotkeys(launch);
-    write(&config.join("Hotkeys.ini"), &hotkeys.to_text())?;
+    write(&config.at("Hotkeys.ini"), &hotkeys.to_text())?;
     let achievements = achievements(&launch.settings);
-    let file = config.join("RetroAchievements.ini");
+    let file = config.at("RetroAchievements.ini");
     write(&file, &achievements.to_text())?;
     let shader = launch.settings.text("dolphin_shaderset", "");
     dolphin_shaders::write_file(user, dolphin_shaders::name(shader))?;
 
     let saves = launch.paths.saves;
-    link_folder(&user.join("GC"), &saves.join("gamecube/GC"));
-    link_folder(&user.join("Wii"), &saves.join("wii/Wii"));
-    link_folder(&user.join("StateSaves"), &saves.join("dolphin/StateSaves"));
-    link_folder(&user.join("ScreenShots"), launch.paths.screenshots);
+    link_folder(&user.at("GC"), &saves.at("gamecube/GC"));
+    link_folder(&user.at("Wii"), &saves.at("wii/Wii"));
+    link_folder(&user.at("StateSaves"), &saves.at("dolphin/StateSaves"));
+    link_folder(&user.at("ScreenShots"), launch.paths.screenshots);
     Ok(())
 }
 
@@ -272,7 +272,7 @@ pub fn start(launch: &Launch) -> Result<Command, Error> {
         ];
         return Err(Error::new(Reason::InvalidConfiguration, message.concat()));
     }
-    let user = &paths.configs.join("dolphin");
+    let user = &paths.configs.at("dolphin");
     let shared = [user, paths.saves, paths.screenshots, parent(launch.rom)];
     let mut command = program::command(launch, "dolphin", &["dolphin-emu"], &shared)
         .ok_or_else(|| Error::missing("Dolphin", CATALOG_OR_PACKAGE))?;

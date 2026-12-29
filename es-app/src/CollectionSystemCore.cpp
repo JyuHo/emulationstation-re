@@ -95,7 +95,7 @@ void CollectionSystemManager::updateSystemsList()
 	addEnabledCollectionsToDisplayedSystems(&mAutoCollectionSystemsData, &map);
 
 	// Add custom collections bundle to the system list, if there are items
-	if (mCustomCollectionsBundle->getRootFolder()->getChildren().size() > 0)
+	if (mCustomCollectionsBundle->getRootFolder()->getChildCount() > 0)
 		SystemData::sSystemVector.push_back(mCustomCollectionsBundle);
 
 	sortSystems(true);

@@ -40,17 +40,22 @@ namespace
 	    { "id": "pcsx2", "name": "PCSX2", "systems": ["ps2"], "binaries": ["pcsx2-qt", "bad name"],
 	      "builds": {
 	        "x86_64": [
-	          { "type": "appimage", "url": "https://example.org/pcsx2.AppImage", "version": "v2.8.2", "sha256": ")" + SHA_A + R"(", "size": 100 },
+	          { "type": "appimage", "url": "https://example.org/pcsx2.AppImage", "version": "v2.8.2", "sha256": ")" +
+	    SHA_A + R"(", "size": 100 },
 	          { "type": "flatpak", "ref": "net.pcsx2.PCSX2" } ] } },
 	    { "id": "dolphin", "name": "Dolphin", "systems": ["gamecube", "wii"], "logo": "https://example.org/dolphin.png",
 	      "builds": {
 	        "x86_64": [ { "type": "flatpak", "ref": "org.DolphinEmu.dolphin-emu" } ],
+	        "windows-x86_64": [ { "type": "archive", "url": "https://example.org/dolphin.7z", "version": "2612", "sha256": ")" +
+	    SHA_A + R"(", "exec": "^Dolphin\\.exe$", "portable": "portable.txt" } ],
 	        "aarch64": [ { "type": "flatpak", "ref": "org.DolphinEmu.dolphin-emu" } ] } },
 	    { "id": "melonds", "name": "melonDS", "systems": ["nds"], "logo": "logos/melonds.png",
 	      "builds": { "aarch64": [
-	          { "type": "archive", "url": "https://example.org/m.zip", "version": "1.1", "sha256": ")" + SHA_B + R"(", "exec": "\\.AppImage$" } ] } },
+	          { "type": "archive", "url": "https://example.org/m.zip", "version": "1.1", "sha256": ")" +
+	    SHA_B + R"(", "exec": "\\.AppImage$" } ] } },
 	    { "id": "unchecked", "name": "No hash", "builds": { "x86_64": [ { "type": "appimage", "url": "https://example.org/x", "version": "1" } ] } },
-	    { "id": "plain-http", "name": "HTTP", "builds": { "x86_64": [ { "type": "appimage", "url": "http://example.org/x", "version": "1", "sha256": ")" + SHA_A + R"(" } ] } },
+	    { "id": "plain-http", "name": "HTTP", "builds": { "x86_64": [ { "type": "appimage", "url": "http://example.org/x", "version": "1", "sha256": ")" +
+	    SHA_A + R"(" } ] } },
 	    { "id": "future", "name": "Future", "builds": { "x86_64": [ { "type": "snap", "name": "x" } ] } },
 	    { "id": "../evil", "name": "Evil", "builds": { "x86_64": [ { "type": "flatpak", "ref": "a.b" } ] } },
 	    { "id": "badref", "name": "Bad ref", "builds": { "x86_64": [ { "type": "flatpak", "ref": "a.b; rm -rf ~" } ] } }
@@ -135,6 +140,12 @@ namespace
 		CHECK(arm->findEmulator("dolphin")->logo == "https://example.org/dolphin.png");
 		CHECK(arm->cores.size() == 1);
 		CHECK(arm->findCore("mame") == nullptr);
+
+		// The builds of Linux cannot start on Windows
+		auto windows = parseCatalog(CATALOG, "windows-x86_64", URL);
+		CHECK(windows->emulators.size() == 1);
+		CHECK(windows->findEmulator("dolphin")->builds[0].portableMark == "portable.txt");
+		CHECK(windows->cores.empty());
 	}
 
 	void testParseRejectsUnknownFormats()
@@ -192,6 +203,12 @@ namespace
 		CHECK(back.emulators["dolphin"].command.size() == 3);
 		CHECK(back.cores["snes9x"].version == "2026-11-05");
 
+		// The folder of ES was moved
+		back.moveTo("D:/ES-RE/emulators");
+		CHECK(back.emulators["pcsx2"].path == "D:/ES-RE/emulators/pcsx2");
+		CHECK(back.emulators["pcsx2"].command.front() == "D:/ES-RE/emulators/pcsx2/pcsx2.AppImage");
+		CHECK(back.emulators["dolphin"].command.front() == "flatpak");
+
 		CHECK(Installed::parse("garbage").emulators.empty());
 		CHECK(Installed::parse("{\"emulators\": {\"../x\": {\"type\": \"appimage\"}}}").emulators.empty());
 	}
@@ -237,7 +254,7 @@ namespace
 		SystemConfigPaths paths;
 		paths.configDir = dir;
 		paths.baseConfigPath = base;
-		paths.homePath = dir + "/home";
+		paths.gamesPath = dir + "/home/ROMs";
 		paths.roots = { dir };
 
 		std::string error;

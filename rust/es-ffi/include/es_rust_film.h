@@ -35,6 +35,7 @@ extern "C"
 
 	// Makes a video of a component. The options are valid as long as the component is
 	EsFilmOptions* es_film_init(EsComponent* component);
+	void es_film_set_texture(EsComponent* film, const EsTexture* texture);   // null: it has none
 	void es_film_resize(EsComponent* film, const float video[2]);
 	void es_film_update_corners(EsComponent* film, const float texture[2]);
 	void es_film_update_cut(EsComponent* film, bool isInShader);   // its round corners. Whether its shader makes them

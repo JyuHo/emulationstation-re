@@ -1,6 +1,6 @@
 #include "BindingManager.h"
 #include "BindingObjects.h"
-#include "es_rust_theme.h"
+#include "es_rust_storyboards.h"
 #include "utils/StringUtil.h"
 #include "LocaleES.h"
 #include <time.h>
@@ -172,10 +172,7 @@ void BindingManager::updateBindings(GuiComponent* comp, IBindable* bindable, boo
 		if (!expression.empty())
 			updateProperty(comp, binder, name, expression);
 
-	for (const auto& storyBoard : comp->mStoryBoards)
-		for (auto anim : storyBoard.second->animations)
-			if (!anim->enabledExpression.empty())
-				anim->enabled = es_binding_is_enabled(&binder, Utils::RustText::view(anim->enabledExpression));
+	es_storyboards_bind(comp->mStoryboards.get(), &binder);
 
 	if (recursive)
 	{

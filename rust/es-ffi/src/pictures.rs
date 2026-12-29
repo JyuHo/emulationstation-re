@@ -87,27 +87,6 @@ pub extern "C" fn es_picture_kept_size(size: Pixels, limit: LimitData, screen: P
     pictures::kept_size(size.get(), limit.get(), screen.get()).into()
 }
 
-#[no_mangle]
-pub extern "C" fn es_drawing_size(
-    own: Area,
-    asked: Option<&Area>,
-    limit: Option<&LimitData>,
-) -> Area {
-    let limit = limit.map(|limit| limit.get());
-    pictures::drawing_size(own.get(), asked.map(|asked| asked.get()), limit).into()
-}
-
-#[no_mangle]
-pub extern "C" fn es_drawing_pixels(
-    own: Area,
-    size: Area,
-    limit: Option<&LimitData>,
-    screen: Pixels,
-) -> Pixels {
-    let limit = limit.map(|limit| limit.get());
-    pictures::drawing_pixels(own.get(), size.get(), limit, screen.get()).into()
-}
-
 /// # Safety
 /// `pixels` points to `width` * `height` pixels of 4 bytes, that nothing else uses during the call.
 #[no_mangle]

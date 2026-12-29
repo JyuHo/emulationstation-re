@@ -26,9 +26,10 @@ option(ES_LAUNCHER_TESTS "Build the es-launcher tests" ${ES_LAUNCHER_STANDALONE}
 
 # The sources are compiled once, into an object library that both the shared library and the
 # tests use, so that the tests can reach the internal classes the library does not export.
-add_library(es-launcher-objects OBJECT
+set(ES_LAUNCHER_SOURCES
     src/Command.cpp
     src/EvdevLayout.cpp
+    src/EvdevLayoutRead.cpp
     src/Generator.cpp
     src/LaunchContext.cpp
     src/Launcher.cpp
@@ -37,6 +38,9 @@ add_library(es-launcher-objects OBJECT
     src/RustGenerator.cpp
     src/Settings.cpp
 )
+include(${CMAKE_CURRENT_SOURCE_DIR}/../CMake/Utils/WindowsSources.cmake)
+es_windows_sources(ES_LAUNCHER_SOURCES)
+add_library(es-launcher-objects OBJECT ${ES_LAUNCHER_SOURCES})
 target_link_libraries(es-launcher-objects PRIVATE es-rust)
 
 target_include_directories(es-launcher-objects
@@ -54,14 +58,19 @@ set_target_properties(es-launcher-objects PROPERTIES
 add_library(es-launcher SHARED $<TARGET_OBJECTS:es-launcher-objects>)
 # ES has its own copy of the Rust library: the one in here must not be seen from outside
 target_link_libraries(es-launcher PRIVATE es-rust)
-target_link_options(es-launcher PRIVATE -Wl,--exclude-libs,ALL)
+# (a DLL only shows what is marked ES_LAUNCHER_API)
+if(NOT WIN32)
+    target_link_options(es-launcher PRIVATE -Wl,--exclude-libs,ALL)
+endif()
 target_include_directories(es-launcher PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 set_target_properties(es-launcher PROPERTIES
     VERSION 0.1.0
     SOVERSION 0
 )
 
-install(TARGETS es-launcher LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR})
+install(TARGETS es-launcher
+    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 
 if(ES_LAUNCHER_TESTS)
     enable_testing()

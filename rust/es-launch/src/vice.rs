@@ -9,7 +9,7 @@
 //! An option `vice.<section>.<resource>` of ES sets any resource of the configuration.
 
 use crate::config::{section, set_keys};
-use crate::files::{name, parent, write};
+use crate::files::{name, parent, write, At};
 use crate::gamepad::{Input, Kind};
 use crate::launch::{bytes, path, Command, Error, Launch};
 use crate::program;
@@ -170,13 +170,13 @@ fn write_files(launch: &Launch, machine: &Machine, file: &Path, map: &Path) -> i
 }
 
 pub fn start(launch: &Launch) -> Result<Command, Error> {
-    let home = &launch.paths.configs.join("vice");
+    let home = &launch.paths.configs.at("vice");
     let machine = find_machine(launch);
     let shared = [home, launch.paths.bios, parent(launch.rom)];
     let source = "from the emulator catalog or your package manager (vice)";
     let mut command = program::command(launch, "vice", &[machine.program], &shared)
         .ok_or_else(|| Error::missing("VICE", source))?;
-    let (file, map) = (&home.join("vicerc"), &home.join("joymap.vjm"));
+    let (file, map) = (&home.at("vicerc"), &home.at("joymap.vjm"));
     write_files(launch, machine, file, map).map_err(|error| Error::cannot_write("VICE", &error))?;
 
     // the Flatpak starts x64sc: the other machines are its other commands

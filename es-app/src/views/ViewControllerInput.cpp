@@ -34,6 +34,7 @@
 #include "VolumeControl.h"
 #include "guis/GuiNetPlay.h"
 #include "Gamelist.h"
+#include "resources/ResourceManager.h"
 
 void ViewController::changeVolume(int increment)
 {

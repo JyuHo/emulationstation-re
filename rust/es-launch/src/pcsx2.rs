@@ -8,7 +8,7 @@
 
 use crate::config::Value::{self, Chosen, Fixed, Switch};
 use crate::config::{load, section};
-use crate::files::{list, name, parent, write};
+use crate::files::{list, name, parent, write, At};
 use crate::launch::{bytes, path, Command, Error, Launch, Reason, CATALOG_OR_PACKAGE};
 use crate::pcsx2_pads;
 use crate::program;
@@ -112,7 +112,7 @@ fn is_bios(file: &Path) -> bool {
 
 /// The BIOS that the player already uses, or the first one by name: always the same
 fn find_bios(folder: &Path, used: &[u8]) -> Option<PathBuf> {
-    let used = (!used.is_empty()).then(|| folder.join(path(used)));
+    let used = (!used.is_empty()).then(|| folder.at(path(used)));
     used.filter(|file| is_bios(file))
         .or_else(|| list(folder).filter(|file| is_bios(file)).min())
 }
@@ -128,7 +128,7 @@ fn configure(launch: &Launch, ini: &mut Ini) -> Result<(), Error> {
     section(ini, "AutoUpdater").set("CheckAtStartup", "false");
 
     let used = ini.get(b"Filenames", b"BIOS").unwrap_or_default().to_vec();
-    let usual = paths.bios.join("ps2");
+    let usual = paths.bios.at("ps2");
     let folders = [&usual, paths.bios];
     let mut found = folders
         .iter()
@@ -137,15 +137,15 @@ fn configure(launch: &Launch, ini: &mut Ini) -> Result<(), Error> {
         let message = [b"No PlayStation 2 BIOS found in ", bytes(&usual), b"."];
         Error::new(Reason::Other, message.concat())
     })?;
-    let saves = paths.saves.join("ps2/pcsx2");
+    let saves = paths.saves.at("ps2/pcsx2");
     section(ini, "Folders")
         .remove("SaveStates") // an old name
         .set("Bios", bytes(folder))
         .set("Snapshots", bytes(paths.screenshots))
-        .set("Savestates", bytes(&saves.join("sstates")))
+        .set("Savestates", bytes(&saves.at("sstates")))
         .set("MemoryCards", bytes(&saves))
-        .set("Cache", bytes(&paths.cache.join("pcsx2")))
-        .set("Videos", bytes(&saves.join("videos")));
+        .set("Cache", bytes(&paths.cache.at("pcsx2")))
+        .set("Videos", bytes(&saves.at("videos")));
     section(ini, "Filenames").set("BIOS", name(&bios));
 
     // the introduction of the console is only there with a full start
@@ -201,17 +201,17 @@ fn configure_video(launch: &Launch, ini: &mut Ini) {
 
 fn write_files(launch: &Launch, file: &Path, ini: &Ini) -> io::Result<()> {
     let paths = &launch.paths;
-    fs::create_dir_all(paths.saves.join("ps2/pcsx2/sstates"))?;
+    fs::create_dir_all(paths.saves.at("ps2/pcsx2/sstates"))?;
     fs::create_dir_all(paths.screenshots)?;
-    fs::create_dir_all(paths.cache.join("pcsx2"))?;
+    fs::create_dir_all(paths.cache.at("pcsx2"))?;
     write(file, &ini.to_text())
 }
 
 pub fn start(launch: &Launch) -> Result<Command, Error> {
     launch.needs_x86_64("PCSX2")?;
     let paths = &launch.paths;
-    let home = &paths.configs.join("pcsx2");
-    let saves = &paths.saves.join("ps2");
+    let home = &paths.configs.at("pcsx2");
+    let saves = &paths.saves.at("ps2");
     let shared = [
         home,
         saves,
@@ -222,10 +222,12 @@ pub fn start(launch: &Launch) -> Result<Command, Error> {
     ];
     let mut command = program::command(launch, "pcsx2", &["pcsx2-qt", "pcsx2"], &shared)
         .ok_or_else(|| Error::missing("PCSX2", CATALOG_OR_PACKAGE))?;
-    let file = home.join("PCSX2/inis/PCSX2.ini");
+    let data = program::settings_folder(&command, home.at("PCSX2"), "");
+    let file = data.at("inis/PCSX2.ini");
     let mut ini = load(&file);
     configure(launch, &mut ini)?;
-    write_files(launch, &file, &ini).map_err(|error| Error::cannot_write("PCSX2", &error))?;
+    let written = write_files(launch, &file, &ini).and_then(|()| program::make_portable(&data));
+    written.map_err(|error| Error::cannot_write("PCSX2", &error))?;
 
     command.add(["-nogui", "-fullscreen"]);
     if !launch.state.file.as_os_str().is_empty() {

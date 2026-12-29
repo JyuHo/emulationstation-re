@@ -5,9 +5,9 @@
 #include <unistd.h>
 
 #include <algorithm>
-#include <fstream>
 #include <utility>
 
+#include "es_rust_game_processes.h"
 #include "utils/PlatformProcessTree.h"
 
 namespace Utils
@@ -16,12 +16,7 @@ namespace Utils
 	{
 		bool isProcessRunning(pid_t pid)
 		{
-			std::ifstream status("/proc/" + std::to_string(pid) + "/status");
-			std::string line;
-			while (std::getline(status, line))
-				if (line.rfind("State:", 0) == 0)
-					return line.find('Z') == std::string::npos;
-			return false;
+			return es_process_is_running({}, pid);
 		}
 
 		GameStop::GameStop(pid_t root, std::string match, std::string launchId)

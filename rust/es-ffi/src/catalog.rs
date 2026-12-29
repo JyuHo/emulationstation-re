@@ -21,6 +21,7 @@ pub struct BuildData {
     sha256: Text,
     size: u64,
     program: Text,
+    portable_mark: Text,
     reference: Text,
     remote: Text,
 }
@@ -34,6 +35,7 @@ impl From<&Build<'_>> for BuildData {
             sha256: build.sha256.into(),
             size: build.size,
             program: build.program.into(),
+            portable_mark: build.portable_mark.into(),
             reference: build.reference.into(),
             remote: build.remote.into(),
         }
@@ -244,15 +246,16 @@ pub struct ReleaseReader {
 /// Gives the release, then its packages, or the error.
 ///
 /// # Safety
-/// The text is valid, and the functions of `reader` accept its `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_release_read(json: Text, reader: &ReleaseReader) -> bool {
-    // SAFETY: guaranteed by the caller
-    let release = match Release::parse(unsafe { json.get() }) {
+/// The functions of `reader` accept its `out`.
+pub(crate) unsafe fn give_release(
+    release: &Result<Release, Vec<u8>>,
+    reader: &ReleaseReader,
+) -> bool {
+    let release = match release {
         Ok(release) => release,
         Err(error) => {
             // SAFETY: guaranteed by the caller; it copies the text
-            unsafe { (reader.set_error)(reader.out, error.as_bytes().into()) }
+            unsafe { (reader.set_error)(reader.out, error.as_slice().into()) }
             return false;
         }
     };
@@ -275,19 +278,6 @@ pub unsafe extern "C" fn es_release_read(json: Text, reader: &ReleaseReader) -> 
         unsafe { (reader.add_package)(reader.out, &data) }
     }
     true
-}
-
-/// Gives the tag of the newest version of the list of releases of GitHub, pre-releases included, if there is one.
-///
-/// # Safety
-/// The text is valid, and `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_release_newest(json: Text, out: *mut c_void, append: Append) {
-    // SAFETY: guaranteed by the caller
-    let (json, mut out) = unsafe { (json.get(), sink(out, append)) };
-    if let Some(tag) = release::newest(json) {
-        out(&tag);
-    }
 }
 
 /// Less than 0 when `a` is before `b`, 0 when they are the same version.

@@ -6,8 +6,11 @@
 #include "utils/RustTexts.h"
 
 #include <list>
-#include <sys/utsname.h>
 #include <utility>
+
+#ifndef _WIN32
+#include <sys/utsname.h>
+#endif
 
 namespace catalog
 {
@@ -34,6 +37,9 @@ namespace catalog
 
 	std::string hostArchitecture()
 	{
+#ifdef _WIN32
+		return "windows-x86_64";   // it also runs on ARM
+#else
 		struct utsname name;
 		if (uname(&name) != 0)
 			return "";
@@ -44,6 +50,7 @@ namespace catalog
 		if (arch == "amd64")
 			return "x86_64";
 		return arch;
+#endif
 	}
 
 	const Emulator* Catalog::findEmulator(const std::string& id) const
@@ -79,7 +86,7 @@ namespace catalog
 			{
 				const EsBuild& build = item->builds.items[i];
 				emulator.builds.push_back({ static_cast<BuildType>(build.kind), text(build.url), text(build.version),
-				    text(build.sha256), build.size, text(build.program), text(build.reference), text(build.remote) });
+				    text(build.sha256), build.size, text(build.program), text(build.portableMark), text(build.reference), text(build.remote) });
 			}
 			static_cast<Reading*>(out)->catalog.emulators.push_back(std::move(emulator));
 		}

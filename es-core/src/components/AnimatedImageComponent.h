@@ -2,9 +2,7 @@
 #ifndef ES_CORE_COMPONENTS_ANIMATED_IMAGE_COMPONENT_H
 #define ES_CORE_COMPONENTS_ANIMATED_IMAGE_COMPONENT_H
 
-#include "GuiComponent.h"
-
-class ImageComponent;
+#include "components/RustComponent.h"
 
 struct AnimationFrame
 {
@@ -19,29 +17,16 @@ struct AnimationDef
 	bool loop;
 };
 
-class AnimatedImageComponent : public GuiComponent
+// A picture that shows its frames one after the other. It is written in Rust:
+// rust/es-utils/src/animated_image.rs
+class AnimatedImageComponent : public RustComponent
 {
-public:
-	AnimatedImageComponent(Window* window);
-	
-	void load(const AnimationDef* def); // no reference to def is kept after loading is complete
+  public:
+	explicit AnimatedImageComponent(Window* window);
 
-	void reset(); // set to frame 0
+	void load(const AnimationDef* def);   // no reference to def is kept after loading is complete
 
-	void update(int deltaTime) override;
-	void render(const Transform4x4f& trans) override;
-
-	void onSizeChanged() override;
-
-private:
-	typedef std::pair<std::unique_ptr<ImageComponent>, int> ImageFrame;
-
-	std::vector<ImageFrame> mFrames;
-
-	bool mLoop;
-	bool mEnabled;
-	int mFrameAccumulator;
-	int mCurrentFrame;
+	void reset();   // set to frame 0
 };
 
 #endif // ES_CORE_COMPONENTS_ANIMATED_IMAGE_COMPONENT_H

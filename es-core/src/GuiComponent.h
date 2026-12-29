@@ -10,7 +10,7 @@
 #include <functional>
 #include "ThemeData.h"
 #include <memory>
-#include "anim/ThemeStoryboard.h"
+#include "anim/StoryPlayer.h"
 #include "ComponentChildren.h"
 #include "ComponentState.h"
 
@@ -20,7 +20,6 @@ class Font;
 class InputConfig;
 class ThemeData;
 class Window;
-class StoryboardAnimator;
 class IBindable;
 
 namespace AnimateFlags
@@ -295,8 +294,10 @@ private:
 
 	std::map<unsigned char, AnimationController*> mAnimationMap;
 
-	StoryboardAnimator* mStoryboardAnimator;
-	std::map<std::string, ThemeStoryboard*> mStoryBoards;
+	void startStoryPlayer();   // from the start, if there is one
+	void closeStoryPlayer();   // the component gets back what it had
+	Storyboards mStoryboards;
+	StoryPlayer mStoryPlayer;   // of the one that is selected
 };
 
 #endif // ES_CORE_GUI_COMPONENT_H

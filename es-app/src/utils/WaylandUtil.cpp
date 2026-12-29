@@ -1,5 +1,7 @@
 #include "utils/WaylandUtil.h"
 
+#include "utils/Environment.h"
+
 #include <cstdlib>
 
 namespace Wayland
@@ -34,6 +36,6 @@ namespace Wayland
 			return;
 
 		if (const char* gamescope = nonEmpty(std::getenv("GAMESCOPE_WAYLAND_DISPLAY")))
-			setenv("WAYLAND_DISPLAY", gamescope, 1);
+			Utils::setEnvironment("WAYLAND_DISPLAY", gamescope);
 	}
 }   // namespace Wayland

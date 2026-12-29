@@ -5,18 +5,13 @@
 #include "math/Vector2f.h"
 #include "math/Vector2i.h"
 #include "renderers/Renderer.h"
-#include "resources/ResourceManager.h"
 #include "ThemeData.h"
-#include "es_rust_render.h"
-#include <ft2build.h>
-#include FT_FREETYPE_H
 #include <memory>
 #include <vector>
-#include <unordered_map>
-#include <utility>
 
 class TextCache;
-class TextureResource;
+struct EsDrawnText;
+struct EsFont;
 
 #define FONT_SIZE_MINI ((unsigned int)(0.030f * Math::min((int)Renderer::getScreenHeight(), (int)Renderer::getScreenWidth())))
 #define FONT_SIZE_SMALL ((unsigned int)(0.035f * Math::min((int)Renderer::getScreenHeight(), (int)Renderer::getScreenWidth())))
@@ -35,26 +30,19 @@ enum Alignment
 	ALIGN_BOTTOM = 4
 };
 
-//A TrueType Font renderer that uses FreeType and OpenGL.
-//The library is automatically initialized when it's needed.
-class Font : public IReloadable
+// A font in one size. Its letters are drawn by FreeType when a text needs them, see es-utils/src/fonts.
+class Font
 {
-public:
-	static void initLibrary();
-
+  public:
 	static std::shared_ptr<Font> get(int size, const std::string& path = getDefaultPath(), bool menuScaling = false);
 	static void OnThemeChanged();
 
 	virtual ~Font();
+	Font(const Font&) = delete;
+	Font& operator=(const Font&) = delete;
 
 	Vector2f sizeText(const std::string& text, float lineSpacing = 1.5f, float letterSpacing = 0.0f);   // Returns the expected size of a string when rendered.  Extra spacing is applied to the Y axis.
-	float getAlphabetWidth()
-	{
-		if (mAlphabetWidth < 0.0f)
-			mAlphabetWidth = sizeText("ABCDEFGHIJKLMNOPQRSTUVWXYZ").x();
-
-		return mAlphabetWidth;
-	}
+	float getAlphabetWidth();
 	TextCache* buildTextCache(const std::string& text, float offsetX, float offsetY, unsigned int color, float letterSpacing = 0.0f);
 	TextCache* buildTextCache(const std::string& text, Vector2f offset, unsigned int color, float xLen, Alignment alignment = ALIGN_LEFT, float lineSpacing = 1.5f, float letterSpacing = 0.0f);
 
@@ -70,9 +58,17 @@ public:
 	float getHeight(float lineSpacing = 1.5f) const;
 	float getLetterHeight();
 
-	bool unload() override;
-	void reload() override;
+	// When the renderer closes and opens again. keepOnce: this one stays there the next time
+	static void unloadAll();
+	static void reloadAll();
+	void keepOnce() const;
+	void reload();
 
+	bool isSame(const Font& other) const;
+	const EsFont* rust() const   // for the components that are written in Rust
+	{
+		return mFont;
+	}
 	int getSize() const;
 	inline const std::string& getPath() const { return mPath; }
 
@@ -80,141 +76,27 @@ public:
 
 	static std::shared_ptr<Font> getFromTheme(const ThemeData::ThemeElement* elem, unsigned int properties, const std::shared_ptr<Font>& orig, bool menu = false);
 
-	size_t getMemoryUsage() const; // returns an approximation of VRAM used by this font's texture (in bytes)
 	static size_t getTotalMemoryUsage(); // returns an approximation of total VRAM used by font textures (in bytes)
 
 	static std::string processRTLText(const std::string& text);
 
   private:
-	static FT_Library sLibrary;
-	static std::map< std::pair<std::string, int>, std::weak_ptr<Font> > sFontMap;
+	Font(int size, int drawn, const std::string& path);   // drawn: the size of the letters
 
-	Font(int size, const std::string& path, bool menuScaling = false);
-
-	class FontTexture
-	{
-	public:
-		unsigned int textureId;
-		EsAtlas atlas;
-
-		FontTexture();
-		~FontTexture();
-
-		// you must call initTexture() after creating a FontTexture to get a textureId
-		void initTexture(); // initializes the OpenGL texture according to this FontTexture's settings, updating textureId
-		void deinitTexture(); // deinitializes the OpenGL texture if any exists, is automatically called in the destructor
-	};
-
-	struct FontFace
-	{
-		const ResourceData data;
-		FT_Face face;
-
-		FontFace(ResourceData&& d, int size);
-		virtual ~FontFace();
-	};
-
-	void rebuildTextures();
-
-	std::vector<FontTexture*> mTextures;
-
-	void getTextureForNewGlyph(const Vector2i& glyphSize, FontTexture*& tex_out, Vector2i& cursor_out);
-
-	std::map< unsigned int, std::unique_ptr<FontFace> > mFaceCache;
-	FT_Face getFaceForChar(unsigned int id, int* faceIndex = nullptr);
-	FT_Face getFaceAtIndex(int index);
-	void clearFaceCache();
-
-	struct Glyph
-	{
-		FontTexture* texture;
-		EsGlyph shape;
-
-		Vector2i cursor;   // in the texture
-		Vector2i glyphSize;
-
-		int faceIndex = -1;
-		unsigned int glyphIndex = 0;
-	};
-
-	struct ShapedGlyph
-	{
-		unsigned int glyphIndex = 0;
-		float xAdvance = 0.0f;
-		float yAdvance = 0.0f;
-		float xOffset = 0.0f;
-		float yOffset = 0.0f;
-	};
-
-	std::unique_ptr<Glyph> createGlyph(FT_GlyphSlot slot, int faceIndex);   // null if it is larger than a texture
-	Glyph* getGlyphForIndex(int faceIndex, unsigned int glyphIndex);
-	bool shapeLine(const std::string& line, FT_Face face, std::vector<ShapedGlyph>& out);
-	bool needsShaping(const std::string& text) const;
-	Vector2f measureShapedText(const std::string& text, float lineSpacing, float letterSpacing);
-	TextCache* buildShapedTextCache(const std::string& text, Vector2f offset, unsigned int color, float xLen, Alignment alignment, float lineSpacing, float letterSpacing);
-
-	Glyph* mGlyphCacheArray[255]; // used to cache 255 first chars
-	std::unordered_map<unsigned int, std::unique_ptr<Glyph>> mGlyphMap;
-	std::map<std::pair<int, unsigned int>, std::unique_ptr<Glyph>> mGlyphIndexMap;
-
-	Glyph* getGlyph(unsigned int id);
-	float getTopOfLetters();   // above the line they are written on
-	EsFont layoutFont(float lineSpacing, float letterSpacing);
-
-	int mMaxGlyphHeight;
-	
-	int mSize;
+	const int mSize;
 	const std::string mPath;
-	bool mLoaded;
-	float mAlphabetWidth;
-
-	friend TextCache;
+	EsFont* mFont;
+	float mAlphabetWidth = -1.0f;
 };
 
-struct TextImageSubstitute
-{
-	//Vector2f pos;
-	//Vector2f size;
-	// unsigned int character;
-
-	Renderer::Vertex vertex[4];
-	std::shared_ptr<TextureResource> texture;
-};
-
-// Used to store a sort of "pre-rendered" string.
-// When a TextCache is constructed (Font::buildTextCache()), the vertices and texture coordinates of the string are calculated and stored in the TextCache object.
-// Rendering a previously constructed TextCache (Font::renderTextCache) every frame is MUCH faster than rebuilding one every frame.
-// Keep in mind you still need the Font object to render a TextCache (as the Font holds the OpenGL texture), and if a Font changes your TextCache may become invalid.
+// A text that is written once (Font::buildTextCache), and drawn at each frame (Font::renderTextCache).
 class TextCache
 {
-protected:
-
-	struct VertexList
-	{
-		std::vector<Renderer::Vertex> verts;
-		unsigned int* textureIdPtr; // this is a pointer because the texture ID can change during deinit/reinit (when launching a game)
-	};
-
-	std::vector<VertexList> vertexLists;
-	std::vector<TextImageSubstitute> imageSubstitutes;
-	bool renderingGlow;
-
-	Renderer::ShaderInfo customShader;
-
-	// The letters of each texture, that is any type with a textureId
-	template <typename Lists>
-	void setLetters(const Lists& lists)
-	{
-		vertexLists.clear();
-		for (const auto& [texture, vertices] : lists)
-			vertexLists.push_back({ vertices, &texture->textureId });
-	}
-
-public:
-	TextCache()
-	{
-		renderingGlow = false;
-	}
+  public:
+	explicit TextCache(EsDrawnText* text);
+	~TextCache();
+	TextCache(const TextCache&) = delete;
+	TextCache& operator=(const TextCache&) = delete;
 
 	struct CacheMetrics
 	{
@@ -222,11 +104,17 @@ public:
 	} metrics;
 
 	void setColor(unsigned int color);
-	void setColors(unsigned int color, unsigned int extraColor);
+	void setColors(unsigned int color, unsigned int extraColor);   // extraColor: of what is in brackets
 
-	void setCustomShader(Renderer::ShaderInfo* shader) { if (shader == nullptr) customShader.path = ""; else customShader = *shader; }
+	void setCustomShader(Renderer::ShaderInfo* shader);
 
 	friend Font;
+
+  private:
+	const Renderer::ShaderInfo* shader() const;   // null if it has none
+
+	EsDrawnText* mText;
+	Renderer::ShaderInfo mShader;
 };
 
 #endif // ES_CORE_RESOURCES_FONT_H

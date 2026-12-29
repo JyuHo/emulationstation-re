@@ -2,13 +2,12 @@
 #ifndef ES_CORE_HTTP_REQ_H
 #define ES_CORE_HTTP_REQ_H
 
-#include <curl/curl.h>
-#include <map>
-#include <sstream>
-#include <fstream>
+#include <cstdint>
+#include <memory>
 #include <string>
 #include <vector>
-#include <stdio.h>
+
+struct EsHttpRequest;
 
 /* Usage:
  * HttpReq myRequest("www.google.com", "/index.html");
@@ -29,36 +28,14 @@
 
 #define HTTP_REQ_USERAGENT "Mozilla/5.0 (Windows NT x.y; Win64; x64; rv:10.0) Gecko/20100101 Firefox/10.0"
 
-class HttpCookie
-{
-public:
-	std::string name;
-	std::string value;
-};
-
-class HttpCookieContainer
-{
-public:
-	std::vector<HttpCookie> cookies;
-};
-
 class HttpReqOptions
 {
 public:
-	HttpReqOptions() 
-	{
-		userAgent = HTTP_REQ_USERAGENT;
-		useCookieManager = true;
-		connectTimeout = 10000L;
-	}
-
-	HttpReqOptions(const std::string& filename)
-	{
-		outputFilename = filename;
-		userAgent = HTTP_REQ_USERAGENT;
-		useCookieManager = true;
-		connectTimeout = 10000L;
-	}
+  HttpReqOptions() = default;
+  HttpReqOptions(const std::string& filename)
+	  : outputFilename(filename)
+  {
+  }
 
 	std::string outputFilename;
 	std::vector<std::string> customHeaders;
@@ -69,18 +46,17 @@ public:
 	// Opt-in: HTTP errors that are an expected answer are logged at debug level instead of error
 	bool quietErrors = false;
 	std::string dataToPost;
-	std::string userAgent;
-    long connectTimeout;
-	bool useCookieManager;
+	std::string userAgent = HTTP_REQ_USERAGENT;
+	long connectTimeout = 10000L;
+	bool useCookieManager = true;
 };
 
+// The requests are in Rust (es-utils/src/http.rs): they all move together, when one of them is asked for its status.
 class HttpReq
 {
 public:
 	HttpReq(const std::string& url, HttpReqOptions* options = nullptr);
 	HttpReq(const std::string& url, const std::string& outputFilename);
-
-	~HttpReq();
 
 	enum Status
 	{
@@ -103,18 +79,16 @@ public:
 		REQ_500_INTERNALSERVERERROR = 500
 	};
 
-	Status status(); //process any received data and return the status afterwards
+	Status status();   // process any received data and return the status afterwards
 
 	std::string getErrorMsg();
 
-	std::string getContent(); // mStatus must be REQ_SUCCESS
-
-	// int saveContent(const std::string filename, bool checkMedia = false);
+	std::string getContent();   // mStatus must be REQ_SUCCESS
 
 	static std::string urlEncode(const std::string& s);
 
-	int getPercent() { return mPercent; }
-	int64_t getPosition() { return mPosition; }
+	int getPercent();
+	int64_t getPosition();
 
 	std::string getUrl()
 	{
@@ -127,46 +101,13 @@ public:
 	static void resetCookies();
 
 private:
-  // Inflates a gzip body libcurl did not decode (the server compressed it without being asked)
-  std::string decodeBody(const std::string& content) const;
+  struct Close
+  {
+	  void operator()(EsHttpRequest* request) const;
+  };
 
-  void performRequest(const std::string& url, HttpReqOptions* options);
-  void closeStream();
-
-  static size_t write_content(void* buff, size_t size, size_t nmemb, void* req_ptr);
-  static size_t header_callback(char* buffer, size_t size, size_t nitems, void* userdata);
-
-  // static int update_progress(void* req_ptr, double dlTotal, double dlNow, double ulTotal, double ulNow);
-
-  // god dammit libcurl why can't you have some way to check the status of an individual handle
-  // why do I have to handle ALL messages at once
-  static std::map<CURL*, HttpReq*> s_requests;
-
-  static CURLM* s_multi_handle;
-
-  void onError(const char* msg);
-  bool mQuietErrors = false;
-
-  CURL* mHandle;
-  curl_slist* mHeaders = nullptr;   // sent with the request, read by curl until its end
-
-  Status mStatus;
-
-  // string steam mode
-  std::stringstream mContent;
-
-  // file stream mode
-  std::string mFilePath;
-  std::string mTempStreamPath;
-  FILE* mFile;
-
-  std::string mErrorMsg;
   std::string mUrl;
-
-  int mPercent;
-  int64_t mPosition;
-
-  std::map<std::string, std::string> mResponseHeaders;   // names in lower case: HTTP/2 writes them that way
+  std::unique_ptr<EsHttpRequest, Close> mRequest;
 };
 
 #endif // ES_CORE_HTTP_REQ_H

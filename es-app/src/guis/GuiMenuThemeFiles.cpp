@@ -3,6 +3,7 @@
 #include "es_rust.h"
 #include "utils/RustText.h"
 
+#include <fstream>
 #include <iterator>
 
 // Saves and restores <config>/themesettings/<theme>.cfg, with what the user chose for a theme. What is in this file

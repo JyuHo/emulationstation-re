@@ -57,7 +57,7 @@ void GuiBezelInstaller::OnContentInstalled(int contentType, std::string contentN
 void GuiBezelInstaller::setInstalled(const std::string& system, bool isInstalled)
 {
 	for (auto& bezel : mBezels)
-		if (bezel.system.name == system)
+		if (bezel.name == system)
 			bezel.installed = isInstalled;
 }
 
@@ -86,7 +86,8 @@ void GuiBezelInstaller::loadList()
 	int i = 0;
 	for (auto bezel : mBezels)
 	{
-		auto system = SystemData::sSystemVector.firstOrDefault([bezel](SystemData* sys) { return sys->getName() == bezel.system.name; });
+		auto system = SystemData::sSystemVector.firstOrDefault([bezel](SystemData* sys)
+		    { return sys->getName() == bezel.name; });
 		if (system == nullptr)
 			continue;
 
@@ -141,13 +142,13 @@ void GuiBezelInstaller::centerWindow()
 
 void GuiBezelInstaller::processBezel(const bezelproject::Entry& bezel)
 {
-	const std::string name = bezel.system.name;
+	const std::string name = bezel.name;
 	if (name.empty())
 		return;
 
 	// nothing says that there are new bezels: they can always be updated
 	const auto state = bezel.installed ? EsInstallState::UpdateAvailable : EsInstallState::Available;
-	showInstallerChoices(mWindow, name, bezel.system.repository, state, false, [this, name](EsInstallChoice choice)
+	showInstallerChoices(mWindow, name, bezel.repository, state, false, [this, name](EsInstallChoice choice)
 	    {
 		if (choice == EsInstallChoice::Remove)
 			removeBezels(name);
@@ -211,9 +212,9 @@ GuiBezelProjectEntry::GuiBezelProjectEntry(Window* window, bezelproject::Entry& 
 
 	auto theme = ThemeData::getMenuTheme();
 
-	mIsPending = 
-		ContentInstaller::IsInQueue(ContentInstaller::CONTENT_BEZEL_INSTALL, entry.system.name) || 
-		ContentInstaller::IsInQueue(ContentInstaller::CONTENT_BEZEL_UNINSTALL, entry.system.name);
+	mIsPending =
+	    ContentInstaller::IsInQueue(ContentInstaller::CONTENT_BEZEL_INSTALL, entry.name) ||
+	    ContentInstaller::IsInQueue(ContentInstaller::CONTENT_BEZEL_UNINSTALL, entry.name);
 
 	mImage = std::make_shared<TextComponent>(mWindow);
 	mImage->setColor(theme->Text.color);
@@ -223,9 +224,10 @@ GuiBezelProjectEntry::GuiBezelProjectEntry(Window* window, bezelproject::Entry& 
 	mImage->setText(Utils::RustText::text(es_installer_sign(entry.installed ? EsInstallState::Installed : EsInstallState::Available, mIsPending, false)));
 	mImage->setSize(theme->Text.font->getLetterHeight() * 1.5f, 0);
 
-	std::string name = entry.system.name;
+	std::string name = entry.name;
 
-	auto system = SystemData::sSystemVector.firstOrDefault([entry](SystemData* sys) { return sys->getName() == entry.system.name; });
+	auto system = SystemData::sSystemVector.firstOrDefault([entry](SystemData* sys)
+	    { return sys->getName() == entry.name; });
 	if (system != nullptr)
 		name = (*system)->getFullName();
 
@@ -234,7 +236,7 @@ GuiBezelProjectEntry::GuiBezelProjectEntry(Window* window, bezelproject::Entry& 
 	mText->setVerticalAlignment(ALIGN_TOP);
 
 	std::string details;
-	es_bezel_details(view(entry.system.repository), mIsPending, &details, sayInstallerText);
+	es_bezel_details(view(entry.repository), mIsPending, &details, sayInstallerText);
 
 	mSubstring = std::make_shared<TextComponent>(mWindow, details, theme->TextSmall.font, theme->Text.color);
 	mSubstring->setOpacity(192);

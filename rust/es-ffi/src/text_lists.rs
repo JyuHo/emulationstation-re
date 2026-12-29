@@ -1,7 +1,7 @@
 //! The lists of the games and of the systems.
 
+use crate::canvas::CppCanvas;
 use crate::component_tree::Node;
-use crate::widget::CppCanvas;
 use es_utils::component::{Area, Pair};
 use es_utils::geometry::Transform;
 use es_utils::text_list::{Options, RowText, TextList};

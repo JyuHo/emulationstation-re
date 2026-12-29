@@ -5,6 +5,7 @@
 
 #include "utils/RustText.h"
 #include "ComponentState.h"
+#include "TestTextures.h"
 
 #include <random>
 
@@ -119,11 +120,11 @@ namespace
 		now->isMoved = true;
 	}
 
-	void rectangles()
+	void rectangles(const TestTextures& textures)
 	{
 		OldRectangle::Rectangle old;
 		ComponentState now;
-		es_rectangle_init(now.get());
+		es_rectangle_init(now.get(), textures.now);
 		check(get(now.get(), "pos").kind == ES_WIDGET_NONE, "a property of all the components");
 
 		for (int i = 0; i < 25; ++i)
@@ -135,11 +136,11 @@ namespace
 
 			WidgetRecorder recorder;
 			recorder.isOnScreen = below(8) != 0;
-			recorder.hasShaders = below(3) != 0;
 			recorder.hasTexture = below(8) != 0;
 			const Vector2f parent(static_cast<float>(below(200)), static_cast<float>(below(200)));
 			recorder.render(now.get(), parent.x(), parent.y());
 			check(old.render(parent, old.mRotation == 0.0f, recorder) == recorder.drawings, "drawing of a rectangle");
+			check(recorder.textures.empty() || (recorder.textures.size() == 1 && recorder.textures[0].width == 4), "its picture");
 
 			std::map<std::string, std::string> parameters;
 			es_widget_shader(now.get(), &parameters, [](void* out, EsText name, EsText value)
@@ -151,8 +152,9 @@ namespace
 
 int main()
 {
+	const TestTextures textures;
 	for (int i = 0; i < 40000; ++i)
-		rectangles();
+		rectangles(textures);
 
 	if (failures == 0)
 		printf("OK: the same as the C++ code\n");

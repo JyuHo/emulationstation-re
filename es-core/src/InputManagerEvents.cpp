@@ -38,12 +38,18 @@
 #include "InputManagerInternal.h"
 
 // Keypad Enter acts as Return, unless the keyboard config maps it itself
-static SDL_Keycode keyboardKeyId(InputConfig* config, SDL_Keycode key)
+static SDL_Keycode keyboardKeyId(InputConfig* config, const SDL_KeyboardEvent& event)
 {
-	if (key == SDLK_KP_ENTER && config != nullptr && config->getMappedTo(Input(DEVICE_KEYBOARD, TYPE_KEY, SDLK_KP_ENTER, 1, true)).empty())
+	const auto isUsed = [config](SDL_Keycode key)
+	{ return !config->getMappedTo(Input(DEVICE_KEYBOARD, TYPE_KEY, key, 1, true)).empty(); };
+	if (config == nullptr || isUsed(event.key))
+		return event.key;
+	if (event.key == SDLK_KP_ENTER)
 		return SDLK_RETURN;
 
-	return key;
+	// SDL gives 6 for the key - of a French keyboard, and the same for all this row
+	const SDL_Keycode written = SDL_GetKeyFromScancode(event.scancode, SDL_KMOD_NONE, false);
+	return isUsed(written) ? written : event.key;
 }
 
 bool InputManager::parseEvent(const SDL_Event& ev, Window* window)
@@ -152,14 +158,14 @@ bool InputManager::parseEvent(const SDL_Event& ev, Window* window)
 
 		{
 			InputConfig* keyboard = getInputConfigByDevice(DEVICE_KEYBOARD);
-			window->input(keyboard, Input(DEVICE_KEYBOARD, TYPE_KEY, keyboardKeyId(keyboard, ev.key.key), 1, false));
+			window->input(keyboard, Input(DEVICE_KEYBOARD, TYPE_KEY, keyboardKeyId(keyboard, ev.key), 1, false));
 		}
 		return true;
 
 	case SDL_EVENT_KEY_UP:
 	{
 		InputConfig* keyboard = getInputConfigByDevice(DEVICE_KEYBOARD);
-		window->input(keyboard, Input(DEVICE_KEYBOARD, TYPE_KEY, keyboardKeyId(keyboard, ev.key.key), 0, false));
+		window->input(keyboard, Input(DEVICE_KEYBOARD, TYPE_KEY, keyboardKeyId(keyboard, ev.key), 0, false));
 	}
 		return true;
 

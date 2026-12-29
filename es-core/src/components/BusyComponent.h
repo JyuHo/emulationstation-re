@@ -2,27 +2,25 @@
 #ifndef ES_CORE_COMPONENTS_BUSY_COMPONENT_H
 #define ES_CORE_COMPONENTS_BUSY_COMPONENT_H
 
-#include "components/ComponentGrid.h"
-#include "components/NinePatchComponent.h"
-#include "GuiComponent.h"
+#include "components/RustThemeComponent.h"
+#include "components/FrameBehind.h"
 #include <SDL3/SDL_mutex.h>
 
-class AnimatedImageComponent;
-class TextComponent;
-
-class BusyComponent : public GuiComponent
+// The box that says that something is being done: a frame, a turning picture and a text. It is written in Rust:
+// rust/es-utils/src/busy_widget.rs
+class BusyComponent : public RustThemeComponent
 {
-public:
-	BusyComponent(Window* window, const std::string& text = "__default__");
+  public:
+	explicit BusyComponent(Window* window, const std::string& text = "__default__");
 	~BusyComponent() override;
-  
+
 	void onSizeChanged() override;
 	void setText(const std::string& txt);
 
 	void reset(); // reset to frame 0
-	
+
 	void render(const Transform4x4f& parentTrans) override;
-	void update(int deltaTime) override;
+	void changeBehind(const Transform4x4f& place, const Vector2f& size) override;
 
 	void setBackgroundVisible(bool visible);
 
@@ -31,16 +29,11 @@ public:
 	void setFixedTextWidth(float width);
 
   private:
-	float mFixedTextWidth = 0;
-	NinePatchComponent mBackground;
-	ComponentGrid mGrid;
-
-	std::shared_ptr<AnimatedImageComponent> mAnimation;
-	std::shared_ptr<TextComponent> mText;
-        
-	SDL_Mutex *mutex;
+	SDL_Mutex* mutex;
 	bool threadMessagechanged;
 	std::string threadMessage;
+	Vector2f mBackgroundCorner;
+	FrameBehind mBehind;
 };
 
 #endif // ES_CORE_COMPONENTS_BUSY_COMPONENT_H

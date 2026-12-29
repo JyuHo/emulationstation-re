@@ -28,7 +28,6 @@ class Sound;
 class TextComponent;
 class Window;
 class Font;
-class ThemeStoryboard;
 struct EsTheme;
 
 namespace ThemeFlags

@@ -1,0 +1,152 @@
+# Builds ES for Windows with MSYS2 (GCC, as on Linux), starts it once and builds its installer.
+# On a v* tag, release.yml calls this workflow and publishes the installer it builds.
+name: Windows x86_64
+
+on:
+  push:
+    branches: [windows]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  # empty outside a tag: the installer then takes 0.0.0-dev
+  ES_VERSION: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
+  # API keys compiled into the release packages (see "API keys" in the README). They are only
+  # given to tag builds: pull request and branch builds, whose packages anyone can download as
+  # artifacts, are built without them. A secret that is not set is empty, which means no key.
+  SCREENSCRAPER_DEV_LOGIN: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.SCREENSCRAPER_DEV_LOGIN || '' }}
+  SCREENSCRAPER_SOFTNAME: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.SCREENSCRAPER_SOFTNAME || '' }}
+  GAMESDB_APIKEY: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.GAMESDB_APIKEY || '' }}
+  HFS_DEV_LOGIN: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.HFS_DEV_LOGIN || '' }}
+  CHEEVOS_DEV_LOGIN: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.CHEEVOS_DEV_LOGIN || '' }}
+
+jobs:
+  windows:
+    name: Windows x86_64
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: git
+          pacboy: >-
+            toolchain:p cmake:p ninja:p ccache:p rust:p sdl3:p sdl3-image:p curl:p freetype:p
+            harfbuzz:p fribidi:p vlc:p gettext-runtime:p gettext-tools:p libarchive:p mesa:p
+
+      # ccache's objects of the last build of this branch, else of its base
+      - name: Restore the compiler cache
+        uses: actions/cache/restore@v6
+        with:
+          path: .ccache
+          key: ccache-windows-${{ github.sha }}
+          restore-keys: ccache-windows-
+
+      - name: Build
+        run: |
+          export CCACHE_DIR="$PWD/.ccache" CCACHE_MAXSIZE=300M
+          # GCC never writes the same precompiled header twice here: with it, ccache finds nothing
+          cmake -B build -G Ninja -DCEC=OFF -DES_PCH=OFF -DES_LIBS_FOLDER=ON
+          ccache --zero-stats
+          cmake --build build
+          ccache --show-stats
+
+      # Not on a tag: those builds compile the API keys in, and they must not end up in a cache
+      - name: Save the compiler cache
+        if: ${{ !cancelled() && !startsWith(github.ref, 'refs/tags/') }}
+        uses: actions/cache/save@v6
+        with:
+          path: .ccache
+          key: ccache-windows-${{ github.sha }}
+
+      # with the libraries of MSYS2 next to it, it must start without MSYS2
+      - name: Gather the program
+        run: |
+          packaging/windows/gather.sh build dist
+          test ! -e dist/runtime/opengl32.dll && test ! -e dist/runtime/libs/opengl32.dll   # with it, ES would not use the graphics card
+
+      # Windows has no graphics card here: Mesa draws with the processor. It is not in the artifact.
+      - name: Add a software renderer
+        run: |
+          cp -r dist screen-test
+          cp /ucrt64/bin/opengl32.dll screen-test/
+          ldd screen-test/opengl32.dll | awk '$3 ~ /^\/ucrt64\// { print $3 }' | sort -u | xargs -I{} cp {} screen-test/
+          ffmpeg -v error -f lavfi -i testsrc=size=640x480:rate=30 -f lavfi -i sine -t 20 -pix_fmt yuv420p film.mp4
+          for picture in splash.webp splash.avif; do ffmpeg -v error -f lavfi -i testsrc=size=640x360 -frames:v 1 $picture; done
+
+      - name: Start it
+        shell: pwsh
+        run: .github/scripts/try-windows.ps1
+
+      - name: Say where it stopped
+        if: ${{ failure() }}
+        env:
+          GALLIUM_DRIVER: llvmpipe
+        run: |
+          timeout 120 gdb -batch -ex 'set pagination off' -ex 'set breakpoint pending on' -ex 'break NtTerminateProcess' \
+            -ex run -ex 'bt 40' \
+            --args screen-test/emulationstation.exe --home "$PWD/home é" --windowed --resolution 1280 720 \
+            --debug --render-demo-capture "$PWD/screenshots" 2>&1 | grep -v '^\[New Thread' | tail -60
+
+      # A tag build only gives its installer to release.yml, not the raw folders as well.
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && !startsWith(github.ref, 'refs/tags/v') }}
+        with:
+          name: windows-screenshots
+          path: screenshots
+          if-no-files-found: warn
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        with:
+          name: windows-x86_64
+          path: dist
+          if-no-files-found: error
+
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          function Find-Iscc {
+            @(
+              "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+              "${env:ProgramFiles}\Inno Setup 6\ISCC.exe",
+              "${env:ProgramFiles(x86)}\Inno Setup 7\ISCC.exe",
+              "${env:ProgramFiles}\Inno Setup 7\ISCC.exe"
+            ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+          }
+          $iscc = Find-Iscc
+          if (!$iscc) {
+            choco install innosetup -y --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'Inno Setup could not be installed' }
+            $iscc = Find-Iscc
+          }
+          if (!$iscc) { throw 'Inno Setup is not installed' }
+          $version = if ($env:ES_VERSION) { $env:ES_VERSION -replace '^v', '' } else { '0.0.0-dev' }
+          New-Item -ItemType Directory -Force "$PWD\installer" | Out-Null
+          & $iscc /Qp "/DAppVersion=$version" "/DProgram=$PWD\dist" "/O$PWD\installer" packaging\windows\installer.iss
+          if ($LASTEXITCODE -ne 0) { throw 'The installer is not built' }
+
+      - name: Try the installer
+        shell: pwsh
+        run: .github/scripts/try-installer.ps1 (Get-ChildItem installer\*.exe).FullName
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-installer
+          path: installer\*.exe
+          if-no-files-found: error
+
+      - name: Test the Rust library
+        run: cargo test --quiet --locked --offline --workspace --no-fail-fast --manifest-path rust/Cargo.toml --target-dir build/rust-tests

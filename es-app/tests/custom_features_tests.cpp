@@ -1,8 +1,11 @@
 // Tests of the reading of es_features.cfg and of the es_features_*.cfg that change it.
 #include "CustomFeatures.h"
+#include "es_rust_system_files.h"
 #include "Log.h"
 #include "Paths.h"
+#include "SystemConfigAdditions.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 
 #include <cstdio>
 #include <filesystem>
@@ -46,17 +49,13 @@ std::string Utils::FileSystem::getFileName(const std::string& path)
 	return std::filesystem::path(path).filename().string();
 }
 
-std::string Utils::FileSystem::getExtension(const std::string& path, bool)
+// All the folders of the configuration are the same one here
+std::vector<std::string> SystemConfigFile::findAdditions(const std::string& prefix)
 {
-	return std::filesystem::path(path).extension().string();
-}
-
-Utils::FileSystem::stringList Utils::FileSystem::getDirContent(const std::string& path, bool, bool)
-{
-	stringList list;
-	for (const auto& entry : std::filesystem::directory_iterator(path))
-		list.push_back(entry.path().string());
-	return list;
+	const EsText only = Utils::RustText::view(folder);
+	std::vector<std::string> files;
+	es_system_additions({ &only, 1 }, Utils::RustText::view(prefix), false, &files, Utils::RustText::addItem);
+	return files;
 }
 
 namespace

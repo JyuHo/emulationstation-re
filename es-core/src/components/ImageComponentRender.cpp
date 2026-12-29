@@ -1,9 +1,8 @@
-// What Rust cannot do yet to draw an ImageComponent: the textures, and the calls to the renderer.
+// What Rust cannot do yet to draw an ImageComponent: its outlines, and its area on the screen.
 #include "components/ImageComponent.h"
 
 #include "components/RustCanvas.h"
 #include "es_rust_picture.h"
-#include "resources/TextureResource.h"
 #include "Settings.h"
 
 #include <algorithm>
@@ -13,12 +12,6 @@ void ImageComponent::updateRoundCorners()
 	es_picture_update_cut(state(), mPicture->roundCorners > 0 && Renderer::shaderSupportsCornerSize(mCustomShader.path));
 }
 
-// A blank texture is there until the one of the picture is loaded
-bool ImageComponent::bindTexture()
-{
-	return mTexture != nullptr && mTexture->bind();
-}
-
 void ImageComponent::render(const Transform4x4f& parentTrans)
 {
 	if (!mVisible)
@@ -26,19 +19,7 @@ void ImageComponent::render(const Transform4x4f& parentTrans)
 
 	watchTextureLoading();   // Required when hosted in a grid/list
 
-	if (!mTextureLoaded && mTexture && !mTexture->isLoaded())
-	{
-		mTexture->bind();
-		return;
-	}
-	mPicture->hasTexture = mTexture != nullptr;
-
 	EsWidgetCanvas canvas = rustCanvas(this);
-	canvas.picture = [](void* component, const EsWidgetVertex* vertices, const EsPictureLook* look)
-	{
-		auto* image = static_cast<ImageComponent*>(static_cast<RustComponent*>(component));
-		image->mDrawing.draw(vertices, *look, image->mCustomShader);
-	};
 	canvas.outline = [](void* component, const float* transform, const float* area, bool isTarget)
 	{ static_cast<ImageComponent*>(static_cast<RustComponent*>(component))->drawOutline(transform, area, isTarget); };
 	canvas.clip = [](void* component, bool isOn)

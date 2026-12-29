@@ -5,6 +5,7 @@
 #include "Log.h"
 #include "components/IList.h"
 #include "components/RustCanvas.h"
+#include "resources/ResourceManager.h"
 #include "resources/TextureResource.h"
 #include "GridTileComponent.h"
 #include "animations/LambdaAnimation.h"

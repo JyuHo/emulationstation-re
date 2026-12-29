@@ -1,9 +1,9 @@
 //! The titles of music files.
 
 use crate::text::{sink, Append, Text};
+use es_utils::os::OsStrExt;
 use es_utils::song;
 use std::ffi::{c_void, OsStr};
-use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 
 /// # Safety

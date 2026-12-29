@@ -8,6 +8,10 @@ use std::sync::LazyLock;
 
 static CACHE: LazyLock<Cache> = LazyLock::new(Cache::default);
 
+pub(crate) fn cache() -> &'static Cache {
+    &CACHE
+}
+
 /// For the files that Rust writes: they exist from now on.
 pub(crate) fn forget(path: &[u8]) {
     CACHE.forget(path);
@@ -112,7 +116,7 @@ pub unsafe extern "C" fn es_disk_walk(
     disk::walk(unsafe { folder.get() }, hidden, cache, &mut add);
 }
 
-fn changer(use_cache: bool) -> Changer<'static> {
+pub(crate) fn changer(use_cache: bool) -> Changer<'static> {
     Changer {
         cache: use_cache.then(|| &*CACHE),
     }

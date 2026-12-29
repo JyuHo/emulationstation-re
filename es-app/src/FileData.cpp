@@ -17,6 +17,7 @@
 #include "bezel/GameBezel.h"
 
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "utils/TimeUtil.h"
 #include "AudioManager.h"
@@ -53,7 +54,6 @@
 #include "LocaleES.h"
 #include "guis/GuiMsgBox.h"
 #include "Paths.h"
-#include "resources/TextureData.h"
 #include "views/gamelist/GameNameFormatter.h"
 #include "watchers/WatchersManager.h"
 
@@ -131,31 +131,37 @@ void FileData::requestRestartAtState(SaveState* state)
 }
 
 FileData::FileData(FileType type, const std::string& path, SystemData* system)
-    : mMetadata(type == GAME ? GAME_METADATA : FOLDER_METADATA), mParent(nullptr), mPath(path), mType(type), mRemote(false), mSystem(system), mDisplayName(nullptr)   // metadata is REALLY set in the constructor!
+    : FileData({ this, Utils::RustText::view(path), nullptr, static_cast<uint8_t>(type), false, false }, system)
 {
-	// metadata needs at least a name field (since that's what getName() will return)
-	if (mMetadata.get(MetaDataId::Name).empty() && !mPath.empty())
+}
+
+FileData::FileData(const EsTreeEntry& entry, SystemData* system)
+    : mMetadata(entry.kind == GAME ? GAME_METADATA : FOLDER_METADATA), mNode(es_tree_add(&entry)), mType(static_cast<FileType>(entry.kind)), mSystem(system), mDisplayName(nullptr)   // metadata is REALLY set in the constructor!
+{
+	// metadata needs at least a name field (since that's what getName() will return). An entry of a collection has none of its own
+	if (entry.source == nullptr && entry.path.length != 0)
 		mMetadata.set(MetaDataId::Name, getDisplayName());
 
 	mMetadata.resetChangedFlag();
 }
 
-bool FileData::isRemote()
+FolderData* FileData::getParent() const
 {
-	FileData* source = getSourceFileData();
-	if (source != nullptr && source != this)
-		return source->mRemote;
+	return static_cast<FolderData*>(es_tree_parent(mNode));
+}
 
-	return mRemote;
+std::string FileData::getOwnPath() const
+{
+	std::string path;
+	es_tree_path(mNode, &path, Utils::RustText::append);
+	return path;
 }
 
 // Absolute path of the file on disk (or of the virtual collection entry).
-const std::string FileData::getPath() const
+std::string FileData::getPath() const
 {
-	if (mPath.empty())
-		return getSystemEnvData()->mStartPath;
-
-	return mPath;
+	const std::string path = getOwnPath();
+	return path.empty() ? getSystemEnvData()->mStartPath : path;
 }
 
 // Path relative to the system root, used by the breadcrumb and search views.
@@ -213,8 +219,8 @@ FileData::~FileData()
 	if (mDisplayName)
 		delete mDisplayName;
 
-	if (mParent)
-		mParent->removeChild(this);
+	es_tree_remove(mNode);
+	FolderData::invalidateParentChildIndex();
 
 	if (mType == GAME)
 		mSystem->removeFromIndex(this);

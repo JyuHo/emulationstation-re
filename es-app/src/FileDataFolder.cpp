@@ -3,6 +3,7 @@
 // FolderData owns the visible child list, applies the display filters and
 // supports recursive listing for collections and virtual folders.
 #include "FileData.h"
+#include "GameTree.h"
 #include "GameVersions.h"
 #include "ControlCenter.h"
 #include "GameLauncher.h"
@@ -16,6 +17,7 @@
 #include "bezel/GameBezel.h"
 
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "utils/TimeUtil.h"
 #include "AudioManager.h"
@@ -52,7 +54,6 @@
 #include "LocaleES.h"
 #include "guis/GuiMsgBox.h"
 #include "Paths.h"
-#include "resources/TextureData.h"
 #include "views/gamelist/GameNameFormatter.h"
 #include "watchers/WatchersManager.h"
 
@@ -97,21 +98,14 @@ const std::vector<FileData*> FolderData::getChildrenListToDisplay()
 	if (idx != nullptr && !idx->isFiltered())
 		idx = nullptr;
 
-	std::vector<FileData*>* items = &mChildren;
-
-	std::vector<FileData*> flatGameList;
-	if (showFoldersMode == "never")
-	{
-		flatGameList = getFlatGameList(false, sys);
-		items = &flatGameList;
-	}
+	const std::vector<FileData*> items = showFoldersMode == "never" ? getFlatGameList(false, sys) : getChildren();
 
 	std::map<FileData*, int> scoringBoard;
-	auto hiddenVersions = GameVersions::hiddenVersions(*items, mSystem->isCollection());
+	auto hiddenVersions = GameVersions::hiddenVersions(items, mSystem->isCollection());
 
 	bool refactorUniqueGameFolders = (showFoldersMode == "having multiple games");
 
-	for (auto it = items->cbegin(); it != items->cend(); it++)
+	for (auto it = items.cbegin(); it != items.cend(); it++)
 	{
 		if (!showHiddenFiles && (*it)->getHidden())
 			continue;
@@ -141,7 +135,7 @@ const std::vector<FileData*> FolderData::getChildrenListToDisplay()
 		if ((*it)->getType() == FOLDER && refactorUniqueGameFolders)
 		{
 			FolderData* pFolder = (FolderData*)(*it);
-			if (pFolder->getChildren().size() == 0)
+			if (pFolder->getChildCount() == 0)
 				continue;
 
 			if (pFolder->isVirtualStorage() && pFolder->getSourceFileData()->getSystem()->isGroupChildSystem() && pFolder->getSourceFileData()->getSystem()->getName() == "windows_installers")
@@ -252,12 +246,10 @@ FileData* FolderData::findUniqueGameForFolder()
 	return nullptr;
 }
 
-// Recursive walk used by collections and virtual storage views.
+// A virtual folder shows the games of a child system. The installers of Windows are given as a folder, not one by one.
 FolderData::FolderData(const std::string& startpath, SystemData* system, bool ownsChildrens)
-    : FileData(FOLDER, startpath, system)
+    : FileData({ this, Utils::RustText::view(startpath), nullptr, FOLDER, !ownsChildrens, !ownsChildrens && system->getName() == "windows_installers" }, system), mOwnsChildrens(ownsChildrens)
 {
-	mIsDisplayableAsVirtualFolder = false;
-	mOwnsChildrens = ownsChildrens;
 }
 
 FolderData::~FolderData()
@@ -267,34 +259,18 @@ FolderData::~FolderData()
 
 void FolderData::clear()
 {
-	if (mOwnsChildrens)
-		for (auto* child : mChildren)
-		{
-			child->setParent(nullptr);   // prevent each child from inefficiently removing itself from our mChildren vector, since we're about to clear it anyway
-			delete child;
-		}
-
-	if (!mChildren.empty())
+	std::vector<FileData*> children;
+	es_tree_take(getNode(), false, &children, GameTree::setFiles);
+	if (!children.empty())
 		invalidateParentChildIndex();
 
-	mChildren.clear();
+	if (mOwnsChildrens)
+		for (auto* child : children)
+			delete child;
 }
 
 void FolderData::removeFromVirtualFolders(FileData* game)
 {
-	for (auto it = mChildren.begin(); it != mChildren.end(); ++it)
-	{
-		if ((*it)->getType() == FOLDER)
-		{
-			((FolderData*)(*it))->removeFromVirtualFolders(game);
-			continue;
-		}
-
-		if ((*it) == game)
-		{
-			mChildren.erase(it);
-			invalidateParentChildIndex();
-			return;
-		}
-	}
+	es_tree_remove_shown(getNode(), game->getNode());
+	invalidateParentChildIndex();
 }

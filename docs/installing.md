@@ -1,6 +1,6 @@
 # Installing and updating
 
-Each `vX.Y.Z` tag publishes a [release](https://github.com/JyuHo/emulationstation-re/releases) built for four targets, plus their `SHA256SUMS`:
+Each `vX.Y.Z` tag publishes a [release](https://github.com/JyuHo/emulationstation-re/releases) built for five targets, plus their `SHA256SUMS`:
 
 | Platform | Architecture | Renderer | Package |
 | --- | --- | --- | --- |
@@ -8,6 +8,7 @@ Each `vX.Y.Z` tag publishes a [release](https://github.com/JyuHo/emulationstatio
 | Fedora 44+ | x86_64 | OpenGL 3.3 | `emulationstation-re-<version>-1.x86_64.rpm` |
 | Debian trixie / Armbian | amd64 | OpenGL 3.3 | `emulationstation-re_<version>_amd64.deb` |
 | Debian trixie / Armbian | arm64 | OpenGL ES 3.x | `emulationstation-re_<version>_arm64.deb` |
+| Windows 10/11 | x86_64 | OpenGL 3.3 | `EmulationStation-RE-<version>-setup.exe` |
 
 **Updates & downloads > Update channel** chooses the versions that ES offers: **Stable** for the latest *full* release, **Beta** for the newest version, pre-releases included. If you choose **Stable** while you have a pre-release that is newer than the latest full release, ES offers to go back to that release.
 
@@ -21,12 +22,21 @@ The Fedora package is built on Fedora 44 and needs Fedora 44 or newer (a derivat
 
 The packages also install a desktop entry and icon, so ES-RE appears in the applications menu.
 
+On Windows, run `EmulationStation-RE-<version>-setup.exe`. It installs everything in `C:\ES-RE` without
+administrator rights; the installer lets you choose another folder and the folders of the games, BIOS and
+saves. Emulators, games and settings stay in that folder. The installer also offers Microsoft Visual C++ when
+it is missing.
+
 When ES was installed from one of these packages, **Updates & downloads > Check for updates**
 compares it with the latest release of the chosen channel (its `latest.json`) and installs the new package:
 `es-re-update` (in `<libexecdir>/emulationstation-re`) downloads it, checks it against the
 release's `SHA256SUMS` and installs it with pacman, dnf or apt, run as root by `pkexec`. Its polkit
 policy lets the active local session do this without a password; it needs `curl` and `pkexec`
 (package `polkit` on Arch and Fedora, `pkexec` on Debian).
+
+On Windows installed by its installer, the same menu downloads the new setup from `latest.json`, checks its
+SHA-256, closes EmulationStation and runs the installer silently in the same folder. The installer keeps the
+settings, games, BIOS, saves, emulators and themes, and EmulationStation starts again by itself.
 
 ES also looks at `latest.json` by itself, 10 seconds after it starts and then once a day: when a
 newer version is out, a small notification shows in the top right corner, and nothing shows

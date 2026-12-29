@@ -68,9 +68,8 @@ namespace OldRectangle
 
 			const bool hasFill = (mColor & 0xFFu) != 0u;
 			const bool hasBorder = mBorderSize > 0.0f && (mBorderColor & 0xFFu) != 0u;
-			const bool useShader = screen.hasShaders &&
-			    (mRoundCorners != 0.0f || mInnerShadowSize > 0.0f || mOuterShadowSize > 0.0f ||
-			        mGradient || hasBorder);
+			const bool useShader = mRoundCorners != 0.0f || mInnerShadowSize > 0.0f || mOuterShadowSize > 0.0f ||
+			    mGradient || hasBorder;
 
 			if (!hasFill && !hasBorder)
 			{
