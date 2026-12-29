@@ -13,7 +13,7 @@ public:
 	std::vector<HelpPrompt> getHelpPrompts() override;
 
   protected:
-	GuiRetroAchievements(Window* window, RetroAchievementInfo ra);
+	GuiRetroAchievements(Window* window, const RetroAchievementInfo& ra);
 };
 
 #define RETROACHIEVEMENTS_SOFTCORE_COLOR 0x0B71C1FF
