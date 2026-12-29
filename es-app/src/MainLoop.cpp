@@ -6,6 +6,7 @@
 #include "ApiSystem.h"
 #include "AudioManager.h"
 #include "CollectionSystemManager.h"
+#include "ControllerMotion.h"
 #include "InputManager.h"
 #include "LocaleES.h"
 #include "Log.h"
@@ -131,6 +132,7 @@ void runMainLoop(Window& window, SystemScreenSaver& screensaver)
 		if (deltaTime < 0)
 			deltaTime = 1000;
 
+		TRYCATCH("ControllerMotion::update", ControllerMotion::getInstance()->update())
 		TRYCATCH("Window.update", window.update(deltaTime))
 
 		// Walk the frame once without the GPU and only draw it when it differs from the one on screen
