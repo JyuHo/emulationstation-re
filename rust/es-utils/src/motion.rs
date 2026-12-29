@@ -149,6 +149,144 @@ pub fn tilt(calibration: &Calibration, sample: &Sample) -> Option<Tilt> {
     })
 }
 
+/// The directions of the tilt navigation, as the C interface numbers them.
+pub const TILT_UP: i32 = 1;
+pub const TILT_DOWN: i32 = 2;
+pub const TILT_LEFT: i32 = 3;
+pub const TILT_RIGHT: i32 = 4;
+
+/// What the menus do when the pad tilts.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TiltSettings {
+    /// Degrees needed to start moving in a direction.
+    pub deadzone: f32,
+    /// Degrees under which a direction that moves stops.
+    pub release: f32,
+    /// Milliseconds before a direction moves again.
+    pub initial_delay: i32,
+    /// Milliseconds between two moves while the pad stays tilted.
+    pub repeat: i32,
+}
+
+/// The rows of the settings that name a sensitivity and a speed.
+pub fn tilt_settings(sensitivity: &[u8], speed: &[u8]) -> TiltSettings {
+    let (deadzone, release) = match sensitivity {
+        b"low" => (16.0, 11.0),
+        b"high" => (6.0, 4.0),
+        _ => (10.0, 7.0),
+    };
+    let (initial_delay, repeat) = match speed {
+        b"slow" => (600, 300),
+        b"fast" => (180, 90),
+        _ => (350, 160),
+    };
+    TiltSettings {
+        deadzone,
+        release,
+        initial_delay,
+        repeat,
+    }
+}
+
+/// The input events that the tilt navigation asks to send: a release, a press, or both when the direction changes.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[repr(C)]
+pub struct TiltEvents {
+    pub release: i32,
+    pub press: i32,
+}
+
+/// The direction that the menu has while the pad is tilted. A direction is pressed once, then again after the
+/// initial delay and every repeat interval, and released when the pad comes back to its centre.
+#[derive(Default)]
+pub struct TiltNavigator {
+    held: i32,
+    timer: i32,
+}
+
+impl TiltNavigator {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Forgets the direction that was held, and gives it so that the caller can release it.
+    pub fn reset(&mut self) -> i32 {
+        std::mem::take(&mut self.held)
+    }
+
+    fn threshold(&self, direction: i32, settings: TiltSettings) -> f32 {
+        if self.held == direction {
+            settings.release
+        } else {
+            settings.deadzone
+        }
+    }
+
+    fn direction(&self, tilt: Tilt, settings: TiltSettings) -> i32 {
+        let x = if tilt.right >= self.threshold(TILT_RIGHT, settings) {
+            Some(TILT_RIGHT)
+        } else if tilt.right <= -self.threshold(TILT_LEFT, settings) {
+            Some(TILT_LEFT)
+        } else {
+            None
+        };
+        let y = if tilt.down >= self.threshold(TILT_DOWN, settings) {
+            Some(TILT_DOWN)
+        } else if tilt.down <= -self.threshold(TILT_UP, settings) {
+            Some(TILT_UP)
+        } else {
+            None
+        };
+        match (x, y) {
+            (Some(right), Some(_)) if tilt.right.abs() >= tilt.down.abs() => right,
+            (Some(_), Some(down)) => down,
+            (Some(right), None) => right,
+            (None, Some(down)) => down,
+            (None, None) => 0,
+        }
+    }
+
+    /// One step of the navigation. `delta` is in milliseconds.
+    pub fn update(
+        &mut self,
+        delta: i32,
+        tilt: Option<Tilt>,
+        settings: TiltSettings,
+        enabled: bool,
+    ) -> TiltEvents {
+        let desired = if enabled {
+            tilt.map_or(0, |tilt| self.direction(tilt, settings))
+        } else {
+            0
+        };
+        if desired != self.held {
+            let events = TiltEvents {
+                release: self.held,
+                press: desired,
+            };
+            self.held = desired;
+            self.timer = if desired != 0 {
+                settings.initial_delay
+            } else {
+                0
+            };
+            return events;
+        }
+        if self.held == 0 {
+            return TiltEvents::default();
+        }
+        self.timer -= delta.max(0);
+        if self.timer <= 0 {
+            self.timer = settings.repeat.max(1);
+            return TiltEvents {
+                release: 0,
+                press: self.held,
+            };
+        }
+        TiltEvents::default()
+    }
+}
+
 /// The family of reports of a controller that has motion sensors.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
@@ -523,6 +661,133 @@ mod tests {
         let tilt = super::tilt(&neutral, &down).unwrap();
         assert!(close(tilt.right, 0.0) && close(tilt.down, 30.0));
         assert!(super::tilt(&Calibration::default(), &flat).is_none());
+    }
+
+    #[test]
+    fn tilt_navigation() {
+        let settings = tilt_settings(b"normal", b"normal");
+        assert_eq!(settings.deadzone, 10.0);
+        assert_eq!(tilt_settings(b"low", b"slow").deadzone, 16.0);
+        assert_eq!(tilt_settings(b"high", b"fast").repeat, 90);
+
+        let mut nav = TiltNavigator::new();
+        let right = Some(Tilt {
+            right: 20.0,
+            down: 0.0,
+        });
+        let press = |nav: &mut TiltNavigator, delta, tilt, enabled| {
+            nav.update(delta, tilt, settings, enabled)
+        };
+        assert_eq!(
+            press(&mut nav, 16, right, true),
+            TiltEvents {
+                release: 0,
+                press: TILT_RIGHT
+            }
+        );
+        // The first repeat waits for the delay, the next ones for the interval.
+        assert_eq!(press(&mut nav, 300, right, true), TiltEvents::default());
+        assert_eq!(
+            press(&mut nav, 50, right, true),
+            TiltEvents {
+                release: 0,
+                press: TILT_RIGHT
+            }
+        );
+        assert_eq!(
+            press(&mut nav, 160, right, true),
+            TiltEvents {
+                release: 0,
+                press: TILT_RIGHT
+            }
+        );
+        // Hysteresis keeps the direction until the release threshold.
+        assert_eq!(
+            press(
+                &mut nav,
+                16,
+                Some(Tilt {
+                    right: 8.0,
+                    down: 0.0
+                }),
+                true
+            ),
+            TiltEvents::default()
+        );
+        assert_eq!(
+            press(
+                &mut nav,
+                16,
+                Some(Tilt {
+                    right: 5.0,
+                    down: 0.0
+                }),
+                true
+            ),
+            TiltEvents {
+                release: TILT_RIGHT,
+                press: 0
+            }
+        );
+        // Changing the direction releases the old one and presses the new one.
+        assert_eq!(
+            press(
+                &mut nav,
+                16,
+                Some(Tilt {
+                    right: 20.0,
+                    down: 15.0
+                }),
+                true
+            ),
+            TiltEvents {
+                release: 0,
+                press: TILT_RIGHT
+            }
+        );
+        assert_eq!(
+            press(
+                &mut nav,
+                16,
+                Some(Tilt {
+                    right: 12.0,
+                    down: 20.0
+                }),
+                true
+            ),
+            TiltEvents {
+                release: TILT_RIGHT,
+                press: TILT_DOWN
+            }
+        );
+        // Disabling the navigation releases the held direction.
+        assert_eq!(
+            press(&mut nav, 16, None, false),
+            TiltEvents {
+                release: TILT_DOWN,
+                press: 0
+            }
+        );
+        assert_eq!(press(&mut nav, 16, None, false), TiltEvents::default());
+        // A direction that is released by reset is given back once.
+        assert_eq!(
+            press(
+                &mut nav,
+                16,
+                Some(Tilt {
+                    right: 0.0,
+                    down: -20.0
+                }),
+                true
+            )
+            .press,
+            TILT_UP
+        );
+        let mut other = TiltNavigator::new();
+        other.update(16, right, settings, true);
+        assert_eq!(other.reset(), TILT_RIGHT);
+        assert_eq!(other.reset(), 0);
+        assert_eq!(press(&mut nav, 16, None, true).release, TILT_UP);
     }
 
     #[test]
