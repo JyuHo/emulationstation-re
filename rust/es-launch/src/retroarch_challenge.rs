@@ -7,7 +7,7 @@
 //! reads the score. The files of the player do not change.
 
 use crate::cores::Core;
-use crate::files::write;
+use crate::files::{write, At};
 use crate::launch::{bytes, path, Challenge, Launch, Netplay, Settings};
 use crate::retroarch_config::Config;
 use std::fs;
@@ -133,10 +133,10 @@ fn set_match(netplay: &Netplay, config: &mut Config) {
 
 /// Gives the file that `RetroArch` must read last
 pub fn write_files(launch: &Launch, core: &Core, challenge: &Challenge) -> io::Result<PathBuf> {
-    let folder = launch.paths.configs.join("retroarch/challenge");
-    let saves = launch.paths.saves.join(challenge.folder);
-    let saves = saves.join(path(launch.system_name));
-    let options_file = folder.join("core-options.cfg");
+    let folder = launch.paths.configs.at("retroarch/challenge");
+    let saves = launch.paths.saves.at(challenge.folder);
+    let saves = saves.at(path(launch.system_name));
+    let options_file = folder.at("core-options.cfg");
 
     let mut config = Config::default();
     lock(&mut config);
@@ -156,7 +156,7 @@ pub fn write_files(launch: &Launch, core: &Core, challenge: &Challenge) -> io::R
     fs::create_dir_all(&folder)?;
     let options = options(launch, core, challenge);
     write(&options_file, &options.to_text())?;
-    let file = folder.join("challenge.cfg");
+    let file = folder.at("challenge.cfg");
     write(&file, &config.to_text())?;
     Ok(file)
 }

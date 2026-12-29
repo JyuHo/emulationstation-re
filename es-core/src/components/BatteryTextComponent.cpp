@@ -1,59 +1,58 @@
-// Battery level as text for the status bar. The component listens to the
-// battery watcher and re-reads the platform battery information when it
-// changes; it hides itself when the platform reports no battery or when the
-// ShowBattery setting is not "text". The label is the percentage reported by
-// the platform. Resizing the text keeps the width the theme gave the
-// component, so a value changing from 9% to 100% does not shift the
-// neighbouring indicators.
-
 #include "components/BatteryTextComponent.h"
+
 #include "Settings.h"
-#include <time.h>
+#include "es_rust_status_icons.h"
+#include "utils/Platform.h"
+#include "utils/RustText.h"
 #include "watchers/BatteryLevelWatcher.h"
 
-#define UPDATE_NETWORK_DELAY	2000
+namespace
+{
+	EsBatteryInfo view(const Utils::Platform::BatteryInformation& info)
+	{
+		return { info.hasBattery, info.level, info.isCharging };
+	}
 
-BatteryTextComponent::BatteryTextComponent(Window* window) : TextComponent(window), mDirty(true)
-{		
-	mBatteryInfo = Utils::Platform::BatteryInformation();
+	EsBatteryInfo queryBattery()
+	{
+		return view(Utils::Platform::queryBatteryInformation());
+	}
+}   // namespace
 
+BatteryTextComponent::BatteryTextComponent(Window* window)
+    : TextComponent(window), mState(es_battery_text_new())
+{
 	WatchersManager::getInstance()->RegisterNotify(this);
 
 	BatteryLevelWatcher* watcher = WatchersManager::GetComponent<BatteryLevelWatcher>();
 	if (watcher != nullptr)
-		mBatteryInfo = watcher->getBatteryInfo();
+		es_battery_text_set_battery(mState, view(watcher->getBatteryInfo()));
 }
 
 BatteryTextComponent::~BatteryTextComponent()
 {
 	WatchersManager::getInstance()->UnregisterNotify(this);
+	es_battery_text_free(mState);
 }
 
 void BatteryTextComponent::OnWatcherChanged(IWatcher* component)
 {
 	BatteryLevelWatcher* watcher = dynamic_cast<BatteryLevelWatcher*>(component);
 	if (watcher != nullptr)
-	{
-		mBatteryInfo = watcher->getBatteryInfo();
-		mDirty = true;
-	}
+		es_battery_text_set_battery(mState, view(watcher->getBatteryInfo()));
 }
 
 void BatteryTextComponent::update(int deltaTime)
 {
 	TextComponent::update(deltaTime);
-		
-	if (!mDirty)
+
+	EsBatteryTextUpdate update = {};
+	std::string batteryText;
+	es_battery_text_update(mState, Utils::RustText::view(Settings::getInstance()->getString("ShowBattery")), queryBattery, &update, &batteryText, Utils::RustText::append);
+	if (!update.updated)
 		return;
-	
-	if (Settings::getInstance()->getString("ShowBattery") != "text")
-		mBatteryInfo.hasBattery = false;
-	else 
-		mBatteryInfo = Utils::Platform::queryBatteryInformation();
 
-	setVisible(mBatteryInfo.hasBattery && mBatteryInfo.level >= 0);
-
-	auto batteryText = std::to_string(mBatteryInfo.level) + "%";
+	setVisible(update.visible);
 
 	float sx = mSize.x();
 
@@ -67,6 +66,4 @@ void BatteryTextComponent::update(int deltaTime)
 		mSize.x() = sx;
 		setSize(sz);
 	}
-
-	mDirty = false;
 }

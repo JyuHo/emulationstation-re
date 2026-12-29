@@ -6,8 +6,8 @@ use es_utils::challenge::{read, Challenge, Period};
 use es_utils::challenge_history::{add, entries, mark_sent, now, rivals};
 use es_utils::challenge_run::Goal;
 use es_utils::challenge_watch::{free_port, Messages, Watch};
+use es_utils::os::OsStrExt;
 use std::ffi::{c_void, OsStr};
-use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 
 /// `add` receives each right definition, that C++ closes with `es_challenge_close`, and `error` why the others are wrong.

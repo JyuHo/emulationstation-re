@@ -69,17 +69,10 @@ pub extern "C" fn es_systems_visible(
     systems.len()
 }
 
-/// Gives the systems around this one, the closest ones last, and whether they are next to it.
+/// Gives the systems around this one, the closest ones last.
 #[no_mangle]
-pub extern "C" fn es_systems_neighbours(
-    cursor: i32,
-    count: i32,
-    out: &mut [i32; 5],
-    is_next: &mut [bool; 5],
-) {
-    let systems = system_view::neighbours(cursor, count);
-    *out = systems.map(|(system, _)| system);
-    *is_next = systems.map(|(_, is_next)| is_next);
+pub extern "C" fn es_systems_neighbours(cursor: i32, count: i32, out: &mut [i32; 5]) {
+    *out = system_view::neighbours(cursor, count);
 }
 
 /// The first system of the next group, or of the one before.

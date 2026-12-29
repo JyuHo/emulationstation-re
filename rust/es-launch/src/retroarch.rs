@@ -11,10 +11,13 @@
 //! The options "retroarch.<key>" and "retroarchcore.<key>" of ES are copied as they are in the first two.
 
 use crate::cores::{self, Core};
-use crate::files::{name, parent, write};
+use crate::files::{name, parent, write, At};
 use crate::launch::{bytes, path, Command, Error, Launch, Reason, CATALOG_OR_PACKAGE};
 use crate::retroarch_config::Config;
-use crate::{program, retroarch_challenge, retroarch_pads, retroarch_session, retroarch_video};
+use crate::{
+    program, retroarch_challenge, retroarch_pads, retroarch_session, retroarch_video, sdl_mapping,
+};
+use std::env::consts::DLL_SUFFIX;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -30,7 +33,7 @@ const CORE_FOLDERS: [&str; 5] = [
 
 /// The first of these folders that has the file
 pub fn find_file(name: &[u8], folders: &[&Path]) -> Option<PathBuf> {
-    let mut files = folders.iter().map(|folder| folder.join(path(name)));
+    let mut files = folders.iter().map(|folder| folder.at(path(name)));
     files.find(|file| file.is_file())
 }
 
@@ -38,7 +41,7 @@ pub fn find_file(name: &[u8], folders: &[&Path]) -> Option<PathBuf> {
 pub fn library(core: &[u8]) -> Vec<u8> {
     let dash = |c: &u8| if *c == b'-' { b'_' } else { *c };
     let name: Vec<u8> = core.iter().map(dash).collect();
-    [&name, &b"_libretro.so"[..]].concat()
+    [&name, &b"_libretro"[..], DLL_SUFFIX.as_bytes()].concat()
 }
 
 /// The library of the core: in the folders of `ES_LIBRETRO_CORES_DIR`, then in those of ES, of the player and of the
@@ -49,11 +52,11 @@ pub fn find_core(
     library: &[u8],
 ) -> Option<PathBuf> {
     let chosen = variable("ES_LIBRETRO_CORES_DIR").unwrap_or_default();
-    let chosen = chosen.split(|c| *c == b':').map(path);
+    let chosen = chosen.split(|c| *c == program::PATH_SEPARATOR).map(path);
     let config = variable("XDG_CONFIG_HOME").filter(|folder| folder.starts_with(b"/"));
     let config = config.map(|folder| path(&folder).into());
-    let config = config.or_else(|| Some(path(&variable("HOME")?).join(".config")));
-    let own = config.map(|folder: PathBuf| folder.join("retroarch/cores"));
+    let config = config.or_else(|| Some(path(&variable("HOME")?).at(".config")));
+    let own = config.map(|folder: PathBuf| folder.at("retroarch/cores"));
 
     let folders = chosen
         .chain([cores])
@@ -66,9 +69,9 @@ pub fn find_core(
 
 fn set_paths(launch: &Launch, config: &mut Config, cores: &Path) {
     let paths = &launch.paths;
-    let folder = paths.configs.join("retroarch");
-    let saves = paths.saves.join(path(launch.system_name));
-    let cache = paths.cache.join("retroarch");
+    let folder = paths.configs.at("retroarch");
+    let saves = paths.saves.at(path(launch.system_name));
+    let cache = paths.cache.at("retroarch");
     for folder in [&saves, paths.screenshots, &cache] {
         // without them, RetroArch says it by itself
         let _ = fs::create_dir_all(folder);
@@ -76,7 +79,7 @@ fn set_paths(launch: &Launch, config: &mut Config, cores: &Path) {
     for (key, value) in [
         (
             "core_options_path",
-            &*folder.join("retroarch-core-options.cfg"),
+            &*folder.at("retroarch-core-options.cfg"),
         ),
         ("system_directory", paths.bios),
         ("savefile_directory", &saves),
@@ -88,7 +91,7 @@ fn set_paths(launch: &Launch, config: &mut Config, cores: &Path) {
         config.set(key, bytes(value));
     }
     // what describes the cores: ES has it for all those that it installs
-    let info = paths.cores.join("info");
+    let info = paths.cores.at("info");
     let has_cores = !paths.cores.as_os_str().is_empty();
     let info = [
         (has_cores, &*info),
@@ -141,8 +144,8 @@ fn write_files(launch: &Launch, core: &Core, cores: &Path, files: [&Path; 2]) ->
 fn own_files(launch: &Launch, folder: &Path) -> Vec<PathBuf> {
     let system = launch.system_name;
     let file = |name: &[u8]| path(&[name, b".cfg"].concat()).to_path_buf();
-    let of_game = folder.join(path(system)).join(file(name(launch.rom)));
-    let files = [folder.join(file(system)), of_game];
+    let of_game = folder.at(path(system)).at(file(name(launch.rom)));
+    let files = [folder.at(file(system)), of_game];
     files.into_iter().filter(|file| file.is_file()).collect()
 }
 
@@ -166,7 +169,7 @@ pub fn start(launch: &Launch) -> Result<Command, Error> {
         })?;
 
     let paths = &launch.paths;
-    let folder = &paths.configs.join("retroarch");
+    let folder = &paths.configs.at("retroarch");
     let mut shared = vec![
         folder,
         paths.saves,
@@ -183,11 +186,15 @@ pub fn start(launch: &Launch) -> Result<Command, Error> {
         .ok_or_else(|| Error::missing("RetroArch", CATALOG_OR_PACKAGE))?;
 
     let core = cores::find(launch.core);
-    let config = folder.join("retroarch.cfg");
-    let options = folder.join("retroarch-core-options.cfg");
+    let config = folder.at("retroarch.cfg");
+    let options = folder.at("retroarch-core-options.cfg");
     write_files(launch, core, parent(&file), [&config, &options])
         .map_err(|error| Error::cannot_write("RetroArch", &error))?;
 
+    let lines = sdl_mapping::lines(&launch.pads);
+    if cfg!(windows) && !lines.is_empty() {
+        command.set_variable("SDL_GAMECONTROLLERCONFIG", &lines);
+    }
     command.add([b"-L", bytes(&file), b"--config", bytes(&config)]);
     let mut added = own_files(launch, folder);
     if let Some(challenge) = &launch.challenge {

@@ -8,7 +8,7 @@
 #include <memory>
 #include <string>
 
-class X11BezelOverlay;
+class BezelOverlay;
 
 // Draws a decoration over a standalone emulator once its window has had time to appear.
 // Wayland uses the es-bezel-overlay helper (wlr-layer-shell); X11 uses an in-process override
@@ -43,7 +43,7 @@ class GameBezel
 	void fallBackToX11();
 
 	std::filesystem::path mImage;
-	std::unique_ptr<X11BezelOverlay> mOverlay;
+	std::unique_ptr<BezelOverlay> mOverlay;
 	std::chrono::steady_clock::time_point mStart;
 	int mHelperPid = -1;
 	Backend mBackend = Backend::None;

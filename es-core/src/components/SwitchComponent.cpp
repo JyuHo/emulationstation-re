@@ -1,51 +1,47 @@
-#include "SwitchComponent.h"
-#include "es_rust.h"
+#include "components/SwitchComponent.h"
 
+#include "es_rust_controls.h"
 #include "resources/Font.h"
+#include "resources/ResourceManager.h"
+#include "resources/TextureResource.h"
+#include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
+#include "InputConfig.h"
 #include "LocaleES.h"
 #include "TextToSpeech.h"
+#include "ThemeData.h"
 
-// On/off toggle that can carry a third "auto" value. OK cycles auto -> on ->
-// off when auto is available, while left/right stop at the corresponding end
-// of that cycle. The image is mirrored in right-to-left locales except when it
-// shows the auto label.
-SwitchComponent::SwitchComponent(Window* window, bool state, bool hasAuto, bool autoState) : GuiComponent(window), mImage(window), mState(state), mInitialState(state), mHasAuto(hasAuto), mAutoState(autoState), mInitialAutoState(autoState)
+SwitchComponent::SwitchComponent(Window* window, bool state, bool hasAuto, bool autoState)
+    : RustComponent(window)
 {
-	float height = Font::get(FONT_SIZE_MEDIUM)->getLetterHeight();
+	const auto theme = ThemeData::getMenuTheme();
+	const auto picture = [](const std::string& path)
+	{
+		const std::string file = Utils::FileSystem::getCanonicalPath(path);
+		return ResourceManager::getInstance()->fileExists(file) ? file : "";
+	};
+	const std::string on = picture(theme->Icons.on);
+	const std::string off = picture(theme->Icons.off);
+	const std::string automatic = picture(theme->Icons.onoffauto);
 
-	auto menuTheme = ThemeData::getMenuTheme();
-	if (menuTheme->Text.font != nullptr)
-		height = menuTheme->Text.font->getHeight(1.1f);
-
-	mImage.setImage((hasAuto && autoState) ? menuTheme->Icons.onoffauto : (state ? menuTheme->Icons.on : menuTheme->Icons.off));
-	mImage.setColorShift(menuTheme->Text.color);
-	mImage.setResize(0, height);
-	updateAutoImage();
-
-	mSize = mImage.getSize();
+	const auto font = theme->Text.font;
+	const float height = font != nullptr ? font->getHeight(1.1f) : Font::get(FONT_SIZE_MEDIUM)->getLetterHeight();
+	const EsSwitchLook look = { Utils::RustText::view(on), Utils::RustText::view(off), Utils::RustText::view(automatic), theme->Text.color, height, EsLocale::isRTL() };
+	es_switch_init(this->state(), TextureResource::all(), &look, { state, hasAuto, autoState });
+	Vector2f size;   // not in the state, that Rust changes meanwhile
+	es_switch_size(this->state(), &size.x());
+	mSize = size;
 }
 
 void SwitchComponent::setColor(unsigned int color)
 {
-	mImage.setColorShift(color);
-}
-
-void SwitchComponent::onOpacityChanged()
-{
-	mImage.setOpacity(getOpacity());
+	es_switch_set_color(state(), color);
 }
 
 void SwitchComponent::onSizeChanged()
 {
 	GuiComponent::onSizeChanged();
-	mImage.setSize(mSize);
-}
-
-void SwitchComponent::updateAutoImage()
-{
-	// assume that the auto state is not flippable (text by default), and that true/false are flippable
-	if (EsLocale::isRTL())
-		mImage.setFlipX(!(mHasAuto && mAutoState));   // don't flip when it is auto text
+	es_switch_fit(state());
 }
 
 bool SwitchComponent::input(InputConfig* config, Input input)
@@ -63,112 +59,86 @@ bool SwitchComponent::input(InputConfig* config, Input input)
 	else
 		return false;
 
-	EsSwitch now = { mState, mHasAuto, mAutoState };
-	if (es_switch_press(&now, press))
-	{
-		mState = now.isOn;
-		mAutoState = now.isAuto;
-		updateAutoImage();
-		onStateChanged();
-		sayState();
-		return true;
-	}
+	if (!es_switch_press(state(), press))
+		return false;
 
-	return false;
-}
-
-void SwitchComponent::render(const Transform4x4f& parentTrans)
-{
-	Transform4x4f trans = parentTrans * getTransform();
-
-	mImage.render(trans);
-
-	renderChildren(trans);
+	onStateChanged();
+	sayState();
+	return true;
 }
 
 bool SwitchComponent::getState() const
 {
-	return mState;
+	return es_switch_get(state()).isOn;
 }
 
-void SwitchComponent::setState(bool state)
+void SwitchComponent::setState(bool isOn)
 {
-	mState = state;
-	mInitialState = mState;
+	es_switch_start(state(), isOn);
 	onStateChanged();
 }
 
 std::string SwitchComponent::getValue() const
 {
-	if (mHasAuto && mAutoState)
+	const EsSwitch now = es_switch_get(state());
+	if (now.hasAuto && now.isAuto)
 		return "auto";
-	return mState ? "true" : "false";
+	return now.isOn ? "true" : "false";
 }
 
-void SwitchComponent::setValue(const std::string& statestring)
+void SwitchComponent::setValue(const std::string& value)
 {
-	if (mHasAuto && statestring == "auto")
-	{
-		mAutoState = true;
-		updateAutoImage();
-	}
-	else
-	{
-		if (statestring == "true")
-		{
-			mState = true;
-		}
-		else
-		{
-			mState = false;
-		}
-	}
+	EsSwitch now = es_switch_get(state());
+	now.isAuto = now.hasAuto && value == "auto";
+	if (!now.isAuto)
+		now.isOn = value == "true";
+	es_switch_set(state(), now);
 	onStateChanged();
 }
 
 bool SwitchComponent::hasAuto() const
 {
-	return mHasAuto;
+	return es_switch_get(state()).hasAuto;
 }
 
 void SwitchComponent::setHasAuto(bool hasAuto)
 {
-	mHasAuto = hasAuto;
-	updateAutoImage();
+	EsSwitch now = es_switch_get(state());
+	now.hasAuto = hasAuto;
+	es_switch_set(state(), now);
 }
 
 bool SwitchComponent::getAutoState() const
 {
-	return mAutoState;
+	return es_switch_get(state()).isAuto;
 }
 
-void SwitchComponent::setAutoState(bool bAuto)
+void SwitchComponent::setAutoState(bool isAuto)
 {
-	mAutoState = bAuto;
+	EsSwitch now = es_switch_get(state());
+	now.isAuto = isAuto;
+	es_switch_set(state(), now);
 }
 
-void SwitchComponent::sayState()
+void SwitchComponent::sayState() const
 {
-	TextToSpeech::getInstance()->say((mHasAuto && mAutoState) ? _("AUTO") : (mState ? _("ENABLED") : _("DISABLED")));
+	const EsSwitch now = es_switch_get(state());
+	const auto choice = now.isOn ? _("ENABLED") : _("DISABLED");
+	TextToSpeech::getInstance()->say(now.hasAuto && now.isAuto ? _("AUTO") : choice);
 }
 
-void SwitchComponent::onStateChanged()
+void SwitchComponent::onStateChanged() const
 {
-	auto theme = ThemeData::getMenuTheme();
-	mImage.setImage((mHasAuto && mAutoState) ? theme->Icons.onoffauto : (mState ? theme->Icons.on : theme->Icons.off));
-
 	if (mOnChangedCallback != nullptr)
 		mOnChangedCallback();
 }
 
 std::vector<HelpPrompt> SwitchComponent::getHelpPrompts()
 {
-	std::vector<HelpPrompt> prompts;
-	prompts.push_back(HelpPrompt(BUTTON_OK, _("CHANGE")));
-	return prompts;
+	return { HelpPrompt(BUTTON_OK, _("CHANGE")) };
 }
 
-bool SwitchComponent::changed()
+bool SwitchComponent::changed() const
 {
-	return mInitialState != mState || (mHasAuto && mInitialAutoState != mAutoState);
+	return es_switch_is_changed(state());
 }

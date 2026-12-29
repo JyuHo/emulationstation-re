@@ -13,7 +13,7 @@
 #include "romm/RommPlaySessions.h"
 #include "romm/RommSaves.h"
 #include "guis/GuiDetectDevice.h"
-#include "guis/GuiMsgBox.h"
+#include "utils/Environment.h"
 #include "utils/FileSystemUtil.h"
 #include "views/ViewController.h"
 #include "guis/GuiRenderDemo.h"
@@ -51,7 +51,7 @@
 #include "RetroAchievements.h"
 #include "TextToSpeech.h"
 #include "Paths.h"
-#include "resources/TextureData.h"
+#include "resources/PdfHandler.h"
 #include "Scripting.h"
 #include "watchers/WatchersManager.h"
 #include "HttpReq.h"
@@ -60,6 +60,10 @@
 #include "utils/ThreadPool.h"
 
 #include "MainInternal.h"
+#include "SystemStart.h"
+#if defined(_WIN32)
+#include "windows/WindowsLayout.h"
+#endif
 
 std::string gPlayVideo;
 int gPlayVideoDuration = 0;
@@ -69,8 +73,9 @@ bool enable_startup_game = true;
 
 int main(int argc, char* argv[])
 {
-	// Utils::MathExpr::performUnitTests();
+	SystemStart::prepare();
 
+	// Utils::MathExpr::performUnitTests();
 
 	// signal(SIGABRT, signalHandler);
 	signal(SIGFPE, signalHandler);
@@ -93,7 +98,7 @@ int main(int argc, char* argv[])
 		return 1;
 
 	// Launch commands refer to the home folder as ${ES_HOME} (the %HOME% tag): set it before any thread starts
-	setenv("ES_HOME", Paths::getHomePath().c_str(), 1);
+	Utils::setEnvironment("ES_HOME", Paths::getHomePath());
 
 	if (!gPlayVideo.empty())
 	{
@@ -105,6 +110,9 @@ int main(int argc, char* argv[])
 	Log::init();	
 
 	LOG(LogInfo) << "EmulationStation - v" << PROGRAM_VERSION_STRING << ", built " << PROGRAM_BUILT_STRING;
+#if defined(_WIN32)
+	WindowsLayout::logMigration();
+#endif
 
 	//always close the log on exit
 	atexit(&onExit);
@@ -138,7 +146,6 @@ int main(int argc, char* argv[])
 
 	// Threaded initializations
 	auto threadPool = new Utils::ThreadPool("main()", -3);
-	auto vlcInit = threadPool->queueWorkItem([] { VideoVlcComponent::init(); });
 	threadPool->queueWorkItem([] { ApiSystem::getInstance()->getIpAddress(); });
 	threadPool->queueWorkItem([]
 	    { MetaDataList::initMetadata(); });
@@ -156,6 +163,10 @@ int main(int argc, char* argv[])
 		LOG(LogError) << "Window failed to initialize!";
 		return 1;
 	}
+
+	// after the window: Windows loads one library at a time, and VLC has hundreds of them
+	auto vlcInit = threadPool->queueWorkItem([]
+	    { VideoVlcComponent::init(); });
 
 	Renderer::setWindowResizable(false);
 
@@ -175,16 +186,14 @@ int main(int argc, char* argv[])
 	InputConfig::AssignActionButtons();
 
 	if (ApiSystem::getInstance()->isScriptingSupported(ApiSystem::PDFEXTRACTION))
-		TextureData::PdfHandler = ApiSystem::getInstance();
-	
+		IPdfHandler::instance = ApiSystem::getInstance();
+
 	threadPool->waitAllExcept(vlcInit); // Wait for what's necessary for loadSystemConfigFile
 
 	std::string errorMsg;
 	if (!loadSystemConfigFile(splashScreen && splashScreenProgress ? &window : nullptr, errorMsg))
-	{
-		// we can't handle es_systems.cfg file problems inside ES itself, so display the error message then quit
-		window.pushGui(new GuiMsgBox(&window, errorMsg, _("QUIT"), [] { Utils::Platform::quitES(); }));
-	}
+		showNoGames(&window, errorMsg);
+	askAbsentFolders(window);
 
 	// MameNames parses ~53k arcade entries. Only libraries with an arcade or Neo Geo
 	// system need them during startup; other systems let getInstance() initialise it
@@ -235,7 +244,13 @@ int main(int argc, char* argv[])
 		ViewController::get()->goToStart(true);
 	}
 
+#if defined(_WIN32)
+	// the first time, Windows checks VLC for a long while: the window still has to answer
+	threadPool->wait([]
+	    { SDL_PumpEvents(); }, 5);
+#else
 	threadPool->wait();
+#endif
 	delete threadPool;
 
 	window.closeSplashScreen();

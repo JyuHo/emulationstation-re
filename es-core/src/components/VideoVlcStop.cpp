@@ -51,7 +51,7 @@ void VideoVlcComponent::stopVideo()
 	}
 
 	if (mIsTopWindow)   // Release texture memory -> except if mDisable by topWindow ( ex: menu was poped )
-		mTexture = nullptr;
+		setTexture(nullptr);
 
 	AudioManager::setVideoPlaying(false);
 }

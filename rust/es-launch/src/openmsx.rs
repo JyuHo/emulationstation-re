@@ -9,7 +9,7 @@
 //! What a game is comes from its extension, or from that of the first file it knows in a `.zip`. A `.openmsx` file
 //! has the names of two cartridges or two disks.
 
-use crate::files::{parent, split_name, write};
+use crate::files::{parent, split_name, write, At};
 use crate::gamepad::Kind;
 use crate::launch::{bytes, path, Command, Error, Launch, Pad, Reason};
 use crate::program;
@@ -66,7 +66,7 @@ fn pair(rom: &Path) -> Option<[PathBuf; 2]> {
     let list = fs::read(rom).unwrap_or_default();
     let names = list.split(|c| *c == b'\n').map(trim);
     let mut names = names.filter(|name| !name.is_empty());
-    let mut next = || Some(parent(rom).join(path(names.next()?)));
+    let mut next = || Some(parent(rom).at(path(names.next()?)));
     Some([next()?, next()?])
 }
 
@@ -143,7 +143,7 @@ fn script(launch: &Launch) -> Vec<u8> {
         out.extend(pieces.concat());
         out.push(b'\n');
     };
-    let folder = |name: &str| word(&launch.paths.bios.join(name));
+    let folder = |name: &str| word(&launch.paths.bios.at(name));
 
     line(&[b"# Written by ES at each launch"]);
     let system = folder("Machines");
@@ -171,7 +171,7 @@ fn script(launch: &Launch) -> Vec<u8> {
     let is_fast = settings.is_on("openmsx_loading", true);
     line(&[b"set fullspeedwhenloading ", on(is_fast)]);
     line(&[b"bind F6 \"cycle videosource\""]);
-    let screenshots = word(&launch.paths.screenshots.join("openmsx"));
+    let screenshots = word(&launch.paths.screenshots.at("openmsx"));
     line(&[
         b"bind F5 {screenshot [utils::get_next_numbered_filename ",
         &screenshots,
@@ -187,18 +187,18 @@ fn script(launch: &Launch) -> Vec<u8> {
 }
 
 fn write_files(launch: &Launch, file: &Path) -> io::Result<()> {
-    fs::create_dir_all(launch.paths.screenshots.join("openmsx"))?;
+    fs::create_dir_all(launch.paths.screenshots.at("openmsx"))?;
     write(file, &script(launch))
 }
 
 pub fn start(launch: &Launch) -> Result<Command, Error> {
     let paths = &launch.paths;
-    let home = &paths.configs.join("openmsx");
+    let home = &paths.configs.at("openmsx");
     let shared = [home, paths.bios, paths.screenshots, parent(launch.rom)];
     let source = "from the emulator catalog or your package manager (openmsx)";
     let mut command = program::command(launch, "openmsx", &["openmsx"], &shared)
         .ok_or_else(|| Error::missing("openMSX", source))?;
-    let file = &home.join("es-launch.tcl");
+    let file = &home.at("es-launch.tcl");
     write_files(launch, file).map_err(|error| {
         let message = format!("Cannot write the openMSX script: {error}");
         Error::new(Reason::InvalidConfiguration, message)

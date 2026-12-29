@@ -2,25 +2,28 @@
 #ifndef ES_APP_SERVICES_HTTP_SERVER_THREAD_INTERNAL_H
 #define ES_APP_SERVICES_HTTP_SERVER_THREAD_INTERNAL_H
 
-#include "HttpServerThread.h"
+#include "services/WebAnswer.h"
 
 #include <string>
 
-namespace httplib
+class Window;
+
+struct WebRequest
 {
-	struct Request;
-	struct Response;
-}   // namespace httplib
+	EsWebPage page;
+	std::string system;
+	std::string game;
+	std::string media;
+	std::string body;
+	std::string contentType;
+	bool wantsPaths;   // the medias by their place on the disk
+};
 
-// Route groups of the embedded web server: each file registers the routes of one area, and run()
-// calls them in the order that keeps the catch-all resource route last.
-bool isAllowed(const httplib::Request& req, httplib::Response& res);
-
-void registerHomeRoutes(httplib::Server* server);
-void registerSystemRoutes(httplib::Server* server, Window* window);
-void registerGameRoutes(httplib::Server* server, Window* window);
-void registerActionRoutes(httplib::Server* server, Window* window);
-void registerGamelistRoutes(httplib::Server* server, Window* window);
-void registerResourceRoutes(httplib::Server* server);
+// Each file answers the pages of one area, and gives false for the others. Every page is asked by a thread of the
+// server: what touches the screen is posted to the main one.
+bool answerSystemPage(const WebRequest& request, WebAnswer& answer, Window* window);
+bool answerGamePage(const WebRequest& request, WebAnswer& answer, Window* window);
+bool answerActionPage(const WebRequest& request, WebAnswer& answer, Window* window);
+bool answerGamelistPage(const WebRequest& request, WebAnswer& answer, Window* window);
 
 #endif   // ES_APP_SERVICES_HTTP_SERVER_THREAD_INTERNAL_H

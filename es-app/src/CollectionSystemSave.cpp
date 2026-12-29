@@ -4,6 +4,7 @@
 
 #include "FileData.h"
 #include "Log.h"
+#include "GamesFolder.h"
 #include "Paths.h"
 #include "SystemData.h"
 #include "es_rust.h"
@@ -26,12 +27,12 @@ void CollectionSystemManager::saveCustomCollection(SystemData* sys)
 	if (!collection->second.needsSave)
 		return;
 
-	// The paths are relative to home: the collection can be used on another computer
 	std::string text;
 	for (FileData* game : sys->getRootFolder()->getChildren())
-		text += Utils::FileSystem::createRelativePath(game->getKey(), Paths::getRootPath(), true) + "\n";
+		text += GamesFolder::lineOfGame(game->getKey()) + "\n";
 
 	const std::string file = getCustomCollectionConfigPath(name);
+	text = GamesFolder::keepLost(file, text);
 	if (const int error = es_file_replace(Utils::RustText::view(file), Utils::RustText::view(text)))
 		LOG(LogError) << "Unable to save " << file << ": " << std::strerror(error);
 }

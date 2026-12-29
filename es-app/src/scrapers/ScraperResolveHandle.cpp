@@ -3,173 +3,84 @@
 #include "Log.h"
 #include "Settings.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 
-// metadata resolving stuff
+// The medias of a game are downloaded one after the other
 MDResolveHandle::MDResolveHandle(const ScraperSearchResult& result, const ScraperSearchParams& search)
-    : mResult(result)
+    : mResult(result), mPercent(-1)
 {
-	mPercent = -1;
-
 	if (!result.keptName.empty())
 		mResult.mdl.set(MetaDataId::Name, result.keptName);
 
-	bool overWriteMedias = Settings::getInstance()->getBool("ScrapeOverWrite") && search.overWriteMedias;
+	const bool overWriteMedias = Settings::getInstance()->getBool("ScrapeOverWrite") && search.overWriteMedias;
 
-	for (auto& url : result.urls)
+	for (const auto& [id, item] : result.urls)
 	{
-		if (url.second.url.empty())
+		if (item.url.empty())
 			continue;
 
-		if (!overWriteMedias && Utils::FileSystem::exists(search.game->getMetadata(url.first)))
+		const std::string current = search.game->getMetadata(id);
+		if (!overWriteMedias && Utils::FileSystem::exists(current))
 		{
-			mResult.mdl.set(url.first, search.game->getMetadata(url.first));
-			if (mResult.urls.find(url.first) != mResult.urls.cend())
-				mResult.urls[url.first].url = "";
-
+			setMedia(id, current);
 			continue;
 		}
 
-		bool resize = true;
-
-		std::string suffix = "image";
-		switch (url.first)
-		{
-		case MetaDataId::Video:
-			suffix = "video";
-			resize = false;
-			break;
-		case MetaDataId::FanArt:
-			suffix = "fanart";
-			resize = false;
-			break;
-		case MetaDataId::BoxBack:
-			suffix = "boxback";
-			resize = false;
-			break;
-		case MetaDataId::BoxArt:
-			suffix = "box";
-			resize = false;
-			break;
-		case MetaDataId::Wheel:
-			suffix = "wheel";
-			resize = false;
-			break;
-		case MetaDataId::TitleShot:
-			suffix = "titleshot";
-			break;
-		case MetaDataId::Manual:
-			suffix = "manual";
-			resize = false;
-			break;
-		case MetaDataId::Magazine:
-			suffix = "magazine";
-			resize = false;
-			break;
-		case MetaDataId::Map:
-			suffix = "map";
-			resize = false;
-			break;
-		case MetaDataId::Cartridge:
-			suffix = "cartridge";
-			break;
-		case MetaDataId::Bezel:
-			suffix = "bezel";
-			resize = false;
-			break;
-		default:
-			break;
-		}
-
-		auto ext = url.second.format;
-		if (ext.empty())
-			ext = Utils::FileSystem::getExtension(url.second.url);
-
-		std::string resourcePath = Scraper::getSaveAsPath(search.game, url.first, ext);
-
-		if (!overWriteMedias && Utils::FileSystem::exists(resourcePath))
-		{
-			mResult.mdl.set(url.first, resourcePath);
-			if (mResult.urls.find(url.first) != mResult.urls.cend())
-				mResult.urls[url.first].url = "";
-
-			continue;
-		}
-
-		mFuncs.push_back(std::make_unique<ResolvePair>(
-		    [this, url, resourcePath, resize]
-		    {
-			    return downloadImageAsync(url.second.url, resourcePath, resize);
-		    },
-		    [this, url](ImageDownloadHandle* result)
-		    {
-			    auto finalFile = result->getImageFileName();
-
-			    if (Utils::FileSystem::getFileSize(finalFile) > 0)
-				    mResult.mdl.set(url.first, finalFile);
-
-			    if (mResult.urls.find(url.first) != mResult.urls.cend())
-				    mResult.urls[url.first].url = "";
-		    },
-		    suffix, result.mdl.getName()));
+		const std::string extension = item.format.empty() ? Utils::FileSystem::getExtension(item.url) : item.format;
+		const std::string path = Scraper::getSaveAsPath(search.game, id, extension);
+		if (!overWriteMedias && Utils::FileSystem::exists(path))
+			setMedia(id, path);
+		else
+			mDownloads.push({ id, item.url, path });
 	}
 
-	auto it = mFuncs.cbegin();
-	if (it == mFuncs.cend())
+	start();
+}
+
+void MDResolveHandle::setMedia(MetaDataId id, const std::string& path)
+{
+	if (!path.empty())
+		mResult.mdl.set(id, path);
+	mResult.urls[id].url = "";
+}
+
+// Starts the first download that is left
+void MDResolveHandle::start()
+{
+	if (mDownloads.empty())
+	{
 		setStatus(ASYNC_DONE);
-	else
-	{
-		mSource = (*it)->source;
-		mCurrentItem = (*it)->name;
-		(*it)->Run();
+		return;
 	}
+
+	const Download& download = mDownloads.front();
+	const EsMediaPlace place = es_scraper_media_place(download.id);
+	const int width = place.isResized ? Settings::getInstance()->getInt("ScraperResizeWidth") : 0;
+	const int height = place.isResized ? Settings::getInstance()->getInt("ScraperResizeHeight") : 0;
+
+	LOG(LogDebug) << "MDResolveHandle : " << download.url << " -> " << download.path;
+	mCurrentItem = Utils::RustText::text(place.label);
+	mHandle = std::make_unique<ImageDownloadHandle>(download.url, download.path, width, height);
 }
 
 void MDResolveHandle::update()
 {
-	if (mStatus == ASYNC_DONE || mStatus == ASYNC_ERROR)
+	if (mStatus != ASYNC_IN_PROGRESS)
 		return;
 
-	auto it = mFuncs.cbegin();
-	if (it == mFuncs.cend())
+	switch (mHandle->status())
 	{
-		setStatus(ASYNC_DONE);
-		return;
+	case ASYNC_IN_PROGRESS:
+		mPercent = mHandle->getPercent();
+		break;
+	case ASYNC_ERROR:
+		setError(mHandle->getErrorCode(), mHandle->getStatusString());
+		break;
+	case ASYNC_DONE:
+		const std::string file = mHandle->getImageFileName();
+		setMedia(mDownloads.front().id, Utils::FileSystem::getFileSize(file) > 0 ? file : "");
+		mDownloads.pop();
+		start();
+		break;
 	}
-
-	ResolvePair* pPair = it->get();
-
-	if (pPair->handle->status() == ASYNC_IN_PROGRESS)
-		mPercent = pPair->handle->getPercent();
-
-	if (pPair->handle->status() == ASYNC_ERROR)
-	{
-		setError(pPair->handle->getErrorCode(), pPair->handle->getStatusString());
-		mFuncs.clear();
-		return;
-	}
-	else if (pPair->handle->status() == ASYNC_DONE)
-	{
-		pPair->onFinished(pPair->handle.get());
-		mFuncs.erase(it);
-
-		auto next = mFuncs.cbegin();
-		if (next != mFuncs.cend())
-		{
-			mSource = (*next)->source;
-			mCurrentItem = (*next)->name;
-			(*next)->Run();
-		}
-	}
-
-	if (mFuncs.empty())
-		setStatus(ASYNC_DONE);
-}
-
-std::unique_ptr<ImageDownloadHandle> MDResolveHandle::downloadImageAsync(const std::string& url, const std::string& saveAs, bool resize)
-{
-	LOG(LogDebug) << "downloadImageAsync : " << url << " -> " << saveAs;
-
-	return std::unique_ptr<ImageDownloadHandle>(new ImageDownloadHandle(url, saveAs,
-	    resize ? Settings::getInstance()->getInt("ScraperResizeWidth") : 0,
-	    resize ? Settings::getInstance()->getInt("ScraperResizeHeight") : 0));
 }

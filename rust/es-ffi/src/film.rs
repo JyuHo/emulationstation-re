@@ -1,7 +1,8 @@
 //! The picture of the videos.
 
+use crate::canvas::CppCanvas;
 use crate::component_tree::Node;
-use crate::widget::CppCanvas;
+use crate::texture_store::{shown, Texture};
 use es_utils::component::Pair;
 use es_utils::film::{Film, Options};
 use es_utils::geometry::Transform;
@@ -12,6 +13,12 @@ use es_utils::widget::Widget;
 pub extern "C" fn es_film_init(node: &mut Node) -> *mut Options {
     node.widget = Some(Box::<Film>::default());
     &mut node.widget::<Film>().0.options
+}
+
+/// Null: it has no picture.
+#[no_mangle]
+pub extern "C" fn es_film_set_texture(node: &mut Node, texture: Option<&Texture>) {
+    node.widget::<Film>().0.texture = shown(texture);
 }
 
 /// Finds its size for a video of this size.

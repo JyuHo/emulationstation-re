@@ -28,31 +28,11 @@ namespace
 		return below(2) == 0 ? 0 : 1 + below(limit);
 	}
 
-	bool same(const OldGeometry::Rect& old, const EsRect& now)
-	{
-		return old.x == now.x && old.y == now.y && old.w == now.width && old.h == now.height;
-	}
-
 	void checkSize(const OldDisplay::Window& old, const EsScreen& now, const char* what)
 	{
 		check(old.windowWidth == now.window_width && old.windowHeight == now.window_height && old.screenWidth == now.width && old.screenHeight == now.height &&
 		        old.screenOffsetX == now.offset_x && old.screenOffsetY == now.offset_y && old.screenRotate == now.turns,
 		    what);
-	}
-
-	void checkScreen(const OldDisplay::Window& old, const EsScreen& now)
-	{
-		OldGeometry::Rect viewport(0, 0, 0, 0);
-		auto projection = OldGeometry::Transform4x4f::Identity();
-		old.updateProjection(viewport, projection);
-		check(same(viewport, es_screen_viewport(&now)), "viewport");
-		check(same(old.viewportOfMargin(), es_screen_viewport_with_margins(&now)), "viewport with margins");
-
-		float numbers[16];
-		es_screen_projection(&now, numbers);
-		const float* before = &projection.r0().x();
-		for (int i = 0; i < 16; ++i)
-			check(before[i] == numbers[i], "projection " + std::to_string(i) + ", " + std::to_string(now.turns) + " turns");
 	}
 
 	void checkWindow()
@@ -80,11 +60,6 @@ namespace
 			es_display_real_size(&chosen, height, width, &now);
 			checkSize(old, now, "real size");
 		}
-
-		old.screenMargin = Vector2i(maybe(50), maybe(50));
-		now.margin_x = old.screenMargin.x();
-		now.margin_y = old.screenMargin.y();
-		checkScreen(old, now);
 	}
 }   // namespace
 

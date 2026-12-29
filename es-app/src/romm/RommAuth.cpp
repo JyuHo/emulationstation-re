@@ -1,46 +1,32 @@
-// RomM authentication: probes the server heartbeat, runs the OAuth device
-// pairing flow (init, poll, token storage) and exchanges a pairing code for a
-// token on older servers. The token, its expiry, the device id and the granted
-// scopes are saved in the RomM configuration, and the user name is refreshed
-// after every successful login. Callers can pass a cancellation flag so closing
-// the settings page stops the polling cleanly.
+// Pairs this device with a RomM server: from the page of the server, or with a code for the older ones. The token, its
+// expiry, the device id and what it allows are kept in the RomM configuration. What the server answers is read in Rust:
+// rust/es-utils/src/romm_client.rs.
 
 #include "romm/RommAuth.h"
-#include "romm/RommUrl.h"
 #include "romm/RommClient.h"
 #include "romm/RommJson.h"
+#include "romm/RommUrl.h"
 
 #include "EmulationStation.h"
-#include "SystemConf.h"
 #include "Log.h"
-#include "utils/FileSystemUtil.h"
-#include "utils/JsonDocument.h"
+#include "es_rust_romm_client.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 
-#include <cstdlib>
+using Utils::RustText::append;
+using Utils::RustText::text;
+using Utils::RustText::view;
 
 namespace Romm
 {
-	const char* const PAIRING_SCOPES[] = {
-		// Read scopes: catalog, metadata, covers, downloads and saves.
-		// Write scopes: play sessions and save uploads; devices for save negotiation.
-		"me.read", "platforms.read", "roms.read", "collections.read", "firmware.read",
-		"assets.read", "assets.write", "devices.read", "devices.write", "roms.user.write",
-		nullptr
-	};
-
-	static int majorVersion(const std::string& version)
+	static void setToken(void* out, const EsRommToken* token)
 	{
-		std::string v = version;
-		if (!v.empty() && (v[0] == 'v' || v[0] == 'V'))
-			v = v.substr(1);
-
-		auto end = v.find_first_not_of("0123456789");
-		v = v.substr(0, end);
-		if (v.empty())
-			return -1;
-
-		return atoi(v.c_str());
+		auto& config = *static_cast<RommConfig*>(out);
+		config.token = text(token->token);
+		config.tokenExpiresAt = text(token->expiresAt);
+		config.deviceId = text(token->device);
+		config.scopes = text(token->scopes);
+		config.pairedUrl = config.baseUrl();
 	}
 
 	ServerInfo probeServer(const std::string& url, bool allowSelfSigned, const std::atomic<bool>* cancel)
@@ -63,11 +49,7 @@ namespace Romm
 
 		info.reachable = true;
 
-		Utils::Json::Document doc;
-		doc.parse(res.body);
-		info.version = Json::str(doc.root()["SYSTEM"], "VERSION");
-
-		info.supportsDevicePairing = majorVersion(info.version) >= 5;
+		info.supportsDevicePairing = es_romm_version(view(res.body), &info.version, append);
 		return info;
 	}
 
@@ -78,23 +60,9 @@ namespace Romm
 		if (config.clientDeviceId.empty())
 			config.clientDeviceId = newClientDeviceId();
 
-		std::string scopes;
-		for (int i = 0; PAIRING_SCOPES[i] != nullptr; i++)
-		{
-			if (!scopes.empty())
-				scopes += ',';
-
-			scopes += std::string("\"") + PAIRING_SCOPES[i] + "\"";
-		}
-
-		std::string body = "{"
-			"\"client_device_identifier\":\"" + Json::escape(config.clientDeviceId) + "\","
-			"\"name\":\"" + Json::escape(getDeviceName()) + "\","
-			"\"client\":\"emulationstation-re\","
-			"\"platform\":\"linux\","
-			"\"client_version\":\"" + Json::escape(PROGRAM_VERSION_STRING) + "\","
-			"\"requested_scopes\":[" + scopes + "]"
-			"}";
+		const std::string name = getDeviceName();
+		std::string body;
+		es_romm_pairing_request(view(config.clientDeviceId), view(name), view(PROGRAM_VERSION_STRING), &body, append);
 
 		RommClient client(config.baseUrl(), "", config.allowSelfSigned);
 		HttpResult res = client.postJson("/api/auth/device/init", body, cancel);
@@ -104,30 +72,22 @@ namespace Romm
 			return ret;
 		}
 
-		Utils::Json::Document doc;
-		if (!doc.parse(res.body) || !doc.root().isObject())
+		auto set = [](void* out, const EsRommInvitation* invitation)
+		{
+			auto& request = *static_cast<PairingRequest*>(out);
+			request.deviceCode = text(invitation->deviceCode);
+			request.userCode = text(invitation->userCode);
+			request.pairingPageUrl = text(invitation->page);
+			request.verificationUrl = text(invitation->address);
+			request.interval = invitation->interval;
+			request.expiresIn = invitation->expiresIn;
+		};
+		const std::string server = config.baseUrl();
+		if (!es_romm_invitation(view(server), view(res.body), &ret, set))
 		{
 			ret.error = "invalid server response";
 			return ret;
 		}
-
-		ret.deviceCode = Json::str(doc.root(), "device_code");
-		ret.userCode = Json::str(doc.root(), "user_code");
-
-		std::string path = Json::str(doc.root(), "verification_path");
-		std::string pathComplete = Json::str(doc.root(), "verification_path_complete");
-
-		// Paths are relative to the web UI: join them with the origin we were configured with
-		ret.pairingPageUrl = path.empty() ? config.baseUrl() : client.url(path);
-		ret.verificationUrl = pathComplete.empty() ? ret.pairingPageUrl : client.url(pathComplete);
-
-		ret.interval = Json::smallInteger(doc.root(), "interval", 5);
-		if (ret.interval <= 0)
-			ret.interval = 5;
-
-		ret.expiresIn = Json::smallInteger(doc.root(), "expires_in", 900);
-		if (ret.expiresIn <= 0)
-			ret.expiresIn = 900;
 
 		ret.ok = !ret.deviceCode.empty() && !ret.userCode.empty();
 		if (!ret.ok)
@@ -146,21 +106,11 @@ namespace Romm
 
 		if (res.ok())
 		{
-			Utils::Json::Document doc;
-			doc.parse(res.body);
-
-			std::string token = Json::str(doc.root(), "access_token");
-			if (token.empty())
+			if (!es_romm_token(view(res.body), false, &config, setToken))
 			{
 				error = "invalid server response";
 				return PollState::FAILED;
 			}
-
-			config.token = token;
-			config.tokenExpiresAt = Json::str(doc.root(), "expires_at");
-			config.deviceId = Json::str(doc.root(), "device_id");
-			config.pairedUrl = config.baseUrl();
-			config.scopes = Json::join(doc.root(), "scopes", ",");
 
 			refreshUsername(config, cancel);
 			config.saveCredentials();
@@ -173,14 +123,10 @@ namespace Romm
 			return PollState::FAILED;
 		}
 
-		if (res.status == 429)
-			return PollState::SLOW_DOWN;
-
-		std::string detail = errorDetail(res);
-		if (detail == "authorization_pending") return PollState::PENDING;
-		if (detail == "slow_down")             return PollState::SLOW_DOWN;
-		if (detail == "access_denied")         return PollState::DENIED;
-		if (detail == "expired_token")         return PollState::EXPIRED;
+		const std::string detail = errorDetail(res);
+		const auto state = static_cast<PollState>(es_romm_refusal(res.status, view(detail)));   // the same order
+		if (state != PollState::FAILED)
+			return state;
 
 		LOG(LogWarning) << "RomM: device pairing failed : " << res.status << " " << detail;
 		error = detail;
@@ -204,21 +150,12 @@ namespace Romm
 			return false;
 		}
 
-		Utils::Json::Document doc;
-		doc.parse(res.body);
-
-		std::string token = Json::str(doc.root(), "raw_token");
-		if (token.empty())
+		if (!es_romm_token(view(res.body), true, &config, setToken))
 		{
 			error = "invalid server response";
 			return false;
 		}
-
-		config.token = token;
-		config.tokenExpiresAt = Json::str(doc.root(), "expires_at");
 		config.deviceId = "";
-		config.pairedUrl = config.baseUrl();
-		config.scopes = Json::join(doc.root(), "scopes", ",");
 
 		// Check that the token can actually read the library
 		RommClient authed(config);
@@ -243,9 +180,8 @@ namespace Romm
 		if (!res.ok())
 			return;
 
-		Utils::Json::Document doc;
-		doc.parse(res.body);
-		std::string username = Json::str(doc.root(), "username");
+		std::string username;
+		es_romm_user_name(view(res.body), &username, append);
 		if (!username.empty())
 			config.username = username;
 	}

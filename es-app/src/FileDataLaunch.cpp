@@ -1,72 +1,24 @@
-#include "FileData.h"
-#include "FileDataInternal.h"
-#include "ControlCenter.h"
-#include "GameLauncher.h"
-#include "HotkeyExitWatcher.h"
-#include "romm/RommMediaCache.h"
-#include "romm/RommPlaySessions.h"
-#include "romm/RommSaves.h"
-#include "romm/RommWork.h"
-#include "PadToKey.h"
-#include "StateHotkey.h"
-#include "bezel/GameBezel.h"
-
-#include "utils/FileSystemUtil.h"
-#include "utils/StringUtil.h"
-#include "utils/TimeUtil.h"
-#include "AudioManager.h"
-#include "CollectionSystemManager.h"
-#include "FileFilterIndex.h"
-#include "FileSorts.h"
-#include "Log.h"
-#include "MameNames.h"
-#include "utils/Platform.h"
-#include "Scripting.h"
-#include "SystemData.h"
-#include "VolumeControl.h"
-#include "Window.h"
-#include "views/UIModeController.h"
-#include "views/ViewController.h"
-#include <assert.h>
-#include "SystemConf.h"
-#include "InputManager.h"
-#include "scrapers/ThreadedScraper.h"
-#include "Gamelist.h"
+// The command that starts a game without es-launcher: the one of its system in es_systems.cfg, with the words like %ROM%
+// replaced in rust/es-utils/src/launch_command.rs. The save state adds its part at the end.
 #include "ApiSystem.h"
-#include <time.h>
-#include <unistd.h>
-#include <algorithm>
-#include <chrono>
-#include <filesystem>
-#include <mutex>
-#include "LangParser.h"
-#include "resources/ResourceManager.h"
-#include "RetroAchievements.h"
-#include "SaveStateRepository.h"
-#include "Genres.h"
-#include "TextToSpeech.h"
-#include "LocaleES.h"
-#include "guis/GuiMsgBox.h"
+#include "FileData.h"
+#include "Gamelist.h"
+#include "InputManager.h"
+#include "Log.h"
 #include "Paths.h"
-#include "resources/TextureData.h"
-#include "views/gamelist/GameNameFormatter.h"
-#include "watchers/WatchersManager.h"
+#include "SaveStateRepository.h"
+#include "Settings.h"
+#include "SystemConf.h"
+#include "SystemData.h"
+#include "es_rust_launch_command.h"
+#include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 
-using namespace Utils::Platform;
+#include <string>
 
-// Builds the launch command line from the emulator/configuration settings.
-// The command can include controller configuration snippets and is kept in
-// the exact order the launcher expects; percent tokens are expanded with the
-// system and game names. The message table below maps emulator exit codes to
-// the localized errors shown to the user.
-// Launch command construction.
-//
-// The command is assembled from the emulator configuration, the system
-// command template and the optional controller snippets. Tokens such as
-// %GAMENAME% and %SYSTEMNAME% are expanded last so their values are quoted
-// exactly once. The function also records the effective emulator/core pair
-// in the launch options so the caller and the save-state logic agree on what
-// was started.
+using Utils::RustText::append;
+using Utils::RustText::view;
+
 std::string FileData::getlaunchCommand(LaunchGameOptions& options, bool includeControllers)
 {
 	FileData* gameToUpdate = getSourceFileData();
@@ -92,7 +44,6 @@ std::string FileData::getlaunchCommand(LaunchGameOptions& options, bool includeC
 	if (gameToUpdate->isSpinnerGame())
 		controllersConfig = controllersConfig + "-spinner ";
 
-	std::string systemName = system->getName();
 	std::string emulator = getEmulator();
 	std::string core = getCore();
 
@@ -117,70 +68,22 @@ std::string FileData::getlaunchCommand(LaunchGameOptions& options, bool includeC
 				break;
 		}
 	}
-	/*else if (!isExtensionCompatible())
-	{
-	    auto extension = Utils::String::toLower(Utils::FileSystem::getExtension(gameToUpdate->getPath()));
 
-	    for (const auto& emul : system->getEmulators())
-	    {
-	        if (std::find(emul.incompatibleExtensions.cbegin(), emul.incompatibleExtensions.cend(), extension) == emul.incompatibleExtensions.cend())
-	        {
-	            for (const auto& coreZ : emul.cores)
-	            {
-	                if (std::find(coreZ.incompatibleExtensions.cbegin(), coreZ.incompatibleExtensions.cend(), extension) == coreZ.incompatibleExtensions.cend())
-	                {
-	                    emulator = emul.name;
-	                    core = coreZ.name;
-	                    break;
-	                }
-	            }
-	        }
-	    }
-	}*/
-
-	std::string command = system->getLaunchCommand(emulator, core);
-
-	if (forceCore)
-	{
-		if (command.find("%EMULATOR%") == std::string::npos && command.find("-emulator") == std::string::npos)
-			command = command + " -emulator %EMULATOR%";
-
-		if (command.find("%CORE%") == std::string::npos && command.find("-core") == std::string::npos)
-			command = command + " -core %CORE%";
-	}
-
+	const std::string gameName = gameToUpdate->getName();
+	const std::string systemCommand = system->getLaunchCommand(emulator, core);
 	const std::string rom = Utils::FileSystem::getEscapedPath(getPath());
 	const std::string basename = Utils::FileSystem::getStem(getPath());
-	const std::string rom_raw = Utils::FileSystem::getPreferredPath(getPath());
-
-	command = Utils::String::replace(command, "%SYSTEM%", systemName);
-	command = Utils::String::replace(command, "%ROM%", rom);
-	command = Utils::String::replace(command, "%BASENAME%", basename);
-	command = Utils::String::replace(command, "%ROM_RAW%", rom_raw);
-	command = Utils::String::replace(command, "%EMULATOR%", emulator);
-	command = Utils::String::replace(command, "%CORE%", core);
-	// The shell expands the home folder itself (main() exports it): the path never becomes command text
-	command = Utils::String::replace(command, "%HOME%", "${ES_HOME}");
-	// Game names come from scrapers: single quotes, so that $(...) or `...` stay text
-	command = Utils::String::replace(command, "%GAMENAME%", Utils::String::shellQuote(gameToUpdate->getName()));
-	command = Utils::String::replace(command, "%SYSTEMNAME%", Utils::String::shellQuote(system->getFullName()));
+	const std::string rawRom = Utils::FileSystem::getPreferredPath(getPath());
 
 	// Export Game info XML is requested
-	std::string fileInfo = Paths::getRuntimePath() + "/game.xml";
-
-	if (command.find("%GAMEINFOXML%") != std::string::npos && saveToXml(gameToUpdate, fileInfo, true))
-		command = Utils::String::replace(command, "%GAMEINFOXML%", Utils::FileSystem::getEscapedPath(fileInfo));
+	std::string gameInfo = Paths::getRuntimePath() + "/game.xml";
+	if (systemCommand.find("%GAMEINFOXML%") != std::string::npos && saveToXml(gameToUpdate, gameInfo, true))
+		gameInfo = Utils::FileSystem::getEscapedPath(gameInfo);
 	else
 	{
-		command = Utils::String::replace(command, "%GAMEINFOXML%", "");
-		Utils::FileSystem::removeFile(fileInfo);
+		Utils::FileSystem::removeFile(gameInfo);
+		gameInfo.clear();
 	}
-
-	if (includeControllers)
-		command = Utils::String::replace(command, "%CONTROLLERSCONFIG%", controllersConfig);
-
-	if (options.netPlayMode != DISABLED && (forceCore || gameToUpdate->isNetplaySupported()) && command.find("%NETPLAY%") == std::string::npos)
-		command = command + " %NETPLAY%";   // Add command line parameter if the netplay option is defined at <core netplay="true"> level
 
 	if (SystemConf::getInstance()->get("global.netplay.nickname").empty())
 	{
@@ -188,31 +91,30 @@ std::string FileData::getlaunchCommand(LaunchGameOptions& options, bool includeC
 		SystemConf::getInstance()->saveSystemConf();
 	}
 
-	if (options.netPlayMode == CLIENT || options.netPlayMode == SPECTATOR)
-	{
-		std::string mode = (options.netPlayMode == SPECTATOR ? "spectator" : "client");
-		std::string pass;
+	const EsText controllers = view(controllersConfig);
+	EsLaunchCommand launch = {};
+	launch.command = view(systemCommand);
+	launch.system = view(system->getName());
+	launch.systemName = view(system->getFullName());
+	launch.emulator = view(emulator);
+	launch.core = view(core);
+	launch.isCoreForced = forceCore;
+	launch.rom = view(rom);
+	launch.romRaw = view(rawRom);
+	launch.basename = view(basename);
+	launch.gameName = view(gameName);
+	launch.gameInfo = view(gameInfo);
+	launch.controllers = includeControllers ? &controllers : nullptr;
+	launch.addsOnline = gameToUpdate->isNetplaySupported();
+	launch.monitor = Settings::getInstance()->getInt("MonitorID");
+	launch.online = options.netPlayMode;
+	launch.port = options.port;
+	launch.address = view(options.ip);
+	launch.session = view(options.session);
+	launch.password = view(options.netplayClientPassword);
 
-		if (!options.netplayClientPassword.empty())
-			pass = " -netplaypass " + Utils::String::shellQuote(options.netplayClientPassword);
-
-		// mitm_session: Should inject this into retroarch -> --mitm-session=ID
-		std::string session;
-		if (!options.session.empty())
-			session = " -netplaysession " + Utils::String::shellQuote(options.session);
-
-		command = Utils::String::replace(command, "%NETPLAY%", "-netplaymode " + mode + " -netplayport " + std::to_string(options.port) + " -netplayip " + Utils::String::shellQuote(options.ip) + session + pass);
-	}
-	else if (options.netPlayMode == SERVER)
-	{
-		command = Utils::String::replace(command, "%NETPLAY%", "-netplaymode host");
-	}
-	else
-		command = Utils::String::replace(command, "%NETPLAY%", "");
-
-	int monitorId = Settings::getInstance()->getInt("MonitorID");
-	if (monitorId >= 0 && command.find(" -system ") != std::string::npos)
-		command = command + " -monitor " + std::to_string(monitorId);
+	std::string command;
+	es_launch_command(&launch, &command, append);
 
 	if (SaveStateRepository::isEnabled(this))
 	{

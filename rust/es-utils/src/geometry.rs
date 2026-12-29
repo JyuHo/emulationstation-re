@@ -236,12 +236,11 @@ impl Screen {
         clipped
     }
 
-    pub fn has_margins(&self) -> bool {
-        self.margin_x != 0 && self.margin_y != 0
-    }
-
-    /// The same rectangle once the screen is made smaller to leave its margins.
-    pub fn in_margins(&self, rect: Rect) -> Rect {
+    /// The same rectangle once the screen is made smaller to leave its margins, if it has both.
+    pub fn leave_margins(&self, rect: Rect) -> Rect {
+        if self.margin_x == 0 || self.margin_y == 0 {
+            return rect;
+        }
         let scale = |length: i32, margin: i32| (length - 2 * margin) as f32 / length as f32;
         let (by_x, by_y) = (
             scale(self.width, self.margin_x),
@@ -444,7 +443,7 @@ mod tests {
         assert_eq!(all, part);
         let none = screen(0).clip(Rect::new(80, 0, 5, 5), Some(part));
         assert_eq!((none.width, none.height), (0, 0));
-        assert_eq!(screen(0).in_margins(part), Rect::new(18, 9, 16, 8));
+        assert_eq!(screen(0).leave_margins(part), Rect::new(18, 9, 16, 8));
     }
 
     #[test]

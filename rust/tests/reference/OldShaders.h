@@ -13,6 +13,11 @@
 #include <string>
 #include <vector>
 
+struct EsEffectArea
+{
+	int32_t x, y, width, height, pictureWidth, pictureHeight;
+};
+
 namespace OldShaders
 {
 	using Numbers = std::array<float, 4>;

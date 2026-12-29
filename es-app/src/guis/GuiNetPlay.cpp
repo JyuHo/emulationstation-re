@@ -22,8 +22,7 @@
 
 #include "animations/LambdaAnimation.h"
 
-#include <arpa/inet.h>
-#include <unistd.h>
+#include "utils/Sockets.h"
 
 #define WINDOW_WIDTH (float)Math::min(Renderer::getScreenHeight() * 1.125f, Renderer::getScreenWidth() * 0.90f)
 // The screen is a fullscreen menu with the lobby list and two buttons; a refresh keeps the same
@@ -108,7 +107,7 @@ GuiNetPlay::~GuiNetPlay()
 	waitForReading();
 
 	if (mLanSocket >= 0)
-		::close(mLanSocket);
+		Sockets::close(mLanSocket);
 }
 
 void GuiNetPlay::onSizeChanged()

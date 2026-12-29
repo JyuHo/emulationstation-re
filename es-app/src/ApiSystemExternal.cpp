@@ -16,6 +16,7 @@
 #include "utils/StringUtil.h"
 #include "utils/ThreadPool.h"
 #include "RetroAchievements.h"
+#include "utils/ExitCode.h"
 #include "utils/ZipFile.h"
 #include "Paths.h"
 #include "utils/VectorEx.h"
@@ -29,17 +30,9 @@
 #include <thread>
 #include <stdio.h>
 #include <string.h>
-#include <sys/types.h>
 #include <algorithm>
 #include <fstream>
 #include <SDL3/SDL.h>
-
-#include <sys/statvfs.h>
-#include <ifaddrs.h>
-#include <netinet/in.h>
-#include <sys/stat.h>
-#include <fcntl.h>
-#include <arpa/inet.h>
 
 /*
 #include "ApiSystemScripts.h"
@@ -71,7 +64,7 @@ std::pair<std::string, int> ApiSystem::scrape(BusyComponent* ui)
 	if (flog != nullptr)
 		fclose(flog);
 
-	int exitCode = WEXITSTATUS(pclose(pipe));
+	int exitCode = Utils::exitCode(pclose(pipe));
 	return std::pair<std::string, int>(std::string(line), exitCode);
 }
 
@@ -113,12 +106,7 @@ bool ApiSystem::launchKodi(Window* window)
 	ApiSystem::launchExternalWindow_before(window);
 
 	// NOLINTNEXTLINE(bugprone-command-processor)
-	int exitCode = system(command.c_str());
-
-	// WIFEXITED returns a nonzero value if the child process terminated normally with exit or _exit.
-	// https://www.gnu.org/software/libc/manual/html_node/Process-Completion-Status.html
-	if (WIFEXITED(exitCode))
-		exitCode = WEXITSTATUS(exitCode);
+	const int exitCode = Utils::exitCode(system(command.c_str()));
 
 	ApiSystem::launchExternalWindow_after(window);
 
@@ -147,9 +135,7 @@ bool ApiSystem::launchFileManager(Window* window)
 	ApiSystem::launchExternalWindow_before(window);
 
 	// NOLINTNEXTLINE(bugprone-command-processor)
-	int exitCode = system(command.c_str());
-	if (WIFEXITED(exitCode))
-		exitCode = WEXITSTATUS(exitCode);
+	const int exitCode = Utils::exitCode(system(command.c_str()));
 
 	ApiSystem::launchExternalWindow_after(window);
 

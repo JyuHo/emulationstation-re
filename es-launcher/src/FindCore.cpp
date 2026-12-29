@@ -11,7 +11,7 @@ std::optional<std::filesystem::path> es::launcher::findCore(const std::string& c
 {
 	using namespace Utils::RustText;
 	std::string file;
-	es_find_core(view(core), view(paths.cores.native()), &file, append);
+	es_find_core(view(core), view(paths.cores.string()), &file, append);
 	if (file.empty())
 		return std::nullopt;
 	return file;

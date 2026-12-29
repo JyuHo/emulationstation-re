@@ -7,7 +7,7 @@
 
 use crate::config::Value::{self, Chosen, Fixed, Switch};
 use crate::config::{load, section};
-use crate::files::{name, parent, split_name, write};
+use crate::files::{name, parent, split_name, write, At};
 use crate::launch::{bytes, path, Command, Error, Launch, CATALOG_OR_PACKAGE};
 use crate::program;
 use crate::{duckstation_bios, duckstation_pads};
@@ -171,12 +171,12 @@ fn configure(launch: &Launch, ini: &mut Ini) -> Result<(), Error> {
         .set_on("EnableVRAMWriteReplacements", has_textures)
         .set_on("PreloadTextures", textures == b"preload");
     section(ini, "InputSources").set_all(settings, INPUTS);
-    let saves = paths.saves.join("psx");
+    let saves = paths.saves.at("psx");
     section(ini, "MemoryCards").set("Directory", bytes(&saves));
     section(ini, "Folders")
-        .set("SaveStates", bytes(&saves.join("duckstation")))
+        .set("SaveStates", bytes(&saves.at("duckstation")))
         .set("Screenshots", bytes(paths.screenshots))
-        .set("Cache", bytes(&paths.cache.join("duckstation")));
+        .set("Cache", bytes(&paths.cache.at("duckstation")));
     let without_sbi = settings.text("duckstation_boot_without_sbi", "false");
     section(ini, "CDROM").set("AllowBootingWithoutSBIFile", without_sbi);
     section(ini, "UI").set("UnofficialBuildWarningConfirmed", "true");
@@ -242,14 +242,14 @@ fn whole_list(list: &Path, folder: &Path) -> io::Result<PathBuf> {
         } else {
             let start = line.iter().position(|c| *c != b'/');
             let disc = path(&line[start.unwrap_or(line.len())..]);
-            out.extend(bytes(&parent(list).join(disc)));
+            out.extend(bytes(&parent(list).at(disc)));
         }
         out.push(b'\n');
     }
     if out.is_empty() {
         return Ok(list.into());
     }
-    let whole = folder.join(path(name(list)));
+    let whole = folder.at(path(name(list)));
     write(&whole, &out)?;
     Ok(whole)
 }
@@ -257,12 +257,12 @@ fn whole_list(list: &Path, folder: &Path) -> io::Result<PathBuf> {
 /// Gives the game to start
 fn write_files(launch: &Launch, home: &Path, file: &Path, ini: &Ini) -> io::Result<PathBuf> {
     let paths = &launch.paths;
-    fs::create_dir_all(paths.saves.join("psx/duckstation"))?;
+    fs::create_dir_all(paths.saves.at("psx/duckstation"))?;
     fs::create_dir_all(paths.screenshots)?;
-    fs::create_dir_all(paths.cache.join("duckstation"))?;
+    fs::create_dir_all(paths.cache.at("duckstation"))?;
     write(file, &ini.to_text())?;
     if split_name(launch.rom).1 == b".m3u" {
-        whole_list(launch.rom, &home.join("m3u"))
+        whole_list(launch.rom, &home.at("m3u"))
     } else {
         Ok(launch.rom.into())
     }
@@ -270,8 +270,8 @@ fn write_files(launch: &Launch, home: &Path, file: &Path, ini: &Ini) -> io::Resu
 
 pub fn start(launch: &Launch) -> Result<Command, Error> {
     let paths = &launch.paths;
-    let home = &paths.configs.join("duckstation");
-    let saves = &paths.saves.join("psx");
+    let home = &paths.configs.at("duckstation");
+    let saves = &paths.saves.at("psx");
     let shared = [
         home,
         saves,
@@ -283,7 +283,9 @@ pub fn start(launch: &Launch) -> Result<Command, Error> {
     let names = ["duckstation-qt", "duckstation"];
     let mut command = program::command(launch, "duckstation", &names, &shared)
         .ok_or_else(|| Error::missing("DuckStation", CATALOG_OR_PACKAGE))?;
-    let file = home.join("duckstation/settings.ini");
+    // this file is enough for DuckStation to keep everything there
+    let file = program::settings_folder(&command, home.at("duckstation"), "");
+    let file = file.at("settings.ini");
     let mut ini = load(&file);
     configure(launch, &mut ini)?;
     let game = write_files(launch, home, &file, &ini)

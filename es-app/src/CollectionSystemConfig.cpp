@@ -1,163 +1,73 @@
-#include "CollectionSystemManager.h"    // collection config
-#include "CollectionSystemInternal.h"   // collection config
-
-#include "es_rust.h"
-#include "guis/GuiInfoPopup.h"
-#include "utils/FileSystemUtil.h"   // collection config
-#include "utils/RustText.h"
-#include "utils/StringUtil.h"
-#include "utils/XmlDocument.h"
-#include "views/gamelist/IGameListView.h"
-#include "views/ViewController.h"
+// The folders of the theme and the files that the collections use.
+#include "CollectionSystemInternal.h"
+#include "CollectionSystemManager.h"
 #include "FileData.h"
-#include "FileSorts.h"
-#include "FileFilterIndex.h"
 #include "Log.h"
+#include "PlatformId.h"
 #include "Settings.h"
-#include "SystemData.h"   // collection config
-#include "ThemeData.h"    // collection config
-#include "LocaleES.h"
-#include <fstream>
-#include "Gamelist.h"
-#include "views/gamelist/ISimpleGameListView.h"
-#include "PlatformId.h"   // collection config
-#include "utils/ThreadPool.h"
-#include "Genres.h"
-#include "Paths.h"   // collection config
+#include "SystemData.h"
+#include "ThemeData.h"
+#include "es_rust_collection_systems.h"
+#include "utils/RustText.h"
 
-std::vector<std::string> CollectionSystemManager::getSystemsFromConfig()   // collection config
+#include <algorithm>
+#include <iterator>
+#include <set>
+#include <string>
+#include <vector>
+
+// the theme folders of the systems
+std::vector<std::string> CollectionSystemManager::getSystemsFromConfig()
 {
-	std::vector<std::string> systems;                 // collection config
-	std::string path = SystemData::getConfigPath();   // collection config
-
-	if (!Utils::FileSystem::exists(path))   // collection config
-	{
-		return systems;   // collection config
-	}
-
-	Utils::Xml::Document doc;
-	std::string error;
-	if (!doc.read(path, error))
-		return systems;
-
-	// the theme folders
-	for (const auto& system : doc.root().child("systemList").children("system"))
-		systems.push_back(system.child("theme").text());
-
-	std::sort(systems.begin(), systems.end());   // collection config
-	return systems;                              // collection config
+	std::vector<std::string> systems;
+	es_system_themes(Utils::RustText::view(SystemData::getConfigPath()), &systems, Utils::RustText::addItem);
+	return systems;
 }
 
 // gets all folders from the current theme path
-void CollectionSystemManager::updateSystemsFromTheme()   // collection config
+void CollectionSystemManager::updateSystemsFromTheme()
 {
-	std::vector<std::string> systems;   // collection config
+	mSystemsFromTheme.clear();
 
-	auto themeSets = ThemeData::getThemeSets();   // collection config
-	if (themeSets.empty())                        // collection config
-	{
-		mSystemsFromTheme = std::move(systems);   // collection config
-		return;                                   // collection config
-	}
+	const auto themeSets = ThemeData::getThemeSets();
+	if (themeSets.empty())
+		return;
 
-	std::map<std::string, ThemeSet>::const_iterator set = themeSets.find(Settings::getInstance()->getString("ThemeSet"));   // collection config
-	if (set == themeSets.cend())                                                                                            // collection config
+	auto set = themeSets.find(Settings::getInstance()->getString("ThemeSet"));
+	if (set == themeSets.cend())
 	{
 		// currently selected theme set is missing, so just pick the first available set
-		set = themeSets.cbegin();   // collection config
+		set = themeSets.cbegin();
 		Settings::getInstance()->setString("ThemeSet", set->first);
 	}
 
-	std::string themePath = set->second.path;
-	if (Utils::FileSystem::exists(themePath))
-	{
-		// Read supported custom collections names from 'collections.info' file
-		if (Utils::FileSystem::exists(themePath + "/collections.info"))
-		{
-			for (const auto& line : Utils::FileSystem::readAllLines(themePath + "/collections.info"))
-			{
-				if (line.empty() || line.find('#') == 0 || line.find(';') == 0 || line.find('/') == 0)
-					continue;
-
-				systems.push_back(line);
-			}
-		}
-
-		auto dirContent = Utils::FileSystem::getDirContent(themePath);
-		for (const auto& file : dirContent)
-		{
-			if (!Utils::FileSystem::isDirectory(file))
-				continue;
-
-			//... here you have a directory
-			std::string folder = Utils::FileSystem::getFileName(file);
-			if (Utils::FileSystem::exists(set->second.getThemePath(folder)))
-				systems.push_back(folder);
-		}
-
-		std::sort(systems.begin(), systems.end());
-	}
-
-	mSystemsFromTheme = std::move(systems);
+	es_collections_of_theme(Utils::RustText::view(set->second.path), Settings::UseFileCache(), &mSystemsFromTheme, Utils::RustText::addItem);
 }
 
 // returns the unused folders from current theme path
 std::vector<std::string> CollectionSystemManager::getUnusedSystemsFromTheme()
 {
-	// get used systems in es_systems.cfg
-	std::vector<std::string> systemsInUse = getSystemsFromConfig();
-	// get available folders in theme
-	std::vector<std::string> themeSys = mSystemsFromTheme;
-	// get folders assigned to custom collections
-	std::vector<std::string> autoSys = getCollectionThemeFolders(false);
-	// get folder assigned to custom collections
-	std::vector<std::string> customSys = getCollectionThemeFolders(true);
-	// get folders assigned to user collections
-	std::vector<std::string> userSys = getUserCollectionThemeFolders();
-	// add them all to the list of systems in use
-	systemsInUse.insert(systemsInUse.cend(), autoSys.cbegin(), autoSys.cend());
-	systemsInUse.insert(systemsInUse.cend(), customSys.cbegin(), customSys.cend());
-	systemsInUse.insert(systemsInUse.cend(), userSys.cbegin(), userSys.cend());
+	std::set<std::string> used;
+	for (const auto& folders : { getSystemsFromConfig(), getCollectionThemeFolders(false), getCollectionThemeFolders(true), getUserCollectionThemeFolders() })
+		used.insert(folders.cbegin(), folders.cend());
 
-	for (auto sysIt = themeSys.cbegin(); sysIt != themeSys.cend();)
-	{
-		if (std::find(systemsInUse.cbegin(), systemsInUse.cend(), *sysIt) != systemsInUse.cend())
-		{
-			sysIt = themeSys.erase(sysIt);
-		}
-		else
-		{
-			sysIt++;
-		}
-	}
-	return themeSys;
+	std::vector<std::string> unused;
+	std::ranges::copy_if(mSystemsFromTheme, std::back_inserter(unused), [&used](const std::string& name)
+	    { return !used.contains(name); });
+	return unused;
 }
 
 // returns which collection config files exist in the user folder
 std::vector<std::string> CollectionSystemManager::getCollectionsFromConfigFolder()
 {
-	std::vector<std::string> systems;
-	std::string configPath = getCollectionsFolder();
-
-	if (Utils::FileSystem::exists(configPath))
-	{
-		Utils::FileSystem::stringList dirContent = Utils::FileSystem::getDirContent(configPath);
-		for (Utils::FileSystem::stringList::const_iterator it = dirContent.cbegin(); it != dirContent.cend(); ++it)
-		{
-			if (Utils::FileSystem::isRegularFile(*it))
-			{
-				// it's a file
-				std::string filename = Utils::FileSystem::getFileName(*it);
-
-				const std::string name = Utils::RustText::text(es_collection_name_of_file(Utils::RustText::view(filename)));
-				if (!name.empty())
-					systems.push_back(name);
-				else
-					LOG(LogInfo) << "Found non-collection config file in collections folder: " << filename;
-			}
-		}
-	}
-	return systems;
+	std::vector<std::string> names;
+	es_collections_of_user(Utils::RustText::view(getCollectionsFolder()), Settings::UseFileCache(), &names, [](void* out, EsText file, EsText name) noexcept
+	    {
+		if (name.length > 0)
+			static_cast<std::vector<std::string>*>(out)->push_back(Utils::RustText::text(name));
+		else
+			LOG(LogInfo) << "Found non-collection config file in collections folder: " << Utils::RustText::text(file); });
+	return names;
 }
 
 // returns the theme folders for Automatic Collections (All, Favorites, Last Played) or generic Custom Collections folder

@@ -50,6 +50,7 @@ namespace es::launcher
 		std::string guid;       // SDL joystick GUID
 		std::string name;
 		std::string devicePath;   // /dev/input/eventN
+		std::string mapping;      // what SDL knows of the pad ("a:b0,b:b1..."), or an empty text
 		int buttonCount = 0;
 		int hatCount = 0;
 		int axisCount = 0;

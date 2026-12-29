@@ -7,11 +7,9 @@
 
 class RustComponent;
 
-// The renderer, for a component that is written in Rust
+// The screen, for a component that is written in Rust (rust/es-ffi/src/canvas.rs)
 EsWidgetCanvas rustCanvas(RustComponent* component);
-void addAreas(EsWidgetCanvas& canvas);
-void addShapes(EsWidgetCanvas& canvas);
-void addTextures(EsWidgetCanvas& canvas);   // what it does with the texture of the component
+void addOwner(EsWidgetCanvas& canvas);   // what the component does
 
 Transform4x4f rustTransform(const float* numbers);
 const float* rustNumbers(const Transform4x4f& transform);

@@ -4,8 +4,6 @@
 #include "Log.h"
 #include "Paths.h"
 #include "Settings.h"
-#include "anim/ThemeStoryboard.h"
-#include "es_rust_theme.h"
 #include "renderers/Renderer.h"
 #include "resources/ResourceManager.h"
 #include "utils/FileSystemUtil.h"
@@ -19,13 +17,6 @@
 #include <filesystem>
 #include <unordered_set>
 #include <utility>
-
-static ThemeStoryboard* newStoryboard()
-{
-	EsThemeStoryboard storyboard{};
-	storyboard.repeat = 1;
-	return new ThemeStoryboard(storyboard);
-}
 
 static std::set<std::string> _autoExtraTypes{ "stackpanel", "container", "screenshader", "clock", "networkIcon", "webimage", "batteryText", "batteryIcon", "rectangle" };
 
@@ -150,7 +141,7 @@ void OldThemeData::parseElement(const Utils::Xml::Node& root, const std::map<std
 				}
 				else
 				{
-					auto storyBoard = newStoryboard();
+					auto storyBoard = new ThemeStoryboard();
 
 					if (!readOldStoryboard(*storyBoard, node, typeMap, mPaths.size() ? Utils::FileSystem::getParent(mPaths.back()) : "", mVariables))
 					{

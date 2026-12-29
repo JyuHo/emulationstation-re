@@ -1,19 +1,26 @@
 #include "components/AnimatedImageComponent.h"
 
-#include "components/ImageComponent.h"
+#include "es_rust_busy.h"
 #include "resources/ResourceManager.h"
+#include "resources/TextureResource.h"
+#include "utils/RustText.h"
 #include "Log.h"
 
-AnimatedImageComponent::AnimatedImageComponent(Window* window) : GuiComponent(window), mLoop(true), mEnabled(false), mFrameAccumulator(0), mCurrentFrame(0)
+#include <cassert>
+#include <vector>
+
+AnimatedImageComponent::AnimatedImageComponent(Window* window)
+    : RustComponent(window)
 {
+	es_animated_image_init(state(), TextureResource::all());
 }
 
 void AnimatedImageComponent::load(const AnimationDef* def)
 {
-	mFrames.clear();
-
 	assert(def->frameCount >= 1);
 
+	std::vector<EsAnimationFrame> frames;
+	frames.reserve(def->frameCount);
 	for (size_t i = 0; i < def->frameCount; i++)
 	{
 		if (def->frames[i].path.empty() || !ResourceManager::getInstance()->fileExists(def->frames[i].path))
@@ -21,66 +28,12 @@ void AnimatedImageComponent::load(const AnimationDef* def)
 			LOG(LogError) << "Missing animation frame " << i << " (\"" << def->frames[i].path << "\")";
 			continue;
 		}
-
-		auto img = std::unique_ptr<ImageComponent>(new ImageComponent(mWindow));
-		img->setMaxSize(mSize.x(), mSize.y());
-		img->setImage(def->frames[i].path, false);
-
-		mFrames.push_back(ImageFrame(std::move(img), def->frames[i].time));
+		frames.push_back({ Utils::RustText::view(def->frames[i].path), def->frames[i].time });
 	}
-
-	mLoop = def->loop;
-
-	mCurrentFrame = 0;
-	mFrameAccumulator = 0;
-	mEnabled = true;
+	es_animated_image_load(state(), { frames.data(), frames.size() }, def->loop);
 }
 
 void AnimatedImageComponent::reset()
 {
-	mCurrentFrame = 0;
-	mFrameAccumulator = 0;
-}
-
-void AnimatedImageComponent::onSizeChanged()
-{
-	GuiComponent::onSizeChanged();
-
-	for(auto it = mFrames.cbegin(); it != mFrames.cend(); it++)
-		it->first->setMaxSize(mSize.x(), mSize.y());
-}
-
-void AnimatedImageComponent::update(int deltaTime)
-{
-	if(!mEnabled || mFrames.size() == 0)
-		return;
-
-	mFrameAccumulator += deltaTime;
-
-	while(mFrames.at(mCurrentFrame).second <= mFrameAccumulator)
-	{
-		mCurrentFrame++;
-
-		if(mCurrentFrame == (int)mFrames.size())
-		{
-			if(mLoop)
-			{
-				// restart
-				mCurrentFrame = 0;
-			}else{
-				// done, stop at last frame
-				mCurrentFrame--;
-				mEnabled = false;
-				break;
-			}
-		}
-
-		mFrameAccumulator -= mFrames.at(mCurrentFrame).second;
-	}
-}
-
-void AnimatedImageComponent::render(const Transform4x4f& trans)
-{
-	if(mFrames.size())
-		mFrames.at(mCurrentFrame).first->render(getTransform() * trans);
+	es_animated_image_reset(state());
 }

@@ -2,10 +2,13 @@
 // made-up files and on the one of ES, given as an argument. Built with -DES_TESTS=ON, run with ctest.
 
 #include "CustomFeatures.h"
+#include "es_rust_system_files.h"
 #include "Log.h"
 #include "Paths.h"
 #include "reference/OldCustomFeatures.h"
+#include "SystemConfigAdditions.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -54,6 +57,15 @@ std::string Utils::FileSystem::getFileName(const std::string& path)
 std::string Utils::FileSystem::getExtension(const std::string& path, bool)
 {
 	return std::filesystem::path(path).extension().string();
+}
+
+// All the folders of the configuration are the same one here
+std::vector<std::string> SystemConfigFile::findAdditions(const std::string& prefix)
+{
+	const EsText only = Utils::RustText::view(folder);
+	std::vector<std::string> files;
+	es_system_additions({ &only, 1 }, Utils::RustText::view(prefix), false, &files, Utils::RustText::addItem);
+	return files;
 }
 
 Utils::FileSystem::stringList Utils::FileSystem::getDirContent(const std::string& path, bool, bool)

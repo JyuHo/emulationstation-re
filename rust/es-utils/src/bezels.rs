@@ -1,4 +1,12 @@
-//! The lists of The Bezel Project: its systems, the pictures of each, and the one for a game.
+//! The lists of The Bezel Project: its systems, the pictures of each, and the one for a game. They are the ones of Batocera.
+//!
+//! `tbp_systems.txt` has a system by line, and comments that start with `#`:
+//! `<system> <repository> <folder> [<picture of the system>]`. The folder is the one below
+//! `retroarch/overlay/GameBezels/`, or `ArcadeBezels` for `retroarch/overlay/ArcadeBezels/`.
+//!
+//! `tbp_<system>.txt` has a picture by line: `<md5> <file>`.
+//!
+//! Nothing of The Bezel Project comes with ES: the user asks for the pictures of their games.
 
 /// What a line of the list of the systems tells
 #[derive(Debug, PartialEq, Eq)]
@@ -12,7 +20,7 @@ pub struct System<'a> {
 }
 
 /// What a line of the list of the pictures tells
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Bezel<'a> {
     /// In lower case
     pub md5: Vec<u8>,
@@ -167,6 +175,9 @@ mod tests {
         assert_eq!(key(b"Wild Guns (Europe) [!].sfc"), b"wild guns");
         assert_eq!(key(b".hidden"), b".hidden");
         assert_eq!(key(b"A [b] (c)"), b"a");
+        assert_eq!(key(b"Super Metroid (USA) [b1].zip"), b"super metroid");
+        assert_eq!(key(b"Mr. Do!.zip"), b"mr. do!");
+        assert_eq!(key(b"sf2"), b"sf2");
         let address =
             |folder, file| String::from_utf8(address(b"https://a", folder, file)).unwrap();
         let start = "https://a/raw/master/retroarch/overlay/";

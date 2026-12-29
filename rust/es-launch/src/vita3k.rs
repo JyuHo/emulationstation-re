@@ -9,7 +9,7 @@
 //! The storage of the console, with the installed games and their saves, is in the saves of ES.
 
 use crate::config::section;
-use crate::files::{parent, split_name, write};
+use crate::files::{link_folder, parent, split_name, write, At};
 use crate::launch::{bytes, path, Command, Error, Launch, CATALOG};
 use crate::program;
 use es_utils::ini::Ini;
@@ -109,26 +109,31 @@ fn write_files(launch: &Launch, home: &Path, storage: &Path, file: &Path) -> io:
     write(file, &[b"---\n", &yaml.to_text()[..], b"...\n"].concat())?;
 
     // its window does not warn about the rights of an administrator
-    let file = &home.join("gui-configs/CurrentSettings.ini");
+    let file = &home.at("gui-configs/CurrentSettings.ini");
     let mut ini = Ini::parse(&fs::read(file).unwrap_or_default());
     section(&mut ini, "MainWindow").set_on("warnAdminPrivileges", false);
     write(file, &ini.to_text())
 }
 
 pub fn start(launch: &Launch) -> Result<Command, Error> {
-    let home = &launch.paths.configs.join("vita3k");
-    let storage = &launch.paths.saves.join("psvita");
+    let home = &launch.paths.configs.at("vita3k");
+    let storage = &launch.paths.saves.at("psvita");
     let shared = [home, storage, parent(launch.rom)];
     let mut command = program::command(launch, "vita3k", &["Vita3K", "vita3k"], &shared)
         .ok_or_else(|| Error::missing("Vita3K", CATALOG))?;
-    let file = &home.join("config.yml");
-    write_files(launch, home, storage, file)
+    let settings = &program::settings_folder(&command, home.clone(), "portable");
+    let file = &settings.at("config.yml");
+    if cfg!(windows) {
+        // beside its program, Vita3K does not read "pref-path"
+        link_folder(&settings.at("fs"), storage);
+    }
+    write_files(launch, settings, storage, file)
         .map_err(|error| Error::cannot_write("Vita3K", &error))?;
 
     // "-w" and "-f": it keeps this file as it is, and asks nothing
     command.add([b"-F", b"-w", b"-f", b"-c", bytes(file)]);
     let title = title(launch.rom);
-    let installed = storage.join("ux0/app").join(path(title));
+    let installed = storage.at("ux0/app").at(path(title));
     if !title.is_empty() && installed.is_dir() {
         command.add([b"-r", title]);
     } else {

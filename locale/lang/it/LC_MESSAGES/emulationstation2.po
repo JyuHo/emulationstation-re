@@ -6800,3 +6800,45 @@ msgstr "Impossibile leggere l'elenco delle console. Il registro ne indica il mot
 
 msgid "No game was found.\nPut your games in the folder of their console, then start EmulationStation again.\n\nFor the NES:\n%s"
 msgstr "Nessun gioco trovato.\nMetti i giochi nella cartella della loro console, poi riavvia EmulationStation.\n\nPer il NES:\n%s"
+
+msgid "KEEP"
+msgstr "MANTIENI"
+
+msgid "DELETE ALL"
+msgstr "ELIMINA TUTTO"
+
+msgid "This emulator keeps settings, and maybe saves, in its folder. Keep them for the next time you install it?"
+msgstr "Questo emulatore conserva impostazioni, e forse salvataggi, nella sua cartella. Mantenerli per la prossima installazione?"
+
+msgid "This emulator needs Microsoft Visual C++, which this computer does not have. Install it now?\nWindows will ask for your permission, once for all the emulators."
+msgstr "Questo emulatore richiede Microsoft Visual C++, assente su questo computer. Installarlo ora?\nWindows chiederà l'autorizzazione, una sola volta per tutti gli emulatori."
+
+msgid "LATER"
+msgstr "PIÙ TARDI"
+
+msgid "Microsoft Visual C++ was not installed"
+msgstr "Microsoft Visual C++ non è stato installato"
+
+msgid "FOLDERS"
+msgstr "POSIZIONI"
+
+msgid "SAVES"
+msgstr "SALVATAGGI"
+
+msgid "SCREENSHOTS"
+msgstr "SCHERMATE"
+
+msgid "EmulationStation does not move your files: do it yourself if you need them there.\nIt uses the new folder once it is started again. Restart it now?"
+msgstr "EmulationStation non sposta i tuoi file: fallo tu se ti servono lì.\nLa nuova cartella sarà usata al prossimo avvio. Riavviare EmulationStation adesso?"
+
+msgid "A folder that you chose is absent or empty. Is its disk connected?"
+msgstr "Una cartella che hai scelto è assente o vuota. Il suo disco è collegato?"
+
+msgid "TRY AGAIN"
+msgstr "RIPROVA"
+
+msgid "USUAL FOLDER"
+msgstr "CARTELLA ABITUALE"
+
+msgid "CONTINUE"
+msgstr "CONTINUA"

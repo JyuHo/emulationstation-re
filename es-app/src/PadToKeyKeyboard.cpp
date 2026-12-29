@@ -12,20 +12,11 @@
 #include <cerrno>
 #include <cstdio>
 #include <cstring>
-#include <set>
 
 // Creates a uinput keyboard that exposes every key used by the configured
-// actions. Without actions there is nothing to emit.
-void PadToKey::openKeyboard()
+// actions.
+void PadToKey::openKeyboard(const std::vector<int>& keys)
 {
-	std::set<int> keys;
-	for (const Pad& pad : mPads)
-		for (const Action& action : pad.actions)
-			keys.insert(action.keys.begin(), action.keys.end());
-
-	if (keys.empty())
-		return;
-
 	mKeyboard = open("/dev/uinput", O_WRONLY | O_NONBLOCK);
 	if (mKeyboard < 0)
 	{
@@ -67,18 +58,11 @@ void PadToKey::openKeyboard()
 	usleep(100000);
 }
 
-// Releases every key still held before destroying the virtual keyboard.
+// The keys were released before: see stop().
 void PadToKey::closeKeyboard()
 {
 	if (mKeyboard < 0)
 		return;
-
-	for (const auto& [code, ref] : mKeyRefs)
-	{
-		if (ref > 0)
-			emit(code, 0);
-	}
-	mKeyRefs.clear();
 
 	ioctl(mKeyboard, UI_DEV_DESTROY);
 	close(mKeyboard);

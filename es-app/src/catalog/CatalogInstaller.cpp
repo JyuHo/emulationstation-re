@@ -6,15 +6,17 @@
 #include "Log.h"
 #include "Paths.h"
 #include "SystemConf.h"
+#include "services/WebRequests.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 
-#include <chrono>
 #include <filesystem>
-#include <thread>
 
 namespace fs = std::filesystem;
 using namespace catalog;
 using namespace CatalogInstallerUtils;
+using Utils::RustText::append;
+using Utils::RustText::view;
 
 std::mutex CatalogInstaller::mLock;
 std::optional<Catalog> CatalogInstaller::mCatalog;
@@ -27,11 +29,11 @@ std::string CatalogInstaller::catalogUrl()
 
 std::string CatalogInstaller::emulatorsPath()
 {
-	return Paths::getDataPath() + "/emulators";
+	return Paths::getEmulatorsPath();
 }
 std::string CatalogInstaller::coresPath()
 {
-	return Paths::getDataPath() + "/cores";
+	return Paths::getCoresPath();
 }
 std::string CatalogInstaller::installedPath()
 {
@@ -88,7 +90,9 @@ std::optional<Catalog> CatalogInstaller::currentCatalog(std::string* error)
 Installed CatalogInstaller::loadInstalled()
 {
 	std::lock_guard<std::mutex> lock(mLock);
-	return Installed::parse(Utils::FileSystem::readAllText(installedPath()));
+	Installed installed = Installed::parse(Utils::FileSystem::readAllText(installedPath()));
+	installed.moveTo(emulatorsPath());
+	return installed;
 }
 
 bool CatalogInstaller::saveInstalled(const Installed& installed)
@@ -105,28 +109,21 @@ bool CatalogInstaller::saveInstalled(const Installed& installed)
 	return !ec;
 }
 
-bool CatalogInstaller::download(const std::string& url, const std::string& file, const std::string& label, const Progress& progress)
+bool CatalogInstallerUtils::download(const std::string& url, const std::string& file, const std::string& label, const CatalogInstaller::Progress& progress)
 {
 	Utils::FileSystem::createDirectory(Utils::FileSystem::getParent(file));
 	Utils::FileSystem::removeFile(file);
 
-	report(progress, _("Downloading") + " " + label);
+	const std::string text = _("Downloading") + " " + label;
+	const auto show = [](void* out, const uint8_t* data, size_t length) noexcept
+	{ report(*static_cast<const CatalogInstaller::Progress*>(out), std::string(reinterpret_cast<const char*>(data), length)); };
+	const EsWeb web = webRequests();
+	const EsDownload what = { view(url), view(file), view(text), 0 };
+	std::string error;
+	if (es_download(&web, &what, const_cast<CatalogInstaller::Progress*>(&progress), show, &error, append))
+		return true;
 
-	HttpReq request(url, file);
-	while (request.status() == HttpReq::REQ_IN_PROGRESS)
-	{
-		if (request.getPercent() >= 0)
-			report(progress, _("Downloading") + " " + label + " >>> " + std::to_string(request.getPercent()) + " %");
-
-		std::this_thread::sleep_for(std::chrono::milliseconds(50));
-	}
-
-	if (request.status() != HttpReq::REQ_SUCCESS)
-	{
-		LOG(LogError) << "Catalog: cannot download " << url << ": " << request.getErrorMsg();
-		Utils::FileSystem::removeFile(file);
-		return false;
-	}
-
-	return true;
+	LOG(LogError) << "Catalog: cannot download " << url << ": " << error;
+	Utils::FileSystem::removeFile(file);
+	return false;
 }

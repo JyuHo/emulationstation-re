@@ -1,4 +1,5 @@
 #include "WebImageComponent.h"
+#include "components/ComponentGrid.h"
 #include "utils/StringUtil.h"
 #include "HttpReq.h"
 #include "utils/ZipFile.h"
@@ -235,7 +236,7 @@ void WebImageComponent::render(const Transform4x4f& parentTrans)
 		mBusyAnim->setSize(mSize);
 	}
 
-	if (mRequest == nullptr && mWaitLoaded && mOnLoaded != nullptr && mLoadingTexture == nullptr && mTexture && mTexture->bind())
+	if (mRequest == nullptr && mWaitLoaded && mOnLoaded != nullptr && isImageShown())
 	{
 		resize();
 		mOnLoaded();

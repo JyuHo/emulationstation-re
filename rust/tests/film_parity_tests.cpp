@@ -4,6 +4,7 @@
 #include "reference/OldFilm.h"
 
 #include "utils/RustText.h"
+#include "TestTextures.h"
 #include "es_rust_film.h"
 
 #include <cstdio>
@@ -52,10 +53,12 @@ namespace
 	{
 		OldFilm::Film old;
 		OldImage::Texture texture;
+		const EsTexture* const picture;
 		ComponentState now;
 		EsFilmOptions* options = es_film_init(now.get());
 
-		Pair()
+		explicit Pair(const EsTexture* shown) :
+		    picture(shown)
 		{
 			old.mBottomRightCrop = Vector2f(1.0f, 1.0f);
 			old.mFadeIn = 0.0f;
@@ -101,6 +104,7 @@ namespace
 			old.mVideoWidth = texture.size.x();
 			old.mVideoHeight = texture.size.y();
 			old.mTexture = below(6) != 0 ? &texture : nullptr;
+			es_film_set_texture(now.get(), old.mTexture != nullptr ? picture : nullptr);
 			resize();
 		}
 
@@ -190,7 +194,7 @@ namespace
 			old.mFadeIn = options->playback.fade = below(4) == 0 ? static_cast<float>(below(2)) : static_cast<float>(below(1000)) / 999.0f;
 			WidgetRecorder recorder;
 			recorder.isOnScreen = below(3) != 0;
-			recorder.hasTexture = below(8) != 0;
+			recorder.hasTexture = below(8) != 0 && old.mTexture != nullptr;
 
 			Transform4x4f parent = Transform4x4f::Identity();
 			parent.translate(static_cast<float>(below(200)), static_cast<float>(below(200)));
@@ -208,9 +212,9 @@ namespace
 		}
 	};
 
-	void videos()
+	void videos(const EsTexture* picture)
 	{
-		Pair pair;
+		Pair pair(picture);
 		for (int i = 0; i < 40; ++i)
 		{
 			switch (i < 5 ? i : below(9))
@@ -241,8 +245,10 @@ namespace
 
 int main()
 {
+	const TestTextures textures;
+	const TestTexture picture(textures, 0, false, false);
 	for (int i = 0; i < 20000; ++i)
-		videos();
+		videos(picture.now);
 
 	if (failures == 0)
 		printf("OK: the same as the C++ code\n");

@@ -3,7 +3,9 @@
 
 #include "guis/GuiInfoPopup.h"
 #include "utils/FileSystemUtil.h"   // reload
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
+#include "es_rust_collection_systems.h"
 #include "views/gamelist/IGameListView.h"   // reload
 #include "views/ViewController.h"           // reload
 #include "FileData.h"
@@ -90,21 +92,16 @@ bool CollectionSystemManager::deleteCustomCollection(CollectionSystemData* data)
 {
 	std::string name = data->system->getName();
 
-	std::string path = getCollectionsFolder() + "/" + name + ".xcc";
+	std::string path = getFilteredCollectionPath(name);
 	if (!Utils::FileSystem::exists(path))
-		path = getCollectionsFolder() + "/custom-" + name + ".cfg";
+		path = getCustomCollectionConfigPath(name);
 
 	if (!Utils::FileSystem::exists(path))
 		return false;
 
-	std::vector<std::string> customSelected = Utils::String::split(Settings::getInstance()->getString("CollectionSystemsCustom"), ',', true);
-
-	auto idx = std::find(customSelected.begin(), customSelected.end(), name);
-	if (idx != customSelected.cend())
-	{
-		customSelected.erase(idx);
-		Settings::getInstance()->setString("CollectionSystemsCustom", Utils::String::vectorToCommaString(customSelected));
-	}
+	std::string others;
+	if (es_setting_without(Utils::RustText::view(Settings::getInstance()->getString("CollectionSystemsCustom")), Utils::RustText::view(name), &others, Utils::RustText::append))
+		Settings::getInstance()->setString("CollectionSystemsCustom", others);
 
 	auto sys = mCustomCollectionSystemsData.find(name);
 	if (sys != mCustomCollectionSystemsData.cend())

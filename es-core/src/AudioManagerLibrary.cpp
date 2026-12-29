@@ -1,81 +1,61 @@
+// The next song of the background music: a favorite of the user, or one of the folders of music. Rust looks for the
+// songs and remembers the last ones (rust/es-utils/src/music.rs).
 #include "AudioManager.h"
+
 #include "FavoriteMusicManager.h"
-
-// Size of the last-played history as a fraction of the music library.
-#define LAST_PLAYED_SIZE 0.4
-
 #include "Log.h"
-#include "Settings.h"
-#include "Sound.h"
-#include <SDL3/SDL.h>
-#include "utils/FileSystemUtil.h"
-#include "utils/StringUtil.h"
-#include "utils/Randomizer.h"
-#include "SystemConf.h"
-#include "ThemeData.h"
 #include "Paths.h"
+#include "Settings.h"
+#include "es_rust_music.h"
+#include "utils/Randomizer.h"
+#include "utils/RustText.h"
 
-#include <fstream>
-#include <sstream>
-#include <vector>
-#include <string>
-#include <algorithm>
-#include <unistd.h>
+using Utils::RustText::view;
 
-void AudioManager::getMusicIn(const std::string& path, std::vector<std::string>& all_matching_files)
+void AudioManager::FreeMusic::operator()(EsMusic* music) const
 {
-	if (!Utils::FileSystem::isDirectory(path))
-		return;
-
-	bool anySystem = !Settings::getInstance()->getBool("audio.persystem");
-
-	auto dirContent = Utils::FileSystem::getDirContent(path);
-	for (auto it = dirContent.cbegin(); it != dirContent.cend(); ++it)
-	{
-		if (Utils::FileSystem::isDirectory(*it))
-		{
-			if (*it == "." || *it == "..")
-				continue;
-
-			if (anySystem || mSystemName == Utils::FileSystem::getFileName(*it))
-				getMusicIn(*it, all_matching_files);
-		}
-		else if (Utils::FileSystem::isAudio(*it))
-			all_matching_files.push_back(*it);
-	}
+	es_music_free(music);
 }
 
-// batocera
-// Add the current song to the last played history, truncating as needed
-void AudioManager::addLastPlayed(const std::string& newSong, int totalMusic)
+// The songs of the theme, else those of the user, else those of ES
+bool AudioManager::findSongs()
 {
-	int historySize = std::floor(totalMusic * LAST_PLAYED_SIZE);
-	if (historySize < 1)
-	{
-		// Number of songs is too small to bother with
-		return;
-	}
+	const EsText system = view(mSystemName);
+	const bool isPerSystem = Settings::getInstance()->getBool("audio.persystem");
+	const auto find = [&](const std::string& folder)
+	{ return !folder.empty() && es_music_find(mSongs.get(), view(folder), isPerSystem ? &system : nullptr, Settings::UseFileCache()); };
 
-	while ((int)mLastPlayed.size() > historySize)
-		mLastPlayed.pop_back();
-
-	mLastPlayed.push_front(newSong);
-
-	LOG(LogDebug) << "Adding " << newSong << " to last played, " << mLastPlayed.size() << " in history";
+	return find(mCurrentThemeMusicDirectory) || find(Paths::getUserMusicPath()) || find(Paths::getMusicPath());
 }
 
-// batocera
-// Check if current song exists in last played history
-bool AudioManager::songWasPlayedRecently(const std::string& song)
+void AudioManager::songStarted(const std::string& song, size_t count)
 {
-	for (std::string i : mLastPlayed)   // NOLINT
+	playSong(song);
+	es_music_remember(mSongs.get(), view(song), count);
+	mPlayingSystemThemeSong = "";
+}
+
+// False without favorites: they are turned off
+bool AudioManager::playFavorite(bool continueIfPlaying)
+{
+	const std::string file = FavoriteMusicManager::getFavoriteMusicFilePath();
+	const auto favorites = FavoriteMusicManager::loadFavoriteSongs(file);
+	if (favorites.empty())
 	{
-		if (song == i)
-		{
-			return true;
-		}
+		LOG(LogInfo) << "No favorite music found in " << file;
+		Settings::getInstance()->setBool("audio.useFavoriteMusic", false);
+		Settings::getInstance()->saveFile();
+		return false;
 	}
-	return false;
+
+	if (mCurrentMusic && continueIfPlaying)
+		return true;
+
+	const auto& [song, name] = favorites[Randomizer::random(static_cast<int>(favorites.size()))];
+	LOG(LogInfo) << "Playing favorite music: " << name << " (" << song << ")";
+	playMusic(song);
+	songStarted(song, favorites.size());
+	return true;
 }
 
 void AudioManager::playRandomMusic(bool continueIfPlaying)
@@ -83,77 +63,22 @@ void AudioManager::playRandomMusic(bool continueIfPlaying)
 	if (!Settings::BackgroundMusic())
 		return;
 
-	if (Settings::getInstance()->getBool("audio.useFavoriteMusic"))
-	{
-		std::string favoritesFile = FavoriteMusicManager::getFavoriteMusicFilePath();
-		auto favorites = FavoriteMusicManager::loadFavoriteSongs(favoritesFile);
-
-		if (favorites.empty())
-		{
-			LOG(LogInfo) << "No favorite music found in " << favoritesFile;
-			Settings::getInstance()->setBool("audio.useFavoriteMusic", false);
-			Settings::getInstance()->saveFile();
-		}
-		else
-		{
-			// Normal favorite playback logic
-			int randomIndex = Randomizer::random(favorites.size());
-			std::string chosenSongPath = favorites[randomIndex].first;
-
-			if (mCurrentMusic && continueIfPlaying)
-				return;
-
-			LOG(LogInfo) << "Playing favorite music: " << favorites[randomIndex].second
-			             << " (" << chosenSongPath << ")";
-			playMusic(chosenSongPath);
-			playSong(chosenSongPath);
-			addLastPlayed(chosenSongPath, favorites.size());
-			mPlayingSystemThemeSong = "";
-			return;
-		}
-	}
-
-	if (mCurrentMusic && continueIfPlaying)
+	if (Settings::getInstance()->getBool("audio.useFavoriteMusic") && playFavorite(continueIfPlaying))
 		return;
 
-	std::vector<std::string> musics;
-
-	if (!mCurrentThemeMusicDirectory.empty())
-		getMusicIn(mCurrentThemeMusicDirectory, musics);
-
-	if (musics.empty())
-		getMusicIn(Paths::getUserMusicPath(), musics);
-
-	if (musics.empty())
-		getMusicIn(Paths::getMusicPath(), musics);
-
-	if (musics.empty())
+	if ((mCurrentMusic && continueIfPlaying) || !findSongs())
 		return;
-retry:
 
-	int randomIndex = Randomizer::random(musics.size());
+	const auto random = [](int32_t count) noexcept -> int32_t
+	{ return Randomizer::random(count); };
 
-	int maxRecent = musics.size() - 1;   // Security for retry goto
-	while (maxRecent > 0 && songWasPlayedRecently(musics[randomIndex]))
+	std::string song;
+	do
 	{
-		LOG(LogDebug) << "Music "
-		                 " << musics.at(randomIndex) << "
-		                 " was played recently, trying again";
-		randomIndex = Randomizer::random(musics.size());
+		song.clear();
+		es_music_choose(mSongs.get(), random, &song, Utils::RustText::append);
+		playMusic(song);
+	} while (mInitialized && !mCurrentMusic && es_music_drop(mSongs.get(), view(song)));   // it cannot be played: another one
 
-		maxRecent--;
-	}
-
-	std::string path = musics[randomIndex];
-	playMusic(path);
-
-	if (mInitialized && !mCurrentMusic && Settings::BackgroundMusic() && musics.size() > 1)
-	{
-		musics.erase(std::remove(musics.begin(), musics.end(), path), musics.end());
-		goto retry;
-	}
-
-	playSong(path);
-	addLastPlayed(path, musics.size());
-	mPlayingSystemThemeSong = "";
+	songStarted(song, 0);
 }

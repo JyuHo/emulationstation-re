@@ -2,10 +2,10 @@
 //! speaks on a connection, where nothing can be lost: this gives its bytes to ES, which sends them in messages, and the ES
 //! of the other player gives them to its own `RetroArch`.
 
+use crate::os::{AsRawFd, RawFd};
 use crate::versus_tunnel::{GAP, LARGEST, PATIENCE};
 use std::io::{self, ErrorKind, Read, Write};
 use std::net::{Ipv4Addr, TcpListener, TcpStream};
-use std::os::fd::{AsRawFd, RawFd};
 use std::time::{Duration, Instant};
 
 /// The first byte of a message

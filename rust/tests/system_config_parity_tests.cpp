@@ -80,7 +80,7 @@ namespace
 
 	catalog::SystemConfigPaths pathsIn(const fs::path& folder)
 	{
-		return { (folder / "config").string(), (folder / "es_systems.cfg").string(), (folder / "home").string(), { (folder / "config").string(), "", (folder / "data").string(), (folder / "config").string(), (folder / "none").string() } };
+		return { (folder / "config").string(), (folder / "es_systems.cfg").string(), (folder / "home/ROMs").string(), { (folder / "config").string(), "", (folder / "data").string(), (folder / "config").string(), (folder / "none").string() } };
 	}
 
 	// The old code and the new one work on the same files, in two folders

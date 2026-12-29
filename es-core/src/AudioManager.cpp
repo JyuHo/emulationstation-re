@@ -11,6 +11,7 @@
 #include "SystemConf.h"
 #include "ThemeData.h"
 #include "Paths.h"
+#include "es_rust_music.h"
 
 #include <fstream>
 #include <sstream>
@@ -20,14 +21,11 @@
 
 #include <unistd.h>
 
-// batocera
-// Size of last played music history as a percentage of file total
-#define LAST_PLAYED_SIZE 0.4
-
 AudioManager* AudioManager::sInstance = NULL;
 std::vector<std::shared_ptr<Sound>> AudioManager::sSoundVector;
 
-AudioManager::AudioManager() : mCurrentMusic(false), mInitialized(false), mMusicVolume(Audio::MAX_VOLUME), mVideoPlaying(false)
+AudioManager::AudioManager()
+    : mCurrentMusic(false), mInitialized(false), mMusicVolume(Audio::MAX_VOLUME), mVideoPlaying(false), mSongs(es_music_new())
 {
 	init();
 }
@@ -61,7 +59,6 @@ void AudioManager::init()
 
 	mSongNameChanged = false;
 	mPlayingSystemThemeSong = "none";
-	std::deque<std::string> mLastPlayed;
 
 #ifdef __linux__
 	SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "pipewire,pulseaudio,alsa");
@@ -206,16 +203,7 @@ void AudioManager::setVideoPlaying(bool state)
 
 int AudioManager::getMaxMusicVolume()
 {
-	int linearVolume = Settings::getInstance()->getInt("MusicVolume");
-	double logarithmicVolume = (linearVolume == 0) ? 0 : std::pow(10.0, (linearVolume - 100) / 40.0) * Audio::MAX_VOLUME;
-	int ret = static_cast<int>(logarithmicVolume);
-	if (ret > Audio::MAX_VOLUME)
-		return Audio::MAX_VOLUME;
-
-	if (ret < 0)
-		return 0;
-
-	return ret;
+	return es_music_volume(Settings::getInstance()->getInt("MusicVolume"));
 }
 
 void AudioManager::update(int deltaTime)
@@ -236,37 +224,6 @@ void AudioManager::update(int deltaTime)
 	if (!Settings::BackgroundMusic())
 		return;
 
-	float deltaVol = deltaTime / 8.0f;
-
-	//	#define MINVOL 5
-
-	int maxVol = getMaxMusicVolume();
-	int minVol = maxVol / 20;
-	if (maxVol > 0 && minVol == 0)
-		minVol = 1;
-
-	if (sInstance->mVideoPlaying && sInstance->mMusicVolume != minVol)
-	{
-		if (sInstance->mMusicVolume > minVol)
-		{
-			sInstance->mMusicVolume -= deltaVol;
-			if (sInstance->mMusicVolume < minVol)
-				sInstance->mMusicVolume = minVol;
-		}
-
+	if (es_music_next_volume(&sInstance->mMusicVolume, getMaxMusicVolume(), sInstance->mVideoPlaying, deltaTime))
 		Audio::Mixer::getInstance().setMusicVolume((int)sInstance->mMusicVolume);
-	}
-	else if (!sInstance->mVideoPlaying && sInstance->mMusicVolume != maxVol)
-	{
-		if (sInstance->mMusicVolume < maxVol)
-		{
-			sInstance->mMusicVolume += deltaVol;
-			if (sInstance->mMusicVolume > maxVol)
-				sInstance->mMusicVolume = maxVol;
-		}
-		else
-			sInstance->mMusicVolume = maxVol;
-
-		Audio::Mixer::getInstance().setMusicVolume((int)sInstance->mMusicVolume);
-	}
 }

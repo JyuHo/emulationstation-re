@@ -130,11 +130,10 @@ namespace
 		const int count = 1 + below(12);
 		const int cursor = below(count + 2) - 1;
 		int32_t systems[5];
-		bool isNext[5];
-		es_systems_neighbours(cursor, count, systems, isNext);
+		es_systems_neighbours(cursor, count, systems);
 		const auto neighbours = OldSystemView::neighbours(cursor, count);
 		for (int i = 0; i < 5; ++i)
-			check(neighbours[i] == std::pair<int, bool>(systems[i], isNext[i]), "systems to load");
+			check(neighbours[i].first == systems[i], "systems to load");
 
 		std::vector<std::string> groups;
 		const int kinds = 1 + below(4);

@@ -8,7 +8,7 @@
 //! In a match, both computers must do the same thing at each image: the saves are empty, and the options that change the
 //! game are set. Each Flycast sends its packets to ES, on the same computer.
 
-use crate::files::parent;
+use crate::files::{parent, At};
 use crate::launch::{bytes, Command, Error, Launch, Mode, Netplay, System, CATALOG_OR_PACKAGE};
 use crate::program;
 use std::fs;
@@ -121,9 +121,9 @@ fn prepare_match(configs: &Path, saves: &Path) -> std::io::Result<()> {
     if saves.exists() {
         fs::remove_dir_all(saves)?;
     }
-    let folder = configs.join("flycast");
+    let folder = configs.at("flycast");
     fs::create_dir_all(&folder)?;
-    fs::write(folder.join("es-versus.lua"), SCRIPT)
+    fs::write(folder.at("es-versus.lua"), SCRIPT)
 }
 
 /// The file of Flycast: both players of a match must have the same
@@ -132,12 +132,12 @@ pub fn program(installed: &[&[u8]], system: &System) -> Option<PathBuf> {
 }
 
 pub fn start(launch: &Launch) -> Result<Command, Error> {
-    let configs = &launch.paths.configs.join("flycast");
+    let configs = &launch.paths.configs.at("flycast");
     // what ES and the script say to each other: rust/es-utils/src/versus_script.rs
-    let exchange = &launch.paths.cache.join("versus");
+    let exchange = &launch.paths.cache.at("versus");
     let saves = &match launch.netplay {
-        Some(_) => exchange.join("saves"),
-        None => launch.paths.saves.join("dreamcast"),
+        Some(_) => exchange.at("saves"),
+        None => launch.paths.saves.at("dreamcast"),
     };
     let shared = [
         parent(launch.rom),

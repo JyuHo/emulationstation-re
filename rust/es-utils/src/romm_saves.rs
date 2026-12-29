@@ -3,6 +3,7 @@
 
 use crate::crc32;
 use crate::numbers::to_integer;
+use crate::path::stays_in_folder;
 use crate::romm::lower_extension;
 use crate::state_names::replace_slot;
 use crate::text::{replace, until_zero};
@@ -115,8 +116,7 @@ impl Save<'_> {
             return Some([self.stem, &extension].concat());
         }
         let is_safe = !name.starts_with(b"/") && !name.contains(&b'\\') && !name.contains(&0);
-        let mut parts = name.split(|byte| *byte == b'/');
-        (is_safe && parts.all(|part| part != b"..")).then(|| name.to_vec())
+        (is_safe && stays_in_folder(name)).then(|| name.to_vec())
     }
 }
 

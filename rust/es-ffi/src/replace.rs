@@ -2,9 +2,9 @@
 
 use crate::disk;
 use crate::text::Text;
+use es_utils::os::OsStrExt;
 use es_utils::replace::{replace, Kind};
 use std::ffi::{c_int, OsStr};
-use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 
 /// 0, or the `errno` of what failed.

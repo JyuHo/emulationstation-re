@@ -7,7 +7,7 @@
 
 use crate::config::{load, set_qt, set_qt_on};
 use crate::eden_pads;
-use crate::files::{link_folder, parent, write};
+use crate::files::{link_folder, parent, write, At};
 use crate::launch::{bytes, Command, Error, Launch, Reason, CATALOG};
 use crate::program;
 use es_utils::ini::Ini;
@@ -134,9 +134,17 @@ fn configure(launch: &Launch, edition: &Edition, ini: &mut Ini) {
 }
 
 fn write_files(launch: &Launch, edition: &Edition, home: &Path, data: &Path) -> io::Result<()> {
-    let file = &home.join(edition.id).join("qt-config.ini");
+    let file = &home.at("qt-config.ini");
     let mut ini = load(file);
     configure(launch, edition, &mut ini);
+    if cfg!(windows) {
+        // where `XDG_DATA_HOME` puts them on Linux
+        for (key, name) in [("nand_directory", "nand"), ("sdmc_directory", "sdmc")] {
+            let folder = data.at(name);
+            fs::create_dir_all(&folder)?; // Eden only takes those that exist
+            set_qt(&mut ini, "Data%20Storage", key, bytes(&folder));
+        }
+    }
     fs::create_dir_all(data)?;
     fs::create_dir_all(launch.paths.screenshots)?;
     write(file, &ini.to_text())
@@ -145,8 +153,8 @@ fn write_files(launch: &Launch, edition: &Edition, home: &Path, data: &Path) -> 
 fn start(launch: &Launch, edition: &Edition) -> Result<Command, Error> {
     launch.needs_x86_64(edition.name)?;
     let paths = &launch.paths;
-    let home = &paths.configs.join(edition.id);
-    let saves = &paths.saves.join(edition.saves);
+    let home = &paths.configs.at(edition.id);
+    let saves = &paths.saves.at(edition.saves);
     let shared = [
         home,
         saves,
@@ -157,12 +165,14 @@ fn start(launch: &Launch, edition: &Edition) -> Result<Command, Error> {
     ];
     let mut command = program::command(launch, edition.id, &edition.programs, &shared)
         .ok_or_else(|| Error::missing(edition.name, CATALOG))?;
-    let data = saves.join(edition.id);
-    write_files(launch, edition, home, &data)
+    let data = saves.at(edition.id);
+    let settings = program::settings_folder(&command, home.at(edition.id), "user/config");
+    write_files(launch, edition, &settings, &data)
         .map_err(|error| Error::cannot_write(edition.name, &error))?;
 
-    link_folder(&data.join("keys"), &paths.bios.join("switch"));
-    if !data.join("keys/prod.keys").is_file() {
+    let keys = program::settings_folder(&command, data, "user").at("keys");
+    link_folder(&keys, &paths.bios.at("switch"));
+    if !keys.at("prod.keys").is_file() {
         let message =
             "Switch keys missing: copy prod.keys into the switch folder of the BIOS folder.";
         return Err(Error::new(Reason::Other, message));

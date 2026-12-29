@@ -6,7 +6,6 @@
 #include "catalog/CatalogInstaller.h"
 #include "guis/GuiLoading.h"
 #include "guis/GuiMsgBox.h"
-#include "guis/InstallerChoices.h"
 
 #include <utility>
 
@@ -29,7 +28,7 @@ GuiEmulatorCatalog::GuiEmulatorCatalog(Window* window)
 
 bool GuiEmulatorCatalog::isMine(int contentType)
 {
-	return contentType >= ContentInstaller::CONTENT_EMULATOR_INSTALL && contentType <= ContentInstaller::CONTENT_CORE_UNINSTALL;
+	return contentType >= ContentInstaller::CONTENT_EMULATOR_INSTALL && contentType <= ContentInstaller::CONTENT_EMULATOR_ERASE;
 }
 
 void GuiEmulatorCatalog::download()
@@ -63,30 +62,4 @@ std::string GuiEmulatorCatalog::getEmptyText()
 void GuiEmulatorCatalog::say(const std::string& name, const std::string& text)
 {
 	mWindow->pushGui(new GuiMsgBox(mWindow, name + "\n\n" + text, _("OK")));
-}
-
-// Only offers what applies: nothing when the package manager owns the emulator, or when no build runs here
-void GuiEmulatorCatalog::openEmulator(const Emulator& emulator)
-{
-	const auto state = CatalogInstaller::state(emulator, mInstalled);
-	const auto* build = preferredBuild(emulator, CatalogInstaller::isFlatpakAvailable());
-
-	if (state == State::System)
-		return say(emulator.name, _("This emulator is installed by your distribution. Update or remove it with your package manager."));
-	if (build == nullptr && state == State::Available)
-		return say(emulator.name, _("On this machine, this emulator is only available as a Flatpak. Install Flatpak with your package manager first."));
-
-	const std::string subtitle = emulator.homepage.empty() ? GuiEmulatorCatalogDetail::ShownBuild(build).text() : emulator.homepage;
-	showInstallerChoices(mWindow, emulator.name, subtitle, GuiEmulatorCatalogDetail::shown(state), false, [this, id = emulator.id, name = emulator.name](EsInstallChoice choice)
-	    { enqueue(choice == EsInstallChoice::Remove ? ContentInstaller::CONTENT_EMULATOR_UNINSTALL : ContentInstaller::CONTENT_EMULATOR_INSTALL, id, name); });
-}
-
-void GuiEmulatorCatalog::openCore(const Core& core)
-{
-	const auto state = CatalogInstaller::state(core, mInstalled);
-	if (state == State::System)
-		return say(core.name, _("This core is installed by your distribution. Update or remove it with your package manager."));
-
-	showInstallerChoices(mWindow, core.name, core.id + "_libretro  " + core.version, GuiEmulatorCatalogDetail::shown(state), false, [this, id = core.id, name = core.name](EsInstallChoice choice)
-	    { enqueue(choice == EsInstallChoice::Remove ? ContentInstaller::CONTENT_CORE_UNINSTALL : ContentInstaller::CONTENT_CORE_INSTALL, id, name); });
 }

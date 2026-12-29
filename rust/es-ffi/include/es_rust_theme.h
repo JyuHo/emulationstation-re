@@ -32,27 +32,6 @@ extern "C"
 	bool es_color_parse(EsText text, uint32_t* color);   // 0xRRGGBBAA. False if the length of the text is wrong
 	uint32_t es_color_mix(uint32_t first, uint32_t second, float percent);   // 0: the first one, 1: the second one
 
-	// An animation of a theme. The times are in milliseconds
-	struct EsAnimationRules
-	{
-		int32_t duration;
-		int32_t repeat;   // 0: without end
-		bool auto_reverse;
-		uint8_t easing;   // ThemeAnimation::EasingMode
-	};
-
-	struct EsAnimationProgress
-	{
-		int32_t time;
-		int32_t repeats;
-		bool is_reversed;
-	};
-
-	// Moves the animation, and gives how far the property is between its first value (0) and its last one (1). False once it is over
-	bool es_animation_update(EsAnimationProgress* progress, const EsAnimationRules* rules, int32_t elapsed, float* value);
-	// After the animations of a storyboard. 0: some are still running, 1: it is over, 2: it starts again. enabled: without those that are turned off
-	int32_t es_storyboard_next(size_t finished, size_t enabled, int32_t repeat, int32_t* played);
-
 	// Themes. What they need of ES: these functions must not throw, and several threads can call them
 	struct EsThemeHost
 	{
@@ -73,7 +52,7 @@ extern "C"
 		ES_THEME_NONE,
 		ES_THEME_TEXT,
 		ES_THEME_COLOR,
-		ES_THEME_FLOAT,   // numbers[0]
+		ES_THEME_FLOAT,
 		ES_THEME_BOOL,
 		ES_THEME_PAIR,
 		ES_THEME_RECT
@@ -83,42 +62,11 @@ extern "C"
 		EsThemeValueKind kind;
 		bool isTrue;
 		uint32_t color;
-		float numbers[4];
+		double number;
+		float numbers[4];   // of a pair or a rect
 		EsText text;
 	};
-	enum EsThemeAnimationKind : uint8_t
-	{
-		ES_ANIMATION_RECT,
-		ES_ANIMATION_PAIR,
-		ES_ANIMATION_PATH,
-		ES_ANIMATION_TEXT,
-		ES_ANIMATION_COLOR,
-		ES_ANIMATION_FLOAT,
-		ES_ANIMATION_BOOL,
-		ES_ANIMATION_SOUND
-	};
-	struct EsThemeAnimation
-	{
-		EsThemeAnimationKind kind;
-		uint8_t easing;   // ThemeAnimation::EasingMode
-		bool autoReverse;
-		bool enabled;
-		int32_t begin;
-		int32_t duration;
-		int32_t repeat;   // 0: forever
-		EsText property;
-		EsText enabledExpression;
-		EsThemeValue from;
-		EsThemeValue to;
-	};
-	struct EsThemeStoryboard
-	{
-		EsText event;
-		int32_t repeat;
-		int32_t repeatAt;
-		const EsThemeAnimation* animations;
-		size_t count;
-	};
+	struct EsStoryboards;   // of es_rust_storyboards.h
 	struct EsThemeView
 	{
 		EsText name;
@@ -137,7 +85,7 @@ extern "C"
 		void (*view)(void* context, const EsThemeView* view);
 		void (*open)(void* context, EsText name, EsText type, int32_t extra);
 		void (*property)(void* context, EsText name, const EsThemeValue* value);
-		void (*storyboard)(void* context, const EsThemeStoryboard* storyboard);
+		void (*storyboards)(void* context, EsStoryboards* storyboards);   // of the element, that has to free them
 		void (*close)(void* context);
 	};
 	struct EsThemeVariable

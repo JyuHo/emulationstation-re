@@ -1,5 +1,5 @@
 // Loading of a gamelist into the file tree: a game or folder listed in the XML is matched with the
-// scanned file, created when the gamelist is trusted or when it sits below the index depth, and its
+// scanned file, created when the gamelist is trusted or when it sits below the index depth (decided in Rust), and its
 // metadata is read. Paths outside the system and unknown extensions are ignored.
 #include "Gamelist.h"
 #include "GamelistInternal.h"
@@ -16,6 +16,7 @@
 #include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "utils/XmlDocument.h"
+#include "es_rust_gamelist_load.h"
 
 #include <algorithm>
 #include <map>
@@ -25,95 +26,114 @@
 #include <unordered_map>
 #include <vector>
 
-FileData* findOrCreateFile(SystemData* system, const std::string& path, FileType type, std::unordered_map<std::string, FileData*>& fileMap)
+namespace
 {
-	auto pGame = fileMap.find(path);
-	if (pGame != fileMap.end())
-		return pGame->second;
+	using Utils::RustText::text;
+	using Utils::RustText::view;
 
-	// first, verify that path is within the system's root folder
-	FolderData* root = system->getRootFolder();
-	bool contains = false;
-	std::string relative = Utils::FileSystem::removeCommonPath(path, root->getPath(), contains);
-
-	if (!contains)
+	// What the reading in Rust (rust/es-utils/src/gamelist_load.rs) asks and tells about the files of a system
+	struct Loading
 	{
-		LOG(LogWarning) << "File path \"" << path << "\" is outside system path \"" << system->getStartPath() << "\"";
-		return nullptr;
+		SystemData* system;
+		std::unordered_map<std::string, FileData*>& fileMap;
+		const Utils::Xml::Document* document;
+		size_t checkSize;
+		std::vector<FileData*> loaded;
+	};
+
+	Loading& loadingOf(void* context)
+	{
+		return *static_cast<Loading*>(context);
 	}
 
-	auto pathList = Utils::FileSystem::getPathList(relative);
-	auto path_it = pathList.begin();
-	FolderData* treeNode = root;
-
-	while (path_it != pathList.end())
+	EsKnownFile find(void* context, EsText path) noexcept
 	{
-		std::string key = Utils::FileSystem::combine(treeNode->getPath(), *path_it);
-		FileData* item = (fileMap.find(key) != fileMap.end()) ? fileMap[key] : nullptr;
-		if (item != nullptr)
-		{
-			if (item->getType() == FOLDER)
-				treeNode = (FolderData*)item;
-			else
-				return item;
-		}
-
-		// this is the end
-		if (path_it == --pathList.end())
-		{
-			if (type == FOLDER)
-			{
-				LOG(LogWarning) << "gameList: folder doesn't already exist, won't create";
-				return nullptr;
-			}
-
-			// Skip if the extension in the gamelist is unknown
-			if (!system->getSystemEnvData()->isValidExtension(Utils::String::toLower(Utils::FileSystem::getExtension(path))))
-			{
-				LOG(LogWarning) << "gameList: file extension is not known by systemlist";
-				return nullptr;
-			}
-
-			// Add final game
-			item = new FileData(GAME, path, system);
-			if (!item->isArcadeAsset())
-			{
-				fileMap[key] = item;
-				treeNode->addChild(item);
-			}
-
-			return item;
-		}
-
-		if (item == nullptr)
-		{
-			// don't create folders unless it's leading up to a game
-			// if type is a folder it's gonna be empty, so don't bother
-			if (type == FOLDER)
-			{
-				LOG(LogWarning) << "gameList: folder doesn't already exist, won't create";
-				return nullptr;
-			}
-
-			// create missing folder
-			FolderData* folder = new FolderData(treeNode->getPath() + "/" + *path_it, system);
-			fileMap[key] = folder;
-			treeNode->addChild(folder);
-			treeNode = folder;
-		}
-
-		path_it++;
+		const auto& files = loadingOf(context).fileMap;
+		const auto it = files.find(text(path));
+		return it == files.cend() ? EsKnownFile{} : EsKnownFile{ it->second, it->second->getType() == FOLDER };
 	}
 
-	return nullptr;
+	FileData* add(void* context, FileData* folder, EsText path, EsText key, bool isFolder) noexcept
+	{
+		Loading& loading = loadingOf(context);
+		const std::string file = text(path);
+		if (!isFolder && loading.system->isArcadeAsset(file))
+			return nullptr;
+
+		FileData* item = isFolder ? new FolderData(file, loading.system) : new FileData(GAME, file, loading.system);
+		loading.fileMap[text(key)] = item;
+		static_cast<FolderData*>(folder)->addChild(item);
+		return item;
+	}
+
+	bool hasExtension(void* context, EsText extension) noexcept
+	{
+		return loadingOf(context).system->getSystemEnvData()->isValidExtension(text(extension));
+	}
+
+	bool exists(void* /*context*/, EsText path) noexcept
+	{
+		return Utils::FileSystem::exists(text(path));
+	}
+
+	void resolve(void* context, EsText path, void* out, EsAppend append) noexcept
+	{
+		const std::string whole = Utils::FileSystem::resolveRelativePath(text(path), loadingOf(context).system->getStartPath(), false);
+		append(out, view(whole).data, whole.size());
+	}
+
+	void load(void* context, FileData* file, uint32_t node, EsText path, bool isFolder) noexcept
+	{
+		Loading& loading = loadingOf(context);
+		MetaDataList& mdl = file->getMetadata();
+		const std::map<MetaDataId, std::string> rommMedia = remoteMedia(file);
+
+		mdl.loadFromXML(isFolder ? FOLDER_METADATA : GAME_METADATA, Utils::Xml::Node(loading.document->root().document(), node), loading.system->getStartPath());
+		restoreRemoteMedia(mdl, rommMedia);
+
+		// Make sure name gets set if one didn't exist
+		if (mdl.getName().empty())
+			mdl.set(MetaDataId::Name, file->getDisplayName());
+
+		if (!Settings::ParseGamelistOnly() && !file->getHidden() && Utils::FileSystem::isHidden(text(path)))
+			mdl.set(MetaDataId::Hidden, "true");
+
+		Genres::convertGenreToGenreIds(&mdl);
+
+		if (loading.checkSize != SIZE_MAX)
+			mdl.setDirty();
+		else
+			mdl.resetChangedFlag();
+
+		loading.loaded.push_back(file);
+	}
+
+	void writeLine(void* /*context*/, bool isError, EsText line) noexcept
+	{
+		if (isError)
+			LOG(LogError) << text(line);
+		else
+			LOG(LogWarning) << text(line);
+	}
+
+	EsGameFiles gameFiles(Loading& loading, const std::string& folder)
+	{
+		return { &loading, loading.system->getRootFolder(), view(folder), find, add, hasExtension, exists, resolve, load, writeLine };
+	}
+}   // namespace
+
+FileData* findOrCreateGame(SystemData* system, const std::string& path, std::unordered_map<std::string, FileData*>& fileMap)
+{
+	Loading loading{ system, fileMap, nullptr, SIZE_MAX, {} };
+	const std::string folder = system->getRootFolder()->getPath();
+	const EsGameFiles files = gameFiles(loading, folder);
+	return es_game_place(&files, view(path));
 }
 
 std::vector<FileData*> loadGamelistFile(const std::string xmlpath, SystemData* system, std::unordered_map<std::string, FileData*>& fileMap, size_t checkSize, bool fromFile)   // NOLINT(performance-unnecessary-value-param)
 {
-	std::vector<FileData*> ret;
-
 	if (fromFile && (Utils::String::toLower(Utils::FileSystem::getExtension(xmlpath)) != ".xml" || !Utils::FileSystem::isRegularFile(xmlpath)))
-		return ret;
+		return {};
 
 	LOG(LogInfo) << "Parsing XML file \"" << xmlpath << "\"...";
 
@@ -122,14 +142,14 @@ std::vector<FileData*> loadGamelistFile(const std::string xmlpath, SystemData* s
 	if (!(fromFile ? doc.read(xmlpath, error) : doc.parse(xmlpath, error)))
 	{
 		LOG(LogError) << "Error parsing XML file \"" << xmlpath << "\"!\n	" << error;
-		return ret;
+		return {};
 	}
 
 	Utils::Xml::Node root = doc.root().child("gameList");
 	if (!root)
 	{
 		LOG(LogError) << "Could not find <gameList> node in gamelist \"" << xmlpath << "\"!";
-		return ret;
+		return {};
 	}
 
 	if (checkSize != SIZE_MAX)
@@ -139,87 +159,14 @@ std::vector<FileData*> loadGamelistFile(const std::string xmlpath, SystemData* s
 		if (parentSize != checkSize)
 		{
 			LOG(LogWarning) << "gamelist size don't match !";
-			return ret;
+			return {};
 		}
 	}
 
-	std::string relativeTo = system->getStartPath();
-	bool trustGamelist = Settings::ParseGamelistOnly();
-	int maxDepth = trustGamelist ? 0 : system->getIndexDirectoryDepth();
-
-	for (Utils::Xml::Node fileNode = root.firstChild(); fileNode; fileNode = fileNode.next())
-	{
-		FileType type = GAME;
-
-		std::string tag = fileNode.name();
-
-		if (tag == "folder")
-			type = FOLDER;
-		else if (tag != "game")
-			continue;
-
-		const std::string path = Utils::FileSystem::resolveRelativePath(fileNode.child("path").text(), relativeTo, false);
-
-		FileData* file = nullptr;
-
-		if (trustGamelist)
-			file = findOrCreateFile(system, path, type, fileMap);
-		else
-		{
-			auto pGame = fileMap.find(path);
-			if (pGame != fileMap.end())
-				file = pGame->second;
-			else
-			{
-				bool beyondIndexDepth = false;
-				// Games deeper than the index depth were not scanned: trust gamelist.xml for them
-				if (fromFile && maxDepth > 0)
-				{
-					bool contains = false;
-					std::string relative = Utils::FileSystem::removeCommonPath(path, relativeTo, contains);
-					beyondIndexDepth = contains && (int)Utils::FileSystem::getPathList(relative).size() - 1 > maxDepth;
-				}
-				if ((!fromFile || beyondIndexDepth) && system->getSystemEnvData()->isValidExtension(Utils::String::toLower(Utils::FileSystem::getExtension(path))) && Utils::FileSystem::exists(path))
-					file = findOrCreateFile(system, path, type, fileMap);
-				else
-				{
-					LOG(LogWarning) << "File \"" << path << "\" does not exist or is arcade asset ! Ignoring.";
-					continue;
-				}
-			}
-		}
-
-		if (file == nullptr)
-		{
-			LOG(LogError) << "Error finding/creating FileData for \"" << path << "\", skipping.";
-			continue;
-		}
-
-		if (!trustGamelist || !file->isArcadeAsset())   // arcade assets already filtered when !trustGamelist
-		{
-			MetaDataList& mdl = file->getMetadata();
-			std::map<MetaDataId, std::string> rommMedia = remoteMedia(file);
-
-			mdl.loadFromXML(type == FOLDER ? FOLDER_METADATA : GAME_METADATA, fileNode, system->getStartPath());
-			restoreRemoteMedia(mdl, rommMedia);
-
-			// Make sure name gets set if one didn't exist
-			if (mdl.getName().empty())
-				mdl.set(MetaDataId::Name, file->getDisplayName());
-
-			if (!trustGamelist && !file->getHidden() && Utils::FileSystem::isHidden(path))
-				mdl.set(MetaDataId::Hidden, "true");
-
-			Genres::convertGenreToGenreIds(&mdl);
-
-			if (checkSize != SIZE_MAX)
-				mdl.setDirty();
-			else
-				mdl.resetChangedFlag();
-
-			ret.push_back(file);
-		}
-	}
-
-	return ret;
+	const EsGamelistSource source = Settings::ParseGamelistOnly() ? ES_GAMELIST_ALONE : (fromFile ? ES_GAMELIST_DISK : ES_GAMELIST_REQUEST);
+	Loading loading{ system, fileMap, &doc, checkSize, {} };
+	const std::string folder = system->getRootFolder()->getPath();
+	const EsGameFiles files = gameFiles(loading, folder);
+	es_gamelist_load(root.document(), root.index(), source, static_cast<size_t>(system->getIndexDirectoryDepth()), &files);
+	return loading.loaded;
 }

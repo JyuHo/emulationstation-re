@@ -1,4 +1,4 @@
-// System routes of the web server: quit and restart, the capability and system lists, the running
+// System pages of the web server: quit and restart, the capability and system lists, the running
 // game and idle state, the system logo and one system as JSON. The quit menu runs on the UI thread.
 #include "services/HttpServerThreadInternal.h"
 
@@ -6,137 +6,97 @@
 #include "ContentInstaller.h"
 #include "FileData.h"
 #include "HttpApi.h"
-#include "Log.h"
-#include "Settings.h"
 #include "SystemData.h"
 #include "ThreadedHasher.h"
+#include "Window.h"
 #include "guis/GuiMenu.h"
 #include "scrapers/ThreadedScraper.h"
 #include "utils/Platform.h"
 
-#define base64_encode httpServerThreadSystem_base64_encode
-#include "httplib.h"
-#undef base64_encode
-
-#include <string>
-
-void registerSystemRoutes(httplib::Server* server, Window* window)
+namespace
 {
-	server->Get("/quit", [window](const httplib::Request& req, httplib::Response& res)
-	    {
-		if (!isAllowed(req, res))
-			return;
+	bool isIdle()
+	{
+		return HttpApi::getRunnningGameInfo().empty() && !ThreadedScraper::isRunning() && !ContentInstaller::isRunning() && !ThreadedHasher::isRunning();
+	}
 
+	// The picture of a system in the theme. False if it has none.
+	bool giveLogo(const std::string& name, WebAnswer& answer)
+	{
+		SystemData* system = SystemData::getSystem(name);
+		const auto theme = system != nullptr ? system->getTheme() : nullptr;
+		const ThemeData::ThemeElement* logo = theme != nullptr ? theme->getElement("system", "logo", "image") : nullptr;
+		return logo != nullptr && logo->has("path") && answer.file(logo->get<std::string>("path"));
+	}
+}   // namespace
 
-		// http://127.0.0.1/quit?confirm=menu
-		if (req.has_param("confirm") && req.get_param_value("confirm") == "menu")
-		{
-			// the HTTP thread must not build GUI components
-			window->postToUiThread([window]()
-			    { GuiMenu::openQuitMenu_static(window); });
-			return;
-		}
+bool answerSystemPage(const WebRequest& request, WebAnswer& answer, Window* window)
+{
+	switch (request.page)
+	{
+	case EsWebPage::Quit:
+		Utils::Platform::quitES();
+		return true;
 
-		Utils::Platform::quitES(); });
+	case EsWebPage::QuitMenu:
+		window->postToUiThread([window]()
+		    { GuiMenu::openQuitMenu_static(window); });
+		return true;
 
-	server->Get("/restart", [](const httplib::Request& req, httplib::Response& res)
-	    {
-		if (!isAllowed(req, res))
-			return;
+	case EsWebPage::Restart:
+		Utils::Platform::quitES(Utils::Platform::QuitMode::REBOOT);
+		return true;
 
-		Utils::Platform::quitES(Utils::Platform::QuitMode::REBOOT); });
+	case EsWebPage::KillEmulator:
+		ApiSystem::getInstance()->emuKill();
+		return true;
 
-	server->Get("/emukill", [](const httplib::Request& req, httplib::Response& res)
-	    {
-		if (!isAllowed(req, res))
-			return;
+	case EsWebPage::Capabilities:
+		answer.json(HttpApi::getCaps());
+		return true;
 
-		ApiSystem::getInstance()->emuKill(); });
+	case EsWebPage::Systems:
+		answer.json(HttpApi::getSystemList());
+		return true;
 
-	server->Get("/caps", [](const httplib::Request& req, httplib::Response& res)
-	    {
-		if (!isAllowed(req, res))
-			return;
-
-		res.set_content(HttpApi::getCaps(), "application/json"); });
-
-	server->Get("/systems", [](const httplib::Request& req, httplib::Response& res)
-	    {
-		if (!isAllowed(req, res))
-			return;
-
-		res.set_content(HttpApi::getSystemList(), "application/json"); });
-
-	server->Get("/runningGame", [](const httplib::Request& req, httplib::Response& res)
-	    {
-		if (!isAllowed(req, res))
-			return;
-
-		std::string ret = HttpApi::getRunnningGameInfo();
-		if (ret.empty())
-		{
-			res.set_content("{\"msg\":\"NO GAME RUNNING\"}", "application/json");
-			res.status = 201;
-		}
+	case EsWebPage::RunningGame:
+	{
+		const std::string game = HttpApi::getRunnningGameInfo();
+		if (game.empty())
+			answer.json("{\"msg\":\"NO GAME RUNNING\"}", 201);
 		else
-			res.set_content(ret, "application/json"); });
+			answer.json(game);
+		return true;
+	}
 
 	// Achievements of the running game, unlocked first ({} when it has none to show)
-	server->Get("/runningGame/achievements", [](const httplib::Request& req, httplib::Response& res)
-	    {
-		if (!isAllowed(req, res))
-			return;
+	case EsWebPage::Achievements:
+		answer.json(HttpApi::getRunningGameAchievements());
+		return true;
 
-		res.set_content(HttpApi::getRunningGameAchievements(), "application/json"); });
-
-	server->Get("/isIdle", [](const httplib::Request& req, httplib::Response& res)
-	    {
-		if (!isAllowed(req, res))
-			return;
-
-		bool idle = 
-			HttpApi::getRunnningGameInfo().empty() && 
-			!ThreadedScraper::isRunning() && 
-			!ContentInstaller::isRunning() &&
-			!ThreadedHasher::isRunning();
-
-		if (idle)
-		{
-			res.set_content("[ true ]", "application/json");
-			res.status = 200;
-		}
+	case EsWebPage::IsIdle:
+		if (isIdle())
+			answer.json("[ true ]");
 		else
-		{
-			res.set_content("[ false ]", "application/json");
-			res.status = 201;
-		} });
+			answer.json("[ false ]", 201);
+		return true;
 
-	server->Get(R"(/systems/(/?.*)/logo)", [](const httplib::Request& req, httplib::Response& res)
-	    {		
-		if (!isAllowed(req, res))
-			return;
+	case EsWebPage::Logo:
+		if (!giveLogo(request.system, answer))
+			answer.html(404, "404 not found");
+		return true;
 
-		std::string systemName = req.matches[1];
-		SystemData* system = SystemData::getSystem(systemName);
+	case EsWebPage::System:
+	{
+		SystemData* system = SystemData::getSystem(request.system);
 		if (system != nullptr)
-		{
-			auto theme = system->getTheme();
-			if (theme != nullptr)
-			{
-				const ThemeData::ThemeElement* elem = theme->getElement("system", "logo", "image");
-				if (elem && elem->has("path"))
-				{
-					std::string logo = elem->get<std::string>("path");
-					auto data = ResourceManager::getInstance()->getFileData(logo);
-					if (data.ptr)
-					{
-						res.set_content((char*)data.ptr.get(), data.length, HttpServerThread::getMimeType(logo).c_str());
-						return;
-					}
-				}
-			}
-		}
+			answer.json(HttpApi::ToJson(system, request.wantsPaths));
+		else
+			answer.html(404, "404 not found");
+		return true;
+	}
 
-		res.set_content("404 not found", "text/html");
-		res.status = 404; });
+	default:
+		return false;
+	}
 }

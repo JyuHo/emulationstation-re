@@ -52,7 +52,6 @@
 #include "guis/GuiMsgBox.h"
 #include "Paths.h"
 #include "Settings.h"
-#include "resources/TextureData.h"
 #include "views/gamelist/GameNameFormatter.h"
 #include "watchers/WatchersManager.h"
 

@@ -2,8 +2,8 @@
 
 use crate::text::{sink, Append, Text};
 use es_utils::files::{self, Info};
+use es_utils::os::OsStrExt;
 use std::ffi::{c_void, OsStr};
-use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 
 /// # Safety

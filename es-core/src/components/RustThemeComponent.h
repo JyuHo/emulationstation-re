@@ -17,15 +17,11 @@ class RustThemeComponent : public RustComponent
 	ThemeData::ThemeElement::Property getProperty(const std::string name) override;
 	void setProperty(const std::string name, const ThemeData::ThemeElement::Property& value) override;
 
-	// For what it draws with a texture, and with a shader if it has one
-	virtual bool bindTexture()
+	// For what it draws with a shader, if it has one
+	virtual void changeBehind(const Transform4x4f& /*place*/, const Vector2f& /*size*/) {}
+	virtual const Renderer::ShaderInfo& getShader() const
 	{
-		return false;
-	}
-	virtual void changeBehind(const Transform4x4f& /*place*/) {}
-	Renderer::ShaderInfo* getShader()
-	{
-		return &mShader;
+		return mShader;
 	}
 
   protected:

@@ -3,6 +3,8 @@
 // Genre, sort name, players range and the bindable property map used by
 // themes and storyboards.
 #include "FileData.h"
+#include "es_rust_game_properties.h"
+#include "utils/RustText.h"
 #include "FileDataInternal.h"
 #include "ControlCenter.h"
 #include "GameLauncher.h"
@@ -52,7 +54,6 @@
 #include "LocaleES.h"
 #include "guis/GuiMsgBox.h"
 #include "Paths.h"
-#include "resources/TextureData.h"
 #include "views/gamelist/GameNameFormatter.h"
 #include "watchers/WatchersManager.h"
 
@@ -105,26 +106,11 @@ BindableProperty FileData::getProperty(const std::string& name)
 	if (it != sFileProperties.cend())
 		return it->second(this);
 
-	if (name == "nameShort")
+	if (name == "nameShort" || name == "nameExtra")
 	{
-		auto name = getName();
-
-		for (int i = 0; i < (int)name.size(); i++)
-			if (name[i] == '(' || name[i] == '[')
-				return name.substr(0, i);
-
-		return name;
-	}
-
-	if (name == "nameExtra")
-	{
-		auto name = getName();
-
-		for (int i = 0; i < (int)name.size(); i++)
-			if (name[i] == '(' || name[i] == '[')
-				return name.substr(i);
-
-		return "";
+		const std::string gameName = getName();
+		const size_t place = es_game_extra_place(Utils::RustText::view(gameName));
+		return name == "nameShort" ? gameName.substr(0, place) : gameName.substr(place);
 	}
 
 	if (name == "collection")
@@ -162,7 +148,7 @@ BindableProperty FileData::getProperty(const std::string& name)
 	if (name == "system")
 	{
 		auto sys = getSourceFileData()->getSystem();
-		if (mPath == ".." && sys->isGroupChildSystem())
+		if (getPath() == ".." && sys->isGroupChildSystem())
 		{
 			SystemData* group = sys->getParentGroupSystem();
 			if (group != nullptr)
@@ -222,7 +208,7 @@ BindableProperty FileData::getProperty(const std::string& name)
 	{
 #define RATINGSTAR _U("\uF005")
 
-		int stars = (int)Math::round(Math::clamp(0.0f, 1.0f, Utils::String::toFloat(getMetadata(MetaDataId::Rating))) * 5.0);
+		const int stars = es_game_stars(Utils::RustText::view(getMetadata(MetaDataId::Rating)));
 
 		std::string str;
 		for (int i = 0; i < stars; i++)
@@ -242,16 +228,12 @@ BindableProperty FileData::getProperty(const std::string& name)
 
 	if (name == "playerCount" || name == "playercount")
 	{
-		std::string value = getMetadata().get("players");
-		auto split = value.rfind('+');
-		if (split != std::string::npos)
-			return value.substr(0, split);
+		std::string part;
+		const int count = es_game_players(Utils::RustText::view(getMetadata(MetaDataId::Players)), &part, Utils::RustText::append);
+		if (count == 0)
+			return part;
 
-		split = value.rfind('-');
-		if (split != std::string::npos)
-			return value.substr(split + 1);
-
-		return (int)Math::clamp(1, 9, Utils::String::toInteger(value));
+		return count;
 	}
 
 	if (name == "hasManual" || name == "hasmanual")
@@ -310,33 +292,6 @@ BindableProperty FileData::getProperty(const std::string& name)
 	return finalValue;
 }
 
-// Parses the players metadata into a [min, max] range.
-std::pair<int, int> FileData::parsePlayersRange()
-{
-	std::string players = getMetadata(MetaDataId::Players);
-	if (players.empty())
-		return std::pair<int, int>(-1, -1);
-
-	auto key = players;
-
-	int min = 1;
-
-	auto split = key.rfind('+');
-	if (split != std::string::npos)
-		key = Utils::String::replace(key, "+", "-99999");
-
-	split = key.rfind('-');
-	if (split != std::string::npos)
-	{
-		min = Utils::String::toInteger(key.substr(0, split));
-		key = key.substr(split + 1);
-	}
-
-	int max = Utils::String::toInteger(key);
-
-	return std::pair<int, int>(min, max);
-}
-
 IBindable* FileData::getBindableParent()
 {
 	SystemData* sys = getSystem();
@@ -356,7 +311,7 @@ IBindable* FileData::getBindableParent()
 		{
 			for (const auto& child : group->getRootFolder()->getChildren())
 			{
-				if (child->getType() == FOLDER && ((FolderData*)child)->getChildren().size() == 1)
+				if (child->getType() == FOLDER && ((FolderData*)child)->getChildCount() == 1)
 					if (((FolderData*)child)->getChildren()[0] == this)
 						return group;
 			}
@@ -365,7 +320,7 @@ IBindable* FileData::getBindableParent()
 
 	FolderData* parent = getParent();
 
-	if (mPath == "..")
+	if (getPath() == "..")
 	{
 		if (sys->isCollection())
 		{

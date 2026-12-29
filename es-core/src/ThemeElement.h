@@ -4,6 +4,7 @@
 
 #include "math/Vector2f.h"
 #include "math/Vector4f.h"
+#include "anim/StoryPlayer.h"
 
 #include <map>
 #include <string>
@@ -12,7 +13,6 @@
 #include <utility>
 #include <vector>
 
-class ThemeStoryboard;
 struct EsThemeValue;
 
 // One parsed theme element: a type, its properties and any nested children.
@@ -28,11 +28,10 @@ class ThemeElement
 		extra = 0;
 	}
 	ThemeElement(const ThemeElement& src);
-	~ThemeElement();
 
 	int extra;
 	std::string type;
-	std::map<std::string, ThemeStoryboard*> mStoryBoards;
+	Storyboards storyboards;   // null without any
 
 	std::vector<std::pair<std::string, ThemeElement>> children;
 

@@ -2,9 +2,9 @@
 //! the disc or of the cartridge. An empty text means that the game has none.
 
 use crate::iso;
+use crate::os::FileExt;
 use std::fs::File;
 use std::io;
-use std::os::unix::fs::FileExt;
 use std::path::Path;
 
 /// As `isspace` of C: a vertical tab too

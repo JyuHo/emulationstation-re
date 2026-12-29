@@ -6,6 +6,7 @@ use crate::component_state::State;
 use crate::geometry::Transform;
 use crate::image_layout::{fade, picture_opacity, radius, reflection, Corner, Image};
 use crate::pictures::Limit;
+use crate::shown::{grow, Held};
 use crate::widget::{is_out, Canvas, Look, Property, RoundArea, Vertex, Widget};
 use std::any::Any;
 
@@ -41,11 +42,11 @@ pub struct Options {
     pub has_shader: bool,
     /// Even if it is out of the screen.
     pub is_always_drawn: bool,
-    pub has_texture: bool,
 }
 
 pub struct Picture {
     pub options: Options,
+    pub held: Held,
     crop_start: Pair,
     crop_end: Pair,
     corners: [Corner; 4],
@@ -82,8 +83,8 @@ impl Picture {
                 is_loaded_first,
                 has_shader: true,
                 is_always_drawn: false,
-                has_texture: false,
             },
+            held: Held::default(),
             crop_start: [0.0; 2],
             crop_end: [1.0; 2],
             corners: [Corner::default(); 4],
@@ -113,14 +114,23 @@ impl Picture {
         }
     }
 
-    /// Finds its size for a texture of this size.
-    pub fn resize(&mut self, state: &mut State, texture: Pair, is_tiled: bool) {
+    /// Finds its size for its texture. False if it does not know it yet.
+    pub fn resize(&mut self, state: &mut State) -> bool {
+        let Some(texture) = self.held.texture() else {
+            return false;
+        };
+        let (pixels, (width, height)) = texture.sizes();
+        if pixels == (0, 0) || (width, height) == (0.0, 0.0) {
+            return false;
+        }
         let mut image = self.image(state);
-        image.is_tiled = is_tiled;
-        image.resize(texture);
+        image.is_tiled = texture.is_repeated();
+        image.resize([width, height]);
         state.place.size = image.size;
+        grow(texture, image.size);
         self.crop_start = image.crop_start;
         self.crop_end = image.crop_end;
+        true
     }
 
     /// The size for the other components.
@@ -132,20 +142,22 @@ impl Picture {
         self.image(state).loaded_size(screen)
     }
 
-    /// `is_drawing`: it is made of lines, that need whole pixels.
-    pub fn update_corners(
-        &mut self,
-        state: &State,
-        texture: Pair,
-        is_tiled: bool,
-        is_drawing: bool,
-    ) {
+    /// False if its texture is not loaded yet.
+    pub fn update_corners(&mut self, state: &State) -> bool {
+        let Some(texture) = self.held.texture() else {
+            return false;
+        };
+        let (width, height) = texture.sizes().0;
+        if (width, height) == (0, 0) {
+            return false;
+        }
         let image = Image {
-            is_tiled,
-            is_drawing,
+            is_tiled: texture.is_repeated(),
+            is_drawing: texture.is_drawing(),
             ..self.image(state)
         };
-        self.corners = image.corners(texture);
+        self.corners = image.corners([width as f32, height as f32]);
+        true
     }
 
     fn opacity(&self, state: &State) -> f32 {
@@ -235,6 +247,9 @@ impl Picture {
 
 impl Widget for Picture {
     fn render(&mut self, state: &State, place: &mut Transform, canvas: &mut dyn Canvas) -> bool {
+        if self.held.is_unread(canvas) {
+            return false;
+        }
         if !self.options.is_always_drawn && is_out(state, place, canvas) {
             return false;
         }
@@ -244,14 +259,14 @@ impl Widget for Picture {
 
         let [width, height] = state.place.size;
         canvas.outline(place, [0.0, 0.0, width, height], false);
-        if !self.options.has_texture || state.seen_opacity() == 0 {
+        if self.held.texture().is_none() || state.seen_opacity() == 0 {
             return true;
         }
         let (target, origin) = (self.options.target, state.place.origin);
         let start = |i: usize| -((target[i] - state.place.size[i]) * origin[i]);
         canvas.outline(place, [start(0), start(1), target[0], target[1]], true);
 
-        if !canvas.bind_texture() {
+        if !self.held.bind(canvas) {
             self.appear(state, false);
             return false;
         }

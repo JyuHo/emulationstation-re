@@ -42,6 +42,9 @@ void GuiMenuPages::addSystemRow(GuiSettings* s, EsRowAction action)
 	case EsRowAction::Information:
 		openSystemInformations();
 		break;
+	case EsRowAction::Folders:
+		openFolderSettings();
+		break;
 	case EsRowAction::Language:
 		addSystemLanguageOptions(s);
 		break;

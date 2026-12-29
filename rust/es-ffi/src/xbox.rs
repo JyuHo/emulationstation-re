@@ -1,9 +1,9 @@
 //! The EEPROM of the Xbox, for the launcher.
 
 use crate::text::Text;
+use es_utils::os::OsStrExt;
 use es_utils::xbox::{language_code, set_language};
 use std::ffi::OsStr;
-use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 
 /// 0 when the language is automatic or unknown.

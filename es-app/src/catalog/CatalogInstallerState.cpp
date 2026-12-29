@@ -28,7 +28,7 @@ bool CatalogInstaller::isFoundOnSystem(const Emulator& emulator)
 
 bool CatalogInstaller::isCoreFoundOnSystem(const Core& core)
 {
-	auto file = core.id + "_libretro.so";
+	const std::string file = coreFile(core.id);
 
 	std::vector<std::string> dirs = { "/usr/lib/libretro", "/usr/lib64/libretro", "/usr/local/lib/libretro" };
 

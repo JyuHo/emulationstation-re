@@ -36,31 +36,47 @@ extern "C"
 		ES_BLEND_ERASE,   // takes the color away from what is behind
 		ES_BLEND_ADD
 	};
+	struct EsGl;
+	struct EsTexture;    // es_rust_textures.h
+	struct EsTextures;
+	struct EsGlShader;
 	struct EsRect;
+	struct EsScreen;
+	struct EsWidgetDrawing;
 
-	// What they draw on. The colors are written 0xRRGGBBAA. The areas start from the last matrix: x, y, width and height
+	// What they draw on: the screen, and what a component still does in C++
 	struct EsWidgetCanvas
 	{
-		void* context;   // given back to each function
-		void (*screen)(void* context, float out[2]);
-		bool (*shows)(void* context, const float transform[16], const float size[2]);
-		void (*setMatrix)(void* context, const float matrix[16]);
-		void (*rect)(void* context, const float area[4], uint32_t color);
-		void (*roundRect)(void* context, const float area[4], float radius, uint32_t color);
-		bool (*hasShaders)(void* context);
-		void (*borderedRect)(void* context, const float area[4], const uint32_t colors[2], float border, float radius);   // the inside, then the border
-		bool (*bindTexture)(void* context);   // the one of the component
-		void (*strip)(void* context, const EsWidgetVertex* vertices, size_t count, bool withShader);
-		void (*changeBehind)(void* context, const float transform[16]);   // what is already drawn there
-		void (*lines)(void* context, const float (*lines)[4], size_t count, uint32_t color);   // the start and the end of each one
-		void (*gradient)(void* context, const float area[4], const uint32_t colors[2], bool isHorizontal, EsBlend blend);
-		void (*pushArea)(void* context, EsRect area);   // keeps what follows in this part of the screen
-		void (*popArea)(void* context);
-		// Only for the pictures and the texts
-		void (*picture)(void* context, const EsWidgetVertex vertices[4], const EsPictureLook* look);
-		void (*clip)(void* context, bool isOn);   // in the area that the component was given
+		void* context;   // given back to its functions
+		EsGl* gl;
+		const EsScreen* place;                                 // the one of ES in the window
+		// Calls use once, with the shader of the component, or null
+		void (*shader)(void* context, void* out, void (*use)(void* out, const EsGlShader* shader));
+		void (*changeBehind)(void* context, const float transform[16], const float size[2]);   // what is already drawn there
 		void (*outline)(void* context, const float transform[16], const float area[4], bool isTarget);
-		const struct EsTextCanvas* text;   // es_rust_label.h
+		// Only for the pictures and the texts
+		void (*clip)(void* context, bool isOn);   // in the area that the component was given
+		const struct EsTextCanvas* text;          // es_rust_label.h
+		const EsWidgetDrawing* drawing;           // null for the screen
+	};
+
+	// What the parity tests have instead of the screen. The colors are written 0xRRGGBBAA. The areas start from the last
+	// matrix: x, y, width and height
+	struct EsWidgetDrawing
+	{
+		bool (*bind)(const EsWidgetCanvas* canvas, const EsTexture* texture);   // for what follows. False if it is not read yet
+		void (*screen)(const EsWidgetCanvas* canvas, float out[2]);
+		bool (*shows)(const EsWidgetCanvas* canvas, const float transform[16], const float size[2]);
+		void (*setMatrix)(const EsWidgetCanvas* canvas, const float matrix[16]);
+		void (*rect)(const EsWidgetCanvas* canvas, const float area[4], uint32_t color);
+		void (*roundRect)(const EsWidgetCanvas* canvas, const float area[4], float radius, uint32_t color);
+		void (*borderedRect)(const EsWidgetCanvas* canvas, const float area[4], const uint32_t colors[2], float border, float radius);   // the inside, then the border
+		void (*strip)(const EsWidgetCanvas* canvas, const EsWidgetVertex* vertices, size_t count, bool withShader);
+		void (*lines)(const EsWidgetCanvas* canvas, const float (*lines)[4], size_t count, uint32_t color);   // the start and the end of each one
+		void (*gradient)(const EsWidgetCanvas* canvas, const float area[4], const uint32_t colors[2], bool isHorizontal, EsBlend blend);
+		void (*picture)(const EsWidgetCanvas* canvas, const EsWidgetVertex vertices[4], const EsPictureLook* look);
+		void (*pushArea)(const EsWidgetCanvas* canvas, EsRect area);   // keeps what follows in this part of the screen
+		void (*popArea)(const EsWidgetCanvas* canvas);
 	};
 	void es_widget_update(EsComponent* component, int32_t elapsed);   // in milliseconds
 	// Gives where it is on the screen. False if its children are not drawn
@@ -96,8 +112,11 @@ extern "C"
 	void es_frame_set_edge(EsComponent* frame, uint32_t color);
 	void es_frame_set_center(EsComponent* frame, uint32_t color);
 	void es_frame_set_corner(EsComponent* frame, const float size[2]);   // in pixels, or a part of the frame up to 1 without a picture of the theme
-	void es_frame_set_picture(EsComponent* frame, bool isDefault);
-	void es_frame_set_texture(EsComponent* frame, const float size[2]);   // the size of its picture. null: there is none
+	bool es_frame_set_picture(EsComponent* frame, const EsTexture* texture, bool isDefault);   // isDefault: the one of ES. False if it is not loaded yet
+	bool es_frame_arrive(EsComponent* frame);                                                   // at each frame. True once its picture is loaded
+	bool es_frame_has_size(EsComponent* frame);                                                 // false if its picture is empty
+	void es_frame_set_required(EsComponent* frame, bool isRequired);                            // its picture stays in memory
+	EsTexture* es_frame_texture(EsComponent* frame);                                            // to close
 	void es_frame_animate(EsComponent* frame, uint32_t color);            // the color it goes to and comes back from
 	void es_frame_set_time(EsComponent* frame, float time);               // in milliseconds for each way. 0: always the same color
 	bool es_frame_is_animated(EsComponent* frame);
@@ -106,7 +125,16 @@ extern "C"
 	// The place and the size of the frame around something
 	void es_frame_around(EsComponent* frame, const float size[2], const float position[2], const float more[2], float out[4]);
 
-	void es_rectangle_init(EsComponent* component);   // makes a rectangle of a theme of it (es-utils/src/rectangle.rs)
+	void es_rectangle_init(EsComponent* component, const EsTextures* textures);   // makes a rectangle of a theme of it (es-utils/src/rectangle.rs)
+
+	// The stars of a game (es-utils/src/rating.rs)
+	void es_rating_init(EsComponent* component, const EsTextures* textures);                  // makes stars of it
+	void es_rating_set_texture(EsComponent* stars, bool isFilled, const EsTexture* texture);   // without them, those of ES are shown
+	void es_rating_fit(EsComponent* stars);        // gives the side that is 0
+	float es_rating_value(EsComponent* stars);     // from 0 to 1
+	void es_rating_set_value(EsComponent* stars, float value);
+	void es_rating_press(EsComponent* stars);           // a star more, or none after the last one
+	void es_rating_use_one_color(EsComponent* stars);   // for those that are not filled too
 
 	// The bar of a list (es-utils/src/scrollbar.rs)
 	void es_scrollbar_init(EsComponent* component);   // makes a bar of it

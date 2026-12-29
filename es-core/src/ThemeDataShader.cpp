@@ -2,6 +2,7 @@
 
 #include "GuiComponent.h"
 #include "utils/StringUtil.h"
+#include "resources/ResourceManager.h"
 
 bool ThemeData::parseCustomShader(const ThemeData::ThemeElement* elem, Renderer::ShaderInfo* pShader, const std::string& type)
 {
@@ -45,10 +46,7 @@ void ThemeData::applySelfTheme(GuiComponent* comp, const ThemeElement& elem)
 	auto theme = std::make_shared<ThemeData>(true);
 
 	ThemeView& view = theme->mViews["default"];
-	auto element = view.elements.insert(std::pair<std::string, ThemeElement>("default", elem));
+	view.elements.insert(std::pair<std::string, ThemeElement>("default", elem));
 
 	comp->applyTheme(theme, "default", "default", ThemeFlags::ALL);
-
-	// Clear storyboard or they'll be deleted as we use a temporary fake theme...
-	element.first->second.mStoryBoards.clear();
 }

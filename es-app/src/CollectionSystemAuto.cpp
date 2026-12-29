@@ -1,7 +1,7 @@
 #include "CollectionSystemManager.h"    // auto collection
 #include "CollectionSystemInternal.h"   // auto collection
 
-#include "es_rust.h"
+#include "es_rust_collection_systems.h"
 #include "guis/GuiInfoPopup.h"
 #include "utils/FileSystemUtil.h"   // auto collection
 #include "utils/RustText.h"
@@ -49,9 +49,7 @@ void CollectionSystemManager::populateAutoCollection(CollectionSystemData* sysDa
 
 		bool isArcade = system->hasPlatformId(PlatformIds::ARCADE);   // auto collection
 
-		std::vector<std::string> hiddenExts;
-		for (const auto& ext : Utils::String::split(Settings::getInstance()->getString(system->getName() + ".HiddenExt"), ';'))   // auto collection
-			hiddenExts.push_back("." + Utils::String::toLower(ext));
+		const std::string hiddenExts = Settings::getInstance()->getString(system->getName() + ".HiddenExt");
 
 		std::vector<FileData*> files = system->getRootFolder()->getFilesRecursive(GAME);   // auto collection
 		for (auto& game : files)                                                           // auto collection
@@ -62,12 +60,8 @@ void CollectionSystemManager::populateAutoCollection(CollectionSystemData* sysDa
 			if (!includeFileInAutoCollections(game))   // auto collection
 				continue;
 
-			if (hiddenExts.size() > 0 && game->getType() == GAME)   // auto collection
-			{
-				std::string extlow = Utils::String::toLower(Utils::FileSystem::getExtension(game->getFileName()));
-				if (std::find(hiddenExts.cbegin(), hiddenExts.cend(), extlow) != hiddenExts.cend())
-					continue;
-			}
+			if (!hiddenExts.empty() && es_extension_is_hidden(view(hiddenExts), view(game->getFileName())))
+				continue;
 
 			if (es_collection_has(sysDecl.type, view(sysDecl.themeFolder), std::as_const(*game).getMetadata().fields(), isArcade, Genres::names(), game, FileFilterIndex::hasTrait))
 			{

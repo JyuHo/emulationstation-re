@@ -2,32 +2,29 @@
 #ifndef ES_CORE_RENDERER_INTERNAL_H
 #define ES_CORE_RENDERER_INTERNAL_H
 
-#include "math/Vector2i.h"
+#include "es_rust.h"
 #include "renderers/Renderer.h"
 
 #include <SDL3/SDL_video.h>
 
-// Window geometry shared by the renderer translation units. The definitions
-// live in RendererWindow.cpp; drawing and clipping only read them.
+struct EsGl;
+
+// What the renderer translation units share: the window with its context, and
+// the drawing in Rust.
 namespace Renderer
 {
-	// Internal geometry helpers shared by the window, screen and clip units.
-	Rect screenToviewport(const Rect& rect);   // the same place if the screen has no margins
-	void updateProjection();
-
 	namespace Internal
 	{
 		extern SDL_Window* sdlWindow;
-		extern int windowWidth;
-		extern int windowHeight;
-		extern int screenWidth;
-		extern int screenHeight;
-		extern int screenOffsetX;
-		extern int screenOffsetY;
-		extern int screenRotate;
-		extern Vector2i screenMargin;
-		extern int currentFrame;
+		extern EsScreen screen;    // the window, and the size, the place, the margins and the turns of the screen in it
+		extern int currentFrame;   // how many times the window was shown
 
+		void setupWindow();   // before the window is made
+		void createContext();
+		void destroyContext();
+
+		EsGl* drawing();   // it is there without a window too, but nothing is then drawn
+		bool openDrawing();
 	}   // namespace Internal
 }   // namespace Renderer
 

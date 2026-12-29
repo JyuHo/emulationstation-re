@@ -28,9 +28,10 @@ namespace
 	}
 }   // namespace
 
-bool VideoVlcComponent::bindTexture()
+void VideoVlcComponent::setTexture(const std::shared_ptr<TextureResource>& texture)
 {
-	return mTexture != nullptr && mTexture->bind();
+	mTexture = texture;
+	es_film_set_texture(state(), TextureResource::handle(texture));
 }
 
 void VideoVlcComponent::updateTexture()
@@ -41,7 +42,7 @@ void VideoVlcComponent::updateTexture()
 
 	if (mTexture == nullptr)
 	{
-		mTexture = TextureResource::get("", false, mLinearSmooth);
+		setTexture(TextureResource::get("", false, mLinearSmooth));
 		resize();
 	}
 
@@ -64,8 +65,6 @@ void VideoVlcComponent::render(const Transform4x4f& parentTrans)
 		return;
 
 	EsWidgetCanvas canvas = rustCanvas(this);
-	canvas.picture = [](void* component, const EsWidgetVertex* vertices, const EsPictureLook* look)
-	{ video(component)->mDrawing.draw(vertices, *look, video(component)->mCustomShader); };
 	canvas.clip = [](void* component, bool isOn)
 	{ isOn ? video(component)->beginCustomClipRect() : video(component)->endCustomClipRect(); };
 

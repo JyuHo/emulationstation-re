@@ -1,114 +1,105 @@
+// The storyboards of the themes: they are played in Rust (anim/StoryPlayer.h).
 #include "GuiComponent.h"
-#include "es_rust.h"
 
-#include "animations/Animation.h"
-#include "animations/AnimationController.h"
-#include "renderers/Renderer.h"
-#include "Log.h"
-#include "ThemeData.h"
-#include "Window.h"
-#include <algorithm>
-#include "animations/LambdaAnimation.h"
-#include "anim/StoryboardAnimator.h"
-#include "components/ScrollableContainer.h"
-#include "math/Vector2i.h"
-#include "Sound.h"
+#include "anim/StoryPlayer.h"
+#include "es_rust_storyboards.h"
+#include "ThemeElement.h"
 #include "utils/RustText.h"
-#include "BindingManager.h"
 
-// The components that the expressions of others name go first
-static std::vector<GuiComponent*> sortByBindings(const std::vector<GuiComponent*>& items)
+using Utils::RustText::view;
+
+bool GuiComponent::storyBoardExists(const std::string& name, const std::string& propertyName)
 {
-	std::vector<std::string> names;
-	std::vector<std::vector<EsText>> expressions(items.size());
-	std::vector<EsNamedComponent> components;
-	names.reserve(items.size());   // the texts of the components must not move
-	components.reserve(items.size());
-	for (size_t i = 0; i < items.size(); ++i)
-	{
-		for (const auto& expression : items[i]->getBindingExpressions())
-			expressions[i].push_back(Utils::RustText::view(expression.second));
-		names.push_back(items[i]->getTag());
-		components.push_back({ Utils::RustText::view(names.back()), { expressions[i].data(), expressions[i].size() } });
-	}
-
-	std::vector<size_t> order(items.size());
-	es_binding_order(components.data(), components.size(), order.data());
-
-	std::vector<GuiComponent*> sorted;
-	sorted.reserve(items.size());
-	for (const size_t index : order)
-		sorted.push_back(items[index]);
-	return sorted;
+	return es_storyboards_have(mStoryboards.get(), view(name), view(propertyName));
 }
 
 bool GuiComponent::hasStoryBoard(const std::string& name, bool compareEmptyName)
 {
-	if (!name.empty() || compareEmptyName)
-		return mStoryboardAnimator != nullptr && mStoryboardAnimator->getName() == name;
+	if (!mStoryPlayer)
+		return false;
 
-	return mStoryboardAnimator != nullptr;
+	return (name.empty() && !compareEmptyName) || es_story_player_is_for(mStoryPlayer.get(), view(name));
 }
 
 bool GuiComponent::currentStoryBoardHasProperty(const std::string& propertyName)
 {
-	if (mStoryboardAnimator == nullptr)
-		return false;
-
-	return storyBoardExists(mStoryboardAnimator->getName(), propertyName);
+	return mStoryPlayer && es_story_player_moves(mStoryPlayer.get(), mStoryboards.get(), view(propertyName));
 }
 
 bool GuiComponent::isStoryBoardRunning(const std::string& name)
 {
-	if (!name.empty())
-		return mStoryboardAnimator != nullptr && mStoryboardAnimator->getName() == name && mStoryboardAnimator->isRunning();
+	return hasStoryBoard(name) && es_story_player_is_playing(mStoryPlayer.get());
+}
 
-	return mStoryboardAnimator != nullptr && mStoryboardAnimator->isRunning();
+bool GuiComponent::selectStoryboard(const std::string& name)
+{
+	if (hasStoryBoard(name, true))
+		return true;
+
+	if (!GuiComponent::storyBoardExists(name))   // a template also answers for its children
+		return false;
+
+	closeStoryPlayer();
+	mStoryPlayer = makeStoryPlayer(mStoryboards, name, this);
+	return true;
+}
+
+bool GuiComponent::applyStoryboard(const ThemeData::ThemeElement* elem, const std::string name)   // NOLINT(performance-unnecessary-value-param)
+{
+	closeStoryPlayer();
+	mStoryboards = elem->storyboards;
+	return selectStoryboard(name);
+}
+
+void GuiComponent::closeStoryPlayer()
+{
+	startStoryPlayer();
+	mStoryPlayer.reset();
+}
+
+void GuiComponent::startStoryPlayer()
+{
+	if (mStoryPlayer)
+		es_story_player_start(mStoryPlayer.get());
+}
+
+void GuiComponent::startStoryboard()
+{
+	startStoryPlayer();
 }
 
 void GuiComponent::pauseStoryboard()
 {
-	if (mStoryboardAnimator)
-		mStoryboardAnimator->pause();
+	if (mStoryPlayer)
+		es_story_player_pause(mStoryPlayer.get());
 }
 
 void GuiComponent::deselectStoryboard(bool restoreinitialProperties)
 {
-	if (mStoryboardAnimator != nullptr)
-	{
-		if (!restoreinitialProperties)
-			mStoryboardAnimator->clearInitialProperties();
+	if (!mStoryPlayer)
+		return;
 
-		mStoryboardAnimator->stop();
-		mStoryboardAnimator->reset();
-		delete mStoryboardAnimator;
-		mStoryboardAnimator = nullptr;
-	}
+	if (!restoreinitialProperties)
+		es_story_player_forget_initial(mStoryPlayer.get());
+
+	es_story_player_stop(mStoryPlayer.get());
+	closeStoryPlayer();
 }
 
 void GuiComponent::enableStoryboardProperty(const std::string& name, bool enable)
 {
-	if (mStoryboardAnimator != nullptr)
-		mStoryboardAnimator->enableProperty(name, enable);
+	if (mStoryPlayer)
+		es_story_player_enable(mStoryPlayer.get(), view(name), enable);
 }
 
-void GuiComponent::updateBindings(IBindable* bindable)
+bool GuiComponent::updatePendingStoryboards(int deltaTime, bool alreadyUpdated)
 {
-	auto recursiveExtraChildrens = enumerateExtraChildrens();
+	bool running = false;
+	if (mStoryPlayer && es_story_player_is_ending(mStoryPlayer.get()))
+		running = alreadyUpdated || es_story_player_update(mStoryPlayer.get(), deltaTime);
 
-	// Sort items by inter-dependency -> The ones that references another one are last
-	bool hasStackPanel = false;
+	for (auto child : mChildren)
+		running |= child->updatePendingStoryboards(deltaTime, alreadyUpdated);
 
-	for (auto child : sortByBindings(recursiveExtraChildrens))
-	{
-		hasStackPanel |= child->getThemeTypeName() == "stackpanel";
-		BindingManager::updateBindings(child, bindable, false);
-	}
-
-	if (hasStackPanel)
-	{
-		for (auto child : recursiveExtraChildrens)
-			if (child->getThemeTypeName() == "stackpanel")
-				child->onSizeChanged();
-	}
+	return running;
 }

@@ -2,13 +2,10 @@
 #ifndef ES_CORE_RENDERER_RENDERER_H
 #define ES_CORE_RENDERER_RENDERER_H
 
-// Renderer facade: the frontend draws through this namespace and the backend
-// (OpenGL, GLES...) implements the IRenderer interface. Besides the drawing
-// and texture calls it exposes the screen geometry, the clip stack, the frame
+// What the frontend draws goes through this namespace, to the drawing in Rust
+// (es-utils/src/gl). It also has the screen geometry, the clip stack, the frame
 // probes used for on-demand rendering and the shader and screenshot hooks. The
-// structures below describe the vertices, blend factors and statistics shared
-// by every backend; getRendererNames() lists the backends compiled into the
-// build.
+// structures below describe the vertices, blend factors and statistics.
 
 #include <vector>
 #include <map>
@@ -18,8 +15,8 @@
 #include "math/Vector2f.h"
 #include "math/Vector3f.h"
 
-class  Transform4x4f;
-class  Vector2i;
+class Transform4x4f;
+class Vector2i;
 struct SDL_Window;
 
 namespace Renderer
@@ -28,45 +25,50 @@ namespace Renderer
 	{
 		enum Factor
 		{
-			ZERO                = 0,
-			ONE                 = 1,
-			SRC_COLOR           = 2,
+			ZERO = 0,
+			ONE = 1,
+			SRC_COLOR = 2,
 			ONE_MINUS_SRC_COLOR = 3,
-			SRC_ALPHA           = 4,
+			SRC_ALPHA = 4,
 			ONE_MINUS_SRC_ALPHA = 5,
-			DST_COLOR           = 6,
+			DST_COLOR = 6,
 			ONE_MINUS_DST_COLOR = 7,
-			DST_ALPHA           = 8,
+			DST_ALPHA = 8,
 			ONE_MINUS_DST_ALPHA = 9
 
-		}; // Factor
+		};   // Factor
 
-	} // Blend::
+	}   // namespace Blend
 
 	namespace Texture
 	{
 		enum Type
 		{
-			RGBA  = 0,
+			RGBA = 0,
 			ALPHA = 1
 
-		}; // Type
+		};   // Type
 
-	} // Texture::
+	}   // namespace Texture
 
 	struct Rect
 	{
-		Rect() : x(0), y(0), w(0), h(0) { }
-		Rect(const int _x, const int _y, const int _w, const int _h) : x(_x), y(_y), w(_w), h(_h) { }
+		Rect()
+		    : x(0), y(0), w(0), h(0) {}
+		Rect(const int _x, const int _y, const int _w, const int _h)
+		    : x(_x), y(_y), w(_w), h(_h) {}
 
 		int x;
 		int y;
 		int w;
 		int h;
 
-		inline bool contains(int px, int py) { return px >= x && px <= x + w && py >= y && py <= y + h; };
+		inline bool contains(int px, int py)
+		{
+			return px >= x && px <= x + w && py >= y && py <= y + h;
+		};
 
-	}; // Rect
+	};   // Rect
 
 	struct ShaderInfo
 	{
@@ -85,202 +87,108 @@ namespace Renderer
 
 	struct Vertex
 	{
-		Vertex() 
-			: col(0)			
-			, saturation(1.0f)
-			, cornerRadius(0.0f)
-			, customShader(nullptr)
+		Vertex()
+		    : col(0), saturation(1.0f), cornerRadius(0.0f), customShader(nullptr)
 		{
-
 		}
 
-		Vertex(const Vector2f& _pos, const Vector2f& _tex, const unsigned int _col) 
-			: pos(_pos)
-			, tex(_tex)
-			, col(_col) 
-			, saturation(1.0f)
-			, cornerRadius(0.0f)
-			, customShader(nullptr)
-		{ 
-
+		Vertex(const Vector2f& _pos, const Vector2f& _tex, const unsigned int _col)
+		    : pos(_pos), tex(_tex), col(_col), saturation(1.0f), cornerRadius(0.0f), customShader(nullptr)
+		{
 		}
 
-		Vector2f     pos;
-		Vector2f     tex;
+		Vector2f pos;
+		Vector2f tex;
 		unsigned int col;
 
 		float saturation;
 		float cornerRadius;
 		ShaderInfo* customShader;
 
-	}; // Vertex
+	};   // Vertex
 
-	// Compact GPU-only representation. CPU-side Vertex also carries shader metadata
-	// that must never consume streaming-buffer bandwidth.
-	struct GpuVertex
-	{
-		float x;
-		float y;
-		float u;
-		float v;
-		unsigned int col;
-	};
-
-	class IRenderer
-	{
-	public:
-		virtual std::string getDriverName() = 0;
-
-		virtual std::vector<std::pair<std::string, std::string>> getDriverInformation() = 0;
-
-		virtual unsigned int getWindowFlags() = 0;
-		virtual void         setupWindow() = 0;
-
-		virtual void         createContext() = 0;
-		virtual void         destroyContext() = 0;
-
-		virtual void         resetCache() = 0;
-
-		virtual unsigned int createTexture(const Texture::Type _type, const bool _linear, const bool _repeat, const unsigned int _width, const unsigned int _height, void* _data) = 0;
-		virtual unsigned int createMipmappedTexture(const Texture::Type _type, const bool _linear, const bool _repeat, const unsigned int _width, const unsigned int _height, void* _data) = 0;
-		virtual void         destroyTexture(const unsigned int _texture) = 0;
-		virtual void         updateTexture(const unsigned int _texture, const Texture::Type _type, const unsigned int _x, const unsigned _y, const unsigned int _width, const unsigned int _height, void* _data) = 0;
-		virtual void         bindTexture(const unsigned int _texture) = 0;
-
-		virtual void         drawLines(const Vertex* _vertices, const unsigned int _numVertices, const Blend::Factor _srcBlendFactor = Blend::SRC_ALPHA, const Blend::Factor _dstBlendFactor = Blend::ONE_MINUS_SRC_ALPHA) = 0;
-		virtual void         drawTriangleStrips(const Vertex* _vertices, const unsigned int _numVertices, const Blend::Factor _srcBlendFactor = Blend::SRC_ALPHA, const Blend::Factor _dstBlendFactor = Blend::ONE_MINUS_SRC_ALPHA, bool verticesChanged = true) = 0;
-		virtual void		 drawTriangleFan(const Vertex* _vertices, const unsigned int _numVertices, const Blend::Factor _srcBlendFactor = Blend::SRC_ALPHA, const Blend::Factor _dstBlendFactor = Blend::ONE_MINUS_SRC_ALPHA) = 0;
-
-		virtual void		 drawSolidRectangle(const float _x, const float _y, const float _w, const float _h, const unsigned int _fillColor, const unsigned int _borderColor, float borderWidth = 1, float cornerRadius = 0) = 0;
-
-		virtual void         setProjection(const Transform4x4f& _projection) = 0;
-		virtual void         setMatrix(const Transform4x4f& _matrix) = 0;
-		virtual void         setViewport(const Rect& _viewport) = 0;
-		virtual void         setScissor(const Rect& _scissor) = 0;
-
-		virtual void         setStencil(const Vertex* _vertices, const unsigned int _numVertices) = 0;
-		virtual void		 disableStencil() = 0;
-
-		virtual void         setSwapInterval() = 0;
-		virtual void         swapBuffers() = 0;
-		
-		virtual void		 postProcessShader(const std::string& path, const float _x, const float _y, const float _w, const float _h, const std::map<std::string, std::string>& parameters, unsigned int* data = nullptr) { };
-
-		virtual size_t		 getTotalMemUsage() { return (size_t) -1; };
-
-		virtual bool		 supportShaders() { return false; }
-		virtual bool		 shaderSupportsCornerSize(const std::string& shader) { return false; };
-
-		virtual RenderStats getRenderStats()
-		{
-			return RenderStats();
-		}
-		virtual void resetRenderStats() {}
-		virtual bool saveScreenShot(const std::string& path)
-		{
-			return false;
-		}
-	};
-	
 	class ScreenSettings
 	{
-	public:
-		static bool  isSmallScreen();
-		static bool  fullScreenMenus();
+	  public:
+		static bool isSmallScreen();
+		static bool fullScreenMenus();
 		static float fontScale();
 		static float menuFontScale();
 	};
 
+	bool init();
+	void deinit();
+	void pushClipRect(const Vector2i& _pos, const Vector2i& _size);
+	void pushClipRect(int x, int y, int w, int h);
+	void pushClipRect(Rect rect);
+	void popClipRect();
+	void drawRect(const float _x, const float _y, const float _w, const float _h, const unsigned int _color, const Blend::Factor _srcBlendFactor = Blend::SRC_ALPHA, const Blend::Factor _dstBlendFactor = Blend::ONE_MINUS_SRC_ALPHA);
+	void drawRect(const float _x, const float _y, const float _w, const float _h, const unsigned int _color, const unsigned int _colorEnd, bool horizontalGradient = false, const Blend::Factor _srcBlendFactor = Blend::SRC_ALPHA, const Blend::Factor _dstBlendFactor = Blend::ONE_MINUS_SRC_ALPHA);
 
-	std::vector<std::string> getRendererNames();
-
- 	bool        init            ();
- 	void        deinit          ();
-	void        pushClipRect    (const Vector2i& _pos, const Vector2i& _size);
-	void		pushClipRect	(int x, int y, int w, int h);
-	void		pushClipRect	(Rect rect);
-	void        popClipRect     ();
-	void        drawRect        (const float _x, const float _y, const float _w, const float _h, const unsigned int _color, const Blend::Factor _srcBlendFactor = Blend::SRC_ALPHA, const Blend::Factor _dstBlendFactor = Blend::ONE_MINUS_SRC_ALPHA);
-	void        drawRect        (const float _x, const float _y, const float _w, const float _h, const unsigned int _color, const unsigned int _colorEnd, bool horizontalGradient = false, const Blend::Factor _srcBlendFactor = Blend::SRC_ALPHA, const Blend::Factor _dstBlendFactor = Blend::ONE_MINUS_SRC_ALPHA);
-
-	SDL_Window* getSDLWindow    ();
-	int         getWindowWidth  ();
-	int         getWindowHeight ();
-	int         getScreenWidth  ();
-	int         getScreenHeight ();
-	int         getScreenOffsetX();
-	int         getScreenOffsetY();
-	int         getScreenRotate ();
-	float		getScreenProportion();
+	SDL_Window* getSDLWindow();
+	int getScreenWidth();
+	int getScreenHeight();
+	int getScreenRotate();
+	float getScreenProportion();
 	std::string getAspectRatio();
-	bool		isVerticalScreen();
+	bool isVerticalScreen();
 
-	void		setWindowResizable(bool resizable);
-	bool		onScreenSizeChanged(int width, int height);
+	void setWindowResizable(bool resizable);
+	bool onScreenSizeChanged(int width, int height);
 
-	Vector2i    physicalScreenToRotatedScreen(int x, int y);
+	Vector2i physicalScreenToRotatedScreen(int x, int y);
 
 	// API specific
-	inline static unsigned int convertColor (const unsigned int _color) { return ((_color & 0xFF000000) >> 24) | ((_color & 0x00FF0000) >> 8) | ((_color & 0x0000FF00) << 8) | ((_color & 0x000000FF) << 24); } 
+	inline static unsigned int convertColor(const unsigned int _color)
+	{
+		return ((_color & 0xFF000000) >> 24) | ((_color & 0x00FF0000) >> 8) | ((_color & 0x0000FF00) << 8) | ((_color & 0x000000FF) << 24);
+	}
 	// convertColor
 
-	unsigned int getWindowFlags    ();
-	void         setupWindow       ();
-	void         createContext     ();
-	void         destroyContext    ();
-	void         resetCache        ();
-	unsigned int createTexture     (const Texture::Type _type, const bool _linear, const bool _repeat, const unsigned int _width, const unsigned int _height, void* _data);
+	void resetCache();
+	unsigned int createTexture(const Texture::Type _type, const bool _linear, const bool _repeat, const unsigned int _width, const unsigned int _height, void* _data);
 	unsigned int createMipmappedTexture(const Texture::Type _type, const bool _linear, const bool _repeat, const unsigned int _width, const unsigned int _height, void* _data);
-	void         destroyTexture    (const unsigned int _texture);
-	void         updateTexture     (const unsigned int _texture, const Texture::Type _type, const unsigned int _x, const unsigned _y, const unsigned int _width, const unsigned int _height, void* _data);
-	void         bindTexture       (const unsigned int _texture);
-	void         drawLines         (const Vertex* _vertices, const unsigned int _numVertices, const Blend::Factor _srcBlendFactor = Blend::SRC_ALPHA, const Blend::Factor _dstBlendFactor = Blend::ONE_MINUS_SRC_ALPHA);
-	void         drawTriangleStrips(const Vertex* _vertices, const unsigned int _numVertices, const Blend::Factor _srcBlendFactor = Blend::SRC_ALPHA, const Blend::Factor _dstBlendFactor = Blend::ONE_MINUS_SRC_ALPHA, bool verticesChanged = true);
-	void		 drawSolidRectangle(const float _x, const float _y, const float _w, const float _h, const unsigned int _fillColor, const unsigned int _borderColor, float borderWidth = 1, float cornerRadius = 0);
-	void         setProjection     (const Transform4x4f& _projection);
-	void         setMatrix         (const Transform4x4f& _matrix);
-	void         setViewport       (const Rect& _viewport);
-	Rect&        getViewport	   ();
-	void         setScissor        (const Rect& _scissor);
-	void         setSwapInterval   ();
-	void         swapBuffers       ();
+	void destroyTexture(const unsigned int _texture);
+	void updateTexture(const unsigned int _texture, const Texture::Type _type, const unsigned int _x, const unsigned _y, const unsigned int _width, const unsigned int _height, void* _data);
+	void bindTexture(const unsigned int _texture);
+	void drawLines(const Vertex* _vertices, const unsigned int _numVertices, const Blend::Factor _srcBlendFactor = Blend::SRC_ALPHA, const Blend::Factor _dstBlendFactor = Blend::ONE_MINUS_SRC_ALPHA);
+	void drawTriangleStrips(const Vertex* _vertices, const unsigned int _numVertices, const Blend::Factor _srcBlendFactor = Blend::SRC_ALPHA, const Blend::Factor _dstBlendFactor = Blend::ONE_MINUS_SRC_ALPHA, bool verticesChanged = true);
+	void drawSolidRectangle(const float _x, const float _y, const float _w, const float _h, const unsigned int _fillColor, const unsigned int _borderColor, float borderWidth = 1, float cornerRadius = 0);
+	void setMatrix(const Transform4x4f& _matrix);
+	void setSwapInterval();
+	void swapBuffers();
 
 	void resetRenderStats();
 	RenderStats getRenderStats();
 	bool saveScreenShot(const std::string& path);
 	bool isFrameProbeActive();
 
-	void		 blurBehind		   (const float _x, const float _y, const float _w, const float _h, const float blurSize = 4.0f);
-	void		 postProcessShader (const std::string& path, const float _x, const float _y, const float _w, const float _h, const std::map<std::string, std::string>& parameters, unsigned int* data = nullptr);
+	void postProcessShader(const std::string& path, const float _x, const float _y, const float _w, const float _h, const std::map<std::string, std::string>& parameters, unsigned int* data = nullptr);
 
-	size_t		 getTotalMemUsage  ();
+	bool shaderSupportsCornerSize(const std::string& shader);
 
-	bool		 supportShaders();
-	bool		 shaderSupportsCornerSize(const std::string& shader);
-
-	std::string  getDriverName();
+	std::string getDriverName();
 	std::vector<std::pair<std::string, std::string>> getDriverInformation();
 
-	bool         isClippingEnabled  ();
-	bool         isVisibleOnScreen  (float x, float y, float w, float h);
-	inline bool  isVisibleOnScreen  (const Rect& rect) { return isVisibleOnScreen(rect.x, rect.y, rect.w, rect.h); }
-	bool         isSmallScreen      ();
+	bool isVisibleOnScreen(float x, float y, float w, float h);
+	inline bool isVisibleOnScreen(const Rect& rect)
+	{
+		return isVisibleOnScreen(rect.x, rect.y, rect.w, rect.h);
+	}
+	bool isSmallScreen();
 	unsigned int mixColors(unsigned int first, unsigned int second, float percent);
 
-	void		drawRoundRect(float x, float y, float w, float h, float radius, unsigned int color, const Blend::Factor _srcBlendFactor = Blend::SRC_ALPHA, const Blend::Factor _dstBlendFactor = Blend::ONE_MINUS_SRC_ALPHA);
-	void		enableRoundCornerStencil(float x, float y, float size_x, float size_y, float radius);
-	
-	void		drawTriangleFan(const Vertex* _vertices, const unsigned int _numVertices, const Blend::Factor _srcBlendFactor = Blend::SRC_ALPHA, const Blend::Factor _dstBlendFactor = Blend::ONE_MINUS_SRC_ALPHA);
+	void drawRoundRect(float x, float y, float w, float h, float radius, unsigned int color, const Blend::Factor _srcBlendFactor = Blend::SRC_ALPHA, const Blend::Factor _dstBlendFactor = Blend::ONE_MINUS_SRC_ALPHA);
+	void enableRoundCornerStencil(float x, float y, float size_x, float size_y, float radius);
 
-	void		setStencil(const Vertex* _vertices, const unsigned int _numVertices);
-	void		disableStencil();
+	void drawTriangleFan(const Vertex* _vertices, const unsigned int _numVertices, const Blend::Factor _srcBlendFactor = Blend::SRC_ALPHA, const Blend::Factor _dstBlendFactor = Blend::ONE_MINUS_SRC_ALPHA);
 
-	std::vector<Vertex> createRoundRect(float x, float y, float width, float height, float radius, unsigned int color = 0xFFFFFFFF);
+	void disableStencil();
 
-	Rect		getScreenRect(const Transform4x4f& transform, const Vector3f& size, bool viewPort = false);
-	Rect		getScreenRect(const Transform4x4f& transform, const Vector2f& size, bool viewPort = false);
-	
-	void		activateWindow();
+	Rect getScreenRect(const Transform4x4f& transform, const Vector3f& size, bool viewPort = false);
+	Rect getScreenRect(const Transform4x4f& transform, const Vector2f& size, bool viewPort = false);
+
+	void activateWindow();
 	void toggleFullScreen();   // desktop fullscreen <-> window (Alt+Enter)
 
 	// The control center renders the ES window as an overlay over a running game: the areas
@@ -288,19 +196,17 @@ namespace Renderer
 	void setTransparentWindow(bool transparent);
 	bool isTransparentWindow();
 
-	Vector2i	setScreenMargin(int marginX, int marginY);
-
-	int         getCurrentFrame();
+	Vector2i setScreenMargin(int marginX, int marginY);
 
 	// Render on demand: run the frame once between beginFrameProbe() and endFrameProbe()
 	// without touching the GPU. endFrameProbe() tells whether it differs from the frame on
 	// screen; render it for real only then, and call markFramePresented() after the swap.
 	bool beginFrameProbe();
-	bool        endFrameProbe();
-	void        markFramePresented();
+	bool endFrameProbe();
+	void markFramePresented();
 	// Force the next frame to be drawn (window exposed, resized...).
-	void        invalidateFrame();
+	void invalidateFrame();
 
-} // Renderer::
+}   // namespace Renderer
 
-#endif // ES_CORE_RENDERER_RENDERER_H
+#endif   // ES_CORE_RENDERER_RENDERER_H

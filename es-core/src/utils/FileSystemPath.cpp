@@ -20,7 +20,11 @@ namespace Utils
 
 		std::string getPreferredPath(const std::string& _path)
 		{
+#ifdef _WIN32
+			return Utils::String::replace(_path, "/", "\\");   // some programs refuse C:/
+#else
 			return _path;
+#endif
 		}
 
 		std::string getGenericPath(const std::string& _path)

@@ -80,10 +80,14 @@ void GuiMenuPages::installSelfUpdate(Window* window)
 				window->pushGui(new GuiMsgBox(window, _("THE UPDATE FAILED") + "\n" + result.first, _("OK"), nullptr, ICON_ERROR));
 				return;
 			}
-
-			window->pushGui(new GuiMsgBox(window, _("EMULATIONSTATION WAS UPDATED. RESTART IT NOW?"),
-				_("YES"), [] { Utils::Platform::quitES(Utils::Platform::QuitMode::RESTART); },
-				_("NO"), nullptr)); }));
+#if defined(_WIN32)
+		    // The update helper runs the installer once ES has closed and starts the new one itself
+		    return;
+#else
+		    window->pushGui(new GuiMsgBox(window, _("EMULATIONSTATION WAS UPDATED. RESTART IT NOW?"), _("YES"), []
+		        { Utils::Platform::quitES(Utils::Platform::QuitMode::RESTART); }, _("NO"), nullptr));
+#endif
+	    }));
 }
 
 bool GuiMenuPages::checkNetwork()

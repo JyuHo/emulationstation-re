@@ -1,7 +1,7 @@
 //! The size of the window and of the screen of ES in it.
 
 use es_utils::display::Chosen;
-use es_utils::geometry::{Rect, Screen, Transform};
+use es_utils::geometry::{Rect, Screen};
 
 #[no_mangle]
 pub extern "C" fn es_display_is_maximized(chosen: &Chosen) -> bool {
@@ -35,19 +35,4 @@ pub extern "C" fn es_display_real_size(
     screen: &mut Screen,
 ) {
     chosen.real_size(width, height, screen);
-}
-
-#[no_mangle]
-pub extern "C" fn es_screen_viewport(screen: &Screen) -> Rect {
-    screen.viewport()
-}
-
-#[no_mangle]
-pub extern "C" fn es_screen_viewport_with_margins(screen: &Screen) -> Rect {
-    screen.viewport_with_margins()
-}
-
-#[no_mangle]
-pub extern "C" fn es_screen_projection(screen: &Screen, out: &mut Transform) {
-    *out = screen.projection();
 }

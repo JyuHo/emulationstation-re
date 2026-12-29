@@ -4,97 +4,48 @@
 // local media folders, with the legacy naming conventions kept as fallbacks.
 #include "FileData.h"
 #include "GameVersions.h"
-#include "ControlCenter.h"
-#include "GameLauncher.h"
-#include "HotkeyExitWatcher.h"
-#include "romm/RommMediaCache.h"
-#include "romm/RommPlaySessions.h"
-#include "romm/RommSaves.h"
-#include "romm/RommWork.h"
-#include "PadToKey.h"
-#include "StateHotkey.h"
-#include "bezel/GameBezel.h"
-
-#include "utils/FileSystemUtil.h"
-#include "utils/StringUtil.h"
-#include "utils/TimeUtil.h"
-#include "AudioManager.h"
-#include "CollectionSystemManager.h"
-#include "FileFilterIndex.h"
-#include "FileSorts.h"
-#include "Log.h"
 #include "MameNames.h"
-#include "utils/Platform.h"
-#include "Scripting.h"
+#include "Settings.h"
 #include "SystemData.h"
-#include "VolumeControl.h"
-#include "Window.h"
-#include "views/UIModeController.h"
-#include "views/ViewController.h"
-#include <assert.h>
-#include "SystemConf.h"
-#include "InputManager.h"
-#include "scrapers/ThreadedScraper.h"
-#include "Gamelist.h"
-#include "ApiSystem.h"
-#include <time.h>
-#include <unistd.h>
-#include <algorithm>
-#include <chrono>
-#include <filesystem>
-#include <mutex>
-#include "LangParser.h"
+#include "es_rust_game_medias.h"
 #include "resources/ResourceManager.h"
-#include "RetroAchievements.h"
-#include "SaveStateRepository.h"
-#include "Genres.h"
-#include "TextToSpeech.h"
-#include "LocaleES.h"
-#include "guis/GuiMsgBox.h"
-#include "Paths.h"
-#include "resources/TextureData.h"
-#include "views/gamelist/GameNameFormatter.h"
-#include "watchers/WatchersManager.h"
+#include "resources/PdfHandler.h"
+#include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 
-using namespace Utils::Platform;
-
-std::string FileData::findLocalArt(const std::string& type, std::vector<std::string> exts)   // NOLINT(performance-unnecessary-value-param)
+namespace
 {
-	if (Settings::getInstance()->getBool("LocalArt"))
+	std::vector<EsText> views(const std::vector<std::string>& paths)
 	{
-		for (const auto& ext : exts)
-		{
-			std::string path = getSystemEnvData()->mStartPath;
-			path += "/images/";
-			path += getDisplayName();
-			if (!type.empty())
-			{
-				path += '-';
-				path += type;
-			}
-			path += ext;
-			if (Utils::FileSystem::exists(path))
-				return path;
-
-			if (type == "video")
-			{
-				path = getSystemEnvData()->mStartPath;
-				path += "/videos/";
-				path += getDisplayName();
-				path += '-';
-				path += type;
-				path += ext;
-				if (Utils::FileSystem::exists(path))
-					return path;
-
-				path = getSystemEnvData()->mStartPath + "/videos/" + getDisplayName() + ext;
-				if (Utils::FileSystem::exists(path))
-					return path;
-			}
-		}
+		std::vector<EsText> texts;
+		texts.reserve(paths.size());
+		for (const auto& path : paths)
+			texts.push_back(Utils::RustText::view(path));
+		return texts;
 	}
 
-	return "";
+	// What the image viewer shows for this file
+	std::string viewedFile(const std::string& path, bool isThumbnail)
+	{
+		static const char* const PICTURES[] = { "", ":/pdf.jpg", ":/mp3.jpg" };
+		const EsViewed viewed = es_game_viewed(Utils::RustText::view(path), IPdfHandler::instance != nullptr);
+		if (viewed == ES_VIEWED_ITSELF || (viewed == ES_VIEWED_SONG && isThumbnail) || !ResourceManager::getInstance()->fileExists(PICTURES[viewed]))
+			return path;
+		return PICTURES[viewed];
+	}
+}   // namespace
+
+// The file beside the games that goes with this one: "image", "thumb", "marquee", "video", or nothing
+std::string FileData::findLocalArt(const std::string& type)
+{
+	std::string path;
+	if (Settings::getInstance()->getBool("LocalArt"))
+	{
+		const std::string name = getDisplayName();
+		es_game_media_beside(Utils::RustText::view(getSystemEnvData()->mStartPath), Utils::RustText::view(name), Utils::RustText::view(type),
+		    Settings::UseFileCache(), &path, Utils::RustText::append);
+	}
+	return path;
 }
 
 // Thumbnail path, falling back to the main image when requested.
@@ -123,18 +74,7 @@ const std::string FileData::getThumbnailPath(bool fallbackWithImage)
 		}
 
 		if (thumbnail.empty() && getType() == GAME && getSourceFileData()->getSystem()->hasPlatformId(PlatformIds::IMAGEVIEWER))
-		{
-			if (getType() == FOLDER && ((FolderData*)this)->mChildren.size())
-				return ((FolderData*)this)->mChildren[0]->getThumbnailPath();
-			else if (getType() == GAME)
-			{
-				thumbnail = getPath();
-
-				auto ext = Utils::String::toLower(Utils::FileSystem::getExtension(thumbnail));
-				if (TextureData::PdfHandler == nullptr && ext == ".pdf" && ResourceManager::getInstance()->fileExists(":/pdf.jpg"))
-					return ":/pdf.jpg";
-			}
-		}
+			thumbnail = viewedFile(getPath(), true);
 	}
 
 	if (thumbnail.empty() && getMediaParentGame() != nullptr)
@@ -148,57 +88,37 @@ bool FileData::hasAnyMedia()
 	if (Utils::FileSystem::exists(getImagePath()) || Utils::FileSystem::exists(getThumbnailPath(false)) || Utils::FileSystem::exists(getVideoPath()))
 		return true;
 
+	std::vector<std::string> others;
 	for (const auto& mdd : mMetadata.getMDD())
 	{
-		if (mdd.type != MetaDataType::MD_PATH || GameVersions::isGameLink(mdd.id))
+		if (mdd.type != MetaDataType::MD_PATH || GameVersions::isGameLink(mdd.id) || mdd.id == MetaDataId::Image || mdd.id == MetaDataId::Thumbnail)
 			continue;
 
 		std::string path = mMetadata.get(mdd.key);
 		if (path.empty())
 			continue;
 
-		if (mdd.id == MetaDataId::Manual || mdd.id == MetaDataId::Magazine)
-		{
-			if (Utils::FileSystem::exists(path))
-				return true;
-		}
-		else if (mdd.id != MetaDataId::Image && mdd.id != MetaDataId::Thumbnail)
-		{
-			if (Utils::FileSystem::isImage(path))
-				continue;
-
-			if (Utils::FileSystem::exists(path))
-				return true;
-		}
+		if (mdd.id != MetaDataId::Manual && mdd.id != MetaDataId::Magazine)
+			others.push_back(std::move(path));
+		else if (Utils::FileSystem::exists(path))
+			return true;
 	}
 
-	return false;
+	const std::vector<EsText> paths = views(others);
+	return es_game_has_other_media({ paths.data(), paths.size() }, Settings::UseFileCache());
 }
 
 std::vector<std::string> FileData::getFileMedias()
 {
-	std::vector<std::string> ret;
-
+	std::vector<std::string> files;
 	for (const auto& mdd : mMetadata.getMDD())
-	{
-		if (mdd.type != MetaDataType::MD_PATH)
-			continue;
+		if (mdd.type == MetaDataType::MD_PATH && mdd.id != MetaDataId::Video && mdd.id != MetaDataId::Manual && mdd.id != MetaDataId::Magazine)
+			files.push_back(mMetadata.get(mdd.key));
 
-		if (mdd.id == MetaDataId::Video || mdd.id == MetaDataId::Manual || mdd.id == MetaDataId::Magazine)
-			continue;
-
-		std::string path = mMetadata.get(mdd.key);
-		if (path.empty())
-			continue;
-
-		if (!Utils::FileSystem::isImage(path))
-			continue;
-
-		if (Utils::FileSystem::exists(path))
-			ret.push_back(path);
-	}
-
-	return ret;
+	std::vector<std::string> pictures;
+	const std::vector<EsText> paths = views(files);
+	es_game_media_pictures({ paths.data(), paths.size() }, Settings::UseFileCache(), &pictures, Utils::RustText::addItem);
+	return pictures;
 }
 
 // Preview video path from the metadata or the local media folders.
@@ -209,15 +129,15 @@ const std::string FileData::getVideoPath()
 	// no video, try to use local video
 	if (video.empty())
 	{
-		video = findLocalArt("video", { ".mp4" });
+		video = findLocalArt("video");
 		if (!video.empty())
 			setMetadata(MetaDataId::Video, video);
 	}
 
 	if (video.empty() && getSourceFileData()->getSystem()->hasPlatformId(PlatformIds::IMAGEVIEWER))
 	{
-		if (getType() == FOLDER && ((FolderData*)this)->mChildren.size())
-			return ((FolderData*)this)->mChildren[0]->getVideoPath();
+		if (getType() == FOLDER && ((FolderData*)this)->getChildCount())
+			return ((FolderData*)this)->getChildren()[0]->getVideoPath();
 		else if (getType() == GAME)
 		{
 			if (Utils::FileSystem::isVideo(getPath()))
@@ -253,15 +173,6 @@ const std::string FileData::getMarqueePath()
 	return marquee;
 }
 
-static bool isPngFile(const std::string& path)
-{
-	static const char signature[] = { '\x89', 'P', 'N', 'G', '\r', '\n', '\x1a', '\n' };
-
-	char header[sizeof(signature)];
-	std::ifstream file(WINSTRINGW(path), std::ios::binary);
-	return file.read(header, sizeof(header)) && std::equal(header, header + sizeof(header), signature);
-}
-
 const std::string FileData::getImagePath()
 {
 	std::string image = getMetadata(MetaDataId::Image);
@@ -269,13 +180,10 @@ const std::string FileData::getImagePath()
 	// no image, try to use local image
 	if (image.empty())
 	{
-		auto romExt = Utils::String::toLower(Utils::FileSystem::getExtension(getPath()));
-		// .p8 carts can be PNG carts with a .p8 name, or plain text carts that can't be shown as an image
-		if (romExt == ".png" || (getSystemName() == "pico8" && romExt == ".p8" && isPngFile(getPath())))
+		if (es_game_is_own_picture(Utils::RustText::view(getPath()), getSystemName() == "pico8"))
 			return getPath();
 
-		if (image.empty())
-			image = findLocalArt("image");
+		image = findLocalArt("image");
 
 		if (image.empty())
 			image = findLocalArt();
@@ -285,19 +193,10 @@ const std::string FileData::getImagePath()
 
 		if (image.empty() && getSourceFileData()->getSystem()->hasPlatformId(PlatformIds::IMAGEVIEWER))
 		{
-			if (getType() == FOLDER && ((FolderData*)this)->mChildren.size())
-				return ((FolderData*)this)->mChildren[0]->getImagePath();
-			else if (getType() == GAME)
-			{
-				image = getPath();
-
-				auto ext = Utils::String::toLower(Utils::FileSystem::getExtension(image));
-				if (TextureData::PdfHandler == nullptr && ext == ".pdf" && ResourceManager::getInstance()->fileExists(":/pdf.jpg"))
-					return ":/pdf.jpg";
-
-				if (Utils::FileSystem::isAudio(image) && ResourceManager::getInstance()->fileExists(":/mp3.jpg"))
-					return ":/mp3.jpg";
-			}
+			if (getType() == FOLDER && ((FolderData*)this)->getChildCount())
+				return ((FolderData*)this)->getChildren()[0]->getImagePath();
+			if (getType() == GAME)
+				image = viewedFile(getPath(), false);
 		}
 	}
 
@@ -309,13 +208,7 @@ const std::string FileData::getImagePath()
 
 bool FileData::isArcadeAsset()
 {
-	if (mSystem && (mSystem->hasPlatformId(PlatformIds::ARCADE) || mSystem->hasPlatformId(PlatformIds::NEOGEO)))
-	{
-		const std::string stem = Utils::FileSystem::getStem(getPath());
-		return MameNames::getInstance()->isBiosOrDevice(stem);
-	}
-
-	return false;
+	return mSystem && mSystem->isArcadeAsset(getPath());
 }
 
 bool FileData::isVerticalArcadeGame()

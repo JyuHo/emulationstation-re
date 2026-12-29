@@ -5,7 +5,7 @@
 #include "AsyncHandle.h"
 #include "HttpReq.h"
 #include "MetaData.h"
-#include <functional>
+#include "es_rust_scraper.h"
 #include <memory>
 #include <queue>
 #include <utility>
@@ -89,16 +89,11 @@ class ScraperHttpRequest : public ScraperRequest
 {
 public:
   ScraperHttpRequest(std::vector<ScraperSearchResult>& resultsWrite, const std::string& url, HttpReqOptions* options, bool isManualScrape);
-  ~ScraperHttpRequest() override;
 
   std::string getDependencyResponse(const std::string& id) const;
 
   void update() override;
-  // a manual scrape shows the error instead of waiting for the quota
-  virtual bool retryOn249()
-  {
-	  return !mIsManualScrape;
-  }
+
 	virtual bool isNotFound(HttpReq::Status status)
 	{
 		return status == HttpReq::REQ_404_NOTFOUND;
@@ -109,17 +104,15 @@ protected:
 	virtual void preProcess(const std::string& response) { }
 
 private:
-	HttpReq* mRequest;
-	HttpReqOptions mOptions;
-	int	mRetryCount;
+  void send(const std::string& url);
+  void read();
 
-	int mOverQuotaPendingTime;
-	int mOverQuotaRetryDelay;
-	int mOverQuotaRetryCount;
-	bool mIsManualScrape;
+  std::unique_ptr<HttpReq> mRequest;
+  HttpReqOptions mOptions;
+  EsScraperTries mTries;
 
-	std::map<std::string, std::string> mResponses;
-	std::string mDependencyId;
+  std::map<std::string, std::string> mResponses;
+  std::string mDependencyId;
 
 protected:
 	std::string mUrl;
@@ -149,24 +142,22 @@ typedef void (*generate_scraper_requests_func)(const ScraperSearchParams& params
 class ImageDownloadHandle : public AsyncHandle
 {
 public:
-	ImageDownloadHandle(const std::string& url, const std::string& path, int maxWidth, int maxHeight);
-	~ImageDownloadHandle() override;
+  ImageDownloadHandle(const std::string& url, const std::string& path, int maxWidth, int maxHeight);
 
-	void update() override;
+  void update() override;
 
-	int getPercent() override;
-	std::string getImageFileName() { return mSavePath; }
+  int getPercent() override;
+  std::string getImageFileName()
+  {
+	  return mSavePath;
+  }
 
 private:
-  static std::string getExtension(const std::string& contentType);
+  void finish();
 
-  HttpReq* mRequest;
+  std::unique_ptr<HttpReq> mRequest;
   HttpReqOptions mOptions;
-
-  int mRetryCount;
-  int mOverQuotaPendingTime;
-  int mOverQuotaRetryDelay;
-  int mOverQuotaRetryCount;
+  EsScraperTries mTries;
 
   std::string mSavePath;
   int mMaxWidth;
@@ -190,41 +181,22 @@ public:
 		return mPercent;
 	}
 
-	std::unique_ptr<ImageDownloadHandle> downloadImageAsync(const std::string& url, const std::string& saveAs, bool resize = true);
-
 private:
-	ScraperSearchResult mResult;
+  struct Download
+  {
+	  MetaDataId id;
+	  std::string url;
+	  std::string path;
+  };
 
-	class ResolvePair
-	{	
-	public:
-		ResolvePair(std::function<std::unique_ptr<ImageDownloadHandle>()> _invoker, std::function<void(ImageDownloadHandle* result)> _function, std::string _name, std::string _source)
-		{
-			func = _invoker;
-			onFinished = _function;
-			name = _name;
-			source = _source;
-		}
+  void setMedia(MetaDataId id, const std::string& path);
+  void start();
 
-		void Run()
-		{
-			handle = func();
-		}
-	
-		std::function<void(ImageDownloadHandle* result)> onFinished;
-		std::string name;
-		std::string source;
-
-		std::unique_ptr<ImageDownloadHandle> handle;
-
-	private:
-		std::function<std::unique_ptr<ImageDownloadHandle>()> func;
-	};
-
-	std::vector<std::unique_ptr<ResolvePair>> mFuncs;   // what is left is stopped with the handle
-	std::string mCurrentItem;
-	std::string mSource;
-	int mPercent;
+  ScraperSearchResult mResult;
+  std::queue<Download> mDownloads;   // the first one is under way
+  std::unique_ptr<ImageDownloadHandle> mHandle;
+  std::string mCurrentItem;
+  int mPercent;
 };
 
 class Scraper

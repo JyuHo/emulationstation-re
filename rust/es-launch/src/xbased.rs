@@ -7,7 +7,7 @@
 //! The options that the player chose in ES are arguments, that win over its own settings. It keeps the others, with those
 //! of each game. Its file, `xbased.ini`, only gets what it reads nowhere else: the pads and the folder of the hard disk.
 
-use crate::files::{parent, write};
+use crate::files::{parent, write, At};
 use crate::launch::{bytes, Command, Error, Launch, CATALOG};
 use crate::program;
 use es_utils::text::trim_line;
@@ -87,12 +87,13 @@ fn write_files(launch: &Launch, disk: &Path, file: &Path) -> io::Result<()> {
 }
 
 pub fn start(launch: &Launch) -> Result<Command, Error> {
-    let home = &launch.paths.configs.join("xbased");
-    let disk = &launch.paths.saves.join("xbox").join("xbased");
+    let home = &launch.paths.configs.at("xbased");
+    let disk = &launch.paths.saves.at("xbox").at("xbased");
     let shared = [home, disk, parent(launch.rom)];
     let mut command = program::command(launch, "xbased", &["xbased"], &shared)
         .ok_or_else(|| Error::missing("xbased", CATALOG))?;
-    write_files(launch, disk, &home.join("xbased").join("xbased.ini"))
+    let settings = program::settings_folder(&command, home.at("xbased"), "");
+    write_files(launch, disk, &settings.at("xbased.ini"))
         .map_err(|error| Error::cannot_write("xbased", &error))?;
 
     command.add([bytes(launch.rom), b"fullscreen=1"]);

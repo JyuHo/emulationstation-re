@@ -3,12 +3,33 @@
 
 use std::borrow::Cow;
 
+/// On Windows, a path can start by a disk (`C:/roms`) or by a computer (`//nas/roms`).
+const HAS_DRIVES: bool = cfg!(windows);
+
 fn is_separator(byte: &u8) -> bool {
     matches!(byte, b'/' | b'\\')
 }
 
 fn contains(path: &[u8], pair: &[u8; 2]) -> bool {
     path.windows(2).any(|bytes| bytes == pair)
+}
+
+/// Whether a [`generic`] path starts by the name of a disk.
+fn has_drive(path: &[u8]) -> bool {
+    HAS_DRIVES
+        && matches!(path, [letter, b':'] | [letter, b':', b'/', ..] if letter.is_ascii_alphabetic())
+}
+
+/// `C:`, which needs a `/` when the disk is read: alone, it is the current folder of this disk.
+pub fn is_drive(path: &[u8]) -> bool {
+    path.len() == 2 && has_drive(path)
+}
+
+/// Whether a path starts by the name of a computer of the network.
+fn has_computer(path: &[u8]) -> bool {
+    HAS_DRIVES
+        && matches!(path, [a, b, name, ..] if is_separator(a) && is_separator(b)
+            && !is_separator(name) && !matches!(name, b'?' | b'.'))
 }
 
 /// The path with single `/` between folders, and none at the end: `/` alone becomes empty.
@@ -20,6 +41,12 @@ pub fn generic(path: &[u8]) -> Cow<'_, [u8]> {
 
     let path = path.strip_prefix(br"\\?\").unwrap_or(path);
     let mut out = Vec::with_capacity(path.len());
+    let path = if has_computer(path) {
+        out.extend(b"//");
+        &path[2..]
+    } else {
+        path
+    };
     for byte in path {
         let byte = if *byte == b'\\' { b'/' } else { *byte };
         if byte != b'/' || out.last() != Some(&b'/') {
@@ -38,7 +65,8 @@ pub fn is_builtin(path: &[u8]) -> bool {
 }
 
 pub fn is_absolute(path: &[u8]) -> bool {
-    is_builtin(path) || generic(path).starts_with(b"/")
+    let clean = generic(path);
+    is_builtin(path) || clean.starts_with(b"/") || has_drive(&clean)
 }
 
 /// Resolves the `.` and `..` folders of a [`generic`] path. The last name is left alone, even if it is one
@@ -58,6 +86,7 @@ pub fn normalize(path: &[u8]) -> Cow<'_, [u8]> {
                 let parent = name_start(&out[..out.len() - 1]);
                 match &out[parent..] {
                     b"/" => {} // nothing is above the root
+                    drive if has_drive(drive) => {}
                     b"./" | b"../" => out.extend(folder),
                     _ => out.truncate(parent),
                 }
@@ -106,7 +135,8 @@ pub fn extension(path: &[u8], with_point: bool) -> &[u8] {
 
 /// Whether a name of an archive does not lead out of the folder it is extracted to.
 pub fn stays_in_folder(name: &[u8]) -> bool {
-    !name.split(is_separator).any(|part| part == b"..")
+    let has_drive = HAS_DRIVES && name.contains(&b':');
+    !has_drive && !name.split(is_separator).any(|part| part == b"..")
 }
 
 /// What ES can do with a file, from its extension.
@@ -172,8 +202,12 @@ pub fn combine(folder: &[u8], name: &[u8]) -> Vec<u8> {
         let up = names(&target).take_while(|name| *name == b"..").count();
         if up > 0 {
             let folders = names(&folder).count().saturating_sub(up);
+            let folders = folders.max(usize::from(has_drive(&folder)));
             let mut out = Vec::with_capacity(folder.len() + name.len());
             if folder.starts_with(b"/") {
+                out.push(b'/');
+            }
+            if has_computer(&folder) {
                 out.push(b'/');
             }
             let kept = names(&folder).take(folders);
@@ -186,7 +220,8 @@ pub fn combine(folder: &[u8], name: &[u8]) -> Vec<u8> {
 
     let mut out = Vec::with_capacity(folder.len() + 1 + name.len());
     out.extend(&*folder);
-    if folder.ends_with(b":") || !(folder.is_empty() || name.first().is_some_and(is_separator)) {
+    let is_joined = name.first().is_some_and(is_separator);
+    if (folder.ends_with(b":") && !is_drive(&folder)) || !(folder.is_empty() || is_joined) {
         out.push(b'/');
     }
     out.extend(name);
@@ -352,6 +387,37 @@ mod tests {
         ] {
             assert_eq!(text(combine(folder.as_bytes(), name.as_bytes())), expected);
         }
+    }
+
+    #[test]
+    #[cfg(windows)]
+    fn drives_and_computers() {
+        for (path, expected) in [
+            (r"C:\", "C:"),
+            ("C:/a//b/", "C:/a/b"),
+            (r"\\nas\roms\", "//nas/roms"),
+            ("//nas//roms", "//nas/roms"),
+            ("///a", "/a"),
+        ] {
+            assert_eq!(text(generic(path.as_bytes())), expected, "{path}");
+            assert!(is_absolute(path.as_bytes()), "{path}");
+        }
+        for path in ["C:a", "a:/b/c:", "roms", ""] {
+            assert_eq!(is_absolute(path.as_bytes()), path.starts_with("a:/"));
+        }
+        assert_eq!(text(normalize(b"C:/a/../../b")), "C:/b");
+        assert_eq!(text(normalize(b"//nas/a/../b")), "//nas/b");
+        assert_eq!(text(parent(b"C:/a")), "C:");
+        for (folder, name, expected) in [
+            ("C:/", "a", "C:/a"),
+            ("C:", "/a", "C:/a"),
+            ("C:/a", "/../../../b", "C:/b"),
+            (r"\\nas\a", "/../b", "//nas/b"),
+        ] {
+            assert_eq!(text(combine(folder.as_bytes(), name.as_bytes())), expected);
+        }
+        assert_eq!(*create_relative(b"D:/a", b"C:/roms", b"C:/me"), *b"D:/a");
+        assert!(!stays_in_folder(b"C:/a") && stays_in_folder(b"a/b"));
     }
 
     #[test]

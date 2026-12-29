@@ -26,6 +26,8 @@ bool saveToXml(FileData* file, const std::string& fileName, bool fullPaths = fal
 
 bool hasDirtyFile(SystemData* system);
 
+// Null if it has no place in the system: outside of its folder, with an unknown extension, or the BIOS of an arcade machine
+FileData* findOrCreateGame(SystemData* system, const std::string& path, std::unordered_map<std::string, FileData*>& fileMap);
 std::vector<FileData*> loadGamelistFile(const std::string xmlpath, SystemData* system, std::unordered_map<std::string, FileData*>& fileMap, size_t checkSize = SIZE_MAX, bool fromFile = true);
 
 #endif // ES_APP_GAME_LIST_H

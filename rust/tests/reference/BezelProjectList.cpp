@@ -8,9 +8,6 @@
 
 namespace old_bezelproject
 {
-	using bezelproject::Bezel;
-	using bezelproject::System;
-
 	namespace
 	{
 		std::string trim(const std::string& s)

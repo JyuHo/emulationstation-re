@@ -18,6 +18,7 @@
 #include "es_rust_game_details.h"
 #include "es_rust_game_list.h"
 #include "es_rust_grid.h"
+#include "es_rust_http.h"
 #include "es_rust_inputs.h"
 #include "es_rust_json.h"
 #include "es_rust_keyboard.h"
@@ -39,6 +40,7 @@
 #include "es_rust_theme_files.h"
 #include "es_rust_tunnel.h"
 #include "es_rust_settings_page.h"
+#include "es_rust_romm_client.h"
 #include "es_rust_romm_page.h"
 #include "es_rust_small_lists.h"
 #include "es_rust_scraper.h"
@@ -67,6 +69,11 @@ extern "C"
 	bool es_file_info(EsText file, EsFileInfo* info);
 	void es_size_text(uint64_t size, size_t unit, void* out, EsAppend append);   // unit: 0 for KB, 1 for MB
 	uint32_t es_crc32(uint32_t crc, EsText data);
+
+	// Other programs, started without a shell. es_program_run waits for the end, gives the lines that are printed
+	// and returns the exit code, or -1
+	bool es_program_exists(EsText name);   // in $PATH
+	int32_t es_program_run(EsTexts arguments, bool hasErrors, void* out, EsAppend line);
 
 	// ZIP archives. es_zip_open gives null if the file is not one; es_zip_close accepts null
 	struct EsZip;
@@ -126,15 +133,6 @@ extern "C"
 	};
 	EsMedia es_path_media(EsText path);
 
-	// The configuration of the system: lines key=value
-	struct EsConfigValue
-	{
-		EsText key;
-		EsText value;
-	};
-	bool es_config_read(EsText file, void* out, void (*add)(void* out, EsText key, EsText value));
-	bool es_config_save(EsText file, const EsConfigValue* changes, size_t count);   // the file must exist
-
 	// Arguments of a web address
 	void es_uri_argument(EsText url, EsText key, void* out, EsAppend append);   // nothing if there is no such argument
 	void es_uri_set_argument(EsText url, EsText key, EsText value, void* out, EsAppend append);   // gives the new address
@@ -183,24 +181,6 @@ extern "C"
 	void es_genres_close(EsGenres* genres);
 	int32_t es_genres_find(const EsGenres* genres, EsText name);   // 0 if it is unknown
 	void es_genres_find_all(const EsGenres* genres, EsText names, void* out, EsAppend append);   // gives "1,2"
-
-	// The settings of ES. The file can only be read by its owner
-	enum EsSettingKind : uint8_t
-	{
-		ES_SETTING_BOOL,
-		ES_SETTING_INT,
-		ES_SETTING_FLOAT,
-		ES_SETTING_TEXT
-	};
-	struct EsSetting
-	{
-		EsText name;
-		EsText text;
-		double number;   // the value, but for a text
-		EsSettingKind kind;
-	};
-	bool es_settings_read(EsText file, void* out, void (*add)(void* out, const EsSetting* setting), void* error, EsAppend append);
-	bool es_settings_save(EsText file, const EsSetting* list, size_t count);
 
 	// The fields of a game, as gamelist.xml has them (MetaDataList). The numbers are MetaDataId and MetaDataType.
 	// The folder is the one of its system: null while the game has none
@@ -563,6 +543,7 @@ extern "C"
 		EsPadInputs inputs;
 		bool hasUdev;
 		EsPadInputs udev;   // the same ones, as the driver "udev" numbers them
+		EsText mapping;   // what SDL knows of the pad, or an empty text
 	};
 
 	struct EsLaunchPads
@@ -657,6 +638,7 @@ extern "C"
 	// The file of the program that runs Flycast; "installed" is the command of the catalog
 	void es_find_flycast(EsTexts installed, void* out, EsAppend append);
 	void es_find_core(EsText core, EsText cores, void* out, EsAppend append);
+	void es_core_library(EsText core, void* out, EsAppend append);   // the name of its file
 
 	void es_launch_emulators(void* out, EsAppend append);   // the names of those that Rust can start
 	// Writes the configuration of the emulator, then gives its command. 0, or the number of an ErrorCode
@@ -1110,7 +1092,7 @@ extern "C"
 	{
 		EsText config;   // the folder where ES writes
 		EsText mainFile;
-		EsText home;   // empty if new systems must not have a folder
+		EsText games;   // the folder of the games. Empty if new systems must not have one
 		EsTexts roots;   // the folders that can have es_systems_*.cfg files
 	};
 
@@ -1296,14 +1278,8 @@ extern "C"
 	};
 
 	EsRect es_rect_of_component(const float transform[16], float width, float height);
-	bool es_rect_overlaps(const EsRect* rect, const EsRect* other);
-	EsRect es_screen_clip(const EsScreen* screen, EsRect rect, const EsRect* parent);   // parent can be null
 	EsRect es_screen_in_margins(const EsScreen* screen, EsRect rect);
-	bool es_screen_shows(const EsScreen* screen, const float place[4], const EsRect* clip);   // clip can be null
 	void es_screen_from_window(const EsScreen* screen, int32_t* x, int32_t* y);
-	EsRect es_screen_viewport(const EsScreen* screen);                // its place in the window
-	EsRect es_screen_viewport_with_margins(const EsScreen* screen);   // even if it is turned
-	void es_screen_projection(const EsScreen* screen, float out[16]);
 
 	// The size of the window, from what the user chose: 0 for the others
 	struct EsDisplay
@@ -1323,9 +1299,8 @@ extern "C"
 	void es_display_real_size(const EsDisplay* chosen, int32_t width, int32_t height, EsScreen* screen);   // not in a window
 	EsText es_screen_shape(int32_t width, int32_t height);   // as "16/9"
 	float es_screen_font_scale(float chosen, int32_t width, int32_t height);   // chosen: 0 if the user did not choose
-	void es_round_rect(const float place[4], float radius, void* out, void (*add)(void* out, float x, float y));
 
-	// The size of the pictures and of the drawings (SVG), with the shape of what they show
+	// The size of the pictures, with the shape of what they show
 	struct EsPixels
 	{
 		int32_t width;
@@ -1348,53 +1323,6 @@ extern "C"
 	EsArea es_picture_fit(EsArea size, EsPictureLimit limit);
 	EsPixels es_picture_fit_pixels(EsPixels size, EsPixels limit, bool covers);
 	EsPixels es_picture_kept_size(EsPixels size, EsPictureLimit limit, EsPixels screen);   // never larger than the picture and the screen
-	EsArea es_drawing_size(EsArea own, const EsArea* asked, const EsPictureLimit* limit);   // null: nothing was asked, no limit
-	EsPixels es_drawing_pixels(EsArea own, EsArea size, const EsPictureLimit* limit, EsPixels screen);
-
-	// The pictures on the screen. own: the size in the file, zero until it is read
-	size_t es_texture_bytes(EsPixels size, bool has_smaller_copies);
-	bool es_texture_takes_limit(EsArea own, EsPictureLimit limit, EsPictureLimit new_limit);   // only a larger one
-	bool es_texture_has_enough_pixels(EsPixels size, EsArea own, EsPictureLimit limit);
-	bool es_texture_uses_limit(EsPictureLimit limit, EsPixels screen);
-	// Whether it is to be read again to be shown in the size asked: the next size or the limit is then changed
-	bool es_texture_grow_drawing(EsArea size, EsArea asked, EsArea* next);
-	bool es_texture_grow_picture(EsPixels size, EsArea own, EsArea asked, EsPixels screen, EsPictureLimit* limit);
-
-	// Their memory. is_kept: read from a file and shown smooth, once
-	bool es_texture_needs_smaller_copies(EsText path, EsPixels size, bool is_kept);
-	struct EsTextureMemory
-	{
-		EsPixels size;
-		bool hasPixels;
-		bool isOnCard;
-		bool hasSmallerCopies;
-		bool needsSmallerCopies;
-	};
-	size_t es_texture_memory(EsTextureMemory picture, uint8_t type);   // MemoryUsageType
-	struct EsSizes
-	{
-		const size_t* items;   // from the last picture shown, 0 for the ones that have to stay
-		size_t count;
-	};
-	void es_textures_to_release(EsSizes sizes, size_t total, size_t limit, void* out, void (*add)(void* out, size_t index));
-
-	// What they are read from
-	enum class EsTextureKind : uint8_t
-	{
-		Picture,
-		Drawing,
-		Comic,
-		Document,
-		Video
-	};
-	struct EsTextureSource
-	{
-		EsTextureKind kind;
-		size_t length;   // of the path, without the number of the picture in the file
-		int32_t index;   // -1: all the file
-	};
-	EsTextureSource es_texture_source(EsText path);
-	int32_t es_comic_cover(EsTexts names);   // the first page, -1 if there is none
 
 	// Pixels of 4 bytes
 	void es_picture_flip(uint8_t* pixels, size_t width, size_t height);
@@ -1406,38 +1334,6 @@ extern "C"
 	};
 	uint32_t es_color_fade(uint32_t color, float opacity);
 	uint32_t es_color_fade_text(uint32_t color, uint8_t opacity);   // with more decimals, as the texts do
-	// The stars of a game
-	void es_rating_size(float size[2], const float padding[4]);   // gives the side that is 0
-	void es_rating_corners(const float size[2], const float padding[4], float value, bool isRight, EsImageCorner out[8]);   // those that are filled, then the others
-	float es_rating_next(float value);
-	// A slider of the menus. Before min, the value can be left to the emulator
-	struct EsSlider
-	{
-		float min;
-		float max;
-		float step;
-		float value;
-		bool hasAuto;
-	};
-	bool es_slider_is_auto(const EsSlider* slider);
-	bool es_slider_set(EsSlider* slider, float value);   // takes the nearest value there is. False if it is the same one
-	float es_slider_moved(const EsSlider* slider, bool isRight, bool isRepeated);   // the value after a step
-	float es_slider_at(const EsSlider* slider, int32_t place, float length);   // the value at a place of the line
-	float es_slider_place(const EsSlider* slider, float length);
-	void es_slider_text(const EsSlider* slider, float value, EsText suffix, void* out, EsAppend append);
-	enum EsPress : uint8_t
-	{
-		ES_PRESS_OK,
-		ES_PRESS_LEFT,
-		ES_PRESS_RIGHT
-	};
-	struct EsSwitch
-	{
-		bool isOn;
-		bool hasAuto;
-		bool isAuto;
-	};
-	bool es_switch_press(EsSwitch* state, EsPress press);   // false if it is already at the end
 	// Components one after another, in a line or in a column
 	struct EsStack
 	{
@@ -1466,22 +1362,6 @@ extern "C"
 	void es_pixels_change(uint8_t* pixels, size_t count, const uint8_t table[256]);
 	bool es_is_png(EsText file);
 	int32_t es_png_colors(EsText file, uint8_t table[256]);   // 1: to change with the table, 0: right as they are, -1: a table is not enough
-
-	// The lists of The Bezel Project. The texts are only valid during the call
-	struct EsBezelSystem
-	{
-		EsText name;
-		EsText repository;
-		EsText folder;
-		EsText bezel;
-	};
-
-	void es_bezel_systems(EsText list, void* out, void (*add)(void* out, const EsBezelSystem* system));
-	void es_bezel_index(EsText list, void* out, void (*add)(void* out, EsText md5, EsText file));
-	void es_bezel_key(EsText file, void* out, EsAppend append);
-	void es_bezel_escape(EsText name, void* out, EsAppend append);
-	void es_bezel_address(EsText repository, EsText folder, EsText file, void* out, EsAppend append);
-	bool es_bezel_is_ignored(EsText file);
 
 	// The BIOS files that miss, in the report of batocera-systems. The texts are only valid during the call
 	struct EsRommMissing
@@ -1783,6 +1663,7 @@ extern "C"
 		EsText sha256;
 		uint64_t size;
 		EsText program;   // of an archive
+		EsText portableMark;
 		EsText reference;   // of a Flatpak
 		EsText remote;
 	};
@@ -1849,6 +1730,14 @@ extern "C"
 	void es_installed_read(EsText json, void* out, void (*add)(void* out, const EsInstalledItem* item));
 	void es_installed_write(EsInstalledItems items, void* out, EsAppend append);
 
+	// The folder of an emulator. "mark": what makes it keep its settings there, empty if nothing does.
+	bool es_emulator_folder_prepare(EsText folder, EsText mark);   // what was just extracted
+	// The settings of the emulator are kept. "isKnown": it is in the list of what ES installed
+	bool es_emulator_folder_replace(EsText folder, EsText prepared, bool isKnown);
+	bool es_emulator_folder_has_own_files(EsText folder);   // settings or saves
+	bool es_emulator_folder_uninstall(EsText folder, bool keepsOwn);
+	bool es_emulator_lacks_visual_cpp(EsText program);
+
 	// The last release of ES
 	struct EsRelease
 	{
@@ -1874,8 +1763,6 @@ extern "C"
 		void (*setError)(void* out, EsText error);
 	};
 
-	bool es_release_read(EsText json, const EsReleaseReader* reader);
-	void es_release_newest(EsText json, void* out, EsAppend append);   // the tag of the newest version of the list of GitHub, if there is one
 	int32_t es_version_compare(EsText a, EsText b);   // less than 0 when a is before b
 	bool es_update_can_go_back(bool isStableChannel, EsText installed);   // a pre-release is installed
 	enum class EsUpdateOffer : uint8_t

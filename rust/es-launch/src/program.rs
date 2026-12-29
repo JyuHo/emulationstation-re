@@ -5,8 +5,20 @@
 //! Finds the program of an emulator. A Flatpak runs apart from the system: it only sees the folders and the
 //! variables that its command gives.
 
+use crate::files::{parent, At};
 use crate::launch::{bytes, path, Command, Launch, System};
 use std::path::{Path, PathBuf};
+use std::{fs, io};
+
+#[cfg(unix)]
+pub const PATH_SEPARATOR: u8 = b':';
+#[cfg(unix)]
+const EXTENSIONS: [&str; 1] = [""];
+
+#[cfg(windows)]
+pub const PATH_SEPARATOR: u8 = b';';
+#[cfg(windows)]
+const EXTENSIONS: [&str; 2] = ["", ".exe"];
 
 /// A program of `PATH`, or the file itself when the name is a path
 fn find(name: &[u8], system: &System) -> Option<PathBuf> {
@@ -17,10 +29,15 @@ fn find(name: &[u8], system: &System) -> Option<PathBuf> {
         return (system.is_executable)(path(name)).then(|| path(name).into());
     }
     let folders = (system.variable)("PATH").unwrap_or_default();
-    let mut folders = folders.split(|c| *c == b':').filter(|f| !f.is_empty());
+    let mut folders = folders
+        .split(|c| *c == PATH_SEPARATOR)
+        .filter(|f| !f.is_empty());
     folders.find_map(|folder| {
-        let program = path(folder).join(path(name));
-        (system.is_executable)(&program).then_some(program)
+        let mut files = EXTENSIONS.iter().map(|end| {
+            let file = [folder, b"/", name, end.as_bytes()].concat();
+            path(&file).to_path_buf()
+        });
+        files.find(|file| (system.is_executable)(file))
     })
 }
 
@@ -33,10 +50,10 @@ pub fn file(installed: &[&[u8]], name: &str, system: &System) -> Option<PathBuf>
     }
     let application = installed[2..].iter().find(|word| !word.starts_with(b"-"))?;
     let home = (system.variable)("HOME").unwrap_or_default();
-    let folders = [path(&home).join(".local/share"), "/var/lib".into()];
+    let folders = [path(&home).at(".local/share"), "/var/lib".into()];
     let files = folders.iter().map(|folder| {
-        let application = folder.join("flatpak/app").join(path(application));
-        application.join("current/active/files/bin").join(name)
+        let application = folder.at("flatpak/app").at(path(application));
+        application.at("current/active/files/bin").at(name)
     });
     files.into_iter().find(|file| (system.is_executable)(file))
 }
@@ -107,6 +124,34 @@ pub fn command(launch: &Launch, id: &str, names: &[&str], shared: &[&Path]) -> O
     })
 }
 
+/// Where the emulator reads its settings. `usual` is in the folder that ES gives with `XDG_CONFIG_HOME`: the emulators do
+/// not read it on Windows, where each one has its own folder, `beside` its program or the one of the program.
+pub fn settings_folder(command: &Command, usual: PathBuf, beside: &str) -> PathBuf {
+    if cfg!(windows) {
+        folder_beside(path(&command.arguments[0]), beside)
+    } else {
+        usual
+    }
+}
+
+fn folder_beside(program: &Path, name: &str) -> PathBuf {
+    let folder = parent(program);
+    if name.is_empty() {
+        folder.into()
+    } else {
+        folder.at(name)
+    }
+}
+
+/// Some emulators only look beside their program when this file is there
+pub fn make_portable(folder: &Path) -> io::Result<()> {
+    let file = folder.at("portable.txt");
+    if cfg!(windows) && !file.exists() {
+        fs::write(file, "")?;
+    }
+    Ok(())
+}
+
 /// Gives its variables to a Flatpak, before the name of the application. To call when they are all there.
 pub fn forward_environment(command: &mut Command) {
     let variables = command.environment.iter();
@@ -141,6 +186,17 @@ mod tests {
             ("a/.", "a/"),
         ] {
             assert_eq!(normal(Path::new(path)), expected.as_bytes(), "{path}");
+        }
+    }
+
+    #[test]
+    fn the_settings_are_beside_the_program() {
+        let program = Path::new("C:/ES-RE/emulators/a/a.exe");
+        for (name, folder) in [
+            ("", "C:/ES-RE/emulators/a"),
+            ("user", "C:/ES-RE/emulators/a/user"),
+        ] {
+            assert_eq!(bytes(&folder_beside(program, name)), folder.as_bytes());
         }
     }
 

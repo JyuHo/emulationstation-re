@@ -28,7 +28,7 @@ class ThemeTree
 	static void setView(void* tree, const EsThemeView* view) noexcept;
 	static void openElement(void* tree, EsText name, EsText type, int32_t extra) noexcept;
 	static void addProperty(void* tree, EsText name, const EsThemeValue* value) noexcept;
-	static void addStoryboard(void* tree, const EsThemeStoryboard* storyboard) noexcept;
+	static void setStoryboards(void* tree, EsStoryboards* storyboards) noexcept;
 	static void closeElement(void* tree) noexcept;
 
 	ThemeView& mView;

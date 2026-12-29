@@ -3,11 +3,12 @@
 // JSON view of the gamelist used by the web API: writes the system and game metadata as
 // pretty-printed JSON, imports metadata and media sent back by a client, and resolves a game id
 // (the MD5 of its path) to the FileData it designates. The media import picks the extension from
-// the MIME type, refuses unsupported combinations, stores the file through the scraper paths and
+// the MIME type, refuses unsupported combinations (rust/es-utils/src/web_games.rs), stores the file through the scraper paths and
 // saves the gamelist so the new value survives a restart. The localpaths flag controls whether
 // media fields are written as absolute paths or as URLs served by the API, and a capability
 // object reports the version and the metadata it supports.
 
+#include "es_rust_web_games.h"
 #include "utils/Platform.h"
 #include "ApiSystem.h"
 #include "Gamelist.h"
@@ -17,6 +18,7 @@
 #include "CollectionSystemManager.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/JsonDocument.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "utils/md5.h"
 #include "scrapers/Scraper.h"
@@ -123,124 +125,70 @@ FileData* HttpApi::findFileData(SystemData* system, const std::string& id)
 }
 
 // Only for a game: a folder has nothing to give
-void HttpApi::getFileDataJson(const Utils::Json::Value& json, FileData* game, bool localpaths)
+static void describe(EsWebGames* games, FileData* game, const std::string& id, bool localpaths)
 {
-	std::string id = getFileDataId(game);
+	using Utils::RustText::view;
 
-	json.getOrAdd("id").setText(id);
-	json.getOrAdd("path").setText(game->getPath());
-	json.getOrAdd("name").setText(game->getName());
-
-	json.getOrAdd("systemName").setText(game->getSystemName());
-
-	auto meta = game->getMetadata();
-	for (const auto& mdd : MetaDataList::getMDD())
-	{
-		if (mdd.id == MetaDataId::Name)
-			continue;
-
-		std::string value = game->getMetadata(mdd.id);
-		if (!value.empty())
-		{
-			if (meta.getType(mdd.id) == MD_PATH && localpaths == false)
-				value = "/systems/" + game->getSourceFileData()->getSystemName() + "/games/" + id + "/media/" + mdd.key;
-
-			json.getOrAdd(mdd.id == MetaDataId::ScraperId ? "scraperId" : mdd.key).setText(value);
-		}
-	}
+	const std::string path = game->getPath();
+	const std::string name = game->getName();
+	const std::string system = game->getSystemName();
+	const std::string source = game->getSourceFileData()->getSystemName();
+	const EsWebGame described = { view(id), view(path), view(name), view(system), view(source) };
+	es_web_games_add(games, &described, localpaths, game, [](const void* of, uint8_t field, void* out, EsAppend append) noexcept
+	    {
+		const std::string value = static_cast<const FileData*>(of)->getMetadata(static_cast<MetaDataId>(field));
+		append(out, view(value).data, value.size()); });
 }
+
+static std::string finish(EsWebGames* games)
+{
+	std::string text;
+	es_web_games_finish(games, &text, Utils::RustText::append);
+	return text;
+}
+
+namespace
+{
+	struct Change
+	{
+		MetaDataList& meta;
+		bool isChanged;
+	};
+}   // namespace
 
 bool HttpApi::ImportFromJson(FileData* file, const std::string& json)
 {
-	Utils::Json::Document doc;
-	if (!doc.parse(json))
-		return false;
+	Change change = { file->getMetadata(), false };
+	es_web_game_read(Utils::RustText::view(json), &change, [](void* out, uint8_t field, EsText text) noexcept
+	    {
+		auto& game = *static_cast<Change*>(out);
+		const auto id = static_cast<MetaDataId>(field);
+		const std::string value = Utils::RustText::text(text);
+		if (value == game.meta.get(id))
+			return;
 
-	bool changed = false;
+		game.meta.set(id, value);
+		game.isChanged = true; });
 
-	MetaDataList& meta = file->getMetadata();
-
-	for (const auto& mdd : MetaDataList::getMDD())
-	{
-		if (mdd.type == MD_PATH)
-			continue;
-
-		std::string key = mdd.key == "id" ? "scraperId" : mdd.key;
-
-		const Utils::Json::Value value = doc.root()[key];
-		if (!value.isText())
-			continue;
-
-		std::string newValue = value.text();
-		std::string currentValue = meta.get(mdd.id);
-		if (newValue != currentValue)
-		{
-			meta.set(mdd.id, newValue);
-			changed = true;
-		}
-	}
-
-	if (changed)
+	if (change.isChanged)
 		saveToGamelistRecovery(file);
 
-	return changed;
+	return change.isChanged;
 }
 
 bool HttpApi::ImportMedia(FileData* file, const std::string& mediaType, const std::string& contentType, const std::string& mediaBytes)
 {
 	std::string extension;
-	if (Utils::String::startsWith(contentType, "image/"))
-	{
-		extension = "." + contentType.substr(6);
-		if (extension == ".jpeg")
-			extension = ".jpg";
-		else if (extension == ".svg+xml")
-			extension = ".svg";
-
-	}
-	else if (Utils::String::startsWith(contentType, "video/"))
-	{
-		extension = "." + contentType.substr(6);
-		if (extension == ".quicktime")
-			extension = ".mov";
-	}
-	else if (Utils::String::startsWith(contentType, "application/"))
-		extension = "." + contentType.substr(12);
-	else
+	const int field = es_web_game_media(Utils::RustText::view(mediaType), Utils::RustText::view(contentType), &extension, Utils::RustText::append);
+	if (field < 0)
 		return false;
 
-	for (const auto& mdd : MetaDataList::getMDD())
-	{
-		if (mdd.key != mediaType || mdd.type != MD_PATH)
-			continue;
-
-		if (mdd.id == MetaDataId::Video)
-		{
-			if (extension != ".mp4" && extension != ".avi" && extension != ".mkv" && extension != ".webm")
-				return false;
-		}
-		else if (mdd.id == MetaDataId::Manual || mdd.id == MetaDataId::Magazine)
-		{
-			if (extension != ".pdf" && extension != ".cbz")
-				return false;
-		}
-		else if (mdd.id == MetaDataId::Map)
-		{
-			if (extension != ".jpg" && extension != ".png" && extension != ".gif" && extension != ".pdf" && extension != ".cbz")
-				return false;
-		}
-		else if (extension != ".jpg" && extension != ".png" && extension != ".gif")
-			return false;
-
-		std::string path = Scraper::getSaveAsPath(file, mdd.id, extension);
-
-		Utils::FileSystem::writeAllText(path, mediaBytes);
-		file->setMetadata(mdd.id, path);
-		saveToGamelistRecovery(file);
-		return true;
-	}
-
-	return false;
+	const auto id = static_cast<MetaDataId>(field);
+	const std::string path = Scraper::getSaveAsPath(file, id, extension);
+	Utils::FileSystem::writeAllText(path, mediaBytes);
+	file->setMetadata(id, path);
+	saveToGamelistRecovery(file);
+	return true;
 }
 
 std::string HttpApi::ToJson(FileData* file, bool localpaths)
@@ -248,9 +196,9 @@ std::string HttpApi::ToJson(FileData* file, bool localpaths)
 	if (file->getType() != GAME)
 		return "";
 
-	Utils::Json::Document doc;
-	getFileDataJson(doc.root(), file, localpaths);
-	return doc.toString(INDENTATION);
+	EsWebGames* game = es_web_games_new(false);
+	describe(game, file, getFileDataId(file), localpaths);
+	return finish(game);
 }
 
 std::string HttpApi::ToJson(SystemData* system, bool localpaths)
@@ -280,13 +228,12 @@ std::string HttpApi::getSystemGames(SystemData* system)
 		}
 	}
 
-	Utils::Json::Document doc;
-	doc.root().setArray();
+	EsWebGames* games = es_web_games_new(true);
 	for (auto game : files)
 		if (game->getType() == GAME)
-			getFileDataJson(doc.root().append(), game);
+			describe(games, game, getFileDataId(game), false);
 
-	return doc.toString(INDENTATION);
+	return finish(games);
 }
 
 std::string HttpApi::getRunnningGameInfo()

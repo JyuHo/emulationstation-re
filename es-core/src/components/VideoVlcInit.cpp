@@ -18,6 +18,7 @@
 #include <vlc/vlc.h>
 
 #include <cmath>
+#include <mutex>
 
 VideoContext* VideoVlcComponent::createContext()
 {
@@ -35,6 +36,9 @@ VideoContext* VideoVlcComponent::createContext()
 
 void VideoVlcComponent::init()
 {
+	// a theme can need it while the start of ES still loads it in another thread
+	static std::mutex mutex;
+	const std::lock_guard lock(mutex);
 	if (mVLC != nullptr)
 		return;
 

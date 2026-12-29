@@ -136,7 +136,9 @@ mod tests {
     fn files_that_cannot_be_read() {
         assert!(Sha256::of_file(Path::new("/nonexistent")).is_err());
         assert!(Sha256::of_file(Path::new("/")).is_err());
-        let empty = Sha256::of_file(Path::new("/dev/null")).unwrap();
-        assert_eq!(empty, Sha256::new().digest());
+        let file = std::env::temp_dir().join(format!("es-sha256-{}", std::process::id()));
+        std::fs::write(&file, "").unwrap();
+        assert_eq!(Sha256::of_file(&file).unwrap(), Sha256::new().digest());
+        std::fs::remove_file(&file).unwrap();
     }
 }

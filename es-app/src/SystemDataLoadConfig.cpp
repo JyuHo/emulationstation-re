@@ -5,6 +5,7 @@
 // working.
 #include "SystemData.h"
 #include "ThemeFileCache.h"
+#include "SystemConfigAdditions.h"
 #include "SystemConfigFile.h"
 #include "SystemConfigMerge.h"
 
@@ -40,23 +41,10 @@ using namespace Utils;
 
 void SystemData::loadAdditionnalConfig(Utils::Xml::Node& srcSystems)
 {
-	std::vector<std::string> rootPaths = { Paths::getConfigPath(), Paths::getEmulationStationPath() };
-	rootPaths.insert(rootPaths.end(), Paths::getSystemConfigPaths().cbegin(), Paths::getSystemConfigPaths().cend());
-	rootPaths.insert(rootPaths.end(), Paths::getSystemDataPaths().cbegin(), Paths::getSystemDataPaths().cend());
-	for (const auto& rootPath : VectorHelper::distinct(rootPaths, [](auto x)
-	         { return x; }))
+	for (const auto& path : SystemConfigFile::findAdditions("es_systems_"))
 	{
-		for (const auto& customPath : Utils::FileSystem::getDirContent(rootPath, false, false))
-		{
-			if (Utils::FileSystem::getExtension(customPath) != ".cfg")
-				continue;
-
-			if (!Utils::String::startsWith(Utils::FileSystem::getFileName(customPath), "es_systems_"))
-				continue;
-
-			Utils::Xml::Document doc;
-			SystemConfigFile::merge(srcSystems, SystemConfigFile::read(doc, customPath));
-		}
+		Utils::Xml::Document doc;
+		SystemConfigFile::merge(srcSystems, SystemConfigFile::read(doc, path));
 	}
 }
 

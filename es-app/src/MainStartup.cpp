@@ -2,6 +2,7 @@
 // the systems configuration load, the locale, the signal handler and the optional boot game.
 #include "MainInternal.h"
 
+#include "ChosenFolders.h"
 #include "InputManager.h"
 #include "LocaleES.h"
 #include "Log.h"
@@ -9,9 +10,13 @@
 #include "Settings.h"
 #include "SystemConf.h"
 #include "SystemData.h"
+#include "catalog/CatalogInstaller.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/Platform.h"
 #include "utils/StringUtil.h"
+#if defined(_WIN32)
+#include "windows/WindowsLayout.h"
+#endif
 
 #include <csignal>
 #include <iostream>
@@ -23,6 +28,10 @@ bool verifyHomeFolderExists()
 	if (!Utils::FileSystem::exists(Paths::getConfigPath()) && Utils::FileSystem::isDirectory(legacyDir))
 		std::cerr << "Found " << legacyDir << ", which is no longer read. Move its content to " << Paths::getConfigPath() << " (settings) and " << Paths::getDataPath() << " (themes, music, gamelists, collections).\n";
 
+#if defined(_WIN32)
+	WindowsLayout::migrate();
+#endif
+	ChosenFolders::use();
 	return Paths::createUserDirectories();
 }
 
@@ -33,6 +42,7 @@ bool verifyHomeFolderExists()
 bool loadSystemConfigFile(Window* window, std::string& error)
 {
 	StopWatch stopWatch("loadSystemConfigFile :", LogDebug);
+	CatalogInstaller::followMovedFolder();
 
 	if (!SystemData::loadConfig(window))
 	{
@@ -45,7 +55,7 @@ bool loadSystemConfigFile(Window* window, std::string& error)
 	if (SystemData::sSystemVector.empty())
 	{
 		LOG(LogError) << "No systems found! Does at least one system have a game present? (check that extensions match!)\n(Also, make sure you've updated your es_systems.cfg for XML!)";
-		const std::string folder = Utils::FileSystem::getPreferredPath(Paths::getHomePath() + "/ROMs/nes");
+		const std::string folder = Utils::FileSystem::getPreferredPath(Paths::getRomsPath() + "/nes");
 		error = Utils::String::format(_("No game was found.\nPut your games in the folder of their console, then start EmulationStation again.\n\nFor the NES:\n%s").c_str(), folder.c_str());
 		return false;
 	}

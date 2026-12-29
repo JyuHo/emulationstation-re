@@ -1,17 +1,17 @@
-// Screen capture and X11 window mapping of the control center: the thumbnail is taken by the first
-// tool that exists (grim, spectacle, ffmpeg, import, scrot), and the hidden overlay window is
+// Screen capture and X11 window mapping of the control center: the thumbnail is taken by a tool
+// of the desktop (es-utils/src/screenshot.rs), and the hidden overlay window is
 // unmapped through libX11 when the compositor keeps a stale Xwayland frame.
 #include "ControlCenterInternal.h"
+#include "es_rust_control_center.h"
+#include "utils/RustText.h"
 #include "utils/WaylandUtil.h"
 
 #include <SDL3/SDL.h>
 
 #include <dlfcn.h>
-#include <unistd.h>
 
 #include <cstdlib>
 #include <string>
-#include <vector>
 
 namespace ControlCenterDetail
 {
@@ -55,50 +55,15 @@ namespace ControlCenterDetail
 
 	bool captureScreen(const std::string& path)
 	{
-		unlink(path.c_str());
-
-		if (Wayland::isAvailable() && commandExists("grim"))
+		int width = 1920;
+		int height = 1080;
+		if (const SDL_DisplayMode* mode = SDL_GetDesktopDisplayMode(SDL_GetPrimaryDisplay()))
 		{
-			if (runProcess({ "grim", path }) && waitForFile(path, 1000))
-				return true;
-		}
-
-		if (commandExists("spectacle"))
-		{
-			if (runProcess({ "spectacle", "-b", "-n", "-f", "-o", path }) && waitForFile(path, 2000))
-				return true;
+			width = mode->w;
+			height = mode->h;
 		}
 
 		const char* display = std::getenv("DISPLAY");
-		if (display != nullptr && *display != '\0' && commandExists("ffmpeg"))
-		{
-			int width = 1920;
-			int height = 1080;
-			if (const SDL_DisplayMode* mode = SDL_GetDesktopDisplayMode(SDL_GetPrimaryDisplay()))
-			{
-				width = mode->w;
-				height = mode->h;
-			}
-
-			const std::string size = std::to_string(width) + "x" + std::to_string(height);
-			if (runProcess({ "ffmpeg", "-loglevel", "error", "-f", "x11grab", "-video_size", size,
-			        "-i", display, "-frames:v", "1", "-y", path }) &&
-			    waitForFile(path, 2000))
-				return true;
-		}
-
-		if (commandExists("import"))
-		{
-			if (runProcess({ "import", "-window", "root", path }) && waitForFile(path, 2000))
-				return true;
-		}
-
-		if (commandExists("scrot"))
-		{
-			if (runProcess({ "scrot", path }) && waitForFile(path, 1000))
-				return true;
-		}
-
-		return false;
+		return es_screenshot(Utils::RustText::view(path), Wayland::isAvailable(), Utils::RustText::view(display != nullptr ? display : ""), width, height);
 	}
 }   // namespace ControlCenterDetail

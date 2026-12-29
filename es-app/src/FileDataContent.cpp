@@ -51,7 +51,6 @@
 #include "LocaleES.h"
 #include "guis/GuiMsgBox.h"
 #include "Paths.h"
-#include "resources/TextureData.h"
 #include "views/gamelist/GameNameFormatter.h"
 #include "watchers/WatchersManager.h"
 
@@ -59,10 +58,12 @@ using namespace Utils::Platform;
 
 bool FileData::hasContentFiles()
 {
-	if (mPath.empty())
+	// The entries of the collections have none of their own
+	const std::string path = getOwnPath();
+	if (path.empty() || getSourceFileData() != this)
 		return false;
 
-	std::string ext = Utils::String::toLower(Utils::FileSystem::getExtension(mPath));
+	std::string ext = Utils::String::toLower(Utils::FileSystem::getExtension(path));
 	if (es_disc_names_files(Utils::RustText::view(ext)))
 		return getSourceFileData()->getSystemEnvData()->isValidExtension(ext) && getSourceFileData()->getSystemEnvData()->mSearchExtensions.size() > 1;
 
@@ -73,30 +74,20 @@ std::set<std::string> FileData::getContentFiles()
 {
 	std::set<std::string> files;
 
-	if (mPath.empty())
+	const std::string path = getOwnPath();
+	if (path.empty() || getSourceFileData() != this)
 		return files;
 
-	if (Utils::FileSystem::isDirectory(mPath))
+	if (Utils::FileSystem::isDirectory(path))
 	{
-		for (const auto& file : Utils::FileSystem::getDirContent(mPath, true, true))
+		for (const auto& file : Utils::FileSystem::getDirContent(path, true, true))
 			files.insert(file);
 	}
 	else if (hasContentFiles())
 	{
-		const std::string folder = Utils::FileSystem::getParent(mPath) + "/";
-		const bool isPlaylist = Utils::String::toLower(Utils::FileSystem::getExtension(mPath)) == ".m3u";
-
-		std::vector<std::string> names;
-		es_disc_files(Utils::RustText::view(mPath), Utils::RustText::view(Utils::FileSystem::readAllText(mPath)), &names, Utils::RustText::addItem);
-		for (const auto& name : names)
-		{
-			if (!isPlaylist)
-				files.insert(folder + name);
-			else if (Utils::FileSystem::isAbsolute(name))
-				files.insert(Utils::FileSystem::getGenericPath(name));
-			else if (name[0] != '/')
-				files.insert(Utils::FileSystem::getCanonicalPath(folder + name));
-		}
+		std::vector<std::string> paths;
+		es_disc_files(Utils::RustText::view(path), Utils::RustText::view(Utils::FileSystem::readAllText(path)), &paths, Utils::RustText::addItem);
+		files.insert(paths.cbegin(), paths.cend());
 	}
 
 	return files;

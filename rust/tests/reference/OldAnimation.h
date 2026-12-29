@@ -137,8 +137,8 @@ namespace OldAnimation
 					break;
 
 				case Bump:
-#define PIVAL 3.141592653589793238462643383279502884L
-					value = sin((PIVAL / 2.0) * t) + sin(PIVAL * t) / 2.0;
+					// It had more decimals, that are not in the result
+					value = sin(3.14159265358979323846 * t / 2.0) + sin(3.14159265358979323846 * t) / 2.0;
 					break;
 
 				default:

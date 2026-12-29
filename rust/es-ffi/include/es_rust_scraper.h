@@ -40,6 +40,51 @@ extern "C"
 	};
 	// Gives what to type for the accounts, site by site. A site does not work without its first field
 	void es_scraper_accounts(void* context, void (*add)(void* context, const EsAccountField* field));
+
+	// The requests of the scrapers (es-utils, scraper_requests.rs)
+	enum class EsScraperAsked : uint8_t
+	{
+		Games,     // for a whole system
+		OneGame,   // the player waits for the answer
+		Media,
+	};
+	enum class EsScraperStep : uint8_t
+	{
+		Look,   // at the answer
+		Wait,
+		AskAgain,
+		Read,
+		Leave,   // nothing to read, and it is not an error
+		TooMany,
+		Fail,
+	};
+	struct EsScraperTries   // only read and changed in Rust
+	{
+		EsScraperAsked asked;
+		uint32_t count;
+		uint32_t most;
+		int64_t delay;
+		int64_t waitsSince;
+	};
+	EsScraperTries es_scraper_tries(EsScraperAsked asked);
+	EsScraperStep es_scraper_wait(EsScraperTries* tries, int64_t now);   // in milliseconds, before looking at the answer
+	EsScraperStep es_scraper_next(EsScraperTries* tries, int64_t now, int32_t status, EsText retryAfter);
+
+	// Gives the address of a media, and the header to send with it or an empty text. The largest sizes: 0 if they are free
+	void es_scraper_media_request(EsText url, EsText file, int32_t width, int32_t height, void* out, void (*give)(void* out, EsText url, EsText referer));
+	EsText es_scraper_extension(EsText contentType);   // empty if the type is not known
+	bool es_scraper_is_resized(EsText file);
+	// Changes the largest sizes to the new size of a picture, and says whether it has one
+	bool es_scraper_smaller(int32_t width, int32_t height, int32_t* mostWidth, int32_t* mostHeight);
+
+	struct EsMediaPlace
+	{
+		EsText folder;
+		EsText suffix;   // the end of the name of the file, after the name of the game
+		EsText label;
+		bool isResized;
+	};
+	EsMediaPlace es_scraper_media_place(size_t id);   // a MetaDataId
 }
 
 #endif   // ES_RUST_SCRAPER_H

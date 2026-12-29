@@ -1,10 +1,9 @@
 //! Replaces files. The old one stays whole until the new one is complete, even if the disk is full.
 
+use crate::os::{self, OsStrExt};
 use std::ffi::OsStr;
-use std::fs::{self, File, OpenOptions, Permissions};
+use std::fs;
 use std::io::{self, ErrorKind, Write};
-use std::os::unix::ffi::OsStrExt;
-use std::os::unix::fs::{fchown, MetadataExt, OpenOptionsExt, PermissionsExt};
 use std::path::Path;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -18,16 +17,9 @@ pub enum Kind {
 }
 
 fn write_new(path: &Path, text: &[u8], kind: Kind, old: Option<&fs::Metadata>) -> io::Result<()> {
-    let rights = if kind == Kind::Private { 0o600 } else { 0o666 };
-    let mut file: File = OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode(rights)
-        .open(path)?;
+    let mut file = os::create_new(path, kind == Kind::Private)?;
     if let Some(old) = old.filter(|_| kind != Kind::Private) {
-        // some disks have neither owners nor rights
-        let _ = fchown(&file, Some(old.uid()), Some(old.gid()));
-        let _ = file.set_permissions(Permissions::from_mode(old.mode() & 0o777));
+        os::keep_rights(&file, old);
     }
     file.write_all(text)?;
     if kind != Kind::Temporary {
@@ -37,8 +29,8 @@ fn write_new(path: &Path, text: &[u8], kind: Kind, old: Option<&fs::Metadata>) -
 }
 
 pub fn replace(path: &Path, text: &[u8], kind: Kind) -> io::Result<()> {
-    let path = &fs::canonicalize(path).unwrap_or(path.into()); // a link stays a link
-    let new_path = [path.as_os_str().as_bytes(), b".tmp"].concat();
+    let path = &os::canonicalize(path).unwrap_or(path.into()); // a link stays a link
+    let new_path = [&os::path_bytes(path), &b".tmp"[..]].concat();
     let new_path = Path::new(OsStr::from_bytes(&new_path));
 
     let old = fs::metadata(path).ok();
@@ -56,9 +48,11 @@ pub fn replace(path: &Path, text: &[u8], kind: Kind) -> io::Result<()> {
     result
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
+    use std::fs::Permissions;
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
 
     #[test]
     fn rights_and_links() {

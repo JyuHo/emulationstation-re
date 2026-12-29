@@ -2,8 +2,8 @@
 
 use crate::text::{sink, Append, Text};
 use es_utils::arcade::Arcade;
+use es_utils::os::OsStrExt;
 use std::ffi::{c_void, OsStr};
-use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 
 /// Reads both files. An empty path is not read. `error` receives the path of a file that is not right, then

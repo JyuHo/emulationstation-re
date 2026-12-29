@@ -19,7 +19,7 @@ namespace CatalogInstallerUtils
 		for (auto& name : zip.namelist())
 		{
 			// Refuse entries that would land outside the destination
-			if (name.empty() || name[0] == '/' || name.find("..") != std::string::npos)
+			if (name.empty() || name[0] == '/' || !Utils::Zip::ZipFile::staysInFolder(name))
 				continue;
 
 			if (Utils::String::endsWith(name, "/"))
@@ -44,8 +44,8 @@ namespace CatalogInstallerUtils
 		if (Utils::String::toLower(Utils::FileSystem::getExtension(archive)) == ".zip")
 			return extractZip(archive, destination);
 
-		// tar.gz, tar.xz, tar.zst...: GNU tar and bsdtar both guess the compression
+		// tar.gz, tar.xz, tar.zst, 7z...: tar guesses what it is
 		fs::create_directories(destination);
-		return run({ "tar", "-xf", archive, "-C", destination, "--no-same-owner" }) == 0;
+		return run({ tarProgram(), "-xf", archive, "-C", destination, "--no-same-owner" }) == 0;
 	}
 }   // namespace CatalogInstallerUtils
