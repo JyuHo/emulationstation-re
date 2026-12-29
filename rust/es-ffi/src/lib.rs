@@ -109,6 +109,7 @@ mod menu_layout;
 mod metadata;
 mod metadata_editor;
 mod missing_bios;
+mod motion;
 mod msg_box;
 mod multi_line_entry;
 mod music;

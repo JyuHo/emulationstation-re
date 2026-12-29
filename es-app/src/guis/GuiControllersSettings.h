@@ -18,6 +18,7 @@ class GuiControllersSettings : public GuiSettings
 
   private:
 	void addMapping();
+	void addGyro();
 	void addGuns();
 	void addBluetooth();
 	void addPlayers();

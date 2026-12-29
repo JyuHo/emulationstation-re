@@ -156,3 +156,15 @@ std::vector<InputConfig*> InputManager::getInputConfigs()
 
 	return ret;
 }
+
+std::vector<InputConfig*> InputManager::getJoystickConfigs()
+{
+	std::unique_lock<std::mutex> lock(mJoysticksLock);
+
+	std::vector<InputConfig*> ret;
+	for (const auto& [id, config] : mInputConfigs)
+		if (config != nullptr)
+			ret.push_back(config);
+
+	return ret;
+}
