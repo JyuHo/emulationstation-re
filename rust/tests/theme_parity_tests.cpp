@@ -109,6 +109,8 @@ const std::string& EsLocale::language()
 
 ResourceManager::ResourceManager() {}
 
+ResourceManager::~ResourceManager() {}
+
 std::shared_ptr<ResourceManager>& ResourceManager::getInstance()
 {
 	static std::shared_ptr<ResourceManager> instance(new ResourceManager());
