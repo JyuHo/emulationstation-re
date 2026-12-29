@@ -164,6 +164,8 @@ CatalogInstaller::Result CatalogInstaller::installEmulator(const std::string& id
 	if (!saveInstalled(installed))
 		return failed(_("Cannot write") + " " + installedPath());
 
+	writeEmulatorShortcut(*emulator, item);
+
 	std::string configError;
 	if (!writeSystemConfigs(*emulator, item, systemConfigPaths(), &configError))
 		LOG(LogWarning) << "Catalog: " << emulator->name << " is installed, but es_systems_*.cfg could not be written: " << configError;

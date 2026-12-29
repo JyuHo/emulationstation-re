@@ -10,6 +10,7 @@ data_root="${XDG_DATA_HOME:-$HOME/.local/share}/emulationstation"
 cache_root="${XDG_CACHE_HOME:-$HOME/.cache}/emulationstation"
 config="$config_root/$id"
 saves="$data_root/saves"
+bios="$data_root/bios"
 
 notify() {
     if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
@@ -70,18 +71,29 @@ if [ -z "$program" ]; then
         azahar) program="$(find_binary azahar || true)" ;;
         cemu) program="$(find_binary cemu Cemu || true)" ;;
         dolphin) program="$(find_binary dolphin-emu dolphin || true)" ;;
+        dosbox_staging) program="$(find_binary dosbox-staging dosbox || true)" ;;
         duckstation) program="$(find_binary duckstation-qt duckstation || true)" ;;
         eden) program="$(find_binary eden || true)" ;;
+        flycast) program="$(find_binary flycast || true)" ;;
         fritchii) program="$(find_binary fritchii || true)" ;;
+        hatari) program="$(find_binary hatari || true)" ;;
         melonds) program="$(find_binary melonDS melonds || true)" ;;
+        mupen64plus) program="$(find_binary mupen64plus || true)" ;;
+        openmsx) program="$(find_binary openmsx || true)" ;;
         pcsx2) program="$(find_binary pcsx2-qt pcsx2 || true)" ;;
         ppsspp) program="$(find_binary PPSSPPSDL ppsspp || true)" ;;
         redream) program="$(find_binary redream || true)" ;;
         retroarch) program="$(find_binary retroarch || true)" ;;
         rpcs3) program="$(find_binary rpcs3 || true)" ;;
+        scummvm) program="$(find_binary scummvm || true)" ;;
+        shadps4) program="$(find_binary shadps4 || true)" ;;
+        supermodel) program="$(find_binary supermodel Supermodel || true)" ;;
+        vice) program="$(find_binary vice x64sc x64 x128 || true)" ;;
+        vita3k) program="$(find_binary Vita3K vita3k || true)" ;;
         xbased) program="$(find_binary xbased || true)" ;;
         xemu) program="$(find_binary xemu || true)" ;;
         xenia-edge) program="$(find_binary xenia_edge xenia-edge || true)" ;;
+        ymir) program="$(find_binary ymir ymir-sdl3 || true)" ;;
     esac
     if [ -n "$program" ]; then
         installed_command=("$program")
@@ -135,9 +147,23 @@ case "$id" in
         set_env XDG_DATA_HOME "$saves/switch2"
         set_env XDG_CACHE_HOME "$cache_root"
         ;;
+    flycast)
+        set_env XDG_CONFIG_HOME "$config"
+        set_env XDG_DATA_HOME "$saves/dreamcast"
+        set_env FLYCAST_BIOS_PATH "$bios"
+        ;;
+    hatari)
+        cmd+=(--configfile "$config/hatari.cfg")
+        ;;
     melonds)
         set_env XDG_CONFIG_HOME "$config"
         set_env XDG_DATA_HOME "$saves/nds"
+        ;;
+    mupen64plus)
+        cmd+=(--configdir "$config" --datadir "$config")
+        ;;
+    openmsx)
+        set_env OPENMSX_HOME "$config"
         ;;
     pcsx2)
         set_env XDG_CONFIG_HOME "$config"
@@ -166,6 +192,24 @@ case "$id" in
         set_env XDG_CACHE_HOME "$cache_root"
         set_env LC_ALL C
         ;;
+    scummvm)
+        mkdir -p "$saves/scummvm" "$bios/scummvm/extra"
+        cmd+=(--config="$config/scummvm.ini" --extrapath="$bios/scummvm/extra" --savepath="$saves/scummvm")
+        ;;
+    shadps4)
+        set_env XDG_DATA_HOME "$config"
+        ;;
+    supermodel)
+        cd "$config"
+        ;;
+    vice)
+        cmd+=(-config "$config/vicerc")
+        ;;
+    vita3k)
+        if [ -f "$config/config.yml" ]; then
+            cmd+=(-c "$config/config.yml")
+        fi
+        ;;
     xbased)
         # ES points XDG_DATA_HOME at the xbased config folder itself, and keeps the hard disk with the saves.
         set_env XDG_DATA_HOME "$config"
@@ -178,6 +222,9 @@ case "$id" in
     xenia-edge)
         # ES points XDG_DATA_HOME at the Xenia config folder itself.
         set_env XDG_DATA_HOME "$config"
+        ;;
+    ymir)
+        cmd+=(-p "$config")
         ;;
 esac
 
