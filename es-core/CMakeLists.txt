@@ -277,6 +277,7 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/MultiStateInput.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/TextToSpeech.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/Paths.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/PathsHost.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/PathsSystem.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ChosenFolders.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/PathsConfig.cpp

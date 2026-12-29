@@ -126,6 +126,7 @@ mod pad_config;
 mod pad_files;
 mod pad_to_key;
 mod path;
+mod paths;
 mod picture;
 mod pictures;
 mod platforms;

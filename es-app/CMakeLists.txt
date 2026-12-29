@@ -1340,6 +1340,7 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/tests/damaged_values_tests.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/Log.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/Paths.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/PathsHost.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsLookup.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsSystem.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/math/Misc.cpp
@@ -1389,6 +1390,7 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/tests/http_request_tests.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/HttpReq.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/Paths.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/PathsHost.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsSystem.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsConfig.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsLookup.cpp
@@ -1413,6 +1415,7 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperResizeImage.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/HttpReq.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/Paths.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/PathsHost.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsSystem.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsConfig.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsLookup.cpp
@@ -1436,6 +1439,7 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommUrl.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/HttpReq.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/Paths.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/PathsHost.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsSystem.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsConfig.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsLookup.cpp
