@@ -2,102 +2,132 @@
 
 #include <utility>
 
+#include "LocaleES.h"
+#include "es_rust_date_time.h"
 #include "resources/Font.h"
-#include "utils/StringUtil.h"
+#include "utils/RustText.h"
+#include "utils/TimeUtil.h"
+
+#include <ctime>
+
+namespace
+{
+	int64_t currentTime(void*)
+	{
+		return static_cast<int64_t>(Utils::Time::now());
+	}
+
+	int64_t toTime(void*, EsDateTimeFields date)
+	{
+		tm fields{};
+		fields.tm_year = date.year;
+		fields.tm_mon = date.month;
+		fields.tm_mday = date.day;
+		fields.tm_hour = date.hour;
+		fields.tm_min = date.minute;
+		fields.tm_sec = date.second;
+		fields.tm_isdst = date.isDst;
+		return static_cast<int64_t>(mktime(&fields));
+	}
+
+	void fromTime(void*, int64_t value, EsDateTimeFields* out)
+	{
+		const time_t time = static_cast<time_t>(value);
+		tm fields{};
+		if (const tm* local = localtime(&time))
+			fields = *local;
+		else
+		{
+			fields.tm_mday = 1;
+			fields.tm_isdst = -1;
+		}
+		*out = { fields.tm_year, fields.tm_mon, fields.tm_mday, fields.tm_hour, fields.tm_min, fields.tm_sec, fields.tm_isdst };
+	}
+
+	void appendText(void* out, EsAppend append, const std::string& text)
+	{
+		append(out, reinterpret_cast<const uint8_t*>(text.data()), text.size());
+	}
+
+	void systemDateFormat(void*, void* out, EsAppend append)
+	{
+		appendText(out, append, Utils::Time::getSystemDateFormat());
+	}
+
+	void elapsed(void*, int64_t time, void* out, EsAppend append)
+	{
+		appendText(out, append, Utils::Time::getElapsedSinceString(static_cast<time_t>(time)));
+	}
+
+	void unknown(void*, void* out, EsAppend append)
+	{
+		appendText(out, append, _("Unknown"));
+	}
+
+	EsDateTimeSize measureText(void* context, EsText text)
+	{
+		Font* font = static_cast<Font*>(context);
+		if (!font)
+			return { 0.0f, 0.0f };
+
+		const Vector2f size = font->sizeText(Utils::RustText::text(text));
+		return { size.x(), size.y() };
+	}
+
+	EsDateTimeDisplayMode toFfiMode(DateTimeEditComponent::DisplayMode mode)
+	{
+		switch (mode)
+		{
+		case DateTimeEditComponent::DISP_DATE:
+			return ES_DATE_TIME_DATE;
+		case DateTimeEditComponent::DISP_DATE_TIME:
+			return ES_DATE_TIME_DATE_TIME;
+		case DateTimeEditComponent::DISP_RELATIVE_TO_NOW:
+			return ES_DATE_TIME_RELATIVE_TO_NOW;
+		}
+		return ES_DATE_TIME_DATE;
+	}
+}   // namespace
+
+EsDateTimeOps dateTimeOperations(Font* font)
+{
+	return { font, currentTime, toTime, fromTime, systemDateFormat, elapsed, unknown, measureText };
+}
 
 // Editable date/time field: formatting, text cache, theme application and
 // rendering. Editing input lives in DateTimeEditComponentInput.cpp. The date
 // format selects the display order and marks which components can be changed
 // with up/down; relative mode refreshes once per second.
 DateTimeEditComponent::DateTimeEditComponent(Window* window, DisplayMode dispMode)
-    : GuiComponent(window),
-      mEditing(false), mEditIndex(0), mRelativeUpdateAccumulator(0), mUppercase(false), mAutoSize(true)
+    : GuiComponent(window), mState(es_date_time_edit_new())
 {
 	auto menuTheme = ThemeData::getMenuTheme();
 
 	mFont = menuTheme->Text.font;
 	mColor = menuTheme->Text.color;
 
-	mDayIndex = 0;
-	mMonthIndex = 1;
-	mYearIndex = 2;
 	setDisplayMode(dispMode);
 
 	updateTextCache();
-	mAutoSize = true;
+	es_date_time_edit_set_auto_size(mState, true);
+}
+
+DateTimeEditComponent::~DateTimeEditComponent()
+{
+	es_date_time_edit_free(mState);
 }
 
 void DateTimeEditComponent::setDisplayMode(DisplayMode mode)
 {
-	mDisplayMode = mode;
-
-	// Record the position of each date component in the formatted string so
-	// left/right can stop on the year, month and day fields. The indices follow
-	// the system format, which may order them differently per locale.
-	switch (mode)
-	{
-	case DISP_DATE:
-		mDateFormat = Utils::Time::getSystemDateFormat();
-		break;
-	case DISP_DATE_TIME:
-		mDateFormat = Utils::Time::getSystemDateFormat() + " %H:%M:%S";
-		break;
-	case DISP_RELATIVE_TO_NOW:
-		mDateFormat = "";
-		break;
-	}
-
-	mDayIndex = 0;
-	mMonthIndex = 1;
-	mYearIndex = 2;
-
-	if (!mDateFormat.empty())
-	{
-		int index = 0;
-
-		const char* pc = mDateFormat.c_str();
-		while (*pc)
-		{
-			if (*pc == '%')
-			{
-				pc++;
-
-				switch (*pc)
-				{
-				case 'y':
-				case 'Y':
-					mYearIndex = index;
-					index++;
-					break;
-				case 'm':
-					mMonthIndex = index;
-					index++;
-					break;
-				case 'd':
-					mDayIndex = index;
-					index++;
-					break;
-				}
-			}
-
-			pc++;
-		}
-	}
-
+	EsDateTimeOps ops = dateTimeOperations(nullptr);
+	es_date_time_edit_set_display_mode(mState, toFfiMode(mode), &ops);
 	updateTextCache();
 }
 
 void DateTimeEditComponent::update(int deltaTime)
 {
-	if (mDisplayMode == DISP_RELATIVE_TO_NOW)
-	{
-		mRelativeUpdateAccumulator += deltaTime;
-		if (mRelativeUpdateAccumulator > 1000)
-		{
-			mRelativeUpdateAccumulator = 0;
-			updateTextCache();
-		}
-	}
+	if (es_date_time_edit_update(mState, deltaTime))
+		updateTextCache();
 
 	GuiComponent::update(deltaTime);
 }
@@ -123,37 +153,24 @@ void DateTimeEditComponent::render(const Transform4x4f& parentTrans)
 		mTextCache->setColor((mColor & 0xFFFFFF00) | getOpacity());
 		font->renderTextCache(mTextCache.get());
 
-		if (mEditing)
-		{
-			if (mEditIndex >= 0 && (unsigned int)mEditIndex < mCursorBoxes.size())
-			{
-				Renderer::drawRect(mCursorBoxes[mEditIndex][0], mCursorBoxes[mEditIndex][1],
-				    mCursorBoxes[mEditIndex][2], mCursorBoxes[mEditIndex][3], 0x00000022, 0x00000022);
-			}
-		}
+		float box[4];
+		if (es_date_time_edit_box(mState, box))
+			Renderer::drawRect(box[0], box[1], box[2], box[3], 0x00000022, 0x00000022);
 	}
 }
 
 void DateTimeEditComponent::setValue(const std::string& val)
 {
-	mTime = val;
+	EsDateTimeOps ops = dateTimeOperations(nullptr);
+	es_date_time_edit_set_value(mState, Utils::RustText::view(val), &ops);
 	updateTextCache();
 }
 
 std::string DateTimeEditComponent::getValue() const
 {
-	return mTime;
-}
-
-std::string DateTimeEditComponent::getDisplayString() const
-{
-	if (mDisplayMode == DISP_RELATIVE_TO_NOW)
-		return Utils::Time::getElapsedSinceString(mTime.getTime());
-
-	if (mTime.getTime() == 0)
-		return "";
-
-	return Utils::Time::timeToString(mTime, mDateFormat);
+	std::string value;
+	es_date_time_edit_value(mState, &value, Utils::RustText::append);
+	return value;
 }
 
 std::shared_ptr<Font> DateTimeEditComponent::getFont() const
@@ -163,57 +180,21 @@ std::shared_ptr<Font> DateTimeEditComponent::getFont() const
 
 void DateTimeEditComponent::updateTextCache()
 {
-	// Rebuilds the glyph cache and the per-field cursor rectangles. The boxes
-	// are derived from the rendered separators ('/', '-', '.') so the highlight
-	// matches the actual system date order. In auto-size mode the component
-	// takes the text size and asks its parent to lay out again. Empty and
-	// relative strings skip the cursor boxes because there is nothing to edit.
-	// The cache owns its glyph texture and is replaced on every change.
-	// mAutoSize is left alone here so a theme-provided size survives the rebuild.
-	const std::string dispString = mUppercase ? Utils::String::toUpper(getDisplayString()) : getDisplayString();
-
 	std::shared_ptr<Font> font = getFont();
+	EsDateTimeOps ops = dateTimeOperations(font.get());
+
+	std::string dispString;
+	es_date_time_edit_display(mState, &ops, &dispString, Utils::RustText::append);
+
 	mTextCache = std::unique_ptr<TextCache>(font->buildTextCache(dispString, 0, 0, mColor));
 
-	if (mAutoSize)
+	EsDateTimeEditText update = {};
+	es_date_time_edit_text_built(mState, Utils::RustText::view(dispString), mTextCache->metrics.size.x(), mTextCache->metrics.size.y(), &ops, &update);
+	if (update.resized)
 	{
-		mSize = mTextCache->metrics.size;
-
+		mSize = Vector2f(update.width, update.height);
 		if (getParent())
 			getParent()->onSizeChanged();
-	}
-
-	// Set up cursor positions
-	mCursorBoxes.clear();
-
-	// The edit boxes are rebuilt from the rendered string: separators mark the
-	// end of each field and the preceding field's width gives the highlight
-	// rectangle used while editing.
-	if (dispString.empty() || mDisplayMode == DISP_RELATIVE_TO_NOW)
-		return;
-
-	int lastSep = 0;
-	int i = 0;
-	while (true)
-	{
-		char c = dispString[i];
-		if (c == '/' || c == '-' || c == '.' || c == 0)
-		{
-			auto before = lastSep == 0 ? "" : dispString.substr(0, lastSep);
-			auto offset = font->sizeText(before);
-
-			auto sub = dispString.substr(lastSep, i - lastSep);
-			auto size = font->sizeText(sub);
-
-			mCursorBoxes.push_back(Vector4f(offset[0], offset[1] - size[1], size[0], size[1]));
-
-			lastSep = i + 1;
-		}
-
-		if (c == 0)
-			break;
-
-		i++;
 	}
 }
 
@@ -234,13 +215,13 @@ void DateTimeEditComponent::onSizeChanged()
 {
 	GuiComponent::onSizeChanged();
 
-	mAutoSize = false;
+	es_date_time_edit_set_auto_size(mState, false);
 	updateTextCache();
 }
 
 void DateTimeEditComponent::setUppercase(bool uppercase)
 {
-	mUppercase = uppercase;
+	es_date_time_edit_set_uppercase(mState, uppercase);
 	updateTextCache();
 }
 
@@ -250,11 +231,11 @@ void DateTimeEditComponent::applyTheme(const std::shared_ptr<ThemeData>& theme, 
 	if (!elem)
 		return;
 
-	// We set mAutoSize BEFORE calling GuiComponent::applyTheme because it calls
+	// We set the auto size BEFORE calling GuiComponent::applyTheme because it calls
 	// setSize(), which will call updateTextCache(), which will reset mSize if
-	// mAutoSize == true, ignoring the theme's value.
+	// auto size is on, ignoring the theme's value.
 	if (properties & ThemeFlags::SIZE)
-		mAutoSize = !elem->has("size");
+		es_date_time_edit_set_auto_size(mState, !elem->has("size"));
 
 	GuiComponent::applyTheme(theme, view, element, properties);
 

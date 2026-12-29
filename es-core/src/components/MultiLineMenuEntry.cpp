@@ -2,23 +2,41 @@
 #include "Window.h"
 #include "components/TextComponent.h"
 #include "components/ComponentGrid.h"
+#include "es_rust_multi_line_entry.h"
 #include "math/Vector2i.h"
 #include "math/Vector2f.h"
 #include "ThemeData.h"
 #include "utils/HtmlColor.h"
+#include "utils/RustText.h"
 #include "LocaleES.h"
 
 #define SUBSTRING_OPACITY 192
+
+namespace
+{
+	void applyLayout(ComponentGrid& grid, const EsMultiLineLayout& layout)
+	{
+		if (layout.isPercent)
+		{
+			grid.setRowHeightPerc(0, layout.heights[0]);
+			grid.setRowHeightPerc(1, layout.heights[1]);
+		}
+		else
+		{
+			grid.setRowHeight(0, layout.heights[0]);
+			grid.setRowHeight(1, layout.heights[1]);
+		}
+
+		grid.setSize(Vector2f(layout.size[0], layout.size[1]));
+	}
+}   // namespace
 
 // Two-row menu entry: the label on top and a dimmed description underneath.
 // In multi-line mode the row heights are recomputed from the wrapped text
 // height whenever the available width changes.
 MultiLineMenuEntry::MultiLineMenuEntry(Window* window, const std::string& text, const std::string& substring, bool multiLine)
-    : ComponentGrid(window, Vector2i(1, 2))
+    : ComponentGrid(window, Vector2i(1, 2)), mState(es_multi_line_new(multiLine, !substring.empty()))
 {
-	mMultiLine = multiLine;
-	mSizeChanging = false;
-
 	auto theme = ThemeData::getMenuTheme();
 
 	mText = std::make_shared<TextComponent>(mWindow, text.c_str(), theme->Text.font, theme->Text.color);
@@ -40,25 +58,14 @@ MultiLineMenuEntry::MultiLineMenuEntry(Window* window, const std::string& text, 
 	setEntry(mText, Vector2i(0, 0), true, true);
 	setEntry(mSubstring, Vector2i(0, 1), false, true);
 
-	float th = mText->getSize().y();
+	EsMultiLineLayout layout = {};
+	es_multi_line_layout(mState, 0.0f, mText->getSize().y(), mSubstring->getSize().y(), &layout);
+	applyLayout(*this, layout);
+}
 
-	if (mSubstring->getText().empty())
-	{
-		setRowHeight(0, th);
-		setRowHeight(1, 0);
-
-		setSize(Vector2f(0, th));
-	}
-	else
-	{
-		float sh = mSubstring->getSize().y();
-		float h = th + sh;
-
-		setRowHeightPerc(0, (th * 0.9) / h);
-		setRowHeightPerc(1, (sh * 1.1) / h);
-
-		setSize(Vector2f(0, h));
-	}
+MultiLineMenuEntry::~MultiLineMenuEntry()
+{
+	es_multi_line_free(mState);
 }
 
 void MultiLineMenuEntry::setColor(unsigned int color)
@@ -74,6 +81,7 @@ std::string MultiLineMenuEntry::getDescription()
 
 void MultiLineMenuEntry::setDescription(const std::string& description)
 {
+	es_multi_line_set_description(mState, Utils::RustText::view(description));
 	mSubstring->setText(description);
 	onSizeChanged();
 }
@@ -84,34 +92,16 @@ void MultiLineMenuEntry::onSizeChanged()
 
 	// setSize() re-enters onSizeChanged(); the guard keeps the row ratio
 	// computation from recursing while the entry is being measured.
-	if (mMultiLine && mSubstring && mSize.x() > 0 && !mSizeChanging)
+	if (es_multi_line_begin_size_change(mState, mSubstring != nullptr, mSize.x()))
 	{
-		mSizeChanging = true;
-
 		mText->setSize(mSize.x(), 0);
 		mSubstring->setSize(mSize.x(), 0);
 
-		float th = mText->getSize().y();
+		EsMultiLineLayout layout = {};
+		es_multi_line_layout(mState, mSize.x(), mText->getSize().y(), mSubstring->getSize().y(), &layout);
+		applyLayout(*this, layout);
 
-		if (mSubstring->getText().empty())
-		{
-			setRowHeight(0, th);
-			setRowHeight(1, 0);
-
-			setSize(Vector2f(mSize.x(), th));
-		}
-		else
-		{
-			float sh = mSubstring->getSize().y();
-			float h = th + sh;
-
-			setRowHeightPerc(0, (th * 0.9) / h);
-			setRowHeightPerc(1, (sh * 1.1) / h);
-
-			setSize(Vector2f(mSize.x(), h));
-		}
-
-		mSizeChanging = false;
+		es_multi_line_end_size_change(mState);
 	}
 }
 
@@ -119,14 +109,16 @@ void MultiLineMenuEntry::onFocusGained()
 {
 	ComponentGrid::onFocusGained();
 
-	if (!mMultiLine && mSubstring)
-		mSubstring->setAutoScroll(TextComponent::AutoScrollType::HORIZONTAL);
+	EsMultiLineScroll scroll = ES_MULTI_LINE_SCROLL_NONE;
+	if (es_multi_line_focus(mState, mSubstring != nullptr, true, &scroll))
+		mSubstring->setAutoScroll(scroll == ES_MULTI_LINE_SCROLL_HORIZONTAL ? TextComponent::AutoScrollType::HORIZONTAL : TextComponent::AutoScrollType::NONE);
 }
 
 void MultiLineMenuEntry::onFocusLost()
 {
 	ComponentGrid::onFocusLost();
 
-	if (!mMultiLine && mSubstring)
-		mSubstring->setAutoScroll(TextComponent::AutoScrollType::NONE);
+	EsMultiLineScroll scroll = ES_MULTI_LINE_SCROLL_NONE;
+	if (es_multi_line_focus(mState, mSubstring != nullptr, false, &scroll))
+		mSubstring->setAutoScroll(scroll == ES_MULTI_LINE_SCROLL_HORIZONTAL ? TextComponent::AutoScrollType::HORIZONTAL : TextComponent::AutoScrollType::NONE);
 }

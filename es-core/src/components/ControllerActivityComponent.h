@@ -2,19 +2,21 @@
 #ifndef ES_APP_COMPONENTS_CONTROLLERACTIVITY_COMPONENT_H
 #define ES_APP_COMPONENTS_CONTROLLERACTIVITY_COMPONENT_H
 
+#include "components/RustComponent.h"
 #include "renderers/Renderer.h"
-#include "GuiComponent.h"
-#include "components/StatusBarItem.h"
 #include "resources/Font.h"
 #include "utils/Platform.h"
 #include "watchers/WatchersManager.h"
+
+#include <string>
+#include <vector>
 
 class TextureResource;
 
 // Status strip combining controller load, battery, network and airplane-mode
 // indicators. mView is a bitmask of ActivityView values so a theme can enable
-// only the sections it needs.
-class ControllerActivityComponent : public GuiComponent, IWatcherNotify
+// only the sections it needs. It is drawn in Rust: rust/es-utils/src/activity_widget.rs
+class ControllerActivityComponent : public RustComponent, IWatcherNotify
 {
   public:
 	enum ActivityView : unsigned int
@@ -76,11 +78,15 @@ class ControllerActivityComponent : public GuiComponent, IWatcherNotify
 	unsigned int mView;
 
   protected:
-	std::vector<StatusBarItem> getItems();
-	void addPads(std::vector<StatusBarItem>& items);
-	void renderShape(float x, const StatusBarItem& item);
-	bool renderPicture(float x, const StatusBarItem& item);
-	void renderText(float x, float y, const StatusBarItem& item);
+	struct BarItem
+	{
+		std::shared_ptr<TextureResource> picture;
+		unsigned int color;
+		unsigned char shape;   // 0: none, 1: square, 2: round
+		std::string text;      // empty when it has none
+	};
+	std::vector<BarItem> getItems();
+	void addPads(std::vector<BarItem>& items);
 
 	float mSpacing;
 	Alignment mHorizontalAlignment;
@@ -110,8 +116,6 @@ class ControllerActivityComponent : public GuiComponent, IWatcherNotify
 		int keyState;
 		int timeOut;
 
-		StatusBarText batteryText;
-
 		void reset()
 		{
 			index = -1;
@@ -139,7 +143,6 @@ class ControllerActivityComponent : public GuiComponent, IWatcherNotify
 
 	std::shared_ptr<TextureResource> mBatteryImage;
 	std::shared_ptr<Font> mBatteryFont;
-	StatusBarText mBatteryText;
 
 	std::string mCurrentBatteryTexture;
 

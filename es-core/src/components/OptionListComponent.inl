@@ -2,22 +2,44 @@
 // so the public declaration stays short; every method is still inline because
 // OptionListComponent is instantiated for app-specific types (SystemData*,
 // FilterFunc) that es-core cannot enumerate for explicit instantiation.
+//
+// The state and rules of the list are in Rust (es-utils/src/option_list.rs). C++
+// keeps the objects T at the same indexes and builds the components.
+
+#include "es_rust_option_list.h"
+#include "utils/RustText.h"
+
+#include <cstdio>
+#include <cstring>
+#include <deque>
 
 template <typename T>
 class OptionListComponent : public GuiComponent
 {
   private:
-	struct OptionListData
+	struct SameContext
 	{
-		std::string name;
-		std::string description;
-
-		T object;
-		bool selected;
-		bool treeChild;
-
-		std::string group;
+		const std::deque<T>* objects;
+		const T* target;
 	};
+
+	static bool isSameObject(void* context, int32_t index)
+	{
+		const SameContext* same = static_cast<const SameContext*>(context);
+		return same->objects->at(static_cast<size_t>(index)) == *same->target;
+	}
+
+	static void warnSelectedId(void*, EsText message)
+	{
+		LOG(LogWarning) << Utils::RustText::text(message);
+	}
+
+	static void appendSelectedCount(void*, int32_t count, void* out, EsAppend append)
+	{
+		char strbuf[256];
+		snprintf(strbuf, sizeof(strbuf), ngettext("%i SELECTED", "%i SELECTED", static_cast<int>(count)), static_cast<int>(count));
+		append(out, reinterpret_cast<const uint8_t*>(strbuf), strlen(strbuf));
+	}
 
 	class OptionListPopup : public GuiComponent
 	{
@@ -31,14 +53,14 @@ class OptionListComponent : public GuiComponent
 		struct CheckBoxElement
 		{
 			ImageComponent* checkbox;
-			OptionListData* item;
 		};
 
 		std::vector<CheckBoxElement> mCheckBoxes;
 
 	  public:
-		OptionListPopup(Window* window, OptionListComponent<T>* parent, const std::string& title, const std::function<void(T& data, ComponentListRow& row)> callback = nullptr) : GuiComponent(window),
-		                                                                                                                                                                          mMenu(window, title.c_str()), mParent(parent), mParentAlive(parent->mAlive)
+		OptionListPopup(Window* window, OptionListComponent<T>* parent, const std::string& title, const std::function<void(T& data, ComponentListRow& row)> callback = nullptr)
+		    : GuiComponent(window),
+		      mMenu(window, title.c_str()), mParent(parent), mParentAlive(parent->mAlive)
 		{
 			auto menuTheme = ThemeData::getMenuTheme();
 			auto font = menuTheme->Text.font;
@@ -49,40 +71,45 @@ class OptionListComponent : public GuiComponent
 
 			ComponentListRow row;
 
-			for (auto it = mParent->mEntries.begin(); it != mParent->mEntries.end(); it++)
+			const int32_t count = es_option_list_size(mParent->mState);
+			for (int32_t index = 0; index < count; ++index)
 			{
 				row.elements.clear();
 
-				OptionListData& e = *it;
+				std::string name, description, group;
+				es_option_list_entry_name(mParent->mState, index, &name, Utils::RustText::append);
+				es_option_list_entry_description(mParent->mState, index, &description, Utils::RustText::append);
+				es_option_list_entry_group(mParent->mState, index, &group, Utils::RustText::append);
+				const bool selected = es_option_list_entry_selected(mParent->mState, index);
+				const bool treeChild = es_option_list_entry_tree_child(mParent->mState, index);
 
 				if (callback != nullptr)
 				{
-					callback(e.object, row);
+					callback(mParent->mObjects.at(static_cast<size_t>(index)), row);
 
 					if (mParent->mMultiSelect)
 					{
-						row.makeAcceptInputHandler([this, &e]
+						row.makeAcceptInputHandler([this, index]
 						    {
-							e.selected = !e.selected;														
+							es_option_list_toggle(mParent->mState, index);
 							mParent->onSelectedChanged(); });
 					}
 					else
 					{
-						row.makeAcceptInputHandler([this, &e]
+						row.makeAcceptInputHandler([this, index]
 						    {
-							mParent->mEntries.at(mParent->getSelectedId()).selected = false;
-							e.selected = true;
+							es_option_list_choose(mParent->mState, index, nullptr, &OptionListComponent<T>::warnSelectedId);
 							mParent->onSelectedChanged();
 							delete this; });
 					}
 				}
 				else
 				{
-					if (!it->description.empty())
-						row.addElement(std::make_shared<MultiLineMenuEntry>(mWindow, Utils::String::toUpper(it->name), it->description), true);
+					if (!description.empty())
+						row.addElement(std::make_shared<MultiLineMenuEntry>(mWindow, Utils::String::toUpper(name), description), true);
 					else
 					{
-						auto text = std::make_shared<TextComponent>(mWindow, e.treeChild ? "      " + Utils::String::toUpper(it->name) : Utils::String::toUpper(it->name), font, color);
+						auto text = std::make_shared<TextComponent>(mWindow, treeChild ? "      " + Utils::String::toUpper(name) : Utils::String::toUpper(name), font, color);
 						if (EsLocale::isRTL())
 							text->setHorizontalAlignment(Alignment::ALIGN_RIGHT);
 
@@ -93,44 +120,40 @@ class OptionListComponent : public GuiComponent
 					{
 						// add checkbox
 						auto checkbox = std::make_shared<ImageComponent>(mWindow);
-						checkbox->setImage(it->selected ? CHECKED_PATH : UNCHECKED_PATH);
+						checkbox->setImage(selected ? CHECKED_PATH : UNCHECKED_PATH);
 						checkbox->setResize(0, font->getLetterHeight());
 						row.addElement(checkbox, false);
 
 						CheckBoxElement el;
 						el.checkbox = checkbox.get();
-						el.item = &e;
+						mCheckBoxes.push_back(el);
 
 						// input handler
 						// update checkbox state & selected value
 						// (the row owns the checkbox, so the handler can hold a plain pointer)
-						row.makeAcceptInputHandler([this, &e, box = el.checkbox]
+						row.makeAcceptInputHandler([this, index, box = el.checkbox]
 						    {
-							e.selected = !e.selected;
-							box->setImage(e.selected ? CHECKED_PATH : UNCHECKED_PATH);
+							const bool nowSelected = es_option_list_toggle(mParent->mState, index);
+							box->setImage(nowSelected ? CHECKED_PATH : UNCHECKED_PATH);
 							mParent->onSelectedChanged(); });
-
-						// for select all/none
-						mCheckBoxes.push_back(el);
 					}
 					else
 					{
 						// input handler for non-multiselect
 						// update selected value and close
-						row.makeAcceptInputHandler([this, &e]
+						row.makeAcceptInputHandler([this, index]
 						    {
-							mParent->mEntries.at(mParent->getSelectedId()).selected = false;
-							e.selected = true;
+							es_option_list_choose(mParent->mState, index, nullptr, &OptionListComponent<T>::warnSelectedId);
 							mParent->onSelectedChanged();
 							delete this; });
 					}
 				}
 
-				if (!e.group.empty())
-					mMenu.addGroup(e.group);
+				if (!group.empty())
+					mMenu.addGroup(group);
 
 				// also set cursor to this row if we're not multi-select and this row is selected
-				mMenu.addRow(row, (!mParent->mMultiSelect && it->selected), false);
+				mMenu.addRow(row, (!mParent->mMultiSelect && selected), false);
 			}
 
 			mMenu.addButton(_("BACK"), _("accept"), [this]
@@ -140,21 +163,17 @@ class OptionListComponent : public GuiComponent
 			{
 				mMenu.addButton(_("SELECT ALL"), _("select all"), [this]
 				    {
-					for (unsigned int i = 0; i < mParent->mEntries.size(); i++)
-					{
-						mParent->mEntries.at(i).selected = true;
-						mCheckBoxes.at(i).checkbox->setImage(CHECKED_PATH);
-					}
-					mParent->onSelectedChanged(); });
+						es_option_list_select_all(mParent->mState);
+						for (auto& el : mCheckBoxes)
+							el.checkbox->setImage(CHECKED_PATH);
+						mParent->onSelectedChanged(); });
 
 				mMenu.addButton(_("SELECT NONE"), _("select none"), [this]
 				    {
-					for (unsigned int i = 0; i < mParent->mEntries.size(); i++)
-					{
-						mParent->mEntries.at(i).selected = false;
-						mCheckBoxes.at(i).checkbox->setImage(UNCHECKED_PATH);
-					}
-					mParent->onSelectedChanged(); });
+						es_option_list_select_none(mParent->mState);
+						for (auto& el : mCheckBoxes)
+							el.checkbox->setImage(UNCHECKED_PATH);
+						mParent->onSelectedChanged(); });
 			}
 
 			if (Renderer::ScreenSettings::fullScreenMenus())
@@ -191,8 +210,10 @@ class OptionListComponent : public GuiComponent
 	};
 
   public:
-	OptionListComponent(Window* window, const std::string& name, bool multiSelect = false, bool multiSelectShowNames = false) : GuiComponent(window), mMultiSelect(multiSelect), mMultiSelectShowNames(multiSelectShowNames),
-	                                                                                                                            mName(name), mText(window), mLeftArrow(window), mRightArrow(window)
+	OptionListComponent(Window* window, const std::string& name, bool multiSelect = false, bool multiSelectShowNames = false)
+	    : GuiComponent(window), mMultiSelect(multiSelect), mMultiSelectShowNames(multiSelectShowNames),
+	      mName(name), mText(window), mLeftArrow(window), mRightArrow(window),
+	      mState(es_option_list_new(multiSelect, multiSelectShowNames))
 	{
 		auto theme = ThemeData::getMenuTheme();
 
@@ -241,6 +262,7 @@ class OptionListComponent : public GuiComponent
 	~OptionListComponent() override
 	{
 		*mAlive = false;
+		es_option_list_free(mState);
 	}
 
 	// Runs query on a worker thread, then replaces the entries with what fill adds.
@@ -261,7 +283,7 @@ class OptionListComponent : public GuiComponent
 					return;
 
 				mPendingFill = [this, result, fill] { refill<R>(result, fill); };
-				if (!mPopupOpen)
+				if (es_option_list_request_fill(mState))
 					applyPendingFill();
 			}); })
 		    .detach();
@@ -299,7 +321,7 @@ class OptionListComponent : public GuiComponent
 		{
 			if (config->isMappedTo(BUTTON_OK, input))
 			{
-				if (mEntries.size() > 0)
+				if (size() > 0)
 					open();
 
 				return true;
@@ -308,31 +330,18 @@ class OptionListComponent : public GuiComponent
 			{
 				if (config->isMappedLike("left", input))
 				{
-					if (mEntries.size() == 0)
+					if (!es_option_list_move(mState, false, nullptr, &OptionListComponent<T>::warnSelectedId))
 						return true;
 
-					// move selection to previous
-					unsigned int i = getSelectedId();
-					int next = (int)i - 1;
-					if (next < 0)
-						next += (int)mEntries.size();
-
-					mEntries.at(i).selected = false;
-					mEntries.at(next).selected = true;
 					onSelectedChanged();
 					TextToSpeech::getInstance()->say(getSelectedName());
 					return true;
 				}
 				else if (config->isMappedLike("right", input))
 				{
-					if (mEntries.size() == 0)
+					if (!es_option_list_move(mState, true, nullptr, &OptionListComponent<T>::warnSelectedId))
 						return true;
 
-					// move selection to next
-					unsigned int i = getSelectedId();
-					int next = (i + 1) % mEntries.size();
-					mEntries.at(i).selected = false;
-					mEntries.at(next).selected = true;
 					onSelectedChanged();
 					TextToSpeech::getInstance()->say(getSelectedName());
 					return true;
@@ -345,10 +354,10 @@ class OptionListComponent : public GuiComponent
 	std::vector<T> getSelectedObjects()
 	{
 		std::vector<T> ret;
-		for (auto it = mEntries.cbegin(); it != mEntries.cend(); it++)
+		for (int32_t i = 0, count = es_option_list_size(mState); i < count; ++i)
 		{
-			if (it->selected)
-				ret.push_back(it->object);
+			if (es_option_list_entry_selected(mState, i))
+				ret.push_back(mObjects.at(static_cast<size_t>(i)));
 		}
 
 		return ret;
@@ -371,80 +380,49 @@ class OptionListComponent : public GuiComponent
 	{
 		assert(mMultiSelect == false);
 
-		for (unsigned int i = 0; i < mEntries.size(); i++)
-			if (mEntries.at(i).selected)
-				return mEntries.at(i).name;
-
-		return "";
+		std::string name;
+		es_option_list_selected_name(mState, &name, Utils::RustText::append);
+		return name;
 	}
 
 	int getSelectedIndex()
 	{
 		assert(mMultiSelect == false);
-
-		for (unsigned int i = 0; i < mEntries.size(); i++)
-			if (mEntries.at(i).selected)
-				return i;
-
-		return -1;
+		return es_option_list_selected_index(mState);
 	}
 
 	void addEx(const std::string& name, const std::string& description, const T& obj, bool selected, bool treeChild = false, bool distinct = true)
 	{
-		if (distinct)
-		{
-			for (auto sysIt = mEntries.cbegin(); sysIt != mEntries.cend(); sysIt++)
-				if (sysIt->name == name)
-					return;
-		}
+		const int32_t index = es_option_list_add_ex(mState, Utils::RustText::view(name), Utils::RustText::view(description), selected, treeChild, distinct);
+		if (index < 0)
+			return;
 
-		OptionListData e;
-		e.name = name;
-		e.description = description;
-		e.object = obj;
-		e.selected = selected;
-		e.treeChild = treeChild;
-		e.group = mGroup;
-		mGroup = "";
-
+		mObjects.push_back(obj);
 		if (selected)
 			firstSelected = obj;
 
-		mEntries.push_back(e);
 		onSelectedChanged();
 	}
 
 	void add(const std::string& name, const T& obj, bool selected, bool distinct = true, bool treeChild = false)
 	{
-		if (distinct)
-		{
-			for (auto sysIt = mEntries.cbegin(); sysIt != mEntries.cend(); sysIt++)
-				if (sysIt->name == name)
-					return;
-		}
+		const int32_t index = es_option_list_add(mState, Utils::RustText::view(name), selected, distinct, treeChild);
+		if (index < 0)
+			return;
 
-		OptionListData e;
-		e.name = name;
-		e.object = obj;
-		e.selected = selected;
-		e.treeChild = treeChild;
-		e.group = mGroup;
-		mGroup = "";
-
+		mObjects.push_back(obj);
 		if (selected)
 			firstSelected = obj;
 
-		mEntries.push_back(e);
 		onSelectedChanged();
 	}
 
 	std::string getItemDisplayName(const T& obj)
 	{
-		for (const auto& e : mEntries)
-			if (e.object == obj)
-				return e.name;
-
-		return "";
+		SameContext same{ &mObjects, &obj };
+		std::string name;
+		es_option_list_item_display_name(mState, &same, &OptionListComponent<T>::isSameObject, &name, Utils::RustText::append);
+		return name;
 	}
 
 	void addRange(const std::vector<std::string> values, const std::string selectedValue = "")
@@ -452,8 +430,8 @@ class OptionListComponent : public GuiComponent
 		for (const auto& value : values)
 			add(_(value.c_str()), value, selectedValue == value);
 
-		if (!hasSelection())
-			selectFirstItem();
+		if (es_option_list_finish_range(mState))
+			onSelectedChanged();
 	}
 
 	void addRange(const std::vector<std::pair<std::string, T>> values, const T selectedValue)
@@ -461,8 +439,8 @@ class OptionListComponent : public GuiComponent
 		for (const auto& value : values)
 			add(value.first.c_str(), value.second, selectedValue == value.second);
 
-		if (!hasSelection())
-			selectFirstItem();
+		if (es_option_list_finish_range(mState))
+			onSelectedChanged();
 	}
 
 	void addRange(const std::vector<std::tuple<std::string, std::string, T>> values, const T selectedValue)
@@ -470,31 +448,24 @@ class OptionListComponent : public GuiComponent
 		for (auto value : values)
 			addEx(std::get<0>(value), std::get<1>(value), std::get<2>(value), selectedValue == std::get<2>(value));
 
-		if (!hasSelection())
-			selectFirstItem();
+		if (es_option_list_finish_range(mState))
+			onSelectedChanged();
 	}
 
 	void addGroup(const std::string name)
 	{
-		mGroup = name;
+		es_option_list_add_group(mState, Utils::RustText::view(name));
 	}
 
 	void remove(const std::string& name)
 	{
-		for (auto sysIt = mEntries.cbegin(); sysIt != mEntries.cend(); sysIt++)
-		{
-			if (sysIt->name == name)
-			{
-				bool isSelect = sysIt->selected;
+		const EsOptionListRemoval removed = es_option_list_remove(mState, Utils::RustText::view(name));
+		if (removed.index < 0)
+			return;
 
-				mEntries.erase(sysIt);
-
-				if (isSelect)
-					selectFirstItem();
-
-				break;
-			}
-		}
+		mObjects.erase(mObjects.begin() + removed.index);
+		if (removed.selectedFirst)
+			onSelectedChanged();
 	}
 
 	inline void setSelectedChangedCallback(const std::function<void(const T&)>& callback)
@@ -503,63 +474,50 @@ class OptionListComponent : public GuiComponent
 	}
 
 	// Opens the list from a row of another component
-	void openPopup() { open(); }
+	void openPopup()
+	{
+		open();
+	}
 
 	void selectAll()
 	{
-		for (unsigned int i = 0; i < mEntries.size(); i++)
-		{
-			mEntries.at(i).selected = true;
-		}
+		es_option_list_select_all(mState);
 		onSelectedChanged();
 	}
 
 	void selectNone()
 	{
-		for (unsigned int i = 0; i < mEntries.size(); i++)
-		{
-			mEntries.at(i).selected = false;
-		}
+		es_option_list_select_none(mState);
 		onSelectedChanged();
 	}
 
 	bool changed()
 	{
-		auto selected = getSelectedObjects();
-		if (selected.size() != 1)
-			return false;
-		return firstSelected != getSelected();
+		SameContext same{ &mObjects, &firstSelected };
+		return es_option_list_changed(mState, &same, &OptionListComponent<T>::isSameObject);
 	}
 
 	bool hasSelection()
 	{
-		for (unsigned int i = 0; i < mEntries.size(); i++)
-			if (mEntries.at(i).selected)
-				return true;
-
-		return false;
+		return es_option_list_has_selection(mState);
 	}
 
 	int size()
 	{
-		return (int)mEntries.size();
+		return es_option_list_size(mState);
 	}
 
 	// size_type
 	void selectFirstItem()
 	{
-		for (unsigned int i = 0; i < mEntries.size(); i++)
-			mEntries.at(i).selected = false;
-
-		if (mEntries.size() > 0)
-			mEntries.at(0).selected = true;
-
+		es_option_list_select_first(mState);
 		onSelectedChanged();
 	}
 
 	void clear()
 	{
-		mEntries.clear();
+		es_option_list_clear(mState);
+		mObjects.clear();
 	}
 
 	inline void invalidate()
@@ -578,27 +536,19 @@ class OptionListComponent : public GuiComponent
 	unsigned int getSelectedId()
 	{
 		assert(mMultiSelect == false);
-		for (unsigned int i = 0; i < mEntries.size(); i++)
-		{
-			if (mEntries.at(i).selected)
-				return i;
-		}
-
-		LOG(LogWarning) << "OptionListComponent::getSelectedId() - no selected element found, defaulting to 0";
-		return 0;
+		return static_cast<unsigned int>(es_option_list_selected_id(mState, nullptr, &OptionListComponent<T>::warnSelectedId));
 	}
 
 	void open()
 	{
-		mPopupOpen = true;
+		es_option_list_popup_opened(mState);
 		mWindow->pushGui(new OptionListPopup(mWindow, this, mName, mAddRowCallback));
 	}
 
-	// The popup holds references into mEntries, so a fill waits until it is closed.
+	// The popup holds references into the list, so a fill waits until it is closed.
 	void onPopupClosed()
 	{
-		mPopupOpen = false;
-		if (!mPendingFill)
+		if (!es_option_list_popup_closed(mState))
 			return;
 
 		// A weak_ptr (copying the shared_ptr into this lambda makes GCC 15 report a false
@@ -606,7 +556,7 @@ class OptionListComponent : public GuiComponent
 		mWindow->postToUiThread([this, alive = std::weak_ptr<bool>(mAlive)]
 		    {
 			auto flag = alive.lock();
-			if (flag && *flag && !mPopupOpen)
+			if (flag && *flag && es_option_list_can_apply_fill(mState))
 				applyPendingFill(); });
 	}
 
@@ -614,6 +564,7 @@ class OptionListComponent : public GuiComponent
 	{
 		auto fill = mPendingFill;
 		mPendingFill = nullptr;
+		es_option_list_take_fill(mState);
 		if (fill)
 			fill();
 	}
@@ -624,100 +575,54 @@ class OptionListComponent : public GuiComponent
 		const T initial = firstSelected;
 		const T current = hasSelection() ? getSelected() : initial;
 
-		mEntries.clear();
+		es_option_list_clear(mState);
+		mObjects.clear();
 		firstSelected = T();
 		fill(this, result);
 
-		if (current != initial)
-		{
-			for (auto& entry : mEntries)
-			{
-				if (entry.object != current)
-					continue;
-
-				for (auto& other : mEntries)
-					other.selected = false;
-
-				entry.selected = true;
-				break;
-			}
-		}
-
-		if (!hasSelection())
-			selectFirstItem();
-
+		SameContext same{ &mObjects, &current };
+		const bool selectedFirst = es_option_list_refill_finish(mState, current != initial, &same, &OptionListComponent<T>::isSameObject);
+		if (selectedFirst)
+			onSelectedChanged();
 		onSelectedChanged();
 	}
 
 	void onSelectedChanged()
 	{
-		if (mMultiSelect && mMultiSelectShowNames)
+		std::string text;
+		const EsOptionListShown shown = es_option_list_shown(mState, nullptr, &OptionListComponent<T>::appendSelectedCount, &text, Utils::RustText::append);
+		if (shown == ES_OPTION_LIST_SHOWN_SINGLE || shown == ES_OPTION_LIST_SHOWN_NAMES)
 		{
-			std::string name;
-
-			// display currently selected + l/r cursors
-			for (auto it = mEntries.cbegin(); it != mEntries.cend(); it++)
-			{
-				if (it->selected)
-				{
-					if (name.empty())
-						name = Utils::String::trim(it->name);
-					else
-						name = name + ", " + Utils::String::trim(it->name);
-				}
-			}
-
-			mText.setText(name);
+			mText.setText(text);
 			mText.setSize(0, mText.getSize().y());
 			setSize(mText.getSize().x() + mLeftArrow.getSize().x() + mRightArrow.getSize().x() + 24, mText.getSize().y());
 			onSizeChanged();
 			if (this->getParent())   // hack since theres no "on child size changed" callback atm...
 				this->getParent()->onSizeChanged();
 		}
-		else if (mMultiSelect)
+		else if (shown == ES_OPTION_LIST_SHOWN_COUNT)
 		{
-			// display # selected
-			char strbuf[256];
-			int x = getSelectedObjects().size();
-			snprintf(strbuf, 256, ngettext("%i SELECTED", "%i SELECTED", x), x);
-			mText.setText(strbuf);
-
+			mText.setText(text);
 			mText.setSize(0, mText.getSize().y());
 			setSize(mText.getSize().x() + mRightArrow.getSize().x() + 24, mText.getSize().y());
 			onSizeChanged();
-
 			if (this->getParent())   // hack since theres no "on child size changed" callback atm...
 				this->getParent()->onSizeChanged();
 		}
-		else
-		{
-			// display currently selected + l/r cursors
-			for (auto it = mEntries.cbegin(); it != mEntries.cend(); it++)
-			{
-				if (it->selected)
-				{
-					mText.setText(Utils::String::toUpper(it->name));
-					mText.setSize(0, mText.getSize().y());
-					setSize(mText.getSize().x() + mLeftArrow.getSize().x() + mRightArrow.getSize().x() + 24, mText.getSize().y());
-					onSizeChanged();
-					if (this->getParent())   // hack since theres no "on child size changed" callback atm...
-						this->getParent()->onSizeChanged();
-					break;
-				}
-			}
-		}
 
 		if (mSelectedChangedCallback)
-			mSelectedChangedCallback(mEntries.at(getSelectedId()).object);
+			mSelectedChangedCallback(mObjects.at(getSelectedId()));
 	}
 
 	std::vector<HelpPrompt> getHelpPrompts() override
 	{
 		std::vector<HelpPrompt> prompts;
-		if (!mMultiSelect)
+		const EsOptionListHelp help = es_option_list_help(mState);
+		if (help.change)
 			prompts.push_back(HelpPrompt("left/right", _("CHANGE")));
 
-		prompts.push_back(HelpPrompt(BUTTON_OK, _("SELECT")));
+		if (help.select)
+			prompts.push_back(HelpPrompt(BUTTON_OK, _("SELECT")));
 		return prompts;
 	}
 
@@ -725,17 +630,17 @@ class OptionListComponent : public GuiComponent
 	bool mMultiSelectShowNames;
 
 	std::string mName;
-	std::string mGroup;
 
 	T firstSelected;
 	TextComponent mText;
 	ImageComponent mLeftArrow;
 	ImageComponent mRightArrow;
 
-	std::vector<OptionListData> mEntries;
+	// A deque: std::vector<bool> gives proxies, not the bool& that the row template callback takes.
+	std::deque<T> mObjects;
+	EsOptionList* mState = nullptr;
 	std::function<void(const T&)> mSelectedChangedCallback;
 
-	bool mPopupOpen = false;
 	std::function<void()> mPendingFill;
 	std::shared_ptr<bool> mAlive = std::make_shared<bool>(true);
 };

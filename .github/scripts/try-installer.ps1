@@ -16,9 +16,42 @@ function Assert-True($condition, $what) {
     if (!$condition) { throw "Failed: $what" }
     Write-Host "OK: $what"
 }
+function Assert-DependencyPlan($log) {
+    $sys = Join-Path $env:SystemRoot 'System32'
+    $wow = Join-Path $env:SystemRoot 'SysWOW64'
+    function Has($folder, $first, $second) {
+        (Test-Path (Join-Path $folder $first)) -and (Test-Path (Join-Path $folder $second))
+    }
+    $expected = [ordered]@{
+        'directx'    = ((Has $sys 'd3dx9_43.dll' 'XAudio2_7.dll') -and (Has $wow 'd3dx9_43.dll' 'XAudio2_7.dll'))
+        'vc2010-x64' = (Has $sys 'msvcr100.dll' 'msvcp100.dll')
+        'vc2010-x86' = (Has $wow 'msvcr100.dll' 'msvcp100.dll')
+        'vc2012-x64' = (Has $sys 'msvcr110.dll' 'msvcp110.dll')
+        'vc2012-x86' = (Has $wow 'msvcr110.dll' 'msvcp110.dll')
+        'vc2013-x64' = (Has $sys 'msvcr120.dll' 'msvcp120.dll')
+        'vc2013-x86' = (Has $wow 'msvcr120.dll' 'msvcp120.dll')
+        'vc2022-x64' = (Has $sys 'vcruntime140.dll' 'msvcp140.dll')
+        'vc2022-x86' = (Has $wow 'vcruntime140.dll' 'msvcp140.dll')
+    }
+    $text = Get-Content $log -Raw
+    Assert-True ($text -match 'Dependencies: task=not selected') 'the dependencies task is not selected with /TASKS=desktopicon'
+    Assert-True ($text -notmatch 'Dependencies: installing ') 'no dependency is installed with /TASKS=desktopicon'
+    foreach ($id in $expected.Keys) {
+        $state = 'missing'
+        if ($expected[$id]) { $state = 'installed' }
+        Assert-True ($text -match ('Dependency ' + [regex]::Escape($id) + ': ' + $state)) "the installer detects $id ($state)"
+    }
+}
+$watched = @(
+    'System32\vcruntime140.dll', 'System32\msvcp140.dll', 'SysWOW64\vcruntime140.dll', 'SysWOW64\msvcp140.dll',
+    'System32\msvcr100.dll', 'SysWOW64\msvcr100.dll', 'System32\d3dx9_43.dll', 'SysWOW64\XAudio2_7.dll'
+)
+$watchedBefore = @{}
+foreach ($file in $watched) { $watchedBefore[$file] = Test-Path (Join-Path $env:SystemRoot $file) }
 
 $install = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS=desktopicon /LOG=setup.log `"/DIR=$app`""
 Invoke-Quietly $Setup "$install `"/ROMS=$roms`""
+Assert-DependencyPlan 'setup.log'
 $settings = "$app\config\es_settings.cfg"
 [xml] $written = Get-Content $settings -Encoding UTF8
 $chosen = @($written.config.string)
@@ -35,6 +68,7 @@ New-Item -ItemType Directory -Force "$app\library\saves\snes", "$app\emulators\s
 Set-Content "$app\library\saves\snes\game.srm", "$app\emulators\standalone\a\a.exe" 'mine'
 Set-Content "$app\runtime\old.dll", "$app\libs\old.dll", "$app\data\old.txt" 'old'
 Invoke-Quietly $Setup $install
+Assert-DependencyPlan 'setup.log'
 Assert-True ((Get-Content $settings -Raw) -eq $before) 'the update keeps the settings'
 Assert-True (!(Test-Path "$app\runtime\old.dll") -and !(Test-Path "$app\libs") -and !(Test-Path "$app\data")) 'the update removes the old program files'
 
@@ -44,3 +78,6 @@ Assert-True (!(Test-Path "$app\emulationstation.exe") -and !(Test-Path "$app\run
 Assert-True (!(Test-Path "$([Environment]::GetFolderPath('Desktop'))\EmulationStation-RE.lnk")) 'the shortcut is removed'
 Assert-True ((Test-Path "$app\library\saves\snes\game.srm") -and (Test-Path "$app\emulators\standalone\a\a.exe") -and (Test-Path $settings)) 'the files of the user stay'
 Assert-True (Test-Path "$roms\EmulationStation-RE.txt") 'the folder of the games that the player chose stays'
+foreach ($file in $watched) {
+    Assert-True ((Test-Path (Join-Path $env:SystemRoot $file)) -eq $watchedBefore[$file]) "uninstall leaves $file as it was"
+}

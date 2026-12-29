@@ -6,10 +6,15 @@
 #include "components/ComponentGrid.h"
 #include "components/NinePatchComponent.h"
 #include "GuiComponent.h"
-#include "utils/VectorEx.h"
+
+#include <cstdint>
+#include <vector>
 
 class ComponentList;
 class TextComponent;
+struct EsInputConfig;
+struct EsInputConfigRow;
+struct EsInputConfigRowChange;
 
 struct InputConfigStructure
 {
@@ -24,26 +29,27 @@ class GuiInputConfig : public GuiComponent
   public:
 	// Controller remapping dialog. It builds one row per input, captures the next
 	// button/axis for the selected row and saves the device configuration on OK.
-	// The row model is in GuiInputConfigList.cpp and the OK/CANCEL buttons in
-	// GuiInputConfigButtons.cpp; this header only exposes the shared state.
+	// The rules and the capture state are in Rust: rust/es-utils/src/input_config.rs
 	GuiInputConfig(Window* window, InputConfig* target, bool reconfigureAll, const std::function<void()>& okCallback);
+	~GuiInputConfig() override;
 
 	void update(int deltaTime) override;
 
 	void onSizeChanged() override;
 
   private:
-	void error(const std::shared_ptr<TextComponent>& text, const std::string& msg);   // set text to "msg" + not greyed out
+	bool handleRowInput(int row, InputConfig* config, Input input);
+	void applyInitialChanges();
+	void applyChange(const EsInputConfigRowChange* change);
 
-	void setPress(const std::shared_ptr<TextComponent>& text);                     // set text to "PRESS ANYTHING" + not greyed out
-	void setNotDefined(const std::shared_ptr<TextComponent>& text);                // set text to -NOT DEFINED- + greyed out
-	void setAssignedTo(const std::shared_ptr<TextComponent>& text, Input input);   // set text to "BUTTON 2"/"AXIS 2+", etc.
+	bool hasHotkey();
+	void setSelectAsHotkey();
+	void disableHotkey();
 
-	bool assign(Input input, int inputId);
-	void clearAssignment(int inputId);
-	bool filterTrigger(Input input, InputConfig* config);
-
-	void rowDone();
+	static void addRow(void* out, const EsInputConfigRow* row) noexcept;
+	static void addChange(void* out, const EsInputConfigRowChange* change) noexcept;
+	static void stopScrolling(void* out) noexcept;
+	static int32_t moveCursor(void* out) noexcept;
 
 	NinePatchComponent mBackground;
 	ComponentGrid mGrid;
@@ -55,21 +61,11 @@ class GuiInputConfig : public GuiComponent
 	std::vector<std::shared_ptr<TextComponent>> mMappings;
 	std::shared_ptr<ComponentGrid> mButtonGrid;
 
+	EsInputConfig* mState;
 	InputConfig* mTargetConfig;
-	bool mConfiguringRow;   // next input captured by mList will be interpretted as a remap
-	bool mConfiguringAll;   // move the cursor down after configuring a row and start configuring the next row until we reach the bottom
-
-	bool mHoldingInput;
-	Input mHeldInput;
-
-	VectorEx<Input> mAllInputs;
-
-	int mHeldTime;
-	int mHeldInputId;
 
 	BusyComponent mBusyAnim;
 
-	void initInputConfigStructure(InputConfig* target);
 	void setupInputList();
 	void setupButtons(const std::function<void()>& okCallback);
 	std::vector<InputConfigStructure> GUI_INPUT_CONFIG_LIST;

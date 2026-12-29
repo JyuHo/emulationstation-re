@@ -1,113 +1,42 @@
 #include "components/DateTimeEditComponent.h"
 
+#include "es_rust_date_time.h"
 #include "resources/Font.h"
-#include "utils/StringUtil.h"
 
-// Keyboard/gamepad editing for the date field. Up/down changes the component
-// selected by mEditIndex, left/right moves the selection, OK toggles editing and
-// BACK restores the value from before the edit. Relative display mode is
-// read-only, so OK there leaves the field untouched. When editing starts on an
-// unset value it is initialised to now; month/year changes are clamped so the
-// day stays valid (for example 31 -> 28 when moving to February).
+EsDateTimeOps dateTimeOperations(Font* font);
+
+// Keyboard/gamepad editing for the date field. The keys are turned into the
+// actions the Rust state knows; it changes the selected field, moves it between
+// the date components, toggles editing, restores the value from before the edit
+// and clamps the date. Relative mode is read-only.
 bool DateTimeEditComponent::input(InputConfig* config, Input input)
 {
 	if (input.value == 0)
 		return false;
 
+	EsDateTimeAction action = ES_DATE_TIME_ACTION_NONE;
 	if (config->isMappedTo(BUTTON_OK, input))
+		action = ES_DATE_TIME_ACTION_OK;
+	else if (config->isMappedTo(BUTTON_BACK, input))
+		action = ES_DATE_TIME_ACTION_BACK;
+	else if (config->isMappedLike("up", input) || config->isMappedTo("pageup", input))
+		action = ES_DATE_TIME_ACTION_UP;
+	else if (config->isMappedLike("down", input) || config->isMappedTo("pagedown", input))
+		action = ES_DATE_TIME_ACTION_DOWN;
+	else if (config->isMappedLike("right", input))
+		action = ES_DATE_TIME_ACTION_RIGHT;
+	else if (config->isMappedLike("left", input))
+		action = ES_DATE_TIME_ACTION_LEFT;
+
+	if (action != ES_DATE_TIME_ACTION_NONE)
 	{
-		if (mDisplayMode != DISP_RELATIVE_TO_NOW)   // don't allow editing for relative times
-			mEditing = !mEditing;
-
-		if (mEditing)
+		EsDateTimeOps ops = dateTimeOperations(nullptr);
+		EsDateTimeEditInput result = {};
+		es_date_time_edit_input(mState, action, &ops, &result);
+		if (result.handled)
 		{
-			// started editing
-			mTimeBeforeEdit = mTime;
-
-			// initialize to now if unset
-			if (mTime.getTime() == Utils::Time::NOT_A_DATE_TIME)
-			{
-				mTime = Utils::Time::now();
+			if (result.updateText)
 				updateTextCache();
-			}
-		}
-
-		return true;
-	}
-
-	if (mEditing)
-	{
-		if (config->isMappedTo(BUTTON_BACK, input))
-		{
-			mEditing = false;
-			mTime = mTimeBeforeEdit;
-			updateTextCache();
-			return true;
-		}
-
-		int incDir = 0;
-		if (config->isMappedLike("up", input) || config->isMappedTo("pageup", input))
-			incDir = 1;
-		else if (config->isMappedLike("down", input) || config->isMappedTo("pagedown", input))
-			incDir = -1;
-
-		if (incDir != 0)
-		{
-			tm new_tm = mTime;
-
-			if (mEditIndex == mMonthIndex)
-			{
-				new_tm.tm_mon += incDir;
-
-				if (new_tm.tm_mon > 11)
-					new_tm.tm_mon = 0;
-				else if (new_tm.tm_mon < 0)
-					new_tm.tm_mon = 11;
-			}
-			else if (mEditIndex == mDayIndex)
-			{
-				const int days_in_month = Utils::Time::daysInMonth(new_tm.tm_year + 1900, new_tm.tm_mon + 1);
-				new_tm.tm_mday += incDir;
-
-				if (new_tm.tm_mday > days_in_month)
-					new_tm.tm_mday = 1;
-				else if (new_tm.tm_mday < 1)
-					new_tm.tm_mday = days_in_month;
-			}
-			else if (mEditIndex == mYearIndex)
-			{
-				new_tm.tm_year += incDir;
-
-				if (new_tm.tm_year < 0)
-					new_tm.tm_year = 0;
-			}
-
-			// validate day
-			const int days_in_month = Utils::Time::daysInMonth(new_tm.tm_year + 1900, new_tm.tm_mon + 1);
-			if (new_tm.tm_mday > days_in_month)
-				new_tm.tm_mday = days_in_month;
-
-			mTime = new_tm;
-
-			updateTextCache();
-			return true;
-		}
-
-		if (config->isMappedLike("right", input))
-		{
-			mEditIndex++;
-			if (mEditIndex >= (int)mCursorBoxes.size())
-				mEditIndex--;
-
-			return true;
-		}
-
-		if (config->isMappedLike("left", input))
-		{
-			mEditIndex--;
-			if (mEditIndex < 0)
-				mEditIndex++;
-
 			return true;
 		}
 	}

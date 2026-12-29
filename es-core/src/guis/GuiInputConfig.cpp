@@ -1,108 +1,117 @@
 #include "LocaleES.h"
 #include "guis/GuiInputConfig.h"
 
-#include "components/ButtonComponent.h"
-#include "components/MenuComponent.h"
-#include "guis/GuiMsgBox.h"
+#include "InputConfig.h"
 #include "InputManager.h"
 #include "Log.h"
+#include "ThemeData.h"
 #include "Window.h"
+#include "components/ComponentList.h"
+#include "components/TextComponent.h"
+#include "es_rust_input_config.h"
+#include "utils/RustText.h"
+#include "utils/StringUtil.h"
 
-#define fake_gettext_north pgettext("joystick", "NORTH")
-#define fake_gettext_south pgettext("joystick", "SOUTH")
-#define fake_gettext_east pgettext("joystick", "EAST")
-#define fake_gettext_west pgettext("joystick", "WEST")
-
-#define fake_gettext_start pgettext("joystick", "START")
-#define fake_gettext_select pgettext("joystick", "SELECT")
-
-#define fake_gettext_up pgettext("joystick", "D-PAD UP")
-#define fake_gettext_down pgettext("joystick", "D-PAD DOWN")
-#define fake_gettext_left pgettext("joystick", "D-PAD LEFT")
-#define fake_gettext_right pgettext("joystick", "D-PAD RIGHT")
-
-#define fake_gettext_left_a_up pgettext("joystick", "LEFT ANALOG UP")
-#define fake_gettext_left_a_down pgettext("joystick", "LEFT ANALOG DOWN")
-#define fake_gettext_left_a_left pgettext("joystick", "LEFT ANALOG LEFT")
-#define fake_gettext_left_a_right pgettext("joystick", "LEFT ANALOG RIGHT")
-#define fake_gettext_right_a_up pgettext("joystick", "RIGHT ANALOG UP")
-#define fake_gettext_right_a_down pgettext("joystick", "RIGHT ANALOG DOWN")
-#define fake_gettext_right_a_left pgettext("joystick", "RIGHT ANALOG LEFT")
-#define fake_gettext_right_a_right pgettext("joystick", "RIGHT ANALOG RIGHT")
-
-#define fake_gettext_pageup pgettext("joystick", "LEFT SHOULDER")
-#define fake_gettext_pagedown pgettext("joystick", "RIGHT SHOULDER")
-#define fake_gettext_l2 pgettext("joystick", "LEFT TRIGGER")
-#define fake_gettext_r2 pgettext("joystick", "RIGHT TRIGGER")
-#define fake_gettext_l3 pgettext("joystick", "LEFT STICK PRESS")
-#define fake_gettext_r3 pgettext("joystick", "RIGHT STICK PRESS")
-
-#define fake_gettext_hotkey pgettext("joystick", "HOTKEY")
-
-// MasterVolUp and MasterVolDown are also hooked up, but do not appear on this screen.
-// If you want, you can manually add them to es_input.cfg.
-
-#define HOLD_TO_SKIP_MS 1000
+#include <cstdint>
+#include <cstdio>
 
 // Controller configuration dialog. It shows one row per mappable input, captures
 // the next button/axis for the selected row, and saves the device configuration
-// on OK. The input table lives in initInputConfigStructure(), the list and OK
-// button construction in GuiInputConfigList.cpp / GuiInputConfigButtons.cpp.
-void GuiInputConfig::initInputConfigStructure(InputConfig* target)
+// on OK. The rows, the capture and the hotkey choice live in Rust:
+// rust/es-utils/src/input_config.rs
+
+namespace
 {
-	GUI_INPUT_CONFIG_LIST = {
-		{ "b", false, "SOUTH", ":/help/buttons_south.svg" },
-		{ "a", false, "EAST", ":/help/buttons_east.svg" },
-		{ "x", true, "NORTH", ":/help/buttons_north.svg" },
-		{ "y", true, "WEST", ":/help/buttons_west.svg" },
-
-		{ "start", true, "START", ":/help/button_start.svg" },
-		{ "select", true, "SELECT", ":/help/button_select.svg" },
-
-		{ "up", false, "D-PAD UP", ":/help/dpad_up.svg" },
-		{ "down", false, "D-PAD DOWN", ":/help/dpad_down.svg" },
-		{ "left", false, "D-PAD LEFT", ":/help/dpad_left.svg" },
-		{ "right", false, "D-PAD RIGHT", ":/help/dpad_right.svg" },
-
-		{ "pageup", true, "LEFT SHOULDER", ":/help/button_l.svg" },
-		{ "pagedown", true, "RIGHT SHOULDER", ":/help/button_r.svg" },
-
-		{ "joystick1up", true, "LEFT ANALOG UP", ":/help/analog_up.svg" },
-		{ "joystick1left", true, "LEFT ANALOG LEFT", ":/help/analog_left.svg" },
-		{ "joystick2up", true, "RIGHT ANALOG UP", ":/help/analog_up.svg" },
-		{ "joystick2left", true, "RIGHT ANALOG LEFT", ":/help/analog_left.svg" },
-
-		{ "l2", true, "LEFT TRIGGER", ":/help/button_lt.svg" },
-		{ "r2", true, "RIGHT TRIGGER", ":/help/button_rt.svg" },
-		{ "l3", true, "LEFT STICK PRESS", ":/help/analog_thumb.svg" },
-		{ "r3", true, "RIGHT STICK PRESS", ":/help/analog_thumb.svg" },
-
-		{ "hotkey", false, "HOTKEY", ":/help/button_hotkey.svg" }
-	};
-
-#ifdef INVERTEDINPUTCONFIG
-	GUI_INPUT_CONFIG_LIST[0].name = "a";
-	GUI_INPUT_CONFIG_LIST[1].name = "b";
-#endif
-
-	if (target->getDeviceId() >= 0)
+	Input toInput(const EsInputConfigInput& value)
 	{
-		GUI_INPUT_CONFIG_LIST[1].skippable = (target->getDeviceNbButtons() <= 1) || (target->getDeviceNbButtons() == 5 && target->getDeviceNbAxes() == 0 && target->getDeviceNbHats() == 0);
-
-		GUI_INPUT_CONFIG_LIST[6].skippable =
-		    GUI_INPUT_CONFIG_LIST[7].skippable =
-		        GUI_INPUT_CONFIG_LIST[8].skippable =
-		            GUI_INPUT_CONFIG_LIST[9].skippable = target->getDeviceNbHats() == 0;
+		return Input(value.device, static_cast<InputType>(value.kind), value.id, value.value, value.configured);
 	}
-}
+
+	EsInputConfigInput toRust(const Input& value)
+	{
+		return { value.device, static_cast<int32_t>(value.type), value.id, value.value, value.configured };
+	}
+
+	void sayInputConfig(void*, EsInputConfigText text, int32_t seconds, const EsInputConfigInput* input, void* out, EsAppend append) noexcept
+	{
+		std::string words;
+		switch (text)
+		{
+		case EsInputConfigText::Press:
+			words = _("PRESS ANYTHING");
+			break;
+		case EsInputConfigText::NotDefined:
+			words = _("-NOT DEFINED-");
+			break;
+		case EsInputConfigText::AlreadyTaken:
+			words = _("ALREADY TAKEN");
+			break;
+		case EsInputConfigText::Assigned:
+		{
+			Input value = input != nullptr ? toInput(*input) : Input();
+			words = Utils::String::toUpper(value.string());
+			break;
+		}
+		case EsInputConfigText::HoldFor:
+		{
+			char strbuf[256];
+			snprintf(strbuf, 256, ngettext("HOLD FOR %iS TO SKIP", "HOLD FOR %iS TO SKIP", seconds), seconds);
+			words = strbuf;
+			break;
+		}
+		}
+		append(out, reinterpret_cast<const uint8_t*>(words.data()), words.size());
+	}
+
+	bool hostMappedAny(void* context, const EsInputConfigInput* input) noexcept
+	{
+		return static_cast<InputConfig*>(context)->getMappedTo(toInput(*input)).size() > 0;
+	}
+
+	bool hostIsMappedTo(void* context, EsText name, const EsInputConfigInput* input) noexcept
+	{
+		return static_cast<InputConfig*>(context)->isMappedTo(Utils::RustText::text(name), toInput(*input));
+	}
+
+	void hostMapInput(void* context, EsText name, const EsInputConfigInput* input) noexcept
+	{
+		static_cast<InputConfig*>(context)->mapInput(Utils::RustText::text(name), toInput(*input));
+	}
+
+	void hostUnmapInput(void* context, EsText name) noexcept
+	{
+		static_cast<InputConfig*>(context)->unmapInput(Utils::RustText::text(name));
+	}
+
+	bool hostGetInput(void* context, EsText name, EsInputConfigInput* input) noexcept
+	{
+		Input mapping;
+		if (!static_cast<InputConfig*>(context)->getInputByName(Utils::RustText::text(name), &mapping))
+			return false;
+		*input = toRust(mapping);
+		return true;
+	}
+
+	void hostClear(void* context) noexcept
+	{
+		static_cast<InputConfig*>(context)->clear();
+	}
+
+	EsInputConfigHost hostFor(InputConfig* config)
+	{
+		return { config, hostMappedAny, hostIsMappedTo, hostMapInput, hostUnmapInput, hostGetInput, hostClear };
+	}
+
+	EsInputConfigTexts textsFor()
+	{
+		return { nullptr, sayInputConfig };
+	}
+}   // namespace
 
 GuiInputConfig::GuiInputConfig(Window* window, InputConfig* target, bool reconfigureAll, const std::function<void()>& okCallback)
-    : GuiComponent(window),
-      mBackground(window, ":/frame.png"), mGrid(window, Vector2i(1, 7)),
-      mTargetConfig(target), mHoldingInput(false), mBusyAnim(window)
+    : GuiComponent(window), mBackground(window, ":/frame.png"), mGrid(window, Vector2i(1, 7)),
+      mState(nullptr), mTargetConfig(target), mBusyAnim(window)
 {
-	initInputConfigStructure(target);
-
 	auto theme = ThemeData::getMenuTheme();
 	mBackground.setImagePath(theme->Background.path);
 	mBackground.setEdgeColor(theme->Background.color);
@@ -114,11 +123,15 @@ GuiInputConfig::GuiInputConfig(Window* window, InputConfig* target, bool reconfi
 
 	LOG(LogInfo) << "Configuring device " << target->getDeviceId() << " (" << target->getDeviceName() << ").";
 
-	if (reconfigureAll)
-		target->clear();
-
-	mConfiguringAll = reconfigureAll;
-	mConfiguringRow = mConfiguringAll;
+#ifdef INVERTEDINPUTCONFIG
+	const bool inverted = true;
+#else
+	const bool inverted = false;
+#endif
+	const EsInputConfigDevice device = { target->getDeviceId(), target->getDeviceNbButtons(), target->getDeviceNbAxes(), target->getDeviceNbHats() };
+	const EsInputConfigHost host = hostFor(target);
+	mState = es_input_config_new(device, inverted, Utils::RustText::view(BUTTON_OK), reconfigureAll, &host);
+	es_input_config_rows(mState, this, addRow);
 
 	addChild(&mBackground);
 	addChild(&mGrid);
@@ -130,13 +143,14 @@ GuiInputConfig::GuiInputConfig(Window* window, InputConfig* target, bool reconfi
 	mGrid.setEntry(mTitle, Vector2i(0, 1), false, true);
 
 	char strbuf[256];
-	if (target->getDeviceId() == DEVICE_KEYBOARD)
+	const EsInputConfigDeviceTitle title = es_input_config_device_title(target->getDeviceId());
+	if (title.kind == EsInputConfigTitle::Keyboard)
 		snprintf(strbuf, sizeof(strbuf), "%s", _("KEYBOARD").c_str());
-	else if (target->getDeviceId() == DEVICE_CEC)
+	else if (title.kind == EsInputConfigTitle::Cec)
 		snprintf(strbuf, sizeof(strbuf), "%s", _("CEC").c_str());
 	else
 	{
-		snprintf(strbuf, 256, _("GAMEPAD %i").c_str(), target->getDeviceId() + 1);
+		snprintf(strbuf, 256, _("GAMEPAD %i").c_str(), title.number);
 	}
 	mSubtitle1 = std::make_shared<TextComponent>(mWindow, Utils::String::toUpper(strbuf), theme->Text.font, theme->Title.color, ALIGN_CENTER);
 	mGrid.setEntry(mSubtitle1, Vector2i(0, 2), false, true);
@@ -147,11 +161,7 @@ GuiInputConfig::GuiInputConfig(Window* window, InputConfig* target, bool reconfi
 	// 4 is a spacer row
 
 	setupInputList();
-
-	// make the first one say "PRESS ANYTHING" if we're re-configuring everything
-	if (mConfiguringAll)
-		setPress(mMappings.front());
-
+	applyInitialChanges();
 	setupButtons(okCallback);
 
 	if (Renderer::ScreenSettings::fullScreenMenus())
@@ -160,6 +170,11 @@ GuiInputConfig::GuiInputConfig(Window* window, InputConfig* target, bool reconfi
 		setSize(Renderer::getScreenWidth() * 0.6f, Renderer::getScreenHeight() * 0.75f);
 
 	setPosition((Renderer::getScreenWidth() - mSize.x()) / 2, (Renderer::getScreenHeight() - mSize.y()) / 2);
+}
+
+GuiInputConfig::~GuiInputConfig()
+{
+	es_input_config_free(mState);
 }
 
 void GuiInputConfig::onSizeChanged()
@@ -189,116 +204,95 @@ void GuiInputConfig::onSizeChanged()
 	mBusyAnim.setSize(mSize);
 }
 
+void GuiInputConfig::applyChange(const EsInputConfigRowChange* change)
+{
+	if (change == nullptr || change->row >= mMappings.size())
+		return;
+	mMappings[change->row]->setText(Utils::RustText::text(change->text));
+	mMappings[change->row]->setColor(change->color);
+}
+
+void GuiInputConfig::addChange(void* out, const EsInputConfigRowChange* change) noexcept
+{
+	static_cast<GuiInputConfig*>(out)->applyChange(change);
+}
+
+void GuiInputConfig::addRow(void* out, const EsInputConfigRow* row) noexcept
+{
+	auto* self = static_cast<GuiInputConfig*>(out);
+	self->GUI_INPUT_CONFIG_LIST.push_back({ Utils::RustText::text(row->name), row->skippable, Utils::RustText::text(row->display), Utils::RustText::text(row->icon) });
+}
+
+void GuiInputConfig::stopScrolling(void* out) noexcept
+{
+	auto* self = static_cast<GuiInputConfig*>(out);
+	if (self->mList != nullptr)
+		self->mList->stopScrolling();
+}
+
+int32_t GuiInputConfig::moveCursor(void* out) noexcept
+{
+	auto* self = static_cast<GuiInputConfig*>(out);
+	if (self->mList == nullptr || !self->mList->moveCursor(1))
+		return -1;
+	return static_cast<int32_t>(self->mList->getCursorId());
+}
+
+void GuiInputConfig::applyInitialChanges()
+{
+	const EsInputConfigTexts texts = textsFor();
+	const EsInputConfigChanges changes = { this, addChange };
+	es_input_config_initial(mState, ThemeData::getMenuTheme()->Text.color, &texts, &changes);
+}
+
+bool GuiInputConfig::handleRowInput(int row, InputConfig* config, Input input)
+{
+	const EsInputConfigInput rustInput = toRust(input);
+	const EsInputConfigHost host = hostFor(mTargetConfig);
+	const EsInputConfigList list = { this, stopScrolling, moveCursor };
+	const EsInputConfigTexts texts = textsFor();
+	const EsInputConfigChanges changes = { this, addChange };
+	const EsInputConfigCallbacks callbacks = { &host, &list, &texts, &changes };
+	const EsInputConfigInputResult result = es_input_config_input(mState, static_cast<size_t>(row), config == mTargetConfig, &rustInput, &callbacks);
+
+	if (result.hasAssigned && result.assignedRow < GUI_INPUT_CONFIG_LIST.size())
+	{
+		Input assigned = toInput(result.assignedInput);
+		LOG(LogInfo) << "  Mapping [" << assigned.string() << "] -> " << GUI_INPUT_CONFIG_LIST[result.assignedRow].name;
+	}
+
+	if (result.moveGridCursor)
+		mGrid.moveCursor(Vector2i(0, 1));
+
+	return result.handled;
+}
+
+bool GuiInputConfig::hasHotkey()
+{
+	const EsInputConfigHost host = hostFor(mTargetConfig);
+	return es_input_config_ok(mState, &host) == EsInputConfigOk::Save;
+}
+
+void GuiInputConfig::setSelectAsHotkey()
+{
+	const EsInputConfigHost host = hostFor(mTargetConfig);
+	es_input_config_use_select(mState, &host);
+}
+
+void GuiInputConfig::disableHotkey()
+{
+	const EsInputConfigHost host = hostFor(mTargetConfig);
+	es_input_config_disable_hotkey(mState, &host);
+}
+
 void GuiInputConfig::update(int deltaTime)
 {
-	if (mConfiguringRow && mHoldingInput && GUI_INPUT_CONFIG_LIST[mHeldInputId].skippable)
-	{
-		int prevSec = mHeldTime / 1000;
-		mHeldTime += deltaTime;
-		int curSec = mHeldTime / 1000;
-
-		if (mHeldTime >= HOLD_TO_SKIP_MS)
-		{
-			setNotDefined(mMappings.at(mHeldInputId));
-			clearAssignment(mHeldInputId);
-			mHoldingInput = false;
-			rowDone();
-		}
-		else
-		{
-			if (prevSec != curSec)
-			{
-				// crossed the second boundary, update text
-				const auto& text = mMappings.at(mHeldInputId);
-				char strbuf[256];
-				snprintf(strbuf, 256, ngettext("HOLD FOR %iS TO SKIP", "HOLD FOR %iS TO SKIP", HOLD_TO_SKIP_MS / 1000 - curSec), HOLD_TO_SKIP_MS / 1000 - curSec);
-				text->setText(strbuf);
-				text->setColor(ThemeData::getMenuTheme()->Text.color);
-			}
-		}
-	}
-}
-
-// move cursor to the next thing if we're configuring all,
-// or come out of "configure mode" if we were only configuring one row
-void GuiInputConfig::rowDone()
-{
-	if (mConfiguringAll)
-	{
-		if (!mList->moveCursor(1))   // try to move to the next one
-		{
-			// at bottom of list, done
-			mConfiguringAll = false;
-			mConfiguringRow = false;
-			mGrid.moveCursor(Vector2i(0, 1));
-		}
-		else
-		{
-			// on another one
-			setPress(mMappings.at(mList->getCursorId()));
-		}
-	}
-	else
-	{
-		// only configuring one row, so stop
-		mConfiguringRow = false;
-	}
-}
-
-void GuiInputConfig::setPress(const std::shared_ptr<TextComponent>& text)
-{
-	text->setText(_("PRESS ANYTHING"));
-	text->setColor(0x656565FF);
-}
-
-void GuiInputConfig::setNotDefined(const std::shared_ptr<TextComponent>& text)
-{
-	text->setText(_("-NOT DEFINED-"));
-	text->setColor(0x999999FF);
-}
-
-void GuiInputConfig::setAssignedTo(const std::shared_ptr<TextComponent>& text, Input input)
-{
-	text->setText(Utils::String::toUpper(input.string()));
-	text->setColor(0x777777FF);
-}
-
-void GuiInputConfig::error(const std::shared_ptr<TextComponent>& text, const std::string& /*msg*/)
-{
-	text->setText(_("ALREADY TAKEN"));
-	text->setColor(0x656565FF);
-}
-
-bool GuiInputConfig::assign(Input input, int inputId)
-{
-	// input is from InputConfig* mTargetConfig
-
-	// if this input is mapped to something other than "nothing" or the current row, error
-	// (if it's the same as what it was before, allow it)
-	if (mTargetConfig->getMappedTo(input).size() > 0 &&
-	    !mTargetConfig->isMappedTo(GUI_INPUT_CONFIG_LIST[inputId].name, input) &&
-	    GUI_INPUT_CONFIG_LIST[inputId].name != "hotkey")
-	{
-		error(mMappings.at(inputId), "Already mapped!");
-		return false;
-	}
-
-	setAssignedTo(mMappings.at(inputId), input);
-
-	input.configured = true;
-	mTargetConfig->mapInput(GUI_INPUT_CONFIG_LIST[inputId].name, input);
-
-	LOG(LogInfo) << "  Mapping [" << input.string() << "] -> " << GUI_INPUT_CONFIG_LIST[inputId].name;
-
-	return true;
-}
-
-void GuiInputConfig::clearAssignment(int inputId)
-{
-	mTargetConfig->unmapInput(GUI_INPUT_CONFIG_LIST[inputId].name);
-}
-
-bool GuiInputConfig::filterTrigger(Input input, InputConfig* config)
-{
-	return false;
+	const EsInputConfigHost host = hostFor(mTargetConfig);
+	const EsInputConfigList list = { this, stopScrolling, moveCursor };
+	const EsInputConfigTexts texts = textsFor();
+	const EsInputConfigChanges changes = { this, addChange };
+	const EsInputConfigCallbacks callbacks = { &host, &list, &texts, &changes };
+	const EsInputConfigUpdateResult result = es_input_config_update(mState, deltaTime, ThemeData::getMenuTheme()->Text.color, &callbacks);
+	if (result.moveGridCursor)
+		mGrid.moveCursor(Vector2i(0, 1));
 }
