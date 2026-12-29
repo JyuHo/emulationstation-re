@@ -170,6 +170,7 @@ pub mod quads;
 pub mod rating;
 pub mod rectangle;
 pub mod release;
+pub mod render_demo;
 pub mod replace;
 pub mod resource_manager;
 pub mod rom_folders;

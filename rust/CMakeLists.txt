@@ -1103,6 +1103,11 @@ if(ES_TESTS)
     target_compile_options(es-rust-achievements-window-parity-tests PRIVATE -ffp-contract=off)
     add_test(NAME es-rust-achievements-window-parity-tests COMMAND es-rust-achievements-window-parity-tests)
 
+    add_executable(es-rust-render-demo-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/render_demo_parity_tests.cpp)
+    target_include_directories(es-rust-render-demo-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-render-demo-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-render-demo-parity-tests COMMAND es-rust-render-demo-parity-tests)
+
     add_executable(es-rust-status-bars-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/status_bars_parity_tests.cpp)
     target_include_directories(es-rust-status-bars-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
     target_link_libraries(es-rust-status-bars-parity-tests PRIVATE es-rust)

@@ -12,6 +12,7 @@
 class Window;
 class TextComponent;
 class RectangleComponent;
+struct EsRenderDemo;
 
 // A small validation screen for the rendering features added to this fork:
 // single-pass text outlines, letter spacing, shaped Arabic, rectangle shadows
@@ -24,6 +25,7 @@ class GuiRenderDemo : public GuiComponent
 {
   public:
 	GuiRenderDemo(Window* window, const std::string& captureDir);
+	~GuiRenderDemo() override;
 
 	void update(int deltaTime) override;
 	void render(const Transform4x4f& parentTrans) override;
@@ -48,21 +50,14 @@ class GuiRenderDemo : public GuiComponent
 
 	void buildComponents();
 	void relayout();
-	void setPage(int page);
 	void updateStats();
 
 	Window* mWindow;
 	std::string mCaptureDir;
+	EsRenderDemo* mState = nullptr;
 	std::vector<Entry> mTexts;
 	std::vector<RectEntry> mRects;
 	TextComponent* mStatsText = nullptr;
-
-	int mPage = 0;
-	static constexpr int PAGE_COUNT = 4;
-	float mSettled = 0.0f;
-	float mStatsElapsed = 0.0f;
-	bool mCapturePending = false;
-	bool mCaptured = false;
 };
 
 #endif
