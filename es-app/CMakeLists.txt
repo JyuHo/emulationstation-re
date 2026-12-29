@@ -509,6 +509,9 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsHashTable.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsHashLibrary.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsAccount.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/RommPageText.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/RommSwitchesSort.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/RommSwitchesState.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveState.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateRepository.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/SaveStateRepositoryScan.cpp

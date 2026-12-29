@@ -1213,6 +1213,11 @@ if(ES_TESTS)
     target_compile_options(es-rust-romm-page-parity-tests PRIVATE -ffp-contract=off)
     add_test(NAME es-rust-romm-page-parity-tests COMMAND es-rust-romm-page-parity-tests)
 
+    add_executable(es-rust-romm-pages-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/romm_pages_parity_tests.cpp)
+    target_include_directories(es-rust-romm-pages-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-romm-pages-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-romm-pages-parity-tests COMMAND es-rust-romm-pages-parity-tests)
+
     add_executable(es-rust-small-windows-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/small_windows_parity_tests.cpp)
     target_include_directories(es-rust-small-windows-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src ${CMAKE_CURRENT_SOURCE_DIR}/../es-app/src)
     target_link_libraries(es-rust-small-windows-parity-tests PRIVATE es-rust)
@@ -1242,6 +1247,12 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-rust-netplay-lobby-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-netplay-lobby-parity-tests COMMAND es-rust-netplay-lobby-parity-tests)
+
+    add_executable(es-rust-netplay-page-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/netplay_page_parity_tests.cpp)
+    target_include_directories(es-rust-netplay-page-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    target_link_libraries(es-rust-netplay-page-parity-tests PRIVATE es-rust pugixml)
+    add_test(NAME es-rust-netplay-page-parity-tests COMMAND es-rust-netplay-page-parity-tests)
 
     add_executable(es-rust-installer-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/installer_parity_tests.cpp)
     target_include_directories(es-rust-installer-parity-tests PRIVATE ${CMAKE_SOURCE_DIR}/es-core/src)
