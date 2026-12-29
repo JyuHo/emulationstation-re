@@ -1,33 +1,34 @@
 #include "online/OnlineAvatar.h"
 
-#include "LocaleES.h"
+#include "es_rust_online_pages.h"
+#include "guis/SettingsRow.h"
+#include "utils/RustText.h"
 
-#include <algorithm>
-#include <array>
-
-namespace
-{
-	constexpr std::array FILES = { "ninja", "boxer", "karateka", "punk", "pirate", "monk", "wrestler", "robot", "alien", "skeleton", "cat", "knight" };
-}   // namespace
+using Utils::RustText::append;
+using Utils::RustText::text;
+using Utils::RustText::view;
 
 std::string OnlineAvatar::name(size_t avatar)
 {
-	return FILES.at(avatar);
+	return text(es_online_avatar_name(avatar));
 }
 
 size_t OnlineAvatar::find(const std::string& name)
 {
-	const auto place = std::ranges::find(FILES, name);
-	return place != FILES.cend() ? static_cast<size_t>(place - FILES.cbegin()) : 0;
+	return es_online_avatar_find(view(name));
 }
 
 std::string OnlineAvatar::file(const std::string& name)
 {
-	// only one of ours: this text becomes a path
-	return std::ranges::contains(FILES, name) ? ":/online/" + name + ".png" : "";
+	std::string result;
+	es_online_avatar_file(view(name), &result, append);
+	return result;
 }
 
 std::vector<std::string> OnlineAvatar::labels()
 {
-	return { _("NINJA"), _("BOXER"), _("KARATEKA"), _("PUNK"), _("PIRATE"), _("MONK"), _("WRESTLER"), _("ROBOT"), _("ALIEN"), _("SKELETON"), _("CAT"), _("KNIGHT") };
+	std::vector<std::string> labels;
+	es_online_avatar_labels(&labels, [](void* out, EsRowLabel label)
+	    { static_cast<std::vector<std::string>*>(out)->push_back(settingsRowText(label)); });
+	return labels;
 }

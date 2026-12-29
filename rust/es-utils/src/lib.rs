@@ -145,6 +145,7 @@ pub mod nintendo64;
 pub mod notifications;
 pub mod numbers;
 pub mod online;
+pub mod online_pages;
 pub mod option_list;
 pub mod option_menus;
 pub mod os;

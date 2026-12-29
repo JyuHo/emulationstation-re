@@ -1,8 +1,10 @@
 #include "LocaleES.h"
 #include "Window.h"
+#include "es_rust_online_pages.h"
 #include "guis/GuiLoading.h"
 #include "guis/GuiMsgBox.h"
 #include "guis/GuiOnlineKey.h"
+#include "guis/SettingsRow.h"
 #include "online/OnlineNextKey.h"
 #include "versus/VersusServer.h"
 #include "versus/VersusWait.h"
@@ -11,7 +13,7 @@
 
 void GuiOnlineKey::askToReplace()
 {
-	const std::string question = _("You keep your ranking, with a new key and a new friend code. The old key will not work anymore. Continue?");
+	const std::string question = settingsRowText(es_online_message(EsOnlineMessage::ConfirmReplaceKey));
 	mWindow->pushGui(new GuiMsgBox(mWindow, question, _("YES"), [this]
 	    { replaceKey(); }, _("NO"), nullptr, GuiMsgBoxIcon::ICON_WARNING));
 }
@@ -39,5 +41,5 @@ void GuiOnlineKey::replaceKey()
 		    leave();
 		    // the same page, with the new key
 		    window->pushGui(new GuiOnlineKey(window, changed));
-		    window->pushGui(new GuiMsgBox(window, _("Here is your new key. Write it down, and type it on your other computers."), _("OK"))); }));
+		    window->pushGui(new GuiMsgBox(window, settingsRowText(es_online_message(EsOnlineMessage::NewKey)), _("OK"))); }));
 }

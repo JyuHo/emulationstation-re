@@ -634,6 +634,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineCanvasPicture.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineCanvasText.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineFilter.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineFilterSelection.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineKeyboard.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineKey.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineNextKey.cpp
@@ -641,7 +642,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlinePageFilter.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/online/OnlineProfile.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnline.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlinePanels.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlinePanelList.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineDraw.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineChallenges.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineChallengesFilter.cpp
@@ -650,7 +651,9 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineChallengesRanking.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineChallengesScores.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineProfile.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineProfileActions.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineKey.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineKeyActions.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineKeyDraw.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineKeyReplace.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiOnlineProfileDraw.cpp
