@@ -26,9 +26,9 @@ protected:
 
 private:
 	HttpReq*	mRequest = nullptr;
-	
+
 	MaxSizeInfo mMaxSize;
-	
+
 	std::function<void()> mOnLoaded;
 
 	BusyComponent*		  mBusyAnim;
