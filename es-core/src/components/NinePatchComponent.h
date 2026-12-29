@@ -3,6 +3,7 @@
 #define ES_CORE_COMPONENTS_NINE_PATCH_COMPONENT_H
 
 #include "components/RustThemeComponent.h"
+#include "components/FrameBehind.h"
 
 class TextureResource;
 
@@ -43,21 +44,16 @@ class NinePatchComponent : public RustThemeComponent
 	void onShow() override;
 	void onHide() override;
 
-	void changeBehind(const Transform4x4f& place) override;
+	void changeBehind(const Transform4x4f& place, const Vector2f& size) override;
 	std::shared_ptr<TextureResource> getTexture() const;
 
   private:
-	static constexpr unsigned int NO_TEXTURE = static_cast<unsigned int>(-1);
-
 	void updateTexture();
 	void forgetBehind();   // what the shader made is not right any more
 
 	std::string mPath;
 	Vector2f mPreviousSize;
-
-	Renderer::ShaderInfo mBehindShader;
-	bool mIsBehindKept = true;
-	unsigned int mBehindTextureId = NO_TEXTURE;
+	FrameBehind mBehind;
 };
 
 #endif   // ES_CORE_COMPONENTS_NINE_PATCH_COMPONENT_H

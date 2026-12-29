@@ -339,8 +339,21 @@ impl written::Font for OpenFont {
         [size.width, size.height]
     }
 
+    fn size_with(&self, text: &[u8], line: f32) -> Pair {
+        let size = self.0.borrow_mut().text_size(text, line, 0.0);
+        [size.width, size.height]
+    }
+
+    fn line(&self, spacing: f32) -> f32 {
+        self.0.borrow().line(spacing)
+    }
+
     fn letter_height(&self) -> f32 {
         self.0.borrow_mut().letter_height()
+    }
+
+    fn wrap(&self, text: &[u8], width: f32, letters: f32) -> Vec<u8> {
+        self.0.borrow_mut().wrap(text, width, letters)
     }
 
     fn write(&self, text: &[u8], place: Pair, color: u32) -> Box<dyn Written> {

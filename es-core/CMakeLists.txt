@@ -92,6 +92,7 @@ set(CORE_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/MenuComponent.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/QrCodeComponent.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/NinePatchComponent.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/FrameBehind.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/OptionListComponent.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/OptionListComponent.inl
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ScrollableContainer.h
@@ -354,6 +355,7 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/NinePatchComponent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/NinePatchComponentTheme.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/NinePatchComponentBehind.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/components/FrameBehind.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/ScrollableContainer.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/SliderComponent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/components/SliderComponentInput.cpp

@@ -20,8 +20,20 @@ pub struct Style {
 pub trait Font {
     /// The width and the height of a text.
     fn size(&self, text: &[u8]) -> Pair;
+    /// The width and the height of a text with another height of line.
+    fn size_with(&self, text: &[u8], _line: f32) -> Pair {
+        self.size(text)
+    }
+    /// The height of a line, from the height of its letters.
+    fn line(&self, spacing: f32) -> f32 {
+        self.letter_height() * spacing
+    }
     /// The height of a large letter.
     fn letter_height(&self) -> f32;
+    /// The text with a new line wherever it has to be cut to fit `width`.
+    fn wrap(&self, text: &[u8], _width: f32, _letters: f32) -> Vec<u8> {
+        text.to_vec()
+    }
     /// Writes a text once, to draw it many times. `place` is counted from the matrix it is drawn with.
     fn write(&self, text: &[u8], place: Pair, color: u32) -> Box<dyn Written>;
     /// Writes a text with its alignment and its width.
@@ -59,6 +71,10 @@ pub mod fake {
 
         fn letter_height(&self) -> f32 {
             self.0 / 2.0
+        }
+
+        fn line(&self, spacing: f32) -> f32 {
+            self.0 * spacing
         }
 
         fn write(&self, text: &[u8], _place: Pair, _color: u32) -> Box<dyn Written> {

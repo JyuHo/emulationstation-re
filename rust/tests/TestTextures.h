@@ -31,6 +31,10 @@ public:
 		write("/white.png", { 4, 4 });
 		write("/frame.png", { 48, 48 });
 		write("/button_filled.png", { 40, 40 });
+		write("/busy_0.svg", { 32, 18 });
+		write("/busy_1.svg", { 18, 30 });
+		write("/busy_2.svg", { 24, 24 });
+		write("/busy_3.svg", { 40, 22 });
 	}
 	TestTextures(const TestTextures&) = delete;
 	TestTextures& operator=(const TestTextures&) = delete;

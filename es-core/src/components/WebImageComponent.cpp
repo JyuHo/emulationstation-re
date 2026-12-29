@@ -1,4 +1,5 @@
 #include "WebImageComponent.h"
+#include "components/ComponentGrid.h"
 #include "utils/StringUtil.h"
 #include "HttpReq.h"
 #include "utils/ZipFile.h"

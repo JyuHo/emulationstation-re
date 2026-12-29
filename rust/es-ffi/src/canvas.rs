@@ -28,7 +28,7 @@ pub struct CppCanvas {
     screen: *const Screen,
     /// Calls the function once, with the shader of the component if it has one.
     shader: extern "C" fn(*mut c_void, *mut c_void, extern "C" fn(*mut c_void, Option<&Custom>)),
-    change_behind: extern "C" fn(*mut c_void, &Transform),
+    change_behind: extern "C" fn(*mut c_void, &Transform, &Pair),
     outline: extern "C" fn(*mut c_void, &Transform, &Area, bool),
     // Only the pictures and the texts have these ones
     clip: Option<extern "C" fn(*mut c_void, bool)>,
@@ -247,8 +247,8 @@ impl Canvas for &CppCanvas {
         (self.drawing().shows)(self, place, &size)
     }
 
-    fn change_behind(&mut self, place: &Transform) {
-        (self.change_behind)(self.context, place);
+    fn change_behind(&mut self, place: &Transform, size: Pair) {
+        (self.change_behind)(self.context, place, &size);
     }
 
     fn set_matrix(&mut self, matrix: &Transform) {

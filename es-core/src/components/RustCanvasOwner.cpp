@@ -40,10 +40,10 @@ namespace
 		use(out, &shader);
 	}
 
-	void changeBehind(void* component, const float* transform)
+	void changeBehind(void* component, const float* transform, const float* size)
 	{
 		if (RustThemeComponent* owner = themed(component))
-			owner->changeBehind(rustTransform(transform));
+			owner->changeBehind(rustTransform(transform), Vector2f(size[0], size[1]));
 	}
 }   // namespace
 
