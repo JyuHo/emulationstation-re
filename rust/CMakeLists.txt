@@ -1694,6 +1694,12 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-rust-input-config-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-input-config-parity-tests COMMAND es-rust-input-config-parity-tests)
+    add_executable(es-rust-option-list-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/option_list_parity_tests.cpp)
+    target_include_directories(es-rust-option-list-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-option-list-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-option-list-parity-tests COMMAND es-rust-option-list-parity-tests)
 
     add_executable(es-rust-status-icons-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/status_icons_parity_tests.cpp)

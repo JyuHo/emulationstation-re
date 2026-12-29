@@ -118,6 +118,7 @@ mod notification_widgets;
 mod notifications;
 mod numbers;
 mod online;
+mod option_list;
 mod option_menus;
 mod overlay_pixels;
 mod pad;
