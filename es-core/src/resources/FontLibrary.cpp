@@ -79,19 +79,16 @@ namespace
 		hb_buffer_guess_segment_properties(buffer);
 		hb_shape(font, buffer, nullptr, 0);
 
-		// In pixels
-		const float units = face->units_per_EM > 0 ? static_cast<float>(face->units_per_EM) : 1.0f;
-		const auto x = [&](hb_position_t value)
-		{ return static_cast<float>(value) * static_cast<float>(face->size->metrics.x_ppem) / units; };
-		const auto y = [&](hb_position_t value)
-		{ return static_cast<float>(value) * static_cast<float>(face->size->metrics.y_ppem) / units; };
+		// HarfBuzz already gives them at the size of the face, in 64ths of a pixel
+		const auto pixels = [](hb_position_t value)
+		{ return static_cast<float>(value) / 64.0f; };
 
 		unsigned int count = 0;
 		const hb_glyph_info_t* letters = hb_buffer_get_glyph_infos(buffer, &count);
 		const hb_glyph_position_t* places = hb_buffer_get_glyph_positions(buffer, &count);
 		for (unsigned int i = 0; i < count; ++i)
 		{
-			const EsJoinedLetter letter = { letters[i].codepoint, x(places[i].x_advance), { x(places[i].x_offset), y(places[i].y_offset) } };
+			const EsJoinedLetter letter = { letters[i].codepoint, pixels(places[i].x_advance), { pixels(places[i].x_offset), pixels(places[i].y_offset) } };
 			add(out, &letter);
 		}
 
