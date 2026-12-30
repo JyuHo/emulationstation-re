@@ -136,6 +136,7 @@ mod paths;
 mod picture;
 mod pictures;
 mod platforms;
+mod playlist;
 mod post_process_shader;
 mod program;
 mod qr;
