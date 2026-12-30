@@ -161,6 +161,7 @@ mod scraper_search;
 mod screen_keyboard;
 mod screen_scraper;
 mod screensaver;
+mod scripting;
 mod scrollable;
 mod scrollbar;
 mod search;

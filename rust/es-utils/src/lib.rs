@@ -203,6 +203,7 @@ pub mod screen_keyboard;
 pub mod screen_scraper;
 pub mod screensaver;
 pub mod screenshot;
+pub mod scripting;
 pub mod scrollable;
 pub mod scrollbar;
 pub mod search;

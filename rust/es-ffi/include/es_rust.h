@@ -54,6 +54,7 @@
 #include "es_rust_small_lists.h"
 #include "es_rust_scraper.h"
 #include "es_rust_scraper_search.h"
+#include "es_rust_scripting.h"
 #include "es_rust_theme_page.h"
 #include "es_rust_typing.h"
 #include "es_rust_tile.h"
