@@ -81,6 +81,62 @@ pub fn games(json: &[u8], prefers_short_names: bool) -> Vec<Game> {
     games.filter_map(game).collect()
 }
 
+fn media_index(source: &[u8]) -> Option<usize> {
+    Some(match source {
+        b"ss" | b"mixrbv" | b"mixrbv1" | b"mixrbv2" => 0,
+        b"sstitle" => 1,
+        b"box-2D" | b"box-3D" => 2,
+        b"wheel" | b"wheel-hd" | b"marquee" => 3,
+        b"video" => 4,
+        _ => return None,
+    })
+}
+
+fn find_media<'a>(medias: &[&'a [u8]], source: &[u8]) -> &'a [u8] {
+    media_index(source)
+        .and_then(|index| medias.get(index))
+        .copied()
+        .unwrap_or(b"")
+}
+
+/// The picture settings of the scraper.
+pub struct MediaSettings<'a> {
+    pub image_source: &'a [u8],
+    pub thumb_source: &'a [u8],
+    pub logo_source: &'a [u8],
+    pub scrape_title_shot: bool,
+    pub scrape_videos: bool,
+}
+
+/// The media of the result that the settings ask for, with the format the old code gave.
+pub fn result_media<'a>(
+    medias: &[&'a [u8]],
+    settings: &MediaSettings,
+) -> Vec<(crate::metadata::Id, &'a [u8], &'a [u8])> {
+    use crate::metadata::Id;
+    let mut result = Vec::new();
+    let mut add = |id, source: &[u8], format: &'static [u8]| {
+        let url = find_media(medias, source);
+        if !url.is_empty() {
+            result.push((id, url, format));
+        }
+    };
+    add(Id::Image, settings.image_source, b".png");
+    if !settings.thumb_source.is_empty() && settings.thumb_source != settings.image_source {
+        add(Id::Thumbnail, settings.thumb_source, b".png");
+    }
+    if !settings.logo_source.is_empty() {
+        add(Id::Marquee, settings.logo_source, b".png");
+    }
+    if settings.scrape_title_shot {
+        add(Id::TitleShot, b"sstitle", b".png");
+    }
+    if settings.scrape_videos {
+        add(Id::Video, b"video", b"");
+    }
+    result
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -99,6 +155,41 @@ mod tests {
         );
         assert_eq!(long[0].medias, [&b""[..], b"t", b"", b"", b"v"]);
         assert_eq!(games(json, true)[1].name, b"No title");
+    }
+
+    #[test]
+    fn media_follow_the_settings() {
+        let medias: [&[u8]; 5] = [b"s.png", b"t.png", b"f.png", b"m.png", b"v.mp4"];
+        let settings = MediaSettings {
+            image_source: b"ss",
+            thumb_source: b"box-2D",
+            logo_source: b"wheel",
+            scrape_title_shot: true,
+            scrape_videos: true,
+        };
+        let result = result_media(&medias, &settings);
+        let ids: Vec<_> = result.iter().map(|(id, _, _)| *id).collect();
+        assert_eq!(
+            ids,
+            [
+                crate::metadata::Id::Image,
+                crate::metadata::Id::Thumbnail,
+                crate::metadata::Id::Marquee,
+                crate::metadata::Id::TitleShot,
+                crate::metadata::Id::Video
+            ]
+        );
+        assert_eq!(result[0].1, b"s.png");
+        assert_eq!(result[0].2, b".png");
+        assert_eq!(result[4].2, b"");
+        let same = MediaSettings {
+            image_source: b"ss",
+            thumb_source: b"ss",
+            logo_source: b"",
+            scrape_title_shot: false,
+            scrape_videos: false,
+        };
+        assert_eq!(result_media(&medias, &same).len(), 1);
     }
 
     #[test]
