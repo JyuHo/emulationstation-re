@@ -13,42 +13,28 @@
 
 static std::string getFeatureMenuDescription(const std::string& configName, const VectorEx<CustomFeature>& items)
 {
-	std::string description;
-
+	std::vector<std::vector<EsFeatureSummaryChoice>> choices;
+	std::vector<EsFeatureSummaryItem> summary;
+	choices.reserve(items.size());
+	summary.reserve(items.size());
 	for (const auto& item : items)
 	{
-		std::string storageName = configName + "." + item.value;
-		std::string storedValue = SystemConf::getInstance()->get(storageName);
-		if (!storedValue.empty())
-		{
-			std::string text = pgettext("game_options", item.name.c_str());
-
-			for (const auto& ch : item.choices)
-			{
-				if (ch.value == storedValue)
-				{
-					storedValue = ch.name;
-					break;
-				}
-			}
-
-			const int shownAs = es_feature_shown_as(Utils::RustText::view(item.preset), Utils::RustText::view(storedValue));
-			if (shownAs >= 0)
-				storedValue = shownAs == 1 ? _("ON") : _("OFF");
-
-			text += " : ";
-			text += Utils::String::toUpper(storedValue);
-
-			if (description.empty())
-				description = text;
-			else
-			{
-				description += "\r\n";
-				description += text;
-			}
-		}
+		auto& itemChoices = choices.emplace_back();
+		itemChoices.reserve(item.choices.size());
+		for (const auto& choice : item.choices)
+			itemChoices.push_back({ Utils::RustText::view(choice.name), Utils::RustText::view(choice.value) });
+		summary.push_back({ Utils::RustText::view(pgettext("game_options", item.name.c_str())), Utils::RustText::view(item.value), Utils::RustText::view(item.preset), itemChoices.data(), itemChoices.size() });
 	}
 
+	const auto get = [](EsText name, void* out, EsAppend append)
+	{
+		const std::string value = SystemConf::getInstance()->get(Utils::RustText::text(name));
+		append(out, Utils::RustText::view(value).data, value.size());
+	};
+	const std::string on = _("ON");
+	const std::string off = _("OFF");
+	std::string description;
+	es_feature_summary(Utils::RustText::view(configName), summary.data(), summary.size(), get, Utils::RustText::view(on), Utils::RustText::view(off), &description, Utils::RustText::append);
 	return description;
 }
 

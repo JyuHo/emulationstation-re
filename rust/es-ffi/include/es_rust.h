@@ -751,6 +751,23 @@ extern "C"
 	void es_games_db_games(EsText json, const EsGamesDbNames* names, void* out, EsAddGamesDbGame add);
 	void es_games_db_images(EsText json, int32_t id, void* out, EsAddPicture add);
 
+	struct EsGamesDbMedia
+	{
+		EsText kind;
+		EsText url;
+	};
+	struct EsGamesDbMediaSettings
+	{
+		EsText imageSource;
+		EsText thumbSource;
+		EsText logoSource;
+		bool scrapeTitleShot;
+		bool scrapeFanart;
+		bool scrapeBoxBack;
+	};
+	// "id" is a MetaDataId
+	void es_games_db_result_media(const EsGamesDbMedia* medias, size_t count, const EsGamesDbMediaSettings* settings, void* out, void (*add)(void* out, uint8_t id, EsText url));
+
 	// The scraper of HfsDB. The texts are only valid during the call that gives the game
 	struct EsHfsDbGame
 	{
@@ -771,6 +788,20 @@ extern "C"
 	// 0: right, 1: cannot be read ("append" receives why), 2: no games, 3: wrong games
 	uint8_t es_hfs_db_check(EsText json, void* error, EsAppend append);
 	void es_hfs_db_games(EsText json, EsText language, void* out, EsAddHfsDbGame add);
+
+	struct EsHfsDbMediaSettings
+	{
+		EsText imageSource;
+		EsText thumbSource;
+		EsText logoSource;
+		bool scrapeTitleShot;
+		bool scrapeVideos;
+		bool scrapeManual;
+		bool scrapeFanart;
+		bool scrapeBoxBack;
+	};
+	// "medias" are the 10 addresses of EsHfsDbGame, "id" is a MetaDataId
+	void es_hfs_db_result_media(const EsText* medias, size_t count, const EsHfsDbMediaSettings* settings, void* out, void (*add)(void* out, uint8_t id, EsText url, EsText format));
 
 	// The scraper of ArcadeDB. The texts are only valid during the call that gives the game
 	struct EsArcadeDbGame

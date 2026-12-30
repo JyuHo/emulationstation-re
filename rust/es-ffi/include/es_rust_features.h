@@ -52,6 +52,22 @@ extern "C"
 	// The name of the setting of an option, then the value that it takes from the system or from the global options
 	void es_feature_setting(EsText config, EsText option, void* out, EsAppend append);
 	void es_feature_inherited(EsText setting, EsText value, EsGetSetting get, void* out, EsAppend append);
+
+	// A submenu summary: one line for each option that has a stored value. "name" is already translated.
+	struct EsFeatureSummaryChoice
+	{
+		EsText name;
+		EsText value;
+	};
+	struct EsFeatureSummaryItem
+	{
+		EsText name;
+		EsText value;
+		EsText preset;
+		const EsFeatureSummaryChoice* choices;
+		size_t choiceCount;
+	};
+	void es_feature_summary(EsText config, const EsFeatureSummaryItem* items, size_t count, EsGetSetting get, EsText on, EsText off, void* out, EsAppend append);
 }
 
 #endif   // ES_RUST_FEATURES_H

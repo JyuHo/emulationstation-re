@@ -162,6 +162,84 @@ pub fn games(json: &[u8], language: &str) -> Vec<Game> {
     results.map(|game| read_game(game, language)).collect()
 }
 
+fn media_index(source: &[u8]) -> Option<usize> {
+    Some(match source {
+        b"ss" | b"mixrbv" | b"mixrbv1" | b"mixrbv2" => 0,
+        b"sstitle" => 1,
+        b"box-2D" => 2,
+        b"box-3D" => 3,
+        b"wheel" | b"wheel-hd" => 4,
+        b"marquee" => 5,
+        b"video" => 6,
+        b"manual" => 7,
+        b"fanart" => 8,
+        b"box-2D-back" => 9,
+        _ => return None,
+    })
+}
+
+fn find_media<'a>(medias: &[&'a [u8]], source: &[u8]) -> &'a [u8] {
+    media_index(source)
+        .and_then(|index| medias.get(index))
+        .copied()
+        .unwrap_or(b"")
+}
+
+/// The picture settings of the scraper.
+pub struct MediaSettings<'a> {
+    pub image_source: &'a [u8],
+    pub thumb_source: &'a [u8],
+    pub logo_source: &'a [u8],
+    pub scrape_title_shot: bool,
+    pub scrape_videos: bool,
+    pub scrape_manual: bool,
+    pub scrape_fanart: bool,
+    pub scrape_box_back: bool,
+}
+
+/// The media of the result that the settings ask for.
+pub fn result_media<'a>(
+    medias: &[&'a [u8]],
+    settings: &MediaSettings,
+) -> Vec<(crate::metadata::Id, &'a [u8], &'a [u8])> {
+    use crate::metadata::Id;
+    let mut result = Vec::new();
+    let mut add = |id, source: &[u8], with_extension: bool| {
+        let url = find_media(medias, source);
+        if !url.is_empty() {
+            let format = if with_extension {
+                crate::path::extension(url, true)
+            } else {
+                b""
+            };
+            result.push((id, url, format));
+        }
+    };
+    add(Id::Image, settings.image_source, true);
+    if !settings.thumb_source.is_empty() && settings.thumb_source != settings.image_source {
+        add(Id::Thumbnail, settings.thumb_source, true);
+    }
+    if !settings.logo_source.is_empty() {
+        add(Id::Marquee, settings.logo_source, true);
+    }
+    if settings.scrape_title_shot {
+        add(Id::TitleShot, b"sstitle", true);
+    }
+    if settings.scrape_videos {
+        add(Id::Video, b"video", false);
+    }
+    if settings.scrape_manual {
+        add(Id::Manual, b"manual", false);
+    }
+    if settings.scrape_fanart {
+        add(Id::FanArt, b"fanart", true);
+    }
+    if settings.scrape_box_back {
+        add(Id::BoxBack, b"box-2D-back", false);
+    }
+    result
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -193,6 +271,60 @@ mod tests {
             .each_ref()
             .map(|media| String::from_utf8_lossy(media).into_owned());
         assert_eq!(medias, ["t", "t", "b", "", "", "", "", "", "", "b"]);
+    }
+
+    #[test]
+    fn media_follow_the_settings() {
+        let medias: [&[u8]; 10] = [
+            b"s.png",
+            b"t.png",
+            b"b.png",
+            b"b3.png",
+            b"l.png",
+            b"m.png",
+            b"v.mp4",
+            b"manual.pdf",
+            b"fan.png",
+            b"back.png",
+        ];
+        let settings = MediaSettings {
+            image_source: b"ss",
+            thumb_source: b"box-2D",
+            logo_source: b"wheel",
+            scrape_title_shot: true,
+            scrape_videos: true,
+            scrape_manual: true,
+            scrape_fanart: true,
+            scrape_box_back: true,
+        };
+        let result = result_media(&medias, &settings);
+        let ids: Vec<_> = result.iter().map(|(id, _, _)| *id).collect();
+        assert_eq!(
+            ids,
+            [
+                crate::metadata::Id::Image,
+                crate::metadata::Id::Thumbnail,
+                crate::metadata::Id::Marquee,
+                crate::metadata::Id::TitleShot,
+                crate::metadata::Id::Video,
+                crate::metadata::Id::Manual,
+                crate::metadata::Id::FanArt,
+                crate::metadata::Id::BoxBack
+            ]
+        );
+        assert_eq!((result[0].1, result[0].2), (&b"s.png"[..], &b".png"[..]));
+        assert_eq!(result[4].2, b"");
+        let same = MediaSettings {
+            image_source: b"ss",
+            thumb_source: b"ss",
+            logo_source: b"",
+            scrape_title_shot: false,
+            scrape_videos: false,
+            scrape_manual: false,
+            scrape_fanart: false,
+            scrape_box_back: false,
+        };
+        assert_eq!(result_media(&medias, &same).len(), 1);
     }
 
     #[test]
