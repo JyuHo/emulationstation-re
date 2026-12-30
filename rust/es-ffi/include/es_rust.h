@@ -821,6 +821,17 @@ extern "C"
 	uint8_t es_arcade_db_check(EsText json, void* error, EsAppend append);
 	void es_arcade_db_games(EsText json, bool prefersShortNames, void* out, EsAddArcadeDbGame add);
 
+	struct EsArcadeDbMediaSettings
+	{
+		EsText imageSource;
+		EsText thumbSource;
+		EsText logoSource;
+		bool scrapeTitleShot;
+		bool scrapeVideos;
+	};
+	// "medias" are the 5 addresses of EsArcadeDbGame, "id" is a MetaDataId
+	void es_arcade_db_result_media(const EsText* medias, size_t count, const EsArcadeDbMediaSettings* settings, void* out, void (*add)(void* out, uint8_t id, EsText url, EsText format));
+
 	// The scraper of ScreenScraper. The texts are only valid during the call that gives the game
 	struct EsScreenScraperSearch
 	{
