@@ -1,5 +1,8 @@
 #include "guis/GuiMenuInternal.h"
 
+#include "es_rust.h"
+#include "utils/RustText.h"
+
 // The option lists that the computer fills: the video modes, and the shaders and filters that are installed.
 // The global settings, the systems and the games share them; "configName" is the start of their keys.
 
@@ -62,21 +65,15 @@ std::shared_ptr<OptionListComponent<std::string>> GuiMenuPages::createVideoResol
 	auto fillModes = [currentVideoMode](OptionListComponent<std::string>* list, const std::vector<std::string>& videoResolutionModeMap)
 	{
 		list->add(_("AUTO"), "auto", currentVideoMode == "auto");
-		for (auto videoMode = videoResolutionModeMap.begin(); videoMode != videoResolutionModeMap.end(); videoMode++)
+		for (const auto& videoMode : videoResolutionModeMap)
 		{
-			std::vector<std::string> tokens = Utils::String::split(*videoMode, ':');
+			EsText id;
+			EsText name;
+			if (!es_feature_video_mode(Utils::RustText::view(videoMode), &id, &name))
+				continue;
 
-			// concatenat the ending words
-			std::string vname;
-			for (unsigned int i = 1; i < tokens.size(); i++)
-			{
-				if (i > 1)
-					vname += ':';
-
-				vname += tokens.at(i);
-			}
-
-			list->add(_(vname.c_str()), tokens.at(0), currentVideoMode == tokens.at(0));
+			const std::string value = Utils::RustText::text(id);
+			list->add(_(Utils::RustText::text(name).c_str()), value, currentVideoMode == value);
 		}
 	};
 
