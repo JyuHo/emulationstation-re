@@ -902,6 +902,10 @@ extern "C"
 	uint8_t es_igdb_check(EsText json, void* error, EsAppend append);
 	void es_igdb_games(EsText json, void* out, EsAddIgdbGame add);
 
+	// "id" is a MetaDataId
+	void es_igdb_result_fields(const EsIgdbGame* game, void* out, void (*add)(void* out, uint8_t id, EsText value));
+	void es_igdb_result_media(const EsIgdbGame* game, bool scrapeFanart, void* out, void (*add)(void* out, uint8_t id, EsText url));
+
 	// The hashes of the official games of RetroAchievements, in uppercase, with the numbers of the games
 	void es_achievements_hashes(EsText official, EsText library, void* out, EsAddNamedId add);
 

@@ -74,6 +74,44 @@ pub fn games(json: &[u8]) -> Vec<Game> {
     games.map(game).collect()
 }
 
+/// The metadata of the result: the name, the description, the rating, the developer and the publisher.
+pub fn result_fields<'a>(
+    name: &'a [u8],
+    description: &'a [u8],
+    developer: &'a [u8],
+    publisher: &'a [u8],
+) -> [(crate::metadata::Id, &'a [u8]); 5] {
+    use crate::metadata::Id;
+    [
+        (Id::Name, name),
+        (Id::Desc, description),
+        (Id::Rating, b"-1"),
+        (Id::Developer, developer),
+        (Id::Publisher, publisher),
+    ]
+}
+
+/// The pictures of the result that the settings ask for.
+pub fn result_media<'a>(
+    cover: &'a [u8],
+    screenshot: &'a [u8],
+    fan_art: &'a [u8],
+    scrape_fanart: bool,
+) -> Vec<(crate::metadata::Id, &'a [u8])> {
+    use crate::metadata::Id;
+    let mut medias = Vec::new();
+    if !cover.is_empty() {
+        medias.push((Id::Thumbnail, cover));
+    }
+    if !screenshot.is_empty() {
+        medias.push((Id::Image, screenshot));
+    }
+    if !fan_art.is_empty() && scrape_fanart {
+        medias.push((Id::FanArt, fan_art));
+    }
+    medias
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -96,6 +134,49 @@ mod tests {
         );
         assert!(games[0].screenshot.ends_with(b"/t_screenshot_huge/sc1.jpg"));
         assert_eq!(games[0].fan_art, b"");
+    }
+
+    #[test]
+    fn result_follows_the_settings() {
+        let games = games(
+            br#"[{"name":"A","summary":"B","involved_companies":[{"developer":true,"company":{"name":"D"}},{"publisher":true,"company":{"name":"P"}}],
+            "cover":{"image_id":"co1"},"screenshots":[{"image_id":"sc1"}],"artworks":[{"image_id":"fa1"}]}]"#,
+        );
+        let game = &games[0];
+        let fields = result_fields(
+            &game.name,
+            &game.description,
+            &game.developer,
+            &game.publisher,
+        );
+        let ids: Vec<_> = fields.iter().map(|(id, _)| *id).collect();
+        assert_eq!(
+            ids,
+            [
+                crate::metadata::Id::Name,
+                crate::metadata::Id::Desc,
+                crate::metadata::Id::Rating,
+                crate::metadata::Id::Developer,
+                crate::metadata::Id::Publisher
+            ]
+        );
+        assert_eq!(fields[2].1, b"-1");
+        let with_fanart = result_media(&game.cover, &game.screenshot, &game.fan_art, true);
+        let ids: Vec<_> = with_fanart.iter().map(|(id, _)| *id).collect();
+        assert_eq!(
+            ids,
+            [
+                crate::metadata::Id::Thumbnail,
+                crate::metadata::Id::Image,
+                crate::metadata::Id::FanArt
+            ]
+        );
+        assert_eq!(
+            result_media(&game.cover, &game.screenshot, &game.fan_art, false).len(),
+            2
+        );
+        let none = result_media(b"", b"", b"", true);
+        assert!(none.is_empty());
     }
 
     #[test]
