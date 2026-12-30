@@ -14,8 +14,6 @@
 #include "utils/StringUtil.h"
 #include "utils/TimeUtil.h"
 
-#include <sstream>
-
 #if defined(SCREENSCRAPER_DEV_LOGIN)
 
 using Utils::RustText::text;
@@ -72,12 +70,9 @@ namespace
 	// The note goes up to 20, and the rating up to 1
 	std::string ratingOf(const EsScreenScraperGame& game)
 	{
-		if (!Settings::getInstance()->getBool("ScrapeRatings") || !game.hasNote)
-			return "-1";
-
-		std::stringstream rating;
-		rating << game.note / 20.0f;
-		return rating.str();
+		std::string rating;
+		es_screen_scraper_rating(Settings::getInstance()->getBool("ScrapeRatings"), game.hasNote, game.note, &rating, Utils::RustText::append);
+		return rating;
 	}
 
 	void setGenre(MetaDataList& mdl, const EsScreenScraperGame& game)

@@ -54,6 +54,14 @@ pub struct WantedMedia<'a> {
     pub source: &'a [u8],
 }
 
+/// The rating of a game: `-1` when ratings are off or the game has no note, else the note on 20.
+pub fn rating(scrape_ratings: bool, has_note: bool, note: i32) -> Vec<u8> {
+    if !scrape_ratings || !has_note {
+        return b"-1".to_vec();
+    }
+    format!("{}", note as f32 / 20.0).into_bytes()
+}
+
 /// The medias that the settings ask for, in the order the old code added them.
 pub fn wanted_medias<'a>(settings: &MediaSettings<'a>) -> Vec<WantedMedia<'a>> {
     use crate::metadata::Id;
@@ -494,6 +502,23 @@ pub fn thread_count(xml: &[u8]) -> i32 {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn rating_is_the_note_on_twenty() {
+        let expected = [
+            "0", "0.05", "0.1", "0.15", "0.2", "0.25", "0.3", "0.35", "0.4", "0.45", "0.5", "0.55",
+            "0.6", "0.65", "0.7", "0.75", "0.8", "0.85", "0.9", "0.95", "1",
+        ];
+        for (note, expected) in expected.iter().enumerate() {
+            assert_eq!(
+                rating(true, true, note as i32),
+                expected.as_bytes(),
+                "note {note}"
+            );
+        }
+        assert_eq!(rating(true, false, 15), b"-1");
+        assert_eq!(rating(false, true, 15), b"-1");
+    }
 
     #[test]
     fn wanted_medias_follow_the_settings() {
