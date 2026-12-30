@@ -2,7 +2,7 @@
 
 use crate::list::List;
 use crate::text::{sink, Append, Text};
-use es_utils::steam::{app_id, is_same_title, items_request, language, search};
+use es_utils::steam::{app_id, artwork_urls, is_same_title, items_request, language, search};
 use es_utils::steam_game::games;
 use es_utils::steam_grid::{self, Kind};
 use std::ffi::c_void;
@@ -194,5 +194,53 @@ pub unsafe extern "C" fn es_steam_grid_search(
     for (id, name) in games {
         // SAFETY: guaranteed by the caller; `add` copies the name
         unsafe { add(out, id, name[..].into()) }
+    }
+}
+
+#[repr(C)]
+pub struct Artwork {
+    screenshot: Text,
+    box_art: Text,
+    logo: Text,
+    fanart: Text,
+}
+
+#[repr(C)]
+pub struct ArtworkSettings {
+    image_source: Text,
+    box_source: Text,
+    logo_source: Text,
+    scrape_fanart: bool,
+}
+
+/// # Safety
+/// The structures are valid and `add` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_steam_artwork(
+    artwork: &Artwork,
+    settings: &ArtworkSettings,
+    out: *mut c_void,
+    add: unsafe extern "C" fn(out: *mut c_void, id: u8, url: Text, format: Text),
+) {
+    // SAFETY: guaranteed by the caller
+    let (artwork, settings) = unsafe {
+        (
+            es_utils::steam::Artwork {
+                screenshot: artwork.screenshot.get(),
+                box_art: artwork.box_art.get(),
+                logo: artwork.logo.get(),
+                fanart: artwork.fanart.get(),
+            },
+            es_utils::steam::ArtworkSettings {
+                image_source: settings.image_source.get(),
+                box_source: settings.box_source.get(),
+                logo_source: settings.logo_source.get(),
+                scrape_fanart: settings.scrape_fanart,
+            },
+        )
+    };
+    for (id, url, format) in artwork_urls(&artwork, &settings) {
+        // SAFETY: guaranteed by the caller; `add` copies the texts
+        unsafe { add(out, id as u8, url[..].into(), format[..].into()) }
     }
 }

@@ -6,9 +6,14 @@
 #include "PlatformId.h"
 #include "Settings.h"
 #include "SystemData.h"
+#include "es_rust.h"
 #include "scrapers/SteamStoreData.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
+
+using Utils::RustText::text;
+using Utils::RustText::view;
 
 namespace
 {
@@ -28,25 +33,10 @@ namespace
 		return SteamStore::appIdFromLauncher(extension == ".steam" ? Utils::FileSystem::getStem(path) : "", content);
 	}
 
-	std::string mediaUrl(const SteamScraperCommon::Artwork& artwork, const std::string& source)
+	void addArtworkPicture(void* out, uint8_t id, EsText url, EsText format) noexcept
 	{
-		if (source == "ss")
-			return artwork.screenshot;
-
-		if (source == "box-2D")
-			return artwork.box;
-
-		return source == "fanart" ? artwork.fanart : "";
-	}
-
-	void addPicture(ScraperSearchResult& result, MetaDataId id, const std::string& url)
-	{
-		if (url.empty())
-			return;
-
-		// the URLs may end with "?t=<date>", which is not part of the extension
-		const std::string path = url.substr(0, url.find('?'));
-		result.urls[id] = ScraperSearchItem(url, Utils::String::toLower(Utils::FileSystem::getExtension(path)));
+		ScraperSearchResult& result = *static_cast<ScraperSearchResult*>(out);
+		result.urls[static_cast<MetaDataId>(id)] = ScraperSearchItem(text(url), text(format));
 	}
 }   // namespace
 
@@ -82,15 +72,8 @@ void SteamScraperCommon::addArtwork(ScraperSearchResult& result, const Artwork& 
 	auto settings = Settings::getInstance();
 	const std::string imageSource = settings->getString("ScrapperImageSrc");
 	const std::string boxSource = settings->getString("ScrapperThumbSrc");
-
-	addPicture(result, MetaDataId::Image, mediaUrl(artwork, imageSource));
-
-	if (boxSource != imageSource)
-		addPicture(result, MetaDataId::Thumbnail, mediaUrl(artwork, boxSource));
-
-	if (!settings->getString("ScrapperLogoSrc").empty())
-		addPicture(result, MetaDataId::Marquee, artwork.logo);
-
-	if (settings->getBool("ScrapeFanart"))
-		addPicture(result, MetaDataId::FanArt, artwork.fanart);
+	const std::string logoSource = settings->getString("ScrapperLogoSrc");
+	const EsSteamArtwork values = { view(artwork.screenshot), view(artwork.box), view(artwork.logo), view(artwork.fanart) };
+	const EsSteamArtworkSettings choices = { view(imageSource), view(boxSource), view(logoSource), settings->getBool("ScrapeFanart") };
+	es_steam_artwork(&values, &choices, &result, addArtworkPicture);
 }
