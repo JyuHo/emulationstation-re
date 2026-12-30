@@ -465,6 +465,7 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/achievements_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/Achievements.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/RetroAchievementsData.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/RetroAchievementsDataSummary.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonDocument.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValue.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValueEdit.cpp

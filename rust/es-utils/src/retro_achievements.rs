@@ -1,0 +1,378 @@
+//! The answers of the RetroAchievements API: reading the JSON of games, players, ranks and login.
+
+use crate::json::Json;
+use crate::json_view::View;
+use crate::numbers;
+
+fn children(view: View<'_>) -> Vec<View<'_>> {
+    if view.is_array() {
+        view.items().collect()
+    } else if view.is_object() {
+        view.fields().collect()
+    } else {
+        Vec::new()
+    }
+}
+
+/// `looseInt`: a text that says a number, or a whole number that an `int` can hold.
+fn loose_int(view: View) -> i32 {
+    if view.is_text() {
+        numbers::to_integer(view.text())
+    } else {
+        view.integer::<i32>().unwrap_or(0)
+    }
+}
+
+/// `looseText`: a whole number written as a text, or the text itself.
+fn loose_text(view: View) -> Vec<u8> {
+    match view.integer::<i64>() {
+        Some(number) => number.to_string().into_bytes(),
+        None => view.text().to_vec(),
+    }
+}
+
+pub struct Achievement {
+    pub id: Vec<u8>,
+    pub num_awarded: Vec<u8>,
+    pub num_awarded_hardcore: Vec<u8>,
+    pub title: Vec<u8>,
+    pub description: Vec<u8>,
+    pub points: Vec<u8>,
+    pub true_ratio: Vec<u8>,
+    pub author: Vec<u8>,
+    pub date_modified: Vec<u8>,
+    pub date_created: Vec<u8>,
+    pub badge_name: Vec<u8>,
+    pub display_order: i32,
+    pub date_earned: Vec<u8>,
+    pub date_earned_hardcore: Vec<u8>,
+}
+
+pub struct Game {
+    pub id: i32,
+    pub title: Vec<u8>,
+    pub console_id: i32,
+    pub forum_topic_id: i32,
+    pub flags: i32,
+    pub image_icon: Vec<u8>,
+    pub image_title: Vec<u8>,
+    pub image_ingame: Vec<u8>,
+    pub image_box_art: Vec<u8>,
+    pub publisher: Vec<u8>,
+    pub developer: Vec<u8>,
+    pub genre: Vec<u8>,
+    pub released: Vec<u8>,
+    pub console_name: Vec<u8>,
+    pub num_distinct_players_casual: Vec<u8>,
+    pub num_distinct_players_hardcore: Vec<u8>,
+    pub num_achievements: i32,
+    pub num_awarded_to_user: i32,
+    pub num_awarded_to_user_hardcore: i32,
+    pub user_completion: Vec<u8>,
+    pub user_completion_hardcore: Vec<u8>,
+    pub achievements: Vec<Achievement>,
+}
+
+impl Achievement {
+    fn read(view: View) -> Self {
+        Self {
+            id: loose_text(view.get("ID")),
+            num_awarded: loose_text(view.get("NumAwarded")),
+            num_awarded_hardcore: loose_text(view.get("NumAwardedHardcore")),
+            title: loose_text(view.get("Title")),
+            description: loose_text(view.get("Description")),
+            points: loose_text(view.get("Points")),
+            true_ratio: loose_text(view.get("TrueRatio")),
+            author: loose_text(view.get("Author")),
+            date_modified: loose_text(view.get("DateModified")),
+            date_created: loose_text(view.get("DateCreated")),
+            badge_name: loose_text(view.get("BadgeName")),
+            display_order: loose_int(view.get("DisplayOrder")),
+            date_earned: loose_text(view.get("DateEarned")),
+            date_earned_hardcore: loose_text(view.get("DateEarnedHardcore")),
+        }
+    }
+}
+
+pub fn parse_game(json: &[u8]) -> Option<Game> {
+    let document = Json::parse(json).ok()?;
+    let doc = View::root(&document);
+    let mut achievements: Vec<Achievement> = children(doc.get("Achievements"))
+        .into_iter()
+        .map(Achievement::read)
+        .collect();
+    achievements.sort_by(|a, b| {
+        let a_earned = !a.date_earned.is_empty();
+        let b_earned = !b.date_earned.is_empty();
+        let a_hardcore = !a.date_earned_hardcore.is_empty();
+        let b_hardcore = !b.date_earned_hardcore.is_empty();
+        b_earned
+            .cmp(&a_earned)
+            .then_with(|| b_hardcore.cmp(&a_hardcore))
+            .then_with(|| a.display_order.cmp(&b.display_order))
+    });
+    Some(Game {
+        id: loose_int(doc.get("ID")),
+        title: loose_text(doc.get("Title")),
+        console_id: loose_int(doc.get("ConsoleID")),
+        forum_topic_id: loose_int(doc.get("ForumTopicID")),
+        flags: loose_int(doc.get("Flags")),
+        image_icon: loose_text(doc.get("ImageIcon")),
+        image_title: loose_text(doc.get("ImageTitle")),
+        image_ingame: loose_text(doc.get("ImageIngame")),
+        image_box_art: loose_text(doc.get("ImageBoxArt")),
+        publisher: loose_text(doc.get("Publisher")),
+        developer: loose_text(doc.get("Developer")),
+        genre: loose_text(doc.get("Genre")),
+        released: loose_text(doc.get("Released")),
+        console_name: loose_text(doc.get("ConsoleName")),
+        num_distinct_players_casual: loose_text(doc.get("NumDistinctPlayersCasual")),
+        num_distinct_players_hardcore: loose_text(doc.get("NumDistinctPlayersHardcore")),
+        num_achievements: loose_int(doc.get("NumAchievements")),
+        num_awarded_to_user: loose_int(doc.get("NumAwardedToUser")),
+        num_awarded_to_user_hardcore: loose_int(doc.get("NumAwardedToUserHardcore")),
+        user_completion: loose_text(doc.get("UserCompletion")),
+        user_completion_hardcore: loose_text(doc.get("UserCompletionHardcore")),
+        achievements,
+    })
+}
+
+pub struct RecentGame {
+    pub game_id: Vec<u8>,
+    pub console_id: Vec<u8>,
+    pub console_name: Vec<u8>,
+    pub title: Vec<u8>,
+    pub image_icon: Vec<u8>,
+    pub last_played: Vec<u8>,
+    pub my_vote: Vec<u8>,
+}
+
+pub struct Award {
+    pub num_possible_achievements: i32,
+    pub possible_score: i32,
+    pub num_achieved: i32,
+    pub score_achieved: i32,
+    pub num_achieved_hardcore: i32,
+    pub score_achieved_hardcore: i32,
+}
+
+pub struct RecentAchievement {
+    pub id: Vec<u8>,
+    pub game_id: Vec<u8>,
+    pub game_title: Vec<u8>,
+    pub description: Vec<u8>,
+    pub points: Vec<u8>,
+    pub badge_name: Vec<u8>,
+    pub is_awarded: Vec<u8>,
+    pub date_awarded: Vec<u8>,
+    pub hardcore_achieved: Vec<u8>,
+}
+
+pub struct Summary {
+    pub recently_played_count: i32,
+    pub member_since: Vec<u8>,
+    pub rich_presence_msg: Vec<u8>,
+    pub last_game_id: Vec<u8>,
+    pub contrib_count: Vec<u8>,
+    pub contrib_yield: Vec<u8>,
+    pub total_true_points: Vec<u8>,
+    pub total_softcore_points: Vec<u8>,
+    pub total_points: Vec<u8>,
+    pub permissions: Vec<u8>,
+    pub untracked: Vec<u8>,
+    pub id: Vec<u8>,
+    pub user_wall_active: Vec<u8>,
+    pub motto: Vec<u8>,
+    pub rank: Vec<u8>,
+    pub total_ranked: Vec<u8>,
+    pub points: Vec<u8>,
+    pub user_pic: Vec<u8>,
+    pub status: Vec<u8>,
+    pub recently_played: Vec<RecentGame>,
+    pub awarded: Vec<(Vec<u8>, Award)>,
+    pub recent_achievements: Vec<(Vec<u8>, Vec<RecentAchievement>)>,
+}
+
+pub fn parse_summary(json: &[u8]) -> Option<Summary> {
+    let document = Json::parse(json).ok()?;
+    let doc = View::root(&document);
+    let recently_played = children(doc.get("RecentlyPlayed"))
+        .into_iter()
+        .map(|recent| RecentGame {
+            game_id: loose_text(recent.get("GameID")),
+            console_id: loose_text(recent.get("ConsoleID")),
+            console_name: loose_text(recent.get("ConsoleName")),
+            title: loose_text(recent.get("Title")),
+            image_icon: loose_text(recent.get("ImageIcon")),
+            last_played: loose_text(recent.get("LastPlayed")),
+            my_vote: loose_text(recent.get("MyVote")),
+        })
+        .collect();
+    let awarded = children(doc.get("Awarded"))
+        .into_iter()
+        .map(|recent| {
+            (
+                recent.name().to_vec(),
+                Award {
+                    num_possible_achievements: loose_int(recent.get("NumPossibleAchievements")),
+                    possible_score: loose_int(recent.get("PossibleScore")),
+                    num_achieved: loose_int(recent.get("NumAchieved")),
+                    score_achieved: loose_int(recent.get("ScoreAchieved")),
+                    num_achieved_hardcore: loose_int(recent.get("NumAchievedHardcore")),
+                    score_achieved_hardcore: loose_int(recent.get("ScoreAchievedHardcore")),
+                },
+            )
+        })
+        .collect();
+    let recent_achievements = children(doc.get("RecentAchievements"))
+        .into_iter()
+        .map(|game| {
+            let achievements = children(game)
+                .into_iter()
+                .map(|recent| RecentAchievement {
+                    id: loose_text(recent.get("ID")),
+                    game_id: loose_text(recent.get("GameID")),
+                    game_title: loose_text(recent.get("GameTitle")),
+                    description: loose_text(recent.get("Description")),
+                    points: loose_text(recent.get("Points")),
+                    badge_name: loose_text(recent.get("BadgeName")),
+                    is_awarded: loose_text(recent.get("IsAwarded")),
+                    date_awarded: loose_text(recent.get("DateAwarded")),
+                    hardcore_achieved: loose_text(recent.get("HardcoreAchieved")),
+                })
+                .collect();
+            (game.name().to_vec(), achievements)
+        })
+        .collect();
+    Some(Summary {
+        recently_played_count: loose_int(doc.get("RecentlyPlayedCount")),
+        member_since: loose_text(doc.get("MemberSince")),
+        rich_presence_msg: loose_text(doc.get("RichPresenceMsg")),
+        last_game_id: loose_text(doc.get("LastGameID")),
+        contrib_count: loose_text(doc.get("ContribCount")),
+        contrib_yield: loose_text(doc.get("ContribYield")),
+        total_true_points: loose_text(doc.get("TotalTruePoints")),
+        total_softcore_points: loose_text(doc.get("TotalSoftcorePoints")),
+        total_points: loose_text(doc.get("TotalPoints")),
+        permissions: loose_text(doc.get("Permissions")),
+        untracked: loose_text(doc.get("Untracked")),
+        id: loose_text(doc.get("ID")),
+        user_wall_active: loose_text(doc.get("UserWallActive")),
+        motto: loose_text(doc.get("Motto")),
+        rank: loose_text(doc.get("Rank")),
+        total_ranked: loose_text(doc.get("TotalRanked")),
+        points: loose_text(doc.get("Points")),
+        user_pic: loose_text(doc.get("UserPic")),
+        status: loose_text(doc.get("Status")),
+        recently_played,
+        awarded,
+        recent_achievements,
+    })
+}
+
+pub struct Rank {
+    pub score: i32,
+    pub softcore_score: i32,
+    pub rank: Vec<u8>,
+    pub total_ranked: i32,
+}
+
+pub fn parse_rank(json: &[u8]) -> Option<Rank> {
+    let document = Json::parse(json).ok()?;
+    let doc = View::root(&document);
+    Some(Rank {
+        score: loose_int(doc.get("Score")),
+        softcore_score: loose_int(doc.get("SoftcoreScore")),
+        rank: loose_text(doc.get("Rank")),
+        total_ranked: loose_int(doc.get("TotalRanked")),
+    })
+}
+
+/// True when the account is right; the text is the token or why it is refused.
+pub fn parse_login(json: &[u8], fallback: &[u8]) -> (bool, Vec<u8>) {
+    let Ok(document) = Json::parse(json) else {
+        return (false, b"Unable to parse response".to_vec());
+    };
+    let doc = View::root(&document);
+    let success = doc.get("Success");
+    if !success.exists() {
+        return (false, b"Unable to parse response".to_vec());
+    }
+    if success.is_true() {
+        let token = doc.get("Token");
+        (
+            true,
+            if token.is_text() {
+                token.text().to_vec()
+            } else {
+                fallback.to_vec()
+            },
+        )
+    } else {
+        let error = doc.get("Error");
+        (
+            false,
+            if error.is_text() {
+                error.text().to_vec()
+            } else {
+                fallback.to_vec()
+            },
+        )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_game_sorts_its_achievements() {
+        let game = parse_game(br#"{"ID":"7","Title":"Sonic","Achievements":{"1":{"ID":"a","DisplayOrder":2},"2":{"ID":"b","DisplayOrder":1,"DateEarned":"2024"},"3":{"ID":"c","DisplayOrder":0,"DateEarned":"2024","DateEarnedHardcore":"2024"}}}"#).unwrap();
+        assert_eq!(game.id, 7);
+        assert_eq!(game.title, b"Sonic");
+        let ids: Vec<_> = game.achievements.iter().map(|a| a.id.as_slice()).collect();
+        assert_eq!(ids, [b"c"[..].as_ref(), b"b", b"a"]);
+        assert!(parse_game(b"{").is_none());
+    }
+
+    #[test]
+    fn a_summary_reads_its_maps() {
+        let summary = parse_summary(br#"{"RecentlyPlayedCount":"2","RecentlyPlayed":[{"Title":"A"}],"Awarded":{"10":{"ScoreAchieved":"5"}},"RecentAchievements":{"10":{"x":{"ID":7}}}}"#).unwrap();
+        assert_eq!(summary.recently_played_count, 2);
+        assert_eq!(summary.recently_played[0].title, b"A");
+        assert_eq!(summary.awarded[0].0, b"10");
+        assert_eq!(summary.awarded[0].1.score_achieved, 5);
+        assert_eq!(summary.recent_achievements[0].1[0].id, b"7");
+    }
+
+    #[test]
+    fn rank_and_login() {
+        let rank =
+            parse_rank(br#"{"Score":"10","SoftcoreScore":2,"Rank":"3","TotalRanked":4}"#).unwrap();
+        assert_eq!(
+            (
+                rank.score,
+                rank.softcore_score,
+                rank.rank.as_slice(),
+                rank.total_ranked
+            ),
+            (10, 2, b"3".as_slice(), 4)
+        );
+        assert_eq!(
+            parse_login(br#"{"Success":true,"Token":"abc"}"#, b"old"),
+            (true, b"abc".to_vec())
+        );
+        assert_eq!(
+            parse_login(br#"{"Success":false,"Error":"bad"}"#, b"old"),
+            (false, b"bad".to_vec())
+        );
+        assert_eq!(
+            parse_login(br#"{"Success":true}"#, b"old"),
+            (true, b"old".to_vec())
+        );
+        assert_eq!(
+            parse_login(b"{}", b"old"),
+            (false, b"Unable to parse response".to_vec())
+        );
+    }
+}
