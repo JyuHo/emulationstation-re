@@ -178,6 +178,7 @@ pub mod release;
 pub mod render_demo;
 pub mod replace;
 pub mod resource_manager;
+pub mod retro_achievements;
 pub mod rom_folders;
 pub mod romm;
 pub mod romm_bios;

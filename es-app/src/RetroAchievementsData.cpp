@@ -1,29 +1,50 @@
 #include "RetroAchievementsData.h"
 
+// What the answers of RetroAchievements say, without any request, so that the unit tests can run it.
+// The JSON documents are read in Rust (retro_achievements.rs): this file only copies the fields the
+// API gave into the model structures. A field that is missing or has a wrong type is empty, and an
+// answer that cannot be read gives false.
+
 #include "es_rust.h"
-#include "utils/JsonDocument.h"
-#include "utils/JsonLoose.h"
 #include "utils/RustText.h"
 
-#include <algorithm>
-
-using Utils::Json::looseInt;
-using Utils::Json::looseText;
-using Utils::Json::Value;
+using Utils::RustText::append;
 using Utils::RustText::view;
 
 namespace
 {
-	// Earned achievements first, hardcore before softcore, then the display order of the game.
-	bool sortAchievements(const Achievement& sys1, const Achievement& sys2)
+	std::string gameText(const EsRaGame* game, EsRaGameText field)
 	{
-		if (sys1.DateEarned.empty() != sys2.DateEarned.empty())
-			return !sys1.DateEarned.empty() && sys2.DateEarned.empty();
+		std::string text;
+		es_ra_game_text(game, field, &text, append);
+		return text;
+	}
 
-		if (sys1.DateEarnedHardcore.empty() != sys2.DateEarnedHardcore.empty())
-			return !sys1.DateEarnedHardcore.empty() && sys2.DateEarnedHardcore.empty();
+	std::string achievementText(const EsRaGame* game, size_t index, EsRaAchievementText field)
+	{
+		std::string text;
+		es_ra_game_achievement_text(game, index, field, &text, append);
+		return text;
+	}
 
-		return sys1.DisplayOrder < sys2.DisplayOrder;
+	Achievement readAchievement(const EsRaGame* game, size_t index)
+	{
+		Achievement item;
+		item.ID = achievementText(game, index, ES_RA_ACHIEVEMENT_ID);
+		item.NumAwarded = achievementText(game, index, ES_RA_ACHIEVEMENT_NUM_AWARDED);
+		item.NumAwardedHardcore = achievementText(game, index, ES_RA_ACHIEVEMENT_NUM_AWARDED_HARDCORE);
+		item.Title = achievementText(game, index, ES_RA_ACHIEVEMENT_TITLE);
+		item.Description = achievementText(game, index, ES_RA_ACHIEVEMENT_DESCRIPTION);
+		item.Points = achievementText(game, index, ES_RA_ACHIEVEMENT_POINTS);
+		item.TrueRatio = achievementText(game, index, ES_RA_ACHIEVEMENT_TRUE_RATIO);
+		item.Author = achievementText(game, index, ES_RA_ACHIEVEMENT_AUTHOR);
+		item.DateModified = achievementText(game, index, ES_RA_ACHIEVEMENT_DATE_MODIFIED);
+		item.DateCreated = achievementText(game, index, ES_RA_ACHIEVEMENT_DATE_CREATED);
+		item.BadgeName = achievementText(game, index, ES_RA_ACHIEVEMENT_BADGE_NAME);
+		item.DisplayOrder = es_ra_game_achievement_display_order(game, index);
+		item.DateEarned = achievementText(game, index, ES_RA_ACHIEVEMENT_DATE_EARNED);
+		item.DateEarnedHardcore = achievementText(game, index, ES_RA_ACHIEVEMENT_DATE_EARNED_HARDCORE);
+		return item;
 	}
 
 	void addHash(void* out, int32_t game, EsText hash) noexcept
@@ -32,158 +53,68 @@ namespace
 	}
 }   // namespace
 
+// Earned achievements first, hardcore before softcore, then the display order of the game.
 bool RetroAchievementsData::parseGame(const std::string& json, GameInfoAndUserProgress& ret)
 {
-	Utils::Json::Document document;
-	if (!document.parse(json))
+	EsRaGame* game = es_ra_game_parse(view(json));
+	if (game == nullptr)
 		return false;
 
-	const Value doc = document.root();
-	ret.ID = looseInt(doc["ID"]);
-	ret.Title = looseText(doc["Title"]);
-	ret.ConsoleID = looseInt(doc["ConsoleID"]);
-	ret.ForumTopicID = looseInt(doc["ForumTopicID"]);
-	ret.Flags = looseInt(doc["Flags"]);
-	ret.ImageIcon = looseText(doc["ImageIcon"]);
-	ret.ImageTitle = looseText(doc["ImageTitle"]);
-	ret.ImageIngame = looseText(doc["ImageIngame"]);
-	ret.ImageBoxArt = looseText(doc["ImageBoxArt"]);
-	ret.Publisher = looseText(doc["Publisher"]);
-	ret.Developer = looseText(doc["Developer"]);
-	ret.Genre = looseText(doc["Genre"]);
-	ret.Released = looseText(doc["Released"]);
-	ret.ConsoleName = looseText(doc["ConsoleName"]);
-	ret.NumDistinctPlayersCasual = looseText(doc["NumDistinctPlayersCasual"]);
-	ret.NumDistinctPlayersHardcore = looseText(doc["NumDistinctPlayersHardcore"]);
-	ret.NumAchievements = looseInt(doc["NumAchievements"]);
-	ret.NumAwardedToUser = looseInt(doc["NumAwardedToUser"]);
-	ret.NumAwardedToUserHardcore = looseInt(doc["NumAwardedToUserHardcore"]);
-	ret.UserCompletion = looseText(doc["UserCompletion"]);
-	ret.UserCompletionHardcore = looseText(doc["UserCompletionHardcore"]);
+	ret.ID = es_ra_game_int(game, ES_RA_GAME_ID);
+	ret.Title = gameText(game, ES_RA_GAME_TITLE);
+	ret.ConsoleID = es_ra_game_int(game, ES_RA_GAME_CONSOLE_ID);
+	ret.ForumTopicID = es_ra_game_int(game, ES_RA_GAME_FORUM_TOPIC_ID);
+	ret.Flags = es_ra_game_int(game, ES_RA_GAME_FLAGS);
+	ret.ImageIcon = gameText(game, ES_RA_GAME_IMAGE_ICON);
+	ret.ImageTitle = gameText(game, ES_RA_GAME_IMAGE_TITLE);
+	ret.ImageIngame = gameText(game, ES_RA_GAME_IMAGE_INGAME);
+	ret.ImageBoxArt = gameText(game, ES_RA_GAME_IMAGE_BOX_ART);
+	ret.Publisher = gameText(game, ES_RA_GAME_PUBLISHER);
+	ret.Developer = gameText(game, ES_RA_GAME_DEVELOPER);
+	ret.Genre = gameText(game, ES_RA_GAME_GENRE);
+	ret.Released = gameText(game, ES_RA_GAME_RELEASED);
+	ret.ConsoleName = gameText(game, ES_RA_GAME_CONSOLE_NAME);
+	ret.NumDistinctPlayersCasual = gameText(game, ES_RA_GAME_NUM_DISTINCT_PLAYERS_CASUAL);
+	ret.NumDistinctPlayersHardcore = gameText(game, ES_RA_GAME_NUM_DISTINCT_PLAYERS_HARDCORE);
+	ret.NumAchievements = es_ra_game_int(game, ES_RA_GAME_NUM_ACHIEVEMENTS);
+	ret.NumAwardedToUser = es_ra_game_int(game, ES_RA_GAME_NUM_AWARDED_TO_USER);
+	ret.NumAwardedToUserHardcore = es_ra_game_int(game, ES_RA_GAME_NUM_AWARDED_TO_USER_HARDCORE);
+	ret.UserCompletion = gameText(game, ES_RA_GAME_USER_COMPLETION);
+	ret.UserCompletionHardcore = gameText(game, ES_RA_GAME_USER_COMPLETION_HARDCORE);
 
-	for (const Value& recent : doc["Achievements"].children())
-	{
-		Achievement item;
-		item.ID = looseText(recent["ID"]);
-		item.NumAwarded = looseText(recent["NumAwarded"]);
-		item.NumAwardedHardcore = looseText(recent["NumAwardedHardcore"]);
-		item.Title = looseText(recent["Title"]);
-		item.Description = looseText(recent["Description"]);
-		item.Points = looseText(recent["Points"]);
-		item.TrueRatio = looseText(recent["TrueRatio"]);
-		item.Author = looseText(recent["Author"]);
-		item.DateModified = looseText(recent["DateModified"]);
-		item.DateCreated = looseText(recent["DateCreated"]);
-		item.BadgeName = looseText(recent["BadgeName"]);
-		item.DisplayOrder = looseInt(recent["DisplayOrder"]);
-		item.DateEarned = looseText(recent["DateEarned"]);
-		item.DateEarnedHardcore = looseText(recent["DateEarnedHardcore"]);
+	ret.Achievements.clear();
+	const size_t count = es_ra_game_achievements_count(game);
+	ret.Achievements.reserve(count);
+	for (size_t i = 0; i < count; ++i)
+		ret.Achievements.push_back(readAchievement(game, i));
 
-		ret.Achievements.push_back(item);
-	}
-
-	std::sort(ret.Achievements.begin(), ret.Achievements.end(), sortAchievements);
+	es_ra_game_free(game);
 	return true;
 }
 
-bool RetroAchievementsData::parseSummary(const std::string& json, UserSummary& ret)
-{
-	Utils::Json::Document document;
-	if (!document.parse(json))
-		return false;
-
-	const Value doc = document.root();
-	ret.RecentlyPlayedCount = looseInt(doc["RecentlyPlayedCount"]);
-	ret.MemberSince = looseText(doc["MemberSince"]);
-	ret.RichPresenceMsg = looseText(doc["RichPresenceMsg"]);
-	ret.LastGameID = looseText(doc["LastGameID"]);
-	ret.ContribCount = looseText(doc["ContribCount"]);
-	ret.ContribYield = looseText(doc["ContribYield"]);
-	ret.TotalTruePoints = looseText(doc["TotalTruePoints"]);
-	ret.TotalSoftcorePoints = looseText(doc["TotalSoftcorePoints"]);
-	ret.TotalPoints = looseText(doc["TotalPoints"]);
-	ret.Permissions = looseText(doc["Permissions"]);
-	ret.Untracked = looseText(doc["Untracked"]);
-	ret.ID = looseText(doc["ID"]);
-	ret.UserWallActive = looseText(doc["UserWallActive"]);
-	ret.Motto = looseText(doc["Motto"]);
-	ret.Rank = looseText(doc["Rank"]);
-	ret.TotalRanked = looseText(doc["TotalRanked"]);
-	ret.Points = looseText(doc["Points"]);
-	ret.UserPic = looseText(doc["UserPic"]);
-	ret.Status = looseText(doc["Status"]);
-
-	for (const Value& recent : doc["RecentlyPlayed"].children())
-	{
-		RecentGame item;
-		item.GameID = looseText(recent["GameID"]);
-		item.ConsoleID = looseText(recent["ConsoleID"]);
-		item.ConsoleName = looseText(recent["ConsoleName"]);
-		item.Title = looseText(recent["Title"]);
-		item.ImageIcon = looseText(recent["ImageIcon"]);
-		item.LastPlayed = looseText(recent["LastPlayed"]);
-		item.MyVote = looseText(recent["MyVote"]);
-		ret.RecentlyPlayed.push_back(item);
-	}
-
-	for (const Value& recent : doc["Awarded"].children())
-	{
-		Award item;
-		item.NumPossibleAchievements = looseInt(recent["NumPossibleAchievements"]);
-		item.PossibleScore = looseInt(recent["PossibleScore"]);
-		item.NumAchieved = looseInt(recent["NumAchieved"]);
-		item.ScoreAchieved = looseInt(recent["ScoreAchieved"]);
-		item.NumAchievedHardcore = looseInt(recent["NumAchievedHardcore"]);
-		item.ScoreAchievedHardcore = looseInt(recent["ScoreAchievedHardcore"]);
-		ret.Awarded[recent.name()] = item;
-	}
-
-	for (const Value& game : doc["RecentAchievements"].children())
-	{
-		for (const Value& recent : game.children())
-		{
-			RecentAchievement item;
-			item.ID = looseText(recent["ID"]);
-			item.GameID = looseText(recent["GameID"]);
-			item.GameTitle = looseText(recent["GameTitle"]);
-			item.Description = looseText(recent["Description"]);
-			item.Points = looseText(recent["Points"]);
-			item.BadgeName = looseText(recent["BadgeName"]);
-			item.IsAwarded = looseText(recent["IsAwarded"]);
-			item.DateAwarded = looseText(recent["DateAwarded"]);
-			item.HardcoreAchieved = looseText(recent["HardcoreAchieved"]);
-			ret.RecentAchievements[game.name()].push_back(item);
-		}
-	}
-
-	return true;
-}
-
+// The score and rank pair of the player.
 bool RetroAchievementsData::parseRank(const std::string& json, UserRankAndScore& ret)
 {
-	Utils::Json::Document document;
-	if (!document.parse(json))
+	int32_t score = 0;
+	int32_t softcoreScore = 0;
+	int32_t totalRanked = 0;
+	std::string rank;
+	if (!es_ra_rank_parse(view(json), &score, &softcoreScore, &totalRanked, &rank, append))
 		return false;
 
-	const Value doc = document.root();
-	ret.Score = looseInt(doc["Score"]);
-	ret.SoftcoreScore = looseInt(doc["SoftcoreScore"]);
-	ret.Rank = looseText(doc["Rank"]);
-	ret.TotalRanked = looseInt(doc["TotalRanked"]);
+	ret.Score = score;
+	ret.SoftcoreScore = softcoreScore;
+	ret.Rank = rank;
+	ret.TotalRanked = totalRanked;
 	return true;
 }
 
+// True when the account is right. Gives its token, else why it is refused.
 bool RetroAchievementsData::parseLogin(const std::string& json, std::string& tokenOrError)
 {
-	Utils::Json::Document doc;
-	if (!doc.parse(json) || !doc.root()["Success"].exists())
-	{
-		tokenOrError = "Unable to parse response";
-		return false;
-	}
-
-	const bool isRight = doc.root()["Success"].boolean();
-	tokenOrError = doc.root()[isRight ? "Token" : "Error"].text(tokenOrError);
+	std::string result;
+	const bool isRight = es_ra_login_parse(view(json), view(tokenOrError), &result, append);
+	tokenOrError = std::move(result);
 	return isRight;
 }
 
