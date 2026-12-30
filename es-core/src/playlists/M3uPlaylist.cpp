@@ -2,6 +2,8 @@
 #include "utils/StringUtil.h"
 #include "utils/FileSystemUtil.h"
 
+#include <algorithm>
+
 static std::random_device mRandomDevice;
 
 // Playlist backed by an M3U/M3U8 file. The constructor resolves every entry
@@ -38,7 +40,7 @@ M3uPlaylist::M3uPlaylist(const std::string& fileName)
 			{
 				int delay = atoi(file.substr(22).c_str());
 				if (delay > 0)
-					mDelay = delay;
+					mDelay = delay * 1000;
 			}
 
 			continue;
@@ -56,7 +58,7 @@ M3uPlaylist::M3uPlaylist(const std::string& fileName)
 	}
 
 	mPreviousIndex = -1;
-	mUniformDistribution = std::uniform_int_distribution<int>(0, mPaths.size() - 1);
+	mUniformDistribution = std::uniform_int_distribution<int>(0, std::max(0, static_cast<int>(mPaths.size()) - 1));
 	mUniformDistribution(mMt19937);
 }
 

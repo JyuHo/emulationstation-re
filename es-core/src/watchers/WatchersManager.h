@@ -5,6 +5,7 @@
 #include <mutex>
 #include <list>
 #include <chrono>
+#include <atomic>
 
 class WatchersManager;
 
@@ -81,9 +82,9 @@ private:
 
 	std::mutex										mThreadLock;
 	std::condition_variable							mEvent;
-	bool											mRunning;
-	bool											mPaused;
-	
+	std::atomic<bool> mRunning;
+	std::atomic<bool> mPaused;
+
 	std::thread*									mThread;
 
 	void run();

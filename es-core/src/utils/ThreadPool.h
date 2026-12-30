@@ -58,17 +58,20 @@ namespace Utils
 		void cancel() { mRunning = false; }
 		void stop();
 
-		bool isRunning() { return mRunning; }
+		bool isRunning()
+		{
+			return mRunning.load();
+		}
 
 	private:
-		bool mRunning;
-		bool mWaiting;
+	  std::atomic<bool> mRunning;
+	  std::atomic<bool> mWaiting;
 
-		struct WorkEntry
-		{
-			work_function   fn;
-			WorkItemPtr     item;
-		};
+	  struct WorkEntry
+	  {
+		  work_function fn;
+		  WorkItemPtr item;
+	  };
 
 		std::queue<WorkEntry> mWorkQueue;
 		std::atomic<size_t> mNumWork;
