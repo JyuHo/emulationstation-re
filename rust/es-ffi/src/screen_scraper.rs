@@ -3,7 +3,9 @@
 use crate::list::List;
 use crate::text::{sink, Append, Text, Texts};
 use es_utils::genre::Genres;
-use es_utils::screen_scraper::{games, thread_count, Problem, Search};
+use es_utils::screen_scraper::{
+    games, thread_count, wanted_medias, MediaSettings as ScraperMediaSettings, Problem, Search,
+};
 use std::ffi::c_void;
 
 #[repr(C)]
@@ -121,4 +123,54 @@ pub unsafe extern "C" fn es_screen_scraper_games(
 pub unsafe extern "C" fn es_screen_scraper_threads(xml: Text) -> i32 {
     // SAFETY: guaranteed by the caller
     thread_count(unsafe { xml.get() })
+}
+
+#[repr(C)]
+pub struct MediaSettings {
+    image_source: Text,
+    thumb_source: Text,
+    logo_source: Text,
+    scrape_videos: bool,
+    scrape_fanart: bool,
+    scrape_box_back: bool,
+    scrape_manual: bool,
+    scrape_map: bool,
+    scrape_title_shot: bool,
+    scrape_bezel: bool,
+}
+
+/// The texts are only valid during the call. `id` is a MetaDataId.
+///
+/// # Safety
+/// The settings are valid and `add` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_screen_scraper_medias(
+    settings: &MediaSettings,
+    out: *mut c_void,
+    add: unsafe extern "C" fn(out: *mut c_void, id: u8, source: Text),
+) {
+    // SAFETY: guaranteed by the caller
+    let (image_source, thumb_source, logo_source) = unsafe {
+        (
+            settings.image_source.get(),
+            settings.thumb_source.get(),
+            settings.logo_source.get(),
+        )
+    };
+    let settings = ScraperMediaSettings {
+        image_source,
+        thumb_source,
+        logo_source,
+        scrape_videos: settings.scrape_videos,
+        scrape_fanart: settings.scrape_fanart,
+        scrape_box_back: settings.scrape_box_back,
+        scrape_manual: settings.scrape_manual,
+        scrape_map: settings.scrape_map,
+        scrape_title_shot: settings.scrape_title_shot,
+        scrape_bezel: settings.scrape_bezel,
+    };
+    for media in wanted_medias(&settings) {
+        // SAFETY: guaranteed by the caller; `add` copies the text
+        unsafe { add(out, media.id as u8, media.source.into()) }
+    }
 }
