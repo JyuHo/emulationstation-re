@@ -15,8 +15,13 @@
 #include "Settings.h"
 #include "SystemData.h"
 #include "utils/TimeUtil.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "Genres.h"
+#include "es_rust.h"
+
+using Utils::RustText::text;
+using Utils::RustText::view;
 
 using namespace PlatformIds;
 
@@ -69,6 +74,12 @@ const std::set<Scraper::ScraperMediaSource>& ArcadeDBScraper::getSupportedMedias
 
 namespace
 {
+	void addArcadeDbMedia(void* out, uint8_t id, EsText url, EsText format) noexcept
+	{
+		ScraperSearchResult& result = *static_cast<ScraperSearchResult*>(out);
+		result.urls[static_cast<MetaDataId>(id)] = ScraperSearchItem(text(url), text(format));
+	}
+
 	void processGame(const ArcadeDB::Game& game, std::vector<ScraperSearchResult>& results)
 	{
 		ScraperSearchResult result("ArcadeDB");
@@ -89,37 +100,19 @@ namespace
 		result.mdl.set(MetaDataId::Rating, "-1");
 
 		// Process medias
-		auto art = ArcadeDB::findMedia(game, Settings::getInstance()->getString("ScrapperImageSrc"));
-		if (!art.empty())
-			result.urls[MetaDataId::Image] = ScraperSearchItem(art, ".png");
-
-		if (!Settings::getInstance()->getString("ScrapperThumbSrc").empty() && Settings::getInstance()->getString("ScrapperThumbSrc") != Settings::getInstance()->getString("ScrapperImageSrc"))
-		{
-			auto art = ArcadeDB::findMedia(game, Settings::getInstance()->getString("ScrapperThumbSrc"));
-			if (!art.empty())
-				result.urls[MetaDataId::Thumbnail] = ScraperSearchItem(art, ".png");
-		}
-
-		if (!Settings::getInstance()->getString("ScrapperLogoSrc").empty())
-		{
-			auto art = ArcadeDB::findMedia(game, Settings::getInstance()->getString("ScrapperLogoSrc"));
-			if (!art.empty())
-				result.urls[MetaDataId::Marquee] = ScraperSearchItem(art, ".png");
-		}
-
-		if (Settings::getInstance()->getBool("ScrapeTitleShot"))
-		{
-			auto art = ArcadeDB::findMedia(game, "sstitle");
-			if (!art.empty())
-				result.urls[MetaDataId::TitleShot] = ScraperSearchItem(art, ".png");
-		}
-
-		if (Settings::getInstance()->getBool("ScrapeVideos"))
-		{
-			auto art = ArcadeDB::findMedia(game, "video");
-			if (!art.empty())
-				result.urls[MetaDataId::Video] = ScraperSearchItem(art);
-		}
+		auto settings = Settings::getInstance();
+		const std::string imageSource = settings->getString("ScrapperImageSrc");
+		const EsArcadeDbMediaSettings choices = {
+			view(imageSource),
+			view(settings->getString("ScrapperThumbSrc")),
+			view(settings->getString("ScrapperLogoSrc")),
+			settings->getBool("ScrapeTitleShot"),
+			settings->getBool("ScrapeVideos"),
+		};
+		EsText medias[5];
+		for (size_t i = 0; i < 5; ++i)
+			medias[i] = view(game.medias[i]);
+		es_arcade_db_result_media(medias, 5, &choices, &result, addArcadeDbMedia);
 
 		results.push_back(result);
 	}

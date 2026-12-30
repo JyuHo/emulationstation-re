@@ -44,6 +44,7 @@
 #include "es_rust_table.h"
 #include "es_rust_sound.h"
 #include "es_rust_text.h"
+#include "es_rust_text_to_speech.h"
 #include "es_rust_theme.h"
 #include "es_rust_theme_files.h"
 #include "es_rust_tunnel.h"
@@ -54,6 +55,7 @@
 #include "es_rust_small_lists.h"
 #include "es_rust_scraper.h"
 #include "es_rust_scraper_search.h"
+#include "es_rust_scripting.h"
 #include "es_rust_theme_page.h"
 #include "es_rust_typing.h"
 #include "es_rust_tile.h"
@@ -820,6 +822,17 @@ extern "C"
 	// 0: right, 1: cannot be read ("append" receives why), 2: too old, 3: no games
 	uint8_t es_arcade_db_check(EsText json, void* error, EsAppend append);
 	void es_arcade_db_games(EsText json, bool prefersShortNames, void* out, EsAddArcadeDbGame add);
+
+	struct EsArcadeDbMediaSettings
+	{
+		EsText imageSource;
+		EsText thumbSource;
+		EsText logoSource;
+		bool scrapeTitleShot;
+		bool scrapeVideos;
+	};
+	// "medias" are the 5 addresses of EsArcadeDbGame, "id" is a MetaDataId
+	void es_arcade_db_result_media(const EsText* medias, size_t count, const EsArcadeDbMediaSettings* settings, void* out, void (*add)(void* out, uint8_t id, EsText url, EsText format));
 
 	// The scraper of ScreenScraper. The texts are only valid during the call that gives the game
 	struct EsScreenScraperSearch

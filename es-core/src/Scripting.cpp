@@ -5,10 +5,14 @@
 #include "utils/StringUtil.h"
 #include "utils/VectorEx.h"
 #include "Paths.h"
+#include "es_rust.h"
+#include "utils/RustText.h"
 #include <thread>
-#include <set>
 #include <map>
 #include <mutex>
+
+using Utils::RustText::text;
+using Utils::RustText::view;
 
 using namespace Utils::Platform;
 
@@ -21,30 +25,8 @@ namespace Scripting
 
 	static void executeScript(const std::string& script, const std::string& eventName, const std::string& arg1, const std::string& arg2, const std::string& arg3)
 	{
-		std::string command = script;
-
-		if (script.find(" ") != std::string::npos)   // NOLINT
-			command = "\"" + script + "\"";
-
-		if (!eventName.empty())
-			command += " " + eventName;
-
-		for (auto arg : { arg1, arg2, arg3 })   // NOLINT
-		{
-			if (arg.empty())
-				break;
-
-			std::string data = arg;
-			if (Utils::String::startsWith(data, "\"") && Utils::String::endsWith(data, "\""))
-				data = Utils::String::replace(data.substr(1, data.size() - 2), "\"", "");
-
-			data = Utils::String::replace(data, "\"", "");
-
-			if (data.find(" ") != std::string::npos)   // NOLINT
-				command += " \"" + data + "\"";
-			else
-				command += " " + data;
-		}
+		std::string command;
+		es_script_command(view(script), view(eventName), view(arg1), view(arg2), view(arg3), &command, Utils::RustText::append);
 
 		LOG(LogDebug) << "  executing: " << script;
 
@@ -57,8 +39,6 @@ namespace Scripting
 		psi.stdoutFilename = "es_script_stdout.log";
 		psi.run();
 	}
-
-	static std::set<std::string> _supportedExtensions = { ".exe", ".cmd", ".bat", ".ps1", ".sh", ".py" };   // NOLINT
 
 	void fireEvent(const std::string& eventName, const std::string& arg1, const std::string& arg2, const std::string& arg3)
 	{
@@ -99,8 +79,7 @@ namespace Scripting
 				if (script.directory)
 					continue;
 
-				auto ext = Utils::String::toLower(Utils::FileSystem::getExtension(script.path));
-				if (_supportedExtensions.find(ext) == _supportedExtensions.cend())
+				if (!es_script_supported(view(script.path)))
 					continue;
 
 				executeScript(script.path, eventName, arg1, arg2, arg3);
