@@ -1,7 +1,10 @@
 //! What the scraper of `TheGamesDB` reads.
 
 use crate::text::{sink, Append, Text};
-use es_utils::games_db::{check, games, ids, images, refusal, Kind, Names, Problem};
+use es_utils::games_db::{
+    check, games, ids, images, refusal, result_media, Kind, MediaSettings as ScraperMediaSettings,
+    Names, Problem,
+};
 use std::ffi::c_void;
 
 #[no_mangle]
@@ -149,5 +152,65 @@ pub unsafe extern "C" fn es_games_db_images(
     for (kind, address) in images(unsafe { json.get() }, id) {
         // SAFETY: guaranteed by the caller; `add` copies the texts
         unsafe { add(out, kind[..].into(), address[..].into()) }
+    }
+}
+
+#[repr(C)]
+pub struct Media {
+    kind: Text,
+    url: Text,
+}
+
+#[repr(C)]
+pub struct MediaSettings {
+    image_source: Text,
+    thumb_source: Text,
+    logo_source: Text,
+    scrape_title_shot: bool,
+    scrape_fanart: bool,
+    scrape_box_back: bool,
+}
+
+/// # Safety
+/// The list, settings and output pointers are valid, and `add` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_games_db_result_media(
+    medias: *const Media,
+    count: usize,
+    settings: &MediaSettings,
+    out: *mut c_void,
+    add: unsafe extern "C" fn(out: *mut c_void, id: u8, url: Text),
+) {
+    // SAFETY: guaranteed by the caller
+    let medias = if count == 0 {
+        &[]
+    } else {
+        // SAFETY: the caller gives `count` entries
+        unsafe { std::slice::from_raw_parts(medias, count) }
+    };
+    let mut pairs = Vec::with_capacity(medias.len());
+    for media in medias {
+        // SAFETY: guaranteed by the caller
+        pairs.push(unsafe { (media.kind.get(), media.url.get()) });
+    }
+    // SAFETY: guaranteed by the caller
+    let (image_source, thumb_source, logo_source) = unsafe {
+        (
+            settings.image_source.get(),
+            settings.thumb_source.get(),
+            settings.logo_source.get(),
+        )
+    };
+    let settings = ScraperMediaSettings {
+        image_source,
+        thumb_source,
+        logo_source,
+        scrape_title_shot: settings.scrape_title_shot,
+        scrape_fanart: settings.scrape_fanart,
+        scrape_box_back: settings.scrape_box_back,
+    };
+    for (id, url) in result_media(&pairs, &settings) {
+        // SAFETY: guaranteed by the caller; `add` copies the text
+        unsafe { add(out, id as u8, url[..].into()) }
     }
 }
