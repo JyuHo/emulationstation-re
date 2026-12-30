@@ -1,5 +1,8 @@
 #include "guis/GuiMenuInternal.h"
 
+#include "es_rust.h"
+#include "utils/RustText.h"
+
 // System region settings: language, keyboard layout and variant.
 //
 // The language list follows the order of the translation files and keeps right-to-left labels
@@ -18,50 +21,20 @@ void GuiMenuPages::addSystemLanguageOptions(GuiSettings* s)
 	std::string language = SystemConf::getInstance()->get("system.language");
 	language_choice->add(_("AUTOMATIC"), "", language.empty());
 
-	if (EsLocale::isRTL())
+	for (size_t i = 0; i < es_language_count(); ++i)
 	{
-		language_choice->add("العربية", "ar_YE", language == "ar_YE");
+		EsText code;
+		EsText label;
+		bool isRtl = false;
+		if (!es_language_at(i, &code, &label, &isRtl))
+			continue;
+
+		std::string value = Utils::RustText::text(code);
+		std::string text = Utils::RustText::text(label);
+		if (isRtl && !EsLocale::isRTL())
+			text = Font::processRTLText(text);
+		language_choice->add(text, value, es_language_selected(code, Utils::RustText::view(language)));
 	}
-	else
-	{
-		// force rtl processing
-		language_choice->add(Font::processRTLText("العربية"), "ar_YE", language == "ar_YE");
-	}
-	language_choice->add("CATALÀ", "ca_ES", language == "ca_ES");
-	language_choice->add("ČEŠTINA", "cs_CZ", language == "cs_CZ");
-	language_choice->add("CYMRAEG", "cy_GB", language == "cy_GB");
-	language_choice->add("DEUTSCH", "de_DE", language == "de_DE");
-	language_choice->add("ΕΛΛΗΝΙΚΆ", "el_GR", language == "el_GR");
-	language_choice->add("ENGLISH (US)", "en_US", language == "en_US" || language == "en");
-	language_choice->add("ENGLISH (UK)", "en_GB", language == "en_GB");
-	language_choice->add("ESPAÑOL", "es_ES", language == "es_ES" || language == "es");
-	language_choice->add("ESPAÑOL MEXICANO", "es_MX", language == "es_MX");
-	language_choice->add("EUSKARA", "eu_ES", language == "eu_ES");
-	language_choice->add("SUOMI", "fi_FI", language == "fi_FI");
-	language_choice->add("FRANÇAIS", "fr_FR", language == "fr_FR" || language == "fr");
-	language_choice->add("GALEGO", "gl_ES", language == "gl_ES");
-	language_choice->add(Font::processRTLText("עברית"), "he_IL", language == "he_IL");
-	language_choice->add("MAGYAR", "hu_HU", language == "hu_HU");
-	language_choice->add("BAHASA INDONESIA", "id_ID", language == "id_ID");
-	language_choice->add("ITALIANO", "it_IT", language == "it_IT");
-	language_choice->add("日本語", "ja_JP", language == "ja_JP");
-	language_choice->add("한국어", "ko_KR", language == "ko_KR" || language == "ko");
-	language_choice->add("NORSK BOKMÅL", "nb_NO", language == "nb_NO");
-	language_choice->add("NEDERLANDS", "nl_NL", language == "nl_NL");
-	language_choice->add("NORSK NYNORSK", "nn_NO", language == "nn_NO");
-	language_choice->add("OCCITAN", "oc_FR", language == "oc_FR");
-	language_choice->add("POLSKI", "pl_PL", language == "pl_PL");
-	language_choice->add("PORTUGUÊS BRASILEIRO", "pt_BR", language == "pt_BR");
-	language_choice->add("PORTUGUÊS", "pt_PT", language == "pt_PT");
-	language_choice->add("ROMÂNĂ", "ro_RO", language == "ro_RO");
-	language_choice->add("РУССКИЙ", "ru_RU", language == "ru_RU");
-	language_choice->add("SLOVENČINA", "sk_SK", language == "sk_SK");
-	language_choice->add("SVENSKA", "sv_SE", language == "sv_SE");
-	language_choice->add("TÜRKÇE", "tr_TR", language == "tr_TR");
-	language_choice->add("УКРАЇНСЬКА", "uk_UA", language == "uk_UA");
-	language_choice->add("TIẾNG VIỆT", "vi_VN", language == "vi_VN");
-	language_choice->add("简体中文", "zh_CN", language == "zh_CN");
-	language_choice->add("正體中文", "zh_TW", language == "zh_TW");
 
 	s->addWithLabel(_("LANGUAGE (REGION)"), language_choice);
 	s->addSaveFunc([language_choice, language, s]

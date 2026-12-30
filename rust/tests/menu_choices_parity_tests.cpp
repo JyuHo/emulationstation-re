@@ -77,6 +77,71 @@ namespace
 		check(text(es_sound_id(view(line))) == tokens[0], "identifier of the sound device " + line);
 	}
 
+	void checkLanguages()
+	{
+		static const std::string expected[][2] = {
+			{ "ar_YE", "العربية" },
+			{ "ca_ES", "CATALÀ" },
+			{ "cs_CZ", "ČEŠTINA" },
+			{ "cy_GB", "CYMRAEG" },
+			{ "de_DE", "DEUTSCH" },
+			{ "el_GR", "ΕΛΛΗΝΙΚΆ" },
+			{ "en_US", "ENGLISH (US)" },
+			{ "en_GB", "ENGLISH (UK)" },
+			{ "es_ES", "ESPAÑOL" },
+			{ "es_MX", "ESPAÑOL MEXICANO" },
+			{ "eu_ES", "EUSKARA" },
+			{ "fi_FI", "SUOMI" },
+			{ "fr_FR", "FRANÇAIS" },
+			{ "gl_ES", "GALEGO" },
+			{ "he_IL", "עברית" },
+			{ "hu_HU", "MAGYAR" },
+			{ "id_ID", "BAHASA INDONESIA" },
+			{ "it_IT", "ITALIANO" },
+			{ "ja_JP", "日本語" },
+			{ "ko_KR", "한국어" },
+			{ "nb_NO", "NORSK BOKMÅL" },
+			{ "nl_NL", "NEDERLANDS" },
+			{ "nn_NO", "NORSK NYNORSK" },
+			{ "oc_FR", "OCCITAN" },
+			{ "pl_PL", "POLSKI" },
+			{ "pt_BR", "PORTUGUÊS BRASILEIRO" },
+			{ "pt_PT", "PORTUGUÊS" },
+			{ "ro_RO", "ROMÂNĂ" },
+			{ "ru_RU", "РУССКИЙ" },
+			{ "sk_SK", "SLOVENČINA" },
+			{ "sv_SE", "SVENSKA" },
+			{ "tr_TR", "TÜRKÇE" },
+			{ "uk_UA", "УКРАЇНСЬКА" },
+			{ "vi_VN", "TIẾNG VIỆT" },
+			{ "zh_CN", "简体中文" },
+			{ "zh_TW", "正體中文" },
+		};
+		check(es_language_count() == std::size(expected), "language count");
+		for (size_t i = 0; i < es_language_count(); ++i)
+		{
+			EsText code{};
+			EsText label{};
+			bool isRtl = false;
+			check(es_language_at(i, &code, &label, &isRtl), "language at");
+			check(text(code) == expected[i][0], "language code " + expected[i][0]);
+			check(text(label) == expected[i][1], "language label " + expected[i][0]);
+			check(isRtl == (expected[i][0] == "ar_YE" || expected[i][0] == "he_IL"), "language direction " + expected[i][0]);
+		}
+		check(!es_language_at(std::size(expected), nullptr, nullptr, nullptr), "language past the end");
+
+		static const std::string currents[] = { "", "fr", "fr_FR", "en", "en_US", "en_GB", "es", "es_ES", "ko", "ko_KR", "de_DE" };
+		for (const auto& current : currents)
+			for (const auto& entry : expected)
+			{
+				const std::string& code = entry[0];
+				const bool oldSelected = current == code || (code == "en_US" && current == "en") ||
+				    (code == "es_ES" && current == "es") || (code == "fr_FR" && current == "fr") ||
+				    (code == "ko_KR" && current == "ko");
+				check(es_language_selected(view(code), view(current)) == oldSelected, "language selected " + code + " with " + current);
+			}
+	}
+
 	void checkLeftOut()
 	{
 		static const std::string names[] = { "ScreenScraper", "Steam", "IGDB", "zip", "7z", "nes" };
@@ -180,6 +245,7 @@ namespace
 
 int main()
 {
+	checkLanguages();
 	for (const auto& core : coreList)
 	{
 		checkCore(core.first);
