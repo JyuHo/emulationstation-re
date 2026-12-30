@@ -250,6 +250,7 @@ It needs SDL3 and SDL3_image with their headers, and an OpenGL driver. The CI do
 | Pages of RomM | the texts of the BIOS, saves and connection dialogs, the account and synchronization states, and the switches sorted and kept by their state (`romm_pages.rs`) | None |
 | Pages of Versus, the opponent, the ranking and the challenges | the order and actions of the games, the cursor, the texts of an opponent, its timer and connection, the moves and warnings of the ranking, the rows of the runs and rankings of a challenge and the visible rows, and the score of a match (`online_versus.rs`) | A page with no game keeps its cursor safe when it is moved |
 | Playlists of pictures and videos | the directives, paths and timing of `M3uPlaylist`, and the frames of `AnimatedGifPlaylist` (`playlist.rs`) | An empty playlist no longer builds a random range over no entry, and `#EXT-X-TARGETDURATION` seconds are kept as milliseconds |
+| Languages of the system settings | their order, labels and the aliases of their codes (`menu_choices.rs`) | None |
 
 `format` (C's `printf`), `join` and the other one-line functions of `Utils::String` stay in C++ until their callers move:
 calling Rust for them would only add work. The time zone (`localtime`, `mktime`) and the translated texts of

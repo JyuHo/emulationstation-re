@@ -15,6 +15,11 @@ extern "C"
 
 	void es_choices_left_out(EsTexts all, EsTexts kept, void* out, EsAppend append);   // those that are not kept, as "a;b"
 
+	// The languages of the system settings: 36 entries in the order of the translation files
+	size_t es_language_count();
+	bool es_language_at(size_t index, EsText* code, EsText* label, bool* isRtl);
+	bool es_language_selected(EsText code, EsText current);
+
 	// The page that indexes the games, for NetPlay, for the achievements, or both
 	struct EsIndexed
 	{
