@@ -73,6 +73,7 @@ extern "C"
 	{
 		Theme,
 		Program,
+		Bezel,
 	};
 	// The heights of the fonts
 	struct EsInstallSizes

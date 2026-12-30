@@ -208,6 +208,8 @@ pub enum Kind {
     Theme,
     /// Its logo is a square, and its place is there without one
     Program,
+    /// The rows of The Bezel Project: an icon, a name, details and a narrow end
+    Bezel,
 }
 
 /// The heights are the ones of the fonts then of the texts.
@@ -240,9 +242,17 @@ pub fn columns(kind: Kind, sizes: &Sizes) -> Columns {
     let width = sizes.window_width;
     let square = least_height(sizes) / width;
     let icon = 42.0 / width;
+    if kind == Kind::Bezel {
+        let text = 1.0 - icon - 0.015 - 0.002;
+        return Columns {
+            widths: [icon, 0.015, text, 0.002, 0.0],
+            picture_width: 0.0,
+            details_width: 0.0,
+        };
+    }
     let (picture, space, part) = match kind {
         Kind::Theme => ((square * 1.7777).min(0.24), 0.002, 1.0),
-        Kind::Program => (square.min(0.24), 0.01, 0.85),
+        Kind::Program | Kind::Bezel => (square.min(0.24), 0.01, 0.85),
     };
     let text = 1.0 - icon - 0.015 - space - picture;
     Columns {
@@ -263,13 +273,21 @@ pub struct Lines {
 
 /// Once the texts have their size.
 pub fn lines(kind: Kind, sizes: &Sizes, title: f32, details: f32) -> Lines {
+    if kind == Kind::Bezel {
+        let height = title * 1.1 + details;
+        return Lines {
+            height,
+            heights: [title / height, details / height, 0.0, 0.0],
+            picture_height: 0.0,
+        };
+    }
     let texts = title + details;
     // long details make the row taller
     let height = least_height(sizes).max(texts + sizes.details_font * 0.5);
     let space = (height - texts) / height / 2.0;
     let (below, picture) = match kind {
         Kind::Theme => (0.0, 0.85),
-        Kind::Program => (space, 0.75),
+        Kind::Program | Kind::Bezel => (space, 0.75),
     };
     Lines {
         height,
@@ -399,5 +417,30 @@ mod tests {
             let widths = columns(kind, &sizes).widths;
             assert!((widths.iter().sum::<f32>() - 1.0).abs() < 0.001);
         }
+    }
+
+    #[test]
+    fn a_bezel_row_keeps_its_old_places() {
+        let sizes = Sizes {
+            window_width: 1000.0,
+            screen_height: 1000.0,
+            title_font: 30.0,
+            details_font: 20.0,
+        };
+        let widths = columns(Kind::Bezel, &sizes).widths;
+        assert!((widths[0] - 0.042).abs() < 0.0001);
+        assert!((widths[1] - 0.015).abs() < 0.0001);
+        assert!((widths[2] - 0.941).abs() < 0.0001);
+        assert!((widths[3] - 0.002).abs() < 0.0001);
+        assert_eq!(widths[4], 0.0);
+
+        let row = lines(Kind::Bezel, &sizes, 30.0, 40.0);
+        assert!((row.height - 73.0).abs() < 0.001);
+        assert!((row.heights[0] - 30.0 / 73.0).abs() < 0.001);
+        assert!((row.heights[1] - 40.0 / 73.0).abs() < 0.001);
+        assert_eq!(
+            (row.heights[2], row.heights[3], row.picture_height),
+            (0.0, 0.0, 0.0)
+        );
     }
 }
