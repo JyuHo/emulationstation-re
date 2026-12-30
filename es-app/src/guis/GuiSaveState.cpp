@@ -8,6 +8,7 @@
 #include "SystemData.h"
 #include "FileData.h"
 #include "utils/StringUtil.h"
+#include "utils/RustText.h"
 #include "ApiSystem.h"
 #include "HelpStyle.h"
 #include "guis/GuiMsgBox.h"
@@ -22,60 +23,19 @@ static int slots = 6; // 5;
 static std::string themeOfTheGrid()
 {
 	const auto theme = ThemeData::getMenuTheme();
-	float cellProportion = 1.77;
-	float screenProportion = (float)Renderer::getScreenWidth() / (float)Renderer::getScreenHeight();
-
-	float sh = (float)Math::min(Renderer::getScreenHeight(), Renderer::getScreenWidth());
-	sh = (float)theme->TextSmall.font->getSize() / sh;
-
-	return "<theme defaultView=\"Tiles\">"
-	       "<formatVersion>7</formatVersion>"
-	       "<view name = \"grid\">"
-	       "<imagegrid name=\"gamegrid\">"
-	       "  <margin>0.01 0.02</margin>"
-	       "  <padding>0 0</padding>"
-	       "  <scrollDirection>horizontal</scrollDirection>"
-	       "  <autoLayout>" +
-	    std::to_string(slots * screenProportion / cellProportion) + " 1</autoLayout>"
-	                                                                "  <autoLayoutSelectedZoom>1</autoLayoutSelectedZoom>"
-	                                                                "  <animateSelection>false</animateSelection>"
-	                                                                "  <centerSelection>false</centerSelection>"
-	                                                                "</imagegrid>"
-	                                                                "<gridtile name=\"default\">"
-	                                                                "  <backgroundColor>FFFFFF00</backgroundColor>"
-	                                                                "  <padding>8 8</padding>"
-	                                                                "  <imageColor>FFFFFFFF</imageColor>"
-	                                                                "</gridtile>"
-	                                                                "<gridtile name=\"selected\">"
-	                                                                "  <backgroundColor>" +
-	    Utils::String::toHexString(theme->Text.selectorColor) + "</backgroundColor>"
-	                                                            "</gridtile>"
-	                                                            "<text name=\"gridtile\">"
-	                                                            "  <color>" +
-	    Utils::String::toHexString(theme->Text.color) + "</color>"
-	                                                    "  <backgroundColor>00000000</backgroundColor>"
-	                                                    "  <fontPath>" +
-	    theme->Text.font->getPath() + "</fontPath>"
-	                                  "  <fontSize>" +
-	    std::to_string(sh) + "</fontSize>"
-	                         "  <alignment>center</alignment>"
-	                         "  <singleLineScroll>false</singleLineScroll>"
-	                         "  <size>1 0.30</size>"
-	                         "</text>"
-	                         "<text name=\"gridtile:selected\">"
-	                         "  <color>" +
-	    Utils::String::toHexString(theme->Text.selectedColor) + "</color>"
-	                                                            "</text>"
-	                                                            "<image name=\"gridtile.image\">"
-	                                                            "  <linearSmooth>true</linearSmooth>"
-	                                                            "  <color>D0D0D0D0</color>"
-	                                                            "  <roundCorners>0.02</roundCorners>"
-	                                                            "</image>"
-	                                                            "<image name=\"gridtile.image:selected\">"
-	                                                            "  <color>FFFFFFFF</color>"
-	                                                            "</image>"
-	                                                            "</view>"
-	                                                            "</theme>";
+	const EsStateGridTheme settings = {
+		slots,
+		Renderer::getScreenWidth(),
+		Renderer::getScreenHeight(),
+		static_cast<float>(theme->TextSmall.font->getSize()),
+		Utils::RustText::view(theme->Text.font->getPath()),
+		theme->Text.selectorColor,
+		theme->Text.color,
+		theme->Text.selectedColor,
+	};
+	std::string themeXml;
+	es_state_grid_theme(&settings, &themeXml, Utils::RustText::append);
+	return themeXml;
 }
 
 GuiSaveState::GuiSaveState(Window* window, FileData* game, const std::function<void(SaveState* state)>& callback)

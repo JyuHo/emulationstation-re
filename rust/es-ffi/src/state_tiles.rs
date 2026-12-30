@@ -36,3 +36,35 @@ pub unsafe extern "C" fn es_state_tile_emulator(
     let (emulator, core, mut out) = unsafe { (emulator.get(), core.get(), sink(out, append)) };
     out(&state_tiles::emulator_name(emulator, core));
 }
+
+#[repr(C)]
+pub struct GridTheme {
+    slots: i32,
+    screen_width: f32,
+    screen_height: f32,
+    font_size: f32,
+    font_path: Text,
+    selector_color: u32,
+    text_color: u32,
+    selected_color: u32,
+}
+
+/// # Safety
+/// `theme` is valid and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_state_grid_theme(theme: &GridTheme, out: *mut c_void, append: Append) {
+    // SAFETY: guaranteed by the caller
+    let font_path = unsafe { theme.font_path.get() };
+    let xml = state_tiles::grid_theme(&state_tiles::GridTheme {
+        slots: theme.slots,
+        screen_width: theme.screen_width,
+        screen_height: theme.screen_height,
+        font_size: theme.font_size,
+        font_path,
+        selector_color: theme.selector_color,
+        text_color: theme.text_color,
+        selected_color: theme.selected_color,
+    });
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(&xml) };
+}

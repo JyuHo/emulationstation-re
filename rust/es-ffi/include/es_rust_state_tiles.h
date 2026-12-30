@@ -35,6 +35,18 @@ extern "C"
 	};
 	void es_state_tiles(EsSaveStates states, bool hasAutoSave, void* context, void (*add)(void* context, EsStateTile tile));
 	void es_state_tile_emulator(EsText emulator, EsText core, void* out, EsAppend append);
+	struct EsStateGridTheme
+	{
+		int32_t slots;
+		float screenWidth;
+		float screenHeight;
+		float fontSize;
+		EsText fontPath;
+		uint32_t selectorColor;
+		uint32_t textColor;
+		uint32_t selectedColor;
+	};
+	void es_state_grid_theme(const EsStateGridTheme* theme, void* out, EsAppend append);
 }
 
 #endif   // ES_RUST_STATE_TILES_H
