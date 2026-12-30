@@ -183,6 +183,24 @@ pub fn inherited(setting: &[u8], value: &[u8], get: impl Fn(&[u8]) -> Vec<u8>) -
         .unwrap_or_default()
 }
 
+/// The description of an option, with the value that it takes from the system or from the global options.
+pub fn description(
+    initial: &[u8],
+    inherited: &[u8],
+    display_name: &[u8],
+    current: &[u8],
+) -> Vec<u8> {
+    if inherited.is_empty() || display_name.is_empty() {
+        return initial.to_vec();
+    }
+    let line = [current, b" : ", display_name].concat();
+    if initial.is_empty() {
+        line
+    } else {
+        [initial, b"\r\n", &line].concat()
+    }
+}
+
 /// An option of a submenu, with its name already translated.
 pub struct SummaryItem<'a> {
     pub name: &'a [u8],
@@ -301,6 +319,27 @@ mod tests {
             (video_mode(b"auto"), video_mode(b"")),
             (Some((&b"auto"[..], &b""[..])), None)
         );
+    }
+
+    #[test]
+    fn option_description_shows_the_inherited_value() {
+        assert_eq!(
+            description(b"", b"4/3", b"4:3", b"Current setting"),
+            b"Current setting : 4:3"
+        );
+        assert_eq!(
+            description(b"A choice", b"4/3", b"4:3", b"Current setting"),
+            b"A choice\r\nCurrent setting : 4:3"
+        );
+        assert_eq!(
+            description(b"A choice", b"", b"", b"Current setting"),
+            b"A choice"
+        );
+        assert_eq!(
+            description(b"A choice", b"4/3", b"", b"Current setting"),
+            b"A choice"
+        );
+        assert_eq!(description(b"", b"", b"", b"Current setting"), b"");
     }
 
     #[test]

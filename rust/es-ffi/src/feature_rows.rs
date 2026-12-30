@@ -200,3 +200,32 @@ pub unsafe extern "C" fn es_feature_summary(
     );
     out(&description);
 }
+
+/// # Safety
+/// The texts are valid and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_feature_description(
+    initial: Text,
+    inherited: Text,
+    display_name: Text,
+    current: Text,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let (initial, inherited, display_name, current, mut out) = unsafe {
+        (
+            initial.get(),
+            inherited.get(),
+            display_name.get(),
+            current.get(),
+            sink(out, append),
+        )
+    };
+    out(&feature_rows::description(
+        initial,
+        inherited,
+        display_name,
+        current,
+    ));
+}
