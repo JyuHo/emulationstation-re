@@ -68,6 +68,35 @@ pub fn tiles(states: &[SaveState], has_auto_save: bool) -> Vec<Tile> {
     tiles
 }
 
+/// The numbers of the emulators of the states: 0 for the one that is used, then one number for each
+/// other layout, in the order they are met.
+type EmulatorKey = (Vec<u8>, Vec<u8>, Vec<u8>, Vec<u8>);
+
+#[derive(Default)]
+pub struct EmulatorNumbers {
+    others: Vec<EmulatorKey>,
+}
+
+impl EmulatorNumbers {
+    /// `is_active` is true for the emulator that the game uses. The key is what `equals` compares.
+    pub fn of(&mut self, key: [&[u8]; 4], is_active: bool) -> i32 {
+        if is_active {
+            return 0;
+        }
+        let wanted = (
+            key[0].to_vec(),
+            key[1].to_vec(),
+            key[2].to_vec(),
+            key[3].to_vec(),
+        );
+        if let Some(place) = self.others.iter().position(|other| *other == wanted) {
+            return 1 + place as i32;
+        }
+        self.others.push(wanted);
+        self.others.len() as i32
+    }
+}
+
 /// What a tile says of the emulator of its state, when it is not the one that is used.
 pub fn emulator_name(emulator: &[u8], core: &[u8]) -> Vec<u8> {
     if core.is_empty() || core == emulator {
@@ -170,6 +199,17 @@ mod tests {
         assert_eq!(emulator_name(b"libretro", b"snes9x"), b"libretro: snes9x");
         assert_eq!(emulator_name(b"ppsspp", b"ppsspp"), b"ppsspp");
         assert_eq!(emulator_name(b"pcsx2", b""), b"pcsx2");
+    }
+
+    #[test]
+    fn the_other_emulators_have_numbers_in_order() {
+        let mut numbers = EmulatorNumbers::default();
+        assert_eq!(numbers.of([b"d", b"e", b"c", b"f"], true), 0);
+        assert_eq!(numbers.of([b"d", b"e1", b"c1", b"f1"], false), 1);
+        assert_eq!(numbers.of([b"d", b"e2", b"c2", b"f2"], false), 2);
+        assert_eq!(numbers.of([b"d", b"e1", b"c1", b"f1"], false), 1);
+        assert_eq!(numbers.of([b"d", b"e3", b"c2", b"f2"], false), 3);
+        assert_eq!(numbers.of([b"d", b"e", b"c", b"f"], true), 0);
     }
 
     #[test]
