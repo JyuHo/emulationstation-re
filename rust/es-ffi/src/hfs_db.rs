@@ -1,7 +1,9 @@
 //! What the scraper of `HfsDB` reads.
 
 use crate::text::{sink, Append, Text};
-use es_utils::hfs_db::{check, games, token, Problem};
+use es_utils::hfs_db::{
+    check, games, result_media, token, MediaSettings as ScraperMediaSettings, Problem,
+};
 use std::ffi::c_void;
 
 /// # Safety
@@ -72,5 +74,63 @@ pub unsafe extern "C" fn es_hfs_db_games(
         };
         // SAFETY: guaranteed by the caller; `add` copies the texts
         unsafe { add(out, &game) }
+    }
+}
+
+#[repr(C)]
+pub struct MediaSettings {
+    image_source: Text,
+    thumb_source: Text,
+    logo_source: Text,
+    scrape_title_shot: bool,
+    scrape_videos: bool,
+    scrape_manual: bool,
+    scrape_fanart: bool,
+    scrape_box_back: bool,
+}
+
+/// # Safety
+/// The texts and settings are valid, and `add` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_hfs_db_result_media(
+    medias: *const Text,
+    count: usize,
+    settings: &MediaSettings,
+    out: *mut c_void,
+    add: unsafe extern "C" fn(out: *mut c_void, id: u8, url: Text, format: Text),
+) {
+    // SAFETY: guaranteed by the caller
+    let items = if count == 0 {
+        &[]
+    } else {
+        // SAFETY: the caller gives `count` entries
+        unsafe { std::slice::from_raw_parts(medias, count) }
+    };
+    let mut urls = Vec::with_capacity(items.len());
+    for item in items {
+        // SAFETY: guaranteed by the caller
+        urls.push(unsafe { item.get() });
+    }
+    // SAFETY: guaranteed by the caller
+    let (image_source, thumb_source, logo_source) = unsafe {
+        (
+            settings.image_source.get(),
+            settings.thumb_source.get(),
+            settings.logo_source.get(),
+        )
+    };
+    let settings = ScraperMediaSettings {
+        image_source,
+        thumb_source,
+        logo_source,
+        scrape_title_shot: settings.scrape_title_shot,
+        scrape_videos: settings.scrape_videos,
+        scrape_manual: settings.scrape_manual,
+        scrape_fanart: settings.scrape_fanart,
+        scrape_box_back: settings.scrape_box_back,
+    };
+    for (id, url, format) in result_media(&urls, &settings) {
+        // SAFETY: guaranteed by the caller; `add` copies the texts
+        unsafe { add(out, id as u8, url[..].into(), format[..].into()) }
     }
 }

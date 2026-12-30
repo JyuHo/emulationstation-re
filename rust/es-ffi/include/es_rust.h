@@ -772,6 +772,20 @@ extern "C"
 	uint8_t es_hfs_db_check(EsText json, void* error, EsAppend append);
 	void es_hfs_db_games(EsText json, EsText language, void* out, EsAddHfsDbGame add);
 
+	struct EsHfsDbMediaSettings
+	{
+		EsText imageSource;
+		EsText thumbSource;
+		EsText logoSource;
+		bool scrapeTitleShot;
+		bool scrapeVideos;
+		bool scrapeManual;
+		bool scrapeFanart;
+		bool scrapeBoxBack;
+	};
+	// "medias" are the 10 addresses of EsHfsDbGame, "id" is a MetaDataId
+	void es_hfs_db_result_media(const EsText* medias, size_t count, const EsHfsDbMediaSettings* settings, void* out, void (*add)(void* out, uint8_t id, EsText url, EsText format));
+
 	// The scraper of ArcadeDB. The texts are only valid during the call that gives the game
 	struct EsArcadeDbGame
 	{
