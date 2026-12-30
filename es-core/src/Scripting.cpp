@@ -19,14 +19,7 @@ namespace Scripting
 	{
 	}
 
-	static std::set<std::string> _asyncEvents = { "game-start", "game-end", "game-selected", "system-selected", "screensaver-start", "screensaver-stop", "sleep", "wake" };   // NOLINT
-
-	static inline bool isAsyncEvent(const std::string& eventName)
-	{
-		return _asyncEvents.find(eventName) != _asyncEvents.cend();
-	}
-
-	static void executeScript(const std::string& script, const std::string& eventName, const std::string& arg1, const std::string& arg2, const std::string& arg3, bool allowAsync = true)
+	static void executeScript(const std::string& script, const std::string& eventName, const std::string& arg1, const std::string& arg2, const std::string& arg3)
 	{
 		std::string command = script;
 
@@ -42,7 +35,7 @@ namespace Scripting
 				break;
 
 			std::string data = arg;
-			if (Utils::String::startsWith(data, "\"") && Utils::String::startsWith(data, "\""))
+			if (Utils::String::startsWith(data, "\"") && Utils::String::endsWith(data, "\""))
 				data = Utils::String::replace(data.substr(1, data.size() - 2), "\"", "");
 
 			data = Utils::String::replace(data, "\"", "");
@@ -84,7 +77,7 @@ namespace Scripting
 			auto scripts = Utils::FileSystem::getDirContent(dir);
 			for (auto script : scripts)   // NOLINT
 			{
-				executeScript(script, "", arg1, arg2, arg3, isAsyncEvent(eventName));
+				executeScript(script, "", arg1, arg2, arg3);
 			}
 		}
 
@@ -110,7 +103,7 @@ namespace Scripting
 				if (_supportedExtensions.find(ext) == _supportedExtensions.cend())
 					continue;
 
-				executeScript(script.path, eventName, arg1, arg2, arg3, isAsyncEvent(eventName));
+				executeScript(script.path, eventName, arg1, arg2, arg3);
 			}
 		}
 	}

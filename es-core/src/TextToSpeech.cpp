@@ -175,18 +175,22 @@ void TextToSpeech::say(const std::string text, bool expand, const std::string la
 
 #if defined(_ENABLE_TTS_)
 
+	if (!lang.empty())
+		setLanguage(lang);
+
 	if (expand == false && espeak_IsPlaying() == 1)
 		espeak_Cancel();
-	
+
 	if (espeak_Synth(text.c_str(),
-		text.length() * 4 /* potentially 4 bytes by char */,
-		0,
-		POS_CHARACTER,
-		0,
-		espeakCHARS_UTF8,
-		NULL,
-		NULL) != EE_OK) {
+	        text.size() + 1,
+	        0,
+	        POS_CHARACTER,
+	        0,
+	        espeakCHARS_UTF8,
+	        NULL,
+	        NULL) != EE_OK)
+	{
 		LOG(LogError) << "TTS::say() - Failed";
-	}	
+	}
 #endif
 }

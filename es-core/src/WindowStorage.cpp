@@ -17,21 +17,17 @@
 
 void Window::processStorageRequest(const std::string& line)
 {
-	static std::vector<std::string> storageQueue;
-	static bool isProcessing = false;
-	static bool needReload = false;
-
 	// Helper function to process the next item in the queue
 	auto processNext = [this]()
 	{
-		if (storageQueue.empty())
+		if (mStorageQueue.empty())
 		{
-			isProcessing = false;
-			if (needReload && mReloadGamelistsCallback)
+			mStorageProcessing = false;
+			if (mStorageNeedReload && mReloadGamelistsCallback)
 			{
 				mReloadGamelistsCallback();
 				this->displayNotificationMessage(_("Reloaded the games list..."));
-				needReload = false;
+				mStorageNeedReload = false;
 			}
 			return;
 		}
@@ -40,22 +36,29 @@ void Window::processStorageRequest(const std::string& line)
 		this->processStorageRequest("");
 	};
 
+	auto postFromThread = [this, state = mStorageDispatch](const std::function<void()>& function)
+	{
+		const std::scoped_lock lock(state->mutex);
+		if (state->alive)
+			this->postToUiThread(function, this);
+	};
+
 	// Add new incoming API request to the queue
 	if (!line.empty())
 	{
 		LOG(LogInfo) << "Storage Request Received via API: " << line;
-		storageQueue.push_back(line);
-		if (isProcessing)
+		mStorageQueue.push_back(line);
+		if (mStorageProcessing)
 			return;
 	}
 
-	if (storageQueue.empty())
+	if (mStorageQueue.empty())
 		return;
 
 	// Start processing the front of the queue
-	isProcessing = true;
-	std::string currentTask = storageQueue.front();
-	storageQueue.erase(storageQueue.begin());
+	mStorageProcessing = true;
+	std::string currentTask = mStorageQueue.front();
+	mStorageQueue.erase(mStorageQueue.begin());
 
 	std::vector<std::string> parts = Utils::String::split(currentTask, ':');
 	if (parts.empty())
@@ -82,15 +85,15 @@ void Window::processStorageRequest(const std::string& line)
 		    _("Merge games from this drive partition now?") + "\n" +
 		    _("(This will also apply on future boots)");
 
-		auto mergeLambda = [this, mountPoint, processNext]
+		auto mergeLambda = [this, mountPoint, processNext, postFromThread]
 		{
 			this->displayNotificationMessage(_("Merge requested... Please wait."));
-			needReload = true;
+			mStorageNeedReload = true;
 
-			std::thread([this, mountPoint, processNext]()
+			std::thread([this, mountPoint, processNext, postFromThread]()
 			    {
 					bool success = ApiSystem::getInstance()->mergeDrive(mountPoint);
-					this->postToUiThread([this, success, processNext]() {
+					postFromThread([this, success, processNext]() {
 						if (!success) {
 							this->pushGui(new GuiMsgBox(this, _("MERGE FAILED") + "\n" + _("Please check the logs."), _("OK"), [processNext] { processNext(); }));
 						} else {
@@ -103,12 +106,12 @@ void Window::processStorageRequest(const std::string& line)
 		if (!uniqueId.empty())
 		{
 			auto* msg = new GuiMsgBox(this, message, _("NO, IGNORE THIS TIME"), [processNext]
-			    { processNext(); }, _("NO, IGNORE FOREVER"), [this, uniqueId, processNext]
+			    { processNext(); }, _("NO, IGNORE FOREVER"), [this, uniqueId, processNext, postFromThread]
 			    {
 					this->displayNotificationMessage(_("Adding drive to ignore list..."));
-					std::thread([uniqueId, processNext, this]() {
+					std::thread([uniqueId, processNext, postFromThread]() {
 						ApiSystem::getInstance()->ignoreDevicePermanently(uniqueId);
-						this->postToUiThread([processNext] { processNext(); });
+						postFromThread([processNext] { processNext(); });
 					}).detach(); }, _("YES, MERGE DRIVE"), mergeLambda);
 			pushGui(msg);
 		}
@@ -135,17 +138,17 @@ void Window::processStorageRequest(const std::string& line)
 		    _("Format and prepare this drive for game storage?") + "\n" +
 		    _("(ALL EXISTING DATA WILL BE ERASED)");
 
-		auto formatLambda = [this, deviceName, processNext]
+		auto formatLambda = [this, deviceName, processNext, postFromThread]
 		{
 			this->displayNotificationMessage(_("Starting format process..."));
-			needReload = true;
+			mStorageNeedReload = true;
 
-			std::thread([this, deviceName, processNext]()
+			std::thread([this, deviceName, processNext, postFromThread]()
 			    {
 				std::string fsType = SystemConf::getInstance()->get("system.external_disk_format");
 				if (fsType.empty()) fsType = "btrfs";
 				bool success = ApiSystem::getInstance()->prepareDrive(deviceName, fsType);
-				this->postToUiThread([this, success, processNext]() {
+				postFromThread([this, success, processNext]() {
 					if (!success) {
 						this->pushGui(new GuiMsgBox(this, _("FORMAT FAILED") + "\n" + _("Please check the logs."), _("OK"), [processNext] { processNext(); }));
 					} else {
@@ -164,12 +167,12 @@ void Window::processStorageRequest(const std::string& line)
 		if (!uniqueId.empty())
 		{
 			auto* msg = new GuiMsgBox(this, message, _("NO, IGNORE THIS TIME"), [processNext]
-			    { processNext(); }, _("NO, IGNORE FOREVER"), [this, uniqueId, processNext]
+			    { processNext(); }, _("NO, IGNORE FOREVER"), [this, uniqueId, processNext, postFromThread]
 			    {
 					this->displayNotificationMessage(_("Adding drive to ignore list..."));
-					std::thread([uniqueId, processNext, this]() {
+					std::thread([uniqueId, processNext, postFromThread]() {
 						ApiSystem::getInstance()->ignoreDevicePermanently(uniqueId);
-						this->postToUiThread([processNext] { processNext(); });
+						postFromThread([processNext] { processNext(); });
 					}).detach(); }, _("YES, FORMAT & MERGE"), confirmLambda);
 			pushGui(msg);
 		}

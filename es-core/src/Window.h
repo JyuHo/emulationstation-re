@@ -231,6 +231,16 @@ class Window
 	unsigned int mMenuBackgroundShaderTextureCache;
 
 	std::function<void()> mReloadGamelistsCallback;
+
+	struct StorageDispatch
+	{
+		std::mutex mutex;
+		bool alive = true;
+	};
+	std::shared_ptr<StorageDispatch> mStorageDispatch = std::make_shared<StorageDispatch>();
+	std::vector<std::string> mStorageQueue;
+	bool mStorageProcessing = false;
+	bool mStorageNeedReload = false;
 };
 
 #endif   // ES_CORE_WINDOW_H
