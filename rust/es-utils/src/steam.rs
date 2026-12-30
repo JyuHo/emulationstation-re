@@ -118,6 +118,66 @@ pub fn choose<T>(results: Vec<(bool, T)>, keeps_others: bool, count: usize) -> V
     results.map(|(_, result)| result).collect()
 }
 
+/// The pictures of a game on Steam and SteamGridDB.
+pub struct Artwork<'a> {
+    pub screenshot: &'a [u8],
+    pub box_art: &'a [u8],
+    pub logo: &'a [u8],
+    pub fanart: &'a [u8],
+}
+
+pub struct ArtworkSettings<'a> {
+    pub image_source: &'a [u8],
+    pub box_source: &'a [u8],
+    pub logo_source: &'a [u8],
+    pub scrape_fanart: bool,
+}
+
+fn media_url<'a>(artwork: &Artwork<'a>, source: &[u8]) -> &'a [u8] {
+    match source {
+        b"ss" => artwork.screenshot,
+        b"box-2D" => artwork.box_art,
+        b"fanart" => artwork.fanart,
+        _ => b"",
+    }
+}
+
+/// The media of the result that the settings ask for, with their extension.
+pub fn artwork_urls(
+    artwork: &Artwork,
+    settings: &ArtworkSettings,
+) -> Vec<(crate::metadata::Id, Vec<u8>, Vec<u8>)> {
+    let mut found = Vec::new();
+    let mut add = |id, url: &[u8]| {
+        if url.is_empty() {
+            return;
+        }
+        let path = &url[..url
+            .iter()
+            .position(|&byte| byte == b'?')
+            .unwrap_or(url.len())];
+        let extension = crate::case::lower(crate::path::extension(path, true));
+        found.push((id, url.to_vec(), extension));
+    };
+    add(
+        crate::metadata::Id::Image,
+        media_url(artwork, settings.image_source),
+    );
+    if settings.box_source != settings.image_source {
+        add(
+            crate::metadata::Id::Thumbnail,
+            media_url(artwork, settings.box_source),
+        );
+    }
+    if !settings.logo_source.is_empty() {
+        add(crate::metadata::Id::Marquee, artwork.logo);
+    }
+    if settings.scrape_fanart {
+        add(crate::metadata::Id::FanArt, artwork.fanart);
+    }
+    found
+}
+
 /// The apps of the answer to a search
 pub fn search(json: &[u8], title: &[u8], keeps_others: bool, count: usize) -> Vec<u32> {
     let Ok(json) = Json::parse(json) else {
@@ -147,6 +207,48 @@ pub fn items_request(ids: &[u32], language: &str) -> String {
 mod tests {
     use super::*;
 
+    #[test]
+    fn artwork_follows_the_settings() {
+        let art = Artwork {
+            screenshot: b"https://a/1.JPG?t=1",
+            box_art: b"https://a/2.png",
+            logo: b"https://a/3.webp",
+            fanart: b"https://a/4.jpg",
+        };
+        let settings = ArtworkSettings {
+            image_source: b"ss",
+            box_source: b"box-2D",
+            logo_source: b"marquee",
+            scrape_fanart: true,
+        };
+        let urls = artwork_urls(&art, &settings);
+        let ids: Vec<_> = urls.iter().map(|item| item.0).collect();
+        assert_eq!(
+            ids,
+            [
+                crate::metadata::Id::Image,
+                crate::metadata::Id::Thumbnail,
+                crate::metadata::Id::Marquee,
+                crate::metadata::Id::FanArt
+            ]
+        );
+        assert_eq!(urls[0].2, b".jpg");
+        assert_eq!(urls[0].1, b"https://a/1.JPG?t=1");
+        assert_eq!(urls[1].2, b".png");
+        assert!(
+            artwork_urls(
+                &art,
+                &ArtworkSettings {
+                    image_source: b"ss",
+                    box_source: b"ss",
+                    logo_source: b"",
+                    scrape_fanart: false,
+                }
+            )
+            .len()
+                == 1
+        );
+    }
     #[test]
     fn launchers() {
         assert_eq!(app_id(b"620", b""), 620);

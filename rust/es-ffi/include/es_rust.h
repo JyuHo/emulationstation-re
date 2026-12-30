@@ -700,6 +700,23 @@ extern "C"
 	void es_steam_grid_name(EsText json, void* out, EsAppend append);
 	void es_steam_grid_search(EsText json, EsText title, bool keepsOthers, size_t count, void* out, EsAddNamedId add);
 
+	struct EsSteamArtwork
+	{
+		EsText screenshot;
+		EsText box;
+		EsText logo;
+		EsText fanart;
+	};
+	struct EsSteamArtworkSettings
+	{
+		EsText imageSource;
+		EsText boxSource;
+		EsText logoSource;
+		bool scrapeFanart;
+	};
+	// "id" is a MetaDataId
+	void es_steam_artwork(const EsSteamArtwork* artwork, const EsSteamArtworkSettings* settings, void* out, void (*add)(void* out, uint8_t id, EsText url, EsText format));
+
 	// The scraper of TheGamesDB
 	struct EsGamesDbNames;
 
