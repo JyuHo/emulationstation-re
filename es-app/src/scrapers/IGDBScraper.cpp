@@ -16,6 +16,8 @@
 #include "SystemConf.h"
 #include "ApiSystem.h"
 #include "LocaleES.h"
+#include "es_rust.h"
+#include "utils/RustText.h"
 
 using namespace PlatformIds;
 
@@ -112,25 +114,32 @@ bool IGDBScraper::isSupportedPlatform(SystemData* system)
 	return PlatformIds::isAnyPlatformKnown(PlatformIds::Service::IGDB, system->getPlatformIds());
 }
 
+static void addIgdbField(void* out, uint8_t id, EsText value) noexcept
+{
+	static_cast<ScraperSearchResult*>(out)->mdl.set(static_cast<MetaDataId>(id), Utils::RustText::text(value));
+}
+
+static void addIgdbMedia(void* out, uint8_t id, EsText url) noexcept
+{
+	ScraperSearchResult& result = *static_cast<ScraperSearchResult*>(out);
+	result.urls[static_cast<MetaDataId>(id)] = ScraperSearchItem(Utils::RustText::text(url));
+}
+
 // The name and the companies become metadata. The settings can leave the artwork out.
 static ScraperSearchResult toResult(const IGDB::Game& game)
 {
+	const EsIgdbGame values = {
+		Utils::RustText::view(game.name),
+		Utils::RustText::view(game.description),
+		Utils::RustText::view(game.developer),
+		Utils::RustText::view(game.publisher),
+		Utils::RustText::view(game.cover),
+		Utils::RustText::view(game.screenshot),
+		Utils::RustText::view(game.fanart),
+	};
 	ScraperSearchResult result("IGDB");
-	result.mdl.set(MetaDataId::Name, game.name);
-	result.mdl.set(MetaDataId::Desc, game.description);
-	result.mdl.set(MetaDataId::Rating, "-1");
-	result.mdl.set(MetaDataId::Developer, game.developer);
-	result.mdl.set(MetaDataId::Publisher, game.publisher);
-
-	if (!game.cover.empty())
-		result.urls[MetaDataId::Thumbnail] = game.cover;
-
-	if (!game.screenshot.empty())
-		result.urls[MetaDataId::Image] = game.screenshot;
-
-	if (!game.fanart.empty() && Settings::getInstance()->getBool("ScrapeFanart"))
-		result.urls[MetaDataId::FanArt] = game.fanart;
-
+	es_igdb_result_fields(&values, &result, addIgdbField);
+	es_igdb_result_media(&values, Settings::getInstance()->getBool("ScrapeFanart"), &result, addIgdbMedia);
 	return result;
 }
 
