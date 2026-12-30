@@ -751,6 +751,23 @@ extern "C"
 	void es_games_db_games(EsText json, const EsGamesDbNames* names, void* out, EsAddGamesDbGame add);
 	void es_games_db_images(EsText json, int32_t id, void* out, EsAddPicture add);
 
+	struct EsGamesDbMedia
+	{
+		EsText kind;
+		EsText url;
+	};
+	struct EsGamesDbMediaSettings
+	{
+		EsText imageSource;
+		EsText thumbSource;
+		EsText logoSource;
+		bool scrapeTitleShot;
+		bool scrapeFanart;
+		bool scrapeBoxBack;
+	};
+	// "id" is a MetaDataId
+	void es_games_db_result_media(const EsGamesDbMedia* medias, size_t count, const EsGamesDbMediaSettings* settings, void* out, void (*add)(void* out, uint8_t id, EsText url));
+
 	// The scraper of HfsDB. The texts are only valid during the call that gives the game
 	struct EsHfsDbGame
 	{

@@ -3,6 +3,7 @@
 use crate::json::Json;
 use crate::json_view::View;
 use crate::text::until_zero;
+use std::borrow::Cow;
 use std::collections::HashMap;
 
 /// What an answer names with numbers
@@ -160,6 +161,67 @@ pub fn games(json: &[u8], names: &Names) -> Vec<Game> {
         .collect()
 }
 
+fn media_type(source: &[u8]) -> Cow<'_, [u8]> {
+    let kind = match source {
+        b"ss" | b"mixrbv2" | b"mixrbv1" | b"mixrbv" => b"screenshot".as_slice(),
+        b"sstitle" => b"titlescreen",
+        b"box-2D" | b"box-3D" => b"boxart",
+        b"wheel" | b"marquee" | b"wheel-hd" => b"clearlogo",
+        other => return Cow::Borrowed(other),
+    };
+    Cow::Borrowed(kind)
+}
+
+fn find_media<'a>(medias: &'a [(&'a [u8], &'a [u8])], source: &[u8]) -> &'a [u8] {
+    let kind = media_type(source);
+    medias
+        .iter()
+        .find(|(name, _)| *name == kind.as_ref())
+        .map_or(b"", |(_, url)| *url)
+}
+
+/// The picture settings of the scraper.
+pub struct MediaSettings<'a> {
+    pub image_source: &'a [u8],
+    pub thumb_source: &'a [u8],
+    pub logo_source: &'a [u8],
+    pub scrape_title_shot: bool,
+    pub scrape_fanart: bool,
+    pub scrape_box_back: bool,
+}
+
+/// The media of the result that the settings ask for.
+pub fn result_media<'a>(
+    medias: &'a [(&'a [u8], &'a [u8])],
+    settings: &MediaSettings,
+) -> Vec<(crate::metadata::Id, &'a [u8])> {
+    use crate::metadata::Id;
+    let mut result = Vec::new();
+    let mut add = |id, source: &[u8]| {
+        let url = find_media(medias, source);
+        if !url.is_empty() {
+            result.push((id, url));
+        }
+    };
+    add(Id::Image, settings.image_source);
+    if !settings.thumb_source.is_empty() && settings.thumb_source != settings.image_source {
+        add(Id::Thumbnail, settings.thumb_source);
+    }
+    if !settings.logo_source.is_empty() {
+        add(Id::Marquee, settings.logo_source);
+    }
+    if settings.scrape_title_shot {
+        add(Id::TitleShot, b"sstitle");
+    }
+    if settings.scrape_fanart {
+        add(Id::FanArt, b"fanart");
+    }
+    if settings.scrape_box_back {
+        add(Id::BoxBack, b"box-2D-back");
+    }
+    result
+}
+
 /// The types and the addresses of the pictures of a game, best first
 pub fn images(json: &[u8], id: i32) -> Vec<(Vec<u8>, Vec<u8>)> {
     let json = Json::parse(json).unwrap_or_default();
@@ -232,6 +294,49 @@ mod tests {
         for text in ["", "Could not connect to server", "[]", r#"{"status":403}"#] {
             assert_eq!(refusal(text.as_bytes()), None, "{text}");
         }
+    }
+
+    #[test]
+    fn media_follow_the_settings() {
+        let medias: [(&[u8], &[u8]); 6] = [
+            (b"screenshot", b"shot.png"),
+            (b"titlescreen", b"title.png"),
+            (b"boxart", b"box.png"),
+            (b"clearlogo", b"logo.png"),
+            (b"fanart", b"fan.png"),
+            (b"box-2D-back", b"back.png"),
+        ];
+        let settings = MediaSettings {
+            image_source: b"ss",
+            thumb_source: b"box-2D",
+            logo_source: b"wheel",
+            scrape_title_shot: true,
+            scrape_fanart: true,
+            scrape_box_back: true,
+        };
+        let result = result_media(&medias, &settings);
+        let ids: Vec<_> = result.iter().map(|(id, _)| *id).collect();
+        assert_eq!(
+            ids,
+            [
+                crate::metadata::Id::Image,
+                crate::metadata::Id::Thumbnail,
+                crate::metadata::Id::Marquee,
+                crate::metadata::Id::TitleShot,
+                crate::metadata::Id::FanArt,
+                crate::metadata::Id::BoxBack
+            ]
+        );
+        assert_eq!(result[0].1, b"shot.png");
+        let same = MediaSettings {
+            image_source: b"ss",
+            thumb_source: b"ss",
+            logo_source: b"",
+            scrape_title_shot: false,
+            scrape_fanart: false,
+            scrape_box_back: false,
+        };
+        assert_eq!(result_media(&medias, &same).len(), 1);
     }
 
     #[test]

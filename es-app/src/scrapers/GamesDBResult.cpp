@@ -3,70 +3,40 @@
 #include "Genres.h"
 #include "MetaData.h"
 #include "Settings.h"
+#include "es_rust.h"
+#include "utils/RustText.h"
 #include "utils/TimeUtil.h"
+
+using Utils::RustText::text;
+using Utils::RustText::view;
 
 namespace
 {
-	std::string mediaType(const std::string& imageSource)
+	void addMedia(void* out, uint8_t id, EsText url) noexcept
 	{
-		if (imageSource == "ss" || imageSource == "mixrbv2" || imageSource == "mixrbv1" || imageSource == "mixrbv")
-			return "screenshot";
-		if (imageSource == "sstitle")
-			return "titlescreen";
-		if (imageSource == "box-2D" || imageSource == "box-3D")
-			return "boxart";
-		if (imageSource == "wheel" || imageSource == "marquee" || imageSource == "wheel-hd")
-			return "clearlogo";
-
-		return imageSource;
-	}
-
-	std::string findMedia(const GamesDB::Medias& medias, const std::string& imageSource)
-	{
-		auto it = medias.find(mediaType(imageSource));
-		return it == medias.cend() ? "" : it->second;
+		ScraperSearchResult& result = *static_cast<ScraperSearchResult*>(out);
+		result.urls[static_cast<MetaDataId>(id)] = ScraperSearchItem(text(url));
 	}
 
 	void applyGameMediaUrls(ScraperSearchResult& result, const GamesDB::Medias& medias)
 	{
-		auto art = findMedia(medias, Settings::getInstance()->getString("ScrapperImageSrc"));
-		if (!art.empty())
-			result.urls[MetaDataId::Image] = ScraperSearchItem(art);
-
-		if (!Settings::getInstance()->getString("ScrapperThumbSrc").empty() && Settings::getInstance()->getString("ScrapperThumbSrc") != Settings::getInstance()->getString("ScrapperImageSrc"))
-		{
-			auto art = findMedia(medias, Settings::getInstance()->getString("ScrapperThumbSrc"));
-			if (!art.empty())
-				result.urls[MetaDataId::Thumbnail] = ScraperSearchItem(art);
-		}
-
-		if (!Settings::getInstance()->getString("ScrapperLogoSrc").empty())
-		{
-			auto art = findMedia(medias, Settings::getInstance()->getString("ScrapperLogoSrc"));
-			if (!art.empty())
-				result.urls[MetaDataId::Marquee] = ScraperSearchItem(art);
-		}
-
-		if (Settings::getInstance()->getBool("ScrapeTitleShot"))
-		{
-			auto art = findMedia(medias, "sstitle");
-			if (!art.empty())
-				result.urls[MetaDataId::TitleShot] = ScraperSearchItem(art);
-		}
-
-		if (Settings::getInstance()->getBool("ScrapeFanart"))
-		{
-			auto art = findMedia(medias, "fanart");
-			if (!art.empty())
-				result.urls[MetaDataId::FanArt] = ScraperSearchItem(art);
-		}
-
-		if (Settings::getInstance()->getBool("ScrapeBoxBack"))
-		{
-			auto art = findMedia(medias, "box-2D-back");
-			if (!art.empty())
-				result.urls[MetaDataId::BoxBack] = ScraperSearchItem(art);
-		}
+		auto settings = Settings::getInstance();
+		const std::string image = settings->getString("ScrapperImageSrc");
+		const std::string thumb = settings->getString("ScrapperThumbSrc");
+		const std::string logo = settings->getString("ScrapperLogoSrc");
+		const EsGamesDbMediaSettings values = {
+			view(image),
+			view(thumb),
+			view(logo),
+			settings->getBool("ScrapeTitleShot"),
+			settings->getBool("ScrapeFanart"),
+			settings->getBool("ScrapeBoxBack"),
+		};
+		std::vector<EsGamesDbMedia> items;
+		items.reserve(medias.size());
+		for (const auto& [kind, url] : medias)
+			items.push_back({ view(kind), view(url) });
+		es_games_db_result_media(items.data(), items.size(), &values, &result, addMedia);
 	}
 }   // namespace
 
