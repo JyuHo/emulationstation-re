@@ -885,6 +885,22 @@ extern "C"
 	uint8_t es_screen_scraper_games(EsText xml, const EsScreenScraperSearch* search, void* out, EsAddScreenScraperGame add, void* error, EsAppend append);
 	int32_t es_screen_scraper_threads(EsText xml);   // how many requests at the same time, 0 if it is not known
 
+	struct EsScreenScraperMediaSettings
+	{
+		EsText imageSource;
+		EsText thumbSource;
+		EsText logoSource;
+		bool scrapeVideos;
+		bool scrapeFanart;
+		bool scrapeBoxBack;
+		bool scrapeManual;
+		bool scrapeMap;
+		bool scrapeTitleShot;
+		bool scrapeBezel;
+	};
+	// "id" is a MetaDataId, "source" the name of the media in the settings
+	void es_screen_scraper_medias(const EsScreenScraperMediaSettings* settings, void* out, void (*add)(void* out, uint8_t id, EsText source));
+
 	// The scraper of IGDB. The texts are only valid during the call that gives the game
 	struct EsIgdbGame
 	{
