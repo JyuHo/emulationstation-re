@@ -2,7 +2,7 @@
 
 use crate::list::List;
 use crate::text::{sink, Append, Text};
-use es_utils::state_tiles::{self, SaveState, Tile};
+use es_utils::state_tiles::{self, EmulatorNumbers, SaveState, Tile};
 use std::ffi::c_void;
 
 /// Gives the tiles of the window, in their order.
@@ -67,4 +67,38 @@ pub unsafe extern "C" fn es_state_grid_theme(theme: &GridTheme, out: *mut c_void
     });
     // SAFETY: guaranteed by the caller
     unsafe { sink(out, append)(&xml) };
+}
+
+/// # Safety
+/// The texts are valid and `numbers` comes from `es_state_emulators_new`.
+#[no_mangle]
+pub unsafe extern "C" fn es_state_emulators_new() -> *mut EmulatorNumbers {
+    Box::into_raw(Box::default())
+}
+
+/// # Safety
+/// The numbers come from `es_state_emulators_new`, and are not used any more.
+#[no_mangle]
+pub unsafe extern "C" fn es_state_emulators_close(numbers: *mut EmulatorNumbers) {
+    if !numbers.is_null() {
+        // SAFETY: guaranteed by the caller
+        drop(unsafe { Box::from_raw(numbers) });
+    }
+}
+
+/// # Safety
+/// The numbers come from `es_state_emulators_new`, and the texts are valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_state_emulator_number(
+    numbers: &mut EmulatorNumbers,
+    directory: Text,
+    emulator: Text,
+    core: Text,
+    file: Text,
+    is_active: bool,
+) -> i32 {
+    // SAFETY: guaranteed by the caller
+    let (directory, emulator, core, file) =
+        unsafe { (directory.get(), emulator.get(), core.get(), file.get()) };
+    numbers.of([directory, emulator, core, file], is_active)
 }
