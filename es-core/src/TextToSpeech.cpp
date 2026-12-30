@@ -1,6 +1,8 @@
 #include "TextToSpeech.h"
 #include "Log.h"
 #include "LocaleES.h"
+#include "es_rust.h"
+#include "utils/RustText.h"
 
 #if defined(_ENABLE_TTS_)
 #include <espeak/speak_lib.h>
@@ -125,40 +127,8 @@ void TextToSpeech::setLanguage(const std::string language)
 		return;
 
 #ifdef _ENABLE_TTS_
-	std::string voice = "default";
 	std::string language_part1 = language.substr(0, 5);
-
-	// espeak --voices
-	//if(language_part1 == "ar_YE") voice = "";
-	if (language_part1 == "ca_ES") voice = "catalan";
-	if (language_part1 == "cy_GB") voice = "welsh";
-	if (language_part1 == "de_DE") voice = "german";
-	if (language_part1 == "el_GR") voice = "greek";
-	if (language_part1 == "es_ES") voice = "spanish";
-	if (language_part1 == "es_MX") voice = "spanish-latin-am";
-	//if(language_part1 == "eu_ES") voice = "";
-	if (language_part1 == "fi_FI") voice = "finnish";
-	if (language_part1 == "fr_FR") voice = "french";
-	if (language_part1 == "hu_HU") voice = "hungarian";
-	if (language_part1 == "id_ID") voice = "";
-	if (language_part1 == "it_IT") voice = "italian";
-	//if(language_part1 == "ja_JP") voice = "";
-	//if(language_part1 == "ko_KR") voice = "";
-	if (language_part1 == "nb_NO") voice = "norwegian";
-	if (language_part1 == "nl_NL") voice = "dutch";
-	if (language_part1 == "nn_NO") voice = "norwegian";
-	//if(language_part1 == "oc_FR") voice = "";
-	if (language_part1 == "pl_PL") voice = "polish";
-	if (language_part1 == "pt_BR") voice = "brazil";
-	if (language_part1 == "pt_PT") voice = "portugal";
-	if (language_part1 == "ru_RU") voice = "russian";
-	//if (language_part1 == "sk_SK") voice = "";
-	if (language_part1 == "sv_SE") voice = "swedish";
-	if (language_part1 == "tr_TR") voice = "turkish";
-	//if(language_part1 == "uk_UA") voice = "";
-	if (language_part1 == "zh_CN") voice = "Mandarin"; // or cantonese ?
-	if (language_part1 == "zh_TW") voice = "Mandarin"; // or cantonese ?
-
+	const std::string voice = Utils::RustText::text(es_text_to_speech_voice(Utils::RustText::view(language)));
 	if (espeak_SetVoiceByName(voice.c_str()) == EE_OK) {
 		LOG(LogInfo) << "TTS::setLanguage() - set to " << language_part1 << " (" << voice << ")";
 	}

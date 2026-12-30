@@ -44,6 +44,7 @@
 #include "es_rust_table.h"
 #include "es_rust_sound.h"
 #include "es_rust_text.h"
+#include "es_rust_text_to_speech.h"
 #include "es_rust_theme.h"
 #include "es_rust_theme_files.h"
 #include "es_rust_tunnel.h"

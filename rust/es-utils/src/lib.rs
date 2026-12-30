@@ -252,6 +252,7 @@ pub mod text_keyboard;
 pub mod text_layout;
 pub mod text_line;
 pub mod text_list;
+pub mod text_to_speech;
 pub mod texture_memory;
 pub mod texture_store;
 pub mod textures;
