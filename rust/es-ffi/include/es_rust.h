@@ -719,6 +719,10 @@ extern "C"
 	// "id" is a MetaDataId
 	void es_steam_artwork(const EsSteamArtwork* artwork, const EsSteamArtworkSettings* settings, void* out, void (*add)(void* out, uint8_t id, EsText url, EsText format));
 
+	// "id" is a MetaDataId
+	void es_steam_result_fields(const EsSteamGame* game, bool scrapeRatings, void* out, void (*add)(void* out, uint8_t id, EsText value));
+	void es_steam_result_video(EsText video, bool scrapeVideos, void* out, void (*add)(void* out, uint8_t id, EsText url, EsText format));
+
 	// The scraper of TheGamesDB
 	struct EsGamesDbNames;
 
