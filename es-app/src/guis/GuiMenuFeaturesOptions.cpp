@@ -113,19 +113,11 @@ void GuiMenuPages::addFeatureChoiceField(const FeatureContext& context, const Cu
 	if (!item->hasSelection())
 		item->selectFirstItem();
 
-	std::string desc = pgettext("game_options", feat.description.c_str());
-
-	if (!inheritedValue.empty())
-	{
-		auto displayName = item->getItemDisplayName(inheritedValue);
-		if (!displayName.empty())
-		{
-			if (desc.empty())
-				desc = _("Current setting") + " : " + displayName;
-			else
-				desc = desc + "\r\n" + _("Current setting") + " : " + displayName;
-		}
-	}
+	const std::string initial = pgettext("game_options", feat.description.c_str());
+	const std::string displayName = inheritedValue.empty() ? "" : item->getItemDisplayName(inheritedValue);
+	const std::string current = _("Current setting");
+	std::string desc;
+	es_feature_description(Utils::RustText::view(initial), Utils::RustText::view(inheritedValue), Utils::RustText::view(displayName), Utils::RustText::view(current), &desc, Utils::RustText::append);
 
 	if (!desc.empty())
 		settings->addWithDescription(pgettext("game_options", feat.name.c_str()), desc, item);

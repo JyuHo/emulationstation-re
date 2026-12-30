@@ -68,6 +68,8 @@ extern "C"
 		size_t choiceCount;
 	};
 	void es_feature_summary(EsText config, const EsFeatureSummaryItem* items, size_t count, EsGetSetting get, EsText on, EsText off, void* out, EsAppend append);
+	// The name of the option " current " is already translated
+	void es_feature_description(EsText initial, EsText inherited, EsText displayName, EsText current, void* out, EsAppend append);
 }
 
 #endif   // ES_RUST_FEATURES_H
