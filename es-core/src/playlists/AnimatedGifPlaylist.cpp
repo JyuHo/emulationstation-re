@@ -1,33 +1,34 @@
 #include "AnimatedGifPlaylist.h"
-#include "utils/StringUtil.h"
-#include "utils/FileSystemUtil.h"
+
+#include "es_rust.h"
+#include "utils/RustText.h"
+
+using Utils::RustText::append;
+using Utils::RustText::view;
 
 AnimatedGifPlaylist::AnimatedGifPlaylist(const std::string& fileName, int totalFrames, int delay)
+    : mState(es_gif_playlist_new(view(fileName), totalFrames, delay))
 {
-	mDelay = delay;
-	mTotalFrames = totalFrames;
-	mFileName = fileName;
+}
 
-	mCurrentIndex = 0;
+AnimatedGifPlaylist::~AnimatedGifPlaylist()
+{
+	es_gif_playlist_free(mState);
 }
 
 std::string AnimatedGifPlaylist::getNextItem()
 {
-	auto index = mCurrentIndex;
-
-	mCurrentIndex++;
-	if (mCurrentIndex >= mTotalFrames)
-		mCurrentIndex = 0;
-
-	return mFileName + "," + std::to_string(index);
+	std::string result;
+	es_gif_playlist_next(mState, &result, append);
+	return result;
 }
 
 int AnimatedGifPlaylist::getDelay()
 {
-	return mDelay;
+	return es_gif_playlist_delay(mState);
 }
 
 bool AnimatedGifPlaylist::getRotateOnShow()
-{ 
-	return false; 
+{
+	return false;
 }
