@@ -1,24 +1,27 @@
 #include "guis/GuiOnlineVersus.h"
 
+#include "es_rust_online_versus.h"
 #include "versus/VersusGames.h"
 
 #include <algorithm>
 
-// The games of the page, and those of the chosen genre
 std::vector<GuiOnlineVersus::Game> GuiOnlineVersus::load(bool isCoop)
 {
-	std::vector<Game> games;
+	std::vector<Game> games, ordered;
+	std::vector<uint8_t> canPlay;
 	for (const auto& versus : VersusGames::load())
-	{
-		if (versus->isCoop != isCoop)
-			continue;
-		FileData* file = VersusGames::findGame(*versus);
-		games.push_back({ versus, file, VersusFiles::check(*versus, file) });
-	}
-	// the ones that can be played come first
-	std::ranges::stable_partition(games, [](const Game& game)
-	    { return game.files.isRight(); });
-	return games;
+		if (versus->isCoop == isCoop)
+		{
+			auto file = VersusGames::findGame(*versus);
+			auto files = VersusFiles::check(*versus, file);
+			canPlay.push_back(files.isRight());
+			games.push_back({ versus, file, std::move(files) });
+		}
+	std::vector<size_t> order(games.size());
+	es_online_versus_order(canPlay.data(), canPlay.size(), order.data());
+	std::ranges::transform(order, std::back_inserter(ordered), [&](size_t place)
+	    { return games[place]; });
+	return ordered;
 }
 
 std::vector<std::string> GuiOnlineVersus::genres(const std::vector<Game>& games)

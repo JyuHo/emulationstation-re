@@ -1,190 +1,193 @@
 #include "UIModeController.h"
 
-#include "utils/StringUtil.h"
-#include "views/ViewController.h"
+#include "InputConfig.h"
 #include "Log.h"
-#include "Window.h"
+#include "ViewController.h"
+#include "es_rust_ui_mode.h"
+#include "utils/RustText.h"
 
-#define fake_gettext_full _("Full")
-#define fake_gettext_kiosk _("Kiosk")
-#define fake_gettext_kid _("Kid")
-#define fake_gettext_basic _("Basic")
+#include <string>
+#include <vector>
 
-UIModeController *  UIModeController::sInstance = NULL;
+using Utils::RustText::text;
+using Utils::RustText::view;
 
-UIModeController * UIModeController::getInstance()
+namespace
 {
-	if (sInstance == NULL)
+	void give(const std::string& value, void* out, EsAppend append) noexcept
+	{
+		if (!value.empty())
+		{
+			const EsText piece = view(value);
+			append(out, piece.data, piece.length);
+		}
+	}
+
+	void passKey(void*, void* out, EsAppend append) noexcept
+	{
+		give(Settings::getInstance()->getString("UIMode_passkey"), out, append);
+	}
+
+	void uiMode(void*, void* out, EsAppend append) noexcept
+	{
+		give(Settings::getInstance()->getString("UIMode"), out, append);
+	}
+
+	bool debug(void*) noexcept
+	{
+		return Settings::getInstance()->getBool("Debug");
+	}
+
+	bool forceKiosk(void*) noexcept
+	{
+		return Settings::getInstance()->getBool("ForceKiosk");
+	}
+
+	bool forceKid(void*) noexcept
+	{
+		return Settings::getInstance()->getBool("ForceKid");
+	}
+
+	bool loadEmptySystems(void*) noexcept
+	{
+		return Settings::LoadEmptySystems();
+	}
+
+	void setUIMode(void*, EsText mode) noexcept
+	{
+		Settings::getInstance()->setString("UIMode", text(mode));
+	}
+
+	void saveFile(void*) noexcept
+	{
+		Settings::getInstance()->saveFile();
+	}
+
+	void reloadAndGoToStart(void*) noexcept
+	{
+		ViewController::get()->ReloadAndGoToStart();
+	}
+
+	void logDebug(void*, EsText message) noexcept
+	{
+		LOG(LogDebug) << text(message);
+	}
+
+	const EsUIModeHost HOST = { nullptr,
+		passKey,
+		uiMode,
+		debug,
+		forceKiosk,
+		forceKid,
+		loadEmptySystems,
+		setUIMode,
+		saveFile,
+		reloadAndGoToStart,
+		logDebug };
+
+	Input toInput(const EsUIModeInput& input)
+	{
+		return Input(input.device, static_cast<InputType>(input.kind), input.id, input.value, input.configured);
+	}
+
+	EsUIModeInput fromInput(const Input& input)
+	{
+		return { input.device, static_cast<int32_t>(input.type), input.id, input.value, input.configured };
+	}
+
+	bool isMappedLike(void* context, EsText name, const EsUIModeInput* input) noexcept
+	{
+		return static_cast<InputConfig*>(context)->isMappedLike(text(name), toInput(*input));
+	}
+
+	void mappedTo(void* context, const EsUIModeInput* input, void* out, EsAppend add) noexcept
+	{
+		for (const std::string& name : static_cast<InputConfig*>(context)->getMappedTo(toInput(*input)))
+		{
+			const EsText piece = view(name);
+			add(out, piece.data, piece.length);
+		}
+	}
+
+	void deviceName(void* context, void* out, EsAppend append) noexcept
+	{
+		give(static_cast<InputConfig*>(context)->getDeviceName(), out, append);
+	}
+
+	void inputText(void* context, const EsUIModeInput* input, void* out, EsAppend append) noexcept
+	{
+		Input value = toInput(*input);
+		give(value.string(), out, append);
+	}
+}   // namespace
+
+UIModeController* UIModeController::sInstance = nullptr;
+
+UIModeController* UIModeController::getInstance()
+{
+	if (sInstance == nullptr)
 		sInstance = new UIModeController();
 
 	return sInstance;
 }
 
 UIModeController::UIModeController()
-	: mPassKeyCounter(0), mUIModeChanged(false)
+    : mState(es_ui_mode_controller_new(&HOST))
 {
-	mPassKeySequence = Settings::getInstance()->getString("UIMode_passkey");
-	mCurrentUIMode = Settings::getInstance()->getString("UIMode");
-
 	Settings::settingChanged += this;
+}
+
+UIModeController::~UIModeController()
+{
+	es_ui_mode_controller_free(mState);
 }
 
 void UIModeController::onSettingChanged(const std::string& name)
 {
-	if (name == "UIMode")
-	{
-		mUIModeChanged = true;
-		monitorUIMode();
-	}
+	es_ui_mode_controller_on_setting_changed(mState, &HOST, view(name));
 }
 
 void UIModeController::monitorUIMode()
 {
-	if (!mUIModeChanged)
-		return;
-
-	mUIModeChanged = false;
-	std::string uimode = Settings::getInstance()->getString("UIMode");
-	if (uimode != mCurrentUIMode) // UIMODE HAS CHANGED
-	{
-		mCurrentUIMode = uimode;
-		ViewController::get()->ReloadAndGoToStart();
-	}
+	es_ui_mode_controller_monitor(mState, &HOST);
 }
 
-bool UIModeController::listen(InputConfig * config, Input input)
+bool UIModeController::listen(InputConfig* config, Input input)
 {
-	// Reads the current input to listen for the passkey
-	// sequence to unlock the UI mode. The progress is saved in mPassKeyCounter
-	if (Settings::getInstance()->getBool("Debug"))
-	{
-		logInput(config, input);
-	}
-
-	if ((Settings::getInstance()->getString("UIMode") == "Full") || !isValidInput(config, input))
-	{
-		return false; // Already unlocked, or invalid input, nothing to do here.
-	}
-
-	if (!inputIsMatch(config, input))
-	{
-		mPassKeyCounter = 0; // current input is incorrect, reset counter
-	}
-
-	if (mPassKeyCounter == (int)mPassKeySequence.length())
-	{
-		unlockUIMode();
-		return true;
-	}
-	return false;
-}
-
-bool UIModeController::inputIsMatch(InputConfig * config, Input input)
-{
-	for (auto valstring : mInputVals)
-	{
-		if (config->isMappedLike(valstring, input) &&
-			(mPassKeySequence[mPassKeyCounter] == valstring[0]))
-		{
-			mPassKeyCounter++;
-			return true;
-		}
-	}
-	return false;
-}
-
-// When we have reached the end of the list, trigger UI_mode unlock
-void UIModeController::unlockUIMode()
-{
-	LOG(LogDebug) << " UIModeController::listen(): Passkey sequence completed, switching UIMode to full";
-
-	Settings::getInstance()->setString("UIMode", "Full");
-	Settings::getInstance()->saveFile();
-	mPassKeyCounter = 0;
+	const EsUIModeInputHost inputHost = { config, isMappedLike, mappedTo, deviceName, inputText };
+	return es_ui_mode_controller_listen(mState, &HOST, &inputHost, fromInput(input));
 }
 
 bool UIModeController::LoadEmptySystems()
 {
-	return getInstance()->isUIModeFull() && Settings::LoadEmptySystems();
+	return es_ui_mode_controller_load_empty_systems(getInstance()->mState, &HOST);
 }
 
 bool UIModeController::isUIModeFull()
 {
-	return (mCurrentUIMode == "Full" && !Settings::getInstance()->getBool("ForceKiosk") && !Settings::getInstance()->getBool("ForceKid"));
+	return es_ui_mode_controller_is_full(mState, &HOST);
 }
 
 bool UIModeController::isUIModeKid()
 {
-	return (Settings::getInstance()->getBool("ForceKid") || (mCurrentUIMode == "Kid" && !Settings::getInstance()->getBool("ForceKiosk")));
+	return es_ui_mode_controller_is_kid(mState, &HOST);
 }
 
 bool UIModeController::isUIModeKiosk()
 {
-	return (Settings::getInstance()->getBool("ForceKiosk") || (mCurrentUIMode == "Kiosk" && !Settings::getInstance()->getBool("ForceKid")));
+	return es_ui_mode_controller_is_kiosk(mState, &HOST);
 }
 
 std::string UIModeController::getFormattedPassKeyStr()
 {
-	// supported sequence-inputs: u (up), d (down), l (left), r (right), a, b, x, y
-
-	std::string out = "";
-	for (auto c : mPassKeySequence)
-	{
-		out += (out == "") ? "" : ", ";  // add a comma after the first entry
-
-		switch (c)
-		{
-		case 'u':
-			out += Utils::String::unicode2Chars(0x2191); // arrow pointing up
-			break;
-		case 'd':
-			out += Utils::String::unicode2Chars(0x2193); // arrow pointing down
-			break;
-		case 'l':
-			out += Utils::String::unicode2Chars(0x2190); // arrow pointing left
-			break;
-		case 'r':
-			out += Utils::String::unicode2Chars(0x2192); // arrow pointing right
-			break;
-		case 'a':
-			out += 'A';
-			break;
-		case 'b':
-			out += 'B';
-			break;
-		case 'x':
-			out += 'X';
-			break;
-		case 'y':
-			out += 'Y';
-			break;
-		}
-	}
+	std::string out;
+	es_ui_mode_controller_formatted_pass_key(mState, &out, Utils::RustText::append);
 	return out;
 }
 
-void UIModeController::logInput(InputConfig * config, Input input)
+std::vector<std::string> UIModeController::getUIModes()
 {
-	std::string mapname = "";
-	std::vector<std::string> maps = config->getMappedTo(input);
-	for (const auto& mn : maps)
-	{
-		mapname += mn;
-		mapname += ", ";
-	}
-	LOG(LogDebug) << "UIModeController::logInput( " << config->getDeviceName() <<" ):" << input.string() << ", isMappedTo= " << mapname << ", value=" << input.value;
-}
-
-bool UIModeController::isValidInput(InputConfig * config, Input input)
-{
-	if((config->getMappedTo(input).size() == 0)  || // not a mapped input, so ignore.
-		(input.type == TYPE_HAT) ||  // ignore all HAT inputs
-		(!input.value))	// not a key-down event
-	{
-		return false;
-	}
-	else
-	{
-		return true;
-	}
+	std::vector<std::string> modes;
+	es_ui_mode_controller_modes(mState, &modes, Utils::RustText::addItem);
+	return modes;
 }

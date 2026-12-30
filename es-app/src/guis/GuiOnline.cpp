@@ -2,6 +2,7 @@
 
 #include "LocaleES.h"
 #include "Window.h"
+#include "es_rust_online_pages.h"
 #include "guis/GuiOnlineProfile.h"
 #include "utils/StringUtil.h"
 #include "versus/VersusGames.h"
@@ -37,9 +38,7 @@ void GuiOnline::update(int deltaTime)
 {
 	OnlinePage::update(deltaTime);
 	// a panel takes less than a fifth of a second to open or to close
-	const float step = static_cast<float>(deltaTime) / 180;
-	for (size_t i = 0; i < mOpenness.size(); i++)
-		mOpenness[i] = std::clamp(mOpenness[i] + (i == mCursor ? step : -step), 0.0F, 1.0F);
+	es_online_home_openness(mOpenness.data(), mOpenness.size(), mCursor, deltaTime);
 
 	if (!mPlayers.update(deltaTime))
 		return;
@@ -52,8 +51,7 @@ void GuiOnline::update(int deltaTime)
 // After the last panel comes the first one
 void GuiOnline::move(int x, int y)
 {
-	const auto count = static_cast<int>(mPanels.size());
-	mCursor = static_cast<size_t>((static_cast<int>(mCursor) + x + y + count) % count);
+	mCursor = es_online_home_move(mCursor, x, y, mPanels.size());
 }
 
 void GuiOnline::choose()

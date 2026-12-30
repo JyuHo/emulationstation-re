@@ -11,6 +11,14 @@
 //   runtime  $XDG_RUNTIME_DIR/emulationstation                    flag files, files shared with launched games
 // Read-only system files are looked up in $XDG_CONFIG_DIRS and $XDG_DATA_DIRS, then in the install prefix.
 // With --home, the user directories are built from that folder and the XDG_*_HOME variables are ignored.
+//
+// The rules and the state are in Rust (es-utils/src/paths.rs). This class keeps the same interface for
+// its callers and a mirror of the values in its members: many of them are returned as references, and
+// some callers write through them (ChosenFolders and the folders of the settings). The mirror is given
+// back to Rust before an operation that uses it, and filled again from Rust when the paths may change.
+struct EsPaths;
+struct EsPathsHost;
+
 class Paths
 {
 public:
@@ -116,6 +124,11 @@ private:
 	static Paths* _instance;
 
 	void loadCustomConfiguration(bool overridesOnly);
+
+	static EsPaths* rustState();
+	static const EsPathsHost* rustHost();
+	void syncState() const;
+	void refreshMirrors();
 
 	std::string mConfigPath;
 	std::string mDataPath;

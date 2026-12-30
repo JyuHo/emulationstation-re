@@ -4973,3 +4973,78 @@ msgstr ""
 
 msgid "CONTINUE"
 msgstr ""
+
+msgid "GYROSCOPE CALIBRATION"
+msgstr ""
+
+msgid "NO CONTROLLER WITH A GYROSCOPE DETECTED."
+msgstr ""
+
+msgid "MOTION SENSORS"
+msgstr ""
+
+msgid "CONTROLLER"
+msgstr ""
+
+msgid "CALIBRATION"
+msgstr ""
+
+msgid "INSTRUCTIONS"
+msgstr ""
+
+msgid "PLACE THE CONTROLLER FLAT AND STILL, THEN PRESS CALIBRATE."
+msgstr ""
+
+msgid "GYROSCOPE (DEG/S)"
+msgstr ""
+
+msgid "ACCELEROMETER (G)"
+msgstr ""
+
+msgid "TILT (RIGHT / DOWN)"
+msgstr ""
+
+msgid "CALIBRATE"
+msgstr ""
+
+msgid "RESET CALIBRATION"
+msgstr ""
+
+msgid "CALIBRATING %d%%"
+msgstr ""
+
+msgid "CONTROLLER MOVED, TRY AGAIN"
+msgstr ""
+
+msgid "CALIBRATION FAILED"
+msgstr ""
+
+msgid "CALIBRATED"
+msgstr ""
+
+msgid "NOT CALIBRATED"
+msgstr ""
+
+msgid "RIGHT %+.1f  DOWN %+.1f"
+msgstr ""
+
+msgid "MOTION CONTROLS"
+msgstr ""
+
+msgid "TILT NAVIGATION"
+msgstr ""
+
+msgid "TILT NAVIGATION SENSITIVITY"
+msgstr ""
+
+msgid "TILT NAVIGATION SPEED"
+msgstr ""
+
+msgid "LOW"
+msgstr ""
+
+msgid "HIGH"
+msgstr ""
+
+msgid "FAST"
+msgstr ""

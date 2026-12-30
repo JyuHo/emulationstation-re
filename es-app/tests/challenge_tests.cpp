@@ -165,7 +165,10 @@ static void testFilter()
 	CHECK(readList(errors)[0]->genre == "action");
 
 	OnlineFilter filter({ "race", "action", "", "race", "puzzle" });
-	CHECK(filter.isUseful() && filter.genres() == std::vector<std::string>({ "", "race", "action" }));
+	std::vector<std::string> genres;
+	for (size_t index = 0; index < filter.genreCount(); ++index)
+		genres.push_back(filter.genre(index));
+	CHECK(filter.isUseful() && genres == std::vector<std::string>({ "", "race", "action" }));
 	CHECK(filter.shown().size() == 5 && filter.next(-1) == 2 && filter.next(1) == 1);
 	filter.choose(1);
 	CHECK(filter.shown() == std::vector<size_t>({ 0, 3 }) && filter.shows(3) && !filter.shows(4));

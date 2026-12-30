@@ -15,25 +15,33 @@ fn contains(path: &[u8], pair: &[u8; 2]) -> bool {
 }
 
 /// Whether a [`generic`] path starts by the name of a disk.
-fn has_drive(path: &[u8]) -> bool {
-    HAS_DRIVES
+fn has_drive(path: &[u8], windows: bool) -> bool {
+    windows
         && matches!(path, [letter, b':'] | [letter, b':', b'/', ..] if letter.is_ascii_alphabetic())
+}
+
+fn is_drive_with(path: &[u8], windows: bool) -> bool {
+    path.len() == 2 && has_drive(path, windows)
 }
 
 /// `C:`, which needs a `/` when the disk is read: alone, it is the current folder of this disk.
 pub fn is_drive(path: &[u8]) -> bool {
-    path.len() == 2 && has_drive(path)
+    is_drive_with(path, HAS_DRIVES)
 }
 
 /// Whether a path starts by the name of a computer of the network.
-fn has_computer(path: &[u8]) -> bool {
-    HAS_DRIVES
+fn has_computer(path: &[u8], windows: bool) -> bool {
+    windows
         && matches!(path, [a, b, name, ..] if is_separator(a) && is_separator(b)
             && !is_separator(name) && !matches!(name, b'?' | b'.'))
 }
 
 /// The path with single `/` between folders, and none at the end: `/` alone becomes empty.
 pub fn generic(path: &[u8]) -> Cow<'_, [u8]> {
+    generic_with(path, HAS_DRIVES)
+}
+
+pub(crate) fn generic_with(path: &[u8], windows: bool) -> Cow<'_, [u8]> {
     let clean = !path.contains(&b'\\') && !contains(path, b"//") && !path.ends_with(b"/");
     if clean {
         return Cow::Borrowed(path);
@@ -41,7 +49,7 @@ pub fn generic(path: &[u8]) -> Cow<'_, [u8]> {
 
     let path = path.strip_prefix(br"\\?\").unwrap_or(path);
     let mut out = Vec::with_capacity(path.len());
-    let path = if has_computer(path) {
+    let path = if has_computer(path, windows) {
         out.extend(b"//");
         &path[2..]
     } else {
@@ -65,13 +73,21 @@ pub fn is_builtin(path: &[u8]) -> bool {
 }
 
 pub fn is_absolute(path: &[u8]) -> bool {
-    let clean = generic(path);
-    is_builtin(path) || clean.starts_with(b"/") || has_drive(&clean)
+    is_absolute_with(path, HAS_DRIVES)
+}
+
+pub(crate) fn is_absolute_with(path: &[u8], windows: bool) -> bool {
+    let clean = generic_with(path, windows);
+    is_builtin(path) || clean.starts_with(b"/") || has_drive(&clean, windows)
 }
 
 /// Resolves the `.` and `..` folders of a [`generic`] path. The last name is left alone, even if it is one
 /// of them, and so is the first one of a relative path.
 pub fn normalize(path: &[u8]) -> Cow<'_, [u8]> {
+    normalize_with(path, HAS_DRIVES)
+}
+
+pub(crate) fn normalize_with(path: &[u8], windows: bool) -> Cow<'_, [u8]> {
     if !contains(path, b"/.") {
         return Cow::Borrowed(path);
     }
@@ -86,7 +102,7 @@ pub fn normalize(path: &[u8]) -> Cow<'_, [u8]> {
                 let parent = name_start(&out[..out.len() - 1]);
                 match &out[parent..] {
                     b"/" => {} // nothing is above the root
-                    drive if has_drive(drive) => {}
+                    drive if has_drive(drive, windows) => {}
                     b"./" | b"../" => out.extend(folder),
                     _ => out.truncate(parent),
                 }
@@ -196,18 +212,22 @@ fn push_name(path: &mut Vec<u8>, name: &[u8]) {
 
 /// Puts a name after a folder. `/../name` goes up from the folder.
 pub fn combine(folder: &[u8], name: &[u8]) -> Vec<u8> {
-    let folder = generic(folder);
+    combine_with(folder, name, HAS_DRIVES)
+}
+
+pub(crate) fn combine_with(folder: &[u8], name: &[u8], windows: bool) -> Vec<u8> {
+    let folder = generic_with(folder, windows);
     if name.starts_with(b"/..") {
-        let target = generic(name);
+        let target = generic_with(name, windows);
         let up = names(&target).take_while(|name| *name == b"..").count();
         if up > 0 {
             let folders = names(&folder).count().saturating_sub(up);
-            let folders = folders.max(usize::from(has_drive(&folder)));
+            let folders = folders.max(usize::from(has_drive(&folder, windows)));
             let mut out = Vec::with_capacity(folder.len() + name.len());
             if folder.starts_with(b"/") {
                 out.push(b'/');
             }
-            if has_computer(&folder) {
+            if has_computer(&folder, windows) {
                 out.push(b'/');
             }
             let kept = names(&folder).take(folders);
@@ -221,7 +241,9 @@ pub fn combine(folder: &[u8], name: &[u8]) -> Vec<u8> {
     let mut out = Vec::with_capacity(folder.len() + 1 + name.len());
     out.extend(&*folder);
     let is_joined = name.first().is_some_and(is_separator);
-    if (folder.ends_with(b":") && !is_drive(&folder)) || !(folder.is_empty() || is_joined) {
+    if (folder.ends_with(b":") && !is_drive_with(&folder, windows))
+        || !(folder.is_empty() || is_joined)
+    {
         out.push(b'/');
     }
     out.extend(name);
@@ -275,8 +297,17 @@ pub fn create_relative<'a>(path: &'a [u8], folder: &[u8], home: &[u8]) -> Cow<'a
 /// The reverse of [`create_relative`]. The path it gives is finished, or still has to be made canonical, which
 /// may need the disk: the second value tells it.
 pub fn resolve(path: &[u8], folder: &[u8], home: &[u8]) -> (Vec<u8>, bool) {
+    resolve_with(path, folder, home, HAS_DRIVES)
+}
+
+pub(crate) fn resolve_with(
+    path: &[u8],
+    folder: &[u8],
+    home: &[u8],
+    windows: bool,
+) -> (Vec<u8>, bool) {
     if path == b"." {
-        return (generic(folder).into_owned(), false);
+        return (generic_with(folder, windows).into_owned(), false);
     }
 
     match path {
@@ -285,11 +316,11 @@ pub fn resolve(path: &[u8], folder: &[u8], home: &[u8]) -> (Vec<u8>, bool) {
             if matches!(rest, [b'.', b'.' | b'/' | b'\\', ..]) {
                 (joined, true)
             } else {
-                (generic(&joined).into_owned(), false)
+                (generic_with(&joined, windows).into_owned(), false)
             }
         }
         [b'~', b'/' | b'\\', ..] if !home.is_empty() => ([home, &path[1..]].concat(), true),
-        _ => (generic(path).into_owned(), false),
+        _ => (generic_with(path, windows).into_owned(), false),
     }
 }
 

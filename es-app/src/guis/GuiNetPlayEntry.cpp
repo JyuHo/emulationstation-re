@@ -4,25 +4,31 @@
 #include "LocaleES.h"
 #include "FileData.h"
 #include "ThemeData.h"
+#include "es_rust_netplay_page.h"
 #include "guis/NetPlayGame.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/RustText.h"
 
 #include <string>
 
-static std::string detailsOf(const NetPlayGame& game)
-{
-	std::string details = std::string(_U("\uf11B  ")) + game.core + " (" + game.version + ")";
-	if (game.file == nullptr)
-		return details;
+using Utils::RustText::text;
+using Utils::RustText::view;
 
-	EsText sign{};
-	const EsRowLabel status = es_lobby_file(game.found, Utils::RustText::view(game.crc), &sign);
-	details += (game.found.isSameFile ? "  " : "   ") + Utils::RustText::text(sign) + "  " + _(Utils::RustText::text(status.text).c_str());
-	if (!game.found.hasCore)
-		details += std::string("   ") + _U("\uf071  ") + _("UNAVAILABLE CORE");
-	return details;
-}
+namespace
+{
+	void appendNetplayText(void* out, EsRowLabel piece)
+	{
+		const std::string words = text(piece.text);
+		static_cast<std::string*>(out)->append(piece.isTranslated ? _(words.c_str()) : words);
+	}
+
+	std::string detailsOf(const NetPlayGame& game)
+	{
+		std::string details;
+		es_netplay_entry_details(view(game.core), view(game.version), game.file != nullptr, game.found, view(game.crc), &details, appendNetplayText);
+		return details;
+	}
+}   // namespace
 
 NetPlayLobbyListEntry::NetPlayLobbyListEntry(Window* window, const NetPlayGame& game)
     : ComponentGrid(window, Vector2i(4, 3))
@@ -38,7 +44,8 @@ NetPlayLobbyListEntry::NetPlayLobbyListEntry(Window* window, const NetPlayGame& 
 	mText->setLineSpacing(1.5);
 	mText->setVerticalAlignment(ALIGN_TOP);
 
-	const std::string userInfo = std::string(_U("\uf007  ")) + game.user + _U("  \uf0AC  ") + game.country + _U("  \uf108  ") + game.frontend;
+	std::string userInfo;
+	es_netplay_entry_user(view(game.user), view(game.country), view(game.frontend), &userInfo, appendNetplayText);
 
 	mSubstring = std::make_shared<TextComponent>(mWindow, userInfo, theme->TextSmall.font, theme->Text.color);
 	mSubstring->setOpacity(192);
@@ -46,9 +53,10 @@ NetPlayLobbyListEntry::NetPlayLobbyListEntry(Window* window, const NetPlayGame& 
 	mDetails = std::make_shared<TextComponent>(mWindow, detailsOf(game), theme->TextSmall.font, theme->Text.color);
 	mDetails->setOpacity(192);
 
-	if (game.hasPassword || game.hasWatchPassword)
+	const std::string lockSign = text(es_netplay_lock_sign(game.hasPassword, game.hasWatchPassword));
+	if (!lockSign.empty())
 	{
-		const std::string sign(game.hasWatchPassword ? _U("\uf023") : _U("\uf06E"));   // an eye: everybody can watch
+		const std::string sign(lockSign);   // an eye: everybody can watch
 		mLockInfo = std::make_shared<TextComponent>(mWindow, sign, Font::get(FONT_SIZE_MEDIUM, FONT_PATH_REGULAR), theme->Text.color);
 		mLockInfo->setOpacity(192);
 		mLockInfo->setLineSpacing(1);

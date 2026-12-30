@@ -18,6 +18,7 @@ struct ResourceData
 };
 
 class ResourceManager;
+struct EsResourceManager;
 
 class ResourceManager
 {
@@ -27,6 +28,8 @@ public:
 	// The pictures and the fonts, when the renderer closes and opens again
 	static void unloadAll();
 	static void reloadAll();
+
+	~ResourceManager();
 
 	std::string getResourcePath(const std::string& path) const;
 	std::vector<std::string> getResourcePaths() const;
@@ -39,7 +42,7 @@ private:
 
 	static std::shared_ptr<ResourceManager> sInstance;
 
-	ResourceData loadFile(const std::string& path, size_t size) const;
+	EsResourceManager* mState;
 };
 
 #endif // ES_CORE_RESOURCES_RESOURCE_MANAGER_H

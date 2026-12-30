@@ -18,6 +18,7 @@
 #include "views/ViewController.h"
 #include "guis/GuiRenderDemo.h"
 #include "CollectionSystemManager.h"
+#include "ControllerMotion.h"
 #include "EmulationStation.h"
 #include "InputManager.h"
 #include "Log.h"
@@ -225,6 +226,7 @@ int main(int argc, char* argv[])
 
 	// Initialize input
 	InputManager::getInstance()->init();
+	ControllerMotion::getInstance()->init();
 	SDL_StopTextInput(Renderer::getSDLWindow());
 
 	new NetworkThread(&window); // runs until exit

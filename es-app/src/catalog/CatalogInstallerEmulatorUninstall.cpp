@@ -43,6 +43,11 @@ CatalogInstaller::Result CatalogInstaller::uninstallEmulator(const std::string& 
 			return failed(_("Cannot remove") + " " + dir);
 	}
 
+	const std::string shortcutGames = Paths::getRomsPath();
+	std::string shortcutError;
+	if (!es_emulator_shortcut_remove(Utils::RustText::view(id), Utils::RustText::view(shortcutGames), &shortcutError, Utils::RustText::append))
+		LOG(LogWarning) << "Catalog: " << id << " is removed, but its shortcut could not be removed: " << shortcutError;
+
 	installed.emulators.erase(id);
 	if (!saveInstalled(installed))
 		return failed(_("Cannot write") + " " + installedPath());

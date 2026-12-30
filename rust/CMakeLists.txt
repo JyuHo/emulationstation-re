@@ -606,6 +606,7 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldHttpReq.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/HttpReq.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/Paths.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/PathsHost.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsSystem.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsConfig.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsLookup.cpp
@@ -630,6 +631,7 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-app/src/scrapers/ScraperImageDownload.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/scrapers/ScraperImageFinish.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/Paths.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/PathsHost.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsSystem.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsConfig.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsLookup.cpp
@@ -655,6 +657,7 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommJson.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/romm/RommUrl.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/Paths.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/PathsHost.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsSystem.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonDocument.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValue.cpp
@@ -680,6 +683,7 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/bezel_project_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/BezelProjectList.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/Paths.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/PathsHost.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsSystem.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsConfig.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsLookup.cpp
@@ -706,6 +710,7 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldWebServer.cpp
         ${CMAKE_SOURCE_DIR}/es-app/tests/services/HttpFileAccess.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/Paths.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/PathsHost.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsSystem.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsConfig.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/PathsLookup.cpp
@@ -1098,6 +1103,25 @@ if(ES_TESTS)
     target_compile_options(es-rust-achievements-window-parity-tests PRIVATE -ffp-contract=off)
     add_test(NAME es-rust-achievements-window-parity-tests COMMAND es-rust-achievements-window-parity-tests)
 
+    add_executable(es-rust-achievements-page-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/achievements_page_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/StringUtilNumbers.cpp)
+    target_include_directories(es-rust-achievements-page-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-app/src ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-achievements-page-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-achievements-page-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-achievements-page-parity-tests COMMAND es-rust-achievements-page-parity-tests)
+
+    add_executable(es-rust-online-pages-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/online_pages_parity_tests.cpp)
+    target_include_directories(es-rust-online-pages-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-online-pages-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-online-pages-parity-tests COMMAND es-rust-online-pages-parity-tests)
+
+    add_executable(es-rust-online-versus-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/online_versus_parity_tests.cpp)
+    target_include_directories(es-rust-online-versus-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-online-versus-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-online-versus-parity-tests COMMAND es-rust-online-versus-parity-tests)
+
     add_executable(es-rust-status-bars-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/status_bars_parity_tests.cpp)
     target_include_directories(es-rust-status-bars-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
     target_link_libraries(es-rust-status-bars-parity-tests PRIVATE es-rust)
@@ -1113,6 +1137,11 @@ if(ES_TESTS)
     target_link_libraries(es-rust-carousel-parity-tests PRIVATE es-rust)
     target_compile_options(es-rust-carousel-parity-tests PRIVATE -ffp-contract=off)
     add_test(NAME es-rust-carousel-parity-tests COMMAND es-rust-carousel-parity-tests)
+
+    add_executable(es-rust-render-demo-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/render_demo_parity_tests.cpp)
+    target_include_directories(es-rust-render-demo-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-render-demo-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-render-demo-parity-tests COMMAND es-rust-render-demo-parity-tests)
 
     add_executable(es-rust-arguments-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/arguments_parity_tests.cpp)
     target_include_directories(es-rust-arguments-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src)
@@ -1194,6 +1223,11 @@ if(ES_TESTS)
     target_compile_options(es-rust-romm-page-parity-tests PRIVATE -ffp-contract=off)
     add_test(NAME es-rust-romm-page-parity-tests COMMAND es-rust-romm-page-parity-tests)
 
+    add_executable(es-rust-romm-pages-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/romm_pages_parity_tests.cpp)
+    target_include_directories(es-rust-romm-pages-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-romm-pages-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-romm-pages-parity-tests COMMAND es-rust-romm-pages-parity-tests)
+
     add_executable(es-rust-small-windows-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/small_windows_parity_tests.cpp)
     target_include_directories(es-rust-small-windows-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_CURRENT_SOURCE_DIR}/../es-core/src ${CMAKE_CURRENT_SOURCE_DIR}/../es-app/src)
     target_link_libraries(es-rust-small-windows-parity-tests PRIVATE es-rust)
@@ -1223,6 +1257,12 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-rust-netplay-lobby-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-netplay-lobby-parity-tests COMMAND es-rust-netplay-lobby-parity-tests)
+
+    add_executable(es-rust-netplay-page-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/netplay_page_parity_tests.cpp)
+    target_include_directories(es-rust-netplay-page-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
+    target_link_libraries(es-rust-netplay-page-parity-tests PRIVATE es-rust pugixml)
+    add_test(NAME es-rust-netplay-page-parity-tests COMMAND es-rust-netplay-page-parity-tests)
 
     add_executable(es-rust-installer-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/installer_parity_tests.cpp)
     target_include_directories(es-rust-installer-parity-tests PRIVATE ${CMAKE_SOURCE_DIR}/es-core/src)
@@ -1884,6 +1924,13 @@ if(ES_TESTS)
     target_link_libraries(es-rust-romm-sync-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-romm-sync-parity-tests COMMAND es-rust-romm-sync-parity-tests)
 
+    add_executable(es-rust-paths-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/paths_parity_tests.cpp)
+    target_include_directories(es-rust-paths-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-paths-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-paths-parity-tests COMMAND es-rust-paths-parity-tests)
+
     add_executable(es-rust-theme-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/theme_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/OldThemeData.cpp
@@ -1912,4 +1959,29 @@ if(ES_TESTS)
         ${CMAKE_SOURCE_DIR}/es-core/src ${CMAKE_SOURCE_DIR}/external)
     target_link_libraries(es-rust-theme-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-theme-parity-tests COMMAND es-rust-theme-parity-tests)
+
+    add_executable(es-rust-resource-manager-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/resource_manager_parity_tests.cpp)
+    target_include_directories(es-rust-resource-manager-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-resource-manager-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-resource-manager-parity-tests COMMAND es-rust-resource-manager-parity-tests)
+
+    add_executable(es-rust-ui-mode-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/ui_mode_parity_tests.cpp)
+    target_include_directories(es-rust-ui-mode-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-ui-mode-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-ui-mode-parity-tests COMMAND es-rust-ui-mode-parity-tests)
+
+    add_executable(es-rust-screensaver-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/screensaver_parity_tests.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonDocument.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValue.cpp
+        ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValueEdit.cpp)
+    target_include_directories(es-rust-screensaver-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-screensaver-parity-tests PRIVATE es-rust)
+    target_compile_options(es-rust-screensaver-parity-tests PRIVATE -ffp-contract=off)
+    add_test(NAME es-rust-screensaver-parity-tests COMMAND es-rust-screensaver-parity-tests)
 endif()

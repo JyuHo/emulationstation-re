@@ -7,6 +7,7 @@
 // function would rebuild them all. Such a header declares the structures it needs, or includes one of the parts below.
 
 #include "es_rust_achievements.h"
+#include "es_rust_achievements_page.h"
 #include "es_rust_arguments.h"
 #include "es_rust_bars.h"
 #include "es_rust_carousel.h"
@@ -26,11 +27,16 @@
 #include "es_rust_list.h"
 #include "es_rust_menu.h"
 #include "es_rust_message.h"
+#include "es_rust_motion.h"
+#include "es_rust_netplay_page.h"
 #include "es_rust_notifications.h"
+#include "es_rust_online_pages.h"
+#include "es_rust_online_versus.h"
 #include "es_rust_panel.h"
 #include "es_rust_option_menus.h"
 #include "es_rust_panel_drawing.h"
 #include "es_rust_render.h"
+#include "es_rust_render_demo.h"
 #include "es_rust_strip.h"
 #include "es_rust_systems.h"
 #include "es_rust_table.h"
@@ -42,6 +48,7 @@
 #include "es_rust_settings_page.h"
 #include "es_rust_romm_client.h"
 #include "es_rust_romm_page.h"
+#include "es_rust_romm_pages.h"
 #include "es_rust_small_lists.h"
 #include "es_rust_scraper.h"
 #include "es_rust_scraper_search.h"
@@ -1738,6 +1745,20 @@ extern "C"
 	bool es_emulator_folder_has_own_files(EsText folder);   // settings or saves
 	bool es_emulator_folder_uninstall(EsText folder, bool keepsOwn);
 	bool es_emulator_lacks_visual_cpp(EsText program);
+
+	// The shortcut in the games folder that opens an installed emulator with the settings of ES
+	struct EsEmulatorShortcutPlaces
+	{
+		EsText games;    // Paths::getRomsPath()
+		EsText configs;  // Paths::getConfigPath() + "/emulators"
+		EsText saves;
+		EsText cache;
+		EsText bios;
+	};
+
+	// If they fail, "append" receives why
+	bool es_emulator_shortcut_install(EsText id, EsText name, EsTexts command, const EsEmulatorShortcutPlaces* places, void* error, EsAppend append);
+	bool es_emulator_shortcut_remove(EsText id, EsText games, void* error, EsAppend append);
 
 	// The last release of ES
 	struct EsRelease

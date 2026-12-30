@@ -268,6 +268,14 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowGuns.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowShade.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowHelp.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ControllerMotion.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ControllerMotion.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ControllerMotionTypes.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ControllerMotionPrivate.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ControllerMotionInternal.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ControllerMotionInput.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ControllerMotionSources.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/ControllerMotionTilt.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowScreensaver.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/WindowThread.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/PostedFunctions.cpp
@@ -277,6 +285,7 @@ set(CORE_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/MultiStateInput.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/TextToSpeech.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/Paths.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/PathsHost.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/PathsSystem.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/ChosenFolders.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/PathsConfig.cpp

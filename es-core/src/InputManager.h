@@ -54,6 +54,7 @@ class InputManager
 	int getNumConfiguredDevices();
 
 	std::vector<InputConfig*> getInputConfigs();
+	std::vector<InputConfig*> getJoystickConfigs();
 
 	// Configured controllers by player (0-based), as they will be handed to the emulator
 	std::map<int, InputConfig*> getPlayersConfigs()

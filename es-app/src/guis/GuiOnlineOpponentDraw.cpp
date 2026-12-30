@@ -1,6 +1,8 @@
 #include "guis/GuiOnlineOpponent.h"
 
 #include "LocaleES.h"
+#include "es_rust_online_versus.h"
+#include "guis/SettingsRow.h"
 #include "online/OnlineAvatar.h"
 
 // How the page looks: both players face to face, then the question below them
@@ -32,5 +34,5 @@ void GuiOnlineOpponent::drawSides(OnlineCanvas& canvas) const
 		canvas.sprite(picture, right, true);
 	canvas.text(sign, { 769, 370, 400, 220 }, { 180, OnlineColor::GROUND, ALIGN_CENTER, true });
 	canvas.text(sign, { 760, 360, 400, 220 }, { 180, OnlineColor::LIGHT, ALIGN_CENTER, true });
-	canvas.text(isCoop ? _("NEW TEAMMATE") : _("NEW CHALLENGER"), { 80, 30, 1760, 120 }, { 88, OnlineColor::AMBER, ALIGN_CENTER, true });
+	canvas.text(settingsRowText(es_online_opponent_title(isCoop)), { 80, 30, 1760, 120 }, { 88, OnlineColor::AMBER, ALIGN_CENTER, true });
 }

@@ -55,7 +55,6 @@ class GuiOnlineChallenges : public OnlinePage
 
 	void open(size_t index);
 	void read(const Challenges::Ranking& ranking);
-	void addRanking();
 	void addOfficialRanking();
 	void addServerRanking();
 	void addRuns();
