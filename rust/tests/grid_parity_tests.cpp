@@ -454,7 +454,7 @@ namespace
 				const EsGridNeeded& tile = needed[next++];
 				EsGridNeed need = ES_GRID_HIDDEN;
 				if (old.mScrollLoop ? place >= range.x() && place <= range.y() : item >= start && item <= end && (!old.bands || groups.isInBandWindow(item, old.mSize.x())))
-					need = (old.mScrollLoop && item < start) || item > end ? ES_GRID_TWICE : ES_GRID_SHOWN;
+					need = old.mScrollLoop && place != item ? ES_GRID_TWICE : ES_GRID_SHOWN;
 				check(tile.item == item && tile.place == place && tile.need == need, "what a tile needs");
 				// C++ gave any place to those that were a whole turn before the start
 				if (place > -count)
