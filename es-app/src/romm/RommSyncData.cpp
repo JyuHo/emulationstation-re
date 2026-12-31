@@ -4,7 +4,6 @@
 #include "romm/RommCatalog.h"
 #include "romm/RommSync.h"
 
-#include "utils/JsonDocument.h"
 #include "utils/RustText.h"
 
 #include <ctime>
@@ -58,17 +57,9 @@ namespace Romm
 	// from the previous snapshots. Written through a temporary file, so a crash leaves the old one.
 	bool writeState(const std::string& path, const SyncState& state)
 	{
-		Utils::Json::Document doc;
-		const Utils::Json::Value root = doc.root();
-		root.getOrAdd("version").setInteger(1);
-		root.getOrAdd("server").setText(state.server);
-		root.getOrAdd("mapping").setText(state.mapping);
-		root.getOrAdd("watermark").setInteger(state.watermark);
-		root.getOrAdd("games").setInteger(state.games);
-		root.getOrAdd("last_sync").setText(state.lastSync);
-		root.getOrAdd("format").setInteger(state.format);
-
-		return writeFileAtomic(path, doc.toString(4));
+		std::string json;
+		es_romm_sync_state_json(view(state.server), view(state.mapping), state.watermark, state.games, view(state.lastSync), state.format, &json, append);
+		return writeFileAtomic(path, json);
 	}
 
 }   // namespace Romm
