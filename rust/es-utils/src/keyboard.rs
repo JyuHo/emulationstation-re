@@ -351,16 +351,6 @@ pub fn is_valid(players: &[Vec<Mapping>]) -> bool {
             .any(|mapping| !mapping.targets.is_empty() && !mapping.triggers.is_empty())
 }
 
-/// The stick that moves the mouse among the mappings of a player.
-pub fn mouse_mapping(mappings: &[Mapping]) -> Option<&[u8]> {
-    for mapping in mappings {
-        if mapping.kind == b"mouse" && !mapping.triggers.is_empty() {
-            return mapping.triggers.iter().next().map(Vec::as_slice);
-        }
-    }
-    None
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -420,9 +410,7 @@ mod tests {
             ..Mapping::default()
         };
         assert!(!is_valid(&[]));
-        assert!(!is_valid(&[vec![mouse.clone()]]));
-        assert!(is_valid(&[vec![complete.clone()]]));
-        assert!(mouse_mapping(&[complete.clone()]).is_none());
-        assert_eq!(mouse_mapping(&[complete, mouse]), Some(&b"joystick1"[..]));
+        assert!(!is_valid(&[vec![mouse]]));
+        assert!(is_valid(&[vec![complete]]));
     }
 }

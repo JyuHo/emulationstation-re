@@ -1266,7 +1266,6 @@ extern "C"
 	void es_keyboard_write(EsKeyMappings mappings, void* out, EsAppend append);
 	void es_keyboard_describe(EsText kind, EsTexts targets, void* out, EsAppend append);
 	bool es_keyboard_is_valid(EsKeyMappings mappings);
-	bool es_keyboard_mouse_mapping(EsKeyMappings mappings, void* out, EsAppend append);
 
 	// The page that changes them (es-utils/src/key_editor.rs). The mappings are those of one player
 	struct EsKeyButton   // constants

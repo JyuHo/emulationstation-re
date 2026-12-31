@@ -146,25 +146,3 @@ pub unsafe extern "C" fn es_keyboard_is_valid(mappings: List<MappingData>) -> bo
     let players = unsafe { read_all(&mappings) };
     keyboard::is_valid(&players)
 }
-
-/// Gives the stick that moves the mouse among the mappings, if there is one.
-///
-/// # Safety
-/// The list and its texts are valid, and `append` accepts `out`.
-#[no_mangle]
-pub unsafe extern "C" fn es_keyboard_mouse_mapping(
-    mappings: List<MappingData>,
-    out: *mut c_void,
-    append: Append,
-) -> bool {
-    // SAFETY: guaranteed by the caller
-    let players = unsafe { read_all(&mappings) };
-    let found = players
-        .first()
-        .and_then(|player| keyboard::mouse_mapping(player));
-    if let Some(stick) = found {
-        // SAFETY: guaranteed by the caller
-        unsafe { sink(out, append)(stick) }
-    }
-    found.is_some()
-}
