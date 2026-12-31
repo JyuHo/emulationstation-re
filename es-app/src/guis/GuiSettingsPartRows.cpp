@@ -31,17 +31,29 @@ void GuiSettings::addSwitchRow(const EsSettingsRow& row, const SettingsPartLinks
 
 	const bool wasOn = isText ? value.text() == on : value.isOn();
 
-	// A text that is neither of the two is kept if the switch does not move
+	// A text that is neither of the two is kept if the switch does not move.
+	// A value that did not move is not written: writing the default of a setting that is not in the
+	// file yet reports a change and would run the reload marks of the page.
 	auto component = std::make_shared<SwitchComponent>(mWindow, wasOn);
-	const auto save = [component = component.get(), value, isText, on, off, wasOn]
+	auto lastOn = std::make_shared<bool>(wasOn);
+	const auto save = [component = component.get(), value, isText, on, off, lastOn]
 	{
 		const bool isOn = component->getState();
-		if (!isText)
-			return value.turn(isOn);
-		EsText written;
-		if (!es_text_switch_write(wasOn, isOn, Utils::RustText::view(on), Utils::RustText::view(off), &written))
+		if (isOn == *lastOn)
 			return false;
-		return value.write(Utils::RustText::text(written));
+
+		bool changed = false;
+		if (!isText)
+			changed = value.turn(isOn);
+		else
+		{
+			EsText written;
+			if (es_text_switch_write(*lastOn, isOn, Utils::RustText::view(on), Utils::RustText::view(off), &written))
+				changed = value.write(Utils::RustText::text(written));
+		}
+		if (changed)
+			*lastOn = isOn;
+		return changed;
 	};
 	addValueRow(row, links, component, save);
 	if (row.reopens || row.isLive)
@@ -53,8 +65,17 @@ void GuiSettings::addSliderRow(const EsSettingsRow& row, const SettingsPartLinks
 	const SettingsRowValue value = settingsRowValue(row);
 	auto component = std::make_shared<SliderComponent>(mWindow, row.range[0], row.range[1], row.range[2], Utils::RustText::text(row.unit));
 	component->setValue(value.number());
-	const auto save = [component = component.get(), value]
-	{ return value.setNumber(component->getValue()); };
+	auto lastNumber = std::make_shared<float>(component->getValue());
+	const auto save = [component = component.get(), value, lastNumber]
+	{
+		const float number = component->getValue();
+		if (number == *lastNumber)
+			return false;
+		if (!value.setNumber(number))
+			return false;
+		*lastNumber = number;
+		return true;
+	};
 	addValueRow(row, links, component, save);
 	if (row.isLive)
 		component->setOnValueChanged([moved = onMoved(row, links, save)](const float&)
