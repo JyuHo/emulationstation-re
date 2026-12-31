@@ -1,4 +1,5 @@
 #include "es_rust.h"
+#include "es_rust_core_socle.h"
 #include "es_rust_gl.h"
 #include "renderers/Renderer.h"
 #include "renderers/RendererInternal.h"
@@ -17,6 +18,7 @@
 namespace Renderer
 {
 	using namespace Internal;
+	using Utils::RustText::view;
 
 	// The size of the screen and the places on it, for the components. The screen of ES can be smaller than its
 	// window (--screensize, --screenoffset), be turned by quarters of a turn, and have margins. The places are
@@ -58,15 +60,12 @@ namespace Renderer
 	}
 	bool isVerticalScreen()
 	{
-		return screen.height > screen.width;
+		return es_core_screen_is_vertical(screen.width, screen.height);
 	}
 
 	float getScreenProportion()
 	{
-		if (screen.height == 0)
-			return 1.0;
-
-		return (float)screen.width / (float)screen.height;
+		return es_core_screen_proportion(screen.width, screen.height);
 	}
 
 	// The closest shape that the themes know, as "16/9"
@@ -83,21 +82,15 @@ namespace Renderer
 
 	bool ScreenSettings::isSmallScreen()
 	{
-		auto menus = Settings::getInstance()->getString("ForceSmallScreen");
-		if (!menus.empty())
-			return menus == "true";
-
-		return screen.width <= 480 || screen.height <= 480;
+		const std::string forced = Settings::getInstance()->getString("ForceSmallScreen");
+		return es_core_screen_is_small(view(forced), screen.width, screen.height);
 	}
 
 	bool ScreenSettings::fullScreenMenus()
 	{
-		auto menus = Settings::getInstance()->getString("FullScreenMenu");
-		if (!menus.empty())
-			return menus == "true";
-
-		// return true;
-		return isSmallScreen();
+		const std::string full = Settings::getInstance()->getString("FullScreenMenu");
+		const std::string forced = Settings::getInstance()->getString("ForceSmallScreen");
+		return es_core_screen_fullscreen_menus(view(full), view(forced), screen.width, screen.height);
 	}
 
 	float ScreenSettings::menuFontScale()
@@ -128,27 +121,22 @@ namespace Renderer
 
 	bool onScreenSizeChanged(int width, int height)
 	{
-		if (screen.window_width == width && screen.window_height == height)
+		Settings* settings = Settings::getInstance();
+		const int userScreenWidth = settings->getInt("ScreenWidth");
+		const int userScreenHeight = settings->getInt("ScreenHeight");
+		const int offsetX = settings->getInt("ScreenOffsetX");
+		const int offsetY = settings->getInt("ScreenOffsetY");
+
+		EsCoreScreenResize resized = {};
+		if (!es_core_screen_resize(screen.window_width, screen.window_height, width, height, userScreenWidth, userScreenHeight, offsetX, offsetY, screen.turns, &resized))
 			return false;
 
-		screen.window_width = width;
-		screen.window_height = height;
-
-		// Geometry explicitly requested on the command line (--screensize / --screenoffset)
-		// is only read in createWindow(). Re-apply it here so that a window size change
-		// does not silently discard it. When it was not set, behaviour is unchanged.
-		int userScreenWidth = Settings::getInstance()->getInt("ScreenWidth");
-		int userScreenHeight = Settings::getInstance()->getInt("ScreenHeight");
-
-		screen.width = userScreenWidth ? userScreenWidth : width;
-		screen.height = userScreenHeight ? userScreenHeight : height;
-		screen.offset_x = Settings::getInstance()->getInt("ScreenOffsetX");
-		screen.offset_y = Settings::getInstance()->getInt("ScreenOffsetY");
-
-		if (screen.turns == 1 || screen.turns == 3)
-		{
-			std::swap(screen.width, screen.height);
-		}
+		screen.window_width = resized.window_width;
+		screen.window_height = resized.window_height;
+		screen.width = resized.width;
+		screen.height = resized.height;
+		screen.offset_x = resized.offset_x;
+		screen.offset_y = resized.offset_y;
 
 		resetCache();
 		es_gl_fit(drawing(), &screen);

@@ -2,6 +2,8 @@
 
 #include "utils/FileSystemUtil.h"
 #include "utils/Platform.h"
+#include "utils/RustText.h"
+#include "es_rust_core_socle.h"
 #include "Settings.h"
 #include "Paths.h"
 
@@ -9,9 +11,7 @@
 #include <mutex>
 #include <SDL3/SDL_thread.h>
 #include <SDL3/SDL_timer.h>
-#include <iomanip>
 #include <fstream>
-#include <iomanip>
 #include <csignal>
 
 #include <thread>
@@ -21,15 +21,18 @@
 #include <unistd.h>
 #endif
 
+using Utils::RustText::append;
+using Utils::RustText::view;
+
 LogLevel Log::mReportingLevel = (LogLevel)-1;
 bool Log::mEnabled = false;
 
 static thread_local std::ostringstream tl_stream;
 
-// Background log writer. Producers append to a buffer under mMutex and the
-// worker swaps buffers so disk I/O never holds the lock. Errors (and debug
-// builds) are mirrored to stderr, and the file is flushed every few batches.
-// Only the worker touches the stream; flush requests are handled by it.
+// Background log writer. Producers append to the queue of es-utils/src/core_log.rs and the worker
+// swaps its buffers so disk I/O never holds the lock. Errors (and debug builds) are mirrored to
+// stderr, and the file is flushed every few batches. The thread, the mutex, the condition variable,
+// the file and the signals stay here.
 class AsyncLogger
 {
   public:
@@ -38,12 +41,6 @@ class AsyncLogger
 		static AsyncLogger inst;
 		return inst;
 	}
-
-	struct Entry
-	{
-		LogLevel level;
-		std::string msg;
-	};
 
 	void open(const std::string& path, LogLevel level, bool debugToStderr)
 	{
@@ -54,25 +51,18 @@ class AsyncLogger
 			return;
 		}
 
-		mBufA.reserve(256);
-		mBufB.reserve(256);
-
-		mLevel.store(level, std::memory_order_relaxed);
-		mDebugToStderr = debugToStderr;
-		mShutdown = false;
-		mEnabled.store(true, std::memory_order_release);
+		es_core_log_state_open(mState, static_cast<int32_t>(level), debugToStderr);
 		mThread = std::thread(&AsyncLogger::workerLoop, this);
 	}
 
 	void close()
 	{
-		if (!mEnabled.load(std::memory_order_acquire))
+		if (!es_core_log_state_disable(mState))
 			return;
 
-		mEnabled.store(false, std::memory_order_release);
 		{
 			std::lock_guard<std::mutex> lk(mMutex);
-			mShutdown = true;
+			es_core_log_state_set_shutdown(mState, true);
 		}
 
 		mCV.notify_one();
@@ -80,20 +70,19 @@ class AsyncLogger
 		if (mThread.joinable())
 			mThread.join();
 
-		drainBuffer();
 		mFile.flush();
 		mFile.close();
 	}
 
 	void emergencyFlush()
 	{
-		if (!mEnabled.load(std::memory_order_acquire))
+		if (!es_core_log_state_is_enabled(mState))
 			return;
 
-		mEmergency.store(true, std::memory_order_release);
+		es_core_log_state_set_emergency(mState, true);
 		mCV.notify_one();
 
-		for (int i = 0; i < 200 && mEmergency.load(std::memory_order_acquire); ++i)
+		for (int i = 0; i < 200 && es_core_log_state_emergency(mState); ++i)
 			std::this_thread::sleep_for(std::chrono::microseconds(50));
 	}
 
@@ -101,109 +90,71 @@ class AsyncLogger
 	{
 		{
 			std::lock_guard<std::mutex> lk(mMutex);
-			mWriteBuf->push_back({ level, std::move(msg) });
+			es_core_log_state_enqueue(mState, static_cast<int32_t>(level), reinterpret_cast<const uint8_t*>(msg.data()), msg.size());
 		}
 		mCV.notify_one();
 	}
 
-	void setLevel(LogLevel l)
-	{
-		mLevel.store(l, std::memory_order_relaxed);
-	}
-	LogLevel getLevel() const
-	{
-		return mLevel.load(std::memory_order_relaxed);
-	}
-	bool isEnabled() const
-	{
-		return mEnabled.load(std::memory_order_relaxed);
-	}
-
   private:
 	AsyncLogger()
-	    : mWriteBuf(&mBufA), mDrainBuf(&mBufB) {}
+	    : mState(es_core_log_state_new()) {}
+
+	~AsyncLogger()
+	{
+		if (!mThread.joinable())
+			es_core_log_state_free(mState);
+	}
 
 	void workerLoop()
 	{
 		while (true)
 		{
+			EsCoreLogBatch* batch = nullptr;
 			{
 				std::unique_lock<std::mutex> lk(mMutex);
 				mCV.wait(lk, [this]
-				    { return !mWriteBuf->empty() || mShutdown || mEmergency.load(std::memory_order_acquire); });
+				    { return es_core_log_state_needs_work(mState); });
 
-				std::swap(mWriteBuf, mDrainBuf);
+				batch = es_core_log_state_take_batch(mState);
 			}
 
-			drainBuffer();
-
-			if (mEmergency.load(std::memory_order_acquire))
+			const size_t count = es_core_log_batch_count(batch);
+			for (size_t index = 0; index < count; ++index)
 			{
-				mFile.flush();
-				mEmergency.store(false, std::memory_order_release);
+				size_t length = 0;
+				bool toStderr = false;
+				const uint8_t* text = es_core_log_batch_line(batch, index, &length, &toStderr);
+				if (text == nullptr)
+					continue;
+
+				mFile.write(reinterpret_cast<const char*>(text), static_cast<std::streamsize>(length));
+				mFile.put('\n');
+
+				if (toStderr)
+				{
+					std::cerr.write(reinterpret_cast<const char*>(text), static_cast<std::streamsize>(length));
+					std::cerr.put('\n');
+				}
 			}
+			es_core_log_batch_free(batch);
 
-			if (++mBatchCount % kFsyncEveryNBatches == 0)
+			if (es_core_log_state_take_emergency(mState))
 				mFile.flush();
 
-			if (mShutdown)
+			if (es_core_log_state_count_batch(mState))
+				mFile.flush();
+
+			if (es_core_log_state_is_shutdown(mState))
 				break;
-		}
-	}
-
-	void drainBuffer()
-	{
-		for (const auto& e : *mDrainBuf)
-			writeLine(e);
-
-		mDrainBuf->clear();
-	}
-
-	void writeLine(const Entry& e)
-	{
-		mFile << e.msg << '\n';
-
-		if (e.level == LogError || mDebugToStderr)
-		{
-			std::cerr << e.msg << '\n';
-		}
-	}
-
-	static const char* levelTag(LogLevel l)
-	{
-		switch (l)
-		{
-		case LogError:
-			return "ERROR";
-		case LogWarning:
-			return "WARNING";
-		case LogDebug:
-			return "DEBUG";
-		default:
-			return "INFO";
 		}
 	}
 
 	std::ofstream mFile;
 	std::thread mThread;
-
-	// Double buffer
-	std::vector<Entry> mBufA, mBufB;
-	std::vector<Entry>* mWriteBuf;
-	std::vector<Entry>* mDrainBuf;
+	EsCoreLogState* mState;
 
 	std::mutex mMutex;
 	std::condition_variable mCV;
-	bool mShutdown{ false };
-	bool mDebugToStderr{ false };
-
-	std::atomic<LogLevel> mLevel{ LogInfo };
-	std::atomic<bool> mEnabled{ false };
-	std::atomic<bool> mEmergency{ false };
-
-	uint32_t mBatchCount{ 0 };
-
-	static constexpr uint32_t kFsyncEveryNBatches = 8;
 };
 
 static inline uint64_t getOsThreadId()
@@ -221,25 +172,12 @@ std::ostringstream& Log::stream()
 	auto tt = std::chrono::system_clock::to_time_t(now);
 	struct tm tm_buf{};
 	localtime_r(&tt, &tm_buf);
-	tl_stream << std::put_time(&tm_buf, "%F %T") << '\t';
 
-	tl_stream << "[" << std::to_string(getOsThreadId()) << "]\t";
-
-	switch (mLevel)
-	{
-	case LogError:
-		tl_stream << "ERROR\t";
-		break;
-	case LogWarning:
-		tl_stream << "WARNING\t";
-		break;
-	case LogDebug:
-		tl_stream << "DEBUG\t";
-		break;
-	default:
-		tl_stream << "INFO\t";
-		break;
-	}
+	const EsCoreLogDateTime time = { static_cast<int32_t>(tm_buf.tm_year + 1900), static_cast<int32_t>(tm_buf.tm_mon + 1), static_cast<int32_t>(tm_buf.tm_mday),
+		static_cast<int32_t>(tm_buf.tm_hour), static_cast<int32_t>(tm_buf.tm_min), static_cast<int32_t>(tm_buf.tm_sec) };
+	std::string prefix;
+	es_core_log_prefix(time, getOsThreadId(), static_cast<int32_t>(mLevel), &prefix, append);
+	tl_stream << prefix;
 	return tl_stream;
 }
 
@@ -261,27 +199,13 @@ void Log::init()
 {
 	AsyncLogger::instance().close();
 
-	LogLevel lvl = LogInfo;
-	if (Settings::getInstance()->getBool("Debug"))
-	{
-		lvl = LogDebug;
-	}
-	else
-	{
-		auto level = Settings::getInstance()->getString("LogLevel");
-		if (level == "debug")
-			lvl = LogDebug;
-		else if (level == "information")
-			lvl = LogInfo;
-		else if (level == "warning")
-			lvl = LogWarning;
-		else if (level == "error")
-			lvl = LogError;
-		else if (level.empty())
-			lvl = LogError;
-		else
-			lvl = (LogLevel)-1;   // disabled
-	}
+	Settings* settings = Settings::getInstance();
+	const bool debug = settings->getBool("Debug");
+	std::string levelSetting;
+	if (!debug)
+		levelSetting = settings->getString("LogLevel");
+	const int32_t level = es_core_log_level(debug, view(levelSetting));
+	const LogLevel lvl = static_cast<LogLevel>(level);
 
 	// signal(SIGSEGV, crashHandler); // It's already managed by main()
 	signal(SIGABRT, crashHandler);
@@ -291,30 +215,35 @@ void Log::init()
 
 	// Rotate es_log.txt through es_log.0.txt .. es_log.3.txt so the current
 	// run is always the plain file and the four previous runs stay available.
-	auto base = Paths::getLogPath() + "/es_log";
-	auto logPath = base + ".txt";
+	static constexpr size_t kMaxArchives = 4;   // Keep 5 logs ( current + 4 latest )
 
-	if ((int)lvl < 0)
+	EsCoreLogRotation* plan = es_core_log_rotation_new(view(Paths::getLogPath()), kMaxArchives);
+	std::string logPath;
+	es_core_log_rotation_log_path(plan, &logPath, append);
+
+	if (level < 0)
 	{
 		Utils::FileSystem::removeFile(logPath);
+		es_core_log_rotation_free(plan);
 		mEnabled = false;
 		return;
 	}
 
-	static constexpr int kMaxArchives = 4;   // Keep 5 logs ( current + 4 latest )
+	std::string removePath;
+	es_core_log_rotation_remove_path(plan, &removePath, append);
+	Utils::FileSystem::removeFile(removePath);
 
-	Utils::FileSystem::removeFile(base + "." + std::to_string(kMaxArchives - 1) + ".txt");
-
-	for (int i = kMaxArchives - 2; i >= 0; --i)
+	const size_t renameCount = es_core_log_rotation_rename_count(plan);
+	for (size_t index = 0; index < renameCount; ++index)
 	{
-		Utils::FileSystem::renameFile(
-		    base + "." + std::to_string(i) + ".txt",
-		    base + "." + std::to_string(i + 1) + ".txt", true);
+		std::string from;
+		std::string to;
+		es_core_log_rotation_rename(plan, index, &from, append, &to, append);
+		Utils::FileSystem::renameFile(from, to, true);
 	}
+	es_core_log_rotation_free(plan);
 
-	Utils::FileSystem::renameFile(logPath, base + ".0.txt", true);
-
-	bool debugToStderr = (lvl >= LogDebug);
+	const bool debugToStderr = (lvl >= LogDebug);
 	AsyncLogger::instance().open(logPath, lvl, debugToStderr);
 
 	mReportingLevel = lvl;
@@ -346,6 +275,8 @@ StopWatch::StopWatch(const std::string& elapsedMillisecondsMessage, LogLevel lev
 
 StopWatch::~StopWatch()
 {
-	int elapsed = SDL_GetTicks() - mStartTicks;
-	LOG(mLevel) << mMessage << " " << elapsed << "ms";
+	const int elapsed = SDL_GetTicks() - mStartTicks;
+	std::string line;
+	es_core_log_elapsed(view(mMessage), elapsed, &line, append);
+	LOG(mLevel) << line;
 }

@@ -1,6 +1,7 @@
 #include "renderers/Renderer.h"
 #include "renderers/RendererInternal.h"
 
+#include "es_rust_core_socle.h"
 #include "es_rust_gl.h"
 #include "math/Vector2i.h"
 #include "resources/ResourceManager.h"
@@ -120,20 +121,25 @@ namespace Renderer
 
 		setupWindow();
 
-		SDL_WindowFlags windowFlags = (Settings::getInstance()->getBool("Windowed") ? 0 : (Settings::getInstance()->getBool("FullscreenBorderless") ? SDL_WINDOW_BORDERLESS : SDL_WINDOW_FULLSCREEN)) | SDL_WINDOW_OPENGL;
+		const bool isWindowed = Settings::getInstance()->getBool("Windowed");
+		const bool borderless = isWindowed ? false : Settings::getInstance()->getBool("FullscreenBorderless");
+		const EsCoreWindowMode windowMode = es_core_window_mode(isWindowed, borderless);
+		SDL_WindowFlags windowFlags = (windowMode == EsCoreWindowMode::Windowed ? 0 : (windowMode == EsCoreWindowMode::FullscreenBorderless ? SDL_WINDOW_BORDERLESS : SDL_WINDOW_FULLSCREEN)) | SDL_WINDOW_OPENGL;
 #if defined(SDL_WINDOW_TRANSPARENT)
 		// Keep an alpha buffer available; it stays opaque unless the control center is shown.
 		windowFlags |= SDL_WINDOW_TRANSPARENT;
 #endif
 
-		if (Settings::getInstance()->getBool("Windowed"))
+		if (isWindowed)
 		{
 			windowFlags |= SDL_WINDOW_RESIZABLE;
 
-			if (es_display_is_maximized(&chosen))
+			int32_t maximizedWidth = 0;
+			int32_t maximizedHeight = 0;
+			if (es_core_window_maximized_size(es_display_is_maximized(&chosen), &maximizedWidth, &maximizedHeight))
 			{
-				screen.window_width = 1280;
-				screen.window_height = 720;
+				screen.window_width = maximizedWidth;
+				screen.window_height = maximizedHeight;
 				windowFlags |= SDL_WINDOW_MAXIMIZED;
 			}
 		}
@@ -141,7 +147,7 @@ namespace Renderer
 		// Let the fullscreen window land on the primary display instead of wherever the
 		// window manager would place a new window before the fullscreen request is applied.
 		Vector2i windowPosition = sdlWindowPosition;
-		if (!Settings::getInstance()->getBool("Windowed") && windowPosition == Vector2i(SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED))
+		if (es_core_window_should_center(isWindowed, windowPosition == Vector2i(SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED)))
 			windowPosition = Vector2i(SDL_WINDOWPOS_CENTERED_DISPLAY(SDL_GetPrimaryDisplay()), SDL_WINDOWPOS_CENTERED_DISPLAY(SDL_GetPrimaryDisplay()));
 
 		SDL_PropertiesID windowProps = SDL_CreateProperties();
@@ -175,11 +181,11 @@ namespace Renderer
 		raiseWindow();
 #endif
 
-		if (!Settings::getInstance()->getBool("Windowed"))
+		if (!isWindowed)
 		{
 			int pixelWidth = 0, pixelHeight = 0;
-			if (SDL_GetWindowSizeInPixels(sdlWindow, &pixelWidth, &pixelHeight) && pixelWidth > 0 && pixelHeight > 0 &&
-			    (pixelWidth != screen.window_width || pixelHeight != screen.window_height))
+			if (SDL_GetWindowSizeInPixels(sdlWindow, &pixelWidth, &pixelHeight) &&
+			    es_core_window_apply_real_size(false, true, pixelWidth, pixelHeight, screen.window_width, screen.window_height))
 			{
 				LOG(LogInfo) << "Fullscreen drawable is " << pixelWidth << "x" << pixelHeight << " (requested " << screen.window_width << "x" << screen.window_height << ")";
 
@@ -211,7 +217,10 @@ namespace Renderer
 
 	static void destroyWindow()
 	{
-		if (Settings::getInstance()->getBool("Windowed") && Settings::getInstance()->getInt("WindowWidth") && Settings::getInstance()->getInt("WindowHeight"))
+		const bool isWindowed = Settings::getInstance()->getBool("Windowed");
+		const int windowWidth = isWindowed ? Settings::getInstance()->getInt("WindowWidth") : 0;
+		const int windowHeight = isWindowed ? Settings::getInstance()->getInt("WindowHeight") : 0;
+		if (es_core_window_restore_position(isWindowed, windowWidth, windowHeight))
 		{
 			int x;
 			int y;
@@ -255,8 +264,7 @@ namespace Renderer
 			SDL_GetWindowSize(sdlWindow, &w, &h);
 
 			const SDL_DisplayMode* DM = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(sdlWindow));
-
-			if (DM != nullptr && w == DM->w && h == DM->h)
+			if (es_core_window_reset_position(true, DM != nullptr, w, h, DM != nullptr ? DM->w : 0, DM != nullptr ? DM->h : 0))
 				SDL_SetWindowPosition(sdlWindow, 0, 0);
 		}
 	}
@@ -264,7 +272,7 @@ namespace Renderer
 	Vector2i setScreenMargin(int marginX, int marginY)
 	{
 		const Vector2i before(screen.margin_x, screen.margin_y);
-		if (before.x() != marginX || before.y() != marginY)
+		if (es_core_screen_margin_changed(before.x(), before.y(), marginX, marginY))
 		{
 			screen.margin_x = marginX;
 			screen.margin_y = marginY;

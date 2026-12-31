@@ -1,33 +1,23 @@
 #include "resources/Font.h"
 
-#include "math/Misc.h"
 #include "renderers/Renderer.h"
 #include "resources/FontHost.h"
+#include "es_rust_core_socle.h"
+#include "utils/RustText.h"
 
 std::shared_ptr<Font> Font::getFromTheme(const ThemeData::ThemeElement* elem, unsigned int properties, const std::shared_ptr<Font>& orig, bool menu)
 {
 	using namespace ThemeFlags;
-	if (!(properties & FONT_PATH) && !(properties & FONT_SIZE))
+	if (!(properties & (FONT_PATH | FONT_SIZE)))
 		return orig;
 
-	std::shared_ptr<Font> font;
-	int size = (orig ? orig->mSize : FONT_SIZE_MEDIUM);
-	std::string path = (orig ? orig->mPath : getDefaultPath());
-
-	float sh = (float)Math::min(Renderer::getScreenHeight(), Renderer::getScreenWidth());
-	if (properties & FONT_SIZE && elem->has("fontSize"))
-	{
-		if ((int)(sh * elem->get<float>("fontSize")) > 0)
-			size = (int)(sh * elem->get<float>("fontSize"));
-	}
-
-	if (properties & FONT_PATH && elem->has("fontPath"))
-	{
-		std::string tmppath = elem->get<std::string>("fontPath");
-		if (!tmppath.empty())
-			path = tmppath;
-	}
-
+	const bool hasSize = (properties & FONT_SIZE) && elem->has("fontSize");
+	const bool hasPath = (properties & FONT_PATH) && elem->has("fontPath");
+	int32_t size = 0;
+	std::string path;
+	es_core_theme_font(orig != nullptr, orig ? orig->mSize : 0, orig ? Utils::RustText::view(orig->mPath) : EsText{}, properties, hasSize,
+	    hasSize ? elem->get<float>("fontSize") : 0.0f, hasPath, Utils::RustText::view(hasPath ? elem->get<std::string>("fontPath") : std::string()),
+	    Utils::RustText::view(getDefaultPath()), Renderer::getScreenWidth(), Renderer::getScreenHeight(), &size, &path, Utils::RustText::append);
 	return get(size, path, menu);
 }
 

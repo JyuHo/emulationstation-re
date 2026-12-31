@@ -1,12 +1,11 @@
 #include "renderers/RendererInternal.h"
 
+#include "es_rust_core_socle.h"
 #include "es_rust_gl.h"
 #include "utils/RustText.h"
 
 #include <SDL3/SDL_surface.h>
 #include <SDL3_image/SDL_image.h>
-
-#include <atomic>
 
 using Utils::RustText::text;
 
@@ -16,22 +15,21 @@ namespace Renderer
 	using namespace Internal;
 
 	// A frame is first gone through without the graphics card (es-utils/src/frame_probe.rs). This is what
-	// its fingerprint cannot tell. The textures tell it by themselves.
-	static std::atomic<bool> frameInvalidated{ true };
+	// its fingerprint cannot tell; the flag that forces a new frame is in es-utils/src/core_renderers.rs.
 
 	void invalidateFrame()
 	{
-		frameInvalidated = true;
+		es_core_frame_invalidate();
 	}
 
 	bool beginFrameProbe()
 	{
-		return es_gl_probe_begin(drawing(), frameInvalidated.exchange(false), currentFrame);
+		return es_gl_probe_begin(drawing(), es_core_frame_take_changed(), currentFrame);
 	}
 
 	bool endFrameProbe()
 	{
-		return es_gl_probe_end(drawing(), frameInvalidated.exchange(false));
+		return es_gl_probe_end(drawing(), es_core_frame_take_changed());
 	}
 
 	void markFramePresented()

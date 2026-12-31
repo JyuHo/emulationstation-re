@@ -1,6 +1,7 @@
 #include "renderers/Renderer.h"
 
 #include "Log.h"
+#include "es_rust_core_socle.h"
 #include "es_rust_gl.h"
 #include "math/Transform4x4f.h"
 #include "math/Vector2i.h"
@@ -149,7 +150,8 @@ namespace Renderer
 		const EsVertices vertices = toRust(_vertices, _numVertices);
 		const EsGlBlend blend = { _srcBlendFactor, _dstBlendFactor };
 		const ShaderInfo* custom = vertices.count > 0 ? _vertices->customShader : nullptr;
-		if (custom == nullptr || custom->path.empty())
+		const EsText customPath = custom != nullptr ? view(custom->path) : EsText{ nullptr, 0 };
+		if (!es_core_renderer_uses_shader(vertices.count, custom != nullptr, customPath))
 		{
 			es_gl_draw_strip(drawing(), vertices, blend, verticesChanged, nullptr);
 			return;

@@ -1,6 +1,7 @@
 #include "ImageIOStb.h"
 
 #include "es_rust.h"
+#include "es_rust_core_socle.h"
 #include "renderers/Renderer.h"
 
 #include <cstring>
@@ -33,13 +34,10 @@ namespace ImageIOStb
 	bool resizeRgba(const unsigned char* src, size_t srcPitch, size_t srcWidth, size_t srcHeight,
 	    unsigned char* dst, size_t dstWidth, size_t dstHeight)
 	{
-		const size_t maxStride = static_cast<size_t>(std::numeric_limits<int>::max());
-		const size_t destinationStride = dstWidth * 4;
-
-		if (srcWidth == 0 || srcHeight == 0 || dstWidth == 0 || dstHeight == 0 ||
-		    srcWidth > maxStride / 4 || dstWidth > maxStride / 4 || srcPitch > maxStride ||
-		    destinationStride > maxStride || dstHeight > std::numeric_limits<size_t>::max() / destinationStride)
+		if (!es_core_image_can_resize_stb(srcWidth, srcHeight, srcPitch, dstWidth, dstHeight))
 			return false;
+
+		const size_t destinationStride = dstWidth * 4;
 
 		// ES stores the bottom row first.
 		return stbir_resize(src, (int)srcWidth, (int)srcHeight, (int)srcPitch,
@@ -56,7 +54,7 @@ namespace ImageIOStb
 		// same table libpng builds, and output rows stay bottom-up for the
 		// renderer. packedSize reports the resized size or zero when untouched.
 		const EsText file = { data, size };
-		if (!es_is_png(file) || size > static_cast<size_t>(std::numeric_limits<int>::max()))
+		if (!es_is_png(file) || !es_core_image_png_size_ok(size))
 			return nullptr;
 
 		unsigned char gammaTable[256];
@@ -74,21 +72,18 @@ namespace ImageIOStb
 		if (!pixels)
 			return nullptr;
 
-		if (sourceWidth <= 0 || sourceHeight <= 0 || sourceWidth > std::numeric_limits<int>::max() / 4)
+		if (!es_core_image_png_source_ok(sourceWidth, sourceHeight))
 			return nullptr;
 
-		const Vector2i target = ImageIO::getDecodedSize(Vector2i(sourceWidth, sourceHeight), maxSize,
-		    Vector2i(Renderer::getScreenWidth(), Renderer::getScreenHeight()));
-
-		if (target.x() <= 0 || target.y() <= 0 || target.x() > std::numeric_limits<int>::max() / 4)
+		EsCorePngPlan plan = {};
+		const bool hasLimit = maxSize != nullptr;
+		if (!es_core_image_png_plan(sourceWidth, sourceHeight, hasLimit, hasLimit ? maxSize->x() : 0.0f, hasLimit ? maxSize->y() : 0.0f,
+		        hasLimit && maxSize->externalZoom(), Renderer::getScreenWidth(), Renderer::getScreenHeight(), &plan))
 			return nullptr;
 
-		const size_t rowBytes = static_cast<size_t>(target.x()) * 4;
-		if (static_cast<size_t>(target.y()) > std::numeric_limits<size_t>::max() / rowBytes)
-			return nullptr;
-
-		const bool resized = target.x() != sourceWidth || target.y() != sourceHeight;
-		std::unique_ptr<unsigned char[]> output(new (std::nothrow) unsigned char[rowBytes * target.y()]);
+		const size_t rowBytes = static_cast<size_t>(plan.width) * 4;
+		const bool resized = plan.resized;
+		std::unique_ptr<unsigned char[]> output(new (std::nothrow) unsigned char[rowBytes * plan.height]);
 		if (!output)
 			return nullptr;
 
@@ -98,7 +93,7 @@ namespace ImageIOStb
 		if (resized)
 		{
 			if (!resizeRgba(pixels.get(), static_cast<size_t>(sourceWidth) * 4, sourceWidth, sourceHeight,
-			        output.get(), target.x(), target.y()))
+			        output.get(), plan.width, plan.height))
 				return nullptr;
 		}
 		else
@@ -107,13 +102,13 @@ namespace ImageIOStb
 				memcpy(output.get() + rowBytes * (sourceHeight - 1 - y), pixels.get() + rowBytes * y, rowBytes);
 		}
 
-		width = target.x();
-		height = target.y();
+		width = plan.width;
+		height = plan.height;
 
 		if (baseSize != nullptr)
 			*baseSize = Vector2i(sourceWidth, sourceHeight);
 		if (packedSize != nullptr)
-			*packedSize = resized ? target : Vector2i(0, 0);
+			*packedSize = resized ? Vector2i(plan.width, plan.height) : Vector2i(0, 0);
 
 		return output.release();
 	}

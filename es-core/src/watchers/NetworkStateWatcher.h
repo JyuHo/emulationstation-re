@@ -2,7 +2,7 @@
 
 #include "WatchersManager.h"
 
-#include <string>
+struct EsCoreNetworkWatcher;
 
 class NetworkStateWatcher : public IWatcher
 {
@@ -21,8 +21,8 @@ protected:
 	bool check() override;
 
 private:
-  std::string mIPAddress;   // a new address also counts as a change, for the themes
-  bool mIsConnected;
-  bool mIsPlaneMode;
+  bool mIsConnected = false;
+  bool mIsPlaneMode = false;
   bool mIsPlaneModeSupported;
+  EsCoreNetworkWatcher* mState;
 };
