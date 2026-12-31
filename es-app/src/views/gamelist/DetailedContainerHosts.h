@@ -7,6 +7,9 @@
 #include "components/ImageComponent.h"
 #include "components/VideoComponent.h"
 #include "es_rust_ui_views.h"
+#include "utils/RustText.h"
+
+#include <string>
 
 namespace DetailedContainerHosts
 {
@@ -15,6 +18,27 @@ namespace DetailedContainerHosts
 		return es_game_launch_media(video != nullptr && video->isVisible(),
 		    image != nullptr && image->isVisible() && image->hasImage(),
 		    thumbnail != nullptr && thumbnail->isVisible() && thumbnail->hasImage());
+	}
+
+	inline std::string valueOrUnknown(const std::string& value, const std::string& unknown)
+	{
+		std::string text;
+		es_game_value_or_unknown(Utils::RustText::view(value), Utils::RustText::view(unknown), &text, Utils::RustText::append);
+		return text;
+	}
+
+	inline std::string favoriteText(bool favorite, const std::string& yes, const std::string& no)
+	{
+		std::string text;
+		es_game_favorite_text(favorite, Utils::RustText::view(yes), Utils::RustText::view(no), &text, Utils::RustText::append);
+		return text;
+	}
+
+	inline std::string playersText(const std::string& value, bool singleDigit, const std::string& unknown)
+	{
+		std::string text;
+		es_game_players_text(Utils::RustText::view(value), singleDigit, Utils::RustText::view(unknown), &text, Utils::RustText::append);
+		return text;
 	}
 
 	inline EsFolderPicturePlan folderPictures(bool hasVideo, bool videoShowsSnapshots, bool hasThumbs, bool isVideoView, bool hasThumbnail,

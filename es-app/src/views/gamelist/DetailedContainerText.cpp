@@ -22,31 +22,21 @@
 #include "utils/StringUtil.h"
 #include "utils/RustText.h"
 #include "es_rust.h"
+#include "views/gamelist/DetailedContainerHosts.h"
 
 void DetailedContainer::updateText(FileData* file)
 {
 	mDescription.setText(file->getMetadata(MetaDataId::Desc));
 
-	auto valueOrUnknown = [](const std::string& value)
-	{ return value.empty() ? _("Unknown") : value; };
 	mRating.setValue(file->getMetadata(MetaDataId::Rating));
 	mReleaseDate.setValue(file->getMetadata(MetaDataId::ReleaseDate));
-	mDeveloper.setValue(valueOrUnknown(file->getMetadata(MetaDataId::Developer)));
-	mPublisher.setValue(valueOrUnknown(file->getMetadata(MetaDataId::Publisher)));
-	mGenre.setValue(valueOrUnknown(file->getGenre()));
-
-	if (mPlayers.getOriginalThemeText() == "1")
-	{
-		const std::string value = file->getMetadata(MetaDataId::Players);
-		std::string players;
-		es_most_players(Utils::RustText::view(value), &players, Utils::RustText::append);
-		mPlayers.setValue(players);
-	}
-	else
-		mPlayers.setValue(valueOrUnknown(file->getMetadata(MetaDataId::Players)));
+	mDeveloper.setValue(DetailedContainerHosts::valueOrUnknown(file->getMetadata(MetaDataId::Developer), _("Unknown")));
+	mPublisher.setValue(DetailedContainerHosts::valueOrUnknown(file->getMetadata(MetaDataId::Publisher), _("Unknown")));
+	mGenre.setValue(DetailedContainerHosts::valueOrUnknown(file->getGenre(), _("Unknown")));
+	mPlayers.setValue(DetailedContainerHosts::playersText(file->getMetadata(MetaDataId::Players), mPlayers.getOriginalThemeText() == "1", _("Unknown")));
 
 	mName.setValue(file->getMetadata(MetaDataId::Name));
-	mTextFavorite.setText(file->getFavorite() ? _("YES") : _("NO"));
+	mTextFavorite.setText(DetailedContainerHosts::favoriteText(file->getFavorite(), _("YES"), _("NO")));
 
 	if (file->getType() == GAME)
 	{

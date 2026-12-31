@@ -5,6 +5,7 @@
 // The part of es_rust.h for the navigation of the views of the systems and the lists of games
 // (es-utils/src/view_navigation.rs, system_navigation.rs, game_list_view.rs and game_details.rs).
 
+#include "es_rust_game_details.h"
 #include "es_rust_game_list.h"
 #include "es_rust_text.h"
 
@@ -271,6 +272,21 @@ struct EsSystemNameHost
 	void (*folderViewMode)(void* context, void* out, EsAppend append);
 };
 
+struct EsGameMediaHost
+{
+	void* context;
+	bool (*isPreloaded)(void* context);
+	bool (*pathNonEmpty)(void* context);
+	bool (*exists)(void* context);
+};
+
+struct EsGameSaveStateHost
+{
+	void* context;
+	bool (*isEnabled)(void* context);
+	bool (*hasSaves)(void* context);
+};
+
 struct EsFolderPictureFlags
 {
 	bool hasVideo;
@@ -341,6 +357,13 @@ extern "C"
 
 	bool es_game_name_system_name_shown(const EsSystemNameHost* host);
 	bool es_game_name_entry_shows_system(bool showSystemName, bool isInCollections, bool systemIsGameSystem);
+
+	bool es_game_media_exists(const EsGameMediaHost* host);
+	EsGameAnswer es_game_save_state_fact(const EsGameSaveStateHost* host);
+	bool es_game_has_several_systems(bool isCollection, bool isGameSystem);
+	void es_game_value_or_unknown(EsText value, EsText unknown, void* out, EsAppend append);
+	void es_game_favorite_text(bool favorite, EsText yes, EsText no, void* out, EsAppend append);
+	void es_game_players_text(EsText value, bool singleDigit, EsText unknown, void* out, EsAppend append);
 }
 
 #endif   // ES_RUST_UI_VIEWS_H

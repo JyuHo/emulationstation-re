@@ -199,3 +199,135 @@ pub extern "C" fn es_game_launch_media(
 ) -> game_details::LaunchMedia {
     game_details::launch_media(video, image, thumbnail)
 }
+
+/// `EsGameMediaHost` of `es_rust_ui_views.h`.
+#[repr(C)]
+pub struct MediaHost {
+    context: *mut c_void,
+    is_preloaded: unsafe extern "C" fn(*mut c_void) -> bool,
+    path_non_empty: unsafe extern "C" fn(*mut c_void) -> bool,
+    exists: unsafe extern "C" fn(*mut c_void) -> bool,
+}
+
+struct MediaCallbacks<'a> {
+    host: &'a MediaHost,
+}
+
+// SAFETY of the calls: the functions only use the context, in the order of the rule.
+impl game_details::MediaProbe for MediaCallbacks<'_> {
+    fn is_preloaded(&self) -> bool {
+        // SAFETY: guaranteed by the caller of the FFI function
+        unsafe { (self.host.is_preloaded)(self.host.context) }
+    }
+    fn path_non_empty(&self) -> bool {
+        // SAFETY: guaranteed by the caller of the FFI function
+        unsafe { (self.host.path_non_empty)(self.host.context) }
+    }
+    fn exists(&self) -> bool {
+        // SAFETY: guaranteed by the caller of the FFI function
+        unsafe { (self.host.exists)(self.host.context) }
+    }
+}
+
+/// Whether a metadata that can hold a file has one.
+///
+/// # Safety
+/// `host` is valid, and its functions accept its context.
+#[no_mangle]
+pub unsafe extern "C" fn es_game_media_exists(host: &MediaHost) -> bool {
+    game_details::media_exists(&MediaCallbacks { host })
+}
+
+/// `EsGameSaveStateHost` of `es_rust_ui_views.h`.
+#[repr(C)]
+pub struct SaveStateFactHost {
+    context: *mut c_void,
+    is_enabled: unsafe extern "C" fn(*mut c_void) -> bool,
+    has_saves: unsafe extern "C" fn(*mut c_void) -> bool,
+}
+
+struct SaveStateFactCallbacks<'a> {
+    host: &'a SaveStateFactHost,
+}
+
+// SAFETY of the calls: the functions only use the context.
+impl game_details::SaveStateFactProbe for SaveStateFactCallbacks<'_> {
+    fn is_enabled(&self) -> bool {
+        // SAFETY: guaranteed by the caller of the FFI function
+        unsafe { (self.host.is_enabled)(self.host.context) }
+    }
+    fn has_saves(&self) -> bool {
+        // SAFETY: guaranteed by the caller of the FFI function
+        unsafe { (self.host.has_saves)(self.host.context) }
+    }
+}
+
+/// What is known of the saved states of a game.
+///
+/// # Safety
+/// `host` is valid, and its functions accept its context.
+#[no_mangle]
+pub unsafe extern "C" fn es_game_save_state_fact(host: &SaveStateFactHost) -> Answer {
+    game_details::save_states_answer(&SaveStateFactCallbacks { host })
+}
+
+#[no_mangle]
+pub extern "C" fn es_game_has_several_systems(is_collection: bool, is_game_system: bool) -> bool {
+    game_details::has_several_systems(is_collection, is_game_system)
+}
+
+/// Gives a metadata text, or the unknown text when it is empty.
+///
+/// # Safety
+/// The texts are valid and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_game_value_or_unknown(
+    value: Text,
+    unknown: Text,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let (value, unknown) = unsafe { (value.get(), unknown.get()) };
+    // SAFETY: guaranteed by the caller
+    let mut out = unsafe { sink(out, append) };
+    out(game_details::value_or_unknown(value, unknown));
+}
+
+/// Gives the text that tells whether a game is a favorite.
+///
+/// # Safety
+/// The texts are valid and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_game_favorite_text(
+    favorite: bool,
+    yes: Text,
+    no: Text,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let (yes, no) = unsafe { (yes.get(), no.get()) };
+    // SAFETY: guaranteed by the caller
+    let mut out = unsafe { sink(out, append) };
+    out(game_details::favorite_text(favorite, yes, no));
+}
+
+/// Gives how many can play, in one digit when the theme asks for it.
+///
+/// # Safety
+/// The texts are valid and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_game_players_text(
+    value: Text,
+    single_digit: bool,
+    unknown: Text,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let (value, unknown) = unsafe { (value.get(), unknown.get()) };
+    // SAFETY: guaranteed by the caller
+    let mut out = unsafe { sink(out, append) };
+    out(&game_details::players_text(value, single_digit, unknown));
+}

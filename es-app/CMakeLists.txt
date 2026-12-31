@@ -270,6 +270,7 @@ set(ES_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/ViewControllerSaveStateHost.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/DetailedContainerHosts.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/GameNameFormatterHost.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/views/gamelist/GameFactsHost.h
 
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystem.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ApiSystemXml.h # batocera

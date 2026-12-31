@@ -253,6 +253,69 @@ pub fn folder_grid_cell_size(target: [f32; 2]) -> [f32; 2] {
     ]
 }
 
+/// A metadata text, or the unknown word when it is empty.
+pub fn value_or_unknown<'a>(value: &'a [u8], unknown: &'a [u8]) -> &'a [u8] {
+    if value.is_empty() {
+        unknown
+    } else {
+        value
+    }
+}
+
+/// The word that tells whether a game is a favorite.
+pub fn favorite_text<'a>(favorite: bool, yes: &'a [u8], no: &'a [u8]) -> &'a [u8] {
+    if favorite {
+        yes
+    } else {
+        no
+    }
+}
+
+/// How many can play: in one digit when the theme asks for it, or unknown when it is empty.
+pub fn players_text(value: &[u8], single_digit: bool, unknown: &[u8]) -> Vec<u8> {
+    if single_digit {
+        crate::game_views::most_players(value).to_vec()
+    } else {
+        value_or_unknown(value, unknown).to_vec()
+    }
+}
+
+/// Whether a metadata that can hold a file has one. With the preloaded medias, a non-empty path is enough.
+pub trait MediaProbe {
+    fn is_preloaded(&self) -> bool;
+    fn path_non_empty(&self) -> bool;
+    fn exists(&self) -> bool;
+}
+
+pub fn media_exists(probe: &impl MediaProbe) -> bool {
+    if probe.is_preloaded() {
+        probe.path_non_empty()
+    } else {
+        probe.exists()
+    }
+}
+
+/// What is known of the saved states of a game.
+pub trait SaveStateFactProbe {
+    fn is_enabled(&self) -> bool;
+    fn has_saves(&self) -> bool;
+}
+
+pub fn save_states_answer(probe: &impl SaveStateFactProbe) -> Answer {
+    if !probe.is_enabled() {
+        Answer::None
+    } else if probe.has_saves() {
+        Answer::Yes
+    } else {
+        Answer::No
+    }
+}
+
+/// Whether a list has the games of several systems.
+pub fn has_several_systems(is_collection: bool, is_game_system: bool) -> bool {
+    is_collection || !is_game_system
+}
+
 /// The media that fills the screen when a game starts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
@@ -399,5 +462,100 @@ mod tests {
         assert_eq!(launch_media(false, true, true), LaunchMedia::Image);
         assert_eq!(launch_media(false, false, true), LaunchMedia::Thumbnail);
         assert_eq!(launch_media(false, false, false), LaunchMedia::None);
+    }
+
+    struct Media {
+        preload: bool,
+        non_empty: bool,
+        exists: bool,
+        calls: std::cell::RefCell<Vec<&'static str>>,
+    }
+
+    impl MediaProbe for Media {
+        fn is_preloaded(&self) -> bool {
+            self.calls.borrow_mut().push("preload");
+            self.preload
+        }
+        fn path_non_empty(&self) -> bool {
+            self.calls.borrow_mut().push("path");
+            self.non_empty
+        }
+        fn exists(&self) -> bool {
+            self.calls.borrow_mut().push("exists");
+            self.exists
+        }
+    }
+
+    #[test]
+    fn media_facts_follow_the_preload_setting() {
+        let media = |preload, non_empty, exists| {
+            let probe = Media {
+                preload,
+                non_empty,
+                exists,
+                calls: std::cell::RefCell::new(Vec::new()),
+            };
+            let found = media_exists(&probe);
+            (found, probe.calls.into_inner())
+        };
+        assert_eq!(media(true, true, false), (true, vec!["preload", "path"]));
+        assert_eq!(media(true, false, true), (false, vec!["preload", "path"]));
+        assert_eq!(media(false, false, true), (true, vec!["preload", "exists"]));
+        assert_eq!(
+            media(false, true, false),
+            (false, vec!["preload", "exists"])
+        );
+    }
+
+    struct Saves {
+        enabled: bool,
+        has: bool,
+        calls: std::cell::RefCell<Vec<&'static str>>,
+    }
+
+    impl SaveStateFactProbe for Saves {
+        fn is_enabled(&self) -> bool {
+            self.calls.borrow_mut().push("enabled");
+            self.enabled
+        }
+        fn has_saves(&self) -> bool {
+            self.calls.borrow_mut().push("saves");
+            self.has
+        }
+    }
+
+    #[test]
+    fn saved_states_facts() {
+        let answer = |enabled, has| {
+            let probe = Saves {
+                enabled,
+                has,
+                calls: std::cell::RefCell::new(Vec::new()),
+            };
+            let answer = save_states_answer(&probe);
+            (answer, probe.calls.into_inner())
+        };
+        assert_eq!(answer(false, true), (Answer::None, vec!["enabled"]));
+        assert_eq!(answer(true, true), (Answer::Yes, vec!["enabled", "saves"]));
+        assert_eq!(answer(true, false), (Answer::No, vec!["enabled", "saves"]));
+    }
+
+    #[test]
+    fn lists_of_several_systems() {
+        assert!(has_several_systems(true, true));
+        assert!(has_several_systems(false, false));
+        assert!(!has_several_systems(false, true));
+    }
+
+    #[test]
+    fn texts_of_the_details() {
+        assert_eq!(value_or_unknown(b"", b"Unknown"), b"Unknown");
+        assert_eq!(value_or_unknown(b"Capcom", b"Unknown"), b"Capcom");
+        assert_eq!(favorite_text(true, b"YES", b"NO"), b"YES");
+        assert_eq!(favorite_text(false, b"YES", b"NO"), b"NO");
+        assert_eq!(players_text(b"1-4", true, b"Unknown"), b"4");
+        assert_eq!(players_text(b"", true, b"Unknown"), b"1");
+        assert_eq!(players_text(b"1-4", false, b"Unknown"), b"1-4");
+        assert_eq!(players_text(b"", false, b"Unknown"), b"Unknown");
     }
 }
