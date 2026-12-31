@@ -2008,4 +2008,11 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests)
     target_link_libraries(es-rust-core-socle-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-core-socle-parity-tests COMMAND es-rust-core-socle-parity-tests)
+
+    add_executable(es-rust-theme-page-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/theme_page_parity_tests.cpp)
+    target_include_directories(es-rust-theme-page-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+    target_link_libraries(es-rust-theme-page-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-theme-page-parity-tests COMMAND es-rust-theme-page-parity-tests)
 endif()

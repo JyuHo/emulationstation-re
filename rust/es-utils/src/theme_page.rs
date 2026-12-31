@@ -32,6 +32,7 @@ pub struct ListOption {
 }
 
 const AUTO: (Label, &str) = (tr("AUTO"), "");
+const AUTO_CHOICE: (Label, &str) = (tr("AUTO"), "auto");
 const YES_NO: &[(Label, &str)] = &[AUTO, (tr("YES"), "1"), (tr("NO"), "0")];
 const FOLDERS: &[(Label, &str)] = &[
     AUTO,
@@ -40,13 +41,13 @@ const FOLDERS: &[(Label, &str)] = &[
     (tr("having multiple games"), "having multiple games"),
 ];
 const TAGS: &[(Label, &str)] = &[
-    AUTO,
+    AUTO_CHOICE,
     (tr("BEFORE NAME"), "0"),
     (tr("AFTER NAME"), "1"),
     (tr("NO"), "2"),
 ];
 const FLAGS: &[(Label, &str)] = &[
-    AUTO,
+    AUTO_CHOICE,
     (tr("NO"), "0"),
     (tr("BEFORE NAME"), "1"),
     (tr("AFTER NAME"), "2"),
@@ -160,7 +161,12 @@ impl ListOption {
     /// What the system has when it does not choose: `common` is the value for all of them, with "1" for a switch.
     pub fn default<'a>(&self, common: &'a [u8]) -> Shown<'a> {
         let find = |value: &[u8]| {
-            let found = self.choices.iter().find(|(_, v)| v.as_bytes() == value);
+            // The first choice is AUTO: the default for all the systems is the second one when nothing or AUTO is chosen.
+            let found = self
+                .choices
+                .iter()
+                .skip(1)
+                .find(|(_, v)| v.as_bytes() == value);
             found.map(|(label, _)| Shown::from(*label))
         };
         match self.common {
@@ -513,7 +519,12 @@ mod tests {
             for current in ["", "auto", "0", "1", "2", "never", "true"] {
                 assert_eq!(values(option.key, current).1.len(), 1, "{}", option.key);
             }
-            assert_eq!(values(option.key, "auto").1, [""]);
+            let auto: &str = if option.key == "ShowTags" || option.key == "ShowFlags" {
+                "auto"
+            } else {
+                ""
+            };
+            assert_eq!(values(option.key, "auto").1, [auto]);
         }
         assert_eq!(values("ShowTags", "2").1, ["2"]);
         assert_eq!(values("ShowSaveStates", "true").1, [""]);
