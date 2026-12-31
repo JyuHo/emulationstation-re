@@ -45,6 +45,21 @@ extern "C"
 	EsCollectionChange es_collection_follow(EsText collection, bool isThere, bool isFavorite, EsText playCount, bool canBeAdded);
 
 	bool es_setting_without(EsText setting, EsText name, void* out, EsAppend append);   // false if the name is not in the list
+
+	// The folders and files of the collections
+	void es_collection_folder(EsText data, void* out, EsAppend append);   // the folder of the collections of the user
+	void es_collection_filtered_path(EsText data, EsText name, void* out, EsAppend append);   // <folder>/<name>.xcc
+	void es_collection_custom_path(EsText data, EsText name, void* out, EsAppend append);   // <folder>/custom-<name>.cfg
+	bool es_collection_is_enabled(EsText setting, EsText name);   // whether a comma-separated setting lists it
+
+	enum EsCollectionView : uint8_t
+	{
+		ES_COLLECTION_VIEW_SYSTEM,
+		ES_COLLECTION_VIEW_BUNDLE,   // in the one that has all the custom collections
+		ES_COLLECTION_VIEW_PARENT_GROUP
+	};
+	// Which system shows the list of a collection
+	EsCollectionView es_collection_view(bool isInBundle, bool isCollection, bool isGroupChild);
 }
 
 #endif   // ES_RUST_COLLECTION_SYSTEMS_H

@@ -3,8 +3,8 @@
 use crate::disk::cache;
 use crate::text::{sink, Append, Text};
 use es_utils::collection_systems::{
-    follow, is_extension_hidden, of_theme, of_user, themes_of_systems, without, Change, Place,
-    Shown,
+    follow, is_extension_hidden, of_theme, of_user, system_to_view, themes_of_systems, without,
+    Change, Place, Shown, View,
 };
 use std::ffi::c_void;
 
@@ -121,4 +121,14 @@ pub unsafe extern "C" fn es_setting_without(
     // SAFETY: guaranteed by the caller
     let (rest, mut out) = unsafe { (without(setting.get(), name.get()), sink(out, append)) };
     rest.inspect(|rest| out(rest)).is_some()
+}
+
+/// Which system shows a collection's list (`EsCollectionView`).
+#[no_mangle]
+pub extern "C" fn es_collection_view(
+    is_in_bundle: bool,
+    is_collection: bool,
+    is_group_child: bool,
+) -> View {
+    system_to_view(is_in_bundle, is_collection, is_group_child)
 }

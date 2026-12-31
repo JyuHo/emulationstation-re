@@ -146,6 +146,26 @@ pub fn follow(
     }
 }
 
+/// Where a collection is shown in the view: itself, or the bundle of custom collections, or the group of its system.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum View {
+    System = 0,
+    Bundle = 1,
+    ParentGroup = 2,
+}
+
+/// Which system shows a collection's list (`CollectionSystemManager::getSystemToView`).
+pub fn system_to_view(is_in_bundle: bool, is_collection: bool, is_group_child: bool) -> View {
+    if is_in_bundle && is_collection {
+        View::Bundle
+    } else if is_group_child {
+        View::ParentGroup
+    } else {
+        View::System
+    }
+}
+
 /// A setting like `a,b,c` without this name, sorted. `None` if it is not there.
 pub fn without(setting: &[u8], name: &[u8]) -> Option<Vec<u8>> {
     let mut names = Vec::new();
@@ -249,5 +269,14 @@ mod tests {
         assert!(is_extension_hidden(b"iso;ZIP", b"/roms/a.Zip"));
         assert!(!is_extension_hidden(b"iso", b"/roms/a.zip"));
         assert!(!is_extension_hidden(b"", b"/roms/a.zip"));
+    }
+
+    #[test]
+    fn view_of_a_collection() {
+        assert_eq!(system_to_view(true, true, true), View::Bundle);
+        assert_eq!(system_to_view(true, false, true), View::ParentGroup);
+        assert_eq!(system_to_view(false, true, true), View::ParentGroup);
+        assert_eq!(system_to_view(false, true, false), View::System);
+        assert_eq!(system_to_view(false, false, false), View::System);
     }
 }

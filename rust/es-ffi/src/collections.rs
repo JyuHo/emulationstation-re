@@ -3,7 +3,8 @@
 use crate::list::List;
 use crate::text::{sink, Append, Text, Texts};
 use es_utils::collections::{
-    games, genre_name, has, name_of_file, new_name, Kind, Summary, SUMMARY_COUNT,
+    collections_folder, custom_collection_config_path, filtered_collection_path, games, genre_name,
+    has, is_enabled, name_of_file, new_name, Kind, Summary, SUMMARY_COUNT,
 };
 use es_utils::game_filters::Trait;
 use es_utils::genre::Genres;
@@ -119,4 +120,61 @@ pub unsafe extern "C" fn es_collection_summary(
     };
     // SAFETY: guaranteed by the caller
     unsafe { set(out, &data) }
+}
+
+/// Gives the folder of the collections of the user.
+///
+/// # Safety
+/// The text is valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_collection_folder(data: Text, out: *mut c_void, append: Append) {
+    // SAFETY: guaranteed by the caller
+    let data = unsafe { data.get() };
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(&collections_folder(data)) }
+}
+
+/// Gives the file of a dynamic collection.
+///
+/// # Safety
+/// The texts are valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_collection_filtered_path(
+    data: Text,
+    name: Text,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let (data, name) = unsafe { (data.get(), name.get()) };
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(&filtered_collection_path(data, name)) }
+}
+
+/// Gives the file of the settings of a custom collection.
+///
+/// # Safety
+/// The texts are valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_collection_custom_path(
+    data: Text,
+    name: Text,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let (data, name) = unsafe { (data.get(), name.get()) };
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(&custom_collection_config_path(data, name)) }
+}
+
+/// Whether a setting lists this collection.
+///
+/// # Safety
+/// The texts are valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_collection_is_enabled(setting: Text, name: Text) -> bool {
+    // SAFETY: guaranteed by the caller
+    let (setting, name) = unsafe { (setting.get(), name.get()) };
+    is_enabled(setting, name)
 }

@@ -266,6 +266,8 @@ It needs SDL3 and SDL3_image with their headers, and an OpenGL driver. The CI do
 | Random background playlist | the kind of media of a property, the cache key and the next file that is still on the disk (`SystemRandomPlaylist`, `random_playlist.rs`) | A start place outside the list searches from its first item instead of looking further |
 | Files of a system | the `es_systems.cfg` to read, the `gamelist.xml` to read or write and the `theme.xml` to load (`SystemData::getConfigPath`, `getGamelistPath`, `getThemePath`, `system_paths.rs`) | None |
 | Files and settings of a game | the keyboard mapping path, the `.p2k.cfg` path and the precedence of the game, system and global values of a setting (`FileDataEmulator`, `game_paths.rs`) | None |
+| Collections: folders, lists and view | the folder of the collections, the `.xcc` and `custom-*.cfg` paths, the comma lists of enabled collections, and the system that shows the list of a collection (`CollectionSystemPaths`, `CollectionSystemCore`, `CollectionSystemView`, `collections.rs`, `collection_systems.rs`) | None |
+| Description of a grouped system | the names of the first two games in the description of the folder of a system in a group (`SystemDataGroupFolders`, `system_groups.rs`) | None |
 
 `format` (C's `printf`), `join` and the other one-line functions of `Utils::String` stay in C++ until their callers move:
 calling Rust for them would only add work. The time zone (`localtime`, `mktime`) and the translated texts of

@@ -1,6 +1,9 @@
 #include "CollectionSystemManager.h"
 #include "CollectionSystemInternal.h"
 
+#include "es_rust_collection_systems.h"
+#include "utils/RustText.h"
+
 #include "guis/GuiInfoPopup.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
@@ -59,18 +62,18 @@ void CollectionSystemManager::loadCollectionSystems()
 void CollectionSystemManager::loadEnabledListFromSettings()
 {
 	// we parse the auto collection settings list
-	std::vector<std::string> autoSelected = Utils::String::split(Settings::getInstance()->getString("CollectionSystemsAuto"), ',', true);
+	const std::string autoSelected = Settings::getInstance()->getString("CollectionSystemsAuto");
 
 	// iterate the map
 	for (auto& item : mAutoCollectionSystemsData)
-		item.second.isEnabled = (std::find(autoSelected.cbegin(), autoSelected.cend(), item.first) != autoSelected.cend());
+		item.second.isEnabled = es_collection_is_enabled(Utils::RustText::view(autoSelected), Utils::RustText::view(item.first));
 
 	// we parse the custom collection settings list
-	std::vector<std::string> customSelected = Utils::String::split(Settings::getInstance()->getString("CollectionSystemsCustom"), ',', true);
+	const std::string customSelected = Settings::getInstance()->getString("CollectionSystemsCustom");
 
 	// iterate the map
 	for (auto& item : mCustomCollectionSystemsData)
-		item.second.isEnabled = (std::find(customSelected.cbegin(), customSelected.cend(), item.first) != customSelected.cend());
+		item.second.isEnabled = es_collection_is_enabled(Utils::RustText::view(customSelected), Utils::RustText::view(item.first));
 }
 
 // updates enabled system list in System View

@@ -4,6 +4,9 @@
 // has the logo of the system in the theme, and a description with its first games.
 #include "SystemDataGroups.h"
 
+#include "es_rust_system_groups.h"
+#include "utils/RustText.h"
+
 #include "FileData.h"
 #include "LocaleES.h"
 #include "Settings.h"
@@ -17,14 +20,18 @@ namespace
 	// The description of the folder of a system in its group
 	std::string describe(SystemData* system)
 	{
-		std::string names;
 		const std::vector<FileData*> games = system->getRootFolder()->getFilesRecursive(GAME, true);
+		std::vector<EsText> names;
+		names.reserve(std::min<size_t>(games.size(), 2));
 		for (size_t i = 0; i < std::min<size_t>(games.size(), 2); i++)
-			names += "\n- " + games[i]->getName();
+			names.push_back(Utils::RustText::view(games[i]->getName()));
+
+		std::string gameNames;
+		es_system_folder_names({ names.data(), names.size() }, &gameNames, Utils::RustText::append);
 
 		const int count = system->getGameCountInfo()->totalGames;
 		char text[1024];
-		snprintf(text, sizeof(text), ngettext("This collection contains %i game: %s", "This collection contains %i games, including: %s", count), count, names.c_str());
+		snprintf(text, sizeof(text), ngettext("This collection contains %i game: %s", "This collection contains %i games, including: %s", count), count, gameNames.c_str());
 		return text;
 	}
 

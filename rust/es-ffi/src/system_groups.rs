@@ -2,7 +2,9 @@
 
 use crate::list::List;
 use crate::text::{sink, Append, Text, Texts};
-use es_utils::system_groups::{group_names, groups, neighbor, Member, Played, Totals};
+use es_utils::system_groups::{
+    folder_description_names, group_names, groups, neighbor, Member, Played, Totals,
+};
 use std::ffi::c_void;
 
 #[repr(C)]
@@ -176,4 +178,17 @@ pub unsafe extern "C" fn es_system_totals(
         seconds: totals.seconds,
         most_played: totals.most_played().map_or(-1, |place| place as isize),
     }
+}
+
+/// Gives the names of the first two games of a system for the description of its folder in a group.
+///
+/// # Safety
+/// The texts are valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_system_folder_names(names: Texts, out: *mut c_void, append: Append) {
+    // SAFETY: guaranteed by the caller
+    let names = unsafe { names.get() };
+    let text = folder_description_names(names);
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(&text) }
 }

@@ -8,7 +8,7 @@
 bool CollectionFilter::create(const std::string& name)
 {
 	mName = name;
-	mPath = getCollectionsFolder() + "/" + mName + ".xcc";
+	mPath = getFilteredCollectionPath(mName);
 	return save();
 }
 
