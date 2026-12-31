@@ -6,6 +6,7 @@ use es_utils::os::OsStrExt;
 use es_utils::romm_bios::{self, Firmware, Missing};
 use es_utils::romm_saves::{self, Save};
 use es_utils::romm_sessions::{self, Session};
+use es_utils::romm_sync;
 use std::ffi::{c_void, OsStr};
 use std::path::Path;
 
@@ -517,4 +518,284 @@ pub unsafe extern "C" fn es_romm_save_session_complete(
     // SAFETY: guaranteed by the caller
     let mut out = unsafe { sink(out, append) };
     out(&romm_saves::session_complete_body(completed, failed));
+}
+
+/// The date of `t` seconds since 1970, as `2026-10-16T10:11:12Z`.
+///
+/// # Safety
+/// `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_utc(t: i64, out: *mut c_void, append: Append) {
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(es_utils::romm::utc(t).as_bytes()) }
+}
+
+/// The name of the battery slot.
+///
+/// # Safety
+/// `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_save_battery_slot(out: *mut c_void, append: Append) {
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(romm_saves::battery_slot()) }
+}
+
+/// The slot of a saved state from its number or name.
+///
+/// # Safety
+/// The text is valid and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_save_state_slot_id(name: Text, out: *mut c_void, append: Append) {
+    // SAFETY: guaranteed by the caller
+    let (name, mut out) = unsafe { (name.get(), sink(out, append)) };
+    out(&romm_saves::state_slot(name));
+}
+
+/// Whether the slot is the battery save.
+///
+/// # Safety
+/// The text is valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_save_is_battery(slot: Text) -> bool {
+    // SAFETY: guaranteed by the caller
+    romm_saves::is_battery_slot(unsafe { slot.get() })
+}
+
+/// Whether the slot is a saved state.
+///
+/// # Safety
+/// The text is valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_save_is_state(slot: Text) -> bool {
+    // SAFETY: guaranteed by the caller
+    romm_saves::is_state_slot(unsafe { slot.get() })
+}
+
+/// Gives the name of the state after `state-`, or nothing if the slot has none.
+///
+/// # Safety
+/// The text is valid and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_save_state_slot(slot: Text, out: *mut c_void, append: Append) {
+    // SAFETY: guaranteed by the caller
+    let slot = unsafe { slot.get() };
+    // SAFETY: guaranteed by the caller
+    let mut out = unsafe { sink(out, append) };
+    if let Some(name) = romm_saves::state_slot_name(slot) {
+        out(name);
+    }
+}
+
+/// Whether the emulator can hold a save in this slot.
+///
+/// # Safety
+/// The text is valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_save_can_place(
+    slot: Text,
+    has_save: bool,
+    has_states: bool,
+) -> bool {
+    // SAFETY: guaranteed by the caller
+    romm_saves::can_place_slot(unsafe { slot.get() }, has_save, has_states)
+}
+
+/// The name of the battery save on the server.
+///
+/// # Safety
+/// The texts are valid and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_save_battery_name(
+    first_file: Text,
+    file_count: usize,
+    is_folder: bool,
+    stem: Text,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let (first_file, stem, mut out) = unsafe { (first_file.get(), stem.get(), sink(out, append)) };
+    out(&romm_saves::battery_file_name(
+        first_file, file_count, is_folder, stem,
+    ));
+}
+
+/// The shape of the local save: `SINGLE`, `MULTI` or `FOLDER`, nothing when there is none.
+///
+/// # Safety
+/// `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_save_local_shape(
+    file_count: usize,
+    is_folder: bool,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(romm_saves::local_shape(file_count, is_folder)) }
+}
+
+/// The shape of a downloaded save, from the name of its server file.
+///
+/// # Safety
+/// The text is valid and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_save_download_shape(
+    server_name: Text,
+    is_folder: bool,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let (name, mut out) = unsafe { (server_name.get(), sink(out, append)) };
+    out(romm_saves::download_shape(name, is_folder));
+}
+
+/// The file of a state in its folder, from the patterns of `es_savestates.cfg`.
+///
+/// # Safety
+/// The texts are valid and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_state_file(
+    directory: Text,
+    file_pattern: Text,
+    auto_pattern: Text,
+    rom_name: Text,
+    slot: Text,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let (directory, file_pattern, auto_pattern, rom_name, slot, mut out) = unsafe {
+        (
+            directory.get(),
+            file_pattern.get(),
+            auto_pattern.get(),
+            rom_name.get(),
+            slot.get(),
+            sink(out, append),
+        )
+    };
+    out(&romm_saves::state_file(
+        directory,
+        file_pattern,
+        auto_pattern,
+        rom_name,
+        slot,
+    ));
+}
+
+/// The file of the screenshot of a state.
+///
+/// # Safety
+/// The texts are valid and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_state_screenshot(
+    directory: Text,
+    image_pattern: Text,
+    auto_image_pattern: Text,
+    file_pattern: Text,
+    auto_pattern: Text,
+    rom_name: Text,
+    slot: Text,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let (directory, image_pattern, auto_image_pattern, file_pattern, auto_pattern, rom_name, slot) = unsafe {
+        (
+            directory.get(),
+            image_pattern.get(),
+            auto_image_pattern.get(),
+            file_pattern.get(),
+            auto_pattern.get(),
+            rom_name.get(),
+            slot.get(),
+        )
+    };
+    // SAFETY: guaranteed by the caller
+    let mut out = unsafe { sink(out, append) };
+    out(&romm_saves::state_screenshot(
+        directory,
+        image_pattern,
+        auto_image_pattern,
+        file_pattern,
+        auto_pattern,
+        rom_name,
+        slot,
+    ));
+}
+
+/// What the server did with an upload: 0 done, 1 refused, 2 failed.
+#[no_mangle]
+pub extern "C" fn es_romm_save_upload_result(ok: bool, status: i32) -> u8 {
+    romm_saves::upload_result(ok, status)
+}
+
+/// What to do after a refused upload: 0 nothing, 1 conflict, 2 download.
+#[no_mangle]
+pub extern "C" fn es_romm_save_upload_followup(policy: u8, sent: u8, save_id: i64) -> u8 {
+    let policy = match policy {
+        1 => romm_sync::Policy::KeepLocal,
+        2 => romm_sync::Policy::UseServer,
+        _ => romm_sync::Policy::Skip,
+    };
+    romm_saves::upload_followup(policy, sent, save_id)
+}
+
+/// Whether an operation changed the saved states.
+///
+/// # Safety
+/// The slot is valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_save_states_changed(step: u8, slot: Text) -> bool {
+    // SAFETY: guaranteed by the caller
+    romm_saves::states_changed(step, unsafe { slot.get() })
+}
+
+/// The kind of summary of a synchronization: 0 up to date, 1 synced, 2 conflicts only.
+#[no_mangle]
+pub extern "C" fn es_romm_save_summary_kind(completed: i32, failed: i32, conflicts: usize) -> u8 {
+    romm_saves::summary_kind(completed, failed, conflicts)
+}
+
+/// Whether a synchronization counts as a success.
+#[no_mangle]
+pub extern "C" fn es_romm_save_sync_ok(completed: i32, failed: i32) -> bool {
+    romm_saves::sync_ok(completed, failed)
+}
+
+/// The pending conflict count after a synchronization.
+#[no_mangle]
+pub extern "C" fn es_romm_save_pending_conflicts_after(
+    policy: u8,
+    previous: usize,
+    conflicts: usize,
+) -> usize {
+    let policy = match policy {
+        1 => romm_sync::Policy::KeepLocal,
+        2 => romm_sync::Policy::UseServer,
+        _ => romm_sync::Policy::Skip,
+    };
+    romm_saves::pending_conflicts_after(policy, previous, conflicts)
+}
+
+/// The configuration of `es_savestates.cfg` to use: its index, or the count if none.
+///
+/// # Safety
+/// The texts and the lists are valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_state_config_index(
+    emulator: Text,
+    core: Text,
+    count: usize,
+    emulators: Texts,
+    cores: Texts,
+) -> usize {
+    // SAFETY: guaranteed by the caller
+    let (emulator, core) = unsafe { (emulator.get(), core.get()) };
+    // SAFETY: guaranteed by the caller
+    let (emulators, cores) = unsafe { (emulators.get(), cores.get()) };
+    let configs: Vec<(&[u8], &[u8])> = emulators.into_iter().zip(cores).take(count).collect();
+    romm_saves::state_config_index(emulator, core, &configs).unwrap_or(count)
 }

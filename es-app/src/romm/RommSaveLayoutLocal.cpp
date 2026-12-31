@@ -92,16 +92,13 @@ namespace Romm
 
 			std::sort(unit.saveFiles.begin(), unit.saveFiles.end());
 
+			std::string shape;
+			es_romm_save_local_shape(unit.saveFiles.size(), layout.saveIsFolder, &shape, Utils::RustText::append);
+			unit.saveShape = shape;
 			if (unit.saveFiles.size() == 1 && !layout.saveIsFolder)
-			{
-				unit.saveShape = "SINGLE";
 				unit.saveHash = md5OfFile(unit.saveFiles[0]);
-			}
 			else if (!unit.saveFiles.empty())
-			{
-				unit.saveShape = layout.saveIsFolder ? "FOLDER" : "MULTI";
 				unit.saveHash = detail::zipContentHash(detail::saveMembers(layout, unit));
-			}
 		}
 
 		if (layout.hasStates() && Utils::FileSystem::isDirectory(layout.statesDir))

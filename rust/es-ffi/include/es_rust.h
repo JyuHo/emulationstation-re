@@ -1889,6 +1889,26 @@ extern "C"
 	void es_romm_sessions_write(EsRommSessions sessions, bool asRequest, void* out, EsAppend append);
 	void es_romm_sessions_remaining(EsRommSessions sessions, EsRommSessions handled, void* out, void (*add)(void* out, const EsRommSession* session));
 	void es_romm_save_session_complete(int32_t completed, int32_t failed, void* out, EsAppend append);
+	// The saves: dates, slots, shapes and what the server says of an upload
+	void es_romm_utc(int64_t t, void* out, EsAppend append);
+	void es_romm_save_battery_slot(void* out, EsAppend append);
+	void es_romm_save_state_slot_id(EsText name, void* out, EsAppend append);
+	bool es_romm_save_is_battery(EsText slot);
+	bool es_romm_save_is_state(EsText slot);
+	void es_romm_save_state_slot(EsText slot, void* out, EsAppend append);   // after "state-"
+	bool es_romm_save_can_place(EsText slot, bool hasSave, bool hasStates);
+	void es_romm_save_battery_name(EsText firstFile, size_t fileCount, bool isFolder, EsText stem, void* out, EsAppend append);
+	void es_romm_save_local_shape(size_t fileCount, bool isFolder, void* out, EsAppend append);
+	void es_romm_save_download_shape(EsText serverName, bool isFolder, void* out, EsAppend append);
+	void es_romm_state_file(EsText directory, EsText filePattern, EsText autoPattern, EsText romName, EsText slot, void* out, EsAppend append);
+	void es_romm_state_screenshot(EsText directory, EsText imagePattern, EsText autoImagePattern, EsText filePattern, EsText autoPattern, EsText romName, EsText slot, void* out, EsAppend append);
+	uint8_t es_romm_save_upload_result(bool ok, int32_t status);
+	uint8_t es_romm_save_upload_followup(uint8_t policy, uint8_t sent, int64_t saveId);
+	bool es_romm_save_states_changed(uint8_t step, EsText slot);
+	uint8_t es_romm_save_summary_kind(int32_t completed, int32_t failed, size_t conflicts);
+	bool es_romm_save_sync_ok(int32_t completed, int32_t failed);
+	size_t es_romm_save_pending_conflicts_after(uint8_t policy, size_t previous, size_t conflicts);
+	size_t es_romm_state_config_index(EsText emulator, EsText core, size_t count, EsTexts emulators, EsTexts cores);   // the count if none
 
 	// The synchronization of the saves
 	struct EsRommLocalSave

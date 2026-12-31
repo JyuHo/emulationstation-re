@@ -119,7 +119,8 @@ namespace Romm
 			    jobs.cbegin());
 
 			const LocalRef* ref = findRef(refs[jobIndex], slot);
-			const EsRommStep step = es_romm_sync_step(Utils::RustText::view(action), Utils::RustText::view(slot), static_cast<uint8_t>(policy), ref != nullptr, canPlace(job, slot));
+			const EsRommStep step = es_romm_sync_step(Utils::RustText::view(action), Utils::RustText::view(slot), static_cast<uint8_t>(policy), ref != nullptr,
+			    es_romm_save_can_place(Utils::RustText::view(slot), job.layout.hasSave(), job.layout.hasStates()));
 
 			std::string error;
 			bool ok = false;
@@ -158,16 +159,15 @@ namespace Romm
 			{
 				const UploadResult sent = ref == nullptr ? UploadResult::Failed : uploadSave(client, job, *ref, sessionId, policy == ConflictPolicy::KeepLocal);
 				ok = sent == UploadResult::Done;
-				if (sent != UploadResult::Refused || saveId <= 0)
-					break;
 
 				// The local save is newer, but it does not come from the one of the server: the player chooses
-				if (policy == ConflictPolicy::Skip)
+				const uint8_t follow = es_romm_save_upload_followup(static_cast<uint8_t>(policy), static_cast<uint8_t>(sent), saveId);
+				if (follow == 1)
 				{
 					addConflict();
 					continue;
 				}
-				if (policy == ConflictPolicy::UseServer)
+				if (follow == 2)
 					ok = downloadSave(client, job, refs[jobIndex], slot, saveId, fileName, sessionId, error);
 				break;
 			}
@@ -191,7 +191,7 @@ namespace Romm
 			if (ok)
 			{
 				completed++;
-				if (step != ES_ROMM_UPLOAD && Utils::String::startsWith(slot, STATE_SLOT))
+				if (es_romm_save_states_changed(static_cast<uint8_t>(step), Utils::RustText::view(slot)))
 					statesChanged = true;
 			}
 			else
@@ -205,13 +205,11 @@ namespace Romm
 		if (statesChanged)
 			refreshSaveStates();
 
-		if (!conflict.empty())
-			SaveDetail::pendingConflicts = conflict.count;
-		else if (policy != ConflictPolicy::Skip)
-			SaveDetail::pendingConflicts = 0;
+		SaveDetail::pendingConflicts = es_romm_save_pending_conflicts_after(static_cast<uint8_t>(policy), SaveDetail::pendingConflicts.load(), conflict.count);
 
+		const uint8_t summaryKind = es_romm_save_summary_kind(completed, failed, conflict.count);
 		std::string summary = _("SAVES UP TO DATE");
-		if (completed > 0 || failed > 0)
+		if (summaryKind == 1)
 		{
 			summary = _("SAVES SYNCED") + ": " + std::to_string(completed);
 			if (failed > 0)
@@ -219,12 +217,12 @@ namespace Romm
 			if (!conflict.empty())
 				summary += " - " + std::to_string(conflict.count) + " " + _("CONFLICTS");
 		}
-		else if (!conflict.empty())
+		else if (summaryKind == 2)
 			summary = std::to_string(conflict.count) + " " + _("SAVE CONFLICTS");
 
 		setStatus(summary);
 		LOG(LogInfo) << "RomM: " << summary;
 		message = summary;
-		return failed == 0 || completed > 0;
+		return es_romm_save_sync_ok(completed, failed);
 	}
 }   // namespace Romm
