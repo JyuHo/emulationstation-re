@@ -64,10 +64,14 @@ void ViewController::goToGameList(SystemData* system, bool forceImmediate)
 		if (bundle != nullptr)
 		{
 			const auto& children = bundle->getRootFolder()->getChildren();
+			std::vector<std::string> names;
+			names.reserve(children.size());
+			for (const auto& child : children)
+				names.push_back(child->getName());
 			std::vector<EsFinalCollectionChild> entries;
 			entries.reserve(children.size());
-			for (const auto& child : children)
-				entries.push_back({ Utils::RustText::view(child->getName()), child->getType() == FOLDER });
+			for (size_t i = 0; i < children.size(); i++)
+				entries.push_back({ Utils::RustText::view(names[i]), children[i]->getType() == FOLDER });
 
 			const int index = es_final_collection_child(Utils::RustText::view(system->getName()), entries.data(), entries.size());
 			if (index >= 0)

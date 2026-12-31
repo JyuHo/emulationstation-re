@@ -339,7 +339,6 @@ impl GridView {
             self.length = grid.length(count);
             grid.range(self.camera)
         };
-        let seen = [first.max(0), last.min(count - 1)];
         if is_loop {
             self.seen = None;
             let places = first.min(0)..last.max(count);
@@ -347,7 +346,7 @@ impl GridView {
                 let item = grid.looped(place, count)?;
                 let need = if !(first..=last).contains(&place) {
                     Need::Hidden
-                } else if item < seen[0] || item > seen[1] {
+                } else if place != item {
                     Need::Twice
                 } else {
                     Need::Shown
@@ -356,6 +355,7 @@ impl GridView {
             });
             return needed.collect();
         }
+        let seen = [first.max(0), last.min(count - 1)];
 
         // Those that were there and those that are now: the others are already hidden
         let old = self.seen.replace(seen).unwrap_or([0, count - 1]);
@@ -746,6 +746,41 @@ mod tests {
         assert_eq!((needed[0].item, needed[0].place), (85, -20));
         assert_eq!(needed[0].need, Need::Twice);
         assert!(GridView::default().prepare(SIZE).is_empty());
+    }
+
+    #[test]
+    fn looped_tiles_before_the_first_are_drawn_again() {
+        // 5 logos on one line, 6 games: the two last games are shown again before the first one.
+        let mut grid = GridView {
+            options: Options {
+                margin: [10.0; 2],
+                tile: [192.0, 92.0],
+                layout: [5.0, 1.0],
+                center: Center::Full,
+                is_vertical: false,
+                is_loop: true,
+                ..Options::default()
+            },
+            ..GridView::default()
+        };
+        grid.set_items(6, 0);
+        assert_eq!(grid.measure([1000.0, 100.0]), [5, 1]);
+        grid.restart();
+        let needed = grid.prepare([1000.0, 100.0]);
+        let before: Vec<_> = needed
+            .iter()
+            .filter(|tile| tile.place < 0)
+            .map(|tile| (tile.item, tile.place, tile.need))
+            .collect();
+        assert_eq!(
+            before,
+            [
+                (2, -4, Need::Twice),
+                (3, -3, Need::Twice),
+                (4, -2, Need::Twice),
+                (5, -1, Need::Twice)
+            ]
+        );
     }
 
     #[test]

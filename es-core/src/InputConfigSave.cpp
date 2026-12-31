@@ -16,9 +16,9 @@ namespace
 	{
 	  public:
 		explicit LentPad(InputConfig& config)
-		    : mConfig(config)
+		    : mConfig(config), mSource(config.getInputs())
 		{
-			for (const auto& [name, input] : config.getInputs())
+			for (const auto& [name, input] : mSource)
 				if (input.configured)
 					mInputs.push_back({ view(name), { input.type, input.id, input.value } });
 		}
@@ -33,6 +33,7 @@ namespace
 
 	  private:
 		InputConfig& mConfig;
+		std::map<std::string, Input> mSource;   // the names that mInputs points to
 		std::vector<EsNamedInput> mInputs;
 	};
 }   // namespace
