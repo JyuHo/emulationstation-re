@@ -1144,6 +1144,7 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/scraper_key_format_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/scrapers/ScraperKeyFormat.cpp)
     target_include_directories(es-app-scraper-key-format-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_link_libraries(es-app-scraper-key-format-tests PRIVATE es-rust)
     target_compile_options(es-app-scraper-key-format-tests PRIVATE -Wall -Wextra)
     add_test(NAME es-app-scraper-key-format-tests COMMAND es-app-scraper-key-format-tests)
 

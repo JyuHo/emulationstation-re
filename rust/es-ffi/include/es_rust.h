@@ -54,6 +54,7 @@
 #include "es_rust_romm_pages.h"
 #include "es_rust_small_lists.h"
 #include "es_rust_scraper.h"
+#include "es_rust_scraper_key_format.h"
 #include "es_rust_scraper_search.h"
 #include "es_rust_scripting.h"
 #include "es_rust_theme_page.h"
