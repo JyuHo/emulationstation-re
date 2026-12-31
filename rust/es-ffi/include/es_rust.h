@@ -1700,6 +1700,22 @@ extern "C"
 		int64_t size;
 	};
 
+	void es_romm_bios_report_for_system(EsTexts lines, EsText system, void* out, void (*add)(void* out, const EsRommMissing* missing));
+	struct EsRommFirmwareSource
+	{
+		int32_t id;
+		EsText system;
+		EsText name;
+		EsText md5;
+	};
+	struct EsRommBiosPlanCounts
+	{
+		size_t unavailable;
+	};
+	void es_romm_bios_download_plan(bool usable, const EsRommFirmwareSource* firmware, size_t firmwareCount, bool onlyMissing, const EsRommMissing* missing, size_t missingCount, EsText biosFolder, bool (*exists)(EsText path), void* out, void (*add)(void* out, uint8_t kind, size_t source, EsText destination, EsText display), EsRommBiosPlanCounts* counts);
+	void es_romm_bios_missing_from_snapshot(EsText file, EsText system, EsText biosFolder, bool (*exists)(EsText path), void* out, void (*add)(void* out, const EsRommMissing* missing));
+	void es_romm_bios_mark_launch_checked(EsText path);
+	bool es_romm_bios_consume_launch_checked(EsText path);
 	void es_romm_bios_report(EsTexts lines, void* out, void (*add)(void* out, const EsRommMissing* missing));
 	size_t es_romm_bios_find(const EsRommMissing* missing, EsRommFirmwares firmware);   // the count if there is none
 	bool es_romm_firmware_write(EsText file, const EsRommFirmwareRecord* firmware, size_t count);
@@ -1889,6 +1905,8 @@ extern "C"
 	int64_t es_romm_viewed_last(int32_t romId);
 	void es_romm_viewed_load(EsText file);
 	void es_romm_viewed_save();
+	void es_romm_media_wanted_types(const uint8_t* wanted, int32_t image, void* out, void (*add)(void* out, int32_t kind));
+	void es_romm_media_missing_types(const int32_t* types, size_t count, EsTexts directories, EsTexts files, bool (*exists)(EsText path), void* out, void (*add)(void* out, int32_t kind));
 
 	// Games downloaded from the server (downloaded.txt)
 	bool es_romm_downloaded_record(EsText file, EsText path, bool downloaded);
@@ -1912,6 +1930,20 @@ extern "C"
 	void es_romm_sessions_write(EsRommSessions sessions, bool asRequest, void* out, EsAppend append);
 	void es_romm_sessions_remaining(EsRommSessions sessions, EsRommSessions handled, void* out, void (*add)(void* out, const EsRommSession* session));
 	void es_romm_save_session_complete(int32_t completed, int32_t failed, void* out, EsAppend append);
+	bool es_romm_session_valid(const EsRommSession* session);
+	void es_romm_sessions_queue_read(EsText file, void* out, void (*add)(void* out, const EsRommSession* session));
+	void es_romm_sessions_queue_write(EsText file, EsRommSessions sessions);
+	void es_romm_sessions_queue_append(EsText file, const EsRommSession* session);
+	void es_romm_sessions_queue_remove_handled(EsText file, EsRommSessions handled);
+	size_t es_romm_sessions_queue_pending(EsText file);
+	size_t es_romm_sessions_batch_end(size_t total, size_t first);
+	uint8_t es_romm_sessions_response_status(int32_t status);   // 1 no permission, 2 done, 3 retry later
+	struct EsRommSessionCounts
+	{
+		int64_t created;
+		int64_t skipped;
+	};
+	bool es_romm_sessions_response_counts(EsText body, EsRommSessionCounts* out);
 	// The saves: dates, slots, shapes and what the server says of an upload
 	void es_romm_utc(int64_t t, void* out, EsAppend append);
 	void es_romm_save_battery_slot(void* out, EsAppend append);

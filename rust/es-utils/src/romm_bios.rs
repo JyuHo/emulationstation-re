@@ -10,6 +10,7 @@ use crate::xml;
 use crate::xml_tree::{Tree, ROOT};
 use std::borrow::Cow;
 use std::path::Path;
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 /// A BIOS file that is not there
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -264,6 +265,174 @@ pub fn read_snapshot_file(path: &Path) -> Option<Vec<Record>> {
     read_snapshot(&std::fs::read(path).ok()?)
 }
 
+/// The missing files of `system` only, as `--filter` of `batocera-systems` matches by substring.
+pub fn report_for_system(lines: &[&[u8]], system: &[u8]) -> Vec<Missing> {
+    let mut missing = report(lines);
+    if !system.is_empty() {
+        missing.retain(|item| item.system == system);
+    }
+    missing
+}
+
+/// A firmware file of the server, with the fields needed to choose and download it.
+pub struct Source<'a> {
+    pub id: i32,
+    pub system: &'a [u8],
+    pub name: &'a [u8],
+    pub md5: &'a [u8],
+}
+
+/// One step of the download of firmware files, in the order of the lists: a file to fetch (the index of its source,
+/// where it goes and what is shown as progress), a file that fails, or a missing file the server does not have.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum DownloadStep {
+    Job {
+        source: usize,
+        destination: Vec<u8>,
+        display: Vec<u8>,
+    },
+    Failed,
+    NotAvailable,
+}
+
+pub struct DownloadPlan {
+    pub steps: Vec<DownloadStep>,
+    /// When RomM is not usable or has no firmware, every file is unavailable at once.
+    pub unavailable: usize,
+}
+
+/// Plans the downloads of every firmware file (`only_missing` false) or of the missing BIOS files.
+/// `exists` receives the destination of a file: existing files are skipped. The order of the steps is the order of the
+/// lists, so that a cancellation stops at the same file as before.
+pub fn download_plan(
+    usable: bool,
+    firmware: &[Source],
+    only_missing: bool,
+    missing: Option<&[Missing]>,
+    bios_folder: &[u8],
+    exists: impl Fn(&[u8]) -> bool,
+) -> DownloadPlan {
+    if !usable || firmware.is_empty() {
+        let count = if only_missing {
+            missing.map_or(0, <[Missing]>::len)
+        } else {
+            firmware.len()
+        };
+        return DownloadPlan {
+            steps: Vec::new(),
+            unavailable: count,
+        };
+    }
+
+    let mut steps = Vec::new();
+    if !only_missing {
+        for (index, file) in firmware.iter().enumerate() {
+            let name = file_name(file.name);
+            if name.is_empty() || name == b"." || name == b".." {
+                steps.push(DownloadStep::Failed);
+                continue;
+            }
+            let destination = generic(&[bios_folder, b"/", name].concat()).into_owned();
+            if exists(&destination) {
+                continue;
+            }
+            steps.push(DownloadStep::Job {
+                source: index,
+                destination,
+                display: name.to_vec(),
+            });
+        }
+        return DownloadPlan {
+            steps,
+            unavailable: 0,
+        };
+    }
+
+    let views: Vec<Firmware> = firmware
+        .iter()
+        .map(|file| Firmware {
+            system: file.system,
+            name: file.name,
+            md5: file.md5,
+        })
+        .collect();
+    for item in missing.unwrap_or_default() {
+        let destination = destination(&item.path, bios_folder);
+        if destination.is_empty() {
+            steps.push(DownloadStep::Failed);
+            continue;
+        }
+        let Some(source) = find(item, &views) else {
+            steps.push(DownloadStep::NotAvailable);
+            continue;
+        };
+        if exists(&destination) {
+            continue;
+        }
+        steps.push(DownloadStep::Job {
+            source,
+            destination,
+            display: item.path.clone(),
+        });
+    }
+    DownloadPlan {
+        steps,
+        unavailable: 0,
+    }
+}
+
+static CHECKED: Mutex<Option<Vec<u8>>> = Mutex::new(None);
+
+fn checked_lock() -> MutexGuard<'static, Option<Vec<u8>>> {
+    CHECKED.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Remembers the game whose BIOS files were just checked.
+pub fn mark_launch_checked(path: &[u8]) {
+    *checked_lock() = Some(path.to_vec());
+}
+
+/// Consumes the mark of this game: true when its BIOS files were already checked.
+pub fn consume_launch_checked(path: &[u8]) -> bool {
+    let mut checked = checked_lock();
+    let is_same = checked
+        .as_deref()
+        .is_some_and(|other| !other.is_empty() && other == path);
+    if is_same {
+        *checked = None;
+    }
+    is_same
+}
+
+/// The missing firmware files of `system` from `firmware.xml`. Empty if the file cannot be read.
+pub fn missing_firmware_from_snapshot_file(
+    path: &Path,
+    system: &[u8],
+    bios_folder: &[u8],
+    exists: impl Fn(&[u8]) -> bool,
+) -> Vec<Missing> {
+    std::fs::read(path)
+        .ok()
+        .and_then(|data| missing_firmware_from_snapshot(&data, system, bios_folder, exists))
+        .unwrap_or_default()
+}
+
+/// The missing firmware files of `system` from the contents of `firmware.xml`. None if the file cannot be read.
+pub fn missing_firmware_from_snapshot(
+    data: &[u8],
+    system: &[u8],
+    bios_folder: &[u8],
+    exists: impl Fn(&[u8]) -> bool,
+) -> Option<Vec<Missing>> {
+    let firmware = read_snapshot(data)?;
+    let views = firmware.iter().map(|file| Firmware {
+        system: &file.system,
+        name: &file.file_name,
+        md5: &file.md5,
+    });
+    Some(missing_firmware(views, system, bios_folder, exists))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -430,5 +599,106 @@ mod tests {
         assert_eq!(all[0].path, b"bios/a.bin");
         assert_eq!(all[0].md5s, [b"abcd".to_vec()]);
         assert_eq!(all[1].path, b"bios/nes.zip");
+    }
+
+    #[test]
+    fn filters_and_plans_downloads() {
+        let lines = [
+            &b"> snes"[..],
+            b"MISSING - bios/snes.bin",
+            b"> snes-msu1",
+            b"MISSING - bios/msu.bin",
+        ];
+        let all = report_for_system(&lines, b"");
+        assert_eq!(all.len(), 2);
+        let snes = report_for_system(&lines, b"snes");
+        assert_eq!(snes.len(), 1);
+        assert_eq!(snes[0].path, b"bios/snes.bin");
+        assert!(report_for_system(&lines, b"nes").is_empty());
+
+        let firmware = [
+            Source {
+                id: 1,
+                system: b"snes",
+                name: b"bios/snes.bin",
+                md5: b"AA",
+            },
+            Source {
+                id: 2,
+                system: b"nes",
+                name: b"bios/nes.bin",
+                md5: b"BB",
+            },
+        ];
+        let bios = b"/bios";
+        let exists = |path: &[u8]| path == b"/bios/nes.bin";
+        let plan = download_plan(true, &firmware, false, None, bios, exists);
+        assert_eq!(plan.unavailable, 0);
+        assert_eq!(
+            plan.steps,
+            [DownloadStep::Job {
+                source: 0,
+                destination: b"/bios/snes.bin".to_vec(),
+                display: b"snes.bin".to_vec(),
+            }]
+        );
+
+        let missing = [
+            Missing {
+                system: b"snes".to_vec(),
+                path: b"/userdata/bios/snes.bin".to_vec(),
+                md5s: vec![b"aa".to_vec()],
+            },
+            Missing {
+                system: b"snes".to_vec(),
+                path: b"bios/unknown.bin".to_vec(),
+                md5s: Vec::new(),
+            },
+            Missing {
+                system: b"snes".to_vec(),
+                path: b"bios/..".to_vec(),
+                md5s: Vec::new(),
+            },
+        ];
+        let plan = download_plan(true, &firmware, true, Some(&missing), bios, |path| {
+            path == b"/bios/nes.bin"
+        });
+        assert_eq!(
+            plan.steps,
+            [
+                DownloadStep::Job {
+                    source: 0,
+                    destination: b"/bios/snes.bin".to_vec(),
+                    display: b"/userdata/bios/snes.bin".to_vec(),
+                },
+                DownloadStep::NotAvailable,
+                DownloadStep::Failed,
+            ]
+        );
+
+        let inactive = download_plan(false, &firmware, true, Some(&missing), bios, |_| false);
+        assert!(inactive.steps.is_empty());
+        assert_eq!(inactive.unavailable, missing.len());
+        let no_files = download_plan(false, &firmware, false, None, bios, |_| false);
+        assert_eq!(no_files.unavailable, firmware.len());
+    }
+
+    #[test]
+    fn launch_check_mark() {
+        mark_launch_checked(b"/roms/a.sfc");
+        assert!(!consume_launch_checked(b"/roms/b.sfc"));
+        assert!(consume_launch_checked(b"/roms/a.sfc"));
+        assert!(!consume_launch_checked(b"/roms/a.sfc"));
+        mark_launch_checked(b"");
+        assert!(!consume_launch_checked(b""));
+    }
+
+    #[test]
+    fn missing_from_snapshot() {
+        let data = br#"<rommFirmware version="1"><firmware id="1" platform="2" system="snes" file="bios/a.bin" md5="aa" size="7"/></rommFirmware>"#;
+        let missing = missing_firmware_from_snapshot(data, b"snes", b"/bios", |_| false).unwrap();
+        assert_eq!(missing.len(), 1);
+        assert_eq!(missing[0].path, b"bios/a.bin");
+        assert!(missing_firmware_from_snapshot(b"<bad", b"snes", b"/bios", |_| false).is_none());
     }
 }

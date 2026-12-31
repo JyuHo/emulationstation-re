@@ -44,6 +44,30 @@ namespace Romm
 		{
 			return Utils::FileSystem::exists(Utils::RustText::text(path), false);
 		}
+
+		struct DownloadStep
+		{
+			uint8_t kind = 0;
+			size_t source = 0;
+			std::string destination;
+			std::string display;
+		};
+
+		void addDownloadStep(void* out, uint8_t kind, size_t source, EsText destination, EsText display)
+		{
+			static_cast<std::vector<DownloadStep>*>(out)->push_back(
+			    DownloadStep{ kind, source, Utils::RustText::text(destination), Utils::RustText::text(display) });
+		}
+
+		void addMissingBios(void* out, const EsRommMissing* missing)
+		{
+			auto& list = *static_cast<std::vector<MissingBios>*>(out);
+			MissingBios item;
+			item.system = Utils::RustText::text(missing->system);
+			item.path = Utils::RustText::text(missing->path);
+			item.md5s = Utils::RustText::texts(missing->md5s);
+			list.push_back(std::move(item));
+		}
 	}   // namespace
 
 	std::string getFirmwareSnapshotPath(const std::string& baseUrl)
@@ -106,41 +130,19 @@ namespace Romm
 		pclose(pipe);
 #endif
 
-		std::vector<MissingBios> missing = parseBiosReport(lines);
-
 		// --filter matches by substring (snes also matches snes-msu1...): keep the exact system, as ES does
-		if (!system.empty())
-		{
-			std::vector<MissingBios> exact;
-			for (auto& m : missing)
-				if (m.system == system)
-					exact.push_back(m);
-
-			return exact;
-		}
-
+		const std::vector<EsText> lineViews = Utils::RustText::views(lines);
+		std::vector<MissingBios> missing;
+		es_romm_bios_report_for_system({ lineViews.data(), lineViews.size() }, Utils::RustText::view(system), &missing, addMissingBios);
 		return missing;
 	}
 
 	std::vector<MissingBios> missingFirmwareForSystem(const std::string& system)
 	{
-		using Utils::RustText::text;
-		using Utils::RustText::view;
 		RommConfig config = RommConfig::load();
-		std::vector<FirmwareRecord> firmware;
-		readFirmwareSnapshot(getFirmwareSnapshotPath(config.baseUrl()), firmware);
-
-		const std::vector<EsRommFirmwareRecord> records = firmwareRecords(firmware);
-		const std::string bios = Paths::getBiosPath();
 		std::vector<MissingBios> missing;
-		es_romm_bios_missing(records.data(), records.size(), view(system), view(bios), firmwareFileExists, &missing, [](void* out, const EsRommMissing* m)
-		    {
-			    auto& list = *static_cast<std::vector<MissingBios>*>(out);
-			    MissingBios item;
-			    item.system = text(m->system);
-			    item.path = text(m->path);
-			    item.md5s = Utils::RustText::texts(m->md5s);
-			    list.push_back(std::move(item)); });
+		es_romm_bios_missing_from_snapshot(Utils::RustText::view(getFirmwareSnapshotPath(config.baseUrl())),
+		    Utils::RustText::view(system), Utils::RustText::view(Paths::getBiosPath()), firmwareFileExists, &missing, addMissingBios);
 		return missing;
 	}
 
@@ -157,99 +159,75 @@ namespace Romm
 	    const std::vector<MissingBios>* missing, const std::function<void(const std::string& file)>& progress,
 	    const std::atomic<bool>* cancel)
 	{
-		BiosDownloadResult result;
 		RommConfig config = RommConfig::load();
-		if (!config.isUsable() || firmware.empty())
+
+		std::vector<EsRommFirmwareSource> sources;
+		sources.reserve(firmware.size());
+		for (const auto& f : firmware)
+			sources.push_back({ f.id, Utils::RustText::view(f.system), Utils::RustText::view(f.fileName), Utils::RustText::view(f.md5) });
+
+		std::vector<std::vector<EsText>> md5Texts(missing != nullptr ? missing->size() : 0);
+		std::vector<EsRommMissing> missingNative(missing != nullptr ? missing->size() : 0);
+		if (missing != nullptr)
 		{
-			result.notAvailable = missing == nullptr ? (int)firmware.size() : (int)missing->size();
-			return result;
+			for (size_t i = 0; i < missing->size(); i++)
+			{
+				const MissingBios& m = (*missing)[i];
+				for (const auto& md5 : m.md5s)
+					md5Texts[i].push_back(Utils::RustText::view(md5));
+				missingNative[i] = { Utils::RustText::view(m.system), Utils::RustText::view(m.path),
+					{ md5Texts[i].data(), md5Texts[i].size() } };
+			}
 		}
+
+		EsRommBiosPlanCounts counts{};
+		std::vector<DownloadStep> steps;
+		es_romm_bios_download_plan(config.isUsable(), sources.data(), sources.size(), onlyMissing, missingNative.data(),
+		    missingNative.size(), Utils::RustText::view(Paths::getBiosPath()), firmwareFileExists, &steps, addDownloadStep, &counts);
+
+		BiosDownloadResult result;
+		result.notAvailable = static_cast<int>(counts.unavailable);
+		if (!config.isUsable() || firmware.empty())
+			return result;
 
 		RommClient client(config);
-
-		if (!onlyMissing)
-		{
-			for (auto& f : firmware)
-			{
-				if (cancel != nullptr && cancel->load())
-					break;
-
-				std::string name = Utils::FileSystem::getFileName(f.fileName);
-				if (name.empty() || name == "." || name == "..")
-				{
-					result.failed++;
-					continue;
-				}
-
-				std::string dest = Utils::FileSystem::getGenericPath(Paths::getBiosPath() + "/" + name);
-				if (Utils::FileSystem::exists(dest, false))
-					continue;
-
-				if (progress != nullptr)
-					progress(name);
-
-				Utils::FileSystem::createDirectory(Paths::getBiosPath());
-
-				std::string query;
-				es_romm_firmware_request(f.id, Utils::RustText::view(f.fileName), &query, Utils::RustText::append);
-				HttpResult res = client.download(query, dest, nullptr, cancel);
-
-				if (res.ok() && Utils::FileSystem::exists(dest, false))
-				{
-					LOG(LogInfo) << "RomM: firmware downloaded " << name << " (firmware " << f.id << ")";
-					result.downloaded++;
-				}
-				else if (!res.cancelled)
-				{
-					LOG(LogWarning) << "RomM: firmware download failed " << name << " : " << errorDetail(res);
-					result.failed++;
-				}
-			}
-
-			Utils::FileSystem::FileSystemCache::reset();
-			return result;
-		}
-
-		for (auto& m : *missing)
+		for (const DownloadStep& step : steps)
 		{
 			if (cancel != nullptr && cancel->load())
 				break;
 
-			std::string dest = biosDestination(m.path);
-			if (dest.empty())
+			if (step.kind == 1)
 			{
 				result.failed++;
 				continue;
 			}
-
-			const FirmwareRecord* f = matchFirmware(m, firmware);
-			if (f == nullptr)
+			if (step.kind == 2)
 			{
 				result.notAvailable++;
 				continue;
 			}
 
-			// Another entry of the same run may have brought it already (zipped BIOS listed several times)
-			if (Utils::FileSystem::exists(dest, false))
-				continue;
-
+			const FirmwareRecord& f = firmware[step.source];
 			if (progress != nullptr)
-				progress(m.path);
+				progress(step.display);
 
+			const std::string& dest = step.destination;
 			Utils::FileSystem::createDirectory(Utils::FileSystem::getParent(dest));
 
 			std::string query;
-			es_romm_firmware_request(f->id, Utils::RustText::view(f->fileName), &query, Utils::RustText::append);
+			es_romm_firmware_request(f.id, Utils::RustText::view(f.fileName), &query, Utils::RustText::append);
 			HttpResult res = client.download(query, dest, nullptr, cancel);
 
 			if (res.ok() && Utils::FileSystem::exists(dest, false))
 			{
-				LOG(LogInfo) << "RomM: BIOS downloaded " << m.path << " (firmware " << f->id << ")";
+				LOG(LogInfo) << "RomM: " << (onlyMissing ? "BIOS" : "firmware") << " downloaded " << step.display
+				             << " (firmware " << f.id << ")";
 				result.downloaded++;
 			}
 			else if (!res.cancelled)
 			{
-				LOG(LogWarning) << "RomM: BIOS download failed " << m.path << " : " << errorDetail(res);
+				LOG(LogWarning) << "RomM: " << (onlyMissing ? "BIOS" : "firmware") << " download failed " << step.display
+				                << " : " << errorDetail(res);
 				result.failed++;
 			}
 		}
@@ -289,13 +267,10 @@ namespace Romm
 	}
 
 	// The launch is re-entered once the check is done: remember the game so the second pass skips it
-	static std::mutex sCheckedMutex;
-	static std::string sCheckedPath;
-
 	void markBiosChecked(FileData* game)
 	{
-		std::unique_lock<std::mutex> lock(sCheckedMutex);
-		sCheckedPath = game != nullptr ? game->getSourceFileData()->getPath() : "";
+		const std::string path = game != nullptr ? game->getSourceFileData()->getPath() : "";
+		es_romm_bios_mark_launch_checked(Utils::RustText::view(path));
 	}
 
 	bool shouldCheckBiosAtLaunch(FileData* game)
@@ -303,14 +278,9 @@ namespace Romm
 		if (game == nullptr || game->getType() != GAME)
 			return false;
 
-		{
-			std::unique_lock<std::mutex> lock(sCheckedMutex);
-			if (!sCheckedPath.empty() && sCheckedPath == game->getSourceFileData()->getPath())
-			{
-				sCheckedPath.clear();
-				return false;
-			}
-		}
+		const std::string gamePath = game->getSourceFileData()->getPath();
+		if (es_romm_bios_consume_launch_checked(Utils::RustText::view(gamePath)))
+			return false;
 
 		if (!Settings::getInstance()->getBool("CheckBiosesAtLaunch"))
 			return false;

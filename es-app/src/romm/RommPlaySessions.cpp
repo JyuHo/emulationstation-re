@@ -3,24 +3,21 @@
 #include "romm/RommCatalog.h"
 #include "romm/RommClient.h"
 #include "romm/RommConfig.h"
-#include "romm/RommJson.h"
 
 #include "Log.h"
 #include "utils/FileSystemUtil.h"
-#include "utils/JsonDocument.h"
 #include "utils/RustText.h"
 
 #include <atomic>
 #include <mutex>
-#include <set>
 #include <thread>
 #include <vector>
-#include <algorithm>
+
+// The queue file, its batches and the answers of the server are in Rust: rust/es-utils/src/romm_sessions.rs.
+// The thread, the request and the file path stay here.
 
 namespace Romm
 {
-	static const size_t MAX_BATCH = 100;   // RomM refuses bigger batches
-
 	static std::mutex sQueueMutex;    // the queue file
 	static std::mutex sThreadMutex;   // the sender thread
 	static std::thread sThread;
@@ -28,41 +25,13 @@ namespace Romm
 	static std::atomic<bool> sMissingPermission(false);
 	static std::atomic<bool> sCancel(false);
 
-	// The file and the request are in Rust: rust/es-utils/src/romm_sessions.rs.
 	using Session = EsRommSession;
+	using Utils::RustText::append;
+	using Utils::RustText::view;
 
 	std::string RommPlaySessions::getQueuePath()
 	{
 		return getConfigDirectory() + "/play-sessions.txt";
-	}
-
-	static std::vector<Session> readQueue()
-	{
-		std::vector<Session> sessions;
-		std::string path = RommPlaySessions::getQueuePath();
-		if (!Utils::FileSystem::exists(path, false))
-			return sessions;
-
-		const std::string text = Utils::FileSystem::readAllText(path);
-		const auto add = [](void* out, const Session* session) noexcept
-		{ static_cast<std::vector<Session>*>(out)->push_back(*session); };
-		es_romm_sessions_read(Utils::RustText::view(text), &sessions, add);
-		return sessions;
-	}
-
-	static void writeQueue(const std::vector<Session>& sessions)
-	{
-		std::string path = RommPlaySessions::getQueuePath();
-		if (sessions.empty())
-		{
-			Utils::FileSystem::removeFile(path);
-			return;
-		}
-
-		std::string text;
-		es_romm_sessions_write({ sessions.data(), sessions.size() }, false, &text, Utils::RustText::append);
-		Utils::FileSystem::createDirectory(getConfigDirectory());
-		writeFileAtomic(path, text);
 	}
 
 	void RommPlaySessions::record(const std::string& gamePath, time_t start, time_t end)
@@ -71,18 +40,16 @@ namespace Romm
 		if (!config.syncPlaySessions || !config.isUsable())
 			return;
 
-		int romId = RommCatalog::getRomId(gamePath);
-		if (romId <= 0 || end <= start)
+		const Session session{ RommCatalog::getRomId(gamePath), static_cast<int64_t>(start), static_cast<int64_t>(end) };
+		if (!es_romm_session_valid(&session))
 			return;   // not a RomM game
 
 		{
 			std::unique_lock<std::mutex> lock(sQueueMutex);
-			std::vector<Session> sessions = readQueue();
-			sessions.push_back(Session{ romId, start, end });
-			writeQueue(sessions);
+			es_romm_sessions_queue_append(view(getQueuePath()), &session);
 		}
 
-		LOG(LogInfo) << "RomM: play session queued, rom " << romId << ", " << (end - start) << "s";
+		LOG(LogInfo) << "RomM: play session queued, rom " << session.game << ", " << (session.end - session.start) << "s";
 		flushAsync();
 	}
 
@@ -95,25 +62,27 @@ namespace Romm
 		std::vector<Session> queue;
 		{
 			std::unique_lock<std::mutex> lock(sQueueMutex);
-			queue = readQueue();
+			es_romm_sessions_queue_read(view(getQueuePath()), &queue, [](void* out, const Session* session) noexcept
+			    { static_cast<std::vector<Session>*>(out)->push_back(*session); });
 		}
 
 		if (queue.empty())
 			return;
 
 		RommClient client(config);
-		std::set<size_t> done;   // sent (created or duplicate) or refused for good
+		std::vector<Session> handled;   // sent (created or duplicate) or refused for good
 
-		for (size_t first = 0; first < queue.size(); first += MAX_BATCH)
+		for (size_t first = 0; first < queue.size();)
 		{
-			size_t last = std::min(queue.size(), first + MAX_BATCH);
+			const size_t last = es_romm_sessions_batch_end(queue.size(), first);
 
 			std::string body;
-			es_romm_sessions_write({ queue.data() + first, last - first }, true, &body, Utils::RustText::append);
+			es_romm_sessions_write({ queue.data() + first, last - first }, true, &body, append);
 
 			HttpResult res = client.postJson("/api/play-sessions", body, &sCancel);
+			const uint8_t outcome = es_romm_sessions_response_status(res.status);
 
-			if (res.status == 403)
+			if (outcome == 1)
 			{
 				// Paired before play sessions were requested: the token lacks roms.user.write
 				sMissingPermission = true;
@@ -121,38 +90,28 @@ namespace Romm
 				break;
 			}
 
-			if (!res.ok())
+			if (outcome != 2)
 				break;   // keep the queue, retried later
 
 			sMissingPermission = false;
 
-			// "created" and "duplicate" are done; "error" (e.g. the game no longer exists) would never succeed
+			// "created" and "duplicate" are done; "error" (e.g the game no longer exists) would never succeed
 			for (size_t i = first; i < last; i++)
-				done.insert(i);
+				handled.push_back(queue[i]);
 
-			Utils::Json::Document doc;
-			if (doc.parse(res.body) && doc.root().isObject())
-			{
-				LOG(LogInfo) << "RomM: play sessions sent, " << Json::integer(doc.root(), "created_count", 0) << " created, " << Json::integer(doc.root(), "skipped_count", 0) << " skipped";
-			}
+			EsRommSessionCounts counts{};
+			if (es_romm_sessions_response_counts(view(res.body), &counts))
+				LOG(LogInfo) << "RomM: play sessions sent, " << counts.created << " created, " << counts.skipped << " skipped";
+
+			first = last;
 		}
 
-		if (done.empty())
+		if (handled.empty())
 			return;
 
 		// Remove what was handled; keep what was queued meanwhile
 		std::unique_lock<std::mutex> lock(sQueueMutex);
-		const std::vector<Session> current = readQueue();
-		std::vector<Session> handled;
-		handled.reserve(done.size());
-		for (auto i : done)
-			handled.push_back(queue[i]);
-
-		std::vector<Session> remaining;
-		es_romm_sessions_remaining({ current.data(), current.size() }, { handled.data(), handled.size() }, &remaining, [](void* out, const Session* session)
-		    { static_cast<std::vector<Session>*>(out)->push_back(*session); });
-
-		writeQueue(remaining);
+		es_romm_sessions_queue_remove_handled(view(getQueuePath()), { handled.data(), handled.size() });
 	}
 
 	void RommPlaySessions::flushAsync()
@@ -190,7 +149,7 @@ namespace Romm
 	size_t RommPlaySessions::pendingCount()
 	{
 		std::unique_lock<std::mutex> lock(sQueueMutex);
-		return readQueue().size();
+		return es_romm_sessions_queue_pending(view(getQueuePath()));
 	}
 
 	bool RommPlaySessions::missingPermission()

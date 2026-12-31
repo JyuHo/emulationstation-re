@@ -799,3 +799,312 @@ pub unsafe extern "C" fn es_romm_state_config_index(
     let configs: Vec<(&[u8], &[u8])> = emulators.into_iter().zip(cores).take(count).collect();
     romm_saves::state_config_index(emulator, core, &configs).unwrap_or(count)
 }
+
+/// Whether a session can be queued.
+#[no_mangle]
+pub extern "C" fn es_romm_session_valid(session: &Session) -> bool {
+    romm_sessions::valid(session)
+}
+
+/// Gives the sessions of the queue file.
+///
+/// # Safety
+/// The path is valid and `add` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_sessions_queue_read(
+    file: Text,
+    out: *mut c_void,
+    add: unsafe extern "C" fn(out: *mut c_void, session: &Session),
+) {
+    // SAFETY: guaranteed by the caller
+    let path = unsafe { file.get() };
+    for session in romm_sessions::read_queue_file(path) {
+        // SAFETY: guaranteed by the caller; `add` copies the session
+        unsafe { add(out, &session) }
+    }
+}
+
+/// Writes the queue file, or removes it when it is empty.
+///
+/// # Safety
+/// The path is valid and the sessions are valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_sessions_queue_write(file: Text, sessions: List<Session>) {
+    // SAFETY: guaranteed by the caller
+    let (path, sessions) = unsafe { (file.get(), sessions.get()) };
+    romm_sessions::write_queue_file(path, sessions);
+}
+
+/// Appends a session to the queue file.
+///
+/// # Safety
+/// The path is valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_sessions_queue_append(file: Text, session: &Session) {
+    // SAFETY: guaranteed by the caller
+    romm_sessions::append_queue_file(unsafe { file.get() }, *session);
+}
+
+/// Removes the handled sessions from the queue file.
+///
+/// # Safety
+/// The path is valid and the sessions are valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_sessions_queue_remove_handled(file: Text, handled: List<Session>) {
+    // SAFETY: guaranteed by the caller
+    let (path, handled) = unsafe { (file.get(), handled.get()) };
+    romm_sessions::remove_handled_from_file(path, handled);
+}
+
+/// The number of sessions in the queue file.
+///
+/// # Safety
+/// The path is valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_sessions_queue_pending(file: Text) -> usize {
+    // SAFETY: guaranteed by the caller
+    romm_sessions::pending_in_file(unsafe { file.get() })
+}
+
+/// The end of the batch that starts at `first`.
+#[no_mangle]
+pub extern "C" fn es_romm_sessions_batch_end(total: usize, first: usize) -> usize {
+    romm_sessions::batch_end(total, first)
+}
+
+/// What the status of a request means: 1 no permission, 2 done, 3 retry later.
+#[no_mangle]
+pub extern "C" fn es_romm_sessions_response_status(status: i32) -> u8 {
+    romm_sessions::response_status(status)
+}
+
+#[repr(C)]
+pub struct SessionCounts {
+    created: i64,
+    skipped: i64,
+}
+
+/// The created and skipped counts of an answer of the server; false if it is not an object.
+///
+/// # Safety
+/// The text is valid and `out` is writable.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_sessions_response_counts(
+    body: Text,
+    out: &mut SessionCounts,
+) -> bool {
+    // SAFETY: guaranteed by the caller
+    let Some((created, skipped)) = romm_sessions::response_counts(unsafe { body.get() }) else {
+        return false;
+    };
+    *out = SessionCounts { created, skipped };
+    true
+}
+
+/// Gives the missing files of the report of `batocera-systems` for one system (all when it is empty).
+///
+/// # Safety
+/// The texts are valid and `add` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_bios_report_for_system(
+    lines: Texts,
+    system: Text,
+    out: *mut c_void,
+    add: unsafe extern "C" fn(out: *mut c_void, missing: &MissingData),
+) {
+    // SAFETY: guaranteed by the caller
+    let (lines, system) = unsafe { (lines.get(), system.get()) };
+    for missing in romm_bios::report_for_system(&lines, system) {
+        let md5s = views(&missing.md5s);
+        let data = MissingData {
+            system: missing.system.as_slice().into(),
+            path: missing.path.as_slice().into(),
+            md5s: md5s.as_slice().into(),
+        };
+        // SAFETY: guaranteed by the caller; `add` copies the texts
+        unsafe { add(out, &data) }
+    }
+}
+
+#[repr(C)]
+pub struct FirmwareSourceData {
+    id: i32,
+    system: Text,
+    name: Text,
+    md5: Text,
+}
+
+#[repr(C)]
+pub struct DownloadPlanCounts {
+    unavailable: usize,
+}
+
+/// Plans the downloads of firmware files: `kind`: 0 a job, 1 failed, 2 not available.
+///
+/// # Safety
+/// The texts, lists and callbacks are valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_bios_download_plan(
+    usable: bool,
+    firmware: *const FirmwareSourceData,
+    firmware_count: usize,
+    only_missing: bool,
+    missing: *const MissingData,
+    missing_count: usize,
+    bios_folder: Text,
+    exists: unsafe extern "C" fn(path: Text) -> bool,
+    out: *mut c_void,
+    add: unsafe extern "C" fn(
+        out: *mut c_void,
+        kind: u8,
+        source: usize,
+        destination: Text,
+        display: Text,
+    ),
+    counts: &mut DownloadPlanCounts,
+) {
+    let firmware = if firmware_count == 0 {
+        &[]
+    } else {
+        // SAFETY: guaranteed by the caller
+        unsafe { std::slice::from_raw_parts(firmware, firmware_count) }
+    };
+    let sources: Vec<romm_bios::Source> = firmware
+        .iter()
+        .map(|file| {
+            // SAFETY: guaranteed by the caller
+            unsafe {
+                romm_bios::Source {
+                    id: file.id,
+                    system: file.system.get(),
+                    name: file.name.get(),
+                    md5: file.md5.get(),
+                }
+            }
+        })
+        .collect();
+    let missing_data = if missing_count == 0 {
+        &[]
+    } else {
+        // SAFETY: guaranteed by the caller
+        unsafe { std::slice::from_raw_parts(missing, missing_count) }
+    };
+    let mut missing_lists: Vec<Vec<Vec<u8>>> = Vec::new();
+    let mut prepared: Vec<romm_bios::Missing> = Vec::new();
+    for item in missing_data {
+        // SAFETY: guaranteed by the caller
+        let md5s: Vec<Vec<u8>> = unsafe { item.md5s.get() }
+            .into_iter()
+            .map(<[u8]>::to_vec)
+            .collect();
+        // SAFETY: guaranteed by the caller
+        let (system, path) = unsafe { (item.system.get().to_vec(), item.path.get().to_vec()) };
+        missing_lists.push(md5s);
+        prepared.push(romm_bios::Missing {
+            system,
+            path,
+            md5s: Vec::new(),
+        });
+    }
+    for (item, md5s) in prepared.iter_mut().zip(&missing_lists) {
+        item.md5s.clone_from(md5s);
+    }
+
+    // SAFETY: guaranteed by the caller
+    let bios_folder = unsafe { bios_folder.get() };
+    let plan = romm_bios::download_plan(
+        usable,
+        &sources,
+        only_missing,
+        only_missing.then_some(prepared.as_slice()),
+        bios_folder,
+        |path| {
+            // SAFETY: the callback accepts any path and only uses it during the call
+            unsafe { exists(path.into()) }
+        },
+    );
+    counts.unavailable = plan.unavailable;
+    for step in plan.steps {
+        match step {
+            romm_bios::DownloadStep::Job {
+                source,
+                destination,
+                display,
+            } => {
+                // SAFETY: guaranteed by the caller; `add` copies the texts
+                unsafe {
+                    add(
+                        out,
+                        0,
+                        source,
+                        destination.as_slice().into(),
+                        display.as_slice().into(),
+                    )
+                }
+            }
+            romm_bios::DownloadStep::Failed => {
+                // SAFETY: guaranteed by the caller; `add` copies the texts
+                unsafe { add(out, 1, 0, Text::from(&b""[..]), Text::from(&b""[..])) }
+            }
+            romm_bios::DownloadStep::NotAvailable => {
+                // SAFETY: guaranteed by the caller; `add` copies the texts
+                unsafe { add(out, 2, 0, Text::from(&b""[..]), Text::from(&b""[..])) }
+            }
+        }
+    }
+}
+
+/// The missing firmware files of `system` from a `firmware.xml` file.
+///
+/// # Safety
+/// The texts are valid and `add` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_bios_missing_from_snapshot(
+    file: Text,
+    system: Text,
+    bios_folder: Text,
+    exists: unsafe extern "C" fn(path: Text) -> bool,
+    out: *mut c_void,
+    add: unsafe extern "C" fn(out: *mut c_void, missing: &MissingData),
+) {
+    // SAFETY: guaranteed by the caller
+    let (file, system, bios) = unsafe { (file.get(), system.get(), bios_folder.get()) };
+    for missing in romm_bios::missing_firmware_from_snapshot_file(
+        Path::new(OsStr::from_bytes(file)),
+        system,
+        bios,
+        |path| {
+            // SAFETY: the callback accepts any path and only uses it during the call
+            unsafe { exists(path.into()) }
+        },
+    ) {
+        let md5s = views(&missing.md5s);
+        let data = MissingData {
+            system: missing.system.as_slice().into(),
+            path: missing.path.as_slice().into(),
+            md5s: md5s.as_slice().into(),
+        };
+        // SAFETY: guaranteed by the caller; `add` copies the texts
+        unsafe { add(out, &data) }
+    }
+}
+
+/// Remembers the game whose BIOS files were just checked.
+///
+/// # Safety
+/// The path is valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_bios_mark_launch_checked(path: Text) {
+    // SAFETY: guaranteed by the caller
+    romm_bios::mark_launch_checked(unsafe { path.get() })
+}
+
+/// Whether this game's BIOS files were already checked; clears the mark.
+///
+/// # Safety
+/// The path is valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_bios_consume_launch_checked(path: Text) -> bool {
+    // SAFETY: guaranteed by the caller
+    romm_bios::consume_launch_checked(unsafe { path.get() })
+}
