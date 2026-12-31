@@ -178,7 +178,11 @@ fn directory_names(directory: &[u8]) -> Vec<Vec<u8>> {
     let mut names = Vec::new();
     for entry in read.flatten() {
         let name = entry.file_name();
-        names.push(name.as_bytes().to_vec());
+        let name = name.as_bytes();
+        let path = [directory, b"/", name].concat();
+        if !crate::disk::is_hidden(&path) {
+            names.push(name.to_vec());
+        }
     }
     names
 }
@@ -429,7 +433,9 @@ mod tests {
         fs::write(library.join("nes.XML"), b"<rommLibrary/>").unwrap();
         fs::write(library.join("readme.txt"), b"").unwrap();
         fs::write(library.join("hide.xml"), b"").unwrap();
+        fs::write(library.join(".hidden.xml"), b"").unwrap();
         fs::write(covers.join("1.png"), b"").unwrap();
+        fs::write(covers.join(".hidden.png"), b"").unwrap();
         let snapshot = root.join("collections.xml");
         fs::write(
             &snapshot,
@@ -470,7 +476,9 @@ mod tests {
         )));
         assert!(is_active() && has_games_for(b"snes") && has_games_for(b"nes"));
         assert!(!has_games_for(b"hide"));
+        assert!(!has_games_for(b".hidden"));
         assert!(is_cached(Media::Cover as usize, b"1.png"));
+        assert!(!is_cached(Media::Cover as usize, b".hidden.png"));
         assert!(!is_cached(Media::Cover as usize, b"2.png"));
         assert!(is_favorite(b"snes", b"a.sfc"));
         assert!(!is_favorite(b"nes", b"b.nes"));
