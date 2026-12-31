@@ -5,6 +5,8 @@
 #include "Log.h"
 #include "HttpReq.h"
 #include "LocaleES.h"
+#include "es_rust.h"
+#include "utils/RustText.h"
 #include "romm/RommClient.h"
 #include "romm/RommConfig.h"
 #include "romm/RommSaveLayout.h"
@@ -68,18 +70,9 @@ namespace Romm
 				bytes = Romm::readBinaryFile(ref.path);
 			}
 
-			std::string path = "/api/saves?rom_id=" + std::to_string(job.romId) +
-			    "&emulator=" + HttpReq::urlEncode(ref.emulator) +
-			    "&slot=" + HttpReq::urlEncode(ref.slot) +
-			    "&content_hash=" + HttpReq::urlEncode(ref.hash);
-
 			RommConfig config = RommConfig::load();
-			if (!config.deviceId.empty())
-				path += "&device_id=" + HttpReq::urlEncode(config.deviceId);
-			if (sessionId > 0)
-				path += "&session_id=" + std::to_string(sessionId);
-			if (overwrite)
-				path += "&overwrite=true";
+			std::string path;
+			es_romm_save_upload_request(job.romId, Utils::RustText::view(ref.emulator), Utils::RustText::view(ref.slot), Utils::RustText::view(ref.hash), Utils::RustText::view(config.deviceId), sessionId, overwrite, &path, Utils::RustText::append);
 
 			MultipartBody body;
 			body.addFile("saveFile", ref.fileName, bytes);

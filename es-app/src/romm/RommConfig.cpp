@@ -2,7 +2,6 @@
 // rewrites some of its blocks with mixed tabs and spaces.
 // clang-format off
 #include "romm/RommConfig.h"
-#include "romm/RommJson.h"
 #include "romm/RommUrl.h"
 
 #include "es_rust.h"
@@ -11,7 +10,6 @@
 #include "Paths.h"
 #include "Log.h"
 #include "utils/FileSystemUtil.h"
-#include "utils/JsonDocument.h"
 #include "utils/RustTexts.h"
 
 #include <chrono>
@@ -220,22 +218,19 @@ namespace Romm
 		if (!Utils::FileSystem::exists(path, false))
 			return cfg;
 
-		std::string text = Utils::FileSystem::readAllText(path);
-
-		Utils::Json::Document doc;
-		if (!doc.parse(text) || !doc.root().isObject())
-		{
+		const std::string credentials = Utils::FileSystem::readAllText(path);
+		const bool isRead = es_romm_credentials_read(view(credentials), &cfg, [](void* out, const EsRommCredentials* read)
+		    {
+			    auto& config = *static_cast<RommConfig*>(out);
+			    config.pairedUrl = text(read->server);
+			    config.token = text(read->token);
+			    config.tokenExpiresAt = text(read->tokenExpiresAt);
+			    config.username = text(read->username);
+			    config.deviceId = text(read->deviceId);
+			    config.clientDeviceId = text(read->clientDeviceId);
+			    config.scopes = text(read->scopes); });
+		if (!isRead)
 			LOG(LogError) << "RomM: unable to parse " << path;
-			return cfg;
-		}
-
-		cfg.token = Json::str(doc.root(), "token");
-		cfg.tokenExpiresAt = Json::str(doc.root(), "token_expires_at");
-		cfg.username = Json::str(doc.root(), "username");
-		cfg.deviceId = Json::str(doc.root(), "device_id");
-		cfg.clientDeviceId = Json::str(doc.root(), "client_device_identifier");
-		cfg.pairedUrl = Json::str(doc.root(), "server");
-		cfg.scopes = Json::str(doc.root(), "scopes");
 
 		return cfg;
 	}
@@ -244,15 +239,8 @@ namespace Romm
 	{
 		Utils::FileSystem::createDirectory(getConfigDirectory());
 
-		Utils::Json::Document doc;
-		const Utils::Json::Value root = doc.root();
-		root.getOrAdd("server").setText(pairedUrl);
-		root.getOrAdd("token").setText(token);
-		root.getOrAdd("token_expires_at").setText(tokenExpiresAt);
-		root.getOrAdd("username").setText(username);
-		root.getOrAdd("device_id").setText(deviceId);
-		root.getOrAdd("client_device_identifier").setText(clientDeviceId);
-		root.getOrAdd("scopes").setText(scopes);
+		std::string json;
+		es_romm_credentials_write(view(pairedUrl), view(token), view(tokenExpiresAt), view(username), view(deviceId), view(clientDeviceId), view(scopes), &json, append);
 
 		std::string path = getCredentialsPath();
 
@@ -267,7 +255,7 @@ namespace Romm
 		}
 #endif
 
-		bool ok = writeFileAtomic(path, doc.toString(4));
+		bool ok = writeFileAtomic(path, json);
 
 #ifndef WIN32
 		if (ok)

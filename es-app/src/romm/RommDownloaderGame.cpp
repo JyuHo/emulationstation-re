@@ -15,6 +15,8 @@
 
 #include "CollectionSystemManager.h"
 #include "FileData.h"
+#include "es_rust.h"
+#include "utils/RustText.h"
 #include "Gamelist.h"
 #include "SystemData.h"
 #include "HttpReq.h"
@@ -138,8 +140,8 @@ namespace Romm
 		// NOLINTNEXTLINE(readability-misleading-indentation): the preceding else is inside #ifdef BATOCERA
 		else
 		{
-			std::string query = "/api/roms/" + std::to_string(remote.romId) + "/content/" + HttpReq::urlEncode(remote.fileName) +
-			    "?file_ids=" + std::to_string(remote.fileId);
+			std::string query;
+			es_romm_content_request(remote.romId, Utils::RustText::view(remote.fileName), remote.fileId, &query, Utils::RustText::append);
 
 			LOG(LogInfo) << "RomM: downloading rom " << remote.romId << " to " << path;
 

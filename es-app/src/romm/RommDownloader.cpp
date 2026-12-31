@@ -15,6 +15,8 @@
 
 #include "CollectionSystemManager.h"
 #include "FileData.h"
+#include "es_rust.h"
+#include "utils/RustText.h"
 #include "Gamelist.h"
 #include "SystemData.h"
 #include "HttpReq.h"
@@ -129,8 +131,8 @@ namespace Romm
 			std::string dest = staging + "/" + part.path;
 			Utils::FileSystem::createDirectory(Utils::FileSystem::getParent(dest));
 
-			std::string query = "/api/roms/" + std::to_string(remote.romId) + "/content/" + HttpReq::urlEncode(Utils::FileSystem::getFileName(part.path)) +
-			    "?file_ids=" + std::to_string(part.id);
+			std::string query;
+			es_romm_content_request(remote.romId, Utils::RustText::view(Utils::FileSystem::getFileName(part.path)), part.id, &query, Utils::RustText::append);
 
 			HttpResult res = client.download(query, dest, [&](int, long long bytes)
 			    {
@@ -168,15 +170,9 @@ namespace Romm
 				// The game's own playlist: its lines are relative to its own folder. It is not kept in the
 				// game folder, else ES would show it as a second game.
 				std::string ownFile = staging + "/" + ownPlaylist;
-				std::string ownDir = Utils::FileSystem::getParent(ownPlaylist);
-				std::string prefix = remote.folderName + "/" + (ownDir == ownPlaylist || ownDir.empty() || ownDir == "." ? "" : ownDir + "/");
-
-				for (auto line : Utils::String::split(Utils::FileSystem::readAllText(ownFile), '\n'))
-				{
-					line = Utils::String::trim(Utils::String::replace(line, "\\", "/"));
-					if (!line.empty() && line[0] != '#' && Utils::Zip::ZipFile::staysInFolder(line) && line[0] != '/')
-						entries.push_back(prefix + line);
-				}
+				const std::string ownText = Utils::FileSystem::readAllText(ownFile);
+				es_romm_playlist_entries(Utils::RustText::view(ownText), Utils::RustText::view(remote.folderName), Utils::RustText::view(ownPlaylist), &entries, [](void* out, EsText entry)
+				    { static_cast<std::vector<std::string>*>(out)->emplace_back(Utils::RustText::text(entry)); });
 
 				Utils::FileSystem::removeFile(ownFile);
 			}
@@ -226,9 +222,13 @@ namespace Romm
 		// The playlist last: the game appears only once complete
 		if (remote.kind == "m3u")
 		{
+			std::vector<EsText> entryViews;
+			entryViews.reserve(entries.size());
+			for (const auto& entry : entries)
+				entryViews.push_back(Utils::RustText::view(entry));
+
 			std::string text;
-			for (auto& entry : entries)
-				text += entry + "\n";
+			es_romm_playlist_text({ entryViews.data(), entryViews.size() }, &text, Utils::RustText::append);
 
 			writeFileAtomic(path, text);
 			if (!Utils::FileSystem::exists(path, false))

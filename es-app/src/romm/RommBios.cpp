@@ -190,7 +190,8 @@ namespace Romm
 
 				Utils::FileSystem::createDirectory(Paths::getBiosPath());
 
-				std::string query = "/api/firmware/" + std::to_string(f.id) + "/content/" + HttpReq::urlEncode(f.fileName);
+				std::string query;
+				es_romm_firmware_request(f.id, Utils::RustText::view(f.fileName), &query, Utils::RustText::append);
 				HttpResult res = client.download(query, dest, nullptr, cancel);
 
 				if (res.ok() && Utils::FileSystem::exists(dest, false))
@@ -237,7 +238,8 @@ namespace Romm
 
 			Utils::FileSystem::createDirectory(Utils::FileSystem::getParent(dest));
 
-			std::string query = "/api/firmware/" + std::to_string(f->id) + "/content/" + HttpReq::urlEncode(f->fileName);
+			std::string query;
+			es_romm_firmware_request(f->id, Utils::RustText::view(f->fileName), &query, Utils::RustText::append);
 			HttpResult res = client.download(query, dest, nullptr, cancel);
 
 			if (res.ok() && Utils::FileSystem::exists(dest, false))

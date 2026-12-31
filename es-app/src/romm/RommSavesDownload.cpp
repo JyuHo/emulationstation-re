@@ -5,6 +5,8 @@
 #include "Log.h"
 #include "HttpReq.h"
 #include "LocaleES.h"
+#include "es_rust.h"
+#include "utils/RustText.h"
 #include "romm/RommClient.h"
 #include "romm/RommConfig.h"
 #include "romm/RommSaveLayout.h"
@@ -52,11 +54,8 @@ namespace Romm
 				std::string part = target + ".romm-part";
 
 				RommConfig config = RommConfig::load();
-				std::string path = "/api/saves/" + std::to_string(saveId) + "/content";
-				if (!config.deviceId.empty())
-					path += "?device_id=" + HttpReq::urlEncode(config.deviceId);
-				if (sessionId > 0)
-					path += (path.find('?') == std::string::npos ? "?" : "&") + std::string("session_id=") + std::to_string(sessionId);
+				std::string path;
+				es_romm_save_content_request(saveId, Utils::RustText::view(config.deviceId), sessionId, &path, Utils::RustText::append);
 
 				HttpResult res = client.download(path, part, nullptr, &cancel);
 				if (!res.ok())
@@ -90,11 +89,8 @@ namespace Romm
 			std::string part = job.layout.saveDir + "/." + job.layout.saveStem + ".romm-part";
 
 			RommConfig config = RommConfig::load();
-			std::string path = "/api/saves/" + std::to_string(saveId) + "/content";
-			if (!config.deviceId.empty())
-				path += "?device_id=" + HttpReq::urlEncode(config.deviceId);
-			if (sessionId > 0)
-				path += (path.find('?') == std::string::npos ? "?" : "&") + std::string("session_id=") + std::to_string(sessionId);
+			std::string path;
+			es_romm_save_content_request(saveId, Utils::RustText::view(config.deviceId), sessionId, &path, Utils::RustText::append);
 
 			HttpResult res = client.download(path, part, nullptr, &cancel);
 			if (!res.ok())

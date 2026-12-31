@@ -956,6 +956,31 @@ extern "C"
 	void es_romm_trimmed_list(EsText settings, void* out, EsAppend add);
 	void es_romm_config_media(const EsRommSettingsHost* host, void* out, void (*add)(void* out, bool withRom, EsText key));
 
+	struct EsRommCredentials
+	{
+		EsText server;
+		EsText token;
+		EsText tokenExpiresAt;
+		EsText username;
+		EsText deviceId;
+		EsText clientDeviceId;
+		EsText scopes;
+	};
+
+	bool es_romm_credentials_read(EsText text, void* out, void (*set)(void* out, const EsRommCredentials* credentials));
+	void es_romm_credentials_write(EsText server, EsText token, EsText tokenExpiresAt, EsText username, EsText deviceId, EsText clientDeviceId, EsText scopes, void* out, EsAppend append);
+
+	// The requests and files of the downloads
+	void es_romm_content_request(int32_t rom, EsText file, int32_t fileId, void* out, EsAppend append);
+	void es_romm_firmware_request(int32_t id, EsText file, void* out, EsAppend append);
+	void es_romm_save_content_request(int64_t save, EsText device, int64_t session, void* out, EsAppend append);
+	void es_romm_save_upload_request(int32_t rom, EsText emulator, EsText slot, EsText hash, EsText device, int64_t session, bool overwrite, void* out, EsAppend append);
+	void es_romm_stored_media_request(const int32_t* ids, size_t count, void* out, EsAppend append);
+	void es_romm_media_path(EsText url, void* out, EsAppend append);
+	// Each entry is given to add, which copies it
+	void es_romm_playlist_entries(EsText text, EsText folder, EsText ownPlaylist, void* out, void (*add)(void* out, EsText entry));
+	void es_romm_playlist_text(EsTexts entries, void* out, EsAppend append);
+
 	// A game of the server as ES keeps it: Romm::CatalogRecord says more
 	struct EsRommPart
 	{

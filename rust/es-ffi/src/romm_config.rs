@@ -98,6 +98,87 @@ pub unsafe extern "C" fn es_romm_trimmed_list(settings: Text, out: *mut c_void, 
 }
 
 #[repr(C)]
+pub struct CredentialsData {
+    server: Text,
+    token: Text,
+    token_expires_at: Text,
+    username: Text,
+    device_id: Text,
+    client_device_id: Text,
+    scopes: Text,
+}
+
+/// Reads `credentials.json` and gives its fields to `set`. False if it is not a JSON object.
+///
+/// # Safety
+/// The text is valid and `set` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_credentials_read(
+    text: Text,
+    out: *mut c_void,
+    set: unsafe extern "C" fn(out: *mut c_void, credentials: &CredentialsData),
+) -> bool {
+    // SAFETY: guaranteed by the caller
+    let Some(credentials) = romm_config::credentials(unsafe { text.get() }) else {
+        return false;
+    };
+    let data = CredentialsData {
+        server: credentials.server.as_slice().into(),
+        token: credentials.token.as_slice().into(),
+        token_expires_at: credentials.token_expires_at.as_slice().into(),
+        username: credentials.username.as_slice().into(),
+        device_id: credentials.device_id.as_slice().into(),
+        client_device_id: credentials.client_device_id.as_slice().into(),
+        scopes: credentials.scopes.as_slice().into(),
+    };
+    // SAFETY: guaranteed by the caller; `set` copies the texts
+    unsafe { set(out, &data) };
+    true
+}
+
+/// Writes the JSON of `credentials.json`.
+///
+/// # Safety
+/// The texts are valid and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_credentials_write(
+    server: Text,
+    token: Text,
+    token_expires_at: Text,
+    username: Text,
+    device_id: Text,
+    client_device_id: Text,
+    scopes: Text,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let (server, token, token_expires_at, username, device_id, client_device_id, scopes) = unsafe {
+        (
+            server.get(),
+            token.get(),
+            token_expires_at.get(),
+            username.get(),
+            device_id.get(),
+            client_device_id.get(),
+            scopes.get(),
+        )
+    };
+    let credentials = romm_config::Credentials {
+        server: server.to_vec(),
+        token: token.to_vec(),
+        token_expires_at: token_expires_at.to_vec(),
+        username: username.to_vec(),
+        device_id: device_id.to_vec(),
+        client_device_id: client_device_id.to_vec(),
+        scopes: scopes.to_vec(),
+    };
+    // SAFETY: guaranteed by the caller
+    let mut out = unsafe { sink(out, append) };
+    out(&romm_config::credentials_json(&credentials));
+}
+
+#[repr(C)]
 pub struct SettingsHost {
     get: unsafe extern "C" fn(Text, *mut c_void, Append),
     get_bool: unsafe extern "C" fn(Text) -> bool,
