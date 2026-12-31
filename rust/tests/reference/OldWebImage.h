@@ -117,7 +117,10 @@ namespace OldWebImage
 		{
 			waitLoaded = true;
 			if (path.rfind("http://", 0) != 0 && path.rfind("https://", 0) != 0)
+			{
+				urlToLoad.clear();
 				return Choice::NotRemote;
+			}
 
 			const std::string local = cacheName(path, cacheRoot);
 			if (local.empty())
@@ -142,7 +145,11 @@ namespace OldWebImage
 					}
 				}
 				if (keepLocal)
+				{
+					localFile = local;
+					urlToLoad.clear();
 					return Choice::Local;
+				}
 			}
 
 			urlToLoad = path;
