@@ -228,6 +228,11 @@ pub fn zip_hash(mut members: Vec<(&[u8], &[u8])>) -> String {
     crate::hex(&md5.digest())
 }
 
+/// The JSON that closes a save synchronization session, with the counts of its operations.
+pub fn session_complete_body(completed: i32, failed: i32) -> Vec<u8> {
+    format!(r#"{{"operations_completed":{completed},"operations_failed":{failed}}}"#).into_bytes()
+}
+
 /// The hash that tells whether a save changed: its files and the hashes of its states.
 pub fn fingerprint(save_hash: &[u8], states: &[(&[u8], &[u8])]) -> String {
     let mut content = b"save:".to_vec();
@@ -317,6 +322,10 @@ mod tests {
         assert_eq!(
             fingerprint(b"abc", &[(b"0", b"hash0"), (b"auto", b"hashA")]),
             "388cbda0078f506a2803f72ffab70cd9"
+        );
+        assert_eq!(
+            session_complete_body(3, 1),
+            br#"{"operations_completed":3,"operations_failed":1}"#
         );
     }
 

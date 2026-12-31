@@ -1030,6 +1030,14 @@ extern "C"
 	EsText es_romm_resource_key(EsText url);   // a part of the address
 	void es_romm_escape(EsText text, void* out, EsAppend append);
 	int64_t es_romm_seconds(EsText date);   // since 1970, or -1
+	struct EsRommServerPlatform
+	{
+		int32_t id;
+		int64_t romCount;
+		EsText slug;
+		EsText system;   // empty when no system of ES matches
+	};
+	void es_romm_server_platforms(const EsJson* platforms, size_t platformsNode, const EsJson* config, size_t configNode, EsTexts systems, void* out, void (*add)(void* out, const EsRommServerPlatform* platform));
 
 	// Settings of RomM
 	struct EsRommSettingsHost
@@ -1067,10 +1075,13 @@ extern "C"
 	void es_romm_save_content_request(int64_t save, EsText device, int64_t session, void* out, EsAppend append);
 	void es_romm_save_upload_request(int32_t rom, EsText emulator, EsText slot, EsText hash, EsText device, int64_t session, bool overwrite, void* out, EsAppend append);
 	void es_romm_stored_media_request(const int32_t* ids, size_t count, void* out, EsAppend append);
+	void es_romm_library_page_request(int32_t platform, int32_t limit, int32_t offset, void* out, EsAppend append);
+	void es_romm_switch_update_dir(EsText path, void* out, EsAppend append);
 	void es_romm_media_path(EsText url, void* out, EsAppend append);
 	// Each entry is given to add, which copies it
 	void es_romm_playlist_entries(EsText text, EsText folder, EsText ownPlaylist, void* out, void (*add)(void* out, EsText entry));
 	void es_romm_playlist_text(EsTexts entries, void* out, EsAppend append);
+	void es_romm_media_suffix_name(EsText target, EsText suffix, EsText extension, void* out, EsAppend append);
 
 	// A game of the server as ES keeps it: Romm::CatalogRecord says more
 	struct EsRommPart
@@ -1876,6 +1887,8 @@ extern "C"
 
 	void es_romm_sessions_read(EsText text, void* out, void (*add)(void* out, const EsRommSession* session));
 	void es_romm_sessions_write(EsRommSessions sessions, bool asRequest, void* out, EsAppend append);
+	void es_romm_sessions_remaining(EsRommSessions sessions, EsRommSessions handled, void* out, void (*add)(void* out, const EsRommSession* session));
+	void es_romm_save_session_complete(int32_t completed, int32_t failed, void* out, EsAppend append);
 
 	// The synchronization of the saves
 	struct EsRommLocalSave

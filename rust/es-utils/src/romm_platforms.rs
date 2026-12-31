@@ -1,6 +1,7 @@
 //! Finds the system of ES for a platform of `RomM`.
 
 use crate::case::lower;
+use crate::json_view::View;
 use crate::romm_platforms_data::PLATFORMS;
 
 /// What the list of Grout does not have
@@ -47,6 +48,60 @@ pub fn system(
     systems.find(|system| !system.is_empty() && has_system(system))
 }
 
+/// A platform of a `RomM` server, with the ES system it maps to (empty when none).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ServerPlatform {
+    pub id: i32,
+    pub rom_count: i64,
+    pub slug: Vec<u8>,
+    pub system: Vec<u8>,
+}
+
+/// The platforms of the server with their system. `config` is the optional `/api/config` answer, whose
+/// `PLATFORMS_BINDING` object maps a folder of the server to a system.
+pub fn server_platforms(
+    platforms: View,
+    config: Option<View>,
+    systems: &[&[u8]],
+) -> Vec<ServerPlatform> {
+    let mut bindings: Vec<(Vec<u8>, Vec<u8>)> = Vec::new();
+    if let Some(config) = config {
+        let list = config.get("PLATFORMS_BINDING");
+        if list.is_object() {
+            for binding in list.fields().filter(|binding| binding.is_text()) {
+                let name = binding.name().to_vec();
+                let value = binding.text().to_vec();
+                match bindings.iter_mut().find(|(key, _)| *key == name) {
+                    Some(entry) => entry.1 = value,
+                    None => bindings.push((name, value)),
+                }
+            }
+        }
+    }
+    let mut result = Vec::new();
+    for platform in platforms.items() {
+        let id = platform
+            .get("id")
+            .whole()
+            .and_then(|id| i32::try_from(id).ok())
+            .unwrap_or(0);
+        let slug = platform.field("slug").to_vec();
+        let folder = platform.field("fs_slug");
+        let binding = bindings
+            .iter()
+            .find(|(name, _)| name == folder)
+            .map_or(&b""[..], |(_, value)| value.as_slice());
+        let found = system(&slug, folder, binding, |system| systems.contains(&system));
+        result.push(ServerPlatform {
+            id,
+            rom_count: platform.get("rom_count").whole().unwrap_or(0),
+            slug,
+            system: found.unwrap_or_default(),
+        });
+    }
+    result
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -72,5 +127,52 @@ mod tests {
         assert_eq!(find("segacd", "segacd", "", "megacd"), "megacd");
         assert_eq!(find("segacd", "segacd", "", "segacd megacd"), "segacd");
         assert_eq!(find("", "", "", ""), "");
+    }
+
+    #[test]
+    fn platforms_of_the_server() {
+        let platforms = crate::json::Json::parse(
+            br#"[{"id":1,"slug":"nes","fs_slug":"nes","rom_count":4},
+                {"id":2,"slug":"genesis","fs_slug":"genesis","rom_count":0},
+                {"id":0,"slug":"unknown","fs_slug":"unknown","rom_count":3},
+                {"id":3,"slug":"unknown","fs_slug":"weird","rom_count":2}]"#,
+        )
+        .unwrap();
+        let config =
+            crate::json::Json::parse(br#"{"PLATFORMS_BINDING":{"weird":"genesis"}}"#).unwrap();
+        let systems: [&[u8]; 2] = [b"nes", b"megadrive"];
+        let found = server_platforms(View::root(&platforms), Some(View::root(&config)), &systems);
+        assert_eq!(
+            found,
+            [
+                ServerPlatform {
+                    id: 1,
+                    rom_count: 4,
+                    slug: b"nes".to_vec(),
+                    system: b"nes".to_vec(),
+                },
+                ServerPlatform {
+                    id: 2,
+                    rom_count: 0,
+                    slug: b"genesis".to_vec(),
+                    system: b"megadrive".to_vec(),
+                },
+                ServerPlatform {
+                    id: 0,
+                    rom_count: 3,
+                    slug: b"unknown".to_vec(),
+                    system: Vec::new(),
+                },
+                ServerPlatform {
+                    id: 3,
+                    rom_count: 2,
+                    slug: b"unknown".to_vec(),
+                    system: b"megadrive".to_vec(),
+                },
+            ]
+        );
+        assert!(server_platforms(View::root(&platforms), None, &[])[0]
+            .system
+            .is_empty());
     }
 }

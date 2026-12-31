@@ -293,12 +293,11 @@ namespace Romm
 			std::string target = Scraper::getSaveAsPath(source, field, ext);
 
 			// A name of its own (<name>-mix, -mixv2, -screenshot...): the ES scraper's would be another media's
-			if (m.saveSuffix[0] != '\0')
+			if (!m.saveSuffix.empty())
 			{
-				std::string stem = target.substr(0, target.size() - ext.size());
-				size_t dash = stem.rfind('-');
-				if (dash != std::string::npos)
-					target = stem.substr(0, dash) + "-" + m.saveSuffix + ext;
+				const std::string scraperTarget = target;
+				target.clear();
+				es_romm_media_suffix_name(Utils::RustText::view(scraperTarget), Utils::RustText::view(m.saveSuffix), Utils::RustText::view(ext), &target, Utils::RustText::append);
 			}
 
 			Utils::FileSystem::createDirectory(Utils::FileSystem::getParent(target));

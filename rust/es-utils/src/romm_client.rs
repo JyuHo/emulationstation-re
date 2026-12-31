@@ -186,6 +186,22 @@ pub fn pairing_request(device: &[u8], name: &[u8], version: &[u8]) -> Vec<u8> {
     request
 }
 
+/// The request that asks the server for the state of a device pairing.
+pub fn device_token_request(device_code: &[u8]) -> Vec<u8> {
+    let mut request = br#"{"device_code":""#.to_vec();
+    escape(device_code, |piece| request.extend_from_slice(piece));
+    request.extend_from_slice(br#""}"#);
+    request
+}
+
+/// The request that exchanges a pairing code typed by the player.
+pub fn code_exchange_request(code: &[u8]) -> Vec<u8> {
+    let mut request = br#"{"code":""#.to_vec();
+    escape(code, |piece| request.extend_from_slice(piece));
+    request.extend_from_slice(br#""}"#);
+    request
+}
+
 /// What the player needs to accept a device.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Invitation {
@@ -350,5 +366,10 @@ mod tests {
         assert_eq!(token(body, "raw_token").unwrap().scopes, b"a,b");
         assert_eq!(token(body, "access_token"), None);
         assert_eq!(user_name(b"{\"username\":\"me\"}"), b"me");
+        assert_eq!(
+            device_token_request(b"a\"b\n"),
+            b"{\"device_code\":\"a\\\"b\\n\"}"
+        );
+        assert_eq!(code_exchange_request(b"AB-12"), b"{\"code\":\"AB-12\"}");
     }
 }

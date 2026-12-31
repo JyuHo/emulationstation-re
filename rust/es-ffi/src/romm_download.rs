@@ -129,3 +129,52 @@ pub unsafe extern "C" fn es_romm_playlist_text(entries: Texts, out: *mut c_void,
     let mut out = unsafe { sink(out, append) };
     out(&romm_download::playlist_text(&entries));
 }
+
+/// The request that reads one page of a platform's games.
+///
+/// # Safety
+/// `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_library_page_request(
+    platform: i32,
+    limit: i32,
+    offset: i32,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let mut out = unsafe { sink(out, append) };
+    out(&romm_download::library_page_request(
+        platform, limit, offset,
+    ));
+}
+
+/// Where Batocera's Switch emulators look for updates and DLC.
+///
+/// # Safety
+/// The path is valid and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_switch_update_dir(path: Text, out: *mut c_void, append: Append) {
+    // SAFETY: guaranteed by the caller
+    let (path, mut out) = unsafe { (path.get(), sink(out, append)) };
+    out(&romm_download::switch_update_dir(path));
+}
+
+/// The target of a media with its own suffix.
+///
+/// # Safety
+/// The texts are valid and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_media_suffix_name(
+    target: Text,
+    suffix: Text,
+    extension: Text,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let (target, suffix, extension) = unsafe { (target.get(), suffix.get(), extension.get()) };
+    // SAFETY: guaranteed by the caller
+    let mut out = unsafe { sink(out, append) };
+    out(&romm_download::media_suffix_name(target, suffix, extension));
+}

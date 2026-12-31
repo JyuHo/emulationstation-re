@@ -123,6 +123,29 @@ pub fn playlist_text(entries: &[&[u8]]) -> Vec<u8> {
     text
 }
 
+/// The request that reads one page of the games of a platform.
+pub fn library_page_request(platform_id: i32, limit: i32, offset: i32) -> Vec<u8> {
+    format!(
+        "/api/roms?platform_ids={platform_id}&order_by=id&order_dir=asc&limit={limit}&offset={offset}&with_files=true&with_char_index=false&with_filter_values=false&with_rom_id_index=false"
+    )
+    .into_bytes()
+}
+
+/// Where Batocera's Switch emulators look for updates and DLC, given a game in a system folder.
+pub fn switch_update_dir(game_path: &[u8]) -> Vec<u8> {
+    let system = path::parent(game_path);
+    [path::parent(system), b"/switch_update"].concat()
+}
+
+/// The target of a media with its own name (`<name>-<suffix><ext>`) instead of the scraper's one.
+pub fn media_suffix_name(target: &[u8], suffix: &[u8], extension: &[u8]) -> Vec<u8> {
+    let stem = &target[..target.len().saturating_sub(extension.len())];
+    match stem.iter().rposition(|byte| *byte == b'-') {
+        Some(dash) => [&stem[..dash], b"-", suffix, extension].concat(),
+        None => target.to_vec(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -159,6 +182,15 @@ mod tests {
             b"/api/roms/media?include_shadowed=true&limit=2&rom_ids=4&rom_ids=9"
         );
         assert_eq!(
+            library_page_request(3, 500, 1000),
+            b"/api/roms?platform_ids=3&order_by=id&order_dir=asc&limit=500&offset=1000&with_files=true&with_char_index=false&with_filter_values=false&with_rom_id_index=false"
+        );
+        assert_eq!(
+            switch_update_dir(b"/roms/switch/Game.nsp"),
+            b"/roms/switch_update"
+        );
+        assert_eq!(switch_update_dir(b"Game.nsp"), b"/switch_update");
+        assert_eq!(
             media_path(b"/api/roms/1/content/a"),
             b"/api/roms/1/content/a"
         );
@@ -184,5 +216,15 @@ mod tests {
         let refs: Vec<&[u8]> = entries.iter().map(Vec::as_slice).collect();
         assert_eq!(playlist_text(&refs), b"Game/a.chd\n");
         assert!(playlist_text(&[]).is_empty());
+
+        assert_eq!(
+            media_suffix_name(b"/roms/Game-mix.png", b"mixv2", b".png"),
+            b"/roms/Game-mixv2.png"
+        );
+        assert_eq!(
+            media_suffix_name(b"/roms/Game.png", b"mixv2", b".png"),
+            b"/roms/Game.png"
+        );
+        assert_eq!(media_suffix_name(b"abc", b"x", b""), b"abc");
     }
 }

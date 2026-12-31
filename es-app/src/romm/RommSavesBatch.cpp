@@ -3,6 +3,7 @@
 #include "romm/RommSavesInternal.h"
 
 #include "LocaleES.h"
+#include "es_rust.h"
 #include "romm/RommSync.h"
 #include "SaveStateRepository.h"
 #include "FileData.h"
@@ -14,6 +15,7 @@
 #include "romm/RommConfig.h"
 #include "romm/RommSaveLayout.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 
 #include <algorithm>
 #include <string>
@@ -41,8 +43,8 @@ namespace Romm
 			if (sessionId <= 0)
 				return true;
 
-			std::string body = "{\"operations_completed\":" + std::to_string(completed) +
-			    ",\"operations_failed\":" + std::to_string(failed) + "}";
+			std::string body;
+			es_romm_save_session_complete(completed, failed, &body, Utils::RustText::append);
 
 			HttpResult res = client.postJson("/api/sync/sessions/" + std::to_string(sessionId) + "/complete", body, &cancel);
 			if (!res.ok())

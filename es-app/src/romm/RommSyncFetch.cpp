@@ -10,8 +10,10 @@
 
 #include "LocaleES.h"
 #include "Log.h"
+#include "es_rust.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/JsonDocument.h"
+#include "utils/RustTexts.h"
 #include "utils/StringUtil.h"
 
 #include <atomic>
@@ -80,47 +82,48 @@ namespace Romm
 
 		// 2. Server-side platform bindings (optional). A binding maps a RomM platform folder to an
 		// ES system and wins over the slug tables; an old server without /api/config still works.
-		std::map<std::string, std::string> bindings;
 		HttpResult cfg = client.get("/api/config", &sCancel);
-		if (cfg.ok())
-		{
-			Utils::Json::Document doc;
-			doc.parse(cfg.body);
-			const Utils::Json::Value list = doc.root()["PLATFORMS_BINDING"];
-			if (list.isObject())
-			{
-				for (const Utils::Json::Value& binding : list.children())
-					if (binding.isText())
-						bindings[binding.name()] = binding.text();
-			}
-		}
+		Utils::Json::Document config;
+		bool hasConfig = cfg.ok() && config.parse(cfg.body) && config.root().isObject();
 
 		// 3. Map RomM platforms to ES systems. A platform that maps to no system is skipped, but
 		// counted in the error above when no platform maps at all: the user then has nothing to see.
-		std::set<std::string> esSystems = RommCatalog::getDefinedSystems();
+		const std::set<std::string> esSystems = RommCatalog::getDefinedSystems();
 		if (esSystems.empty())
 		{
 			setStatus(_("NO EMULATIONSTATION SYSTEM CONFIGURED"));
 			return false;
 		}
 
-		for (const Utils::Json::Value& p : platforms.root().children())
+		struct ServerPlatform
 		{
-			int id = Json::smallInteger(p, "id", 0);
-			std::string system = mapPlatformToSystem(Json::str(p, "slug"), Json::str(p, "fs_slug"), bindings, esSystems);
+			int id;
+			long long romCount;
+			std::string slug;
+			std::string system;
+		};
+		std::vector<ServerPlatform> mappedPlatforms;
+		const std::vector<EsText> systems = Utils::RustText::views(esSystems);
+		const Utils::Json::Value root = platforms.root();
+		es_romm_server_platforms(root.document(), root.index(), hasConfig ? config.root().document() : nullptr, hasConfig ? config.root().index() : 0, { systems.data(), systems.size() }, &mappedPlatforms, [](void* out, const EsRommServerPlatform* platform)
+		    {
+			    auto& list = *static_cast<std::vector<ServerPlatform>*>(out);
+			    list.push_back({ platform->id, platform->romCount, Utils::RustText::text(platform->slug), Utils::RustText::text(platform->system) }); });
 
-			if (id <= 0 || system.empty())
+		for (const ServerPlatform& p : mappedPlatforms)
+		{
+			if (p.id <= 0 || p.system.empty())
 			{
-				if (id > 0 && Json::integer(p, "rom_count", 0) > 0)
-					LOG(LogInfo) << "RomM: platform " << Json::str(p, "slug") << " has no matching system, skipped";
+				if (p.id > 0 && p.romCount > 0)
+					LOG(LogInfo) << "RomM: platform " << p.slug << " has no matching system, skipped";
 
 				continue;
 			}
 
-			mapping[id] = system;
+			mapping[p.id] = p.system;
 
-			if (Json::integer(p, "rom_count", 0) > 0)
-				platformsToFetch.push_back(id);
+			if (p.romCount > 0)
+				platformsToFetch.push_back(p.id);
 		}
 
 		if (platforms.root().size() > 0 && mapping.empty())
@@ -190,9 +193,8 @@ namespace Romm
 				if (sCancel || stopFetch)
 					return;
 
-				std::string query = "/api/roms?platform_ids=" + std::to_string(platformId) +
-				    "&order_by=id&order_dir=asc&limit=" + std::to_string(pageSize) + "&offset=" + std::to_string(offset) +
-				    "&with_files=true&with_char_index=false&with_filter_values=false&with_rom_id_index=false";
+				std::string query;
+				es_romm_library_page_request(platformId, pageSize, offset, &query, Utils::RustText::append);
 
 				// A page that fails transiently is retried a few times before the whole sync fails.
 				HttpResult page;
