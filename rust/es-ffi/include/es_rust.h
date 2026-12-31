@@ -939,6 +939,22 @@ extern "C"
 	void es_romm_escape(EsText text, void* out, EsAppend append);
 	int64_t es_romm_seconds(EsText date);   // since 1970, or -1
 
+	// Settings of RomM
+	struct EsRommSettingsHost
+	{
+		void (*get)(EsText name, void* out, EsAppend append);
+		bool (*getBool)(EsText name);
+	};
+	int32_t es_romm_image_media(EsText image);   // the index of the media, or -1 when automatic
+	bool es_romm_fetches_from_library(EsText image, uint8_t media, EsTexts keys);
+	bool es_romm_fetches_with_rom(EsText image, uint8_t media, EsTexts syncKeys, EsTexts withRomKeys);
+	bool es_romm_has_scope(EsText scopes, EsText scope);
+	bool es_romm_is_paired(EsText token, EsText pairedUrl, EsText baseUrl);
+	void es_romm_server_cache_name(EsText url, void* out, EsAppend append);
+	void es_romm_join_list(EsTexts items, void* out, EsAppend append);
+	void es_romm_trimmed_list(EsText settings, void* out, EsAppend add);
+	void es_romm_config_media(const EsRommSettingsHost* host, void* out, void (*add)(void* out, bool withRom, EsText key));
+
 	// A game of the server as ES keeps it: Romm::CatalogRecord says more
 	struct EsRommPart
 	{

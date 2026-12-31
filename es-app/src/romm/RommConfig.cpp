@@ -5,12 +5,14 @@
 #include "romm/RommJson.h"
 #include "romm/RommUrl.h"
 
+#include "es_rust.h"
+
 #include "SystemConf.h"
 #include "Paths.h"
 #include "Log.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/JsonDocument.h"
-#include "utils/StringUtil.h"
+#include "utils/RustTexts.h"
 
 #include <chrono>
 #include <cstdio>
@@ -27,32 +29,52 @@
 
 namespace Romm
 {
-	void saveHiddenSystems(const std::set<std::string>& systems)
+	namespace
 	{
-		std::string value;
-		for (auto& name : systems)
-		{
-			if (!value.empty())
-				value += ',';
+		using Utils::RustText::append;
+		using Utils::RustText::text;
+		using Utils::RustText::view;
+		using Utils::RustText::views;
 
-			value += name;
+		void saveList(const char* name, const std::set<std::string>& items)
+		{
+			const auto list = views(items);
+			std::string value;
+			es_romm_join_list({ list.data(), list.size() }, &value, append);
+			SystemConf::getInstance()->set(name, value);
 		}
 
-		SystemConf::getInstance()->set(CONF_HIDDEN_SYSTEMS, value);
+		void getSetting(EsText name, void* out, EsAppend cb) noexcept
+		{
+			const std::string value = SystemConf::getInstance()->get(text(name));
+			cb(out, reinterpret_cast<const uint8_t*>(value.data()), value.size());
+		}
+
+		bool getSettingBool(EsText name) noexcept
+		{
+			return SystemConf::getInstance()->getBool(text(name), false);
+		}
+
+		void addMedia(void* out, bool withRom, EsText key) noexcept
+		{
+			auto& config = *static_cast<RommConfig*>(out);
+			(withRom ? config.withRomMedia : config.syncMedia).insert(text(key));
+		}
+
+		void addName(void* out, const uint8_t* data, size_t length) noexcept
+		{
+			static_cast<std::set<std::string>*>(out)->emplace(reinterpret_cast<const char*>(data), length);
+		}
+	}   // namespace
+
+	void saveHiddenSystems(const std::set<std::string>& systems)
+	{
+		saveList(CONF_HIDDEN_SYSTEMS, systems);
 	}
 
 	void saveSelectedCollections(const std::set<std::string>& keys)
 	{
-		std::string value;
-		for (auto& key : keys)
-		{
-			if (!value.empty())
-				value += ',';
-
-			value += key;
-		}
-
-		SystemConf::getInstance()->set(CONF_COLLECTIONS, value);
+		saveList(CONF_COLLECTIONS, keys);
 	}
 
 	std::string getConfigDirectory()
@@ -72,17 +94,9 @@ namespace Romm
 
 	std::string getServerCacheDir(const std::string& baseUrl)
 	{
-		// FNV-1a 64 bits: stable across runs and builds (std::hash is not guaranteed to be)
-		unsigned long long h = 1469598103934665603ULL;
-		for (unsigned char c : baseUrl)
-		{
-			h ^= c;
-			h *= 1099511628211ULL;
-		}
-
-		std::stringstream ss;
-		ss << std::hex << std::setw(16) << std::setfill('0') << h;
-		return getCacheRoot() + "/" + ss.str();
+		std::string hash;
+		es_romm_server_cache_name(view(baseUrl), &hash, append);
+		return getCacheRoot() + "/" + hash;
 	}
 
 	std::string newClientDeviceId()
@@ -143,54 +157,35 @@ namespace Romm
 
 	bool RommConfig::imageMedia(Media& type) const
 	{
-		for (auto& m : allMedia())
-		{
-			if (m.canBeImage && image == m.key)
-			{
-				type = m.type;
-				return true;
-			}
-		}
-
-		return false;
+		const int media = es_romm_image_media(view(image));
+		if (media < 0)
+			return false;
+		type = static_cast<Media>(media);
+		return true;
 	}
 
 	bool RommConfig::fetchesFromLibrary(Media type) const
 	{
-		Media image;
-		if (imageMedia(image) && image == type)
-			return true;
-
-		return !mediaInfo(type).imageOnly && syncs(type);
+		const auto keys = views(syncMedia);
+		return es_romm_fetches_from_library(view(image), static_cast<uint8_t>(type), { keys.data(), keys.size() });
 	}
 
 	bool RommConfig::fetchesWithRom(Media type) const
 	{
-		Media image;
-		if (imageMedia(image) && image == type)
-			return true;
-
-		// The large cover comes with the rom when the cover does (the library keeps the small one)
-		if (type == Media::CoverLarge && withRom(Media::Cover))
-			return true;
-
-		// The media synced from the library come too: a game keeps what it showed before its download,
-		// whatever the cache holds when it is downloaded
-		return !mediaInfo(type).imageOnly && (withRom(type) || syncs(type));
+		const auto sync = views(syncMedia);
+		const auto with = views(withRomMedia);
+		return es_romm_fetches_with_rom(view(image), static_cast<uint8_t>(type), { sync.data(), sync.size() }, { with.data(), with.size() });
 	}
 
 	bool RommConfig::hasScope(const std::string& scope) const
 	{
-		for (auto& s : Utils::String::split(scopes, ',', true))
-			if (Utils::String::trim(s) == scope)
-				return true;
-
-		return false;
+		return es_romm_has_scope(view(scopes), view(scope));
 	}
 
 	bool RommConfig::isPaired() const
 	{
-		return !token.empty() && !pairedUrl.empty() && pairedUrl == baseUrl();
+		const std::string base = baseUrl();
+		return es_romm_is_paired(view(token), view(pairedUrl), view(base));
 	}
 
 	RommConfig RommConfig::load()
@@ -209,47 +204,17 @@ namespace Romm
 		if (cfg.image.empty())
 			cfg.image = IMAGE_AUTOMATIC;
 
-		bool anyMediaSetting = false;
-
-		for (auto& m : allMedia())
-		{
-			// romm.sync.<media>, else the legacy key (romm.covers / romm.manuals / romm.walkthroughs)
-			std::string syncKey = std::string(CONF_SYNC_PREFIX) + m.key;
-			bool hasSyncKey = !conf->get(syncKey).empty();
-			bool hasLegacyKey = m.legacyConf[0] != '\0' && !conf->get(m.legacyConf).empty();
-			bool sync = !hasSyncKey && hasLegacyKey ? conf->getBool(m.legacyConf, false) : conf->getBool(syncKey, false);
-
-			if (sync)
-				cfg.syncMedia.insert(m.key);
-
-			if (hasSyncKey || hasLegacyKey)
-				anyMediaSetting = true;
-
-			if (conf->getBool(std::string(CONF_WITHROM_PREFIX) + m.key, false))
-				cfg.withRomMedia.insert(m.key);
-		}
-
-		// Before the media settings were exposed, covers were always fetched: keep that default
-		// until the user saves the media selection.
-		if (!anyMediaSetting)
-			cfg.syncMedia.insert(mediaInfo(Media::Cover).key);
+		const EsRommSettingsHost host = { getSetting, getSettingBool };
+		es_romm_config_media(&host, &cfg, addMedia);
 		cfg.syncFavorites = conf->getBool(CONF_FAVORITES, false);
 		cfg.syncPlaySessions = conf->getBool(CONF_PLAYSESSIONS, false);
 		cfg.syncSaves = conf->getBool(CONF_SYNCSAVES, false);
 
-		for (auto& name : Utils::String::split(conf->get(CONF_HIDDEN_SYSTEMS), ','))
-		{
-			std::string trimmed = Utils::String::trim(name);
-			if (!trimmed.empty())
-				cfg.hiddenSystems.insert(trimmed);
-		}
+		const std::string hiddenSystems = conf->get(CONF_HIDDEN_SYSTEMS);
+		es_romm_trimmed_list(view(hiddenSystems), &cfg.hiddenSystems, addName);
 
-		for (auto& key : Utils::String::split(conf->get(CONF_COLLECTIONS), ','))
-		{
-			std::string trimmed = Utils::String::trim(key);
-			if (!trimmed.empty())
-				cfg.collections.insert(trimmed);
-		}
+		const std::string collections = conf->get(CONF_COLLECTIONS);
+		es_romm_trimmed_list(view(collections), &cfg.collections, addName);
 
 		std::string path = getCredentialsPath();
 		if (!Utils::FileSystem::exists(path, false))
