@@ -1314,6 +1314,48 @@ extern "C"
 	// Gives the states to move so that their slots follow each other, in the order to do it. None replaces another
 	void es_state_renumber(EsStateSlots slots, int32_t first, void* out, void (*change)(void* out, size_t state, int32_t slot));
 
+	// The rules of es_savestates.cfg (SaveStateConfig, SaveStateRepository)
+	struct EsStateConfigKey
+	{
+		EsText directory;
+		EsText emulator;
+		EsText core;
+		EsText file;
+	};
+	enum EsStateGameKey : uint8_t
+	{
+		ES_STATE_GAME_KEY_FILE,
+		ES_STATE_GAME_KEY_DOLPHIN,
+		ES_STATE_GAME_KEY_PS2,
+		ES_STATE_GAME_KEY_PS1,
+		ES_STATE_GAME_KEY_PSP,
+		ES_STATE_GAME_KEY_N64_PREFIX,
+		ES_STATE_GAME_KEY_N64_NAME,
+		ES_STATE_GAME_KEY_3DS
+	};
+	struct EsStateLayoutName
+	{
+		EsText emulator;
+		EsText core;
+	};
+	struct EsStateConfigRef
+	{
+		EsText emulator;
+		EsText core;
+	};
+	// Gives the folder of the states of a layout
+	void es_state_directory(EsText directory, EsText system, EsText emulator, EsText core, EsText saves, void* out, EsAppend append);
+	bool es_state_is_active(EsText emulator, EsText core, EsText defaultEmulator, EsText defaultCore);
+	bool es_state_same(const EsStateConfigKey* a, const EsStateConfigKey* b);
+	uint8_t es_state_game_key_kind(EsText gameKey);   // as EsStateGameKey
+	// The place of the layout of the automatic state, or -1 when there is none
+	int32_t es_state_choose_auto_save(const EsStateLayoutName* layouts, size_t count, EsText emulator, EsText core);
+	// The emulator and core of a state, or the current ones when the state has no explicit emulator. config can be null
+	bool es_state_selection_has_explicit(const EsStateConfigRef* config);
+	// The results point into the given texts
+	EsText es_state_selection_emulator(EsText current, const EsStateConfigRef* config);
+	EsText es_state_selection_core(EsText current, const EsStateConfigRef* config);
+
 	// The buttons and axes of the pads in ES
 	struct EsInput
 	{

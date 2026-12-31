@@ -2,6 +2,8 @@
 #include "SystemData.h"
 #include "FileData.h"
 #include "SaveStateConfigFile.h"
+#include "es_rust.h"
+#include "utils/RustText.h"
 
 #include <algorithm>
 #include <vector>
@@ -33,33 +35,18 @@ SaveState* SaveStateRepository::getGameAutoSave(FileData* game)
 {
 	std::shared_ptr<SaveStateConfig> current;
 
-	auto emul = game->getEmulator();
-	auto core = game->getCore();
+	const std::string emul = game->getEmulator();
+	const std::string core = game->getCore();
 
-	auto confs = SaveStateConfigFile::getSaveStateConfigs(game->getSourceFileData()->getSystem());
+	const auto confs = SaveStateConfigFile::getSaveStateConfigs(game->getSourceFileData()->getSystem());
+	std::vector<EsStateLayoutName> names;
+	names.reserve(confs.size());
 	for (const auto& conf : confs)
-	{
-		if (conf->emulator == emul && conf->core == core)
-		{
-			current = conf;
-			break;
-		}
-	}
+		names.push_back({ Utils::RustText::view(conf->emulator), Utils::RustText::view(conf->core) });
 
-	if (!current)
-	{
-		for (const auto& conf : confs)
-		{
-			if (conf->emulator == emul)
-			{
-				current = conf;
-				break;
-			}
-		}
-	}
-
-	if (!current && confs.size())
-		current = confs[0];
+	const int32_t place = es_state_choose_auto_save(names.data(), names.size(), Utils::RustText::view(emul), Utils::RustText::view(core));
+	if (place >= 0 && static_cast<size_t>(place) < confs.size())
+		current = confs[place];
 
 	if (current)
 	{

@@ -5,6 +5,8 @@
 #include "utils/FileSystemUtil.h"
 #include "Paths.h"
 #include "Log.h"
+#include "es_rust.h"
+#include "utils/RustText.h"
 #include <mutex>
 
 static std::mutex mLock;
@@ -12,13 +14,10 @@ static SaveStateConfigFile* mInstance;
 
 std::string SaveStateConfig::getDirectory(SystemData* system)
 {
-	std::string path = Utils::String::replace(directory, "{{system}}", system->getName());
-	path = Utils::String::replace(path, "{{emulator}}", emulator);
-	path = Utils::String::replace(path, "{{core}}", core.empty() ? emulator : core);
+	using Utils::RustText::view;
 
-	if (!Utils::FileSystem::isAbsolute(path))
-		path = Utils::FileSystem::combine(Paths::getSavesPath(), path);
-
+	std::string path;
+	es_state_directory(view(directory), view(system->getName()), view(emulator), view(core), view(Paths::getSavesPath()), &path, Utils::RustText::append);
 	return path;
 }
 
