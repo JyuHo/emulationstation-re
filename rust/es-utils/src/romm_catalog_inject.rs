@@ -399,7 +399,7 @@ mod tests {
         );
         assert_eq!(
             host.metadata.borrow().get(&(101, Id::Image as i32)),
-            Some(&format!("{}/covers/1.png", root.to_string_lossy()).into_bytes())
+            Some(&format!("{}/1.png", covers.to_string_lossy()).into_bytes())
         );
         assert_eq!(
             host.metadata.borrow().get(&(101, Id::CheevosId as i32)),
