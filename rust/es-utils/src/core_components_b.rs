@@ -77,9 +77,10 @@ pub fn carousel_theme_size(is_gamecarousel: bool, size: [f32; 2], screen: [f32; 
     }
 }
 
-/// `Math::round` of ES truncates toward zero after adding 0.5.
+/// `Math::round` of ES truncates toward zero after adding 0.5 in a double.
 fn round_to_int(value: f32) -> i32 {
-    (value + 0.5) as i32
+    let rounded = (f64::from(value) + 0.5) as i32;
+    (rounded as f32) as i32
 }
 
 pub fn carousel_shown(max_logo_count: f32) -> i32 {
@@ -1511,6 +1512,8 @@ mod tests {
             ),
             (2, 3, 0, -1)
         );
+        // `Math::round` adds 0.5 in a double, so the next float below 0.5 gives 0
+        assert_eq!(carousel_shown(f32::from_bits(0x3eff_ffff)), 0);
     }
 
     #[test]
@@ -1734,6 +1737,10 @@ mod tests {
         assert_eq!(grid_auto_layout([2.5, 0.0], 2.0, true, 0.0), [2.5, 1.0]);
         assert_eq!(grid_auto_layout([3.0, 0.0], 2.0, false, 0.0), [3.0, 2.0]);
         assert_eq!(grid_auto_layout([0.0, 0.0], 2.0, false, 0.0), [0.0, 0.0]);
+        assert_eq!(
+            grid_auto_layout([f32::from_bits(0x3eff_ffff), 0.0], 1.0, false, 0.0),
+            [f32::from_bits(0x3eff_ffff), 0.0]
+        );
         assert!(grid_margin_scales([0.5, -0.5]));
         assert!(!grid_margin_scales([0.5, 1.0]));
         assert!(grid_padding_scales([0.5, 0.5, 0.5, 0.5]));
