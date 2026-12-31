@@ -4,7 +4,9 @@ use crate::list::List;
 use crate::text::{sink, Append, Text, Texts};
 use es_utils::genre::Genres;
 use es_utils::screen_scraper::{
-    games, thread_count, wanted_medias, MediaSettings as ScraperMediaSettings, Problem, Search,
+    game_search_url, games, hash_query, hashes_file, platform_suffix, romtaille_suffix,
+    search_name, thread_count, user_info_url, uses_stored_md5, wanted_medias,
+    MediaSettings as ScraperMediaSettings, Problem, Search,
 };
 use std::ffi::c_void;
 
@@ -192,4 +194,117 @@ pub unsafe extern "C" fn es_screen_scraper_rating(
         has_note,
         note,
     ));
+}
+
+/// # Safety
+/// The texts are valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_screen_scraper_game_search_url(
+    dev_login: Text,
+    soft_name: Text,
+    game_name: Text,
+    is_search: bool,
+    user: Text,
+    password: Text,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let (dev_login, soft_name, game_name, user, password, mut out) = unsafe {
+        (
+            dev_login.get(),
+            soft_name.get(),
+            game_name.get(),
+            user.get(),
+            password.get(),
+            sink(out, append),
+        )
+    };
+    out(&game_search_url(
+        dev_login, soft_name, game_name, is_search, user, password,
+    ));
+}
+
+/// # Safety
+/// The texts are valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_screen_scraper_user_info_url(
+    dev_login: Text,
+    soft_name: Text,
+    user: Text,
+    password: Text,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let (dev_login, soft_name, user, password, mut out) = unsafe {
+        (
+            dev_login.get(),
+            soft_name.get(),
+            user.get(),
+            password.get(),
+            sink(out, append),
+        )
+    };
+    out(&user_info_url(dev_login, soft_name, user, password));
+}
+
+/// # Safety
+/// The text is valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_screen_scraper_search_name(
+    name: Text,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(&search_name(name.get())) }
+}
+
+#[no_mangle]
+pub extern "C" fn es_screen_scraper_uses_stored_md5(length: u64) -> bool {
+    uses_stored_md5(length)
+}
+
+#[no_mangle]
+pub extern "C" fn es_screen_scraper_hashes_file(length: u64) -> bool {
+    hashes_file(length)
+}
+
+/// # Safety
+/// The texts are valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_screen_scraper_hash_query(
+    md5: Text,
+    crc: Text,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let (md5, crc, mut out) = unsafe { (md5.get(), crc.get(), sink(out, append)) };
+    out(&hash_query(md5, crc));
+}
+
+/// # Safety
+/// `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_screen_scraper_romtaille_suffix(
+    length: u64,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(&romtaille_suffix(length)) }
+}
+
+/// # Safety
+/// `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_screen_scraper_platform_suffix(
+    id: u16,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(&platform_suffix(id)) }
 }

@@ -1,8 +1,9 @@
 //! What the scraper of `HfsDB` reads.
 
-use crate::text::{sink, Append, Text};
+use crate::text::{sink, Append, Text, Texts};
 use es_utils::hfs_db::{
-    check, games, result_media, token, MediaSettings as ScraperMediaSettings, Problem,
+    authorization, check, games, language, result_media, search_urls, stops_after_first, token,
+    token_request, MediaSettings as ScraperMediaSettings, Problem,
 };
 use std::ffi::c_void;
 
@@ -132,5 +133,83 @@ pub unsafe extern "C" fn es_hfs_db_result_media(
     for (id, url, format) in result_media(&urls, &settings) {
         // SAFETY: guaranteed by the caller; `add` copies the texts
         unsafe { add(out, id as u8, url[..].into(), format[..].into()) }
+    }
+}
+
+/// Gives the address, the body and the header of the request for a token. False when the login is not valid.
+///
+/// # Safety
+/// The text is valid, and `give` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_hfs_db_token_request(
+    login: Text,
+    out: *mut c_void,
+    give: unsafe extern "C" fn(out: *mut c_void, Text, Text, Text),
+) -> bool {
+    // SAFETY: guaranteed by the caller
+    let request = token_request(unsafe { login.get() });
+    match request {
+        Some(request) => {
+            // SAFETY: guaranteed by the caller; `give` copies the texts
+            unsafe {
+                give(
+                    out,
+                    request.url.as_bytes().into(),
+                    request.body[..].into(),
+                    request.authorization[..].into(),
+                )
+            };
+            true
+        }
+        None => false,
+    }
+}
+
+/// Gives the search addresses of a game.
+///
+/// # Safety
+/// The texts are valid, and `add` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_hfs_db_search_urls(
+    name_override: Text,
+    stem: Text,
+    platforms: Texts,
+    is_arcade: bool,
+    out: *mut c_void,
+    add: unsafe extern "C" fn(out: *mut c_void, url: Text),
+) {
+    // SAFETY: guaranteed by the caller
+    let (name_override, stem, platforms) =
+        unsafe { (name_override.get(), stem.get(), platforms.get()) };
+    for url in search_urls(name_override, stem, &platforms, is_arcade) {
+        // SAFETY: guaranteed by the caller; `add` copies the text
+        unsafe { add(out, url[..].into()) }
+    }
+}
+
+/// # Safety
+/// The text is valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_hfs_db_language(locale: Text, out: *mut c_void, append: Append) {
+    // SAFETY: guaranteed by the caller
+    let (locale, mut out) = unsafe { (locale.get(), sink(out, append)) };
+    out(&language(locale));
+}
+
+/// # Safety
+/// The text is valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_hfs_db_stops_after_first(url: Text) -> bool {
+    // SAFETY: guaranteed by the caller
+    stops_after_first(unsafe { url.get() })
+}
+
+/// # Safety
+/// The token is valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_hfs_db_authorization(token: Text, out: *mut c_void, append: Append) {
+    // SAFETY: guaranteed by the caller
+    unsafe {
+        sink(out, append)(&authorization(token.get()));
     }
 }

@@ -203,6 +203,7 @@ pub mod romm_sync;
 pub mod romm_sync_state;
 pub mod romm_viewed;
 pub mod scraper;
+pub mod scraper_flow;
 pub mod scraper_key_format;
 pub mod scraper_requests;
 pub mod scraper_search;

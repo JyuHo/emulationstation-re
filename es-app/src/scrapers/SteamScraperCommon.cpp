@@ -17,20 +17,17 @@ using Utils::RustText::view;
 
 namespace
 {
-	const unsigned long long MAX_LAUNCHER_SIZE = 16384;
-
 	uint32_t launcherAppId(const std::string& path)
 	{
-		const std::string extension = Utils::String::toLower(Utils::FileSystem::getExtension(path));
-		if (extension != ".steam" && extension != ".url" && extension != ".desktop" && extension != ".sh")
+		const std::string extension = Utils::FileSystem::getExtension(path);
+		if (!es_steam_launcher_supported(view(extension)))
 			return 0;
 
 		std::string content;
-		if (Utils::FileSystem::isRegularFile(path) && Utils::FileSystem::getFileSize(path) <= MAX_LAUNCHER_SIZE)
+		if (Utils::FileSystem::isRegularFile(path) && static_cast<uint64_t>(Utils::FileSystem::getFileSize(path)) <= es_steam_launcher_max_size())
 			content = Utils::FileSystem::readAllText(path);
 
-		// only a .steam file is named after its app: "2048.sh" is a game called 2048
-		return SteamStore::appIdFromLauncher(extension == ".steam" ? Utils::FileSystem::getStem(path) : "", content);
+		return es_steam_launcher_app_id(view(extension), view(Utils::FileSystem::getStem(path)), view(content));
 	}
 
 	void addArtworkPicture(void* out, uint8_t id, EsText url, EsText format) noexcept
@@ -47,23 +44,25 @@ bool SteamScraperCommon::isSupportedPlatform(SystemData* system)
 
 SteamScraperCommon::Query SteamScraperCommon::query(const ScraperSearchParams& params)
 {
-	Query query;
-	query.title = params.nameOverride;
-	if (query.title.empty())
+	uint32_t appId = 0;
+	std::string stem;
+	std::string gameName;
+	if (params.nameOverride.empty())
 	{
 		const std::string path = params.game->getPath();
-		query.title = Utils::String::removeParenthesis(Utils::FileSystem::getStem(path));
-
-		query.appId = launcherAppId(path);
-		if (query.appId != 0)
-		{
-			query.title = params.game->getName();
-			if (query.title == Utils::FileSystem::getStem(path))   // no name yet, only the app id
-				query.title.clear();
-		}
+		stem = Utils::FileSystem::getStem(path);
+		appId = launcherAppId(path);
+		if (appId != 0)
+			gameName = params.game->getName();
 	}
 
-	query.title = Utils::String::trim(Utils::String::replace(query.title, "_", " "));
+	uint32_t outAppId = 0;
+	std::string title;
+	es_steam_query(view(params.nameOverride), view(stem), view(gameName), appId, &outAppId, &title, Utils::RustText::append);
+
+	Query query;
+	query.appId = outAppId;
+	query.title = title;
 	return query;
 }
 

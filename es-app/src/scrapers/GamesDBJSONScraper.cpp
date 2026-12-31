@@ -4,10 +4,11 @@
 
 #include "scrapers/GamesDBJSONContext.h"
 
-#include "HttpReq.h"
 #include "Log.h"
 #include "PlatformId.h"
 #include "SystemData.h"
+#include "es_rust.h"
+#include "utils/RustText.h"
 
 using namespace PlatformIds;
 
@@ -33,31 +34,34 @@ void TheGamesDBScraper::generateRequests(const ScraperSearchParams& params,
     std::queue<std::unique_ptr<ScraperRequest>>& requests, std::vector<ScraperSearchResult>& results)
 {
 	gamesDBResources().prepare();
-	std::string path = "https://api.thegamesdb.net/v1";
-	bool usingGameID = false;
-	const std::string apiKey = std::string("apikey=") + gamesDBResources().getApiKey();
-	std::string cleanName = params.nameOverride;
 
-	if (!cleanName.empty() && cleanName.substr(0, 3) == "id:")
-	{
-		std::string gameID = cleanName.substr(3);
-		path += "/Games/ByGameID?" + apiKey +
-		    "&fields=players,publishers,genres,overview,last_updated,rating,"
-		    "platform,coop,youtube,os,processor,ram,hdd,video,sound,alternates&"
-		    "include=boxart&id=" +
-		    HttpReq::urlEncode(gameID);
-		usingGameID = true;
-	}
-	else
-	{
-		if (cleanName.empty())
-			cleanName = params.game->getCleanName();
+	const std::string apiKey = gamesDBResources().getApiKey();
+	const std::string cleanName = params.nameOverride.empty() ? params.game->getCleanName() : "";
 
-		path += "/Games/ByGameName?" + apiKey +
-		    "&fields=players,publishers,genres,overview,last_updated,rating,"
-		    "platform,coop,youtube,os,processor,ram,hdd,video,sound,alternates&"
-		    "include=boxart&name=" +
-		    HttpReq::urlEncode(cleanName);
+	const auto& platforms = params.system->getPlatformIds();
+	std::vector<std::string> numbers;
+	numbers.reserve(platforms.size());
+	for (auto platformIt = platforms.cbegin(); platformIt != platforms.cend(); platformIt++)
+		numbers.push_back(getPlatformNumbers(PlatformIds::Service::GamesDB, *platformIt));
+
+	std::vector<EsText> platformNumbers;
+	platformNumbers.reserve(numbers.size());
+	for (const std::string& number : numbers)
+		platformNumbers.push_back(Utils::RustText::view(number));
+
+	std::string path;
+	const EsTexts texts = { platformNumbers.data(), platformNumbers.size() };
+	const bool usingGameID = es_games_db_search_request(Utils::RustText::view(apiKey), Utils::RustText::view(params.nameOverride), Utils::RustText::view(cleanName), texts, &path, Utils::RustText::append);
+
+	if (!usingGameID)
+	{
+		auto platformIt = platforms.cbegin();
+		for (const std::string& number : numbers)
+		{
+			if (number.empty())
+				LOG(LogWarning) << "TheGamesDB scraper warning - no support for platform " << getPlatformName(*platformIt);
+			++platformIt;
+		}
 	}
 
 	if (usingGameID)
@@ -66,35 +70,6 @@ void TheGamesDBScraper::generateRequests(const ScraperSearchParams& params,
 		requests.push(std::unique_ptr<ScraperRequest>(new TheGamesDBJSONRequest(results, path, params.isManualScrape)));
 	}
 	else
-	{
-		std::string platformQueryParam;
-		auto& platforms = params.system->getPlatformIds();
-		if (!platforms.empty())
-		{
-			bool first = true;
-			platformQueryParam += "&filter%5Bplatform%5D=";
-			for (auto platformIt = platforms.cbegin(); platformIt != platforms.cend(); platformIt++)
-			{
-				const std::string numbers = getPlatformNumbers(PlatformIds::Service::GamesDB, *platformIt);
-				if (!numbers.empty())
-				{
-					if (!first)
-						platformQueryParam += ",";
-
-					platformQueryParam += HttpReq::urlEncode(numbers);
-					first = false;
-				}
-				else
-				{
-					LOG(LogWarning) << "TheGamesDB scraper warning - no support for platform "
-					                << getPlatformName(*platformIt);
-				}
-			}
-			path += platformQueryParam;
-		}
-
 		requests.push(std::unique_ptr<ScraperRequest>(new TheGamesDBJSONRequest(requests, results, path, params.isManualScrape)));
-	}
 }
-
 #endif

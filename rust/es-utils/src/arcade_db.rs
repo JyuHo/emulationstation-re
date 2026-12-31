@@ -2,7 +2,42 @@
 
 use crate::json::Json;
 use crate::json_view::View;
+use crate::text::{remove_parenthesis, replace};
 
+/// The address of the scraper of ArcadeDB.
+pub const API_URL: &str = "https://adb.arcadeitalia.net";
+
+fn url_encode(value: &[u8]) -> Vec<u8> {
+    let mut out = Vec::new();
+    crate::http::encode(value, |piece| out.extend_from_slice(piece));
+    out
+}
+
+/// The name searched: the override or the file name without its notes, then without spaces and dots.
+pub fn clean_name(name_override: &[u8], stem: &[u8]) -> Vec<u8> {
+    let name = if name_override.is_empty() {
+        remove_parenthesis(stem)
+    } else {
+        name_override.to_vec()
+    };
+    let mut without_spaces = Vec::with_capacity(name.len());
+    replace(&name, b" ", b"", |piece| {
+        without_spaces.extend_from_slice(piece)
+    });
+    let mut without_dots = Vec::with_capacity(without_spaces.len());
+    replace(&without_spaces, b".", b"", |piece| {
+        without_dots.extend_from_slice(piece)
+    });
+    without_dots
+}
+
+/// The search request of a game.
+pub fn search_url(name_override: &[u8], stem: &[u8]) -> Vec<u8> {
+    let mut url = API_URL.as_bytes().to_vec();
+    url.extend(b"/service_scraper.php?ajax=query_mame&lang=en&use_parent=1&game_name=");
+    url.extend(url_encode(&clean_name(name_override, stem)));
+    url
+}
 /// The oldest version of the answers that has everything
 const RELEASE: i32 = 4;
 
@@ -211,5 +246,20 @@ mod tests {
             Err(Problem::NoGames)
         );
         assert!(matches!(check(b"<html>"), Err(Problem::Unreadable(_))));
+    }
+
+    #[test]
+    fn search_urls() {
+        assert_eq!(clean_name(b"", b"Game (USA) [!]"), b"Game");
+        assert_eq!(clean_name(b"", b"Game (USA) [!].zip"), b"Gamezip");
+        assert_eq!(clean_name(b"My Game.zip", b"ignored"), b"MyGamezip");
+        assert_eq!(
+            search_url(b"", b"Pac Man (World)"),
+            b"https://adb.arcadeitalia.net/service_scraper.php?ajax=query_mame&lang=en&use_parent=1&game_name=PacMan"
+        );
+        assert_eq!(
+            String::from_utf8(search_url(b"a b/c", b"")).unwrap(),
+            "https://adb.arcadeitalia.net/service_scraper.php?ajax=query_mame&lang=en&use_parent=1&game_name=ab%2Fc"
+        );
     }
 }

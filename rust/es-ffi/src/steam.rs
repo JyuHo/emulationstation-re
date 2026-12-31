@@ -3,11 +3,12 @@
 use crate::list::List;
 use crate::text::{sink, Append, Text};
 use es_utils::steam::{
-    app_id, artwork_urls, is_same_title, items_request, language, result_fields, result_video,
-    search, ResultGame,
+    app_id, artwork_urls, is_launcher, is_same_title, items_request, items_url, language,
+    launcher_app_id, query, result_fields, result_video, search, search_count, search_url,
+    ResultGame, MAX_LAUNCHER_SIZE, REQUEST_OPTIONS,
 };
 use es_utils::steam_game::games;
-use es_utils::steam_grid::{self, Kind};
+use es_utils::steam_grid::{self, ImageStep, Kind, Lookup, ProbeStep, WantedSettings};
 use std::ffi::c_void;
 
 /// # Safety
@@ -311,4 +312,228 @@ pub unsafe extern "C" fn es_steam_result_video(
             )
         }
     }
+}
+
+/// # Safety
+/// The text is valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_steam_launcher_supported(extension: Text) -> bool {
+    // SAFETY: guaranteed by the caller
+    is_launcher(unsafe { extension.get() })
+}
+
+#[no_mangle]
+pub extern "C" fn es_steam_launcher_max_size() -> u64 {
+    MAX_LAUNCHER_SIZE
+}
+
+/// # Safety
+/// The texts are valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_steam_launcher_app_id(
+    extension: Text,
+    stem: Text,
+    content: Text,
+) -> u32 {
+    // SAFETY: guaranteed by the caller
+    unsafe { launcher_app_id(extension.get(), stem.get(), content.get()) }
+}
+
+/// Gives the title to search and the app id, through `out_app_id` and `append`.
+///
+/// # Safety
+/// The texts are valid, `out_app_id` is valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_steam_query(
+    name_override: Text,
+    stem: Text,
+    game_name: Text,
+    app_id: u32,
+    out_app_id: *mut u32,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let query = unsafe { query(name_override.get(), stem.get(), game_name.get(), app_id) };
+    // SAFETY: guaranteed by the caller
+    unsafe {
+        *out_app_id = query.app_id;
+        sink(out, append)(&query.title);
+    }
+}
+
+/// # Safety
+/// The text is valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_steam_search_url(title: Text, out: *mut c_void, append: Append) {
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(&search_url(title.get())) }
+}
+
+/// # Safety
+/// The list and the locale are valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_steam_items_url(
+    ids: List<u32>,
+    locale: Text,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    unsafe {
+        sink(out, append)(&items_url(ids.get(), locale.get()));
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn es_steam_search_count(is_manual: bool) -> usize {
+    search_count(is_manual)
+}
+
+#[repr(C)]
+pub struct StoreRequestOptions {
+    verify_ssl: bool,
+    accept_compressed: bool,
+}
+
+#[no_mangle]
+pub extern "C" fn es_steam_request_options() -> StoreRequestOptions {
+    StoreRequestOptions {
+        verify_ssl: REQUEST_OPTIONS.verify_ssl,
+        accept_compressed: REQUEST_OPTIONS.accept_compressed,
+    }
+}
+
+/// # Safety
+/// The key is valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_steam_grid_available(key: Text) -> bool {
+    // SAFETY: guaranteed by the caller
+    steam_grid::is_available(unsafe { key.get() })
+}
+
+/// # Safety
+/// The texts are valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_steam_grid_wanted(
+    picture: u8,
+    image_source: Text,
+    thumb_source: Text,
+    logo_source: Text,
+    scrape_fanart: bool,
+) -> bool {
+    // SAFETY: guaranteed by the caller
+    let settings = unsafe {
+        WantedSettings {
+            image_source: image_source.get(),
+            thumb_source: thumb_source.get(),
+            logo_source: logo_source.get(),
+            scrape_fanart,
+        }
+    };
+    steam_grid::is_wanted(kind(picture), &settings)
+}
+
+/// # Safety
+/// The key is valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_steam_grid_authorization(key: Text, out: *mut c_void, append: Append) {
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(&steam_grid::authorization(key.get())) }
+}
+
+#[repr(C)]
+pub struct GridRequestOptions {
+    verify_ssl: bool,
+    accept_compressed: bool,
+    quiet_errors: bool,
+}
+
+#[no_mangle]
+pub extern "C" fn es_steam_grid_request_options(is_probe: bool) -> GridRequestOptions {
+    let options = steam_grid::request_options(is_probe);
+    GridRequestOptions {
+        verify_ssl: options.verify_ssl,
+        accept_compressed: options.accept_compressed,
+        quiet_errors: options.quiet_errors,
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn es_steam_grid_probe_step(status: i32) -> ProbeStep {
+    steam_grid::probe_step(status)
+}
+
+#[no_mangle]
+pub extern "C" fn es_steam_grid_image_step(status: i32) -> ImageStep {
+    steam_grid::image_step(status)
+}
+
+#[no_mangle]
+pub extern "C" fn es_steam_grid_lookup(
+    picture: u8,
+    wanted: bool,
+    preferred: bool,
+    store_url: Text,
+) -> Lookup {
+    // SAFETY: `store_url` is only read during the call
+    steam_grid::lookup(kind(picture), wanted, preferred, unsafe { store_url.get() })
+}
+
+/// # Safety
+/// `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_steam_grid_game_url(app_id: u32, out: *mut c_void, append: Append) {
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(steam_grid::game_url(app_id).as_bytes()) }
+}
+
+/// # Safety
+/// The text is valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_steam_grid_search_url(title: Text, out: *mut c_void, append: Append) {
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(&steam_grid::search_url(title.get())) }
+}
+
+/// # Safety
+/// The reference is valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_steam_grid_images_url(
+    picture: u8,
+    reference: Text,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let reference = String::from_utf8_lossy(unsafe { reference.get() });
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(&steam_grid::images_url(kind(picture), &reference)) }
+}
+
+/// # Safety
+/// `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_steam_grid_app_reference(
+    app_id: u32,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    unsafe { sink(out, append)(steam_grid::app_reference(app_id).as_bytes()) }
+}
+
+/// A part of `current_name`.
+///
+/// # Safety
+/// The texts are valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_steam_grid_kept_name(current_name: Text, stem: Text) -> Text {
+    // SAFETY: guaranteed by the caller
+    unsafe { steam_grid::kept_name(current_name.get(), stem.get()).into() }
+}
+
+#[no_mangle]
+pub extern "C" fn es_steam_grid_search_count(is_manual: bool) -> usize {
+    steam_grid::search_count(is_manual)
 }

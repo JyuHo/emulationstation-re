@@ -2,7 +2,7 @@
 
 use crate::text::{sink, Append, Text};
 use es_utils::arcade_db::{
-    check, games, result_media, MediaSettings as ScraperMediaSettings, Problem,
+    check, games, result_media, search_url, MediaSettings as ScraperMediaSettings, Problem,
 };
 use std::ffi::c_void;
 
@@ -113,4 +113,19 @@ pub unsafe extern "C" fn es_arcade_db_result_media(
         // SAFETY: guaranteed by the caller; `add` copies the texts
         unsafe { add(out, id as u8, url[..].into(), format[..].into()) }
     }
+}
+
+/// # Safety
+/// The texts are valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_arcade_db_search_url(
+    name_override: Text,
+    stem: Text,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let (name_override, stem, mut out) =
+        unsafe { (name_override.get(), stem.get(), sink(out, append)) };
+    out(&search_url(name_override, stem));
 }

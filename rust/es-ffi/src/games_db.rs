@@ -1,8 +1,9 @@
 //! What the scraper of `TheGamesDB` reads.
 
-use crate::text::{sink, Append, Text};
+use crate::text::{sink, Append, Text, Texts};
 use es_utils::games_db::{
-    check, games, ids, images, refusal, result_media, Kind, MediaSettings as ScraperMediaSettings,
+    check, dependencies, games, ids, images, images_url, refusal, resource_url, resources_dir,
+    result_fields, result_media, search_request, Kind, MediaSettings as ScraperMediaSettings,
     Names, Problem,
 };
 use std::ffi::c_void;
@@ -212,5 +213,132 @@ pub unsafe extern "C" fn es_games_db_result_media(
     for (id, url) in result_media(&pairs, &settings) {
         // SAFETY: guaranteed by the caller; `add` copies the text
         unsafe { add(out, id as u8, url[..].into()) }
+    }
+}
+
+/// The folder of the cache files, under the cache folder of ES.
+///
+/// # Safety
+/// The text is valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_games_db_resources_dir(cache: Text, out: *mut c_void, append: Append) {
+    // SAFETY: guaranteed by the caller
+    let (cache, mut out) = unsafe { (cache.get(), sink(out, append)) };
+    out(&resources_dir(cache));
+}
+
+/// # Safety
+/// The texts are valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_games_db_resource_url(
+    endpoint: Text,
+    api_key: Text,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let (endpoint, api_key, mut out) =
+        unsafe { (endpoint.get(), api_key.get(), sink(out, append)) };
+    out(&resource_url(endpoint, api_key));
+}
+
+/// # Safety
+/// The text is valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_games_db_images_url(
+    api_key: Text,
+    id: i32,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let (api_key, mut out) = unsafe { (api_key.get(), sink(out, append)) };
+    out(&images_url(api_key, id));
+}
+
+/// Builds the search request and returns whether it is a game by its number. `cleanName` is only used
+/// when `nameOverride` is empty.
+///
+/// # Safety
+/// The texts are valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_games_db_search_request(
+    api_key: Text,
+    name_override: Text,
+    clean_name: Text,
+    platforms: Texts,
+    out: *mut c_void,
+    append: Append,
+) -> bool {
+    // SAFETY: guaranteed by the caller
+    let (api_key, name_override, clean_name, platforms, mut out) = unsafe {
+        (
+            api_key.get(),
+            name_override.get(),
+            clean_name.get(),
+            platforms.get(),
+            sink(out, append),
+        )
+    };
+    let request = search_request(api_key, name_override, clean_name, &platforms);
+    out(&request.url);
+    request.is_by_id
+}
+
+/// Gives the id and the address of the pictures of each game of an answer.
+///
+/// # Safety
+/// The texts are valid, and `add` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_games_db_dependencies(
+    json: Text,
+    api_key: Text,
+    out: *mut c_void,
+    add: unsafe extern "C" fn(out: *mut c_void, id: Text, url: Text),
+) {
+    // SAFETY: guaranteed by the caller
+    let (json, api_key) = unsafe { (json.get(), api_key.get()) };
+    for (id, url) in dependencies(json, api_key) {
+        // SAFETY: guaranteed by the caller; `add` copies the texts
+        unsafe { add(out, id[..].into(), url[..].into()) }
+    }
+}
+
+/// `id` is a MetaDataId. The texts are only valid during the call.
+///
+/// # Safety
+/// The game is valid, and `add` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_games_db_result_fields(
+    game: &Game,
+    out: *mut c_void,
+    add: unsafe extern "C" fn(out: *mut c_void, id: u8, value: Text),
+) {
+    // SAFETY: guaranteed by the caller
+    let (name, description, release_date, developer, publisher, genre, players) = unsafe {
+        (
+            game.name.get(),
+            game.description.get(),
+            game.release_date.get(),
+            game.developer.get(),
+            game.publisher.get(),
+            game.genre.get(),
+            game.players.get(),
+        )
+    };
+    let game = es_utils::games_db::Game {
+        id: game.id,
+        name: name.to_vec(),
+        description: description.to_vec(),
+        release_date: release_date.to_vec(),
+        developer: developer.to_vec(),
+        publisher: publisher.to_vec(),
+        genre: genre.to_vec(),
+        players: String::from_utf8_lossy(players).into_owned(),
+        cover: Vec::new(),
+    };
+    for (id, value) in result_fields(&game) {
+        // SAFETY: guaranteed by the caller; `add` copies the text
+        unsafe { add(out, id as u8, value[..].into()) }
     }
 }

@@ -6,6 +6,7 @@
 #include "guis/GuiMsgBox.h"
 #include "Gamelist.h"
 #include "Log.h"
+#include "utils/RustText.h"
 
 #define GUIICON _U("\uF03E ")
 
@@ -66,7 +67,9 @@ ThreadedScraper::~ThreadedScraper()
 
 std::string ThreadedScraper::formatGameName(FileData* game)
 {
-	return "["+game->getSystemName()+"] " + game->getName();
+	std::string name;
+	es_scraper_game_name(Utils::RustText::view(game->getSystemName()), Utils::RustText::view(game->getName()), &name, Utils::RustText::append);
+	return name;
 }
 
 ScraperThread::ScraperThread(int threadId)
@@ -142,9 +145,7 @@ int ScraperThread::updateState()
 
 void ThreadedScraper::processError(int status, const std::string& statusString)
 {
-	if (status == HttpReq::REQ_430_TOOMANYSCRAPS || status == HttpReq::REQ_430_TOOMANYFAILURES || 
-		status == HttpReq::REQ_426_BLACKLISTED || status == HttpReq::REQ_FILESTREAM_ERROR || status == HttpReq::REQ_426_SERVERMAINTENANCE ||
-		status == HttpReq::REQ_403_BADLOGIN || status == HttpReq::REQ_401_FORBIDDEN)
+	if (es_scraper_fatal_error(status))
 	{
 		mExitCode = ASYNC_ERROR;
 		Window* w = mWindow;
@@ -218,16 +219,12 @@ void ThreadedScraper::run()
 
 void ThreadedScraper::updateUI()
 {
-	int remaining = mTotal + 1 - mSearchQueue.size() - mScraperThreads.size();
-	if (remaining < 0)
-		remaining = 0;
-
-	std::string idx = std::to_string(remaining) + "/" + std::to_string(mTotal);	
-	int percentDone = remaining * 100 / (mTotal + 1);
+	const EsScraperProgress progress = es_scraper_progress(mTotal, mSearchQueue.size(), mScraperThreads.size());
+	std::string idx = std::to_string(progress.current) + "/" + std::to_string(mTotal);
 
 	mWndNotification->updateTitle(GUIICON + _("SCRAPING") + " " + idx);
 	mWndNotification->updateText(mCurrentGame);
-	mWndNotification->updatePercent(percentDone);
+	mWndNotification->updatePercent(progress.percent);
 }
 
 void ThreadedScraper::acceptResult(ScraperThread& thread)
@@ -273,8 +270,7 @@ void ThreadedScraper::start(Window* window, const std::queue<ScraperSearchParams
 		return;
 	}
 
-	if (threadCount == 0)
-		threadCount = 1;
+	threadCount = es_scraper_thread_count(threadCount);
 
 	ThreadedScraper::mInstance = new ThreadedScraper(window, searches, threadCount);
 

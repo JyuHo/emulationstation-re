@@ -8,6 +8,112 @@ use crate::uri::Uri;
 use crate::xml::{Document, Node};
 use std::collections::BTreeSet;
 
+/// The address of the API of ScreenScraper.
+pub const API_BASE: &str = "https://api.screenscraper.fr/api2";
+
+fn url_encode(value: &[u8]) -> Vec<u8> {
+    let mut out = Vec::new();
+    crate::http::encode(value, |piece| out.extend_from_slice(piece));
+    out
+}
+
+fn account_url(user: &[u8], password: &[u8]) -> Vec<u8> {
+    if user.is_empty() || password.is_empty() {
+        return Vec::new();
+    }
+    let mut out = b"&ssid=".to_vec();
+    out.extend(url_encode(user));
+    out.extend(b"&sspassword=");
+    out.extend(url_encode(password));
+    out
+}
+
+/// The request that searches a game, or that looks for a game by its name.
+pub fn game_search_url(
+    dev_login: &[u8],
+    soft_name: &[u8],
+    game_name: &[u8],
+    is_search: bool,
+    user: &[u8],
+    password: &[u8],
+) -> Vec<u8> {
+    let mut url = API_BASE.as_bytes().to_vec();
+    url.extend(if is_search {
+        b"/jeuRecherche.php?".as_slice()
+    } else {
+        b"/jeuInfos.php?".as_slice()
+    });
+    url.extend(dev_login);
+    url.extend(b"&softname=");
+    url.extend(url_encode(soft_name));
+    url.extend(b"&output=xml");
+    url.extend(if is_search {
+        b"&recherche=".as_slice()
+    } else {
+        b"&romnom=".as_slice()
+    });
+    url.extend(url_encode(game_name));
+    url.extend(account_url(user, password));
+    url
+}
+
+/// The request for the quotas of the account.
+pub fn user_info_url(dev_login: &[u8], soft_name: &[u8], user: &[u8], password: &[u8]) -> Vec<u8> {
+    let mut url = API_BASE.as_bytes().to_vec();
+    url.extend(b"/ssuserInfos.php?");
+    url.extend(dev_login);
+    url.extend(b"&softname=");
+    url.extend(url_encode(soft_name));
+    url.extend(b"&output=xml");
+    url.extend(account_url(user, password));
+    url
+}
+
+/// The named typed for a manual search: underscores and dashes become spaces.
+pub fn search_name(name: &[u8]) -> Vec<u8> {
+    let mut first = Vec::with_capacity(name.len());
+    replace(name, b"_", b" ", |piece| first.extend_from_slice(piece));
+    let mut second = Vec::with_capacity(first.len());
+    replace(&first, b"-", b" ", |piece| second.extend_from_slice(piece));
+    second
+}
+
+/// Whether the MD5 stored with the game is used instead of hashing the file.
+pub fn uses_stored_md5(length: u64) -> bool {
+    length > 1024 * 1024
+}
+
+/// Whether the file is small enough to be hashed.
+pub fn hashes_file(length: u64) -> bool {
+    length > 0 && length <= 131072 * 1024
+}
+
+/// The md5 and crc parameters of a search. Empty when there is no MD5.
+pub fn hash_query(md5: &[u8], crc: &[u8]) -> Vec<u8> {
+    if md5.is_empty() {
+        return Vec::new();
+    }
+    let mut out = b"&md5=".to_vec();
+    out.extend(crate::case::upper(md5));
+    if !crc.is_empty() {
+        out.extend(b"&crc=");
+        out.extend(crate::case::upper(crc));
+    }
+    out
+}
+
+/// The size of the file, in bytes.
+pub fn romtaille_suffix(length: u64) -> Vec<u8> {
+    format!("&romtaille={length}").into_bytes()
+}
+
+/// The number of a platform at ScreenScraper.
+pub fn platform_suffix(platform_id: u16) -> Vec<u8> {
+    let mut out = b"&systemeid=".to_vec();
+    out.extend(url_encode(platform_id.to_string().as_bytes()));
+    out
+}
+
 /// The genre of the games that are not for children, in `genres.xml`
 const ADULT: i32 = 413;
 
@@ -636,5 +742,45 @@ mod tests {
         ));
         assert_eq!(games(b"<Data/>", &search), Ok(Vec::new()));
         assert_eq!((thread_count(XML), thread_count(b"")), (4, 0));
+    }
+
+    #[test]
+    fn requests_with_the_account() {
+        assert_eq!(
+            game_search_url(b"devid=d&devpassword=p", b"ES 1", b"Game (USA)", false, b"", b""),
+            b"https://api.screenscraper.fr/api2/jeuInfos.php?devid=d&devpassword=p&softname=ES%201&output=xml&romnom=Game%20%28USA%29"
+        );
+        assert_eq!(
+            game_search_url(b"dev", b"ES 1", b"a b", true, b"u", b"pa ss"),
+            b"https://api.screenscraper.fr/api2/jeuRecherche.php?dev&softname=ES%201&output=xml&recherche=a%20b&ssid=u&sspassword=pa%20ss"
+        );
+        assert_eq!(
+            game_search_url(b"dev", b"s", b"g", false, b"u", b""),
+            b"https://api.screenscraper.fr/api2/jeuInfos.php?dev&softname=s&output=xml&romnom=g"
+        );
+        assert_eq!(
+            user_info_url(b"dev", b"ES 1", b"", b""),
+            b"https://api.screenscraper.fr/api2/ssuserInfos.php?dev&softname=ES%201&output=xml"
+        );
+        assert_eq!(
+            user_info_url(b"dev", b"s", b"u", b"p"),
+            b"https://api.screenscraper.fr/api2/ssuserInfos.php?dev&softname=s&output=xml&ssid=u&sspassword=p"
+        );
+    }
+
+    #[test]
+    fn search_parameters() {
+        assert_eq!(search_name(b"a_b-c"), b"a b c");
+        assert!(uses_stored_md5(1024 * 1024 + 1));
+        assert!(!uses_stored_md5(1024 * 1024));
+        assert!(hashes_file(1));
+        assert!(hashes_file(131072 * 1024));
+        assert!(!hashes_file(0));
+        assert!(!hashes_file(131072 * 1024 + 1));
+        assert_eq!(hash_query(b"", b"crc"), b"");
+        assert_eq!(hash_query(b"abc", b""), b"&md5=ABC");
+        assert_eq!(hash_query(b"abc", b"de"), b"&md5=ABC&crc=DE");
+        assert_eq!(romtaille_suffix(12), b"&romtaille=12");
+        assert_eq!(platform_suffix(75), b"&systemeid=75");
     }
 }

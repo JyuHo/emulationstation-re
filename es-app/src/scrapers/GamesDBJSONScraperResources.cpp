@@ -4,11 +4,16 @@
 
 #include "Log.h"
 #include "Paths.h"
+#include "es_rust.h"
+#include "utils/RustText.h"
 #include "scrapers/ScraperKeys.h"
 #include "utils/FileSystemUtil.h"
 
 #include <chrono>
 #include <thread>
+
+using Utils::RustText::append;
+using Utils::RustText::view;
 
 namespace
 {
@@ -18,7 +23,9 @@ namespace
 
 	std::string resourcesDir()
 	{
-		return Utils::FileSystem::getGenericPath(Paths::getCachePath() + "/scrapers");
+		std::string dir;
+		es_games_db_resources_dir(view(Paths::getCachePath()), &dir, append);
+		return dir;
 	}
 }   // namespace
 
@@ -34,7 +41,11 @@ void TheGamesDBJSONRequestResources::prepare()
 
 	for (Resource& resource : mResources)
 		if (!loadFile(resource) && !resource.request)
-			resource.request = std::make_unique<HttpReq>("https://api.thegamesdb.net/v1" + resource.endpoint + "?apikey=" + HttpReq::urlEncode(getApiKey()));
+		{
+			std::string url;
+			es_games_db_resource_url(view(resource.endpoint), view(getApiKey()), &url, append);
+			resource.request = std::make_unique<HttpReq>(url);
+		}
 }
 
 void TheGamesDBJSONRequestResources::ensureResources()

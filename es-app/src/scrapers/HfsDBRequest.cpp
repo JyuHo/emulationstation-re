@@ -8,6 +8,8 @@
 
 #include "Log.h"
 #include "LocaleES.h"
+#include "es_rust.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 
 #include <string>
@@ -40,18 +42,15 @@ bool HfsDBRequest::process(const std::string& response, std::vector<ScraperSearc
 		return true;
 	}
 
-	std::string language = EsLocale::language();
-	const auto divider = language.find('_');
-	if (language.empty())
-		language = "en";
-	else if (divider != std::string::npos)
-		language = Utils::String::toLower(language.substr(0, divider));
+	std::string language;
+	es_hfs_db_language(Utils::RustText::view(EsLocale::language()), &language, Utils::RustText::append);
+	const bool stopsAfterFirst = es_hfs_db_stops_after_first(Utils::RustText::view(mUrl));
 
 	for (const HfsDB::Game& game : HfsDB::parseGames(response, language))
 	{
 		HfsDBDetail::processGame(game, results, mIsArcade);
 
-		if (mUrl.find("medias__description=") != std::string::npos)
+		if (stopsAfterFirst)
 			break;
 	}
 

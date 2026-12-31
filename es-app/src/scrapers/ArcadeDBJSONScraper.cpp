@@ -28,28 +28,11 @@ using namespace PlatformIds;
 void ArcadeDBScraper::generateRequests(const ScraperSearchParams& params,
 	std::queue<std::unique_ptr<ScraperRequest>>& requests, std::vector<ScraperSearchResult>& results)
 {
-	std::string path = "https://adb.arcadeitalia.net";
-
-	std::string cleanName = params.nameOverride;
-	if (!cleanName.empty())
-	{
-		cleanName = Utils::String::replace(cleanName, " ", "");
-		cleanName = Utils::String::replace(cleanName, ".", "");
-
-		path += "/service_scraper.php?ajax=query_mame&lang=en&use_parent=1&game_name=" + HttpReq::urlEncode(cleanName);
-	}
-	else
-	{
-		cleanName = Utils::String::removeParenthesis(Utils::FileSystem::getStem(params.game->getPath()));
-		cleanName = Utils::String::replace(cleanName, " ", "");
-		cleanName = Utils::String::replace(cleanName, ".", "");
-
-		path += "/service_scraper.php?ajax=query_mame&lang=en&use_parent=1&game_name=" + HttpReq::urlEncode(cleanName);
-	}
-
+	const std::string stem = params.nameOverride.empty() ? Utils::FileSystem::getStem(params.game->getPath()) : "";
+	std::string path;
+	es_arcade_db_search_url(view(params.nameOverride), view(stem), &path, Utils::RustText::append);
 	requests.push(std::unique_ptr<ScraperRequest>(new ArcadeDBJSONRequest(results, path, params.isManualScrape)));
 }
-
 bool ArcadeDBScraper::isSupportedPlatform(SystemData* system)
 {
 	if (system && system->getName() == "teknoparrot")

@@ -4,8 +4,10 @@
 
 #include "FileData.h"
 #include "LocaleES.h"
+#include "es_rust.h"
 #include "scrapers/SteamScraperCommon.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 
 #include <stdexcept>
 
@@ -13,8 +15,27 @@ using SteamGridDB::Kind;
 
 namespace
 {
-	const size_t MAX_MANUAL_RESULTS = 5;   // each one costs up to three requests
-}
+	std::string gameUrl(uint32_t appId)
+	{
+		std::string url;
+		es_steam_grid_game_url(appId, &url, Utils::RustText::append);
+		return url;
+	}
+
+	std::string searchUrl(const std::string& title)
+	{
+		std::string url;
+		es_steam_grid_search_url(Utils::RustText::view(title), &url, Utils::RustText::append);
+		return url;
+	}
+
+	std::string appReference(uint32_t appId)
+	{
+		std::string reference;
+		es_steam_grid_app_reference(appId, &reference, Utils::RustText::append);
+		return reference;
+	}
+}   // namespace
 
 const std::set<Scraper::ScraperMediaSource>& SteamGridDBScraper::getSupportedMedias()
 {
@@ -56,14 +77,14 @@ void SteamGridDBScraper::generateRequests(const ScraperSearchParams& params,
 }
 
 SteamGridDBRequest::SteamGridDBRequest(std::vector<ScraperSearchResult>& resultsWrite, const ScraperSearchParams& params, uint32_t appId, HttpReqOptions* options)
-    : ScraperHttpRequest(resultsWrite, SteamGridDBArtwork::API_URL + "games/steam/" + std::to_string(appId), options, params.isManualScrape),
+    : ScraperHttpRequest(resultsWrite, gameUrl(appId), options, params.isManualScrape),
       mParams(params),
-      mAppReference("steam/" + std::to_string(appId))
+      mAppReference(appReference(appId))
 {
 }
 
 SteamGridDBRequest::SteamGridDBRequest(std::vector<ScraperSearchResult>& resultsWrite, const ScraperSearchParams& params, const std::string& title, HttpReqOptions* options)
-    : ScraperHttpRequest(resultsWrite, SteamGridDBArtwork::API_URL + "search/autocomplete/" + HttpReq::urlEncode(title), options, params.isManualScrape),
+    : ScraperHttpRequest(resultsWrite, searchUrl(title), options, params.isManualScrape),
       mParams(params),
       mTitle(title)
 {
@@ -72,7 +93,7 @@ SteamGridDBRequest::SteamGridDBRequest(std::vector<ScraperSearchResult>& results
 bool SteamGridDBRequest::process(const std::string& response, std::vector<ScraperSearchResult>& /*results*/)
 {
 	if (mAppReference.empty())
-		mGames = SteamGridDB::parseSearch(response, mTitle, mParams.isManualScrape, mParams.isManualScrape ? MAX_MANUAL_RESULTS : 1);
+		mGames = SteamGridDB::parseSearch(response, mTitle, mParams.isManualScrape, es_steam_grid_search_count(mParams.isManualScrape));
 	else
 		mGames.push_back({ mAppReference, SteamGridDB::parseGameName(response) });
 
@@ -107,7 +128,8 @@ void SteamGridDBRequest::update()
 void SteamGridDBRequest::addResults()
 {
 	const std::string currentName = mParams.game->getMetadata(MetaDataId::Name);
-	const bool hasName = !currentName.empty() && currentName != Utils::FileSystem::getStem(mParams.game->getPath());
+	const std::string keptName = Utils::RustText::text(es_steam_grid_kept_name(Utils::RustText::view(currentName), Utils::RustText::view(Utils::FileSystem::getStem(mParams.game->getPath()))));
+	const bool hasName = !keptName.empty();
 
 	for (size_t i = 0; i < mGames.size(); ++i)
 	{
