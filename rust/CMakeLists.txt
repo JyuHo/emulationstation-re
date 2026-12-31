@@ -2010,6 +2010,13 @@ if(ES_TESTS)
     target_compile_options(es-rust-screensaver-parity-tests PRIVATE -ffp-contract=off)
     add_test(NAME es-rust-screensaver-parity-tests COMMAND es-rust-screensaver-parity-tests)
 
+    add_executable(es-rust-core-components-a-parity-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/core_components_a_parity_tests.cpp)
+    target_include_directories(es-rust-core-components-a-parity-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+    target_link_libraries(es-rust-core-components-a-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-core-components-a-parity-tests COMMAND es-rust-core-components-a-parity-tests)
+
     add_executable(es-rust-core-socle-parity-tests
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/core_socle_parity_tests.cpp)
     target_include_directories(es-rust-core-socle-parity-tests PRIVATE
