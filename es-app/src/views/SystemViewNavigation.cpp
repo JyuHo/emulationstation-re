@@ -35,6 +35,8 @@
 #include "BindingManager.h"
 #include "guis/GuiRetroAchievements.h"
 #include "components/CarouselComponent.h"
+#include "utils/RustText.h"
+#include "es_rust_ui_views.h"
 
 void SystemView::showQuickSearch()
 {
@@ -70,86 +72,89 @@ void SystemView::showNetplay()
 		mWindow->pushGui(new GuiNetPlay(mWindow));
 }
 
+namespace
+{
+	struct BarRow
+	{
+		std::string label;
+		std::string description;
+		int idx;
+		bool selected;
+	};
+
+	void addBarRow(void* out, const EsBarEntry* entry) noexcept
+	{
+		auto* rows = static_cast<std::vector<BarRow>*>(out);
+		rows->push_back({ Utils::RustText::text(entry->label), Utils::RustText::text(entry->description), entry->index, entry->selected });
+	}
+}   // namespace
+
 bool SystemView::showNavigationBar()
 {
-	if (!SystemData::IsManufacturerSupported)
-		return false;
-
 	auto grid = mCarousel.asGrid();
-	if (grid && !grid->getGroupBy().empty())
+	const bool hasGroups = grid && !grid->getGroupBy().empty();
+	const std::string sortMode = Settings::getInstance()->getString("SortSystems");
+	const EsBarKind kind = es_systems_bar_kind(Utils::RustText::view(sortMode), SystemData::IsManufacturerSupported, hasGroups);
+	if (kind == EsBarKind::None)
 		return false;
 
-	auto sortMode = Settings::getInstance()->getString("SortSystems");
-	if (sortMode == "alpha")
+	std::string title;
+	switch (kind)
 	{
-		showNavigationBar(_("GO TO LETTER"), [](SystemData* meta)
-		    { if (meta->isCollection()) return _("COLLECTIONS"); return Utils::String::toUpper(meta->getSystemMetadata().fullName.substr(0, 1)); });
-		return true;
-	}
-	else if (sortMode == "manufacturer" || sortMode == "subgroup")
-	{
-		showNavigationBar(_("GO TO MANUFACTURER"), [](SystemData* meta)
-		    { return meta->getSystemMetadata().manufacturer; });
-		return true;
-	}
-	else if (sortMode == "hardware" || sortMode == "hardware-year")
-	{
-		showNavigationBar(_("GO TO HARDWARE"), [](SystemData* meta)
-		    { return meta->getSystemMetadata().hardwareType; });
-		return true;
-	}
-	else if (sortMode == "releaseDate")
-	{
-		showNavigationBar(_("GO TO DECADE"), [](SystemData* meta)
-		    { if (meta->getSystemMetadata().releaseYear == 0) return _("Unknown"); return std::to_string((meta->getSystemMetadata().releaseYear / 10) * 10) + "'s"; });
-		return true;
+	case EsBarKind::Letter:
+		title = _("GO TO LETTER");
+		break;
+	case EsBarKind::Manufacturer:
+		title = _("GO TO MANUFACTURER");
+		break;
+	case EsBarKind::Hardware:
+		title = _("GO TO HARDWARE");
+		break;
+	case EsBarKind::Decade:
+		title = _("GO TO DECADE");
+		break;
+	case EsBarKind::None:
+		return false;
 	}
 
-	return false;
-}
-
-void SystemView::showNavigationBar(const std::string& title, const std::function<std::string(SystemData* system)>& selector)
-{
 	mCarousel.stopScrolling();
 
 	int mCursor = mCarousel.getCursorIndex();
 
 	GuiSettings* gs = new GuiSettings(mWindow, title, "-----", nullptr, false, false);
 
-	int idx = 0;
-	std::string sel = selector(getSelected());
-
-	std::string man = "*-*";
-	for (int i = 0; i < (int)SystemData::sSystemVector.size(); i++)
+	std::vector<EsBarSystem> systems;
+	systems.reserve(SystemData::sSystemVector.size());
+	SystemData* selectedSystem = getSelected();
+	int selected = -1;
+	for (size_t i = 0; i < SystemData::sSystemVector.size(); i++)
 	{
-		auto system = SystemData::sSystemVector[i];
-		if (!system->isVisible())
-			continue;
+		SystemData* system = SystemData::sSystemVector[i];
+		const auto& metadata = system->getSystemMetadata();
+		systems.push_back({ system->isVisible(), system->isCollection(), Utils::RustText::view(system->getFullName()),
+		    Utils::RustText::view(metadata.manufacturer), Utils::RustText::view(metadata.hardwareType), metadata.releaseYear });
+		if (system == selectedSystem)
+			selected = (int)i;
+	}
 
-		auto mf = selector(system);
-		if (man != mf)
-		{
-			std::vector<std::string> names;
-			for (auto sy : SystemData::sSystemVector)
-				if (sy->isVisible() && selector(sy) == mf)
-					names.push_back(sy->getFullName());
+	std::vector<BarRow> rows;
+	es_systems_bar_entries(kind, { systems.data(), systems.size() }, selected, Utils::RustText::view(_("COLLECTIONS")), Utils::RustText::view(_("Unknown")),
+	    &rows, addBarRow);
 
-			gs->getMenu().addWithDescription(mf, Utils::String::join(names, ", "), nullptr, [this, mCursor, gs, idx]
-			    {
-				    mCarousel.moveSelectionBy(idx - mCursor);
-				    mCarousel.moveSelectionBy(0);
+	for (const BarRow& row : rows)
+	{
+		const int idx = row.idx;
+		gs->getMenu().addWithDescription(row.label, row.description, nullptr, [this, mCursor, gs, idx]
+		    {
+			    mCarousel.moveSelectionBy(idx - mCursor);
+			    mCarousel.moveSelectionBy(0);
 
-				    auto pthis = this;
+			    auto pthis = this;
 
-				    delete gs;
+			    delete gs;
 
-				    es_systems_forget(pthis->mStage.get());
-				    pthis->onCursorChanged(CURSOR_STOPPED); }, "", sel == mf);
-
-			man = mf;
-		}
-
-		idx++;
+			    es_systems_forget(pthis->mStage.get());
+			    pthis->onCursorChanged(CURSOR_STOPPED); }, "", row.selected);
 	}
 
 	float w = Math::min(Renderer::getScreenWidth() * 0.5, ThemeData::getMenuTheme()->Text.font->sizeText("S").x() * 31.0f);
@@ -162,6 +167,7 @@ void SystemView::showNavigationBar(const std::string& title, const std::function
 	    Vector2f(0, 0), AnimateFlags::OPACITY | AnimateFlags::POSITION);
 
 	mWindow->pushGui(gs);
+	return true;
 }
 
 bool SystemView::hitTest(int x, int y, Transform4x4f& parentTransform, std::vector<GuiComponent*>* pResult)
@@ -207,51 +213,31 @@ bool SystemView::onMouseWheel(int delta)
 
 bool SystemView::onAction(const std::string& action)
 {
-	if (action == "netplay")
+	switch (es_systems_named_action(Utils::RustText::view(action)))
 	{
+	case EsSystemsNavAction::Netplay:
 		showNetplay();
 		return true;
-	}
-
-	if (action == "navigationbar" || action == "back")
-	{
+	case EsSystemsNavAction::NavigationBar:
 		showNavigationBar();
 		return true;
-	}
-
-	if (action == "search")
-	{
+	case EsSystemsNavAction::Search:
 		showQuickSearch();
 		return true;
-	}
-
-	if (action == "launch" || action == "open")
-	{
+	case EsSystemsNavAction::Launch:
 		mCarousel.stopScrolling();
 		ViewController::get()->goToGameList(getSelected());
 		return true;
-	}
-
-	if (action == "random")
-	{
+	case EsSystemsNavAction::Random:
 		mCarousel.setCursor(SystemData::getRandomSystem());
 		return true;
-	}
-
-	if (action == "prev")
-	{
+	case EsSystemsNavAction::Previous:
 		mCarousel.moveSelectionBy(-1);
 		return true;
-	}
-
-	if (action == "next")
-	{
+	case EsSystemsNavAction::Next:
 		mCarousel.moveSelectionBy(1);
 		return true;
-	}
-
-	if (action == "cheevos")
-	{
+	case EsSystemsNavAction::Achievements:
 		if (SystemConf::getInstance()->getBool("global.retroachievements") && !Settings::getInstance()->getBool("RetroachievementsMenuitem") && SystemConf::getInstance()->get("global.retroachievements.username") != "")
 		{
 			if (ApiSystem::getInstance()->getIpAddress() == "NOT CONNECTED")
@@ -259,9 +245,9 @@ bool SystemView::onAction(const std::string& action)
 			else
 				GuiRetroAchievements::show(mWindow);
 		}
-
 		return true;
+	case EsSystemsNavAction::None:
+		return false;
 	}
-
 	return false;
 }

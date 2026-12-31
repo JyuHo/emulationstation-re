@@ -19,6 +19,8 @@
 #include "components/VideoVlcComponent.h"
 #include "utils/RustTexts.h"
 #include "views/gamelist/GamePictures.h"
+#include "es_rust_ui_views.h"
+#include "views/gamelist/DetailedContainerHosts.h"
 
 #include <algorithm>
 
@@ -29,11 +31,12 @@ Vector3f DetailedContainer::getLaunchTarget(Vector2f* size)
 	Vector3f target(Renderer::getScreenWidth() / 2.0f, Renderer::getScreenHeight() / 2.0f, 0);
 	GuiComponent* media = nullptr;
 
-	if (mVideo != nullptr && mVideo->isVisible())
+	const EsLaunchMedia shown = DetailedContainerHosts::launchMedia(mVideo, mImage, mThumbnail);
+	if (shown == EsLaunchMedia::Video)
 		media = mVideo;
-	else if (mImage != nullptr && mImage->isVisible() && mImage->hasImage())
+	else if (shown == EsLaunchMedia::Image)
 		media = mImage;
-	else if (mThumbnail != nullptr && mThumbnail->isVisible() && mThumbnail->hasImage())
+	else if (shown == EsLaunchMedia::Thumbnail)
 		media = mThumbnail;
 
 	if (media != nullptr)
@@ -74,28 +77,28 @@ void DetailedContainer::createFolderGrid(Vector2f targetSize, std::vector<std::s
 	if (thumbs.size() == 0)
 		return;
 
+	int32_t cells[6][2];
+	const size_t count = es_folder_grid_cells(thumbs.size(), cells);
+	if (count == 0)
+		return;
+
 	auto gridSize = Vector2i(3, 2);
 	mFolderView = new ComponentGrid(mWindow, gridSize);
 
-	auto sz = Vector2f(targetSize.x() / (float)gridSize.x(), targetSize.y() / (float)gridSize.y());
+	const float target[2] = { targetSize.x(), targetSize.y() };
+	float cell[2];
+	es_folder_grid_cell_size(target, cell);
+	const auto sz = Vector2f(cell[0], cell[1]);
 
-	int idx = 0;
-	for (int x = 0; x < gridSize.x(); x++)
+	for (size_t idx = 0; idx < count; idx++)
 	{
-		for (int y = 0; y < gridSize.y(); y++)
-		{
-			if (idx >= (int)thumbs.size())
-				break;
-
-			auto image = std::make_shared<ImageComponent>(mWindow);
-			image->setMaxSize(sz);
-			image->setOrigin(0.5f, 0.5f);   // in the middle of its cell: wide and high pictures do not fill it
-			image->setIsLinear(true);
-			image->setImage(thumbs[idx]);
-			image->setPadding(Vector4f(GRIDPADDING, GRIDPADDING, GRIDPADDING, GRIDPADDING));
-			mFolderView->setEntry(image, Vector2i(x, y), false, false);
-			idx++;
-		}
+		auto image = std::make_shared<ImageComponent>(mWindow);
+		image->setMaxSize(sz);
+		image->setOrigin(0.5f, 0.5f);   // in the middle of its cell: wide and high pictures do not fill it
+		image->setIsLinear(true);
+		image->setImage(thumbs[idx]);
+		image->setPadding(Vector4f(GRIDPADDING, GRIDPADDING, GRIDPADDING, GRIDPADDING));
+		mFolderView->setEntry(image, Vector2i(cells[idx][0], cells[idx][1]), false, false);
 	}
 
 	mFolderView->setSize(targetSize);
@@ -165,30 +168,33 @@ void DetailedContainer::showFolderPictures(const std::vector<FileData*>& games)
 		if (!child->getThumbnailPath().empty())
 			thumbs.push_back(child->getThumbnailPath());
 
-	const bool usesVideo = mVideo != nullptr && mVideo->showSnapshots();
-	if (usesVideo)
+	const EsFolderPicturePlan plan = DetailedContainerHosts::folderPictures(mVideo != nullptr,
+	    mVideo != nullptr && mVideo->showSnapshots(), !thumbs.empty(), mViewType == DetailedContainerType::VideoView,
+	    mThumbnail != nullptr, mThumbnail != nullptr && mThumbnail->hasImage());
+	if (plan.usesVideo)
 	{
 		mVideo->setImage(":/blank.png");
 		mVideo->setVideo("");
 
-		createFolderGrid(mVideo->getTargetSize(), thumbs);
-		if (mFolderView)
+		if (plan.videoGrid)
+		{
+			createFolderGrid(mVideo->getTargetSize(), thumbs);
 			mVideo->addChild(mFolderView);
-		else
+		}
+		else if (plan.videoBeforePicture)
 			mVideo->setImage(GamePictures::beforeVideo(game, mVideo->getSnapshotSource()));
 	}
 
-	if (mThumbnail != nullptr && !mThumbnail->hasImage())
+	if (plan.setThumbnail)
 		mThumbnail->setImage(game->getThumbnailPath(), false, mThumbnail->getMaxSizeInfo());
 
 	if (mImage == nullptr || mImage->hasImage())
 		return;
 
-	const bool isBesideThumbnail = mViewType == DetailedContainerType::VideoView && mThumbnail != nullptr;
-	if (usesVideo || isBesideThumbnail)
+	if (plan.setImageMain)
 		mImage->setImage(mainPicture(game), false, mImage->getMaxSizeInfo());
 
-	if (!usesVideo && !mImage->hasImage())
+	if (!plan.usesVideo && !mImage->hasImage())
 	{
 		mImage->setImage(":/blank.png");
 		createFolderGrid(mImage->getSize(), thumbs);

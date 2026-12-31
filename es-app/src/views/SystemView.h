@@ -102,8 +102,7 @@ private:
 	int		 moveCursorFast(bool forward = true);
 
 	void	 showNetplay();
-	bool	 showNavigationBar();
-	void	 showNavigationBar(const std::string& title, const std::function<std::string(SystemData* system)>& selector);
+	bool showNavigationBar();
 
 	void	 populate();
 	CarouselComponent* newCarousel();

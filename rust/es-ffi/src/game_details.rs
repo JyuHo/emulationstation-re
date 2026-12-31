@@ -129,3 +129,73 @@ pub unsafe extern "C" fn es_game_label_places(
 pub extern "C" fn es_game_value_width(screen: &[f32; 2], label_width: f32) -> f32 {
     game_details::value_width(*screen, label_width)
 }
+
+/// `EsFolderPictureFlags` of `es_rust_ui_views.h`.
+#[repr(C)]
+pub struct FolderPictureFlags {
+    has_video: bool,
+    video_shows_snapshots: bool,
+    has_thumbs: bool,
+    is_video_view: bool,
+    has_thumbnail: bool,
+    thumbnail_has_image: bool,
+}
+
+/// `EsFolderPicturePlan` of `es_rust_ui_views.h`.
+#[repr(C)]
+pub struct FolderPicturePlan {
+    uses_video: bool,
+    video_grid: bool,
+    video_before_picture: bool,
+    set_thumbnail: bool,
+    set_image_main: bool,
+}
+
+#[no_mangle]
+pub extern "C" fn es_folder_picture_plan(flags: &FolderPictureFlags) -> FolderPicturePlan {
+    let plan = game_details::folder_pictures(&game_details::FolderPictureFlags {
+        has_video: flags.has_video,
+        video_shows_snapshots: flags.video_shows_snapshots,
+        has_thumbs: flags.has_thumbs,
+        is_video_view: flags.is_video_view,
+        has_thumbnail: flags.has_thumbnail,
+        thumbnail_has_image: flags.thumbnail_has_image,
+    });
+    FolderPicturePlan {
+        uses_video: plan.uses_video,
+        video_grid: plan.video_grid,
+        video_before_picture: plan.video_before_picture,
+        set_thumbnail: plan.set_thumbnail,
+        set_image_main: plan.set_image_main,
+    }
+}
+
+/// Gives the cells of the grid of the pictures of a folder, in their order, and returns their number (at most 6).
+///
+/// # Safety
+/// `cells` has room for 6 cells.
+#[no_mangle]
+pub unsafe extern "C" fn es_folder_grid_cells(count: usize, cells: *mut [i32; 2]) -> usize {
+    let found = game_details::folder_grid_cells(count);
+    // SAFETY: guaranteed by the caller, there are never more than 6
+    unsafe { std::ptr::copy_nonoverlapping(found.as_ptr(), cells, found.len()) };
+    found.len()
+}
+
+/// Gives the size of a cell of the grid of the pictures of a folder.
+///
+/// # Safety
+/// `target` and `size` have two numbers.
+#[no_mangle]
+pub unsafe extern "C" fn es_folder_grid_cell_size(target: &[f32; 2], size: &mut [f32; 2]) {
+    *size = game_details::folder_grid_cell_size(*target);
+}
+
+#[no_mangle]
+pub extern "C" fn es_game_launch_media(
+    video: bool,
+    image: bool,
+    thumbnail: bool,
+) -> game_details::LaunchMedia {
+    game_details::launch_media(video, image, thumbnail)
+}

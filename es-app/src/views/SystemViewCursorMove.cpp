@@ -34,6 +34,8 @@
 #include "components/CarouselComponent.h"
 #include "utils/RustText.h"
 #include "es_rust.h"
+#include "es_rust_ui_views.h"
+#include "views/SystemViewHosts.h"
 
 void SystemView::onCursorChanged(const CursorState& state)
 {
@@ -121,13 +123,7 @@ void SystemView::hideOtherExtras()
 
 std::string SystemView::informationText()
 {
-	SystemData* system = getSelected();
-	if (!system->isGameSystem() && !system->isGroupSystem())
-		return _("CONFIGURATION");
-
-	const unsigned int gameCount = system->getGameCountInfo()->visibleGames;
-	if (mSystemInfoCountOnly)
-		return std::to_string(gameCount);
+	const EsSystemsInfo info = SystemViewHosts::information(getSelected(), mSystemInfoCountOnly);
 
 	const auto countOf = [](const char* text, int count)
 	{
@@ -135,12 +131,18 @@ std::string SystemView::informationText()
 		snprintf(buffer, sizeof(buffer), text, count);
 		return std::string(buffer);
 	};
-	if (system == CollectionSystemManager::get()->getCustomCollectionsBundle())
+	switch (info.kind)
 	{
-		const int collectionCount = system->getRootFolder()->getChildCount();
-		return countOf(ngettext("%i COLLECTION", "%i COLLECTIONS", collectionCount), collectionCount);
+	case EsSystemsInfoKind::Configuration:
+		return _("CONFIGURATION");
+	case EsSystemsInfoKind::Count:
+		return std::to_string(info.count);
+	case EsSystemsInfoKind::Collections:
+		return countOf(ngettext("%i COLLECTION", "%i COLLECTIONS", info.count), info.count);
+	case EsSystemsInfoKind::Items:
+		return countOf(ngettext("%i ITEM", "%i ITEMS", info.count), info.count);
+	case EsSystemsInfoKind::Games:
+		return countOf(ngettext("%i GAME", "%i GAMES", info.count), info.count);
 	}
-	if (system->hasPlatformId(PlatformIds::PLATFORM_IGNORE) && !system->isCollection())
-		return countOf(ngettext("%i ITEM", "%i ITEMS", gameCount), gameCount);
-	return countOf(ngettext("%i GAME", "%i GAMES", gameCount), gameCount);
+	return "";
 }

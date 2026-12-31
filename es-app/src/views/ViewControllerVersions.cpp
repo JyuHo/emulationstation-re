@@ -10,6 +10,9 @@
 #include "SaveStateRepository.h"
 #include "SystemData.h"
 #include "Window.h"
+#include "utils/RustText.h"
+#include "es_rust_ui_views.h"
+#include "views/ViewControllerSaveStateHost.h"
 
 void ViewController::onDefaultVersionChanged(FileData* newEntry)
 {
@@ -41,11 +44,9 @@ void ViewController::onDefaultVersionChanged(FileData* newEntry)
 // Save states asked at launch: always (1), or when the game has some (2)
 bool ViewController::askSaveStateAtLaunch(FileData* game, bool force)
 {
-	if (!SaveStateRepository::isEnabled(game))
-		return false;
-
-	std::string mode = game->getCurrentGameSetting("savestates");
-	return force || mode == "1" || (mode == "2" && game->getSourceFileData()->getSystem()->getSaveStateRepository()->hasSaveStates(game));
+	ViewSaveStateHost::SaveStateContext context = { game };
+	const EsSaveStateHost host = ViewSaveStateHost::host(context);
+	return es_view_ask_save_state_at_launch(&host, force);
 }
 
 void ViewController::launchVersion(FileData* version, LaunchGameOptions options, Vector3f center, Vector2f targetSize)
@@ -87,16 +88,23 @@ void ViewController::showVersionSelector(FileData* game, const LaunchGameOptions
 
 bool ViewController::launchGroupVersion(FileData*& game, LaunchGameOptions& options, Vector3f center, Vector2f targetSize)
 {
-	if (options.versionSelected || game == nullptr || !game->hasVersions())
+	if (options.versionSelected || game == nullptr)
 		return false;
 
-	if (game->askVersionAtLaunch())
+	const bool hasVersions = game->hasVersions();
+	const bool askAtLaunch = hasVersions && game->askVersionAtLaunch();
+	switch (es_view_pick_version(false, hasVersions, askAtLaunch))
 	{
+	case EsVersionPick::Selector:
 		showVersionSelector(game, options, center, targetSize);
 		return true;
+	case EsVersionPick::Default:
+		game = game->getDefaultVersion();
+		options.versionSelected = true;
+		return false;
+	case EsVersionPick::Given:
+		return false;
 	}
 
-	game = game->getDefaultVersion();
-	options.versionSelected = true;
 	return false;
 }

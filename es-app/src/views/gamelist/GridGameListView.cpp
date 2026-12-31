@@ -14,6 +14,7 @@
 #include "views/gamelist/GamePictures.h"
 #include "utils/Randomizer.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 
 GridGameListView::GridGameListView(Window* window, FolderData* root, const std::shared_ptr<ThemeData>& theme, std::string themeName, Vector2f gridSize) :
 	ISimpleGameListView(window, root),
@@ -113,12 +114,12 @@ void GridGameListView::setCursor(FileData* cursor)
 
 std::string GridGameListView::getQuickSystemSelectRightButton()
 {
-	return "r2"; //rightshoulder
+	return quickSystemSelectButton(es_game_list_quick_buttons(EsGameListViewKind::Grid, false).right);
 }
 
 std::string GridGameListView::getQuickSystemSelectLeftButton()
 {
-	return "l2"; //leftshoulder
+	return quickSystemSelectButton(es_game_list_quick_buttons(EsGameListViewKind::Grid, false).left);
 }
 
 bool GridGameListView::input(InputConfig* config, Input input)
@@ -163,37 +164,48 @@ void GridGameListView::populateList(const std::vector<FileData*>& files)
 		if (mCursorStack.size() && showParentFolder)
 		{
 			auto top = mCursorStack.top();
+			SystemData* topSystem = top->getSystem();
 
 			std::string imagePath;
-		
+			std::string themeLogo;
+			std::string startPath;
+			std::string childPath;
+			std::string childImage;
+
 			// Find logo image from original system
-			if (mCursorStack.size() == 1 && top->getSystem()->isGroupChildSystem())
+			if (mCursorStack.size() == 1 && topSystem->isGroupChildSystem())
 			{
-				std::string startPath = top->getSystem()->getStartPath();
-				
-				auto parent = top->getSystem()->getParentGroupSystem();
-				
+				startPath = topSystem->getStartPath();
+
+				auto parent = topSystem->getParentGroupSystem();
+
 				auto theme = parent->getTheme();
 				if (theme)
 				{
 					const ThemeData::ThemeElement* logoElem = theme->getElement("system", "logo", "image");
 					if (logoElem && logoElem->has("path"))
-						imagePath = logoElem->get<std::string>("path");
+						themeLogo = logoElem->get<std::string>("path");
 				}
 
-				if (imagePath.empty())
+				if (themeLogo.empty())
 				{
 					for (auto child : parent->getRootFolder()->getChildren())
 					{
 						if (child->getPath() == startPath)
 						{
-							imagePath = child->getMetadata(MetaDataId::Image);
+							childImage = child->getMetadata(MetaDataId::Image);
+							childPath = startPath;
 							break;
 						}
 					}
-				}				
+				}
 			}
-			
+
+			const EsParentFolderChild matching = { Utils::RustText::view(childPath), Utils::RustText::view(childImage) };
+			const EsParentFolderChilds children = childPath.empty() ? EsParentFolderChilds{ nullptr, 0 } : EsParentFolderChilds{ &matching, 1 };
+			es_game_list_parent_folder_image(mCursorStack.size(), topSystem->isGroupChildSystem(), Utils::RustText::view(themeLogo),
+			    Utils::RustText::view(startPath), children, &imagePath, Utils::RustText::append);
+
 			mGrid.add(". .", imagePath, createParentFolderData());
 		}
 
@@ -203,7 +215,7 @@ void GridGameListView::populateList(const std::vector<FileData*>& files)
 			mGrid.add(formatter.getDisplayName(file, file->getType() == FOLDER && Utils::FileSystem::exists(getImagePath(file))), getImagePath(file), file);
 
 		// if we have the ".." PLACEHOLDER, then select the first game instead of the placeholder
-		if (showParentFolder && mCursorStack.size() && mGrid.size() > 1 && mGrid.getCursorIndex() == 0)
+		if (es_game_list_starts_on_parent(showParentFolder, mCursorStack.size() != 0, mGrid.size(), mGrid.getCursorIndex()))
 			mGrid.setCursorIndex(1);
 	}
 	else

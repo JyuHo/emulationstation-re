@@ -1,6 +1,6 @@
 //! The names of the games in the lists, and the jumps by letter.
 
-use crate::text::{sink, Append, Text, Texts};
+use crate::text::{append_to_vec, sink, Append, Text, Texts};
 use es_utils::game_name::{self, Game, Side};
 use es_utils::letters;
 use es_utils::metadata::Metadata;
@@ -114,4 +114,68 @@ pub unsafe extern "C" fn es_letters_after(letters: Texts, name: Text, by: i32) -
     // SAFETY: guaranteed by the caller
     let (letters, name) = unsafe { (letters.get(), name.get()) };
     letters::after(&letters, name, by).map_or(-1, |letter| letter as i32)
+}
+
+/// `EsSystemNameHost` of `es_rust_ui_views.h`.
+#[repr(C)]
+pub struct SystemNameHost {
+    context: *mut c_void,
+    is_game_system: unsafe extern "C" fn(*mut c_void) -> bool,
+    is_collection: unsafe extern "C" fn(*mut c_void) -> bool,
+    collection_show_system_info: unsafe extern "C" fn(*mut c_void) -> bool,
+    folder_view_mode: unsafe extern "C" fn(*mut c_void, *mut c_void, Append),
+}
+
+struct SystemNameCallbacks<'a> {
+    host: &'a SystemNameHost,
+}
+
+// SAFETY of the calls: the functions only use the context and copy the mode during the call.
+impl game_name::SystemNameProbe for SystemNameCallbacks<'_> {
+    fn is_game_system(&self) -> bool {
+        // SAFETY: guaranteed by the caller of the FFI function
+        unsafe { (self.host.is_game_system)(self.host.context) }
+    }
+
+    fn is_collection(&self) -> bool {
+        // SAFETY: guaranteed by the caller of the FFI function
+        unsafe { (self.host.is_collection)(self.host.context) }
+    }
+
+    fn collection_show_system_info(&self) -> bool {
+        // SAFETY: guaranteed by the caller of the FFI function
+        unsafe { (self.host.collection_show_system_info)(self.host.context) }
+    }
+
+    fn folder_view_mode(&self) -> Vec<u8> {
+        let mut out: Vec<u8> = Vec::new();
+        // SAFETY: the callback appends into `out` during the call
+        unsafe {
+            (self.host.folder_view_mode)(
+                self.host.context,
+                std::ptr::from_mut(&mut out).cast(),
+                append_to_vec,
+            )
+        };
+        out
+    }
+}
+
+/// Whether a list of a system shows the system of its games in their names.
+///
+/// # Safety
+/// `host` is valid, and its functions accept its context.
+#[no_mangle]
+pub unsafe extern "C" fn es_game_name_system_name_shown(host: &SystemNameHost) -> bool {
+    game_name::system_name_shown(&SystemNameCallbacks { host })
+}
+
+/// Whether one entry of a list shows its system in its name.
+#[no_mangle]
+pub extern "C" fn es_game_name_entry_shows_system(
+    show_system_name: bool,
+    is_in_collections: bool,
+    system_is_game_system: bool,
+) -> bool {
+    game_name::entry_shows_system(show_system_name, is_in_collections, system_is_game_system)
 }

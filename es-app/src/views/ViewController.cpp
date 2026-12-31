@@ -38,6 +38,8 @@
 #include "ApiSystem.h"
 #include "guis/GuiMsgBox.h"
 #include "utils/ThreadPool.h"
+#include "utils/RustText.h"
+#include "es_rust_ui_views.h"
 #include <SDL3/SDL_timer.h>
 
 #include <utility>
@@ -110,28 +112,31 @@ ViewController::~ViewController()
 
 void ViewController::goToStart(bool forceImmediate)
 {
-	bool startOnGamelist = Settings::getInstance()->getBool("StartupOnGameList");
+	const bool startOnGamelist = Settings::getInstance()->getBool("StartupOnGameList");
 
 	// If specific system is requested, go directly to the game list
-	auto requestedSystem = Settings::getInstance()->getString("StartupSystem");
-	if (requestedSystem == "lastsystem")
-		requestedSystem = Settings::getInstance()->getString("LastSystem");
+	std::string requestedSystem;
+	es_view_startup_system(Utils::RustText::view(Settings::getInstance()->getString("StartupSystem")),
+	    Utils::RustText::view(Settings::getInstance()->getString("LastSystem")), &requestedSystem, Utils::RustText::append);
 
-	if ("" != requestedSystem && "retropie" != requestedSystem)
+	SystemData* system = nullptr;
+	if (es_view_start_candidate(Utils::RustText::view(requestedSystem)))
+		system = SystemData::getSystem(requestedSystem);
+
+	const EsStartChoice start = es_view_start(Utils::RustText::view(requestedSystem), system != nullptr,
+	    system != nullptr && system->isGroupChildSystem(), startOnGamelist);
+
+	if (start.system == EsStartSystem::Requested)
 	{
-		auto system = SystemData::getSystem(requestedSystem);
-		if (system != nullptr && !system->isGroupChildSystem())
-		{
-			if (startOnGamelist)
-				goToGameList(system, forceImmediate);
-			else
-				goToSystemView(system, forceImmediate);
+		if (start.view == EsStartView::GameList)
+			goToGameList(system, forceImmediate);
+		else
+			goToSystemView(system, forceImmediate);
 
-			return;
-		}
+		return;
 	}
 
-	if (startOnGamelist)
+	if (start.view == EsStartView::GameList)
 		goToGameList(SystemData::getFirstVisibleSystem(), forceImmediate);
 	else
 		goToSystemView(SystemData::getFirstVisibleSystem());
@@ -178,12 +183,9 @@ void ViewController::goToSystemView(SystemData* system, bool forceImmediate)
 
 	int systemId = getSystemId(dest);
 
-	if (system->isCollection())
-	{
-		SystemData* bundle = CollectionSystemManager::get()->getCustomCollectionsBundle();
-		if (bundle != nullptr && systemId < 0)
-			dest = bundle;
-	}
+	SystemData* bundle = system->isCollection() ? CollectionSystemManager::get()->getCustomCollectionsBundle() : nullptr;
+	if (es_view_destination_is_bundle(system->isCollection(), bundle != nullptr, systemId))
+		dest = bundle;
 
 	// Tell any current view it's about to be hidden
 	if (mCurrentView)

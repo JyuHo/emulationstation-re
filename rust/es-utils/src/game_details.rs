@@ -191,6 +191,91 @@ pub fn value_width(screen: [f32; 2], label_width: f32) -> f32 {
     column_width(screen) - label_width
 }
 
+/// What the details of a folder have.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(C)]
+pub struct FolderPictureFlags {
+    pub has_video: bool,
+    pub video_shows_snapshots: bool,
+    pub has_thumbs: bool,
+    pub is_video_view: bool,
+    pub has_thumbnail: bool,
+    pub thumbnail_has_image: bool,
+}
+
+/// What the folder does with its pictures. The main image checks whether the picture it set was loaded itself.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(C)]
+pub struct FolderPicturePlan {
+    pub uses_video: bool,
+    pub video_grid: bool,
+    pub video_before_picture: bool,
+    pub set_thumbnail: bool,
+    pub set_image_main: bool,
+}
+
+pub fn folder_pictures(flags: &FolderPictureFlags) -> FolderPicturePlan {
+    let uses_video = flags.has_video && flags.video_shows_snapshots;
+    let is_beside_thumbnail = flags.is_video_view && flags.has_thumbnail;
+    FolderPicturePlan {
+        uses_video,
+        video_grid: uses_video && flags.has_thumbs,
+        video_before_picture: uses_video && !flags.has_thumbs,
+        set_thumbnail: flags.has_thumbnail && !flags.thumbnail_has_image,
+        set_image_main: uses_video || is_beside_thumbnail,
+    }
+}
+
+/// The columns and the rows of the grid of the pictures of a folder.
+pub const FOLDER_GRID: [i32; 2] = [3, 2];
+
+/// The cells of the pictures of a folder, in the order in which they are added: the columns first.
+pub fn folder_grid_cells(count: usize) -> Vec<[i32; 2]> {
+    let mut cells = Vec::new();
+    let mut index = 0;
+    for x in 0..FOLDER_GRID[0] {
+        for y in 0..FOLDER_GRID[1] {
+            if index >= count {
+                break;
+            }
+            cells.push([x, y]);
+            index += 1;
+        }
+    }
+    cells
+}
+
+/// The size of one cell of the grid of the pictures of a folder.
+pub fn folder_grid_cell_size(target: [f32; 2]) -> [f32; 2] {
+    [
+        target[0] / FOLDER_GRID[0] as f32,
+        target[1] / FOLDER_GRID[1] as f32,
+    ]
+}
+
+/// The media that fills the screen when a game starts.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum LaunchMedia {
+    None,
+    Video,
+    Image,
+    Thumbnail,
+}
+
+/// The media shown first: the video, then the main image, then its thumbnail. The extras of the theme come after.
+pub fn launch_media(video: bool, image: bool, thumbnail: bool) -> LaunchMedia {
+    if video {
+        LaunchMedia::Video
+    } else if image {
+        LaunchMedia::Image
+    } else if thumbnail {
+        LaunchMedia::Thumbnail
+    } else {
+        LaunchMedia::None
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -243,5 +328,76 @@ mod tests {
         assert_eq!(places[1], [10.0, 655.0]);
         assert_eq!(places[2], [250.0, 625.0]);
         assert_eq!(value_width([1000.0, 1000.0], 40.0), 200.0);
+    }
+
+    #[test]
+    fn pictures_of_a_folder() {
+        let flags = |change: &dyn Fn(&mut FolderPictureFlags)| {
+            let mut flags = FolderPictureFlags {
+                has_video: true,
+                video_shows_snapshots: true,
+                has_thumbs: true,
+                is_video_view: false,
+                has_thumbnail: true,
+                thumbnail_has_image: false,
+            };
+            change(&mut flags);
+            folder_pictures(&flags)
+        };
+        let video = flags(&|_| {});
+        assert_eq!(
+            video,
+            FolderPicturePlan {
+                uses_video: true,
+                video_grid: true,
+                video_before_picture: false,
+                set_thumbnail: true,
+                set_image_main: true,
+            }
+        );
+        let no_thumbs = flags(&|f| f.has_thumbs = false);
+        assert!(no_thumbs.video_before_picture && !no_thumbs.video_grid);
+        let no_video = flags(&|f| f.has_video = false);
+        assert_eq!(
+            no_video,
+            FolderPicturePlan {
+                uses_video: false,
+                video_grid: false,
+                video_before_picture: false,
+                set_thumbnail: true,
+                set_image_main: false,
+            }
+        );
+        let video_view = flags(&|f| {
+            f.has_video = false;
+            f.video_shows_snapshots = false;
+            f.is_video_view = true;
+        });
+        assert!(video_view.set_image_main);
+        let no_thumbnail_component = flags(&|f| {
+            f.has_video = false;
+            f.is_video_view = true;
+            f.has_thumbnail = false;
+        });
+        assert!(!no_thumbnail_component.set_thumbnail);
+        assert!(!no_thumbnail_component.set_image_main);
+        let thumbnail_there = flags(&|f| f.thumbnail_has_image = true);
+        assert!(!thumbnail_there.set_thumbnail);
+
+        assert_eq!(
+            folder_grid_cells(8),
+            [[0, 0], [0, 1], [1, 0], [1, 1], [2, 0], [2, 1]]
+        );
+        assert_eq!(folder_grid_cells(3), [[0, 0], [0, 1], [1, 0]]);
+        assert!(folder_grid_cells(0).is_empty());
+        assert_eq!(folder_grid_cell_size([300.0, 200.0]), [100.0, 100.0]);
+    }
+
+    #[test]
+    fn launch_media_priority() {
+        assert_eq!(launch_media(true, true, true), LaunchMedia::Video);
+        assert_eq!(launch_media(false, true, true), LaunchMedia::Image);
+        assert_eq!(launch_media(false, false, true), LaunchMedia::Thumbnail);
+        assert_eq!(launch_media(false, false, false), LaunchMedia::None);
     }
 }

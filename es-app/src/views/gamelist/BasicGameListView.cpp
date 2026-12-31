@@ -80,7 +80,7 @@ void BasicGameListView::populateList(const std::vector<FileData*>& files)
 			mList.add(formatter.getDisplayName(file), file, file->getType() == FOLDER);
 
 		// if we have the ".." PLACEHOLDER, then select the first game instead of the placeholder
-		if (showParentFolder && mCursorStack.size() && mList.size() > 1 && mList.getCursorIndex() == 0)
+		if (es_game_list_starts_on_parent(showParentFolder, mCursorStack.size() != 0, mList.size(), mList.getCursorIndex()))
 			mList.setCursorIndex(1);
 	}
 	else
@@ -160,12 +160,12 @@ void BasicGameListView::addPlaceholder()
 
 std::string BasicGameListView::getQuickSystemSelectRightButton()
 {
-	return "right";
+	return quickSystemSelectButton(es_game_list_quick_buttons(EsGameListViewKind::Basic, false).right);
 }
 
 std::string BasicGameListView::getQuickSystemSelectLeftButton()
 {
-	return "left";
+	return quickSystemSelectButton(es_game_list_quick_buttons(EsGameListViewKind::Basic, false).left);
 }
 
 void BasicGameListView::launch(FileData* game)

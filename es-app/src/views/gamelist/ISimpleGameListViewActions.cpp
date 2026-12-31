@@ -13,6 +13,7 @@
 #include "guis/GuiSaveState.h"
 #include "guis/GuiTextEditPopup.h"
 #include "guis/GuiTextEditPopupKeyboard.h"
+#include "es_rust_ui_views.h"
 
 #include <string>
 #include <vector>
@@ -94,18 +95,35 @@ void ISimpleGameListView::launchSelectedGame()
 	FileData* cursor = getCursor();
 
 	const bool isFolder = cursor->getType() == FOLDER;
-	if (mCursorStack.size() && (cursor->getType() == PLACEHOLDER || isFolder) && cursor->getPath() == "..")
+	const EsGameListEntryKind kind = cursor->getType() == GAME ? EsGameListEntryKind::Game
+	    : isFolder                                             ? EsGameListEntryKind::Folder
+	    : cursor->getType() == PLACEHOLDER                     ? EsGameListEntryKind::Placeholder
+	                                                           : EsGameListEntryKind::Other;
+	const bool checkParent = mCursorStack.size() && (cursor->getType() == PLACEHOLDER || isFolder);
+	const bool isParent = checkParent && cursor->getPath() == "..";
+
+	switch (es_game_list_selected_action(mCursorStack.size() != 0, kind, isParent))
+	{
+	case EsSelectedAction::Back:
 		goBack();
-	else if (cursor->getType() == GAME)
+		break;
+	case EsSelectedAction::Launch:
 		launchSelectedVersion(cursor);
-	else if (isFolder)
+		break;
+	case EsSelectedAction::Folder:
 		moveToFolder((FolderData*)cursor);
+		break;
+	case EsSelectedAction::None:
+		break;
+	}
 }
 
 // Parent / clone group: ViewController::launch shows the version list when asked to, else its default version is launched
 void ISimpleGameListView::launchSelectedVersion(FileData* cursor)
 {
-	const bool selectVersion = cursor->hasVersions() && cursor->askVersionAtLaunch();
+	const bool hasVersions = cursor->hasVersions();
+	const bool askAtLaunch = hasVersions && cursor->askVersionAtLaunch();
+	const bool selectVersion = es_view_pick_version(false, hasVersions, askAtLaunch) == EsVersionPick::Selector;
 	FileData* game = selectVersion ? cursor : cursor->getDefaultVersion();
 	if (selectVersion || !ViewController::askSaveStateAtLaunch(game))
 	{

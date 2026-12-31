@@ -142,3 +142,19 @@ void ISimpleGameListView::updateFolderPath()
 	else
 		mFolderPath.setText("");
 }
+
+std::string ISimpleGameListView::quickSystemSelectButton(EsQuickButton button)
+{
+	switch (button)
+	{
+	case EsQuickButton::Left:
+		return "left";
+	case EsQuickButton::Right:
+		return "right";
+	case EsQuickButton::L2:
+		return "l2";
+	case EsQuickButton::R2:
+		return "r2";
+	}
+	return "";
+}

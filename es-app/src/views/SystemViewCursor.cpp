@@ -30,17 +30,19 @@
 #include "watchers/NetworkStateWatcher.h"
 #include "utils/RustTexts.h"
 #include "es_rust.h"
+#include "es_rust_ui_views.h"
 
 int SystemView::moveCursorFast(bool forward)
 {
 	const int cursor = mCarousel.getCursorIndex();
 	const int count = (int)mEntries.size();
 	const std::string sort = Settings::getInstance()->getString("SortSystems");
-	const bool byManufacturer = sort == "manufacturer";
+	const EsFastGroup mode = es_systems_fast_group(Utils::RustText::view(sort), SystemData::IsManufacturerSupported, cursor, count);
 
-	if (!SystemData::IsManufacturerSupported || cursor < 0 || cursor >= count || (!byManufacturer && sort != "hardware" && sort != "hardware-year"))
+	if (mode == EsFastGroup::TenFurther)
 		return es_carousel_ten_further(cursor, forward, count);
 
+	const bool byManufacturer = mode == EsFastGroup::Manufacturer;
 	std::vector<std::string> groups;
 	groups.reserve(count);
 	for (const auto& entry : mEntries)

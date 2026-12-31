@@ -41,6 +41,8 @@
 #include "guis/GuiNetPlay.h"
 #include "Gamelist.h"
 #include "GameVersions.h"
+#include "es_rust_ui_views.h"
+#include "views/ViewControllerLaunchHosts.h"
 
 void ViewController::launch(FileData* game, LaunchGameOptions options, Vector3f center, Vector2f targetSize, bool allowCheckLaunchOptions)
 {
@@ -81,9 +83,9 @@ void ViewController::launch(FileData* game, LaunchGameOptions options, Vector3f 
 	}
 
 	// RomM saves and save states: fetch the latest before the game starts
-	if (Romm::RommSaves::isEnabled() && options.saveStateInfo == nullptr && !options.isLocked() &&
-	    Romm::RommCatalog::getRomId(game->getPath()) > 0 &&
-	    !Romm::RommSaves::consumeChecked(game->getPath()))
+	ViewLaunchHosts::LaunchOptionsContext launchContext = { game, options };
+	const EsRommSavesHost rommSavesHost = ViewLaunchHosts::rommSavesHost(launchContext);
+	if (es_view_needs_romm_saves_check(&rommSavesHost))
 	{
 		GuiRommSaves::checkThenRun(mWindow, game, [this, game, options, center, targetSize, allowCheckLaunchOptions]
 		    { launch(game, options, center, targetSize, allowCheckLaunchOptions); });
@@ -92,24 +94,32 @@ void ViewController::launch(FileData* game, LaunchGameOptions options, Vector3f 
 
 	if (game->getSourceFileData()->getSystem()->hasPlatformId(PlatformIds::IMAGEVIEWER))
 	{
-		if (Utils::FileSystem::isVideo(game->getPath()))
+		ViewLaunchHosts::ImageViewerContext viewerContext = { game };
+		const EsViewerHost viewerHost = ViewLaunchHosts::imageViewerHost(viewerContext);
+		switch (es_view_game_viewer(&viewerHost))
+		{
+		case EsGameViewerKind::Video:
 			GuiVideoViewer::playVideo(mWindow, game->getPath());
-		else if (GuiImageViewer::isDocument(game->getPath()))
+			break;
+		case EsGameViewerKind::Pdf:
 			GuiImageViewer::showPdf(mWindow, game->getPath());
-		else if (!Utils::FileSystem::isAudio(game->getPath()) && Utils::FileSystem::exists(game->getImagePath()))
+			break;
+		case EsGameViewerKind::Images:
 		{
 			std::vector<std::string> images;
 			for (auto* sibling : game->getParent()->getChildrenListToDisplay())
 				images.push_back(sibling->getImagePath());
 			GuiImageViewer::showImages(mWindow, images, game->getImagePath());
+			break;
+		}
+		case EsGameViewerKind::None:
+			break;
 		}
 		return;
 	}
 
-	if (options.isLocked() || !SystemConf::getInstance()->getBool("global.netplay") || ApiSystem::getInstance()->getIpAddress() == "NOT CONNECTED" || !game->isNetplaySupported())
-		options.netPlayMode = DISABLED;
-	else if (options.netPlayMode == DISABLED && Settings::getInstance()->getBool("NetPlayAutomaticallyCreateLobby"))
-		options.netPlayMode = SERVER;
+	const EsNetplayHost netplayHost = ViewLaunchHosts::netplayHost(launchContext);
+	options.netPlayMode = es_view_netplay_mode(&netplayHost, options.netPlayMode);
 
 	// runs during the launch transition
 	std::shared_future<bool> missingBios;
