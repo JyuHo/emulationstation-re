@@ -261,6 +261,9 @@ It needs SDL3 and SDL3_image with their headers, and an OpenGL driver. The CI do
 | Settings of a system | the scoped booleans and choices, the display of file names, folders, favorites, tags, flags and RetroAchievements icons (`SystemDataSettings`, `system_settings.rs`) | None |
 | Flags of a game | favorites, hidden, kid games and cheevos identifiers, read from the metadata texts (`FileDataFlags`, `game_flags.rs`) | None |
 | Names of the genres in the language of ES | `GameGenre::getLocalizedName`, from the language and the six names of a genre (`genre.rs`) | None |
+| Texts of a system | the play time and the visible and total number of games in `SystemData::getProperty` (`system_properties.rs`) | None |
+| Exit codes of a game | the kind of the exit code that `FileData::getMessageFromExitCode` turns into a message (`launch_exit.rs`). The translations and `launch_error.log` stay in C++ | None |
+| Random background playlist | the kind of media of a property, the cache key and the next file that is still on the disk (`SystemRandomPlaylist`, `random_playlist.rs`) | A start place outside the list searches from its first item instead of looking further |
 
 `format` (C's `printf`), `join` and the other one-line functions of `Utils::String` stay in C++ until their callers move:
 calling Rust for them would only add work. The time zone (`localtime`, `mktime`) and the translated texts of

@@ -152,19 +152,7 @@ BindableProperty BindableRandom::getProperty(const std::string& name)
 {
 	if (mRandom.empty())
 	{
-		SystemRandomPlaylist::PlaylistType type = SystemRandomPlaylist::IMAGE;
-
-		if (name == "thumbnail")
-			type = SystemRandomPlaylist::THUMBNAIL;
-		else if (name == "marquee")
-			type = SystemRandomPlaylist::MARQUEE;
-		else if (name == "fanart")
-			type = SystemRandomPlaylist::FANART;
-		else if (name == "titleshot")
-			type = SystemRandomPlaylist::TITLESHOT;
-		else if (name == "video")
-			type = SystemRandomPlaylist::VIDEO;
-
+		const auto type = static_cast<SystemRandomPlaylist::PlaylistType>(es_random_playlist_type(Utils::RustText::view(name)));
 		SystemRandomPlaylist rand(mSystem, type);
 
 		mRandom = rand.getNextItem();

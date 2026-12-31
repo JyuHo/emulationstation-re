@@ -1,5 +1,6 @@
 #include "FileData.h"
 #include "FileDataInternal.h"
+#include "es_rust.h"
 #include "ControlCenter.h"
 #include "GameLauncher.h"
 #include "HotkeyExitWatcher.h"
@@ -60,22 +61,21 @@ using namespace Utils::Platform;
 // the localized errors shown to the user.
 std::string FileData::getMessageFromExitCode(int exitCode)
 {
-	switch (exitCode)
+	switch (static_cast<EsLaunchExit>(es_launch_exit(exitCode)))
 	{
-	case 200:
+	case ES_LAUNCH_EXIT_UNEXPECTED:
 		return _("THE EMULATOR EXITED UNEXPECTEDLY");
-	case 201:
+	case ES_LAUNCH_EXIT_BAD_ARGUMENTS:
 		return _("BAD COMMAND LINE ARGUMENTS");
-	case 202:
+	case ES_LAUNCH_EXIT_INVALID_CONFIGURATION:
 		return _("INVALID CONFIGURATION");
-	case 203:
+	case ES_LAUNCH_EXIT_UNKNOWN_EMULATOR:
 		return _("UNKNOWN EMULATOR");
-	case 204:
+	case ES_LAUNCH_EXIT_MISSING_EMULATOR:
 		return _("EMULATOR IS MISSING");
-	case 205:
+	case ES_LAUNCH_EXIT_MISSING_CORE:
 		return _("CORE IS MISSING");
-	case 299:
-	case 250:
+	case ES_LAUNCH_EXIT_MESSAGE_FILE:
 	{
 		std::string messageFile = Paths::getRuntimePath() + "/launch_error.log";
 		if (Utils::FileSystem::exists(messageFile))
@@ -86,6 +86,7 @@ std::string FileData::getMessageFromExitCode(int exitCode)
 			if (!message.empty())
 				return message;
 		}
+		break;
 	}
 	default:
 		break;

@@ -1,4 +1,6 @@
 #include "SystemRandomPlaylist.h"
+#include "es_rust.h"
+#include "utils/RustText.h"
 
 // Random background playlist: caches the artwork and video paths of one system and returns a
 // random, still existing item, avoiding the need to rescan the gamelist for every transition.
@@ -26,9 +28,14 @@ void SystemRandomPlaylist::resetCache()
 
 std::string SystemRandomPlaylist::getNextItem()
 {
+	using Utils::RustText::view;
+
 	if (mFirstRun)
-	{		
-		auto it = mFileCache.find(mSystem->getName() + "." + std::to_string(mType));
+	{
+		std::string key;
+		es_random_playlist_key(view(mSystem->getName()), static_cast<uint8_t>(mType), &key, Utils::RustText::append);
+
+		auto it = mFileCache.find(key);
 		if (it != mFileCache.cend())
 			mPaths = it->second;
 		else
@@ -75,7 +82,7 @@ std::string SystemRandomPlaylist::getNextItem()
 				}
 			}
 
-			mFileCache[mSystem->getName() + "." + std::to_string(mType)] = mPaths;
+			mFileCache[key] = mPaths;
 		}
 
 		if (mPaths.size() > 0)
@@ -86,26 +93,20 @@ std::string SystemRandomPlaylist::getNextItem()
 
 	if (mPaths.size() > 0)
 	{
-		int idx = mUniformDistribution(mMt19937);
-		if (idx >= 0 && idx < (int)mPaths.size() && Utils::FileSystem::exists(mPaths[idx]))
-			return mPaths[idx];
-
-		// File not found ? Try the next file...
-		int stopidx = idx;
-
-		idx++;
-		if (idx >= (int)mPaths.size())
-			idx = 0;
-
-		while (idx != stopidx && idx < (int)mPaths.size() && !Utils::FileSystem::exists(mPaths[idx]))
+		const int idx = mUniformDistribution(mMt19937);
+		if (idx >= 0 && idx < (int)mPaths.size())
 		{
-			idx++;
-			if (idx >= (int)mPaths.size())
-				idx = 0;
-		}
+			std::vector<EsText> paths;
+			paths.reserve(mPaths.size());
+			for (const std::string& path : mPaths)
+				paths.push_back(view(path));
 
-		if (idx >= 0 && idx < (int)mPaths.size() && Utils::FileSystem::exists(mPaths[idx]))
-			return mPaths[idx];
+			const auto exists = [](void*, EsText path)
+			{ return Utils::FileSystem::exists(Utils::RustText::text(path)); };
+			const int32_t found = es_random_playlist_next({ paths.data(), paths.size() }, static_cast<size_t>(idx), nullptr, exists);
+			if (found >= 0 && found < (int32_t)mPaths.size())
+				return mPaths[static_cast<size_t>(found)];
+		}
 	}
 
 	return "";

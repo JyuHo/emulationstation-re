@@ -2337,6 +2337,29 @@ extern "C"
 	bool es_game_is_hidden(EsText value);
 	bool es_game_is_kid_game(EsText value);
 	bool es_game_has_cheevos(EsText id);
+
+	// The texts of a system for its play time and its number of games (SystemDataProperty)
+	void es_system_game_time_text(int64_t seconds, void* out, EsAppend append);
+	bool es_system_total_text(int32_t total, int32_t visible, void* out, EsAppend append);   // false when they are equal, with nothing written
+
+	// The kind of the exit code of a game (FileDataLaunchCodes)
+	enum EsLaunchExit : uint8_t
+	{
+		ES_LAUNCH_EXIT_OTHER,
+		ES_LAUNCH_EXIT_UNEXPECTED,
+		ES_LAUNCH_EXIT_BAD_ARGUMENTS,
+		ES_LAUNCH_EXIT_INVALID_CONFIGURATION,
+		ES_LAUNCH_EXIT_UNKNOWN_EMULATOR,
+		ES_LAUNCH_EXIT_MISSING_EMULATOR,
+		ES_LAUNCH_EXIT_MISSING_CORE,
+		ES_LAUNCH_EXIT_MESSAGE_FILE
+	};
+	uint8_t es_launch_exit(int32_t code);   // as EsLaunchExit
+
+	// The random background playlist of a system (SystemRandomPlaylist)
+	uint8_t es_random_playlist_type(EsText name);   // as SystemRandomPlaylist::PlaylistType
+	void es_random_playlist_key(EsText system, uint8_t kind, void* out, EsAppend append);
+	int32_t es_random_playlist_next(EsTexts paths, size_t start, void* context, bool (*exists)(void* context, EsText path));   // -1 if none exists
 }
 
 #endif   // ES_RUST_H
