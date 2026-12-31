@@ -49,11 +49,8 @@ namespace Romm
 				mediaDirs.push_back(getMediaCacheDir(baseUrl, media.type));
 			const std::vector<EsText> dirViews = views(mediaDirs);
 			std::vector<std::string> stale;
-			es_romm_sync_stale_media(previousNative.data(), previousNative.size(), recordNative.data(), recordNative.size(),
-			    { dirViews.data(), dirViews.size() },
-			    [](EsText path) noexcept
-			    { return Utils::FileSystem::isDirectory(text(path)); }, &stale,
-			    [](void* out, EsText path)
+			es_romm_sync_stale_media(previousNative.data(), previousNative.size(), recordNative.data(), recordNative.size(), { dirViews.data(), dirViews.size() }, [](EsText path) noexcept
+			    { return Utils::FileSystem::isDirectory(text(path)); }, &stale, [](void* out, EsText path)
 			    { static_cast<std::vector<std::string>*>(out)->emplace_back(text(path)); });
 			for (const std::string& file : stale)
 				Utils::FileSystem::removeFile(file);
@@ -77,14 +74,10 @@ namespace Romm
 
 			std::vector<int> gameIds;
 			CandidateOut out{ &gameIds, &pinned };
-			es_romm_sync_candidates(recordNative.data(), recordNative.size(), { hiddenViews.data(), hiddenViews.size() },
-			    { collectionViews.data(), collectionViews.size() }, view(snapshotPath), nullptr,
-			    [](void* /*context*/, EsText system, void* out, EsAppend append) noexcept
+			es_romm_sync_candidates(recordNative.data(), recordNative.size(), { hiddenViews.data(), hiddenViews.size() }, { collectionViews.data(), collectionViews.size() }, view(snapshotPath), nullptr, [](void* /*context*/, EsText system, void* out, EsAppend append) noexcept
 			    {
 				    const std::string path = RommCatalog::getSystemPath(text(system));
-				    append(out, reinterpret_cast<const uint8_t*>(path.data()), path.size());
-			    },
-			    [](EsText path) noexcept
+				    append(out, reinterpret_cast<const uint8_t*>(path.data()), path.size()); }, [](EsText path) noexcept
 			    { return Utils::FileSystem::exists(text(path), false); }, &out, addCandidate);
 
 			games.clear();

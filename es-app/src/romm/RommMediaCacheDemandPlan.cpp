@@ -48,11 +48,8 @@ namespace Romm
 			}
 			const std::vector<EsText> dirViews = views(directories);
 			const std::vector<EsText> fileViews = views(files);
-			es_romm_media_missing_types(typeValues.data(), typeValues.size(), { dirViews.data(), dirViews.size() },
-			    { fileViews.data(), fileViews.size() },
-			    [](EsText path) noexcept
-			    { return Utils::FileSystem::exists(Utils::RustText::text(path), false); }, &missing,
-			    [](void* out, int32_t kind)
+			es_romm_media_missing_types(typeValues.data(), typeValues.size(), { dirViews.data(), dirViews.size() }, { fileViews.data(), fileViews.size() }, [](EsText path) noexcept
+			    { return Utils::FileSystem::exists(Utils::RustText::text(path), false); }, &missing, [](void* out, int32_t kind)
 			    { static_cast<std::vector<Media>*>(out)->push_back(static_cast<Media>(kind)); });
 		}
 	}   // namespace detail

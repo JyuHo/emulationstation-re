@@ -14,7 +14,6 @@ namespace Romm
 	// Always false, so that a caller can `return setDownloadError(res, error);`
 	bool setDownloadError(const HttpResult& result, std::string& error);
 
-
 	// Moves the cached medias of a game next to its rom and saves its metadata to the gamelist.
 	void placeMediaAndSave(FileData* source);
 }   // namespace Romm

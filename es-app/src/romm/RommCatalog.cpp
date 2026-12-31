@@ -21,7 +21,6 @@ namespace Romm
 	using Utils::RustText::text;
 	using Utils::RustText::view;
 
-
 	std::string getLibraryDir(const std::string& baseUrl)
 	{
 		return getServerCacheDir(baseUrl) + "/library";
