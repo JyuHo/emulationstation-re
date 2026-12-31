@@ -53,6 +53,62 @@ extern "C"
 		uint32_t selectedColor;
 	};
 	void es_state_grid_theme(const EsStateGridTheme* theme, void* out, EsAppend append);
+	// The window and its tiles (es-utils/src/state_tiles.rs)
+	struct EsStatePiece
+	{
+		EsText text;
+		bool isTranslated;
+	};
+	typedef void (*EsStateSay)(void* context, EsStatePiece piece);
+	void es_state_tile_title(EsStateTileKind kind, int32_t slot, void* context, EsStateSay say);
+	void es_state_tile_picture(EsText screenshot, EsText game, void* out, EsAppend append);
+
+	struct EsStateWindowLayout
+	{
+		float col0;
+		float col2;
+		float row0;
+		float row1;
+		float row2;
+		float row4;
+	};
+	struct EsStateWindowInputs
+	{
+		float sizeHeight;
+		float screenHeight;
+		float originY;
+		bool hasTitle;
+		float titleHeight;
+		bool showHelp;
+		float helpY;
+		float helpLetterHeight;
+	};
+	EsStateWindowLayout es_state_window_layout(const EsStateWindowInputs* input);
+	struct EsStateCenterAnimation
+	{
+		float width;
+		float height;
+		float fromX;
+		float fromY;
+		float toX;
+		float toY;
+	};
+	EsStateCenterAnimation es_state_center_animation(float screenWidth, float screenHeight);
+
+	enum class EsStateAction : uint8_t
+	{
+		None,
+		Close,
+		Launch,
+		Delete,
+		Copy,
+	};
+	EsStateAction es_state_input_action(bool isDown, bool backOrL3, bool ok, bool y, bool x);
+	bool es_state_copy_slot(int32_t nextFree, int32_t firstSlot, bool hasConfig, int32_t* slot);
+	bool es_state_has_file(bool hasTile, bool hasFileName);
+	bool es_state_is_incremental(bool canIncrement, bool hasConfig, bool configIncremental, bool repositoryIncremental);
+	bool es_state_has_auto_save(bool repositorySupports, bool settingIsOne);
+
 }
 
 #endif   // ES_RUST_STATE_TILES_H

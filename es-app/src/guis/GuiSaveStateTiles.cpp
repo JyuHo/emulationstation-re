@@ -46,6 +46,17 @@ namespace
 		EsStateEmulators* mNumbers;
 	};
 
+	std::string stateText(EsStatePiece piece)
+	{
+		const std::string words = Utils::RustText::text(piece.text);
+		return piece.isTranslated ? _(words.c_str()) : words;
+	}
+
+	void sayStateText(void* out, EsStatePiece piece)
+	{
+		static_cast<std::string*>(out)->append(stateText(piece));
+	}
+
 	std::string emulatorOf(const SaveState* state, FileData* game)
 	{
 		const auto& config = state->config;
@@ -61,13 +72,11 @@ namespace
 void GuiSaveState::addTile(SaveState* state, EsStateTileKind kind)
 {
 	std::string name;
-	if (kind == EsStateTileKind::AutoSave)
-		name = _("AUTO SAVE") + std::string("\r\n");
-	else if (kind == EsStateTileKind::Slot)
-		name = _("SLOT") + std::string(" ") + std::to_string(state->slot) + "\r\n";
+	es_state_tile_title(kind, state->slot, &name, sayStateText);
 
-	const std::string picture = state->getScreenShot();
-	mGrid->add(name + state->creationDate.toLocalTimeString() + emulatorOf(state, mGame), picture.empty() ? mGame->getImagePath() : picture, SaveStateItem(state));
+	std::string picture;
+	es_state_tile_picture(view(state->getScreenShot()), view(mGame->getImagePath()), &picture, Utils::RustText::append);
+	mGrid->add(name + state->creationDate.toLocalTimeString() + emulatorOf(state, mGame), picture, SaveStateItem(state));
 }
 
 void GuiSaveState::loadGrid()
@@ -83,10 +92,10 @@ void GuiSaveState::loadGrid()
 	EmulatorNumbers emulators(mGame);
 	std::vector<EsSaveState> items;
 	for (const auto* state : states)
-		items.push_back({ state->creationDate.getTime(), state->slot, emulators.of(state->config), canIncrement && state->config != nullptr ? state->config->incremental : isIncremental });
+		items.push_back({ state->creationDate.getTime(), state->slot, emulators.of(state->config), es_state_is_incremental(canIncrement, state->config != nullptr, state->config != nullptr && state->config->incremental, isIncremental) });
 
 	std::vector<EsStateTile> tiles;
-	const bool hasAutoSave = mRepository->supportsAutoSave() && mGame->getCurrentGameSetting("autosave") == "1";
+	const bool hasAutoSave = es_state_has_auto_save(mRepository->supportsAutoSave(), mGame->getCurrentGameSetting("autosave") == "1");
 	es_state_tiles({ items.data(), items.size() }, hasAutoSave, &tiles, [](void* tiles, EsStateTile tile)
 	    { static_cast<std::vector<EsStateTile>*>(tiles)->push_back(tile); });
 
