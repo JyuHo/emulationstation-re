@@ -32,16 +32,16 @@ void CollectionSystemManager::populateAutoCollection(CollectionSystemData* sysDa
 	CollectionSystemDecl sysDecl = sysData->decl;   // auto collection
 	FolderData* rootFolder = newSys->getRootFolder();
 
-	bool hiddenSystemsShowGames = Settings::HiddenSystemsShowGames();                                      // auto collection
-	auto hiddenSystems = Utils::String::split(Settings::getInstance()->getString("HiddenSystems"), ';');   // auto collection
+	const bool hiddenSystemsShowGames = Settings::HiddenSystemsShowGames();
+	const std::string hiddenSystems = Settings::getInstance()->getString("HiddenSystems");
 
-	for (auto& system : SystemData::sSystemVector)   // auto collection
+	for (auto& system : SystemData::sSystemVector)
 	{
 		// we won't iterate all collections
-		if (!system->isGameSystem() || system->isCollection())   // auto collection
+		if (!system->isGameSystem() || system->isCollection())
 			continue;
 
-		if (!hiddenSystemsShowGames && std::find(hiddenSystems.cbegin(), hiddenSystems.cend(), system->getName()) != hiddenSystems.cend())   // auto collection
+		if (es_collection_hidden_system(view(hiddenSystems), hiddenSystemsShowGames, view(system->getName())))
 			continue;
 
 		if (system->hasPlatformId(PlatformIds::PLATFORM_IGNORE) || system->hasPlatformId(PlatformIds::IMAGEVIEWER))   // auto collection
@@ -75,7 +75,7 @@ void CollectionSystemManager::populateAutoCollection(CollectionSystemData* sysDa
 	if (sysDecl.type == AUTO_LAST_PLAYED)
 	{
 		sortLastPlayed(newSys);
-		trimCollectionCount(rootFolder, LAST_PLAYED_MAX);
+		trimCollectionCount(rootFolder, es_collection_last_played_max());
 	}
 
 	sysData->isPopulated = true;

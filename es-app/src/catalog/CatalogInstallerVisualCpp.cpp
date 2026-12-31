@@ -28,7 +28,5 @@ CatalogInstaller::Result CatalogInstaller::installVisualCpp(const Progress& prog
 	const int code = run({ file, "/install", "/passive", "/norestart" });
 	Utils::FileSystem::removeFile(file);
 
-	const int newerIsThere = 1638;
-	const int restartIsNeeded = 3010;
-	return code == 0 || code == newerIsThere || code == restartIsNeeded ? ok() : failed(_("Microsoft Visual C++ was not installed"));
+	return es_catalog_visual_cpp_succeeded(code) ? ok() : failed(_("Microsoft Visual C++ was not installed"));
 }

@@ -4,6 +4,8 @@
 #include "GamelistInternal.h"
 
 #include "Log.h"
+#include "es_rust.h"
+#include "utils/RustText.h"
 #include "SystemData.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/XmlDocument.h"
@@ -27,7 +29,8 @@ bool keepDamagedGamelist(const std::string& path)
 	if (Utils::FileSystem::getFileSize(path) == 0)
 		return true;   // nothing to lose
 
-	const std::string copy = path + ".damaged";
+	std::string copy;
+	es_gamelist_damaged_path(Utils::RustText::view(path), &copy, Utils::RustText::append);
 	Utils::FileSystem::removeFile(copy);
 	if (!Utils::FileSystem::copyFile(path, copy))
 	{

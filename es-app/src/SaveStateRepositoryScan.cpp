@@ -54,11 +54,12 @@ void SaveStateRepository::refresh()
 			state->fileName = file.path;
 
 			// screenshot
-			const std::string& image = found.second;
-			if (Utils::FileSystem::exists(state->fileName + ".png"))
-				state->screenshot = state->fileName + ".png";
-			else if (!image.empty() && Utils::FileSystem::exists(Utils::FileSystem::combine(path, image)))
-				state->screenshot = Utils::FileSystem::combine(path, image);
+			const auto existsPath = [](void*, EsText candidate) noexcept
+			{ return Utils::FileSystem::exists(Utils::RustText::text(candidate)); };
+			std::string screenshot;
+			if (es_state_screenshot(Utils::RustText::view(state->fileName), Utils::RustText::view(path), Utils::RustText::view(found.second), nullptr, existsPath,
+			        &screenshot, Utils::RustText::append))
+				state->screenshot = screenshot;
 
 			// retroarch specific commands
 			state->racommands = rs->racommands;

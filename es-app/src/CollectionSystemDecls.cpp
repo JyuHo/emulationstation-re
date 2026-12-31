@@ -1,7 +1,7 @@
 #include "CollectionSystemManager.h"
 #include "CollectionSystemInternal.h"
 
-#include "es_rust.h"
+#include "es_rust_collection_systems.h"
 #include "guis/GuiInfoPopup.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/RustText.h"
@@ -35,19 +35,7 @@ std::vector<CollectionSystemDecl> CollectionSystemManager::getSystemDecls()
 	// Per Genre collections
 	for (auto genre : Genres::getGameGenres())
 	{
-		if (genre->parentId != 0)
-			continue;
-
-		if (genre->id == GENRE_LIGHTGUN)   // see AUTO_LIGHTGUN instead
-			continue;
-
-		if (genre->id == GENRE_WHEEL)   // see AUTO_WHEEL instead
-			continue;
-
-		if (genre->id == GENRE_TRACKBALL)   // see AUTO_TRACKBALL instead
-			continue;
-
-		if (genre->id == GENRE_SPINNER)   // see AUTO_SPINNER instead
+		if (!es_collection_genre_decl(genre->parentId, genre->id))
 			continue;
 
 		std::string shortName;

@@ -11,7 +11,9 @@
 #include "Paths.h"
 #include "Settings.h"
 #include "SystemData.h"
+#include "es_rust.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 
 #include <algorithm>
@@ -24,7 +26,9 @@
 
 std::string getGamelistRecoveryPath(SystemData* system)
 {
-	return Utils::FileSystem::getGenericPath(Paths::getDataPath() + "/recovery/" + system->getName());
+	std::string path;
+	es_gamelist_recovery_folder(Utils::RustText::view(Paths::getDataPath()), Utils::RustText::view(system->getName()), &path, Utils::RustText::append);
+	return path;
 }
 
 void clearTemporaryGamelistRecovery(SystemData* system)

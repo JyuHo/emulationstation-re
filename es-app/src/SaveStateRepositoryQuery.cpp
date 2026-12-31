@@ -2,6 +2,7 @@
 #include "SystemData.h"
 #include "FileData.h"
 #include "SaveStateConfigFile.h"
+#include "es_rust.h"
 
 #include <algorithm>
 #include <vector>
@@ -53,13 +54,6 @@ std::vector<SaveState*> SaveStateRepository::getSaveStates(FileData* game, const
 bool SaveStateRepository::isEnabled(FileData* game)
 {
 	auto system = game->getSourceFileData()->getSystem();
-
-	if (system->hasPlatformId(PlatformIds::IMAGEVIEWER))
-		return false;
-
-	// Should we really keep this flag ?
-	// if (!game->isFeatureSupported(EmulatorFeatures::autosave))
-	//	 return false;
-
-	return SaveStateConfigFile::getSaveStateConfigs(system).size() != 0;
+	return es_state_repository_enabled(system->hasPlatformId(PlatformIds::IMAGEVIEWER),
+	    SaveStateConfigFile::getSaveStateConfigs(system).size());
 }

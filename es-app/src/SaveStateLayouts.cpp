@@ -49,8 +49,8 @@ Layouts SaveStateLayouts::read(const System& system, const Utils::Xml::Node& sav
 
 Layouts SaveStateLayouts::builtIn(const std::string& emulator)
 {
-	Layouts layouts = read({ "", "", "", { { emulator, {} } } }, {});
-	layouts.erase(layouts.begin());   // the one of RetroArch
+	Layouts layouts;
+	es_state_layouts_builtin(view(emulator), &layouts, addLayout);
 	return layouts;
 }
 

@@ -86,7 +86,7 @@ void CollectionSystemManager::updateCollectionSystem(FileData* file, const Colle
 	if (name == "recent")
 	{
 		sortLastPlayed(curSys);
-		trimCollectionCount(rootFolder, LAST_PLAYED_MAX);
+		trimCollectionCount(rootFolder, es_collection_last_played_max());
 	}
 
 	if (listView != nullptr)
@@ -112,7 +112,8 @@ void CollectionSystemManager::trimCollectionCount(FolderData* rootFolder, int li
 	std::shared_ptr<IGameListView> listView = ViewController::get()->getGameListView(curSys, false);
 
 	const auto games = rootFolder->getChildren();
-	for (size_t count = games.size(); count > static_cast<size_t>(limit); --count)
+	const size_t keep = es_collection_kept_games(games.size(), limit);
+	for (size_t count = games.size(); count > keep; --count)
 	{
 		CollectionFileData* gameToRemove = (CollectionFileData*)games[count - 1];
 		if (listView != nullptr)

@@ -1,13 +1,18 @@
 #include "catalog/CatalogInstaller.h"
 #include "catalog/CatalogInstallerUtils.h"
+#include "catalog/CatalogPaths.h"
 
 #include "LocaleES.h"
+#include "es_rust.h"
+#include "utils/RustText.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
 
 #include <filesystem>
 
 namespace fs = std::filesystem;
+using Utils::RustText::append;
+using Utils::RustText::view;
 using namespace catalog;
 using namespace CatalogInstallerUtils;
 
@@ -27,11 +32,11 @@ CatalogInstaller::Result CatalogInstaller::installCore(const std::string& id, co
 
 	// The catalog contains one zip per core; only the library it names is kept.
 	const std::string file = coreFile(id);
-	auto zip = downloadsPath() + "/" + file + ".zip";
+	const std::string zip = coreDownload(downloadsPath(), file);
 	if (!download(core->url, zip, core->name, progress))
 		return failed(_("Download failed"));
 
-	auto staging = downloadsPath() + "/" + id + ".core";
+	const std::string staging = coreStaging(downloadsPath(), id);
 	std::error_code ec;
 	fs::remove_all(staging, ec);
 
@@ -39,21 +44,22 @@ CatalogInstaller::Result CatalogInstaller::installCore(const std::string& id, co
 	// failed download never leaves a partial library behind.
 	report(progress, _("Extracting") + " " + core->name);
 	bool extracted = extractZip(zip, staging, [&](const std::string& name)
-	    { return name == file; });
+	    { return es_catalog_core_archive_entry(view(name), view(file)); });
 	fs::remove(zip, ec);
 
-	if (!extracted || !fs::exists(staging + "/" + file))
+	const std::string stagedCore = corePath(staging, file);
+	if (!extracted || !fs::exists(stagedCore))
 	{
 		fs::remove_all(staging, ec);
 		return failed(_("The archive does not contain the core"));
 	}
 
 	fs::create_directories(coresPath(), ec);
-	auto target = coresPath() + "/" + file;
-	fs::rename(staging + "/" + file, target, ec);
+	const std::string target = corePath(coresPath(), file);
+	fs::rename(stagedCore, target, ec);
 	if (ec)
 	{
-		fs::copy_file(staging + "/" + file, target, fs::copy_options::overwrite_existing, ec);
+		fs::copy_file(stagedCore, target, fs::copy_options::overwrite_existing, ec);
 	}
 	fs::remove_all(staging, ec);
 	if (!fs::exists(target))
@@ -61,12 +67,12 @@ CatalogInstaller::Result CatalogInstaller::installCore(const std::string& id, co
 
 	// RetroArch needs the .info files to know what a core supports: fetched once, with the first core
 	auto infoDir = coresPath() + "/info";
-	if (!cat->coreInfoUrl.empty() && !fs::exists(infoDir + "/" + id + "_libretro.info"))
+	if (!cat->coreInfoUrl.empty() && !fs::exists(coreInfo(coresPath(), id)))
 	{
-		auto infoZip = downloadsPath() + "/info.zip";
+		const std::string infoZip = coreInfoArchive(downloadsPath());
 		if (download(cat->coreInfoUrl, infoZip, "core info", progress))
 			extractZip(infoZip, infoDir, [](const std::string& name)
-			    { return Utils::String::endsWith(name, ".info") && name.find('/') == std::string::npos; });
+			    { return es_catalog_core_info_entry(view(name)); });
 		fs::remove(infoZip, ec);
 	}
 

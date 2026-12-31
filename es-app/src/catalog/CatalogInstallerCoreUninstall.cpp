@@ -1,5 +1,6 @@
 #include "catalog/CatalogInstaller.h"
 #include "catalog/CatalogInstallerUtils.h"
+#include "catalog/CatalogPaths.h"
 
 #include "LocaleES.h"
 
@@ -21,7 +22,7 @@ CatalogInstaller::Result CatalogInstaller::uninstallCore(const std::string& id, 
 	report(progress, _("Removing") + " " + id);
 
 	std::error_code ec;
-	fs::remove(coresPath() + "/" + coreFile(id), ec);
+	fs::remove(corePath(coresPath(), coreFile(id)), ec);
 	if (ec)
 		return failed(_("Cannot remove the core"));
 

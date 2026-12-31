@@ -16,6 +16,8 @@
 #include "bezel/GameBezel.h"
 
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
+#include "es_rust.h"
 #include "utils/StringUtil.h"
 #include "utils/TimeUtil.h"
 #include "AudioManager.h"
@@ -40,6 +42,7 @@
 #include <time.h>
 #include <unistd.h>
 #include <algorithm>
+#include <memory>
 #include <chrono>
 #include <filesystem>
 #include <mutex>
@@ -59,20 +62,18 @@ using namespace Utils::Platform;
 
 namespace
 {
+	using Utils::RustText::view;
+
 	// What the lists do not show
 	struct Filter
 	{
-		bool showHiddenFiles = false;
-		bool filterKidGame = false;
-		std::set<std::string> hiddenExtensions;   // only for the games
-		FileFilterIndex* index = nullptr;         // of the filters that the user chose
+		EsFolderFilter* filter = nullptr;
+		FileFilterIndex* index = nullptr;   // of the filters that the user chose
 
-		bool isHidden(FileData* file) const
+		~Filter()
 		{
-			if ((!showHiddenFiles && file->getHidden()) || (filterKidGame && !file->getKidGame()))
-				return true;
-
-			return !hiddenExtensions.empty() && hiddenExtensions.count(Utils::String::toLower(Utils::FileSystem::getExtension(file->getFileName(), false))) != 0;
+			if (filter != nullptr)
+				es_folder_filter_close(filter);
 		}
 	};
 
@@ -82,7 +83,7 @@ namespace
 		if (filter.index != nullptr && filter.index->isFiltered() && !filter.index->showFile(file))
 			return ES_TREE_SKIP;
 
-		return filter.isHidden(file) ? ES_TREE_HIDE : ES_TREE_GIVE;
+		return es_folder_filter_hides_recursive(filter.filter, file->getHidden(), file->getKidGame(), view(file->getFileName())) ? ES_TREE_HIDE : ES_TREE_GIVE;
 	}
 }   // namespace
 
@@ -101,21 +102,13 @@ std::vector<FileData*> FolderData::getFilesRecursive(unsigned int typeMask, bool
 	}
 
 	SystemData* pSystem = (system != nullptr ? system : mSystem);
-
 	Filter filter;
-	filter.showHiddenFiles = Settings::ShowHiddenFiles() && !UIModeController::getInstance()->isUIModeKiosk();
-
-	auto shv = Settings::getInstance()->getString(getSystem()->getName() + ".ShowHiddenFiles");
-	if (shv == "1")
-		filter.showHiddenFiles = true;
-	else if (shv == "0")
-		filter.showHiddenFiles = false;
-
-	if (typeMask == GAME && pSystem->isGameSystem() && !pSystem->isCollection())
-		for (const auto& ext : Utils::String::split(Utils::String::toLower(Settings::getInstance()->getString(pSystem->getName() + ".HiddenExt")), ';'))
-			filter.hiddenExtensions.insert(ext);
-
-	filter.filterKidGame = UIModeController::getInstance()->isUIModeKid();
+	const bool wantsOnlyGames = typeMask == GAME;
+	const bool hasHiddenExtensions = wantsOnlyGames && pSystem->isGameSystem() && !pSystem->isCollection();
+	const std::string hiddenSetting = hasHiddenExtensions ? Settings::getInstance()->getString(pSystem->getName() + ".HiddenExt") : std::string();
+	const std::string shv = Settings::getInstance()->getString(pSystem->getName() + ".ShowHiddenFiles");
+	filter.filter = es_folder_filter_recursive(Settings::ShowHiddenFiles(), view(shv), UIModeController::getInstance()->isUIModeKiosk(),
+	    UIModeController::getInstance()->isUIModeKid(), hasHiddenExtensions, pSystem->isGameSystem(), pSystem->isCollection(), view(hiddenSetting));
 	filter.index = pSystem->getIndex(false);
 
 	es_tree_walk(getNode(), static_cast<uint8_t>(typeMask), includeVirtualStorage, { &filter, ask }, &out, GameTree::setFiles);

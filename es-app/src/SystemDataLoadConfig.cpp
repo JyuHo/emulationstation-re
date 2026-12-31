@@ -4,6 +4,8 @@
 // SystemData objects. Missing optional nodes are ignored so older configs keep
 // working.
 #include "SystemData.h"
+#include "es_rust.h"
+#include "utils/RustText.h"
 #include "ThemeFileCache.h"
 #include "SystemConfigAdditions.h"
 #include "SystemConfigFile.h"
@@ -80,8 +82,7 @@ bool SystemData::loadConfig(Window* window)
 
 	std::vector<std::string> systemsNames;
 	systemsNames.reserve(systemNodes.size());
-	for (const auto& system : systemNodes)
-		systemsNames.push_back(system.child("fullname").text());
+	es_system_full_names(systemList.document(), systemList.index(), &systemsNames, Utils::RustText::addItem);
 
 	if (systemCount == 0)
 	{
@@ -99,7 +100,7 @@ bool SystemData::loadConfig(Window* window)
 	SystemDataPtr* systems = nullptr;
 
 	// Allow threaded loading only if processor threads > 1 so it does not apply on machines like Pi0.
-	if (std::thread::hardware_concurrency() > 1 && Settings::ThreadedLoading())
+	if (es_system_can_load_threaded(std::thread::hardware_concurrency(), Settings::ThreadedLoading()))
 	{
 		pThreadPool = new ThreadPool("loadConfig");
 
@@ -193,16 +194,10 @@ bool SystemData::loadConfig(Window* window)
 
 	if (window != nullptr && !ThreadedHasher::isRunning())
 	{
-		int checkIndex = 0;
-
-		if (Settings::CheevosCheckIndexesAtStart())
-			checkIndex |= (int)ThreadedHasher::HASH_CHEEVOS_MD5;   // NOLINT(bugprone-signed-bitwise): flag mask
-
-		if (SystemConf::getInstance()->getBool("global.netplay") && Settings::NetPlayCheckIndexesAtStart())
-			checkIndex |= (int)ThreadedHasher::HASH_NETPLAY_CRC;   // NOLINT(bugprone-signed-bitwise): flag mask
-
+		const uint32_t checkIndex = es_hasher_startup_kind(Settings::CheevosCheckIndexesAtStart(),
+		    SystemConf::getInstance()->getBool("global.netplay"), Settings::NetPlayCheckIndexesAtStart());
 		if (checkIndex != 0)
-			ThreadedHasher::start(window, (ThreadedHasher::HasherType)checkIndex, false, true);
+			ThreadedHasher::start(window, static_cast<ThreadedHasher::HasherType>(checkIndex), false, true);
 	}
 
 	ThemeFileCache::getInstance().clear();
