@@ -1030,6 +1030,14 @@ extern "C"
 	EsText es_romm_resource_key(EsText url);   // a part of the address
 	void es_romm_escape(EsText text, void* out, EsAppend append);
 	int64_t es_romm_seconds(EsText date);   // since 1970, or -1
+	struct EsRommServerPlatform
+	{
+		int32_t id;
+		int64_t romCount;
+		EsText slug;
+		EsText system;   // empty when no system of ES matches
+	};
+	void es_romm_server_platforms(const EsJson* platforms, size_t platformsNode, const EsJson* config, size_t configNode, EsTexts systems, void* out, void (*add)(void* out, const EsRommServerPlatform* platform));
 
 	// Settings of RomM
 	struct EsRommSettingsHost

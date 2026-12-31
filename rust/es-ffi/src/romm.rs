@@ -1,6 +1,8 @@
 //! The synchronization with RomM.
 
 use crate::text::{sink, Append, Text, Texts};
+use es_utils::json::Json;
+use es_utils::json_view::View;
 use es_utils::romm;
 use es_utils::romm_platforms;
 use std::ffi::c_void;
@@ -58,6 +60,48 @@ pub unsafe extern "C" fn es_romm_escape(text: Text, out: *mut c_void, append: Ap
 pub unsafe extern "C" fn es_romm_seconds(date: Text) -> i64 {
     // SAFETY: guaranteed by the caller
     romm::seconds(unsafe { date.get() }).unwrap_or(-1)
+}
+
+#[repr(C)]
+pub struct ServerPlatformData {
+    id: i32,
+    rom_count: i64,
+    slug: Text,
+    system: Text,
+}
+
+/// Gives the platforms of the server with the system of each. `config` is null when `/api/config` failed.
+///
+/// # Safety
+/// `node` is in the document, `systems` is valid, and `add` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_server_platforms(
+    platforms: &Json,
+    node: usize,
+    config: *const Json,
+    config_node: usize,
+    systems: Texts,
+    out: *mut c_void,
+    add: unsafe extern "C" fn(out: *mut c_void, platform: &ServerPlatformData),
+) {
+    // SAFETY: guaranteed by the caller
+    let systems = unsafe { systems.get() };
+    let config = if config.is_null() {
+        None
+    } else {
+        // SAFETY: guaranteed by the caller
+        Some(View::at(unsafe { &*config }, config_node))
+    };
+    for platform in romm_platforms::server_platforms(View::at(platforms, node), config, &systems) {
+        let data = ServerPlatformData {
+            id: platform.id,
+            rom_count: platform.rom_count,
+            slug: platform.slug.as_slice().into(),
+            system: platform.system.as_slice().into(),
+        };
+        // SAFETY: guaranteed by the caller; `add` copies the texts
+        unsafe { add(out, &data) };
+    }
 }
 
 /// Gives the system of a platform among `systems`, or nothing. `binding` is the platform that the server gives to the
