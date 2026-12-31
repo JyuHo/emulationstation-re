@@ -174,3 +174,22 @@ pub unsafe extern "C" fn es_screen_scraper_medias(
         unsafe { add(out, media.id as u8, media.source.into()) }
     }
 }
+
+/// # Safety
+/// `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_screen_scraper_rating(
+    scrape_ratings: bool,
+    has_note: bool,
+    note: i32,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let mut out = unsafe { sink(out, append) };
+    out(&es_utils::screen_scraper::rating(
+        scrape_ratings,
+        has_note,
+        note,
+    ));
+}

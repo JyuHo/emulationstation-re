@@ -904,6 +904,7 @@ extern "C"
 	};
 	// "id" is a MetaDataId, "source" the name of the media in the settings
 	void es_screen_scraper_medias(const EsScreenScraperMediaSettings* settings, void* out, void (*add)(void* out, uint8_t id, EsText source));
+	void es_screen_scraper_rating(bool scrapeRatings, bool hasNote, int32_t note, void* out, EsAppend append);
 
 	// The scraper of IGDB. The texts are only valid during the call that gives the game
 	struct EsIgdbGame
