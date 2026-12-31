@@ -228,6 +228,7 @@ mod theme;
 mod theme_files;
 mod theme_page;
 mod time;
+mod ui_finish;
 mod ui_mode;
 mod uinput;
 mod unicode;

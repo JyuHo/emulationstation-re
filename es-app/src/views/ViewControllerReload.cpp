@@ -42,6 +42,7 @@
 #include "VolumeControl.h"
 #include "guis/GuiNetPlay.h"
 #include "Gamelist.h"
+#include "es_rust_ui_finish.h"
 
 void ViewController::reloadAll(Window* window, bool reloadTheme)
 {
@@ -113,9 +114,9 @@ void ViewController::reloadAll(Window* window, bool reloadTheme)
 		{
 			pool.wait([window, &processedSystem, systemCount]
 			    {
-				int px = processedSystem;
-				if (px >= 0 && px < systemCount)
-					window->renderSplashScreen(_("Loading theme"), (float)px / (float)systemCount); }, 5);
+				float progress = 0.0f;
+				if (es_view_reload_theme_progress(processedSystem, systemCount, &progress))
+					window->renderSplashScreen(_("Loading theme"), progress); }, 5);
 		}
 		else
 			pool.wait();
@@ -131,19 +132,15 @@ void ViewController::reloadAll(Window* window, bool reloadTheme)
 			window->renderSplashScreen(_("Loading gamelists"), 0.0f);
 
 		float idx = 0;
+		const bool isGameList = mState.viewing == GAME_LIST;
 		// load themes, create gamelistviews and reset filters
 		for (auto it = cursorMap.cbegin(); it != cursorMap.cend(); it++)
 		{
 			if (it->second == nullptr)
 				continue;
 
-			if (preloadUI)
+			if (es_view_reload_cursor_restored(preloadUI, isGameList, isGameList && mState.getSystem() == it->first))
 				getGameListView(it->first)->setCursor(it->second);
-			else if (mState.viewing == GAME_LIST)
-			{
-				if (mState.getSystem() == it->first)
-					getGameListView(mState.getSystem())->setCursor(it->second);
-			}
 
 			idx++;
 
@@ -177,20 +174,22 @@ void ViewController::reloadAll(Window* window, bool reloadTheme)
 	getSystemListView();
 
 	// update mCurrentView since the pointers changed
-	if (mState.viewing == GAME_LIST)
+	switch (es_view_reload_restore(mState.viewing == GAME_LIST, mState.viewing == SYSTEM_SELECT, system != nullptr))
 	{
+	case EsReloadRestore::GameList:
 		mCurrentView = getGameListView(mState.getSystem());
 		if (mCurrentView != nullptr)
 			goToGameList(mState.getSystem(), true);
-	}
-	else if (mState.viewing == SYSTEM_SELECT && system != nullptr)
-	{
+		break;
+	case EsReloadRestore::SystemSelect:
 		goToSystemView(system);
 		mSystemListView->goToSystem(system, false);
 		mCurrentView = mSystemListView;
-	}
-	else
+		break;
+	case EsReloadRestore::First:
 		goToSystemView(SystemData::getFirstVisibleSystem());
+		break;
+	}
 
 	if (reloadTheme)
 		ThemeFileCache::getInstance().clear();
@@ -235,18 +234,18 @@ void ViewController::reloadAllGames(Window* window, bool deleteCurrentGui, bool 
 	if (sInstance == nullptr)
 		return;
 
-	bool parseGamelistOnly = Settings::ParseGamelistOnly();
-	bool ignoreGamelist = Settings::IgnoreGamelist();
-	bool removeMultiDiskContent = Settings::RemoveMultiDiskContent();
+	const bool parseGamelistOnly = Settings::ParseGamelistOnly();
+	const bool ignoreGamelist = Settings::IgnoreGamelist();
+	const bool removeMultiDiskContent = Settings::RemoveMultiDiskContent();
 
-	if (updateGameLists)
+	EsReloadGameSettings reloadSettings{};
+	if (es_view_reload_games_before(updateGameLists, parseGamelistOnly, &reloadSettings))
 	{
-		Settings::setParseGamelistOnly(false);
-		Settings::setIgnoreGamelist(false);
-		Settings::setRemoveMultiDiskContent(true);
-
-		Settings::setPackGamelists(parseGamelistOnly);
-		Settings::setBuildMultiDiskContentCache(true);
+		Settings::setParseGamelistOnly(reloadSettings.parseGamelistOnly);
+		Settings::setIgnoreGamelist(reloadSettings.ignoreGamelist);
+		Settings::setRemoveMultiDiskContent(reloadSettings.removeMultiDiskContent);
+		Settings::setPackGamelists(reloadSettings.packGamelists);
+		Settings::setBuildMultiDiskContentCache(reloadSettings.buildMultiDiskContentCache);
 	}
 
 	Utils::FileSystem::FileSystemCache::reset();
@@ -286,12 +285,12 @@ void ViewController::reloadAllGames(Window* window, bool deleteCurrentGui, bool 
 	window->closeSplashScreen();
 	window->pushGui(ViewController::get());
 
-	if (updateGameLists)
+	if (es_view_reload_games_after(updateGameLists, parseGamelistOnly, ignoreGamelist, removeMultiDiskContent, &reloadSettings))
 	{
-		Settings::setParseGamelistOnly(parseGamelistOnly);
-		Settings::setIgnoreGamelist(ignoreGamelist);
-		Settings::setRemoveMultiDiskContent(removeMultiDiskContent);
-		Settings::setPackGamelists(false);
-		Settings::setBuildMultiDiskContentCache(false);
+		Settings::setParseGamelistOnly(reloadSettings.parseGamelistOnly);
+		Settings::setIgnoreGamelist(reloadSettings.ignoreGamelist);
+		Settings::setRemoveMultiDiskContent(reloadSettings.removeMultiDiskContent);
+		Settings::setPackGamelists(reloadSettings.packGamelists);
+		Settings::setBuildMultiDiskContentCache(reloadSettings.buildMultiDiskContentCache);
 	}
 }

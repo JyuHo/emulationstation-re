@@ -5,6 +5,7 @@
 #include "guis/GuiMenuInternal.h"
 
 #include "es_rust_option_menus.h"
+#include "es_rust_ui_finish.h"
 #include "guis/SettingsRow.h"
 #include "utils/RustText.h"
 
@@ -16,22 +17,17 @@ namespace
 		GuiSettings* page;
 	};
 
-	bool isPlayingNamedSong()
-	{
-		return AudioManager::getInstance()->isSongPlaying() && !AudioManager::getInstance()->getSongName().empty();
-	}
-
 	uint32_t quitFacts(bool isQuick)
 	{
 		const auto hasScript = [](ApiSystem::ScriptId script)
 		{ return ApiSystem::getInstance()->isScriptingSupported(script); };
-		const auto fact = [](uint32_t name, bool isTrue)
-		{ return isTrue ? name : 0; };
-		return fact(ES_QUIT_QUICK, isQuick) |
-		    fact(ES_QUIT_SONG, isQuick && isPlayingNamedSong()) |
-		    fact(ES_QUIT_MANUAL, isQuick && hasScript(ApiSystem::PDFEXTRACTION) && Utils::FileSystem::exists(Paths::getUserManualPath())) |
-		    fact(ES_QUIT_CAN_EXIT, Settings::getInstance()->getBool("ShowExit")) |
-		    fact(ES_QUIT_CAN_SUSPEND, hasScript(ApiSystem::SUSPEND));
+		const bool songPlaying = isQuick && AudioManager::getInstance()->isSongPlaying();
+		const bool songNamed = songPlaying && !AudioManager::getInstance()->getSongName().empty();
+		const bool pdfScript = isQuick && hasScript(ApiSystem::PDFEXTRACTION);
+		const bool manualExists = pdfScript && Utils::FileSystem::exists(Paths::getUserManualPath());
+		const bool canExit = Settings::getInstance()->getBool("ShowExit");
+		const bool canSuspend = hasScript(ApiSystem::SUSPEND);
+		return es_quit_facts(isQuick, songPlaying, songNamed, pdfScript, manualExists, canExit, canSuspend);
 	}
 
 	void openScreenSaver(const QuitMenu& menu)

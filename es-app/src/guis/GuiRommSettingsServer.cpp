@@ -8,6 +8,7 @@
 #include "Settings.h"
 #include "SystemConf.h"
 #include "es_rust_romm_pages.h"
+#include "es_rust_ui_finish.h"
 #include "utils/StringUtil.h"
 #include "Window.h"
 
@@ -39,7 +40,8 @@ void GuiRommSettings::editServerAddress(const std::string& title, const std::str
 
 	const std::string current = SystemConf::getInstance()->get(CONF_URL);
 	const std::string& shown = current.empty() ? value : current;
-	if (Settings::getInstance()->getBool("UseOSK"))
+	const EsTextEditorKind editor = es_text_editor_kind(false, false, Settings::getInstance()->getBool("UseOSK"));
+	if (editor == EsTextEditorKind::OnScreenKeyboard)
 		window->pushGui(new GuiTextEditPopupKeyboard(window, title, shown, onEdited, false));
 	else
 		window->pushGui(new GuiTextEditPopup(window, title, shown, onEdited, false));

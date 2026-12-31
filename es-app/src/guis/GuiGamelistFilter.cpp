@@ -17,6 +17,7 @@
 #include "guis/GuiTextEditPopupKeyboard.h"
 #include "Genres.h"
 #include "es_rust_filter_menu.h"
+#include "es_rust_ui_finish.h"
 #include "utils/RustTexts.h"
 
 using Utils::RustText::text;
@@ -99,13 +100,13 @@ void GuiGamelistFilter::addTextFilterToMenu()
 
 	auto updateVal = [this](const std::string& newVal) { mTextFilter->setValue(Utils::String::toUpper(newVal)); };
 
-	row.makeAcceptInputHandler([this, updateVal] 
-	{
-		if (Settings::getInstance()->getBool("UseOSK"))
+	row.makeAcceptInputHandler([this, updateVal]
+	    {
+		const EsTextEditorKind editor = es_text_editor_kind(false, false, Settings::getInstance()->getBool("UseOSK"));
+		if (editor == EsTextEditorKind::OnScreenKeyboard)
 			mWindow->pushGui(new GuiTextEditPopupKeyboard(mWindow, _("FIND GAMES"), mTextFilter->getValue(), updateVal, false));		
 		else
-			mWindow->pushGui(new GuiTextEditPopup(mWindow, _("FIND GAMES"), mTextFilter->getValue(), updateVal, false));		
-	});
+			mWindow->pushGui(new GuiTextEditPopup(mWindow, _("FIND GAMES"), mTextFilter->getValue(), updateVal, false)); });
 
 	mMenu.addRow(row);
 }

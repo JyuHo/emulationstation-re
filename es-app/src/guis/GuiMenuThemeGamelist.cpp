@@ -3,6 +3,7 @@
 #include "guis/GuiMenuInternal.h"
 
 #include "es_rust.h"
+#include "es_rust_ui_finish.h"
 #include "guis/SettingsRow.h"
 #include "utils/RustTexts.h"
 
@@ -52,21 +53,18 @@ namespace
 			} });
 	}
 
-	std::string extensionName(const std::string& extension)
-	{
-		return Utils::String::toLower(Utils::String::replace(extension, ".", ""));
-	}
-
 	void addFileExtensions(Window* window, GuiSettings* page, SystemData* system)
 	{
 		const std::string setting = system->getName() + ".HiddenExt";
-		const auto hidden = Utils::String::split(Settings::getInstance()->getString(setting), ';');
+		const std::string hiddenSetting = Settings::getInstance()->getString(setting);
 		auto shown = std::make_shared<Choices>(window, _("FILE EXTENSIONS"), true);
 		std::vector<std::string> names;
 		for (const auto& extension : system->getExtensions())
 		{
-			names.push_back(extensionName(extension));
-			shown->add(extension, names.back(), std::ranges::find(hidden, names.back()) == hidden.cend());
+			std::string name;
+			es_extension_name(Utils::RustText::view(extension), &name, Utils::RustText::append);
+			names.push_back(name);
+			shown->add(extension, names.back(), !es_extension_hidden(Utils::RustText::view(hiddenSetting), Utils::RustText::view(names.back())));
 		}
 
 		page->addWithLabel(_("FILE EXTENSIONS"), shown);

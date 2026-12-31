@@ -8,6 +8,7 @@
 #include "components/ImageComponent.h"
 #include "components/TextComponent.h"
 #include "es_rust.h"
+#include "es_rust_ui_finish.h"
 #include "guis/GuiFileBrowser.h"
 #include "guis/GuiTextEditPopup.h"
 #include "guis/GuiTextEditPopupKeyboard.h"
@@ -55,7 +56,8 @@ void GuiMetaDataEd::addText(ComponentListRow& row, const MetaDataDecl& decl, boo
 	    {
 		const auto accept = [text](const std::string& value)
 		{ text->setValue(value); };
-		if (Settings::getInstance()->getBool("UseOSK"))
+		const EsTextEditorKind editor = es_text_editor_kind(false, false, Settings::getInstance()->getBool("UseOSK"));
+		if (editor == EsTextEditorKind::OnScreenKeyboard)
 			mWindow->pushGui(new GuiTextEditPopupKeyboard(mWindow, title, text->getValue(), accept, isMultiLine));
 		else
 			mWindow->pushGui(new GuiTextEditPopup(mWindow, title, text->getValue(), accept, isMultiLine)); });

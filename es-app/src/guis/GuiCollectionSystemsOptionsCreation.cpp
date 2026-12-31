@@ -3,6 +3,7 @@
 
 #include "CollectionSystemManager.h"
 #include "es_rust_collections_page.h"
+#include "es_rust_ui_finish.h"
 #include "FileFilterIndex.h"
 #include "GuiGamelistFilter.h"
 #include "LocaleES.h"
@@ -104,7 +105,8 @@ void GuiCollectionSystemsOptions::openCreation(const std::string& title, bool is
 	{
 		const auto onName = [this, isDynamic](const std::string& name)
 		{ create(name, isDynamic, true); };
-		if (Settings::getInstance()->getBool("UseOSK"))
+		const EsTextEditorKind editor = es_text_editor_kind(false, false, Settings::getInstance()->getBool("UseOSK"));
+		if (editor == EsTextEditorKind::OnScreenKeyboard)
 			mWindow->pushGui(new GuiTextEditPopupKeyboard(mWindow, _("New Collection Name"), "", onName, false));
 		else
 			mWindow->pushGui(new GuiTextEditPopup(mWindow, _("New Collection Name"), "", onName, false));

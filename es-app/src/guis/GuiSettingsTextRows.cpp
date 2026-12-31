@@ -2,6 +2,7 @@
 
 #include "Settings.h"
 #include "SystemConf.h"
+#include "es_rust_ui_finish.h"
 #include "Window.h"
 #include "guis/GuiTextEditPopup.h"
 #include "guis/GuiTextEditPopupKeyboard.h"
@@ -77,9 +78,10 @@ void GuiSettings::addInputTextConfigRow(const std::string& title, const std::str
 	    {
 		std::string data = storeInSettings ? Settings::getInstance()->getString(settingsID) : SystemConf::getInstance()->get(settingsID);
 
-		if (customEditor != nullptr)
+		const EsTextEditorKind editor = es_text_editor_kind(customEditor != nullptr, false, customEditor == nullptr && Settings::getInstance()->getBool("UseOSK"));
+		if (editor == EsTextEditorKind::Custom)
 			customEditor(mWindow, title, data, updateVal);
-		else if (Settings::getInstance()->getBool("UseOSK"))
+		else if (editor == EsTextEditorKind::OnScreenKeyboard)
 			mWindow->pushGui(new GuiTextEditPopupKeyboard(mWindow, title, data, updateVal, false));
 		else
 			mWindow->pushGui(new GuiTextEditPopup(mWindow, title, data, updateVal, false)); });
@@ -147,9 +149,10 @@ void GuiSettings::addInputTextRow(const std::string& title, const std::string& v
 
 	row.makeAcceptInputHandler([this, title, updateVal, customEditor, value]
 	    {
-		if (customEditor != nullptr)
+		const EsTextEditorKind editor = es_text_editor_kind(customEditor != nullptr, false, customEditor == nullptr && Settings::getInstance()->getBool("UseOSK"));
+		if (editor == EsTextEditorKind::Custom)
 			customEditor(mWindow, title, value, updateVal);
-		else if (Settings::getInstance()->getBool("UseOSK"))
+		else if (editor == EsTextEditorKind::OnScreenKeyboard)
 			mWindow->pushGui(new GuiTextEditPopupKeyboard(mWindow, title, value, updateVal, false));
 		else
 			mWindow->pushGui(new GuiTextEditPopup(mWindow, title, value, updateVal, false)); });

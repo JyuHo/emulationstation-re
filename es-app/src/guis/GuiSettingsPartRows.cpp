@@ -3,6 +3,7 @@
 
 #include "components/SliderComponent.h"
 #include "components/SwitchComponent.h"
+#include "es_rust_ui_finish.h"
 #include "guis/SettingsRow.h"
 #include "utils/RustText.h"
 
@@ -37,7 +38,10 @@ void GuiSettings::addSwitchRow(const EsSettingsRow& row, const SettingsPartLinks
 		const bool isOn = component->getState();
 		if (!isText)
 			return value.turn(isOn);
-		return isOn != wasOn && value.write(isOn ? on : off);
+		EsText written;
+		if (!es_text_switch_write(wasOn, isOn, Utils::RustText::view(on), Utils::RustText::view(off), &written))
+			return false;
+		return value.write(Utils::RustText::text(written));
 	};
 	addValueRow(row, links, component, save);
 	if (row.reopens || row.isLive)

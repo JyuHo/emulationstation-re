@@ -7,6 +7,7 @@
 #include "Log.h"
 #include "Window.h"
 #include "es_rust_romm_pages.h"
+#include "es_rust_ui_finish.h"
 #include "guis/GuiLoading.h"
 #include "guis/GuiMsgBox.h"
 #include "guis/RommPageText.h"
@@ -72,7 +73,8 @@ namespace
 
 void GuiRommSaves::checkThenRun(Window* window, FileData* game, const std::function<void()>& onReady)
 {
-	if (game == nullptr || !Romm::RommSaves::isEnabled())
+	const bool hasGame = game != nullptr;
+	if (!es_romm_saves_should_check(hasGame, hasGame && Romm::RommSaves::isEnabled()))
 	{
 		onReady();
 		return;
@@ -84,17 +86,17 @@ void GuiRommSaves::checkThenRun(Window* window, FileData* game, const std::funct
 			result.check = Romm::RommSaves::beforeLaunch(game, result.conflict, result.message);
 			return result; }, [window, game, onReady](const CheckResult& result)
 	    {
-			switch (result.check)
+			switch (es_romm_save_action(static_cast<uint8_t>(result.check)))
 			{
-			case Romm::SaveCheck::Ready:
+			case EsRommSaveAction::Resume:
 				resume(game, onReady);
 				break;
 
-			case Romm::SaveCheck::Conflict:
+			case EsRommSaveAction::AskConflict:
 				ask(window, game, result, onReady);
 				break;
 
-			case Romm::SaveCheck::Failed:
+			case EsRommSaveAction::Error:
 			default:
 			    window->pushGui(new GuiMsgBox(window, saveErrorText(result.message), _("PLAY WITH THE LOCAL SAVE"), [window, game, onReady]
 			        { resume(game, onReady); }, _("CANCEL"), nullptr, ICON_WARNING));

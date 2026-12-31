@@ -7,12 +7,11 @@
 #include "Settings.h"
 #include "SystemConf.h"
 #include "Window.h"
+#include "es_rust_ui_finish.h"
 #include "guis/GuiMsgBox.h"
 #include "utils/RustText.h"
 
 #include <utility>
-
-static constexpr int LAN_TIME = 20000;
 
 void GuiNetPlay::startRequest()
 {
@@ -24,9 +23,8 @@ void GuiNetPlay::startRequest()
 	mShown.clear();
 	askLan();
 
-	std::string lobby = SystemConf::getInstance()->get("global.netplay.lobby");
-	if (lobby.empty())
-		lobby = "https://lobby.libretro.com/list/";
+	const std::string lobbySetting = SystemConf::getInstance()->get("global.netplay.lobby");
+	const std::string lobby = Utils::RustText::text(es_netplay_lobby_url(Utils::RustText::view(lobbySetting)));
 
 	mLobbyRequest = std::make_unique<HttpReq>(lobby);
 }
@@ -54,7 +52,7 @@ void GuiNetPlay::update(int deltaTime)
 {
 	GuiComponent::update(deltaTime);
 
-	if (mLanTime < LAN_TIME && !mReading.joinable())
+	if (es_netplay_lan_read_due(mLanTime, mReading.joinable()))
 	{
 		mLanTime += deltaTime;
 		readLan();
@@ -69,11 +67,16 @@ void GuiNetPlay::update(int deltaTime)
 
 void GuiNetPlay::updateRequest()
 {
-	if (mReading.joinable())
-	{
-		if (!mIsRead)
-			return;
+	const bool reading = mReading.joinable();
+	HttpReq::Status status = HttpReq::REQ_IN_PROGRESS;
+	if (!reading)
+		status = mLobbyRequest->status();
 
+	switch (es_netplay_request_step(reading, mIsRead, status == HttpReq::REQ_IN_PROGRESS, status == HttpReq::REQ_SUCCESS))
+	{
+	case EsNetplayRequestStep::Wait:
+		return;
+	case EsNetplayRequestStep::Finish:
 		waitForReading();
 		for (auto& game : mLobbyGames)
 			mGames.push_back(std::move(game));
@@ -81,23 +84,19 @@ void GuiNetPlay::updateRequest()
 		mLobbyRequest.reset();
 		showGames();
 		return;
-	}
-
-	const auto status = mLobbyRequest->status();
-	if (status == HttpReq::REQ_IN_PROGRESS)
-		return;
-
-	if (status == HttpReq::REQ_SUCCESS)
-	{
+	case EsNetplayRequestStep::StartRead:
 		mIsRead = false;
 		mReading = std::thread([this, json = mLobbyRequest->getContent()]
 		    { readLobby(json); });
 		return;
+	case EsNetplayRequestStep::Fail:
+	{
+		// Those of the local network can still be played
+		const std::string error = mLobbyRequest->getErrorMsg();
+		mLobbyRequest.reset();
+		showGames();
+		mWindow->pushGui(new GuiMsgBox(mWindow, _("FAILED") + std::string(" : ") + error));
+		return;
 	}
-
-	// Those of the local network can still be played
-	const std::string error = mLobbyRequest->getErrorMsg();
-	mLobbyRequest.reset();
-	showGames();
-	mWindow->pushGui(new GuiMsgBox(mWindow, _("FAILED") + std::string(" : ") + error));
+	}
 }
