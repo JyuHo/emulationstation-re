@@ -120,6 +120,23 @@ pub fn genres<'a>(names: &[&'a [u8]]) -> Vec<Row<'a>> {
         .collect()
 }
 
+/// The filters shown for the interface mode: kid mode hides the most, then a locked interface. The order of the checks
+/// is the one of the page.
+pub fn mode_for(is_kid: bool, is_full: bool) -> Mode {
+    if is_kid {
+        Mode::Kid
+    } else if !is_full {
+        Mode::Basic
+    } else {
+        Mode::Full
+    }
+}
+
+/// Whether applying the page resets the system filter: when nothing is chosen, or when every system is.
+pub fn resets_system_filter(has_selection: bool, selected_count: usize, total: usize) -> bool {
+    !has_selection || total == selected_count
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -169,5 +186,17 @@ mod tests {
             (0, b"Vertical", true),
         ];
         assert_eq!(rows, expected);
+    }
+
+    #[test]
+    fn the_interface_mode_chooses_the_filters() {
+        assert_eq!(mode_for(true, true), Mode::Kid);
+        assert_eq!(mode_for(true, false), Mode::Kid);
+        assert_eq!(mode_for(false, false), Mode::Basic);
+        assert_eq!(mode_for(false, true), Mode::Full);
+        assert!(resets_system_filter(false, 0, 3));
+        assert!(resets_system_filter(true, 3, 3));
+        assert!(!resets_system_filter(true, 2, 3));
+        assert!(resets_system_filter(true, 0, 0));
     }
 }

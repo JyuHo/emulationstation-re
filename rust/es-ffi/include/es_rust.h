@@ -3066,6 +3066,25 @@ extern "C"
 	size_t es_uinput_key_bits(int32_t* out, size_t capacity);
 	size_t es_uinput_press_steps(int32_t code, int32_t modifier, EsUinputStep* out, size_t capacity);
 
+	// The buttons and the file browser of the page of the metadata (es-utils/src/metadata_editor.rs)
+	enum EsMetadataButton : uint8_t
+	{
+		ES_METADATA_SAVE = 1,
+		ES_METADATA_SCRAPE = 2,
+		ES_METADATA_DELETE = 4,
+		ES_METADATA_CANCEL = 8,
+	};
+	uint8_t es_metadata_buttons(bool ignorePlatform, bool canDelete);   // a mask of EsMetadataButton
+	void es_metadata_subtitle(EsText gamePath, EsText root, EsText home, void* out, EsAppend append);
+	enum EsMetadataFileBrowser : uint8_t
+	{
+		ES_METADATA_VIDEO,
+		ES_METADATA_DOCUMENT,
+		ES_METADATA_IMAGES,
+		ES_METADATA_FILES,
+	};
+	EsMetadataFileBrowser es_metadata_file_browser(EsMetadataEditor editor, bool hasParentExtensions);
+
 }
 
 #endif   // ES_RUST_H

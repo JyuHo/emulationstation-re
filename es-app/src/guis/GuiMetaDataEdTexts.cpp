@@ -62,21 +62,16 @@ void GuiMetaDataEd::addText(ComponentListRow& row, const MetaDataDecl& decl, boo
 	follow(decl, text);
 }
 
-static GuiFileBrowser::FileTypes filesOf(EsMetadataEditor editor)
-{
-	if (editor == ES_EDITOR_VIDEO)
-		return GuiFileBrowser::FileTypes::VIDEO;
-	if (editor == ES_EDITOR_DOCUMENT)
-		return static_cast<GuiFileBrowser::FileTypes>(GuiFileBrowser::FileTypes::IMAGES | GuiFileBrowser::FileTypes::MANUALS);
-	return GuiFileBrowser::FileTypes::IMAGES;
-}
-
 // The path is shown from the folder of the system
 void GuiMetaDataEd::addPath(ComponentListRow& row, const MetaDataDecl& decl, EsMetadataEditor editor)
 {
 	// A parent is one of the games of the system
 	const auto extensions = editor == ES_EDITOR_PARENT ? GameVersions::parentExtensions(mScraperParams.game) : std::set<std::string>();
-	const auto types = extensions.empty() ? filesOf(editor) : GuiFileBrowser::FileTypes::FILES;
+	const EsMetadataFileBrowser browser = es_metadata_file_browser(editor, !extensions.empty());
+	const auto types = browser == ES_METADATA_VIDEO ? GuiFileBrowser::FileTypes::VIDEO
+	    : browser == ES_METADATA_DOCUMENT           ? static_cast<GuiFileBrowser::FileTypes>(GuiFileBrowser::FileTypes::IMAGES | GuiFileBrowser::FileTypes::MANUALS)
+	    : browser == ES_METADATA_FILES              ? GuiFileBrowser::FileTypes::FILES
+	                                                : GuiFileBrowser::FileTypes::IMAGES;
 
 	const auto text = addTextWithArrow(row);
 	row.makeAcceptInputHandler([this, text, extensions, types, name = decl.displayName]

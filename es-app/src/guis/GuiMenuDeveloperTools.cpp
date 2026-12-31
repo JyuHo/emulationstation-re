@@ -1,5 +1,9 @@
 #include "guis/GuiMenuInternal.h"
 
+#include "es_rust_choices.h"
+#include "guis/SettingsRow.h"
+#include "utils/RustText.h"
+
 // Frontend developer tools and maintenance actions.
 //
 // Rows are created in display order. Each save callback writes the value it owns, so a page
@@ -12,8 +16,8 @@ void GuiMenuPages::addDeveloperTools(GuiSettings* s)
 	// GAME AT STARTUP
 	if (!SystemConf::getInstance()->get("global.bootgame.path").empty())
 	{
-		std::string gamelabel = SystemConf::getInstance()->get("global.bootgame.path");
-		gamelabel = Utils::FileSystem::getStem(gamelabel) + " [" + Utils::FileSystem::getStem(Utils::FileSystem::getParent(gamelabel)) + "]";
+		std::string gamelabel;
+		es_boot_game_label(Utils::RustText::view(SystemConf::getInstance()->get("global.bootgame.path")), &gamelabel, Utils::RustText::append);
 
 		s->addWithDescription(_("STOP LAUNCHING THIS GAME AT STARTUP"), gamelabel, nullptr, [s]
 		    {
@@ -43,24 +47,13 @@ void GuiMenuPages::addDeveloperTools(GuiSettings* s)
 
 	// log level
 	auto logLevel = std::make_shared<OptionListComponent<std::string>>(mWindow, _("LOG LEVEL"), false);
-	std::vector<std::string> modes;
-	modes.push_back("default");
-	modes.push_back("disabled");
-	modes.push_back("warning");
-	modes.push_back("error");
-	modes.push_back("debug");
-
-	auto level = Settings::getInstance()->getString("LogLevel");
-	if (level.empty())
-		level = "default";
-
-	for (auto it = modes.cbegin(); it != modes.cend(); it++)
-		logLevel->add(_(it->c_str()), *it, level == *it);
+	es_log_level_choices(Utils::RustText::view(Settings::getInstance()->getString("LogLevel")), logLevel.get(), [](void* out, EsRowLabel label, EsText value, bool isChosen)
+	    { static_cast<OptionListComponent<std::string>*>(out)->add(settingsRowText(label), Utils::RustText::text(value), isChosen); });
 
 	s->addWithLabel(_("LOG LEVEL"), logLevel);
 	s->addSaveFunc([logLevel]
 	    {
-		if (Settings::getInstance()->setString("LogLevel", logLevel->getSelected() == "default" ? "" : logLevel->getSelected()))
+		if (Settings::getInstance()->setString("LogLevel", Utils::RustText::text(es_log_level_setting(Utils::RustText::view(logLevel->getSelected())))))
 		{
 			Log::init();
 		} });

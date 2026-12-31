@@ -29,6 +29,8 @@ extern "C"
 	// What the user can write on a game, and the signs of the tags of a game ("a,b"). The texts are constants
 	void es_tags(void* context, void (*add)(void* context, EsText name, EsText sign));
 	void es_tag_signs(EsText names, void* context, void (*add)(void* context, EsText sign));
+	EsFilterMode es_filter_mode_for(bool isKid, bool isFull);
+	bool es_filter_resets_system_filter(bool hasSelection, size_t selectedCount, size_t total);
 }
 
 #endif   // ES_RUST_FILTER_MENU_H

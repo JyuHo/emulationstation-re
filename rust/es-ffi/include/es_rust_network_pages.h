@@ -43,6 +43,7 @@ extern "C"
 		EsDeviceChoice choices[2];
 	};
 	EsDeviceChoices es_device_choices(bool isConnected);
+	size_t es_wifi_selected_index(int32_t cursor, size_t slotCount);
 }
 
 #endif   // ES_RUST_NETWORK_PAGES_H

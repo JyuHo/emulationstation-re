@@ -1,5 +1,38 @@
 #include "guis/GuiMenuInternal.h"
 
+#include "es_rust_choices.h"
+#include "guis/SettingsRow.h"
+#include "utils/RustText.h"
+
+namespace
+{
+	struct EmulatorChoicesView
+	{
+		std::vector<std::vector<EsText>> cores;
+		std::vector<EsConfigEmulatorChoice> emulators;
+	};
+
+	EmulatorChoicesView emulatorChoicesView(SystemData* system)
+	{
+		EmulatorChoicesView view;
+		const auto& emulators = system->getEmulators();
+		view.cores.resize(emulators.size());
+		view.emulators.reserve(emulators.size());
+		for (size_t i = 0; i < emulators.size(); ++i)
+		{
+			for (const auto& core : emulators[i].cores)
+				view.cores[i].push_back(Utils::RustText::view(core.name));
+			view.emulators.push_back({ Utils::RustText::view(emulators[i].name), { view.cores[i].data(), view.cores[i].size() } });
+		}
+		return view;
+	}
+
+	void addEmulatorChoice(void* out, const EsRowLabel* label, EsText value, bool isChosen)
+	{
+		static_cast<OptionListComponent<std::string>*>(out)->add(settingsRowText(*label), Utils::RustText::text(value), isChosen);
+	}
+}   // namespace
+
 // Gamelist updates and per-system emulator/core selection.
 //
 // Rows are created in display order. Each save callback writes the value it owns, so a page
@@ -51,19 +84,8 @@ void GuiMenuPages::openSystemEmulatorSettings(SystemData* system)
 
 	std::string currentEmul = system->getEmulator(false);
 
-	emul_choice->add(_("AUTO"), "", false);
-
-	bool found = false;
-	for (const auto& emul : system->getEmulators())
-	{
-		if (emul.name == currentEmul)
-			found = true;
-
-		emul_choice->add(emul.name, emul.name, emul.name == currentEmul);
-	}
-
-	if (!found)
-		emul_choice->selectFirstItem();
+	const EmulatorChoicesView views = emulatorChoicesView(system);
+	es_system_emulator_choices({ views.emulators.data(), views.emulators.size() }, Utils::RustText::view(currentEmul), emul_choice.get(), addEmulatorChoice);
 
 	ComponentListRow row;
 	row.addElement(std::make_shared<TextComponent>(mWindow, Utils::String::toUpper(_("Emulator")), theme->Text.font, theme->Text.color), true);
@@ -76,27 +98,9 @@ void GuiMenuPages::openSystemEmulatorSettings(SystemData* system)
 		std::string currentCore = system->getCore(false);
 
 		core_choice->clear();
-		core_choice->add(_("AUTO"), "", false);
-
-		bool found = false;
-
-		for (auto& emulator : system->getEmulators())
-		{
-			if (emulatorName != emulator.name)
-				continue;
-
-			for (const auto& core : emulator.cores)
-			{
-				core_choice->add(core.name, core.name, currentCore == core.name);
-				if (currentCore == core.name)
-					found = true;
-			}
-		}
-
-		if (!found)
-			core_choice->selectFirstItem();
-		else
-			core_choice->invalidate(); });
+		const EmulatorChoicesView views = emulatorChoicesView(system);
+		es_system_core_choices({ views.emulators.data(), views.emulators.size() }, Utils::RustText::view(emulatorName), Utils::RustText::view(currentCore), core_choice.get(), addEmulatorChoice);
+		core_choice->invalidate(); });
 
 	row.elements.clear();
 	row.addElement(std::make_shared<TextComponent>(mWindow, Utils::String::toUpper(_("Core")), theme->Text.font, theme->Text.color), true);
@@ -123,13 +127,9 @@ void GuiMenuPages::openEmulatorSettings()
 	// For each activated system
 	for (auto system : SystemData::sSystemVector)
 	{
-		if (system->isCollection())
-			continue;
-
-		if (system->getEmulators().size() == 0)
-			continue;
-
-		if (system->getEmulators().size() == 1 && system->getEmulators().cbegin()->cores.size() <= 1)
+		const auto& emulators = system->getEmulators();
+		const size_t firstCores = emulators.empty() ? 0 : emulators.cbegin()->cores.size();
+		if (!es_emulator_settings_shown(system->isCollection(), emulators.size(), firstCores))
 			continue;
 
 		configuration->addEntry(system->getFullName(), true, [this, system]

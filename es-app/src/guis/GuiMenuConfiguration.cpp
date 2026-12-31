@@ -1,5 +1,9 @@
 #include "guis/GuiMenuInternal.h"
 
+#include "es_rust_choices.h"
+#include "guis/SettingsRow.h"
+#include "utils/RustText.h"
+
 // Per-system and per-game configuration entry points.
 //
 // The rows are created in display order. Each save callback writes the value it owns, so a page
@@ -74,39 +78,32 @@ void GuiMenuPages::addConfigurationEmulatorChoice(const ConfigurationContext& co
 	if (systemData->hasEmulatorSelection())
 	{
 		auto emulChoice = std::make_shared<OptionListComponent<std::string>>(mWindow, _("Emulator"), false);
-		emulChoice->add(_("AUTO"), "", false);
-		for (auto& emul : systemData->getEmulators())
-		{
-			if (emul.cores.size() == 0)
-				emulChoice->add(emul.name, emul.name, emul.name == currentEmulator);
-			else
-			{
-				for (auto& core : emul.cores)
-				{
-					bool selected = (emul.name == currentEmulator && core.name == currentCore);
 
-					if (emul.name == core.name)
-						emulChoice->add(emul.name, emul.name + "/" + core.name, selected);
-					else
-						emulChoice->add(emul.name + ": " + Utils::String::replace(core.name, "_", " "), emul.name + "/" + core.name, selected);
-				}
-			}
+		const auto& systemEmulators = systemData->getEmulators();
+		std::vector<std::vector<EsText>> coreViews(systemEmulators.size());
+		std::vector<EsConfigEmulatorChoice> emulators;
+		emulators.reserve(systemEmulators.size());
+		for (size_t i = 0; i < systemEmulators.size(); ++i)
+		{
+			for (const auto& core : systemEmulators[i].cores)
+				coreViews[i].push_back(Utils::RustText::view(core.name));
+			emulators.push_back({ Utils::RustText::view(systemEmulators[i].name), { coreViews[i].data(), coreViews[i].size() } });
 		}
+
+		es_configuration_emulator_choices({ emulators.data(), emulators.size() }, Utils::RustText::view(currentEmulator), Utils::RustText::view(currentCore), emulChoice.get(),
+		    [](void* out, const EsRowLabel* label, EsText value, bool isChosen)
+		    { static_cast<OptionListComponent<std::string>*>(out)->add(settingsRowText(*label), Utils::RustText::text(value), isChosen); });
 
 		if (!emulChoice->hasSelection())
 			emulChoice->selectFirstItem();
 
 		emulChoice->setSelectedChangedCallback([mWindow, title, systemConfiguration, systemData, fileData, configName](const std::string& selected)
 		    {
-			    std::string newEmul;
-			    std::string newCore;
-
-			    auto values = Utils::String::split(selected, '/');
-			    if (values.size() > 0)
-				    newEmul = values[0];
-
-			    if (values.size() > 1)
-				    newCore = values[1];
+			    EsText emulator;
+			    EsText core;
+			    es_split_emulator_choice(Utils::RustText::view(selected), &emulator, &core);
+			    std::string newEmul = Utils::RustText::text(emulator);
+			    std::string newCore = Utils::RustText::text(core);
 
 			    if (fileData != nullptr)
 			    {

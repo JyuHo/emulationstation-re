@@ -2,6 +2,7 @@
 
 #include "components/ButtonComponent.h"
 #include "components/MenuComponent.h"
+#include "es_rust.h"
 #include "guis/GuiMsgBox.h"
 #include "LocaleES.h"
 #include "PlatformId.h"
@@ -12,17 +13,19 @@
 void GuiMetaDataEd::setupButtons()
 {
 	std::vector<std::shared_ptr<ButtonComponent>> buttons;
+	const uint8_t mask = es_metadata_buttons(mScraperParams.system->hasPlatformId(PlatformIds::PLATFORM_IGNORE), mDeleteFunc != nullptr);
 
-	buttons.push_back(std::make_shared<ButtonComponent>(mWindow, _("SAVE"), _("SAVE"), [this]
-	    { save([this]
-		      { delete this; }); }));
+	if (mask & ES_METADATA_SAVE)
+		buttons.push_back(std::make_shared<ButtonComponent>(mWindow, _("SAVE"), _("SAVE"), [this]
+		    { save([this]
+			      { delete this; }); }));
 
 	// Scraping is meaningless on the ignore platform.
-	if (!mScraperParams.system->hasPlatformId(PlatformIds::PLATFORM_IGNORE))
+	if (mask & ES_METADATA_SCRAPE)
 		buttons.push_back(std::make_shared<ButtonComponent>(mWindow, _("SCRAPE"), _("SCRAPE"), std::bind(&GuiMetaDataEd::fetch, this)));
 
 	// Deleting the file is irreversible, so it gets its own confirmation box.
-	if (mDeleteFunc)
+	if (mask & ES_METADATA_DELETE)
 	{
 		auto deleteFileAndSelf = [this]
 		{ mDeleteFunc(); delete this; };
@@ -31,8 +34,9 @@ void GuiMetaDataEd::setupButtons()
 		buttons.push_back(std::make_shared<ButtonComponent>(mWindow, _("DELETE"), _("DELETE"), deleteBtnFunc));
 	}
 
-	buttons.push_back(std::make_shared<ButtonComponent>(mWindow, _("CANCEL"), _("CANCEL"), [this]
-	    { delete this; }));
+	if (mask & ES_METADATA_CANCEL)
+		buttons.push_back(std::make_shared<ButtonComponent>(mWindow, _("CANCEL"), _("CANCEL"), [this]
+		    { delete this; }));
 
 	mButtons = makeButtonGrid(mWindow, buttons);
 	mGrid.setEntry(mButtons, Vector2i(0, 2), true, false, Vector2i(1, 1), GridFlags::BORDER_TOP);

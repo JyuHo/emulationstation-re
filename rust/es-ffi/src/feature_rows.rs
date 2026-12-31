@@ -229,3 +229,102 @@ pub unsafe extern "C" fn es_feature_description(
         current,
     ));
 }
+
+/// An option to place in the pages of the features.
+#[repr(C)]
+pub struct FeatureInfo {
+    group: Text,
+    submenu: Text,
+    preset: Text,
+}
+
+#[repr(u8)]
+pub enum LayoutKind {
+    Group,
+    Item,
+    Submenu,
+}
+
+/// A row of the layout. Its title and items are only valid during the call that gives it.
+#[repr(C)]
+pub struct LayoutRow {
+    kind: LayoutKind,
+    has_title: bool,
+    is_default: bool,
+    title: Text,
+    index: usize,
+    items: *const usize,
+    item_count: usize,
+}
+
+/// Gives the layout of the page of the features: the group titles and their rows in order.
+///
+/// # Safety
+/// The list is valid, and `add` accepts `context`.
+#[no_mangle]
+pub unsafe extern "C" fn es_feature_layout(
+    features: *const FeatureInfo,
+    count: usize,
+    default_group: Text,
+    default_only_if_not_first: bool,
+    context: *mut c_void,
+    add: unsafe extern "C" fn(*mut c_void, &LayoutRow),
+) {
+    let features_slice = if count == 0 {
+        &[]
+    } else {
+        // SAFETY: guaranteed by the caller
+        unsafe { std::slice::from_raw_parts(features, count) }
+    };
+    let mut infos = Vec::with_capacity(features_slice.len());
+    for feature in features_slice {
+        // SAFETY: guaranteed by the caller
+        let (group, submenu, preset) = unsafe {
+            (
+                feature.group.get(),
+                feature.submenu.get(),
+                feature.preset.get(),
+            )
+        };
+        infos.push(feature_rows::FeatureInfo {
+            group,
+            submenu,
+            preset,
+        });
+    }
+    // SAFETY: guaranteed by the caller
+    let default_group = unsafe { default_group.get() };
+    for row in feature_rows::layout(&infos, default_group, default_only_if_not_first) {
+        let built = match row {
+            feature_rows::LayoutRow::Group { title, is_default } => LayoutRow {
+                kind: LayoutKind::Group,
+                has_title: title.is_some(),
+                is_default,
+                title: title.unwrap_or_default().into(),
+                index: 0,
+                items: std::ptr::null(),
+                item_count: 0,
+            },
+            feature_rows::LayoutRow::Item(index) => LayoutRow {
+                kind: LayoutKind::Item,
+                has_title: false,
+                is_default: false,
+                title: b"".as_slice().into(),
+                index,
+                items: std::ptr::null(),
+                item_count: 0,
+            },
+            feature_rows::LayoutRow::Submenu { submenu, items } => LayoutRow {
+                kind: LayoutKind::Submenu,
+                has_title: true,
+                is_default: false,
+                title: submenu.into(),
+                index: 0,
+                items: items.as_ptr(),
+                item_count: items.len(),
+            },
+        };
+        // SAFETY: guaranteed by the caller
+        unsafe { add(context, &built) };
+    }
+}

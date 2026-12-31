@@ -191,3 +191,26 @@ pub extern "C" fn es_installer_columns(kind: Kind, sizes: &Sizes) -> Columns {
 pub extern "C" fn es_installer_lines(kind: Kind, sizes: &Sizes, title: f32, details: f32) -> Lines {
     rows::lines(kind, sizes, title, details)
 }
+
+/// Whether a theme is in the tab of the page: 0 all, 1 installed, 2 available.
+#[no_mangle]
+pub extern "C" fn es_theme_tab_shows(tab: u8, is_installed: bool) -> bool {
+    rows::theme_tab_shows(tab, is_installed)
+}
+
+/// The state of opening a theme: installed ones can be updated.
+#[no_mangle]
+pub extern "C" fn es_theme_open_state(is_installed: bool) -> State {
+    rows::theme_open_state(is_installed)
+}
+
+/// The title of a theme, with spaces instead of underscores.
+///
+/// # Safety
+/// The text is valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_installer_title(name: Text, out: *mut c_void, append: Append) {
+    // SAFETY: guaranteed by the caller
+    let (name, mut out) = unsafe { (name.get(), sink(out, append)) };
+    out(&rows::theme_title(name));
+}

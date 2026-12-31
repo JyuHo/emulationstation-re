@@ -97,6 +97,9 @@ extern "C"
 		float pictureHeight;
 	};
 	EsInstallLines es_installer_lines(EsInstallKind kind, const EsInstallSizes* sizes, float title, float details);
+	bool es_theme_tab_shows(uint8_t tab, bool isInstalled);   // 0 all, 1 installed, 2 available
+	EsInstallState es_theme_open_state(bool isInstalled);     // UpdateAvailable or Available
+	void es_installer_title(EsText name, void* out, EsAppend append);   // spaces instead of underscores
 }
 
 #endif   // ES_RUST_INSTALLER_H

@@ -1,5 +1,8 @@
 #include "guis/GuiMenuInternal.h"
 
+#include "es_rust_choices.h"
+#include "utils/RustText.h"
+
 // System settings page: language, devices, restrictions and audio output.
 //
 // Rows are created in display order. Each save callback writes the value it owns, so a page
@@ -93,7 +96,7 @@ void GuiMenuPages::addSystemUIModeOptions(GuiSettings* s)
 		if (UImodeSelection->changed())
 		{
 			std::string selectedMode = UImodeSelection->getSelected();
-			if (selectedMode == "Basic" || selectedMode == "Full")
+			if (!es_ui_mode_needs_confirmation(Utils::RustText::view(selectedMode)))
 				Settings::getInstance()->setString("UIMode", selectedMode);
 			else
 			{

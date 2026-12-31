@@ -42,6 +42,7 @@ extern "C"
 		size_t count;
 	};
 	void es_gun_pages(EsPluggedGuns guns, EsTexts pads, EsTexts mice, void* out, void (*add)(void* out, EsSettingsPart part, EsRowLabel label));
+	void es_collections_appended(EsText shown, EsText name, void* out, EsAppend append);
 }
 
 #endif   // ES_RUST_COLLECTIONS_PAGE_H

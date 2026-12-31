@@ -1,5 +1,9 @@
 #include "guis/GuiMenuInternal.h"
 
+#include "es_rust_choices.h"
+#include "guis/SettingsRow.h"
+#include "utils/RustText.h"
+
 // Timezone, power saving, text to speech and brightness.
 //
 // Rows are created in display order. Each save callback writes the value it owns, so a page
@@ -13,10 +17,10 @@ void GuiMenuPages::addSystemTimezoneOptions(GuiSettings* s)
 		VectorEx<std::string> availableTimezones = ApiSystem::getInstance()->getTimezones();
 		if (availableTimezones.size() > 0)
 		{
-			std::string currentTZ = ApiSystem::getInstance()->getCurrentTimezone();
-			if (currentTZ.empty() || !availableTimezones.any([currentTZ](const std::string& tz)
-			                             { return tz == currentTZ; }))
-				currentTZ = "Europe/Paris";
+			std::vector<EsText> timezones;
+			for (const auto& tz : availableTimezones)
+				timezones.push_back(Utils::RustText::view(tz));
+			const std::string currentTZ = Utils::RustText::text(es_timezone_selected(Utils::RustText::view(ApiSystem::getInstance()->getCurrentTimezone()), { timezones.data(), timezones.size() }));
 
 			auto tzChoices = std::make_shared<OptionListComponent<std::string>>(mWindow, _("SELECT YOUR TIME ZONE"), false);
 
@@ -36,17 +40,12 @@ void GuiMenuPages::addSystemPowerOptions(GuiSettings* s)
 {
 	// power saver
 	auto power_saver = std::make_shared<OptionListComponent<std::string>>(mWindow, _("POWER SAVING MODE"), false);
-	power_saver->addRange({
-	                          { _("DISABLED"), "disabled" },
-	                          { _("DEFAULT"), "default" },
-	                          { _("ENHANCED"), "enhanced" },
-	                          { _("INSTANT"), "instant" },
-	                      },
-	    Settings::PowerSaverMode());
+	es_power_saver_choices(Utils::RustText::view(Settings::PowerSaverMode()), power_saver.get(), [](void* out, EsRowLabel label, EsText value, bool isChosen)
+	    { static_cast<OptionListComponent<std::string>*>(out)->add(settingsRowText(label), Utils::RustText::text(value), isChosen); });
 	s->addWithDescription(_("POWER SAVING MODE"), _("Reduces power consumption when idle (useful for handhelds)."), power_saver);
 	s->addSaveFunc([power_saver]
 	    {
-		if (Settings::PowerSaverMode() != "instant" && power_saver->getSelected() == "instant")
+		if (es_power_saver_turns_sounds_off(Utils::RustText::view(Settings::PowerSaverMode()), Utils::RustText::view(power_saver->getSelected())))
 			Settings::getInstance()->setBool("EnableSounds", false);
 
 		Settings::setPowerSaverMode(power_saver->getSelected());
@@ -80,24 +79,19 @@ void GuiMenuPages::addSystemBrightnessOptions(GuiSettings* s)
 		{
 			n++;
 			auto brightnessComponent = std::make_shared<SliderComponent>(mWindow, 1.f, 100.f, 1.f, "%");
+			std::string setting;
+			es_brightness_setting(n, &setting, Utils::RustText::append);
 			brightnessComponent->setValue(brightness.value);
-			brightnessComponent->setOnValueChanged([n, brightness](const float& newVal)
+			brightnessComponent->setOnValueChanged([brightness, setting](const float& newVal)
 			    {
 	      BrightnessDevice brightness_new = brightness;
 	      brightness_new.value = (int)Math::round(newVal);
 
 	      ApiSystem::getInstance()->setBrightness(brightness_new);
-	      std::string nstr = "";
-	      if(n > 1) {
-		nstr = std::to_string(n);
-	      }
-	      SystemConf::getInstance()->set("display.brightness"+nstr, std::to_string((int)Math::round(newVal))); });
+	      SystemConf::getInstance()->set(setting, std::to_string((int)Math::round(newVal))); });
 
-			std::string lnstr = "";
-			if (n > 1)
-			{
-				lnstr = " " + std::to_string(n);
-			}
+			std::string lnstr;
+			es_brightness_suffix(n, &lnstr, Utils::RustText::append);
 			s->addWithLabel(_("BRIGHTNESS") + lnstr, brightnessComponent);
 		}
 	}

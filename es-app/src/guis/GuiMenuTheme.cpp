@@ -1,6 +1,8 @@
 #include "guis/GuiMenuInternal.h"
 
 #include "es_rust.h"
+#include "es_rust_theme_page.h"
+#include "guis/SettingsRow.h"
 #include "utils/RustText.h"
 
 // Theme configuration page: entry point and gamelist style selection.
@@ -75,37 +77,16 @@ void GuiMenuPages::createThemeGamelistOptions(ThemeConfigurationContext& context
 	{
 		gamelist_style = std::make_shared<OptionListComponent<std::string>>(mWindow, _("GAMELIST VIEW STYLE"), false);
 
-		std::vector<std::pair<std::string, std::string>> styles;
-		styles.push_back(std::pair<std::string, std::string>("automatic", _("automatic")));
-
-		bool showViewStyle = true;
-
+		std::vector<EsThemeStyleView> views;
 		if (system != nullptr)
-		{
-			auto mViews = theme->getViewsOfTheme();
+			for (const auto& [name, displayName] : theme->getViewsOfTheme())
+				views.push_back({ Utils::RustText::view(name), Utils::RustText::view(displayName) });
 
-			showViewStyle = mViews.size() > 1;
-
-			for (auto it = mViews.cbegin(); it != mViews.cend(); ++it)
-			{
-				if (es_theme_is_own_view(Utils::RustText::view(it->first)))
-					styles.push_back(std::pair<std::string, std::string>(it->first, _(it->first.c_str())));
-				else
-					styles.push_back(*it);
-			}
-		}
-		else
-		{
-			styles.push_back(std::pair<std::string, std::string>("basic", _("basic")));
-			styles.push_back(std::pair<std::string, std::string>("detailed", _("detailed")));
-		}
-
-		auto viewPreference = systemTheme.empty() ? Settings::getInstance()->getString("GamelistViewStyle") : system->getSystemViewMode();
-		if (!theme->hasView(viewPreference))
-			viewPreference = "automatic";
-
-		for (auto it = styles.cbegin(); it != styles.cend(); it++)
-			gamelist_style->add(it->second, it->first, viewPreference == it->first);
+		const std::string viewPreference = Settings::getInstance()->getString("GamelistViewStyle");
+		const bool preferenceExists = theme->hasView(viewPreference);
+		const bool showViewStyle = es_theme_config_styles({ views.data(), views.size() }, system != nullptr, Utils::RustText::view(viewPreference), preferenceExists, gamelist_style.get(),
+		    [](void* out, const EsRowLabel* label, EsText value, bool isChosen)
+		    { static_cast<OptionListComponent<std::string>*>(out)->add(settingsRowText(*label), Utils::RustText::text(value), isChosen); });
 
 		if (!gamelist_style->hasSelection())
 			gamelist_style->selectFirstItem();
@@ -121,21 +102,13 @@ void GuiMenuPages::createThemeGamelistOptions(ThemeConfigurationContext& context
 		Vector2f gridOverride =
 		    systemTheme.empty() ? Vector2f::parseString(Settings::getInstance()->getString("DefaultGridSize")) : system->getGridSizeOverride();
 
-		auto ovv = std::to_string((int)gridOverride.x()) + "x" + std::to_string((int)gridOverride.y());
-
 		mGridSize = std::make_shared<OptionListComponent<std::string>>(mWindow, _("DEFAULT GRID SIZE"), false);
 
-		bool found = false;
-		for (auto it = GuiGamelistOptions::gridSizes.cbegin(); it != GuiGamelistOptions::gridSizes.cend(); it++)
-		{
-			bool sel = (gridOverride == Vector2f(0, 0) && *it == "automatic") || ovv == *it;
-			if (sel)
-				found = true;
+		es_theme_grid_size_choices(gridOverride.x(), gridOverride.y(), mGridSize.get(),
+		    [](void* out, const EsRowLabel* label, EsText value, bool isChosen)
+		    { static_cast<OptionListComponent<std::string>*>(out)->add(settingsRowText(*label), Utils::RustText::text(value), isChosen); });
 
-			mGridSize->add(_(it->c_str()), *it, sel);
-		}
-
-		if (!found)
+		if (!mGridSize->hasSelection())
 			mGridSize->selectFirstItem();
 
 		themeconfig->addWithLabel(_("DEFAULT GRID SIZE"), mGridSize);

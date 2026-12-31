@@ -2,6 +2,9 @@
 // The menu is made again after each one, so that it shows the song that is played then.
 #include "guis/GuiMenuInternal.h"
 
+#include "es_rust_small_lists.h"
+#include "utils/RustText.h"
+
 void GuiMenu::addSongEntries(Window* window, GuiSettings* s)
 {
 	std::string songName = AudioManager::getInstance()->getSongName();
@@ -17,22 +20,13 @@ void GuiMenu::addSongEntries(Window* window, GuiSettings* s)
 	std::string favoritesFile = FavoriteMusicManager::getFavoriteMusicFilePath();
 	auto favorites = FavoriteMusicManager::loadFavoriteSongs(favoritesFile);
 
-	bool inFavorites = false;
+	std::vector<EsText> favoritePaths;
 	for (const auto& fav : favorites)
-	{
-		if (fav.first == currentSongPath)
-		{
-			inFavorites = true;
-			break;
-		}
-	}
+		favoritePaths.push_back(Utils::RustText::view(fav.first));
+	const bool inFavorites = es_favorite_has({ favoritePaths.data(), favoritePaths.size() }, Utils::RustText::view(currentSongPath));
 
-	std::string fileNameWithoutExt = Utils::FileSystem::getFileName(currentSongPath);
-	size_t lastDot = fileNameWithoutExt.find_last_of('.');
-	if (lastDot != std::string::npos)
-	{
-		fileNameWithoutExt = fileNameWithoutExt.substr(0, lastDot);
-	}
+	std::string fileNameWithoutExt;
+	es_song_name(Utils::RustText::view(currentSongPath), &fileNameWithoutExt, Utils::RustText::append);
 
 	if (inFavorites)
 	{

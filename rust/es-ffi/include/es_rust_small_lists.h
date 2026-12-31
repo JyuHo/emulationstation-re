@@ -24,6 +24,8 @@ extern "C"
 	// Gives the new content. False if the song already is as asked: nothing is given
 	bool es_favorite_songs_change(EsText content, EsText path, EsText name, bool isFavorite, void* out, EsAppend append);
 	void es_songs_order(EsTexts names, void* context, void (*add)(void* context, size_t place));
+	void es_song_name(EsText path, void* out, EsAppend append);
+	bool es_favorite_has(EsTexts paths, EsText path);
 }
 
 #endif   // ES_RUST_SMALL_LISTS_H

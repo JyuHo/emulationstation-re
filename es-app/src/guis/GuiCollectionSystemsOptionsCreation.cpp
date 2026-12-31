@@ -2,6 +2,7 @@
 #include "guis/GuiCollectionSystemsOptions.h"
 
 #include "CollectionSystemManager.h"
+#include "es_rust_collections_page.h"
 #include "FileFilterIndex.h"
 #include "GuiGamelistFilter.h"
 #include "LocaleES.h"
@@ -10,6 +11,7 @@
 #include "Window.h"
 #include "guis/GuiTextEditPopup.h"
 #include "guis/GuiTextEditPopupKeyboard.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "views/ViewController.h"
 
@@ -18,8 +20,9 @@ namespace
 	// Adds a collection to the ones that are shown
 	void showCollection(const std::string& name)
 	{
-		const std::string shown = Settings::getInstance()->getString("CollectionSystemsCustom");
-		Settings::getInstance()->setString("CollectionSystemsCustom", shown.empty() ? name : shown + "," + name);
+		std::string shown;
+		es_collections_appended(Utils::RustText::view(Settings::getInstance()->getString("CollectionSystemsCustom")), Utils::RustText::view(name), &shown, Utils::RustText::append);
+		Settings::getInstance()->setString("CollectionSystemsCustom", shown);
 		Settings::getInstance()->saveFile();
 		CollectionSystemManager::get()->loadEnabledListFromSettings();
 		CollectionSystemManager::get()->updateSystemsList();

@@ -1,5 +1,9 @@
 #include "guis/GuiMenuInternal.h"
 
+#include "es_rust_theme_page.h"
+#include "guis/SettingsRow.h"
+#include "utils/RustText.h"
+
 // User interface settings: theme selection and gamelist display options.
 //
 // The theme selector saves the subset settings of the old theme before switching, resets all
@@ -77,7 +81,7 @@ void GuiMenuPages::openUISettings()
 				Scripting::fireEvent("theme-changed", theme_set->getSelected(), oldTheme);
 			} });
 
-		bool showThemeConfiguration = system->getTheme()->hasSubsets() || system->getTheme()->hasView("grid");
+		bool showThemeConfiguration = es_theme_shows_configuration(system->getTheme()->hasSubsets(), system->getTheme()->hasView("grid"));
 		if (showThemeConfiguration)
 		{
 			s->addSubMenu(_("THEME CONFIGURATION"), [this, s, theme_set]()
@@ -86,30 +90,17 @@ void GuiMenuPages::openUISettings()
 		else   // GameList view style only, acts like Retropie for simple themes
 		{
 			auto gamelist_style = std::make_shared<OptionListComponent<std::string>>(mWindow, _("GAMELIST VIEW STYLE"), false);
-			std::vector<std::pair<std::string, std::string>> styles;
-			styles.push_back(std::pair<std::string, std::string>("automatic", _("automatic")));
 
-			auto system = ViewController::get()->getState().getSystem();
-			if (system != nullptr)
-			{
-				auto mViews = system->getTheme()->getViewsOfTheme();
-				for (auto it = mViews.cbegin(); it != mViews.cend(); ++it)
-					styles.push_back(*it);
-			}
-			else
-			{
-				styles.push_back(std::pair<std::string, std::string>("basic", _("basic")));
-				styles.push_back(std::pair<std::string, std::string>("detailed", _("detailed")));
-				styles.push_back(std::pair<std::string, std::string>("video", _("video")));
-				styles.push_back(std::pair<std::string, std::string>("grid", _("grid")));
-			}
-
-			auto viewPreference = Settings::getInstance()->getString("GamelistViewStyle");
-			if (!system->getTheme()->hasView(viewPreference))
-				viewPreference = "automatic";
-
-			for (auto it = styles.cbegin(); it != styles.cend(); it++)
-				gamelist_style->add(it->second, it->first, viewPreference == it->first);
+			auto currentSystem = ViewController::get()->getState().getSystem();
+			std::vector<EsThemeStyleView> views;
+			if (currentSystem != nullptr)
+				for (const auto& [name, displayName] : currentSystem->getTheme()->getViewsOfTheme())
+					views.push_back({ Utils::RustText::view(name), Utils::RustText::view(displayName) });
+			const std::string viewPreference = Settings::getInstance()->getString("GamelistViewStyle");
+			const bool preferenceExists = currentSystem != nullptr && currentSystem->getTheme()->hasView(viewPreference);
+			es_theme_simple_styles({ views.data(), views.size() }, currentSystem != nullptr, Utils::RustText::view(viewPreference), preferenceExists, gamelist_style.get(),
+			    [](void* out, const EsRowLabel* label, EsText value, bool isChosen)
+			    { static_cast<OptionListComponent<std::string>*>(out)->add(settingsRowText(*label), Utils::RustText::text(value), isChosen); });
 
 			s->addWithLabel(_("GAMELIST VIEW STYLE"), gamelist_style);
 			s->addSaveFunc([s, gamelist_style]

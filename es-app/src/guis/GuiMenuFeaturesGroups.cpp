@@ -38,85 +38,91 @@ static std::string getFeatureMenuDescription(const std::string& configName, cons
 	return description;
 }
 
+namespace
+{
+	struct FeatureLayoutPage
+	{
+		Window* window;
+		GuiSettings* settings;
+		const std::string* configName;
+		const std::string* system;
+		const std::string* emulator;
+		const std::string* core;
+		const VectorEx<CustomFeature>* features;
+	};
+
+	void addFeatureLayoutRow(void* context, const EsFeatureLayoutRow* row)
+	{
+		const auto& page = *static_cast<FeatureLayoutPage*>(context);
+		const std::string title = Utils::RustText::text(row->title);
+		switch (row->kind)
+		{
+		case EsFeatureLayoutKind::Group:
+			page.settings->removeLastRowIfGroup();
+			if (row->hasTitle)
+				page.settings->addGroup(row->isDefault ? title : pgettext("game_options", title.c_str()));
+			break;
+		case EsFeatureLayoutKind::Item:
+			GuiMenuPages::addFeatureItem(page.window, page.settings, (*page.features)[row->index], *page.configName, *page.system, *page.emulator, *page.core);
+			break;
+		case EsFeatureLayoutKind::Submenu:
+		{
+			VectorEx<CustomFeature> items;
+			for (size_t i = 0; i < row->itemCount; ++i)
+				items.push_back((*page.features)[row->items[i]]);
+
+			std::string label = Utils::String::toUpper(pgettext("game_options", title.c_str()));
+			std::string description = getFeatureMenuDescription(*page.configName, items);
+
+			std::shared_ptr<MultiLineMenuEntry> entry = std::make_shared<MultiLineMenuEntry>(page.window, label, description, true);
+
+			ComponentListRow listRow;
+			listRow.addElement(entry, true);
+
+			auto arrow = makeArrow(page.window);
+			if (EsLocale::isRTL())
+				arrow->setFlipX(true);
+			listRow.addElement(arrow, false);
+
+			listRow.makeAcceptInputHandler([window = page.window, configName = *page.configName, submenu = title, items, system = *page.system, emulator = *page.emulator, core = *page.core, settings = page.settings, entry]
+			    {
+				GuiSettings* groupSettings = new GuiSettings(window, pgettext("game_options", submenu.c_str()));
+
+				for (const auto& feat : items)
+					GuiMenuPages::addFeatureItem(window, groupSettings, feat, configName, system, emulator, core);
+
+				groupSettings->addSaveFunc([settings, entry, configName, items]
+				{
+					if (entry != nullptr)
+					{
+						std::string newDesc = getFeatureMenuDescription(configName, items);
+						if (newDesc != entry->getDescription())
+						{
+							entry->setDescription(newDesc);
+							settings->updateSize();
+						}
+					}
+				});
+
+				window->pushGui(groupSettings); });
+
+			page.settings->addRow(listRow);
+			break;
+		}
+		}
+	}
+}   // namespace
+
 void GuiMenuPages::addFeatures(const VectorEx<CustomFeature>& allFeatures, Window* window, GuiSettings* settings, const std::string& configName, const std::string& system, const std::string& emulator, const std::string& core, const std::string& defaultGroupName, bool addDefaultGroupOnlyIfNotFirst)
 {
-	bool firstGroup = true;
-
 	auto features = allFeatures.where([](const auto& x)
 	    { return x.isAvailable(); });
 
-	auto groups = features.groupBy([](const auto& x)
-	    { return x.group; });
-	for (const auto& group : groups)
-	{
-		settings->removeLastRowIfGroup();
+	std::vector<EsFeatureInfo> infos;
+	infos.reserve(features.size());
+	for (const auto& feat : features)
+		infos.push_back({ Utils::RustText::view(feat.group), Utils::RustText::view(feat.submenu), Utils::RustText::view(feat.preset) });
 
-		if (!group.first.empty())
-			settings->addGroup(pgettext("game_options", group.first.c_str()));
-		else if (!defaultGroupName.empty())
-		{
-			if (!addDefaultGroupOnlyIfNotFirst || !firstGroup)
-				settings->addGroup(defaultGroupName);   // _("DEFAULT GLOBAL SETTINGS")
-		}
-
-		firstGroup = false;
-
-		std::set<std::string> processed;
-
-		for (auto feat : group.second)
-		{
-			if (feat.submenu.empty())
-			{
-				addFeatureItem(window, settings, feat, configName, system, emulator, core);
-				continue;
-			}
-
-			if (processed.find(feat.submenu) != processed.cend())
-				continue;
-
-			processed.insert(feat.submenu);
-
-			auto items = features.where([feat](const auto& x)
-			    { return x.preset != "hidden" && x.submenu == feat.submenu; });
-			if (items.size() > 0)
-			{
-				std::string label = Utils::String::toUpper(pgettext("game_options", feat.submenu.c_str()));
-				std::string description = getFeatureMenuDescription(configName, items);
-
-				std::shared_ptr<MultiLineMenuEntry> entry = std::make_shared<MultiLineMenuEntry>(window, label, description, true);
-
-				ComponentListRow row;
-				row.addElement(entry, true);
-
-				auto arrow = makeArrow(window);
-				if (EsLocale::isRTL())
-					arrow->setFlipX(true);
-				row.addElement(arrow, false);
-
-				row.makeAcceptInputHandler([window, configName, feat, items, system, emulator, core, settings, entry]
-				    {
-					GuiSettings* groupSettings = new GuiSettings(window, pgettext("game_options", feat.submenu.c_str()));
-
-					for (const auto& feat : items)
-						addFeatureItem(window, groupSettings, feat, configName, system, emulator, core);
-
-					groupSettings->addSaveFunc([settings, entry, configName, items]
-					{
-						if (entry != nullptr)
-						{
-							std::string newDesc = getFeatureMenuDescription(configName, items);
-							if (newDesc != entry->getDescription())
-							{
-								entry->setDescription(newDesc);
-								settings->updateSize();
-							}
-						}
-					});
-
-					window->pushGui(groupSettings); });
-
-				settings->addRow(row);
-			}
-		}
-	}
+	FeatureLayoutPage page = { window, settings, &configName, &system, &emulator, &core, &features };
+	es_feature_layout(infos.data(), infos.size(), Utils::RustText::view(defaultGroupName), addDefaultGroupOnlyIfNotFirst, &page, addFeatureLayoutRow);
 }

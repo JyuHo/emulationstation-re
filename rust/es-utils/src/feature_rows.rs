@@ -244,6 +244,86 @@ pub fn summary(
     description
 }
 
+/// An option to place in the pages of the features: its group and submenu tags, and its preset.
+#[derive(Clone, Copy, Debug)]
+pub struct FeatureInfo<'a> {
+    pub group: &'a [u8],
+    pub submenu: &'a [u8],
+    pub preset: &'a [u8],
+}
+
+/// A row of the page of the features, in order.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum LayoutRow<'a> {
+    /// A group title. `Some` gives the title to add, `None` leaves no title; `is_default` for the page's default group.
+    Group {
+        title: Option<&'a [u8]>,
+        is_default: bool,
+    },
+    /// The option at this place in the list that was given.
+    Item(usize),
+    /// A submenu row: the title is its tag, and the items are the places of its options.
+    Submenu {
+        submenu: &'a [u8],
+        items: Vec<usize>,
+    },
+}
+
+/// The order of the page: groups in the order of their first feature, the features of each group in their order. A
+/// submenu is one row in each group, placed where its first feature of that group is; its options are every non-hidden
+/// feature with that submenu, from all groups. A group without a name takes the default one, unless it is the first and the page asks for that.
+pub fn layout<'a>(
+    features: &[FeatureInfo<'a>],
+    default_group: &'a [u8],
+    default_only_if_not_first: bool,
+) -> Vec<LayoutRow<'a>> {
+    let mut groups: Vec<(&[u8], Vec<usize>)> = Vec::new();
+    for (place, feature) in features.iter().enumerate() {
+        match groups.iter_mut().find(|(group, _)| *group == feature.group) {
+            Some((_, places)) => places.push(place),
+            None => groups.push((feature.group, vec![place])),
+        }
+    }
+    let mut rows = Vec::new();
+    let mut first_group = true;
+    for (group, places) in groups {
+        let (title, is_default) = if !group.is_empty() {
+            (Some(group), false)
+        } else if !default_group.is_empty() && (!default_only_if_not_first || !first_group) {
+            (Some(default_group), true)
+        } else {
+            (None, false)
+        };
+        rows.push(LayoutRow::Group { title, is_default });
+        first_group = false;
+        let mut processed: Vec<&[u8]> = Vec::new();
+        for place in places {
+            let feature = &features[place];
+            if feature.submenu.is_empty() {
+                rows.push(LayoutRow::Item(place));
+                continue;
+            }
+            if processed.contains(&feature.submenu) {
+                continue;
+            }
+            processed.push(feature.submenu);
+            let items: Vec<usize> = features
+                .iter()
+                .enumerate()
+                .filter(|(_, other)| other.preset != b"hidden" && other.submenu == feature.submenu)
+                .map(|(other_place, _)| other_place)
+                .collect();
+            if !items.is_empty() {
+                rows.push(LayoutRow::Submenu {
+                    submenu: feature.submenu,
+                    items,
+                });
+            }
+        }
+    }
+    rows
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -395,6 +475,144 @@ mod tests {
         assert_eq!(
             (setting(b"global", b"global.a"), setting(b"snes", b"a")),
             (b"global.a".to_vec(), b"snes.a".to_vec())
+        );
+    }
+}
+
+#[cfg(test)]
+mod layout_tests {
+    use super::*;
+
+    fn info<'a>(group: &'a [u8], submenu: &'a [u8], preset: &'a [u8]) -> FeatureInfo<'a> {
+        FeatureInfo {
+            group,
+            submenu,
+            preset,
+        }
+    }
+
+    fn listed(rows: &[LayoutRow]) -> Vec<String> {
+        rows.iter()
+            .map(|row| match row {
+                LayoutRow::Group { title, is_default } => format!(
+                    "group:{}:{}",
+                    title.map_or("", |text| std::str::from_utf8(text).unwrap()),
+                    is_default
+                ),
+                LayoutRow::Item(place) => format!("item:{place}"),
+                LayoutRow::Submenu { submenu, items } => format!(
+                    "submenu:{}:{:?}",
+                    std::str::from_utf8(submenu).unwrap(),
+                    items
+                ),
+            })
+            .collect()
+    }
+
+    #[test]
+    fn groups_keep_the_order_of_their_first_feature() {
+        let features = [
+            info(b"video", b"", b"choice"),
+            info(b"", b"", b"choice"),
+            info(b"video", b"", b"switch"),
+            info(b"audio", b"", b"switch"),
+        ];
+        let rows = layout(&features, b"", false);
+        assert_eq!(
+            listed(&rows),
+            [
+                "group:video:false",
+                "item:0",
+                "item:2",
+                "group::false",
+                "item:1",
+                "group:audio:false",
+                "item:3",
+            ]
+        );
+        let with_default = layout(&features, b"default", false);
+        assert_eq!(
+            listed(&with_default),
+            [
+                "group:video:false",
+                "item:0",
+                "item:2",
+                "group:default:true",
+                "item:1",
+                "group:audio:false",
+                "item:3",
+            ]
+        );
+        let only_if_not_first = layout(
+            &[
+                info(b"", b"", b"choice"),
+                info(b"a", b"", b"choice"),
+                info(b"", b"", b"switch"),
+            ],
+            b"default",
+            true,
+        );
+        assert_eq!(
+            listed(&only_if_not_first),
+            [
+                "group::false",
+                "item:0",
+                "item:2",
+                "group:a:false",
+                "item:1",
+            ]
+        );
+        let without_default = layout(&[info(b"", b"", b"choice")], b"", false);
+        assert!(matches!(
+            without_default[0],
+            LayoutRow::Group {
+                title: None,
+                is_default: false
+            }
+        ));
+    }
+
+    #[test]
+    fn a_submenu_is_one_row_where_its_first_feature_is_and_holds_all_its_visible_items() {
+        let features = [
+            info(b"video", b"", b"choice"),
+            info(b"video", b"shaders", b"choice"),
+            info(b"video", b"shaders", b"choice"),
+            info(b"audio", b"", b"switch"),
+            info(b"audio", b"shaders", b"switch"),
+            info(b"audio", b"shaders", b"hidden"),
+            info(b"audio", b"other", b"hidden"),
+        ];
+        let rows = layout(&features, b"", false);
+        assert_eq!(
+            listed(&rows),
+            [
+                "group:video:false",
+                "item:0",
+                "submenu:shaders:[1, 2, 4]",
+                "group:audio:false",
+                "item:3",
+                "submenu:shaders:[1, 2, 4]",
+            ]
+        );
+        // The first feature of a submenu is hidden, but its visible options still make the row
+        let hidden_first = [
+            info(b"a", b"menu", b"hidden"),
+            info(b"a", b"menu", b"choice"),
+        ];
+        assert_eq!(
+            listed(&layout(&hidden_first, b"", false)),
+            ["group:a:false", "submenu:menu:[1]"]
+        );
+        // A submenu with only hidden options has no row
+        let all_hidden = [
+            info(b"a", b"menu", b"hidden"),
+            info(b"a", b"menu", b"hidden"),
+            info(b"a", b"", b"choice"),
+        ];
+        assert_eq!(
+            listed(&layout(&all_hidden, b"", false)),
+            ["group:a:false", "item:2"]
         );
     }
 }

@@ -106,3 +106,19 @@ pub unsafe extern "C" fn es_tag_signs(
         unsafe { add(context, sign.as_bytes().into()) };
     }
 }
+
+/// The filters shown for the interface mode.
+#[no_mangle]
+pub extern "C" fn es_filter_mode_for(is_kid: bool, is_full: bool) -> Mode {
+    menu::mode_for(is_kid, is_full)
+}
+
+/// Whether applying the page resets the system filter.
+#[no_mangle]
+pub extern "C" fn es_filter_resets_system_filter(
+    has_selection: bool,
+    selected_count: usize,
+    total: usize,
+) -> bool {
+    menu::resets_system_filter(has_selection, selected_count, total)
+}

@@ -296,6 +296,28 @@ pub fn lines(kind: Kind, sizes: &Sizes, title: f32, details: f32) -> Lines {
     }
 }
 
+/// Whether a theme is in the tab of the page: 0 all, 1 installed, 2 available. Any other tab shows the available ones,
+/// as the comparison of the old page did.
+pub fn theme_tab_shows(tab: u8, is_installed: bool) -> bool {
+    tab == 0 || is_installed == (tab == 1)
+}
+
+/// The choice that opening a theme offers: an installed one can be updated, any other installed.
+pub fn theme_open_state(is_installed: bool) -> State {
+    if is_installed {
+        State::UpdateAvailable
+    } else {
+        State::Available
+    }
+}
+
+/// The title of a theme: the underscores of its name are spaces.
+pub fn theme_title(name: &[u8]) -> Vec<u8> {
+    name.iter()
+        .map(|byte| if *byte == b'_' { b' ' } else { *byte })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -442,5 +464,16 @@ mod tests {
             (row.heights[2], row.heights[3], row.picture_height),
             (0.0, 0.0, 0.0)
         );
+    }
+
+    #[test]
+    fn the_theme_tabs_filter_installed_and_available() {
+        assert!(theme_tab_shows(0, true) && theme_tab_shows(0, false));
+        assert!(theme_tab_shows(1, true) && !theme_tab_shows(1, false));
+        assert!(!theme_tab_shows(2, true) && theme_tab_shows(2, false));
+        assert!(!theme_tab_shows(9, true) && theme_tab_shows(9, false));
+        assert_eq!(theme_open_state(true), State::UpdateAvailable);
+        assert_eq!(theme_open_state(false), State::Available);
+        assert_eq!(theme_title(b"es_theme_dark"), b"es theme dark");
     }
 }

@@ -1,5 +1,6 @@
 #include "guis/GuiMenuInternal.h"
 
+#include "es_rust_choices.h"
 #include "utils/RustText.h"
 
 // The configuration of a system or a game: what its emulator can do, and the rows that need more than a list.
@@ -27,8 +28,8 @@ bool GuiMenuPages::hasConfigurationNeed(const ConfigurationContext& context, con
 // The overlays: the ones of RetroArch, or ours for the emulators that have none
 void GuiMenuPages::addConfigurationDecorations(const ConfigurationContext& context)
 {
-	const bool isAvailable = context.isRetroArch ? ApiSystem::getInstance()->isScriptingSupported(ApiSystem::DECORATIONS)
-	                                             : GuiMenuInternal::isStandaloneBezelEmulator(context.launchedEmulator) && GameBezel::isEnabled();
+	const bool isAvailable = es_decorations_available(context.isRetroArch, ApiSystem::getInstance()->isScriptingSupported(ApiSystem::DECORATIONS),
+	    GuiMenuInternal::isStandaloneBezelEmulator(context.launchedEmulator), GameBezel::isEnabled());
 	if (!isAvailable)
 		return;
 
