@@ -44,6 +44,8 @@ pub mod component_state;
 pub mod config;
 pub mod content_installer;
 pub mod control_center;
+pub mod core_input;
+pub mod core_motion;
 pub mod crc32;
 pub mod date_time;
 pub mod decorations;

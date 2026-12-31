@@ -1,6 +1,8 @@
 #include "InputManager.h"
 
 #include "es_rust.h"
+#include "es_rust_core_input.h"
+#include "utils/RustText.h"
 
 #include "utils/FileSystemUtil.h"
 #include "CECInput.h"
@@ -40,16 +42,22 @@
 // Keypad Enter acts as Return, unless the keyboard config maps it itself
 static SDL_Keycode keyboardKeyId(InputConfig* config, const SDL_KeyboardEvent& event)
 {
-	const auto isUsed = [config](SDL_Keycode key)
-	{ return !config->getMappedTo(Input(DEVICE_KEYBOARD, TYPE_KEY, key, 1, true)).empty(); };
-	if (config == nullptr || isUsed(event.key))
-		return event.key;
-	if (event.key == SDLK_KP_ENTER)
-		return SDLK_RETURN;
-
+	struct KeyboardContext
+	{
+		InputConfig* config;
+		const SDL_KeyboardEvent* event;
+	};
+	const auto isUsed = [](void* out, int32_t key) noexcept
+	{
+		auto* context = static_cast<KeyboardContext*>(out);
+		return context->config != nullptr && !context->config->getMappedTo(Input(DEVICE_KEYBOARD, TYPE_KEY, key, 1, true)).empty();
+	};
 	// SDL gives 6 for the key - of a French keyboard, and the same for all this row
-	const SDL_Keycode written = SDL_GetKeyFromScancode(event.scancode, SDL_KMOD_NONE, false);
-	return isUsed(written) ? written : event.key;
+	const auto written = [](void* out) noexcept
+	{ return static_cast<int32_t>(SDL_GetKeyFromScancode(static_cast<KeyboardContext*>(out)->event->scancode, SDL_KMOD_NONE, false)); };
+
+	KeyboardContext context{ config, &event };
+	return static_cast<SDL_Keycode>(es_core_keyboard_key_id(config != nullptr, static_cast<int32_t>(event.key), event.key == SDLK_KP_ENTER, &context, isUsed, written));
 }
 
 bool InputManager::parseEvent(const SDL_Event& ev, Window* window)
@@ -74,7 +82,8 @@ bool InputManager::parseEvent(const SDL_Event& ev, Window* window)
 		auto inputConfig = mInputConfigs.find(ev.jaxis.which);
 		if (inputConfig != mInputConfigs.cend() && inputConfig->second != nullptr)
 		{
-			std::string guid = std::to_string(ev.jaxis.axis) + "@" + inputConfig->second->getDeviceGUIDString();
+			std::string guid;
+			es_core_axis_initial_key(ev.jaxis.axis, Utils::RustText::view(inputConfig->second->getDeviceGUIDString()), &guid, Utils::RustText::append);
 
 			auto it = mJoysticksInitialValues.find(guid);
 			if (it != mJoysticksInitialValues.cend())

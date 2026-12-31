@@ -1,6 +1,7 @@
 #include "BindingManager.h"
 #include "BindingObjects.h"
 #include "es_rust_storyboards.h"
+#include "es_rust_core_input.h"
 #include "utils/StringUtil.h"
 #include "LocaleES.h"
 #include <time.h>
@@ -130,15 +131,10 @@ namespace
 		using namespace Utils::RustText;
 
 		const PropertyType type = comp->getProperty(name).type;
-		EsBoundKind kind = ES_BOUND_TEXT;
-		if (type == PropertyType::Int)
-			kind = ES_BOUND_INTEGER;
-		else if (type == PropertyType::Float)
-			kind = ES_BOUND_NUMBER;
-		else if (type == PropertyType::Bool)
-			kind = ES_BOUND_BOOL;
-		else if (type != PropertyType::String)
+		const int32_t propertyKind = es_core_property_kind(static_cast<int32_t>(type));
+		if (propertyKind < 0)
 			return;
+		const EsBoundKind kind = static_cast<EsBoundKind>(propertyKind);
 
 		std::string value;
 		std::string error;
@@ -199,84 +195,55 @@ std::string BindingManager::evaluateBindableExpression(const std::string& xp, IB
 // BindableProperty
 /////////////////////////////////////////////////////////////////////////////////////////////
 
+namespace
+{
+	using Utils::RustText::view;
+
+	EsCoreBindableValue bindableValue(const BindableProperty& value)
+	{
+		switch (value.type)
+		{
+		case BindablePropertyType::String:
+		case BindablePropertyType::Path:
+			return { static_cast<uint8_t>(value.type), view(value.s), 0, 0.0, false };
+		case BindablePropertyType::Int:
+			return { 2, view(""), value.i, 0.0, false };
+		case BindablePropertyType::Float:
+			return { 3, view(""), 0, value.f, false };
+		case BindablePropertyType::Bool:
+			return { 4, view(""), 0, 0.0, value.b };
+		case BindablePropertyType::Bindable:
+			return { 5, view(""), 0, 0.0, false };
+		default:
+			return { 6, view(""), 0, 0.0, false };
+		}
+	}
+}   // namespace
+
 std::string BindableProperty::toString()
 {
-	switch (type)
-	{
-	case BindablePropertyType::String:
-	case BindablePropertyType::Path:
-		return s;
-	case BindablePropertyType::Int:
-		return std::to_string(i);
-	case BindablePropertyType::Bool:
-		return b ? "true" : "false";
-	case BindablePropertyType::Float:
-		return std::to_string(f);
-	default:
-		break;
-	}
-
-	return "";
+	const EsCoreBindableValue value = bindableValue(*this);
+	std::string result;
+	es_core_bindable_text(&value, &result, Utils::RustText::append);
+	return result;
 }
 
 bool BindableProperty::toBoolean()
 {
-	switch (type)
-	{
-	case BindablePropertyType::String:
-	case BindablePropertyType::Path:
-		return Utils::String::toBoolean(s);
-	case BindablePropertyType::Int:
-		return i != 0;
-	case BindablePropertyType::Bool:
-		return b;
-	case BindablePropertyType::Float:
-		return f != 0.0;
-	default:
-		break;
-	}
-
-	return false;
+	const EsCoreBindableValue value = bindableValue(*this);
+	return es_core_bindable_boolean(&value);
 }
 
 int BindableProperty::toInteger()
 {
-	switch (type)
-	{
-	case BindablePropertyType::String:
-	case BindablePropertyType::Path:
-		return Utils::String::toInteger(s);
-	case BindablePropertyType::Int:
-		return i;
-	case BindablePropertyType::Bool:
-		return b ? 1 : 0;
-	case BindablePropertyType::Float:
-		return (int)f;
-	default:
-		break;
-	}
-
-	return 0;
+	const EsCoreBindableValue value = bindableValue(*this);
+	return es_core_bindable_integer(&value);
 }
 
 int BindableProperty::toFloat()
 {
-	switch (type)
-	{
-	case BindablePropertyType::String:
-	case BindablePropertyType::Path:
-		return Utils::String::toFloat(s);
-	case BindablePropertyType::Int:
-		return (float)i;
-	case BindablePropertyType::Bool:
-		return b ? 1.0f : 0.0f;
-	case BindablePropertyType::Float:
-		return f;
-	default:
-		break;
-	}
-
-	return 0.0f;
+	const EsCoreBindableValue value = bindableValue(*this);
+	return es_core_bindable_float(&value);
 }
 
 /////////////////////////////////////////////////////////////////////////////////////////////

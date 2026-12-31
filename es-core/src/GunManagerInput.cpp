@@ -6,6 +6,7 @@
 #include "LocaleES.h"
 #include "renderers/Renderer.h"
 #include "InputManager.h"
+#include "es_rust_core_input.h"
 
 #include <SDL3/SDL.h>
 #include <algorithm>
@@ -39,45 +40,42 @@ int GunManager::readGunEvents(Gun* gun)
 				// printf("key, code=%i, value=%i\n", input_events[i].code, input_events[i].value);
 				gun->m_lastTick = SDL_GetTicks();
 
-				switch (input_events[i].code)
+				const EsCoreGunKey action = es_core_gun_key_action(input_events[i].code, input_events[i].value);
+				switch (action.action)
 				{
-				case KEY_CONFIG:
-					if (input_events[i].value == 1)
-					{
-						// starting calibration
-						gun->mIsCalibrating = true;
-						return 1;
-					}
-					else
-					{
-						// stopping calibration
-						gun->mIsCalibrating = false;
-						return 2;
-					}
+				case ES_GUN_CALIBRATION_START:
+					// starting calibration
+					gun->mIsCalibrating = true;
+					return 1;
+				case ES_GUN_CALIBRATION_STOP:
+					// stopping calibration
+					gun->mIsCalibrating = false;
+					return 2;
+				case ES_GUN_LEFT:
+					gun->mLButtonDown = action.pressed;
 					break;
-				case BTN_LEFT:
-					gun->mLButtonDown = (input_events[i].value != 0);
+				case ES_GUN_RIGHT:
+					gun->mRButtonDown = action.pressed;
 					break;
-				case BTN_RIGHT:
-					gun->mRButtonDown = (input_events[i].value != 0);
+				case ES_GUN_MIDDLE:
+					gun->mStartButtonDown = action.pressed;
 					break;
-				case BTN_MIDDLE:
-					gun->mStartButtonDown = (input_events[i].value != 0);
+				case ES_GUN_SELECT:
+					gun->mSelectButtonDown = action.pressed;
 					break;
-				case BTN_1:
-					gun->mSelectButtonDown = (input_events[i].value != 0);
+				case ES_GUN_UP:
+					gun->mDPadUpButtonDown = action.pressed;
 					break;
-				case BTN_5:
-					gun->mDPadUpButtonDown = (input_events[i].value != 0);
+				case ES_GUN_DOWN:
+					gun->mDPadDownButtonDown = action.pressed;
 					break;
-				case BTN_6:
-					gun->mDPadDownButtonDown = (input_events[i].value != 0);
+				case ES_GUN_LEFT_PAD:
+					gun->mDPadLeftButtonDown = action.pressed;
 					break;
-				case BTN_7:
-					gun->mDPadLeftButtonDown = (input_events[i].value != 0);
+				case ES_GUN_RIGHT_PAD:
+					gun->mDPadRightButtonDown = action.pressed;
 					break;
-				case BTN_8:
-					gun->mDPadRightButtonDown = (input_events[i].value != 0);
+				case ES_GUN_NONE:
 					break;
 				}
 			}
@@ -88,59 +86,17 @@ int GunManager::readGunEvents(Gun* gun)
 	return 0;
 }
 
-class Stabilizer
-{
-  public:
-	Stabilizer()
-	{
-		mWindowSize = 6;
-		mBuffer.resize(mWindowSize);
-	}
-
-	void add(float x, float y)
-	{
-		mBuffer.push_back({ x, y });
-		if ((int)mBuffer.size() > mWindowSize)
-			mBuffer.pop_front();
-	}
-
-	std::pair<float, float> getStabilizedPosition()
-	{
-		if (mBuffer.empty())
-			return { 0.0f, 0.0f };
-
-		float sumX = 0.0f, sumY = 0.0f;
-		for (const auto& pos : mBuffer)
-		{
-			sumX += pos.first;
-			sumY += pos.second;
-		}
-
-		return { sumX / (float)mBuffer.size(), sumY / (float)mBuffer.size() };
-	}
-
-  private:
-	int mWindowSize;
-	std::deque<std::pair<float, float>> mBuffer;
-};
-
 Gun::~Gun()
 {
-	if (m_pStabilizer != nullptr)
-	{
-		delete m_pStabilizer;
-		m_pStabilizer = nullptr;
-	}
 }
 
 bool Gun::isLastTickElapsed()
 {
 #ifdef HAVE_UDEV
-	if (mIsCalibrating)
-		return false;
+	return es_core_gun_tick_elapsed(SDL_GetTicks(), m_lastTick, mIsCalibrating);
+#else
+	return es_core_gun_tick_elapsed(SDL_GetTicks(), m_lastTick, false);
 #endif
-
-	return m_lastTick == 0 || (SDL_GetTicks() - m_lastTick) > 5000;
 }
 
 void GunManager::updateGuns(Window* window)
@@ -201,29 +157,19 @@ void GunManager::updateGuns(Window* window)
 
 		updateGunPosition(gun);
 
-		if (fabsf(oldGun.mX - gun->mX) > gunMoveTolerence || fabsf(oldGun.mY - gun->mY) > gunMoveTolerence)
+		if (es_core_gun_position_changed(oldGun.mX, oldGun.mY, gun->mX, gun->mY, gunMoveTolerence))
 			window->processMouseMove(gun->x(), gun->y(), true);
 
 #ifdef HAVE_UDEV
 		// gun pads
-		if (gun->isDPadUpButtonDown() != oldGun.isDPadUpButtonDown())
-			window->input(InputManager::getInstance()->getInputConfigByDevice(DEVICE_GUN), Input(DEVICE_GUN, TYPE_BUTTON, BTN_5, gun->isDPadUpButtonDown() ? 1 : 0, true));
-
-		if (gun->isDPadDownButtonDown() != oldGun.isDPadDownButtonDown())
-			window->input(InputManager::getInstance()->getInputConfigByDevice(DEVICE_GUN), Input(DEVICE_GUN, TYPE_BUTTON, BTN_6, gun->isDPadDownButtonDown() ? 1 : 0, true));
-
-		if (gun->isDPadLeftButtonDown() != oldGun.isDPadLeftButtonDown())
-			window->input(InputManager::getInstance()->getInputConfigByDevice(DEVICE_GUN), Input(DEVICE_GUN, TYPE_BUTTON, BTN_7, gun->isDPadLeftButtonDown() ? 1 : 0, true));
-
-		if (gun->isDPadRightButtonDown() != oldGun.isDPadRightButtonDown())
-			window->input(InputManager::getInstance()->getInputConfigByDevice(DEVICE_GUN), Input(DEVICE_GUN, TYPE_BUTTON, BTN_8, gun->isDPadRightButtonDown() ? 1 : 0, true));
-
-		// start / select
-		if (gun->isStartButtonDown() != oldGun.isStartButtonDown())
-			window->input(InputManager::getInstance()->getInputConfigByDevice(DEVICE_GUN), Input(DEVICE_GUN, TYPE_BUTTON, BTN_MIDDLE, gun->isStartButtonDown() ? 1 : 0, true));
-
-		if (gun->isSelectButtonDown() != oldGun.isSelectButtonDown())
-			window->input(InputManager::getInstance()->getInputConfigByDevice(DEVICE_GUN), Input(DEVICE_GUN, TYPE_BUTTON, BTN_1, gun->isSelectButtonDown() ? 1 : 0, true));
+		const EsCoreGunButtons before{ static_cast<bool>(oldGun.isDPadUpButtonDown()), static_cast<bool>(oldGun.isDPadDownButtonDown()), static_cast<bool>(oldGun.isDPadLeftButtonDown()),
+			static_cast<bool>(oldGun.isDPadRightButtonDown()), static_cast<bool>(oldGun.isStartButtonDown()), static_cast<bool>(oldGun.isSelectButtonDown()) };
+		const EsCoreGunButtons after{ static_cast<bool>(gun->isDPadUpButtonDown()), static_cast<bool>(gun->isDPadDownButtonDown()), static_cast<bool>(gun->isDPadLeftButtonDown()),
+			static_cast<bool>(gun->isDPadRightButtonDown()), static_cast<bool>(gun->isStartButtonDown()), static_cast<bool>(gun->isSelectButtonDown()) };
+		EsCoreGunButtonEvent events[6];
+		const size_t count = es_core_gun_button_events(&before, &after, events, 6);
+		for (size_t i = 0; i < count; i++)
+			window->input(InputManager::getInstance()->getInputConfigByDevice(DEVICE_GUN), Input(DEVICE_GUN, TYPE_BUTTON, events[i].code, events[i].pressed ? 1 : 0, true));
 #endif
 	}
 
@@ -255,12 +201,12 @@ bool GunManager::updateGunPosition(Gun* gun)
 	if (ioctl(gun->fd, EVIOCGABS(ABS_X), &absinfo) == -1)
 		return false;
 
-	x = ((float)(absinfo.value - absinfo.minimum)) / ((float)(absinfo.maximum - absinfo.minimum));
+	x = es_core_gun_normalized_position(absinfo.value, absinfo.minimum, absinfo.maximum);
 
 	if (ioctl(gun->fd, EVIOCGABS(ABS_Y), &absinfo) == -1)
 		return false;
 
-	y = ((float)(absinfo.value - absinfo.minimum)) / ((float)(absinfo.maximum - absinfo.minimum));
+	y = es_core_gun_normalized_position(absinfo.value, absinfo.minimum, absinfo.maximum);
 
 	if (x != gun->mX || y != gun->mY)
 	{

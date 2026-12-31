@@ -41,8 +41,7 @@ class ControllerMotion : public IJoystickChangedEvent
 
 	void rebuildSources();
 	void closeSources();
-	void finishCalibration(MotionSource& source);
-	void cancelCollector();
+	void finishCalibration(MotionSource& source, uint8_t result, const EsMotionCalibration& calibration);
 
 	struct Private;
 	std::unique_ptr<Private> mPrivate;

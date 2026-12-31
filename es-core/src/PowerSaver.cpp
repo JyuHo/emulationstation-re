@@ -2,39 +2,39 @@
 
 #include "AudioManager.h"
 #include "Settings.h"
-#include "es_rust_window.h"
+#include "es_rust_core_input.h"
 #include "utils/RustText.h"
 #include <SDL3/SDL.h>
 #include "math/Misc.h"
 
-bool PowerSaver::mState = false;
-bool PowerSaver::mRunningScreenSaver = false;
+namespace
+{
+	EsCorePowerSaver* const sSaver = es_core_power_new();
+	int sPushEventID = -1;
 
-int PowerSaver::mWakeupTimeout = -1;
-int PowerSaver::mScreenSaverTimeout = -1;
-PowerSaver::mode PowerSaver::mMode = PowerSaver::DISABLED;
-
-bool PowerSaver::mHasPushedEvent = false;
-int PowerSaver::mPushEventID = -1;
-int PowerSaver::mPauseCounter = 0;
+	bool powerSaverEnabled()
+	{
+		return Settings::PowerSaverMode() != "disabled";
+	}
+}   // namespace
 
 void PowerSaver::pushRefreshEvent()
 {
-	if (mHasPushedEvent || !mState)
+	if (!es_core_power_wants_refresh_event(sSaver))
 		return;
 
-	if (mPushEventID == -1)
-		mPushEventID = SDL_RegisterEvents(1);
+	if (sPushEventID == -1)
+		sPushEventID = SDL_RegisterEvents(1);
 
-	SDL_Event ev {};
-	ev.type = mPushEventID;
+	SDL_Event ev{};
+	ev.type = sPushEventID;
 	if (SDL_PushEvent(&ev) > 0)
-		mHasPushedEvent = true;
+		es_core_power_mark_pushed(sSaver);
 }
 
 void PowerSaver::resetRefreshEvent()
 {
-	mHasPushedEvent = false;
+	es_core_power_reset_refresh_event(sSaver);
 }
 
 void PowerSaver::init()
@@ -45,61 +45,64 @@ void PowerSaver::init()
 
 int PowerSaver::getTimeout()
 {
-	 if (mMode == INSTANT || mMode == ENHANCED)
-		 return mRunningScreenSaver ? mWakeupTimeout : mScreenSaverTimeout;
-
-	 return 40; // 1000;
+	return es_core_power_get_timeout(sSaver);
 }
 
 void PowerSaver::updateTimeouts()
 {
 	auto settings = Settings::getInstance();
 	const std::string behavior = settings->getString("ScreenSaverBehavior");
-	const EsScreensaverTimes times = { Utils::RustText::view(behavior), Settings::ScreenSaverTime(), settings->getInt("ScreenSaverSwapVideoTimeout"), settings->getInt("ScreenSaverSwapImageTimeout") };
-	const EsPowerTimeouts timeouts = es_power_timeouts(getMode(), &times);
-	mScreenSaverTimeout = timeouts.start;
-	mWakeupTimeout = timeouts.next;
+	es_core_power_update_timeouts(sSaver, Utils::RustText::view(behavior), Settings::ScreenSaverTime(), settings->getInt("ScreenSaverSwapVideoTimeout"), settings->getInt("ScreenSaverSwapImageTimeout"));
 }
 
 PowerSaver::mode PowerSaver::getMode()
 {
-	return mMode;
+	return static_cast<mode>(es_core_power_get_mode(sSaver));
 }
 
 void PowerSaver::updateMode()
 {
-	mMode = static_cast<mode>(es_power_mode(Utils::RustText::view(Settings::PowerSaverMode())));
-	updateTimeouts();
+	auto settings = Settings::getInstance();
+	const std::string powerMode = Settings::PowerSaverMode();
+	const std::string behavior = settings->getString("ScreenSaverBehavior");
+	es_core_power_update_mode(sSaver, Utils::RustText::view(powerMode), Utils::RustText::view(behavior), Settings::ScreenSaverTime(), settings->getInt("ScreenSaverSwapVideoTimeout"), settings->getInt("ScreenSaverSwapImageTimeout"));
 }
 
 bool PowerSaver::getState()
 {
-	return mState;
+	return es_core_power_get_state(sSaver);
 }
 
 void PowerSaver::setState(bool state)
 {
-	bool ps_enabled = Settings::PowerSaverMode() != "disabled";
+	if (es_core_power_set_state(sSaver, state, powerSaverEnabled()))
+		pushRefreshEvent();
+}
 
-	if (mState == ps_enabled && state)
-		return;
-	
-	mState = ps_enabled && state;
-	if (state)
-		pushRefreshEvent(); // Exit SDL_WaitEventTimeout loop by sending an event
+void PowerSaver::pause()
+{
+	es_core_power_pause(sSaver);
+}
+
+void PowerSaver::resume()
+{
+	if (es_core_power_resume(sSaver, powerSaverEnabled()))
+		pushRefreshEvent();
+}
+
+void PowerSaver::lock(bool state)
+{
+	if (es_core_power_lock(sSaver, state, powerSaverEnabled()))
+		pushRefreshEvent();
 }
 
 void PowerSaver::runningScreenSaver(bool state)
 {
-	mRunningScreenSaver = state;
-	if (mWakeupTimeout < mMode)
-	{
-		// Disable PS if wake up time is less than mode as PS will never trigger
+	if (es_core_power_running_screen_saver(sSaver, state))
 		setState(!state);
-	}
 }
 
 bool PowerSaver::isScreenSaverActive()
 {
-	return mRunningScreenSaver;
+	return es_core_power_is_screen_saver_active(sSaver);
 }

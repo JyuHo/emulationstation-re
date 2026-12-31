@@ -8,6 +8,7 @@
 #include "Window.h"
 #include "InputConfigSave.h"
 #include "es_rust_pad_files.h"
+#include "es_rust_core_input.h"
 #include "utils/RustText.h"
 #include <SDL3/SDL.h>
 #include <iostream>
@@ -40,22 +41,13 @@
 
 int InputManager::getNumConfiguredDevices()
 {
-	int num = 0;
-
+	std::vector<uint8_t> joysticks;
 	for (auto it = mInputConfigs.cbegin(); it != mInputConfigs.cend(); it++)
-		if (it->second && it->second->isConfigured())
-			num++;
-
-	if (mKeyboardInputConfig && mKeyboardInputConfig->isConfigured())
-		num++;
-
-	if (mCECInputConfig && mCECInputConfig->isConfigured())
-		num++;
+		joysticks.push_back(it->second && it->second->isConfigured() ? 1 : 0);
 
 	// Mouse input is hardcoded & not configurable with es_input.cfg
 	// Gun input is hardcoded & not configurable with es_input.cfg
-
-	return num;
+	return es_core_configured_device_count(joysticks.data(), joysticks.size(), mKeyboardInputConfig && mKeyboardInputConfig->isConfigured(), mCECInputConfig && mCECInputConfig->isConfigured());
 }
 
 std::string InputManager::configureEmulators()
@@ -93,21 +85,10 @@ void InputManager::updateBatteryLevel(int id, const std::string& device, const s
 		InputConfig* config = getInputConfigByDevice(joy.first);
 		if (config != nullptr && config->isConfigured())
 		{
-			if (!devicePath.empty())
+			if (es_core_battery_target_matches(Utils::RustText::view(config->getDevicePath()), Utils::RustText::view(config->getDeviceGUIDString()), Utils::RustText::view(device), Utils::RustText::view(devicePath)))
 			{
-				if (Utils::String::compareIgnoreCase(config->getDevicePath(), devicePath) == 0)
-				{
-					config->updateBatteryLevel(level);
-					changed = true;
-				}
-			}
-			else
-			{
-				if (Utils::String::compareIgnoreCase(config->getDeviceGUIDString(), device) == 0)
-				{
-					config->updateBatteryLevel(level);
-					changed = true;
-				}
+				config->updateBatteryLevel(level);
+				changed = true;
 			}
 		}
 	}

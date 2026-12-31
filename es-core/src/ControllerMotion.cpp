@@ -6,6 +6,7 @@
 #include "Log.h"
 #include "Paths.h"
 #include "es_rust_motion.h"
+#include "es_rust_core_input.h"
 #include "utils/RustText.h"
 
 #include <SDL3/SDL_gamepad.h>
@@ -21,19 +22,6 @@
 
 namespace
 {
-	constexpr int CALIBRATION_SAMPLES = 90;
-
-	bool isReading(const EsMotionSample& sample)
-	{
-		const bool finite = std::isfinite(sample.gyro.x) && std::isfinite(sample.gyro.y) && std::isfinite(sample.gyro.z) &&
-		    std::isfinite(sample.accel.x) && std::isfinite(sample.accel.y) && std::isfinite(sample.accel.z);
-		if (!finite)
-			return false;
-
-		const float gravity = std::sqrt(sample.accel.x * sample.accel.x + sample.accel.y * sample.accel.y + sample.accel.z * sample.accel.z);
-		return gravity >= 1.0f && gravity <= 30.0f;
-	}
-
 	bool openSdlSource(MotionSource& source)
 	{
 		const SDL_JoystickID id = static_cast<SDL_JoystickID>(source.deviceId);
@@ -67,7 +55,7 @@ namespace
 			return false;
 
 		const EsMotionSample sample = { { gyro[0], gyro[1], gyro[2] }, { accel[0], accel[1], accel[2] } };
-		if (!isReading(sample))
+		if (!es_core_motion_sample_valid(&sample))
 			return false;
 
 		source.sample = sample;
@@ -123,11 +111,14 @@ ControllerMotion* ControllerMotion::getInstance()
 ControllerMotion::ControllerMotion()
     : mPrivate(std::make_unique<Private>())
 {
+	mPrivate->state = es_core_motion_new();
 }
 
 ControllerMotion::~ControllerMotion()
 {
 	deinit();
+	es_core_motion_free(mPrivate->state);
+	mPrivate->state = nullptr;
 }
 
 std::string ControllerMotion::configPath()
@@ -172,13 +163,7 @@ void ControllerMotion::closeSources()
 
 void ControllerMotion::rebuildSources()
 {
-	const bool wasCalibrating = mPrivate->collector != nullptr && mPrivate->status.stage == MotionCalibrationStage::Running;
-	cancelCollector();
-	if (wasCalibrating)
-	{
-		mPrivate->status.stage = MotionCalibrationStage::Failed;
-		mPrivate->status.samples = 0;
-	}
+	es_core_motion_rebuild(mPrivate->state);
 
 	closeSources();
 
@@ -214,28 +199,10 @@ void ControllerMotion::onJoystickChanged()
 		rebuildSources();
 }
 
-void ControllerMotion::cancelCollector()
+void ControllerMotion::finishCalibration(MotionSource& source, uint8_t result, const EsMotionCalibration& calibration)
 {
-	if (mPrivate->collector != nullptr)
+	if (result != static_cast<uint8_t>(EsMotionCollectorResult::Done))
 	{
-		es_motion_collector_free(mPrivate->collector);
-		mPrivate->collector = nullptr;
-	}
-}
-
-void ControllerMotion::finishCalibration(MotionSource& source)
-{
-	EsMotionCalibration calibration{};
-	const int samples = es_motion_collector_count(mPrivate->collector);
-	const int target = es_motion_collector_target(mPrivate->collector);
-	const EsMotionCollectorResult result = es_motion_collector_finish(mPrivate->collector, &calibration);
-	cancelCollector();
-
-	mPrivate->status.samples = samples;
-	mPrivate->status.target = target;
-	if (result != EsMotionCollectorResult::Done)
-	{
-		mPrivate->status.stage = result == EsMotionCollectorResult::Unstable ? MotionCalibrationStage::Unstable : MotionCalibrationStage::Failed;
 		LOG(LogWarning) << "ControllerMotion: calibration of " << source.name << " failed (" << static_cast<int>(result) << ")";
 		return;
 	}
@@ -243,14 +210,14 @@ void ControllerMotion::finishCalibration(MotionSource& source)
 	const std::string file = configPath();
 	if (!es_motion_save(Utils::RustText::view(file), Utils::RustText::view(source.guid), Utils::RustText::view(source.name), &calibration))
 	{
-		mPrivate->status.stage = MotionCalibrationStage::Failed;
+		es_core_motion_finish_saved(mPrivate->state, false);
 		LOG(LogError) << "ControllerMotion: cannot save the calibration of " << source.name << " to " << file;
 		return;
 	}
 
 	source.calibration = calibration;
 	source.calibrated = true;
-	mPrivate->status.stage = MotionCalibrationStage::Done;
+	es_core_motion_finish_saved(mPrivate->state, true);
 	LOG(LogInfo) << "ControllerMotion: calibrated " << source.name;
 }
 
@@ -264,13 +231,10 @@ void ControllerMotion::update(int deltaTime)
 		if (!readSource(source))
 			continue;
 
-		if (mPrivate->collector == nullptr || source.deviceId != mPrivate->status.deviceId)
-			continue;
-
-		if (es_motion_collector_add(mPrivate->collector, &source.sample))
-			finishCalibration(source);
-		else
-			mPrivate->status.samples = es_motion_collector_count(mPrivate->collector);
+		uint8_t result = 0;
+		EsMotionCalibration calibration{};
+		if (es_core_motion_update(mPrivate->state, source.deviceId, &source.sample, &result, &calibration))
+			finishCalibration(source, result, calibration);
 	}
 }
 
@@ -301,26 +265,29 @@ bool ControllerMotion::startCalibration(int deviceId)
 	if (findSource(mPrivate->sources, deviceId) == nullptr)
 		return false;
 
-	cancelCollector();
-	mPrivate->collector = es_motion_collector_new(CALIBRATION_SAMPLES);
-	mPrivate->status.deviceId = deviceId;
-	mPrivate->status.samples = 0;
-	mPrivate->status.target = CALIBRATION_SAMPLES;
-	mPrivate->status.stage = MotionCalibrationStage::Running;
+	es_core_motion_start(mPrivate->state, deviceId);
 	return true;
 }
 
 void ControllerMotion::cancelCalibration()
 {
-	const bool wasRunning = mPrivate->status.stage == MotionCalibrationStage::Running;
-	cancelCollector();
-	if (wasRunning)
-		mPrivate->status = {};
+	es_core_motion_cancel(mPrivate->state);
 }
 
 MotionCalibrationStatus ControllerMotion::getCalibrationStatus() const
 {
-	return mPrivate->status;
+	uint8_t stage = 0;
+	int deviceId = 0;
+	int samples = 0;
+	int target = 0;
+	es_core_motion_status(mPrivate->state, &stage, &deviceId, &samples, &target);
+
+	MotionCalibrationStatus status;
+	status.stage = static_cast<MotionCalibrationStage>(stage);
+	status.deviceId = deviceId;
+	status.samples = samples;
+	status.target = target;
+	return status;
 }
 
 bool ControllerMotion::resetCalibration(int deviceId)
@@ -329,8 +296,7 @@ bool ControllerMotion::resetCalibration(int deviceId)
 	if (source == nullptr)
 		return false;
 
-	if (mPrivate->status.deviceId == deviceId && mPrivate->status.stage == MotionCalibrationStage::Running)
-		cancelCollector();
+	es_core_motion_drop_collector_for(mPrivate->state, deviceId);
 
 	const std::string file = configPath();
 	if (!es_motion_clear(Utils::RustText::view(file), Utils::RustText::view(source->guid), Utils::RustText::view(source->name)))
@@ -338,8 +304,7 @@ bool ControllerMotion::resetCalibration(int deviceId)
 
 	source->calibrated = false;
 	source->calibration = {};
-	if (mPrivate->status.deviceId == deviceId)
-		mPrivate->status = {};
+	es_core_motion_clear_status(mPrivate->state, deviceId);
 	return true;
 }
 
@@ -349,18 +314,15 @@ bool ControllerMotion::liveSample(int deviceId, EsMotionSample* out) const
 	if (source == nullptr || !source->hasSample || out == nullptr)
 		return false;
 
-	if (source->calibrated)
-		es_motion_apply(&source->calibration, &source->sample, out);
-	else
-		*out = source->sample;
+	es_core_motion_live_sample(source->calibrated, &source->calibration, &source->sample, out);
 	return true;
 }
 
 bool ControllerMotion::liveTilt(int deviceId, EsMotionTilt* out) const
 {
 	const MotionSource* source = findSource(mPrivate->sources, deviceId);
-	if (source == nullptr || !source->calibrated || !source->hasSample || out == nullptr)
+	if (source == nullptr || out == nullptr)
 		return false;
 
-	return es_motion_tilt(&source->calibration, &source->sample, out);
+	return es_core_motion_live_tilt(source->calibrated, source->hasSample, &source->calibration, &source->sample, out);
 }
