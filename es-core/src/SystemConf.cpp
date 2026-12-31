@@ -23,8 +23,6 @@ static std::string mapSettingsName(const std::string& name)
 	return name;
 }
 
-SystemConf* SystemConf::sInstance = NULL;   // NOLINT
-
 SystemConf::SystemConf()
 {
 	const std::string file = Paths::getSystemConfFilePath();
@@ -39,10 +37,8 @@ SystemConf::SystemConf()
 
 SystemConf* SystemConf::getInstance()
 {
-	if (sInstance == NULL)   // NOLINT
-		sInstance = new SystemConf();
-
-	return sInstance;
+	static SystemConf* instance = new SystemConf();
+	return instance;
 }
 
 bool SystemConf::saveSystemConf()

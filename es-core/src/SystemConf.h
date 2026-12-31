@@ -24,10 +24,9 @@ public:
 	bool setBool(const std::string &name, bool value);
 
 private:
-	SystemConf();
-	static SystemConf* sInstance;
+  SystemConf();
 
-	EsConfig* mConfig = nullptr;   // null: the values are in es_settings.cfg
+  EsConfig* mConfig = nullptr;   // null: the values are in es_settings.cfg
 };
 
 

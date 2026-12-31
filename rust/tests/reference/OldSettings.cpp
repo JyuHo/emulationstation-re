@@ -270,9 +270,6 @@ old_settings::Settings::Settings(unsigned long long memory)
 	// The settings that came after the old code
 	for (const char* folder : { "BiosFolder", "RomsFolder", "SavesFolder", "ScreenshotsFolder" })
 		mStringMap[folder] = "";
-	mBoolMap["TiltNavigation"] = true;
-	mStringMap["TiltNavigationSensitivity"] = "normal";
-	mStringMap["TiltNavigationSpeed"] = "normal";
 
 	// Audio settings
 	mBoolMap["audio.bgmusic"] = true;

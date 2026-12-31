@@ -40,8 +40,6 @@ public:
 private:
 	ResourceManager();
 
-	static std::shared_ptr<ResourceManager> sInstance;
-
 	EsResourceManager* mState;
 };
 
