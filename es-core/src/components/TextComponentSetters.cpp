@@ -13,7 +13,7 @@ void TextComponent::setUppercase(bool uppercase)
 
 void TextComponent::setVerticalAlignment(Alignment align)
 {
-	mOptions->vertical = align == ALIGN_BOTTOM ? 1 : (align == ALIGN_CENTER ? 0 : -1);
+	mOptions->vertical = es_text_vertical_side(static_cast<uint8_t>(align));
 }
 
 void TextComponent::setLineSpacing(float spacing)

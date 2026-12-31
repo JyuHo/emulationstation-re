@@ -1,5 +1,6 @@
 #include "AsyncNotificationComponent.h"
 
+#include "es_rust_core_components_b.h"
 #include "es_rust_notification_widgets.h"
 #include "ThemeData.h"
 #include "renderers/Renderer.h"
@@ -30,9 +31,10 @@ AsyncNotificationComponent::AsyncNotificationComponent(Window* window, bool acti
 	setSize(size[0], size[1]);
 
 	// Top right
-	const float posX = Renderer::getScreenWidth() * 0.99f - size[0];
-	const float posY = Renderer::getScreenHeight() * 0.02f;
-	setPosition(posX, posY, 0);
+	const float screen[2] = { static_cast<float>(Renderer::getScreenWidth()), static_cast<float>(Renderer::getScreenHeight()) };
+	float position[2];
+	es_async_notification_position(screen, size, position);
+	setPosition(position[0], position[1], 0);
 	setOpacity(200);
 }
 

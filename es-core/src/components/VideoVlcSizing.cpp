@@ -63,12 +63,10 @@ void VideoVlcComponent::onVideoStarted()
 
 void VideoVlcComponent::resize()
 {
-	if (!mTexture)
+	if (!es_vlc_resize_needed(mTexture != nullptr, mVideoWidth, mVideoHeight))
 		return;
 
 	const Vector2f video(static_cast<float>(mVideoWidth), static_cast<float>(mVideoHeight));
-	if (video == Vector2f::Zero())
-		return;
 
 	es_film_resize(state(), &video.x());
 	mTexture->rasterizeAt(Math::rasterSize(mSize.x()), Math::rasterSize(mSize.y()));

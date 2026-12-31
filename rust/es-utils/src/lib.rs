@@ -33,6 +33,9 @@ pub mod challenge_ranking;
 pub mod challenge_run;
 pub mod challenge_watch;
 pub mod change;
+
+pub mod core_components_b;
+
 pub mod clock;
 pub mod collection_systems;
 pub mod collections;

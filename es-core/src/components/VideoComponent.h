@@ -13,6 +13,7 @@
 // is currently on screen.
 
 #include "es_rust_film.h"
+#include "es_rust_core_components_b.h"
 #include "components/ImageComponent.h"
 #include "components/ImageGridComponent.h"
 #include "components/RustThemeComponent.h"

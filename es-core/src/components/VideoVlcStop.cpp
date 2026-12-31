@@ -20,7 +20,7 @@
 
 void VideoVlcComponent::stopVideo()
 {
-	if (mMediaPlayer == nullptr && mMedia == nullptr && !mContext)
+	if (!es_vlc_stop_needed(mMediaPlayer != nullptr, mMedia != nullptr, mContext != nullptr))
 		return;
 
 	StopWatch stopWatch("[VideoVlcComponent] stopVideo", LogDebug);

@@ -1,6 +1,7 @@
 #include "components/HelpComponent.h"
 
 #include "es_rust_bars.h"
+#include "es_rust_core_components_b.h"
 #include "es_rust_help.h"
 #include "es_rust_window.h"
 #include "utils/RustText.h"
@@ -145,13 +146,15 @@ bool HelpComponent::hitTest(int x, int y, Transform4x4f& parentTransform, std::v
 	{
 		Transform4x4f trans = parentTransform * getTransform();
 		auto rect = Renderer::getScreenRect(trans, getSize(), true);
-		if (mStyle.font != nullptr && mStyle.font->getHeight(1.5f) > Renderer::getScreenHeight() - getPosition().y())
-			rect.h = Renderer::getScreenHeight() - rect.y;
-		if (rect.x < 20)
-		{
-			rect.w += rect.x;
-			rect.x = 0;
-		}
+		const int32_t rectIn[4] = { rect.x, rect.y, rect.w, rect.h };
+		const bool hasFont = mStyle.font != nullptr;
+		const float fontHeight = hasFont ? mStyle.font->getHeight(1.5f) : 0.0f;
+		int32_t adjusted[4];
+		es_help_hit_area(rectIn, hasFont, fontHeight, Renderer::getScreenHeight(), getPosition().y(), adjusted);
+		rect.x = adjusted[0];
+		rect.y = adjusted[1];
+		rect.w = adjusted[2];
+		rect.h = adjusted[3];
 		if (rect.contains(x, y))
 		{
 			mIsMouseOver = true;

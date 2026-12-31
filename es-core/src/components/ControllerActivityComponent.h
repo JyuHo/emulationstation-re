@@ -78,16 +78,6 @@ class ControllerActivityComponent : public RustComponent, IWatcherNotify
 	unsigned int mView;
 
   protected:
-	struct BarItem
-	{
-		std::shared_ptr<TextureResource> picture;
-		unsigned int color;
-		unsigned char shape;   // 0: none, 1: square, 2: round
-		std::string text;      // empty when it has none
-	};
-	std::vector<BarItem> getItems();
-	void addPads(std::vector<BarItem>& items);
-
 	float mSpacing;
 	Alignment mHorizontalAlignment;
 

@@ -26,8 +26,7 @@ void CarouselComponent::updateOffscreenLogos(int deltaTime, int start, int visib
 		if (!logo)
 			continue;
 
-		const int offset = i < start ? i + count - start : i - start;
-		const bool updated = offset < visible || i == mCursor;
+		const bool updated = es_carousel_logo_updated(i, count, start, visible, mCursor);
 		mLogoStoryboardsRunning |= logo->updatePendingStoryboards(deltaTime, updated);
 	}
 }

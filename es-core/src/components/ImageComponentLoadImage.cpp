@@ -17,20 +17,22 @@
 #include "ThemeData.h"
 #include "LocaleES.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 #include "playlists/AnimatedGifPlaylist.h"
 #include "playlists/M3uPlaylist.h"
 #include "utils/StringUtil.h"
 
 void ImageComponent::setImage(const std::string& path, bool tile, const MaxSizeInfo& maxSize, bool checkFileExists, bool allowMultiImagePlaylist)
 {
-	std::string canonicalPath = (path[0] == '{' ? "" : Utils::FileSystem::getCanonicalPath(path));
+	std::string canonicalPath = es_image_is_template_path(Utils::RustText::view(path)) ? "" : Utils::FileSystem::getCanonicalPath(path);
 	if (!mPath.empty() && mPath == canonicalPath)
 		return;
 
 	if (allowMultiImagePlaylist && !canonicalPath.empty())
 	{
-		auto ext = Utils::String::toLower(Utils::FileSystem::getExtension(canonicalPath));
-		if (ext == ".gif" || ext == ".apng")
+		const std::string ext = Utils::String::toLower(Utils::FileSystem::getExtension(canonicalPath));
+		const uint8_t kind = es_image_playlist_kind(Utils::RustText::view(ext));
+		if (kind == 1)
 		{
 			int totalFrames, frameTime;
 			if (ImageIO::getMultiBitmapInformation(canonicalPath, totalFrames, frameTime) && totalFrames > 0)
@@ -44,7 +46,7 @@ void ImageComponent::setImage(const std::string& path, bool tile, const MaxSizeI
 					return;
 			}
 		}
-		else if (ext == ".m3u")
+		else if (kind == 2)
 		{
 			mPath = "";
 			setAllowFading(false);
@@ -80,22 +82,24 @@ void ImageComponent::setImage(const std::string& path, bool tile, const MaxSizeI
 	}
 
 	const MaxSizeInfo* limit = maxSize.empty() ? pDefaultMaxSize : &maxSize;
+	const uint8_t load = es_image_load_file_choice(Utils::RustText::view(mPath), checkFileExists, Utils::RustText::view(mDefaultPath),
+	    mPlaylist != nullptr && mPlaylistCache.contains(mPath), nullptr,
+	    [](void*, EsText candidate) -> bool
+	    { return ResourceManager::getInstance()->fileExists(Utils::RustText::text(candidate)); });
+
 	std::shared_ptr<TextureResource> texture;
 	bool canWait = false;
-	if (mPath.empty() || (checkFileExists && !ResourceManager::getInstance()->fileExists(mPath)))
-	{
-		if (!mDefaultPath.empty() && ResourceManager::getInstance()->fileExists(mDefaultPath))
-			texture = TextureResource::get(mDefaultPath, tile, mLinear, mPicture->isLoadedFirst, mDynamic, true, limit, shareId);
-	}
-	else if (mPlaylist != nullptr && mPlaylistCache.contains(mPath))
+	if (load == 1)
+		texture = TextureResource::get(mDefaultPath, tile, mLinear, mPicture->isLoadedFirst, mDynamic, true, limit, shareId);
+	else if (load == 2)
 		texture = mPlaylistCache[mPath];
-	else
+	else if (load == 3)
 	{
 		texture = TextureResource::get(mPath, tile, mLinear, mPicture->isLoadedFirst, mDynamic, true, limit, shareId);
 		if (mPlaylist != nullptr)
 			mPlaylistCache[mPath] = texture;
 
-		canWait = !mPicture->isLoadedFirst && mDynamic && !mPicture->fades;
+		canWait = es_image_can_wait(mPicture->isLoadedFirst, mDynamic, mPicture->fades);
 	}
 
 	if (es_picture_show(state(), TextureResource::handle(texture), canWait))

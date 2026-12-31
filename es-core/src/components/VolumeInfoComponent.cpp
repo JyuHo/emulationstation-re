@@ -1,5 +1,6 @@
 #include "VolumeInfoComponent.h"
 
+#include "es_rust_core_components_b.h"
 #include "es_rust_notification_widgets.h"
 #include "ThemeData.h"
 #include "PowerSaver.h"
@@ -35,7 +36,10 @@ VolumeInfoComponent::VolumeInfoComponent(Window* window, bool actionLine)
 	setSize(size[0], size[1]);
 
 	// Top left
-	setPosition(Renderer::getScreenWidth() * 0.02f, Renderer::getScreenHeight() * 0.04f, 0);
+	const float screen[2] = { static_cast<float>(Renderer::getScreenWidth()), static_cast<float>(Renderer::getScreenHeight()) };
+	float position[2];
+	es_volume_info_position(screen, position);
+	setPosition(position[0], position[1], 0);
 }
 
 VolumeInfoComponent::~VolumeInfoComponent()

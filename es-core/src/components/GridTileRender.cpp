@@ -110,9 +110,10 @@ void GridTileComponent::renderPictures(const Transform4x4f& trans)
 		if (child->isVisible() && child->getExtraType() == ExtraType::EXTRACHILDREN && child->getZIndex() < refZindex)
 			child->render(trans);
 
-	const bool isMinSize = !mOptions->isDefaultPicture && isMinSizeTile();
-	const bool isVideoOver = isSelected() && mVideo != nullptr && mVideo->isPlaying() && !mVideo->isFading();
-	if (picture != nullptr && !(isMinSize && isVideoOver))
+	const bool hasVideo = mVideo != nullptr;
+	const bool hidesPicture = es_tile_video_hides_picture(mOptions->isDefaultPicture, isMinSizeTile(), isSelected(), hasVideo,
+	    hasVideo && mVideo->isPlaying(), hasVideo && mVideo->isFading());
+	if (picture != nullptr && !hidesPicture)
 		picture->render(trans);
 
 	if (isSelected() && !mVideoPath.empty() && mVideo != nullptr)

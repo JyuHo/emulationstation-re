@@ -6,6 +6,7 @@
 #include "InputManager.h"
 #include "Settings.h"
 #include "es_rust_activity.h"
+#include "es_rust_core_components_b.h"
 #include "es_rust_window.h"
 #include "utils/RustText.h"
 #include "utils/Platform.h"
@@ -71,13 +72,12 @@ void ControllerActivityComponent::init()
 	mGunTexture = nullptr;
 	mWheelTexture = nullptr;
 	mHorizontalAlignment = ALIGN_LEFT;
-	mSpacing = (int)(Renderer::getScreenHeight() / 200.0f);
 
-	float itemSize = Renderer::getScreenHeight() / 100.0f;
-	mSize = Vector2f(itemSize * MAX_PLAYERS + mSpacing * (MAX_PLAYERS - 1), itemSize);
-
-	float margin = (int)(Renderer::getScreenHeight() / 280.0f);
-	mPosition = Vector3f(margin, Renderer::getScreenHeight() - mSize.y() - margin, 0.0f);
+	const int32_t screen[2] = { Renderer::getScreenWidth(), Renderer::getScreenHeight() };
+	const EsActivityGeometry geometry = es_activity_default_geometry(screen, MAX_PLAYERS);
+	mSpacing = geometry.spacing;
+	mSize = Vector2f(geometry.size[0], geometry.size[1]);
+	mPosition = Vector3f(geometry.position[0], geometry.position[1], geometry.position[2]);
 
 	for (int i = 0; i < MAX_PLAYERS; i++)
 		mPads[i].reset();
@@ -150,8 +150,9 @@ bool ControllerActivityComponent::input(InputConfig* config, Input input)
 			{
 				if (mPads[i].index == idx)
 				{
-					mPads[i].keyState = config->isMappedTo("hotkey", input) ? 2 : 1;
-					mPads[i].timeOut = PLAYER_PAD_TIME_MS;
+					const EsActivityPadStart press = es_activity_pad_press(config->isMappedTo("hotkey", input));
+					mPads[i].keyState = press.keyState;
+					mPads[i].timeOut = press.timeout;
 					break;
 				}
 			}
@@ -176,12 +177,9 @@ void ControllerActivityComponent::update(int deltaTime)
 			if (pad.timeOut == 0)
 				continue;
 
-			pad.timeOut -= deltaTime;
-			if (pad.timeOut <= 0)
-			{
-				pad.timeOut = 0;
-				pad.keyState = 0;
-			}
+			const EsActivityPadTick tick = es_activity_pad_tick(pad.keyState, pad.timeOut, deltaTime);
+			pad.keyState = tick.keyState;
+			pad.timeOut = tick.timeout;
 		}
 	}
 }
@@ -190,20 +188,19 @@ void ControllerActivityComponent::updateBatteryInfo()
 {
 	mBatteryInfoChanged = false;
 
-	if ((mView & BATTERY) == 0)
-	{
+	const auto info = mWatchedBatteryInfo;
+	const EsBatteryChangePlan plan = es_battery_change_plan((mView & BATTERY) != 0,
+	    mBatteryInfo.hasBattery, mBatteryInfo.isCharging, mBatteryInfo.level,
+	    info.hasBattery, info.isCharging, info.level);
+	if (plan.clearBattery)
 		mBatteryInfo.hasBattery = false;
-		return;
-	}
-
-	auto info = mWatchedBatteryInfo;
-	if (info.hasBattery == mBatteryInfo.hasBattery && info.isCharging == mBatteryInfo.isCharging && info.level == mBatteryInfo.level)
+	if (!plan.apply)
 		return;
 
-	if (mBatteryInfo.level != info.level)
+	if (plan.resetFont)
 		mBatteryFont = nullptr;
 
-	if (mBatteryInfo.hasBattery != info.hasBattery || mBatteryInfo.isCharging != info.isCharging)
+	if (plan.resetPicture)
 	{
 		mBatteryImage = nullptr;
 		mCurrentBatteryTexture = "";

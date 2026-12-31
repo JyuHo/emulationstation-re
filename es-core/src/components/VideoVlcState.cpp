@@ -20,7 +20,7 @@
 
 void VideoVlcComponent::update(int deltaTime)
 {
-	if (!Settings::getInstance()->getBool("VideoPreviews") && mFilm->playback.isPlaying)
+	if (es_vlc_update_stops(Settings::getInstance()->getBool("VideoPreviews"), mFilm->playback.isPlaying))
 	{
 		stopVideo();
 		return;
@@ -31,14 +31,18 @@ void VideoVlcComponent::update(int deltaTime)
 	if (mConfig.showSnapshotNoVideo || mConfig.showSnapshotDelay)
 		mStaticImage.update(deltaTime);
 
-	if (mIsParsing && mMedia != nullptr && libvlc_media_get_parsed_status(mMedia) != 0)
+	if (mIsParsing && mMedia != nullptr)
 	{
-		mIsParsing = false;
-		onMediaParsed();
+		const bool parsed = libvlc_media_get_parsed_status(mMedia) != 0;
+		if (es_vlc_parse_finished(true, true, parsed))
+		{
+			mIsParsing = false;
+			onMediaParsed();
+		}
 	}
 
 	// VLC says it from its own thread
-	if (mContext != nullptr && mContext->isShown && !mFilm->playback.isPlaying && mFilm->playback.isWaiting)
+	if (es_vlc_should_notify_started(mContext != nullptr && mContext->isShown, mFilm->playback.isPlaying, mFilm->playback.isWaiting))
 		onVideoStarted();
 
 	VideoComponent::update(deltaTime);
@@ -49,6 +53,6 @@ void VideoVlcComponent::onShow()
 	VideoComponent::onShow();
 	mStaticImage.onShow();
 
-	if (hasStoryBoard("", true) && mConfig.startDelay > 0)
+	if (es_vlc_on_show_pauses_storyboard(hasStoryBoard("", true), mConfig.startDelay))
 		pauseStoryboard();
 }

@@ -41,5 +41,6 @@ void VideoVlcComponent::setRoundCorners(float value)
 
 void VideoVlcComponent::updateRoundCorners()
 {
-	es_film_update_cut(state(), mFilm->roundCorners > 0 && Renderer::shaderSupportsCornerSize(mCustomShader.path));
+	const bool supports = mFilm->roundCorners > 0 && Renderer::shaderSupportsCornerSize(mCustomShader.path);
+	es_film_update_cut(state(), es_round_corners_cut(mFilm->roundCorners, supports));
 }

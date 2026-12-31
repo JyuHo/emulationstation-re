@@ -1,11 +1,7 @@
 #include "components/TextComponent.h"
 
 #include "es_rust_label.h"
-
-static int8_t sideOf(Alignment align)
-{
-	return align == ALIGN_LEFT ? -1 : (align == ALIGN_RIGHT ? 1 : 0);
-}
+#include "utils/RustText.h"
 
 TextComponent::TextComponent(Window* window)
     : RustThemeComponent(window),
@@ -20,7 +16,7 @@ TextComponent::TextComponent(Window* window, const std::string& text, const std:
       mBindingDefaults(false), mAutoCalcExtent(true, true),
       mOptions(es_label_init(state())), mBonusColor(0), mHasBonusColor(false)
 {
-	mOptions->horizontal = sideOf(align);
+	mOptions->horizontal = es_text_horizontal_side(static_cast<uint8_t>(align));
 	setFont(font);
 	setColor(color);
 	setBackgroundColor(bgcolor);
@@ -31,7 +27,7 @@ TextComponent::TextComponent(Window* window, const std::string& text, const std:
 
 void TextComponent::setHorizontalAlignment(Alignment align)
 {
-	const int8_t side = sideOf(align);
+	const int8_t side = es_text_horizontal_side(static_cast<uint8_t>(align));
 	if (mOptions->horizontal == side)
 		return;
 
@@ -62,8 +58,12 @@ void TextComponent::setFont(const std::shared_ptr<Font>& font)
 
 void TextComponent::setFont(const std::string& path, int size)
 {
-	const int fontSize = size > 0 ? size : (mFont ? mFont->getSize() : FONT_SIZE_MEDIUM);                      // keep size
-	const std::string fontPath = !path.empty() ? path : (mFont ? mFont->getPath() : Font::getDefaultPath());   // keep path
+	int32_t fontSize = 0;
+	std::string fontPath;
+	const int32_t currentSize = mFont ? mFont->getSize() : 0;
+	const std::string currentPath = mFont ? mFont->getPath() : std::string();
+	es_text_font_choice(Utils::RustText::view(path), size, mFont != nullptr, currentSize, Utils::RustText::view(currentPath),
+	    Utils::RustText::view(Font::getDefaultPath()), FONT_SIZE_MEDIUM, &fontSize, &fontPath, Utils::RustText::append);
 	setFont(Font::get(fontSize, fontPath));
 }
 

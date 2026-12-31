@@ -1,6 +1,7 @@
 #include "components/NinePatchComponent.h"
 
 #include "ThemeData.h"
+#include "es_rust_core_components_b.h"
 
 using Property = ThemeData::ThemeElement::Property;
 
@@ -26,7 +27,7 @@ void NinePatchComponent::applyTheme(const std::shared_ptr<ThemeData>& theme, con
 		const Vector2f scale = getParent() ? getParent()->getSize() : Vector2f((float)Renderer::getScreenWidth(), (float)Renderer::getScreenHeight());
 
 		const auto padding = elem->get<Vector4f>("padding");
-		if (abs(padding.x()) < 1 && abs(padding.y()) < 1 && abs(padding.z()) < 1 && abs(padding.w()) < 1)
+		if (es_nine_patch_padding_scales(&padding.x()))
 			setPadding(padding * Vector4f(scale.x(), scale.y(), scale.x(), scale.y()));
 		else
 			setPadding(padding);   // Pixel size

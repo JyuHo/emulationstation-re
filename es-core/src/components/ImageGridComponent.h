@@ -23,6 +23,7 @@
 #include <memory>
 #include "InputManager.h"
 #include "utils/Delegate.h"
+#include "utils/RustText.h"
 #include "utils/RustTexts.h"
 #include "es_rust_grid.h"
 #include "BindingManager.h"

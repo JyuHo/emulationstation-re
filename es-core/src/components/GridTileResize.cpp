@@ -91,7 +91,7 @@ void GridTileComponent::placePicture(const EsTileCurrent& now)
 void GridTileComponent::placeLabel(const EsTileCurrent& now)
 {
 	const EsTileLabelLook& look = now.look.label;
-	mLabel.setVisible(!mLabel.getText().empty() && (look.isVisible || mOptions->isDefaultPicture));
+	mLabel.setVisible(es_tile_label_shown(!mLabel.getText().empty(), look.isVisible, mOptions->isDefaultPicture));
 
 	const auto image = mPictures[ES_TILE_PICTURE];
 	const float picture[4] = { image->getPosition().x(), image->getPosition().y(), image->getSize().x(), image->getSize().y() };

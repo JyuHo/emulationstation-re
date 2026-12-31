@@ -29,7 +29,7 @@ void VideoVlcComponent::applyTheme(const std::shared_ptr<ThemeData>& theme, cons
 	if (elem->has("effect"))
 	{
 		setFromTheme(*elem, { "effect" });
-		mConfig.scaleSnapshot = mFilm->effect != ES_FILM_NO_EFFECT;
+		mConfig.scaleSnapshot = es_film_effect_scales(static_cast<uint8_t>(mFilm->effect));
 	}
 
 	if (elem && elem->has("roundCorners"))
@@ -43,7 +43,7 @@ void VideoVlcComponent::applyTheme(const std::shared_ptr<ThemeData>& theme, cons
 			mLinearSmooth = elem->get<bool>("linearSmooth");   // texture filtering
 
 		if (elem->has("saturation"))
-			mFilm->saturation = Math::clamp(elem->get<float>("saturation"), 0.0f, 1.0f);   // 0..1
+			mFilm->saturation = es_clamp_unit(elem->get<float>("saturation"));   // 0..1
 
 		if (ThemeData::parseCustomShader(elem, &mCustomShader))
 			updateRoundCorners();   // shader changed
@@ -51,10 +51,8 @@ void VideoVlcComponent::applyTheme(const std::shared_ptr<ThemeData>& theme, cons
 		mStaticImage.setCustomShader(mCustomShader);
 	}
 
-	if (elem && elem->has("loops"))
-		mLoops = (int)elem->get<float>("loops");   // play count
-	else
-		mLoops = -1;   // loop forever
+	const bool hasLoops = elem->has("loops");
+	mLoops = es_video_loops(hasLoops, hasLoops ? elem->get<float>("loops") : 0.0f);   // play count, else loop forever
 
 	VideoComponent::applyTheme(theme, view, element, properties);
 }

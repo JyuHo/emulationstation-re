@@ -6,6 +6,7 @@
 #include "ThemeData.h"
 #include "Window.h"
 #include "Paths.h"
+#include "utils/RustText.h"
 #include <SDL3/SDL_timer.h>
 #include "LocaleES.h"
 
@@ -53,27 +54,7 @@ void VideoComponent::applyTheme(const std::shared_ptr<ThemeData>& theme, const s
 		mConfig.showSnapshotDelay = elem->get<bool>("showSnapshotDelay");
 
 	if (elem->has("snapshotSource"))
-	{
-		auto direction = elem->get<std::string>("snapshotSource");
-		if (direction == "image")
-			mConfig.snapshotSource = IMAGE;
-		else if (direction == "marquee")
-			mConfig.snapshotSource = MARQUEE;
-		else if (direction == "fanart")
-			mConfig.snapshotSource = FANART;
-		else if (direction == "titleshot")
-			mConfig.snapshotSource = TITLESHOT;
-		else if (direction == "boxart")
-			mConfig.snapshotSource = BOXART;
-		else if (direction == "cartridge")
-			mConfig.snapshotSource = CARTRIDGE;
-		else if (direction == "boxback")
-			mConfig.snapshotSource = BOXBACK;
-		else if (direction == "mix")
-			mConfig.snapshotSource = MIX;
-		else
-			mConfig.snapshotSource = THUMBNAIL;
-	}
+		mConfig.snapshotSource = static_cast<ImageSource>(es_video_snapshot_source(Utils::RustText::view(elem->get<std::string>("snapshotSource"))));
 
 	if (properties & ThemeFlags::VISIBLE && elem->has("audio"))
 		setPlayAudio(elem->get<bool>("audio"));

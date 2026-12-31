@@ -52,7 +52,7 @@ void VideoComponent::renderSnapshot(const Transform4x4f& parentTrans)
 {
 	// This is the case where the video is not currently being displayed. Work out
 	// if we need to display a static image
-	if ((mConfig.showSnapshotNoVideo && mVideoPath.empty()) || ((mFilm->playback.isDelayed || mFilm->playback.fade < 1.0) && mConfig.showSnapshotDelay))
+	if (es_video_snapshot_visible(mConfig.showSnapshotNoVideo, mVideoPath.empty(), mFilm->playback.isDelayed, mFilm->playback.fade, mConfig.showSnapshotDelay))
 	{
 		float t = es_video_snapshot_opacity(mFilm->playback.fade, getOpacity(), hasStoryBoard());
 		if (t == 0.0)

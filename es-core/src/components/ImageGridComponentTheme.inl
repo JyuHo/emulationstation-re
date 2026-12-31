@@ -8,7 +8,7 @@ void ImageGridComponent<T>::applyThemeLayout(const ThemeData::ThemeElement* elem
 	if (elem->has("margin"))
 	{
 		auto margin = elem->get<Vector2f>("margin");
-		if (abs(margin.x()) < 1 && abs(margin.y()) < 1)   // pixels otherwise
+		if (es_grid_margin_scales(&margin.x()))
 			margin = margin * screen;
 		std::copy_n(&margin.x(), 2, mOptions->margin);
 	}
@@ -16,15 +16,14 @@ void ImageGridComponent<T>::applyThemeLayout(const ThemeData::ThemeElement* elem
 	if (elem->has("padding"))
 	{
 		auto padding = elem->get<Vector4f>("padding");
-		if (abs(padding.x()) < 1 && abs(padding.y()) < 1 && abs(padding.z()) < 1 && abs(padding.w()) < 1)
+		if (es_grid_padding_scales(&padding.x()))
 			padding = padding * Vector4f(screen.x(), screen.y(), screen.x(), screen.y());
 		std::copy_n(&padding.x(), 4, mOptions->padding);
 	}
 
 	if (elem->has("autoLayout"))
 	{
-		auto layout = elem->get<Vector2f>("autoLayout");
-
+		const auto layout = elem->get<Vector2f>("autoLayout");
 		float screenProportion = (float)Renderer::getScreenWidth() / (float)Renderer::getScreenHeight();
 
 		if (hasSize && elem->has("size"))
@@ -35,19 +34,11 @@ void ImageGridComponent<T>::applyThemeLayout(const ThemeData::ThemeElement* elem
 				screenProportion = size.x() / size.y();
 		}
 
-		float cellProportion = 1;
-		if (elem->has("cellProportion"))
-		{
-			cellProportion = elem->get<float>("cellProportion");
-			if (cellProportion == 0)
-				cellProportion = 1;
-		}
-
-		if (layout.y() == 0)
-			layout.y() = Math::round(layout.x() / screenProportion * cellProportion);
-		else if (layout.x() == 0)
-			layout.x() = Math::round(layout.y() * screenProportion / cellProportion);
-		std::copy_n(&layout.x(), 2, mOptions->layout);
+		const bool hasCell = elem->has("cellProportion");
+		const float layoutIn[2] = { layout.x(), layout.y() };
+		float layoutOut[2];
+		es_grid_auto_layout(layoutIn, screenProportion, hasCell, hasCell ? elem->get<float>("cellProportion") : 0.0f, layoutOut);
+		std::copy_n(layoutOut, 2, mOptions->layout);
 	}
 }
 
@@ -61,36 +52,14 @@ void ImageGridComponent<T>::applyThemeSource(const ThemeData::ThemeElement* elem
 		mAutoLayoutZoom = elem->get<float>("autoLayoutSelectedZoom");
 
 	if (elem->has("imageSource"))
-	{
-		auto direction = elem->get<std::string>("imageSource");
-		if (direction == "image")
-			mImageSource = IMAGE;
-		else if (direction == "marquee")
-			mImageSource = MARQUEE;
-		else if (direction == "marqueeortext")
-			mImageSource = MARQUEEORTEXT;
-		else if (direction == "fanart")
-			mImageSource = FANART;
-		else if (direction == "titleshot")
-			mImageSource = TITLESHOT;
-		else if (direction == "boxart")
-			mImageSource = BOXART;
-		else if (direction == "cartridge")
-			mImageSource = CARTRIDGE;
-		else if (direction == "boxback")
-			mImageSource = BOXBACK;
-		else if (direction == "mix")
-			mImageSource = MIX;
-		else
-			mImageSource = THUMBNAIL;
-	}
+		mImageSource = static_cast<ImageSource>(es_grid_image_source(Utils::RustText::view(elem->get<std::string>("imageSource"))));
 	else
 		mImageSource = THUMBNAIL;
 
 	if (elem->has("showVideoAtDelay"))
 	{
 		mVideoDelay = elem->get<float>("showVideoAtDelay");
-		mAllowVideo = (mVideoDelay >= 0);
+		mAllowVideo = es_grid_video_delay_allowed(mVideoDelay);
 	}
 	else
 		mAllowVideo = false;
@@ -104,43 +73,16 @@ void ImageGridComponent<T>::applyThemeScroll(const ThemeData::ThemeElement* elem
 {
 	if (elem->has("scrollDirection"))
 	{
-		auto direction = elem->get<std::string>("scrollDirection");
-		if (direction == "horizontal")
-		{
-			mOptions->center = ES_GRID_PARTIAL;
-			mOptions->isVertical = false;
-		}
-		else if (direction == "horizontalCenter")
-		{
-			mOptions->center = ES_GRID_FULL;
-			mOptions->isVertical = false;
-		}
-		else if (direction == "verticalCenter")
-		{
-			mOptions->center = ES_GRID_FULL;
-			mOptions->isVertical = true;
-		}
-		else
-		{
-			mOptions->center = ES_GRID_NEVER;
-			mOptions->isVertical = true;
-		}
+		const EsGridScrollDirection direction = es_grid_scroll_direction(Utils::RustText::view(elem->get<std::string>("scrollDirection")));
+		mOptions->center = static_cast<EsGridCenter>(direction.center);
+		mOptions->isVertical = direction.isVertical;
 	}
 
 	if (elem->has("centerSelection"))
-	{
-		if (!(elem->get<std::string>("centerSelection").compare("true")))
-			mOptions->center = ES_GRID_FULL;
-		else if (!(elem->get<std::string>("centerSelection").compare("partial")))
-			mOptions->center = ES_GRID_PARTIAL;
-		else
-			mOptions->center = ES_GRID_NEVER;
-	}
+		mOptions->center = static_cast<EsGridCenter>(es_grid_center_selection(Utils::RustText::view(elem->get<std::string>("centerSelection"))));
 
-	if (mOptions->center != ES_GRID_NEVER && elem->has("scrollLoop"))
-		mOptions->isLoop = (elem->get<bool>("scrollLoop"));
-	else
-		mOptions->isLoop = false;
+	const bool hasLoop = mOptions->center != ES_GRID_NEVER && elem->has("scrollLoop");
+	mOptions->isLoop = es_grid_scroll_loop(static_cast<uint8_t>(mOptions->center), hasLoop, hasLoop && elem->get<bool>("scrollLoop"));
 }
 
 // The entries are already loaded at this point: those that have the old image take the new one
@@ -182,16 +124,10 @@ void ImageGridComponent<T>::applyThemeGroups(const ThemeData::ThemeElement* elem
 	mHeaders.clear();   // made with the previous theme
 
 	if (elem->has("groupHeight"))
-	{
-		float height = elem->get<float>("groupHeight");
-		mOptions->title = (abs(height) < 1) ? height * screen.y() : height;   // same convention as margin
-	}
+		mOptions->title = es_grid_scaled_dimension(elem->get<float>("groupHeight"), screen.y());
 
 	if (elem->has("groupSpacing"))
-	{
-		float spacing = elem->get<float>("groupSpacing");
-		mOptions->spacing = (abs(spacing) < 1) ? spacing * screen.y() : spacing;
-	}
+		mOptions->spacing = es_grid_scaled_dimension(elem->get<float>("groupSpacing"), screen.y());
 
 	if (elem->has("groupBands"))
 		mOptions->hasBands = elem->get<bool>("groupBands");

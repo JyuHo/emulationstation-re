@@ -75,14 +75,11 @@ void TextListComponent<T>::applyTheme(const std::shared_ptr<ThemeData>& theme, c
 		if (elem->has("alignment"))
 		{
 			const std::string& str = elem->get<std::string>("alignment");
-			if (str == "left")
-				setAlignment(ALIGN_LEFT);
-			else if (str == "center")
-				setAlignment(ALIGN_CENTER);
-			else if (str == "right")
-				setAlignment(ALIGN_RIGHT);
-			else
+			const int8_t alignment = es_align_horizontal_from_theme(Utils::RustText::view(str));
+			if (alignment < 0)
 				LOG(LogError) << "Unknown TextListComponent alignment \"" << str << "\"!";
+			else
+				setAlignment(static_cast<Alignment>(alignment));
 		}
 
 		if (elem->has("horizontalMargin"))

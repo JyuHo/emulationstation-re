@@ -1,6 +1,7 @@
 #include "components/SliderComponent.h"
 
 #include "es_rust_controls.h"
+#include "es_rust_core_components_b.h"
 #include "resources/Font.h"
 #include "resources/ResourceManager.h"
 #include "resources/TextureResource.h"
@@ -24,8 +25,7 @@ SliderComponent::SliderComponent(Window* window, float min, float max, float inc
 	const EsSlider slider = { min, max, increment, (max + min) / 2, isAuto };
 	es_slider_init(state(), TextureResource::all(), &slider, Utils::RustText::view(suffix), Utils::RustText::view(knob), theme->Text.color);
 
-	const float width = Renderer::isSmallScreen() ? 0.25f : 0.15f;
-	setSize(Renderer::getScreenWidth() * width, theme->Text.font->getLetterHeight());
+	setSize(es_slider_width(static_cast<float>(Renderer::getScreenWidth()), Renderer::isSmallScreen()), theme->Text.font->getLetterHeight());
 }
 
 void SliderComponent::setAuto(bool isAuto)

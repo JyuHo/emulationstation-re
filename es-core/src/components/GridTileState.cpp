@@ -18,13 +18,16 @@
 
 #include "Settings.h"
 #include "ImageGridComponent.h"
+#include "utils/RustText.h"
 
 #define VIDEODELAY 100
 
 Vector2f GridTileComponent::getDefaultTileSize()
 {
-	Vector2f screen = Vector2f((float)Renderer::getScreenWidth(), (float)Renderer::getScreenHeight());
-	return screen * 0.22f;
+	const float screen[2] = { static_cast<float>(Renderer::getScreenWidth()), static_cast<float>(Renderer::getScreenHeight()) };
+	float size[2];
+	es_tile_default_size(screen, size);
+	return Vector2f(size[0], size[1]);
 }
 
 bool GridTileComponent::isSelected() const
@@ -38,7 +41,7 @@ void GridTileComponent::setImage(const std::string& path, bool isDefaultImage)
 	if (image == nullptr)
 		return;
 
-	mOptions->isDefaultPicture = isDefaultImage || path == ":/folder.svg" || path == ":/cartridge.svg";
+	mOptions->isDefaultPicture = es_tile_is_default_picture(isDefaultImage, Utils::RustText::view(path));
 
 	if (mCurrentPath == path)
 		return;
@@ -54,8 +57,11 @@ void GridTileComponent::setImage(const std::string& path, bool isDefaultImage)
 // The size to load the pictures for
 Vector2f GridTileComponent::getLargestSize() const
 {
-	const float* selected = mOptions->looks[ES_TILE_SELECTED].size;
-	return selected[0] > mSize.x() ? Vector2f(selected[0], selected[1]) : mSize;
+	const float selected[2] = { mOptions->looks[ES_TILE_SELECTED].size[0], mOptions->looks[ES_TILE_SELECTED].size[1] };
+	const float size[2] = { mSize.x(), mSize.y() };
+	float largest[2];
+	es_tile_largest_size(size, selected, largest);
+	return Vector2f(largest[0], largest[1]);
 }
 
 void GridTileComponent::setMarquee(const std::string& path)

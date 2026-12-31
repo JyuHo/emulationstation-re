@@ -3,6 +3,7 @@
 #include "es_rust_label.h"
 #include "Log.h"
 #include "ThemeData.h"
+#include "utils/RustText.h"
 
 void TextComponent::applyTheme(const std::shared_ptr<ThemeData>& theme, const std::string& view, const std::string& element, unsigned int properties)
 {
@@ -18,28 +19,22 @@ void TextComponent::applyTheme(const std::shared_ptr<ThemeData>& theme, const st
 	{
 		if (elem->has("alignment"))
 		{
-			std::string str = elem->get<std::string>("alignment");
-			if (str == "left")
-				setHorizontalAlignment(ALIGN_LEFT);
-			else if (str == "center")
-				setHorizontalAlignment(ALIGN_CENTER);
-			else if (str == "right")
-				setHorizontalAlignment(ALIGN_RIGHT);
-			else
+			const std::string str = elem->get<std::string>("alignment");
+			const int8_t alignment = es_align_horizontal_from_theme(Utils::RustText::view(str));
+			if (alignment < 0)
 				LOG(LogError) << "Unknown text alignment string: " << str;
+			else
+				setHorizontalAlignment(static_cast<Alignment>(alignment));
 		}
 
 		if (elem->has("verticalAlignment"))
 		{
-			std::string str = elem->get<std::string>("verticalAlignment");
-			if (str == "top")
-				setVerticalAlignment(ALIGN_TOP);
-			else if (str == "center")
-				setVerticalAlignment(ALIGN_CENTER);
-			else if (str == "bottom")
-				setVerticalAlignment(ALIGN_BOTTOM);
-			else
+			const std::string str = elem->get<std::string>("verticalAlignment");
+			const int8_t alignment = es_align_vertical_from_theme(Utils::RustText::view(str));
+			if (alignment < 0)
 				LOG(LogError) << "Unknown text alignment string: " << str;
+			else
+				setVerticalAlignment(static_cast<Alignment>(alignment));
 		}
 	}
 
