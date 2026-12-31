@@ -193,6 +193,7 @@ pub mod rom_folders;
 pub mod romm;
 pub mod romm_bios;
 pub mod romm_catalog;
+pub mod romm_catalog_state;
 pub mod romm_client;
 pub mod romm_collections;
 pub mod romm_config;

@@ -4,12 +4,9 @@
 
 #include "romm/RommMedia.h"
 
-#include <map>
-#include <mutex>
 #include <set>
 #include <string>
 #include <unordered_map>
-#include <unordered_set>
 #include <vector>
 
 namespace Utils
@@ -93,10 +90,7 @@ class RommCatalog
 	// Reads the configuration and indexes the snapshot. Does nothing when RomM is disabled.
 	static void prepare(const Utils::Xml::Node& systemList);
 
-	static bool isActive()
-	{
-		return sActive;
-	}
+	static bool isActive();
 	static bool hasGamesFor(const std::string& systemName);
 
 	// SystemData constructor (systems are built in parallel threads).
@@ -127,24 +121,10 @@ class RommCatalog
 	// Full name from es_systems (the system may not be loaded)
 	static std::string getSystemFullName(const std::string& systemName);
 
-  private:
-	static bool sActive;
-	static std::string sBaseUrl;
-	static std::string sMediaDir[(size_t)Media::Count];
-	static std::unordered_set<std::string> sSystemsWithGames;
-	static std::unordered_set<std::string> sCachedMedia[(size_t)Media::Count];
-	static int sImageMedia;                                   // IMAGE SHOWN: media index, -1 automatic
-	static std::map<std::string, std::string> sSystemPaths;   // rom folder of every system, normalized like SystemData
-	static std::map<std::string, std::set<std::string>> sSystemExtensions;
-	static std::unordered_set<std::string> sFavoriteKeys;   // "system/file name" of RomM favorites (when synced)
-
-	static std::mutex sMutex;   // guards the members below
-	static std::unordered_map<std::string, RemoteGame> sRemoteGames;
-	static std::unordered_map<std::string, int> sRomIds;
-	static std::unordered_map<std::string, RemoteGame> sKnownGames;
-	static std::set<std::string> sDefinedSystems;
-	static std::map<std::string, std::string> sSystemFullNames;
+	// Server URL of the indexed catalog, without trailing slash
+	static std::string getBaseUrl();
 };
+
 }   // namespace Romm
 
 #endif

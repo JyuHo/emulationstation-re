@@ -1,7 +1,7 @@
 //! The collections and the BIOS files that a server of `RomM` lists.
 
 use crate::list::List;
-use crate::text::{sink, Append, Text};
+use crate::text::{sink, Append, Text, Texts};
 use es_utils::json::Json;
 use es_utils::json_view::View;
 use es_utils::os::OsStrExt;
@@ -244,4 +244,126 @@ pub unsafe extern "C" fn es_romm_server_files(
         // SAFETY: guaranteed by the caller; `add` copies the texts
         unsafe { add(out, &data) }
     }
+}
+
+/// The settings, the lines of the games and the messages that `apply` needs from C++.
+#[repr(C)]
+pub struct CollectionsHost {
+    context: *mut c_void,
+    line_of_game:
+        unsafe extern "C" fn(context: *mut c_void, path: Text, out: *mut c_void, append: Append),
+    get_setting:
+        unsafe extern "C" fn(context: *mut c_void, name: Text, out: *mut c_void, append: Append),
+    set_setting: unsafe extern "C" fn(context: *mut c_void, name: Text, value: Text),
+    save_settings: unsafe extern "C" fn(context: *mut c_void),
+    log: unsafe extern "C" fn(context: *mut c_void, message: Text),
+}
+
+#[repr(C)]
+pub struct CollectionSystemPath {
+    system: Text,
+    path: Text,
+}
+
+struct HostAdapter<'a> {
+    host: &'a CollectionsHost,
+}
+
+impl romm_collections::Host for HostAdapter<'_> {
+    fn line_of_game(&self, path: &[u8]) -> Vec<u8> {
+        let mut out = Vec::new();
+        // SAFETY: guaranteed by the caller; the callback copies through `append_to_vec`
+        unsafe {
+            (self.host.line_of_game)(
+                self.host.context,
+                path.into(),
+                (&raw mut out).cast(),
+                crate::text::append_to_vec,
+            )
+        };
+        out
+    }
+
+    fn setting(&self, name: &[u8]) -> Vec<u8> {
+        let mut out = Vec::new();
+        // SAFETY: guaranteed by the caller; the callback copies through `append_to_vec`
+        unsafe {
+            (self.host.get_setting)(
+                self.host.context,
+                name.into(),
+                (&raw mut out).cast(),
+                crate::text::append_to_vec,
+            )
+        };
+        out
+    }
+
+    fn set_setting(&self, name: &[u8], value: &[u8]) {
+        // SAFETY: guaranteed by the caller; the callback copies the texts
+        unsafe { (self.host.set_setting)(self.host.context, name.into(), value.into()) }
+    }
+
+    fn save_settings(&self) {
+        // SAFETY: guaranteed by the caller
+        unsafe { (self.host.save_settings)(self.host.context) }
+    }
+
+    fn log(&self, message: &[u8]) {
+        // SAFETY: guaranteed by the caller; the callback copies the text
+        unsafe { (self.host.log)(self.host.context, message.into()) }
+    }
+}
+
+/// Turns the selected collections of the server into custom collections of ES.
+///
+/// # Safety
+/// The texts and the system paths are valid, and the host callbacks accept their context.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_apply_es_collections(
+    active: bool,
+    snapshot_path: Text,
+    collections_folder: Text,
+    owned_manifest_path: Text,
+    config_directory: Text,
+    collections: Texts,
+    hidden_systems: Texts,
+    system_paths: *const CollectionSystemPath,
+    path_count: usize,
+    host: &CollectionsHost,
+) {
+    // SAFETY: guaranteed by the caller
+    let (snapshot, folder, manifest, config_dir) = unsafe {
+        (
+            snapshot_path.get(),
+            collections_folder.get(),
+            owned_manifest_path.get(),
+            config_directory.get(),
+        )
+    };
+    // SAFETY: guaranteed by the caller
+    let (collections, hidden) = unsafe { (collections.get(), hidden_systems.get()) };
+    let paths = if path_count == 0 {
+        &[]
+    } else {
+        // SAFETY: guaranteed by the caller
+        unsafe { std::slice::from_raw_parts(system_paths, path_count) }
+    };
+    let paths: Vec<(&[u8], &[u8])> = paths
+        .iter()
+        .map(|path| {
+            // SAFETY: guaranteed by the caller
+            unsafe { (path.system.get(), path.path.get()) }
+        })
+        .collect();
+    let config = romm_collections::Config {
+        active,
+        snapshot_path: snapshot,
+        collections_folder: folder,
+        owned_manifest_path: manifest,
+        config_directory: config_dir,
+        collections: &collections,
+        hidden_systems: &hidden,
+        system_paths: &paths,
+    };
+    romm_collections::apply(&config, &HostAdapter { host });
 }

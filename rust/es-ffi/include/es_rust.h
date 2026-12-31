@@ -1982,6 +1982,25 @@ extern "C"
 		size_t count;
 	};
 
+	// Turns the selected collections into the custom collections of ES
+	struct EsRommCollectionsHost
+	{
+		void* context;
+		void (*lineOfGame)(void* context, EsText path, void* out, EsAppend append);
+		void (*getSetting)(void* context, EsText name, void* out, EsAppend append);
+		void (*setSetting)(void* context, EsText name, EsText value);
+		void (*saveSettings)(void* context);
+		void (*log)(void* context, EsText message);
+	};
+
+	struct EsRommCollectionSystemPath
+	{
+		EsText system;
+		EsText path;
+	};
+
+	void es_romm_apply_es_collections(bool active, EsText snapshotPath, EsText collectionsFolder, EsText ownedManifestPath, EsText configDirectory, EsTexts collections, EsTexts hiddenSystems, const EsRommCollectionSystemPath* paths, size_t pathCount, const EsRommCollectionsHost* host);
+
 	bool es_romm_collections_write(EsText file, const EsRommSnapshotCollection* collections, size_t count);
 	bool es_romm_collections_read(EsText file, void* out, void (*add)(void* out, const EsRommSnapshotCollection* collection));
 	// The media that the server stores for a page of games (GET /api/roms/media)
@@ -2035,6 +2054,44 @@ extern "C"
 
 	bool es_romm_catalog_write(EsText file, EsText system, const EsRommCatalogRecord* records, size_t count);
 	bool es_romm_catalog_read(EsText file, void* out, void (*add)(void* out, const EsRommCatalogRecord* record));
+
+	// The state of the library in memory: systems of es_systems, snapshots, games downloaded or not
+	struct EsRommRemoteGame
+	{
+		int32_t romId;
+		int32_t fileId;
+		int64_t size;
+		EsText fileName;
+		EsText kind;
+		EsText folderName;
+		const EsRommCatalogPart* parts;
+		size_t partsCount;
+		EsTexts discs;
+		const EsRommCatalogMedia* medias;   // one for each Romm::Media
+		size_t mediasCount;
+	};
+
+	void es_romm_catalog_begin();
+	void es_romm_catalog_add_system(EsText name, EsText fullName, EsText path, EsText extensions);
+	bool es_romm_catalog_prepare_library(bool usable, EsText baseUrl, EsText libraryDir, EsText collectionsSnapshot, EsTexts mediaDirs, EsTexts hiddenSystems, int32_t image, bool syncFavorites);
+	bool es_romm_catalog_active();
+	size_t es_romm_catalog_system_count();
+	size_t es_romm_catalog_cached_count(size_t media);
+	bool es_romm_catalog_has_games(EsText system);
+	void es_romm_catalog_defined_systems(void* out, void (*add)(void* out, EsText system));
+	void es_romm_catalog_system_full_name(EsText system, void* out, EsAppend append);
+	void es_romm_catalog_system_path(EsText system, void* out, EsAppend append);
+	void es_romm_catalog_system_extensions(EsText system, void* out, void (*add)(void* out, EsText extension));
+	void es_romm_catalog_base_url(void* out, EsAppend append);
+	bool es_romm_catalog_get_remote(EsText path, void* out, void (*set)(void* out, const EsRommRemoteGame* game));
+	bool es_romm_catalog_get_known(EsText path, void* out, void (*set)(void* out, const EsRommRemoteGame* game));
+	void es_romm_catalog_register_remote(EsText path, const EsRommRemoteGame* game);
+	void es_romm_catalog_set_known(EsText path, const EsRommRemoteGame* game, int32_t romId);
+	int32_t es_romm_catalog_rom_id(EsText path);
+	int32_t es_romm_catalog_image_media();
+	void es_romm_catalog_media_dir(size_t media, void* out, EsAppend append);
+	bool es_romm_catalog_is_cached(size_t media, EsText file);
+	bool es_romm_catalog_is_favorite(EsText system, EsText file);
 
 	// The catalog of the emulators. The texts and the lists are only valid during the call that gives them, and the
 	// functions that receive them must not throw.

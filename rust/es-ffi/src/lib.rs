@@ -157,6 +157,7 @@ mod retro_achievements;
 mod rom_folders;
 mod romm;
 mod romm_catalog;
+mod romm_catalog_state;
 mod romm_client;
 mod romm_config;
 mod romm_download;

@@ -10,11 +10,19 @@
 #include "utils/RustText.h"
 #include "utils/StringUtil.h"
 
-#include <algorithm>
-#include <set>
+#include <string>
+#include <vector>
+
+// The rules that turn the selected collections into ES collections are in Rust
+// (rust/es-utils/src/romm_collections.rs): this file reads and writes the snapshot and gives the
+// settings and the lines of the games to Rust.
 
 namespace Romm
 {
+	using Utils::RustText::append;
+	using Utils::RustText::text;
+	using Utils::RustText::view;
+
 	std::string getCollectionsSnapshotPath(const std::string& baseUrl)
 	{
 		return getServerCacheDir(baseUrl) + "/collections.xml";
@@ -22,7 +30,6 @@ namespace Romm
 
 	bool writeCollectionsSnapshot(const std::string& path, const std::vector<RommCollection>& collections)
 	{
-		using Utils::RustText::view;
 		std::vector<EsRommSnapshotCollection> native;
 		std::vector<std::vector<EsRommSnapshotGame>> games;
 		native.reserve(collections.size());
@@ -42,8 +49,6 @@ namespace Romm
 
 	bool readCollectionsSnapshot(const std::string& path, std::vector<RommCollection>& collections)
 	{
-		using Utils::RustText::text;
-		using Utils::RustText::view;
 		if (!Utils::FileSystem::exists(path, false))
 			return false;
 
@@ -66,148 +71,73 @@ namespace Romm
 		return isRead;
 	}
 
-	static std::string collectionsFolder()
+	namespace
 	{
-		// same as getCollectionsFolder() in CollectionSystemManager.cpp
-		return Utils::FileSystem::getGenericPath(Paths::getDataPath() + "/collections");
-	}
-
-	static std::string collectionFile(const std::string& esName)
-	{
-		return collectionsFolder() + "/custom-" + esName + ".cfg";
-	}
-
-	static std::string ownedManifestPath()
-	{
-		return getConfigDirectory() + "/collections-owned.txt";
-	}
-
-	static std::set<std::string> readOwned()
-	{
-		std::set<std::string> owned;
-		std::string path = ownedManifestPath();
-		if (!Utils::FileSystem::exists(path, false))
-			return owned;
-
-		for (auto& line : Utils::String::split(Utils::FileSystem::readAllText(path), '\n'))
+		struct ApplyContext
 		{
-			std::string name = Utils::String::trim(line);
-			if (!name.empty())
-				owned.insert(name);
+			std::vector<std::string> keys;
+			std::vector<std::string> hidden;
+			std::vector<std::string> systems;
+			std::vector<std::string> paths;
+			std::vector<EsRommCollectionSystemPath> nativePaths;
+			std::vector<EsText> keyViews;
+			std::vector<EsText> hiddenViews;
+		};
+
+		void lineOfGame(void* /*context*/, EsText path, void* out, EsAppend append) noexcept
+		{
+			const std::string line = GamesFolder::lineOfGame(text(path));
+			append(out, reinterpret_cast<const uint8_t*>(line.data()), line.size());
 		}
 
-		return owned;
-	}
-
-	void applyEsCollections(const RommConfig& config, bool active, const std::map<std::string, std::string>& systemPaths)
-	{
-		std::set<std::string> owned = readOwned();
-
-		// ES name -> file content
-		std::map<std::string, std::string> desired;
-
-		if (active && !config.collections.empty())
+		void getSetting(void* /*context*/, EsText name, void* out, EsAppend append) noexcept
 		{
-			std::vector<RommCollection> collections;
-			readCollectionsSnapshot(getCollectionsSnapshotPath(config.baseUrl()), collections);
-
-			std::sort(collections.begin(), collections.end(), [](const RommCollection& a, const RommCollection& b)
-			    { return a.key < b.key; });
-
-			for (auto& c : collections)
-			{
-				if (config.collections.find(c.key) == config.collections.cend())
-					continue;
-
-				// Never take the name of a collection made by the user (or of another RomM collection)
-				const std::string esName = freeCollectionName(c, [&owned, &desired](const std::string& name)
-				    {
-					    const bool usedByUser = owned.find(name) == owned.cend() && Utils::FileSystem::exists(collectionFile(name), false);
-					    return usedByUser || desired.find(name) != desired.cend(); });
-
-				std::string content;
-				for (auto& g : c.games)
-				{
-					auto sys = systemPaths.find(g.first);
-					if (sys == systemPaths.cend())
-						continue;
-
-					std::string path = Utils::FileSystem::getGenericPath(sys->second + "/" + Utils::FileSystem::getFileName(g.second));
-
-					// Games of hidden systems : only the downloaded ones are visible
-					if (config.hiddenSystems.find(g.first) != config.hiddenSystems.cend() && !Utils::FileSystem::exists(path, false))
-						continue;
-
-					// Same format as ES writes it (CollectionSystemManager::saveCustomCollection)
-					content += GamesFolder::lineOfGame(path) + "\n";
-				}
-
-				desired[esName] = content;
-			}
+			const std::string value = Settings::getInstance()->getString(text(name));
+			append(out, reinterpret_cast<const uint8_t*>(value.data()), value.size());
 		}
 
-		// ES setting listing the custom collections to show
-		std::vector<std::string> shown = Utils::String::split(Settings::getInstance()->getString("CollectionSystemsCustom"), ',', true);
-		bool settingChanged = false;
-
-		// Remove RomM collections no longer wanted
-		for (auto& name : owned)
+		void setSetting(void* /*context*/, EsText name, EsText value) noexcept
 		{
-			if (desired.find(name) != desired.cend())
-				continue;
-
-			Utils::FileSystem::removeFile(collectionFile(name));
-
-			auto it = std::find(shown.begin(), shown.end(), name);
-			if (it != shown.end())
-			{
-				shown.erase(it);
-				settingChanged = true;
-			}
-
-			LOG(LogInfo) << "RomM: collection removed : " << name;
+			Settings::getInstance()->setString(text(name), text(value));
 		}
 
-		// Write the wanted ones (only when the content changed)
-		if (!desired.empty())
-			Utils::FileSystem::createDirectory(collectionsFolder());
-
-		for (auto& item : desired)
+		void saveSettings(void* /*context*/) noexcept
 		{
-			std::string path = collectionFile(item.first);
-			if (!Utils::FileSystem::exists(path, false) || Utils::FileSystem::readAllText(path) != item.second)
-				writeFileAtomic(path, item.second);
-
-			// Shown when created; afterwards the user's choice in ES collection settings is kept
-			if (owned.find(item.first) == owned.cend() && std::find(shown.cbegin(), shown.cend(), item.first) == shown.cend())
-			{
-				shown.push_back(item.first);
-				settingChanged = true;
-			}
-		}
-
-		// Manifest of the collection files that belong to RomM
-		if (desired.empty())
-			Utils::FileSystem::removeFile(ownedManifestPath());
-		else
-		{
-			std::string manifest;
-			for (auto& item : desired)
-				manifest += item.first + "\n";
-
-			Utils::FileSystem::createDirectory(getConfigDirectory());
-			writeFileAtomic(ownedManifestPath(), manifest);
-		}
-
-		if (settingChanged)
-		{
-			Settings::getInstance()->setString("CollectionSystemsCustom", Utils::String::vectorToCommaString(shown));
 			Settings::getInstance()->saveFile();
 		}
 
-		if (!desired.empty() || !owned.empty())
+		void logInfo(void* /*context*/, EsText message) noexcept
 		{
-			LOG(LogInfo) << "RomM: " << desired.size() << " collections";
+			LOG(LogInfo) << text(message);
 		}
+	}   // namespace
+
+	void applyEsCollections(const RommConfig& config, bool active, const std::map<std::string, std::string>& systemPaths)
+	{
+		ApplyContext context;
+		context.keys.assign(config.collections.cbegin(), config.collections.cend());
+		context.hidden.assign(config.hiddenSystems.cbegin(), config.hiddenSystems.cend());
+		for (const auto& item : systemPaths)
+		{
+			context.systems.push_back(item.first);
+			context.paths.push_back(item.second);
+		}
+		for (size_t i = 0; i < context.systems.size(); i++)
+			context.nativePaths.push_back({ view(context.systems[i]), view(context.paths[i]) });
+		for (const auto& key : context.keys)
+			context.keyViews.push_back(view(key));
+		for (const auto& system : context.hidden)
+			context.hiddenViews.push_back(view(system));
+
+		const EsRommCollectionsHost host = { &context, lineOfGame, getSetting, setSetting, saveSettings, logInfo };
+		const std::string baseUrl = config.baseUrl();
+		const std::string collectionsFolder = Utils::FileSystem::getGenericPath(Paths::getDataPath() + "/collections");
+		const std::string ownedManifest = getConfigDirectory() + "/collections-owned.txt";
+		const std::string snapshot = getCollectionsSnapshotPath(baseUrl);
+		const std::string configDir = getConfigDirectory();
+
+		es_romm_apply_es_collections(active, view(snapshot), view(collectionsFolder), view(ownedManifest), view(configDir),
+		    { context.keyViews.data(), context.keyViews.size() }, { context.hiddenViews.data(), context.hiddenViews.size() },
+		    context.nativePaths.data(), context.nativePaths.size(), &host);
 	}
 }   // namespace Romm

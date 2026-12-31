@@ -1,149 +1,79 @@
-// Catalog preparation: read the system list before ES loads its systems and remember the folders,
-// extensions and full names to use for RomM games. The library snapshot and the collections
-// snapshot are read here as well, so the rest of the catalog works from memory.
+// Catalog preparation: read the system list before ES loads its systems and give it to the catalog in
+// Rust (es-utils/src/romm_catalog_state.rs), which indexes the folders, extensions and full names and
+// reads the library snapshot, the cached medias and the favorites. The collections guard writes (or
+// clears) the ES collections on every path out of this function.
 #include "romm/RommCatalog.h"
 
 #include "GamesFolder.h"
-#include "Paths.h"
 #include "Log.h"
 #include "romm/RommCollections.h"
 #include "romm/RommConfig.h"
 #include "romm/RommMediaCache.h"
-#include "utils/FileSystemUtil.h"
-#include "utils/StringUtil.h"
+#include "es_rust.h"
+#include "utils/RustText.h"
+#include "utils/RustTexts.h"
 #include "utils/XmlNode.h"
 
 #include <map>
-#include <set>
 #include <string>
 #include <vector>
 
 namespace Romm
 {
-	// Runs before ES loads its systems. The system folders, extensions and full names come from the
-	// same XML, the cached covers and the collections snapshot from the RomM cache directory, and the
-	// collections guard writes (or clears) the ES collections on every path out of this function.
+	using Utils::RustText::append;
+	using Utils::RustText::text;
+	using Utils::RustText::view;
+	using Utils::RustText::views;
+
 	void RommCatalog::prepare(const Utils::Xml::Node& systemList)
 	{
-		sActive = false;
-		sBaseUrl.clear();
-		sSystemsWithGames.clear();
-		for (size_t i = 0; i < (size_t)Media::Count; i++)
+		es_romm_catalog_begin();
+
+		std::map<std::string, std::string> systemPaths;   // rom folder of every system, for the ES collections
+		for (const auto& system : systemList.children("system"))
 		{
-			sMediaDir[i].clear();
-			sCachedMedia[i].clear();
-		}
-		sFavoriteKeys.clear();
+			const std::string name = system.child("name").text();
+			if (name.empty())
+				continue;
 
-		std::map<std::string, std::string> systemPaths;   // rom folder of every system, for media and downloads
-		std::map<std::string, std::set<std::string>> systemExtensions;
+			const std::string fullName = system.child("fullname").text();
+			const std::string path = GamesFolder::ofSystem(system.child("path").text());
+			if (!path.empty())
+				systemPaths[name] = path;
 
-		{
-			std::unique_lock<std::mutex> lock(sMutex);
-			sRemoteGames.clear();
-			sRomIds.clear();
-			sKnownGames.clear();
-			sDefinedSystems.clear();
-			sSystemFullNames.clear();
-
-			for (const auto& system : systemList.children("system"))
-			{
-				std::string name = system.child("name").text();
-				if (name.empty())
-					continue;
-
-				sDefinedSystems.insert(name);
-
-				std::string fullName = system.child("fullname").text();
-				sSystemFullNames[name] = fullName.empty() ? name : fullName;
-
-				// Normalized exactly like SystemData::loadSystem, so collection lines match the games' paths
-				const std::string path = GamesFolder::ofSystem(system.child("path").text());
-				if (!path.empty())
-					systemPaths[name] = path;
-
-				// ".cue .CUE .m3u" -> { ".cue", ".m3u" }
-				for (auto& ext : Utils::String::splitAny(system.child("extension").text(), " \t\r\n,", true))
-					systemExtensions[name].insert(Utils::String::toLower(ext));
-			}
-		}
-
-		{
-			std::unique_lock<std::mutex> lock(sMutex);
-			sSystemPaths = systemPaths;
-			sSystemExtensions = systemExtensions;
+			es_romm_catalog_add_system(view(name), view(fullName), view(path), view(system.child("extension").text()));
 		}
 
 		RommConfig config = RommConfig::load();
+		const std::string baseUrl = config.baseUrl();
 
-		// RomM collections become ES collections, on every path out of here (removed when RomM is not usable).
-		// This runs before ES loads its collections (loadConfig calls prepare first).
-		bool libraryPresent = false;
-		struct CollectionsGuard
-		{
-			const RommConfig& config;
-			const bool& present;
-			const std::map<std::string, std::string>& paths;
+		// Paths of the media cache of this server, one per media type
+		std::vector<std::string> mediaDirs;
+		mediaDirs.reserve((size_t)Media::Count);
+		for (const MediaInfo& m : allMedia())
+			mediaDirs.push_back(getMediaCacheDir(baseUrl, m.type));
+		const std::vector<EsText> mediaViews = views(mediaDirs);
 
-			~CollectionsGuard()
-			{
-				applyEsCollections(config, present, paths);
-			}
-		} collectionsGuard{ config, libraryPresent, systemPaths };
+		std::vector<EsText> hidden;
+		hidden.reserve(config.hiddenSystems.size());
+		for (const auto& system : config.hiddenSystems)
+			hidden.push_back(view(system));
 
-		if (!config.isUsable())
-			return;
+		Media image;
+		const int imageMedia = config.imageMedia(image) ? (int)mediaIndex(image) : -1;
+		const std::string libraryDir = getLibraryDir(baseUrl);
+		const std::string collectionsSnapshot = getCollectionsSnapshotPath(baseUrl);
 
-		sBaseUrl = config.baseUrl();
-
-		std::string libraryDir = getLibraryDir(sBaseUrl);
-		if (!Utils::FileSystem::isDirectory(libraryDir))
-			return;
-
-		libraryPresent = true;   // NOLINT(clang-analyzer-deadcode.DeadStores)
-
-		for (const auto& file : Utils::FileSystem::getDirContent(libraryDir, false, false))
-		{
-			if (Utils::String::toLower(Utils::FileSystem::getExtension(file)) != ".xml")
-				continue;
-
-			std::string system = Utils::FileSystem::getStem(file);
-			if (config.hiddenSystems.find(system) == config.hiddenSystems.cend())   // hidden in the RomM menu
-				sSystemsWithGames.insert(system);
-		}
-
-		{
-			Media image;
-			sImageMedia = config.imageMedia(image) ? (int)mediaIndex(image) : -1;
-		}
+		const bool libraryPresent = es_romm_catalog_prepare_library(
+		    config.isUsable(), view(baseUrl), view(libraryDir), view(collectionsSnapshot),
+		    { mediaViews.data(), mediaViews.size() }, { hidden.data(), hidden.size() }, imageMedia, config.syncFavorites);
 
 		configureOnDemand(config);   // media of a selected RomM game fetched when missing
 
-		// Media already in the cache (shown for RomM games not on the device)
-		for (auto& m : allMedia())
-		{
-			size_t i = mediaIndex(m.type);
-			sMediaDir[i] = getMediaCacheDir(sBaseUrl, m.type);
+		// RomM collections become ES collections on every path out of here (removed when RomM is not usable).
+		applyEsCollections(config, libraryPresent, systemPaths);
 
-			if (Utils::FileSystem::isDirectory(sMediaDir[i]))
-				for (const auto& file : Utils::FileSystem::getDirContent(sMediaDir[i], false, false))
-					sCachedMedia[i].insert(Utils::FileSystem::getFileName(file));
-		}
-
-		// RomM favorites (the user's own favorites collection) become ES favorites
-		if (config.syncFavorites)
-		{
-			std::vector<RommCollection> collections;
-			readCollectionsSnapshot(getCollectionsSnapshotPath(sBaseUrl), collections);
-
-			for (auto& c : collections)
-				if (c.favorite)
-					for (auto& g : c.games)
-						sFavoriteKeys.insert(g.first + "/" + g.second);
-		}
-
-		sActive = sSystemsWithGames.size() > 0;
-
-		LOG(LogInfo) << "RomM: library snapshot for " << sSystemsWithGames.size() << " systems, " << sCachedMedia[mediaIndex(Media::Cover)].size() << " cached covers";
+		LOG(LogInfo) << "RomM: library snapshot for " << es_romm_catalog_system_count() << " systems, "
+		             << es_romm_catalog_cached_count(mediaIndex(Media::Cover)) << " cached covers";
 	}
 }   // namespace Romm

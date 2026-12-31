@@ -1,6 +1,7 @@
 // Injection of the RomM library into a system: the snapshot records become remote games in the
 // file map, with their metadata, cached media, favorite flag and achievements. The injected data
-// is flagged remote and never written to gamelist.xml.
+// is flagged remote and never written to gamelist.xml. The state of the catalog is in Rust:
+// rust/es-utils/src/romm_catalog_state.rs.
 #include "romm/RommCatalog.h"
 #include "romm/RommConfig.h"
 
@@ -9,7 +10,9 @@
 #include "Genres.h"
 #include "Log.h"
 #include "SystemData.h"
+#include "es_rust.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 
 #include <string>
@@ -18,26 +21,63 @@
 
 namespace Romm
 {
+	namespace
+	{
+		EsRommRemoteGame nativeRemote(const CatalogRecord& r, const std::string& fileName, std::vector<EsRommCatalogPart>& parts,
+		    std::vector<EsRommCatalogMedia>& medias, std::vector<EsText>& discs)
+		{
+			using Utils::RustText::view;
+			parts.reserve(r.parts.size());
+			for (const auto& part : r.parts)
+				parts.push_back({ part.id, view(part.path), part.size, part.romId });
+			medias.reserve((size_t)Media::Count);
+			for (size_t i = 0; i < (size_t)Media::Count; i++)
+				medias.push_back({ view(r.mediaUrl[i]), view(r.mediaFile[i]), r.mediaSize[i] });
+			discs.reserve(r.discs.size());
+			for (const auto& disc : r.discs)
+				discs.push_back(view(disc));
+
+			EsRommRemoteGame remote{};
+			remote.romId = r.romId;
+			remote.fileId = r.fileId;
+			remote.size = r.size;
+			remote.fileName = view(fileName);
+			remote.kind = view(r.kind);
+			remote.folderName = view(r.folderName);
+			remote.parts = parts.data();
+			remote.partsCount = parts.size();
+			remote.discs = { discs.data(), discs.size() };
+			remote.medias = medias.data();
+			remote.mediasCount = medias.size();
+			return remote;
+		}
+	}   // namespace
+
 	void RommCatalog::inject(SystemData* system, std::unordered_map<std::string, FileData*>& fileMap, bool afterGamelist)
 	{
 		if (!hasGamesFor(system->getName()))
 			return;
 
 		std::vector<CatalogRecord> records;
-		if (!readSnapshotFile(getLibraryDir(sBaseUrl) + "/" + system->getName() + ".xml", records))
+		if (!readSnapshotFile(getLibraryDir(getBaseUrl()) + "/" + system->getName() + ".xml", records))
 			return;
 
 		const std::string startPath = system->getStartPath();
 		const std::string systemName = system->getName();
+		const int imageMedia = es_romm_catalog_image_media();
+
+		std::string mediaDirs[(size_t)Media::Count];
+		for (size_t i = 0; i < (size_t)Media::Count; i++)
+			es_romm_catalog_media_dir(i, &mediaDirs[i], Utils::RustText::append);
 
 		// RomM favorite, for RomM games and for the same games already on the device.
 		// Never written to gamelist.xml: re-applied at every load (RomM is the source).
-		auto applyExtras = [&](FileData* game, const CatalogRecord& r, const std::string& fileName)
+		auto applyExtras = [&](FileData* game, const CatalogRecord& /*r*/, const std::string& fileName)
 		{
 			MetaDataList& md = game->getMetadata();
 			bool changed = false;
 
-			if (!sFavoriteKeys.empty() && sFavoriteKeys.find(systemName + "/" + fileName) != sFavoriteKeys.cend())
+			if (es_romm_catalog_is_favorite(Utils::RustText::view(systemName), Utils::RustText::view(fileName)))
 			{
 				md.set(MetaDataId::Favorite, "true");
 				changed = true;
@@ -55,25 +95,22 @@ namespace Romm
 			std::string cache = getCacheRoot() + "/";
 			auto setMedia = [&](MetaDataId id, size_t i)
 			{
-				if (r.mediaFile[i].empty() || sCachedMedia[i].find(r.mediaFile[i]) == sCachedMedia[i].cend())
+				if (r.mediaFile[i].empty() || !es_romm_catalog_is_cached(i, Utils::RustText::view(r.mediaFile[i])))
 					return;
 
 				std::string current = md.get(id);
 				if (!stale || current.empty() || Utils::String::startsWith(current, cache))
-					md.set(id, sMediaDir[i] + "/" + r.mediaFile[i]);
+					md.set(id, mediaDirs[i] + "/" + r.mediaFile[i]);
 			};
 
 			for (auto& m : allMedia())
 				if (!m.imageOnly)
 					setMedia(m.metadata, mediaIndex(m.type));
 
-			if (sImageMedia >= 0)
-				setMedia(MetaDataId::Image, (size_t)sImageMedia);
+			if (imageMedia >= 0)
+				setMedia(MetaDataId::Image, (size_t)imageMedia);
 		};
 
-		std::unordered_map<std::string, RemoteGame> registered;
-		std::unordered_map<std::string, int> romIds;
-		std::unordered_map<std::string, RemoteGame> known;
 		int added = 0;
 
 		for (auto& r : records)
@@ -89,21 +126,10 @@ namespace Romm
 
 			std::string path = Utils::FileSystem::getGenericPath(startPath + "/" + fileName);   // NOLINT(performance-inefficient-string-concatenation)
 
-			RemoteGame remote;
-			remote.romId = r.romId;
-			remote.fileId = r.fileId;
-			remote.size = r.size;
-			remote.fileName = fileName;
-			for (size_t i = 0; i < (size_t)Media::Count; i++)
-			{
-				remote.mediaUrl[i] = r.mediaUrl[i];
-				remote.mediaFile[i] = r.mediaFile[i];
-			}
-
-			remote.kind = r.kind;
-			remote.folderName = r.folderName;
-			remote.parts = r.parts;
-			remote.discs = r.discs;
+			std::vector<EsRommCatalogPart> parts;
+			std::vector<EsRommCatalogMedia> medias;
+			std::vector<EsText> discs;
+			const EsRommRemoteGame remote = nativeRemote(r, fileName, parts, medias, discs);
 
 			auto existing = fileMap.find(path);
 			if (existing != fileMap.cend())
@@ -114,7 +140,7 @@ namespace Romm
 				if (afterGamelist && existing->second->getType() == GAME && !Utils::FileSystem::exists(path, false))
 				{
 					existing->second->setRemote(true);
-					registered[path] = remote;
+					es_romm_catalog_register_remote(Utils::RustText::view(path), &remote);
 
 					MetaDataList& md = existing->second->getMetadata();
 					bool changed = md.wasChanged();
@@ -126,8 +152,7 @@ namespace Romm
 				if (existing->second->getType() == GAME)
 				{
 					applyExtras(existing->second, r, fileName);
-					romIds[path] = r.romId;   // a RomM game already on the device
-					known[path] = remote;
+					es_romm_catalog_set_known(Utils::RustText::view(path), &remote, r.romId);
 				}
 
 				continue;
@@ -176,22 +201,9 @@ namespace Romm
 			// Injected data must never be written into the user's gamelist.xml
 			md.resetChangedFlag();
 
-			registered[path] = remote;
-			romIds[path] = r.romId;
-			known[path] = remote;
+			es_romm_catalog_register_remote(Utils::RustText::view(path), &remote);
+			es_romm_catalog_set_known(Utils::RustText::view(path), &remote, r.romId);
 			added++;
-		}
-
-		{
-			std::unique_lock<std::mutex> lock(sMutex);
-			for (auto& item : registered)
-				sRemoteGames[item.first] = item.second;
-
-			for (auto& item : romIds)
-				sRomIds[item.first] = item.second;
-
-			for (auto& item : known)
-				sKnownGames[item.first] = item.second;
 		}
 
 		LOG(LogInfo) << "RomM: " << system->getName() << " : " << added << " remote games added";

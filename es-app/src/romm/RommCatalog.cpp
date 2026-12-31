@@ -3,111 +3,157 @@
 #include "romm/RommCollections.h"
 #include "romm/RommMediaCache.h"
 
-#include "FileData.h"
-#include "SystemData.h"
-#include "Gamelist.h"
-#include "Genres.h"
-#include "Settings.h"
-#include "Log.h"
-#include "Paths.h"
-#include "utils/FileSystemUtil.h"
-#include "utils/StringUtil.h"
+#include "es_rust.h"
+#include "utils/RustText.h"
+#include "utils/RustTexts.h"
 
-#include <cstdlib>
+#include <algorithm>
+#include <string>
+#include <vector>
+
+// The state of the catalog, its systems and its remote games are in Rust (es-utils/src/romm_catalog_state.rs):
+// this file only converts between the structures of C++ and the texts of the interface.
 
 namespace Romm
 {
-bool RommCatalog::sActive = false;
-std::string RommCatalog::sBaseUrl;
-std::string RommCatalog::sMediaDir[(size_t)Media::Count];
-std::unordered_set<std::string> RommCatalog::sSystemsWithGames;
-std::unordered_set<std::string> RommCatalog::sCachedMedia[(size_t)Media::Count];
-int RommCatalog::sImageMedia = -1;
-std::map<std::string, std::string> RommCatalog::sSystemPaths;
-std::map<std::string, std::set<std::string>> RommCatalog::sSystemExtensions;
-std::unordered_set<std::string> RommCatalog::sFavoriteKeys;
-std::mutex RommCatalog::sMutex;
-std::unordered_map<std::string, RemoteGame> RommCatalog::sRemoteGames;
-std::unordered_map<std::string, int> RommCatalog::sRomIds;
-std::unordered_map<std::string, RemoteGame> RommCatalog::sKnownGames;
-std::set<std::string> RommCatalog::sDefinedSystems;
-std::map<std::string, std::string> RommCatalog::sSystemFullNames;
+	using Utils::RustText::append;
+	using Utils::RustText::text;
+	using Utils::RustText::view;
 
-std::string getLibraryDir(const std::string& baseUrl)
-{
-	return getServerCacheDir(baseUrl) + "/library";
-}
+	namespace
+	{
+		struct NativeBacking
+		{
+			std::vector<EsRommCatalogPart> parts;
+			std::vector<EsRommCatalogMedia> medias;
+			std::vector<EsText> discs;
+		};
 
-bool RommCatalog::hasGamesFor(const std::string& systemName)
-{
-	return sActive && sSystemsWithGames.find(systemName) != sSystemsWithGames.cend();
-}
+		EsRommRemoteGame nativeRemote(const RemoteGame& game, NativeBacking& backing)
+		{
+			backing.parts.reserve(game.parts.size());
+			for (const auto& part : game.parts)
+				backing.parts.push_back({ part.id, view(part.path), part.size, part.romId });
 
-std::set<std::string> RommCatalog::getDefinedSystems()
-{
-	std::unique_lock<std::mutex> lock(sMutex);
-	return sDefinedSystems;
-}
+			backing.medias.reserve((size_t)Media::Count);
+			for (size_t i = 0; i < (size_t)Media::Count; i++)
+				backing.medias.push_back({ view(game.mediaUrl[i]), view(game.mediaFile[i]), 0 });
 
-std::string RommCatalog::getSystemFullName(const std::string& systemName)
-{
-	std::unique_lock<std::mutex> lock(sMutex);
+			backing.discs.reserve(game.discs.size());
+			for (const auto& disc : game.discs)
+				backing.discs.push_back(view(disc));
 
-	auto it = sSystemFullNames.find(systemName);
-	return it == sSystemFullNames.cend() ? systemName : it->second;
-}
+			EsRommRemoteGame native{};
+			native.romId = game.romId;
+			native.fileId = game.fileId;
+			native.size = game.size;
+			native.fileName = view(game.fileName);
+			native.kind = view(game.kind);
+			native.folderName = view(game.folderName);
+			native.parts = backing.parts.data();
+			native.partsCount = backing.parts.size();
+			native.discs = { backing.discs.data(), backing.discs.size() };
+			native.medias = backing.medias.data();
+			native.mediasCount = backing.medias.size();
+			return native;
+		}
 
-bool RommCatalog::getKnownGame(const std::string& path, RemoteGame& game)
-{
-	std::unique_lock<std::mutex> lock(sMutex);
+		void setRemoteGame(void* out, const EsRommRemoteGame* from) noexcept
+		{
+			RemoteGame& game = *static_cast<RemoteGame*>(out);
+			game.romId = from->romId;
+			game.fileId = from->fileId;
+			game.size = from->size;
+			game.fileName = text(from->fileName);
+			game.kind = text(from->kind);
+			game.folderName = text(from->folderName);
+			game.parts.clear();
+			for (size_t i = 0; i < from->partsCount; ++i)
+			{
+				const EsRommCatalogPart& part = from->parts[i];
+				game.parts.push_back({ part.id, text(part.path), part.size, part.romId });
+			}
+			game.discs = Utils::RustText::texts(from->discs);
+			const size_t medias = std::min(from->mediasCount, (size_t)Media::Count);
+			for (size_t i = 0; i < medias; ++i)
+			{
+				game.mediaUrl[i] = text(from->medias[i].url);
+				game.mediaFile[i] = text(from->medias[i].file);
+			}
+		}
+	}   // namespace
 
-	auto it = sKnownGames.find(path);
-	if (it == sKnownGames.cend())
-		return false;
+	std::string getLibraryDir(const std::string& baseUrl)
+	{
+		return getServerCacheDir(baseUrl) + "/library";
+	}
 
-	game = it->second;
-	return true;
-}
+	bool RommCatalog::isActive()
+	{
+		return es_romm_catalog_active();
+	}
 
-void RommCatalog::registerRemote(const std::string& path, const RemoteGame& game)
-{
-	std::unique_lock<std::mutex> lock(sMutex);
-	sRemoteGames[path] = game;
-}
+	bool RommCatalog::hasGamesFor(const std::string& systemName)
+	{
+		return es_romm_catalog_has_games(view(systemName));
+	}
 
-int RommCatalog::getRomId(const std::string& path)
-{
-	std::unique_lock<std::mutex> lock(sMutex);
+	std::set<std::string> RommCatalog::getDefinedSystems()
+	{
+		std::set<std::string> systems;
+		es_romm_catalog_defined_systems(&systems, [](void* out, EsText system) noexcept
+		    { static_cast<std::set<std::string>*>(out)->insert(text(system)); });
+		return systems;
+	}
 
-	auto it = sRomIds.find(path);
-	return it == sRomIds.cend() ? 0 : it->second;
-}
+	std::string RommCatalog::getSystemFullName(const std::string& systemName)
+	{
+		std::string name;
+		es_romm_catalog_system_full_name(view(systemName), &name, append);
+		return name;
+	}
 
-std::string RommCatalog::getSystemPath(const std::string& systemName)
-{
-	std::unique_lock<std::mutex> lock(sMutex);
+	bool RommCatalog::getKnownGame(const std::string& path, RemoteGame& game)
+	{
+		return es_romm_catalog_get_known(view(path), &game, setRemoteGame);
+	}
 
-	auto it = sSystemPaths.find(systemName);
-	return it == sSystemPaths.cend() ? "" : it->second;
-}
+	void RommCatalog::registerRemote(const std::string& path, const RemoteGame& game)
+	{
+		NativeBacking backing;
+		const EsRommRemoteGame native = nativeRemote(game, backing);
+		es_romm_catalog_register_remote(view(path), &native);
+	}
 
-std::set<std::string> RommCatalog::getSystemExtensions(const std::string& systemName)
-{
-	std::unique_lock<std::mutex> lock(sMutex);
+	int RommCatalog::getRomId(const std::string& path)
+	{
+		return es_romm_catalog_rom_id(view(path));
+	}
 
-	auto it = sSystemExtensions.find(systemName);
-	return it == sSystemExtensions.cend() ? std::set<std::string>() : it->second;
-}
+	std::string RommCatalog::getSystemPath(const std::string& systemName)
+	{
+		std::string path;
+		es_romm_catalog_system_path(view(systemName), &path, append);
+		return path;
+	}
 
-bool RommCatalog::getRemoteGame(const std::string& path, RemoteGame& game)
-{
-	std::unique_lock<std::mutex> lock(sMutex);
+	std::set<std::string> RommCatalog::getSystemExtensions(const std::string& systemName)
+	{
+		std::set<std::string> extensions;
+		es_romm_catalog_system_extensions(view(systemName), &extensions, [](void* out, EsText extension) noexcept
+		    { static_cast<std::set<std::string>*>(out)->insert(text(extension)); });
+		return extensions;
+	}
 
-	auto it = sRemoteGames.find(path);
-	if (it == sRemoteGames.cend())
-		return false;
+	bool RommCatalog::getRemoteGame(const std::string& path, RemoteGame& game)
+	{
+		return es_romm_catalog_get_remote(view(path), &game, setRemoteGame);
+	}
 
-	game = it->second;
-	return true;
-}
+	std::string RommCatalog::getBaseUrl()
+	{
+		std::string url;
+		es_romm_catalog_base_url(&url, append);
+		return url;
+	}
 }   // namespace Romm
