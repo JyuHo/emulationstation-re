@@ -1807,6 +1807,55 @@ extern "C"
 	bool es_romm_collections_write(EsText file, const EsRommSnapshotCollection* collections, size_t count);
 	bool es_romm_collections_read(EsText file, void* out, void (*add)(void* out, const EsRommSnapshotCollection* collection));
 
+	// The library snapshot kept in the cache of a server (one XML file per system). The texts are only valid during
+	// the call that gives them, and the functions that receive them must not throw.
+	struct EsRommCatalogPart
+	{
+		int32_t id;
+		EsText path;
+		int64_t size;
+		int32_t romId;
+	};
+
+	struct EsRommCatalogMedia
+	{
+		EsText url;
+		EsText file;
+		int64_t size;
+	};
+
+	struct EsRommCatalogRecord
+	{
+		int32_t romId;
+		int32_t platformId;
+		int32_t fileId;
+		int64_t size;
+		EsText system;
+		EsText fileName;
+		EsText updatedAt;
+		int32_t inPlaylist;
+		EsText kind;
+		EsText folderName;
+		const EsRommCatalogPart* parts;
+		size_t partsCount;
+		EsTexts discs;
+		const EsRommCatalogMedia* medias;   // one for each Romm::Media
+		size_t mediasCount;
+		int32_t cheevosId;
+		EsText cheevosHash;
+		EsText name;
+		EsText description;
+		EsText releaseDate;
+		EsText developer;
+		EsText publisher;
+		EsText genre;
+		EsText players;
+		EsText rating;
+	};
+
+	bool es_romm_catalog_write(EsText file, EsText system, const EsRommCatalogRecord* records, size_t count);
+	bool es_romm_catalog_read(EsText file, void* out, void (*add)(void* out, const EsRommCatalogRecord* record));
+
 	// The catalog of the emulators. The texts and the lists are only valid during the call that gives them, and the
 	// functions that receive them must not throw.
 	enum EsBuildKind : int32_t
