@@ -122,7 +122,17 @@ WatchersManager::~WatchersManager()
 
 	LOG(LogDebug) << "WatchersManager : Exit";
 
-	// Remove locks
+	{
+		std::unique_lock<std::mutex> lock(mThreadLock);
+		mRunning = false;
+	}
+	mEvent.notify_all();
+
+	mThread->join();
+	delete mThread;
+	mThread = nullptr;
+
+	// Remove locks after the thread has stopped
 	{
 		std::unique_lock<std::mutex> lock(mWatchersLock);
 
@@ -131,32 +141,26 @@ WatchersManager::~WatchersManager()
 
 		mWatchers.clear();
 	}
-
-	mRunning = false;
-	mEvent.notify_all();
-
-	mThread->join();
-	delete mThread;
-	mThread = nullptr;
 }
 
 void WatchersManager::run()
 {
-	while (mRunning)
+	while (mRunning.load())
 	{
 		// ThreadLock
 		{
 			std::unique_lock<std::mutex> lock(mThreadLock);
 
-			if (mPaused)
-				mEvent.wait(lock, [this]() { return !mPaused || !mRunning; });
+			if (mPaused.load())
+				mEvent.wait(lock, [this]()
+				    { return !mPaused.load() || !mRunning.load(); });
 			else
 				mEvent.wait_for(lock, std::chrono::seconds(1));
 
-			if (!mRunning)
+			if (!mRunning.load())
 				return;
 
-			if (mPaused)
+			if (mPaused.load())
 				continue;
 		}
 
@@ -168,7 +172,7 @@ void WatchersManager::run()
 
 			for (auto item : mWatchers)
 			{
-				if (!mRunning)
+				if (!mRunning.load())
 					return;
 
 				if (!item->component->enabled())

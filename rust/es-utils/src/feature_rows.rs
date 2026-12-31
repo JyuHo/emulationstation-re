@@ -183,6 +183,67 @@ pub fn inherited(setting: &[u8], value: &[u8], get: impl Fn(&[u8]) -> Vec<u8>) -
         .unwrap_or_default()
 }
 
+/// The description of an option, with the value that it takes from the system or from the global options.
+pub fn description(
+    initial: &[u8],
+    inherited: &[u8],
+    display_name: &[u8],
+    current: &[u8],
+) -> Vec<u8> {
+    if inherited.is_empty() || display_name.is_empty() {
+        return initial.to_vec();
+    }
+    let line = [current, b" : ", display_name].concat();
+    if initial.is_empty() {
+        line
+    } else {
+        [initial, b"\r\n", &line].concat()
+    }
+}
+
+/// An option of a submenu, with its name already translated.
+pub struct SummaryItem<'a> {
+    pub name: &'a [u8],
+    pub value: &'a [u8],
+    pub preset: &'a [u8],
+    /// The value and the name of each choice
+    pub choices: Vec<(&'a [u8], &'a [u8])>,
+}
+
+/// The lines of a submenu that list the stored value of each option.
+pub fn summary(
+    config: &[u8],
+    items: &[SummaryItem],
+    get: impl Fn(&[u8]) -> Vec<u8>,
+    on: &[u8],
+    off: &[u8],
+) -> Vec<u8> {
+    let mut description = Vec::new();
+    for item in items {
+        let storage = [config, b".", item.value].concat();
+        let mut stored = get(&storage);
+        if stored.is_empty() {
+            continue;
+        }
+        let mut line = item.name.to_vec();
+        if let Some((_, name)) = item.choices.iter().find(|(value, _)| *value == &stored[..]) {
+            stored = name.to_vec();
+        }
+        if let Some(is_on) = shown_as(item.preset, &stored) {
+            stored = if is_on { on.to_vec() } else { off.to_vec() };
+        }
+        let length = crate::case::make_upper(&mut stored);
+        stored.truncate(length);
+        line.extend_from_slice(b" : ");
+        line.extend_from_slice(&stored);
+        if !description.is_empty() {
+            description.extend_from_slice(b"\r\n");
+        }
+        description.extend_from_slice(&line);
+    }
+    description
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -257,6 +318,61 @@ mod tests {
         assert_eq!(
             (video_mode(b"auto"), video_mode(b"")),
             (Some((&b"auto"[..], &b""[..])), None)
+        );
+    }
+
+    #[test]
+    fn option_description_shows_the_inherited_value() {
+        assert_eq!(
+            description(b"", b"4/3", b"4:3", b"Current setting"),
+            b"Current setting : 4:3"
+        );
+        assert_eq!(
+            description(b"A choice", b"4/3", b"4:3", b"Current setting"),
+            b"A choice\r\nCurrent setting : 4:3"
+        );
+        assert_eq!(
+            description(b"A choice", b"", b"", b"Current setting"),
+            b"A choice"
+        );
+        assert_eq!(
+            description(b"A choice", b"4/3", b"", b"Current setting"),
+            b"A choice"
+        );
+        assert_eq!(description(b"", b"", b"", b"Current setting"), b"");
+    }
+
+    #[test]
+    fn submenu_summary() {
+        let get = |name: &[u8]| match name {
+            b"global.filter" => b"sharp".to_vec(),
+            b"global.scan" => b"1".to_vec(),
+            _ => Vec::new(),
+        };
+        let items = [
+            SummaryItem {
+                name: b"Filter",
+                value: b"filter",
+                preset: b"",
+                choices: vec![(b"sharp", b"Sharp pixels"), (b"smooth", b"Smooth")],
+            },
+            SummaryItem {
+                name: b"Scanlines",
+                value: b"scan",
+                preset: b"switch",
+                choices: vec![],
+            },
+            SummaryItem {
+                name: b"Unset",
+                value: b"unset",
+                preset: b"",
+                choices: vec![],
+            },
+        ];
+        let description = summary(b"global", &items, get, b"ON", b"OFF");
+        assert_eq!(
+            description,
+            b"Filter : SHARP PIXELS\r\nScanlines : ON".to_vec()
         );
     }
 

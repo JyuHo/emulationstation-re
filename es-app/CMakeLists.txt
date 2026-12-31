@@ -501,6 +501,7 @@ set(ES_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/services/HttpApiAchievements.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievements.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsData.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsDataSummary.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsGame.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsRunningGame.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/src/RetroAchievementsUser.cpp

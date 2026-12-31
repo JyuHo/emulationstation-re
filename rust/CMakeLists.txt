@@ -465,6 +465,7 @@ if(ES_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/achievements_parity_tests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/Achievements.cpp
         ${CMAKE_SOURCE_DIR}/es-app/src/RetroAchievementsData.cpp
+        ${CMAKE_SOURCE_DIR}/es-app/src/RetroAchievementsDataSummary.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonDocument.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValue.cpp
         ${CMAKE_SOURCE_DIR}/es-core/src/utils/JsonValueEdit.cpp
@@ -1121,6 +1122,11 @@ if(ES_TESTS)
     target_include_directories(es-rust-online-versus-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
     target_link_libraries(es-rust-online-versus-parity-tests PRIVATE es-rust)
     add_test(NAME es-rust-online-versus-parity-tests COMMAND es-rust-online-versus-parity-tests)
+
+    add_executable(es-rust-playlist-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/playlist_parity_tests.cpp)
+    target_include_directories(es-rust-playlist-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/es-core/src)
+    target_link_libraries(es-rust-playlist-parity-tests PRIVATE es-rust)
+    add_test(NAME es-rust-playlist-parity-tests COMMAND es-rust-playlist-parity-tests)
 
     add_executable(es-rust-status-bars-parity-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/status_bars_parity_tests.cpp)
     target_include_directories(es-rust-status-bars-parity-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)

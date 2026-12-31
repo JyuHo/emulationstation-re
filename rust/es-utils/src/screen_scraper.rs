@@ -34,6 +34,70 @@ pub struct Search<'a> {
     pub genres: Option<&'a Genres>,
 }
 
+/// The picture settings of the scraper.
+pub struct MediaSettings<'a> {
+    pub image_source: &'a [u8],
+    pub thumb_source: &'a [u8],
+    pub logo_source: &'a [u8],
+    pub scrape_videos: bool,
+    pub scrape_fanart: bool,
+    pub scrape_box_back: bool,
+    pub scrape_manual: bool,
+    pub scrape_map: bool,
+    pub scrape_title_shot: bool,
+    pub scrape_bezel: bool,
+}
+
+/// A media to find, with its name in the settings.
+pub struct WantedMedia<'a> {
+    pub id: crate::metadata::Id,
+    pub source: &'a [u8],
+}
+
+/// The rating of a game: `-1` when ratings are off or the game has no note, else the note on 20.
+pub fn rating(scrape_ratings: bool, has_note: bool, note: i32) -> Vec<u8> {
+    if !scrape_ratings || !has_note {
+        return b"-1".to_vec();
+    }
+    format!("{}", note as f32 / 20.0).into_bytes()
+}
+
+/// The medias that the settings ask for, in the order the old code added them.
+pub fn wanted_medias<'a>(settings: &MediaSettings<'a>) -> Vec<WantedMedia<'a>> {
+    use crate::metadata::Id;
+    let mut medias = vec![WantedMedia {
+        id: Id::Image,
+        source: settings.image_source,
+    }];
+    if !settings.thumb_source.is_empty() && settings.thumb_source != settings.image_source {
+        medias.push(WantedMedia {
+            id: Id::Thumbnail,
+            source: settings.thumb_source,
+        });
+    }
+    if !settings.logo_source.is_empty() {
+        medias.push(WantedMedia {
+            id: Id::Marquee,
+            source: settings.logo_source,
+        });
+    }
+    let choices: [(bool, Id, &'static [u8]); 7] = [
+        (settings.scrape_videos, Id::Video, b"video"),
+        (settings.scrape_fanart, Id::FanArt, b"fanart"),
+        (settings.scrape_box_back, Id::BoxBack, b"box-2D-back"),
+        (settings.scrape_manual, Id::Manual, b"manuel"),
+        (settings.scrape_map, Id::Map, b"maps"),
+        (settings.scrape_title_shot, Id::TitleShot, b"sstitle"),
+        (settings.scrape_bezel, Id::Bezel, b"bezel-16-9"),
+    ];
+    for (enabled, id, source) in choices {
+        if enabled {
+            medias.push(WantedMedia { id, source });
+        }
+    }
+    medias
+}
+
 #[derive(Debug, Default, PartialEq)]
 pub struct Media {
     /// Its place in `Search::sources`
@@ -438,6 +502,72 @@ pub fn thread_count(xml: &[u8]) -> i32 {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn rating_is_the_note_on_twenty() {
+        let expected = [
+            "0", "0.05", "0.1", "0.15", "0.2", "0.25", "0.3", "0.35", "0.4", "0.45", "0.5", "0.55",
+            "0.6", "0.65", "0.7", "0.75", "0.8", "0.85", "0.9", "0.95", "1",
+        ];
+        for (note, expected) in expected.iter().enumerate() {
+            assert_eq!(
+                rating(true, true, note as i32),
+                expected.as_bytes(),
+                "note {note}"
+            );
+        }
+        assert_eq!(rating(true, false, 15), b"-1");
+        assert_eq!(rating(false, true, 15), b"-1");
+    }
+
+    #[test]
+    fn wanted_medias_follow_the_settings() {
+        let all = MediaSettings {
+            image_source: b"ss",
+            thumb_source: b"box-2D",
+            logo_source: b"wheel",
+            scrape_videos: true,
+            scrape_fanart: true,
+            scrape_box_back: true,
+            scrape_manual: true,
+            scrape_map: true,
+            scrape_title_shot: true,
+            scrape_bezel: true,
+        };
+        let medias = wanted_medias(&all);
+        let found: Vec<_> = medias
+            .iter()
+            .map(|media| (media.id, media.source))
+            .collect();
+        assert_eq!(
+            found,
+            [
+                (crate::metadata::Id::Image, &b"ss"[..]),
+                (crate::metadata::Id::Thumbnail, b"box-2D"),
+                (crate::metadata::Id::Marquee, b"wheel"),
+                (crate::metadata::Id::Video, b"video"),
+                (crate::metadata::Id::FanArt, b"fanart"),
+                (crate::metadata::Id::BoxBack, b"box-2D-back"),
+                (crate::metadata::Id::Manual, b"manuel"),
+                (crate::metadata::Id::Map, b"maps"),
+                (crate::metadata::Id::TitleShot, b"sstitle"),
+                (crate::metadata::Id::Bezel, b"bezel-16-9"),
+            ]
+        );
+        let one = MediaSettings {
+            image_source: b"ss",
+            thumb_source: b"ss",
+            logo_source: b"",
+            scrape_videos: false,
+            scrape_fanart: false,
+            scrape_box_back: false,
+            scrape_manual: false,
+            scrape_map: false,
+            scrape_title_shot: false,
+            scrape_bezel: false,
+        };
+        assert_eq!(wanted_medias(&one).len(), 1);
+    }
     use super::*;
 
     const XML: &[u8] = br##"<Data><ssuser><maxthreads>4</maxthreads></ssuser><jeux><jeu id="12">

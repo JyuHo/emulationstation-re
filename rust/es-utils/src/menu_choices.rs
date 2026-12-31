@@ -33,6 +33,79 @@ pub fn left_out(all: &[&[u8]], kept: &[&[u8]]) -> Vec<u8> {
     names.join(&b';')
 }
 
+/// A language that the settings page offers.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Language {
+    pub code: &'static str,
+    pub label: &'static str,
+    /// Arabic and Hebrew are written from right to left.
+    pub is_rtl: bool,
+}
+
+const fn language(code: &'static str, label: &'static str) -> Language {
+    Language {
+        code,
+        label,
+        is_rtl: false,
+    }
+}
+
+pub const LANGUAGES: &[Language] = &[
+    Language {
+        is_rtl: true,
+        ..language("ar_YE", "العربية")
+    },
+    language("ca_ES", "CATALÀ"),
+    language("cs_CZ", "ČEŠTINA"),
+    language("cy_GB", "CYMRAEG"),
+    language("de_DE", "DEUTSCH"),
+    language("el_GR", "ΕΛΛΗΝΙΚΆ"),
+    language("en_US", "ENGLISH (US)"),
+    language("en_GB", "ENGLISH (UK)"),
+    language("es_ES", "ESPAÑOL"),
+    language("es_MX", "ESPAÑOL MEXICANO"),
+    language("eu_ES", "EUSKARA"),
+    language("fi_FI", "SUOMI"),
+    language("fr_FR", "FRANÇAIS"),
+    language("gl_ES", "GALEGO"),
+    Language {
+        is_rtl: true,
+        ..language("he_IL", "עברית")
+    },
+    language("hu_HU", "MAGYAR"),
+    language("id_ID", "BAHASA INDONESIA"),
+    language("it_IT", "ITALIANO"),
+    language("ja_JP", "日本語"),
+    language("ko_KR", "한국어"),
+    language("nb_NO", "NORSK BOKMÅL"),
+    language("nl_NL", "NEDERLANDS"),
+    language("nn_NO", "NORSK NYNORSK"),
+    language("oc_FR", "OCCITAN"),
+    language("pl_PL", "POLSKI"),
+    language("pt_BR", "PORTUGUÊS BRASILEIRO"),
+    language("pt_PT", "PORTUGUÊS"),
+    language("ro_RO", "ROMÂNĂ"),
+    language("ru_RU", "РУССКИЙ"),
+    language("sk_SK", "SLOVENČINA"),
+    language("sv_SE", "SVENSKA"),
+    language("tr_TR", "TÜRKÇE"),
+    language("uk_UA", "УКРАЇНСЬКА"),
+    language("vi_VN", "TIẾNG VIỆT"),
+    language("zh_CN", "简体中文"),
+    language("zh_TW", "正體中文"),
+];
+
+/// Whether the language of the settings is selected. A few locales also accept their short form.
+pub fn language_selected(code: &[u8], current: &[u8]) -> bool {
+    match code {
+        b"en_US" => current == b"en_US" || current == b"en",
+        b"es_ES" => current == b"es_ES" || current == b"es",
+        b"fr_FR" => current == b"fr_FR" || current == b"fr",
+        b"ko_KR" => current == b"ko_KR" || current == b"ko",
+        _ => current == code,
+    }
+}
+
 /// A system in the page that indexes the games.
 #[derive(Clone, Copy, Debug)]
 #[repr(C)]
@@ -82,6 +155,21 @@ mod tests {
             ..open
         };
         assert_eq!(index(unknown, true, false, true), Some(false));
+    }
+
+    #[test]
+    fn languages_and_aliases() {
+        assert_eq!(LANGUAGES.len(), 36);
+        assert_eq!(LANGUAGES[0].code, "ar_YE");
+        assert!(LANGUAGES[0].is_rtl);
+        assert_eq!(LANGUAGES[14].code, "he_IL");
+        assert!(LANGUAGES[14].is_rtl);
+        assert_eq!(LANGUAGES[35].code, "zh_TW");
+        assert!(language_selected(b"fr_FR", b"fr"));
+        assert!(language_selected(b"ko_KR", b"ko"));
+        assert!(language_selected(b"en_US", b"en"));
+        assert!(!language_selected(b"en_GB", b"en"));
+        assert!(!language_selected(b"de_DE", b"de"));
     }
 
     #[test]

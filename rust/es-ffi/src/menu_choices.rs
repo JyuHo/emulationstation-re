@@ -38,6 +38,41 @@ pub unsafe extern "C" fn es_choices_left_out(
     out(&menu_choices::left_out(&all, &kept));
 }
 
+#[no_mangle]
+pub extern "C" fn es_language_count() -> usize {
+    menu_choices::LANGUAGES.len()
+}
+
+/// # Safety
+/// The output pointers are valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_language_at(
+    index: usize,
+    code: *mut Text,
+    label: *mut Text,
+    is_rtl: *mut bool,
+) -> bool {
+    let Some(language) = menu_choices::LANGUAGES.get(index) else {
+        return false;
+    };
+    // SAFETY: guaranteed by the caller
+    unsafe {
+        *code = language.code.as_bytes().into();
+        *label = language.label.as_bytes().into();
+        *is_rtl = language.is_rtl;
+    }
+    true
+}
+
+/// # Safety
+/// The texts are valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_language_selected(code: Text, current: Text) -> bool {
+    // SAFETY: guaranteed by the caller
+    let (code, current) = unsafe { (code.get(), current.get()) };
+    menu_choices::language_selected(code, current)
+}
+
 #[repr(u8)]
 pub enum IndexRow {
     Hidden,

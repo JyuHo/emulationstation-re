@@ -113,3 +113,119 @@ pub unsafe extern "C" fn es_feature_inherited(
         found
     }));
 }
+
+#[repr(C)]
+pub struct SummaryChoice {
+    name: Text,
+    value: Text,
+}
+
+#[repr(C)]
+pub struct SummaryItem {
+    name: Text,
+    value: Text,
+    preset: Text,
+    choices: *const SummaryChoice,
+    choice_count: usize,
+}
+
+/// Anything in the summary is only valid during the call.
+///
+/// # Safety
+/// The texts, lists and callback are valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_feature_summary(
+    config: Text,
+    items: *const SummaryItem,
+    count: usize,
+    get: Get,
+    on: Text,
+    off: Text,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let (config, on, off, mut out) =
+        unsafe { (config.get(), on.get(), off.get(), sink(out, append)) };
+    let entries = if count == 0 {
+        &[]
+    } else {
+        // SAFETY: the caller gives `count` entries
+        unsafe { std::slice::from_raw_parts(items, count) }
+    };
+    let mut names = Vec::with_capacity(entries.len());
+    let mut summary = Vec::with_capacity(entries.len());
+    for entry in entries {
+        let choices = if entry.choice_count == 0 {
+            &[]
+        } else {
+            // SAFETY: the caller gives `choice_count` choices
+            unsafe { std::slice::from_raw_parts(entry.choices, entry.choice_count) }
+        };
+        let mut pairs = Vec::with_capacity(choices.len());
+        for choice in choices {
+            // SAFETY: guaranteed by the caller
+            let (name, value) = unsafe { (choice.name.get(), choice.value.get()) };
+            pairs.push((value, name));
+        }
+        // SAFETY: guaranteed by the caller
+        let (name, value, preset) =
+            unsafe { (entry.name.get(), entry.value.get(), entry.preset.get()) };
+        names.push(pairs);
+        summary.push((name, value, preset));
+    }
+    let items: Vec<_> = summary
+        .iter()
+        .zip(names.iter())
+        .map(
+            |(&(name, value, preset), choices)| feature_rows::SummaryItem {
+                name,
+                value,
+                preset,
+                choices: choices.clone(),
+            },
+        )
+        .collect();
+    let description = feature_rows::summary(
+        config,
+        &items,
+        |name| {
+            let mut found = Vec::<u8>::new();
+            // SAFETY: `append_to_vec` accepts a vector of bytes
+            unsafe { get(name.into(), (&raw mut found).cast(), append_to_vec) };
+            found
+        },
+        on,
+        off,
+    );
+    out(&description);
+}
+
+/// # Safety
+/// The texts are valid and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_feature_description(
+    initial: Text,
+    inherited: Text,
+    display_name: Text,
+    current: Text,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let (initial, inherited, display_name, current, mut out) = unsafe {
+        (
+            initial.get(),
+            inherited.get(),
+            display_name.get(),
+            current.get(),
+            sink(out, append),
+        )
+    };
+    out(&feature_rows::description(
+        initial,
+        inherited,
+        display_name,
+        current,
+    ));
+}

@@ -29,7 +29,7 @@ static thread_local std::ostringstream tl_stream;
 // Background log writer. Producers append to a buffer under mMutex and the
 // worker swaps buffers so disk I/O never holds the lock. Errors (and debug
 // builds) are mirrored to stderr, and the file is flushed every few batches.
-// A crash handler can request an emergency flush without joining the thread.
+// Only the worker touches the stream; flush requests are handled by it.
 class AsyncLogger
 {
   public:
@@ -90,16 +90,11 @@ class AsyncLogger
 		if (!mEnabled.load(std::memory_order_acquire))
 			return;
 
-		if (!mFile.is_open())
-			return;
-
 		mEmergency.store(true, std::memory_order_release);
 		mCV.notify_one();
 
 		for (int i = 0; i < 200 && mEmergency.load(std::memory_order_acquire); ++i)
 			std::this_thread::sleep_for(std::chrono::microseconds(50));
-
-		mFile.flush();
 	}
 
 	void enqueue(LogLevel level, std::string&& msg)
@@ -256,7 +251,8 @@ Log::Log(LogLevel level) : mLevel(level)
 
 static void crashHandler(int sig)
 {
-	AsyncLogger::instance().emergencyFlush();
+	// A signal handler may only call async-signal-safe functions: no mutex,
+	// condition variable or stream. Flushing the log is left to the worker.
 	signal(sig, SIG_DFL);
 	raise(sig);
 }

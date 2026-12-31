@@ -245,15 +245,20 @@ GuiBezelProjectEntry::GuiBezelProjectEntry(Window* window, bezelproject::Entry& 
 	setEntry(mText, Vector2i(2, 0), false, true);
 	setEntry(mSubstring, Vector2i(2, 1), false, true);
 
-	float h = mText->getSize().y() * 1.1f + mSubstring->getSize().y()/* + mDetails->getSize().y()*/;
-	float sw = WINDOW_WIDTH;
+	const EsInstallSizes sizes = {
+		WINDOW_WIDTH,
+		static_cast<float>(Renderer::getScreenHeight()),
+		theme->Text.font->getHeight(),
+		theme->TextSmall.font->getHeight(),
+	};
+	const EsInstallColumns columns = es_installer_columns(EsInstallKind::Bezel, &sizes);
+	setColWidthPerc(0, columns.widths[0], false);
+	setColWidthPerc(1, columns.widths[1], false);
+	setColWidthPerc(3, columns.widths[3], false);
 
-	setColWidthPerc(0, 42.0f / sw, false);
-	setColWidthPerc(1, 0.015f, false);
-	setColWidthPerc(3, 0.002f, false);
-
-	setRowHeightPerc(0, mText->getSize().y() / h, false);
-	setRowHeightPerc(1, mSubstring->getSize().y() / h, false);
+	const EsInstallLines lines = es_installer_lines(EsInstallKind::Bezel, &sizes, mText->getSize().y(), mSubstring->getSize().y());
+	setRowHeightPerc(0, lines.heights[0], false);
+	setRowHeightPerc(1, lines.heights[1], false);
 
 	if (mIsPending)
 	{
@@ -262,7 +267,7 @@ GuiBezelProjectEntry::GuiBezelProjectEntry(Window* window, bezelproject::Entry& 
 		mSubstring->setOpacity(120);
 	}
 
-	setSize(Vector2f(0, h));
+	setSize(Vector2f(0, lines.height));
 }
 
 void GuiBezelProjectEntry::setColor(unsigned int color)

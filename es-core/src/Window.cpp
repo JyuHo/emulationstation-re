@@ -21,6 +21,12 @@ Window::Window()
 
 Window::~Window()
 {
+	{
+		std::lock_guard<std::mutex> lock(mStorageDispatch->mutex);
+		mStorageDispatch->alive = false;
+	}
+	unregisterPostedFunctions(this);
+
 	resetMenuBackgroundShader();
 
 	for (auto extra : mScreenExtras)

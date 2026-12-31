@@ -14,8 +14,6 @@
 #include "utils/StringUtil.h"
 #include "utils/TimeUtil.h"
 
-#include <sstream>
-
 #if defined(SCREENSCRAPER_DEV_LOGIN)
 
 using Utils::RustText::text;
@@ -35,37 +33,31 @@ namespace
 		std::vector<ScraperSearchResult>& results;
 	};
 
+	void addMedia(void* out, uint8_t id, EsText source) noexcept
+	{
+		static_cast<std::vector<Media>*>(out)->push_back({ static_cast<MetaDataId>(id), text(source) });
+	}
+
 	std::vector<Media> wantedMedias()
 	{
 		Settings& settings = *Settings::getInstance();
 		const std::string image = settings.getString("ScrapperImageSrc");
 		const std::string thumbnail = settings.getString("ScrapperThumbSrc");
 		const std::string logo = settings.getString("ScrapperLogoSrc");
-
-		std::vector<Media> medias = { { MetaDataId::Image, image } };
-		if (!thumbnail.empty() && thumbnail != image)
-			medias.push_back({ MetaDataId::Thumbnail, thumbnail });
-		if (!logo.empty())
-			medias.push_back({ MetaDataId::Marquee, logo });
-
-		struct Choice
-		{
-			const char* setting;
-			MetaDataId id;
-			const char* source;
+		const EsScreenScraperMediaSettings choices = {
+			view(image),
+			view(thumbnail),
+			view(logo),
+			settings.getBool("ScrapeVideos"),
+			settings.getBool("ScrapeFanart"),
+			settings.getBool("ScrapeBoxBack"),
+			settings.getBool("ScrapeManual"),
+			settings.getBool("ScrapeMap"),
+			settings.getBool("ScrapeTitleShot"),
+			settings.getBool("ScrapeBezel"),
 		};
-		static constexpr Choice CHOICES[] = {
-			{ "ScrapeVideos", MetaDataId::Video, "video" },
-			{ "ScrapeFanart", MetaDataId::FanArt, "fanart" },
-			{ "ScrapeBoxBack", MetaDataId::BoxBack, "box-2D-back" },
-			{ "ScrapeManual", MetaDataId::Manual, "manuel" },
-			{ "ScrapeMap", MetaDataId::Map, "maps" },
-			{ "ScrapeTitleShot", MetaDataId::TitleShot, "sstitle" },
-			{ "ScrapeBezel", MetaDataId::Bezel, "bezel-16-9" },
-		};
-		for (const Choice& choice : CHOICES)
-			if (settings.getBool(choice.setting))
-				medias.push_back({ choice.id, choice.source });
+		std::vector<Media> medias;
+		es_screen_scraper_medias(&choices, &medias, addMedia);
 		return medias;
 	}
 
@@ -78,12 +70,9 @@ namespace
 	// The note goes up to 20, and the rating up to 1
 	std::string ratingOf(const EsScreenScraperGame& game)
 	{
-		if (!Settings::getInstance()->getBool("ScrapeRatings") || !game.hasNote)
-			return "-1";
-
-		std::stringstream rating;
-		rating << game.note / 20.0f;
-		return rating.str();
+		std::string rating;
+		es_screen_scraper_rating(Settings::getInstance()->getBool("ScrapeRatings"), game.hasNote, game.note, &rating, Utils::RustText::append);
+		return rating;
 	}
 
 	void setGenre(MetaDataList& mdl, const EsScreenScraperGame& game)

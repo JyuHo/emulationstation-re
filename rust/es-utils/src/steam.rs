@@ -118,6 +118,111 @@ pub fn choose<T>(results: Vec<(bool, T)>, keeps_others: bool, count: usize) -> V
     results.map(|(_, result)| result).collect()
 }
 
+/// The game of a Steam result.
+pub struct ResultGame<'a> {
+    pub name: &'a [u8],
+    pub description: &'a [u8],
+    pub developer: &'a [u8],
+    pub publisher: &'a [u8],
+    pub genre: &'a [u8],
+    pub release_date: &'a [u8],
+    pub players: &'a [u8],
+    pub rating: f32,
+}
+
+/// The metadata of a Steam result: the rating is `-1` when it is not scraped or unknown.
+pub fn result_fields(
+    game: &ResultGame,
+    scrape_ratings: bool,
+) -> Vec<(crate::metadata::Id, Vec<u8>)> {
+    use crate::metadata::Id;
+    let rating = if scrape_ratings && game.rating >= 0.0 {
+        format!("{:.6}", game.rating).into_bytes()
+    } else {
+        b"-1".to_vec()
+    };
+    let mut fields = vec![
+        (Id::Name, game.name.to_vec()),
+        (Id::Desc, game.description.to_vec()),
+        (Id::Developer, game.developer.to_vec()),
+        (Id::Publisher, game.publisher.to_vec()),
+        (Id::Players, game.players.to_vec()),
+        (Id::Rating, rating),
+    ];
+    if !game.release_date.is_empty() {
+        fields.push((Id::ReleaseDate, game.release_date.to_vec()));
+    }
+    if !game.genre.is_empty() {
+        fields.push((Id::Genre, game.genre.to_vec()));
+    }
+    fields
+}
+
+/// The video of a Steam result, when the settings ask for it and the store has one.
+pub fn result_video(video: &[u8], scrape_videos: bool) -> Option<&[u8]> {
+    (scrape_videos && !video.is_empty()).then_some(video)
+}
+
+/// The pictures of a game on Steam and SteamGridDB.
+pub struct Artwork<'a> {
+    pub screenshot: &'a [u8],
+    pub box_art: &'a [u8],
+    pub logo: &'a [u8],
+    pub fanart: &'a [u8],
+}
+
+pub struct ArtworkSettings<'a> {
+    pub image_source: &'a [u8],
+    pub box_source: &'a [u8],
+    pub logo_source: &'a [u8],
+    pub scrape_fanart: bool,
+}
+
+fn media_url<'a>(artwork: &Artwork<'a>, source: &[u8]) -> &'a [u8] {
+    match source {
+        b"ss" => artwork.screenshot,
+        b"box-2D" => artwork.box_art,
+        b"fanart" => artwork.fanart,
+        _ => b"",
+    }
+}
+
+/// The media of the result that the settings ask for, with their extension.
+pub fn artwork_urls(
+    artwork: &Artwork,
+    settings: &ArtworkSettings,
+) -> Vec<(crate::metadata::Id, Vec<u8>, Vec<u8>)> {
+    let mut found = Vec::new();
+    let mut add = |id, url: &[u8]| {
+        if url.is_empty() {
+            return;
+        }
+        let path = &url[..url
+            .iter()
+            .position(|&byte| byte == b'?')
+            .unwrap_or(url.len())];
+        let extension = crate::case::lower(crate::path::extension(path, true));
+        found.push((id, url.to_vec(), extension));
+    };
+    add(
+        crate::metadata::Id::Image,
+        media_url(artwork, settings.image_source),
+    );
+    if settings.box_source != settings.image_source {
+        add(
+            crate::metadata::Id::Thumbnail,
+            media_url(artwork, settings.box_source),
+        );
+    }
+    if !settings.logo_source.is_empty() {
+        add(crate::metadata::Id::Marquee, artwork.logo);
+    }
+    if settings.scrape_fanart {
+        add(crate::metadata::Id::FanArt, artwork.fanart);
+    }
+    found
+}
+
 /// The apps of the answer to a search
 pub fn search(json: &[u8], title: &[u8], keeps_others: bool, count: usize) -> Vec<u32> {
     let Ok(json) = Json::parse(json) else {
@@ -146,6 +251,102 @@ pub fn items_request(ids: &[u32], language: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn artwork_follows_the_settings() {
+        let art = Artwork {
+            screenshot: b"https://a/1.JPG?t=1",
+            box_art: b"https://a/2.png",
+            logo: b"https://a/3.webp",
+            fanart: b"https://a/4.jpg",
+        };
+        let settings = ArtworkSettings {
+            image_source: b"ss",
+            box_source: b"box-2D",
+            logo_source: b"marquee",
+            scrape_fanart: true,
+        };
+        let urls = artwork_urls(&art, &settings);
+        let ids: Vec<_> = urls.iter().map(|item| item.0).collect();
+        assert_eq!(
+            ids,
+            [
+                crate::metadata::Id::Image,
+                crate::metadata::Id::Thumbnail,
+                crate::metadata::Id::Marquee,
+                crate::metadata::Id::FanArt
+            ]
+        );
+        assert_eq!(urls[0].2, b".jpg");
+        assert_eq!(urls[0].1, b"https://a/1.JPG?t=1");
+        assert_eq!(urls[1].2, b".png");
+        assert!(
+            artwork_urls(
+                &art,
+                &ArtworkSettings {
+                    image_source: b"ss",
+                    box_source: b"ss",
+                    logo_source: b"",
+                    scrape_fanart: false,
+                }
+            )
+            .len()
+                == 1
+        );
+    }
+    #[test]
+    fn result_follows_the_settings() {
+        let game = ResultGame {
+            name: b"Game",
+            description: b"Desc",
+            developer: b"Dev",
+            publisher: b"Pub",
+            genre: b"Action",
+            release_date: b"20200101T000000",
+            players: b"1-4",
+            rating: 0.85,
+        };
+        let fields = result_fields(&game, true);
+        let ids: Vec<_> = fields.iter().map(|(id, _)| *id).collect();
+        assert_eq!(
+            ids,
+            [
+                crate::metadata::Id::Name,
+                crate::metadata::Id::Desc,
+                crate::metadata::Id::Developer,
+                crate::metadata::Id::Publisher,
+                crate::metadata::Id::Players,
+                crate::metadata::Id::Rating,
+                crate::metadata::Id::ReleaseDate,
+                crate::metadata::Id::Genre
+            ]
+        );
+        assert_eq!(fields[5].1, b"0.850000");
+        let unknown = ResultGame {
+            genre: b"",
+            release_date: b"",
+            rating: -1.0,
+            ..game
+        };
+        let fields = result_fields(&unknown, true);
+        assert_eq!(fields.len(), 6);
+        assert_eq!(fields[5].1, b"-1");
+        assert_eq!(result_fields(&unknown, true)[5].1, b"-1");
+        assert_eq!(
+            result_fields(
+                &ResultGame {
+                    rating: 0.5,
+                    ..game
+                },
+                false
+            )[5]
+            .1,
+            b"-1"
+        );
+        assert_eq!(result_video(b"v.mp4", true), Some(&b"v.mp4"[..]));
+        assert_eq!(result_video(b"v.mp4", false), None);
+        assert_eq!(result_video(b"", true), None);
+    }
 
     #[test]
     fn launchers() {

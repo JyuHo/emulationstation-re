@@ -1,7 +1,7 @@
 //! What the scraper of `IGDB` reads.
 
 use crate::text::{sink, Append, Text};
-use es_utils::igdb::{check, games, token, Problem};
+use es_utils::igdb::{check, games, result_fields, result_media, token, Problem};
 use std::ffi::c_void;
 
 /// # Safety
@@ -64,5 +64,50 @@ pub unsafe extern "C" fn es_igdb_games(
         };
         // SAFETY: guaranteed by the caller; `add` copies the texts
         unsafe { add(out, &game) }
+    }
+}
+
+/// `id` is a MetaDataId.
+///
+/// # Safety
+/// The game is valid and `add` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_igdb_result_fields(
+    game: &Game,
+    out: *mut c_void,
+    add: unsafe extern "C" fn(out: *mut c_void, id: u8, value: Text),
+) {
+    // SAFETY: guaranteed by the caller
+    let (name, description, developer, publisher) = unsafe {
+        (
+            game.name.get(),
+            game.description.get(),
+            game.developer.get(),
+            game.publisher.get(),
+        )
+    };
+    for (id, value) in result_fields(name, description, developer, publisher) {
+        // SAFETY: guaranteed by the caller; `add` copies the text
+        unsafe { add(out, id as u8, value.into()) }
+    }
+}
+
+/// `id` is a MetaDataId.
+///
+/// # Safety
+/// The game is valid and `add` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_igdb_result_media(
+    game: &Game,
+    scrape_fanart: bool,
+    out: *mut c_void,
+    add: unsafe extern "C" fn(out: *mut c_void, id: u8, url: Text),
+) {
+    // SAFETY: guaranteed by the caller
+    let (cover, screenshot, fan_art) =
+        unsafe { (game.cover.get(), game.screenshot.get(), game.fan_art.get()) };
+    for (id, url) in result_media(cover, screenshot, fan_art, scrape_fanart) {
+        // SAFETY: guaranteed by the caller; `add` copies the text
+        unsafe { add(out, id as u8, url.into()) }
     }
 }

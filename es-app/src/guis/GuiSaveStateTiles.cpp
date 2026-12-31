@@ -19,26 +19,31 @@ namespace
 	{
 	  public:
 		explicit EmulatorNumbers(FileData* game)
-		    : mGame(game)
+		    : mGame(game), mNumbers(es_state_emulators_new())
 		{
 		}
 
+		~EmulatorNumbers()
+		{
+			es_state_emulators_close(mNumbers);
+		}
+
+		EmulatorNumbers(const EmulatorNumbers&) = delete;
+		EmulatorNumbers& operator=(const EmulatorNumbers&) = delete;
+
 		int of(const std::shared_ptr<SaveStateConfig>& config)
 		{
-			if (config == nullptr || config->isActiveConfig(mGame))
-				return 0;
-
-			const auto known = std::find_if(mOthers.cbegin(), mOthers.cend(), [&config](const auto& other)
-			    { return other->equals(config); });
-			const int number = 1 + static_cast<int>(known - mOthers.cbegin());
-			if (known == mOthers.cend())
-				mOthers.push_back(config);
-			return number;
+			const bool isActive = config == nullptr || config->isActiveConfig(mGame);
+			const std::string directory = config == nullptr ? "" : config->directory;
+			const std::string emulator = config == nullptr ? "" : config->emulator;
+			const std::string core = config == nullptr ? "" : config->core;
+			const std::string file = config == nullptr ? "" : config->file;
+			return es_state_emulator_number(mNumbers, view(directory), view(emulator), view(core), view(file), isActive);
 		}
 
 	  private:
 		FileData* mGame;
-		std::vector<std::shared_ptr<SaveStateConfig>> mOthers;
+		EsStateEmulators* mNumbers;
 	};
 
 	std::string emulatorOf(const SaveState* state, FileData* game)

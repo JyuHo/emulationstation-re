@@ -24,8 +24,7 @@ namespace Utils
 
 		auto doWork = [&](size_t id)
 		{
-
-			while (mRunning)
+			while (mRunning.load())
 			{
 				_mutex.lock();
 				if (!mWorkQueue.empty())
@@ -51,7 +50,7 @@ namespace Utils
 					_mutex.unlock();
 
 					// Extra code : Exit finished threads
-					if (mWaiting)
+					if (mWaiting.load())
 						return;
 
 					std::this_thread::yield();
@@ -90,7 +89,7 @@ namespace Utils
 	
 	void ThreadPool::wait()
 	{
-		if (!mRunning)
+		if (!mRunning.load())
 			start();
 
 		mWaiting = true;
@@ -104,7 +103,7 @@ namespace Utils
 
 	void ThreadPool::wait(const work_function& work, int delay)
 	{
-		if (!mRunning)
+		if (!mRunning.load())
 			start();
 
 		mWaiting = true;
@@ -145,7 +144,7 @@ namespace Utils
 
 	void ThreadPool::waitAll(std::initializer_list<WorkItemPtr> items)
 	{
-		if (!mRunning)
+		if (!mRunning.load())
 			start();
 
 		for (const auto& item : items)
@@ -161,7 +160,7 @@ namespace Utils
 
 	void ThreadPool::waitAllExcept(std::initializer_list<WorkItemPtr> excluded)
 	{
-		if (!mRunning)
+		if (!mRunning.load())
 			start();
 
 		std::vector<WorkItemPtr> toWait;
