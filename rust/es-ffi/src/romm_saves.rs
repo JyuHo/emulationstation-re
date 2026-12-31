@@ -21,6 +21,70 @@ pub struct MissingData {
     md5s: Texts,
 }
 
+/// Where a BIOS file of the report goes, under the BIOS folder; nothing if it would leave it.
+///
+/// # Safety
+/// The texts are valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_bios_destination(
+    path: Text,
+    bios_folder: Text,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let (path, bios, mut out) = unsafe { (path.get(), bios_folder.get(), sink(out, append)) };
+    out(&romm_bios::destination(path, bios));
+}
+
+/// Gives the firmware files of `system` that are not in the BIOS folder.
+///
+/// # Safety
+/// The records and texts are valid, `exists` accepts a path, and `add` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_bios_missing(
+    firmware: *const FirmwareRecordData,
+    count: usize,
+    system: Text,
+    bios_folder: Text,
+    exists: unsafe extern "C" fn(Text) -> bool,
+    out: *mut c_void,
+    add: unsafe extern "C" fn(out: *mut c_void, missing: &MissingData),
+) {
+    // SAFETY: guaranteed by the caller
+    let (system, bios) = unsafe { (system.get(), bios_folder.get()) };
+    let firmware = if count == 0 {
+        &[]
+    } else {
+        // SAFETY: guaranteed by the caller
+        unsafe { std::slice::from_raw_parts(firmware, count) }
+    };
+    let firmware = firmware.iter().map(|record| {
+        // SAFETY: guaranteed by the caller
+        unsafe {
+            Firmware {
+                system: record.system.get(),
+                name: record.file_name.get(),
+                md5: record.md5.get(),
+            }
+        }
+    });
+    let missing = romm_bios::missing_firmware(firmware, system, bios, |path| {
+        // SAFETY: the callback accepts any path and only uses it during the call
+        unsafe { exists(path.into()) }
+    });
+    for missing in missing {
+        let md5s = views(&missing.md5s);
+        let data = MissingData {
+            system: missing.system.as_slice().into(),
+            path: missing.path.as_slice().into(),
+            md5s: md5s.as_slice().into(),
+        };
+        // SAFETY: guaranteed by the caller; `add` copies the texts
+        unsafe { add(out, &data) }
+    }
+}
+
 /// Gives the files that miss in the report of `batocera-systems`.
 ///
 /// # Safety
@@ -301,6 +365,85 @@ pub unsafe extern "C" fn es_romm_save_pack(
         unsafe { sink(out, append)(archive) }
     }
     archive.is_some()
+}
+
+/// Whether a file name is a leftover of another sync tool or of an interrupted write.
+///
+/// # Safety
+/// The text is valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_save_is_foreign_copy(name: Text) -> bool {
+    // SAFETY: guaranteed by the caller
+    romm_saves::is_foreign_copy(unsafe { name.get() })
+}
+
+/// Gives the files of a save with their path inside its archive.
+///
+/// # Safety
+/// The texts are valid, and `add` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_save_members(
+    root: Text,
+    files: Texts,
+    out: *mut c_void,
+    add: unsafe extern "C" fn(out: *mut c_void, name: Text, path: Text),
+) {
+    // SAFETY: guaranteed by the caller
+    let (root, files) = unsafe { (root.get(), files.get()) };
+    for (name, path) in romm_saves::members(root, &files) {
+        // SAFETY: guaranteed by the caller; `add` copies the texts
+        unsafe { add(out, name.as_slice().into(), path.as_slice().into()) }
+    }
+}
+
+/// Gives RomM's hash of an archive of files.
+///
+/// # Safety
+/// The lists have as many texts, that are valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_save_zip_hash(
+    names: Texts,
+    paths: Texts,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let (names, paths, mut out) = unsafe { (names.get(), paths.get(), sink(out, append)) };
+    let members = names
+        .iter()
+        .zip(paths.iter())
+        .map(|(n, p)| (*n, *p))
+        .collect();
+    out(romm_saves::zip_hash(members).as_bytes());
+}
+
+/// Gives the hash that tells whether a save changed.
+///
+/// # Safety
+/// The texts are valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_save_fingerprint(
+    save_hash: Text,
+    slots: Texts,
+    hashes: Texts,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let (save_hash, slots, hashes, mut out) = unsafe {
+        (
+            save_hash.get(),
+            slots.get(),
+            hashes.get(),
+            sink(out, append),
+        )
+    };
+    let states: Vec<_> = slots
+        .iter()
+        .zip(hashes.iter())
+        .map(|(s, h)| (*s, *h))
+        .collect();
+    out(romm_saves::fingerprint(save_hash, &states).as_bytes());
 }
 
 /// Gives the sessions of the file of those that wait.

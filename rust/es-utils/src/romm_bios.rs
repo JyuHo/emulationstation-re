@@ -3,7 +3,7 @@
 use crate::case::lower;
 use crate::json_view::View;
 use crate::numbers;
-use crate::path::file_name;
+use crate::path::{file_name, generic, stays_in_folder};
 use crate::replace::{replace, Kind};
 use crate::text::trim;
 use crate::xml;
@@ -110,6 +110,57 @@ pub fn report(lines: &[&[u8]]) -> Vec<Missing> {
         }
     }
     found
+}
+
+/// Where a BIOS file of the report goes, under the folder of the BIOS files. Nothing if it would leave it.
+pub fn destination(path: &[u8], bios_folder: &[u8]) -> Vec<u8> {
+    let mut relative: Vec<u8> = path
+        .iter()
+        .map(|byte| if *byte == b'\\' { b'/' } else { *byte })
+        .collect();
+    if relative.starts_with(b"/userdata/bios/") {
+        relative.drain(..b"/userdata/bios/".len());
+    } else if relative.starts_with(b"bios/") {
+        relative.drain(..b"bios/".len());
+    }
+    if relative.is_empty() || relative[0] == b'/' || !stays_in_folder(&relative) {
+        return Vec::new();
+    }
+    let full = [bios_folder, b"/", &relative].concat();
+    generic(&full).into_owned()
+}
+
+/// The firmware files of `system` that are not in the BIOS folder.
+pub fn missing_firmware<'a>(
+    firmware: impl IntoIterator<Item = Firmware<'a>>,
+    system: &[u8],
+    bios_folder: &[u8],
+    exists: impl Fn(&[u8]) -> bool,
+) -> Vec<Missing> {
+    let mut missing = Vec::new();
+    for file in firmware {
+        if !system.is_empty() && file.system != system {
+            continue;
+        }
+        let name = file_name(file.name);
+        if name.is_empty() {
+            continue;
+        }
+        let full = [bios_folder, b"/", name].concat();
+        if exists(&full) {
+            continue;
+        }
+        let mut md5s = Vec::new();
+        if !file.md5.is_empty() {
+            md5s.push(lower(file.md5));
+        }
+        missing.push(Missing {
+            system: file.system.to_vec(),
+            path: [b"bios/", name].concat(),
+            md5s,
+        });
+    }
+    missing
 }
 
 /// The file of the server to use. The checksum decides when there is one, whatever the platform; the same name is only
@@ -327,5 +378,57 @@ mod tests {
         assert_eq!(read_snapshot_file(&path), Some(firmware.to_vec()));
         assert!(!write_snapshot(&folder, &firmware)); // a folder cannot be replaced
         std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn bios_paths_and_missing_files() {
+        let bios = b"/data/es/bios";
+        assert_eq!(
+            destination(b"/userdata/bios/sub/x.bin", bios),
+            b"/data/es/bios/sub/x.bin"
+        );
+        assert_eq!(destination(b"bios/nes.zip", bios), b"/data/es/bios/nes.zip");
+        assert_eq!(
+            destination(b"sub/a\\b.bin", bios),
+            b"/data/es/bios/sub/a/b.bin"
+        );
+        for bad in [&b""[..], b"/etc/passwd", b"../x", b"bios/../x", b"bios/"] {
+            assert_eq!(destination(bad, bios), Vec::<u8>::new(), "{bad:?}");
+        }
+
+        let file = |system: &'static str, name: &'static str, md5: &'static str| Firmware {
+            system: system.as_bytes(),
+            name: name.as_bytes(),
+            md5: md5.as_bytes(),
+        };
+        let firmware = [
+            file("snes", "bios/snes/a.bin", "ABCD"),
+            file("snes", "bios/snes/b.bin", ""),
+            file("nes", "bios/nes.zip", "ef"),
+        ];
+        let missing = missing_firmware(firmware, b"snes", bios, |path| {
+            path == b"/data/es/bios/a.bin"
+        });
+        assert_eq!(
+            missing,
+            [Missing {
+                system: b"snes".to_vec(),
+                path: b"bios/b.bin".to_vec(),
+                md5s: Vec::new(),
+            }]
+        );
+        let all = missing_firmware(
+            [
+                file("snes", "bios/a.bin", "ABCD"),
+                file("nes", "bios/sub/nes.zip", ""),
+            ],
+            b"",
+            bios,
+            |_| false,
+        );
+        assert_eq!(all.len(), 2);
+        assert_eq!(all[0].path, b"bios/a.bin");
+        assert_eq!(all[0].md5s, [b"abcd".to_vec()]);
+        assert_eq!(all[1].path, b"bios/nes.zip");
     }
 }

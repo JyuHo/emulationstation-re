@@ -1512,6 +1512,8 @@ extern "C"
 	size_t es_romm_bios_find(const EsRommMissing* missing, EsRommFirmwares firmware);   // the count if there is none
 	bool es_romm_firmware_write(EsText file, const EsRommFirmwareRecord* firmware, size_t count);
 	bool es_romm_firmware_read(EsText file, void* out, void (*add)(void* out, const EsRommFirmwareRecord* firmware));
+	void es_romm_bios_destination(EsText path, EsText biosFolder, void* out, EsAppend append);
+	void es_romm_bios_missing(const EsRommFirmwareRecord* firmware, size_t count, EsText system, EsText biosFolder, bool (*exists)(EsText path), void* out, void (*add)(void* out, const EsRommMissing* missing));
 
 	// The saves of the games. The texts are only valid during the call
 	struct EsRommSaveRule
@@ -1535,6 +1537,10 @@ extern "C"
 	void es_romm_save_name(const EsRommSave* save, EsText name, bool inArchive, void* out, EsAppend append);
 	bool es_romm_save_read(EsText path, void* out, EsAppend append);   // false if it cannot be read to its end
 	bool es_romm_save_pack(EsTexts names, EsTexts paths, void* out, EsAppend append);   // false if one cannot be read
+	bool es_romm_save_is_foreign_copy(EsText name);
+	void es_romm_save_members(EsText root, EsTexts files, void* out, void (*add)(void* out, EsText name, EsText path));
+	void es_romm_save_zip_hash(EsTexts names, EsTexts paths, void* out, EsAppend append);
+	void es_romm_save_fingerprint(EsText saveHash, EsTexts slots, EsTexts hashes, void* out, EsAppend append);
 
 	// The platforms of the systems are the ones of PlatformIds, and the texts are always valid
 	struct EsArcadeSystem
@@ -1685,6 +1691,12 @@ extern "C"
 	// The setting is "auto", "unlimited" or a number of megabytes, and "disk" null if it is not known
 	uint64_t es_romm_media_limit(EsText setting, const EsRommDisk* disk, uint64_t usage);
 	void es_romm_media_plan(EsRommMedias medias, EsRommCachedMedias files, int32_t image, EsText setting, const EsRommDisk* disk, void* out, void (*set)(void* out, const EsRommMediaPlan* plan));
+
+	// Viewing times of the games of the server (viewed.txt)
+	void es_romm_viewed_note(int32_t romId, int64_t when);
+	int64_t es_romm_viewed_last(int32_t romId);
+	void es_romm_viewed_load(EsText file);
+	void es_romm_viewed_save();
 
 	// The play sessions that wait
 	struct EsRommSession
