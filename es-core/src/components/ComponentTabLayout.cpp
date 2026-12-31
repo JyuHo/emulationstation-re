@@ -4,6 +4,7 @@
 #include "Window.h"
 #include "LocaleES.h"
 #include "es_rust.h"
+#include "es_rust_core_components_a.h"
 
 #include <array>
 
@@ -19,13 +20,12 @@ static std::vector<EsMenuItem> getMenuItems(const ComponentTabItem& row)
 
 float ComponentTab::getTabWidth(const ComponentTabItem& row) const
 {
-	float width = 0;
+	std::vector<float> widths;
+	widths.reserve(row.elements.size());
+	for (const auto& element : row.elements)
+		widths.push_back(element.component->getSize().x());
 
-	for (unsigned int i = 0; i < row.elements.size(); i++)
-		if (row.elements.at(i).component->getSize().x() > width)
-			width = row.elements.at(i).component->getSize().x();
-
-	return width;
+	return es_components_tab_width({ widths.data(), widths.size() });
 }
 
 void ComponentTab::updateTabs()
@@ -40,10 +40,10 @@ void ComponentTab::updateTabs()
 
 void ComponentTab::updateElementPosition(const ComponentTabItem& row)
 {
-	float xOffset = 0;
-
+	std::vector<float> widths;
 	for (auto it = mEntries.cbegin(); it != mEntries.cend() && &it->data != &row; it++)
-		xOffset += getTabWidth(it->data);
+		widths.push_back(getTabWidth(it->data));
+	const float xOffset = es_components_sum_numbers({ widths.data(), widths.size() });
 
 	// assumes updateElementSize has already been called
 	const auto items = getMenuItems(row);

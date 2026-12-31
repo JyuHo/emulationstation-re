@@ -2,15 +2,16 @@
 #include "Window.h"
 
 #include "InputManager.h"
+#include "es_rust_core_components_a.h"
 
 // A left click selects the row under the pointer and captures the mouse so a
 // drag can scroll the list. A release without dragging activates the row.
 bool ComponentList::onMouseClick(int button, bool pressed, int x, int y)
 {
-	if (button != 1)
+	const EsComponentListMouse click = es_components_list_mouse(button, pressed, button == 1 && !pressed && mWindow->hasMouseCapture(this));
+	if (click == ES_COMPONENT_LIST_MOUSE_IGNORED)
 		return false;
-
-	if (pressed)
+	if (click == ES_COMPONENT_LIST_MOUSE_PRESS)
 	{
 		updateRows();
 		const int row = es_strip_press(state(), y);
@@ -22,18 +23,16 @@ bool ComponentList::onMouseClick(int button, bool pressed, int x, int y)
 			onCursorChanged(CURSOR_STOPPED);
 			es_strip_set_camera(state(), camera);
 		}
-
 		mWindow->setMouseCapture(this);
+		return true;
 	}
-	else if (mWindow->hasMouseCapture(this))
+	if (click == ES_COMPONENT_LIST_MOUSE_RELEASE)
 	{
 		mWindow->releaseMouseCapture();
-
 		updateRows();
 		if (es_strip_release(state()))
 			InputManager::getInstance()->sendMouseClick(mWindow, 1);
 	}
-
 	return true;
 }
 

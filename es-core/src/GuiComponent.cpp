@@ -1,5 +1,6 @@
 #include "GuiComponent.h"
 #include "es_rust.h"
+#include "es_rust_core_components_a.h"
 
 #include "animations/Animation.h"
 #include "animations/AnimationController.h"
@@ -110,16 +111,15 @@ void GuiComponent::render(const Transform4x4f& parentTrans)
 	if (mRotation == 0 && trans.r0().y() == 0 && !Renderer::isVisibleOnScreen(rect))
 		return;
 
-	if (mClipChildren)
+	const EsComponentClip clip = es_components_clip_action(mClipChildren, &mClipRect.x(), GuiComponent::isLaunchTransitionRunning);
+	if (clip == ES_COMPONENT_CLIP_CHILDREN)
 		Renderer::pushClipRect(rect);
-	else if (!mClipRect.empty() && !GuiComponent::isLaunchTransitionRunning)
+	else if (clip == ES_COMPONENT_CLIP_RECT)
 		Renderer::pushClipRect(mClipRect.x(), mClipRect.y(), mClipRect.z(), mClipRect.w());
 
 	renderChildren(trans);
 
-	if (mClipChildren)
-		Renderer::popClipRect();
-	else if (!mClipRect.empty() && !GuiComponent::isLaunchTransitionRunning)
+	if (clip == ES_COMPONENT_CLIP_CHILDREN || clip == ES_COMPONENT_CLIP_RECT)
 		Renderer::popClipRect();
 }
 

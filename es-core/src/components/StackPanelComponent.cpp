@@ -1,5 +1,7 @@
 #include "components/StackPanelComponent.h"
 #include "es_rust.h"
+#include "es_rust_core_components_a.h"
+#include "utils/RustText.h"
 #include "Window.h"
 #include "renderers/Renderer.h"
 #include "components/ImageComponent.h"
@@ -46,19 +48,20 @@ void StackPanelComponent::applyTheme(const std::shared_ptr<ThemeData>& theme, co
 		return;
 
 	if (elem->has("orientation"))
-		mHorizontal = (elem->get<std::string>("orientation") != "vertical");
+		mHorizontal = es_components_stack_orientation(Utils::RustText::view(elem->get<std::string>("orientation")));
 
 	if (elem->has("reverse"))
 		mReverse = elem->get<bool>("reverse");
 
 	if (elem->has("separator"))
 	{
-		mSeparator = elem->get<float>("separator");
-		if (mSeparator > 0 && mSeparator < 1)
-		{
-			Vector2f scale = getParent() ? getParent()->getSize() : Vector2f((float)Renderer::getScreenWidth(), (float)Renderer::getScreenHeight());
-			mSeparator *= mHorizontal ? scale.y() : scale.x();
-		}
+		const float value = elem->get<float>("separator");
+		const Vector2f screen((float)Renderer::getScreenWidth(), (float)Renderer::getScreenHeight());
+		Vector2f parentSize;
+		const bool hasParent = getParent() != nullptr;
+		if (hasParent)
+			parentSize = getParent()->getSize();
+		mSeparator = es_components_stack_separator(value, mHorizontal, hasParent ? &parentSize.x() : nullptr, &screen.x());
 	}
 
 	performLayout();
@@ -99,21 +102,40 @@ void StackPanelComponent::performLayout()
 
 		auto* image = dynamic_cast<ImageComponent*>(child);
 		const bool isPicture = image != nullptr && image->getTargetIsMax();
-		const bool isText = mHorizontal && dynamic_cast<TextComponent*>(child) != nullptr;
+		const bool isTextComponent = dynamic_cast<TextComponent*>(child) != nullptr;
+		const bool isText = es_components_stack_is_text(mHorizontal, isTextComponent);
+		const EsComponentStackKind kind = es_components_stack_kind(mHorizontal, isPicture, isTextComponent);
+		const Vector2f childSize = child->getSize();
 
 		// The width of a line, or the height of a column, is the one of the component
-		const EsStackRoom room = mHorizontal ? es_stack_room(&stack, child->getSize().x()) : EsStackRoom{};
-		const Vector2f size = mHorizontal ? Vector2f(room.width, mSize.y()) : Vector2f(mSize.x(), child->getSize().y());
+		const EsStackRoom room = mHorizontal ? es_stack_room(&stack, childSize.x()) : EsStackRoom{};
+		Vector2f size;
+		es_components_stack_child_size(mHorizontal, &mSize.x(), room.width, &childSize.x(), &size.x());
 
-		if (isPicture)
-			image->setMaxSize(mHorizontal ? child->getSize().x() : size.x(), size.y());
-		else if (isText)
+		switch (kind)
+		{
+		case ES_COMPONENT_STACK_PICTURE:
+		{
+			Vector2f maxSize;
+			es_components_stack_picture_max(mHorizontal, &childSize.x(), &mSize.x(), &maxSize.x());
+			image->setMaxSize(maxSize.x(), maxSize.y());
+			break;
+		}
+		case ES_COMPONENT_STACK_TEXT:
 		{
 			child->setSize(0, size.y());
-			child->setSize(Math::min(size.x(), child->getSize().x()), size.y());
+			const Vector2f natural = child->getSize();
+			Vector2f finalSize;
+			es_components_stack_text_size(size.x(), natural.x(), size.y(), &finalSize.x());
+			child->setSize(finalSize);
+			break;
 		}
-		else if (child->getSize() != size)
-			child->setSize(size);
+		case ES_COMPONENT_STACK_NORMAL:
+		default:
+			if (child->getSize() != size)
+				child->setSize(size);
+			break;
+		}
 
 		const auto origin = child->getOrigin();
 		const auto position = child->getPosition();
@@ -138,7 +160,7 @@ void StackPanelComponent::update(int deltaTime)
 		if (child->isVisible())
 			szAfter += child->getSize();
 
-	if ((szBefore != szAfter) || (mLastSize != Vector2f::Zero() && mLastSize != szAfter))
+	if (es_components_stack_needs_layout(&szBefore.x(), &szAfter.x(), &mLastSize.x()))
 		performLayout();
 
 	mLastSize = szAfter;

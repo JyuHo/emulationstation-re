@@ -1,6 +1,7 @@
 #include "components/ComponentTab.h"
 
 #include "Window.h"
+#include "es_rust_core_components_a.h"
 #include "renderers/Renderer.h"
 
 namespace
@@ -54,29 +55,32 @@ bool ComponentTab::hitTest(int x, int y, Transform4x4f& parentTransform, std::ve
 
 bool ComponentTab::onMouseClick(int button, bool pressed, int x, int y)
 {
-	if (button != 1)
+	(void)x;
+	switch (es_components_list_mouse(button, pressed, button == 1 && !pressed && mWindow->hasMouseCapture(this)))
+	{
+	case ES_COMPONENT_LIST_MOUSE_IGNORED:
 		return false;
-
-	if (pressed)
-	{
+	case ES_COMPONENT_LIST_MOUSE_PRESS:
 		updateTabs();
-		const int tab = es_strip_press(state(), y);
-		if (tab >= 0)
 		{
-			// the tabs stay where they are
-			const float camera = es_strip_camera(state());
-			mCursor = tab;
-			onCursorChanged(CURSOR_STOPPED);
-			es_strip_set_camera(state(), camera);
+			const int tab = es_strip_press(state(), y);
+			if (tab >= 0)
+			{
+				// the tabs stay where they are
+				const float camera = es_strip_camera(state());
+				mCursor = tab;
+				onCursorChanged(CURSOR_STOPPED);
+				es_strip_set_camera(state(), camera);
+			}
 		}
-
 		mWindow->setMouseCapture(this);
-	}
-	else if (mWindow->hasMouseCapture(this))
-	{
+		return true;
+	case ES_COMPONENT_LIST_MOUSE_RELEASE:
 		mWindow->releaseMouseCapture();
 		es_strip_point(state(), nullptr, nullptr);
+		return true;
+	case ES_COMPONENT_LIST_MOUSE_CONSUMED:
+	default:
+		return true;
 	}
-
-	return true;
 }

@@ -1,5 +1,6 @@
 #include "GuiComponent.h"
 #include "es_rust.h"
+#include "es_rust_core_components_a.h"
 
 #include "animations/Animation.h"
 #include "animations/AnimationController.h"
@@ -79,7 +80,7 @@ void GuiComponent::setSize(float w, float h)
 
 	auto clientSize = getClientRect();
 
-	if (mChildren.size() && oldClientSize != clientSize)
+	if (es_components_relayout_children(!mChildren.empty(), &oldClientSize.x(), &clientSize.x()))
 		recalcChildrenLayout();
 }
 
@@ -95,7 +96,7 @@ void GuiComponent::setPadding(const Vector4f padding)
 
 	auto clientSize = getClientRect();
 
-	if (mChildren.size() && oldClientSize != clientSize)
+	if (es_components_relayout_children(!mChildren.empty(), &oldClientSize.x(), &clientSize.x()))
 		recalcChildrenLayout();
 }
 
@@ -171,8 +172,10 @@ void GuiComponent::setVisible(bool visible)
 
 Vector2f GuiComponent::getCenter() const
 {
-	return Vector2f(mPosition.x() - (getSize().x() * mOrigin.x()) + getSize().x() / 2,
-	    mPosition.y() - (getSize().y() * mOrigin.y()) + getSize().y() / 2);
+	const Vector2f size = getSize();
+	Vector2f center;
+	es_components_center(&mPosition.x(), &size.x(), &mOrigin.x(), &center.x());
+	return center;
 }
 
 // Children stuff.

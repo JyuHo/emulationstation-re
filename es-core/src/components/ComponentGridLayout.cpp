@@ -3,6 +3,7 @@
 #include "Settings.h"
 #include "LocaleES.h"
 #include "ThemeData.h"
+#include "es_rust_core_components_a.h"
 
 using namespace GridFlags;
 
@@ -102,8 +103,7 @@ void ComponentGrid::updateCellComponent(size_t index)
 
 void ComponentGrid::updateSeparators()
 {
-	const bool drawAll = Settings::DebugGrid();
-	es_table_update_lines(state(), drawAll ? 0xFFFF00FF : mSeparatorColor, drawAll);
+	es_components_grid_separators(state(), Settings::DebugGrid(), mSeparatorColor);
 }
 
 void ComponentGrid::onSizeChanged()

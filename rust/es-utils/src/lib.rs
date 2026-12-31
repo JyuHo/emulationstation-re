@@ -349,3 +349,5 @@ fn hex(bytes: &[u8]) -> String {
 
 pub mod ui_final_views;
 pub mod ui_finish;
+
+pub mod core_components_a;

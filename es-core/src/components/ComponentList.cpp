@@ -8,6 +8,7 @@
 #include "components/OptionListComponent.h"
 #include "InputManager.h"
 #include "es_rust.h"
+#include "es_rust_core_components_a.h"
 
 ComponentList::ComponentList(Window* window)
     : IList<ComponentListRow, std::string>(window, ES_LIST_SLOW, ES_LIST_STOP), mScrollbar(window)
@@ -39,43 +40,41 @@ void ComponentList::addRow(const ComponentListRow& row, bool setCursorHere, bool
 		updateElementPosition(data);
 	}
 
-	// Fix group initial cursor position
-	if (mCursor == 0 && mEntries.size() == 2 && !mEntries[0].data.selectable)
-		setCursorHere = true;
-
-	if (setCursorHere)
+	switch (es_components_add_row_action(mCursor, mEntries.size(), mEntries[0].data.selectable, es_strip_is_focused(state()), setCursorHere))
 	{
+	case ES_COMPONENT_ADD_ROW_SELECT_LAST:
 		mCursor = (int)mEntries.size() - 1;
 		onCursorChanged(CURSOR_STOPPED);
-	}
-	else if (es_strip_is_focused(state()) && mCursor == 0 && mEntries.size() == 1)
+		break;
+	case ES_COMPONENT_ADD_ROW_REFRESH:
 		onCursorChanged(CURSOR_STOPPED);
+		break;
+	case ES_COMPONENT_ADD_ROW_NONE:
+	default:
+		break;
+	}
 }
 
 void ComponentList::removeLastRowIfGroup()
 {
-	int index = mEntries.size() - 1;
-	if (index < 0)
+	if (mEntries.empty())
 		return;
 
-	if (mEntries.at(index).data.group)
-		mEntries.erase(mEntries.begin() + index);
+	if (es_components_remove_last_group(mEntries.size(), mEntries.back().data.group))
+		mEntries.pop_back();
 }
 
 void ComponentList::addGroup(const std::string& label, bool forceVisible)
 {
 	auto theme = ThemeData::getMenuTheme();
-	if (!forceVisible && !theme->Group.visible)
+	if (!es_components_group_visible(forceVisible, theme->Group.visible))
 		return;
 
 	ComponentListRow row;
 
 	auto group = std::make_shared<TextComponent>(mWindow, label, theme->Group.font, theme->Group.color);
 
-	if (EsLocale::isRTL() && ((Alignment)theme->Group.alignment) == Alignment::ALIGN_LEFT)
-		group->setHorizontalAlignment(Alignment::ALIGN_RIGHT);
-	else
-		group->setHorizontalAlignment((Alignment)theme->Group.alignment);
+	group->setHorizontalAlignment((Alignment)es_components_rtl_alignment(EsLocale::isRTL(), (int)theme->Group.alignment));
 
 	group->setBackgroundColor(theme->Group.backgroundColor);   // 0x00000010
 	if (theme->Group.backgroundColor != 0)

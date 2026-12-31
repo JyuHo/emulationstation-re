@@ -2,6 +2,7 @@
 #include "components/ButtonComponent.h"
 #include "components/MultiLineMenuEntry.h"
 #include "TextToSpeech.h"
+#include "es_rust_core_components_a.h"
 
 MenuComponent::MenuComponent(Window* window,
     const std::string& title, const std::shared_ptr<Font>& titleFont,
@@ -61,22 +62,24 @@ MenuComponent::MenuComponent(Window* window,
 
 	mGrid.setUnhandledInputCallback([this](InputConfig* config, Input input) -> bool
 	    {
-		if (config->isMappedLike("down", input)) {
+		switch (es_components_menu_unhandled(config->isMappedLike("down", input), config->isMappedLike("up", input), !mButtons.empty()))
+		{
+		case ES_COMPONENT_MENU_MOVE_DOWN:
 			mGrid.setCursorTo(mList);
 			mList->setCursorIndex(0);
 			return true;
-		}
-		if (config->isMappedLike("up", input)) {
+		case ES_COMPONENT_MENU_MOVE_UP_WITH_BUTTONS:
 			mList->setCursorIndex(mList->size() - 1);
-			if (mButtons.size()) {
-				mGrid.moveCursor(Vector2i(0, 1));
-			}
-			else {
-				mGrid.setCursorTo(mList);
-			}
+			mGrid.moveCursor(Vector2i(0, 1));
 			return true;
-		}
-		return false; });
+		case ES_COMPONENT_MENU_MOVE_UP_TO_LIST:
+			mList->setCursorIndex(mList->size() - 1);
+			mGrid.setCursorTo(mList);
+			return true;
+		case ES_COMPONENT_MENU_MOVE_NONE:
+		default:
+			return false;
+		} });
 
 	// set up list which will never change (externally, anyway)
 	mList = std::make_shared<ComponentList>(mWindow);
@@ -94,11 +97,12 @@ MenuComponent::MenuComponent(Window* window,
 
 bool MenuComponent::input(InputConfig* config, Input input)
 {
-	if (mTabs != nullptr && mTabs->size() && mGrid.getSelectedComponent() != mButtonGrid && (config->isMappedLike("left", input) || config->isMappedLike("right", input)))
+	if (es_components_menu_tabs_take(mTabs != nullptr, mTabs != nullptr ? mTabs->size() : 0, mGrid.getSelectedComponent() == mButtonGrid,
+	        config->isMappedLike("left", input) || config->isMappedLike("right", input)))
 	{
 		bool ret = mTabs->input(config, input);
 
-		if (input.type != TYPE_HAT || input.value != 0)
+		if (es_components_menu_tabs_consume(input.type == TYPE_HAT, input.value))
 			return ret;
 
 		// continue processing if the HAT value was reset to 0

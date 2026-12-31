@@ -2,6 +2,8 @@
 
 #include "LocaleES.h"
 #include "TextToSpeech.h"
+#include "es_rust_core_components_a.h"
+#include "utils/RustText.h"
 #include "components/OptionListComponent.h"
 #include "components/SliderComponent.h"
 #include "components/SwitchComponent.h"
@@ -18,7 +20,7 @@ void ComponentList::onCursorChanged(const CursorState& state)
 	es_strip_select(this->state());
 
 	// this is terribly inefficient but we don't know what we came from so...
-	if (es_strip_is_focused(this->state()) && mCursor >= 0 && mCursor < size())
+	if (es_strip_is_focused(this->state()) && es_components_cursor_in_range(mCursor, size()))
 	{
 		for (auto it = mEntries.cbegin(); it != mEntries.cend(); it++)
 			for (const auto& elt : it->data.elements)
@@ -40,14 +42,10 @@ void ComponentList::onCursorChanged(const CursorState& state)
 
 void ComponentList::saySelectedLine()
 {
-	if (es_strip_is_read_only(state()))
+	if (!es_components_can_say_selected(es_strip_is_read_only(state()), mCursor, (int)mEntries.size()))
 		return;
 
 	int n = 0;
-
-	if (!(mCursor >= 0 && mCursor < (int)mEntries.size()))
-		return;
-
 	mOldCursor = mCursor;
 	for (auto& element : mEntries.at(mCursor).data.elements)
 	{
@@ -62,10 +60,9 @@ void ComponentList::saySelectedLine()
 			if (slider == nullptr)
 				continue;
 
-			float v = slider->getValue();
-			char strval[32];
-			snprintf(strval, 32, "%.0f", v);
-			TextToSpeech::getInstance()->say(std::string(strval) + _(slider->getSuffix().c_str()), n > 0);
+			std::string speech;
+			es_components_slider_speech(slider->getValue(), Utils::RustText::view(_(slider->getSuffix().c_str())), &speech, Utils::RustText::append);
+			TextToSpeech::getInstance()->say(speech, n > 0);
 			n++;
 		}
 		if (element.component->isKindOf<SwitchComponent>())

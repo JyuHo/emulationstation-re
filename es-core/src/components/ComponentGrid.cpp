@@ -3,6 +3,8 @@
 #include "Settings.h"
 #include "LocaleES.h"
 #include "ThemeData.h"
+#include "es_rust_core_components_a.h"
+#include "utils/RustText.h"
 
 using namespace GridFlags;
 
@@ -67,32 +69,26 @@ std::vector<HelpPrompt> ComponentGrid::getHelpPrompts()
 	if (e)
 		prompts = e->component->getHelpPrompts();
 
-	bool canScrollVert = mGridSize.y() > 1;
-	bool canScrollHoriz = mGridSize.x() > 1;
-	for (auto it = prompts.cbegin(); it != prompts.cend(); it++)
-	{
-		if (it->first == "up/down/left/right")
-		{
-			canScrollHoriz = false;
-			canScrollVert = false;
-			break;
-		}
-		else if (it->first == "up/down")
-		{
-			canScrollVert = false;
-		}
-		else if (it->first == "left/right")
-		{
-			canScrollHoriz = false;
-		}
-	}
+	std::vector<EsText> promptKeys;
+	promptKeys.reserve(prompts.size());
+	for (const auto& prompt : prompts)
+		promptKeys.push_back(Utils::RustText::view(prompt.first));
 
-	if (canScrollHoriz && canScrollVert)
+	switch (es_components_grid_move_prompt(mGridSize.x(), mGridSize.y(), { promptKeys.data(), promptKeys.size() }))
+	{
+	case ES_COMPONENT_MOVE_PROMPT_ALL:
 		prompts.push_back(HelpPrompt("up/down/left/right", _("CHOOSE")));
-	else if (canScrollHoriz)
+		break;
+	case ES_COMPONENT_MOVE_PROMPT_LEFT_RIGHT:
 		prompts.push_back(HelpPrompt("left/right", _("CHOOSE")));
-	else if (canScrollVert)
+		break;
+	case ES_COMPONENT_MOVE_PROMPT_UP_DOWN:
 		prompts.push_back(HelpPrompt("up/down", _("CHOOSE")));
+		break;
+	case ES_COMPONENT_MOVE_PROMPT_NONE:
+	default:
+		break;
+	}
 
 	return prompts;
 }
