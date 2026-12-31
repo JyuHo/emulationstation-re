@@ -1,4 +1,5 @@
 #include "LocaleES.h"
+#include "es_rust_ui_more.h"
 #include "Window.h"
 #include "guis/GuiOnlineRanking.h"
 #include "guis/GuiOnlineVersus.h"
@@ -8,7 +9,7 @@
 // Nobody wins in co-op
 void GuiOnlineVersus::openRanking() const
 {
-	if (mIsCoop || mGames.empty())
+	if (!es_online_versus_ranking_available(mIsCoop, mGames.size()))
 		return;
 	GuiOnlineRanking::Games games;
 	for (const Game& game : mGames)
@@ -27,7 +28,7 @@ bool GuiOnlineVersus::press(InputConfig* config, Input input)
 std::vector<HelpPrompt> GuiOnlineVersus::getHelpPrompts()
 {
 	auto prompts = OnlinePage::getHelpPrompts();
-	if (!mIsCoop && !mGames.empty())
+	if (es_online_versus_ranking_available(mIsCoop, mGames.size()))
 		prompts.emplace_back("y", _("RANKING"), [this]
 		    { openRanking(); });
 	addFilterPrompt(prompts, mFilter);

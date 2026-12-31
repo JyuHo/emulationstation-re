@@ -2,6 +2,7 @@
 
 #include "FileData.h"
 #include "LocaleES.h"
+#include "es_rust_ui_more.h"
 #include "guis/GuiChallengeText.h"
 
 // How the page of the challenges looks
@@ -39,10 +40,11 @@ void GuiOnlineChallenges::drawChallenge(OnlineCanvas& canvas, const Challenge& c
 	top += canvas.paragraph(GuiChallengeText::rules(challenge), { left, top, width, 80 }, { 29, OnlineColor::LIGHT }) + 6;
 	canvas.text(GuiChallengeText::describe(challenge), { left, top, width, 40 }, { 28, OnlineColor::GREY });
 
-	const bool canPlay = mDetails.isRunning && mDetails.game != nullptr;
+	const EsOnlineChallengeButton state = es_online_challenge_button(mDetails.game != nullptr, mDetails.isRunning);
+	const bool canPlay = state == EsOnlineChallengeButton::Play;
 	const OnlineArea button = { left, area.y + area.h - 116, width, 84 };
 	canvas.card(button, canPlay ? OnlineColor::AMBER : OnlineColor::BUTTON, 14);
-	const std::string label = mDetails.game == nullptr ? _("YOU DO NOT HAVE THIS GAME") : (canPlay ? _("PLAY") : _("OVER"));
+	const std::string label = state == EsOnlineChallengeButton::MissingGame ? _("YOU DO NOT HAVE THIS GAME") : (canPlay ? _("PLAY") : _("OVER"));
 	canvas.text(label, button.inside(14), { 36, canPlay ? OnlineColor::GROUND : OnlineColor::GREY, ALIGN_CENTER, true });
 	onClick(button, [this]
 	    { choose(); });

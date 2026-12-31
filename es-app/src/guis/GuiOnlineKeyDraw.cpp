@@ -1,6 +1,7 @@
 #include "guis/GuiOnlineKey.h"
 
 #include "LocaleES.h"
+#include "es_rust_ui_more.h"
 
 // How the page of the key looks
 void GuiOnlineKey::draw(OnlineCanvas& canvas)
@@ -15,7 +16,8 @@ void GuiOnlineKey::draw(OnlineCanvas& canvas)
 
 	for (size_t i = 0; i < mActions.size(); i++)
 	{
-		const OnlineArea area = { 460, 650 + static_cast<float>(i) * 124, 1000, 108 };
+		const EsOnlineArea placed = es_online_key_action_area(i);
+		const OnlineArea area = { placed.x, placed.y, placed.w, placed.h };
 		drawAction(canvas, area, mActions[i].name, mActions[i].details, i == mCursor);
 		onClick(area, mActions[i].run);
 	}

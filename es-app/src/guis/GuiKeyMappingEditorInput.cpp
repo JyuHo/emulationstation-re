@@ -5,6 +5,8 @@
 #include "guis/GuiTextEditPopup.h"
 #include "guis/GuiTextEditPopupKeyboard.h"
 #include "LocaleES.h"
+#include "guis/SettingsRow.h"
+#include "utils/RustText.h"
 #include "views/ViewController.h"
 #include "es_rust_ui_more.h"
 
@@ -66,23 +68,7 @@ void GuiKeyMappingEditor::editDescription(const std::string& buttons)
 std::vector<HelpPrompt> GuiKeyMappingEditor::getHelpPrompts()
 {
 	std::vector<HelpPrompt> prompts;
-	es_key_help_actions(mList->size() > 0 && !mList->getSelected().empty(), &prompts, [](void* out, EsKeyHelpAction action)
-	    {
-		    auto* prompts = static_cast<std::vector<HelpPrompt>*>(out);
-		    switch (action)
-		    {
-		    case EsKeyHelpAction::Back:
-			    prompts->emplace_back(BUTTON_BACK, _("BACK"));
-			    break;
-		    case EsKeyHelpAction::Save:
-			    prompts->emplace_back("start", _("SAVE"));
-			    break;
-		    case EsKeyHelpAction::Delete:
-			    prompts->emplace_back("x", _("DELETE MAPPING"));
-			    break;
-		    case EsKeyHelpAction::EditDescription:
-			    prompts->emplace_back("y", _("EDIT DESCRIPTION"));
-			    break;
-		    } });
+	es_key_help_prompts(mList->size() > 0 && !mList->getSelected().empty(), &prompts, [](void* out, EsText button, EsRowLabel label)
+	    { static_cast<std::vector<HelpPrompt>*>(out)->emplace_back(Utils::RustText::text(button), settingsRowText(label)); });
 	return prompts;
 }

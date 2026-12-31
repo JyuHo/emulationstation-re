@@ -2,12 +2,11 @@
 
 #include "FileSorts.h"
 #include "LocaleES.h"
+#include "es_rust_ui_more.h"
 
 void GuiGamelistOptions::addSortRow()
 {
-	unsigned int currentSortId = mSystem->getSortId();
-	if (currentSortId >= FileSorts::getSortTypes().size())
-		currentSortId = 0;
+	const unsigned int currentSortId = es_gamelist_sort_id(mSystem->getSortId(), FileSorts::getSortTypes().size());
 
 	mListSort = std::make_shared<SortList>(mWindow, _("SORT GAMES BY"), false);
 	for (unsigned int i = 0; i < FileSorts::getSortTypes().size(); i++)

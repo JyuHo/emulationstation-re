@@ -2,6 +2,7 @@
 
 #include "InputConfig.h"
 #include "Log.h"
+#include "es_rust_ui_more.h"
 
 #include <SDL3/SDL_keycode.h>
 
@@ -19,28 +20,18 @@ namespace
 
 	EsPanelKey panelKey(InputConfig* config, Input input)
 	{
-		static constexpr std::pair<const char*, EsPanelKey> DIRECTIONS[] = {
-			{ "up", EsPanelKey::Up },
-			{ "down", EsPanelKey::Down },
-			{ "left", EsPanelKey::Left },
-			{ "right", EsPanelKey::Right },
-		};
-		static constexpr std::pair<const char*, EsPanelKey> BUTTONS[] = {
-			{ "a", EsPanelKey::Accept },
-			{ "start", EsPanelKey::Accept },
-			{ "y", EsPanelKey::Delete },
-			{ "b", EsPanelKey::Back },
-			{ "select", EsPanelKey::Back },
-		};
-		if (input.type == TYPE_KEY && input.id == SDLK_ESCAPE)
-			return EsPanelKey::Back;
-		for (const auto& [name, key] : DIRECTIONS)
-			if (config->isMappedLike(name, input))
-				return key;
-		for (const auto& [name, key] : BUTTONS)
-			if (config->isMappedTo(name, input))
-				return key;
-		return EsPanelKey::Other;
+		EsControlCenterKeyMap keys = {};
+		keys.isEscape = input.type == TYPE_KEY && input.id == SDLK_ESCAPE;
+		keys.up = config->isMappedLike("up", input);
+		keys.down = config->isMappedLike("down", input);
+		keys.left = config->isMappedLike("left", input);
+		keys.right = config->isMappedLike("right", input);
+		keys.a = config->isMappedTo("a", input);
+		keys.start = config->isMappedTo("start", input);
+		keys.y = config->isMappedTo("y", input);
+		keys.b = config->isMappedTo("b", input);
+		keys.select = config->isMappedTo("select", input);
+		return es_control_center_panel_key(&keys);
 	}
 }   // namespace
 

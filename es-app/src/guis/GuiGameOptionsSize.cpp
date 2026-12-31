@@ -2,28 +2,31 @@
 
 #include "LocaleES.h"
 #include "ThemeData.h"
+#include "es_rust_ui_more.h"
 #include "math/Misc.h"
 #include "renderers/Renderer.h"
 
 void GuiGameOptions::setupSize()
 {
-	if (Renderer::ScreenSettings::fullScreenMenus())
+	const bool fullScreen = Renderer::ScreenSettings::fullScreenMenus();
+	const float screenWidth = Renderer::getScreenWidth();
+	const float screenHeight = Renderer::getScreenHeight();
+	const float textWidth = ThemeData::getMenuTheme()->Text.font->sizeText("S").x();
+	EsGameOptionsPanel panel = es_game_options_panel(screenWidth, screenHeight, fullScreen, textWidth, mMenu.getSize().x(), mMenu.getSize().y());
+
+	if (fullScreen)
 	{
 		mMenu.addButton(_("BACK"), _("go back"), [this]
 		    { close(); });
 
-		mMenu.setMaxHeight(Renderer::getScreenHeight() * 0.85f);
-		setSize((float)Renderer::getScreenWidth(), (float)Renderer::getScreenHeight());
-		mMenu.animateTo(Vector2f((Renderer::getScreenWidth() - mMenu.getSize().x()) / 2, (Renderer::getScreenHeight() - mMenu.getSize().y()) / 2));
+		mMenu.setMaxHeight(panel.maxHeight);
+		setSize(panel.width, panel.height);
+		panel = es_game_options_panel(screenWidth, screenHeight, true, textWidth, mMenu.getSize().x(), mMenu.getSize().y());
+		mMenu.animateTo(Vector2f(panel.toX, panel.toY));
 	}
 	else
 	{
-		float w = Math::min(Renderer::getScreenWidth() * 0.5, ThemeData::getMenuTheme()->Text.font->sizeText("S").x() * 33.0f);
-		w = Math::max(w, Renderer::getScreenWidth() / 3.0f);
-
-		mMenu.setSize(w, Renderer::getScreenHeight() + 2);
-		mMenu.animateTo(
-		    Vector2f(Renderer::getScreenWidth(), -1),
-		    Vector2f(Renderer::getScreenWidth() - w - 1, -1), AnimateFlags::OPACITY | AnimateFlags::POSITION);
+		mMenu.setSize(panel.width, panel.height);
+		mMenu.animateTo(Vector2f(panel.fromX, panel.fromY), Vector2f(panel.toX, panel.toY), AnimateFlags::OPACITY | AnimateFlags::POSITION);
 	}
 }

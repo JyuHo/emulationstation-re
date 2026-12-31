@@ -4,6 +4,7 @@
 #include "ThemeData.h"
 #include "components/ImageComponent.h"
 #include "components/TextComponent.h"
+#include "es_rust_ui_more.h"
 
 GuiServiceList::GuiServiceList(Window* window, const std::string& title)
     : GuiSettings(window, title)
@@ -36,7 +37,7 @@ void GuiServiceList::topWindow(bool isTop)
 	GuiSettings::topWindow(isTop);
 	if (!isTop)
 		return;
-	const int chosen = mMenu.getCursorIndex();
+	const int chosen = es_service_list_kept_cursor(mMenu.getCursorIndex(), mServices.size());
 	mMenu.clear();
 	int index = 0;
 	for (const Service& service : mServices)

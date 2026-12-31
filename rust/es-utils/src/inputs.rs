@@ -214,6 +214,61 @@ fn give(pads: &[Pad], choices: &[Choice], rules: &[Rule]) -> Vec<Option<usize>> 
     players
 }
 
+/// The name of the choice that uses no particular pad.
+pub const DEFAULT_PAD_NAME: &[u8] = b"DEFAULT";
+
+pub fn pad_label(device_index: i32, name: &[u8]) -> Vec<u8> {
+    [format!("#{device_index} ").as_bytes(), name].concat()
+}
+
+/// Whether the pad that a player chose is absent: the player has a profile, and it is not the default pad.
+pub fn player_missing(place: i32, chosen_name: &[u8]) -> bool {
+    place < 0 && !chosen_name.is_empty() && chosen_name != DEFAULT_PAD_NAME
+}
+
+/// Whether the default choice of the list of a player is selected.
+pub fn player_default_selected(place: i32, is_missing: bool) -> bool {
+    place < 0 && !is_missing
+}
+
+/// Whether the pad at this place of the list of plugged pads is the one of the player.
+pub fn player_pad_selected(place: i32, pad_index: usize) -> bool {
+    i32::try_from(pad_index).ok() == Some(place)
+}
+
+/// What the page of the controllers does with the pad selected for a player when it closes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PadSave {
+    Unchanged,
+    Default,
+    Pad(usize),
+}
+
+pub fn pad_save(changed: bool, selected: i32, pad_count: usize) -> PadSave {
+    if !changed || selected == -1 {
+        return PadSave::Unchanged;
+    }
+    if selected == 0 {
+        return PadSave::Default;
+    }
+    let index = selected - 1;
+    if index >= 0 && (index as usize) < pad_count {
+        PadSave::Pad(index as usize)
+    } else {
+        PadSave::Unchanged
+    }
+}
+
+/// The setting that keeps one field of the pad of a player.
+pub fn pad_setting_key(player: i32, field: &[u8]) -> Vec<u8> {
+    [
+        b"INPUT P".as_slice(),
+        (player + 1).to_string().as_bytes(),
+        field,
+    ]
+    .concat()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -322,5 +377,41 @@ mod tests {
         // The players 3 and 4 have the only pads
         let choices = [none, none, choice("/c", "", ""), choice("/b", "", "")];
         assert_eq!(assign(&pads[..2], &choices), [Some(1), Some(0), None, None]);
+    }
+}
+
+#[cfg(test)]
+mod controller_pages_tests {
+    use super::*;
+
+    #[test]
+    fn a_missing_pad_keeps_its_name() {
+        assert!(!player_missing(0, b"DEFAULT"));
+        assert!(!player_missing(-1, b"DEFAULT"));
+        assert!(!player_missing(-1, b""));
+        assert!(player_missing(-1, b"Xbox 360"));
+        assert!(!player_missing(2, b"Xbox 360"));
+        assert!(player_default_selected(-1, false));
+        assert!(!player_default_selected(-1, true));
+        assert!(!player_default_selected(0, false));
+        assert!(player_pad_selected(0, 0));
+        assert!(player_pad_selected(2, 2));
+        assert!(!player_pad_selected(0, 2));
+        assert!(!player_pad_selected(2, 0));
+        assert!(!player_pad_selected(-1, 0));
+        assert_eq!(pad_label(2, b"Xbox"), b"#2 Xbox");
+        assert_eq!(pad_label(0, b""), b"#0 ");
+    }
+
+    #[test]
+    fn what_is_saved_for_a_player() {
+        assert_eq!(pad_save(false, 2, 3), PadSave::Unchanged);
+        assert_eq!(pad_save(true, -1, 3), PadSave::Unchanged);
+        assert_eq!(pad_save(true, 0, 3), PadSave::Default);
+        assert_eq!(pad_save(true, 2, 3), PadSave::Pad(1));
+        assert_eq!(pad_save(true, 4, 3), PadSave::Unchanged);
+        assert_eq!(pad_save(true, 1, 3), PadSave::Pad(0));
+        assert_eq!(pad_setting_key(0, b"PATH"), b"INPUT P1PATH");
+        assert_eq!(pad_setting_key(3, b"GUID"), b"INPUT P4GUID");
     }
 }

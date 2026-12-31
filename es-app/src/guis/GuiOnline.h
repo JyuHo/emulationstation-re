@@ -2,6 +2,7 @@
 #ifndef ES_APP_GUIS_GUI_ONLINE_H
 #define ES_APP_GUIS_GUI_ONLINE_H
 
+#include "es_rust_ui_more.h"
 #include "online/OnlinePage.h"
 #include "versus/VersusPlayers.h"
 
@@ -41,7 +42,7 @@ class GuiOnline : public OnlinePage
 	};
 
 	void addPanels();
-	void drawPanel(OnlineCanvas& canvas, const Panel& panel, const OnlineArea& area, float openness);
+	void drawPanel(OnlineCanvas& canvas, const Panel& panel, const EsOnlineHomePanel& layout);
 	void openProfile();
 	void openSettings();
 

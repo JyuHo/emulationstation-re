@@ -3,6 +3,8 @@
 #include "CollectionSystemManager.h"
 #include "LocaleES.h"
 #include "Settings.h"
+#include "es_rust_ui_more.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "views/ViewController.h"
 #include "views/gamelist/IGameListView.h"
@@ -12,7 +14,8 @@ GuiGamelistOptions::~GuiGamelistOptions()
 	if (mSystem == nullptr)
 		return;
 
-	bool saveSort = !fromPlaceholder || mSystem == CollectionSystemManager::get()->getCustomCollectionsBundle();
+	const bool isBundle = mSystem == CollectionSystemManager::get()->getCustomCollectionsBundle();
+	const bool saveSort = es_gamelist_save_sort(fromPlaceholder, isBundle);
 
 	// apply sort
 	if (mListSort && saveSort && mListSort->getSelected() != mSystem->getSortId())
@@ -26,10 +29,12 @@ GuiGamelistOptions::~GuiGamelistOptions()
 
 	std::string viewMode = mViewMode->getSelected();
 
-	if (mSystem->getSystemViewMode() != (viewMode == "automatic" ? "" : viewMode))
+	if (es_gamelist_view_clears_subsets(Utils::RustText::view(mSystem->getSystemViewMode()), Utils::RustText::view(viewMode)))
 	{
+		std::string prefix;
+		es_gamelist_subset_prefix(Utils::RustText::view(mSystem->getThemeFolder()), &prefix, Utils::RustText::append);
 		for (const auto& name : Settings::getInstance()->getTextNames())
-			if (Utils::String::startsWith(name, "subset." + mSystem->getThemeFolder() + "."))
+			if (Utils::String::startsWith(name, prefix))
 				Settings::getInstance()->setString(name, "");
 	}
 
@@ -37,17 +42,15 @@ GuiGamelistOptions::~GuiGamelistOptions()
 
 	Settings::getInstance()->saveFile();
 
-	if (mFiltersChanged || viewModeChanged)
+	const EsGamelistCloseEffects effects = es_gamelist_close_effects(viewModeChanged, mFiltersChanged, mSystem->isCollection(), isBundle);
+	if (effects.reloadTheme)
 	{
-		if (viewModeChanged)
-		{
-			mSystem->loadTheme();
-			ViewController::get()->reloadSystemListViewTheme(mSystem);
-		}
-
-		if (!viewModeChanged && mSystem->isCollection() && mSystem != CollectionSystemManager::get()->getCustomCollectionsBundle())
-			CollectionSystemManager::get()->reloadCollection(getCustomCollectionName());
-		else
-			ViewController::get()->reloadGameListView(mSystem);
+		mSystem->loadTheme();
+		ViewController::get()->reloadSystemListViewTheme(mSystem);
 	}
+
+	if (effects.reloadCollection)
+		CollectionSystemManager::get()->reloadCollection(getCustomCollectionName());
+	else if (effects.reloadGameList)
+		ViewController::get()->reloadGameListView(mSystem);
 }

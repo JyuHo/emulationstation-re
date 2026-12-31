@@ -5,21 +5,30 @@
 #include "SystemData.h"
 #include "LocaleES.h"
 #include "es_rust_choices.h"
+#include "es_rust_ui_more.h"
+#include "utils/RustText.h"
+#include "utils/RustTexts.h"
 
 // The system whose games are shown, or those of its group
 static std::unordered_set<std::string> openSystems()
 {
 	const auto& state = ViewController::get()->getState();
 	auto* system = state.viewing == ViewController::GAME_LIST ? state.getSystem() : nullptr;
-	if (system == nullptr)
-		return {};
-
-	const std::string name = system->getName();
-	if (!system->isGroupSystem())
-		return { name };
-
-	const auto children = system->getGroupChildSystemNames(name);
-	return { children.cbegin(), children.cend() };
+	const bool hasSystem = system != nullptr;
+	const std::string name = hasSystem ? system->getName() : "";
+	const bool isGroup = hasSystem && system->isGroupSystem();
+	std::vector<std::string> children;
+	if (isGroup)
+	{
+		const auto groupChildren = system->getGroupChildSystemNames(name);
+		children.assign(groupChildren.cbegin(), groupChildren.cend());
+	}
+	const auto views = Utils::RustText::views(children);
+	std::unordered_set<std::string> open;
+	es_hash_open_systems(state.viewing == ViewController::GAME_LIST, hasSystem, Utils::RustText::view(name), isGroup, { views.data(), views.size() }, &open,
+	    [](void* out, EsText child)
+	    { static_cast<std::unordered_set<std::string>*>(out)->insert(Utils::RustText::text(child)); });
+	return open;
 }
 
 GuiHashStart::GuiHashStart(Window* window, ThreadedHasher::HasherType type)

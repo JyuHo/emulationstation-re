@@ -7,6 +7,7 @@
 #include "LocaleES.h"
 #include "Window.h"
 #include "components/OptionListComponent.h"
+#include "es_rust_ui_more.h"
 #include "guis/GuiLoading.h"
 #include "versus/VersusGames.h"
 #include "versus/VersusMeeting.h"
@@ -43,8 +44,10 @@ GuiVersusHost::GuiVersusHost(Window* window, const std::shared_ptr<const VersusM
 {
 	setSubTitle(match->versus->name + "\n" + _("Give this code to your friend, then start the game."));
 
-	// Flycast only plays through the server
-	if (match->versus->isFlycast)
+	// Flycast only plays through the server. RetroArch can also play straight between two computers of
+	// the same network, so the page offers the choice of where the friend is; the rules that decide
+	// these cases and when the host waits for the server are in Rust.
+	if (!es_versus_host_needs_network_choice(match->versus->isFlycast))
 	{
 		addWithDescription(_("START"), _("Player 1. The match goes through the server of ES-RE: nobody sees your IP address. The settings of the emulator are locked for both players."), nullptr, [this, match, game, code]
 		    { VersusMeeting::waitForFriend(mWindow, match->versus, game, code); });
@@ -58,7 +61,7 @@ GuiVersusHost::GuiVersusHost(Window* window, const std::shared_ptr<const VersusM
 
 	addWithDescription(_("START"), _("Player 1. The settings of the emulator are locked for both players."), nullptr, [this, match, game, code, network]
 	    {
-		    if (network->getSelected())
+		    if (es_versus_host_waits(false, network->getSelected()))
 			    VersusMeeting::waitForFriend(mWindow, match->versus, game, code);
 		    else
 			    GuiVersus::play(mWindow, game, match); });

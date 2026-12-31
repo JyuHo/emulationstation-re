@@ -771,3 +771,65 @@ mod tests {
         );
     }
 }
+
+/// Where the menu of a page of achievements is placed: full screen, or a wide panel in the middle.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[repr(C)]
+pub struct Placement {
+    pub width: f32,
+    pub height: f32,
+    pub x: f32,
+    pub y: f32,
+}
+
+pub fn center(screen_width: f32, screen_height: f32, full_screen: bool) -> Placement {
+    let (width, height) = if full_screen {
+        (screen_width, screen_height)
+    } else {
+        let by_height = screen_height * 1.125;
+        let by_width = screen_width * 0.90;
+        (
+            if by_height < by_width {
+                by_height
+            } else {
+                by_width
+            },
+            screen_height * 0.901,
+        )
+    };
+    Placement {
+        width,
+        height,
+        x: (screen_width - width) / 2.0,
+        y: (screen_height - height) / 2.0,
+    }
+}
+
+#[cfg(test)]
+mod placement_tests {
+    use super::*;
+
+    #[test]
+    fn the_menu_is_centered_and_fills_the_screen_in_full_screen() {
+        let full = center(1920.0, 1080.0, true);
+        assert_eq!(
+            full,
+            Placement {
+                width: 1920.0,
+                height: 1080.0,
+                x: 0.0,
+                y: 0.0
+            }
+        );
+        let normal = center(1920.0, 1080.0, false);
+        assert_eq!(normal.width, 1215.0);
+        assert_eq!(normal.height, 1080.0 * 0.901);
+        assert_eq!(normal.x, (1920.0 - 1215.0) / 2.0);
+        assert_eq!(normal.y, (1080.0 - 1080.0 * 0.901) / 2.0);
+        let narrow = center(1000.0, 2000.0, false);
+        assert_eq!(narrow.width, 900.0);
+        assert_eq!(narrow.height, 1802.0);
+        assert_eq!(narrow.x, 50.0);
+        assert_eq!(narrow.y, 99.0);
+    }
+}

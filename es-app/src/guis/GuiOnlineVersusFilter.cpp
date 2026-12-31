@@ -1,6 +1,7 @@
 #include "guis/GuiOnlineVersus.h"
 
 #include "es_rust_online_versus.h"
+#include "es_rust_ui_more.h"
 #include "versus/VersusGames.h"
 
 #include <algorithm>
@@ -35,12 +36,13 @@ std::vector<std::string> GuiOnlineVersus::genres(const std::vector<Game>& games)
 // The same game stays chosen when it is of this genre
 void GuiOnlineVersus::showGenre(size_t genre)
 {
-	const auto before = mGames[mGame].versus;
+	const auto before = mGames.empty() ? nullptr : mGames[mGame].versus;
+	const auto same = std::ranges::find(mAll, before, &Game::versus);
 	mFilter.choose(genre);
+	const std::vector<size_t> shown = mFilter.shown();
 	mGames.clear();
-	for (const size_t game : mFilter.shown())
+	for (const size_t game : shown)
 		mGames.push_back(mAll[game]);
-	const auto same = std::ranges::find(mGames, before, &Game::versus);
-	mGame = same != mGames.cend() ? static_cast<size_t>(same - mGames.cbegin()) : 0;
+	mGame = es_online_versus_filtered_position(shown.data(), shown.size(), same != mAll.cend(), static_cast<size_t>(same - mAll.cbegin()));
 	mIsInActions = false;
 }

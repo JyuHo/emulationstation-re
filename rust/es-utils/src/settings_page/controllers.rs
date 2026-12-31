@@ -129,6 +129,16 @@ pub fn gun_pages(guns: &[Gun], pads: &[&[u8]], mice: &[&[u8]]) -> Vec<(Part, Lab
     pages.map(|(_, part, label)| (part, label)).collect()
 }
 
+/// The title of the page of the controllers.
+pub fn settings_label() -> Label {
+    tr("CONTROLLER & BLUETOOTH SETTINGS")
+}
+
+/// Whether a pad with a gyroscope is plugged in.
+pub fn has_gyro(pad_count: usize) -> bool {
+    pad_count > 0
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -155,5 +165,17 @@ mod tests {
             [Part::SteamDeckGun]
         );
         assert_eq!(parts(&[], &[], &[b"Steam Mouse"]), [Part::SteamDeckGun]);
+    }
+}
+
+#[cfg(test)]
+mod page_tests {
+    use super::*;
+
+    #[test]
+    fn the_page_label_and_the_gyroscope() {
+        assert_eq!(settings_label(), tr("CONTROLLER & BLUETOOTH SETTINGS"));
+        assert!(has_gyro(1));
+        assert!(!has_gyro(0));
     }
 }

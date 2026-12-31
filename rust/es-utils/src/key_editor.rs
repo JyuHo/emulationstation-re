@@ -438,6 +438,38 @@ pub fn mouse_text(stick: &[u8]) -> Label {
     }
 }
 
+/// A prompt of the help bar of the page: its button and its translated label.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct HelpPromptInfo {
+    pub button: &'static str,
+    pub label: Label,
+}
+
+/// The prompts of the help bar, in their order.
+pub fn help_prompts(has_selection: bool) -> Vec<HelpPromptInfo> {
+    help_actions(has_selection)
+        .into_iter()
+        .map(|action| match action {
+            HelpAction::Back => HelpPromptInfo {
+                button: "back",
+                label: tr("BACK"),
+            },
+            HelpAction::Save => HelpPromptInfo {
+                button: "start",
+                label: tr("SAVE"),
+            },
+            HelpAction::Delete => HelpPromptInfo {
+                button: "x",
+                label: tr("DELETE MAPPING"),
+            },
+            HelpAction::EditDescription => HelpPromptInfo {
+                button: "y",
+                label: tr("EDIT DESCRIPTION"),
+            },
+        })
+        .collect()
+}
+
 /// An action of the help bar of the page.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
@@ -652,6 +684,13 @@ mod tests {
                 HelpAction::EditDescription
             ]
         );
+        let prompts = help_prompts(true);
+        assert_eq!(prompts.len(), 4);
+        assert_eq!(prompts[0].button, "back");
+        assert_eq!(prompts[0].label, tr("BACK"));
+        assert_eq!(prompts[2].button, "x");
+        assert_eq!(prompts[2].label, tr("DELETE MAPPING"));
+        assert_eq!(help_prompts(false).len(), 2);
         assert!(starts_combinations(2, true, false));
         assert!(!starts_combinations(2, true, true));
         assert!(!starts_combinations(2, false, false));

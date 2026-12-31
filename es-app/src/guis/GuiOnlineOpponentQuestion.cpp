@@ -2,6 +2,7 @@
 
 #include "LocaleES.h"
 #include "es_rust_online_versus.h"
+#include "es_rust_ui_more.h"
 #include "guis/SettingsRow.h"
 #include "utils/StringUtil.h"
 #include "versus/VersusGames.h"
@@ -20,7 +21,7 @@ void GuiOnlineOpponent::drawQuestion(OnlineCanvas& canvas)
 	canvas.text(mSearch->versus()->name, { 660, 800, 600, 46 }, { 34, OnlineColor::LIGHT, ALIGN_CENTER });
 	canvas.text(Utils::String::format(ngettext("%i second to answer", "%i seconds to answer", seconds), seconds), { 660, 846, 600, 40 }, { 28, OnlineColor::GREY, ALIGN_CENTER });
 	canvas.fill({ 720, 894, 480, 12 }, OnlineColor::BUTTON);
-	canvas.fill({ 720, 894, 480 * static_cast<float>(left) / static_cast<float>(patience), 12 }, OnlineColor::AMBER);
+	canvas.fill({ 720, 894, es_online_opponent_bar_width(left, patience), 12 }, OnlineColor::AMBER);
 
 	const OnlineArea play = { 700, 924, 250, 76 };
 	const OnlineArea refuse = { 970, 924, 250, 76 };

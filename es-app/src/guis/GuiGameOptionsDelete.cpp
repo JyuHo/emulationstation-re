@@ -3,9 +3,11 @@
 #include "CollectionSystemManager.h"
 #include "FileData.h"
 #include "LocaleES.h"
+#include "es_rust_ui_more.h"
 #include "SystemData.h"
 #include "guis/GuiMsgBox.h"
 #include "romm/RommDownloader.h"
+#include "utils/RustText.h"
 #include "views/ViewController.h"
 #include "views/gamelist/IGameListView.h"
 
@@ -40,7 +42,7 @@ void GuiGameOptions::deleteGame(FileData* file)
 
 void GuiGameOptions::deleteCollection()
 {
-	if (getCustomCollectionName() == CollectionSystemManager::get()->getCustomCollectionsBundle()->getName())
+	if (!es_collection_can_delete(Utils::RustText::view(getCustomCollectionName()), Utils::RustText::view(CollectionSystemManager::get()->getCustomCollectionsBundle()->getName())))
 		return;
 
 	mWindow->pushGui(new GuiMsgBox(mWindow, _("ARE YOU SURE YOU WANT TO DELETE THIS ITEM?"), _("YES"), [this]

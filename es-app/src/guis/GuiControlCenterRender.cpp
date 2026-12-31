@@ -1,5 +1,6 @@
 #include "guis/GuiControlCenter.h"
 
+#include "es_rust_ui_more.h"
 #include "guis/GuiControlCenterColors.h"
 #include "renderers/Renderer.h"
 
@@ -19,7 +20,7 @@ static void drawShape(const EsPanelShape* shape)
 void GuiControlCenter::render(const Transform4x4f& parentTrans)
 {
 	const auto percent = [](const EsMemory& usage)
-	{ return usage.total > 0 ? std::max(usage.percent, 0) : -1; };
+	{ return es_control_center_memory_percent(usage.total, usage.percent); };
 
 	EsPanelState state = {};
 	state.height = mSize.y();

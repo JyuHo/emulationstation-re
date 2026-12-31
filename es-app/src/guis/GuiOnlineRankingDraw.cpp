@@ -3,6 +3,7 @@
 
 #include "LocaleES.h"
 #include "es_rust_online_versus.h"
+#include "es_rust_ui_more.h"
 #include "guis/SettingsRow.h"
 #include "online/OnlineAvatar.h"
 #include "utils/StringUtil.h"
@@ -13,9 +14,13 @@
 namespace
 {
 	constexpr float TOP = 170;
-	constexpr float LINE = 84;
 	constexpr float WIDTH = 1096;
 	constexpr size_t LINES = 8;
+
+	OnlineArea toArea(const EsOnlineArea& area)
+	{
+		return { area.x, area.y, area.w, area.h };
+	}
 
 	std::string results(const EsVersusRecord& record)
 	{
@@ -61,7 +66,7 @@ void GuiOnlineRanking::drawPlayers(OnlineCanvas& canvas) const
 	}
 	const size_t first = es_online_ranking_first(players.size(), mFirst);
 	for (size_t i = first; i < std::min(players.size(), first + LINES); i++)
-		drawLine(canvas, { 80, TOP + static_cast<float>(i - first) * (LINE + 10), WIDTH, LINE }, i + 1, players[i], i + 1 == mRanking->own().place);
+		drawLine(canvas, toArea(es_online_ranking_line_area(i - first)), i + 1, players[i], i + 1 == mRanking->own().place);
 }
 
 void GuiOnlineRanking::drawOwn(OnlineCanvas& canvas) const
@@ -86,7 +91,7 @@ void GuiOnlineRanking::drawOwn(OnlineCanvas& canvas) const
 		}
 		else
 		{
-			const auto format = own.missing == 1 ? EsOnlineRankingFormat::MatchBeforeOne : EsOnlineRankingFormat::MatchBeforeMany;
+			const EsOnlineRankingFormat format = es_online_ranking_place_format(own.missing);
 			const std::string pattern = settingsRowText(es_online_ranking_format(format));
 			place = Utils::String::format(pattern.c_str(), own.missing);
 		}
