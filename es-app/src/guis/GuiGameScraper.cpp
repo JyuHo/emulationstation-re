@@ -9,6 +9,8 @@
 #include "PowerSaver.h"
 #include "SystemData.h"
 #include "LocaleES.h"
+#include "es_rust_scraper.h"
+#include "utils/RustText.h"
 
 GuiGameScraper::GuiGameScraper(Window* window, ScraperSearchParams params, std::function<void(const ScraperSearchResult&)> doneFunc) : GuiComponent(window),
 	mClose(false),
@@ -29,13 +31,16 @@ GuiGameScraper::GuiGameScraper(Window* window, ScraperSearchParams params, std::
 
 	// row 0 is a spacer
 
-	mGameName = std::make_shared<TextComponent>(mWindow, Utils::String::toUpper(Utils::FileSystem::getFileName(mSearchParams.game->getPath())),
-		theme->Text.font, theme->Text.color, ALIGN_CENTER);
+	std::string gameTitle;
+	es_scraper_dialog_game_title(Utils::RustText::view(mSearchParams.game->getPath()), &gameTitle, Utils::RustText::append);
+	mGameName = std::make_shared<TextComponent>(mWindow, gameTitle, theme->Text.font, theme->Text.color, ALIGN_CENTER);
 	mGrid.setEntry(mGameName, Vector2i(0, 1), false, true);
 
 	// row 2 is a spacer
 
-	mSystemName = std::make_shared<TextComponent>(mWindow, Utils::String::toUpper(mSearchParams.system->getFullName()), theme->TextSmall.font, theme->TextSmall.color, ALIGN_CENTER);
+	std::string systemTitle;
+	es_scraper_dialog_system_title(Utils::RustText::view(mSearchParams.system->getFullName()), &systemTitle, Utils::RustText::append);
+	mSystemName = std::make_shared<TextComponent>(mWindow, systemTitle, theme->TextSmall.font, theme->TextSmall.color, ALIGN_CENTER);
 	mGrid.setEntry(mSystemName, Vector2i(0, 3), false, true);
 
 	// row 4 is a spacer
@@ -51,12 +56,9 @@ GuiGameScraper::GuiGameScraper(Window* window, ScraperSearchParams params, std::
 	mSearch->setSearchStartingCallback([&] { BuildButtonGrid(false); });
 	mSearch->setSearchDoneCallback([&] { BuildButtonGrid(true); });
 
-	if (Renderer::ScreenSettings::fullScreenMenus())
-		setSize(Renderer::getScreenWidth(), Renderer::getScreenHeight());
-	else
-		setSize(Renderer::getScreenWidth() * 0.90f, Renderer::getScreenHeight() * 0.85f);
-		
-	setPosition((Renderer::getScreenWidth() - mSize.x()) / 2, (Renderer::getScreenHeight() - mSize.y()) / 2);	
+	const EsScraperDialogPlacement place = es_scraper_dialog_placement(Renderer::getScreenWidth(), Renderer::getScreenHeight(), Renderer::ScreenSettings::fullScreenMenus());
+	setSize(place.width, place.height);
+	setPosition(place.x, place.y);
 
 	mGrid.resetCursor();
 	mSearch->search(params); // start the search
@@ -96,12 +98,13 @@ void GuiGameScraper::onSizeChanged()
 
 	mBox.fitTo(mSize, Vector3f::Zero(), Vector2f(-32, -32));
 
-	mGrid.setRowHeightPerc(0, 0.04f, false);
-	mGrid.setRowHeightPerc(1, mGameName->getFont()->getLetterHeight() / mSize.y(), false); // game name
-	mGrid.setRowHeightPerc(2, 0.04f, false);
-	mGrid.setRowHeightPerc(3, mSystemName->getFont()->getLetterHeight() / mSize.y(), false); // system name
-	mGrid.setRowHeightPerc(4, 0.04f, false);
-	mGrid.setRowHeightPerc(6, mButtonGrid->getSize().y() / mSize.y(), false); // buttons
+	const EsScraperDialogRows rows = es_scraper_dialog_rows(mSize.y(), mGameName->getFont()->getLetterHeight(), mSystemName->getFont()->getLetterHeight(), mButtonGrid->getSize().y());
+	mGrid.setRowHeightPerc(0, rows.row0, false);
+	mGrid.setRowHeightPerc(1, rows.row1, false);   // game name
+	mGrid.setRowHeightPerc(2, rows.row2, false);
+	mGrid.setRowHeightPerc(3, rows.row3, false);   // system name
+	mGrid.setRowHeightPerc(4, rows.row4, false);
+	mGrid.setRowHeightPerc(6, rows.row6, false);   // buttons
 	mGrid.setSize(mSize);
 }
 

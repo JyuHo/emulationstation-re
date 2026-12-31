@@ -9,9 +9,16 @@
 #include "components/OptionListComponent.h"
 #include "es_rust.h"
 #include "utils/TimeUtil.h"
+#include "utils/RustText.h"
 
 namespace
 {
+	void appendScraperText(void* out, EsRowLabel piece)
+	{
+		const std::string words = Utils::RustText::text(piece.text);
+		static_cast<std::string*>(out)->append(piece.isTranslated ? _(words.c_str()) : words);
+	}
+
 	struct ScrapedBy
 	{
 		Scraper* scraper;
@@ -58,8 +65,10 @@ std::queue<ScraperSearchParams> GuiScraperStart::getSearches(const std::vector<S
 	{
 		if (systems.size() > 0 && handler != nullptr)
 		{
-			int percent = (pos * 100) / systems.size();
-			handler->setText(_("PLEASE WAIT") + " " + std::to_string(percent) + "%");
+			const size_t percent = es_scraper_search_progress(static_cast<size_t>(pos), systems.size());
+			std::string text;
+			es_scraper_search_wait_text(percent, &text, appendScraperText);
+			handler->setText(text);
 		}
 
 		auto games = system->getRootFolder()->getFilesRecursive(GAME);

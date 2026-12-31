@@ -185,6 +185,68 @@ extern "C"
 		Ignore,   // a manual scrape goes on
 	};
 	EsScraperMissingCredentials es_scraper_missing_credentials(bool isManual);
+	// The pages of the scraper (es-utils/src/scraper.rs)
+	struct EsScraperDialogPlacement
+	{
+		float width;
+		float height;
+		float x;
+		float y;
+	};
+	struct EsScraperDialogRows
+	{
+		float row0;
+		float row1;
+		float row2;
+		float row3;
+		float row4;
+		float row6;
+	};
+	struct EsScraperStartPlacement
+	{
+		float x;
+		float y;
+	};
+	void es_scraper_dialog_game_title(EsText path, void* out, EsAppend append);
+	void es_scraper_dialog_system_title(EsText name, void* out, EsAppend append);
+	EsScraperDialogPlacement es_scraper_dialog_placement(float screenWidth, float screenHeight, bool fullScreen);
+	EsScraperDialogRows es_scraper_dialog_rows(float sizeHeight, float gameHeight, float systemHeight, float buttonsHeight);
+	EsScraperStartPlacement es_scraper_start_placement(float screenWidth, float screenHeight, float menuWidth, float menuHeight, float sizeWidth, bool fullScreen);
+
+	enum class EsScraperStartStep : uint8_t
+	{
+		WarnPlatforms,
+		Scrape,
+	};
+	enum class EsScraperRunStep : uint8_t
+	{
+		AskStop,
+		Start,
+	};
+	enum class EsScraperResultsStep : uint8_t
+	{
+		NoGames,
+		Start,
+	};
+	enum class EsScraperStartKey : uint8_t
+	{
+		None,
+		Close,
+		CloseAll,
+	};
+	EsScraperStartStep es_scraper_start_step(bool hasSystemWithoutPlatform);
+	EsScraperRunStep es_scraper_run_step(bool isRunning);
+	EsScraperResultsStep es_scraper_results_step(bool isEmpty);
+	EsScraperStartKey es_scraper_start_key(bool isBack, bool isStart, bool isDown);
+	EsRowLabel es_scraper_start_platform_warning();
+	EsRowLabel es_scraper_start_running_question();
+	EsRowLabel es_scraper_start_no_games();
+
+	bool es_scraper_system_included(EsText name, bool hasPlatform, EsText current);
+	size_t es_scraper_search_progress(size_t position, size_t count);
+	typedef void (*EsScraperSay)(void* context, EsRowLabel piece);
+	void es_scraper_search_wait_text(size_t percent, void* context, EsScraperSay say);
+
 }
 
 #endif   // ES_RUST_SCRAPER_H

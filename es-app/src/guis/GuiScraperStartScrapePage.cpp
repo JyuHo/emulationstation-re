@@ -8,6 +8,7 @@
 #include "Settings.h"
 #include "SystemData.h"
 #include "es_rust.h"
+#include "utils/RustText.h"
 #include "guis/SettingsRow.h"
 #include "views/ViewController.h"
 #include "views/gamelist/IGameListView.h"
@@ -89,7 +90,7 @@ void GuiScraperStart::loadScrapPage()
 
 	for (auto system : SystemData::sSystemVector)
 		if (system->isGameSystem() && !system->isCollection() && !system->hasPlatformId(PlatformIds::PLATFORM_IGNORE) && scraper->isSupportedPlatform(system))
-			mSystems->add(system->getFullName(), system, currentSystem.empty() ? !system->getPlatformIds().empty() : system->getName() == currentSystem && !system->getPlatformIds().empty());
+			mSystems->add(system->getFullName(), system, es_scraper_system_included(Utils::RustText::view(system->getName()), !system->getPlatformIds().empty(), Utils::RustText::view(currentSystem)));
 
 	addWithLabel(_("SYSTEMS INCLUDED"), mSystems);
 

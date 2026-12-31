@@ -1,7 +1,10 @@
 //! The page of the scraper: the medias it can ask for, the games that it takes, and the accounts of the sites.
 
+use crate::case;
 use crate::metadata::Id;
+use crate::path::file_name;
 use crate::settings_page::{raw, tr, Label};
+use crate::theme_page::Shown;
 
 /// A scraper, in the order of `Scraper::getScraperKind`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -371,6 +374,207 @@ pub const ACCOUNTS: &[(Label, &[Field])] = &[
     ),
 ];
 
+/// The title of a game in the dialog of a single scrape: its file name in capitals.
+pub fn dialog_game_title(path: &[u8]) -> Vec<u8> {
+    case::upper(file_name(path))
+}
+
+/// The name of the system in the dialog of a single scrape.
+pub fn dialog_system_title(name: &[u8]) -> Vec<u8> {
+    case::upper(name)
+}
+
+/// Where the dialog of a single scrape is on the screen.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[repr(C)]
+pub struct DialogPlacement {
+    pub width: f32,
+    pub height: f32,
+    pub x: f32,
+    pub y: f32,
+}
+
+pub fn dialog_placement(
+    screen_width: f32,
+    screen_height: f32,
+    full_screen: bool,
+) -> DialogPlacement {
+    let (width, height) = if full_screen {
+        (screen_width, screen_height)
+    } else {
+        (screen_width * 0.90, screen_height * 0.85)
+    };
+    DialogPlacement {
+        width,
+        height,
+        x: (screen_width - width) / 2.0,
+        y: (screen_height - height) / 2.0,
+    }
+}
+
+/// The rows of the dialog of a single scrape. Row 5 is the search panel and keeps its own height.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[repr(C)]
+pub struct DialogRows {
+    pub row0: f32,
+    pub row1: f32,
+    pub row2: f32,
+    pub row3: f32,
+    pub row4: f32,
+    pub row6: f32,
+}
+
+pub fn dialog_rows(
+    size_height: f32,
+    game_height: f32,
+    system_height: f32,
+    buttons_height: f32,
+) -> DialogRows {
+    DialogRows {
+        row0: 0.04,
+        row1: game_height / size_height,
+        row2: 0.04,
+        row3: system_height / size_height,
+        row4: 0.04,
+        row6: buttons_height / size_height,
+    }
+}
+
+/// Where the start page of the scraper is.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[repr(C)]
+pub struct StartPlacement {
+    pub x: f32,
+    pub y: f32,
+}
+
+pub fn start_placement(
+    screen_width: f32,
+    screen_height: f32,
+    menu_width: f32,
+    menu_height: f32,
+    size_width: f32,
+    full_screen: bool,
+) -> StartPlacement {
+    if full_screen {
+        StartPlacement {
+            x: (screen_width - menu_width) / 2.0,
+            y: (screen_height - menu_height) / 2.0,
+        }
+    } else {
+        StartPlacement {
+            x: (size_width - menu_width) / 2.0,
+            y: screen_height * 0.15,
+        }
+    }
+}
+
+/// What the start button of the scraper does first.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum StartStep {
+    WarnPlatforms,
+    Scrape,
+}
+
+pub fn start_step(has_system_without_platform: bool) -> StartStep {
+    if has_system_without_platform {
+        StartStep::WarnPlatforms
+    } else {
+        StartStep::Scrape
+    }
+}
+
+/// Whether a scrape already runs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum RunStep {
+    AskStop,
+    Start,
+}
+
+pub fn run_step(is_running: bool) -> RunStep {
+    if is_running {
+        RunStep::AskStop
+    } else {
+        RunStep::Start
+    }
+}
+
+/// What to do once the list of games to scrape is made.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum ResultsStep {
+    NoGames,
+    Start,
+}
+
+pub fn results_step(is_empty: bool) -> ResultsStep {
+    if is_empty {
+        ResultsStep::NoGames
+    } else {
+        ResultsStep::Start
+    }
+}
+
+/// What a key does on the start page of the scraper.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum StartKey {
+    None,
+    Close,
+    CloseAll,
+}
+
+pub fn start_key(is_back: bool, is_start: bool, is_down: bool) -> StartKey {
+    if !is_down {
+        StartKey::None
+    } else if is_back {
+        StartKey::Close
+    } else if is_start {
+        StartKey::CloseAll
+    } else {
+        StartKey::None
+    }
+}
+
+pub fn start_platform_warning() -> Label {
+    tr("WARNING: SOME OF YOUR SELECTED SYSTEMS DO NOT HAVE A PLATFORM SET. RESULTS MAY BE FOR DIFFERENT SYSTEMS!\nCONTINUE ANYWAY?")
+}
+
+pub fn start_running_question() -> Label {
+    tr("SCRAPING IS RUNNING. DO YOU WANT TO STOP IT?")
+}
+
+pub fn start_no_games() -> Label {
+    tr("NO GAMES FIT THAT CRITERIA.")
+}
+
+/// Whether a system is selected on the scrape page when nothing was chosen before.
+pub fn system_included(name: &[u8], has_platform: bool, current: &[u8]) -> bool {
+    has_platform && (current.is_empty() || name == current)
+}
+
+/// The progress of the list of the games to scrape, `position` starting at 1.
+pub fn search_progress(position: usize, count: usize) -> usize {
+    if count == 0 {
+        0
+    } else {
+        position * 100 / count
+    }
+}
+
+/// The text of the loading screen while the searches are made.
+pub fn search_wait_text(percent: usize, out: &mut dyn FnMut(Shown)) {
+    let label: Label = tr("PLEASE WAIT");
+    out(label.into());
+    let percent = format!(" {percent}%");
+    out(Shown {
+        text: percent.as_bytes(),
+        is_translated: false,
+    });
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -584,5 +788,79 @@ mod tests {
         assert_eq!(resolve_name(b"Steam", b"IGDB"), b"Steam");
         assert_eq!(resolve_name(b"", b"IGDB"), b"IGDB");
         assert_eq!(resolve_name(b"", b""), b"");
+    }
+    fn text(out: impl FnOnce(&mut dyn FnMut(Shown))) -> String {
+        let mut bytes = Vec::new();
+        let mut append = |piece: Shown| {
+            if piece.is_translated {
+                bytes.extend_from_slice(b"_");
+            }
+            bytes.extend_from_slice(piece.text);
+        };
+        out(&mut append);
+        String::from_utf8(bytes).unwrap()
+    }
+
+    #[test]
+    fn scraper_pages_rules() {
+        assert_eq!(
+            dialog_game_title(b"/roms/nes/Super Mario.nes"),
+            b"SUPER MARIO.NES"
+        );
+        assert_eq!(
+            dialog_system_title(b"Nintendo Entertainment System"),
+            b"NINTENDO ENTERTAINMENT SYSTEM"
+        );
+        let full = dialog_placement(1920.0, 1080.0, true);
+        assert_eq!(
+            full,
+            DialogPlacement {
+                width: 1920.0,
+                height: 1080.0,
+                x: 0.0,
+                y: 0.0
+            }
+        );
+        let small = dialog_placement(1000.0, 800.0, false);
+        assert_eq!((small.width, small.height), (900.0, 680.0));
+        assert_eq!((small.x, small.y), (50.0, 60.0));
+        let rows = dialog_rows(500.0, 30.0, 20.0, 50.0);
+        assert_eq!(rows.row0, 0.04);
+        assert_eq!(rows.row1, 30.0 / 500.0);
+        assert_eq!(rows.row3, 20.0 / 500.0);
+        assert_eq!(rows.row6, 50.0 / 500.0);
+        assert_eq!(rows.row2, 0.04);
+        assert_eq!(rows.row4, 0.04);
+
+        let full_start = start_placement(1920.0, 1080.0, 600.0, 400.0, 1920.0, true);
+        assert_eq!(full_start, StartPlacement { x: 660.0, y: 340.0 });
+        let window_start = start_placement(1920.0, 1080.0, 600.0, 400.0, 800.0, false);
+        assert_eq!(window_start, StartPlacement { x: 100.0, y: 162.0 });
+
+        assert_eq!(start_step(true), StartStep::WarnPlatforms);
+        assert_eq!(start_step(false), StartStep::Scrape);
+        assert_eq!(run_step(true), RunStep::AskStop);
+        assert_eq!(run_step(false), RunStep::Start);
+        assert_eq!(results_step(true), ResultsStep::NoGames);
+        assert_eq!(results_step(false), ResultsStep::Start);
+        assert_eq!(start_key(true, true, true), StartKey::Close);
+        assert_eq!(start_key(false, true, true), StartKey::CloseAll);
+        assert_eq!(start_key(true, true, false), StartKey::None);
+        assert_eq!(start_key(false, false, true), StartKey::None);
+
+        assert_eq!(start_platform_warning().text, "WARNING: SOME OF YOUR SELECTED SYSTEMS DO NOT HAVE A PLATFORM SET. RESULTS MAY BE FOR DIFFERENT SYSTEMS!\nCONTINUE ANYWAY?");
+        assert_eq!(
+            start_running_question().text,
+            "SCRAPING IS RUNNING. DO YOU WANT TO STOP IT?"
+        );
+        assert_eq!(start_no_games().text, "NO GAMES FIT THAT CRITERIA.");
+        assert!(system_included(b"nes", true, b""));
+        assert!(system_included(b"nes", true, b"nes"));
+        assert!(!system_included(b"nes", true, b"snes"));
+        assert!(!system_included(b"nes", false, b""));
+        assert_eq!(search_progress(1, 3), 33);
+        assert_eq!(search_progress(3, 3), 100);
+        assert_eq!(search_progress(2, 0), 0);
+        assert_eq!(text(|out| search_wait_text(33, out)), "_PLEASE WAIT 33%");
     }
 }
