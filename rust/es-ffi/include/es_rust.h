@@ -1075,6 +1075,8 @@ extern "C"
 	void es_romm_save_content_request(int64_t save, EsText device, int64_t session, void* out, EsAppend append);
 	void es_romm_save_upload_request(int32_t rom, EsText emulator, EsText slot, EsText hash, EsText device, int64_t session, bool overwrite, void* out, EsAppend append);
 	void es_romm_stored_media_request(const int32_t* ids, size_t count, void* out, EsAppend append);
+	void es_romm_library_page_request(int32_t platform, int32_t limit, int32_t offset, void* out, EsAppend append);
+	void es_romm_switch_update_dir(EsText path, void* out, EsAppend append);
 	void es_romm_media_path(EsText url, void* out, EsAppend append);
 	// Each entry is given to add, which copies it
 	void es_romm_playlist_entries(EsText text, EsText folder, EsText ownPlaylist, void* out, void (*add)(void* out, EsText entry));

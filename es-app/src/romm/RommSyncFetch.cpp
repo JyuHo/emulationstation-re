@@ -193,9 +193,8 @@ namespace Romm
 				if (sCancel || stopFetch)
 					return;
 
-				std::string query = "/api/roms?platform_ids=" + std::to_string(platformId) +
-				    "&order_by=id&order_dir=asc&limit=" + std::to_string(pageSize) + "&offset=" + std::to_string(offset) +
-				    "&with_files=true&with_char_index=false&with_filter_values=false&with_rom_id_index=false";
+				std::string query;
+				es_romm_library_page_request(platformId, pageSize, offset, &query, Utils::RustText::append);
 
 				// A page that fails transiently is retried a few times before the whole sync fails.
 				HttpResult page;

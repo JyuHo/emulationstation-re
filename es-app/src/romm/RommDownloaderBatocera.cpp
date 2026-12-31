@@ -164,7 +164,9 @@ namespace Romm
 	// <roms>/switch_update, where Batocera's Switch emulators look for updates and DLC
 	static std::string switchUpdateDir(const std::string& gamePath)
 	{
-		return Utils::FileSystem::getParent(Utils::FileSystem::getParent(gamePath)) + "/switch_update";
+		std::string dir;
+		es_romm_switch_update_dir(Utils::RustText::view(gamePath), &dir, Utils::RustText::append);
+		return dir;
 	}
 
 	// Switch: the game's updates and DLC into switch_update/update/ and switch_update/dlc/. A file
