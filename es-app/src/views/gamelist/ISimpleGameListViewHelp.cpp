@@ -5,6 +5,8 @@
 
 #include "BindingManager.h"
 #include "LocaleES.h"
+#include "utils/RustText.h"
+#include "es_rust_ui_final_views.h"
 
 #include <string>
 
@@ -16,7 +18,9 @@ void ISimpleGameListView::setPopupContext(std::shared_ptr<IGameListView> pThis, 
 
 	if (mHeaderImage.hasImage())
 	{
-		mHeaderText.setText(_("Games similar to") + " " + label);   //
+		std::string title;
+		es_final_prefix_space(Utils::RustText::view(_("Games similar to")), Utils::RustText::view(label), &title, Utils::RustText::append);
+		mHeaderText.setText(title);   //
 
 		mHeaderImage.setImage("");
 		addChild(&mHeaderText);

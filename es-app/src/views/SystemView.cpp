@@ -37,6 +37,7 @@
 #include "guis/GuiRetroAchievements.h"
 #include "components/CarouselComponent.h"
 #include "watchers/NetworkStateWatcher.h"
+#include "es_rust_ui_final_views.h"
 
 SystemView::SystemView(Window* window)
     : GuiComponent(window),
@@ -225,8 +226,8 @@ void SystemView::topWindow(bool isTop)
 
 SystemData* SystemView::getActiveSystem()
 {
-	int mCursor = mCarousel.getCursorIndex();
-	if (mCursor < 0 || mCursor >= (int)mEntries.size())
+	const int mCursor = es_final_active_entry(mCarousel.getCursorIndex(), (int)mEntries.size());
+	if (mCursor < 0)
 		return nullptr;
 
 	return mEntries[mCursor].object;

@@ -15,14 +15,17 @@
 #include "LocaleES.h"
 #include "GameNameFormatter.h"
 #include "TextToSpeech.h"
+#include "es_rust_ui_final_views.h"
 
 BasicGameListView::BasicGameListView(Window* window, FolderData* root)
 	: ISimpleGameListView(window, root), mList(window)
 {
 	mList.longMouseClick += this;
 
-	mList.setSize(mSize.x(), mSize.y() * 0.8f);
-	mList.setPosition(0, mSize.y() * 0.2f);
+	const float screen[] = { mSize.x(), mSize.y() };
+	const EsFinalLayoutRect layout = es_final_basic_list_layout(screen);
+	mList.setSize(layout.width, layout.height);
+	mList.setPosition(layout.x, layout.y);
 	mList.setDefaultZIndex(20);
 
 	mList.setCursorChangedCallback([&](const CursorState& /*state*/) 
@@ -71,7 +74,7 @@ void BasicGameListView::populateList(const std::vector<FileData*>& files)
 	if (files.size() > 0)
 	{
 		bool showParentFolder = mRoot->getSystem()->getShowParentFolder();
-		if (showParentFolder && mCursorStack.size())
+		if (es_final_shows_parent_folder(showParentFolder, mCursorStack.size() != 0))
 			mList.add(". .", createParentFolderData(), true);
 
 		GameNameFormatter formatter(mRoot->getSystem());

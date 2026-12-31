@@ -33,6 +33,7 @@
 #include "guis/GuiRetroAchievements.h"
 #include "components/CarouselComponent.h"
 #include "es_rust.h"
+#include "es_rust_ui_final_views.h"
 
 void SystemView::setExtraRequired(SystemViewData& data, bool required)
 {
@@ -115,10 +116,10 @@ void SystemView::updateExtras(const std::function<void(GuiComponent*)>& func)
 
 void SystemView::activateExtras(int cursor, bool activate)
 {
-	if (cursor < 0 || cursor >= (int)mEntries.size())
+	if (es_final_active_entry(cursor, (int)mEntries.size()) < 0)
 		return;
 
-	bool show = activate && isShowing() && !mScreensaverActive && !mDisable;
+	bool show = es_final_activate_extras(activate, isShowing(), mScreensaverActive, mDisable);
 
 	if (show)
 		preloadExtraNeighbours(cursor);

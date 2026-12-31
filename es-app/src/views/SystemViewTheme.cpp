@@ -34,6 +34,8 @@
 #include "BindingManager.h"
 #include "guis/GuiRetroAchievements.h"
 #include "components/CarouselComponent.h"
+#include "utils/RustText.h"
+#include "es_rust_ui_final_views.h"
 
 void SystemView::reloadTheme(SystemData* system)
 {
@@ -97,10 +99,21 @@ void SystemView::loadExtras(SystemData* system)
 		if (extra->isKindOf<VideoComponent>())
 		{
 			auto elem = system->getTheme()->getElement("system", extra->getTag(), "video");
-			if (elem != nullptr && elem->has("path") && Utils::String::startsWith(elem->get<std::string>("path"), "{random"))
-				((VideoComponent*)extra)->setPlaylist(std::make_shared<SystemRandomPlaylist>(system, SystemRandomPlaylist::VIDEO));
-			else if (elem != nullptr && elem->has("path") && Utils::String::toLower(Utils::FileSystem::getExtension(elem->get<std::string>("path"))) == ".m3u")
-				((VideoComponent*)extra)->setPlaylist(std::make_shared<M3uPlaylist>(elem->get<std::string>("path")));
+			if (elem != nullptr && elem->has("path"))
+			{
+				const std::string path = elem->get<std::string>("path");
+				switch (es_final_video_playlist(Utils::RustText::view(path)))
+				{
+				case EsFinalExtraPlaylist::Random:
+					((VideoComponent*)extra)->setPlaylist(std::make_shared<SystemRandomPlaylist>(system, SystemRandomPlaylist::VIDEO));
+					break;
+				case EsFinalExtraPlaylist::M3u:
+					((VideoComponent*)extra)->setPlaylist(std::make_shared<M3uPlaylist>(path));
+					break;
+				case EsFinalExtraPlaylist::None:
+					break;
+				}
+			}
 
 			continue;
 		}
@@ -108,20 +121,29 @@ void SystemView::loadExtras(SystemData* system)
 		if (extra->isKindOf<ImageComponent>())
 		{
 			auto elem = system->getTheme()->getElement("system", extra->getTag(), "image");
-			if (elem != nullptr && elem->has("path") && Utils::String::startsWith(elem->get<std::string>("path"), "{random"))
+			if (elem != nullptr && elem->has("path"))
 			{
-				std::string src = elem->get<std::string>("path");
-
+				const std::string path = elem->get<std::string>("path");
 				SystemRandomPlaylist::PlaylistType type = SystemRandomPlaylist::IMAGE;
-
-				if (src == "{random:thumbnail}")
+				switch (es_final_random_image(Utils::RustText::view(path)))
+				{
+				case EsFinalRandomImage::Thumbnail:
 					type = SystemRandomPlaylist::THUMBNAIL;
-				else if (src == "{random:marquee}")
+					break;
+				case EsFinalRandomImage::Marquee:
 					type = SystemRandomPlaylist::MARQUEE;
-				else if (src == "{random:fanart}")
+					break;
+				case EsFinalRandomImage::Fanart:
 					type = SystemRandomPlaylist::FANART;
-				else if (src == "{random:titleshot}")
+					break;
+				case EsFinalRandomImage::Titleshot:
 					type = SystemRandomPlaylist::TITLESHOT;
+					break;
+				case EsFinalRandomImage::Image:
+					break;
+				case EsFinalRandomImage::None:
+					continue;
+				}
 
 				((ImageComponent*)extra)->setPlaylist(std::make_shared<SystemRandomPlaylist>(system, type));
 			}

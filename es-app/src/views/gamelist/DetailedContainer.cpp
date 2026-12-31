@@ -17,6 +17,7 @@
 #include "BindingManager.h"
 
 #include "components/VideoVlcComponent.h"
+#include "es_rust_ui_final_views.h"
 
 DetailedContainer::DetailedContainer(ISimpleGameListView* parent, GuiComponent* list, Window* window, DetailedContainerType viewType)
     : mParent(parent), mList(list), mWindow(window), mViewType(viewType),
@@ -32,7 +33,6 @@ DetailedContainer::DetailedContainer(ISimpleGameListView* parent, GuiComponent* 
       mName(window), mGameTime(window), mTextFavorite(window), mRating(window),
       mReleaseDate(window), mLastPlayed(window), mFolderView(nullptr), mState(true)
 {
-	const float padding = 0.01f;
 	auto mSize = mParent->getSize();
 
 	if (mViewType == DetailedContainerType::GridView)
@@ -106,8 +106,10 @@ DetailedContainer::DetailedContainer(ISimpleGameListView* parent, GuiComponent* 
 	mName.setHorizontalAlignment(ALIGN_CENTER);
 	addChild(&mName);
 
-	mDescription.setPosition(mSize.x() * padding, mSize.y() * 0.65f);
-	mDescription.setSize(mSize.x() * (0.50f - 2 * padding), mSize.y() - mDescription.getPosition().y());
+	const float screen[] = { mSize.x(), mSize.y() };
+	const EsFinalLayoutRect description = es_final_description_layout(screen);
+	mDescription.setPosition(description.x, description.y);
+	mDescription.setSize(description.width, description.height);
 	mDescription.setDefaultZIndex(40);
 	mDescription.setFont(Font::get(FONT_SIZE_SMALL));
 	mDescription.setVerticalAlignment(ALIGN_TOP);

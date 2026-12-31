@@ -27,6 +27,7 @@
 #include "BindingManager.h"
 #include "guis/GuiRetroAchievements.h"
 #include "components/CarouselComponent.h"
+#include "es_rust_ui_final_views.h"
 
 std::vector<HelpPrompt> SystemView::getHelpPrompts()
 {
@@ -35,32 +36,34 @@ std::vector<HelpPrompt> SystemView::getHelpPrompts()
 	prompts.push_back(HelpPrompt(BUTTON_OK, _("SELECT"), [&]
 	    { ViewController::get()->goToGameList(getSelected()); }));
 
-	bool netPlay = SystemData::isNetplayActivated() && SystemConf::getInstance()->getBool("global.netplay");
+	const bool netPlay = SystemData::isNetplayActivated() && SystemConf::getInstance()->getBool("global.netplay");
+	const bool hasAll = netPlay ? false : SystemData::getSystem("all") != nullptr;
+	const bool hasGroups = SystemData::IsManufacturerSupported && mCarousel.hasGroups();
+	bool files = false;
+#ifdef _ENABLE_FILEMANAGER_
+	files = UIModeController::getInstance()->isUIModeFull();
+#endif
+	const EsFinalSystemHelpPlan plan = es_final_system_help_plan(netPlay, hasAll, SystemData::IsManufacturerSupported, hasGroups, files);
 
-	if (netPlay)
-	{
+	if (plan.xNetplay)
 		prompts.push_back(HelpPrompt("x", _("NETPLAY"), [&]
 		    { showNetplay(); }));
+	else
+		prompts.push_back(HelpPrompt("x", _("RANDOM")));
+
+	if (plan.yQuickSearch)
 		prompts.push_back(HelpPrompt("y", _("SEARCH") + std::string("/") + _("RANDOM"), [&]
 		    { showQuickSearch(); }));   // QUICK
-	}
-	else
-	{
-		prompts.push_back(HelpPrompt("x", _("RANDOM")));
-		if (SystemData::getSystem("all") != nullptr)
-			prompts.push_back(HelpPrompt("y", _("SEARCH") + std::string("/") + _("RANDOM"), [&]
-			    { showQuickSearch(); }));   // QUICK
-		else
-			prompts.push_back(HelpPrompt("y", _("RANDOM"), [&]
-			    { mCarousel.setCursor(SystemData::getRandomSystem()); }));
-	}
+	else if (plan.yRandom)
+		prompts.push_back(HelpPrompt("y", _("RANDOM"), [&]
+		    { mCarousel.setCursor(SystemData::getRandomSystem()); }));
 
-	if (SystemData::IsManufacturerSupported && !mCarousel.hasGroups())
+	if (plan.navigationBar)
 		prompts.push_back(HelpPrompt("b", _("NAVIGATION BAR"), [&]
 		    { showNavigationBar(); }));
 
 #ifdef _ENABLE_FILEMANAGER_
-	if (UIModeController::getInstance()->isUIModeFull())
+	if (plan.files)
 	{
 		prompts.push_back(HelpPrompt("F1", _("FILES")));
 	}

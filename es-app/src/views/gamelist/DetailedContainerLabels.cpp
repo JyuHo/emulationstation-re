@@ -4,6 +4,7 @@
 #include "DetailedContainer.h"
 
 #include "es_rust_game_details.h"
+#include "es_rust_ui_final_views.h"
 #include "resources/Font.h"
 
 #include <algorithm>
@@ -51,6 +52,7 @@ void DetailedContainer::initMDValues()
 		bottom = std::max(bottom, row.component->getPosition().y() + row.component->getSize().y());
 	}
 
-	mDescription.setPosition(mDescription.getPosition().x(), bottom + mSize.y() * 0.01f);
-	mDescription.setSize(mDescription.getSize().x(), mSize.y() - mDescription.getPosition().y());
+	const float descriptionY = es_final_description_y_after_metadata(bottom, mSize.y());
+	mDescription.setPosition(mDescription.getPosition().x(), descriptionY);
+	mDescription.setSize(mDescription.getSize().x(), mSize.y() - descriptionY);
 }

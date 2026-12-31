@@ -5,6 +5,7 @@
 #include "components/VideoComponent.h"
 #include "renderers/Renderer.h"
 #include "utils/RustText.h"
+#include "es_rust_ui_final_views.h"
 
 // Tells Rust which extras are the same for two systems, so that only those that change fade.
 
@@ -13,13 +14,18 @@ namespace
 	bool isWall(GuiComponent* extra)
 	{
 		auto image = dynamic_cast<ImageComponent*>(extra);
-		return image != nullptr && image->isTiled() && image->getPosition() == Vector3f::Zero() &&
-		    image->getSize() == Vector2f(Renderer::getScreenWidth(), Renderer::getScreenHeight());
+		if (image == nullptr)
+			return false;
+
+		const auto position = image->getPosition();
+		const auto size = image->getSize();
+		return es_final_is_wall_extra(image->isTiled(), position.x(), position.y(), position.z(), size.x(), size.y(),
+		    (float)Renderer::getScreenWidth(), (float)Renderer::getScreenHeight());
 	}
 
 	bool isBackground(const std::string& tag)
 	{
-		return tag == "background" || tag.starts_with("bg-") || tag.starts_with("bg_");
+		return es_final_is_background_extra(Utils::RustText::view(tag));
 	}
 
 	EsExtraKind kindOf(GuiComponent* extra)

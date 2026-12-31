@@ -37,6 +37,7 @@
 #include "components/CarouselComponent.h"
 #include "utils/RustText.h"
 #include "es_rust_ui_views.h"
+#include "es_rust_ui_final_views.h"
 
 void SystemView::showQuickSearch()
 {
@@ -157,8 +158,7 @@ bool SystemView::showNavigationBar()
 			    pthis->onCursorChanged(CURSOR_STOPPED); }, "", row.selected);
 	}
 
-	float w = Math::min(Renderer::getScreenWidth() * 0.5, ThemeData::getMenuTheme()->Text.font->sizeText("S").x() * 31.0f);
-	w = Math::max(w, Renderer::getScreenWidth() / 3.0f);
+	float w = es_final_navigation_bar_width((float)Renderer::getScreenWidth(), ThemeData::getMenuTheme()->Text.font->sizeText("S").x());
 
 	gs->getMenu().setSize(w, Renderer::getScreenHeight());
 
@@ -174,8 +174,8 @@ bool SystemView::hitTest(int x, int y, Transform4x4f& parentTransform, std::vect
 {
 	bool ret = GuiComponent::hitTest(x, y, parentTransform, pResult);
 
-	int mCursor = mCarousel.getCursorIndex();
-	if (mCursor < 0 || mCursor >= (int)mEntries.size())
+	const int mCursor = es_final_active_entry(mCarousel.getCursorIndex(), (int)mEntries.size());
+	if (mCursor < 0)
 		return ret;
 
 	Transform4x4f trans = getTransform() * parentTransform;

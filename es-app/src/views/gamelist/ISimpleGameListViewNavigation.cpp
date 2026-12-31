@@ -6,6 +6,7 @@
 #include "CollectionSystemManager.h"
 #include "Sound.h"
 #include "views/ViewController.h"
+#include "es_rust_ui_final_views.h"
 
 #include <string>
 
@@ -14,24 +15,25 @@ void ISimpleGameListView::onFileChanged(FileData* /*file*/, FileChangeType /*cha
 	// we could be tricky here to be efficient;
 	// but this shouldn't happen very often so we'll just always repopulate
 	FileData* cursor = getCursor();
-	if (!cursor->isPlaceHolder())
+	switch (es_final_changed_list(cursor->isPlaceHolder()))
 	{
+	case EsFinalChangedList::Parent:
 		populateList(cursor->getParent()->getChildrenListToDisplay());
 		setCursor(cursor);
-	}
-	else
-	{
+		break;
+	case EsFinalChangedList::RootAndClearStack:
 		while (mCursorStack.size())
 			mCursorStack.pop();
 
 		populateList(mRoot->getChildrenListToDisplay());
 		setCursor(cursor);
+		break;
 	}
 }
 
 void ISimpleGameListView::moveToFolder(FolderData* folder)
 {
-	if (folder == nullptr || folder->getChildCount() == 0)
+	if (!es_final_can_enter_folder(folder != nullptr, folder != nullptr ? folder->getChildCount() : 0))
 		return;
 
 	mCursorStack.push(folder);
@@ -47,14 +49,25 @@ void ISimpleGameListView::moveToFolder(FolderData* folder)
 // parent group system is used to fill the gap, and the theme's "back" sound confirms the move.
 void ISimpleGameListView::goBack()
 {
-	if (mCursorStack.size())
+	switch (es_final_back_action(mCursorStack.size(), mPopup.list != nullptr))
+	{
+	case EsFinalBackAction::PopStack:
 	{
 		auto top = mCursorStack.top();
 		mCursorStack.pop();
 
 		FolderData* folder = top->getParent();
-		if (folder == nullptr && getCursor()->getSystem()->getParentGroupSystem() != nullptr)
-			folder = getCursor()->getSystem()->getParentGroupSystem()->getRootFolder();
+		SystemData* groupParent = folder == nullptr ? getCursor()->getSystem()->getParentGroupSystem() : nullptr;
+		switch (es_final_back_folder(folder != nullptr, groupParent != nullptr))
+		{
+		case EsFinalBackFolder::Parent:
+			break;
+		case EsFinalBackFolder::GroupRoot:
+			folder = groupParent->getRootFolder();
+			break;
+		case EsFinalBackFolder::None:
+			break;
+		}
 
 		if (folder != nullptr)
 		{
@@ -62,37 +75,41 @@ void ISimpleGameListView::goBack()
 			setCursor(top);
 			Sound::getFromTheme(getTheme(), getName(), "back")->play();
 		}
+		break;
 	}
-	else if (mPopup.list)
-	{
+	case EsFinalBackAction::ClosePopup:
 		ViewController::get()->setActiveView(mPopup.parent);
 		mPopup.parent->updateHelpPrompts();
 		closePopupContext();
-	}
-	else
+		break;
+	case EsFinalBackAction::Leave:
 	{
 		onFocusLost();
 		SystemData* systemToView = getCursor()->getSystem();
-
-		if (systemToView->isGroupChildSystem())
+		switch (es_final_leave_target(systemToView->isGroupChildSystem(), systemToView->isCollection()))
+		{
+		case EsFinalLeaveTarget::GroupParent:
 			systemToView = systemToView->getParentGroupSystem();
-		else if (systemToView->isCollection())
+			break;
+		case EsFinalLeaveTarget::CollectionView:
 			systemToView = CollectionSystemManager::get()->getSystemToView(systemToView);
+			break;
+		case EsFinalLeaveTarget::SelfSystem:
+			break;
+		}
 
 		ViewController::get()->goToSystemView(systemToView);
+		break;
+	}
 	}
 }
 
 void ISimpleGameListView::repopulate()
 {
 	FolderData* folder = mRoot;
-
-	if (mCursorStack.size())
-	{
-		auto top = mCursorStack.top();
-		if (top->getType() == FOLDER)
-			folder = (FolderData*)top;
-	}
+	const bool topIsFolder = mCursorStack.size() && mCursorStack.top()->getType() == FOLDER;
+	if (es_final_repopulate_uses_top(mCursorStack.size(), topIsFolder))
+		folder = (FolderData*)mCursorStack.top();
 
 	populateList(folder->getChildrenListToDisplay());
 }
