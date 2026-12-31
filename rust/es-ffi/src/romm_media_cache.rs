@@ -3,6 +3,7 @@
 use crate::list::List;
 use crate::text::Text;
 use es_utils::romm_media_cache::{self as cache, Cached, Media};
+use es_utils::romm_viewed;
 use std::ffi::c_void;
 
 #[repr(C)]
@@ -111,4 +112,30 @@ pub unsafe extern "C" fn es_romm_media_plan(
     };
     // SAFETY: guaranteed by the caller; `set` copies the lists
     unsafe { set(out, &plan) }
+}
+
+/// Notes when a game was shown in a list (`when` in seconds since 1970).
+#[no_mangle]
+pub extern "C" fn es_romm_viewed_note(rom_id: i32, when: i64) {
+    romm_viewed::note(rom_id, when);
+}
+
+#[no_mangle]
+pub extern "C" fn es_romm_viewed_last(rom_id: i32) -> i64 {
+    romm_viewed::last(rom_id)
+}
+
+/// Loads the viewed times of `file` when it is not the one that is loaded.
+///
+/// # Safety
+/// The path is valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_viewed_load(file: Text) {
+    // SAFETY: guaranteed by the caller
+    romm_viewed::load(unsafe { file.get() });
+}
+
+#[no_mangle]
+pub extern "C" fn es_romm_viewed_save() {
+    romm_viewed::save();
 }

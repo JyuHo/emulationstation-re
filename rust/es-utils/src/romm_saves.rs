@@ -2,11 +2,14 @@
 //! gets when a save has several files.
 
 use crate::crc32;
+use crate::md5::Md5;
 use crate::numbers::to_integer;
+use crate::os::OsStrExt;
 use crate::path::stays_in_folder;
 use crate::romm::lower_extension;
 use crate::state_names::replace_slot;
 use crate::text::{replace, until_zero};
+use std::ffi::OsStr;
 use std::fs;
 use std::path::Path;
 
@@ -181,6 +184,65 @@ pub fn pack(mut files: Vec<(&[u8], &Path)>) -> Option<Vec<u8>> {
     stored_zip(&files?)
 }
 
+/// A leftover of another sync tool or of an interrupted write.
+pub fn is_foreign_copy(name: &[u8]) -> bool {
+    name.windows(b".sync-conflict-".len())
+        .any(|part| part == b".sync-conflict-")
+        || name.ends_with(b".tmp")
+        || name.ends_with(b".romm-part")
+}
+
+/// The files of a save, with the path they have inside its archive.
+pub fn members(root: &[u8], files: &[&[u8]]) -> Vec<(Vec<u8>, Vec<u8>)> {
+    files
+        .iter()
+        .map(|file| {
+            let relative = crate::path::create_relative(file, root, b"");
+            let relative = relative.as_ref();
+            let relative = relative.strip_prefix(&b"./"[..]).unwrap_or(relative);
+            (relative.to_vec(), file.to_vec())
+        })
+        .collect()
+}
+
+fn md5_file(path: &[u8]) -> String {
+    Md5::of_file(Path::new(OsStr::from_bytes(path)))
+        .map(|digest| crate::hex(&digest))
+        .unwrap_or_default()
+}
+
+/// RomM's hash of an archive: the md5 of its `name:md5` lines, sorted by name.
+pub fn zip_hash(mut members: Vec<(&[u8], &[u8])>) -> String {
+    members.sort_unstable();
+    let mut lines = Vec::new();
+    for (index, (name, path)) in members.iter().enumerate() {
+        if index > 0 {
+            lines.push(b'\n');
+        }
+        lines.extend_from_slice(name);
+        lines.push(b':');
+        lines.extend_from_slice(md5_file(path).as_bytes());
+    }
+    let mut md5 = Md5::new();
+    md5.update(&lines);
+    crate::hex(&md5.digest())
+}
+
+/// The hash that tells whether a save changed: its files and the hashes of its states.
+pub fn fingerprint(save_hash: &[u8], states: &[(&[u8], &[u8])]) -> String {
+    let mut content = b"save:".to_vec();
+    content.extend_from_slice(save_hash);
+    for (slot, hash) in states {
+        content.push(b'|');
+        content.extend_from_slice(slot);
+        content.push(b':');
+        content.extend_from_slice(hash);
+    }
+    let mut md5 = Md5::new();
+    md5.update(&content);
+    crate::hex(&md5.digest())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -215,5 +277,52 @@ mod tests {
         }
         save.extensions.clear();
         assert_eq!(save.single(b"x.srm"), None);
+    }
+
+    #[test]
+    fn archives_and_fingerprints() {
+        assert!(is_foreign_copy(b"Game.sync-conflict-1.srm"));
+        assert!(is_foreign_copy(b"Game.tmp"));
+        assert!(is_foreign_copy(b"Game.romm-part"));
+        assert!(!is_foreign_copy(b"Game.srm"));
+
+        let files: Vec<&[u8]> = vec![b"/save/Game.srm", b"/save/sub/a.bin", b"/other/x"];
+        let found = members(b"/save", &files);
+        assert_eq!(found[0].0, b"Game.srm");
+        assert_eq!(found[1].0, b"sub/a.bin");
+        assert_eq!(found[2].0, b"/other/x");
+        assert_eq!(found[0].1, b"/save/Game.srm");
+
+        let folder = std::env::temp_dir().join(format!("es-save-hash-{}", std::process::id()));
+        std::fs::create_dir_all(folder.join("sub")).unwrap();
+        std::fs::write(folder.join("a.txt"), b"hello").unwrap();
+        std::fs::write(folder.join("sub/b.txt"), b"world").unwrap();
+        let a = folder.join("a.txt");
+        let b = folder.join("sub/b.txt");
+        let paths: Vec<Vec<u8>> = vec![
+            b.as_os_str().as_bytes().to_vec(),
+            a.as_os_str().as_bytes().to_vec(),
+        ];
+        let members = vec![
+            (&b"sub/b.txt"[..], &paths[0][..]),
+            (&b"a.txt"[..], &paths[1][..]),
+        ];
+        assert_eq!(zip_hash(members), "2148fa46ea706a663ca94fe7de653b56");
+        assert_eq!(
+            zip_hash(vec![(b"a.txt", &b"/nonexistent"[..])]),
+            md5_of_lines(b"a.txt:")
+        );
+        std::fs::remove_dir_all(&folder).unwrap();
+
+        assert_eq!(
+            fingerprint(b"abc", &[(b"0", b"hash0"), (b"auto", b"hashA")]),
+            "388cbda0078f506a2803f72ffab70cd9"
+        );
+    }
+
+    fn md5_of_lines(lines: &[u8]) -> String {
+        let mut md5 = Md5::new();
+        md5.update(lines);
+        crate::hex(&md5.digest())
     }
 }

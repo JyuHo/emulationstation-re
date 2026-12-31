@@ -3,10 +3,11 @@
 #include "romm/RommSaveLayout.h"
 #include "romm/RommSaveLayoutInternal.h"
 
+#include "es_rust.h"
 #include "utils/FileSystemUtil.h"
+#include "utils/RustText.h"
 #include "utils/StringUtil.h"
 #include "SaveStateConfigFile.h"
-#include "utils/md5.h"
 
 #include <algorithm>
 #include <string>
@@ -23,7 +24,7 @@ namespace Romm
 	// Other sync tools' leftovers
 	static bool isForeignCopy(const std::string& fileName)
 	{
-		return fileName.find(".sync-conflict-") != std::string::npos || Utils::String::endsWith(fileName, ".tmp") || Utils::String::endsWith(fileName, ".romm-part");
+		return es_romm_save_is_foreign_copy(Utils::RustText::view(fileName));
 	}
 
 	namespace detail
@@ -31,27 +32,37 @@ namespace Romm
 		// (name in the zip, file path)
 		std::vector<std::pair<std::string, std::string>> saveMembers(const SaveLayout& layout, const LocalSaveUnit& unit)
 		{
-			std::string root = layout.saveIsFolder ? Utils::FileSystem::combine(layout.saveDir, layout.saveStem) : layout.saveDir;
-			std::vector<std::pair<std::string, std::string>> members;
-			for (auto& file : unit.saveFiles)
-			{
-				std::string relative = Utils::FileSystem::createRelativePath(file, root, false);
-				if (Utils::String::startsWith(relative, "./"))
-					relative = relative.substr(2);
+			using Utils::RustText::text;
+			using Utils::RustText::view;
+			const std::string root = layout.saveIsFolder ? Utils::FileSystem::combine(layout.saveDir, layout.saveStem) : layout.saveDir;
+			std::vector<EsText> files;
+			files.reserve(unit.saveFiles.size());
+			for (const auto& file : unit.saveFiles)
+				files.push_back(view(file));
 
-				members.push_back(std::make_pair(relative, file));
-			}
+			std::vector<std::pair<std::string, std::string>> members;
+			members.reserve(unit.saveFiles.size());
+			es_romm_save_members(view(root), { files.data(), files.size() }, &members, [](void* out, EsText name, EsText path)
+			    { static_cast<std::vector<std::pair<std::string, std::string>>*>(out)->emplace_back(text(name), text(path)); });
 			return members;
 		}
 
 		// RomM's hash of a zip: md5 of the "name:md5" lines of its files, sorted by name
 		static std::string zipContentHash(std::vector<std::pair<std::string, std::string>> members)
 		{
-			std::sort(members.begin(), members.end());
-			std::string lines;
-			for (auto& member : members)
-				lines += (lines.empty() ? "" : "\n") + member.first + ":" + md5OfFile(member.second);
-			return MD5(lines).hexdigest();
+			using Utils::RustText::view;
+			std::vector<EsText> names;
+			std::vector<EsText> paths;
+			names.reserve(members.size());
+			paths.reserve(members.size());
+			for (const auto& member : members)
+			{
+				names.push_back(view(member.first));
+				paths.push_back(view(member.second));
+			}
+			std::string hash;
+			es_romm_save_zip_hash({ names.data(), names.size() }, { paths.data(), paths.size() }, &hash, Utils::RustText::append);
+			return hash;
 		}
 	}   // namespace detail
 

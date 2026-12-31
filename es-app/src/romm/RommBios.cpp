@@ -19,8 +19,8 @@
 #include "es_rust.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/RustText.h"
+#include "utils/RustTexts.h"
 #include "utils/StringUtil.h"
-#include "utils/ZipFile.h"
 
 #include <cstdio>
 #include <cstring>
@@ -28,6 +28,24 @@
 
 namespace Romm
 {
+	namespace
+	{
+		std::vector<EsRommFirmwareRecord> firmwareRecords(const std::vector<FirmwareRecord>& firmware)
+		{
+			using Utils::RustText::view;
+			std::vector<EsRommFirmwareRecord> records;
+			records.reserve(firmware.size());
+			for (const auto& f : firmware)
+				records.push_back({ f.id, f.platformId, view(f.system), view(f.fileName), view(f.md5), f.size });
+			return records;
+		}
+
+		bool firmwareFileExists(EsText path) noexcept
+		{
+			return Utils::FileSystem::exists(Utils::RustText::text(path), false);
+		}
+	}   // namespace
+
 	std::string getFirmwareSnapshotPath(const std::string& baseUrl)
 	{
 		return getServerCacheDir(baseUrl) + "/firmware.xml";
@@ -35,13 +53,8 @@ namespace Romm
 
 	bool writeFirmwareSnapshot(const std::string& path, const std::vector<FirmwareRecord>& firmware)
 	{
-		using Utils::RustText::view;
-		std::vector<EsRommFirmwareRecord> records;
-		records.reserve(firmware.size());
-		for (const auto& f : firmware)
-			records.push_back({ f.id, f.platformId, view(f.system), view(f.fileName), view(f.md5), f.size });
-
-		return es_romm_firmware_write(view(path), records.data(), records.size());
+		const std::vector<EsRommFirmwareRecord> records = firmwareRecords(firmware);
+		return es_romm_firmware_write(Utils::RustText::view(path), records.data(), records.size());
 	}
 
 	bool readFirmwareSnapshot(const std::string& path, std::vector<FirmwareRecord>& firmware)
@@ -111,28 +124,23 @@ namespace Romm
 
 	std::vector<MissingBios> missingFirmwareForSystem(const std::string& system)
 	{
+		using Utils::RustText::text;
+		using Utils::RustText::view;
 		RommConfig config = RommConfig::load();
 		std::vector<FirmwareRecord> firmware;
 		readFirmwareSnapshot(getFirmwareSnapshotPath(config.baseUrl()), firmware);
 
+		const std::vector<EsRommFirmwareRecord> records = firmwareRecords(firmware);
+		const std::string bios = Paths::getBiosPath();
 		std::vector<MissingBios> missing;
-		for (auto& f : firmware)
-		{
-			if (!system.empty() && f.system != system)
-				continue;
-
-			std::string name = Utils::FileSystem::getFileName(f.fileName);
-			if (name.empty() || Utils::FileSystem::exists(Paths::getBiosPath() + "/" + name, false))
-				continue;
-
-			MissingBios m;
-			m.system = f.system;
-			m.path = "bios/" + name;
-			if (!f.md5.empty())
-				m.md5s.push_back(Utils::String::toLower(f.md5));
-			missing.push_back(m);
-		}
-
+		es_romm_bios_missing(records.data(), records.size(), view(system), view(bios), firmwareFileExists, &missing, [](void* out, const EsRommMissing* m)
+		    {
+			    auto& list = *static_cast<std::vector<MissingBios>*>(out);
+			    MissingBios item;
+			    item.system = text(m->system);
+			    item.path = text(m->path);
+			    item.md5s = Utils::RustText::texts(m->md5s);
+			    list.push_back(std::move(item)); });
 		return missing;
 	}
 
@@ -140,17 +148,9 @@ namespace Romm
 	// $XDG_DATA_HOME/emulationstation/bios, so strip that prefix and never escape it.
 	static std::string biosDestination(const std::string& path)
 	{
-		std::string relative = Utils::String::replace(path, "\\", "/");
-
-		if (Utils::String::startsWith(relative, "/userdata/bios/"))
-			relative = relative.substr(strlen("/userdata/bios/"));
-		else if (Utils::String::startsWith(relative, "bios/"))
-			relative = relative.substr(5);
-
-		if (relative.empty() || relative[0] == '/' || !Utils::Zip::ZipFile::staysInFolder(relative))
-			return "";
-
-		return Utils::FileSystem::getGenericPath(Paths::getBiosPath() + "/" + relative);
+		std::string out;
+		es_romm_bios_destination(Utils::RustText::view(path), Utils::RustText::view(Paths::getBiosPath()), &out, Utils::RustText::append);
+		return out;
 	}
 
 	static BiosDownloadResult downloadFirmware(const std::vector<FirmwareRecord>& firmware, bool onlyMissing,

@@ -8,7 +8,6 @@
 #include "utils/FileSystemUtil.h"
 #include "utils/RustTexts.h"
 #include "utils/StringUtil.h"
-#include "utils/md5.h"
 
 #include <fstream>
 #include <sstream>
@@ -40,11 +39,20 @@ namespace Romm
 
 	std::string LocalSaveUnit::fingerprint() const
 	{
-		std::string content = "save:" + saveHash;
-		for (auto& state : states)
-			content += "|" + state.first + ":" + state.second.hash;
-
-		return MD5(content).hexdigest();
+		std::vector<std::string> slots;
+		std::vector<std::string> hashes;
+		slots.reserve(states.size());
+		hashes.reserve(states.size());
+		for (const auto& state : states)
+		{
+			slots.push_back(state.first);
+			hashes.push_back(state.second.hash);
+		}
+		const auto slotViews = Utils::RustText::views(slots);
+		const auto hashViews = Utils::RustText::views(hashes);
+		std::string out;
+		es_romm_save_fingerprint(view(saveHash), { slotViews.data(), slotViews.size() }, { hashViews.data(), hashViews.size() }, &out, append);
+		return out;
 	}
 
 	SaveLayout RommSaveLayout::forGame(FileData* game)
