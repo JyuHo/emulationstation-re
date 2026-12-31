@@ -742,5 +742,4 @@ mod tests {
         assert_eq!(theme_open_state(false), State::Available);
         assert_eq!(theme_title(b"es_theme_dark"), b"es theme dark");
     }
-
 }
