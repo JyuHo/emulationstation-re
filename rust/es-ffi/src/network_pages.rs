@@ -266,3 +266,9 @@ pub unsafe extern "C" fn es_wifi_label(
     // SAFETY: guaranteed by the caller
     unsafe { sink(out, append)(&label) }
 }
+
+/// The place of the network to select, clamped to the entry that adds one.
+#[no_mangle]
+pub extern "C" fn es_wifi_selected_index(cursor: i32, slot_count: usize) -> usize {
+    pages::wifi_selected_index(cursor, slot_count)
+}

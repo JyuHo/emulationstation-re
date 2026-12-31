@@ -239,6 +239,220 @@ pub fn is_own_view(view: &[u8]) -> bool {
     own.iter().any(|name| name.as_bytes() == view)
 }
 
+/// Whether the page of the interface shows the theme configuration instead of the simple styles. A theme with subsets, or
+/// with a grid view, can be customized.
+pub fn shows_configuration(has_subsets: bool, has_grid_view: bool) -> bool {
+    has_subsets || has_grid_view
+}
+
+/// A view declared by the theme, with the name that the theme gives it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct View<'a> {
+    pub name: &'a [u8],
+    pub display_name: &'a [u8],
+}
+
+/// A choice of the style of the lists.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StyleChoice<'a> {
+    pub label: Shown<'a>,
+    pub value: &'a [u8],
+    pub is_chosen: bool,
+}
+
+/// The styles of the list of the simple interface page: automatic, then the views of the theme when there is a system, or
+/// the four styles of ES otherwise. The chosen one falls back to automatic when the theme does not have it.
+pub fn simple_styles<'a>(
+    views: &[View<'a>],
+    has_system: bool,
+    preference: &[u8],
+    preference_exists: bool,
+) -> Vec<StyleChoice<'a>> {
+    let selected: &[u8] = if preference_exists {
+        preference
+    } else {
+        b"automatic"
+    };
+    let mut styles = vec![StyleChoice {
+        label: Shown::from(tr("automatic")),
+        value: b"automatic",
+        is_chosen: selected == b"automatic",
+    }];
+    if has_system {
+        for view in views {
+            styles.push(StyleChoice {
+                label: Shown {
+                    text: view.display_name,
+                    is_translated: false,
+                },
+                value: view.name,
+                is_chosen: view.name == selected,
+            });
+        }
+    } else {
+        for (label, value) in [
+            (tr("basic"), b"basic".as_slice()),
+            (tr("detailed"), b"detailed"),
+            (tr("video"), b"video"),
+            (tr("grid"), b"grid"),
+        ] {
+            styles.push(StyleChoice {
+                label: Shown::from(label),
+                value,
+                is_chosen: value == selected,
+            });
+        }
+    }
+    styles
+}
+
+/// The styles of the theme configuration page, and whether its list is shown at all: only when the theme has more than one
+/// view. The own names of ES are translated, those of the theme are shown as they are. A preference that is not among the
+/// listed choices falls back to automatic.
+pub fn config_styles<'a>(
+    views: &[View<'a>],
+    has_system: bool,
+    preference: &[u8],
+    preference_exists: bool,
+) -> (Vec<StyleChoice<'a>>, bool) {
+    let show_style = !has_system || views.len() > 1;
+    let mut styles = vec![StyleChoice {
+        label: Shown::from(tr("automatic")),
+        value: b"automatic",
+        is_chosen: false,
+    }];
+    if has_system {
+        for view in views {
+            let label = if is_own_view(view.name) {
+                Shown {
+                    text: view.name,
+                    is_translated: true,
+                }
+            } else {
+                Shown {
+                    text: view.display_name,
+                    is_translated: false,
+                }
+            };
+            styles.push(StyleChoice {
+                label,
+                value: view.name,
+                is_chosen: false,
+            });
+        }
+    } else {
+        for (label, value) in [
+            (tr("basic"), b"basic".as_slice()),
+            (tr("detailed"), b"detailed"),
+        ] {
+            styles.push(StyleChoice {
+                label: Shown::from(label),
+                value,
+                is_chosen: false,
+            });
+        }
+    }
+    let wanted: &[u8] = if preference_exists {
+        preference
+    } else {
+        b"automatic"
+    };
+    let selected: &[u8] = if styles.iter().any(|style| style.value == wanted) {
+        wanted
+    } else {
+        b"automatic"
+    };
+    for style in &mut styles {
+        style.is_chosen = style.value == selected;
+    }
+    (styles, show_style)
+}
+
+/// The sizes that the options offer for the grid of the games.
+pub const GRID_SIZES: [&str; 50] = [
+    "automatic",
+    "1x1",
+    "1x2",
+    "1x3",
+    "1x4",
+    "1x5",
+    "1x6",
+    "1x7",
+    "2x1",
+    "2x2",
+    "2x3",
+    "2x4",
+    "2x5",
+    "2x6",
+    "2x7",
+    "3x1",
+    "3x2",
+    "3x3",
+    "3x4",
+    "3x5",
+    "3x6",
+    "3x7",
+    "4x1",
+    "4x2",
+    "4x3",
+    "4x4",
+    "4x5",
+    "4x6",
+    "4x7",
+    "5x1",
+    "5x2",
+    "5x3",
+    "5x4",
+    "5x5",
+    "5x6",
+    "5x7",
+    "6x1",
+    "6x2",
+    "6x3",
+    "6x4",
+    "6x5",
+    "6x6",
+    "6x7",
+    "7x1",
+    "7x2",
+    "7x3",
+    "7x4",
+    "7x5",
+    "7x6",
+    "7x7",
+];
+
+/// The sizes of the grid with the one of the override chosen. Without one, automatic is the choice; a size that is not in
+/// the list takes the first one, automatic.
+pub fn grid_size_choices(override_x: f32, override_y: f32) -> Vec<(&'static str, bool)> {
+    let x = override_x as i32;
+    let y = override_y as i32;
+    let wanted = format!("{x}x{y}");
+    let is_automatic = x == 0 && y == 0;
+    let mut sizes: Vec<(&'static str, bool)> = GRID_SIZES
+        .iter()
+        .map(|size| {
+            (
+                *size,
+                (is_automatic && *size == "automatic") || *size == wanted,
+            )
+        })
+        .collect();
+    if !sizes.iter().any(|(_, is_chosen)| *is_chosen) {
+        if let Some(first) = sizes.first_mut() {
+            first.1 = true;
+        }
+    }
+    sizes
+}
+
+/// The subsets in the order of the page: the ones that apply to some views come last, each group keeping its order.
+pub fn subset_order(has_applies_to: &[bool]) -> Vec<usize> {
+    let plain = (0..has_applies_to.len()).filter(|place| !has_applies_to[*place]);
+    let applied = (0..has_applies_to.len()).filter(|place| has_applies_to[*place]);
+    plain.chain(applied).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -326,5 +540,148 @@ mod tests {
         assert!(emptied.contains(&b"subset.a".to_vec()));
         assert!(emptied.contains(&b"snes.ShowFilenames".to_vec()));
         assert!(!emptied.contains(&b"Volume".to_vec()));
+    }
+}
+
+#[cfg(test)]
+mod style_tests {
+    use super::*;
+
+    fn rows(styles: &[StyleChoice]) -> Vec<(String, bool)> {
+        styles
+            .iter()
+            .map(|style| {
+                (
+                    String::from_utf8_lossy(style.value).into_owned(),
+                    style.is_chosen,
+                )
+            })
+            .collect()
+    }
+
+    #[test]
+    fn the_interface_page_offers_automatic_then_the_views() {
+        assert!(shows_configuration(true, false));
+        assert!(shows_configuration(false, true));
+        assert!(!shows_configuration(false, false));
+
+        let views = [
+            View {
+                name: b"custom",
+                display_name: b"My View",
+            },
+            View {
+                name: b"grid",
+                display_name: b"grid",
+            },
+        ];
+        let simple = simple_styles(&views, true, b"grid", true);
+        assert_eq!(
+            rows(&simple),
+            [
+                ("automatic".to_owned(), false),
+                ("custom".to_owned(), false),
+                ("grid".to_owned(), true),
+            ]
+        );
+        assert!(!simple[1].label.is_translated);
+        assert!(simple[0].label.is_translated);
+        assert_eq!(simple[0].label.text, b"automatic");
+
+        let unknown = simple_styles(&views, true, b"gone", false);
+        assert_eq!(unknown[0].value, b"automatic");
+        assert!(unknown[0].is_chosen);
+        // A view that exists in the theme but is not listed leaves no choice, as before selectFirstItem
+        let unlisted = simple_styles(&views, true, b"menu", true);
+        assert!(unlisted.iter().all(|style| !style.is_chosen));
+
+        let plain = simple_styles(&[], false, b"automatic", true);
+        assert_eq!(
+            rows(&plain),
+            [
+                ("automatic".to_owned(), true),
+                ("basic".to_owned(), false),
+                ("detailed".to_owned(), false),
+                ("video".to_owned(), false),
+                ("grid".to_owned(), false),
+            ]
+        );
+        assert!(plain[2].label.is_translated);
+        assert_eq!(plain[2].label.text, b"detailed");
+    }
+
+    #[test]
+    fn the_configuration_page_translates_own_views_and_falls_back_to_automatic() {
+        let views = [
+            View {
+                name: b"grid",
+                display_name: b"Grid",
+            },
+            View {
+                name: b"mine",
+                display_name: b"My View",
+            },
+        ];
+        let (styles, show_style) = config_styles(&views, true, b"mine", true);
+        assert!(show_style);
+        assert_eq!(
+            rows(&styles),
+            [
+                ("automatic".to_owned(), false),
+                ("grid".to_owned(), false),
+                ("mine".to_owned(), true),
+            ]
+        );
+        assert!(styles[1].label.is_translated);
+        assert_eq!(styles[1].label.text, b"grid");
+        assert!(!styles[2].label.is_translated);
+        assert_eq!(styles[2].label.text, b"My View");
+
+        // A preference that the theme has, but that the list does not show, takes automatic
+        let (unlisted, _) = config_styles(&views, true, b"menu", true);
+        assert_eq!(unlisted[0].value, b"automatic");
+        assert!(unlisted[0].is_chosen);
+        assert!(unlisted[1..].iter().all(|style| !style.is_chosen));
+
+        let (_, single_show_style) = config_styles(&views[..1], true, b"automatic", true);
+        assert!(!single_show_style);
+        let (fallback, _) = config_styles(&views, false, b"custom", true);
+        assert_eq!(
+            rows(&fallback),
+            [
+                ("automatic".to_owned(), true),
+                ("basic".to_owned(), false),
+                ("detailed".to_owned(), false),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_grid_size_not_in_the_list_takes_automatic() {
+        assert_eq!(GRID_SIZES.len(), 50);
+        let automatic = grid_size_choices(0.0, 0.0);
+        assert_eq!(automatic.len(), 50);
+        assert_eq!(automatic[0], ("automatic", true));
+        assert_eq!(automatic.iter().filter(|(_, chosen)| *chosen).count(), 1);
+        let chosen = grid_size_choices(5.0, 3.0);
+        assert!(chosen
+            .iter()
+            .any(|(size, is_chosen)| *size == "5x3" && *is_chosen));
+        assert!(!chosen[0].1);
+        // The old value was a text of the setting, turned into an integer vector: 5.9 is 5
+        let truncated = grid_size_choices(5.9, 3.9);
+        assert!(truncated
+            .iter()
+            .any(|(size, is_chosen)| *size == "5x3" && *is_chosen));
+        let unknown = grid_size_choices(9.0, 9.0);
+        assert_eq!(unknown[0], ("automatic", true));
+        assert_eq!(unknown.iter().filter(|(_, chosen)| *chosen).count(), 1);
+    }
+
+    #[test]
+    fn the_subsets_that_apply_to_a_view_go_last_and_keep_their_order() {
+        assert_eq!(subset_order(&[true, false, true, false]), [1, 3, 0, 2]);
+        assert_eq!(subset_order(&[]), Vec::<usize>::new());
+        assert_eq!(subset_order(&[true]), [0]);
     }
 }

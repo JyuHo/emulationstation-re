@@ -1,8 +1,12 @@
 //! The page that customizes a theme, or the list of the games of one system.
 
+use crate::list::List;
 use crate::settings_page::Label;
 use crate::text::{sink, Append, Text, Texts};
-use es_utils::theme_page::{grid_setting, is_own_view, kept_choice, reset, Common, LIST_OPTIONS};
+use es_utils::theme_page::{
+    self as page, grid_setting, is_own_view, kept_choice, reset, Common, Shown, View as ThemeView,
+    LIST_OPTIONS,
+};
 use std::ffi::c_void;
 
 #[repr(C)]
@@ -123,4 +127,133 @@ pub unsafe extern "C" fn es_theme_reset(
 pub unsafe extern "C" fn es_theme_is_own_view(view: Text) -> bool {
     // SAFETY: guaranteed by the caller
     is_own_view(unsafe { view.get() })
+}
+
+/// A view declared by the theme.
+#[repr(C)]
+pub struct View {
+    name: Text,
+    display_name: Text,
+}
+
+fn views(views: &[View]) -> Vec<ThemeView<'_>> {
+    views
+        .iter()
+        .map(|view| {
+            // SAFETY: guaranteed by the caller
+            let (name, display_name) = unsafe { (view.name.get(), view.display_name.get()) };
+            ThemeView { name, display_name }
+        })
+        .collect()
+}
+
+type AddStyle =
+    unsafe extern "C" fn(context: *mut c_void, label: &Label, value: Text, is_chosen: bool);
+
+/// Whether the page of the interface shows the theme configuration instead of the simple list styles.
+///
+/// # Safety
+/// The function and its context are valid.
+#[no_mangle]
+pub extern "C" fn es_theme_shows_configuration(has_subsets: bool, has_grid_view: bool) -> bool {
+    page::shows_configuration(has_subsets, has_grid_view)
+}
+
+/// Gives the styles of the list of the interface page.
+///
+/// # Safety
+/// The texts and views are valid, and `add` accepts `context`.
+#[no_mangle]
+pub unsafe extern "C" fn es_theme_simple_styles(
+    views_list: List<View>,
+    has_system: bool,
+    preference: Text,
+    preference_exists: bool,
+    context: *mut c_void,
+    add: AddStyle,
+) {
+    // SAFETY: guaranteed by the caller
+    let views = views(unsafe { views_list.get() });
+    // SAFETY: guaranteed by the caller
+    let preference = unsafe { preference.get() };
+    for style in page::simple_styles(&views, has_system, preference, preference_exists) {
+        let label = Label::from(style.label);
+        // SAFETY: guaranteed by the caller
+        unsafe { add(context, &label, style.value.into(), style.is_chosen) };
+    }
+}
+
+/// Gives the styles of the theme configuration page. True if the list of styles is shown.
+///
+/// # Safety
+/// The texts and views are valid, and `add` accepts `context`.
+#[no_mangle]
+pub unsafe extern "C" fn es_theme_config_styles(
+    views_list: List<View>,
+    has_system: bool,
+    preference: Text,
+    preference_exists: bool,
+    context: *mut c_void,
+    add: AddStyle,
+) -> bool {
+    // SAFETY: guaranteed by the caller
+    let views = views(unsafe { views_list.get() });
+    // SAFETY: guaranteed by the caller
+    let preference = unsafe { preference.get() };
+    let (styles, show_style) =
+        page::config_styles(&views, has_system, preference, preference_exists);
+    for style in styles {
+        let label = Label::from(style.label);
+        // SAFETY: guaranteed by the caller
+        unsafe { add(context, &label, style.value.into(), style.is_chosen) };
+    }
+    show_style
+}
+
+/// Gives the sizes of the grid, with the one of the override chosen.
+///
+/// # Safety
+/// `add` accepts `context`.
+#[no_mangle]
+pub unsafe extern "C" fn es_theme_grid_size_choices(
+    override_x: f32,
+    override_y: f32,
+    context: *mut c_void,
+    add: AddStyle,
+) {
+    for (size, is_chosen) in page::grid_size_choices(override_x, override_y) {
+        let label = Label::from(Shown {
+            text: size.as_bytes(),
+            is_translated: true,
+        });
+        // SAFETY: guaranteed by the caller
+        unsafe { add(context, &label, size.as_bytes().into(), is_chosen) };
+    }
+}
+
+/// Gives the subsets in the order of the page: the ones that apply to some views come last.
+///
+/// # Safety
+/// `has_applies` has `count` values, and `add` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_theme_subset_order(
+    has_applies: *const u8,
+    count: usize,
+    out: *mut c_void,
+    add: unsafe extern "C" fn(*mut c_void, usize),
+) {
+    let applies = if count == 0 {
+        Vec::new()
+    } else {
+        // SAFETY: guaranteed by the caller
+        let values = unsafe { std::slice::from_raw_parts(has_applies, count) };
+        values
+            .iter()
+            .map(|value| *value != 0)
+            .collect::<Vec<bool>>()
+    };
+    for place in page::subset_order(&applies) {
+        // SAFETY: guaranteed by the caller
+        unsafe { add(out, place) };
+    }
 }

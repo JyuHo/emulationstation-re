@@ -32,6 +32,27 @@ extern "C"
 	void es_theme_grid_setting(EsText size, void* out, EsAppend append);   // "5x3" is kept as "5 3"
 	void es_theme_reset(EsTexts settings, EsTexts systems, void (*empty)(EsText name));   // gives the settings to empty
 	bool es_theme_is_own_view(EsText view);   // ES translates its name
+
+	// The interface page shows the theme configuration when the theme has subsets or a grid view
+	bool es_theme_shows_configuration(bool hasSubsets, bool hasGridView);
+	struct EsThemeStyleView
+	{
+		EsText name;
+		EsText displayName;
+	};
+	struct EsThemeStyleViews
+	{
+		const EsThemeStyleView* items;
+		size_t count;
+	};
+	// The styles of the list of the interface page: automatic, then the views of the theme or ES's four styles
+	void es_theme_simple_styles(EsThemeStyleViews views, bool hasSystem, EsText preference, bool preferenceExists, void* context, void (*add)(void* context, const EsRowLabel* label, EsText value, bool isChosen));
+	// The same for the theme configuration page. Returns whether the list of styles is shown
+	bool es_theme_config_styles(EsThemeStyleViews views, bool hasSystem, EsText preference, bool preferenceExists, void* context, void (*add)(void* context, const EsRowLabel* label, EsText value, bool isChosen));
+	// The sizes of the grid, with the one of the override chosen
+	void es_theme_grid_size_choices(float overrideX, float overrideY, void* context, void (*add)(void* context, const EsRowLabel* label, EsText value, bool isChosen));
+	// The subsets in the order of the page: the ones that apply to some views come last. Gives their places
+	void es_theme_subset_order(const uint8_t* hasApplies, size_t count, void* out, void (*add)(void* out, size_t place));
 }
 
 #endif   // ES_RUST_THEME_PAGE_H

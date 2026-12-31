@@ -32,6 +32,20 @@ pub fn order(names: &[&[u8]]) -> Vec<usize> {
     places
 }
 
+/// The name of the song without its extension: the file name of the path, without what follows its last dot.
+pub fn song_name(path: &[u8]) -> &[u8] {
+    let name = crate::path::file_name(path);
+    match name.iter().rposition(|byte| *byte == b'.') {
+        Some(dot) => &name[..dot],
+        None => name,
+    }
+}
+
+/// Whether a song is in the favorites, from the paths of its lines.
+pub fn has_song<'a>(paths: impl Iterator<Item = &'a [u8]>, path: &[u8]) -> bool {
+    paths.into_iter().any(|other| other == path)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -60,5 +74,26 @@ mod tests {
     fn capital_letters_do_not_count() {
         let names: [&[u8]; 4] = [b"beta", b"Alpha", b"Gamma", b"alpha"];
         assert_eq!(order(&names), [1, 3, 0, 2]);
+    }
+}
+
+#[cfg(test)]
+mod name_tests {
+    use super::*;
+
+    #[test]
+    fn the_name_of_a_song_loses_only_its_last_extension() {
+        assert_eq!(song_name(b"/music/a.b.mp3"), b"a.b");
+        assert_eq!(song_name(b"/music/noext"), b"noext");
+        assert_eq!(song_name(b"/music/.mp3"), b"");
+        assert_eq!(song_name(b""), b"");
+    }
+
+    #[test]
+    fn a_song_is_found_by_its_path() {
+        let paths = [b"/a.mp3".as_slice(), b"/b.mp3"];
+        assert!(has_song(paths.iter().copied(), b"/a.mp3"));
+        assert!(!has_song(paths.iter().copied(), b"/c.mp3"));
+        assert!(!has_song(std::iter::empty(), b"/a.mp3"));
     }
 }

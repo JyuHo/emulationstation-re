@@ -61,3 +61,25 @@ pub unsafe extern "C" fn es_songs_order(
         unsafe { add(context, place) };
     }
 }
+
+/// The name of a song without its extension.
+///
+/// # Safety
+/// The text is valid, and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_song_name(path: Text, out: *mut c_void, append: Append) {
+    // SAFETY: guaranteed by the caller
+    let (path, mut out) = unsafe { (path.get(), sink(out, append)) };
+    out(songs::song_name(path));
+}
+
+/// Whether a song is among the given paths.
+///
+/// # Safety
+/// The texts are valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_favorite_has(paths: Texts, path: Text) -> bool {
+    // SAFETY: guaranteed by the caller
+    let (paths, path) = unsafe { (paths.get(), path.get()) };
+    songs::has_song(paths.into_iter(), path)
+}

@@ -1,6 +1,8 @@
 #include "WifiSlots.h"
 #include "guis/GuiMenuInternal.h"
 
+#include "es_rust_network_pages.h"
+
 using namespace GuiMenuInternal;
 
 // Wi-Fi network list and per-network editor.
@@ -26,7 +28,7 @@ void GuiMenuPages::openWifiNetworks(int cursorIndex)
 
 	const std::string connectedSsid = ApiSystem::getInstance()->getConnectedWifiSsid();
 	const auto slots = WifiSlots::all();
-	const int selectedIndex = std::max(0, std::min(cursorIndex, static_cast<int>(slots.size())));
+	const int selectedIndex = static_cast<int>(es_wifi_selected_index(cursorIndex, slots.size()));
 
 	int index = 0;
 	for (const auto& slot : slots)

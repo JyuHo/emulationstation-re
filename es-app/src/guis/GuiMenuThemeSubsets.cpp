@@ -22,22 +22,26 @@ void GuiMenuPages::addThemeSubsetOptions(ThemeConfigurationContext& context)
 
 	std::map<std::string, ThemeConfigOption> options;
 
-	auto subsetNames = theme->getSubSetNames(viewName);
+	const auto subsetNames = theme->getSubSetNames(viewName);
 
-	// push appliesTo at end of list
-	std::stable_sort(subsetNames.begin(), subsetNames.end(), [themeSubSets](const std::string& a, const std::string& b) -> bool
-	    {
-		auto sa = ThemeData::getSubSet(themeSubSets, a);
-		auto sb = ThemeData::getSubSet(themeSubSets, b);
-
-		bool aHasApplies = sa.size() > 0 && !sa.cbegin()->appliesTo.empty();
-		bool bHasApplies = sb.size() > 0 && !sb.cbegin()->appliesTo.empty();
-
-		return aHasApplies < bHasApplies; });
+	// The subsets with appliesTo come last
+	std::vector<uint8_t> hasApplies(subsetNames.size(), 0);
+	for (size_t i = 0; i < subsetNames.size(); ++i)
+	{
+		const auto sets = ThemeData::getSubSet(themeSubSets, subsetNames[i]);
+		hasApplies[i] = !sets.empty() && !sets.cbegin()->appliesTo.empty();
+	}
+	std::vector<size_t> order;
+	es_theme_subset_order(hasApplies.data(), hasApplies.size(), &order, [](void* out, size_t place)
+	    { static_cast<std::vector<size_t>*>(out)->push_back(place); });
+	std::vector<std::string> ordered;
+	ordered.reserve(subsetNames.size());
+	for (size_t place : order)
+		ordered.push_back(subsetNames[place]);
 
 	bool hasThemeOptionGroup = false;
 	bool hasApplyToGroup = false;
-	for (const std::string& subset : subsetNames)   // theme->getSubSetNames(viewName)
+	for (const std::string& subset : ordered)
 	{
 		const EsText choice = Utils::RustText::view(subset);
 		std::string settingName;

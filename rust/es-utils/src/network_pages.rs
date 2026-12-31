@@ -124,9 +124,24 @@ pub fn wifi_label(ssid: &[u8], connected: &[u8], connected_label: &[u8]) -> Vec<
     }
 }
 
+/// The place of the network to select in the list, with the entry that adds one after the last. It is clamped to that
+/// last place.
+pub fn wifi_selected_index(cursor: i32, slot_count: usize) -> usize {
+    usize::try_from(cursor).unwrap_or(0).min(slot_count)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_wifi_cursor_is_kept_inside_the_list_and_its_add_entry() {
+        assert_eq!(wifi_selected_index(-3, 2), 0);
+        assert_eq!(wifi_selected_index(1, 2), 1);
+        assert_eq!(wifi_selected_index(2, 2), 2);
+        assert_eq!(wifi_selected_index(9, 2), 2);
+        assert_eq!(wifi_selected_index(4, 0), 0);
+    }
 
     #[test]
     fn the_networks_are_in_the_order_of_their_numbers() {

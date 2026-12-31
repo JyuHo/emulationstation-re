@@ -1,5 +1,8 @@
 #include "guis/GuiMenuInternal.h"
 
+#include "es_rust_choices.h"
+#include "utils/RustText.h"
+
 // Small entry points of the main menu that only forward to another screen.
 //
 // Rows are created in display order. Each save callback writes the value it owns, so a page
@@ -94,7 +97,7 @@ class ExitKidModeMsgBox : public GuiSettings
 
 void GuiMenuPages::exitKidMode()
 {
-	if (Settings::getInstance()->getString("UIMode") == "Basic")
+	if (es_exit_kid_mode_direct(Utils::RustText::view(Settings::getInstance()->getString("UIMode"))))
 		Settings::getInstance()->setString("UIMode", "Full");
 	else
 		mWindow->pushGui(new ExitKidModeMsgBox(mWindow, _("UNLOCK USER INTERFACE MODE"), _("ENTER THE CODE NOW TO UNLOCK")));
