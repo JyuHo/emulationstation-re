@@ -2318,6 +2318,25 @@ extern "C"
 	EsLight es_led_light(EsText path);
 	bool es_led_read(EsText text, int32_t (*color)[3]);   // red, green and blue. False if it is not a color
 	void es_led_write(const int32_t (*color)[3], EsText channels, void* out, EsAppend append);
+
+	// The names of the genres in the language of ES (GameGenre)
+	uint32_t es_genre_locale(EsText language);   // 0: English, 1: French, 2: Portuguese, 3: German, 4: Spanish, 5: Japanese
+	size_t es_genre_pick(uint32_t locale, EsTexts names);   // English, French, German, Spanish, Portuguese and Japanese
+
+	// The settings that each system can have in its own way (SystemDataSettings)
+	bool es_system_bool_setting(bool global, EsText scoped);
+	bool es_system_show_filenames(bool global, EsText scoped);
+	void es_system_folder_view_mode(EsText global, EsText scoped, bool isBundle, bool isWindowsInstallers, void* out, EsAppend append);
+	bool es_system_show_favorites_icon(EsText name);
+	bool es_system_cheevos_icon_applies(EsText name, bool globalCheevos);
+	bool es_system_show_cheevos_icon(bool isCollection, bool isSupported);
+	int32_t es_system_choice_setting(EsText global, EsText scoped);
+
+	// Flags of a game from its metadata (FileDataFlags)
+	bool es_game_is_favorite(EsText value);
+	bool es_game_is_hidden(EsText value);
+	bool es_game_is_kid_game(EsText value);
+	bool es_game_has_cheevos(EsText id);
 }
 
 #endif   // ES_RUST_H

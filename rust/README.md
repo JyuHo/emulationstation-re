@@ -258,6 +258,9 @@ It needs SDL3 and SDL3_image with their headers, and an OpenGL driver. The CI do
 | Playlists of pictures and videos | the directives, paths and timing of `M3uPlaylist`, and the frames of `AnimatedGifPlaylist` (`playlist.rs`) | An empty playlist no longer builds a random range over no entry, and `#EXT-X-TARGETDURATION` seconds are kept as milliseconds |
 | Languages of the system settings | their order, labels and the aliases of their codes (`menu_choices.rs`) | None |
 | Rules of the saved states | the folder and the active emulator of a layout (`SaveStateConfig`), the kind of game key, the layout used for the automatic state (`SaveStateRepository`), and the emulator and core of a state (`SaveStateSelection`) (`state_config.rs`) | None |
+| Settings of a system | the scoped booleans and choices, the display of file names, folders, favorites, tags, flags and RetroAchievements icons (`SystemDataSettings`, `system_settings.rs`) | None |
+| Flags of a game | favorites, hidden, kid games and cheevos identifiers, read from the metadata texts (`FileDataFlags`, `game_flags.rs`) | None |
+| Names of the genres in the language of ES | `GameGenre::getLocalizedName`, from the language and the six names of a genre (`genre.rs`) | None |
 
 `format` (C's `printf`), `join` and the other one-line functions of `Utils::String` stay in C++ until their callers move:
 calling Rust for them would only add work. The time zone (`localtime`, `mktime`) and the translated texts of
