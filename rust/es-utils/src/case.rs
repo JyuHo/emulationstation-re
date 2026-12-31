@@ -39,6 +39,14 @@ pub fn make_upper(text: &mut [u8]) -> usize {
     convert(text, u8::to_ascii_uppercase, upper_code)
 }
 
+/// A copy in uppercase
+pub fn upper(text: &[u8]) -> Vec<u8> {
+    let mut text = text.to_vec();
+    let length = make_upper(&mut text);
+    text.truncate(length);
+    text
+}
+
 fn convert(text: &mut [u8], ascii: impl Fn(&u8) -> u8, code: impl Fn(u32) -> u32) -> usize {
     let (mut read, mut write) = (0, 0);
     while read < text.len() {

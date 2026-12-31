@@ -8,29 +8,10 @@
 #include <cstdlib>
 #include <stdexcept>
 
-#include "utils/FileSystemUtil.h"
-#include "utils/MathExprInternal.h"
+#include "utils/MathExpr.h"
 
 namespace Utils
 {
-	std::string addStringQuotes(const std::string& value)
-	{
-		return value.size() > 1 && value[0] == '"' && value[value.size() - 1] == '"' ? value : "\"" + value + "\"";
-	}
-	std::string removeStringQuotes(const std::string& value)
-	{
-		return value.size() > 1 && value[0] == '"' && value[value.size() - 1] == '"' ? value.substr(1, value.size() - 2) : value;
-	}
-
-	std::string firstFile(const Args& args)
-	{
-		for (auto arg : args)
-			if (Utils::FileSystem::exists(removeStringQuotes(arg)))
-				return arg;
-
-		return addStringQuotes("");
-	}
-
 	double MathExpr::Value::toNumber()
 	{
 		if (isToken())

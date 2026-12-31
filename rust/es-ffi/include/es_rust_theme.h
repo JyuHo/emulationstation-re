@@ -28,6 +28,25 @@ extern "C"
 	// Gives the text of the value through append. If the expression is wrong, returns false and gives the reason
 	bool es_expression_evaluate(EsText text, bool asColor, const EsExpressionHost* host, EsValue* value, void* out, EsAppend append);
 
+	// What the functions of the expressions ask of C++. These functions must not throw
+	struct EsExpressionMethodHost
+	{
+		bool (*exists)(EsText path);
+		bool (*isDirectory)(EsText path);
+		uint64_t (*fileSize)(EsText path);
+		void (*sizeText)(uint64_t size, bool mega, void* out, EsAppend append);
+		void (*translate)(EsText text, void* out, EsAppend append);
+		int64_t (*parseTime)(EsText text, EsText format);
+		void (*formatTime)(int64_t time, EsText format, void* out, EsAppend append);
+		void (*elapsedSince)(int64_t time, void* out, EsAppend append);
+		void (*systemDateFormat)(void* out, EsAppend append);
+		void (*secondsToString)(int64_t seconds, bool asTime, void* out, EsAppend append);
+		void (*formatFloat)(float value, void* out, EsAppend append);
+		bool clockMode12;
+	};
+	// False if there is no such function. Texts are in quotes, in the arguments and in the result
+	bool es_expression_call_method(EsText name, const EsText* arguments, size_t count, const EsExpressionMethodHost* host, void* out, EsAppend append);
+
 	bool es_color_is_valid(EsText text);
 	bool es_color_parse(EsText text, uint32_t* color);   // 0xRRGGBBAA. False if the length of the text is wrong
 	uint32_t es_color_mix(uint32_t first, uint32_t second, float percent);   // 0: the first one, 1: the second one

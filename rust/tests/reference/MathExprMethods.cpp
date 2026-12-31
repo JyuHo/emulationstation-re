@@ -31,7 +31,7 @@ namespace Reference
 	// NOLINTNEXTLINE(bugprone-throwing-static-initialization): fixed built-in method table
 	std::map<MethodSignature, std::function<std::string(const Args&)>> _methods = {
 	// method call
-#include "utils/MathExprMethods.inc"   // method call
+#include "MathExprMethods.inc"   // method call
 	};
 
 	std::string MathExpr::evaluateMethods(const std::string& expr, ValueMap* vars)   // method call
