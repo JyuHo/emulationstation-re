@@ -57,7 +57,9 @@ namespace Romm
 	// from the previous snapshots. Written through a temporary file, so a crash leaves the old one.
 	bool writeState(const std::string& path, const SyncState& state)
 	{
-		return es_romm_sync_state_write(view(path), view(state.server), view(state.mapping), state.watermark, state.games, view(state.lastSync), state.format);
+		std::string json;
+		es_romm_sync_state_json(view(state.server), view(state.mapping), state.watermark, state.games, view(state.lastSync), state.format, &json, append);
+		return writeFileAtomic(path, json);
 	}
 
 }   // namespace Romm

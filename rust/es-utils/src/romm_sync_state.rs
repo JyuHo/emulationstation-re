@@ -2,8 +2,6 @@
 //! an incremental synchronization can start from the previous snapshots.
 
 use crate::json::{Json, Value};
-use crate::replace::{replace, Kind};
-use std::path::Path;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct State {
@@ -32,11 +30,6 @@ pub fn state_json(state: &State) -> Vec<u8> {
     json.to_text(0, Some(4))
 }
 
-/// Writes `state.json`; the old file stays whole until the new one is complete.
-pub fn write_state(path: &Path, state: &State) -> bool {
-    replace(path, &state_json(state), Kind::Usual).is_ok()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -60,20 +53,5 @@ mod tests {
         assert_eq!(text, expected);
         let json = Json::parse(text.as_bytes()).unwrap();
         assert_eq!(json.to_text(0, Some(4)), text.as_bytes());
-    }
-
-    #[test]
-    fn writes_and_replaces_the_file() {
-        let folder = std::env::temp_dir().join(format!("es-sync-state-{}", std::process::id()));
-        std::fs::create_dir_all(&folder).unwrap();
-        let path = folder.join("state.json");
-        assert!(write_state(&path, &state()));
-        assert_eq!(std::fs::read(&path).unwrap(), state_json(&state()));
-        let mut other = state();
-        other.games = 3;
-        assert!(write_state(&path, &other));
-        assert_eq!(std::fs::read(&path).unwrap(), state_json(&other));
-        assert!(!write_state(&folder, &state()));
-        std::fs::remove_dir_all(&folder).unwrap();
     }
 }

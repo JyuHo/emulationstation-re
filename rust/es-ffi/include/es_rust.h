@@ -1762,7 +1762,7 @@ extern "C"
 	EsRommStep es_romm_sync_step(EsText action, EsText slot, uint8_t policy, bool isHere, bool hasPlace);
 
 	// The state of the last library synchronization (state.json)
-	bool es_romm_sync_state_write(EsText file, EsText server, EsText mapping, int64_t watermark, int32_t games, EsText lastSync, int32_t format);
+	void es_romm_sync_state_json(EsText server, EsText mapping, int64_t watermark, int32_t games, EsText lastSync, int32_t format, void* out, EsAppend append);
 
 	// The collections of the server. The texts and the list are only valid during the call
 	struct EsRommCollection
