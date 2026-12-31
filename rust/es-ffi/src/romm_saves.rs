@@ -7,6 +7,7 @@ use es_utils::romm_bios::{self, Firmware, Missing};
 use es_utils::romm_saves::{self, Save};
 use es_utils::romm_sessions::{self, Session};
 use std::ffi::{c_void, OsStr};
+use std::path::Path;
 
 fn views<T: AsRef<[u8]>>(texts: &[T]) -> Vec<Text> {
     texts.iter().map(|text| text.as_ref().into()).collect()
@@ -41,6 +42,86 @@ pub unsafe extern "C" fn es_romm_bios_report(
         // SAFETY: guaranteed by the caller; `add` copies the texts
         unsafe { add(out, &data) }
     }
+}
+
+/// A BIOS file of the snapshot in the cache of a server
+#[repr(C)]
+pub struct FirmwareRecordData {
+    id: i32,
+    platform_id: i32,
+    system: Text,
+    file_name: Text,
+    md5: Text,
+    size: i64,
+}
+
+/// Writes `firmware.xml`.
+///
+/// # Safety
+/// The path is valid, `firmware` has `count` records, and their texts are valid.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_firmware_write(
+    file: Text,
+    firmware: *const FirmwareRecordData,
+    count: usize,
+) -> bool {
+    // SAFETY: guaranteed by the caller
+    let path = unsafe { file.get() };
+    let firmware = if count == 0 {
+        &[]
+    } else {
+        // SAFETY: guaranteed by the caller
+        unsafe { std::slice::from_raw_parts(firmware, count) }
+    };
+    let records: Vec<romm_bios::Record> = firmware
+        .iter()
+        .map(|record| romm_bios::Record {
+            id: record.id,
+            platform_id: record.platform_id,
+            // SAFETY: guaranteed by the caller
+            system: unsafe { record.system.get() }.to_vec(),
+            // SAFETY: guaranteed by the caller
+            file_name: unsafe { record.file_name.get() }.to_vec(),
+            // SAFETY: guaranteed by the caller
+            md5: unsafe { record.md5.get() }.to_vec(),
+            size: record.size,
+        })
+        .collect();
+    let is_saved = romm_bios::write_snapshot(Path::new(OsStr::from_bytes(path)), &records);
+    if is_saved {
+        crate::disk::forget(path);
+    }
+    is_saved
+}
+
+/// Reads `firmware.xml` and gives each record to `add`.
+///
+/// # Safety
+/// The path is valid, and `add` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_firmware_read(
+    file: Text,
+    out: *mut c_void,
+    add: unsafe extern "C" fn(out: *mut c_void, firmware: &FirmwareRecordData),
+) -> bool {
+    // SAFETY: guaranteed by the caller
+    let path = unsafe { file.get() };
+    let Some(firmware) = romm_bios::read_snapshot_file(Path::new(OsStr::from_bytes(path))) else {
+        return false;
+    };
+    for record in firmware {
+        let data = FirmwareRecordData {
+            id: record.id,
+            platform_id: record.platform_id,
+            system: record.system.as_slice().into(),
+            file_name: record.file_name.as_slice().into(),
+            md5: record.md5.as_slice().into(),
+            size: record.size,
+        };
+        // SAFETY: guaranteed by the caller; `add` copies the texts
+        unsafe { add(out, &data) }
+    }
+    true
 }
 
 /// A BIOS file of the server

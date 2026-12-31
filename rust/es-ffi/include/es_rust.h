@@ -1496,8 +1496,21 @@ extern "C"
 		size_t count;
 	};
 
+	// A BIOS file of the snapshot kept in the cache of a server (firmware.xml)
+	struct EsRommFirmwareRecord
+	{
+		int32_t id;
+		int32_t platformId;
+		EsText system;
+		EsText fileName;
+		EsText md5;
+		int64_t size;
+	};
+
 	void es_romm_bios_report(EsTexts lines, void* out, void (*add)(void* out, const EsRommMissing* missing));
 	size_t es_romm_bios_find(const EsRommMissing* missing, EsRommFirmwares firmware);   // the count if there is none
+	bool es_romm_firmware_write(EsText file, const EsRommFirmwareRecord* firmware, size_t count);
+	bool es_romm_firmware_read(EsText file, void* out, void (*add)(void* out, const EsRommFirmwareRecord* firmware));
 
 	// The saves of the games. The texts are only valid during the call
 	struct EsRommSaveRule
