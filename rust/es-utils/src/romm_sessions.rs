@@ -64,6 +64,16 @@ pub fn request(sessions: &[Session]) -> String {
     format!(r#"{{"sessions":[{}]}}"#, sessions.join(","))
 }
 
+/// The sessions that were not handled, in their order. A handled session matches a whole line (game and
+/// both times), so a later session of the same game is kept.
+pub fn remaining(sessions: &[Session], handled: &[Session]) -> Vec<Session> {
+    sessions
+        .iter()
+        .copied()
+        .filter(|session| !handled.contains(session))
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -89,5 +99,27 @@ mod tests {
             r#"{"sessions":[{"rom_id":5,"start_time":"2026-07-01T10:00:00Z","end_time":"2026-07-01T10:01:01Z","duration_ms":61000}]}"#
         );
         assert_eq!(request(&[]), r#"{"sessions":[]}"#);
+    }
+
+    #[test]
+    fn handled_sessions_are_removed() {
+        let a = Session {
+            game: 1,
+            start: 10,
+            end: 20,
+        };
+        let b = Session {
+            game: 1,
+            start: 20,
+            end: 30,
+        };
+        let c = Session {
+            game: 2,
+            start: 10,
+            end: 20,
+        };
+        assert_eq!(remaining(&[a, b, c], &[a]), [b, c]);
+        assert_eq!(remaining(&[a, b], &[]), [a, b]);
+        assert!(remaining(&[], &[a]).is_empty());
     }
 }

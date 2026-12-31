@@ -483,3 +483,38 @@ pub unsafe extern "C" fn es_romm_sessions_write(
     };
     out(text.as_bytes());
 }
+
+/// Gives the sessions that were not handled, in their order.
+///
+/// # Safety
+/// The lists are valid and `add` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_sessions_remaining(
+    sessions: List<Session>,
+    handled: List<Session>,
+    out: *mut c_void,
+    add: unsafe extern "C" fn(out: *mut c_void, session: &Session),
+) {
+    // SAFETY: guaranteed by the caller
+    let (sessions, handled) = unsafe { (sessions.get(), handled.get()) };
+    for session in romm_sessions::remaining(sessions, handled) {
+        // SAFETY: guaranteed by the caller; `add` copies the session
+        unsafe { add(out, &session) };
+    }
+}
+
+/// Gives the JSON that closes a save synchronization session.
+///
+/// # Safety
+/// `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_save_session_complete(
+    completed: i32,
+    failed: i32,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let mut out = unsafe { sink(out, append) };
+    out(&romm_saves::session_complete_body(completed, failed));
+}

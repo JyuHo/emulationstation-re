@@ -1071,6 +1071,7 @@ extern "C"
 	// Each entry is given to add, which copies it
 	void es_romm_playlist_entries(EsText text, EsText folder, EsText ownPlaylist, void* out, void (*add)(void* out, EsText entry));
 	void es_romm_playlist_text(EsTexts entries, void* out, EsAppend append);
+	void es_romm_media_suffix_name(EsText target, EsText suffix, EsText extension, void* out, EsAppend append);
 
 	// A game of the server as ES keeps it: Romm::CatalogRecord says more
 	struct EsRommPart
@@ -1876,6 +1877,8 @@ extern "C"
 
 	void es_romm_sessions_read(EsText text, void* out, void (*add)(void* out, const EsRommSession* session));
 	void es_romm_sessions_write(EsRommSessions sessions, bool asRequest, void* out, EsAppend append);
+	void es_romm_sessions_remaining(EsRommSessions sessions, EsRommSessions handled, void* out, void (*add)(void* out, const EsRommSession* session));
+	void es_romm_save_session_complete(int32_t completed, int32_t failed, void* out, EsAppend append);
 
 	// The synchronization of the saves
 	struct EsRommLocalSave

@@ -116,6 +116,36 @@ pub unsafe extern "C" fn es_romm_pairing_request(
     }));
 }
 
+/// The request that asks the state of a device pairing.
+///
+/// # Safety
+/// The text is valid and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_device_token_request(
+    device_code: Text,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let (device_code, mut out) = unsafe { (device_code.get(), sink(out, append)) };
+    out(&client::device_token_request(device_code));
+}
+
+/// The request that exchanges a pairing code.
+///
+/// # Safety
+/// The text is valid and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_code_exchange_request(
+    code: Text,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let (code, mut out) = unsafe { (code.get(), sink(out, append)) };
+    out(&client::code_exchange_request(code));
+}
+
 #[repr(C)]
 pub struct Invitation {
     device_code: Text,

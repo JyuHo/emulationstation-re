@@ -142,25 +142,15 @@ namespace Romm
 
 		// Remove what was handled; keep what was queued meanwhile
 		std::unique_lock<std::mutex> lock(sQueueMutex);
-		std::vector<Session> current = readQueue();
+		const std::vector<Session> current = readQueue();
+		std::vector<Session> handled;
+		handled.reserve(done.size());
+		for (auto i : done)
+			handled.push_back(queue[i]);
+
 		std::vector<Session> remaining;
-
-		for (auto& s : current)
-		{
-			bool handled = false;
-			for (auto i : done)
-			{
-				const Session& d = queue[i];
-				if (d.game == s.game && d.start == s.start && d.end == s.end)
-				{
-					handled = true;
-					break;
-				}
-			}
-
-			if (!handled)
-				remaining.push_back(s);
-		}
+		es_romm_sessions_remaining({ current.data(), current.size() }, { handled.data(), handled.size() }, &remaining, [](void* out, const Session* session)
+		    { static_cast<std::vector<Session>*>(out)->push_back(*session); });
 
 		writeQueue(remaining);
 	}

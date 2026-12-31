@@ -123,6 +123,15 @@ pub fn playlist_text(entries: &[&[u8]]) -> Vec<u8> {
     text
 }
 
+/// The target of a media with its own name (`<name>-<suffix><ext>`) instead of the scraper's one.
+pub fn media_suffix_name(target: &[u8], suffix: &[u8], extension: &[u8]) -> Vec<u8> {
+    let stem = &target[..target.len().saturating_sub(extension.len())];
+    match stem.iter().rposition(|byte| *byte == b'-') {
+        Some(dash) => [&stem[..dash], b"-", suffix, extension].concat(),
+        None => target.to_vec(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -184,5 +193,15 @@ mod tests {
         let refs: Vec<&[u8]> = entries.iter().map(Vec::as_slice).collect();
         assert_eq!(playlist_text(&refs), b"Game/a.chd\n");
         assert!(playlist_text(&[]).is_empty());
+
+        assert_eq!(
+            media_suffix_name(b"/roms/Game-mix.png", b"mixv2", b".png"),
+            b"/roms/Game-mixv2.png"
+        );
+        assert_eq!(
+            media_suffix_name(b"/roms/Game.png", b"mixv2", b".png"),
+            b"/roms/Game.png"
+        );
+        assert_eq!(media_suffix_name(b"abc", b"x", b""), b"abc");
     }
 }

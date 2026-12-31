@@ -129,3 +129,22 @@ pub unsafe extern "C" fn es_romm_playlist_text(entries: Texts, out: *mut c_void,
     let mut out = unsafe { sink(out, append) };
     out(&romm_download::playlist_text(&entries));
 }
+
+/// The target of a media with its own suffix.
+///
+/// # Safety
+/// The texts are valid and `append` accepts `out`.
+#[no_mangle]
+pub unsafe extern "C" fn es_romm_media_suffix_name(
+    target: Text,
+    suffix: Text,
+    extension: Text,
+    out: *mut c_void,
+    append: Append,
+) {
+    // SAFETY: guaranteed by the caller
+    let (target, suffix, extension) = unsafe { (target.get(), suffix.get(), extension.get()) };
+    // SAFETY: guaranteed by the caller
+    let mut out = unsafe { sink(out, append) };
+    out(&romm_download::media_suffix_name(target, suffix, extension));
+}

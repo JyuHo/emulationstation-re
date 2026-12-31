@@ -4,7 +4,6 @@
 
 #include "romm/RommAuth.h"
 #include "romm/RommClient.h"
-#include "romm/RommJson.h"
 #include "romm/RommUrl.h"
 
 #include "EmulationStation.h"
@@ -101,8 +100,10 @@ namespace Romm
 	PollState pollDevicePairing(RommConfig& config, const std::string& deviceCode, std::string& error, const std::atomic<bool>* cancel)
 	{
 		RommClient client(config.baseUrl(), "", config.allowSelfSigned);
+		std::string body;
+		es_romm_device_token_request(view(deviceCode), &body, append);
 		// "authorization_pending" / "slow_down" are expected while the user approves: not worth a warning
-		HttpResult res = client.postJson("/api/auth/device/token", "{\"device_code\":\"" + Json::escape(deviceCode) + "\"}", cancel, true);
+		HttpResult res = client.postJson("/api/auth/device/token", body, cancel, true);
 
 		if (res.ok())
 		{
@@ -143,7 +144,9 @@ namespace Romm
 		}
 
 		RommClient client(config.baseUrl(), "", config.allowSelfSigned);
-		HttpResult res = client.postJson("/api/client-tokens/exchange", "{\"code\":\"" + Json::escape(trimmed) + "\"}", cancel);
+		std::string body;
+		es_romm_code_exchange_request(view(trimmed), &body, append);
+		HttpResult res = client.postJson("/api/client-tokens/exchange", body, cancel);
 		if (!res.ok())
 		{
 			error = (res.status == 404 || res.status == 429) ? "invalid or expired pairing code" : errorDetail(res);
