@@ -1,4 +1,5 @@
 #include "romm/RommDownloader.h"
+#include "romm/RommDownloaderInternal.h"
 
 #ifdef BATOCERA
 #include <sys/wait.h>
@@ -24,11 +25,15 @@
 #include "views/gamelist/IGameListView.h"
 #include "utils/FileSystemUtil.h"
 #include "utils/RustText.h"
+#include "utils/RustTexts.h"
 #include "utils/StringUtil.h"
 #include <vector>
 
 namespace Romm
 {
+	using Utils::RustText::text;
+	using Utils::RustText::views;
+
 	std::string getDownloadedRecordPath()
 	{
 		return getConfigDirectory() + "/downloaded.txt";
@@ -78,14 +83,25 @@ namespace Romm
 
 		// Playlist games: ES deleted the playlist and the discs it lists; the game folder is ours
 		// (a download refuses to write into an existing folder)
-		if (remote.kind == "m3u" && !remote.folderName.empty())
-			Utils::FileSystem::deleteDirectoryFiles(Utils::FileSystem::getParent(path) + "/" + remote.folderName, true);
+		std::string folder;
+		if (remote.kind == "m3u" && es_romm_playlist_folder(Utils::RustText::view(path), Utils::RustText::view(remote.folderName), &folder, Utils::RustText::append))
+			Utils::FileSystem::deleteDirectoryFiles(folder, true);
 
 		// Loose playlists: ES removes the playlist before reading the discs it lists, so it cannot
 		// remove them; their names are known here
 		if (remote.kind == "loose")
+		{
+			std::vector<std::string> partPaths;
 			for (auto& part : remote.parts)
-				Utils::FileSystem::removeFile(Utils::FileSystem::getParent(path) + "/" + Utils::FileSystem::getFileName(part.path));
+				partPaths.push_back(part.path);
+			const std::vector<EsText> partViews = views(partPaths);
+			std::vector<std::string> files;
+			es_romm_loose_playlist_files(Utils::RustText::view(path), { partViews.data(), partViews.size() }, &files,
+			    [](void* out, EsText file)
+			    { static_cast<std::vector<std::string>*>(out)->emplace_back(text(file)); });
+			for (const auto& file : files)
+				Utils::FileSystem::removeFile(file);
+		}
 
 		// Media fields pointing to files ES just deleted
 		MetaDataList& md = source->getMetadata();
@@ -121,12 +137,7 @@ namespace Romm
 
 		auto fail = [&](const HttpResult& res)
 		{
-			if (res.cancelled)
-				error = _("DOWNLOAD CANCELLED");
-			else if (res.unauthorized())
-				error = _("AUTHORIZATION REJECTED, PAIR THIS DEVICE AGAIN");
-			else
-				error = _("DOWNLOAD FAILED") + "\n" + errorDetail(res);
+			setDownloadError(res, error);
 
 			for (auto& file : created)
 				Utils::FileSystem::removeFile(file);
@@ -138,7 +149,8 @@ namespace Romm
 
 		for (auto& part : remote.parts)
 		{
-			std::string dest = systemDir + "/" + Utils::FileSystem::getFileName(part.path);
+			std::string dest;
+			es_romm_loose_destination(Utils::RustText::view(systemDir), Utils::RustText::view(part.path), &dest, Utils::RustText::append);
 			if (Utils::FileSystem::exists(dest, false))
 			{
 				done += part.size;   // already on the device
@@ -154,7 +166,7 @@ namespace Romm
 				if (progress != nullptr)
 				{
 					long long now = done + bytes;
-					progress(total > 0 ? (int)std::min(100LL, now * 100 / total) : -1, now);
+					progress(es_romm_download_progress(now, total), now);
 				} }, cancel);
 
 			if (!res.ok() || !Utils::FileSystem::exists(dest, false))

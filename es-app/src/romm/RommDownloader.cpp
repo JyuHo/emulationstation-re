@@ -1,69 +1,112 @@
 #include "romm/RommDownloader.h"
+#include "romm/RommDownloaderInternal.h"
 
-#ifdef BATOCERA
-#include <sys/wait.h>
-#endif
-
-#include <algorithm>
-#include <set>
-#include <mutex>
 #include "romm/RommCatalog.h"
 #include "romm/RommClient.h"
 #include "romm/RommConfig.h"
 #include "romm/RommMedia.h"
 #include "romm/RommSync.h"
 
-#include "CollectionSystemManager.h"
 #include "FileData.h"
-#include "es_rust.h"
-#include "utils/RustText.h"
-#include "Gamelist.h"
-#include "SystemData.h"
 #include "HttpReq.h"
 #include "LocaleES.h"
 #include "Log.h"
-#include "scrapers/Scraper.h"
-#include "views/ViewController.h"
-#include "views/gamelist/IGameListView.h"
+#include "es_rust.h"
 #include "utils/FileSystemUtil.h"
-#include "utils/StringUtil.h"
-#include "utils/ZipFile.h"
+#include "utils/RustText.h"
+#include "utils/RustTexts.h"
+
+#include <algorithm>
+#include <string>
 #include <vector>
 
 namespace Romm
 {
+	using Utils::RustText::append;
+	using Utils::RustText::text;
+	using Utils::RustText::view;
+	using Utils::RustText::views;
+
+	bool setDownloadError(const HttpResult& result, std::string& error)
+	{
+		switch (es_romm_download_error(result.cancelled, result.unauthorized()))
+		{
+		case 0:
+			error = _("DOWNLOAD CANCELLED");
+			break;
+		case 1:
+			error = _("AUTHORIZATION REJECTED, PAIR THIS DEVICE AGAIN");
+			break;
+		default:
+			error = _("DOWNLOAD FAILED") + "\n" + errorDetail(result);
+			break;
+		}
+		return false;
+	}
+
+	namespace
+	{
+		bool cacheExists(EsText path) noexcept
+		{
+			return Utils::FileSystem::exists(text(path), false);
+		}
+
+		void addFetchMedia(void* out, const EsRommFetchMedia* item)
+		{
+			static_cast<std::vector<EsRommFetchMedia>*>(out)->push_back(*item);
+		}
+
+		void addEntry(void* out, EsText entry)
+		{
+			static_cast<std::vector<std::string>*>(out)->emplace_back(text(entry));
+		}
+	}   // namespace
+
 	// Media fetched with the rom, into the cache (placeMediaAndSave moves them). fresh: replace cached copies.
-	// Downloading helpers.
-	//
-	// Media are fetched alongside a rom into the shared media cache, multi-file
-	// games are staged in a .rommpart folder and only renamed when every part
-	// arrived, and loose playlists are written after their discs. A failed or
-	// cancelled download removes the staging folder so the next retry starts
-	// from a clean state.
 	int fetchMediaWithRom(const RemoteGame& remote, const RommConfig& config, RommClient& client, const std::atomic<bool>* cancel, bool fresh)
 	{
 		int fetched = 0;
+		const std::string baseUrl = config.baseUrl();
 
-		for (auto& m : allMedia())
+		std::vector<std::string> directories;
+		std::vector<std::string> files;
+		std::vector<std::string> urls;
+		uint8_t wanted[(size_t)Media::Count] = {};
+		directories.reserve((size_t)Media::Count);
+		files.reserve((size_t)Media::Count);
+		urls.reserve((size_t)Media::Count);
+		for (const MediaInfo& m : allMedia())
 		{
-			size_t i = mediaIndex(m.type);
-			if (!config.fetchesWithRom(m.type) || remote.mediaFile[i].empty() || (cancel != nullptr && cancel->load()))
+			const size_t i = mediaIndex(m.type);
+			directories.push_back(getMediaCacheDir(baseUrl, m.type));
+			files.push_back(remote.mediaFile[i]);
+			urls.push_back(remote.mediaUrl[i]);
+			wanted[i] = config.fetchesWithRom(m.type) ? 1 : 0;
+		}
+		const std::vector<EsText> dirViews = views(directories);
+		const std::vector<EsText> fileViews = views(files);
+		const std::vector<EsText> urlViews = views(urls);
+
+		std::vector<EsRommFetchMedia> plan;
+		es_romm_download_fetch_plan({ dirViews.data(), dirViews.size() }, { fileViews.data(), fileViews.size() },
+		    { urlViews.data(), urlViews.size() }, wanted, fresh, cacheExists, &plan, addFetchMedia);
+
+		for (const EsRommFetchMedia& item : plan)
+		{
+			if (cancel != nullptr && cancel->load())
 				continue;
 
-			std::string dir = getMediaCacheDir(config.baseUrl(), m.type);
-			std::string file = dir + "/" + remote.mediaFile[i];
+			const Media type = static_cast<Media>(item.media);
+			const MediaInfo& m = mediaInfo(type);
+			const std::string dir = text(item.directory);
+			const std::string file = text(item.file);
 
-			if (fresh)
+			if (item.removeFirst)
 				Utils::FileSystem::removeFile(file);
-			else if (Utils::FileSystem::exists(file, false))
-				continue;
 
 			Utils::FileSystem::createDirectory(dir);
 
-			const std::string& url = remote.mediaUrl[i];
-			std::string mediaPath = Utils::String::startsWith(url, "/api/") ? url : coverPath(url);
-
-			HttpResult media = client.download(mediaPath, file, nullptr, cancel);
+			HttpResult media = client.download(text(item.path), file, nullptr, cancel);
 			if (media.ok())
 				fetched++;
 			else if (!media.cancelled)
@@ -75,34 +118,34 @@ namespace Romm
 
 	// Multi-file game (RommCatalog.h): every file into <target>.rommpart/, renamed to <target> once all
 	// are there, then (playlists) the .m3u written last. A failed or cancelled download leaves nothing.
-	// Stages every file of a multi-file game, then renames the staging folder
-	// to its final name. The .m3u playlist is written last so it never points
-	// at missing discs.
 	bool downloadParts(const RemoteGame& remote, const std::string& path, const RommConfig& config,
 	    const std::function<void(int, long long)>& progress, const std::atomic<bool>* cancel, std::string& error)
 	{
 		const std::string systemDir = Utils::FileSystem::getParent(path);
-		const std::string target = systemDir + "/" + remote.folderName;   // playlist: its discs folder; folder game: the game
-		const std::string staging = target + ".rommpart";
+		std::string target;
+		std::string staging;
+		es_romm_parts_target(view(systemDir), view(remote.folderName), &target, append);
+		es_romm_parts_staging(view(target), &staging, append);
 
-		// Never write into a folder that is already there (files of the user)
-		if (Utils::FileSystem::exists(target, false))
+		std::vector<std::string> partPaths;
+		partPaths.reserve(remote.parts.size());
+		for (const auto& part : remote.parts)
+			partPaths.push_back(part.path);
+		const std::vector<EsText> partViews = views(partPaths);
+
+		// Never write into a folder that is already there (files of the user), nor over a sheet's file
+		std::string conflictPath;
+		const uint8_t conflict = es_romm_parts_conflict(view(target), view(remote.kind), view(systemDir),
+		    { partViews.data(), partViews.size() }, cacheExists, &conflictPath, append);
+		if (conflict == 1)
 		{
 			error = _("A FOLDER WITH THIS NAME ALREADY EXISTS") + "\n" + target;
 			return false;
 		}
-
-		// A sheet's files go into the system folder: never over a file that is already there
-		if (remote.kind == "sheet")
+		if (conflict == 2)
 		{
-			for (auto& part : remote.parts)
-			{
-				if (Utils::FileSystem::exists(systemDir + "/" + part.path, false))
-				{
-					error = _("A FILE WITH THIS NAME ALREADY EXISTS") + "\n" + part.path;
-					return false;
-				}
-			}
+			error = _("A FILE WITH THIS NAME ALREADY EXISTS") + "\n" + conflictPath;
+			return false;
 		}
 
 		Utils::FileSystem::deleteDirectoryFiles(staging, true);   // left by an interrupted download
@@ -115,6 +158,7 @@ namespace Romm
 
 		long long done = 0;
 		std::string ownPlaylist;   // the game's own .m3u, if RomM has one (relative to the game folder)
+		es_romm_parts_own_playlist(view(remote.kind), { partViews.data(), partViews.size() }, &ownPlaylist, append);
 		RommClient client(config);
 
 		LOG(LogInfo) << "RomM: downloading rom " << remote.romId << " (" << remote.parts.size() << " files) to " << target;
@@ -132,7 +176,7 @@ namespace Romm
 			Utils::FileSystem::createDirectory(Utils::FileSystem::getParent(dest));
 
 			std::string query;
-			es_romm_content_request(remote.romId, Utils::RustText::view(Utils::FileSystem::getFileName(part.path)), part.id, &query, Utils::RustText::append);
+			es_romm_content_request(remote.romId, view(Utils::FileSystem::getFileName(part.path)), part.id, &query, append);
 
 			HttpResult res = client.download(query, dest, [&](int, long long bytes)
 			    {
@@ -140,25 +184,16 @@ namespace Romm
 					return;
 
 				long long now = done + bytes;
-				progress(total > 0 ? (int)std::min(100LL, now * 100 / total) : -1, now); }, cancel);
+				progress(es_romm_download_progress(now, total), now); }, cancel);
 
 			if (!res.ok() || !Utils::FileSystem::exists(dest, false))
 			{
-				if (res.cancelled)
-					error = _("DOWNLOAD CANCELLED");
-				else if (res.unauthorized())
-					error = _("AUTHORIZATION REJECTED, PAIR THIS DEVICE AGAIN");
-				else
-					error = _("DOWNLOAD FAILED") + "\n" + errorDetail(res);
-
+				setDownloadError(res, error);
 				discard();
 				return false;
 			}
 
 			done += part.size;
-
-			if (remote.kind == "m3u" && Utils::String::toLower(Utils::FileSystem::getExtension(part.path)) == ".m3u" && ownPlaylist.empty())
-				ownPlaylist = part.path;
 		}
 
 		// Playlist entries, relative to the system folder (where the .m3u goes)
@@ -171,15 +206,16 @@ namespace Romm
 				// game folder, else ES would show it as a second game.
 				std::string ownFile = staging + "/" + ownPlaylist;
 				const std::string ownText = Utils::FileSystem::readAllText(ownFile);
-				es_romm_playlist_entries(Utils::RustText::view(ownText), Utils::RustText::view(remote.folderName), Utils::RustText::view(ownPlaylist), &entries, [](void* out, EsText entry)
-				    { static_cast<std::vector<std::string>*>(out)->emplace_back(Utils::RustText::text(entry)); });
+				es_romm_playlist_entries(view(ownText), view(remote.folderName), view(ownPlaylist), &entries, addEntry);
 
 				Utils::FileSystem::removeFile(ownFile);
 			}
 
 			if (entries.empty())
-				for (auto& disc : remote.discs)
-					entries.push_back(remote.folderName + "/" + disc);
+			{
+				const std::vector<EsText> discs = views(remote.discs);
+				es_romm_playlist_fallback(view(remote.folderName), { discs.data(), discs.size() }, &entries, addEntry);
+			}
 		}
 
 		// A sheet: its tracks into the system folder, the sheet last (the game appears once complete)
@@ -222,13 +258,9 @@ namespace Romm
 		// The playlist last: the game appears only once complete
 		if (remote.kind == "m3u")
 		{
-			std::vector<EsText> entryViews;
-			entryViews.reserve(entries.size());
-			for (const auto& entry : entries)
-				entryViews.push_back(Utils::RustText::view(entry));
-
+			const std::vector<EsText> entryViews = views(entries);
 			std::string text;
-			es_romm_playlist_text({ entryViews.data(), entryViews.size() }, &text, Utils::RustText::append);
+			es_romm_playlist_text({ entryViews.data(), entryViews.size() }, &text, append);
 
 			writeFileAtomic(path, text);
 			if (!Utils::FileSystem::exists(path, false))
@@ -241,8 +273,4 @@ namespace Romm
 		Utils::FileSystem::FileSystemCache::reset();
 		return true;
 	}
-
-	// ---------------------------------------------------------------------------------------------
-	// Record of the games downloaded from RomM
-	// ---------------------------------------------------------------------------------------------
 }   // namespace Romm

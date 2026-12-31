@@ -1,10 +1,6 @@
 #include "romm/RommDownloader.h"
+#include "romm/RommDownloaderInternal.h"
 
-#ifdef BATOCERA
-#include <sys/wait.h>
-#endif
-
-#include <algorithm>
 #include <set>
 #include <mutex>
 #include "romm/RommCatalog.h"
@@ -17,6 +13,7 @@
 #include "FileData.h"
 #include "es_rust.h"
 #include "utils/RustText.h"
+#include "utils/RustTexts.h"
 #include "Gamelist.h"
 #include "SystemData.h"
 #include "HttpReq.h"
@@ -31,6 +28,17 @@
 
 namespace Romm
 {
+	using Utils::RustText::append;
+	using Utils::RustText::text;
+	using Utils::RustText::view;
+	using Utils::RustText::views;
+
+#ifdef BATOCERA
+	static constexpr bool HAS_PACKAGES = true;
+#else
+	static constexpr bool HAS_PACKAGES = false;
+#endif
+
 	// Helpers implemented in RommDownloader.cpp / RommDownloaderBatocera.cpp.
 	bool downloadParts(const RemoteGame& remote, const std::string& path, const RommConfig& config,
 	    const std::function<void(int, long long)>& progress, const std::atomic<bool>* cancel, std::string& error);
@@ -46,8 +54,55 @@ namespace Romm
 	    const std::function<void(int, long long)>& progress, const std::atomic<bool>* cancel);
 	void downloadSwitchAddons(const RemoteGame& remote, const std::string& path, const RommConfig& config,
 	    const std::function<void(int, long long)>& progress, const std::atomic<bool>* cancel);
-	std::string switchUpdateDir(const std::string& gamePath);
 #endif
+
+	namespace
+	{
+		bool pathExists(EsText path) noexcept
+		{
+			return Utils::FileSystem::exists(text(path), false);
+		}
+
+		void addRemoval(void* out, EsText path)
+		{
+			static_cast<std::vector<std::string>*>(out)->emplace_back(text(path));
+		}
+
+		struct PlacementAction
+		{
+			bool remove = false;
+			Media media = Media::Cover;
+			std::string cached;
+			std::string target;
+			bool setsMetadata = false;
+			bool isImage = false;
+		};
+
+		void addPlacement(void* out, uint8_t kind, int32_t media, EsText cached, EsText target, bool setsMetadata, bool isImage)
+		{
+			PlacementAction action;
+			action.remove = kind == 0;
+			action.media = static_cast<Media>(media);
+			action.cached = text(cached);
+			action.target = text(target);
+			action.setsMetadata = setsMetadata;
+			action.isImage = isImage;
+			static_cast<std::vector<PlacementAction>*>(out)->push_back(std::move(action));
+		}
+
+		struct SaveAsContext
+		{
+			FileData* source;
+		};
+
+		void saveAsPath(void* context, int32_t media, EsText extension, void* out, EsAppend append)
+		{
+			const Media type = static_cast<Media>(media);
+			const MetaDataId field = type == Media::CoverLarge ? MetaDataId::Image : mediaInfo(type).metadata;
+			const std::string target = Scraper::getSaveAsPath(static_cast<SaveAsContext*>(context)->source, field, text(extension));
+			append(out, reinterpret_cast<const uint8_t*>(target.data()), target.size());
+		}
+	}   // namespace
 
 	void onGameDeleting(FileData* game)
 	{
@@ -65,9 +120,14 @@ namespace Romm
 		{
 			const std::string systemDir = Utils::FileSystem::getParent(path);
 			const std::string sheetName = Utils::FileSystem::getFileName(path);
-			for (auto& part : remote.parts)
-				if (part.path != sheetName)
-					Utils::FileSystem::removeFile(systemDir + "/" + part.path);
+			std::vector<std::string> partPaths;
+			for (const auto& part : remote.parts)
+				partPaths.push_back(part.path);
+			const std::vector<EsText> partViews = views(partPaths);
+			std::vector<std::string> tracks;
+			es_romm_sheet_tracks(view(systemDir), view(sheetName), { partViews.data(), partViews.size() }, &tracks, addRemoval);
+			for (const auto& track : tracks)
+				Utils::FileSystem::removeFile(track);
 
 			return;
 		}
@@ -117,22 +177,23 @@ namespace Romm
 		}
 
 		RommClient client(config);
+		const uint8_t kind = es_romm_download_kind(view(remote.kind), HAS_PACKAGES);
 
 #ifdef BATOCERA
-		if (remote.kind == "psn")
+		if (kind == 3)
 		{
 			if (!downloadPsn(remote, path, config, progress, cancel, error))
 				return false;
 		}
 		else
 #endif
-		    if (remote.kind == "loose")
+		    if (kind == 2)
 		{
 			if (!downloadLoosePlaylist(remote, path, config, progress, cancel, error))
 				return false;
 		}
 		// NOLINTNEXTLINE(readability-misleading-indentation): the preceding else is inside #ifdef BATOCERA
-		else if (!remote.kind.empty() && remote.kind != "ps3addons" && remote.kind != "switchaddons")
+		else if (kind == 1)
 		{
 			if (!downloadParts(remote, path, config, progress, cancel, error))
 				return false;
@@ -141,23 +202,14 @@ namespace Romm
 		else
 		{
 			std::string query;
-			es_romm_content_request(remote.romId, Utils::RustText::view(remote.fileName), remote.fileId, &query, Utils::RustText::append);
+			es_romm_content_request(remote.romId, view(remote.fileName), remote.fileId, &query, append);
 
 			LOG(LogInfo) << "RomM: downloading rom " << remote.romId << " to " << path;
 
 			HttpResult res = client.download(query, path, progress, cancel);
 
 			if (!res.ok())
-			{
-				if (res.cancelled)
-					error = _("DOWNLOAD CANCELLED");
-				else if (res.unauthorized())
-					error = _("AUTHORIZATION REJECTED, PAIR THIS DEVICE AGAIN");
-				else
-					error = _("DOWNLOAD FAILED") + "\n" + errorDetail(res);
-
-				return false;
-			}
+				return setDownloadError(res, error);
 		}
 
 		if (!Utils::FileSystem::exists(path, false))
@@ -262,66 +314,61 @@ namespace Romm
 		// Cached media move next to the rom, where the ES scraper puts them
 		RommConfig config = RommConfig::load();
 		RemoteGame remote;
-		bool known = RommCatalog::getKnownGame(source->getPath(), remote);   // downloaded just now, or already on the device
+		const bool known = RommCatalog::getKnownGame(source->getPath(), remote);   // downloaded just now, or already on the device
 
-		std::string placedAt[(size_t)Media::Count];
-		auto cachedFile = [&](Media type)
+		std::vector<std::string> directories;
+		std::vector<std::string> files;
+		directories.reserve((size_t)Media::Count);
+		files.reserve((size_t)Media::Count);
+		const std::string baseUrl = config.baseUrl();
+		for (const MediaInfo& m : allMedia())
 		{
-			size_t i = mediaIndex(type);
-			return known && !remote.mediaFile[i].empty() ? getMediaCacheDir(config.baseUrl(), type) + "/" + remote.mediaFile[i] : std::string();
-		};
+			const size_t i = mediaIndex(m.type);
+			directories.push_back(getMediaCacheDir(baseUrl, m.type));
+			files.push_back(known ? remote.mediaFile[i] : std::string());
+		}
+		const std::vector<EsText> dirViews = views(directories);
+		const std::vector<EsText> fileViews = views(files);
 
-		const std::string largeCover = cachedFile(Media::CoverLarge);
-		const bool hasLargeCover = !largeCover.empty() && Utils::FileSystem::exists(largeCover, false);
+		Media imageMedia;
+		const int image = config.imageMedia(imageMedia) ? static_cast<int>(mediaIndex(imageMedia)) : -1;
+		SaveAsContext context{ source };
+		std::vector<PlacementAction> actions;
+		es_romm_download_placement_plan({ dirViews.data(), dirViews.size() }, { fileViews.data(), fileViews.size() }, image,
+		    pathExists, &context, saveAsPath, &actions, addPlacement);
 
-		for (auto& m : allMedia())
+		std::string placedImage;
+		for (const PlacementAction& action : actions)
 		{
-			size_t i = mediaIndex(m.type);
-			std::string cached = cachedFile(m.type);
-			if (cached.empty() || !Utils::FileSystem::exists(cached, false))
-				continue;
-
-			// The large cover (DOWNLOAD ALONG WITH ROM) takes the small one's place next to the rom
-			if (m.type == Media::Cover && hasLargeCover)
+			if (action.remove)
 			{
-				Utils::FileSystem::removeFile(cached);
+				Utils::FileSystem::removeFile(action.cached);
 				continue;
 			}
 
-			MetaDataId field = m.type == Media::CoverLarge ? MetaDataId::Image : m.metadata;
-			std::string ext = Utils::FileSystem::getExtension(cached);
-			std::string target = Scraper::getSaveAsPath(source, field, ext);
-
-			// A name of its own (<name>-mix, -mixv2, -screenshot...): the ES scraper's would be another media's
-			if (!m.saveSuffix.empty())
-			{
-				const std::string scraperTarget = target;
-				target.clear();
-				es_romm_media_suffix_name(Utils::RustText::view(scraperTarget), Utils::RustText::view(m.saveSuffix), Utils::RustText::view(ext), &target, Utils::RustText::append);
-			}
-
-			Utils::FileSystem::createDirectory(Utils::FileSystem::getParent(target));
+			const MediaInfo& m = mediaInfo(action.media);
+			Utils::FileSystem::createDirectory(Utils::FileSystem::getParent(action.target));
 
 			// Same file system in practice (/userdata): a rename; a copy otherwise
-			bool placed = Utils::FileSystem::renameFile(cached, target, true);
-			if (!placed && Utils::FileSystem::copyFile(cached, target))
+			bool placed = Utils::FileSystem::renameFile(action.cached, action.target, true);
+			if (!placed && Utils::FileSystem::copyFile(action.cached, action.target))
 			{
-				Utils::FileSystem::removeFile(cached);
+				Utils::FileSystem::removeFile(action.cached);
 				placed = true;
 			}
 
 			if (!placed)
 				continue;
 
-			placedAt[i] = target;
-
-			if (!m.imageOnly || m.type == Media::CoverLarge)
-				source->setMetadata(field, target);
+			MetaDataId field = m.type == Media::CoverLarge ? MetaDataId::Image : m.metadata;
+			if (action.setsMetadata)
+				source->setMetadata(field, action.target);
+			if (action.isImage)
+				placedImage = action.target;
 		}
 
-		Media image;
-		if (config.imageMedia(image) && !placedAt[mediaIndex(image)].empty())
-			source->setMetadata(MetaDataId::Image, placedAt[mediaIndex(image)]);
+		if (!placedImage.empty())
+			source->setMetadata(MetaDataId::Image, placedImage);
 
 		// Persist the RomM metadata in the gamelist, like a scraped game
 		source->getMetadata().setDirty();

@@ -185,6 +185,7 @@ set(ES_HEADERS
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSync.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommSyncInternal.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommDownloader.h
+	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommDownloaderInternal.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCollections.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommCollectionsData.h
 	${CMAKE_CURRENT_SOURCE_DIR}/src/romm/RommFirmwareList.h

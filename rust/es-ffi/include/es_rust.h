@@ -1082,6 +1082,29 @@ extern "C"
 	void es_romm_playlist_entries(EsText text, EsText folder, EsText ownPlaylist, void* out, void (*add)(void* out, EsText entry));
 	void es_romm_playlist_text(EsTexts entries, void* out, EsAppend append);
 	void es_romm_media_suffix_name(EsText target, EsText suffix, EsText extension, void* out, EsAppend append);
+	// The choices and paths of the downloads of games and their medias
+	uint8_t es_romm_download_kind(EsText kind, bool hasPackages);
+	uint8_t es_romm_download_error(bool cancelled, bool unauthorized);   // 0 cancelled, 1 refused, 2 failed
+	int32_t es_romm_download_progress(int64_t done, int64_t total);
+	struct EsRommFetchMedia
+	{
+		int32_t media;
+		EsText directory;
+		EsText file;
+		EsText path;
+		bool removeFirst;
+	};
+	void es_romm_download_fetch_plan(EsTexts directories, EsTexts files, EsTexts urls, const uint8_t* wanted, bool fresh, bool (*exists)(EsText path), void* out, void (*add)(void* out, const EsRommFetchMedia* media));
+	void es_romm_parts_target(EsText systemDir, EsText folderName, void* out, EsAppend append);
+	void es_romm_parts_staging(EsText target, void* out, EsAppend append);
+	uint8_t es_romm_parts_conflict(EsText target, EsText kind, EsText systemDir, EsTexts parts, bool (*exists)(EsText path), void* out, EsAppend append);   // the path of the conflict in out
+	bool es_romm_parts_own_playlist(EsText kind, EsTexts parts, void* out, EsAppend append);
+	void es_romm_playlist_fallback(EsText folderName, EsTexts discs, void* out, void (*add)(void* out, EsText entry));
+	void es_romm_loose_destination(EsText systemDir, EsText partPath, void* out, EsAppend append);
+	void es_romm_sheet_tracks(EsText systemDir, EsText sheetName, EsTexts parts, void* out, void (*add)(void* out, EsText path));
+	bool es_romm_playlist_folder(EsText gamePath, EsText folderName, void* out, EsAppend append);
+	void es_romm_loose_playlist_files(EsText gamePath, EsTexts parts, void* out, void (*add)(void* out, EsText path));
+	void es_romm_download_placement_plan(EsTexts directories, EsTexts files, int32_t image, bool (*exists)(EsText path), void* saveContext, void (*saveAsPath)(void* context, int32_t media, EsText extension, void* out, EsAppend append), void* out, void (*add)(void* out, uint8_t kind, int32_t media, EsText cached, EsText target, bool setsMetadata, bool isImage));
 
 	// A game of the server as ES keeps it: Romm::CatalogRecord says more
 	struct EsRommPart
