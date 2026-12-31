@@ -1,5 +1,7 @@
 //! The rules of the RomM settings: which media are fetched and with what scope a device is paired.
 
+use crate::json::{Json, Value};
+use crate::json_view::View;
 use crate::romm_medias::{Info, Media, MEDIAS};
 use crate::text;
 
@@ -132,9 +134,83 @@ pub fn media_settings(
     (sync, with_rom)
 }
 
+/// The credentials kept in `credentials.json`.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Credentials {
+    pub server: Vec<u8>,
+    pub token: Vec<u8>,
+    pub token_expires_at: Vec<u8>,
+    pub username: Vec<u8>,
+    pub device_id: Vec<u8>,
+    pub client_device_id: Vec<u8>,
+    pub scopes: Vec<u8>,
+}
+
+/// Reads `credentials.json`. None if it is not a JSON object.
+pub fn credentials(text: &[u8]) -> Option<Credentials> {
+    let json = Json::parse(text).ok()?;
+    let root = View::root(&json);
+    root.is_object().then(|| Credentials {
+        server: root.field("server").to_vec(),
+        token: root.field("token").to_vec(),
+        token_expires_at: root.field("token_expires_at").to_vec(),
+        username: root.field("username").to_vec(),
+        device_id: root.field("device_id").to_vec(),
+        client_device_id: root.field("client_device_identifier").to_vec(),
+        scopes: root.field("scopes").to_vec(),
+    })
+}
+
+/// The JSON of `credentials.json`, with four spaces for each level.
+pub fn credentials_json(credentials: &Credentials) -> Vec<u8> {
+    let mut json = Json::new();
+    let fields: [(&[u8], &[u8]); 7] = [
+        (b"server", &credentials.server),
+        (b"token", &credentials.token),
+        (b"token_expires_at", &credentials.token_expires_at),
+        (b"username", &credentials.username),
+        (b"device_id", &credentials.device_id),
+        (b"client_device_identifier", &credentials.client_device_id),
+        (b"scopes", &credentials.scopes),
+    ];
+    for (name, value) in fields {
+        let node = json.get_or_add(0, name);
+        json.set(node, Value::Text(value.to_vec()));
+    }
+    json.to_text(0, Some(4))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn credentials_are_read_and_written() {
+        let creds = Credentials {
+            server: b"https://romm.local".to_vec(),
+            token: b"tok".to_vec(),
+            token_expires_at: b"2027-01-01T00:00:00Z".to_vec(),
+            username: b"me".to_vec(),
+            device_id: b"dev".to_vec(),
+            client_device_id: b"client".to_vec(),
+            scopes: b"me.read,roms.read".to_vec(),
+        };
+        let text = credentials_json(&creds);
+        assert_eq!(credentials(&text), Some(creds.clone()));
+        assert_eq!(
+            credentials(b"{\"token\":\"t\",\"device_id\":3,\"server\":null}"),
+            Some(Credentials {
+                token: b"t".to_vec(),
+                ..Credentials::default()
+            })
+        );
+        assert_eq!(credentials(b"[]"), None);
+        assert_eq!(credentials(b"not json"), None);
+        assert_eq!(
+            credentials_json(&Credentials::default()),
+            b"{\n    \"server\": \"\",\n    \"token\": \"\",\n    \"token_expires_at\": \"\",\n    \"username\": \"\",\n    \"device_id\": \"\",\n    \"client_device_identifier\": \"\",\n    \"scopes\": \"\"\n}"
+        );
+    }
 
     #[test]
     fn images_and_fetches() {

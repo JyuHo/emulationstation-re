@@ -10,7 +10,9 @@
 #include "romm/RommClient.h"
 
 #include "Log.h"
+#include "es_rust.h"
 #include "utils/JsonDocument.h"
+#include "utils/RustText.h"
 
 #include <algorithm>
 #include <string>
@@ -49,9 +51,8 @@ namespace Romm
 		for (size_t start = 0; start < ids.size() && !cancel; start += BATCH)
 		{
 			size_t end = std::min(ids.size(), start + BATCH);
-			std::string query = "/api/roms/media?include_shadowed=true&limit=" + std::to_string(end - start);
-			for (size_t k = start; k < end; k++)
-				query += "&rom_ids=" + std::to_string(ids[k]);
+			std::string query;
+			es_romm_stored_media_request(ids.data() + start, end - start, &query, Utils::RustText::append);
 
 			HttpResult res = mClient.get(query, &cancel, 0, true);
 			if (!res.ok())

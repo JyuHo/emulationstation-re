@@ -33,7 +33,7 @@ namespace Romm
 	std::string coverPath(const std::string& coverUrl)
 	{
 		std::string path;
-		es_romm_resource(view(coverUrl), &path, append);
+		es_romm_media_path(view(coverUrl), &path, append);
 		return path;
 	}
 

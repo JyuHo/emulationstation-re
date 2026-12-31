@@ -150,6 +150,7 @@ mod romm;
 mod romm_catalog;
 mod romm_client;
 mod romm_config;
+mod romm_download;
 mod romm_downloaded;
 mod romm_lists;
 mod romm_media_cache;

@@ -146,8 +146,8 @@ namespace Romm
 			}
 
 			int romId = part.romId > 0 ? part.romId : remote.romId;
-			std::string query = "/api/roms/" + std::to_string(romId) + "/content/" + HttpReq::urlEncode(Utils::FileSystem::getFileName(part.path)) +
-			    "?file_ids=" + std::to_string(part.id);
+			std::string query;
+			es_romm_content_request(romId, Utils::RustText::view(Utils::FileSystem::getFileName(part.path)), part.id, &query, Utils::RustText::append);
 
 			HttpResult res = client.download(query, dest, [&](int, long long bytes)
 			    {
@@ -165,8 +165,8 @@ namespace Romm
 		}
 
 		// The playlist last: the game appears only once its discs are there
-		std::string query = "/api/roms/" + std::to_string(remote.romId) + "/content/" + HttpReq::urlEncode(remote.fileName) +
-		    "?file_ids=" + std::to_string(remote.fileId);
+		std::string query;
+		es_romm_content_request(remote.romId, Utils::RustText::view(remote.fileName), remote.fileId, &query, Utils::RustText::append);
 
 		HttpResult res = client.download(query, path, nullptr, cancel);
 		if (!res.ok() || !Utils::FileSystem::exists(path, false))
